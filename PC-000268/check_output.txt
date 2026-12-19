@@ -1,0 +1,3 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 1, "objective": 1, "improves_record": true, "enclosures": {"3/4": {"lower_ticks": 147934311383529, "upper_ticks": 147934311383530}, "1": {"lower_ticks": 156895641648376, "upper_ticks": 156895641648377}, "4/3": {"lower_ticks": 147590104141302, "upper_ticks": 147590104141303}}, "message": "Certified two-qubit relative-entropy enclosures for all three probes."}
+
+[exit code 0]
