@@ -1,0 +1,1 @@
+{"valid": true, "level": "B", "milestone": "L3", "score": 9, "objective": 9, "improves_record": true, "mass_interval": ["0.0851280109710282", "0.0851280114505560"], "message": "Outward mass enclosure for the specified EOS and density range"}
