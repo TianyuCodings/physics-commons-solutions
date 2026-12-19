@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 1.430167086205995e-28, "objective": 1.430167086205995e-28, "improves_record": true, "kernel_relative_error_upper": 3.5304978502473186e-15, "message": "Certified upper bound on the squared missed primordial shape norm."}
