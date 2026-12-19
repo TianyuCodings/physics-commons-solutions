@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 1.54e-28, "objective": 1.54e-28, "improves_record": true, "message": "Certified interval for the first Dirac threshold crossing."}
