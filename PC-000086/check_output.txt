@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 92917, "objective": 92917, "improves_record": true, "supply_cap_enclosure_ppm": [92916, 92917], "demand_lower_bound_ppm": 194005, "message": "The optimistic gas supply falls short of the model's ensemble companion mass requirement."}
