@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": -3023, "objective": -3023, "improves_record": true, "enclosure_ticks": [-65444, -3023], "message": "Uniform pressure enclosure in 10^-6 units: [-65444, -3023]"}
