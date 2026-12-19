@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 2.5625000000000003e-08, "objective": 2.5625000000000003e-08, "improves_record": true, "interval": ["1.01145327681141379236882385", "1.01145330243641379236882385"], "message": "Certified the asymptotic yield interval."}
