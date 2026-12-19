@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 0.04088293037510901, "objective": 0.04088293037510901, "improves_record": true, "message": "Certified first crossing and time enclosure."}
