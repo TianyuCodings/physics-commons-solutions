@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 0.776315, "objective": 0.776315, "improves_record": true, "message": "Certified Q(Phi_{eta,1}) > 0 at eta=155263/200000 (0.776315, m=1): per-use I_c in [5.910332137e-14, 5.910332139e-14] bits > 0; strictly improves record (0.7818)."}
