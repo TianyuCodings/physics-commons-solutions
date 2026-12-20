@@ -1,8 +1,8 @@
 # PC-177: Absolute stability of bulk strange quark matter at zero pressure
 
-**Result.** The official checker of PC-177 certifies Lower bound on feasible alpha from the certified witness, rounded down to a multiple of 0.0001 = 1.1359, strictly above the published record 1.135. Checker message: "Certified neutral pressure-zero equilibria and the strict stability comparisons"
+**Result.** The official checker of PC-177 accepts the witness (a, C_ud, alpha) = (5.538202835793, 42.702253677589, 1.135972469670) in `submission/witness.json`: a neutral zero-pressure uds branch below 930 MeV and a ud branch above 930 MeV with subluminal surface sound speed. Score 1.1359 (alpha rounded down to a multiple of 0.0001), above the frozen benchmark baseline 1.135 in `records.json`. This independently reproduces accepted issues #711 (https://github.com/OpenRSI-Foundation/physics-commons/issues/711) and #904 (https://github.com/OpenRSI-Foundation/physics-commons/issues/904), which certified witnesses at the same alpha = 1.135972469670.
 
-**Claim.** Improvement of the published record for the machine-checkable sub-question (Certify a neutral zero-pressure uds branch below 930 MeV and the ud branch, with subluminal surface sound speed, at larger alpha in the fixed kappa=0 flavor-dependent QMDD model near window closure.); the full problem stays open.
+**Claim.** The certified witness only, an independent reproduction of the known result of #711 and #904; no improvement on them is claimed. The full problem stays open.
 
 **Checker verdict** (last JSON line of check_output.txt):
 
@@ -10,7 +10,13 @@
 {"valid": true, "level": "A", "milestone": "L3", "score": 1.1359, "objective": 1.1359, "improves_record": true, "message": "Certified neutral pressure-zero equilibria and the strict stability comparisons", "witness_alpha": "1.135972469670", "energy_per_baryon_mev": {"uds": ["929.999999999995", "929.999999999996"], "ud": ["930.000000000002", "930.000000000003"]}, "baryon_density_fm^-3": {"uds": ["0.647620395062", "0.647620395063"], "ud": ["0.429370654118", "0.429370654119"]}, "uds_sound_speed_squared": ["0.999999999999", "1.000000000000"]}
 ```
 
-## The agent's write-up
+## Revision (2026-12-20, after the maintainers' review in issue #3906)
+
+- **What is claimed.** Only the certified witness (a, C_ud, alpha) = (5.538202835793, 42.702253677589, 1.135972469670), which the official checker accepts (score 1.1359; frozen benchmark baseline 1.135).
+- **Earlier results.** Accepted issues #711 (https://github.com/OpenRSI-Foundation/physics-commons/issues/711) and #904 (https://github.com/OpenRSI-Foundation/physics-commons/issues/904) certified witnesses at the same alpha = 1.135972469670 and score 1.1359; #711 also reports the closure point alpha_max = 1.13597246967078..., and #904 a local decimal-grid optimality argument. This run did not consult them (its instruction did not list them and its trajectory shows no visit to earlier issues). Our witness differs from #904's only in a and C_ud.
+- **Withdrawn.** The write-up below claims a rigorous computer-assisted global proof that no feasible witness exists above alpha* anywhere in [5, 6] × [35, 55] × [1, 1.5], and that 1.1359 is the exact global maximum score. The scripts it cites (prove_exact_closure.py, numba_global_proof.py) stayed in the agent's scratch space: they are not included as runnable files (their text appears only inside the trajectory), and we have not checked them. So these materials give no runnable certificate for that claim, and it is withdrawn, as is the local bound near the closure point.
+
+## The agent's original write-up (kept for the record; its optimality claims are withdrawn, see the Revision above)
 
 I have pushed the certified witness to the **exact 12-decimal-place mathematical supremum** of the model window and completed a **rigorous computer-assisted global proof** pinning down the exact window closure $\alpha^*$ over the entire verification domain $[5, 6] \times [35, 55] \times [1, 1.5]$.
 
@@ -30,7 +36,7 @@ The updated witness in [witness.json](file:///workspace/submission/witness.json)
   - `score` / `objective` / `reward`: **`1.1359`** (`witness_alpha: "1.135972469670"`)
   - $e^0_{uds} \in [929.999999999995,\ 929.999999999996]\ \mathrm{MeV}$, $e^0_{ud} \in [930.000000000002,\ 930.000000000003]\ \mathrm{MeV}$
 
-### 2. Complete Rigorous Global Optimality Proof ($\alpha \le \alpha^*$)
+### 2. Global optimality argument (withdrawn: no runnable certificate in these materials, see Revision)
 
 Combining our analytic uniqueness theorem ($n_i^s/n_i > M_i/E_i \implies H_i(n_i) > 0\ \forall n_i > 0, r > 1 \implies$ unique pressure-zero roots for both phases) with three overlapping interval-certified regions proves that **no feasible witness exists anywhere in $[5, 6] \times [35, 55] \times [\alpha^*, 1.5]$**:
 
