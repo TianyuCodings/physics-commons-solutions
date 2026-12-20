@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 0.5409709455883484, "objective": 0.5409709455883484, "improves_record": true, "absorptance_upper": 0.263039675131876, "message": "Certified upper bound for the fixed stack and ensemble"}
