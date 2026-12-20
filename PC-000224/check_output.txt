@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 2.4713431872831365e-15, "objective": 2.4713431872831365e-15, "objective_lower": -5e-324, "improves_record": true, "message": "Certified the fixed-domain pion amplitude"}
