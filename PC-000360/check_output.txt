@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 1.0926159829089608e-05, "objective": 1.0926159829089608e-05, "improves_record": true, "message": "Certified record improvement", "bounds": {"fidelity": [0.9999716808335559, 0.9999717582717664], "reference_fidelity": [0.9999606772351818, 0.999960754673727], "fidelity_gap": [1.0926159829089608e-05, 1.108103658444705e-05]}}
