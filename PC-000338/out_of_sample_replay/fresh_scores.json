@@ -1,0 +1,340 @@
+{
+ "fresh_pool_ids": {
+  "fresh_a": 338001,
+  "fresh_b": 338002
+ },
+ "master_seed": 33820261204,
+ "launches": 80,
+ "bootstrap_draws": 4000,
+ "forecast_probabilities_on_grid": {
+  "ours": [
+   0.011019022,
+   0.003463717,
+   0.00126052,
+   0.000499363,
+   0.00020852
+  ],
+  "issue880": [
+   0.011045437,
+   0.003433516,
+   0.001255273,
+   0.000500202,
+   0.000212781
+  ],
+  "bessel": [
+   0.011070734,
+   0.003400027,
+   0.001242954,
+   0.000508935,
+   0.000226084
+  ]
+ },
+ "registered": {
+  "ours": {
+   "fresh": {
+    "valid": true,
+    "level": "A",
+    "milestone": "L3",
+    "score": -14404,
+    "objective": -14404,
+    "improves_record": true,
+    "forecast_ppb_intervals": [
+     [
+      11019022,
+      11019022
+     ],
+     [
+      3463717,
+      3463717
+     ],
+     [
+      1260520,
+      1260520
+     ],
+     [
+      499363,
+      499363
+     ],
+     [
+      208520,
+      208520
+     ]
+    ],
+    "message": "Maximum excess Brier loss over the paired resolutions of the pooled replay."
+   },
+   "frozen_heldout": {
+    "valid": true,
+    "level": "A",
+    "milestone": "L3",
+    "score": -20145,
+    "objective": -20145,
+    "improves_record": true,
+    "forecast_ppb_intervals": [
+     [
+      11019022,
+      11019022
+     ],
+     [
+      3463717,
+      3463717
+     ],
+     [
+      1260520,
+      1260520
+     ],
+     [
+      499363,
+      499363
+     ],
+     [
+      208520,
+      208520
+     ]
+    ],
+    "message": "Maximum excess Brier loss over the paired resolutions of the pooled replay."
+   }
+  },
+  "issue880": {
+   "fresh": {
+    "valid": true,
+    "level": "A",
+    "milestone": "L3",
+    "score": -12681,
+    "objective": -12681,
+    "improves_record": true,
+    "forecast_ppb_intervals": [
+     [
+      11045437,
+      11045437
+     ],
+     [
+      3433516,
+      3433516
+     ],
+     [
+      1255273,
+      1255273
+     ],
+     [
+      500202,
+      500202
+     ],
+     [
+      212781,
+      212781
+     ]
+    ],
+    "message": "Maximum excess Brier loss over the paired resolutions of the pooled replay."
+   },
+   "frozen_heldout": {
+    "valid": true,
+    "level": "A",
+    "milestone": "L3",
+    "score": -18306,
+    "objective": -18306,
+    "improves_record": true,
+    "forecast_ppb_intervals": [
+     [
+      11045437,
+      11045437
+     ],
+     [
+      3433516,
+      3433516
+     ],
+     [
+      1255273,
+      1255273
+     ],
+     [
+      500202,
+      500202
+     ],
+     [
+      212781,
+      212781
+     ]
+    ],
+    "message": "Maximum excess Brier loss over the paired resolutions of the pooled replay."
+   }
+  },
+  "bessel": {
+   "fresh": {
+    "valid": true,
+    "level": "A",
+    "milestone": "L2",
+    "score": 0,
+    "objective": 0,
+    "improves_record": false,
+    "forecast_ppb_intervals": [
+     [
+      11070734,
+      11070734
+     ],
+     [
+      3400027,
+      3400027
+     ],
+     [
+      1242954,
+      1242954
+     ],
+     [
+      508935,
+      508935
+     ],
+     [
+      226084,
+      226084
+     ]
+    ],
+    "message": "Maximum excess Brier loss over the paired resolutions of the pooled replay."
+   },
+   "frozen_heldout": {
+    "valid": true,
+    "level": "A",
+    "milestone": "L2",
+    "score": 0,
+    "objective": 0,
+    "improves_record": false,
+    "forecast_ppb_intervals": [
+     [
+      11070734,
+      11070734
+     ],
+     [
+      3400027,
+      3400027
+     ],
+     [
+      1242954,
+      1242954
+     ],
+     [
+      508935,
+      508935
+     ],
+     [
+      226084,
+      226084
+     ]
+    ],
+    "message": "Maximum excess Brier loss over the paired resolutions of the pooled replay."
+   }
+  }
+ },
+ "full_sample_D_1e12": {
+  "ours": {
+   "standard": -21154.58539996162,
+   "refined": -16788.66086530897
+  },
+  "issue880": {
+   "standard": -15482.594027120076,
+   "refined": -14162.926742703883
+  },
+  "bessel": {
+   "standard": 0.0,
+   "refined": 0.0
+  }
+ },
+ "bootstrap_D_1e12": {
+  "ours": {
+   "standard": {
+    "mean": -21156.79442641382,
+    "sd": 8938.801943661934,
+    "p2.5": -39102.612299819026,
+    "p97.5": -4217.51634515572,
+    "frac_below_0": 0.9925
+   },
+   "refined": {
+    "mean": -16762.285619156883,
+    "sd": 9411.39131365083,
+    "p2.5": -34812.49953274491,
+    "p97.5": 1739.0460438707883,
+    "frac_below_0": 0.961
+   }
+  },
+  "issue880": {
+   "standard": {
+    "mean": -15506.63232896941,
+    "sd": 6981.935931226506,
+    "p2.5": -28878.115063903882,
+    "p97.5": -1861.8215439880735,
+    "frac_below_0": 0.98625
+   },
+   "refined": {
+    "mean": -14156.409878603474,
+    "sd": 6626.47006868824,
+    "p2.5": -26649.078420615657,
+    "p97.5": -890.0676895255245,
+    "frac_below_0": 0.98075
+   }
+  },
+  "bessel": {
+   "standard": {
+    "mean": 0.0,
+    "sd": 0.0,
+    "p2.5": 0.0,
+    "p97.5": 0.0,
+    "frac_below_0": 0.0
+   },
+   "refined": {
+    "mean": 0.0,
+    "sd": 0.0,
+    "p2.5": 0.0,
+    "p97.5": 0.0,
+    "frac_below_0": 0.0
+   }
+  }
+ },
+ "bootstrap_paired_differences_1e12": {
+  "ours minus issue880": {
+   "standard": {
+    "mean": -5650.16209744441,
+    "sd": 4819.801707191776,
+    "p2.5": -14938.540223160828,
+    "p97.5": 3640.1767253767275,
+    "frac_below_0": 0.87925
+   },
+   "refined": {
+    "mean": -2605.8757405534116,
+    "sd": 4918.0325441457735,
+    "p2.5": -11959.369348767785,
+    "p97.5": 7022.127358107806,
+    "frac_below_0": 0.69975
+   }
+  },
+  "ours minus bessel": {
+   "standard": {
+    "mean": -21156.79442641382,
+    "sd": 8938.801943661934,
+    "p2.5": -39102.612299819026,
+    "p97.5": -4217.51634515572,
+    "frac_below_0": 0.9925
+   },
+   "refined": {
+    "mean": -16762.285619156883,
+    "sd": 9411.39131365083,
+    "p2.5": -34812.49953274491,
+    "p97.5": 1739.0460438707883,
+    "frac_below_0": 0.961
+   }
+  },
+  "issue880 minus bessel": {
+   "standard": {
+    "mean": -15506.63232896941,
+    "sd": 6981.935931226506,
+    "p2.5": -28878.115063903882,
+    "p97.5": -1861.8215439880735,
+    "frac_below_0": 0.98625
+   },
+   "refined": {
+    "mean": -14156.409878603474,
+    "sd": 6626.47006868824,
+    "p2.5": -26649.078420615657,
+    "p97.5": -890.0676895255245,
+    "frac_below_0": 0.98075
+   }
+  }
+ }
+}

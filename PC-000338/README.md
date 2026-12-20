@@ -4,6 +4,10 @@
 
 **Claim.** Improvement of the published record for the machine-checkable sub-question (Score unit-mean one-point intensity-tail laws at five thresholds against frozen paired-resolution fNLSE simulations of one periodic Gaussian-spectrum random-phase launch ensemble at propagation distances 20–40.); the full problem stays open.
 
+## Out-of-sample replay (2026-12-20, requested in the review of issue #4129)
+
+The submitted forecast, kept fixed, was scored on 80 fresh launches (package replay.py, master seed 33820261204, new pool ids 338001 and 338002, both registered resolutions) with the package check.py: registered envelope -14404 (L3), against -12681 for the accepted #880 and 0 for the Bessel law. The improvement over the Bessel law holds out of sample; the difference from #880 is within launch-level uncertainty (paired bootstrap 95% intervals include zero). Seeds, counters, scripts, envelopes and bootstrap results: out_of_sample_replay/README.md.
+
 **Checker verdict** (last JSON line of check_output.txt):
 
 ```json
