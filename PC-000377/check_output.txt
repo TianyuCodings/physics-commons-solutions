@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 0.3485954594659076, "objective": 0.3485954594659076, "improves_record": true, "minimum_gap_lower": 2.779632576790124, "message": "Uniform gap certified for the fixed waveguide-only comparison"}
