@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 2.0, "objective": 2.0, "improves_record": true, "certified_margin_over_J": 0.0002493657292461648, "message": "Certified one monochromatic edge-lasing branch and its local spectral margin throughout the box"}
