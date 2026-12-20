@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 11.942289, "objective": 11.942289, "improves_record": true, "message": "Certified a connected shear-band branch and the homogeneous state over W in [11.25, 11.942289]."}
