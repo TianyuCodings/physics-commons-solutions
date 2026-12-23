@@ -14,7 +14,25 @@
 
 # Certified 1-Tick Enclosures and Exact One-Variable Reduction for Entangled Two-Qubit X-States (PC-268)
 
-## 1. Summary of Results
+## Revision (2026-12-23, after the maintainers' review in issue #3916)
+
+**Main result.** The theorem of §2 below is now the result of this submission. The 1-tick benchmark certificate (§1, §3) matches the earlier accepted result #1091 (https://github.com/OpenRSI-Foundation/physics-commons/issues/1091) and is kept only as supporting material.
+
+**Theorem (one-coherence X-states; proof in §2).** Let $\rho = X(a_0,b_0,d_0,e_0,w_0)$ have its only coherence $w_0>0$ between $|00\rangle$ and $|11\rangle$, with $a_0 \ge e_0 > 0$ (otherwise apply $\sigma_x\otimes\sigma_x$), $b_0,d_0\ge 0$, $b_0+d_0>0$, $a_0e_0>w_0^2$ and $w_0^2>b_0d_0$ (entangled). Put $M_0=(a_0+e_0)/2$, $z_0=(a_0-e_0)/2$, $C=(1+b_0+d_0)/2$ and $c(\Delta)=b_0d_0+C\Delta-w_0\sqrt{(b_0+\Delta)(d_0+\Delta)}$.
+1. $c(\Delta)=0$ and $c(\Delta)=z_0^2/4$ have roots $0<\Delta_{\rm alg}<\Delta_{\rm hi}<M_0$, each the larger root of an explicit quadratic (§2, item 4).
+2. With $z(\Delta)=\bigl(z_0+\sqrt{z_0^2-4c(\Delta)}\bigr)/2$ (the closest separable state always has $z>z_0/2$), the scalar residual $F$ of §2 satisfies $F(\Delta_{\rm alg})<0<F(\Delta_{\rm hi})$, so $F$ has a root $\Delta^*\in(\Delta_{\rm alg},\Delta_{\rm hi})$.
+3. At such a root, $S^*=X\bigl(M+z,\ b_0+\Delta^*,\ d_0+\Delta^*,\ M-z,\ \sqrt{(b_0+\Delta^*)(d_0+\Delta^*)}\bigr)$ with $M=M_0-\Delta^*$ is a closest separable state: $K^*=D\log(S^*)[\rho]$ has $\lambda_{\max}((K^*)^\Gamma)=1$, so the convex dual bound gives $E_R(\rho)=D(\rho\|S^*)$, evaluated by the eigenvector-free formula of §2. §2 also argues that the minimizer, hence $\Delta^*$, is unique.
+4. If $z_0=0$, $\Delta^*=\Delta_{\rm alg}$ in closed form; if $b_0=d_0=0$, $S^*={\rm diag}(a_0,0,0,e_0)$.
+
+**Relation to Park, arXiv:1005.4777v1 (https://arxiv.org/abs/1005.4777v1).** Park's family (his Eq. (10): $z$-directional Bloch vectors with $g_x=g_y$) is this family up to the local unitary $1\otimes\sigma_x$, with his $(A_1,A_2,A_3,A_4,D)=(b_0,a_0,e_0,d_0,w_0)$ before ordering, and his candidate closest separable state, Eq. (13), is $X(a,b,d,e,w)$ with $w^2=bd$ (his $(r_1,r_2,r_3,r_4,y)=(b,a,e,d,w)$).
+- His Theorems 1 ($A_1=A_4=0$) and 2 ($A_2=A_3$) are the special cases of item 4 above.
+- His Theorem 3 (Eqs. (36)–(45)) conjectures that the closest separable state has the form (13) and reduces the stationarity equations to one equation in $r_1$. The statement fixes $+\sqrt\Gamma$ in his Eq. (37); the proof leaves the sign of Eqs. (44)–(45) to Eq. (40). It gives no existence statement, and Park reports (his Eq. (48) with $p=0.66$, $(q_1,q_2,q_3,q_4)=(0.05,0.07,0.04,0.18)$) a state whose closest separable state is not of the form (13).
+- **What the theorem adds.** (a) The branch rule: the closest separable state has $z>z_0/2$, which in Park's labels means that the correct sign in his Eq. (37) is the sign of $A_2-A_3$. (b) Existence of the root, with an explicit algebraic bracket and opposite signs at its ends. (c) Global optimality of the root through the dual certificate. Hence (d) every entangled state of Park's family with $A_1+A_4>0$ has its closest separable state of the form (13).
+- **Park's reported exception.** Here $A_2=0.38<A_3=0.40$, so the sign must be $-$. With it, his Eqs. (37)–(38) give the closest separable state $r_1=0.128969272$, $r_2=0.292032467$, $r_3=0.310028990$, $r_4=0.268969272$, $y=0.186249218$ (his labels), and $E_R=0.177566968637$ bits. Its dual certificate gives $\lambda_{\max}(K^\Gamma)-1=3.2\times10^{-40}$ at 40 digits, so it is globally optimal; the $+$ sign gives $r_2=0.300028990$ instead. His other examples are reproduced: Rains's state (his Eq. (47): $r_1=r_4=y=1/6$, $r_2=55/144$, $r_3=41/144$) and his Eq. (49) ($r_1=0.13919759$, $r_2=0.4058978$, $r_3=0.285707019$, $r_4=0.16919759$, $y=0.153466273$).
+
+**Numerical verification (added in this revision).** `verification/pc268_verify_theorem.py` (mpmath, 40 digits) computes the bracket, the root and $S^*$, and certifies global optimality over all two-qubit PPT states with the first-order dual bound $E_R \ge D(\rho\|S^*)+(1-\lambda_{\max}(K^\Gamma))/\ln 2$. Output: `verification/output.txt`. The three PC-268 probes reproduce the certified values of §1, Park's examples are as above, and on 20,000 random entangled states of the family (seed 20261220; a quarter strongly asymmetric, a quarter with b0 = 0, a quarter near the separability edge) the bracket signs F(D_alg) < 0 < F(D_hi) hold in every case, F changes sign exactly once on a 401-point grid of the bracket, the root lies on the branch z > z0/2, and lambda_max(K^Gamma) - 1 <= 3.5e-34 (dual gap <= 5.1e-34 bits) at 40 digits. This is numerical evidence for the theorem, not a proof; the proof is that of §2, written by the AI run and not reviewed by a human.
+
+## 1. Summary of Results (benchmark certificate; matches #1091)
 
 This submission provides `certificate.json` certifying two-sided relative entropy of entanglement ($E_R$) enclosures for the three registered two-qubit dephasing-damping probes $\rho_t$ ($t \in \{3/4, 1, 4/3\}$, $g=1/2$, $p=3/20$, $x_t \in \{1683/6691, 187/500, 2992/5809\}$) using strictly positive definite PPT rational reference states $S_t$ and the zero dual matrix $Y_t = 0$.
 
