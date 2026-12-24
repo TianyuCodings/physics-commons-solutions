@@ -1,0 +1,4 @@
+{"valid": true, "level": "A", "milestone": "complete", "score": 3, "message": "accepted 3/3: ['YMA1.partitionFunction_integrable_pos', 'YMA1.wilsonMeasure_isProbabilityMeasure', 'YMA1.wilsonMeasure_gauge_invariant']; time all:72s"}
+
+# reward.json
+{"reward": 3.0, "valid": 1, "score": 3.0}

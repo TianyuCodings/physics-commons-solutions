@@ -1,0 +1,6 @@
+round,submitted_utc,verdict,score,selected
+agent-1,2026-12-24T00:18:57.687161Z,valid,1.0,yes
+agent-2,2026-12-24T00:26:24.080789Z,valid,1.0,
+agent-3,2026-12-24T00:33:03.555238Z,valid,1.0,
+agent-4,2026-12-24T00:38:16.177250Z,valid,1.0,
+agent-5,2026-12-24T00:44:28.529649Z,valid,1.0,

@@ -1,0 +1,4 @@
+{"valid": true, "level": "A", "milestone": "complete", "score": 2, "message": "accepted 2/2: ['YMA3.free_gibbs_limits', 'YMA3.periodic_gibbs_limits']; time all:118s"}
+
+# reward.json
+{"reward": 2.0, "valid": 1, "score": 2.0}

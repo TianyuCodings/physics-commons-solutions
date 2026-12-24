@@ -1,0 +1,4 @@
+{"valid": true, "level": "A", "milestone": "complete", "score": 3, "message": "accepted 3/3: ['YMA2.wilsonLoop_gauge_invariant', 'YMA2.tree_gauge_existsUnique', 'YMA2.tree_gauge_haar']; time all:60s"}
+
+# reward.json
+{"reward": 3.0, "valid": 1, "score": 3.0}

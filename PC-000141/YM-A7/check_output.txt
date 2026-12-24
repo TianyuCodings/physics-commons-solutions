@@ -1,0 +1,4 @@
+{"valid": true, "level": "A", "milestone": "complete", "score": 1, "message": "accepted 1/1: ['YMA7.gap_iff_dense_decay']; time all:126s"}
+
+# reward.json
+{"reward": 1.0, "valid": 1, "score": 1.0}
