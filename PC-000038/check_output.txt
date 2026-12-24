@@ -1,0 +1,4 @@
+{"valid": true, "level": "A", "milestone": "L4", "score": 1, "message": "accepted 1/1: ['five_region_cyclic_hrt_three_boundary_wormhole']; time all:139s"}
+
+# reward.json
+{"reward": 1.0, "valid": 1, "score": 1.0}

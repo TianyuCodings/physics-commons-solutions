@@ -1,0 +1,12 @@
+id: PC-000038
+title: "Five-region holographic entropy inequalities for time-dependent bulks"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 600
+  theorems:
+    - five_region_cyclic_hrt_three_boundary_wormhole
+  scope: "Five-region cyclic Hubeny-Rangamani-Takayanagi entropy inequality for five consecutive spacelike intervals partitioning Boundary 1 of a general rotating (3,0) three-boundary AdS3 quotient wormhole (Grado-White, Grimaldi, Headrick, and Hubeny, JHEP 01 (2025) 065, arXiv:2407.07165, Secs. 2.2 and 3.2)"
+submission:
+  files: [Solution.lean]
+  format: "Lean 4 file Solution.lean proving theorem five_region_cyclic_hrt_three_boundary_wormhole with the exact definitions and statement in lean/Challenge.lean, verified by lake comparator."
