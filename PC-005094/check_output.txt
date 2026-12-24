@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 0.1677803434431553, "objective": 0.1677803434431553, "improves_record": true, "message": "Coercivity certified over the entire interval."}

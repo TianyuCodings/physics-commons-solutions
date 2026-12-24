@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 0.5675097306089999, "objective": 0.5675097306089999, "improves_record": true, "message": "Exact signed Spearman comparison on the frozen perturbation panel.", "observations": 182, "exact_objective": "1140320/sqrt(4037447220716)"}

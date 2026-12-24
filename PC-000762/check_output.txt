@@ -1,0 +1,1 @@
+{"valid": true, "level": "B", "milestone": "L3", "score": 28495127971, "objective": 28495127971, "improves_record": true, "enclosure": ["-0.733214316973", "-0.704719189002"], "message": "Certified enclosure of the fixed finite-sphere excess free energy."}

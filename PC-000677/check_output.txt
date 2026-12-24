@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 0.06384370194820346, "objective": 0.06384370194820346, "improves_record": true, "entropy_lower": 0.06384370194820345, "message": "Exact stationary timed record and certified all-even dissipation bound."}

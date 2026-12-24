@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 0.569580078125, "objective": 0.569580078125, "exact_objective": "2333/4096", "improves_record": true, "message": "Certificate improves the published upper bound"}

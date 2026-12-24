@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 4.109629543694318, "objective": 4.109629543694318, "improves_record": true, "saving_upper": 4.123243706065699, "mean_work": [31.833132932586913, 31.837626925914282], "message": "Continuum mean work enclosed in k_B T, including both jumps."}
