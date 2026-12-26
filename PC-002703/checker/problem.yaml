@@ -1,0 +1,11 @@
+id: PC-002703
+title: "Quantum phase equivalence of gapped adiabatically connected ground states under power-law interactions"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 900
+  theorems: [polynomial_flow_above_twoD_plus_two]
+  scope: "Part (i), volume-uniform power-law spectral flow for uniformly gapped two-body spin Hamiltonian paths on finite boxes in dimension D at every pair decay exponent alpha > 2D + 2."
+submission:
+  files: [Solution.lean]
+  format: "Lean 4 source with the definitions and target theorem from Challenge.lean and a proof in place of the proof placeholder."

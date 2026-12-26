@@ -1,0 +1,11 @@
+id: PC-001423
+title: "Can an exact catalyst activate genuinely bound multiqubit magic?"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 120
+  theorems: [noExactCatalyticActivation]
+  scope: "Full problem, impossibility alternative"
+submission:
+  files: [Solution.lean]
+  format: "Lean source declaring noExactCatalyticActivation with the identical statement and definitions and a complete proof for lake comparator."

@@ -1,0 +1,11 @@
+id: PC-000273
+title: "Exact guaranteed subspace dimension for arbitrary quantum errors"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 900
+  theorems: [twoErrorCodeInDimensionSix]
+  scope: "Prove the lower bound c(2,6) >= 2 for arbitrary two-dimensional complex error spaces in M_6(C)."
+submission:
+  files: [Solution.lean]
+  format: "Lean 4 source with the definitions and target statement from Challenge.lean and a kernel-checked proof in place of sorry."
