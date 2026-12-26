@@ -1,0 +1,11 @@
+id: PC-001940
+title: "Exactness conditions for convex relaxations of non-convex electromagnetic conservation-law QCQPs"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 120
+  theorems: [weak_coupling_extinction_exact]
+  scope: "Dimension-independent weak-coupling condition for exact SDP and Lagrangian bounds on extinction with all scalar pixel-local complex power equalities."
+submission:
+  files: [Solution.lean]
+  format: "Lean proof of weak_coupling_extinction_exact with the challenge definitions and theorem type."

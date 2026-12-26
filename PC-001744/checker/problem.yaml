@@ -1,0 +1,11 @@
+id: PC-001744
+title: "Separation between projective and general POVM steerability for asymmetric bipartite quantum states"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 300
+  theorems: [exists_projective_povm_steering_separation]
+  scope: "Affirmative answer for finite-outcome Alice measurements in arbitrary finite local dimensions, with an unrestricted hidden-state measure."
+submission:
+  files: [Solution.lean]
+  format: "Lean 4 file with matching definitions and a proof of exists_projective_povm_steering_separation."

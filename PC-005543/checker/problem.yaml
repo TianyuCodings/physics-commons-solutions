@@ -1,0 +1,11 @@
+id: PC-005543
+title: "Instance-wise concentration of collision probability and LXEB scores in low-noise random quantum circuits"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 120
+  theorems: [exponential_concentration_weak_noise]
+  scope: "Prove exponential-in-n concentration of the noisy collision excess about its positive circuit mean at depth ceil(c n), uniformly when gamma n ceil(c n) lies in any fixed positive bounded interval."
+submission:
+  files: [Solution.lean]
+  format: "Lean 4 source defining the listed theorem with the same elaborated statement and a kernel-checked proof."

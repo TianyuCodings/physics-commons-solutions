@@ -1,0 +1,11 @@
+id: PC-001936
+title: "Sharper refractive-index contrast bounds for complete vector photonic bandgaps"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 900
+  theorems: [bcc136_sharper_contrast]
+  scope: "A strict improvement over the exact empty-lattice lower bound on refractive-index contrast for a complete three-dimensional body-centred cubic Maxwell gap after band 136 of fractional width at least 0.003, uniform over all admissible dielectric layouts."
+submission:
+  files: [Solution.lean]
+  format: "Lean 4 source with the definitions and target theorem from Challenge.lean and a proof in place of the proof placeholder."
