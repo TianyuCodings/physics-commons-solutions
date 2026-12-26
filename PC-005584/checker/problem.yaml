@@ -1,0 +1,11 @@
+id: PC-005584
+title: "Particle-number-independent semiclassical upper bound on canonical kinetic energy functionals in dimensions at least two"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 900
+  theorems: [PC005584.slater_semiclassical_upper_bound, PC005584.pure_semiclassical_upper_bound]
+  scope: "Both positive branches, for Slater determinants and for pure antisymmetric states, in all dimensions d >= 2 and all spin multiplicities q >= 1."
+submission:
+  files: [Solution.lean]
+  format: "A Lean 4 file with the challenge definitions and proofs of the target theorems at the same elaborated types. Each target has independent proof credit."

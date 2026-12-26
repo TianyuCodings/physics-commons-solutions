@@ -1,0 +1,13 @@
+id: PC-001578
+title: "Existence of annular rotation domains for real conservative polynomial Hénon maps"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 900
+  theorems:
+    - PC001578.exists_annular_rotation_domain
+    - PC001578.exists_open_annular_rotation_domain_family
+  scope: "Affirmative targets for one map and for every map in a nonempty relatively open subset of a fixed-degree conservative coefficient space."
+submission:
+  files: [Solution.lean]
+  format: "Lean proofs of the registered theorems with the definitions and statements in lean/Challenge.lean."

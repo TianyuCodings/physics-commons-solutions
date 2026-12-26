@@ -1,0 +1,11 @@
+id: PC-001617
+title: "Nazarov–Sodin nodal counts from Berry local limits in dimensions d ≥ 3"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 900
+  theorems: [nodal_density_of_berry_local_limit]
+  scope: "full problem"
+submission:
+  files: [Solution.lean]
+  format: "Lean 4 proof of nodal_density_of_berry_local_limit with the definitions and statement from lean/Challenge.lean."

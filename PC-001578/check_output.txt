@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L4", "score": 2, "message": "accepted 2/2: ['PC001578.exists_annular_rotation_domain', 'PC001578.exists_open_annular_rotation_domain_family']; time all:59s"}

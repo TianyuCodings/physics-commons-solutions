@@ -1,0 +1,10 @@
+id: PC-001597
+title: "Euclidean rigidity of totally integrable Minkowski billiards in their own unit ball"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  theorems: [selfMinkowskiRigidity]
+  scope: "Full C² rigidity implication for a possibly nonreversible gauge"
+submission:
+  files: [Solution.lean]
+  format: "Standalone Lean 4 source retaining the challenge definitions and proving selfMinkowskiRigidity."

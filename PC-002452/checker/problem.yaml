@@ -1,0 +1,12 @@
+id: PC-002452
+title: "Existence of fixed points for the mass-renormalized iteration map in Vlasov-Poisson and Einstein-Vlasov systems"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 900
+  theorems:
+    - VlasovDisk.figure_one_fixed_point
+  scope: "Exact mass-normalized fixed-point existence for the flat, axisymmetric Newtonian disk of arXiv:1406.7163, Figure 1, in continuous compactly supported radial densities."
+submission:
+  files: [Solution.lean]
+  format: "Lean source with the challenge definitions and a proof of the listed theorem."

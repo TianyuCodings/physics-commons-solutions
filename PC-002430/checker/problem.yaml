@@ -1,0 +1,10 @@
+id: PC-002430
+title: "Lower hyperviscosity for inertial manifolds of two-dimensional Navier–Stokes flow"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  theorems: [lower_hyperviscosity]
+  scope: "Existence at a single exponent in (1, 17/12] for every viscosity and H^(1/6) force, with bounded Lipschitz preparation of the order-reduced advection and a spectral Lipschitz graph"
+submission:
+  files: [Solution.lean]
+  format: "Lean proof of lower_hyperviscosity against lean/Challenge.lean"
