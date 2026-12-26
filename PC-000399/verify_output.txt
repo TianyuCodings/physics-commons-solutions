@@ -1,0 +1,5 @@
+complete write-up; verify.py ran cleanly: _osc=67.3 ps), R1= 6.13, R_diff= 4.90, CR(1e6)=4.63 MHz (SNR_diff=346)
+
+================================================================================
+ALL PC-000399 VERIFICATION CHECKS PASSED SUCCESSFULLY in 55.33 s!
+================================================================================

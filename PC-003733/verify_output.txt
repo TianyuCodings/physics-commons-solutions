@@ -1,0 +1,5 @@
+complete write-up; verify.py ran cleanly: 709 > 2.20 Msun -> FALSELY STABLE (R=15.44 km, f_F=1.785 kHz, f_l2=1.879 kHz)
+
+================================================================================
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 156.4 s
+================================================================================
