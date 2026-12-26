@@ -1,0 +1,11 @@
+id: PC-002924
+title: "Noise-robust device-independent self-testing of arbitrary quantum unitary gates"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 180
+  theorems: [robust_unitary_network]
+  scope: "A reference-calibrated, phase-resolving test and a computable uniform Choi-fidelity bound for every target unitary and unbounded finite physical dimensions, in the two-layer independent-source network specified in statement.md."
+submission:
+  files: [Solution.lean]
+  format: "A Lean proof of robust_unitary_network for the definitions in Challenge.lean, for the Lean comparator."

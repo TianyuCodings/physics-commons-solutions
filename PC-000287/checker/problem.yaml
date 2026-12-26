@@ -1,0 +1,11 @@
+id: PC-000287
+title: "One-shot resource costs of Gibbs-preserving quantum channels"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 600
+  theorems: [firstMomentDeterminesQuadraticCoherenceCost]
+  scope: "First-moment criterion for the small-error coherence-cost scaling of same-system Gibbs-preserving channels with finite bath and resource registers"
+submission:
+  files: [Solution.lean]
+  format: "Supply the matching Lean declarations and a proof of firstMomentDeterminesQuadraticCoherenceCost in Solution.lean."
