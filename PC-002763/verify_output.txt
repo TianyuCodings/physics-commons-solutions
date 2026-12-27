@@ -1,0 +1,144 @@
+==============================================================================
+TEST 1: ANALYTICAL DE SITTER HANKEL (gamma=0) & WHITTAKER (gamma!=0) BENCHMARKS
+==============================================================================
+  [Hankel p=3, exact IC, x=0.01] P_B/H^4 num=0.4559605251, exact=0.4559605251, rel_err=2.75e-14
+  [Hankel p=3, bare BD x0=200]   P_B/H^4 num=0.45597776, exact=0.45596053, rel_err=3.78e-05
+  [Hankel p=3, x=0.01]           P_E/H^4 num=113988.61, asymp=113986.33, rel_err=2.00e-05
+  [Hankel p=3, x=e^-1]           Wronskian |W - 1| = 1.12e-13
+  [Whittaker p=3, xi=2.0, x=1e-4] Enhancement num=2281.424888, exact=2281.886488, rel_err=2.02e-04
+
+==============================================================================
+TEST 2: CONTINUOUS FLRW + TRACKER ODE, C^infty SMOOTHNESS & PARTICLE PHYSICS
+==============================================================================
+  Continuous Coupled FLRW + Tracker + Curvaton ODE (N in [-65, 39.06]):
+    Max Friedmann residual (pre-RH / post-RH): 3.77e-16 / 2.65e-16
+    Max Raychaudhuri |dlnH/dN + eps_H|:        1.75e-08
+    Min d(phi/M_Pl)/dN across ALL N:           0.02710 (> 0, strictly monotone!)
+    C^infty smoothness at N=0 (+/-1e-11):      rel jump dlnI/dN = 4.39e-11, d2lnI/dN2 = 3.34e-12
+    Key epochs: N_IR=-56.95, N_piv=-56.43, N_1=-49.62, N_EW=5.75, N_osc=7.84, N_dom=15.54, N_RH=34.06, N_FIN=39.06
+    Inflation & Curvaton: H_piv=2.50e+10 GeV, H_end=1.354e+07 GeV, V0^(1/4)=5.5495e+14 GeV, rho_tr^(1/4)=1.5328e+03 GeV, chi_*=5.7691e+13 GeV
+    Field anchors (phi/M_Pl): x_IR=-65.5602, x_1=-64.1430, x_end=-40.8702, x_dom=-5.8197, x_tr=-4.5889, x_sw=-4.3389, x_RH=-2.7703
+    Observables: n_s=0.96631 (eps_piv=0.01684), alpha_s=-0.00107, r=1.02e-08, f_NL^curv=-1.243, r_dec=0.99667
+    Reheating: T_RH=6.60 MeV, T_max=5.06 MeV (> 4.0 MeV BBN!), rho_chi/rho_SM(4 MeV)=3.60e-04, T_fin=0.046 MeV
+    Conductivity turn-on (NO +1e-9 floor): sigma/H = 1 at dN=6.142e-06 (T=11.75 keV)
+  Particle Physics, Dark Radiation, Collider & Fifth-Force Bounds:
+    Delta_Neff(BBN): phi_tracker=0.0281 (CMB=0.0332, Om_phi_MD=0.00333), S_th=1.31e-07, S_rel=0.00e+00, GW=9.23e-19 => TOTAL=0.0281 (<< 0.28)
+    Heavy portal/curvaton: m_chi=240.0 MeV, m_S0=100.0 MeV (m_S0/T_max=19.8), mu_chiS=6.510e-11 GeV, Lambda_gamma=3.890e+07 GeV
+    EFT & Collider: M_cut=1.948e+17 GeV, Lambda_{g,phi}(RH)=4.661e+16 GeV, Lambda_{g,phi}(today)=3.565e+48 GeV
+    phi thermalization @ T_max: Gamma(gg->phiphi)/H=6.19e-58, Gamma(ge->phie)/H=3.03e-21
+    LEP Z-decay: BR(Z->gamma phi)=2.38e-95, BR(Z->gamma S)=1.18e-13 (<< 1e-6)
+    Today: I_Y^2-1=3.55e-32, fifth-force d_e=3.42e-31 (<< 1e-5), |dot_alpha/alpha|=4.71e-42 yr^-1 (<< 1e-17)
+    Kinetic coupling: p1=2.96034, p2=1.21779, p_kin=1.10, p3=1.25
+    I_Y: N_IR-2=1.28e+51, N_1=6.08e+41, N=0=7.13e+15, N_EW=4.33e+13, N_RH=1.9283; I_EM(N_RH)=1.7578, I_EM(N_FIN)=1.0000001
+    EWSB matching: 1 - cos(theta_W^eff(N_EW)) = 8.01e-29
+
+==============================================================================
+TEST 3: PRIMARY NON-HELICAL BENCHMARK (gamma=0, 37 MODES, 450-PT SCHWINGER)
+==============================================================================
+  [37-mode ODE across 9 decades of k + 450-pt dense audit solved in 7.69s]
+
+   k [Mpc^-1]      |W-1|  sqrt(PB0) [G]  sqrt(PE_rh)[GeV^2]  E_fin/B_fin
+    1.000e-03   1.31e-13     9.1395e-22          9.8948e-12     1.13e-25
+    5.623e-03   1.32e-13     1.6195e-19          3.1179e-10     6.37e-25
+    3.162e-02   1.34e-13     2.5787e-17          8.8286e-09     3.58e-24
+    1.778e-01   1.22e-13     3.0179e-16          1.8373e-08     2.01e-23
+    1.000e+00   1.33e-13     3.1191e-16          3.3769e-09     1.13e-22
+    5.623e+00   1.49e-13     3.1065e-16          5.9807e-10     6.37e-22
+    3.162e+01   1.49e-13     2.8655e-16          9.8105e-11     3.58e-21
+    1.778e+02   1.43e-13     4.1277e-16          2.5130e-11     2.01e-20
+    1.000e+03   1.47e-13     8.0507e-15          8.7159e-11     1.13e-19
+    5.623e+03   1.39e-13     1.6781e-13          3.2288e-10     6.37e-19
+    3.162e+04   1.50e-13     3.3363e-12          1.1210e-09     3.58e-18
+    1.778e+05   1.43e-13     1.2130e-11          4.1053e-11     2.01e-17
+    1.000e+06   1.48e-13     5.4788e-13          1.1404e-11     1.13e-16
+
+  Spectrum & Reheating (gamma=0):
+    Max Wronskian error |W - 1| = 1.57e-13, k_RH = 7.399e+04 Mpc^-1
+    Post-RH ohmic freezing: E_fin/B_fin(1 Mpc^-1) = 1.13e-22, max = 1.13e-16
+    Scale-invariant band [0.2, 20] Mpc^-1: n_B = +0.00281, alpha_B = -0.01462
+    sqrt(P_B(1 Mpc^-1)) TODAY = 3.1191e-16 G
+    Smoothed B_0(1 Mpc) TODAY (continuous finite-sigma RH) = 4.9264e-16 G  [TARGET >= 1e-16 G]
+    Smoothed B_0(1 Mpc) TODAY (sudden freezing at a_RH)    = 4.9262e-16 G (true ratio=1.000028)
+    Universal I^2(Y^2+W^2) projection (cos th_W factor)    = 4.3195e-16 G
+    Naive sudden reheating at a_end (no Stage-3 Faraday)   = 1.568e-46 G (Faraday boost=1.99e+30x)
+  Dense 450-Point Schwinger Audit Across ALL Epochs [N_IR, N_FINAL]:
+    Pre-EWSB (100 pts):  max sig_f/H = 5.37e-30 (@ N=5.75), min-Higgs = 6.71e-30
+    Stage 3  (300 pts):  min S(N) = 123.78 (@ N=33.77), max sig_S/H = 1.46e-21 (@ N=33.87)
+    Post-RH  ( 50 pts):  min S(N) = 128.59 (@ dN=7.11e-15), max sig_S/H = 3.85e-23
+    Ultra-UV re-entry audit (MD exp 6-p2-4p3=-0.218): k=1e+07: sig/H<=4.6e-293, k=1e+08: sig/H<=3.9e-95, k=1e+10: sig/H<=1.1e-14, k=1e+12: sig/H<=7.4e-15
+  Backreaction, 1-Loop Perturbations & Plasma/MHD:
+    f_BR: N_1=1.96e-11, N=0=2.70e-39, N_EW=8.68e-35, N_dom=2.32e-17, N_RH=1.02e-07
+    1-loop P_zeta^EM/P_zeta [N_1 undil]:  k=0.05 -> 1.304e-10 (f_NL=3.251e-11); k=1.0 -> 4.133e-11
+    1-loop P_zeta^EM/P_zeta [N_1 dil]:    k=0.05 -> 1.449e-15 (f_NL=1.204e-18)
+    1-loop P_zeta^EM/P_zeta [N_RH late]:  k=0.05 -> 5.011e-08 (f_NL=2.448e-07); k=1.0 -> 1.587e-08
+    MHD @ 1 Mpc: v_A=1.86e-10, lam_eddy=5.21e-08 Mpc, lam_Alfven=1.86e-09 Mpc, Rm(RH)=4.27e+16, lam_ohm=2.43e-16 Mpc
+    UV-tail pre-MHD B_tot=1.762e-11 G => rho_B/rho_gamma=2.958e-11 (<< 9e-5)
+
+==============================================================================
+TEST 4: UNCOMPENSATED INTEGER p1 = 3.000 BENCHMARK (NATURAL SLOW-ROLL TILT)
+==============================================================================
+  p1 = 3.000 (p2=1.21192): n_B = -0.08465, B_0(1 Mpc) = 5.5476e-16 G
+
+==============================================================================
+TEST 5: FINITE-CONDUCTIVITY REHEATING SENSITIVITY & RADAU CROSS-CHECK
+==============================================================================
+  Gamma_chi/H  Gamma_S/H sigma_scale  B0_cont/B0_sud   E_fin/B_fin  I_EM(N_FIN)
+        10.00     100.00     1.0e+00        1.000028      1.13e-22    1.0000001
+         2.00      10.00     1.0e+00        1.000123      5.14e-23    1.0000001
+         0.50       2.00     1.0e+00        1.000386      1.67e-23    1.0000001
+         0.50       2.00     1.0e-16        1.014709      1.67e-07    1.0000001
+  [Magnus 2x2 vs scipy Radau at k=1 Mpc^-1]: gamma=0 rel_diff=1.69e-08, gamma=1 (helical) rel_diff=1.69e-08
+
+==============================================================================
+TEST 6: FULL HELICAL BRANCH AUDIT (gamma=1.0, ALL 7 CONSTRAINTS + BARYON ISO)
+==============================================================================
+  [25-mode helical ODE (both polarizations) + 450-pt audit solved in 10.39s]
+  [Maximally Helical gamma=1.0, calibrated p2=1.11776]:
+    B_0(1 Mpc) = 9.5742e-16 G (sudden=9.5739e-16 G, ratio=1.000028), n_B=-0.03307, f_H=1.000000
+    Max |W - 1| = 6.73e-12, max E_fin/B_fin = 1.13e-16, UV Omega_B/Omega_gamma = 3.725e-10
+    Dense 450-pt Schwinger: min S(N)=144.33 (@ N=33.77), max sig/H=6.71e-30 (pre-EW 5.37e-30)
+    f_BR: N_1=2.44e-07, N=0=1.77e-39, N_EW=5.61e-35, N_dom=1.50e-17, N_RH=7.60e-08
+    Helical 1-loop ((1-cos th)^2) P_zeta^EM/P_zeta [N_1 undil]: 1.193e-03 (f_NL=8.989e-01)
+    Helical 1-loop ((1-cos th)^2) P_zeta^EM/P_zeta [N_1 dil]:   1.325e-08 (f_NL=3.330e-08)
+    Helical 1-loop ((1-cos th)^2) P_zeta^EM/P_zeta [N_RH late]: 1.745e-09 (f_NL=1.591e-09)
+    Pre-EWSB baryon anomaly (3 g'^2/(8 pi^2)): I_Y(N_EW)=4.33e+13 => eta_B=1.67e-70 => beta_iso=4.35e-113 (<< 0.038)
+    Counterfactual T_RH > T_EW at same B_0: h_Y0/s0=4.682e+07 => eta_B=1.061e+03 => beta_iso=1.754e+33 (f_H < 4.65e-18)
+
+==============================================================================
+TEST 7: NUMERICAL CONVERGENCE CHECK (ODE TOLERANCE & k-GRID REFINEMENT)
+==============================================================================
+  ODE rtol 1e-9 vs 1e-11 at k=1 Mpc^-1: rel_diff = 1.43e-08
+  k-grid 13 vs 25 pts on B_0(1 Mpc): B_13=4.9262e-16 G, B_25=4.8751e-16 G, rel_diff = 1.05e-02
+
+==============================================================================
+TEST 8: STRUCTURAL NO-GO BOUNDARIES, PROP 4 Z-LOOP OBSTRUCTION & VIABILITY SCAN
+==============================================================================
+  [Prop 1: Kinematic Ceiling at T_EW = 160 GeV (k_IR = 0.03 Mpc^-1, 2*sqrt(3) prefactor)]:
+    RD sqrt(P_B) (f_BR=1):            4.038e-17 G
+    RD smoothed 1 Mpc (f_BR=1):       7.244e-17 G
+    MD p3=0 smoothed (f_BR=1 / 1e-2): 1.449e-16 G / 1.449e-17 G
+    Pre-EWSB massless-fermion Schwinger ceiling at T_EW: 7.890e-46 G (<<< 1e-16 G!)
+  [Prop 2: Single-Field Slow-Roll (r<0.036, H_max=4.70e+13 GeV)]:
+    Min rho_E/(eps_* M_Pl^2 H^2) for B_0=1e-16 G (sudden RH) = 1.01e+32 (>>> 1)
+  [Prop 4: Universal SM Z-Boson 1-Loop CW Obstruction (m_Z^2(phi)=m_W^2+(m_Z^2-m_W^2)/I_Y^2)]:
+    Delta V_CW^(Z) [mu=m_Z / mu=m_W] = +6.0884e+04 / +2.6989e+04 GeV^4
+    mu-independent d^3 V_CW^(Z) / d(I_Y^-2)^3 |_(I_Y=1) = +8.1188e+03 GeV^4
+    Fine-tuning ratio |Delta V_CW^(Z)| / rho_tot(N_RH)  = 9.07e+12 (portal S-loop |Delta V_CW^(S)|=2.49e-07 GeV^4)
+    Untuned bound (I_Y->1 at H_trans=5.85e-17 GeV, T_RH=5 MeV): MD <= 4.45e-24 G, RD <= 3.87e-22 G, kin(w=1) <= 3.36e-20 G
+
+  [Viability Window: Analytic Sharp Ceiling (p3=1.25, S_min=100) + Direct Full ODE Runs]:
+   T_RH[MeV]  k_IR[Mpc^-1]  B0_sharp(1Mpc)[G]   B0_ODE(1Mpc)[G]  min S(N)  T_max[MeV]  Viable?
+         5.0         0.030          6.767e-16         1.692e-15     110.4        3.83       NO
+         5.5         0.030          5.084e-16         1.271e-15     110.4        4.22      YES
+         6.6         0.030          2.942e-16         7.358e-16     110.4        5.06      YES
+         8.5         0.030          1.377e-16         3.445e-16     110.1        6.52      YES
+        11.0         0.030          6.355e-17         1.590e-16     109.3        8.43      YES
+        14.0         0.030          3.083e-17         7.711e-17     108.6       10.73       NO
+         6.6         0.100          7.768e-16         1.291e-15     109.7        5.06      YES
+         8.5         0.100          3.636e-16         5.912e-16     109.5        6.52      YES
+        14.0         0.100          8.139e-17         1.252e-16     109.0       10.73      YES
+        18.0         0.100          3.829e-17         5.753e-17     108.7       13.80       NO
+
+==============================================================================
+ALL VERIFICATION TESTS PASSED! Total runtime: 71.28s
+==============================================================================
