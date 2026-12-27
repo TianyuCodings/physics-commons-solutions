@@ -1,0 +1,11 @@
+id: PC-005540
+title: "Optimal joint time and Rényi-index scaling in finite-range quantum chains"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 900
+  theorems: [PC005540.static_log_free_renyi, PC005540.driven_log_free_renyi]
+  scope: "Joint upper bounds without logarithmic factors on finite-range open chains, K(t + 1/alpha) for static evolution and K(t/alpha + 1/alpha^2) for measurable driven evolution."
+submission:
+  files: [Solution.lean]
+  format: "Lean 4 source with the Challenge.lean definitions and target statements, and complete proofs of the submitted targets."
