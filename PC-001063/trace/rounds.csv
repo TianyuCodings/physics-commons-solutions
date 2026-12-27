@@ -1,0 +1,4 @@
+round,submitted_utc,verdict_for_PC-001063,score,selected
+agent-1,2026-12-27T11:47:14.634365Z,invalid,None,
+agent-2,2026-12-27T13:07:36.797097Z,invalid,None,
+agent-3,2026-12-27T16:11:19.005991Z,valid,1,yes

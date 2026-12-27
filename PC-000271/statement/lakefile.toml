@@ -1,0 +1,13 @@
+name = "LeanTask"
+# shared, read-only prebuilt packages (mathlib, batteries, ...) -- never written by a judge/agent run
+packagesDir = "/opt/lean-env/PhysLean/.lake/packages"
+
+[[require]]
+name = "Physlib"
+path = "/opt/lean-env/PhysLean"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

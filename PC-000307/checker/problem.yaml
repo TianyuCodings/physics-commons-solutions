@@ -1,0 +1,11 @@
+id: PC-000307
+title: "Amortized circuit cost of preparing many copies of a quantum state"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 120
+  theorems: [uniform_polynomial_amortized_cnot_cost]
+  scope: "Affirmative formulation of the uniform polynomial bound for unrestricted copy counts"
+submission:
+  files: [Solution.lean]
+  format: "A Lean module defining and proving the registered theorem with the definitions and statement in lean/Challenge.lean."

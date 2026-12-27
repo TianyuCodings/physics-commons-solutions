@@ -1,0 +1,11 @@
+id: PC-001063
+title: "Amortized CNOT count for many parallel copies of a unitary"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 900
+  theorems: [amortized_cnot_polynomial]
+  scope: "full problem"
+submission:
+  files: [Solution.lean]
+  format: "Lean proof of amortized_cnot_polynomial with definitions matching Challenge.lean."

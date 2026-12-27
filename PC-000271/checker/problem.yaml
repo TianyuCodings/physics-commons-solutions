@@ -1,0 +1,14 @@
+id: PC-000271
+title: "The PPT-squared conjecture for channels and entanglement swapping"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 600
+  theorems:
+    - ppt_squared_channels_disproved
+    - ppt_swapping_disproved
+  scope: "Full problem: disproof of both the finite-dimensional PPT channel composition conjecture and the PPT entanglement-swapping conjecture"
+submission:
+  files:
+    - Solution.lean
+  format: "Solution.lean: a Lean 4 module proving the target theorem(s) declared in lean/Challenge.lean against Mathlib, checked with lake comparator."

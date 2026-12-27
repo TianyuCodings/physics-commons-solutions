@@ -1,0 +1,11 @@
+id: PC-007068
+title: "Classification of interacting reversible transformation groups in locally tomographic bipartite generalized probabilistic theories"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 900
+  theorems: [pc007068_unequal_ball_dynamics_preserve_products]
+  scope: "Exclusion of product-to-nonproduct reversible dynamics for unequal-dimensional Euclidean balls of dimensions at least two, with full local effects, compact connected sphere-transitive local groups, and a compact connected joint group."
+submission:
+  files: [Solution.lean]
+  format: "Lean module with the challenge definitions and a proof of pc007068_unequal_ball_dynamics_preserve_products at the exact challenge signature, with no sorry or new axioms."
