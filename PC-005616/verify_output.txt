@@ -1,0 +1,234 @@
+====================================================================================
+PC-005616 VERIFICATION: BULK HYDROGEN AT rho = 10 g/cm^3, T = 1000 K, B = 0
+====================================================================================
+
+[1] FUNDAMENTAL SCALES (1H: m_H = m_p + m_e)
+  n = 5.975383e+30 m^-3 = 0.885460 a_B^-3 | V_atom = 1.129356 a_B^3
+  r_s = 0.646022 a_B | k_F = 2.970731 a_B^-1 | k_TF/k_F = 0.654671
+  E_F,e = 120.074 eV (1393396.0 K) | T/T_F,e = 7.176711e-04
+  E_F,p = 65.394 meV (T_F,p = 758.87 K) | T/T_F,p = 1.31775
+  hbar*omega_pi = 2.1183 eV (Theta_pi = 24581.8 K) | omega_pi/E_F,e = 0.017642
+  Gamma_cl = 488.80 | r_sp = 1186.20 | n*Lambda_p^3 = 0.99459
+  Natural-H vs 1H shift: delta_r_s/r_s = +4.794e-05
+
+[2] ELECTRONIC DIELECTRIC SCREENING & NONLINEAR KOHN-SHAM T-MATRIX
+  STLS (it=30, diff=9.44e-11, HF_err=1.91e-11): g(0)=0.297495, gamma0=0.438266, E_c=-0.072771 Ha
+  VS (CSR-matched): gamma0_CSR=0.256909, a_VS=0.59530, G_VS(k_F)=0.21499, G_VS(2k_F)=0.50188
+  Finite-T Lindhard (1000 K vs 0 K, m=0, nu_m=    0.0 K): q/kF=0.1:4.247e-07, q/kF=1.0:5.648e-07, q/kF=2.0:1.642e-06 | max=1.642e-06
+  Finite-T Lindhard (1000 K vs 0 K, m=1, nu_m= 6283.2 K): q/kF=0.1:4.396e-07, q/kF=1.0:5.670e-07, q/kF=2.0:1.424e-06 | max=1.424e-06
+  Finite-T Lindhard (1000 K vs 0 K, m=2, nu_m=12566.4 K): q/kF=0.1:4.542e-07, q/kF=1.0:5.692e-07, q/kF=2.0:1.316e-06 | max=1.316e-06
+  f-sum benchmarks <K^2 W^2> / sqrt(L): LR-RPA=6.80011 (7015.1 K), LR-VS=7.51988 (7377.0 K), LR-STLS=7.80567 (7515.9 K)
+  Weak-Z=0.01 Hartree test: Friedel/Z=1.000315, <K^2 T^2>/Z^2=6.81084 vs LR-RPA=6.80011
+  NL-Hartree (Z=1): Q_scr=0.99899, Friedel=0.99965, cusp=-1.9879, dn(0)/n0=1.8915, <K^2 T^2>=7.68016, sqrt(L)=7455.2 K
+  NL-LDA     (Z=1): Q_scr=0.99891, Friedel=0.99985, cusp=-1.9952, dn(0)/n0=2.0367, <K^2 T^2>=8.80833, sqrt(L)=7984.0 K (+12.85% vs STLS)
+
+[3] 3D PLANE-WAVE FERMI SURFACE ANISOTROPY & BAND DOS RATIO N(E_F)/N_0
+  BCC (Npw= 55): G_min/(2k_F)=1.1399, E_F/E_F0=0.986145, N(E_F)/N_0=1.01304, FS_anis=0.00127
+  FCC (Npw= 59): G_min/(2k_F)=1.1080, E_F/E_F0=0.985800, N(E_F)/N_0=1.01487, FS_anis=0.00225
+  HCP (Npw=111): G_min/(2k_F)=1.0447, E_F/E_F0=0.985585, N(E_F)/N_0=1.01816, FS_anis=0.00266
+
+[3B] 3RD-ORDER BROVMAN-KAGAN RING NON-PAIRWISE ENERGY E^(3) (STLS VERTEX)
+  Ring quadrature convergence (24x48 vs 32x64): rel_err=2.71e-12
+  FCC PW cross-check (G1,G3<14.5, n_tri=3306): E^(3)_ring=-5.49263 mHa vs 3D PW=-5.49160 mHa (diff=-0.0010 mHa)
+  G_cut=14.5 a_B^-1: BCC=-5.0730, FCC=-5.1912, HCP=-5.1885 mHa | dE(BCC-FCC)=+0.1182, dE(HCP-FCC)=+0.0027 mHa
+  G_cut=20.0 a_B^-1: BCC=-5.7939, FCC=-5.8834, HCP=-5.8659 mHa | dE(BCC-FCC)=+0.0896, dE(HCP-FCC)=+0.0175 mHa
+  G_cut=24.0 a_B^-1: BCC=-5.9978, FCC=-6.0118, HCP=-6.0384 mHa | dE(BCC-FCC)=+0.0140, dE(HCP-FCC)=-0.0267 mHa
+
+[4] HARMONIC CRYSTAL SURVEY (EWALD k^-6+k^-8 ACCELERATED)
+  Identity checks: Kohn sum rule err=1.67e-15, 1-atom vs 4-atom FCC max|dw^2|=9.23e-08
+  --- Harmonic (RPA) ---
+    bcc         : E_stat=-1.431018 Ha, F_ph=0.042119 Ha, F_tot=-1.388898 Ha, <w>=8898 K, g_L=0.1883 | N-pt T1[110]=-936 K
+    fcc         : E_stat=-1.431340 Ha, F_ph=0.042632 Ha, F_tot=-1.388707 Ha, <w>=8995 K, g_L=0.1752
+    hcp(1.63)   : E_stat=-1.431438 Ha, F_ph=0.042707 Ha, F_tot=-1.388731 Ha, <w>=9008 K, g_L=0.1724
+    sc          : E_stat=-1.417747 Ha | UNSTABLE (312/1536, min -5108 K)
+    I41amd(0.55): E_stat=-1.422246 Ha | UNSTABLE (208/1296, min -4064 K)
+    I41amd(2.60): E_stat=-1.412363 Ha | UNSTABLE (218/1296, min -5013 K)
+    diamond     : E_stat=-1.377865 Ha | UNSTABLE (432/1296, min -7937 K)
+  --- Harmonic (VS) ---
+    bcc         : E_stat=-1.431554 Ha, F_ph=0.040786 Ha, F_tot=-1.390768 Ha, <w>=8622 K, g_L=0.1934 | N-pt T1[110]=-1239 K
+    fcc         : E_stat=-1.431901 Ha, F_ph=0.041355 Ha, F_tot=-1.390546 Ha, <w>=8727 K, g_L=0.1777
+    hcp(1.63)   : E_stat=-1.432010 Ha, F_ph=0.041434 Ha, F_tot=-1.390576 Ha, <w>=8742 K, g_L=0.1748
+    sc          : E_stat=-1.418798 Ha | UNSTABLE (312/1536, min -5039 K)
+    I41amd(0.55): E_stat=-1.423021 Ha | UNSTABLE (208/1296, min -4013 K)
+    I41amd(2.60): E_stat=-1.414085 Ha | UNSTABLE (206/1296, min -4858 K)
+    diamond     : E_stat=-1.380773 Ha | UNSTABLE (432/1296, min -7790 K)
+  --- Harmonic (STLS) ---
+    bcc         : E_stat=-1.431608 Ha, F_ph=0.040295 Ha, F_tot=-1.391313 Ha, <w>=8519 K, g_L=0.1946 | N-pt T1[110]=-1277 K
+    fcc         : E_stat=-1.431958 Ha, F_ph=0.040877 Ha, F_tot=-1.391081 Ha, <w>=8626 K, g_L=0.1783
+    hcp(1.63)   : E_stat=-1.432069 Ha, F_ph=0.040957 Ha, F_tot=-1.391112 Ha, <w>=8641 K, g_L=0.1754
+    sc          : E_stat=-1.418923 Ha | UNSTABLE (336/1536, min -5032 K)
+    I41amd(0.55): E_stat=-1.423107 Ha | UNSTABLE (208/1296, min -4010 K)
+    I41amd(2.60): E_stat=-1.414324 Ha | UNSTABLE (210/1296, min -4836 K)
+    diamond     : E_stat=-1.381257 Ha | UNSTABLE (432/1296, min -7764 K)
+
+[4B] EXPANDED CRYSTAL-STRUCTURE PHASE SPACE (STLS)
+  Symmetry checks: |I41amd(sqrt2)-diamond|=4.44e-16, |Fmmm(1,1)-fcc|=0.00e+00, |Fmmm(1,1/sqrt2)-bcc|=2.22e-16 Ha
+  --- I41amd full c/a scan in [0.45, 3.40] (beta-Sn -> diamond -> Cs-IV) ---
+    I41amd(c/a=0.450): E_stat=-1.420667 Ha (dE vs FCC=+11.29 mHa) | UNSTABLE (80/384, min -4181 K)
+    I41amd(c/a=0.550): E_stat=-1.423107 Ha (dE vs FCC= +8.85 mHa) | UNSTABLE (76/384, min -3649 K)
+    I41amd(c/a=0.700): E_stat=-1.417140 Ha (dE vs FCC=+14.82 mHa) | UNSTABLE (82/384, min -4698 K)
+    I41amd(c/a=0.900): E_stat=-1.401629 Ha (dE vs FCC=+30.33 mHa) | UNSTABLE (128/384, min -6593 K)
+    I41amd(c/a=1.150): E_stat=-1.386270 Ha (dE vs FCC=+45.69 mHa) | UNSTABLE (128/384, min -7691 K)
+    I41amd(c/a=1.414): E_stat=-1.381257 Ha (dE vs FCC=+50.70 mHa) | UNSTABLE (128/384, min -7807 K)
+    I41amd(c/a=1.700): E_stat=-1.385338 Ha (dE vs FCC=+46.62 mHa) | UNSTABLE (128/384, min -7572 K)
+    I41amd(c/a=2.000): E_stat=-1.394739 Ha (dE vs FCC=+37.22 mHa) | UNSTABLE (126/384, min -6843 K)
+    I41amd(c/a=2.300): E_stat=-1.405203 Ha (dE vs FCC=+26.76 mHa) | UNSTABLE (116/384, min -5747 K)
+    I41amd(c/a=2.600): E_stat=-1.414324 Ha (dE vs FCC=+17.63 mHa) | UNSTABLE (64/384, min -4396 K)
+    I41amd(c/a=2.900): E_stat=-1.420934 Ha (dE vs FCC=+11.02 mHa) | UNSTABLE (140/1296, min -3620 K)
+    I41amd(c/a=3.200): E_stat=-1.424507 Ha (dE vs FCC= +7.45 mHa) | UNSTABLE (112/1296, min -2651 K)
+    I41amd(c/a=3.400): E_stat=-1.424667 Ha (dE vs FCC= +7.29 mHa) | UNSTABLE (128/1296, min -2663 K)
+    --> Minimum I41amd excess energy across [0.45, 3.40]: +7.29 mHa/atom (all dynamically unstable)
+  --- HCP c/a scan in [1.45, 1.85] ---
+    HCP(c/a=1.4500): E_stat=-1.431272 Ha, F_tot=-1.390199 Ha, <w>=8669 K | STABLE
+    HCP(c/a=1.5000): E_stat=-1.431633 Ha, F_tot=-1.390624 Ha, <w>=8654 K | STABLE
+    HCP(c/a=1.5500): E_stat=-1.431918 Ha, F_tot=-1.390934 Ha, <w>=8648 K | STABLE
+    HCP(c/a=1.6000): E_stat=-1.432062 Ha, F_tot=-1.391094 Ha, <w>=8644 K | STABLE
+    HCP(c/a=1.6330): E_stat=-1.432069 Ha, F_tot=-1.391112 Ha, <w>=8641 K | STABLE
+    HCP(c/a=1.6600): E_stat=-1.432022 Ha, F_tot=-1.391076 Ha, <w>=8639 K | STABLE
+    HCP(c/a=1.7000): E_stat=-1.431866 Ha, F_tot=-1.390937 Ha, <w>=8636 K | STABLE
+    HCP(c/a=1.7500): E_stat=-1.431535 Ha, F_tot=-1.390634 Ha, <w>=8632 K | STABLE
+    HCP(c/a=1.8000): E_stat=-1.431081 Ha, F_tot=-1.390225 Ha, <w>=8626 K | STABLE
+    HCP(c/a=1.8500): E_stat=-1.430561 Ha, F_tot=-1.389748 Ha, <w>=8628 K | STABLE
+    --> Optimal HCP c/a in scan: 1.6330 (E_stat=-1.432069, F_tot=-1.391112 Ha)
+  --- Simple Hexagonal (sh) c/a scan in [0.75, 1.25] ---
+    sh(c/a= 0.75): E_stat=-1.411198 Ha (dE vs FCC=+20.76 mHa) | UNSTABLE (152/648, min -7195 K)
+    sh(c/a= 0.85): E_stat=-1.421350 Ha (dE vs FCC=+10.61 mHa) | UNSTABLE (80/648, min -5217 K)
+    sh(c/a= 0.93): E_stat=-1.424397 Ha (dE vs FCC= +7.56 mHa) | UNSTABLE (76/648, min -3920 K)
+    sh(c/a= 1.00): E_stat=-1.425153 Ha (dE vs FCC= +6.81 mHa) | UNSTABLE (64/648, min -3355 K)
+    sh(c/a= 1.10): E_stat=-1.420183 Ha (dE vs FCC=+11.78 mHa) | UNSTABLE (72/648, min -5415 K)
+    sh(c/a= 1.25): E_stat=-1.404093 Ha (dE vs FCC=+27.86 mHa) | UNSTABLE (136/648, min -8122 K)
+  --- Orthorhombic Fmmm shears & Bain path ---
+    Fmmm(b/a=1.00,c/a=1.0000) [FCC exact ]: E_stat=-1.431958 Ha (dE vs FCC=+0.000 mHa) | STABLE (F_tot=-1.391081 Ha, <w>=8626 K)
+    Fmmm(b/a=1.02,c/a=0.9800) [shear 2%  ]: E_stat=-1.431931 Ha (dE vs FCC=+0.027 mHa) | STABLE (F_tot=-1.391071 Ha, <w>=8623 K)
+    Fmmm(b/a=1.05,c/a=0.9500) [shear 5%  ]: E_stat=-1.431791 Ha (dE vs FCC=+0.166 mHa) | STABLE (F_tot=-1.391019 Ha, <w>=8608 K)
+    Fmmm(b/a=1.10,c/a=0.9000) [shear 10% ]: E_stat=-1.431275 Ha (dE vs FCC=+0.683 mHa) | UNSTABLE (2/648, min -521 K)
+    Fmmm(b/a=1.15,c/a=0.8500) [shear 15% ]: E_stat=-1.430368 Ha (dE vs FCC=+1.590 mHa) | UNSTABLE (12/648, min -1597 K)
+    Fmmm(b/a=1.20,c/a=0.8000) [shear 20% ]: E_stat=-1.429060 Ha (dE vs FCC=+2.898 mHa) | UNSTABLE (20/648, min -2368 K)
+    Fmmm(b/a=1.00,c/a=0.7071) [BCC exact ]: E_stat=-1.431608 Ha (dE vs FCC=+0.350 mHa) | UNSTABLE (2/1536, min -1239 K)
+    Fmmm(b/a=1.00,c/a=0.8000) [Bain 0.80 ]: E_stat=-1.431620 Ha (dE vs FCC=+0.338 mHa) | STABLE (F_tot=-1.391266 Ha, <w>=8539 K)
+    Fmmm(b/a=1.00,c/a=0.8500) [Bain 0.85 ]: E_stat=-1.431695 Ha (dE vs FCC=+0.263 mHa) | STABLE (F_tot=-1.391123 Ha, <w>=8573 K)
+    Fmmm(b/a=1.00,c/a=0.9000) [Bain 0.90 ]: E_stat=-1.431806 Ha (dE vs FCC=+0.152 mHa) | STABLE (F_tot=-1.391066 Ha, <w>=8602 K)
+    Fmmm(b/a=1.00,c/a=1.1000) [Bain 1.10 ]: E_stat=-1.431678 Ha (dE vs FCC=+0.280 mHa) | STABLE (F_tot=-1.390948 Ha, <w>=8600 K)
+    Fmmm(b/a=1.00,c/a=1.1500) [Bain 1.15 ]: E_stat=-1.431273 Ha (dE vs FCC=+0.685 mHa) | UNSTABLE (2/648, min -654 K)
+    Fmmm(b/a=1.10,c/a=0.7500) [ortho-BCC ]: E_stat=-1.430862 Ha (dE vs FCC=+1.095 mHa) | UNSTABLE (10/648, min -1291 K)
+    --> FCC cubic shear modulus C'=(C11-C12)/2 from 2% Fmmm shear: 0.867 TPa (>0, elastically stable)
+
+[4C] EQUATION-OF-STATE PRESSURE P (TPa) AT rho=10 g/cm^3, T=1000 K & -dF/dV CROSS-CHECK
+  EOS Ideal electron Fermi  : analytic/vir= +45.98164 TPa | -dF/dV= +45.98195 TPa | diff=-0.00031 TPa
+  EOS Electron exchange     : analytic/vir=  -6.15858 TPa | -dF/dV=  -6.15859 TPa | diff=+0.00002 TPa
+  EOS STLS correlation      : analytic/vir=  -0.22484 TPa | -dF/dV=  -0.22484 TPa | diff=-0.00000 TPa
+  EOS Madelung (static)     : analytic/vir= -12.04217 TPa | -dF/dV= -12.04221 TPa | diff=+0.00003 TPa
+  EOS 2nd-order band E_2    : analytic/vir=  -0.00297 TPa | -dF/dV=  -0.00294 TPa | diff=-0.00003 TPa
+  EOS Proton ZP+th (harm.)  : analytic/vir=  +0.69887 TPa | -dF/dV=  +0.69887 TPa | diff=+0.00000 TPa
+    (Harmonic proton split: P_kin,p=+0.35838 TPa, P_vir,p^harm=+0.34049 TPa)
+  TOTAL FCC (harmonic, 1000 K): sum=+28.25196 TPa | direct -dF_tot/dV=+28.25225 TPa (diff=-0.00029 TPa)
+  3rd-order Brovman-Kagan pressure estimate P^(3) = -dE^(3)/dV (FCC, G<20): +0.05017 TPa (+0.18% of P_tot)
+
+[5] FAST HALF-SPACE EWALD CHECKS & ANHARMONIC SSCHA (STLS, T=1000 K)
+  FastEwaldHalf check (BCC N=128): E0=-1.43111015 Ha, max|F0|=5.44e-16, FD force err=4.56e-05
+  QHO PIMD benchmark (w=9000K, P=48): E=0.043152 (exact 0.042763, rel +0.91%), chi(nu1)=4.5548e-01 (exact 4.5075e-01, rel +1.05%)
+  SSCHA BCC (N=128): F_SSCHA=-1.389450+/-0.000021 Ha | w_min=2114.5K, <w>=9113.6K, g_L=0.1718 (harm_imag=6)
+  SSCHA FCC (N=108): F_SSCHA=-1.389447+/-0.000023 Ha | w_min=2933.6K, <w>=9139.5K, g_L=0.1623 (harm_imag=0)
+  SSCHA HCP (N=144): F_SSCHA=-1.389363+/-0.000017 Ha | w_min=2178.4K, <w>=9138.4K, g_L=0.1635 (harm_imag=0)
+
+[6] PAIR-POTENTIAL PIMD AT T=1000 K (BCC, FCC, HCP, LIQUID) & QUANTUM FREE-ENERGY TI
+  PIMD BCC     (N=128, P=24): E=-1.390641+/-0.000179 Ha (K=0.02045, U=-1.41109) | P=28.2297+/-0.0012 TPa (P_kin=0.3552, P_vir=-11.7237) | g_L=0.1895 | MSD=0.0367 | S_bragg=66.64 | sum_err=5.55e-16
+  PIMD FCC     (N=108, P=24): E=-1.390266+/-0.000179 Ha (K=0.02059, U=-1.41085) | P=28.2354+/-0.0011 TPa (P_kin=0.3575, P_vir=-11.7204) | g_L=0.1799 | MSD=0.0383 | S_bragg=60.73 | sum_err=5.55e-16
+  PIMD HCP     (N=144, P=24): E=-1.390340+/-0.000139 Ha (K=0.02051, U=-1.41085) | P=28.2330+/-0.0012 TPa (P_kin=0.3563, P_vir=-11.7215) | g_L=0.1804 | MSD=0.0512 | S_bragg=75.33 | sum_err=7.77e-16
+  PIMD LIQUID  (N=128, P=24): E=-1.387344+/-0.000105 Ha (K=0.02026, U=-1.40761) | P=28.2797+/-0.0013 TPa (P_kin=0.3519, P_vir=-11.6704) | g_L=nan | MSD=0.1562 | S_bragg=12.88 | sum_err=8.88e-16
+  PIMD FCC_P48 (N=108, P=48): E=-1.389514+/-0.000137 Ha (K=0.02094, U=-1.41045) | P=28.2471+/-0.0017 TPa (P_kin=0.3636, P_vir=-11.7147) | g_L=0.1830 | MSD=0.0382 | S_bragg=59.78 | sum_err=6.11e-16
+  PIMD LIQ_P48 (N=128, P=48): E=-1.386612+/-0.000175 Ha (K=0.02081, U=-1.40742) | P=28.2905+/-0.0029 TPa (P_kin=0.3614, P_vir=-11.6691) | g_L=nan | MSD=0.1195 | S_bragg=18.06 | sum_err=7.77e-16
+  PIMD BCC_N54 (N= 54, P=24): E=-1.390307+/-0.000219 Ha (K=0.02059, U=-1.41089) | P=28.2381+/-0.0044 TPa (P_kin=0.3575, P_vir=-11.7176) | g_L=0.1968 | MSD=0.0375 | S_bragg=29.44 | sum_err=3.33e-16
+  PIMD LIQ_N54 (N= 54, P=24): E=-1.388059+/-0.000286 Ha (K=0.02042, U=-1.40848) | P=28.2726+/-0.0038 TPa (P_kin=0.3546, P_vir=-11.6802) | g_L=nan | MSD=0.1186 | S_bragg=12.77 | sum_err=7.22e-16
+  Trotter P=24->48 energy shift check: dE(FCC)=+0.752 mHa vs dE(LIQUID)=+0.732 mHa (diff=-0.020 mHa -> Trotter cancellation OK)
+  F_PIMD(FCC, 1000 K, P=24) = -1.390817 +/- 0.000084 Ha (vs F_SSCHA = -1.389447 Ha -> Gibbs-Bogoliubov OK)
+  F_PIMD(BCC, 1000 K, P=24) = -1.390930 +/- 0.000069 Ha (vs F_SSCHA = -1.389450 Ha -> Gibbs-Bogoliubov OK)
+  Liquid TI anchor (12000 K): F_id=-0.178861 Ha, F_ex=-1.328692+/-0.001303 Ha, F_liq(12000K)=-1.507553 Ha
+  Liquid GH scan E(T): 12000K(P=12):-1.31994, 8000K(P=14):-1.34695, 5000K(P=16):-1.36661, 3200K(P=18):-1.37777, 2000K(P=20):-1.38326, 1400K(P=24):-1.38530, 1000K(P=24):-1.38706
+  Liquid 5000 K TI cross-check: F_direct=-1.415445+/-0.000689 vs F_GH=-1.415811 Ha (diff=+0.366 mHa)
+  F_liquid(1000 K, N=128) = -1.389353 +/- 0.000128 Ha
+  F_liquid - F_FCC (N=128/108) = +1.464 +/- 0.153 mHa (+462.4 +/- 48.4 K/atom)
+  F_liquid - F_BCC (N=128)     = +1.577 +/- 0.145 mHa (+498.1 +/- 45.9 K/atom)
+  Finite-size TI check (N=54): F_BCC=-1.391198+/-0.000105, F_LIQ=-1.390129+/-0.000199 -> F_liq-F_BCC=+1.069+/-0.225 mHa (+337.6+/-71.1 K/atom)
+  1/N thermodynamic-limit extrapolation (N->inf): F_liq-F_BCC = +1.948 +/- 0.300 mHa (+615.2 +/- 94.8 K/atom)
+  Melting scan (FCC heated): T=2000K S_max=45.8 (crystal) -> T=3200K S_max=9.8 (melted) -> T=5000K S_max=10.0
+  [Section 6 elapsed: 114.4 s on 16 workers]
+
+[7] FULL 2D (k, i*omega_n) MATSUBARA MIGDAL-ELIASHBERG (ZERO mu* PARAMETER)
+  2D vs 1D benchmark (mu=0): rho_2D=0.586438, rho_1D=0.586672 (diff=-2.34e-04)
+  Pure Coulomb (no phonons) at 1000 K: Ze(kF,w0)=1.10733, rho_plasmon=[STLS_L=0.1410, RPA=0.1481, KO=0.1292]
+  UV convergence check (RPA): (6k_F,25E_F)=0.450952 -> (10k_F,50E_F)=0.452796 -> (14k_F,120E_F)=0.453822
+
+  --- Tier 1: Harmonic Crystals (HCP & FCC) ---
+    HCP (LR-RPA     ) lam=0.5438+/-0.0030, w_log=7449K | rho(1000K): [ZERO=0.5123, STLS_L=0.4075, RPA=0.3984, KO=0.3771] | T_c: [ZERO=340K, STLS_L=174K, RPA=152K, KO=136K]
+    HCP (LR-VS      ) lam=0.6298+/-0.0033, w_log=7306K | rho(1000K): [ZERO=0.5789, STLS_L=0.4554, RPA=0.4437, KO=0.4220] | T_c: [ZERO=439K, STLS_L=251K, RPA=225K, KO=205K]
+    HCP (LR-STLS    ) lam=0.6602+/-0.0033, w_log=7308K | rho(1000K): [ZERO=0.6052, STLS_L=0.4748, RPA=0.4620, KO=0.4401] | T_c: [ZERO=476K, STLS_L=280K, RPA=253K, KO=233K]
+    HCP (NL-LDA-Tmat) lam=0.8122+/-0.0051, w_log=6965K | rho(1000K): [ZERO=0.7027, STLS_L=0.5489, RPA=0.5322, KO=0.5097] | T_c: [ZERO=623K, STLS_L=409K, RPA=378K, KO=355K]
+    FCC (LR-RPA     ) lam=0.5412+/-0.0031, w_log=7543K | rho(1000K): [ZERO=0.5132, STLS_L=0.4081, RPA=0.3990, KO=0.3777] | T_c: [ZERO=341K, STLS_L=174K, RPA=152K, KO=136K]
+    FCC (LR-VS      ) lam=0.6275+/-0.0034, w_log=7392K | rho(1000K): [ZERO=0.5799, STLS_L=0.4562, RPA=0.4444, KO=0.4227] | T_c: [ZERO=440K, STLS_L=252K, RPA=226K, KO=206K]
+    FCC (LR-STLS    ) lam=0.6579+/-0.0034, w_log=7390K | rho(1000K): [ZERO=0.6063, STLS_L=0.4757, RPA=0.4628, KO=0.4409] | T_c: [ZERO=478K, STLS_L=282K, RPA=254K, KO=234K]
+    FCC (NL-LDA-Tmat) lam=0.8087+/-0.0052, w_log=7054K | rho(1000K): [ZERO=0.7041, STLS_L=0.5501, RPA=0.5333, KO=0.5108] | T_c: [ZERO=625K, STLS_L=411K, RPA=380K, KO=357K]
+
+  --- Tier 2: Anharmonic SSCHA Crystals (BCC, FCC, HCP) ---
+    SSCHA-BCC (LR-STLS    ) lam=0.5763, w_log=7965K | rho(1000K): [ZERO=0.5720, STLS_L=0.4499, RPA=0.4384, KO=0.4165] | T_c: [ZERO=407K, STLS_L=219K, RPA=193K, KO=174K]
+    SSCHA-BCC (NL-LDA-Tmat) lam=0.7078, w_log=7566K | rho(1000K): [ZERO=0.6636, STLS_L=0.5183, RPA=0.5031, KO=0.4806] | T_c: [ZERO=551K, STLS_L=338K, RPA=308K, KO=285K]
+    SSCHA-FCC (LR-STLS    ) lam=0.5492, w_log=8685K | rho(1000K): [ZERO=0.5772, STLS_L=0.4538, RPA=0.4421, KO=0.4202] | T_c: [ZERO=406K, STLS_L=212K, RPA=186K, KO=166K]
+    SSCHA-FCC (NL-LDA-Tmat) lam=0.6713, w_log=8315K | rho(1000K): [ZERO=0.6710, STLS_L=0.5241, RPA=0.5086, KO=0.4861] | T_c: [ZERO=555K, STLS_L=335K, RPA=303K, KO=280K]
+    SSCHA-HCP (LR-STLS    ) lam=0.5651, w_log=8335K | rho(1000K): [ZERO=0.5770, STLS_L=0.4536, RPA=0.4419, KO=0.4201] | T_c: [ZERO=411K, STLS_L=219K, RPA=193K, KO=173K]
+    SSCHA-HCP (NL-LDA-Tmat) lam=0.6931, w_log=7951K | rho(1000K): [ZERO=0.6707, STLS_L=0.5238, RPA=0.5083, KO=0.4858] | T_c: [ZERO=559K, STLS_L=342K, RPA=311K, KO=288K]
+
+  --- Tier 3: Direct PIMD chi_pp(K, i*nu_m) at T=1000 K (BCC, FCC, HCP, LIQUID + P=48 & N=54 checks) ---
+    PIMD-BCC     (LR-STLS    ) lam(0)=0.5325, lam(nu1)=0.3205, f_sum(m=8)=0.926 | rho(1000K): [ZERO=0.5395, STLS_L=0.4258, RPA=0.4156, KO=0.3937]
+    PIMD-FCC     (LR-STLS    ) lam(0)=0.5317, lam(nu1)=0.3306, f_sum(m=8)=0.926 | rho(1000K): [ZERO=0.5507, STLS_L=0.4341, RPA=0.4234, KO=0.4016]
+    PIMD-HCP     (LR-STLS    ) lam(0)=0.5402, lam(nu1)=0.3265, f_sum(m=8)=0.925 | rho(1000K): [ZERO=0.5465, STLS_L=0.4310, RPA=0.4205, KO=0.3986]
+    PIMD-LIQUID  (LR-STLS    ) lam(0)=0.6352, lam(nu1)=0.3219, f_sum(m=8)=0.919 | rho(1000K): [ZERO=0.5397, STLS_L=0.4260, RPA=0.4158, KO=0.3940]
+    PIMD-FCC_P48 (LR-STLS    ) lam(0)=0.5144, lam(nu1)=0.3214, f_sum(m=8)=0.946 | rho(1000K): [ZERO=0.5400, STLS_L=0.4263, RPA=0.4160, KO=0.3942]
+    PIMD-LIQ_P48 (LR-STLS    ) lam(0)=0.5498, lam(nu1)=0.3199, f_sum(m=8)=0.944 | rho(1000K): [ZERO=0.5379, STLS_L=0.4247, RPA=0.4145, KO=0.3927]
+    PIMD-BCC_N54 (LR-STLS    ) lam(0)=0.5187, lam(nu1)=0.3225, f_sum(m=8)=0.917 | rho(1000K): [ZERO=0.5419, STLS_L=0.4276, RPA=0.4173, KO=0.3955]
+    PIMD-LIQ_N54 (LR-STLS    ) lam(0)=0.5695, lam(nu1)=0.3207, f_sum(m=8)=0.914 | rho(1000K): [ZERO=0.5398, STLS_L=0.4261, RPA=0.4158, KO=0.3940]
+    --> Phase universality spread BCC/FCC/HCP/LIQUID (LR-STLS): 1.87% | P=48 FCC-vs-LIQ spread: 0.37% (LIQ P24->48: -0.0013) | N=54 BCC-vs-LIQ spread: 0.35% (N54-N128: BCC +0.0017, LIQ +0.0001)
+    PIMD-BCC     (NL-LDA-Tmat) lam(0)=0.6479, lam(nu1)=0.3758, f_sum(m=8)=0.927 | rho(1000K): [ZERO=0.6207, STLS_L=0.4852, RPA=0.4717, KO=0.4493]
+    PIMD-FCC     (NL-LDA-Tmat) lam(0)=0.6481, lam(nu1)=0.3878, f_sum(m=8)=0.927 | rho(1000K): [ZERO=0.6343, STLS_L=0.4956, RPA=0.4816, KO=0.4592]
+    PIMD-HCP     (NL-LDA-Tmat) lam(0)=0.6588, lam(nu1)=0.3828, f_sum(m=8)=0.927 | rho(1000K): [ZERO=0.6291, STLS_L=0.4917, RPA=0.4778, KO=0.4554]
+    PIMD-LIQUID  (NL-LDA-Tmat) lam(0)=0.7785, lam(nu1)=0.3768, f_sum(m=8)=0.920 | rho(1000K): [ZERO=0.6203, STLS_L=0.4849, RPA=0.4715, KO=0.4491]
+    PIMD-FCC_P48 (NL-LDA-Tmat) lam(0)=0.6244, lam(nu1)=0.3778, f_sum(m=8)=0.947 | rho(1000K): [ZERO=0.6228, STLS_L=0.4869, RPA=0.4733, KO=0.4509]
+    PIMD-LIQ_P48 (NL-LDA-Tmat) lam(0)=0.6647, lam(nu1)=0.3731, f_sum(m=8)=0.944 | rho(1000K): [ZERO=0.6167, STLS_L=0.4822, RPA=0.4688, KO=0.4465]
+    PIMD-BCC_N54 (NL-LDA-Tmat) lam(0)=0.6319, lam(nu1)=0.3773, f_sum(m=8)=0.919 | rho(1000K): [ZERO=0.6227, STLS_L=0.4868, RPA=0.4732, KO=0.4508]
+    PIMD-LIQ_N54 (NL-LDA-Tmat) lam(0)=0.6966, lam(nu1)=0.3753, f_sum(m=8)=0.916 | rho(1000K): [ZERO=0.6203, STLS_L=0.4850, RPA=0.4715, KO=0.4491]
+    --> Phase universality spread BCC/FCC/HCP/LIQUID (NL-LDA-Tmat): 2.13% | P=48 FCC-vs-LIQ spread: 0.95% (LIQ P24->48: -0.0026) | N=54 BCC-vs-LIQ spread: 0.37% (N54-N128: BCC +0.0015, LIQ +0.0000)
+
+  --- Section 7E: Equivalent Phenomenological mu* (1D Matsubara Inversion at T_c) ---
+    Harm. HCP LR-STLS    | mu*(10*wlog): [ZERO=+0.0001, STLS_L=0.0790, RPA=0.0945, KO=0.1074] | ext(30wlog) RPA=0.0945 | (5wlog/20wlog) RPA=0.0911/0.1004 | AD RPA=0.0832
+    Harm. HCP NL-LDA-T   | mu*(10*wlog): [ZERO=-0.0001, STLS_L=0.0811, RPA=0.0967, KO=0.1092] | ext(30wlog) RPA=0.0967 | (5wlog/20wlog) RPA=0.0937/0.1027 | AD RPA=0.0812
+    Harm. FCC LR-STLS    | mu*(10*wlog): [ZERO=+0.0001, STLS_L=0.0792, RPA=0.0946, KO=0.1075] | ext(30wlog) RPA=0.0946 | (5wlog/20wlog) RPA=0.0911/0.1005 | AD RPA=0.0831
+    Harm. FCC NL-LDA-T   | mu*(10*wlog): [ZERO=-0.0001, STLS_L=0.0811, RPA=0.0970, KO=0.1093] | ext(30wlog) RPA=0.0970 | (5wlog/20wlog) RPA=0.0937/0.1028 | AD RPA=0.0813
+    SSCHA BCC LR-STLS    | mu*(10*wlog): [ZERO=+0.0001, STLS_L=0.0779, RPA=0.0933, KO=0.1065] | ext(30wlog) RPA=0.0933 | (5wlog/20wlog) RPA=0.0897/0.0990 | AD RPA=0.0830
+    SSCHA BCC NL-LDA-    | mu*(10*wlog): [ZERO=+0.0001, STLS_L=0.0800, RPA=0.0956, KO=0.1084] | ext(30wlog) RPA=0.0956 | (5wlog/20wlog) RPA=0.0923/0.1015 | AD RPA=0.0830
+    SSCHA FCC LR-STLS    | mu*(10*wlog): [ZERO=+0.0001, STLS_L=0.0781, RPA=0.0935, KO=0.1070] | ext(30wlog) RPA=0.0935 | (5wlog/20wlog) RPA=0.0896/0.0994 | AD RPA=0.0813
+    SSCHA FCC NL-LDA-    | mu*(10*wlog): [ZERO=+0.0001, STLS_L=0.0803, RPA=0.0961, KO=0.1091] | ext(30wlog) RPA=0.0961 | (5wlog/20wlog) RPA=0.0923/0.1022 | AD RPA=0.0817
+    SSCHA HCP LR-STLS    | mu*(10*wlog): [ZERO=+0.0001, STLS_L=0.0781, RPA=0.0935, KO=0.1069] | ext(30wlog) RPA=0.0935 | (5wlog/20wlog) RPA=0.0897/0.0994 | AD RPA=0.0821
+    SSCHA HCP NL-LDA-    | mu*(10*wlog): [ZERO=+0.0001, STLS_L=0.0803, RPA=0.0960, KO=0.1089] | ext(30wlog) RPA=0.0960 | (5wlog/20wlog) RPA=0.0923/0.1020 | AD RPA=0.0823
+    Morel-Anderson RG check (FCC RPA): 1/mu*(80wlog)-1/mu*(40wlog) = -0.6893 vs -ln(2) = -0.6931
+    1000 K conservatism check (FCC RPA, T_c-matched mu*=0.0946): rho_1D(1000 K)=0.3480 vs rho_2D(1000 K)=0.4628 (2D retains dynamic plasmonic pairing)
+  [Section 7 elapsed: 32.3 s]
+
+[8] ALTERNATIVE CHANNELS, PROTON PAIRING, SUSCEPTIBILITY & STRESS-TEST MARGIN
+  KO_full electronic l=0 (singlet): mu_l(0) = +0.153691
+  KO_full electronic l=1 (triplet): mu_l(0) = +0.055924
+  KO_full electronic l=2 (singlet): mu_l(0) = +0.024387
+  KO_full electronic l=3 (triplet): mu_l(0) = +0.010200
+  Phonon FCC (STLS) l=0: lambda_l(0)=+0.6575, lambda_l(nu1)=+0.3737 (ratio +1.0000)
+  Phonon FCC (STLS) l=1: lambda_l(0)=-0.1287, lambda_l(nu1)=-0.0107 (ratio -0.0286)
+  Phonon FCC (STLS) l=2: lambda_l(0)=+0.0937, lambda_l(nu1)=+0.0214 (ratio +0.0573)
+  Phonon FCC (STLS) l=3: lambda_l(0)=+0.0003, lambda_l(nu1)=+0.0030 (ratio +0.0079)
+  FS pairing anisotropy (FCC, STLS): <a^2>(0)=0.005436, <a^2>(nu1)=0.000462
+  Proton pairing: mu_p=-523.96 K (<0), dF_ex^ideal=+0.277 mHa (+87.5 K), min v_eff^pp(q)=+1.3962e-02 (>0), min v_eff^pp(r)=-7.04 K, Bargmann I_B=0.2046 (<1), exp(-S_ex)=1.8826e-02
+  Normal-state magnetic susceptibility (SI): chi_P=+5.036e-05, chi_L=-1.679e-05, chi_tot(Stoner)=+3.961e-05 (vs Meissner -1.0)
+  Stress test [HCP LR-STLS    , RPA        ]: requires 2.299x enhancement of alpha^2F (lambda -> 1.518) to reach T_c = 1000 K
+  Stress test [HCP LR-STLS    , STLS_Landau]: requires 2.211x enhancement of alpha^2F (lambda -> 1.460) to reach T_c = 1000 K
+  Stress test [HCP NL-LDA-Tmat, RPA        ]: requires 1.955x enhancement of alpha^2F (lambda -> 1.588) to reach T_c = 1000 K
+  Stress test [HCP NL-LDA-Tmat, STLS_Landau]: requires 1.881x enhancement of alpha^2F (lambda -> 1.528) to reach T_c = 1000 K
+
+====================================================================================
+ALL ASSERTIONS PASSED! Total verification runtime: 191.1 s (< 300 s limit).
+====================================================================================
