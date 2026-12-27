@@ -1,0 +1,3 @@
+round,submitted_utc,verdict_for_PC-002110,score,selected
+agent-1,2026-12-26T23:59:58.558630Z,invalid,None,
+agent-2,2026-12-27T03:39:52.952526Z,valid,1,yes

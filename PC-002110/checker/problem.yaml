@@ -1,0 +1,11 @@
+id: PC-002110
+title: "Reducibility of all classically controlled constant-size quantum operations to f-routing"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 300
+  theorems: [allClassicallyControlledChannelsReduce]
+  scope: "full problem"
+submission:
+  files: [Solution.lean]
+  format: "A Lean source file with a proof of allClassicallyControlledChannelsReduce and the same definitions and statement as Challenge.lean, accepted by lake comparator."

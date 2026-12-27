@@ -1,0 +1,11 @@
+id: PC-006842
+title: "Rigorous stability of topological ground-state degeneracy for a toric code coupled to a gapless bosonic bath"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 900
+  theorems: [uniformGroundStateStability]
+  scope: "Affirmative alternative: a superpolynomial bound on E4 - E1 uniform in the site couplings of the full specified Hamiltonian."
+submission:
+  files: [Solution.lean]
+  format: "Lean source recreating the challenge definitions and proving uniformGroundStateStability."
