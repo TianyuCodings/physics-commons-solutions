@@ -16,6 +16,10 @@
 
 **What we checked.** The package's own checker accepted the proof. Its statements are identical to the package's `Challenge.lean`, it uses only the axioms propext, Quot.sound and Classical.choice, and it replays in the Lean kernel. We checked the file for `sorry`, `axiom` declarations and `native_decide`; any `sorry` that remains is listed in the Notes below. We did not review the proof line by line, and we did not re-run the checker outside the harness.
 
+## Scope (added after review, issue #8514)
+
+The registered `H1.weak_gradient` condition uses `ContDiff ℝ ⊤`, which in Lean 4.35 Mathlib means analytic test functions; with compact support it is satisfied vacuously, so the registered `pure_semiclassical_upper_bound` also quantifies over data that are not genuine H¹ functions, and the final theorem handles those inputs through the zero-gradient branch `pure_semiclassical_compat_nonH1`. For genuine H¹ data the same judged file proves `pure_semiclassical_upper_bound_true` (namespace `PC005584Aux`, `submission/Solution.lean`, line 9967). Its hypothesis `IsTrueH1 u` tests the weak gradient against every compactly supported `ContDiff ℝ (↑(⊤ : ℕ∞))` (that is, C^∞_c) function, its output wavefunctions satisfy `IsTrueH1` as well, and it does not use the zero-gradient branch. The registered theorem calls it on every genuine input, so it is part of the environment that the checker replayed in the kernel. The Slater-determinant target is not proved here.
+
 ## Files
 
 - `statement/`: the package's `Challenge.lean` and Lean project files, unchanged. `checker/`: the package's `check.py`, `problem.yaml` and `statement.md`, unchanged, plus `batch_run_check.py`, the batch judge that ran it.

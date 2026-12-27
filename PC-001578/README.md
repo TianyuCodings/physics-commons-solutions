@@ -16,6 +16,10 @@
 
 **What we checked.** The package's own checker accepted the proof. Its statements are identical to the package's `Challenge.lean`, it uses only the axioms propext, Quot.sound and Classical.choice, and it replays in the Lean kernel. We checked the file for `sorry`, `axiom` declarations and `native_decide`; any `sorry` that remains is listed in the Notes below. We did not review the proof line by line, and we did not re-run the checker outside the harness.
 
+## Scope (added after review, issue #8509)
+
+The annular rotation domain constructed is the whole plane minus the single saddle fixed point, and all of its points are wandering, so nothing rotates in it. The proof satisfies the literal wording of the registered Lean statement, but it does not settle Berger's Question 4, which needs a genuine (for example bounded, relatively compact) annular rotation domain; the same example would also trivially answer Question 5. What the proof shows is that the registered statement needs an extra condition such as boundedness. We do not claim a solution of Berger's question.
+
 ## Files
 
 - `statement/`: the package's `Challenge.lean` and Lean project files, unchanged. `checker/`: the package's `check.py`, `problem.yaml` and `statement.md`, unchanged, plus `batch_run_check.py`, the batch judge that ran it.
