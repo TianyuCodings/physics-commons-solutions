@@ -1,0 +1,184 @@
+==============================================================================
+THEOREM 1: CLASS A — NON-NEGATIVE CANONICAL QUINTESSENCE (V >= 0)
+==============================================================================
+Eternal-expansion accessibility threshold (Om0=0.3): |Ok0|_crit = 1.0134604029
+Universal |Ok0|->0 delayed-drop optimum: gamma* = 0.4698894136, y_f* = 1.2440511822, I_closed* = 1.2756947397 vs pi/2 (18.7868% speedup)
+
+Closed-universe universal bounds (V >= 0, Om0=0.30; delayed drop vs immediate kination):
+    Ok0 | a_turn_min | ad_turn* | tau_turn_min | ad_crch* | tau_crch_min |     kin_turn |     kin_crch
+------------------------------------------------------------------------------------------------------
+ -0.001 | 300.000026 | 13.25673 | 12104.918034 | 13.25710 | 24207.220981 | 14899.640639 | 29799.644122
+ -0.005 |  60.000653 |  5.91966 |  1084.112902 |  5.92148 |  2166.575966 |  1330.547008 |  2661.456328
+ -0.010 |  30.002629 |  4.17624 |   383.942273 |  4.17986 |   766.651206 |   468.830799 |   938.023248
+ -0.020 |  15.010644 |  2.93702 |   136.126475 |  2.94415 |   271.435746 |   164.038391 |   328.437122
+ -0.050 |   6.067164 |  1.82002 |    34.507372 |  1.83697 |    68.742994 |    39.296379 |    78.949282
+ -0.100 |   3.236068 |  1.23491 |    11.983887 |  1.26591 |    24.098757 |    12.349552 |    25.049607
+Explicit C^inf V>0 ODE realization (Ok0=-0.05): tau_turn=34.944576 (opt 34.507372), tau_crunch=69.762099 (opt 68.742994), Friedmann res=1.41e-12.
+Adversarial check (80 random w(N) in [-1,1] at Ok0=-0.05): opt_turn=34.507372 <= best_adv=38.003703; opt_crch=68.742994 <= best_adv=72.680843.
+PASS: Flat V >= 0 reachable envelope verified across 60 random trajectories & closed ODE cross-checks.
+
+==============================================================================
+THEOREM 2: CLASS B1 — OPTIMAL CONTROL UNDER |V''(phi)| <= M^2
+==============================================================================
+Universal large-mu collapse constant C_tc = -0.1114641538 (conv diff = 1.65e-09)
+
+Downhill regime (Om0=0.3, w0=-0.9, wp0=0.0 => v0=0.458258, s0=1.306034):
+    mu |  tau_decel |   tau_turn | tau_crunch | asymp_turn |   rel_err | fried_err
+------------------------------------------------------------------------------
+   0.0 |   2.047977 |   3.188098 |   3.956767 |        --- |       --- |  6.81e-14
+   0.5 |   1.741759 |   2.734579 |   3.396963 |        --- |       --- |  8.48e-14
+   1.0 |   1.295069 |   2.087520 |   2.610440 |        --- |       --- |  7.15e-14
+   2.0 |   0.773484 |   1.331548 |   1.696150 |        --- |       --- |  9.55e-14
+   5.0 |   0.318845 |   0.631685 |   0.835634 |   0.697146 |  1.04e-01 |  2.40e-14
+  10.0 |   0.155491 |   0.345948 |   0.472162 |   0.362044 |  4.65e-02 |  1.02e-13
+  20.0 |   0.075931 |   0.187921 |   0.264392 |   0.191951 |  2.14e-02 |  3.91e-14
+  50.0 |   0.029815 |   0.083441 |   0.121822 |   0.084105 |  7.96e-03 |  8.67e-13
+ 100.0 |   0.014804 |   0.044983 |   0.067332 |   0.045155 |  3.82e-03 |  5.97e-13
+
+Pontryagin Metzler certificate (mu=2.0): max|H|=2.42e-12, min(q_s*v)=9.91e-11 > 0.
+Adversarial check (150 random/oscillatory controls, mu=2.0): opt_turn=1.331548 <= best_adv=1.331548; opt_crunch=1.696150 <= best_adv=1.699204.
+
+Uphill first-order Maxwell bifurcation (Om0=0.3, w0=-0.8, mu=2.0):
+  s0_crit = -0.46629990 (wp0_crit = -1.36780655): BrI=BrII tau_turn = 3.12778172
+  At s0=-0.60: BrI=4.015328 vs BrII=2.841163; WE jump p_Phi(-)=-7.575230, max|H|=2.41e-12
+  Bounce switching across (0.02..0.98)*Phi_max: min(-Sigma)=0.121550 > 0; at 0.5*Phi_max: -Sigma=0.644924 vs FD=0.644989.
+PASS: Theorem 2 (Kamke-Muller + Pontryagin + Uphill Bifurcation) verified.
+
+==============================================================================
+THEOREM 3: CLASS B2 — PAST-CORRIDOR HORIZON & SILENT-TACHYON BOUNDS
+==============================================================================
+Universal asymptotic test-function bound J[h*] = 8.594732 at w* = 0.982004 (silent-tachyon achieves 8.000000)
+
+Past corridor |E(z)/E_LCDM(z) - 1| <= 0.01 on z in [0, 2.0] (Om0=0.3):
+   mu |  LB_turn |  UB_turn |  gap% |  asymp_t |  LB_crch |  UB_crch |   w0_UB |   U0_UB
+--------------------------------------------------------------------------------------
+  2.0 |  0.79398 |  1.55567 | 49.0% |  0.98049 |  1.13587 |  1.92235 |  -0.969 |  +0.669
+  5.0 |  0.38708 |  0.48113 | 19.5% |  0.39220 |  0.58510 |  0.68227 |  -0.864 |  +0.634
+ 10.0 |  0.19761 |  0.21769 |  9.2% |  0.19610 |  0.32119 |  0.34192 |  -0.672 |  +0.569
+ 25.0 |  0.07827 |  0.08183 |  4.3% |  0.07844 |  0.14226 |  0.14594 |  -0.086 |  +0.369
+ 50.0 |  0.03884 |  0.04006 |  3.1% |  0.03922 |  0.07688 |  0.07816 |  +0.894 |  +0.036
+100.0 |  0.01933 |  0.01982 |  2.5% |  0.01961 |  0.04154 |  0.04206 |  +2.854 |  -0.630
+
+Past corridor |E(z)/E_LCDM(z) - 1| <= 0.001 on z in [0, 2.0] (Om0=0.3):
+   mu |  LB_turn |  UB_turn |  gap% |  asymp_t |  LB_crch |  UB_crch |   w0_UB |   U0_UB
+--------------------------------------------------------------------------------------
+  2.0 |  1.70008 |  2.57687 | 34.0% |  1.55390 |  2.06598 |  2.94590 |  -0.997 |  +0.697
+  5.0 |  0.67594 |  0.77322 | 12.6% |  0.62156 |  0.87910 |  0.97715 |  -0.987 |  +0.693
+ 10.0 |  0.32722 |  0.34731 |  5.8% |  0.31078 |  0.45277 |  0.47306 |  -0.968 |  +0.687
+ 25.0 |  0.12656 |  0.13003 |  2.7% |  0.12431 |  0.19110 |  0.19459 |  -0.911 |  +0.667
+ 50.0 |  0.06240 |  0.06357 |  1.9% |  0.06216 |  0.10065 |  0.10184 |  -0.816 |  +0.634
+100.0 |  0.03096 |  0.03143 |  1.5% |  0.03108 |  0.05327 |  0.05374 |  -0.625 |  +0.567
+
+Opposite-sign quadrant certificate across all 12 rows: max(B_-/B_+) = 0.6516 < 1.0 (full z in [0,2] UB verified).
+
+Silent-tachyon hidden present-day deceleration & AdS thresholds:
+  eps=0.050 | mu_decel=  3.6939 (mu*eps=0.18470, lim 0.13750) | mu_AdS=  10.6325 (mu*eps=0.53163, lim 0.52500)
+  eps=0.010 | mu_decel= 14.9110 (mu*eps=0.14911, lim 0.13750) | mu_AdS=  52.7067 (mu*eps=0.52707, lim 0.52500)
+  eps=0.001 | mu_decel=138.7182 (mu*eps=0.13872, lim 0.13750) | mu_AdS= 525.2232 (mu*eps=0.52522, lim 0.52500)
+PASS: Theorem 3 (Certified Past-Corridor Polytope LB <= Achieved Silent-Tachyon UB) verified.
+
+==============================================================================
+THEOREM 4: CLASS C — VARIATIONAL BIG RIP HORIZON & SINGULARITY EXCLUSION
+==============================================================================
+Present-state Big Rip horizons (exact closed-form at Om0=0 vs quadrature at Om0=0.30):
+    w0 | kappa |  dmax |  Om0=0 exact |   cf_err |     Om0=0.30
+--------------------------------------------------------------
+ -0.90 |   0.5 |   0.2 |   3.78673876 |  1.3e-15 |   4.45550120
+ -0.90 |   0.5 |   0.5 |   2.03355908 |  0.0e+00 |   2.36102939
+ -0.90 |   0.5 |   inf |   1.67108623 |  6.7e-16 |   1.92782176
+ -0.90 |   2.0 |   0.2 |   3.44604475 |  0.0e+00 |   4.05734817
+ -0.90 |   2.0 |   0.5 |   1.51201323 |  0.0e+00 |   1.75312468
+ -0.90 |   2.0 |   inf |   0.77644504 |  0.0e+00 |   0.87669584
+ -1.00 |   0.5 |   0.2 |   3.53135708 |  8.9e-16 |   4.15727528
+ -1.00 |   0.5 |   0.5 |   1.80427884 |  0.0e+00 |   2.09470990
+ -1.00 |   0.5 |   inf |   1.44720251 |  2.2e-16 |   1.66797478
+ -1.00 |   2.0 |   0.2 |   3.38320871 |  0.0e+00 |   3.98479343
+ -1.00 |   2.0 |   0.5 |   1.45641623 |  0.0e+00 |   1.69023889
+ -1.00 |   2.0 |   inf |   0.72360125 |  2.2e-16 |   0.81749340
+ -1.05 |   0.5 |   0.2 |   3.44437415 |  4.4e-16 |   4.05600485
+ -1.05 |   0.5 |   0.5 |   1.71080722 |  0.0e+00 |   1.98628180
+ -1.05 |   0.5 |   inf |   1.35238933 |  0.0e+00 |   1.55796242
+ -1.05 |   2.0 |   0.2 |   3.36136632 |  4.4e-16 |   3.95960376
+ -1.05 |   2.0 |   0.5 |   1.43276662 |  2.2e-16 |   1.66351663
+ -1.05 |   2.0 |   inf |   0.69926432 |  0.0e+00 |   0.79019330
+
+Past-corridor Big Rip horizons (Om0=0.3, z_max=2.0):
+kappa |  dmax |   eps |       w0_min |  tau_rip_min |   N_star |   N_bind
+------------------------------------------------------------------------
+  0.5 |   0.3 |  0.01 |    -1.151618 |   2.65069557 |  -0.3032 |  -0.2641
+  0.5 |   0.3 |  0.05 |    -1.300000 |   2.43856504 |  -0.6000 |  -0.3444
+  1.0 |   0.5 |  0.01 |    -1.207129 |   1.62278134 |  -0.2071 |  -0.1914
+  1.0 |   0.5 |  0.05 |    -1.500000 |   1.45361678 |  -0.5000 |  -0.3523
+  2.0 |   0.5 |  0.01 |    -1.286933 |   1.55549608 |  -0.1435 |  -0.1368
+  2.0 |   0.5 |  0.05 |    -1.500000 |   1.45361678 |  -0.2500 |  -0.2090
+  2.0 |   inf |  0.01 |    -1.286933 |   0.66981049 |  -0.1435 |  -0.1368
+  2.0 |   inf |  0.05 |    -1.699582 |   0.50364829 |  -0.3498 |  -0.2881
+Adversarial check (120 feasible random phantom histories): exact=1.622781 <= best_adv=1.663856.
+Little-Rip / Big-Rip boundary (1+w = -alpha/(1+N)): alpha=2/3 diverges (> 13.82 by N=1e6); alpha=1 finite = 2.000000.
+PASS: Theorem 4 verified.
+
+==============================================================================
+THEOREM 5: CLASS D — VISCOSITY-HJB SYNTHESIS (M_Pl |V'|/V >= c, FLAT FLRW)
+==============================================================================
+Phase-1 / Phase-2 HJB threshold: c_HJB = 1.5749636423 (at r_c = 0.60269107, Om_c = 0.63676347)
+
+Global Viscosity-HJB synthesis verification:
+  c=1.43 | phase=2 (sing-arc) | r_sw=0.929531 | C1 Vr match err=6.5e-07 | min V_th on {V_const>=V_surf} (incl. r_sw/ridge) = +0.00018 > 0
+  c=1.45 | phase=2 (sing-arc) | r_sw=0.878701 | C1 Vr match err=3.2e-07 | min V_th on {V_const>=V_surf} (incl. r_sw/ridge) = +0.00012 > 0
+  c=1.50 | phase=2 (sing-arc) | r_sw=0.773352 | C1 Vr match err=1.1e-07 | min V_th on {V_const>=V_surf} (incl. r_sw/ridge) = +0.00005 > 0
+  c=1.55 | phase=2 (sing-arc) | r_sw=0.674745 | C1 Vr match err=4.6e-08 | min V_th on {V_const>=V_surf} (incl. r_sw/ridge) = +0.00002 > 0
+  c=1.60 | phase=1 (up-exp)   | r_sw=0.000000 | C1 Vr match err=0.0e+00 | min V_th on {V_const>=V_surf} (incl. r_sw/ridge) = +0.08950 > 0
+  c=2.00 | phase=1 (up-exp)   | r_sw=0.000000 | C1 Vr match err=0.0e+00 | min V_th on {V_const>=V_surf} (incl. r_sw/ridge) = +0.29335 > 0
+
+Maximum remaining accelerating e-folds Delta N_acc^max (Om0=0.3):
+    c |     w0 |  down(+c) |    up(-c) |    V*_HJB |     opt_regime
+------------------------------------------------------------------
+ 1.43 |  -0.95 |  2.495597 |  2.465636 |  2.848395 |   singular-arc
+ 1.43 |  -0.80 |  2.564254 |  2.480398 |  2.848395 |   singular-arc
+ 1.43 |  -0.60 |  2.676535 |  2.504732 |  2.848395 |   singular-arc
+ 1.45 |  -0.95 |  1.912435 |  1.949799 |  2.009587 |   singular-arc
+ 1.45 |  -0.80 |  1.917790 |  1.982186 |  2.009587 |   singular-arc
+ 1.45 |  -0.60 |  1.954074 |  2.016257 |  2.016257 |     uphill-exp
+ 1.50 |  -0.95 |  1.362917 |  1.457971 |  1.457971 |     uphill-exp
+ 1.50 |  -0.80 |  1.300063 |  1.503756 |  1.503756 |     uphill-exp
+ 1.50 |  -0.60 |  1.214881 |  1.544879 |  1.544879 |     uphill-exp
+ 1.60 |  -0.95 |  0.944608 |  1.073615 |  1.073615 |     uphill-exp
+ 1.60 |  -0.80 |  0.835296 |  1.126442 |  1.126442 |     uphill-exp
+ 1.60 |  -0.60 |  0.636429 |  1.170906 |  1.170906 |     uphill-exp
+ 2.00 |  -0.95 |  0.465862 |  0.602758 |  0.602758 |     uphill-exp
+ 2.00 |  -0.80 |  0.349701 |  0.655905 |  0.655905 |     uphill-exp
+ 2.00 |  -0.60 |  0.170718 |  0.699107 |  0.699107 |     uphill-exp
+ 2.50 |  -0.95 |  0.291520 |  0.409261 |  0.409261 |     uphill-exp
+ 2.50 |  -0.80 |  0.200963 |  0.456591 |  0.456591 |     uphill-exp
+ 2.50 |  -0.60 |  0.084570 |  0.495251 |  0.495251 |     uphill-exp
+
+Explicit single-valued C^2 (C^{1,1}) KG+Friedmann realization (c=1.43, Om0=0.30, w0=-0.95):
+  min |U'/U| = 1.43000000 >= 1.43; Delta N_acc = 2.84570240 (Delta tau_acc = 15.717526, Friedmann res = 9.53e-11)
+
+Critical c_crit(Om0=0.30, w0) below which singular-arc beats uphill-exp:
+  w0=-1.00 => singular-arc optimal for sqrt(2) < c < 1.45863567
+  w0=-0.95 => singular-arc optimal for sqrt(2) < c < 1.45555121
+  w0=-0.80 => singular-arc optimal for sqrt(2) < c < 1.45234309
+  w0=-0.60 => singular-arc optimal for sqrt(2) < c < 1.44946333
+Adversarial check (120 random piecewise alpha(N) >= c trajectories across c=1.43, 1.60, 2.00): NONE beat V*.
+PASS: Theorem 5 (Complete Swampland Viscosity-HJB Synthesis) verified.
+
+==============================================================================
+THEOREM 6: C^INFINITY COMPACTIFIED FLOW & METASTABLE dS/AdS SEPARATRIX
+==============================================================================
+Compactified flow (Om0=0.3, w0=-0.9, s0=1.0, mu=2.0):
+  AdS crossing (u_p=0) : tau = 1.14671766
+  Turnaround (h=0)     : tau = 1.47836256 (ref=1.47836256, diff=1.42e-13, u_p=-0.500000)
+  Big Crunch (T=25)    : tau = 1.84609303 (ref=1.84609303, diff=1.51e-13)
+  Attractor (h, x)     : (-0.7071067812, +0.7071067812) vs exact (-/+ 1/sqrt(2)); max inv err = 1.63e-12
+
+Metastable dS / AdS-barrier separatrix (U_min=0.65, mu=2.0, Phi_b=0.25, 1/lam_bar=0.891516):
+  Phi0/Phi_b=0.00 | v_crit=0.8240298 (w0_crit=-0.70342, Om0=0.2368) | turn(+1e-4,+1e-6)=(8.9257, 13.0313) | slope=0.891509
+  Phi0/Phi_b=0.25 | v_crit=0.6464515 (w0_crit=-0.80702, Om0=0.2782) | turn(+1e-4,+1e-6)=(8.8618, 12.9673) | slope=0.891507
+  Phi0/Phi_b=0.50 | v_crit=0.4486600 (w0_crit=-0.90283, Om0=0.3095) | turn(+1e-4,+1e-6)=(8.8013, 12.9069) | slope=0.891505
+  Phi0/Phi_b=0.75 | v_crit=0.2325754 (w0_crit=-0.97312, Om0=0.3293) | turn(+1e-4,+1e-6)=(8.7431, 12.8486) | slope=0.891503
+PASS: Theorem 6 verified.
+
+==============================================================================
+ALL 6 THEOREMS, OPTIMALITY CERTIFICATES & ADVERSARIAL CHECKS PASSED (86.7s)!
+==============================================================================
