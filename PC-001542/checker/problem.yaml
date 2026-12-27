@@ -1,0 +1,11 @@
+id: PC-001542
+title: "Rapid mixing of Glauber dynamics at q >= Delta + 2 and strong spatial mixing threshold for proper graph colorings"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 120
+  theorems: [glauberColoring_rapid_mixing]
+  scope: "The dynamical sub-question: polynomial worst-start total-variation mixing of heat-bath Glauber dynamics at q >= Delta + 2 on all finite simple graphs of maximum degree at most Delta."
+submission:
+  files: [Solution.lean]
+  format: "Lean proof of glauberColoring_rapid_mixing with the definitions and theorem statement from lean/Challenge.lean."
