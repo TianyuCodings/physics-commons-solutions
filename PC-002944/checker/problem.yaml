@@ -1,0 +1,13 @@
+id: PC-002944
+title: "Law of large numbers and higher-moment bounds for macroscopic energy diffusion in energy-conserving lattice dynamics"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 300
+  theorems:
+    - PC002944.chaotic_empirical_energy_variance_vanishes
+    - PC002944.brownian_empirical_energy_variance_vanishes
+  scope: "Fixed-time vanishing variance on the normalized energy shell for the planar expanding-map chain with regular independent initial phases and for the scalar chain with independent Brownian bond rotations."
+submission:
+  files: [Solution.lean]
+  format: "Lean source proving the registered theorems with the same definitions and elaborated types as lean/Challenge.lean."
