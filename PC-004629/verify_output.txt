@@ -1,0 +1,117 @@
+========================================================================================
+PC-004629 VERIFICATION SUITE: C_bar_q(t) = -C_bar_g(t) IN N_f=3 MS-bar AT mu=2 GeV
+========================================================================================
+[PASS] 4x4 Dirac checks (40 off-forward configs): param_equiv=1.83e-15, all-t_trace=1.42e-14, BF_norm=4.44e-16
+[PASS] 4-loop N=2 singlet gamma_qq, gamma_qg (vs 2111.15561 & 2607.20337) & xyMSbarResult.m (max_rel=5.57e-15) & c_Theta, c_sigma (vs 2208.01441 Eq. 4.3)
+       N_f=3 c_Theta(a_s) = -0.22222222 -0.03864256*a +0.06220812*a^2 +0.09455235*a^3
+       N_f=3 c_sigma(a_s) = +1.22222222 +0.32158468*a +0.12490251*a^2 +0.00921612*a^3
+[PASS] All 18 NNLO coeffs match Tanaka (2212.09417 Eq. 73); N3LO ODE weak-coupling residual <= 0.0035*a_s^4
+       NEW O(alpha_s^3) coeffs in C_bar_q(t,mu)|_{nf=3}:
+         G_Theta(t): +0.01365067  |  G_sigma(t): +0.00230403
+         r^( +50/81): (-0.00420418*G_Theta(t) +0.01167827*T_q(t,mu0))
+         r^( -31/81): (+0.00185592*G_Theta(t) -0.00235384*T_q(t,mu0))
+         r^(-112/81): (+0.00336918*G_Theta(t) -0.00306772*T_q(t,mu0))
+         r^(-193/81): (+0.00896650*G_Theta(t) -0.00625671*T_q(t,mu0))
+[PASS] 4-loop inhomogeneous RGE check: rel_err(t=0)=5.46e-10, rel_err(t=-0.5)=5.59e-10
+
+--- TABLE 1: 4-LOOP alpha_s^{(nf=3)}(mu) & NNLO vs N3LO SCALE AUDIT (Tanaka inputs) ---
+alpha_s^(3)(2 GeV) = 0.29449 +/- 0.00609 (PDG a_s(MZ)=0.1180(9)); decoupling var [0.75..2.0 m_h]: [0.29430, 0.29449]
+alpha_s^(4)(2 GeV) = 0.30151
+mu[GeV] | a_s^(3)(4L) | Tanaka NNLO | NNLO(4L a_s) |  N3LO(ODE) | dN3LO_tot |  dN3LO_tr |  dN3LO_DG
+    0.7 |     0.80240 |    -0.20094 |     -0.19798 |   -0.19325 |  +0.00473 |  +0.01234 |  -0.00762
+    1.0 |     0.47671 |    -0.18042 |     -0.18019 |   -0.17832 |  +0.00188 |  +0.00259 |  -0.00071
+    2.0 |     0.29449 |    -0.16344 |     -0.16356 |   -0.16265 |  +0.00091 |  +0.00061 |  +0.00030
+   10.0 |     0.16526 |    -0.14805 |     -0.14820 |   -0.14777 |  +0.00043 |  +0.00011 |  +0.00032
+At mu=2 GeV: c_Theta/4 = -0.056448 (terms: -0.055556, -0.002845, +0.001349, +0.000604); Pade[2/1] shift=+0.000489, Pade[1/2] shift=+0.000194
+             c_sigma/4 = +0.331998 (terms: +0.305556, +0.023676, +0.002708, +0.000059)
+
+--- TABLE 2: N3LO FORWARD C_bar_q(0, mu=2 GeV) |_{N_f=3, MS-bar} ---
+  ETMC26(cont,cons) + FLAG24(2+1) [latt. in.]   : -0.17465 +/- 0.01199  [Aq:0.01173 spi:0.00085 ss:0.00226 as:0.00009 pt:0.00061]
+  ETMC26(cont,uncorr) + FLAG24(2+1)             : -0.17465 +/- 0.01010  [Aq:0.00979 spi:0.00085 ss:0.00226 as:0.00009 pt:0.00061]
+  ETMC26(cont,cons) + RS(isoQCD) + FLAG24_s     : -0.16981 +/- 0.01203  [Aq:0.01173 spi:0.00124 ss:0.00226 as:0.00010 pt:0.00061]
+  CT18(4L Aq=0.5729) + RS(isoQCD) + FLAG24_s    : -0.16403 +/- 0.00382  [Aq:0.00275 spi:0.00124 ss:0.00226 as:0.00010 pt:0.00061]
+  CT18(4L Aq=0.5729) + FLAG24(2+1)              : -0.16887 +/- 0.00371  [Aq:0.00275 spi:0.00085 ss:0.00226 as:0.00009 pt:0.00061]
+  CT18(Aq=0.574) + RS(isoQCD 55.9) + FLAG24_s   : -0.16431 +/- 0.00382  [Aq:0.00275 spi:0.00124 ss:0.00226 as:0.00010 pt:0.00061]
+  CT18(Aq=0.574) + FLAG24(2+1)                  : -0.16915 +/- 0.00371  [Aq:0.00275 spi:0.00085 ss:0.00226 as:0.00009 pt:0.00061]
+  CT18(Aq=0.574) + RS(59.0) + FLAG24_s          : -0.16321 +/- 0.00382  [Aq:0.00275 spi:0.00124 ss:0.00226 as:0.00010 pt:0.00061]
+  chiQCD(2111.09329) + FLAG24(2+1)              : -0.14840 +/- 0.00802  [Aq:0.00762 spi:0.00085 ss:0.00226 as:0.00009 pt:0.00061]
+  Hackett24(dipole,unresc) + FLAG24(2+1)        : -0.15315 +/- 0.00673  [Aq:0.00625 spi:0.00085 ss:0.00226 as:0.00009 pt:0.00061]
+  Hackett24(z-exp,unresc) + FLAG24(2+1)         : -0.16365 +/- 0.00814  [Aq:0.00775 spi:0.00085 ss:0.00226 as:0.00009 pt:0.00061]
+  Chiral limit (G_sigma=0) + CT18(4L)           : -0.19967 +/- 0.00282  [Aq:0.00275 spi:0.00000 ss:0.00000 as:0.00003 pt:0.00060]
+  --> 4-loop N_f=4->3 RG matching shift on A_q(2 GeV): -0.00194 (CT18), -0.00135 (ETMC round-trip) -> adopted -0.002(4)
+  --> Combined CT18(4L) envelope (RS_iso <-> FLAG24): -0.16645 +/- 0.00382(in+pt) +/- 0.00242(sig_piN) = -0.16645 +/- 0.00452
+  --> Tension shift RS_iso vs FLAG24(2+1) = +0.00484; isoQCD shift (59.0->55.9 MeV) = -0.00110
+  --> Direct N_f=4 cross-check (ETMC26 + FLAG 2+1+1 + sig_c=80(20)): C_bar_q^(4)(0,2 GeV) = -0.16836 +/- 0.01548
+
+--- TABLE 3: EXACT SCHEME CONVERSION AT t=0, mu=2 GeV (CT18 4L + RS_isoQCD) ---
+  MS-bar (4-loop N3LO, mu=2 GeV)  : cT=-0.22579, cS=+1.32799 -> C_bar_q(0) = -0.16403 (shift = +0.00000)
+  RGItr (2208.01441, k=11/9)      : cT=-0.22222, cS=+1.22222 -> C_bar_q(0) = -0.16597 (shift = -0.00195)
+  D2 / Ji (2109.11785, k=1)       : cT=+0.00000, cS=+1.00000 -> C_bar_q(0) = -0.11638 (shift = +0.04764)
+  D3 (2109.11785, cT=1, cS=0)     : cT=+1.00000, cS=+0.00000 -> C_bar_q(0) = +0.10678 (shift = +0.27081)
+
+--- TABLE 4: FORWARD SLOPE C_bar'_q(0) AND RMS RADIUS sqrt(<r^2_{C_bar}>) ---
+  Asymptotic mu->inf (pure phys-mpi disp)     | Cbar0=-0.1128(0.0024) | Cbar'(0)=-0.4007(0.0746) | r=0.911(0.085) fm
+  Hybrid mu=2 GeV (disp G'Th + ETMC Bq + H24) | Cbar0=-0.1640(0.0038) | Cbar'(0)=-0.4320(0.1272) | r=0.784(0.116) fm
+  Hackett24 dipole (unresc, RS+FLAG_s)        | Cbar0=-0.1489(0.0082) | Cbar'(0)=-0.4397(0.1521) | r=0.831(0.145) fm
+  Hackett24 dipole (unresc, M_lat=0.904)      | Cbar0=-0.1489(0.0082) | Cbar'(0)=-0.4754(0.1613) | r=0.864(0.148) fm
+  CT18(4L)-anchored dipole (RS+FLAG_s)        | Cbar0=-0.1640(0.0038) | Cbar'(0)=-0.4507(0.1521) | r=0.801(0.135) fm
+  ETMC26-anchored dipole (FLAG24 2+1)         | Cbar0=-0.1746(0.0120) | Cbar'(0)=-0.4556(0.1524) | r=0.781(0.132) fm
+  Hackett24 z-expansion (unresc, central)     | Cbar0=-0.1632         | Cbar'(0)=-0.5721         | r=0.905 fm
+
+--- TABLE 5: SPACELIKE PROFILE C_bar_q(t, mu=2 GeV) |_{N_f=3, MS-bar} (0 <= Q^2 <= 2.0 GeV^2) ---
+  Q^2 |  Unresc Dip(r=0) |  Unresc z |    CT18 Dip(r=0) | e(r=-.8) |    CT18 z |    ETMC Dip(r=0) | dGs(1-3)
+ 0.00 | -0.1489(0.0082)  | -0.1632   | -0.1640(0.0038)  | 0.0038   | -0.1640   | -0.1746(0.0120)  | +0.0000
+ 0.05 | -0.1294(0.0101)  | -0.1387   | -0.1440(0.0072)  | 0.0066   | -0.1396   | -0.1542(0.0131)  | +0.0006
+ 0.10 | -0.1139(0.0133)  | -0.1198   | -0.1279(0.0113)  | 0.0093   | -0.1208   | -0.1374(0.0154)  | +0.0015
+ 0.20 | -0.0902(0.0187)  | -0.0920   | -0.1033(0.0176)  | 0.0123   | -0.0932   | -0.1115(0.0200)  | +0.0031
+ 0.30 | -0.0731(0.0228)  | -0.0723   | -0.0853(0.0220)  | 0.0139   | -0.0737   | -0.0925(0.0237)  | +0.0039
+ 0.50 | -0.0497(0.0279)  | -0.0467   | -0.0605(0.0274)  | 0.0156   | -0.0484   | -0.0661(0.0284)  | +0.0044
+ 0.75 | -0.0315(0.0308)  | -0.0287   | -0.0408(0.0305)  | 0.0165   | -0.0306   | -0.0451(0.0311)  | +0.0043
+ 1.00 | -0.0196(0.0318)  | -0.0189   | -0.0276(0.0315)  | 0.0167   | -0.0210   | -0.0311(0.0320)  | +0.0039
+ 1.50 | -0.0052(0.0312)  | -0.0106   | -0.0114(0.0310)  | 0.0162   | -0.0131   | -0.0138(0.0313)  | +0.0031
+ 2.00 | +0.0029(0.0294)  | -0.0087   | -0.0020(0.0293)  | 0.0154   | -0.0114   | -0.0038(0.0295)  | +0.0026
+
+--- TABLE 6: pQCD-CONSISTENT MULTIPOLE FITS TO C_bar_q(t, 2 GeV) ON 0 <= Q^2 <= 1.0 GeV^2 ---
+  Hackett24 unrescaled (RS+FLAG_s)   | Dipole: C0=-0.15126, L=0.8098 GeV (max_res=0.0041, r=0.844 fm) | Tripole: C0=-0.14819, L=1.0571 GeV (max_res=0.0021)
+  CT18(4L)-anchored (RS+FLAG_s)      | Dipole: C0=-0.16467, L=0.8684 GeV (max_res=0.0028, r=0.787 fm) | Tripole: C0=-0.16153, L=1.1296 GeV (max_res=0.0025)
+  ETMC26-anchored (FLAG24 2+1)       | Dipole: C0=-0.17533, L=0.8838 GeV (max_res=0.0026, r=0.773 fm) | Tripole: C0=-0.17207, L=1.1486 GeV (max_res=0.0026)
+
+--- TABLE 7: BREIT-FRAME PARTIAL MOMENTS & MASS RADII (WITHOUT vs WITH C_bar_i) ---
+  [Hackett24 unrescaled (RS+FLAG_s)]
+    U_q/M: 0.5100 -> 0.3611 (U_q=0.3388 GeV) | U_g/M: 0.5010 -> 0.6499 (U_g=0.6098 GeV)
+    r_q^mass: 0.618(0.054) -> 0.505(0.056) fm [shift -0.113(0.070) fm]
+    r_g^mass: 0.797(0.073) -> 0.805(0.073) fm [shift +0.008(0.035) fm]
+    r_tot^mass = 0.712(0.046) fm (strictly C_bar-invariant)
+    W_q = -M*C_bar_q(0) = +0.1397 GeV | W_g = -0.1397 GeV | Virial 3M*C_bar_q(0) = -0.4192 GeV
+  [CT18(4L)-anchored (RS+FLAG_s)]
+    U_q/M: 0.5729 -> 0.4089 (U_q=0.3836 GeV) | U_g/M: 0.4271 -> 0.5911 (U_g=0.5546 GeV)
+    r_q^mass: 0.601(0.050) -> 0.499(0.050) fm [shift -0.102(0.063) fm]
+    r_g^mass: 0.835(0.080) -> 0.826(0.077) fm [shift -0.009(0.038) fm]
+    r_tot^mass = 0.710(0.046) fm (strictly C_bar-invariant)
+    W_q = -M*C_bar_q(0) = +0.1539 GeV | W_g = -0.1539 GeV | Virial 3M*C_bar_q(0) = -0.4617 GeV
+  [ETMC26-anchored (FLAG24 2+1)]
+    U_q/M: 0.5960 -> 0.4214 (U_q=0.3953 GeV) | U_g/M: 0.4040 -> 0.5786 (U_g=0.5429 GeV)
+    r_q^mass: 0.597(0.049) -> 0.501(0.049) fm [shift -0.096(0.062) fm]
+    r_g^mass: 0.848(0.089) -> 0.829(0.079) fm [shift -0.020(0.043) fm]
+    r_tot^mass = 0.709(0.046) fm (strictly C_bar-invariant)
+    W_q = -M*C_bar_q(0) = +0.1639 GeV | W_g = -0.1639 GeV | Virial 3M*C_bar_q(0) = -0.4916 GeV
+
+[PASS] Exact 3D FT (rel_err=1.14e-11), Clausius virial (-0.463510 GeV), and local equilibrium div(T_q)==f_{g->q} (rel_err=1.69e-11)
+
+--- TABLE 8: BREIT-FRAME PRESSURES [GeV/fm^3] & CONFINING FORCE 4pi r^2 f^r [GeV/fm^2] (CT18 dipole fit) ---
+  C_bar_q(t) dipole: C0=-0.16467, Lambda=0.8684 GeV | r_peak(4pi r^2 f^r) = 0.454 fm
+  Total inward radial force F_r = -0.6799 GeV/fm (-108.9 kN)
+  Gluon isotropic pressure p_g^full(r) turns confining (< 0) at r > 0.153 fm; p_q^full(r) > 0 throughout physical bulk r < 1.82 fm
+  Integrated radial pressure: quarks +0.2273 -> +0.3818 GeV (+68.0%); gluons +0.1982 -> +0.0437 GeV (-78.0%)
+  Mechanical radii (no C_bar): r_q=0.597 fm, r_g=0.898 fm, r_tot=0.752 fm
+r[fm] |  p_q(no) p_q(full) |  p_g(no) p_g(full) | pr_q(full) pr_g(full) | 4pi r^2 f^r
+ 0.10 |  +1.0710   +1.4084 |  +0.5140   +0.1766 |    +2.3587    +0.5553 |     -0.1866
+ 0.20 |  +0.2635   +0.4808 |  +0.1648   -0.0525 |    +0.8877    +0.1225 |     -0.4806
+ 0.30 |  +0.0759   +0.2159 |  +0.0680   -0.0720 |    +0.4364    +0.0326 |     -0.6964
+ 0.45 |  +0.0054   +0.0778 |  +0.0197   -0.0526 |    +0.1791    +0.0041 |     -0.8098
+ 0.50 |  -0.0014   +0.0567 |  +0.0127   -0.0453 |    +0.1363    +0.0020 |     -0.8023
+ 0.75 |  -0.0067   +0.0126 |  -0.0003   -0.0196 |    +0.0380    +0.0009 |     -0.6008
+ 1.00 |  -0.0035   +0.0029 |  -0.0019   -0.0083 |    +0.0115    +0.0012 |     -0.3555
+ 1.50 |  -0.0006   +0.0001 |  -0.0009   -0.0016 |    +0.0011    +0.0006 |     -0.0886
+
+ALL ASSERTIONS PASSED in 0.25 s.

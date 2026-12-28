@@ -1,0 +1,80 @@
+====================================================================================
+BLOCK 1: CROSS-FRAMEWORK BASIS DICTIONARY & DDH BEST-VALUE BENCHMARK
+====================================================================================
+  [PASS] DDH best -> Haxton-Holstein Lambda (1303.4132): [ 211.2  355.    21.  1329.   151.1] (max rel diff < 0.9%)
+  [PASS] DDH best -> GHH17 large-Nc (1704.02617):        [ 319.   151.1  -69.7   21.  1329. ] (max rel diff < 0.9%)
+  [PASS] DDH best -> 2605.07826 Table 2 C0..C4 (10^-6):  [ 4.58  1.16 -2.16  1.    0.25]
+  [PASS] GM 2026  -> 2605.07826 Table 2 C0..C4 (10^-6):  [ 3.94  1.31 -0.53 -1.01  0.26]
+  [PASS] Exact identity C_Viv = -C_dV verified to 1e-13.
+  [PASS] 2605.07826 Sec 2.4 audit: exact dphi/dz(nd) = 0.962 vs truncated 1.040 x10^-7 rad/m (omitted C1,C2 shift: -0.078 = -7.5%)
+  [PASS] 1007.2052 T8->T1 CD-Bonn reproduced; std-DDH rescaled h_(rho-omega) = (-31.8 +- 12.3)e-7 vs GM26 (-11.7 +- 0.6)e-7
+  [PASS] NPDGamma exact r2 = C^(3S1-3P1)/C0 = (-4.58 +- 2.14 +- 0.31)e-11 MeV^-1 (matches 2212.13049 -4.6+-2.1; 1807.10192 -7.4 off by 1.617x)
+
+====================================================================================
+BLOCK 2: EXACT A=2 RANK-4 THEOREM, MULTI-ENERGY gamma+d->np, & A=3 3NF OBSTRUCTION
+====================================================================================
+  [PASS] Vanasse-Schindler 2014 (1404.0658) thermal sigma(np->dg) = 334.2 mb in both Z and R schemes.
+  [PASS] Exact A=2 Rank-4 Theorem: max|J_A2 @ v_null| = 0.0e+00, rank = 4, minimal 4-obs kappa_4 = 2.86
+  [PASS] Nonperturbative N3LO/N4LO ChEFT null check: dphi_np(500,600,N4LO) = (+0.00002, +0.00000, +0.00000); broken by dphi_nd (-0.3820) & n3He (+0.0926)
+  [PASS] Multi-energy gamma+d D-optimal pair: w1*=2.281 MeV, w2*=2.589 MeV; kappa_2e=33.3 vs hybrid(ALg@1e-8 + npSR@1e-7) kappa=7.36
+
+====================================================================================
+BLOCK 3: GLOBAL INVERSIONS ACROSS STRICTLY SEPARATED EFT VALIDITY REGIMES
+====================================================================================
+  [PASS] Regime I (pionless EFT A<=3): rank=4/5, null=[-0.811 -0.    -0.042 -0.958  1.   ]; LO-Nc g1^(Nc)=+0.08+-0.68, g2^(Nc)=-1.11+-0.64, N2LO g2=-1.35+-0.65 (x10^-10 MeV^-1)
+  [PASS] Regime II ChEFT (low-E only (13.6,45)): L=500 h_pi=+2.87+-1.76, C_V=+39.7+-12.2, L_n3CT=+0.572+-0.273 | L=600 h_pi=+2.88+-1.76, C_V=+39.9+-12.1, L_n3CT=+0.530+-0.249
+  [PASS] Regime II ChEFT (with 221 MeV): L=500 h_pi=+2.65+-1.74, C_V=+38.6+-12.2, L_n3CT=+0.541+-0.270 | L=600 h_pi=+2.81+-1.76, C_V=+39.8+-12.1, L_n3CT=+0.521+-0.248
+  [PASS] Regime II ChEFT N2LO (c4 TPE, h_tilde=0, N4LO): h_pi=+2.32+-1.58, C_V=+45.2+-17.7 (chi2=0.93/2dof)
+  [PASS] Regime III (5D Lambda A<=5, exp+th): chi2/2dof=0.43, kappa=31.6, principal 1/S=[ 31.6  43.3 314.9 523.1 999.7]
+         Unconstrained 5D bounds A<=5 (x10^-7):        ['+10+-260', '+748+-578', '+88+-211', '+750+-368', '+784+-891']
+         Mode 5 (worst axis, 1/S=999.7) unit vec: [-0.236  0.412 -0.119  0.044  0.871] (Lambda2 weight=75.9%)
+  [PASS] Regime III (5D Lambda A<=5+18,19F, exp+th): chi2/4dof=5.39, kappa=28.8, principal 1/S=[ 30.9  41.9 204.1 486.9 891.3]
+         Unconstrained 5D bounds +18,19F (x10^-7):     ['-82+-246', '+780+-577', '-38+-166', '+662+-364', '+1314+-723']
+
+====================================================================================
+BLOCK 4: POST-2020 TESTS OF LO LARGE-Nc (1704.02617) & GM26 (2605.07826 TABLE 2)
+====================================================================================
+  [PASS] Exact LO large-Nc identity C1_V=0; GHH17 predicts A_p(n3He) = +10.43 (L=500) to +14.83 (L=600) x10^-8 vs exp +1.58+-1.00e-8 (+8.9 to +13.3 sigma)
+    LO-Nc A<=5 (Viv14 L=500, exp)           : GHH17->n3He=+10.43e-8 | L0+=+183.5+-63.6, L2=+849.8+-121.1 | chi2=12.93/5 (p=0.0240)
+    LO-Nc A<=5 (Viv14 L=600, exp)           : GHH17->n3He=+14.83e-8 | L0+=+115.4+-46.7, L2=+914.9+-114.3 | chi2=14.69/5 (p=0.0118)
+    LO-Nc A<=5 (AV18/UIX std-DDH, exp)      : GHH17->n3He=+4.69e-8 | L0+=+412.9+-124.9, L2=+618.0+-163.4 | chi2= 8.64/5 (p=0.1245)
+    LO-Nc A<=5 (N3LO std-DDH, exp)          : GHH17->n3He=+1.94e-8 | L0+=+664.0+-165.5, L2=+378.2+-192.5 | chi2= 4.92/5 (p=0.4263)
+    LO-Nc A<=5 (N3LO/N2LO std-DDH, exp)     : GHH17->n3He=-3.97e-8 | L0+=+184.6+-125.4, L2=+854.1+-159.7 | chi2=17.71/5 (p=0.0033)
+    LO-Nc A<=5 (Viv14 mid, exp+th)          : GHH17->n3He=+12.63e-8 | L0+=+126.7+-58.8, L2=+904.4+-129.5 | chi2= 9.79/5 (p=0.0815)
+    LO-Nc A<=5+18F,19F (Viv14 L=500, exp)   : GHH17->n3He=+10.43e-8 | L0+=+240.1+-60.2, L2=+795.8+-119.5 | chi2=20.49/7 (p=0.0046)
+    LO-Nc A<=5+18F,19F (Viv14 mid, exp+th)  : GHH17->n3He=+12.63e-8 | L0+=+161.8+-57.0, L2=+870.8+-128.8 | chi2=15.83/7 (p=0.0267)
+  [PASS] Adding L1_3S1 (h_pi) to LO-Nc (A<=5, exp+th): chi2 drops 9.79/5 -> 0.92/4; L0+=+331+-90, L2=+704+-146, L1_3S1=+881+-296 (2.98sig)
+  [PASS] Min N2LO/LO large-Nc norm ratio (A<=5 (exp+th)): >= 0.423 (68% CL), >= 0.251 (95% CL)
+  [PASS] Min N2LO/LO large-Nc norm ratio (A<=5+18,19F (exp+th)): >= 0.332 (68% CL), >= 0.199 (95% CL)
+  [PASS] 2605.07826 Table 2 exact pp test (with full updatedDDH parameter covariance):
+    SFR(600) c=1 (Tab 2):     C_V=+21.58+-1.92 | pp3 chi2=22.57 (4.06sig) | low-E pp2 chi2=20.28 (4.11sig)
+    DR(L0=1) c=1 (Viv14 500): C_V=+22.66+-1.97 | pp3 chi2=19.54 (3.70sig) | low-E pp2 chi2=17.39 (3.76sig)
+    DR(L0=1) c=1 (dV20 N4LO): C_V=+22.66+-1.97 | pp3 chi2=17.97 (3.51sig) | low-E pp2 chi2=16.22 (3.61sig)
+    SFR(600) FF=1.5 GeV:      C_V=+15.47+-1.26 | pp3 chi2=61.68 (7.32sig) | low-E pp2 chi2=56.86 (7.24sig)
+    DR(L0=1) FF=1.5 GeV:      C_V=+16.55+-1.34 | pp3 chi2=56.32 (6.95sig) | low-E pp2 chi2=51.70 (6.88sig)
+    Carlson FF (1.31/1.50):   C_V=+13.44+-1.13 | pp3 chi2=78.83 (8.38sig) | low-E pp2 chi2=72.96 (8.26sig)
+    Counterfactual h_rho2<0:  C_V=+41.73+-1.92 | pp3 chi2=6.28 (1.65sig) | low-E pp2 chi2=6.12 (1.99sig)
+    N2LO h_tilde required (DR c=1    ): (+3.67 +- 0.38) x 10^-7 (NDA ~ +-2e-7)
+    N2LO h_tilde required (SFR c=1   ): (+3.86 +- 0.38) x 10^-7 (NDA ~ +-2e-7)
+    N2LO h_tilde required (DR FF=1.5 ): (+4.76 +- 0.38) x 10^-7 (NDA ~ +-2e-7)
+    N2LO h_tilde required (SFR FF=1.5): (+4.95 +- 0.38) x 10^-7 (NDA ~ +-2e-7)
+  [PASS] Haxton-Holstein Lambda_pp(GM26) = (80.8 +- 10.5) vs (419 +- 43) x10^-7 (-7.64 sigma)
+
+====================================================================================
+BLOCK 5: OPTIMAL EXPERIMENTAL DESIGN, PRECISION THRESHOLDS, & THEORY FLOORS
+====================================================================================
+  [PASS] Pionless EFT Suite A2 (A<=3 + 30% 3NF):  kappa= 53.5 | max_exp=1.536, max_tot=1.642, EFT_floor=0.580
+  [PASS] Pionless EFT Suite B1 (2N + LQCD 0.2):   kappa= 29.5 | max_exp=0.803, max_tot=0.883, EFT_floor=0.474
+  [PASS] Pionless EFT Suite B2 (upgraded 2N+LQCD):kappa= 22.0 | max_exp=0.531, max_tot=0.645, EFT_floor=0.474
+  [PASS] Pionless EFT Suite C  (2-E gd + LQCD):   kappa= 94.5 | max_exp=0.768, max_tot=1.004, EFT_floor=0.713
+  [PASS] 6-LEC ChEFT exp-only 7x6 (no LQCD):      kappa=1351.5 | sigma(tot)=[ 10.3 242.8 160.3  20.9  99.   22.9]
+  [PASS] 6-LEC ChEFT 8x6 + LQCD(2) + SR(0.5):     kappa= 227.4 | sigma(exp)=[ 1.3 25.  17.8  2.9  9.9  2. ] | sigma(exp+cut)=[ 2.1 32.7 26.7  5.  11.5  2. ]
+  [PASS] 6-LEC ChEFT 8x6 + LQCD(1) + SR(0.2):     kappa= 238.7 | sigma(exp)=[ 0.7 12.5  9.1  1.5  5.   1. ] | sigma(exp+cut)=[ 1.7 24.8 22.1  4.4  7.9  1. ] (cutoff-saturated!)
+  [PASS] 5D Lambda Today (7 obs)                                           : kappa= 31.6 | max_sigma=890.8 | sigma=[260.3 577.8 210.6 368.3 890.8]
+  [PASS] 5D Lambda + ESS n4He(0.1) + HIGS2(0.1) + LQCD(30)                 : kappa= 59.6 | max_sigma=340.1 | sigma=[ 54.4  96.2  62.9 340.1  29.6]
+  [PASS] 5D Lambda + ESS n4He(0.1) + HIGS2(0.1) + npSR(0.5) + ndSR(0.5)    : kappa= 21.6 | max_sigma=100.0 | sigma=[ 20.1 100.   33.2  94.6  35.9]
+  [PASS] 5D Lambda + Full future suite (+ NPDG 0.05 + nd->tg 0.1 + LQCD 30): kappa= 16.1 | max_sigma= 59.5 | sigma=[15.6 59.5 31.3 32.2 22.9]
+
+====================================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 0.10 s.
+====================================================================================

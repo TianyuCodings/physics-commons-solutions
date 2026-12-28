@@ -1,0 +1,62 @@
+=== PC-4032 (PC-004032) OFFLINE VERIFICATION SUITE ===
+
+[1] Velocity-Free Wave Pincer Theorem & Fremling+26 (2603.29043) Audit
+  HST phases (#8038): 270 / 952 / 1845 d -> R(v_sh=1e4 km/s) = 2.333e+16 / 8.225e+16 / 1.594e+17 cm
+  Pincer M_max at min/med/max R (NL 1e47 erg):
+    11 Msun (tau<=20 yr): 7.362e-02 / 5.922e-03 / 1.577e-03 Msun | med-R P_NL(0.013/0.193) = 2.20 / 32.59
+    18 Msun (tau<= 1 yr): 1.841e-04 / 1.481e-05 / 3.942e-06 Msun | med-R P_NL(0.013/0.193) = 878.1 / 13035.9
+    18 Msun (lin 1e48)  : 1.841e-03 / 1.481e-04 / 3.942e-05 Msun | med-R P_lin(0.013/0.193) = 87.8 / 1303.6
+    25 Msun (tau<=0.3yr): 1.657e-05 / 1.332e-06 / 3.548e-07 Msun | med-R P_NL(0.013/0.193) = 9756.3 / 144842.9
+  Box F26_100_500  (t_lb=[14.8,505.1] yr, med 86.4 yr): 11Msun caus=98.5%, jointNL(0.013/0.193)=98.5%/100.0%, pincerNL=54.8%/100.0% | 18Msun caus=100.0%, pincerLin(0.013)=100.0%
+  Box Wide_50_1500 (t_lb=[4.9,1010.3] yr, med 70.6 yr): 11Msun caus=84.9%, jointNL(0.013/0.193)=94.3%/100.0%, pincerNL=54.8%/100.0% | 18Msun caus=100.0%, pincerLin(0.013)=100.0%
+
+[2] Chevalier (1982) & Thin-Shell ODE Resolution of SN 2019yvr (2607.05500)
+  Table 3 V_obs / (R_obs/t) = [0.925, 0.978, 1.037, 1.009] (mean = 0.987)
+  WLS: m = 0.6485 +/- 0.0783, s = 1.4988 +/- 0.1293, n_ss = 5.77 (BW26 m=0.70,s=1.54 -> n_ss=6.41)
+  Integrated radio M_CSM(0..6.1e16 cm, 419d)  = 2.127e-03 Msun (s=1.54: 2.144e-03 Msun)
+  Integrated radio M_CSM(0..1.6e17 cm, 1722d) = 9.046e-03 Msun (s=1.54: 8.765e-03 Msun)
+  Naive bulk-deceleration M_CSM = 2.118 Msun -> 995.6x overestimate!
+  Best 2D ODE (delta=1): n=5.73, E_K=0.13 foe, chi2_R=0.67, chi2_Vmean=2.24, M_ej_sw(419d)=1.670e-03 Msun (0.08%), R(1722d)=1.65e+17 cm
+  ODE n=6.4 (delta=1): E_K=0.308 foe, v_t=3570 km/s, chi2_R=1.08, M_ej_sw(419d)=2.466e-03 (0.12%), mu=0.960, R(1722d)=1.84e+17 cm
+  ODE n=7.0 (delta=1): E_K=0.529 foe, v_t=5158 km/s, chi2_R=1.80, M_ej_sw(419d)=3.200e-03 (0.16%), mu=1.199, R(1722d)=1.98e+17 cm
+  ODE n=8.0 (delta=1): E_K=0.967 foe, v_t=7638 km/s, chi2_R=3.18, M_ej_sw(419d)=4.455e-03 (0.22%), mu=1.599, R(1722d)=2.16e+17 cm
+  ODE n=8.0 (delta=0): E_K=1.040 foe, v_t=7234 km/s, chi2_R=3.18, M_ej_sw(419d)=4.455e-03 (0.22%), mu=1.599, R(1722d)=2.16e+17 cm
+
+[3] 28-Event Composition-Stratified Mechanism-Attribution & Layer-Removal Audit
+  H-rich  (N=10): t_lb=74.09 [37.06,257.18] yr, v_w=100 [78,325] km/s, M_CSM=0.075 [0.021,0.237], f_lay=0.57% [0.21,2.03]% (>=10%: 2/10), waveNL=10/10, waveLin=10/10, PincerNL=10/10, wind(eta>10)=7/10
+  He-rich (N=12): t_lb=0.19 [0.05,0.81] yr, v_w=1000 [1000,1550] km/s, M_CSM=0.250 [0.079,0.455], f_lay=14.07% [5.51,23.17]% (>=10%: 8/12), waveNL=12/12, waveLin=8/12, PincerNL=3/12, wind(eta>10)=12/12
+  CO-rich (N= 6): t_lb=0.92 [0.01,2.17] yr, v_w=1700 [1500,2725] km/s, M_CSM=0.315 [0.190,2.570], f_lay=19.23% [15.52,30.45]% (>=10%: 5/6), waveNL=6/6, waveLin=6/6, PincerNL=3/6, wind(eta>10)=6/6
+  MWU (H vs He): t_lb p=1.146e-04, v_w p=4.731e-04, f_late p=0.0192, eta p=2.526e-04
+  KW  (3-group): t_lb p=1.638e-04, v_w p=1.281e-04, f_late p=0.0083
+  Optimistic linear wave-heating allowed (4/28): ['SN 2023fyq', 'iPTF14gqr', 'SN 2019dge', 'LSQ13ddu']
+
+[4] Full-Mass Multi-Z Stripping, Two Desert Feedbacks & 121-SN Desert Occupancy
+  Woosley 19 Feedbacks (M_He,i=4-8 Msun): gamma=0.683 [0.657,0.704], CO-core retreat=71.6% [60.7,77.6]%, He peel=28.6% [26.5,32.1]%
+  Ercolino+25 Case BC cliff: R_max(3.76/3.98/5.31 Msun) = 173.0 / 20.4 / 5.67 Rsun (8.5x drop)
+  Laplace+20 H-free at CC: Z=0.0142 -> 23/23, Z=0.001 -> 0/23 (M_H,f=0.098-0.180 Msun)
+  Laplace+21 binary-stripped He retention (11-21 Msun): 1.07-1.29 Msun (median 1.25)
+  Dessart+20 RT (f_w=1.6): Ib he4-he8 M_ej=1.49-3.31 (M_He=0.935-1.195), Ic he10-he12 M_ej=3.39-3.67 (M_He=0.220-0.327)
+  Yoon+17 Z=0.02 IIb/(IIb+Ib): eta=1.0 -> 69.4%, eta=0.48 -> 81.8% (0 Type Ic in all 94 models)
+  Observed Ic (N=61): med=2.60 Msun (HybridHydro 2.77), <1.8=34.4%, [1.8,3.14)=24.6%, [1.8,3.39)=27.9%, [1.8,5.32)=47.5% (HybridHydro 50.8%, TaddiaHydro 80.0%), <5.32=82.0%
+  Observed Ib (N=25) vs Ic (N=61): med 2.90 vs 2.60, std 1.67 vs 4.38, KS p=0.357, MWU p=0.598 (HybridHydro MWU p=0.932)
+  Local Ic/(Ib+Ic) across 4 surveys: mean=43.9% (range 33.0-51.7%)
+  H-free CSM ceilings: ATLAS100 (Ibn+Icn)/(Ib+Ic+Ibn+Icn)=5.1%, Fremling+26 Ic WISE(0/32) 95% UL=8.7%, UV(1/33) 95% UL=13.2%
+
+[5] Joint Population Inversion (1500-pt Grid: Volumetric Rates + Subsolar-Z + Ertl+20 M_Ni Malmquist M_ej)
+  --- Engine W18 ---
+    H1  (WR nom only)        : Ic/Ibc=  6.6%, med(Ic/Ib)=6.40/2.59, KS(IcA/Ib)=1.59e-24 / 0.529
+    H2  (WR nom + Case BC/BB): Ic/Ibc= 15.3%, med(Ic/Ib)=6.00/2.64, KS(IcA/Ib)=4.78e-17 / 0.653
+    H3  (WR 1.5x + Case BC)  : Ic/Ibc= 30.4% (0.3Zsun: 8.7%), med(Ic/Ib)=3.86/2.06, KS(IcA/Ib)=1.43e-07 / 0.0048
+    H3b (f_WR=2.0 self-reg)  : Ic/Ibc= 33.4%, med(Ic/Ib)=1.99/1.60, KS(IcA/Ib)=2.46e-05 / 1.66e-06
+    H4a (Monotonic f_He<0.35): Ic/Ibc= 42.8%, med(Ic/Ib)=4.07/1.90, KS(IcA/Ib)=1.26e-07 / 1.46e-04
+    H4b (Stochastic p=0.35)  : Ic/Ibc= 44.9% (0.3Zsun: 40.7%) | b=1.0: med=2.90/2.49 KS(IcA/Ib)=0.249/0.337 | b=1.5: med=3.17/2.64 KS(IcA/IcH/Ib)=0.022/0.178/0.653
+  --- Engine S198 ---
+    H1  (WR nom only)        : Ic/Ibc=  6.6%, med(Ic/Ib)=6.45/2.69, KS(IcA/Ib)=3.94e-25 / 0.744
+    H2  (WR nom + Case BC/BB): Ic/Ibc= 15.3%, med(Ic/Ib)=6.25/2.73, KS(IcA/Ib)=9.80e-21 / 0.836
+    H3  (WR 1.5x + Case BC)  : Ic/Ibc= 30.4% (0.3Zsun: 8.7%), med(Ic/Ib)=4.03/2.07, KS(IcA/Ib)=4.33e-08 / 0.0048
+    H3b (f_WR=2.0 self-reg)  : Ic/Ibc= 33.4%, med(Ic/Ib)=2.09/1.62, KS(IcA/Ib)=2.27e-04 / 1.96e-06
+    H4a (Monotonic f_He<0.35): Ic/Ibc= 43.0%, med(Ic/Ib)=4.34/1.94, KS(IcA/Ib)=1.56e-08 / 2.11e-04
+    H4b (Stochastic p=0.35)  : Ic/Ibc= 44.9% (0.3Zsun: 40.7%) | b=1.0: med=3.21/2.57 KS(IcA/Ib)=0.061/0.478 | b=1.5: med=3.61/2.73 KS(IcA/IcH/Ib)=0.003/0.032/0.836
+  [OK] IMF (-2.0..-2.7) x Period (flat/Sana) verified: WR=5.2-8.3%, Case BC/BB=7.7-13.1%, Desert=50.6-55.4%.
+
+ALL ASSERTIONS PASSED in 0.93 s.

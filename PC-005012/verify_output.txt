@@ -1,0 +1,52 @@
+========================================================================
+PART 1: Disk PSL(2,R) / Sphere PSL(2,C) Measure & Normalization
+========================================================================
+MSY metric max |M_sph - I_6|       = 2.665e-15
+MSY metric max |M_disk - (1/2)I_3| = 1.332e-15
+Jacobian dmu_Pol / dmu_unit (disk)   = 0.500000000000 (exact: 1/2)
+Jacobian dmu_dxdy / dmu_unit (sphere)= 0.250000000000 (exact: 1/4)
+Jacobian dmu_Pol / dmu_unit (sphere) = 2.000000000000 (exact: 2)
+Disk   vol_sub(PSL(2,R))_Pol         = -19.7392088022 (exact: -2 pi^2 = -19.7392088022)
+Sphere vol_sub coeff of log(1/eps)   = -992.2008537696 (exact: -32 pi^3 = -992.2008537696)
+Effective EH coeff from Z_CFT/vol_sub = 0.239416785544
+Exact target 1/(2 kappa^2)            = 0.239416785544 (rel err 2.32e-16)
+========================================================================
+PART 2: Heat-Kernel 2-Loop NLSM & Curved-Space Z_2-Doubled Wall
+========================================================================
+Heat-kernel G_t(0,0)/(alpha' log(1/eps)) slope = 0.99999871 (exact: 1)
+RNC 2-loop coeff of alpha' R log(1/eps)        = -0.16666667 (exact: -1/6)
+After IBP L_bulk = R - div(Gamma G), bulk coeff = -1/2 alpha' R log(1/eps)
+Curved Z_2-wall Global AdS3 : num = 36.570494, exact 2 sqrt(gamma) K = 36.570911 (rel err 1.14e-05)
+Curved Z_2-wall Thermal AdS3: num = 36.625157, exact 2 sqrt(gamma) K = 36.625558 (rel err 1.10e-05)
+========================================================================
+PART 3: Pure NS-NS AdS3 x S^3 x T^4 Sphere Partition Functions
+========================================================================
+Criticality verified: Type II AdS3 x S^3 x T^4 (c=15, all k>=1); Bosonic AdS3 x S^3_{k-4} x T^20 (c=26, all k>=5)
+Benchmark background (k=12, p=7): c = 3L/(2G_3) = 504.000000 (exact 6kp = 504)
+Global AdS3 (fixed n_1): Z_ren - (c/3)rho0 = 83.99999058 (exact c/6 = 84.00000000)
+Global AdS3 (fixed B_2): Z_GC              = 167.99998116 (exact c/3 = 168.00000000)
+Thermal AdS3 (tau2=1.75, fixed n_1): Z_ren = 461.81417155 (exact pi*c*tau2/6 = 461.81412008)
+Thermal AdS3 (tau2=1.75, fixed B_2): Z_GC  = 1.030e-04 (exact: 0)
+Euclidean BTZ (tau2=1.75): Z_ren = 150.79646423 (exact pi*c/(6*tau2) = 150.79644737), S_BH = 301.59292845 == Area/(4G3) = 301.59289474
+Conical defect (n=3): Z_ren = 51.31268573 (exact pi*c*tau2/(6 n^2) = 51.31268001)
+========================================================================
+PART 4: Signed Faddeev-Popov PSL(2,C) Gauge Fixing on S^2
+========================================================================
+Boost integral I(eta) verified numerically & analytically; lim_{eta->inf} I(eta) = 0.500000000000 (exact: 1/2)
+Boundary limit of V_1(gamma) = sqrt(3 pi) Q n_hat => degree I = sgn(Q) for Q!=0, I = 0 for Q=0 (flat boson no-go)
+Jacobian invariants: sum (tr M_a)^2 = 2.04e-31, sum tr(M_a^2) = 18.000000000000 (exact: 18)
+Free LD E[det(d phi_1 / d b)] = (4pi/3)^{3/2} Q (Q^2 - 2.25000000)  (exact shift: -9/4)
+Semiclassical Liouville det(d chi_i / d b_j) = 0.192450089730 (exact 3^{-3/2} = 0.192450089730)
+Shifted-slice Liouville test (|a|=0.7, b=0.001): e^{-|a|^2/(2pi)} * I_pot^{1/b^2} = 0.9999999990 (exact: 1)
+========================================================================
+PART 5: Exact SL(2,R)_k Bosonic Anomaly Resolution (2307.03000 Sec. 4)
+========================================================================
+k=  5: <I|I>=  3, <I|I|I>=  -3, <T|T>= 15, <T|T|T>= 30, <T|I|T>= -15 => F_bos*mu/c = 1/10 (exact (k-2)/(6k))
+k=  7: <I|I>=  5, <I|I|I>=  -5, <T|T>= 21, <T|T|T>= 42, <T|I|T>= -21 => F_bos*mu/c = 5/42 (exact (k-2)/(6k))
+k= 10: <I|I>=  8, <I|I|I>=  -8, <T|T>= 30, <T|T|T>= 60, <T|I|T>= -30 => F_bos*mu/c = 2/15 (exact (k-2)/(6k))
+k= 20: <I|I>= 18, <I|I|I>= -18, <T|T>= 60, <T|T|T>=120, <T|I|T>= -60 => F_bos*mu/c = 3/20 (exact (k-2)/(6k))
+k=100: <I|I>= 98, <I|I|I>= -98, <T|T>=300, <T|T|T>=600, <T|I|T>=-300 => F_bos*mu/c = 49/300 (exact (k-2)/(6k))
+Confirmed: F_bos(k) = c_bos (k-2) / (6 k mu) -> c_bos/(6 mu) as k->inf (corrects factor-of-4 typo in 2307.03000 Eq. 4.1)
+========================================================================
+ALL VERIFICATION CHECKS PASSED (EXIT 0)
+========================================================================

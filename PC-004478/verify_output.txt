@@ -1,0 +1,79 @@
+PC-004478 Verification Suite (Pure Python + NumPy + SciPy, 20 workers)
+
+==============================================================================
+SUITE 1 (THEOREM 1): NON-REVERSIBLE CONDUCTANCE / DIAMETER-ORACLE CEILING
+==============================================================================
+  Annealed F_eff(x) - min = [0.607 2.3   7.279 0.252 0.   ]
+  Basin A=[0, 1]: mu_pos(A)=0.2521, Phi_Tr(A_tilde)=2.8100e-04
+  Reversible 2-part Swap     | GB=8.6e-17 | |Q_mix-(1-p)Q_Tr|=0.0e+00 | |Q_alt-Q_Tr|=0.0e+00 | t_mix=11716 >= LB= 3543.8
+  Lifted forward kSwap       | GB=3.8e-17 | |Q_mix-(1-p)Q_Tr|=0.0e+00 | |Q_alt-Q_Tr|=1.4e-20 | t_mix=11716 >= LB= 3543.8
+  Infinite-speed S_4 Oracle  | GB=1.4e-16 | |Q_mix-(1-p)Q_Tr|=0.0e+00 | |Q_alt-Q_Tr|=0.0e+00 | t_mix=11703 >= LB= 3543.8
+  2-Temp Tempered + Swap     | GB=1.2e-16 | BREAKS CEILING: t_mix=  313 (37.4x faster than S_4 Oracle!)
+  [PASS Suite 1 in 1.13s]
+
+==============================================================================
+SUITE 2 (THEOREM 2): GAUGE OPTIMALITY, STOPPING-TIME BIAS & iso-kSwap GB
+==============================================================================
+  SSV3D Nishikawa fMet (Phi=0)  : P_elem GB=3.13e-17 | P_cl GB=3.41e-03 (L1 bias=0.0021) | exact pi_tilde err=8.77e-17
+  SSV3D Gauged gcSwap (Phi=6s)  : P_elem GB=1.12e-18 | P_cl GB=1.94e-02 (L1 bias=0.0107) | exact pi_tilde err=3.24e-17
+  HS3D (N=4, 12/24 valid)       : P_elem GB=0.00e+00 | P_cl GB=1.17e+00 (L1 bias=0.2667) | exact pi_tilde err=0.00e+00
+  Backward cSwap (N=4, Phi=0)   : fixed-env GB=2.99e-17 | seq-updated GB=1.70e-05
+  iso-kSwap exact GB chain=[0, 1, 3]   : ||pi P - pi||_1 = 5.432e-20
+  iso-kSwap exact GB chain=[0, 2, 3]   : ||pi P - pi||_1 = 5.463e-20
+  iso-kSwap exact GB chain=[0, 1, 2, 3]: ||pi P - pi||_1 = 2.684e-18
+  gcSwap-Thin MC check (N=4, beta=0.5, 40k blocks): ||p_emp - pi_B||_1 = 0.0060
+  3D SSV3D (N=128, T=0.065): <p>/MAD(p) across 6 bins = [3.76x, 6.09x]
+  Random-pair acc: Full-Met=0.0927 | Nishikawa fMet=0.0173 | Gauged gfMet=0.0747 (4.31x over fMet, 80.5% of Full-Met!)
+  Stress-metric exponent gamma=-0.411 -> d(psi)/dr large/small anisotropy = 7.75x
+  [PASS Suite 2 in 9.99s]
+
+==============================================================================
+SUITE 3 (THEOREM 3): COUPLED bSwap / Local-aSwap & ESHELBY ELASTIC FLOOR
+==============================================================================
+  bSwap exactness (25 cage particles, 75x75 Jacobian):
+    involution=3.55e-15, |J1*J2-1|=8.95e-14, rel FD Jacobian err=3.96e-09
+  Local-aSwap billiard reversibility (31 mobile particles, K=12):
+    pos_err=6.00e-15, mom_err=1.30e-13, |dH_fwd+dH_bwd|=2.27e-13
+  Boltzmann invariance swap         (8 ind. chains): <e> = 0.55559 +/- 0.00246 (z vs swap = +0.00)
+  Boltzmann invariance bSwap        (8 ind. chains): <e> = 0.56524 +/- 0.00446 (z vs swap = +1.90)
+  Boltzmann invariance Local-aSwap  (8 ind. chains): <e> = 0.56051 +/- 0.00320 (z vs swap = +1.22)
+  Eshelby floor (3D SSV3D N=128, T=0.065, |dsig|>0.45, n=42):
+    Rigid <dE>=64.93 (999T) -> bSwap=33.17 (1.96x cut) -> Local-aSwap=18.56 (3.50x cut, still 286T >> T!)
+  [PASS Suite 3 in 15.86s]
+
+==============================================================================
+SUITE 4: 3D SSV3D COLLECTIVE SWAP DYNAMICS (N=256, T=0.072, EQUAL EVALS)
+==============================================================================
+  Swap       | Q_end=0.366 | C_sig=0.874 | C_sig(large)=2.985 | <n_c>=  ---
+  cSwap      | Q_end=0.434 | C_sig=0.944 | C_sig(large)=3.171 | <n_c>= 2.29
+  gcSwap     | Q_end=0.402 | C_sig=0.885 | C_sig(large)=2.915 | <n_c>= 8.29
+  kSwap      | Q_end=0.305 | C_sig=0.798 | C_sig(large)=2.730 | <n_c>=  ---
+  iso-kSwap  | Q_end=0.309 | C_sig=0.786 | C_sig(large)=2.622 | <n_c>=  ---
+  [PASS Suite 4 in 65.36s]
+
+==============================================================================
+SUITE 5: DIRECT 3D SSV3D (N=72, eps=0.2) EQUILIBRATION DOWN TO T_K = 0.0386
+==============================================================================
+  Stage 1: Generated 2 x R=160 independent equilibrated configs at T0=0.1300: <e>_A=0.47067, <e>_B=0.47050
+  Stage 2 iso-kSwap + PA (2 independent runs x R=160, T=0.1300 -> 0.0380):
+          T    <e>_A    <e>_B     diff   cV_A   cV_B   cVdE  ReffA  ReffB    Q6   <e_IS>
+     0.1173  0.43179  0.42515 +0.00665   2.08   2.85   2.55   39.6   13.7 0.359  0.25045
+     0.1059  0.40440  0.39436 +0.01004   2.14   2.24   2.39   20.3    4.4 0.355      ---
+     0.0956  0.37930  0.37318 +0.00613   1.97   1.90   2.14   12.6    3.0 0.353      ---
+     0.0863  0.35840  0.35601 +0.00239   2.16   2.34   2.26    9.8    2.6 0.356      ---
+     0.0779  0.33921  0.33406 +0.00515   2.29   2.73   2.47    6.6    1.7 0.353      ---
+     0.0703  0.32160  0.31394 +0.00766   2.35   2.70   2.59    4.6    1.2 0.354  0.21382
+     0.0634  0.30364  0.29528 +0.00836   2.73   2.44   2.74    3.2    1.0 0.352      ---
+     0.0573  0.28479  0.27955 +0.00524   2.07   2.18   2.61    2.3    1.0 0.350      ---
+     0.0517  0.27090  0.26613 +0.00477   2.73   2.18   2.33    1.9    1.0 0.353      ---
+     0.0466  0.26078  0.25378 +0.00699   2.50   1.88   2.17    1.9    1.0 0.355      ---
+     0.0421  0.25157  0.24372 +0.00785   2.45   1.89   2.06    1.8    1.0 0.354      ---
+     0.0380  0.24271  0.23618 +0.00653   2.06   2.19   2.00    1.4    1.0 0.353  0.18267
+  Stage 3 PT stationarity check (M=13, T in [0.0380, 0.1300]):
+    Per-pair PT acc = [0.283 0.317 0.342 0.467 0.275 0.35  0.325 0.367 0.125 0.367 0.492 0.358] (mean=0.339), PT <e(0.0380)>=0.24298
+  Single-T standard SMC arrest control at T=0.0380 (3000 sweeps, 8 runs): Q_self = 0.944 (arrested!)
+  [PASS Suite 5 in 54.94s]
+
+==============================================================================
+ALL 5 SUITES PASSED CLEANLY IN 147.3s (< 300s limit)! EXIT 0.
+==============================================================================

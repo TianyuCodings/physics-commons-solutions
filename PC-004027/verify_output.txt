@@ -1,0 +1,134 @@
+==============================================================================
+PILLAR A: BIVARIATE PRECURSOR RATES, BIMODALITY, MALMQUIST & HOST EXTINCTION
+==============================================================================
+[Self-Test 1] Prior-quantile Beta quadrature verified vs scipy.stats.beta (<2e-3).
+[Self-Test 2] Recovered 19/19 S21 Table 4 precursors (18 IIn + 1 Ibn) across 317 usable SNe.
+Spectroscopic purity audit: IIn 132 -> 125 (removed 6 broad-lined SLSNe-II + 1 normal SN II); IIb 10 -> 11 (Ho+23 SN 2018gjx).
+[Calibration vs #10300] H0 (132 orig IIn): alpha=0.307, gamma=0.813, f_365(M<=-14)=32.3% (68% [26.1%, 38.5%]) [#10300: 0.312, 0.835, 32.4%].
+
+--- 3D Bivariate Model Comparison (84 Clean BTS SNe IIn, k=16 Confirmed Precursors) ---
+  H0 (Power-law, #10300)       | p=3 | LL=-131.965 | AIC= 269.93 | BIC= 272.25
+  H1 (Power-law + eta)         | p=4 | LL=-131.202 | AIC= 270.40 | BIC= 273.49
+  H2_null (Gaussian, beta=0)   | p=4 | LL=-130.877 | AIC= 269.75 | BIC= 272.84
+  H2 (Gaussian + beta)         | p=5 | LL=-129.642 | AIC= 269.28 | BIC= 273.15
+  H2b (Gauss + beta + eta)     | p=6 | LL=-127.182 | AIC= 266.36 | BIC= 271.00
+  H3 (Bimodal M<=-19.0)        | p=6 | LL=-127.223 | AIC= 266.45 | BIC= 271.08
+  H3 (Bimodal M<=-19.2)        | p=6 | LL=-126.069 | AIC= 264.14 | BIC= 268.77
+  H3 (Bimodal M<=-19.5)        | p=6 | LL=-127.990 | AIC= 267.98 | BIC= 272.62
+  LRT H3(-19.2) vs H0: 2*dLL=11.79 (df=3, p=8.1250e-03); vs H2: 2*dLL=7.15 (df=1, p=7.5109e-03)
+  LRT H2b vs H0:       2*dLL=9.57 (df=3, p=2.2629e-02)
+
+[H3(-19.2) MCMC] acc=0.473, max_split_z=0.142:
+  log10_R0   :  -2.334 (68% [ -2.560,  -1.971], 95% [ -2.746,  -1.612])
+  mu0(-18)   : -13.489 (68% [-14.145, -12.037], 95% [-14.503, -10.825])
+  sigma_M    :   1.213 (68% [  0.853,   1.814], 95% [  0.669,   2.399])
+  gamma      :   0.702 (68% [  0.526,   0.868], 95% [  0.358,   1.035])
+  beta_SN    :   1.260 (68% [  0.839,   1.705], 95% [  0.404,   2.205])
+  log10_supp :  -1.137 (68% [ -1.794,  -0.661], 95% [ -2.610,  -0.285])
+  P(beta_SN > 0) = 0.99697 | P(supp < 1) = 0.99533 | P(supp < 0.3) = 0.91295
+[Full 125-SN Latent-M_SN Validation] 2*dLL(H3 vs H0) = 10.19 (+0.5m faint shift: 9.17); beta=1.36, log10_supp=-0.90
+
+--- Independent Nonparametric Light-Curve Duration Bimodality (Hiramatsu+26 Link) ---
+  Exact-duration Mann-Whitney U (prec N=7 med=36.7d vs non-prec N=27 med=72.0d): U=14.0, p=8.0489e-05
+  [W365, M<=-15] Fast(<60d, N=18, k=5, Neff=10.76): 45.4% [30.2-62.5%] | Slow(>=60d, N=34, k=0, Neff=9.50): UL95<19.5% | lnBF=2.03, P(fast>slow)=0.99207
+  [W365, M<=-14] Fast(<60d, N=18, k=5, Neff=7.80): 59.0% [39.3-81.2%] | Slow(>=60d, N=34, k=0, Neff=5.92): UL95<31.8% | lnBF=1.75, P(fast>slow)=0.98446
+
+--- Reconciliation of #10300's 11.6% Nearby vs 32.4-46.1% Full ZTF Gap ---
+  Nearby eps(-14)>=0.25 (N=17, mean M_SN=-17.64): M<=-14 -> 11.1% (1/17); M<=-13 -> 44.7% (3/17)
+  Volume-limited local IIn LFs: BTS z<=0.025 (N=45): -17.39+/-0.89 | BTS 1/Vmax (N=212): -17.56 | ATLAS100: -17.81+/-0.95 | Flux-lim S21: -18.91+/-1.06
+
+--- Volume-Limited Malmquist-Debiased SN IIn Occurrence Fractions (H3(-19.2) MCMC) ---
+  [W365, M<=-15] Vol-BTS= 9.5% [ 7.0-12.2] | 1/Vmax= 9.6% | ATLAS100=14.5% | Fixed(-17.4/-19.0/-20.0)= 4.1/48.0/ 8.2%
+  [W365, M<=-14] Vol-BTS=25.8% [20.1-31.0] | 1/Vmax=26.4% | ATLAS100=32.6% | Fixed(-17.4/-19.0/-20.0)=22.1/69.4/11.2%
+  [W365, M<=-13] Vol-BTS=47.1% [38.9-55.0] | 1/Vmax=48.4% | ATLAS100=51.8% | Fixed(-17.4/-19.0/-20.0)=51.6/77.9/13.6%
+  [W90, M<=-15] Vol-BTS= 5.5% [ 4.1- 7.8] | 1/Vmax= 5.6% | ATLAS100= 8.7% | Fixed(-17.4/-19.0/-20.0)= 2.3/30.7/ 4.8%
+  [W90, M<=-14] Vol-BTS=16.3% [12.8-20.1] | 1/Vmax=16.6% | ATLAS100=21.0% | Fixed(-17.4/-19.0/-20.0)=13.3/48.0/ 6.4%
+  [W90, M<=-13] Vol-BTS=31.7% [26.2-38.2] | 1/Vmax=32.4% | ATLAS100=35.7% | Fixed(-17.4/-19.0/-20.0)=33.5/57.4/ 7.4%
+
+--- Host-Galaxy Extinction Deconvolution (W365 & W90, M_int<=-14, tau=30d, R_V=3.1) ---
+  Window W365:
+    IIn         (N=125, k=13): tV=0.0:46.9% | tV=0.2:51.7% | tV=0.4:57.2% | tV=0.6:63.3%
+    Ibn         (N= 12, k= 0): tV=0.0:<39.4%(b<91.8%) | tV=0.2:<42.7%(b<91.7%) | tV=0.4:<49.4%(b<95.5%) | tV=0.6:<54.3%(b<95.7%)
+    II_flash    (N= 32, k= 0): tV=0.0:<12.0%(b<17.9%) | tV=0.2:<13.0%(b<20.6%) | tV=0.4:<13.8%(b<23.0%) | tV=0.6:<14.8%(b<25.6%)
+    II_nonflash (N= 99, k= 0): tV=0.0:< 4.2%(b< 7.4%) | tV=0.2:< 4.6%(b< 8.9%) | tV=0.4:< 5.0%(b<10.7%) | tV=0.6:< 5.4%(b<12.3%)
+    IIb         (N= 11, k= 0): tV=0.0:<38.3%(b<52.5%) | tV=0.2:<41.4%(b<61.7%) | tV=0.4:<43.6%(b<73.6%) | tV=0.6:<48.5%(b<79.3%)
+    SLSN-II     (N= 25, k= 0): tV=0.0:<99.3%(b<99.4%) | tV=0.2:<99.3%(b<99.4%) | tV=0.4:<99.4%(b<99.4%) | tV=0.6:<99.4%(b<99.4%)
+    Ia-CSM      (N=  7, k= 0): tV=0.0:<97.2%(b<99.3%) | tV=0.2:<98.1%(b<99.3%) | tV=0.4:<98.4%(b<99.4%) | tV=0.6:<98.6%(b<99.4%)
+  Window W90:
+    IIn         (N=125, k=12): tV=0.0:35.9% | tV=0.2:38.8% | tV=0.4:42.5% | tV=0.6:46.3%
+    Ibn         (N= 12, k= 0): tV=0.0:<41.4%(b<70.7%) | tV=0.2:<46.0%(b<80.1%) | tV=0.4:<51.3%(b<88.8%) | tV=0.6:<55.7%(b<91.4%)
+    II_flash    (N= 32, k= 0): tV=0.0:< 7.5%(b<10.4%) | tV=0.2:< 8.0%(b<11.6%) | tV=0.4:< 8.5%(b<13.0%) | tV=0.6:< 9.1%(b<14.5%)
+    II_nonflash (N= 99, k= 0): tV=0.0:< 3.1%(b< 5.3%) | tV=0.2:< 3.3%(b< 6.3%) | tV=0.4:< 3.6%(b< 7.3%) | tV=0.6:< 3.9%(b< 8.4%)
+    IIb         (N= 11, k= 0): tV=0.0:<19.6%(b<23.4%) | tV=0.2:<20.5%(b<26.0%) | tV=0.4:<21.6%(b<29.8%) | tV=0.6:<23.3%(b<34.1%)
+    SLSN-II     (N= 25, k= 0): tV=0.0:<99.3%(b<99.4%) | tV=0.2:<99.3%(b<99.4%) | tV=0.4:<99.4%(b<99.4%) | tV=0.6:<99.4%(b<99.4%)
+    Ia-CSM      (N=  7, k= 0): tV=0.0:<99.0%(b<99.4%) | tV=0.2:<99.1%(b<99.4%) | tV=0.4:<99.2%(b<99.4%) | tV=0.6:<99.2%(b<99.4%)
+  Type Ibn W365 M_int<=-12.5 (k=1/12, SN2019uo): tauV=0.0 -> 66.7% [27.7-95.7%]; tauV=0.4 -> 72.4% [32.1-96.9%]
+  ATLAS100 volume-limited Ibn (2/7 raw, Jeffreys): 29.6% (68% [15.3%, 47.5%], 95% [6.5%, 64.8%])
+  Dusty-CSM R_V=2.0 check (W365, tauV=0.4, IIn): 57.0% vs R_V=3.1 57.2% (diff <0.5 pp).
+[Pillar A runtime: 63.6s]
+
+==============================================================================
+PILLAR B: EXACT COUPLED ODE MECHANISM INVERSION (40 AUDITED PRECURSORS)
+==============================================================================
+  RSG_BH    : 100/100 disk | L_prec=[1.68e+39, 7.20e+41] | t_d=[ 67.3, 522.3] | v_f=[ 128, 1210] km/s
+  RSG_NS    : 100/100 disk | L_prec=[6.65e+37, 9.90e+40] | t_d=[ 69.2, 332.6] | v_f=[ 128,  320] km/s
+  LBV_BH    : 100/100 disk | L_prec=[7.36e+39, 3.97e+41] | t_d=[ 16.4, 103.3] | v_f=[ 853, 1766] km/s
+  LBV_NS    :  40/100 disk | L_prec=[7.35e+39, 5.18e+40] | t_d=[ 18.7,  82.1] | v_f=[ 852,  874] km/s
+  HeLow_BH  : 100/100 disk | L_prec=[1.92e+40, 1.78e+42] | t_d=[  5.2,  61.8] | v_f=[ 286, 3486] km/s
+  HeLow_NS  : 100/100 disk | L_prec=[1.17e+39, 2.45e+41] | t_d=[  7.9,  61.2] | v_f=[ 275, 1211] km/s
+  HeHigh_BH : 100/100 disk | L_prec=[3.88e+40, 7.09e+41] | t_d=[  3.2,  28.2] | v_f=[1476, 5548] km/s
+  HeHigh_NS :  90/100 disk | L_prec=[2.57e+39, 1.02e+41] | t_d=[  3.2,  21.4] | v_f=[1226, 1909] km/s
+[Self-Test 3] All 800 Tsuna+24 ODE integrations passed first-law energy conservation.
+
+--- Aggregate Mechanism Tallies (40 Audited Confirmed Precursors) ---
+  M1 Wave heating (eps<=0.30, causal + C-shell trap):  0/40 (even at eps=1.0:  3/40)
+  M1 Degenerate Si/O flash (Zha & Lin 2026):           1/40 (['SN2020tlf'])
+  M2 Single-star partial eruption (eta<=2):            0/40 (eta_10M range: [4.2, 48.3])
+  M3 Exact Shock ODE (Inoue & Maeda 2026):            28/40 (H-rich 23/33, H-poor/trans 5/7)
+     -> Median trigger energy gap E_ej/E_wave_max:    17.3x (IQR [6.7x, 30.6x])
+  M4a Detached CO Accretion (Exact Tsuna+24 4D ODEs): 27/40 (NS-allowed: 15/40; BH-ONLY: 12/40)
+     -> H-rich: RSG+NS=7/33, RSG+BH=22/33, LBV+NS=8/33, LBV+BH=13/33
+  M4b Unstable RLOF / Inspiral (Tsuna+26):            17/40 (BH: 17, NS: 13)
+  Combined Binary (M4a OR M4b):                       34/40
+  Unexplained by ANY model (M1-M4b):                  ['SN2019cmy', 'SN2020dcs', 'SN2020dfh', 'SN2020iq']
+
+--- Spotlight: Listed Sources (SN 2025kzr, SN 2023vbg) & Key Events ---
+  SN2019uo   (Ibn     ): M1w=False (def=   56.7x) | M1f=False | M3=True (gap=25.860013630630807) | M4a(NS/BH)=True/True [HeLow_NS(M=0.13,a=6.5R*,L=7.2e+40,t=25d,v=682)] | M4b=False (Mdot=0.011)
+  SN2021foa  (Ibn/IIn ): M1w=False (def=    2.4x) | M1f=False | M3=True (gap=2.5860013630630805) | M4a(NS/BH)=True/True [HeHigh_BH(M=0.36,a=30.0R*,L=1.3e+41,t=21d,v=1551)] | M4b=False (Mdot=0.027)
+  SN2006jc   (Ibn     ): M1w=False (def=   12.9x) | M1f=False | M3=True (gap=25.860013630630807) | M4a(NS/BH)=True/True [HeHigh_BH(M=0.08,a=10.8R*,L=1.2e+41,t=10d,v=2687)] | M4b=False (Mdot=0.030)
+  SN2020tlf  (II_flash): M1w=False (def=    3.3x) | M1f=True | M3=True (gap=1.0) | M4a(NS/BH)=True/True [RSG_NS(M=0.21,a=6.5R*,L=9.0e+39,t=119d,v=136)] | M4b=True (Mdot=0.002)
+  SN2023fyq  (Ibn     ): M1w=False (def= 1333.3x) | M1f=False | M3=False (gap=nan) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.044)
+  SN2023zkd  (IIn     ): M1w=False (def=  666.7x) | M1f=False | M3=False (gap=nan) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.069)
+  SN2023vbg  (IIn     ): M1w=False (def=  133.3x) | M1f=False | M3=False (gap=nan) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.044)
+  SN2022pda  (Ibn/IIn ): M1w=False (def=  130.8x) | M1f=False | M3=True (gap=115.64949675432325) | M4a(NS/BH)=False/True [HeLow_BH(M=1.00,a=6.5R*,L=1.1e+42,t=39d,v=2183)] | M4b=False (Mdot=0.435)
+  SN2025kzr  (Ibn     ): M1w=False (def=   66.7x) | M1f=False | M3=True (gap=25.860013630630807) | M4a(NS/BH)=True/True [HeLow_NS(M=0.22,a=3.0R*,L=1.3e+41,t=25d,v=1181)] | M4b=False (Mdot=0.018)
+  SN2026gzf  (Ic-bl   ): M1w=False (def= 4294.0x) | M1f=False | M3=False (gap=nan) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.023)
+  SN2022mop  (IIn     ): M1w=False (def=   28.3x) | M1f=False | M3=False (gap=nan) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.028)
+[Pillar B runtime: 12.6s]
+
+==============================================================================
+PILLAR C: CHANNEL-RESOLVED VOLUMETRIC RATE & BPS CLOSURE (100,000 MC DRAWS)
+==============================================================================
+Extinction boost factor (W365 IIn, tauV=0.4 vs 0.0): 1.219x
+  IIn M<=-15 obs (BH-strict)    :  0.43% [ 0.31%,  0.58%] CCSNe |    298 [  209,   415] Gpc^-3 yr^-1
+  IIn M<=-15 int (tauV=0.4)     :  0.52% [ 0.37%,  0.70%] CCSNe |    363 [  255,   507] Gpc^-3 yr^-1
+  IIn M<=-14 obs (BH-dom)       :  1.15% [ 0.87%,  1.48%] CCSNe |    803 [  590,  1071] Gpc^-3 yr^-1
+  IIn M<=-14 int (tauV=0.4)     :  1.40% [ 1.06%,  1.80%] CCSNe |    979 [  719,  1306] Gpc^-3 yr^-1
+  IIn M<=-13 obs (total)        :  2.11% [ 1.66%,  2.64%] CCSNe |   1476 [ 1121,  1918] Gpc^-3 yr^-1
+  IIn M in [-14,-13] (NS-band)  :  0.95% [ 0.51%,  1.44%] CCSNe |    663 [  350,  1030] Gpc^-3 yr^-1
+  Ibn ATLAS100 raw (M<=-12.5)   :  0.22% [ 0.10%,  0.40%] CCSNe |    152 [   70,   284] Gpc^-3 yr^-1
+
+--- BPS Rate Ceilings vs Observed Volumetric Precursor Rates ---
+  RSG+BH (Tsuna+24/Shikauchi+23 MW) vs IIn M<=-15 int    | BPS=0.29% [0.13-0.65%] | Req f_trig=1.79 [0.75-4.22] | P(Obs>BPS)=74.0%
+  RSG+BH (Tsuna+24/Shikauchi+23 MW) vs IIn M<=-14 int    | BPS=0.29% [0.13-0.65%] | Req f_trig=4.82 [2.07-11.20] | P(Obs>BPS)=98.1%
+  RSG+BH (Renzo+19 top-down)        vs IIn M<=-15 int    | BPS=0.89% [0.67-1.17%] | Req f_trig=0.58 [0.38-0.88] | P(Obs>BPS)= 9.5%
+  RSG+BH (Renzo+19 top-down)        vs IIn M<=-14 int    | BPS=0.89% [0.67-1.17%] | Req f_trig=1.57 [1.07-2.29] | P(Obs>BPS)=87.8%
+  RSG+NS (Renzo+19)                 vs IIn [-14,-13]     | BPS=0.70% [0.21-1.47%] | Req f_trig=1.34 [0.50-4.67] | P(Obs>BPS)=61.5%
+  He+CO merger (Ko+25)              vs Ibn ATLAS100      | BPS=0.10% [0.07-0.14%] | Req f_trig=2.24 [1.01-4.48] | P(Obs>BPS)=84.3%
+  Close detached He+CO (Ko+25)      vs Ibn ATLAS100      | BPS=1.50% [1.10-1.97%] | Req f_trig=0.15 [0.07-0.28] | P(Obs>BPS)= 0.0%
+  Low-mass He+MS (Ko+25)            vs Ibn ATLAS100      | BPS=2.00% [1.32-2.68%] | Req f_trig=0.11 [0.05-0.22] | P(Obs>BPS)= 0.0%
+[Pillar C runtime: 0.09s]
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED! Total runtime: 76.4s
+==============================================================================

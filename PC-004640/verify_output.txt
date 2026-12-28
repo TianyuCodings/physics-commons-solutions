@@ -1,0 +1,64 @@
+==============================================================================
+PC-4640 VERIFICATION SUITE: Superspace HS Self-Consistent Single-Particle FT
+==============================================================================
+
+[CHECK 1] Ideal-gas limit, short-time sum rules, equilibrium FDR & single-counting
+  1a. Ideal-gas limit (v=0): max rel err Delta=2D0*t: 1.13e-14, max err g=e^(-D0 k^2 t): 4.16e-15
+  1b. Weak coupling T=100.00: D_eff(dyn)=0.9999398764, D_DL(1-loop)=0.9999398798, |diff|=3.37e-09
+  1b. Weak coupling T= 10.00: D_eff(dyn)=0.9966797587, D_DL(1-loop)=0.9966747544, |diff|=5.00e-06
+  1b. Weak coupling T=  2.00: D_eff(dyn)=0.9770365730, D_DL(1-loop)=0.9768231413, |diff|=2.13e-04
+  1b. Weak coupling T=  0.50: D_eff(dyn)=0.9343717884, D_DL(1-loop)=0.9330474174, |diff|=1.32e-03
+  1c. Short-time sum rules (T=0.2, dt0=1e-5): dDelta/dt(0+)=1.999924 (exact 2.0, rel=3.80e-05), max rel err dg/dt(k,0+)=-D0*k^2: 4.68e-04
+  1d. Independent response-Dyson vs FDT check (z=2, 5, 10): max relative discrepancy = 2.65e-05
+
+[CHECK 2] 3D GCM phase diagram & exact dynamical plateau == static m->1 replica overlap
+    rho           T_d         A_c   r_cage    lambda        a        b    gamma sig2_slow   |ld-lr|
+   0.01  1.629591e-02 8.99005e-02  0.73444  0.617138  0.35853  0.78178  2.03417    16.175  1.11e-16
+   0.02  1.779734e-02 7.26669e-02  0.66030  0.591684  0.36718  0.82689  1.96641    17.338  1.11e-16
+   0.10  1.267801e-02 3.35561e-02  0.44871  0.524234  0.38826  0.95233  1.81283    23.936  0.00e+00
+   0.50  1.268123e-03 8.64940e-03  0.22781  0.514918  0.39098  0.97047  1.79404    48.108  1.11e-16
+   1.00  1.017590e-04 4.08962e-03  0.15665  0.544043  0.38232  0.91447  1.85456    68.904  0.00e+00
+   1.50  1.083374e-05 2.58213e-03  0.12447  0.562389  0.37664  0.88020  1.89557    84.488  1.11e-16
+   2.00  1.399779e-06 1.84970e-03  0.10535  0.574572  0.37277  0.85783  1.92418    97.693  1.11e-16
+   3.00  3.456897e-08 1.14531e-03  0.08290  0.590076  0.36771  0.82977  1.96233   120.482  2.22e-16
+   5.00  5.523637e-11 6.17800e-04  0.06088  0.606638  0.36215  0.80026  2.00545   158.697  1.11e-16
+  Arrest match T/T_d=0.95: Delta_dyn=2.6567369035e-03 vs 2A_rep=2.6567369035e-03 (rel=6.58e-13), max|df_s|=2.42e-13, max|dg|=2.42e-13, f(k=2)=6.11e-05 << f_s(k=2)=0.9951
+  Arrest match T/T_d=0.80: Delta_dyn=1.7610427111e-03 vs 2A_rep=1.7610427111e-03 (rel=6.96e-13), max|df_s|=2.41e-13, max|dg|=2.41e-13, f(k=2)=7.77e-05 << f_s(k=2)=0.9967
+  Arrest match T/T_d=0.50: Delta_dyn=8.6128874019e-04 vs 2A_rep=8.6128874019e-04 (rel=4.47e-13), max|df_s|=1.08e-13, max|dg|=1.08e-13, f(k=2)=9.93e-05 << f_s(k=2)=0.9984
+
+[CHECK 3] Exact dynamic == static critical exponent parameter lambda (a, b, gamma)
+  3a. Replica matrix m=6: w1 rel_err=1.86e-05, w2(m) rel_err=9.39e-06
+  3a. Replica matrix m=7: w1 rel_err=1.08e-05, w2(m) rel_err=3.81e-06
+  3a. Replica matrix m=8: w1 rel_err=2.70e-06, w2(m) rel_err=2.85e-05
+  3b. Real-time T=T_d decay (1e8->1e10): a_meas=0.372698 (exact 0.372768), lam_meas=0.574790 (exact 0.574572)
+  3c. Critical divergence (eps=3e-5->1e-5): gamma(tau)=1.92459, gamma(D_eff)=1.92459 (exact 1.92418)
+
+[CHECK 4] Head-to-head comparison on 3D GCM (rho=2.0) with identical RPA S(k)
+  Published MD (1105.5776):       T_c = 2.68e-06, r_cage ~ 0.14
+  Gamma_SC-1p^Gauss (ours, RPA):  T_d = 1.3998e-06, r_cage = 0.1053, G_s(r,t) > 0 strictly
+  Standard MCT (identical RPA):   T_c = 1.0270e-10, fs(k_max)=4.25e-10, NEGATIVE tail min(G_s)/max(G_s) = -0.0270 at r=0.0836
+  Ad-hoc Gauss-Vineyard (RPA):    T_c = 4.5103e-02 (misses high-density reentrant drop)
+
+[CHECK 5] Dimensional scaling of Gamma_SC-1p^Gauss (GCM, rho=2.0, d=2..100)
+  d=  2: T_d=6.10976e-07, A_c=1.53485e-03, d*A_c=0.00307, lam=0.580387, sig2_slow=352.45
+  d=  3: T_d=1.39978e-06, A_c=1.84970e-03, d*A_c=0.00555, lam=0.574572, sig2_slow=97.69
+  d=  5: T_d=4.97859e-06, A_c=2.34580e-03, d*A_c=0.01173, lam=0.566191, sig2_slow=71.93
+  d= 10: T_d=1.60893e-05, A_c=2.71433e-03, d*A_c=0.02714, lam=0.558219, sig2_slow=84.03
+  d= 20: T_d=2.46679e-05, A_c=2.46166e-03, d*A_c=0.04923, lam=0.554180, sig2_slow=126.70
+  d= 40: T_d=2.06580e-05, A_c=1.82160e-03, d*A_c=0.07286, lam=0.552137, sig2_slow=216.97
+  d= 60: T_d=1.47348e-05, A_c=1.42197e-03, d*A_c=0.08532, lam=0.551350, sig2_slow=307.58
+  d=100: T_d=7.65021e-06, A_c=9.84723e-04, d*A_c=0.09847, lam=0.550595, sig2_slow=488.39
+
+[CHECK 6] Finite-d rounding & transient plateau in full non-Gaussian Gamma_SC-1p
+  6a. 1D Exact Bloch-Floquet (rho=0.05, T=0.98*T_d, sig2_slow=10.711):
+      Bloch eigenvalue vs exact Lifson-Jackson D_LJ rel_err = 3.72e-05
+      Transient plateau at t=10 (k=3.04): F_s^NG=0.2139 (rep=0.2158), decays to 0.0102 at t=1e7
+      Collective Eq.(III) Laplace (k=3.04): phi(z=0.1)=0.1919 (rep=0.1836) -> phi(z=1e-7)=0.0104
+  6b. 3D Palm-measure Brownian dynamics (rho=0.01, T=0.98*T_d, sig2_slow=18.719):
+      Stationarity: <bU(0)>=-18.40, <bU(40)>=-18.54 (exact -18.72)
+      Transient plateau (t=0.40): MSD/3=0.1485 (2*A_rep=0.1357), Fs(k=3)=0.5438 (rep=0.5430), Fs(k=4)=0.3598 (rep=0.3377)
+      Hopping escape (t=40.0): MSD/3=0.5141 (3.8x cage), alpha_2=7.43, D_eff/D0=3.395e-03 >> KV bound 7.420e-09
+
+==============================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 27.34s!
+==============================================================================

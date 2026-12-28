@@ -1,0 +1,83 @@
+====================================================================================
+SECTION 1: Exact Angular-Momentum Theorems (Theorems 1, 2, and 3)
+====================================================================================
+[Theorem 1 PASS] Liu et al. Eq. (S15) checked over 595 (N,L,Jr,Jr') tuples:
+  max |off-diag (Jr' != Jr)| = 4.44e-16, max |diag - sqrt(Jr(Jr+1)/(2Jr+1))| = 6.66e-16
+[Theorem 2 PASS] Wigner-D (J<=2) spin-rotation tensor identities:
+  Arbitrary symmetric BF tensor on |Jr=0>:     max ||H_sym |0>|| = 7.79e-17
+  Arbitrary antisymmetric BF tensor on |Jr=0>: max ||H_anti|0> - i a_SF|0>|| = 2.25e-16
+  Planar C_s/C_2v Curl tensor asymmetry ||eps_CI - eps_CI^T|| = 1.14e-13
+[Theorem 3 PASS] First-order diabatic H_SO^(2x2) = zeta_SO sigma_y^el (S . n_perp):
+  <(1,1)Jr=1 || n_perp || (0,0)Jr=0> = +0.961920i vs exact +i*pi*sqrt(6)/8 = +0.961912i (diff=7.60e-06)
+  Fraction of completeness sum in N'=1,L'=1: 92.53% (3*pi^2/32 = 92.53%)
+  Static elimination scalar identity ||(S.n_perp)^2 - (1/4)I|| = 6.78e-18
+
+====================================================================================
+SECTION 2: 4x4 Kramers-Doublet g-Tensor & Inversion of zeta_SO (Liu et al. Fig. 3)
+====================================================================================
+[4x4 Kramers g-tensor PASS] Numerical vs analytical formula max error = 2.02e-08
+  r_in  = 7.4520 a0 @ R=6.8201 a0: A=1360.3, B=696.1, C=460.5 MHz | Curl(g=0)=3359.7 vs ORCA=2511.9 MHz (ratio=0.7476)
+  r_0   = 7.6986 a0 @ R=7.0423 a0: A=1274.7, B=652.8, C=431.7 MHz | Curl(g=0)=3149.3 vs ORCA=3130.8 MHz (ratio=0.9941)
+  r_out = 7.9370 a0 @ R=7.2275 a0: A=1201.0, B=618.9, C=408.4 MHz | Curl(g=0)=2974.5 vs ORCA=3162.3 MHz (ratio=1.0631)
+
+1-parameter zeta_SO inversion across |L_12| in [0.5, 1.5] (16 digitized pts, 2.2 decades):
+  |L_12|=0.50: zeta_SO=54.63 cm^-1 (  1638 GHz), RMS=0.1142 dex, pred_peak=2860.8 MHz
+  |L_12|=0.75: zeta_SO=45.56 cm^-1 (  1366 GHz), RMS=0.0897 dex, pred_peak=3004.7 MHz
+  |L_12|=1.00: zeta_SO=39.00 cm^-1 (  1169 GHz), RMS=0.0759 dex, pred_peak=3148.6 MHz
+  |L_12|=1.25: zeta_SO=34.00 cm^-1 (  1019 GHz), RMS=0.0690 dex, pred_peak=3292.5 MHz
+  |L_12|=1.50: zeta_SO=30.07 cm^-1 (   902 GHz), RMS=0.0662 dex, pred_peak=3436.4 MHz
+  Ratio zeta_SO / zeta_Rb(5p) = 0.246 (~25% Rb 5p orbital character at CI)
+
+====================================================================================
+SECTION 3: Unified Quantitative Hierarchy of All 6 Short-Range Interactions
+====================================================================================
+d_Kendrick(2x2)=146.8 MHz, d_Croft=206.0 MHz, d_Frye=276.0 MHz, f_2=0.171, Gamma_exp=294.7 MHz
+Interaction                       | Delta Jr    | v_rms(MHz) | Gamma(MHz) | z(d=147)  | z(d=206) 
+------------------------------------------------------------------------------------------------
+Isotropic SR Eq.(S13)/(S15)       | 0 (exact)   |       0.00 |       0.00 | 0.000e+00 | 0.000e+00
+Symmetric Curl eps_CI (planar)    | 0 on Jr=0   |       0.00 |       0.00 | 0.000e+00 | 0.000e+00
+KRb NEQ (eQq=-1.41 MHz) [UB]      | 0,+-1,+-2   |       0.35 |       0.01 | 2.243e-04 | 1.140e-04
+DC Stark (17 V/cm, 4.9M) [UB]     | +-1 (p-odd) |       2.45 |       0.26 | 1.099e-02 | 5.584e-03
+Antisym SR (non-CI) [UB]          | 0,+-1       |       3.00 |       0.39 | 1.648e-02 | 8.373e-03
+Tensor ahf (~10 MHz) [UB]         | 0,+-1,+-2   |       3.50 |       0.52 | 2.243e-02 | 1.140e-02
+2-surf CI H_SO^(2x2) [sumrule]    | 0,+-1       |      573.6 |    14078.4 |     602.4 |     429.4
+Conservative H_SO^(2x2) bound: Gamma_SO >= 3963.7 MHz (13.4x Gamma_exp), z_SO >= 120.9 >> 1 (gap vs weak UB >= 5390x!)
+
+====================================================================================
+SECTION 4: Exact Multichannel Log-Derivative Coupled-Channel Verification
+====================================================================================
+[Test A1: Pure Eq.(S13)/(S15)] sig(Jr=0)=9.530e+00 a0^2, rel_diff(lam=1000)=1.77e-12, Jr>0_frac(lam=1000)=1.06e-24, unit_err=7.4e-14
+[Test A2: Eq.(S13)+1.41MHz NEQ (explains Fig. S4)] rel_diff: lam=1 -> 7.213e-04, lam=100 -> 1.515e-03, lam=1000 -> 5.634e-02 (Jr=2 frac jumps 3.13e-04 -> 5.38e-02)
+[Test B (38-ch 2-surf CC, dE_hf=0.000 GHz)] P_flip=2.830e-02 | Jr=1:1.000000, Jr=2:2.45e-25 | N=0:2.15e-27 | unit=1.8e-13, TRS=1.7e-13
+[Test B (38-ch 2-surf CC, dE_hf=6.898 GHz)] P_flip=8.984e-02 | Jr=1:0.197, Jr=2:0.803 | N=2:1:0=0.687:0.255:0.058 | unit=3.0e-12, TRS=3.0e-12
+[Test B 9-pt lambda-ensemble (Nmax=2)] mean k=1.25e-11 (0.16 k_univ), med k=3.25e-12, Jr=2 frac: med=0.033, max=0.803 (vs 0.000 at dE_hf=0)
+
+====================================================================================
+SECTION 5: Exact 87Rb Breit-Rabi, Quantum -C6/R^6 T_L(E), & Appendix B Audit
+====================================================================================
+Exoergicities: |1,1> N=2 (30 G) = 214.22 MHz (10.28 mK); |2,1> N=0: 20.79 MHz (30 G) vs 1.40 MHz (2 G)
+Exact -C6/R^6 T_L(|1,1>, N=2, 30 G): L6=0.998, L7=0.969, L8=0.627, L9=0.062, L10=0.0020
+Exact -C6/R^6 T_2(|2,1>, N=0): 30 G = 0.978 vs 2 G = 0.029 (33.5x barrier drop!)
+[Liu et al. App. B exact check] Jr=0: 0.333:0.333:0.333; unrestricted Jr<=15: 0.544:0.340:0.116
+  Hidden App. B F_a=1 m_Fa=+1:0:-1 prediction = 32.5% : 33.3% : 34.2% (violates >95% |1,1>!)
+[Exact C2v exchange diagnostic] M_S=-1/2 with P_ex=1/2 => P(|1,0>)/[P(|1,1>)+P(|1,0>)] = 40.15% (exact 2/5=40.0% at B->0)
+
+====================================================================================
+SECTION 6: Multi-Manifold Chaotic GOE + MQDT Simultaneous 4-Observable Test
+====================================================================================
+  [M0: Pure V_FC (Jr=0 conserved)  ] N=2:1:0=0.321:0.340:0.339 | |1,1>= 82.8%, |2,1>=17.2%, |1,0>= 0.0% | k=3.62e-11 (0.46 k_u) | tau_med=3.10 ns
+  [M1: Pure H_SO (Jrs=1/2 ceiling) ] N=2:1:0=0.526:0.474:0.000 | |1,1>=100.0%, |2,1>= 0.0%, |1,0>= 0.0% | k=3.80e-11 (0.48 k_u) | tau_med=2.22 ns
+  [M2a: H_SO+h_z S_z (30G, Jr<=2)  ] N=2:1:0=0.474:0.404:0.122 | |1,1>= 94.6%, |2,1>= 5.4%, |1,0>=0.0% | k=5.21e-11 (0.66 k_u) | tau_med=5.43 ns
+  [M2b: H_SO+h_z S_z (30G, Jr<=3)  ] N=2:1:0=0.540:0.378:0.082 | |1,1>= 96.6%, |2,1>= 3.4%, |1,0>=0.0% | k=4.83e-11 (0.61 k_u) | tau_med=6.68 ns
+  [M2e: H_SO+h_z S_z (30G, Jr<=4)  ] N=2:1:0=0.543:0.356:0.101 | |1,1>= 96.5%, |2,1>= 3.5%, |1,0>=0.0% | k=5.13e-11 (0.65 k_u) | tau_med=7.45 ns
+  [M2b-Frye: H_SO+h_z S_z (d=276)  ] N=2:1:0=0.540:0.378:0.082 | |1,1>= 96.6%, |2,1>= 3.4%, |1,0>=0.0% | k=4.83e-11 (0.61 k_u) | tau_med=3.55 ns
+  [M2c: H_SO+h_z S_z (2G, Jr<=3)   ] N=2:1:0=0.538:0.379:0.084 | |1,1>=100.0%, |2,1>= 0.0%, |1,0>=0.0% | k=4.80e-11 (0.60 k_u) | tau_med=6.80 ns
+  [M2d: H_SO+h_z S_z (N_init=1,30G)] N=2:1:0=0.501:0.360:0.140 | |1,1>= 94.4%, |2,1>= 5.6%, |1,0>=0.0% | k=5.48e-11 (0.69 k_u) | tau_med=6.01 ns
+  [M3c: H_SO+V_FC_perp(1.5), Pex=0 ] N=2:1:0=0.463:0.402:0.135 | |1,1>= 77.3%, |2,1>= 5.7%, |1,0>=14.1% | k=5.11e-11 (0.64 k_u) | tau_med=4.98 ns
+  [M3a: H_SO+V_FC+C2v exch (30G)   ] N=2:1:0=0.435:0.390:0.175 | |1,1>= 60.8%, |2,1>= 9.5%, |1,0>=21.7% | k=4.86e-11 (0.61 k_u) | tau_med=4.21 ns
+  [M3b: Pure H_SO+C2v exch (z_FC=0)] N=2:1:0=0.463:0.397:0.140 | |1,1>= 65.0%, |2,1>=16.6%, |1,0>=18.3% | k=5.15e-11 (0.65 k_u) | tau_med=2.91 ns
+  [CTRL: Identical Rb +3/2,+3/2    ] N=2:1:0=0.494:0.395:0.111 | |1,1>= 78.4%, |2,1>= 3.0%, |1,0>=16.3% | k=5.05e-11 (0.64 k_u) | tau_med=4.36 ns
+
+====================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY! Total runtime: 11.44 s
+====================================================================================

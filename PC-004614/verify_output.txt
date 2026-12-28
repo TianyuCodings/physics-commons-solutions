@@ -1,0 +1,53 @@
+==============================================================================
+VERIFICATION 1: Theorem 2(B) Sharp Smooth-Channel Wall-Dissipation Bounds
+==============================================================================
+[Analytical 3D Wirtinger] mu <= 0.1432897921, C_wall = 1.43798874
+[Analytical Cantilever  ] beta1 = 1.8751040687, mu <= 0.1098662679, C_wall = 1.64221844
+[DtN Half-Line Identity ] Verified exact tail energy 2k g1^2 + 2 g1 g1' + (2/k) g1'^2 to <1e-12.
+[3D Finite Strip [0,1]  ] mu_3D^[0,1][1] = 0.0570404066 (k=1.259527), C_wall = 2.27914421, y+_* = 3.6261
+[3D Half-Line   [0,inf) ] mu_3D^inf[1]   = 0.0346704907 (k=1.201536), C_wall = 2.92336550, y+_* = 4.6510, C_f^* <= 0.117013
+                          (Verified global k-max & monotonic theta -> 90 deg; 2D mu=0.017278)
+[Exact Sharpness Check  ] Explicit 3D solenoidal mean+roll field (div=0, no-slip): D_tot=2.279144e-03 (= C_wall Cf^1.5), Cf_achieved/Cf = 0.9999999994
+[Smooth Exp p=e^(-xi)   ] mu*I2 = 0.0257624640 (k=0.403701), C_wall = 3.39132501, C_f^* <= 0.086948 (f_D^* <= 0.347793)
+[Smooth Laguerre p_opt  ] mu*I2 = 0.0220665988 (I2=0.643893, dual peaks k=[0.1754, 0.6226]), C_wall = 3.66433703, C_f^* <= 0.074475 (f_D^* <= 0.297899)
+[Laminar Poiseuille     ] Re=1e5, c=5: D_exact/D_lb = 1.0000000008 (2nd-order exact)
+[Reichardt Smooth Bench ] Re_tau=   1000, Cf=5.00803e-03: D(y+<=30)/Cf^1.5 = 9.526 > C_wall_opt = 3.664
+[Reichardt Smooth Bench ] Re_tau=1000000, Cf=1.47023e-03: D(y+<=30)/Cf^1.5 = 9.617 > C_wall_opt = 3.664
+
+==============================================================================
+VERIFICATION 2: Theorem 1 Periodic Harmonic Potential & Asymmetric Ratchet NS
+==============================================================================
+[Sinusoidal Asymptotics] Verifying 1 - K_Omega = (k^2 kappa / 2H) coth(kappa H) + O(k^4):
+  k=0.005: 1-K_Om=1.641291e-05 (asym=1.641294e-05, rel=-1.72e-06) | Lam_phi=0.006563 (asym=0.006565) | G_Om=0.007658
+  k=0.010: 1-K_Om=6.565131e-05 (asym=6.565176e-05, rel=-6.90e-06) | Lam_phi=0.013134 (asym=0.013130) | G_Om=0.015317
+  k=0.020: 1-K_Om=2.625998e-04 (asym=2.626071e-04, rel=-2.76e-05) | Lam_phi=0.026291 (asym=0.026261) | G_Om=0.030635
+  k=0.050: 1-K_Om=1.641013e-03 (asym=1.641294e-03, rel=-1.71e-04) | Lam_phi=0.066051 (asym=0.065652) | G_Om=0.076615
+  k=0.150: 1-K_Om=1.475006e-02 (asym=1.477165e-02, rel=-1.46e-03) | Lam_phi=0.210809 (asym=0.196955) | G_Om=0.230638
+[Kumar-Eyink vs Ours    ] On asymmetric zero-end-slope ratchet (n_w.n_in=0 satisfied, no x-reflection):
+  Kumar-Eyink Dirichlet jump max|u_phi(Lx,y)-u_phi(0,y)| = 0.073658 (NONZERO -> singular at seam!)
+[Periodic Harmonic Pot. ] Asymmetric ratchet: K_Om=0.98772113, Lam_phi=0.662620, G_Om=0.227779, d'Alembert F_p_phi=4.08e-15
+[Asymmetric Ratchet NS  ] Solving exact steady 2D NS (P_N-P_{N-2}, Re=1, 20, 100, 250):
+  Re=  1.0 (it=6, res=9.8e-13, mu_p=2.7e-17): F_p/F=0.0377, T_nl/W=0.00004, T_nl/(Ub*F_p)=0.0009, min_u=-0.00000 | tau_err/F=1.17e-12, max rel err=8.74e-15
+  Re= 20.0 (it=3, res=5.3e-13, mu_p=1.1e-13): F_p/F=0.0487, T_nl/W=0.00661, T_nl/(Ub*F_p)=0.1356, min_u=-0.00000 | tau_err/F=7.14e-11, max rel err=2.67e-12
+  Re=100.0 (it=4, res=7.5e-14, mu_p=1.6e-09): F_p/F=0.0984, T_nl/W=0.04270, T_nl/(Ub*F_p)=0.4337, min_u=-0.00000 | tau_err/F=7.11e-07, max rel err=4.15e-08
+  Re=250.0 (it=4, res=3.6e-14, mu_p=1.0e-08): F_p/F=0.1594, T_nl/W=0.09473, T_nl/(Ub*F_p)=0.5942, min_u=-0.01361 | tau_err/F=3.89e-05, max rel err=3.20e-06
+[Thm 2(A) Exact Identity] Testing T_visc == int grad W_d:(u x u) - nu int grad u:grad W_d on Re=250 ratchet:
+  delta_eta=0.16: T_visc_wall=0.31095212, T_visc_weak(W_delta)=0.31095112, rel_err=2.93e-06
+  delta_eta=0.12: T_visc_wall=0.31095212, T_visc_weak(W_delta)=0.31095111, rel_err=2.97e-06
+  delta_eta=0.08: T_visc_wall=0.31095212, T_visc_weak(W_delta)=0.31095104, rel_err=3.15e-06
+
+==============================================================================
+VERIFICATION 3: Theorem 4 Symmetry/Separation Laws & Theorem 2(A) Corrector V_delta
+==============================================================================
+[Traceless / Isotropic  ] T_nl for arbitrary isotropic stress sigma^2(x,y) I = -7.72e-13
+[Fore-Aft Symmetry Law  ] T_nl for fore-aft symmetric wake about bump crest = -4.24e-13
+[Separation Sign Law    ] Windward wake T_nl = -0.013382 (anti-drag) vs Leeward wake T_nl = +0.013382 (form drag)
+                          Exact reflection antisymmetry |T_wind + T_lee| = 8.37e-15
+[Rough Corrector V_delta] Verifying div V_delta = 0, V_delta|_Sw = 0, and ||grad V_delta||_2^2 ~ 1/delta:
+  delta_eta=0.16: div_V=1.67e-11, |V|_Sw=2.96e-12, flux_err=4.44e-16, delta*||grad V_delta||_2^2 = 20.0105
+  delta_eta=0.12: div_V=1.11e-11, |V|_Sw=3.64e-12, flux_err=4.44e-16, delta*||grad V_delta||_2^2 = 19.2806
+  delta_eta=0.08: div_V=1.76e-11, |V|_Sw=6.37e-12, flux_err=4.44e-16, delta*||grad V_delta||_2^2 = 18.5637
+
+==============================================================================
+ALL VERIFICATIONS PASSED WITH ZERO WARNINGS in 31.73 s.
+==============================================================================

@@ -1,0 +1,93 @@
+
+==============================================================================
+SUITE 1: EXACT COVALENT sigma_g H2 X-RAY FORM FACTOR & QUADRATURE CONVERGENCE
+==============================================================================
+  F_sigma_g(Q=0)                    = 2.000000000000000 (exact = 2)
+  Convergence |N=24 - N=48|         = 1.67e-16, |N=32 - N=48| = 1.67e-16
+  1D Feynman vs 2D Prolate diff     = 7.44e-15
+  Spherical avg analytic vs num diff= 1.11e-16
+  [PASS] Suite 1 verified to machine precision.
+
+==============================================================================
+SUITE 2: PHASE II STERIC, EQQ, AND COVALENT/QUANTUM DIFFRACTION AUDIT
+==============================================================================
+  EQQ convergence (cmcm_xrd): Rcut=16 -> +19.5240, 22 -> +19.5271, 30 Bohr -> +19.5249 meV/H (|dE|=0.0022)
+
+  Structure   | V/H(A^3) | min_HH(A) | COM_12NN_std | E_EQQ(stat) | E_EQQ(lib)  | I100/I101(H2) | I(d>1.7A) | wRMS(A) | I100/I101(D2n)
+  cmcm_xrd    |   2.1541 |    0.9035 |       0.1657 |   +19.53    |   +11.05    |         0.029 |      66.4 |  0.1935 |          0.017
+  cmcm_dft    |   2.1227 |    1.1229 |       0.1347 |   -10.48    |    -7.02    |         0.054 |      23.4 |  0.1199 |          0.029
+  p21c24      |   2.1541 |    1.3973 |       0.0377 |   -52.30    |   -31.90    |         0.402 |       0.1 |  0.0607 |          0.224
+  p21c8       |   2.1541 |    1.4167 |       0.0344 |   -44.80    |   -26.61    |         0.376 |       0.0 |  0.0645 |          0.200
+  p63m        |   2.1541 |    1.4556 |       0.0390 |   -53.10    |   -32.79    |         0.427 |       0.1 |  0.0653 |          0.251
+  pca21       |   2.1541 |    1.5137 |       0.0191 |   -56.65    |   -34.53    |         0.427 |       0.1 |  0.0658 |          0.255
+
+  Unscaled NNVMC cmcm_discovered min_inter_HH = 0.8906 A (scaled = 0.9035 A)
+  cmcm_xrd unobserved (021) at d=1.9369 A: I_IAM = 41.89%, I_H2(cov+ZP) = 43.06%, I_D2(neutron) = 14.49%
+  cmcm_xrd peak intensities (cov+ZP): (200)@2.2774A=13.50%, (021)@1.9369A=43.06%, (220)@1.7065A=9.78%, (130)@1.6074A=2.85%
+  cmcm_xrd texture-invariant hk0 ratios (cov+ZP): I(200)/I(130) = 4.73, I(220)/I(130) = 3.43
+  cmcm_dft unobserved (021) at d=1.9145 A: I_IAM = 8.75%, I_H2(cov+ZP) = 9.83%, (220)=10.21%, (130)=5.41%, I(220)/I(130) = 1.89
+  [PASS] Suite 2 verified: Cmcm-32 fails XRD (texture-invariantly), neutron, steric, and EQQ tests.
+
+==============================================================================
+SUITE 3: EXACT 3Nx3N FACTOR-GROUP ANALYSIS & CORRECTION OF arXiv:2512.17703
+==============================================================================
+  Cmcm-32     | Zp=16 ( 8H2) | sites=3 | Q0_site_max= 6 | Vib(R/IR)= 4/ 4 | Lib(R/IR)= 8/ 5 | OptPh(R/IR)=20/13
+  P21/c-8     | Zp= 8 ( 4H2) | sites=1 | Q0_site_max= 2 | Vib(R/IR)= 2/ 2 | Lib(R/IR)= 4/ 4 | OptPh(R/IR)=10/ 7
+  P21/c-24    | Zp=24 (12H2) | sites=3 | Q0_site_max= 6 | Vib(R/IR)= 6/ 6 | Lib(R/IR)=12/12 | OptPh(R/IR)=30/27
+  Pca21-8     | Zp= 8 ( 4H2) | sites=1 | Q0_site_max= 2 | Vib(R/IR)= 4/ 3 | Lib(R/IR)= 8/ 6 | OptPh(R/IR)=17/12
+  P63/m-16    | Zp=16 ( 8H2) | sites=2 | Q0_site_max= 3 | Vib(R/IR)= 3/ 1 | Lib(R/IR)= 4/ 2 | OptPh(R/IR)=10/ 5
+  Cmc21-4     | Zp= 4 ( 2H2) | sites=1 | Q0_site_max= 2 | Vib(R/IR)= 2/ 2 | Lib(R/IR)= 4/ 3 | OptPh(R/IR)= 7/ 5
+  P-1-24      | Zp=24 (12H2) | sites=6 | Q0_site_max=12 | Vib(R/IR)= 6/ 6 | Lib(R/IR)=12/12 | OptPh(R/IR)=30/27
+  [PASS] Suite 3 verified: exact Cmcm correction + cold-limit Q0 site bounds (<4 for Pca21, P21/c-8, Cmc21, P63/m).
+
+==============================================================================
+SUITE 4: QUANTUM HINDERED ROTOR, Q0 MASS INDEPENDENCE & ISOTOPE UNIVERSALITY
+==============================================================================
+  Jmax convergence (D2, V20=200, V22=40): |E16-E12|=1.99e-13, |E20-E16|=3.18e-12 cm^-1
+  Perturbative S0(0)_span / Q0(J=1) = 0.953283 (exact 1st-order 20/21 = 0.952381)
+  At V20=+125 cm^-1 (~50 GPa): Q0(H2)=73.33, Q0(D2)=71.20 cm^-1 (diff=-2.13 cm^-1 = -2.90%)
+  H2 S0(0) triplet = [326.989, 379.375, 404.586] cm^-1 (span=77.60, spacing ratio=2.08 > 1 => V20 > 0 basal-plane preference)
+  Exact MF quantum EQQ critical coupling: lambda_c / B = 13.30307, jump eta_c = +0.3537
+  Isotope-universal ordering ratio Q0(Pc)/B_iso: D2=1.84, HD=1.86, H2=1.94
+  Boltzmann factor exp(-117 cm^-1 / k_B*10K) = 4.89e-08 (hot J=1 intra-multiplet lines strictly frozen out)
+  [PASS] Suite 4 verified.
+
+==============================================================================
+SUITE 5: PHASE III P6_122-36 (174 GPa) XRD INTENSITY CONUNDRUM & WYCKOFF AUDIT
+==============================================================================
+  P6_122-36 (IT No. 178) Wyckoff orbits verified: 6a(6) + 6a(6) + 12c(12) + 12c(12) = 36 atoms (4 shieldings -> 2:3:1 NMR triplet)
+  H2 -> D2 harmonic zero-point amplitude scaling (m_H/m_D)^(1/4) = 0.8411
+  dr_COM=0.000 A | IAM 100/002=0.39 -> Cov_stat=0.56 -> Cov+QP(H2)=0.93 (D2=0.81) -> +Tex30: 0.606:0.040:1.000
+  dr_COM=0.092 A | IAM 100/002=0.60 -> Cov_stat=0.72 -> Cov+QP(H2)=1.14 (D2=1.00) -> +Tex30: 0.756:0.041:1.000
+  dr_COM=0.153 A | IAM 100/002=0.68 -> Cov_stat=0.74 -> Cov+QP(H2)=1.16 (D2=1.02) -> +Tex30: 0.819:0.044:1.000
+  Sensitivity audit at dr_COM=0.092 A with full 2D (5x5) librations (18 deg):
+    Iso ZP (u_rms=0.14 A, u1D=0.081 A)       | 100/002= 0.879 | 100:002:101 = 0.503:0.573:1.000
+    Aniso ZP (u_rms=0.14 A: 0.070/0.100 A)   | 100/002= 0.970 | 100:002:101 = 0.511:0.526:1.000
+    Orig ZP (0.100/0.140 A) + 2D lib         | 100/002= 1.084 | 100:002:101 = 0.535:0.493:1.000
+    Iso ZP (0.14 A) + Tex30                  | 100/002=14.163 | 100:002:101 = 0.695:0.049:1.000
+    Aniso ZP (0.14 A) + Tex30                | 100/002=15.633 | 100:002:101 = 0.704:0.045:1.000
+    Aniso ZP (0.14 A) + Tex40                | 100/002= 4.123 | 100:002:101 = 0.610:0.148:1.000
+  [PASS] Suite 5 verified: covalent bonding + quantum ZP + DAC texture resolves the P6_122-36 XRD intensity inversion.
+
+==============================================================================
+SUITE 6: PHASE IV P-62c-24 SUBGROUP THEOREM, 72x72 VIBRONS & SUPERLATTICE INVERSION
+==============================================================================
+  Verified exact subgroup chain: P63/mmc -([sqrt3 x sqrt3 x 2])-> P-62c-24 -(t3)-> Ama2-24(C2cm) -(t2)-> Cc-24 -(k2)-> Pc-48
+  Verified non-centrosymmetry (i not in P-62c): Ibam-8 and Pbcn-48 are rigorously NOT subgroups of P-62c-24.
+  P-62c-24 exact G-vibrons: A1' + A2' + 2E'  (1 Raman A1', 2 IR+Raman E')
+  P-62c-24 exact B-vibrons: 2A1' + A2' + 2A1'' + A2'' (ONLY 1 B-layer IR vibron A2'' in strict P-62c!)
+  Verified exact 4f B-layer buckling formula: F_4f(h,k,l_odd) = -4 sin(2pi*l*z4f) sin(2pi(h+2k)/3) (error < 1e-13)
+
+  Orthogonal Superlattice Inversion Table (|F(hkl)|^2 / |F(112)|^2, %; u_COM = 0.12 A, planar B-layer z4f=0 unless noted):
+    Ideal graphene (alpha=0, dR=0, z4f=0)        | (002)=11.207 | (100)= 0.000 | (101)= 0.000 | (103)= 0.000 | (111)=0.000 | (201)= 0.000
+    Alpha=0, dR=0, asym B-layer (f2a=1.15*f4f)   | (002)= 4.032 | (100)= 1.418 | (101)= 0.000 | (103)= 0.000 | (111)=0.000 | (201)= 0.000
+    Pure trimerization (alpha=4 deg, dR=0)       | (002)=11.433 | (100)= 0.000 | (101)= 4.500 | (103)= 1.077 | (111)=0.000 | (201)= 2.112
+    Pure trimerization (alpha=7 deg, dR=0)       | (002)=11.898 | (100)= 0.003 | (101)=13.912 | (103)= 3.331 | (111)=0.000 | (201)= 6.481
+    Pure radial contraction (alpha=0, dR=0.0183) | (002)=11.358 | (100)= 3.720 | (101)= 0.000 | (103)= 0.000 | (111)=0.000 | (201)= 0.000
+    Combined H6 trimer (alpha=7 deg, dR=0.0183)  | (002)=11.891 | (100)= 3.747 | (101)=10.773 | (103)= 2.579 | (111)=0.000 | (201)= 7.327
+    Pure B-4f buckling (alpha=0, z4f=0.025)      | (002)=18.156 | (100)= 0.000 | (101)= 3.813 | (103)= 4.473 | (111)=0.000 | (201)= 0.178
+  [PASS] Suite 6 verified: exact group-subgroup chain, 72x72 vibrons, and orthogonal superlattice inversion.
+
+==============================================================================
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 15.59 s.
+==============================================================================

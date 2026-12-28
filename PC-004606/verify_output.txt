@@ -1,0 +1,141 @@
+============================================================================================
+SECTION 1: EFFECTIVE ANISOTROPIC VISCOSITY, RANK-3 RESOLVENT & THERMODYNAMIC THEOREMS
+============================================================================================
+  [PASS] Rank-2 viscosity inversion: max_err=1.20e-13, max|W:G_b(W)|=5.33e-15, min(-Pi:grad_u)=2.7501e-02
+  [PASS] Rank-3 gyration resolvent: eigs=[-3. -1.  1.  3.]j, max_partial_frac_err=1.11e-16
+  [PASS] 6x6 linearized UM10 heat-flux divergence PSD (all theta, k*rho): min_eig(H)=+5.986e-08
+  [PASS] Counterexample (naive off-diagonal rank-3 Q^mag at k_perp/k_par=100): min_eig=-30.33 < 0
+  [PASS] Nonlinear Gaussian-entropy H-theorem for C[P]: min(dS/dt / (n*nu))=+1.2517e-01 >= 0
+
+============================================================================================
+SECTION 2: LINEAR VLASOV-MAXWELL DISPERSION ACROSS ALL 5 MAGNETIZATION REGIMES (0 PARAMS)
+============================================================================================
+
+--- 2A: Unmagnetized Magnetic Landau Damping (B0=0, Delta=0) ---
+   k*d_e    Exact Kin         UM10  UM10 err%  Wang k0=1.3  Wang err%    q=0
+    0.05  7.04117e-06  7.04599e-06     0.068%  6.91885e-06       1.7%    0.0
+    0.10  5.60626e-05  5.62170e-05     0.275%  1.12517e-04     100.7%    0.0
+    0.20  4.40204e-04  4.45175e-04     1.129%  2.25814e-03     413.0%    0.0
+    0.40  3.28338e-03  3.44843e-03     5.027%  2.27134e-03      30.8%    0.0
+
+--- 2B: Unmagnetized Weibel Instability (B0=0, varying Delta_e) ---
+   Delta    g_max Kin   g_max UM10  UM10 err%    g_max q=0   q=0 err%    k_kin   k_um10
+   0.005  7.65552e-06  7.64862e-06     -0.09%  1.76555e-04   +2206.2%   0.0409   0.0409
+   0.020  6.07238e-05  6.05085e-05     -0.35%  7.03586e-04   +1058.7%   0.0814   0.0814
+   0.050  2.36033e-04  2.34027e-04     -0.85%  1.74609e-03    +639.8%   0.1285   0.1285
+   0.100  6.49732e-04  6.39357e-04     -1.60%  3.45088e-03    +431.1%   0.1802   0.1815
+   0.250  2.38081e-03  2.30062e-03     -3.37%  8.34378e-03    +250.5%   0.2805   0.2826
+   0.500  6.02581e-03  5.70267e-03     -5.36%  1.58829e-02    +163.6%   0.3847   0.3906
+   1.000  1.41989e-02  1.31173e-02     -7.62%  2.92590e-02    +106.1%   0.5230   0.5313
+
+--- 2C: Intermediate Regime (rho_e << k^-1 << rho_i) Ion-Weibel Suppression & Hybridization ---
+  Perpendicular stabilization (m_i/m_e=1836, beta=100, k*d_i=0.2, k*rho_i=2.0, k*rho_e=0.047):
+    O-mode threshold Delta_iz > 1834.0  (vs unmagnetized k^2 d_i^2 = 0.040)
+    X-mode threshold Delta_iy > 6.03  (asymptotic k^2 rho_i^2*(1/2 + Te/Ti + 1/beta_i) = 6.04)
+  Parallel surviving mode (k || B0, beta_i=100, Delta_i=0.25):
+  m_i/m_e  k*d_i k*rho_i  g_kin/Om_i  g_UM10/Om_i     err%  g_unmag/Om_i  supp_ratio
+      100   0.05    0.50      0.0178       0.0187   +4.65%        0.0642      0.278x
+      100   0.10    1.00      0.0326       0.0269  -17.55%        0.1239      0.263x
+      100   0.15    1.50      0.0217       0.0190  -12.29%        0.1748      0.124x
+      100   0.20    2.00      0.0048       0.0048   +0.54%        0.2129      0.022x
+      100   0.35    3.50     -0.0449      -0.0004   STABLE        0.2156      CUTOFF
+     1836   0.05    0.50      0.0179       0.0187   +4.84%        0.0642      0.278x
+     1836   0.10    1.00      0.0331       0.0273  -17.44%        0.1239      0.267x
+     1836   0.15    1.50      0.0233       0.0203  -12.72%        0.1748      0.133x
+     1836   0.20    2.00      0.0077       0.0070   -9.30%        0.2129      0.036x
+     1836   0.35    3.50     -0.0418      -0.0014   STABLE        0.2156      CUTOFF
+
+--- 2D: Magnetized Mirror Instability (3+1 SHD UM10 vs Exact Kinetic vs CGL q=0) ---
+  beta_perp   Delta  g_kin/(k_p v)  g_UM10/(k_p v)  UM10 err%  g_CGL/(k_p v)
+       20.0  0.1000       0.026414        0.026866     1.711%    0 (STABLE!)
+       50.0  0.0400       0.010985        0.011063     0.709%    0 (STABLE!)
+      100.0  0.0200       0.005566        0.005586     0.359%    0 (STABLE!)
+      500.0  0.0040       0.001125        0.001126     0.072%    0 (STABLE!)
+
+--- 2E: Magnetized Parallel Firehose + FLR Cutoff (beta_par=100, Delta=-0.05) ---
+   k*rho_i   g_kin/Om_i  g_UM10/Om_i     err%  g_Brag/Om_i
+      0.05      0.00610      0.00605   -0.80%      0.00612
+      0.10      0.01204      0.01166   -3.14%      0.01225
+      0.25      0.02707      0.02220  -17.97%      0.03062
+      0.45      0.01484      0.01177  -20.73%      0.05511
+      0.70      0.00000      0.00000   cutoff      0.08573
+
+============================================================================================
+SECTION 3: NONLINEAR 1D-2V VLASOV-MAXWELL vs 1D UM10 (MAGNETIZATION & SHEAR PHASE MIXING)
+============================================================================================
+
+--- 3A: Magnetization Suppression of Magnetic Landau Damping (Pusztai 2020 Fig. 4b, L/d_e=20, k*d_e=0.3142) ---
+  L/rho_e0  Vlasov g/g0    UM10 g/g0  Wang1.3 g/g0   q=0 g/g0
+  Unmagnetized baseline (L/rho_e0=0.05): Vlasov g0=1.4909e-03, UM10 g0=1.3917e-03 (err=-6.65%)
+      0.05        1.000        0.933         0.904      6.827
+      0.50        0.916        0.920         0.892      5.876
+      1.50        0.491        0.785         0.801      2.364
+      3.00        0.104        0.322         0.580      0.050
+      4.50        0.055        0.118         0.387      0.108
+
+--- 3B: Unmagnetized Driven Shear Flow (Zhou et al. 2022 Eq. 2.2, S0=0.2) ---
+    tau       Exact(M, <Pyy>, D)        UM10(M, <Pyy>, D)   UM10 Pyy/D err  Wang k0=1.3 D
+   0.20 (0.220, 1.021, 0.184)   (0.231, 1.017, 0.147)    0.33% / 20.15%        0.143
+   0.42 (0.276, 1.152, 0.397)   (0.314, 1.148, 0.387)    0.38% /  2.42%        0.333
+   0.60 (0.278, 1.290, 0.492)   (0.305, 1.309, 0.529)    1.50% /  7.69%        0.371
+   1.50 (0.278, 1.990, 1.133)   (0.278, 2.032, 1.126)    2.13% /  0.64%        0.258
+  [PASS] Exact steady-state Mach plateau M_inf = 0.2784 vs UM10(1.50) = 0.2782 (Wang k0=1.3 freezes D=0.258)
+
+============================================================================================
+SECTION 4: 2D ZHOU (2022) / HANEBRING (2026) FIG. 8 WEIBEL BENCHMARK (ZERO RETUNING)
+============================================================================================
+
+--- 4A: Noiseless Setup (Hanebring 2026 App. A: L/de=128, S0=0.2, beta_e0^-1=1.41e-6) ---
+  UM10 (0 params) : D(0.42)=0.384 | tau_lin=0.645 | g_max/w_pe=0.0343 | b_sat=1.062e-02
+  Wang k0=1.3     : D(0.42)=0.314 | tau_lin=0.387 | g_max/w_pe=0.0592 | b_sat=9.678e-03
+
+--- 4B: PIC-Noise-Matched Scale & Stirring Scan (Zhou 2022 combined_scan.pdf) ---
+  L/de=128 S0=0.2 UM10      : tau_lin=0.397 | D(tau)=0.470 (max=0.476) | k_pk*de=0.540 | g_max/w_pe=0.0338 | b_tot_sat=1.303e-02
+  L/de=128 S0=0.2 Wang k0=1.3: tau_lin=0.322 | D(tau)=0.250 (max=0.250) | k_pk*de=0.442 | g_max/w_pe=0.0408 | b_tot_sat=8.851e-03
+  L/de= 64 S0=0.2 UM10      : tau_lin=0.559 | D(tau)=0.579 (max=0.611) | k_pk*de=0.589 | g_max/w_pe=0.0399 | b_tot_sat=1.457e-02
+  L/de= 64 S0=0.2 Wang k0=1.3: tau_lin=0.449 | D(tau)=0.341 (max=0.342) | k_pk*de=0.589 | g_max/w_pe=0.0551 | b_tot_sat=8.419e-03
+  L/de= 64 S0=0.3 UM10      : tau_lin=0.453 | D(tau)=0.868 (max=0.932) | k_pk*de=0.589 | g_max/w_pe=0.0562 | b_tot_sat=2.457e-02
+
+============================================================================================
+SECTION 5: MATCHED 1D-3V HYBRID-PIC vs UM10 SUBGRID vs HARD-WALL vs CGL (ZERO RETUNING)
+============================================================================================
+
+  Firehose Phase IV (b=40,  S=-0.002)  [3|S|beta/Om = 0.24]
+    1D-3V Hybrid-PIC: <Delta>=-0.0431 | nu_eff/Om=0.1391 | W or <dB^2>/B0^2=0.898
+    UM10 Subgrid    : <Delta>=-0.0480 | nu_eff/Om=0.1251 | W or <dB^2>/B0^2=0.120
+    Hard-Wall Lim   : <Delta>=-0.0479 | nu_eff/Om=0.1252 | W or <dB^2>/B0^2=0.000
+    CGL (q=0,nu=0)  : <Delta>=-0.6010 | nu_eff/Om=0.0100 | W or <dB^2>/B0^2=0.000
+
+  Firehose Phase III(b=100, S=-0.015)  [3|S|beta/Om = 4.50]
+    1D-3V Hybrid-PIC: <Delta>=-0.0654 | nu_eff/Om=0.6878 | W or <dB^2>/B0^2=4.635
+    UM10 Subgrid    : <Delta>=-0.0434 | nu_eff/Om=1.0366 | W or <dB^2>/B0^2=0.997
+    Hard-Wall Lim   : <Delta>=-0.0193 | nu_eff/Om=2.3275 | W or <dB^2>/B0^2=0.000
+    CGL (q=0,nu=0)  : <Delta>=-0.9804 | nu_eff/Om=0.0459 | W or <dB^2>/B0^2=0.000
+
+  Mirror   Phase IV (b=40,  S=+0.005)  [3|S|beta/Om = 0.60]
+    1D-3V Hybrid-PIC: <Delta>=+0.0718 | nu_eff/Om=0.2090 | W or <dB^2>/B0^2=0.809
+    UM10 Subgrid    : <Delta>=+0.0549 | nu_eff/Om=0.2733 | W or <dB^2>/B0^2=0.275
+    Hard-Wall Lim   : <Delta>=+0.0245 | nu_eff/Om=0.6112 | W or <dB^2>/B0^2=0.000
+    CGL (q=0,nu=0)  : <Delta>=+5.7919 | nu_eff/Om=0.0026 | W or <dB^2>/B0^2=0.000
+
+  Mirror   Phase III(b=100, S=+0.015)  [3|S|beta/Om = 4.50]
+    1D-3V Hybrid-PIC: <Delta>=+0.0802 | nu_eff/Om=0.5608 | W or <dB^2>/B0^2=3.325
+    UM10 Subgrid    : <Delta>=+0.0446 | nu_eff/Om=1.0099 | W or <dB^2>/B0^2=0.999
+    Hard-Wall Lim   : <Delta>=+0.0099 | nu_eff/Om=4.5643 | W or <dB^2>/B0^2=0.000
+    CGL (q=0,nu=0)  : <Delta>=+83.4806 | nu_eff/Om=0.0005 | W or <dB^2>/B0^2=0.000
+
+============================================================================================
+SECTION 6: 3D MAGNETIZATION-BRIDGING TWO-SPECIES FLUCTUATION DYNAMO (QN-UM10, N=12^3)
+============================================================================================
+  Pair  L/de=126 weak (f=0.12) [UM10]: M=0.269 | b:1.0e-05->3.74e-02 (sat/M^2=0.47) | g*L/U=+0.69
+    rho(e/i): 1.77/1.8 -> 0.032/0.032 | t_mag(e/i)=0.72/0.72 | Mir/FH/St=0.23/0.10/0.67 | Re_pk/end=2.5/0.7 | wh_e=0.96 | minP=0.43
+  Pair  L/de=126 med  (f=0.22) [UM10]: M=0.537 | b:1.0e-05->1.14e-01 (sat/M^2=0.37) | g*L/U=+0.61
+    rho(e/i): 1.77/1.8 -> 0.017/0.017 | t_mag(e/i)=0.79/0.79 | Mir/FH/St=0.11/0.04/0.85 | Re_pk/end=2.6/0.7 | wh_e=0.96 | minP=0.41
+  Pair  L/de=378 unmag(f=0.22) [UM10]: M=0.568 | b:5.0e-07->1.38e-01 (sat/M^2=0.36) | g*L/U=+0.84
+    rho(e/i): 2.65/2.6 -> 0.006/0.006 | t_mag(e/i)=0.84/0.84 | Mir/FH/St=0.08/0.02/0.90 | Re_pk/end=22.0/4.5 | wh_e=0.97 | minP=0.42
+  Ion-e mi/me=100 L/de=378     [UM10]: M=0.179 | b:5.0e-07->2.12e-02 (sat/M^2=0.64) | g*L/U=+0.74
+    rho(e/i): 2.65/26.5 -> 0.013/0.132 | t_mag(e/i)=0.10/0.77 | Mir/FH/St=0.61/0.20/0.19 | Re_pk/end=0.6/0.6 | wh_e=0.70 | minP=0.28
+
+============================================================================================
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 174.9s
+============================================================================================

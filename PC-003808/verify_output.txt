@@ -1,0 +1,158 @@
+=========================================================================
+1. PARSEC-SCALE METAL-LINE SADDLE-NODE BIFURCATION & CRITICAL METALLICITY
+=========================================================================
+Global fine-structure cooling floor: Z_line,min = 7.003e-04 Zsun at n_peak = 2.49e+04 cm^-3, T_bif = 6948.2 K
+  Horizon (t_life=2.0 Myr, f_g=1.0, G0=  0.0): n_hor= 496.4 cm^-3 -> Z_crit,hor = 2.103e-03 Zsun (T_bif=6682.1 K)
+  Horizon (t_life=2.0 Myr, f_g=1.0, G0=160.0): n_hor= 496.4 cm^-3 -> Z_crit,hor = 2.127e-03 Zsun (T_bif=6652.8 K)
+  Horizon (t_life=1.8 Myr, f_g=1.0, G0=  0.0): n_hor= 612.9 cm^-3 -> Z_crit,hor = 1.921e-03 Zsun (T_bif=6682.4 K)
+  Horizon (t_life=2.0 Myr, f_g=0.5, G0=  0.0): n_hor= 248.2 cm^-3 -> Z_crit,hor = 4.078e-03 Zsun (T_bif=6836.7 K)
+  Horizon (t_life=2.0 Myr, f_g=0.3, G0=  0.0): n_hor= 148.9 cm^-3 -> Z_crit,hor = 6.709e-03 Zsun (T_bif=6956.4 K)
+  Horizon (t_life=1.0 Myr, f_g=1.0, G0=  0.0): n_hor=1985.8 cm^-3 -> Z_crit,hor = 1.204e-03 Zsun (T_bif=6710.3 K)
+
+Bifurcation density n_bif(Z), dynamical time t_ff(n_bif), and dust onset n_dust(Z) (f_g=1):
+  Z= 1e-05: line -> NO LINE BIFURCATION        | dust -> n_dust=2.01e+09 cm^-3 (t_ff=    993.4 yr)
+  Z= 1e-04: line -> NO LINE BIFURCATION        | dust -> n_dust=2.01e+07 cm^-3 (t_ff=   9933.7 yr)
+  Z= 3e-04: line -> NO LINE BIFURCATION        | dust -> n_dust=2.24e+06 cm^-3 (t_ff=  29801.2 yr)
+  Z= 1e-03: line -> 3.41e+03 cm^-3 (t_ff= 0.76 Myr) | dust -> n_dust=2.01e+05 cm^-3 (t_ff=  99337.5 yr)
+  Z= 2e-03: line -> 5.58e+02 cm^-3 (t_ff= 1.89 Myr) | dust -> n_dust=5.03e+04 cm^-3 (t_ff= 198674.9 yr)
+  Z= 3e-03: line -> 2.24e+02 cm^-3 (t_ff= 2.98 Myr) | dust -> n_dust=2.24e+04 cm^-3 (t_ff= 298012.4 yr)
+  Z= 1e-02: line -> 1.85e+01 cm^-3 (t_ff=10.36 Myr) | dust -> n_dust=2.01e+03 cm^-3 (t_ff= 993374.6 yr)
+
+=========================================================================
+2. EXACT Q=1 ATOMIC DISK TRANSPORT & CLUMP MIGRATION/GAP-STALLING INTEGRALS
+=========================================================================
+  alpha_c=0.06: Mdot_vis,max = 0.0078 Msun/yr (T_min=2885.2 K, cs=5.68 km/s) | M19_eq20_factor=3.142x | K24_eq17_factor=0.1061x
+  alpha_c=0.10: Mdot_vis,max = 0.0134 Msun/yr (T_min=2938.7 K, cs=5.73 km/s) | M19_eq20_factor=3.142x | K24_eq17_factor=0.1061x
+  alpha_c=0.30: Mdot_vis,max = 0.0428 Msun/yr (T_min=3060.7 K, cs=5.85 km/s) | M19_eq20_factor=3.142x | K24_eq17_factor=0.1061x
+  alpha_c=0.50: Mdot_vis,max = 0.0734 Msun/yr (T_min=3120.8 K, cs=5.90 km/s) | M19_eq20_factor=3.142x | K24_eq17_factor=0.1061x
+  alpha_c=1.00: Mdot_vis,max = 0.1529 Msun/yr (T_min=3206.3 K, cs=5.98 km/s) | M19_eq20_factor=3.142x | K24_eq17_factor=0.1061x
+
+Kirchhoff optically-thick wall R_tau1 (T=3100 K): M*=1e3, Mdot=0.1 -> 11.2 au; M*=1e4, Mdot=0.3 -> 35.0 au; M*=3e4, Mdot=0.3 -> 50.4 au
+
+Analytical vs ODE Clump Integrals (M*=1e4 Msun, r0=1000 au, T=3200 K, alpha_c=0.3):
+  Type-I+Hill integral: K_coef = 0.07036, r_gap(anal) = 549.3 au vs r_gap(ODE) = 586.8 au (at t=454 yr; rel err = 6.4%)
+  Post-gap stalling (1750->5000 yr): gamma_eff = 0.229, ln(r1/r2) anal = 0.299 vs ODE = 0.269 (rel err = 11.1%)
+
+Clump survival / companion-stalling threshold radius R_crit,survive (alpha_c=0.3, f_H=1.0):
+  M*=   1000 Msun, T_d=3200 K, Mdot_d=0.3: R_SMS=   38 au, R_tau1=   16 au -> R_crit,survive =    483 au
+  M*=   3000 Msun, T_d=3200 K, Mdot_d=0.3: R_SMS=   66 au, R_tau1=   23 au -> R_crit,survive =    637 au
+  M*=  10000 Msun, T_d=3200 K, Mdot_d=0.3: R_SMS=  121 au, R_tau1=   35 au -> R_crit,survive =    818 au
+  M*=  30000 Msun, T_d=3200 K, Mdot_d=0.3: R_SMS=  209 au, R_tau1=   50 au -> R_crit,survive =   1049 au
+  M*= 100000 Msun, T_d=3200 K, Mdot_d=0.3: R_SMS=  382 au, R_tau1=   75 au -> R_crit,survive =   1464 au
+  M*=  10000 Msun, T_d= 500 K, Mdot_d=0.1: R_SMS=  121 au, R_tau1=  276 au -> R_crit,survive =    452 au
+
+=========================================================================
+3. GAS-EMBEDDED COLLISION RATE AUDIT & SOLAR (2025) / REINOSO (2023)
+=========================================================================
+Spurious boost factor at fiducial f_* = 0.024: f_*^-3 = 72338.0
+Divergence check (M=1e4 Msun, m*=3 Msun, M_tot=22500 Msun, R=0.1 pc): N=100 -> 0.0359 Msun/yr vs N=1 -> 359.5 Msun/yr (ratio = 10000.0 == 100^2)
+
+Comparison across M_MMO (Reinoso M3 fiducial f_*=0.024, m*=3 Msun, N=180, R_cl=0.1 pc):
+  M=  100 Msun | R_SMS= 12.1 au | Theta(0.1pc)= 46.9 | S23(buggy)=0.0011 | 3D_geom=2.88e-08 | 3D_GF(0.1pc)=0.00000 | Core_GF(5mpc)=0.0058 Msun/yr
+  M= 1000 Msun | R_SMS= 38.2 au | Theta(0.1pc)=144.3 | S23(buggy)=0.0035 | 3D_geom=2.88e-07 | 3D_GF(0.1pc)=0.00004 | Core_GF(5mpc)=0.1441 Msun/yr
+  M= 5000 Msun | R_SMS= 85.5 au | Theta(0.1pc)=321.9 | S23(buggy)=0.0078 | 3D_geom=1.44e-06 | 3D_GF(0.1pc)=0.00047 | Core_GF(5mpc)=1.0758 Msun/yr
+  M=10000 Msun | R_SMS=120.9 au | Theta(0.1pc)=455.0 | S23(buggy)=0.0111 | 3D_geom=2.88e-06 | 3D_GF(0.1pc)=0.00132 | Core_GF(5mpc)=2.3578 Msun/yr
+  M=20000 Msun | R_SMS=171.0 au | Theta(0.1pc)=643.4 | S23(buggy)=0.0157 | 3D_geom=5.77e-06 | 3D_GF(0.1pc)=0.00372 | Core_GF(5mpc)=5.0119 Msun/yr
+
+Centrifugal-to-SMS radius crossover explaining Solar (2025) [10 runs] & Reinoso (2023) [24 runs]:
+  Solar (2025) M=1 turbulence crossover R_d(T)=R_SMS(2e4 Msun=171.0 au): T_trans = 1582 K
+  Solar T=8000 K: R_d=  865 au, R_d/R_SMS=5.27 [DISK-FRAG (II)   ] | Obs: M_MMO=  18438, eps=0.61, mdot_gas=0.137, f_coll=77.5%
+  Solar T=5000 K: R_d=  540 au, R_d/R_SMS=3.04 [DISK-FRAG (II)   ] | Obs: M_MMO=  21580, eps=0.72, mdot_gas=0.168, f_coll=76.6%
+  Solar T=3000 K: R_d=  324 au, R_d/R_SMS=1.73 [DISK-FRAG (II)   ] | Obs: M_MMO=  24105, eps=0.80, mdot_gas=0.183, f_coll=77.3%
+  Solar T=1000 K: R_d=  108 au, R_d/R_SMS=0.54 [DIRECT-RADIAL (I)] | Obs: M_MMO=  27177, eps=0.91, mdot_gas=0.510, f_coll=45.1%
+  Solar T= 500 K: R_d=   54 au, R_d/R_SMS=0.26 [DIRECT-RADIAL (I)] | Obs: M_MMO=  28673, eps=0.95, mdot_gas=0.570, f_coll=40.3%
+  Reinoso M1 (1e4 Msun, 12 runs): M_MMO=   3901+/- 750, R_d= 2594 au vs R_crit=  674 au -> REGIME III (binaries) | Obs: binaries=4/12 (33%), f_coll=~60%
+  Reinoso M3 (3e4 Msun, 12 runs): M_MMO=  22964+/-2397, R_d=  865 au vs R_crit=  983 au -> REGIME II (single SMS) | Obs: binaries=0/12 ( 0%), f_coll=~46%
+
+=========================================================================
+4. UNIVERSAL HII-TRAPPING TIMESCALE & EDDINGTON NUCLEAR REJUVENATION BOUND
+=========================================================================
+  M*=    100 Msun -> Mdot_trap = 0.00016 Msun/yr | universal t_trap = M*/Mdot_trap = 0.621 Myr
+  M*=   1000 Msun -> Mdot_trap = 0.00152 Msun/yr | universal t_trap = M*/Mdot_trap = 0.658 Myr
+  M*=   2270 Msun -> Mdot_trap = 0.00339 Msun/yr | universal t_trap = M*/Mdot_trap = 0.671 Myr
+  M*=  10000 Msun -> Mdot_trap = 0.01443 Msun/yr | universal t_trap = M*/Mdot_trap = 0.693 Myr
+  M*=  30000 Msun -> Mdot_trap = 0.04231 Msun/yr | universal t_trap = M*/Mdot_trap = 0.709 Myr
+  M*= 100000 Msun -> Mdot_trap = 0.13770 Msun/yr | universal t_trap = M*/Mdot_trap = 0.726 Myr
+
+Eddington nuclear clock (tau_0 = 1.512 Myr):
+  Constant-mass MS lifetime (f_conv=1.0): 1.564 Myr (f_conv=0.90: 1.407 Myr)
+  Exact upper bound on rejuvenation for Nandal & Chon (2026) Delta M = 4.74e4 Msun (34,777 -> 82,193 Msun):
+    Delta t_rej,max = 0.880 Myr (Nandal & Chon 2026 GENEC measured Delta t = 0.59 Myr <= 0.880 Myr)
+  Conveyor-belt minimum specific accretion rate (f_conv=0.90): (Mdot/M)_min = 0.978 Myr^-1 (at 1e5 Msun -> 0.098 Msun/yr)
+
+Woods et al. (2017) Eq. (3) GR ceiling: 0.1 -> 165000, 1.0 -> 248000, 10.0 -> 331000 Msun (Kiyuna 2026 Eq. 12 dropped log10 -> 1.08e6 at 10 Msun/yr)
+
+=========================================================================
+5. BENCHMARK SUITE: CHON & OMUKAI (2025) / NANDAL & CHON (2026) / MATSUKOBA (2021) / KIYUNA (2024)
+=========================================================================
+5A. Chon & Omukai (2025) / Nandal & Chon (2026) sequence (Mdot_ap=0.35, M_res=1e5 Msun, lam_1pc=0.075):
+  Z= 1e-06: Hosokawa-fb M_BH= 96159 (gas=24.1%, mig=75.9%, Q=F, GR_I) | Nandal26-fb M_BH= 96159 (Q=F) 
+  Z= 1e-05: Hosokawa-fb M_BH= 95853 (gas=17.8%, mig=82.2%, Q=F, GR_I) | Nandal26-fb M_BH= 95853 (Q=F) | Obs: 72492 Msun (1.95 Myr, GR)
+  Z= 1e-04: Hosokawa-fb M_BH= 95853 (gas=17.8%, mig=82.2%, Q=F, GR_I) | Nandal26-fb M_BH= 95853 (Q=F) | Obs: 82193 Msun (1.96 Myr, GR)
+  Z= 1e-03: Hosokawa-fb M_BH= 74615 (gas=80.1%, mig=19.9%, Q=F, GR_I) | Nandal26-fb M_BH= 74615 (Q=F) | Obs: 32629 Msun (2.03 Myr, He)
+  Z= 3e-03: Hosokawa-fb M_BH=  1485 (gas=100.0%, mig= 0.0%, Q=T, CORE) | Nandal26-fb M_BH=  4482 (Q=F) 
+  Z= 1e-02: Hosokawa-fb M_BH=  1124 (gas=100.0%, mig= 0.0%, Q=T, CORE) | Nandal26-fb M_BH=  3419 (Q=F) | Obs:  2270 Msun (1.83 Myr, He)
+  Z=1e-02 feedback off vs on (Hosokawa): NO-FB = 3419 Msun vs WITH-FB = 1124 Msun (ratio = 3.04x)
+
+5B. Spin sequence at R_ap=10 pc (Mdot_ap=0.3 Msun/yr, M_ap=5e5 Msun, Z=1e-6 Zsun):
+  lam_10pc=0.005: Reg=I   | Rd_f=     21 au, N_SMS= 1.0 | M_BH= 204610 (gas=100.0%, mig= 0.0%), M_comp=      0, eps_cas=1.000, t=0.68 Myr
+  lam_10pc=0.020: Reg=I   | Rd_f=    337 au, N_SMS= 1.0 | M_BH= 204610 (gas=100.0%, mig= 0.0%), M_comp=      0, eps_cas=1.000, t=0.68 Myr
+  lam_10pc=0.030: Reg=II  | Rd_f=    772 au, N_SMS= 1.0 | M_BH= 203920 (gas= 60.0%, mig=40.0%), M_comp=      0, eps_cas=0.979, t=0.69 Myr
+  lam_10pc=0.050: Reg=II  | Rd_f=   2194 au, N_SMS= 1.1 | M_BH= 203038 (gas= 22.4%, mig=77.6%), M_comp=   1675, eps_cas=0.953, t=0.71 Myr
+  lam_10pc=0.080: Reg=III | Rd_f=   8253 au, N_SMS= 2.4 | M_BH= 185917 (gas= 27.7%, mig=72.3%), M_comp= 119917, eps_cas=0.594, t=1.04 Myr
+  lam_10pc=0.120: Reg=III | Rd_f=  26626 au, N_SMS= 3.5 | M_BH= 169568 (gas= 42.2%, mig=57.8%), M_comp= 273786, eps_cas=0.378, t=1.50 Myr
+  lam_10pc=0.200: Reg=III | Rd_f=  91088 au, N_SMS= 4.8 | M_BH= 142670 (gas= 61.5%, mig=38.5%), M_comp= 406753, eps_cas=0.258, t=1.84 Myr
+  lam_10pc=0.300: Reg=III | Rd_f= 222436 au, N_SMS= 5.7 | M_BH= 124155 (gas= 76.7%, mig=23.3%), M_comp= 473736, eps_cas=0.207, t=2.00 Myr
+
+=========================================================================
+6. SEEDZ (2026) SMS CANDIDATE BOX RE-EVALUATION (R_ap=10 pc, M_ap=5e5 Msun)
+=========================================================================
+Columns: M_BH [Msun] (eps_cas, Regime) for lam_10pc = 0.02, 0.05, 0.12 (f_g=1.0, crit_mode=nandal26):
+  Mdot=0.02, Z=1e-06 | lam=0.02:   40030 (1.00,I  ) | lam=0.05:   40030 (1.00,I  ) | lam=0.12:   40030 (1.00,I  )
+  Mdot=0.02, Z=1e-04 | lam=0.02:   40030 (1.00,I  ) | lam=0.05:   40030 (1.00,I  ) | lam=0.12:   40030 (1.00,I  )
+  Mdot=0.02, Z=1e-03 | lam=0.02:   30184 (0.75,I  ) | lam=0.05:   29586 (0.74,II ) | lam=0.12:   20226 (0.51,III)
+  Mdot=0.02, Z=3e-03 | lam=0.02:     266 (0.01,IV ) | lam=0.05:     266 (0.01,IV ) | lam=0.12:     266 (0.01,IV )
+  Mdot=0.02, Z=1e-02 | lam=0.02:     205 (0.01,IV ) | lam=0.05:     205 (0.01,IV ) | lam=0.12:     205 (0.01,IV )
+  Mdot=0.05, Z=1e-06 | lam=0.02:  100060 (1.00,I  ) | lam=0.05:   99469 (0.99,I  ) | lam=0.12:   99377 (0.99,I  )
+  Mdot=0.05, Z=1e-04 | lam=0.02:  100060 (1.00,I  ) | lam=0.05:   97607 (0.98,II ) | lam=0.12:   97228 (0.97,II )
+  Mdot=0.05, Z=1e-03 | lam=0.02:   75444 (0.75,I  ) | lam=0.05:   71350 (0.71,II ) | lam=0.12:   33560 (0.34,III)
+  Mdot=0.05, Z=3e-03 | lam=0.02:     649 (0.01,IV ) | lam=0.05:     649 (0.01,IV ) | lam=0.12:     649 (0.01,IV )
+  Mdot=0.05, Z=1e-02 | lam=0.02:     497 (0.00,IV ) | lam=0.05:     497 (0.00,IV ) | lam=0.12:     497 (0.00,IV )
+  Mdot=0.10, Z=1e-06 | lam=0.02:  165010 (1.00,I  ) | lam=0.05:  164144 (0.97,II ) | lam=0.12:  162516 (0.93,II )
+  Mdot=0.10, Z=1e-04 | lam=0.02:  165010 (1.00,I  ) | lam=0.05:  163758 (0.96,II ) | lam=0.12:  162006 (0.92,II )
+  Mdot=0.10, Z=1e-03 | lam=0.02:  150048 (0.75,I  ) | lam=0.05:  120888 (0.61,II ) | lam=0.12:   57195 (0.29,III)
+  Mdot=0.10, Z=3e-03 | lam=0.02:    1288 (0.01,IV ) | lam=0.05:    1288 (0.01,IV ) | lam=0.12:    1288 (0.01,IV )
+  Mdot=0.10, Z=1e-02 | lam=0.02:     984 (0.00,IV ) | lam=0.05:     984 (0.00,IV ) | lam=0.12:     984 (0.00,IV )
+  Mdot=0.30, Z=1e-06 | lam=0.02:  204610 (1.00,I  ) | lam=0.05:  203038 (0.95,II ) | lam=0.12:  169568 (0.38,III)
+  Mdot=0.30, Z=1e-04 | lam=0.02:  204610 (1.00,I  ) | lam=0.05:  202726 (0.95,II ) | lam=0.12:  169040 (0.37,III)
+  Mdot=0.30, Z=1e-03 | lam=0.02:  194532 (0.75,I  ) | lam=0.05:  187840 (0.63,II ) | lam=0.12:  135939 (0.25,III)
+  Mdot=0.30, Z=3e-03 | lam=0.02:    3843 (0.01,IV ) | lam=0.05:    3843 (0.01,IV ) | lam=0.12:    3805 (0.01,IV )
+  Mdot=0.30, Z=1e-02 | lam=0.02:    2932 (0.00,IV ) | lam=0.05:    2932 (0.00,IV ) | lam=0.12:    2932 (0.00,IV )
+  Mdot=1.00, Z=1e-06 | lam=0.02:  248010 (1.00,I  ) | lam=0.05:  237280 (0.73,III) | lam=0.12:  202481 (0.28,III)
+  Mdot=1.00, Z=1e-04 | lam=0.02:  248010 (1.00,I  ) | lam=0.05:  236828 (0.73,III) | lam=0.12:  202154 (0.28,III)
+  Mdot=1.00, Z=1e-03 | lam=0.02:  238262 (0.75,I  ) | lam=0.05:  235638 (0.70,II ) | lam=0.12:  199784 (0.26,III)
+  Mdot=1.00, Z=3e-03 | lam=0.02:   12788 (0.01,IV ) | lam=0.05:   12788 (0.01,IV ) | lam=0.12:   12424 (0.01,IV )
+  Mdot=1.00, Z=1e-02 | lam=0.02:    9751 (0.00,IV ) | lam=0.05:    9751 (0.00,IV ) | lam=0.12:    9580 (0.00,IV )
+
+Feedback sensitivity check (Hosokawa fixed 0.04 vs Nandal & Chon 2026 evolving Mdot_crit):
+  Mdot=0.02, Z=1e-06: Hosokawa -> M_BH= 13970 (Q=T) | Nandal26 -> M_BH= 40030 (Q=F)
+  Mdot=0.02, Z=1e-04: Hosokawa -> M_BH= 13970 (Q=T) | Nandal26 -> M_BH= 40030 (Q=F)
+  Mdot=0.30, Z=1e-02: Hosokawa -> M_BH=   961 (Q=T) | Nandal26 -> M_BH=  2932 (Q=F)
+
+=========================================================================
+7. PARAMETER SENSITIVITY SWEEPS (FIDUCIAL: Mdot=0.3 Msun/yr, lam=0.05, Z=1e-4)
+=========================================================================
+  alpha_c=0.10: M_BH= 191339, f_gas= 10.8%, f_mig= 89.2%, M_comp= 76291, R_crit= 1037 au, Reg=III
+  alpha_c=0.30: M_BH= 202726, f_gas= 14.6%, f_mig= 85.4%, M_comp=  1774, R_crit= 1961 au, Reg=II
+  alpha_c=1.00: M_BH= 203373, f_gas= 32.4%, f_mig= 67.6%, M_comp=     0, R_crit=16035 au, Reg=II
+  f_H    =0.70: M_BH= 203266, f_gas= 14.5%, f_mig= 85.5%, M_comp=     0, R_crit= 3106 au, Reg=II
+  f_H    =1.00: M_BH= 202726, f_gas= 14.6%, f_mig= 85.4%, M_comp=  1774, R_crit= 1961 au, Reg=II
+  f_H    =1.50: M_BH= 200891, f_gas= 15.2%, f_mig= 84.8%, M_comp= 13948, R_crit= 1634 au, Reg=II
+  f_ej   =0.02: M_BH= 203873, f_gas= 14.3%, f_mig= 85.7%, M_ej=  3564, eps_cas=0.978
+  f_ej   =0.05: M_BH= 202726, f_gas= 14.6%, f_mig= 85.4%, M_ej=  9110, eps_cas=0.949
+  f_ej   =0.15: M_BH= 198778, f_gas= 15.7%, f_mig= 84.3%, M_ej= 29560, eps_cas=0.848
+  f_conv =0.85 (at Mdot=0.05, continuous inflow, nuclear-clock limited): M_BH= 107510, t_BH=2.150 Myr
+  f_conv =0.90 (at Mdot=0.05, continuous inflow, nuclear-clock limited): M_BH= 111810, t_BH=2.236 Myr
+  f_conv =1.00 (at Mdot=0.05, continuous inflow, nuclear-clock limited): M_BH= 119860, t_BH=2.397 Myr
+
+ALL ASSERTIONS PASSED. Total runtime: 26.44 s

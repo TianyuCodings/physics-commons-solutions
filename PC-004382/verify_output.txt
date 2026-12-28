@@ -1,0 +1,217 @@
+============================================================================================
+PC-4382 FULL VERIFICATION & REPRODUCTION SCRIPT (STANDALONE, DETERMINISTIC, OFFLINE)
+============================================================================================
+
+============================================================================================
+CHECK 1: TWO-LOOP O(alpha*alpha_s) SELF-ENERGIES, DISPERSION RELATIONS & ANALYTIC LIMITS
+============================================================================================
+  [1a] Dispersion Pi_T^V(-mt^2, mt, mt):  rel_err = 2.47e-13
+  [1b] Dispersion Pi_T^A(-mt^2, mt, mt):  rel_err = 7.16e-09
+  [1c] Dispersion Pi_T^(V,A)(-mt^2,mt,0): rel_err = 1.10e-08
+  [1d] Exact Delta_rho^(1,1):             rel_err = 2.24e-16 (UV poles < 1e-15)
+  [1e] Exact DG95 delta^u_(2) at MH=0:    rel_err = 6.59e-13
+  [1f] Kniehl heavy-top HWW: 5.71058 (exact 9-pi^2/3=5.71013) | HZZ: 11.71063 (exact 15-pi^2/3=11.71013)
+
+============================================================================================
+CHECK 2: MACHINE VERIFICATION OF ALL 4D DIRAC TRACES AGAINST EXPLICIT 4x4 GAMMA MATRICES
+============================================================================================
+  [HWW (m3=0)          ]: V_V1/W1 max_diff=7.55e-15, V_H max_diff=1.69e-14
+  [HVV Vector (m3=+mt) ]: V_V1/W1 max_diff=7.11e-14, V_H max_diff=1.78e-13
+  [HVV Axial (m3=-mt)  ]: V_V1/W1 max_diff=1.42e-14, V_H max_diff=8.53e-14
+
+============================================================================================
+CHECK 3: TWO-LOOP VERTEX IDENTITIES (SCALE INVARIANCE, WARD IDENTITY, HIGGS LET) & BENCHMARKS
+============================================================================================
+  [3a] HWW mu-scale invariance (80 vs 400 GeV): rel_err = 1.24e-07
+  [3b] Exact 2-loop HWW Higgs LET (|q|= 80.0 GeV): 2L=+1.0842450e-04, LET=+1.0842675e-04, rel_err=2.07e-05
+  [3b] Exact 2-loop HWW Higgs LET (|q|=200.0 GeV): 2L=+7.9417372e-04, LET=+7.9418501e-04, rel_err=1.42e-05
+  [3b] Exact 2-loop HWW Higgs LET (|q|=500.0 GeV): 2L=+4.1745474e-03, LET=+4.1745872e-03, rel_err=9.54e-06
+  [3c] Exact 2-loop QED Ward identity T1_V + (q1.q2)*T4_V = 0: rel_err = 2.05e-05
+  [3d] Exact 2-loop HVV Higgs LET (240 GeV, V): rel_err = 6.04e-05
+  [3d] Exact 2-loop HVV Higgs LET (240 GeV, A): rel_err = 4.45e-04
+
+  --- BENCHMARK A: H -> e nu_e W vs Ma et al. (arXiv:2105.06316 Tables 1 & 2) ---
+    [alphaMZ]: Gamma_LO = 4.5974e-5 (ref 4.597), dGamma = +0.0434e-5 (+0.945%, ref +0.044e-5)
+    [Gmu    ]: Gamma_LO = 4.3737e-5 (ref 4.374), dGamma = +0.0069e-5 (+0.157%, ref +0.007e-5)
+
+  --- BENCHMARK B: e+e- -> ZH at 240 GeV vs Sun et al. (arXiv:1609.03995 Tables 1 & 2) ---
+    [alpha0 ]: LO = 223.14 (ref 223.14) | dsig = +2.433 fb (ref +2.43 fb) [L=+0.966, T=+1.466]
+    [alphaMZ]: LO = 252.03 (ref 252.03) | dsig = +2.920 fb (ref +2.92 fb) [L=+1.160, T=+1.760]
+    [Gmu    ]: LO = 239.64 (ref 239.64) | dsig = +0.833 fb (ref +0.83 fb) [L=+0.330, T=+0.502]
+
+  --- BENCHMARK C: e+e- -> ZH (240..500 GeV, across 2*mt) vs Gong et al. (arXiv:1609.03955 Table 2) ---
+    sqrt(s)=240.0 GeV (as=0.1133): LO=252.00 (ref 252.0) | dsig=+2.892 fb (ref +2.9)
+    sqrt(s)=250.0 GeV (as=0.1126): LO=252.00 (ref 252.0) | dsig=+2.884 fb (ref +2.9)
+    sqrt(s)=300.0 GeV (as=0.1098): LO=189.98 (ref 190.0) | dsig=+2.178 fb (ref +2.2)
+    sqrt(s)=350.0 GeV (as=0.1075): LO=135.58 (ref 135.6) | dsig=+1.749 fb (ref +1.7)
+    sqrt(s)=500.0 GeV (as=0.1025): LO= 60.12 (ref 60.12) | dsig=+0.389 fb (ref +0.39)
+
+============================================================================================
+CHECK 4: OFF-SHELL e+e- -> mu+mu- H (1811.05453) & LO nu nubar H BENCHMARKS (1811.10982, 2509.05421)
+============================================================================================
+  --- BENCHMARK D: Off-shell e+e- -> mu+mu- H vs Chen et al. (arXiv:1811.05453 Table 2) ---
+    sqrt(s)=240 [alpha0 ]: LO=6.983 (ref 6.983) | dsig=+0.1023 fb (ref +0.103 fb)
+    sqrt(s)=240 [alphaMZ]: LO=8.382 (ref 8.382) | dsig=+0.1305 fb (ref +0.131 fb)
+    sqrt(s)=240 [Gmu    ]: LO=7.772 (ref 7.772) | dsig=+0.0268 fb (ref +0.027 fb)
+    sqrt(s)=250 [alpha0 ]: LO=7.037 (ref 7.036) | dsig=+0.1027 fb (ref +0.103 fb)
+    sqrt(s)=250 [alphaMZ]: LO=8.446 (ref 8.446) | dsig=+0.1310 fb (ref +0.131 fb)
+    sqrt(s)=250 [Gmu    ]: LO=7.831 (ref 7.831) | dsig=+0.0271 fb (ref +0.027 fb)
+
+  --- BENCHMARK E1: LO e+e- -> nu_e nubar_e H vs Yang Zhang (arXiv:1811.10982) at 250 GeV ---
+    WW = 7.953 fb (ref 7.950), intf = -0.321 fb (ref -0.327)
+
+  --- BENCHMARK E2: LO sum_l nu_l nubar_l H vs Bredt et al. (arXiv:2509.05421 Table 1) ---
+    sqrt(s)=365 GeV: LO_3nu = 55.810 fb (ref 55.79 fb)
+    sqrt(s)=550 GeV: LO_3nu = 97.885 fb (ref 97.82 fb)
+
+============================================================================================
+NOVEL RESULTS: EXACT O(alpha*alpha_s) CORRECTIONS TO e+e- -> nu_e nubar_e H & sum nu_l nubar_l H
+============================================================================================
+Canonical inputs: MH=125.2, MZ=91.1876, GZ=2.4952, MW=80.379, GW=2.085, mt=172.76 GeV
+  1/alpha_Gmu=132.1842, 1/alpha(MZ)=128.943, 1/alpha(0)=137.035999
+  alpha_s(MH/2, MH, 2*MH) = (0.12511, 0.11262, 0.10244)
+  2D HWW Chebyshev table (N=12) verified off-grid: max dT1 err=9.03e-06, max T4 err=2.03e-07
+
+--- TABLE 1: EXACT O(alpha*alpha_s) CROSS SECTIONS (CMS, mu = MH) ---
+
+  Scheme: Gmu
+  sqrt(s) |   LO_WW     d_WW   (%WW) |   LO_ZH     d_ZH   (%ZH) |  LO_int    d_int |  LO_nue    d_nue  (%nue) |  LO_3nu    d_3nu  (%3nu)
+    240.0 |   6.280  +0.0083 +0.132% |  15.318  +0.0406 +0.265% |  +0.597  +0.0057 |  22.195  +0.0545 +0.246% |  52.832  +0.1356 +0.257%
+    250.0 |   7.854  +0.0105 +0.133% |  15.448  +0.0415 +0.268% |  -0.187  +0.0019 |  23.115  +0.0539 +0.233% |  54.010  +0.1368 +0.253%
+    365.0 |  34.654  +0.0516 +0.149% |   7.721  +0.0288 +0.373% |  -1.916  -0.0107 |  40.460  +0.0697 +0.172% |  55.903  +0.1273 +0.228%
+    500.0 |  74.699  +0.1199 +0.160% |   3.778  -0.0062 -0.165% |  -1.190  +0.0017 |  77.286  +0.1153 +0.149% |  84.841  +0.1029 +0.121%
+   1000.0 | 210.827  +0.3832 +0.182% |   0.847  -0.0044 -0.520% |  -0.222  +0.0008 | 211.452  +0.3796 +0.180% | 213.145  +0.3708 +0.174%
+
+  Scheme: alphaMZ
+  sqrt(s) |   LO_WW     d_WW   (%WW) |   LO_ZH     d_ZH   (%ZH) |  LO_int    d_int |  LO_nue    d_nue  (%nue) |  LO_3nu    d_3nu  (%3nu)
+    240.0 |   6.766  +0.0888 +1.312% |  16.503  +0.2391 +1.449% |  +0.643  +0.0139 |  23.912  +0.3417 +1.429% |  56.917  +0.8198 +1.440%
+    250.0 |   8.461  +0.1112 +1.314% |  16.642  +0.2417 +1.452% |  -0.201  -0.0002 |  24.902  +0.3527 +1.416% |  58.186  +0.8361 +1.437%
+    365.0 |  37.334  +0.4965 +1.330% |   8.318  +0.1297 +1.559% |  -2.064  -0.0361 |  43.588  +0.5901 +1.354% |  60.225  +0.8496 +1.411%
+    500.0 |  80.474  +1.0798 +1.342% |   4.070  +0.0410 +1.008% |  -1.282  -0.0133 |  83.262  +1.1075 +1.330% |  91.401  +1.1896 +1.302%
+   1000.0 | 227.128  +3.0970 +1.364% |   0.912  +0.0059 +0.644% |  -0.239  -0.0020 | 227.801  +3.1010 +1.361% | 229.626  +3.1127 +1.356%
+
+  Scheme: alpha0
+  sqrt(s) |   LO_WW     d_WW   (%WW) |   LO_ZH     d_ZH   (%ZH) |  LO_int    d_int |  LO_nue    d_nue  (%nue) |  LO_3nu    d_3nu  (%3nu)
+    240.0 |   5.636  +0.0696 +1.235% |  13.748  +0.1874 +1.363% |  +0.536  +0.0109 |  19.920  +0.2679 +1.345% |  47.417  +0.6427 +1.355%
+    250.0 |   7.049  +0.0871 +1.236% |  13.864  +0.1895 +1.367% |  -0.168  -0.0002 |  20.746  +0.2764 +1.333% |  48.474  +0.6554 +1.352%
+    365.0 |  31.102  +0.3892 +1.251% |   6.930  +0.1017 +1.467% |  -1.720  -0.0283 |  36.313  +0.4626 +1.274% |  50.173  +0.6660 +1.327%
+    500.0 |  67.042  +0.8464 +1.263% |   3.390  +0.0322 +0.949% |  -1.068  -0.0104 |  69.364  +0.8682 +1.252% |  76.145  +0.9325 +1.225%
+   1000.0 | 189.217  +2.4277 +1.283% |   0.760  +0.0046 +0.606% |  -0.199  -0.0015 | 189.778  +2.4308 +1.281% | 191.298  +2.4400 +1.276%
+
+--- TABLE 2: EXACT FULL-m_t vs VERTEX-HTL vs KNIEHL O(as*GF*mt^2) LIMIT (Gmu, CMS, mu = MH) ---
+  Kniehl O(as*GF*mt^2) leading-mt^2 WW-fusion shift (Gmu, OS mt): +0.1276%
+  sqrt(s) |  WW_exact  WW_VtxHTL    Kniehl Kniehl_err |  ZH_exact  ZH_VtxHTL
+    240.0 |  +0.1316%   +0.1160%  +0.1276%      -3.0% |  +0.2647%   +0.2658%
+    250.0 |  +0.1333%   +0.1173%  +0.1276%      -4.3% |  +0.2684%   +0.2674%
+    365.0 |  +0.1489%   +0.1288%  +0.1276%     -14.3% |  +0.3729%   +0.2670%
+    500.0 |  +0.1605%   +0.1369%  +0.1276%     -20.5% |  -0.1648%   +0.3375%
+   1000.0 |  +0.1818%   +0.1512%  +0.1276%     -29.8% |  -0.5200%   +0.4397%
+
+  High-pT_H tail breakdown of HTL in pure WW-fusion at sqrt(s) = 1000 GeV (Gmu, CMS):
+    pT_H >   0 GeV: LO_WW=210.827 fb | Exact=+0.1818% | Vtx-HTL=+0.1512% | Kniehl=+0.1276% (misses +29.8%)
+    pT_H > 100 GeV: LO_WW= 84.818 fb | Exact=+0.2301% | Vtx-HTL=+0.1869% | Kniehl=+0.1276% (misses +44.5%)
+    pT_H > 200 GeV: LO_WW= 14.189 fb | Exact=+0.3480% | Vtx-HTL=+0.2617% | Kniehl=+0.1276% (misses +63.3%)
+    pT_H > 300 GeV: LO_WW=  1.945 fb | Exact=+0.4783% | Vtx-HTL=+0.3245% | Kniehl=+0.1276% (misses +73.3%)
+    pT_H > 400 GeV: LO_WW=  0.212 fb | Exact=+0.5905% | Vtx-HTL=+0.3695% | Kniehl=+0.1276% (misses +78.4%)
+
+--- TABLE 3: FINITE-WIDTH & RESONANT ZH SEPARATION PRESCRIPTIONS (Gmu, mu = MH) ---
+  sqrt(s)= 240.0 GeV:
+    CMS (fixed GZ)       : LO= 22.195 fb | d=+0.0545 fb (+0.246%)
+    FS  (fixed GZ)       : LO= 22.065 fb | d=+0.0575 fb (+0.260%) | CMS-FS=-0.0148%
+    FS  (unresummed dGZ) : LO= 22.065 fb | d=-0.3290 fb (-1.491%) | shift=-1.752%
+    Flavor-sub (nue-numu): LO=  6.877 fb | d=+0.0140 fb (+0.203%)
+    Cut Mrec > 100 GeV   : LO=  1.179 fb | d=-0.0018 fb (-0.151%) | ZH=35.7%, intf=-92.1%
+    Cut |Mrec-MZ|>10 GeV : LO=  5.615 fb | d=+0.0115 fb (+0.205%) | ZH=14.7%, intf=+14.7%
+  sqrt(s)= 250.0 GeV:
+    CMS (fixed GZ)       : LO= 23.115 fb | d=+0.0539 fb (+0.233%)
+    FS  (fixed GZ)       : LO= 22.992 fb | d=+0.0567 fb (+0.246%) | CMS-FS=-0.0134%
+    FS  (unresummed dGZ) : LO= 22.992 fb | d=-0.3295 fb (-1.433%) | shift=-1.680%
+    Flavor-sub (nue-numu): LO=  7.667 fb | d=+0.0124 fb (+0.162%)
+    Cut Mrec > 100 GeV   : LO=  2.555 fb | d=-0.0019 fb (-0.075%) | ZH=21.6%, intf=-65.0%
+    Cut |Mrec-MZ|>10 GeV : LO=  6.631 fb | d=+0.0107 fb (+0.161%) | ZH=13.8%, intf= +2.4%
+  sqrt(s)= 365.0 GeV:
+    CMS (fixed GZ)       : LO= 40.460 fb | d=+0.0697 fb (+0.172%)
+    FS  (fixed GZ)       : LO= 40.455 fb | d=+0.0715 fb (+0.177%) | CMS-FS=-0.0043%
+    FS  (unresummed dGZ) : LO= 40.455 fb | d=-0.1175 fb (-0.290%) | shift=-0.467%
+    Flavor-sub (nue-numu): LO= 32.739 fb | d=+0.0409 fb (+0.125%)
+    Cut Mrec > 100 GeV   : LO= 31.500 fb | d=+0.0395 fb (+0.126%) | ZH= 1.3%, intf= -7.4%
+    Cut |Mrec-MZ|>10 GeV : LO= 32.805 fb | d=+0.0444 fb (+0.135%) | ZH= 1.8%, intf= -5.3%
+  sqrt(s)= 500.0 GeV:
+    CMS (fixed GZ)       : LO= 77.286 fb | d=+0.1153 fb (+0.149%)
+    FS  (fixed GZ)       : LO= 77.331 fb | d=+0.1171 fb (+0.151%) | CMS-FS=-0.0022%
+    FS  (unresummed dGZ) : LO= 77.331 fb | d=+0.0248 fb (+0.032%) | shift=-0.119%
+    Flavor-sub (nue-numu): LO= 73.508 fb | d=+0.1215 fb (+0.165%)
+    Cut Mrec > 100 GeV   : LO= 73.238 fb | d=+0.1197 fb (+0.163%) | ZH= 0.3%, intf= -1.8%
+    Cut |Mrec-MZ|>10 GeV : LO= 73.668 fb | d=+0.1205 fb (+0.164%) | ZH= 0.4%, intf= -1.5%
+  sqrt(s)=1000.0 GeV:
+    CMS (fixed GZ)       : LO=211.452 fb | d=+0.3796 fb (+0.180%)
+    FS  (fixed GZ)       : LO=211.586 fb | d=+0.3833 fb (+0.181%) | CMS-FS=-0.0017%
+    FS  (unresummed dGZ) : LO=211.586 fb | d=+0.3626 fb (+0.171%) | shift=-0.010%
+    Flavor-sub (nue-numu): LO=210.605 fb | d=+0.3840 fb (+0.182%)
+    Cut Mrec > 100 GeV   : LO=210.623 fb | d=+0.3835 fb (+0.182%) | ZH= 0.0%, intf= -0.1%
+    Cut |Mrec-MZ|>10 GeV : LO=210.665 fb | d=+0.3834 fb (+0.182%) | ZH= 0.0%, intf= -0.1%
+
+--- TABLE 4: POLARIZED CROSS SECTIONS FOR e+e- -> nu_e nubar_e H (Gmu, CMS, mu = MH) ---
+  sqrt(s)=250 GeV:
+    e-_L e+_R (-1,+1) : LO=  68.150 fb | d= +0.3670 fb (+0.539%) | WW_frac= 46.1%
+    e-_R e+_L (+1,-1) : LO=  24.309 fb | d= -0.1515 fb (-0.623%) | WW_frac=  0.0%
+    ILC (-0.8, +0.3)  : LO=  40.719 fb | d= +0.2094 fb (+0.514%) | WW_frac= 45.1%
+    ILC (+0.8, -0.3)  : LO=  16.606 fb | d= -0.0758 fb (-0.456%) | WW_frac=  6.6%
+  sqrt(s)=365 GeV:
+    e-_L e+_R (-1,+1) : LO= 149.689 fb | d= +0.3226 fb (+0.216%) | WW_frac= 92.6%
+    e-_R e+_L (+1,-1) : LO=  12.151 fb | d= -0.0437 fb (-0.360%) | WW_frac=  0.0%
+    ILC (-0.8, +0.3)  : LO=  87.993 fb | d= +0.1872 fb (+0.213%) | WW_frac= 92.2%
+    ILC (+0.8, -0.3)  : LO=  12.347 fb | d= -0.0143 fb (-0.116%) | WW_frac= 39.3%
+  sqrt(s)=500 GeV:
+    e-_L e+_R (-1,+1) : LO= 303.200 fb | d= +0.5164 fb (+0.170%) | WW_frac= 98.5%
+    e-_R e+_L (+1,-1) : LO=   5.945 fb | d= -0.0552 fb (-0.929%) | WW_frac=  0.0%
+    ILC (-0.8, +0.3)  : LO= 177.580 fb | d= +0.3002 fb (+0.169%) | WW_frac= 98.4%
+    ILC (+0.8, -0.3)  : LO=  14.090 fb | d= -0.0142 fb (-0.101%) | WW_frac= 74.2%
+  sqrt(s)=1000 GeV:
+    e-_L e+_R (-1,+1) : LO= 844.474 fb | d= +1.5379 fb (+0.182%) | WW_frac= 99.9%
+    e-_R e+_L (+1,-1) : LO=   1.333 fb | d= -0.0197 fb (-1.475%) | WW_frac=  0.0%
+    ILC (-0.8, +0.3)  : LO= 494.064 fb | d= +0.8990 fb (+0.182%) | WW_frac= 99.9%
+    ILC (+0.8, -0.3)  : LO=  30.336 fb | d= +0.0423 fb (+0.140%) | WW_frac= 97.3%
+
+--- TABLE 5: DIRECT COMBINATION WITH BREDT ET AL. (2509.05421) NLO EW FOR sum nu_l nubar_l H (CMS, Gmu) ---
+  sqrt(s)=365 GeV: LO=55.81 (ref 55.79) | NLO_EW=52.44 | d_aa_s(MH)=+0.1266 fb (+0.227%) | d_aa_s(sqrt(s)/2)=+0.1201 fb | Combined=52.567 fb
+  sqrt(s)=550 GeV: LO=97.89 (ref 97.82) | NLO_EW=88.45 | d_aa_s(MH)=+0.1228 fb (+0.125%) | d_aa_s(sqrt(s)/2)=+0.1103 fb | Combined=88.573 fb
+
+--- TABLE 6: IR-SAFE LEADING-LOG QED ISR CONVOLUTION (Gmu, CMS, mu = MH) ---
+  sqrt(s)= 240.0 GeV: LO_nue  22.195 ->  19.269 fb (-13.2%) | d_aa_s/LO: nue +0.246% -> +0.248%, WW +0.132% -> +0.131%
+  sqrt(s)= 250.0 GeV: LO_nue  23.115 ->  20.642 fb (-10.7%) | d_aa_s/LO: nue +0.233% -> +0.237%, WW +0.133% -> +0.133%
+  sqrt(s)= 365.0 GeV: LO_nue  40.460 ->  37.469 fb ( -7.4%) | d_aa_s/LO: nue +0.172% -> +0.175%, WW +0.149% -> +0.148%
+  sqrt(s)= 500.0 GeV: LO_nue  77.286 ->  71.627 fb ( -7.3%) | d_aa_s/LO: nue +0.149% -> +0.150%, WW +0.160% -> +0.160%
+  sqrt(s)=1000.0 GeV: LO_nue 211.452 -> 200.054 fb ( -5.4%) | d_aa_s/LO: nue +0.180% -> +0.178%, WW +0.182% -> +0.181%
+
+--- TABLE 7: DIFFERENTIAL d_sigma/dM_rec BINS (Gmu, CMS, mu = MH) ---
+  sqrt(s)=365 GeV:
+    [  0,  70] GeV: LO_nue=  0.5917, d_nue= +0.00191 (+0.323%) | LO_WW=  0.3391 (+0.192%)
+    [ 70,  85] GeV: LO_nue=  1.1622, d_nue= +0.00420 (+0.361%) | LO_WW=  0.3799 (+0.183%)
+    [ 85,  97] GeV: LO_nue=  7.1129, d_nue= +0.02410 (+0.339%) | LO_WW=  0.4241 (+0.179%)
+    [ 97, 115] GeV: LO_nue=  0.6420, d_nue= -0.00044 (-0.068%) | LO_WW=  0.9053 (+0.176%)
+    [115, 145] GeV: LO_nue=  3.5801, d_nue= +0.00368 (+0.103%) | LO_WW=  4.2274 (+0.167%)
+    [145, 180] GeV: LO_nue=  5.5843, d_nue= +0.00747 (+0.134%) | LO_WW=  5.9786 (+0.157%)
+    [180, 240] GeV: LO_nue= 21.7865, d_nue= +0.02878 (+0.132%) | LO_WW= 22.4000 (+0.140%)
+  sqrt(s)=500 GeV:
+    [  0,  80] GeV: LO_nue=  0.3354, d_nue= +0.00056 (+0.168%) | LO_WW=  0.1468 (+0.223%)
+    [ 80, 100] GeV: LO_nue=  3.7129, d_nue= -0.00500 (-0.135%) | LO_WW=  0.1946 (+0.214%)
+    [100, 140] GeV: LO_nue=  0.7730, d_nue= +0.00087 (+0.112%) | LO_WW=  0.9307 (+0.208%)
+    [140, 200] GeV: LO_nue=  4.7439, d_nue= +0.00948 (+0.200%) | LO_WW=  5.0475 (+0.197%)
+    [200, 280] GeV: LO_nue= 18.8906, d_nue= +0.03464 (+0.183%) | LO_WW= 19.2477 (+0.178%)
+    [280, 375] GeV: LO_nue= 48.8303, d_nue= +0.07476 (+0.153%) | LO_WW= 49.1314 (+0.148%)
+
+--- TABLE 8: OS vs MSbar m_t & RESIDUAL PERTURBATIVE ERROR BUDGET vs 0.1% TARGET ---
+  Heavy-top QCD factor (1 + c*alpha_s): WWH OS c=-0.72704 -> MSbar c=+0.12179 | ZZH OS c=-1.49098 -> MSbar c=-0.64215
+
+  sqrt(s) | d_aa_s(Gmu) |   mu_var | d(a*as^2) |  d(a^2) EW | d(a^2*as) | Sudakov^2 | Total rem.
+      240 |      0.246% |   0.025% |    0.053% |     0.601% |    0.057% |    0.029% |     0.606%
+      250 |      0.233% |   0.023% |    0.050% |     0.601% |    0.057% |    0.034% |     0.606%
+      365 |      0.172% |   0.017% |    0.035% |     0.610% |    0.055% |    0.107% |     0.613%
+      500 |      0.149% |   0.015% |    0.030% |     0.642% |    0.056% |    0.229% |     0.645%
+     1000 |      0.180% |   0.018% |    0.032% |     1.022% |    0.082% |    0.828% |     1.026%
+     3000 |      1.050% |   0.105% |    0.167% |     3.569% |    0.252% |    3.518% |     3.582%
+
+============================================================================================
+ALL MATHEMATICAL IDENTITIES, LITERATURE BENCHMARKS, AND NOVEL RESULTS VERIFIED PASSED in 110.05s!
+============================================================================================

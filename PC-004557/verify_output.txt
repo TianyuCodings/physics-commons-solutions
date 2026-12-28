@@ -1,0 +1,162 @@
+====================================================================================
+TEST 1: EXACT COULOMB VIRIAL CANCELLATION & THERMAL-XC 250 GPa THRESHOLD
+====================================================================================
+  rho=0.7224 g/cm^3 (rs=1.9538, TF=152.33 kK): delta u_xc^pot = 0 at T* = 57.22 kK (t* = 0.3756)
+  rho=0.7350 g/cm^3 (rs=1.9426, TF=154.10 kK): delta u_xc^pot = 0 at T* = 57.68 kK (t* = 0.3743)
+  rho=0.7450 g/cm^3 (rs=1.9339, TF=155.49 kK): delta u_xc^pot = 0 at T* = 58.05 kK (t* = 0.3733)
+  Max Coulomb virial cancellation error across 10-300 kK: 1.11e-15 eV/atom [PASS]
+  Finite-diff convergence |de(1e-5)-de(1e-6)|: 1.43e-10 eV/atom [PASS]
+
+====================================================================================
+TEST 2: RANKINE-HUGONIOT SENSITIVITY THEOREM, MAXWELL CHECK & INITIAL-STATE BUDGET
+====================================================================================
+  Analytic Helmholtz Maxwell identity |D_max - D_gen|/D_max = 6.92e-05 [PASS]
+  deta/dE0 rel err = 7.61e-05, deta/drho0 rel err = 4.99e-05 [PASS]
+
+  P(GPa)  T(kK)    eta   Gam |  deta/dE0  deta/dr0 |   txc_an   txc_fd
+   150.0  31.27 4.3887 0.676 |   -0.4547     -1.58 |  -0.0116  -0.0116
+   250.0  56.45 4.3062 0.611 |   -0.2453     -3.51 |  +0.0060  +0.0050
+   345.0  77.10 4.2911 0.621 |   -0.1813     -3.00 |  +0.0150  +0.0139
+   495.0 106.15 4.2758 0.614 |   -0.1282     -2.58 |  +0.0263  +0.0252
+   551.5 116.72 4.2746 0.613 |   -0.1163     -2.33 |  +0.0291  +0.0282
+   595.0 124.72 4.2736 0.615 |   -0.1088     -2.12 |  +0.0307  +0.0299
+   927.0 182.41 4.2549 0.626 |   -0.0719     -1.35 |  +0.0360  +0.0357
+
+  Initial-state budget at P = 345 / 551.5 GPa:
+    P=345.0 GPa: ZPE(0.0958 eV)=-0.0174, DFT_E_D2(0.05 eV)=-0.0091, liq(0.003 eV)=-0.0005, rho0(+0.002)=-0.0060, P0(0.015 GPa)=+0.000126
+    P=551.5 GPa: ZPE(0.0958 eV)=-0.0111, DFT_E_D2(0.05 eV)=-0.0058, liq(0.003 eV)=-0.0003, rho0(+0.002)=-0.0047, P0(0.015 GPa)=+0.000081
+
+====================================================================================
+TEST 3: KARASIEV (2019) FIG. 4 vs FIG. 3 & 2025-2026 THERMAL-XC HIERARCHY BENCHMARKS
+====================================================================================
+  T(kK) P(GPa)  dP(GPa)  dE(kJ/g) | deta_Fig4  Fig3_64   UEG_fd FS_128-64
+   40.0  206.4    -5.04    -10.88 |   +0.0096  +0.0025  -0.0016      +nan
+   50.0  245.2    -7.50    -16.54 |   +0.0025  +0.0013  +0.0047   +0.0201
+   60.0  287.0    -8.72    -19.10 |   +0.0052  +0.0149  +0.0092   +0.0241
+   75.0  353.4   -11.14    -23.75 |   +0.0166  +0.0237  +0.0149   +0.0264
+  100.0  470.1   -13.37    -27.71 |   +0.0254  +0.0304  +0.0239   +0.0256
+  120.0  570.1   -11.95    -23.07 |   +0.0368  +0.0362  +0.0292   +0.0265
+  140.0  675.0   -11.39    -21.13 |   +0.0378  +0.0376  +0.0323   +0.0133
+  Exact along-Hugoniot Fig. 4 vs Fig. 3 consistency at T=120, 140 kK (<0.001) [PASS]
+
+  Hilleke et al. (PRM 2025) Table I at rs=1.6 (fTSCAN vs KDT16 vs PBE vs FP-PIMC):
+    T=125.00 kK: PBE=+4.93%, KDT16=+1.96%, fTSCAN=+1.91% (|fTSCAN-KDT16|=0.05%)
+    T=181.82 kK: PBE=+2.89%, KDT16=+0.72%, fTSCAN=+0.84% (|fTSCAN-KDT16|=0.12%)
+  Karasiev et al. (Phys. Plasmas 2026) Table I H/D MARD vs FP-PIMC (10 pts): PBE=3.59%, addPBE=1.78%, ltPBE=1.68%, corrKSDT=1.51%, fTSCAN=0.93%, T-r2SCAN-L=0.62%, KDT16=0.41% [PASS]
+  Ramakrishna et al. (arXiv:2605.25270, 2026) Table I MARD vs PIMC (11 pts): PBE=3.24%, tPBE=1.37%, KDT16=0.55% [PASS]
+
+====================================================================================
+TEST 4: DIRECT UNRESTRICTED FP-PIMC HUGONIOT (Filinov & Bonitz 2023) & FS BUDGET
+====================================================================================
+  FP-PIMC T=125000 K, rho0=0.171: P= 587.98+/-0.40 GPa, eta=4.2569+/-0.0040 (CS-PCHIP=0.0001)
+  FP-PIMC T=125000 K, rho0=0.173: P= 594.38+/-0.41 GPa, eta=4.2524+/-0.0042 (CS-PCHIP=0.0002)
+  FP-PIMC T=181823 K, rho0=0.171: P= 916.68+/-0.52 GPa, eta=4.2508+/-0.0033 (CS-PCHIP=0.0001)
+  FP-PIMC T=181823 K, rho0=0.173: P= 926.68+/-0.55 GPa, eta=4.2475+/-0.0035 (CS-PCHIP=0.0002)
+  FP-PIMC T=250000 K, rho0=0.171: P=1316.45+/-0.28 GPa, eta=4.2328+/-0.0013 (CS-PCHIP=0.0000)
+  FP-PIMC T=250000 K, rho0=0.173: P=1330.80+/-0.29 GPa, eta=4.2307+/-0.0013 (CS-PCHIP=0.0001)
+  FP-PIMC minus iFPEOS at P=594.4 GPa (rho0=0.173): +0.0081 (+0.19%)
+  FP-PIMC T=250 kK direct N=34->64 shift (rs=1.8): +0.0012
+  FP-PIMC T=125 kK N=20->34 (rs=2.2 frac-scaled): +0.0028
+  FP-PIMC T=181.8 kK N=34->64 (rs=2.2 frac-scaled): +0.0025
+  Deep VFE N=14 PBC (raw)        : rho0=0.173 -> eta=4.1545 (P=255.18 GPa) | rho0=0.171 -> eta=4.1617
+  Deep VFE N=20 PBC (raw)        : rho0=0.173 -> eta=4.2332 (P=253.60 GPa) | rho0=0.171 -> eta=4.2405
+  Deep VFE N=32 PBC (raw)        : rho0=0.173 -> eta=4.2509 (P=252.84 GPa) | rho0=0.171 -> eta=4.2587
+  Deep VFE N=32 TBC (raw)        : rho0=0.173 -> eta=4.2349 (P=255.35 GPa) | rho0=0.171 -> eta=4.2417
+  Deep VFE N=32 TBC + Chiesa FSC : rho0=0.173 -> eta=4.2371 (P=258.63 GPa) | rho0=0.171 -> eta=4.2438
+  Deep VFE Chiesa Coulomb FSC Hugoniot shift: +0.0022 (virial cancellation >95%) [PASS]
+
+====================================================================================
+TEST 5: MGLR SOLVER, FULL 10x10 COVARIANCE & 3-REGIME CONSISTENCY AUDIT
+====================================================================================
+  MGLR ODE convergence (shot 80945): |h=0.02 - h=0.001| = 3.21e-07, |h=0.005 - h=0.001| = 3.50e-09 [PASS]
+  FP2019 (>250 GPa) MGLR reproduction: max |deta|=0.0025, max |ds_eta|=0.0016 [PASS]
+  FP2019 (all 10 shots) plug-in Us/(Us-up) match: max |deta|=0.0054 (low-P Jensen MC-mean shift +0.013-0.014) [PASS]
+  Gorman 2026 (all 10 shots) MGLR reproduction: max |deta|=0.0030, max |dP|=0.044 GPa [PASS]
+  Gorman 2026 (>250 GPa) implied shared sigma_Gamma = 0.0426 (range 0.0420-0.0430) [PASS]
+  sigma_rho0D sensitivity (0.0005 vs 0.001 g/cm^3): max |ds_eta|=0.0005 [PASS]
+  High-P pairwise correlations: D17 r_ij in [0.374, 0.548] | G26 r_ij in [0.570, 0.743]
+  FPEOS raw Table I low-T check: T=15.625 kK -> P=95.45 GPa, eta=4.8041 (FP-node molecular bias; valid RPIMC domain T>=31.25 kK, P>=149.9 GPa)
+
+  --- HIGH-P (>250 GPa, 4 shots) GLS TESTS: DESJARLAIS 2017 vs GORMAN 2026 ---
+  Model                  |   D17 r_GLS +/- s  z_D17  p_D17  c2/4  p_c2   z_na |   G26 r_GLS +/- s  z_G26  p_G26  c2/4  p_c2
+  PBE (64-atom, K19)     |  +0.1600+/-0.0903  +1.77  0.076  0.84 0.502  +2.74 |  +0.0610+/-0.1224  +0.50  0.618  0.27 0.899
+  PBE (FS-corr est.)     |  +0.1335+/-0.0903  +1.48  0.139  0.60 0.666  +2.29 |  +0.0347+/-0.1224  +0.28  0.777  0.22 0.926
+  KDT16 (64-atom, K19)   |  +0.1313+/-0.0903  +1.45  0.146  0.56 0.690  +2.25 |  +0.0346+/-0.1224  +0.28  0.777  0.18 0.949
+  KDT16 (128-atom, K19)  |  +0.1048+/-0.0903  +1.16  0.246  0.37 0.831  +1.80 |  +0.0083+/-0.1224  +0.07  0.946  0.16 0.960
+  iFPEOS (T-SCAN-L)      |  +0.0918+/-0.0903  +1.02  0.309  0.32 0.866  +1.58 |  -0.0081+/-0.1224  -0.07  0.947  0.23 0.922
+  FPEOS (Hu11 hybrid)    |  +0.0646+/-0.0903  +0.72  0.474  0.19 0.944  +1.11 |  -0.0354+/-0.1224  -0.29  0.772  0.25 0.908
+  FP-PIMC (FB23-anch)    |  +0.0837+/-0.0903  +0.93  0.354  0.27 0.894  +1.44 |  -0.0162+/-0.1224  -0.13  0.894  0.23 0.920
+  Correlated/naive uncertainty inflation (D17, >250 GPa): 1.539x (+53.9%) [PASS]
+  With theory/init/FS uncertainty (sigma_th=0.015): D17 iFPEOS r_GLS=+0.0918+/-0.0915 (z=+1.00, p=0.316)
+  Gorman COV_qz sensitivity (diag vs corr): iFPEOS r_GLS=-0.0046+/-0.1227 (z=-0.04, implied s_Gam=0.0398)
+
+  --- LOW-P (6 shots, 87-241 GPa) CORRELATED GLS & CHI2/DOF TESTS ---
+  Model                  |   D17 r_GLS +/- s  z_D17  p_D17 c2/df  p_c2 |   G26 r_GLS +/- s  z_G26  p_G26 c2/df  p_c2
+  PBE (64-atom, K19)     |  +0.1107+/-0.0989  +1.12  0.263  0.36 0.903 |  +0.0910+/-0.1098  +0.83  0.407  0.26 0.957
+  PBE (FS-corr est.)     |  +0.1079+/-0.0989  +1.09  0.275  0.34 0.914 |  +0.0886+/-0.1098  +0.81  0.420  0.25 0.961
+  KDT16 (64-atom, K19)   |  +0.1079+/-0.0989  +1.09  0.275  0.35 0.909 |  +0.0882+/-0.1098  +0.80  0.422  0.25 0.960
+  KDT16 (128-atom, K19)  |  +0.1051+/-0.0989  +1.06  0.288  0.33 0.920 |  +0.0858+/-0.1098  +0.78  0.435  0.24 0.964
+  iFPEOS (T-SCAN-L)      |  +0.0454+/-0.0989  +0.46  0.646  0.19 0.980 |  +0.0259+/-0.1098  +0.24  0.814  0.15 0.989
+  FPEOS (Hu11 hybrid)    |  +0.0613+/-0.0989  +0.62  0.535  0.15 0.989 |  +0.0452+/-0.1098  +0.41  0.681  0.10 0.996
+
+  --- ALL 10 SHOTS (87-552 GPa) CORRELATED GLS & CHI2/DOF TESTS ---
+  Model                  |   D17 r_GLS +/- s  z_D17  p_D17 c2/df  p_c2 |   G26 r_GLS +/- s  z_G26  p_G26 c2/df  p_c2
+  PBE (64-atom, K19)     |  +0.1367+/-0.0835  +1.64  0.101  0.41 0.943 |  +0.0681+/-0.1044  +0.65  0.514  0.22 0.995
+  PBE (FS-corr est.)     |  +0.1197+/-0.0835  +1.43  0.152  0.32 0.977 |  +0.0582+/-0.1044  +0.56  0.577  0.22 0.994
+  KDT16 (64-atom, K19)   |  +0.1184+/-0.0835  +1.42  0.156  0.31 0.979 |  +0.0589+/-0.1044  +0.56  0.573  0.21 0.995
+  KDT16 (128-atom, K19)  |  +0.1013+/-0.0835  +1.21  0.225  0.25 0.991 |  +0.0490+/-0.1044  +0.47  0.639  0.23 0.993
+  iFPEOS (T-SCAN-L)      |  +0.0696+/-0.0835  +0.83  0.404  0.21 0.995 |  +0.0012+/-0.1044  +0.01  0.991  0.18 0.997
+  FPEOS (Hu11 hybrid)    |  +0.0610+/-0.0835  +0.73  0.465  0.13 0.999 |  +0.0074+/-0.1044  +0.07  0.943  0.19 0.997
+
+  FPEOS pure RPIMC Table I (7 shots >=150 GPa): D17 +0.0641+/-0.0864 (z=+0.74, chi2/7=0.18, p=0.990) | G26 -0.0029+/-0.1127 (z=-0.03, chi2/7=0.26, p=0.968) [PASS]
+  Gorman 2-regime independent release check (all 10 shots): iFPEOS +0.0111+/-0.0805 (z=+0.14, chi2=1.88) | KDT16(128) +0.0568+/-0.0805 (z=+0.71, chi2=2.41) [PASS]
+
+====================================================================================
+TEST 6: ADVERSARIAL WORST-CASE BOUNDS OVER ALL 4x4 PSD CORRELATION MATRICES R_Q
+====================================================================================
+  [HIGH-P 4 SHOTS (339-549 GPa)] Exact Loewner/Sion bounds (fixed s_Gam=0.0426):
+    s_GLS in [0.1217, 0.1358] (MC+R1: [0.1221, 0.1358], rank-1 s=[-1 -1  1 -1])
+    Analytic CS certificate: |z_GLS(iFPEOS)| <= 0.481, chi2(iFPEOS) <= 0.922
+    Tight sweep+Powell: z_GLS(iFPEOS) in [-0.067, -0.046] | max|z(KDT128)|=0.072 | max|z(PBE64)|=0.499 | chi2(iFPEOS) in [0.918, 0.922]
+  [HIGH-P 4 SHOTS (339-549 GPa)] Table-S3 variance-calibrated sigma_Gamma(R_Q) over all 4010 PSD R_Q:
+    implied s_Gam in [0.0365, 0.0427] | s_GLS in [0.1224, 0.1228]
+    z_GLS(iFPEOS) in [-0.068, -0.005] | z(KDT128) in [+0.067, +0.117] | chi2(iFPEOS) in [0.918, 0.928] [PASS]
+  [ALL 10 SHOTS (87-549 GPa)] Exact Loewner/Sion bounds (fixed s_Gam=0.0426):
+    s_GLS in [0.1041, 0.1287] (MC+R1: [0.1041, 0.1287], rank-1 s=[-1 -1  1 -1])
+    Analytic CS certificate: |z_GLS(iFPEOS)| <= 0.810, chi2(iFPEOS) <= 1.846
+    Tight sweep+Powell: z_GLS(iFPEOS) in [-0.018, +0.020] | max|z(KDT128)|=0.471 | max|z(PBE64)|=0.662 | chi2(iFPEOS) in [1.838, 1.846]
+  [ALL 10 SHOTS (87-549 GPa)] Table-S3 variance-calibrated sigma_Gamma(R_Q) over all 4010 PSD R_Q:
+    implied s_Gam in [0.0365, 0.0427] | s_GLS in [0.1042, 0.1181]
+    z_GLS(iFPEOS) in [+0.009, +0.052] | z(KDT128) in [+0.319, +0.471] | chi2(iFPEOS) in [1.838, 1.856] [PASS]
+
+====================================================================================
+TEST 7: PRESSURE DECOMPOSITION, >2 TPa RELEASE BOUNDS & CROSS-FACILITY AUDIT
+====================================================================================
+  Inverse diagnostic (D17 + iFPEOS alone): delta_Gamma_eff = -0.0432 +/- 0.0197 (1.20 sigma_Gamma)
+
+  Shot      P_D  P_Qz |  deta_Qz deta_Hug deta_Rel | res_D17 res_G26
+  82525a   87.3   609 |   +0.013   -0.013   -0.000 |  +0.031  +0.006
+  82517b  101.5   693 |   +0.009   -0.009   -0.000 |  -0.052  -0.078
+  82526b  135.4   896 |   -0.011   +0.011   -0.000 |  -0.026  -0.028
+  82517a  192.8  1247 |   -0.007   +0.057   -0.050 |  +0.002  +0.005
+  82518b  204.6  1326 |   +0.004   +0.073   -0.077 |  +0.146  +0.136
+  82526a  240.7  1533 |   +0.034   +0.098   -0.132 |  +0.099  +0.058
+  80955   341.5  2124 |   +0.105   +0.157   -0.261 |  +0.057  -0.049
+  82518a  348.2  2177 |   +0.105   +0.165   -0.270 |  +0.095  -0.009
+  80944   495.2  3026 |   +0.071   +0.227   -0.298 |  +0.103  +0.035
+  80945   551.5  3367 |   +0.061   +0.248   -0.308 |  +0.112  +0.052
+
+  4-shot (>250 GPa) gap decomposition (FP2019 - PBE64 = +0.1601):
+    Thermal XC (KDT64-PBE64) = +0.0281 (17.6%) | K19 FS (128-64) = +0.0265 (16.5%) | Meta-GGA = +0.0137 (8.6%)
+    Residual vs iFPEOS       = +0.0917 (57.3%) | Quartz revision (D17-G26) = +0.0845 (92.1% of residual)
+  >2 TPa quartz release constraints (Gorman Hugoniot):
+    Match iFPEOS/FP-PIMC (eta=4.247): Gamma_eff(3.07 TPa)=0.4579, Gamma_eff(3.42 TPa)=0.4526
+    Non-relativistic ideal-gas lower bound (eta>4.0): Gamma_eff(3.42 TPa) > 0.3709 [PASS]
+
+  Cross-facility Z-machine consistency:
+    Knudson 2004 (Al-std, 81-176 GPa, 6 pts vs iFPEOS): -0.0831+/-0.0962 (z=-0.86, chi2=1.59/6, p=0.953) [PASS]
+    Knudson 2017 max-P (142.2 GPa, rho0=0.167): eta=4.274+/-0.081 vs iFPEOS 4.366 (implied UsQ=24.12 km/s, P1Q=963 GPa < 1 TPa, deta_Qz=-0.0187) [PASS]
+
+====================================================================================
+ALL VERIFICATION CHECKS PASSED (elapsed: 8.55 s)
+====================================================================================
