@@ -1,0 +1,84 @@
+============================================================================
+MODULE 1: Graph Topology, Vacuum-Closure Duality, Positivity & Z2xZ2 Symmetry
+============================================================================
+[PASS] Laporta Eq. (25) / Table 3 consistency: |U_calc - U_pub| = 6.54e-36
+[PASS] Exact 5-loop vacuum-closure isomorphism V_81 == V_83: perm = (2, 3, 4, 5, 1, 0)
+       Topology 83 is K_{3,3} (bipartite on {VL,B,D} x {VR,A,C}); cutting a 4-cycle edge gives Topology 81.
+[PASS] Exact Z2 x Z2 symmetry proved: k + s1(k) + s2(k) + s1s2(k) == -3*q
+       => I_{(g)}[p.k](D, p^2) == (-3/4) * I_{(g)}[p.q](D, p^2) identically in all D, p^2.
+[PASS] Symanzik positivity on Delta_8 (20k pts) for Topology 83 (g): min(F/U) = 0.036692 > 0
+[PASS] Symanzik positivity on Delta_8 (20k pts) for Topology 81 (f): min(F/U) = 0.019518 > 0
+
+============================================================================
+MODULE 2: Exact 4D Baikov Maximal Cuts & On-Shell Coalescence Theorem
+============================================================================
+[PASS] Exact 4D Baikov 8-cut for Topology 83: 16*det G(k,q,r,s) == y(s-y)[y(s-y)+4s]
+       => 3-loop 8-cut elliptic curve E_83(s) has Legendre modulus k^2 = s/(s+16).
+[PASS] Exact 4D Baikov 9-cut for Topology 81 & Disc_w == 16*s*C_81(t,s) proved over Q.
+[PASS] Exact On-Shell Coalescence Theorem at t=1: 16*det G_81(1,s,-y) == -16*det G_83(s,y).
+[PASS] Topology 81 splitting curve E_base: w^2 = t^4+8t^3-14t^2+384t-59 has j = (608/91)^3 = 224755712/753571, w^2(1) = 320 = (8*sqrt(5))^2.
+
+============================================================================
+MODULE 3: Exact K3 Picard-Fuchs Operators, Riemann Schemes & O(2,2) Monodromy
+============================================================================
+[PASS] Exact integer factorizations of leading coefficients P_4(t) (83) and Ptilde_4(z) (81) verified.
+[PASS] L_4(Omega_81) annihilates closed-form integer series Omega_81(z) identically through z^75 (0 errors).
+[PASS] Exact Riemann schemes proved over Q:
+       L_4(Omega_83): t=0 -> (0,0,1,1) [Type II], t=1 [on-shell] -> (0,0,0,1) [Type III MUM], t=inf -> (1,1,1,2)
+       L_4(Omega_81): z=0 -> (0,0,0,1) [Type III MUM], z=inf [on-shell t=1] -> (1,1,1,2) [Type III MUM]
+[PASS] L_4(Omega_83) monodromy: irreducible (comm=1), unique real O(2,2) form (rel_err=4.07e-11, imag=2.69e-13)
+       No Sp(4) form (min skew SV=5.88e-01); Griffiths (G^-1)_00=2.15e-14, (G^-1)_01=1.06e-14
+[PASS] L_4(Omega_81) monodromy: irreducible (comm=1), unique real O(2,2) form (rel_err=6.67e-11, imag=8.80e-13)
+       No Sp(4) form (min skew SV=4.10e+00); Griffiths (G^-1)_00=6.56e-11, (G^-1)_01=2.69e-11
+[PASS] L_4(Omega_81) 4 reflections satisfy tr(R_i R_j) = [1, 4, 9, 25, 25, 49] (perfect squares, dev=1.11e-10)
+       Confirms O^+(2,2;Z) ~ SL(2,Z) x SL(2,Z) structure with order-3 elliptic product (R_i R_j)^3 = +I.
+
+============================================================================
+MODULE 4: Exact Double-Elliptic Splitting Theorem & 4x4 Period Matrix of X_83
+============================================================================
+[PASS] EXACT ALGEBRAIC PROOF over Q(y): L_4(Omega_83)[K(k_+^2(t)) * K(1 - k_-^2(t))] === 0
+       Verified identically zero across 60 rational points (exceeding exact degree bound 48).
+[PASS] 50-digit Clausen identities across t in {0.1, 0.2, 0.25, 0.35}:
+       |Omega_83(t) - (1/2) K+ K-|                          <= 1.52e-65
+       |Omega_83[1/s](t) - ((1+t)/2 K+K- - E+K- + E+E-)/(1-t)^2| <= 1.32e-62
+       |d/dt[t M_83[1](t)] - (K+K- - E+K- + E+E-)/(1-t)|   <= 8.58e-63
+[PASS] Full 4-cycle K3 period tensor product at y=49/200 (t=849/2450):
+       err(A0)=3.76e-66, err(A1)=1.63e-65, err(B0)=5.00e-70, err(B1)=1.20e-25
+
+============================================================================
+MODULE 5: Exact 3D Bipartite Coordinate-Space Evaluation of C_83a, C_83b & dI/dt
+============================================================================
+[PASS] 3D bipartite coordinate-space evaluation completed in 2.18 s:
+       C_83a = +2.771191986141997  (Laporta: +2.771191986145520, diff = -3.52e-12)
+       C_83b = -0.807847353264044  (Laporta: -0.807847353263828, diff = -2.17e-13)
+       dI_(g)[1]/dp_E^2|_{-1} = -0.453717012812  (excludes C_83c = -0.434702618544 by -0.019014)
+
+============================================================================
+MODULE 6: Positivity Obstruction Theorem for I_{(g)}[(p.v)^2]|_{eps^0} vs C_83c
+============================================================================
+[PASS] UV pole of I_(g)[(p.k)^2]: MC = -1.92254 +/- 0.01748 vs -(15/8)zeta(5) = -1.94424
+[PASS] Finite part I_(g)[(p.k)^2]|_{eps^0} = +6.9861 +/- 0.1216  (vs C_83c = -0.434703)
+[PASS] 4x4 matrix R_{ij} on {k,q,r,s} eigenvalues = [1.036, 2.375, 3.873, 16.141] (STRICTLY > 0)
+[PASS] 5x5 matrix R_{ij} on {k,q,r,s,p} eigenvalues = [1.035, 2.1, 2.871, 3.873, 16.304] (STRICTLY > 0)
+       => NO real linear combination v = sum c_i v_i + c_p p can give I_(g)[(p.v)^2]|_{eps^0} < 0.
+
+============================================================================
+MODULE 7: 54-Digit Double-Elliptic Period Integrals & 38-Digit PSLQ Exclusions
+============================================================================
+[PASS] 50+ digit 1D double-elliptic period integrals on t in [0,1] (max est err = 1.92e-53):
+       I_Omega         = 1.55031383401499100877381575335506976011126442
+       I_Omega_lnt     = -1.3288524146533851992854164076082480443740208
+       I_Omega_ln(1-t) = -1.9065499585308632755033197147769715198100304
+       I_M83_reg       = 1.18253310804644237616861209433657953696371839
+       I_KK_real       = 1.56810302150801851826840042856775001938563259
+[PASS] PSLQ excluded 6 Laporta constants alone                               : ||m||_2 > 1.02e+4
+[PASS] PSLQ excluded C83a,b + {1, pi^2, pi^4, pi^6, zeta(3)^2}               : ||m||_2 > 1.03e+4
+[PASS] PSLQ excluded C83a + 1-fold {I_Om, I_Om_lt, I_Om_l1t, I_Mreg, I_KKr}  : ||m||_2 > 1.17e+4
+[PASS] PSLQ excluded C83a + {pi, pi^2}*{I_Om, I_Mreg} + {pi^6, zeta(3)^2}    : ||m||_2 > 1.12e+4
+[PASS] PSLQ excluded C83b + {pi, pi^2}*{I_Om, I_Mreg} + {pi^6, zeta(3)^2}    : ||m||_2 > 1.14e+4
+[PASS] PSLQ excluded U + {1, pi, pi^2}*I_Om + {1, pi}*I_Mreg + {pi^6, zeta(3)^2}: ||m||_2 > 1.19e+4
+       Module 7 completed in 0.16 s.
+
+============================================================================
+ALL 7 VERIFICATION MODULES PASSED (total runtime: 3.77 s)
+============================================================================
