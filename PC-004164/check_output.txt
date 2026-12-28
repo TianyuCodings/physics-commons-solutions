@@ -1,0 +1,1 @@
+{"valid": true, "level": "A", "milestone": "L3", "score": 1, "message": "accepted 1/2: ['EAQuench.exists_gibbs_time_limit']; time all:109s EAQuench.exists_gibbs_time_limit:129s EAQuench.joint_time_limit_unique:72s; rejected ['EAQuench.joint_time_limit_unique']; first rejection [EAQuench.joint_time_limit_unique]: error: Illegal axiom detected: 'sorryAx'"}

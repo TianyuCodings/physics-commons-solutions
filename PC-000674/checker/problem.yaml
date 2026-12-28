@@ -1,0 +1,11 @@
+id: PC-000674
+title: "A stationary isotropic gas of freely moving noncolliding disks"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 300
+  theorems: [exists_stationary_isotropic_disk_gas]
+  scope: "Existence of the full stationary, isotropic, translation-ergodic marked disk law with both deterministic speed bounds"
+submission:
+  files: [Solution.lean]
+  format: "A standalone Lean file containing the challenge definitions and a proof of the registered theorem."

@@ -1,0 +1,11 @@
+id: PC-004164
+title: "Joint long-time Gibbs limit after a quench in a short-range spin glass"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 300
+  theorems: [EAQuench.exists_gibbs_time_limit, EAQuench.joint_time_limit_unique]
+  scope: "Full problem, covering existence of a Gibbs-supported joint subsequential limit and uniqueness of the joint time limit."
+submission:
+  files: [Solution.lean]
+  format: "A standalone Lean file with the definitions from Challenge.lean and proofs of both named target theorems."
