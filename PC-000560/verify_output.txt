@@ -1,0 +1,106 @@
+==============================================================================
+SECTION 0: REPRODUCTION OF PUBLISHED BASELINES
+==============================================================================
+[B1] Rademaker 2016 (1507.03967): PFS Z=1 Tc = 74.87 K (pub 75 K); BCS Tc = 2.53 K (pub 2.5 K)
+[B2] Song 2019 (PMC6377624) #isotope_16: ES/Om1=1.06157 -> 1-loop lam=0.0317 (lin 0.0308, pub 0.032) vs eta=0.151 (4.76x mismatch)
+     Song Fig. 4 gaps (eta: 0 -> 0.22): D1 9.3->12.1 meV (dD1/deta~12.2), D2 9.45->13.3 meV (dD2/deta~17.3, ratio 1.42)
+[B3] Tian 2016 (1502.06339): lam*<w^2> = 232.94 meV^2 -> lam(22meV)=0.4813 (pub 0.48)
+     Zhang 2025 (2401.16163): rescaled lam(17.4meV) = 0.7694 (pub 0.77)
+[B4] R_Q = 6.4532 kOhm; Clean 2D Js(0) = 103.43 K (E_F=56 meV); 2*kF*z1 = 1.91 (Zhou-Millis 1.89)
+     4*pi^3 Kosterlitz RG benchmark: Villain (pi^2/4) T_BKT/Js=0.9485; XY core (2.22) T_BKT/Js=0.8904 (MC 0.8929)
+
+==============================================================================
+SECTION 1: THEOREM 1 — BEYOND-MIGDAL SPECTRAL HIERARCHY & FINITE-q0 BOUND
+==============================================================================
+[1A] Exact CF (c_n = n*lam0) == Lang-Firsov Poisson sum: max |err| = 4.578e-16
+  lam0=0.050 | 1-loop: ES/Om=1.0954, eta=0.0455 | SCBA: ES/Om=1.0476, eta=0.0476 | Exact: ES/Om=1.0000, eta=0.0500
+  lam0=0.151 | 1-loop: ES/Om=1.2665, eta=0.1176 | SCBA: ES/Om=1.1317, eta=0.1311 | Exact: ES/Om=1.0000, eta=0.1510
+  lam0=0.220 | 1-loop: ES/Om=1.3711, eta=0.1565 | SCBA: ES/Om=1.1818, eta=0.1800 | Exact: ES/Om=1.0000, eta=0.2200
+  lam0=0.500 | 1-loop: ES/Om=1.7321, eta=0.2679 | SCBA: ES/Om=1.3428, eta=0.3299 | Exact: ES/Om=1.0000, eta=0.5000
+  lam0=0.820 | 1-loop: ES/Om=2.0688, eta=0.3483 | SCBA: ES/Om=1.4755, eta=0.4399 | Exact: ES/Om=1.0000, eta=0.8200
+
+[1B] 2D Finite-q0 comparison (Nk=64, t=75, mu=-235, Om=94.2, lam0=0.151, gamma=7.5 meV):
+  q0=0.05/a | 1-loop ES=119.3 (FW1/0=1.25) | 2D-SCBA ES=107.2 (FW1/0=1.11) | Cumul ES(M)= 94.2 (FW1/0=1.05, h1/h0=0.157), ES(-2)= 94.2
+  q0=0.10/a | 1-loop ES=118.3 (FW1/0=1.26) | 2D-SCBA ES=106.2 (FW1/0=1.11) | Cumul ES(M)= 93.2 (FW1/0=1.09, h1/h0=0.156), ES(-2)= 94.2
+  q0=0.15/a | 1-loop ES=117.2 (FW1/0=1.27) | 2D-SCBA ES=105.2 (FW1/0=1.12) | Cumul ES(M)= 93.2 (FW1/0=1.20, h1/h0=0.150), ES(-2)= 94.2
+  q0=0.20/a | 1-loop ES=117.2 (FW1/0=1.29) | 2D-SCBA ES=104.2 (FW1/0=1.13) | Cumul ES(M)= 91.2 (FW1/0=1.36, h1/h0=0.142), ES(-2)= 95.2
+  q0=0.30/a | 1-loop ES=115.2 (FW1/0=1.37) | 2D-SCBA ES=102.2 (FW1/0=1.17) | Cumul ES(M)= 90.2 (FW1/0=1.92, h1/h0=0.124), ES(-2)= 95.2
+  q0=0.50/a | 1-loop ES=110.2 (FW1/0=1.84) | 2D-SCBA ES= 99.2 (FW1/0=1.42) | Cumul ES(M)= 87.2 (FW1/0=1.97, h1/h0=0.097), ES(-2)=103.2
+  -> Sharp linewidth bound verified: FWHM1/FWHM0 <= 1.20 requires q0 <= 0.15 / a (jumps to 1.36 at 0.20/a, 1.92 at 0.30/a)
+
+==============================================================================
+SECTION 2: THEOREM 2 — COOPERATIVE NODELESS d-WAVE + FORWARD FK1 ELIASHBERG
+==============================================================================
+[2A] Pure forward-scattering (lam0=0.16, Om=100 meV): Z-inclusive q0=0 Tc = 61.01 K (vs Rademaker Z=1 74.87 K); q0*vF=36 meV Tc = 25.94 K
+
+[2B] Single-sector 1/Z_el^2 suppression of cooperative slope dDelta/dlam0 (Tc0=46 K, q0*vF=18 meV):
+  Z=1        | Z0=1.00 | D(0)=7.67 -> D(0.22)=22.55 meV | slope= 67.7 meV | Tc(0.22)=128.9 K
+  Hund=0     | Z0=2.05 | D(0)=8.54 -> D(0.22)=15.71 meV | slope= 32.6 meV | Tc(0.22)= 75.2 K
+  Hund=0.8   | Z0=3.53 | D(0)=9.00 -> D(0.22)=12.33 meV | slope= 15.1 meV | Tc(0.22)= 58.2 K
+  Hund=1.6   | Z0=5.00 | D(0)=9.22 -> D(0.22)=11.12 meV | slope=  8.6 meV | Tc(0.22)= 52.7 K
+
+[2C] Dipolar (g0^2 propto Om) vs constant-lam0 18O isotope shift (Z0=2.05, lam0=0.22, q0*vF=18 meV):
+  Ideal 100% 18O (88.81 meV)  : Dipolar dD=-0.159 meV (alpha_O=0.085) | Const-lam dD=-0.495 meV (alpha_O=0.234)
+  Song EELS 18O (91.00 meV)   : Dipolar dD=-0.093 meV (alpha_O=0.084) | Const-lam dD=-0.294 meV (alpha_O=0.236)
+
+[2D] Coupled 2-sector (k1=d_xy, k2=d_xz/yz) Song 2019 & Liu 2021 extrinsic-loss ceiling:
+  2-sector (Z1=4.13, Z2=2.63, equal FK1): Tc(0->0.22) = 46.0 -> 62.3 K; slopes dD1/deta=11.7, dD2/deta=21.0 meV (ratio 1.79)
+  2-sector dipolar 18O (88.81 meV): dD1=-0.047, dD2=-0.097 meV, dTc=-0.38 K
+  Liu 2021 (eta=0.70-0.82) if purely intrinsic: Z0=2.05 -> Tc=117.0 K (D=27.1 meV); 2-sector (Z1=4.1, Z2=2.6) -> Tc=93.1 K (D2=23.3 meV)
+  => Intrinsic ceiling for T_gap <= 73 K: lam0_int <= 0.199 (Z0=2.05) to 0.396 (strong Hund)
+     requiring extrinsic EELS fraction >= 48%-74% of Tougaard eta~0.76!
+
+[2E] Jia 2026 (2607.27104) setback-compression bound (-10% dz1=-0.43 A -> lam0: 0.22 -> 0.272):
+     Setback EPC boost alone: dD1=+0.52, dD2=+0.94 meV (<30% of Stage 2 jump +3.8-3.9 meV, confirming d_z2-d_xy hybridization at -80 meV dominates)
+
+==============================================================================
+SECTION 3: THEOREM 3 — ALLEN KINEMATICS & AFD PAIR-BREAKING EXCLUSION
+==============================================================================
+[3A] Exact 2D On-Shell Allen Kinematics (Om_FK=94.2 meV, q_min=Om/vF=0.762/a, finite-Te factor=0.5437):
+     q0=0.10/a: (lam*w^2)_Allen =   0.326 meV^2 (suppression 1.67e-04 vs naive 1952;  0.14% of Tian 233)
+     q0=0.15/a: (lam*w^2)_Allen =   6.085 meV^2 (suppression 3.12e-03 vs naive 1952;  2.61% of Tian 233)
+     q0=0.20/a: (lam*w^2)_Allen =  25.028 meV^2 (suppression 1.28e-02 vs naive 1952; 10.74% of Tian 233)
+     q0=0.30/a: (lam*w^2)_Allen =  94.602 meV^2 (suppression 4.85e-02 vs naive 1952; 40.61% of Tian 233)
+     q0=0.50/a: (lam*w^2)_Allen = 233.729 meV^2 (suppression 1.20e-01 vs naive 1952; 100.34% of Tian 233)
+
+[3B] Pure AFD (17.4 meV, lam=0.77, mu*=0, f_d=+1): Tc = 16.73 K (far below 65 K)
+     Bulk-FeSe subtracted upper bound (Tian 0.16 @ 22 meV): lam_AFD <= 0.514
+     Cooperative nodeless d-wave (Tc0=46.0 K) + 17.4 meV AFD phase boundary f_d^crit:
+       om_sf=20.0, lam_AFD=0.35: f_d^crit=0.6666 (lam_in/lam_out>5.00), Tc(f_d=0)=36.79K (dTc=-9.21K)
+       om_sf=20.0, lam_AFD=0.50: f_d^crit=0.6663 (lam_in/lam_out>4.99), Tc(f_d=0)=33.66K (dTc=-12.34K)
+       om_sf=20.0, lam_AFD=0.77: f_d^crit=0.6658 (lam_in/lam_out>4.98), Tc(f_d=0)=28.86K (dTc=-17.14K)
+       om_sf=30.0, lam_AFD=0.35: f_d^crit=0.6632 (lam_in/lam_out>4.94), Tc(f_d=0)=34.12K (dTc=-11.88K)
+       om_sf=30.0, lam_AFD=0.50: f_d^crit=0.6630 (lam_in/lam_out>4.93), Tc(f_d=0)=30.13K (dTc=-15.87K)
+       om_sf=30.0, lam_AFD=0.77: f_d^crit=0.6626 (lam_in/lam_out>4.93), Tc(f_d=0)=24.10K, Tc(-0.5)=9.19K, Tc(+0.5)=40.38K
+       om_sf=50.0, lam_AFD=0.35: f_d^crit=0.6584 (lam_in/lam_out>4.85), Tc(f_d=0)=30.35K (dTc=-15.65K)
+       om_sf=50.0, lam_AFD=0.50: f_d^crit=0.6583 (lam_in/lam_out>4.85), Tc(f_d=0)=25.45K (dTc=-20.55K)
+       om_sf=50.0, lam_AFD=0.77: f_d^crit=0.6581 (lam_in/lam_out>4.85), Tc(f_d=0)=18.47K (dTc=-27.53K)
+     Frequency dependence of f_d^crit(Om_ph) at om_sf=30, lam_ph=0.50 (2-term analytic vs exact):
+       Om_ph= 17.4 meV: exact f_d^crit=0.6630 (2-term thermal lower guide=0.5060)
+       Om_ph= 30.0 meV: exact f_d^crit=0.5132 (2-term thermal lower guide=0.2563)
+       Om_ph= 60.0 meV: exact f_d^crit=0.3923 (2-term thermal lower guide=0.0793)
+       Om_ph= 94.2 meV: exact f_d^crit=0.3454 (2-term thermal lower guide=0.0338)
+
+==============================================================================
+SECTION 4: THEOREM 4 — NODELESS d-WAVE DISORDER BOUND & 2D BKT / PERCOLATION
+==============================================================================
+[4A] Isotropic nonmagnetic disorder (f_inter=0.5, Born OR Unitary Fe-site):
+     Gamma_pb^crit(73K) = 5.548 meV -> annihilates T_Delta -> 0 at R0 = 1.279 kOhm (< Faeth cleanest 1.60 kOhm!)
+     tight_5.5  (R0=5.5 kOhm, T_Delta>=68K): Gamma_pb <= 0.543 meV => f_inter <= 0.01137 (1.14%)
+     2sig_5.5   (R0=5.5 kOhm, T_Delta>=63K): Gamma_pb <= 1.073 meV => f_inter <= 0.02247 (2.25%)
+     clean_1.6  (R0=1.6 kOhm, T_Delta>=68K): Gamma_pb <= 0.543 meV => f_inter <= 0.03908 (3.91%)
+     STO setback (z1=4.3 A): e^(-2 Q_XY z1) = 9.78e-07, edge-to-edge e^(-2 Q_min z1) = 4.48e-05 << 0.0114
+
+[4B] Exact 4*pi^3 Kosterlitz RG T_BKT(R0) (E_F=56 meV, Delta0=12.8 meV, T_Delta=73 K):
+  NK (mu->inf)    (Kc=0.637): R0=0.0->61.2K | R0=1.6->57.4K | R0=3.0->54.1K | R0=5.5->48.7K | R0=7.2->45.3K
+  XY (2.22)       (Kc=1.123): R0=0.0->53.3K | R0=1.6->47.3K | R0=3.0->42.5K | R0=5.5->35.3K | R0=7.2->31.3K
+  BCS (1.50)      (Kc=1.443): R0=0.0->48.7K | R0=1.6->41.7K | R0=3.0->36.4K | R0=5.5->29.0K | R0=7.2->25.2K
+  Low BCS (1.00)  (Kc=1.910): R0=0.0->42.8K | R0=1.6->34.9K | R0=3.0->29.4K | R0=5.5->22.5K | R0=7.2->19.4K
+
+[4C] Twin-boundary Ambegaokar-Baratoff cap (Zhao 2024 Delta2=10 meV, Tp2=37.3 K, XY Kc=1.123):
+     T_BKT^TB(R_link=1.6 kOhm) = 35.8 K; (3.0 kOhm) = 34.3 K; (5.5 kOhm) = 31.5 K (obs: Faeth 27.2 K, Zhao 28.1-28.7 K; quantum SIT kills coherence at R_link ~ R_Q = 6.45 kOhm)
+[4D] Clean 2D Js(0)=103.4 K <-> London penetration depth lambda_L = 182.5 nm (d_uc=0.552 nm)
+
+==============================================================================
+ALL BASELINES, THEOREMS, BOUNDS, AND ASSERTIONS PASSED in 58.38 s.
+==============================================================================

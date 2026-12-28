@@ -1,0 +1,183 @@
+===============================================================================================
+SECTION 1: Theorem 1 — Exact Relativistic Cross-Shock-Potential Mirroring & Reflection
+===============================================================================================
+  beta_HT=0.1881, R_B=4.0, dphi=0.00000 | gamma_min=1.0045739776 | bf_err=2.22e-16
+  beta_HT=0.1881, R_B=4.0, dphi=0.05000 | gamma_min=1.0221014632 | bf_err=4.44e-16
+  beta_HT=0.1881, R_B=4.0, dphi=0.50000 | gamma_min=1.2286093876 | bf_err=6.66e-16
+  beta_HT=0.8500, R_B=3.5, dphi=0.20000 | gamma_min=1.4871367150 | bf_err=4.44e-16
+  beta_HT=0.9500, R_B=5.0, dphi=1.50000 | gamma_min=3.4046148794 | bf_err=8.88e-16
+  beta_HT=0.0226, R_B=4.0, dphi=0.00043 | gamma_min=1.0002061857 | bf_err=3.09e-14
+  beta_HT=0.0200, R_B=4.0, dphi=0.01377 | gamma_min=1.0046834632 | bf_err=6.66e-16
+  Gupta+2025 Eq. (4) / Guo+2014 Eq. (22) limit (dphi=0): u_min=0.095318267008, diff=1.25e-15
+  Potential-dominance critical angle (m_R=1836.15, R_B=4, phi_tilde=0.12): theta_Bn^pot = 86.66 deg
+  Potential-dominance critical angle (m_R=1836.15, R_B=4, phi_tilde=0.15): theta_Bn^pot = 87.01 deg
+  Potential-dominance critical angle (m_R=1836.15, R_B=4, phi_tilde=0.20): theta_Bn^pot = 87.41 deg
+  M_HT=0.010, R_B=4.0, Pi_phi=0.00 | eta_refl=0.7487376900 | quad_err=1.11e-16
+  M_HT=2.828, R_B=4.0, Pi_phi=0.00 | eta_refl=0.2391870372 | quad_err=2.78e-17
+  M_HT=3.536, R_B=4.0, Pi_phi=0.00 | eta_refl=0.1361021663 | quad_err=2.78e-17
+  M_HT=2.828, R_B=4.0, Pi_phi=1.50 | eta_refl=0.0533698419 | quad_err=0.00e+00
+  M_HT=5.000, R_B=5.0, Pi_phi=3.00 | eta_refl=0.0029242561 | quad_err=0.00e+00
+  [PASS] Section 1 verified to machine precision.
+
+===============================================================================================
+SECTION 2: Theorem 2A — Relativistic Focused FP Liouville Conservation & Gamma^{-1} Factor
+===============================================================================================
+  V=0.40c, p=1.2, mu=+0.3, F_E=0.7 -> phase-space div = -1.110e-10
+  V=0.85c, p=0.2, mu=-0.6, F_E=1.4 -> phase-space div = +2.082e-11
+  V=0.05c, p=5.0, mu=+0.8, F_E=0.2 -> phase-space div = +1.110e-09
+  Relativistic time-dilation ratio (Gamma_HT^2 = D_wrong / D_exact) for fast oblique shocks:
+    beta_HT=0.10 -> Gamma_HT=1.0050, Gamma_HT^2=1.0101
+    beta_HT=0.50 -> Gamma_HT=1.1547, Gamma_HT^2=1.3333
+    beta_HT=0.70 -> Gamma_HT=1.4003, Gamma_HT^2=1.9608
+    beta_HT=0.85 -> Gamma_HT=1.8983, Gamma_HT^2=3.6036
+    beta_HT=0.95 -> Gamma_HT=3.2026, Gamma_HT^2=10.2564
+  [PASS] Section 2 verified.
+
+===============================================================================================
+SECTION 3: Theorem 3 — Exact Closed-Form Diffusive SSDA-to-DSA Eigenvalues & Eigenfunctions
+===============================================================================================
+  r=2.0, th= 0.0, l/L=1.00 | q_ODE=  7.500000, q_exact=  7.500000 (err=2.9e-08) | max|g-g_ex|=1.1e-07
+  r=2.0, th=90.0, l/L=1.00 | q_ODE=  9.000000, q_exact=  9.000000 (err=2.1e-07) | max|g-g_ex|=8.1e-08
+  r=4.0, th= 0.0, l/L=0.30 | q_ODE=  5.666667, q_exact=  5.666667 (err=1.4e-08) | max|g-g_ex|=9.5e-08
+  r=4.0, th= 0.0, l/L=1.00 | q_ODE=  4.500000, q_exact=  4.500000 (err=2.9e-09) | max|g-g_ex|=9.9e-08
+  r=4.0, th= 0.0, l/L=5.00 | q_ODE=  4.100000, q_exact=  4.100000 (err=2.0e-07) | max|g-g_ex|=3.7e-08
+  r=4.0, th=90.0, l/L=0.30 | q_ODE= 10.666671, q_exact= 10.666667 (err=4.3e-06) | max|g-g_ex|=1.9e-07
+  r=4.0, th=90.0, l/L=1.00 | q_ODE=  6.000000, q_exact=  6.000000 (err=4.5e-07) | max|g-g_ex|=5.4e-08
+  r=4.0, th=90.0, l/L=5.00 | q_ODE=  4.400000, q_exact=  4.400000 (err=2.5e-07) | max|g-g_ex|=8.3e-08
+  r=6.0, th= 0.0, l/L=1.00 | q_ODE=  3.900000, q_exact=  3.900000 (err=3.9e-08) | max|g-g_ex|=7.3e-08
+  r=6.0, th=90.0, l/L=1.00 | q_ODE=  5.400001, q_exact=  5.400000 (err=7.5e-07) | max|g-g_ex|=5.0e-08
+
+  Universal oblique formula q_diff(l_diff/Ls, theta_Bn, r=4) vs exact 1D ODE:
+    th= 0.0 (C=0.5000): 0.30: 5.667( 5.667) | 0.63: 4.794( 4.794) | 1.31: 4.382( 4.382) | 2.75: 4.182( 4.182) | 5.75: 4.087( 4.087) | 20.00: 4.025( 4.025)
+    th=20.0 (C=0.6755): 0.30: 6.412( 6.252) | 0.63: 5.125( 5.072) | 1.31: 4.531( 4.516) | 2.75: 4.250( 4.246) | 5.75: 4.118( 4.117) | 20.00: 4.034( 4.034)
+    th=40.0 (C=1.1198): 0.30: 8.005( 7.733) | 0.63: 5.875( 5.777) | 1.31: 4.886( 4.855) | 2.75: 4.416( 4.407) | 5.75: 4.197( 4.195) | 20.00: 4.056( 4.056)
+    th=60.0 (C=1.6250): 0.30: 9.582( 9.417) | 0.63: 6.642( 6.579) | 1.31: 5.261( 5.240) | 2.75: 4.597( 4.591) | 5.75: 4.284( 4.283) | 20.00: 4.081( 4.081)
+    th=80.0 (C=1.9548): 0.30:10.539(10.516) | 0.63: 7.112( 7.103) | 1.31: 5.495( 5.492) | 2.75: 4.712( 4.711) | 5.75: 4.340( 4.340) | 20.00: 4.098( 4.098)
+    th=90.0 (C=2.0000): 0.30:10.667(10.667) | 0.63: 7.175( 7.175) | 1.31: 5.527( 5.527) | 2.75: 4.727( 4.727) | 5.75: 4.348( 4.348) | 20.00: 4.100( 4.100)
+  Max relative error of universal oblique formula for l/L >= 0.3: 3.40%
+  [PASS] Section 3 verified.
+
+===============================================================================================
+SECTION 4: Theorem 2B/2C — Exact Electrostatic Cutoff & Steepening in Canonical Energy
+===============================================================================================
+  r=2.0 -> exact thin-shock electrostatic DSA threshold E_2,crit / (e*DeltaPhi_HT) = 2.7024
+  r=3.0 -> exact thin-shock electrostatic DSA threshold E_2,crit / (e*DeltaPhi_HT) = 1.9259
+  r=4.0 -> exact thin-shock electrostatic DSA threshold E_2,crit / (e*DeltaPhi_HT) = 1.6580
+  E_2/eDeltaPhi=  2.5 | Theorem 2C=10.8205 | CN PDE (l/L=40)=10.8571 | rel_diff=+0.34%
+  E_2/eDeltaPhi=  3.0 | Theorem 2C= 8.3222 | CN PDE (l/L=40)= 8.3502 | rel_diff=+0.34%
+  E_2/eDeltaPhi=  4.0 | Theorem 2C= 6.5030 | CN PDE (l/L=40)= 6.5245 | rel_diff=+0.33%
+  E_2/eDeltaPhi=  6.0 | Theorem 2C= 5.3622 | CN PDE (l/L=40)= 5.3797 | rel_diff=+0.33%
+  E_2/eDeltaPhi= 10.0 | Theorem 2C= 4.7134 | CN PDE (l/L=40)= 4.7287 | rel_diff=+0.32%
+  E_2/eDeltaPhi= 20.0 | Theorem 2C= 4.3258 | CN PDE (l/L=40)= 4.3398 | rel_diff=+0.32%
+  E_2/eDeltaPhi= 50.0 | Theorem 2C= 4.1239 | CN PDE (l/L=40)= 4.1372 | rel_diff=+0.32%
+  E_2/eDeltaPhi=100.0 | Theorem 2C= 4.0610 | CN PDE (l/L=40)= 4.0739 | rel_diff=+0.32%
+  Combined SSDA + Phi_HT (th=85 deg, l/L=1.0, q0=5.989): E/Phi= 2.5->q=14.660, E/Phi= 4.0->q=9.419, E/Phi= 8.0->q=7.304, E/Phi=20.0->q=6.450, E/Phi=100.0->q=6.074
+  Exact electrostatic DSA attenuation factor S_Phi(E_start / e*DeltaPhi_HT, r=4):
+    E_start / eDeltaPhi_HT =  2.5 -> S_Phi = 0.1460
+    E_start / eDeltaPhi_HT =  3.0 -> S_Phi = 0.2392
+    E_start / eDeltaPhi_HT =  5.0 -> S_Phi = 0.4856
+    E_start / eDeltaPhi_HT = 10.0 -> S_Phi = 0.7213
+  [PASS] Section 4 verified.
+
+===============================================================================================
+SECTION 5: Theorem 4 — Full Anisotropic Focused FP (Chebyshev-Albedo) + Independent SDE
+===============================================================================================
+  5A0. Diffusion-limit check of 2D Focused FP vs Theorem 3 / Amano & Hoshino (2022) (th=85 deg, V_HT/v=0.01):
+    l_diff/Ls= 0.5 (tau= 66.7) | 2D FP= 7.987 | 1D ODE= 7.980 | Thm 3= 7.977 | rel=0.09%
+    l_diff/Ls= 1.0 (tau= 33.3) | 2D FP= 5.990 | 1D ODE= 5.990 | Thm 3= 5.989 | rel=0.01%
+    l_diff/Ls= 2.0 (tau= 16.7) | 2D FP= 4.995 | 1D ODE= 4.995 | Thm 3= 4.994 | rel=0.00%
+    l_diff/Ls= 5.0 (tau=  6.7) | 2D FP= 4.397 | 1D ODE= 4.398 | Thm 3= 4.398 | rel=0.01%
+
+  5A. Thin-ramp ballistic-mirroring limit (tau_ramp = 0.01, r = 4, v = 0.5c):
+    th= 0.0 deg: 0.05->4.005 | 0.20->4.050 | 0.40->4.227 | 0.60->4.725 | 0.80->6.423
+    th=30.0 deg: 0.05->3.966 | 0.20->3.858 | 0.40->3.732 | 0.60->3.801 | 0.80->4.588
+    th=60.0 deg: 0.05->3.917 | 0.20->3.684 | 0.40->3.425 | 0.60->3.294 | 0.80->3.482
+    th=85.0 deg: 0.05->3.900 | 0.20->3.634 | 0.40->3.342 | 0.60->3.140 | 0.80->3.087
+
+  5B. Unified Phase Map q(tau_ramp, V_HT/v) at theta_Bn = 30, 60, 80 deg (r = 4):
+    --- theta_Bn = 30 deg ---
+      V_HT/v=0.02: 0.01: 3.986 | 0.10: 3.998 | 0.50: 4.024 | 1.00: 4.052 | 2.00: 4.106 | 5.00: 4.267 | tau_crit(q=4)=0.126
+      V_HT/v=0.10: 0.01: 3.930 | 0.10: 3.989 | 0.50: 4.125 | 1.00: 4.266 | 2.00: 4.545 | 5.00: 5.401 | tau_crit(q=4)=0.123
+      V_HT/v=0.25: 0.01: 3.821 | 0.10: 3.978 | 0.50: 4.338 | 1.00: 4.713 | 2.00: 5.460 | 5.00: 7.740 | tau_crit(q=4)=0.118
+      V_HT/v=0.50: 0.01: 3.721 | 0.10: 4.016 | 0.50: 4.830 | 1.00: 5.706 | 2.00: 7.451 | 5.00:13.527 | tau_crit(q=4)=0.094
+    --- theta_Bn = 60 deg ---
+      V_HT/v=0.02: 0.01: 3.966 | 0.10: 3.990 | 0.50: 4.043 | 1.00: 4.095 | 2.00: 4.194 | 5.00: 4.491 | tau_crit(q=4)=0.155
+      V_HT/v=0.10: 0.01: 3.835 | 0.10: 3.943 | 0.50: 4.203 | 1.00: 4.465 | 2.00: 4.973 | 5.00: 6.497 | tau_crit(q=4)=0.168
+      V_HT/v=0.25: 0.01: 3.613 | 0.10: 3.830 | 0.50: 4.475 | 1.00: 5.162 | 2.00: 6.506 | 5.00:10.593 | tau_crit(q=4)=0.189
+      V_HT/v=0.50: 0.01: 3.335 | 0.10: 3.661 | 0.50: 5.041 | 1.00: 6.703 | 2.00:10.064 | 5.00:17.937 | tau_crit(q=4)=0.194
+    --- theta_Bn = 80 deg ---
+      V_HT/v=0.02: 0.01: 3.959 | 0.10: 3.988 | 0.50: 4.052 | 1.00: 4.113 | 2.00: 4.232 | 5.00: 4.586 | tau_crit(q=4)=0.154
+      V_HT/v=0.10: 0.01: 3.807 | 0.10: 3.930 | 0.50: 4.238 | 1.00: 4.549 | 2.00: 5.149 | 5.00: 6.937 | tau_crit(q=4)=0.171
+      V_HT/v=0.25: 0.01: 3.559 | 0.10: 3.791 | 0.50: 4.535 | 1.00: 5.342 | 2.00: 6.918 | 5.00:11.782 | tau_crit(q=4)=0.198
+      V_HT/v=0.50: 0.01: 3.235 | 0.10: 3.581 | 0.50: 5.178 | 1.00: 7.151 | 2.00:11.348 | 5.00:17.899 | tau_crit(q=4)=0.204
+
+  5C. Upstream Scattering-Rate Invariance (th=60, V_HT/v=0.25, tau_STL=0.50 & 2.00):
+    tau_STL=0.50: Du/Dstl=[0.05,0.2,1,5] -> q=[4.47, 4.471, 4.475, 4.487] (spread=0.37%)
+    tau_STL=2.00: Du/Dstl=[0.05,0.2,1,5] -> q=[6.496, 6.498, 6.504, 6.52] (spread=0.36%)
+  5D. Self-Adjoint Galerkin QLT Pitch-Angle Gap D_mumu ~ (mu^2 + eps^2)^(1/3) (th=60, V_HT/v=0.25):
+    isotropic     : tau=[0.05, 0.50, 2.00] -> q=[3.717, 4.475, 6.506]
+    gap eps=0.30  : tau=[0.05, 0.50, 2.00] -> q=[3.763, 4.474, 6.488]
+    gap eps=0.03  : tau=[0.05, 0.50, 2.00] -> q=[3.825, 4.485, 6.525]
+
+  5E. Independent Relativistic Guiding-Center Itô SDE Cross-Check of Spectral Index q:
+    th=30.0, V_HT/v=0.25, tau=1.00 | Cheb=4.7127 | SDE=4.7088 (rem=0) | diff=0.08%
+    th=60.0, V_HT/v=0.25, tau=0.10 | Cheb=3.8302 | SDE=3.7978 (rem=0) | diff=0.85%
+    th=80.0, V_HT/v=0.50, tau=0.10 | Cheb=3.5806 | SDE=3.5347 (rem=0) | diff=1.28%
+    th=80.0, V_HT/v=0.25, tau=1.00 | Cheb=5.3421 | SDE=5.3486 (rem=0) | diff=0.12%
+
+  5F. Guiding-Center Thermal-Bath SDE with Cross-Shock Potential (th=80 deg, M_HT=1.44):
+    Pi_phi=0.0 | Theorem 1 eta=0.5045 | SDE(tau=0)=0.5153 (<E>/Eth=13.41)
+    Pi_phi=1.0 | Theorem 1 eta=0.1856 | SDE(tau=0)=0.1863 (<E>/Eth=15.38)
+    Pi_phi=5.0 | Theorem 1 eta=0.0034 | SDE(tau=0)=0.0033 (<E>/Eth=23.75)
+    Pi_phi=5.0 bypass: adiabatic=0.0034 | co-spatial(tau=5)=0.0095 (2.8x) | foot(tau=2)=0.0217 (6.4x)
+  [PASS] Section 5 verified.
+
+===============================================================================================
+SECTION 6: Cold-Plasma Whistler Dispersion & Wave-Excitation Closure
+===============================================================================================
+  w/wce=0.001 (f=  0.28 Hz at 10nT) | k*d_i= 1.091 | p/mc=0.3869 | E_res= 36.912 keV
+  w/wce=0.010 (f=  2.80 Hz at 10nT) | k*d_i= 4.195 | p/mc=0.0997 | E_res=  2.535 keV
+  w/wce=0.050 (f= 14.00 Hz at 10nT) | k*d_i= 9.780 | p/mc=0.0410 | E_res=  0.430 keV
+  w/wce=0.100 (f= 28.00 Hz at 10nT) | k*d_i=14.249 | p/mc=0.0267 | E_res=  0.182 keV
+  w/wce=0.200 (f= 56.00 Hz at 10nT) | k*d_i=21.402 | p/mc=0.0158 | E_res=  0.064 keV
+  w/wce=0.400 (f=112.00 Hz at 10nT) | k*d_i=34.973 | p/mc=0.0073 | E_res=  0.013 keV
+
+  Unified K_ep estimates (m_R=1836.15, q_DSA=4, S_Phi(3)=0.2392):
+    Quasi-parallel pure DSA (Gupta+25 limit, eta_e=0.5%, eta_i=1%): K_ep = 1.1669e-02
+    Quasi-parallel with Phi_HT steepening from 3 eDeltaPhi:         K_ep = 2.7910e-03
+    Quasi-perp SSDA bridge (q_SSDA=6 over 5x p, eta_e=5%, eta_i=1%): K_ep = 1.1164e-03
+
+===============================================================================================
+SECTION 7A: Exact Audit of Raptis et al. (2026, Nature) Scaling Extrapolation (Tables 2 & 3)
+===============================================================================================
+  Typical OLS fit: L_typ = 15.5041 * S^0.6113 km (R^2=0.9208)
+  Extreme OLS fit: L_ext = 39.9401 * S^0.6690 km (R^2=0.9372, s_err=0.2510)
+  HH 211   (S=1.05e+11 km): L_fit=9.42e+08 km (0.0090 S), L_95%PI=4.18e+10 km (0.398 S, 44x fit)
+    E_Hillas(L_fit)   = [  0.565,   4.239] GeV | E_Hillas(95%PI) = [ 0.025,  0.188] TeV
+  SN 1987A (S=3.00e+13 km): L_fit=4.14e+10 km (0.0014 S), L_95%PI=6.39e+12 km (0.213 S, 154x fit)
+    E_Hillas(L_fit)   = [ 24.837, 248.377] GeV | E_Hillas(95%PI) = [ 3.837, 38.368] TeV
+  SN 1006  (S=3.00e+14 km): L_fit=1.93e+11 km (0.0006 S), L_95%PI=5.03e+13 km (0.168 S, 261x fit)
+    E_Hillas(L_fit)   = [202.816, 521.527] GeV | E_Hillas(95%PI) = [52.853, 135.909] TeV
+
+===============================================================================================
+SECTION 7B: Unified 8-Regime Real-Shock Injection Table (Spacecraft, PIC & Astrophysical)
+===============================================================================================
+  Environment                         | MA_HTF | MA_w  | Emin0  | EminP  | E2crit | Essda   | Emhd   | EHillas   | Pi_phi 
+  ---------------------------------------------------------------------------------------------------------------------
+  1. Earth Q-Perp Bow (Amano+2020)    |  102.1 |  21.4 |  0.033 |  0.106 |  0.362 |   17.51 |   40.5 |  6.07e+02 |    4.87
+  2. Earth Foreshock Tr. (Raptis+25)  |   11.0 |  21.4 |  0.001 |  0.066 |  0.156 |    0.84 |   41.0 |  6.20e+02 |    4.36
+  3a. Jupiter Q-Perp Bow (Juno 2026)  |  229.5 |  21.4 |  0.015 |  0.049 |  0.166 |    7.98 |    3.8 |  2.11e+02 |   16.78
+  3b. Jupiter Foreshock Tr. (Nat 26)  |   26.1 |  21.4 |  0.000 |  0.016 |  0.044 |    0.27 |    2.4 |  1.54e+02 |    7.84
+  3c. Jupiter Extreme Tr. (Nat 26)    |   26.1 |  21.4 |  0.001 |  0.056 |  0.156 |    0.96 |    8.6 |  6.73e+03 |   27.92
+  4. Saturn High-MA Bow (Cassini)     |  369.2 |  21.4 |  0.012 |  0.065 |  0.260 |   13.35 |    1.2 |  1.25e+02 |   26.34
+  5. Galaxy Cluster (Guo+2014)        |   33.0 |  95.8 |  0.011 |  0.837 |  2.714 |    5.15 |  979.0 |  1.35e+14 |    0.12
+  6a. PIC Q-Par MA=20 (Gupta+25)      |   28.3 |   5.0 |  3.225 | 15.720 | 37.706 |  341.22 |  103.3 |  1.20e+07 |    1.48
+  6b. PIC Q-Perp (Xu+2020)            |  138.8 |   6.1 | 16.876 | 66.478 | 169.678 | 2553.47 |   37.3 |  1.80e+07 |  193.49
+  7a. SN 1006 Polar Q-Par (L_fit)     |   88.3 |  21.4 |  0.029 | 11.170 | 16.616 |   31.41 |   23.4 |  3.48e+08 | 10916.17
+  7b. SN 1006 Equat. Q-Perp (L_fit)   |  574.8 |  21.4 |  0.598 |  4.040 | 16.616 | 2173.40 |   23.4 |  3.48e+08 | 3381.83
+  8. SN 1987A Forward Shock (L_fit)   |  386.4 |  21.4 |  0.099 |  2.077 |  9.347 |  252.01 |    8.6 |  1.12e+08 |  196.26
+  [PASS] Sections 6 & 7 verified.
+
+===============================================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 55.54 s!
+===============================================================================================

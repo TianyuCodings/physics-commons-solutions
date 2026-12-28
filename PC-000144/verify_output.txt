@@ -1,0 +1,133 @@
+==============================================================================
+THEOREM 1: SM BASELINE, FLAG 2024 m_u=0 & KAPLAN-MANOHAR EXCLUSION
+==============================================================================
+FLAG 2024 N_f=2+1+1: m_u = 2.14(8) MeV [26.75 sigma], m_u/m_d = 0.465(24) [19.38 sigma]
+FLAG 2024 N_f=2+1  : m_u = 2.27(9) MeV [25.22 sigma], m_u/m_d = 0.485(19) [25.53 sigma]
+Exact SU(3) Cayley-Hamilton check (25 random U, M): max rel err = 5.59e-15
+Exact KM L_2+L_4 invariance at eps=1e-8 (dL8=+F0^2*eps/(16 B0), dL6=dL7=-dL8/2): max O(eps) residual = 3.38e-06
+KM shift to absorb z=0.465: Delta L_8 = +0.792e-3 (F_0=80.3 MeV), +1.041e-3 (F_pi=92.07 MeV)
+  FLAG 2024 L_8 = +0.55(15)e-3 => bare L_8^(m_u=0) = -0.242e-3 (F_0) / -0.491e-3 (F_pi) < 0!
+  FLAG 2024 2*L_8 - L_5 = -0.090 +/- 0.391e-3
+LO ChPT chi_t^(1/4)(z=0.465) = 76.06 MeV (NLO 1511.02867: 75.5(5) MeV)
+To explain |d_n|<1.8e-26 e cm at theta=1 via small m_u requires m_u/m_d <= 3.81e-11 (Liang23) / 1.14e-11 (Blum26)
+SM CKM Jarlskog invariant J_CKM = 3.159372e-05 -> irreducible SM floor theta_SM ~ 1e-19, |d_n^CKM| ~ (1-6)e-32 e cm
+
+==============================================================================
+THEOREM 2: EXACT CUBIC WORMHOLE LAW, OPEN-STRING CORRECTION & AXION QUALITY
+==============================================================================
+
+[2A] Full Nonlinear Einstein-Scalar Wormhole BVP vs Exact Cubic Law sigma(n, lam):
+  lam   n |   S(1e-7)  S(1e-10) | slope_BVP  sigma_ex   rel_err | |S_E-S_bg|  max|Ham|
+ 0.01   1 |   15.2191   22.1277 |   1.00013   1.00013  2.22e-07 |   6.28e-06  2.77e-11
+ 0.01   4 |   60.9021   88.5471 |   4.00202   4.00202  9.54e-08 |   2.43e-05  2.76e-11
+ 0.01   8 |  121.8707  177.1886 |   8.00809   8.00809  4.45e-09 |   4.75e-05  2.70e-11
+ 0.01  12 |  182.9039  265.9226 |  12.01818  12.01818  7.42e-09 |   7.03e-05  2.76e-11
+ 0.01  16 |  244.0009  354.7480 |  16.03229  16.03229  4.16e-08 |   9.25e-05  2.79e-11
+ 0.10   1 |   15.2379   22.1544 |   1.00126   1.00126  4.55e-09 |   5.87e-06  2.70e-11
+ 0.10   4 |   61.1884   88.9580 |   4.02006   4.02006  7.14e-08 |   2.11e-05  3.22e-11
+ 0.10   8 |  122.9798  178.7908 |   8.07948   8.07948  1.75e-07 |   3.61e-05  3.76e-11
+ 0.10  12 |  185.3429  269.4597 |  12.17715  12.17715  1.78e-07 |   4.38e-05  4.17e-11
+ 0.10  16 |  248.2555  360.9351 |  16.31205  16.31205  2.07e-07 |   4.78e-05  4.60e-11
+ 1.00   1 |   15.4091   22.4023 |   1.01236   1.01236  2.15e-07 |   4.07e-06  3.92e-11
+ 1.00   4 |   63.6354   92.5472 |   4.18542   4.18542  1.55e-07 |   3.73e-06  7.40e-11
+ 1.00   8 |  131.8510  191.8839 |   8.69065   8.69065  1.19e-07 |   6.98e-05  9.96e-11
+ 1.00  12 |  203.8165  296.8176 |  13.46329  13.46329  1.79e-07 |   1.94e-04  1.17e-10
+ 1.00  16 |  279.0194  406.5981 |  18.46891  18.46891  1.70e-07 |   3.87e-04  1.22e-10
+ 4.00   1 |   15.9088   23.1368 |   1.04636   1.04636  1.55e-07 |   9.33e-07  7.40e-11
+ 4.00   4 |   69.7549  101.6495 |   4.61723   4.61723  1.70e-07 |   9.68e-05  1.22e-10
+ 4.00   8 |  151.5428  221.3157 |  10.10066  10.10066  5.18e-07 |   4.60e-04  1.31e-10
+ 4.00  12 |  241.7529  353.6531 |  16.19921  16.19920  6.34e-07 |   1.10e-03  1.33e-10
+ 4.00  16 |  338.7135  496.1647 |  22.79339  22.79337  8.66e-07 |   2.10e-03  1.28e-10
+All 40 nonlinear BVPs verified! Max slope relative error = 8.66e-07
+Strict superadditivity sigma(n, lam) > n * sigma(1, lam) > n verified for all n>=2, lam>0.
+Small-alpha (1 + alpha/4 - alpha^2/8 + alpha^3/8) and large-alpha ((3/4) alpha^(1/3)) asymptotics verified.
+
+[2B] Open-String Dilaton + Radial Mode Wormhole (Correction of Alvey-Escudero 2009.03917):
+Fig. 3 benchmark (fa=1e17 GeV, lam=0.1, gs=0.2): f(0)=8.871e+18 GeV, R(0)=0.4285 M_Pl^-1, g_eff(0)=0.6080
+  True on-shell S_E = 4.7928 (S_bulk+GHY = 4.7928, diff = 5.56e-07)
+  Omitted-e^(la*phi) diagnostic S_no_geff = 20.1202 vs AE Fig. 4 fit = 20.5129
+    gs |   S(1e-6)   S(1e-9) | slope_BVP sig_exact   rel_err | AE_naive 1/gs
+  0.70 |   13.3761   20.4047 |   1.01748   1.01748  4.37e-08 |          1.43
+  0.20 |   14.5320   21.8324 |   1.05685   1.05685  2.94e-07 |          5.00
+  0.05 |   16.9703   25.1500 |   1.18414   1.18414  1.12e-07 |         20.00
+  0.01 |   23.1836   33.9870 |   1.56395   1.56395  3.28e-07 |        100.00
+Critical g_s for S_E > 190 at f_a=1e12 GeV (n=1, lam=1): g_s <= 1.365e-05 (vs AE claimed g_s < 0.1!)
+
+[2C] Minimal Discrete-Gauge Order N_min (d=n=N, N_DW=1, |theta_eff|<1.2e-10) Across 2026 Windows:
+Benchmark                                    | f_a [GeV] m_a [ueV] | N_EFT(mPl) N_EFT(MPl)  N_AE N_WH(1) N_WH(4) | N_EFT(pEDM)
+SN1987A model-indep floor (2607.12025)       |  7.17e+07  7.95e+04 |          9          9     5       4       4 |           9
+KSVZ NS cooling floor (2609.00620)           |  3.56e+08  1.60e+04 |          9          9     5       5       5 |          10
+Post-inf strings upper 180 ueV (2412.08699)  |  3.17e+10  1.80e+02 |         12         11     6       6       5 |          12
+Post-inf strings fiduc 55 ueV (2412.08699)   |  1.04e+11  5.48e+01 |         12         12     6       6       6 |          13
+Post-inf strings lower 40 ueV (2412.08699)   |  1.43e+11  3.99e+01 |         13         12     6       6       6 |          13
+Haloscope ADMX/CAPP 5 ueV (2504.07279)       |  1.14e+12  5.00e+00 |         14         13     7       7       6 |          15
+Pre-inf misalignment theta_0=pi/100          |  6.00e+12  9.50e-01 |         16         15     8       7       7 |          17
+GUT-scale string axion (DMRadio-GUT)         |  1.00e+16  5.70e-04 |         36         29    15      14      13 |          37
+
+==============================================================================
+THEOREM 3: NELSON-BARR EXACT SPECTRAL, HYPERBOLIC, YUKAWA & NO-GO BOUNDS
+==============================================================================
+Exact 3x3 Hermitian identity det(A+iB) = det(A) - b^T A b verified (20 random H): max err = 5.54e-15
+
+[d-mediation] (1 TeV PDG 2026 inputs):
+  Exact global infimum (ALL N_B>=1): r_min = min ||m_psi^-1 xi||_2 = 1.95675871
+    C_CKM = 0.75899774, mu_min = 0.65688236, 1 - mu_min = 0.34311764
+    N_B=1 rank-1 attainment verified: err_H = 3.41e-16, hyperbolic err = 8.78e-16
+  Hyperbolic real/imag floors (N_B=1): ||Re xi||/m_psi > 0.871205, ||Im xi||/m_psi > 0.871205
+  Bivector floor: ||Re xi ^ Im xi||/m_psi^2 >= 1.914452
+  Min VLQ CP mass fraction ||xi||/M_B >= 0.890457 (89.05%), dim-5 enhancement sqrt(1+r_min^2) = 2.197477
+  Min portal Yukawa norm (ALL N_B>=1): min ||Y_B||_F = 1.638708e-04 (ratio to y_3: 0.01184; analytic sqrt(2|H12 sin Phi|) = 1.639747e-04)
+
+[u-mediation] (1 TeV PDG 2026 inputs):
+  Exact global infimum (ALL N_B>=1): r_min = min ||m_psi^-1 xi||_2 = 20.63565861
+    C_CKM = 106.20818732, mu_min = 0.99532525, 1 - mu_min = 0.00467475
+    N_B=1 rank-1 attainment verified: err_H = 4.59e-11, hyperbolic err = 4.01e-16
+  Hyperbolic real/imag floors (N_B=1): ||Re xi||/m_psi > 10.305736, ||Im xi||/m_psi > 10.305736
+  Bivector floor: ||Re xi ^ Im xi||/m_psi^2 >= 212.915203
+  Min VLQ CP mass fraction ||xi||/M_B >= 0.998828 (99.88%), dim-5 enhancement sqrt(1+r_min^2) = 20.659874
+  Min portal Yukawa norm (ALL N_B>=1): min ||Y_B||_F = 1.287155e-03 (ratio to y_3: 0.00157; analytic sqrt(2|H12 sin Phi|) = 1.287734e-03)
+
+[3D] Universal N_B=1 Elementary-Scalar Nelson-Barr No-Go Bound (M_B = 1.5 TeV, c_thr = 1):
+Sector        theta_max | |k_eff*c5|_max (mPl_red) |k_eff*c5|_max (MPl_full) | |k_eff|_max (|c5|=1,mPl)
+d-mediation     1.2e-10 |                1.680e-03                 8.423e-03 |                1.356e-04
+d-mediation     3.6e-11 |                1.512e-04                 7.580e-04 |                1.351e-05
+d-mediation     1.0e-13 |                1.167e-09                 5.849e-09 |                2.200e-10
+u-mediation     1.2e-10 |                1.787e-04                 8.959e-04 |                1.760e-05
+u-mediation     3.6e-11 |                1.608e-05                 8.063e-05 |                1.797e-06
+u-mediation     1.0e-13 |                1.241e-10                 6.221e-10 |                4.053e-11
+
+==============================================================================
+THEOREM 4: GENERALIZED PARITY P TWO-LOOP GIM ENVELOPE & SEESAW NO-GO
+==============================================================================
+[4A] 4D-angular reduced 2-loop integral convergence check (96x72 vs 128x96 kink-free): |g_hi - g_lo| = 2.79e-12
+ mH_p/Mu |     g(1,1,1) g_inf(1,1,inf)  Delta_g_inf  GIM deriv g_p
+    0.10 |  -0.02718558    -0.08423101  -0.05704543    -0.04258283
+    0.50 |  -0.07150470    -0.39778641  -0.32628170    -0.16140434
+    1.00 |  -0.06453660    -0.51652205  -0.45198545    -0.16079492
+    2.00 |  -0.04001240    -0.49226332  -0.45225092    -0.10502940
+    5.00 |  -0.01276813    -0.29531524  -0.28254711    -0.03416300
+
+[4B] Cross-check against 2610.39697 Fig. 4 benchmark:
+  (Du=9, Dd=9):       theta_uud = -1.5937e-06, theta_ddu = -1.9074e-08
+  (Du=1e-2, Dd=1e-4): theta_uud = -3.0878e-12, theta_ddu = +3.3505e-11, total = +3.0417e-11
+
+[4C] Zero-New-CP-Phase (V'_U = I, V'_D = R_13(th) in SO(3), Degenerate M_u = v'=mH'):
+R_d=Md1/Md3 kappa_x_min | theta_P / (sin2th/2)       analytic | |th13|_max(23) |th13|_max(26) |th13|_max(pEDM)
+     1.0001      32.510 |        +4.728650e-11  +4.728650e-11 |      2.538e+00      7.613e-01        2.115e-03
+     1.0100      32.350 |        +4.726639e-09  +4.726639e-09 |      2.539e-02      7.616e-03        2.116e-05
+     1.1000      30.999 |        +4.699387e-08  +4.699387e-08 |      2.554e-03      7.661e-04        2.128e-06
+    10.0000      10.281 |        +1.164480e-06  +1.164480e-06 |      1.031e-04      3.092e-05        8.588e-08
+   100.0000       3.251 |        +1.324944e-06  +1.324944e-06 |      9.057e-05      2.717e-05        7.547e-08
+  1057.0175       1.000 |        +1.329139e-06  +1.329139e-06 |      9.028e-05      2.709e-05        7.524e-08
+
+Non-decoupling M_d^1 -> inf saturation (mH'=Mu=Md3=v', ZERO new CP phases):
+  1-3 real mixing: theta_P = +1.3292e-06 * (sin 2 th_13^D / 2) => |th_13^D| < 9.03e-05 (2023) / 2.71e-05 (Blum26) / 7.52e-08 (pEDM)
+  2-3 real mixing: theta_P = +6.7840e-08 * (sin 2 th_23^D / 2) => |th_23^D| < 1.77e-03 (2023) / 5.31e-04 (Blum26) / 1.47e-06 (pEDM)
+Exact Weyl singular-value universal-seesaw inequality M_max/M_min >= (m_3/m_1)/kappa_x^2 verified on 500 random realizations.
+Planck dim-5 Parity scale ceilings (|alpha|=1, theta<1.2e-10):
+  Global P: v' <= 2.49 TeV (mPl_red) / 12.50 TeV (MPl_full) vs LHC W' floor v' >= 18 TeV!
+  Gauged P: v' <= 2.92e+08 GeV (mPl_red)
+
+==============================================================================
+ALL FOUR THEOREMS AND QUANTITATIVE BOUNDS VERIFIED SUCCESSFULLY IN 3.30 s.
+==============================================================================

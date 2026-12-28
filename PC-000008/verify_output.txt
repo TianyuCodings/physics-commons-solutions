@@ -1,0 +1,45 @@
+=== Test 1: Kerr Bridge Time-Reversal Involution & Constraints ===
+  max |Psi_TR^* g_Kerr - g_Kerr|  = 0.000e+00
+  max |Phi_phi^* h_* - h_*|       = 0.000e+00
+  max |Phi_phi^* K_* + K_*|       = 0.000e+00
+  max |Hamiltonian constraint|    = 2.168e-10
+  max |Momentum constraint|       = 1.130e-09
+  Kruskal slice fix / normal flip = 0.000e+00 / 0.000e+00
+
+=== Test 2: General Double-Null Frame, Reduced Hamiltonian, & N-Node Holonomy ===
+  max rel err |det(G_F) + (a/rT)^2 det(gamma)| = 3.236e-16
+  mass-shell |g^-1(pi,pi) + 1| = 8.882e-16, Hamilton-vs-geodesic err = 1.569e-15
+  Exact rational Lagrange weight identity verified for N_int in {1, 2, 3, 5, 9, 17} (0 exact error)
+  ||H(l)-I|| log-log slope (expect 2.000 since C_1=0) = 2.00002
+  N_int=1: rel err(l=0.04)=8.412e-03, rel err(l=0.02)=4.198e-03, order=1.00 (expect >= 1)
+  N_int=2: rel err(l=0.04)=2.962e-04, rel err(l=0.02)=7.338e-05, order=2.01 (expect >= 2)
+  N_int=3: rel err(l=0.04)=5.730e-06, rel err(l=0.02)=6.612e-07, order=3.12 (expect >= 3)
+  D_exact block symmetry |D_12 - D_21| = 1.305e-14
+
+=== Test 3: Theorem A (All s > 1) & Theorem B (Orlicz L(log L)^alpha) Exponents ===
+  s=1.01: theta=0.00990, A_T=r^0.00495, exc=r^0.00063, hol17=r^0.00804, rem17=r^0.01980, min2(hol=0.00557, rem=0.00743)
+  s=1.50: theta=0.33333, A_T=r^0.16667, exc=r^0.03125, hol17=r^0.27083, rem17=r^0.66667, min2(hol=0.18750, rem=0.25000)
+  s=2.00: theta=0.50000, A_T=r^0.25000, exc=r^0.06250, hol17=r^0.40625, rem17=r^1.00000, min2(hol=0.28125, rem=0.37500)
+  min Phi''(t) over alpha in [0.1, 16.5], t in [0, 1e8] = 6.910e-11 (> 0)
+  Gurriaran (N0>=70, N_int=4, q=6, alpha=7.6): effective holonomy decay T^-6.0800 << T^-6.0 (margin=0.0800)
+  Gurriaran (smooth, N_int=20, q=6, alpha=6.4): effective holonomy decay T^-6.0952 << T^-6.0 (margin=0.0952)
+  DLO-Gautam (k<=4, N_int=2, q=8, alpha=12.5): effective holonomy decay T^-8.3333 << T^-8.0 (margin=0.3333)
+  RNV (p0=2.5, N_int=10, q=3.5, alpha=4.0): effective holonomy decay T^-3.6364 << T^-3.5 (margin=0.1364)
+
+=== Test 4: Gurriaran A_m(r_-), RNV Exact ODE, & EMSF 1+1D PDE ===
+  Gurriaran A_m(r_-) factorization err = 1.897e-15, min |A_{m!=0}(r_-)| = 0.06660
+  Paley-Zygmund min period fraction (1000 trials) = 0.4573 (bound >= 0.1500)
+  min_{S^2} (cos^8(th/2) + sin^8(th/2)) = 0.125000 (exact 1/8 = 0.125000)
+  RNV rel err |r(r_vv - (log a)_v r_v) + varpi'(v)| = 8.710e-08
+  RNV max |d_v^4 r| = 1.109e-07, max |d_v^4 log(a/e^{-kap_m v})| = 1.390e-05
+  EMSF rel err |D_geom + r^2 (d_v phi)^2|     = 6.874e-04
+  EMSF min monotonicity (r phi_v)/(r phi_v)_0 = 1.000160 (>= 1.0)
+  EMSF late d_v log(Omega^2) = -1.320293 vs -2 kap_- = -1.320295
+  EMSF max |d_v^4 r| = 1.484e-04, max |d_v^4 log(Omega^2 e^{2 kap_- v})| = 1.306e-03
+  EMSF max corner momentum rate d_v log p_1  = -1.319542 (<= -kap_- = -0.660148)
+
+=== Test 5: Cameron-Sbierski (2609.05167 Sec. 3.3) Corner-Extension Diagnostic ===
+  s=2.0, beta=0.65: W^{1,s} exps=(-0.143, -0.286) > -1; 1-beta=0.350 < theta=0.500; dq/dtau(|v|=1e-12)=2.21e+07; max g_qq(|v|=1e-12)=2.67e-03
+  s=1.5, beta=0.72: W^{1,s} exps=(1.071, 0.857) > -1; 1-beta=0.280 < theta=0.333; dq/dtau(|v|=1e-12)=1.22e+08; max g_qq(|v|=1e-12)=9.64e-05
+
+ALL 5 VERIFICATION SUITES PASSED in 4.86s.

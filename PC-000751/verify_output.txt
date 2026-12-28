@@ -1,0 +1,129 @@
+====================================================================================
+PART 1: EXACT EXPANDING-BOX RMHD PDE IDENTITIES (MACHINE-PRECISION VERIFICATION)
+====================================================================================
+  [PASS] Instantaneous PDE identities (dEp=-Er/2, dEc=0, dAnas) : 8.09e-15, 3.82e-17, 1.92e-16
+  [PASS] IFRK4 inviscid cross-helicity & quadrature balances    : 7.27e-11, 1.59e-03, 9.56e-04
+  [PASS] Bloch-sphere identity max rel err (all k)         : 2.547e-16
+  [PASS] Ideal NL conservation (Ep, Em, Anastrophy)        : 8.67e-19, 0.00e+00, 3.61e-18
+  [PASS] Zero net nonlinear flux |Pi+(kmax)|, |Pi-(kmax)|  : 1.16e-16, 6.13e-16
+  [PASS] Exact 2D-lag Expanding-RMHD KHM law (1024 lags)   : 3.273e-14
+
+====================================================================================
+PART 2: EXACT TWO-LORENTZIAN ANOMALOUS FRACTION & PARKER-SPIRAL REFLECTION THEOREM
+====================================================================================
+  Two-Lorentzian [Weak RDT (Gm<<D, Gs<<Gm) ]: f_anom=0.909726, quad_err=1.19e-12
+  Two-Lorentzian [Crit-bal high sig_c      ]: f_anom=0.751921, quad_err=1.49e-12
+  Two-Lorentzian [Strong RDT outer         ]: f_anom=0.899955, quad_err=3.52e-09
+  Two-Lorentzian [Balanced symmetry (Gs=Gm)]: f_anom=0.500000, quad_err=1.36e-11
+  Two-Lorentzian [Moderate imbalanced      ]: f_anom=0.841757, quad_err=3.83e-14
+  Parker-Spiral Transverse Reflection Tensor T_perp(Phi) = diag(cos(2*Phi), 1):
+    Phi= 0.0 deg: lam_N=+1.000, lam_T=+1.000, kappa_r=1.0000, kappa_2=1.0000, |sig_th_refl|=1.0000
+    Phi=15.0 deg: lam_N=+1.000, lam_T=+0.866, kappa_r=0.9330, kappa_2=0.8750, |sig_th_refl|=0.9974
+    Phi=30.0 deg: lam_N=+1.000, lam_T=+0.500, kappa_r=0.7500, kappa_2=0.6250, |sig_th_refl|=0.9487
+    Phi=45.0 deg: lam_N=+1.000, lam_T=+0.000, kappa_r=0.5000, kappa_2=0.5000, |sig_th_refl|=0.7071
+    Phi=60.0 deg: lam_N=+1.000, lam_T=-0.500, kappa_r=0.2500, kappa_2=0.6250, |sig_th_refl|=0.3162
+  [PASS] Two-Lorentzian closed form & Parker-spiral transverse reflection theorem verified.
+
+====================================================================================
+PART 3: 5-RUN CONTROLLED 3D PSEUDO-SPECTRAL EXPANDING-BOX RMHD DNS SUITE
+====================================================================================
+  [DNS-1 RDT_Full] (48x48x16, steps=1590, wall=11.85s) | end a=18.17, Ep=6.47e+01, Em=4.11e+00, Em_2D=3.89e+00, sig_c=0.880, sig_r=-0.180
+    a= 1.73 (sig_c=0.998, sig_r=-0.019) | fE(cl=0.052,an=0.606,2D=0.342) | Spec(cl=+0.009,an=+0.664,2D=+0.327,Pi+=1.42e+01) | Yag(cl=+0.024,an=+0.693,2D=+0.282) | fLRI=0.117
+           Slopes (K=5-11): a+=-5.27, a-=-1.40, a_b=-5.15, a_u=-5.36, a_|Er|=-3.49
+    a= 4.26 (sig_c=0.991, sig_r=-0.042) | fE(cl=0.011,an=0.367,2D=0.622) | Spec(cl=+0.017,an=+0.377,2D=+0.607,Pi+=2.28e+01) | Yag(cl=+0.016,an=+0.373,2D=+0.612) | fLRI=0.190
+           Slopes (K=5-11): a+=-3.10, a-=-1.38, a_b=-3.06, a_u=-3.11, a_|Er|=-2.59
+    a=12.81 (sig_c=0.928, sig_r=-0.128) | fE(cl=0.007,an=0.084,2D=0.908) | Spec(cl=+0.013,an=+0.114,2D=+0.874,Pi+=1.87e+01) | Yag(cl=+0.009,an=+0.105,2D=+0.886) | fLRI=0.140
+           Slopes (K=5-11): a+=-1.56, a-=-1.93, a_b=-1.63, a_u=-1.49, a_|Er|=-2.30
+  [DNS-2 RDT_No2D] (48x48x16, steps=1654, wall=12.08s) | end a=18.17, Ep=9.97e+01, Em=2.20e-02, Em_2D=0.00e+00, sig_c=1.000, sig_r=-0.001
+    a= 1.73 (sig_c=0.999, sig_r=-0.009) | fE(cl=0.148,an=0.852,2D=0.000) | Spec(cl=+0.017,an=+0.983,2D=+0.000,Pi+=7.02e+00) | Yag(cl=+0.018,an=+0.982,2D=+0.000) | fLRI=0.152
+           Slopes (K=5-11): a+=-6.44, a-=-1.63, a_b=-6.29, a_u=-6.56, a_|Er|=-3.64
+    a= 4.26 (sig_c=0.999, sig_r=-0.005) | fE(cl=0.086,an=0.914,2D=0.000) | Spec(cl=+0.020,an=+0.980,2D=+0.000,Pi+=3.98e+00) | Yag(cl=+0.002,an=+0.998,2D=+0.000) | fLRI=0.295
+           Slopes (K=5-11): a+=-5.74, a-=-0.71, a_b=-5.62, a_u=-5.83, a_|Er|=-2.16
+    a=12.81 (sig_c=0.999, sig_r=-0.002) | fE(cl=0.108,an=0.892,2D=0.000) | Spec(cl=+0.045,an=+0.955,2D=+0.000,Pi+=1.48e+00) | Yag(cl=+0.070,an=+0.930,2D=+0.000) | fLRI=0.491
+           Slopes (K=5-11): a+=-6.21, a-=-1.53, a_b=-6.16, a_u=-6.25, a_|Er|=57.40
+  [DNS-3 Homog_Yang] (32x32x16, steps=477, wall=1.59s) | end a=1.73, Ep=1.68e+02, Em=1.21e+00, Em_2D=8.64e-02, sig_c=0.986, sig_r=-0.004
+    a= 1.28 (sig_c=0.960, sig_r=-0.025) | fE(cl=0.859,an=0.074,2D=0.067) | Spec(cl=+0.039,an=+0.347,2D=+0.615,Pi+=6.39e+00) | Yag(cl=+1.923,an=-0.173,2D=-0.750) | fLRI=0.003
+  [DNS-4 RDT_Weak] (32x32x16, steps=241, wall=0.87s) | end a=6.05, Ep=7.24e-01, Em=5.01e-03, Em_2D=1.24e-03, sig_c=0.986, sig_r=0.004
+    a= 1.82 (sig_c=0.991, sig_r=0.006) | fE(cl=0.932,an=0.030,2D=0.038) | Spec(cl=-0.618,an=+0.440,2D=+1.178,Pi+=3.40e-04) | Yag(cl=+1.736,an=-0.088,2D=-0.648) | fLRI=-0.080
+    a= 4.26 (sig_c=0.989, sig_r=-0.038) | fE(cl=0.802,an=0.027,2D=0.171) | Spec(cl=-1.043,an=+0.291,2D=+1.751,Pi+=6.78e-04) | Yag(cl=-2.461,an=+0.532,2D=+2.928) | fLRI=0.618
+  [DNS-5 Band_S0_Test] (32x32x24, Delta_box=0.40, kz>=2 IC, steps=828, wall=3.73s) | a=12.18, sig_c=0.485, sig_r=-0.578
+    Em_kz0=4.090e+00, Em_kz1=3.894e+00 (kz1/kz0=0.95x), Em_prop=1.568e+01 | fPi_kz0=+0.203, fPi_kz1=+0.168, fPi_S0=+0.371
+  [PASS] Causal S_0 removal ratio: Em(Full)/Em(No2D) = 187.2x, Pi+(Full)/Pi+(No2D) = 12.7x
+  [PASS] Homogeneous transfer efficiency per unit E^-: anom/cl = 104.3x, 2D/cl = 204.2x
+  [PASS] All 5 controlled 3D Expanding-RMHD DNS assertions verified.
+
+====================================================================================
+PART 4: CLOSED MULTI-CHANNEL EXPANDING-WIND SPECTRAL TRANSPORT (0.06 -> 1.00 AU)
+====================================================================================
+
+  --- Slow_Alfvenic_PSP_E1 (U=360 km/s, wall=0.54s, dEc_err=2.78e-16) ---
+  r[AU]   Phi  sig_c   sig_r     a+     a-    a_B    a_v   a_Er |  f_cl  f_an  f_2D |   eps[SI] Lm/Lp
+   0.06   4.1  0.880  -0.103  -1.66  -1.28  -1.65  -1.60  -1.98 | 0.079 0.913 0.008 |  3.51e+05  2.50
+   0.09   6.1  0.877  -0.090  -1.69  -1.26  -1.69  -1.67  -1.95 | 0.025 0.372 0.603 |  5.55e+05  3.96
+   0.17  11.4  0.785  -0.125  -1.67  -1.30  -1.67  -1.64  -1.95 | 0.026 0.314 0.661 |  4.48e+04  3.42
+   0.27  17.6  0.692  -0.176  -1.66  -1.33  -1.66  -1.62  -1.93 | 0.027 0.265 0.709 |  9.42e+03  2.88
+   0.47  29.4  0.558  -0.269  -1.65  -1.36  -1.65  -1.60  -1.89 | 0.024 0.203 0.773 |  1.65e+03  2.31
+   1.00  50.0  0.384  -0.405  -1.64  -1.44  -1.64  -1.58  -1.85 | 0.019 0.116 0.865 |  2.79e+02  1.78
+  Radial fits: |z+|^2~r^-1.51, |z-|^2~r^-0.74, F_A~r^-3.51, eps~r^-2.98, f_b~r^-0.95
+
+  --- Fast_Alfvenic_Q4 (U=650 km/s, wall=0.61s, dEc_err=8.74e-16) ---
+  r[AU]   Phi  sig_c   sig_r     a+     a-    a_B    a_v   a_Er |  f_cl  f_an  f_2D |   eps[SI] Lm/Lp
+   0.06   2.3  0.930  -0.078  -1.66  -1.28  -1.65  -1.62  -1.98 | 0.062 0.933 0.005 |  7.84e+05  2.45
+   0.09   3.4  0.945  -0.055  -1.68  -1.26  -1.69  -1.68  -1.98 | 0.016 0.465 0.519 |  1.11e+06  4.82
+   0.17   6.3  0.905  -0.069  -1.66  -1.28  -1.66  -1.65  -1.98 | 0.017 0.427 0.556 |  9.28e+04  4.27
+   0.27  10.0  0.860  -0.091  -1.65  -1.30  -1.65  -1.63  -1.96 | 0.020 0.384 0.597 |  1.91e+04  3.65
+   0.47  17.4  0.782  -0.141  -1.64  -1.32  -1.65  -1.62  -1.93 | 0.020 0.316 0.664 |  3.19e+03  3.00
+   1.00  33.4  0.643  -0.251  -1.66  -1.36  -1.66  -1.63  -1.87 | 0.016 0.199 0.785 |  4.79e+02  2.33
+  Radial fits: |z+|^2~r^-1.57, |z-|^2~r^-0.73, F_A~r^-3.57, eps~r^-3.09, f_b~r^-0.96
+
+  --- Very_Slow_Wind_Q1 (U=300 km/s, wall=0.54s, dEc_err=3.33e-16) ---
+  r[AU]   Phi  sig_c   sig_r     a+     a-    a_B    a_v   a_Er |  f_cl  f_an  f_2D |   eps[SI] Lm/Lp
+   0.06   4.9  0.760  -0.148  -1.68  -1.31  -1.65  -1.59  -2.01 | 0.105 0.877 0.018 |  2.27e+05  2.63
+   0.09   7.3  0.656  -0.181  -1.67  -1.28  -1.65  -1.60  -1.89 | 0.040 0.262 0.698 |  3.46e+05  3.11
+   0.17  13.5  0.404  -0.309  -1.65  -1.35  -1.63  -1.56  -1.88 | 0.038 0.181 0.781 |  2.50e+04  2.32
+   0.27  20.9  0.238  -0.432  -1.64  -1.41  -1.63  -1.52  -1.87 | 0.036 0.128 0.836 |  5.24e+03  1.82
+   0.47  34.1  0.097  -0.567  -1.63  -1.48  -1.64  -1.47  -1.88 | 0.030 0.074 0.896 |  9.68e+02  1.44
+   1.00  55.0  0.001  -0.658  -1.63  -1.54  -1.67  -1.43  -1.90 | 0.021 0.032 0.946 |  1.85e+02  1.21
+  Radial fits: |z+|^2~r^-1.21, |z-|^2~r^-0.70, F_A~r^-3.21, eps~r^-2.89, f_b~r^-0.99
+
+  --- Radial_NoParker_Ctrl (U=360 km/s, wall=0.53s, dEc_err=1.73e-16) ---
+  r[AU]   Phi  sig_c   sig_r     a+     a-    a_B    a_v   a_Er |  f_cl  f_an  f_2D |   eps[SI] Lm/Lp
+   0.06   0.0  0.880  -0.103  -1.66  -1.28  -1.65  -1.60  -1.98 | 0.079 0.913 0.008 |  3.51e+05  2.50
+   0.09   0.0  0.877  -0.091  -1.69  -1.26  -1.69  -1.67  -1.95 | 0.025 0.372 0.603 |  5.56e+05  3.95
+   0.17   0.0  0.782  -0.129  -1.67  -1.30  -1.67  -1.64  -1.95 | 0.026 0.313 0.661 |  4.52e+04  3.39
+   0.27   0.0  0.683  -0.187  -1.66  -1.33  -1.66  -1.62  -1.94 | 0.028 0.262 0.710 |  9.59e+03  2.82
+   0.47   0.0  0.529  -0.305  -1.65  -1.37  -1.65  -1.59  -1.91 | 0.027 0.195 0.778 |  1.68e+03  2.19
+   1.00   0.0  0.311  -0.515  -1.63  -1.46  -1.65  -1.55  -1.87 | 0.022 0.106 0.871 |  2.26e+02  1.59
+  Radial fits: |z+|^2~r^-1.47, |z-|^2~r^-0.62, F_A~r^-3.47, eps~r^-3.03, f_b~r^-0.95
+
+  --- Parameter Sensitivity Check (+-20% on c_3W and c_fwd_p, Slow PSP E1) ---
+    c_3W -20% (0.24)  : 1AU sig_c=0.402, sig_r=-0.389, f_2D=0.845, F_A~r^-3.49, eps~r^-2.96
+    c_3W +20% (0.36)  : 1AU sig_c=0.367, sig_r=-0.420, f_2D=0.880, F_A~r^-3.49, eps~r^-2.95
+    c_fwd -20% (1.16) : 1AU sig_c=0.547, sig_r=-0.306, f_2D=0.827, F_A~r^-3.45, eps~r^-2.87
+    c_fwd +20% (1.74) : 1AU sig_c=0.241, sig_r=-0.486, f_2D=0.896, F_A~r^-3.49, eps~r^-3.03
+
+====================================================================================
+PART 5: MULTI-SPACECRAFT VALIDATION SUMMARY & FALSIFIABLE PREDICTIONS
+====================================================================================
+  Observable                           | Model (Slow / Fast)    | Published Multi-Spacecraft Benchmark
+  ----------------------------------------------------------------------------------------------
+  Alfvenic flux F_A slope (0.17-0.82)  |  -3.51 /  -3.57        | -3.52 +- 0.12 (Chen+2020)
+  Outward |z+|^2 slope (0.17-0.82 AU)  |  -1.51 /  -1.57        | -1.72 +- 0.12 (Chen+2020)
+  Inward |z-|^2 slope (0.17-0.82 AU)   |  -0.74 /  -0.73        | -0.51 +- 0.11 (Chen+2020)
+  Cascade rate eps slope (0.17-0.82)   |  -2.98 /  -3.09        | ~ -3.0 (Bandyopadhyay+2020)
+  Break freq f_b slope (17-46 Rs)      |  -0.95 /  -0.96        | -1.04 (Davis+2023)
+  Cross-helicity sig_c (0.17->1.0 AU)  | 0.78->0.38 / 0.90->0.64   | 0.80->0.30 Slow; high Fast (Chen20/Sioulas25)
+  Residual energy sig_r (0.17->1.0AU)  | -0.13->-0.40 / -0.07->-0.25 | -0.15->-0.3..-0.65 (Sioulas23/25, Chen13)
+  Residual slope a_|Er| (0.17->1.0AU)  | -1.95->-1.85 / -1.98->-1.87 | -1.9 to -2.0 (Chen13, Shi23)
+  Elsasser bifurcation a+/a- (0.17AU)  | -1.67/-1.30  / -1.66/-1.28  | -1.60/-1.05..-1.30 (Yang23, Shi21)
+  Parker vs Radial 1AU sig_r & eps     | -0.405 vs -0.515 (1.23x) | Moderated |sig_r|, sustained eps (Abbas+25)
+
+  Falsifiable Parker-Spiral Polarization Prediction (lam_T = cos(2*Phi) = 0 at Phi = 45 deg):
+    Very Slow Q1           (U=300 km/s): sign-flip radius r_cross = 0.700 AU (150.5 Rs)
+    Slow Alfvenic PSP E1   (U=360 km/s): sign-flip radius r_cross = 0.840 AU (180.6 Rs)
+    Fast Alfvenic Q4       (U=650 km/s): sign-flip radius r_cross = 1.517 AU (326.1 Rs)
+  [PASS] All Part 4 & Part 5 multi-spacecraft benchmarks and predictions verified.
+
+====================================================================================
+ALL VERIFICATION CHECKS PASSED | CPU time: 34.76 s | Wall time: 34.77 s
+====================================================================================

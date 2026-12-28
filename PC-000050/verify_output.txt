@@ -1,0 +1,101 @@
+==============================================================================
+PILLAR 1: STRATIFIED NSSL MRI STABILITY BOUNDARY & 3D ENERGY-STABILITY THEOREM
+==============================================================================
+[1A] Ideal (nu=eta=0, kz->0) critical poloidal field (N=64, PC):
+     Vasil+24 cubic Omega(r): B_max = 1070.2160 G  (published: 1070 G)
+     Actual HMI equatorial:   B_max = 972.3348 G  (-9.15%)
+
+[1B] Exact Global Linear Viscous-Resistive MRI Stability Cliff eta_c (N=24):
+     Vasil cubic, PC, Pm=1.0          | eta_c = 4.5200e+11 cm^2/s | Rm_c =  46.19 | (B1= 495.9G, kz=25.7)
+     Vasil cubic, PC, Pm=0.5          | eta_c = 4.7300e+11 cm^2/s | Rm_c =  44.14 | (B1= 504.9G, kz=25.7)
+     Vasil cubic, PC, Pm=0.1          | eta_c = 4.9725e+11 cm^2/s | Rm_c =  41.99 | (B1= 514.3G, kz=25.5)
+     Vasil cubic, PC, Pm=0.01         | eta_c = 5.0500e+11 cm^2/s | Rm_c =  41.35 | (B1= 517.9G, kz=25.4)
+     Vasil cubic, PC, Pm=2.0          | eta_c = 4.2359e+11 cm^2/s | Rm_c =  49.29 | (B1= 484.7G, kz=25.4)
+     Vasil cubic, PC, Pm=10.0         | eta_c = 3.2619e+11 cm^2/s | Rm_c =  64.01 | (B1= 438.4G, kz=23.6)
+     Vasil cubic, Vacuum, Pm=1.0      | eta_c = 7.7195e+11 cm^2/s | Rm_c =  27.05 | (B1= 800.2G, kz=16.0)
+     Vasil cubic, Vacuum, Pm=0.1      | eta_c = 9.9812e+11 cm^2/s | Rm_c =  20.92 | (B1= 836.0G, kz=14.6)
+     Vasil cubic, Open-top, Pm=1.0    | eta_c = 1.0499e+12 cm^2/s | Rm_c =  19.89 | (B1= 946.0G, kz=15.7)
+     Vasil cubic, Open-top, Pm=0.1    | eta_c = 1.4280e+12 cm^2/s | Rm_c =  14.62 | (B1= 981.2G, kz=15.0)
+     HMI exact,   PC, Pm=1.0          | eta_c = 4.5608e+11 cm^2/s | Rm_c =  45.78 | (B1= 451.0G, kz=29.2)
+     HMI exact,   Vacuum, Pm=1.0      | eta_c = 7.5144e+11 cm^2/s | Rm_c =  27.79 | (B1= 759.4G, kz=17.0)
+     HMI exact,   Open-top, Pm=1.0    | eta_c = 1.0221e+12 cm^2/s | Rm_c =  20.43 | (B1= 912.1G, kz=16.2)
+     Vasil B0=const, PC, Pm=1.0       | eta_c = 4.6108e+11 cm^2/s | Rm_c =  45.28 | (B1= 489.5G, kz=25.6)
+     HMI ext [0.89,0.995], PC, Pm=1   | eta_c = 5.2815e+11 cm^2/s | Rm_c =  39.53 | (B1= 487.0G, kz=27.7)
+     Vasil MLT eta(r), PC, Pm=1.0     | eta_c = 5.5370e+11 cm^2/s | Rm_c =  37.71 | (B1= 457.4G, kz=26.5)
+     Vasil fiducial B1=225G, PC       | eta_c = 3.4686e+11 cm^2/s | Rm_c =  60.20 | (B1= 225.0G, kz=29.9)
+     Vasil fiducial B1=225G, Vac      | eta_c = 4.0953e+11 cm^2/s | Rm_c =  50.98 | (B1= 225.0G, kz=28.4)
+     Vasil fiducial B1=225G, Open     | eta_c = 4.9059e+11 cm^2/s | Rm_c =  42.56 | (B1= 225.0G, kz=25.7)
+     Solar B1=100G, PC, Pm=1.0        | eta_c = 2.0793e+11 cm^2/s | Rm_c = 100.42 | (B1= 100.0G, kz=29.6)
+     Solar B1=10G (obs Phi), PC       | eta_c = 2.9036e+10 cm^2/s | Rm_c = 719.10 | (B1=  10.0G, kz=26.2)
+     Inviscid limit (Pm=1e-4): PC=5.0441e+11, Vac=1.1429e+12, Open=1.7239e+12 cm^2/s
+
+[1C] Chebyshev Spectral Convergence Verification (N = 24, 32, 40, 48):
+     N=24: PC=4.52001139e+11 | Vac=7.71951703e+11 | Open=1.04986536e+12
+     N=32: PC=4.52001323e+11 | Vac=7.71952036e+11 | Open=1.04986534e+12
+     N=40: PC=4.52001327e+11 | Vac=7.71952045e+11 | Open=1.04986534e+12
+     N=48: PC=4.52001328e+11 | Vac=7.71952045e+11 | Open=1.04986534e+12
+     Max relative difference N=24 vs N=48: 4.433e-07
+
+[1D] Overstability Check at eta = 1.03 * eta_c (Pm=1.0, full B1 x kz grid):
+     bc=pc         (1.03*eta_c=4.656e+11): max Re(lam)/Om0 = -6.6115e-04 (< 0 verified)
+     bc=vacuum_top (1.03*eta_c=7.951e+11): max Re(lam)/Om0 = -1.5153e-03 (< 0 verified)
+     bc=open_top   (1.03*eta_c=1.081e+12): max Re(lam)/Om0 = -2.4994e-03 (< 0 verified)
+
+[1E] Rigorous 3D Nonlinear Energy-Stability Bounds (all m >= 0, all kz >= 0, all B0):
+     Vasil cubic | bc=pc         | nu_E = 5.0472e+11 (m=0,kz=32.0) | eta_E = 1.1216e+12 (m=0,kz=0.5)
+     Vasil cubic | bc=vacuum_top | nu_E = 5.0472e+11 (m=0,kz=32.0) | eta_E = 1.1955e+12 (m=0,kz=12.0)
+     Vasil cubic | bc=open_top   | nu_E = 5.0472e+11 (m=0,kz=32.0) | eta_E = 1.7985e+12 (m=0,kz=12.0)
+     HMI exact   | bc=pc         | nu_E = 5.1369e+11 (m=0,kz=32.0) | eta_E = 1.0729e+12 (m=0,kz=0.5)
+     HMI exact   | bc=vacuum_top | nu_E = 5.1369e+11 (m=0,kz=32.0) | eta_E = 1.1924e+12 (m=0,kz=12.0)
+     HMI exact   | bc=open_top   | nu_E = 5.1369e+11 (m=0,kz=32.0) | eta_E = 1.7951e+12 (m=0,kz=12.0)
+
+==============================================================================
+PILLAR 2: STOKES'-THEOREM TOROIDAL FLUX BUDGET & NON-EQUILIBRIUM OMEGA-EFFECT
+==============================================================================
+[2A] HMI rotation jumps: NSSL eq [0.89,0.99]=10.68 nHz, [0.89,1.00]=15.66 nHz, surface eq-pole=194.96 nHz, r=0.89 eq-pole=137.37 nHz
+     Strict NSSL-confined ceiling (Phi_loop = 1e22 Mx, 3.501 yr eff. half-cycle):
+       [0.89, 0.99] R_sun: |dPhi/dt| <= 1.068e+14 Mx/s => Phi_tor <= 1.180e+22 Mx
+       [0.89, 1.00] R_sun: |dPhi/dt| <= 1.566e+14 Mx/s => Phi_tor <= 1.731e+22 Mx
+       Full CZ [Dipole (cos th)     ]: |dPhi/dt| = 5.547e+14 Mx/s => Phi_tor = 6.129e+22 Mx (CZ/NSSL_99 = 5.19x)
+       Full CZ [Polar cap (cos^7 th)]: |dPhi/dt| = 1.008e+15 Mx/s => Phi_tor = 1.113e+23 Mx (CZ/NSSL_99 = 9.43x)
+       Full CZ [Cap >=60 deg (step) ]: |dPhi/dt| = 1.105e+15 Mx/s => Phi_tor = 1.221e+23 Mx (CZ/NSSL_99 = 10.34x)
+
+[2B] Vasil+24 background field B0=90 G audit:
+     Bottom poloidal flux Phi_bot(0.89 R_sun) = 6.1643e+23 Mx (61.6x observed 1e22 Mx)
+     [HMI 2D (Larson & Schou 2018)]:
+       Stokes bottom=+3.5053e+16, eq=-2.5861e+14, sum=+3.4794e+16 Mx/s | 2D vol=+3.4795e+16 Mx/s (rel err=1.33e-05)
+       |bottom_lat / eq_rad| = 135.5x | B0_RMS = 176.83 G | 3.5yr net flux = 3.845e+24 Mx
+       RMS |dBphi/dt| = 5.94 G/day (rad=0.44, lat=5.88) | peak=9.94 G/day
+       Non-equilibrium Omega-winding time: tau_RMS = 29.8 d, tau_min = 17.8 d (< Vasil t_e = 60 d fast, 600 d slow)
+     [Vasil+24 analytic Omega(r,th)]:
+       Stokes bottom=+3.4997e+16, eq=-3.1905e+14, sum=+3.4678e+16 Mx/s | 2D vol=+3.4678e+16 Mx/s (rel err=8.50e-06)
+       |bottom_lat / eq_rad| = 109.7x | B0_RMS = 176.83 G | 3.5yr net flux = 3.832e+24 Mx
+       RMS |dBphi/dt| = 5.64 G/day (rad=0.37, lat=5.69) | peak=9.16 G/day
+       Non-equilibrium Omega-winding time: tau_RMS = 31.3 d, tau_min = 19.3 d (< Vasil t_e = 60 d fast, 600 d slow)
+
+==============================================================================
+PILLAR 3: RESOLUTION OF 9-SIGMA MHD ROSSBY DISCREPANCY (arXiv:2612.22887 TABLE 1)
+==============================================================================
+[3A] Baseline reproduction (dOm=0, r=R_sun): slow vA=1988.4 cm/s (pub: 1988+/-96), Table-1 fast vA=573.3 cm/s
+     Model-S density at 0.98 R_sun: rho=1.44340e-03 g/cm^3 => B(416)=56.0 G (pub: 56 G), B(1988)=267.7 G (pub: ~270 G)
+
+[3B] Exact Paired Invariants (s=17..29, N=11):
+     Positive dOm modes: 11/11 (range [+0.67, +2.10] nHz, weighted mean = +1.329 nHz)
+     Doppler-invariant vA(0.98 R_sun): range [960.9, 1683.8] cm/s, weighted mean = 1295.9 cm/s
+     Spearman(s, vA_diff) = +0.727 (p = 0.0112, monotonic rise across NSSL stratification)
+
+[3C] Joint Fits on Full Table 1 (30 modes, formal uncertainties):
+     Model 0 (dOm=0):        vA=1295.9 cm/s | chi2=3903.6 (red=134.61)
+     Model 1 (+const dOm):   vA=1278.6+/-64.4 cm/s, dOm=+1.523+/-0.143 nHz (10.6 sigma) | chi2=775.1 (red=27.68, dchi2=3128.5)
+     Doppler velocity shift: v_Dop = 2*pi*r*dOm = 652.5 cm/s => vA+v_Dop=1931, vA-v_Dop=626 cm/s (explains 1988 vs 573 cm/s!)
+     Implied B_phi(0.98 R_sun) = 172.2 +/- 8.7 G
+     Model 2 (HMI, 453.1 nHz ): vA=1277.8+/-61.1 cm/s, r_eff=0.9952+/-0.0002 R_sun (d=3.3 Mm), B_phi=46.2 G | chi2=676.2 (dchi2=3227.3)
+     Model 2 (HMI, 456.03 nHz): vA=1267.1+/-60.8 cm/s, r_eff=0.9885+/-0.0003 R_sun (d=8.0 Mm), B_phi=95.8 G | chi2=675.6 (dchi2=3228.0)
+
+[3D] With 2-yr Native Bin-Resolution Floor sigma_sys = 1/(2 yr) = 15.84 nHz:
+     Full 30 modes:   Model 0 chi2=182.98 (red=6.31) -> Model 1 chi2=48.50 (red=1.73), dOm=+1.516+/-0.131 nHz (11.6 sigma)
+     Paired (22 modes): Model 1 chi2=20.73 (red=1.04) -> Model 3 (vA~s^beta) chi2=15.97 (red=0.84), vA22=1275.0 cm/s, beta=+0.741 (n=3/2 polytrope theory: +0.750)
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 84.82 s.
+==============================================================================

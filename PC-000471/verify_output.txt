@@ -1,0 +1,132 @@
+==============================================================================
+PILLAR 1: Charged-Defect Lorentz Skew Scattering (arXiv:2106.13889)
+==============================================================================
+[Baseline] Exact 2x2 Mie vs FM Eqs.(10)-(11) at ka=0.05:
+  Elastic optical theorem |C0|^2 + Re C0 = 6.62e-25
+  Im(C0) rel diff = 0.049%,  Re(C0) rel diff = 0.046%
+[Baseline] FM Eqs.(18)-(19) at T=15 K, B=15 T, 1% contrast, eta2*om_th/lam1=1e-2 (x_peak=3.83):
+  omega_c(O^2-) = 1.8092e+08 rad/s,  Lambda_om (Eq.18) = -1.3530e-02
+  kappa_H / kappa_L (Eq.19) = -4.5102e-03 (paper: ~ -1e-3)
+[Audit] FM Omissions at T=15 K, B=15 T, a=2 A, 1% contrast:
+  Eq.(17) vs Eq.(18) algebra ratio = 2/3 exactly (Eq.18 omits factor 2/3)
+  Implicit total charge Q = rho2 * V_sp * om_c / B = 17.66 e (vs 2e for O^2-)
+  Omitted viscous absorption sigma_abs / sigma_scat = 1.001e+04x (x=3.83) / 5.539e+05x (x=1)
+  Elastic Rayleigh MFP at 1% defects: ell_def = 0.242 m (x=3.83) / 50.7 m (x=1) vs exp 3-15 um
+[Theorem 1A] Exact Parameter-Free Optical-Theorem Bound (Rayleigh l=0, passive sphere):
+  Identity verified to <1e-13 across 10^6x parameter sweep of (dlam, eta2, a).
+  <x^2>_th = 20*pi^2/7 = 28.1989;  15 K, 15 T:
+    |kappa_H/kappa_L| <= 1.294e-08 (LCO cL=6740 m/s, Q=2e, thermal-avg)
+    |kappa_H/kappa_L| <= 2.594e-08 (FM cL=5345 m/s, Q=2e, thermal-avg)
+    |kappa_H/kappa_L| <= 1.142e-07 (LCO cL=6740 m/s, FM inflated Q=17.66e)
+    Single-freq om=kBT/hbar (FM cL, Q=2e): 9.199e-10
+  Opposite limit (eta1>0, eta2=0): host attenuation cancels eta1 identically;
+    f_vol = 3.527e-03, |Gamma_skew/Gamma_host| = 7.014e-10
+[Theorem 1B] Exact All-Partial-Wave, 3-Branch (L+2T) Cauchy-Schwarz Bound (c=1%, Q=2e):
+  LCO (15K)     : Gamma_L=1.41e-02 s^-1, |theta_H| <= 6.564e-06 (457x below exp 3.0e-03)
+  NCO (15K)     : Gamma_L=1.47e-02 s^-1, |theta_H| <= 1.523e-05 (243x below exp 3.7e-03)
+  LCO (20K)     : Gamma_L=2.51e-02 s^-1, |theta_H| <= 8.752e-06 (343x below exp 3.0e-03)
+  NCCO-ag (20K) : Gamma_L=2.62e-02 s^-1, |theta_H| <= 2.031e-05 (1329x below exp 2.7e-02)
+
+==============================================================================
+PILLAR 2: Born-Oppenheimer Emergent Gauge-Field Audit
+          (arXiv:2408.01671, arXiv:2507.22436, arXiv:2606.01876)
+==============================================================================
+[2A. Oh & Nagaosa 2408.01671] 3-site double-exchange baseline:
+  B_1z(t/J_H=0.4, th=0.5) = -140.30 T (Fig.3 peak ~200 T); ASR error = 5.36e-13
+[Theorem 2A] Exact M_ion/m_e unit-conversion error (line 283: 200 T -> '~10 meV'):
+  Electronic mu_B*B_e(200T)     = 11.577 meV  (what line 283 used!)
+  Nuclear BO hbar*e*B/(2 M_Mn)  = 1.1560e-04 meV  (M_Mn/m_e = 1.001e+05)
+  Nuclear BO hbar*e*B/(2 M_Cu)  = 9.9940e-05 meV  (M_Cu/m_e = 1.158e+05)
+  Sec.V kappa_yx ~ eps^3 suppression (5 meV -> eps_BO): 8.09e+13x (Mn), 1.25e+14x (Cu)
+[2B. Oh 2507.22436] N=12 Haldane flake baseline (SI Table S1 & Eq. S37):
+  |B_eq(A)| = 8.955 T (paper: 8.95 T), |B_eq(B)| = 11.855 T (paper: 11.85 T)
+  s_A = 0.861, s_B = 1.139;  FWHM-calibrated |eps_*| = 10.01 meV (paper: 10.02 meV)
+[Audit] Bare BO SI Eq.(S30) vs FWHM-calibrated eps_*=10 meV:
+  eps_A^BO = 2.630e-05 meV, eps_B^BO = 2.687e-05 meV  (3.761e+05x smaller than 10 meV!)
+  Corrected bare-BO Hall angle at 100 K: theta_H = 2.151e-09 (paper: 8.09e-4)
+[2C. Kang & Oh 2606.01876] Cuprate (t/U=0.123, chi=0.01):
+  [F^em]^(4) = 7.290e-04 A^-2 -> B_eq = 47.99 T -> eps_BO(Cu) = 2.398e-05 meV
+[2C. Kang & Oh 2606.01876] Extreme (t/J=0.20, chi=0.10):
+  [F^em]^(4) = 5.120e-02 A^-2 -> B_eq = 3370.05 T -> eps_BO(Cu) = 1.684e-03 meV
+  Kagome Fig.1(b) baseline: w(Gamma)=[ 0.    0.   16.12 19.75 19.75 22.8 ] meV, w(K)=[13.24 13.24 13.96 13.96 20.24 20.24] meV
+  Acoustic sum rule F(Gamma)=0 exactly; mirror symmetry forces kappa_xy=0 on square CuO2.
+
+==============================================================================
+PILLAR 3: Resonant 3-Level Operator-Norm Bound (arXiv:2109.12117),
+          GJS Model C Ceiling (arXiv:2201.11681), & NCCO/Sr2IrO4 Side-Jump
+==============================================================================
+[Baseline & Audit: SCK 2109.12117]
+  l_B(15T) = 6.624 nm, Delta_B(b=0.1A, t=100K) = 4.5578e-04 K (paper: 4.6e-4 K)
+  Specific heat integral: I_+=2.8735, I_-=0.8968, exact two-sided I_tot=3.770321 (SCK line 355: ~1.9 = I_tot/2!)
+  Exact 2-sided specific-heat ceiling (C_res/T < 1 mJ/mol K^2): n(0) <= 3.360e-07 K^-1 A^-3 (LCO)
+  Spurious (1+2 n_B)^3 Bose inflation in static C^e (T=10K, [0.5,20]K): 7.30x (+ IR log div)
+[Theorem 3A] Exact 3-Branch Rank-2 Operator-Norm Theorem:
+  Finite-Delta_B integral verified to <1e-10; 180x180 exact algebraic err = 2.22e-16 (continuum err = 7.31e-07)
+  Universal r=0 ceiling: alpha(0) = 1/2 identically => max_x Lambda_op(x,0) = 1/(2*sqrt(2)) = 0.353553
+  Cuprate 3-branch operator-norm ceilings at SCK ionic Delta_B = 4.6e-4 K (15 T, W=1 mm):
+    LCO (20K)     : exp=  38.6 | g=10:  2.98 ( 12.9x) | sup_g= 3.12 (g*=11.2,  12.4x below exp) | g=1e4: 1.2e-06
+    SCOC (25K)    : exp=  22.3 | g=10:  0.19 (118.8x) | sup_g= 0.24 (g*=17.7,  91.2x below exp) | g=1e4: 4.9e-07
+    NCO (22K)     : exp= 212.5 | g=10: 36.57 (  5.8x) | sup_g=39.45 (g*= 7.1,   5.4x below exp) | g=1e4: 1.1e-06
+    NCCO-ag (20K) : exp=1400.0 | g=10: 44.29 ( 31.6x) | sup_g=48.55 (g*= 7.1,  28.8x below exp) | g=1e4: 1.2e-06
+[Baseline: GJS 2201.11681 Eq.(22)] |Theta_H|_max = 1.152e-03 A_H N_i/N_sys (paper: 1.2e-3)
+[Theorem 3B] Exact Self-Damped Ceiling for GJS Model C (Eq. 20):
+  I_C^abs = 24.215155, I_C^net = -18.473998
+    LCO stiff (20K): exp=  38.6 | Model C (g=2, 20.2K) <=  8.44 (  4.6x) | ionic <= 1.93e-04 | Model A sat <= 14.97 mW/Km
+    LCO soft  (20K): exp=  38.6 | Model C (g=2, 20.2K) <=  9.73 (  4.0x) | ionic <= 2.22e-04 | Model A sat <= 17.25 mW/Km
+    NCO (22K)      : exp= 212.5 | Model C (g=2, 20.2K) <=  9.61 ( 22.1x) | ionic <= 2.19e-04 | Model A sat <= 18.75 mW/Km
+    SCOC (25K)     : exp=  22.3 | Model C (g=2, 20.2K) <= 11.55 (  1.9x) | ionic <= 2.64e-04 | Model A sat <= 25.60 mW/Km
+    NCCO-ag (20K)  : exp=1400.0 | Model C (g=2, 20.2K) <=  8.74 (160.3x) | ionic <= 1.99e-04 | Model A sat <= 15.49 mW/Km
+[Extension] Point-Defect Side-Jump Ceiling Violations in Electron-Doped Cuprates (20K, 15T):
+    NCCO x=0.04 ann.  : exp= 314.0 mW/Km |  9.1x above iso (34.5) |  4.4x above aniso (72.0)
+    NCCO x=0.04 as-gr.: exp=1400.0 mW/Km | 40.5x above iso (34.5) | 19.4x above aniso (72.0)
+    NCCO x=0.11 AFM   : exp= 898.0 mW/Km | 26.0x above iso (34.5) | 12.5x above aniso (72.0)
+    PCCO x=0.15 SC    : exp= 676.0 mW/Km | 19.6x above iso (34.5) |  9.4x above aniso (72.0)
+    NCCO x=0.17 metal : exp= 568.0 mW/Km | 16.4x above iso (34.5) |  7.9x above aniso (72.0)
+    Sr2Ir0.95Rh0.05O4 : exp= 780.0 mW/Km | 13.3x above soft iso (58.5; req vT <= 148 m/s!)
+
+==============================================================================
+PILLAR 4: Model-Independent Joint Magnetothermal-Curvature-Unitarity Theorem
+==============================================================================
+[LSCO p=0.06, 14-15 K, 15 T (arXiv:1901.03104 Table 1 & Ext. Data Figs. 1e, 4a-b)]
+  |theta_H| = 5.8824e-03, |Delta_L| = 0.40%, (1+Delta_L)^2 = 0.9920
+  12 K (Ext Fig 4b)     : d_curv=29.3% -> d_intr=28.7% | alpha_MR=1: f_ch<=1.39%, |G_sk/G_ch|>=0.42, eta0>=0.59
+  14 K 3->15T (Fig 4a)  : d_curv=37.5% -> d_intr=37.0% | alpha_MR=1: f_ch<=1.08%, |G_sk/G_ch|>=0.54, eta0>=0.86
+  14 K 1->15T (Fig 4a)  : d_curv=41.8% -> d_intr=41.3% | alpha_MR=1: f_ch<=0.97%, |G_sk/G_ch|>=0.61, eta0>=1.04
+[Paramagnetic Spin-S Brillouin Sublinearity at 14 K, 15 T (g=2)]:
+  S = 0.5: delta_Brillouin(15 T) =  14.3%
+  S = 1.0: delta_Brillouin(15 T) =  23.9%
+  S = 1.5: delta_Brillouin(15 T) =  33.2%
+  S = 2.0: delta_Brillouin(15 T) =  41.2%
+  S = 2.5: delta_Brillouin(15 T) =  47.8%
+[Contrast: NCCO x=0.04 (arXiv:2207.02240 Fig. 3)]:
+  Delta_L = -25% => tau^2 skew gives delta_curv = 43.8% (B/rho_H collapses!), vs tau^1 side-jump 25.0%
+  Required decoupling for LSCO p=0.06 to stay below SCK unitarity (eta0<=0.354): alpha_MR < 0.410 (at |Delta_L|=0.40%) or < 0.164 (at 14K |Delta_L|<=0.16%)
+
+==============================================================================
+PILLAR 5: Exact Non-Hermitian Kubo-QZS Intrinsic PHV, Extrinsic PHV,
+          & 1.5 GHz Acoustic Faraday Tests (benchmarked to arXiv:2510.06443)
+==============================================================================
+[Baseline: Shragai-Ramshaw 2510.06443] alpha-RuCl3 (1.5 GHz, eta=0.03 mPa*s, v44=1005 m/s):
+  Phi/L = eta*om^2 / (2*rho*v44^3) = 19.95 deg/mm (paper: 20 deg/mm at 12 T)
+[Verification] Exact non-Hermitian bosonic Kubo vs FD P_z projector: rel err = 4.35e-08
+[Isotropic 3D QZS Exact P_z] kappa_xy / [(eta/rho)*C_ph] at vL/vT=1.917:
+  B1B2 = +0.2961, ExEy = +0.1481, Both = +0.4442 (ratio B1B2/ExEy = 1.9999)
+[Real Tetragonal 3D QZS] Acoustic axes: LCO (0, 52.71, 62.80 deg), NCO (0, 63.62 deg)
+  Convergence at eta=0.03 mPa*s: LCO +0.08922 -> +0.08838 mW/Km (0.95%); NCO -0.29246 -> -0.28869 mW/Km (1.31%)
+  At alpha-RuCl3 eta=0.03 mPa*s: LCO=+0.0884 (437x below exp), NCO=-0.2887 (736x below exp)
+  Quantum saturation eta_sat = c44*hbar/(kBT): LCO=25.2 mPa*s, NCO=15.3 mPa*s
+  Even at 1000x alpha-RuCl3 (eta=30 mPa*s): LCO Both=+2.21, ExEy=+8.89; NCO Both=+1.77, ExEy=+10.65 mW/Km
+[Guo-Sachdev 2103.02614 Extrinsic PHV at LCO vL/vT=1.918]:
+  |theta_H| / [eta*om/(rho*vT^2)] = 6.343e-04 (kr0=0.2), 3.887e-03 (kr0=0.5), 1.001e-01 (kr0=1.0)
+  With YSB AFM-magnon eta_YSB=4.34e-04 mPa*s: eta*om_th/c44 = 6.89e-05
+    -> point-defect (kr0=0.5) theta_H = 2.68e-07; unitary ceiling = 6.89e-05 (44x below LCO)
+[Falsifiable 1.5 GHz Acoustic Faraday Discriminant Table (v44: LCO=3071, NCO=2464 m/s)]:
+  1. Intrinsic PHV (exact tet QZS)    | LCO: eta=       30 mPa*s ->  376.694 deg/mm | NCO: eta=       30 mPa*s ->  704.281 deg/mm
+  2. Point-defect ext PHV (kr0=0.5)   | LCO: eta=    4.864 mPa*s ->   61.073 deg/mm | NCO: eta=    3.636 mPa*s ->   85.350 deg/mm
+  3. Unitary-limit ext PHV (LCO/NCO)  | LCO: eta=   0.0189 mPa*s ->    0.237 deg/mm | NCO: eta=  0.01413 mPa*s ->    0.332 deg/mm
+  3b. Unitary ext PHV (NCCO-ag 2.7%)  | LCO: eta=   0.1701 mPa*s ->    2.136 deg/mm | NCO: eta=   0.1134 mPa*s ->    2.663 deg/mm
+  4. Local chiral defects + YSB PHV   | LCO: eta= 0.000434 mPa*s ->    0.005 deg/mm | NCO: eta= 0.000434 mPa*s ->    0.010 deg/mm
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 8.95 s.
+==============================================================================

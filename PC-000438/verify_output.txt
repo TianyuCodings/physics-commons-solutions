@@ -1,0 +1,120 @@
+==============================================================================
+PART 1: EXACT KUBO - f-SUM-RULE OBSTRUCTION ON BAD METALLICITY (2026)
+==============================================================================
+[PASS] Model-independent Kubo - f-sum-rule identity verified on Drude to <1e-12.
+
+Fratini PRL 2026 Eq. (6) f-sum-rule ratio R_f(x), x = hbar/(k_B T tau):
+  x =    0.5: R_f(exact) = 0.44115577, R_f(num) = 0.44115577, asymp = -0.72258155
+  x =    1.0: R_f(exact) = 0.79201871, R_f(num) = 0.79201871, asymp = 0.15996085
+  x =    2.0: R_f(exact) = 1.32401296, R_f(num) = 1.32401296, asymp = 1.04250325
+  x =   10.0: R_f(exact) = 3.11142170, R_f(num) = 3.11142170, asymp = 3.09170325
+  x =   50.0: R_f(exact) = 5.14173870, R_f(num) = 5.14173870, asymp = 5.14090324
+  x =  100.0: R_f(exact) = 6.02365494, R_f(num) = 6.02365494, asymp = 6.02344564
+  x =  500.0: R_f(exact) = 8.07265402, R_f(num) = 8.07265402, asymp = 8.07264564
+  Critical threshold R_f(x_c)=1: x_c = 1.35113851 (k_B T_c = 0.74011657 hbar/tau)
+  At Fratini PRL 2026 Fig. 1e (kT/t=0.02, hbar/tau=2t -> x=100): R_f(100) = 6.023655x violation!
+
+Michon 2023 LSCO p=0.24: A1_sq = 9.5382 Ohm/K, T_0 = 19.365 K, alpha_bare = 5.6849
+Exact breakdown temperatures T_min (at rho_0=0, c_min=1) for featureless S_sym vs one-sided C_+:
+  t-J J=0 (alpha_b=1, Om=2t, t=0.4eV)       : T_min^(sym) = 5510.15 K, T_min^(+) = 3508.72 K
+  t-J J=0.4 low-T (alpha_b=2, Om=2t)        : T_min^(sym) = 2200.87 K, T_min^(+) =  714.53 K
+  t-J J=0.4 low-T (alpha_b=2, Om=0.5t)      : T_min^(sym) =  550.22 K, T_min^(+) =  178.63 K
+  LSCO p=0.24 (alpha_b=5.685, Om=0.4eV)     : T_min^(sym) =   60.56 K, T_min^(+) =    1.09 K
+  LSCO p=0.24 (alpha_b=5.685, Om=1.0eV)     : T_min^(sym) =  151.39 K, T_min^(+) =    2.74 K
+  PCCO/LCCO e-doped (alpha_b=2.0, Om=0.4eV) : T_min^(sym) = 1100.43 K, T_min^(+) =  357.27 K
+  Fratini t-J J=0.4 at T=0.01t, Om=2t: T_0,min^(sym) = 0.0245 t, T_0,min^(+) = 0.0087 t
+  Fratini 2412.04322 published rho_0=0.15 bar_rho -> T_0=0.15t -> C(0,0.01t)/C(0,high-T) = 0.0625 (16x drop).
+
+==============================================================================
+PART 2: EXACT KRAMERS-KRONIG & EXTENDED-DRUDE CONTRADICTIONS
+==============================================================================
+[PASS] Exact closed-form digamma sigma^(Q)(w) verified vs numerical KK to <1e-8.
+  Exact zero-freq mass coefficient: 7*zeta(3)/pi^3 = 0.27137726 (< 1 at alpha_bare=1, T-independent!)
+  One-sided C_+(w)=C_0 (Nat. Phys. 2026 Eq. 3) logarithmic mass divergence:
+    w/T =  1e-01: (T/sigma_0) sigma_2(w)/w = 1.02768 | exact asymp = 1.02667
+    w/T =  1e-02: (T/sigma_0) sigma_2(w)/w = 1.75962 | exact asymp = 1.75960
+    w/T =  1e-03: (T/sigma_0) sigma_2(w)/w = 2.49254 | exact asymp = 2.49254
+    w/T =  1e-04: (T/sigma_0) sigma_2(w)/w = 3.22547 | exact asymp = 3.22547
+
+Head-to-head optical comparison at T=50 K (Lambda=Omega=0.4 eV, matched DC alpha_bare=3.3901):
+    w/T |  G_M/w G_F(inf)/w G_F(0.4)/w | m*_M/m m*_F/m |  arg_M arg_F(inf) arg_F(0.4)
+    0.5 |  6.852      6.797      6.796 |  2.988  0.919 |  23.56       7.70       7.72
+    1.0 |  3.514      3.423      3.422 |  2.960  0.917 |  40.11      14.99      15.03
+    2.0 |  1.887      1.758      1.756 |  2.906  0.907 |  57.01      27.30      27.38
+    4.0 |  1.135      0.958      0.954 |  2.825  0.876 |  68.12      42.44      42.62
+    8.0 |  0.844      0.581      0.573 |  2.680  0.805 |  72.53      54.19      54.61
+   15.0 |  0.760      0.400      0.385 |  2.472  0.720 |  72.90      60.93      61.95
+   30.0 |  0.734      0.281      0.249 |  2.185  0.630 |  71.44      65.98      68.61
+   50.0 |  0.728      0.223      0.171 |  1.951  0.573 |  69.54      68.74      73.75
+[PASS] All 4 optical contradictions (Gamma/w collapse, m*(0)<1, no phase plateau, C_+ divergence) verified.
+
+==============================================================================
+PART 3: EXACT EXCLUSION OF GUO-GU-SACHDEV (2020, arXiv:2004.05182)
+==============================================================================
+  Exact Luttinger positivity ceiling (all k >= 0): p_max^Lutt = 0.05262842 (corrects '0.526' typo in 2004.05182)
+  At p=0: k_max(Region A/B) = 0.712207; at k=0: p_max^(A) = 0.048519
+  At physical SU(2) k=1/2: p_max^(A)(1/2) = 0.04261430 (vs cuprate p* in [0.18, 0.40])
+  Universal ratio g(1/2, p) in [1.738395, 1.981082] across entire stable Region A.
+  LSCO p=0.24 (Michon 2023, gamma@10K=14.39 mJ/K^2 mol): R_GGS = 59.7 (30.1x above GGS max!)
+  Bi-2201 (Legros 2019, rho_0=10 uOhm cm): R_GGS = 149.7 (75.5x above GGS max!)
+  Bi-2201 (Martin 1990, rho_0=2 uOhm cm):  R_GGS = 748.3 (377.7x above GGS max!)
+[PASS] Guo-Gu-Sachdev (2020) large-M stability & universal-ratio exclusions verified.
+
+==============================================================================
+PART 4: EXACT TIGHTENING OF CHOWDHURY (2512.09979) & UV-INDEPENDENT B_IR
+==============================================================================
+  Chowdhury Cauchy-strip bound: C = 16/pi = 5.0929581789 (circle: 8.0)
+  Exact positivity supremum:    C_exact   = 4.2577766266 at u* = 2.0653381390 (hbar*w*/kT = 4.130676)
+  Tightening: 16.3988% over 16/pi, 46.7778% over 8.
+[PASS] Two-level coherent oscillator attains beta^2*B = 4.2577766266 = C_exact (with sigma_DC = 0!).
+  Higher even imaginary-time moments B_{2k} <= C_{2k,exact} / beta^{2k}:
+    2k = 2: u_2 = 2.06533814, C_2,exact =       4.257777 (Cauchy circle:          8.0, 1.88x tighter)
+    2k = 4: u_4 = 4.00267030, C_4,exact =     149.991532 (Cauchy circle:        384.0, 2.56x tighter)
+    2k = 6: u_6 = 6.00007372, C_6,exact =   14802.937733 (Cauchy circle:      46080.0, 3.11x tighter)
+    2k = 8: u_8 = 8.00000180, C_8,exact = 2881601.707462 (Cauchy circle:   10321920.0, 3.58x tighter)
+[PASS] Chebyshev B_IR limits: flat Re(sigma) = 2*pi^2 = 19.739209, flat S_sym = pi^2 = 9.869604
+
+  Model comparison at W = 0.4 eV (Chowdhury beta^2*B vs UV-independent beta^2*B_IR):
+    T= 10.0 K: Drude(G=T) B=0.9389, B_IR=2.8557 | Michon MFL B=0.0380, B_IR=3.7789 | Fratini Q-Drude B=0.0486, B_IR=9.8678
+    T= 50.0 K: Drude(G=T) B=1.1835, B_IR=2.8556 | Michon MFL B=0.2623, B_IR=4.6327 | Fratini Q-Drude B=0.2418, B_IR=9.8251
+    T=200.0 K: Drude(G=T) B=1.5256, B_IR=2.8553 | Michon MFL B=1.2252, B_IR=5.7969 | Fratini Q-Drude B=0.8983, B_IR=9.2709
+
+==============================================================================
+PART 5: 2D-YSYK ON REALISTIC CUPRATE DISPERSIONS & ADMR SCALE SEPARATION
+==============================================================================
+[PASS] Band benchmarks: G0 err=1.44e-05; LSCO p=0.24 K=211.6 meV (Michon 211), p_vHs=0.1433; Nd-LSCO p_vHs=0.2300.
+[PASS] Real-axis vs Matsubara Lehmann cross-check: max rel diff = 1.27e-03, n_check = 0.44821.
+[PASS] u=0 instability vs Eq.(A7e) stabilization (LSCO p=0.30, T=0.04t): u=0 mb^2=-0.0045<0 vs Eq.(A7e) mb=0.1657.
+
+LSCO doping scan across p_vHs=0.143 (t=0.30 eV, t'=-0.17t, g'=2.0 t^3/2, J=t, v=0):
+  p=0.14: A1_sq=0.707 Ohm/K, rho0=+62.2 Ohm, R^2=0.99965, m*_qp/m=1.285, alpha_qp=0.356, mb(T0)=0.1851
+  p=0.24: A1_sq=1.083 Ohm/K, rho0=+11.7 Ohm, R^2=0.99996, m*_qp/m=1.336, alpha_qp=0.485, mb(T0)=0.1487
+  p=0.30: A1_sq=1.105 Ohm/K, rho0= -5.1 Ohm, R^2=0.99995, m*_qp/m=1.328, alpha_qp=0.471, mb(T0)=0.1407
+
+Nd-LSCO doping scan across p_vHs=0.230 (t=0.16 eV, t'=-0.1364t, t''=+0.0682t, g'=2.0 t^3/2, J=t, v=0):
+  p=0.16: A1_sq=1.583 Ohm/K, rho0=+25.1 Ohm, R^2=0.99888, m*_qp/m=1.325, alpha_qp=0.440, mb(T0)=0.1728
+  p=0.23: A1_sq=1.216 Ohm/K, rho0=+77.7 Ohm, R^2=0.99834, m*_qp/m=1.279, alpha_qp=0.329, mb(T0)=0.1849
+  p=0.32: A1_sq=1.875 Ohm/K, rho0=+31.8 Ohm, R^2=0.99996, m*_qp/m=1.332, alpha_qp=0.445, mb(T0)=0.1435
+[PASS] Self-consistent van Hove screening confirmed in BOTH LSCO and Nd-LSCO.
+
+LSCO p=0.24 strong coupling / cuprate stiffness comparison (Michon exp: A1_sq=9.54 Ohm/K):
+  J=1.00t, g'=3.5: A1_sq=3.103 Ohm/K, m*_qp/m=1.870, alpha_bare=1.855, alpha_qp=0.992
+  J=0.35t, g'=3.0: A1_sq=5.531 Ohm/K, m*_qp/m=2.602, alpha_bare=3.306, alpha_qp=1.270
+  2D-YSYK exact Kubo optics (LSCO p=0.24, g'=3.5, J=t, T=0.02t=69.6K): beta^2*B=0.22110, beta^2*B_IR=5.6693 (<< Fratini pi^2=9.870)
+
+Potential-disorder (v > 0) feedback in Nd-LSCO (g'=2.0, J=t):
+  AT p_vHs=0.23: v=0 -> A1=1.216 (N0=0.3734); v=0.2 -> A1=0.958 (-21.2%, N0=0.3147); v=0.4 -> A1=0.760 (-37.4%, N0=0.2563)
+  AWAY   p=0.32: v=0 -> A1=1.875 (N0=0.2423); v=0.2 -> A1=1.857 (-0.9%, N0=0.2403)
+[PASS] Potential-disorder suppression of A_1 at p_vHs vs near-Matthiessen invariance away from p_vHs verified.
+
+Finite-range disorder anisotropy on Grissonnanche 2021 Nd-LSCO p=0.24 FS:
+  v_F(N)/v_F(AN) = 26.23x; Grissonnanche Table 2: alpha=1.200, R_el=8.294x
+  Exact Born match to R_el=8.294x: xi_v/a = 1.6982 (6.37 A)
+  Full-FS profile vs |cos(2phi)|^12: R^2 = 0.98116, best-fit power p_best = 11.61 (exp: 12)
+  Inelastic isotropy bounds: xi_g'/a <= 0.6288 (<=25% aniso), <= 0.7152 (<=50% aniso)
+  Required disorder scale separation: xi_v / xi_g' >= 2.70 (<=25%) or >= 2.37 (<=50%)
+[PASS] Finite-range disorder scale-separation theorem verified.
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 51.80 s.
+==============================================================================

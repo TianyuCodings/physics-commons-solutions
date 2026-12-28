@@ -1,0 +1,106 @@
+==============================================================================
+CHECK 1: THEOREM 1 — SHARP NO-BOUND-ORBIT DICHOTOMY (e*Q >= m*M)
+==============================================================================
+  Exact 3-term convexity identity max rel error vs FD: 2.12e-08 (< 1e-6)
+  Verified F(u) < 0 on [1/(2*rho^2), u_+) and <= 1 sign change (+ -> -) of V_+''(u)
+  Verified ZERO bound orbits for all q0*rho >= 1 and EXISTENCE for q0*rho = 0.95 < 1
+  [PASS] Theorem 1 verified.
+
+==============================================================================
+CHECK 2: THEOREM 2 — SELF-SIMILAR BOUNDARY LAYER & ALL-ORDER ARETAKIS BLOWUP
+==============================================================================
+  (e=2.0, m=0.0, ell=1.0): int P(Z)dZ = 3.48205081 vs (e+alpha)^2/4 = 3.48205081 (rel err 2.26e-13)
+  (e=2.0, m=0.0, ell=0.5): int P(Z)dZ = 3.87399167 vs (e+alpha)^2/4 = 3.87399167 (rel err 2.64e-13)
+  (e=3.0, m=0.0, ell=1.0): int P(Z)dZ = 8.49264069 vs (e+alpha)^2/4 = 8.49264069 (rel err 2.02e-13)
+  (e=2.0, m=0.5, ell=1.0): int P(Z)dZ = 3.34581240 vs (e+alpha)^2/4 = 3.34581240 (rel err 8.73e-14)
+  Transverse Aretakis at v=1200 (m=0.0):
+    k=0 ratios: N^v=0.999673, T_rr/v=1.000269
+    k=1 ratios: d_r N^v=1.000432, d_r T_rr=1.001776
+    k=2 ratios: d_r^2 N^v=1.001538, d_r^2 T_rr=1.002378
+  Transverse Aretakis at v=1200 (m=0.5):
+    k=0 ratios: N^v=0.999500, T_rr/v=0.999736
+    k=1 ratios: d_r N^v=0.999805, d_r T_rr=1.000811
+    k=2 ratios: d_r^2 N^v=1.000445, d_r^2 T_rr=1.000984
+  [PASS] Theorem 2 verified.
+
+==============================================================================
+CHECK 3: THEOREM 3 — NEAR-EXTREMAL PHOTON SPHERE, LYAPUNOV & TRANSIENT
+==============================================================================
+  m = 0.0, e = 2.0, ell = 1.0, alpha = 1.732051:
+    dQ=1e-03: kappa=0.040965, (r_ph-r_+)/pred=1.032133, (E_ph-eQ/r_+)/pred=0.981231, lam/kappa=1.002425
+    dQ=1e-05: kappa=0.004432, (r_ph-r_+)/pred=1.002596, (E_ph-eQ/r_+)/pred=0.997851, lam/kappa=1.000326
+  m = 0.5, e = 2.0, ell = 1.0, alpha = 1.658312:
+    dQ=1e-03: kappa=0.040965, (r_ph-r_+)/pred=1.046365, (E_ph-eQ/r_+)/pred=0.997631, lam/kappa=0.999856
+    dQ=1e-05: kappa=0.004432, (r_ph-r_+)/pred=1.003844, (E_ph-eQ/r_+)/pred=0.999462, lam/kappa=1.000102
+  Exact near-horizon travel-time identity max error: 2.00e-15 (< 1e-12)
+  [PASS] Theorem 3 verified.
+
+==============================================================================
+CHECK 4: THEOREM 4 — BANACH CODIMENSION-1 THRESHOLD (2402.10190 Eqs. 3.44-3.45)
+==============================================================================
+  KU dust xi_* = -0.37124718, critical c0_* = -0.02731341, max(2m/r) = 0.7151 < 1
+  Adjoint dP/dc0 = -1.68128067 vs FD = -1.68128046 (err 2.15e-07)
+  Adjoint dP/dc1 = +0.48349492 vs FD = +0.48349445 (err 4.72e-07)
+  IFT tangent slope -dP1/dP0 = +0.28757538 vs actual = +0.28757513 (err 2.44e-07)
+  [PASS] Theorem 4 verified.
+
+==============================================================================
+CHECK 5a: NONLINEAR EMV PDE — EXACT ADM CONSERVATION & 2ND-ORDER CONVERGENCE
+==============================================================================
+  m=0.0 (massless) | Nr= 400, Np= 3906, dt=0.020: max|dM|/M=3.39e-06, |dQ|/Q=2.47e-16
+  m=0.0 (massless) | Nr= 800, Np=15876, dt=0.010: max|dM|/M=8.21e-07, |dQ|/Q=6.17e-16
+  --> 2nd-order convergence ratio (Nr=400 / Nr=800): 4.12x (expected ~4.0x)
+  m=0.4 (massive) | Nr= 400, Np= 3906, dt=0.020: max|dM|/M=2.86e-06, |dQ|/Q=1.23e-16
+  m=0.4 (massive) | Nr= 800, Np=15876, dt=0.010: max|dM|/M=6.86e-07, |dQ|/Q=1.23e-16
+  --> 2nd-order convergence ratio (Nr=400 / Nr=800): 4.16x (expected ~4.0x)
+  [PASS] Check 5a verified.
+
+==============================================================================
+CHECK 5b: NONLINEAR HORIZON HAIR, RAYCHAUDHURI JUMP, CONVERGENCE & MASSIVE DISPERSION
+==============================================================================
+  [1] Nonlinear massless (m=0.0, N=0.02) 2-resolution convergence at v=60:
+    Nr= 400, Np=3750: Q_crit=1.00131714, b_h=0.81673, -ln(b_h)=0.20245 (c_lin=0.18571), 4pirTrr/v=0.14090, 4pir2rq=0.18456
+    Nr= 800, Np=8750: Q_crit=1.00124683, b_h=0.82115, -ln(b_h)=0.19704 (c_lin=0.18571), 4pirTrr/v=0.14100, 4pir2rq=0.18359
+  [2] Nonlinear massive (m=0.5 < e=2.0, N=0.02) horizon hair & exterior dispersion:
+    v= 30.0: a_min=+1.88e-06, b_h=0.83800, -ln(b_h)=0.17674, 4pirTrr/v=0.13572, 4pir2rq=0.17507, N_mid[1.3,5]=3.851e-03
+    v= 45.0: a_min=+4.81e-07, b_h=0.83329, -ln(b_h)=0.18238, 4pirTrr/v=0.13116, 4pir2rq=0.17236, N_mid[1.3,5]=2.867e-03
+    v= 60.0: a_min=+4.02e-07, b_h=0.83322, -ln(b_h)=0.18246, 4pirTrr/v=0.13695, 4pir2rq=0.18173, N_mid[1.3,5]=1.770e-03
+    v= 75.0: a_min=+1.47e-07, b_h=0.83139, -ln(b_h)=0.18466, 4pirTrr/v=0.14363, 4pir2rq=0.19037, N_mid[1.3,5]=1.148e-03
+    v= 90.0: a_min=-3.03e-07, b_h=0.84040, -ln(b_h)=0.17387, 4pirTrr/v=0.13931, 4pir2rq=0.18969, N_mid[1.3,5]=7.945e-04
+  [PASS] Check 5b verified.
+
+==============================================================================
+CHECK 5c: NONLINEAR SUBEXTREMAL TRANSIENT PEAK SCALING (max_v T_rr ~ dQ^{-1/2})
+==============================================================================
+  Bisected Q_crit (N=0.01) = 1.00060537
+    dQ=8.0e-04: kappa_f=0.03497, peak_Trr= 0.7492 (Thm 3 pred  0.6638, ratio=1.129), v_peak= 68.0
+    dQ=4.0e-04: kappa_f=0.02530, peak_Trr= 1.0939 (Thm 3 pred  0.9176, ratio=1.192), v_peak= 66.4
+    dQ=2.0e-04: kappa_f=0.01820, peak_Trr= 1.3933 (Thm 3 pred  1.2756, ratio=1.092), v_peak=105.2
+    dQ=1.0e-04: kappa_f=0.01303, peak_Trr= 2.1247 (Thm 3 pred  1.7811, ratio=1.193), v_peak= 81.6
+    dQ=5.0e-05: kappa_f=0.00934, peak_Trr= 2.8700 (Thm 3 pred  2.4859, ratio=1.155), v_peak=126.0
+  Fitted exponents: kappa_f ~ dQ^+0.4767 (pred +0.50), peak_Trr ~ dQ^-0.4833 (pred -0.50)
+  [PASS] Check 5c verified.
+
+==============================================================================
+CHECK 5d: 100% REGULAR-CENTER EXTREMAL BH COLLAPSE WITH LATE-TIME HAIR (m=0, m=0.5)
+==============================================================================
+  --- Regular-center threshold sweep: m = 0.0 (e = 2.0, zero excision) ---
+    N_out=0.0000: p1_*=0.0324234, Q_ADM/M_ADM=1.000012
+    N_out=0.0075: p1_*=0.0324404, Q_ADM/M_ADM=1.000350
+    N_out=0.0150: p1_*=0.0324584, Q_ADM/M_ADM=1.000640
+    Dynamically formed extremal horizon hair from r=0 (m=0, N_out=0.015, zero excision):
+      v=10.0: a_th=+7.56e-05, r_h=1.0154, b_h=0.90807, 4pirTrr= 1.349, 4pir2rq=0.1515, q/w=1.000037
+      v=20.0: a_th=+6.30e-04, r_h=1.0168, b_h=0.87224, 4pirTrr= 2.585, 4pir2rq=0.1518, q/w=1.000314
+      v=30.0: a_th=+9.02e-04, r_h=1.0168, b_h=0.85016, 4pirTrr= 4.084, 4pir2rq=0.1606, q/w=1.000450
+      v=40.0: a_th=+9.63e-04, r_h=1.0182, b_h=0.83668, 4pirTrr= 5.701, 4pir2rq=0.1698, q/w=1.000476
+    Dispersive scaling (m=0.0): min_a ~ dp^+0.9723 (+1.00), T_disp = 1.022/sqrt(dp) + (+9.45) [max err 2.32%]
+    Subextremal BH scaling (m=0.0): (1-q/w) ~ dp^+1.0440 (+1.00), (r_+-r_-)/(2w) ~ dp^+0.5198 (+0.50), kappa_f ~ dp^+0.3926
+  --- Regular-center threshold sweep: m = 0.5 (e = 2.0, zero excision) ---
+    N_out=0.0000: p1_*=0.1053348, Q_ADM/M_ADM=1.000198
+    N_out=0.0075: p1_*=0.1053890, Q_ADM/M_ADM=1.000514
+    N_out=0.0150: p1_*=0.1054486, Q_ADM/M_ADM=1.000797
+    Dispersive scaling (m=0.5): min_a ~ dp^+0.9833 (+1.00), T_disp = 1.578/sqrt(dp) + (+15.66) [max err 4.66%]
+    Subextremal BH scaling (m=0.5): (1-q/w) ~ dp^+1.0567 (+1.00), (r_+-r_-)/(2w) ~ dp^+0.5267 (+0.50), kappa_f ~ dp^+0.4152
+  [PASS] Check 5d verified.
+
+ALL CHECKS PASSED in 192.6s

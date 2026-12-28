@@ -1,0 +1,77 @@
+==============================================================================
+CHECK 1: Exact Minkowski kappa=0 Counterexample to 1912.08478 Proposition 2.6
+==============================================================================
+  u=-1,v=0      : |g_vv|=2.84e-16, |g_vA|=1.70e-16, |g_uu-|b|^2|=5.55e-17, Omega^2=1.12734838, u*b^A=[+1.58e-17, +0.30000000]
+  u=-1,v=0.1    : |g_vv|=3.24e-16, |g_vA|=1.91e-16, |g_uu-|b|^2|=1.39e-16, Omega^2=1.12319562, u*b^A=[-1.25e-02, +0.31163883]
+  u=-2.5,v=0.25 : |g_vv|=3.64e-16, |g_vA|=4.04e-16, |g_uu-|b|^2|=1.11e-16, Omega^2=1.12319562, u*b^A=[-1.25e-02, +0.31163883]
+  Self-similarity residual (v/(-u)=0.1):   2.22e-16
+  Omega^2 exact vs numerical at (u=-1,v=0): 0.00e+00
+  |nabla hat_otimes b| (shear-free):        2.10e-11
+  (L_b g_slash) / g_slash = +0.07358093 (analytic +0.07358093) != 0
+  L_b(Omega^2)            = +0.05839661 != 0
+  [PASS] Check 1 verified.
+
+==============================================================================
+CHECK 2: Non-Perturbative Cone Identities, Spin-2 Mass Bound & Large-kappa Family
+==============================================================================
+  2a. Leading-order spin-2 Hawking mass spectrum mu/kappa = (l(l+1)+2)/2:
+      l=2: mu/kappa = 4.000000 (exact 4.000000, err=7.43e-13)
+      l=3: mu/kappa = 7.000000 (exact 7.000000, err=3.81e-13)
+      l=4: mu/kappa = 11.000000 (exact 11.000000, err=1.04e-12)
+      l=5: mu/kappa = 16.000000 (exact 16.000000, err=5.26e-13)
+  2b. Nonlinear quadrupole saturation (exact kappa-SS cones, kappa -> 0):
+      kappa=0.0001: mu/kappa=3.999911, X_pole=1.99920032 (exact 1.99920032), id_err=2.2e-15
+      kappa=0.0010: mu/kappa=3.999103, X_pole=1.99203187 (exact 1.99203187), id_err=2.7e-15
+      kappa=0.0100: mu/kappa=3.990021, X_pole=1.92307692 (exact 1.92307692), id_err=1.8e-15
+  2c. RSR (1912.08478 Def. 4.2) bump ansatz: mu/kappa = 2*log(1/gamma) + O(1):
+      gamma=0.100: mu/kappa= 7.3669, 2*log(1/gamma)= 4.6052, diff=+2.7617
+      gamma=0.050: mu/kappa= 8.7033, 2*log(1/gamma)= 5.9915, diff=+2.7118
+      gamma=0.020: mu/kappa=10.5180, 2*log(1/gamma)= 7.8240, diff=+2.6940
+      gamma=0.010: mu/kappa=11.9012, 2*log(1/gamma)= 9.2103, diff=+2.6908
+      gamma=0.005: mu/kappa=13.2869, 2*log(1/gamma)=10.5966, diff=+2.6902
+      Fitted log-slope = 1.997318 (exact: 2.000000)
+  2d. Explicit non-perturbative q=0 C^inf family across kappa in [0.05, 0.50]:
+      kap=0.05: H_max=2.2000<= 2.2000 | X_bar=+1.59993, ||eta||^2/(4pi)=0.12004 | X_min=+0.2253, X_pole=1.66667 (ex 1.66667) | mu=0.21303
+      kap=0.10: H_max=2.4000<= 2.4000 | X_bar=+1.26491, ||eta||^2/(4pi)=0.24105 | X_min=-0.9575, X_pole=1.42857 (ex 1.42857) | mu=0.40743
+      kap=0.25: H_max=3.0000<= 3.0000 | X_bar=+0.45585, ||eta||^2/(4pi)=0.65811 | X_min=-2.9317, X_pole=0.99999 (ex 1.00000) | mu=0.87714
+      kap=0.30: H_max=3.2000<= 3.2000 | X_bar=+0.20489, ||eta||^2/(4pi)=0.83609 | X_min=-3.3541, X_pole=0.90906 (ex 0.90909) | mu=1.00258
+      kap=0.35: H_max=3.4000<= 3.4000 | X_bar=-0.05662, ||eta||^2/(4pi)=1.04812 | X_min=-3.7201, X_pole=0.83349 (ex 0.83333) | mu=1.11711
+      kap=0.50: H_max=4.0000<= 4.0000 | X_bar=-1.03966, ||eta||^2/(4pi)=2.03966 | X_min=-11.8271, X_pole=0.66419 (ex 0.66667) | mu=1.43211
+  [PASS] Check 2 verified.
+
+==============================================================================
+CHECK 3: Exact Nonlinear Shear & Weyl-alpha Blue-Shift + Polar Double Blue-Shift
+==============================================================================
+  kappa = 0.20 (in (1/6, 1/4)):
+  Shear Q = (-u)|delta(Omega^-1 hat_chi)|:
+    L^2 slope   = +0.400000 (exact +2*kappa = +0.400000)
+    L^4 slope   = +0.583453 (sharp bound 4*kappa*(1-1/4) = +0.600000)
+    L^8 slope   = +0.698470 (sharp bound 4*kappa*(1-1/8) = +0.700000)
+    Polar slope = +0.800004 (exact +4*kappa = +0.800000)  [DOUBLE BLUE-SHIFT]
+  Extreme Weyl R = (-u)^2|delta(Omega^-2 alpha)| (C^(1,1)_vhat jump):
+    L^2 slope   = -0.200000 (exact 4*kappa-1 = -0.200000)  [DECAYS]
+    Polar slope = +0.200000 (exact 6*kappa-1 = +0.200000)  [BLOWS UP]
+  Closed-form orbit law (s0=0.5 -> s(4.0)=0.92774):
+    PDE = 6.66520281, Exact formula = 6.66533503, rel_err = 1.98e-05
+  Non-shear-free equatorial periodic orbit check (kappa=0.10, quad cone):
+    4*kappa - |nabla hat_otimes b|^2/(4H) = +0.02500000, 2*kappa - 0.5*div(b) = +0.02500000, diff = 0.00e+00
+  [PASS] Check 3 verified.
+
+==============================================================================
+CHECK 4: 2+1D Exterior Wave Equation Box_g(phi)=0 on Exact kappa=0.10 Cone
+==============================================================================
+  Background kappa = 0.10 (q=0 C^inf cone): gamma_L2 = gamma_bg = 0.2500, gamma_disp = 0.3333, gamma_pt = 0.5000
+  Super-background-regularity instability window: (0.2500, 0.3333)
+  gamma=0.00: L2_ss=+0.1480 (UB +0.2000) | L2_disp=+0.1999 (th +0.2000) | pole_disp=+0.3995 (th +0.4000) | sup_wedge=+0.4000
+    [cone vhat=0]: ||psi||_L2 slope=+0.000000 (exact 0), |psi(pole)| slope=+0.200000 (exact +0.200000)
+  gamma=0.15: L2_ss=+0.0258 (UB +0.0800) | L2_disp=+0.0197 (th +0.0200) | pole_disp=+0.2195 (th +0.2200) | sup_wedge=+0.2174
+  gamma=0.25: L2_ss=-0.0547 (UB +0.0000) | L2_disp=-0.1004 (th -0.1000) | pole_disp=+0.0994 (th +0.1000) | sup_wedge=+0.0939
+  gamma=0.30: L2_ss=-0.0947 (UB -0.0400) | L2_disp=-0.1604 (th -0.1600) | pole_disp=+0.0394 (th +0.0400) | sup_wedge=+0.0315
+  gamma=0.35: L2_ss=-0.1347 (UB -0.0800) | L2_disp=-0.2204 (th -0.2200) | pole_disp=-0.0206 (th -0.0200) | sup_wedge=-0.0308
+  gamma=0.50: L2_ss=-0.2542 (UB -0.2000) | L2_disp=-0.4005 (th -0.4000) | pole_disp=-0.2006 (th -0.2000) | sup_wedge=-0.2188
+  Bessel polar dispersion check (gamma=0.3, R=20): S_num=1.505265e-03, 2*gamma/R^2=1.500000e-03, ratio=1.00351
+  [PASS] Check 4 verified.
+
+==============================================================================
+ALL 4 VERIFICATION SUITES PASSED SUCCESSFULLY in 14.64s.
+==============================================================================

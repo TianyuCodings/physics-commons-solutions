@@ -1,0 +1,154 @@
+================================================================================
+PC-94 (PC-000094) SELF-CONTAINED NUMERICAL VERIFICATION
+================================================================================
+
+[0] SMART ARCHIVE CALIBRATION & MONOTONICITY CHECKS
+  BG14 tropopause balance (net_LW + net_SW = 0 at S_SMART = 0.80705 S0):
+    N2_0.5bar: W_CO2 balance = 0.3232 bar (BG14 Abstract: 0.32 bar, |diff|=0.0032 bar)
+    N2_1bar  : W_CO2 balance = 0.2006 bar (BG14 Abstract: 0.20 bar, |diff|=0.0006 bar)
+    N2_2bar  : W_CO2 balance = 0.1141 bar (BG14 Abstract: 0.11 bar, |diff|=0.0041 bar)
+  BG14 Sec 3.1 PI N2 forcings: 0.5bar=-8.79 (-9), 1bar=+0.00 (0), 2bar=+10.64 (+10) W m^-2
+  Strict monotonicity d(dF_CO2)/d(W_N2) > 0 verified across 1-500 mbar (min gain per doubling = +8.74 W m^-2)
+
+  Cross-validation vs Charnay+17 3D LMDG Table 1 (3.8 Ga, 1 bar N2, pCH4=0):
+    pCO2=0.01 bar | LMDG=-11.8 C | SMART(noCld,0.8)=-12.0 C (-0.2 K) | SMART+Yan(0.8)= -5.5 C (+6.3 K)
+    pCO2=0.10 bar | LMDG= +7.4 C | SMART(noCld,0.8)= +8.9 C (+1.5 K) | SMART+Yan(0.8)=+15.3 C (+7.9 K)
+    pCO2=0.30 bar | LMDG=+22.1 C | SMART(noCld,0.8)=+25.7 C (+3.6 K) | SMART+Yan(0.8)=+32.1 C (+10.0 K)
+    pCO2=0.50 bar | LMDG=+34.7 C | SMART(noCld,0.8)=+35.2 C (+0.5 K) | SMART+Yan(0.8)=+41.6 C (+6.9 K)
+    pCO2=1.00 bar | LMDG=+59.5 C | SMART(noCld,0.8)=+49.1 C (-10.4 K) | SMART+Yan(0.8)=+55.5 C (-4.0 K)
+  Zero-cloud SMART tracks LMDG across 0.01-0.50 bar within 3.6 K; at 1.00 bar nonlinear H2O feedback warms LMDG (+59.5 C) above linear lam=0.8 (+55.5 C)
+
+--------------------------------------------------------------------------------
+[1] PILLAR 1: EOARCHEAN (3.8-3.2 Ga) XUV-STABILITY vs TEMPERATE CLIMATE VISE
+--------------------------------------------------------------------------------
+
+  Epoch 3.8 Ga: L/L0=0.7534, Deficit=59.18 W m^-2, Yan22=8.06 W m^-2, x_CO2_min(slow)=0.3991
+    N2_0.5bar: Ptot=1.030 bar, pCO2_D=0.411 bar, W_CO2=0.526 bar | dF_CO2= 68.79 (ISCCP: 71.78) | net(noCld)= +9.60 | net(Yan22)=+17.66 (ISCCP:+20.66) -> T_s(0.5/0.8/1.0)=23.8/29.1/32.7 C
+    N2_1bar  : Ptot=2.054 bar, pCO2_D=0.823 bar, W_CO2=1.052 bar | dF_CO2= 96.41 (ISCCP: 98.78) | net(noCld)=+37.23 | net(Yan22)=+45.29 (ISCCP:+47.66) -> T_s(0.5/0.8/1.0)=37.6/51.2/60.3 C
+    N2_2bar  : x_min=0.3991 > archive max x=0.3265 (at x=0.3265: dF_CO2=111.68, net(Yan22)=+60.55 W m^-2)
+
+  Epoch 3.5 Ga: L/L0=0.7687, Deficit=55.50 W m^-2, Yan22=7.41 W m^-2, x_CO2_min(slow)=0.1501
+    N2_0.5bar: Ptot=0.640 bar, pCO2_D=0.094 bar, W_CO2=0.138 bar | dF_CO2= 39.15 (ISCCP: 41.26) | net(noCld)=-16.36 | net(Yan22)= -8.94 (ISCCP: -6.83) -> T_s(0.5/0.8/1.0)=10.5/ 7.8/ 6.1 C
+    N2_1bar  : Ptot=1.277 bar, pCO2_D=0.191 bar, W_CO2=0.277 bar | dF_CO2= 62.52 (ISCCP: 64.61) | net(noCld)= +7.02 | net(Yan22)=+14.43 (ISCCP:+16.52) -> T_s(0.5/0.8/1.0)=22.2/26.5/29.4 C
+    N2_2bar  : Ptot=2.560 bar, pCO2_D=0.384 bar, W_CO2=0.556 bar | dF_CO2= 87.11 (ISCCP: 88.41) | net(noCld)=+31.61 | net(Yan22)=+39.02 (ISCCP:+40.32) -> T_s(0.5/0.8/1.0)=34.5/46.2/54.0 C
+
+  Epoch 3.2 Ga: L/L0=0.7852, Deficit=51.54 W m^-2, Yan22=6.72 W m^-2, x_CO2_min(slow)=0.0607
+    N2_0.5bar: Ptot=0.553 bar, pCO2_D=0.033 bar, W_CO2=0.050 bar | dF_CO2= 25.47 (ISCCP: 27.10) | net(noCld)=-26.08 | net(Yan22)=-19.36 (ISCCP:-17.73) -> T_s(0.5/0.8/1.0)= 5.3/-0.5/-4.4 C
+    N2_1bar  : Ptot=1.105 bar, pCO2_D=0.066 bar, W_CO2=0.101 bar | dF_CO2= 45.23 (ISCCP: 46.81) | net(noCld)= -6.32 | net(Yan22)= +0.40 (ISCCP: +1.99) -> T_s(0.5/0.8/1.0)=15.2/15.3/15.4 C
+    N2_2bar  : Ptot=2.202 bar, pCO2_D=0.133 bar, W_CO2=0.203 bar | dF_CO2= 65.72 (ISCCP: 66.53) | net(noCld)=+14.18 | net(Yan22)=+20.90 (ISCCP:+21.71) -> T_s(0.5/0.8/1.0)=25.4/31.7/35.9 C
+
+  Independent Eoarchean (3.8 Ga) upper bound on W_N2 (exact interior [0.5, 1.0] bar, zero CH4, Yan22 clouds):
+    Blake+10 ceiling (35 C)   , lam=0.6: max dF_CO2=84.46 -> W_N2 <= 0.741 bar (P_tot <= 1.522 bar)
+    Blake+10 ceiling (35 C)   , lam=0.8: max dF_CO2=76.13 -> W_N2 <= 0.601 bar (P_tot <= 1.235 bar)
+    Blake+10 ceiling (35 C)   , lam=1.0: max dF_CO2=71.13 -> W_N2 <= 0.530 bar (P_tot <= 1.089 bar)
+    Hren+09 ceiling (40 C)    , lam=0.6: max dF_CO2=92.79 -> W_N2 <= 0.913 bar (P_tot <= 1.876 bar)
+    Hren+09 ceiling (40 C)    , lam=0.8: max dF_CO2=82.38 -> W_N2 <= 0.703 bar (P_tot <= 1.444 bar)
+    Hren+09 ceiling (40 C)    , lam=1.0: max dF_CO2=76.13 -> W_N2 <= 0.601 bar (P_tot <= 1.235 bar)
+
+  Wolf & Toon (2014) 1-bar CAM4 curves (exact vector extraction) vs Johnstone+21 slow-rotator floor:
+    3.800 Ga: x_min_slow=0.3991 | WT14 Opt=31.50 mbar (short by 12.67x) | WT14 CO2-only=208.09 mbar (x_min/x_only=1.92x)
+    3.412 Ga: x_min_slow=0.1173 | WT14 Opt=19.00 mbar (short by  6.17x) | WT14 CO2-only=115.60 mbar (x_min/x_only=1.01x)
+    3.129 Ga: x_min_slow=0.0469 | WT14 Opt=12.60 mbar (short by  3.72x) | WT14 CO2-only= 81.37 mbar (x_min/x_only=0.58x)
+    2.856 Ga: x_min_slow=0.0180 | WT14 Opt= 9.10 mbar (short by  1.98x) | WT14 CO2-only= 60.00 mbar (x_min/x_only=0.30x)
+    2.508 Ga: x_min_slow=0.0024 | WT14 Opt= 4.80 mbar (short by  0.50x) | WT14 CO2-only= 39.82 mbar (x_min/x_only=0.06x)
+  3.5 Ga Xe-escape (x_CH4>=0.5%) + 3D haze (CH4/CO2<0.15) -> x_CO2 > 0.0333 (consistent with J21 slow=0.1501)
+
+--------------------------------------------------------------------------------
+[2] PILLAR 2: NEOARCHEAN (2.74 Ga) LOW-PRESSURE RADIATIVE VISE
+--------------------------------------------------------------------------------
+  2.74 Ga: L/L0=0.8105, Deficit=45.47 W m^-2, Yan22=5.78, CAM4=8.15, SunCap<=0.659 W m^-2
+
+  [BG14 ] pCO2_D=15 mbar at N2_0.5bar (strict upper bound for Som+16 P_tot<=0.46 bar):
+    dF_CO2(0.5b)=17.52 vs 1b=28.85 (penalty=-11.33 W m^-2); CH4_peak(0.5b)=+10.01 (at pCH4_D=0.60 mbar)
+    288 K shortfall: Base(CO2+CH4pk+Yan22)=+12.16 | +Land(5)+Sun(0.66)=+6.51 | w/CAM4=+4.14 W m^-2
+    Base(Yan22)         : T_s(lam=0.5/0.8/1.0/1.2) = 281.9/278.3/275.8/273.4 K | gap@283K(0.8/1.0)=+5.91/+7.16 | gap@278K=-0.34/+2.16 W m^-2
+    Opt(Yan22+Land+Sun) : T_s(lam=0.5/0.8/1.0/1.2) = 284.7/282.8/281.5/280.2 K | gap@283K(0.8/1.0)=+0.26/+1.51 | gap@278K=-5.99/-3.49 W m^-2
+
+  [ISCCP] pCO2_D=15 mbar at N2_0.5bar (strict upper bound for Som+16 P_tot<=0.46 bar):
+    dF_CO2(0.5b)=19.02 vs 1b=29.82 (penalty=-10.80 W m^-2); CH4_peak(0.5b)=+9.96 (at pCH4_D=0.60 mbar)
+    288 K shortfall: Base(CO2+CH4pk+Yan22)=+10.72 | +Land(5)+Sun(0.66)=+5.06 | w/CAM4=+2.69 W m^-2
+    Base(Yan22)         : T_s(lam=0.5/0.8/1.0/1.2) = 282.6/279.4/277.3/275.1 K | gap@283K(0.8/1.0)=+4.47/+5.72 | gap@278K=-1.78/+0.72 W m^-2
+    Opt(Yan22+Land+Sun) : T_s(lam=0.5/0.8/1.0/1.2) = 285.5/284.0/282.9/281.9 K | gap@283K(0.8/1.0)=-1.19/+0.06 | gap@278K=-7.44/-4.94 W m^-2
+
+  H2-N2 CIA upper bound at pN2 <= 0.5 bar (scaled from Wordsworth & Pierrehumbert 2013 +24 W m^-2):
+    Kuramoto+13 xH2<=1% @ 0.5 bar     : tau_ratio=1/243.4 -> linear=0.10, conservative sqrt=1.54 W m^-2
+    Kadoya & Tajika 2019 pH2<10 mbar  : tau_ratio=1/121.7 -> linear=0.20, conservative sqrt=2.18 W m^-2
+
+  Multi-epoch minimum pCO2_Dalton (mbar) for 288 K (BG14 SMART + Yan22) vs XUV slow-rotator floor:
+  Epoch 3.80 Ga (def=59.18, Yan22=8.06, x_min_slow=0.3991):
+    N2_0.5bar: CO2+Yan= 178.8 | +CH4pk=103.8 | +Land+Sun= 72.5 | 280K(+CH4+Yan)= 52.8 | XUV_floor= 410.7 mbar
+    N2_1bar  : CO2+Yan=  97.5 | +CH4pk= 48.1 | +Land+Sun= 28.9 | 280K(+CH4+Yan)= 19.3 | XUV_floor= 822.8 mbar
+    N2_2bar  : CO2+Yan=  47.4 | +CH4pk= 22.0 | +Land+Sun= 11.9 | 280K(+CH4+Yan)=  7.2 | XUV_floor=   nan mbar
+  Epoch 3.50 Ga (def=55.50, Yan22=7.41, x_min_slow=0.1501):
+    N2_0.5bar: CO2+Yan= 151.8 | +CH4pk= 86.2 | +Land+Sun= 58.6 | 280K(+CH4+Yan)= 40.1 | XUV_floor=  94.4 mbar
+    N2_1bar  : CO2+Yan=  79.5 | +CH4pk= 37.7 | +Land+Sun= 22.0 | 280K(+CH4+Yan)= 14.3 | XUV_floor= 191.3 mbar
+    N2_2bar  : CO2+Yan=  37.6 | +CH4pk= 16.7 | +Land+Sun=  8.6 | 280K(+CH4+Yan)=  4.9 | XUV_floor= 384.2 mbar
+  Epoch 3.20 Ga (def=51.54, Yan22=6.72, x_min_slow=0.0607):
+    N2_0.5bar: CO2+Yan= 127.2 | +CH4pk= 70.5 | +Land+Sun= 43.8 | 280K(+CH4+Yan)= 30.0 | XUV_floor=  32.8 mbar
+    N2_1bar  : CO2+Yan=  63.8 | +CH4pk= 28.3 | +Land+Sun= 16.1 | 280K(+CH4+Yan)=  9.9 | XUV_floor=  66.3 mbar
+    N2_2bar  : CO2+Yan=  28.6 | +CH4pk= 12.0 | +Land+Sun=  5.9 | 280K(+CH4+Yan)=  3.2 | XUV_floor= 133.4 mbar
+  Epoch 2.90 Ga (def=47.58, Yan22=6.05, x_min_slow=0.0205):
+    N2_0.5bar: CO2+Yan= 106.4 | +CH4pk= 54.6 | +Land+Sun= 32.7 | 280K(+CH4+Yan)= 22.2 | XUV_floor=  10.4 mbar
+    N2_1bar  : CO2+Yan=  49.0 | +CH4pk= 20.9 | +Land+Sun= 11.3 | 280K(+CH4+Yan)=  6.9 | XUV_floor=  21.0 mbar
+    N2_2bar  : CO2+Yan=  21.3 | +CH4pk=  8.3 | +Land+Sun=  3.9 | 280K(+CH4+Yan)=  2.1 | XUV_floor=  42.2 mbar
+  Epoch 2.74 Ga (def=45.47, Yan22=5.78, x_min_slow=0.0126):
+    N2_0.5bar: CO2+Yan=  95.1 | +CH4pk= 46.1 | +Land+Sun= 27.9 | 280K(+CH4+Yan)= 18.5 | XUV_floor=   6.3 mbar
+    N2_1bar  : CO2+Yan=  42.2 | +CH4pk= 17.5 | +Land+Sun=  9.2 | 280K(+CH4+Yan)=  5.5 | XUV_floor=  12.7 mbar
+    N2_2bar  : CO2+Yan=  17.8 | +CH4pk=  6.7 | +Land+Sun=  3.0 | 280K(+CH4+Yan)=  1.6 | XUV_floor=  25.5 mbar
+  Epoch 2.50 Ga (def=42.22, Yan22=5.37, x_min_slow=0.0020):
+    N2_0.5bar: CO2+Yan=  79.7 | +CH4pk= 35.7 | +Land+Sun= 21.4 | 280K(+CH4+Yan)= 14.0 | XUV_floor=   1.0 mbar
+    N2_1bar  : CO2+Yan=  32.9 | +CH4pk= 12.9 | +Land+Sun=  6.8 | 280K(+CH4+Yan)=  3.8 | XUV_floor=   2.0 mbar
+    N2_2bar  : CO2+Yan=  13.3 | +CH4pk=  4.7 | +Land+Sun=  2.1 | 280K(+CH4+Yan)=  1.0 | XUV_floor=   4.0 mbar
+
+  Lehmer+20 (x_CO2=0.70) at Som+16 ceiling (P_tot=0.46 bar -> pCO2_D=322 mbar):
+    SMART N2_0.5bar dF_CO2(322 mbar)=62.92 W m^-2 (vs 1 bar=73.69); pressure-adjusted + Yan22 = 57.2-59.2 vs deficit 45.47 W m^-2 -> VIABLE
+
+--------------------------------------------------------------------------------
+[3] PILLAR 3: RESOLUTION OF THE 2026 SPACE-WEATHER N2O CONTROVERSY
+--------------------------------------------------------------------------------
+
+  (3A) Biasiotti et al. (2026, ApJ 996:43) Eq. (A1)-(A2) exact Bethe-Bloch CSDA penetration in N2:
+    p=  1.0 hPa (X=  1.02 g cm^-2): E_s= 30.4 MeV | E>E_s carries 92.18% | exact deposited below p = 82.33%
+    p= 10.0 hPa (X= 10.20 g cm^-2): E_s=109.6 MeV | E>E_s carries 48.51% | exact deposited below p = 31.87%
+    p= 50.0 hPa (X= 50.99 g cm^-2): E_s=278.4 MeV | E>E_s carries  6.19% | exact deposited below p =  2.66%
+    p=100.0 hPa (X=101.97 g cm^-2): E_s=425.8 MeV | E>E_s carries  0.79% | exact deposited below p =  0.26%
+
+  (3B) Kobayashi et al. (2026, arXiv:2603.18206) mass-balance, unit, power & age-scaling audit:
+    Column N_col (1 bar, 90%N2/10%CO2) = 3.4435e+05 mol m^-2
+    Global steady-state N2O = Phi*tau/N_col = 1.16-2.32 ppmv (99%N2/1%CO2: 1.11-2.21 ppmv)
+    ROCKE-3D prescribed 100-400 ppmv exceeds steady state by 43.0x - 344.3x
+    Corrected SMART N2O forcing at 1.16-2.32 ppmv: raw=4.49-6.59 | w/1% CO2 (-33%)=3.01-4.41 | w/CO2+CH4 (-65%)=1.57-2.30 W m^-2
+    Internal G-value inconsistency: p.6 G=0.4/100eV = 2.4966e+16 mol/J vs p.12 8.0e+12 mol/J -> ratio = 3120.8x
+    Required deposited SEP power: 1.5287e-02 W m^-2 vs Panasenco 3.9 Ga 9.9401e-05 W m^-2 -> 153.8x (impact), 51.3x (3x conn), 1025x (deep Eb=30 MeV)
+    Age-scaling omission (125 -> 768 Myr, t^(-3+/-0.5)): factor 93.6x - 574.9x (nominal t^-3: 231.9x)
+
+  (3C) Panasenco (2026, Sec. 7.3 & Table 1) fractal-haze N2O audit vs exact SMART + BG14 Fig. 12 overlap:
+
+    [BG14 ] 1 bar N2 (x_N2O = M0 * f_tau, M0 = 4 ppb, R = 15, k_h = 15 W m^-2):
+      M=  100 ppb (f_tau=  25, tau_UV=3.22, haze=-2.90): Pan= 2.84 (net=-0.06) | raw= 0.80 (net=-2.10) | CO2(-33%)=0.54 (net=-2.36, Rc=88.5) | CO2+CH4(-65%)=0.28 (net=-2.62, Rc=170.8)
+      M=  300 ppb (f_tau=  75, tau_UV=4.32, haze=-3.75): Pan= 5.03 (net=+1.28) | raw= 1.88 (net=-1.87) | CO2(-33%)=1.26 (net=-2.49, Rc=49.3) | CO2+CH4(-65%)=0.66 (net=-3.09, Rc= 96.3)
+      M= 1000 ppb (f_tau= 250, tau_UV=5.52, haze=-4.62): Pan= 9.32 (net=+4.70) | raw= 4.08 (net=-0.54) | CO2(-33%)=2.74 (net=-1.88, Rc=27.4) | CO2+CH4(-65%)=1.43 (net=-3.19, Rc= 55.1)
+      M= 2320 ppb (f_tau= 580, tau_UV=6.36, haze=-5.19): Pan=14.29 (net=+9.10) | raw= 6.58 (net=+1.40) | CO2(-33%)=4.41 (net=-0.78, Rc=18.3) | CO2+CH4(-65%)=2.30 (net=-2.88, Rc= 38.2)
+      M= 5000 ppb (f_tau=1250, tau_UV=7.13, haze=-5.68): Pan=21.05 (net=+15.37) | raw= 9.69 (net=+4.01) | CO2(-33%)=6.49 (net=+0.82, Rc=12.6) | CO2+CH4(-65%)=3.39 (net=-2.28, Rc= 27.8)
+      M= 9500 ppb (f_tau=2375, tau_UV=7.77, haze=-6.07): Pan=29.08 (net=+23.01) | raw=12.93 (net=+6.87) | CO2(-33%)=8.67 (net=+2.60, Rc= 9.0) | CO2+CH4(-65%)=4.53 (net=-1.54, Rc= 21.6)
+
+    [ISCCP] 1 bar N2 (x_N2O = M0 * f_tau, M0 = 4 ppb, R = 15, k_h = 15 W m^-2):
+      M=  100 ppb (f_tau=  25, tau_UV=3.22, haze=-2.90): Pan= 2.84 (net=-0.06) | raw= 0.87 (net=-2.02) | CO2(-33%)=0.59 (net=-2.31, Rc=80.9) | CO2+CH4(-65%)=0.31 (net=-2.59, Rc=156.3)
+      M=  300 ppb (f_tau=  75, tau_UV=4.32, haze=-3.75): Pan= 5.03 (net=+1.28) | raw= 2.04 (net=-1.71) | CO2(-33%)=1.37 (net=-2.39, Rc=45.2) | CO2+CH4(-65%)=0.71 (net=-3.04, Rc= 88.6)
+      M= 1000 ppb (f_tau= 250, tau_UV=5.52, haze=-4.62): Pan= 9.32 (net=+4.70) | raw= 4.40 (net=-0.22) | CO2(-33%)=2.95 (net=-1.67, Rc=25.2) | CO2+CH4(-65%)=1.54 (net=-3.08, Rc= 51.0)
+      M= 2320 ppb (f_tau= 580, tau_UV=6.36, haze=-5.19): Pan=14.29 (net=+9.10) | raw= 7.06 (net=+1.88) | CO2(-33%)=4.73 (net=-0.45, Rc=16.8) | CO2+CH4(-65%)=2.47 (net=-2.71, Rc= 35.3)
+      M= 5000 ppb (f_tau=1250, tau_UV=7.13, haze=-5.68): Pan=21.05 (net=+15.37) | raw=10.36 (net=+4.69) | CO2(-33%)=6.94 (net=+1.27, Rc=11.5) | CO2+CH4(-65%)=3.63 (net=-2.05, Rc= 25.8)
+      M= 9500 ppb (f_tau=2375, tau_UV=7.77, haze=-6.07): Pan=29.08 (net=+23.01) | raw=13.80 (net=+7.73) | CO2(-33%)=9.24 (net=+3.18, Rc= 8.1) | CO2+CH4(-65%)=4.83 (net=-1.24, Rc= 20.0)
+
+    Dense grid sweep [f_tau in 2..2430 (8 ppb..9.72 ppm)] at 1 bar N2 (CO2+CH4 -65% overlap):
+      max net forcing = -0.66 W m^-2 (BG14), -0.66 W m^-2 (ISCCP) -> STRICTLY NEGATIVE EVERYWHERE
+      min R_crit across entire grid = 21.5 (> ideal fractal R=15)
+      CO2-only (-33%, zero CH4) break-even at 1 bar requires f_tau=875 (M=3.50 ppm, tau_UV=6.77)
+    0.5 bar N2 (CO2+CH4 -65% overlap, f_tau up to 2500):
+      Case A (fixed M <= 10 ppm): max net = -0.66 W m^-2 (STRICTLY NEGATIVE)
+      Case B (fixed column a <= 10 ppm, x <= 19.5 ppm): max net = -0.66 W m^-2, min R_crit = 31.4
+        (f_tau=250: net=-3.61, Rc=79.4; f_tau=2500: net=-2.78, Rc=31.4)
+
+================================================================================
+ALL VERIFICATION ASSERTIONS PASSED (EXIT 0)
+================================================================================

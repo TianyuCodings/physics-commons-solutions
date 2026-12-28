@@ -1,0 +1,116 @@
+==============================================================================
+PART I: PLAQUETTE SYMMETRY & SELF-CONSISTENT B2 SPIN-LATTICE TEST
+==============================================================================
+[OK] Exact p4g/D2d irreps verified: O_FP ~ B2 (couples linearly to eps_xy & delta_B2);
+     O_EP ~ A2 (zero linear coupling to A1, B1, B2 strains & delta_B2).
+
+DFT+U dimensionless B2 magnetoelastic couplings (Badrtdinov 2020):
+  Bulk Dimer-FM: lambda_B2(0) = 0.2058 | FPP(a,Cm): 0.2105 | FPP(b,P2): 0.1451
+  Phonon stiffening 1.8->2.65 GPa: K(2.65)/K(1.8) = 1.0110 (+1.10%)
+  [Shi 2022 J_D(P)] FPP(b): 0.1609->0.1693 (+5.3%) | FPP(a): 0.2334->0.2457 (+5.3%)
+  [Guo 2020 J_D(P)] FPP(b): 0.1781->0.1996 (+12.1%) | FPP(a): 0.2585->0.2897 (+12.1%)
+
+Thermodynamic-limit self-consistent B2 threshold lambda_B2^crit(alpha) (Boos 2019 Fig. 2a):
+  alpha_bar |   r_c | delta_c | Delta_c | Delta_e0_HF | lam_crit
+     0.6891 | 0.930 |  0.0363 |   0.215 |    1.95e-03 |   0.6748
+     0.7161 | 0.955 |  0.0230 |   0.205 |    1.18e-03 |   0.4491
+     0.7595 | 0.975 |  0.0127 |   0.190 |    6.01e-04 |   0.2665
+     0.7758 | 0.985 |  0.0076 |   0.184 |    3.48e-04 |   0.1643
+  Direct energy thresholds: lam_crit(0.70, Boos S1) = 0.4188, lam_crit(0.77, Xi 3a) < 0.0473 (ratio > 8.86x)
+  Boos Fig. 2a ratio lam_crit(0.689)/lam_crit(0.776) = 4.11x
+  Required stiffening K(2.65)/K(1.8) for FP->EP: > 4.37x (Boos+Shi) to > 10.04x (Xi+Guo) vs observed 1.0110x.
+
+N=16 ED verification of exact DS B2-insensitivity (Theorem 1):
+  N=16 DS (alpha=0.60, delta=0.00): e0=-0.375000000000, c1=-0.75000000, c2=-0.75000000
+  N=16 DS (alpha=0.60, delta=0.05): e0=-0.375000000000, c1=-0.75000000, c2=-0.75000000
+  N=16 DS (alpha=0.60, delta=0.10): e0=-0.375000000000, c1=-0.75000000, c2=-0.75000000
+N=16 & N=20 ED smooth B2 susceptibility chi_B2(alpha) (verifying O(delta^2) correction is small):
+  N=16 alpha=0.70: e(0)=-0.396891, chi_B2=0.1891
+  N=16 alpha=0.77: e(0)=-0.443768, chi_B2=0.1168
+  N=20 alpha=0.65: e(0)=-0.375000, chi_B2=0.0000
+  N=20 alpha=0.70: e(0)=-0.386719, chi_B2=0.1322
+  N=20 alpha=0.77: e(0)=-0.432912, chi_B2=0.0777
+  Including N=20 chi_B2 feedback: lam_crit(0.70)=0.3770, lam_crit(0.77)<0.0469 (ratio > 8.0x).
+
+==============================================================================
+PART II: EXACT O(1/S) 3D SSM ISWT, BARE COUPLINGS, T_N & 3D QSL INSTABILITY
+==============================================================================
+[OK] 2D square-lattice benchmark: m_s=0.303398 (exact 0.303398), Z_J=1.157947 (Oguchi 1.157947), e_ISWT=-0.670421, rho_s^(1/S)=0.19117 J (Igarashi/Hamer 0.19118 J).
+[OK] Fogh 2024 5.5 GPa LSW benchmark: w(1,1,0)=4.16e-06 meV (Goldstone), Delta(0,1,0)=1.90511 meV, m_s=59.75% (Fogh Fig. S10: 59.7%).
+[OK] Exact Goldstone theorem preserved under O(1/S) ISWT: w_ISWT(1,1,0)=4.46e-06 meV.
+[OK] Chen 2025 (alpha=1.1, 2D) iPEPS cross-check: Z_J=1.1296, Z_D=0.7123;
+     w(X): LSW=0.796 -> ISWT=1.373 (opt 2.085) [iPEPS Fig. 2c: ~1.4, ~2.1];
+     w(Sigma): LSW=[0.609,1.200] -> ISWT=[1.150,1.664] (split 0.514).
+[OK] Corboz 2026 D=10 iPEPS m_s cross-check (2D SC-ISWT):
+     alpha= 1.2: SC-ISWT (alpha_eff=1.676) m_s=0.2261 vs Corboz 2026 iPEPS ~0.212
+     alpha= 1.5: SC-ISWT (alpha_eff=2.051) m_s=0.2485 vs Corboz 2026 iPEPS ~0.249
+     alpha= 2.0: SC-ISWT (alpha_eff=2.686) m_s=0.2664 vs Corboz 2026 iPEPS ~0.274
+     alpha=10.0: SC-ISWT (alpha_eff=12.986) m_s=0.2975 vs Corboz 2026 iPEPS ~0.305
+
+Re-extracted bare couplings — Cederholm 2026 (4.2 GPa):
+  INS LSW:    J=4.30(10), J_D=2.50(20), J_c=0.049(6) meV | alpha_LSW=1.72
+  SC-ISWT Z:  Z_J=1.1534, Z_D=0.8411, Z_c=0.6210, Z_Delta=0.8463
+  SC-ISWT:    J_bare=3.728+-0.086 meV (43.26 K), J_D_bare=2.972+-0.265 meV (34.49 K), J_c_bare=0.0789+-0.0087 meV (0.916 K)
+              alpha_bare=1.254+-0.115, J_c/J_D_bare=0.0265+-0.0035
+  Pert 1/S:   J_bare=3.751 meV (43.53 K), J_D_bare=3.125 meV (36.26 K), J_c_bare=0.0812 meV (0.943 K) | alpha_bare=1.200 [Z_J=1.1464, Z_D=0.8000, Z_c=0.6031]
+
+Re-extracted bare couplings — Fogh 2024 (5.5 GPa):
+  INS LSW:    J=4.28(14), J_D=2.36(26), J_c=0.053(3) meV | alpha_LSW=1.81
+  SC-ISWT Z:  Z_J=1.1541, Z_D=0.8468, Z_c=0.6336, Z_Delta=0.8551
+  SC-ISWT:    J_bare=3.708+-0.120 meV (43.04 K), J_D_bare=2.787+-0.338 meV (32.34 K), J_c_bare=0.0837+-0.0046 meV (0.971 K)
+              alpha_bare=1.331+-0.167, J_c/J_D_bare=0.0300+-0.0034
+  Pert 1/S:   J_bare=3.725 meV (43.23 K), J_D_bare=2.895 meV (33.60 K), J_c_bare=0.0846 meV (0.982 K) | alpha_bare=1.287 [Z_J=1.1489, Z_D=0.8152, Z_c=0.6262]
+[OK] Bare J(5.5 GPa) = 43.04 K matches Shi 2022 linear J(5.5) = 43.48 K to 1.03%!
+
+Quasi-2D T_N predictions (calibrated to Yasuda 2005 QMC, z_perp = 4 interlayer bonds/spin):
+  4.2 GPa (SC-ISWT bare)    : rho_s=0.525 meV (1.67*rho_cl), T_N(HN+RPA)=10.98 K, T_N(Yasuda)=13.86 K
+  4.2 GPa (Pert 1/S bare)   : rho_s=0.550 meV (2.05*rho_cl), T_N(HN+RPA)=10.83 K, T_N(Yasuda)=14.48 K
+  4.2 GPa (unrenorm LSW)    : rho_s=0.589 meV (0.93*rho_cl), T_N(HN+RPA)=13.06 K, T_N(Yasuda)=14.05 K
+  5.5 GPa (SC-ISWT bare)    : rho_s=0.506 meV (1.37*rho_cl), T_N(HN+RPA)=11.36 K, T_N(Yasuda)=13.59 K
+  5.5 GPa (Pert 1/S bare)   : rho_s=0.516 meV (1.52*rho_cl), T_N(HN+RPA)=11.24 K, T_N(Yasuda)=13.84 K
+  5.5 GPa (unrenorm LSW)    : rho_s=0.594 meV (0.90*rho_cl), T_N(HN+RPA)=13.43 K, T_N(Yasuda)=14.32 K
+
+3D interlayer RG + conformal RPA destabilization of Corboz (2026) 2D algebraic QSL:
+  eta=0.3 (y_perp=1.7>0): T_N^QSL = 1.93--4.16 K [exp tetragonal AFM T_N = 1.5--3.5 K; Cederholm 3.6 GPa INS at T=4.6 K > T_N!]
+  eta=0.4 (y_perp=1.6>0): T_N^QSL = 1.71--3.68 K [exp tetragonal AFM T_N = 1.5--3.5 K; Cederholm 3.6 GPa INS at T=4.6 K > T_N!]
+  eta=0.5 (y_perp=1.5>0): T_N^QSL = 1.48--3.19 K [exp tetragonal AFM T_N = 1.5--3.5 K; Cederholm 3.6 GPa INS at T=4.6 K > T_N!]
+  Vlaar & Corboz (2023) energy-crossing shift at J_c^bare=0.92 K:
+    J_c/J_D(2.78 GPa) = 0.0136 (Shi) -- 0.0176 (Guo) => alpha_c2(3D) = 0.740--0.751 < 0.785 (2D QSL bypassed!)
+
+==============================================================================
+PART III: AUDIT OF GUO/SONG (2026) XTRG MATCH & DIRAC SPINON BOUNDS
+==============================================================================
+[OK] Exact 1-magnon saturation field verified: h_sat^(1)(g) = (1+g)^2 for g in [0,1]
+     Ambient P=0 (g=0.63, J_D=81.5 K): B_sat^(1) = 141.4 T (exp ~140--150 T).
+
+Zeeman field & SI-unit conversion (J_D(2.68 GPa) = 52.756 K, g_c*mu_B/k_B = 1.53151 K/T):
+  XTRG DSS h in [1.5, 2.2] (plotted h=1.6) => B in [51.67, 75.78] T (h=1.6 => 55.12 T)
+  Exp  DSS B in [1.5, 7.0] T               => h/J_D in [0.0435, 0.2055] (7.8x--36.7x smaller!)
+  XTRG AF-AF' crossover h=2.0 (at 3.2 GPa) => 63.3 T vs exp spin-flop 2.0 T (31.6x mismatch)
+  XTRG plateau a_0=1.7 (dimless) converted => 0.5358 J K^-2 mol-f.u.^-1 (<50% of exp 1.1--1.5)
+
+Exact parameter-free 2D magnetized Dirac spinon bounds:
+  Flatness threshold: Phi(u)<=1.10 => u<= 0.2467; Phi(u)<=1.20 => u<= 0.3020
+  At 2.68 GPa, B=1.5 T (E_F=1.149 K): Phi(1.5K)/Phi(0.4K) = 3.30x (Phi(1.5K)=4.300)
+  At 2.68 GPa, B=3.0 T (E_F=2.297 K): Phi(1.7K)/Phi(0.4K) = 2.41x (Phi(1.7K)=2.460)
+  [raw 1.1          J/K^2/mol] Bare 7 T: M_Dirac/M_sat=5.39%, M_SFS/M_sat=10.78% | Squeezed 1.5 T (R_W>=4.32): M/M_sat>=4.99% (NMR bound <2% to 15 T!)
+  [raw 1.2          J/K^2/mol] Bare 7 T: M_Dirac/M_sat=5.88%, M_SFS/M_sat=11.76% | Squeezed 1.5 T (R_W>=4.32): M/M_sat>=5.45% (NMR bound <2% to 15 T!)
+  [addenda-sub 0.85 J/K^2/mol] Bare 7 T: M_Dirac/M_sat=4.16%, M_SFS/M_sat=8.33% | Squeezed 1.5 T (R_W>=4.32): M/M_sat>=3.86% (NMR bound <2% to 15 T!)
+  Velocity check (c_NN=0.84 J_D=44.3 K, N_f=4, B=3 T): gamma_Dirac=0.0407 J/K^2/mol (27x below exp 1.1);
+  Lattice pi-flux cross-check at T=1.0 K, B=3 T: C/T=0.06290 vs continuum=0.06234 J/K^2/mol.
+
+N=16 exact full-spectrum thermodynamics (all 65536 states, solved in 38.5 s) at g=0.70:
+   h/J_D | B_Guo(T) | M/Msat(.02) | C/T(.015) | C/T(.020) | C/T(.030)
+   0.000 |     0.00 |     0.00000 |    0.0013 |    0.0186 |    0.1912
+   0.044 |     1.52 |     0.00000 |    0.0013 |    0.0186 |    0.1914
+   0.087 |     3.00 |     0.00000 |    0.0013 |    0.0186 |    0.1922
+   0.206 |     7.10 |     0.00000 |    0.0013 |    0.0191 |    0.2247
+   1.000 |    34.45 |     0.25000 |    3.9493 |    2.3486 |    1.0683
+   1.600 |    55.12 |     0.49963 |    1.1355 |    0.8108 |    1.2961
+   2.200 |    75.78 |     0.50400 |    2.0882 |    2.3910 |    2.8657
+[OK] N=16 ED confirms qualitative chasm: at h=0.087 (3 T) M/M_sat=2.14e-10 & C/T(.02)=0.0186,
+     vs XTRG h=1.60 (55 T) M/M_sat=0.4996 & C/T(.02)=0.8108 (43.6x larger).
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED (exit 0) in 78.71 s.
+==============================================================================

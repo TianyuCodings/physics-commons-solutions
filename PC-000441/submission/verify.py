@@ -1,0 +1,790 @@
+#!/usr/bin/env python3
+"""
+Verification script for PC-000441 (Origin of the normal-state pseudogap in underdoped hole-doped cuprates).
+
+Reproduces and verifies all analytical theorems and numerical calculations in SOLUTION.md:
+  Part I  (Normal-state T > T_c): Exact residue-reduced two-loop thermal antiferromagnetic
+          self-energy analysis extending Kokkinis & Chubukov (Nat. Commun. 17, 1075, 2026)
+          from electron-doped NCCO to hole-doped Bi-2212 (Norman 1995) and Bi-2201 (Mascot 2022),
+          including exact closed-form phi_0 = pi/2 theorem, magic cancellation angle phi_0*,
+          critical breakdown angle phi_0_crit, full real-axis spectral functions, and thermal
+          Anderson-theorem breakdown J_{k_h} at short correlation lengths.
+  Part II (Superconducting-state T << T_c): Exact all-orders-in-tau Nambu-Keldysh / Anantram-Datta
+          local STM shot-noise theory auditing Niu et al. (Science 394, 682, 2026) on the exact
+          Norman (1995) Bi-2212 and Mascot (2022) Bi-2201 dispersions:
+            - Theorem 1: Exact Schur-complement Class I (axial CDW, (pi,pi) SDW, dDW) + d-SC
+              Andreev resonance pinning at E_* = E_k [1 - O(tau^2)] and (Delta/E_k)^2 scaling law.
+            - Theorem 2: Exact three-way differential decomposition of dq/dV (true 2e Andreev
+              term >= 0 vs kinematic conductance dilution < 0 vs 1e Pauli blocking < 0) and
+              artifact-free excess pair-noise conductance P(V) = d[(q_2e - 1)*I]/dV.
+            - Theorem 3: Exact particle-hole charge-noise identity (q_2e(+V)-1)*I(+V) ==
+              (q_2e(-V)-1)*|I(-V)| and full 2D-BZ evaluation of Class II FL* ancilla (Mascot 2022)
+              and YRZ (2006) vs Class III commuting CDW vs Class I vs one-gap d-SC.
+
+Dependencies: Python 3 stdlib + numpy + scipy only. No network access.
+"""
+
+import time
+import numpy as np
+from scipy import integrate, optimize
+
+t0_start = time.perf_counter()
+
+# ==============================================================================
+# SHARED TIGHT-BINDING DISPERSIONS (PUBLISHED PARAMETERS)
+# ==============================================================================
+def ncco_eps(kx, ky):
+    """Electron-doped NCCO (Kokkinis & Chubukov, Nat. Commun. 2026, arXiv:2505.11727):
+       t = 0.39 eV, t' = -0.09 eV, mu = -0.08 eV."""
+    t, tp, mu = 0.39, -0.09, -0.08
+    return -2.0 * t * (np.cos(kx) + np.cos(ky)) - 4.0 * tp * np.cos(kx) * np.cos(ky) - mu
+
+def norman_eps_ev(kx, ky):
+    """Hole-doped Bi-2212 (Norman et al., PRB 52, 615, 1995; used in Niu et al. Science 2026) in eV."""
+    c1 = 0.5 * (np.cos(kx) + np.cos(ky))
+    c2 = np.cos(kx) * np.cos(ky)
+    c3 = 0.5 * (np.cos(2.0 * kx) + np.cos(2.0 * ky))
+    c4 = 0.5 * (np.cos(2.0 * kx) * np.cos(ky) + np.cos(kx) * np.cos(2.0 * ky))
+    c5 = np.cos(2.0 * kx) * np.cos(2.0 * ky)
+    return 0.1305 - 0.5951 * c1 + 0.1636 * c2 - 0.0519 * c3 - 0.1117 * c4 + 0.0510 * c5
+
+def norman_grad_ev(kx, ky):
+    sx, sy = np.sin(kx), np.sin(ky)
+    cx, cy = np.cos(kx), np.cos(ky)
+    s2x, s2y = np.sin(2.0 * kx), np.sin(2.0 * ky)
+    c2x, c2y = np.cos(2.0 * kx), np.cos(2.0 * ky)
+    dkx = (0.5951 * 0.5 * sx - 0.1636 * sx * cy + 0.0519 * s2x
+           + 0.1117 * (s2x * cy + 0.5 * sx * c2y) - 0.0510 * 2.0 * s2x * c2y)
+    dky = (0.5951 * 0.5 * sy - 0.1636 * cx * sy + 0.0519 * s2y
+           + 0.1117 * (0.5 * c2x * sy + cx * s2y) - 0.0510 * 2.0 * c2x * s2y)
+    return dkx, dky
+
+def mascot_bi2201_ec_ev(kx, ky):
+    """Hole-doped Bi-2201 physical layer (Mascot et al., PRB 105, 075146, 2022, arXiv:2111.13703) in eV."""
+    return (-2.0 * 0.22 * (np.cos(kx) + np.cos(ky))
+            - 4.0 * (-0.034) * np.cos(kx) * np.cos(ky)
+            - 2.0 * 0.036 * (np.cos(2.0 * kx) + np.cos(2.0 * ky))
+            - 4.0 * (-0.007) * (np.cos(2.0 * kx) * np.cos(ky) + np.cos(kx) * np.cos(2.0 * ky))
+            - (-0.24))
+
+def mascot_bi2201_ef_ev(kx, ky):
+    """Hole-doped Bi-2201 ancilla f_1 layer (Mascot et al., PRB 105, 075146, 2022) in eV."""
+    return (+2.0 * 0.10 * (np.cos(kx) + np.cos(ky))
+            + 4.0 * (-0.03) * np.cos(kx) * np.cos(ky)
+            + 2.0 * (-0.01) * (np.cos(2.0 * kx) + np.cos(2.0 * ky))
+            - 0.009)
+
+# ==============================================================================
+# PART I: TWO-LOOP GEOMETRIC BREAKDOWN OF THERMAL AF PRECURSOR THEORY
+# ==============================================================================
+print("=" * 78)
+print("PART I: TWO-LOOP THERMAL AF PRECURSOR BREAKDOWN IN HOLE-DOPED CUPRATES")
+print("=" * 78)
+
+def analyze_hotspot(name, eps_fn):
+    f_hs = lambda kx: eps_fn(kx, np.pi - kx)
+    xs = np.linspace(0.01, 0.5 * np.pi - 0.01, 200)
+    vals = [f_hs(x) for x in xs]
+    root = None
+    for i in range(len(xs) - 1):
+        if vals[i] * vals[i + 1] <= 0.0:
+            root = optimize.brentq(f_hs, xs[i], xs[i + 1])
+            break
+    assert root is not None, f"No hot spot found for {name}"
+    kx_h, ky_h = root, np.pi - root
+    h = 1e-6
+    vx = (eps_fn(kx_h + h, ky_h) - eps_fn(kx_h - h, ky_h)) / (2.0 * h)
+    vy = (eps_fn(kx_h, ky_h + h) - eps_fn(kx_h, ky_h - h)) / (2.0 * h)
+    vF = np.hypot(vx, vy)
+    vx_q = (eps_fn(kx_h + np.pi + h, ky_h + np.pi) - eps_fn(kx_h + np.pi - h, ky_h + np.pi)) / (2.0 * h)
+    vy_q = (eps_fn(kx_h + np.pi, ky_h + np.pi + h) - eps_fn(kx_h + np.pi, ky_h + np.pi - h)) / (2.0 * h)
+    cos_phi0 = (vx * vx_q + vy * vy_q) / (vF * np.hypot(vx_q, vy_q))
+    phi0 = np.arccos(np.clip(cos_phi0, -1.0, 1.0))
+    kg = np.linspace(-np.pi, np.pi, 400, endpoint=False)
+    KX, KY = np.meshgrid(kg, kg)
+    n_el = 2.0 * np.mean(eps_fn(KX, KY) < 0.0)
+    print(f"  {name:28s} | n={n_el:.3f} | k_h=({kx_h/np.pi:.4f},{ky_h/np.pi:.4f})pi | v_F={vF:.4f} eV*a | phi_0={phi0/np.pi:.4f}pi ({np.rad2deg(phi0):6.2f} deg)")
+    return kx_h, ky_h, vF, phi0, (vx_q / np.hypot(vx_q, vy_q), vy_q / np.hypot(vx_q, vy_q))
+
+print("\n[1.1] Hot-spot Fermi velocities & crossing angles phi_0:")
+hs_ncco = analyze_hotspot("NCCO (e-doped, KC 2026)", ncco_eps)
+hs_bi2212 = analyze_hotspot("Bi-2212 (h-doped, Norman)", norman_eps_ev)
+hs_bi2212_ud = analyze_hotspot("Bi-2212 UD (+30meV shift)", lambda kx, ky: norman_eps_ev(kx, ky) + 0.030)
+hs_bi2201 = analyze_hotspot("Bi-2201 (h-doped, Mascot)", mascot_bi2201_ec_ev)
+
+# Verify exact t-t' analytical formula tan((pi - phi0)/2) = 2 |t'/t| cos(k_h) on NCCO
+r_ncco = 2.0 * abs(-0.09 / 0.39) * np.cos(hs_ncco[0])
+phi0_ncco_formula = np.pi - 2.0 * np.arctan(r_ncco)
+assert abs(phi0_ncco_formula - hs_ncco[3]) < 1e-10
+print(f"  Verified t-t' formula on NCCO: phi_0 = {phi0_ncco_formula/np.pi:.6f}pi (diff={abs(phi0_ncco_formula - hs_ncco[3]):.2e})")
+print(f"  Bi-2212 / NCCO hot-spot v_F ratio: {hs_bi2212[2]/hs_ncco[2]:.4f} (6.0x smaller in Bi-2212)")
+print(f"  Bi-2212 van Hove energy eps(pi,0) = {norman_eps_ev(np.pi, 0.0)*1000.0:.2f} meV")
+
+def sigma1_complex(Z, lam=1.0):
+    """Exact UHP analytic continuation of Kokkinis-Chubukov Eq. (1)."""
+    w_var = -1j * Z
+    s = np.sqrt(w_var - 1.0 + 0j) * np.sqrt(w_var + 1.0 + 0j)
+    val = np.where(np.abs(w_var - 1.0) < 1e-7,
+                   1.0 - (w_var - 1.0) / 3.0,
+                   np.log(w_var + s) / s)
+    return -1j * lam * val
+
+def twoloop_z(phi0, z, lam=1.0, Nq=200, Nu=160, Nv=140):
+    """
+    Exact residue-reduced 2-loop thermal self-energies Sigma^(2A) (rainbow) and Sigma^(2B) (vertex)
+    from Kokkinis & Chubukov (2026) Eqs. (B1)-(B2), valid on both Matsubara axis (z = i*w)
+    and real frequency axis (z = omega + i*0+) via exact Sokhotski-Plemelj subtraction.
+    """
+    c0, s0 = np.cos(phi0), np.sin(phi0)
+    ug, wg = np.polynomial.legendre.leggauss(Nq)
+    t = 12.0 * ug
+    wt = 12.0 * wg
+    qx = np.sinh(t)
+    a = np.cosh(t)
+    D = z - qx * c0 + 1j * a * s0
+    S1_sh = sigma1_complex(z - qx, lam)
+    S2A = lam * np.sum(0.5 * wt * S1_sh / (D**2))
+
+    uu, wu = np.polynomial.legendre.leggauss(Nu)
+    u = 10.0 * uu
+    w_u = 10.0 * wu
+    sh_u = np.sinh(u)
+    ch_u = np.cosh(u)
+
+    def eval_H(s_arr):
+        q1 = 0.5 * s_arr[:, None] + sh_u[None, :]
+        q2 = 0.5 * s_arr[:, None] - sh_u[None, :]
+        a1 = np.sqrt(q1**2 + 1.0)
+        a2 = np.sqrt(q2**2 + 1.0)
+        h1 = 1.0 / (2.0 * a1 * (z - q1 * c0 + 1j * a1 * s0))
+        h2 = 1.0 / (2.0 * a2 * (z - q2 * c0 + 1j * a2 * s0))
+        return np.sum((h1 * h2) * (ch_u * w_u)[None, :], axis=1)
+
+    uv, wv = np.polynomial.legendre.leggauss(Nv)
+    v = 0.25 * np.pi * (uv + 1.0)
+    w_v = 0.25 * np.pi * wv
+    u_pos = np.tan(v)
+    du_pos = w_v / (np.cos(v)**2)
+
+    if np.imag(z) < 1e-12:
+        om = np.real(z)
+        H_om = eval_H(np.array([om]))[0]
+        H_p = eval_H(om + u_pos)
+        H_m = eval_H(om - u_pos)
+        I_val = -1j * np.pi * H_om - np.sum(du_pos * (H_p - H_m) / u_pos)
+    else:
+        om, w = np.real(z), np.imag(z)
+        H_om = eval_H(np.array([om]))[0]
+        H_p = eval_H(om + u_pos)
+        H_m = eval_H(om - u_pos)
+        I_val = (-1j * np.pi * H_om
+                 + np.sum(du_pos * (H_p + H_m - 2.0 * H_om) * (-1j * w) / (u_pos**2 + w**2))
+                 - np.sum(du_pos * (H_p - H_m) * u_pos / (u_pos**2 + w**2)))
+
+    S2B = -(lam**2 / 3.0) * I_val
+    S1 = sigma1_complex(z if np.imag(z) > 1e-12 else z + 1e-15j, lam)
+    return S1, S2A, S2B
+
+# [1.2] Exact closed-form analytical theorem at phi_0 = pi/2
+print("\n[1.2] Exact analytical theorem at orthogonal limit phi_0 = pi/2 (lam = 1):")
+ws_fit = np.array([0.0, 0.005, 0.010, 0.015, 0.022, 0.032])
+ws_slope = np.array([0.0, 0.002, 0.004, 0.006, 0.008])
+FA_s = np.array([-twoloop_z(0.5 * np.pi, 1j * w, lam=1.0, Nq=220, Nu=180, Nv=160)[1].imag for w in ws_slope])
+FB_s = np.array([-twoloop_z(0.5 * np.pi, 1j * w, lam=1.0, Nq=220, Nu=180, Nv=160)[2].imag for w in ws_slope])
+pA_90 = np.polyfit(ws_slope, FA_s, 3)[::-1]
+pB_90 = np.polyfit(ws_slope, FB_s, 3)[::-1]
+
+b0_2A_ex = -np.pi**2 / 8.0
+b0_2B_ex = +np.pi**2 / 24.0
+a1_2A_ex = -(2.0 * np.pi / 3.0 + 0.5)
+a1_2B_ex = +(2.0 * np.pi / 9.0 + np.pi**2 / 48.0)
+
+err_b0A = abs(FA_s[0] - b0_2A_ex)
+err_b0B = abs(FB_s[0] - b0_2B_ex)
+err_a1A = abs(-pA_90[1] - a1_2A_ex)
+err_a1B = abs(-pB_90[1] - a1_2B_ex)
+print(f"  b0^(2A) = {FA_s[0]:+.12f} vs -pi^2/8  = {b0_2A_ex:+.12f} (err={err_b0A:.2e})")
+print(f"  b0^(2B) = {FB_s[0]:+.12f} vs +pi^2/24 = {b0_2B_ex:+.12f} (err={err_b0B:.2e})")
+print(f"  Exact ratio -S2B(0)/S2A(0) = {-FB_s[0]/FA_s[0]:.12f} (exact 1/3)")
+print(f"  a1^(2A) = {-pA_90[1]:+.8f} vs -(2pi/3+1/2)       = {a1_2A_ex:+.8f} (err={err_a1A:.2e})")
+print(f"  a1^(2B) = {-pB_90[1]:+.8f} vs +(2pi/9+pi^2/48)   = {a1_2B_ex:+.8f} (err={err_a1B:.2e})")
+assert err_b0A < 1e-12 and err_b0B < 1e-11 and err_a1A < 1e-6 and err_a1B < 1e-5
+
+# [1.3] Exact magic cancellation angle phi_0*, critical angle phi_0_crit, and phase table
+print("\n[1.3] Two-loop cancellation ratio & pseudogap threshold across phi_0:")
+def extract_2loop_coeffs(phi_pi):
+    FA = np.zeros_like(ws_fit)
+    FB = np.zeros_like(ws_fit)
+    for i, w in enumerate(ws_fit):
+        _, sA, sB = twoloop_z(phi_pi * np.pi, 1j * w, lam=1.0, Nq=180, Nu=150, Nv=130)
+        FA[i] = -sA.imag
+        FB[i] = -sB.imag
+    pA = np.polyfit(ws_fit, FA, 4)[::-1]
+    pB = np.polyfit(ws_fit, FB, 4)[::-1]
+    b0_A, a1_A, b2_A = pA[0], -pA[1], pA[2]
+    b0_B, a1_B, b2_B = pB[0], -pB[1], pB[2]
+    b0_2, a1_2, b2_2 = b0_A + b0_B, a1_A + a1_B, b2_A + b2_B
+    b0_1, a1_1, b2_1 = np.pi / 2.0, 1.0, np.pi / 4.0
+    Lmax = -b0_1 / b0_2 if b0_2 < 0 else 5.0
+    Ls = np.linspace(0.01, min(Lmax * 0.999, 5.0), 500)
+    curvs = (Ls * b2_1 + Ls**2 * b2_2) * (Ls * b0_1 + Ls**2 * b0_2) - (1.0 - Ls * a1_1 - Ls**2 * a1_2)**2
+    lam_c = None
+    for j in range(len(Ls) - 1):
+        if curvs[j] * curvs[j + 1] <= 0.0:
+            lam_c = optimize.brentq(
+                lambda L: (L * b2_1 + L**2 * b2_2) * (L * b0_1 + L**2 * b0_2) - (1.0 - L * a1_1 - L**2 * a1_2)**2,
+                Ls[j], Ls[j + 1]
+            )
+            break
+    return b0_A, b0_B, a1_A, a1_B, b2_A, b2_B, np.max(curvs), lam_c, Lmax
+
+phi_star = optimize.brentq(lambda p: (twoloop_z(p * np.pi, 0j, 1.0, 180, 150, 130)[1]
+                                      + twoloop_z(p * np.pi, 0j, 1.0, 180, 150, 130)[2]).imag,
+                           0.82, 0.89, xtol=1e-6)
+phi_crit = optimize.brentq(lambda p: extract_2loop_coeffs(p)[6], 0.73, 0.78, xtol=1e-4)
+r_crit = np.tan(0.5 * (np.pi - phi_crit * np.pi))
+print(f"  Exact zero-frequency magic angle phi_0*    = {phi_star:.5f}pi ({phi_star*180.0:.2f} deg)")
+print(f"  Exact 2-loop PG breakdown angle phi_0_crit = {phi_crit:.5f}pi ({phi_crit*180.0:.2f} deg)")
+print(f"  Equivalent t-t' threshold |t'/t|*cos(k_h) > {0.5*r_crit:.4f} (r_crit = {r_crit:.4f})")
+assert 0.863 < phi_star < 0.865
+assert 0.752 < phi_crit < 0.755
+
+print(f"  {'phi_0/pi':>8s} | {'-S2B/S2A':>8s} | {'b0_tot2':>8s} {'a1_tot2':>8s} {'b2_tot2':>8s} | {'lam_c(2L)':>10s} | system")
+for phi_pi, lbl in [
+    (0.9000, ""),
+    (0.8636, "NCCO (e-doped, KC 2026)"),
+    (0.8000, ""),
+    (0.7537, "phi_0_crit boundary"),
+    (0.7000, ""),
+    (0.6511, "Bi-2212 UD (+30meV)"),
+    (0.5791, "Bi-2201 (Mascot 2022)"),
+    (0.5211, "Bi-2212 (Norman 1995)"),
+    (0.5000, "Orthogonal limit (exact)"),
+]:
+    b0A, b0B, a1A, a1B, b2A, b2B, mxc, lc, lmax = extract_2loop_coeffs(phi_pi)
+    lc_s = f"{lc:.5f}" if lc is not None else "NONE"
+    print(f"  {phi_pi:8.4f} | {-b0B/b0A:8.5f} | {b0A+b0B:+8.4f} {a1A+a1B:+8.4f} {b2A+b2B:+8.4f} | {lc_s:>10s} | {lbl}")
+    if phi_pi < 0.74:
+        assert lc is None, f"Expected no 2-loop PG below phi_crit at {phi_pi}pi"
+    elif phi_pi > 0.78:
+        assert lc is not None and lc < 0.47377
+
+# [1.4] Global real-frequency check of A^(2-loop)(k_h, omega) for NCCO vs Bi-2212 & Bi-2201
+print("\n[1.4] Real-frequency 2-loop spectral function A^(2-loop)(k_h, omega) (global check):")
+lam_c1_exact = 1.0 / (1.0 + np.pi / (2.0 * np.sqrt(2.0)))
+_, s2a_ncco_0, s2b_ncco_0 = twoloop_z(0.8636 * np.pi, 0j, 0.85, 180, 150, 130)
+print(f"  One-loop exact threshold lam_th,c^(1) = {lam_c1_exact:.5f}")
+print(f"  NCCO Fig.8b/8d benchmark (lam=0.85, w=0): Im S2A={s2a_ncco_0.imag:+.4f}, Im S2B={s2b_ncco_0.imag:+.4f}, sum={(s2a_ncco_0+s2b_ncco_0).imag:+.4f}")
+oms = np.linspace(0.0, 3.5, 36)
+for label, phi_pi, lam_list, expect_pg in [
+    ("NCCO (phi0=0.8636pi)", 0.8636, [0.15, 0.25, 0.85], [False, True, True]),
+    ("Bi-2201 (phi0=0.5791pi)", 0.5791, [0.50, 0.85, 1.20, 1.50], [False, False, False, False]),
+    ("Bi-2212 (phi0=0.5211pi)", 0.5211, [0.50, 0.85, 1.20, 1.50, 1.80], [False, False, False, False, False]),
+]:
+    S1_u = np.array([sigma1_complex(om + 1e-15j, 1.0) for om in oms])
+    S2_u = np.array([sum(twoloop_z(phi_pi * np.pi, om + 0j, 1.0, 150, 120, 100)[1:]) for om in oms])
+    for lam, exp_pg in zip(lam_list, expect_pg):
+        St = lam * S1_u + lam**2 * S2_u
+        assert np.max(St.imag) < 0.0, f"Causality violated at {label}, lam={lam}"
+        A2 = -(1.0 / (oms - St)).imag / np.pi
+        pk = oms[np.argmax(A2)]
+        has_pg = pk > 0.0
+        print(f"  {label:24s} lam={lam:4.2f} | A2(0)={A2[0]:.4f}, max(A2)={np.max(A2):.4f} @ om={pk:.2f} | PG={has_pg}")
+        assert has_pg == exp_pg
+
+# [1.5] Thermal gap-equation cancellation factor J_{k_h} (Kokkinis & Chubukov Eq. 7)
+print("\n[1.5] Thermal gap-equation pair-breaking factor J_{k_h} (Kokkinis-Chubukov Eq. 7, lam=0.85):")
+def compute_J_kh(kx_h, ky_h, nx, ny, xi, w_m=1.0, lam_th=0.85, Nk=240):
+    ps = np.linspace(-np.pi, np.pi, Nk, endpoint=False) + np.pi / Nk
+    dp = 2.0 * np.pi / Nk
+    PX, PY = np.meshgrid(ps, ps, indexing='ij')
+    QX, QY = PX * xi, PY * xi
+    q_perp = QX * nx + QY * ny
+    ratio = (np.cos(kx_h + PX) - np.cos(ky_h + PY)) / (np.cos(kx_h) - np.cos(ky_h))
+    integrand = (1.0 / (QX**2 + QY**2 + 1.0)) * (1.0 - ratio) / (q_perp**2 + w_m**2)
+    return lam_th * (xi**2 * dp**2 / (2.0 * np.pi)) * np.sum(integrand)
+
+J_ncco_10 = compute_J_kh(hs_ncco[0], hs_ncco[1], hs_ncco[4][0], hs_ncco[4][1], 10.0, w_m=1.0)
+J_ncco_10_05 = compute_J_kh(hs_ncco[0], hs_ncco[1], hs_ncco[4][0], hs_ncco[4][1], 10.0, w_m=0.5)
+J_bi_3 = compute_J_kh(hs_bi2212[0], hs_bi2212[1], hs_bi2212[4][0], hs_bi2212[4][1], 3.0, w_m=1.0)
+J_bi_3_05 = compute_J_kh(hs_bi2212[0], hs_bi2212[1], hs_bi2212[4][0], hs_bi2212[4][1], 3.0, w_m=0.5)
+J_bi_2 = compute_J_kh(hs_bi2212[0], hs_bi2212[1], hs_bi2212[4][0], hs_bi2212[4][1], 2.0, w_m=1.0)
+J_bi_2_05 = compute_J_kh(hs_bi2212[0], hs_bi2212[1], hs_bi2212[4][0], hs_bi2212[4][1], 2.0, w_m=0.5)
+print(f"  NCCO    (xi=10a): J(w_m=1.0)={J_ncco_10:.4f}, J(w_m=0.5)={J_ncco_10_05:.4f}")
+print(f"  Bi-2212 (xi= 3a): J(w_m=1.0)={J_bi_3:.4f}, J(w_m=0.5)={J_bi_3_05:.4f} ({J_bi_3/J_ncco_10:.2f}x NCCO)")
+print(f"  Bi-2212 (xi= 2a): J(w_m=1.0)={J_bi_2:.4f}, J(w_m=0.5)={J_bi_2_05:.4f} ({J_bi_2/J_ncco_10:.2f}x NCCO)")
+assert J_bi_2 > 3.0 * J_ncco_10
+
+# ==============================================================================
+# PART II: EXACT NAMBU-KELDYSH SHOT-NOISE SPECTROSCOPY OF TWO-GAP CUPRATES
+# ==============================================================================
+print("\n" + "=" * 78)
+print("PART II: EXACT NAMBU-KELDYSH SHOT-NOISE AUDIT OF NIU ET AL. (SCIENCE 2026)")
+print("=" * 78)
+
+def fermi(E, T):
+    if T <= 0.0:
+        return (E < 0.0).astype(float)
+    return 1.0 / (np.exp(np.clip(E / T, -500.0, 500.0)) + 1.0)
+
+def gf_btk_exact(g_R, tau):
+    """Exact 2x2 Nambu reflection matrix r(E) = I - 2i [i I - alpha tau_3 g_R tau_3]^{-1}."""
+    alpha = (1.0 - np.sqrt(1.0 - tau)) / (1.0 + np.sqrt(1.0 - tau))
+    m00 = 1j - alpha * g_R[..., 0, 0]
+    m11 = 1j - alpha * g_R[..., 1, 1]
+    m01 = +alpha * g_R[..., 0, 1]
+    m10 = +alpha * g_R[..., 1, 0]
+    det = m00 * m11 - m01 * m10
+    r00 = 1.0 - 2j * (m11 / det)
+    r11 = 1.0 - 2j * (m00 / det)
+    r01 = -2j * (-m01 / det)
+    r10 = -2j * (-m10 / det)
+    return np.abs(r10)**2, np.abs(r00)**2, np.abs(r01)**2, np.abs(r11)**2, (r00, r01, r10, r11)
+
+def btk_niu_ref(E, Delta, Gamma, tau):
+    """Niu et al. (Science 2026) SM p. 15 BTK formula."""
+    eps = E - 1j * Gamma
+    s = np.sqrt(eps**2 - Delta**2 + 0j)
+    s = np.where(np.imag(s) > 0.0, -s, s)
+    ratio = s / eps
+    u0_sq = 0.5 * (1.0 + ratio)
+    v0_sq = 0.5 * (1.0 - ratio)
+    Z_sq = (1.0 - tau) / tau
+    Z = np.sqrt(Z_sq)
+    gam = u0_sq + Z_sq * (u0_sq - v0_sq)
+    A = np.abs(np.sqrt(u0_sq * v0_sq) / gam)**2
+    B = np.abs(-(u0_sq - v0_sq) * (Z_sq + 1j * Z) / gam)**2
+    return A, B
+
+# [2.1] Machine-precision verification of GF reflection matrix vs Niu et al. BTK & Theorem 1 (4x4 BdG)
+print("\n[2.1] Exact identity checks (GF vs BTK, Johnson-Nyquist, & Theorem 1 4x4 BdG):")
+tau_exp = 2.5e-3
+T_4p2 = 4.2 * 0.08617333262  # meV
+E_chk = np.linspace(-100.0, 100.0, 1001)
+E_chk = E_chk[np.abs(E_chk) > 1e-6]
+z_chk = E_chk + 0.6j
+s_chk = np.sqrt(z_chk**2 - 60.0**2 + 0j)
+s_chk = np.where(np.imag(s_chk) < 0.0, -s_chk, s_chk)
+g_bcs_chk = np.zeros(E_chk.shape + (2, 2), dtype=complex)
+g_bcs_chk[..., 0, 0] = -1j * z_chk / s_chk
+g_bcs_chk[..., 1, 1] = g_bcs_chk[..., 0, 0]
+g_bcs_chk[..., 0, 1] = -1j * 60.0 / s_chk
+g_bcs_chk[..., 1, 0] = g_bcs_chk[..., 0, 1]
+A_gf, B_gf, _, _, _ = gf_btk_exact(g_bcs_chk, tau_exp)
+A_niu, B_niu = btk_niu_ref(E_chk, 60.0, 0.6, tau_exp)
+err_A_btk = np.max(np.abs(A_gf - A_niu))
+err_B_btk = np.max(np.abs(B_gf - B_niu))
+print(f"  GF vs Niu BTK (Delta=60, Gamma=0.6, tau=2.5e-3): max|dA|={err_A_btk:.2e}, max|dB|={err_B_btk:.2e}")
+assert err_A_btk < 1e-14 and err_B_btk < 1e-14
+
+# Johnson-Nyquist fluctuation-dissipation theorem check S(0) == 4 k_B T G(0) at strong tau=0.3 & PH asymmetry
+E_jn = np.linspace(-25.0, 25.0, 2001)
+T_jn = 2.0  # meV
+z_jn = E_jn + 1.5j
+ec_jn, ef_jn, Phi_jn, Dc_jn = 12.0, -7.0, 18.0, 9.0  # strongly PH-asymmetric hybridized SC
+A11_j = z_jn - ec_jn - Phi_jn**2 / (z_jn - ef_jn)
+A22_j = z_jn + ec_jn - Phi_jn**2 / (z_jn + ef_jn)
+A12_j = -Dc_jn * np.ones_like(z_jn)
+det_j = A11_j * A22_j - A12_j**2
+g_jn = np.zeros(E_jn.shape + (2, 2), dtype=complex)
+g_jn[..., 0, 0] = 30.0 * A22_j / det_j
+g_jn[..., 1, 1] = 30.0 * A11_j / det_j
+g_jn[..., 0, 1] = 30.0 * (-A12_j) / det_j
+g_jn[..., 1, 0] = g_jn[..., 0, 1]
+A_e_j, B_e_j, A_h_j, B_h_j, (r00_j, r01_j, r10_j, r11_j) = gf_btk_exact(g_jn, 0.3)
+T_e_j = 1.0 - B_e_j - A_h_j; T_h_j = 1.0 - B_h_j - A_e_j
+Q_ee_j = 1.0 - B_e_j + A_e_j; Q_hh_j = -(1.0 - B_h_j + A_h_j)
+Q_eh2_j = np.abs(np.conj(r00_j) * r01_j - np.conj(r10_j) * r11_j)**2
+M_eR2_j = B_e_j + A_e_j - (B_e_j - A_e_j)**2 - Q_eh2_j
+M_hR2_j = B_h_j + A_h_j - (B_h_j - A_h_j)**2 - Q_eh2_j
+X_eh2_j = np.abs(r00_j * np.conj(r10_j) + r01_j * np.conj(r11_j))**2
+Tr_MRR2_j = T_e_j**2 + T_h_j**2 - 2.0 * X_eh2_j
+f0_j = fermi(E_jn, T_jn)
+df0_j = f0_j * (1.0 - f0_j)
+# Equilibrium noise S_eq (in units where I = int [Q_ee(fe-fR)+Q_hh(fh-fR)] dE and S = 2*S_int -> FDT: S(0) = 2*T*G(0) in our normalization where S_norm = S_phys / (2 e^2/h) and G_norm = dI_norm/dV = 2*(G_phys/(2e^2/h))!)
+# Check exact ratio S_int(V=0) / [2 * T * dI_a/dV(V=0)] == 1:
+S0_val = np.trapezoid((Q_ee_j**2 + Q_hh_j**2 + 2.0 * Q_eh2_j + 2.0 * M_eR2_j + 2.0 * M_hR2_j + Tr_MRR2_j) * df0_j, E_jn)
+G0_val = np.trapezoid((Q_ee_j - Q_hh_j) * df0_j / T_jn, E_jn)
+jn_err = abs(S0_val / (2.0 * T_jn * G0_val) - 1.0)
+print(f"  Johnson-Nyquist FDT (tau=0.3, PH-asymmetric SC): |S(0)/(4 k_B T G(0)) - 1| = {jn_err:.2e}")
+assert jn_err < 1e-12
+
+# Verify Theorem 1: exact 4x4 BdG xi-integral vs closed-form g_R for Axial CDW, (pi,pi) SDW, dDW!
+M_t, D_t, G_t = 56.0, 20.0, 0.6
+Et_t = np.sqrt(M_t**2 + D_t**2)
+s0, s1 = np.eye(2, dtype=complex), np.array([[0, 1], [1, 0]], dtype=complex)
+s2, s3 = np.array([[0, -1j], [1j, 0]], dtype=complex), np.array([[1, 0], [0, -1]], dtype=complex)
+K_4 = np.kron(s3, s3)
+for name, H4 in [
+    ("Axial CDW + d-SC", M_t * np.kron(s1, s3) + D_t * np.kron(s0, s1)),
+    ("(pi,pi) SDW + d-SC", M_t * np.kron(s1, s0) + D_t * np.kron(s3, s1)),
+    ("d-Density Wave + d-SC", M_t * np.kron(s2, s0) + D_t * np.kron(s3, s1)),
+]:
+    max_e = 0.0
+    for Ev in [10.0, 59.464, 80.0]:
+        z = Ev + 1j * G_t
+        sv = np.sqrt(z**2 - Et_t**2 + 0j)
+        if np.imag(sv) < 0: sv = -sv
+        g_an = (-1j / sv) * np.array([[z, D_t], [D_t, z]])
+        g_nm = np.zeros((2, 2), dtype=complex)
+        for r_i in range(2):
+            for c_i in range(2):
+                def fn(xi, comp):
+                    v = (np.linalg.inv(z * np.eye(4) - xi * K_4 - H4)[r_i, c_i]
+                         + np.linalg.inv(z * np.eye(4) + xi * K_4 - H4)[r_i, c_i]) / np.pi
+                    return np.real(v) if comp == 0 else np.imag(v)
+                g_nm[r_i, c_i] = (integrate.quad(fn, 0, np.inf, args=(0,), limit=150, epsabs=1e-11, epsrel=1e-11)[0]
+                                  + 1j * integrate.quad(fn, 0, np.inf, args=(1,), limit=150, epsabs=1e-11, epsrel=1e-11)[0])
+        max_e = max(max_e, np.max(np.abs(g_nm - g_an)))
+    print(f"  Theorem 1 exact 4x4 BdG [{name:21s}]: max|g_num - g_analytic| = {max_e:.2e}")
+    assert max_e < 1e-12
+
+# Verify exact sub-gap Andreev resonance E_* and R_A(E_*) = Delta^2 / E_*^2
+alpha_exp = (1.0 - np.sqrt(1.0 - tau_exp)) / (1.0 + np.sqrt(1.0 - tau_exp))
+E_star = Et_t * np.sqrt(1.0 - (alpha_exp**2 / (1.0 + alpha_exp**2)) * (M_t**2 / Et_t**2))
+z_s = np.array([E_star]) + 1e-13j
+sv_s = np.sqrt(z_s**2 - Et_t**2 + 0j)
+sv_s = np.where(np.imag(sv_s) < 0, -sv_s, sv_s)
+g_s = np.zeros((1, 2, 2), dtype=complex)
+g_s[0, 0, 0] = -1j * z_s[0] / sv_s[0]; g_s[0, 1, 1] = g_s[0, 0, 0]
+g_s[0, 0, 1] = -1j * D_t / sv_s[0]; g_s[0, 1, 0] = g_s[0, 0, 1]
+RA_star = gf_btk_exact(g_s, tau_exp)[0][0]
+RA_star_exact = (D_t / E_star)**2
+print(f"  Theorem 1 sub-gap resonance: E_*/E_tot = {E_star/Et_t:.10f} (shift {(E_star-Et_t)/Et_t:.3e}), R_A(E_*) = {RA_star:.8f} vs Delta^2/E_*^2 = {RA_star_exact:.8f}")
+assert abs(RA_star - RA_star_exact) < 1e-7
+
+# [2.2] Exact Norman (1995) Bi-2212 Fermi-surface shot-noise comparison (Niu et al. exact parameters!)
+print("\n[2.2] Shot-noise audit on exact Norman (1995) Bi-2212 FS (tau=2.5e-3, T=4.2 K):")
+n_fs = 250
+thetas = np.linspace(0.0, 0.25 * np.pi, n_fs)
+kxs, kys = np.zeros(n_fs), np.zeros(n_fs)
+for i, th in enumerate(thetas):
+    r_sol = optimize.brentq(lambda r: norman_eps_ev(np.pi - r * np.cos(th), np.pi - r * np.sin(th)), 0.05, np.pi)
+    kxs[i] = np.pi - r_sol * np.cos(th)
+    kys[i] = np.pi - r_sol * np.sin(th)
+ds = np.hypot(np.gradient(kxs), np.gradient(kys))
+w_trap = np.ones(n_fs); w_trap[0] = 0.5; w_trap[-1] = 0.5
+vx_fs, vy_fs = norman_grad_ev(kxs, kys)
+vF_fs = np.hypot(vx_fs, vy_fs)
+w_k = (1.0 / vF_fs) * ds * w_trap
+w_k /= np.sum(w_k)
+gk_fs = np.abs(0.5 * (np.cos(kxs) - np.cos(kys)))
+print(f"  Norman FS: g_AN={gk_fs[0]:.4f} (vF_AN={vF_fs[0]:.4f} eV*a), g_N={gk_fs[-1]:.4f} (vF_N={vF_fs[-1]:.4f} eV*a)")
+
+E_grid = np.linspace(-110.0, 110.0, 2201)  # 0.1 meV
+V_grid = np.linspace(5.0, 85.0, 321)       # 0.25 meV
+fR_grid = fermi(E_grid, T_4p2)
+
+def eval_norman_fs_model(mode, Delta_PG0=60.0, Delta_SC0=20.0, Gamma_val=0.6):
+    I_k_avg = np.zeros_like(E_grid)
+    IA_k_avg = np.zeros_like(E_grid)
+    S_ex_avg = np.zeros_like(E_grid)
+    S_2e_avg = np.zeros_like(E_grid)
+    z = E_grid + 1j * Gamma_val
+    for ik in range(n_fs):
+        wk = w_k[ik]; gkv = gk_fs[ik]
+        g = np.zeros(E_grid.shape + (2, 2), dtype=complex)
+        if mode == "one_gap":
+            Dk = Delta_PG0 * gkv
+            s = np.sqrt(z**2 - Dk**2 + 0j); s = np.where(np.imag(s) < 0, -s, s)
+            g[..., 0, 0] = -1j * z / s; g[..., 1, 1] = g[..., 0, 0]
+            g[..., 0, 1] = -1j * Dk / s; g[..., 1, 0] = g[..., 0, 1]
+            A_e, B_e, _, _, _ = gf_btk_exact(g, tau_exp)
+            T_e = 1.0 - B_e - A_e
+            I_c = 1.0 + A_e - B_e
+            S_ex_c = B_e * (1.0 - B_e) + A_e * (1.0 - A_e) + 2.0 * A_e * B_e
+            S_2e_c = T_e + 4.0 * A_e
+        elif mode == "niu_literal_red":
+            Dk = Delta_PG0 * gkv
+            s = np.sqrt(z**2 - Dk**2 + 0j); s = np.where(np.imag(s) < 0, -s, s)
+            g[..., 0, 0] = -1j * z / s; g[..., 1, 1] = g[..., 0, 0]
+            if Dk < (2.0 / 3.0) * Delta_PG0:
+                g[..., 0, 1] = -1j * Dk / s; g[..., 1, 0] = g[..., 0, 1]
+                A_e, B_e, _, _, _ = gf_btk_exact(g, tau_exp)
+                T_e = 1.0 - B_e - A_e
+                I_c = 1.0 + A_e - B_e
+                S_ex_c = B_e * (1.0 - B_e) + A_e * (1.0 - A_e) + 2.0 * A_e * B_e
+                S_2e_c = T_e + 4.0 * A_e
+            else:
+                A_e, B_e, _, _, _ = gf_btk_exact(g, tau_exp)
+                T_e = 1.0 - B_e - A_e
+                I_c = T_e
+                S_ex_c = (1.0 - tau_exp) * T_e  # Niu SM p. 17 literal q = 1 - tau
+                S_2e_c = T_e
+        elif mode == "pure_nonpairing":
+            Mk = Delta_PG0 * gkv
+            s = np.sqrt(z**2 - Mk**2 + 0j); s = np.where(np.imag(s) < 0, -s, s)
+            g[..., 0, 0] = -1j * z / s; g[..., 1, 1] = g[..., 0, 0]
+            A_e, B_e, _, _, _ = gf_btk_exact(g, tau_exp)
+            T_e = 1.0 - B_e - A_e
+            I_c = 1.0 + A_e - B_e
+            S_ex_c = B_e * (1.0 - B_e) + A_e * (1.0 - A_e) + 2.0 * A_e * B_e
+            S_2e_c = T_e + 4.0 * A_e
+        elif mode == "class1_uniform":
+            Mk = np.sqrt(max(Delta_PG0**2 - Delta_SC0**2, 0.0)) * gkv
+            Dk = Delta_SC0 * gkv
+            Et = np.sqrt(Mk**2 + Dk**2)
+            s = np.sqrt(z**2 - Et**2 + 0j); s = np.where(np.imag(s) < 0, -s, s)
+            g[..., 0, 0] = -1j * z / s; g[..., 1, 1] = g[..., 0, 0]
+            g[..., 0, 1] = -1j * Dk / s; g[..., 1, 0] = g[..., 0, 1]
+            A_e, B_e, _, _, _ = gf_btk_exact(g, tau_exp)
+            T_e = 1.0 - B_e - A_e
+            I_c = 1.0 + A_e - B_e
+            S_ex_c = B_e * (1.0 - B_e) + A_e * (1.0 - A_e) + 2.0 * A_e * B_e
+            S_2e_c = T_e + 4.0 * A_e
+        elif mode == "class1_an_only":
+            M0 = np.sqrt(max(Delta_PG0**2 - Delta_SC0**2, 0.0))
+            sw = 0.5 * (1.0 + np.tanh((gkv - 0.55) / 0.06))
+            Mk = M0 * gkv * sw
+            Dk = Delta_SC0 * gkv
+            Et = np.sqrt(Mk**2 + Dk**2)
+            s = np.sqrt(z**2 - Et**2 + 0j); s = np.where(np.imag(s) < 0, -s, s)
+            g[..., 0, 0] = -1j * z / s; g[..., 1, 1] = g[..., 0, 0]
+            g[..., 0, 1] = -1j * Dk / s; g[..., 1, 0] = g[..., 0, 1]
+            A_e, B_e, _, _, _ = gf_btk_exact(g, tau_exp)
+            T_e = 1.0 - B_e - A_e
+            I_c = 1.0 + A_e - B_e
+            S_ex_c = B_e * (1.0 - B_e) + A_e * (1.0 - A_e) + 2.0 * A_e * B_e
+            S_2e_c = T_e + 4.0 * A_e
+        elif mode == "class3_commuting":
+            Mk = (Delta_PG0 - Delta_SC0) * gkv
+            Dk = Delta_SC0 * gkv
+            Ep, Em = abs(Mk + Dk), abs(Mk - Dk)
+            sp = np.sqrt(z**2 - Ep**2 + 0j); sp = np.where(np.imag(sp) < 0, -sp, sp)
+            sm = np.sqrt(z**2 - Em**2 + 0j); sm = np.where(np.imag(sm) < 0, -sm, sm)
+            g[..., 0, 0] = -0.5j * z * (1.0 / sp + 1.0 / sm); g[..., 1, 1] = g[..., 0, 0]
+            g[..., 0, 1] = -0.5j * ((Mk + Dk) / sp - (Mk - Dk) / sm); g[..., 1, 0] = g[..., 0, 1]
+            A_e, B_e, _, _, _ = gf_btk_exact(g, tau_exp)
+            T_e = 1.0 - B_e - A_e
+            I_c = 1.0 + A_e - B_e
+            S_ex_c = B_e * (1.0 - B_e) + A_e * (1.0 - A_e) + 2.0 * A_e * B_e
+            S_2e_c = T_e + 4.0 * A_e
+
+        I_k_avg += wk * I_c
+        IA_k_avg += wk * (2.0 * A_e)
+        S_ex_avg += wk * S_ex_c
+        S_2e_avg += wk * S_2e_c
+
+    I_a = np.zeros_like(V_grid); IA_a = np.zeros_like(V_grid)
+    S_ex = np.zeros_like(V_grid); S_2e = np.zeros_like(V_grid)
+    for iv, V in enumerate(V_grid):
+        df = fermi(E_grid - V, T_4p2) - fR_grid
+        I_a[iv] = np.trapezoid(I_k_avg * df, E_grid)
+        IA_a[iv] = np.trapezoid(IA_k_avg * df, E_grid)
+        S_ex[iv] = np.trapezoid(S_ex_avg * df, E_grid)
+        S_2e[iv] = np.trapezoid(S_2e_avg * df, E_grid)
+
+    dIdV = np.gradient(I_a, V_grid)
+    dIA = np.gradient(IA_a, V_grid)
+    q_ex = S_ex / I_a
+    q_2e = S_2e / I_a
+    dq_ex = np.gradient(q_ex, V_grid) * 1000.0
+    dq_2e = np.gradient(q_2e, V_grid) * 1000.0
+    P_2e = np.gradient((q_2e - 1.0) * I_a, V_grid)  # = dI_A / dV (exact!)
+    assert np.max(np.abs(P_2e - dIA)) / np.max(dIdV) < 1e-12
+
+    m = (V_grid >= 20.0) & (V_grid <= 78.0)
+    v_pg = V_grid[m][np.argmax(dIdV[m])]
+    idx_pg = np.argmin(np.abs(V_grid - v_pg))
+    # Local minima in dq_ex and dq_2e in [20, 75]
+    def loc_dips(arr):
+        res = []
+        for i in range(1, len(V_grid) - 1):
+            if 20.0 <= V_grid[i] <= 75.0 and arr[i] < arr[i - 1] and arr[i] < arr[i + 1]:
+                lo = max(0, i - 20); hi = min(len(V_grid), i + 21)
+                prom = min(np.max(arr[lo:i]), np.max(arr[i + 1:hi])) - arr[i]
+                if prom > 5e-4:
+                    res.append((round(float(V_grid[i]), 2), round(float(arr[i]), 4)))
+        return res
+
+    # Exact analytical derivatives at V_PG using d/dV f(E - V) = f(E-V)*(1 - f(E-V))/T:
+    fe_pg = fermi(E_grid - v_pg, T_4p2)
+    dfe_dV_pg = fe_pg * (1.0 - fe_pg) / T_4p2
+    dI_pg_an = np.trapezoid(I_k_avg * dfe_dV_pg, E_grid)
+    dIA_pg_an = np.trapezoid(IA_k_avg * dfe_dV_pg, E_grid)
+    dS_ex_pg_an = np.trapezoid(S_ex_avg * dfe_dV_pg, E_grid)
+    dS_2e_pg_an = np.trapezoid(S_2e_avg * dfe_dV_pg, E_grid)
+    dq_ex_an = ((dS_ex_pg_an / I_a[idx_pg]) - (S_ex[idx_pg] / I_a[idx_pg]**2) * dI_pg_an) * 1000.0
+    dq_2e_an = ((dS_2e_pg_an / I_a[idx_pg]) - (S_2e[idx_pg] / I_a[idx_pg]**2) * dI_pg_an) * 1000.0
+    dil_pg = -(IA_a[idx_pg] / I_a[idx_pg]**2) * dI_pg_an * 1000.0
+    and_pg = +(dIA_pg_an / I_a[idx_pg]) * 1000.0
+    pau_pg = dq_ex_an - dq_2e_an
+    R_AN = P_2e[idx_pg] / (tau_exp * dIdV[idx_pg])
+    return v_pg, loc_dips(dq_ex), loc_dips(dq_2e), dq_ex_an, and_pg, dil_pg, pau_pg, R_AN
+
+print("\n  Model comparison at Delta_PG0=60 meV, Gamma=0.6 meV (exact Niu et al. Fig 1F/S5 params):")
+print(f"  {'Model':34s} | {'PG pk':>6s} | {'dq_ex dips':22s} | {'dq_2e dips':22s} | {'+dIA/I':>7s} {'dilut':>7s} {'Pauli':>7s}")
+res_table = {}
+for lbl, md, dsc in [
+    ("One-gap pure d-SC (60)", "one_gap", 60.0),
+    ("Niu literal red (cut 40)", "niu_literal_red", 40.0),
+    ("Pure non-pairing (M=60, SC=0)", "pure_nonpairing", 0.0),
+    ("Class I (M=56.6 + d-SC=20)", "class1_uniform", 20.0),
+    ("Class I AN-only CDW + d-SC=20", "class1_an_only", 20.0),
+    ("Class III commuting (M=40+SC=20)", "class3_commuting", 20.0),
+]:
+    out = eval_norman_fs_model(md, Delta_PG0=60.0, Delta_SC0=dsc, Gamma_val=0.6)
+    res_table[md] = out
+    vpg, dex, d2e, dq_v, an_v, di_v, pa_v, r_an = out
+    print(f"  {lbl:34s} | {vpg:6.2f} | {str(dex):22s} | {str(d2e):22s} | {an_v:+7.3f} {di_v:+7.3f} {pa_v:+7.3f}")
+
+# Check exact Theorem 2 decomposition at V_PG for one-gap:
+assert abs(res_table["one_gap"][3] - (res_table["one_gap"][4] + res_table["one_gap"][5] + res_table["one_gap"][6])) < 1e-10
+# Check Pauli blocking accounts for >50% of one-gap dip at Gamma=0.6 meV!
+pauli_frac = res_table["one_gap"][6] / res_table["one_gap"][3]
+print(f"  Pauli-blocking fraction of one-gap dq_ex/dV dip at V_PG (Gamma=0.6): {pauli_frac*100:.1f}%")
+assert 0.50 < pauli_frac < 0.65
+# Check pure non-pairing STILL gives a dip right at V_PG = 55.5 mV!
+assert abs(res_table["pure_nonpairing"][1][0][0] - 55.5) <= 0.5
+# Check Class I gives its SOLE dip at V_PG (both in dq_ex and dq_2e), NOT at 20 mV!
+assert abs(res_table["class1_uniform"][1][0][0] - 55.5) <= 0.5
+assert abs(res_table["class1_uniform"][2][0][0] - 56.75) <= 0.5
+
+# [2.3] Spatial heterogeneity test (Gamma = 0.05 * Delta_PG): E_pair slope = 1 AND R_AN scaling law!
+print("\n[2.3] Spatial heterogeneity scan (Gamma = 0.05*Delta_PG): One-gap vs Class I (fixed uniform Delta_SC = 25 meV):")
+print(f"  {'Delta_PG0':>9s} | {'dI/dV pk':>8s} | {'1-gap E_p(2e)':>13s} | {'Cls I E_p(2e)':>13s} | {'R_AN/R_1gap':>11s} | {'(D_SC/D_PG)^2':>13s}")
+vpg_list, ep_cls1_list = [], []
+for DPG in [30.0, 40.0, 50.0, 60.0, 70.0]:
+    r1 = eval_norman_fs_model("one_gap", DPG, DPG, 0.05 * DPG)
+    r2 = eval_norman_fs_model("class1_uniform", DPG, 25.0, 0.05 * DPG)
+    vpg1, ep1 = r1[0], r1[2][0][0]
+    vpg2, ep2 = r2[0], r2[2][0][0]
+    ratio_R = r2[7] / r1[7]
+    f_pair = (25.0 / DPG)**2
+    vpg_list.append(vpg2); ep_cls1_list.append(ep2)
+    print(f"  {DPG:9.1f} | {vpg2:8.2f} | {ep1:13.2f} | {ep2:13.2f} | {ratio_R:11.4f} | {f_pair:13.4f}")
+    assert abs(ep1 - ep2) <= 0.25
+    assert abs(ratio_R - f_pair) < 5e-4
+slope_cls1 = np.polyfit(vpg_list, ep_cls1_list, 1)[0]
+print(f"  Linear regression slope d(E_pair)/d(Delta_PG^obs) for Class I (uniform Delta_SC=25): {slope_cls1:.4f}")
+assert abs(slope_cls1 - 1.0) < 0.03
+
+# [2.4] Theorem 3 & Full 2D-BZ evaluation of Class II (FL* Ancilla Mascot 2022 & YRZ 2006)
+print("\n[2.4] Theorem 3 (Particle-hole charge-noise identity) & 2D-BZ Class II FL*/YRZ evaluation:")
+N_2d, N_w = 160, 30
+ks = (np.arange(N_2d) + 0.5) * (np.pi / N_2d)
+KX, KY = np.meshgrid(ks, ks, indexing='ij')
+mask_8 = KX <= KY
+kx_all, ky_all = KX[mask_8], KY[mask_8]
+theta_all = np.arctan2(np.pi - ky_all, np.pi - kx_all)
+edges = np.linspace(0.0, 0.25 * np.pi + 1e-12, N_w + 1)
+wedges = [(kx_all[(theta_all >= edges[i]) & (theta_all < edges[i + 1])],
+           ky_all[(theta_all >= edges[i]) & (theta_all < edges[i + 1])])
+          for i in range(N_w)]
+
+E_2d = np.linspace(-120.0, 120.0, 1201)  # 0.2 meV
+V_2d = np.linspace(5.0, 95.0, 181)       # 0.5 meV
+fR_2d = fermi(E_2d, T_4p2)
+
+def eval_2d_bz(name, ec_fn, ef_fn, Phi_fn, Dc_fn, Df_fn, Gamma=2.5):
+    z = E_2d + 1j * Gamma
+    Q_ee_t = np.zeros_like(E_2d); Q_hh_t = np.zeros_like(E_2d)
+    RA_t = np.zeros_like(E_2d); Te_t = np.zeros_like(E_2d)
+    Q_ee2_t = np.zeros_like(E_2d); Q_hh2_t = np.zeros_like(E_2d); Q_eh2_t = np.zeros_like(E_2d)
+    M_eR2_t = np.zeros_like(E_2d); M_hR2_t = np.zeros_like(E_2d); Tr_MRR2_t = np.zeros_like(E_2d)
+
+    wdata = []
+    tot_rho = 0.0
+    for kx, ky in wedges:
+        if len(kx) == 0: continue
+        ec = ec_fn(kx, ky)
+        rho0 = -np.imag(np.sum(1.0 / (8.0j - ec))) / np.pi
+        if rho0 < 1e-6: continue
+        wdata.append((kx, ky, ec, rho0))
+        tot_rho += rho0
+
+    for kx, ky, ec, rho0 in wdata:
+        ef = ef_fn(kx, ky); Phi = Phi_fn(kx, ky); Dc = Dc_fn(kx, ky); Df = Df_fn(kx, ky)
+        Z = z[:, None]
+        df_den = Z**2 - ef[None, :]**2 - Df[None, :]**2
+        Ph2 = (Phi**2)[None, :]
+        A11 = Z - ec[None, :] - Ph2 * (Z + ef[None, :]) / df_den
+        A22 = Z + ec[None, :] - Ph2 * (Z - ef[None, :]) / df_den
+        A12 = -Dc[None, :] + Ph2 * Df[None, :] / df_den
+        det_c = A11 * A22 - A12**2
+        g_w = np.zeros(E_2d.shape + (2, 2), dtype=complex)
+        g_w[..., 0, 0] = np.sum(A22 / det_c, axis=1) / (np.pi * rho0)
+        g_w[..., 1, 1] = np.sum(A11 / det_c, axis=1) / (np.pi * rho0)
+        g_w[..., 0, 1] = np.sum(-A12 / det_c, axis=1) / (np.pi * rho0)
+        g_w[..., 1, 0] = g_w[..., 0, 1]
+
+        A_e, B_e, A_h, B_h, (r00, r01, r10, r11) = gf_btk_exact(g_w, tau_exp)
+        T_e = 1.0 - B_e - A_h; T_h = 1.0 - B_h - A_e
+        Q_ee = 1.0 - B_e + A_e; Q_hh = -(1.0 - B_h + A_h)
+        Q_eh2 = np.abs(np.conj(r00) * r01 - np.conj(r10) * r11)**2
+        M_eR2 = B_e + A_e - (B_e - A_e)**2 - Q_eh2
+        M_hR2 = B_h + A_h - (B_h - A_h)**2 - Q_eh2
+        X_eh2 = np.abs(r00 * np.conj(r10) + r01 * np.conj(r11))**2
+        Tr_MRR2 = T_e**2 + T_h**2 - 2.0 * X_eh2
+
+        wk = rho0 / tot_rho
+        Q_ee_t += wk * Q_ee; Q_hh_t += wk * Q_hh
+        Q_ee2_t += wk * Q_ee**2; Q_hh2_t += wk * Q_hh**2; Q_eh2_t += wk * Q_eh2
+        M_eR2_t += wk * M_eR2; M_hR2_t += wk * M_hR2; Tr_MRR2_t += wk * Tr_MRR2
+        RA_t += wk * A_e; Te_t += wk * T_e
+
+    asym_RA = np.max(np.abs(RA_t - RA_t[::-1])) / (np.max(RA_t) + 1e-30)
+    asym_Te = np.max(np.abs(Te_t - Te_t[::-1])) / (np.max(Te_t) + 1e-30)
+    assert asym_RA < 1e-13, f"R_A symmetry violated: {asym_RA}"
+
+    def calc_side(Vs):
+        I_a, IA_a, S_a = np.zeros_like(Vs), np.zeros_like(Vs), np.zeros_like(Vs)
+        for iv, V in enumerate(Vs):
+            fe = fermi(E_2d - V, T_4p2); fh = fermi(E_2d + V, T_4p2)
+            I_a[iv] = np.trapezoid(Q_ee_t * (fe - fR_2d) + Q_hh_t * (fh - fR_2d), E_2d)
+            IA_a[iv] = np.trapezoid(2.0 * RA_t * (fe - fh), E_2d)
+            S_int = (Q_ee2_t * fe * (1 - fe) + Q_hh2_t * fh * (1 - fh)
+                     + Q_eh2_t * (fe * (1 - fh) + fh * (1 - fe))
+                     + M_eR2_t * (fe * (1 - fR_2d) + fR_2d * (1 - fe))
+                     + M_hR2_t * (fh * (1 - fR_2d) + fR_2d * (1 - fh))
+                     + Tr_MRR2_t * fR_2d * (1 - fR_2d))
+            S_a[iv] = np.trapezoid(S_int, E_2d)
+        return I_a, IA_a, S_a
+
+    Ip, IAp, Sp = calc_side(V_2d)
+    Im, IAm, Sm = calc_side(-V_2d)
+    qp_2e = 1.0 + IAp / Ip
+    qm_2e = 1.0 + (-IAm) / (-Im)
+    # Check exact Theorem 3 product identity across all V!
+    assert np.max(np.abs(IAp + IAm) / (np.abs(IAp) + 1e-30)) < 1e-13
+    prod_err = np.max(np.abs(((qp_2e - 1.0) * Ip) / ((-Im) * (qm_2e - 1.0)) - 1.0))
+    assert prod_err < 1e-10
+    r_asym_40 = (np.interp(40.0, V_2d, qp_2e) - 1.0) / (np.interp(40.0, V_2d, qm_2e) - 1.0)
+    r_asym_60 = (np.interp(60.0, V_2d, qp_2e) - 1.0) / (np.interp(60.0, V_2d, qm_2e) - 1.0)
+    dqp_2e = np.gradient(qp_2e, V_2d) * 1000.0
+    dqm_2e = np.gradient(qm_2e, V_2d) * 1000.0
+    dips_p = [round(float(V_2d[i]), 1) for i in range(1, len(V_2d) - 1)
+              if 15.0 <= V_2d[i] <= 90.0 and dqp_2e[i] < dqp_2e[i - 1] and dqp_2e[i] < dqp_2e[i + 1]
+              and (min(np.max(dqp_2e[max(0, i-12):i]), np.max(dqp_2e[i+1:min(len(V_2d), i+13)])) - dqp_2e[i]) > 2e-3]
+    dips_m = [round(float(V_2d[i]), 1) for i in range(1, len(V_2d) - 1)
+              if 15.0 <= V_2d[i] <= 90.0 and dqm_2e[i] < dqm_2e[i - 1] and dqm_2e[i] < dqm_2e[i + 1]
+              and (min(np.max(dqm_2e[max(0, i-12):i]), np.max(dqm_2e[i+1:min(len(V_2d), i+13)])) - dqm_2e[i]) > 2e-3]
+    print(f"  {name:38s} | asym(RA)={asym_RA:.1e} | asym(Te)={asym_Te:.3f} | q-asym(40,60)=({r_asym_40:.3f},{r_asym_60:.3f}) | dq_2e dips +V:{dips_p} -V:{dips_m}")
+    return r_asym_40, r_asym_60, dips_p, dips_m
+
+zero_f = lambda kx, ky: np.zeros_like(kx)
+dw_f = lambda D0: (lambda kx, ky: 0.5 * D0 * (np.cos(kx) - np.cos(ky)))
+eval_2d_bz("Norman Bi-2212 One-gap d-SC (60)", lambda kx, ky: 1000.0 * norman_eps_ev(kx, ky),
+           zero_f, zero_f, dw_f(60.0), zero_f)
+eval_2d_bz("YRZ (2006) + d-SC (DR=60, DS=20)", lambda kx, ky: 1000.0 * norman_eps_ev(kx, ky),
+           lambda kx, ky: 400.0 * (np.cos(kx) + np.cos(ky)), dw_f(60.0), dw_f(20.0), zero_f)
+r40_60, r60_60, _, _ = eval_2d_bz("Mascot ALM FL* (Phi=60, Dc=20, Df=0)",
+           lambda kx, ky: 1000.0 * mascot_bi2201_ec_ev(kx, ky),
+           lambda kx, ky: 1000.0 * mascot_bi2201_ef_ev(kx, ky),
+           lambda kx, ky: 60.0 * np.ones_like(kx), dw_f(20.0), zero_f)
+r40_90, r60_90, _, _ = eval_2d_bz("Mascot ALM FL* (Phi=90, Dc=20, Df=0)",
+           lambda kx, ky: 1000.0 * mascot_bi2201_ec_ev(kx, ky),
+           lambda kx, ky: 1000.0 * mascot_bi2201_ef_ev(kx, ky),
+           lambda kx, ky: 90.0 * np.ones_like(kx), dw_f(20.0), zero_f)
+r40_s, r60_s, dp_s, dm_s = eval_2d_bz("Mascot ALM FL* (Phi=60, Dc=Df=20)",
+           lambda kx, ky: 1000.0 * mascot_bi2201_ec_ev(kx, ky),
+           lambda kx, ky: 1000.0 * mascot_bi2201_ef_ev(kx, ky),
+           lambda kx, ky: 60.0 * np.ones_like(kx), dw_f(20.0), dw_f(20.0))
+
+assert r60_90 > 2.0 and r60_60 > 1.5
+assert len(dp_s) == 1 and abs(dp_s[0] - 18.5) <= 1.5
+
+elapsed = time.perf_counter() - t0_start
+print("\n" + "=" * 78)
+print(f"ALL ANALYTICAL THEOREMS AND NUMERICAL ASSERTIONS PASSED in {elapsed:.2f} s.")
+print("=" * 78)

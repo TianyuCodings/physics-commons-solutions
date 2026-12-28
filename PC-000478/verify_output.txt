@@ -1,0 +1,86 @@
+==============================================================================
+PC-478 VERIFICATION SUITE: Bulk Superconducting Order Parameter of UTe2
+==============================================================================
+
+--- PART 0: PUBLISHED BASELINES ---
+[B1] Spherical axial baseline [0.02,0.08] Tc: n_par=2.002, n_perp=4.011
+[B1] Spherical axial baseline [0.05,0.30] Tc: n_par=2.026, n_perp=4.181
+[B2] Model C (Christiansen 2025) : M=25572, max|E|=3.87e-15 eV, DOS fracs=(0.568,0.432), lam0(a:b:c)=2.26:1.00:4.92
+[B2] Model WH_sym (D2h-sym WH)   : M=26344, max|E|=1.42e-09 eV, DOS fracs=(0.494,0.506), lam0(a:b:c)=3.27:1.00:5.66
+[B2] Model WH (Wang/Hayes orig)  : M=25808, max|E|=3.32e-15 eV, DOS fracs=(0.489,0.511), lam0(a:b:c)=2.98:1.00:5.18
+
+--- PART 1: SYMMETRY AUDIT (H_U-Te = delta*rho_0 vs delta*(rho_0+rho_1)) ---
+  C     : max||M H M^dag - H||=0.000e+00 eV, BZ max|dE(My/Mz)|=0.00 meV, FS max|dE(Mz)|=0.00 meV, max|dE(I)|=0.00e+00 eV
+  WH    : max||M H M^dag - H||=1.300e-01 eV, BZ max|dE(My/Mz)|=26.74 meV, FS max|dE(Mz)|=27.47 meV, max|dE(I)|=0.00e+00 eV
+  WH_sym: max||M H M^dag - H||=0.000e+00 eV, BZ max|dE(My/Mz)|=0.00 meV, FS max|dE(Mz)|=0.00 meV, max|dE(I)|=0.00e+00 eV
+  WH     b-axis node (kz=0  ): ky=0.46089*pi, vF=(+0.00e+00, -5.8726, +2.8240e-02) eV*A
+  WH     b-axis node (kz=2pi): ky=0.43895*pi, vF=(+0.00e+00, -2.0379, -6.9155e-02) eV*A
+  WH_sym b-axis node (kz=0  ): ky=0.45834*pi, vF=(+0.00e+00, -6.1000, +8.1761e-19) eV*A
+  WH_sym b-axis node (kz=2pi): ky=0.41718*pi, vF=(+0.00e+00, -5.0605, +1.5497e-17) eV*A
+  B2u (1,1,1) alpha=0.0, az=0.0: WH n=(2.18,2.08,4.45) vs WH_sym n=(2.19,2.10,5.97) [spurious d(n_c)=+1.52]
+  B2u (1,1,1) alpha=1.0, az=0.0: WH n=(4.44,2.18,4.37) vs WH_sym n=(4.39,2.18,5.42) [spurious d(n_c)=+1.06]
+
+--- PART 2: Immm NODAL THEOREM, LIFSHITZ TRANSITION & SINGLE-COMPONENT 3-AXIS T^2 ---
+  [2a] Model C at (pi, 0.4131pi, 0) : vF=(+0.0841, +7.1189, -3.28e-34) [vx!=0 by BCO!]
+  [2a] Model C at (pi, 0.4131pi, pi): vF=(+7.15e-18, +7.1189, +0.00e+00) [vx=vz=0 by C2y!]
+  [2b] Max |<u_n| O_Z^(sublattice) |u_n>| on M_z planes (kz=0,2pi): 2.331e-16 (exact 0)
+  [2c] Accidental vertical line nodes (B2u, c_y=0, az=0): a=0 -> n=(1.12, 1.95, 3.27), a=1 -> n=(4.53, 1.24, 5.62)
+  [2d] Lifshitz C      B2u: k_perp(2pi)=0.39438pi -> az_crit=0.2893; at az=0.70: kz*=1.1104pi, vFz=+0.2993 eV*A
+  [2d] Lifshitz C      B3u: k_perp(2pi)=0.60635pi -> az_crit=0.2247; at az=0.70: kz*=1.0910pi, vFz=-1.1576 eV*A
+  [2d] Lifshitz WH_sym B2u: k_perp(2pi)=0.41718pi -> az_crit=0.2839; at az=0.70: kz*=1.1062pi, vFz=-0.4003 eV*A
+  [2d] Lifshitz WH_sym B3u: k_perp(2pi)=0.14763pi -> az_crit=0.3273; at az=0.70: kz*=1.1096pi, vFz=+0.7648 eV*A
+  [2e] Single-component TRS-preserving 3-axis T^2 realizations (alpha_z > alpha_z^crit, small alpha):
+       Model C      B2u (az=0.95, a=0.00): n=(2.09,2.13,2.13), dl@0.3Tc=(0.059,0.044,0.033), chi=(0.46,0.27,0.27)
+       Model WH_sym B2u (az=0.67, a=0.10): n=(2.08,2.14,2.03), dl@0.3Tc=(0.065,0.058,0.135), chi=(0.51,0.26,0.24)
+       Model C      B3u (az=0.64, a=0.10): n=(2.13,2.06,2.13), dl@0.3Tc=(0.061,0.075,0.030), chi=(0.26,0.50,0.24)
+       Model WH_sym B3u (az=0.53, a=0.22): n=(2.05,2.06,2.01), dl@0.3Tc=(0.074,0.083,0.131), chi=(0.21,0.63,0.16)
+  [2f] Standard az=0 (1,1,1) B2u: C(a=0)->(2.15, 2.07, 6.45), C(a=1)->(5.77, 2.17, 5.84); WH_sym(a=0)->(2.19, 2.1, 5.97), WH_sym(a=1)->(4.39, 2.18, 5.42)
+
+--- PART 3: B2u INTERNAL MUTUAL EXCLUSION (ISHIHARA vs HAYES) & SCTMA CLOSURE ---
+  [3a] Model WH     (Hayes Eq.8-9, T=40 mK, H=100 mT):
+       B2u a=1.0, az=0.0: kb=4.15e-04, kc=1.59e-03, Osc=+1.173 | clean n=(4.44,2.18,4.37)
+       B2u a=0.0, az=0.0: kb=8.45e-02, kc=2.03e-02, Osc=-1.227 | clean n=(2.18,2.08,4.45)
+       B2u a=1.0, az=0.7: kb=3.84e-04, kc=1.02e-03, Osc=+0.906 | clean n=(4.90,2.16,3.40)
+       B2u a=0.0, az=0.7: kb=9.12e-02, kc=1.54e-02, Osc=-1.422 | clean n=(2.35,2.00,3.17)
+       B3u a=1.0, az=0.0: kb=7.52e-02, kc=8.75e-02, Osc=+0.151 | clean n=(2.13,2.92,4.02)
+  [3a] Model WH_sym (Hayes Eq.8-9, T=40 mK, H=100 mT):
+       B2u a=1.0, az=0.0: kb=6.25e-04, kc=1.44e-03, Osc=+0.793 | clean n=(4.39,2.18,5.42)
+       B2u a=0.0, az=0.0: kb=8.25e-02, kc=1.48e-02, Osc=-1.391 | clean n=(2.19,2.10,5.97)
+       B2u a=1.0, az=0.7: kb=5.65e-04, kc=9.48e-04, Osc=+0.507 | clean n=(4.90,2.17,3.02)
+       B2u a=0.0, az=0.7: kb=8.43e-02, kc=1.09e-02, Osc=-1.542 | clean n=(2.37,2.05,3.12)
+       B3u a=1.0, az=0.0: kb=7.78e-02, kc=7.40e-02, Osc=-0.050 | clean n=(2.13,3.09,4.04)
+  [3a] Model C      (Hayes Eq.8-9, T=40 mK, H=100 mT):
+       B2u a=1.0, az=0.0: kb=3.32e-05, kc=9.89e-05, Osc=+0.996 | clean n=(5.77,2.17,5.84)
+       B2u a=0.0, az=0.0: kb=1.10e-01, kc=2.29e-02, Osc=-1.314 | clean n=(2.15,2.07,6.45)
+       B2u a=1.0, az=0.7: kb=2.78e-05, kc=5.54e-05, Osc=+0.663 | clean n=(6.36,2.19,3.45)
+       B2u a=0.0, az=0.7: kb=8.40e-02, kc=1.45e-02, Osc=-1.411 | clean n=(2.28,2.04,3.01)
+       B3u a=1.0, az=0.0: kb=7.75e-02, kc=7.38e-02, Osc=-0.049 | clean n=(2.17,3.07,3.60)
+  [3a-ii] Hayes Osc directly at the [2e] Ishihara-matching single-component B2u states:
+          Model C      B2u (az=0.95, a=0.00): kb=1.11e-01, kc=2.46e-02, Osc=-1.273 (WRONG SIGN for Hayes 2026!)
+          Model WH_sym B2u (az=0.67, a=0.10): kb=5.55e-02, kc=1.02e-02, Osc=-1.379 (WRONG SIGN for Hayes 2026!)
+  [3b] SCTMA impurity effect on B2u (a=1.0, az=0.0) [Model C]:
+       MSF 0.5% dTc, ds=2.0  : n=(5.15,2.17,5.30), gamma0/Tc=0.0000, N(0)/N_0=0.0000
+       MSF 0.5% dTc, unitary : n=(2.98,2.50,3.03), gamma0/Tc=0.0983, N(0)/N_0=0.0647
+       5% dTc, unitary       : n=(2.29,2.37,2.31), gamma0/Tc=0.3176, N(0)/N_0=0.2005
+       CVT 20% dTc, unitary  : n=(2.22,2.22,2.22), gamma0/Tc=0.6631, N(0)/N_0=0.3840
+
+--- PART 4: EXACT LONDON-DOPPLER SCALING & HOSOI (JULY 2026) vs HAYES (NOV 2026) ---
+  [4a] Exact threshold scaling: H_a*=175.5 mT -> H_c*=(Hc2^c/Hc2^a)*H_a*=247.5 mT
+  [4a] At Hayes H=100 mT || c, T=40 mK: H/H_c*=0.404, E_H^(b)/D_min=0.636, gapped cell area=59.6%, Delta_eff(R)/T=3.37
+  [4b] Calibrated C      (a_cal=0.3830): kc_true=9.43e-05, kc_pseudo=5.02e-07 (suppression=188x) | pseudo-b Au n=(2.65,2.23,4.70)
+  [4b] Calibrated WH_sym (a_cal=0.2712): kc_true=1.54e-03, kc_pseudo=7.36e-06 (suppression=210x) | pseudo-b Au n=(3.66,2.21,4.69)
+
+--- PART 5: NMR f-WAVE / LEGGETT BOUNDS, ULTRASOUND GL BOUNDS & JOSEPHSON AUDIT ---
+  [5a] C     : <W^2>=0.1049 vs <sin^2 kx>=0.7937 (ratio 7.57x); B2u(a=1,az=0,cx=cz=1): f_b=0.020 -> cy=0.283, f_b=0.100 -> cy=0.946
+  [5a] WH_sym: <W^2>=0.0925 vs <sin^2 kx>=0.7510 (ratio 8.12x); B2u(a=1,az=0,cx=cz=1): f_b=0.020 -> cy=0.349, f_b=0.100 -> cy=1.082
+  [5b] Leggett FL renormalization (R_a=27.3): dchi_a/chi_Na=0.13 -> bare f_a>=0.0054; if bare f_a=0.35 & no Van Vleck, dchi_a/chi_Na=0.936 (requires >=80% interband/VV background)
+  [5c] Ultrasound GL shear bounds |g_sh/g_3|*sqrt(b/b_sh) (Theuss 2024: dc33/c33=-44 ppm; shear <0.19 / 0.41 ppm):
+       c44 (Au+B3u, B1u+B2u)   : < 0.0364 (0.19 ppm mean) / < 0.0535 (0.41 ppm max)
+       c55 (Au+B2u, B1u+B3u)   : < 0.0498 (0.19 ppm mean) / < 0.0732 (0.41 ppm max)
+       c66 (Au+B1u, B2u+B3u)   : < 0.0374 (0.19 ppm mean) / < 0.0549 (0.41 ppm max)
+  [5d] First-order s-wave Josephson selection rules: (001)=['B1u'], (1-10)=['B2u', 'B3u'], (0-11)=['B1u', 'B2u']
+  [5d] Irreps jointly satisfying Li (001!=0, 1-10=0) & Gu (0-11=0): [] (EMPTY SET!)
+
+==============================================================================
+ALL VERIFICATIONS PASSED in 91.9s.
+==============================================================================

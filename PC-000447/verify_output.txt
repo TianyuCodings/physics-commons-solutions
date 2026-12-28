@@ -1,0 +1,182 @@
+==============================================================================
+SECTION 1: UNIVERSAL ONE-LOOP SPIN-FLUCTUATION ELIASHBERG THEOREMS (1-4)
+==============================================================================
+
+[Theorem 2A] Einstein boson (w0=1) universal ceiling Tc_inf(eta) vs exact bounds:
+   eta | Tc_inf (exact) | Cotangent bound | Closed sqrt bound | Ratio exact/sqrt
+  0.20 |       0.005736 |        0.100009 |          0.144338 |           0.0397
+  0.50 |       0.129303 |        0.261096 |          0.288675 |           0.4479
+  0.65 |       0.225032 |        0.372678 |          0.393398 |           0.5720
+  0.75 |       0.313803 |        0.483549 |          0.500000 |           0.6276
+  0.90 |       0.596071 |        0.856442 |          0.866025 |           0.6883
+  0.95 |       0.886413 |        1.251696 |          1.258306 |           0.7044
+
+[Theorem 2B] Finite-lambda_Z bound (incl. conventional phonon eta=1 Allen-Dynes limit):
+  eta=0.50, lam_Z=  2.0 -> Tc/w0=0.041716 < cot=0.167521 < sqrt=0.204124
+  eta=0.70, lam_Z=  2.0 -> Tc/w0=0.101444 < cot=0.240784 < sqrt=0.270031
+  eta=0.70, lam_Z=100.0 -> Tc/w0=0.257196 < cot=0.414916 < sqrt=0.433788
+  eta=1.00, lam_Z= 10.0 -> Tc/w0=0.557778 < cot=0.903776 < sqrt=0.912871
+  eta=1.00, lam_Z=100.0 -> Tc/w0=1.820982 < cot=2.883866 < sqrt=2.886751
+
+[Theorem 2C] Overdamped MMP spectrum (wsf=1, wc=10):
+  Exact spectral sqrt(<Omega^2>)/wsf = 2.4078
+  eta=0.40 | Tc_inf/wsf=0.08713 | Tc_inf/w2=0.03619 < sqrt_bound=0.23570 | Tc(lam=2)/wsf=0.01592
+  eta=0.60 | Tc_inf/wsf=0.28120 | Tc_inf/w2=0.11679 < sqrt_bound=0.35355 | Tc(lam=2)/wsf=0.06650
+  eta=0.75 | Tc_inf/wsf=0.55878 | Tc_inf/w2=0.23207 < sqrt_bound=0.50000 | Tc(lam=2)/wsf=0.12713
+  eta=0.85 | Tc_inf/wsf=0.92324 | Tc_inf/w2=0.38344 < sqrt_bound=0.68718 | Tc(lam=2)/wsf=0.18005
+
+[Theorem 3] Two-channel AFM spin (eta_sf=0.65) + forward-A1g (eta_val=0.98) at fixed lam_tot=2.06:
+  frac_val=0.00 | eta_eff=0.6500 | Tc/w0=0.08752 | Delta0/w0=0.21422 | 2*Delta0/(kB*Tc)=4.895
+  frac_val=0.25 | eta_eff=0.7325 | Tc/w0=0.11468 | Delta0/w0=0.29909 | 2*Delta0/(kB*Tc)=5.216
+  frac_val=0.50 | eta_eff=0.8150 | Tc/w0=0.14328 | Delta0/w0=0.39820 | 2*Delta0/(kB*Tc)=5.558
+  frac_val=0.75 | eta_eff=0.8975 | Tc/w0=0.17384 | Delta0/w0=0.51257 | 2*Delta0/(kB*Tc)=5.897
+  frac_val=1.00 | eta_eff=0.9800 | Tc/w0=0.20751 | Delta0/w0=0.64277 | 2*Delta0/(kB*Tc)=6.195
+
+[Theorem 4] Retarded spin-fluctuation (lam_Z=2.0, eta=0.60) + instantaneous V_inst (Wc=10*w0):
+  Pure-retarded reference: Tc(lam_Z=2)=0.06995*w0, strict ceiling Tc_inf(eta=0.60)=0.18998*w0
+  lam_inst=0.00 | Tc/w0=0.06995 (boost 1.00x; >Tc_inf? False) | DGM lam_ret(Tc)=1.0000
+  lam_inst=0.20 | Tc/w0=0.15331 (boost 2.19x; >Tc_inf? False) | DGM lam_ret(Tc)=0.7046
+  lam_inst=0.40 | Tc/w0=0.35842 (boost 5.12x; >Tc_inf? True) | DGM lam_ret(Tc)=0.4825
+  lam_inst=0.60 | Tc/w0=0.97357 (boost 13.92x; >Tc_inf? True) | DGM lam_ret(Tc)=0.4110
+
+==============================================================================
+SECTION 2: FAMILY 1 — HEAVY FERMIONS (CeCoIn5 & CeCu2Si2)
+==============================================================================
+[CeCoIn5 Van Dyke Validation] 2*n_f=0.8664 (paper 0.85), V_SC(pi,pi)=+65.86 meV (Fig.3A +65.9),
+  N0_tot=0.16634/meV, heavy |min(Ea)|=3.05 meV, BCS lam_d=0.8050 (d-ov=0.9692), Tc_BCS=2.51 K
+
+[CeCoIn5 Dynamical Eliashberg — Stock 2008 INS & Park 2026 Continuum, No omega_D]:
+         Model xi/a0  G_sf |  eta(0) | Tc_inf(K) | lam_Z(2.3K) | Z_max(a1)
+   MMP-Lorentz  1.84  0.30 |  0.5826 |      1.54 |   FORBIDDEN |       inf
+   MMP-Lorentz  2.06  0.30 |  0.6254 |      2.01 |   FORBIDDEN |       inf
+   MMP-Lorentz  2.28  0.30 |  0.6613 |      2.48 |      52.843 |    62.353
+   MMP-Lorentz  2.06  0.45 |  0.6680 |      3.16 |      10.914 |    13.674
+   MMP-Lorentz  2.06  1.00 |  0.7389 |      6.10 |       2.844 |     4.364
+   Stock-Gauss  2.06  0.30 |  0.8924 |      5.18 |       7.718 |    10.483
+   Stock-Gauss  2.06  0.45 |  0.8924 |      6.57 |       4.745 |     6.830
+  Full 5-harmonic (k, i*wn) verification (Stock-Gauss, xi=2.06, G=0.30): eig = 1.0441 (1-mode = 1.0000)
+
+[CeCu2Si2 Exact Abrikosov-Gorkov & 2-Band s_pm Disorder Audit]:
+  Exact AG g_crit (<Delta>_FS=0: nodal d-wave & Pang d+d) = pi*e^(-gamma_E) = 1.7639
+  Two-band balanced repulsive s_pm at Takenaka benchmark g = 2.0:
+  alpha_inter | Tc(g=2)/Tc0 |  G12/D1+G21/D2 |    Survives g=2?
+         1.00 |      0.0000 |            inf | NO (killed/gapless)
+         0.50 |      0.0000 |            inf | NO (killed/gapless)
+         0.25 |      0.5727 |          0.495 | NO (killed/gapless)
+         0.15 |      0.7539 |          0.226 |              YES
+         0.10 |      0.8386 |          0.135 |              YES
+         0.05 |      0.9204 |          0.062 |              YES
+
+==============================================================================
+SECTION 3: FAMILY 2 (PuCoGa5) & FAMILY 3 (BECHGAARD SALTS)
+==============================================================================
+[PuCoGa5 Constraints] Tc=18.5 K (1.594 meV), Z_tot=77/20.5=3.756, lam_ep=0.7 -> lam_elec <= 2.056
+
+[PuCoGa5 Pure-AFM No-Go Proof at Fixed Tc=18.5 K & Hard Ceiling lam_sf=2.056 (UV-converged Nmat=320)]:
+  Theorem 2 ceiling at Daghero Omega_0=6.5 meV (eta_sf=0.65, U->inf): Tc_inf = 16.97 K < 18.5 K (FORBIDDEN!)
+  eta_sf=0.55 -> req w_sf=28.07 meV (Tc@6.5meV= 4.28 K) -> MAX 2*Delta0/kB*Tc = 4.682 (Daghero: 6.4+/-0.4)
+  eta_sf=0.65 -> req w_sf=18.24 meV (Tc@6.5meV= 6.59 K) -> MAX 2*Delta0/kB*Tc = 4.939 (Daghero: 6.4+/-0.4)
+  eta_sf=0.70 -> req w_sf=15.38 meV (Tc@6.5meV= 7.82 K) -> MAX 2*Delta0/kB*Tc = 5.112 (Daghero: 6.4+/-0.4)
+  eta_sf=0.75 -> req w_sf=13.24 meV (Tc@6.5meV= 9.09 K) -> MAX 2*Delta0/kB*Tc = 5.303 (Daghero: 6.4+/-0.4)
+  eta_sf=0.80 -> req w_sf=11.57 meV (Tc@6.5meV=10.39 K) -> MAX 2*Delta0/kB*Tc = 5.504 (Daghero: 6.4+/-0.4)
+
+[PuCoGa5 Two-Channel Synergy: AFM Spin (21.5 meV, eta=0.65) + Soft Forward-A1g Valence (6.5 meV, eta=0.96)]:
+  lam_tot=2.056 (  band-avg ceiling): PureAFM@6.5 Tc= 6.59K (2D/Tc=4.94) | Hyb70% Tc=16.45K (2D/Tc=5.70) | Hyb85% Tc=15.63K (2D/Tc=5.90)
+  lam_tot=2.500 (heavy-5f selective): PureAFM@6.5 Tc= 7.64K (2D/Tc=5.11) | Hyb70% Tc=19.06K (2D/Tc=5.87) | Hyb85% Tc=17.99K (2D/Tc=6.11)
+  lam_tot=3.000 (heavy-5f selective): PureAFM@6.5 Tc= 8.57K (2D/Tc=5.28) | Hyb70% Tc=21.61K (2D/Tc=5.97) | Hyb85% Tc=20.29K (2D/Tc=6.24)
+  3-boson sensitivity (explicit isotropic phonon lam_ep=0.70, eta_ep=0): Pure AFM Tc=13.27 K, Hybrid Tc=10.69 K
+
+[Bechgaard Salts (TMTSF)2PF6: Exact Bourbonnais-Sedeki 1-Loop Parquet RG vs RPA]:
+  t_bp(K) |  T_RG(K)         RG Phase | T_RPA(K)  RPA Phase |  RPA/RG
+      0.0 |    16.55              SDW |   149.36        SDW |   9.03x
+     10.0 |    11.09              SDW |   149.36        SDW |  13.46x
+     14.0 |     2.24              SDW |   149.36        SDW |  66.69x
+     15.0 |     0.64   SC-d(ov=1.000) |   149.36        SDW | 232.76x
+     22.0 |     0.00            Metal |   142.08        SDW |   Metal
+     30.0 |     0.00            Metal |   142.08        SDW |   Metal
+  Exact closed-form q1D pairing efficiency eta_q1D(xi_b) = 1 - (sqrt(1 + 4*xi_b^2) - 1)/(2*xi_b^2):
+    xi_b/b = 1.0 -> eta_q1D = 0.381966 (exact formula diff = 5.6e-17)
+    xi_b/b = 1.5 -> eta_q1D = 0.519494 (exact formula diff = 1.1e-16)
+    xi_b/b = 2.0 -> eta_q1D = 0.609612 (exact formula diff = 0.0e+00)
+    xi_b/b = 3.0 -> eta_q1D = 0.717624 (exact formula diff = 1.1e-16)
+
+==============================================================================
+SECTION 4: FAMILY 4 — CUPRATES (Electron-Doped LCCO & Hole-Doped YBa2Cu3O6.6)
+==============================================================================
+[Family 4A — LCCO Zero-Free-Parameter Dome from Duffy et al. (Nat. Phys. 2026) g(x)*alpha_1]:
+       x  g(x) xi/a | 1-cos  lam_HS  <lamZ>  eta(0) | Tc_sf(K) Tc_exp  Z_HS
+   0.116  6.50  5.0 | 1.616   3.668   3.028  0.8202 |    84.03   25.0  4.67
+   0.125  3.85  4.5 | 1.598   2.197   1.811  0.8324 |    55.91   23.0  3.20
+   0.138  2.10  4.0 | 1.596   1.200   0.999  0.8440 |    27.10   20.0  2.20
+   0.149  1.45  3.5 | 1.645   0.804   0.670  0.8480 |    13.17   16.0  1.80
+   0.159  1.00  3.0 | 1.633   0.558   0.479  0.8403 |     5.48   12.0  1.56
+   0.169  0.76  2.5 | 1.667   0.416   0.372  0.8074 |     1.80    7.5  1.42
+   0.180  0.57  2.0 | 1.621   0.321   0.297  0.7418 |     0.00    2.5  1.32
+   0.188  0.55  1.8 | 1.631   0.307   0.288  0.7038 |     0.00    0.0  1.31
+  LCCO (x=0.15): E_F = 1338 meV -> w_sf/E_F = 0.0135 (deeply adiabatic!)
+
+[Family 4B — YBa2Cu3O6.6 Exact Dahm (2009) INS Calibration & Bilayer Eliashberg vs DGM (2022)]:
+  INS calibration: 5K peak = 16.00 mu_B^2/eV/f.u. at 37.1 meV
+  Sum rule (<=500 meV): S(70K)=0.0629/f.u., S(5K)=0.0625/f.u. (ratio 1.0064; Dahm: 0.071/0.070=1.014)
+  70K spectral moments: <Omega> = 100.5 meV, omega_2 = 67.7 meV
+  Antinodal bare saddle depth |E_A(pi,0)| = 204.0 meV -> omega_2/|E_A(pi,0)| = 0.332 (bare)
+  Exact bilayer odd-channel pairing efficiency: eta_pair^YBCO(0) = 0.8110
+  U_bar(eV) | lam_d(70K) lam_d(61K) | Tc_sf(K) |  lam_Z Z_node   Z_AN
+       0.50 |     0.5406     0.5712 |     13.1 |   0.73   1.13   1.45
+       0.65 |     0.7162     0.7572 |     30.2 |   1.23   1.22   1.76
+       0.80 |     0.8543     0.9036 |     47.5 |   1.87   1.33   2.15
+       1.00 |     0.9894     1.0469 |     68.2 |   2.92   1.51   2.80
+       1.23 |     1.0958     1.1595 |     87.8 |   4.41   1.78   3.72
+       1.59 |     1.1990     1.2687 |    110.7 |   7.38   2.30   5.55
+        inf |     1.4092     1.4892 |    183.9 |    inf    inf    inf
+  Per-Cu check (c_div=8): U=1.59 eV -> Tc_sf=79.3 K; U=0.80 eV -> lam_d(61K)=0.6576; U=0.65 eV -> lam_d(61K)=0.5146
+  Frequency breakdown (U=1.59 eV, 70K): <=50 meV gives 84.6%, <=100 meV gives 96.0%, 200->260 shift = 0.64%
+
+==============================================================================
+SECTION 5: FAMILY 5 — IRON PNICTIDE BaFe2As2 (Graser 2010 + Inosov 2010 + Dai 2015)
+==============================================================================
+[Direct 5-Orbital Bare Susceptibility chi^0_{llll}(q) at mu=-0.15 eV (n=5.84)]:
+  Q=(0,0)  : [0.4505 0.4505 0.2162 0.7018 0.1081]
+  Q1=(pi,0): [0.321  0.8364 0.2092 0.6959 0.1344]  (d_yz/d_xz ratio = 2.61x!)
+  Q2=(0,pi): [0.8364 0.321  0.2092 0.6959 0.1344]  (d_xz/d_yz ratio = 2.61x!)
+  Graser band extrema at Co-doped mu=-0.02 eV: hole top E_G-mu = 74.1 meV, X levels = [-1496.1 -1324.3  -605.6  -222.3   940. ] meV
+
+[Ba(Fe0.92Co0.08)2As2 (Tc=22K): n=6.153, N_FS=248 pts, w_sf=15.0 meV]:
+          Kernel   xi | eta_spm(0) |  lam_Z(Tc)  Z_eff Tc_inf(K) | ov(s_pm)
+   Orbital-blind  1.5 |     0.4091 |  FORBIDDEN    inf      17.3 |    0.833
+  Orbital-locked  1.5 |     0.5267 |      4.222   5.22      43.5 |    0.919
+   Orbital-blind  2.0 |     0.5126 |      3.583   4.58      49.3 |    0.820
+  Orbital-locked  2.0 |     0.6163 |      1.757   2.76      92.9 |    0.916
+   Orbital-blind  2.5 |     0.5773 |      1.846   2.85      89.8 |    0.810
+  Orbital-locked  2.5 |     0.6670 |      1.250   2.25     144.0 |    0.904
+  [Inosov 2010 exact Moriya fit check: Gamma_Tc = 0.14*(25+30) = 7.7 meV, Tc = 25 K, xi/a_Fe = 2.5]:
+     Orbital-blind: eta_spm(0)=0.5108, Tc_inf=34.6 K, lam_Z(25K)=9.662 (Z=10.66)
+    Orbital-locked: eta_spm(0)=0.6090, Tc_inf=65.5 K, lam_Z(25K)=2.890 (Z=3.89)
+
+[Ba0.6K0.4Fe2As2 (Tc=38K): n=5.836, N_FS=264 pts, w_sf=15.0 meV]:
+          Kernel   xi | eta_spm(0) |  lam_Z(Tc)  Z_eff Tc_inf(K) | ov(s_pm)
+   Orbital-blind  1.5 |     0.4209 |  FORBIDDEN    inf      15.8 |    0.925
+  Orbital-locked  1.5 |     0.5955 |      9.115  10.11      54.1 |    0.891
+   Orbital-blind  2.0 |     0.5596 |     13.309  14.31      48.4 |    0.919
+  Orbital-locked  2.0 |     0.6915 |      3.022   4.02     102.5 |    0.865
+   Orbital-blind  2.5 |     0.6603 |      3.188   4.19      95.2 |    0.914
+  Orbital-locked  2.5 |     0.7303 |      2.381   3.38     131.6 |    0.803
+
+==============================================================================
+SECTION 6: UNIFIED 5-FAMILY EMERY-KIVELSON STIFFNESS & MIGDAL AUDIT
+==============================================================================
+Exact Emery-Kivelson constant hbar^2/(4*mu_0*e^2*k_B) = 6.242785e-03 K*m
+  Material                    Tc(K) | T_th(K) Tth/Tc | wsf/EF gam_ME | Primary bottleneck / regime
+  CeCoIn5 (F1, HF)             2.30 |    54.1  23.52 |  0.327   0.93 | REQUIRES CONTINUUM (G_eff~1 meV)
+  CeCu2Si2 (F1, HF)            0.64 |   109.9 171.68 |  0.112   0.17 | DISORDER BOUND (alpha_inter<=0.15)
+  PuCoGa5 (F2, Pu-115)        18.50 |    54.3   2.94 |  0.287   0.59 | SOMMERFELD+GAP NO-GO (needs A1g val)
+  (TMTSF)2ClO4 (F3, Org)       1.20 |     3.0   2.47 |  0.005   0.00 | PARQUET PEIERLS-COOPER (RPA fails)
+  LCCO x=0.149 (F4A, n-cup)   16.00 |    86.9   5.43 |  0.013   0.01 | 1-LOOP SF SUCCEEDS (Migdal valid)
+  YBCO6.6 UD (F4B, p-cup)     61.00 |    57.1   0.94 |  0.332   2.45 | STIFFNESS + MIGDAL/MOTT BREAKDOWN
+  LSCO p=0.09 (F4B, p-cup)    25.00 |    30.3   1.21 |  0.267   1.07 | STIFFNESS + MIGDAL/MOTT BREAKDOWN
+  BaFe1.85Co0.15As2 (F5)      22.00 |    82.8   3.76 |  0.150   0.26 | 1-LOOP SF SUCCEEDS (orb-locked!)
+  Ba0.6K0.4Fe2As2 (F5)        38.00 |    91.3   2.40 |  0.200   0.61 | 1-LOOP SF SUCCEEDS (orb-locked!)
+
+==============================================================================
+ALL ASSERTIONS PASSED! Total verification runtime: 49.75 s
+==============================================================================

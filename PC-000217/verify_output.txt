@@ -1,0 +1,278 @@
+================================================================================================
+MODULE 1: LATTICE QCD BGL VALIDATION, PYTHAGOREAN CHI2 & FNAL/MILC q^2=0 DIAGNOSIS
+================================================================================================
+
+[1A] Combined 3-Lattice Frequentist BGL Fits (validating Bordone & Juttner 2406.10074 Table 3):
+  K=(2,2,2,2): chi2/dof = 18.655/30 (p=0.9469) | R^tau/mu = 0.2594(0.0038) | R_kin(mu) = 0.2394(0.0040) | R^opt = 1.0839(0.0030) | FL_e = 0.4725(0.0118) | P_tau = -0.5209(0.0047)
+  K=(3,3,3,3): chi2/dof = 17.406/26 (p=0.8963) | R^tau/mu = 0.2629(0.0084) | R_kin(mu) = 0.2427(0.0082) | R^opt = 1.0831(0.0038) | FL_e = 0.4739(0.0188) | P_tau = -0.5223(0.0059)
+  K=(4,4,4,4): chi2/dof = 16.517/22 (p=0.7894) | R^tau/mu = 0.2636(0.0103) | R_kin(mu) = 0.2434(0.0102) | R^opt = 1.0829(0.0042) | FL_e = 0.4720(0.0244) | P_tau = -0.5227(0.0066)
+
+[1B] Per-Collaboration & Pairwise K=(2,2,2,2) Spectral Factorization & Correlations:
+  JLQCD       : chi2/dof= 1.503/ 6 | R^tau/mu=0.2493(0.0076) | R_kin=0.2287(0.0080) | R^opt=1.0901(0.0063) | FL_e=0.5112(0.0276) | Corr(Rkin,FLe)=-0.905, Corr(Ropt,FLe)=+0.889
+  HPQCD       : chi2/dof= 0.815/ 6 | R^tau/mu=0.2680(0.0093) | R_kin=0.2507(0.0105) | R^opt=1.0688(0.0110) | FL_e=0.4336(0.0385) | Corr(Rkin,FLe)=-0.849, Corr(Ropt,FLe)=+0.909
+  FNAL/MILC   : chi2/dof= 6.264/ 6 | R^tau/mu=0.2642(0.0060) | R_kin=0.2435(0.0060) | R^opt=1.0853(0.0040) | FL_e=0.4692(0.0148) | Corr(Rkin,FLe)=-0.757, Corr(Ropt,FLe)=+0.829
+  FNAL+HPQCD  : chi2/dof=10.005/18 | R^tau/mu=0.2640(0.0049) | R_kin=0.2437(0.0050) | R^opt=1.0834(0.0037) | FL_e=0.4666(0.0133) | Corr(Rkin,FLe)=-0.773, Corr(Ropt,FLe)=+0.836
+  JLQCD+HPQCD : chi2/dof= 6.649/18 | R^tau/mu=0.2560(0.0057) | R_kin=0.2360(0.0061) | R^opt=1.0845(0.0051) | FL_e=0.4848(0.0210) | Corr(Rkin,FLe)=-0.880, Corr(Ropt,FLe)=+0.881
+  JLQCD+FNAL  : chi2/dof=15.361/18 | R^tau/mu=0.2583(0.0042) | R_kin=0.2381(0.0044) | R^opt=1.0849(0.0032) | FL_e=0.4750(0.0127) | Corr(Rkin,FLe)=-0.821, Corr(Ropt,FLe)=+0.846
+  All-3       : chi2/dof=18.655/30 | R^tau/mu=0.2594(0.0038) | R_kin=0.2394(0.0040) | R^opt=1.0839(0.0030) | FL_e=0.4725(0.0118) | Corr(Rkin,FLe)=-0.820, Corr(Ropt,FLe)=+0.849
+
+[1C] Exact Pythagorean chi2 Decomposition (All-3 K=2, dof=30):
+  chi2_total   = 18.654876 / 30 (p = 0.9469)
+  chi2_int_sum = 8.581519 / 18 (p = 0.9687) [JLQCD 1.503/6 + HPQCD 0.815/6 + FNAL 6.264/6]
+  chi2_between = 10.073356 / 12 (p = 0.6095) [direct param-space check = 10.073356]
+
+[1D] Pairwise 6D BGL Parameter Tension vs 1D R_kin Projection:
+  JLQCD     vs HPQCD    : chi2_6D = 4.332/6 (p=0.632) | chi2_1D(R_kin) = 2.768 ( 63.9% of total 6D chi2)
+  JLQCD     vs FNAL/MILC: chi2_6D = 7.594/6 (p=0.269) | chi2_1D(R_kin) = 2.154 ( 28.4% of total 6D chi2)
+  HPQCD     vs FNAL/MILC: chi2_6D = 2.926/6 (p=0.818) | chi2_1D(R_kin) = 0.358 ( 12.2% of total 6D chi2)
+
+[1E] Exact q^2=0 Kinematic-Constraint Diagnostic (K=2,2,2,2 WITH vs WITHOUT q^2=0):
+  JLQCD     : WITH q2=0: 1.503/6 | WITHOUT: 1.437/5 | Delta_chi2 = 0.066 | g_F2(zmax)-g_kin = +0.00050 +/- 0.00196 (+0.26 sigma)
+  HPQCD     : WITH q2=0: 0.815/6 | WITHOUT: 0.622/5 | Delta_chi2 = 0.193 | g_F2(zmax)-g_kin = +0.00011 +/- 0.00024 (+0.44 sigma)
+  FNAL/MILC : WITH q2=0: 6.264/6 | WITHOUT: 0.637/5 | Delta_chi2 = 5.627 | g_F2(zmax)-g_kin = -0.00405 +/- 0.00171 (-2.37 sigma)
+  Non-(FNAL q2=0) internal dof: chi2/dof = 2.955 / 17 = 0.1738 (p = 0.99994)
+
+================================================================================================
+MODULE 2: MODEL-INDEPENDENT EXPERIMENTAL R_kin^exp(D*) (BELLE 23 + BELLE II 23)
+================================================================================================
+  Kinematics: w_max(0) = 1.504475, w_max(tau) = 1.355608 (bin [1.35,1.40] carries 0.0032% of R_kin)
+  Belle II 23 (sep e, 10-bin)     : R_kin(tau/e)     = 0.23452 +/- 0.00274  (flat: 0.23469, diff -0.00018)
+  Belle II 23 (sep mu, 10-bin)    : R_kin(tau/mu)    = 0.23550 +/- 0.00261  (flat: 0.23569, diff -0.00019)
+  Belle II 23 (joint e+mu 20x20)  : R_kin(tau/l_avg) = 0.23501 +/- 0.00235
+  Belle II 23 (norm avg, 9-bin)   : R_kin(tau/l_avg) = 0.23540 +/- 0.00233  (flat: 0.23558, diff -0.00018)
+  Belle 23    (norm avg, 10-bin)  : R_kin(tau/l_avg) = 0.23423 +/- 0.00258  (flat: 0.23433, diff -0.00010)
+  Combined Belle 23 + Belle II 23 : R_kin(tau/l_avg) = 0.23487 +/- 0.00173  [rho=0.15: 0.23488(0.00185); rho=0.30: 0.23490(0.00197)]
+
+================================================================================================
+MODULE 3: SIMULTANEOUS BGL (lat+exp) & DUAL-CERTIFIED K=INFINITY H^2(D) BOUNDS
+================================================================================================
+
+[3A] Simultaneous BGL Fits (All-3 Lattice + Unfolded Belle/Belle II, ZERO boundary distortion):
+  K=(2,2,2,2) All-3+B1+B2  : chi2/dof=131.16/100 (p=0.0199) | U(1+,0-,1-)=(0.000,0.020,0.010)
+    R^tau/mu=0.25387(0.00140), R^tau/lavg=0.25330(0.00140), R_kin(mu)=0.23233(0.00130), R^opt=1.09270(0.00182)
+    FL_e=0.5134(0.0035), FL_tau=0.4483(0.0024), P_tau=-0.5080(0.0025), g(zmax)=0.043060(0.000685), I_kin=43.7535(0.8675)
+  K=(3,3,3,2) All-3+B2     : chi2/dof= 71.71/61 (p=0.1641) | U(1+,0-,1-)=(0.244,0.423,0.010)
+    R^tau/mu=0.25438(0.00174), R^tau/lavg=0.25381(0.00174), R_kin(mu)=0.23315(0.00161), R^opt=1.09105(0.00210)
+    FL_e=0.5195(0.0041), FL_tau=0.4473(0.0030), P_tau=-0.5106(0.0030), g(zmax)=0.043552(0.000799), I_kin=43.5683(0.9107)
+  K=(3,3,3,2) All-3+B1     : chi2/dof= 64.41/63 (p=0.4270) | U(1+,0-,1-)=(0.045,1.518,0.006)
+    R^tau/mu=0.25407(0.00253), R^tau/lavg=0.25350(0.00253), R_kin(mu)=0.23367(0.00233), R^opt=1.08733(0.00269)
+    FL_e=0.4999(0.0075), FL_tau=0.4346(0.0048), P_tau=-0.5157(0.0038), g(zmax)=0.042492(0.001159), I_kin=43.1592(0.9666)
+  K=(3,3,3,2) All-3+B1+B2  : chi2/dof=117.43/97 (p=0.0776) | U(1+,0-,1-)=(0.266,0.577,0.009)
+    R^tau/mu=0.25458(0.00149), R^tau/lavg=0.25401(0.00149), R_kin(mu)=0.23339(0.00136), R^opt=1.09082(0.00210)
+    FL_e=0.5180(0.0038), FL_tau=0.4459(0.0029), P_tau=-0.5109(0.0030), g(zmax)=0.043454(0.000714), I_kin=43.4037(0.8960)
+  K=(3,3,3,3) All-3+B1+B2  : chi2/dof=114.06/96 (p=0.1008) | U(1+,0-,1-)=(0.207,0.667,6.855)
+    R^tau/mu=0.25492(0.00149), R^tau/lavg=0.25434(0.00149), R_kin(mu)=0.23369(0.00136), R^opt=1.09083(0.00210)
+    FL_e=0.5184(0.0038), FL_tau=0.4448(0.0029), P_tau=-0.5109(0.0030), g(zmax)=0.043588(0.000714), I_kin=43.3989(0.8931)
+
+  Exact kinematic ratios & muon-scalar calibration (from wall-free K=(3,3,3,2) lat+exp):
+    Gamma_e / Gamma_mu = 1.004537 | delta_cal(e, mu, avg) = (-0.000000, +0.000404, +0.000206)
+    g(z_max) = 0.043454 +/- 0.000714, I_kin = 43.4037 +/- 0.8960 (rel 2.06%), Corr = +0.659
+    Calibrated R_kin^exp: tau/l_avg = 0.23482(0.00173), tau/mu = 0.23536(0.00173), tau/e = 0.23429(0.00172)
+
+  Tension between Pure-Lattice R_kin(tau/mu) and Model-Independent R_kin^exp(tau/mu):
+    FNAL/MILC   : R_kin^LQCD = 0.2435 +/- 0.0060 vs R_kin^exp = 0.2354 +/- 0.0017  (+1.29 sigma)
+    HPQCD       : R_kin^LQCD = 0.2507 +/- 0.0105 vs R_kin^exp = 0.2354 +/- 0.0017  (+1.44 sigma)
+    FNAL+HPQCD  : R_kin^LQCD = 0.2437 +/- 0.0050 vs R_kin^exp = 0.2354 +/- 0.0017  (+1.58 sigma)
+    JLQCD       : R_kin^LQCD = 0.2287 +/- 0.0080 vs R_kin^exp = 0.2354 +/- 0.0017  (-0.81 sigma)
+    All-3       : R_kin^LQCD = 0.2394 +/- 0.0040 vs R_kin^exp = 0.2354 +/- 0.0017  (+0.93 sigma)
+
+[3B] Super-Exponential Spectrum of Compact Trace-Class Operator T_S on H^2(D) (N=22):
+  Top 6 eigenvalues: lam_0=1.8184e+03  lam_1=1.2006e-01  lam_2=1.0246e-05  lam_3=9.5061e-10  lam_4=9.1758e-14  lam_5=9.0571e-18
+  Spectral ratio lam_1/lam_0 = 6.6023e-05, Tr(T_S) = 1818.5529
+
+[3C] Convergence to K=infinity (N_dim = 8, 12, 16, 22; All-3 lattice, U=1.0, dchi2=4.0):
+  N= 8: I_S in [3.6486240747, 4.1454186132] | dual gaps: min=-8.88e-16, max=-3.55e-15 | feas: ||a_max||^2=1.000000
+  N=12: I_S in [3.6486240747, 4.1454186132] | dual gaps: min=+4.44e-16, max=-1.78e-15 | feas: ||a_max||^2=1.000000
+  N=16: I_S in [3.6486240747, 4.1454186132] | dual gaps: min=+8.88e-16, max=-1.78e-15 | feas: ||a_max||^2=1.000000
+  N=22: I_S in [3.6486240747, 4.1454186132] | dual gaps: min=+4.44e-16, max=+8.88e-16 | feas: ||a_max||^2=1.000000
+
+[3D] Truncation-Free (K=infinity) Hierarchy of Bounds on R^opt(D*) [at I_kin_fit]:
+  (0) Zero lattice F2 (endpoint g(z_max) only, U=1.0): R^opt in [1.00818, 1.24062] (width = 0.23244, gap=-1.8e-15)
+  Low-recoil F2 agreement: FNAL/MILC F2(1.03)=2.1863(0.0668) vs JLQCD F2(1.025)=2.1704(0.0962) (+0.14sigma)
+  (1a) Single fixed F2(1.03) + fixed g(z_max) (U=1.0): R^opt in [1.09198, 1.09661] (width = 0.00462, 50.3x collapse!)
+  (1b) Single Gaussian F2(1.03) + g(z_max)   (U=1.0): 68%=[1.08818, 1.10057], 95%=[1.08447, 1.10461]
+
+[3E] Full Certified K=infinity H^2(D) Bounds Across Collaborations & Susceptibility Norms:
+
+  >>> Pert chi_0- = 1.9421e-2 (U=1.000) <<<
+    JLQCD     : chi2_min= 0.89 (||a0||^2=1.000) | R^opt(68%)=[1.08442,1.09759] (95%=[1.07998,1.10140]) | 95% R^tau/mu=[0.2524,0.2617], R^tau/lavg=[0.2518,0.2611] | gaps=(+6.2e-15,-2.7e-15)
+    HPQCD     : chi2_min= 2.17 (||a0||^2=1.000) | R^opt(68%)=[1.07584,1.09117] (95%=[1.06923,1.10071]) | 95% R^tau/mu=[0.2498,0.2605], R^tau/lavg=[0.2493,0.2600] | gaps=(-3.6e-15,+3.6e-15)
+    FNAL/MILC : chi2_min= 5.05 (||a0||^2=1.000) | R^opt(68%)=[1.09085,1.09827] (95%=[1.08725,1.10218]) | 95% R^tau/mu=[0.2533,0.2619], R^tau/lavg=[0.2528,0.2613] | gaps=(+5.8e-15,-2.7e-15)
+    All-3     : chi2_min=13.36 (||a0||^2=1.000) | R^opt(68%)=[1.08663,1.09191] (95%=[1.08406,1.09551]) | 95% R^tau/mu=[0.2523,0.2605], R^tau/lavg=[0.2517,0.2599] | gaps=(-8.9e-16,-8.9e-16)
+
+  >>> Lat  chi_0- = 2.19e-2   (U=1.128) <<<
+    JLQCD     : chi2_min= 0.89 (||a0||^2=1.128) | R^opt(68%)=[1.08435,1.09783] (95%=[1.07980,1.10165]) | 95% R^tau/mu=[0.2523,0.2618], R^tau/lavg=[0.2518,0.2612] | gaps=(+2.7e-15,+3.6e-15)
+    HPQCD     : chi2_min= 2.16 (||a0||^2=1.128) | R^opt(68%)=[1.07571,1.09112] (95%=[1.06910,1.10074]) | 95% R^tau/mu=[0.2498,0.2605], R^tau/lavg=[0.2493,0.2599] | gaps=(-2.2e-15,-4.4e-15)
+    FNAL/MILC : chi2_min= 4.87 (||a0||^2=1.128) | R^opt(68%)=[1.09066,1.09808] (95%=[1.08707,1.10199]) | 95% R^tau/mu=[0.2533,0.2619], R^tau/lavg=[0.2527,0.2613] | gaps=(-8.9e-16,+8.9e-16)
+    All-3     : chi2_min=13.24 (||a0||^2=1.128) | R^opt(68%)=[1.08644,1.09173] (95%=[1.08387,1.09538]) | 95% R^tau/mu=[0.2523,0.2605], R^tau/lavg=[0.2517,0.2599] | gaps=(+3.1e-15,+8.9e-16)
+
+  >>> Lat+1s chi_0-=2.38e-2   (U=1.225) <<<
+    JLQCD     : chi2_min= 0.88 (||a0||^2=1.225) | R^opt(68%)=[1.08430,1.09801] (95%=[1.07967,1.10184]) | 95% R^tau/mu=[0.2523,0.2618], R^tau/lavg=[0.2518,0.2612] | gaps=(+3.6e-15,+8.9e-16)
+    HPQCD     : chi2_min= 2.16 (||a0||^2=1.225) | R^opt(68%)=[1.07561,1.09109] (95%=[1.06900,1.10076]) | 95% R^tau/mu=[0.2498,0.2605], R^tau/lavg=[0.2492,0.2599] | gaps=(+1.3e-15,+7.1e-15)
+    FNAL/MILC : chi2_min= 4.74 (||a0||^2=1.225) | R^opt(68%)=[1.09053,1.09794] (95%=[1.08694,1.10186]) | 95% R^tau/mu=[0.2533,0.2618], R^tau/lavg=[0.2527,0.2612] | gaps=(+4.4e-16,+4.4e-15)
+    All-3     : chi2_min=13.15 (||a0||^2=1.225) | R^opt(68%)=[1.08630,1.09160] (95%=[1.08374,1.09530]) | 95% R^tau/mu=[0.2522,0.2604], R^tau/lavg=[0.2517,0.2598] | gaps=(+4.4e-15,+0.0e+00)
+
+  >>> 2x Stress Test          (U=2.000) <<<
+    JLQCD     : chi2_min= 0.88 (||a0||^2=2.000) | R^opt(68%)=[1.08422,1.09922] (95%=[1.07880,1.10308]) | 95% R^tau/mu=[0.2522,0.2620], R^tau/lavg=[0.2517,0.2614] | gaps=(-2.7e-15,-3.6e-15)
+    HPQCD     : chi2_min= 2.12 (||a0||^2=2.000) | R^opt(68%)=[1.07494,1.09092] (95%=[1.06836,1.10089]) | 95% R^tau/mu=[0.2496,0.2605], R^tau/lavg=[0.2491,0.2599] | gaps=(+8.9e-16,-2.7e-15)
+    FNAL/MILC : chi2_min= 3.93 (||a0||^2=2.000) | R^opt(68%)=[1.08960,1.09697] (95%=[1.08603,1.10098]) | 95% R^tau/mu=[0.2531,0.2616], R^tau/lavg=[0.2525,0.2610] | gaps=(+3.6e-15,-2.7e-15)
+    All-3     : chi2_min=12.64 (||a0||^2=2.000) | R^opt(68%)=[1.08535,1.09077] (95%=[1.08280,1.09476]) | 95% R^tau/mu=[0.2520,0.2602], R^tau/lavg=[0.2514,0.2596] | gaps=(+4.4e-16,+0.0e+00)
+
+[3F] FINAL CERTIFIED TRUNCATION-FREE (K=infinity) SM BENCHMARK FOR R(D*):
+  R^opt(D*)_H2,K=inf = 1.08923 +/- 0.00264 (H^2+lat) +/- 0.00184 (I_kin) = 1.08923 +/- 0.00322
+  R^tau/mu(D*)_SM    = 0.25636 +/- 0.00203  | 95% CL: [0.2523, 0.2605]
+  R^tau/lavg(D*)_SM  = 0.25578 +/- 0.00203  | 95% CL: [0.2517, 0.2599]  (rho_B1B2=0.30 err: 0.00227)
+  R^tau/e(D*)_SM     = 0.25520 +/- 0.00202
+
+================================================================================================
+MODULE 4: EXACT HFLAV ICHEP 2026 CoCo RECONSTRUCTION & BaBar_b CORRELATION-SHOCK FORENSICS
+================================================================================================
+
+[4A] Exact Reproduction of ALL 4 Official HFLAV ICHEP 2026 CoCo Averages:
+  2D Nominal   : RD=0.359030(0.023994), RD*=0.279837(0.010720), rho=-0.370859 | chi2/dof=17.6564/15 (p=0.28116) [min_ev=3.45e-04]
+  2D w/BaBar_b : RD=0.336905(0.022317), RD*=0.261934(0.009539), rho=-0.505605 | chi2/dof=33.4061/17 (p=0.01001) [min_ev=1.72e-04]
+  3D Nominal   : RD=0.359039(0.023994), RD*=0.279797(0.010719), Ptau=-0.298411(0.480858) | corrs=(-0.3709,-0.0321,+0.1041) | chi2/dof=17.7195/16 (p=0.34058)
+  3D w/BaBar_b : RD=0.336921(0.022317), RD*=0.261908(0.009539), Ptau=-0.388322(0.480257) | corrs=(-0.5056,-0.0413,+0.0915) | chi2/dof=33.4540/18 (p=0.01470)
+
+[4B] 2D SM Tension Matrix (Nominal vs w/BaBar_b across 5 SM Benchmarks):
+  This work: FLAG RD + H2/Rkin RD*(lavg)    [(0.2938,0.2558)]: Nom = 3.89sig (chi2=18.38, p=1.02e-04) | w/BaBar_b = 2.08sig (chi2= 6.58, p=3.72e-02)
+  This work: FLAG RD + H2/Rkin RD*(mu)      [(0.2938,0.2564)]: Nom = 3.84sig (chi2=18.00, p=1.24e-04) | w/BaBar_b = 2.04sig (chi2= 6.35, p=4.18e-02)
+  This work: FLAG RD + BGL lat+exp (lavg)   [(0.2938,0.2540)]: Nom = 4.06sig (chi2=19.81, p=4.99e-05) | w/BaBar_b = 2.26sig (chi2= 7.45, p=2.41e-02)
+  HFLAV ICHEP 2026 arithmetic avg           [(0.2960,0.2540)]: Nom = 3.73sig (chi2=17.12, p=1.92e-04) | w/BaBar_b = 2.00sig (chi2= 6.17, p=4.58e-02)
+  Bordone et al. 2507.03569 HQE (2025)      [(0.2990,0.2510)]: Nom = 3.97sig (chi2=19.10, p=7.12e-05) | w/BaBar_b = 2.19sig (chi2= 7.11, p=2.85e-02)
+
+[4C] Chronological 2012-2026 Convergence Trajectory (HFLAV ICHEP26 Covariance; SM = FLAG RD + H2/Rkin RD*):
+  2012 (BaBar_a)           : RD=0.4400(0.0719), RD*=0.3320(0.0302), rho=-0.312 | R(D+D*)=0.3648(0.0252) | chi2/dof= 0.00/ 0 (p=1.000) | SM:3.46sig
+  2015 (+Belle_a)          : RD=0.3957(0.0494), RD*=0.3179(0.0245), rho=-0.385 | R(D+D*)=0.3416(0.0178) | chi2/dof= 1.75/ 2 (p=0.417) | SM:3.72sig
+  2017 (+Belle_b)          : RD=0.4044(0.0485), RD*=0.3067(0.0214), rho=-0.343 | R(D+D*)=0.3364(0.0170) | chi2/dof= 2.65/ 3 (p=0.450) | SM:3.62sig
+  2020 (+Belle_c)          : RD=0.3394(0.0307), RD*=0.2948(0.0158), rho=-0.437 | R(D+D*)=0.3084(0.0109) | chi2/dof= 7.41/ 5 (p=0.192) | SM:3.28sig
+  2023 (+LHCb_a,b)         : RD=0.3549(0.0286), RD*=0.2859(0.0123), rho=-0.395 | R(D+D*)=0.3069(0.0095) | chi2/dof= 9.51/ 8 (p=0.301) | SM:3.65sig
+  2025 (+LHCb_c, BII_a,b)  : RD=0.3581(0.0240), RD*=0.2814(0.0108), rho=-0.372 | R(D+D*)=0.3047(0.0083) | chi2/dof=16.68/14 (p=0.273) | SM:3.96sig
+  ICHEP26 (+BII_c, nom)    : RD=0.3590(0.0240), RD*=0.2798(0.0107), rho=-0.371 | R(D+D*)=0.3039(0.0083) | chi2/dof=17.66/15 (p=0.281) | SM:3.89sig
+  ICHEP26 (+BaBar_b)       : RD=0.3369(0.0223), RD*=0.2619(0.0095), rho=-0.506 | R(D+D*)=0.2847(0.0067) | chi2/dof=33.41/17 (p=0.010) | SM:2.08sig
+
+[4D] Experiment, Tagging-Method, and Tau-Channel Subsets (exact CoCo covariance):
+  Nominal ICHEP 2026 (10)           : RD=0.3590(0.0240), RD*=0.2798(0.0107), rho=-0.371 | R(D+D*)=0.3039(0.0083) | chi2/dof=17.66/15 (p=0.2812) | SM:3.89sig
+  With BaBar_b (11)                 : RD=0.3369(0.0223), RD*=0.2619(0.0095), rho=-0.506 | R(D+D*)=0.2847(0.0067) | chi2/dof=33.41/17 (p=0.0100) | SM:2.08sig
+  BaBar only (had + SL)             : RD=0.3186(0.0465), RD*=0.2474(0.0181), rho=-0.722 | R(D+D*)=0.2691(0.0101) | chi2/dof=18.00/ 2 (p=0.0001) | SM:0.17sig
+  Belle only (a,b,c)                : RD=0.3266(0.0341), RD*=0.2822(0.0184), rho=-0.473 | R(D+D*)=0.2957(0.0121) | chi2/dof= 1.36/ 3 (p=0.7152) | SM:1.82sig
+  Belle II only (a,b,c)             : RD=0.4341(0.0584), RD*=0.2546(0.0197), rho=-0.215 | R(D+D*)=0.3092(0.0200) | chi2/dof= 2.47/ 3 (p=0.4809) | SM:1.95sig
+  LHCb only (a,b,c)                 : RD=0.3356(0.0517), RD*=0.2771(0.0190), rho=-0.295 | R(D+D*)=0.2949(0.0173) | chi2/dof= 4.09/ 3 (p=0.2518) | SM:1.11sig
+  Non-BaBar (Belle+BII+LHCb, 9)     : RD=0.3515(0.0253), RD*=0.2730(0.0114), rho=-0.378 | R(D+D*)=0.2969(0.0087) | chi2/dof=10.98/13 (p=0.6124) | SM:2.88sig
+  Post-2022 only (LHCb+BII, 6)      : RD=0.3784(0.0388), RD*=0.2669(0.0139), rho=-0.269 | R(D+D*)=0.3008(0.0131) | chi2/dof= 8.30/ 8 (p=0.4049) | SM:2.10sig
+  All except BaBar_a (incl BaBar_b) : RD=0.3319(0.0234), RD*=0.2563(0.0100), rho=-0.524 | R(D+D*)=0.2793(0.0069) | chi2/dof=22.02/15 (p=0.1072) | SM:1.35sig
+  B-factory Hadronic tag (5)        : RD=0.4249(0.0401), RD*=0.2750(0.0159), rho=-0.305 | R(D+D*)=0.3205(0.0137) | chi2/dof= 7.73/ 6 (p=0.2585) | SM:3.54sig
+  B-factory SL tag excl BaBar_b (2) : RD=0.3199(0.0364), RD*=0.2879(0.0197), rho=-0.473 | R(D+D*)=0.2976(0.0129) | chi2/dof= 2.00/ 2 (p=0.3686) | SM:1.82sig
+  B-factory SL tag incl BaBar_b (3) : RD=0.3105(0.0319), RD*=0.2521(0.0144), rho=-0.656 | R(D+D*)=0.2699(0.0082) | chi2/dof=10.00/ 4 (p=0.0404) | SM:0.16sig
+  Hadronic tau channels only (3)    : RD*=0.2606(0.0199) [1D] | chi2/dof= 0.70/ 2 (p=0.704)
+  Leptonic tau excl BaBar_b (7)     : RD=0.3543(0.0244), RD*=0.2869(0.0124), rho=-0.404 | R(D+D*)=0.3074(0.0088) | chi2/dof=15.81/12 (p=0.1999) | SM:4.04sig
+
+[4E] Leave-One-Out Table from 11-Measurement Set (chi2 = 33.406/17):
+  Drop LHCb_a          (2D): Delta_chi2 =  2.935 (1.20sig) | rem: RD=0.3323(0.0227), RD*=0.2600(0.0098), chi2/dof=30.47/15 (p=0.0103)
+  Drop LHCb_b          (1D): Delta_chi2 =  0.015 (0.12sig) | rem: RD=0.3374(0.0226), RD*=0.2615(0.0102), chi2/dof=33.39/16 (p=0.0066)
+  Drop LHCb_c          (2D): Delta_chi2 =  2.017 (0.91sig) | rem: RD=0.3430(0.0235), RD*=0.2607(0.0096), chi2/dof=31.39/15 (p=0.0078)
+  Drop Belle_a         (2D): Delta_chi2 =  1.835 (0.84sig) | rem: RD=0.3309(0.0235), RD*=0.2612(0.0097), chi2/dof=31.57/15 (p=0.0074)
+  Drop Belle_b         (1D): Delta_chi2 =  0.069 (0.26sig) | rem: RD=0.3375(0.0224), RD*=0.2614(0.0097), chi2/dof=33.34/16 (p=0.0067)
+  Drop Belle_c         (2D): Delta_chi2 =  1.296 (0.64sig) | rem: RD=0.3467(0.0267), RD*=0.2574(0.0104), chi2/dof=32.11/15 (p=0.0062)
+  Drop BelleII a       (2D): Delta_chi2 =  2.315 (1.01sig) | rem: RD=0.3263(0.0234), RD*=0.2656(0.0101), chi2/dof=31.09/15 (p=0.0085)
+  Drop BelleII_b       (2D): Delta_chi2 =  2.632 (1.11sig) | rem: RD=0.3354(0.0229), RD*=0.2596(0.0098), chi2/dof=30.77/15 (p=0.0094)
+  Drop BelleII_had_tau (1D): Delta_chi2 =  0.506 (0.71sig) | rem: RD=0.3361(0.0223), RD*=0.2628(0.0096), chi2/dof=32.90/16 (p=0.0076)
+  Drop BaBar_a         (2D): Delta_chi2 = 11.383 (2.93sig) | rem: RD=0.3319(0.0234), RD*=0.2563(0.0100), chi2/dof=22.02/15 (p=0.1072)
+  Drop BaBar_b         (2D): Delta_chi2 = 15.750 (3.55sig) | rem: RD=0.3590(0.0240), RD*=0.2798(0.0107), chi2/dof=17.66/15 (p=0.2812)
+
+[4F] Exact Pairwise BaBar_a (2012 had) vs BaBar_b (2026 SL) Test (shared systematics included):
+  Delta RD = +0.1240 +/- 0.0963 (+1.29sig), Delta RD* = +0.1060 +/- 0.0388 (+2.73sig)
+  Corr(Delta RD, Delta RD*) = -0.5336 | 2D chi2 = 17.998/2 (p = 1.235e-04, 3.84 sigma)
+
+[4G] Exact BaBar_b vs 10-meas Nominal Principal-Axis Feed-Down Decomposition:
+  2D chi2 = 15.791/2 (p = 3.725e-04, 3.56 sigma) [LOO Delta_chi2 = 15.750]
+  Axis 0 [Minor (feed-down invariant)]: v=(+0.3007 RD, +0.9537 RD*) | diff=-0.0643 +/- 0.0162 (-3.96sig, chi2=15.67 = 99.2%)
+  Axis 1 [Major (feed-down exchange)]: v=(-0.9537 RD, +0.3007 RD*) | diff=+0.0248 +/- 0.0714 (+0.35sig, chi2=0.12 = 0.8%)
+
+[4H] Feed-Down-Invariant Exclusive Total Ratio R(D+D*) = 0.304*RD + 0.696*RD* (SM = 0.2673 +/- 0.0022):
+  LHCb_a         : RD=0.441(0.092), RD*=0.281(0.031), rho=-0.40  =>  R(D+D*) = 0.3296 +/- 0.0277 (+2.24sigma vs SM)
+  LHCb_c         : RD=0.249(0.068), RD*=0.402(0.120), rho=-0.48  =>  R(D+D*) = 0.3553 +/- 0.0757 (+1.16sigma vs SM)
+  Belle_a        : RD=0.375(0.069), RD*=0.293(0.041), rho=-0.50  =>  R(D+D*) = 0.3179 +/- 0.0257 (+1.96sigma vs SM)
+  Belle_c        : RD=0.307(0.040), RD*=0.283(0.023), rho=-0.51  =>  R(D+D*) = 0.2903 +/- 0.0143 (+1.59sigma vs SM)
+  BelleII a      : RD=0.439(0.071), RD*=0.242(0.025), rho=-0.28  =>  R(D+D*) = 0.3019 +/- 0.0238 (+1.45sigma vs SM)
+  BelleII_b      : RD=0.418(0.089), RD*=0.306(0.039), rho=-0.22  =>  R(D+D*) = 0.3400 +/- 0.0338 (+2.15sigma vs SM)
+  BaBar_a        : RD=0.440(0.072), RD*=0.332(0.030), rho=-0.31  =>  R(D+D*) = 0.3648 +/- 0.0252 (+3.86sigma vs SM)
+  BaBar_b        : RD=0.316(0.065), RD*=0.226(0.025), rho=-0.83  =>  R(D+D*) = 0.2534 +/- 0.0110 (-1.24sigma vs SM)
+
+[4I] Sensitivity of ICHEP 2026 Combination to rho_stat(BaBar_b):
+  rho_stat = -0.94: RD=0.3369(0.0223), RD*=0.2619(0.0095), chi2/17=33.41 (p=0.0100) | SM tension = 2.08sigma
+  rho_stat = -0.80: RD=0.3453(0.0226), RD*=0.2668(0.0098), chi2/17=28.67 (p=0.0377) | SM tension = 2.71sigma
+  rho_stat = -0.60: RD=0.3513(0.0227), RD*=0.2700(0.0099), chi2/17=25.48 (p=0.0845) | SM tension = 3.11sigma
+  rho_stat = -0.40: RD=0.3547(0.0227), RD*=0.2716(0.0100), chi2/17=23.83 (p=0.1241) | SM tension = 3.31sigma
+  rho_stat = -0.20: RD=0.3572(0.0227), RD*=0.2724(0.0100), chi2/17=22.85 (p=0.1541) | SM tension = 3.43sigma
+  rho_stat = +0.00: RD=0.3593(0.0226), RD*=0.2728(0.0099), chi2/17=22.23 (p=0.1759) | SM tension = 3.52sigma
+
+================================================================================================
+MODULE 5: POST-ICHEP 2026 GLOBAL WET FIT (EXACT 3D COVARIANCE), SUM RULES & R(J/psi) BOUND
+================================================================================================
+
+[5A] Auxiliary Channels:
+  F_L^tau(D*) avg (Belle 0.60(8)(4) + LHCb 0.41(6)(3)) = 0.4784 +/- 0.0537 (chi2=2.89/1)
+
+[5B] Post-ICHEP 2026 Model-Independent Sum Rules:
+  [2D Nominal] r_D=1.222(0.085), r_D*=1.094(0.043)
+    R(J/psi)/SM - R(D*)/SM  = +0.997 +/- 0.468 (+2.13sigma)
+    R(Lambda_c) sum-rule    = 0.366 +/- 0.011 vs exp 0.271 +/- 0.072 (-1.30sigma)
+    R(X_c) excl-saturation  = 0.244 +/- 0.011 vs Belle II 0.228 +/- 0.039 (-0.40sigma)
+  [2D w/BaBar_b] r_D=1.147(0.079), r_D*=1.024(0.038)
+    R(J/psi)/SM - R(D*)/SM  = +1.067 +/- 0.467 (+2.28sigma)
+    R(Lambda_c) sum-rule    = 0.343 +/- 0.009 vs exp 0.271 +/- 0.072 (-0.99sigma)
+    R(X_c) excl-saturation  = 0.231 +/- 0.010 vs Belle II 0.228 +/- 0.039 (-0.07sigma)
+
+[5C] Exact 5D Complex WET Bound on max [R(J/psi)/SM - R(D*)/SM] over C^5:
+  LHC EFT >10 TeV bounds (2405.06062 Tab 2): max(rJ - rD*) = +0.0233 (at rD=1.400, rD*=1.200, rJ=1.223, |cT|=0.087, Bc=0.119)
+  LHC 2 TeV LQ bounds    (2405.06062 Tab 2): max(rJ - rD*) = +0.0284 (at rD=1.400, rD*=1.200, rJ=1.228, |cT|=0.084, Bc=0.549)
+  Unrestricted pert |cV,S|<=1.5, |cT|<=0.5 : max(rJ - rD*) = +0.0363 (at rD=1.400, rD*=1.200, rJ=1.236, |cT|=0.102, Bc=0.600)
+
+[5D] Global WET Fits Using Exact 3x3 HFLAV ICHEP 2026 Covariance Block:
+     (4-obs = RD, RD*, Ptau, FL_tau  |  6-obs = 4-obs + R(J/psi) + R(Lambda_c))
+
+  === 3D Nominal | 4-obs B->D(*) | SM chi2 = 18.76/4 (p=0.00088, 3.33sigma) ===
+    C_VL (real)                   : chi2= 2.08/3 (p=0.555), dchi2=16.68, Pull=4.08sig, Bc=0.025, best=[0.0618]
+    C_VR (real)                   : chi2=16.66/3 (p=0.001), dchi2= 2.10, Pull=1.45sig, Bc=0.024, best=[-0.0341]
+    C_SL (real)                   : chi2= 7.56/3 (p=0.056), dchi2=11.20, Pull=3.35sig, Bc=0.002, best=[0.1664]
+    C_SR (real)                   : chi2= 3.22/3 (p=0.359), dchi2=15.54, Pull=3.94sig, Bc=0.068, best=[0.1745]
+    C_T  (real)                   : chi2= 9.58/3 (p=0.023), dchi2= 9.18, Pull=3.03sig, Bc=0.022, best=[-0.0226]
+    U1 LQ (cVL, cSR real)         : chi2= 0.42/2 (p=0.809), dchi2=18.34, Pull=3.88sig, Bc=0.045, best=[0.0393 0.0896]
+    S1 LQ (cVL, cSL=-8.9cT real)  : chi2= 0.91/2 (p=0.636), dchi2=17.86, Pull=3.82sig, Bc=0.006, best=[ 0.0194 -0.0128]
+    R2 LQ (cSL=8.4cT, complex)    : chi2= 0.71/2 (p=0.701), dchi2=18.05, Pull=3.85sig, Bc=0.138, best=[-0.0036  0.0611]
+
+  === 3D Nominal | 6-obs full b->c tau nu | SM chi2 = 24.81/6 (p=0.00037, 3.56sigma) ===
+    C_VL (real)                   : chi2= 8.09/5 (p=0.151), dchi2=16.72, Pull=4.09sig, Bc=0.025, best=[0.0612]
+    C_VR (real)                   : chi2=22.26/5 (p=0.000), dchi2= 2.55, Pull=1.60sig, Bc=0.024, best=[-0.0372]
+    C_SL (real)                   : chi2=14.26/5 (p=0.014), dchi2=10.55, Pull=3.25sig, Bc=0.002, best=[0.1615]
+    C_SR (real)                   : chi2= 9.90/5 (p=0.078), dchi2=14.91, Pull=3.86sig, Bc=0.067, best=[0.1703]
+    C_T  (real)                   : chi2=15.01/5 (p=0.010), dchi2= 9.80, Pull=3.13sig, Bc=0.022, best=[-0.023]
+    U1 LQ (cVL, cSR real)         : chi2= 6.77/4 (p=0.148), dchi2=18.04, Pull=3.84sig, Bc=0.042, best=[0.0412 0.08  ]
+    S1 LQ (cVL, cSL=-8.9cT real)  : chi2= 7.10/4 (p=0.131), dchi2=17.71, Pull=3.80sig, Bc=0.007, best=[ 0.0226 -0.0117]
+    R2 LQ (cSL=8.4cT, complex)    : chi2= 7.02/4 (p=0.135), dchi2=17.79, Pull=3.81sig, Bc=0.138, best=[-0.0043  0.0607]
+
+  === 3D w/BaBar_b | 4-obs B->D(*) | SM chi2 = 6.98/4 (p=0.13703, 1.49sigma) ===
+    C_VL (real)                   : chi2= 1.92/3 (p=0.589), dchi2= 5.06, Pull=2.25sig, Bc=0.023, best=[0.0283]
+    C_VR (real)                   : chi2= 6.74/3 (p=0.081), dchi2= 0.24, Pull=0.49sig, Bc=0.022, best=[-0.0105]
+    C_SL (real)                   : chi2= 1.45/3 (p=0.693), dchi2= 5.53, Pull=2.35sig, Bc=0.006, best=[0.1075]
+    C_SR (real)                   : chi2= 0.38/3 (p=0.945), dchi2= 6.60, Pull=2.57sig, Bc=0.046, best=[0.1023]
+    C_T  (real)                   : chi2= 4.67/3 (p=0.198), dchi2= 2.31, Pull=1.52sig, Bc=0.022, best=[-0.01]
+    U1 LQ (cVL, cSR real)         : chi2= 0.30/2 (p=0.859), dchi2= 6.67, Pull=2.10sig, Bc=0.042, best=[0.0059 0.0876]
+    S1 LQ (cVL, cSL=-8.9cT real)  : chi2= 0.77/2 (p=0.679), dchi2= 6.20, Pull=2.01sig, Bc=0.006, best=[-0.0134 -0.0124]
+    R2 LQ (cSL=8.4cT, complex)    : chi2= 0.53/2 (p=0.766), dchi2= 6.45, Pull=2.06sig, Bc=0.070, best=[ 0.0015 -0.0416]
+
+  === 3D w/BaBar_b | 6-obs full b->c tau nu | SM chi2 = 13.03/6 (p=0.04259, 2.03sigma) ===
+    C_VL (real)                   : chi2= 7.85/5 (p=0.164), dchi2= 5.17, Pull=2.27sig, Bc=0.023, best=[0.0284]
+    C_VR (real)                   : chi2=12.62/5 (p=0.027), dchi2= 0.40, Pull=0.63sig, Bc=0.023, best=[-0.0134]
+    C_SL (real)                   : chi2= 7.89/5 (p=0.163), dchi2= 5.14, Pull=2.27sig, Bc=0.007, best=[0.1037]
+    C_SR (real)                   : chi2= 6.73/5 (p=0.241), dchi2= 6.29, Pull=2.51sig, Bc=0.045, best=[0.0996]
+    C_T  (real)                   : chi2=10.40/5 (p=0.065), dchi2= 2.63, Pull=1.62sig, Bc=0.022, best=[-0.0105]
+    U1 LQ (cVL, cSR real)         : chi2= 6.58/4 (p=0.160), dchi2= 6.45, Pull=2.06sig, Bc=0.040, best=[0.0086 0.0779]
+    S1 LQ (cVL, cSL=-8.9cT real)  : chi2= 6.91/4 (p=0.141), dchi2= 6.12, Pull=1.99sig, Bc=0.007, best=[-0.0092 -0.0113]
+    R2 LQ (cSL=8.4cT, complex)    : chi2= 6.79/4 (p=0.147), dchi2= 6.24, Pull=2.01sig, Bc=0.072, best=[ 0.0008 -0.0416]
+
+================================================================================================
+MODULE 6: AUTOMATED ASSERTION SUITE
+================================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY (ZERO WARNINGS, STRICT PRIMAL-DUAL CERTIFICATES < 1e-12)! Runtime: 29.76 s

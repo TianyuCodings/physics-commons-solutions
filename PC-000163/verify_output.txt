@@ -1,0 +1,111 @@
+==============================================================================
+MODULE 1: PDG 2024 CHARGED-LEPTON POLE BASELINE & SENSITIVITY GEOMETRY
+==============================================================================
+  Q^pole                    = 0.6666644634 +/- 0.0000050810
+  (Q^pole - 2/3)/(2/3)      = -3.304878e-06 +/- 7.621462e-06 (-0.43 sigma)
+  m_tau^Koide               = 1776.96903 MeV (PDG 2024: 1776.93 +/- 0.09 MeV, diff = +0.0390 MeV = +0.43 sigma)
+  Log weights w_i           = (-0.0131787866, -0.1372968166, +0.1504756032)
+  Two-interval weights      : A_em = 0.070264 (14.20%), A_mt = 0.424707 (85.80%), A_tot = 0.494971
+  kappa^pole                = 0.0020632328 vs 1/486 = 0.0020576132 (+0.2731%, +78.2 sigma)
+
+==============================================================================
+MODULE 2: EXACT UV-FINITE 2-LOOP DISPERSIVE HVP, POSITIVITY LP & SM RUNNING
+==============================================================================
+  [2a] 2-loop leptonic dispersion cross-checks vs Marquard/Bekavac/Martin:
+       e-loop   on [M_e, M_mu]  : disp=+5.4724170880e-05, ana=+5.4724174163e-05, diff=-3.28e-12
+       mu-loop  on [M_mu, M_tau]: disp=+1.3494156266e-05, ana=+1.3494164913e-05, diff=-8.65e-12
+       tau-loop on [M_mu, M_tau]: disp=+8.1956578695e-07, ana=+8.1956038956e-07, diff=+5.40e-12
+       Other leptonic VP loops  : e on [mu,tau]=+8.624521e-05, mu on [e,mu]=+8.290633e-07, tau on [e,mu]=+9.604e-09
+  [2b] Certified Model-Independent Positivity Sandwich Bounds (KNT19 < 11.199 GeV, 5000-pt grid):
+       [tm, s >= (2m_pi)^2]: [2.210806e-05, 2.295867e-05] (exp +/- 1.64e-07)
+       [tm, s >= m_pi0^2]  : [2.208192e-05, 2.295867e-05] (exp +/- 1.64e-07); + pQCD tail 7.1136e-07 -> total (2.32317e-05 +/- 4.38e-07_pos +/- 1.64e-07_exp)
+       [me, s >= m_pi0^2]  : [8.449622e-07, 8.618757e-07] (exp +/- 6.84e-09); + pQCD tail 5.9603e-09 -> total (8.59379e-07 +/- 8.46e-09_pos +/- 6.84e-09_exp)
+       Top quark 2-loop VP : 5.591e-10 on [M_mu, M_tau] (negligible)
+       Total HVP shift dlnQ: +3.50712e-06 +/- 6.61e-08_pos +/- 2.47e-08_exp (+0.460 sigma)
+       BMW lattice stress  : Delta a_mu = +20e-10 at m_rho shifts dlnQ by +7.669e-08 (+0.0101 sigma, completely negligible)
+  [2c] Complete Multi-Loop QED + Dispersive HVP Decomposition (pole -> M_Z):
+       dln(m_mu/m_e)  = +0.01863799  (1L=+1.857651e-02, 2L_CF2=+5.394e-06, 2L_lep=+5.55628e-05, 2L_had=+8.594e-07, 3L_res=-3.362e-07)
+       dln(m_tau/m_mu)= +0.00996284  (1L=+9.833998e-03, 2L_CF2=+2.855e-06, 2L_lep=+1.00559e-04, 2L_had=+2.32317e-05, 3L_res=+2.193e-06)
+       Effective 1/alpha_bar: [e,mu]=136.584, [mu,tau]=135.264, linear-weighted overall=135.450 (curv shift=-3.47e-06)
+       Q_MSbar(M_Z) [Exact disp] = 0.6678263480, (Q-Q^pole)/Q^pole = +1.742833e-03 (+228.7 sigma)
+       Q_MSbar(M_Z) [Arason MZ]  = 0.6679255752, (Q-Q^pole)/Q^pole = +1.891674e-03 (Bias 1 = +1.4884e-04 = +19.53 sigma)
+       Q_MSbar(M_Z) [SMDR/AHS25] = 0.6678289095, (Q-Q^pole)/Q^pole = +1.746675e-03 (Bias 2a = +3.8422e-06 = +0.50 sigma; dln_tm=+0.009986, dln_me=+0.018667)
+       Q_MSbar(M_Z) [SMDR/HZ20]  = 0.6678238238, (Q-Q^pole)/Q^pole = +1.744985e-03 (Bias 2b = +2.1520e-06 = +0.28 sigma; dln_tm=+0.009975, dln_me=+0.018658)
+       1-loop EW flavor breaking : y_tau^2/(16 pi^2) = 6.25e-07 -> |dln Q_EW| < 1.88e-07 (< 0.03 sigma)
+  [2d] Exact 2-Loop SM Running of Q_MSbar(mu) & Inverse Down-Quark K^{-1}(d,s,b) (M_Z -> M_Pl):
+       mu= 9.12e+01 GeV: dlnQ_SM(vs MZ)=+0.0000e+00 (+0.00 sig), Q_full=0.6678263, K^-1(d,s,b)=0.667385
+       mu= 1.00e+03 GeV: dlnQ_SM(vs MZ)=+3.3923e-07 (+0.04 sig), Q_full=0.6678266, K^-1(d,s,b)=0.667123
+       mu= 1.00e+04 GeV: dlnQ_SM(vs MZ)=+6.7610e-07 (+0.09 sig), Q_full=0.6678268, K^-1(d,s,b)=0.666914
+       mu= 1.00e+05 GeV: dlnQ_SM(vs MZ)=+1.0190e-06 (+0.13 sig), Q_full=0.6678270, K^-1(d,s,b)=0.666735
+       mu= 1.00e+07 GeV: dlnQ_SM(vs MZ)=+1.7119e-06 (+0.22 sig), Q_full=0.6678275, K^-1(d,s,b)=0.666439
+       mu= 1.00e+09 GeV: dlnQ_SM(vs MZ)=+2.4016e-06 (+0.32 sig), Q_full=0.6678280, K^-1(d,s,b)=0.666201
+       mu= 1.00e+12 GeV: dlnQ_SM(vs MZ)=+3.4102e-06 (+0.45 sig), Q_full=0.6678286, K^-1(d,s,b)=0.665916
+       mu= 1.00e+16 GeV: dlnQ_SM(vs MZ)=+4.6775e-06 (+0.61 sig), Q_full=0.6678295, K^-1(d,s,b)=0.665623
+       mu= 1.22e+19 GeV: dlnQ_SM(vs MZ)=+5.5795e-06 (+0.73 sig), Q_full=0.6678301, K^-1(d,s,b)=0.665445
+       Rivero (2606.10060) check: K^-1(d,s,b) = 2/3 crosses at mu = 263.80 TeV (SMDR/AHS25: 10-280 TeV), running OPPOSITE to K(e,mu,tau)!
+
+==============================================================================
+MODULE 3: SUMINO U(3)_F SEQUENTIAL EFT, GAUGE SPLITTING & UNIFICATION BOUND
+==============================================================================
+  [3a] Exact 9-boson 1-loop diagram vs sequential EFT matching (g_3 = 1, varying g_0/g_3):
+       g_0/g_3=0.85: d23 rel_rem=+2.7456e-03, d12 rel_rem=+3.0043e-03
+       g_0/g_3=0.90: d23 rel_rem=+1.2049e-03, d12 rel_rem=+1.2287e-03
+       g_0/g_3=0.95: d23 rel_rem=+2.9695e-04, d12 rel_rem=+2.8345e-04
+       g_0/g_3=1.00: d23 rel_rem=+1.1647e-15, d12 rel_rem=+2.7266e-14
+       g_0/g_3=1.05: d23 rel_rem=+2.8744e-04, d12 rel_rem=+2.4313e-04
+       g_0/g_3=1.15: d23 rel_rem=+2.4941e-03, d12 rel_rem=+1.8939e-03
+  [3b] Exact SU(2)_L x U(3)_F Unification Scale mu_unif = Lambda (central & +/-2sigma PDG 2024 window):
+       Q+L (nW=15, Lam=M3, ns=3/2/1)             : Lam=   293.2 TeV, M3=  293.2 TeV, M12=  50.7 TeV, M1=  4.97 TeV [2sig: 2.74-9.10], a3/a0=1.000
+       Q+L (nW=15, Lam=M3, ns=0/0/0)             : Lam=   322.3 TeV, M3=  322.3 TeV, M12=  55.7 TeV, M1=  5.46 TeV [2sig: 3.02-10.00], a3/a0=1.000
+       Q+L (nW=15, Lam=5 M3, ns=3/2/1)           : Lam=   821.4 TeV, M3=  164.3 TeV, M12=  28.4 TeV, M1=  2.79 TeV [2sig: 1.54-5.09], a3/a0=1.086
+       Q+L (nW=15, Lam=17 M3, ns=3/2/1)          : Lam=  1908.4 TeV, M3=  112.3 TeV, M12=  19.4 TeV, M1=  1.90 TeV [2sig: 1.05-3.47], a3/a0=1.155
+       Q+L (nW=15, Lam=17 M3, ns=0/0/0)          : Lam=  3298.7 TeV, M3=  194.0 TeV, M12=  33.5 TeV, M1=  3.29 TeV [2sig: 1.82-6.00], a3/a0=1.154
+       Q+L+anom (nW_UV=30, Lam=17 M3, ns=3/2/1)  : Lam=    20.3 TeV, M3=    1.2 TeV, M12=   0.2 TeV, M1=  0.02 TeV [2sig: 0.01-0.04], a3/a0=1.155
+       Leptophilic (nW=3, Lam=M3, ns=3/2/1)      : Lam=  1034.3 TeV, M3= 1034.3 TeV, M12= 178.8 TeV, M1= 17.54 TeV [2sig: 9.69-32.07], a3/a0=1.000
+       Leptophilic (nW=3, Lam=17 M3, ns=3/2/1)   : Lam=249539.1 TeV, M3=14678.8 TeV, M12=2537.1 TeV, M1=248.92 TeV [2sig: 138.15-453.09], a3/a0=1.152
+  [3c] Partonic sigma*BR(pp -> A_1^1 -> e+e-) / Z'_SSM: uu = 21.61x, dd = 16.76x (ATLAS 1903.06248 Z'_psi>4.5 TeV, Z'_SSM~5.1 TeV)
+
+==============================================================================
+MODULE 4: COLEMAN-WEINBERG GAUGE-POTENTIAL OBSTRUCTION & NONLINEAR CHECK
+==============================================================================
+  [4a] Analytic & full 3D nonlinear minimization check of Coleman-Weinberg theorem:
+       u_perp . grad V_CW (mu-invariant to 4.7e-20): +6.1195899954e-06
+       Irreducible shift (arbitrary m^2, lam, eps_Phi2, eps_Phi3 at ANY mu):
+         Sumino V_K1 = 4 eps_K1 f^2: dQ/Q = +5.066201e-07 / eps_K1 (+0.066 sigma / eps_K1)
+         Koide  V_K  =   lam_K  f^2: dQ/Q = +2.026481e-06 / lam_K  (+0.266 sigma / lam_K)
+       At Sumino's mu = Lambda = 17 M_3 with eps_Phi2(Lambda) = 0:
+         Induced eps_Phi2^eff = -5.931797e-03  (forces eps_Phi3 >> 5.93e-03 -> eps_K1 >> 4pi!)
+         Direct Q shift (V_K1)= +1.996436e-04 / eps_K1 (+26.2 sigma / eps_K1)
+         Direct Q shift (V_K) = +7.985743e-04 / lam_K  (+104.8 sigma / lam_K)
+       3D nonlinear min (eps_K1=0.1): mu=gF -> +5.065164e-06, mu=17M3 -> +5.065164e-06 vs analytic +5.066201e-06 (exact!)
+       3D nonlinear min (eps_K1=1.0): mu=gF -> +5.066098e-07, mu=17M3 -> +5.066098e-07 vs analytic +5.066201e-07 (exact!)
+       3D nonlinear min (eps_K1=5.0): mu=gF -> +1.013236e-07, mu=17M3 -> +1.013236e-07 vs analytic +1.013240e-07 (exact!)
+
+==============================================================================
+MODULE 5: KOIDE-YAMASHITA SUSY MODEL — 4 QUANTITATIVE OBSTRUCTIONS
+==============================================================================
+  [5a] Standard tr(T^a T^b)=1/2 coupling at zeta=7/4: alpha_F^std = 3*(7/4)*alpha_eff = 0.03876 (g_F = 0.6979)
+       Sequential SUSY EFT running from M_11 -> M_22 -> M_33 (even with Lambda = M_11, no UV run!):
+         Minimal SUSY (leptons + min Psi/Psibar)    : a_eff(12)/aF=1.0089, a_eff(23)/aF=0.9813, shift=+2.0640e-05 (+2.7 sigma)
+         SUSY quarks+leptons (KY12 Sec. 4)          : a_eff(12)/aF=0.9615, a_eff(23)/aF=0.8745, shift=+1.8107e-04 (+23.8 sigma)
+         Full KY12 Table 1 (Phi,Phibar,Psi light)   : a_eff(12)/aF=0.9196, a_eff(23)/aF=0.7968, shift=+3.0099e-04 (+39.5 sigma)
+  [5b] Exact 2-loop MSSM running (M_SUSY = 3 TeV -> Lambda) & universal tan(beta)_max(Lambda) (|dlnQ| <= 2 sigma):
+       AHS25 Table 5 cross-check at M_GUT (tanb=10): ours=+6.5224e-04 (+85.6 sig) vs AHS=+6.6261e-04 (agree to 1.56%)
+       AHS25 Table 5 cross-check at M_GUT (tanb=30): ours=+6.3605e-03 (+834.5 sig) vs AHS=+6.3359e-03 (agree to 0.39%)
+       AHS25 Table 5 cross-check at M_GUT (tanb=50): ours=+2.2317e-02 (+2928.1 sig) vs AHS=+2.2227e-02 (agree to 0.40%)
+       Lambda= 1.0e+05 GeV: tanb_max(2sig)= 3.78 | tanb=5: +2.597e-05 (+3.4sig), tanb=10: +1.010e-04 (+13.2sig), tanb=30: +9.115e-04 (+119.6sig)
+       Lambda= 1.0e+06 GeV: tanb_max(2sig)= 2.90 | tanb=5: +4.204e-05 (+5.5sig), tanb=10: +1.636e-04 (+21.5sig), tanb=30: +1.491e-03 (+195.6sig)
+       Lambda= 1.0e+08 GeV: tanb_max(2sig)= 2.13 | tanb=5: +7.192e-05 (+9.4sig), tanb=10: +2.803e-04 (+36.8sig), tanb=30: +2.598e-03 (+340.9sig)
+       Lambda= 1.0e+10 GeV: tanb_max(2sig)= 1.74 | tanb=5: +9.891e-05 (+13.0sig), tanb=10: +3.861e-04 (+50.7sig), tanb=30: +3.632e-03 (+476.5sig)
+       Lambda= 1.0e+12 GeV: tanb_max(2sig)= 1.49 | tanb=5: +1.232e-04 (+16.2sig), tanb=10: +4.812e-04 (+63.1sig), tanb=30: +4.587e-03 (+601.8sig)
+       Lambda= 2.0e+16 GeV: tanb_max(2sig)= 1.18 | tanb=5: +1.666e-04 (+21.9sig), tanb=10: +6.522e-04 (+85.6sig), tanb=30: +6.360e-03 (+834.5sig)
+  [5c] Exact Q(Lambda) = 2/3 vs kappa(Lambda) = 1/486 Incompatibility Theorem (1805.09533):
+       zeta_*^(Q) [Q(Lambda)=2/3]     = 1.74773: m_e/m_tau shifts by +1.286% -> kappa(Lambda) = 0.00207537 (+0.8631%, +247.1 sigma — 3.16x WORSE than pole!)
+       zeta_*^(kap) [kappa=1/486]     = 1.05502: Q(Lambda) = 0.66712701 (+6.9051e-04 = +90.6 sigma away from 2/3!)
+  [5d] Belle II 2024 (arXiv:2405.14625) tau universality constraint on KY12 inverted hierarchy:
+       |g_mu/g_e|_tau = 0.9974 +/- 0.0019 (-1.37 sigma below 1, eliminating 2010 +1 sigma excess)
+       95% CL upper bound (eps_mu > 0): eps_mu < 2.3954e-03 -> v_Psi > 0.60 TeV, M_33 > 0.61 TeV
+
+==============================================================================
+ALL ASSERTIONS PASSED WITH ZERO WARNINGS in 2.80 s.
+==============================================================================

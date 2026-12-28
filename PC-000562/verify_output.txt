@@ -1,0 +1,88 @@
+================================================================================
+PC-000562 VERIFICATION SUITE — CeCu2Si2 FULLY GAPPED PAIRING SYMMETRY
+================================================================================
+
+[SECTION 1] 4x4 BdG Finite-Band-Splitting Theorem for B_1g Matrix d+d
+  [Baseline 1A] 4x4 BdG closed-form E_pm(k) max error (200 trials): 7.99e-15
+  [Theorem 1A] At CeCu2Si2 delta_E=60 meV, D2=0.55 kB Tc=0.0308 meV (B/D2=973.8):
+    Exact node energy E_- = 3.71e-15 meV (omega=0, Fermi level)
+    Normal-state distance |eps_-(k_node)| = 1.582e-05 meV = 0.184 mK (<< Tc=650 mK)
+    Lower-band FS spectral weight w_FS = 0.9999997364 (analytic 0.9999997364)
+  [Theorem 1B] Exact Enhanced Line-Nodal DOS Slope N(E)/(N0*E) = [D1*sqrt(1-(D2/B)^2)]^-1:
+    B/D2=  1.05: numeric=1.5767543639, analytic=1.5767543268, rel_err=2.35e-08
+    B/D2=  1.50: numeric=0.6450196090, analytic=0.6450196089, rel_err=1.60e-10
+    B/D2=  5.00: numeric=0.4906830414, analytic=0.4906830414, rel_err=5.97e-12
+    B/D2=100.00: numeric=0.4807932710, analytic=0.4807932710, rel_err=5.78e-12
+    B/D2=974.00: numeric=0.4807694842, analytic=0.4807694842, rel_err=5.78e-12
+  [Baseline 1B & Theorem 1C] Low-T Ce/(gamma_N T) at T/Tc=0.08 (~50 mK, Yamashita exp=0.020):
+    Degenerate B=0 (Pang 2018 baseline): 0.0127
+    B=0.5*D2: 0.0511 | B=1.0*D2: 0.1519 | B=1.5*D2: 0.1730 | B=500*D2 (CeCu2Si2): 0.1293 (6.5x exp!)
+    Strict full-gap band-splitting ceiling: delta_E < 0.218 meV (vs 30 meV CEF / 60 meV DFT+U = 137x-275x too large)
+
+[SECTION 2] Exact All-Orders 4x4 T-Matrix Pair-Breaking for s*tau_3 and s*Gamma_3
+  [Baseline 2A & Theorem 2A] s*tau_3 all-orders 4x4 T-matrix: Gamma_pb/Gamma_0 = F_C * B^2/((|wn|+Gamma_0)^2 + B^2)
+    V0=0.05, F_C=0.50, B/T=  0.0 (Degenerate Anderson limit): num=-0.000056, ana=0.000000
+    V0=0.05, F_C=0.50, B/T=  2.0 (Finite-B crossover): num=0.144161, ana=0.144195
+    V0=0.05, F_C=0.50, B/T=500.0 (Cavanagh-Brydon Born/Unitary limit): num=0.499980, ana=0.499980
+    V0=5.00, F_C=0.50, B/T=  0.0 (Degenerate Anderson limit): num=-0.000056, ana=0.000000
+    V0=5.00, F_C=0.50, B/T=  2.0 (Finite-B crossover): num=0.143959, ana=0.143993
+    V0=5.00, F_C=0.50, B/T=500.0 (Cavanagh-Brydon Born/Unitary limit): num=0.499980, ana=0.499980
+  [Theorem 2B] s*Gamma_3 (Gamma_7 + Gamma_6, Nica-Si 2021) exact all-orders phase-shift theorem:
+               Gamma_pb / Gamma_avg = sin^2(delta_7 - delta_6) / [sin^2(delta_7) + sin^2(delta_6)]
+    Ce vacancy (unitary f, V7=10, V6=0)   : G_pb/G_avg=1.0000, g_c= 1.76 (vs Takenaka 21.1 / Yamashita 30.6)
+    Ce vacancy (weak c, V7=10, V6=0.05)   : G_pb/G_avg=0.9434, g_c= 1.87 (vs Takenaka 21.1 / Yamashita 30.6)
+    Cu defect  (V7=0, V6=1.0)             : G_pb/G_avg=1.0000, g_c= 1.76 (vs Takenaka 21.1 / Yamashita 30.6)
+    Equal orbital (V7=V6=0.1, Anderson)   : G_pb/G_avg=0.0000, g_c=  inf (vs Takenaka 21.1 / Yamashita 30.6)
+
+[SECTION 3] Exact Nonlinear Two-Band SCTMA: Audit of Zhao 2024 (2403.01455) & General s_pm vs s_++
+  [Baseline 3A] Single-gap BCS: clean rho_s(0.5 Tc)=0.8338 (0.834), dirty=0.8928 (0.894), tanh(D/2T) err=1.30e-09
+  [Baseline 3B & Theorem 3A] Zhao 2024 (Na=10.5, Nb=1.75): Uc(r=0.8)=0.1238 eV, gamma=0.84993
+    Exact AM-GM upper bound eta_T_max(r=0.8)=0.1859, eta_T_max(r=1.0)=0.3243
+  [Theorem 3B] Zhao 2024 Audit at Fig. 3(a) (n_imp=0.02, r=0.8) & Takenaka Tc/Tc0=0.45 (Gsum/Tc0=0.7603):
+    u= 0.10 eV: Tc(n=2%)=0.0000 | To reach Tc=0.45: n_imp=0.0024 ( 0.24%), g_a=   2.3, g_b=    2.1
+    u= 1.00 eV: Tc(n=2%)=0.0003 | To reach Tc=0.45: n_imp=0.0090 ( 0.90%), g_a=  10.2, g_b=   49.5
+    u= 2.00 eV: Tc(n=2%)=0.6371 | To reach Tc=0.45: n_imp=0.0294 ( 2.94%), g_a=  34.2, g_b=  193.1
+    u= 2.50 eV: Tc(n=2%)=0.7659 | To reach Tc=0.45: n_imp=0.0447 ( 4.47%), g_a=  52.1, g_b=  300.8
+    u=10.00 eV: Tc(n=2%)=0.9851 | To reach Tc=0.45: n_imp=0.6825 (68.25%), g_a= 800.1, g_b= 4788.5
+  [Theorem 3C] Zhao 2024 thermodynamic & superfluid inversion:
+    Clean |Da|/Tc0=1.024 (85.7% heavy), |Db|/Tc0=2.846 (14.3% light), dC/(gamma Tc)=0.6984 (vs 1.2-1.4 exp)
+    Light-band-dominated rho_s(0.5 Tc)/rho0 shifts DOWNWARD: 0.8650 -> 0.7639 (opposite Takenaka Fig. 4!)
+
+  [Theorem 4A] Exact Double-Boundary Gapless Window Verification (w1=0.65, w2=0.35, clean rD=-0.375, <lam>=0):
+    G=0.00, Tc=1.000: G_low=0.000, G_high=0.000 | N1(0)=0.000, N2(0)=0.000 | sin(tb0)=-0.981 [gapped]
+    G=0.20, Tc=0.903: G_low=0.250, G_high=0.170 | N1(0)=0.000, N2(0)=0.000 | sin(tb0)=-0.969 [gapped]
+    G=0.40, Tc=0.807: G_low=0.527, G_high=0.352 | N1(0)=0.000, N2(0)=0.000 | sin(tb0)=-0.933 [gapped]
+    G=0.65, Tc=0.689: G_low=0.936, G_high=0.605 | N1(0)=0.000, N2(0)=0.000 | sin(tb0)=-0.610 [gapped]
+    G=0.75, Tc=0.642: G_low=1.131, G_high=0.718 | N1(0)=0.199, N2(0)=0.891 | sin(tb0)=-0.263 [GAPLESS]
+    G=0.85, Tc=0.596: G_low=1.350, G_high=0.841 | N1(0)=0.224, N2(0)=0.964 | sin(tb0)=+0.097 [GAPLESS]
+    G=1.00, Tc=0.528: G_low=1.725, G_high=1.045 | N1(0)=0.000, N2(0)=0.000 | sin(tb0)=+0.514 [gapped]
+    G=1.20, Tc=0.443: G_low=2.324, G_high=1.365 | N1(0)=0.000, N2(0)=0.000 | sin(tb0)=+0.806 [gapped]
+
+  [Theorem 4B] Full 36-Model Kittaka-Allowed s_pm Parameter Box (w1 in [0.55,0.85], |rD| in [0.30,0.45], <lam>/lm in {-0.5,0,+0.5}):
+    Full 36-model box: 36/36 FAIL Takenaka n > 3.1 (max min-n = 2.75)
+    Kittaka/Pang 27-model core (w1 in [0.55,0.75]): 27/27 crash BELOW n = 2.0 (max min-n = 1.65!)
+    Monotonicity in eta_T (0.0, 0.2, 0.4, 0.6): gapless doses out of 5 = [2, 3, 3, 4] (eta_T=0 strictly optimal)
+
+  [Result 4C] Two-Band s_++ + 3.9% Kondo-Hole Pair-Breaking (Gm/G_inter=0.14, G_intra=3*G_inter):
+    Tc/Tc0=1.00, g= 0.0, Gm/Tc0=0.000: rho_s(0.5)/rho0=0.5571, n(0.25)=4.10, D_fit/Tc=0.621, lam/lam_c=1.00
+    Tc/Tc0=0.90, g= 3.5, Gm/Tc0=0.068: rho_s(0.5)/rho0=0.7051, n(0.25)=4.88, D_fit/Tc=0.722, lam/lam_c=1.48
+    Tc/Tc0=0.73, g= 9.6, Gm/Tc0=0.188: rho_s(0.5)/rho0=0.7489, n(0.25)=5.15, D_fit/Tc=0.754, lam/lam_c=2.11
+    Tc/Tc0=0.55, g=16.2, Gm/Tc0=0.318: rho_s(0.5)/rho0=0.7501, n(0.25)=5.12, D_fit/Tc=0.753, lam/lam_c=2.85
+    Tc/Tc0=0.45, g=19.9, Gm/Tc0=0.391: rho_s(0.5)/rho0=0.7375, n(0.25)=4.37, D_fit/Tc=0.651, lam/lam_c=3.35
+
+[SECTION 4] 3D Eremin (0804.2363) INS at Q_AF & 63Cu NQR 1/T_1(T) Audit
+  [Baseline 4A & Result 5A] 3D Eremin heavy-band RPA spin susceptibility at Q_AF (100% d-wave nesting sign change):
+    Eremin d_(x^2-y^2) baseline (Dmax=2.5 Tc)   : w_pk=0.235 meV (4.19 Tc), enh=11.78x, dS/S_N=+0.107
+    Degenerate d+d (D1=2.1, D2=0.55 Tc)         : w_pk=0.193 meV (3.44 Tc), enh= 8.75x, dS/S_N=+0.087
+    s_++ / intra-s_pm OK (D=1.76 Tc, gN=0.5->0.05): w_pk=0.924 meV (16.50 Tc), enh= 1.05x, dS/S_N=-0.108
+    s_++ strong OK (D=1.76 Tc, gN=1.5->0.05)    : w_pk=0.924 meV (16.50 Tc), enh= 0.99x, dS/S_N=-0.104
+  [Result 5B] 63Cu NQR Hebel-Slichter Peak Height R_HS (Exp CeCu2Si2: R_HS <= 1.00):
+    eta/Tc=0.05: s_++ R_HS=1.359 | s_pm R_HS=1.213 | d+d R_HS=1.023
+    eta/Tc=0.10: s_++ R_HS=1.238 | s_pm R_HS=1.102 | d+d R_HS=1.001
+    eta/Tc=0.20: s_++ R_HS=1.128 | s_pm R_HS=1.020 | d+d R_HS=0.986
+    eta/Tc=0.40: s_++ R_HS=1.034 | s_pm R_HS=0.993 | d+d R_HS=0.981
+    eta/Tc=0.65: s_++ R_HS=1.001 | s_pm R_HS=0.988 | d+d R_HS=0.983
+
+================================================================================
+ALL BASELINES, THEOREMS, BOUNDS, AND ASSERTIONS PASSED IN 14.8s (EXIT 0)
+================================================================================

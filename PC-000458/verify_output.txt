@@ -1,0 +1,155 @@
+==============================================================================
+PART 0: REPRODUCTION OF PUBLISHED BASELINES
+==============================================================================
+
+[0A] Li et al. PRL 132, 226003 (2024) SM Eq. (SE14)-(SE15) / Fig. 4(d) baseline (sigma_R = 0.45 R_Q):
+  gbar=1.00: k= 4.938, p_sc=P(R_L<R_Q)=0.55988, 1D C_1/pi=1.0927e-01, mod-T prefactor Gamma(g)/Gamma(g+1/2)=1.1284
+  gbar=1.25: k= 3.160, p_sc=P(R_L<R_Q)=0.72482, 1D C_1/pi=6.5920e-02, mod-T prefactor Gamma(g)/Gamma(g+1/2)=0.9862
+  gbar=1.67: k= 1.771, p_sc=P(R_L<R_Q)=0.83842, 1D C_1/pi=3.8010e-02, mod-T prefactor Gamma(g)/Gamma(g+1/2)=0.8331
+  gbar=2.50: k= 0.790, p_sc=P(R_L<R_Q)=0.90508, 1D C_1/pi=2.2016e-02, mod-T prefactor Gamma(g)/Gamma(g+1/2)=0.6647
+  gbar=5.00: k= 0.198, p_sc=P(R_L<R_Q)=0.94738, 1D C_1/pi=1.1232e-02, mod-T prefactor Gamma(g)/Gamma(g+1/2)=0.4585
+
+[0B] Du et al. PRL 134, 066002 (2025) Fig. 2(a,c) threshold & power-law baseline:
+  3L/4L NbSe2 : eps_H=0.005, fitted alpha=2.0 -> eps_H^(1/alpha)=7.07% vs observed R_xx(H_M2)/R_xx^n ~ 8%
+  2L NbSe2    : eps_H=0.005, fitted alpha=2.5 -> eps_H^(1/alpha)=12.01% vs observed R_xx(H_M2)/R_xx^n ~ 13%
+
+[0C] Qiu et al. (2025) Eq. (3)-(4) Blatter f_0(b) baseline:
+  b=0.10: f_0(b)=2.282308, b*f_0(b)=0.228231
+  b=0.50: f_0(b)=2.313874, b*f_0(b)=1.156937
+  b=0.78: f_0(b)=3.562156, b*f_0(b)=2.778482
+  b=0.90: f_0(b)=5.042944, b*f_0(b)=4.538650
+
+[0D] Normal-state electron-phonon limit: Phi_s(0)=1.000000, Phi_s(1e-3)=1.000000, Phi_d(1e-3)=1.000000
+
+==============================================================================
+PILLAR 1: EXACT NIBA/EINSTEIN, TBA, AND 2D PERCOLATION THEOREMS (LI 2024)
+==============================================================================
+
+[Theorem 1A] Exact NIBA phase-slip rate and linear resistance R_J(T) ~ T^(2*gamma - 2):
+  Verified exact NIBA contour integral to < 1e-12 and linear resistance R_J(T) ~ T^(2g-2) to < 1e-9.
+
+[Table S1 Audit] All 8 FeSe/STO samples (Einstein correction gbar_SB = gbar_Li + 0.5):
+  S2       (5 UC, film): p=11.90 -> gbar_Li=6.450, gbar_SB=6.950 (>1!), R_Q/R_N=35.85, R_0/R_Q=2.70e-04, T_0=95.000 K
+  S3       (1 UC, film): p= 9.10 -> gbar_Li=5.050, gbar_SB=5.550 (>1!), R_Q/R_N= 6.45, R_0/R_Q=7.44e-05, T_0=21.000 K
+  S4       (1 UC, film): p= 7.10 -> gbar_Li=4.050, gbar_SB=4.550 (>1!), R_Q/R_N=10.08, R_0/R_Q=1.33e-04, T_0= 8.300 K
+  S5       (1 UC, film): p= 8.54 -> gbar_Li=4.770, gbar_SB=5.270 (>1!), R_Q/R_N= 4.30, R_0/R_Q=5.73e-05, T_0=15.200 K
+  S6       (1 UC, film): p= 8.27 -> gbar_Li=4.635, gbar_SB=5.135 (>1!), R_Q/R_N= 6.45, R_0/R_Q=4.18e-05, T_0=10.400 K
+  S7       (2 UC, nano): p= 1.79 -> gbar_Li=1.395, gbar_SB=1.895 (>1!), R_Q/R_N= 4.30, R_0/R_Q=1.51e-02, T_0= 3.740 K
+  S8       (2 UC, nano): p= 2.18 -> gbar_Li=1.590, gbar_SB=2.090 (>1!), R_Q/R_N= 4.30, R_0/R_Q=1.42e-03, T_0= 2.297 K
+  S9-210s  (2 UC, nano): p= 0.80 -> gbar_Li=0.900, gbar_SB=1.400 (>1!), R_Q/R_N= 1.74, R_0/R_Q=1.60e-02, T_0= 0.202 K
+  T_0 spans a factor of 470.3x across S2..S9-210s; ALL 8/8 samples satisfy gbar_SB >= 1.400 > 1.
+
+[Theorem 1B] Fendley-Ludwig-Saleur (cond-mat/9503172 Eq. 2038) identification of Eq. (SE11):
+  g=0.55: Eq.(SE11) Gamma ratio=1.546247 (~sqrt(2(1-g))=0.948683), FLS T_B/T_B'=0.239904 | EXACT R(T=0)/R_Q = 1/g = 1.8182 (> 1!)
+  g=0.70: Eq.(SE11) Gamma ratio=1.027665 (~sqrt(2(1-g))=0.774597), FLS T_B/T_B'=0.202929 | EXACT R(T=0)/R_Q = 1/g = 1.4286 (> 1!)
+  g=0.85: Eq.(SE11) Gamma ratio=0.620748 (~sqrt(2(1-g))=0.547723), FLS T_B/T_B'=0.148843 | EXACT R(T=0)/R_Q = 1/g = 1.1765 (> 1!)
+  g=0.95: Eq.(SE11) Gamma ratio=0.328738 (~sqrt(2(1-g))=0.316228), FLS T_B/T_B'=0.088099 | EXACT R(T=0)/R_Q = 1/g = 1.0526 (> 1!)
+  g=0.99: Eq.(SE11) Gamma ratio=0.142493 (~sqrt(2(1-g))=0.141421), FLS T_B/T_B'=0.039795 | EXACT R(T=0)/R_Q = 1/g = 1.0101 (> 1!)
+
+[Theorem 1C] Exact 2D Gamma-Percolation No-Go Theorem:
+  Verified exact identity 2*P(k,k)-1 = (k^k e^-k/Gamma(k)) int_0^inf [e^{k(-u-e^-u+1)} - e^{k(u-e^u+1)}] du > 0 to < 1e-11.
+  2D bond thresholds: p_c^tri=0.3472963553, p_c^sq=0.5000000000, p_c^hex=0.6527036447
+  Exact Gamma honeycomb no-go threshold: gbar_c^hex = 1.120412980399 (k*=2.90307013, CV*=0.58690963)
+  Log-Normal honeycomb threshold:        gbar_LN^hex = 1.0801276132
+  Distribution-free Markov thresholds:   square gbar > 2.000000, honeycomb gbar > 2.8793852416
+  Global lower bound inf_{k>0} p_sc(k, gbar) for Gamma-distributed R_L:
+    Fig4d g=1.00  : inf_k p_sc=0.500000 (k*=    inf) | >p_c^sq? True | >p_c^hex? False
+    Fig4d g=1.25  : inf_k p_sc=0.710216 (k*= 1.4496) | >p_c^sq? True | >p_c^hex? True
+    S9_SB g=1.40  : inf_k p_sc=0.753275 (k*= 0.9330) | >p_c^sq? True | >p_c^hex? True
+    Fig4d g=1.67  : inf_k p_sc=0.803190 (k*= 0.5765) | >p_c^sq? True | >p_c^hex? True
+    S7_SB g=1.895 : inf_k p_sc=0.830912 (k*= 0.4397) | >p_c^sq? True | >p_c^hex? True
+    S8_SB g=2.09  : inf_k p_sc=0.849112 (k*= 0.3653) | >p_c^sq? True | >p_c^hex? True
+    Fig4d g=2.50  : inf_k p_sc=0.876745 (k*= 0.2702) | >p_c^sq? True | >p_c^hex? True
+    S4_Li g=4.05  : inf_k p_sc=0.926832 (k*= 0.1370) | >p_c^sq? True | >p_c^hex? True
+    Fig4d g=5.00  : inf_k p_sc=0.941365 (k*= 0.1053) | >p_c^sq? True | >p_c^hex? True
+    S2_Li g=6.45  : inf_k p_sc=0.954990 (k*= 0.0779) | >p_c^sq? True | >p_c^hex? True
+
+[2D Kirchhoff Network Verification] Exact uniform check + 20 realizations at Li et al. Fig. 4(d) (sigma_R=0.45 R_Q):
+  Uniform calibration: Square R_sq/r0 = 1.000000000000 (exact 1.0), Honeycomb R_sq/r0 = 1.732050807569 (exact sqrt(3)=1.732050807569)
+  gbar=1.00 (p_sc=0.5599): Li 1D C_1/pi=1.093e-01 | Square 60x60 SC-perc=20/20 | Honeycomb 70x40 SC-perc= 0/20 (med R_sq/R_Q=2.764e-01)
+  gbar=1.25 (p_sc=0.7248): Li 1D C_1/pi=6.592e-02 | Square 60x60 SC-perc=20/20 | Honeycomb 70x40 SC-perc=20/20 (med R_sq/R_Q=0.000e+00)
+  gbar=1.67 (p_sc=0.8384): Li 1D C_1/pi=3.801e-02 | Square 60x60 SC-perc=20/20 | Honeycomb 70x40 SC-perc=20/20 (med R_sq/R_Q=0.000e+00)
+  gbar=2.50 (p_sc=0.9051): Li 1D C_1/pi=2.202e-02 | Square 60x60 SC-perc=20/20 | Honeycomb 70x40 SC-perc=20/20 (med R_sq/R_Q=0.000e+00)
+  gbar=5.00 (p_sc=0.9474): Li 1D C_1/pi=1.123e-02 | Square 60x60 SC-perc=20/20 | Honeycomb 70x40 SC-perc=20/20 (med R_sq/R_Q=0.000e+00)
+  Sub-percolation exact Schmid-Bulgadaev square network (L=60, r_e in {0, R_Q}):
+    p_sc=0.10 (p_c-p_sc=0.40): mean R_sq/R_Q=0.7949 (median=0.7983, Bruggeman 1-2p=0.8000)
+    p_sc=0.30 (p_c-p_sc=0.20): mean R_sq/R_Q=0.3700 (median=0.3687, Bruggeman 1-2p=0.4000)
+    p_sc=0.40 (p_c-p_sc=0.10): mean R_sq/R_Q=0.1566 (median=0.1577, Bruggeman 1-2p=0.2000)
+    p_sc=0.45 (p_c-p_sc=0.05): mean R_sq/R_Q=0.0656 (median=0.0631, Bruggeman 1-2p=0.1000)
+    p_sc=0.48 (p_c-p_sc=0.02): mean R_sq/R_Q=0.0187 (median=0.0223, Bruggeman 1-2p=0.0400)
+
+==============================================================================
+PILLAR 2: EXACT 2D HALL INVARIANCE FEM & 4-EXPERIMENT BLIND-ZONE AUDIT
+==============================================================================
+
+[Theorem 2A] 2D FEM exact composite Hall invariance (asymmetric multi-island, f_SC=0.185):
+  sigma_xx^eff=1.50322166, sigma_yy^eff=1.60835832, sym_offdiag=0.03065590
+  sigma_xy^eff=0.350000000000000 vs sigma_xy^N=0.35 -> |err|=5.55e-17, Onsager=1.11e-15
+
+[Theorem 2B] Hall Blind-Zone Audit R_xx^blind = sqrt(delta R_yx / |sigma_xy^0|) across 4 datasets:
+  (1) Du et al. (2025) NbSe2 (eps_H=0.005):
+      3L/4L (const sigma_xy, alpha=2.0): R_xx^blind/R_xx^n = 7.07% (observed ~8%)
+      2L (composite sigma_xy ~ H, H_M2=1.3 T, H_n=4.0 T): R_xx^blind/R_xx^n = 12.40% (emp alpha=2.5 gives 12.01%, observed 12-15%)
+  (2) Li et al. (2024) FeSe/STO S3 (R_N=1000 Ohm, |R_H^N|=0.25 Ohm/T, floor=0.01 Ohm/T):
+      R_xx^blind = 200.0 Ohm; unsuppressed sigma_xy^N gives |R_H|(17K, 2 Ohm)=1.00e-06 Ohm/T (1.0e+04x below floor), |R_H|(2K, 0.48 Ohm)=5.76e-08 Ohm/T (1.7e+05x below floor) -> BLIND
+  (3) Yang et al. (2019) YBCO:
+      Fig. 2C AM film (R_N~1.5 kOhm, |R_xy^N|~2.6 Ohm, floor~0.025 Ohm): R_xx^blind=147.1 Ohm; 50K (200 Ohm) pred=0.046 Ohm (1.8x floor); <40K -> BLIND
+      Fig. S4(C,D) AM film (R_N~7.3 kOhm, |R_xy^N|~4.3 Ohm, floor~0.10 Ohm): R_xx^blind=1113.2 Ohm; 50K,9T (4.3 kOhm) pred=1.49 Ohm (14.9x ABOVE floor -> GENUINE sigma_xy drop); <=20K (<=1 kOhm) pred=0.081 Ohm -> BLIND
+  (4) Breznay & Kapitulnik (2017) InOx (delta rho_xy ~ 0.01 Ohm):
+      H=5.8 T (1000 Ohm): delta sigma_xy=1.0e-08 S << 4e-6 S -> GENUINE >4x drop resolved down to H~4.8 T (delta=4.0e-08 S)
+      Deep AM H<=4.0 T (<=30 Ohm): delta sigma_xy >= 1.11e-05 S (~15.9x sigma_xy^M) -> BLIND
+
+==============================================================================
+PILLAR 3: LINDEMANN AUDIT OF QIU ET AL. (2025) (arXiv:2502.14635)
+==============================================================================
+
+Exact asymptotic check at 1-b=1e-6: exact=28.0231720403, asymp=28.0231720403, relerr=2.05e-12
+
+Unnormalized Blatter et al. (1994) Eq. (3) Lindemann ratios at reported b_AM:
+  (SnS)1.17NbS2 (N=22 UC) : R_N=   2.0 Ohm, b_AM=0.78 -> c(b_AM)=0.00745 (short of 0.20 by  26.8x; <u^2> by  720.1x) | 1-b_QM(0.15)=10^(-244.32), (0.20)=10^(-434.40)
+  (SnS)1.17NbS2 (N=3 UC)  : R_N=  20.0 Ohm, b_AM=0.81 -> c(b_AM)=0.02489 (short of 0.20 by   8.0x; <u^2> by   64.5x) | 1-b_QM(0.15)=10^(-24.35), (0.20)=10^(-43.36)
+  2H-NbSe2 (2L)           : R_N=  30.0 Ohm, b_AM=0.10 -> c(b_AM)=0.00827 (short of 0.20 by  24.2x; <u^2> by  584.5x) | 1-b_QM(0.15)=10^(-16.21), (0.20)=10^(-28.88)
+  a-MoGe                  : R_N= 400.0 Ohm, b_AM=0.15 -> c(b_AM)=0.03594 (short of 0.20 by   5.6x; <u^2> by   31.0x) | 1-b_QM(0.15)=10^(-1.21), (0.20)=10^(-2.10)
+  a-InOx (Breznay 2017)   : R_N=2200.0 Ohm, b_AM=0.15 -> c(b_AM)=0.08428 (short of 0.20 by   2.4x; <u^2> by    5.6x) | 1-b_QM(0.15)=10^(-0.27), (0.20)=10^(-0.46)
+
+==============================================================================
+PILLAR 4: MIXED-STATE BCS (s & d-WAVE) COOLING, IMPEDANCE & PENDRY CEILING
+==============================================================================
+
+[4A] Exact s-wave Phi_BCS(u) vs nodal d-wave Phi_dwave(u) (asymptote C_d/u^2, C_d = 6.452232):
+  u= 0.00: Phi_s(u)=1.0000e+00 | Phi_d(u)=1.0000e+00 (C_d/u^2=1.0000e+00)
+  u= 1.00: Phi_s(u)=1.0304e+00 | Phi_d(u)=9.5618e-01 (C_d/u^2=6.4522e+00)
+  u= 2.00: Phi_s(u)=8.0362e-01 | Phi_d(u)=8.1326e-01 (C_d/u^2=1.6131e+00)
+  u= 5.00: Phi_s(u)=4.7188e-02 | Phi_d(u)=3.1326e-01 (C_d/u^2=2.5809e-01)
+  u=10.00: Phi_s(u)=6.6169e-05 | Phi_d(u)=7.5655e-02 (C_d/u^2=6.4522e-02)
+  u=15.00: Phi_s(u)=2.8938e-07 | Phi_d(u)=3.0620e-02 (C_d/u^2=2.8677e-02)
+  u=34.24: Phi_s(u)=  <1e-15   | Phi_d(u)=5.5614e-03 (C_d/u^2=5.5035e-03)
+
+[4B] Mixed-state T_sat(b = B/Hc2) under FIXED absorbed RF power (T_c=3 K, Sigma*V=1e-12 W/K^5, P=10 fW):
+  b=0.00: T_sat = 0.8827 K (normal limit = 0.3981 K)
+  b=0.05: T_sat = 0.7157 K (normal limit = 0.3981 K)
+  b=0.10: T_sat = 0.6296 K (normal limit = 0.3981 K)
+  b=0.20: T_sat = 0.5491 K (normal limit = 0.3981 K)
+  b=0.40: T_sat = 0.4781 K (normal limit = 0.3981 K)
+  b=0.60: T_sat = 0.4408 K (normal limit = 0.3981 K)
+  b=0.80: T_sat = 0.4158 K (normal limit = 0.3981 K)
+  b=1.00: T_sat = 0.3981 K (normal limit = 0.3981 K)
+
+[4C] Volume + 50-Ohm impedance-matching resolution of Tamir (2019) & Leonard (2026):
+  Tamir (2019): V_aInO/V_NbSe2=248.0x, eta_NbSe2/eta_aInO=2.68x -> predicted p_r ratio = 665x (observed 1000x); P_abs = 9.00 pW (a:InO), 36.29 pW (NbSe2)
+  Leonard (2026): bare InAs link P_ep(150 mK) = 2.57 pW (full V = 19.11 pW); 50-Ohm coupling eta(AM 1 kOhm)/eta(crit 60 kOhm) = 54.5x, vs ins(300 kOhm) = 272.2x
+
+[4D] Universal 300 K Pendry single-mode ceiling: P_Pendry(1 ch) = 4.2589e-08 W (42.59 nW)
+     Platform classification (documented dimensions; conservative Sigma = 1e8 W m^-3 K^-5 unless directly measured):
+  Tamir2019 4L NbSe2 024 (unfilt) : u= 4.05, eff=5.04e-01, P_req=1.46e-11 W | P_unfilt=1.70e-07 W | P_req/P_unfilt=8.58e-05 | P_req/P_filt=8.58e-05 -> VULNERABLE
+  Tamir2019 a:InO IT1b5 (unfilt)  : u=12.41, eff=5.00e-01, P_req=2.73e-13 W | P_unfilt=1.70e-07 W | P_req/P_unfilt=1.60e-06 | P_req/P_filt=1.60e-06 -> VULNERABLE
+  Leonard2026 Al/InAs JJA S1      : u=16.46, eff=1.34e-01, P_req=2.57e-12 W | P_unfilt=1.70e-07 W | P_req/P_unfilt=1.51e-05 | P_req/P_filt=1.03e-01 -> VULNERABLE
+  Li2024 FeSe S9-210s (nano, UB)  : u=48.51, eff=1.00e+00, P_req=7.74e-09 W | P_unfilt=2.56e-07 W | P_req/P_unfilt=3.03e-02 | P_req/P_filt=3.12e+03 -> VULNERABLE
+  Yang2019 YBCO (d-wave nano)     : u=34.17, eff=5.58e-03, P_req=1.22e-03 W | P_unfilt=1.70e-07 W | P_req/P_unfilt=7.15e+03 | P_req/P_filt=7.35e+10 -> HEATING-EXCLUDED
+  Li2024 FeSe/STO S3 (1 UC)       : u= 3.54, eff=2.45e-01, P_req=1.50e-01 W | P_unfilt=2.56e-07 W | P_req/P_unfilt=5.86e+05 | P_req/P_filt=5.86e+05 -> HEATING-EXCLUDED
+  Li2024 FeSe/STO S2 (5 UC)       : u= 2.60, eff=5.58e-01, P_req=5.46e+00 W | P_unfilt=2.56e-07 W | P_req/P_unfilt=2.14e+07 | P_req/P_filt=2.14e+07 -> HEATING-EXCLUDED
+  [Check S2 monolayer-only 1-UC lower bound]: P_req = 1.09e+00 W -> P_req/P_unfilt(6 leads) = 4.27e+06 (still > 4e6x!)
+
+==============================================================================
+ALL BASELINES AND PILLARS 1-4 VERIFIED SUCCESSFULLY WITH ZERO WARNINGS (1.65 s)
+==============================================================================

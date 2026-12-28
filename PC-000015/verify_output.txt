@@ -1,0 +1,79 @@
+============================================================================
+SUITE 1: Clifford Algebra, Hyperboloidal Sen-Witten & APS Operator D_S^{hyp}
+============================================================================
+  Clifford relations & [e_2 e_3, nu e_0] = 0:      EXACT (machine precision)
+  Future-causality min(V^0 - |V|) over 50 tests:   8.983e-02 (>= 0)
+  Null-cone spanning max error over 20 dirs:       1.447e-15
+  Max |hat_nabla psi_0| on H^3_tau:                2.130e-09
+  Max |D_S^{hyp} psi_0 - (1/2) H psi_0| on H^3_tau: 1.029e-09
+  Coercivity gap (M=1, R=40, tau=400): k=1 -> 6.2653e-04 (>0), k>=2 -> 2.5501e-02 (>0)
+  SUITE 1 PASSED.
+
+============================================================================
+SUITE 2: Hyperboloidal Sen-Witten Spinor Hardy-Poincare-Trace Inequality
+============================================================================
+  Exact Bernoulli ODE max rel error (R/tau in [0.007, 4.0]): 1.008e-09
+  w(R=2, tau=5) = 0.435874 (vs 1/R = 0.500000, 1/tau = 0.200000)
+  Min ratio LHS / (w * ||phi||^2_S) over 8 trial spinors:    1.051973 (>= 1)
+  Sharpness check on Riccati extremal spinor (ratio -> 1):   1.000001
+  SUITE 2 PASSED.
+
+============================================================================
+SUITE 3: 4D Radiating Bondi-Sachs Hyperboloids (Memory + News Cancellation)
+============================================================================
+  Schw Bondi-Hyp r=   50.0: r^3*dh11=49.024, r^3*dK11=-14.798, r^3*dK22= 7.450, M_flux=0.99981153
+  Schw Bondi-Hyp r=  200.0: r^3*dh11=49.938, r^3*dK11=-14.987, r^3*dK22= 7.497, M_flux=0.99999689
+  Schw Bondi-Hyp r= 1000.0: r^3*dh11=49.998, r^3*dK11=-14.999, r^3*dK22= 7.500, M_flux=0.99999998
+  Schw Bondi-Hyp r=10000.0: r^3*dh11=50.000, r^3*dK11=-15.000, r^3*dK22= 7.500, M_flux=1.00000000
+  Bondi r=100.0: mem r^2|Dpsi0|/|psi0|=0.1325, r^2|hat_nab|/|psi0|=0.2351 | rad r^2|Dpsi0|/|psi0|=0.2055
+  Bondi r=200.0: mem r^2|Dpsi0|/|psi0|=0.1243, r^2|hat_nab|/|psi0|=0.2164 | rad r^2|Dpsi0|/|psi0|=0.2398
+  Bondi r=400.0: mem r^2|Dpsi0|/|psi0|=0.1221, r^2|hat_nab|/|psi0|=0.2116 | rad r^2|Dpsi0|/|psi0|=0.2592
+  Radiating Bondi L^2 tail integral (tau= 10.0, u0= 3.16): 1.4227e-02 (tau * I = 0.1423)
+  Radiating Bondi L^2 tail integral (tau= 40.0, u0= 6.32): 3.5361e-03 (tau * I = 0.1414)
+  Radiating Bondi L^2 tail integral (tau=160.0, u0=12.65): 8.8274e-04 (tau * I = 0.1412)
+  SUITE 3 PASSED.
+
+============================================================================
+SUITE 4: Exact 4D Boosted Kerr (Kerr-Schild) Nester-Witten & Hyperboloid Test
+============================================================================
+  Boosted Kerr (M=1.3, a=0.8, gamma=1.2451) R= 200.0: rel_err=1.7804e-02, R*err=3.561
+  Boosted Kerr (M=1.3, a=0.8, gamma=1.2451) R=1000.0: rel_err=3.6606e-03, R*err=3.661
+  Boosted Kerr (M=1.3, a=0.8, gamma=1.2451) R=2000.0: rel_err=1.8368e-03, R*err=3.674
+  Hyperboloid Lorentz-invariance check at boosted Kerr x_I: 8.731e-11
+  SUITE 4 PASSED.
+
+============================================================================
+SUITE 5: Brill-Lindquist 4D Vacuum APS-Witten Bound & Exact MOTS Area Excess
+============================================================================
+  [5a] 2-body Brill-Lindquist (m1=1.0, m2=1.5), R = sqrt(d):
+    d=   20.0, R=  4.5 | M_ADM=2.5000, F_test/4pi=2.93804, sqrt(4piM)=5.60499 >= rhs=2.75822 (margin=+2.84677)
+    d=  100.0, R= 10.0 | M_ADM=2.5000, F_test/4pi=2.67749, sqrt(4piM)=5.60499 >= rhs=3.68846 (margin=+1.91653)
+    d=  500.0, R= 22.4 | M_ADM=2.5000, F_test/4pi=2.57567, sqrt(4piM)=5.60499 >= rhs=4.31011 (margin=+1.29488)
+    d= 2500.0, R= 50.0 | M_ADM=2.5000, F_test/4pi=2.53310, sqrt(4piM)=5.60499 >= rhs=4.72989 (margin=+0.87510)
+    d=10000.0, R=100.0 | M_ADM=2.5000, F_test/4pi=2.51640, sqrt(4piM)=5.60499 >= rhs=4.98134 (margin=+0.62366)
+  [5b] 3-body BL (m=[1.0,1.2,1.8], d=400.0, R=20.0): M_ADM=4.0000, F_test/4pi=4.15490, sqrt(4piM)=7.08982 >= rhs=5.25271
+  [5c] Exact 2-body Brill-Lindquist minimal-surface areas (m1=1.0, m2=1.5, M_ADM=2.5):
+    d=  2.5 | mA1=1.299999 (<m_bare=1.300000), mA2=1.799996 | sum=3.099995 > M_ADM=2.5000 > Bray=2.220357 | d*excess=1.49999 | max_res=4.0e-16
+    d=  3.0 | mA1=1.250000 (<m_bare=1.250000), mA2=1.749998 | sum=2.999998 > M_ADM=2.5000 > Bray=2.150580 | d*excess=1.49999 | max_res=3.9e-16
+    d=  5.0 | mA1=1.150000 (<m_bare=1.150000), mA2=1.650000 | sum=2.800000 > M_ADM=2.5000 > Bray=2.011218 | d*excess=1.50000 | max_res=5.8e-16
+    d= 10.0 | mA1=1.075000 (<m_bare=1.075000), mA2=1.575000 | sum=2.650000 > M_ADM=2.5000 > Bray=1.906895 | d*excess=1.50000 | max_res=4.3e-16
+    d= 25.0 | mA1=1.030000 (<m_bare=1.030000), mA2=1.530000 | sum=2.560000 > M_ADM=2.5000 > Bray=1.844397 | d*excess=1.50000 | max_res=5.3e-16
+    d=100.0 | mA1=1.007500 (<m_bare=1.007500), mA2=1.507500 | sum=2.515000 > M_ADM=2.5000 > Bray=1.813177 | d*excess=1.50000 | max_res=6.7e-16
+  SUITE 5 PASSED.
+
+============================================================================
+SUITE 6: Multi-BH Separating Penrose-Lorentz Hierarchy & Shen-Wan Audit
+============================================================================
+  N=3 Separating Kerr Bondi S^2 integral max diff: 1.776e-15
+  Strict Hierarchy: m_B^+ = m_PL^spin (5.924177) > m_PL^area (5.393857) > sum m_A (4.275684) > Bray (2.569291)
+  N=2 Ceilings (m_ADM=3.0, mA=[1.0,1.2]): Gamma12_max=2.7333 (v_rel_max=0.9307c)
+  At Gamma12=1 (static bound): E_rad^CM <= 0.8000, P_kick^CM <= 0.6933
+  At Gamma12=1.25 (v_rel=0.6): E_rad^CM <= 0.6676, P_kick^CM <= 0.5933
+  Shen-Wan Lorentz-invariance audit (v_rel=0.01, frame boost=0.8c):
+    True invariant kinetic excess T_rel (CM & lab): 0.00002500 (diff=0.00e+00)
+    Frame-dependent E1+E2-m1-m2 in boosted lab:     1.33337500 (inflated by 53334.0x)
+  SUITE 6 PASSED.
+
+============================================================================
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 0.36s.
+============================================================================

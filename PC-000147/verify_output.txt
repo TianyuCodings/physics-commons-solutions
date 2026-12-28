@@ -1,0 +1,193 @@
+
+==============================================================================
+THEOREM I: NEAR-CUSP TROPICAL CLASSIFICATION, KAHLER INVARIANCE & BOUNDS
+==============================================================================
+
+[I.1] Cross-checking exterior-algebra tropical formula against numerical SVD (N=3, 4):
+  N=3: 26/26 non-degenerate CKM+mass configurations match SVD identically (0 mismatches).
+  N=4: 505/505 non-degenerate CKM+mass configurations match SVD identically (0 mismatches).
+
+[I.2] Verifying Modular Kahler Dominance Lemma (algebraic) & SVD Kahler Invariance:
+  PASS: Modular Kahler Dominance Inequality verified exhaustively for all N=2..12.
+  N=3 (  26 non-deg pairs, all 9 CKM entries): mass shifts = 0, genuine multi-seed CKM shifts = 0.
+  N=4 ( 505 non-deg pairs, all 9 CKM entries): mass shifts = 0, genuine multi-seed CKM shifts = 0.
+  N=5 (4095 non-deg pairs, all 9 CKM entries): mass shifts = 0, genuine multi-seed CKM shifts = 0.
+
+[I.3] Elliptic Fixed Points & General (Z/NZ)^3 Minimax Bounds (N=2..12):
+  Elliptic fixed point tau = i (Z_2, mass ratios alone):     Lambda_min = 55.60
+  Elliptic fixed point tau = omega (Z_3, mass ratios alone): Lambda_min = 8.46
+
+  General (Z/NZ)^3 at MSSM GUT (M_SUSY=10 TeV, tanb=10, PDG 2024):
+   N | Lam_7  | Lam_9  | Im(tau) | Optimal 9-tuple (du2,du1,dd2,dd1,v12,v23,v13,de2,de1)
+  ---+--------+--------+---------+-------------------------------------------------------
+   2 |  82.97 |  82.97 |   2.44  | (1, 1, 1, 1, 0, 1, 1, 0, 1)
+   3 |   6.59 |   8.46 |   2.37  | (1, 2, 1, 1, 0, 1, 1, 1, 2)
+   4 |   4.78 |   4.78 |   2.73  | (1, 3, 1, 2, 0, 1, 1, 1, 2)
+   5 |   3.54 |   3.54 |   2.19  | (2, 4, 1, 3, 1, 1, 2, 1, 3)
+   6 |   2.60 |   2.60 |   2.34  | (2, 5, 2, 3, 1, 1, 2, 1, 3)
+   7 |   1.87 |   2.36 |   2.29  | (3, 6, 2, 3, 1, 2, 3, 1, 4)
+   8 |   1.61 |   1.90 |   2.21  | (3, 7, 2, 4, 1, 2, 3, 2, 5)
+   9 |   1.61 |   1.90 |   2.49  | (3, 7, 2, 4, 1, 2, 3, 2, 5)
+  10 |   1.61 |   1.83 |   2.04  | (5, 9, 3, 5, 1, 3, 4, 2, 6)
+  11 |   1.61 |   1.82 |   2.22  | (5, 10, 3, 6, 1, 3, 4, 2, 6)
+  12 |   1.61 |   1.82 |   1.99  | (6, 11, 4, 7, 2, 3, 5, 3, 8)
+
+  Dataset Robustness Check (Lambda_9 across 7 SM/MSSM benchmarks, N=2..8):
+   N | MSSM10_t10 |  MSSM10_t5 | MSSM10_t30 | MSSM10_t50 |  MSSM3_t10 |    SM_1e16 |      SM_MZ
+   2 |      82.97 |      83.37 |      83.00 |      83.26 |      83.32 |      85.78 |      75.89
+   3 |       8.46 |       8.51 |       8.29 |       7.96 |       8.51 |       8.13 |       7.89
+   4 |       4.78 |       4.83 |       4.79 |       4.77 |       4.83 |       4.66 |       4.44
+   5 |       3.54 |       3.53 |       3.59 |       3.62 |       3.55 |       3.37 |       3.46
+   6 |       2.60 |       2.62 |       2.62 |       2.65 |       2.62 |       2.62 |       2.53
+   7 |       2.36 |       2.36 |       2.37 |       2.23 |       2.36 |       2.37 |       2.31
+   8 |       1.90 |       1.91 |       1.86 |       1.79 |       1.91 |       1.81 |       1.77
+
+[I.4] Concrete Finite Modular Groups (Gamma_N & Gamma'_N):
+  Gamma_2 (S_3)              (N=2, #3D= 4): Lam7= 82.97, Lam9= 82.97, Im(tau)=2.44, exps=(1, 1, 1, 1, 0, 1, 1, 0, 1)
+  Gamma_3 (A_4)              (N=3, #3D=10): Lam7=  6.59, Lam9=  8.46, Im(tau)=2.37, exps=(1, 2, 1, 1, 0, 1, 1, 1, 2)
+  Gamma'_3 (T', ord 3)       (N=3, #3D=10): Lam7=  6.59, Lam9=  8.46, Im(tau)=2.37, exps=(1, 2, 1, 1, 0, 1, 1, 1, 2)
+  T' (twisted ord 6)         (N=6, #3D=19): Lam7=  3.11, Lam9=  3.11, Im(tau)=2.09, exps=(3, 5, 2, 3, 1, 2, 3, 1, 4)
+  Gamma_4 (S_4)              (N=4, #3D= 6): Lam7= 17.92, Lam9= 17.92, Im(tau)=1.95, exps=(1, 3, 1, 3, 0, 2, 2, 1, 2)
+  Gamma'_4 (S'_4)            (N=4, #3D=20): Lam7=  4.78, Lam9=  4.78, Im(tau)=2.73, exps=(1, 3, 1, 2, 0, 1, 1, 1, 2)
+  Gamma_5 (A_5)              (N=5, #3D= 3): Lam7= 19.55, Lam9= 19.55, Im(tau)=2.29, exps=(1, 4, 2, 3, 1, 2, 3, 2, 3)
+  Gamma'_5 (A'_5)            (N=5, #3D= 3): Lam7= 19.55, Lam9= 19.55, Im(tau)=2.29, exps=(1, 4, 2, 3, 1, 2, 3, 2, 3)
+  Gamma_6 (S_3 x A_4)        (N=6, #3D=56): Lam7=  2.60, Lam9=  2.60, Im(tau)=2.34, exps=(2, 5, 2, 3, 1, 1, 2, 1, 3)
+  Gamma_7/7' (PSL/SL2,7)     (N=7, #3D= 3): Lam7= 24.63, Lam9= 24.63, Im(tau)=3.30, exps=(2, 3, 2, 3, 1, 2, 3, 2, 3)
+  Gamma'_8 (1D+2D+S'_4 3D)   (N=8, #3D=36): Lam7=  2.36, Lam9=  2.36, Im(tau)=2.61, exps=(3, 6, 2, 3, 1, 2, 3, 1, 4)
+
+  Valence-Formula Floors k_{det Y_f} * Im(tau) >= (6/pi) ln(y_3^2 / (y_1 y_2)):
+    Up quarks:       >= 34.25 (unnormalized: 38.36; k<=11 => Im(tau)>=3.11; Im(tau)=2.3 => k>=15)
+    Down quarks:     >= 21.07
+    Charged leptons: >= 21.05
+
+[I.5] All 54 Finite-Image 2D Irreps of SL(2,Z) & Universal Weinberg No-Go Corollary:
+  PASS: All 54 finite-image 2D irreps of SL(2,Z) satisfy 12*(r1+r2) in 2Z.
+  648 (2+1) L-reps: 104 distinct (d2,d1) pairs | NO=304 (0 with O(1) nu_3 mixing), IO=300, Deg=44.
+  PASS: Universal Weinberg-Operator Near-Cusp No-Go Corollary verified: 0 hits for all N=2..8.
+
+==============================================================================
+THEOREM II: 4D N=1 SUGRA MODULAR-ANOMALY-DETERMINANT OBSTRUCTION
+==============================================================================
+[II.1] PASS: Exact rational identities verified for all N_g=1..5 and arbitrary rational weights.
+  PASS: (b'_3, B') verified as complete 2D basis of U(1)_{Y,B,L}-shift-invariant anomalies.
+
+[II.2] Exact Mod-2 Modular Anomaly Obstruction (B'=0, k_1=5/3, k_2=k_3=1, odd h in {1,3}):
+  N= 2: #1D(Gamma'_N)= 2, p-step= 6 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
+  N= 3: #1D(Gamma'_N)= 3, p-step= 4 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
+  N= 4: #1D(Gamma'_N)= 4, p-step= 3 | B'=0 (odd h): ALLOWED (4|N)                       | 12*dv_q=-1: no
+  N= 5: #1D(Gamma'_N)= 1, p-step=12 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
+  N= 6: #1D(Gamma'_N)= 6, p-step= 2 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
+  N= 7: #1D(Gamma'_N)= 1, p-step=12 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
+  N= 8: #1D(Gamma'_N)= 4, p-step= 3 | B'=0 (odd h): ALLOWED (4|N)                       | 12*dv_q=-1: no
+  N= 9: #1D(Gamma'_N)= 3, p-step= 4 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
+  N=10: #1D(Gamma'_N)= 2, p-step= 6 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
+  N=11: #1D(Gamma'_N)= 1, p-step=12 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
+  N=12: #1D(Gamma'_N)=12, p-step= 1 | B'=0 (odd h): ALLOWED (4|N)                       | 12*dv_q=-1: YES (12|N)
+
+[II.3] Determinant Ratio Comparison (2510.01312, PDG 2024):
+  Observed det(Y_e)/det(Y_d) [MSSM GUT 10 TeV, tb=10] = 2.37 +/- 0.06
+  Observed det(Y_e)/det(Y_d) [SM 10^16 GeV]           = 2.90
+  Pure-cusp prediction (Im tau = 2.2, w_mu = 0): h=1 -> 0.0316; h=3 -> 3.14e-05
+  Eisenstein-dressed (12*dv_q=-1): Im(tau)=1.6 -> 2.31, Im(tau)=2.0 -> 2.85, Im(tau)=2.2 -> 3.16
+
+[II.4] String Moduli-Threshold Unification Tension (Ibanez-Lust hep-th/9202046 + PDG 2024 DRbar):
+  M_SUSY = 3 TeV: M_12=6.90e+15, M_X3=1.37e+16, M_str(Kap)=3.60e+17 (ratio 26.3), M_str(IL92)=4.79e+17
+    Im(tau)=2.0 (Delta=-0.7081): B'_req(Kap)= -184.7 [|B'|/2= 92.4], B'_req(IL92)= -200.7 [|B'|/2=100.4]
+    Im(tau)=2.3 (Delta=-0.8825): B'_req(Kap)= -148.2 [|B'|/2= 74.1], B'_req(IL92)= -161.1 [|B'|/2= 80.5]
+    Im(tau)=2.7 (Delta=-1.1410): B'_req(Kap)= -114.6 [|B'|/2= 57.3], B'_req(IL92)= -124.6 [|B'|/2= 62.3]
+  M_SUSY = 10 TeV: M_12=3.83e+15, M_X3=9.74e+15, M_str(Kap)=3.54e+17 (ratio 36.4), M_str(IL92)=4.70e+17
+    Im(tau)=2.0 (Delta=-0.7081): B'_req(Kap)= -203.0 [|B'|/2=101.5], B'_req(IL92)= -219.0 [|B'|/2=109.5]
+    Im(tau)=2.3 (Delta=-0.8825): B'_req(Kap)= -162.9 [|B'|/2= 81.4], B'_req(IL92)= -175.7 [|B'|/2= 87.9]
+    Im(tau)=2.7 (Delta=-1.1410): B'_req(Kap)= -126.0 [|B'|/2= 63.0], B'_req(IL92)= -135.9 [|B'|/2= 68.0]
+
+==============================================================================
+THEOREM III: POST-NUFIT-7.0 FALSIFICATION, RGE BOUNDS & SUM RULES
+==============================================================================
+
+[III.1] Complete Fonseca-Grimus (1405.3678) Finite-Group Residual-Symmetry Audit vs NuFIT 7.0:
+  Sporadic C1 (=CD2) : NO_ATM_tbl chi2=   2710.8 ( 52.1 sig) | NO_ATM_IC23 chi2=   2863.2 ( 53.5 sig)
+  Sporadic C3        : NO_ATM_tbl chi2=   1939.2 ( 44.0 sig) | NO_ATM_IC23 chi2=   1841.4 ( 42.9 sig)
+  Sporadic C4        : NO_ATM_tbl chi2=  44331.5 (210.6 sig) | NO_ATM_IC23 chi2=  44197.7 (210.2 sig)
+  Sporadic C5        : NO_ATM_tbl chi2=   1311.4 ( 36.2 sig) | NO_ATM_IC23 chi2=   1157.5 ( 34.0 sig)
+  Sporadic C6 (=C15) : NO_ATM_tbl chi2=   6975.2 ( 83.5 sig) | NO_ATM_IC23 chi2=   6797.8 ( 82.4 sig)
+  Sporadic C7        : NO_ATM_tbl chi2=   1694.8 ( 41.2 sig) | NO_ATM_IC23 chi2=   1657.0 ( 40.7 sig)
+  Sporadic C8 (=C17) : NO_ATM_tbl chi2=  17977.6 (134.1 sig) | NO_ATM_IC23 chi2=  17940.5 (133.9 sig)
+  Sporadic C9        : NO_ATM_tbl chi2=  77510.1 (278.4 sig) | NO_ATM_IC23 chi2=  77345.3 (278.1 sig)
+  Sporadic C10       : NO_ATM_tbl chi2=  68607.7 (261.9 sig) | NO_ATM_IC23 chi2=  68506.7 (261.7 sig)
+  Sporadic C11(=C13) : NO_ATM_tbl chi2=   1414.6 ( 37.6 sig) | NO_ATM_IC23 chi2=   1569.4 ( 39.6 sig)
+  Sporadic C12       : NO_ATM_tbl chi2=   2383.8 ( 48.8 sig) | NO_ATM_IC23 chi2=   2575.2 ( 50.7 sig)
+  Sporadic C14       : NO_ATM_tbl chi2=   8405.4 ( 91.7 sig) | NO_ATM_IC23 chi2=   8171.3 ( 90.4 sig)
+  Sporadic C16       : NO_ATM_tbl chi2=  42056.4 (205.1 sig) | NO_ATM_IC23 chi2=  42031.2 (205.0 sig)
+  Sporadic C30       : NO_ATM_tbl chi2= 358932.4 (599.1 sig) | NO_ATM_IC23 chi2= 358861.5 (599.1 sig)
+  Sporadic CD1       : NO_ATM_tbl chi2= 191710.7 (437.8 sig) | NO_ATM_IC23 chi2= 191610.3 (437.7 sig)
+  Sporadic CD3       : NO_ATM_tbl chi2=  19892.4 (141.0 sig) | NO_ATM_IC23 chi2=  19792.6 (140.7 sig)
+  Sporadic CD4       : NO_ATM_tbl chi2=  19892.4 (141.0 sig) | NO_ATM_IC23 chi2=  19792.6 (140.7 sig)
+  => ALL 17 sporadic cases excluded at >= 36.2 sigma (minimum: C5).
+
+  Infinite Series C_2 (continuous phase relaxation phi in [0, 2pi), all 36 permutations):
+    NO_ATM_tbl  : chi2_min =  72.59 (8.52 sigma) | conservative chi2_min =  56.51 (7.52 sigma) [IO dchi2=+0.0]
+    IO_ATM_tbl  : chi2_min =  66.75 (8.17 sigma) | conservative chi2_min =  62.51 (7.91 sigma) [IO dchi2=+14.2]
+    NO_ATM_IC23 : chi2_min =  49.82 (7.06 sigma) | conservative chi2_min =  44.03 (6.64 sigma) [IO dchi2=+0.0]
+    IO_ATM_IC23 : chi2_min =  60.09 (7.75 sigma) | conservative chi2_min =  58.59 (7.65 sigma) [IO dchi2=+5.0]
+
+[III.2] Single-Column Semi-Direct Residual-Symmetry Patterns vs NuFIT 7.0 (NO_ATM_tbl):
+  TM1  (|Ue1|^2 = 2/3)               : s12^2(bf)=0.31808 | chi2=   6.96 ( 2.64 sig) | cons= 2.49 sig
+  GR1-2 (|Ue2|^2 = 1/(1+phi^2))      : s12^2(bf)=0.28272 | chi2=  14.16 ( 3.76 sig) | cons= 3.76 sig
+  GR2-1 (|Ue1|^2 = phi^2/4)          : s12^2(bf)=0.33052 | chi2=  24.37 ( 4.94 sig) | cons= 4.65 sig
+  TM2  (|Ue2|^2 = 1/3)               : s12^2(bf)=0.34096 | chi2=  47.29 ( 6.88 sig) | cons= 6.48 sig
+  GR1-1 (|Ue1|^2 = phi^2/(1+phi^2))  : s12^2(bf)=0.25984 | chi2=  61.23 ( 7.83 sig) | cons= 7.83 sig
+  HG-2 (|Ue2|^2 = 1/4)               : s12^2(bf)=0.25572 | chi2=  73.67 ( 8.58 sig) | cons= 8.58 sig
+  GR2-2 (|Ue2|^2 = (5-sqrt5)/8)      : s12^2(bf)=0.35340 | chi2=  84.22 ( 9.18 sig) | cons= 8.64 sig
+  HG-1 (|Ue1|^2 = 3/4)               : s12^2(bf)=0.23284 | chi2= 159.45 (12.63 sig) | cons=12.63 sig
+  BM-1 (|Ue1|^2 = 1/2)               : s12^2(bf)=0.48856 | chi2=1167.67 (34.17 sig) | cons=32.19 sig
+  BM-2 (|Ue2|^2 = 1/2)               : s12^2(bf)=0.51144 | chi2=1473.59 (38.39 sig) | cons=36.16 sig
+
+[III.3] Exact Backward-RGE Rescue Bounds (M_Z -> 2e16 GeV) & Matrix ODE Cross-Check:
+  Running factors: I_tau^SM = +3.17706e-05 | MSSM (10 TeV): tb=5 -3.57825e-04, tb=10 -1.41094e-03, tb=30 -1.35081e-02, tb=50 -4.60657e-02
+  PASS: Exact matrix ODE vs T^-1 M T^-1 cross-check error = 4.33e-15
+
+  Exact Backward-RGE Rescue Bounds for C_2 / TM2 (|U_e2(Lambda)|^2 = 1/3, NuFIT 7.0 ATM-tables 3sigma):
+  [NO] (low-scale max |U_e2|^2 = 0.31437 -> 1/3):
+    SM Majorana : m_min >= 202.0 meV | sum_m >=  612.4 meV | m_beta >= 202.2 meV | m_ee = 202.2 meV
+    SM Dirac    : m_min >= 285.8 meV | sum_m >=  861.9 meV | m_beta >= 285.9 meV | m_ee = 285.9 meV
+    MSSM tb=5   : m_min >= 469.0 meV | sum_m >= 1409.7 meV | m_beta >= 469.1 meV | m_ee = 180.0 meV
+    MSSM tb=10  : m_min >= 236.0 meV | sum_m >=  713.4 meV | m_beta >= 236.1 meV | m_ee =  90.6 meV
+    MSSM tb=30  : m_min >=  75.6 meV | sum_m >=  242.3 meV | m_beta >=  76.1 meV | m_ee =  29.2 meV
+    MSSM tb=50  : m_min >=  39.9 meV | sum_m >=  144.8 meV | m_beta >=  40.8 meV | m_ee =  15.6 meV
+  [IO] (low-scale max |U_e2|^2 = 0.31411 -> 1/3):
+    SM Majorana : m_min >= 197.7 meV | sum_m >=  605.4 meV | m_beta >= 203.7 meV | m_ee = 195.4 meV
+    SM Dirac    : m_min >= 285.0 meV | sum_m >=  863.6 meV | m_beta >= 289.2 meV | m_ee = 289.2 meV
+    MSSM tb=5   : m_min >= 481.6 meV | sum_m >= 1450.0 meV | m_beta >= 484.1 meV | m_ee = 174.9 meV
+    MSSM tb=10  : m_min >= 238.8 meV | sum_m >=  726.5 meV | m_beta >= 243.7 meV | m_ee =  88.0 meV
+    MSSM tb=30  : m_min >=  61.4 meV | sum_m >=  219.3 meV | m_beta >=  78.6 meV | m_ee =  28.1 meV
+    MSSM tb=50  : m_min >=   0.0 meV | sum_m >=   99.4 meV | m_beta >=  49.0 meV | m_ee =  17.8 meV
+
+  Contrast — Exact Backward-RGE Rescue Bounds for GR1-2 (|U_e2(Lambda)|^2 = (5-sqrt5)/10 = 0.27639):
+  [NO] (low-scale min |U_e2|^2 = 0.28051 -> 0.27639):
+    SM Majorana : m_min >= 537.1 meV | sum_m >= 1613.7 meV | m_beta >= 537.2 meV | m_ee = 254.5 meV
+    MSSM tb=5   : m_min >=  28.1 meV | sum_m >=  114.9 meV | m_beta >=  29.5 meV | m_ee =  29.2 meV
+    MSSM tb=10  : m_min >=  13.0 meV | sum_m >=   80.3 meV | m_beta >=  15.8 meV | m_ee =  14.7 meV
+    MSSM tb=30  : m_min >=   0.0 meV | sum_m >=   58.7 meV | m_beta >=   9.0 meV | m_ee =   3.6 meV
+  [IO] (low-scale min |U_e2|^2 = 0.28020 -> 0.27639):
+    SM Majorana : m_min >= 531.4 meV | sum_m >= 1599.0 meV | m_beta >= 533.7 meV | m_ee = 232.9 meV
+    MSSM tb=5   : m_min >=   0.0 meV | sum_m >=   99.4 meV | m_beta >=  48.9 meV | m_ee =  48.3 meV
+    MSSM tb=10  : m_min >=   0.0 meV | sum_m >=   99.4 meV | m_beta >=  48.9 meV | m_ee =  48.3 meV
+    MSSM tb=30  : m_min >=   0.0 meV | sum_m >=   99.4 meV | m_beta >=  48.9 meV | m_ee =  48.3 meV
+
+[III.4] Charged-Lepton Correction Sum Rules (U_PMNS = U_e^dag U_nu^0) vs NuFIT 7.0:
+  Dataset: NO_ATM_tbl (d_CP = 211 deg, 3sig = [128, 366] deg)
+    TBM (s^2=1/3)           : cos(phi)_bf=+0.2611 | dCP(bf)=261.7 deg | 3sig(>180)=[248.7, 269.3] (<180=[90.7, 111.3]) | chi2(ang)= 0.00, chi2(tot)= 3.49
+    BM  (s^2=1/2)           : cos(phi)_bf=+1.2909 | dCP(bf)=  UNPHYS  | 3sig(>180)=EXCLUDED       (<180=EXCLUDED     ) | chi2(ang)=36.29, chi2(tot)=36.91
+    GR1 (s^2=(5-sqrt5)/10)  : cos(phi)_bf=-0.1238 | dCP(bf)=285.2 deg | 3sig(>180)=[278.8, 296.3] (<180=[63.7, 81.2] ) | chi2(ang)= 0.00, chi2(tot)= 7.51
+    GR2 (s^2=(5-sqrt5)/8)   : cos(phi)_bf=+0.3390 | dCP(bf)=256.6 deg | 3sig(>180)=[241.7, 264.9] (<180=[95.1, 118.3]) | chi2(ang)= 0.00, chi2(tot)= 2.83
+    HG  (s^2=1/4)           : cos(phi)_bf=-0.3189 | dCP(bf)=296.8 deg | 3sig(>180)=[289.1, 312.6] (<180=[47.4, 70.9] ) | chi2(ang)= 0.00, chi2(tot)=10.03
+  Dataset: IO_ATM_tbl (d_CP = 277 deg, 3sig = [207, 335] deg)
+    TBM (s^2=1/3)           : cos(phi)_bf=+0.2858 | dCP(bf)=259.3 deg | 3sig(>180)=[248.6, 269.2] (<180=[90.8, 111.4]) | chi2(ang)= 0.00, chi2(tot)= 0.58
+    BM  (s^2=1/2)           : cos(phi)_bf=+1.4718 | dCP(bf)=  UNPHYS  | 3sig(>180)=EXCLUDED       (<180=EXCLUDED     ) | chi2(ang)=71.87, chi2(tot)=88.96
+    GR1 (s^2=(5-sqrt5)/10)  : cos(phi)_bf=-0.1580 | dCP(bf)=286.1 deg | 3sig(>180)=[278.7, 296.2] (<180=[63.8, 81.3] ) | chi2(ang)= 0.00, chi2(tot)= 0.19
+    GR2 (s^2=(5-sqrt5)/8)   : cos(phi)_bf=+0.3755 | dCP(bf)=253.5 deg | 3sig(>180)=[241.6, 264.8] (<180=[95.2, 118.4]) | chi2(ang)= 0.00, chi2(tot)= 1.03
+    HG  (s^2=1/4)           : cos(phi)_bf=-0.3831 | dCP(bf)=299.5 deg | 3sig(>180)=[289.0, 312.4] (<180=[47.6, 71.0] ) | chi2(ang)= 0.00, chi2(tot)= 1.13
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 62.07 s.
+==============================================================================

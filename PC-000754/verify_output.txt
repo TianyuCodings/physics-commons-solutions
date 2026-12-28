@@ -1,0 +1,124 @@
+====================================================================================
+PC-000754 VERIFICATION SUITE: FAST SOLAR WIND ENERGY & MOMENTUM ACCELERATION
+====================================================================================
+
+================ PART 1A: MODEL PCH (Polar Coronal Hole Fast Wind) ================
+  Convergence: max_res=8.55e-11, rel_HA=3.62e-06, dP_rel=3.836e-03
+  Critical radii: r_m=1.46 Rs, r_c=2.40 Rs, r_hw=10.12 Rs, r_A=12.03 Rs
+  Speeds (km/s): U(rb)=5.12, U(4)=336.2, U(10)=550.6, U(r_A)=582.2, U(60)=728.7, U(215)=762.5
+  Densities (cm^-3): n(10)=2113, n(215)=3.29 | B(rb)=10.8 G, B(215)=3.10 nT
+  Temps (MK): Te_max=1.24, Te(10)=0.93, Te(215)=0.29 | Tp(4)=2.05, Tp(10)=2.27, Tp(215)=0.23
+  Polytropic indices: [10->215 Rs] gamma_p=1.355, gamma_e=1.182 | [13.3->127.7 Rs] gamma_p=1.356
+  Luminosity (W/m^2 at 1 Rs): P_AW(rb)=703.1, P_q(rb)=-28.3, P_tot(rb)=445.1 -> P_tot(1AU)=444.5
+
+  [A] 4-Zone Energy Flux Transfer (W/m^2 at 1 Rs; chi_H, chi_W as % of P_AW,base):
+  Zone                   dP_K   dP_G   dP_H   dP_q  -dPAW |  H_tot  W_pnd  chiH%  chiW% |   He%  Hpp%
+  Zone I  [r_b, r_c]     21.3  162.1   13.6   57.6  256.5 |  236.5   22.2   33.6    3.2 |  87.6  12.4
+  Zone II [r_c, r_A]    225.3   92.6   15.0   -0.1  331.6 |  213.5  121.8   30.4   17.3 |  27.6  72.4
+  Zone III [r_A, 60]    139.8   18.5  -38.6  -18.1  101.3 |   41.6   61.2    5.9    8.7 |  17.9  82.1
+  Zone IV [60, 215]      36.7    3.3  -21.6   -6.6   11.9 |    3.8    8.2    0.5    1.2 |  35.7  63.0
+  TOTAL   [r_b, 215]    423.1  276.4  -31.6   32.8  701.4 |  495.4  213.5   70.5   30.4 |  55.5  44.5
+
+  [B] 4-Zone Momentum Impulse / Work Decomposition (Theorem 1, eV/proton & % of sumW):
+  Zone                   dE_K   dE_G   dE_M |  W_amb  W_par  W_mir  W_pnd |  err% 1L_err% |  %amb  %par  %mir  %pnd
+  Zone I  [r_b, r_c]      153   1162   1315 |    624    505     40    159 |  0.92    1.48 |  47.0  38.0   3.0  12.0
+  Zone II [r_c, r_A]     1616    664   2280 |    473    241    704    874 |  0.54    0.45 |  20.7  10.5  30.7  38.1
+  Zone III [r_A, 60]     1003    132   1135 |    252    276    178    439 |  0.76    0.02 |  22.0  24.1  15.5  38.4
+  Zone IV [60, 215]       263     24    287 |    120    174    -64     59 |  0.80    0.24 |  41.5  60.1 -22.0  20.4
+  TOTAL   [r_b, 215]     3035   1982   5017 |   1469   1195    858   1531 |  0.70    0.66 |  29.1  23.7  17.0  30.3
+  Residual-energy (sigma_R=-0.10) perturbative check: pw_boost=+153, tension=-233, net=-80 eV/p (-1.6% of total work)
+  Rivera+2024 interval [13.3->127.7 Rs]: U=597.8->751.1 km/s | Wave H/(H+W)=38.9%, W/(H+W)=61.1%
+
+  [Grid Convergence N=260 -> N=520]: U(1AU)=770.62 -> 762.47 km/s (diff=1.07%), r_c=2.384 -> 2.401 Rs, dP_rel=6.69e-03 -> 3.84e-03
+
+================ PART 1B: MODEL ECH (Equatorial Coronal Hole / Rivera+2024 Benchmark) ================
+  Convergence: max_res=9.47e-11, rel_HA=5.09e-07, dP_rel=2.553e-03
+  Critical radii: r_m=1.05 Rs, r_c=3.84 Rs, r_hw=18.55 Rs, r_A=15.94 Rs
+  Speeds (km/s): U(rb)=1.15, U(4)=139.0, U(10)=338.4, U(r_A)=412.4, U(60)=515.2, U(215)=545.3
+  Densities (cm^-3): n(10)=1156, n(215)=1.54 | B(rb)=8.2 G, B(215)=2.00 nT
+  Temps (MK): Te_max=1.22, Te(10)=0.58, Te(215)=0.21 | Tp(4)=0.80, Tp(10)=1.54, Tp(215)=0.15
+  Polytropic indices: [10->215 Rs] gamma_p=1.350, gamma_e=1.150 | [13.3->127.7 Rs] gamma_p=1.366
+  Luminosity (W/m^2 at 1 Rs): P_AW(rb)=175.3, P_q(rb)=31.3, P_tot(rb)=112.8 -> P_tot(1AU)=113.4
+
+  [A] 4-Zone Energy Flux Transfer (W/m^2 at 1 Rs; chi_H, chi_W as % of P_AW,base):
+  Zone                   dP_K   dP_G   dP_H   dP_q  -dPAW |  H_tot  W_pnd  chiH%  chiW% |   He%  Hpp%
+  Zone I  [r_b, r_c]      5.9   94.3  -18.6  -25.9   55.6 |   47.6    8.3   27.2    4.8 |  77.4  22.6
+  Zone II [r_c, r_A]     54.8   26.9    6.6    1.2   89.1 |   56.7   33.4   32.3   19.1 |  27.9  72.1
+  Zone III [r_A, 60]     34.1    6.3  -10.9   -2.7   26.7 |   12.6   14.4    7.2    8.2 |  34.2  65.8
+  Zone IV [60, 215]      11.4    1.6   -7.2   -2.2    3.6 |    1.4    2.3    0.8    1.3 |  59.3  39.5
+  TOTAL   [r_b, 215]    106.2  129.1  -30.2  -29.6  174.9 |  118.4   58.4   67.5   33.3 |  48.8  51.1
+
+  [B] 4-Zone Momentum Impulse / Work Decomposition (Theorem 1, eV/proton & % of sumW):
+  Zone                   dE_K   dE_G   dE_M |  W_amb  W_par  W_mir  W_pnd |  err% 1L_err% |  %amb  %par  %mir  %pnd
+  Zone I  [r_b, r_c]       87   1379   1465 |    687    626     35    122 |  0.32    0.16 |  46.7  42.6   2.4   8.3
+  Zone II [r_c, r_A]      801    393   1194 |    228    135    349    488 |  0.48    0.56 |  19.0  11.2  29.1  40.7
+  Zone III [r_A, 60]      498     92    590 |    133    161     89    210 |  0.76    0.01 |  22.4  27.1  15.0  35.4
+  Zone IV [60, 215]       166     24    190 |     86    120    -47     33 |  0.77    0.23 |  44.8  62.6 -24.6  17.2
+  TOTAL   [r_b, 215]     1552   1887   3439 |   1134   1042    427    853 |  0.48    0.05 |  32.8  30.1  12.3  24.7
+  Residual-energy (sigma_R=-0.10) perturbative check: pw_boost=+85, tension=-122, net=-36 eV/p (-1.1% of total work)
+  Rivera+2024 interval [13.3->127.7 Rs]: U=386.3->534.7 km/s | Wave H/(H+W)=47.5%, W/(H+W)=52.5%
+
+================ PART 2: THEOREM 2 — THERMAL+AMBIPOLAR CEILING (UVCS TABLE 2) ================
+  GM/R_sun=1991.48 eV/p | E_K(763)=3038.8, E_K(512)=1368.4 eV/p
+  r(Rs)    e_K  h_ani  Phi_G |   E_q0  Umax_q0  Umax_amb  Umax_H4 | Ew_min(763) fw%(763) fw%(512)
+    1.5     37    533   1328 |   -757      0.0       0.0      0.0 |        3796    86.2%    77.7%
+    2.0    107    605    996 |   -284      0.0       0.0    283.4 |        3323    75.4%    60.4%
+    2.5    221    628    797 |     52    100.1     224.9    352.0 |        2987    67.8%    48.1%
+    3.0    291    714    664 |    340    255.4     327.4    427.9 |        2698    61.3%    37.6%
+    3.5    397    707    569 |    535    320.1     383.8    477.8 |        2504    56.8%    30.5%
+    4.0    516    648    498 |    666    357.1     412.6    497.4 |        2373    53.9%    25.7%
+
+  [Zero-wave purely thermal + Spitzer-Hollweg two-fluid transonic wind (dv_b = 0.01 km/s, c_d = 0)]:
+    T_b=1.23 MK: U(1AU)=231.6 km/s, Ub=0.278 km/s, r_c=14.60 Rs, n(1AU)=0.84 cm^-3, P_q(rb)=19.6 W/m^2, max_res=8.7e-11
+    T_b=1.36 MK: U(1AU)=208.8 km/s, Ub=0.490 km/s, r_c=15.38 Rs, n(1AU)=1.65 cm^-3, P_q(rb)=31.3 W/m^2, max_res=9.8e-11
+    T_b=1.50 MK: U(1AU)=178.3 km/s, Ub=0.829 km/s, r_c=16.65 Rs, n(1AU)=3.27 cm^-3, P_q(rb)=47.6 W/m^2, max_res=9.0e-11
+
+================ PART 3: THEOREM 3 — INTERCHANGE RECONNECTION & JETLET BOUNDS ================
+  Min net energy per escaping proton at 1.05 Rs (zero cond/rad loss): PCH(763)=4406 eV/p, ECH(512)=2735 eV/p
+  Bale+2023 low (300 km/s)    : m_p V_A^2=  940 eV/p | phi_max(763, a=1)= 21.3%, (a=0.5)= 10.7% | phi_max(512, a=1)= 34.4%
+  Bale+2023 nom (4.5G, 1e9)   : m_p V_A^2= 1003 eV/p | phi_max(763, a=1)= 22.8%, (a=0.5)= 11.4% | phi_max(512, a=1)= 36.7%
+  Bale+2023 high (370 km/s)   : m_p V_A^2= 1429 eV/p | phi_max(763, a=1)= 32.4%, (a=0.5)= 16.2% | phi_max(512, a=1)= 52.3%
+  Raouafi+2023 (5G, 5e8)      : m_p V_A^2= 2481 eV/p | phi_max(763, a=1)= 56.3%, (a=0.5)= 28.2% | phi_max(512, a=1)= 90.7%
+  Raouafi+2023 (10G, 5e8)     : m_p V_A^2= 9924 eV/p | phi_max(763, a=1)=100.0%, (a=0.5)=100.0% | phi_max(512, a=1)=100.0%
+  Raouafi+2023 jetlet KE (V_J=150 km/s) = 117.4 eV/p -> 2.67% of PCH(763), 4.29% of ECH(512)
+  Global power for 6e35 p/s at 763 km/s = 4.24e+27 erg/s vs Raouafi+2023 1.0e26 erg/s (2.36%)
+
+  [Hybrid Reconnection-Wave Transonic Scan: fixed P_base = 703 W/m^2 split into f_wave (AW) + (1-f_wave) (local heat in 1.0-1.15 Rs)]:
+  f_wave   dv_b   P_AW  P_rec |  U(1AU)  U(10) n(1AU) Te_max    P_q0   r_c   r_A
+    1.00   37.1  706.1    0.0 |   767.4    553   3.25   1.25   -28.4  2.39 12.04
+    0.85   34.2  600.2  105.5 |   704.8    496   3.55   1.25   -80.0  2.61 12.59
+    0.70   31.0  494.6  210.9 |   519.3    344   5.67   1.43  -137.2  3.35 13.70
+    0.55   27.5  388.6  316.4 |   421.6    254   6.91   1.54  -182.5  4.51 15.53
+    0.40   23.5  282.5  421.8 |   353.7    186   7.54   1.62  -218.9  6.29 18.02
+    0.25   18.5  176.5  527.3 |   295.4    135   7.97   1.67  -246.6  8.46 21.18
+
+================ PART 4: THEOREM 4 — TRANSONIC SENSITIVITY KERNELS ================
+  Ref PCH (N=300): r_c=2.388 Rs, r_A=12.07 Rs, U_inf=768.4 km/s, dP=0.703 W/m^2
+  r0(Rs) | Q_perp: SM      SU   Sres    sum | Q_par: SM      SU | Q_e: SM      SU    Scd | f_mom: SM      SU
+    1.10 |      2.374  -1.677 -0.044  0.944 |     2.374  -1.677 |   2.069  -1.442  0.348 |    10.131  -7.961
+    1.30 |      3.816  -2.616 -0.062  1.002 |     3.817  -2.617 |   2.448  -1.545  0.088 |     9.211  -7.062
+    1.65 |      3.003  -1.773 -0.031  1.011 |     3.024  -1.758 |   1.914  -0.965  0.009 |     8.088  -6.036
+    2.15 |      1.311  -0.243  0.019  1.012 |    -3.627   4.192 |   1.310  -0.392  0.003 |     4.862  -3.116
+    2.38 |      0.564   0.410  0.037  0.998 |    -3.326   3.668 |   1.143  -0.239  0.005 |     0.890   0.427
+    2.75 |      0.339   0.594  0.040  0.976 |     0.255   0.677 |   0.996  -0.105  0.005 |    -0.182   1.154
+    4.50 |      0.142   0.800  0.036  0.979 |     0.126   0.818 |   0.722   0.140  0.004 |    -0.030   1.005
+   10.00 |      0.038   0.885  0.060  0.984 |     0.030   0.880 |   0.479   0.342  0.002 |    -0.009   0.990
+   40.00 |      0.003   0.870  0.114  0.987 |     0.002   0.394 |   0.090   0.533  0.000 |    -0.001   0.997
+  100.00 |      0.000   0.411  0.578  0.989 |     0.000   0.316 |   0.001   0.248  0.000 |    -0.000   0.999
+
+================ PART 5: 2024–2026 MULTI-SPACECRAFT ENERGY BUDGET AUDIT ================
+  [5A] Badman+2026 (2609.00318) PCH-L (10 -> 215 Rs):
+       dE_K=1896 + dE_G=190 = 2085 eV/p | Thermal+Ambipolar (alpha_e=0.58) = 478+255 = 733 eV/p (35.2%)
+       Required wave energy = 1352 eV/p (64.8%)
+       Uncorrected (45% E_K10) = 514 eV/p -> U_pred=649.4 km/s (covers 59.8% of mechanical gain)
+       Exact MHD   (90% E_K10) = 1029 eV/p -> U_pred=721.3 km/s (covers 84.5% of mechanical gain!)
+  [5B] Rivera+2026 (2610.04669) Sun (1.05) -> PSP (11.60) -> SolO (72.06 Rs):
+       Phi_B (G Rs^2): Sun(f=0.10)=0.474, PSP(|B_R|)=1.249, SolO(|B_R|)=0.962
+       Magnetic flux ratio PSP/Sun = 2.63x (f=0.10), 3.76x (f=0.07)
+       Corrected F_AW(1.05 Rs) = 33.7 W/m^2 -> Total AW-only: 28.4 -> 49.3 vs PSP 66.1 W/m^2
+       SolO magnetic-only F_AW = 0.407 W/m^2 (Table 3: 0.41) vs Full MHD (KE+ME) = 0.815 W/m^2
+       Undamped WKB ratio P_AW^WKB(PSP)/P_AW(Sun) = 0.6975 (max WKB work = 30.3%) vs Table 3: 0.1335
+
+====================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY | TOTAL RUNTIME: 14.84 s
+====================================================================================
