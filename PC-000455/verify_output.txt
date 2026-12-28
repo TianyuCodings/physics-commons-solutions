@@ -1,0 +1,94 @@
+==============================================================================
+TEST 1: RIBBON BULK-BOUNDARY SIGN CALIBRATION & KUBO vs WILSON CHECK
+==============================================================================
+  kappa_0^2D / T = 9.464312e-13 W/K^2
+  kappa_HQ^3D/ T = 0.827300 mW/(K^2 m) (d = 5.72 A)
+  Honeycomb g=+0.25: C_low = -1.000000, C_high = +1.000000
+  Ribbon top-edge velocity dw/dkx = -0.0872 < 0 (CCW => kappa_xy > 0, confirms QZS '-' sign)
+  3D Kubo vs Wilson-loop max rel diff = 2.28e-08  [PASS]
+
+==============================================================================
+TEST 2: MAGNETIZATION-CURRENT CANCELLATION & EXACT 3D ISOTROPIC THEOREM
+==============================================================================
+  Verified (A_q^{E2E2})_zz == 0 & Shragai c-axis Faraday splitting dw = eta*qz^2/rho (err=6.4e-12)
+  vT=1350, vL=4200 (r=0.3214): E2E2 num=0.055463 an=0.055476 (err=2.2e-04, monopole -37.1%) | E1E1 num=0.110923 an=0.110951
+  vT=1500, vL=3500 (r=0.4286): E2E2 num=0.070093 an=0.070108 (err=2.1e-04, monopole -31.4%) | E1E1 num=0.140179 an=0.140215
+  vT=2000, vL=3000 (r=0.6667): E2E2 num=0.108149 an=0.108172 (err=2.1e-04, monopole -21.2%) | E1E1 num=0.216288 an=0.216344
+  A1A2 dimensionless Berry curvature |Omega^z| q^2 = 1.76e-09 (exact 0 by mirror symmetry)
+  Universal isotropic bound (nu >= 0): R_iso in [0.033333, 0.114727] (8.72x-30.00x below Shragai); K>0 max = 0.138753 (7.21x below)  [PASS]
+
+==============================================================================
+TEST 3: EXACT ANTISYMMETRIC KUBO-BASTIN DAMPING IDENTITY W(E,G)/W_0 = E^2/(E^2+G^2)
+==============================================================================
+  Gam/E = 0.055: W_Bastin/W_clean = 0.996997, E^2/(E^2+Gam^2) = 0.996997 (err=1.2e-14)
+  Gam/E = 0.220: W_Bastin/W_clean = 0.954023, E^2/(E^2+Gam^2) = 0.954023 (err=2.7e-15)
+  Gam/E = 0.549: W_Bastin/W_clean = 0.768519, E^2/(E^2+Gam^2) = 0.768519 (err=9.0e-15)
+  Gam/E = 1.098: W_Bastin/W_clean = 0.453552, E^2/(E^2+Gam^2) = 0.453552 (err=1.2e-13)
+  Gam/E = 2.195: W_Bastin/W_clean = 0.171843, E^2/(E^2+Gam^2) = 0.171843 (err=2.5e-12)
+  Gam/E = 5.488: W_Bastin/W_clean = 0.032133, E^2/(E^2+Gam^2) = 0.032133 (err=2.1e-10)
+  Exact Kubo-Bastin damping identity verified  [PASS]
+
+==============================================================================
+TEST 4: 3D ANISOTROPIC LAYERED alpha-RuCl3 (HEXAGONAL vs TRIGONAL R-3, BZ & DAMPING)
+==============================================================================
+  M_trig C3z rel error = 5.56e-17, min Voigt eig(C14=5 GPa) = 5.672 GPa > 0
+  Trigonal C14=1.0 GPa: 6 axis families, total log-weight W = -1.5853
+  Trigonal C14=2.0 GPa: 6 axis families, total log-weight W = -0.6366
+  Trigonal C14=3.0 GPa: 6 axis families, total log-weight W = +0.4628
+  Trigonal C14=5.0 GPa: 4 axis families, total log-weight W = +0.9553
+  Confirmed acoustic Weyl-annihilation & mass-inversion sign flip between C14=2 and 3 GPa!
+  Hexagonal BZ 3D quadrature convergence (nqz=8 vs 12 at 20 K): -0.39113 vs -0.39113 mW/(K m) (err=3.0e-06)
+  Central Dirac disk check (C14=5 GPa, 10 K): num=-5.0138e-20, an=-5.0605e-20 (err=0.92%)
+  Full-sphere C14=5 GPa check (20 K, eta=3e-4, conv=1.45%): num=-5.6751e-19 (kxy>0) vs SVD Dirac sum r=0.15:-3.3372e-19 (0.588x), r=0.30:-4.8269e-19 (0.851x)
+
+          Label T(K) eta(1e-5)     k_Shr   k_HexBZ   k_TrCln   k_TrDmp  |Hex|/HQ    TrD/HQ
+  B||c 12T (2K)  2.0     3.450  +0.00162  -0.00361  +0.00232  +0.00232   0.00218  +0.00140
+  55deg pk (2K)  2.0     1.247  +0.00059  -0.00172  +0.00106  +0.00106   0.00104  +0.00064
+  55deg 2K@4.5K  4.5     1.247  +0.00668  -0.01578  +0.01005  +0.01002   0.00424  +0.00269
+  B||c 12T (9K)  9.0     3.052  +0.13085  -0.15275  +0.10267  +0.10212   0.02052  +0.01372
+  B||c 12T(15K) 15.0     2.707  +0.53731  -0.32210  +0.21671  +0.20932   0.02596  +0.01687
+  B||c 12T(20K) 20.0     2.388  +1.12353  -0.39113  +0.26852  +0.23619   0.02364  +0.01427
+  B||c 12T(30K) 30.0     1.990  +3.15994  -0.43563  +0.30678  +0.14740   0.01755  +0.00594
+  Cutoff sensitivity (r_cut = 0.075 / 0.15 / 0.30 rad, damped C14=5 GPa):
+    2K B||c   : +0.00191 / +0.00232 / +0.00274 mW/(K m)  (0.165% HQ at r_cut=0.30)
+    4.5K 55deg: +0.00832 / +0.01002 / +0.01172 mW/(K m)  (0.315% HQ at r_cut=0.30)
+    20K B||c  : +0.17842 / +0.23619 / +0.29452 mW/(K m)  (1.780% HQ at r_cut=0.30)
+  Verified low-T (2-4.5 K) intrinsic eta_xzyz < 0.5% of kappa_HQ across hexagonal & trigonal R-3  [PASS]
+
+==============================================================================
+TEST 5: EXACT AUDIT OF DHAKAL ET AL. (arXiv:2407.00660v5, DEC 2026) B || a
+==============================================================================
+  Tensor A_dh reproduces Dhakal Eqs. (B21)-(B23) to < 1e-12 relative error
+  Moving-basis gauge omission (pure TA-LA): Dhakal Eq.(21) Om_TA=+4.42e-47 vs exact Cartesian Om_TA=+7.8968e-20
+  Dhakal Eq.(18) Bogoliubov instability: q_instab = 0.357 rlu < q_T(10 K) = 0.392 rlu (max |Im w|/(cZA q) = 0.448 at 0.40 rlu)
+  3D spherical convergence (Full 2K/10K): coarse=-0.00119/-0.03632 vs fine=-0.00114/-0.03170
+  T(K) | Eq27(q=inf) Eq27(q<=BZ) | 2D_Cart(Full) 2D_Cart(Shr) | 3D_Cart(Full) 3D_Cart(Shr)
+   2.0 |    +0.00522    +0.00522 |      -0.01906     -0.00098 |      -0.00114     -0.00005
+   5.0 |    +0.08151    +0.07458 |      -0.04229     -0.00246 |      -0.00777     -0.00032
+  10.0 |    +0.65211    +0.26131 |      -0.07608     -0.00484 |      -0.03170     -0.00124
+  Verified exact 2D & 3D planar-field intrinsic phonon Hall < 0.5% of HQ at 2 K  [PASS]
+
+==============================================================================
+TEST 6: GENERALIZED COEXISTING BULK + CHIRAL EDGE BEM & 2-GEOMETRY SEPARATION
+==============================================================================
+  rho=1.00: Lam_bulk/kb=0.98222 | theta(ell=0.3D)=0.8471 (N=120->200 err=1.45e-03) | add_err=2.39e-03
+  rho=0.20: Lam_bulk/kb=1.00566 | theta(ell=0.3D)=5.4926 (N=120->200 err=5.30e-03) | add_err=1.20e-03
+  rho=0.10: Lam_bulk/kb=1.01079 | theta(ell=0.3D)=9.3098 (N=120->200 err=3.48e-03) | add_err=9.28e-04
+  2-geometry algebraic recovery (rho=1.0 vs 0.10): ke_rec=0.00501 (true 0.005, err=0.28%), kb_rec=0.00488 (true 0.005, err=2.45%)  [PASS]
+
+==============================================================================
+TEST 7: 2D P1 FEM KNUDSEN BOUNDARY-SCATTERING AUDIT IN FIB CONSTRICTION
+==============================================================================
+  Knudsen audit (l_bulk/D = 0.05, N = 100):
+    rho  kxx_eff | lam(t^0) kxy(t^0) | lam(t^1) kxy(t^1) | lam(t^2) kxy(t^2)
+   1.00   0.8437 |    1.491   1.0609 |    1.163   0.8275 |    0.961   0.6841
+   0.50   0.7409 |    1.594   0.8749 |    1.237   0.6793 |    0.991   0.5438
+   0.20   0.6194 |    2.434   0.9336 |    1.528   0.5862 |    1.002   0.3844
+   0.10   0.4952 |    4.711   1.1549 |    2.123   0.5205 |    1.012   0.2482
+   0.06   0.4222 |    6.969   1.2424 |    2.608   0.4649 |    1.026   0.1829
+  FEM mesh convergence (rho=0.10, tau^0 kxy_eff): N=60:1.0867, N=100:1.1549, N=140:1.1477 (100->140 err=0.62%)
+  Ratio (rho=0.06 / rho=1.00): lam(t^0)=4.68x | kxy_eff(t^0)=1.17x, kxy_eff(t^1)=0.56x, kxy_eff(t^2)=0.27x  [PASS]
+
+==============================================================================
+ALL 7 VERIFICATION MODULES PASSED CLEANLY IN 40.0 SECONDS!
+==============================================================================

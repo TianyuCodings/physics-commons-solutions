@@ -1,0 +1,124 @@
+==============================================================================
+BLOCK 1: (1+N+1)-Mode Static GL(N+1) Invariance & Rosenberg Suppl. Sec. B Audit
+==============================================================================
+  [PASS] GL(4, R) invariance of C55(T) across 50 random bases: max err / C55^0 = 8.34e-14
+  [PASS] Exact Schur complement identity: max rel err = 4.76e-16
+         T* = 235.66 K, T_S = 396.16 K, C55_tilde^0/C55^0 = 0.8474
+  [PASS] Destructive-interference counterexample to Rosenberg Suppl. Sec. B:
+         |lam_eS|=1.50e+06, |lam_OS|=1.20e+06 J/mol (C55_tilde/C55_0=0.755) -> T_S - T* = 0 identically (err=0.00e+00)
+  [PASS] Verified Rosenberg Suppl. Sec. B omission error (lam_eO=lam_OS=0): exact T_S - Te = 90.06 K vs Rosenberg's 0 K
+
+==============================================================================
+BLOCK 2: Dynamical Pole-Zero Identifiability of Clamped-Strain B2g Raman
+==============================================================================
+  x=0 Fano parameters: w1=7.66 meV, w2=11.85 meV, a_Omega=0.0424 meV/K
+  Optical shifts: B2g(1) = 1.568 meV (37.0 K, 36.4%), B2g(2) = 2.740 meV (64.7 K, 63.6%)
+  Total optical boost Delta_T_opt = 101.6 K -> T_comb = 238.6 K (Volkov 2021: 238 +- 18 K)
+  [PASS] Exact Z2^2 invariance under (v_i, t_pi) -> (s_i v_i, s_i t_pi) verified to < 1e-13
+  [PASS] Full-rank Jacobian (rank=10, cond=56.8) & exact parameter recovery (max rel err = 4.76e-16)
+
+==============================================================================
+BLOCK 3: Exact 45-deg Orthorhombic Elasticity, Series Compliance & Rosenberg Audit
+==============================================================================
+  Unit cell: V_fu = 175.38 A^3, V_mol = 1.0561e-04 m^3/mol, rho = 7.721 g/cm^3 (Kurihara 4.8% V: 7.652)
+  C55^0 = 2.780e+10 Pa -> C55_mol^0 = 2.9361e+06 J/mol
+  [PASS] Exact 45-deg orthorhombic S'_11 = S_A1g + 1/(4*C55) & gamma' verified to < 1e-14 (with C11!=C33, C12!=C23)
+  [PASS] Rosenberg Suppl. Sec. C audit: C12=C13=C23=5e10 Pa -> min eig = 0.0545e10 Pa,
+         C_eff = 0.1561e10 Pa, gamma'(360K) = -0.819 (vs Fig. S2 +0.635!)
+         With vdW C_off=0.5e10 Pa: C_eff = 5.456e10 Pa, r_cryst = 0.510
+  [PASS] Exact Series-Compliance Theorem verified to rel err = 9.75e-09:
+         T*=238 K -> T_app=307 K requires R_eff=3.63 (r_ep=3.12, E_ep_eff=35.6 GPa)
+         Sample strain transmission: tau(330 K) = 0.883, tau(360 K) = 0.568
+         For Kim T_W=241 K -> R_eff=3.47 (r_ep=2.96, E_ep_eff=37.5 GPa)
+         T-dependent epoxy (+50% by 360 K) + 150 GPa gauge cal: fitted T_app = 301.92 K (RMS = 0.32%)
+         Rosenberg Suppl. Sec. C printed C55(T_S)/C0 typo evaluates to -9.64 (instead of 0)
+  [PASS] Quartic Landau nonlinearity at eps_5=0.4% shifts T_fit DOWNWARD (238 K -> 211.9 K),
+         ruling out finite-strain nonlinearity as the cause of upward T* shift to 298-307 K.
+  [PASS] Maxwell-relation amplitude audit at T_S:
+         Rosenberg Fig. S3 (4750/4) =   1187.5 J/(mol K)
+         vs Kurihara ultrasound     =  16044.0 J/(mol K) (deficit 13.5x)
+         vs Volkov/Kim Raman        =  32622.9 J/(mol K) (deficit 27.5x)
+         vs Rosenberg own T*=298 K  = 104859.2 J/(mol K) (deficit 88.3x)
+         A1g Fig. S1 independent check: implied |dTc/deps| = 242 K vs hydrostatic ~1000-2040 K
+         -> 1st-order attenuation kappa_th*tau ~ 0.12-0.24 (4x-8x),
+         consistent with 2nd-order B2g slope attenuation kappa_th*tau^2 ~ 1/14 to 1/27.
+
+==============================================================================
+BLOCK 4: Parameter-Free Generalized Ehrenfest-Landau Identity & XRD Audit
+==============================================================================
+  [PASS] Exact 3D reciprocal metric check (vs Chen PRR 2023 Fig. 1b-c):
+         |Q(1,3,4)| = 2.8233 (exp 2.8235), |Q(2,0,0)| = 3.5945 (exp 3.597), |Q(1,3,7)| = 3.6464 (exp 3.647) A^-1
+         d(|Q(1,3,4)| - |Q(-1,3,4)|)/d(Delta beta) = 2.0458 A^-1/rad (exact 3D metric: 2.0459)
+  [PASS] Generalized Ehrenfest identity verified with T-dep C55_bare(T) & phi^6: rel err = 4.08e-05
+         Concavity check (c6 > 0): s_eff(TS-4K)/s_true = 0.727 < 1 (secant gives upper bound on dC55/dT)
+  Experimental initial slope d(eps_5^2)/d(-T) near T_S^-:
+    Chen Nat. Commun. 2023 Fig. 2a (dT=3-8 K): (4.38 +- 0.33) x 10^-6 K^-1
+    Chen PRR 2023 Fig. 1c (dT=4, 7, 29 K):     4.32, 5.33, 2.67 x 10^-6 K^-1
+    Near-T_S (3-8 K avg, s=4.39e-6)       : (dC55_mol/dT)_TS+ in [ 16932,  23788] J/(mol K) -> Delta_T_ac^eff in [123.4, 173.4] K
+    PRR 2023 (dT=4 K, s=4.32e-6)          : (dC55_mol/dT)_TS+ in [ 17200,  24166] J/(mol K) -> Delta_T_ac^eff in [121.5, 170.7] K
+    Conservative 300 K secant (s=2.67e-6) : (dC55_mol/dT)_TS+ in [ 27808,  39069] J/(mol K) -> Delta_T_ac^eff in [ 75.2, 105.6] K
+  [PASS] IXS sound velocity check at 400 K: T*=298 K predicts cs/c0 = 0.852 (conflict with 0.65),
+         T*=238 K predicts 0.667; Nakano cs/c0=0.65 inverts to T*_IXS = 229.6 K (Delta_T_ac = 98.4 K)
+
+==============================================================================
+BLOCK 5: Joint 4-Channel T_c(x) Decomposition & Monte Carlo Uncertainty Bounds
+==============================================================================
+  [A] Model-independent 3-channel decomposition at x = 0 (no x=1 ferroelastic assumption):
+      Bare excitonic T_ex           = 137.0 +- 16.0 K (41.8 +- 4.9%)
+      Optical B2g Delta_T_opt       = 101.0 +- 24.1 K (30.8 +- 7.3%)
+      Acoustic+FE Delta_T_(ac+FE)   =  90.0 +- 18.7 K (27.4 +- 5.7%)
+      Cross-check: Kim Raman T_W=241+-9 K -> Delta_T_(ac+FE) = 84+-9 K (25.8%); Zhang Dec 2025 Au screening Delta_Tc ~ -110 K
+
+  [B] Conditional 4-channel joint fit across Ta2Ni(Se_{1-x}S_x)_5 (T_comb(0.67) = -58.0 K):
+      Best fit (T_FE = 125+-10 K prior): T_FE=129.5 K, Delta_FE=89.8 K, Delta_ac0=61.0 K (chi2=1.31)
+      Predictions: Tc(0)=326.7 K, Tc(0.25)=262.2 K, Tc(0.67)=163.6 K, cs(400)/c0=0.612, Delta_eff=116.2 K
+      x=0 sub-split: Delta_ac_bare = 61.0 K (18.6%), Delta_T_FE = 29.0 K (8.9%)
+      Monte Carlo (871 converged draws, 16%-50%-84% quantiles):
+        T_ex (K)            : 136.33  [121.91, 152.64]
+        Delta_T_opt (K)     : 102.79  [ 79.07, 123.90]
+        Delta_ac_bare (K)   :  59.39  [ 41.44,  82.23]
+        Delta_T_FE (K)      :  27.48  [ 18.64,  35.39]
+        T_FE (K)            : 130.71  [121.11, 140.45]
+        Delta_FE (K)        :  90.27  [ 40.65, 160.66]
+        FE frac at x=0.67   :   0.98  [  0.63,   1.00]
+      Strict upper bound (T_FE<=130 K, T_FE0>=0): Delta_T_FE(x=0) <= 35.7 K (10.9% of T_c)
+
+==============================================================================
+BLOCK 6: Hartree-Shift Neutrality Cancellation Theorem (Chen PRR 2023 Audit)
+==============================================================================
+  [PASS] Exact neutrality cancellation verified for dn_Ta = dn_Ni to < 1e-12.
+         Chen K-dosing occupancies: dn_Ta = 0.1530, dn_Ni = 0.1540 per chain
+         (a) Truncated V_TN-only model: |dE|<=20 meV -> V_TN <= 65.8 meV (reproduces Chen's ~70 meV)
+         (b) Balanced 6-neighbor Coulomb (V=900, U=2250 meV): dE_Ta - dE_Ni = -1.12 meV
+         (c) Mazza cRPA (U_Ta=2.1, U_Ni=2.4, V=0.9 eV, 6-nb balance): dE_Ta - dE_Ni = -24.15 meV (overlap +24 meV!)
+         Actual anisotropy bound: |Delta_V_ani| <= 130.3 meV (at 20 meV) [or <= 65.1 meV per bond]
+
+==============================================================================
+BLOCK 7: Exact Interband RPA on ARPES Bands & Kang (2026) Ultra-Strong EPC Audit
+==============================================================================
+  ARPES 1D bands (Chen 2023): kF = 0.2061/a, N(0) = 1.181 eV^-1 (Kang Table I: 1.33 eV^-1)
+  Pi_0(T): 137 K -> 0.9412, 238 K -> 0.8139, 328 K -> 0.7389, 360 K -> 0.7171 eV^-1
+  Weak-coupling RPA fractions from (137/238/328 K): V_Coul=78.5%, V_opt=12.3%, V_ac=9.2%
+  RPA instability threshold at 328 K: V_tot_MF = 1/Pi_0(328 K) = 1.353 eV
+  [PASS] Kang (PRM 2026) Table I check: Gamma = 2.54 meV (2.59+-0.52), lambda = 0.96 (0.97+-0.17)
+         Static MF attraction 8*g1^2/w1 = 5.76 +- 1.12 eV (4.26x RPA threshold! DFT g=52.4 meV -> 2.78 eV)
+         Non-softening of 2 THz phonon at 360 K requires Pi_eff/Pi_0 < 0.242 (strong pseudogap/non-adiabatic suppression)
+
+==============================================================================
+BLOCK 8: Low-Temperature Gap (Delta_0 ~ 160 meV) & Screened-Exchange Reconciliation
+==============================================================================
+  Experimental optical/STS gap: Delta_0 = 160 meV (ARPES lower bound: 130 meV)
+  Ab-initio monoclinic gaps:
+    Semi-local/meta-GGA/mBJ (PBE 40, r2SCAN 91, mBJ 74-137 meV): Delta_lat/Delta_0 = 25-86%, residual = 23-120 meV
+    Quasiparticle G0W0 (100-163 meV, includes screened Fock exchange -W*rho_cv): beyond-G0W0 vertex = 0-60 meV (0-38%)
+  Curie-Weiss/Raman implied split (f_ex = 41.8-45.7%):
+    Delta_ex  = 66.8-73.1 meV,  Delta_lat = 86.9-93.2 meV (matches r2SCAN 91 / mBJ 80-101 meV!)
+  [PASS] Broken-symmetry screened-exchange check on Chen ARPES bands (T=0):
+         At fixed Delta_lat = 90 meV, reaching Delta_0 = 160 meV requires V_sx = 330 meV
+         (Phi_ex = 0.0531/spin; Delta_ex = 2*V_sx*2*Phi_ex = 70 meV = 43.8% of gap).
+         With V = V_c(T_ex=137 K) = 531 meV: bare EI gap (Delta_lat=0) = 47.9 meV; with Delta_lat=90 meV -> 232.8 meV.
+         This explains why G0W0@HSE03 (163 meV) already captures Delta_ex via broken-symmetry -W*rho_cv!
+
+==============================================================================
+ALL 8 VERIFICATION BLOCKS PASSED SUCCESSFULLY in 3.02 s.
+==============================================================================

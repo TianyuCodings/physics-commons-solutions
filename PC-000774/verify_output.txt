@@ -1,0 +1,119 @@
+==============================================================================
+PART 1: THEOREM 1 — UNIFIED TWO-FLUID MASTER RICCATI ODE, FULL SPECTRAL PDE,
+        AND SEMI-COLLISIONAL IDEAL-TEARING ONSET
+==============================================================================
+[Check 1.0] Spectral derivative accuracy: err(d/dy)=4.00e-12, err(d2/dy2)=1.40e-08
+
+[Check 1.1] All 8 asymptotic branch prefactors (Master Riccati ODE vs. exact analytic):
+  Resistive small-D'  : num=0.547432, exact=0.547437, rel_err=0.0008%
+  Resistive large-D'  : num=1.000000, exact=1.000000, rel_err=0.0000%
+  Inertial  small-D'  : num=0.221735, exact=0.221735, rel_err=0.0001%
+  Inertial  large-D'  : num=1.000000, exact=1.000000, rel_err=0.0000%
+  Semi-coll small-D'  : num=0.466194, exact=0.466194, rel_err=0.0000%
+  Semi-coll large-D'  : num=0.852796, exact=0.878953, rel_err=2.9759%
+  Coll-less small-D'  : num=0.318310, exact=0.318310, rel_err=0.0000%
+  Coll-less large-D'  : num=0.859528, exact=0.860254, rel_err=0.0843%
+
+[Check 1.2] Full 4th-order Chebyshev spectral PDE vs. Master Riccati ODE:
+  Resistive MHD (peak)      : g_ODE=6.229165e-04, g_PDE=6.215089e-04, rel_diff=0.226%
+  Semi-collisional (peak)   : g_ODE=3.334707e-04, g_PDE=3.334581e-04, rel_diff=0.004%
+  Hybrid SC + de            : g_ODE=3.370188e-04, g_PDE=3.370079e-04, rel_diff=0.003%
+  Collisionless KAW         : g_ODE=6.221406e-05, g_PDE=6.223135e-05, rel_diff=0.028%
+  Purely Inertial RMHD      : g_ODE=9.698412e-06, g_PDE=9.697774e-06, rel_diff=0.007%
+
+[Check 1.3] Direct Full-PDE Proof of Semi-Collisional Ideal Tearing:
+  Harris (p=1): a/L = (rho_tau/L)^(1/3) * S_L^(-1/6), fixed rho_tau/L = 1e-4:
+    S_L=1e+09: a/L=1.4678e-03, kmax*a=0.1471, gmax*tau_L(ODE)=0.72936, gmax*tau_L(PDE)=0.72875 [exact (2/pi)^(2/3)=0.74004]
+    S_L=1e+10: a/L=1.0000e-03, kmax*a=0.1339, gmax*tau_L(ODE)=0.72395, gmax*tau_L(PDE)=0.72382 [exact (2/pi)^(2/3)=0.74004]
+    S_L=1e+11: a/L=6.8129e-04, kmax*a=0.1060, gmax*tau_L(ODE)=0.72925, gmax*tau_L(PDE)=0.72925 [exact (2/pi)^(2/3)=0.74004]
+    S_L=1e+12: a/L=4.6416e-04, kmax*a=0.0803, gmax*tau_L(ODE)=0.73382, gmax*tau_L(PDE)=0.73385 [exact (2/pi)^(2/3)=0.74004]
+    S_L=1e+13: a/L=3.1623e-04, kmax*a=0.0603, gmax*tau_L(ODE)=0.73661, gmax*tau_L(PDE)=0.73173 [exact (2/pi)^(2/3)=0.74004]
+  Sinusoidal/double-sheet (p=2, Delta'*a = 2/(k*a)^2): a/L = (rho_tau/L)^(1/3) * S_L^(-2/15):
+    S_L=1e+12: a/L=1.1659e-03, kmax*a=6.7435e-02, gmax*tau_L(ODE)=0.56263
+    S_L=1e+14: a/L=6.3096e-04, kmax*a=4.1436e-02, gmax*tau_L(ODE)=0.58668
+    S_L=1e+16: a/L=3.4145e-04, kmax*a=2.5809e-02, gmax*tau_L(ODE)=0.59742
+
+==============================================================================
+PART 2: THEOREM 2 — DYNAMICAL LEAST-TIME DISRUPTION (LAMBERT W_{-1} THEORY
+        VS. DIRECT CHARACTERISTIC PDE INTEGRATION & S_cr DOWNWARD SHIFT)
+==============================================================================
+[Check 2.1] Closed-form Lambert-W_{-1} theory vs. direct advection-growth PDE:
+  RMHD (S=1e10, tau=1.0)           : a_d th=5.3235e-05, PDE=5.2776e-05 (ratio=0.991) | g_d th= 16.05, PDE= 14.22
+  RMHD (S=1e12, tau=0.3)           : a_d th=6.2945e-06, PDE=6.5095e-06 (ratio=1.034) | g_d th= 39.48, PDE= 38.40
+  SC   (S=1e10, r=1e-4, tau=1.0)   : a_d th=1.8743e-04, PDE=1.8195e-04 (ratio=0.971) | g_d th= 21.07, PDE= 19.79
+  SC   (S=1e12, r=1e-4, tau=1.0)   : a_d th=9.9658e-05, PDE=9.8381e-05 (ratio=0.987) | g_d th= 16.05, PDE= 15.80
+  SC   (S=1e10, r=1e-4, tau=0.3)   : a_d th=1.0337e-04, PDE=1.0085e-04 (ratio=0.976) | g_d th= 69.25, PDE= 65.94
+  SC   (S=1e10, r=1e-4, tau=3.0)   : a_d th=3.0859e-04, PDE=2.8978e-04 (ratio=0.939) | g_d th=  7.77, PDE=  6.53
+  CL   (de=1e-6, r=1e-4, tau=1.0)  : a_d th=1.1988e-04, PDE=1.1844e-04 (ratio=0.988) | g_d th= 36.95, PDE= 34.62
+  CL   (de=1e-6, r=1e-4, tau=0.3)  : a_d th=7.8779e-05, PDE=7.7782e-05 (ratio=0.987) | g_d th=130.21, PDE=127.12
+
+[Check 2.2] Dynamical downward shift of RMHD -> SC crossover S_cr below (L/rho_tau)^2 = 1e8 (eps=1e-10):
+  tau= 0.1: S_cr=3.261e+05 (0.0033x static), g_d(S_cr)= 275.2 | at S=1e8: a_d(SC)/a_d(MHD)=2.351
+  tau= 0.3: S_cr=1.007e+06 (0.0101x static), g_d(S_cr)=  87.9 | at S=1e8: a_d(SC)/a_d(MHD)=2.002
+  tau= 1.0: S_cr=3.263e+06 (0.0326x static), g_d(S_cr)=  26.1 | at S=1e8: a_d(SC)/a_d(MHD)=1.737
+  tau= 3.0: S_cr=8.472e+06 (0.0847x static), g_d(S_cr)=   9.4 | at S=1e8: a_d(SC)/a_d(MHD)=1.598
+  tau=10.0: S_cr=1.944e+07 (0.1944x static), g_d(S_cr)=   3.6 | at S=1e8: a_d(SC)/a_d(MHD)=1.532
+
+==============================================================================
+PART 3: THEOREM 3 — 3D OBLIQUE GUIDE-FIELD GYROTROPIC-MHD TEARING,
+        EXACT STURM-LIOUVILLE OUTER THEOREM & OBLIQUE SYMMETRY BREAKING
+==============================================================================
+[Check 3.1] Exact 1-line Sturm-Liouville Outer Theorem vs. Small-k Analytic Delta' & Marginal alpha_c:
+  Isotropic (bg=0, th=0)         : D'(0.01) SL=199.960, ana=200.000 (ratio=0.9998) | alpha_c=1.0000
+  Kowal+26 (bg=0, b0=1, db=0.8)  : D'(0.01) SL= 78.855, ana= 80.539 (ratio=0.9791) | alpha_c=0.4027
+  Guide    (bg=1, th=0, b0=2)    : D'(0.01) SL=157.338, ana=158.114 (ratio=0.9951) | alpha_c=0.7906
+  Oblique  (bg=1, th=20, b0=2)   : D'(0.01) SL=197.727, ana=198.200 (ratio=0.9976) | alpha_c=0.9408
+  Oblique  (bg=1, th=20, db=1.2) : D'(0.01) SL=190.159, ana=190.736 (ratio=0.9970) | alpha_c=0.9088
+
+[Check 3.2] Exact Closed-Form 3D Oblique Bifurcation Curve kappa_c(b_g):
+  b_g= 0.0: kappa_c(formula)=0.500000, kappa_c(root)=0.500000 (diff=1.1e-16)
+  b_g= 0.5: kappa_c(formula)=0.482054, kappa_c(root)=0.482054 (diff=9.8e-14)
+  b_g= 1.0: kappa_c(formula)=0.422650, kappa_c(root)=0.422650 (diff=3.4e-15)
+  b_g= 2.0: kappa_c(formula)=0.365373, kappa_c(root)=0.365373 (diff=2.2e-16)
+  b_g= 5.0: kappa_c(formula)=0.339117, kappa_c(root)=0.339117 (diff=6.7e-16)
+
+[Check 3.3] Full 5-variable Chebyshev Spectral PDE Proof of 3D Oblique Symmetry Breaking (b_g=0, S=1e6):
+  Sub-crit CGL b0=0.5, db=0    (kap=0.429, th*= 0.00d): g(0)=5.3524e-04, g(th*)=5.3524e-04 | enh PDE=1.0000 vs TH=1.0000 (rel=0.00%) | g(th*)S^0.5=0.5352
+  Super-crit CGL b0=2.0, db=0  (kap=0.750, th*=35.26d): g(0)=4.3130e-04, g(th*)=4.5963e-04 | enh PDE=1.0657 vs TH=1.0746 (rel=0.83%) | g(th*)S^0.5=0.4596
+  High-beta CGL b0=10, db=0    (kap=0.938, th*=43.09d): g(0)=3.0199e-04, g(th*)=4.3019e-04 | enh PDE=1.4246 vs TH=1.4372 (rel=0.88%) | g(th*)S^0.5=0.4302
+  High-beta CGL b0=50, db=0    (kap=0.987, th*=44.62d): g(0)=2.0283e-04, g(th*)=4.2370e-04 | enh PDE=2.0890 vs TH=2.0947 (rel=0.28%) | g(th*)S^0.5=0.4237
+  Firehose CGL b0=1, db=+1.5   (kap=0.947, th*=43.41d): g(0)=2.0282e-04, g(th*)=3.0927e-04 | enh PDE=1.5248 vs TH=1.4964 (rel=1.90%) | g(th*)S^0.5=0.3093
+  Dbl-Isoth Firehose db=+1.6   (kap=0.889, th*=41.41d): g(0)=2.3335e-04, g(th*)=2.9351e-04 | enh PDE=1.2578 vs TH=1.2613 (rel=0.28%) | g(th*)S^0.5=0.2935
+
+==============================================================================
+PART 4: THEOREM 4 — NORMAL-FIELD BREAKDOWN (INVISCID & VISCO-RESISTIVE
+        ANISOTROPIC MHD) + COLLISIONLESS MAGNETOTAIL B_z-HUMP STABILITY
+==============================================================================
+[Check 4.1] Exact Normal-Field Inner-Balance Breakdown Scaling with Anisotropy A = 1 - dbeta0/2 (Sa=1e4):
+  A=0.25 | Inviscid: xi_c=1.5163e-03, xi_c*A^(1/4)*S^(3/4)=1.0722 | Viscous(Pr=20): xi_c=6.6490e-03, xi_c*A^(3/8)*Pr^(-3/8)*S^(3/4)=1.2856
+  A=0.50 | Inviscid: xi_c=1.2878e-03, xi_c*A^(1/4)*S^(3/4)=1.0829 | Viscous(Pr=20): xi_c=5.1941e-03, xi_c*A^(3/8)*Pr^(-3/8)*S^(3/4)=1.3024
+  A=1.00 | Inviscid: xi_c=1.0810e-03, xi_c*A^(1/4)*S^(3/4)=1.0810 | Viscous(Pr=20): xi_c=4.0505e-03, xi_c*A^(3/8)*Pr^(-3/8)*S^(3/4)=1.3171
+  A=2.00 | Inviscid: xi_c=8.9360e-04, xi_c*A^(1/4)*S^(3/4)=1.0627 | Viscous(Pr=20): xi_c=3.1536e-03, xi_c*A^(3/8)*Pr^(-3/8)*S^(3/4)=1.3299
+
+[Check 4.2] Collisionless Magnetotail Uniform-B_z Bounce-Averaged Lembege-Pellat Cutoff mu_c(Theta_i, L_z/d_i):
+  L_z/d_i=1.0, Theta_i=0.5 (nu=0.8229): exact mu_c=1.7832, WKB=1.5198 (curvature relaxation +17.3%)
+  L_z/d_i=1.0, Theta_i=1.0 (nu=1.0000): exact mu_c=2.1979, WKB=1.8006 (curvature relaxation +22.1%)
+  L_z/d_i=1.0, Theta_i=1.5 (nu=1.1583): exact mu_c=2.5987, WKB=2.0549 (curvature relaxation +26.5%)
+  L_z/d_i=1.0, Theta_i=2.0 (nu=1.3028): exact mu_c=2.9902, WKB=2.2898 (curvature relaxation +30.6%)
+  L_z/d_i=2.0, Theta_i=1.5 (nu=1.5616): exact mu_c=3.7545, WKB=2.7178 (curvature relaxation +38.1%)
+  L_z/d_i=2.0, Theta_i=2.0 (nu=2.0000): exact mu_c=5.2359, WKB=3.4641 (curvature relaxation +51.1%)
+
+[Check 4.3] Exact Sturm-Liouville FEM vs. Closed-Form Rayleigh-Ritz B_z-Hump Threshold (Bz0/B0=0.1, Xmax=7 L_z):
+  Theta_i=0.8 (nu=0.932):  L_h=1: FEM=1.497, RR=1.542 (1.030x)  L_h=2: FEM=0.719, RR=0.727 (1.011x)  L_h=3: FEM=0.556, RR=0.559 (1.006x)
+  Theta_i=1.0 (nu=1.000):  L_h=1: FEM=1.062, RR=1.086 (1.022x)  L_h=2: FEM=0.547, RR=0.553 (1.010x)  L_h=3: FEM=0.423, RR=0.426 (1.005x)
+  Theta_i=1.3 (nu=1.097):  L_h=1: FEM=0.626, RR=0.636 (1.017x)  L_h=2: FEM=0.339, RR=0.342 (1.008x)  L_h=3: FEM=0.262, RR=0.263 (1.004x)
+  Theta_i=1.6 (nu=1.188):  L_h=1: FEM=0.311, RR=0.314 (1.010x)  L_h=2: FEM=0.172, RR=0.173 (1.005x)  L_h=3: FEM=0.132, RR=0.133 (1.002x)
+
+==============================================================================
+PART 5: QUANTITATIVE REGIME CLASSIFICATION FOR BENCHMARK PLASMA SYSTEMS
+==============================================================================
+  MRX (Shi+ 2026, B_g=0, S=200, L/d_i=15): d_i/delta_SP = 0.94 (~1: Cassak-Shi direct Hall onset; S < S_c~1e4)
+  FLARE (Ji+ 2022, guide-field)      | stat: 2.72e-02 (Semi-Coll-IT) | dyn: a_d/L=4.78e-03, a_d/rhot=  0.5, rhot/din=  6.4, de/d_eta= 0.25 -> Direct-Kinetic
+  Tokamak Sawtooth (JET/ITER-like)   | stat: 5.96e-03 (Semi-Coll-IT) | dyn: a_d/L=1.36e-03, a_d/rhot=  0.4, rhot/din= 21.8, de/d_eta= 1.66 -> Direct-Kinetic
+  Solar Corona (Cassak+05 / Pucci)   | stat: 3.39e-05 (RMHD-IT     ) | dyn: a_d/L=7.19e-06, a_d/rhot= 71.9, rhot/din=  1.1, de/d_eta= 0.03 -> Semi-Coll-Dyn
+  Solar Corona (stronger guide B)    | stat: 3.99e-05 (Semi-Coll-IT) | dyn: a_d/L=1.00e-05, a_d/rhot= 10.0, rhot/din= 19.1, de/d_eta= 0.41 -> Semi-Coll-Dyn
+  Earth Magnetotail (guide-field)    | stat: 6.83e-03 (Coll-less-IT) | dyn: a_d/L=1.92e-03, a_d/rhot=  0.4, rhot/din= 15.5, de/d_eta=54485.49 -> Direct-Kinetic
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED CLEANLY in 52.9s!
+==============================================================================

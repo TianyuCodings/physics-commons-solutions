@@ -1,0 +1,126 @@
+==========================================================================
+PC-000777 VERIFICATION SUITE
+==========================================================================
+
+[CHECK 1] Hydrolysis rates anchored to Adamala & Szostak (2013) at 75 C
+  50 mM Mg2+ unchelated (Ea=29 kcal/mol): k(25C)=6.55e-05/h, k(75C)=0.0740/h, k(90C)=0.4180/h
+  50 mM Mg2+ + 200 mM citrate (Ea=29):    k(25C)=3.54e-06/h, k(75C)=0.0040/h, k(90C)=0.0226/h
+  50 mM Mg2+ + 200 mM citrate (Ea=20):    k(25C)=3.14e-05/h, k(75C)=0.0040/h, k(90C)=0.0132/h
+
+[CHECK 2] Theorem 1A: Closed-Form Lambert-W Minimax, g''(x*), & Direct Coupled ODE
+  Curvature identity g''(x*;chi) = 1/((1+x*)u*) max rel err (FD): 1.54e-10
+  c0=1.0000e-04 M | H_ana=1.036868e+03 (tc*=4.458e+04s) | H_ode=1.037121e+03 (tc_ode=4.455e+04s) | rel_diff=2.43e-04
+  c0=1.0000e-06 M | H_ana=1.475474e+01 (tc*=6.343e+04s) | H_ode=1.476026e+01 (tc_ode=6.337e+04s) | rel_diff=3.74e-04
+  c0=3.2588e-08 M | H_ana=6.931446e-01 (tc*=9.115e+04s) | H_ode=6.935596e-01 (tc_ode=9.102e+04s) | rel_diff=5.98e-04
+  c0=1.0000e-09 M | H_ana=3.861437e-02 (tc*=1.560e+05s) | H_ode=3.866471e-02 (tc_ode=1.557e+05s) | rel_diff=1.30e-03
+
+[CHECK 3] Theorem 1B: Strand-Symmetry Global Attraction & Asymmetric-Rate Monotonicity
+  Asymmetry rho=  1.0 -> balanced c0_max (H_eff=1) =  49.529 nM
+  Asymmetry rho=  2.0 -> balanced c0_max (H_eff=1) =  36.922 nM
+  Asymmetry rho=  5.0 -> balanced c0_max (H_eff=1) =  28.798 nM
+  Asymmetry rho= 10.0 -> balanced c0_max (H_eff=1) =  24.048 nM
+  Asymmetry rho= 50.0 -> balanced c0_max (H_eff=1) =  14.082 nM
+  Asymmetry rho=100.0 -> balanced c0_max (H_eff=1) =  10.078 nM
+
+[CHECK 4] Theorem 1C: Euler-Lotka Survival Thresholds & Rajamani-Eigen Error Catastrophe
+  Q=1.00000: H_EL(w/ daughter)=0.562399, H_noD=ln(2)=0.693147, H_cont=1.000000
+  Q_QT45    =0.06479 (mu=0.059) -> H_EL=0.06095 (9.23x tighter)
+  Q_QT45(30)=0.16132 (1/3 neutral) -> H_EL=0.14011 (4.01x tighter)
+  Q_Duzd3h  =0.03301 (mu=0.073) -> H_EL=0.03197 (17.59x tighter)
+  Q_Duzd1h  =0.01836 (mu=0.085) -> H_EL=0.01803 (31.18x tighter)
+  Q_Leu2011 =0.00014 (mu=0.179) -> H_EL=0.00014 < H_floor(c0->0)=0.00509 (c0_max=0)
+  MC Q=1 (with daughter cleavage): R0(0.9H)=1.1807 > 1, R0(H)=0.9968 ~= 1, R0(1.1H)=0.8635 < 1
+  MC Q=1 (no daughter cleavage)  : R0(0.9H)=1.1561 > 1, R0(H)=0.9959 ~= 1, R0(1.1H)=0.8725 < 1
+  MC Q_QT45 (with daughter)      : R0(0.9H)=1.1165 > 1, R0(H)=1.0003 ~= 1, R0(1.1H)=0.9027 < 1
+  Rajamani-Eigen (r=10) Leu 2011 mean (0.179)     : L_Eigen(no-stall)=12.9, L*(S=30)=22.7, L*(S=100)=28.7 nt
+  Rajamani-Eigen (r=10) Duzdevich 2021 1h (0.085) : L_Eigen(no-stall)=27.1, L*(S=30)=41.1, L*(S=100)=52.5 nt
+  Rajamani-Eigen (r=10) Duzdevich 2021 3h (0.073) : L_Eigen(no-stall)=31.5, L*(S=30)=46.5, L*(S=100)=59.3 nt
+  Rajamani-Eigen (r=10) QT45 2026 (0.059)         : L_Eigen(no-stall)=39.0, L*(S=30)=55.2, L*(S=100)=70.2 nt
+
+[CHECK 5] Theorem 2A: Manning-Donnan Inversion, CRS (2004) Calibration, & Divalent/Freshwater Checks
+  Max relative algebraic residual across 720 (Delta, c_s, alpha) triples: 4.39e-16
+  CRS (2004) check (impermeable buffer c_s=0, phi=0.30): R=50nm, L=76, sigma=5.0 mN/m -> c_nt=257.6 mM
+  Exp 260 mM tRNA maps to sigma=5.046 mN/m (~50% of ~10 mN/m lysis); k_B T / a_0 = 11.76 mN/m
+  Donnan screening boost at R=5um, L=45, c_s=0.2M: c_tot=11.13 uM -> 155.83 uM (14.00x; max 1+phi*L=14.5x)
+  Mixed-ion & phi check (R=5um, L=45, sigma=1 mN/m):
+    Freshwater 1mM NaCl (phi=0.30 / 0.50):    c_tot =  50.10 /  32.43 uM (4.50x vs salt-free)
+    Zero-NaCl + 50mM MgCl2 (phi=0.30 / 0.15): c_tot = 154.17 / 159.43 uM
+    0.2M NaCl dsRNA (phi=0.12):               c_tot = 160.42 uM (> ssRNA 155.83 uM)
+    Seawater 0.5M NaCl vs +50mM Mg2+(phi=0.15): 159.05 -> 160.90 uM
+    Carbonate lake 1.0M NaCl (phi=0.30):      c_tot = 160.19 uM (14.39x vs salt-free)
+
+[CHECK 6] Theorem 2B: Clonal Full-Length (L=45) Osmotic No-Go & Parameter Sensitivity
+  Citrate 2-MI (0.67/h), 90C, c_s=0.2M                | c0_max=    5.615 nM | R_crit=  71.8402 mm | H(50nm)=1.24e+05
+  Citrate 2-MI (0.67/h), 75C [direct], c_s=0.2M       | c0_max=   31.717 nM | R_crit=  12.7183 mm | H(50nm)=2.42e+04
+  Citrate 2-AI (3.015/h), 90C, c_s=0.2M [BENCHMARK]   | c0_max=   32.588 nM | R_crit=  12.3784 mm | H(50nm)=2.75e+04
+  Citrate 2-AI (3.015/h), 75C [direct], c_s=0.2M      | c0_max=  184.074 nM | R_crit=   2.1913 mm | H(50nm)=5.38e+03
+  Citrate 2-AI, 90C, H_EL(Q=1)=0.562, c_s=0.2M        | c0_max=   25.631 nM | R_crit=  15.7386 mm | H(50nm)=2.75e+04
+  Citrate 2-AI, 90C, c_s=0.0M [salt-free]             | c0_max=   32.588 nM | R_crit=   0.8537 mm | H(50nm)=5.19e+03
+  Citrate 2-AI, 75C [direct], c_s=0.0M [salt-free]    | c0_max=  184.074 nM | R_crit=   0.1511 mm | H(50nm)=1.02e+03
+  Freshwater 1mM NaCl (phi=0.50), 90C, 2-AI           | c0_max=   32.588 nM | R_crit=  12.2773 mm | H(50nm)=3.65e+03
+  Freshwater 1mM NaCl (phi=0.50), 75C [direct]        | c0_max=  184.074 nM | R_crit=   2.0939 mm | H(50nm)=7.22e+02
+  Citrate 2-AI, 90C, Ea=20 kcal/mol, c_s=0.2M         | c0_max=   37.303 nM | R_crit=  10.8138 mm | H(50nm)=1.88e+04
+  Low tension sigma=0.1 mN/m, 90C, c_s=0.2M           | c0_max=   32.588 nM | R_crit=   1.2378 mm | H(50nm)=5.81e+03
+  Low tension sigma=0.1 mN/m, 75C [direct], 0.2M      | c0_max=  184.074 nM | R_crit=   0.2191 mm | H(50nm)=1.14e+03
+  Folded-RNA k_ann=1e5 (10x slower), 90C, 0.2M        | c0_max=  325.881 nM | R_crit=   1.2377 mm | H(50nm)=3.14e+03
+  Typical k_ann=1e7 (Todisco 2024), 90C, 0.2M         | c0_max=    3.259 nM | R_crit= 123.7858 mm | H(50nm)=2.45e+05
+  Citrate 2-AI + QT45 errors (mu=0.059), 90C, 0.2M    | c0_max=    1.800 nM | R_crit= 224.1053 mm | H(50nm)=2.75e+04
+  Citrate 2-AI + Duzd 3h (mu=0.073), 90C, 0.2M        | c0_max=    0.778 nM | R_crit= 518.6465 mm | H(50nm)=2.75e+04
+  Citrate 2-AI + Duzd 1h (mu=0.085), 90C, 0.2M        | c0_max=    0.348 nM | R_crit=1158.1064 mm | H(50nm)=2.75e+04
+  Unchelated seawater 2-AI (6.3/h), 90C, 0.5M NaCl    | c0_max=    2.462 nM | R_crit= 163.8260 mm | H(50nm)=3.27e+05
+  Seawater + 50mM Mg2+ mixed Donnan (phi=0.15), 90C   | c0_max=    2.462 nM | R_crit= 163.8261 mm | H(50nm)=4.73e+05
+  Unchelated seawater 2-AI (6.3/h), 75C [direct]      | c0_max=   13.908 nM | R_crit=  29.0035 mm | H(50nm)=6.38e+04
+  Extreme 5-way opt (26/h, 75C, b=0.01, 1s), 0.2M     | c0_max=26058.983 nM | R_crit=   0.0153 mm | H(50nm)=6.23e+01
+  Extreme 5-way opt + QT45 errors (mu=0.059), 0.2M    | c0_max= 1797.250 nM | R_crit=   0.2243 mm | H(50nm)=6.23e+01
+  Citrate chelation net expansion of c0_max vs unchelated 2-AI: 13.23x
+
+[CHECK 7] Theorem 3: Loophole Audit (Diversity, Non-Thermal, Viscosity, Coacervates)
+  (3A) Sequence Diversity M_req vs. Physical Packing Limit M_max_pack (Benchmark c_s=0.2M):
+    Packing crossover R_pack_crit = R_min_quant = 0.2300 um (independent of c_osm)
+    R= 0.05 um | N_tot=      2059.6 | M_pack=     1029.8 | M_req= 100216.8 | fits=False | f_osm=9.98e-06
+    R= 0.10 um | N_tot=     10480.4 | M_pack=     5240.2 | M_req=  63745.4 | fits=False | f_osm=1.57e-05
+    R= 0.20 um | N_tot=     51509.9 | M_pack=    25754.9 | M_req=  39162.6 | fits=False | f_osm=2.55e-05
+    R= 0.50 um | N_tot=    395711.2 | M_pack=   197855.6 | M_req=  19254.8 | fits=True  | f_osm=5.19e-05
+    R= 5.00 um | N_tot=  49134986.6 | M_pack= 24567493.3 | M_req=   2390.8 | fits=True  | f_osm=4.18e-04
+    R=50.00 um | N_tot=5069356197.0 | M_pack=2534678098.5 | M_req=    246.7 | fits=True  | f_osm=4.05e-03
+  (3B) Non-Thermal / Zero-Thermal-Penalty Denaturation (k_hyd_h = k_hyd_c):
+    tau_h=10.0s -> c0_max= 207.90 uM | R_crit(0M)=0.134 um | R_crit(0.2M)=1.772 um | T_rep=9424.2 h (1.08 yr)
+    tau_h= 1.0s -> c0_max=2079.04 uM | R_crit(0M)=0.013 um | R_crit(0.2M)=0.100 um | T_rep=9424.2 h (1.08 yr)
+  (3C) Viscous-Solvent Reannealing Slowdown Factor Gamma_min = c0(R)/c0_max (Benchmark c_s=0.2M):
+    R= 0.05 um | c0=3.27e-03 M -> Gamma_min = 1.00e+05x (num=1.00e+05x)
+    R= 0.50 um | c0=6.27e-04 M -> Gamma_min = 1.93e+04x (num=1.93e+04x)
+    R= 5.00 um | c0=7.79e-05 M -> Gamma_min = 2.39e+03x (num=2.39e+03x)
+    R=50.00 um | c0=8.04e-06 M -> Gamma_min = 2.47e+02x (num=2.47e+02x)
+  (3D) Phase-Separated Coacervate Dense-Phase RNA Check (L=45, Citrate 2-AI 3.015/h, 90C):
+    c_nt=  1.0 mM -> c0=  11.11 uM | H_min=  134.4 >> ln(2) | Gamma_min/M_req=  341.0x
+    c_nt= 10.0 mM -> c0= 111.11 uM | H_min= 1144.2 >> ln(2) | Gamma_min/M_req= 3409.6x
+    c_nt=100.0 mM -> c0=1111.11 uM | H_min= 9948.7 >> ln(2) | Gamma_min/M_req=34095.6x
+
+[CHECK 8] Theorem 4A: Non-Osmotic / Catalytic Coupling Window (Quantization Floor)
+  Citrate 2-MI (0.67/h), 90C     | R_min(1/8dup)=0.413/0.827um | R_N1(1/8dup)=3.88/7.75um | R_weak(1/8dup)=4.58/9.15um
+     at R=5um: 1dup -> H=1.375e-02, T_rep=101.0h (single-cycle); 8dup -> H=2.085e-02, T_rep=278.7h (multi-cycle)
+  Citrate 2-AI (3.015/h), 90C    | R_min(1/8dup)=0.230/0.460um | R_N1(1/8dup)=1.95/3.90um | R_weak(1/8dup)=2.77/5.54um
+     at R=5um: 1dup -> H=5.108e-03, T_rep=16.3h (single-cycle); 8dup -> H=5.351e-03, T_rep=31.8h (single-cycle)
+     50nm single-duplex (zero-osmotic) check: c0=3.17 uM -> H_min=42.35 >> ln(2)
+  Citrate 2-AI (3.015/h), 75C    | R_min(1/8dup)=0.129/0.258um | R_N1(1/8dup)=2.43/4.86um | R_weak(1/8dup)=2.77/5.54um
+     at R=5um: 1dup -> H=2.836e-03, T_rep=16.3h (single-cycle); 8dup -> H=3.078e-03, T_rep=31.8h (single-cycle)
+  Unchelated 2-AI (6.3/h), 90C   | R_min(1/8dup)=0.544/1.088um | R_N1(1/8dup)=1.42/2.85um | R_weak(1/8dup)=2.17/4.34um
+     at R=5um: 1dup -> H=7.177e-02, T_rep=7.4h (single-cycle); 8dup -> H=7.252e-02, T_rep=10.1h (single-cycle)
+
+[CHECK 9] Theorem 4B: VCG Osmotic Corridor & Galton-Watson Stochastic Assortment
+  Assortment M_r= 1: k_min=1.000 -> k>=2 (N>=4 strands) | E[viable]=1.5000 (MC=1.4974) | P_both=0.5000
+  Assortment M_r= 9: k_min=3.754 -> k>=4 (N>=72 strands) | E[viable]=1.1188 (MC=1.1240) | P_both=0.3007
+  Assortment M_r=45: k_min=6.032 -> k>=7 (N>=630 strands) | E[viable]=1.4052 (MC=1.4063) | P_both=0.4923
+  VCG l= 8 nt (T_hot=  55C, M_eff=11.2) | R_crit=   0.28 um (T_rep@Rcrit= 24464.8h) | @5um: c_tot=161.2 uM, H=5.193e-02, T_rep=  2352.9h
+  VCG l=10 nt (T_hot=  62C, M_eff= 9.0) | R_crit=   1.50 um (T_rep@Rcrit= 19694.2h) | @5um: c_tot=161.1 uM, H=2.336e-01, T_rep=  7352.7h
+  VCG l=12 nt (T_hot=  68C, M_eff= 7.5) | R_crit=   5.91 um (T_rep@Rcrit= 16647.0h) | @5um: c_tot=160.9 uM, H=8.065e-01, T_rep= 19100.9h
+  VCG l=15 nt (T_hot=  76C, M_eff= 6.0) | R_crit=  32.96 um (T_rep@Rcrit= 13653.2h) | @5um: c_tot=160.7 uM, H=3.840e+00, T_rep= 64837.9h
+  VCG l=20 nt (T_hot=  84C, M_eff= 4.5) | R_crit= 216.85 um (T_rep@Rcrit= 10670.8h) | @5um: c_tot=160.2 uM, H=2.137e+01, T_rep=242860.0h
+  VCG blocking-width sensitivity at l=10 nt (T_hot=62C):
+    kappa= 1.0 (M_eff=45.0) | R_crit= 0.29 um | @5um: H=5.565e-02, T_rep= 2041.1h
+    kappa= 5.0 (M_eff= 9.0) | R_crit= 1.50 um | @5um: H=2.336e-01, T_rep= 7352.7h
+    kappa=10.0 (M_eff= 4.5) | R_crit= 3.00 um | @5um: H=4.367e-01, T_rep=12943.6h
+
+  Clonal 8-duplex dual-daughter inheritance P_both(1, 8) = 0.99219 (99.22%)
+
+ALL ASSERTIONS PASSED in 19.04 s.

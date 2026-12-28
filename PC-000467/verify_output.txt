@@ -1,0 +1,106 @@
+=========================================================================
+PC-000467 VERIFICATION SUITE: INTRINSIC BULK A->B NUCLEATION IN 3He
+=========================================================================
+
+[Suite 1] Bulk A-phase 18x18 Hessian, Volovik flat valley & global minima search
+  PASS: All 18 Hessian eigenvalues match closed form across 54 (P,T) pts (max err 4.00e-10);
+        min soft-mode eigenvalue at T=0.01 Tc: 0.000947 > 0 (NO bulk spinodal).
+  PASS: Exact Volovik valley formula beta(theta) verified to 1.11e-15 (identically flat at weak coupling).
+  Multi-start (P=22.0, T/Tc=0.5): 120 starts -> B:58, A:62, other:0
+  Multi-start (P=34.0, T/Tc=0.3): 120 starts -> B:72, A:48, other:0
+  Multi-start (P=34.0, T/Tc=0.6): 120 starts -> B:44, A:76, other:0
+  PASS: Zero third local minima ('A' subphases) in 360 random 18-component starts.
+
+[Suite 2] Weak-coupling (beta_45=0, V_bar=0) two-scale bounce floor & 18-comp Hessian
+  d=3 N= 250 Rmax=178.2: E=    9.148956, vir=2.09e-03, res18=5.23e-15
+  d=3 N= 400 Rmax=150.0: E=    9.161540, vir=6.03e-04, res18=1.84e-14
+  d=3 N= 600 Rmax=250.0: E=    9.161518, vir=6.31e-04, res18=1.30e-14
+  d=3 N=1000 Rmax=450.0: E=    9.161796, vir=6.17e-04, res18=1.35e-13
+  PASS d=3: converged E=9.161796 (conv 3.04e-05), tail slope=-0.999912 (theory -1.0)
+  d=4 N= 250 Rmax= 72.3: E=  312.653982, vir=3.07e-04, res18=5.24e-14
+  d=4 N= 400 Rmax=150.0: E=  312.604530, vir=3.79e-04, res18=3.55e-14
+  d=4 N= 600 Rmax=250.0: E=  312.606813, vir=3.84e-04, res18=3.56e-14
+  d=4 N=1000 Rmax=450.0: E=  312.628259, vir=3.66e-04, res18=3.09e-14
+  PASS d=4: converged E=312.628259 (conv 6.86e-05), tail slope=-1.999995 (theory -2.0)
+  PASS: Full 18-component radial Hessian (1440x1440) has EXACTLY 1 negative eigenvalue (-0.077117),
+        2 symmetry zero modes (5.97e-12, 6.00e-12), and 1437 strictly positive eigenvalues (>= 0.000350).
+  PASS Angular stability [Weak coupling, d=3, N=480 (8640x8640)]:
+        l=0: index-1 (-0.07773), 2 zeros (6.00e-12), next=1.605e-04;
+        l=1 (Cholesky SPD): trans mode=2.559e-05 (ov(A')=0.999957, O(1/N^2) ratio=3.99), next=6.831e-04;
+        l=2 (Cholesky SPD => ALL l>=2 SPD): min=1.401e-03 > 0.
+  PASS Angular stability [Weak coupling, d=4, N=480 (8640x8640)]:
+        l=0: index-1 (-0.03463), 2 zeros (6.00e-12), next=3.959e-04;
+        l=1 (Cholesky SPD): trans mode=1.737e-05 (ov(A')=0.999996, O(1/N^2) ratio=4.03), next=1.019e-03;
+        l=2 (Cholesky SPD => ALL l>=2 SPD): min=1.831e-03 > 0.
+  PASS Angular stability [34 bar, 0.30 Tc, d=3, N=300 (5400x5400)]:
+        l=0: index-1 (-0.01368), 2 zeros (5.54e-12), next=1.706e-04;
+        l=1 (Cholesky SPD): trans mode=3.821e-05 (ov(A')=0.999988), next=6.816e-04;
+        l=2 (Cholesky SPD => ALL l>=2 SPD): min=1.402e-03 > 0.
+
+[Suite 3] (P, T) bounds, non-thin-wall/thin-wall ratios, Tian eta(p), BCS T=0 & scales
+  Gi(0 bar) = 2960.19, Gi(34 bar) = 158.92; tau0_wc / (3 hbar^2 beta_B^wc) = 1.000000000000; S_pref = 1.970320
+  P=34 bar T_AB/Tc=0.7599: exact K=1 planar tension sigma_iso1/|f_B| = 0.883577
+  P=34 bar RWS (eta=1) exact 18-component bounces vs thin-wall:
+    t=0.00: E3_ex=   9.16 (ex/TW=0.1468), S4_ex=  312.63 (ex/TW=0.1188), S4_hb(LB)=9.7889e+04
+    t=0.10: E3_kT(LB)=3.1459e+05 (ex/TW=0.3149), S4_hb(LB,sc)=2.5645e+05 (ex/TW=0.2307), res18=9.4e-14
+    t=0.20: E3_kT(LB)=2.4982e+05 (ex/TW=0.4086), S4_hb(LB,sc)=5.0312e+05 (ex/TW=0.3149), res18=2.5e-13
+    t=0.30: E3_kT(LB)=2.6173e+05 (ex/TW=0.4975), S4_hb(LB,sc)=1.0114e+06 (ex/TW=0.4023), res18=1.3e-13
+    t=0.50: E3_kT(LB)=4.9058e+05 (ex/TW=0.6872), S4_hb(LB,sc)=6.3057e+06 (ex/TW=0.6097), res18=1.0e-13
+    t=0.60: E3_kT(LB)=1.0255e+06 (ex/TW=0.7958), S4_hb(LB,sc)=2.7868e+07 (ex/TW=0.7385), res18=3.9e-14
+    t=0.70: E3_kT(LB)=5.6956e+06 (ex/TW=0.9179), S4_hb(LB,sc)=5.3763e+08 (ex/TW=0.8919), res18=4.3e-15
+  Pressure scan at t=0.20 (3D thermal LB) and T->0 (4D quantum LB):
+    P= 0.0 bar (Gi=2960.19): E3/kT(t=0.20, LB)=1.6558e+06, S4/hb(T->0, LB)=1.8234e+06
+    P=10.0 bar (Gi= 521.09): E3/kT(t=0.20, LB)=4.7566e+05, S4/hb(T->0, LB)=3.2098e+05
+    P=20.0 bar (Gi= 266.58): E3/kT(t=0.20, LB)=3.2144e+05, S4/hb(T->0, LB)=1.6421e+05
+    P=22.0 bar (Gi= 241.57): E3/kT(t=0.20, LB)=3.0446e+05, S4/hb(T->0, LB)=1.4880e+05
+    P=24.0 bar (Gi= 220.58): E3/kT(t=0.20, LB)=2.8991e+05, S4/hb(T->0, LB)=1.3587e+05
+    P=28.0 bar (Gi= 187.40): E3/kT(t=0.20, LB)=2.6601e+05, S4/hb(T->0, LB)=1.1543e+05
+    P=34.0 bar (Gi= 158.92): E3/kT(t=0.20, LB)=2.4974e+05, S4/hb(T->0, LB)=9.7889e+04
+  PASS Magnetic field (P=34 bar, t=0.30, gz(200mT)/|a|=0.0241): E3(0,50,100,150,200 mT) = 68.97, 69.79, 72.22, 76.59, 83.48 (+21.0% at 200 mT).
+  PASS: Global 3D thermal LB (RWS, P=34 bar, t=0.20) = 2.4982e+05;
+        Global 4D quantum LB (T->0, P=34 bar) = 9.7889e+04 (stretched-O4 UB = 2.1062e+05).
+  Tian eta(24 bar)=1.421, t=0.20: E3_kT(LB)=1.8733e+05
+  Tian eta(34 bar)=1.082, t=0.20: E3_kT(LB)=2.1990e+05
+  Crossover P= 0.0 bar: T*/Tc = 0.1329 (T* = 0.123 mK)
+  Crossover P=22.0 bar: T*/Tc = 0.1220 (T* = 0.280 mK)
+  Crossover P=34.0 bar: T*/Tc = 0.1184 (T* = 0.294 mK)
+  PASS: Exact T=0 BCS ratio f_A/f_B = e^(5/3)/6 = 0.882415 (Delta_max,A/Delta_B = (1/2)e^(5/6) = 1.150488; df/|fB| = 0.11758 < GL 0.16667).
+
+[Suite 4] 1D anisotropic wall tension & 2D axisymmetric (rho, z) bounce
+  18-comp 1D planar wall theta=0 (n||l=z)        : sigma/|f_B| = 1.04679
+  18-comp 1D planar wall theta=90, phi=0 (n||x)  : sigma/|f_B| = 0.89439
+  18-comp 1D planar wall theta=90, phi=90 (n||y) : sigma/|f_B| = 1.18384
+  PASS 2D Weak coupling (T->0): 35x35=15.5371, 50x50=15.4426 (conv 6.12e-03), E2D/E53=0.7834, halo_rho/z=0.629 (sandwich 9.16 < 15.44 < 19.71)
+  PASS 2D P=34 bar, T=0.30 Tc: 35x35=135.4477, 50x50=135.5382 (conv 6.68e-04), E2D/E53=0.9120, halo_rho/z=0.947 (sandwich 69.07 < 135.54 < 148.62)
+
+[Suite 5] Multi-component TDGL virial no-go, Dirichlet Pohozaev, K_Gamma & Tye-Wohns
+  PASS 1+1D anisotropic virial (Gamma=0.00, gz=0.05, gD=0.02): rel_err=6.31e-05
+  PASS 1+1D anisotropic virial (Gamma=0.25, gz=0.05, gD=0.02): rel_err=6.78e-05
+  PASS 3+1D radial 18-component virial (d=3): rel_err=6.66e-06
+  PASS 1+1D Dirichlet-box Pohozaev sign check: rel_err=4.78e-05
+  K_Gamma bound P= 0.0 bar: L_min=42.31 um (no-log 319.5 um), f_max=0.36 MHz
+  K_Gamma bound P=22.0 bar: L_min=3.74 um (no-log 23.6 um), f_max=2.60 MHz
+  K_Gamma bound P=34.0 bar: L_min=2.48 um (no-log 15.1 um), f_max=3.36 MHz
+  PASS: Tye-Wohns phase average <P(W)> = 4/(Th^2 + Ph^2 + Th^-2 + Ph^-2) verified to < 1e-13.
+
+[Suite 6] Q-ball stabilizer algebra, dipole breaking & non-thin-wall barrier elevation
+  PASS: dim(h_A) = 2 (5 NG modes + 2 unbroken generators S_d, L_l+N).
+  PASS: Dipole variation over Q-ball cycle on 100 Leggett-min B orientations >= 4.500 (T1), 4.500 (T2)
+        (matches exact max(9/2, 25/2 n_k^4) to 1.42e-04); sole S_d-invariant theta=pi family is dipole max (curv=-12.00).
+  PASS: Dipole-locked T_dip = S_z+L_z+N preserves f_dipole (<1e-13), broken by H perp d on wall (delta_fz=0.5000),
+        and decays as Q(t)=Q(0)exp(-gamma*t/tau0) under fermionic damping (rel err 1.19e-13).
+  Non-thin-wall Q-ball w^2=0.0000: Q=   0.00, E_phys/E0=1.00000, res18=1.13e-14
+  Non-thin-wall Q-ball w^2=0.0050: Q= 181.85, E_phys/E0=1.08585, res18=4.00e-12
+  Non-thin-wall Q-ball w^2=0.0100: Q= 223.23, E_phys/E0=1.13614, res18=7.64e-15
+  Non-thin-wall Q-ball w^2=0.0135: Q= 235.93, E_phys/E0=1.15589, res18=8.64e-15
+  PASS: Exact non-thin-wall E_phys(Q) strictly > E_c(0), peaking at 1.15589 (thin-wall 125/108=1.15741).
+
+[Suite 7] Physical-regime R_A dipole-soliton collisions in 1+1D 18-comp TDGL
+  P=34 bar (0.3 Tc): xi(T)=12.22 nm, xi_D/xi(T)=818.5, sigma_D/sigma_AB~1.73e-02
+    c_T=14.41 m/s, v_Landau=6.44 cm/s (v_L/c_T=4.4714e-03), 3D boost floor gamma_crit > 38.6
+  PASS xi_D=30 xi(T): ZERO B-nucleation across v/c_sol in [0.005, 0.98] (gamma_L up to 5.03).
+  PASS xi_D=60 xi(T): ZERO B-nucleation across v/c_sol in [0.005, 0.98] (gamma_L up to 5.03).
+
+=========================================================================
+ALL 7 VERIFICATION SUITES PASSED in 148.9 s.
+=========================================================================

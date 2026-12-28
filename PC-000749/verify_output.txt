@@ -1,0 +1,135 @@
+==============================================================================
+VERIFICATION SUITE FOR PC-000749 (L-H TRANSITION TRIGGER & POWER THRESHOLD)
+==============================================================================
+
+[PART 1] Theorem 1: Exact Free-Energy-Stress Conservation Identity (chiral g, h)
+  Pure RDW        : LHS=+0.018833, RHS=+0.018837, edge=1.7e-05 | rel_err(400/800/1600)=1.42e-03/3.70e-04/9.99e-05 (ratios 3.83, 3.70)
+  Mixed           : LHS=+0.017160, RHS=+0.017160, edge=9.9e-05 | rel_err(400/800/1600)=8.47e-05/2.12e-05/5.29e-06 (ratios 4.00, 4.00)
+  Pure IDW (nu=0) : LHS=+0.016242, RHS=+0.016241, edge=2.0e-04 | rel_err(400/800/1600)=7.33e-05/1.83e-05/4.58e-06 (ratios 4.00, 4.00)
+
+[PART 2] Theorem 2: Exact Conjugation Symmetry & Missing 5th Condition
+  Pi(-1,+0.3) vs Pi(+1,-0.3) [Pure RDW       ]: +0.5990660633 vs +0.5990660633, |diff|=1.11e-16
+  Pi(-1,+0.3) vs Pi(+1,-0.3) [Mixed          ]: +0.5428762843 vs +0.5428762843, |diff|=0.00e+00
+  Pi(-1,+0.3) vs Pi(+1,-0.3) [Pure IDW (nu=0)]: +0.5044645733 vs +0.5044645733, |diff|=1.11e-16
+  Up-down symmetric metric: -sT*Pi(fav)=-0.3490409523, -sT*Pi(unf)=-0.3490409523, |diff|=1.11e-16
+  Radial E_r-well asymmetry scan (ky=0.25, beta_A=10, |Om_+|=0.30, |Om_-|=0.30/r_om):
+    Symmetric well (w+=0.50, r_om=1.0)    : bnu*(fav)=0.27280, bnu*(unf)=0.27280, A_nu=1.0000
+    Inner-dom well (w+=0.35, r_om=1.0)    : bnu*(fav)=0.38648, bnu*(unf)=0.19690, A_nu=0.5095
+    Outer-dom well (w+=0.65, r_om=1.0)    : bnu*(fav)=0.19690, bnu*(unf)=0.38648, A_nu=1.9628
+    Frei-2026 shear (w+=0.50, r_om=1.6)   : bnu*(fav)=0.17569, bnu*(unf)=0.16479, A_nu=0.9380
+    Frei-2026 + outer I (w+=0.65, 1.6)    : bnu*(fav)=0.14794, bnu*(unf)=0.26096, A_nu=1.7640
+    Outer-dom + shear (w+=0.70, 1.6)      : bnu*(fav)=0.13951, bnu*(unf)=0.30823, A_nu=2.2093
+    Outer layer only (w+=1.00, r_om=1.0)  : bnu*(fav)=0.09616, bnu*(unf)=1.11049, A_nu=11.5489
+
+[PART 3] Theorem 3: Exact Floquet Isospectrality (4th-order skew FD, chiral g & h)
+  Pure IDW (nu=0)   : gam_f=+0.278232, gam_u=+0.278232, |dg|=1.11e-16, max_j|lam_f-conj(lam_u)|=1.74e-12
+  Pure RDW (mu=0)   : gam_f=+0.162806, gam_u=+0.162806, |dg|=1.39e-16, max_j|lam_f-conj(lam_u)|=9.80e-14
+  Mixed (bnu=bmu)   : gam_f=+0.218470, gam_u=+0.218470, |dg|=8.33e-17, max_j|lam_f-conj(lam_u)|=5.97e-13
+  Mixed + chiral h  : gam_f=+0.208884, gam_u=+0.208884, |dg|=0.00e+00, max_j|lam_f-conj(lam_u)|=5.72e-13
+  Floquet eigenvector -sT*Pi (bnu=0.05, sym metric):   fav=+0.053691, unf=+0.053691, |diff|=9.85e-16, edge=3.5e-06
+  Floquet eigenvector -sT*Pi (bnu=0.05, chiral LSN):   fav=+0.049755, unf=+0.049048, |diff|=7.08e-04, edge=3.0e-05
+
+[PART 4] Theorem 4: Exact Collisionless IDW Instability (beta_mu < 1) & Condition (iv)
+  Exact algebraic identity verified: (s^2+18as-27a^2)^2 - 64as^3 == (a-s)(9a-s)^3
+    nu=0 local cubic at beta_mu=0.01: max gamma = 0.402549
+    nu=0 local cubic at beta_mu=0.06: max gamma = 0.351982
+    nu=0 local cubic at beta_mu=0.50: max gamma = 0.154212
+    nu=0 local cubic at beta_mu=0.99: max gamma = 0.016551
+    nu=0 local cubic at beta_mu=1.00: max gamma = 0.000000
+    nu=0 local cubic at beta_mu=1.50: max gamma = 0.000000
+  Two-sided T-sym (nu=0): Pi(-1,+0.3)=+0.2586226464, |Pi(-1,+)-Pi(+1,+)|=0.00e+00, |Pi(-1,+)-Pi(-1,-)|=5.55e-17
+  Causal smooth nu -> 0+ limit (w+=0.65, r_om=1.6, beta_mu=0.10, ky=0.25):
+    beta_nu=   0.2: M(fav)=-0.151986, M(unf)=-0.249216, diff=+0.097230
+    beta_nu=   1.0: M(fav)=-0.087961, M(unf)=-0.187665, diff=+0.099704
+    beta_nu=  10.0: M(fav)=-0.071050, M(unf)=-0.171018, diff=+0.099968
+    beta_nu= 100.0: M(fav)=-0.069313, M(unf)=-0.169295, diff=+0.099982
+    beta_nu=   inf: M(fav)=-0.069119, M(unf)=-0.169103, diff=+0.099983
+
+[PART 5] Converged Unified Mixed RDW-IDW Surface (w+=0.70, r_om=1.6, ky=0.25)
+  Convergence (N=128, nst=320, thmax=6pi): b*(fav)=0.244408, b*(unf)=0.489611, A(1)=2.00325
+  Convergence (N=192, nst=500, thmax=8pi): b*(fav)=0.244271, b*(unf)=0.489486, A(1)=2.00387
+  Convergence (N=256, nst=700, thmax=8pi): b*(fav)=0.244179, b*(unf)=0.489263, A(1)=2.00371
+  Pure RDW (mu_hat=0):   bnu*(fav)=0.13951, bnu*(unf)=0.30822, A_nu=2.2093
+  Pure IDW (mu_hat=inf): bmu*(fav)=0.12946, bmu*(unf)=0.23423, A_mu=1.8093
+   mu_hat |    bnu_f    bmu_f    p_f |    bnu_u    bmu_u    p_u | A(mu_hat)
+     0.05 |  0.14368  2.87365  1.109 |  0.31471  6.29425  1.140 |    2.1903
+     0.20 |  0.15710  0.78550  1.144 |  0.33677  1.68387  1.174 |    2.1437
+     0.50 |  0.18754  0.37509  1.161 |  0.38922  0.77845  1.184 |    2.0754
+     1.00 |  0.24441  0.24441  1.160 |  0.48961  0.48961  1.177 |    2.0032
+     2.00 |  0.36678  0.18339  1.148 |  0.70866  0.35433  1.159 |    1.9321
+     5.00 |  0.74894  0.14979  1.124 |  1.39794  0.27959  1.130 |    1.8666
+    20.00 |  2.68684  0.13434  1.091 |  4.90287  0.24514  1.093 |    1.8248
+  Closed-form L_p continuous U-curve minimum verification (p=1.16):
+    Conduction-limited  : rho=0.857143, P_min/P_cross=2.629661, n_min/n_cross=1.249235, P_min/P_nu(n_min)=2.0817 | |u-u_num|=4.44e-16, |du/dx|=2.22e-10
+    Sheath-limited      : rho=0.448980, P_min/P_cross=2.201851, n_min/n_cross=0.736080, P_min/P_nu(n_min)=3.0375 | |u-u_num|=4.44e-16, |du/dx|=2.22e-10
+  Unfav/Fav shift at A_nu=2.2093, causal A_mu=1.8093 (vs De Lucca A_mu=1):
+    Conduction: n_min ratio = 1.258 (causal) vs 0.768 (A_mu=1); P_min ratio = 3.044 vs 1.812
+    Sheath:     n_min ratio = 1.096 (causal) vs 0.616 (A_mu=1); P_min ratio = 2.634 vs 1.438
+
+[PART 6] Exact Rational Derivations, SI Dimensions, Closure Bound & Invariants
+  P_mu' (corrected):        bmu*^7/4, R^1, B^5/2, Ip^1/2, n^-3/4, M^-2, Z^1/4, e^-1/2, mu0^-5/4, me^7/4, mh^-2
+  De Lucca Eq.(9) n_min:    bnu*^1/2, a^-2/3, B^1, Ip^1/3, M^-2/3, Zeff^-1/3, Lam^-1/3, e^-4/3, eps0^2/3, mu0^-1/3, me^2/3, mh^-2/3
+  Exact Cond n_cross:       bnu*^-1/3, bmu*^5/6, a^-2/3, B^1, Ip^1/3, M^-2/3, Zeff^-1/3, Lam^-1/3, e^-4/3, eps0^2/3, mu0^-1/3, me^2/3, mh^-2/3
+  Exact Cond P_cross:       bnu*^3/4, bmu*^7/8, a^1/2, R^1, B^7/4, Ip^1/4, M^-5/4, Zeff^1/4, Lam^1/4, e^1/2, eps0^-1/2, mu0^-1, me^1, mh^-5/4
+  Exact Sheath n_cross':    bnu*^-11/18, bmu*^35/36, a^-2/3, B^1, Ip^1/3, M^-29/36, Zeff^-1/3, Z^5/36, Lam^-1/3, e^-4/3, eps0^2/3, mu0^-1/3, me^29/36, mh^-29/36
+  Exact Sheath P_cross':    bnu*^11/24, bmu*^49/48, a^1/2, R^1, B^7/4, Ip^1/4, M^-67/48, Zeff^1/4, Z^7/48, Lam^1/4, e^1/2, eps0^-1/2, mu0^-1, me^55/48, mh^-67/48
+  All 9 SI dimensional checks: PASS
+  Cold-ion fluid pure-RDW isotope exponents (conduction-limited SOL):
+    Nonlocal DW     : M^(-11/20) = M^(-0.5500)
+    Nonlocal RBM    : M^(-39/70) = M^(-0.5571)
+    Isotropic RBM   : M^(-1/2) = M^(-0.5000)
+    Gyro-Bohm DW    : M^(-7/15) = M^(-0.4667)
+  Universal affine exponent invariants (for ANY mixed surface F(beta_nu, beta_mu)=0):
+    Conduction (en - 3/2 eM):   exact = 15/8 = 1.8750 vs TC-26(Bt)    = 2.542 +- 0.057 (11.8 sigma)
+    Sheath     (en - 36/29 eM): exact = 201/116 = 1.7328 vs TC-26(Bt) = 2.290 +- 0.050 (11.2 sigma)
+    Universal  (en + 3 eIp):    exact = 3/4 = 0.7500 vs TC-26(Bt,Ip) = 1.919 +- 0.064 (18.1 sigma)
+
+[PART 7] Delabie et al. (2026) Nucl. Fusion 66, 036016 Table 1 Benchmark & ITER/SPARC
+
+  --- D_VT = 1.93 (15 resolved rows, range midpoints) ---
+    Ryter (2014) Eq.(3) [published]          | n: logRMSE=0.1846 rel=0.1833 R2=0.8316
+    De Lucca Eqs.(9)-(10) [pub K_n, K_P]     | n: logRMSE=0.1580 rel=0.1757 R2=0.8766 | P: logRMSE=0.2309 rel=0.2473 R2=0.8313
+    De Lucca Eqs.(9)-(10) [1-param refit]    | n: logRMSE=0.1580 rel=0.1752 R2=0.8767 | P: logRMSE=0.2309 rel=0.2479 R2=0.8313
+    De Lucca mu_hat=1 w/ D^(+5/11) [1-c]     | n: logRMSE=0.2477 rel=0.3175 R2=0.6970 | P: logRMSE=0.3724 rel=0.4675 R2=0.5612
+    Consistent Cond P_nu=P_mu [1-param]      | n: logRMSE=0.1104 rel=0.1126 R2=0.9398 | P: logRMSE=0.2561 rel=0.2617 R2=0.7924
+    Consistent Sheath P_nu=P_mu' [1-param]   | n: logRMSE=0.1086 rel=0.1111 R2=0.9418 | P: logRMSE=0.2167 rel=0.2204 R2=0.8514
+
+  --- D_VT = 1.73 (15 resolved rows, range midpoints) ---
+    Ryter (2014) Eq.(3) [published]          | n: logRMSE=0.1846 rel=0.1833 R2=0.8316
+    De Lucca Eqs.(9)-(10) [pub K_n, K_P]     | n: logRMSE=0.1580 rel=0.1757 R2=0.8766 | P: logRMSE=0.2309 rel=0.2473 R2=0.8313
+    De Lucca Eqs.(9)-(10) [1-param refit]    | n: logRMSE=0.1580 rel=0.1752 R2=0.8767 | P: logRMSE=0.2309 rel=0.2479 R2=0.8313
+    De Lucca mu_hat=1 w/ D^(+5/11) [1-c]     | n: logRMSE=0.2321 rel=0.2904 R2=0.7339 | P: logRMSE=0.3307 rel=0.3815 R2=0.6540
+    Consistent Cond P_nu=P_mu [1-param]      | n: logRMSE=0.1169 rel=0.1206 R2=0.9324 | P: logRMSE=0.2457 rel=0.2499 R2=0.8090
+    Consistent Sheath P_nu=P_mu' [1-param]   | n: logRMSE=0.1110 rel=0.1131 R2=0.9391 | P: logRMSE=0.2132 rel=0.2182 R2=0.8561
+
+  --- Range-endpoint sensitivity (D_VT=1.93) ---
+    bound=lo : n_min logRMSE -> DeLucca=0.1877 (R2=0.8259), Cond=0.1416 (R2=0.9010), Sheath=0.1296 (R2=0.9171)
+    bound=mid: n_min logRMSE -> DeLucca=0.1580 (R2=0.8767), Cond=0.1104 (R2=0.9398), Sheath=0.1086 (R2=0.9418)
+    bound=hi : n_min logRMSE -> DeLucca=0.1719 (R2=0.8540), Cond=0.1370 (R2=0.9073), Sheath=0.1442 (R2=0.8973)
+
+  --- JET HT -> VT paired shift (zero fit parameters) ---
+    Observed n_min(VT)/n_min(HT): 2.4T = 0.7018, 3.0T = 0.7187
+    Predicted Sheath D^(-5/9):    D=1.93 -> 0.6940, D=1.73 -> 0.7375
+    Predicted Cond   D^(-10/33):  D=1.93 -> 0.8193, D=1.73 -> 0.8470
+    Wrong De Lucca   D^(+5/11):   D=1.93 -> 1.3483, D=1.73 -> 1.2829
+    Observed P_min(VT)/P_min(HT): 2.4T = 1.0000, 3.0T = 1.1111
+    Predicted Sheath D^(+5/12):   D=1.93 -> 1.3152, D=1.73 -> 1.2566
+
+  --- Censored Upper-Bound Rows (5 excluded rows of Delabie Table 1, D_VT=1.93) ---
+    JET D 1.3COR    : obs n<1.7  | DL=1.20, Cond=1.01, Sheath=0.87 | obs P<2.0  | DL=0.87, Cond=1.28, Sheath=1.10
+    JET DT/T 1.8HT  : obs n<2.0  | DL=1.48, Cond=1.51, Sheath=1.47 | obs P<1.0  | DL=1.10, Cond=1.04, Sheath=1.01
+    JET H 1.8COR    : obs n<1.7  | DL=2.90, Cond=2.43, Sheath=2.31 | obs P<6.5  | DL=3.90, Cond=5.76, Sheath=5.46
+    JET D 1.8COR    : obs n<2.0  | DL=1.82, Cond=1.53, Sheath=1.32 | obs P<3.0  | DL=1.64, Cond=2.42, Sheath=2.07
+    JET D 2.4/1.5HT : obs n<2.2  | DL=2.33, Cond=2.39, Sheath=2.44 | obs P<1.5  | DL=2.63, Cond=2.48, Sheath=2.53
+
+  --- Consistent ITER & SPARC H-Mode Access Projections (D=1.00 HT vs D=1.93 VT) ---
+    Scenario                         |  n_DL n_Cond  n_Sh  n_Ry |  P_DL P_Cond  P_Sh
+    ITER  DT (D=1.00, HT/AUG-like)   |  5.82   5.97  5.90  4.02 |  43.0   40.5  40.0
+    ITER  DT (D=1.93, JET-VT-like)   |  5.82   4.89  4.09  4.02 |  43.0   63.5  52.7
+    ITER  D  (D=1.00, HT/AUG-like)   |  6.76   6.93  7.06  4.02 |  56.8   53.6  54.7
+    SPARC DT (D=1.00, HT/AUG-like)   | 25.81  26.46 26.14 18.82 |  25.7   24.2  23.9
+    SPARC DT (D=1.93, JET-VT-like)   | 25.81  21.68 18.14 18.82 |  25.7   38.0  31.5
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 78.5 s.
+==============================================================================

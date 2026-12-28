@@ -1,0 +1,122 @@
+==============================================================================
+SECTION 0: GPTS2020 DATASET INTEGRITY & MARGINAL DISTRIBUTION AUDIT
+==============================================================================
+GPTS2020: 299 chrons (297 interior), 298 reversals, T_obs=156.905 Ma
+  Mean rate lam_bar = 1.8992 Myr^-1; min=23.0 kyr, median=0.222 Myr, mean=0.5248 Myr, max(C34n)=37.314 Myr, CV=4.221
+
+  Marginal fits [All interior (n=297, incl CNS)]:
+    Exponential      (lam=1.903):          logL=-105.88, AIC=213.75, KS D=0.2061 (p=0.0000)
+    Gamma            (k=0.703):            logL= -91.87, AIC=187.74, KS D=0.1636 (p=0.0000)
+    Weibull          (beta=0.751):         logL= -64.05, AIC=132.11, KS D=0.1161 (p=0.0006)
+    Lognormal (RS07) (sig=1.117, med=0.223): logL=  -8.05, AIC= 20.09, KS D=0.0379 (p=0.7716)
+    Lomax/Pareto-II  (alpha=2.780):        logL= -24.94, AIC= 53.89, KS D=0.0820 (p=0.0346)
+
+  Marginal fits [Interior excl CNS (n=296)]:
+    Exponential      (lam=2.493):          logL= -25.63, AIC= 53.26, KS D=0.1132 (p=0.0009)
+    Gamma            (k=0.957):            logL= -25.44, AIC= 54.88, KS D=0.1089 (p=0.0016)
+    Weibull          (beta=0.905):         logL= -22.46, AIC= 48.92, KS D=0.0882 (p=0.0188)
+    Lognormal (RS07) (sig=1.078, med=0.219): logL=   7.51, AIC=-11.02, KS D=0.0281 (p=0.9685)
+    Lomax/Pareto-II  (alpha=3.834):        logL= -10.51, AIC= 25.02, KS D=0.0774 (p=0.0547)
+
+==============================================================================
+SECTION 1: THEOREM 1 — EXACT EXCHANGEABILITY TESTS (ALL STATIONARY RENEWALS)
+==============================================================================
+Running exact permutation tests (50,000 permutations each):
+  GPTS2020 full interior (incl CNS)  (n=297): r1=+0.2796 (p_perm=2.00e-05) | Q(10)=101.13 (p_perm=2.00e-05, chi2=3.24e-17) | CUSUM=2.315 (p=2.00e-05) | trend rho=+0.0903 (p=1.20e-01)
+  GPTS2020 interior (CNS deleted)    (n=296): r1=+0.2724 (p_perm=2.00e-05) | Q(10)= 95.48 (p_perm=2.00e-05, chi2=4.35e-16) | CUSUM=2.288 (p=8.00e-05) | trend rho=+0.0887 (p=1.28e-01)
+  GPTS2020 C-seq (0.77-83.65 Ma)     (n=187): r1=+0.2300 (p_perm=1.46e-03) | Q(10)= 53.39 (p_perm=2.00e-05, chi2=6.31e-08) | CUSUM=2.999 (p=2.00e-05) | trend rho=+0.4156 (p=3.31e-09)
+  GPTS2020 C-seq excl C33n/C33r      (n=185): r1=+0.2258 (p_perm=2.12e-03) | Q(10)= 50.81 (p_perm=4.00e-05, chi2=1.90e-07) | CUSUM=2.889 (p=2.00e-05) | trend rho=+0.3965 (p=2.32e-08)
+  GPTS2020 M-seq (120.96-156.83 Ma)  (n=109): r1=+0.3413 (p_perm=2.80e-04) | Q(10)= 38.72 (p_perm=4.40e-04, chi2=2.85e-05) | CUSUM=2.362 (p=2.00e-05) | trend rho=-0.4266 (p=3.74e-06)
+  CK95 C-seq interior (0.78-79.08)   (n=182): r1=+0.2951 (p_perm=4.00e-05) | Q(10)= 67.14 (p_perm=2.00e-05, chi2=1.58e-10) | CUSUM=2.967 (p=2.00e-05) | trend rho=+0.4131 (p=6.81e-09)
+  GTS12 C-seq interior (0.78-79.90)  (n=186): r1=+0.2865 (p_perm=1.00e-04) | Q(10)= 79.07 (p_perm=2.00e-05, chi2=7.65e-13) | CUSUM=3.225 (p=2.00e-05) | trend rho=+0.4475 (p=1.51e-10)
+
+==============================================================================
+SECTION 2: THEOREM 2 — DIRICHLET-FORM BOUNDS, FANO CEILING & CT-MMPP
+==============================================================================
+2A. Algebraic & Numerical Proof Checks for Theorem 2:
+  100 random 5-state non-reversible CTMCs: 0 violations (max surv/bound_eff=0.9673, max surv/bound_max=0.8365); Bernoulli sharpness diff=7.49e-16
+
+2B. Non-Asymptotic Dirichlet-Form Superchron Bounds on GPTS2020:
+  l_up= 4.0/Myr (p0<=52.5%): P(tau_c=150yr)<=1.06e-28 | P(tau_d=56kyr)<=3.16e-25 (4.5Gyr: 1.17e-23) | tau_P_min(p=0.05)=2.347 Myr, (p=0.01)=1.835 Myr
+  l_up= 6.0/Myr (p0<=68.3%): P(tau_c=150yr)<=1.08e-28 | P(tau_d=56kyr)<=1.23e-22 (4.5Gyr: 4.60e-21) | tau_P_min(p=0.05)=1.539 Myr, (p=0.01)=1.198 Myr
+  l_up=10.0/Myr (p0<=81.0%): P(tau_c=150yr)<=1.12e-28 | P(tau_d=56kyr)<=8.76e-19 (4.5Gyr: 3.26e-17) | tau_P_min(p=0.05)=0.911 Myr, (p=0.01)=0.707 Myr
+  l_up=15.0/Myr (p0<=87.3%): P(tau_c=150yr)<=1.18e-28 | P(tau_d=56kyr)<=1.79e-15 (4.5Gyr: 6.66e-14) | tau_P_min(p=0.05)=0.604 Myr, (p=0.01)=0.467 Myr
+  l_up=30.0/Myr (p0<=93.7%): P(tau_c=150yr)<=1.39e-28 | P(tau_d=56kyr)<=5.18e-10 (4.5Gyr: 1.91e-08) | tau_P_min(p=0.05)=0.300 Myr, (p=0.01)=0.232 Myr
+
+2C. Multiscale Fano-Factor Ceiling & Exact Analytic Elasticity Check:
+  Analytic E_h'(x) < 0 verified to 4.23e-07 across x in [0.05, 20].
+  Observed F(W): F(5)=8.50, F(10)=14.70, F(20)=31.20, F(30)=47.69
+  Observed (F(30)-1)/(F(5)-1) = 6.224 | Reversible ceiling: tau_d=1.0094, tau_P=1Myr=1.206, tau_P=5Myr=2.266
+  Finite-sample MC (worst-case Bernoulli lam_max=15, tau_P=0.056 Myr, 2000 runs):
+    W= 5.0 Myr: F_obs= 8.50 | ceil= 2.45 | MC mean= 2.43, 99%= 4.26, max= 5.22, p_MC=4.998e-04
+    W=10.0 Myr: F_obs=14.70 | ceil= 2.46 | MC mean= 2.43, 99%= 5.28, max= 7.46, p_MC=4.998e-04
+    W=20.0 Myr: F_obs=31.20 | ceil= 2.46 | MC mean= 2.45, 99%= 7.19, max=11.96, p_MC=4.998e-04
+    W=30.0 Myr: F_obs=47.69 | ceil= 2.46 | MC mean= 2.43, 99%= 7.73, max=16.10, p_MC=4.998e-04
+  Finite-sample MC (worst-case Bernoulli lam_max=15, tau_P=0.500 Myr, 2000 runs):
+    W= 5.0 Myr: F_obs= 8.50 | ceil=12.79 | MC mean=12.57, 99%=23.40, max=30.73, p_MC=9.045e-01
+    W=10.0 Myr: F_obs=14.70 | ceil=13.45 | MC mean=13.07, 99%=27.43, max=46.82, p_MC=3.258e-01
+    W=20.0 Myr: F_obs=31.20 | ceil=13.77 | MC mean=13.33, 99%=37.43, max=86.38, p_MC=2.849e-02
+    W=30.0 Myr: F_obs=47.69 | ceil=13.88 | MC mean=13.66, 99%=47.27, max=86.10, p_MC=9.495e-03
+
+2D. Exact Continuous-Time MMPP Likelihoods & Profile Bounds on tau_P:
+  K=1 Poisson        : logL=-106.847, BIC=219.39, lam=1.8992
+  K=2 (lam0=0)       : logL= -27.258, BIC= 71.62, lams=[0.    2.945], tau_P=3.44 Myr
+  K=2 (free)         : logL= -13.590, BIC= 49.98, lams=[0.445 3.639], tau_P=11.27 Myr | 95% LB=4.57, 99% LB=3.58 Myr | LRT(tau_d)=182.25
+  K=3 (rev, BEST BIC): logL=   8.404, BIC= 28.80, lams=[0.047 1.422 4.434], pi=[0.197 0.401 0.401], tau_P=31.27 Myr | 95% LB=10.47, 99% LB=7.64 Myr | LRT(tau_d)=226.25
+  K=3 (non-rev)      : logL=   8.414, BIC= 34.48, 2*(NR-Rev)=0.020 (p=0.888), tau_P(sym)=31.64 Myr
+  K=4 (rev)          : logL=  11.563, BIC= 50.98, lams=[0.044 1.097 2.485 4.811], tau_P=46.06 Myr
+  C-seq ONLY (0-83.65 Ma, NO CNS): K=1 logL=-36.565; K=2 logL=-2.185, lams=[1.154 4.309], tau_P=28.45 Myr | 95% LB=3.84, 99% LB=2.64 Myr | LRT(tau_d)=68.76
+
+==============================================================================
+SECTION 3: THEOREM 3 — NBU/NWU SIGN-INVERSION & CARBONE H-TEST RESOLUTION
+==============================================================================
+3A. Theorem 3 Verification (Shifted-Exp Closed Form + NWU/NBU/Hawkes MC):
+  Shifted-Exp (NBU) a=0.05: exact E[H]=0.51862, MC=0.51961 (diff=0.00099)
+  Shifted-Exp (NBU) a=0.10: exact E[H]=0.53166, MC=0.53097 (diff=0.00069)
+  Shifted-Exp (NBU) a=0.20: exact E[H]=0.55032, MC=0.54927 (diff=0.00106)
+  Shifted-Exp (NBU) a=0.50: exact E[H]=0.58190, MC=0.58301 (diff=0.00110)
+  Gamma(k=0.5, NWU)     : MC E[H] = 0.44493 (expected < 0.500)
+  Weibull(b=0.6, NWU)   : MC E[H] = 0.44342 (expected < 0.500)
+  Lomax(a=2.0, NWU)     : MC E[H] = 0.47982 (expected < 0.500)
+  Exp(1.0, Poisson)     : MC E[H] = 0.49993 (expected = 0.500)
+  Gamma(k=1.5, NBU)     : MC E[H] = 0.53083 (expected > 0.500)
+  Weibull(b=1.5, NBU)   : MC E[H] = 0.54523 (expected > 0.500)
+  Max exact E[H] over 2-point scale mixtures of exponentials (NWU): 0.499135 (< 0.500)
+  Self-exciting Hawkes (branching ratio=0.60, CV=1.89): MC E[H]=0.48976 (< 0.500!)
+
+3B. Time-Rescaling & Refractory NHPP Carbone H-Test Audit:
+  [GPTS2020 C-seq (0-83.65 Ma)] deg=2: rescaled Gamma k=1.293 (LRT vs Exp p=7.81e-03), lag-1 Spearman r1=+0.0414 (p=0.576) | obs mean(H)=0.5234, D=0.1145
+    MC NHPP (tau_ref= 0.0 kyr): E[mean(H)]=0.5000, p(mean>=obs)=0.1140, p(D>=obs)=0.0153
+    MC NHPP (tau_ref=23.0 kyr): E[mean(H)]=0.5255, p(mean>=obs)=0.5673, p(D>=obs)=0.3507
+  [GPTS2020 M-seq (120.96-156.91 Ma)] deg=3: rescaled Gamma k=1.615 (LRT vs Exp p=3.05e-04), lag-1 Spearman r1=+0.1746 (p=0.072) | obs mean(H)=0.5613, D=0.1896
+    MC NHPP (tau_ref= 0.0 kyr): E[mean(H)]=0.5003, p(mean>=obs)=0.0060, p(D>=obs)=0.0007
+    MC NHPP (tau_ref=23.0 kyr): E[mean(H)]=0.5311, p(mean>=obs)=0.0947, p(D>=obs)=0.0433
+    MC NHPP (tau_ref=35.0 kyr): E[mean(H)]=0.5436, p(mean>=obs)=0.1927, p(D>=obs)=0.2153
+  [CK95 C-seq (0-83.00 Ma)] deg=2: rescaled Gamma k=1.371 (LRT vs Exp p=1.42e-03), lag-1 Spearman r1=+0.0986 (p=0.187) | obs mean(H)=0.5367, D=0.1377
+    MC NHPP (tau_ref= 0.0 kyr): E[mean(H)]=0.5007, p(mean>=obs)=0.0287, p(D>=obs)=0.0013
+    MC NHPP (tau_ref=25.0 kyr): E[mean(H)]=0.5273, p(mean>=obs)=0.2967, p(D>=obs)=0.1380
+
+==============================================================================
+SECTION 4: CMB HEAT-FLUX SCALINGS & PSV-ELASTICITY DISCRIMINATION
+==============================================================================
+4A. GPTS2020 CMB Heat-Flux Bounds (Olson & Amit 2015 Eq. 3, q_s/q_p = 0.725):
+  GPTS2020 regime rates: 0-5 Ma=4.40, 0-10 Ma=4.80, 0-31 Ma=4.161, 31-74 Ma=1.279, 66-73 Ma=1.00, peak 5-Myr=6.80/Myr at [151.5, 156.5 Ma]
+  Olson-Amit (N_p=4.00/Myr): CNS onset q_s/q_p=0.725; peak Jurassic q_max/q_p=1.192 (linear), 1.219 (q^1/2)
+  Olson-Amit (N_p=4.40/Myr): CNS onset q_s/q_p=0.725; peak Jurassic q_max/q_p=1.150 (linear), 1.169 (q^1/2)
+
+4B. PSV-to-Reversal-Rate Elasticity (d ln(PSV) / d ln(lambda)):
+  Lhuillier (2025) Vandamme (regime 3.25x): -0.0067, 95% CI [-0.1055, +0.0920]
+  Lhuillier (2025) Vandamme (local 4.80x): -0.0051, 95% CI [-0.0793, +0.0692]
+  Lhuillier (2025) 45 deg   (regime 3.25x): -0.0285, 95% CI [-0.1219, +0.0649]
+  Lhuillier (2025) 45 deg   (local 4.80x): -0.0214, 95% CI [-0.0916, +0.0488]
+  Meduri & Wicht (2016) E3R7 -> E3R9 (E=1e-3, Temp)     : dln(S_V)/dln(lam)=+0.2606, dln(R_ND)/dln(lam)=+0.1531
+  Meduri & Wicht (2016) E4R78C -> E4R106C (E=3e-4, Chem): dln(S_V)/dln(lam)=+0.1927, dln(R_ND)/dln(lam)=+0.1188
+  Petrelis (2009) benchmark (eps=0.1): <T>=173.0 kyr (published ~170 kyr)
+  Petrelis (2009) CNS->31-74 Ma (eps 0.2895->0.1678): exact-well sig_th jumps +23.3% (Lhuillier Vandamme: +19.9%)
+  Petrelis (2009) 31-74->0-31 Ma (3.25x jump):
+    Varying eps only (0.1678->0.1173, delta=5.04%): elast = +0.0700 (harm), +0.0535 (exact-well) [INSIDE 95% CI!]
+    Varying Delta only (x1.254):                elast = +0.1919 (harm), +0.1835 (exact-well) [OUTSIDE 95% CI!]
+
+==============================================================================
+ALL ASSERTIONS PASSED CLEANLY! Total runtime: 24.57 s
+==============================================================================

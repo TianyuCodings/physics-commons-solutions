@@ -1,0 +1,150 @@
+============================================================================
+PC-000484 VERIFICATION SUITE
+============================================================================
+
+[1] THEOREM 1: Exact Cauchy-Poisson Semigroup Identity & Rower Table S2
+  Cauchy-Poisson convolution identity (arbitrary measure w/ ultra-slow spike): rel_err = 0.00e+00
+  Stieltjes difference identity M(GB2)-M(GB1) (ultra-slow cancels identically): rel_err = 2.39e-15
+  Rower Table S2 Lorentzian weights M(B) = (pi/4)*A*Gamma_R [uPhi0^2]:
+    B= 20 G: Gamma_R=0.438 s^-1, f_c=0.2190 Hz, A=S(0)= 97.1, S(0.1Hz)= 80.35, M(B)= 33.403
+    B= 50 G: Gamma_R=0.890 s^-1, f_c=0.4450 Hz, A=S(0)=239.0, S(0.1Hz)=227.51, M(B)=167.062
+    B= 80 G: Gamma_R=1.301 s^-1, f_c=0.6505 Hz, A=S(0)=309.0, S(0.1Hz)=301.87, M(B)=315.737
+    B=100 G: Gamma_R=0.631 s^-1, f_c=0.3155 Hz, A=S(0)=219.5, S(0.1Hz)=199.46, M(B)=108.781
+  Pointwise monotonicity violation (20G -> 80G): S(0) rises 3.18x, S(0.1Hz) rises 3.76x (additive-rate requires STRICT DECREASE)
+  Stieltjes bound (20G -> 80G, eta=1): alpha=0.987 => 1.7738 uPhi0^2 (98.00% in [0.05,50] Hz); measured dM = 282.334 => VIOLATION = 159.2x (alpha=1: 157.2x)
+  Fit-free band-power ratio [0.05, 20] Hz (SUP over ALL mu(dGamma) incl. unbounded ultra-slow reservoir):
+    20G -> 50G: exact ceiling = 1.0758x | Rower measured = 5.38x
+    20G -> 80G: exact ceiling = 1.0945x | Rower measured = 10.35x
+    50G -> 80G: exact ceiling = 1.0173x | Rower measured = 1.92x
+  Arbitrary site-dependent dynamics band-fraction ceiling (2/pi)*arcsin((f2-f1)/(f2+f1)):
+    [0.05, 20] Hz: 0.9364 | [0.05, 50] Hz: 0.9598 | [0.2, 2.0] Hz: 0.6100
+  Orientation-dependent Gamma_{B,j} = Gamma_B * h(theta_j) band ceilings [0.05, 20] Hz (SUP over ALL mu(dGamma)):
+    uniform      : 20->50G=1.0758x | 20->80G=1.0945x | 50->80G=1.0173x | SUP(all fB2>=fB_20)=1.1015x (at fB2=1.001 Hz)
+    sin^2(theta) : 20->50G=1.1479x | 20->80G=1.1993x | 50->80G=1.0447x | SUP(all fB2>=fB_20)=1.2597x (at fB2=1.936 Hz)
+    cos^2(theta) : 20->50G=1.2697x | 20->80G=1.3923x | 50->80G=1.0966x | SUP(all fB2>=fB_20)=1.7425x (at fB2=5.846 Hz)
+    sin^2(theta) pointwise S(0.1Hz; 80G)/S(20G) <= 1.0000x (x=0: 0.5896x; Nava lam_max=30: 0.6016x vs Rower 3.76x)
+    sin^2(theta) Nava lam_max=30 band ratio [0.05,20]Hz = 1.1001x (Rower: 10.35x); Stieltjes IR lim K_sin2(0+) = 0.5443
+
+[2] THEOREM 2: Exact 2D London/Biot-Savart Solver, S=1 ZFS, & Cluster Size N_eff
+  2D London + Biot-Savart mesh convergence (W=1.0 um, b=190 nm, lam=40 nm, eps=0.1 nm):
+    mesh  40x12: I_top=0.16645, I_sides=0.17332, I_sivac=0.15884, I_all=0.66505 [1/um] | eta_top=0.4494, eta_alvac=0.2433, eta_all=0.2475
+    mesh  60x16: I_top=0.16531, I_sides=0.17473, I_sivac=0.15927, I_all=0.66463 [1/um] | eta_top=0.4507, eta_alvac=0.2425, eta_all=0.2471
+    mesh  80x20: I_top=0.16495, I_sides=0.17519, I_sivac=0.15943, I_all=0.66453 [1/um] | eta_top=0.4511, eta_alvac=0.2423, eta_all=0.2469
+    mesh 100x24: I_top=0.16480, I_sides=0.17539, I_sivac=0.15950, I_all=0.66449 [1/um] | eta_top=0.4513, eta_alvac=0.2421, eta_all=0.2469
+  Mesh convergence (80x20 -> 100x24): dI_all/I_all = 6.51e-05, dI_top/I_top = 9.49e-04
+  Per-interface 45-deg longitudinal fractions: eta_top=0.4513, eta_sides=0.0456, eta_sivac=0.0458, eta_all=0.2469
+  Surface-offset sensitivity (proving eps=0.1 nm is strictly conservative upper bound):
+    eps=0.1 nm: I_all=0.66453, I_all_x=0.32820, eta_all=0.2469
+    eps=0.5 nm: I_all=0.66213, I_all_x=0.32704, eta_all=0.2470
+    eps=1.0 nm: I_all=0.65920, I_all_x=0.32562, eta_all=0.2470
+    eps=2.0 nm: I_all=0.65356, I_all_x=0.32290, eta_all=0.2470
+  Stieltjes bound (20G -> 80G, alpha=0.987) with exact geometric projection:
+    Top-only (eta_top=0.4513): bound = 0.8006 uPhi0^2 => VIOLATION = 352.7x
+    All-4    (eta_all=0.2469): bound = 0.4379 uPhi0^2 => VIOLATION = 644.7x
+  Exact S=1 (g=2) ZFS longitudinal variance at B=80 G, T=40 mK (32 vs 64 pt Gauss-Legendre):
+    D=-1.50 K: Var_tot(Sz)=0.65267, Var_diag(Sz)=0.31938 => Var_diag(m_||)=1.2775 mu_B^2
+    D=-0.43 K: Var_tot(Sz)=0.65226, Var_diag(Sz)=0.31938 => Var_diag(m_||)=1.2775 mu_B^2
+    D=+0.00 K: Var_tot(Sz)=0.64322, Var_diag(Sz)=0.64322 => Var_diag(m_||)=2.5729 mu_B^2
+    D=+0.43 K: Var_tot(Sz)=0.66559, Var_diag(Sz)=0.00001 => Var_diag(m_||)=0.0001 mu_B^2
+    D=+1.50 K: Var_tot(Sz)=0.66658, Var_diag(Sz)=0.00000 => Var_diag(m_||)=0.0000 mu_B^2
+  B=0 G self-consistency: Gamma_E=0.6990 us^-1 => sqrt(A_Phi)=5.14 uPhi0 (Rower text: 4.95 uPhi0); Gamma_R/Gamma_E => ln(1/(2pi f_ir t))=13.94
+  Ramsey transverse Larmor leakage upper bound (S=1/2, sigma=5e17 m^-2, at t_R = 1/Gamma_R):
+    B= 20 G: 0.5*<phi_perp^2> <= 7.60e-04 (0.0760% of 1/e decay, eq_var=0.54 uPhi0^2 at t_R=0.325 us; 1.42 uPhi0^2 at 0.2 us)
+    B= 30 G: 0.5*<phi_perp^2> <= 3.38e-04 (0.0338% of 1/e decay, eq_var=0.42 uPhi0^2 at t_R=0.245 us; 0.63 uPhi0^2 at 0.2 us)
+    B= 80 G: 0.5*<phi_perp^2> <= 4.75e-05 (0.0047% of 1/e decay, eq_var=0.24 uPhi0^2 at t_R=0.123 us; 0.09 uPhi0^2 at 0.2 us)
+    B=100 G: 0.5*<phi_perp^2> <= 3.04e-05 (0.0030% of 1/e decay, eq_var=0.08 uPhi0^2 at t_R=0.166 us; 0.06 uPhi0^2 at 0.2 us)
+  Exact Rower Fig. 2(b) quasistatic variance & model-independent N_eff(B) lower bounds (T=40 mK, S=1/2, g=2):
+    B(G) | Beat? | Gamma_R(us^-1) | <dPhi^2>_qs | Ceil(5e17,all) | N_eff(5e17) | N_eff(2.2e17) | N_eff(5e17,AlVac)
+       0 |  no   |     3.1352     |     736.6   |     2339.2     |     0.31    |      0.72     |        0.62
+      10 |  no   |     2.6615     |     530.9   |      577.3     |     0.92    |      2.09     |        1.83
+      20 |  no   |     3.0765     |     709.3   |      576.8     |     1.23    |      2.79     |        2.45
+      30 |  no   |     4.0811     |    1248.2   |      576.0     |     2.17    |      4.92     |        4.32
+      50 |  yes  |     5.1584     |    1994.1   |      573.4     |     3.48    |      7.90     |        6.93
+      60 |  yes  |     5.8321     |    2549.0   |      571.7     |     4.46    |     10.13     |        8.88
+      70 |  yes  |     7.6057     |    4335.1   |      569.6     |     7.61    |     17.30     |       15.16
+      80 |  yes  |     8.1485     |    4976.0   |      567.2     |     8.77    |     19.94     |       17.47
+      90 |  yes  |     5.0392     |    1903.0   |      564.5     |     3.37    |      7.66     |        6.71
+     100 |  no   |     6.0284     |    2723.5   |      561.5     |     4.85    |     11.02     |        9.66
+  Reconciliation of Rower Table S2 (Fig. 3a) vs Fig. 2(b,c) & Ramsey-independent N_eff(80 G) bounds:
+    B=0 G baseline scale offset: A_echo(Sec S1.A)/A0_S2 = 24.50/1.650 = 14.85x (Fig 2c: 26.41/1.650 = 16.01x; 2x larger if Table S2 is 1-sided)
+    B=80 G ratio var_qs(Fig 2b) / M(80G) = 4976.0/315.74 = 15.76x (vs 2*M: 7.88x) — explained by the B=0 G calibration offset!
+    Convention-invariant B=0-normalized ratio [2*M(B)/A0_S2] vs [var_qs(B)/A_echo(0G)]:
+      B= 20 G: Table S2 =   40.5 | Fig 2b/2c =  26.9 | S2/Fig2 = 1.51x
+      B= 50 G: Table S2 =  202.5 | Fig 2b/2c =  75.5 | S2/Fig2 = 2.68x
+      B= 80 G: Table S2 =  382.7 | Fig 2b/2c = 188.4 | S2/Fig2 = 2.03x
+      B=100 G: Table S2 =  131.9 | Fig 2b/2c = 103.1 | S2/Fig2 = 1.28x
+    Ramsey-independent N_eff(80 G) lower bounds (ZERO Fig. 2b Ramsey input, T=40 mK, W=1.0 um):
+      Unrescaled S2 2-sided Lor only (631.5 uPhi0^2)          : N_eff(5e17,all)= 1.11 | (2.2e17,all)= 2.53 | (5e17,AlVac)= 2.22
+      Unrescaled S2 2-sided [0.05,50]Hz (595.4 uPhi0^2)       : N_eff(5e17,all)= 1.05 | (2.2e17,all)= 2.39 | (5e17,AlVac)= 2.09
+      Unrescaled S2 1-sided Lor only (315.7 uPhi0^2)          : N_eff(5e17,all)= 0.56 | (2.2e17,all)= 1.27 | (5e17,AlVac)= 1.11
+      Unrescaled S2 1-sided Lor + echo 1/f[10Hz-1MHz] (771.0) : N_eff(5e17,all)= 1.36 | (2.2e17,all)= 3.09 | (5e17,AlVac)= 2.71
+      Unrescaled S2 2-sided Lor + echo 1/f[10Hz-1MHz] (1086.7): N_eff(5e17,all)= 1.92 | (2.2e17,all)= 4.35 | (5e17,AlVac)= 3.82
+      B=0 echo-calibrated S2 Lor (kappa0*2M = 9377 uPhi0^2)   : N_eff(5e17,all)=16.53 | (2.2e17,all)=37.57 | (5e17,AlVac)=32.93
+  Wire-width sensitivity W in [1.00, 1.35] um (80x20 mesh, exact centerline P(W) = 2X + 2Y + 4W):
+    W=1.00 um (P=221.66 um): I_all=0.66453, I_all_x=0.32820, eta_all=0.2469 | Ceil(5e17,T->inf)=577.7 uPhi0^2
+    W=1.10 um (P=222.06 um): I_all=0.61958, I_all_x=0.30784, eta_all=0.2484 | Ceil(5e17,T->inf)=542.8 uPhi0^2
+    W=1.25 um (P=222.66 um): I_all=0.56348, I_all_x=0.28216, eta_all=0.2504 | Ceil(5e17,T->inf)=498.9 uPhi0^2
+    W=1.35 um (P=223.06 um): I_all=0.53192, I_all_x=0.26758, eta_all=0.2515 | Ceil(5e17,T->inf)=474.0 uPhi0^2
+    Composite loop (horiz W=1.00 um, vert W=1.35 um, P=222.36 um): Ceil(5e17,T->inf)=491.4 uPhi0^2 (0.8507x of nominal W=1.00 um)
+  Spin-temperature T_spin sweep [20, 100] mK (+ T->inf) for N_eff(5e17) [and (2.2e17)] (100x24 W=1.00 Ceil(T->inf)=577.5 uPhi0^2):
+    [W=1.00 um (nominal, conservative)]
+      T= 20 mK: B= 30G:  2.18 ( 4.96) | B= 80G:  9.25 (21.03) | B=100G:  5.27 (11.97)
+      T= 40 mK: B= 30G:  2.17 ( 4.92) | B= 80G:  8.77 (19.94) | B=100G:  4.85 (11.02)
+      T= 85 mK: B= 30G:  2.16 ( 4.91) | B= 80G:  8.65 (19.66) | B=100G:  4.75 (10.79)
+      T=100 mK: B= 30G:  2.16 ( 4.91) | B= 80G:  8.64 (19.64) | B=100G:  4.74 (10.77)
+      T=  inf : B= 30G:  2.16 ( 4.91) | B= 80G:  8.62 (19.58) | B=100G:  4.72 (10.72)
+    [W=1.25 um (shadow-evap avg)]
+      T= 20 mK: B= 30G:  2.53 ( 5.74) | B= 80G: 10.71 (24.35) | B=100G:  6.10 (13.86)
+      T= 40 mK: B= 30G:  2.51 ( 5.70) | B= 80G: 10.16 (23.08) | B=100G:  5.61 (12.76)
+      T= 85 mK: B= 30G:  2.50 ( 5.69) | B= 80G: 10.01 (22.76) | B=100G:  5.49 (12.48)
+      T=100 mK: B= 30G:  2.50 ( 5.69) | B= 80G: 10.00 (22.73) | B=100G:  5.48 (12.46)
+      T=  inf : B= 30G:  2.50 ( 5.69) | B= 80G:  9.97 (22.67) | B=100G:  5.46 (12.41)
+  S=1 easy-plane D=+0.43 K at elevated T_spin (B=80 G): T=85 mK => Var_diag(m_||)=0.0168 mu_B^2; T=100 mK => 0.0354 mu_B^2
+  Reconciliation with Gunzler et al. (2501.03661, T_S=85 mK, N_eff=1):
+    Single spin (N=1, 85 mK): variance halved at B=111.5 mT, amplitude sqrt(A) halved at B=166.7 mT
+    Cluster N=10 (40 mK): Ising B_(1/2)=52.5 G; at 80 G: Ising sech^2=0.239, Heisenberg Var/Var(0)=0.676
+    Cluster N=15 (40 mK): Ising B_(1/2)=35.0 G; at 80 G: Ising sech^2=0.069, Heisenberg Var/Var(0)=0.480
+    Cluster N=20 (40 mK): Ising B_(1/2)=26.2 G; at 80 G: Ising sech^2=0.018, Heisenberg Var/Var(0)=0.333
+
+[3] THEOREM 3: Exact Q-Limit & Flux-Line Prefactors in Kruti & Riwar (2609.03059)
+  Single-junction Gamma_1 / K&R Eq.(5)[S22=0] = 2*sqrt(2) = 2.828427
+  Single-junction Q_max reduction vs K&R Eq.(9): 4*sqrt(2)*pi = 17.7715x (2-sided A), 2*sqrt(2)*pi = 8.8858x (1-sided A); symmetric SQUID: 4*pi = 12.5664x (2-sided A)
+  Single-junction flux-line Q (Eq. 51) reduced by 2*sqrt(2); safety distance x_0^Q (Eq. 52) boosted by (2*sqrt(2))^(1/4) = 1.2968x
+  E_J/E_C,Koch=50: A=1uPhi0: Q_KR=2.87e+10 -> Q_single(2s)=1.61e+09 (1s:3.23e+09) | A=2uPhi0: Q_KR=7.16e+09 -> Q_single(2s)=4.03e+08 (1s:8.06e+08) | A=5uPhi0: Q_KR=1.15e+09 -> Q_single(2s)=6.45e+07 (1s:1.29e+08)
+  E_J/E_C,Koch=80: A=1uPhi0: Q_KR=2.27e+10 -> Q_single(2s)=1.27e+09 (1s:2.55e+09) | A=2uPhi0: Q_KR=5.66e+09 -> Q_single(2s)=3.19e+08 (1s:6.37e+08) | A=5uPhi0: Q_KR=9.06e+08 -> Q_single(2s)=5.10e+07 (1s:1.02e+08)
+
+[4] THEOREM 4: Full Eq.(34) 2D Fourier Analysis & Conserved 2D Spin Diffusion
+  K&R Eq.(34) vs direct Biot-Savart Eq.(44): max rel_err = 8.52e-12
+  Exact Neumann 2D FT F_full(q, p; D) vs direct transform: max rel_err = 4.57e-15
+  Exact near-field Euler/Parseval identity (2*pi + 8 = 14.2831853072): real rel_err = 1.22e-14, Fourier rel_err = 1.24e-16
+  Full Eq.(34) real-space local ring density c(r): c(1e-3 D)=14.2832 -> 2(pi+4)=14.2832; c(1e3 D)=24.8978 -> 8*pi=25.1327 (vs K&R Eq.43: 2*pi=6.2832)
+  Bridge Neumann expansion: Parseval rel_err = 1.54e-12, C_high = 2*sqrt(2)*pi^2 = 27.915457, C_low = 4(15-pi^2)/9 = 2.280176 (sum err = 3.90e-16)
+  Quadrature convergence check for cutoff-free W_full(r_b, r_D):
+    high-freq (r_b=1e-3, D/b=100): coarse=0.0300199, fine=0.0300380, rel_diff=6.05e-04
+    crossover (r_b=1.0,  D/b=100): coarse=20.1725593, fine=20.1725200, rel_diff=1.95e-06
+    far-field (r_D=100,  D/b=100): coarse=38.1771985, fine=38.1771340, rel_diff=1.69e-06
+  Exact conserved 2D spin-diffusion Wing vs Bridge curve (D/b = 100):
+    Crossover scale xi_D* = sqrt(C_low/(pi(pi+4))) * sqrt(D*b) = 0.3188 * sqrt(D*b) = 3.188 * b
+    xi_D/b=  0.0001 (xi_D/D=   1e-06): W_full=  0.00283 | Bridge=   0.27945 | Wing/Bridge=   0.01014
+    xi_D/b=   0.001 (xi_D/D=   1e-05): W_full=  0.02998 | Bridge=   2.81390 | Wing/Bridge=   0.01065
+    xi_D/b=    0.01 (xi_D/D=  0.0001): W_full=  0.36073 | Bridge=  29.41274 | Wing/Bridge=   0.01226
+    xi_D/b=     0.1 (xi_D/D=   0.001): W_full=  4.71595 | Bridge= 353.94339 | Wing/Bridge=   0.01332
+    xi_D/b=     0.3 (xi_D/D=   0.003): W_full= 12.83174 | Bridge=1133.62000 | Wing/Bridge=   0.01132
+    xi_D/b=       1 (xi_D/D=    0.01): W_full= 20.17252 | Bridge= 225.72749 | Wing/Bridge=   0.08937
+    xi_D/b=       3 (xi_D/D=    0.03): W_full= 22.04509 | Bridge=  25.33211 | Wing/Bridge=   0.87024
+    xi_D/b=      10 (xi_D/D=     0.1): W_full= 22.54254 | Bridge=   2.28017 | Wing/Bridge=   9.88633
+    xi_D/b=     100 (xi_D/D=       1): W_full= 25.59960 | Bridge=   0.02280 | Wing/Bridge=1122.70271
+    xi_D/b=   1e+04 (xi_D/D=     100): W_full= 38.17713 | Bridge=   0.00000 | Wing/Bridge=16743062.85753
+  Microscopic UV-cutoff check (full Eq.(34) F_full with exp(-2*k*dz), xi_D/b=1e-4, b/D=0.01000):
+    dz/b=0.005: W_full_uv/B_uv = 0.01208 (alpha_2 only: 0.00941; b/D = 0.01000)
+    dz/b=0.001: W_full_uv/B_uv = 0.01093 (alpha_2 only: 0.00983; b/D = 0.01000)
+  Universal 1/f wing flux-noise plateaus (sigma=5e17 m^-2, indep of D_s, b, A_wing):
+    b << xi_D << D: W_near = pi(pi+4) = 22.4360, A_Phi = 0.5993 uPhi0 | D << xi_D << L_wing: W_far = 4*pi^2 = 39.4784, A_Phi = 0.7949 uPhi0
+  Calibrated transmon crossover frequencies (D=20 um, b=200 nm, f_0=5 GHz):
+    D_s=1e-11 m^2/s (Lanting low)      : xi_D(5GHz)=0.018 nm << b=200 nm; wing-dominance only below f* = 3.92e+00 Hz
+    D_s=1e-10 m^2/s (Lanting mid)      : xi_D(5GHz)=0.056 nm << b=200 nm; wing-dominance only below f* = 3.92e+01 Hz
+    D_s=1e-8  m^2/s (Faoro-Ioffe high) : xi_D(5GHz)=0.564 nm << b=200 nm; wing-dominance only below f* = 3.92e+03 Hz
+
+============================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 15.86 s.
+============================================================================

@@ -1,0 +1,170 @@
+======================================================================================
+PC-000498 VERIFICATION SUITE
+======================================================================================
+Physical scale: eta_H = 1 eV/A^2 <-> sqrt(I_2) = 747.3564 K = 64.4022 meV
+
+[SECTION 1] Lemma 1: Lee-Rainer Kernel g(x) Exact Series, Monotonicity & Negative Lobe
+  Algebraic identity max |g_series - g_polygamma| over x in [0.05, 5.0]: 1.76e-10
+  x_max = 0.32732148, g_max = 0.27089315, lam_*^E = 1/g_max = 3.69149237
+  x_0 (sign change) = 0.51998894, x_mono = sqrt(4-sqrt(13)) = 0.62805153
+  x_min = 1.26848061, g_min = -1.48481215, |g_min|/g_max = 5.481173, x_min/x_max = 3.875336
+  Lemma 1 min_{a in (0,1]} [g(a*x_max) - a^2*g_max] = -6.11e-16; g(100) = -1.000147 -> -1
+  Matsubara rank convergence (N_ph=80 vs 120 at T=0.12, mu*=0.13): max rel err = 1.89e-06
+
+[SECTION 2] Theorem 1: Certified Cutoff Bounds Tc <= c_w(xi_0, mu*) * w_max (wc = 10 w_max)
+  Exact crossing xi_1^crit(mu*) = 0.5 occurs at mu* = 0.23173
+    mu* |  xi0 | xi1_crit | Tc_Einst | Tc_Primal | Tc_CertUp |  Gap% |  Gain% |  wmax_min(273/290 K)
+   0.00 |  0.5 |   0.2873 |  0.19948 |   0.19948 |   0.19948 | 0.00% | +0.00% |   1369.3 /   1453.7 K
+   0.00 |  1.0 |   0.2873 |  0.31748 |   0.31748 |   0.31748 | 0.00% | +0.00% |    860.4 /    913.5 K
+   0.10 |  0.5 |   0.3875 |  0.16086 |   0.16086 |   0.16086 | 0.00% | +0.00% |   1698.0 /   1802.8 K
+   0.10 |  1.0 |   0.3875 |  0.26973 |   0.26973 |   0.26973 | 0.00% | +0.00% |   1012.7 /   1075.2 K
+   0.13 |  0.5 |   0.4149 |  0.15218 |   0.15218 |   0.15218 | 0.00% | +0.00% |   1794.9 /   1905.6 K
+   0.13 |  1.0 |   0.4149 |  0.25888 |   0.25888 |   0.25888 | 0.00% | +0.00% |   1055.1 /   1120.2 K
+   0.16 |  0.5 |   0.4412 |  0.14463 |   0.14463 |   0.14463 | 0.00% | +0.00% |   1888.6 /   2005.1 K
+   0.16 |  1.0 |   0.4412 |  0.24912 |   0.24912 |   0.24912 | 0.00% | +0.00% |   1096.4 /   1164.1 K
+   0.20 |  0.5 |   0.4746 |  0.13557 |   0.13557 |   0.13557 | 0.00% | +0.00% |   2014.8 /   2139.0 K
+   0.20 |  1.0 |   0.4746 |  0.23778 |   0.23778 |   0.23778 | 0.00% | +0.00% |   1148.7 /   1219.6 K
+   0.25 |  0.5 |   0.5141 |  0.12598 |   0.12602 |   0.12634 | 0.25% | +0.03% |   2162.1 /   2295.5 K
+   0.25 |  1.0 |   0.5141 |  0.22588 |   0.22588 |   0.22588 | 0.00% | +0.00% |   1209.3 /   1283.9 K
+   0.35 |  0.5 |   0.5860 |  0.11088 |   0.11271 |   0.11355 | 0.75% | +1.66% |   2405.5 /   2553.9 K
+   0.35 |  1.0 |   0.5860 |  0.20636 |   0.20636 |   0.20636 | 0.00% | +0.00% |   1323.6 /   1405.3 K
+   0.39 |  0.5 |   0.6124 |  0.10618 |   0.10880 |   0.10951 | 0.66% | +2.46% |   2494.2 /   2648.1 K
+   0.39 |  1.0 |   0.6124 |  0.20042 |   0.20042 |   0.20042 | 0.00% | +0.00% |   1362.9 /   1447.0 K
+
+  Explicit Counterexamples Disproving Unrestricted Einstein Optimality on (0, w_max] (mu* = 0, xi < 0.2873):
+    xi=0.15: Einstein=0.04834 | 2-Peak Primal=0.06607 (+36.67%) | CertUp=0.06698 (gap=1.38%) | w1=0.1856(lam1=2.198), w2=1.0(lam2=0.345), xi=0.15000
+    xi=0.20: Einstein=0.07802 | 2-Peak Primal=0.08556 (+9.66%) | CertUp=0.08637 (gap=0.95%) | w1=0.1571(lam1=3.104), w2=1.0(lam2=0.538), xi=0.20000
+    xi=0.25: Einstein=0.10454 | 2-Peak Primal=0.10581 (+1.22%) | CertUp=0.10643 (gap=0.58%) | w1=0.1176(lam1=4.076), w2=1.0(lam2=0.783), xi=0.25000
+
+[SECTION 3] Theorem 2: Certified Hopfield Bounds Tc <= c_2(xi_0, mu*) * sqrt(I_2) (wc = 10 sqrt(I_2))
+  Exact crossing xi_2^crit(mu*) = 1.0 occurs at mu* = 0.13443
+    mu* |  xi0 | xi2_crit | Tc_Einst | Tc_Primal | Tc_CertUp |  Gap% |  Gain% | etaH_min(273/290 eV/A2)
+   0.00 |  0.3 |   0.7211 |  0.12143 |   0.13304 |   0.13392 | 0.67% | +9.56% |      7.45 /      8.40
+   0.00 |  0.5 |   0.7211 |  0.14683 |   0.14843 |   0.14870 | 0.18% | +1.08% |      6.04 /      6.81
+   0.00 |  1.0 |   0.7211 |  0.16524 |   0.16524 |   0.16524 | 0.00% | +0.00% |      4.89 /      5.51
+   0.10 |  0.3 |   0.9361 |  0.08798 |   0.10922 |   0.11024 | 0.94% | +24.14% |     10.99 /     12.39
+   0.10 |  0.5 |   0.9361 |  0.11887 |   0.12383 |   0.12437 | 0.44% | +4.17% |      8.64 /      9.73
+   0.10 |  1.0 |   0.9361 |  0.14106 |   0.14106 |   0.14106 | 0.00% | +0.00% |      6.71 /      7.57
+   0.13 |  0.3 |   0.9921 |  0.08063 |   0.10431 |   0.10553 | 1.17% | +29.36% |     12.00 /     13.52
+   0.13 |  0.5 |   0.9921 |  0.11285 |   0.11898 |   0.11946 | 0.40% | +5.44% |      9.36 /     10.55
+   0.13 |  1.0 |   0.9921 |  0.13595 |   0.13595 |   0.13595 | 0.00% | +0.00% |      7.23 /      8.15
+   0.16 |  0.3 |   1.0439 |  0.07419 |   0.10024 |   0.10148 | 1.23% | +35.12% |     12.97 /     14.62
+   0.16 |  0.5 |   1.0439 |  0.10752 |   0.11465 |   0.11525 | 0.52% | +6.63% |     10.06 /     11.34
+   0.16 |  1.0 |   1.0439 |  0.13153 |   0.13153 |   0.13161 | 0.07% | +0.00% |      7.71 /      8.69
+   0.20 |  0.3 |   1.1093 |  0.06680 |   0.09525 |   0.09695 | 1.78% | +42.60% |     14.21 /     16.02
+   0.20 |  0.5 |   1.1093 |  0.10136 |   0.10981 |   0.11047 | 0.59% | +8.34% |     10.95 /     12.34
+   0.20 |  1.0 |   1.1093 |  0.12638 |   0.12638 |   0.12658 | 0.16% | +0.00% |      8.34 /      9.40
+   0.25 |  0.3 |   1.1823 |  0.05907 |   0.09058 |   0.09238 | 1.99% | +53.34% |     15.65 /     17.64
+   0.25 |  0.5 |   1.1823 |  0.09489 |   0.10500 |   0.10564 | 0.61% | +10.66% |     11.97 /     13.49
+   0.25 |  1.0 |   1.1823 |  0.12109 |   0.12120 |   0.12149 | 0.24% | +0.09% |      9.05 /     10.20
+   0.35 |  0.3 |   1.3077 |  0.04724 |   0.08432 |   0.08561 | 1.52% | +78.51% |     18.23 /     20.55
+   0.35 |  0.5 |   1.3077 |  0.08481 |   0.09753 |   0.09834 | 0.83% | +15.00% |     13.81 /     15.57
+   0.35 |  1.0 |   1.3077 |  0.11295 |   0.11295 |   0.11378 | 0.74% | +0.00% |     10.32 /     11.63
+   0.39 |  0.3 |   1.3511 |  0.04355 |   0.08213 |   0.08360 | 1.78% | +88.60% |     19.12 /     21.55
+   0.39 |  0.5 |   1.3511 |  0.08153 |   0.09530 |   0.09604 | 0.78% | +16.88% |     14.48 /     16.32
+   0.39 |  1.0 |   1.3511 |  0.11026 |   0.11096 |   0.11129 | 0.30% | +0.63% |     10.79 /     12.16
+
+  Universal Optimal Bimodal Architecture & Normal-State Dual Certificate Check (xi <= 0.5):
+    mu*=0.00: w1=0.2202(lam1=6.103), w2=0.9419(lam2=0.794), w2/w1=4.28, lam_tot=6.90, r2=0.704 | min(T_m)=0.1048 vs Tc=0.1487
+    mu*=0.13: w1=0.2623(lam1=5.252), w2=1.0136(lam2=0.622), w2/w1=3.86, lam_tot=5.87, r2=0.639 | min(T_m)=0.1248 vs Tc=0.1195
+    mu*=0.25: w1=0.2642(lam1=5.215), w2=1.0167(lam2=0.615), w2/w1=3.85, lam_tot=5.83, r2=0.636 | min(T_m)=0.1322 vs Tc=0.1056
+    mu*=0.39: w1=0.2652(lam1=5.185), w2=1.0170(lam2=0.614), w2/w1=3.83, lam_tot=5.80, r2=0.635 | min(T_m)=0.1322 vs Tc=0.0960
+
+[SECTION 4] Direct Full-Bandwidth Bare-mu Theorem 2 Bounds for Bozier-Pickard (2610.12563) RPA Hydrides (xi <= 0.5)
+  CaH6      : mu=0.14, E_el=15.0 eV (wc/sI2=78.0) | Direct FBW c2=0.12275 vs TMA(mu*=0.109) c2=0.12291 (-0.14%) | etaH_min(273/290)= 8.87/ 9.99 eV/A2
+  LaH10     : mu=0.18, E_el=15.0 eV (wc/sI2=75.6) | Direct FBW c2=0.11904 vs TMA(mu*=0.132) c2=0.11918 (-0.12%) | etaH_min(273/290)= 9.43/10.63 eV/A2
+  LaSc2H24  : mu=0.24, E_el=12.0 eV (wc/sI2=57.9) | Direct FBW c2=0.11400 vs TMA(mu*=0.169) c2=0.11417 (-0.15%) | etaH_min(273/290)=10.28/11.59 eV/A2
+  H3S       : mu=0.30, E_el=15.0 eV (wc/sI2=70.9) | Direct FBW c2=0.11159 vs TMA(mu*=0.189) c2=0.11173 (-0.12%) | etaH_min(273/290)=10.73/12.09 eV/A2
+  YSbH6     : mu=0.33, E_el=10.0 eV (wc/sI2=45.9) | Direct FBW c2=0.10833 vs TMA(mu*=0.220) c2=0.10846 (-0.12%) | etaH_min(273/290)=11.38/12.83 eV/A2
+  Mg2IrH6   : mu=0.62, E_el= 5.0 eV (wc/sI2=20.0) | Direct FBW c2=0.09392 vs TMA(mu*=0.433) c2=0.09401 (-0.10%) | etaH_min(273/290)=15.14/17.07 eV/A2
+
+[SECTION 5] Theorem 3 (Generalized Leavens Area Bound) & Theorem 4 (Unified Joint (I_2, w_max) Master Bound)
+  Exact Theorem 3 activation crossing (Leavens lam_opt = 0.5/g_max = 1.8457): mu* = 0.16666
+  Thm 3 | mu*=0.00, xi<=0.5: Primal=0.23078, CertUp=0.23098 (gap=0.09%), lam_opt=1.182 | A_min(273/290)=1182.6/1255.5 K (101.9/108.2 meV)
+  Thm 3 | mu*=0.00, xi<=1.0: Primal=0.23078, CertUp=0.23098 (gap=0.09%), lam_opt=1.182 | A_min(273/290)=1182.6/1255.5 K (101.9/108.2 meV)
+  Thm 3 | mu*=0.10, xi<=0.5: Primal=0.17567, CertUp=0.17577 (gap=0.05%), lam_opt=1.550 | A_min(273/290)=1554.1/1649.9 K (133.9/142.2 meV)
+  Thm 3 | mu*=0.13, xi<=0.5: Primal=0.16504, CertUp=0.16512 (gap=0.05%), lam_opt=1.696 | A_min(273/290)=1654.3/1756.3 K (142.6/151.3 meV)
+  Thm 3 | mu*=0.13, xi<=1.0: Primal=0.16504, CertUp=0.16512 (gap=0.05%), lam_opt=1.696 | A_min(273/290)=1654.3/1756.3 K (142.6/151.3 meV)
+  Thm 3 | mu*=0.16, xi<=0.5: Primal=0.15609, CertUp=0.15641 (gap=0.21%), lam_opt=1.848 | A_min(273/290)=1746.4/1854.1 K (150.5/159.8 meV)
+  Thm 3 | mu*=0.20, xi<=0.5: Primal=0.14625, CertUp=0.14651 (gap=0.18%), lam_opt=1.848 | A_min(273/290)=1864.4/1979.4 K (160.7/170.6 meV)
+  Thm 3 | mu*=0.25, xi<=0.5: Primal=0.13565, CertUp=0.13573 (gap=0.06%), lam_opt=1.853 | A_min(273/290)=2012.4/2136.5 K (173.4/184.1 meV)
+  Thm 3 | mu*=0.25, xi<=1.0: Primal=0.13695, CertUp=0.13709 (gap=0.10%), lam_opt=2.224 | A_min(273/290)=1992.5/2115.4 K (171.7/182.3 meV)
+  Thm 3 | mu*=0.35, xi<=0.5: Primal=0.11959, CertUp=0.12057 (gap=0.82%), lam_opt=2.147 | A_min(273/290)=2265.4/2405.2 K (195.2/207.3 meV)
+  Thm 3 | mu*=0.35, xi<=1.0: Primal=0.12367, CertUp=0.12367 (gap=0.00%), lam_opt=2.434 | A_min(273/290)=2208.6/2344.9 K (190.3/202.1 meV)
+  Thm 3 | mu*=0.39, xi<=0.5: Primal=0.11539, CertUp=0.11599 (gap=0.52%), lam_opt=2.264 | A_min(273/290)=2354.9/2500.1 K (202.9/215.4 meV)
+  Thm 3 | mu*=0.39, xi<=1.0: Primal=0.11951, CertUp=0.11967 (gap=0.13%), lam_opt=2.434 | A_min(273/290)=2282.4/2423.2 K (196.7/208.8 meV)
+
+  Theorem 4: Certified Unified Joint (I_2, w_max) Master Curves Tc / w_max vs lam_eff = I_2 / w_max^2 (wc = 10 w_max):
+    mu*=0.00, xi<=0.5: le=0.20:0.0663/0.0665 | le=0.30:0.0809/0.0814 | le=0.50:0.1044/0.1051 | le=0.70:0.1239/0.1244 | le=1.00:0.1476/0.1487 | le=1.50:0.1796/0.1814 | le=1.85:0.1995/0.1997
+    mu*=0.00, xi<=1.0: le=0.30:0.0905/0.0906 | le=0.50:0.1168/0.1169 | le=1.00:0.1652/0.1653 | le=2.00:0.2335/0.2338 | le=3.00:0.2861/0.2864 | le=3.69:0.3175/0.3176
+    mu*=0.13, xi<=0.5: le=0.20:0.0539/0.0542 | le=0.30:0.0657/0.0662 | le=0.50:0.0847/0.0850 | le=0.70:0.0998/0.1003 | le=1.00:0.1189/0.1195 | le=1.50:0.1407/0.1424 | le=1.85:0.1522/0.1525
+    mu*=0.13, xi<=1.0: le=0.30:0.0752/0.0753 | le=0.50:0.0959/0.0968 | le=1.00:0.1359/0.1360 | le=2.00:0.1900/0.1914 | le=3.00:0.2329/0.2336 | le=3.69:0.2589/0.2590
+    mu*=0.25, xi<=0.5: le=0.20:0.0486/0.0490 | le=0.30:0.0590/0.0594 | le=0.50:0.0753/0.0759 | le=0.70:0.0886/0.0891 | le=1.00:0.1049/0.1056 | le=1.50:0.1210/0.1228 | le=1.85:0.1260/0.1263
+    mu*=0.25, xi<=1.0: le=0.30:0.0681/0.0682 | le=0.50:0.0869/0.0872 | le=1.00:0.1207/0.1215 | le=2.00:0.1675/0.1690 | le=3.00:0.2033/0.2050 | le=3.69:0.2259/0.2261
+
+[SECTION 6] Sub-Megabar Audit: Hopfield Invariance, Experimental/DFT Hydrides & Belli-Zurek 244-Hydride Database
+  Li2AuH6 (0 GPa, 2502.18281 Table S1) Hopfield Invariance:
+    Harmonic      : lam=3.86, w2=724 K => sqrt(I_2)=1422.4 K, eta_H=3.623 eV/A^2
+    SSCHA-Aux     : lam=2.10, w2=982 K => sqrt(I_2)=1423.1 K, eta_H=3.626 eV/A^2
+    SSCHA-Hessian : lam=2.67, w2=870 K => sqrt(I_2)=1421.6 K, eta_H=3.618 eV/A^2
+    Total spread in eta_H across 46% anharmonic drop in lam: 0.21%
+
+  Exact Pressure Evolution of eta_H(P) from Published Second Moments:
+    Mg2RhH6 ( 0 GPa, 2612.13328): lam=1.02, nu2=1003 K => sqrt(I_2)=1013.0 K, eta_H=1.837 eV/A^2 (Tc_SPIA=42.5 K; expt 24-29 K @ 30-53 GPa)
+    Mg2RhH6 (30 GPa, 2612.13328): lam=0.81, nu2=1294 K => sqrt(I_2)=1164.6 K, eta_H=2.428 eV/A^2 (Tc_SPIA=36.4 K; expt 24-29 K @ 30-53 GPa)
+    Mg2RhH6 (50 GPa, 2612.13328): lam=0.77, nu2=1348 K => sqrt(I_2)=1182.9 K, eta_H=2.505 eV/A^2 (Tc_SPIA=35.4 K; expt 24-29 K @ 30-53 GPa)
+    Ba0.25La0.75H5.75 (130 GPa, 2601.02966): lam=3.54, w2=1056 K => sqrt(I_2)=1986.9 K, eta_H=7.068 eV/A^2 (Tc_AD=183.2 K)
+    Ba0.25La0.75H5.75 (140 GPa, 2601.02966): lam=2.90, w2=1171 K => sqrt(I_2)=1994.1 K, eta_H=7.120 eV/A^2 (Tc_AD=175.6 K)
+    Ba0.25La0.75H5.75 (160 GPa, 2601.02966): lam=2.46, w2=1297 K => sqrt(I_2)=2034.3 K, eta_H=7.409 eV/A^2 (Tc_AD=171.1 K)
+    Ba0.25La0.75H5.75 (200 GPa, 2601.02966): lam=2.03, w2=1464 K => sqrt(I_2)=2085.9 K, eta_H=7.790 eV/A^2 (Tc_AD=159.0 K)
+    A15 LaH5.75 (120 GPa, 2601.02966): lam=1.66, w2=1332 K => sqrt(I_2)=1716.2 K, eta_H=5.273 eV/A^2 (expt 98 K @ 94 GPa, PRL 2026)
+    Mean pressure slope d(eta_H)/dP in Ba0.25La0.75H5.75 (130-200 GPa): 0.0103 eV/(A^2 GPa)
+
+  Published Hydrides vs Certified Thresholds & Semenok 2P Empirical Ceiling:
+    PdH (0 GPa)              (2608.14949): Tc=  8.5 K, lam=0.48, wlog= 510.6 K => etaH_LB= 0.22 eV/A^2, xi=  --, Tc/(2P)=  --
+    LaBeH8 (80/81 GPa, anh)  (2608.14949): Tc=110.0 K, lam=1.62, wlog= 986.4 K => etaH_LB= 2.82 eV/A^2, xi=  --, Tc/(2P)=0.69
+    (La,Ce)H9 (123 GPa)      (2407.12922): Tc=190.0 K, lam=2.27, wlog= 915.0 K => etaH_LB= 3.40 eV/A^2, xi=0.33, Tc/(2P)=0.77
+    H3S (157 GPa)            (2407.12922): Tc=190.0 K, lam=1.84, wlog=1078.0 K => etaH_LB= 3.83 eV/A^2, xi=0.32, Tc/(2P)=0.61
+    H3S (200 GPa, anh)       (2608.14949): Tc=184.0 K, lam=1.49, wlog=1473.8 K => etaH_LB= 5.79 eV/A^2, xi=  --, Tc/(2P)=0.46
+    YH6 (165 GPa)            (2407.12922): Tc=224.0 K, lam=1.71, wlog=1333.0 K => etaH_LB= 5.44 eV/A^2, xi=0.39, Tc/(2P)=0.68
+    YH6 (166 GPa, anh)       (2608.14949): Tc=224.0 K, lam=1.74, wlog=1346.1 K => etaH_LB= 5.64 eV/A^2, xi=  --, Tc/(2P)=0.67
+    LaH10 (214 GPa)          (2407.12922): Tc=245.0 K, lam=2.06, wlog=1340.0 K => etaH_LB= 6.62 eV/A^2, xi=0.43, Tc/(2P)=0.57
+    (La,Y)H10 (180 GPa)      (2407.12922): Tc=253.0 K, lam=3.87, wlog= 868.0 K => etaH_LB= 5.22 eV/A^2, xi=0.47, Tc/(2P)=0.70
+    YH9 (205 GPa)            (2407.12922): Tc=235.0 K, lam=2.66, wlog=1054.0 K => etaH_LB= 5.29 eV/A^2, xi=0.36, Tc/(2P)=0.57
+    ScH12 (200 GPa, DFT)     (2407.12922): Tc=325.0 K, lam=2.85, wlog=1189.0 K => etaH_LB= 7.21 eV/A^2, xi=0.47, Tc/(2P)=0.81
+    Li2MgH16 (250 GPa, DFT)  (2407.12922): Tc=473.0 K, lam=3.30, wlog=1111.0 K => etaH_LB= 7.29 eV/A^2, xi=0.49, Tc/(2P)=0.95
+    Atomic H (500 GPa, DFT)  (2407.12922): Tc=374.0 K, lam=2.85, wlog=1616.0 K => etaH_LB=13.33 eV/A^2, xi=0.45, Tc/(2P)=0.37
+
+  Belli-Zurek 244-Hydride Database Audit (belli_zurek_244.csv, SHA-256=6f8f70ae4a2b529b...):
+    P = 0 GPa (ambient) : N=  8, >=273K: 0, >=290K: 0, max= 12.5 K (YZrH6 @ 0 GPa, electropositive)
+    0 < P < 50 GPa      : N= 12, >=273K: 0, >=290K: 0, max=189.0 K (CeBeH8 @ 30 GPa, covalent)
+    50 <= P < 100 GPa   : N= 18, >=273K: 0, >=290K: 0, max=191.0 K (LaBeH8 @ 50 GPa, covalent)
+    P = 100 GPa (exact) : N= 30, >=273K: 0, >=290K: 0, max=238.0 K (CaBH8 @ 100 GPa, covalent)
+    100 < P <= 200 GPa  : N= 98, >=273K: 0, >=290K: 0, max=267.0 K (CaLuH12 @ 170 GPa, electropositive)
+    P > 200 GPa         : N= 78, >=273K: 2, >=290K: 1, max=318.0 K (H4 @ 500 GPa, electropositive)
+
+[SECTION 7] Sub-100 GPa Meissner Observability: London Grain Suppression, NV-ODMR Window & SQUID Scaling
+  London B_c1(0): dirty/granular (lam_L=220 nm, xi=2.73 nm, 2611.20170) = 166.1 G
+                  clean hydride  (lam_L=100 nm, xi=2.00 nm)             = 725.5 G
+                  ultra-clean    (lam_L= 40 nm, xi=2.00 nm)             = 3592.1 G
+
+  Exact London Spherical-Grain Equilibrium Meissner Screening Fraction f_L(r / lambda_L):
+    r / lambda_L =  0.10 (r=  22.0 nm if lam_L=220 nm): f_L =   0.07% of bulk Meissner
+    r / lambda_L =  0.25 (r=  55.0 nm if lam_L=220 nm): f_L =   0.41% of bulk Meissner
+    r / lambda_L =  0.50 (r= 110.0 nm if lam_L=220 nm): f_L =   1.63% of bulk Meissner
+    r / lambda_L =  1.00 (r= 220.0 nm if lam_L=220 nm): f_L =   6.09% of bulk Meissner
+    r / lambda_L =  2.00 (r= 440.0 nm if lam_L=220 nm): f_L =  19.40% of bulk Meissner
+    r / lambda_L =  5.00 (r=1100.0 nm if lam_L=220 nm): f_L =  51.99% of bulk Meissner
+    r / lambda_L = 10.00 (r=2200.0 nm if lam_L=220 nm): f_L =  73.00% of bulk Meissner
+    Threshold grain radii: 10% screening requires r >= 1.32 lambda_L; 50% requires r >= 4.73 lambda_L
+
+  Pressure-Dependent DAC NV-ODMR Meissner Window & SQUID Volume Gain (f_screen=0.5, delta_min=10 MHz):
+    Megabar 150 GPa (LaH9.6 ref): 2Pi_perp=146.7 MHz, 1-N=0.118 | Hz_min=11.48 G | Hp(220/100nm)=19.6/ 85.5 G | Win(220/100nm)=1.70x/ 7.45x | SQUID gain=  1.0x
+    Megabar 137 GPa (CeH9 ref)  : 2Pi_perp=134.0 MHz, 1-N=0.118 | Hz_min=11.00 G | Hp(220/100nm)=19.6/ 85.5 G | Win(220/100nm)=1.78x/ 7.77x | SQUID gain=  1.0x
+    Sub-Mbar  90 GPa            : 2Pi_perp= 88.0 MHz, 1-N=0.118 | Hz_min= 9.06 G | Hp(220/100nm)=19.6/ 85.5 G | Win(220/100nm)=2.16x/ 9.44x | SQUID gain=  8.0x
+    Sub-Mbar  60 GPa            : 2Pi_perp= 58.7 MHz, 1-N=0.112 | Hz_min= 7.56 G | Hp(220/100nm)=18.6/ 81.4 G | Win(220/100nm)=2.46x/10.76x | SQUID gain= 40.8x
+    Low-P DAC 30 GPa            : 2Pi_perp= 29.3 MHz, 1-N=0.126 | Hz_min= 5.71 G | Hp(220/100nm)=20.9/ 91.2 G | Win(220/100nm)=3.65x/15.96x | SQUID gain=133.3x
+
+======================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 26.78 s
+======================================================================================

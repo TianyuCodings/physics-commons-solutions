@@ -1,0 +1,146 @@
+==============================================================================
+PC-000497 VERIFICATION SUITE
+Data source : external (/tmp/pc-verify-rmyvzzm8/PC-000497/data_tables.json)
+Data SHA-256: 624901300394aa6dac878f08bdedbb3f5fc8252e955b0c02fec62384be102010
+==============================================================================
+
+==============================================================================
+SUITE 1: THEOREM 1 - TIMOSHENKO-GOODIER (E - Eg)^(7/3) LAW & TAUC BIAS AUDIT
+==============================================================================
+  [Quadrature check] Ps=100.0 GPa, a=35.0 um, dE=0.50 eV: A_sGL=2.143727, A_quad=2.143733, rel_err=2.84e-06
+  [Quadrature check] Ps=300.0 GPa, a=10.0 um, dE=0.60 eV: A_sGL=0.678373, A_quad=0.678373, rel_err=9.38e-07
+  [Quadrature check] Ps=495.0 GPa, a=12.0 um, dE=0.50 eV: A_sGL=0.463696, A_quad=0.463697, rel_err=5.32e-07
+  [Exact prefactors] 2*int_0^1 (1-u^3)^2 du = 1.285714285714 (9/7=1.285714285714); 2nd/1st ratio = 0.259259259259 (7/27=0.259259259259)
+  [2-term asymp] Ps= 80.0 GPa, dE=0.30 eV (dE/g1=0.291): A_exact=0.66347, A_asymp2=0.64935, rel_err=2.13%
+  [2-term asymp] Ps= 80.0 GPa, dE=0.45 eV (dE/g1=0.437): A_exact=1.79684, A_asymp2=1.72554, rel_err=3.97%
+  [2-term asymp] Ps=150.0 GPa, dE=0.30 eV (dE/g1=0.181): A_exact=0.54382, A_asymp2=0.53878, rel_err=0.93%
+  [2-term asymp] Ps=150.0 GPa, dE=0.45 eV (dE/g1=0.272): A_exact=1.44557, A_asymp2=1.42069, rel_err=1.72%
+  [2-term asymp] Ps=300.0 GPa, dE=0.30 eV (dE/g1=0.113): A_exact=0.12924, A_asymp2=0.12874, rel_err=0.39%
+  [2-term asymp] Ps=300.0 GPa, dE=0.45 eV (dE/g1=0.169): A_exact=0.33995, A_asymp2=0.33746, rel_err=0.73%
+  [2-term asymp] Ps=495.0 GPa, dE=0.30 eV (dE/g1=0.082): A_exact=0.13779, A_asymp2=0.13750, rel_err=0.21%
+  [2-term asymp] Ps=495.0 GPa, dE=0.45 eV (dE/g1=0.123): A_exact=0.36077, A_asymp2=0.35928, rel_err=0.41%
+  [2-term asymp] Ps=550.0 GPa, dE=0.30 eV (dE/g1=0.077): A_exact=0.13455, A_asymp2=0.13430, rel_err=0.19%
+  [2-term asymp] Ps=550.0 GPa, dE=0.45 eV (dE/g1=0.116): A_exact=0.35200, A_asymp2=0.35071, rel_err=0.37%
+  [Tauc bias audit: alpha_max=3500, unsaturated A in [0.10, 1.0]]
+    Ps= 47.0 GPa (a=35.0 um, dE_hi=0.326 eV): A^(1/2) bias=+0.0389 eV | A^(3/7) bias=+0.0103 eV | ratio=3.8x
+    Ps=150.0 GPa (a=35.0 um, dE_hi=0.386 eV): A^(1/2) bias=+0.0405 eV | A^(3/7) bias=+0.0061 eV | ratio=6.7x
+    Ps=283.0 GPa (a=10.0 um, dE_hi=0.700 eV): A^(1/2) bias=+0.0746 eV | A^(3/7) bias=+0.0123 eV | ratio=6.1x
+    Ps=327.0 GPa (a=10.0 um, dE_hi=0.711 eV): A^(1/2) bias=+0.0751 eV | A^(3/7) bias=+0.0117 eV | ratio=6.4x
+    Ps=495.0 GPa (a=12.0 um, dE_hi=0.690 eV): A^(1/2) bias=+0.0706 eV | A^(3/7) bias=+0.0090 eV | ratio=7.9x
+  [Tauc bias audit: unsaturated A in [0.25, 2.0]]
+    Ps= 47.0 GPa (a=35.0 um, dE_hi=0.428 eV): A^(1/2) bias=+0.0579 eV | A^(3/7) bias=+0.0193 eV | ratio=3.0x
+    Ps=150.0 GPa (a=35.0 um, dE_hi=0.514 eV): A^(1/2) bias=+0.0584 eV | A^(3/7) bias=+0.0109 eV | ratio=5.4x
+    Ps=283.0 GPa (a=10.0 um, dE_hi=0.930 eV): A^(1/2) bias=+0.1077 eV | A^(3/7) bias=+0.0220 eV | ratio=4.9x
+    Ps=327.0 GPa (a=10.0 um, dE_hi=0.946 eV): A^(1/2) bias=+0.1082 eV | A^(3/7) bias=+0.0209 eV | ratio=5.2x
+    Ps=495.0 GPa (a=12.0 um, dE_hi=0.920 eV): A^(1/2) bias=+0.1011 eV | A^(3/7) bias=+0.0159 eV | ratio=6.4x
+  [Empirical R^2 audit] UV (88-150 GPa): 10/10 wins (mean dR^2=+0.002246); TOR (307-513 GPa): 18/18 wins (mean dR^2=+0.002267); TOTAL = 28/28, exact binomial p = 3.725e-09
+
+==============================================================================
+SUITE 2: THEOREM 2 - FULL-DATASET CURVATURE AUDIT & JOINT N=99 INVERSION
+==============================================================================
+  [Hilberer N=25 Fig4a linear-in-rho fit (P <= 328.0 GPa, anchored at Eg(rho0)=5.47 eV) & delta-invariance]
+    delta=0.50: anchored slope=-3.1138 eV/(g/cm^3), P_close(anchored)=551.22 GPa (unconstrained=547.34 GPa)
+    delta=0.55: anchored slope=-2.9959 eV/(g/cm^3), P_close(anchored)=553.86 GPa (unconstrained=548.65 GPa)
+    delta=0.60: anchored slope=-2.8881 eV/(g/cm^3), P_close(anchored)=556.40 GPa (unconstrained=549.89 GPa)
+    delta=0.65: anchored slope=-2.7892 eV/(g/cm^3), P_close(anchored)=558.85 GPa (unconstrained=551.07 GPa)
+    delta=0.70: anchored slope=-2.6981 eV/(g/cm^3), P_close(anchored)=561.21 GPa (unconstrained=552.18 GPa)
+  [Curvature F-test] Fig3c OD=1 (N=46): RMSE 0.1217 -> 0.0686 eV, F(1,43)=92.35, p=2.85e-12, quad_coeff=+0.5137
+  [Curvature F-test] Fig1e OD=1 (N=44): RMSE 0.1092 -> 0.0577 eV, F(1,41)=105.89, p=6.29e-13, quad_coeff=+0.4742
+  [Curvature F-test] Fig1e OD=2 (N=30): RMSE 0.0933 -> 0.0453 eV, F(1,27)=87.46, p=5.86e-10, quad_coeff=+0.5842
+  [Delta-robustness] min F(1,41) for Fig1e OD=1 across delta in [0.3, 1.0]: F_min = 70.64
+  [Culet-corrected Eg(rho), N=44] RMSE 0.1511 -> 0.0880 eV, F(1,41)=79.79, p=3.62e-11, quad P_close=693.0 GPa
+  [Sub-run slope dE_OD1/drho] UV beveled (26-150 GPa)     : -2.790 eV/(g/cm^3) (N=17)
+  [Sub-run slope dE_OD1/drho] VIS beveled (283-327 GPa)   : -1.744 eV/(g/cm^3) (N=8)
+  [Sub-run slope dE_OD1/drho] VIS toroidal (286-513 GPa)  : -1.827 eV/(g/cm^3) (N=19)
+  [Sub-run slope dE_OD1/drho] SuppFig11b indep. (265-446) : -1.953 eV/(g/cm^3) (N=58)
+  [Strain-variable 2-parameter linear RMSE comparison]
+    Density rho                           : OD=1 RMSE=0.1092 eV | OD=2 RMSE=0.0933 eV
+    Hencky strain ln(rho/rho0)            : OD=1 RMSE=0.0716 eV | OD=2 RMSE=0.0646 eV
+    Linear lattice strain 1-(r0/r)^(1/3)  : OD=1 RMSE=0.0658 eV | OD=2 RMSE=0.0569 eV
+    Volumetric strain 1-rho0/rho          : OD=1 RMSE=0.0700 eV | OD=2 RMSE=0.0471 eV
+  [Joint N=99 Exact-Integral Inversion: FREE_C]
+    M1: Linear rho             | RMSE=0.1404 (Eg:0.0866, OD:0.1545) | BIC= -379.5 | C= 3632 | Eg(513)=+0.291 | P_close= 553.5 GPa
+    M2: Hencky ln(rho/rho0)    | RMSE=0.1355 (Eg:0.1054, OD:0.1443) | BIC= -386.5 | C= 2723 | Eg(513)=+0.429 | P_close= 590.3 GPa
+    M3: Linear strain          | RMSE=0.1531 (Eg:0.1385, OD:0.1577) | BIC= -362.4 | C= 2660 | Eg(513)=+0.502 | P_close= 613.3 GPa
+    M4: Volumetric strain      | RMSE=0.2039 (Eg:0.2034, OD:0.2041) | BIC= -305.6 | C= 2691 | Eg(513)=+0.668 | P_close= 683.0 GPa
+    M5: Quadratic rho          | RMSE=0.1233 (Eg:0.0717, OD:0.1364) | BIC= -400.6 | C= 2908 | Eg(513)=+0.376 | P_close= 576.0 GPa
+  [Joint N=99 Exact-Integral Inversion: FIXED_C5000]
+    M1: Linear rho             | RMSE=0.1424 (Eg:0.1126, OD:0.1512) | BIC= -381.3 | C= 5000 | Eg(513)=+0.411 | P_close= 572.0 GPa
+    M2: Hencky ln(rho/rho0)    | RMSE=0.1451 (Eg:0.1017, OD:0.1571) | BIC= -377.6 | C= 5000 | Eg(513)=+0.662 | P_close= 641.6 GPa
+    M3: Linear strain          | RMSE=0.1630 (Eg:0.1209, OD:0.1749) | BIC= -354.6 | C= 5000 | Eg(513)=+0.742 | P_close= 674.5 GPa
+    M4: Volumetric strain      | RMSE=0.2116 (Eg:0.1734, OD:0.2230) | BIC= -302.9 | C= 5000 | Eg(513)=+0.894 | P_close= 765.6 GPa
+    M5: Quadratic rho          | RMSE=0.1306 (Eg:0.0906, OD:0.1416) | BIC= -393.8 | C= 5000 | Eg(513)=+0.556 | P_close= 608.4 GPa
+
+==============================================================================
+SUITE 3: THEOREM 3 - PASSIVITY BOUND, CRAMER-RAO VIOLATION, & 3-LAYER Al2O3 TMM
+==============================================================================
+  [Direct Passivity Ceiling at P=499 GPa (Hilberer toroidal 24um, A_bg=0.483)]
+    642.6 nm (red):   OD_raw=2.900, OD_sub=2.416 -> R_raw_max=3.8337e-03 (224x below DS R=0.8573, stray >= 99.55%)
+    660.0 nm (-0.05eV cryo + 28/24 culet): OD_sub*28/24=2.326 -> R_raw_max=4.7201e-03 (182x below DS R=0.8573, stray >= 99.45%)
+    532.0 nm (green): OD_raw=3.954, OD_sub=3.471 -> R_raw_max=3.3832e-04 (1980x below DS R=0.6700)
+  [Inverted Model-Free Pressure Ceilings on Beveled 20um (scaled 28/20 + 10 GPa cryo margin)]
+    642.6 nm (red)    : R_DS=0.8573 -> OD_max=0.0669 -> P_s <= 322.2 GPa (300K) / 332.2 GPa (+10 GPa cryo)
+    532.0 nm (green)  : R_DS=0.6700 -> OD_max=0.1739 -> P_s <= 267.8 GPa (300K) / 277.8 GPa (+10 GPa cryo)
+    405.0 nm (blue)   : R_DS=0.5213 -> OD_max=0.2829 -> P_s <= 226.4 GPa (300K) / 236.4 GPa (+10 GPa cryo)
+  [Exact Weighted Cramér-Rao Bound on DS 2017 Drude Reflectance]
+    4-pt (wp=30.10, gam=1.101 eV): CRLB sigma(wp)=31.61 eV (105.0%), claimed=1.23 eV -> 25.7x violation! r=0.99416, cond=5.96e+04, fixed-gam=3.41 eV
+    2-pt (wp=33.20, gam=1.116 eV): CRLB sigma(wp)=62.12 eV (187.1%), claimed=3.50 eV -> 17.7x violation! r=0.99555, cond=7.53e+04, fixed-gam=5.86 eV
+  [Future Broadband IR FTIR CRLB on Free-Electron Density n_e (Borinaga wp_intra=22.6 eV, gam=1.0 eV)]
+    IR band [0.10, 0.4] eV (N=50, 1% stat + 1% sys): sigma_CRLB(wp)=7.30 eV, sigma_CRLB(n_e)/n_e = 64.6%, r=0.97904
+    IR band [0.10, 0.6] eV (N=50, 1% stat + 1% sys): sigma_CRLB(wp)=5.24 eV, sigma_CRLB(n_e)/n_e = 46.3%, r=0.96912
+    IR band [0.10, 0.8] eV (N=50, 1% stat + 1% sys): sigma_CRLB(wp)=4.32 eV, sigma_CRLB(n_e)/n_e = 38.3%, r=0.96015
+  [3-Layer Diamond / Al2O3 / Drude-H Transfer Matrix (wp=30.10, gam=1.101 eV)]
+    2-layer (no Al2O3): R(0.80eV)=0.8599, R(1.93eV)=0.8463, R_red - R_IR = -0.0136
+    3-layer (n1=1.77, d1=50.0 nm): R(0.80eV)=0.8754, R(1.93eV)=0.8993, R_red - R_IR = +0.0239
+    3-layer (n1=1.90, d1=50.0 nm): R(0.80eV)=0.8728, R(1.93eV)=0.8910, R_red - R_IR = +0.0183
+    3-layer (n1=2.05, d1=50.0 nm): R(0.80eV)=0.8694, R(1.93eV)=0.8800, R_red - R_IR = +0.0106
+    3-layer (n1=1.90, d1=42.0 nm): R(0.80eV)=0.8698, R(1.93eV)=0.8848, R_red - R_IR = +0.0151
+
+==============================================================================
+SUITE 4: THEOREM 4 - METALLIZED DIAMOND SKIN & DOUBLE-SIDED ALL-OPTICAL PINCH-OFF
+==============================================================================
+  [Exact Pauli-blocked indirect JDOS check] max rel error vs quad = 2.57e-14
+  [Waveguide diffraction cutoff] d_hole=5 um, n_dia=2.41 -> TE11 E_cut = 0.0603 eV (lambda_c = 20.6 um)
+  [Cubic-plateau metallized skin z_met(Ps, a=12 um), P_close=555.18 GPa]
+    Ps=556.0 GPa: z_met=1.377 um, Delta_0=0.0058 eV
+    Ps=560.0 GPa: z_met=2.513 um, Delta_0=0.0340 eV
+    Ps=565.0 GPa: z_met=3.219 um, Delta_0=0.0691 eV
+    Ps=577.0 GPa: z_met=4.276 um, Delta_0=0.1529 eV
+    Ps=600.0 GPa: z_met=5.572 um, Delta_0=0.3116 eV
+    Ps=640.0 GPa: z_met=7.112 um, Delta_0=0.5820 eV
+  [Double-Sided Pinch-Off under Hilberer P_close=555.18 GPa, a=12 um, E in [0.05, 1.80] eV]
+    Nominal (m_red=0.45, m_opt=0.25, g=0.20)  : P_pinch=573.81 GPa (+18.63 GPa) | minOD(577)=2.41@0.60eV | minOD(600)=3.99@1.41eV
+    Clean   (m_red=0.45, m_opt=0.25, g=0.05)  : P_pinch=585.75 GPa (+30.57 GPa) | minOD(577)=1.33@0.47eV | minOD(600)=2.93@0.92eV
+    Weak    (m_red=0.25, m_opt=0.50, g=0.50)  : P_pinch=589.04 GPa (+33.87 GPa) | minOD(577)=0.95@0.05eV | minOD(600)=3.04@0.50eV
+  [Reflectance Masking Delta_R = R(atomic H) - R(dielectric n=1.6) through Nominal Skin (P_close=555.2)]
+    Ps=565.0 GPa | 0.122eV(2Delta): OD=2.28, R_diel=0.005, R_MH=0.012, dR=+0.006 | 0.30eV: OD=1.12, R_diel=0.003, R_MH=0.106, dR=+0.103 | 0.653eV(1.9um): OD=1.30, R_diel=0.021, R_MH=0.482, dR=+0.461
+    Ps=577.0 GPa | 0.122eV(2Delta): OD=9.04, R_diel=0.057, R_MH=0.057, dR=-0.000 | 0.30eV: OD=5.22, R_diel=0.000, R_MH=0.000, dR=+0.000 | 0.653eV(1.9um): OD=2.42, R_diel=0.002, R_MH=0.067, dR=+0.065
+    Ps=600.0 GPa | 0.122eV(2Delta): OD=24.35, R_diel=0.133, R_MH=0.133, dR=+0.000 | 0.30eV: OD=23.95, R_diel=0.000, R_MH=0.000, dR=-0.000 | 0.653eV(1.9um): OD=6.74, R_diel=0.000, R_MH=0.000, dR=+0.000
+  [Universal Pinch-Off Overshoot Across Curved Models (Nominal skin, a=12 um)]
+    M2: Hencky ln(rho/rho0)    (FREE_C     ): P_close= 590.3 GPa -> P_pinch= 620.3 GPa (overshoot +30.0 GPa)
+    M5: Quadratic rho          (FIXED_C5000): P_close= 608.4 GPa -> P_pinch= 631.2 GPa (overshoot +22.7 GPa)
+
+==============================================================================
+SUITE 5: RESULT 5 - PRESSURE-SCALE CROSS-CALIBRATION, QMC+SSCHA & BIFURCATION
+==============================================================================
+  [Scale agreement Eremets 2023 vs Hilberer 2026]: 350-505 GPa max |dP| = 4.53 GPa; 415-505 GPa max |dP| = 2.45 GPa
+  [Unified Pressure-Scale Cross-Calibration Table]
+    Landmark                                         | nu(cm^-1) |    AK06 |  Erem23 |  Hilb26
+    Eremets 2019 H2 semimetal (360 AK06)             |    1891.5 |   360.0 |   351.4 |   355.8
+    Loubeyre 2020 H2 gap closure (425 AK06)          |    1962.9 |   425.0 |   415.5 |   418.0
+    Eremets 2019 H2 max (440 AK06)                   |    1978.7 |   440.0 |   430.4 |   432.3
+    Loubeyre 2022 D2 gap closure (460 AK06)          |    1999.4 |   460.0 |   450.2 |   451.4
+    DS 2017 Eremets-reinterpreted step (1885 cm^-1)  |    1885.0 |   354.3 |   345.7 |   350.3
+    DS 2017 Eremets-reinterpreted step (1910 cm^-1)  |    1910.0 |   376.4 |   367.6 |   371.6
+    DS 2017 claimed Raman edge (2034 cm^-1)          |    2034.0 |   494.1 |   483.9 |   483.8
+    DS 2017 Eremets mid-step (2054 cm^-1)            |    2054.0 |   514.3 |   503.9 |   503.0
+  [Audited QMC+SSCHA Molecular-to-Atomic Transition Intervals (Monacelli 2023)]
+    Raw .dat crossing H (Cs-IV vs C2/c): 579.1 GPa (slope -0.1923 meV/H/GPa)
+    Raw .dat crossing D (Cs-IV vs C2/c): 635.1 GPa (slope -0.1919 meV/D/GPa)
+    H audited interval: [562, 626] GPa (central 577 +/- 10, D-centroid 616, FN shift +20 GPa)
+    D audited interval: [626, 697] GPa (central 640 +/- 14, D-centroid 683, FN shift +20 GPa)
+    [Experimental lower bound] Loubeyre 2022 D2 molecular up to 451.4 GPa (Hilb26) -> rules out Azadi 2014 (374/390 GPa) by >60 GPa
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 9.77 s
+==============================================================================

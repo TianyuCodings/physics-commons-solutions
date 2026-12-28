@@ -1,0 +1,151 @@
+Initialized exact 14-orbital M_J>=0 multiplet blocks (5f^4, 5f^5, 5f^6) in 0.36s
+====================================================================================
+SECTION 0: MACHINE-PRECISION BENCHMARKS (f^2, 3d->5f DIPOLE, LS/jj LIMITS)
+====================================================================================
+  [PASS] Condon-Shortley f^2 all 7 LS terms (21 coefficients): max err = 2.73e-12
+  [PASS] 5f^1 Carra-Thole Baker Eqs.(2)-(3) direct 3d->5f dipole check: err_L=0.00e+00, err_S=0.00e+00, Tz/Sz=1.600000
+  [PASS] Exact LS-coupling limits (5f^4, 5f^5, 5f^6): J, B, g_J, E1/zeta, |<M>|^2, muL/muS_VV=-1/2, 5f^6 Tz/Sz_VV=-1/6
+  [PASS] Exact jj-coupling limits (5f^4, 5f^5, 5f^6): B=(0.8133, 0.8963, 1.0000), |<M>|^2=(20/21, 8/7), Tz/Sz_VV=-1/2 EXACT
+  [PASS] Full-M_J vs restricted-M_J fast-scan exact equivalence (<1e-13) verified for 5f^4, 5f^5, 5f^6
+
+====================================================================================
+SECTION 1 (THEOREM 1): FULL-MULTIPLET SIMPLEX TRIANGULATION & VOLUME/ELASTICITY LINK
+====================================================================================
+
+  Published atomic parameter sets:
+  Tutchton 70% Cowan (z=0.28)   : B=(0.7720,0.8299,0.9226), g5=0.4556, chi_VV=(0.95,1.78,4.68) x10^-4
+  Tutchton 70% Cowan (z=0.29)   : B=(0.7737,0.8336,0.9284), g5=0.4669, chi_VV=(0.90,1.67,4.20) x10^-4
+  Tutchton 70% Cowan (z=0.30)   : B=(0.7753,0.8371,0.9337), g5=0.4782, chi_VV=(0.86,1.57,3.79) x10^-4
+  Carnall Pu3+ (1989)           : B=(0.7679,0.8187,0.8988), g5=0.4250, chi_VV=(1.00,1.96,6.23) x10^-4
+  Cowan 80% Pu (z=0.30)         : B=(0.7688,0.8229,0.9109), g5=0.4355, chi_VV=(0.91,1.75,5.02) x10^-4
+  Kolorenc J=0.7 (z=0.31)       : B=(0.7632,0.8103,0.8876), g5=0.4035, chi_VV=(0.93,1.86,6.28) x10^-4
+  Cowan 100% Pu (z=0.30)        : B=(0.7580,0.7989,0.8646), g5=0.3789, chi_VV=(1.01,2.09,8.23) x10^-4
+  Am3+ Carnall (5f6 bench)      : 5f^6 B=0.9149, E1=0.374 eV, chi_VV=4.50 (at E1=0.337eV: 4.99) x10^-4 (vs Am metal 8.3)
+
+  Weight-distribution audit [Tutchton 70% Cowan (z=0.29)]:
+    Model                        n_f  B(M45)  chi_VV    +INS    miss mu_bare  f4_wt%
+    Janoschek 2015 DMFT         5.09  0.8435    2.11    2.91   +2.39   1.527   45.4%
+    Shim 2007 DMFT              5.23  0.8548    2.38    3.18   +2.12   1.357   35.6%
+    Huang & Lu 2020 DMFT        4.98  0.8350    1.90    2.70   +2.60   1.636   49.0%
+    van der Laan 2010 CHPES     5.22  0.8537    2.33    3.13   +2.17   1.329   28.2%
+    Booth 2012 PNAS RXES        5.28  0.8611    2.68    3.48   +1.82   1.487   67.2%
+    Booth 2014 / Jan. RXES      5.38  0.8685    2.77    3.57   +1.73   1.256   44.4%
+    Tobin 2024/2026 pure 5f5    5.00  0.8336    1.67    2.47   +2.83   1.381    0.0%
+    Pure 5f6 (J=0)              6.00  0.9284    4.20    5.00   +0.30   0.000    0.0%
+
+  Weight-distribution audit [Cowan 80% Pu (z=0.30)]:
+    Model                        n_f  B(M45)  chi_VV    +INS    miss mu_bare  f4_wt%
+    Janoschek 2015 DMFT         5.09  0.8323    2.34    3.14   +2.16   1.462   48.2%
+    Shim 2007 DMFT              5.23  0.8427    2.68    3.48   +1.82   1.292   38.2%
+    Huang & Lu 2020 DMFT        4.98  0.8245    2.07    2.87   +2.43   1.569   51.8%
+    van der Laan 2010 CHPES     5.22  0.8417    2.61    3.41   +1.89   1.260   30.5%
+    Booth 2012 PNAS RXES        5.28  0.8487    3.08    3.88   +1.42   1.441   69.6%
+    Booth 2014 / Jan. RXES      5.38  0.8555    3.19    3.99   +1.31   1.202   47.1%
+    Tobin 2024/2026 pure 5f5    5.00  0.8229    1.75    2.55   +2.75   1.288    0.0%
+    Pure 5f6 (J=0)              6.00  0.9109    5.02    5.82   -0.52   0.000    0.0%
+
+  Weight-distribution audit [Carnall Pu3+ (1989)]:
+    Model                        n_f  B(M45)  chi_VV    +INS    miss mu_bare  f4_wt%
+    Janoschek 2015 DMFT         5.09  0.8271    2.75    3.55   +1.75   1.442   49.3%
+    Shim 2007 DMFT              5.23  0.8366    3.19    3.99   +1.31   1.272   39.3%
+    Huang & Lu 2020 DMFT        4.98  0.8199    2.39    3.19   +2.11   1.550   52.9%
+    van der Laan 2010 CHPES     5.22  0.8357    3.09    3.89   +1.41   1.239   31.5%
+    Booth 2012 PNAS RXES        5.28  0.8419    3.72    4.52   +0.78   1.429   70.6%
+    Booth 2014 / Jan. RXES      5.38  0.8482    3.85    4.65   +0.65   1.185   48.3%
+    Tobin 2024/2026 pure 5f5    5.00  0.8187    1.96    2.76   +2.54   1.257    0.0%
+    Pure 5f6 (J=0)              6.00  0.8988    6.23    7.03   -1.73   0.000    0.0%
+
+  [PASS] Exact anti-correlation proved across all 48 (kappa, zeta) points: dB/dkappa < 0, d(chi_VV)/dkappa > 0, dg_J(5f5)/dkappa < 0
+
+  Global bounds across full Pu atomic rectangle (kappa in [0.65, 1.00], zeta in [0.270, 0.325] eV):
+    5f^4: B in [0.7531, 0.7823], g_J in [0.6298, 0.6801], E1 in [0.480, 0.708] eV, chi_VV in [0.74, 1.17] x10^-4, Tz/Sz_VV in [-0.227, -0.076]
+    5f^5: B in [0.7883, 0.8516], g_J in [0.3593, 0.5310], E1 in [0.333, 0.596] eV, chi_VV in [1.29, 2.51] x10^-4, Tz/Sz_VV in [-0.300, -0.093]
+    5f^6: B in [0.8419, 0.9537], g_J in [0.0000, 0.0000], E1 in [0.183, 0.527] eV, chi_VV in [2.63, 11.45] x10^-4, Tz/Sz_VV in [-0.442, -0.330]
+
+  Simplex feasibility lower bounds on w6 (0.01 grid on w4<=0.30, w6<=1.00):
+    N4,5 B in [0.79,0.83] (Delta=0), kap<=0.85, chi_spd<=1.0    : w6 in [0.17, 0.52], n_f in [4.93, 5.37] (1719 pts)
+    N4,5 B in [0.79,0.83] (Delta=0.015), kap<=0.85, chi_spd<=1.0: w6 in [0.17, 0.65], n_f in [4.94, 5.49] (4384 pts)
+    M4,5 B in [0.82,0.86] (Baker), kap<=0.85, chi_spd<=1.0      : w6 in [0.23, 0.74], n_f in [5.06, 5.60] (7447 pts)
+    N4,5 B in [0.79,0.83] (Delta=0), kap<=1.00, chi_spd<=1.0    : w6 in [0.08, 0.57], n_f in [4.88, 5.43] (9924 pts)
+    N4,5 B in [0.79,0.83] (Delta=0.015), kap<=0.85, chi_spd<=1.5: w6 in [0.09, 0.65], n_f in [4.89, 5.49] (8010 pts)
+  [PASS] Pure 5f^5 global ceiling: chi_VV(5f^5) <= 2.51 x10^-4 -> chi_VV + chi_INS <= 3.31 x10^-4 (< 5.3)
+
+  Volume & Elasticity Quantitative Consistency:
+    Volume interpolation f_loc = (V_delta - V_alpha)/(V_Am - V_alpha) = 0.527
+    Valence-fluctuation compressibility softening (w6=0.30, dV=4.5 A^3, E_vf=84 meV): Delta(1/K)=0.0127 GPa^-1 -> K_eff=32.4 GPa (exp 30-38 GPa)
+    Electronic entropy stabilization at 600 K: T*R*ln(4) = 71.7 meV/Pu (vs alpha-delta Delta_H ~ 20-40 meV/Pu)
+
+====================================================================================
+SECTION 2 (THEOREM 2): UNIVERSAL VAN VLECK SIGN-REVERSAL & jj-LIMIT M4 SELECTION RULE
+====================================================================================
+  [PASS] Exact field-perturbed 5f^6 (B=55 T) direct 1-RDM 3d->5f dipole check:
+         B_direct=0.91088372 (err=2.2e-16), mu_L=-0.049416, mu_S=+0.098832 (ratio=-0.50000000)
+         Tz/Sz=-0.394572, 1+3(Tz/Sz)=-0.183717, Baker Eq.(2) err=6.9e-17, Eq.(3) err=1.0e-16
+         dI_M4/Itot=+0.1563%, dI_M5/Itot=+0.4614%, |M5/M4|=2.952
+  [PASS] 5f^5 O_h cubic CEF (15 (A4,A6) combos): muL/muS_VV in [-0.5088, -0.4562] (A6=0: [-0.5085, -0.5031]), |g_G7| in [0.4935, 1.1534]
+
+  XMCD & C2_eff Predictions at B = 6 T (Cowan 80% Pu, z=0.30):
+    Scenario                                       mu_5f     mu_L     mu_S  mu_Seff    dM4%    dM5%  C2_eff
+    S1: All 5f^5 intramultiplet (chi=4.5e-4)      0.0048  +0.0174  -0.0125  -0.0093  -0.120  -0.075   +3.59
+    S2: Pure 5f^5 (INS 0.8 + VV5 1.75)            0.0027  +0.0012  +0.0015  -0.0000  -0.005  -0.008   +0.44
+    S3: DMFT (INS 0.8 + 0.121/0.667/0.212)        0.0034  +0.0006  +0.0028  -0.0009  -0.006  -0.000   +0.17
+    S4: RXES (INS 0.8 + 0.08/0.46/0.46)           0.0043  -0.0003  +0.0046  -0.0017  -0.006  +0.010   -0.08
+    S5: Pure 5f^6 Van Vleck (chi=5.02e-4)         0.0054  -0.0054  +0.0108  -0.0020  +0.017  +0.050   -1.00
+
+  XMCD & C2_eff Predictions at B = 55 T (Cowan 80% Pu, z=0.30):
+    Scenario                                       mu_5f     mu_L     mu_S  mu_Seff    dM4%    dM5%  C2_eff
+    S1: All 5f^5 intramultiplet (chi=4.5e-4)      0.0443  +0.1592  -0.1149  -0.0854  -1.099  -0.689   +3.59
+    S2: Pure 5f^5 (INS 0.8 + VV5 1.75)            0.0251  +0.0111  +0.0140  -0.0002  -0.050  -0.073   +0.44
+    S3: DMFT (INS 0.8 + 0.121/0.667/0.212)        0.0309  +0.0052  +0.0257  -0.0078  -0.059  -0.000   +0.17
+    S4: RXES (INS 0.8 + 0.08/0.46/0.46)           0.0393  -0.0031  +0.0423  -0.0158  -0.059  +0.095   -0.08
+    S5: Pure 5f^6 Van Vleck (chi=5.02e-4)         0.0494  -0.0494  +0.0989  -0.0182  +0.156  +0.462   -1.00
+
+====================================================================================
+SECTION 3 (THEOREM 3): IMPURITY WILSON-RATIO & CUBIC-CEF CATCH-22 BOUNDS ON DMFT
+====================================================================================
+  INS FDT check [Janoschek Eq.(1) raw (<=250 meV)          ]: mu_fl=0.608 uB (exp 0.6+/-0.2), <20meV=0.0066 uB^2
+  INS FDT check [Causal DHO (w0=88.7, G=28.4, <=250 meV)   ]: mu_fl=0.562 uB (exp 0.6+/-0.2), <20meV=0.0182 uB^2
+  INS FDT check [Causal DHO (<=500 meV)                    ]: mu_fl=0.567 uB (exp 0.6+/-0.2), <20meV=0.0180 uB^2
+
+  Model-independent impurity bounds from chi_INS(0) = 0.8(3) x10^-4 (g_J=0.4355):
+    Multiplet               N mu_eff R_W(42.3)  R_W(64) g_max(0.8) g_max(1.1) g_Kondo(0.8)
+    5f^5 J=5/2 (unsplit)    6  1.288     0.249    0.165       10.5       14.5          8.8
+    DMFT f4/f5 mix          6  1.647     0.153    0.101        6.5        8.9          5.4
+    5f^5 Gamma_8 quartet    4  1.014     0.403    0.266       17.0       23.4         12.8
+    5f^5 Gamma_7 doublet    2  0.629     1.047    0.692       44.3       60.9         22.1
+
+  [PASS] Exact Cubic-CEF Catch-22 (Gamma_7 <-> Gamma_8, |<G8|Jz|G7>|^2 = 20/9):
+         ED vs analytic at Delta_CEF=1.41 meV: ED=193.84 vs analytic=193.05 x10^-4 (J-mixing diff 0.4%)
+         Required Delta_CEF >= 341 meV (w5=1), >= 227 meV (w5=0.67), >= 165 meV (w5=0.67, +1sigma INS)
+
+====================================================================================
+SECTION 4 (THEOREM 4): AUDIT OF WARTENBE (2022) PSEUDOGAP & HARRISON (2019) MODELS
+====================================================================================
+  [PASS] Wartenbe Fig. 3(c) right-axis check: D=40 eV^-1 -> chi = 26.39 x10^-6 emu/mol
+  Exact <mu_z^2> enhancement factors relative to Wartenbe (g=2/7, J=1/2; <mu_z^2>=0.02041 uB^2):
+    Gamma_7 (pure LS, g=2/7):      2.78x (exact 25/9)
+    Gamma_7 (IC, g=0.4355):        6.45x (full Pu IC rectangle: 4.39x - 9.59x)
+    Gamma_7 (IC + O_h J-mixing):  2.98x - 16.30x (A6=0: 7.08x - 10.42x)
+    Gamma_8 (IC, g=0.4355):       16.78x
+    Unsplit J=5/2 (IC, g=0.4355): 27.11x
+
+  Direct evaluation on Wartenbe Fig. 3(c) published Delta_D (vs exp Delta_chi ~ 18 x10^-6 emu/mol):
+    7% Ga (Delta_D=16 eV^-1)  : Wartenbe= 10.6, IC Gamma_7= 68.1 (3.8x exp), IC Gamma_8=177.1, IC J=5/2=286.2 x10^-6 emu/mol
+    2% Ga (Delta_D=26 eV^-1)  : Wartenbe= 17.2, IC Gamma_7=110.7 (6.2x exp), IC Gamma_8=287.9, IC J=5/2=465.0 x10^-6 emu/mol
+
+  Strictly R ln 4-truncated pseudogap (int D_el deps = 2.000, ZERO high-E tail):
+    gamma=42.4, peak C_el/T=89.5 mJ/mol K^2 at 52 K, S(300K)=10.73 J/mol K (93.1% R ln 4)
+    D(0)=18.0 -> D(T*=99K)=29.8 eV^-1 (Delta_D=11.8) -> IC Gamma_7 Delta_chi=50.1 x10^-6 (2.8x exp)
+    [PASS] INS chi''_PG (T= 10.0 K): peak=32.9 meV, chi_loc(0)=1.621e-4, mu_fl^2=0.1975 (exact FF=0.1976, err=0.03%), <=20meV:13.3%, <=60meV:100.0%
+    [PASS] INS chi''_PG (T=293.0 K): peak=34.7 meV, chi_loc(0)=0.770e-4, mu_fl^2=0.1936 (exact FF=0.1976, err=2.01%), <=20meV:50.0%, <=60meV:100.0%
+    Required suppression for IC Gamma_7: non-magnetic fraction >= 64% (truncated) to 84% (2% Ga), or AFM F0^a >= 5.2
+
+  Harrison (2019) excited-state thermal susceptibility check (E1*=23 meV, mu1*=1.4-1.7 uB):
+    mu1*=1.4 uB, g1=2: peak Delta_chi= 425.2 x10^-6 emu/mol at 182 K (24x exp bump)
+    mu1*=1.4 uB, g1=4: peak Delta_chi= 659.2 x10^-6 emu/mol at 155 K (37x exp bump)
+    mu1*=1.7 uB, g1=2: peak Delta_chi= 627.0 x10^-6 emu/mol at 182 K (35x exp bump)
+    mu1*=1.7 uB, g1=4: peak Delta_chi= 971.9 x10^-6 emu/mol at 155 K (54x exp bump)
+
+====================================================================================
+ALL PC-000561 VERIFICATION CHECKS PASSED (elapsed: 28.57s)
+====================================================================================

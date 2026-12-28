@@ -1,0 +1,100 @@
+
+==============================================================================
+THEOREM 1: Stage 1-2 Punctuated Symmetry Breaking & Sign-Selection Thresholds
+==============================================================================
+[1A] Algebraic reduction verified: max|dC|=9.02e-13, max|de|=2.63e-13
+[1A-Sens] Unconstrained open reactor C(t) >= C_rac (0.8151 -> 1.8800): e_var(t) >= e_Bernoulli(t) everywhere (final 0.9416 vs 0.8082).
+[1B] Full-reset PDMP density, 2F1 moments, kappa=1/2 arccosh & kappa=1 harmonic mean, & MC verified!
+
+Table 1B: Full-reset punctuated survival P(e > 0.90) and <e>_ss at e_* = 1.0:
+  Electroweak PVED (1e-17)   | sig*t_90= 39.87 | lam/s=0.2: P=3.444e-04, <e>=4.740e-04 | lam/s=0.5: P=2.201e-09, <e>=5.863e-09 | lam/s=1.0: P=4.843e-18, <e>=3.984e-16 | lam/s=2.0: P=2.346e-35, <e>=2.000e-17
+  Electroweak PVED (1e-15)   | sig*t_90= 35.26 | lam/s=0.2: P=8.650e-04, <e>=1.191e-03 | lam/s=0.5: P=2.201e-08, <e>=5.863e-08 | lam/s=1.0: P=4.843e-16, <e>=3.523e-14 | lam/s=2.0: P=2.346e-31, <e>=2.000e-15
+  UV CPL leucine (0.020)     | sig*t_90=  4.64 | lam/s=0.2: P=3.956e-01, <e>=0.5395 | lam/s=0.5: P=9.843e-02, <e>=0.2422 | lam/s=1.0: P=9.688e-03, <e>=0.0921 | lam/s=2.0: P=9.386e-05, <e>=0.0392
+  UV CPL leucine (0.025)     | sig*t_90=  4.41 | lam/s=0.2: P=4.137e-01, <e>=0.5631 | lam/s=0.5: P=1.101e-01, <e>=0.2682 | lam/s=1.0: P=1.211e-02, <e>=0.1096 | lam/s=2.0: P=1.467e-04, <e>=0.0488
+  Magnetite CISS RAO (0.60)  | sig*t_90=  1.01 | lam/s=0.2: P=8.167e-01, <e>=0.9488 | lam/s=0.5: P=6.027e-01, <e>=0.8903 | lam/s=1.0: P=3.632e-01, <e>=0.8240 | lam/s=2.0: P=1.319e-01, <e>=0.7500
+  Asymptotic check (e0=1e-17, lam/s=0.2): quad=4.739784e-04, Gamma-formula=4.739784e-04
+  Critical   check (e0=1e-17, lam/s=1.0): quad=3.983709e-16, arccosh-formula=3.983709e-16
+
+[1C] Partial resets (rho=0.5, sigma=1.0): lam_c1=1.0000, lam_c2=1.4427, rho_*=1-e^(-1/2)=0.39347
+  Phase I (lam=0.5): alpha*_W=2.6599, <e>=0.7719, P(e>0.5)=0.8458, P(e<0.01)=0.0000
+  Phase II (lam=1.2): alpha*_W=0.5161, <e>=0.2981, P(e>0.5)=0.2364, P(e<0.01)=0.1044, emp_alpha=0.5239
+  Phase III (lam=1.8): alpha*_W=0.0000, <e>=0.0000, P(e>0.5)=0.0000, P(e<0.01)=1.0000
+
+[1D] Gillespie SSA vs. Fokker-Planck (Omega=200, N0=168, sigma=0.8802, Gamma_fluct=1.6237, e*=0.9345):
+  ga=0.00: Gillespie=0.4915 | FP-quad=0.5000 | Saddle-erf=0.5000
+  ga=0.02: Gillespie=0.6697 | FP-quad=0.6683 | Saddle-erf=0.6677
+  ga=0.04: Gillespie=0.8083 | FP-quad=0.8078 | Saddle-erf=0.8071
+  ga=0.08: Gillespie=0.9623 | FP-quad=0.9588 | Saddle-erf=0.9586
+  Strong-bias discrete check (ga=0.60, N0=16): Gillespie P+(0)=0.9968 (> 0.99)
+
+  Minimum pool size N_c(99%) = 5.4119 / g_tilde^2  [g_tilde = h / sqrt(sigma * Gamma_fluct)]:
+    PVED (1e-17)            : N_c >= 5.412e+34 molecules
+    PVED (1e-15)            : N_c >= 5.412e+30 molecules
+    UV CPL (0.020)          : N_c >= 1.353e+04 molecules
+    Magnetite CISS (0.60)   : N_c >= 1.503e+01 molecules
+
+==============================================================================
+THEOREM 2: Non-Equilibrium Hydrolysis Proofreading & Chiral Transfer Law
+==============================================================================
+[2] Proofreading law, reversible-Step-1 + sh generalization, saturation invariance,
+    trapping invariant S_eff*rho_trap=s2, waste cost W, and hyperbolic map PASSED!
+
+Table 2A: Two-stage hydrolysis proofreading on 2004-2025 experimental benchmarks (eR=1, eA=0, sh=1):
+  Powner 2025 (pyr nuc, s1=21/19) + Su-Sutherland 2024 (s2=1)   | eta=1.0: S=   1.1 ( 5.00%) | eta=0.9: S=   1.1 ( 5.00%) | eta=0.5: S=   1.1 ( 5.00%) | eta=0.1: S=   1.1 ( 5.00%)
+  Powner 2025 (pur nuc, s1=13/7) + Su-Sutherland 2024 (s2=1)    | eta=1.0: S=   1.9 (30.00%) | eta=0.9: S=   1.9 (30.00%) | eta=0.5: S=   1.9 (30.00%) | eta=0.1: S=   1.9 (30.00%)
+  Powner 2025 (pyr nuc, s1=21/19) + Kim-Szostak 2025 (s2=170)   | eta=1.0: S=   1.1 ( 5.00%) | eta=0.9: S=  19.8 (90.38%) | eta=0.5: S=  94.5 (97.91%) | eta=0.1: S= 169.2 (98.83%)
+  Powner 2025 (pur oligo, s1=11/9) + Kim-Szostak 2025 (s2=170)  | eta=1.0: S=   1.2 (10.00%) | eta=0.9: S=  21.9 (91.26%) | eta=0.5: S= 104.5 (98.10%) | eta=0.1: S= 187.1 (98.94%)
+  Powner 2025 (chimeric, s1=3/2) + Kim-Szostak 2025 (s2=170)    | eta=1.0: S=   1.5 (20.00%) | eta=0.9: S=  26.8 (92.82%) | eta=0.5: S= 128.2 (98.45%) | eta=0.1: S= 229.6 (99.13%)
+  Powner 2025 (pur nuc, s1=13/7) + Kim-Szostak 2025 (s2=170)    | eta=1.0: S=   1.9 (30.00%) | eta=0.9: S=  33.2 (94.16%) | eta=0.5: S= 158.8 (98.75%) | eta=0.1: S= 284.3 (99.30%)
+  Tamura-Schimmel 2004 (s1=4) + Kim-Szostak 2025 (s2=170)       | eta=1.0: S=   4.0 (60.00%) | eta=0.9: S=  71.6 (97.25%) | eta=0.5: S= 342.0 (99.42%) | eta=0.1: S= 612.4 (99.67%)
+  Roberts-Sutherland 2022 (s1=12) + Kim-Szostak 2025 (s2=170)   | eta=1.0: S=  12.0 (84.62%) | eta=0.9: S= 214.8 (99.07%) | eta=0.5: S=1026.0 (99.81%) | eta=0.1: S=1837.2 (99.89%)
+
+Table 2B: Sensitivity across Kim et al. (2025) experimental hydrolysis ratio sh in [0.7, 1.6] (eta=0.5, s2=170):
+  Powner pyr nuc (21/19)   | sh=0.7: S= 66.3 (97.03%) | sh=1.0: S= 94.5 (97.91%) | sh=1.6: S=150.9 (98.68%)
+  Powner pur oligo (11/9)  | sh=0.7: S= 73.3 (97.31%) | sh=1.0: S=104.5 (98.10%) | sh=1.6: S=166.8 (98.81%)
+  Powner pur nuc (13/7)    | sh=0.7: S=111.4 (98.22%) | sh=1.0: S=158.8 (98.75%) | sh=1.6: S=253.5 (99.21%)
+
+  Template poisoning rescue (s1=13/7, s2=170, racemic bath): eta->1: rho_trap=91.54 (98.92% trapped); eta=0.5: rho_trap=1.0706 (51.71% trapped, 85.5x reduction)
+
+==============================================================================
+THEOREM 3: Peptide Chiral Error Catastrophe & Arrhenius Temperature Window
+==============================================================================
+[3] 2x2 transfer matrix, brute-force 2^8, isotactic S^2 limit, & cross-inhibition law PASSED!
+
+Table 3A: Defect-free homochiral peptide fraction Pi_allL(L) and elongation scale L_max = 1/ln(1 + 1/(chi*S)):
+  Powner 2025 (pyr nuc, S=21/19)       | Lmax(chi=1)=  1.6 | P(10)= 0.16% P(20)= 0.00% | chi=5: Lmax=  6.0 P(20)= 2.23% | term: Y(20)=2.53e-06 e(20)= 76.19%
+  Powner 2025 (pur oligo, S=11/9)      | Lmax(chi=1)=  1.7 | P(10)= 0.25% P(20)= 0.00% | chi=5: Lmax=  6.6 P(20)= 3.09% | term: Y(20)=6.42e-06 e(20)= 96.45%
+  Powner 2025 (pur nuc, S=13/7)        | Lmax(chi=1)=  2.3 | P(10)= 1.35% P(20)= 0.02% | chi=5: Lmax=  9.8 P(20)= 9.31% | term: Y(20)=1.81e-04 e(20)=100.00%
+  Tamura-Schimmel 2004 (S=4)           | Lmax(chi=1)=  4.5 | P(10)=10.74% P(20)= 1.15% | chi=5: Lmax= 20.5 P(20)=31.66% | term: Y(20)=1.15e-02 e(20)=100.00%
+  Roberts-Sutherland 2022 (S=12)       | Lmax(chi=1)= 12.5 | P(10)=44.91% P(20)=20.17% | chi=5: Lmax= 60.5 P(20)=67.43% | term: Y(20)=2.02e-01 e(20)=100.00%
+  Powner(pur oligo)+Szostak(eta=0.5)   | Lmax(chi=1)=105.0 | P(10)=90.92% P(20)=82.66% | chi=5: Lmax=523.0 P(20)=95.52% | term: Y(20)=8.27e-01 e(20)=100.00%
+  Powner(pur nuc)+Szostak(eta=0.5)     | Lmax(chi=1)=159.3 | P(10)=93.91% P(20)=88.20% | chi=5: Lmax=794.4 P(20)=97.03% | term: Y(20)=8.82e-01 e(20)=100.00%
+  Kim-Szostak 2025 (S=170)             | Lmax(chi=1)=170.5 | P(10)=94.30% P(20)=88.93% | chi=5: Lmax=850.5 P(20)=97.22% | term: Y(20)=8.89e-01 e(20)=100.00%
+
+Table 3B: Arrhenius thermal-stability & racemization window (Ea_rib=107.35, Ea_Asp=139.75 [sens 130.54], Ea_Ala=124.0 kJ/mol):
+  T=  0.0 C | ribose t1/2= 1.61e+04 d | free Asp t1/2= 2.23e+08 d | free Ala t1/2= 4.27e+08 d | 30-mer Asp 1st-epim= 1.48e+07 d (sens 1.06e+07 d)
+  T= 25.0 C | ribose t1/2=      305 d | free Asp t1/2= 1.28e+06 d | free Ala t1/2= 4.38e+06 d | 30-mer Asp 1st-epim= 8.52e+04 d (sens 8.52e+04 d)
+  T= 60.0 C | ribose t1/2=     3.23 d | free Asp t1/2= 3.42e+03 d | free Ala t1/2= 2.29e+04 d | 30-mer Asp 1st-epim=      228 d (sens      337 d)
+  T= 80.0 C | ribose t1/2=     0.36 d | free Asp t1/2=      197 d | free Ala t1/2= 1.81e+03 d | 30-mer Asp 1st-epim=     13.1 d (sens     23.4 d)
+  T=100.0 C | ribose t1/2=   0.0507 d | free Asp t1/2=     15.3 d | free Ala t1/2=      189 d | 30-mer Asp 1st-epim=     1.02 d (sens     2.16 d)
+
+==============================================================================
+THEOREM 4: Coupled Two-Sector Network (4A No-Go, 4B Symbiogenesis, 4C Buffering)
+==============================================================================
+[4A] Open-feed Lyapunov no-go (up to |Sigma|=1) & racemic-inflow kinetic-resolution no-go PASSED!
+[4B] 4-species kinetic-resolution reduction, mismatched->matched locking, Jacobian stability, & closed-form equilibrium PASSED!
+     C_coop=4.7868, aR=1.5429, aP=3.1026, r*=0.850267, (eR*, eP*)=(0.670001, 0.787989)
+
+[4C] Solid-phase chiral buffering (both sectors subcritical alone: A11=-0.50, A22=-0.60; mu_+=0.64939, mu_-=-1.74939, c_-=0.47916):
+     Critical reset rate lam_c(rho_R=0.2, rho_P=1.0) = 0.98548
+     lam= 0.1: 2F1=+0.564904 | Quad=+0.564904 (diff=0.0e+00) | MC=+0.564974
+     lam= 0.5: 2F1=+0.276655 | Quad=+0.276655 (diff=0.0e+00) | MC=+0.276083
+     lam= 1.0: 2F1=-0.007396 | Quad=-0.007396 (diff=2.5e-16) | MC=-0.008336
+     lam= 2.0: 2F1=-0.439878 | Quad=-0.439878 (diff=0.0e+00) | MC=-0.440242
+     lam=10.0: 2F1=-2.592856 | Quad=-2.592856 (diff=1.8e-15) | MC=-2.595766
+     u>1 Pfaff check (c_-=0.6257, u=1.672) PASSED; lower-bound check at lam=1.0: Lambda(rho_P=0.5)=+0.2510 > Lambda(rho_P=1.0)=-0.0074
+     Nonlinear 2D PDMP (rho_R=0.2, rho_P=1.0): lam=0.5 (<lam_c): <eR>=0.3949, <eP>=0.4133 (SURVIVES); lam=1.5 (>lam_c): <eR>=1.30e-08, <eP>=8.80e-09 (COLLAPSES)
+
+==============================================================================
+ALL THEOREMS 1-4 VERIFIED SUCCESSFULLY in 5.55 s!
+==============================================================================

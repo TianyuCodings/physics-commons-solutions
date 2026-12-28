@@ -1,0 +1,219 @@
+==============================================================================
+MODULE 1: Theorems 1 & 2 (Incomplete-Gamma & Liouville-Green Diffusive Front)
+==============================================================================
+[PASS] Closed-form X_Oz(L; 6) via E_1 matches scipy.integrate.quad: max rel err = 6.04e-15
+  Thm 1 (BA2000, L=2.8): PDE=1.34968e-02, Q(7/8,xi)=1.34596e-02, relErr=2.76e-03
+  Thm 1 (BA2000, L=3.0): PDE=7.84321e-02, Q(7/8,xi)=7.83100e-02, relErr=1.56e-03
+  Thm 1 (BA2000, L=3.5): PDE=4.46983e-01, Q(7/8,xi)=4.46685e-01, relErr=6.69e-04
+  Thm 1 (BA2000, L=4.0): PDE=7.37629e-01, Q(7/8,xi)=7.37362e-01, relErr=3.63e-04
+[PASS] Theorem 1 verified against Crank-Nicolson PDE (<0.3% at L>=2.8).
+  Thm 2 (Ozeke14, Kp=6, 2d): L_1e-4 PDE=2.474 vs WKB=2.471 (err=-0.003 R_E)
+    Steepness d(ln f)/dL at L=2.5: PDE=19.68 vs WKB=18.75 (relErr=4.7%)
+    0.5-R_E cliff steepness: PDE=5.22 dec/R_E vs WKB=5.32 dec/R_E
+[PASS] Theorem 2 (Liouville-Green position & steepness for Ozeke 2014) verified.
+  Fixed-E (5.2 MeV) adiabatic transformation at L=2.8:
+    Fixed-mu f: d(ln f)/dL=9.38 | Power-law (s=3.25): PDE=5.89 vs Th=5.89 (L_1e-4=2.281, 6.85 dec/R_E)
+    Exp (E_c=0.5MeV, s_eff=2.75): PDE=6.43 vs Th=6.43 (L_1e-4=2.300, 6.84 dec/R_E)
+[PASS] Fixed-mu -> fixed-E adiabatic cliff identity verified (<0.1%).
+
+==============================================================================
+MODULE 2: Theorems 3 & 4 (Bessel K_nu Steady-State & Carslaw-Jaeger Crossover)
+==============================================================================
+[PASS] Theorem 3 (Exact Bessel K_(7/8) steady state): max rel err on L in [2.5,5.0] = 2.52e-04
+  Thm 4 (Ozeke14, tau=2d, dt= 0.5d, Da_K=0.05): L_1e-4 PDE=3.088 vs CJ-WKB=3.086 (err=-0.002 R_E)
+  Thm 4 (Ozeke14, tau=2d, dt= 2.0d, Da_K=0.22): L_1e-4 PDE=2.519 vs CJ-WKB=2.513 (err=-0.006 R_E)
+  Thm 4 (Ozeke14, tau=2d, dt= 5.0d, Da_K=0.54): L_1e-4 PDE=2.224 vs CJ-WKB=2.214 (err=-0.010 R_E)
+  Thm 4 (Ozeke14, tau=2d, dt=15.0d, Da_K=1.63): L_1e-4 PDE=2.060 vs CJ-WKB=2.039 (err=-0.021 R_E)
+[PASS] Theorem 4 (Carslaw-Jaeger Liouville-Green crossover): max |dL| = 0.021 R_E (<1%).
+
+==============================================================================
+MODULE 3: Summers (2005) Quasilinear Benchmark & Relativistic Goldilocks Window
+==============================================================================
+  Hiss tau_hiss(L=3.0, Bw=40 pT, Summers 2005): 0.5MeV=1.8d, 1.0MeV=6.9d, 2.0MeV=28.2d, 4.0MeV=128.5d, 5.2MeV=237.5d
+  Chorus <DEE>/E^2 (L=5, 1MeV, a=70deg, 12h MLT):
+    (Bw=55pT, fpe/fce=4):  Summers05=0.193/d vs Mourenas22=0.169/d (ratio=1.14)
+    (Bw=120pT, fpe/fce=2): Summers05=5.42/d vs Mourenas22=7.06/d (ratio=0.77)
+  Exact L^0 cancellation under Sheeley Ne~L^-4: DEE(1MeV, Kp=8.5) = 0.463/d (spread=6.0e-16)
+  Relativistic chorus Goldilocks lower cutoff (E_src=70 keV, x=0.35): fpe/fce_min=1.44 -> L_res(shl)=1.40, L_res(dep3x)=2.42
+[PASS] Module 3 verified.
+
+==============================================================================
+MODULE 4: Historical GFZ Kp(t) 1D Simulations & Kp > 6 ULF Saturation Sweep
+==============================================================================
+
+  4a. Real GFZ Storm Actions (5-day windows; 638-day for VAP20):
+    VAP 20-mo (638d): maxKp=7.67, h(>=8/9)= 0/ 0, Lpp_CA=2.07, S_BA=8.328e-06, S_Oz=2.381e-04
+    Oct 2012 (5d)   : maxKp=6.67, h(>=8/9)= 0/ 0, Lpp_CA=2.53, S_BA=4.985e-07, S_Oz=1.255e-05
+    Mar 2015 (5d)   : maxKp=7.67, h(>=8/9)= 0/ 0, Lpp_CA=2.07, S_BA=2.033e-06, S_Oz=4.464e-05
+    Jun 2015 (5d)   : maxKp=8.33, h(>=8/9)= 3/ 0, Lpp_CA=1.77, S_BA=2.027e-06, S_Oz=4.302e-05
+    Sep 2017 (5d)   : maxKp=8.33, h(>=8/9)= 6/ 0, Lpp_CA=1.77, S_BA=2.571e-06, S_Oz=5.250e-05
+    Oct 2003 (5d)   : maxKp=9.00, h(>=8/9)=24/ 9, Lpp_CA=1.46, S_BA=1.509e-05, S_Oz=2.862e-04
+    May 2024 (5d)   : maxKp=9.00, h(>=8/9)=24/ 6, Lpp_CA=1.46, S_BA=1.334e-05, S_Oz=2.526e-04
+  May 2024 / Mar 2015 BA2000 diffusion action ratio = 6.56x
+
+  4b. Multi-Storm Memory-Reset Theorem (638-day VAP20, mu=2224 MeV/G):
+    Loss OFF (pure creep)       : OZEKE=1.67(5.6d/Re) | BA=1.96(6.2d/Re) | LIU=2.16(5.5d/Re)
+    High-freq hiss (tau~240d)   : OZEKE=1.79(3.4d/Re) | BA=2.07(4.0d/Re) | LIU=2.55(2.7d/Re)
+    Empirical VAP (tau~15-22d)  : OZEKE=2.40(3.4d/Re) | BA=2.52(4.4d/Re) | LIU=3.20(3.3d/Re)
+
+  4c. Main-Phase Dropout Phase-Locking (8-day window, mu=2224 MeV/G -> 5.2 MeV @ 2.8):
+    Mar 2015: drop= 0h: Oz=2.25/BA=2.33/Liu=3.34 | drop=24h: Oz=2.85/BA=2.84/Liu=3.61 | drop=36h: Oz=2.94/BA=2.92/Liu=3.68
+    Jun 2015: drop= 0h: Oz=2.27/BA=2.33/Liu=3.40 | drop=24h: Oz=2.54/BA=2.55/Liu=3.56 | drop=36h: Oz=3.14/BA=3.09/Liu=3.83
+    Sep 2017: drop= 0h: Oz=2.18/BA=2.26/Liu=3.35 | drop=24h: Oz=2.25/BA=2.30/Liu=3.43 | drop=36h: Oz=2.36/BA=2.39/Liu=3.55
+    Oct 2003: drop= 0h: Oz=1.65/BA=1.85/Liu=2.89 | drop=24h: Oz=1.81/BA=1.96/Liu=3.05 | drop=36h: Oz=1.87/BA=2.01/Liu=3.13
+    May 2024: drop= 0h: Oz=1.67/BA=1.86/Liu=2.92 | drop=24h: Oz=1.75/BA=1.92/Liu=3.02 | drop=36h: Oz=2.04/BA=2.15/Liu=3.26
+
+  4d. Multi-Model Sensitivity (mu=2224 MeV/G, 24h main-phase dropout):
+    Mar 2015 | Ozeke med, loss ON : L_1e-4=2.847, steepness=4.38 dec/R_E
+    Mar 2015 | Ozeke med, loss OFF: L_1e-4=2.773, steepness=5.05 dec/R_E
+    Mar 2015 | Ozeke 3x  (upper Q): L_1e-4=2.362, steepness=4.58 dec/R_E
+    Mar 2015 | Ozeke 1/3 (lower Q): L_1e-4=3.356, steepness=4.30 dec/R_E
+    Mar 2015 | Ozeke + VLF 0.5d   : L_1e-4=2.881, steepness=4.55 dec/R_E
+    Mar 2015 | BA2000,    loss ON : L_1e-4=2.844, steepness=5.06 dec/R_E
+    Mar 2015 | Liu 2016,  loss ON : L_1e-4=3.614, steepness=4.36 dec/R_E
+    May 2024 | Ozeke med, loss ON : L_1e-4=1.750, steepness=5.15 dec/R_E
+    May 2024 | Ozeke med, loss OFF: L_1e-4=1.718, steepness=5.79 dec/R_E
+    May 2024 | Ozeke 3x  (upper Q): L_1e-4=1.412, steepness=5.62 dec/R_E
+    May 2024 | Ozeke 1/3 (lower Q): L_1e-4=2.143, steepness=4.57 dec/R_E
+    May 2024 | Ozeke + VLF 0.5d   : L_1e-4=2.547, steepness=6.05 dec/R_E
+    May 2024 | BA2000,    loss ON : L_1e-4=1.921, steepness=5.85 dec/R_E
+    May 2024 | Liu 2016,  loss ON : L_1e-4=3.020, steepness=4.07 dec/R_E
+
+  4e. Kp > 6 ULF Diffusion Saturation Sweep (mu=2224 MeV/G, 24h dropout):
+    Ozeke (2014) D_LL^E uncapped extrapolation factor Kp=9 / Kp=6 = 10^(1.383) = 24.15x
+    Mar 2015 | Ozeke uncapped (Kp<=9): L_1e-4=2.847, st=4.38 d/Re | S_Oz(5d)=4.464e-05
+    Mar 2015 | Ozeke Kp_sat = 8.0    : L_1e-4=2.847, st=4.38 d/Re | S_Oz(5d)=4.464e-05
+    Mar 2015 | Ozeke Kp_sat = 7.5    : L_1e-4=2.847, st=4.38 d/Re | S_Oz(5d)=4.015e-05
+    Mar 2015 | Ozeke Kp_sat = 7.0    : L_1e-4=2.847, st=4.38 d/Re | S_Oz(5d)=2.868e-05
+    Mar 2015 | Ozeke Kp_sat = 6.0    : L_1e-4=2.872, st=4.35 d/Re | S_Oz(5d)=1.679e-05
+    Mar 2015 | BA2000 Kp_sat = 7.0   : L_1e-4=2.844, st=5.06 d/Re
+    Mar 2015 | BA2000 Kp_sat = 6.0   : L_1e-4=2.869, st=5.00 d/Re
+    Mar 2015 | Ali16 uncapped        : L_1e-4=4.008, st=5.34 d/Re
+    Mar 2015 | Ali16 Kp_sat = 6.0    : L_1e-4=4.017, st=5.30 d/Re
+    Mar 2015 | Ali16 Kp_sat = 5.0    : L_1e-4=4.073, st=5.30 d/Re
+    Mar 2015 | Liu16 uncapped        : L_1e-4=3.614, st=4.36 d/Re
+    May 2024 | Ozeke uncapped (Kp<=9): L_1e-4=1.750, st=5.15 d/Re | S_Oz(5d)=2.526e-04
+    May 2024 | Ozeke Kp_sat = 8.0    : L_1e-4=1.930, st=4.89 d/Re | S_Oz(5d)=1.456e-04
+    May 2024 | Ozeke Kp_sat = 7.5    : L_1e-4=2.065, st=4.72 d/Re | S_Oz(5d)=9.781e-05
+    May 2024 | Ozeke Kp_sat = 7.0    : L_1e-4=2.213, st=4.54 d/Re | S_Oz(5d)=6.281e-05
+    May 2024 | Ozeke Kp_sat = 6.0    : L_1e-4=2.513, st=4.33 d/Re | S_Oz(5d)=2.580e-05
+    May 2024 | BA2000 Kp_sat = 7.0   : L_1e-4=2.311, st=5.29 d/Re
+    May 2024 | BA2000 Kp_sat = 6.0   : L_1e-4=2.563, st=5.08 d/Re
+    May 2024 | Ali16 uncapped        : L_1e-4=3.416, st=5.18 d/Re
+    May 2024 | Ali16 Kp_sat = 6.0    : L_1e-4=3.828, st=5.23 d/Re
+    May 2024 | Ali16 Kp_sat = 5.0    : L_1e-4=4.031, st=5.25 d/Re
+    May 2024 | Liu16 uncapped        : L_1e-4=3.020, st=4.07 d/Re
+[PASS] Module 4 verified (including Kp > 6 ULF saturation sweep).
+
+==============================================================================
+MODULE 5: Eroded-Trough Chorus Index C_ch & Storm-Time Dst Inflation (L <-> L*)
+==============================================================================
+
+  5a. Plasmapause Erosion Dwell Time & Local Chorus Heating Criterion C_ch:
+    Oct 2012: Lpp_min(CA/OBM)=2.53/2.73 | L=2.5 dwell= 0h(CA)/ 0h(OBM) | E_up(shl/dep3x)=0.00/0.00 MeV | C_ch(3.4MeV, shl/dep3x)=0.00/0.00
+    Mar 2015: Lpp_min(CA/OBM)=2.07/2.30 | L=2.5 dwell=33h(CA)/42h(OBM) | E_up(shl/dep3x)=1.24/2.82 MeV | C_ch(3.4MeV, shl/dep3x)=0.16/0.83
+    Jun 2015: Lpp_min(CA/OBM)=1.77/2.02 | L=2.5 dwell=24h(CA)/27h(OBM) | E_up(shl/dep3x)=1.12/2.54 MeV | C_ch(3.4MeV, shl/dep3x)=0.13/0.67
+    Sep 2017: Lpp_min(CA/OBM)=1.77/2.02 | L=2.5 dwell=27h(CA)/27h(OBM) | E_up(shl/dep3x)=1.22/2.78 MeV | C_ch(3.4MeV, shl/dep3x)=0.16/0.81
+    Oct 2003: Lpp_min(CA/OBM)=1.46/1.73 | L=2.5 dwell=75h(CA)/78h(OBM) | E_up(shl/dep3x)=2.32/5.28 MeV | C_ch(3.4MeV, shl/dep3x)=0.56/2.90
+    May 2024: Lpp_min(CA/OBM)=1.46/1.73 | L=2.5 dwell=51h(CA)/54h(OBM) | E_up(shl/dep3x)=2.09/4.76 MeV | C_ch(3.4MeV, shl/dep3x)=0.45/2.36
+
+  5b. Storm-Time Ring-Current Dst Inflation (L <-> L*, Betatron Deceleration & Chorus Cutoff):
+    [PASS] Exact flux conservation verified vs quad: maxRelErr ModelA=1.48e-16, ModelB=2.16e-16
+    DPS uniform-core null radius r_crit=(B_E/|Dst|)^(1/3): Mar15=5.19 R_E, May24=4.23 R_E
+    -- Mar 2015 (Dst=-223 nT, r_rc=4.5/4.5) --
+      L*=2.0: rA=2.063(+0.063), rB=2.054(+0.054) | B/B0=0.854/0.886 | E(mu=2224): 8.92->8.21(-8.0%)/8.37(-6.2%) MeV
+      L*=2.4: rA=2.541(+0.141), rB=2.504(+0.104) | B/B0=0.744/0.831 | E(mu=2224): 6.67->5.69(-14.7%)/6.04(-9.4%) MeV
+      L*=2.8: rA=3.097(+0.297), rB=2.977(+0.177) | B/B0=0.582/0.775 | E(mu=2224): 5.20->3.85(-25.8%)/4.52(-13.0%) MeV
+      L*=3.2: rA=3.855(+0.655), rB=3.475(+0.275) | B/B0=0.338/0.722 | E(mu=2224): 4.17->2.24(-46.3%)/3.47(-16.7%) MeV
+    -- May 2024 (Dst=-412 nT, r_rc=3.8/4.0) --
+      L*=2.0: rA=2.127(+0.127), rB=2.102(+0.102) | B/B0=0.726/0.802 | E(mu=2224): 8.92->7.53(-15.6%)/7.93(-11.0%) MeV
+      L*=2.4: rA=2.718(+0.318), rB=2.597(+0.197) | B/B0=0.506/0.718 | E(mu=2224): 6.67->4.61(-30.9%)/5.58(-16.4%) MeV
+      L*=2.8: rA=3.814(+1.014), rB=3.133(+0.333) | B/B0=0.539/0.641 | E(mu=2224): 5.20->3.69(-28.9%)/4.07(-21.7%) MeV
+      L*=3.2: rA=4.359(+1.159), rB=3.711(+0.511) | B/B0=0.539/0.578 | E(mu=2224): 4.17->2.94(-29.4%)/3.06(-26.5%) MeV
+    -- Chorus Resonance Ratio fpe/fce(r, Dst) & Lower Cutoff r_res / L*_res (delta_dep=3, E_src=70 keV) --
+      Dipole   (Dst=   0 nT)  : r_res=2.420, L*_res=2.420 | r=2.5: B/Bdip=1.000, fpe/fce=1.487, DEE/DEE0=1.000
+      Mar 2015 (-223, ModA4.5): r_res=2.228, L*_res=2.144 | r=2.5: B/Bdip=0.888, fpe/fce=1.674, DEE/DEE0=0.789
+      Mar 2015 (-223, ModB4.5): r_res=2.301, L*_res=2.222 | r=2.5: B/Bdip=0.944, fpe/fce=1.575, DEE/DEE0=0.892
+      May 2024 (-412, ModA3.8): r_res=2.117, L*_res=1.992 | r=2.5: B/Bdip=0.794, fpe/fce=1.874, DEE/DEE0=0.630
+      May 2024 (-412, ModB4.0): r_res=2.236, L*_res=2.112 | r=2.5: B/Bdip=0.913, fpe/fce=1.630, DEE/DEE0=0.833
+[PASS] Module 5 verified.
+
+==============================================================================
+MODULE 6: Native (L, ln mu) 2D Fokker-Planck, Kp_sat Sweep & Grid Convergence
+==============================================================================
+  6a. [PASS] Discrete 2D phase-space mass conservation (zero-flux, lossless): relDrift = 2.97e-15
+
+  6b. Coupled 2D (L, ln mu) Validation & Kp_sat Saturation Sweep (Mar 2015 vs May 2024):
+    Mar15 | Oz       | Rad-only | L_1e-4(2/3.4/5.2)=2.76/2.73/2.75 | st(3.4)=6.2d/Re | PSD888 pk@L=6.00(1.0e+00x) | J3.4(2.5)=5.33e-11
+    Mar15 | Oz       | Full 2D  | L_1e-4(2/3.4/5.2)=2.11/2.23/2.60 | st(3.4)=4.5d/Re | PSD888 pk@L=4.90(3.3e+00x) | J3.4(2.5)=5.68e-05
+    Mar15 | Liu      | Full 2D  | L_1e-4(2/3.4/5.2)=2.13/2.27/2.56 | st(3.4)=4.9d/Re | PSD888 pk@L=5.00(4.1e+00x) | J3.4(2.5)=3.09e-05
+    May24 | Oz       | Rad-only | L_1e-4(2/3.4/5.2)=1.64/1.55/1.54 | st(3.4)=7.3d/Re | PSD888 pk@L=6.00(1.0e+00x) | J3.4(2.5)=5.40e-02
+    May24 | Oz       | Cho-only | L_1e-4(2/3.4/5.2)=2.20/2.25/2.30 | st(3.4)=8.9d/Re | PSD888 pk@L=5.95(8.0e+12x) | J3.4(2.5)=4.04e-01
+    May24 | Oz       | Full 2D  | L_1e-4(2/3.4/5.2)=1.57/1.57/1.59 | st(3.4)=6.7d/Re | PSD888 pk@L=3.80(4.6e+00x) | J3.4(2.5)=6.04e-01
+    May24 | Oz Kp<=8 | Full 2D  | L_1e-4(2/3.4/5.2)=1.67/1.68/1.71 | st(3.4)=6.7d/Re | PSD888 pk@L=3.80(4.6e+00x) | J3.4(2.5)=5.01e-01
+    May24 | Oz Kp<=7.5|Full 2D  | L_1e-4(2/3.4/5.2)=1.75/1.76/1.79 | st(3.4)=6.9d/Re | PSD888 pk@L=3.85(4.5e+00x) | J3.4(2.5)=4.58e-01
+    May24 | Oz Kp<=7 | Rad-only | L_1e-4(2/3.4/5.2)=2.05/2.01/2.00 | st(3.4)=7.0d/Re | PSD888 pk@L=6.00(1.0e+00x) | J3.4(2.5)=1.13e-03
+    May24 | Oz Kp<=7 | Full 2D  | L_1e-4(2/3.4/5.2)=1.82/1.84/1.87 | st(3.4)=7.2d/Re | PSD888 pk@L=3.85(4.5e+00x) | J3.4(2.5)=4.31e-01
+    May24 | Oz Kp<=6 | Rad-only | L_1e-4(2/3.4/5.2)=2.41/2.36/2.36 | st(3.4)=6.2d/Re | PSD888 pk@L=6.00(1.0e+00x) | J3.4(2.5)=2.65e-06
+    May24 | Oz Kp<=6 | Full 2D  | L_1e-4(2/3.4/5.2)=1.94/1.97/2.00 | st(3.4)=7.7d/Re | PSD888 pk@L=3.80(4.3e+00x) | J3.4(2.5)=4.03e-01
+    May24 | BA Kp<=7 | Full 2D  | L_1e-4(2/3.4/5.2)=1.99/2.01/2.04 | st(3.4)=7.8d/Re | PSD888 pk@L=3.80(4.9e+00x) | J3.4(2.5)=4.24e-01
+    May24 | Ali Kp<=6| Full 2D  | L_1e-4(2/3.4/5.2)=2.18/2.23/2.27 | st(3.4)=8.4d/Re | PSD888 pk@L=3.70(4.9e+00x) | J3.4(2.5)=4.03e-01
+    May24 | Liu      | Rad-only | L_1e-4(2/3.4/5.2)=2.15/2.41/2.73 | st(3.4)=5.7d/Re | PSD888 pk@L=6.00(1.0e+00x) | J3.4(2.5)=7.73e-08
+    May24 | Liu      | Full 2D  | L_1e-4(2/3.4/5.2)=1.91/2.02/2.12 | st(3.4)=7.8d/Re | PSD888 pk@L=3.70(4.6e+00x) | J3.4(2.5)=3.98e-01
+    May24 / Mar15 3.4 MeV surge at L=2.5 (Ozeke Full 2D) = 10625x
+    May24 2D Synergy (Oz uncapped): 11.2x over Rad-only, 1.49x over Cho-only
+    May24 Chorus boost (Full 2D / Rad-only): Kp<=7: 381.2x | Kp<=6: 1.52e+05x | Liu: 5.15e+06x
+
+  6c. 2D Fokker-Planck 2x Grid & Timestep Convergence Check (97x81 sub=3 vs 193x161 sub=6):
+    May24 | Oz Uncapped | Full 2D:
+      Std (97x81, sub=3)  : L_1e-4=1.567/1.572/1.589 | st=6.68 | pk888=3.800(4.63x) | J3.4(2.5)=6.0382e-01
+      Fine(193x161, sub=6): L_1e-4=1.579/1.586/1.604 | st=6.76 | pk888=3.800(4.64x) | J3.4(2.5)=6.0546e-01
+      Rel diff: dL34=0.88%, dst=1.28%, dpkL=0.00%, dJ=0.27%
+    May24 | Oz Kp<=7    | Full 2D:
+      Std (97x81, sub=3)  : L_1e-4=1.821/1.836/1.866 | st=7.20 | pk888=3.850(4.45x) | J3.4(2.5)=4.3052e-01
+      Fine(193x161, sub=6): L_1e-4=1.835/1.852/1.883 | st=7.29 | pk888=3.850(4.46x) | J3.4(2.5)=4.3126e-01
+      Rel diff: dL34=0.86%, dst=1.22%, dpkL=0.00%, dJ=0.17%
+[PASS] Module 6 verified: conservation (<1e-13), convergence (<1.5%), interior PSD peak, Kp_sat & synergy confirmed.
+
+==============================================================================
+MODULE 7: 3-Regime Phase Diagram in (E, Kp, dt, ne_dep) — Ozeke, Capped & Liu
+==============================================================================
+
+  --- Phase Diagram (OZEKE UNCAPPED (Kp<=9)) ---
+  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_edge | Da_path | C_ch | Regime
+  Quiet (20d, 0.5 MeV)          | 0.5 | 2.0 | 20.0 |  3.33  |  3.94  |   inf |  3.94  |    2.31 | 0.00 | II:Loss-Limited   
+  Quiet (20d, 5.2 MeV)          | 5.2 | 2.0 | 20.0 |  3.33  |  2.87  |   inf |  3.33  |    0.35 | 0.00 | I:Diff-Limited    
+  Multi-mo quiet (180d, 5.2MeV) | 5.2 | 1.5 | 180.0 |  2.58  |  2.98  |   inf |  2.98  |    1.50 | 0.00 | II:Loss-Limited   
+  Mod storm (2d, 0.5 MeV)       | 0.5 | 5.5 |  2.0 |  2.69  |  3.08  |  3.07 |  3.07  |    1.44 | 40.06 | II:Loss-Limited   
+  Mod storm (2d, 5.2 MeV)       | 5.2 | 5.5 |  2.0 |  2.69  |  2.30  |   inf |  2.69  |    0.31 | 0.07 | I:Diff-Limited    
+  VAP storm (1d, 5.2 MeV)       | 5.2 | 6.2 |  1.0 |  2.67  |  2.08  |   inf |  2.67  |    0.25 | 0.04 | I:Diff-Limited    
+  Superstorm (2d, 3.4MeV,dep3x) | 3.4 | 8.5 |  2.0 |  1.53  |  1.05  |  2.42 |  1.53  |    0.40 | 3.00 | IIIa:ULF-Breach   
+  Superstorm (2d, 5.2MeV,dep3x) | 5.2 | 8.5 |  2.0 |  1.53  |  1.05  |  2.42 |  1.53  |    0.34 | 1.20 | IIIa:ULF-Breach   
+
+  --- Phase Diagram (OZEKE CAPPED (Kp_sat=6.0)) ---
+  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_edge | Da_path | C_ch | Regime
+  Quiet (20d, 0.5 MeV)          | 0.5 | 2.0 | 20.0 |  3.33  |  3.94  |   inf |  3.94  |    2.31 | 0.00 | II:Loss-Limited   
+  Quiet (20d, 5.2 MeV)          | 5.2 | 2.0 | 20.0 |  3.33  |  2.87  |   inf |  3.33  |    0.35 | 0.00 | I:Diff-Limited    
+  Multi-mo quiet (180d, 5.2MeV) | 5.2 | 1.5 | 180.0 |  2.58  |  2.98  |   inf |  2.98  |    1.50 | 0.00 | II:Loss-Limited   
+  Mod storm (2d, 0.5 MeV)       | 0.5 | 5.5 |  2.0 |  2.69  |  3.08  |  3.07 |  3.07  |    1.44 | 40.06 | II:Loss-Limited   
+  Mod storm (2d, 5.2 MeV)       | 5.2 | 5.5 |  2.0 |  2.69  |  2.30  |   inf |  2.69  |    0.31 | 0.07 | I:Diff-Limited    
+  VAP storm (1d, 5.2 MeV)       | 5.2 | 6.2 |  1.0 |  2.76  |  2.16  |   inf |  2.76  |    0.26 | 0.04 | I:Diff-Limited    
+  Superstorm (2d, 3.4MeV,dep3x) | 3.4 | 8.5 |  2.0 |  2.47  |  2.17  |  2.42 |  2.42  |    0.40 | 3.00 | IIIb:Chorus-Breach
+  Superstorm (2d, 5.2MeV,dep3x) | 5.2 | 8.5 |  2.0 |  2.47  |  2.14  |  2.42 |  2.42  |    0.41 | 1.20 | IIIb:Chorus-Breach
+
+  --- Phase Diagram (LIU 2016 (mu-dependent)) ---
+  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_edge | Da_path | C_ch | Regime
+  Quiet (20d, 0.5 MeV)          | 0.5 | 2.0 | 20.0 |  2.58  |  3.49  |   inf |  3.49  |    3.19 | 0.00 | II:Loss-Limited   
+  Quiet (20d, 5.2 MeV)          | 5.2 | 2.0 | 20.0 |  3.87  |  3.22  |   inf |  3.87  |    0.35 | 0.00 | I:Diff-Limited    
+  Multi-mo quiet (180d, 5.2MeV) | 5.2 | 1.5 | 180.0 |  2.74  |  3.26  |   inf |  3.26  |    1.44 | 0.00 | II:Loss-Limited   
+  Mod storm (2d, 0.5 MeV)       | 0.5 | 5.5 |  2.0 |  2.60  |  3.04  |  3.07 |  3.04  |    1.45 | 40.06 | II:Loss-Limited   
+  Mod storm (2d, 5.2 MeV)       | 5.2 | 5.5 |  2.0 |  3.90  |  3.29  |   inf |  3.90  |    0.37 | 0.07 | I:Diff-Limited    
+  VAP storm (1d, 5.2 MeV)       | 5.2 | 6.2 |  1.0 |  4.04  |  3.03  |   inf |  4.04  |    0.27 | 0.04 | I:Diff-Limited    
+  Superstorm (2d, 3.4MeV,dep3x) | 3.4 | 8.5 |  2.0 |  2.47  |  2.08  |  2.42 |  2.42  |    0.39 | 3.00 | IIIb:Chorus-Breach
+  Superstorm (2d, 5.2MeV,dep3x) | 5.2 | 8.5 |  2.0 |  2.73  |  2.31  |  2.42 |  2.42  |    0.41 | 1.20 | IIIb:Chorus-Breach
+
+  Superstorm (2d, Kp=8.5, dep3x) Ozeke Regime IIIa <-> IIIb crossover: Kp_sat_crit = 6.11
+[PASS] Module 7 verified: Regimes I, II, IIIa (uncapped Ozeke), and IIIb (capped Ozeke Kp<=6 & Liu) separated.
+==============================================================================
+ALL 7 VERIFICATION MODULES PASSED in 14.4 s.
+==============================================================================

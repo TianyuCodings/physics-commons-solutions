@@ -1,0 +1,119 @@
+==============================================================================
+THEOREM 1: 3-STATE & N-STATE IDENTIFIABILITY, MATRIX-TREE & COUNTEREXAMPLES
+==============================================================================
+[1A] Closed-form P_N(t) vs expm max abs error (2,000 trials): 1.021e-14
+[1B] 3-state Matrix-Tree identity max rel err (10,000 trials, kNM>0): 5.476e-16
+     3-state unfoldase bound max rel violation:                       7.962e-16
+     n=6 general network unfoldase bound max rel viol (2,000 trials): -1.883e-03
+     n=5 all-time passive transient bound max viol (1,000 trials):    -5.996e-03
+     ATP unfoldase inverts P_N/P_M > 1 when G_M < G_N < G_U:          700 trials (max=1.21e+07)
+[1C] Constructive Boundary Counterexamples at G_N = +1 RT > G_U = 0 (exp(dN)=0.3679):
+     (C1 violated) 3-state active foldase/cage (U->N):   P_N^NESS=0.8158 (>0.5), P_N/P_U=37.16
+     (C2 violated) 4-state partial-unfold ratchet M->I:  P_N^NESS=0.7306 (>0.5), P_N/P_U=2395.8
+
+[1D] Biophysically Anchored 4-Regime Realizations (t_obs = 2 h = 7,200 s):
+  Regime I   (Equilibrium fast):         pi_N=0.998832, Y_spont(2h)=0.998832
+  Regime II  (Entanglement trap):        pi_N=0.998832, Y_spont(2h)=0.0809, Y_chap(2h)=0.997155, post-ATP(24h)=0.997307
+  Regime III (Serpin-like a1-AT):        pi_N=7.395e-06, Y_spont(2h)=0.997288, S_bio(2h)=1.000000
+  Regime IVa (aLP, 198 aa, 4 C Eyring):  pi_N=7.007e-04, Y_spont(2h)=9.172e-08, S_bio(2h)=0.999869, t1/2_u=1.21 yr, t1/2_f=1724 yr
+  Regime IVb (ATP-pumped metastable):    pi_N=1.168e-03, Y_spont(2h)=0.0435, Y_chap+ATP(2h)=0.9954, post-ATP(2h)=0.5826, post-ATP(24h)=0.0028 (tau_decay=13422 s)
+
+==============================================================================
+THEOREM 2: NUCLEATION-HORIZON LENGTH BOUNDS, SENSITIVITY & CO-TRANSLATIONAL
+==============================================================================
+[2A] Nucleation monotonicity B_f(delta)<=B_mid, B_u(eta)=B_f(eta)<=B_mid verified.
+[2B] 3-state MFPT identity & upper bound verified (10,000 trials, max rel err=1.410e-10).
+
+[2C] Minimum-Length Horizons for Single-Domain Kinetic Metastability (T=298.15 K, tau_0=10 ns):
+  (i) Regime IVa (G_N >= G_U, alphaLP-type; c_max=1.5):
+      10^3 s (~17 min, bacterial div.)      : B_trap=25.69 RT (15.22 kcal/mol) -> L_crit^(IVa) =  70.9 aa
+      7,200 s (2 h, LiP-MS window)          : B_trap=27.67 RT (16.39 kcal/mol) -> L_crit^(IVa) =  79.2 aa
+      8.64e4 s (24 h, eukaryotic lifetime)  : B_trap=30.15 RT (17.87 kcal/mol) -> L_crit^(IVa) =  90.1 aa
+      1.2 yr (alphaLP unfolding t1/2)       : B_trap=36.24 RT (21.47 kcal/mol) -> L_crit^(IVa) = 118.7 aa
+
+  (ii) Regime III (G_M < G_N < G_U, serpin-type; anchored to Tsuboyama 2023 natural small domains):
+       Model-independent bound: tau_max = tau_0 * exp(c*L^(2/3)) * (1 + 2*exp(dN))
+       Spherical-plane bound:   tau_max = tau_0 * exp(B_f(dN; c*L^(2/3))) * (1 + 2*exp(dN))
+      c_max=1.5 (ceiling) , Delta_N=3.00 kcal/mol (5.06 RT) -> 2 h: indep= 54.4 aa, sph= 63.7 aa, drop= 63.9 aa | 24 h: indep= 64.1 aa, sph= 73.9 aa, drop= 74.1 aa
+      c_max=1.5 (ceiling) , Delta_N=4.75 kcal/mol (8.02 RT) -> 2 h: indep= 43.6 aa, sph= 56.9 aa, drop= 57.4 aa | 24 h: indep= 52.7 aa, sph= 66.9 aa, drop= 67.4 aa
+      c=1.0 (median)      , Delta_N=3.00 kcal/mol (5.06 RT) -> 2 h: indep=100.0 aa, sph=117.0 aa, drop=117.4 aa | 24 h: indep=117.8 aa, sph=135.8 aa, drop=136.2 aa
+      c=1.0 (median)      , Delta_N=4.75 kcal/mol (8.02 RT) -> 2 h: indep= 80.2 aa, sph=104.6 aa, drop=105.5 aa | 24 h: indep= 96.8 aa, sph=122.9 aa, drop=123.8 aa
+
+[2D] Horizon Sensitivity to Prefactor tau_0, Temperature T, and Stability Delta_N (c_max=1.5):
+  tau_0=1.0e-09 s (25 C) -> IVa(10^3 s)= 80.6 aa, IVa(24 h)=100.7 aa | III(24 h, 4.75 kcal): indep=61.5 aa, sph=76.6 aa
+  tau_0=1.0e-08 s (25 C) -> IVa(10^3 s)= 70.9 aa, IVa(24 h)= 90.1 aa | III(24 h, 4.75 kcal): indep=52.7 aa, sph=66.9 aa
+  tau_0=1.0e-07 s (25 C) -> IVa(10^3 s)= 61.6 aa, IVa(24 h)= 80.0 aa | III(24 h, 4.75 kcal): indep=44.3 aa, sph=57.6 aa
+  tau_0=1.0e-06 s (25 C) -> IVa(10^3 s)= 52.7 aa, IVa(24 h)= 70.3 aa | III(24 h, 4.75 kcal): indep=36.4 aa, sph=48.8 aa
+  T=37 C (310.15 K), tau_0=10 ns, Delta_N=4.75 kcal/mol (7.71 RT) -> III(24 h): indep=53.8 aa, sph=67.7 aa
+  T=25 C (298.15 K), tau_0=10 ns, Delta_N=7.00 kcal/mol (11.81 RT) -> III(24 h): indep=39.1 aa, sph=57.4 aa
+
+[2E] Canonical Experimental Benchmarks vs. Nucleation-Horizon Ceilings (T=298.15 K):
+  Isolated RfaH CTD (alpha->beta)     L= 50: B_max= 20.4 RT (12.1 kcal/mol), max t1/2_IVa=4.81e+00 s | Cannot stay trapped isolated; fast -> beta
+  Tsuboyama natural domains (max)     L= 72: B_max= 26.0 RT (15.4 kcal/mol), max t1/2_IVa=1.30e+03 s | 331 natural 40-72 aa reversible two-state
+  XCL1 (lymphotactin)                 L= 93: B_max= 30.8 RT (18.2 kcal/mol), max t1/2_IVa=1.63e+05 s | Reversible equilibrium (~1 s switching)
+  KaiB (cyanobacterial clock)         L=100: B_max= 32.3 RT (19.1 kcal/mol), max t1/2_IVa=7.51e+05 s | Slow switch (min-hours; circadian)
+  alpha-lytic protease (Regime IVa)   L=198: B_max= 51.0 RT (30.2 kcal/mol), max t1/2_IVa=9.35e+13 s | Metastable (t1/2_u=1.2 yr, t1/2_f=1800 yr) | GF c_u=1.07, c_mid=1.17, c_f=1.28 (<=1.5)
+  Mad2 (spindle checkpoint)           L=205: B_max= 52.2 RT (30.9 kcal/mol), max t1/2_IVa=3.09e+14 s | Slow switch (hours, dG~1.24 kcal/mol)
+  Subtilisin BPN' (propeptide)        L=275: B_max= 63.4 RT (37.6 kcal/mol), max t1/2_IVa=2.45e+19 s | Prodomain-catalyzed kinetically trapped
+  alpha1-antitrypsin (Regime III)     L=394: B_max= 80.6 RT (47.8 kcal/mol), max t1/2_IVa=7.11e+26 s | Metastable (dG_N=11, dG_L>18 kcal/mol)
+
+[2F] Co-Translational Folding Horizon L_cotrans (tau_fold(L) = L / v_el):
+  E. coli (16 aa/s; range 12-21)       -> c=0.5: 277.5 aa (17.3 s) | c=1.0:  90.5 aa ( 5.7 s) | c=1.5:  46.9 aa ( 2.9 s)
+  S. cerevisiae (10 aa/s)              -> c=0.5: 287.5 aa (28.7 s) | c=1.0:  93.9 aa ( 9.4 s) | c=1.5:  48.7 aa ( 4.9 s)
+  H. sapiens (4.5 aa/s; range 3-6)     -> c=0.5: 304.6 aa (67.7 s) | c=1.0:  99.8 aa (22.2 s) | c=1.5:  51.9 aa (11.5 s)
+  Mouse ESC (5.6 aa/s; Ingolia 2011)   -> c=0.5: 299.9 aa (53.6 s) | c=1.0:  98.2 aa (17.5 s) | c=1.5:  51.0 aa ( 9.1 s)
+
+==============================================================================
+THEOREM 3: PUBLISHED N=786 2x2 TRUTH TABLE, BINOMIAL CIs & TIGHT LP BOUNDS
+==============================================================================
+[3A] To et al. (2022) PNAS Fig. 5E Paired 2x2 Truth Table (N = 786 E. coli proteins):
+  Both GroEL+ & DnaK+                   :  584/786  = 74.30%  CP 95% CI [71.09%, 77.32%] | Wilson [71.13%, 77.23%]
+  GroEL-fastidious (GroEL+, DnaK-)      :   60/786  =  7.63%  CP 95% CI [ 5.88%,  9.72%] | Wilson [ 5.98%,  9.70%]
+  DnaK-fastidious  (GroEL-, DnaK+)      :   37/786  =  4.71%  CP 95% CI [ 3.34%,  6.43%] | Wilson [ 3.43%,  6.42%]
+  Chaperone-nonrefolders (GroEL-,DnaK-) :  105/786  = 13.36%  CP 95% CI [11.06%, 15.94%] | Wilson [11.16%, 15.92%]
+  GroEL total (paired N=786)            :  644/786  = 81.93%  CP 95% CI [79.06%, 84.56%] | Wilson [79.09%, 84.47%]
+  DnaK total (Thm 1.2 G_N<G_U, C1-C3)   :  621/786  = 79.01%  CP 95% CI [75.99%, 81.81%] | Wilson [76.02%, 81.71%]
+  Union (GroEL U DnaK)                  :  681/786  = 86.64%  CP 95% CI [84.06%, 88.94%] | Wilson [84.08%, 88.84%]
+  Max f_IVa (G_N>=G_U under C1-C3)      :  165/786  = 20.99%  CP 95% CI [18.19%, 24.01%] | Wilson [18.29%, 23.98%]
+  Rat hippocampus (Tarbox 2025, N=2429) : 1749/2429 = 72.00%  CP 95% CI [70.17%, 73.78%] | Wilson [70.19%, 73.75%]
+
+[3B] Tight LP Partial-Identification Intervals (Harmonized E. coli 5-min Baseline, N=786):
+
+  Tier 0 (Minimal-Assumption: To 2022 + Thm 1.2 under C1-C3) [max corner-feasibility resid = 0.00e+00]:
+    f_IVa (G_N>=G_U)         : [  0.00%,  20.99%]
+    f_IV  (NR-metastable)    : [  0.00%,  40.00%]
+    f_II_sol (soluble trap)  : [  0.00%,  26.64%]
+    f_III (dark-meta)        : [  0.00%,  71.50%]
+    f_meta (total)           : [  0.02%, 100.00%]
+    f_eq   (global min)      : [  0.00%,  99.98%]
+
+  Tier 1 (Passive Annealing H_cat: post-ATP persistent) [max corner-feasibility resid = 0.00e+00]:
+    f_IVa (G_N>=G_U)         : [  0.00%,  13.36%]
+    f_IV  (NR-metastable)    : [  0.00%,  13.36%]
+    f_II_sol (soluble trap)  : [ 15.14%,  26.64%]
+    f_III (dark-meta)        : [  0.00%,  71.50%]
+    f_meta (total)           : [  0.02%,  84.86%]
+    f_eq   (global min)      : [ 15.14%,  99.98%]
+
+  Tier 2 (H_cat + conditional fold-switching prior f_III<=4%) [max corner-feasibility resid = 0.00e+00]:
+    f_IVa (G_N>=G_U)         : [  0.00%,  13.36%]
+    f_IV  (NR-metastable)    : [  0.00%,  13.36%]
+    f_II_sol (soluble trap)  : [ 15.14%,  26.64%]
+    f_III (dark-meta)        : [  0.00%,   4.00%]
+    f_meta (total)           : [  0.02%,  17.36%]
+    f_eq   (global min)      : [ 82.64%,  99.98%]
+
+[3C] LP Sensitivity (Cohort Harmonization & 95% Clopper-Pearson Upper Bounds):
+  To 2021 2-h R_spont=67% (Tier 1):  f_II_sol in [ 8.14%, 19.64%], f_meta <= 91.86%
+  Ribosome-depleted ppt=2.5% (T1):   f_II_sol in [24.14%, 26.64%]
+  95% CI upper endpoints (N=786):    Tier 0 f_IVa <= 24.01%, Tier 1 f_IV <= 15.94%, Tier 2 f_meta <= 19.94% (f_eq >= 80.06%)
+
+[3D] Independent Multi-Domain Scaling f_meta^(indep)(D) = 1 - (1 - p)^D:
+  per-domain p_meta= 0.5% -> D=1: 0.50%, D=2: 1.00%, D=3: 1.49%, D=5: 2.48%
+  per-domain p_meta= 2.0% -> D=1: 2.00%, D=2: 3.96%, D=3: 5.88%, D=5: 9.61%
+  per-domain p_meta= 5.0% -> D=1: 5.00%, D=2: 9.75%, D=3: 14.26%, D=5: 22.62%
+  per-domain p_meta=10.0% -> D=1: 10.00%, D=2: 19.00%, D=3: 27.10%, D=5: 40.95%
+
+[3E] Human serpin floor (Law 2006): 36/20,000 = 0.180% total (27/20,000 = 0.135% inhibitory)
+
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 1.05 s.

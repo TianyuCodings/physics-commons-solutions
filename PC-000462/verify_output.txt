@@ -1,0 +1,121 @@
+========================================================================================
+SECTION 1: Exact 1D Double-Well Schrodinger vs Instanton & Lambert-W Inversion
+========================================================================================
+  Quartic lambda= 8.0: exact d0/V=1.509479e-03 | 1-loop err=+15.825% | 2-loop err=+1.548%
+  Quartic lambda=10.0: exact d0/V=1.891154e-04 | 1-loop err=+11.907% | 2-loop err=+0.872%
+  Quartic lambda=12.0: exact d0/V=2.386339e-05 | 1-loop err=+9.565% | 2-loop err=+0.562%
+  Quartic lambda=14.0: exact d0/V=3.033365e-06 | 1-loop err=+7.999% | 2-loop err=+0.392%
+  At V=50 meV, f=5 GHz (d0/V=4.1357e-04):
+    Quartic 1-loop (Lambert-W): lam=9.3629, L*sqrt(2V)/hbar=14.0444
+    Quartic exact Schrodinger:  lam=9.2459, L*sqrt(2V)/hbar=13.8689 (1-loop is +1.27% conservative)
+    Cosine  exact Schrodinger:  lam=8.5532, L*sqrt(2V)/hbar=13.4353 (ratio to quartic exact = 0.9687)
+
+========================================================================================
+SECTION 2: Cauchy-Schwarz Quantum-Tunneling Dipole Ceiling Across Specified Materials
+========================================================================================
+  3D distorted SiO4 cancellation check (1000 trials): max [(p_rot/p_CS) / (sqrt(3/2)*delta_tet)] = 1.0551
+  Cooperative barrier sqrt(N_u) cancellation (Al-O units, v_1=50 meV): N_u=1 -> 5.09 D, N_u=4 -> 5.81 D (+14.1%), N_u=16 -> 6.53 D (+28.3%)
+
+  Motif (f = 5 GHz)                        |   lam | Z*(clmp) | Z*+Ons_i |  q*Ons_f | d_max(A)
+  ------------------------------------------------------------------------------------------
+  H+/OH rotor in a-Al2O3 (V=0.30 eV)       | 11.07 |    2.98D |    3.92D |    4.72D |   1.381
+  H+/OH rotor in a-SiO2 (V=0.25 eV)        | 10.90 |    3.22D |    3.77D |    4.74D |   1.489
+  Single O in a-Al2O3 (V=0.05 eV)          |  9.36 |    3.33D |    4.37D |    4.91D |   0.718
+  Single O in a-Al2O3 (V=0.10 eV)          | 10.02 |    2.52D |    3.31D |    3.72D |   0.543
+  Single Al in a-Al2O3 (V=0.05 eV)         |  9.36 |    3.85D |    5.06D |    5.68D |   0.553
+  Single Al in a-Al2O3 (V=0.10 eV)         | 10.02 |    2.91D |    3.83D |    4.30D |   0.418
+  Anti-phase Al-O pair (V=0.05 eV)         |  9.36 |    5.09D |    6.68D |    7.51D |    --  
+  Anti-phase Al-O pair (V=0.10 eV)         | 10.02 |    3.85D |    5.06D |    5.68D |    --  
+  SiO4 libration dry a-SiO2 (d_tet=0.08)   |  9.36 |    0.56D |    0.65D |    0.90D |    --  
+  Single N in a-Si3N4 (V=0.05 eV)          |  9.36 |    4.24D |    4.94D |    7.74D |   0.767
+  Single N in a-Si3N4 (V=0.10 eV)          | 10.02 |    3.21D |    3.74D |    5.86D |   0.581
+  Anti-phase Si-N pair (V=0.10 eV)         | 10.02 |    4.43D |    5.17D |    8.05D |    --  
+  Intrinsic Si in a-Si (dZ*=0.2, V=0.05)   |  9.36 |    0.26D |    0.26D |    0.37D |   0.542
+  Si-H wag in a-Si:H (Z*=0.6, V=0.20)      | 10.68 |    2.35D |    2.35D |    3.38D |   1.632
+  Single Ta in a-Ta2O5 (V=0.05 eV)         |  9.36 |    2.56D |    3.51D |    3.77D |   0.213
+  Single O in a-Ta2O5 (V=0.05 eV)          |  9.36 |    3.45D |    4.72D |    5.07D |   0.718
+  Light electron trap (m*=m_e, V=0.50)     | 11.56 |  114.96D |  150.98D |  163.81D |    --  
+  Small polaron (m*=50 m_e, V=0.30)        | 11.07 |   20.10D |   26.40D |   28.64D |    --  
+
+========================================================================================
+SECTION 3: Exact Kelvin-Green Elastic Tensor Contraction & Electro-Elastic Ratio eta_EE
+========================================================================================
+  Verified exact Schur-lemma Kelvin coefficients for all kappa in [0, 0.5]:
+    c_ii = 0 (exact Eshelby-Bitter-Crum), c_id = 12*kappa^2, c_dd = 54 - 96*kappa + 56*kappa^2
+    => (4 pi rho v_t^2 J_elas^rms)^2 = gamma_t^2 * [24 kappa^2 gamma_l^2 + (54 - 96 kappa + 24 kappa^2) gamma_t^2]
+  MC (Uniaxial traceless diag(1,1,-2)/sqrt(6)  ): RMS=2.25965 vs exact 2.26736 eV^2 (err=-0.34%), <|J|>/RMS=0.8329
+  MC (Pure-shear traceless diag(1,-1,0)/sqrt(2)): RMS=2.25768 vs exact 2.26736 eV^2 (err=-0.43%), <|J|>/RMS=0.7578
+  Verified electric angular moments: RMS=sqrt(2/3)=0.816497, <|Phi_E|>=0.690086
+
+  Material                         | J_el(meV nm^3) | J_ac(meV nm^3) |   eta_EE | tan_d/(2Q^-1)
+  --------------------------------------------------------------------------------------------
+  Dry a-SiO2 (Suprasil W)          |         0.0406 |         0.9344 |    0.043 |         0.078
+  Wet a-SiO2 (Suprasil I, OH-)     |         1.8360 |         0.9344 |    1.965 |         2.222
+  Poly gamma-Al2O3 (p0=sqrt3*pz)   |         1.0863 |         0.1837 |    5.913 |         1.429
+  a-AlOx (conservative p0=4.6D)    |         1.1351 |         0.3080 |    3.685 |         2.286
+  a-AlOx (isotropic p0=7.97D)      |         3.4075 |         0.3080 |   11.063 |         2.286
+  a-AlOx (SNB tau-TLS gt=0.2eV)    |         1.1351 |         0.0493 |   23.034 |         2.286
+  a-SiNx pop 1 (p1=2.8 D)          |         0.5708 |         0.2234 |    2.555 |         0.750
+  a-SiNx pop 2 (p2=8.3 D)          |         5.0154 |         0.2234 |   22.450 |         0.750
+  a-Si (intrinsic RT network)      |         0.0010 |         0.5004 |    0.002 |         0.133
+  a-Si (425C, DB dielectric bath)  |         0.1742 |         0.4938 |    0.353 |         2.056
+  a-Ta2O5 (high-kappa oxide)       |         0.2601 |         0.3201 |    0.813 |         0.500
+
+========================================================================================
+SECTION 4: Parallel-Plate Metallic Screening & 3D-to-2D Spectral Diffusion Crossover
+========================================================================================
+  Bessel vs Images [rho/d=0.4, z=(0.3,0.7)]: max_rel_err = 5.44e-16
+  Bessel vs Images [rho/d=1.0, z=(0.25,0.6)]: max_rel_err = 1.15e-15
+  Bessel vs Images [rho/d=2.0, z=(0.3,0.4)]: max_rel_err = 9.17e-14
+  Circuit n=0 mode [Transmon (C_Sigma=70 fF)      ]: g_qTLS/2pi= 56.3 MHz, open-ckt U_cap/h= 1.269 MHz (shorted by L_J at w_fl << w_p)
+  Circuit n=0 mode [Unshunted small JJ (C_J=4 fF) ]: g_qTLS/2pi=235.6 MHz, open-ckt U_cap/h=22.207 MHz (shorted by L_J at w_fl << w_p)
+  a-AlOx elastic <|J|>/RMS = 0.8411; J_el_abs/J_ac_abs = 3.703
+  Exact lateral screening crossover in 2 nm Al/AlOx/Al (p0=4.6D, gt=0.5eV): rho_* = 3.26 nm (1.63 d_ox)
+  Verified Levy-2/3 constants: I_23=2.009204, P(0)=3/(4 sqrt(pi))=0.423142, w_HWHM=0.50607*W_2D
+
+  a-AlOx (P0=5.459e+44 J^-1 m^-3 = 361.7 GHz^-1 um^-3, r_th(30mK)=76.2 nm):
+    Analytic 2D-sheet elastic limit (2 nm, 30 mK):  0.0104 MHz (exact T^1.5)
+    Analytic 3D bulk total limit (inf, 30 mK):      7.1492 MHz (exact T^1.0; elastic-only = 1.8639 MHz)
+
+   d_ox (nm) | G_SD(30mK) MHz |  G_SD_ac MHz | Ratio tot/ac | alpha_T (20-50mK)
+  --------------------------------------------------------------------------
+         2.0 |         0.0104 |       0.0104 |        0.999 |             1.500
+         5.0 |         0.0411 |       0.0411 |        0.998 |             1.502
+        10.0 |         0.1162 |       0.1159 |        1.002 |             1.497
+        20.0 |         0.3232 |       0.3243 |        0.997 |             1.460
+        40.0 |         1.4338 |       0.8347 |        1.718 |             2.061
+        60.0 |         3.7582 |       1.1875 |        3.165 |             1.426
+       100.0 |         5.4694 |       1.4702 |        3.720 |             1.134
+       300.0 |         6.7306 |       1.7454 |        3.856 |             1.022
+      1000.0 |         6.9714 |       1.8150 |        3.841 |             1.003
+  Total bulk-to-2nm JJ spectral-diffusion suppression factor at 30 mK: 688.8x
+
+========================================================================================
+SECTION 5: Non-STM Departure Phase Diagram (N_SD, beta_eff < 1/2, chi_eff, A_c, P_pair)
+========================================================================================
+  Material / Geometry  | G1_max/2pi |   T1_min | G_SD(30mK) |     N_SD |   chi_eff
+  ------------------------------------------------------------------------------
+  Dry a-SiO2 (bulk)    |  0.1134MHz |   1.40us |   9.332MHz |    82.28 | 1.493e-03
+  Wet a-SiO2 (bulk)    |  0.1134MHz |   1.40us |  20.632MHz |   181.92 | 3.301e-03
+  a-AlOx (bulk 3D)     |  0.0223MHz |   7.14us |   7.149MHz |   320.68 | 1.144e-03
+  a-AlOx (2 nm JJ)     |  0.0223MHz |   7.14us |   0.010MHz |     0.47 | 1.144e-03
+  a-SiNx (p2=8.3 D)    |  0.0070MHz |  22.88us |   5.592MHz |   804.04 | 8.946e-04
+  a-Si (intrinsic RT)  |  0.0318MHz |   5.01us |   1.387MHz |    43.63 | 2.219e-04
+  a-Ta2O5 (bulk)       |  0.0910MHz |   1.75us |   2.290MHz |    25.17 | 3.664e-04
+
+  Microwave saturation tan(delta)(P) / tan(delta)(0) fitted to (1 + P/Pc)^(-beta_eff):
+    1. Pure noninteracting STM (N_SD=0)               | Pc/Pc0=       0.8 | beta_eff=0.4316 | asymp=0.5000
+    2. Screened 2 nm JJ (N_SD=0.47) + Hung P(p0)      | Pc/Pc0=       1.1 | beta_eff=0.3681 | asymp=0.4999
+    3. Noninteracting + Hung broad P(p0)              | Pc/Pc0=       0.3 | beta_eff=0.3862 | asymp=0.5000
+    4. Static 3D-NN Pareto SD (N_SD=320) + broad p0   | Pc/Pc0=     443.7 | beta_eff=0.3508 | asymp=0.4995
+    5. Dynamic STM-bath SD (N_SD=320, single p0)      | Pc/Pc0=    3552.7 | beta_eff=0.2676 | asymp=0.4872
+    6. Dynamic STM-bath SD (N_SD=320) + Hung P(p0)    | Pc/Pc0=    1376.2 | beta_eff=0.2536 | asymp=0.4854
+
+  Al/AlOx/Al 2 nm barrier areal spectral density: sigma_TLS = 0.723 GHz^-1 um^-2
+  Mesoscopic crossover area A_c (100 MHz window): 13.82 um^2 (1 GHz band: 1.38 um^2)
+  Coherent pair radius for g/2pi >= 10 MHz: rho_coh^elas = 19.5 nm vs screened electric rho_coh^el,sc = 6.4 nm
+  Per-TLS probability of a >=10 MHz partner within 10 GHz band: P_pair = 0.86%
+
+========================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 2.30 s.
+========================================================================================

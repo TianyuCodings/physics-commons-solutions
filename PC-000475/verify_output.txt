@@ -1,0 +1,187 @@
+==============================================================================
+THEOREM 1: MASS- AND Z-INDEPENDENT KINETIC QO--kappa_0/T & QO--tan(theta_H)
+==============================================================================
+Fundamental constant C_K = 1.739001e-05 W K^-2 m^-1 T^(-1/2)
+                         = 1.739001e-04 mW K^-2 cm^-1 T^(-1/2)
+Cubic spheroid exact lower bounds (all eta > 0):
+  g_min (from F_min) = 2*sqrt(2)/3      = 0.942809
+  h_min (from F_max) = (8/9)*(3/2)^(1/4)= 0.983717
+Hartstein Eq. (21) prefactor audit (F=11 kT, kF=5.781e+09 m^-1):
+  Exact 3D (g_s=2, N_p=3) / Hartstein Eq.(21) = (1/3)(kF a)^3 = 4.537x
+
+Exact (kappa_0/T)_min [mW K^-2 cm^-1] at alpha = 1:
+  System / Dataset                                     | g=1/2,back |   g=2,back |    g=2,iso
+  SmB6 FZ alpha (Hartstein 11kT, B0=200T, Np=3)        |     1.5047 |     6.0188 |    12.0376
+  SmB6 FZ alpha (Tan 10kT, B=24T, XD=10=>B0=240T, Np=3) |     1.0869 |     4.3475 |     8.6950
+  SmB6 FZ rho (400T, B=14T, XD=5=>B0=70T, Np=12)       |     0.1192 |     0.4770 |     0.9540
+  SmB6 FZ rho (400T, B=14T, XD=10=>B0=140T, Np=12)     |     0.0596 |     0.2385 |     0.4770
+  SmB6 FZ rho' (Hartstein 31T, B0=30T, Np=6)           |     0.0030 |     0.0120 |     0.0240
+  SmB6 Flux LaBarre (1399T, TD*=1K=>B0=14.69T, Np=1)   |     0.3097 |     1.2386 |     2.4773
+  SmB6 Flux LaBarre (341T, TD*=1K=>B0=14.69T, Np=1)    |     0.0373 |     0.1491 |     0.2981
+  YbB12 (670T, m*=6.6me, TD=0.3K=>B0=29.1T, Np=1)      |     0.0518 |     0.2073 |     0.4147
+  YbB12 (670T, m*=6.6me, TD=1.0K=>B0=97.0T, Np=1)      |     0.0155 |     0.0622 |     0.1244
+  YbB12 (670T, B=35T, XD=3=>B0=105T, Np=1)             |     0.0144 |     0.0574 |     0.1149
+
+SmB6 FZ alpha (Hartstein B0=200T, Np=3) excess ratios:
+  vs Boulanger Z2 (0.02 at 70mK,15T): 75.2x (g=1/2,back) to 601.9x (g=2,iso)
+  vs Boulanger Z1 (0.04 at 70mK,15T): 37.6x (g=1/2,back) to 300.9x (g=2,iso)
+  vs Hartstein 12T excess (0.40):     3.76x (g=1/2,back) to 30.09x (g=2,iso)
+  vs Xu 2016 flux bound (0.005):      300.9x (g=1/2,back) to 2407.5x (g=2,iso)
+SmB6 Flux LaBarre (1399T, TD*=1K, Np=1) vs Xu 2016 (0.005): 61.9x to 495.5x
+
+Small-alpha loophole closure (SmB6 FZ alpha, B0=200T, Np=3):
+  To evade Boulanger Z2 (0.02): alpha <= 1.77e-04 (g=1/2,back) or 2.76e-06 (g=2,iso)
+    => M_osc and gamma suppression alpha^(3/2) <= 2.35e-06 to 4.59e-09
+  To evade Xu 2016 (0.005):     alpha <= 1.10e-05 (g=1/2,back) or 1.73e-07 (g=2,iso)
+    => M_osc and gamma suppression alpha^(3/2) <= 3.67e-08 to 7.17e-11
+  Ioffe-Regel parameter kF*l_q = 2*pi*F/B0: SmB6 alpha = 345.6, YbB12 (TD=0.3K) = 144.7 >> 1
+
+Theorem 1b: YbB12 Thermal Hall Angle (Sato 2019 Fig. 4: |tan theta_H| < 0.005 up to 12 T):
+  Sample #3 (Sato Fig.4, 10 T, 0.008 W/K^2m)  g_s=2 N_p=1: tan(th_H)[alpha=1]=0.2083 ( 41.7x bound; nl alpha(B)/alpha(40)^1.5 < 0.0240)
+  Sample #3 (Sato Fig.4, 10 T, 0.008 W/K^2m)  g_s=2 N_p=3: tan(th_H)[alpha=1]=0.0694 ( 13.9x bound; nl alpha(B)/alpha(40)^1.5 < 0.0720)
+  Sample #3 (Sato Fig.4, 10 T, 0.008 W/K^2m)  g_s=1 N_p=1: tan(th_H)[alpha=1]=0.4167 ( 83.3x bound; nl alpha(B)/alpha(40)^1.5 < 0.0120)
+  Sample #3 (Sato Fig.4, 10 T, 0.008 W/K^2m)  g_s=1 N_p=3: tan(th_H)[alpha=1]=0.1389 ( 27.8x bound; nl alpha(B)/alpha(40)^1.5 < 0.0360)
+  Sample #1 (Sato Fig.3c, 12 T, 0.032 W/K^2m) g_s=2 N_p=1: tan(th_H)[alpha=1]=1.0000 (200.0x bound; nl alpha(B)/alpha(40)^1.5 < 0.0050)
+  Sample #1 (Sato Fig.3c, 12 T, 0.032 W/K^2m) g_s=2 N_p=3: tan(th_H)[alpha=1]=0.3333 ( 66.7x bound; nl alpha(B)/alpha(40)^1.5 < 0.0150)
+  Sample #1 (Sato Fig.3c, 12 T, 0.032 W/K^2m) g_s=1 N_p=1: tan(th_H)[alpha=1]=2.0000 (400.0x bound; nl alpha(B)/alpha(40)^1.5 < 0.0025)
+  Sample #1 (Sato Fig.3c, 12 T, 0.032 W/K^2m) g_s=1 N_p=3: tan(th_H)[alpha=1]=0.6667 (133.3x bound; nl alpha(B)/alpha(40)^1.5 < 0.0075)
+  (m*, alpha, g_s, N_p)-independent bound at 10 T (TD=0.3K, B0=29.1T): |tan th_H| >= 0.540
+  (m*, alpha, g_s, N_p)-independent bound at 10 T (TD=1.0K, B0=97.0T): |tan th_H| >= 0.162
+
+==============================================================================
+THEOREM 2: MANY-BODY SPECTRAL GAP NO-GO & SAMANTA ET AL. (OCT 2026) AUDIT
+==============================================================================
+
+Exact 3D 2-band hybridization-gap model (Delta_I = 2.0 meV, half-gap = 1.0 meV = 11.60 K):
+  T = 0.8 K: total C_el/T = 1.3142e-03, osc p2p Delta C/T = 3.5408e-05 mJ mol^-1 K^-2
+  T = 1.2 K: total C_el/T = 7.2064e-02, osc p2p Delta C/T = 3.3576e-04 mJ mol^-1 K^-2
+  T = 1.5 K: total C_el/T = 3.2207e-01, osc p2p Delta C/T = 1.4872e-02 mJ mol^-1 K^-2
+  T = 2.0 K: total C_el/T = 1.2891e+00, osc p2p Delta C/T = 1.4241e-04 mJ mol^-1 K^-2
+  T = 3.0 K: total C_el/T = 4.1823e+00, osc p2p Delta C/T = 1.9395e-04 mJ mol^-1 K^-2
+  Ratio osc(1.5 K) / osc(0.8 K) = 420.0x (GROWS sharply with T; Chen 2025 decays monotonically from 0.8 K!)
+  Shortfall vs Chen 2025 (0.5 mJ mol^-1 K^-2 at 0.8 K): 14121x too small!
+
+Exact 3D 2-band hybridization-gap model (Delta_I = 1.0 meV, half-gap = 0.5 meV = 5.80 K):
+  T = 0.8 K: total C_el/T = 3.6571e-01, osc p2p Delta C/T = 2.9956e-02 mJ mol^-1 K^-2
+  T = 1.2 K: total C_el/T = 1.8686e+00, osc p2p Delta C/T = 3.2024e-02 mJ mol^-1 K^-2
+  T = 1.5 K: total C_el/T = 3.2999e+00, osc p2p Delta C/T = 1.5076e-01 mJ mol^-1 K^-2
+  T = 2.0 K: total C_el/T = 5.2168e+00, osc p2p Delta C/T = 1.6255e-02 mJ mol^-1 K^-2
+  T = 3.0 K: total C_el/T = 7.1277e+00, osc p2p Delta C/T = 1.0036e-02 mJ mol^-1 K^-2
+  Ratio osc(1.5 K) / osc(0.8 K) = 5.0x (GROWS sharply with T; Chen 2025 decays monotonically from 0.8 K!)
+
+Audit of Samanta, Randeria & Banerjee (arXiv:2610.20734, Appendix E Eqs. E5 & E9):
+  Exact T=0 integral I_0 = 3.681745532132e-02
+   T/Delta | |S(T)-I_0| (exact) | exp(-Delta/2T) | Samanta Eq.(E9) O(T) | Error factor
+      0.02 |         4.0586e-14 |      1.389e-11 |           2.6855e-03 |     6.62e+10
+      0.04 |         2.5856e-08 |      3.727e-06 |           5.2485e-03 |     2.03e+05
+      0.06 |         2.5708e-06 |      2.404e-04 |           7.5866e-03 |     2.95e+03
+      0.08 |         2.6879e-05 |      1.930e-03 |           9.6304e-03 |     3.58e+02
+      0.10 |         1.1240e-04 |      6.738e-03 |           1.1345e-02 |     1.01e+02
+
+==============================================================================
+THEOREM 3: PERIODIC LANDAU-COMB THERMAL-SHIFT BOUND (CHEN ET AL. PRL 2025)
+==============================================================================
+Kernel maximum x* = 2.39935728 (2*x* = 4.798715 => 4.80 kB T)
+LK heat-capacity pi-phase-shift zero z_pi = 1.60611530
+Exact kernel Fourier identity int K(x) cos(a x) dx = -pi^2 R_T''(pi a) verified to < 1e-11.
+Direct IBP quadrature of Chen Eq.(1) vs exact Poisson sum max rel err = 4.37e-06
+
+Internal energy-scale audit of Chen et al. (PRL 2025):
+  n=16 (41.4 T, 6.6 m_e): hbar*wc = 0.726 meV, T_pi = 0.686 K
+  n=17 (39.0 T, 5.6 m_e): hbar*wc = 0.806 meV, T_pi = 0.761 K
+  At T = 2.4 K: kernel double-peak separation 4.80*kB*T = 0.992 meV > hbar*wc (BOTH levels!)
+
+Double-peak merging threshold z_merge (clean limit T_D = 0):
+  3D (electron or hole) : z_merge = 2.12 => T_merge = 0.905 K (n=16), 1.005 K (n=17)
+  2D (delta comb)       : z_merge = 2.61 => T_merge = 1.114 K (n=16), 1.237 K (n=17)
+
+Closed-form analytic upper bound on |Delta B_peak(1.3 -> 2.4 K)| (arbitrary phase, R_S, T_D >= 0):
+  m*=6.6 m_e, B=41.4 T (3D (nu=1/2)): z(1.3K)=3.045, eps=0.2794 => |dB(1.3->2.4K)| <= 0.1206 T
+  m*=6.6 m_e, B=41.4 T (2D (nu=0)): z(1.3K)=3.045, eps=0.4046 => |dB(1.3->2.4K)| <= 0.1772 T
+  m*=5.6 m_e, B=39.0 T (3D (nu=1/2)): z(1.3K)=2.743, eps=0.4475 => |dB(1.3->2.4K)| <= 0.1763 T
+  m*=5.6 m_e, B=39.0 T (2D (nu=0)): z(1.3K)=2.743, eps=0.6541 => |dB(1.3->2.4K)| <= 0.2699 T
+
+Exact periodic-comb peak trajectories under BOTH fixed-mu and fixed-n (T_D = 0):
+  3D electron m*=6.6 B=41.4 | Fixed-mu: dB(0.8->2.4)=+0.494T, dB(1.3->2.4)=+0.1015T | Fixed-n: dB(0.8->2.4)=+0.416T, dB(1.3->2.4)=+0.0907T
+  3D electron m*=5.6 B=39.0 | Fixed-mu: dB(0.8->2.4)=+0.489T, dB(1.3->2.4)=+0.1396T | Fixed-n: dB(0.8->2.4)=+0.416T, dB(1.3->2.4)=+0.1179T
+  3D hole     m*=6.6 B=41.4 | Fixed-mu: dB(0.8->2.4)=-0.416T, dB(1.3->2.4)=-0.0501T | Fixed-n: dB(0.8->2.4)=-0.341T, dB(1.3->2.4)=-0.0420T
+  3D hole     m*=5.6 B=39.0 | Fixed-mu: dB(0.8->2.4)=-0.432T, dB(1.3->2.4)=-0.0866T | Fixed-n: dB(0.8->2.4)=-0.362T, dB(1.3->2.4)=-0.0698T
+  2D delta    m*=6.6 B=41.4 | Fixed-mu: dB(0.8->2.4)=-0.587T, dB(1.3->2.4)=+0.0149T | Fixed-n: dB(0.8->2.4)=+0.011T, dB(1.3->2.4)=+0.0108T
+  2D delta    m*=5.6 B=39.0 | Fixed-mu: dB(0.8->2.4)=-0.590T, dB(1.3->2.4)=+0.0180T | Fixed-n: dB(0.8->2.4)=+0.007T, dB(1.3->2.4)=+0.0072T
+
+Chen Fig. 3b observed drift: 0.48 cycles (n=16, dF/dT=-12.3 T/K), 0.44 cycles (n=17, dF/dT=-10.3 T/K)
+
+==============================================================================
+THEOREM 4: MAXWELL RELATION, 3D ELLIPSOID CEILING, LABARRE & KURIHARA AUDITS
+==============================================================================
+Direct 3D Landau-sum verification of LK Omega_osc prefactor: num/ana = 0.999614
+Universal 3D ellipsoid bound verified invariant to <1e-12 across (mx, my, mz, alpha, g_s, N_p)!
+  At YbB12 (40 T, 0.8 K, m*=6.6 m_e, z1=1.9395): U_3D = 0.2125
+  Max (Delta C/T)_semi / gamma = 5.19%, max p2p / gamma = 10.39%
+  With gamma = 3.8 mJ/(mol K^2): max 3D ellipsoid p2p = 0.395 mJ/(mol K^2) (semi 0.197)
+
+Matched-(B,T) exact Maxwell propagation (Xiang 2018 Fig. 1D -> Chen 2025 40 T, 0.8 K):
+  Sample N2 (2.3x1.0x0.2 mm^3, Xiang 2022) | 3D TD=0.0K: pred p2p Delta C/T = 0.406 mJ mol^-1 K^-2 (semi 0.203)
+  Sample N2 (2.3x1.0x0.2 mm^3, Xiang 2022) | 3D TD=0.3K: pred p2p Delta C/T = 0.275 mJ mol^-1 K^-2 (semi 0.138)
+  Sample N2 (2.3x1.0x0.2 mm^3, Xiang 2022) | 2D TD=0.0K: pred p2p Delta C/T = 0.474 mJ mol^-1 K^-2 (semi 0.237)
+  Sample N2 (2.3x1.0x0.2 mm^3, Xiang 2022) | 2D TD=0.3K: pred p2p Delta C/T = 0.298 mJ mol^-1 K^-2 (semi 0.149)
+  Sample N1 ref (1.0x1.0x0.2 mm^3)         | 3D TD=0.0K: pred p2p Delta C/T = 0.933 mJ mol^-1 K^-2 (semi 0.467)
+  Sample N1 ref (1.0x1.0x0.2 mm^3)         | 2D TD=0.0K: pred p2p Delta C/T = 1.090 mJ mol^-1 K^-2 (semi 0.545)
+  YbB12 single 3D sphere (g_s=2, TD=0, 40T, 0.8K): gamma_1 = 3.07, max p2p Delta C/T = 0.319 mJ mol^-1 K^-2
+  YbB12 single 3D sphere (g_s=1, TD=0, 40T, 0.8K): gamma_1 = 1.54, max p2p Delta C/T = 0.160 mJ mol^-1 K^-2
+
+2D surface-state ceiling on YbB12 Delta C/T (t = 0.2 mm, m* = 6.6 m_e, T_D = 0):
+  g_s = 1: max p2p Delta C/T = 4.796e-05 mJ mol^-1 K^-2 (10425x below Chen 2025!)
+  g_s = 2: max p2p Delta C/T = 9.593e-05 mJ mol^-1 K^-2 (5212x below Chen 2025!)
+
+Minimum metallic puddle diameter 2 R_c = 2 * sqrt(2*hbar*F/e) / B:
+  SmB6 alpha (11 kT, 24 T)    : R_c =  158.6 nm, 2*R_c =  317.1 nm
+  SmB6 alpha (11 kT, 35 T)    : R_c =  108.7 nm, 2*R_c =  217.4 nm
+  SmB6 rho (330 T, 10 T)      : R_c =   65.9 nm, 2*R_c =  131.8 nm
+  YbB12 (670 T, 35 T)         : R_c =   26.8 nm, 2*R_c =   53.7 nm
+  YbB12 (670 T, 40 T)         : R_c =   23.5 nm, 2*R_c =   47.0 nm
+
+Hartstein 2018 FZ SmB6 Maxwell-implied Delta C/T:
+  alpha (Fig. 2d, 14.7 kT, 30 T): ~ 1.99e-08 mJ mol^-1 K^-2
+  rho'  (Fig. 1e, 31 T, 18 T):    ~ 6.54e-04 mJ mol^-1 K^-2
+
+LaBarre et al. (2022, arXiv:2204.05392) Flux SmB6 Audit:
+  Fig. 4 (11.9T, 0.518K, m*=6.6, TD*=2K)                 : z=4.221, C_semi=1.6858e-03 mJ/(mol K)
+  Fig. 4 (11.9T, 0.518K, m*=6.6, TD_band=2K=>TD*=13.2K)  : z=4.221, C_semi=1.6635e-09 mJ/(mol K)
+  Fig. 5b (16T, 0.58K, m*=4.7, TD*=1K)                   : z=2.503, C_semi=1.1396e-02 mJ/(mol K)
+  Fig. 5b (16T, 0.58K, m*=4.7, clean TD*=0K)             : z=2.503, C_semi=2.9382e-02 mJ/(mol K)
+  Maxwell M_osc for C_semi=0.20 mJ/molK (F=341T): M0(T->0)=2.75e-04 muB/Sm (at 0.58K: 1.13e-04 muB/Sm)
+  Maxwell M_osc for C_semi=0.20 mJ/molK (F=1399T): M0(T->0)=1.13e-03 muB/Sm (at 0.58K: 4.65e-04 muB/Sm)
+
+Kurihara et al. (May 2026, arXiv:2605.04350) Appendix A Audit:
+  Kurihara Eq.(A2) with m*=15 m_e, TD=0.01 K, semi-amp 2.5e-5: 2.439e+08 T^2 (3.999x Kurihara Eq. A7 = 6.1e7)
+  (If 5e-5 treated as semi-amplitude: 4.879e+08 T^2 = 7.998x Eq. A7)
+  m*=15.0 m_e, TD=0.01 K, g_s=2: (S_F'')^-1/2 (dBF/de)^2 <= 2.439e+08 T^2 | |dlnBF/de| <= 35.3 | Xi <= 190.8 meV
+  m*=15.0 m_e, TD=0.01 K, g_s=1: (S_F'')^-1/2 (dBF/de)^2 <= 4.879e+08 T^2 | |dlnBF/de| <= 50.0 | Xi <= 269.9 meV
+  m*=15.0 m_e, TD=0.30 K, g_s=2: (S_F'')^-1/2 (dBF/de)^2 <= 1.256e+09 T^2 | |dlnBF/de| <= 80.2 | Xi <= 433.1 meV
+  m*=15.0 m_e, TD=0.30 K, g_s=1: (S_F'')^-1/2 (dBF/de)^2 <= 2.512e+09 T^2 | |dlnBF/de| <= 113.4 | Xi <= 612.4 meV
+  m*= 6.6 m_e, TD=0.01 K, g_s=2: (S_F'')^-1/2 (dBF/de)^2 <= 4.468e+07 T^2 | |dlnBF/de| <= 15.1 | Xi <= 185.6 meV
+  m*= 6.6 m_e, TD=0.01 K, g_s=1: (S_F'')^-1/2 (dBF/de)^2 <= 8.937e+07 T^2 | |dlnBF/de| <= 21.4 | Xi <= 262.5 meV
+  m*= 6.6 m_e, TD=0.30 K, g_s=2: (S_F'')^-1/2 (dBF/de)^2 <= 9.190e+07 T^2 | |dlnBF/de| <= 21.7 | Xi <= 266.2 meV
+  m*= 6.6 m_e, TD=0.30 K, g_s=1: (S_F'')^-1/2 (dBF/de)^2 <= 1.838e+08 T^2 | |dlnBF/de| <= 30.7 | Xi <= 376.5 meV
+
+==============================================================================
+THEOREM 5: SODEMANN-CHOWDHURY-SENTHIL U(1) GAUGE-FIELD PINNING BOUND
+==============================================================================
+Exact 3D SCS constant 2*pi^2*(chi_osc/chi_psi) = 6*pi^2*sqrt(2) = 83.746370
+  YbB12 (40 T, 0.30 K, m*=6.6, RD=1.00)     : z1=0.727, RT=0.9170, RD=1.0000 => 1-alpha < 1.90e-04 (chi_phi/chi_psi > 5263)
+  YbB12 (40 T, 0.30 K, m*=6.6, RD=0.30)     : z1=0.727, RT=0.9170, RD=0.3000 => 1-alpha < 6.33e-04 (chi_phi/chi_psi > 1578)
+  YbB12 (40 T, 0.30 K, m*=6.6, RD=0.05)     : z1=0.727, RT=0.9170, RD=0.0500 => 1-alpha < 3.80e-03 (chi_phi/chi_psi > 262)
+  YbB12 (45 T, 0.35 K, m*=6.6, RD=0.30)     : z1=0.754, RT=0.9111, RD=0.3000 => 1-alpha < 7.60e-04 (chi_phi/chi_psi > 1314)
+  SmB6 alpha (35 T, 1.0 K, m*=0.6, B0=200T) : z1=0.252, RT=0.9895, RD=0.0033 => 1-alpha < 6.57e-04 (chi_phi/chi_psi > 1522)
+  SmB6 alpha (35 T, 0.3 K, m*=0.6, B0=200T) : z1=0.076, RT=0.9990, RD=0.0033 => 1-alpha < 6.50e-04 (chi_phi/chi_psi > 1537)
+
+SCS pinning temperature T_1 solving Eq. (53) with Dingle factor R_D:
+  SmB6 alpha (35 T, m*=0.6, B0=200T)  , alpha=0.5: z_pin=9.60 => T_1 = 38.12 K
+  SmB6 alpha (35 T, m*=0.6, B0=200T)  , alpha=0.9: z_pin=7.78 => T_1 = 30.89 K
+  YbB12 (40 T, m*=6.6, RD=0.30)       , alpha=0.5: z_pin=9.73 => T_1 = 4.01 K
+  YbB12 (40 T, m*=6.6, RD=0.30)       , alpha=0.9: z_pin=7.91 => T_1 = 3.26 K
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 15.30 s.
+==============================================================================

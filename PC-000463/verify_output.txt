@@ -1,0 +1,105 @@
+==============================================================================
+MODULE 1: 3D HETEROGENEOUS ELASTICITY SCBA — CEILING, EXPONENTS & CORRELATIONS
+==============================================================================
+1A. Exact 3D shear-vertex contractions: T->(2/5=0.400000, 4/15=0.266667), L/T ratio = 1.333333333333 (exact 4/3, Sigma_K === 0!)
+
+1B. Exact analytical 3D white-noise SCBA ceiling (1-branch = 1 + 2*sqrt(3)/pi = 2.102658):
+    r0=     1.80 | nu_mac= 0.120 | gt_c=0.32272 | S_c=0.52489 | R_BP^max=2.099913
+    r0=     2.00 | nu_mac= 0.213 | gt_c=0.33422 | S_c=0.52645 | R_BP^max=2.097182
+    r0=     2.50 | nu_mac= 0.321 | gt_c=0.35345 | S_c=0.52547 | R_BP^max=2.093555
+    r0=     3.50 | nu_mac= 0.397 | gt_c=0.37342 | S_c=0.52055 | R_BP^max=2.093065
+    r0=     5.50 | nu_mac= 0.444 | gt_c=0.39009 | S_c=0.51402 | R_BP^max=2.095665
+    r0=1000000.00 | nu_mac= 0.500 | gt_c=0.41667 | S_c=0.50000 | R_BP^max=2.102658
+    Constant-lambda (alpha_L=2, r0=2.5): R_BP^max = 2.107792 (< 2.11)
+
+1C. Direct finite-omega 3D tensorial SCBA sweep (r0=2.5):
+         eps  nu_mac   wBP/wD    R_BP   wIR/wD  wBP/wIR    dip%    norm
+      0.5000   0.209   0.3706  1.1941      nan      nan    3.44  1.0001
+      0.2000   0.248   0.2548  1.4549   0.4125   0.6177    5.48  1.0001
+      0.1000   0.269   0.2002  1.6294   0.3073   0.6517    5.96  0.9997
+      0.0500   0.284   0.1532  1.7675   0.2548   0.6014    5.75  0.9997
+    --> SCBA Kramers-Kronig check (eps=0.05): Re Sigma(0)=0.410597, KK=0.410556 (rel err=9.94e-05)
+      0.0100   0.304   0.0921  1.9542   0.2170   0.4246    3.90  1.0002
+      0.0020   0.313   0.0585  2.0331   0.2113   0.2767    2.09  0.9998
+      0.0005   0.317   0.0413  2.0637   0.2113   0.1954    1.12  0.9998
+
+1D. Exact 1-branch SCBA critical exponents: w_BP ~ eps^0.2584 (theory 0.2500), R_max - R_BP ~ eps^0.5069 (theory 0.5000); w_IR/w_D -> 1/(pi*sqrt(3)) = 0.183776
+
+1E. Krein-Rutman exact asymptotic ceiling R_BP^asym[W] for correlated 3D SCBA:
+    gauss        : xi=0.5:2.138, xi=1.0:2.200, xi=2.0:2.313, xi=4.0:2.556, xi=8.0:2.443
+    exp          : xi=0.5:2.184, xi=1.0:2.269, xi=2.0:2.421, xi=4.0:2.538, xi=8.0:2.507
+    lorentz      : xi=0.5:2.150, xi=1.0:2.201, xi=2.0:2.281, xi=4.0:2.379, xi=8.0:2.458
+    hyperuniform : xi=0.5:1.918, xi=1.0:2.063, xi=2.0:2.110, xi=4.0:2.402, xi=8.0:2.565
+    Finite-w check (Gauss xi=1.0, eps=0.002): R_BP=2.1071 vs asym=2.2002
+    Finite-w check (Gauss xi=2.0, eps=0.002): R_BP=2.2338 vs asym=2.3130
+
+==============================================================================
+MODULE 2: EXACT 3D ESHELBY-CPA FOR STRICTLY POSITIVE LOCAL MODULI P(G) > 0
+==============================================================================
+2A. Exact 3D Eshelby identity -G_eff*Lambda(0) === 2(4-5*nu)/(15(1-nu)) verified to < 1e-15!
+
+2B. Unimodal strictly positive P(G) in 3D Eshelby-CPA (K=1.2):
+    Uniform [0.001, 1.999]   : G_B/G_m=  1.25 | nu_mac=0.227 | wBP/wD=0.3529 | R_BP=1.258 | dip=4.33%
+    Gamma (k=1.00)           : G_B/G_m=  1.61 | nu_mac=0.279 | wBP/wD=0.3292 | R_BP=1.400 | wBP/wIR=0.732 | dip=6.43%
+    Gamma (k=0.25)           : G_B/G_m=  5.23 | nu_mac=0.424 | wBP/wD=0.2247 | R_BP=2.204 | wBP/wIR=1.000 | dip=12.37%
+    Log-Normal (s=1.0)       : G_B/G_m=  1.62 | nu_mac=0.281 | wBP/wD=0.3654 | R_BP=1.318 | wBP/wIR=0.683 | dip=5.85%
+    Log-Normal (s=1.5)       : G_B/G_m=  2.86 | nu_mac=0.367 | wBP/wD=0.3180 | R_BP=1.548 | wBP/wIR=0.841 | dip=8.41%
+    Log-Normal (s=2.5)       : G_B/G_m= 16.54 | nu_mac=0.475 | wBP/wD=0.2494 | R_BP=2.083 | wBP/wIR=1.000 | dip=12.27%
+    Log-Normal (s=3.0)       : G_B/G_m= 56.96 | nu_mac=0.493 | wBP/wD=0.2247 | R_BP=2.373 | wBP/wIR=1.035 | dip=13.84%
+
+2C. Bimodal rigidity-percolation CPA (G_soft = 0.001):
+    Shear-only (K=1.2, p=0.65): G_B/G_m=  1.92 | nu_mac=0.311 | wBP/wD=0.2247 | R_BP=1.975 | wBP/wIR=0.966 | dip=10.04%
+    Shear-only (K=1.2, p=0.50): G_B/G_m=  4.40 | nu_mac=0.411 | wBP/wD=0.1534 | R_BP=3.132 | wBP/wIR=1.072 | dip=14.85%
+    Shear-only (K=1.2, p=0.47): G_B/G_m=  6.02 | nu_mac=0.434 | wBP/wD=0.1382 | R_BP=3.659 | wBP/wIR=1.110 | dip=16.32%
+    Shear-only (K=1.2, p=0.44): G_B/G_m=  9.25 | nu_mac=0.456 | wBP/wD=0.1203 | R_BP=4.529 | wBP/wIR=1.110 | dip=18.71%
+    Proportional (nu=0.17,p=0.40): G_B/G_m=  3.81 | nu_mac=0.171 | wBP/wD=0.1534 | R_BP=3.414 | wBP/wIR=1.072 | dip=14.75%
+    Proportional (nu=0.17,p=0.36): G_B/G_m=  7.16 | nu_mac=0.171 | wBP/wD=0.1162 | R_BP=5.088 | wBP/wIR=1.072 | dip=19.01%
+
+==============================================================================
+MODULE 3: GOLDSTONE-CONSISTENT COUPLED EFFECTIVE-MEDIUM THEORY (CEMT)
+==============================================================================
+3A. Positive-definite N=1500 random block-matrix benchmark: min(eval)=4.6071e-03 > 0, max rel VDOS error = 0.51% (< 1.5%)
+3B. Virtual elastic-dipole Rayleigh theorem (delta band at Om0=0.35, gamma_HET=0): Gamma_T ~ w^4.0022 (exact 4.0000), KK err=1.30e-03
+
+3C. Full 3D Tensorial CEMT across Glass Families:
+    Archetype                       nu  GB/Gm  wBP/wD   R_BP wBP/wIR   dip%  Ray_p  np%@BP   KK_err   norm
+    Pure HET SCBA (eps=0.01)     0.243   1.86  0.1049   1.92   0.473   4.47  4.010    0.0% 2.57e-05 1.0000
+    Metallic CuZr (HET+string)   0.400   1.35  0.1624   2.69     nan   3.74  4.002   47.6% 1.43e-03 1.0012
+    Hyperuniform packing (g=0)   0.397   1.30  0.1390   3.55     nan   3.84  4.003   58.2% 2.93e-03 0.9981
+    Molecular glycerol           0.324   1.28  0.1841   2.88     nan   4.32  4.002   49.4% 1.28e-03 0.9992
+    Strong a-SiO2 (lib, f=0.33)  0.179   1.41  0.1526   5.88   0.755   7.10  4.005   68.8% 2.00e-03 1.0014
+    Strong a-SiO2 (sharp flat)   0.152   1.27  0.1899   5.65   0.969   8.30  4.004   69.2% 8.44e-05 0.9997
+
+==============================================================================
+MODULE 4: ZERO-PARAMETER 3D ATOMISTIC GLASS DIAGONALIZATIONS
+==============================================================================
+4A. 3D Isotropic Packing / Metallic-like Glass (Kob-Andersen 80:20 LJ):
+    [3D KA-LJ (seed=42)] N=500, P=1.34e+00, nu=0.398, K/G=4.58, G_B/G_m=2.77, n_neg=0
+      wBP/wD=0.1369, R_BP(KDE)=2.26, R_BP(bin)=2.35 (n_modes=11), IPR=3.44, C_long=0.327
+      C_T(q, w) peaks (q/qD | ac_extrap -> w_pk/wD): 0.20|0.18->0.18, 0.29|0.25->0.26, 0.41|0.36->0.38, 0.45|0.40->0.47, 0.57|0.51->0.49, 0.64|0.57->0.55, 0.76|0.67->0.55
+    [3D KA-LJ (seed=99)] N=500, P=1.30e+00, nu=0.393, K/G=4.32, G_B/G_m=2.75, n_neg=0
+      wBP/wD=0.1495, R_BP(KDE)=2.34, R_BP(bin)=2.13 (n_modes=13), IPR=4.80, C_long=0.325
+
+4B. 3D Unstressed Covalent Tetrahedral a-Si CRN (Keating beta/alpha=0.285, P=0):
+    [3D Unstressed a-Si CRN] N=216, P=-1.41e-10, nu=0.270, K/G=1.84, G_B/G_m=1.67, n_neg=0
+      wBP/wD=0.2501, R_BP(KDE)=4.62, R_BP(bin)=4.46 (n_modes=55), IPR=2.91, C_long=0.182
+      Energy split at BP: stretch=14.2%, angle=85.8%
+
+4C. 3D Unstressed Corner-Sharing a-SiO2 Tetrahedral CRN (N=648, P=0):
+    [3D Unstressed a-SiO2 (k_h/k_r=0.005)] N=648, P=-1.53e-17, nu=0.375, K/G=3.68, G_B/G_m=7.83, n_neg=0
+      wBP/wD=0.1243, R_BP(KDE)=5.34, R_BP(bin)=5.28 (n_modes=24), IPR=2.32, C_long=0.182
+      Energy split at BP: stretch=25.9%, intra_OSiO=47.0%, hinge_SiOSi=27.1%
+    [3D Unstressed a-SiO2 (k_h/k_r=0.015)] N=648, P=-1.28e-17, nu=0.326, K/G=2.55, G_B/G_m=5.23, n_neg=0
+      wBP/wD=0.1259, R_BP(KDE)=7.42, R_BP(bin)=7.42 (n_modes=35), IPR=2.24, C_long=0.183
+      Energy split at BP: stretch=18.0%, intra_OSiO=33.2%, hinge_SiOSi=48.8%
+    [3D Unstressed a-SiO2 (k_h/k_r=0.04)] N=648, P=-1.35e-17, nu=0.283, K/G=1.97, G_B/G_m=3.93, n_neg=0
+      wBP/wD=0.1259, R_BP(KDE)=8.00, R_BP(bin)=8.06 (n_modes=38), IPR=2.21, C_long=0.199
+      Energy split at BP: stretch=15.2%, intra_OSiO=29.7%, hinge_SiOSi=55.1%
+      C_T(q, w) peaks (q/qD | ac_extrap -> w_pk/wD): 0.19|0.17->0.11, 0.26|0.24->0.13, 0.37|0.33->0.13, 0.42|0.37->0.14, 0.53|0.47->0.21, 0.59|0.53->0.14, 0.70|0.63->0.20
+    [3D Unstressed a-SiO2 (k_h/k_r=0.12)] N=648, P=-1.19e-17, nu=0.241, K/G=1.60, G_B/G_m=3.00, n_neg=0
+      wBP/wD=0.1275, R_BP(KDE)=5.99, R_BP(bin)=6.33 (n_modes=31), IPR=2.24, C_long=0.225
+      Energy split at BP: stretch=17.9%, intra_OSiO=37.8%, hinge_SiOSi=44.3%
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 96.9s!
+==============================================================================

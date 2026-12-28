@@ -1,0 +1,187 @@
+====================================================================================
+SECTION 1: VERBATIM REPRODUCTION OF PRIMARY PUBLISHED BENCHMARKS (2014-2026)
+====================================================================================
+
+[1A] Liu & Jing (2024) Bragg-Williams D_H^s/l(w_H) at 330 GPa, 6200 K:
+  w_H=0.01 wt% (x_H=0.0055): BW D_H=0.2860, GOAL.f90 D_H=0.2847 (pub. ~0.29)
+  w_H=0.47 wt% (x_H=0.2074): BW D_H=0.3235, GOAL.f90 D_H=0.3225 (best-fit)
+  w_H=0.92 wt% (x_H=0.3397): BW D_H=0.3841, GOAL.f90 D_H=0.3836 (pub. 0.38+/-0.01)
+  w_H=1.20 wt% (x_H=0.4022): BW D_H=0.4475, GOAL.f90 D_H=0.4459 (pub. ~0.46)
+
+[1B] Liu & Jing (2024) exact PREM Fe-5%Ni-Si-H reproduction (GOAL.f90 convention):
+  Exact MLE: Si=4.29 wt% (pub. MCMC 4.1+/-1.4), H=0.478 wt% (pub. MCMC 0.47+/-0.16)
+  Inner core H=0.154 wt% (pub. 0.15+/-0.05), min Delta(dof=17)=0.8238 (pub. 0.82)
+  Implied molar H/Si = 3.11 (3.1x higher than Huang et al. 2026 APT ratio ~1.0!)
+
+[1C] Wilson, Davies, Walker & Alfe (2025) Table 1 CNT supercooling reproduction (tau_w = 3.1e34 s m^3):
+  x_C=0.03: dT = 626.8 K
+  x_C=0.05: dT = 581.0 K (MC 1sig: +108/-77 K; pub. 580 +97/-71 K)
+  x_C=0.10: dT = 481.9 K (MC 1sig: +100/-70 K; pub. 481 +95/-67 K)
+  Fig. 3 OLS fit: dT(x_C) = 777.9 -3235.2 * x_C -> dT(11.07%)=419.7 K (pub. 420 K), dT(15.6%)=273.2 K (pub. 266 K)
+
+[1D] Huang et al. (2026) molar H/Si = 1.0 on assumed 2-10 wt% Si:
+  w_H = [0.072, 0.359] wt% (pub. 0.07-0.36 wt%) = [8.8, 44.1] oceans (pub. 9-45 oceans)
+
+[1E] Pure liquid Fe80 Mie-Gruneisen EOS (Liu & Jing 2026 Fe_Mg.xlsx Sheet 1):
+  K0=77.61 GPa, K0'=4.605, rho0=6.287 g/cm^3, gamma0=2.121, b=0.740
+  Adiabatic d(ln rho)/dT_ICB: -0.828% (135 GPa) to -0.667% (325 GPa) per 1000 K
+  Adiabatic d(ln Vp)/dT_ICB : -0.010% (135 GPa) to -0.102% (325 GPa) per 1000 K
+
+====================================================================================
+SECTION 2: THEOREM 1 — EXACT AFFINE-FRACTIONAL STRUCTURE & SVD NULL-SPACE LIFTING
+====================================================================================
+
+[2A] Exact affine-fractional identity verified over 1000 random 5-element alloys:
+  max |rel_err(rho)| = 6.69e-16, max |rel_err(Vp)| = 5.82e-16
+  Atomic-fraction Jacobian |det(dX/dw)| = prod(M_j^-1)*(sum w_j/M_j)^-6: max |rel_err| = 4.90e-10
+
+[2B] Exact SVD Singular Values & Condition Number (1%-ICB-density-deficit units [H, C, O, Si, S]):
+  1% ICB density-deficit wt% scale: H=0.108, C=0.722, O=0.944, Si=1.039, S=1.492
+  1. Outer core only (18x5, diag)                 : s=[11.57,  1.00,  0.16,  0.13,  0.02] | cond= 660.1
+  2. Outer + Inner core (19x5, diag)              : s=[11.75,  1.45,  1.00,  0.16,  0.04] | cond= 266.6
+     Near-null mode 4 (s=0.16, O<->H): [+0.663, +0.324, -0.606, -0.113, -0.275]
+     Near-null mode 5 (s=0.04, Si<->S): [+0.036, -0.002, -0.199, -0.603, +0.771]
+  3. Outer + Inner core (19x5, corr r=0.80)       : s=[ 7.18,  1.43,  0.59,  0.16,  0.08] | cond=  90.0
+  4. Corr (19x5) + Huang26 H/Si=1+/-0.15 (20x5)   : s=[ 7.49,  5.22,  1.25,  0.44,  0.10] | cond=  77.8
+  5. Corr + Huang26 + Cosmo S,C (22x5)            : s=[ 8.02,  5.53,  4.33,  2.82,  1.15] | cond=   7.0
+
+[2C] Prior-Invariant MLE (Seis + ICB + Eutectic only, NO Huang 2026 prior) vs r_depth:
+  PREM Fe_ic=13.637 r=0.00: chi2=13.85 | H=0.478, C=0.00, O=0.00, Si=4.29, S=0.00 | H/Si=3.11 | dVp(CMB->ICB)=+1.92%->+0.26% (slope=-1.66%)
+  PREM Fe_ic=13.637 r=0.50: chi2= 8.00 | H=0.363, C=0.00, O=0.21, Si=5.20, S=0.00 | H/Si=1.95 | dVp(CMB->ICB)=+1.93%->+0.43% (slope=-1.50%)
+  PREM Fe_ic=13.637 r=0.80: chi2=12.09 | H=0.208, C=0.00, O=0.94, Si=5.90, S=0.00 | H/Si=0.98 | dVp(CMB->ICB)=+1.96%->+0.60% (slope=-1.35%)
+  PREM Fe_ic=13.637 r=0.95: chi2=21.36 | H=0.007, C=0.23, O=1.65, Si=6.71, S=0.00 | H/Si=0.03 | dVp(CMB->ICB)=+2.04%->+0.90% (slope=-1.13%)
+  PREM Fe_ic=13.480 r=0.00: chi2=11.62 | H=0.622, C=0.00, O=0.00, Si=2.85, S=0.00 | H/Si=6.08 | dVp(CMB->ICB)=+1.93%->+0.03% (slope=-1.90%)
+  PREM Fe_ic=13.480 r=0.50: chi2= 8.87 | H=0.412, C=0.00, O=0.78, Si=4.08, S=0.00 | H/Si=2.82 | dVp(CMB->ICB)=+1.97%->+0.30% (slope=-1.67%)
+  PREM Fe_ic=13.480 r=0.80: chi2=14.10 | H=0.200, C=0.00, O=1.84, Si=4.97, S=0.00 | H/Si=1.12 | dVp(CMB->ICB)=+2.01%->+0.53% (slope=-1.49%)
+  PREM Fe_ic=13.480 r=0.95: chi2=25.43 | H=0.020, C=0.60, O=2.09, Si=5.56, S=0.00 | H/Si=0.10 | dVp(CMB->ICB)=+2.18%->+0.95% (slope=-1.23%)
+  EPOC Fe_ic=13.637 r=0.00: chi2=19.97 | H=0.301, C=0.00, O=0.00, Si=4.85, S=0.00 | H/Si=1.73 | dVp(CMB->ICB)=+2.40%->+0.19% (slope=-2.21%)
+  EPOC Fe_ic=13.637 r=0.50: chi2=16.06 | H=0.217, C=0.00, O=0.00, Si=5.71, S=0.00 | H/Si=1.06 | dVp(CMB->ICB)=+2.40%->+0.34% (slope=-2.06%)
+  EPOC Fe_ic=13.637 r=0.80: chi2=27.60 | H=0.136, C=0.00, O=0.06, Si=6.34, S=0.00 | H/Si=0.60 | dVp(CMB->ICB)=+2.37%->+0.43% (slope=-1.94%)
+  EPOC Fe_ic=13.637 r=0.95: chi2=52.68 | H=0.000, C=0.46, O=0.00, Si=6.95, S=0.00 | H/Si=0.00 | dVp(CMB->ICB)=+2.45%->+0.74% (slope=-1.71%)
+  EPOC Fe_ic=13.480 r=0.00: chi2=17.43 | H=0.436, C=0.00, O=0.00, Si=3.51, S=0.00 | H/Si=3.46 | dVp(CMB->ICB)=+2.41%->-0.03% (slope=-2.43%)
+  EPOC Fe_ic=13.480 r=0.50: chi2=17.24 | H=0.347, C=0.00, O=0.00, Si=4.39, S=0.00 | H/Si=2.20 | dVp(CMB->ICB)=+2.40%->+0.12% (slope=-2.28%)
+  EPOC Fe_ic=13.480 r=0.80: chi2=30.97 | H=0.131, C=0.00, O=0.94, Si=5.41, S=0.00 | H/Si=0.67 | dVp(CMB->ICB)=+2.43%->+0.35% (slope=-2.07%)
+  EPOC Fe_ic=13.480 r=0.95: chi2=59.07 | H=0.000, C=0.83, O=0.45, Si=5.92, S=0.00 | H/Si=0.00 | dVp(CMB->ICB)=+2.59%->+0.80% (slope=-1.79%)
+
+====================================================================================
+SECTION 3: THEOREM 2 — INCOMPATIBILITY OF HOMOGENEOUS BINARY Fe-C NUCLEATION
+====================================================================================
+
+[3A] Exact LP Dual-Certified Upper Bounds on w_C & Charnes-Cooper x_C (ZERO Vp; ICB rho + IC rho + Eut <= 1):
+  1. PREM (ICB-only), LJ24 Fe 13.638, DC=0.00, T=6200            | max w_C=1.12% | exact max x_C=4.69 mol% -> dT>=  626 K | gap=8.7e-18
+  2. PREM (ICB-only), LJ24 Fe 13.638, DC=0.25, T=6200            | max w_C=1.37% | exact max x_C=5.67 mol% -> dT>=  594 K | gap=8.3e-17
+  3. PREM (9-press.), LJ24 Fe 13.638, DC=0.25, T=6200            | max w_C=1.03% | exact max x_C=4.17 mol% -> dT>=  643 K | gap=9.7e-17
+  4. PREM (ICB-only), LJ24 Fe 13.638, DC=0.25, T=5000 (Wilson)   | max w_C=0.79% | exact max x_C=3.27 mol% -> dT>=  672 K | gap=9.7e-17
+  5. PREM (ICB-only), Gan26 Fe 13.48, DC=0.25, T=6200            | max w_C=1.80% | exact max x_C=7.35 mol% -> dT>=  540 K | gap=1.4e-16
+  6. PREM (9-press.), Gan26 Fe 13.48, DC=0.25, T=6200            | max w_C=1.42% | exact max x_C=5.68 mol% -> dT>=  594 K | gap=1.2e-16
+  7. PREM (ICB-only), Gan26 Fe 13.48, DC=0.25, T=5000 (Wilson)   | max w_C=1.22% | exact max x_C=4.96 mol% -> dT>=  617 K | gap=5.6e-17
+  8. PREM (ICB-only), Badro15 Fe 13.42, DC=0.25, T=6200          | max w_C=1.97% | exact max x_C=8.00 mol% -> dT>=  519 K | gap=6.9e-17
+  9. PREM (ICB-only), Badro15 Fe 13.42, DC=0.25, T=5000          | max w_C=1.39% | exact max x_C=5.62 mol% -> dT>=  596 K | gap=4.2e-17
+  10. PREM (ICB-only), LJ24 Fe, DC=0.50 (max Wilson), T=6200     | max w_C=1.75% | exact max x_C=7.17 mol% -> dT>=  546 K | gap=6.9e-17
+  11. PREM (ICB-only), LJ24 Fe, D_H=0.70 (Hirose21), T=6200      | max w_C=1.51% | exact max x_C=5.67 mol% -> dT>=  594 K | gap=8.3e-17
+  12. PREM + Masters&Gubbins rho_IC=12.95 (+0.82), tol=1.5%      | max w_C=2.05% | exact max x_C=8.30 mol% -> dT>=  509 K | gap=2.8e-17
+  13. EPOC (ICB-only), LJ24 Fe 13.638, DC=0.25, T=6200           | max w_C=1.63% | exact max x_C=6.86 mol% -> dT>=  556 K | gap=1.4e-17
+  14. EPOC (ICB-only), Gan26 Fe 13.48, DC=0.25, T=6200           | max w_C=2.16% | exact max x_C=9.01 mol% -> dT>=  486 K | gap=1.4e-16
+  15. EPOC (ICB-only), Badro15 Fe 13.42, DC=0.25, T=6200         | max w_C=2.33% | exact max x_C=9.66 mol% -> dT>=  465 K | gap=3.5e-18
+  16. PREM + Cosmo S>=1.4 wt%, Gan26 Fe 13.48, DC=0.25, T=6200   | max w_C=1.36% | exact max x_C=5.60 mol% -> dT>=  597 K | gap=2.2e-16
+  17. PREM + eut<=1.15 (+15% eutectic margin), LJ24 Fe, DC=0.25  | max w_C=2.22% | exact max x_C=9.13 mol% -> dT>=  482 K | gap=2.1e-16
+  18. PREM + Ni=10 wt%, Gan26 Fe 13.48, DC=0.25, T=6200          | max w_C=1.67% | exact max x_C=6.82 mol% -> dT>=  557 K | gap=8.3e-17
+  19. PREM + wide +/-2.16% non-ideal/EOS rho tol, LJ24 Fe        | max w_C=2.07% | exact max x_C=8.62 mol% -> dT>=  499 K | gap=5.6e-17
+  20. EPOC + Badro15 Fe + nonlinear D_H(X_H) in [0.28, 0.70]     | max w_C=2.38% | exact max x_C=9.66 mol% -> dT>=  465 K | gap=0.0e+00
+
+[3B] Full-Covariance Profile-Likelihood Audit of x_C = 10.0, 11.07, 15.2 mol%:
+  1. Verbatim LJ24 diag (PREM, r=0, no eut)                | c0=13.85 | 10%: +47.68 ( 6.9s) | 11.1%: +54.97 ( 7.4s) | 15.2%: + 86.44 ( 9.3s)
+  2. Depth-corr r=0.50 (PREM, no eut)                      | c0= 7.97 | 10%: +11.19 ( 3.3s) | 11.1%: +13.17 ( 3.6s) | 15.2%: + 22.16 ( 4.7s)
+  3. Depth-corr r=0.80 (PREM, no eut)                      | c0=12.09 | 10%: + 6.27 ( 2.5s) | 11.1%: + 7.66 ( 2.8s) | 15.2%: + 14.52 ( 3.8s)
+  4. Depth-corr r=0.95 (PREM, no eut)                      | c0=21.43 | 10%: + 2.06 ( 1.4s) | 11.1%: + 2.94 ( 1.7s) | 15.2%: +  8.95 ( 3.0s)
+  5. Inflated FPMD sys (sigVp=1.5%, sigR=0.8%, r=0.80)     | c0= 4.28 | 10%: + 3.26 ( 1.8s) | 11.1%: + 3.96 ( 2.0s) | 15.2%: +  7.24 ( 2.7s)
+  6. Badro-style 2-pt (CMB+ICB+IC, r=0, no eut)            | c0= 5.39 | 10%: +11.84 ( 3.4s) | 11.1%: +13.66 ( 3.7s) | 15.2%: + 21.62 ( 4.6s)
+  7. EPOC depth-corr r=0.80 (no eut)                       | c0=27.60 | 10%: + 7.70 ( 2.8s) | 11.1%: + 9.90 ( 3.1s) | 15.2%: + 22.08 ( 4.7s)
+  8. PREM Ni=10 wt% (r=0.80, no eut)                       | c0=11.44 | 10%: + 5.69 ( 2.4s) | 11.1%: + 7.01 ( 2.6s) | 15.2%: + 13.57 ( 3.7s)
+  9. PREM non-ideal Vp=-1.0% + Ni=10% + DC=0.50 (r=0.8)    | c0= 9.20 | 10%: + 3.66 ( 1.9s) | 11.1%: + 4.48 ( 2.1s) | 15.2%: +  8.71 ( 3.0s)
+  10. PREM self-consistent liquidus T_ICB(w) (r=0, no eut) | c0=18.80 | 10%: +84.69 ( 9.2s) | 11.1%: +97.50 ( 9.9s) | 15.2%: +155.02 (12.5s)
+  11. PREM + Fe-liquidus eutectic <= 1.0 (r=0.80)          | c0=12.09 | 10%: +88.05 ( 9.4s) | 11.1%: +112.85 (10.6s) | 15.2%: +3906.50 (62.5s)
+  12. PREM + Fe-liquidus eutectic <= 1.0 (r=1.00!)         | c0=32.47 | 10%: +92.20 ( 9.6s) | 11.1%: +116.93 (10.8s) | 15.2%: +3883.05 (62.3s)
+  13. PREM + eut <= 1.0 + Gan26 Fe 13.48 (r=0.80)          | c0=14.10 | 10%: +59.86 ( 7.7s) | 11.1%: +80.09 ( 8.9s) | 15.2%: +3875.96 (62.3s)
+  14. EPOC + Fe-liquidus eutectic <= 1.0 (r=0.80)          | c0=27.60 | 10%: +62.90 ( 7.9s) | 11.1%: +83.19 ( 9.1s) | 15.2%: +3832.24 (61.9s)
+  15. Non-canonical 6th elem Mg<=2% (PREM, r=0, no eut)    | c0= 1.00 | 10%: + 1.21 ( 1.1s) | 11.1%: + 2.74 ( 1.7s) | 15.2%: + 13.90 ( 3.7s)
+  16. Non-canonical 6th elem Mg<=2% (EPOC, r=0, no eut)    | c0= 4.27 | 10%: + 9.28 ( 3.0s) | 11.1%: +12.68 ( 3.6s) | 15.2%: + 31.43 ( 5.6s)
+  17. Non-canonical 6th elem Mg<=2% + eut<=1 (PREM, r=0.8) | c0= 2.96 | 10%: + 2.14 ( 1.5s) | 11.1%: + 7.49 ( 2.7s) | 15.2%: +3915.63 (62.6s)
+
+====================================================================================
+SECTION 4: JOINT 5-ELEMENT OUTER-CORE BOUNDS (LP POLYTOPE + BAYESIAN MCMC)
+====================================================================================
+
+[4A] Exact Prior-Free LP Polytope Bounds (9-pressure rho + IC rho + Eutectic <= 1, 2-sigma=1.16%):
+  LP-0: PREM (LJ24 Fe), Seis-rho + ICB + Eut only
+    H=[0.000,0.757] | C=[0.00,1.03] | O=[0.00,4.57] | Si=[2.11,7.34] | S=[0.00,3.48]  (H oceans: 0.0-93.1; max dual gap=2.1e-17)
+  LP-1: PREM (Gan26 Fe), Seis-rho + ICB + Eut only
+    H=[0.000,0.896] | C=[0.00,1.42] | O=[0.00,5.48] | Si=[0.04,6.36] | S=[0.00,4.80]  (H oceans: 0.0-110.1; max dual gap=3.2e-17)
+  LP-2: PREM (LJ24 Fe) + Huang26 H/Si in [0.85,1.15]
+    H=[0.091,0.252] | C=[0.00,0.97] | O=[0.00,3.82] | Si=[2.89,6.52] | S=[0.00,3.35]  (H oceans: 11.1-31.0; max dual gap=1.4e-17)
+  LP-3: PREM (Gan26 Fe) + Huang26 [0.85,1.15] + S[1.1,2.3], C<=0.6
+    H=[0.070,0.206] | C=[0.00,0.60] | O=[0.34,4.81] | Si=[2.22,5.17] | S=[1.10,2.30]  (H oceans: 8.6-25.3; max dual gap=6.9e-18)
+  LP-4: EPOC (Gan26 Fe) + Huang26 [0.85,1.15] + S[1.1,2.3], C<=0.6
+    H=[0.070,0.206] | C=[0.00,0.60] | O=[0.00,3.63] | Si=[2.22,5.17] | S=[1.10,2.30]  (H oceans: 8.6-25.3; max dual gap=6.9e-18)
+  LP-5: PREM (Gan26 Fe) + Relaxed H/Si[0.5,2.0] + S[1.1,2.3], C<=0.6
+    H=[0.043,0.320] | C=[0.00,0.60] | O=[0.00,5.00] | Si=[2.02,5.40] | S=[1.10,2.30]  (H oceans: 5.3-39.4; max dual gap=6.9e-18)
+
+[4B] Bayesian MCMC Posteriors (Median [5th-95th pct], wt%) | All chains verified Rhat < 1.015:
+  M0-diag  PREM (LJ24 Fe, Seis+ICB+Eut)            (Rhat=1.011): H=0.403[0.174-0.577] | C=0.07[0.01-0.26] | O=0.57[0.05-1.78] | Si=3.86[2.45-5.15] | S=0.35[0.03-1.24] | Ticb=5384K (Tcmb=3966K)
+  M0-corr  PREM (LJ24 Fe, r=0.80, Seis+ICB+Eut)    (Rhat=1.004): H=0.123[0.011-0.336] | C=0.13[0.01-0.43] | O=1.61[0.37-2.73] | Si=5.13[3.86-6.18] | S=0.41[0.03-1.45] | Ticb=5567K (Tcmb=4100K)
+  M1-corr  PREM (LJ24 Fe, +Cosmo S,C)              (Rhat=1.003): H=0.089[0.007-0.285] | C=0.09[0.01-0.30] | O=1.94[0.80-2.93] | Si=4.43[3.37-5.32] | S=1.46[0.99-1.93] | Ticb=5318K (Tcmb=3917K)
+  M2a-P-LJ PREM (LJ24 Fe, r=0.80, +Huang26)        (Rhat=1.003): H=0.146[0.109-0.186] | C=0.10[0.01-0.28] | O=1.71[0.85-2.61] | Si=4.23[3.56-4.86] | S=1.47[1.00-1.95] | Ticb=5290K (Tcmb=3896K)
+  M2a-P-G  PREM (Gan26 Fe 13.48, r=0.80, +Huang26) (Rhat=1.001): H=0.131[0.096-0.171] | C=0.14[0.01-0.37] | O=2.23[1.33-3.20] | Si=3.79[3.07-4.46] | S=1.57[1.10-2.05] | Ticb=5185K (Tcmb=3819K)
+  M2a-E-LJ EPOC (LJ24 Fe, r=0.80, +Huang26)        (Rhat=1.003): H=0.151[0.115-0.188] | C=0.13[0.01-0.36] | O=0.41[0.04-1.13] | Si=4.47[3.86-5.04] | S=1.57[1.09-2.02] | Ticb=5395K (Tcmb=3963K)
+  M2a-E-G  EPOC (Gan26 Fe 13.48, r=0.80, +Huang26) (Rhat=1.002): H=0.142[0.104-0.180] | C=0.18[0.02-0.44] | O=0.73[0.09-1.68] | Si=4.07[3.35-4.73] | S=1.60[1.12-2.07] | Ticb=5319K (Tcmb=3907K)
+  M3-P-LJ  PREM (+Self-consist Ticb, LJ24 Fe)      (Rhat=1.003): H=0.150[0.111-0.190] | C=0.05[0.00-0.17] | O=2.08[1.15-3.00] | Si=4.50[3.90-5.09] | S=1.17[0.73-1.64] | Ticb=5358K (Tcmb=3946K)
+  M3-P-G   PREM (+Self-consist Ticb, Gan26 Fe)     (Rhat=1.001): H=0.140[0.103-0.178] | C=0.07[0.01-0.23] | O=2.66[1.71-3.63] | Si=4.06[3.42-4.68] | S=1.34[0.89-1.79] | Ticb=5233K (Tcmb=3854K)
+  M3-E-LJ  EPOC (+Self-consist Ticb, LJ24 Fe)      (Rhat=1.004): H=0.159[0.120-0.198] | C=0.07[0.01-0.23] | O=0.54[0.07-1.42] | Si=4.79[4.21-5.31] | S=1.35[0.91-1.79] | Ticb=5469K (Tcmb=4017K)
+  M3-E-G   EPOC (+Self-consist Ticb, Gan26 Fe)     (Rhat=1.002): H=0.151[0.113-0.191] | C=0.10[0.01-0.30] | O=1.05[0.20-1.99] | Si=4.37[3.73-4.99] | S=1.48[1.03-1.93] | Ticb=5363K (Tcmb=3939K)
+  M2b-P-G  PREM (Relaxed H/Si in [0.5,2.0])        (Rhat=1.003): H=0.141[0.077-0.235] | C=0.14[0.01-0.38] | O=2.16[1.12-3.18] | Si=3.72[2.97-4.48] | S=1.54[1.08-2.03] | Ticb=5175K (Tcmb=3812K)
+  S1-diag  M2a PREM diag (r=0, Gan26 Fe)           (Rhat=1.003): H=0.137[0.101-0.175] | C=0.09[0.01-0.29] | O=2.32[1.56-3.13] | Si=3.75[3.07-4.40] | S=1.58[1.11-2.05] | Ticb=5194K (Tcmb=3825K)
+  S2-atpr  M2a PREM atomic-frac prior (Gan26 Fe)   (Rhat=1.005): H=0.132[0.096-0.171] | C=0.13[0.01-0.36] | O=2.23[1.31-3.16] | Si=3.79[3.06-4.49] | S=1.57[1.09-2.05] | Ticb=5189K (Tcmb=3822K)
+  S3-Ni10  M2a PREM Ni=10 wt% (Gan26 Fe)           (Rhat=1.002): H=0.134[0.097-0.172] | C=0.13[0.01-0.34] | O=2.38[1.48-3.30] | Si=3.82[3.13-4.48] | S=1.55[1.07-2.00] | Ticb=5179K (Tcmb=3814K)
+  S4-DH56  M2a PREM D_H=0.56 (YS23, Gan26 Fe)      (Rhat=1.001): H=0.126[0.092-0.164] | C=0.16[0.02-0.40] | O=2.45[1.53-3.40] | Si=3.61[2.88-4.31] | S=1.60[1.13-2.07] | Ticb=5140K (Tcmb=3785K)
+  S5-DH70  M2a PREM D_H=0.70 (H21, Gan26 Fe)       (Rhat=1.003): H=0.122[0.090-0.160] | C=0.17[0.02-0.42] | O=2.55[1.63-3.48] | Si=3.52[2.79-4.22] | S=1.60[1.12-2.08] | Ticb=5124K (Tcmb=3774K)
+  S6-DSi08 M2a PREM D_Si=0.80 (Gan26 Fe)           (Rhat=1.004): H=0.143[0.105-0.183] | C=0.10[0.01-0.32] | O=1.87[0.95-2.80] | Si=4.08[3.35-4.79] | S=1.50[1.03-1.98] | Ticb=5257K (Tcmb=3872K)
+  S7-DSi12 M2a PREM D_Si=1.20 (Gan26 Fe)           (Rhat=1.003): H=0.120[0.087-0.159] | C=0.18[0.02-0.43] | O=2.67[1.76-3.60] | Si=3.41[2.73-4.09] | S=1.62[1.15-2.09] | Ticb=5100K (Tcmb=3756K)
+  S8-MG82  M2a PREM rho_IC=12.95 (+0.82 jump)      (Rhat=1.001): H=0.106[0.072-0.145] | C=0.21[0.03-0.48] | O=3.11[2.09-4.18] | Si=3.01[2.21-3.81] | S=1.64[1.14-2.11] | Ticb=5039K (Tcmb=3711K)
+  S9-Vp-05 M2a PREM non-ideal Vp=-0.5%             (Rhat=1.004): H=0.132[0.096-0.170] | C=0.16[0.02-0.39] | O=2.28[1.36-3.21] | Si=3.77[3.04-4.45] | S=1.54[1.06-2.03] | Ticb=5175K (Tcmb=3811K)
+  S10-TmLo M3  PREM Tm_Fe=6030 K (-200 K)          (Rhat=1.005): H=0.140[0.103-0.179] | C=0.06[0.01-0.21] | O=2.78[1.81-3.75] | Si=4.08[3.48-4.70] | S=1.28[0.83-1.73] | Ticb=5034K (Tcmb=3708K)
+  S11-TmHi M3  PREM Tm_Fe=6430 K (+200 K)          (Rhat=1.007): H=0.140[0.104-0.179] | C=0.08[0.01-0.24] | O=2.52[1.58-3.52] | Si=4.04[3.39-4.66] | S=1.38[0.92-1.83] | Ticb=5433K (Tcmb=4002K)
+  S12-r+05 M2a PREM non-ideal rho=+0.5%            (Rhat=1.002): H=0.129[0.093-0.168] | C=0.12[0.01-0.34] | O=2.83[1.93-3.78] | Si=3.69[2.98-4.35] | S=1.52[1.05-1.98] | Ticb=5135K (Tcmb=3782K)
+
+[4C] Primary Balanced 2x2x2 (8-Model) Synthesis & Exact Factorial Main Effects:
+  Primary 8-Model Equal-Weight Mixture ({PREM,EPOC} x {LJ24,Gan26 Fe} x {fixed6200,self-T}):
+    H : 0.146  90% CI [0.107, 0.187]  95% CI [0.100, 0.195] wt%  (18.0 [13.1-23.0] oceans)
+    C : 0.10  90% CI [0.01, 0.33]  95% CI [0.00, 0.39] wt%
+    O : 1.39  90% CI [0.14, 3.03]  95% CI [0.07, 3.28] wt%
+    Si: 4.29  90% CI [3.45, 5.04]  95% CI [3.29, 5.16] wt%
+    S : 1.45  90% CI [0.93, 1.96]  95% CI [0.83, 2.05] wt%
+    Implied solid IC (nom. D): H=0.043[0.031-0.056], C=0.02[0.00-0.08], Si=4.29[3.45-5.04], S=1.08[0.70-1.47] wt%
+    Liquidus T_ICB = 5329 [5083-5545] K | T_CMB = 3920 [3742-4075] K
+  Exact 2x2x2 Factorial Main Effects on Posterior Medians (wt%):
+    PREM - EPOC (seismic reference)    : dH=-0.009, dC=-0.03, dO=+1.49, dSi=-0.28, dS=-0.11
+    Gan26 - LJ24 (solid hcp-Fe density): dH=-0.011, dC=+0.04, dO=+0.48, dSi=-0.42, dS=+0.11
+    Self-T - Fixed6200 (liquidus EOS)  : dH=+0.007, dC=-0.06, dO=+0.31, dSi=+0.29, dS=-0.21
+
+[4D] Unbiased Structural Sensitivity Union Envelope across all 21 models (8 primary + M2b + S1-S12):
+    H : medians [0.106, 0.159] | 90% union [0.072, 0.235] | 95% union [0.067, 0.247] wt%  (8.9-28.9 oceans)
+    C : medians [0.05, 0.21] | 90% union [0.00, 0.48] | 95% union [0.00, 0.53] wt%
+    O : medians [0.41, 3.11] | 90% union [0.04, 4.18] | 95% union [0.02, 4.38] wt%
+    Si: medians [3.01, 4.79] | 90% union [2.21, 5.31] | 95% union [2.07, 5.41] wt%
+    S : medians [1.17, 1.64] | 90% union [0.73, 2.11] | 95% union [0.65, 2.20] wt%
+    Liquidus T_ICB union (90%): [4810, 5620] K | T_CMB union (90%): [3543, 4139] K
+
+[4E] Posterior Correlation Matrix Corr(w_i, w_j) for Primary Model M2a-P-G (PREM, r=0.80, Gan26 Fe):
+            H       C       O      Si       S
+  H  : +1.000  -0.233  -0.606  +0.461  -0.315
+  C  : -0.233  +1.000  +0.090  -0.376  -0.133
+  O  : -0.606  +0.090  +1.000  -0.686  +0.123
+  Si : +0.461  -0.376  -0.686  +1.000  -0.492
+  S  : -0.315  -0.133  +0.123  -0.492  +1.000
+
+====================================================================================
+ALL ASSERTIONS AND DUAL CERTIFICATES PASSED. Elapsed: 30.1 s
+====================================================================================

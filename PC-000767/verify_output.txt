@@ -1,0 +1,175 @@
+PC-000767 VERIFICATION SUITE (Origin of Repeating Wave Packets in Pc1 Pearls)
+
+==============================================================================
+TEST 1: FULL-WAVE VERIFICATION OF ASYMMETRIC BUDDEN POLE-ZERO THEOREM
+==============================================================================
+  Exact Budden:    T = 0.33301844, R_eq = 0.44486441, R_ion = 0.00000000
+  Full-wave ODE: T_eq= 0.33304065, T_ion= 0.33304065, R_eq = 0.44467181, R_ion = 0.00000000
+  [PASS] Asymmetric Budden theorem verified to < 0.05% (R_ion < 1e-6).
+
+==============================================================================
+TEST 2: MULTI-ION DIPOLAR OPACITY INVARIANT, BENCHMARKS, WARM PLASMA & L->R
+==============================================================================
+
+  [2A] Universal Invariant I_tun / N_i and I_tun / (tau_BWP * f) [fracs=85:10:5]:
+    O + (x=0.16) L=4, n=100 cm^-3: N_i=1119.1, I_tun=22.28, tau_BWP*f= 80.5, T_FLR*f=114.7, I_tun/(tau_BWP*f)=0.27681
+    O + (x=0.16) L=5, n=100 cm^-3: N_i=1398.9, I_tun=27.85, tau_BWP*f=100.7, T_FLR*f=146.8, I_tun/(tau_BWP*f)=0.27663
+    O + (x=0.16) L=6, n=100 cm^-3: N_i=1678.7, I_tun=33.42, tau_BWP*f=120.9, T_FLR*f=178.8, I_tun/(tau_BWP*f)=0.27657
+    -> O + invariant spread across 40x n_e & 3.4x B_eq: I_tun/N_i=0.01991 (rel spread 1.49e-04), I_tun/(tau_BWP*f)=0.27663 (rel spread 1.11e-03)
+    He+ (x=0.50) L=4, n=100 cm^-3: N_i=1119.1, I_tun=61.13, tau_BWP*f=225.1, T_FLR*f=358.6, I_tun/(tau_BWP*f)=0.27159
+    He+ (x=0.50) L=5, n=100 cm^-3: N_i=1398.9, I_tun=76.41, tau_BWP*f=281.5, T_FLR*f=458.8, I_tun/(tau_BWP*f)=0.27140
+    He+ (x=0.50) L=6, n=100 cm^-3: N_i=1678.7, I_tun=91.70, tau_BWP*f=337.9, T_FLR*f=558.7, I_tun/(tau_BWP*f)=0.27134
+    -> He+ invariant spread across 40x n_e & 3.4x B_eq: I_tun/N_i=0.05462 (rel spread 1.44e-04), I_tun/(tau_BWP*f)=0.27140 (rel spread 1.23e-03)
+
+  [2B] Exact Critical Heavy-Ion Fraction eta_crit (T_B = 1/e; T_B^4 = 0.1):
+    L=5, n_e=  5.0 cm^-3, He+(x=0.45): eta_crit(T=1/e)=0.3260%, eta_BWP(T^4=0.1)=0.1878%
+    L=5, n_e=  5.0 cm^-3, O +(x=0.15): eta_crit(T=1/e)=0.3415%, eta_BWP(T^4=0.1)=0.1971%
+    L=5, n_e= 50.0 cm^-3, He+(x=0.45): eta_crit(T=1/e)=0.1032%, eta_BWP(T^4=0.1)=0.0594%
+    L=5, n_e= 50.0 cm^-3, O +(x=0.15): eta_crit(T=1/e)=0.1085%, eta_BWP(T^4=0.1)=0.0625%
+    L=5, n_e=200.0 cm^-3, He+(x=0.45): eta_crit(T=1/e)=0.0516%, eta_BWP(T^4=0.1)=0.0297%
+    L=5, n_e=200.0 cm^-3, O +(x=0.15): eta_crit(T=1/e)=0.0543%, eta_BWP(T^4=0.1)=0.0313%
+    -> Universal scaling constants: He+ eta_crit*L*sqrt(n_cm3) = 0.03648 (+/-2.7e-05), O+ = 0.03830 (+/-9.2e-05)
+
+  [2C] Published Spacecraft & Ground Benchmarks:
+    Cluster 30 Mar 2002 H+ 1.5Hz (Omura 2010)    | lam(cr,co,bi,inf)=( 0.0,10.1,14.8,19.2)d | I=112.73 (x1.42 Gug) T=1.2e-98 | th50=  n/a | tau*f(BWP,ICR,FLR)=(160.8,289.6,479.1)
+    Cluster 30 Mar 2002 H+ 2.2Hz (Omura 2010)    | lam(cr,co,bi,inf)=(13.2,19.9,22.8,26.0)d | I= 83.60 (x1.51 Gug) T=2.4e-73 | th50=17.6d | tau*f(BWP,ICR,FLR)=(451.9,511.0,702.7)
+    Athabasca 12 Nov 2015 He+ 0.6Hz (Ozaki 16)   | lam(cr,co,bi,inf)=( 0.0,14.1,18.2,22.8)d | I= 31.80 (x1.21 Gug) T=2.4e-28 | th50=  n/a | tau*f(BWP,ICR,FLR)=( 51.9, 80.2,108.5)
+    Athabasca 12 Nov 2015 He+ 0.8Hz (Ozaki 16)   | lam(cr,co,bi,inf)=(10.9,20.6,23.7,27.5)d | I= 26.66 (x1.25 Gug) T=6.9e-24 | th50=20.5d | tau*f(BWP,ICR,FLR)=(103.7,120.1,144.7)
+    CRRES 12 Aug 1991 He+ 0.48Hz (Loto'aniu 09)  | lam(cr,co,bi,inf)=(14.8,23.1,25.9,29.4)d | I= 13.17 (x1.26 Gug) T=3.7e-12 | th50=26.1d | tau*f(BWP,ICR,FLR)=( 77.8, 84.5, 88.6)
+    VAP plasmapause He+ 0.35Hz (Rodger 2015)     | lam(cr,co,bi,inf)=( 8.7,18.0,19.7,21.8)d | I= 14.11 (x1.09 Gug) T=5.5e-13 | th50=19.0d | tau*f(BWP,ICR,FLR)=( 67.3, 83.0,102.2)
+    Finnish L=5.1 He+ 0.54Hz (Feygin 2000)       | lam(cr,co,bi,inf)=(11.1,21.2,23.5,26.2)d | I= 16.26 (x1.16 Gug) T=7.6e-15 | th50=20.1d | tau*f(BWP,ICR,FLR)=( 77.8, 89.7,113.7)
+    Guglielmi 2026b Fig3 Trough L=6 0.22Hz       | lam(cr,co,bi,inf)=( 0.0,13.0,15.9,18.9)d | I=  3.66 (x1.08 Gug) T=6.6e-04 | th50=  n/a | tau*f(BWP,ICR,FLR)=(  8.6, 12.2, 16.1)
+
+  [2D] Sensitivity to Density Exponent alpha and Warm-Plasma Thermal Correction:
+    alpha 0->2: Cluster I_tun 112.73 -> 123.07 (+9.2%); Athabasca I_tun 31.80 -> 36.30 (+14.2%)
+    Warm kinetic shift in Im(k) [Cluster H+ 1.5Hz]: Ti=1eV (-0.18%), 10eV (-1.63%), 50eV (-6.18%)
+    Warm kinetic shift in Im(k) [Athabasca He+ 0.6Hz]: Ti=1eV (-0.02%), 10eV (-0.16%), 50eV (-0.77%)
+
+  [2E] Oblique Wave-Normal Effects (theta_kB = 0-45 deg): 3x3 Stix Psi_2^eff & L->R Bypass:
+    -- Athabasca He+ 0.80Hz (eq) --
+      th= 0.0d | (fL,fR,fp)=(1.000,0.000,0.0e+00) | Psi2(th)/Psi2(0)=+1.000 (Ep:0.0e+00) | P_L->R=  0.0%, Q_rad=     inf
+      th=20.0d | (fL,fR,fp)=(0.959,0.041,5.1e-11) | Psi2(th)/Psi2(0)=+0.955 (Ep:3.5e-07) | P_L->R= 46.6%, Q_rad=3.01e+02
+      th=30.0d | (fL,fR,fp)=(0.847,0.153,1.5e-10) | Psi2(th)/Psi2(0)=+0.825 (Ep:1.2e-06) | P_L->R= 94.3%, Q_rad=6.59e+01
+      th=45.0d | (fL,fR,fp)=(0.658,0.342,4.6e-10) | Psi2(th)/Psi2(0)=+0.587 (Ep:5.7e-06) | P_L->R=100.0%, Q_rad=1.65e+01
+    -- Trough L=6 0.22Hz (eq) --
+      th= 0.0d | (fL,fR,fp)=(1.000,0.000,0.0e+00) | Psi2(th)/Psi2(0)=+1.000 (Ep:0.0e+00) | below x_cr (no crossover)
+      th=20.0d | (fL,fR,fp)=(0.989,0.011,6.0e-13) | Psi2(th)/Psi2(0)=+0.981 (Ep:4.1e-09) | below x_cr (no crossover)
+      th=30.0d | (fL,fR,fp)=(0.951,0.049,8.6e-13) | Psi2(th)/Psi2(0)=+0.915 (Ep:6.2e-09) | below x_cr (no crossover)
+      th=45.0d | (fL,fR,fp)=(0.852,0.148,6.5e-13) | Psi2(th)/Psi2(0)=+0.757 (Ep:5.4e-09) | below x_cr (no crossover)
+  [PASS] Universal invariant, critical eta_crit, alpha/warm/oblique robustness, and L->R bypass verified.
+
+==============================================================================
+TEST 3: LINEAR DISPERSIVE-AMPLIFIER NO-GO THEOREM & ANOMALOUS INFLECTION f_ZD
+==============================================================================
+
+  [3A] Multi-Ion Zero-Dispersion Inflection f_ZD (Anomalous D1 < 0 below f_ZD):
+    Cluster 30 Mar 2002 (81:9.5:9.5, L=4.27)  | H + | f_co=1.307, f_ZD=1.738 Hz (f_cr=1.740) | Anom lower 18.0%
+    Athabasca 12 Nov 2015 (85:10:5, L=4.60)   | He+ | f_co=0.459, f_ZD=0.681 Hz (f_cr=0.682) | Anom lower 29.2%
+    VAP plasmapause (88:10:2, L=5.40)         | He+ | f_co=0.228, f_ZD=0.316 Hz (f_cr=0.316) | Anom lower 16.6%
+    VAP plasmapause (88:10:2, L=5.40)         | H + | f_co=0.998, f_ZD=1.240 Hz (f_cr=1.241) | Anom lower 12.0%
+    Finnish pearls (90:7:3, L=5.10)           | He+ | f_co=0.300, f_ZD=0.456 Hz (f_cr=0.457) | Anom lower 26.2%
+    VAP O+ torus (80.6:3.4:16, L=3.50)        | He+ | f_co=1.938, f_ZD=2.470 Hz (f_cr=2.473) | Anom lower 63.6%
+
+  [3B] Closed-Form Dispersive-Amplifier No-Go Theorem vs Direct FFT:
+    [Athabasca He+ 0.80Hz (BWP_MC)] tau=129.6s, D1=38.03 s^2/rad (239.0 s/Hz), N_merge(no gain)=4.1, N_merge(opt gain)=79.7
+      Gamma2=0    N= 1: FWHM=  32.0s (FWHM/tau= 0.25), df/dt=  4.140 mHz/s
+      Gamma2=0    N=20: FWHM= 636.7s (FWHM/tau= 4.91), df/dt=  0.209 mHz/s
+      Gamma2=|D1| N= 1: FWHM=  14.6s (FWHM/tau= 0.11), df/dt=  1.886 mHz/s
+      Gamma2=|D1| N=20: FWHM=  64.9s (FWHM/tau= 0.50), df/dt=  0.104 mHz/s
+    [Cluster H+ 2.20Hz (BWP_MC)] tau=205.4s, D1=22.45 s^2/rad (141.1 s/Hz), N_merge(no gain)=4.4, N_merge(opt gain)=338.9
+      Gamma2=0    N= 1: FWHM=  47.0s (FWHM/tau= 0.23), df/dt=  7.084 mHz/s
+      Gamma2=0    N=20: FWHM= 939.5s (FWHM/tau= 4.57), df/dt=  0.354 mHz/s
+      Gamma2=|D1| N= 1: FWHM=  11.2s (FWHM/tau= 0.05), df/dt=  3.446 mHz/s
+      Gamma2=|D1| N=20: FWHM=  49.9s (FWHM/tau= 0.24), df/dt=  0.177 mHz/s
+    [Finnish O+ 0.20Hz (pure BWP_O)] tau=418.2s, D1=2216.51 s^2/rad (13926.7 s/Hz), N_merge(no gain)=0.9, N_merge(opt gain)=14.2
+      Gamma2=0    N= 1: FWHM= 464.0s (FWHM/tau= 1.11), df/dt=  0.072 mHz/s
+      Gamma2=0    N=20: FWHM=9275.8s (FWHM/tau=22.18), df/dt=  0.004 mHz/s
+      Gamma2=|D1| N= 1: FWHM= 110.9s (FWHM/tau= 0.27), df/dt=  0.035 mHz/s
+      Gamma2=|D1| N=20: FWHM= 495.8s (FWHM/tau= 1.19), df/dt=  0.002 mHz/s
+  [PASS] Linear Dispersive-Amplifier No-Go Theorem verified against FFT to < 1e-10.
+
+==============================================================================
+TEST 4: 3D LORENTZ PONDEROMOTIVE SIGN PROOF & COLLISIONLESS ICR Q_rad
+==============================================================================
+
+  [4A] Direct 3D Newton-Lorentz Orbit Test (dimensionless q=m=B0=1, A0=0.005):
+    w=0.6<W (pure B'>0, A'=0: Gug24) | a_ana=-2.604167e-06 | a_num=-2.609136e-06 | err=1.91e-03
+    w=0.6<W (pure A'<0, B'=0: Gug24) | a_ana=-5.208333e-06 | a_num=-5.218241e-06 | err=1.90e-03
+    w=1.4>W (pure B'>0, A'=0: ICR)   | a_ana=-1.116071e-06 | a_num=-1.115905e-06 | err=1.49e-04
+    w=1.4>W (pure A'<0, B'=0: ICR!)  | a_ana=+2.232143e-06 | a_num=+2.231809e-06 | err=1.49e-04
+    w=1.4>W (combined A'<0, B'>0)    | a_ana=+1.116071e-06 | a_num=+1.116071e-06 | err=1.48e-08
+    w=1.4>W (Airy edge A'>0, B'>0)   | a_ana=-3.348214e-06 | a_num=-3.346217e-06 | err=5.97e-04
+    w=1.4>W (oblique EL+ER+Ep, A'<0) | a_ana=+1.613520e-06 | a_num=+1.613180e-06 | err=2.11e-04
+
+  [4B] Complex-Contour Full-Wave Collisionless ICR Q_rad (Trough L=6, s=0):
+    f_fullwave=0.18272 Hz, I_tun=4.9158, T_B=5.372e-05, tau_ICR=66.38s
+    gamma_fullwave=1.7626e-06 s^-1 vs gamma_WKB=1.6187e-06 s^-1 (ratio=1.089), Q_rad=3.26e+05
+  [PASS] 3D Lorentz sign reversal and complex-contour collisionless Q_rad verified.
+
+==============================================================================
+TEST 5: 1D HYDRODYNAMIC PDE TEST OF GUGLIELMI (2026) PONDEROMOTIVE-ICR VALVE
+==============================================================================
+
+  [5A] Valve Opening Time t_breach & Initial Barrier Thickening (I_max > I0):
+    -- Trough L=6 0.22Hz O+ (Gug Fig3) (I_exact=3.66) --
+      Ti=  1.0 eV, Bw=1.0 nT | t_breach=   179s | I0=  3.70 -> I:[  1.11,   3.73] (+ 0.9%)
+      Ti=  5.0 eV, Bw=1.0 nT | t_breach=   179s | I0=  3.70 -> I:[  1.13,   3.70] (+ 0.0%)
+      Ti= 25.0 eV, Bw=2.5 nT | t_breach=    72s | I0=  3.70 -> I:[  1.10,   3.70] (+ 0.2%)
+      Ti=100.0 eV, Bw=0.5 nT | t_breach= >2000s | I0=  3.70 -> I:[  3.38,   3.70] (+ 0.0%)
+    -- CRRES L=5.7 0.48Hz O+ (I_exact=13.17) --
+      Ti=  1.0 eV, Bw=1.0 nT | t_breach=  1356s | I0= 13.23 -> I:[  1.14,  13.78] (+ 4.2%)
+      Ti=  1.0 eV, Bw=2.5 nT | t_breach=   600s | I0= 13.23 -> I:[  1.10,  14.35] (+ 8.5%)
+      Ti=  5.0 eV, Bw=2.5 nT | t_breach=   534s | I0= 13.23 -> I:[  1.14,  13.88] (+ 4.9%)
+      Ti= 25.0 eV, Bw=2.5 nT | t_breach= >2000s | I0= 13.23 -> I:[  1.85,  13.39] (+ 1.2%)
+    -- Athabasca L=4.6 0.60Hz O+ (I_exact=31.80) --
+      Ti=  1.0 eV, Bw=1.0 nT | t_breach= >2000s | I0= 31.83 -> I:[ 28.57,  33.00] (+ 3.7%)
+      Ti=  1.0 eV, Bw=2.5 nT | t_breach=  1069s | I0= 31.83 -> I:[  1.12,  34.46] (+ 8.3%)
+      Ti=  5.0 eV, Bw=2.5 nT | t_breach= >2000s | I0= 31.83 -> I:[  3.06,  33.14] (+ 4.1%)
+      Ti=  5.0 eV, Bw=5.0 nT | t_breach=   532s | I0= 31.83 -> I:[  1.11,  34.33] (+ 7.9%)
+    -- Cluster L=4.27 1.50Hz He+ (I_exact=112.73) --
+      Ti=  1.0 eV, Bw=1.0 nT | t_breach= >2000s | I0=112.96 -> I:[107.79, 116.07] (+ 2.7%)
+      Ti=  1.0 eV, Bw=2.5 nT | t_breach=   826s | I0=112.96 -> I:[  1.10, 121.97] (+ 8.0%)
+      Ti=  5.0 eV, Bw=2.5 nT | t_breach= >2000s | I0=112.96 -> I:[ 99.04, 116.81] (+ 3.4%)
+      Ti=  5.0 eV, Bw=5.0 nT | t_breach= >2000s | I0=112.96 -> I:[ 16.90, 121.43] (+ 7.5%)
+
+    Grid convergence (N=181 -> 301): Trough t_breach 179.2s -> 173.7s; Athabasca t_breach 1068.9s -> 950.9s
+
+  [5B] Trough L=6 Thermal Refill Time & Exact T_i-Independent Product B_w,ana * t_refill:
+    Ti=  1.0 eV | t_refill=  1071s (0.64*ds/cs) | B_w,ana=0.19 nT | B_w,ana*t_refill=204.8 nT*s
+    Ti=  5.0 eV | t_refill=   481s (0.64*ds/cs) | B_w,ana=0.43 nT | B_w,ana*t_refill=205.6 nT*s
+    Ti= 25.0 eV | t_refill=   215s (0.64*ds/cs) | B_w,ana=0.96 nT | B_w,ana*t_refill=205.3 nT*s
+    Ti=100.0 eV | t_refill=   108s (0.64*ds/cs) | B_w,ana=1.91 nT | B_w,ana*t_refill=205.7 nT*s
+
+  [5C] Standing-Wave Langer-Airy Grating (N=301), Mass Conservation & nu_art Audit:
+    Trough L=6 0.22Hz (Ti=5, Bw=1.0)        | smooth: t= 173.7s (+ 0.7%) | Airy grating: t= 224.4s (+59.9%, I_Bragg=0.82, mod=12.53x)
+    CRRES L=5.7 0.48Hz (Ti=1, Bw=2.5)       | smooth: t= 532.6s (+ 7.1%) | Airy grating: t= 722.3s (+26.2%, I_Bragg=0.77, mod=3.32x)
+    Athabasca L=4.6 0.60Hz (Ti=1, Bw=2.5)   | smooth: t= 950.9s (+11.8%) | Airy grating: t=1031.1s (+22.9%, I_Bragg=3.98, mod=2.87x)
+    Athabasca L=4.6 0.60Hz (Ti=5, Bw=2.5)   | smooth: t=> 1000s (+ 4.2%) | Airy grating: t=> 1000s (+18.8%, I_Bragg=1.73, mod=1.72x)
+    Closed-wall flux-tube mass drift int(eta2/B)ds: max rel err = 4.63e-16 (machine precision)
+    nu_art sensitivity (0.5x/1x/2x): Trough 177.9/179.2/181.7s; Athabasca 1060.5/1068.9/1084.6s (< 1.6% shift)
+  [PASS] 1D hydrodynamic valve bounds, standing-wave grating, mass conservation & T_i-invariant verified (spread 4.36e-03).
+
+==============================================================================
+TEST 6: OMURA 3-BAND THRESHOLD, SINGLE-PASS BRIDGE, LOOP GAIN & CONJUGATE PHASE
+==============================================================================
+
+  [6A] Omura (2010) Cluster benchmark (f=1.5Hz, f_H=3.7Hz): B_th=0.525 nT (pub 0.48), V_R=-845 km/s, V_g=144 km/s
+    3-band min B_th (Cluster RC): H+=0.0026 nT, He+=0.106 nT, O+ min=16.1 nT (mid-band=9.34e+23 nT)
+    Warm kinetic check (Cluster 1.5Hz, beta_par_h=0.092): f_w=1.516 Hz, gam/WH=+0.0051, V_R=-839 (cold -845), V_g=135 (cold 144) km/s
+    Warm 3-band [Nominal RC (beta_h=0.092, T_O=1eV)]: H+(g>0)=0.004655, He+(g>0)=0.313, O+(g>0)=1.02e+03 nT (O+ damped-all=90.51 nT)
+    Warm 3-band [Warm O+ cloak (beta_h=0.092, T_O=10eV)]: H+(g>0)=0.004655, He+(g>0)=0.313, O+(g>0)=2.83e+29 nT (O+ damped-all=99.17 nT)
+    Warm 3-band [High-beta RC (beta_h=0.276, T_O=10eV)]: H+(g>0)=0.0004997, He+(g>0)=0.0552, O+(g>0)=2.69e+30 nT (O+ damped-all=5.66 nT)
+
+  [6B] Single-Pass Dispersive Bridge (In-situ He+ 91-161 s/Hz -> Athabasca Ground 200-1000 s/Hz):
+    f=0.75 Hz: d(tau_1pass)/df= +64.2 s/Hz -> ground dt/df = 155-225 s/Hz (df/dt=4.44-6.45 mHz/s)
+    f=0.85 Hz: d(tau_1pass)/df= +66.5 s/Hz -> ground dt/df = 157-227 s/Hz (df/dt=4.40-6.35 mHz/s)
+    f=0.95 Hz: d(tau_1pass)/df=+111.2 s/Hz -> ground dt/df = 202-272 s/Hz (df/dt=3.67-4.95 mHz/s)
+    f=1.05 Hz: d(tau_1pass)/df=+274.3 s/Hz -> ground dt/df = 365-435 s/Hz (df/dt=2.30-2.74 mHz/s)
+
+  [6C] Grison (2016) bi-ion loop power factor = 2.00e-02 -> G_loop=1.956 (0.978/pass), gamma_lin >= 0.0296 s^-1
+    Sogra-Kerguelen 1965: obs (46s, 57s, phi=199.2 deg); equatorial emitter with n_N=55, n_S=95 cm^-3 gives dt_1pass=4.7s -> phi=196.3 deg (vs BWP 180.0 deg)
+  [PASS] Omura 3-band dichotomy, single-pass chirp bridge, loop gain, and conjugate phase verified.
+
+==============================================================================
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 20.2 s.
+==============================================================================

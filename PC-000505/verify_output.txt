@@ -1,0 +1,103 @@
+==============================================================================
+MODULE 1: DATA INTEGRITY & FCC ACTIVE-PARTNER TOPOLOGY THEOREM
+==============================================================================
+Verified SHA-256 of DDD_120sims_nWindows9_1e3.mat : 9ed39e1f9ee6463a62f3857e3ade4c69d405bc23ff2cfff62ac7e17b4f1864c1
+Verified SHA-256 of jian2024_ys_500dirs.npz       : fcde9ed7703ab86b9ca05549ad3daa5b47c2ae1d6a976ecc33ffddd67c583b75
+Verified 120 simulations (119 valid HRate; sim 50 NaN); max |S_calc - S_data| = 2.22e-16
+Verified FCC pair counts [self,copl,Hirth,Lomer,gliss,coll] = [12, 24, 24, 24, 48, 12]; 24 glissile triples
+
+FCC Active-Partner Topology Theorem:
+  Orient | M_act | n_cp n_Hi n_Lo n_gl n_co | gl_tr(act/inact) | cp_sf(inact)
+  [001]  |    8  |   1    2    1    2    1  |       0 /  8     |      4
+  [111]  |    6  |   1    0    1    2    1  |       0 /  6     |      3
+  [011]  |    4  |   1    1    1    0    0  |       0 /  0     |      2
+  [112]  |    2  |   0    0    1    0    0  |       0 /  0     |      0
+  [123]  |    1  |   0    0    0    0    0  |       0 /  0     |      0
+
+==============================================================================
+MODULE 2: THEOREM 1 — EXACT RICCATI ODE, DOUBLE-EXP CLOSURE & BLOW-UP
+==============================================================================
+Case 1A (Constant G=3): max|p(x)-e^-x| = 8.227e-11, m0=1.000004, m1=1.000002, |Gb-Gb_chk|=5.32e-06
+
+Case 1B (Saturating bow-out G = 3 + dg*sigma((x-x0)/0.25)):
+  dg=1.0, x0=5.0 | delta=0.0750 | lam1_th=0.925, lam2(th/ODE)=1.925/2.013 | f2=0.0099, Lam2=7.27 | f2*Lam2=0.0723 vs delta/dg=0.0750 | MC: delta=0.0759, f2=0.0099, Lam2=7.35
+  dg=1.5, x0=5.0 | delta=0.1597 | lam1_th=0.840, lam2(th/ODE)=2.340/2.507 | f2=0.0129, Lam2=8.09 | f2*Lam2=0.1040 vs delta/dg=0.1064 | MC: delta=0.1599, f2=0.0130, Lam2=7.97
+  dg=2.0, x0=5.0 | delta=0.3221 | lam1_th=0.678, lam2(th/ODE)=2.678/2.930 | f2=0.0178, Lam2=8.92 | f2*Lam2=0.1589 vs delta/dg=0.1611 | MC: delta=0.3281, f2=0.0179, Lam2=9.00
+  dg=2.5, x0=6.0 | delta=0.3202 | lam1_th=0.680, lam2(th/ODE)=3.180/3.579 | f2=0.0116, Lam2=10.89 | f2*Lam2=0.1268 vs delta/dg=0.1281
+  dg=3.0, x0=6.0 | delta=0.6131 | lam1_th=0.387, lam2(th/ODE)=3.387/3.870 | f2=0.0176, Lam2=11.52 | f2*Lam2=0.2030 vs delta/dg=0.2044
+
+Case 1C (Piecewise-linear G = 3 + k*(x-5)_+, exact k_max/A = 3 - 2*sqrt(2) = 0.171573):
+  k=0.080: exact -(r_++2)=-12.28 vs ODE far=-11.79 | finite[6,20] eff lam2=1.57 | delta=0.00468
+  k=0.120: exact -(r_++2)=-7.93 vs ODE far=-7.81 | finite[6,20] eff lam2=1.85 | delta=0.00818
+  k=0.150: exact -(r_++2)=-6.00 vs ODE far=-5.99 | finite[6,20] eff lam2=2.09 | delta=0.01205
+  k=0.165: exact -(r_++2)=-5.11 vs ODE far=-5.14 | finite[6,20] eff lam2=2.23 | delta=0.01508
+  k=0.170: exact -(r_++2)=-4.72 vs ODE far=-4.76 | finite[6,20] eff lam2=2.30 | delta=0.01667
+  k=0.25 > k_max (MC check, stopped at T=2.59): max(x)=617.6, G_bar-3=3.353 (> A=1, runaway blow-up confirmed!)
+
+==============================================================================
+MODULE 3: THEOREM 2 — CLOSED-FORM BOW-OUT & LAPLACE BESSEL-K2 FLOW RULES
+==============================================================================
+Verified exact Frank-Read exponential integral identity to < 1e-12 across u_c in {0.5, 1.5, 3.0, 5.0}
+Verified exact Laplace sub-threshold Bessel K2 identity: K2=3.038390 vs quad=3.038390 m/s (rel err=0.00e+00)
+Akhondzadeh Eq(6) empirical (4p): v=(1.935 m/s, R2=0.8838) | sig=(0.634 MPa, R2=0.9852) | HR=(30.00 MPa, R2=0.9419) | [001]=497.6, [111]=303.4, [011]=74.2
+1-param exact-B FR law (v-only fit, alpha0=1.6838): sig=(1.020 MPa, R2=0.9616) | HR=(26.26 MPa, R2=0.9555) | u_peak median=4.25
+1-param exact-B FR law (5-fold CV, alpha0=1.6332): v=(2.504 m/s, R2=0.8053) | sig=(0.869 MPa, R2=0.9721) | HR=(26.13 MPa, R2=0.9559) | [001]=545.4, [111]=337.4, [011]=124.5 | u_peak median=4.15 (IQR [3.49, 5.15])
+2-param FR law (5-fold CV, alpha0=1.3630, c_mob=0.660): v=(1.912 m/s, R2=0.8865) | sig=(0.729 MPa, R2=0.9804) | HR=(37.79 MPa, R2=0.9079) | s_eff median=2.60 MPa (vs s1=2.62 MPa)
+3-param Laplace bow-out (sig_int=2.638 MPa, alpha0=1.455, c_mob=0.553): v=(1.590 m/s, R2=0.9215; MSE reduction=32.4%) | sig=(0.999 MPa, R2=0.9631) | HR=(41.51 MPa, R2=0.8888)
+
+==============================================================================
+MODULE 4: THEOREM 3 — STICKY-NODE UNZIPPING BIFURCATION & a'_ij EMERGENCE
+==============================================================================
+Case 3A (nu_N=0, sticky locked, gam=20): rho/rho_asym=0.98749, N/N_asym=0.97924, phi/phi_asym=0.99582
+Case 3B (nu_N=10.0, unzipping enabled): global Lyapunov W strictly monotone=True, max rel err across 4 extreme ICs=1.702e-07
+Case 3C (Quadratic link-sweep unzipping, ZERO stress fit): c_unz=0.0216 > 0
+  Emergent a'_c = alpha^2*p_c/c_unz [copl, HL, gliss, coll] = [0.052 0.241 0.348 0.549] (strictly ordered!)
+
+==============================================================================
+MODULE 5: AA-JNM-10 (10 UNIVERSAL PARAMS) vs BASELINES ON 120 PARADIS SIMS
+==============================================================================
+Baseline 0 (Eq. 14 flow-rule ceiling on true DDD rho_i): sig=(0.610 MPa, R2=0.9862) | HR=(25.09 MPa, R2=0.9594)
+Baseline 1 (Constant 3p Akhondzadeh Eq. 7-8, in-sample): Eq9=1.1000e-01 | sig=(1.211 MPa, R2=0.9457) | HR=(90.32 MPa, R2=0.4735) | [001]=169.2, [111]=235.9, [011]=25.0
+AA-JNM-10 (10p, 5-fold CV, pub flow)       : Eq9=5.9073e-02 | sig=(0.885 MPa, R2=0.9710) | HR=(32.81 MPa, R2=0.9305) | [001]=417.6, [111]=402.4, [011]=32.0
+AA-JNM-10 (10p, 5-fold CV, ZERO-LEAK flow) : Eq9=5.7994e-02 | sig=(0.784 MPa, R2=0.9773) | HR=(32.43 MPa, R2=0.9321) | [001]=403.4, [111]=395.9, [011]=32.3
+  HR MSE reduction vs constant Akh3p: 87.1% | vs published 240p in-sample GP (36.39 MPa): 20.6%
+
+AA-JNM-10 Strict Stereographic-Triangle Region Holdouts:
+  Holdout [001] corner (<15 deg) (n_val=21): Eq9=6.9644e-02, sig=(0.693 MPa, R2=0.9258), HR RMSE=50.09 MPa (mean DDD=289.9 vs pred=263.3)
+  Holdout [111] corner (<15 deg) (n_val=29): Eq9=6.4104e-02, sig=(1.310 MPa, R2=0.9494), HR RMSE=24.20 MPa (mean DDD=83.8 vs pred=77.9)
+  Holdout [011] corner (<15 deg) (n_val=31): Eq9=1.1475e-01, sig=(0.739 MPa, R2=0.6633), HR RMSE=39.51 MPa (mean DDD=39.1 vs pred=5.7)
+  Holdout [123] center (<12 deg) (n_val=41): Eq9=7.0529e-02, sig=(0.635 MPa, R2=0.8998), HR RMSE=17.11 MPa (mean DDD=9.2 vs pred=14.6)
+
+AA-JNM-10 Sparse 16-Orientation -> 104 Unseen Orientations (ZERO-LEAKAGE):
+  Eq9=6.3846e-02 | sig=(0.810 MPa, R2=0.9752) | HR=(32.72 MPa, R2=0.9251)
+AA-JNM-10 Full-fit (120 sims, in-sample): Eq9=5.6632e-02 | sig=(0.868 MPa, R2=0.9722) | HR=(32.00 MPa, R2=0.9339) | [001]=422.7, [111]=397.7, [011]=33.6
+    c_KM     = +3.546862e-02
+    c_rec    = -2.010379e+02
+    c_colsw  = -1.646733e+02
+    c_aa_gl  = -2.523249e-02
+    c_aa_co  = +1.348544e-01
+    c_ar_gl  = +2.778618e+02
+    c_ar_co  = -9.041104e+02
+    c_fc_co  = -5.321895e+01
+    c_cp_aa  = +1.045781e-02
+    c_gl_aa  = +3.176427e-02
+
+==============================================================================
+MODULE 6: ZERO-REFIT MULTIAXIAL VALIDATION ON JIAN ET AL. (arXiv:2310.18539)
+==============================================================================
+Part 6A (Post-yield Config-1 0.07% -> Config-2 0.22%, ZERO REFIT):
+  [100] C2 12-sys rho: RMSE=0.177e11 (R2=0.685) | 3D YS RMSE=1.60 MPa (R2=0.8473) vs Akh3p RMSE=3.50 MPa
+  [110] C2 12-sys rho: RMSE=0.202e11 (R2=0.895) | 3D YS RMSE=1.72 MPa (R2=0.8182)
+  [100] C2/C1 ratio (isotropic): DDD 1.196 +/- 0.031 vs AA-JNM-10 1.179 +/- 0.008 (RMSE=0.0359)
+  [110] C2/C1 ratio (latent)   : DDD 1.109 +/- 0.063 vs AA-JNM-10 1.050 +/- 0.034 (RMSE=0.0672, r=0.9434)
+
+Part 6B (Elastoplastic Config-0 0% -> Config-2 0.22%, ZERO REFIT):
+  Config-0 unstrained long-link offset: mean pred=20.78 MPa vs DDD=18.16 MPa (shape r=0.9862)
+  [100] C2 3D YS (500 dirs): AA-JNM-10 RMSE=0.83 MPa (R2=0.9593, mean=26.08 vs DDD 26.09) vs Akh3p RMSE=2.92 MPa (R2=0.4929)
+  [110] C2 slip-free B5,C5 (1e11 m^-2): DDD=1.037 | AA-JNM-10=1.020 | Akh3p=0.862 (zero slip-free growth!)
+  [110] C2/C0 directional hardening correlation across 500 3D stress dirs: r=0.9676
+  [110]->[-110] latent anisotropy ratio R([-110])/R([110]): DDD=1.349 | AA-JNM-10=1.202
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 74.6s (< 300s limit).
+==============================================================================

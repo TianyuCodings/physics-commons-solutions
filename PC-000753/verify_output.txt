@@ -1,0 +1,122 @@
+========================================================================================
+CHECK 1: EXACT PENROSE INSTABILITY THRESHOLDS & VELOCITY-SPACE RESONANT DEAD CONE
+========================================================================================
+  H  (m_i/m_e=  1837.2): (T_e/T_i)_th [M=1] = 25.604 | [M=sqrt(1+3Ti/Te)] = 22.126
+  He (m_i/m_e=  7296.3): (T_e/T_i)_th [M=1] = 27.315 | [M=sqrt(1+3Ti/Te)] = 23.877
+  Ar (m_i/m_e= 72820.7): (T_e/T_i)_th [M=1] = 30.115 | [M=sqrt(1+3Ti/Te)] = 26.730
+  Xe (m_i/m_e=239332.5): (T_e/T_i)_th [M=1] = 31.542 | [M=sqrt(1+3Ti/Te)] = 28.179
+  Hg (m_i/m_e=365656.8): (T_e/T_i)_th [M=1] = 32.047 | [M=sqrt(1+3Ti/Te)] = 28.691
+
+  Exact dead cone at sheath edge (M = 1.0):
+    Langmuir 1925 Hg (Te=2.0, Ti=0.03)        : M_min=0.7183, th_kmax=44.09 deg, th_vmin=45.91 deg, eps_touch/eps_w= 2.07, f_dead(vc)= 99.61%, F_dead_flux= 99.81%
+    Godyak 2015 Ar 1mT (Te=6.2, Ti=0.03)      : M_min=0.4190, th_kmax=65.23 deg, th_vmin=24.77 deg, eps_touch/eps_w= 1.21, f_dead(vc)= 60.82%, F_dead_flux= 67.70%
+    Lim & Ghim 2024 Ar 7A (Te=2.8, Ti=0.03)   : M_min=0.6013, th_kmax=53.04 deg, th_vmin=36.96 deg, eps_touch/eps_w= 1.57, f_dead(vc)= 91.73%, F_dead_flux= 94.72%
+    Lim & Ghim 2024 Ar lo (Te=1.0, Ti=0.03)   : M_min=0.9557, th_kmax=17.13 deg, th_vmin=72.87 deg, eps_touch/eps_w=11.53, f_dead(vc)=100.00%, F_dead_flux=100.00%
+    Beving 2022 He locked (Te/Ti=35.0)        : M_min=0.8963, th_kmax=26.32 deg, th_vmin=63.68 deg, eps_touch/eps_w= 5.09, f_dead(vc)=100.00%, F_dead_flux=100.00%
+
+========================================================================================
+CHECK 2: EXACT DRAG CANCELLATION (D_drag^{e,i}/D_drag^{e,e} = -1) & E-CONSERVATION
+========================================================================================
+  Langmuir Hg (Te/Ti=66.7), M_eff = 1.0:
+    k=0.4: g/wpi=1.507e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0211 (fluid:0.0200) | nu_Ti/nu_Te=  76.9 | cons_err=9.2e-13
+    k=0.7: g/wpi=5.855e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0601 (fluid:0.0562) | nu_Ti/nu_Te=  72.5 | cons_err=4.0e-14
+    k=1.0: g/wpi=8.920e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0861 (fluid:0.0785) | nu_Ti/nu_Te=  64.1 | cons_err=8.4e-14
+    k=1.2: g/wpi=8.286e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0824 (fluid:0.0726) | nu_Ti/nu_Te=  66.6 | cons_err=2.8e-14
+  Lim & Ghim Ar (Te/Ti=93.3), M_eff = 1.0:
+    k=0.4: g/wpi=3.930e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0245 (fluid:0.0236) | nu_Ti/nu_Te= 102.6 | cons_err=2.3e-12
+    k=0.7: g/wpi=1.400e-04 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0641 (fluid:0.0611) | nu_Ti/nu_Te=  95.8 | cons_err=5.9e-13
+    k=1.0: g/wpi=2.134e-04 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0919 (fluid:0.0861) | nu_Ti/nu_Te=  82.6 | cons_err=0.0e+00
+    k=1.2: g/wpi=2.331e-04 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.1020 (fluid:0.0942) | nu_Ti/nu_Te=  73.3 | cons_err=5.6e-14
+
+========================================================================================
+CHECK 3: AZIMUTHAL LORENTZIAN RESIDUE & 3D VELOCITY-MOMENT NORMALIZATION IDENTITIES
+========================================================================================
+  [PASS] Analytical azimuthal Lorentzian integrals vs 32k-pt quadrature: max rel err = 6.29e-16
+  [PASS] 3D velocity-moment identity vs analytical Z'(w_e): analytic=1.396870615267e-06, 3D=1.396870616044e-06, rel_err=5.56e-10
+
+========================================================================================
+CHECK 4 & 5: REGULARIZED BBGKY 3D DIFFUSION TENSOR, SATURATION & SELF-QUENCHING
+========================================================================================
+
+  Langmuir Hg (Te/Ti=66.7, G=0.04) | E_sum=5.3521e-02 | max(v_phi/cs)=0.363 | nu_Ti/nu_Te=93.7
+   th_v | Dth_res/LB | Dth_lor/LB | Dvv_lor/LB | lam_eps_sat | N_eps_tr<= |  N_th_tr<=
+    0.0 |  0.000e+00 |  9.400e-13 |  4.744e-11 |   9.178e+08 |  3.097e-06 |  2.709e-09
+   30.0 |  0.000e+00 |  6.422e-12 |  4.745e-11 |   9.177e+08 |  3.098e-06 |  1.851e-08
+   42.0 |  0.000e+00 |  1.861e-11 |  4.745e-11 |   9.177e+08 |  3.098e-06 |  5.363e-08
+   48.0 |  1.504e-04 |  1.504e-04 |  4.777e-11 |   9.115e+08 |  3.119e-06 |  4.334e-01
+   60.0 |  8.423e-04 |  8.423e-04 |  6.374e-11 |   6.831e+08 |  4.161e-06 |  2.428e+00
+   85.0 |  1.337e-03 |  1.337e-03 |  1.294e-10 |   3.366e+08 |  8.445e-06 |  3.854e+00
+   90.0 |  1.354e-03 |  1.354e-03 |  1.328e-10 |   3.279e+08 |  8.671e-06 |  3.903e+00
+
+  Langmuir Hg (hypothetical G=9.0) | E_sum=7.8553e+02 | max(v_phi/cs)=0.363 | nu_Ti/nu_Te=70.8
+   th_v | Dth_res/LB | Dth_lor/LB | Dvv_lor/LB | lam_eps_sat | N_eps_tr<= |  N_th_tr<=
+    0.0 |  0.000e+00 |  8.397e-09 |  1.226e-06 |   5.215e+08 |  3.931e-06 |  1.189e-09
+   30.0 |  0.000e+00 |  1.100e-07 |  1.226e-06 |   5.214e+08 |  3.931e-06 |  1.558e-08
+   42.0 |  0.000e+00 |  2.730e-07 |  1.226e-06 |   5.214e+08 |  3.932e-06 |  3.867e-08
+   48.0 |  4.167e-02 |  4.167e-02 |  1.226e-06 |   5.213e+08 |  3.932e-06 |  5.901e-03
+   60.0 |  1.299e+00 |  1.299e+00 |  1.258e-06 |   5.079e+08 |  4.036e-06 |  1.839e-01
+   85.0 |  4.062e+01 |  4.062e+01 |  4.723e-06 |   1.353e+08 |  1.515e-05 |  5.752e+00
+   90.0 |  4.570e+01 |  4.570e+01 |  5.275e-06 |   1.212e+08 |  1.692e-05 |  6.471e+00
+
+  Lim & Ghim Ar (Te/Ti=93.3, G=0.02) | E_sum=5.6182e-02 | max(v_phi/cs)=0.476 | nu_Ti/nu_Te=98.3
+   th_v | Dth_res/LB | Dth_lor/LB | Dvv_lor/LB | lam_eps_sat | N_eps_tr<= |  N_th_tr<=
+    0.0 |  0.000e+00 |  5.681e-12 |  1.630e-10 |   2.191e+08 |  4.996e-06 |  9.065e-09
+   30.0 |  0.000e+00 |  3.578e-11 |  1.631e-10 |   2.191e+08 |  4.997e-06 |  5.709e-08
+   42.0 |  1.892e-04 |  1.893e-04 |  1.684e-10 |   2.121e+08 |  5.161e-06 |  3.020e-01
+   48.0 |  3.749e-04 |  3.749e-04 |  1.924e-10 |   1.856e+08 |  5.897e-06 |  5.981e-01
+   60.0 |  6.373e-04 |  6.374e-04 |  3.160e-10 |   1.130e+08 |  9.684e-06 |  1.017e+00
+   85.0 |  8.358e-04 |  8.365e-04 |  6.258e-10 |   5.708e+07 |  1.918e-05 |  1.335e+00
+   90.0 |  8.396e-04 |  8.396e-04 |  6.354e-10 |   5.622e+07 |  1.947e-05 |  1.340e+00
+
+  Beving He (Te/Ti=35.0, G->0+) | E_sum=2.7155e-01 | max(v_phi/cs)=0.195 | nu_Ti/nu_Te=102.7
+   th_v | Dth_res/LB | Dth_lor/LB | Dvv_lor/LB | lam_eps_sat | N_eps_tr<= |  N_th_tr<=
+    0.0 |  0.000e+00 |  8.461e-11 |  7.940e-09 |   1.835e+07 |  3.398e-05 |  2.644e-08
+   30.0 |  0.000e+00 |  1.125e-09 |  7.941e-09 |   1.835e+07 |  3.398e-05 |  3.515e-07
+   42.0 |  0.000e+00 |  2.757e-09 |  7.942e-09 |   1.835e+07 |  3.399e-05 |  8.614e-07
+   48.0 |  0.000e+00 |  4.371e-09 |  7.944e-09 |   1.834e+07 |  3.399e-05 |  1.366e-06
+   60.0 |  0.000e+00 |  1.416e-08 |  7.949e-09 |   1.833e+07 |  3.401e-05 |  4.425e-06
+   85.0 |  1.762e-02 |  1.762e-02 |  2.326e-08 |   6.265e+06 |  9.952e-05 |  5.505e+00
+   90.0 |  1.822e-02 |  1.822e-02 |  2.438e-08 |   5.978e+06 |  1.043e-04 |  5.693e+00
+
+  [PASS] Regularized BBGKY 3D convergence (44x26 vs 64x40, Hg): E_sum diff=0.68%, lam_eps_sat(90) diff=0.47%
+
+========================================================================================
+CHECK 6: EXACT KINETIC CONSTANT-OMEGA WKB CONVECTIVE GAIN IN RIEMANN PRESHEATH
+========================================================================================
+  [PASS] Exact cold-ion sheath-edge (M=1, th_k=0) ceiling: max [2*gamma/v_g] / (eta_09/l) = 0.4554
+
+  Case                           | l/lamDe |  eta09 |   g_0/wpi |    g_cBGK | G_collis |   G_cBGK | 2*eta09
+  Langmuir 1925 Hg (Baalrud09)   |  3308.7 |  2.425 |  9.13e-05 | -7.09e-05 |   0.0400 |   0.0000 |   4.849
+  Godyak 2015 Ar 1mT 0.3A        |    79.1 |  0.130 |  2.55e-04 | -6.21e-03 |   0.0147 |   0.0000 |   0.260
+  Godyak 2015 Ar 1mT 1.0A        |   163.6 |  0.269 |  2.54e-04 | -2.88e-03 |   0.0284 |   0.0000 |   0.537
+  Godyak 2015 Ar 1mT 3.0A        |   247.2 |  0.406 |  2.53e-04 | -1.82e-03 |   0.0418 |   0.0000 |   0.812
+  Godyak 2015 Ar 3mT 0.3A        |    35.8 |  0.059 |  2.52e-04 | -1.40e-02 |   0.0057 |   0.0000 |   0.118
+  Godyak 2015 Ar 3mT 1.0A        |    68.3 |  0.112 |  2.52e-04 | -7.26e-03 |   0.0105 |   0.0000 |   0.224
+  Godyak 2015 Ar 3mT 3.0A        |   124.9 |  0.205 |  2.51e-04 | -3.87e-03 |   0.0181 |   0.0000 |   0.410
+  Lim & Ghim 2024 Ar 0.1mT lo    |  1321.5 |  2.170 |  3.57e-05 | -3.79e-04 |   0.0002 |   0.0000 |   4.340
+  Lim & Ghim 2024 Ar 0.1mT 7A    |  3948.9 |  6.484 |  2.35e-04 |  1.01e-04 |   0.2584 |   0.0159 |  12.969
+  Beving 2022 He 0.01mT 6eV      |   354.5 |  1.839 |  8.02e-04 |  7.66e-04 |   0.2086 |   0.1693 |   3.678
+
+  const_mfp cross-check: Langmuir Hg G_collis=0.0476, G_cBGK=0.0000 | Lim & Ghim 7A G_collis=0.3360, G_cBGK=0.0338
+
+  Required l/lamDe for true convective gain G = 1 and G = 9 (exact Z' + conserving BGK):
+    Hg (Te/Ti= 66.7): onset~   5477 | G=1:   82551 (collis) /  100121 (cBGK) | G=9: >= 742960
+    Ar (Te/Ti= 93.3): onset~   2125 | G=1:   15290 (collis) /   21873 (cBGK) | G=9: >= 137610
+    H  (Te/Ti=100.0): onset~    333 | G=1:    1761 (collis) /    2826 (cBGK) | G=9: >=  15850
+
+========================================================================================
+CHECK 7: EXACT e-e FOKKER-PLANCK BVP vs AIRY, WAVE CRITERION & PROBE MASKING
+========================================================================================
+  Langmuir 1925 Hg sphere (R=1.5cm) : Lambda_c= 12.97 | B_bulk= 65.9 | Airy_err=2.64e-03 | g(u_w)=0.431, g(u_w+1)=0.0382, g(u_w+2)=0.00064 | W_min^EPW=4.86e-04 | W_min^IA=2.02e+04
+  Godyak 2015 Ar 1mT 1A (R=2.5cm)   : Lambda_c=422.19 | B_bulk=  0.9 | Airy_err=5.34e-03 | g(u_w)=0.159, g(u_w+1)=0.0000, g(u_w+2)=0.00000 | W_min^EPW=1.81e-03 | W_min^IA=1.19e+04
+  Godyak 2015 Ar 3mT 3A (R=2.5cm)   : Lambda_c= 71.14 | B_bulk=  5.4 | Airy_err=5.44e-03 | g(u_w)=0.270, g(u_w+1)=0.0008, g(u_w+2)=0.00000 | W_min^EPW=7.91e-04 | W_min^IA=5.18e+03
+  Lim & Ghim 2024 Ar 7A (R=30cm)    : Lambda_c=  3.08 | B_bulk=124.0 | Airy_err=5.36e-03 | g(u_w)=0.591, g(u_w+1)=0.1920, g(u_w+2)=0.03029 | W_min^EPW=6.25e-05 | W_min^IA=4.10e+02
+
+  Probe-masking 3-decade semi-log linearity:
+    100% collisionless slab loss-cone (u_w=5.2): T_fit/Te=0.9647, RMS=0.0112 dex, max dev=4.7%
+    100% collisionless cyl  loss-cone (u_w=4.4): T_fit/Te=0.8393, RMS=0.0384 dex, max dev=17.0%
+    Exact FP Coulomb tail (Langmuir Hg, u_w=5.2): I_e^FP(u_w)/I_i=0.04186, I_e^FP(u_w+1)/I_i=0.00061, I_e^FP(u_w+2)/I_i=0.000002
+
+========================================================================================
+ALL 7 VERIFICATION CHECKS PASSED CLEANLY in 38.62 s.
+========================================================================================

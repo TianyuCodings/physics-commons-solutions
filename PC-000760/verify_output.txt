@@ -1,0 +1,112 @@
+==================================================================================================
+PC-000760 VERIFICATION SUITE — Exact Strong-Field QED Overlap-Invariant Discrimination
+==================================================================================================
+
+[1/7] Exact LCFA Gaunt Moments, 1D Factorization & Boltzmann vs Carrier-Resolved MC
+  chi=0.01: g(chi)=0.944831 (quad 0.944721, fit 0.948835) | g2(chi)=0.875857 (quad 0.875879)
+  chi=0.10: g(chi)=0.654956 (quad 0.654974, fit 0.662761) | g2(chi)=0.394465 (quad 0.394481)
+  chi=0.50: g(chi)=0.301140 (quad 0.301145, fit 0.301537) | g2(chi)=0.083637 (quad 0.083638)
+  chi=1.00: g(chi)=0.182075 (quad 0.182077, fit 0.181102) | g2(chi)=0.031996 (quad 0.031996)
+  chi=5.00: g(chi)=0.040148 (quad 0.040148, fit 0.039613) | g2(chi)=0.001965 (quad 0.001965)
+  Exact 1D factorization max relative error vs 401-pt theta-quadrature: 3.45e-04
+  Boltzmann (M=180, |sum f - 1|=3.3e-16): mean=757.28 MeV, std=129.42 MeV, skew=-0.423
+  Carrier-MC (N=80000, sin phi Poisson):  mean=756.75 MeV, std=129.33 MeV, skew=-0.413
+  N_gamma(>100, >300, >400, >500 MeV): Boltz=(0.6323, 3.0505e-02, 5.3879e-03, 6.3507e-04)
+                                       MC   =(0.6347, 2.9900e-02, 5.8750e-03, 6.0000e-04)
+
+[2/7] Theorem 1: Exact Electron Mimic p_QC*(a), Bulk Photon Match & Bin-Refinement Invariance
+  Exact pushforward p_QC*(a): median a=14.43, 95th pct a=26.86 (true a0=15.0)
+  Electron match: QS=(757.28 +/- 129.42 MeV) vs QC[p*]=(757.10 +/- 129.31 MeV), L1=7.16e-04
+  Photon ratios QS / QC[p*]: bulk(>10MeV)=0.9904x | >300MeV=1.13x | >400MeV=1.34x | >500MeV=1.91x | >600MeV=5.35x
+  Continuum bin-refinement invariance (LWFA 1 GeV, a0=15, s0=2%, R/w0=0.3, FREE a<=60):
+    (n_e=15, n_g=12): T1(e-)=0.0000 | T2(e+b)=0.0000 | T3b(g)=0.3828 | T3(e+g)=1.9743 | KKT=8.1e-08
+    (n_e=25, n_g=16): T1(e-)=0.0001 | T2(e+b)=0.0001 | T3b(g)=0.4943 | T3(e+g)=2.6536 | KKT=1.0e-07
+    (n_e=30, n_g=20): T1(e-)=0.0000 | T2(e+b)=0.0000 | T3b(g)=0.5375 | T3(e+g)=2.7595 | KKT=9.3e-08
+    (n_e=50, n_g=30): T1(e-)=0.0002 | T2(e+b)=0.0015 | T3b(g)=0.5580 | T3(e+g)=2.8290 | KKT=1.4e-07
+  Monotonic DPI convergence: T3(30,20)=2.7595 -> T3(50,30)=2.8290 (continuum gap 2.46%, max T1(e-)=2.1e-04)
+  Calibrated straggling DPI bound (a_max=16.5, s0=2%, E_c=691.4 MeV): W_strag=0.3002 vs q_max=0.00135 -> d_KL >= 1.3738 nats/e-
+
+[3/7] Theorem 2: Leading-Edge Radiative Cap chi_max(a) & 2D Concave Envelope Violation
+  a=  10.0 | chi0= 0.12 | CL: ODE=0.1077 vs Exact=0.1077 | QC: ODE=0.1105 vs SC=0.1110 | boost= 1.07x
+  a=  20.0 | chi0= 0.24 | CL: ODE=0.1759 vs Exact=0.1759 | QC: ODE=0.1938 vs SC=0.1964 | boost= 1.23x
+  a=  50.0 | chi0= 0.59 | CL: ODE=0.2552 vs Exact=0.2552 | QC: ODE=0.3285 vs SC=0.3406 | boost= 1.81x
+  a= 100.0 | chi0= 1.19 | CL: ODE=0.2971 vs Exact=0.2971 | QC: ODE=0.4200 vs SC=0.4426 | boost= 2.83x
+  a= 300.0 | chi0= 3.56 | CL: ODE=0.3445 vs Exact=0.3445 | QC: ODE=0.5352 vs SC=0.5742 | boost= 6.65x
+  a=1000.0 | chi0=11.87 | CL: ODE=0.3823 vs Exact=0.3824 | QC: ODE=0.6332 vs SC=0.6887 | boost=18.75x
+  2D Scalar Concave Envelope U_QC(Delta E) Violation (Y = N_gamma(> s_c * E0)):
+    LWFA 1 GeV (a0=15, s_c=0.45)    | chi0=0.18 | a*_peak=100.00 | Y_QS/U_QC(cal10%)= 1.99x | Y_QS/U_QC(FREE)= 0.57x
+    LWFA 1 GeV (a0=25, s_c=0.50)    | chi0=0.30 | a*_peak=100.00 | Y_QS/U_QC(cal10%)= 4.46x | Y_QS/U_QC(FREE)= 2.07x
+    LWFA 2 GeV (a0=15, s_c=0.55)    | chi0=0.36 | a*_peak=100.00 | Y_QS/U_QC(cal10%)= 3.53x | Y_QS/U_QC(FREE)= 1.54x
+    E-320 10 GeV (a0=6, s_c=0.60)   | chi0=0.71 | a*_peak=100.00 | Y_QS/U_QC(cal10%)= 2.42x | Y_QS/U_QC(FREE)= 1.68x
+    LUXE 16.5 GeV (a0=6, s_c=0.60)  | chi0=1.18 | a*_peak= 8.57 | Y_QS/U_QC(cal10%)= 1.69x | Y_QS/U_QC(FREE)= 1.61x
+
+[4/7] Theorem 3: Universal Facility Table (Full Correlated Sigma_total, dT=5%, NLO LCFA)
+  Facility / Diagnostic Regime               | T1(e-) | T2(e+b) | T3b(g) | T3(e+g) | N5(T3) |   maxKKT
+  ------------------------------------------------------------------------------------------------
+  Los2026 Gemini realistic CsI (a<=35)       |  0.000 |   0.330 |  0.000 |   1.948 |      7 |  4.1e-07
+  Los2026 Gemini + hard-g spec (a<=35)       |  0.000 |   1.052 |  0.000 |   3.833 |      2 |  4.3e-07
+  Los2026 Gemini + cal 10% (a<=11)           |  2.670 |   9.099 |  0.032 |  10.562 |      1 |  2.6e-12
+  LWFA 1 GeV (a0=15, FREE a<=60)             |  0.000 |   0.000 |  0.537 |   2.760 |      4 |  9.3e-08
+  LWFA 1 GeV (a0=15, cal 10% a<=16.5)        | 16.171 |  22.081 |  2.465 |  26.479 |      1 |  6.9e-11
+  LWFA 2 GeV (a0=15, FREE a<=60)             |  0.000 |   0.317 |  2.801 |   7.489 |      1 |  8.3e-08
+  SLAC E-320 10 GeV (a0=6, FREE a<=30)       |  0.000 |   0.368 |  4.567 |   9.702 |      1 |  1.7e-08
+  DESY LUXE 16.5 GeV (a0=6, FREE a<=100)     |  0.000 |   0.833 |  7.627 |  11.414 |      1 |  1.4e-09
+
+[5/7] Experimental Design Phase Diagrams (Sweeps A-D) & Arbitrary-Chirp Minkowski Bounds
+  Sweep A — Intensity Headroom rho_a = a_max/a_0 (LWFA 1 GeV, a0=15, s0=2%, R/w0=0.3):
+    rho_a=1.05 (a_max= 15.8): T1(e-)=16.583 | T2(e+b)=22.751 | T3b(g)= 2.786 | T3(e+g)=27.470 (N5=1)
+    rho_a=1.10 (a_max= 16.5): T1(e-)=16.373 | T2(e+b)=22.414 | T3b(g)= 2.536 | T3(e+g)=26.959 (N5=1)
+    rho_a=1.25 (a_max= 18.8): T1(e-)=15.211 | T2(e+b)=20.293 | T3b(g)= 1.892 | T3(e+g)=23.671 (N5=1)
+    rho_a=1.50 (a_max= 22.5): T1(e-)=13.362 | T2(e+b)=16.803 | T3b(g)= 1.252 | T3(e+g)=18.548 (N5=1)
+    rho_a=2.00 (a_max= 30.0): T1(e-)= 6.799 | T2(e+b)= 7.278 | T3b(g)= 0.796 | T3(e+g)= 7.803 (N5=1)
+    rho_a=3.00 (a_max= 45.0): T1(e-)= 0.449 | T2(e+b)= 0.449 | T3b(g)= 0.537 | T3(e+g)= 2.794 (N5=4)
+    rho_a=4.00 (a_max= 60.0): T1(e-)= 0.000 | T2(e+b)= 0.000 | T3b(g)= 0.537 | T3(e+g)= 2.757 (N5=4)
+  Sweep B — 3D Transverse Size sigma_r/w_0 & Misalignment r_d/w_0 (LWFA 2 GeV, a0=15, FREE a<=60):
+    R/w0=0.0, rd/w0=0.0: T1(e-)= 0.000 | T3b(g)= 4.064 | T3(e+g)= 9.544 (N5=1)
+    R/w0=0.3, rd/w0=0.0: T1(e-)= 0.000 | T3b(g)= 3.174 | T3(e+g)= 7.920 (N5=1)
+    R/w0=0.6, rd/w0=0.0: T1(e-)= 0.000 | T3b(g)= 2.102 | T3(e+g)= 6.651 (N5=1)
+    R/w0=1.0, rd/w0=0.0: T1(e-)= 0.000 | T3b(g)= 0.999 | T3(e+g)= 4.128 (N5=2)
+    R/w0=1.5, rd/w0=0.0: T1(e-)= 0.000 | T3b(g)= 1.122 | T3(e+g)= 3.965 (N5=2)
+    R/w0=0.4, rd/w0=0.5: T1(e-)= 0.000 | T3b(g)= 2.218 | T3(e+g)= 6.820 (N5=1)
+    R/w0=0.4, rd/w0=1.0: T1(e-)= 0.000 | T3b(g)= 0.526 | T3(e+g)= 5.717 (N5=1)
+  Sweep C — Gamma-Spectrometer Upper Reach omega_max/E0 (LWFA 2 GeV, a0=15, FREE a<=60):
+    omega_max/E0=0.15: T3b(g)= 0.000 | T3(e+g)= 0.505 (N5= 98)
+    omega_max/E0=0.25: T3b(g)= 0.034 | T3(e+g)= 1.310 (N5= 15)
+    omega_max/E0=0.35: T3b(g)= 0.284 | T3(e+g)= 2.858 (N5=  4)
+    omega_max/E0=0.45: T3b(g)= 0.934 | T3(e+g)= 4.867 (N5=  2)
+    omega_max/E0=0.55: T3b(g)= 1.960 | T3(e+g)= 6.626 (N5=  1)
+    omega_max/E0=0.65: T3b(g)= 2.682 | T3(e+g)= 7.421 (N5=  1)
+    omega_max/E0=0.85: T3b(g)= 2.801 | T3(e+g)= 7.489 (N5=  1)
+  Sweep D — Truncated-Gaussian Beam Spread sigma_0/E0 (LWFA 1 GeV, a0=15, R/w0=0.3):
+    s0/E0= 2.0% | cal10%: e-=48.90, e+g=50.27 | FREE: e-= 0.00, e+g= 3.73
+    s0/E0= 5.0% | cal10%: e-=43.64, e+g=44.80 | FREE: e-= 0.00, e+g= 3.93
+    s0/E0=10.0% | cal10%: e-=32.91, e+g=33.70 | FREE: e-= 0.00, e+g= 4.09
+    s0/E0=15.0% | cal10%: e-=24.10, e+g=24.83 | FREE: e-= 0.00, e+g= 4.45
+    s0/E0=25.0% | cal10%: e-=12.80, e+g=13.96 | FREE: e-= 0.22, e+g= 5.42
+  Arbitrary Energy-Position Chirp pi(gamma0, a) via Exact Wolfe-MNP Minkowski Sum:
+    Los2026 (609MeV, s0=7%, FREE)  | Unchirped=10.948 | ArbChirp= 0.000 (N5= inf) | gap=1.4e-06
+    LWFA 1GeV (s0=5%, FREE a<=60)  | Unchirped= 3.989 | ArbChirp= 0.006 (N5= inf) | gap=3.5e-11
+    LWFA 1GeV (s0=2%, FREE a<=60)  | Unchirped= 3.740 | ArbChirp= 0.880 (N5=  33) | gap=3.5e-11
+    LWFA 1GeV (s0=5%, cal 10%)     | Unchirped=44.108 | ArbChirp=36.569 (N5=   1) | gap=2.9e-11
+    LWFA 2GeV (s0=5%, FREE a<=60)  | Unchirped=15.795 | ArbChirp= 5.698 (N5=   1) | gap=4.4e-11
+    E-320 10GeV (s0=1%, FREE)      | Unchirped=15.714 | ArbChirp=13.206 (N5=   1) | gap=5.1e-11
+    LUXE 16.5GeV (s0=1%, FREE)     | Unchirped=13.390 | ArbChirp=10.857 (N5=   1) | gap=1.2e-10
+
+[6/7] Quantitative Audit of Los et al. (2026) Published Evidences & Likelihood Defect
+  Published 10-shot Bayes factors: B(QS/CL)=17.612, B(QC/CL)=17.123, B(QS/QC)=1.029
+  Shot-2 audit (mean=594.3 MeV, a0=6.7, E=800 MeV): err_buggy=94.9% vs err_fixed=6.0%
+  Electron delta-chi2 suppression: per-bin=53.3x, combined w/ np.mean(20 res bins)=1067x
+
+[7/7] End-to-End Validation of Minimax Linear Witness T(y)
+  7A. Campaign MC (LWFA 1 GeV FREE a<=60, dT=5%, Delta=2.757, N=6 shots, 10000 trials):
+      Exact witness: Var[T]=1.0000000000, E_QS[T]=+2.7574, max_{a<=60, dT<=5%} E_QC[T]=+4.56e-08
+      Adversarial Worst-Case QC: mean Z=+0.016, std Z=1.006, P(Z>=5)=0.0e+00
+      Random Shot-Varying QC:    mean Z=-2.519, std Z=2.225, P(Z>=5)=0.0e+00
+      True 3D QS:                mean Z=+6.744, std Z=1.002, P(Z>=5)=96.02% (theory 96.03%)
+  7B. Carrier-Resolved sin(phi) Transfer Test (Boltzmann Delta_design = +3.7286 sigma):
+      Exact-Poisson Carrier-MC 3D QS (300k e-): E[T] = +3.0581 +/- 0.3983 sigma
+      Carrier-Resolved RK2 Worst-Case QC:       E[T] = +0.04005 sigma (|bias| <= 0.05)
+
+==================================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 113.98s
+==================================================================================================
