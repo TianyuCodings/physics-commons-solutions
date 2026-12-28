@@ -1,0 +1,265 @@
+============================================================================
+PC-005501 VERIFICATION: SCALE-DEPENDENT BOSS GGL RESIDUALS & S8 TESTS
+============================================================================
+
+--- SECTION 1: DARK EMULATOR beta(r_p) & BOSS LOWZ (DECADE vs SDSS) ---
+  beta_DE(r_p): [(0.2, 1.736), (0.5, 1.69), (1.0, 1.769), (2.0, 1.818), (5.0, 1.506), (10.0, 1.28), (20.0, 1.137), (35.0, 1.051)]
+  Abacus (S8=0.8494) -> Planck 2018 (S8=0.832) DS scale range: 0.9630..0.9789
+
+  Bin-by-bin BOSS LOWZ Legacy 3-bin combined R(r_p) [Planck 2018 baseline]:
+      r_p |   DECADE R(P18)  z_dec |     SDSS R(P18) z_sdss |  DEC-SDSS (stat)
+    0.126 |  0.846+/-0.052   -2.95 |  0.893+/-0.101   -1.06 | -0.024+/-0.089
+    0.200 |  0.750+/-0.047   -5.30 |  0.678+/-0.088   -3.64 | +0.062+/-0.070
+    0.316 |  0.718+/-0.044   -6.43 |  0.722+/-0.086   -3.24 | -0.002+/-0.064
+    0.501 |  0.727+/-0.044   -6.18 |  0.713+/-0.077   -3.72 | +0.015+/-0.053
+    0.794 |  0.715+/-0.042   -6.78 |  0.675+/-0.078   -4.17 | +0.025+/-0.053
+    1.259 |  0.781+/-0.043   -5.09 |  0.728+/-0.076   -3.58 | +0.059+/-0.052
+    1.995 |  0.780+/-0.045   -4.95 |  0.754+/-0.080   -3.09 | +0.033+/-0.059
+    3.162 |  0.768+/-0.052   -4.49 |  0.619+/-0.088   -4.34 | +0.147+/-0.075
+    5.012 |  0.906+/-0.058   -1.63 |  0.782+/-0.095   -2.30 | +0.116+/-0.088
+    7.943 |  0.924+/-0.055   -1.38 |  0.635+/-0.094   -3.86 | +0.289+/-0.087
+   12.589 |  0.854+/-0.059   -2.46 |  0.753+/-0.088   -2.81 | +0.105+/-0.083
+   19.953 |  0.835+/-0.064   -2.57 |  0.610+/-0.087   -4.47 | +0.222+/-0.086
+   31.623 |  0.874+/-0.074   -1.71 |  0.726+/-0.096   -2.86 | +0.149+/-0.101
+   50.119 |  1.021+/-0.111   +0.19 |  0.748+/-0.113   -2.22 | +0.266+/-0.145
+
+  Scale-regime combined ratios (Planck 2018 S8=0.832; r_p >= 0.25 Mpc/h):
+  DECADE legacy   : SS=0.718+/-0.035(-8.1s) | Tr=0.777+/-0.036(-6.2s) | LS5-10=0.916(-1.8s) | LS10-63=0.852(-3.1s) | LS5-63=0.885+/-0.040(-2.87s)
+  DECADE wisconsin: SS=0.696+/-0.033(-9.2s) | Tr=0.754+/-0.035(-7.1s) | LS5-10=0.892(-2.4s) | LS10-63=0.825(-3.8s) | LS5-63=0.858+/-0.039(-3.61s)
+  DECADE granada  : SS=0.757+/-0.037(-6.5s) | Tr=0.804+/-0.038(-5.2s) | LS5-10=0.941(-1.3s) | LS10-63=0.837(-3.4s) | LS5-63=0.892+/-0.040(-2.70s)
+  SDSS   legacy   : SS=0.697+/-0.069(-4.4s) | Tr=0.707+/-0.068(-4.3s) | LS5-10=0.704(-3.7s) | LS10-63=0.697(-4.1s) | LS5-63=0.697+/-0.069(-4.39s)
+  SDSS   wisconsin: SS=0.654+/-0.067(-5.2s) | Tr=0.681+/-0.068(-4.7s) | LS5-10=0.734(-3.4s) | LS10-63=0.690(-4.2s) | LS5-63=0.707+/-0.069(-4.25s)
+  SDSS   granada  : SS=0.743+/-0.070(-3.7s) | Tr=0.732+/-0.071(-3.8s) | LS5-10=0.759(-3.0s) | LS10-63=0.704(-4.1s) | LS5-63=0.726+/-0.069(-3.97s)
+
+  Direct DECADE minus SDSS (stat-only & total with 6% SDSS + 2.5% DECADE sys):
+  legacy   : SS=+0.018+/-0.034(+0.5s stat, +0.2s tot) | Tr=+0.069+/-0.036(+1.9s stat, +0.9s tot) | LS=+0.184+/-0.046(+4.0s stat, +2.3s tot)
+  wisconsin: SS=+0.031+/-0.031(+1.0s stat, +0.4s tot) | Tr=+0.071+/-0.036(+2.0s stat, +1.0s tot) | LS=+0.154+/-0.045(+3.4s stat, +1.9s tot)
+  granada  : SS=+0.009+/-0.036(+0.3s stat, +0.1s tot) | Tr=+0.075+/-0.040(+1.9s stat, +1.0s tot) | LS=+0.156+/-0.045(+3.4s stat, +2.0s tot)
+
+  DECADE Legacy 3-bin covariance/systematic sensitivity checks:
+  Fiducial (DES_L23, sys=2.5%, rho_m=0.5, cv=0) : SS=0.718(-8.1s) Tr=0.777(-6.2s) LS=0.885+/-0.040(-2.87s)
+  SDSS_L21 corr                                 : SS=0.718(-8.1s) Tr=0.774(-6.5s) LS=0.890+/-0.037(-2.95s)
+  Diagonal stat                                 : SS=0.718(-8.2s) Tr=0.776(-6.5s) LS=0.889+/-0.035(-3.12s)
+  sys=4.0% conservative                         : SS=0.718(-6.0s) Tr=0.777(-4.7s) LS=0.885+/-0.051(-2.26s)
+  cv_rho_ls=0.5 shared LSS CV                   : SS=0.718(-8.1s) Tr=0.777(-6.2s) LS=0.878+/-0.046(-2.65s)
+  Unrescaled Abacus S8=0.849                    : SS=0.693(-8.8s) Tr=0.749(-7.1s) LS=0.861+/-0.040(-3.50s)
+
+--- SECTION 2: BOSS CMASS (C2 HOD vs PAC, C1 OUTLIER, LWB WEIGHTS, UNIONS) ---
+  CMASS C2 vs Dark Emulator Vanilla HOD:
+    DES+KiDS (12)     : SS=0.777+/-0.068(-3.26s) | Tr=0.719+/-0.094(-3.00s) | LS=0.832+/-0.114(-1.47s) | All=0.773(-3.77s, chi2=18.9/12, p=0.091)
+    HSC exact-cov (8) : SS=0.854+/-0.062(-2.37s) | Tr=0.872+/-0.080(-1.61s) | LS=1.107+/-0.130(+0.83s) | All=0.865(-2.31s, chi2=10.2/8, p=0.251)
+    Combined (20)     : SS=0.820+/-0.048(-3.72s) | Tr=0.808+/-0.062(-3.09s) | LS=0.952+/-0.086(-0.56s) | All=0.823(-4.01s, chi2=26.9/20, p=0.139)
+  CMASS C2 vs PAC VIII SHAM (rescaled P18):
+    DES+KiDS (12)     : SS=0.863+/-0.075(-1.82s) | Tr=0.770+/-0.100(-2.29s) | LS=0.870+/-0.119(-1.09s) | All=0.844(-2.40s, chi2=10.6/12, p=0.565)
+    HSC exact-cov (8) : SS=0.951+/-0.064(-0.76s) | Tr=0.941+/-0.084(-0.70s) | LS=1.161+/-0.135(+1.19s) | All=0.955(-0.74s, chi2=4.2/8, p=0.839)
+    Combined (20)     : SS=0.915+/-0.052(-1.64s) | Tr=0.871+/-0.066(-1.96s) | LS=0.997+/-0.090(-0.03s) | All=0.906(-2.02s, chi2=14.2/20, p=0.819)
+
+  Amon+23 Fig 6 Large-Scale (R > 5.25) across all 4 BOSS bins (C1 outlier check):
+    L1: A_LS(diag)=0.939+/-0.057 (-1.07s) chi2_Planck=3.60/5 (p=0.6085)
+    L2: A_LS(diag)=0.991+/-0.064 (-0.14s) chi2_Planck=3.17/5 (p=0.6734)
+    C1: A_LS(diag)=0.606+/-0.069 (-5.74s) chi2_Planck=34.89/5 (p=1.584e-06)
+    C2: A_LS(diag)=0.852+/-0.091 (-1.64s) chi2_Planck=3.46/5 (p=0.6288)
+
+  LWB I empirical spectroscopic-weight shift (wtot - now)/wtot on R > 1 Mpc (physical):
+    LOWZ_0.15_0.31  : SDSS=+2.9%, CFHT=+2.6%, DES=+1.8%, KiDS=+2.2%, HSC=+1.9%
+    LOWZ_0.31_0.43  : SDSS=+4.9%, CFHT=+3.3%, DES=+6.1%, KiDS=+2.8%, HSC=+5.1%
+    CMASS_0.43_0.54 : CFHT=+7.9%, DES=+2.9%, KiDS=+6.5%, HSC=+6.8%
+    CMASS_0.54_0.7  : CFHT=+4.6%, DES=+5.9%, KiDS=+12.1%, HSC=+7.3%
+
+  UNIONS (2026) CMASS systematic propagation (m=-0.0572+/-0.0141, 5% SOM n(z), NLA A_IA):
+    m-bias factor (1+m)^-1 = 1.0607+/-0.0159; R_raw=0.870 -> R_mcorr=0.923+/-0.048 (sys only)
+    A_IA=0.00: R_corr=0.923 | S8_MAP(raw=0.743, beta=1.35)=0.776, (beta=1.0)=0.788
+    A_IA=0.50: R_corr=1.025 | S8_MAP(raw=0.743, beta=1.35)=0.839, (beta=1.0)=0.876
+    A_IA=0.83: R_corr=1.106 | S8_MAP(raw=0.743, beta=1.35)=0.888, (beta=1.0)=0.945
+    A_IA=1.00: R_corr=1.153 | S8_MAP(raw=0.743, beta=1.35)=0.916, (beta=1.0)=0.985
+
+--- SECTION 3: COMMON-LIKELIHOOD DECOMPOSITION (Baryons vs AB vs S8) ---
+
+>>> DECADE LOWZ Legacy (N=36, bar=kSZ, AB=Abacus) <<<
+  H0 (Planck vanilla) : chi2= 97.56/36 (p=1.39e-07) AICc=97.6 BIC=97.6
+  H_S8 (Free S8 only) : chi2= 36.73 dchi2=60.83 p=0.389 AICc=38.8 BIC=40.3 | S8=0.705+/-0.017
+  H_bar (Bar only P18): chi2= 48.73 dchi2=48.82 p=0.0614 AICc=50.9 BIC=52.3 | a_b=1.94+/-0.28
+  H_AB (AB only P18)  : chi2= 37.36 dchi2=60.20 p=0.361 AICc=39.5 BIC=40.9 | a_AB=3.15+/-0.41
+  H_fid(1,1) (P18)    : chi2= 44.55 dchi2=53.01 p=0.155 AICc=44.5 BIC=44.5
+  H_bar+AB (P18 free) : chi2= 36.99 dchi2=60.57 p=0.333 AICc=41.4 BIC=44.2 | a_b=-0.46, a_AB=3.78
+  H_bar+AB (>=0 P18)  : chi2= 37.36 dchi2=60.20 p=0.317 | a_b=0.00, a_AB=3.15
+  H_full (S8+bar+AB)  : chi2= 27.58 dchi2=69.98 p=0.734 AICc=34.3 BIC=38.3 | S8=0.736+/-0.032, dchi2_S8=9.41, r(S8,AB)=+0.76, r(b,AB)=-0.94
+  H_marg (a~N(1,1))   : S8=0.748+/-0.023 (-3.16s vs P18) | d(-2lnL)=13.16 | chi2(P18)=40.7/36 (p=0.273) | lnB(S8/P18)=+4.94
+
+>>> DECADE LOWZ Legacy (N=36, bar=kSZ, AB=CM23_AB) <<<
+  H0 (Planck vanilla) : chi2= 97.56/36 (p=1.39e-07) AICc=97.6 BIC=97.6
+  H_S8 (Free S8 only) : chi2= 36.73 dchi2=60.83 p=0.389 AICc=38.8 BIC=40.3 | S8=0.705+/-0.017
+  H_bar (Bar only P18): chi2= 48.73 dchi2=48.82 p=0.0614 AICc=50.9 BIC=52.3 | a_b=1.94+/-0.28
+  H_AB (AB only P18)  : chi2= 33.63 dchi2=63.92 p=0.534 AICc=35.7 BIC=37.2 | a_AB=1.54+/-0.19
+  H_fid(1,1) (P18)    : chi2= 35.45 dchi2=62.11 p=0.495 AICc=35.4 BIC=35.4
+  H_bar+AB (P18 free) : chi2= 33.35 dchi2=64.21 p=0.499 AICc=37.7 BIC=40.5 | a_b=0.27, a_AB=1.39
+  H_bar+AB (>=0 P18)  : chi2= 33.35 dchi2=64.21 p=0.499 | a_b=0.27, a_AB=1.39
+  H_full (S8+bar+AB)  : chi2= 27.44 dchi2=70.11 p=0.74 AICc=34.2 BIC=38.2 | S8=0.725+/-0.044, dchi2_S8=5.91, r(S8,AB)=+0.89, r(b,AB)=-0.89
+  H_marg (a~N(1,1))   : S8=0.747+/-0.034 (-2.35s vs P18) | d(-2lnL)=5.97 | chi2(P18)=33.9/36 (p=0.571) | lnB(S8/P18)=+1.72
+
+>>> DECADE LOWZ Legacy (N=36, bar=fconc, AB=CM23_GF) <<<
+  H0 (Planck vanilla) : chi2= 97.56/36 (p=1.39e-07) AICc=97.6 BIC=97.6
+  H_S8 (Free S8 only) : chi2= 36.73 dchi2=60.83 p=0.389 AICc=38.8 BIC=40.3 | S8=0.705+/-0.017
+  H_bar (Bar only P18): chi2= 70.97 dchi2=26.59 p=0.000307 AICc=73.1 BIC=74.6 | a_b=2.61+/-0.51
+  H_AB (AB only P18)  : chi2= 33.80 dchi2=63.75 p=0.526 AICc=35.9 BIC=37.4 | a_AB=1.35+/-0.17
+  H_fid(1,1) (P18)    : chi2= 33.42 dchi2=64.14 p=0.592 AICc=33.4 BIC=33.4
+  H_bar+AB (P18 free) : chi2= 32.09 dchi2=65.47 p=0.562 AICc=36.5 BIC=39.3 | a_b=0.77, a_AB=1.22
+  H_bar+AB (>=0 P18)  : chi2= 32.09 dchi2=65.47 p=0.562 | a_b=0.77, a_AB=1.22
+  H_full (S8+bar+AB)  : chi2= 29.02 dchi2=68.54 p=0.666 AICc=35.8 BIC=39.8 | S8=0.763+/-0.039, dchi2_S8=3.07, r(S8,AB)=+0.87, r(b,AB)=-0.56
+  H_marg (a~N(1,1))   : S8=0.764+/-0.036 (-1.76s vs P18) | d(-2lnL)=3.48 | chi2(P18)=32.2/36 (p=0.651) | lnB(S8/P18)=+0.54
+
+>>> SDSS (Lange 2021) LOWZ Legacy (N=36, bar=kSZ, AB=Abacus) <<<
+  H0 (Planck vanilla) : chi2= 59.72/36 (p=0.00776) AICc=59.7 BIC=59.7
+  H_S8 (Free S8 only) : chi2= 44.34 dchi2=15.38 p=0.134 AICc=46.5 BIC=47.9 | S8=0.705+/-0.035
+  H_bar (Bar only P18): chi2= 59.02 dchi2= 0.70 p=0.00676 AICc=61.1 BIC=62.6 | a_b=0.35+/-0.42
+  H_AB (AB only P18)  : chi2= 58.00 dchi2= 1.72 p=0.00859 AICc=60.1 BIC=61.6 | a_AB=0.79+/-0.60
+  H_fid(1,1) (P18)    : chi2= 67.18 dchi2=-7.46 p=0.00124 AICc=67.2 BIC=67.2
+  H_bar+AB (P18 free) : chi2= 57.06 dchi2= 2.65 p=0.0079 AICc=61.4 BIC=64.2 | a_b=-1.05, a_AB=2.18
+  H_bar+AB (>=0 P18)  : chi2= 58.00 dchi2= 1.72 p=0.00632 | a_b=0.00, a_AB=0.79
+  H_full (S8+bar+AB)  : chi2= 39.23 dchi2=20.49 p=0.211 AICc=46.0 BIC=50.0 | S8=0.643+/-0.053, dchi2_S8=17.83, r(S8,AB)=+0.69, r(b,AB)=-0.90
+  H_marg (a~N(1,1))   : S8=0.686+/-0.040 (-3.45s vs P18) | d(-2lnL)=13.99 | chi2(P18)=59.0/36 (p=0.009) | lnB(S8/P18)=+5.69
+
+>>> CMASS C2 (Vanilla HOD) (N=20, bar=kSZ, AB=Abacus) <<<
+  H0 (Planck vanilla) : chi2= 26.87/20 (p=0.139) AICc=26.9 BIC=26.9
+  H_S8 (Free S8 only) : chi2=  9.13 dchi2=17.75 p=0.971 AICc=11.3 BIC=12.1 | S8=0.737+/-0.024
+  H_bar (Bar only P18): chi2= 16.99 dchi2= 9.88 p=0.591 AICc=19.2 BIC=20.0 | a_b=1.42+/-0.45
+  H_AB (AB only P18)  : chi2= 11.87 dchi2=15.00 p=0.891 AICc=14.1 BIC=14.9 | a_AB=1.66+/-0.43
+  H_fid(1,1) (P18)    : chi2= 15.13 dchi2=11.74 p=0.769 AICc=15.1 BIC=15.1
+  H_bar+AB (P18 free) : chi2=  7.99 dchi2=18.88 p=0.979 AICc=12.7 BIC=14.0 | a_b=-3.09, a_AB=4.48
+  H_bar+AB (>=0 P18)  : chi2= 11.87 dchi2=15.00 p=0.854 | a_b=0.00, a_AB=1.66
+  H_full (S8+bar+AB)  : chi2=  7.71 dchi2=19.17 p=0.972 AICc=15.2 BIC=16.7 | S8=0.799+/-0.062, dchi2_S8=0.29, r(S8,AB)=+0.78, r(b,AB)=-0.93
+  H_marg (a~N(1,1))   : S8=0.762+/-0.038 (-1.75s vs P18) | d(-2lnL)=3.34 | chi2(P18)=13.2/20 (p=0.868) | lnB(S8/P18)=+0.52
+
+>>> CMASS C2 (Vanilla HOD) (N=20, bar=kSZ, AB=CM23_AB) <<<
+  H0 (Planck vanilla) : chi2= 26.87/20 (p=0.139) AICc=26.9 BIC=26.9
+  H_S8 (Free S8 only) : chi2=  9.13 dchi2=17.75 p=0.971 AICc=11.3 BIC=12.1 | S8=0.737+/-0.024
+  H_bar (Bar only P18): chi2= 16.99 dchi2= 9.88 p=0.591 AICc=19.2 BIC=20.0 | a_b=1.42+/-0.45
+  H_AB (AB only P18)  : chi2=  9.69 dchi2=17.18 p=0.96 AICc=11.9 BIC=12.7 | a_AB=1.22+/-0.29
+  H_fid(1,1) (P18)    : chi2= 14.74 dchi2=12.13 p=0.791 AICc=14.7 BIC=14.7
+  H_bar+AB (P18 free) : chi2=  8.07 dchi2=18.80 p=0.978 AICc=12.8 BIC=14.1 | a_b=-1.29, a_AB=1.97
+  H_bar+AB (>=0 P18)  : chi2=  9.69 dchi2=17.18 p=0.941 | a_b=0.00, a_AB=1.22
+  H_full (S8+bar+AB)  : chi2=  8.06 dchi2=18.81 p=0.965 AICc=15.6 BIC=17.0 | S8=0.842+/-0.102, dchi2_S8=0.01, r(S8,AB)=+0.91, r(b,AB)=-0.84
+  H_marg (a~N(1,1))   : S8=0.777+/-0.055 (-0.98s vs P18) | d(-2lnL)=0.95 | chi2(P18)=10.7/20 (p=0.953) | lnB(S8/P18)=-0.31
+
+>>> CMASS C2 (PAC VIII SHAM) (N=20, bar=kSZ, AB=Abacus) <<<
+  H0 (Planck vanilla) : chi2= 14.22/20 (p=0.819) AICc=14.2 BIC=14.2
+  H_S8 (Free S8 only) : chi2=  9.43 dchi2= 4.79 p=0.966 AICc=11.7 BIC=12.4 | S8=0.781+/-0.024
+  H_bar (Bar only P18): chi2= 12.67 dchi2= 1.55 p=0.855 AICc=14.9 BIC=15.7 | a_b=0.61+/-0.49
+  H_AB (AB only P18)  : chi2= 10.83 dchi2= 3.39 p=0.929 AICc=13.1 BIC=13.8 | a_AB=0.85+/-0.46
+  H_fid(1,1) (P18)    : chi2= 18.55 dchi2=-4.33 p=0.551 AICc=18.5 BIC=18.5
+  H_bar+AB (P18 free) : chi2=  7.66 dchi2= 6.56 p=0.983 AICc=12.4 BIC=13.6 | a_b=-2.99, a_AB=3.56
+  H_bar+AB (>=0 P18)  : chi2= 10.83 dchi2= 3.39 p=0.901 | a_b=0.00, a_AB=0.85
+  H_full (S8+bar+AB)  : chi2=  7.65 dchi2= 6.57 p=0.973 AICc=15.2 BIC=16.6 | S8=0.829+/-0.065, dchi2_S8=0.00, r(S8,AB)=+0.78, r(b,AB)=-0.92
+  H_marg (a~N(1,1))   : S8=0.794+/-0.039 (-0.93s vs P18) | d(-2lnL)=0.95 | chi2(P18)=11.8/20 (p=0.922) | lnB(S8/P18)=-0.65
+
+>>> JOINT LOWZ(DECADE)+CMASS C2(HOD) (N=56, bar=fconc, AB=Abacus) <<<
+  H0 (Planck vanilla) : chi2=124.43/56 (p=4.14e-07) AICc=124.4 BIC=124.4
+  H_S8 (Free S8 only) : chi2= 47.03 dchi2=77.40 p=0.769 AICc=49.1 BIC=51.1 | S8=0.716+/-0.014
+  H_bar (Bar only P18): chi2= 95.72 dchi2=28.70 p=0.000554 AICc=97.8 BIC=99.8 | a_b=2.25+/-0.42
+  H_AB (AB only P18)  : chi2= 55.60 dchi2=68.83 p=0.452 AICc=57.7 BIC=59.6 | a_AB=2.45+/-0.30
+  H_fid(1,1) (P18)    : chi2= 71.61 dchi2=52.82 p=0.078 AICc=71.6 BIC=71.6
+  H_bar+AB (P18 free) : chi2= 54.57 dchi2=69.85 p=0.453 AICc=58.8 BIC=62.6 | a_b=-0.62, a_AB=2.77
+  H_bar+AB (>=0 P18)  : chi2= 55.60 dchi2=68.83 p=0.414 | a_b=0.00, a_AB=2.45
+  H_full (S8+bar+AB)  : chi2= 42.36 dchi2=82.06 p=0.852 AICc=48.8 BIC=54.4 | S8=0.745+/-0.026, dchi2_S8=12.21, r(S8,AB)=+0.79, r(b,AB)=-0.77
+  H_marg (a~N(1,1))   : S8=0.744+/-0.021 (-3.50s vs P18) | d(-2lnL)=16.56 | chi2(P18)=58.5/56 (p=0.383) | lnB(S8/P18)=+6.56
+
+>>> JOINT LOWZ(DECADE)+CMASS C2(HOD) (N=56, bar=kSZ, AB=Abacus) <<<
+  H0 (Planck vanilla) : chi2=124.43/56 (p=4.14e-07) AICc=124.4 BIC=124.4
+  H_S8 (Free S8 only) : chi2= 47.03 dchi2=77.40 p=0.769 AICc=49.1 BIC=51.1 | S8=0.716+/-0.014
+  H_bar (Bar only P18): chi2= 66.70 dchi2=57.73 p=0.134 AICc=68.8 BIC=70.7 | a_b=1.80+/-0.24
+  H_AB (AB only P18)  : chi2= 55.60 dchi2=68.83 p=0.452 AICc=57.7 BIC=59.6 | a_AB=2.45+/-0.30
+  H_fid(1,1) (P18)    : chi2= 59.68 dchi2=64.75 p=0.344 AICc=59.7 BIC=59.7
+  H_bar+AB (P18 free) : chi2= 55.59 dchi2=68.84 p=0.415 AICc=59.8 BIC=63.6 | a_b=-0.05, a_AB=2.51
+  H_bar+AB (>=0 P18)  : chi2= 55.60 dchi2=68.83 p=0.414 | a_b=0.00, a_AB=2.45
+  H_full (S8+bar+AB)  : chi2= 39.58 dchi2=84.85 p=0.914 AICc=46.0 BIC=51.7 | S8=0.731+/-0.026, dchi2_S8=16.02, r(S8,AB)=+0.75, r(b,AB)=-0.92
+  H_marg (a~N(1,1))   : S8=0.747+/-0.021 (-3.48s vs P18) | d(-2lnL)=16.91 | chi2(P18)=57.4/56 (p=0.424) | lnB(S8/P18)=+6.70
+
+>>> JOINT LOWZ(DECADE)+CMASS C2(HOD) (N=56, bar=Illustris, AB=Abacus) <<<
+  H0 (Planck vanilla) : chi2=124.43/56 (p=4.14e-07) AICc=124.4 BIC=124.4
+  H_S8 (Free S8 only) : chi2= 47.03 dchi2=77.40 p=0.769 AICc=49.1 BIC=51.1 | S8=0.716+/-0.014
+  H_bar (Bar only P18): chi2= 56.89 dchi2=67.53 p=0.404 AICc=59.0 BIC=60.9 | a_b=1.66+/-0.20
+  H_AB (AB only P18)  : chi2= 55.60 dchi2=68.83 p=0.452 AICc=57.7 BIC=59.6 | a_AB=2.45+/-0.30
+  H_fid(1,1) (P18)    : chi2= 53.50 dchi2=70.93 p=0.57 AICc=53.5 BIC=53.5
+  H_bar+AB (P18 free) : chi2= 53.16 dchi2=71.27 p=0.507 AICc=57.4 BIC=61.2 | a_b=0.78, a_AB=1.41
+  H_bar+AB (>=0 P18)  : chi2= 53.16 dchi2=71.27 p=0.507 | a_b=0.78, a_AB=1.41
+  H_full (S8+bar+AB)  : chi2= 36.84 dchi2=87.59 p=0.955 AICc=43.3 BIC=48.9 | S8=0.740+/-0.024, dchi2_S8=16.32, r(S8,AB)=+0.64, r(b,AB)=-0.88
+  H_marg (a~N(1,1))   : S8=0.753+/-0.021 (-3.24s vs P18) | d(-2lnL)=14.97 | chi2(P18)=53.3/56 (p=0.578) | lnB(S8/P18)=+5.73
+
+>>> JOINT LOWZ(DECADE)+CMASS C2(HOD) (N=56, bar=kSZ, AB=CM23_AB) <<<
+  H0 (Planck vanilla) : chi2=124.43/56 (p=4.14e-07) AICc=124.4 BIC=124.4
+  H_S8 (Free S8 only) : chi2= 47.03 dchi2=77.40 p=0.769 AICc=49.1 BIC=51.1 | S8=0.716+/-0.014
+  H_bar (Bar only P18): chi2= 66.70 dchi2=57.73 p=0.134 AICc=68.8 BIC=70.7 | a_b=1.80+/-0.24
+  H_AB (AB only P18)  : chi2= 44.18 dchi2=80.25 p=0.852 AICc=46.3 BIC=48.2 | a_AB=1.45+/-0.16
+  H_fid(1,1) (P18)    : chi2= 50.19 dchi2=74.24 p=0.693 AICc=50.2 BIC=50.2
+  H_bar+AB (P18 free) : chi2= 44.17 dchi2=80.26 p=0.828 AICc=48.4 BIC=52.2 | a_b=-0.04, a_AB=1.47
+  H_bar+AB (>=0 P18)  : chi2= 44.18 dchi2=80.25 p=0.827 | a_b=0.00, a_AB=1.45
+  H_full (S8+bar+AB)  : chi2= 40.08 dchi2=84.35 p=0.905 AICc=46.5 BIC=52.2 | S8=0.751+/-0.040, dchi2_S8=4.09, r(S8,AB)=+0.89, r(b,AB)=-0.88
+  H_marg (a~N(1,1))   : S8=0.759+/-0.032 (-2.14s vs P18) | d(-2lnL)=5.08 | chi2(P18)=45.2/56 (p=0.849) | lnB(S8/P18)=+1.21
+
+>>> JOINT LOWZ(DECADE)+CMASS C2(HOD) (N=56, bar=fconc, AB=CM23_GF) <<<
+  H0 (Planck vanilla) : chi2=124.43/56 (p=4.14e-07) AICc=124.4 BIC=124.4
+  H_S8 (Free S8 only) : chi2= 47.03 dchi2=77.40 p=0.769 AICc=49.1 BIC=51.1 | S8=0.716+/-0.014
+  H_bar (Bar only P18): chi2= 95.72 dchi2=28.70 p=0.000554 AICc=97.8 BIC=99.8 | a_b=2.25+/-0.42
+  H_AB (AB only P18)  : chi2= 42.92 dchi2=81.51 p=0.882 AICc=45.0 BIC=46.9 | a_AB=1.29+/-0.14
+  H_fid(1,1) (P18)    : chi2= 44.11 dchi2=80.32 p=0.875 AICc=44.1 BIC=44.1
+  H_bar+AB (P18 free) : chi2= 42.12 dchi2=82.31 p=0.88 AICc=46.3 BIC=50.2 | a_b=0.44, a_AB=1.21
+  H_bar+AB (>=0 P18)  : chi2= 42.12 dchi2=82.31 p=0.88 | a_b=0.44, a_AB=1.21
+  H_full (S8+bar+AB)  : chi2= 40.09 dchi2=84.34 p=0.904 AICc=46.6 BIC=52.2 | S8=0.783+/-0.034, dchi2_S8=2.03, r(S8,AB)=+0.88, r(b,AB)=-0.47
+  H_marg (a~N(1,1))   : S8=0.780+/-0.033 (-1.48s vs P18) | d(-2lnL)=2.54 | chi2(P18)=42.4/56 (p=0.910) | lnB(S8/P18)=-0.02
+
+>>> JOINT LOWZ(DECADE)+CMASS C2(HOD) (N=56, bar=kSZ, AB=CM23_GF) <<<
+  H0 (Planck vanilla) : chi2=124.43/56 (p=4.14e-07) AICc=124.4 BIC=124.4
+  H_S8 (Free S8 only) : chi2= 47.03 dchi2=77.40 p=0.769 AICc=49.1 BIC=51.1 | S8=0.716+/-0.014
+  H_bar (Bar only P18): chi2= 66.70 dchi2=57.73 p=0.134 AICc=68.8 BIC=70.7 | a_b=1.80+/-0.24
+  H_AB (AB only P18)  : chi2= 42.92 dchi2=81.51 p=0.882 AICc=45.0 BIC=46.9 | a_AB=1.29+/-0.14
+  H_fid(1,1) (P18)    : chi2= 48.07 dchi2=76.36 p=0.765 AICc=48.1 BIC=48.1
+  H_bar+AB (P18 free) : chi2= 42.53 dchi2=81.90 p=0.87 AICc=46.8 BIC=50.6 | a_b=0.25, a_AB=1.17
+  H_bar+AB (>=0 P18)  : chi2= 42.53 dchi2=81.90 p=0.87 | a_b=0.25, a_AB=1.17
+  H_full (S8+bar+AB)  : chi2= 39.67 dchi2=84.75 p=0.912 AICc=46.1 BIC=51.7 | S8=0.768+/-0.038, dchi2_S8=2.86, r(S8,AB)=+0.88, r(b,AB)=-0.78
+  H_marg (a~N(1,1))   : S8=0.769+/-0.034 (-1.74s vs P18) | d(-2lnL)=3.41 | chi2(P18)=43.0/56 (p=0.898) | lnB(S8/P18)=+0.44
+
+  DECADE estimator & shared-CV sensitivity of Joint marginalized S8:
+    legacy    cv=0.0 | kSZ+Abacus: 0.747+/-0.021(lnB=+6.70) | kSZ+CM23_AB: 0.759+/-0.032(lnB=+1.21) | fconc+CM23_GF: 0.780+/-0.033(lnB=-0.02)
+    legacy    cv=0.5 | kSZ+Abacus: 0.743+/-0.021(lnB=+7.02) | kSZ+CM23_AB: 0.762+/-0.035(lnB=+0.64) | fconc+CM23_GF: 0.780+/-0.036(lnB=-0.16)
+    wisconsin cv=0.0 | kSZ+Abacus: 0.738+/-0.020(lnB=+8.98) | kSZ+CM23_AB: 0.747+/-0.031(lnB=+2.27) | fconc+CM23_GF: 0.769+/-0.032(lnB=+0.65)
+    wisconsin cv=0.5 | kSZ+Abacus: 0.735+/-0.021(lnB=+9.21) | kSZ+CM23_AB: 0.753+/-0.034(lnB=+1.30) | fconc+CM23_GF: 0.770+/-0.035(lnB=+0.30)
+    granada   cv=0.0 | kSZ+Abacus: 0.755+/-0.021(lnB=+4.90) | kSZ+CM23_AB: 0.750+/-0.031(lnB=+2.04) | fconc+CM23_GF: 0.764+/-0.032(lnB=+0.93)
+    granada   cv=0.5 | kSZ+Abacus: 0.755+/-0.022(lnB=+4.56) | kSZ+CM23_AB: 0.768+/-0.035(lnB=+0.36) | fconc+CM23_GF: 0.778+/-0.036(lnB=-0.09)
+
+--- SECTION 4: LANGE+23 39-BOX AEMULUS 3D REGRESSION & LARGE-SCALE S8 SYNTHESIS ---
+  Aemulus 39-box 3D regression (Lmax):
+    rsd    | ALL6     | S8=0.772+/-0.025 (-2.15s vs P18, s_int=2.33)
+    rsd    | NGC/KiDS | S8=0.791+/-0.030 (-1.23s vs P18, s_int=1.87)
+    rsd    | SGC/DES  | S8=0.747+/-0.037 (-2.18s vs P18, s_int=1.13)
+    wp+ds  | ALL6     | S8=0.791+/-0.021 (-1.67s vs P18, s_int=1.64)
+    wp+ds  | NGC/KiDS | S8=0.768+/-0.034 (-1.75s vs P18, s_int=1.09)
+    wp+ds  | SGC/DES  | S8=0.800+/-0.025 (-1.11s vs P18, s_int=0.81)
+    rsd+ds | ALL6     | S8=0.780+/-0.018 (-2.30s vs P18, s_int=2.13)
+    rsd+ds | NGC/KiDS | S8=0.771+/-0.027 (-2.04s vs P18, s_int=1.88)
+    rsd+ds | SGC/DES  | S8=0.793+/-0.025 (-1.37s vs P18, s_int=0.94)
+  Aemulus 39-box 3D regression (logZ):
+    rsd    | ALL6     | S8=0.769+/-0.020 (-2.64s vs P18, s_int=2.65)
+    rsd    | NGC/KiDS | S8=0.782+/-0.027 (-1.67s vs P18, s_int=1.94)
+    rsd    | SGC/DES  | S8=0.758+/-0.026 (-2.51s vs P18, s_int=1.31)
+    wp+ds  | ALL6     | S8=0.787+/-0.019 (-1.93s vs P18, s_int=1.76)
+    wp+ds  | NGC/KiDS | S8=0.755+/-0.032 (-2.24s vs P18, s_int=1.20)
+    wp+ds  | SGC/DES  | S8=0.798+/-0.023 (-1.27s vs P18, s_int=0.92)
+    rsd+ds | ALL6     | S8=0.778+/-0.016 (-2.64s vs P18, s_int=2.47)
+    rsd+ds | NGC/KiDS | S8=0.767+/-0.024 (-2.42s vs P18, s_int=1.93)
+    rsd+ds | SGC/DES  | S8=0.790+/-0.020 (-1.79s vs P18, s_int=1.12)
+
+  Large-Scale S8 Probes & Strictly Non-Overlapping Homogeneity Tests vs Planck 2018 (0.832+/-0.013):
+    DECADE LOWZ LS (r_p>=5, cv=0.0)     : S8=0.763+/-0.026 (-2.37s)
+    DECADE LOWZ LS (r_p>=5, cv=0.5)     : S8=0.756+/-0.031 (-2.28s)
+    CMASS C2 LS (R>=5.25, DK+HSC)       : S8=0.802+/-0.057 (-0.52s)
+    Amon+23 L1+L2+C2 LS (A_LS=0.86)     : S8=0.734+/-0.042 (-2.20s)
+    Lange+23 BOSS LOWZ RSD (s>6.3)      : S8=0.806+/-0.042 (-0.59s)
+    Singh+20 BOSS x Planck CMB kappa    : S8=0.749+/-0.095 (-0.86s)
+    KiDS-Legacy (Wright+25) cosmic shear: S8=0.815+/-0.019 (-0.75s)
+    DESI BGS+LRG x DES Y3 (Chen+24)     : S8=0.850+/-0.046 (+0.38s)
+    ==> Disjoint BOSS-GGL LS (DECADE LOWZ[cv=0.5] + CMASS C2): S8=0.766+/-0.027 (-2.20s vs P18) | Q=0.49/1 (p=0.483, I2=0%)
+    ==> External LS only (KiDS-Legacy + DESI x DES): S8=0.820+/-0.017 (-0.56s vs P18) | Q=0.50/1 (p=0.480, I2=0%)
+    ==> Non-GGL BOSS + External (RSD s>6.3 + CMBk + KiDS-L + DESI): S8=0.816+/-0.016 (-0.79s vs P18) | Q=1.10/3 (p=0.777, I2=0%)
+    ==> Disjoint BOSS-GGL + External (DECADE[cv=0.5]+C2+KiDS-L+DESI): S8=0.804+/-0.014 (-1.42s vs P18) | Q=3.80/3 (p=0.284, I2=21%)
+
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in 44.33s.

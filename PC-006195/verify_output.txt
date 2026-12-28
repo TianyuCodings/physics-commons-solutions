@@ -1,0 +1,90 @@
+==============================================================================
+PC-006195 VERIFICATION SUITE: (2+1)-Flavor QCD Chiral-Limit Tricritical Point
+==============================================================================
+
+[1] DSE Kernel Traces & Published Propagator Benchmarks
+  Dirac trace max error (1509.02082 App. A): quark=1.11e-16, BP gluon=2.84e-14  [PASS]
+  Vacuum RL benchmark (2106.08356 Fig. 3, d1_q=12.85, zeta_g=14.0 GeV):
+    M_l(0) = 480.94 MeV (pub ~483 MeV), Z_F(0) = 0.7053 (pub ~0.708)
+    M_l(1) = 206.9 MeV (pub ~200 MeV), Z_F(1) = 0.7268 (pub ~0.725), Z_F(100) = 0.9564 (pub ~0.955)
+  Unquenched gluon benchmark (1405.4762 Figs. 3-4, T=143 MeV, zeta_g=10 GeV):
+    Z_L(0.5 GeV) = 0.708 (pub ~0.72), Z_T(1.0 GeV) = 1.089 (pub ~1.12), m_scr^2 = 0.1925 GeV^2
+
+[2] Pillar 1: Exact Chiral-Limit (m_l = 0) Coupled (2+1)-Flavor DSE Tricritical Point
+  Calibrated RL (d1_q=10.85, zeta_g=10) COARSE (12,16,10,28) [11.1s]:
+    T_c^0(0) = 143.34 MeV | k2^0 = 0.0190 | b_LS(0) = +0.1931 (b_q=+0.4141) [2nd order]
+    EXACT COUPLED TRICRITICAL : (T_tri, mu_B^tri) = (123.95, 377.76) MeV | T_tri/Tc0=0.8647, mu/T=3.048
+    FIXED-GLUON   TRICRITICAL : (T_fg,  mu_B^fg ) = (115.08, 448.78) MeV | dT_g=+8.87, dmu_g=-71.02 MeV
+  Calibrated RL (d1_q=10.85, zeta_g=10) MEDIUM (14,18,12,32) [11.4s]:
+    T_c^0(0) = 141.40 MeV | (T_tri, mu_B^tri) = (122.04, 379.56) MeV | T_tri/Tc0=0.8631, mu/T=3.110
+  Direct nonlinear chiral-limit (m_l=0) hysteresis verification:
+    ABOVE T_tri (T=131 MeV, mu_B=340 MeV): Wigner lam=0.99165 (<1), NG M_l(0)=-0.00 MeV [zero hysteresis, 2nd order]
+    BELOW T_tri (T=115 MeV, mu_B=475 MeV): Wigner lam=0.99077 (<1), NG M_l(0)=277.91 MeV [NG/WW coexistence, 1st order]
+  Parameter sensitivity (Table-I d1_q=12.85) [12.5s]:
+    zeta_g=40 GeV: Tc0=147.16 -> (T_tri, mu_B^tri)=(129.04, 353.91) MeV (T_tri/Tc0=0.8769, b_q=+0.1379)
+    zeta_g=14 GeV: Tc0=170.11 -> (T_tri, mu_B^tri)=(155.88, 323.77) MeV (T_tri/Tc0=0.9163, b_q=+0.1313)
+  Live finite-m_pi CEP brackets on calibrated RL (12,16,10,28) [T_tri=123.95 MeV]:
+    m_pi= 25.0 MeV: T=119.0 MeV gap=+258.5 MeV [1st] | T=123.0 MeV gap=+0.00 MeV [Xover] -> T_CEP in (119.0, 123.0) MeV
+    m_pi=140.0 MeV: T=116.0 MeV gap=+261.1 MeV [1st] | T=121.0 MeV gap=+0.00 MeV [Xover] -> T_CEP in (116.0, 121.0) MeV
+    (Live finite-m_pi bracket check elapsed: 22.0s)
+
+[3] Pillar 2: Exact d=3 O(N) 2-Loop Tricritical RG & Wing Audit of 2507.21680
+  N=1: p=2/5, theta_h=1/2, inv_xi=-1/5, 1-2p=1/5, sig_h=-1/5, R_wing(inf)=4/3, R_1st(inf)=9/5
+  N=2: p=3/7, theta_h=3/7, inv_xi=-6/35, 1-2p=1/7, sig_h=-1/5, R_wing(inf)=14/9, R_1st(inf)=7/3
+  N=3: p=14/31, theta_h=23/62, inv_xi=-23/155, 1-2p=3/31, sig_h=-1/5, R_wing(inf)=52/27, R_1st(inf)=29/9
+  N=4: p=8/17, theta_h=11/34, inv_xi=-11/85, 1-2p=1/17, sig_h=-1/5, R_wing(inf)=8/3, R_1st(inf)=5
+  ODE N=4 check: theta_h=0.323529 (11/34=0.323529), inv_xi=-0.129412 (-11/85=-0.129412), max|R_ode-R_ex|=5.06e-13, max|slope_err|=3.00e-13  [PASS]
+    N=4 finite-L=  2.0: R_wing=1.0666, effective d ln(sig_0/h^0.8)/d ln L = -0.1118
+    N=4 finite-L=  5.0: R_wing=1.1505, effective d ln(sig_0/h^0.8)/d ln L = -0.1225
+    N=4 finite-L= 10.0: R_wing=1.2111, effective d ln(sig_0/h^0.8)/d ln L = -0.1293
+    N=4 finite-L=100.0: R_wing=1.3955, effective d ln(sig_0/h^0.8)/d ln L = -0.1464
+
+  Audit of Bernhardt & Fischer (2025) arXiv:2507.21680 Table 1 & Fig. 5:
+    T_c(mu_B=0) MF m_pi^(4/3) -> T_c^0 = 142.52 MeV (rms=0.089 MeV); O(4) -> 141.19 MeV
+    2-point chord (55,140):          (116.94, 471.88) MeV [paper quotes (117, 473)]
+    OLS linear in m_pi:              (117.51, 465.55) MeV
+    Unconstrained LO MF m_pi^(4/5):  (118.36, 439.83) MeV
+    Unconstrained NLO quadratic:     (114.57, 505.99) MeV [ill-conditioned: cond=30086]
+    Constrained MF (k2=0.0156):      (121.62±1.00, 436.9±10.4) MeV | c_perp=5.40, f_perp(140)=0.479
+    Constrained MF ellipse:          (120.85±1.31, 428.5±12.2) MeV
+    Constrained O(4) 2-loop RG:      (120.90±0.96, 444.4±9.9) MeV [Lam_m in 0.5..2.0 GeV: T in [120.62,121.06], mu in [442.8,447.3]]
+  Blind Extrapolation Validation on Direct DSE Wing [55,80,110,140] MeV (exact m_l=0: (125.02, 377.48)):
+    Linear in m_pi:          (118.90, 393.55) -> bias=(-6.12, +16.07) MeV
+    Unconstrained LO MF:     (118.92, 371.39) -> bias=(-6.10, -6.09) MeV
+    Constrained Wing (ours): (125.35, 374.87) -> bias=(+0.33, -2.61) MeV | exact DSE f_perp(140)=0.641
+
+[4] Pillar 3: Continuum (2+1)-Flavor QCD Conditional Bounds (HotQCD + FunQCD)
+  Deterministic exact geometric windows [mu_min, mu_max] & [T_min, T_max] at central CEP (110, 625) MeV:
+    HotQCD mu_S=0 (T0=132, k2=0.0150):
+      Parabola (k4=0): mu_tri in [181.1, 440.0], T_tri in [110.0, 128.3] MeV, (mu/T)_max=4.00
+      Ellipse (Eq.23): mu_tri in [175.8, 421.3], T_tri in [110.0, 128.4] MeV, (mu/T)_max=3.83
+    HotQCD n_S=0  (T0=132, k2=0.0134):
+      Parabola (k4=0): mu_tri in [208.0, 465.5], T_tri in [110.0, 127.6] MeV, (mu/T)_max=4.23
+      Ellipse (Eq.23): mu_tri in [200.6, 445.7], T_tri in [110.0, 127.8] MeV, (mu/T)_max=4.05
+    HotQCD mu_s=0 (T0=132, k2=0.0136):
+      Parabola (k4=0): mu_tri in [204.2, 462.1], T_tri in [110.0, 127.7] MeV, (mu/T)_max=4.20
+      Ellipse (Eq.23): mu_tri in [197.1, 442.4], T_tri in [110.0, 127.9] MeV, (mu/T)_max=4.02
+    FunQCD chiral (T0=142, k2=0.0150):
+      Parabola (k4=0): mu_tri in [328.9, 550.4], T_tri in [110.0, 130.6] MeV, (mu/T)_max=5.00
+      Ellipse (Eq.23): mu_tri in [300.2, 518.5], T_tri in [110.0, 132.1] MeV, (mu/T)_max=4.71
+  Deterministic MC propagation (N=50,000, seed=202606195, anti-correlated 2603.11135 Eq. (2) CEP, k4 in [0,0.0005], f_perp in [0.40,0.75]):
+    HotQCD continuum (mu_S=0, T0=132+3-6):
+      Hard upper bound mu_max:  med=401.8 MeV, 68%=[338.5, 450.8], 90%=[285.6, 480.3] | P(<473)=0.931
+      Convex lower bound mu_min: med=164.6 MeV, 68%=[111.1, 210.1] | (mu/T)_max=3.64 [P<4.5=0.953]
+      Wing-conditional (f_perp): T_tri=120.4 [116.9,123.6], mu_tri=289.4 [209.5,356.8] MeV, mu/T=2.39 [P<4.5=0.999]
+    HotQCD continuum (n_S=0,  T0=132+3-6):
+      Hard upper bound mu_max:  med=419.0 MeV, 68%=[353.9, 471.0], 90%=[299.4, 504.2] | P(<473)=0.850
+      Convex lower bound mu_min: med=184.5 MeV, 68%=[124.9, 236.0] | (mu/T)_max=3.80 [P<4.5=0.897]
+      Wing-conditional (f_perp): T_tri=119.7 [116.1,122.9], mu_tri=313.2 [228.9,384.7] MeV, mu/T=2.60 [P<4.5=0.995]
+    HotQCD continuum (mu_s=0, T0=132+3-6):
+      Hard upper bound mu_max:  med=417.2 MeV, 68%=[352.4, 468.3], 90%=[298.9, 500.4] | P(<473)=0.862
+      Convex lower bound mu_min: med=182.6 MeV, 68%=[123.6, 232.3] | (mu/T)_max=3.78 [P<4.5=0.904]
+      Wing-conditional (f_perp): T_tri=119.8 [116.2,123.0], mu_tri=310.6 [227.4,381.1] MeV, mu/T=2.57 [P<4.5=0.997]
+    FunQCD chiral    (mu_s=0, T0=141-147):
+      Hard upper bound mu_max:  med=535.8 MeV, 68%=[500.7, 578.5], 90%=[481.3, 605.7] | P(<473)=0.026
+      Convex lower bound mu_min: med=338.8 MeV, 68%=[295.0, 404.2] | (mu/T)_max=4.88 [P<4.5=0.187]
+      Wing-conditional (f_perp): T_tri=117.7 [112.8,122.4], mu_tri=479.6 [426.8,544.0] MeV, mu/T=4.08 [P<4.5=0.725]
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 60.6s
+==============================================================================

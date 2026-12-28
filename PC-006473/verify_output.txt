@@ -1,0 +1,144 @@
+==============================================================================
+BLOCK 1: Theorem 1 — Exact Evaluation & Audit of Yamada (2511.09621)
+==============================================================================
+[1A] Max error in exact shift identity i*S_g'[M-ib] = ln E(sigma) + i*S_cl(q1,-H^2 b^2;M): 6.366e-12
+[1B] Direct q0-Gaussian integral verified (<1e-10) outside disk |N+ib/2|<=b/2; divergence inside disk confirmed.
+
+[1C] Yamada benchmark H=1, q1=2 — Tunneling C_T=(0,inf) exact Airy vs quadrature:
+  sigma=0.30: Re ln|Psi_T|=  -6.647848 | contour rel_err=7.03e-14 | |rem/main|=3.36e-09 | real-axis rel_err=4.77e-13
+  sigma=0.20: Re ln|Psi_T|= -12.223731 | contour rel_err=4.17e-14 | |rem/main|=7.63e-19 | real-axis rel_err=1.77e-10
+  sigma=0.15: Re ln|Psi_T|= -18.152996 | contour rel_err=1.78e-14 | |rem/main|=2.60e-33
+  sigma=0.10: Re ln|Psi_T|= -26.939406 | contour rel_err=1.42e-14 | |rem/main|=3.74e-78
+  sigma=0.05: Re ln|Psi_T|= -36.100168 | contour rel_err=1.81e-14 | |rem/main|=0.00e+00
+  sigma=0.01: Re ln|Psi_T|= -39.998508 | contour rel_err=1.97e-14 | |rem/main|=0.00e+00
+
+[1D] Exact bilinear Airy identity I_below(q1,q0) = i*C_H*[Ai(z1)Bi(z0) + Bi(z1)Ai(z0)] at H=2.0:
+  (q1=0.40, q0=0.20): val=-3.3961649690i, exact=-3.3961649690i, rel_err=7.45e-15
+  (q1=0.30, q0=0.22): val=+3.9816485421i, exact=+3.9816485421i, rel_err=7.50e-15
+  (q1=0.35, q0=0.15): val=-2.3303451571i, exact=-2.3303451571i, rel_err=1.54e-15
+  (q1=0.25, q0=0.10): val=+111.9602149297i, exact=+111.9602149297i, rel_err=5.08e-15
+
+[1E] Yamada benchmark H=1, q1=2 — C_R (real line) and C_HH (lower passing):
+  sigma=0.20: C_R ln|Psi|= -12.13409 (err=5.82e-14) | C_HH ln|Psi|=+281.92729 (err=4.42e-14)
+  sigma=0.10: C_R ln|Psi|= -26.84976 (err=2.01e-14) | C_HH ln|Psi|= +62.71752 (err=1.76e-14)
+  sigma=0.05: C_R ln|Psi|= -36.01053 (err=2.61e-14) | C_HH ln|Psi|= +43.59963 (err=5.09e-15)
+  sigma=0.01: C_R ln|Psi|= -39.90887 (err=3.01e-14) | C_HH ln|Psi|= +39.05253 (err=2.43e-15)
+  sigma->0+ limits (H=1, q1=2):
+    Re ln|Psi_T(2;0+)|  = -40.1733243669  (saddle -4pi^2 = -39.4784176044)
+    Re ln|Psi_R(2;0+)|  = -40.0836813610  (real standing wave, TUNNELING suppressed!)
+    Re ln|Psi_HH(2;0+)| = +38.8766731015  (saddle +4pi^2 = +39.4784176044)
+    Bi/Ai contamination ratio Ai(z0)/Bi(z0) = 2.552253e-35
+    d_q1 ln Psi_HH(0;0+) = +0.250067 (analytic H^2/4 = +0.250000, vs HH +6pi^2 = +59.217626)
+
+==============================================================================
+BLOCK 2: Theorem 2 — Self-Adjoint Classification, Robin No-Go & Quantization Contrast
+==============================================================================
+[2A] Exact E=0, H=1.0 Robin self-adjoint extensions (exp(-4pi^2)=7.1572e-18):
+  Ai_q(0)/Ai(0) = +59.465052 (Gielen +6pi^2 = +59.217626)
+  Bi_q(0)/Bi(0) = -58.964918 (anti-HH -6pi^2 = -59.217626)
+  Neumann (eta=0)         : |G_+(q1,0)/F(z1)| = 2.5108e-17, C2/C1 = +2.5739e-35
+  Gielen HH (eta=+6pi^2)  : |G_+(q1,0)/F(z1)| = 1.2527e-17, C2/C1 = +5.3434e-38
+  Exact Ai (eta=Ai_q/Ai)  : |G_+(q1,0)/F(z1)| = 1.2501e-17, C2/C1 = -0.0000e+00
+  Anti-HH (eta=-6pi^2)    : |G_+(q1,0)/F(z1)| = 5.8584e-15, C2/C1 = -1.1986e-32
+  Exact Bi (eta=Bi_q/Bi)  : |G_+(q1,0)/F(z1)| = 4.8980e+17, C2/C1 = +inf
+[2B] Coulomb Frobenius check (E=1): at q=1e-7, u2'(q)=+895.252 (diverges as -6pi^2 E ln q), Gamma1(u2)=-9.110e-02, W[u2,u1]=1.0000000000.
+[2C] Conformal-time a-quantization (Im E = +0.5): BOTH independent solutions in L^2(1,inf) (limit-circle!):
+  ||psi_1||^2_[1,6]=2.0847e-01 (tail [3.5,6]=2.7086e-02), ||psi_2||^2_[1,6]=3.4737e-04 (tail [3.5,6]=4.7667e-05)
+
+==============================================================================
+BLOCK 3: Theorem 3 — Hydrogenic Coulomb Resonances & Vilenkin Cooling Threshold
+==============================================================================
+[3A] Exact Whittaker-digamma resonance locus theta_res(E) vs hyperu (q=1e-9):
+  E=0.001: theta_num=    -59.47429, theta_exact=    -59.47527, rel_err=1.64e-05
+  E=0.500: theta_num=   -173.00303, theta_exact=   -173.00243, rel_err=3.50e-06
+  E=1.000: theta_num=   -234.81725, theta_exact=   -234.81493, rel_err=9.91e-06
+  E=1.500: theta_num=   -121.51955, theta_exact=   -121.51554, rel_err=3.30e-05
+  E=1.900: theta_num=  +1692.49275, theta_exact=  +1692.51022, rel_err=1.03e-05
+  E=2.500: theta_num=  -1220.32255, theta_exact=  -1220.31789, rel_err=3.82e-06
+  E=3.000: theta_num=   -941.32435, theta_exact=   -941.31529, rel_err=9.63e-06
+
+[3B] Coulomb-Airy ODE Dirichlet m=1 resonance & barrier-erasure vs Stark expansion:
+  H=1.0: E_res^(1)(ODE)=1.973930 | 1st-ord=1.974670 | 2nd-ord=1.973975 (diff=-4.43e-05)
+         |W1R(E=0)|=1.8189e+16, |W1R(E_res)|=2.9183e+05 (enhancement 6.23e+10x!)
+  H=2.0: E_res^(1)(ODE)=1.883426 | 1st-ord=1.898679 | 2nd-ord=1.887557 (diff=-4.13e-03)
+         |W1R(E=0)|=2.5312e+03, |W1R(E_res)|=3.4214e-04 (enhancement 7.40e+06x!)
+         Over-barrier E=5.0 (E_crit=3.7011): |W1R(E=5)|=3.1274e-02
+
+[3C] Exact Vilenkin critical cooling thresholds beta_crit(H) (E_0 = 1/240 Casimir & E_0 = 0):
+  Universal over-the-barrier threshold beta_over = pi/sqrt(2) = 2.22144147
+  Verified dI_E/dE = -Delta_eta_E (err 6.12e-10), d^2I/dE^2 = +0.236299 > 0, Delta_eta(E_crit^-) = 2.221442.
+  H=2.00: E_crit=  3.701, I(E0)=   9.8447, beta_crit(dE=1)=3.256872 (asymp 3.2338), beta_crit(dE=2)=2.938462
+  H=1.00: E_crit= 14.804, I(E0)=  39.4506, beta_crit(dE=1)=3.926505 (asymp 3.9269), beta_crit(dE=2)=3.594937
+  H=0.50: E_crit= 59.218, I(E0)= 157.8830, beta_crit(dE=1)=4.610882 (asymp 4.6201), beta_crit(dE=2)=4.273577
+  H=0.20: E_crit=370.110, I(E0)= 986.9260, beta_crit(dE=1)=5.523761 (asymp 5.5363), beta_crit(dE=2)=5.183962
+
+==============================================================================
+BLOCK 4: Theorem 4 — Real-Lapse Hartle-Hawking, W_HH(E, H) & Species-Scale Bound
+==============================================================================
+[4A] Ray invariance (theta=-pi/6 vs -pi/3) at H=2, E=0: rel_diff=1.78e-14
+  Finite-R (theta=-pi/6) R= 1.0: Re[Ai]= +805.073107 (ratio to R=inf: 1.00424864)
+  Finite-R (theta=-pi/6) R= 2.0: Re[Ai]= +802.514560 (ratio to R=inf: 1.00105710)
+  Finite-R (theta=-pi/6) R= 5.0: Re[Ai]= +801.802526 (ratio to R=inf: 1.00016891)
+  Finite-R (theta=-pi/6) R=20.0: Re[Ai]= +801.675576 (ratio to R=inf: 1.00001055)
+
+[4B] Half-line Euclidean-momentum transforms (Ai vs Bi suppression as H -> 0):
+  H=2.00: Re(I_F)/e^(4pi^2/H^2) = +4.146478e-02, Im(I_F)/Re(I_F) = -0.024867
+  H=1.50: Re(I_F)/e^(4pi^2/H^2) = +5.023100e-02, Im(I_F)/Re(I_F) = -0.018504
+  H=1.00: Re(I_F)/e^(4pi^2/H^2) = +6.582123e-02, Im(I_F)/Re(I_F) = -0.012270
+  H=0.70: Re(I_F)/e^(4pi^2/H^2) = +8.348991e-02, Im(I_F)/Re(I_F) = -0.008571
+
+[4C] Exact non-perturbative complex-ray ODE vs W_HH(E, H) at H=2.0 (E=0 Airy diff=6.56e-05):
+  E= 0.000: W_HH=  +9.86960 | d_ODE= +0.00000 | d_WKB= +0.00000 | pref_shift=+0.0000
+  E= 0.004: W_HH=  +9.85716 | d_ODE= -0.00606 | d_WKB= -0.01245 | pref_shift=+0.0064
+  E= 1.000: W_HH=  +8.23454 | d_ODE= -1.39929 | d_WKB= -1.63506 | pref_shift=+0.2358
+  E= 2.000: W_HH=  +6.92387 | d_ODE= -2.67106 | d_WKB= -2.94573 | pref_shift=+0.2747
+  E= 3.701: W_HH=  +4.93480 | d_ODE= -4.63025 | d_WKB= -4.93480 | pref_shift=+0.3046
+  E= 5.000: W_HH=  +3.53439 | d_ODE= -6.02018 | d_WKB= -6.33521 | pref_shift=+0.3150
+  E= 8.000: W_HH=  +0.53842 | d_ODE= -9.00490 | d_WKB= -9.33119 | pref_shift=+0.3263
+  E=12.000: W_HH=  -3.12395 | d_ODE=-12.68757 | d_WKB=-12.99355 | pref_shift=+0.3060
+  E=15.000: W_HH=  -5.70309 | d_ODE=-15.34323 | d_WKB=-15.57270 | pref_shift=+0.2295
+
+[4D] Exact 3+1D Infinite-Mode Species-Scale Constants:
+  C_HH = 3.4288517812, c_S = 2.1284614782
+  H_SB(norm, N_eff=1) = 10.3806805588 * N_eff^(-1/2)
+  H_SB(amp,  N_eff=1) = 2.5951701397 * N_eff^(-1/2)
+  Small-E remainder [dW - (E/4)ln(96pi^2/(H^2 E))]/E at E=1e-5: 0.25000025 (exact 0.25)
+  Discrete S^3 Stefan-Boltzmann check at beta=0.05: beta^3 ln Z = 2.164643 vs pi^4/45 = 2.164646
+
+==============================================================================
+BLOCK 5: Theorem 5 — Non-Separable Massive Modes: Vilenkin Instability vs HH BD
+==============================================================================
+[5A] Vilenkin pair-assisted tunneling instability H-scaling (n=2, m=0.02, P=4):
+  H=2.50: |c1/c0|=4.89645e-05, exp(I0-I4)=5.53658e+02, ratio=8.8438e-08
+  H=2.00: |c1/c0|=1.79633e-04, exp(I0-I4)=1.93337e+04, ratio=9.2912e-09
+  H=1.70: |c1/c0|=4.76399e-04, exp(I0-I4)=6.68779e+04, ratio=7.1234e-09
+  H=1.50: |c1/c0|=8.43345e-04, exp(I0-I4)=1.05493e+05, ratio=7.9943e-09
+  H=1.30: |c1/c0|=1.60067e-03, exp(I0-I4)=1.78923e+05, ratio=8.9461e-09
+  H=1.15: |c1/c0|=2.73842e-03, exp(I0-I4)=2.82893e+05, ratio=9.6801e-09
+  Off-resonance H=2.0->1.15 growth: Casimir E0=1/240: 1.6988e-04->2.2508e-03 (13.2x); generic E0=0.37: 3.3718e-04->9.0480e-03 (26.8x)
+
+[5B] Head-to-head coupled-channel comparison at H=2.0, n=2, q_max=3.0 (P=6):
+  m=0.05: exact dS BD <chi^2>=0.24990 (P0=1.00000) | HH(vac)=0.24990 (P0=1.00000) | HH(gen)=0.25118 | Vilenkin=0.25053 (P0=1.00000)
+  m=0.20: exact dS BD <chi^2>=0.24847 (P0=0.99999) | HH(vac)=0.24847 (P0=0.99999) | HH(gen)=0.24975 | Vilenkin=0.25870 (P0=0.99968)
+  m=1.00: exact dS BD <chi^2>=0.21571 (P0=0.99632) | HH(vac)=0.21570 (P0=0.99632) | HH(gen)=0.21686 | Vilenkin=0.52610 (P0=0.80800)
+  m=2.00: exact dS BD <chi^2>=0.14911 (P0=0.98848) | HH(vac)=0.14907 (P0=0.98848) | HH(gen)=0.14897 | Vilenkin=0.63536 (P0=0.11688)
+  m=3.00: exact dS BD <chi^2>=0.09898 (P0=0.98978) | HH(vac)=0.09900 (P0=0.99004) | HH(gen)=0.09844 | Vilenkin=0.46490 (P0=0.04913)
+  H=1.5, m=3.0 Vilenkin collapse: P0=0.00430, P1=0.88679, <chi^2>=0.59332, unit_err=1.01e-11
+
+[5C] Fock-truncation convergence P=4,6,8 at H=2.0, n=2, m=3.0:
+  P=4: HH(vac) <chi^2>=0.100746 (P0=0.992272) | HH(gen) <chi^2>=0.100240 (P0=0.992507) | exact dS BD=0.098980 (0.989784)
+  P=6: HH(vac) <chi^2>=0.099001 (P0=0.990037) | HH(gen) <chi^2>=0.098439 (P0=0.990309) | exact dS BD=0.098980 (0.989784)
+  P=8: HH(vac) <chi^2>=0.098931 (P0=0.989809) | HH(gen) <chi^2>=0.098366 (P0=0.990084) | exact dS BD=0.098980 (0.989784)
+
+==============================================================================
+BLOCK 6: Theorem 6 — TT Tensor Mode Canonical Map & 1/q^2 Singularity Thresholds
+==============================================================================
+[6A] Exact canonical transformation for TT tensor modes verified: ||J^T Omega J - Omega|| = 2.55e-17, constraint identity < 1e-13.
+[6B] Covariant DeWitt Laplace-Beltrami 1/q^2 thresholds for S^3 TT tensor modes (n_max):
+  n_max=3: N_modes= 10, alpha(0)=   20.0 | limit-point k^2 <   0.6501 | oscillatory limit-circle k^2 >   0.6839
+  n_max=4: N_modes= 34, alpha(0)=  272.0 | limit-point k^2 <   9.1611 | oscillatory limit-circle k^2 >   9.1949
+  n_max=5: N_modes= 76, alpha(0)= 1406.0 | limit-point k^2 <  47.4605 | oscillatory limit-circle k^2 >  47.4943
+
+==============================================================================
+ALL 6 VERIFICATION BLOCKS PASSED! Total runtime: 28.70 s
+==============================================================================

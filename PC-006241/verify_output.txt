@@ -1,0 +1,78 @@
+==============================================================================
+SECTION 1 & 2: LINEAR SYMPLECTIC ISOMORPHISM & SHALLOW BV_infty^Box (n=2..5)
+==============================================================================
+
+[LORENTZIAN] Pairing ranks: amb=32, a=16, <I,a_tilde>=0.00e+00
+  Linear iso: nilp=8.88e-16, [d,h]-k^2=8.88e-16, e^L1(d+uh_#)e^-L1-(d+uh)=4.44e-16, h-sub/id=(0.0e+00,0.0e+00), cyc(d,h_#,f1,g1,h)=0.00e+00
+  n=2: sub=7.6e-17, id=1.5e-16, cyc(th)=5.6e-17, BV-cyc(b)=2.5e-16, [h,b]=9.9e-16, Depth0=8.5e-16 (|th|_a=0.64, |RHS|=0.97)
+  n=3: sub=8.7e-17, id=1.7e-16, cyc(th)=8.4e-17, BV-cyc(b)=5.7e-16, [h,b]=1.2e-15, Depth0=4.0e-15 (|th|_a=0.67, |RHS|=6.42)
+  n=4: sub=1.1e-16, id=1.6e-16, cyc(th)=1.1e-16, BV-cyc(b)=1.3e-15, [h,b]=8.7e-16, Depth0=1.0e-14 (|th|_a=0.94, |RHS|=10.55)
+  n=5: sub=2.4e-16, id=7.1e-16, cyc(th)=2.2e-16, BV-cyc(b)=5.0e-15, [h,b]=1.4e-14, Depth0=6.4e-14 (|th|_a=3.45, |RHS|=22.43)
+  Degree-1 sector: |theta_4(a^1^4)|=2.78e-17 (vanishes), |b_3(a^1^3)|=0.9502 (nonzero)
+  Depth -2 coherence N=3 (1, 1, 1): err(triple)=2.78e-17
+  Depth -2 coherence N=4 (1, 1, 2, 2): err(triple)=7.79e-17, err(pair,pair)=1.30e-16
+  Depth -2 coherence N=5 (1, 1, 1, 1, 2): err(triple)=2.88e-16, err(pair,pair)=6.07e-16
+  Depth -1 homotopy Poisson N=2 (1, 1): err=3.20e-16 (|term|=0.000)
+  Depth -1 homotopy Poisson N=3 (1, 1, 2): err=8.17e-16 (|term|=0.852)
+  Depth -1 homotopy Poisson N=4 (1, 1, 2, 2): err=9.66e-16 (|term|=2.255)
+  Depth -1 homotopy Poisson N=5 (1, 1, 1, 2, 2): err=6.89e-15 (|term|=26.652)
+
+[EUCLIDEAN] Pairing ranks: amb=32, a=16, <I,a_tilde>=0.00e+00
+  Linear iso: nilp=3.36e-16, [d,h]-k^2=8.91e-16, e^L1(d+uh_#)e^-L1-(d+uh)=4.97e-16, h-sub/id=(0.0e+00,0.0e+00), cyc(d,h_#,f1,g1,h)=0.00e+00
+  n=2: sub=9.9e-17, id=1.4e-16, cyc(th)=1.1e-16, BV-cyc(b)=5.0e-16, [h,b]=1.6e-15, Depth0=3.2e-15 (|th|_a=0.53, |RHS|=8.60)
+  n=3: sub=6.3e-17, id=1.5e-16, cyc(th)=6.2e-17, BV-cyc(b)=6.5e-16, [h,b]=4.4e-16, Depth0=7.7e-15 (|th|_a=0.70, |RHS|=5.02)
+  n=4: sub=1.8e-16, id=2.1e-16, cyc(th)=1.6e-16, BV-cyc(b)=1.6e-15, [h,b]=4.0e-15, Depth0=3.5e-14 (|th|_a=1.91, |RHS|=21.76)
+  n=5: sub=4.6e-16, id=8.5e-16, cyc(th)=1.2e-16, BV-cyc(b)=1.3e-15, [h,b]=1.8e-15, Depth0=4.3e-14 (|th|_a=4.41, |RHS|=17.83)
+  Degree-1 sector: |theta_4(a^1^4)|=3.88e-18 (vanishes), |b_3(a^1^3)|=0.4947 (nonzero)
+
+==============================================================================
+SECTION 3: CURVED-SPACE EXTENSION ON FUBINI-STUDY CP^2 (EXACT 3-JET ARITHMETIC)
+==============================================================================
+  CP^2 curvature at p0=[0.37, -0.52, 0.29, 0.44]: max|Riem|=1.9827, max|Ric|=2.9740
+  Parallel self-dual Kahler form: |nabla omega|=7.91e-16, |*omega - omega|=5.37e-14
+  Nilpotency & Laplacian: |d_#^2|=2.48e-16, |h_#^2|=1.83e-13, |h^2|=2.74e-13, |[d_#,h]-Box_HdR|=7.11e-15
+  Commutation & iso: |[Box_HdR,f1]|=2.78e-13, |[Box_HdR,g1]|=0.00e+00, |e^L1(d+uh_#)e^-L1-(d+uh)|=1.83e-14
+  Curved subalgebra/ideal preservation of h: sub=1.26e-14, ideal=4.89e-15
+
+==============================================================================
+SECTION 4: UNIVERSAL CONSTRUCTIVE GERSTENHABER COBAR CONTRACTION (r=1..4)
+==============================================================================
+  K_1 (m=2, dim=   4): u^2=0.0e+00, v^2=0.0e+00, uv+vu=0.0e+00 | g^2=0.0e+00, ug+gu-I=0.0e+00, vg+gv=0.0e+00
+  K_2 (m=3, dim=  24): u^2=0.0e+00, v^2=0.0e+00, uv+vu=0.0e+00 | g^2=9.2e-17, ug+gu-I=5.0e-16, vg+gv=3.9e-16
+  K_3 (m=4, dim= 192): u^2=0.0e+00, v^2=0.0e+00, uv+vu=0.0e+00 | g^2=1.8e-16, ug+gu-I=8.9e-16, vg+gv=6.7e-16
+  K_4 (m=5, dim=1920): u^2=0.0e+00, v^2=0.0e+00, uv+vu=0.0e+00 | g^2=3.5e-16, ug+gu-I=1.6e-15, vg+gv=2.5e-15
+  Binary projection check: |P(a_0 . a_1) - theta_2(x_0, x_1)| = 1.06e-16
+  Cobar quasi-iso m=2: d_A^2|_A0=1.44e-15, [d_A,h_A]-Box|_A0=7.79e-16, |P d_A - d P|=9.24e-16, |P h_A - h P|=1.61e-15
+  Cobar quasi-iso m=3: d_A^2|_A0=1.32e-15, [d_A,h_A]-Box|_A0=6.86e-16, |P d_A - d P|=4.40e-15, |P h_A - h P|=1.58e-14
+  Cobar quasi-iso m=4: d_A^2|_A0=3.01e-14, [d_A,h_A]-Box|_A0=8.40e-17, |P d_A - d P|=1.30e-13, |P h_A - h P|=2.82e-13
+
+==============================================================================
+SECTION 5: MANIFESTLY LOCAL BCJ NUMERATORS & 4D PURE YM AMPLITUDES (n=4,5,6)
+==============================================================================
+  Closed-form n=4 vs cobar: max |N_closed - N_cobar| = 6.87e-16
+  Closed-form 3-term n=5: c4_ids=(1.4e-16,1.7e-16), TypeA=1.3e-15, TypeB=1.5e-15, max_amp_err(24 perms)=1.92e-14
+
+  [n=4: 3 cubic trees, 1 Jacobi triplets, 6 color-ordered amps]
+    hels=(1, 1, 1, 1): vanishing sector |A_bcj|=4.51e-30, |A_std|=1.58e-15
+    hels=(-1, 1, 1, 1): vanishing sector |A_bcj|=3.36e-15, |A_std|=3.23e-15
+    hels=(-1, -1, 1, 1) ( 3 basis, 0.01s): rel_Jacobi=5.54e-15, err_vs_1stOrder=1.20e-13, err_vs_FeynYM(-i*2^((n-4)/2))=2.49e-13
+    hels=(-1, 1, -1, 1) ( 3 basis, 0.01s): rel_Jacobi=3.90e-16, err_vs_1stOrder=9.75e-16, err_vs_FeynYM(-i*2^((n-4)/2))=7.36e-16
+    hels=(1, 1, -1, -1) ( 3 basis, 0.01s): rel_Jacobi=5.53e-16, err_vs_1stOrder=1.03e-15, err_vs_FeynYM(-i*2^((n-4)/2))=7.39e-16
+    Gauge & Ward on (1, 1, -1, -1): gauge_err=6.35e-16, rel_Jacobi(ref2)=1.34e-16, Ward(eps_0=k_0)=5.55e-16
+
+  [n=5: 15 cubic trees, 10 Jacobi triplets, 24 color-ordered amps]
+    hels=(-1, -1, 1, 1, 1) (11 basis, 0.14s): rel_Jacobi=6.47e-16, err_vs_1stOrder=4.03e-14, err_vs_FeynYM(-i*2^((n-4)/2))=4.32e-14
+    hels=(-1, 1, -1, 1, 1) (11 basis, 0.11s): rel_Jacobi=4.25e-16, err_vs_1stOrder=2.38e-14, err_vs_FeynYM(-i*2^((n-4)/2))=3.77e-14
+    hels=(1, 1, -1, -1, -1) (11 basis, 0.11s): rel_Jacobi=8.10e-16, err_vs_1stOrder=9.30e-15, err_vs_FeynYM(-i*2^((n-4)/2))=8.18e-15
+    Gauge & Ward on (1, 1, -1, -1, -1): gauge_err=3.25e-14, rel_Jacobi(ref2)=7.00e-16, Ward(eps_0=k_0)=4.47e-15
+
+  [n=6: 105 cubic trees, 105 Jacobi triplets, 120 color-ordered amps]
+    hels=(-1, -1, 1, 1, 1, 1) (50 basis, 3.25s): rel_Jacobi=1.64e-15, err_vs_1stOrder=3.32e-13, err_vs_FeynYM(-i*2^((n-4)/2))=3.65e-13
+    hels=(1, 1, -1, -1, -1, -1) (50 basis, 2.78s): rel_Jacobi=2.33e-15, err_vs_1stOrder=5.81e-12, err_vs_FeynYM(-i*2^((n-4)/2))=6.00e-12
+    hels=(-1, -1, -1, 1, 1, 1) (50 basis, 2.85s): rel_Jacobi=2.23e-15, err_vs_1stOrder=2.19e-13, err_vs_FeynYM(-i*2^((n-4)/2))=2.15e-13
+    hels=(-1, 1, -1, 1, -1, 1) (50 basis, 2.42s): rel_Jacobi=1.83e-15, err_vs_1stOrder=1.63e-12, err_vs_FeynYM(-i*2^((n-4)/2))=1.76e-12
+    Gauge & Ward on (-1, 1, -1, 1, -1, 1): gauge_err=3.74e-14, rel_Jacobi(ref2)=2.70e-15, Ward(eps_0=k_0)=1.15e-14
+
+==============================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 42.84s (EXIT 0)
+==============================================================================

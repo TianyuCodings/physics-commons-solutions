@@ -1,0 +1,125 @@
+
+========================================================================
+1. BGV PAST-INCOMPLETENESS & FINITE AFFINE/PROPER LENGTHS
+========================================================================
+Closed radiation-dS (K=+1, H=1, eps=0.05) (a_f=100.0, gamma_f=2.0):
+  Null:     Delta_lambda = 1.00038520, int H dlam = 0.9902675101, H_av = 0.989886
+  Timelike: Delta_tau    = 0.54952408, int H dtau = 0.5436871182, H_av = 0.989378
+Toroidal Casimir-dS (K=0, H=1, eps=-1.0) (a_f=100.0, gamma_f=2.0):
+  Null:     Delta_lambda = 0.99400930, int H dlam = 0.9900000000, H_av = 0.995967
+  Timelike: Delta_tau    = 0.54584737, int H dtau = 0.5435326737, H_av = 0.995759
+Parabolic-shift isometry on dS_4 embedding verified to < 1e-13.
+
+========================================================================
+2. THEOREM 1: EXACT N=1 LAME TENSOR SOLUTIONS & COMPOSITE ACTION
+========================================================================
+Weierstrass p-equation & N=1 Lame Riccati identities verified across K={+1,0,-1} to < 1e-13.
+  Closed throat HH (Neumann lam0=0):
+    c_tot = -18.1881285945 -29.6920222831j | ODE rel_err = 4.49e-15 | Gaussian=True
+  Closed throat Tunneling (Neumann lam0=0):
+    c_tot = +18.1881285945 -29.6920222831j | ODE rel_err = 4.59e-15 | Gaussian=False
+  Closed throat HH (lam0=2.5):
+    c_tot = -18.1881300750 -29.6920218892j | ODE rel_err = 4.30e-15 | Gaussian=True
+  Closed throat Tunneling (lam0=50, conv real h0):
+    c_tot = +18.1881320462 -29.6920213647j | ODE rel_err = 4.60e-15 | Gaussian=False
+  Closed throat HH (Dirichlet):
+    c_tot = -18.1881318404 -29.6920214195j | ODE rel_err = 4.80e-15 | Gaussian=True
+  Toroidal Casimir HH (kappa=2 > 1):
+    c_tot = -2.4907846170 -9.2327849385j | ODE rel_err = 7.62e-15 | Gaussian=True
+  Toroidal Casimir Tunneling (kappa=2 > 1):
+    c_tot = +2.4907846170 -9.2327849385j | ODE rel_err = 7.62e-15 | Gaussian=False
+  Toroidal Casimir HH (kappa=0.5 < 1 band-gap):
+    c_tot = -1.3364881420 -8.8530966506j | ODE rel_err = 1.58e-14 | Gaussian=True
+  Toroidal Casimir Tunneling (kappa=0.5 < 1 band-gap):
+    c_tot = +1.3364881420 -8.8530966506j | ODE rel_err = 1.58e-14 | Gaussian=False
+All 9 composite Euclidean+Lorentzian cases verified (max rel_err = 1.58e-14).
+Open (K=-1, eps=-0.5, alpha_mode=5) Lamé Euclidean ODE verified: rel_err = 1.64e-14
+
+========================================================================
+3. THEOREMS 2 & 3: TUNNELING NO-GO, KSW ALLOWABILITY, & WORMHOLE THERMAL LAW
+========================================================================
+Closed throat (H=1, eps=0.05, n=3): kap_- = 2.981370, kap_+ = 2.683331, mu_3 = 8.445496, crit Re(lam0) = kap_-*coth(mu_3) = 2.981370
+Tunneling (eta=+1) complex-Gaussian scan (25 states): min Re(gamma_E) = 2.683331 > kap_+*coth(mu) = 2.683331 (100% inverse-Gaussian).
+Theorem 2 sharpness (delta=0, F(z)=exp(-0.5 z^2 - 0.25 z^4)): bilateral Laplace rel_err = 1.39e-09 [PASS]
+
+KSW analytic bound f(u)=2 arctan(2u)-3u: peak u_peak=0.2886751346, unique positive root u_*=0.563153895639 > 2/5 (f(2/5)=0.1494818844 > 0).
+KSW strict allowability verification (explicit closed-form curve, H=1, t_f=3.0):
+  K=+1, H^2*eps= 1.0e-08: max(KSW/pi) = 0.99999624 < 1, min(Re sqrt(g)) = 2.1918e-03 > 0
+  K=+1, H^2*eps= 1.0e-04: max(KSW/pi) = 0.99999624 < 1, min(Re sqrt(g)) = 2.1912e-03 > 0
+  K=+1, H^2*eps= 1.0e-02: max(KSW/pi) = 0.99999624 < 1, min(Re sqrt(g)) = 2.1279e-03 > 0
+  K=+1, H^2*eps= 5.0e-02: max(KSW/pi) = 0.99999623 < 1, min(Re sqrt(g)) = 1.8647e-03 > 0
+  K=+1, H^2*eps= 1.5e-01: max(KSW/pi) = 0.99999622 < 1, min(Re sqrt(g)) = 1.1333e-03 > 0
+  K=+1, H^2*eps= 2.5e-01: max(KSW/pi) = 0.99999583 < 1, min(Re sqrt(g)) = 5.7015e-05 > 0
+  K= 0, eps=-1.0    : max(KSW/pi) = 0.99999627 < 1, min(Re sqrt(g)) = 5.8916e-03 > 0
+
+Two-sided Euclidean radiation wormhole (eta=-1) thermal graviton occupation & entropy:
+  H^2*eps=1.0e-06: a_-/a_+=0.00100, Delta_zeta=8.294055, mu_3=24.535589, Nbar_3^WH=2.3841e-43 (asym 2.3842e-43), ratio_T/sc=4.0000, S_ent=2.3636e-41
+  H^2*eps=1.0e-04: a_-/a_+=0.01000, Delta_zeta=5.991789, mu_3=17.628720, Nbar_3^WH=2.3756e-31 (asym 2.3842e-31), ratio_T/sc=4.0012, S_ent=1.6989e-29
+  H^2*eps=1.0e-02: a_-/a_+=0.10102, Delta_zeta=3.704356, mu_3=10.762888, Nbar_3^WH=2.0089e-19 (asym 2.3842e-19), ratio_T/sc=4.0581, S_ent=8.8493e-18
+  H^2*eps=5.0e-02: a_-/a_+=0.23607, Delta_zeta=2.934685, mu_3=8.445496, Nbar_3^WH=2.1314e-15 (asym 3.7253e-15), ratio_T/sc=4.1964, S_ent=7.4135e-14
+  H^2*eps=1.5e-01: a_-/a_+=0.47450, Delta_zeta=2.439065, mu_3=6.945479, Nbar_3^WH=8.5994e-13 (asym 2.7157e-12), ratio_T/sc=4.4232, S_ent=2.4751e-11
+Two-sided wormhole Gaussian partial trace -> exact thermal density matrix verified to < 1e-14.
+
+========================================================================
+4. THEOREM 4: S^3 CASIMIR BACKREACTION, ELLIPTIC B_eps, & T^3 TENSOR SPECTRUM
+========================================================================
+Closed barrier action B_eps = 4 pi^2 q_+^(3/2) [(1+r^2) E(m) - 2 r^2 K(m)]:
+  H^2*eps=1.0e-08: B_eps=39.478411033194, rel_err=5.40e-16, c_0=1.00000013 (limit +1)
+  H^2*eps=1.0e-05: B_eps=39.473891732299, rel_err=0.00e+00, c_0=1.00004295 (limit +1)
+  H^2*eps=1.0e-03: B_eps=39.162109167072, rel_err=3.63e-16, c_0=1.00257109 (limit +1)
+  H^2*eps=5.0e-02: B_eps=29.371485108186, rel_err=1.21e-16, c_0=1.05865476 (limit +1)
+  H^2*eps=2.0e-01: B_eps=6.710802002036, rel_err=1.32e-16, c_0=1.15139603 (limit +1)
+  1-scalar S^3 Casimir subleading constant -(ln 2880 + 1)/240 = -0.037356 (matches Jalalzadeh 2612.15761 Eq. 67)
+
+Self-consistent 1-scalar S^3 Casimir backreaction (eps = 1/(1440 pi^2) M_Pl^-2 = l_P^2/(180 pi)):
+  H=1e-01: Delta_zeta=8.46981213, |B_1|<=4.3976e-08, mu_3=25.06286198, |r_3^T|<=1.7009e-22, K(a_-)=4.848e+09 M_Pl^4 (7.67e+06 l_P^-4)
+  H=1e-03: Delta_zeta=13.07497872, |B_1|<=4.3976e-12, mu_3=38.87836258, |r_3^T|<=1.7009e-34, K(a_-)=4.848e+09 M_Pl^4 (7.67e+06 l_P^-4)
+  H=1e-05: Delta_zeta=17.68014891, |B_1|<=4.3976e-16, mu_3=52.69387313, |r_3^T|<=1.7009e-46, K(a_-)=4.848e+09 M_Pl^4 (7.67e+06 l_P^-4)
+
+Macroscopic sub-Planckian closed throat (H = 1e-5 M_Pl):
+  eps=1e+02 M_Pl^-2 (H^2*eps=1.0e-08): Delta_zeta=10.596635, |B_1|<=6.250e-10, |r_3^T|<=4.883e-28, K(a_-)=2.40e-03 M_Pl^4
+  eps=1e+04 M_Pl^-2 (H^2*eps=1.0e-06): Delta_zeta=8.294055, |B_1|<=6.250e-08, |r_3^T|<=4.883e-22, K(a_-)=2.40e-07 M_Pl^4
+  eps=1e+06 M_Pl^-2 (H^2*eps=1.0e-04): Delta_zeta=5.991789, |B_1|<=6.246e-06, |r_3^T|<=4.874e-16, K(a_-)=2.40e-11 M_Pl^4
+
+Toroidal Casimir constants: F = 1.3110287771, A = 4.6010957436, 4F/pi = 1.6692536833
+Universal toroidal Casimir tensor spectrum P_T^tor(kappa) / P_T^BD(kappa) (eta=-1):
+  kappa= 0.05: P_T^tor / P_T^BD = 0.08336049
+  kappa= 0.10: P_T^tor / P_T^BD = 0.16611015
+  kappa= 0.30: P_T^tor / P_T^BD = 0.47941436
+  kappa= 0.50: P_T^tor / P_T^BD = 0.74133870
+  kappa= 0.80: P_T^tor / P_T^BD = 1.00136917
+  kappa= 0.99: P_T^tor / P_T^BD = 1.08483589
+  kappa= 1.01: P_T^tor / P_T^BD = 1.09049992
+  kappa= 1.20: P_T^tor / P_T^BD = 1.12069251
+  kappa= 1.50: P_T^tor / P_T^BD = 1.11051190
+  kappa= 2.00: P_T^tor / P_T^BD = 1.05158194
+  kappa= 3.00: P_T^tor / P_T^BD = 1.00578013
+  kappa= 5.00: P_T^tor / P_T^BD = 1.00080463
+Analytic band-gap edge value at kappa=1: P_T^tor(1)/P_T^BD(1) = 1.0877350204 (I_E(1)=0.9550494473, J_inf(1)=0.3559793299)
+Exact universal peak: kappa_* = 1.2811789138, max(P_T^tor/P_T^BD) = 1.1231253671
+
+Picard-Lefschetz thimble intersection numbers with R_+ for toroidal Casimir (H=1, C=3, q1=3):
+  Exact half-Euclidean action B_tor = (A/2)*(C^3/H^2)^(1/4) = 5.2441151086 (matches Re(iS) to < 1e-10)
+  Tunneling saddle   N_(+,+) = 1.099687+0.599070j, iS = -5.244115-6.890175j | R_+ crossings of K: [0.9409032193846516] (|n|=1)
+  No-Boundary saddle N_(+,-) = 1.099687-0.599070j, iS = +5.244115-6.890175j | R_+ crossings of K: [] (|n|=0); s=-1 saddles: |n|=0
+
+========================================================================
+5. THEOREM 5: LORENTZIAN BOUNCE MATCHING (GLOBAL COMPLETE SPACETIME)
+========================================================================
+  Closed bounce (K=+1, eps=0) n= 3: Phi=2*pi/2=3.141593, |beta|^2=1.5501e-05, P_T^inst/P_T^BD=1.00790526
+  Closed bounce (K=+1, eps=0) n= 4: Phi=3*pi/2=4.712389, |beta|^2=1.2401e-06, P_T^inst/P_T^BD=0.99777530
+  Closed bounce (K=+1, eps=0) n= 5: Phi=4*pi/2=6.283185, |beta|^2=1.8871e-07, P_T^inst/P_T^BD=1.00086919
+  Closed bounce (K=+1, eps=0) n=10: Phi=9*pi/2=14.137167, |beta|^2=6.5070e-10, P_T^inst/P_T^BD=0.99994898
+  Closed bounce (K=+1, H^2*eps=0.05) n= 3: Phi=3.326236, |beta|^2=1.0953e-05, P_T^inst/P_T^Lame=1.00619481
+  Closed bounce (K=+1, H^2*eps=0.05) n= 4: Phi=4.967074, |beta|^2=8.8325e-07, P_T^inst/P_T^Lame=0.99836076
+  Closed bounce (K=+1, H^2*eps=0.05) n= 5: Phi=6.606447, |beta|^2=1.3482e-07, P_T^inst/P_T^Lame=1.00058642
+  Toroidal bounce (K=0, kappa=1.42 > sqrt(2)): |beta|^2=1.1480e+00, P_T^inst/P_T^Lame=4.189908
+  Toroidal bounce (K=0, kappa=1.50 > sqrt(2)): |beta|^2=9.9501e-02, P_T^inst/P_T^Lame=1.266353
+  Toroidal bounce (K=0, kappa=2.00 > sqrt(2)): |beta|^2=2.0790e-03, P_T^inst/P_T^Lame=0.923695
+  Toroidal bounce (K=0, kappa=3.00 > sqrt(2)): |beta|^2=4.9601e-05, P_T^inst/P_T^Lame=1.005530
+  Toroidal bounce band-gap peak (0<kappa<1): kappa_b = 0.6759782515, max(tOm*J_inf) = 0.2725351704, exp(2*max) = 1.7247296970
+  Global bounce reflectionlessness (-t_f -> +t_f) verified by DOP853 ODE: rel_err = 1.54e-14
+
+========================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 0.79 s.
+========================================================================

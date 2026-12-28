@@ -1,0 +1,116 @@
+
+==============================================================================
+PART A: FIXED-x (x = 0) DISORDER & APICAL-OXYGEN SCALING (arXiv:2410.02007)
+==============================================================================
+[PASS] Fig. S1(c) OLS reproduces published dashed line: u = (0.1029 ± 0.0196) + (0.1540 ± 0.0231)*rho_res (r=0.8176, p_int=2.92e-05, p_slope=1.07e-06)
+[PASS] Conductance-space OLS (N=24): dSigma = (229.0 ± 48.4) S/cm + (0.0914 ± 0.0181)*sigma_min (r=0.7325, p_f_int=4.70e-05, p_dS=1.02e-04)
+
+  Model comparison [All 24 NdNiO2, N=24]:
+    M1_Kondo_fixed  : RSS=0.68343, AICc= -80.84, params=[0.07] ± [0.0157]
+    M2_Const_u      : RSS=0.15832, AICc=-115.94, params=[0.2153] ± [0.0169]
+    M3_2D_pure      : RSS=0.07233, AICc=-134.74, params=[0.3826] ± [0.0268]
+    M6_3D_pure      : RSS=0.12270, AICc=-122.05, params=[0.4696] ± [0.0507]
+    M4_f_plus_2D    : RSS=0.05316, AICc=-139.50, params=[0.08   0.2483] ± [0.0267 0.0478]
+    M5_Kondo_2D     : RSS=0.05379, AICc=-139.22, params=[0.0166 0.3263] ± [0.006  0.0289]
+    -> Nested F-test (M4 vs M3, f_int > 0): F=7.935, p=0.0100, Delta_AICc=+4.76
+
+  Model comparison [STO nonSC only, N=13]:
+    M1_Kondo_fixed  : RSS=0.35885, AICc= -41.47, params=[0.1128] ± [0.0285]
+    M2_Const_u      : RSS=0.07777, AICc= -61.35, params=[0.2404] ± [0.0223]
+    M3_2D_pure      : RSS=0.01331, AICc= -84.30, params=[0.386] ± [0.0202]
+    M6_3D_pure      : RSS=0.03773, AICc= -70.75, params=[0.4622] ± [0.0485]
+    M4_f_plus_2D    : RSS=0.00706, AICc= -89.07, params=[0.0718 0.2749] ± [0.0217 0.0353]
+    M5_Kondo_2D     : RSS=0.00618, AICc= -90.81, params=[0.0215 0.3277] ± [0.0059 0.0201]
+    -> Nested F-test (M4 vs M3, f_int > 0): F=9.731, p=0.0098, Delta_AICc=+4.77
+
+  Model comparison [STO all, N=20]:
+    M1_Kondo_fixed  : RSS=0.43780, AICc= -71.73, params=[0.0889] ± [0.0179]
+    M2_Const_u      : RSS=0.11338, AICc= -98.75, params=[0.211] ± [0.0173]
+    M3_2D_pure      : RSS=0.04708, AICc=-116.33, params=[0.356] ± [0.0246]
+    M6_3D_pure      : RSS=0.08682, AICc=-104.09, params=[0.4281] ± [0.0474]
+    M4_f_plus_2D    : RSS=0.03331, AICc=-120.45, params=[0.0777 0.2314] ± [0.0268 0.0456]
+    M5_Kondo_2D     : RSS=0.03169, AICc=-121.45, params=[0.0217 0.2912] ± [0.0073 0.0276]
+    -> Nested F-test (M4 vs M3, f_int > 0): F=7.442, p=0.0138, Delta_AICc=+4.13
+
+[PASS] M4 clean-limit + disorder decomposition (All 24): f_int = 0.0800 ± 0.0267, dSigma_dis = 248.3 ± 47.8 S/cm, dG_plane = (0.661 ± 0.127) e^2/(pi h), C_plane = 0.232 over ln(34.5/2)
+[PASS] STO nonSC OLS (N=13): u = (0.1065 ± 0.0139) + (0.1571 ± 0.0143)*rho_res (r=0.9576, p_int=9.70e-06)
+[PASS] Fig. S1(d) T_upturn: mean = 34.05 ± 9.00 K (caption: 34.5 ± 9.1 K), correlation with rho_res: r=0.277 (p=0.190, uncorrelated)
+[PASS] Fig. 3(e) XAS excess weight y vs rho_res (N=22): Spearman rho=+0.450 (p=0.0356); SC mean y=0.0692 vs nonSC 0.1536 (Mann-Whitney p=0.0193)
+[PASS] Fig. 6(a) progressive atomic-H reduction V-shape: u(15K): 1.57% (T0) -> 0.93% (+1.0m, min) -> 3.59% (+10.5m, 3.85x); u(10K): 4.23% -> 3.08% -> 7.17%; T_up: 20.2 -> 18.7 -> 24.1 K
+[PASS] Fixed x=0.075 LSAT vs STO (Lee Fig. 2e): f_int ≈ 0.239, dSigma_dis ≈ 83 S/cm
+
+==============================================================================
+PART B: UNDERDOPED MECHANISM DISCRIMINATION (Lee 2023 & Shao 2023)
+==============================================================================
+[PASS] Lee 2023 SI Table S2 algebraic audit (Eq. 3 residual = 2.71e-20):
+       True mu_e*n_e = 1/(c2*e) [c2=0.240 mOhm cm] = 2.60e+22 (Vs cm)^-1 = 1.292 cm^2/(Vs)/u.c.
+       (Published Eq. 5 mistakenly used c2=0.120 mOhm cm, getting 2x too high: 2.584 vs 2.58)
+       Table S2 dropped factor of 2 in d(mu_h^2)/dT -> wrote c1=c2*e*n_h instead of 2*c1=c2*e*n_h;
+       combined with using c2=0.120 instead of 0.240, the two factor-of-2 errors cancelled in Eq. 6: n_h = 0.194/u.c.
+       Dropped mu_h^0 constant forces: mu_e = 1/(2*c1) = 6.67 cm^2/(Vs), n_e = n_h = 0.194/u.c. (2.4-10x above ARPES/DFT 0.02-0.08/u.c.!)
+       Hard upper bound rho_xx <= c2 = 0.240 mOhm cm — VIOLATED by Fig. 3 rho(0.43 K) = 0.2658 mOhm cm (forces sigma_h < 0 below ~4 K)!
+
+[PASS] Lee 2023 x = 0.075 TWO-STAGE UPTURN DISCOVERY:
+       Total dSigma (40 K -> 0.43 K, 0 T) = 1492.6 S/cm (4.019 e^2/(pi h)/plane)
+       Stage 1 (8-40 K):  dSigma = 800.5 S/cm (53.6%), max|MR(14T)| = 0.84%,
+         d(sxy/B)/d(sxx) = +10.37 ± 1.24 cm^2/Vs (r=+0.973, p=1.11e-03), gamma_H = 4.05 ± 0.32
+       Stage 2 (0.4-8 K): dSigma = 692.1 S/cm (46.4%), MR(14T, 0.43K) = -5.94% (dSigma_MR = 237.8 S/cm = 15.9% of total, 34.4% of Stage 2),
+         d(sxy/B)/d(sxx) = -2.27 ± 0.24 cm^2/Vs (r=-0.978, p=7.21e-04), gamma_H = 1.67 ± 0.04
+[PASS] ARPES-consistent Stage 1 two-band inversion (sig_e=2500 S/cm): mu_h=10.37, mu_e=19.86 cm^2/Vs, n_e=0.039/u.c., d(n_h)(40->8K)=0.024/u.c.
+       Kondo Brillouin nonlinearity at 14 T (T_K=5.0K, T=2.0K): x_Z=1.34, deviation from linearity = 35.1%
+       Kondo Brillouin nonlinearity at 14 T (T_K=5.0K, T=0.43K): x_Z=1.73, deviation from linearity = 45.8%
+       Kondo Brillouin nonlinearity at 14 T (T_K=15.6K, T=0.43K): x_Z=0.59, deviation from linearity = 10.1%
+       Ordinary 2-band (omega_c*tau)^2 at 14 T (mu=10 cm^2/Vs): 0.0196% (linear to <0.02%!)
+
+[PASS] Cross-doping Stage 1 verification (Lee 2023 ED Figs. 2 & 4, T = 20-40 K):
+       x=0.050: d(sxy/B)/d(sxx) = +5.58 ± 1.44 cm^2/Vs (r=+0.968), gamma_H = 3.92 ± 0.57
+       x=0.075: d(sxy/B)/d(sxx) = +13.40 ± 1.10 cm^2/Vs (r=+0.997), gamma_H = 5.44 ± 0.42
+       x=0.100: d(sxy/B)/d(sxx) = +8.19 ± 3.25 cm^2/Vs (r=+0.929), gamma_H = 7.35 ± 2.36
+
+[PASS] Shao et al. (2023) [arXiv:2209.06400] quantitative audit (x = 0.12, t = 8.48 nm = 25.44 u.c.):
+       beta_film = 6.96 => beta_plane = 0.274 (<< 2), dSigma/dlnT = 101.2 S/cm
+       k_F*ell = 0.91 (< 1), L_T,par(15K) = 2.66 nm, L_T,perp = [0.40, 0.93] nm << t = 8.48 nm (decoupled slices!)
+       Anisotropic MR (10 K, 9 T): MR_perp=-0.95%, MR_par=-0.65% => orbital WL = -0.30% (31.6%), isotropic spin/Kondo = -0.65% (68.4%)
+       In-plane orbital flux suppression per plane (c/ell_B)^2 at 9 T (ell_B=8.55 nm) = 0.0015
+
+==============================================================================
+PART C: OVERDOPED COEXISTENCE QUANTIFICATION (x >= 0.25)
+==============================================================================
+[PASS] Zero-free-parameter 2D Zeeman-EEI analytic scaling (t=5.04 nm, A_avg=4.10e-5 mOhm cm K^-2):
+       Predicted T_upturn(14T)/rho_0 = [14.96, 17.27] K/(mOhm cm) for C_EEI,slab in [0.75, 1.00]
+       x=0.275: rho_0=0.08171, T_up(14T)=0.940 K, T_up/rho_0=11.50 K/(mOhm cm) => C_slab(14T)=0.471, C_plane(14T)=0.0314 e^2/(pi h)
+       x=0.300: rho_0=0.10380, T_up(14T)=1.395 K, T_up/rho_0=13.44 K/(mOhm cm) => C_slab(14T)=0.536, C_plane(14T)=0.0357 e^2/(pi h)
+       x=0.325: rho_0=0.23140, T_up(14T)=3.997 K, T_up/rho_0=17.27 K/(mOhm cm) => C_slab(14T)=1.052, C_plane(14T)=0.0702 e^2/(pi h)
+
+[PASS] Single-slab 2D dimensionality check (T = 2 K, k_F = 0.65 A^-1, v_F = 2e5 m/s):
+       x=0.275: k_F*ell=10.61, ell=1.63 nm, L_T,par(2K)=25.0 nm, L_T,perp=[3.75, 8.74] nm vs t=5.04 nm
+       x=0.300: k_F*ell= 8.36, ell=1.29 nm, L_T,par(2K)=22.2 nm, L_T,perp=[3.32, 7.75] nm vs t=5.04 nm
+       x=0.325: k_F*ell= 3.75, ell=0.58 nm, L_T,par(2K)=14.8 nm, L_T,perp=[2.23, 5.19] nm vs t=5.04 nm
+
+[PASS] Nyquist single-slab 2D HLN upper bound (B = 14 T, alpha = 1):
+       x=0.300 (1 K): HLN_max = 5.87 vs measured 14.68 e^2/(pi h) (2.50x excess => >= 60.0% of 14T MR MUST be magnetic/Kondo!)
+       x=0.300 (2 K): HLN_max = 5.18 vs measured 10.78 e^2/(pi h) (2.08x excess => >= 51.9% of 14T MR MUST be magnetic/Kondo!)
+       x=0.325 (2 K): HLN_max = 3.81 vs measured 3.86 e^2/(pi h)
+
+[PASS] Exact defect-proportional Kondo exclusion at 2 K: dSigma_MR(0.325)/dSigma_MR(0.300) = 0.358 < rho_0(0.300)/rho_0(0.325) = 0.449 => eta = dRho_mag(0.325)/dRho_mag(0.300) <= 1.78 < 2.23 (rules out dRho_mag propto rho_0!)
+
+[PASS] Overdoped coexistence fraction summary (x = 0.300 -> x = 0.325):
+       Fixed-moment upper mag (eta=1.00, w=1.00): dRho_mag30=2.28 uOhm cm, dG_WL30=2.11 e^2/(pi h)
+         x=0.300: f_mag=73.6%, f_WL=17.9%, f_EEI= 8.5%  (disorder=26.4%)
+         x=0.325 (Fix-A / Free-A): f_mag=30.0%/37.6%, f_WL=36.3%/45.5%, f_EEI=33.7%/16.9%  (disorder=70.0%/62.4%)
+       Nd 4f dilution + HLN   (eta=0.96, w=0.80): dRho_mag30=2.07 uOhm cm, dG_WL30=2.91 e^2/(pi h)
+         x=0.300: f_mag=66.8%, f_WL=24.8%, f_EEI= 8.5%  (disorder=33.2%)
+         x=0.325 (Fix-A / Free-A): f_mag=26.2%/32.9%, f_WL=40.1%/50.2%, f_EEI=33.7%/16.9%  (disorder=73.8%/67.1%)
+       Weakening Ni Kondo     (eta=0.70, w=0.85): dRho_mag30=1.97 uOhm cm, dG_WL30=3.30 e^2/(pi h)
+         x=0.300: f_mag=63.5%, f_WL=28.0%, f_EEI= 8.5%  (disorder=36.5%)
+         x=0.325 (Fix-A / Free-A): f_mag=18.1%/22.7%, f_WL=48.2%/60.4%, f_EEI=33.7%/16.9%  (disorder=81.9%/77.3%)
+       Near-Nyquist upper WL  (eta=0.20, w=0.80): dRho_mag30=1.65 uOhm cm, dG_WL30=4.50 e^2/(pi h)
+         x=0.300: f_mag=53.3%, f_WL=38.3%, f_EEI= 8.5%  (disorder=46.7%)
+         x=0.325 (Fix-A / Free-A): f_mag= 4.3%/ 5.4%, f_WL=61.9%/77.7%, f_EEI=33.7%/16.9%  (disorder=95.7%/94.6%)
+
+[PASS] T = 5.0 K, 14 T MR cross-check: |dRho_MR(0.300)|=1.14 uOhm cm vs |dRho_MR(0.325)|=0.49 uOhm cm (ratio=0.43 < 1)
+[PASS] High-disorder STO benchmark (Li 2020 x=0.25, rho~2.0 mOhm cm): k_F*ell=0.44 (<1), MR(10K,8T)=-0.60% => dG_slab=0.219 e^2/(pi h)
+
+==============================================================================
+ALL VERIFICATION CHECKS FOR PC-005466 PASSED (EXIT 0).
+==============================================================================

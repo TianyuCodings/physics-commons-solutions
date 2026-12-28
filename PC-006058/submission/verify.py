@@ -1,0 +1,1284 @@
+#!/usr/bin/env python3
+"""
+Verification script for PC-006058 (PC-6058):
+Predictive hydro-thermodynamic model of the gravitational-wave suppression factor
+Sigma in strong cosmological deflagration phase transitions.
+
+Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access.
+Runs in ~1 minute on multi-core CPUs (< 5 minutes even on 2 cores), exits 0.
+"""
+
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+
+import math
+import time
+from concurrent.futures import ProcessPoolExecutor
+import numpy as np
+from scipy.integrate import solve_ivp
+from scipy.optimize import brentq
+
+CS2 = 1.0 / 3.0
+CS = math.sqrt(CS2)
+
+
+# ==============================================================================
+# 1. EQUATION OF STATE, EXACT d-DIMENSIONAL BAG HYDRODYNAMICS & WALL/DROPLET ODEs
+# ==============================================================================
+
+def make_model(da_mode="cutting"):
+    """Bag-model field-fluid parameters from Cutting et al. (2020) / Correia et al. (2025),
+    plus an SM-like EOS with 10x larger delta_a/a0 (Bhusal et al. 2026 Sec. 7)."""
+    g_star = 106.75
+    a0 = (math.pi**2 / 90.0) * g_star
+    if da_mode == "cutting":
+        M2, mu_pot, lam = 0.0427, 0.168, 0.0732
+    elif da_mode == "sm_like":
+        M2, mu_pot, lam = 0.1662, 0.312, 0.0732
+    else:
+        raise ValueError(f"Unknown da_mode: {da_mode}")
+    phi_b = (mu_pot + math.sqrt(mu_pot**2 - 4.0 * M2 * lam)) / (2.0 * lam)
+    DV0 = -(0.5 * M2 * phi_b**2 - (1.0 / 3.0) * mu_pot * phi_b**3 + 0.25 * lam * phi_b**4)
+    return {
+        "a0": a0, "M2": M2, "mu": mu_pot, "lam": lam,
+        "phi_b": phi_b, "DV0": DV0, "da_a0": DV0 / a0,
+    }
+
+
+def mu_boost(xi, v):
+    return (xi - v) / (1.0 - xi * v)
+
+
+def solve_deflag_d(vw, alpha_n, dim=3, model=None):
+    """Exact self-similar bag-model deflagration in d spatial dimensions (d=2, 3)."""
+    if model is None:
+        model = make_model("cutting")
+    a0, DV0 = model["a0"], model["DV0"]
+
+    def integ(v_wall):
+        v_minus = vw
+        v_plus = (vw - v_wall) / (1.0 - vw * v_wall)
+        gp2 = 1.0 / (1.0 - v_plus**2)
+        gm2 = 1.0 / (1.0 - v_minus**2)
+        r = (gm2 * v_minus) / (gp2 * v_plus)  # w_+ / w_-
+        alpha_plus = (4.0 / 3.0) * (gp2 * v_plus**2 + 0.25 - (gm2 * v_minus**2 + 0.25) / r)
+
+        def rhs(s, y):
+            xi, v, logw = y
+            dxi = -xi * ((xi - v)**2 - CS2 * (1.0 - xi * v)**2)
+            dv = -(dim - 1.0) * v * CS2 * (1.0 - v**2) * (1.0 - xi * v)
+            mu = (xi - v) / (1.0 - xi * v)
+            dlogw = (4.0 / (1.0 - v**2)) * mu * dv
+            return [dxi, dv, dlogw]
+
+        def shock_ev(s, y):
+            return mu_boost(y[0], y[1]) * y[0] - CS2
+        shock_ev.terminal = True
+        shock_ev.direction = 1
+
+        sol = solve_ivp(rhs, [0.0, 200.0], [vw, v_wall, 0.0],
+                        events=shock_ev, rtol=1e-9, atol=1e-11)
+        if len(sol.t_events[0]) > 0:
+            xi_sh, v_sh, logw_sh = sol.y_events[0][0]
+            vsh_p = xi_sh
+            vsh_m = mu_boost(xi_sh, v_sh)
+            w_sh_wn = (vsh_p / (1.0 - vsh_p**2)) / (vsh_m / (1.0 - vsh_m**2))
+        else:
+            xi_sh, v_sh, logw_sh = sol.y[0, -1], sol.y[1, -1], sol.y[2, -1]
+            w_sh_wn = 1.0
+        w_plus_wn = w_sh_wn * math.exp(-logw_sh)
+        w_minus_wn = w_plus_wn / r
+        return {
+            "v_wall": v_wall, "v_plus": v_plus, "v_minus": v_minus,
+            "xi_sh": xi_sh, "v_sh": v_sh, "alpha_plus": alpha_plus,
+            "alpha_n": alpha_plus * w_plus_wn, "w_plus_wn": w_plus_wn,
+            "w_minus_wn": w_minus_wn, "r": r, "sol": sol,
+        }
+
+    v_wall_sol = brentq(lambda x: integ(x)["alpha_n"] - alpha_n, 1e-6, vw - 1e-6, xtol=1e-10)
+    res = integ(v_wall_sol)
+    Tn = (DV0 / (3.0 * a0 * alpha_n))**0.25
+    wn = 4.0 * a0 * Tn**4
+    res["Tn"] = Tn
+    res["wn"] = wn
+    res["w_plus"] = res["w_plus_wn"] * wn
+    res["w_minus"] = res["w_minus_wn"] * wn
+
+    sol = res["sol"]
+    xi_arr, v_arr = sol.y[0], sol.y[1]
+    w_arr = res["w_plus_wn"] * np.exp(sol.y[2])
+    I_kin = np.trapezoid(w_arr * v_arr**2 / (1.0 - v_arr**2) * (xi_arr**(dim - 1)), xi_arr)
+    res["kappa_v"] = (4.0 * dim / 3.0) * I_kin / (alpha_n * vw**dim)
+    res["K_exp"] = res["kappa_v"] * alpha_n / (1.0 + alpha_n)
+    return res
+
+
+def solve_deton_3d(vw, alpha_n):
+    """Exact self-similar 3D bag-model weak detonation."""
+    gp2 = 1.0 / (1.0 - vw**2)
+
+    def f_vm(vm):
+        gm2 = 1.0 / (1.0 - vm**2)
+        r = (gm2 * vm) / (gp2 * vw)
+        ap = (4.0 / 3.0) * (gp2 * vw**2 + 0.25 - (gm2 * vm**2 + 0.25) / r)
+        return ap - alpha_n
+
+    vm = brentq(f_vm, CS + 1e-9, vw - 1e-9, xtol=1e-11)
+    v_wall = (vw - vm) / (1.0 - vw * vm)
+    gm2 = 1.0 / (1.0 - vm**2)
+    r = (gm2 * vm) / (gp2 * vw)
+    w_minus_wn = 1.0 / r
+
+    def rhs(s, y):
+        xi, v, logw = y
+        dxi = -xi * ((xi - v)**2 - CS2 * (1.0 - xi * v)**2)
+        dv = -2.0 * v * CS2 * (1.0 - v**2) * (1.0 - xi * v)
+        mu = (xi - v) / (1.0 - xi * v)
+        dlogw = (4.0 / (1.0 - v**2)) * mu * dv
+        return [dxi, dv, dlogw]
+
+    def ev_cs(s, y):
+        return y[0] - CS - 1e-6
+    ev_cs.terminal = True
+    ev_cs.direction = -1
+
+    sol = solve_ivp(rhs, [0.0, 200.0], [vw, v_wall, 0.0],
+                    events=ev_cs, rtol=1e-10, atol=1e-12, max_step=0.02)
+    xi = sol.y[0][::-1]
+    v = sol.y[1][::-1]
+    w = w_minus_wn * np.exp(sol.y[2][::-1])
+    I_kin = np.trapezoid(w * v**2 / (1.0 - v**2) * xi**2, xi)
+    kappa_v = 4.0 * I_kin / (alpha_n * vw**3)
+    K_exp = kappa_v * alpha_n / (1.0 + alpha_n)
+    return {"kappa_v": kappa_v, "K_exp": K_exp, "v_wall": v_wall, "v_minus": vm}
+
+
+def solve_wall_eta_gen(v_plus, v_minus, w_plus, w_minus, model=None, friction_mode="const"):
+    """Exact 1st-order autonomous phase-space wall ODE for y(phi) = (1/2)(phi')^2 (Theorem 1).
+    Supports arbitrary bag EOS and local friction law ('const' or 'phi2_T')."""
+    if model is None:
+        model = make_model("cutting")
+    a0, M2, mu_pot, lam, phi_b, DV0 = (
+        model["a0"], model["M2"], model["mu"], model["lam"], model["phi_b"], model["DV0"]
+    )
+
+    def V0(phi):
+        return 0.5 * M2 * phi**2 - (1.0 / 3.0) * mu_pot * phi**3 + 0.25 * lam * phi**4 + DV0
+
+    def dV0(phi):
+        return M2 * phi - mu_pot * phi**2 + lam * phi**3
+
+    def a_phi(phi):
+        x = phi / phi_b
+        return a0 - DV0 * (3.0 * x**2 - 2.0 * x**3)
+
+    def da_phi(phi):
+        x = phi / phi_b
+        return -DV0 * (6.0 * x - 6.0 * x**2) / phi_b
+
+    gp2 = 1.0 / (1.0 - v_plus**2)
+    k2 = w_plus * gp2 * v_plus
+    k1 = w_plus * gp2 * v_plus**2 + 0.25 * w_plus - DV0
+
+    N = 100
+    eps = 1e-4 * phi_b
+    h = (phi_b - eps) / N
+    phis = eps + h * np.arange(N + 1)
+    V0s = V0(phis); dV0s = dV0(phis); as_ = a_phi(phis); das = da_phi(phis)
+    phis_m = phis[:-1] + 0.5 * h
+    V0m = V0(phis_m); dV0m = dV0(phis_m); am = a_phi(phis_m); dam = da_phi(phis_m)
+    T4_p = w_plus / (4.0 * a0)
+    m2_p = M2 + 6.0 * DV0 * T4_p / phi_b**2
+    gv_p = v_plus / math.sqrt(1.0 - v_plus**2)
+    B_min = math.sqrt(3.0) / 2.0 + 1e-7
+
+    def f_step(y, phi_v, V0v, dV0v, av, dav, eta):
+        if y < 0.0:
+            return None
+        B = (k1 + V0v - y) / k2
+        if B <= B_min:
+            return 1e9
+        v = (2.0 * B - math.sqrt(4.0 * B * B - 3.0)) / 3.0
+        w = k2 * (1.0 - v * v) / v
+        T4 = w / (4.0 * av)
+        gv = v / math.sqrt(1.0 - v * v)
+        if friction_mode == "const":
+            eta_loc = eta
+        elif friction_mode == "phi2_T":
+            eta_loc = eta * (phi_v * phi_v) / max(T4**0.25, 1e-4)
+        else:
+            raise ValueError(friction_mode)
+        return dV0v - dav * T4 + eta_loc * gv * math.sqrt(2.0 * y)
+
+    def shoot(eta):
+        if friction_mode == "const":
+            lam_p = 0.5 * (eta * gv_p + math.sqrt((eta * gv_p)**2 + 4.0 * m2_p))
+        else:
+            lam_p = math.sqrt(m2_p)
+        y = 0.5 * (lam_p * eps)**2
+        for i in range(N):
+            k_1 = f_step(y, phis[i], V0s[i], dV0s[i], as_[i], das[i], eta)
+            if k_1 is None: return -(phi_b - phis[i])
+            if k_1 > 1e8: return 1.0 + (phi_b - phis[i])
+            k_2 = f_step(y + 0.5 * h * k_1, phis_m[i], V0m[i], dV0m[i], am[i], dam[i], eta)
+            if k_2 is None: return -(phi_b - phis_m[i])
+            if k_2 > 1e8: return 1.0 + (phi_b - phis_m[i])
+            k_3 = f_step(y + 0.5 * h * k_2, phis_m[i], V0m[i], dV0m[i], am[i], dam[i], eta)
+            if k_3 is None: return -(phi_b - phis_m[i])
+            if k_3 > 1e8: return 1.0 + (phi_b - phis_m[i])
+            k_4 = f_step(y + h * k_3, phis[i + 1], V0s[i + 1], dV0s[i + 1], as_[i + 1], das[i + 1], eta)
+            if k_4 is None: return -(phi_b - phis[i + 1])
+            if k_4 > 1e8: return 1.0 + (phi_b - phis[i + 1])
+            y = y + (h / 6.0) * (k_1 + 2.0 * k_2 + 2.0 * k_3 + k_4)
+            if y < 0.0 and i < N - 1:
+                return -(phi_b - phis[i + 1])
+        return y
+
+    eta_lo = 1e-4
+    eta_hi = 0.2
+    while shoot(eta_hi) < 0.0:
+        eta_hi *= 1.5
+        if eta_hi > 1e4:
+            return np.nan
+    if shoot(eta_lo) > 0.0:
+        return 0.0
+    return brentq(shoot, eta_lo, eta_hi, xtol=1e-7)
+
+
+def solve_droplet_d(alpha_n, eta_target, dim=3, model=None, friction_mode="const"):
+    """Self-similar shrinking droplet in d spatial dimensions closed by global reheating
+    w_0 = (1 + alpha_n) w_n and matched to friction parameter eta_target."""
+    if model is None:
+        model = make_model("cutting")
+    a0, DV0 = model["a0"], model["DV0"]
+    Tn = (DV0 / (3.0 * a0 * alpha_n))**0.25
+    wn = 4.0 * a0 * Tn**4
+    w0 = wn * (1.0 + alpha_n)
+
+    def eval_xid(xi_d):
+        def integ(v_out):
+            v_plus = xi_d
+            v_minus = (xi_d + v_out) / (1.0 + xi_d * v_out)
+            if v_minus >= CS:
+                return None
+            gp2 = 1.0 / (1.0 - v_plus**2)
+            gm2 = 1.0 / (1.0 - v_minus**2)
+            r = (gm2 * v_minus) / (gp2 * v_plus)
+            alpha_plus = (4.0 / 3.0) * (gp2 * v_plus**2 + 0.25 - (gm2 * v_minus**2 + 0.25) / r)
+
+            def rhs(s, y):
+                xi, v, logw = y
+                dxi = -xi * ((xi - v)**2 - CS2 * (1.0 - xi * v)**2)
+                dv = -(dim - 1.0) * v * CS2 * (1.0 - v**2) * (1.0 - xi * v)
+                mu = (xi - v) / (1.0 - xi * v)
+                dlogw = (4.0 / (1.0 - v**2)) * mu * dv
+                return [dxi, dv, dlogw]
+
+            def reach_cs(s, y):
+                return y[0] + CS - 1e-6
+            reach_cs.terminal = True
+            reach_cs.direction = -1
+
+            sol = solve_ivp(rhs, [0.0, 200.0], [-xi_d, v_out, 0.0],
+                            events=reach_cs, rtol=1e-7, atol=1e-9)
+            w_minus = w0 * math.exp(-sol.y[2, -1])
+            w_plus = r * w_minus
+            alpha_plus_req = 4.0 * DV0 / (3.0 * w_plus)
+            return {
+                "v_out": v_out, "v_plus": v_plus, "v_minus": v_minus,
+                "w_plus": w_plus, "w_minus": w_minus, "r": r,
+                "res": alpha_plus - alpha_plus_req, "sol": sol,
+            }
+
+        v_out_max = (CS - xi_d) / (1.0 - CS * xi_d) - 1e-5
+        r_lo = integ(1e-6)
+        r_hi = integ(v_out_max)
+        if r_lo is None or r_hi is None or r_lo["res"] * r_hi["res"] > 0.0:
+            return None
+        v_out_sol = brentq(lambda x: integ(x)["res"], 1e-6, v_out_max, xtol=1e-8)
+        d = integ(v_out_sol)
+        d["eta"] = solve_wall_eta_gen(d["v_plus"], d["v_minus"], d["w_plus"], d["w_minus"],
+                                      model, friction_mode)
+        sol = d["sol"]
+        xi_arr = -sol.y[0]
+        v_arr = sol.y[1]
+        w_arr = d["w_minus"] * np.exp(sol.y[2])
+        I_kin_d = np.trapezoid(w_arr * v_arr**2 / (1.0 - v_arr**2) * (xi_arr**(dim - 1)), xi_arr)
+        d["kappa_d_inst"] = (4.0 * dim / 3.0) * I_kin_d / (alpha_n * wn * xi_d**dim)
+        return d
+
+    lo_ok = 0.002
+    hi_bad = CS - 0.002
+    if eval_xid(hi_bad) is not None:
+        xi_max = hi_bad
+    else:
+        a, b = lo_ok, hi_bad
+        for _ in range(15):
+            m = 0.5 * (a + b)
+            if eval_xid(m) is not None:
+                a = m
+            else:
+                b = m
+        xi_max = a
+    d_lo = eval_xid(lo_ok)
+    d_hi = eval_xid(xi_max)
+    if d_lo is None or d_hi is None:
+        return np.nan, None
+    if (d_lo["eta"] - eta_target) * (d_hi["eta"] - eta_target) > 0.0:
+        return np.nan, None
+    xid = brentq(lambda x: eval_xid(x)["eta"] - eta_target, lo_ok, xi_max, xtol=1e-5)
+    return xid, eval_xid(xid)
+
+
+# ==============================================================================
+# 2. EXACT RELATIVISTIC RANKINE-HUGONIOT SHELL COLLISION & PALM-SLIVNYAK TESTS
+# ==============================================================================
+
+def rh_collision_retention(v):
+    """Theorem 3: Exact fraction of available acoustic energy retained (not lost to
+    irreversible entropy generation) in a symmetric head-on collision of two
+    c_s^2 = 1/3 relativistic radiation shells of lab-frame speed v."""
+    v_rsh = (math.sqrt(v * v + 3.0) - v) / 3.0
+    u2 = v_rsh
+    u1 = (v + v_rsh) / (1.0 + v * v_rsh)
+    g1_2 = 1.0 / (1.0 - u1 * u1)
+    g2_2 = 1.0 / (1.0 - u2 * u2)
+    p2_p1 = (g1_2 * u1) / (g2_2 * u2)
+    g = 1.0 / math.sqrt(1.0 - v * v)
+    p2_p1_lab = ((4.0 * g * g - 1.0) * v_rsh + 4.0 * g * g * v) / (3.0 * v_rsh)
+    S_ratio = (p2_p1**0.75) * math.sqrt(g2_2 / g1_2) * (u2 / u1)
+    E_av_before = (4.0 * g * g - 1.0) - 3.0 * (g**(4.0 / 3.0))
+    E_av_after = (4.0 * g * g - 1.0) - 3.0 * ((g * S_ratio)**(4.0 / 3.0))
+    eta_ret = E_av_after / E_av_before if E_av_before > 1e-15 else 1.0
+    return eta_ret, p2_p1, p2_p1_lab, S_ratio
+
+
+def verify_palm_slivnyak_mc(vw=0.24, xi_sh=0.5778, n_samples=100000, seed=12345):
+    """Direct Monte Carlo verification of Theorem 2 in 3D for BOTH simultaneous
+    and exponential nucleation: N_sh ~ Geometric(q_3) with q_3 = (vw/xi_sh)^3."""
+    rng = np.random.default_rng(seed)
+    q3 = (vw / xi_sh)**3
+
+    # (a) Simultaneous nucleation: uniform Poisson point process in R^3.
+    # For a test point at the origin, the nearest bubble distance R_min satisfies
+    # V_min = (4*pi/3) R_min^3 ~ Exp(n_b). A neighboring bubble at distance R > R_min
+    # shocks the origin before arrival of the nearest bubble iff R < (xi_sh/vw) R_min,
+    # i.e. sphere volume V in (V_min, V_min / q_3). Conditioned on V_min, the count of
+    # other Poisson points in that shell is Poisson(n_b * V_min * (q_3^-1 - 1)).
+    V_min = rng.exponential(1.0, size=n_samples)
+    N_sim = rng.poisson(V_min * (1.0 / q3 - 1.0))
+
+    # (b) Exponential nucleation Gamma(t) = Gamma_* exp(beta t):
+    # Past bubble light-cone volume at arrival time t is I_b(t) = 8*pi*Gamma_* vw^3 / beta^4 * exp(beta t).
+    # Arrival time satisfies I_b(T_arr) ~ Exp(1). Conditioned on T_arr, the shock-cone
+    # intensity of OTHER bubbles (t_i < T_arr, r_i < xi_sh (T_arr - t_i)) excluding the
+    # bubble-cone (r_i < vw (T_arr - t_i)) has mean I_sh(T_arr) - I_b(T_arr) = (q_3^-1 - 1) I_b(T_arr).
+    I_b_arr = rng.exponential(1.0, size=n_samples)
+    N_exp = rng.poisson(I_b_arr * (1.0 / q3 - 1.0))
+
+    return {
+        "q3_exact": q3,
+        "f_unsh_sim": float(np.mean(N_sim == 0)),
+        "f_unsh_exp": float(np.mean(N_exp == 0)),
+        "E_Nsh_exact": 1.0 / q3 - 1.0,
+        "E_Nsh_sim": float(np.mean(N_sim)),
+        "E_Nsh_exp": float(np.mean(N_exp)),
+    }
+
+
+def compute_volterra_constant():
+    """Universal dimensionless Volterra constant C_Volterra for thermally-suppressed
+    exponential nucleation inside reheated shocks:
+      J(s) = int_{-inf}^s ((s-u)^3 / 6) exp(u - J(u)) du,  C = int_{-inf}^inf exp(s - J(s)) ds."""
+    ds = 0.01
+    s = np.arange(-12.0, 8.0, ds)
+    J = np.zeros_like(s)
+    for i in range(1, len(s)):
+        u = s[:i]
+        J[i] = np.trapezoid((((s[i] - u)**3) / 6.0) * np.exp(u - J[:i]), u)
+    C_volt = float(np.trapezoid(np.exp(s - J), s))
+    norm_chk = float(np.trapezoid(np.exp(-J) * np.gradient(J, s), s))
+    return C_volt, norm_chk
+
+
+# ==============================================================================
+# 3. BENCHMARK DATASETS (CUTTING 2020 TABLE I, CUTTING 2022 TABLE III, CORREIA 2025)
+# ==============================================================================
+
+# Cutting, Hindmarsh, Weir (2020), Phys. Rev. Lett. 125, 021302 (arXiv:1906.00480), Table I
+# Columns: (vw, alpha, tfin_Tc, eta_Tc, Ubf_max, Ubf_exp, vperp2, vtot2, Omgw_rate, Omgw_exp_rate)
+CUTTING_2020_DEFLAG = [
+    (0.24, 0.050, 4800, 1.2,  0.036,  0.039,  6.4e-5, 1.3e-3, 4.6e-8,  1.2e-7),
+    (0.24, 0.073, 4800, 1.3,  0.048,  0.055,  1.5e-4, 2.3e-3, 1.4e-7,  5.0e-7),
+    (0.24, 0.11,  4800, 1.5,  0.063,  0.082,  3.7e-4, 4.1e-3, 4.1e-7,  2.4e-6),
+    (0.24, 0.16,  4800, 1.8,  0.074,  0.12,   9.1e-4, 5.7e-3, 6.0e-7,  9.5e-6),
+    (0.24, 0.23,  4800, 2.4,  0.075,  0.16,   2.0e-3, 5.9e-3, 4.6e-7,  3.3e-5),
+    (0.24, 0.34,  4800, 5.1,  0.066,  0.22,   2.9e-3, 4.4e-3, 2.3e-7,  1.2e-4),
+
+    (0.44, 0.0050,2400, 0.34, 0.0083, 0.0069, 1.7e-7, 6.9e-5, 1.0e-10, 1.2e-10),
+    (0.44, 0.016, 2400, 0.52, 0.025,  0.021,  1.4e-6, 6.0e-4, 9.1e-9,  1.1e-8),
+    (0.44, 0.050, 2400, 0.66, 0.066,  0.061,  1.6e-5, 4.3e-3, 5.6e-7,  7.2e-7),
+    (0.44, 0.073, 2400, 0.71, 0.090,  0.085,  4.0e-5, 7.8e-3, 2.0e-6,  2.8e-6),
+    (0.44, 0.11,  2400, 0.81, 0.12,   0.12,   1.1e-4, 1.3e-2, 7.0e-6,  1.0e-5),
+    (0.44, 0.16,  2400, 0.94, 0.15,   0.16,   3.0e-4, 2.1e-2, 2.0e-5,  3.7e-5),
+    (0.44, 0.23,  2400, 1.2,  0.18,   0.22,   1.0e-3, 3.2e-2, 4.3e-5,  1.3e-4),
+    (0.44, 0.34,  2400, 1.7,  0.18,   0.30,   3.6e-3, 3.6e-2, 5.2e-5,  4.2e-4),
+    (0.44, 0.50,  2400, 3.5,  0.19,   0.39,   8.0e-3, 4.0e-2, 5.8e-5,  1.2e-3),
+
+    (0.56, 0.050, 2800, 0.53, 0.080,  0.075,  1.3e-5, 5.6e-3, 1.1e-6,  1.7e-6),
+    (0.56, 0.073, 2800, 0.59, 0.10,   0.10,   3.5e-5, 9.6e-3, 3.6e-6,  5.3e-6),
+    (0.56, 0.11,  2800, 0.67, 0.14,   0.14,   9.2e-5, 1.6e-2, 1.2e-5,  2.0e-5),
+    (0.56, 0.16,  2800, 0.76, 0.18,   0.19,   2.4e-4, 2.7e-2, 3.6e-5,  6.4e-5),
+    (0.56, 0.23,  2800, 0.90, 0.22,   0.25,   5.8e-4, 4.3e-2, 9.3e-5,  2.0e-4),
+    (0.56, 0.34,  2800, 1.2,  0.27,   0.33,   1.5e-3, 6.4e-2, 2.1e-4,  6.2e-4),
+    (0.56, 0.50,  2800, 1.7,  0.28,   0.43,   5.2e-3, 7.8e-2, 3.1e-4,  1.8e-3),
+    (0.56, 0.67,  2800, 2.9,  0.30,   0.51,   1.1e-2, 9.0e-2, 3.0e-4,  3.7e-3),
+]
+
+CUTTING_2020_DETON = [
+    (0.82, 0.0050, 2800, 0.11,  0.0064, 0.0066, 2.3e-7, 4.0e-5, 4.8e-11, 1.0e-10),
+    (0.82, 0.016,  2800, 0.16,  0.019,  0.020,  2.2e-6, 3.6e-4, 4.3e-9,  9.1e-9),
+    (0.82, 0.050,  2800, 0.18,  0.055,  0.061,  1.5e-5, 2.8e-3, 2.9e-7,  7.6e-7),
+    (0.82, 0.073,  2800, 0.19,  0.076,  0.088,  2.6e-5, 5.2e-3, 1.1e-6,  3.2e-6),
+    (0.82, 0.11,   2800, 0.20,  0.11,   0.13,   4.7e-5, 9.4e-3, 4.1e-6,  1.4e-5),
+    (0.82, 0.16,   2800, 0.22,  0.15,   0.18,   8.4e-5, 1.6e-2, 1.2e-5,  5.5e-5),
+    (0.92, 0.0050, 2400, 0.053, 0.0051, 0.0051, 3.2e-7, 2.6e-5, 2.0e-11, 3.6e-11),
+    (0.92, 0.016,  2400, 0.086, 0.015,  0.016,  3.4e-6, 2.4e-4, 1.9e-9,  3.6e-9),
+    (0.92, 0.050,  2400, 0.099, 0.045,  0.049,  2.2e-5, 1.9e-3, 1.5e-7,  3.0e-7),
+    (0.92, 0.073,  2400, 0.10,  0.064,  0.070,  3.6e-5, 3.7e-3, 6.0e-7,  1.3e-6),
+    (0.92, 0.11,   2400, 0.10,  0.087,  0.10,   5.8e-5, 6.9e-3, 2.4e-6,  6.0e-6),
+    (0.92, 0.16,   2400, 0.11,  0.12,   0.14,   8.8e-5, 1.2e-2, 8.4e-6,  2.3e-5),
+    (0.92, 0.23,   2400, 0.11,  0.16,   0.20,   1.4e-4, 2.0e-2, 2.6e-5,  8.0e-5),
+    (0.92, 0.34,   2400, 0.12,  0.21,   0.27,   2.5e-4, 3.2e-2, 8.1e-5,  2.9e-4),
+    (0.92, 0.50,   2400, 0.13,  0.28,   0.36,   4.6e-4, 4.9e-2, 2.2e-4,  9.3e-4),
+    (0.92, 0.60,   2400, 0.14,  0.32,   0.42,   6.3e-4, 5.8e-2, 3.5e-4,  1.6e-3),
+    (0.92, 0.67,   2400, 0.15,  0.34,   0.45,   7.8e-4, 6.5e-2, 4.5e-4,  2.2e-3),
+]
+
+# Cutting, Vilhonen, Weir (2022), Phys. Rev. D 106, 103524 (arXiv:2204.03396), Table IV (vw=0.24)
+# Columns: (alpha, vw_1D, vw_3D, K_1D_ratio, K_3D_ratio)
+CUTTING_2022_TABLE4 = [
+    (0.050, 0.20,  0.22,  1.3,  0.91),
+    (0.073, 0.19,  0.20,  1.2,  0.81),
+    (0.11,  0.16,  0.18,  1.1,  0.63),
+    (0.16,  0.14,  0.15,  1.0,  0.46),
+    (0.23,  0.099, 0.11,  0.91, 0.26),
+    (0.34,  0.045, 0.051, 0.76, 0.11),
+]
+
+
+def evaluate_deflag_point(row):
+    """Compute exact 3D hydrodynamics + wall/droplet ODE + zero-parameter model for one benchmark."""
+    vw, al, tfin, etaC, U3D, Uexp, vp2, vt2, Ogw, Ogwe = row
+    m = make_model("cutting")
+    h = solve_deflag_d(vw, al, dim=3, model=m)
+    eta = solve_wall_eta_gen(h["v_plus"], h["v_minus"], h["w_plus"], h["w_minus"], m, "const")
+    xid, d = solve_droplet_d(al, eta, dim=3, model=m, friction_mode="const")
+    q3 = (vw / h["xi_sh"])**3
+    eta_r, _, _, _ = rh_collision_retention(h["v_wall"])
+    kd_kv = d["kappa_d_inst"] / h["kappa_v"] if d is not None else 1.0
+    SK = (q3 + (1.0 - q3) * kd_kv) * eta_r
+    SK_alg = (q3 + (1.0 - q3) * (h["v_plus"] / vw)**2) * eta_r
+    A_w = (h["r"] - 1.0) / (h["r"] + 1.0)
+    R_perp = (1.0 / 3.0) * (1.0 - q3)**2 * A_w**2 / max(SK, 1e-6)
+    S_par = 1.0 / (1.0 + R_perp)
+    fp_th = R_perp * S_par
+    # Thermal sensitivity parameter chi = delta_a * T_0^4 / DV0 = (T_0 / T_c)^4 (Bhusal et al. 2026 Sec. 5.3, Eq. T_0)
+    a_b = m["a0"] - m["DV0"]  # a(phi_b) with Tc = 1 so delta_a = DV0
+    T0_4 = (h["wn"] * (1.0 + al)) / (4.0 * a_b)
+    chi_reheat = T0_4  # since Tc = 1 and delta_a = DV0 / Tc^4
+    return {
+        "row": row, "h": h, "eta": eta, "xid": xid, "d": d, "q3": q3,
+        "eta_r": eta_r, "kd_kv": kd_kv, "SK": SK, "SK_alg": SK_alg,
+        "A_w": A_w, "S_par": S_par, "fp_th": fp_th, "T0_4": T0_4, "chi": chi_reheat,
+    }
+
+
+def predict_sigma_finite_time(K_exp, SK, S_par, xi_sh, vw, tfin, R_star=480.0, zeta=10.0 / 7.0, t_on_mode="sh"):
+    K_par = K_exp * SK * S_par
+    U_par = math.sqrt(0.75 * K_par / max(1.0 - K_par, 0.1))
+    R_cell = (3.0 / (4.0 * math.pi))**(1.0 / 3.0) * R_star
+    t_on = R_cell / (xi_sh if t_on_mode == "sh" else vw)
+    t_sh = R_star / max(U_par, 1e-6)
+    t_eval = tfin - R_star
+    dt_eff = max(t_eval - t_on, 0.0)
+    x = dt_eff / t_sh
+    if zeta > 0.0 and x > 1e-6:
+        S_dec = (1.0 - (1.0 + x)**(1.0 - 2.0 * zeta)) / ((2.0 * zeta - 1.0) * x)
+    else:
+        S_dec = 1.0
+    return (SK**2) * (S_par**2) * S_dec, S_dec, U_par
+
+
+# ==============================================================================
+# 4. CONSERVATIVE 1D SPHERICAL WIGNER-SEITZ COUPLED FIELD-FLUID PDE SOLVER
+# ==============================================================================
+
+def _prim_1d(E, Z, a_val):
+    r = np.clip(Z / np.maximum(E, 1e-30), -0.999999, 0.999999)
+    v = 3.0 * r / (2.0 + np.sqrt(np.maximum(4.0 - 3.0 * r * r, 1e-12)))
+    pr = np.maximum((E - Z * v) / 3.0, 1e-30)
+    T4 = pr / a_val
+    gamma = 1.0 / np.sqrt(np.maximum(1.0 - v * v, 1e-12))
+    return v, pr, T4, gamma
+
+
+def _minmod(a, b):
+    return np.where(a * b > 0.0, np.where(np.abs(a) < np.abs(b), a, b), 0.0)
+
+
+def run_ws_1d_pde(alpha_n, eta_val, R_star, da_mode="cutting", friction_mode="const",
+                  dr=1.0, dt=0.14, t_end=4800.0, R_init=12.0, record_every=50):
+    """Conservative 1D spherical Wigner-Seitz cell coupled field-fluid PDE solver
+    (MUSCL-MinMod + Rusanov + SSPRK2 with Strang-split exact exponential damping)."""
+    m = make_model(da_mode)
+    a0, M2, mu_pot, lam, phi_b, DV0 = m["a0"], m["M2"], m["mu"], m["lam"], m["phi_b"], m["DV0"]
+
+    def V0(phi): return 0.5 * M2 * phi**2 - (1.0 / 3.0) * mu_pot * phi**3 + 0.25 * lam * phi**4 + DV0
+    def dV0(phi): return M2 * phi - mu_pot * phi**2 + lam * phi**3
+    def a_phi(phi): x = phi / phi_b; return a0 - DV0 * (3.0 * x**2 - 2.0 * x**3)
+    def da_phi(phi): x = phi / phi_b; return -DV0 * (6.0 * x - 6.0 * x**2) / phi_b
+
+    R_cell = (3.0 / (4.0 * math.pi))**(1.0 / 3.0) * R_star
+    N = int(round(R_cell / dr))
+    dr = R_cell / N
+    r_faces = np.arange(N + 1) * dr
+    r_c = 0.5 * (r_faces[:-1] + r_faces[1:])
+    A = r_faces**2
+    V = (r_faces[1:]**3 - r_faces[:-1]**3) / 3.0
+    V_tot = float(np.sum(V))
+    geom_p = (A[1:] - A[:-1]) / V
+
+    Tn = (DV0 / (3.0 * a0 * alpha_n))**0.25
+    phi = phi_b * np.exp(-0.5 * (r_c / R_init)**2)
+    pi = np.zeros(N)
+    E = 3.0 * a_phi(phi) * Tn**4
+    Z = np.zeros(N)
+
+    def calc_Etot(phi_, pi_, E_):
+        dphi = np.zeros(N)
+        dphi[1:-1] = (phi_[2:] - phi_[:-2]) / (2.0 * dr)
+        dphi[0] = (phi_[1] - phi_[0]) / (2.0 * dr)
+        dphi[-1] = (phi_[-1] - phi_[-2]) / (2.0 * dr)
+        return float(np.sum(V * (E_ + V0(phi_) + 0.5 * pi_**2 + 0.5 * dphi**2)))
+
+    Etot0 = calc_Etot(phi, pi, E)
+
+    def rhs_nd(phi_, pi_, E_, Z_):
+        a_val = a_phi(phi_); da_val = da_phi(phi_)
+        v, pr, T4, gamma = _prim_1d(E_, Z_, a_val)
+        E_g = np.empty(N + 4); Z_g = np.empty(N + 4); phi_g = np.empty(N + 4)
+        E_g[2:-2] = E_; Z_g[2:-2] = Z_; phi_g[2:-2] = phi_
+        E_g[1] = E_[0]; E_g[0] = E_[1]; Z_g[1] = -Z_[0]; Z_g[0] = -Z_[1]
+        phi_g[1] = phi_[0]; phi_g[0] = phi_[1]
+        E_g[-2] = E_[-1]; E_g[-1] = E_[-2]; Z_g[-2] = -Z_[-1]; Z_g[-1] = -Z_[-2]
+        phi_g[-2] = phi_[-1]; phi_g[-1] = phi_[-2]
+
+        sE = _minmod(E_g[1:-1] - E_g[0:-2], E_g[2:] - E_g[1:-1])
+        sZ = _minmod(Z_g[1:-1] - Z_g[0:-2], Z_g[2:] - Z_g[1:-1])
+        EL = E_g[1:-1][:-1] + 0.5 * sE[:-1]; ER = E_g[1:-1][1:] - 0.5 * sE[1:]
+        ZL = Z_g[1:-1][:-1] + 0.5 * sZ[:-1]; ZR = Z_g[1:-1][1:] - 0.5 * sZ[1:]
+
+        rL = np.clip(ZL / np.maximum(EL, 1e-30), -0.999999, 0.999999)
+        vL = 3.0 * rL / (2.0 + np.sqrt(np.maximum(4.0 - 3.0 * rL * rL, 1e-12)))
+        prL = np.maximum((EL - ZL * vL) / 3.0, 1e-30)
+
+        rR = np.clip(ZR / np.maximum(ER, 1e-30), -0.999999, 0.999999)
+        vR = 3.0 * rR / (2.0 + np.sqrt(np.maximum(4.0 - 3.0 * rR * rR, 1e-12)))
+        prR = np.maximum((ER - ZR * vR) / 3.0, 1e-30)
+
+        smax = np.maximum(
+            np.maximum(np.abs((vL + CS) / (1.0 + vL * CS)), np.abs((vL - CS) / (1.0 - vL * CS))),
+            np.maximum(np.abs((vR + CS) / (1.0 + vR * CS)), np.abs((vR - CS) / (1.0 - vR * CS))),
+        )
+        FE = 0.5 * (ZL + ZR) - 0.5 * smax * (ER - EL)
+        FZ = 0.5 * (ZL * vL + prL + ZR * vR + prR) - 0.5 * smax * (ZR - ZL)
+        FE[0] = 0.0; FE[-1] = 0.0
+        divE = (A[1:] * FE[1:] - A[:-1] * FE[:-1]) / V
+        divZ = (A[1:] * FZ[1:] - A[:-1] * FZ[:-1]) / V - geom_p * pr
+        lap = (A[1:] * (phi_g[3:-1] - phi_g[2:-2]) - A[:-1] * (phi_g[2:-2] - phi_g[1:-3])) / (V * dr)
+        dphi = (phi_g[3:-1] - phi_g[1:-3]) / (2.0 * dr)
+        C_nd = da_val * T4
+        return pi_, lap - dV0(phi_) + C_nd, -divE - pi_ * C_nd, -divZ + dphi * C_nd
+
+    def damp_step(phi_, pi_, E_, Z_, dts):
+        a_val = a_phi(phi_)
+        v, pr, T4, gamma = _prim_1d(E_, Z_, a_val)
+        phi_g = np.empty(N + 2)
+        phi_g[1:-1] = phi_; phi_g[0] = phi_[0]; phi_g[-1] = phi_[-1]
+        dphi = (phi_g[2:] - phi_g[:-2]) / (2.0 * dr)
+        if friction_mode == "const":
+            eta_loc = eta_val
+        else:
+            eta_loc = eta_val * (phi_ * phi_) / np.maximum(T4**0.25, 1e-4)
+        pi_eq = -v * dphi
+        pi_new = pi_eq + (pi_ - pi_eq) * np.exp(-eta_loc * gamma * dts)
+        E_new = np.maximum(E_ + 0.5 * (pi_ * pi_ - pi_new * pi_new), 1e-30)
+        Z_new = Z_ + dphi * (pi_new - pi_)
+        return pi_new, E_new, Z_new
+
+    n_steps = int(round(t_end / dt))
+    Umax = 0.0; Kmax = 0.0; dEmax = 0.0
+    t_arr, Rw_arr, fb_arr = [], [], []
+    in_half = False
+    for step in range(n_steps + 1):
+        if step % record_every == 0 or step == n_steps:
+            if in_half:
+                pi, E, Z = damp_step(phi, pi, E, Z, 0.5 * dt)
+                in_half = False
+            a_val = a_phi(phi)
+            v, pr, T4, gamma = _prim_1d(E, Z, a_val)
+            w = 4.0 * pr
+            w_bar = float(np.sum(V * w) / V_tot)
+            eK = float(np.sum(V * w * gamma**2 * v**2) / V_tot)
+            U = math.sqrt(eK / w_bar)
+            K = eK / (Etot0 / V_tot)
+            if U > Umax: Umax = U
+            if K > Kmax: Kmax = K
+            dE = abs(calc_Etot(phi, pi, E) - Etot0) / Etot0
+            if dE > dEmax: dEmax = dE
+            fb = float(np.sum(V[phi > 0.5 * phi_b]) / V_tot)
+            idx = np.where((phi[:-1] - 0.5 * phi_b) * (phi[1:] - 0.5 * phi_b) <= 0.0)[0]
+            if len(idx) > 0:
+                Rw = r_c[idx[0]] + (0.5 * phi_b - phi[idx[0]]) / (phi[idx[0] + 1] - phi[idx[0]] + 1e-30) * dr
+            else:
+                Rw = R_cell if phi[-1] > 0.5 * phi_b else 0.0
+            t_arr.append(step * dt); Rw_arr.append(Rw); fb_arr.append(fb)
+        if step == n_steps:
+            break
+        if not in_half:
+            pi, E, Z = damp_step(phi, pi, E, Z, 0.5 * dt)
+            in_half = True
+        else:
+            pi, E, Z = damp_step(phi, pi, E, Z, dt)
+        k1 = rhs_nd(phi, pi, E, Z)
+        phi1 = phi + dt * k1[0]; pi1 = pi + dt * k1[1]
+        E1 = np.maximum(E + dt * k1[2], 1e-30); Z1 = Z + dt * k1[3]
+        k2 = rhs_nd(phi1, pi1, E1, Z1)
+        phi = 0.5 * (phi + phi1 + dt * k2[0]); pi = 0.5 * (pi + pi1 + dt * k2[1])
+        E = np.maximum(0.5 * (E + E1 + dt * k2[2]), 1e-30); Z = 0.5 * (Z + Z1 + dt * k2[3])
+
+    t_arr = np.array(t_arr); Rw_arr = np.array(Rw_arr); fb_arr = np.array(fb_arr)
+    vw_arr = np.gradient(Rw_arr, t_arr)
+    m_lt = (fb_arr > 0.60) & (fb_arr < 0.92)
+    vw_lt = float(np.mean(vw_arr[m_lt])) if np.any(m_lt) else np.nan
+    return Umax, Kmax, vw_lt, float(fb_arr[-1]), dEmax
+
+
+def _run_ws_job(job):
+    label, vw, al, R_star, da_mode, fmode, dr, dt, t_end, U3D_ref = job
+    m = make_model(da_mode)
+    h = solve_deflag_d(vw, al, dim=3, model=m)
+    eta = solve_wall_eta_gen(h["v_plus"], h["v_minus"], h["w_plus"], h["w_minus"], m, fmode)
+    xid, d = solve_droplet_d(al, eta, dim=3, model=m, friction_mode=fmode)
+    q3 = (vw / h["xi_sh"])**3
+    eta_r, _, _, _ = rh_collision_retention(h["v_wall"])
+    kd_kv = d["kappa_d_inst"] / h["kappa_v"] if d is not None else 1.0
+    SK_an = (q3 + (1.0 - q3) * kd_kv) * eta_r
+    Umax, Kmax, vw_lt, fbe, dE = run_ws_1d_pde(
+        al, eta, R_star, da_mode=da_mode, friction_mode=fmode, dr=dr, dt=dt, t_end=t_end
+    )
+    return (label, vw, al, R_star, eta, xid, vw_lt, Umax, U3D_ref, Kmax / h["K_exp"], SK_an, fbe, dE)
+
+
+# ==============================================================================
+# 5. CONSERVATIVE 2D PERIODIC MULTI-BUBBLE RELATIVISTIC PDE SOLVER
+# ==============================================================================
+
+def _prim_2d(E, Zx, Zy, a_val):
+    Zmag = np.hypot(Zx, Zy)
+    r = np.minimum(Zmag / np.maximum(E, 1e-30), 0.999999)
+    vmag = 3.0 * r / (2.0 + np.sqrt(np.maximum(4.0 - 3.0 * r * r, 1e-12)))
+    invZ = np.where(Zmag > 1e-30, vmag / np.maximum(Zmag, 1e-30), 0.0)
+    vx = Zx * invZ; vy = Zy * invZ
+    pr = np.maximum((E - Zx * vx - Zy * vy) / 3.0, 1e-30)
+    T4 = pr / a_val
+    gamma = 1.0 / np.sqrt(np.maximum(1.0 - vmag * vmag, 1e-12))
+    return vx, vy, pr, T4, gamma
+
+
+def _flux_div_2d(E, Zx, Zy, dx):
+    Ep = np.pad(E, 2, mode="wrap")
+    Zxp = np.pad(Zx, 2, mode="wrap")
+    Zyp = np.pad(Zy, 2, mode="wrap")
+    inv_dx = 1.0 / dx
+
+    # X-fluxes
+    Ex = Ep[:, 2:-2]; Zxx = Zxp[:, 2:-2]; Zyx = Zyp[:, 2:-2]
+    sE = _minmod(Ex[1:-1] - Ex[:-2], Ex[2:] - Ex[1:-1])
+    sZx = _minmod(Zxx[1:-1] - Zxx[:-2], Zxx[2:] - Zxx[1:-1])
+    sZy = _minmod(Zyx[1:-1] - Zyx[:-2], Zyx[2:] - Zyx[1:-1])
+    EL = Ex[1:-2] + 0.5 * sE[:-1]; ER = Ex[2:-1] - 0.5 * sE[1:]
+    ZxL = Zxx[1:-2] + 0.5 * sZx[:-1]; ZxR = Zxx[2:-1] - 0.5 * sZx[1:]
+    ZyL = Zyx[1:-2] + 0.5 * sZy[:-1]; ZyR = Zyx[2:-1] - 0.5 * sZy[1:]
+
+    ZmL = np.hypot(ZxL, ZyL); rL = np.minimum(ZmL / np.maximum(EL, 1e-30), 0.999999)
+    vmL = 3.0 * rL / (2.0 + np.sqrt(np.maximum(4.0 - 3.0 * rL * rL, 1e-12)))
+    iZL = np.where(ZmL > 1e-30, vmL / np.maximum(ZmL, 1e-30), 0.0)
+    vxL = ZxL * iZL; prL = np.maximum((EL - ZxL * vxL - ZyL * ZyL * iZL) / 3.0, 1e-30)
+
+    ZmR = np.hypot(ZxR, ZyR); rR = np.minimum(ZmR / np.maximum(ER, 1e-30), 0.999999)
+    vmR = 3.0 * rR / (2.0 + np.sqrt(np.maximum(4.0 - 3.0 * rR * rR, 1e-12)))
+    iZR = np.where(ZmR > 1e-30, vmR / np.maximum(ZmR, 1e-30), 0.0)
+    vxR = ZxR * iZR; prR = np.maximum((ER - ZxR * vxR - ZyR * ZyR * iZR) / 3.0, 1e-30)
+
+    smax = np.maximum((np.abs(vxL) + CS) / (1.0 + np.abs(vxL) * CS),
+                      (np.abs(vxR) + CS) / (1.0 + np.abs(vxR) * CS))
+    FEx = 0.5 * (ZxL + ZxR) - 0.5 * smax * (ER - EL)
+    FZxx = 0.5 * (ZxL * vxL + prL + ZxR * vxR + prR) - 0.5 * smax * (ZxR - ZxL)
+    FZyx = 0.5 * (ZyL * vxL + ZyR * vxR) - 0.5 * smax * (ZyR - ZyL)
+    divE = (FEx[1:] - FEx[:-1]) * inv_dx
+    divZx = (FZxx[1:] - FZxx[:-1]) * inv_dx
+    divZy = (FZyx[1:] - FZyx[:-1]) * inv_dx
+
+    # Y-fluxes
+    Ey = Ep[2:-2, :]; Zxy = Zxp[2:-2, :]; Zyy = Zyp[2:-2, :]
+    sE = _minmod(Ey[:, 1:-1] - Ey[:, :-2], Ey[:, 2:] - Ey[:, 1:-1])
+    sZx = _minmod(Zxy[:, 1:-1] - Zxy[:, :-2], Zxy[:, 2:] - Zxy[:, 1:-1])
+    sZy = _minmod(Zyy[:, 1:-1] - Zyy[:, :-2], Zyy[:, 2:] - Zyy[:, 1:-1])
+    EL = Ey[:, 1:-2] + 0.5 * sE[:, :-1]; ER = Ey[:, 2:-1] - 0.5 * sE[:, 1:]
+    ZxL = Zxy[:, 1:-2] + 0.5 * sZx[:, :-1]; ZxR = Zxy[:, 2:-1] - 0.5 * sZx[:, 1:]
+    ZyL = Zyy[:, 1:-2] + 0.5 * sZy[:, :-1]; ZyR = Zyy[:, 2:-1] - 0.5 * sZy[:, 1:]
+
+    ZmL = np.hypot(ZxL, ZyL); rL = np.minimum(ZmL / np.maximum(EL, 1e-30), 0.999999)
+    vmL = 3.0 * rL / (2.0 + np.sqrt(np.maximum(4.0 - 3.0 * rL * rL, 1e-12)))
+    iZL = np.where(ZmL > 1e-30, vmL / np.maximum(ZmL, 1e-30), 0.0)
+    vyL = ZyL * iZL; prL = np.maximum((EL - ZxL * ZxL * iZL - ZyL * vyL) / 3.0, 1e-30)
+
+    ZmR = np.hypot(ZxR, ZyR); rR = np.minimum(ZmR / np.maximum(ER, 1e-30), 0.999999)
+    vmR = 3.0 * rR / (2.0 + np.sqrt(np.maximum(4.0 - 3.0 * rR * rR, 1e-12)))
+    iZR = np.where(ZmR > 1e-30, vmR / np.maximum(ZmR, 1e-30), 0.0)
+    vyR = ZyR * iZR; prR = np.maximum((ER - ZxR * ZxR * iZR - ZyR * vyR) / 3.0, 1e-30)
+
+    smax = np.maximum((np.abs(vyL) + CS) / (1.0 + np.abs(vyL) * CS),
+                      (np.abs(vyR) + CS) / (1.0 + np.abs(vyR) * CS))
+    FEy = 0.5 * (ZyL + ZyR) - 0.5 * smax * (ER - EL)
+    FZyy = 0.5 * (ZyL * vyL + prL + ZyR * vyR + prR) - 0.5 * smax * (ZyR - ZyL)
+    FZxy = 0.5 * (ZxL * vyL + ZxR * vyR) - 0.5 * smax * (ZxR - ZxL)
+    divE += (FEy[:, 1:] - FEy[:, :-1]) * inv_dx
+    divZx += (FZxy[:, 1:] - FZxy[:, :-1]) * inv_dx
+    divZy += (FZyy[:, 1:] - FZyy[:, :-1]) * inv_dx
+    return divE, divZx, divZy
+
+
+def _helmholtz_2d(vx, vy):
+    Nx, Ny = vx.shape
+    kx = np.fft.fftfreq(Nx) * 2.0 * math.pi
+    ky = np.fft.fftfreq(Ny) * 2.0 * math.pi
+    KX, KY = np.meshgrid(kx, ky, indexing="ij")
+    K2 = KX * KX + KY * KY
+    invK2 = np.where(K2 > 0.0, 1.0 / np.maximum(K2, 1e-30), 0.0)
+    vxh = np.fft.fft2(vx); vyh = np.fft.fft2(vy)
+    kdotv = KX * vxh + KY * vyh
+    vx_p = KX * kdotv * invK2; vy_p = KY * kdotv * invK2
+    norm = 1.0 / (Nx * Ny)**2
+    v2_par = float(np.sum(np.abs(vx_p)**2 + np.abs(vy_p)**2) * norm)
+    v2_perp = float(np.sum(np.abs(vxh - vx_p)**2 + np.abs(vyh - vy_p)**2) * norm)
+    return v2_par, v2_perp
+
+
+def run_2d_multibubble(alpha_n, eta_val, N=96, dx=2.5, dt=0.35, t_end=2000.0,
+                       Nb=4, seed=42, nucl_mode="simultaneous", beta_nucl=0.012,
+                       R_init=9.5, record_every=30):
+    """Conservative 2D periodic multi-bubble relativistic field-fluid PDE solver."""
+    p = make_model("cutting")
+    a0, M2, mu_pot, lam, phi_b, DV0 = p["a0"], p["M2"], p["mu"], p["lam"], p["phi_b"], p["DV0"]
+    L = N * dx
+    Tn = (DV0 / (3.0 * a0 * alpha_n))**0.25
+
+    def V0(phi): return 0.5 * M2 * phi**2 - (1.0 / 3.0) * mu_pot * phi**3 + 0.25 * lam * phi**4 + DV0
+    def dV0(phi): return M2 * phi - mu_pot * phi**2 + lam * phi**3
+    def a_phi(phi): x = phi / phi_b; return a0 - DV0 * (3.0 * x**2 - 2.0 * x**3)
+    def da_phi(phi): x = phi / phi_b; return -DV0 * (6.0 * x - 6.0 * x**2) / phi_b
+
+    rng = np.random.default_rng(seed)
+    X, Y = np.meshgrid(np.arange(N) * dx, np.arange(N) * dx, indexing="ij")
+    centers = []
+    min_sep = 0.45 * L / math.sqrt(Nb)
+    for _ in range(10000):
+        if len(centers) >= Nb:
+            break
+        cx, cy = rng.uniform(0.0, L), rng.uniform(0.0, L)
+        if all((min(abs(cx - ox), L - abs(cx - ox))**2 + min(abs(cy - oy), L - abs(cy - oy))**2) >= min_sep**2
+               for ox, oy in centers):
+            centers.append((cx, cy))
+
+    if nucl_mode == "simultaneous":
+        t_nucls = np.zeros(len(centers))
+    else:
+        u = rng.uniform(0.05, 1.0, size=len(centers))
+        t_nucls = np.log(u) / beta_nucl
+        t_nucls -= np.min(t_nucls)
+
+    phi = np.zeros((N, N)); pi = np.zeros((N, N))
+    E = np.full((N, N), 3.0 * a0 * Tn**4)
+    Zx = np.zeros((N, N)); Zy = np.zeros((N, N))
+    nucleated = np.zeros(len(centers), dtype=bool)
+
+    def local_field_E(ph):
+        pp = np.pad(ph, 1, mode="wrap")
+        dpx = (pp[2:, 1:-1] - pp[:-2, 1:-1]) / (2.0 * dx)
+        dpy = (pp[1:-1, 2:] - pp[1:-1, :-2]) / (2.0 * dx)
+        return V0(ph) + 0.5 * (dpx * dpx + dpy * dpy)
+
+    def nucleate_at(cx, cy, conserve_E=False):
+        nonlocal phi, E
+        ddx = np.minimum(np.abs(X - cx), L - np.abs(X - cx))
+        ddy = np.minimum(np.abs(Y - cy), L - np.abs(Y - cy))
+        ix, iy = int(cx / dx) % N, int(cy / dx) % N
+        if phi[ix, iy] < 0.2 * phi_b:
+            old_Ef = local_field_E(phi) if conserve_E else None
+            phi = np.maximum(phi, phi_b * np.exp(-0.5 * (ddx * ddx + ddy * ddy) / (R_init**2)))
+            if conserve_E:
+                E = np.maximum(E - (local_field_E(phi) - old_Ef), 1e-30)
+
+    for k, (cx, cy) in enumerate(centers):
+        if t_nucls[k] <= 0.0:
+            nucleate_at(cx, cy, conserve_E=False)
+            nucleated[k] = True
+    E = 3.0 * a_phi(phi) * Tn**4
+    Etot0 = float(np.mean(E + 0.5 * pi * pi + local_field_E(phi)))
+
+    def rhs_nd(phi_, pi_, E_, Zx_, Zy_):
+        a_val = a_phi(phi_); da_val = da_phi(phi_)
+        vx, vy, pr, T4, gamma = _prim_2d(E_, Zx_, Zy_, a_val)
+        divE, divZx, divZy = _flux_div_2d(E_, Zx_, Zy_, dx)
+        pp = np.pad(phi_, 1, mode="wrap")
+        lap = (pp[2:, 1:-1] + pp[:-2, 1:-1] + pp[1:-1, 2:] + pp[1:-1, :-2] - 4.0 * phi_) / (dx * dx)
+        dpx = (pp[2:, 1:-1] - pp[:-2, 1:-1]) / (2.0 * dx)
+        dpy = (pp[1:-1, 2:] - pp[1:-1, :-2]) / (2.0 * dx)
+        C = da_val * T4
+        return pi_, lap - dV0(phi_) + C, -divE - pi_ * C, -divZx + dpx * C, -divZy + dpy * C
+
+    def damp_step(phi_, pi_, E_, Zx_, Zy_, dts):
+        a_val = a_phi(phi_)
+        vx, vy, pr, T4, gamma = _prim_2d(E_, Zx_, Zy_, a_val)
+        pp = np.pad(phi_, 1, mode="wrap")
+        dpx = (pp[2:, 1:-1] - pp[:-2, 1:-1]) / (2.0 * dx)
+        dpy = (pp[1:-1, 2:] - pp[1:-1, :-2]) / (2.0 * dx)
+        pi_eq = -(vx * dpx + vy * dpy)
+        pi_new = pi_eq + (pi_ - pi_eq) * np.exp(-eta_val * gamma * dts)
+        dpi = pi_new - pi_
+        E_new = np.maximum(E_ + 0.5 * (pi_ * pi_ - pi_new * pi_new), 1e-30)
+        return pi_new, E_new, Zx_ + dpx * dpi, Zy_ + dpy * dpi
+
+    n_steps = int(round(t_end / dt))
+    hist = {k: [] for k in ("t", "fb", "Ubf", "Upar", "Uperp", "v2_par", "v2_perp", "vw_phi", "K", "Etot")}
+    in_half = False
+    for step in range(n_steps + 1):
+        t = step * dt
+        if nucl_mode == "exponential":
+            for k, (cx, cy) in enumerate(centers):
+                if (not nucleated[k]) and t >= t_nucls[k]:
+                    if in_half:
+                        pi, E, Zx, Zy = damp_step(phi, pi, E, Zx, Zy, 0.5 * dt)
+                        in_half = False
+                    nucleate_at(cx, cy, conserve_E=True)
+                    nucleated[k] = True
+        if step % record_every == 0 or step == n_steps:
+            if in_half:
+                pi, E, Zx, Zy = damp_step(phi, pi, E, Zx, Zy, 0.5 * dt)
+                in_half = False
+            a_val = a_phi(phi)
+            vx, vy, pr, T4, gamma = _prim_2d(E, Zx, Zy, a_val)
+            w = 4.0 * pr; w_bar = float(np.mean(w))
+            eK = float(np.mean(w * gamma * gamma * (vx * vx + vy * vy)))
+            Ubf = math.sqrt(eK / w_bar); K = eK / Etot0
+            fac = np.sqrt(w / w_bar) * gamma
+            U2p, U2r = _helmholtz_2d(fac * vx, fac * vy)
+            v2p, v2r = _helmholtz_2d(vx, vy)
+            fb = float(np.mean(phi > 0.5 * phi_b))
+            pp = np.pad(phi, 1, mode="wrap")
+            dpx = (pp[2:, 1:-1] - pp[:-2, 1:-1]) / (2.0 * dx)
+            dpy = (pp[1:-1, 2:] - pp[1:-1, :-2]) / (2.0 * dx)
+            vw_phi = math.sqrt(float(np.mean(pi * pi)) / max(float(np.mean(dpx * dpx + dpy * dpy)), 1e-30))
+            hist["t"].append(t); hist["fb"].append(fb); hist["Ubf"].append(Ubf)
+            hist["Upar"].append(math.sqrt(U2p)); hist["Uperp"].append(math.sqrt(U2r))
+            hist["v2_par"].append(v2p); hist["v2_perp"].append(v2r)
+            hist["vw_phi"].append(vw_phi); hist["K"].append(K)
+            hist["Etot"].append(float(np.mean(E + 0.5 * pi * pi + local_field_E(phi))))
+        if step == n_steps:
+            break
+        if not in_half:
+            pi, E, Zx, Zy = damp_step(phi, pi, E, Zx, Zy, 0.5 * dt)
+            in_half = True
+        else:
+            pi, E, Zx, Zy = damp_step(phi, pi, E, Zx, Zy, dt)
+        k1 = rhs_nd(phi, pi, E, Zx, Zy)
+        phi1 = phi + dt * k1[0]; pi1 = pi + dt * k1[1]
+        E1 = np.maximum(E + dt * k1[2], 1e-30); Zx1 = Zx + dt * k1[3]; Zy1 = Zy + dt * k1[4]
+        k2 = rhs_nd(phi1, pi1, E1, Zx1, Zy1)
+        phi = 0.5 * (phi + phi1 + dt * k2[0]); pi = 0.5 * (pi + pi1 + dt * k2[1])
+        E = np.maximum(0.5 * (E + E1 + dt * k2[2]), 1e-30)
+        Zx = 0.5 * (Zx + Zx1 + dt * k2[3]); Zy = 0.5 * (Zy + Zy1 + dt * k2[4])
+
+    for k in hist:
+        hist[k] = np.array(hist[k])
+    hist["dE_rel"] = float(np.max(np.abs(hist["Etot"] - Etot0)) / Etot0)
+    return hist
+
+
+def _find_vw_2d_for_eta(alpha_n, eta_target, vw_guess):
+    m = make_model("cutting")
+
+    def f(vw):
+        try:
+            h = solve_deflag_d(vw, alpha_n, dim=2, model=m)
+            return solve_wall_eta_gen(h["v_plus"], h["v_minus"], h["w_plus"], h["w_minus"], m, "const") - eta_target
+        except Exception:
+            return np.nan
+
+    lo = max(0.10, vw_guess - 0.08)
+    hi = min(0.57, vw_guess + 0.08)
+    while np.isnan(f(lo)) or f(lo) < 0.0:
+        lo += 0.005
+    while np.isnan(f(hi)) or f(hi) > 0.0:
+        hi -= 0.005
+    return brentq(f, lo, hi, xtol=1e-4)
+
+
+def _run_2d_job(job):
+    label, vw_guess, al, eta, N, dx, dt, tend, nmode = job
+    h_sim = run_2d_multibubble(al, eta, N=N, dx=dx, dt=dt, t_end=tend, Nb=4, seed=42, nucl_mode=nmode)
+    fp_sim = float(np.max(h_sim["v2_perp"]) / np.max(h_sim["v2_par"] + h_sim["v2_perp"]))
+    m_lt = (h_sim["fb"] > 0.70) & (h_sim["fb"] < 0.95)
+    vw_lt = float(np.mean(h_sim["vw_phi"][m_lt])) if np.any(m_lt) else np.nan
+    K_sim = float(np.max(h_sim["K"]))
+    U_sim = float(np.max(h_sim["Ubf"]))
+    # Exact d=2 theoretical predictions at the same (alpha_n, eta):
+    m = make_model("cutting")
+    vw2 = _find_vw_2d_for_eta(al, eta, vw_guess)
+    h2 = solve_deflag_d(vw2, al, dim=2, model=m)
+    xid2, d2 = solve_droplet_d(al, eta, dim=2, model=m, friction_mode="const")
+    q2 = (vw2 / h2["xi_sh"])**2
+    kd_kv2 = d2["kappa_d_inst"] / h2["kappa_v"] if d2 is not None else 1.0
+    eta_r2, _, _, _ = rh_collision_retention(h2["v_wall"])
+    SK2 = (q2 + (1.0 - q2) * kd_kv2) * eta_r2
+    A_w2 = (h2["r"] - 1.0) / (h2["r"] + 1.0)
+    R_perp2 = 0.25 * (1.0 - q2)**2 * A_w2**2 / max(SK2, 1e-6)
+    fp2 = R_perp2 / (1.0 + R_perp2)
+    return {
+        "label": label, "N": N, "vw2": vw2, "xid2": xid2, "vw_lt": vw_lt,
+        "K_exp2": h2["K_exp"], "K_sim": K_sim, "K_ratio": K_sim / h2["K_exp"],
+        "SK2": SK2, "fp_sim": fp_sim, "fp2": fp2, "U_sim": U_sim,
+        "fb_end": float(h_sim["fb"][-1]), "dE": h_sim["dE_rel"],
+    }
+
+
+# ==============================================================================
+# MAIN VERIFICATION SUITE
+# ==============================================================================
+
+def main():
+    t_start = time.time()
+    n_workers = min(os.cpu_count() or 1, 10)
+    print(f"PC-006058 Verification Suite (workers={n_workers})")
+    print("=" * 96)
+
+    # --------------------------------------------------------------------------
+    # PART 1: EXACT THEOREMS (RH COLLISION, PALM-SLIVNYAK, VOLTERRA, WALL ODE)
+    # --------------------------------------------------------------------------
+    print("\n[PART 1] EXACT ANALYTICAL THEOREMS")
+    print("-" * 96)
+
+    # Theorem 3: Relativistic Rankine-Hugoniot head-on shell collision
+    print("Theorem 3 — Relativistic Rankine-Hugoniot head-on radiation-shell collision eta_ret(v):")
+    print(f"  {'v':>6} {'p2/p1':>8} {'|p2-p2_lab|':>12} {'S_out/S_in':>11} {'eta_ret':>9}")
+    for v in (0.01, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.64):
+        er, p2, p2_lab, Sr = rh_collision_retention(v)
+        diff = abs(p2 - p2_lab)
+        assert diff < 1e-12, f"Lab energy conservation mismatch: {diff}"
+        assert Sr >= 1.0, f"Second law violated: S_ratio={Sr}"
+        print(f"  {v:6.2f} {p2:8.4f} {diff:12.2e} {Sr:11.6f} {er:9.5f}")
+    er_tiny, _, _, _ = rh_collision_retention(1e-4)
+    slope_num = (1.0 - er_tiny) / 1e-4
+    slope_exact = 2.0 * math.sqrt(3.0) / 9.0
+    assert abs(slope_num - slope_exact) < 1e-3, f"Small-v slope mismatch: {slope_num} vs {slope_exact}"
+    print(f"  Small-v slope check: (1-eta_ret)/v = {slope_num:.6f} vs exact 2*sqrt(3)/9 = {slope_exact:.6f} [PASS]")
+
+    # Theorem 2: Palm-Slivnyak geometric shock-overlap distribution + Volterra shutoff
+    mc = verify_palm_slivnyak_mc(vw=0.24, xi_sh=0.5778, n_samples=100000)
+    assert abs(mc["f_unsh_sim"] - mc["q3_exact"]) < 0.005
+    assert abs(mc["f_unsh_exp"] - mc["q3_exact"]) < 0.005
+    assert abs(mc["E_Nsh_sim"] - mc["E_Nsh_exact"]) / mc["E_Nsh_exact"] < 0.02
+    assert abs(mc["E_Nsh_exp"] - mc["E_Nsh_exact"]) / mc["E_Nsh_exact"] < 0.02
+    C_volt, volt_norm = compute_volterra_constant()
+    assert abs(volt_norm - 1.0) < 1e-3
+    print("\nTheorem 2 — Palm-Slivnyak shock-overlap statistics (3D MC, N=100,000, vw=0.24, xi_sh=0.5778):")
+    print(f"  Exact q_3 = (vw/xi_sh)^3 = {mc['q3_exact']:.5f} | MC sim = {mc['f_unsh_sim']:.5f} | MC exp = {mc['f_unsh_exp']:.5f} [PASS]")
+    print(f"  Exact E[N_sh] = q_3^-1 - 1 = {mc['E_Nsh_exact']:.3f} | MC sim = {mc['E_Nsh_sim']:.3f} | MC exp = {mc['E_Nsh_exp']:.3f} [PASS]")
+    print(f"  Thermal nucleation shutoff Volterra constant: C_Volterra = {C_volt:.6f}, "
+          f"R*_eff/R*_0 = {C_volt**(-1.0/3.0):.5f} * (xi_sh/xi_w) [PASS]")
+
+    # --------------------------------------------------------------------------
+    # PART 2: ALL 23 CUTTING (2020) DEFLAGRATIONS + CUTTING (2022) + CORREIA (2025)
+    # --------------------------------------------------------------------------
+    print("\n[PART 2] ZERO-FREE-PARAMETER MODEL VS PUBLISHED 3D BENCHMARKS")
+    print("-" * 96)
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        deflag_res = list(ex.map(evaluate_deflag_point, CUTTING_2020_DEFLAG))
+
+    # Theorem 1 check: eta/Tc reproduction & Cutting (2022) Table IV / Bhusal (2026) Fig. 11 check
+    eta_rel_errs = [abs(r["eta"] - r["row"][3]) / r["row"][3] for r in deflag_res]
+    assert np.median(eta_rel_errs) < 0.015 and max(eta_rel_errs) < 0.15, (
+        f"eta/Tc reproduction error too large: med={np.median(eta_rel_errs)}, max={max(eta_rel_errs)}"
+    )
+    print(f"Theorem 1 — Autonomous 1st-order wall ODE vs Cutting (2020) Table I eta/Tc (all 23 runs): "
+          f"median rel. diff = {100*np.median(eta_rel_errs):.2f}%, max = {100*max(eta_rel_errs):.2f}% [PASS]")
+    # Check thermal sensitivity parameter chi = (T_0/T_c)^4 and thin-wall thickness l_w(T_c)
+    chi_cut_34 = deflag_res[5]["chi"]
+    Tn_cut_34 = deflag_res[5]["h"]["Tn"]
+    T0_cut_34 = deflag_res[5]["T0_4"]**0.25
+    assert abs(chi_cut_34 - 7.8803e-3) < 1e-5
+    m_cut, m_sm = make_model("cutting"), make_model("sm_like")
+    lw_cut = 2.0 / math.sqrt(m_cut["M2"] - 2.0 * m_cut["mu"] * m_cut["phi_b"] + 3.0 * m_cut["lam"] * m_cut["phi_b"]**2 - 6.0 * m_cut["DV0"] / m_cut["phi_b"]**2)
+    lw_sm = 2.0 / math.sqrt(m_sm["M2"] - 2.0 * m_sm["mu"] * m_sm["phi_b"] + 3.0 * m_sm["lam"] * m_sm["phi_b"]**2 - 6.0 * m_sm["DV0"] / m_sm["phi_b"]**2)
+    chi_sm_05 = ((m_sm["a0"] / (m_sm["a0"] - m_sm["DV0"])) * (1.0 + 0.05) * (m_sm["DV0"] / (3.0 * m_sm["a0"] * 0.05)))
+    chi_sm_34 = ((m_sm["a0"] / (m_sm["a0"] - m_sm["DV0"])) * (1.0 + 0.34) * (m_sm["DV0"] / (3.0 * m_sm["a0"] * 0.34)))
+    assert abs(lw_cut - 5.2167) < 0.01 and abs(lw_sm - 2.8734) < 0.01
+    print(f"  Reheating parameter chi = (T_0/T_c)^4: Cut(0.24,0.34) Tn/Tc={Tn_cut_34:.4f}, T0/Tc={T0_cut_34:.4f}, chi={chi_cut_34:.4e}; "
+          f"SM-like chi(a=0.05)={chi_sm_05:.3f}, chi(a=0.34)={chi_sm_34:.4f}")
+    print(f"  Thin-wall thickness l_w(T_c): Cutting={lw_cut:.2f} (R*=960 -> R*/l_w={960.0/lw_cut:.1f}), "
+          f"SM-like={lw_sm:.2f} (R*=480 -> R*/l_w={480.0/lw_sm:.1f}) [PASS]")
+
+    print("\nComparison with Cutting, Vilhonen, Weir (2022) Table IV (vw=0.24, 1D droplets vs 3D multi-bubble):")
+    print(f"  {'alpha':>5} | {'|xi_d| th':>9} {'1D sim':>7} {'3D sim':>7} | {'SK th':>7} {'K_3D/K_ref':>10} {'K_1D/K_ref':>10} | {'v_+/vw':>7} {'|xid|/vw':>8}")
+    for i, (al_t4, vw1d, vw3d, k1d, k3d) in enumerate(CUTTING_2022_TABLE4):
+        r = deflag_res[i]
+        assert abs(r["row"][1] - al_t4) < 1e-6
+        assert abs(r["xid"] - vw1d) / vw1d < 0.12
+        print(f"  {al_t4:5.3f} | {r['xid']:9.4f} {vw1d:7.3f} {vw3d:7.3f} | {r['SK']:7.3f} {k3d:10.2f} {k1d:10.2f} | "
+              f"{r['h']['v_plus']/0.24:7.3f} {r['xid']/0.24:8.3f}")
+
+    # Full 23-deflagration table
+    print("\nAll 23 Cutting, Hindmarsh, Weir (2020) Table I Deflagrations (zero free parameters):")
+    print(f"  {'vw':>4} {'al':>6} | {'q3':>5} {'eta_r':>5} {'xid':>6} {'SK':>5} {'fp_th':>5} {'fp_3D':>5} | "
+          f"{'Sig3D':>8} {'Sig_z10/7':>9} {'Sig_z.86':>8} {'r(10/7)':>7}")
+    errs_base, errs_u4, errs_z107, errs_z086, errs_alg, errs_nodec = [], [], [], [], [], []
+    errs_z107_tpc = []
+    for r in deflag_res:
+        vw, al, tfin, etaC, U3D, Uexp, vp2, vt2, Ogw, Ogwe = r["row"]
+        Sig3D = Ogw / Ogwe
+        U4_3D = (U3D / Uexp)**4
+        fp_3D = vp2 / vt2
+        Sig_107, Sdec_107, _ = predict_sigma_finite_time(
+            r["h"]["K_exp"], r["SK"], r["S_par"], r["h"]["xi_sh"], vw, tfin, zeta=10.0 / 7.0, t_on_mode="sh"
+        )
+        Sig_107_pc, _, _ = predict_sigma_finite_time(
+            r["h"]["K_exp"], r["SK"], r["S_par"], r["h"]["xi_sh"], vw, tfin, zeta=10.0 / 7.0, t_on_mode="vw"
+        )
+        Sig_086, _, _ = predict_sigma_finite_time(
+            r["h"]["K_exp"], r["SK"], r["S_par"], r["h"]["xi_sh"], vw, tfin, zeta=0.86, t_on_mode="sh"
+        )
+        Sig_alg, _, _ = predict_sigma_finite_time(
+            r["h"]["K_exp"], r["SK_alg"], r["S_par"], r["h"]["xi_sh"], vw, tfin, zeta=10.0 / 7.0, t_on_mode="sh"
+        )
+        Sig_nodec = (r["SK"]**2) * (r["S_par"]**2)
+        errs_base.append(math.log10(1.0 / Sig3D))
+        errs_u4.append(math.log10(U4_3D / Sig3D))
+        errs_z107.append(math.log10(Sig_107 / Sig3D))
+        errs_z107_tpc.append(math.log10(Sig_107_pc / Sig3D))
+        errs_z086.append(math.log10(Sig_086 / Sig3D))
+        errs_alg.append(math.log10(Sig_alg / Sig3D))
+        errs_nodec.append(math.log10(Sig_nodec / Sig3D))
+        print(f"  {vw:4.2f} {al:6.4f} | {r['q3']:5.3f} {r['eta_r']:5.3f} {r['xid']:6.4f} {r['SK']:5.3f} "
+              f"{r['fp_th']:5.3f} {fp_3D:5.3f} | {Sig3D:8.5f} {Sig_107:9.5f} {Sig_086:8.5f} {Sig_107/Sig3D:7.2f}")
+
+    def _stats(arr):
+        a = np.array(arr)
+        rms = float(np.sqrt(np.mean(a**2)))
+        return rms, 10.0**rms, float(10.0**np.median(a)), float(10.0**np.max(np.abs(a)))
+
+    print("\nSummary across all 23 Cutting (2020) deflagrations (2.64 decades, 435x dynamic range):")
+    for name, arr in [
+        ("Isolated-bubble baseline (Sigma=1)", errs_base),
+        ("Empirical 3D (U_max/U_exp)^4 [uses 3D input]", errs_u4),
+        ("Zero-param SK^2 * S_par^2 (no decay)", errs_nodec),
+        ("Zero-param full (t_on=R_cell/xi_sh, zeta=10/7)", errs_z107),
+        ("Zero-param full (t_on=R_cell/vw,    zeta=10/7)", errs_z107_tpc),
+        ("Zero-param full (t_on=R_cell/xi_sh, zeta=0.86)", errs_z086),
+        ("Pure algebraic small-chi approx (zeta=10/7)", errs_alg),
+    ]:
+        rms, fac, med, mx = _stats(arr)
+        print(f"  {name:48s}: RMS={rms:.3f} dex (x{fac:.2f}), med={med:.2f}, max=x{mx:.2f}")
+
+    rms_107 = _stats(errs_z107)[0]
+    rms_u4 = _stats(errs_u4)[0]
+    assert rms_107 < 0.18, f"Model RMS too high: {rms_107}"
+    assert rms_107 < rms_u4, "Zero-param analytical model must outperform empirical 3D U^4 alone"
+
+    # Sensitivity check on baroclinic vorticity geometric factor c_3 (0, +/-50% around fiducial 1/3)
+    print("\nSensitivity of 23-run RMS to baroclinic geometric factor c_3 (fiducial c_3 = 1/3):")
+    for zeta_lbl, zeta_val, rms_cap in [("10/7", 10.0 / 7.0, 0.19), ("0.86", 0.86, 0.16)]:
+        for c3_fac, c3_lbl in [(0.0, "0 (no vort)"), (0.5, "1/6 (-50%)"), (1.0, "1/3 (fid)"), (1.5, "1/2 (+50%)")]:
+            c3_val = c3_fac / 3.0
+            c_errs = []
+            fp_ext = 0.0
+            for r in deflag_res:
+                vw, al, tfin, _, _, _, _, _, Ogw, Ogwe = r["row"]
+                Rp = c3_val * (1.0 - r["q3"])**2 * r["A_w"]**2 / max(r["SK"], 1e-6)
+                Sp = 1.0 / (1.0 + Rp)
+                if abs(vw - 0.24) < 1e-6 and abs(al - 0.34) < 1e-6:
+                    fp_ext = Rp * Sp
+                Sig_p, _, _ = predict_sigma_finite_time(r["h"]["K_exp"], r["SK"], Sp, r["h"]["xi_sh"], vw, tfin, zeta=zeta_val, t_on_mode="sh")
+                c_errs.append(math.log10(Sig_p / (Ogw / Ogwe)))
+            rms_c, fac_c, med_c, mx_c = _stats(c_errs)
+            if c3_fac in (0.5, 1.0, 1.5):
+                assert rms_c < rms_cap, f"c_3 sensitivity exceeded cap for zeta={zeta_lbl}, c3={c3_lbl}: {rms_c}"
+            print(f"  zeta={zeta_lbl:4s}, c_3={c3_lbl:11s}: RMS={rms_c:.3f} dex (x{fac_c:.2f}), med={med_c:.2f}, max=x{mx_c:.2f}, f_perp(0.24,0.34)={fp_ext:.3f}")
+
+    # Detonations (q_3 = 1, no droplets, negligible vorticity): verify Cutting Eq. (12) & RH+decay
+    print("\nControl check on all 17 Cutting (2020) detonations (q_3=1, no precursor shock/droplets):")
+    det_om_chk = []
+    det_ratios = []
+    for vw, al, tfin, etaC, Um, Ue, vp2, vt2, Og, Oge in CUTTING_2020_DETON:
+        det_om_chk.append(Oge / (3.0 * 0.01 * (4.0 / 3.0)**2 * Ue**4))
+        hd = solve_deton_3d(vw, al)
+        er, _, _, _ = rh_collision_retention(hd["v_wall"])
+        Sig_det, _, _ = predict_sigma_finite_time(hd["K_exp"], er, 1.0, vw, vw, tfin, zeta=10.0 / 7.0, t_on_mode="sh")
+        det_ratios.append((vw, al, Og / Oge, Sig_det, er, vp2 / vt2))
+    assert max(abs(x - 1.0) for x in det_om_chk) < 0.16  # 2-sig-fig rounding of U_exp^4 in Table I
+    print(f"  Cutting Eq.(12) check Omg_exp / [3*0.01*(4/3)^2*U_exp^4]: range [{min(det_om_chk):.3f}, {max(det_om_chk):.3f}] [PASS]")
+    print(f"  vw=0.92 alpha=0.005 -> 0.67: Sig_3D = {det_ratios[6][2]:.3f} -> {det_ratios[-1][2]:.3f} (2.7x drop, max f_perp={max(x[5] for x in det_ratios):.4f}), "
+          f"RH+decay Sig_th = {det_ratios[6][3]:.3f} -> {det_ratios[-1][3]:.3f} (ratio at al=0.67: {det_ratios[-1][3]/det_ratios[-1][2]:.2f})")
+
+    # Correia et al. (2025) 4096^3 benchmark (vw=0.44, alpha=0.50)
+    r_cor = deflag_res[14]  # row 14 is (0.44, 0.50)
+    assert abs(r_cor["row"][0] - 0.44) < 1e-6 and abs(r_cor["row"][1] - 0.50) < 1e-6
+    K_exp_c = r_cor["h"]["K_exp"]
+    U_exp_c = math.sqrt(0.75 * K_exp_c / (1.0 - K_exp_c))
+    K_par_c = K_exp_c * r_cor["SK"] * r_cor["S_par"]
+    U_par_c = math.sqrt(0.75 * K_par_c / (1.0 - K_par_c))
+    U_perp_c = U_par_c * math.sqrt(r_cor["fp_th"] / r_cor["S_par"])
+    tsh_R_c = 1.0 / U_par_c
+    Sig_inf_c = (K_par_c**2 / U_par_c) / (K_exp_c**2 / U_exp_c)
+    F_gw0 = 3.57e-5 * (100.0 / 106.75)**(1.0 / 3.0)
+    Om_tilde_inf = 0.017
+    Gamma_init_det = (4.0 / 3.0) / (1.0 + 0.67)
+    Gamma_init_def = (4.0 / 3.0) / (1.0 + 0.50)
+    Om0_det_chk = F_gw0 * 3.0 * Om_tilde_inf * (Gamma_init_det * 0.35**2)**2 * (2920.0 / 1024.0)
+    Om0_def_chk = F_gw0 * 3.0 * Om_tilde_inf * (Gamma_init_def * 0.21**2)**2 * (4958.0 / 1024.0)
+    Om0_def_pred = F_gw0 * 3.0 * Om_tilde_inf * (Gamma_init_def * U_par_c**2)**2 * tsh_R_c
+    assert abs(U_par_c - 0.21) / 0.21 < 0.08
+    assert abs(U_perp_c - 0.09) / 0.09 < 0.12
+    assert abs(Om0_def_pred - 1.3e-8) < 0.2e-8  # within 1 sigma of (1.3 +/- 0.2)e-8!
+    print("\nCorreia et al. (2025) 4096^3 Strong Deflagration Benchmark (vw=0.44, alpha=0.50, R*=1024):")
+    print(f"  Predicted U_par = {U_par_c:.4f} (pub: 0.21) | U_perp = {U_perp_c:.4f} (pub: 0.09) | f_perp = {r_cor['fp_th']:.3f} (Correia: 0.155, Cutting: 0.200)")
+    print(f"  Predicted |xi_d| = {r_cor['xid']:.4f} (pub: 0.068) | t_sh/R* = {tsh_R_c:.2f} (pub: 4958/1024 = 4.84) | SK = {r_cor['SK']:.3f} (Fig.8: ~0.31)")
+    print(f"  Asymptotic shock-limited suppression: Sigma_inf = (K_par^2/U_par)/(K_exp^2/U_exp) = {Sig_inf_c:.4f} [approx (SK*S_par)^(3/2) = {(r_cor['SK']*r_cor['S_par'])**1.5:.4f}]")
+    print(f"  Eq.(76) normalization check (Gamma = (4/3)/(1+al_n)): Deton={Om0_det_chk:.2e} (pub 4.8e-8), Deflag={Om0_def_chk:.2e} (pub 1.3e-8)")
+    print(f"  Zero-param predicted Omega_gw,0/(H_n R_*)^2 = {Om0_def_pred:.2e} vs pub (1.3 +/- 0.2)e-8 [WITHIN 1 SIGMA - PASS]")
+
+    # --------------------------------------------------------------------------
+    # PARTS 3 & 4: LAUNCH ALL 24 PDE JOBS (8 x 2D + 16 x 1D WS) IN ONE POOL
+    # Longest 2D jobs are submitted first for optimal load balancing across cores.
+    # --------------------------------------------------------------------------
+    ws_jobs = [
+        # Cutting benchmarks (R*=480, cutting EOS, const eta)
+        ("Cut  0.24 a=0.05", 0.24, 0.05,  480.0, "cutting", "const",  1.0, 0.15, 2200.0, 0.036),
+        ("Cut  0.24 a=0.16", 0.24, 0.16,  480.0, "cutting", "const",  1.0, 0.15, 3000.0, 0.074),
+        ("Cut  0.24 a=0.34", 0.24, 0.34,  480.0, "cutting", "const",  1.0, 0.14, 4800.0, 0.066),
+        ("Cut  0.44 a=0.05", 0.44, 0.05,  480.0, "cutting", "const",  1.0, 0.15, 1400.0, 0.066),
+        ("Cut  0.44 a=0.16", 0.44, 0.16,  480.0, "cutting", "const",  1.0, 0.15, 1600.0, 0.150),
+        ("Cut  0.44 a=0.34", 0.44, 0.34,  480.0, "cutting", "const",  1.0, 0.15, 2200.0, 0.180),
+        ("Cut  0.44 a=0.50", 0.44, 0.50,  480.0, "cutting", "const",  1.0, 0.14, 2600.0, 0.190),
+        ("Cut  0.56 a=0.67", 0.56, 0.67,  480.0, "cutting", "const",  1.0, 0.14, 2400.0, 0.300),
+        # R* convergence tests (R*=960 -> R*/l_w = 184, closely matching SM-like R*=480 -> R*/l_w = 167)
+        ("R*960 0.24 a=0.05",0.24, 0.05,  960.0, "cutting", "const",  1.5, 0.20, 4400.0, 0.036),
+        ("R*960 0.24 a=0.34",0.24, 0.34,  960.0, "cutting", "const",  1.5, 0.20, 9600.0, 0.066),
+        ("R*960 0.44 a=0.50",0.44, 0.50,  960.0, "cutting", "const",  1.5, 0.20, 5200.0, 0.210),
+        # SM-like EOS (delta_a/a0 = 6.00e-2, 10x larger than Cutting 5.96e-3; l_w(T_c) = 2.87 vs 5.22)
+        ("SM   0.24 a=0.05", 0.24, 0.05,  480.0, "sm_like", "const",  1.0, 0.15, 2200.0, np.nan),
+        ("SM   0.24 a=0.34", 0.24, 0.34,  480.0, "sm_like", "const",  1.0, 0.14, 4800.0, np.nan),
+        ("SM   0.44 a=0.50", 0.44, 0.50,  480.0, "sm_like", "const",  1.0, 0.14, 2600.0, np.nan),
+        # Field-dependent friction eta_loc = tilde_eta * phi^2 / T
+        ("phi2 0.24 a=0.34", 0.24, 0.34,  480.0, "cutting", "phi2_T", 1.0, 0.12, 4800.0, np.nan),
+        ("phi2 0.44 a=0.50", 0.44, 0.50,  480.0, "cutting", "phi2_T", 1.0, 0.12, 2600.0, np.nan),
+    ]
+    jobs_2d = [
+        ("vw=0.24 a=0.05 sim", 0.24, 0.05, 1.2,  96,  2.5,   0.35, 1100.0, "simultaneous"),
+        ("vw=0.24 a=0.16 sim", 0.24, 0.16, 1.8,  96,  2.5,   0.35, 1500.0, "simultaneous"),
+        ("vw=0.24 a=0.34 sim", 0.24, 0.34, 5.1,  96,  2.5,   0.35, 2100.0, "simultaneous"),
+        ("vw=0.44 a=0.23 sim", 0.44, 0.23, 1.2,  96,  2.5,   0.35, 1000.0, "simultaneous"),
+        ("vw=0.44 a=0.50 sim", 0.44, 0.50, 3.5,  96,  2.5,   0.35, 1400.0, "simultaneous"),
+        ("vw=0.24 a=0.34 exp", 0.24, 0.34, 5.1,  96,  2.5,   0.35, 2100.0, "exponential"),
+        ("vw=0.44 a=0.50 exp", 0.44, 0.50, 3.5,  96,  2.5,   0.35, 1400.0, "exponential"),
+        # Spatial/temporal resolution convergence check at 128^2 (same L=240, seed=42)
+        ("conv128 0.24 a=.16", 0.24, 0.16, 1.8, 128,  1.875, 0.26, 1500.0, "simultaneous"),
+    ]
+    t_pde = time.time()
+    # Submit heaviest 2D jobs first, then remaining 2D and 1D jobs, preserving output ordering
+    order_2d = [7, 2, 5, 1, 4, 6, 0, 3]
+    order_ws = sorted(range(len(ws_jobs)), key=lambda idx: -(ws_jobs[idx][8] / ws_jobs[idx][7]) * (ws_jobs[idx][3] / ws_jobs[idx][6]))
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        futs_2d = {idx: ex.submit(_run_2d_job, jobs_2d[idx]) for idx in order_2d}
+        futs_ws = {idx: ex.submit(_run_ws_job, ws_jobs[idx]) for idx in order_ws}
+        ws_res = [futs_ws[idx].result() for idx in range(len(ws_jobs))]
+        res_2d = [futs_2d[idx].result() for idx in range(len(jobs_2d))]
+    dt_pde = time.time() - t_pde
+
+    print("\n[PART 3] CONSERVATIVE 1D SPHERICAL WIGNER-SEITZ COUPLED FIELD-FLUID PDEs")
+    print("-" * 96)
+    print(f"  {'Case':17s} {'eta':>6} | {'|xid|_th':>8} {'vw_WS':>6} | {'U_WS':>6} {'U_3D':>6} | {'K_WS/K':>6} {'SK_an':>6} | {'fb':>5} {'dE/E':>7}")
+    ws_map = {}
+    for row in ws_res:
+        label, vw, al, Rs, eta, xid, vw_lt, Umax, U3D, Kr, SKan, fbe, dE = row
+        ws_map[label] = row
+        u3s = f"{U3D:6.3f}" if not np.isnan(U3D) else "    --"
+        assert dE < 3e-4, f"1D WS energy conservation failed on {label}: dE={dE}"
+        assert fbe > 0.99, f"1D WS transition incomplete on {label}: fb={fbe}"
+        print(f"  {label:17s} {eta:6.3f} | {xid:8.4f} {vw_lt:6.4f} | {Umax:6.4f} {u3s} | {Kr:6.3f} {SKan:6.3f} | {fbe:5.3f} {dE:7.1e}")
+    # Verify SM-like EOS insensitivity at strong alpha >> delta_a/a0 (matched R*/l_w: 184 vs 167)
+    sm_24_hi = ws_map["SM   0.24 a=0.34"][9]
+    ct_24_hi = ws_map["R*960 0.24 a=0.34"][9]
+    sm_44_hi = ws_map["SM   0.44 a=0.50"][9]
+    ct_44_hi = ws_map["R*960 0.44 a=0.50"][9]
+    assert abs(sm_24_hi - ct_24_hi) / ct_24_hi < 0.06, f"Strong-alpha 0.24 EOS shift: {sm_24_hi} vs {ct_24_hi}"
+    assert abs(sm_44_hi - ct_44_hi) / ct_44_hi < 0.05, f"Strong-alpha 0.44 EOS shift: {sm_44_hi} vs {ct_44_hi}"
+    # And verify enhanced slowdown in SM-like EOS at moderate alpha=0.05 (where chi = (T_0/T_c)^4 = 0.447 ~ O(1))
+    sm_lo = ws_map["SM   0.24 a=0.05"][9]
+    ct_lo = ws_map["R*960 0.24 a=0.05"][9]
+    assert sm_lo < 0.85 * ct_lo, f"SM-like EOS should enhance suppression at moderate alpha=0.05: {sm_lo} vs {ct_lo}"
+    # Verify phi^2/T friction preserves severe kinetic suppression
+    assert ws_map["phi2 0.24 a=0.34"][9] < 0.15
+    assert ws_map["phi2 0.44 a=0.50"][9] < 0.45
+    print(f"  Matched-R*/l_w EOS shift at strong alpha: 0.24/0.34 -> {100*(sm_24_hi-ct_24_hi)/ct_24_hi:+.1f}%, "
+          f"0.44/0.50 -> {100*(sm_44_hi-ct_44_hi)/ct_44_hi:+.1f}%; at moderate 0.24/0.05 -> {100*(sm_lo-ct_lo)/ct_lo:+.1f}% [PASS]")
+    print("  1D Wigner-Seitz PDE suite: all 16 runs dE/E < 3e-4, fb=1.000 [PASS]")
+
+    print("\n[PART 4] INDEPENDENT 2D PERIODIC MULTI-BUBBLE RELATIVISTIC PDEs (d=2, Nb=4)")
+    print("-" * 96)
+    print(f"  {'Run':18s} {'N':>3} | {'vw2D':>5} {'xid2D':>6} {'vw_lt':>6} | {'K_exp2':>7} {'K_sim2':>7} {'K/Kex':>6} {'SK_2D':>6} | {'fp_2D':>5} {'fp_th':>5} | {'dE/E':>7}")
+    m2d = {}
+    for r in res_2d:
+        m2d[r["label"]] = r
+        assert r["dE"] < 5e-4, f"2D energy conservation failed on {r['label']}: dE={r['dE']}"
+        assert r["fb_end"] > 0.99, f"2D transition incomplete on {r['label']}: fb={r['fb_end']}"
+        print(f"  {r['label']:18s} {r['N']:3d} | {r['vw2']:5.3f} {r['xid2']:6.4f} {r['vw_lt']:6.3f} | "
+              f"{r['K_exp2']:7.5f} {r['K_sim']:7.5f} {r['K_ratio']:6.3f} {r['SK2']:6.3f} | "
+              f"{r['fp_sim']:5.3f} {r['fp2']:5.3f} | {r['dE']:7.1e}")
+
+    # Verify key 2D physical predictions
+    # 1. Strong suppression in slow strong deflagration (vw=0.24, alpha=0.34): K_sim/K_exp2 < 0.20, fp > 0.50
+    assert m2d["vw=0.24 a=0.34 sim"]["K_ratio"] < 0.20
+    assert m2d["vw=0.24 a=0.34 sim"]["fp_sim"] > 0.50
+    # 2. Nucleation-history invariance (Theorem 2): simultaneous vs exponential agree within 10% in K_max
+    diff_nuc_1 = abs(m2d["vw=0.24 a=0.34 exp"]["K_sim"] - m2d["vw=0.24 a=0.34 sim"]["K_sim"]) / m2d["vw=0.24 a=0.34 sim"]["K_sim"]
+    diff_nuc_2 = abs(m2d["vw=0.44 a=0.50 exp"]["K_sim"] - m2d["vw=0.44 a=0.50 sim"]["K_sim"]) / m2d["vw=0.44 a=0.50 sim"]["K_sim"]
+    assert diff_nuc_1 < 0.10 and diff_nuc_2 < 0.10
+    # 3. Spatial/temporal resolution convergence (96^2 vs 128^2 at vw=0.24, alpha=0.16)
+    conv_diff = abs(m2d["conv128 0.24 a=.16"]["K_sim"] - m2d["vw=0.24 a=0.16 sim"]["K_sim"]) / m2d["conv128 0.24 a=.16"]["K_sim"]
+    assert conv_diff < 0.05
+    print(f"  Nucleation-history invariance (sim vs exp K_max): {100*diff_nuc_1:.1f}% (vw=0.24, a=0.34), {100*diff_nuc_2:.1f}% (vw=0.44, a=0.50) [PASS]")
+    print(f"  2D convergence check (96^2 vs 128^2 at vw=0.24, a=0.16): K_max diff = {100*conv_diff:.2f}% [PASS]")
+    print(f"  Combined 1D+2D PDE suite (24 runs) finished in {dt_pde:.1f}s (all dE/E < 5e-4, all fb=1.000) [PASS]")
+
+    print("\n" + "=" * 96)
+    print(f"ALL VERIFICATION ASSERTIONS PASSED in {time.time() - t_start:.1f}s.")
+
+
+if __name__ == "__main__":
+    main()

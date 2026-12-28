@@ -1,0 +1,140 @@
+================================================================================
+PART I: COUPLED 3D MW-LMC (+ MATCHED-CONTROL LIVE WAKE + REAL-ORBIT SGR)
+================================================================================
+1.1 Analytic critical latitude |b_crit| = arcsin(1/sqrt(3)) = 35.26 deg
+    t=-1.00 Gyr | r=189.4 kpc, b=  -8.2 deg | <a_R,tide(25)>_phi =   +0.98 (km/s)^2/kpc [EXPANSIVE]
+    t=-0.50 Gyr | r=112.3 kpc, b= -29.9 deg | <a_R,tide(25)>_phi =   +0.40 (km/s)^2/kpc [EXPANSIVE]
+    t=-0.25 Gyr | r= 67.8 kpc, b= -59.5 deg | <a_R,tide(25)>_phi =  -26.52 (km/s)^2/kpc [COMPRESSIVE]
+    t=-0.10 Gyr | r= 48.1 kpc, b= -72.5 deg | <a_R,tide(25)>_phi =  -72.87 (km/s)^2/kpc [COMPRESSIVE]
+    t=-0.05 Gyr | r= 46.8 kpc, b= -52.7 deg | <a_R,tide(25)>_phi =  -61.16 (km/s)^2/kpc [COMPRESSIVE]
+    t=+0.00 Gyr | r= 48.8 kpc, b= -34.1 deg | <a_R,tide(25)>_phi =  -24.26 (km/s)^2/kpc [COMPRESSIVE]
+1.2 Brooks+26 (2612.27403) Reflex Calibration [target v_travel(100)=44.0-48.8+/-4.5 km/s, b~-81 deg]:
+    L1 Erkal+26  (1.64e11, a=10.84): v_travel(100) = 42.7 km/s (l= 34.3, b=-81.6 deg) | |T_wake|*25 = 23.9 (km/s)^2/kpc
+    L2 Brooks+26 (2.44e11, a=24.30): v_travel(100) = 46.7 km/s (l= 50.8, b=-77.2 deg) | |T_wake|*25 = 19.6 (km/s)^2/kpc
+1.3 Real-Orbit Sagittarius Disk Crossings (t [Gyr], R [kpc], phi_AC [deg]):
+    t=-1.988 Gyr | R= 28.9 kpc | phi_AC=   -3 deg
+    t=-1.000 Gyr | R= 21.4 kpc | phi_AC= +176 deg
+    t=-0.324 Gyr | R= 51.4 kpc | phi_AC=   -6 deg
+1.4 Equilibrium Disk (N=180k, R0 in [5,45] kpc): median |dE/E| = 7.03e-06, M=0 2-Gyr null RMS = 0.61 km/s
+1.5 Matched-Control Jeans Bias (R ~ 16.7, 19.7, 22.7, 25.7 kpc):
+    Case                                     | dVc_360(20,23,26)     | dVc_AC(17,20,23,26)         | d_gam_AC | <z>_AC(26) | <vR>_AC(23)
+    L1 Erkal+26 (1.64e11, reflex+tidal)      | +4.21, +6.29, +7.72 | +3.02, +4.42, +6.76, +8.69 | +0.066   |  +0.65 kpc |  +3.2 km/s
+    -> L1 Lagrangian compression vs M=0 control:
+       R=14.5-16.0: d<R>=-0.124 kpc, d<Lz>/R=+0.07 km/s, Eulerian d<vphi>=+1.60 km/s
+       R=19.0-20.5: d<R>=-0.377 kpc, d<Lz>/R=+0.07 km/s, Eulerian d<vphi>=+3.29 km/s
+       R=22.0-23.5: d<R>=-0.599 kpc, d<Lz>/R=+0.13 km/s, Eulerian d<vphi>=+4.51 km/s
+       R=25.0-26.5: d<R>=-0.856 kpc, d<Lz>/R=+0.18 km/s, Eulerian d<vphi>=+5.97 km/s
+    -> L1 8-sector range: dVc(22.7)=[+2.50, +11.60], dVc(25.7)=[+4.44, +11.10] km/s
+    L1 Erkal+26 + Live Halo Wake             | +4.56, +6.67, +8.80 | +3.13, +5.58, +7.18, +9.29 | +0.068   |  +0.79 kpc |  +5.2 km/s
+    L2 Brooks+26 (2.44e11) + Live Halo Wake  | +4.39, +6.75, +8.56 | +3.49, +5.52, +6.48, +8.00 | +0.060   |  +0.77 kpc |  +5.8 km/s
+    Real-Orbit Sgr ONLY (M_init=1.0e10)      | -1.03, +2.13, -0.87 | +3.55, +0.08, +3.67, -3.35 | -0.079   |  +0.10 kpc |  -1.0 km/s
+    Real-Orbit Sgr ONLY (M_init=2.0e10)      | -0.15, +2.37, +0.95 | +4.31, +5.77, +1.17, -7.69 | -0.148   |  +0.18 kpc |  -3.1 km/s
+    Real-Orbit Sgr ONLY (M_init=3.0e10)      | +1.18, +3.92, +1.74 | +6.35, +11.31, -2.66, -8.87 | -0.230   |  +0.36 kpc |  -4.4 km/s
+    L1 + Live Wake + Real-Orbit Sgr (2.0e10) | +6.48, +9.76, +9.78 | +9.58, +14.72, +10.50, +0.04 | -0.118   |  +0.95 kpc |  +3.9 km/s
+1.6 Cold Cepheid Disk (sig_R0=18 km/s) L1: dVc_360(17,20,23,26)=(+2.49,+4.46,+6.07,+7.37) | dVc_AC=(+3.54,+5.09,+7.02,+7.45) km/s
+1.7 Timestep Convergence (dt = 8, 4, 2 Myr on 60k subset):
+    dt= 8.0 Myr | dVc_360(20,23,26)=(+4.32,+4.40,+7.98) | dVc_AC=(+4.67,+4.92,+11.00) km/s
+    dt= 4.0 Myr | dVc_360(20,23,26)=(+4.17,+4.34,+7.99) | dVc_AC=(+3.55,+4.43,+10.46) km/s
+    dt= 2.0 Myr | dVc_360(20,23,26)=(+4.41,+4.25,+7.97) | dVc_AC=(+4.30,+4.02,+10.63) km/s
+  [Part I completed in 35.8s]
+
+================================================================================
+PART II: CHANDRASEKHAR HOMOEOIDAL NON-SPHERICAL HALOS & DEC 2026 MULTI-PROBE FITS
+================================================================================
+2.1 Benchmarks: Spherical q=1 rel err = 2.60e-12 (<1e-10), Oblate BT q=0.6 rel err = 8.32e-13 (<1e-10), Multipole rel err = 2.38e-04
+2.2 Constant Flattening Sweep (NFW M200_DM=8e11, c200=12 + B2 baryons):
+    q_z=0.40 (vol-pres) | Vc(20)=190.05, Vc(26.5)=186.23 | gamma=-0.0745 | rho_DM(R0)=0.487 GeV/cm^3
+    q_z=0.60 (vol-pres) | Vc(20)=194.19, Vc(26.5)=190.04 | gamma=-0.0786 | rho_DM(R0)=0.394 GeV/cm^3
+    q_z=0.83 (vol-pres) | Vc(20)=195.99, Vc(26.5)=191.50 | gamma=-0.0839 | rho_DM(R0)=0.331 GeV/cm^3
+    q_z=1.00 (vol-pres) | Vc(20)=196.33, Vc(26.5)=191.63 | gamma=-0.0877 | rho_DM(R0)=0.299 GeV/cm^3
+    q_z=1.20 (vol-pres) | Vc(20)=196.17, Vc(26.5)=191.25 | gamma=-0.0918 | rho_DM(R0)=0.270 GeV/cm^3
+    q_z=1.60 (vol-pres) | Vc(20)=194.92, Vc(26.5)=189.64 | gamma=-0.0992 | rho_DM(R0)=0.229 GeV/cm^3
+    q_z=0.60 (fix-maj ) | Vc(20)=208.65, Vc(26.5)=204.11 | gamma=-0.0790 | rho_DM(R0)=0.498 GeV/cm^3
+    q_z=0.83 (fix-maj ) | Vc(20)=201.11, Vc(26.5)=196.50 | gamma=-0.0837 | rho_DM(R0)=0.360 GeV/cm^3
+    q_z=1.00 (fix-maj ) | Vc(20)=196.33, Vc(26.5)=191.63 | gamma=-0.0877 | rho_DM(R0)=0.299 GeV/cm^3
+    q_z=1.20 (fix-maj ) | Vc(20)=191.39, Vc(26.5)=186.57 | gamma=-0.0926 | rho_DM(R0)=0.249 GeV/cm^3
+2.3 Radially-Varying Flattening q(r) Bounds (mass-conserving fixed-major-axis):
+    Spherical control (1.0 -> 1.0)                     | Vc(8.2)=219.1, Vc(20)=196.3, Vc(26.5)=191.6 | gamma=-0.0876 (d_gam=+0.0000)
+    Stream-favored prolate->oblate (1.20 -> 0.70)      | Vc(8.2)=215.2, Vc(20)=192.6, Vc(26.5)=189.2 | gamma=-0.0669 (d_gam=+0.0207)
+    Max-steepening oblate->spherical (0.50 -> 1.00)    | Vc(8.2)=232.3, Vc(20)=209.0, Vc(26.5)=202.5 | gamma=-0.1141 (d_gam=-0.0265)
+    Max-steepening oblate->prolate (0.50 -> 1.40)      | Vc(8.2)=232.8, Vc(20)=207.7, Vc(26.5)=200.1 | gamma=-0.1324 (d_gam=-0.0448)
+    Inner dark-disk -> spherical outer (0.30 -> 1.0)   | Vc(8.2)=240.5, Vc(20)=214.9, Vc(26.5)=207.1 | gamma=-0.1312 (d_gam=-0.0436)
+2.4 Published Tilted Triaxial Stream Halos Evaluated in the Galactic Plane (z=0):
+    Erkal+26 (c/a=0.38, b_s=45 deg) R=16.0: Vc_mean=205.50, AC=207.16 (m=2 amp +/-1.80 km/s) | max |a_z(z=0)|=504.2 (km/s)^2/kpc
+    Erkal+26 (c/a=0.38, b_s=45 deg) R=20.0: Vc_mean=200.81, AC=202.50 (m=2 amp +/-1.84 km/s) | max |a_z(z=0)|=437.3 (km/s)^2/kpc
+    Erkal+26 (c/a=0.38, b_s=45 deg) R=25.0: Vc_mean=198.25, AC=199.93 (m=2 amp +/-1.83 km/s) | max |a_z(z=0)|=376.7 (km/s)^2/kpc
+    Erkal+26 AC gamma(19-26.5) = -0.0565 | Tension vs DR4 Cepheids(20): 5.5 sigma, vs Dillamore(20): 3.5 sigma
+    Vasiliev+21 (q_in=0.614, r_q=57.6): Vc(16,20,25)=(219.0,211.1,203.4), gamma=-0.1668, a_z(z=0)=0
+2.5 Off-plane Halo Gradients at (R=11 kpc, z=1.5 kpc) vs q_z (NFW M200=8e11, c=12):
+    q_z=0.40: dv_c,DM(0->1.5 kpc) = -2.18 km/s | |a_z,DM(11,1.5)| = 507.4 (km/s)^2/kpc
+    q_z=0.60: dv_c,DM(0->1.5 kpc) = -1.60 km/s | |a_z,DM(11,1.5)| = 385.6 (km/s)^2/kpc
+    q_z=0.83: dv_c,DM(0->1.5 kpc) = -1.23 km/s | |a_z,DM(11,1.5)| = 302.5 (km/s)^2/kpc
+    q_z=1.00: dv_c,DM(0->1.5 kpc) = -1.05 km/s | |a_z,DM(11,1.5)| = 261.1 (km/s)^2/kpc
+    q_z=1.20: dv_c,DM(0->1.5 kpc) = -0.89 km/s | |a_z,DM(11,1.5)| = 224.8 (km/s)^2/kpc
+2.6 Monari+26 Cubic B-Spline Local-Wiggle Decomposition:
+    R [kpc]  : [ 8.  10.5 13.  16.  19.  20.  22. ]
+    Vc_total : [230.9 223.  231.  223.5 216.5 217.9 222.5]
+    dVc_spl  : [ 0.   -4.58  6.66  1.16 -5.75 -4.55 -0.68]
+    Vc_smooth: [230.9 227.6 224.3 222.3 222.3 222.4 223.2]
+2.7 Resolution of #10536's Failing Gaia DR4 Fits (Old #10536 Cov vs B-Spline Marginalized Cov & Modern Baryons):
+    #10536 repro (B2, old cov, sph NFW): chi2=30.15/9 (p=0.0004) | M200=8.01+/-0.48e11, gam=-0.127+/-0.013
+    Cautun20     NFW     (q=0.83, C_spl   ): chi2=10.68/9 (p=0.2981) | M200= 7.96+/-0.43e11, c=17.3, rho0=0.420, gam=-0.136+/-0.010
+    Cautun20     Einasto (q=0.83, C_spl   ): chi2=10.52/8 (p=0.2307) | M200= 6.61+/-0.80e11, c=15.2, rho0=0.422, gam=-0.130+/-0.010
+    Cautun20     Burkert (q=0.83, C_spl   ): chi2=12.20/9 (p=0.2021) | M200= 6.19+/-0.24e11, c=29.2, rho0=0.497, gam=-0.169+/-0.009
+    Cautun20     cNFW    (q=0.83, C_spl+s8): chi2=15.84/9 (p=0.0704) | M200= 8.81+/-0.69e11, c=11.4, rho0=0.412, gam=-0.154+/-0.011
+    Khoperskov26 NFW     (q=0.83, C_spl   ): chi2=13.66/9 (p=0.1348) | M200= 8.04+/-0.41e11, c=18.3, rho0=0.442, gam=-0.116+/-0.010
+    Khoperskov26 Einasto (q=0.83, C_spl   ): chi2=12.84/8 (p=0.1175) | M200= 6.33+/-0.74e11, c=15.8, rho0=0.449, gam=-0.110+/-0.010
+    Khoperskov26 Burkert (q=0.83, C_spl   ): chi2=10.91/9 (p=0.2818) | M200= 6.32+/-0.24e11, c=30.3, rho0=0.522, gam=-0.149+/-0.009
+    Khoperskov26 cNFW    (q=0.83, C_spl+s8): chi2=19.60/9 (p=0.0206) | M200= 8.68+/-0.63e11, c=12.9, rho0=0.423, gam=-0.133+/-0.012
+    McMillan17   NFW     (q=0.83, C_spl   ): chi2=17.47/9 (p=0.0419) | M200= 8.73+/-0.50e11, c=14.3, rho0=0.384, gam=-0.122+/-0.010
+    McMillan17   Einasto (q=0.83, C_spl   ): chi2=12.61/8 (p=0.1259) | M200= 6.26+/-0.71e11, c=12.5, rho0=0.400, gam=-0.113+/-0.011
+    McMillan17   Burkert (q=0.83, C_spl   ): chi2=10.11/9 (p=0.3414) | M200= 6.58+/-0.27e11, c=25.6, rho0=0.458, gam=-0.150+/-0.010
+    McMillan17   cNFW    (q=0.83, C_spl+s8): chi2=26.04/9 (p=0.0020) | M200= 9.38+/-0.76e11, c= 9.6, rho0=0.388, gam=-0.157+/-0.010
+2.8 Oblate vs Spherical Halo Preference (DR4 Disk + Base Streams + Khoperskov+26 rho_DM + Kravtsov 26):
+    Spherical (q=1.00)  : q=1.00       | chi2=31.78/11 (p=0.0008) | M200=9.06+/-0.50e11, rho0=0.348, gam=-0.120
+    Palau+26 prior      : q=0.78+/-0.05 | chi2=23.10/11 (p=0.0171) | M200=8.96+/-0.50e11, rho0=0.404, gam=-0.117
+    Free oblate q_h     : q=0.66+/-0.07 | chi2=19.89/10 (p=0.0303) | M200=8.97+/-0.50e11, rho0=0.447, gam=-0.115
+    -> Free oblate improvement: Delta_chi2 = -11.89 (3.45 sigma preference for q < 1!)
+2.9 Dec 2026 Pairwise Outer-Halo Tensions: Erkal vs Brooks(50) = 7.80s, Erkal vs V21(50) = 6.29s, V21 vs Brooks(50) = 2.91s, Kravtsov vs Brooks(M200) = 3.61s
+    A. DR4 + Brooks+26 (M50=3.34, M200=5.41)   | oNFW: chi2=28.10/8 (p=0.0005) | M200= 6.16+/-0.25e11, c=21.0, q=0.81, gam=-0.182
+    B. DR4 + Base Streams + Roche+24 v_esc     | oNFW: chi2=11.74/10 (p=0.3031) | M200= 7.84+/-0.40e11, c=17.5, q=0.82, gam=-0.139
+    C. DR4 + Base Streams + Kravtsov+DESI      | oNFW: chi2=23.17/11 (p=0.0167) | M200= 8.58+/-0.44e11, c=16.3, q=0.83, gam=-0.123
+    D. DR4 + Erkal+26 (30,50) + Kravtsov       | oNFW: chi2=17.49/9 (p=0.0416) | M200=10.63+/-0.52e11, c=14.3, q=0.84, gam=-0.087
+  [Part II completed in 0.7s]
+
+================================================================================
+PART III: UNIFICATION OF WANG+26 (2612.01379) RIDGE WITH JIAO+26 (2609.30364v3) PIPELINE
+================================================================================
+3.1 Analytic Density-Flattening Identity over Jiao+26 outer window (14.75-21.0 kpc):
+    d ln(1/(1-w_ridge))/dR = +0.0498 kpc^-1 (GP median) | +0.0842 kpc^-1 (raw GMM)
+    Intrinsic h_bg=2.35 kpc -> h_2,eff = 2.66 kpc (GP) / 2.93 kpc (raw GMM) [Jiao+26: 3.75 +0.56/-0.50]
+    Intrinsic h_bg=2.50 kpc -> h_2,eff = 2.86 kpc (GP) / 3.17 kpc (raw GMM) [Jiao+26: 3.75 +0.56/-0.50]
+    Intrinsic h_bg=2.60 kpc -> h_2,eff = 2.99 kpc (GP) / 3.33 kpc (raw GMM) [Jiao+26: 3.75 +0.56/-0.50]
+    Intrinsic h_bg=2.75 kpc -> h_2,eff = 3.19 kpc (GP) / 3.58 kpc (raw GMM) [Jiao+26: 3.75 +0.56/-0.50]
+3.2 4-Stage Cumulative Audit [GP median w_ridge, 20% clip (nsig=2.08) & 12% clip (nsig=2.38), h_bg=2.50]:
+    R     | Vc_BG | S1:+Ridge | S2:+2D(20%) | S3:+h2=3.75 | S4:+tilt | J26_Tab1 | Tot(20%/12%)   | kept_BG/RG(20%)
+    14.75 | 218.3 |    +3.34  |    -2.31   |     -2.47   |  -0.58  |  223.3   |  -2.02/ -1.58 | 0.82/0.81
+    15.25 | 220.3 |    +2.89  |    -2.67   |     -2.75   |  -0.60  |  222.1   |  -3.13/ -2.59 | 0.81/0.82
+    15.75 | 220.3 |    +2.95  |    -3.06   |     -2.76   |  -0.62  |  221.1   |  -3.49/ -2.80 | 0.79/0.86
+    16.50 | 220.9 |    +1.71  |    -3.83   |     -2.83   |  -0.66  |  219.5   |  -5.60/ -4.68 | 0.77/0.87
+    17.50 | 223.2 |    -2.46  |    -4.54   |     -2.72   |  -0.70  |  215.3   | -10.42/ -9.23 | 0.72/0.94
+    18.50 | 221.1 |    -3.44  |    -5.23   |     -2.87   |  -0.76  |  212.6   | -12.30/-10.89 | 0.72/0.96
+    20.00 | 218.5 |    -6.40  |    -5.47   |     -2.83   |  -0.84  |  198.9   | -15.53/-14.04 | 0.71/0.95
+    22.00 | 217.4 |   -12.63  |    -8.68   |     -2.73   |  -0.98  |  188.1   | -25.01/-23.00 | 0.60/0.98
+    24.00 | 214.5 |   -17.71  |   -10.10   |     -4.63   |  -1.13  |  184.6   | -33.57/-31.63 | 0.45/0.99
+    -> gamma(16.5-24.0): BG=-0.092 | S1=-0.333 | S2=-0.429 | S3=-0.455 | S4=-0.463 | S4_12=-0.445
+3.2 4-Stage Cumulative Audit [Raw GMM w_ridge, 20% clip (nsig=2.08) & 12% clip (nsig=2.38), h_bg=2.50]:
+    R     | Vc_BG | S1:+Ridge | S2:+2D(20%) | S3:+h2=3.75 | S4:+tilt | J26_Tab1 | Tot(20%/12%)   | kept_BG/RG(20%)
+    14.75 | 218.3 |    +3.17  |    -2.14   |     -2.46   |  -0.58  |  223.3   |  -2.01/ -1.63 | 0.82/0.81
+    15.25 | 220.3 |    +2.99  |    -2.77   |     -2.72   |  -0.60  |  222.1   |  -3.10/ -2.61 | 0.81/0.82
+    15.75 | 220.3 |    +2.68  |    -3.09   |     -2.73   |  -0.62  |  221.1   |  -3.77/ -3.10 | 0.80/0.85
+    16.50 | 220.9 |    +1.79  |    -3.87   |     -2.85   |  -0.66  |  219.5   |  -5.58/ -4.65 | 0.77/0.87
+    17.50 | 223.2 |    -2.68  |    -4.62   |     -2.73   |  -0.70  |  215.3   | -10.73/ -9.58 | 0.70/0.94
+    18.50 | 221.1 |    -3.07  |    -5.10   |     -2.75   |  -0.76  |  212.6   | -11.68/-10.21 | 0.74/0.96
+    20.00 | 218.5 |    -8.35  |    -5.55   |     -3.06   |  -0.85  |  198.9   | -17.81/-16.42 | 0.63/0.94
+    22.00 | 217.4 |   -12.62  |    -8.64   |     -2.74   |  -0.98  |  188.1   | -24.99/-23.02 | 0.60/0.98
+    24.00 | 214.5 |   -20.39  |    -8.99   |     -4.80   |  -1.14  |  184.6   | -35.32/-34.02 | 0.36/0.99
+    -> gamma(16.5-24.0): BG=-0.092 | S1=-0.363 | S2=-0.448 | S3=-0.476 | S4=-0.485 | S4_12=-0.475
+  [Part III completed in 2.9s]
+
+ALL ASSERTIONS PASSED. Total wall time: 39.4s

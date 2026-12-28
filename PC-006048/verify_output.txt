@@ -1,0 +1,173 @@
+==============================================================================
+MODULE 1: EXACT FERMI-DIRAC BACKGROUND & SOUND-HORIZON ENGINE VALIDATION
+==============================================================================
+  CODATA omega_gamma = 2.472975e-05, N_ncdm_rel = 3.03960, N_ur = 0.00440
+  Sum_m_nu / omega_nu = 93.143 eV (standard CAMB/CLASS: 93.14 eV)
+  CMB_SPA (2608.31136)           : r_d=147.044 vs 147.050 (0.0038%), 100*th*=1.04094 vs 1.04089 (0.0046%)
+  CMB_SPA+GMV (2608.31136)       : r_d=147.205 vs 147.210 (0.0036%), 100*th*=1.04098 vs 1.04093 (0.0052%)
+  CMB_SPA+GPA (2608.31136)       : r_d=147.202 vs 147.200 (0.0017%), 100*th*=1.04095 vs 1.04093 (0.0018%)
+  CMB_SPA+GMV+DESI (2608.31136)  : r_d=147.626 vs 147.620 (0.0041%), 100*th*=1.04111 vs 1.04110 (0.0013%)
+  CMB_SPA+GPA+DESI (2608.31136)  : r_d=147.605 vs 147.600 (0.0033%), 100*th*=1.04112 vs 1.04110 (0.0023%)
+  Planck18 TTTEEE (1807.06209)   : r_d=147.102 vs 147.090 (0.0085%), 100*th*=1.04119 vs 1.04110 (0.0085%)
+  PlanckEarlyLCDM (2302.12911)   : r_d=147.470 vs 147.460 (0.0067%), 100*th*=1.04108 vs 1.04103 (0.0053%)
+  Exact Fermi-Dirac sound-horizon shifts Delta r_d(m_nu) relative to massless r_d=147.4766 Mpc:
+    N_m=3: m=0.06 -> -0.00228 Mpc (-0.0015%), m=0.20 -> -0.02493 Mpc (-0.0169%), m=0.60 -> -0.20916 Mpc (-0.1418%)
+    N_m=1: m=0.06 -> -0.00675 Mpc (-0.0046%), m=0.20 -> -0.06989 Mpc (-0.0474%), m=0.60 -> -0.50161 Mpc (-0.3401%)
+  [PASS] Max r_d error = 0.0085%, max 100*theta_* error = 0.0085% (<0.01%)
+
+==============================================================================
+MODULE 2: DESI DR2 13-POINT BAO + EARLY-LCDM RE-ANALYSIS & w0wa PROJECTION
+==============================================================================
+  Full DESI DR2 + True Early-LCDM CamSpec (wcb=0.14143, 3-deg, exact FD r_s):
+    m_geo = -0.1129 +0.0904/-0.0841 eV (GN +/-0.0849) | chi2_min = 10.621 (12 dof)
+    dchi2(0) = 1.325 (1.15σ), dchi2(NO) = 2.855 (1.69σ), dchi2(IO) = 4.637 (2.15σ)
+  Exact CMB linear sensitivities (GN vs nonlinear FD check):
+    d(m_geo)/d(theta_*)  = +4155.9 eV/rad
+    d(m_geo)/d(omega_b)  = +72.27 eV
+    d(m_geo)/d(omega_cb) = -52.28 eV (FD: -52.63 eV) => alpha_geo = 0.5613 (analytic 1-2*0.23 = 0.54)
+  DESI DR2 App. A Eq. (A.1) decomposition (exact PlanckEarlyLCDM chain diff = -0.00016 eV):
+    Pure omega_m->0.14208 (fixed th*=0.0104103): m_geo = -0.1468 +/- 0.0839 eV (shift = -0.0339 eV, dchi2_NO = 4.37 [2.09σ])
+    Plus th* rounding 0.0104103->0.0104100     : shift = -0.0012 eV
+    Full Eq. (A.1) verbatim                    : m_geo = -0.1480 +/- 0.0839 eV (total shift = -0.0352 eV, dchi2_NO = 4.44 [2.11σ])
+  Exact FTC CMB-anchored BAO influence decomposition (sum=-0.17164 vs exact=-0.17164 eV, 100.0% closure):
+    BGS (z=0.295)         : -0.0239 eV (+13.9%)
+    LRG1 (z=0.510)        : -0.0131 eV ( +7.7%)
+    LRG2 (z=0.706)        : -0.0653 eV (+38.0%)
+    LRG3+ELG1 (z=0.934)   : -0.0564 eV (+32.9%)
+    ELG2 (z=1.321)        : -0.0136 eV ( +7.9%)
+    QSO (z=1.484)         : +0.0020 eV ( -1.2%)
+    Lya (z=2.330)         : -0.0014 eV ( +0.8%)
+  Leave-one-tracer-out jackknife:
+    Drop BGS       : m_geo = -0.1271 +/- 0.0869 eV (shift -0.0142), dchi2_NO=3.26 (1.81σ), chi2=10.16
+    Drop LRG1      : m_geo = -0.1370 +/- 0.0866 eV (shift -0.0241), dchi2_NO=3.74 (1.94σ), chi2=5.90
+    Drop LRG2      : m_geo = -0.0797 +/- 0.0894 eV (shift +0.0332), dchi2_NO=1.64 (1.28σ), chi2=6.02
+    Drop LRG3+ELG1 : m_geo = -0.1046 +/- 0.0891 eV (shift +0.0082), dchi2_NO=2.30 (1.52σ), chi2=9.87
+    Drop ELG2      : m_geo = -0.1099 +/- 0.0857 eV (shift +0.0030), dchi2_NO=2.68 (1.64σ), chi2=10.27
+    Drop QSO       : m_geo = -0.1162 +/- 0.0849 eV (shift -0.0033), dchi2_NO=2.96 (1.72σ), chi2=9.99
+    Drop Lya       : m_geo = -0.1141 +/- 0.0850 eV (shift -0.0013), dchi2_NO=2.90 (1.70σ), chi2=10.56
+  Mode splits & disjoint redshift splits:
+    Isotropic D_V/r_d only (7 pts)        : m_geo = -0.1142 +/- 0.0853 eV | dchi2_NO=2.88 (1.70σ), chi2=4.71
+    Alcock-Paczynski D_M/D_H only (6)     : m_geo = -0.0800 +/- 0.1857 eV | dchi2_NO=0.42 (0.65σ), chi2=6.04
+    Low-z  (z < 0.8: BGS, LRG1, LRG2)     : m_geo = -0.1064 +/- 0.0909 eV | dchi2_NO=2.24 (1.50σ), chi2=8.85
+    High-z (z > 0.8: LRG3+ELG1..Lya)      : m_geo = -0.1229 +/- 0.0986 eV | dchi2_NO=2.48 (1.57σ), chi2=1.74
+    Very High-z (z > 1.0: ELG2,QSO,Lya)   : m_geo = -0.0927 +/- 0.1553 eV | dchi2_NO=0.65 (0.81σ), chi2=1.01
+    Drop LRG1 & LRG2                      : m_geo = -0.1010 +/- 0.0919 eV | dchi2_NO=2.16 (1.47σ), chi2=2.06
+    Isotropic D_V/r_d Fisher information share = 99.2%
+  Cross-survey, cross-CMB, hierarchy-convention & model-extension tests:
+    DESI DR2 + Early CamSpec (1-mass)             : m_geo = -0.1027 +/- 0.0833 eV [prof +0.0844/-0.0845] | dchi2_NO=3.24 (1.80σ)
+    SDSS DR16 + Early CamSpec (3-deg, diag)       : m_geo = +0.0254 +/- 0.1331 eV [prof +0.1167/-0.1345] | dchi2_NO=0.07 (0.27σ)
+    DESI DR2 + Planck PR3 TTTEEE (1-mass)         : m_geo = -0.1495 +/- 0.0845 eV | dchi2_NO=5.55 (2.36σ)
+    DESI DR2 + Planck PR3+lens+A_L (1-mass)       : m_geo = -0.0350 +/- 0.0853 eV | dchi2_NO=0.98 (0.99σ)
+    DESI DR2 + Full CamSpec (3-deg)               : m_geo = -0.1477 +/- 0.0839 eV | dchi2_NO=4.42 (2.10σ)
+    DESI DR2 + CMB_SPA no-lens (3-deg)            : m_geo = -0.1566 +/- 0.0838 eV | dchi2_NO=4.84 (2.20σ)
+    DESI DR2 + CMB_SPA+GPA lens (3-deg)           : m_geo = -0.1179 +/- 0.0848 eV | dchi2_NO=3.03 (1.74σ)
+    DESI DR2 + P+ACT h-tau=0.11 (2606.30903 T1)   : m_geo = +0.0428 +/- 0.0930 eV | dchi2_NO=0.03 (0.18σ)
+    DESI DR2 + CS+ACT h-tau=0.11 (2606.30903 T2)  : m_geo = +0.0649 +/- 0.0884 eV | dchi2_NO=0.00 (0.07σ)
+    DESI DR2 + Early CamSpec + free Omega_k       : m_geo = -0.0598 +/- 0.1997 eV (wk=+0.00038±0.00124) | dchi2_NO=0.29 (0.54σ)
+    DESI DR2 + Early CamSpec + w0wa DESI DR2      : m_geo = +0.0947 +/- 0.0838 eV | dchi2_NO=0.18 (0.43σ)
+    DESI DR2 + Early CamSpec + w0wa DESY5         : m_geo = +0.0536 +/- 0.0889 eV | dchi2_NO=0.00 (0.06σ)
+    DESI DR2 + Early CamSpec + w0wa Pantheon+     : m_geo = +0.0334 +/- 0.0952 eV | dchi2_NO=0.09 (0.30σ)
+    DESI DR2 + Early CamSpec + wCDM w=-0.961      : m_geo = -0.1682 +/- 0.0840 eV | dchi2_NO=5.61 (2.37σ)
+  Explicit w0waCDM relaxation projection around LCDM:
+    d(m_geo)/dw0 = -1.3960 eV, d(m_geo)/dwa = -0.6316 eV => DE pivot z_p = 0.826 (between LRG2 z=0.706 & LRG3+ELG1 z=0.934!)
+    Noiseless mock DESI DR2 w0wa (-0.426, -1.72)      : w(z_p)=-1.204 => LCDM fit m_geo=-0.1487 eV (bias=-0.2075 eV, chi2=4.90)
+    Noiseless mock DESI+DESY5 w0wa (-0.758, -0.82)    : w(z_p)=-1.129 => LCDM fit m_geo=-0.1049 eV (bias=-0.1636 eV, chi2=1.05)
+    Noiseless mock DESI+Pantheon+ w0wa (-0.845, -0.57): w(z_p)=-1.103 => LCDM fit m_geo=-0.0836 eV (bias=-0.1424 eV, chi2=0.62)
+    Noiseless mock Constant wCDM (-0.961, 0.00)       : w(z_p)=-0.961 => LCDM fit m_geo=+0.1129 eV (bias=+0.0541 eV, chi2=0.56)
+  [PASS] All Module 2 assertions passed.
+
+==============================================================================
+MODULE 3: EXACT (m_geo, m_growth) COVARIANCE, LOCKING & QUADRANT BARRIER
+==============================================================================
+  sr=0.10: rho_gg=-0.4450, A=1.8018, m_lock=-0.1000±0.0527 eV (NO 3.01σ)
+          chi-bar^2 quadrant: a=0: Q=3.728 (p=0.0769, 1.77σ) | NO: Q=9.210 (p=0.0044, 2.85σ) | IO: Q=14.384 (p=0.00032, 3.60σ)
+          95% UL: 1D (0.1554, 0.1287) -> joint 2D (0.1059, 0.0948) eV
+  sr=0.11: rho_gg=-0.3091, A=1.4458, m_lock=-0.0978±0.0615 eV (NO 2.54σ)
+          chi-bar^2 quadrant: a=0: Q=2.651 (p=0.1314, 1.51σ) | NO: Q=6.601 (p=0.0162, 2.41σ) | IO: Q=10.346 (p=0.00235, 3.04σ)
+          95% UL: 1D (0.1554, 0.1468) -> joint 2D (0.1245, 0.1228) eV
+  sr=0.12: rho_gg=-0.1875, A=1.2276, m_lock=-0.0954±0.0693 eV (NO 2.22σ)
+          chi-bar^2 quadrant: a=0: Q=2.019 (p=0.1797, 1.34σ) | NO: Q=5.071 (p=0.0343, 2.12σ) | IO: Q=7.982 (p=0.00754, 2.67σ)
+          95% UL: 1D (0.1554, 0.1651) -> joint 2D (0.1385, 0.1503) eV
+  Stage-4 cross-check (Ge+26 ASO+DESI DR3: sg=0.043, sr=0.082, s_diff=0.095): rho_gg = -0.0641 (< 0, shrinks with sigma_1^2!)
+  MC weight check (N=300k, sr=0.11): w0=0.2000 (MC 0.1997), w2=0.3000 (MC 0.2997)
+  [PASS] All Module 3 analytical identities and MC checks passed.
+
+==============================================================================
+MODULE 4: EXACT 3-/4-CHANNEL BIAS-TRANSFER MATRIX & 8-PARAM FISHER CHECK
+==============================================================================
+  [PASS] Exact 3-channel & 4-channel identities verified to <1e-12 across 20 random draws.
+  Empirically calibrated 4-channel setup (alpha=0.5613, b2=0.35, b4=1.44 [L&K ratio 0.17/0.70]):
+    Current (Planck+ACT+SPT+DESI DR2, p2=1.6, p4=2.4):
+      sigma=(g:0.082, r:0.099 eV), rho_gg=-0.578 | dtau=+0.036 => dm_geo=-0.0334 eV (0.41σ), dm_gro=-0.2415 eV (2.44σ), eV ratio=+0.138
+      wcb shielding = 4.46x | t4/t4* = 4.96 (>1: A_2pt flip!) | d(m_g)/dy3=-6.3, d(m_r)/dy3=+6.2, d(m_r)/dy4=-66.2 eV
+    Stage-4 (ASO+DESI DR3, p2=1.6, p4=2.4):
+      sigma=(g:0.042, r:0.049 eV), rho_gg=-0.579 | dtau=+0.036 => dm_geo=-0.0149 eV (0.36σ), dm_gro=-0.2597 eV (5.30σ), eV ratio=+0.057
+      wcb shielding = 9.57x | t4/t4* = 5.04 (>1: A_2pt flip!) | d(m_g)/dy3=-2.8, d(m_r)/dy3=+2.8, d(m_r)/dy4=-65.4 eV
+  Explicit 8-parameter CMB+lensing+BAO Fisher check across low-ell tau priors:
+    Planck SimAll (0.007) : sg=0.091, sr=0.107, rho_gg=-0.511, s_lock=0.048 (A=2.034) | tau-bias split=(-0.027, -0.216), lock=-0.111 eV
+    SRoll2 / PR4 (0.006)  : sg=0.091, sr=0.105, rho_gg=-0.528, s_lock=0.047 (A=2.111) | tau-bias split=(-0.027, -0.220), lock=-0.115 eV
+    LiteBIRD CV (0.002)   : sg=0.091, sr=0.098, rho_gg=-0.580, s_lock=0.043 (A=2.378) | tau-bias split=(-0.029, -0.234), lock=-0.126 eV
+    Free tau (0.100)      : sg=0.092, sr=0.176, rho_gg=-0.157, s_lock=0.076 (A=1.158) | tau-bias split=(-0.001, -0.012), lock=-0.004 eV
+  [PASS] 8-parameter Fisher verification confirms low-ell tau prior drives rho_gg < 0 and >85% of locking amplification (A-1).
+
+==============================================================================
+MODULE 5: LINEAR GROWTH ODE (PRIMORDIAL NORM) & QUADRANT CLASSIFICATION
+==============================================================================
+  Primordial-normalized sensitivities (a0=1e-4):
+    Fixed-(wcb, wL) z=2 growth  : d ln(D^2)/d(m_growth) = -0.3097 eV^-1 => dtau=+0.036 gives -0.232 eV
+    Fixed-(wcb, th*) Limber lens: d ln(C_L^kk)/d(m_nu)  = -0.2618 eV^-1 => dtau=+0.036 gives -0.275 eV
+    (Tightly brackets Ge+26 full-Boltzmann Sec. VI value of -0.26 eV!)
+    tau_true=0.09 vs 0.054 (dtau=+0.036)     : dln(C_L^kk)= +7.20% => dm_growth(split)=-0.232 eV, (fixed-th*)=-0.275 eV
+    A_recon = 1.05 (4pt lensing excess)      : dln(C_L^kk)= +4.88% => dm_growth(split)=-0.158 eV, (fixed-th*)=-0.186 eV
+    w0waCDM DESI DR2 (-0.426, -1.72)         : dln(C_L^kk)= +1.21% => dm_growth(split)=-0.039 eV, (fixed-th*)=-0.046 eV
+    w0waCDM DESI+DESY5 (-0.758, -0.82)       : dln(C_L^kk)= +0.90% => dm_growth(split)=-0.029 eV, (fixed-th*)=-0.034 eV
+    w0waCDM DESI+Pantheon+ (-0.845, -0.57)   : dln(C_L^kk)= +0.76% => dm_growth(split)=-0.024 eV, (fixed-th*)=-0.029 eV
+    Spatial curvature Omega_k=+0.0023        : dln(C_L^kk)= -0.19% => dm_growth(split)=+0.006 eV, (fixed-th*)=+0.007 eV
+    Exact DDM (w_ddm=0.0024, G=590 Gyr^-1)   : dln(C_L^kk)= -5.17% => dm_growth(split)=+0.167 eV, (fixed-th*)=+0.197 eV
+  [PASS] All quadrant signs in Module 5 verified.
+
+==============================================================================
+MODULE 6: EXACT COVARIANT BOLTZMANN NEUTRINO DECAY (nu_3 -> nu_1 + phi)
+==============================================================================
+  Gamma/H0=   0.0: m_geo=+0.0588, m_growth(I_lens)=+0.0588 (ratio=1.000), m_growth(D2)=+0.0588 | dr_0= 0.00 | cons_err=2.3e-11 | chi2_BAO=0.0000
+  Gamma/H0=   1.0: m_geo=+0.0569, m_growth(I_lens)=+0.0582 (ratio=1.022), m_growth(D2)=+0.0580 | dr_0=32.99 | cons_err=2.9e-08 | chi2_BAO=0.0003
+  Gamma/H0=   3.0: m_geo=+0.0534, m_growth(I_lens)=+0.0570 (ratio=1.066), m_growth(D2)=+0.0566 | dr_0=37.78 | cons_err=8.5e-08 | chi2_BAO=0.0018
+  Gamma/H0=  10.0: m_geo=+0.0450, m_growth(I_lens)=+0.0536 (ratio=1.191), m_growth(D2)=+0.0525 | dr_0=19.61 | cons_err=5.4e-08 | chi2_BAO=0.0071
+  Gamma/H0=  50.0: m_geo=+0.0293, m_growth(I_lens)=+0.0441 (ratio=1.506), m_growth(D2)=+0.0416 | dr_0= 7.03 | cons_err=2.1e-08 | chi2_BAO=0.0088
+  Gamma/H0= 300.0: m_geo=+0.0150, m_growth(I_lens)=+0.0298 (ratio=1.985), m_growth(D2)=+0.0269 | dr_0= 2.66 | cons_err=3.6e-08 | chi2_BAO=0.0035
+  Gamma/H0=3000.0: m_geo=+0.0047, m_growth(I_lens)=+0.0142 (ratio=3.018), m_growth(D2)=+0.0124 | dr_0= 1.29 | cons_err=3.6e-09 | chi2_BAO=0.0005
+  [PASS] Exact covariant Boltzmann conservation (<1e-6), positivity barrier, & asymmetry (m_growth > m_geo) verified.
+
+==============================================================================
+MODULE 7: EXACT BAYESIAN vs FELDMAN-COUSINS THEOREM & 2024-2026 DECONVOLUTION
+==============================================================================
+  CL=90%: exact crossing x_*=+5.15e-14 (u=1.64485), asym ratio lim(B/FC)=2.80397 (at x=-25: 2.79623)
+  CL=95%: exact crossing x_*=-1.84e-13 (u=1.95996), asym ratio lim(B/FC)=2.21451 (at x=-25: 2.20812)
+  CL=99%: exact crossing x_*=-9.46e-14 (u=2.57583), asym ratio lim(B/FC)=1.70187 (at x=-25: 1.69663)
+  Validation against DESI DR2 (2503.14744) Table III (10 profile-likelihood rows):
+    DESI DR2+CMB (CamSpec)      : FC=0.0524 vs pub 0.053 (diff -0.0006), Bayes=0.0639 (B-FC=+0.0115)
+    DESI DR1+CMB (CamSpec)      : FC=0.0638 vs pub 0.063 (diff +0.0008), Bayes=0.0790 (B-FC=+0.0152)
+    DESI DR1+CMB-nl (CamSpec)   : FC=0.0732 vs pub 0.074 (diff -0.0008), Bayes=0.0942 (B-FC=+0.0210)
+    DESI DR1+CMB (plik)         : FC=0.0645 vs pub 0.064 (diff +0.0005), Bayes=0.0809 (B-FC=+0.0163)
+    DESI DR1 FS+BAO+CMB (plik)  : FC=0.0519 vs pub 0.053 (diff -0.0011), Bayes=0.0706 (B-FC=+0.0187)
+    DESI DR1 FS+BBN+ns10        : FC=0.3732 vs pub 0.373 (diff +0.0002), Bayes=0.3797 (B-FC=+0.0065)
+    DESI DR1 FS+BBN+ns1         : FC=0.3004 vs pub 0.300 (diff +0.0004), Bayes=0.3216 (B-FC=+0.0212)
+    DESI DR1 FS+BBN+ns1+As      : FC=0.2219 vs pub 0.221 (diff +0.0009), Bayes=0.2569 (B-FC=+0.0350)
+    w0wa DESI DR2+CMB           : FC=0.1769 vs pub 0.177 (diff -0.0001), Bayes=0.1695 (B-FC=-0.0074)
+    w0wa DESI DR2+CMB+DESY5     : FC=0.1264 vs pub 0.126 (diff +0.0004), Bayes=0.1287 (B-FC=+0.0024)
+  [PASS] Max deviation across all 10 DESI DR2 Table III rows = 0.0011 eV (<0.0015 eV).
+  2024-2026 published bound deconvolution (comp = Bayes95 / (1.96*sigma)):
+    DESI DR2+CMB CamSpec (2503.14744)             : x=-1.96, z_NO=3.10σ | B95=0.0547, FC95=0.0324 (pub 0.0642) | comp=0.54
+    DESI DR2+CMB plik (2503.14744)                : x=-1.78, z_NO=2.84σ | B95=0.0620, FC95=0.0383 (pub 0.0691) | comp=0.57
+    DESI DR2+CMB L-H (2503.14744)                 : x=-1.14, z_NO=2.13σ | B95=0.0799, FC95=0.0597 (pub 0.0774) | comp=0.69
+    Ge+26 locked CamSpec+P+A+S+DESI (2610.20977)  : x=-1.59, z_NO=2.55σ | B95=0.0726, FC95=0.0472 (pub 0.0597) | comp=0.60
+    Giare+26 CMB-SPA+DESI+P+ (2612.25025)         : x=-1.21, z_NO=2.82σ | B95=0.0484, FC95=0.0354 (pub 0.0546) | comp=0.68
+    Giare+26 +SH0ES (2612.25025)                  : x=-2.42, z_NO=4.32σ | B95=0.0292, FC95=0.0160 (pub 0.0372) | comp=0.48
+    DESI DR2+CMB w0waCDM (2503.14744)             : x=+0.00, z_NO=0.65σ | B95=0.1774, FC95=0.1774 (pub 0.1630) | comp=1.00
+    DESI DR2+CMB+DESY5 w0wa (2503.14744)          : x=-0.52, z_NO=1.22σ | B95=0.1383, FC95=0.1237 (pub 0.1290) | comp=0.84
+    Sailer+25 tau=0.09 (2504.16932)               : x=+0.17, z_NO=0.81σ | B95=0.1244, FC95=0.1276 (pub    ---) | comp=1.06
+    Cozzumbo+25 HiL+SR2+A_2pt+App (2511.01967)    : x=-0.21, z_NO=0.88σ | B95=0.1591, FC95=0.1530 (pub    ---) | comp=0.93
+
+==============================================================================
+ALL 7 VERIFICATION MODULES PASSED SUCCESSFULLY in 20.98 s.
+==============================================================================

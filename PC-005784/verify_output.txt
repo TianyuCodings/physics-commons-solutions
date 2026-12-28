@@ -1,0 +1,119 @@
+==============================================================================================
+PC-005784 (PC-5784) VERIFICATION SUITE: NONLOCAL ADVECTION-DIFFUSION + STOCHASTIC DYNAMO PDE
+==============================================================================================
+
+[CHECK 1] Exact Biot-Savart Log-Radius Convolution & Weber-Schafheitlin Identity K(mu)
+  mu=0.25 | K(mu)= 0.2334062 | lambda_BS(num)= 2.4482148 | lambda_BS(ana)= 2.4482148 | rel_err=7.78e-12
+  mu=0.50 | K(mu)= 0.4569466 | lambda_BS(num)= 1.4589597 | lambda_BS(ana)= 1.4589597 | rel_err=1.62e-12
+  mu=1.00 | K(mu)= 1.0000000 | lambda_BS(num)= 1.0000000 | lambda_BS(ana)= 1.0000000 | rel_err=2.35e-14
+  mu=1.25 | K(mu)= 1.4281253 | lambda_BS(num)= 0.9336249 | lambda_BS(ana)= 0.9336249 | rel_err=4.76e-16
+  mu=1.50 | K(mu)= 2.1884396 | lambda_BS(num)= 0.9138932 | lambda_BS(ana)= 0.9138932 | rel_err=1.09e-15
+  mu=1.75 | K(mu)= 4.2843759 | lambda_BS(num)= 0.9336249 | lambda_BS(ana)= 0.9336249 | rel_err=2.38e-16
+  Special values: K(1/2)=0.45694658, K(1)=1.00000000, K(5/4)=1.42812529, K(3/2)=2.18843962
+  Monopole limit (2-mu)*K(mu) as mu->2-: 1.00000039 (exact: 1.0)
+  Fourier symbol: M(0)=1.09421981 (= 0.5*K(3/2)=1.09421981), M(500)/500=1.00000150 (-> 1.0)
+
+[CHECK 2] Steady-State Nonlocal Biot-Savart PDE vs Exact Law K(mu_*) + h*mu_* = P_adv
+  Discretized Biot-Savart G (N=160): SPD min_eig=1.61280e-02, max_eig=8.71488e-01
+  h=0.05, Pm=1.0, P_adv=0.075 | minRe(L_t)=+1.09e-04 | mu_exact=0.07320, mu_PDE=0.07325 | rel_err=0.07%
+  h=0.10, Pm=1.0, P_adv=0.150 | minRe(L_t)=+1.14e-04 | mu_exact=0.14211, mu_PDE=0.14224 | rel_err=0.09%
+  h=0.10, Pm=3.0, P_adv=0.450 | minRe(L_t)=+1.05e-04 | mu_exact=0.44340, mu_PDE=0.44366 | rel_err=0.06%
+  h=0.20, Pm=3.0, P_adv=0.900 | minRe(L_t)=+1.11e-04 | mu_exact=0.78911, mu_PDE=0.78959 | rel_err=0.06%
+  h=0.30, Pm=3.0, P_adv=1.350 | minRe(L_t)=+1.18e-04 | mu_exact=1.02915, mu_PDE=1.02993 | rel_err=0.08%
+  h=0.30, Pm=7.0, P_adv=3.150 | minRe(L_t)=+1.77e-04 | mu_exact=1.59172, mu_PDE=1.59298 | rel_err=0.08%
+
+[CHECK 3] Exact Stochastic Radial Variance Slope Delta & PSD Index beta_PSD (R_out/r_in=10^4)
+  Phase I  (h=0.1, Pm=3, s=0)     | mu*=0.443 | Delta: -1.613 vs -1.614 | beta_PSD: 0.000 vs 0.122 | t_corr=3.02e+00 | t_flip=5.72e-01
+  Phase II (h=0.2, Pm=3, s=0)     | mu*=0.789 | Delta: -0.922 vs -0.923 | beta_PSD: 0.385 vs 0.418 | t_corr=1.76e+02 | t_flip=6.20e-01
+  Phase II (h=0.3, Pm=3, s=0)     | mu*=1.029 | Delta: -0.442 vs -0.442 | beta_PSD: 0.706 vs 0.711 | t_corr=8.67e+03 | t_flip=7.28e-01
+  Critical (h=0.3, Pm=3, xi=2.0)  | mu*=1.249 | Delta: -0.003 vs -0.003 | beta_PSD: 0.998 vs 0.999 | t_corr=1.61e+05 | t_flip=1.48e+00
+  Phase III(h=0.3, Pm=3, xi=2.5)  | mu*=1.404 | Delta: +0.307 vs +0.307 | beta_PSD: 1.205 vs 1.205 | t_corr=3.57e+05 | t_flip=4.95e+00
+  Phase III(h=0.4, Pm=4, xi=2.5)  | mu*=1.675 | Delta: +0.850 vs +0.849 | beta_PSD: 1.566 vs 1.566 | t_corr=3.92e+05 | t_flip=9.06e+01
+  ADIOS    (h=0.3, Pm=3, s=0.5)   | mu*=1.029 | Delta: +0.058 vs +0.058 | beta_PSD: 1.039 vs 1.039 | t_corr=1.59e+05 | t_flip=1.58e+00
+
+[CHECK 4] Ambient-vs-Dynamo Dominance Boundary beta_ext_eq, R_out Scaling & Sensitivity
+  (a) Supercritical R_out/r_in invariance (h=0.3, alpha=0.13, beta_p_gen=300, Pm*xi_v=7 -> mu*=1.592):
+      R_out/r_in=    100 | phi_amb(1)=  231.32 | sig_dyn= 12.73 | b_eq/beta_p= 1.101 | Theta_0= 1.542
+      R_out/r_in=    500 | phi_amb(1)=  418.86 | sig_dyn= 22.88 | b_eq/beta_p= 1.117 | Theta_0= 1.611
+      R_out/r_in=   2500 | phi_amb(1)=  754.16 | sig_dyn= 40.70 | b_eq/beta_p= 1.144 | Theta_0= 1.667
+      R_out/r_in=  10000 | phi_amb(1)= 1247.82 | sig_dyn= 66.59 | b_eq/beta_p= 1.170 | Theta_0= 1.709
+  (b) Subcritical diffusive crushing (h=0.1, alpha=0.008, beta_p_gen=4e4, Pm*xi_v=3 -> mu*=0.443):
+      R_out/r_in=    100 | phi_amb(1)=  5.7315 | sig_dyn= 0.738 | b_eq=6.028e+01
+      R_out/r_in=    500 | phi_amb(1)=  1.5812 | sig_dyn= 0.763 | b_eq=4.294e+00
+      R_out/r_in=   2500 | phi_amb(1)=  0.4352 | sig_dyn= 0.787 | b_eq=3.059e-01
+      R_out/r_in=  10000 | phi_amb(1)=  0.1430 | sig_dyn= 0.807 | b_eq=3.137e-02
+  (c) Microphysical sensitivity (zeta in [1,3], tau_0 in [5,30]) at h=0.3, Pm*xi_v=7, R_out=2000:
+      Across 18x (zeta, tau_0) box: b_eq/beta_p_gen spans [0.912, 1.959] (ratio=2.15x)
+  (d) Broadband OU vs 10-Orbit Butterfly Dynamo Wave (Santhiya+25, 2512.02129) at R_out=200:
+      OU  : sig_dyn= 13.10, b_eq=342.72, t_flip0= 1907.7 rg/c, t_corr= 77243.6 rg/c
+      Wave: sig_dyn= 11.82, b_eq=420.78, t_flip0= 1018.2 rg/c, t_corr= 48975.6 rg/c
+  (e) Grid convergence at ISCO launch surface r_launch=6 r_g (h=0.3, Pm*xi_v=7, R_out=2000):
+      N= 80 (r_l=6.23) | phi_amb(1)=1108.50 | sig_dyn=58.57 | b_eq=358.23 | t_corr=2571429.1
+      N=120 (r_l=6.03) | phi_amb(1)=1039.82 | sig_dyn=56.57 | b_eq=337.84 | t_corr=2402302.4
+      N=160 (r_l=5.93) | phi_amb(1)=1005.39 | sig_dyn=55.63 | b_eq=326.64 | t_corr=2331078.5
+      N=200 (r_l=6.07) | phi_amb(1)= 999.37 | sig_dyn=55.90 | b_eq=319.65 | t_corr=2292385.5
+  (f) Finite-thickness Biot-Savart sensitivity (z_reg = 0, 0.5H, 1.0H at h=0.3, N=100):
+      z=0.0H | phi_amb(1)=548.71 | sig_dyn=29.63 | b_eq=342.95 | t_corr=2441370.4
+      z=0.5H | phi_amb(1)=310.61 | sig_dyn=20.06 | b_eq=239.79 | t_corr=2200598.6
+      z=1.0H | phi_amb(1)=171.48 | sig_dyn=14.16 | b_eq=146.73 | t_corr=1822380.9
+
+[CHECK 5] Finite-Time Dynamo Buildup sigma_phi(t) & Thin-Disk Diffusive Ceiling (2610.37758)
+  Exact critical threshold at h=0.1: (Pm*xi_v)_crit = 10.3542 (s=0), 7.3333 (s=0.5)
+  h=0.3 thick (Pm*xv=10, super)  | mu*=1.730 | sig(2e4)= 9.90, sig(1e5)=16.71, sig(1e6)=35.08, sig(1e8)=62.55, sig(inf)=62.55
+  h=0.3 thick (Pm*xv=7,  super)  | mu*=1.592 | sig(2e4)= 8.06, sig(1e5)=11.89, sig(1e6)=20.36, sig(1e8)=30.36, sig(inf)=30.36
+  h=0.2 mid   (Pm*xv=10, super)  | mu*=1.593 | sig(2e4)= 1.92, sig(1e5)= 2.87, sig(1e6)= 4.98, sig(1e8)=11.94, sig(inf)=11.95
+  h=0.1 thin  (Pm*xv=10, sub! )  | mu*=1.226 | sig(2e4)= 0.79, sig(1e5)= 1.01, sig(1e6)= 1.28, sig(1e8)= 1.67, sig(inf)= 1.80
+  h=0.1 thin  (Pm*xv=3,  sub! )  | mu*=0.443 | sig(2e4)= 0.78, sig(1e5)= 0.81, sig(1e6)= 0.81, sig(1e8)= 0.81, sig(inf)= 0.81
+  h=0.1 thin  (Pm*xv=20, super)  | mu*=1.616 | sig(2e4)= 0.72, sig(1e5)= 1.13, sig(1e6)= 2.05, sig(1e8)= 6.45, sig(inf)=11.46
+  Coherent single-loop upper bound at r_causal(2e4)=49.76 r_g (h=0.3): phi_coh=48.23 (~ phi_MAD=50)
+
+[CHECK 6] Direct Stationary-Init Antithetic Nonlocal PDE Monte Carlo (Rice, C_BH & Nonlinear MAD)
+  Exact Santhiya et al. (2512.02129) C_BH = 0.6 threshold: R_crit = 0.549156 (P(Phi>0)=0.7086)
+  Exact Lyapunov baseline (N=50, R_out/r_in=30): sigma=0.98663, w_rms=1.22332, pi/w_rms=2.5681, tau_corr=22.040
+  Antithetic PDE MC (T_total=51200): mean=+1.2e-20, std/th=0.9810, w_rms/th=0.9899
+  Linear Rice & Coherence Verification (antithetic stationary-init PDE MC):
+  R    | C_BH(th) | C_BH(MC) | t_flip(th) | t_flip(MC) | err%   | t_+(th)  | t_+(MC)  | t_mac(MC)
+  0.00 |   0.0000 |   0.0000 |      2.568 |      2.510 |  -2.3% |    2.568 |    2.510 |     24.47
+  0.30 |   0.3599 |   0.3679 |      2.686 |      2.715 |  +1.1% |    3.320 |    3.388 |     27.41
+  0.55 |   0.6007 |   0.6104 |      2.987 |      3.022 |  +1.2% |    4.235 |    4.333 |     31.51
+  1.00 |   0.8572 |   0.8628 |      4.234 |      4.492 |  +6.1% |    7.125 |    7.618 |     48.44
+  1.50 |   0.9624 |   0.9639 |      7.910 |      8.787 | +11.1% |   14.764 |   16.452 |     91.43
+  2.00 |   0.9916 |   0.9921 |     18.976 |     20.008 |  +5.4% |   37.088 |   39.124 |    252.22
+  Nonlinear MAD Back-Reaction Comparison (psi_MAD = 1.0 * sigma_dyn; M1 cap r<=10 r_g, M2 arrest):
+  R    | t_+(lin) | t_+(M1)  | t_+(M2)  | t_mac(lin) | t_mac(M1)  | t_mac(M2) 
+  0.00 |     2.68 |     2.04 |     2.04 |      26.48 |      25.10 |      26.00
+  0.50 |     4.28 |     2.93 |     2.68 |      30.48 |      28.24 |      26.00
+  1.00 |     7.38 |     4.03 |     2.97 |      52.60 |      47.60 |      30.08
+  1.50 |    19.06 |     5.76 |     3.36 |     114.06 |      89.30 |      32.00
+
+[CHECK 7] Quantitative Astrophysical Benchmark Table (Calibrated to Published GRMHD/Theory)
+  Collapsar LGRB (Chan+26, 2605.12931)
+    mu*=1.677 (P_adv=3.94) | phi_amb=  3.36, sig_dyn=15.99, R= 0.21 (f_amb=  4.2%), C_BH=0.258 | b_eq=4.42e+02, b_MAD=4.53e+01
+    t_flip(0)=1.61e+03 rg/c (2.378e-02 s) | t_corr=3.73e+04 rg/c (5.514e-01 s) | tau_+=2.836e-02 s | tau_macro=6.576e-01 s
+  XRB Hard State (J26, 2610.37758)
+    mu*=1.623 (P_adv=3.38) | phi_amb= 21.71, sig_dyn=34.90, R= 0.62 (f_amb= 27.9%), C_BH=0.657 | b_eq=3.87e+02, b_MAD=1.89e+02
+    t_flip(0)=3.47e+03 rg/c (1.708e-01 s) | t_corr=1.32e+06 rg/c (6.484e+01 s) | tau_+=3.039e-01 s | tau_macro=1.154e+02 s
+  XRB Soft/Thin (J26, 2610.37758)
+    mu*=0.443 (P_adv=0.45) | phi_amb=  0.09, sig_dyn= 0.77, R= 0.12 (f_amb=  1.4%), C_BH=0.146 | b_eq=1.38e+00, b_MAD=3.29e-04
+    t_flip(0)=1.19e+03 rg/c (5.863e-02 s) | t_corr=2.56e+04 rg/c (1.259e+00 s) | tau_+=6.455e-02 s | tau_macro=1.387e+00 s
+  LLAGN/FR-I ADAF weak-ext (LC25)
+    mu*=1.631 (P_adv=3.60) | phi_amb= 19.61, sig_dyn=42.50, R= 0.46 (f_amb= 17.6%), C_BH=0.524 | b_eq=2.13e+02, b_MAD=1.54e+02
+    t_flip(0)=3.41e+03 rg/c (1.678e+07 s) | t_corr=1.11e+06 rg/c (5.466e+09 s) | tau_+=2.530e+07 s | tau_macro=8.242e+09 s
+  LLAGN/FR-I ADAF strong-ext (LC25)
+    mu*=1.631 (P_adv=3.60) | phi_amb=113.23, sig_dyn=42.50, R= 2.66 (f_amb= 87.7%), C_BH=0.999 | b_eq=2.13e+02, b_MAD=1.54e+02
+    t_flip(0)=3.41e+03 rg/c (1.678e+07 s) | t_corr=1.11e+06 rg/c (5.466e+09 s) | tau_+=1.163e+09 s | tau_macro=3.790e+11 s
+  LLAGN/FR-I ADIOS s=0.5 (LC25)
+    mu*=1.481 (P_adv=2.70) | phi_amb=201.19, sig_dyn=72.46, R= 2.78 (f_amb= 88.5%), C_BH=0.999 | b_eq=2.31e+02, b_MAD=4.86e+02
+    t_flip(0)=6.20e+03 rg/c (3.054e+07 s) | t_corr=1.44e+06 rg/c (7.093e+09 s) | tau_+=2.875e+09 s | tau_macro=6.679e+11 s
+  Sub-SANE 10-orb Wave (S25, 2512)
+    mu*=0.789 (P_adv=0.90) | phi_amb=  0.10, sig_dyn= 1.02, R= 0.09 (f_amb=  0.9%), C_BH=0.118 | b_eq=8.99e+01, b_MAD=3.78e-02
+    t_flip(0)=2.84e+02 rg/c (1.400e-02 s) | t_corr=1.00e+04 rg/c (4.925e-01 s) | tau_+=1.513e-02 s | tau_macro=5.321e-01 s
+  SANE Persistent Wave (S25, 2512)
+    mu*=0.789 (P_adv=0.90) | phi_amb=  3.07, sig_dyn= 1.02, R= 3.00 (f_amb= 90.0%), C_BH=1.000 | b_eq=8.99e+01, b_MAD=3.78e-02
+    t_flip(0)=2.84e+02 rg/c (1.400e-02 s) | t_corr=1.00e+04 rg/c (4.925e-01 s) | tau_+=2.506e+00 s | tau_macro=8.816e+01 s
+
+  AGN 10^8 yr coherence threshold (M_BH=10^9 Msun, R_out=1000 R_s, t_corr=173.2 yr): R >= 5.015  <=>  beta_ext <= 8.47
+
+==============================================================================================
+ALL 7 CHECKS PASSED SUCCESSFULLY in 41.3 s.
+==============================================================================================

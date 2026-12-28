@@ -1,0 +1,112 @@
+================================================================================
+PC-005519 OFFLINE VERIFICATION SUITE (Direct uJy GHz + FIR + PG + Beaming)
+================================================================================
+
+[Pillar 1] Direct microjansky rest-frame ~5 GHz census (zero 144 MHz extrapolation)
+  K16 total_SED_a-0.7       : N=178 dBIC(M1-M2)=+49.1 dBIC(skt-M2)=-2.32 mu1=-0.418 s1=0.509 M2_2dLL=0.02 NP_2dObj=0.20 (dip=0.804)
+  K16 total_SED_a0.0        : N=178 dBIC(M1-M2)=+47.9 dBIC(skt-M2)=-2.17 mu1=-0.543 s1=0.509 M2_2dLL=0.02 NP_2dObj=0.20 (dip=0.803)
+  K16 total_specL5100_a-0.7 : N=178 dBIC(M1-M2)=+48.0 dBIC(skt-M2)=-2.35 mu1=-0.344 s1=0.496 M2_2dLL=0.00 NP_2dObj=0.30 (dip=0.760)
+  K16 core_S6pk_SED_a-0.7   : N=178 dBIC(M1-M2)=+24.5 dBIC(skt-M2)=-5.11 mu1=-0.479 s1=0.469 M2_2dLL=0.00 NP_2dObj=0.00 (dip=1.000)
+  K16 PAV (logR5>=0.00): G2=2.88, p=0.7708, counts=[18, 13, 5, 7, 2, 2, 3, 2, 2, 2, 5, 1, 0, 0]
+  K16 Parametric Bootstrap LRT (B=200): t_obs=0.023, p_boot=0.615, q95=6.94
+  COSMOS-3GHz ALL_z02_34            : N=780 det=219 (28.1%) dBIC(skt-M2)= -2.6 skt_mu=-0.55 peak=-0.45 M2_2dLL=0.00 NP_2dObj=0.00
+  COSMOS-3GHz z02_12_rest3.6_6.6GHz : N=222 det= 77 (34.7%) dBIC(skt-M2)= -3.2 skt_mu=-0.32 peak=-0.45 M2_2dLL=0.00 NP_2dObj=0.00
+  COSMOS-3GHz z12_22_rest6.6_9.6GHz : N=350 det=100 (28.6%) dBIC(skt-M2)= -3.1 skt_mu=-0.48 peak=-0.45 M2_2dLL=0.00 NP_2dObj=0.08
+  COSMOS-3GHz z22_34                : N=208 det= 42 (20.2%) dBIC(skt-M2)= -2.4 skt_mu=-0.35 peak=-0.23 M2_2dLL=0.13 NP_2dObj=0.00
+  COSMOS-3GHz Bright_M44_lt_-23     : N=209 det= 83 (39.7%) dBIC(skt-M2)= -3.0 skt_mu=-0.40 peak=-0.45 M2_2dLL=0.00 NP_2dObj=0.00
+  COSMOS-3GHz Faint_M44_-23_-20.5   : N=342 det= 90 (26.3%) dBIC(skt-M2)= -1.7 skt_mu=-0.35 peak=-0.23 M2_2dLL=0.04 NP_2dObj=0.00
+  COSMOS-3GHz Bluest50_gz           : N=389 det= 99 (25.4%) dBIC(skt-M2)= -3.4 skt_mu=-0.57 peak=-0.45 M2_2dLL=0.00 NP_2dObj=0.00
+  COSMOS-3GHz Reddest25_gz          : N=195 det= 79 (40.5%) dBIC(skt-M2)= -1.6 skt_mu=-0.41 peak=+0.20 M2_2dLL=0.30 NP_2dObj=0.01
+  COSMOS-3GHz Reddest25_rW1         : N=188 det= 74 (39.4%) dBIC(skt-M2)= -1.1 skt_mu=+0.24 peak=+0.23 M2_2dLL=3.83 NP_2dObj=0.00
+  COSMOS Joint-2GHz (emp_rq          ): mu1=-0.337 s1=0.694 M2_2dLL=0.00 NP_2dObj=0.00
+  COSMOS Joint-2GHz (std_steep       ): mu1=-0.353 s1=0.698 M2_2dLL=0.00 NP_2dObj=0.00
+  COSMOS Joint-2GHz (steep_flat_10550): mu1=-0.380 s1=0.699 M2_2dLL=0.00 NP_2dObj=0.00
+  XMM-MIGHTEE ALL_z02_34          : N=788 det=313 (39.7%) dBIC(skt-M2)= -7.7 skt_mu=-0.39 peak=-0.23 M2_2dLL=0.00 NP_2dObj=0.00
+  XMM-MIGHTEE z02_12              : N=186 det= 96 (51.6%) dBIC(skt-M2)= -2.3 skt_mu=-0.36 peak=-0.23 M2_2dLL=0.00 NP_2dObj=0.00
+  XMM-MIGHTEE z12_22              : N=425 det=165 (38.8%) dBIC(skt-M2)= -6.8 skt_mu=-0.77 peak=-0.65 M2_2dLL=0.00 NP_2dObj=0.33
+  XMM-MIGHTEE z22_34              : N=177 det= 52 (29.4%) dBIC(skt-M2)= -1.2 skt_mu=-0.81 peak=-0.45 M2_2dLL=2.39 NP_2dObj=0.00
+  XMM-MIGHTEE Bright_M44_lt_-23   : N=447 det=197 (44.1%) dBIC(skt-M2)= -6.3 skt_mu=-0.36 peak=-0.45 M2_2dLL=0.00 NP_2dObj=0.00
+  XMM-MIGHTEE Faint_M44_-23_-20.5 : N=339 det=116 (34.2%) dBIC(skt-M2)= -4.6 skt_mu=-0.43 peak=-0.23 M2_2dLL=0.00 NP_2dObj=0.00
+  XMM-MIGHTEE Bluest50_gz         : N=394 det=147 (37.3%) dBIC(skt-M2)= -7.8 skt_mu=-0.63 peak=-0.45 M2_2dLL=0.00 NP_2dObj=0.00
+  XMM-MIGHTEE Reddest25_gz        : N=197 det= 96 (48.7%) dBIC(skt-M2)= -4.8 skt_mu=-0.26 peak=+0.43 M2_2dLL=0.00 NP_2dObj=0.00
+  XMM-MIGHTEE Reddest25_rW1       : N=197 det= 94 (47.7%) dBIC(skt-M2)= +0.1 skt_mu=-0.23 peak=+0.45 M2_2dLL=0.41 NP_2dObj=0.00
+  POOLED Direct uJy GHz complete tail (N_comp=1196, N>=0.5=201): G2=0.09, p=0.9078, counts=[67, 49, 26, 14, 12, 11, 8, 5, 6, 2, 1, 0]
+    GHz Inj-Rec D=0.25 (xmin=+1.62): P(G2>obs)=0.997, 95%-det-power=0.699
+    GHz Inj-Rec D=0.40 (xmin=+1.58): P(G2>obs)=0.990, 95%-det-power=0.428
+    GHz Inj-Rec D=0.55 (xmin=+1.58): P(G2>obs)=0.964, 95%-det-power=0.207
+    GHz Inj-Rec D=0.70 (xmin=+1.58): P(G2>obs)=0.915, 95%-det-power=0.088
+  Stripe82 z002_020_lowz                   : N= 102 det= 31 (30.4%) NP_2dObj=0.08 PAV(comp=  82) G2=5.11 p=0.077
+  Stripe82 z020_080_M44_lt_-22.5           : N= 348 det= 56 (16.1%) NP_2dObj=0.01 PAV(comp= 262) G2=0.14 p=0.964
+  Stripe82 z080_140_M44_lt_-23.5           : N= 787 det= 87 (11.1%) NP_2dObj=0.28 PAV(comp= 681) G2=2.29 p=0.525
+  Stripe82 z140_220_M44_lt_-24_rest4GHz    : N=1650 det=110 ( 6.7%) NP_2dObj=0.25 PAV(comp=1087) G2=4.86 p=0.352
+  Stripe82 z220_340_M44_lt_-24.5_rest5GHz  : N=1234 det= 62 ( 5.0%) NP_2dObj=0.74 PAV(comp= 532) G2=4.12 p=0.396
+  Stripe82 z340_600_highz                  : N= 280 det= 16 ( 5.7%) NP_2dObj=0.00 PAV(comp= 190) G2=1.05 p=0.535
+  Bootes-Deep ALL_z02_34          : N=2509 det=544 (21.7%) skt_mu=-0.03 peak=+0.20 NP_2dObj=0.18
+  Bootes-Deep Faint_M44_-23_-20.5 : N=1202 det=215 (17.9%) skt_mu=-0.17 peak=+0.20 NP_2dObj=0.00
+  Bootes-Deep Bluest50_gz         : N=1255 det=208 (16.6%) skt_mu=-0.15 peak=-1.55 NP_2dObj=0.39
+  Bootes-Deep Reddest25_gz        : N= 628 det=208 (33.1%) skt_mu=+0.29 peak=+0.23 NP_2dObj=0.00
+  Bootes-Deep Lowz_lt_0.20        : N=  31 det= 16 (51.6%) skt_mu=+0.15 peak=-0.02 NP_2dObj=0.00
+  Bootes-Deep Highz_ge_3.40       : N=  46 det= 14 (30.4%) skt_mu=+0.62 peak=+0.23 NP_2dObj=0.14
+
+[Pillar 2] Direct uJy dual-band spectral-index audit (VLA-COSMOS 1.4+3.0 GHz & Heywood+16)
+  Matched-res VLA 1.4-3.0 GHz ALL (N=80): med=-0.806, mean=-0.720, IQR/1.35=0.281
+    logR in [-1.0,+0.5): N=26, med_a=-0.812, IQR/1.35=0.480, frac_flat(a>-0.5)=0.15
+    logR in [+0.5,+1.0): N=28, med_a=-0.812, IQR/1.35=0.189, frac_flat(a>-0.5)=0.11
+    logR in [+1.0,+1.5): N= 8, med_a=-0.744, IQR/1.35=0.561, frac_flat(a>-0.5)=0.38
+    logR in [+1.5,+4.0): N=18, med_a=-0.720, IQR/1.35=0.354, frac_flat(a>-0.5)=0.28
+  Heywood+16 Stripe 82 in-band 1-2 GHz (N=344): med=-0.635
+
+[Pillar 3] Non-circular individual FIR-SFR subtraction (White+25 MIGHTEE & VLA-COSMOS)
+  White+25 MIGHTEE TOTAL (N=103): dBIC(M1-M2)=+4.38 dBIC(skt-M2)=-4.54 mu1=-0.11 s1=0.55 M2_2dLL=1.86 NP_2dObj=0.00
+  HurdleAGN_MAGPHYS_Delvecchio   sq=0.15: f<=0=0.52 pi0=0.64 2dLL_h=+10.07 mu1=-0.05 s1=0.93 dBIC(H1-H2)=-1.89 dBIC(Hskt-H2)=-2.05 NP_m=1 NP_pk=+0.00 NP_2dObj=0.000
+  HurdleAGN_MAGPHYS_Delvecchio   sq=0.25: f<=0=0.52 pi0=0.55 2dLL_h=+2.67 mu1=-0.55 s1=1.17 dBIC(H1-H2)=-4.42 dBIC(Hskt-H2)=-1.91 NP_m=1 NP_pk=+0.00 NP_2dObj=0.000
+  HurdleAGN_MAGPHYS_Delvecchio   sq=0.35: f<=0=0.52 pi0=0.42 2dLL_h=+0.96 mu1=-1.14 s1=1.38 dBIC(H1-H2)=-3.20 dBIC(Hskt-H2)=-1.57 NP_m=1 NP_pk=+0.00 NP_2dObj=0.000
+  HurdleAGN_Kennicutt_Delvecchio sq=0.25: f<=0=0.54 pi0=0.53 2dLL_h=+3.41 mu1=-0.51 s1=1.13 dBIC(H1-H2)=-6.42 dBIC(Hskt-H2)=-2.51 NP_m=1 NP_pk=-0.02 NP_2dObj=0.000
+  HurdleAGN_MAGPHYS_Delhaize     sq=0.25: f<=0=0.64 pi0=0.67 2dLL_h=+5.09 mu1=-0.46 s1=1.24 dBIC(H1-H2)=-4.13 dBIC(Hskt-H2)=-1.70 NP_m=1 NP_pk=+0.00 NP_2dObj=0.000
+  HurdleAGN_Starburst_Delvecchio sq=0.25: f<=0=0.73 pi0=0.70 2dLL_h=+7.60 mu1=-0.36 s1=1.23 dBIC(H1-H2)=-7.83 dBIC(Hskt-H2)=-2.28 NP_m=1 NP_pk=+0.00 NP_2dObj=0.000
+  White+25 FIR-excess (N=99): med=-0.028 dex, >2xSF=0.263, PAV G2=2.77 p=0.5542
+  COSMOS-3GHz FIR-excess (N=185): med=+0.243 dex, >2xSF=0.443, PAV G2=0.45 p=0.9316
+
+[Pillar 4] Quantitative resolution of the Palomar-Green (PG/BQS) bimodality paradox
+  PG/BQS (N=84): PAV G2=36.99 p=0.00000 | z<0.20: 4/60 (6.7%) | 0.2<=z<0.5: 12/24 (50.0%)
+  Fisher PG vs K16 6GHz total: [3,180) p=8.480e-06 | [10,180) p=1.611e-03
+  Fisher PG(0/12) vs SDSS Uni==1 M_i<-24.5 (35/47): p=2.416e-06 (2x lobe boost: 31/49, p=4.965e-05)
+  Fisher PG(12/24) vs SDSS logBH>=9 (23/72=31.9%): RLF p=0.143
+  Fisher PG vs SDSS B<16.2 & UVX(u-g<0.35) (N=16, RL=5=31.2%, [10,180)=2, >=180=3): RLF p=0.332, gap p=0.074
+  Uniform SDSS (g-i)_0: RQ=+0.298 (N=1307), Mid[10,180)=+0.447 (N=118), Hi>=180=+0.288 (N=33), MWU p=1.033e-04
+  PG 10k MC (K16_6GHz_total        ): P(RL>=12/24)=0.0000, P(gap=0|RL>=5)=0.0136, P(joint)=0.00000
+  PG 10k MC (SDSS_Uni1_Mi_lt_-24.5 ): P(RL>=12/24)=0.0000, P(gap=0|RL>=5)=0.0000, P(joint)=0.00000
+  PG 10k MC (SDSS_Uni1_B16.2_UVX   ): P(RL>=12/24)=0.0426, P(gap=0|RL>=5)=0.0254, P(joint)=0.00000
+
+[Pillar 5] High-res 0.75" morphology + MOJAVE p(Gamma) & coupled optical synchrotron beaming
+  VLA-COSMOS 0.75" resolved [-1.0,+0.0): 17/53 (32.1%)
+  VLA-COSMOS 0.75" resolved [+0.0,+0.5): 31/70 (44.3%)
+  VLA-COSMOS 0.75" resolved [+0.5,+1.0): 25/51 (49.0%)
+  VLA-COSMOS 0.75" resolved [+1.0,+1.5): 14/22 (63.6%)
+  VLA-COSMOS 0.75" resolved [+1.5,+4.0): 24/27 (88.9%)
+  Beam Core_plus_Lobe Gmax= 5.0 Radio_only                  : boost=1.00x | Uni(m=1,D=1.000,R>=2=0.005) | Bi(m=2,D=0.272)
+  Beam Core_plus_Lobe Gmax=15.0 Radio_only                  : boost=1.00x | Uni(m=1,D=1.000,R>=2=0.005) | Bi(m=2,D=0.283)
+  Beam Core_plus_Lobe Gmax=15.0 OptSyn_3e-4_brightQLF       : boost=1.02x | Uni(m=1,D=1.000,R>=2=0.005) | Bi(m=2,D=0.282)
+  Beam Core_plus_Lobe Gmax=15.0 OptSyn_1e-3_brightQLF_uncut : boost=1.15x | Uni(m=1,D=1.000,R>=2=0.007) | Bi(m=2,D=0.260)
+  Beam Core_plus_Lobe Gmax=15.0 OptSyn_1e-3_brightQLF_BLQcut: boost=1.05x | Uni(m=1,D=1.000,R>=2=0.006) | Bi(m=2,D=0.276)
+  Beam Core_plus_Lobe Gmax=30.0 Radio_only                  : boost=1.00x | Uni(m=1,D=1.000,R>=2=0.005) | Bi(m=2,D=0.287)
+  Beam Core_plus_Lobe Gmax=30.0 OptSyn_3e-4_brightQLF       : boost=1.21x | Uni(m=1,D=1.000,R>=2=0.008) | Bi(m=2,D=0.262)
+  Beam Core_plus_Lobe Gmax=30.0 OptSyn_1e-3_brightQLF_uncut : boost=4.17x | Uni(m=1,D=1.000,R>=2=0.019) | Bi(m=2,D=0.137)
+  Beam Core_plus_Lobe Gmax=30.0 OptSyn_1e-3_brightQLF_BLQcut: boost=1.05x | Uni(m=1,D=1.000,R>=2=0.006) | Bi(m=2,D=0.279)
+  Beam Compact_Core   Gmax= 5.0 Radio_only                  : boost=1.00x | Uni(m=1,D=1.000,R>=2=0.004) | Bi(m=2,D=0.689)
+  Beam Compact_Core   Gmax=15.0 Radio_only                  : boost=1.00x | Uni(m=1,D=1.000,R>=2=0.004) | Bi(m=2,D=0.863)
+  Beam Compact_Core   Gmax=15.0 OptSyn_3e-4_brightQLF       : boost=1.02x | Uni(m=1,D=1.000,R>=2=0.004) | Bi(m=2,D=0.862)
+  Beam Compact_Core   Gmax=15.0 OptSyn_1e-3_brightQLF_uncut : boost=1.15x | Uni(m=1,D=1.000,R>=2=0.007) | Bi(m=2,D=0.853)
+  Beam Compact_Core   Gmax=15.0 OptSyn_1e-3_brightQLF_BLQcut: boost=1.05x | Uni(m=1,D=1.000,R>=2=0.005) | Bi(m=2,D=0.859)
+  Beam Compact_Core   Gmax=30.0 Radio_only                  : boost=1.00x | Uni(m=1,D=1.000,R>=2=0.004) | Bi(m=2,D=0.887)
+  Beam Compact_Core   Gmax=30.0 OptSyn_3e-4_brightQLF       : boost=1.21x | Uni(m=1,D=1.000,R>=2=0.009) | Bi(m=2,D=0.882)
+  Beam Compact_Core   Gmax=30.0 OptSyn_1e-3_brightQLF_uncut : boost=4.17x | Uni(m=1,D=1.000,R>=2=0.038) | Bi(m=2,D=0.164)
+  Beam Compact_Core   Gmax=30.0 OptSyn_1e-3_brightQLF_BLQcut: boost=1.05x | Uni(m=1,D=1.000,R>=2=0.005) | Bi(m=2,D=0.882)
+
+[Verification] Independent Monte Carlo CDF, quadrature convergence, and grid convergence
+  500k importance-MC beaming CDF max_err=5.08e-03, boost rel_err=1.16e-03
+  Beaming quad conv (32x112->48x160)=1.63e-06, Gamma->1 identity err=0.0e+00, b_id=1.000000
+  K16 grid conv (141/281/561): mu1=[-0.4183, -0.4178, -0.4177], NP_2dObj=[0.1993, 0.1991, 0.1996]
+  PAV self-test: mono G2=0.0e+00, bimodal G2=34.75
+
+ALL CHECKS PASSED in 36.27 s.

@@ -1,0 +1,113 @@
+=============================================================================
+PC-004781 VERIFICATION SUITE
+=============================================================================
+[PASS] Spherical-shell BVP verified (max FD steady-state err=1.09e-05, eig err=2.03e-06)
+
+1. Spherical-Shell Eigenvalues x_{l,1} = k_{l,1} r_o and Laplace Shielding T_fossil(l) = f_i^(l+2):
+ell |    x(0.4) |    x(0.5) |    x(0.6) |     T(0.4) |     T(0.5) |     T(0.6)
+  1 |   3.62438 |   4.05752 |   4.76773 | 6.4000e-02 | 1.2500e-01 | 2.1600e-01
+  2 |   4.72184 |   5.05284 |   5.67064 | 2.5600e-02 | 6.2500e-02 | 1.2960e-01
+  3 |   5.86792 |   6.10406 |   6.62376 | 1.0240e-02 | 3.1250e-02 | 7.7760e-02
+  4 |   7.03357 |   7.19213 |   7.61651 | 4.0960e-03 | 1.5625e-02 | 4.6656e-02
+  5 |   8.20160 |   8.30251 |   8.63984 | 1.6384e-03 | 7.8125e-03 | 2.7994e-02
+ 10 |  13.91597 |  13.92189 |  13.99843 | 1.6777e-05 | 2.4414e-04 | 2.1768e-03
+
+2. Dynamical Fossil-Survival Threshold B_seed,surv and Erasure Timescale tau_erase(ell=1):
+  Early PNS  (t~0.5-1s, R=20km, Phi0=1e52, rho=5e13)
+    v_c=2.06e8 cm/s | B_eq,conv=5.16e+15 G | B_seed,surv=9.18e+11 G | eta_turb=1.85e+13 cm^2/s | tau_erase=10.6 ms (eta=1e13: 19.7 ms)
+  Mid PNS    (t~2s,     R=15km, Phi0=6e51, rho=8e13)
+    v_c=1.80e8 cm/s | B_eq,conv=5.70e+15 G | B_seed,surv=5.70e+11 G | eta_turb=1.21e+13 cm^2/s | tau_erase=9.1 ms (eta=1e13: 11.1 ms)
+  Late PNS   (t~5s,     R=12km, Phi0=4e51, rho=1e14)
+    v_c=1.69e8 cm/s | B_eq,conv=6.00e+15 G | B_seed,surv=3.84e+11 G | eta_turb=9.14e+12 cm^2/s | tau_erase=7.8 ms (eta=1e13: 7.1 ms)
+  Low-M PNS  (9 Msun,   R=15km, Phi0=1e51, rho=6e13)
+    v_c=1.09e8 cm/s | B_eq,conv=2.99e+15 G | B_seed,surv=2.99e+11 G | eta_turb=7.36e+12 cm^2/s | tau_erase=15.1 ms (eta=1e13: 11.1 ms)
+  High-M PNS (25 Msun,  R=18km, Phi0=2e52, rho=8e13)
+    v_c=2.38e8 cm/s | B_eq,conv=7.55e+15 G | B_seed,surv=1.09e+12 G | eta_turb=1.93e+13 cm^2/s | tau_erase=8.3 ms (eta=1e13: 15.9 ms)
+
+3. Radio Pulsar & Magnetar Fossil-Flux Shortfalls (R_Fe=1500 km -> R_NS=12 km):
+  f_i=0.4: B_dip(B_r=1e8G)=1.00e+11 G | Exceeds fossil: 99.95% (I22), 99.87% (FK06) | 3e14G mag req B_seed=3.00e+11 G (MS B*>=55.8 kG full / 619.8 kG core)
+  f_i=0.5: B_dip(B_r=1e8G)=1.95e+11 G | Exceeds fossil: 99.55% (I22), 99.33% (FK06) | 3e14G mag req B_seed=1.54e+11 G (MS B*>=28.6 kG full / 317.4 kG core)
+  f_i=0.6: B_dip(B_r=1e8G)=3.37e+11 G | Exceeds fossil: 98.09% (I22), 97.93% (FK06) | 3e14G mag req B_seed=8.89e+10 G (MS B*>=16.5 kG full / 183.7 kG core)
+  f_i=1.0: B_dip(B_r=1e8G)=1.56e+12 G | Exceeds fossil: 71.21% (I22), 79.66% (FK06) | 3e14G mag req B_seed=1.92e+10 G (MS B*>=3.6 kG full / 39.7 kG core)
+  Viscous MRI seed-field gate (R_PNS=20km, comp=5625): B_comp=1e12..1e14 G => B_seed=1.78e+08..1.78e+10 G
+
+[PASS] Coupled EM+GW spin-down theorem verified (quad err=1.19e-16, ODE err=1.37e-13)
+[PASS] Arnett-Kasen-Bildsten trapping integral verified vs ODE (max err=8.32e-09)
+
+4. GW-EM Crossover Prefactor E_0 at B_eq=1e15 G, B_tor=1e16 G (R=12km, I=1.5e45, kappa_eps=1e-6):
+  Force-free Spitkovsky (f_mag=2): E_0 = 4.188e+56 erg
+  Vacuum dipole (f_mag=2/3):       E_0 = 1.396e+56 erg
+
+5. Arnett-Kasen-Bildsten Kinetic Trapping f_kin (t_diff = 25 days = 2.16e6 s, force-free f_mag=2):
+  P0=1.500 ms, B_eq=3.0e+14 G: t_p=2.14e+03 s, x=9.920e-04 => f_kin= 99.26%, f_rad= 0.74%, E_kin,inj=1.31e+52 erg
+  P0=2.262 ms, B_eq=3.0e+14 G: t_p=4.87e+03 s, x=2.256e-03 => f_kin= 98.54%, f_rad= 1.46%, E_kin,inj=5.70e+51 erg
+  P0=2.262 ms, B_eq=5.0e+14 G: t_p=1.75e+03 s, x=8.122e-04 => f_kin= 99.37%, f_rad= 0.63%, E_kin,inj=5.75e+51 erg
+  P0=2.262 ms, B_eq=1.0e+15 G: t_p=4.39e+02 s, x=2.030e-04 => f_kin= 99.81%, f_rad= 0.19%, E_kin,inj=5.78e+51 erg
+  P0=5.000 ms, B_eq=3.0e+14 G: t_p=2.38e+04 s, x=1.102e-02 => f_kin= 94.97%, f_rad= 5.03%, E_kin,inj=1.12e+51 erg
+  P0=5.000 ms, B_eq=1.0e+15 G: t_p=2.14e+03 s, x=9.920e-04 => f_kin= 99.26%, f_rad= 0.74%, E_kin,inj=1.18e+51 erg
+  P0=2.000 ms, B_eq=5.0e+13 G: t_p=1.37e+05 s, x=6.349e-02 => f_kin= 83.29%, f_rad=16.71%, E_kin,inj=6.17e+51 erg
+
+6. GW-Escape No-Go Bounds B_tor,min and Energy-Conservation Ratio E_mag(B_tor,min) / E_rot:
+
+  [Canonical FF (R=12km, I=1.5e45, ke=1.0e-6)]
+    P0= 2.26ms, B_eq=1.5e+14, E_SNR=1e+51: B_tor,min=1.28e+17 G (E_mag/E_rot= 0.82) | max f_GW(1e16G)=0.0307%, max f_GW(3e16G)= 2.41%
+    P0= 2.26ms, B_eq=3.0e+14, E_SNR=1e+51: B_tor,min=1.81e+17 G (E_mag/E_rot= 1.64) | max f_GW(1e16G)=0.0077%, max f_GW(3e16G)= 0.62%
+    P0= 2.26ms, B_eq=5.0e+14, E_SNR=1e+51: B_tor,min=2.34e+17 G (E_mag/E_rot= 2.73) | max f_GW(1e16G)=0.0028%, max f_GW(3e16G)= 0.22%
+    P0= 2.26ms, B_eq=1.0e+15, E_SNR=1e+51: B_tor,min=3.31e+17 G (E_mag/E_rot= 5.45) | max f_GW(1e16G)=0.0007%, max f_GW(3e16G)= 0.06%
+    P0= 2.00ms, B_eq=3.0e+14, E_SNR=1e+51: B_tor,min=1.86e+17 G (E_mag/E_rot= 1.35) | max f_GW(1e16G)=0.0098%, max f_GW(3e16G)= 0.79%
+    P0= 5.00ms, B_eq=3.0e+14, E_SNR=1e+50: B_tor,min=3.47e+17 G (E_mag/E_rot=29.25) | max f_GW(1e16G)=0.0016%, max f_GW(3e16G)= 0.13%
+    P0= 8.00ms, B_eq=3.0e+14, E_SNR=1e+50: B_tor,min=3.13e+17 G (E_mag/E_rot=61.02) | max f_GW(1e16G)=0.0006%, max f_GW(3e16G)= 0.05%
+
+  [Favorable Vac (R=10km, I=1.0e45, ke=1.6e-6)]
+    P0= 2.26ms, B_eq=1.5e+14, E_SNR=1e+51: B_tor,min=6.13e+16 G (E_mag/E_rot= 0.16) | max f_GW(1e16G)=0.3116%, max f_GW(3e16G)=19.11%
+    P0= 2.26ms, B_eq=3.0e+14, E_SNR=1e+51: B_tor,min=8.66e+16 G (E_mag/E_rot= 0.32) | max f_GW(1e16G)=0.0782%, max f_GW(3e16G)= 5.85%
+    P0= 2.26ms, B_eq=5.0e+14, E_SNR=1e+51: B_tor,min=1.12e+17 G (E_mag/E_rot= 0.54) | max f_GW(1e16G)=0.0282%, max f_GW(3e16G)= 2.21%
+    P0= 2.26ms, B_eq=1.0e+15, E_SNR=1e+51: B_tor,min=1.58e+17 G (E_mag/E_rot= 1.08) | max f_GW(1e16G)=0.0070%, max f_GW(3e16G)= 0.57%
+    P0= 2.00ms, B_eq=3.0e+14, E_SNR=1e+51: B_tor,min=8.98e+16 G (E_mag/E_rot= 0.27) | max f_GW(1e16G)=0.0999%, max f_GW(3e16G)= 7.32%
+    P0= 5.00ms, B_eq=3.0e+14, E_SNR=1e+50: B_tor,min=1.69e+17 G (E_mag/E_rot= 6.02) | max f_GW(1e16G)=0.0160%, max f_GW(3e16G)= 1.27%
+    P0= 8.00ms, B_eq=3.0e+14, E_SNR=1e+50: B_tor,min=1.48e+17 G (E_mag/E_rot=11.84) | max f_GW(1e16G)=0.0063%, max f_GW(3e16G)= 0.50%
+
+7. Channel-by-Channel Allowed Spin Windows [P_SNR,min, P_dyn,max] Across Magnetar Channels:
+  MRI required B_rms for B_dip >= 3e14 G (f_dip=4.3-5.0%): 6.00e+15..6.98e+15 G
+
+  RCW 103 (1e50 erg): P_SNR,min = 17.21 ms (I=1.5e45) | 14.05 ms (I=1.0e45)
+    Early Convective (Raynaud+2020, j>4e15)       : CLOSED                           | I=1e45: CLOSED
+    MRI Dynamo (Reboul-Salze+21/22, B_rms>=6e15G) : CLOSED                           | I=1e45: CLOSED
+    Fallback TS Spruit (Barrere+2022)             : CLOSED                           | I=1e45: CLOSED
+    Late Convective (Raynaud+2020, j>9e14)        : CLOSED                           | I=1e45: CLOSED
+    Fallback TS Fuller (Barrere+22/25)            : OPEN [17.21, 28.00] ms (0.21 dex) | I=1e45: OPEN [14.05, 28.00] ms (0.30 dex)
+
+  Kes 73 / CTB 109 (1e51 erg): P_SNR,min = 5.44 ms (I=1.5e45) | 4.44 ms (I=1.0e45)
+    Early Convective (Raynaud+2020, j>4e15)       : CLOSED                           | I=1e45: CLOSED
+    MRI Dynamo (Reboul-Salze+21/22, B_rms>=6e15G) : CLOSED                           | I=1e45: CLOSED
+    Fallback TS Spruit (Barrere+2022)             : OPEN [5.44, 8.00] ms (0.17 dex)  | I=1e45: OPEN [4.44, 8.00] ms (0.26 dex)
+    Late Convective (Raynaud+2020, j>9e14)        : OPEN [5.44, 10.05] ms (0.27 dex) | I=1e45: OPEN [4.44, 10.05] ms (0.35 dex)
+    Fallback TS Fuller (Barrere+22/25)            : OPEN [5.44, 28.00] ms (0.71 dex) | I=1e45: OPEN [4.44, 28.00] ms (0.80 dex)
+
+  N49 upper (2e51 erg): P_SNR,min = 3.85 ms (I=1.5e45) | 3.14 ms (I=1.0e45)
+    Early Convective (Raynaud+2020, j>4e15)       : CLOSED                           | I=1e45: CLOSED
+    MRI Dynamo (Reboul-Salze+21/22, B_rms>=6e15G) : CLOSED                           | I=1e45: CLOSED
+    Fallback TS Spruit (Barrere+2022)             : OPEN [3.85, 8.00] ms (0.32 dex)  | I=1e45: OPEN [3.14, 8.00] ms (0.41 dex)
+    Late Convective (Raynaud+2020, j>9e14)        : OPEN [3.85, 10.05] ms (0.42 dex) | I=1e45: OPEN [3.14, 10.05] ms (0.51 dex)
+    Fallback TS Fuller (Barrere+22/25)            : OPEN [3.85, 28.00] ms (0.86 dex) | I=1e45: OPEN [3.14, 28.00] ms (0.95 dex)
+
+8. Fallback Angular Momentum & Mass Windows (I=1.5e45):
+  Implied j_fb from Barrere+2022: 1.54e+16 (Fuller) and 1.48e+16 (Spruit) cm^2/s (avg 1.51e+16)
+  RCW 103 (1e50 erg) allowed Fuller-TS M_fb: [1.10e-02, 1.82e-02] M_sun
+  Canonical (1e51 erg) allowed Fuller-TS M_fb: [1.10e-02, 5.77e-02] M_sun
+
+9. Observed Radio Pulsar Birth-Period Cumulative Fractions:
+  P_0 <  2.26 ms:   0.12% (I22),  0.08% (FK06)
+  P_0 <  5.44 ms:   1.04% (I22),  0.21% (FK06)
+  P_0 <  8.00 ms:   2.31% (I22),  0.31% (FK06)
+  P_0 < 10.05 ms:   3.54% (I22),  0.40% (FK06)
+  P_0 < 28.00 ms:  16.66% (I22),  1.24% (FK06)
+
+10. Core-Structure Dependence of Convective Threshold j_crit ~ (Phi_0/M)^(1/3) R^(4/3) & Dipole ~ (M^2 R Phi_0)^(1/6):
+  Low-mass / low-compactness  (M=1.25 Msun, Phi0=1e51): j_crit=5.89e+14 cm^2/s (P_max=15.37 ms), B_dip/B_ref (fixed j)=0.764
+  Canonical                   (M=1.40 Msun, Phi0=4e51): j_crit=9.00e+14 cm^2/s (P_max=10.05 ms), B_dip/B_ref (fixed j)=1.000
+  High-mass / high-compactness(M=1.80 Msun, Phi0=2e52): j_crit=1.42e+15 cm^2/s (P_max= 6.39 ms), B_dip/B_ref (fixed j)=1.422
+
+=============================================================================
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED (exit 0).
+=============================================================================

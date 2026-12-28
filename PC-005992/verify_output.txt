@@ -1,0 +1,63 @@
+=============================================================================
+PC-005992 Independent Verification Suite (stdlib + numpy + scipy ONLY)
+=============================================================================
+
+=== MODULE 1: Live Pure-NumPy Newtonian (NVE) & Langevin (NVT) MD Verification ===
+  Live LJ  (N=180, rho=1.20, T=1.00): FD=3.74e-07, E_drift=4.09e-04, T_conf/T_kin=1.013, R=0.976, gam=4.95, tau=1.316, Q6=0.053
+  Live WCA (N=180, rho=1.20, T=1.00): FD=3.73e-07, E_drift=4.21e-04, T_conf/T_kin=0.999, R=0.988, gam=5.97, tau=1.000, Q6=0.026
+  [PASS] Module 1 completed in 24.7s.
+
+=== MODULE 2: Published Baselines, Benchmark Forensic Audit, & Live Binary MCT ===
+  56-state audit PASS: max Q6=0.054, max Smax=35.7, min f_AB=0.796, max b_slab=0.182, max E_drift=4.20e-03
+  LJ/WCA ratios: rho=1.1 T=0.32 -> 43.5x | rho=1.2 T=0.50 -> 11.3x | rho=1.2 T=0.55 -> 7.35x | rho=1.6 T=2.60 -> 1.29x
+  Controls PASS: N1000_LJ1.2=171.4 vs dt/2=173.4; N1000_LJ1.4=43.1 vs N600=40.2
+  Live Binary MCT T_c bracket (rho=1.2): LJ f_AA(0.80)=0.908, f_AA(1.00)=-0.0000 (lit T_c=0.897); WCA f_AA(0.60)=0.926, f_AA(0.80)=0.0000 (lit T_c=0.742)
+  [PASS] Module 2 completed in 14.0s.
+
+=== MODULE 3: Exact Mathematical Identities of Binary PDT-ECNLE ===
+  [3.1] Identical-species limit: bin FB=2.36266 vs 1c FB=2.36266 (rel=1.88e-16)
+  [3.2] Binary projected ECNLE isomorph invariance: FB(rho=1.2)=4.5321 vs FB(rho=1.8)=4.5324
+  [3.3] Sign alignment PASS: q=1.0 (NMCT=-105.3, rep=-33.8, att=+17.1); q=7.25 (NMCT=+4.89, rep=+3.41, att=+1.31 — in-phase caging!)
+  [3.4] Pure-triplet disjoint-support identity PASS: max |u'_rep(r) * u'_att(r)| = 0.0 exactly.
+  [PASS] Module 3 completed in 0.2s.
+
+=== MODULE 4: Live Zero-Parameter Microscopic Predictions (All 56 States, 4 Densities) ===
+  1c_SNN       : ALL(51)=1.659 | LJ=1.707 (-1.504) | WCA=1.618 (-1.352) | LJ@1.1=1.433 LJ@1.2=1.767 LJ@1.4=1.786 LJ@1.6=1.722
+  1c_SAA       : ALL(56)=0.925 | LJ=1.032 (-0.822) | WCA=0.821 (-0.533) | LJ@1.1=0.713 LJ@1.2=1.071 LJ@1.4=1.172 LJ@1.6=1.097
+  bin_nmct     : ALL(56)=0.496 | LJ=0.523 (-0.289) | WCA=0.472 (-0.009) | LJ@1.1=0.247 LJ@1.2=0.512 LJ@1.4=0.656 LJ@1.6=0.586
+  bin_hyb_raw  : ALL(56)=10.857 | LJ=15.925 (+3.330) | WCA=0.472 (-0.009) | LJ@1.1=33.139 LJ@1.2=0.273 LJ@1.4=0.610 LJ@1.6=0.580
+  bin_hyb_Zatt : ALL(56)=0.484 | LJ=0.498 (-0.086) | WCA=0.472 (-0.009) | LJ@1.1=0.520 LJ@1.2=0.286 LJ@1.4=0.606 LJ@1.6=0.572
+  Spinodal cure @ LJ 1.10 T=0.320 (MD=178.3): hyb_raw=1.68e+83 -> hyb_Zatt=949.2!
+  Pure-triplet K_crs/K_tot: rho=1.1 -> +0.1411, rho=1.2 -> +0.0838, rho=1.4 -> +0.0133, rho=1.6 -> -0.0021 (sign reversal verified!)
+  High-q ringing (q_tilde in [15,40]): WCA 1.10 T=0.132 = +3.11 k_B T vs WCA 1.60 T=1.800 = +1.82 k_B T
+  [PASS] Module 4 completed in 6.4s.
+
+=== MODULE 5: Exact Static Microscopic Theory of gamma_NVT(rho, T) & R_NVT(rho, T) ===
+  Pair-gradient R_pair vs MD R_NVT (all 56 states): RMS = 0.0080
+  Pair-gradient gamma_pair vs WCA gamma_NVT (gamma 4.7->10.1): MRE = 4.34%
+  Exact Laplacian gamma_lap vs LJ gamma_NVT (all 26 states):   MRE = 2.31%
+  Bohling-Dyre gamma_BD(rho) vs LJ gamma_NVT (rho>=1.2):       MRE = 1.24%
+  [PASS] Module 5 completed in 0.0s.
+
+=== MODULE 6: Exact Thermodynamic Integration (S_ex), s_2, & Closed-Cycle RK2 Isomorphs ===
+  Live Mayer B2(T=10): LJ=0.86619, WCA=1.35189
+  LJ_iso1 : max|Delta s_ex|=0.0504 k_B | R_min=0.862 | tau_red=[33.7, 39.3, 27.9, 23.4] | span(1.1..1.6)=0.23 dec | span(1.2..1.6)=0.23 dec
+  LJ_iso2 : max|Delta s_ex|=0.0321 k_B | R_min=0.807 | tau_red=[85.2, 319.4, 191.7, 171.7] | span(1.1..1.6)=0.57 dec | span(1.2..1.6)=0.27 dec
+  WCA_iso1: max|Delta s_ex|=0.0452 k_B | R_min=0.961 | tau_red=[8.7, 13.4, 49.2, 72.0] | span(1.1..1.6)=0.92 dec | span(1.2..1.6)=0.73 dec
+  WCA_iso2: max|Delta s_ex|=0.0345 k_B | R_min=0.954 | tau_red=[27.0, 136.2, 360.4, 3118.4] | span(1.1..1.6)=2.06 dec | span(1.2..1.6)=1.36 dec
+  RMPE @ rho=1.20 T=0.50: LJ (s_ex=-5.746, s2=-6.099, dS_mul=+0.352) vs WCA (s_ex=-5.339, s2=-5.508, dS_mul=+0.169)
+  [PASS] Module 6 completed in 0.0s.
+
+=== MODULE 7: Quantitative 3-Tier Density-Temperature Scaling Phase Diagram ===
+  ALL [1.1..1.6]   LJ : T1(g=5.15)=0.168 (best g=5.00: 0.127) | T2(h_BD)=0.141 | T3(s_ex)=0.116 (max 0.334)
+  ALL [1.1..1.6]   WCA: T1(g=5.15)=0.614 (best g=6.50: 0.442) | T2(h_BD)=0.654 | T3(s_ex)=0.357 (max 0.785)
+  DENSE [1.2..1.6] LJ : T1(g=5.15)=0.183 (best g=4.95: 0.131) | T2(h_BD)=0.149 | T3(s_ex)=0.111 (max 0.304)
+  DENSE [1.2..1.6] WCA: T1(g=5.15)=0.449 (best g=6.00: 0.284) | T2(h_BD)=0.537 | T3(s_ex)=0.226 (max 0.590)
+  HIGH [1.4,1.6]   LJ : T1(g=5.15)=0.192 (best g=4.65: 0.100) | T2(h_BD)=0.102 | T3(s_ex)=0.093 (max 0.230)
+  HIGH [1.4,1.6]   WCA: T1(g=5.15)=0.075 (best g=5.15: 0.075) | T2(h_BD)=0.171 | T3(s_ex)=0.085 (max 0.240)
+  Analytical Tier-1 curvature bound (LJ [1.2..1.6], E=18): 0.169 dec (MD RMS=0.183 dec)
+  [PASS] Module 7 completed in 0.0s.
+
+=============================================================================
+ALL 7 VERIFICATION MODULES PASSED (exit 0) in 45.3s!
+=============================================================================

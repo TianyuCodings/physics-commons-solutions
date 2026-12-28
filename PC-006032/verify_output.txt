@@ -1,0 +1,140 @@
+==============================================================================
+SECTION 1: SEIFERTITE-PYRITE-LIQUID AUDIT & CURVED GIBBS RECONCILIATION
+==============================================================================
+  Quadrature check: max|GL16 - exact| = 1.18e-11 K, Debye D3 tol diff = 0.00e+00 (PASS)
+
+--- SCAN Melting & Triple-Point Audit ---
+  Published Simon (2p): Seif RMSE=9.39 K, chi2=21.15 (p=0.0003); Pyr RMSE=3.62 K, chi2=3.14
+    -> Simon TP = (199.57 GPa, 7219.0 K), dS_sp = +0.033 J/(mol K), IMPLICIT dP/dT_TP = -0.12 MPa/K (claimed: -6.1 MPa/K)
+  CC-lin-dS (3p):       Seif RMSE=4.93 K, chi2=5.84; Pyr RMSE=3.86 K, chi2=3.58
+    -> CC-lin TP = (200.28 GPa, 7227.2 K), dS_sp = +3.17 J/(mol K), dV_sp = -0.266 cm^3/mol, dP/dT_TP = -11.92 MPa/K | slope jump = 7.76 K/GPa
+  Kechin (3p):          Seif RMSE=3.71 K, chi2=3.31; Pyr RMSE=3.58 K, chi2=3.07
+    -> Kechin TP = (200.77 GPa, 7233.8 K), dS_sp = +3.90 J/(mol K), dP/dT_TP = -14.63 MPa/K | Seif melt max = (258.7 GPa, 7367.8 K) [dVm=0 at 271.0 GPa]
+  Schreinemakers sectors at TP: [154.3, 70.9, 134.8] deg (all < 180 deg: PASS)
+
+--- PBEsol Melting & Triple-Point Audit ---
+  Published Simon (2p): Seif RMSE=9.00 K, chi2=19.42 (p=0.0006); Pyr RMSE=7.33 K, chi2=12.88
+    -> Simon TP = (164.30 GPa, 6365.6 K), dS_sp = +2.023 J/(mol K), IMPLICIT dP/dT_TP = -7.23 MPa/K (claimed: -5.5 MPa/K)
+  CC-lin-dS (3p):       Seif RMSE=2.27 K, chi2=1.24; Pyr RMSE=6.79 K, chi2=11.06
+    -> CC-lin TP = (165.86 GPa, 6384.9 K), dS_sp = +3.79 J/(mol K), dV_sp = -0.280 cm^3/mol, dP/dT_TP = -13.54 MPa/K | slope jump = 8.26 K/GPa
+  Kechin (3p):          Seif RMSE=2.01 K, chi2=0.97; Pyr RMSE=5.96 K, chi2=8.54
+    -> Kechin TP = (166.36 GPa, 6387.4 K), dS_sp = +3.62 J/(mol K), dP/dT_TP = -12.90 MPa/K | Seif melt max = (253.4 GPa, 6582.4 K) [dVm=0 at 233.3 GPa]
+  Schreinemakers sectors at TP: [153.7, 70.9, 135.4] deg (all < 180 deg: PASS)
+
+--- Model-Free Centered FD Audit at SCAN TP (200 GPa) ---
+  dTdP_S(FD)=4.625 vs Simon 5.240 K/GPa (+13.3% Simon overestimate)
+  dS_sp(FD)=+6.20 J/(mol K) => dP/dT_TP(FD) = -23.49 MPa/K
+  Adversarial +/-5 K box bound (all 4 pts worst-case): dP/dT_TP <= -12.56 MPa/K
+
+--- Monte Carlo Uncertainty & Convergence (CC-lin-dS, U[-5,5] K + sigma_dV=0.002 A^3/at) ---
+  SCAN   N= 1000: TP=(200.28+/-0.31 GPa, 7227.2+/-2.9 K) | dS_sp=+3.14+/-0.72 | dP/dT_TP=-11.81+/-2.77 MPa/K (95% CI [-17.21, -6.24]) | R=2.04+/-0.48 | P(slope<-6.1)=97.8%
+  SCAN   N=10000: TP=(200.28+/-0.32 GPa, 7227.2+/-2.9 K) | dS_sp=+3.18+/-0.72 | dP/dT_TP=-11.95+/-2.77 MPa/K (95% CI [-17.46, -6.58]) | R=2.07+/-0.48 | P(slope<-6.1)=98.5%
+  PBEsol N= 1000: TP=(165.85+/-0.27 GPa, 6384.8+/-2.6 K) | dS_sp=+3.77+/-0.64 | dP/dT_TP=-13.45+/-2.36 MPa/K (95% CI [-18.15, -8.58]) | R=2.67+/-0.47 | P(slope<-5.5)=100.0%
+  PBEsol N=10000: TP=(165.86+/-0.28 GPa, 6384.9+/-2.7 K) | dS_sp=+3.80+/-0.64 | dP/dT_TP=-13.59+/-2.38 MPa/K (95% CI [-18.33, -8.99]) | R=2.70+/-0.47 | P(slope<-5.5)=100.0%
+
+--- Knittle-Jeanloz Reproduction, MLP-DFT Offset Bound & Curved Gibbs Reconciliation ---
+
+  [SCAN] Knittle-Jeanloz harmonic: m_inf = -6.17 MPa/K (Park25: -6.1), R_har = 1.061
+       MLP-DFT offset sensitivity: 0.975 GPa/(meV/atom); harmonic R would require dP0 = +39.7 GPa => dE = +40.7 meV/atom (8.1x 216-atom RMSE)
+       Curved Gibbs model (dS_QHA=0.80 J/mol/K, Maxwell dS=+0.200 J/mol/K, dV_TP_EOS=-0.277 vs TabI -0.266 cm^3/mol):
+       dG_work=11.306 kJ/mol, I_har=5.451, I_anh=5.856 kJ/mol, A_anh=2.31 J/(mol K), n_eff=1.85
+         T=1500.0 K: P_eq=238.51 GPa | dP/dT= -3.26 MPa/K | dS=+0.90 J/(mol K)
+         T=2000.0 K: P_eq=236.79 GPa | dP/dT= -3.61 MPa/K | dS=+1.00 J/(mol K)
+         T=3000.0 K: P_eq=232.76 GPa | dP/dT= -4.50 MPa/K | dS=+1.25 J/(mol K)
+         T=4000.0 K: P_eq=227.70 GPa | dP/dT= -5.69 MPa/K | dS=+1.59 J/(mol K)
+         T=5000.0 K: P_eq=221.27 GPa | dP/dT= -7.22 MPa/K | dS=+2.02 J/(mol K)
+         T=6000.0 K: P_eq=213.14 GPa | dP/dT= -9.11 MPa/K | dS=+2.54 J/(mol K)
+         T=7227.2 K: P_eq=200.28 GPa | dP/dT=-11.95 MPa/K | dS=+3.31 J/(mol K)
+       Table-I dV-pinned sensitivity: A_anh=1.99 J/(mol K), n_eff=1.65, P_eq(1500 K)=238.44 GPa, P_eq(2000 K)=236.69 GPa
+
+  [PBEsol] Knittle-Jeanloz harmonic: m_inf = -5.54 MPa/K (Park25: -5.5), R_har = 1.070
+       MLP-DFT offset sensitivity: 0.887 GPa/(meV/atom); harmonic R would require dP0 = +49.0 GPa => dE = +55.2 meV/atom (6.5x 216-atom RMSE)
+       Curved Gibbs model (dS_QHA=0.80 J/mol/K, Maxwell dS=+0.972 J/mol/K, dV_TP_EOS=-0.250 vs TabI -0.280 cm^3/mol):
+       dG_work=8.136 kJ/mol, I_har=4.778, I_anh=3.359 kJ/mol, A_anh=1.62 J/(mol K), n_eff=2.09
+         T=1500.0 K: P_eq=195.25 GPa | dP/dT= -2.61 MPa/K | dS=+0.89 J/(mol K)
+         T=2000.0 K: P_eq=193.86 GPa | dP/dT= -2.94 MPa/K | dS=+0.99 J/(mol K)
+         T=3000.0 K: P_eq=190.50 GPa | dP/dT= -3.85 MPa/K | dS=+1.24 J/(mol K)
+         T=4000.0 K: P_eq=186.01 GPa | dP/dT= -5.25 MPa/K | dS=+1.62 J/(mol K)
+         T=5000.0 K: P_eq=179.75 GPa | dP/dT= -7.44 MPa/K | dS=+2.16 J/(mol K)
+         T=6000.0 K: P_eq=170.61 GPa | dP/dT=-11.22 MPa/K | dS=+2.97 J/(mol K)
+         T=6384.9 K: P_eq=165.86 GPa | dP/dT=-13.59 MPa/K | dS=+3.39 J/(mol K)
+       Table-I dV-pinned sensitivity: A_anh=2.74 J/(mol K), n_eff=3.04, P_eq(1500 K)=195.33 GPa, P_eq(2000 K)=194.02 GPa
+
+==============================================================================
+SECTION 2: POST-PYRITE TOPOLOGY (R-3, COTUNNITE, Fe2P) & 5 TPa MELTING BOUNDS
+==============================================================================
+  HW25 Fig. S5(c) Pyr-R3 P(T)    fit RMS = 0.59 GPa (27 pts)
+  HW25 Fig. S5(c) R3-Fe2P P(T)   fit RMS = 0.81 GPa (14 pts)
+  HW25 Fig. S5(c) Cot-Fe2P P(T)  fit RMS = 0.39 GPa (13 pts)
+  HW25 Fig. S5(c) R3-Cot T(P)    fit RMS = 6.28 K   (16 pts)
+
+  Subsolidus TP1 (R-3 / Cotunnite / Fe2P): P = 861.8 GPa (R3-Fe2P: 862.3), T = 5112 K
+    Slopes at TP1: m(R3-Fe2P)=-11.27, m(R3-Cot)=-32.87, m(Cot-Fe2P)=+40.91 MPa/K
+    Exact Clausius-Clapeyron ratios: (V_Cot-V_R3)/(V_Fe2P-V_R3) = 0.707, (S_Cot-S_R3)/(S_Fe2P-S_R3) = 2.063
+    Schreinemakers sectors at TP1: [40.4, 168.2, 151.3] deg (all < 180 deg: PASS)
+  Subsolidus TP2 (Pyrite / R-3 / Cotunnite): P = 502.4 GPa, T = 9825 K (deg-4 check: 502.7 GPa, 9817 K)
+    Slopes at TP2: m(Pyr-R3)=-37.3, m(R3-Cot)=-326.0 MPa/K => Schreinemakers sectors: [139.3, 52.5, 168.2] deg (PASS)
+
+  Post-Pyrite Melting Intersections (LDA QHA baseline, TP2 at 9825 K):
+    Mazevet15 (2p vec)   : Pyr-R3-L=( 575 GPa,  7405 K) | R3-Cot-L=( 717 GPa,  8251 K) | Cot-Fe2P-L=(1050 GPa,  9843 K) | dP_R3=+142 | margin=+2421 K
+    Mazevet19 (Simon)    : Pyr-R3-L=( 554 GPa,  8242 K) | R3-Cot-L=( 677 GPa,  8759 K) | Cot-Fe2P-L=(1058 GPa, 10040 K) | dP_R3=+123 | margin=+1584 K
+    Millot15 (shock)     : Pyr-R3-L=( 546 GPa,  8512 K) | R3-Cot-L=( 645 GPa,  9065 K) | Cot-Fe2P-L=(1101 GPa, 11161 K) | dP_R3= +99 | margin=+1313 K
+    Geng&Mohn24 (PBE 2p) : Pyr-R3-L=( 532 GPa,  8968 K) | R3-Cot-L=( 601 GPa,  9392 K) | Cot-Fe2P-L=(1140 GPa, 12220 K) | dP_R3= +69 | margin= +857 K
+    Park25 PBEsol (pyr)  : Pyr-R3-L=( 529 GPa,  9057 K) | R3-Cot-L=( 602 GPa,  9385 K) | Cot-Fe2P-L=(1095 GPa, 11022 K) | dP_R3= +73 | margin= +768 K
+    Park25 SCAN (pyr)    : Pyr-R3-L=( 515 GPa,  9493 K) | R3-Cot-L=( 550 GPa,  9655 K) | Cot-Fe2P-L=(1112 GPa, 11451 K) | dP_R3= +36 | margin= +333 K
+    Gonzalez16 (PBE Z)   : Pyr-R3-L=( 533 GPa,  8938 K) | R3-Cot-L=( 597 GPa,  9418 K) | Cot-Fe2P-L=(1138 GPa, 12154 K) | dP_R3= +64 | margin= +887 K
+
+  XC-Functional Pressure-Shift Sweep (dP_XC in [-23, +60] GPa):
+    PBE (-23 GPa, Liu21) + GM24   : Pyr-R3-L=( 513, 8848) | R3-Cot-L=( 589, 9320) | Cot-Fe2P-L=(1113,12089) | margin= +978 K
+    LDA (0 GPa, HW25) + Maz19     : Pyr-R3-L=( 554, 8242) | R3-Cot-L=( 677, 8759) | Cot-Fe2P-L=(1058,10040) | margin=+1584 K
+    SCAN-lo (+30 GPa) + ParkSCAN  : Pyr-R3-L=( 540, 9611) | R3-Cot-L=( 564, 9718) | Cot-Fe2P-L=(1144,11529) | margin= +214 K
+    SCAN-hi (+60 GPa) + ParkSCAN  : Pyr-R3-L=( 566, 9726) | R3-Cot-L=( 578, 9776) | Cot-Fe2P-L=(1177,11606) | margin= +100 K
+
+  Cotunnite Enclave Sensitivity (for |dV(R3->Fe2P)| = 0.17 cm^3/mol):
+    dT_TP1 / d(G_Cot) = 111.5 K/(meV/atom)
+    Destabilizing Cot by +48.3 meV/atom eliminates Cot below melting;
+    Lowering TP1 to Tsuchiya (2011) 700 K requires -39.6 meV/atom.
+
+  Clausius-Clapeyron Slope-Jump Audit:
+    Gonzalez-Cataldo (2016) 330 GPa jump (~31 K/GPa): requires |dV| = 1.090 cm^3/mol (1.81 A^3/fu, 4.1x actual Seif->Pyr)
+    Gonzalez-Cataldo (2016) 480 GPa entropy assumption: R ln 2 = 5.76 vs actual ~36.4 J/(mol K) (6.32x underestimate)
+    Mazevet (2015) 605 GPa kink (3.17 -> 6.70 K/GPa): implies |dV| = 0.118 cm^3/mol (0.195 A^3/fu ~ 1.6% volume drop)
+
+  Fe2P-type SiO2 Melting Envelope (1 - 5 TPa; Maz15 post-pyrite Simon a=413.2 GPa, c=3.988):
+    Slope at 3.5 TPa: Maz15 = 1.18 K/GPa vs GM24 single-power-law = 2.85 K/GPa (2.42x)
+    P=1000 GPa: Maz15_hi= 9719 K | Maz19= 9869 K | SCAN-scaled(+6..10%)=[10302,10690] K | GC16_Z(UB)=11593 K | GM24_extrap=11547 K
+    P=2000 GPa: Maz15_hi=12384 K | Maz19=12207 K | SCAN-scaled(+6..10%)=[13127,13623] K | GC16_Z(UB)=14747 K | GM24_extrap=15747 K
+    P=3460 GPa: Maz15_hi=14556 K | Maz19=14448 K | SCAN-scaled(+6..10%)=[15429,16011] K | GC16_Z(UB)=17588 K | GM24_extrap=20437 K
+    P=4000 GPa: Maz15_hi=15159 K | Maz19=15108 K | SCAN-scaled(+6..10%)=[16068,16674] K | GC16_Z(UB)=18406 K | GM24_extrap=21930 K
+    P=5000 GPa: Maz15_hi=16116 K | Maz19=16183 K | SCAN-scaled(+6..10%)=[17083,17728] K | GC16_Z(UB)=19727 K | GM24_extrap=24466 K
+
+==============================================================================
+SECTION 3: METASTABLE MELTING INVERSION & KINETIC-RETENTION DISCRIMINATORS
+==============================================================================
+  Schoelmerich (2020) at (336 GPa, 4757 K): V_st(XRD) = 9.334 +/- 0.120 cm^3/mol (MGD EOS: 9.458), V_pyr(SCAN) = 8.940 cm^3/mol
+    -> Direct volume excess V_st(XRD) - V_pyr = +0.395 +/- 0.120 cm^3/mol (+4.4%)
+
+  Metastable Melting Curves vs Equilibrium Pyrite (SCAN) and Millot (2015) Shock Melting:
+    P=200 GPa (P_cs=177.9): Tm_pyr(SCAN)=7224 K | Tm_seif(Kechin)=7230 K | dTm_seif(EOS)=   +2 K (UB=7226 K) | dTm_st(EOS)= -109 K (UB=7115 K) | Millot15=5989 K
+    P=250 GPa (P_cs=185.1): Tm_pyr(SCAN)=7769 K | Tm_seif(Kechin)=7365 K | dTm_seif(EOS)= -332 K (UB=7437 K) | dTm_st(EOS)= -678 K (UB=7091 K) | Millot15=6448 K
+    P=300 GPa (P_cs=190.9): Tm_pyr(SCAN)=8205 K | Tm_seif(Kechin)=7304 K | dTm_seif(EOS)= -652 K (UB=7552 K) | dTm_st(EOS)=-1261 K (UB=6943 K) | Millot15=6863 K
+    P=336 GPa (P_cs=194.5): Tm_pyr(SCAN)=8474 K | Tm_seif(Kechin)=7152 K | dTm_seif(EOS)= -878 K (UB=7596 K) | dTm_st(EOS)=-1691 K (UB=6783 K) | Millot15=7139 K
+    P=400 GPa (P_cs=200.0): Tm_pyr(SCAN)=8888 K | Tm_seif(Kechin)=6699 K | dTm_seif(EOS)=-1274 K (UB=7614 K) | dTm_st(EOS)=-2474 K (UB=6414 K) | Millot15=7595 K
+    P=500 GPa (P_cs=207.1): Tm_pyr(SCAN)=9423 K | Tm_seif(Kechin)=5676 K | dTm_seif(EOS)=-1888 K (UB=7535 K) | dTm_st(EOS)=-3748 K (UB=5675 K) | Millot15=8239 K
+    500 GPa rigorous isothermal ceilings: Tm_seif <= 7535 K (dSm=40), Tm_st <= 5675 K (dSm=40) / <= 6054 K (dSm=44.5) / <= 6078 K (+1sig Sinmyo 14.2 MPa/K, P_cs=212.0 GPa) vs Millot15 = 8239 K
+    Isotherm sensitivity at 500 GPa (dTm_seif): 6000 K -> -1867 K, 8000 K -> -1886 K, 9423 K -> -1888 K
+
+  Kinetic-Retention Crossover Temperatures T_kin = (E_a/k_B) / ln(tau_exp / tau_0) [tau_0 = 1e-13 s]:
+    E_a = 0.96 eV: Shock (3 ns)= 1081 K | Ramp (30 ns)=  883 K | Rapid LH-DAC (30 ms)=  422 K | Static LH-DAC (10 m)=  307 K | Planetary (1 Myr)=  183 K
+    E_a = 2.50 eV: Shock (3 ns)= 2814 K | Ramp (30 ns)= 2300 K | Rapid LH-DAC (30 ms)= 1098 K | Static LH-DAC (10 m)=  799 K | Planetary (1 Myr)=  475 K
+    E_a = 3.84 eV: Shock (3 ns)= 4323 K | Ramp (30 ns)= 3533 K | Rapid LH-DAC (30 ms)= 1686 K | Static LH-DAC (10 m)= 1227 K | Planetary (1 Myr)=  730 K
+    E_a = 4.50 eV: Shock (3 ns)= 5066 K | Ramp (30 ns)= 4141 K | Rapid LH-DAC (30 ms)= 1976 K | Static LH-DAC (10 m)= 1437 K | Planetary (1 Myr)=  856 K
+    Attempt-period sensitivity (E_a=3.84 eV, 30 ns ramp): tau_0=2e-14 s -> 3133 K vs tau_0=1e-13 s -> 3533 K
+
+  Thermal-Fluctuation Nucleation Scale (Sinmyo 2026 criterion at 3000 K, Seif-Pyr):
+    At dP = 1 GPa: k_B T / (dP |dV|) = 94.1 f.u. (1.55 nm^3, L = 1.16 nm)
+    For 500 nm^3 (Sinmyo 2026 scale), thermal fluctuation width is dP_fluc = 3.11 MPa.
+
+==============================================================================
+ALL THERMODYNAMIC IDENTITIES, CONVERGENCE TESTS & ASSERTIONS PASSED (22.37 s)
+==============================================================================

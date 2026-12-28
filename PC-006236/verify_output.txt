@@ -1,0 +1,107 @@
+==============================================================================
+PART A: WEAK-FIELD KERR BLACK HOLE NLO O(G^7) ENERGY ABSORPTION
+==============================================================================
+
+[A.1] Leading-Order O(G^6) Kerr Absorption Benchmark (2611.31377 Eq. (38))
+  gamma=1.5, chi=0.70, s=(+0.00,+0.00,+1.00): WEFT=-9.6706505374, ref=-9.6706505374, rel=7.53e-15
+  gamma=2.2, chi=0.85, s=(+0.41,-0.57,+0.71): WEFT=-49.5798079616, ref=-49.5798079616, rel=7.17e-15
+  -> PASS (max rel_err < 1e-13)
+
+[A.2] Closed-Form Generic-3D-Spin F_{5,3} Verification (Marck + Isotropic Decomposition)
+  [Marck] g=1.2, chi=0.65, s=(+0.00,+0.00,+1.00): num=-101.9612700711, ana=-101.9612700814, rel=1.01e-10
+  [Marck] g=1.5, chi=0.73, s=(+0.41,-0.57,+0.71): num=-140.8816300156, ana=-140.8816300190, rel=2.44e-11
+  [Marck] g=2.2, chi=0.85, s=(+0.50,+0.50,+0.71): num=-525.8686070092, ana=-525.8686070163, rel=1.35e-11
+  [Isotropic g=1.5, chi=0.7] traj=-170.264737, spin=+1.617079, curv+boost=+39.874719
+    SUM=-128.7729389405, FULL=-128.7729471838, analytic=-128.7729299331 (rel=1.34e-07)
+  -> PASS (Marck rel_err < 1e-9, isotropic gauge-invariance & 3-way split rel_err < 1e-6)
+
+[A.3] Exact LO Transverse Absorptive Impulse Delta p_{1,abs}^{(6)} . b_hat
+  g=1.5, chi=0.70: dp.b_hat num=-0.2635161872, ana=-0.2635161872 (rel=8.43e-15) | u2.dp=+0.00e+00, dp.L=+2.25e+01
+  g=2.2, chi=0.85: dp.b_hat num=+0.7081529268, ana=+0.7081529268 (rel=3.61e-15) | u2.dp=-4.26e-14, dp.L=-9.83e+01
+  -> PASS (transverse impulse & u_2.Delta p_abs = 0 verified to < 1e-12)
+
+[A.4] Spin-Even F_{6,2}^{(even)} & Parity-Violating Artifact in 2411.03382 Eq. (84)
+  Schwarzschild chi->0 (g=1.5): WEFT=83.2138736984, exact=83.2138698120, rel=4.67e-08
+  Aligned (g=1.5, chi=0.50): WEFT=187.9848326891, 2411.03382=187.9848326891, rel=7.71e-15
+  Aligned (g=2.5, chi=0.85): WEFT=5235.6413755030, 2411.03382=5235.6413755030, rel=7.12e-15
+  Parity check (g=1.5, chi=0.7): F(+nv)=359.6938320540, F(-nv)=359.6938320540, |diff|=0.00e+00
+  (2411.03382 spurious tail-contact couplings c_51=+11.49, c_53=-5.70 break nv -> -nv parity!)
+  -> PASS (F_{6,2}^{(even)} verified to < 1e-13; parity artifact diagnosed)
+
+[A.5] Spin-Odd F_{6,2}^{(odd)} via Exact 1PM Schwarzschild Teukolsky Perturbation Theory
+  R_1^up(x) ODE residual=2.09e-15 | tail cancel (2 Re[R1/R0]-2/x+2pi at x=1e-4)=+2.00e-04
+  0PM generic-spin match rel_err=1.90e-12 | contour-tilt invariance (eta=0.35 vs 0.45): max rel_diff=2.67e-09
+  Newtonian/1PN check (all 5 spin structures: D1, D30, D3L, D3b, D3bv):
+    1PN extracted: ['-43.88569', '-206.01882', '+118.24741', '+181.63785', '-53.01467']
+    1PN exact    : ['-43.88571', '-206.01905', '+118.24762', '+181.63810', '-53.01438'] (max rel_err=5.62e-06)
+  Relativistic table of F_{6,2}^{(odd)} (D1, D30, D3L, D3b, D3bv) and aligned D3_al = D30+D3L:
+  gamma |          D1         D30         D3L         D3b        D3bv |       D3_al     C1(F53)  C3_al(F53)
+   1.05 |   -151.4380   -490.4705    +89.3029   +480.7664   -147.5053 |   -401.1676   -144.5605   -382.3535
+   1.20 |   -104.6906   -463.8772   +243.4323   +411.3200   -110.3819 |   -220.4449    -83.7889   -172.9576
+   1.50 |   -196.1748  -1051.3575   +721.8975   +884.1279   -182.4268 |   -329.4600   -113.7128   -183.8811
+   2.00 |   -586.8205  -3493.3017  +2661.3632  +2880.6881   -374.1397 |   -831.9384   -233.0819   -318.9029
+   2.50 |  -1412.7629  -8806.0124  +6954.5407  +7272.8567   -576.4158 |  -1851.4716   -433.9810   -552.2286
+  -> PASS (All Part A checks passed!)
+
+==============================================================================
+PART B: VISCOUS NEUTRON STAR NEAR-f-MODE MATCHING & HYPERBOLIC ENERGY
+==============================================================================
+
+[B.1] Analytical Benchmarks: Uniform-Density k_2^(1), c_inc = 3/20, Electric Spectrum Parseval
+  Uniform-density coeff=12.5*pi (exact 25*pi/2), c_inc=0.150000 (exact 3/20),
+  Electric spectrum Parseval & Schwarzschild recovery (coeff=0.312500*pi = 5*pi/16) -> PASS
+
+[B.2-B.3] Four 1.4 Msun Neutron Stars: TOV, f-Mode QNM vs 4PM EFT, Shear/Bulk Damping & Barotropic Shift
+  EOS       R(km)       C  k2^(0) 1e5*k2s | f_f(Hz) tauGW(s)     k_f | 4PM/QNM-1 0PM/QNM-1
+  Poly_n1 14.1557 0.14604 0.07391  1.3626 | 1577.97   0.2935 0.07265 | -3.94e-05 -3.66e-01
+  SLy4    11.7060 0.17661 0.07617  2.3225 | 1935.08   0.1920 0.07565 | -1.12e-04 -4.32e-01
+  APR4    11.3197 0.18263 0.07545  2.4769 | 2007.52   0.1793 0.07516 | -6.82e-05 -4.45e-01
+  MPA1    12.4343 0.16626 0.09129  2.4916 | 1745.59   0.2342 0.09019 | -4.79e-05 -3.98e-01
+
+  Viscous f-mode damping, barotropic-vs-stratified shift, and critical coupling:
+  EOS     tau_sh(1e5K) tau_bk(1e9K) T_crit^sh(K) k2_baro/strat k2_f/k2_baro E_GR/E_fl
+  Poly_n1      2.386 s   8.07e+10 s    3.507e+04        1.0076       0.9556    0.8668
+  SLy4         1.263 s   6.67e+11 s    3.900e+04        0.9424       0.9484    0.8285
+  APR4         1.128 s   9.09e+11 s    3.987e+04        0.9457       0.9473    0.8217
+  MPA1         1.624 s   1.66e+12 s    3.797e+04        0.9431       0.9473    0.8351
+  -> PASS (All 4 EOSs matched to 4PM EFT within 0.25%; critical coupling 1-|S|^2=1 verified)
+
+[B.4] Relativistic Hyperbolic Scattering Energy Deposition (Delta E_heat & Delta E_{GW,f})
+
+  SLy4 Cold Shear (T_inf = 1.0e5 K) [T_inf = 1.000e+05 K]:
+    b/R   gam | dE_heat(Msun)  dE_low(Msun)  heat/low | dE_GW_f(Msun)  res/heat  BR_heat
+    100  1.05 |   1.52335e-19   1.52217e-19    1.0008 |   1.72350e-25   0.00000  0.13202
+     20  1.05 |   1.21288e-14   1.18920e-14    1.0199 |   9.60829e-18   0.00000  0.13202
+     10  1.05 |   1.65727e-12   1.52217e-12    1.0888 |   3.50268e-14   0.00070  0.13202
+      5  1.05 |   7.09611e-09   1.94838e-10   36.4205 |   4.47248e-08   0.95680  0.13202
+     10  1.20 |   2.29962e-10   5.35008e-12   42.9829 |   1.45853e-09   0.96328  0.13202
+     10  1.50 |   1.47982e-08   2.33370e-11  634.1097 |   9.70011e-08   0.99798  0.13202
+      5  1.50 |   3.36507e-06   2.98714e-09 1126.5176 |   2.21459e-05   1.00045  0.13202
+
+  SLy4 Critical Shear (T_inf = T_crit) [T_inf = 3.900e+04 K]:
+    b/R   gam | dE_heat(Msun)  dE_low(Msun)  heat/low | dE_GW_f(Msun)  res/heat  BR_heat
+    100  1.05 |   1.00156e-18   1.00078e-18    1.0008 |   1.72350e-25   0.00000  0.50000
+     20  1.05 |   7.97429e-14   7.81862e-14    1.0199 |   9.60829e-18   0.00000  0.50000
+     10  1.05 |   1.08928e-11   1.00078e-11    1.0884 |   3.18124e-14   0.00040  0.50000
+      5  1.05 |   2.77277e-08   1.28100e-09   21.6453 |   2.57980e-08   0.92739  0.50000
+     10  1.20 |   8.94409e-10   3.51751e-11   25.4273 |   8.41020e-10   0.93801  0.50000
+     10  1.50 |   5.61250e-08   1.53434e-10  365.7926 |   5.58322e-08   0.99658  0.50000
+      5  1.50 |   1.27395e-05   1.96395e-08  648.6648 |   1.27611e-05   1.00086  0.50000
+
+  SLy4 Hot Mod-Urca Bulk (T_inf = 1e10K) [T_inf = 1.000e+10 K]:
+    b/R   gam | dE_heat(Msun)  dE_low(Msun)  heat/low | dE_GW_f(Msun)  res/heat  BR_heat
+    100  1.05 |   1.11648e-28   0.00000e+00       nan |   1.72350e-25   0.00000 2.88e-07
+     20  1.05 |   2.26376e-22   0.00000e+00       nan |   9.60829e-18   0.00000 2.88e-07
+     10  1.05 |   1.34973e-19   0.00000e+00       nan |   3.61799e-14   0.01864 2.88e-07
+      5  1.05 |   1.49353e-14   0.00000e+00       nan |   5.15151e-08   0.99176 2.88e-07
+     10  1.20 |   4.86644e-16   0.00000e+00       nan |   1.68007e-09   0.99306 2.88e-07
+     10  1.50 |   3.22120e-14   0.00000e+00       nan |   1.11771e-07   1.00021 2.88e-07
+      5  1.50 |   7.34046e-12   0.00000e+00       nan |   2.55129e-05   1.00056 2.88e-07
+
+  4-EOS comparison at b/R = 10, gamma = 1.20, cold shear T_inf = 1e5 K (m1=m2=1.4 Msun):
+    Poly_n1: dE_heat=1.70960e-10 Msun (heat/low= 61.61x), dE_GW_f=1.35532e-09 Msun, BR_heat=0.1095
+    SLy4   : dE_heat=2.29962e-10 Msun (heat/low= 42.98x), dE_GW_f=1.45853e-09 Msun, BR_heat=0.1320
+    APR4   : dE_heat=2.38732e-10 Msun (heat/low= 40.32x), dE_GW_f=1.44508e-09 Msun, BR_heat=0.1372
+    MPA1   : dE_heat=3.60740e-10 Msun (heat/low= 66.72x), dE_GW_f=2.44281e-09 Msun, BR_heat=0.1260
+
+ALL VERIFICATION CHECKS PASSED (elapsed: 25.5s)

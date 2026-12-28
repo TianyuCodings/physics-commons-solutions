@@ -1,0 +1,84 @@
+==============================================================================
+MODULE 1: Exact SU(N_c) Color Algebra (N_f^0, N_f^1, N_f^2) & IR Preservation
+==============================================================================
+  C-even 6-gluon traces: ST=60, DT24=45, DT33=20, TT=15, total=140
+  [PASS] Tree DDM rank = 24; 1-loop pure YM (125 keys) rank = 60
+  [PASS] 2-loop N_f^0: 200 keys, rank = 120, 80 relations, priority basis = (60, 40, 10, 10, 0)
+  [PASS] 2-loop N_f^1: 185 keys (60 N_c ST, 45 DT24, 20 DT33, 60 SLST, 0 TT), exact rank = 185 (0 relations)
+  [PASS] 2-loop N_f^2: 80 keys (60 ST, 0 DT24, 20 DT33, 0 SLST/TT), rank = 70, 10 reversal relations
+  [PASS] Combined full-color QCD: 465 nonzero keys, exact rank = 375, 90 exact group-theory relations
+  [PASS] Dipole conservation & ZERO 1/N_c terms verified on all 140 traces
+  [PASS] All 900 single-dipole & 2880 double-dipole IR actions preserve all 80 N_f^0 relations!
+  Module 1 PASSED in 19.71s.
+
+==============================================================================
+MODULE 2: Full-Color Maximal-Weight N_f^2 Solution & Furry-Fierz Fix
+==============================================================================
+  [PASS] Exact 352-word match: S(KB_Nf2) == S(F_4^{1m}_L) shuffle S(F_4^{1m}_R)
+  [PASS] QCD 4-quark KB unnormalized LS: exact reversal invariance ratio = 1 (val = -81337/4917248)
+  [PASS] Unfixed 2602.02783 formula violates reversal symmetry (ratio = 29/15 != 1)
+  [PASS] Exact Fierz proof: A_{DT33(a,1,b|c,2,d)}^{Nf^2/Nc}|_{w=4} = -A_{ST(a,1,b,c,2,d)}^{Nf^2}|_{w=4}
+  Module 2 PASSED in 0.00s.
+
+==============================================================================
+MODULE 3: Full-Color 4D Leading Singularities on All 38 Topologies (Family A)
+==============================================================================
+  [PASS] Exact match to 2602.02783 planar KB & PB (both YM R[12..16] and N_f^1 Rf[12..16])
+  [PASS] Exact closed-form non-planar HBa-1 (2-term) & HBa-2 (3-term double-Schouten) verified over Q
+  [PASS] All 7680 cuts symmetry-verified: 88 distinct scalar Phi^{YM}, 219 distinct scalar Phi^{Nf1}
+  [PASS] Prime P=1000000007 (76.0s):
+         N=4 sYM benchmark : LC=60, ST2+DT24=415, ALL_200=415
+         Pure YM scalar Phi: planar=31, +HBa-1=58 (+27), +HBa-2=70 (+12), ALL_38=70
+         QCD Nf1 scalar Phi: planar_LC=36, +PB_p7&indiv=82 (+46), +HBa-1=109 (+27), +HBa-2=163 (+54), ALL_38=163
+         Pure YM full-color: LC=246, ST2+DT24=1105, ALL_200=1105 (verified on all 95 DT33+SLST+TT traces + 200-pt class reps!),
+                             Without_HBa=991, Planar+Comp=991 (+114 subleading exclusively from HBa-1 & HBa-2!)
+  [PASS] Prime P=1000000009 (64.9s):
+         N=4 sYM benchmark : LC=60, ST2+DT24=415, ALL_200=415
+         Pure YM scalar Phi: planar=31, +HBa-1=58 (+27), +HBa-2=70 (+12), ALL_38=70
+         QCD Nf1 scalar Phi: planar_LC=36, +PB_p7&indiv=82 (+46), +HBa-1=109 (+27), +HBa-2=163 (+54), ALL_38=163
+         Pure YM full-color: LC=246, ST2+DT24=1105, ALL_200=1105 (verified on all 95 DT33+SLST+TT traces + 200-pt class reps!),
+                             Without_HBa=991, Planar+Comp=991 (+114 subleading exclusively from HBa-1 & HBa-2!)
+  Module 3 PASSED in 157.57s.
+
+==============================================================================
+MODULE 4: First-Principles 4D Double-Box Cuts at ell -> inf (Family B)
+==============================================================================
+  [PASS] Planar DB (3,3,1) YM  : -2 + 12u - 30u^2 + 20u^3  (matches 2602.02783 eq. A.22)
+  [PASS] Planar DB (3,3,1) LC  :  4 - 24u + 42u^2 - 22u^3  (matches 2602.02783 eq. 4.30)
+  [PASS] Planar DB (3,3,1) PERIMETER N_f^1 [NEW]: 4 - 12u + 12u^2 - 4u^3 = 4(1-u)^3 (det = 432 != 0)
+  [PASS] Non-Planar Crossed DB (3,2,2) YM  [NEW]: 4 -  6u +  4u^2 - 2u^3 = 2(1-u)(2-u+u^2)
+  [PASS] Non-Planar Crossed DB (3,2,2) Nf1 [NEW]: 2 -  6u +  8u^2 - 4u^3 = 2(1-u)(1-2u+2u^2)
+  [PASS] Full-color YM DB span {1, P_pDB(u), P_npDB(u), P_npDB(1-u)} has det = -152 != 0 (dim 2 -> 4!)
+  Module 4 PASSED in 6.52s.
+
+==============================================================================
+MODULE 5: Master-Integral-Free Symbol Bootstraps over Q (R_6^(2) & G_{3,4})
+==============================================================================
+  [PASS] R_6^(2) (9 DCI letters): dims [3,9,26,75] -> parity 69 -> S_3 18 -> coll 4 -> MHV final 1 (129 words)!
+  [PASS] G_{3,4}(x,y) (6 letters): [2,6,18,57] -> 2nd-adj 41 -> y=0 25 -> 4pt 21 -> last 3 -> no(y,y) 1!
+  [PASS] Unique bootstrapped symbol matches published G_{3,4} across all 44 words over Q (delta_22 = 12 terms)
+  Module 5 PASSED in 0.27s.
+
+==============================================================================
+MODULE 6: Exact Cross-Weight Spurious-Pole Cascade across ALL SIX G_{ij}
+==============================================================================
+  [PASS] Exact symbolic vanishing G_{34}|_{s34=0}=0 and G_{45}|_{s45=0}=0 over Q
+  [PASS] Exact O(y^1) weight-3 residue of G_{3,4}: B3(x,0)=[(0, 3, 0), (0, 3, 3)], A3(x,0)=[(0, 0, 3), (0, 3, 0)] (NON-ZERO!)
+  [PASS] G56 (adjacent)     : dG/dt ~ O(t^+0.0001) NON-ZERO (2.557e+00) -> wt 4->3 cascade!
+  [PASS] G34 (adjacent)     : dG/dt ~ O(t^-0.0000) NON-ZERO (1.520e+00) -> wt 4->3 cascade!
+  [PASS] G45 (adjacent)     : dG/dt ~ O(t^+0.0001) NON-ZERO (5.632e+01) -> wt 4->3 cascade!
+  [PASS] G46 (NON-ADJ SPUR) : dG/dt ~ O(t^+0.9943) -> 0; d2G/dt2 ~ O(t^-0.0084) NON-ZERO (6.381e+01) -> wt 4->2!
+  [PASS] G35 (NON-ADJ SPUR) : dG/dt ~ O(t^+1.0001) -> 0; d2G/dt2 ~ O(t^-0.0002) NON-ZERO (1.401e+00) -> wt 4->2!
+  [PASS] G36 (NON-ADJ SPUR) : dG/dt ~ O(t^+1.0000) -> 0; d2G/dt2 ~ O(t^-0.0000) NON-ZERO (1.026e+00) -> wt 4->2!
+  Module 6 PASSED in 0.44s.
+
+==============================================================================
+MODULE 7: Exact All-Weight Catani N_f^2 Identity vs 2612.28225 P1 & P2
+==============================================================================
+  [PASS] P1: H^(2,2)_0/A^(0) = -11.283212609-9.589343817i, pred = -11.283212608-9.589343807i (|diff| = 9.67e-09)
+  [PASS] P2: H^(2,2)_0/A^(0) = -11.563907025-4.069299628i, pred = -11.563907042-4.069299641i (|diff| = 2.15e-08)
+  Module 7 PASSED in 0.00s.
+
+==============================================================================
+ALL 7 VERIFICATION MODULES PASSED! Total runtime: 184.68s
+==============================================================================

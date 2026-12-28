@@ -1,0 +1,113 @@
+==============================================================================
+SECTION 1: THEOREM 1A — EXACT JACOBIAN RANK & SARD LOWER BOUNDS
+==============================================================================
+[PASS] Exact Jacobian rank matches min((K-1)M^2, d_eff) across all 25 unitary and 12 Fock-equivalence test cases (37/37).
+Selected lower bounds L_LB^unitary(K,M) vs L_LB^Fock(K,M) vs naive min(K-1, M+1):
+  M= 2, K= 2: L_LB^unitary= 1, L_LB^Fock= 1 (branch-wise K-1= 1, universal M+1= 3)
+  M= 2, K= 3: L_LB^unitary= 2, L_LB^Fock= 1 (branch-wise K-1= 2, universal M+1= 3)
+  M= 2, K= 4: L_LB^unitary= 2, L_LB^Fock= 2 (branch-wise K-1= 3, universal M+1= 3)
+  M= 2, K= 5: L_LB^unitary= 2, L_LB^Fock= 2 (branch-wise K-1= 4, universal M+1= 3)
+  M= 3, K= 4: L_LB^unitary= 2, L_LB^Fock= 2 (branch-wise K-1= 3, universal M+1= 4)
+  M= 4, K= 4: L_LB^unitary= 3, L_LB^Fock= 2 (branch-wise K-1= 3, universal M+1= 5)
+  M= 4, K= 6: L_LB^unitary= 3, L_LB^Fock= 3 (branch-wise K-1= 5, universal M+1= 5)
+  M= 8, K= 8: L_LB^unitary= 5, L_LB^Fock= 4 (branch-wise K-1= 7, universal M+1= 9)
+  M=12, K= 2: L_LB^unitary= 1, L_LB^Fock= 1 (branch-wise K-1= 1, universal M+1=13)
+  M=12, K= 4: L_LB^unitary= 3, L_LB^Fock= 3 (branch-wise K-1= 3, universal M+1=13)
+  M=16, K=16: L_LB^unitary= 9, L_LB^Fock= 8 (branch-wise K-1=15, universal M+1=17)
+
+==============================================================================
+SECTION 2: THEOREMS 1B & 1C — EXACT CONSTRUCTIVE FACTORIZATIONS
+==============================================================================
+  [PASS] Theorem 1B (K=2, L=1 Spectral Sandwich) M= 2: max Frobenius error over 20 Haar pairs = 1.275e-15
+  [PASS] Theorem 1B (K=2, L=1 Spectral Sandwich) M= 4: max Frobenius error over 20 Haar pairs = 3.381e-15
+  [PASS] Theorem 1B (K=2, L=1 Spectral Sandwich) M= 8: max Frobenius error over 20 Haar pairs = 5.944e-15
+  [PASS] Theorem 1B (K=2, L=1 Spectral Sandwich) M=12: max Frobenius error over 20 Haar pairs = 7.185e-15
+  [PASS] Theorem 1B (K=2, L=1 Spectral Sandwich) M=20: max Frobenius error over 20 Haar pairs = 1.259e-14
+  [PASS] Theorem 1B (K=2, L=1 Spectral Sandwich) M=32: max Frobenius error over 20 Haar pairs = 1.775e-14
+  [PASS] Theorem 1B Pre-Measurement Absorption (N=14, A=2, M=12): commutator err = 0.000e+00, gate err = 6.421e-15
+  [PASS] Theorem 1B Low-Rank Refinement (M=16, rank r=2): active fast EO shifters = 2/16, err = 3.748e-15
+  [PASS] Theorem 1C-1 (M=2, K=4, L=2 Unitary via odd-cubic zero): 2,000/2,000 Haar 4-tuples exact, max err = 3.094e-15, median = 8.314e-16
+  [PASS] Theorem 1C-2 (M=2, K=3, L=1 Fock via cross product): 2,000/2,000 Haar triples exact, max err = 2.715e-15, median = 6.535e-16
+
+==============================================================================
+SECTION 3: THEOREM 1D — CLIFFORD OBSTRUCTION & HIGHER-(M,K) SYNTHESIS
+==============================================================================
+  [PASS] Theorem 1D Clifford Obstruction (M=2, K=5, L=2): exact SOS certificate 4Q(a) >= 1 verified;
+         global S^2 minimum P_min = 0.718347, sigma_min = 0.327252 > 0.
+  [PASS] Haar-random obstruction fraction at zero-slack (M=2, K=5, L=2): 24/500 (4.80%).
+  Numerical synthesis at L = L_LB (3 Haar trials each):
+    Unitary M=3, K=4, L=2 (slack=+0): 3/3 exact (<1e-8), max_err=4.07e-13, errs=['4.1e-13', '3.8e-13', '2.2e-13']
+    Unitary M=4, K=5, L=3 (slack=+12): 3/3 exact (<1e-8), max_err=3.81e-13, errs=['2.7e-13', '3.8e-13', '2.6e-13']
+    Unitary M=4, K=6, L=3 (slack=+6): 3/3 exact (<1e-8), max_err=6.10e-09, errs=['6.1e-09', '1.0e-09', '4.0e-13']
+    Unitary M=5, K=5, L=3 (slack=+12): 3/3 exact (<1e-8), max_err=6.21e-12, errs=['1.9e-12', '3.6e-13', '6.2e-12']
+    Fock    M=3, K=5, L=2 (slack=+4): 3/3 exact (<1e-8), max_err=3.01e-13, errs=['2.3e-13', '2.9e-13', '3.0e-13']
+    Fock    M=4, K=4, L=2 (slack=+6): 3/3 exact (<1e-8), max_err=5.32e-13, errs=['2.9e-13', '2.5e-13', '5.3e-13']
+    Fock    M=4, K=5, L=2 (slack=+0): 1/3 exact (<1e-8), max_err=2.26e-04, errs=['2.3e-04', '4.8e-07', '4.5e-09']
+    Fock    M=4, K=6, L=3 (slack=+21): 3/3 exact (<1e-8), max_err=2.49e-13, errs=['2.5e-13', '2.0e-13', '1.3e-13']
+
+==============================================================================
+SECTION 4: THEOREMS 2 & 3 — SPIRALS, WAVEPACKET OVERLAP & PLATFORM SCALING
+==============================================================================
+  [PASS] Theorem 2 Co-Wound Double-Spiral Skew Check (M=12):
+         ULL SiN (L=3.18 m): residual Archimedean skew = 0.0046 um (0.00003 ps); S-bend skew = 0.0 exact.
+         Foundry SiN (L=2.35 m): residual Archimedean skew = 0.4308 um (0.00287 ps); S-bend skew = 0.0 exact.
+  Wavepacket temporal switching guardband dt* for F_temp >= 99.99% (phi_target = pi):
+    BTO 30 GHz, QD 50 ps, jitter 50 ps    : tau_RC=  5.3 ps | F(0)=0.3085, F(0.8 ns)=1.000000 | dt*=0.280 ns
+    BTO 30 GHz, QD 50 ps, jitter 150 ps   : tau_RC=  5.3 ps | F(0)=0.4071, F(0.8 ns)=1.000000 | dt*=0.615 ns
+    TFLN 100 GHz, QD 50 ps, jitter 50 ps  : tau_RC=  1.6 ps | F(0)=0.3161, F(0.8 ns)=1.000000 | dt*=0.280 ns
+    1 GHz driver, QD 50 ps, jitter 150 ps : tau_RC=159.2 ps | F(0)=0.2093, F(0.8 ns)=0.999173 | dt*=0.970 ns
+
+  Platform comparison at M=12, A=2, K=2 (L=1), n=4 photons (Rodari 2026 scale):
+  Platform               |  t_lat | L_buf |  IL_buf |  IL_hyb |   IL_EO |  P4_hyb |   P4_EO |  A_sep |   A_cw | M_ret | L_crit
+  SOI_carrier_depl       | 14.96ns | 1.07m | 160.20dB | 165.10dB | 196.20dB |   0.00% |   0.00% |  0.64 |  0.64 |   160 |   7.35
+  TFLN_monolithic        | 14.96ns | 1.99m |   5.38dB |   7.58dB |  11.38dB |   0.09% |   0.00% |  3.60 |  3.59 |    28 |   2.73
+  TFLN_on_SiN_Damascene  | 14.96ns | 2.14m |   2.14dB |   4.48dB |  12.34dB |   1.62% |   0.00% |  2.58 |  2.57 |    40 |   4.36
+  BTO_on_SiN_foundry     | 14.96ns | 2.24m |   1.12dB |   1.82dB |   2.92dB |  18.68% |   6.78% |  2.71 |  2.69 |    38 |   2.57
+  BTO_on_SiN_ULL         | 14.96ns | 2.89m |   0.10dB |   0.80dB |   1.90dB |  47.93% |  17.40% | 84.31 | 16.87 |     2 |   2.57
+
+  Mesh-size scaling on Cryogenic BTO-on-SiN Foundry + Cryo-CMOS (A=2, K=2, L=1):
+    M |  t_lat | L_buf | IL_hyb |  IL_EO | Drv_hyb | Drv_EO | A_cw(cm2) | Reticle?
+    2 | 14.95ns | 2.24m |  1.32dB |  1.42dB |       2 |      2 |     0.450 |      YES
+    4 | 14.95ns | 2.24m |  1.42dB |  1.72dB |       4 |     12 |     0.898 |      YES
+    8 | 14.96ns | 2.24m |  1.62dB |  2.32dB |       8 |     56 |     1.796 |      YES
+   12 | 14.96ns | 2.24m |  1.82dB |  2.92dB |      12 |    132 |     2.694 |      YES
+   16 | 14.97ns | 2.24m |  2.02dB |  3.52dB |      16 |    240 |     3.593 |      YES
+   20 | 14.97ns | 2.24m |  2.22dB |  4.12dB |      20 |    380 |     4.493 |      YES
+   32 | 14.98ns | 2.25m |  2.82dB |  5.92dB |      32 |    992 |     7.195 |      YES
+   38 | 14.99ns | 2.25m |  3.12dB |  6.82dB |      38 |   1406 |     8.547 |      YES
+
+  Latency regime comparison on Foundry BTO-on-SiN (M=12, A=2):
+    Cryo-CMOS (13.9 ns, Lamberty 2026)    : t_lat= 14.96 ns, L_buf= 2.24 m, IL_buf= 1.121 dB, A_cw= 2.69 cm^2, M_ret=38
+    Room-temp (150 ns, Prevedel 2007)     : t_lat=151.06 ns, L_buf=22.64 m, IL_buf=11.322 dB, A_cw=27.18 cm^2, M_ret=3
+    Superconducting SFQ/nTron (1.0 ns)    : t_lat=  2.06 ns, L_buf= 0.31 m, IL_buf= 0.155 dB, A_cw= 0.37 cm^2, M_ret=269
+
+  FBQC ballistic per-photon loss bound (Bartolucci 2023: 2.7% = 0.1189 dB):
+    BTO_on_SiN_foundry    : IL_buf=1.0794 dB (9.08x FBQC), IL_gate=1.2294 dB (10.34x FBQC), tau_max(buf)=1.59 ns
+    BTO_on_SiN_ULL        : IL_buf=0.0947 dB (0.80x FBQC), IL_gate=0.2447 dB (2.06x FBQC), tau_max(buf)=18.08 ns
+    TFLN_on_SiN_Damascene : IL_buf=2.0560 dB (17.30x FBQC), IL_gate=2.8010 dB (23.56x FBQC), tau_max(buf)=0.83 ns
+
+==============================================================================
+SECTION 5: THEOREM 4 — WEINGARTEN BOSONIC INFIDELITY & PERMANENT BENCHMARK
+==============================================================================
+  [PASS] Exact Clements MZI decomposition verified for M = 2, 4, 8, 12 (<1e-12).
+  Weingarten bosonic permanent infidelity law check (sigma_EO = 0.02 rad, 400 Haar trials each):
+    M= 4, n=1: empirical=2.31334e-04 +- 1.2e-05 | exact_pred=2.40000e-04 | ratio=0.9639
+    M= 4, n=2: empirical=6.55285e-04 +- 3.1e-05 | exact_pred=6.40000e-04 | ratio=1.0239
+    M= 4, n=3: empirical=1.14663e-03 +- 4.8e-05 | exact_pred=1.20000e-03 | ratio=0.9555
+    M= 4, n=4: empirical=1.76307e-03 +- 7.2e-05 | exact_pred=1.92000e-03 | ratio=0.9183
+    M= 8, n=2: empirical=6.88260e-04 +- 2.3e-05 | exact_pred=7.11111e-04 | ratio=0.9679
+    M= 8, n=4: empirical=1.68275e-03 +- 4.5e-05 | exact_pred=1.77778e-03 | ratio=0.9465
+    M=12, n=2: empirical=7.46706e-04 +- 2.0e-05 | exact_pred=7.38462e-04 | ratio=1.0112
+    M=12, n=4: empirical=1.69666e-03 +- 4.1e-05 | exact_pred=1.72308e-03 | ratio=0.9847
+
+  Exact n-photon conditional fidelity (50 Haar trials; sig_EO=0.02 rad, sig_TO=0.005 rad, ER_TO=40 dB):
+  (M, n)     |    All-EO (ER=25 dB) |    All-EO (ER=30 dB) |   Hybrid L=1 (ER_EO=N/A) | Infid. reduction (vs 30dB)
+  M= 4, n=2 |  97.833% +- 1.731%  |  99.146% +- 0.631%  |   99.867% +- 0.101%     |     6.40x
+  M= 8, n=2 |  95.039% +- 2.120%  |  98.224% +- 0.853%  |   99.752% +- 0.103%     |     7.15x
+  M= 8, n=4 |  89.204% +- 4.046%  |  95.041% +- 1.953%  |   99.384% +- 0.205%     |     8.05x
+  M=12, n=2 |  92.016% +- 2.725%  |  97.282% +- 1.034%  |   99.656% +- 0.104%     |     7.91x
+  M=12, n=4 |  84.163% +- 4.625%  |  92.811% +- 1.963%  |   99.134% +- 0.254%     |     8.30x
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED (runtime: 27.50 s)
+==============================================================================

@@ -1,0 +1,154 @@
+================================================================================
+PC-6551 VERIFICATION SUITE
+================================================================================
+
+[1] Audit of Xu et al. (ACS Appl. Mater. Interfaces 17, 60985, 2025; arXiv:2511.17868)
+Material          t_a      t_b  t_a/t_b     Eq16  (rep)     Eq11  (rep)     2T_C  Factor
+graphene       78.978   78.741   1.0030   315.44    315   258.24    258    65.17   4.83x
+h-BN           69.722   70.023   0.9957   279.49    279   229.03    229    57.28   4.87x
+biphenylene    65.966   66.303   0.9949   264.54    264   224.86    225    53.46   4.94x
+g-graphyne     58.375   58.389   0.9998   233.53    233   223.43    223    48.49   4.81x
+
+Cross-check against independent DFT ideal-strength literature:
+  Graphene PBE elastic (1311.1497)  : lam=1.2100, T_C=31.979 N/m, P*r_def=63.96 (4.93x), P*r_0=52.86 (5.96x)
+  Graphene PBE K1 mode (1311.1497)  : lam=1.1457, T_C=29.823 N/m, P*r_def=59.65 (5.28x), P*r_0=52.06 (6.05x)
+  h-BN PBE elastic (1311.1497)      : lam=1.2199, T_C=27.832 N/m, P*r_def=55.66 (5.01x), P*r_0=45.63 (6.11x)
+  h-BN PBE K1 mode (1311.1497)      : lam=1.1633, T_C=26.867 N/m, P*r_def=53.73 (5.19x), P*r_0=46.19 (6.04x)
+
+Spherical balloon inflation Considere peak (dP/dr=0): lam_infl=1.1841, max(P*r0)=53.43 GPa*nm (preceded by K1 at lam=1.1457, P*r0=52.06 GPa*nm)
+
+Corrected monolayer graphene nanosphere radii (nm) and Eq. (19) multilayer counts at r1=4.0 nm:
+  P=170 GPa | mono r_max(K1/el)=0.351/0.376 nm (Xu: 1.856 nm)
+    Xu: j=3 (V=0.6x) | PBE-K1: j=19 (V=15.4x) | PBE-el: j=17 (V=12.3x) | HSE06: j=16 (V=10.9x) | LDA-el: j=16 (V=10.9x) | Lee08: j=12 (V=6.3x)
+  P=200 GPa | mono r_max(K1/el)=0.298/0.320 nm (Xu: 1.577 nm)
+    Xu: j=3 (V=0.6x) | PBE-K1: j=25 (V=27.4x) | PBE-el: j=22 (V=20.8x) | HSE06: j=21 (V=18.9x) | LDA-el: j=20 (V=17.1x) | Lee08: j=15 (V=9.6x)
+  P=250 GPa | mono r_max(K1/el)=0.239/0.256 nm (Xu: 1.262 nm)
+    Xu: j=4 (V=1.0x) | PBE-K1: j=36 (V=62.6x) | PBE-el: j=32 (V=47.6x) | HSE06: j=30 (V=41.1x) | LDA-el: j=28 (V=35.2x) | Lee08: j=20 (V=17.1x)
+  P=315 GPa | mono r_max(K1/el)=0.189/0.203 nm (Xu: 1.001 nm)
+    Xu: j=5 (V=1.4x) | PBE-K1: j=57 (V=192.9x) | PBE-el: j=50 (V=138.8x) | HSE06: j=46 (V=112.9x) | LDA-el: j=44 (V=101.3x) | Lee08: j=30 (V=41.1x)
+  P=500 GPa | mono r_max(K1/el)=0.119/0.128 nm (Xu: 0.631 nm)
+    Xu: j=9 (V=3.8x) | PBE-K1: j=186 (V=4755.5x) | PBE-el: j=152 (V=2690.7x) | HSE06: j=135 (V=1932.0x) | LDA-el: j=126 (V=1595.5x) | Lee08: j=75 (V=392.3x)
+  P=577 GPa | mono r_max(K1/el)=0.103/0.111 nm (Xu: 0.547 nm)
+    Xu: j=10 (V=4.5x) | PBE-K1: j=296 (V=18030.1x) | PBE-el: j=234 (V=9156.5x) | HSE06: j=206 (V=6358.9x) | LDA-el: j=191 (V=5127.5x) | Lee08: j=107 (V=1018.0x)
+
+================================================================================
+[2] Un-Prestressed Multilayer Graphene Onion Ceilings
+================================================================================
+2A. Linear spherically-anisotropic elasticity (r_out -> infinity):
+  Blakslee 1970 (2005.05778 Table I)  : beta=8.208, SCF(inf)=3.8541 (rho=1.5: 3.8646), P_max: K1=23.10, el=24.77, Lee=32.53 GPa
+  Bosak 2007 (PRB 75, 153408)         : beta=8.046, SCF(inf)=3.7732 (rho=1.5: 3.7851), P_max: K1=23.59, el=25.30, Lee=33.23 GPa
+  Mittal 2020 optB88-vdW (2005.05778) : beta=7.827, SCF(inf)=3.6637 (rho=1.5: 3.6774), P_max: K1=24.30, el=26.06, Lee=34.22 GPa
+
+2B. Discrete nonlinear multilayer graphene onion (Kolmogorov-Crespi AB + PBE graphene):
+  Potential: KC-orig (2005) (pair c0=3.3741 A)
+    r0_1= 2.0 nm, N= 2: K1 P_int=45.87 GPa (P_gap1=19.83, c1=2.840 A) | el P_int=48.97 GPa (P_gap1=22.54, c1=2.811 A)
+    r0_1= 2.0 nm, N= 5: K1 P_int=71.60 GPa (P_gap1=45.57, c1=2.645 A) | el P_int=88.24 GPa (P_gap1=61.81, c1=2.569 A)
+    r0_1= 2.0 nm, N=20: K1 P_int=74.59 GPa (P_gap1=48.56, c1=2.629 A) | el P_int=98.12 GPa (P_gap1=71.69, c1=2.532 A)
+    r0_1= 2.0 nm, N=40: K1 P_int=74.59 GPa (P_gap1=48.56, c1=2.629 A) | el P_int=98.12 GPa (P_gap1=71.69, c1=2.532 A)
+    r0_1= 4.0 nm, N= 2: K1 P_int=24.54 GPa (P_gap1=11.53, c1=2.955 A) | el P_int=25.53 GPa (P_gap1=12.32, c1=2.942 A)
+    r0_1= 4.0 nm, N= 5: K1 P_int=49.56 GPa (P_gap1=36.54, c1=2.699 A) | el P_int=55.94 GPa (P_gap1=42.72, c1=2.661 A)
+    r0_1= 4.0 nm, N=20: K1 P_int=67.55 GPa (P_gap1=54.53, c1=2.601 A) | el P_int=91.15 GPa (P_gap1=77.93, c1=2.510 A)
+    r0_1= 4.0 nm, N=40: K1 P_int=67.56 GPa (P_gap1=54.54, c1=2.600 A) | el P_int=91.26 GPa (P_gap1=78.04, c1=2.510 A)
+    r0_1=10.0 nm, N= 2: K1 P_int=10.18 GPa (P_gap1= 4.98, c1=3.107 A) | el P_int=10.43 GPa (P_gap1= 5.15, c1=3.102 A)
+    r0_1=10.0 nm, N= 5: K1 P_int=23.64 GPa (P_gap1=18.43, c1=2.856 A) | el P_int=24.98 GPa (P_gap1=19.70, c1=2.842 A)
+    r0_1=10.0 nm, N=20: K1 P_int=58.46 GPa (P_gap1=53.25, c1=2.606 A) | el P_int=72.77 GPa (P_gap1=67.49, c1=2.547 A)
+    r0_1=10.0 nm, N=40: K1 P_int=63.43 GPa (P_gap1=58.22, c1=2.584 A) | el P_int=86.59 GPa (P_gap1=81.31, c1=2.499 A)
+  Potential: KC-setA (1803.05162) (pair c0=3.3742 A)
+    r0_1= 2.0 nm, N= 2: K1 P_int=45.49 GPa (P_gap1=19.46, c1=2.740 A) | el P_int=48.86 GPa (P_gap1=22.43, c1=2.701 A)
+    r0_1= 2.0 nm, N= 5: K1 P_int=67.29 GPa (P_gap1=41.26, c1=2.525 A) | el P_int=84.43 GPa (P_gap1=58.00, c1=2.420 A)
+    r0_1= 2.0 nm, N=20: K1 P_int=68.70 GPa (P_gap1=42.67, c1=2.515 A) | el P_int=89.99 GPa (P_gap1=63.56, c1=2.392 A)
+    r0_1= 2.0 nm, N=40: K1 P_int=68.70 GPa (P_gap1=42.67, c1=2.515 A) | el P_int=89.99 GPa (P_gap1=63.56, c1=2.392 A)
+    r0_1= 4.0 nm, N= 2: K1 P_int=24.49 GPa (P_gap1=11.47, c1=2.875 A) | el P_int=25.53 GPa (P_gap1=12.32, c1=2.858 A)
+    r0_1= 4.0 nm, N= 5: K1 P_int=48.43 GPa (P_gap1=35.41, c1=2.570 A) | el P_int=55.42 GPa (P_gap1=42.21, c1=2.518 A)
+    r0_1= 4.0 nm, N=20: K1 P_int=61.63 GPa (P_gap1=48.61, c1=2.475 A) | el P_int=83.11 GPa (P_gap1=69.89, c1=2.361 A)
+    r0_1= 4.0 nm, N=40: K1 P_int=61.63 GPa (P_gap1=48.61, c1=2.475 A) | el P_int=83.13 GPa (P_gap1=69.91, c1=2.361 A)
+    r0_1=10.0 nm, N= 2: K1 P_int=10.18 GPa (P_gap1= 4.97, c1=3.057 A) | el P_int=10.43 GPa (P_gap1= 5.15, c1=3.050 A)
+    r0_1=10.0 nm, N= 5: K1 P_int=23.54 GPa (P_gap1=18.34, c1=2.755 A) | el P_int=24.98 GPa (P_gap1=19.69, c1=2.736 A)
+    r0_1=10.0 nm, N=20: K1 P_int=54.88 GPa (P_gap1=49.67, c1=2.468 A) | el P_int=70.05 GPa (P_gap1=64.77, c1=2.386 A)
+    r0_1=10.0 nm, N=40: K1 P_int=57.55 GPa (P_gap1=52.34, c1=2.452 A) | el P_int=78.93 GPa (P_gap1=73.65, c1=2.345 A)
+
+================================================================================
+[3] 3D Diamond Capsule Bounds
+================================================================================
+3A. Isotropic Lame r_out->inf ceilings:
+  PBE (1810.11775): von Mises < 108.08 GPa | Tresca/Schmid < 124.80 GPa | [111] cleavage < 184.80 GPa
+  LDA (Roundy 01) : von Mises < 109.70 GPa | Tresca/Schmid < 126.67 GPa | [111] cleavage < 190.00 GPa
+
+3B. Exact 3D cubic-anisotropic single-crystal diamond (A=1.210, BC RMS=8.97e-04):
+  {111}<11-2> Schmid: tau/P=0.72901 -> P_max=128.39 GPa (sig_m/P=+0.01679, tensile!)
+  von Mises           : vM/P =1.54358 -> P_max=105.03 GPa
+  [111] cleavage      : s111/P=0.54504 -> P_max=169.53 GPa
+
+3C. Finite-strain third-order hyperelastic diamond sphere (Liao et al. 2104.02954, B0'=3.643):
+  R_out/R_in= 3.0: P_Tresca=124.26 GPa (linear=120.18 GPa, +3.39%), sig_m=+0.54 GPa
+  R_out/R_in=15.0: P_Tresca=128.83 GPa (linear=124.76 GPa, +3.26%), sig_m=-4.03 GPa
+
+3D. Elastic-rebound decompression drop (stress-free diamond capsule sealed at P_syn, unloaded to P_ext=0):
+  P_syn= 250 GPa (diam V/V0=0.7273): P_rec =  80.3 (r2/r1=2) |  85.1 (r2/r1=3) |  87.0 GPa (r2/r1->inf)
+  P_syn= 350 GPa (diam V/V0=0.6756): P_rec =  91.7 (r2/r1=2) |  97.6 (r2/r1=3) | 100.0 GPa (r2/r1->inf)
+  P_syn= 500 GPa (diam V/V0=0.6181): P_rec = 103.2 (r2/r1=2) | 110.3 (r2/r1=3) | 113.3 GPa (r2/r1->inf)
+  P_syn= 577 GPa (diam V/V0=0.5947): P_rec = 107.6 (r2/r1=2) | 115.2 (r2/r1=3) | 118.3 GPa (r2/r1->inf)
+  P_syn=1000 GPa (diam V/V0=0.5047): P_rec = 122.5 (r2/r1=2) | 131.8 (r2/r1=3) | 135.8 GPa (r2/r1->inf)
+  P_syn=1500 GPa (diam V/V0=0.4406): P_rec = 131.6 (r2/r1=2) | 142.0 (r2/r1=3) | 146.4 GPa (r2/r1->inf)
+
+3E. Exact Cauchy-equilibrium autofrettage bounds (Pade fit RMS=0.53 GPa to 1810.11775 Fig. 10b):
+  Model Const PBE (93.6/92.4)      (compressive prestress mandatory above P_comp=187.2 GPa):
+    P=200 GPa: r2/r1>=1.885, V_s/V_c>=  5.70x, sig_tt(r1)<= -12.8 GPa, p_m(r1)>= 75.2 GPa
+    P=250 GPa: r2/r1>=2.154, V_s/V_c>=  9.00x, sig_tt(r1)<= -62.8 GPa, p_m(r1)>=125.2 GPa
+    P=315 GPa: r2/r1>=2.563, V_s/V_c>= 15.84x, sig_tt(r1)<=-127.8 GPa, p_m(r1)>=190.2 GPa
+    P=500 GPa: r2/r1>=4.201, V_s/V_c>= 73.13x, sig_tt(r1)<=-312.8 GPa, p_m(r1)>=375.2 GPa
+    P=577 GPa: r2/r1>=5.160, V_s/V_c>=136.39x, sig_tt(r1)<=-389.8 GPa, p_m(r1)>=452.2 GPa
+  Model Const LDA (95.0/95.0)      (compressive prestress mandatory above P_comp=190.0 GPa):
+    P=200 GPa: r2/r1>=1.864, V_s/V_c>=  5.48x, sig_tt(r1)<= -10.0 GPa, p_m(r1)>= 73.3 GPa
+    P=250 GPa: r2/r1>=2.126, V_s/V_c>=  8.62x, sig_tt(r1)<= -60.0 GPa, p_m(r1)>=123.3 GPa
+    P=315 GPa: r2/r1>=2.523, V_s/V_c>= 15.06x, sig_tt(r1)<=-125.0 GPa, p_m(r1)>=188.3 GPa
+    P=500 GPa: r2/r1>=4.106, V_s/V_c>= 68.21x, sig_tt(r1)<=-310.0 GPa, p_m(r1)>=373.3 GPa
+    P=577 GPa: r2/r1>=5.028, V_s/V_c>=126.10x, sig_tt(r1)<=-387.0 GPa, p_m(r1)>=450.3 GPa
+  Model Concave+tan (1810.11775)   (compressive prestress mandatory above P_comp=253.8 GPa):
+    P=200 GPa: r2/r1>=1.846, V_s/V_c>=  5.29x, sig_tt(r1)<= +29.9 GPa, p_m(r1)>= 46.7 GPa
+    P=250 GPa: r2/r1>=2.048, V_s/V_c>=  7.59x, sig_tt(r1)<=  +2.3 GPa, p_m(r1)>= 81.8 GPa
+    P=315 GPa: r2/r1>=2.316, V_s/V_c>= 11.42x, sig_tt(r1)<= -39.6 GPa, p_m(r1)>=131.4 GPa
+    P=500 GPa: r2/r1>=3.151, V_s/V_c>= 30.27x, sig_tt(r1)<=-173.5 GPa, p_m(r1)>=282.3 GPa
+    P=577 GPa: r2/r1>=3.532, V_s/V_c>= 43.06x, sig_tt(r1)<=-229.5 GPa, p_m(r1)>=345.4 GPa
+  Model Linear secant (mu=0.306)   (compressive prestress mandatory above P_comp=235.2 GPa):
+    P=200 GPa: r2/r1>=1.856, V_s/V_c>=  5.39x, sig_tt(r1)<= +19.9 GPa, p_m(r1)>= 53.4 GPa
+    P=250 GPa: r2/r1>=2.068, V_s/V_c>=  7.85x, sig_tt(r1)<=  -8.3 GPa, p_m(r1)>= 88.9 GPa
+    P=315 GPa: r2/r1>=2.349, V_s/V_c>= 11.96x, sig_tt(r1)<= -45.1 GPa, p_m(r1)>=135.1 GPa
+    P=500 GPa: r2/r1>=3.170, V_s/V_c>= 30.86x, sig_tt(r1)<=-149.6 GPa, p_m(r1)>=266.4 GPa
+    P=577 GPa: r2/r1>=3.521, V_s/V_c>= 42.65x, sig_tt(r1)<=-193.1 GPa, p_m(r1)>=321.1 GPa
+
+================================================================================
+[4] Quantum T -> 0 Spinodal Collapse Lifetime & Barrier Bounds
+================================================================================
+4A. Inverted-oscillator quantum collapse times (Delta_q = 0.50 A):
+  I4_1/amd H, 0 GPa (1900 cm^-1, 1705.04900/1709.05300) : 1/g= 2.79 fs | t_Heis= 4.68 fs | t_ZPM= 4.15 fs | t_cl(10K)=11.85 fs
+  I4_1/amd H, 0 GPa (1500 cm^-1, 1705.04900/1709.05300) : 1/g= 3.54 fs | t_Heis= 5.51 fs | t_ZPM= 5.11 fs | t_cl(10K)=15.01 fs
+  I4_1/amd D, 0 GPa (1500/sqrt(2) cm^-1)                : 1/g= 5.01 fs | t_Heis= 8.65 fs | t_ZPM= 8.14 fs | t_cl(10K)=22.96 fs
+  AIRSS 0-GPa H (5000 cm^-1, 1705.04900)                : 1/g= 1.06 fs | t_Heis= 2.29 fs | t_ZPM= 1.65 fs | t_cl(10K)= 4.50 fs
+  Near-spinodal H (500 cm^-1, P < P_spinodal)           : 1/g=10.62 fs | t_Heis=10.77 fs | t_ZPM=10.62 fs | t_cl(10K)=45.04 fs
+
+4B. Above-spinodal barrier at P=315 GPa (V_b = 0.03 eV/H = 348.1 K, pair barrier V_pair = 2*V_b = 0.06 eV, Geng 1010.3392 / 1803.11418):
+  d=0.15 A: omega_b=2665.6 cm^-1, T_c=610.4 K, exact pair S_E/hbar=1.45
+  d=0.20 A: omega_b=1999.2 cm^-1, T_c=457.8 K, exact pair S_E/hbar=1.94
+  d=0.25 A: omega_b=1599.3 cm^-1, T_c=366.2 K, exact pair S_E/hbar=2.42
+
+================================================================================
+[5] Experimental Diagnostic Observables (H EOS 1010.3392 + Diamond F2g 0304692)
+================================================================================
+Atomic H EOS benchmarks (Geng 1010.3392 Eq. 5):
+  P=200 GPa: r_s=1.4058 a_B, V=1.7244 A^3/H, rho=0.971 g/cm^3
+  P=250 GPa: r_s=1.3616 a_B, V=1.5667 A^3/H, rho=1.068 g/cm^3
+  P=315 GPa: r_s=1.3167 a_B, V=1.4171 A^3/H, rho=1.181 g/cm^3
+  P=500 GPa: r_s=1.2308 a_B, V=1.1573 A^3/H, rho=1.446 g/cm^3
+  P=577 GPa: r_s=1.2052 a_B, V=1.0865 A^3/H, rho=1.540 g/cm^3
+
+Diamond F2g Raman shifts (Kunc et al. cond-mat/0304692 Eqs. 2 & 7, omega_0=1332.5 cm^-1):
+  Outer tensile shell (sigma_tt=+92.4 GPa, p=-61.6 GPa)   : omega= 1085.2 cm^-1 (Delta=-247.3 cm^-1)
+  Outer tensile shell (sigma_tt=+45.0 GPa, p=-30.0 GPa)   : omega= 1232.0 cm^-1 (Delta=-100.5 cm^-1)
+  Inner autofrettage wall at P=250 GPa (p=+81.8 GPa)      : omega= 1533.2 cm^-1 (Delta=+200.7 cm^-1)
+  Inner autofrettage wall at P=250 GPa (p=+125.2 GPa)     : omega= 1617.4 cm^-1 (Delta=+284.9 cm^-1)
+  Inner autofrettage wall at P=500 GPa (p=+282.3 GPa)     : omega= 1860.1 cm^-1 (Delta=+527.6 cm^-1)
+  Inner autofrettage wall at P=500 GPa (p=+375.2 GPa)     : omega= 1976.6 cm^-1 (Delta=+644.1 cm^-1)
+  Inner autofrettage wall at P=577 GPa (p=+345.4 GPa)     : omega= 1940.8 cm^-1 (Delta=+608.3 cm^-1)
+
+ALL ASSERTIONS PASSED in 18.16 s.

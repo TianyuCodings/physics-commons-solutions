@@ -1,0 +1,117 @@
+==============================================================================
+PILLAR 1A: 39K + 23Na39K Parity-Allowed (n,L)N Coupled-Channel Stark Analysis
+==============================================================================
+B0(23Na39K) = 2848.18 MHz, C6,0 = 5698 a.u., C6,2 = 1568.3 a.u. (0->90 deg drop = 32.4%)
+Free Na39K Stark at 0.40 kV/cm: dE(0,0)=-17.5149, dE(1,0)=+10.4922, dE(1,+-1)=-5.2650 MHz
+Zero-parameter Clebsch-Gordan (n=1,L=1) exact ratios:
+  |(1,1) N=2, M=0>:  mu_rel^2(1,0)   = +0.500 (Res L obs: 0.51 +- 0.05)
+  |(1,1) N=1, M=0>:  mu_rel^2(1,+-1) = +1.000 (|1,0>_Ks obs: 1.11 +- 0.07)
+  |(1,1) N=1, M=-1>: mu_rel^2(1,+-1) = -0.500 (WRONG SIGN -> rules out Borgloh dm_mol=0!)
+  |(1,1) N=2, M=-2>: mu_rel^2(1,+-1) = +1.000
+  Radial DVR (Res H   , Eb=5490.5 MHz): <R>=37.6 a0, B_cplx=62.1 MHz, -C62/<R>^6=-3637 MHz, P(R<20)=0.028
+  Radial DVR (|1,0>_Ks, Eb=5616.7 MHz): <R>=37.6 a0, B_cplx=62.0 MHz, -C62/<R>^6=-3666 MHz, P(R<20)=0.028
+  Radial DVR (Res L   , Eb=5957.9 MHz): <R>=37.2 a0, B_cplx=62.3 MHz, -C62/<R>^6=-3866 MHz, P(R<20)=0.022
+
+Coupled-channel Stark ratios (nmax=Lmax=5, B_cplx=62.1 MHz, E=0.40 kV/cm):
+  V2=  -100 MHz | N=1,M=0 mu2(1,+-1)=+1.0000 (w11=1.000) | N=1,M=1 mu2(1,+-1)=-0.9081 | N=2,M=1 mu2(1,0)=+0.0373 (w13=0.002) | N=0,M=0 mu2(1,0)=-0.1220 | N=2,M=2 mu2(1,+-1)=+0.9967
+  V2=  -500 MHz | N=1,M=0 mu2(1,+-1)=+1.0001 (w11=1.000) | N=1,M=1 mu2(1,+-1)=-0.4996 | N=2,M=1 mu2(1,0)=+0.2290 (w13=0.057) | N=0,M=0 mu2(1,0)=+0.0073 | N=2,M=2 mu2(1,+-1)=+0.9388
+  V2= -1500 MHz | N=1,M=0 mu2(1,+-1)=+1.0005 (w11=1.000) | N=1,M=1 mu2(1,+-1)=-0.3029 | N=2,M=1 mu2(1,0)=+0.3400 (w13=0.277) | N=0,M=0 mu2(1,0)=+0.1216 | N=2,M=2 mu2(1,+-1)=+0.6785
+  V2= -2800 MHz | N=1,M=0 mu2(1,+-1)=+1.0020 (w11=0.999) | N=1,M=1 mu2(1,+-1)=-0.1128 | N=2,M=1 mu2(1,0)=+0.5071 (w13=0.415) | N=0,M=0 mu2(1,0)=+0.2668 | N=2,M=2 mu2(1,+-1)=+0.4151
+  V2= -4600 MHz | N=1,M=0 mu2(1,+-1)=+1.0059 (w11=0.997) | N=1,M=1 mu2(1,+-1)=+0.1422 | N=2,M=1 mu2(1,0)=+0.7961 (w13=0.486) | N=0,M=0 mu2(1,0)=+0.4992 | N=2,M=2 mu2(1,+-1)=+0.1046
+
+Basis truncation convergence (V2=-2500 MHz, M=0):
+  nmax=Lmax=2: N=0 mu2(1,0)=+0.2425 | N=1 mu2(1,+-1)=+0.9998 | N=2(L=1) mu2(1,0)=+0.5365
+  nmax=Lmax=3: N=0 mu2(1,0)=+0.2335 | N=1 mu2(1,+-1)=+1.0000 | N=2(L=1) mu2(1,0)=+0.7240
+  nmax=Lmax=4: N=0 mu2(1,0)=+0.2324 | N=1 mu2(1,+-1)=+1.0016 | N=2(L=1) mu2(1,0)=+0.7230
+  nmax=Lmax=5: N=0 mu2(1,0)=+0.2320 | N=1 mu2(1,+-1)=+1.0016 | N=2(L=1) mu2(1,0)=+0.7205
+  L=3 truncation jump (nmax 2->3): +35.0%; convergence (4->5): 0.0026
+
+==============================================================================
+PILLAR 1B: 40K + 23Na40K Single-Channel No-Go, Low-Field Drift & Broad Resonances
+==============================================================================
+40K+Na40K: R6=150.12 a0, abar=71.75 a0 (37.97 A), Ebar=14.339 MHz
+Gribakin-Flambaum calibration: Phi0=1.18062 (3pi/8=1.17810), max err=5.70e-03
+vdW bin-1 boundaries (E/Ebar): L=0:36.15 (FH:36.1), L=1:61.91 (FH:61.7), L=2:94.03 (FH:93.4)
+  Su 2022 (-692+-36 a0):
+    L=0: bin1 = 477.4 +- 11.5 MHz | bin2 = 3427.5 MHz
+    L=1: bin1 = 422.8 +- 11.4 MHz | bin2 = 3323.3 MHz
+    L=2: bin1 = 316.5 +-  8.6 MHz | bin2 = 3116.0 MHz
+    L=3: bin1 = 165.3 +-  5.3 MHz | bin2 = 2808.5 MHz
+  Su 2025 (-2902+-182 a0):
+    L=0: bin1 = 507.5 +- 13.8 MHz | bin2 = 3537.9 MHz
+    L=1: bin1 = 451.8 +- 10.9 MHz | bin2 = 3432.6 MHz
+    L=2: bin1 = 343.2 +-  8.0 MHz | bin2 = 3223.2 MHz
+    L=3: bin1 = 188.2 +-  5.2 MHz | bin2 = 2912.4 MHz
+Short-range WKB centrifugal phase shift vs required phase shift to hit 7.5 MHz (Su 2022 a_bg):
+  L=1: dPhi_cent=0.0024 rad, required=2.041 rad (0.650 pi) -> 834x too small!
+  L=2: dPhi_cent=0.0068 rad, required=1.392 rad (0.443 pi) -> 205x too small!
+  L=3: dPhi_cent=0.0133 rad, required=1.148 rad (0.365 pi) -> 86x too small!
+
+Wang 2021 28 low-field resonances fit (in Gauss):
+  Free 40K (g=2/9=0.2222)  : RMS = 3.876 G, EbA=7.21, EbB=5.92 MHz
+  Effective g_eff=0.1253: RMS = 1.241 G, EbA=15.79, EbB=13.29 MHz, F=218.9, p=7.15e-14
+  f=9/2+7/2 admix p72=0.186: RMS = 1.242 G, EbA=14.21, EbB=12.01 MHz
+
+Su 2022 (47.5 G) & Su 2025 (217.3 G) broad-resonance bare crossings & trap-laser widths:
+  Su 2022 (|-3/2,-4>+|9/2,-9/2>): B_c=43.64 G | f=7/2: dmu=2.542 MHz/G, Gamma/h=6.10+-1.02 MHz, s_res=7.4 | f=9/2: Gamma/h=0.63 MHz
+  Su 2025 (|+3/2,-4>+|9/2,-9/2>): B_c=194.77 G | f=7/2: dmu=2.653 MHz/G, Gamma/h=7.16+-1.33 MHz, s_res=172.9 | f=9/2: Gamma/h=0.40 MHz
+
+==============================================================================
+PILLAR 2: 23Na + 23Na6Li MQDT Inversion, Brody Paradox & CC Sensitivity
+==============================================================================
+Son 2022 validation: 978.6 G -> FWHM=4.928 G (Park obs: 4.9(3) G), K_pk=6.06e-10; 1030.8 G -> FWHM=5.417 G
+25-resonance 2D-desaturated MQDT inversion: 24/25 closed-channel dominated (f_open <= 1.3%)
+  978.2 G: Delta=26.28 G (Son: 28(2)), Gb=0.32 G, f_open=71.4%
+  1029.7 G: Delta=0.208 G (Son: 0.21(4)), Gb=9.96 G
+  Zeeman-decay broadening: med Gb_upper(7 CC)=9.83 G vs Gb_lower(17)=3.13 G (3.14x, Mann-Whitney p=0.0097; all 8: p=0.0552)
+  MQDT (y,q,abar) MC propagation (median [16-84%]): 978.2 G Delta=25.4 [7.7, 27.1] G; 860.8 G Delta=0.88 [0.83, 0.90] G, f_open=1.16% [0.91, 1.90]%
+  24 CC-dominated summary: Delta in [0.071, 2.059] G (med 0.387 G), tau_b in [1.6, 57.6] ns
+
+Brody paradox resolution: N=17 lower, mean spacing=74.17 G, min=19.20 G, exact MLE eta=1.079
+  3-block GOE (w_merge=0 G)   : eta = 0.372 +- 0.284, P(>=obs) = 0.008
+  3-block GOE (w_merge=12.6 G): eta = 0.768 +- 0.314, P(>=obs) = 0.180
+  3-block GOE (w_merge=16.0 G): eta = 0.953 +- 0.358, P(>=obs) = 0.304
+  Poisson     (w_merge=16.0 G): eta = 0.553 +- 0.274, P(>=obs) = 0.052
+
+Karman-basis coupled-channel N_max convergence & +-3% PES scaling propagation:
+  N_max= 2: J1(dM1)=0, J2(dM1)=1, J2(dM2)=3, Total=4, f(J2)=1.000
+  N_max= 4: J1(dM1)=1, J2(dM1)=2, J2(dM2)=3, Total=6, f(J2)=0.833
+  N_max= 6: J1(dM1)=1, J2(dM1)=3, J2(dM2)=4, Total=8, f(J2)=0.875
+  N_max= 8: J1(dM1)=1, J2(dM1)=2, J2(dM2)=5, Total=8, f(J2)=0.875
+  N_max=10: J1(dM1)=2, J2(dM1)=3, J2(dM2)=4, Total=9, f(J2)=0.778
+  N_max=12: J1(dM1)=2, J2(dM1)=1, J2(dM2)=5, Total=8, f(J2)=0.750
+  +-3% PES ensemble (Nmax=10): Total = 7.6+-1.3, f(J2) = 0.920+-0.078 (Karman: 5/6=0.833)
+  Individual J=2 (dM=2) positions: Nmax=10 -> [211.1, 326.1, 646.2, 1235.0] G; Nmax=12 -> [453.6, 743.1, 975.9, 1089.5, 1254.4] G
+  Position sensitivity |dB0/dlam| = 90062 G (90.1 G per 0.1%) -> critical PES accuracy = 0.082%
+
+==============================================================================
+PILLAR 3: 23Na6Li + 23Na6Li Hyperfine Crossings, Exact p-Wave Ceiling & Q2D Trilemma
+==============================================================================
+NaLi+NaLi: R_vdW=66.39 a0, E_vdW=1355.00 uK, V_p=368.78 uK, hbar*omega_z=3.263 uK
+
+Hyperfine crossings near 334.918(5) G (propagating a1=433.2(1), a2=74.6(1) MHz):
+  b_1 (M_F=-1.5): B_cross = 334.8945 +- 0.0790 G, dmu = +3.729 MHz/G (0.1790 uK/mG)
+  b_2 (M_F=-0.5): B_cross = 334.9880 +- 0.0790 G, dmu = +3.355 MHz/G (0.1610 uK/mG)
+  b_3 (M_F=+0.5): B_cross = 335.0733 +- 0.0789 G, dmu = +3.194 MHz/G (0.1533 uK/mG)
+  Coherent-error-canceled spacings: b2-b1 = 93.5 +- 0.26 mG, b3-b2 = 85.3 mG (>3.4x obs 25 mG!)
+  216-state N=0<->2 spin-spin mixing: common shift=-10.185 MHz, rel shifts=[-15.48, -9.1, -2.14] kHz (max 4.85 mG, <<79 mG hf err)
+
+Exact Magnus 1D -C6/R^6 p-wave results (T=4.2 uK):
+  c_p=3.7239 -> beta_p^univ/T = 1.195e-12 cm^3 s^-1 uK^-1 (Park: 1.2e-12)
+  C_p=2.3376 -> Gamma1(4.2 uK) = 0.5466 uK (11.39 kHz), C_p/c_p = 0.6277
+  Exact 3D ceiling: C_max^3D(T) = 1.2162 * f_res * (E_vdW/T) -> at 4.2 uK: 392.4*f_res (opt Gamma2=Gamma1: 196.2*f_res)
+  Park f_res=0.10 PBS example: C_max^3D <= 39.2 vs obs 230 (5.86x violation!)
+  Exact 3D lower bound (with +-10% C6 -> +-5% E_vdW): f_res >= 0.586 +- 0.029
+
+Quasi-2D (hbar*omega_z=3.263 uK, K_unit_2D=4.45e-09 cm^3/s):
+  Flux split at 1.8 uK: axial=23.3%, in-plane=76.7% | 4.2 uK: axial=31.2%, in-plane=68.8%
+  Q2D single-mode ceilings at 4.2 uK: Axial(m=0,n_z=1)=277.8, In-plane(|m|=1,n_z=0)=286.1, Sum=563.9
+
+3D Chevy B-independent trilemma under 25 mG inhomogeneity (f_res=1.0, dmu=3.73 MHz/G):
+  E0= 6.0, Vc=2.0, gd=4.0 uK -> C(1.8)=309.4, C(4.2)=214.1, l=0.77, FWHM=67.0 mG
+  E0= 6.5, Vc=1.0, gd=2.2 uK -> C(1.8)=145.4, C(4.2)=122.7, l=1.07, FWHM=41.0 mG
+  E0= 9.0, Vc=2.0, gd=4.0 uK -> C(1.8)=105.2, C(4.2)=151.5, l=1.71, FWHM=62.0 mG
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED (exit 0) in 33.14 s.
+==============================================================================

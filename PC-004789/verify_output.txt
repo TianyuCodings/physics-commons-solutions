@@ -1,0 +1,90 @@
+==============================================================================
+PC-004789 OFFLINE VERIFICATION SUITE (numpy + scipy only)
+==============================================================================
+
+[MODULE 1] Vlasov-Poisson Quasilinear Energy Conservation & Factor-of-4 Proof
+  Continuous single-wave (Quasi-parallel (LLD peak)): Exact(C=4)=1.000000 | Legacy(C=1,kp=1)=0.250002 | C=1(exact kp)=0.250000
+  Continuous single-wave (Oblique (non-LLD peak)   ): Exact(C=4)=1.000000 | Legacy(C=1,kp=1)=0.261006 | C=1(exact kp)=0.250000
+  Discrete 2D solver conservation: C=4 -> 1.000000000000 | C=1 -> 0.250000000000
+  Vafin+2018 / 2402.03127 linear benchmark: omega_i,max = 6.908e-08 s^-1 (published: 6.7e-8 s^-1)
+
+[MODULE 2] Full 2D Quasilinear Fokker-Planck + MeV-CR LLD + IGMF Extinction
+  R=20 Mpc (1ES 0229+200, z=0.144, B=0):
+    Legacy 1D (C=1): eta_W=11.642% | g*dth(1e6)=196.9 | cons=0.2500
+    Exact  1D (C=4): eta_W= 2.910% | g*dth(1e6)=197.7 | cons=1.0000 | C1/C4 ratio=4.000
+    Exact  2D (C=4): eta_W= 3.593% | cons=1.000000 | eta_QL(1e5..1e7)=[256.28, 46.7, 7.12, 2.2, 0.48]%
+  R=50 Mpc (Exact 2D, C=4, B=0):
+    eta_W= 1.985% | eta_QL(1e5..1e7)=[149.11, 22.34, 3.34, 1.03, 0.22]%
+  Kinetic IGMF Quenching & Extinction Boundary (R=20 Mpc, Exact 2D+LLD):
+    lam_B= 1.00 Mpc, B=3.0e-19 G: eta_W= 1.936% | eta_QL(1e6)= 3.730%
+    lam_B= 1.00 Mpc, B=1.0e-18 G: eta_W= 0.329% | eta_QL(1e6)= 0.109%
+    lam_B= 1.00 Mpc, B=3.0e-18 G: eta_W= 0.000% | eta_QL(1e6)= 0.000%
+    lam_B= 0.01 Mpc, B=1.0e-17 G: eta_W= 0.000% | eta_QL(1e6)= 0.000%
+  High-z Collapse (z=2.0, L=10x, R=20 Mpc, B=0): eta_W=0.788% | eta_QL(1e6)=0.574%  [Module 2: 32.5s]
+
+[MODULE 3] Benchmarked Cascade Engine, 7-EHBL Profile Likelihood, Viewing-Angle Theorem,
+           Mrk 501 PSF/Dipole, & Blanco+2023 Diffuse IGRB Budget
+    Klein-Nishina CMB IC kernel energy-conservation max error (1-70 TeV): 7.66e-04
+
+  [3A] Benchmarks:
+    Bolometric B=0 cascade energy conservation: E_casc/E_abs = 1.0040
+    2506.22285 Fig. A.1 CRpropa (20-500 GeV) ratios: [0.89, 0.89, 0.93, 0.97, 1.01, 1.06, 1.16, 1.23] (median=0.99)
+    Snapshot / Time-Average ratio (10 yr): median=1.35
+    2604.19916v3 21-HBL template (z=0.095, alpha=1.84, E_c=5 TeV, B=0.28 fG, D11 EBL, ROI=0.4d):
+      t_act=    100 yr | f_LE=0.049 | f_HE=0.045
+      t_act=   1000 yr | f_LE=0.092 | f_HE=0.065
+      t_act=  10000 yr | f_LE=0.132 | f_HE=0.073
+      t_act= 100000 yr | f_LE=0.147 | f_HE=0.075
+      t_act=10000000 yr | f_LE=0.150 | f_HE=0.075
+      (Published 2604.19916 Table 1 mean: f_LE=0.143, f_HE=0.070; saturation at 1e4 yr: 88.3%)
+
+  [3B] Pop I: 7 Constraining EHBLs (2506.22285) Profile-Likelihood Delta_chi^2:
+    Source         | dchi2(B=0) | dchi2(QL2D) | dchi2(Dey26) | Pub dchi2
+    1ES 0502+675   |       70.1 |        68.5 |         30.1 |      67.6
+    1ES 0229+200   |       45.5 |        43.6 |          2.9 |      36.2
+    1ES 1101-232   |       31.1 |        29.6 |          1.8 |      33.9
+    1ES 0347-121   |        4.9 |         4.4 |         -1.1 |       8.0
+    H 1426+428     |       13.2 |        12.0 |         -1.3 |       4.8
+    1ES 1727+502   |        3.4 |         3.0 |         -0.1 |       2.8
+    H 2356-309     |        8.8 |         8.2 |         -0.2 |       5.7
+    COMBINED (7)   |      176.9 |       169.2 |         32.1 |     159.0
+    => Exact 2D QL+LLD drop: 4.3% (13.0 sigma B=0 rejection remains) vs Dey+2026: 81.8%
+
+  [3C] Exact Bessel Jet-Profile Viewing-Angle Sign-Reversal Theorem (Zero MC Noise):
+    Pointwise check at alpha=0.8d, th_v=0.5d:
+      Gaussian (FWHM=1d): f_off/f_on = 2.6640 = I_0(a*th_v/sig^2) > 1 (err=1.7e-16)
+      Top-Hat  (th_j=1d): f_off/f_on = 0.5439 < 1 (near-edge boundary clipping)
+    1ES 0502+675  : B_min(16yr)=1.23e-17 G (pub 2.10e-17) | 1e7yr TopHat(thj=1d, 0->0.5d): 1.09e-15->1.03e-15 (-5.4%) | Gauss(FWHM=1d, 0->0.5d): 5.95e-16->8.64e-16 (+45.2%)
+    1ES 0229+200  : B_min(16yr)=3.45e-18 G (pub 5.00e-18) | 1e7yr TopHat(thj=1d, 0->0.5d): 4.02e-16->3.57e-16 (-11.2%) | Gauss(FWHM=1d, 0->0.5d): 1.96e-16->2.91e-16 (+48.5%)
+    1ES 1101-232  : B_min(16yr)=2.83e-18 G (pub 6.00e-18) | 1e7yr TopHat(thj=1d, 0->0.5d): 3.47e-16->3.08e-16 (-11.1%) | Gauss(FWHM=1d, 0->0.5d): 1.69e-16->2.51e-16 (+48.4%)
+
+  [3D] Pop IIb: Mrk 501 Double-King PSF Systematics (2602.14764 Table 1) & Odd-Parity Dipole:
+    1.0-1.7 GeV PSF (FRONT+BACK): r68=0.869->0.938d (+7.90%), r95=2.842->3.320d (+16.81%)
+    Core (<0.5d) -> outer wing redistribution: -2.30% in <0.5d, +1.07% in [1,5]d
+    Mrk 501 (1.3 GeV): total cascade fraction f_c=8.70% | PSF odd-parity A_PSF=-2.8e-16
+    Odd-parity dipole A_jet^obs (annulus [1,4]*PSF_68):
+      Mrk 501 (1.3 GeV):       A_casc= +1.8% | A_obs=+0.25% | N_req(3sig)=1.4e+06 (unobservable single-source)
+      21-HBL Stack (50 GeV):   A_casc= +0.2% | A_obs=+0.00% | N_req(3sig)=9.0e+12
+      21-HBL Stack ( 3 GeV):   A_casc=+14.4% | A_obs=+4.38% | N_req(3sig)=4.7e+03 (OBSERVABLE PSF-immune test!)
+
+  [3E] Pop IV: Blanco+2023 Diffuse IGRB Budget (z_eff=0.25, Gamma=1.75, E_cut=10 TeV, isotropic):
+    B [fG] | t_act [yr] | Unres IGRB (1-10 GeV) | Unres IGRB (10-300 GeV) | Resolved (<0.4d, 10-300)
+      0.03 |      1e+05 |                  0.6% |                    0.0% |                   99.8%
+      0.03 |      1e+07 |                  3.5% |                    0.0% |                  100.0%
+      0.03 |      1e+09 |                  3.7% |                    0.0% |                  100.0%
+      0.30 |      1e+05 |                  0.4% |                    0.1% |                   91.8%
+      0.30 |      1e+07 |                 22.5% |                    1.6% |                   98.2%
+      0.30 |      1e+09 |                 33.0% |                    1.7% |                   98.3%
+      1.50 |      1e+05 |                  0.1% |                    0.1% |                   66.6%
+      1.50 |      1e+07 |                 20.7% |                    8.8% |                   88.1%
+      1.50 |      1e+09 |                 59.1% |                   11.4% |                   88.6%
+     10.00 |      1e+05 |                  0.0% |                    0.0% |                   28.8%
+     10.00 |      1e+07 |                  7.3% |                   14.8% |                   59.8%
+     10.00 |      1e+09 |                 46.8% |                   36.5% |                   61.7%
+     30.00 |      1e+05 |                  0.0% |                    0.0% |                   13.9%
+     30.00 |      1e+07 |                  3.4% |                   12.3% |                   40.1%
+     30.00 |      1e+09 |                 27.0% |                   46.5% |                   42.7%
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED! (Module 3: 16.3s | Total: 49.1s)
+==============================================================================

@@ -1,0 +1,91 @@
+==============================================================================================================
+PC-005468 VERIFICATION SUITE — PRESSURIZED BILAYER La3Ni2O7 PAIRING MECHANISMS
+==============================================================================================================
+
+[MODULE 1] Band Structure, Optical Drude Weight, Single-Site RISB, & Nonlocal Dimer Sigma_12^z
+  19.7 GPa benchmark [2612.27090]: mu = -0.0009 eV, E_gamma(M) = +186.9 meV
+    Axial (theta=0) per-layer components: alpha=(0.57, 0.42) [ref 0.57, 0.42], beta=(0.55, 0.45) [ref 0.54, 0.45]
+  19.7 GPa bare in-plane bandwidths: W_x = 3.864 eV (U_x/W_x = 0.98), W_z = 0.968 eV (U_z/W_z = 3.70), W_x/W_z = 3.99
+  19.7 GPa bare optical Drude weight fractions: alpha=33.9%, beta=57.0% (alpha+beta=91.0%), gamma=9.0%
+  Optical Drude bound (even if Z_z=0 completely, Z_x=0.35-0.45): K_corr/K_band = 0.318-0.409 (>> ambient exp 0.022 [2307.02950])
+  Unit tests PASSED: Brinkman-Rice < 1e-8; U=0 RISB Zx=1.000000000000, Zz=1.000000000000
+  P(GPa) mx*(RISB) mz*(RISB) E_gam_RISB   |tpz|  ReSig12z |Sig12/tpz|
+    14.1      1.29      1.43     +140.7   0.623    -1.460        2.34
+    19.7      1.28      1.41     +149.1   0.637    -1.409        2.21
+    29.8      1.26      1.39     +159.6   0.651    -1.359        2.09
+    40.0      1.24      1.36     +181.9   0.674    -1.290        1.91
+    70.0      1.21      1.31     +213.8   0.723    -1.176        1.63
+    90.0      1.19      1.29     +234.4   0.753    -1.120        1.49
+  Single-site RISB even at U=5, JH=1 eV (19.7 GPa): m*_x=1.50, m*_z=1.85 (still far below ARPES m*_z ~ 5-8 -> nonlocal dimer Sigma_12^z required!)
+
+[MODULE 2] Exact 256-State Ni2^5+ (N=3) Kanamori Dimer & 3-Site Ni-O(2p_z)-Ni Cluster
+  Unit test PASSED: Exact single-site Kanamori N=2 multiplets [1.6(x3), 3.2(x2), 4.8] to < 1e-12
+  P(GPa) 4tpz^2/Uz  dST(N2) wST(z2x1) dE_FM(z1x2)  E_pb(meV)  Dz(N3) chi_zz_lo lo_frac
+    14.1     433.7    398.0     399.4       110.4     +147.1  0.0726    1.2248   0.913
+    19.7     453.4    414.3     415.5       123.5     +153.0  0.0747    1.1762   0.910
+    29.8     473.5    430.8     431.7       142.7     +158.8  0.0766    1.1308   0.906
+    40.0     507.6    458.4     459.5       171.5     +164.5  0.0798    1.0594   0.901
+    50.0     544.4    487.9     488.7       196.7     +173.5  0.0830    0.9938   0.895
+    60.0     552.2    494.1     494.5       214.5     +176.3  0.0837    0.9820   0.894
+    70.0     584.1    519.2     519.9       230.9     +181.1  0.0863    0.9316   0.889
+    80.0     608.5    538.3     539.2       253.2     +184.2  0.0883    0.8966   0.886
+    90.0     633.5    557.7     558.7       270.7     +187.2  0.0902    0.8635   0.882
+  19.7 GPa N=3 GS composition (cRPA): P(z2x1)=99.48% = 73.30% HL z-singlet + 14.93% ionic z-doublon (D_z=0.0747 vs N=2 0.0477, +56.4%) + 11.25% Hund z-triplet
+  19.7 GPa E_pb sensitivity: cRPA=+153.0 meV, GW+EDMFT=+122.4 meV, CDMFT(U=4,JH=0.8)=+78.3 meV, cRPA+V_perp=+862.5 meV
+  Exact real-space pair-binding threshold at 19.7 GPa: J_H^pb = 0.948 eV (+55.5% above cRPA J_H = 0.61 eV)
+  Zero-free-parameter dimer pairing ratios (19.7 GPa):
+    cRPA spin-branch (<1 eV): Vx/Vz = 0.156, Vxz/Vz = 0.395
+    cRPA full-mag (>50 meV):  Vx/Vz = 0.157, Vxz/Vz = 0.338
+    GW+EDMFT full-mag:        Vx/Vz = 0.172, Vxz/Vz = 0.358
+  Exact 3-site Ni(z)-O(p_z)-Ni(z) charge-transfer ED (t_pd^perp = 1.63 eV [2305.15564]):
+    Delta_dp=3.7, U_d=7.0, U_p=4.0 eV => exact J_CT=336.3 meV (pert=656.5 meV, ratio=0.51), <n_pz>=0.306
+    Delta_dp=3.7, U_d=8.0, U_p=4.0 eV => exact J_CT=318.3 meV (pert=619.7 meV, ratio=0.51), <n_pz>=0.302
+    Delta_dp=4.2, U_d=7.0, U_p=4.0 eV => exact J_CT=282.5 meV (pert=486.9 meV, ratio=0.58), <n_pz>=0.260
+
+[MODULE 3] Full q-Dependent Multiorbital Bare RPA Breakdown & Naive Z^2-Vertex Failure
+  Unit test PASSED: Decoupled-orbital RPA vertex contraction exact to < 1e-14
+  At 14.1 GPa (T=6 meV): U_cRPA/U_c^bare = 2.71x (U_c^bare = 1.361 eV vs U_cRPA = 3.685 eV)
+  Leading magnetic instability wavevector: q_z=odd, q=(0.72pi, 0.72pi)
+  Holding U_eff = 1.252 eV FIXED across pressure (Stoner(14.1 GPa) = 0.920):
+  P(GPa)  Stoner   lam_1    sym     Dx     Dz    Dxp    Dzp    R2 Tc_BCS_rel
+    14.1   0.920   0.227   s_pm  +3.60 -14.06  +1.34 +16.13 0.907     1.0000
+    19.7   0.894   0.164   s_pm  +4.06 -14.35  +1.65 +16.28 0.919     0.1874
+    29.8   0.863   0.133   s_pm  +4.15 -13.97  +1.30 +15.78 0.936     0.0454
+    40.0   0.825   0.096   s_pm  +4.66 -14.41  +1.78 +16.34 0.956     0.0024
+    70.0   0.765   0.060   s_pm  +5.20 -14.79  +1.59 +16.65 0.968     0.0000
+    90.0   0.742   0.051   s_pm  +5.17 -14.24  +1.38 +16.06 0.982     0.0000
+  Naive Z-rescaled RPA (Zx=0.40, Zz=0.20 at full cRPA U, 19.7 GPa): Stoner=0.814, lam=0.051, <|Delta_beta|>/<|Delta_alpha|> = 0.64 (< 1, FALSIFIED by bulk Raman!)
+
+[MODULE 4] Exact 4x4 Mirror-Parity Coulomb-Avoidance Theorem & Polarized Bulk Raman (19.7 GPa)
+  19.7 GPa exact M_FS: N_tot = 1.4598 eV^-1, M_zz^even/M_zz^odd = 20.67 (>> 1), M_xx^even/M_xx^odd = 0.64 (< 1)
+  Exact sign theorem on Suthar Delta'(1): <P_x> = -2.208 (< 0), <P_z> = +3.103 (> 0)
+  Mechanism                                             |    Dx    Dz   Dxp   Dzp | a(45)  b(45)   b(0)   gam |  wB1g  wA1g B1/A1 B2/B1 LowB1
+  Exp benchmark Delta'(1) [2612.27090]                  |  -1.8  -6.5  +4.4 +11.8 |  +2.6   -6.2  -11.1  +5.2 |  20.4  20.4  1.11  0.19  0.04
+  M1: Full q-RPA (4-amp proj, Stoner=0.92)              |  +4.1 -14.3  +1.7 +16.3 |  +5.7   +2.4  -11.0  +2.0 |  16.4  16.2  1.08  0.17  0.18
+  M2: Pure Hund t-J-J_perp (Vx=1, Vz=0, U*=0)           |  +0.0  +0.0 +11.0  +0.0 | +11.0  -11.0   -6.5  +0.3 |  17.2  21.6  0.80  0.36  0.04
+  M3: Pure Hybrid t-V-J / VMC (Vx=0, Vz=1, U*=0)        |  +0.0  +0.0  +0.0 +11.0 |  +0.0   -0.0   -4.5 +10.7 |   7.2   7.4  0.96  0.10  0.66
+  M4a: Dimer-exact + equal U* (Ux*=Uz*=2.5, JP*=0.4)    |  +3.3 -10.5  +5.4 +13.6 |  +8.7   -2.0  -11.0  +3.3 |  18.4  18.2  0.80  0.20  0.09
+  M4b: Dimer-exact + OS U* (Ux*=1.0, Uz*=3.0, JP*=0.5)  |  +1.5  -9.5  +4.9 +12.5 |  +6.4   -3.5  -11.0  +3.1 |  19.0  19.0  1.10  0.22  0.08
+  M4c: Dimer-exact + OS U* (Ux*=0.5, Uz*=4.0, JP*=0.8)  |  -0.2  -8.6  +4.5 +11.5 |  +4.3   -4.8  -11.0  +2.9 |  19.6  19.6  1.15  0.22  0.06
+
+[MODULE 5] 12-Pressure Hydrostatic T_c(P) Scaling (14.1-90.0 GPa) & 2Delta/k_B T_c
+  14.1 -> 90.0 GPa driver changes: N_tot: 1.506 -> 1.139 (-24.4%), chi_zz_lo: 1.2248 -> 0.8635 (-29.5%), w_ST: 399.4 -> 558.7 meV (+39.9%)
+  [Bare dimer w_ST(19.7)=415.5 meV] => lam(19.7)=0.359, MC 2Delta/kB Tc=3.57, dTc/dP(19.7->80)=-1.02 K/GPa
+    14.1GPa:93.9K  19.7GPa:80.0K  29.8GPa:65.7K  40.0GPa:48.2K  50.0GPa:35.4K  60.0GPa:30.4K  70.0GPa:22.8K  80.0GPa:18.3K  90.0GPa:14.8K
+  [RIXS 2*J_z*S w_sf(19.7)=140.0 meV [2401.12657]] => lam(19.7)=0.570, MC 2Delta/kB Tc=3.78, dTc/dP(19.7->80)=-0.76 K/GPa
+    14.1GPa:87.5K  19.7GPa:80.0K  29.8GPa:71.5K  40.0GPa:60.0K  50.0GPa:50.4K  60.0GPa:46.0K  70.0GPa:39.0K  80.0GPa:34.3K  90.0GPa:30.4K
+  [RIXS J_z*S w_sf(19.7)=70.0 meV [2401.12657]] => lam(19.7)=0.895, MC 2Delta/kB Tc=4.23, dTc/dP(19.7->80)=-0.49 K/GPa
+    14.1GPa:83.8K  19.7GPa:80.0K  29.8GPa:75.2K  40.0GPa:68.4K  50.0GPa:62.3K  60.0GPa:58.9K  70.0GPa:53.9K  80.0GPa:50.3K  90.0GPa:47.1K
+  Pure local-moment t-J reference (T_c ~ 4 tpz^2/Uz): 19.7GPa:80.0K -> 80GPa:107.4K -> 90GPa:111.8K (dTc/dP=+0.45 K/GPa, WRONG SIGN!)
+  Sensitivity check (mu*=0..0.15, w_sf~w_ST vs const 140 meV): dTc/dP in [-1.01, -0.76] K/GPa, Tc(80 GPa) in [18.9, 34.3] K (all strictly < 0 & > bare-RPA collapse!)
+
+[MODULE 6] Bulk (gamma-present) vs Thin-Film (gamma-absent) Lifshitz Gap-Hierarchy Reversal
+  Bulk 19.7 GPa (gamma present)                  | E_g(M)=+185.5 meV (N_g=244) | M_zz(+/-)=20.67 | lam=0.199 | Dz=-10.5 | a(0)= +6.7, b(0)=-11.0, g=+3.3
+  Thin film: d_ez = -0.60 eV (apical elong.)     | E_g(M)= -46.3 meV (N_g=  0) | M_zz(+/-)= 0.01 | lam=0.076 | Dz=+16.8 | a(0)=+11.0, b(0)= -4.5, g=ABSENT
+  Thin film: d_tpz = -0.50 eV (CDMFT Sigma12z)   | E_g(M)=-161.1 meV (N_g=  0) | M_zz(+/-)= 0.07 | lam=0.086 | Dz= +5.9 | a(0)=+11.0, b(0)= -4.7, g=ABSENT
+  Thin film: combined (-0.25, -0.30 eV)          | E_g(M)=-140.8 meV (N_g=  0) | M_zz(+/-)= 0.03 | lam=0.084 | Dz= +9.0 | a(0)=+11.0, b(0)= -5.1, g=ABSENT
+  Robustness check PASSED: Delta_z sign flip (<0 -> >0) and |Delta_beta| > |Delta_alpha| -> |Delta_alpha| > |Delta_beta| reversal hold identically for M4a, M4b, and M4c.
+
+==============================================================================================================
+ALL UNIT TESTS AND QUANTITATIVE PHYSICS ASSERTIONS PASSED (exit 0, runtime 5.60 s)
+==============================================================================================================

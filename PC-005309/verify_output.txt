@@ -1,0 +1,96 @@
+=== THEOREM 1: N-CHANNEL SCHUR-COMPLEMENT LL & MUKHERJEE-HANSEN METRIC INVARIANCE ===
+  redheffer_unit_err: 5.236582e-14
+  redheffer_sym_err: 1.032567e-15
+  redheffer_det_err: 5.968973e-14
+  nO1_takagi_err: 8.931303e-15
+  nO1_orth_err: 2.719480e-16
+  nO1_blaschke_err: 1.612704e-14
+  nO1_poisson_err: 4.082132e-08
+  nO1_dist_err: 1.665335e-15
+  nO1_measure_err: 4.728386e-06
+  ws_ll_err: 5.596666e-09
+  dL_schur_err: 3.666950e-09
+  ll_residue_err: 9.368212e-09
+  watson_N_imag_err: 1.776357e-15
+  fv_zero_cpv_err: 4.845692e-15
+  trunc_identity_err: 4.440892e-16
+  trunc_upper_max_ratio: 9.998657e-01
+  mh_unit_scale_err: 3.510081e-12
+  mh_P4_invariance_err: 1.054712e-14
+  mh_r2_over_r4_mL5: 2.250000e+06
+  mh_raw_ratio_at_5050_mL5: 6.666667e-04
+  mh_star_raw_m1: 7.491618e-02
+  mh_star_frac_m1: 7.470683e-02
+  mh_star_frac_GeV: 1.459350e-03
+
+=== THEOREM 2: BOSE-SYMMETRY CPT FIX TO 2608.21212 & OPEN 4-CHARGE-BASIS BOUNDS ===
+  cpt_phys_max_err: 2.419689e-15
+  cpt_2608_max_violation: 5.000000e-01
+  aCP_ratio_prefactor: -1.333333e+00
+  table2305_dG_ratio_phi2_0: -1.868816e+00
+  table2305_dG_ratio_phi2_pi: -2.088880e+00
+  exact_det_id_err: 4.547474e-13
+  exact_det_bound_max_ratio: 9.999999e-01
+  B_I0_pi: 1.985801e-03
+  B_I0_K: 3.187534e-03
+  R_K_over_pi_0: 1.605163e+00
+  rho_canon: 1.369036e+00
+  R00_over_api00: 1.125491e+00
+  w_pi_2608: 1.568523e-01
+  w_K_2608: 1.831477e-01
+  w_pi_corr: 1.530200e-01
+  w_K_corr: 1.786730e-01
+  w_pi_amgm: 1.573235e-01
+  w_K_amgm: 1.836979e-01
+  scale_pi_corr: 1.379661e+00
+  scale_K_corr: 6.898305e-01
+  aCP_pi00_max_corr: 3.725085e-04
+  aCP_K00_max_corr: 9.657627e-05
+  R00_max_corr: 4.192548e-04
+  aCP_pi00_max_amgm: 3.829848e-04
+  aCP_K00_max_amgm: 9.929235e-05
+  open_cpt_id_err: 7.660539e-14
+  open_gen_max_ratio: 8.337179e-01
+  open_nO1_max_ratio: 8.136807e-01
+  open_nO1_sat_eta09999: 9.999000e-01
+  A_pi00_combined: 1.115828e-03
+  sA_pi00_combined: 4.894643e-03
+  Sigma_charged: 6.623810e-06
+  sSigma_charged: 3.174601e-06
+  Sigma_charged_2608: 1.008061e-05
+  sSigma_charged_2608: 4.039610e-06
+  Sigma_4ch_exp: 2.187484e-06
+  sSigma_4ch_exp: 5.866261e-06
+
+=== THEOREM 3: PHYSICAL M_D = 1864.84 MeV LL CONDITIONING & DELTA A_CP PRECISION BUDGET ===
+  z00_c1_err: 3.643308e-11
+  S_phys_eta_piK: 1.194674e-01
+  S_phys_delta_alpha_deg: -7.755903e+01
+  S_phys_delta_beta_deg: 1.765963e+01
+  S_phys_epsilon_deg: 4.723042e+01
+  n_spectral_points: 64
+  best_cond_2ch: 1.000713e+00
+  median_cond_2ch: 2.558206e+00
+  best_pair_frames: [(0, 1, 1), (0, 1, 1)]
+  best_pair_L_fm: [2.819623163384895, 3.7397562004674896]
+  K_amp_pi00: 1.777003e+00
+  K_amp_K00: 7.749901e-01
+  K_amp_pi20: 5.123815e-01
+  K_amp_K10: 4.769865e-01
+  sens_quad: 1.679673e-03
+  sens_sum: 2.211086e-03
+  eps_inf_5e4: 2.976770e-01
+  eps_inf_29e4: 1.726527e-01
+  eps_FV_best_5e4: 2.974648e-01
+  eps_FV_med_5e4: 1.163616e-01
+  eps_FV_best_29e4: 1.725296e-01
+  eps_FV_med_29e4: 6.748974e-02
+  Channel-truncation bias table (effective 4pi omitted channel):
+  eps_4pi | eta_4pi | P_min   | P_med   | dil_best | dil_med | bias_r1_med | bias_r2_med | f_bad(tau=0.2)
+    0.05  |  0.9747 |  0.0128 |  0.0256 |    0.64% |   1.26% |      14.55% |      30.36% |         8.08%
+    0.10  |  0.9487 |  0.0263 |  0.0526 |    1.29% |   2.53% |      19.83% |      42.19% |        16.31%
+    0.25  |  0.8660 |  0.0718 |  0.1429 |    3.41% |   6.46% |      28.90% |      64.25% |        39.49%
+    0.50  |  0.7071 |  0.1716 |  0.3333 |    7.61% |  13.40% |      36.60% |      86.60% |        66.27%
+
+SUMMARY_JSON: {"elapsed_sec": 1.875, "problem": "PC-005309", "thm1_fv_zero_cpv_err": "4.846e-15", "thm1_mh_P4_invariance_err": "1.055e-14", "thm1_redheffer_unit_err": "5.237e-14", "thm1_trunc_identity_err": "4.441e-16", "thm2_aCP_ratio_prefactor": -1.333333333335, "thm2_cpt_2608_max_violation": "0.500", "thm2_cpt_phys_max_err": "2.420e-15", "thm2_exact_det_id_err": "4.547e-13", "thm2_open_nO1_sat_eta09999": "0.999900010000", "thm3_best_cond_2ch": 1.0007, "thm3_median_cond_2ch": 2.5582, "thm3_n_spectral_points": 64, "thm3_z00_c1_err": "3.643e-11"}
+ALL CHECKS PASSED in 1.88 s

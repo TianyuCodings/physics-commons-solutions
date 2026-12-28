@@ -1,0 +1,207 @@
+
+==============================================================================
+SECTION 1: Lattice Mismatch, rho_Q, and Published Band Models
+==============================================================================
+Epitaxial strain (precursor RNiO3 & infinite-layer RNiO2) and rho_Q = h c / e^2:
+  LaNiO2/STO  : eps(RNiO3)=+1.75%, eps(RNiO2)=-1.36%, c=3.405 A -> rho_Q=0.879 mOhm*cm
+  PrNiO2/STO  : eps(RNiO3)=+2.23%, eps(RNiO2)=-0.64%, c=3.320 A -> rho_Q=0.857 mOhm*cm
+  NdNiO2/STO  : eps(RNiO3)=+2.57%, eps(RNiO2)=-0.38%, c=3.285 A -> rho_Q=0.848 mOhm*cm
+  NdNiO2/LSAT : eps(RNiO3)=+1.60%, eps(RNiO2)=-1.33%, c=3.310 A -> rho_Q=0.854 mOhm*cm
+
+Been et al. (2002.12300) Table 1 Ni 3d_{x^2-y^2} band metrics (192x192x32, checked vs 256x256x48):
+  LaNiO2 | p=0.03: N(EF)=0.956/eV, vF=3.36 eV*A, wp_bare=4.34 eV, gamma_d=7.67
+         | p=0.09: N(EF)=1.068/eV, vF=3.13 eV*A, wp_bare=4.27 eV, gamma_d=7.04
+  PrNiO2 | p=0.03: N(EF)=1.052/eV, vF=3.18 eV*A, wp_bare=4.36 eV, gamma_d=6.22
+         | p=0.09: N(EF)=1.139/eV, vF=3.01 eV*A, wp_bare=4.29 eV, gamma_d=5.54
+  NdNiO2 | p=0.03: N(EF)=0.898/eV, vF=3.54 eV*A, wp_bare=4.51 eV, gamma_d=16.37
+         | p=0.09: N(EF)=0.984/eV, vF=3.34 eV*A, wp_bare=4.45 eV, gamma_d=15.42
+  Across La->Pr->Nd (p=0.09): wp_bare spread = 4.0%, vF spread = 10.4%
+
+Sun et al. (2403.07344) Table S1 ds-model (N=80^3):
+  Undoped bare (n=1.00)                       : n_beta=0.0398, p_alpha=0.0408, es(G)=-0.080 eV, es(A)=-0.840 eV, N(EF)=0.99 (d:0.78, s:0.21), wp_tot=5.04 eV, gamma_d=11.12
+  Undoped Gamma-lifted (+0.15 eV, ARPES-like) : n_beta=0.0304, p_alpha=0.0298, es(G)=+0.042 eV, es(A)=-0.718 eV, N(EF)=0.88 (d:0.77, s:0.11), wp_tot=4.98 eV, gamma_d=12.85
+  x=0.05 (n=0.95)                             : n_beta=0.0359, p_alpha=0.0849, es(G)=-0.033 eV, es(A)=-0.793 eV, N(EF)=1.00 (d:0.82, s:0.18), wp_tot=4.97 eV, gamma_d=10.10
+  x=0.20 (n=0.80, matches 2403.07344)         : n_beta=0.0261, p_alpha=0.2240, es(G)=+0.104 eV, es(A)=-0.656 eV, N(EF)=1.30 (d:1.17, s:0.12), wp_tot=4.71 eV, gamma_d=7.11
+
+==============================================================================
+SECTION 2: Discrete Layered Thomas-Fermi Screening & Luttinger Audit
+==============================================================================
+Bare interlayer electrostatic charging scale E_C0 = e^2 c / (eps0 a^2) = 39.397 eV
+
+2A. Spacer experiment attenuation (20 uc PrNiO2 / 3 uc Pr0.97Ca0.03NiO2 / STO, 2607.16684):
+  N2D=1.2/eV, eps_c= 5.0: eta= 9.46, r=0.0880/uc, lam_TF=0.41 uc (1.37 A), r^3=6.81e-04, <dp>_11uc(0.5e)=3.09e-05, <dp>_11uc(0.05e)=3.09e-06
+  N2D=1.2/eV, eps_c=10.0: eta= 4.73, r=0.1521/uc, lam_TF=0.53 uc (1.76 A), r^3=3.52e-03, <dp>_11uc(0.5e)=1.60e-04, <dp>_11uc(0.05e)=1.60e-05
+  N2D=1.2/eV, eps_c=20.0: eta= 2.36, r=0.2427/uc, lam_TF=0.71 uc (2.34 A), r^3=1.43e-02, <dp>_11uc(0.5e)=6.49e-04, <dp>_11uc(0.05e)=6.49e-05
+  N2D=2.5/eV, eps_c= 5.0: eta=19.70, r=0.0462/uc, lam_TF=0.33 uc (1.08 A), r^3=9.85e-05, <dp>_11uc(0.5e)=4.48e-06, <dp>_11uc(0.05e)=4.48e-07
+  N2D=2.5/eV, eps_c=10.0: eta= 9.85, r=0.0850/uc, lam_TF=0.41 uc (1.35 A), r^3=6.14e-04, <dp>_11uc(0.5e)=2.79e-05, <dp>_11uc(0.05e)=2.79e-06
+  N2D=2.5/eV, eps_c=20.0: eta= 4.92, r=0.1476/uc, lam_TF=0.52 uc (1.74 A), r^3=3.21e-03, <dp>_11uc(0.5e)=1.46e-04, <dp>_11uc(0.05e)=1.46e-05
+  N2D=3.6/eV, eps_c= 5.0: eta=28.37, r=0.0330/uc, lam_TF=0.29 uc (0.97 A), r^3=3.58e-05, <dp>_11uc(0.5e)=1.63e-06, <dp>_11uc(0.05e)=1.63e-07
+  N2D=3.6/eV, eps_c=10.0: eta=14.18, r=0.0620/uc, lam_TF=0.36 uc (1.19 A), r^3=2.39e-04, <dp>_11uc(0.5e)=1.08e-05, <dp>_11uc(0.05e)=1.08e-06
+  N2D=3.6/eV, eps_c=20.0: eta= 7.09, r=0.1114/uc, lam_TF=0.46 uc (1.51 A), r^3=1.38e-03, <dp>_11uc(0.5e)=6.28e-05, <dp>_11uc(0.05e)=6.28e-06
+  SUMMARY bounds: lam_TF in [0.29, 0.71] uc ([0.97, 2.34] A), max <dp>_11uc(uncomp 0.5e) = 6.49e-04, max <dp>_11uc(Goodge 0.05e) = 6.49e-05
+
+2B. ARPES Luttinger Charge-Balance Audit (2403.07448, 2507.04378, 2607.16684 vs 2403.07344):
+  LaNiO2 (Ding 2403.07448)           : x=0.00, p_alpha=0.090, n_beta=0.030 -> Delta_Lutt = p_alpha - n_beta - x = +0.060 holes/Ni
+  NdNiO2 (Li 2507.04378)             : x=0.00, p_alpha=0.090, n_beta=0.030 -> Delta_Lutt = p_alpha - n_beta - x = +0.060 holes/Ni
+  PrNiO2 (Li 2607.16684)             : x=0.00, p_alpha=0.090, n_beta=0.030 -> Delta_Lutt = p_alpha - n_beta - x = +0.060 holes/Ni
+  Pr0.95Ca0.05NiO2 (Li 2607.16684)   : x=0.05, p_alpha=0.140, n_beta=0.025 -> Delta_Lutt = p_alpha - n_beta - x = +0.065 holes/Ni
+  La0.8Ca0.2NiO2 (Ding 2403.07448)   : x=0.20, p_alpha=0.280, n_beta=0.020 -> Delta_Lutt = p_alpha - n_beta - x = +0.060 holes/Ni
+  La0.8Sr0.2NiO2 (Sun 2403.07344)    : x=0.20, p_alpha=0.224, n_beta=0.026 -> Delta_Lutt = p_alpha - n_beta - x = -0.002 holes/Ni
+
+  Surface polar accumulation needed to explain Delta_Lutt = +0.06 in VUV-ARPES (lam_IMFP=5 A):
+    N2D=2.5, eps_c=10.0: sigma_surf=0.129 e/uc (25.8% of 0.5e polar mismatch) -> <dp>_VUV=0.060, <dp>_SX(15A)=0.025, dp(layer j=2)=8.54e-04
+    N2D=1.2, eps_c=10.0: sigma_surf=0.134 e/uc (26.9% of 0.5e polar mismatch) -> <dp>_VUV=0.060, <dp>_SX(15A)=0.026, dp(layer j=2)=2.64e-03
+    N2D=3.6, eps_c=10.0: sigma_surf=0.128 e/uc (25.5% of 0.5e polar mismatch) -> <dp>_VUV=0.060, <dp>_SX(15A)=0.025, dp(layer j=2)=4.61e-04
+    N2D=2.5, eps_c=20.0: sigma_surf=0.134 e/uc (26.8% of 0.5e polar mismatch) -> <dp>_VUV=0.060, <dp>_SX(15A)=0.026, dp(layer j=2)=2.49e-03
+
+==============================================================================
+SECTION 3: Apical Oxygen Bounds (XAS 2410.02007/2011.00595, XRD, Fig. 6)
+==============================================================================
+XAS calibration (Nd1-xSrxNiO2, 2410.02007 Fig. 3e / 2011.00595):
+  dy/dx = 0.741; d(rho_res)/dy = -12.90 +/- 0.03 mOhm*cm (Pearson r = -1.000, p = 0.0015)
+Superconducting NdNiO2 ensemble (2410.02007 Fig. 3e vector data, n=7):
+  d(rho_res)/dy = +6.52 +/- 1.80 mOhm*cm (95% CI [+1.89, +11.14], r = +0.851, p = 0.0152) -- OPPOSITE SIGN!
+All NdNiO2 films (n=22): Spearman rho_S = +0.450 (p = 0.0356); SC mean y=0.0692 vs nonSC 0.1536 (Mann-Whitney p = 0.0193)
+  Cleanest SC STO film (y=0.0208): upper bound 2*delta_mobile <= y/(dy/dx) = 0.028 (delta <= 0.014)
+  Cleanest/highest-Tc LSAT film (y=0.0286): upper bound 2*delta_mobile <= 0.039 (delta <= 0.019)
+
+XRD c-axis Vegard bound (for |Delta c| <= 0.005-0.010 A):
+  PrNiO2 (dc=0.430 A/O): delta_bulk <= 0.012 to 0.023
+  NdNiO2 (dc=0.451 A/O): delta_bulk <= 0.011 to 0.022
+
+==============================================================================
+SECTION 4: Conducting-Fraction Invariance T_imp = rho_0 / A Across Groups
+==============================================================================
+4A. Sahib et al. (2410.16147) 10 zero-resistance STO6uc-PrNiO2 films:
+  Film  1: rho(20K)=0.61 (0.71 rho_Q), rho(300K)= 2.15, RRR=3.52, A= 5.92 uOhm*cm/K, T_imp= 63.0 K, f_eff=0.169
+  Film  2: rho(20K)=0.87 (1.02 rho_Q), rho(300K)= 2.52, RRR=2.90, A= 6.35 uOhm*cm/K, T_imp= 97.1 K, f_eff=0.158
+  Film  3: rho(20K)=0.91 (1.06 rho_Q), rho(300K)= 3.08, RRR=3.38, A= 8.35 uOhm*cm/K, T_imp= 69.0 K, f_eff=0.120
+  Film  4: rho(20K)=1.63 (1.90 rho_Q), rho(300K)= 5.66, RRR=3.47, A=15.50 uOhm*cm/K, T_imp= 65.2 K, f_eff=0.065
+  Film  5: rho(20K)=2.10 (2.45 rho_Q), rho(300K)= 6.65, RRR=3.17, A=17.50 uOhm*cm/K, T_imp= 80.0 K, f_eff=0.057
+  Film  6: rho(20K)=2.66 (3.10 rho_Q), rho(300K)= 8.20, RRR=3.08, A=21.31 uOhm*cm/K, T_imp= 84.8 K, f_eff=0.047
+  Film  7: rho(20K)=2.95 (3.44 rho_Q), rho(300K)= 9.25, RRR=3.14, A=24.23 uOhm*cm/K, T_imp= 81.7 K, f_eff=0.041
+  Film  8: rho(20K)=2.97 (3.47 rho_Q), rho(300K)= 9.48, RRR=3.19, A=25.04 uOhm*cm/K, T_imp= 78.6 K, f_eff=0.040
+  Film  9: rho(20K)=3.92 (4.57 rho_Q), rho(300K)=10.75, RRR=2.74, A=26.27 uOhm*cm/K, T_imp=109.2 K, f_eff=0.038
+  Film 10: rho(20K)=4.08 (4.76 rho_Q), rho(300K)=11.45, RRR=2.81, A=28.35 uOhm*cm/K, T_imp=103.9 K, f_eff=0.035
+  COLLAPSE across 6.7x span in rho(20K) (0.71 to 4.76 rho_Q, raw CV=55.2%):
+    RRR(300K/20K) = 3.14 +/- 0.27 (CV=8.6%)
+    T_imp (lin intercept rho0/A) = 83.3 +/- 15.9 K (CV=19.1%)
+    T_imp_min (rho_min/A)        = 123.3 +/- 15.9 K (CV=12.9%)
+
+4B. Cross-compound T_imp = rho_0 / A comparison across La, Pr, Nd:
+  PrNiO2 stoich (Li 2607.16684 Fig.1b)         : rho_l=0.140, A= 1.00, T_imp=110.0 K, rho0_int=110.0 uOhm*cm | Zero-R Tc0~7 K
+  Pr0.98NiO2 off-st (Li 2607.16684 Fig.1b)     : rho_l=0.610, A= 4.97, T_imp= 77.8 K, rho0_int= 77.8 uOhm*cm | Partial drop (upturn)
+  Pr1.02NiO2 off-st (Li 2607.16684 Fig.1b)     : rho_l=0.990, A= 5.68, T_imp=129.4 K, rho0_int=129.4 uOhm*cm | Partial drop (upturn)
+  Pr0.99Sr0.01NiO2 (Li 2607.16684 Fig.2e)      : rho_l=0.300, A= 3.54, T_imp= 59.7 K, rho0_int= 59.7 uOhm*cm | Zero-R Tc0~2-3.5 K
+  Pr0.98Sr0.02NiO2 (Li 2607.16684 Fig.2e)      : rho_l=0.190, A= 2.17, T_imp= 62.5 K, rho0_int= 62.5 uOhm*cm | Partial drop
+  Pr0.97Sr0.03NiO2 (Li 2607.16684 Fig.2e)      : rho_l=0.105, A= 1.63, T_imp= 39.5 K, rho0_int= 39.5 uOhm*cm | NON-SC (cleaner!)
+  Pr0.97Ca0.03NiO2 (Li 2607.16684 Fig.2f)      : rho_l=0.110, A= 0.74, T_imp=123.1 K, rho0_int=123.1 uOhm*cm | NON-SC
+  NdNiO2/LSAT #1 (Parzyck 2410.02007 Fig.1a)   : rho_l=0.210, A= 1.70, T_imp= 93.3 K, rho0_int= 93.3 uOhm*cm | Partial Tc_on=11 K
+  NdNiO2/LSAT #2 (Parzyck 2410.02007 Fig.1a)   : rho_l=0.240, A= 1.78, T_imp=105.0 K, rho0_int=105.0 uOhm*cm | Partial Tc_on=10.7 K
+  NdNiO2/STO green (Parzyck 2410.02007 Fig.1a) : rho_l=0.340, A= 2.07, T_imp=133.9 K, rho0_int=133.9 uOhm*cm | Partial Tc_on~7.5 K
+  NdNiO2/STO outlier (Parzyck Fig.1a brown)    : rho_l=1.050, A= 5.00, T_imp=180.0 K, rho0_int=180.0 uOhm*cm | Partial (1.44 rho_Q!)
+  NdNiO2/STO N2 (Zhang 2508.12974 Fig.1c)      : rho_l=0.245, A= 1.30, T_imp=152.8 K, rho0_int=152.8 uOhm*cm | NON-SC (upturn)
+  LaNiO2/STO opt (Osada 2105.13494 Fig.2a)     : rho_l=0.320, A= 1.18, T_imp=251.5 K, rho0_int=251.5 uOhm*cm | Incomplete drop ~1-2 K
+
+4C. Disentangling Progressive Atomic-H Reduction (Parzyck 2410.02007 Fig. 6a-b, vector EPS):
+  T0 = 14.0 m         : r_min=0.2694, r(300K)=1.1004, RRR=4.08, A=2.98, T_imp=70.5 K | T_up=20.2 K, u(15K)=1.57%, u(10K)=4.23%, r2_int= 89.3
+  T0 +  1.0 m         : r_min=0.2867, r(300K)=1.1447, RRR=3.99, A=3.08, T_imp=73.2 K | T_up=19.4 K, u(15K)=0.93%, u(10K)=3.08%, r2_int= 83.5
+  T0 +  2.0 m         : r_min=0.2821, r(300K)=1.0787, RRR=3.82, A=2.86, T_imp=78.8 K | T_up=18.7 K, u(15K)=1.09%, u(10K)=3.12%, r2_int= 74.3
+  T0 +  3.5 m (opt)   : r_min=0.2489, r(300K)=1.0097, RRR=4.06, A=2.73, T_imp=71.3 K | T_up=19.8 K, u(15K)=1.19%, u(10K)=3.08%, r2_int= 87.7
+  T0 +  5.5 m         : r_min=0.2729, r(300K)=1.0580, RRR=3.86, A=2.81, T_imp=77.4 K | T_up=19.8 K, u(15K)=1.73%, u(10K)=4.45%, r2_int= 80.9
+  T0 +  7.5 m         : r_min=0.2592, r(300K)=1.0218, RRR=3.93, A=2.73, T_imp=75.4 K | T_up=23.3 K, u(15K)=1.89%, u(10K)=4.64%, r2_int= 92.7
+  T0 + 10.5 m (quench): r_min=0.2902, r(300K)=1.1720, RRR=4.00, A=3.15, T_imp=73.1 K | T_up=24.1 K, u(15K)=3.56%, u(10K)=7.14%, r2_int=106.7
+  High-T invariance across all 7 steps: RRR = 3.96 +/- 0.10 (CV=2.4%), T_imp = 74.3 +/- 3.1 K (CV=4.1%)
+  V-shaped f_eff-invariant low-T upturn:
+    u(15K): 1.57% (T0) -> 0.93% (+1.0m, min) -> 1.19% (+3.5m) -> 3.56% (+10.5m, 3.81x min, 2.99x opt)
+    u(10K): 4.23% (T0) -> 3.08% (+3.5m) -> 7.14% (+10.5m, 2.32x); T_up: 20.2 -> 18.7 -> 24.1 K
+  f_eff-normalized low-T resistivity increment (+3.5m opt -> +10.5m quenched): d_rho_int = 12.5 uOhm*cm (vs 10K opt; 15.4 uOhm*cm vs r_min opt)
+
+==============================================================================
+SECTION 5: THz Drude Calibration & Abrikosov-Gor'kov Pair-Breaking Bounds
+==============================================================================
+Cheng et al. (2310.02586) Nd0.85Sr0.15NiO2/LSAT (Tc=17 K, T0=15 K):
+  gamma_D = 3.3 THz -> tau_tr = 48.23 fs, Gamma_tr = hbar/(2*tau_tr) = 6.82 meV (79.19 K)
+  sigma_1(20K, 0) = 9.5e3 S/cm (rho0 = 105.3 uOhm*cm) -> hbar*wp_exp = 0.982 eV
+  Drude spectral weight renormalization Z_opt = (wp_exp/wp_bare)^2 = 0.0513 (wp_bare = 4.33 eV)
+  Clean penetration depth lam_clean = c/wp_exp = 201.0 nm; vs Harvey (2201.12971) lam0 = 750-1350 nm -> condensed fraction f_s = 0.022-0.072
+  Dirty-limit check: l_tr/xi_0 = pi*tau*Delta/hbar = 0.571 (Cheng reports ~0.57)
+  Transport scattering-to-resistivity calibration: Gamma_tr/kB = 0.752 K per uOhm*cm
+
+Weak-coupling d-wave AG critical threshold: Gamma_pb^crit / (kB*Tc0) = pi/(2*exp(gamma_E)) = 0.8819
+
+5A. Background AG test across doped & parent films (at wp_exp = 0.982 eV):
+  Nd0.85Sr0.15NiO2 (Cheng 2310.02586)   : Tc=17.00 K, rho0=105.3 -> Gamma_tr= 79.2 K | g=1 => Tc0= 95.5 K (1.3*wp:  61.2 K) | g_pb(Tc0=25/40K) = 0.121/0.326
+  La0.8Sr0.2NiO2 (Sun 2403.07344)       : Tc=11.90 K, rho0=150.0 -> Gamma_tr=112.8 K | g=1 => Tc0=130.2 K (1.3*wp:  79.2 K) | g_pb(Tc0=25/40K) = 0.132/0.266
+  PrNiO2 parent (Li 2607.16684 Tc50%)   : Tc= 7.62 K, rho0=140.0 -> Gamma_tr=105.3 K | g=1 => Tc0=120.4 K (1.3*wp:  72.3 K) | g_pb(Tc0=25/40K) = 0.177/0.312
+  PrNiO2 parent (Li 2607.16684 Tc_on)   : Tc=11.00 K, rho0=140.0 -> Gamma_tr=105.3 K | g=1 => Tc0=121.4 K (1.3*wp:  73.8 K) | g_pb(Tc0=25/40K) = 0.150/0.292
+  NdNiO2/LSAT (Parzyck 2410.02007)      : Tc=11.00 K, rho0=210.0 -> Gamma_tr=158.0 K | g=1 => Tc0=180.5 K (1.3*wp: 108.2 K) | g_pb(Tc0=25/40K) = 0.100/0.194
+
+5B. Independent cross-check from Harvey (2201.12971) Table 1 (T** = 0.83*sqrt(Gamma_pb*Delta0)):
+  La0.8Sr0.2NiO2: Tc=7.6 K, T**/Tc=0.50 (T**=3.80 K) -> Gamma_pb ~ 1.62 K << Gamma_tr (~80-150 K), confirming g_pb << 1!
+  Pr0.8Sr0.2NiO2: Tc=10.1 K, T**/Tc=0.30 (T**=3.03 K) -> Gamma_pb ~ 0.78 K << Gamma_tr (~80-150 K), confirming g_pb << 1!
+
+5C. Over-reduction point-defect pair-breaking efficiency g_pb^{O-vac} (Parzyck Fig. 6 vector EPS):
+  Clean parent Tc0=15.0 K: dGamma(9K->0)=6.16 K => g_pb^(O-vac) = 0.65 (12.5 uOhm*cm) / 0.53 (15.4 uOhm*cm); dGamma(7K->0)=4.14 K => g = 0.44 / 0.36
+  Clean parent Tc0=20.0 K: dGamma(9K->0)=5.21 K => g_pb^(O-vac) = 0.55 (12.5 uOhm*cm) / 0.45 (15.4 uOhm*cm); dGamma(7K->0)=3.44 K => g = 0.37 / 0.30
+  Clean parent Tc0=25.0 K: dGamma(9K->0)=4.51 K => g_pb^(O-vac) = 0.48 (12.5 uOhm*cm) / 0.39 (15.4 uOhm*cm); dGamma(7K->0)=2.94 K => g = 0.31 / 0.25
+  Clean parent Tc0=40.0 K: dGamma(9K->0)=3.21 K => g_pb^(O-vac) = 0.34 (12.5 uOhm*cm) / 0.28 (15.4 uOhm*cm); dGamma(7K->0)=2.04 K => g = 0.22 / 0.18
+
+==============================================================================
+SECTION 6: 2D Tinkham Hc2 Anisotropy & Pauli-Limit Continuity
+==============================================================================
+PrNiO2 (2607.16684): Tc_50%=7.624 K, H_P=14.18 T, xi_ab(0)=6.23 nm, d_sc=3.56 nm
+  2D Tinkham GL scales: Hc2^c(0)=8.48 T, Hc2^ab,orb(0)=51.40 T, gamma_2D(0)=sqrt(12)*xi_ab/d_sc=6.06
+  Maki parameters: alpha_M^ab=5.13, alpha_M^c=0.85
+  Experimental Hc2^ab(0.6 Tc) >= 35 T => mu0*Hc2^ab/Tc50 >= 4.59 T/K (2.47 H_P),
+  continuously extending Osada (2510.04431) La1-xSrxNiO2: 3.2 T/K (x=0.24) -> 3.5 (x=0.16) -> 4.4 T/K (x=0.12)!
+  2D Tinkham temperature profile gamma_2D(T) = gamma_2D(0) / sqrt(1 - T/Tc):
+    T/Tc=0.992: Hc2^c= 0.07 T, Hc2^ab,orb= 4.60 T, gamma_2D= 67.8
+    T/Tc=0.990: Hc2^c= 0.08 T, Hc2^ab,orb= 5.14 T, gamma_2D= 60.6
+    T/Tc=0.950: Hc2^c= 0.42 T, Hc2^ab,orb=11.49 T, gamma_2D= 27.1
+    T/Tc=0.900: Hc2^c= 0.85 T, Hc2^ab,orb=16.26 T, gamma_2D= 19.2
+    T/Tc=0.600: Hc2^c= 3.39 T, Hc2^ab,orb=32.51 T, gamma_2D=  9.6
+
+==============================================================================
+SECTION 7: Disconnected Parent Regime & Cross-Compound Gap Audit
+==============================================================================
+7A. Cation-size variance sigma_A^2 = x(1-x)(r_sub - r_host)^2 (8-fold Shannon radii):
+  Pr0.97Ca0.03NiO2 (NON-SC)       : x=0.030, dr=-0.006 A, sigma_A^2 = 1.048e-06 A^2
+  Pr0.97Sr0.03NiO2 (NON-SC)       : x=0.030, dr=+0.134 A, sigma_A^2 = 5.225e-04 A^2
+  La1/3Pr2/3NiO2 (SC Tc0~6.5K)    : x=0.333, dr=+0.034 A, sigma_A^2 = 2.569e-04 A^2
+  La2/3Pr1/3NiO2 (SC Tc0~4.0K)    : x=0.667, dr=+0.034 A, sigma_A^2 = 2.569e-04 A^2
+  Ratio sigma_A^2(67% La) / sigma_A^2(3% Ca) = 245x (yet 67% La is SC, 3% Ca is NON-SC!)
+  Ratio sigma_A^2(3% Sr)  / sigma_A^2(3% Ca) = 499x (yet both extinguish SC at x_c~0.02-0.03!)
+
+7B. Infinite-layer A-site proximity (no rock-salt blocking layer):
+  r(A - interstitial s) = 2.761 A (z_s = 4 voids); r(A - Ni) = 3.222 A (z_Ni = 8 Ni sites)
+  Unscreened Coulomb scale (eps_r= 5.0): V_C(s) = 1.04 eV, V_C(Ni) = 0.89 eV
+  Unscreened Coulomb scale (eps_r=10.0): V_C(s) = 0.52 eV, V_C(Ni) = 0.45 eV
+  x=0.01: P_>=1(s)=  3.9%, P_>=1(Ni)=  7.7%, d_imp=3.90 nm, N_imp(pi*xi_ab^2)=  8.0
+  x=0.02: P_>=1(s)=  7.8%, P_>=1(Ni)= 14.9%, d_imp=2.76 nm, N_imp(pi*xi_ab^2)= 16.0
+  x=0.03: P_>=1(s)= 11.5%, P_>=1(Ni)= 21.6%, d_imp=2.25 nm, N_imp(pi*xi_ab^2)= 24.0
+  x=0.05: P_>=1(s)= 18.5%, P_>=1(Ni)= 33.7%, d_imp=1.75 nm, N_imp(pi*xi_ab^2)= 40.0
+  x=0.14: P_>=1(s)= 45.3%, P_>=1(Ni)= 70.1%, d_imp=1.04 nm, N_imp(pi*xi_ab^2)=111.9
+
+7C. Lee et al. (2203.02580) SI Eqs. (3)-(6) Algebraic Audit & Conductivity-Space Hall Diagnostic:
+  [Audit] Lee SI Eq. (3) undifferentiated polynomial audit (residual = 2.71e-20):
+    (i)  Table S2 Row 2 dropped factor of 2 in d(mu_h^2)/dT: wrote c1=c2*e*n_h instead of 2*c1=c2*e*n_h.
+    (ii) SI Eqs. (5)-(6) plugged c2=0.120 instead of 0.240 mOhm*cm: true n_e*mu_e = 2.60e+22 (V s cm)^-1 = 1.292 cm^2/(V s)/u.c. (half published 2.58), while cancelling (i) in n_h = 0.194/u.c.
+    (iii) Restoring dropped mu_h^0 integration constant forces mu_e = 1/(2*c1) = 6.67 cm^2/(V s), unphysical compensation n_e = n_h = 0.194/u.c. (6.5x ARPES n_beta ~ 0.030), and hard bound rho_xx <= c2 = 0.240 mOhm*cm (sigma_e = 4167 S/cm).
+    VIOLATION in Fig. 3: rho_xx(1.18 K) = 0.2606, rho_xx(0.43 K) = 0.2658 > 0.240 mOhm*cm (forces sigma_h < 0 below ~4 K) => Lee SI Eq. (6) n_h = 0.194/u.c. is NOT relied upon.
+  [Diagnostic] x=0.075 (40 K -> 0.43 K, total Delta sigma_xx = -1492.6 S/cm, -28.4%):
+    Stage 1 (8-40 K, 53.6% of drop, max|MR(14T)|=0.84%):
+      S_Hall = d(sigma_xy/B)/d(sigma_xx) = +10.37 +/- 1.24 cm^2/(V s) (r=+0.973, p=1.11e-03), gamma_H = 4.05 +/- 0.32 > 2
+      Strictly excludes any WL+EEI mixture (0 <= gamma_H <= 2, S_Hall <= 0) => Ni 3d hole freeze-out sigma_h(T)!
+      ARPES-consistent inversion (sigma_e = 2200-2500 S/cm < sigma_xx(0.43K)=3762 S/cm):
+        mu_h = 10.37 cm^2/(V s), mu_e = 19.9-24.0 cm^2/(V s), n_e = 0.028-0.039/u.c. (ARPES n_beta ~ 0.030!), Delta n_h(40->8K) = 0.024/u.c.
+    Stage 2 (0.43-8 K, 46.4% of drop, MR(14T,0.43K)=-5.94%):
+      S_Hall = -2.27 +/- 0.24 cm^2/(V s) (r=-0.978, p=7.21e-04), gamma_H = 1.67 +/- 0.04 < 2 (subdominant spin/disorder tail)
+  [Cross-doping ED Figs. 2 & 4, T = 20-40 K across non-SC gap]:
+    x=0.050: S_Hall = +5.58 cm^2/(V s) (r=+0.968), gamma_H = 3.92 (> 2)
+    x=0.075: S_Hall = +13.40 cm^2/(V s) (r=+0.997), gamma_H = 5.44 (> 2)
+    x=0.100: S_Hall = +8.19 cm^2/(V s) (r=+0.929), gamma_H = 7.35 (> 2)
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 3.01 s.
+==============================================================================

@@ -1,0 +1,176 @@
+==============================================================================
+MODULE 1: UNIVERSAL ELECTROMAGNETIC & QUANTUM SUM-RULE BOUNDS
+==============================================================================
+Quantum of thermal conductance g_0(300 K)    = 2.839293e-10 W/K
+Max ED radiative conductance 3*g_0(300 K)    = 8.517880e-10 W/K
+Max ED drag coeff Gamma_ED_tot(300 K)        = 3.790968e-24 kg/s
+Max ED abs drag coeff Gamma_ED_abs(300 K)    = 9.477420e-25 kg/s
+  ED Unitarity |F| at T=   300 K: v=0.01c -> 1.1365e-17 N, v=0.50c -> 6.0021e-16 N, v=0.99c -> 1.6304e-15 N
+  ED Unitarity |F| at T=  1000 K: v=0.01c -> 1.2628e-16 N, v=0.50c -> 6.6690e-15 N, v=0.99c -> 1.8115e-14 N
+  ED Unitarity |F| at T=  3000 K: v=0.01c -> 1.1365e-15 N, v=0.50c -> 6.0021e-14 N, v=0.99c -> 1.6304e-13 N
+  ED Unitarity |F| at T= 10000 K: v=0.01c -> 1.2628e-14 N, v=0.50c -> 6.6690e-13 N, v=0.99c -> 1.8115e-12 N
+  ED Unitarity |F| at T= 30000 K: v=0.01c -> 1.1365e-13 N, v=0.50c -> 6.0021e-12 N, v=0.99c -> 1.6304e-11 N
+
+Exact ED+MD radiation-pressure unitarity factor = 1.1250000000 (exact 9/8 = 1.125)
+  Purcell sum rule [Dielectric eps=4   ]: 0.49993 vs exact 0.50000 (rel err 1.35e-04)
+  Purcell sum rule [PEC sphere         ]: 0.50000 vs exact 0.50000 (rel err 6.35e-06)
+  Purcell sum rule [Drude Au (a=100nm) ]: 1.00018 vs exact 1.00000 (rel err 1.83e-04)
+
+KK/Purcell constant: x6* = 2.98470459, g6(x6*) = 7.26456115
+  All-multipole Purcell-KK / Blackbody ratio = 28.1152 * (a kB T / (hbar c))
+TRK f-sum constant:  x4* = 1.91500805, g4(x4*) = 1.22025802
+  Relativistic KK spectral maximum M_KK(v) = sup_x [x^5 |J(x, v)|]:
+    v=0.01c: x_peak=  2.9849, M_KK=2.421791e-02 (NR linear v*g6/3 = 2.421520e-02, ratio=1.00011)
+    v=0.10c: x_peak=  3.0055, M_KK=2.449047e-01 (NR linear v*g6/3 = 2.421520e-01, ratio=1.01137)
+    v=0.50c: x_peak=  3.6953, M_KK=1.748654e+00 (NR linear v*g6/3 = 1.210760e+00, ratio=1.44426)
+    v=0.90c: x_peak=  8.6971, M_KK=2.514137e+01 (NR linear v*g6/3 = 2.179368e+00, ratio=11.53608)
+    v=0.99c: x_peak= 27.9614, M_KK=8.325148e+02 (NR linear v*g6/3 = 2.397305e+00, ratio=347.27111)
+
+  Exact joint Unitarity + KK bang-bang bound (F_joint / F_ED_unit):
+    Lambda_KK=1.0e-04: Joint/Unit=0.000294, min(1,KK)/Unit=0.000294, band=[2.9821, 2.9874], tightening=1.000x
+    Lambda_KK=1.0e-02: Joint/Unit=0.029224, min(1,KK)/Unit=0.029442, band=[2.7314, 3.2522], tightening=1.007x
+    Lambda_KK=1.0e-01: Joint/Unit=0.213405, min(1,KK)/Unit=0.294422, band=[1.6846, 4.7757], tightening=1.380x
+    Lambda_KK=3.0e-01: Joint/Unit=0.376299, min(1,KK)/Unit=0.883265, band=[1.1825, 5.9119], tightening=2.347x
+    Lambda_KK=1.0e+00: Joint/Unit=0.549014, min(1,KK)/Unit=1.000000, band=[0.7933, 7.1677], tightening=1.821x
+    Lambda_KK=3.0e+00: Joint/Unit=0.676331, min(1,KK)/Unit=1.000000, band=[0.5503, 8.2790], tightening=1.479x
+    Lambda_KK=1.0e+01: Joint/Unit=0.779364, min(1,KK)/Unit=1.000000, band=[0.3684, 9.4513], tightening=1.283x
+
+TRK Atomic Floor:
+  Universal 1-electron H floor at 300 K         = 7.6964e+05 s (8.91 days)
+  1-electron He floor at T=3695 K               = 1635.91 s
+  He(2^3S_1) from Table III of 1205.0316 (3695K)= 3016.76 s (paper quotes 3016 s)
+  Ratio tau[He(2^3S_1)] / tau_TRK(1e)           = 1.844x
+  1-electron TRK SNR_F ceiling (v=1km/s, tau=1s): T=300K -> 5.123e-04, T=3695K -> 6.310e-03
+  1-electron TRK SNR_F ceiling (v=1km/s, L=1m):   T=3695K -> 1.995e-04
+  Dressed 1-electron oscillator check: strictly <= Gamma_TRK (within 0.3% of saturation).
+
+==============================================================================
+MODULE 2: GOLD NANOSPHERE (a=100 nm) — GUO ET AL. (2204.10886) vs EXACT MIE
+==============================================================================
+Plasmon size parameter w1*a/c            = 2.6333 (outside dipole regime!)
+Im alpha_QS(w1) / [6 pi (c/w1)^3]        = 1807.21 (1807x unitarity violation!)
+Guo et al. force prefactor               = 2.5483e-10 N (paper: 2.57e-10 N)
+
+--- Constant-Damping (CD) Au Nanosphere Force |F_tilde| [N] ---
+  T [K]   v/c |    Guo(QS) | Dressed-ED |     Mie-ED |  Exact-Mie |    ED-Unit |   Mie/QS
+    300  0.01 |  1.275e-25 |  4.434e-25 |  4.961e-25 |  1.682e-23 |  1.137e-17 |  131.885
+    300  0.50 |  1.306e-23 |  7.043e-23 |  7.733e-23 |  1.183e-21 |  6.002e-16 |   90.571
+   1000  0.01 |  1.799e-22 |  5.184e-21 |  6.244e-21 |  9.679e-21 |  1.263e-16 |   53.793
+   1000  0.50 |  1.886e-20 |  9.251e-19 |  1.243e-18 |  1.612e-18 |  6.669e-15 |   85.437
+   2650  0.01 |  8.689e-20 |  8.584e-18 |  1.277e-17 |  1.436e-17 |  8.868e-16 |  165.275
+   2650  0.50 |  6.594e-17 |  8.866e-16 |  1.254e-15 |  1.410e-15 |  4.683e-14 |   21.389
+   3000  0.01 |  2.846e-19 |  1.913e-17 |  2.797e-17 |  3.125e-17 |  1.137e-15 |  109.810
+   3000  0.50 |  3.114e-16 |  1.790e-15 |  2.467e-15 |  2.797e-15 |  6.002e-14 |    8.980
+  10000  0.01 |  3.867e-14 |  4.556e-15 |  4.491e-15 |  7.851e-15 |  1.263e-14 |    0.203
+  10000  0.50 |  2.559e-12 |  2.577e-13 |  2.386e-13 |  4.641e-13 |  6.669e-13 |    0.181
+  30000  0.01 |  9.596e-13 |  8.521e-14 |  5.201e-14 |  1.846e-13 |  1.137e-13 |    0.192
+  30000  0.50 |  4.808e-11 |  4.548e-12 |  2.815e-12 |  9.636e-12 |  6.002e-12 |    0.200
+
+--- Constant-Damping (CD) Au Nanosphere NESS Ratio r_tilde = T_tilde / T at v=0.50c ---
+  T=   300 K | Guo(QS)=1.1795 | Dressed-ED-abs=1.1795 | Exact-Mie-abs=1.0998
+  T=  1000 K | Guo(QS)=1.1829 | Dressed-ED-abs=1.1808 | Exact-Mie-abs=1.1126
+  T=  2000 K | Guo(QS)=1.2526 | Dressed-ED-abs=1.1614 | Exact-Mie-abs=1.1398
+  T=  2650 K | Guo(QS)=1.3612 | Dressed-ED-abs=1.1401 | Exact-Mie-abs=1.1407
+  T=  3000 K | Guo(QS)=1.3516 | Dressed-ED-abs=1.1287 | Exact-Mie-abs=1.1412
+  T=  5000 K | Guo(QS)=1.2554 | Dressed-ED-abs=1.0774 | Exact-Mie-abs=1.1494
+  T= 10000 K | Guo(QS)=1.1142 | Dressed-ED-abs=1.0184 | Exact-Mie-abs=1.0931
+  T= 30000 K | Guo(QS)=0.9831 | Dressed-ED-abs=0.9724 | Exact-Mie-abs=1.0205
+
+--- Bloch-Gruneisen (BG) Au Nanosphere at v=0.50c ---
+  BG T=   300 K | Guo(QS-BG): r=1.1795, F=1.548e-23 N | Mie-BG: r=1.1002, F=1.291e-21 N | Mie/QS=83.372
+  BG T=  3000 K | Guo(QS-BG): r=1.2783, F=5.828e-16 N | Mie-BG: r=1.1372, F=2.910e-15 N | Mie/QS=4.993
+  BG T= 10000 K | Guo(QS-BG): r=1.1134, F=2.114e-12 N | Mie-BG: r=1.0800, F=4.541e-13 N | Mie/QS=0.215
+  BG T= 30000 K | Guo(QS-BG): r=1.0209, F=5.093e-11 N | Mie-BG: r=1.0558, F=1.367e-11 N | Mie/QS=0.268
+
+==============================================================================
+MODULE 3: UNIVERSAL NESS THERMOMETRY vs DIRECT DRAG THEOREMS
+==============================================================================
+--- 3A. Sharper Universal NESS Lower Bound T_tilde / T > E_f[1/y] > 1/gamma ---
+  v=0.0100 (gamma=  1.00): 1/g=0.999950 < X=0.999970 < ISO=0.999983 < Y,Z=0.999990 (ISO/Guo=1.000x)
+  v=0.1000 (gamma=  1.01): 1/g=0.994987 < X=0.996986 < ISO=0.998324 < Y,Z=0.998993 (ISO/Guo=1.003x)
+  v=0.5000 (gamma=  1.15): 1/g=0.866025 < X=0.914735 < ISO=0.951426 < Y,Z=0.969772 (ISO/Guo=1.099x)
+  v=0.9000 (gamma=  2.29): 1/g=0.435890 < X=0.556323 < ISO=0.713028 < Y,Z=0.791381 (ISO/Guo=1.636x)
+  v=0.9900 (gamma=  7.09): 1/g=0.141067 < X=0.204412 < ISO=0.377128 < Y,Z=0.463486 (ISO/Guo=2.673x)
+  v=0.9999 (gamma= 70.71): 1/g=0.014142 < X=0.021196 < ISO=0.070033 < Y,Z=0.094452 (ISO/Guo=4.952x)
+
+--- 3B. Exact Conductance-Drag Identity & O(v^2/c^2) NESS Shift (Exact Mie Au) ---
+  Mie Au T=  300 K: G_rad/(3c^2 Gamma_abs/T) = 1.000000000000, Gamma_tot/Gamma_abs = 1.025, kappa_T = 0.346654 (num 0.346649)
+  Mie Au T= 3000 K: G_rad/(3c^2 Gamma_abs/T) = 1.000000000000, Gamma_tot/Gamma_abs = 73.947, kappa_T = 0.502893 (num 0.502894)
+
+--- 3C. Exact Variational ED Absorption-Unitarity Ceiling on SNR_T^2 ---
+  Separatrix x_sep    = 1.28783945
+  Heating optimum: x_cut* = 2.11878297, kappa* = 0.453921, C_T* = 0.02043500
+  Cooling optimum: x_cut- = 0.97187771, kappa- = -0.135565, C_T- = 0.00772460
+  Max ratio SNR_T_ED / SNR_F_ED = 0.139692 * (v/c)
+  Absolute minimum speed for SNR_T=1 (ED, T=300K, tau=1s): v >= 3.167e+05 m/s (1.0565e-03 c)
+
+--- 3D. Exact Relativistic Blackbody SNR_T / SNR_F Crossover ---
+  Exact blackbody crossover SNR_T = SNR_F at v* = 0.810575c (gamma* = 1.7075)
+
+--- 3E. Exact Free-Molecular Gas Aerodynamic Heating Verification ---
+  <u (m u^2/2 - 2 kB T)> / [(2/3) m v_bar v^2] at s=1e-3 = 1.00000499
+  Exact cancellation factor (alpha_M=1, alpha_E=1): p_NESS_gas / p_drag_abs = 6*(1+pi/8)*|kappa_T| = 8.3562*|kappa_T|
+
+==============================================================================
+MODULE 4: EXPERIMENTAL FEASIBILITY ATLAS & OPTIMAL MIE WINDOW
+==============================================================================
+Evaluation at v = 1 m/s, tau = 1 s (H2 residual gas, alpha_M = alpha_E = 1):
+SiC a= 0.1um      T= 300K | g_EH=1.792e-12/s | Q_pr=0.028 | Q_abs=0.028 | k_T=+0.262 | p_drag=2.89e-13Pa | p_NG=6.31e-13Pa | SNR_F=5.39e-05 | SNR_T=8.15e-14
+SiC a= 0.5um      T= 300K | g_EH=2.393e-12/s | Q_pr=0.188 | Q_abs=0.121 | k_T=+0.254 | p_drag=1.93e-12Pa | p_NG=2.64e-12Pa | SNR_F=6.97e-04 | SNR_T=8.21e-13
+SiC a= 1.0um      T= 300K | g_EH=5.226e-12/s | Q_pr=0.821 | Q_abs=0.146 | k_T=+0.219 | p_drag=8.43e-12Pa | p_NG=2.76e-12Pa | SNR_F=2.91e-03 | SNR_T=1.56e-12
+SiC a= 2.0um      T= 300K | g_EH=6.937e-12/s | Q_pr=2.179 | Q_abs=0.174 | k_T=+0.191 | p_drag=2.24e-11Pa | p_NG=2.85e-12Pa | SNR_F=9.49e-03 | SNR_T=2.96e-12
+SiC a= 5.0um      T= 300K | g_EH=2.228e-12/s | Q_pr=1.749 | Q_abs=0.196 | k_T=+0.214 | p_drag=1.80e-11Pa | p_NG=3.60e-12Pa | SNR_F=2.13e-02 | SNR_T=8.80e-12
+SiC a= 0.1um      T=1000K | g_EH=7.496e-11/s | Q_pr=0.010 | Q_abs=0.003 | k_T=-0.116 | p_drag=2.21e-11Pa | p_NG=6.33e-12Pa | SNR_F=1.91e-04 | SNR_T=6.97e-14
+SiC a= 0.5um      T=1000K | g_EH=2.621e-09/s | Q_pr=1.667 | Q_abs=0.012 | k_T=-0.105 | p_drag=3.86e-09Pa | p_NG=2.47e-11Pa | SNR_F=1.26e-02 | SNR_T=6.55e-13
+SiC a= 1.0um      T=1000K | g_EH=1.687e-09/s | Q_pr=2.146 | Q_abs=0.015 | k_T=-0.082 | p_drag=4.97e-09Pa | p_NG=2.33e-11Pa | SNR_F=2.87e-02 | SNR_T=1.12e-12
+SiC a= 2.0um      T=1000K | g_EH=6.518e-10/s | Q_pr=1.658 | Q_abs=0.019 | k_T=-0.050 | p_drag=3.84e-09Pa | p_NG=1.89e-11Pa | SNR_F=5.04e-02 | SNR_T=1.59e-12
+SiC a= 5.0um      T=1000K | g_EH=1.851e-10/s | Q_pr=1.177 | Q_abs=0.026 | k_T=-0.038 | p_drag=2.73e-09Pa | p_NG=1.92e-11Pa | SNR_F=1.06e-01 | SNR_T=3.45e-12
+Au  a= 0.1um      T= 300K | g_EH=6.938e-14/s | Q_pr=0.007 | Q_abs=0.006 | k_T=+0.347 | p_drag=6.73e-14Pa | p_NG=1.90e-13Pa | SNR_F=2.60e-05 | SNR_T=5.15e-14
+Au  a= 0.1um      T=1000K | g_EH=3.992e-11/s | Q_pr=0.031 | Q_abs=0.007 | k_T=+0.375 | p_drag=7.07e-11Pa | p_NG=5.29e-11Pa | SNR_F=3.42e-04 | SNR_T=3.62e-13
+Diam a=1.0um      T= 300K | g_EH=2.392e-12/s | Q_pr=0.411 | Q_abs=0.000 | k_T=  N/A  | p_drag=4.22e-12Pa | p_NG=0.00e+00Pa | SNR_F=2.06e-03 | SNR_T=0.00e+00
+Diam a=2.0um      T= 300K | g_EH=5.182e-12/s | Q_pr=1.780 | Q_abs=0.000 | k_T=  N/A  | p_drag=1.83e-11Pa | p_NG=0.00e+00Pa | SNR_F=8.58e-03 | SNR_T=0.00e+00
+Diam a=5.0um      T= 300K | g_EH=2.194e-12/s | Q_pr=1.883 | Q_abs=0.000 | k_T=  N/A  | p_drag=1.93e-11Pa | p_NG=0.00e+00Pa | SNR_F=2.21e-02 | SNR_T=0.00e+00
+Diam a=1.0um      T=1000K | g_EH=1.538e-09/s | Q_pr=2.139 | Q_abs=0.000 | k_T=  N/A  | p_drag=4.95e-09Pa | p_NG=0.00e+00Pa | SNR_F=2.86e-02 | SNR_T=0.00e+00
+Diam a=2.0um      T=1000K | g_EH=5.963e-10/s | Q_pr=1.659 | Q_abs=0.000 | k_T=  N/A  | p_drag=3.84e-09Pa | p_NG=0.00e+00Pa | SNR_F=5.04e-02 | SNR_T=0.00e+00
+Diam a=5.0um      T=1000K | g_EH=1.670e-10/s | Q_pr=1.161 | Q_abs=0.000 | k_T=  N/A  | p_drag=2.69e-09Pa | p_NG=0.00e+00Pa | SNR_F=1.05e-01 | SNR_T=0.00e+00
+
+Macroscopic blackbody sphere (a=10 um, rho=2000 kg/m^3, v=1 m/s, tau=1 s):
+  BB a=10um T= 300K | g_EH=1.022e-12/s | p_drag=1.03e-11Pa | p_NG=2.86e-11Pa | SNR_F=3.22e-02 | SNR_T=6.19e-11
+  BB a=10um T=1000K | g_EH=1.262e-10/s | p_drag=2.32e-09Pa | p_NG=6.45e-09Pa | SNR_F=1.96e-01 | SNR_T=3.77e-10
+  BB a=10um T=2500K | g_EH=4.929e-09/s | p_drag=1.43e-07Pa | p_NG=3.98e-07Pa | SNR_F=7.73e-01 | SNR_T=1.49e-09
+
+Temperature scaling (300 K -> 1000 K):
+  SiC  a=1.0um: 322.9x increase (effective T^4.80)
+  Diam a=5.0um: 76.1x increase (effective T^3.60)
+  SiC (a=0.1um) single-phonon NESS sign flip kappa_T = 0 at T_flip = 522.5 K
+
+--- Direct-Detection Benchmark A: Diamagnetic Diamond a=5.0 um, T=1000 K, B_0=10 T ---
+  Levitation criterion B|grad B|          = 1966.1 T^2/m (grad B = 196.6 T/m at 10 T)
+  Diamagnetic trap velocity ceiling v_max = 0.706 m/s (eval at v_rms = 0.353 m/s)
+  gamma_EH                                = 1.6700e-10 s^-1 (Q_pr = 1.161)
+  F_EH (v_rms)                            = 1.0838e-22 N
+  sqrt(S_FF_BBR)                          = 2.9112e-21 N/sqrt(Hz)
+  Integration time for SNR_BBR = 1        = 721.5 s (12.0 min)
+  Integration time for SNR_BBR = 5        = 18037.9 s (5.01 hr)
+  Fractional decay in tau(SNR=5)          = 3.012e-06
+  Signal / SQL momentum ratio (tau=tau_5) = 9.430e+06
+  Gas crossover pressure p_crit (H2)      = 2.689e-09 Pa (2.69e-11 mbar)
+  Wall Johnson-Nyquist sqrt(S_FF_JN)      = 2.700e-24 N/sqrt(Hz) (9.27e-04x BBR)
+  Diamagnetic eddy damping (sigma=1e-6)   = 2.753e-17 s^-1 (1.65e-07x gamma_EH)
+
+--- Direct-Detection Benchmark B: SiC a=1.0 um, T=1000 K, v_rms=1 m/s (Optical vs Diamagnetic Contrast) ---
+  gamma_EH            = 1.6875e-09 s^-1 (Q_pr = 2.146)
+  F_EH (v=1 m/s)      = 2.2690e-23 N
+  sqrt(S_FF_BBR)      = 7.9154e-22 N/sqrt(Hz)
+  Integration time for SNR_BBR = 1: 1217.0 s (20.3 min)
+  Integration time for SNR_BBR = 5: 30424.3 s (8.45 hr)
+  Fractional velocity decay in tau(SNR=5): dv/v = 5.134e-05
+  Signal / SQL momentum ratio (tau=tau_5): 5.056e+07
+  Gas crossover pressure p_crit (H2):      4.970e-09 Pa (4.97e-11 mbar)
+  Optical gravity-support sqrt(S_FF_opt):  7.399e-21 N/sqrt(Hz) (9.3x BBR)
+  Optical gravity-support Doppler rate g/c:3.271e-08 s^-1 (19.4x gamma_EH)
+  Diamagnetic eddy damping (sigma=0.01S/m):2.804e-14 s^-1 (1.66e-05x gamma_EH)
+
+==============================================================================
+ALL ASSERTIONS PASSED in 19.43 s.
+==============================================================================

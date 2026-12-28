@@ -1,0 +1,190 @@
+==================================================================================
+PART 1: THEOREM 1 — PER-INPUT POSTSELECTION LOOPHOLE & CHOI-CONSISTENT RESTORATION
+==================================================================================
+[Prop. 1a] Single-Kraus immunity verified across d=3,5,7 (max Tr(C_x)/k = 1.000000 <= 1.0)
+
+[Thm. 1b] Closed-form 2-level MDL entanglement-breaking (TRUE SN = 1) vs Engineer2025 Eq. (4):
+    d   kappa MDL(dB) | W_Bav(ind) False K | W_Bav(Choi) CPTP n=1 bnd | MDL-corr LHS MDL-corr RHS
+    3    10.0   10.00 |     6.0000       1 |      3.0000            6 |     -12.0000      24.0000
+    3    20.0   13.01 |     6.5290       2 |      3.0745            6 |     -21.4195      44.0000
+    3  1000.0   30.00 |     7.7911       2 |      3.8031            6 |    -200.8769    2004.0000
+    5     5.0    6.99 |    10.0744       2 |      2.9633           10 |     -37.6278      18.0000
+    5    10.0   10.00 |    12.5385       2 |      2.2528           10 |     -72.6146      28.0000
+    5   100.0   20.00 |    18.8677       3 |      3.6369           10 |    -291.2301     208.0000
+    5  1000.0   30.00 |    21.0599       4 |      5.1396           10 |    -918.0983    2008.0000
+    6     5.0    6.99 |    12.6427       2 |      2.6427           12 |     -64.7865      20.0000
+    6    10.0   10.00 |    16.4290       2 |      1.4290           12 |    -123.7098      30.0000
+    6   100.0   20.00 |    26.8413       4 |      3.2698           12 |    -483.8730     210.0000
+    6  1000.0   30.00 |    30.4803       5 |      5.6295           12 |   -1487.7117    2010.0000
+    7     5.0    6.99 |    15.3081       2 |      2.2172           14 |     -99.4595      22.0000
+    7    10.0   10.00 |    20.6295       2 |      0.3795           14 |    -189.7053      32.0000
+    7   100.0   20.00 |    36.2290       5 |      2.6063           14 |    -733.1009     212.0000
+    7  1000.0   30.00 |    41.7504       5 |      6.0009           14 |   -2205.6353    2012.0000
+  131     5.0    6.99 |   395.8394       3 |      <= 262          262 |        sound        sound
+  131    10.0   10.00 |   781.3394       5 |      <= 262          262 |        sound        sound
+  131   100.0   20.00 |  6154.4694      46 |      <= 262          262 |        sound        sound
+  131  1000.0   30.00 | 14174.7003     108 |      <= 262          262 |        sound        sound
+
+[Thm. 1c-i] Helmert-flag EB (TRUE SN = 1) violation of Morelli Eq. (7) (m=3 and m=d+1):
+  d=3, m= 3: limit=5.577350, finite(eps=1e-03) Mor_ind=5.576158 > bnd=5 | Mor_Choi=4.500049 <= 5 (SOUND)
+  d=3, m= 4: limit=7.000000, finite(eps=1e-03) Mor_ind=6.998833 > bnd=6 | Mor_Choi=6.000000 <= 6 (SOUND)
+  d=5, m= 3: limit=7.447214, finite(eps=1e-03) Mor_ind=7.444465 > bnd=7 | Mor_Choi=5.498868 <= 7 (SOUND)
+  d=5, m= 6: limit=11.434939, finite(eps=1e-03) Mor_ind=11.432912 > bnd=10 | Mor_Choi=9.998799 <= 10 (SOUND)
+  d=7, m= 3: limit=9.377964, finite(eps=1e-02) Mor_ind=9.342915 > bnd=9 | Mor_Choi=6.484868 <= 9 (SOUND)
+  d=7, m= 8: limit=15.497778, finite(eps=1e-02) Mor_ind=15.483724 > bnd=14 | Mor_Choi=13.974296 <= 14 (SOUND)
+
+[Thm. 1c-ii] Orthogonal 2-projector rank-(d-1) (TRUE SN <= d-1) falsely certifying FULL K = d:
+  d=3 (SN<=2), eps=0.20 (kappa=  6.0,  7.8 dB): Mor_4(ind)=9.00943 > 9 (FALSE FULL K=3!) | Mor_4(Choi)=9.00000 (SOUND)
+  d=3 (SN<=2), eps=0.10 (kappa= 11.0, 10.4 dB): Mor_4(ind)=9.01305 > 9 (FALSE FULL K=3!) | Mor_4(Choi)=9.00000 (SOUND)
+  d=5 (SN<=4), eps=0.20 (kappa=  6.0,  7.8 dB): Mor_6(ind)=25.00033 > 25 (FALSE FULL K=5!) | Mor_6(Choi)=25.00000 (SOUND)
+  d=5 (SN<=4), eps=0.10 (kappa= 11.0, 10.4 dB): Mor_6(ind)=25.00737 > 25 (FALSE FULL K=5!) | Mor_6(Choi)=25.00000 (SOUND)
+  d=7 (SN<=6), eps=0.05 (kappa= 21.0, 13.2 dB): Mor_8(ind)=49.00401 > 49 (FALSE FULL K=7!) | Mor_8(Choi)=49.00000 (SOUND)
+
+==================================================================================
+PART 2: THEOREMS 2 & 3 — MDL CEILINGS, GLOBAL OPTIMALITY & VALENCIA 2020 BENCHMARK
+==================================================================================
+[Thm. 2] Exact critical S1 MDL ceilings kappa_c(d, r, gamma):
+  d=5, r=2, gamma=1.00: kappa_c =  13.1986 (11.205 dB)
+  d=5, r=2, gamma=0.95: kappa_c =   9.2827 ( 9.677 dB)
+  d=5, r=1, gamma=0.95: kappa_c = 150.2781 (21.769 dB)
+  d=6, r=2, gamma=1.00: kappa_c =  12.8246 (11.080 dB)
+  d=6, r=3, gamma=1.00: kappa_c =   6.8541 ( 8.360 dB)
+  d=7, r=2, gamma=1.00: kappa_c =  12.5968 (11.003 dB)
+
+[Thm. 3] Algebraic vertex dominance Phi_k(t) < 1 verified over 200 random (d,tau,gamma) (max = 0.999992698)
+
+[Thm. 3] Exact strategy hierarchy (d=5, gamma=1.0) & joint (alpha, lambda) global optimum check:
+  Profile                |        S1  S2(tilt)   S3(Bob)    S4_inv    S4_sec |  JointOpt S4sec/S2 S4sec/inv
+  3+2 (5 dB)             | +0.026139  0.014490  0.016644  0.028222  0.030180 |  0.030180    2.08x    1.069x
+  3+2 (10 dB)            | +0.004155  0.004307  0.005263  0.011442  0.014304 |  0.014304    3.32x    1.250x
+  3+2 (12 dB)            | -0.002507  0.002685  0.003321  0.007584  0.010081 |  0.010081    3.75x    1.329x
+  3+2 (20 dB)            | -0.019368  0.000418  0.000526  0.001296  0.001990 |  0.001990    4.76x    1.535x
+  4+1 (20 dB)            | +0.008105  0.000418  0.000526  0.002530  0.009766 |  0.009766   23.38x    3.860x
+  4+1 (40 dB)            | +0.000839  0.000004  0.000005  0.000026  0.001045 |  0.001045  250.74x   39.717x
+
+[Thm. 3 Experimental Benchmark] Herrera Valencia et al. (Nat. Phys. 2020) Table 1 7x7 GRIN MMF TM:
+  Normalized tau_1..7 = [1.     0.4628 0.2983 0.2797 0.1811 0.0784 0.0415], kappa_7 = 24.07 (13.82 dB)
+  d=5 (kap= 7.42 dB, F_S1=0.9108): S1=+0.01295, S2=0.00825, S3=0.00953, S4inv=0.01686, S4sec=0.01772 (S4sec/S2=2.15x, S4sec/inv=1.05x)
+  d=6 (kap=11.06 dB, F_S1=0.8678): S1=+0.00274, S2=0.00232, S3=0.00270, S4inv=0.00729, S4sec=0.00812 (S4sec/S2=3.50x, S4sec/inv=1.11x)
+  d=7 (kap=13.82 dB, F_S1=0.8193): S1=-0.00216, S2=0.00088, S3=0.00101, S4inv=0.00326, S4sec=0.00379 (S4sec/S2=4.30x, S4sec/inv=1.16x)
+
+==================================================================================
+PART 3A: FREE-SPACE CIRCULAR-APERTURE SLEPIAN VS LG DIFFRACTION & VIENNA 3 KM LINK
+==================================================================================
+      c    N_S |       Slepian d=5 (min, kap dB, F_S1, mu*) |     Opt OAM d=5 (w/Rs, min, kap dB, F_S1, mu*) |   gain
+    2.0   1.00 | min=0.0191 kap=15.18dB F=0.7084 mu*=0.0537 | w=0.66 min=0.0129 kap=16.02dB F=0.6864 mu*=0.0373 |  1.44x
+    2.5   1.56 | min=0.0590 kap=11.24dB F=0.8111 mu*=0.1419 | w=0.66 min=0.0410 kap=12.21dB F=0.7856 mu*=0.1029 |  1.38x
+    3.0   2.25 | min=0.1363 kap= 8.14dB F=0.8869 mu*=0.2782 | w=0.65 min=0.0981 kap= 9.18dB F=0.8624 mu*=0.2120 |  1.31x
+    4.0   4.00 | min=0.4030 kap= 3.84dB F=0.9689 mu*=0.6025 | w=0.63 min=0.3159 kap= 4.77dB F=0.9545 mu*=0.5088 |  1.18x
+    5.0   6.25 | min=0.7032 kap= 1.51dB F=0.9944 mu*=0.8396 | w=0.60 min=0.6039 kap= 2.13dB F=0.9895 mu*=0.7677 |  1.09x
+    6.0   9.00 | min=0.8942 kap= 0.48dB F=0.9994 mu*=0.9497 | w=0.56 min=0.8259 kap= 0.81dB F=0.9984 mu*=0.9102 |  1.04x
+    8.0  16.00 | min=0.9932 kap= 0.03dB F=1.0000 mu*=0.9971 | w=0.49 min=0.9743 kap= 0.11dB F=1.0000 mu*=0.9868 |  1.01x
+   10.0  25.00 | min=0.9997 kap= 0.00dB F=1.0000 mu*=0.9999 | w=0.44 min=0.9932 kap= 0.03dB F=1.0000 mu*=0.9967 |  1.00x
+
+  Exact vacuum S1 critical Fresnel parameters c_crit & min equal-aperture D (L = 1 km):
+    d=5: Slepian c_crit=2.4391 (N_S=1.487, modes=[(0, 0), (0, 1), (0, -1), (0, 2), (0, -2)]) vs Pure-OAM c_crit=2.5646 (N_S=1.644, +5.1% c, +10.6% A_s*A_r)
+         1 km min D (810 nm): 3.55 vs 3.64 cm | (1550 nm): 4.91 vs 5.03 cm
+    d=6: Slepian c_crit=2.9444 (N_S=2.167, modes=[(0, 0), (0, 1), (0, -1), (0, 2), (0, -2), (1, 0)]) vs Pure-OAM c_crit=3.6322 (N_S=3.298, +23.4% c, +52.2% A_s*A_r)
+         1 km min D (810 nm): 3.90 vs 4.33 cm | (1550 nm): 5.39 vs 5.99 cm
+    d=7: Slepian c_crit=3.4936 (N_S=3.051, modes=[(0, 0), (0, 1), (0, -1), (0, 2), (0, -2), (1, 0), (0, 3)]) vs Pure-OAM c_crit=3.9496 (N_S=3.900, +13.1% c, +27.8% A_s*A_r)
+         1 km min D (810 nm): 4.24 vs 4.51 cm | (1550 nm): 5.87 vs 6.24 cm
+
+  Bachmann2023 vacuum check: c = 20.2683, N_S = 102.70, open modes (tau>0.5) = 88
+
+  Krenn2015 Vienna 3 km Newtonian telescope (R_PM=18.5 cm, R_SM=1.2 cm) d=5 (l=-2..2):
+    w_eff= 8.5 cm: tau(0,+-1,+-2)=[0.9608,0.9984,0.9957], kap=0.17 dB, F_S1=0.9999, b0_S4sec=0.05209 (+0.0% vs S4inv)
+    w_eff=13.0 cm: tau(0,+-1,+-2)=[0.9657,0.9119,0.7692], kap=0.99 dB, F_S1=0.9978, b0_S4sec=0.04523 (+0.2% vs S4inv)
+    w_eff=15.0 cm: tau(0,+-1,+-2)=[0.9396,0.8070,0.5862], kap=2.05 dB, F_S1=0.9912, b0_S4sec=0.03812 (+0.7% vs S4inv)
+    w_eff=18.0 cm: tau(0,+-1,+-2)=[0.8702,0.6236,0.3538], kap=3.91 dB, F_S1=0.9702, b0_S4sec=0.02694 (+2.5% vs S4inv)
+
+==================================================================================
+PART 3B: DYNAMIC MULTI-SCREEN KOLMOGOROV TURBULENCE (BACHMANN 2023 2.5 KM LINK)
+==================================================================================
+  Kolmogorov screen check (N=192, W=0.72m, dx=3.75mm): D_phi(v*t_c=4.72mm) = 0.919 (theory 1.000)
+
+  [r0 = 33 mm, N_sc=7, t_c=3.46 ms, 8 real, 18.4s]
+    Validation vs Bachmann2023: tau_0 = 0.9867 (pub 0.988), delta_0 = 0.9179 (pub 0.901)
+    Top-6 SVD taus = [0.9867 0.9852 0.9843 0.9835 0.9826 0.9817] | AO-LG5(t=0): untr=0.3536, trk=0.3880 (FAILS K=5!)
+    K=5 inst hold: untr=1.44 t_c (4.98 ms), trk=1.58 t_c (5.46 ms)
+    K=6 inst hold: untr=1.21 t_c (4.17 ms), trk=1.34 t_c (4.63 ms)
+    K=5 INT  hold: untr=3.50 t_c (12.10 ms, f_SLM>=83 Hz), trk=4.13 t_c (14.29 ms, f_SLM>=70 Hz)
+     t/tc | P0_tot P_sub5 | F5_untr  F5_trk |  Int5_u  Int5_t
+     0.00 | 0.9867 0.9845 |  1.0000  1.0000 |  1.0000  1.0000
+     0.50 | 0.9795 0.8591 |  0.9772  0.9829 |  0.9919  0.9940
+     1.00 | 0.9679 0.6625 |  0.9068  0.9261 |  0.9721  0.9785
+     1.50 | 0.9608 0.5057 |  0.7838  0.8213 |  0.9424  0.9540
+     2.00 | 0.9579 0.3961 |  0.6259  0.6856 |  0.9066  0.9238
+     3.00 | 0.9562 0.2808 |  0.3550  0.4514 |  0.8304  0.8594
+     5.00 | 0.9462 0.2274 |  0.1785  0.2976 |  0.7082  0.7544
+
+  [r0 = 15 mm, N_sc=15, t_c=1.57 ms, 8 real, 29.2s]
+    Validation vs Bachmann2023: tau_0 = 0.9491 (pub 0.954), delta_0 = 0.6566 (pub 0.586)
+    Top-6 SVD taus = [0.9491 0.9463 0.942  0.9374 0.9334 0.9299] | AO-LG5(t=0): untr=0.1157, trk=0.2372 (FAILS K=5!)
+    K=5 inst hold: untr=1.61 t_c (2.54 ms), trk=1.77 t_c (2.79 ms)
+    K=6 inst hold: untr=1.42 t_c (2.24 ms), trk=1.55 t_c (2.44 ms)
+    K=5 INT  hold: untr=4.82 t_c (7.58 ms, f_SLM>=132 Hz), trk=>5.0 t_c (F_int(5t_c)=0.8244)
+     t/tc | P0_tot P_sub5 | F5_untr  F5_trk |  Int5_u  Int5_t
+     0.00 | 0.9491 0.9416 |  1.0000  1.0000 |  1.0000  1.0000
+     0.50 | 0.9429 0.8459 |  0.9831  0.9864 |  0.9940  0.9951
+     1.00 | 0.9262 0.6487 |  0.9289  0.9425 |  0.9788  0.9829
+     1.50 | 0.9031 0.4635 |  0.8312  0.8624 |  0.9562  0.9645
+     2.00 | 0.8793 0.3275 |  0.6952  0.7485 |  0.9297  0.9425
+     3.00 | 0.8445 0.1829 |  0.4102  0.4998 |  0.8747  0.8961
+     5.00 | 0.8224 0.0951 |  0.1469  0.2487 |  0.7927  0.8244
+  Turbulence section completed in 48.7s.
+
+==================================================================================
+PART 4: KILOMETRE-SCALE OPTICAL FIBERS (GRIN MMF + HO-KAHN GUE MDL + OAM FIBERS)
+==================================================================================
+[4A] GRIN MMF MSTM (Engineer2025 Table I parameters) scaled to L = 1 km:
+  Short-fiber check (d=150, 810nm, FWHM=3nm): F_proc(2m) = 0.8312, F_proc(5m) = 0.5020
+  [810 nm, alpha=2.00, L=1 km]
+    Inter-group d=5 (g=1,2,3: 1+2+2)  : max DGD=  5.72 ps/km | FWHM_max= 0.1868 nm ( 85.35 GHz)
+    Inter-group d=6 (g=1,2,3: 1+2+3)  : max DGD=  5.72 ps/km | FWHM_max= 0.1650 nm ( 75.37 GHz)
+    Inter-group d=7 (g=1..4: 1+2+3+1) : max DGD= 10.74 ps/km | FWHM_max= 0.1058 nm ( 48.34 GHz)
+  [810 nm, alpha=1.98, L=1 km]
+    Inter-group d=5 (g=1,2,3: 1+2+2)  : max DGD= 20.79 ps/km | FWHM_max= 0.0552 nm ( 25.22 GHz)
+    Inter-group d=6 (g=1,2,3: 1+2+3)  : max DGD= 20.79 ps/km | FWHM_max= 0.0498 nm ( 22.74 GHz)
+    Inter-group d=7 (g=1..4: 1+2+3+1) : max DGD= 28.99 ps/km | FWHM_max= 0.0393 nm ( 17.95 GHz)
+  [1550 nm, alpha=2.00, L=1 km]
+    Inter-group d=5 (g=1,2,3: 1+2+2)  : max DGD= 21.03 ps/km | FWHM_max= 0.1862 nm ( 23.23 GHz)
+    Inter-group d=6 (g=1,2,3: 1+2+3)  : max DGD= 21.03 ps/km | FWHM_max= 0.1644 nm ( 20.51 GHz)
+    Inter-group d=7 (g=1..4: 1+2+3+1) : max DGD= 39.50 ps/km | FWHM_max= 0.1054 nm ( 13.15 GHz)
+  [1550 nm, alpha=1.98, L=1 km]
+    Inter-group d=5 (g=1,2,3: 1+2+2)  : max DGD= 29.55 ps/km | FWHM_max= 0.1449 nm ( 18.08 GHz)
+    Inter-group d=6 (g=1,2,3: 1+2+3)  : max DGD= 29.55 ps/km | FWHM_max= 0.1317 nm ( 16.43 GHz)
+    Inter-group d=7 (g=1..4: 1+2+3+1) : max DGD= 36.33 ps/km | FWHM_max= 0.1128 nm ( 14.07 GHz)
+
+[4B] Ho & Kahn (2011) Zero-Trace GUE Strong-Coupling MDL Certification Outage:
+  [D = 5 modes] xi_dB sig_dB  E[kap] |  P_S1(0) |   med S2   med S3  med S4i  med S4s |  S4s/S2 S4s/S4i
+              1.0   1.00   2.80dB |  100.00% |  0.03553  0.03826  0.05129  0.05181 |   1.46x   1.01x
+              2.0   2.02   5.63dB |  100.00% |  0.02432  0.02770  0.04748  0.04943 |   2.03x   1.04x
+              3.0   3.06   8.54dB |   99.65% |  0.01678  0.01988  0.04181  0.04566 |   2.72x   1.09x
+              4.0   4.14  11.55dB |   73.05% |  0.01158  0.01410  0.03508  0.04086 |   3.53x   1.16x
+              5.0   5.27  14.70dB |   20.55% |  0.00795  0.00984  0.02811  0.03538 |   4.45x   1.26x
+              6.0   6.46  18.03dB |    2.57% |  0.00539  0.00674  0.02156  0.02951 |   5.48x   1.37x
+              8.0   9.06  25.28dB |    0.00% |  0.00234  0.00294  0.01116  0.01868 |   8.00x   1.67x
+             10.0  12.01  33.51dB |    0.00% |  0.00091  0.00115  0.00487  0.01032 |  11.30x   2.12x
+  [D = 6 modes] xi_dB sig_dB  E[kap] |  P_S1(0) |   med S2   med S3  med S4i  med S4s |  S4s/S2 S4s/S4i
+              1.0   1.00   2.93dB |  100.00% |  0.02320  0.02466  0.03360  0.03389 |   1.46x   1.01x
+              2.0   2.02   5.90dB |  100.00% |  0.01579  0.01755  0.03109  0.03216 |   2.04x   1.03x
+              3.0   3.06   8.95dB |   98.35% |  0.01079  0.01239  0.02733  0.02946 |   2.73x   1.08x
+              4.0   4.14  12.11dB |   41.85% |  0.00736  0.00863  0.02287  0.02608 |   3.54x   1.14x
+              5.0   5.27  15.42dB |    3.33% |  0.00498  0.00591  0.01823  0.02227 |   4.47x   1.22x
+              6.0   6.46  18.90dB |    0.15% |  0.00332  0.00397  0.01389  0.01831 |   5.52x   1.32x
+              8.0   9.06  26.51dB |    0.00% |  0.00138  0.00166  0.00703  0.01114 |   8.07x   1.58x
+             10.0  12.01  35.14dB |    0.00% |  0.00051  0.00062  0.00298  0.00588 |  11.45x   1.97x
+
+[4C-i] Cao et al. (Optica 7, 232, 2020) 1 km Step-Index Few-Mode Fiber (a=9.5um, dn=5e-3, 1550nm):
+  Validation: DGD(0, +-1) = 2.326 ns/km (measured 2.4 ns/km)
+  d=5 extension: DGD(0, +-2) = 3.991 ns/km, DGD(+-1, +-2) = 1.665 ns/km
+  0.5 nm WDM delay precision: dt_max(all-pair) = 4.56 ps (1.37 mm), dt_max(|l|=2 arm) = 6.24 ps (1.87 mm)
+  Thermal phase sensitivity ratio Delta n_eff(0,+-2)/Delta n_eff(0,+-1) = 2.25x
+
+[4C-ii] Cozzolino et al. (PRA 11, 064058, 2019) 1.2 km Air-Core OAM Fiber (Table I measured ERs):
+  Fixed-pol d=5: F_xtalk=0.9849, F_comb(V=0.975)=0.9652 (thr 0.8000, +16.52 pp) | at 10.7 dB loss: b0_max=0.00370/mode/win (SNR_min=4.60)
+  Fixed-pol d=6: F_xtalk=0.9852, F_comb(V=0.975)=0.9646 (thr 0.8333, +13.13 pp) | at 10.7 dB loss: b0_max=0.00231/mode/win (SNR_min=6.14)
+
+==================================================================================
+ALL ASSERTIONS PASSED CLEANLY IN 62.0 SECONDS.
+==================================================================================

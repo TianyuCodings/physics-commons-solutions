@@ -1,0 +1,74 @@
+==============================================================================
+PC-004645 VERIFICATION: 3D Hard Spheres, P(D) ~ D^{-3} on [D_min, D_min/0.45]
+==============================================================================
+
+[1] Exact Model Moments & Continuous EOS Hierarchy (alpha = 0.45, <D> = 1)
+  D_min = 0.7250000000, D_max = 1.6111111111 (exact 29/18)
+  <D^2> = 1.0525783268, polydispersity Delta = 0.2292996442
+  <D^3> = 1.1680555556 (exact 841/720)
+  BMCSL ratios: O1 = 0.9011372120, O2 = 0.8547444145
+  PY-virial (c3=0.00): Z(0.643)=24.758714, Z(0.655)=27.018314, Z(0.680)=32.656459, |Z_cl-Z_q|=1.0e-13, |s_cl-s_num|=0.0e+00
+  BMCSL     (c3=0.50): Z(0.643)=34.747082, Z(0.655)=38.716887, Z(0.680)=49.060206, |Z_cl-Z_q|=1.6e-13, |s_cl-s_num|=0.0e+00
+  PY-comp   (c3=0.75): Z(0.643)=39.741266, Z(0.655)=44.566173, Z(0.680)=57.262080, |Z_cl-Z_q|=1.9e-13, |s_cl-s_num|=1.8e-15
+
+[2] Exact Universal 1RSB Constants & Monodisperse Benchmark
+  c_eq = int phi^2/Phi = -int Phi ln Phi = 0.903197285569 (IBP diff=1.1e-15)
+  a* (unique root J(a)=K(a))             = 0.638833215804
+  min_{a>0} [J(a)/a]                    = 1.247751496096
+  d_eff^(1RSB-FP) = 3 / min[J(a)/a]      = 2.404324907151
+  Universal shift Sigma_0 - Sigma_1      = 2.482816872435
+  Monodisperse CS recovery: phi_K = 0.61761704, phi_GCP = 0.68365796
+
+[3] AlB2 Stoichiometric Resonance Theorem, Crystal Certificates & Local Simplex Ceiling
+  phi_FCC = pi/(3*sqrt(2))               = 0.7404804897
+  gamma* = sqrt(7/3) - 1                 = 0.5275252317 (> alpha = 0.45)
+  phi_AlB2* (closed form & 3x3x3 cert)   = 0.7821117798, min(r/D) = 1.000000000000000
+  AlB2 beats FCC on gamma in [0.48256216, 0.62338737]
+  P(gamma* D)*gamma* / P(D) = (gamma*)^-2 = 3.593466 > 2 (AlB2 2:1 stoichiometry)
+  Fixed-P(D) co-monotone AlB2+FCC opt    = 0.7618426824 > phi_FCC
+    f_L = 0.18265445, D_S in [0.725000, 0.861226], D_L in [1.228695, 1.611111]
+    gamma in [0.534557, 0.590055], AlB2 sphere-volume share = 0.585301
+  Constructive N=900 3D periodic tiling  = 0.756156 > phi_FCC (worst min r/D = 0.999999999999999)
+  4-sphere tangent simplex (mono Rogers) = 0.7796355700
+  4-sphere tangent simplex (alpha=0.45)  = 0.8053755149 at (1, 1, 0.45, 0.45)
+
+[4] Continuous-Polydispersity Small-Cage 1RSB Theory & KL Mixing Regularization
+  BMCSL species profile at phi=0.70: <z> = 6.000000000000, z(D_min)=4.4169, z(D_max)=10.5954, sqrt(b_min/b_max)=2.3620
+  Polydispersity-invariant shift check: Sigma0_sp - Sigma1_sp = 2.482816872435 (diff=8.9e-16)
+  PY-virial (c3=0.00): naive phi_K^(0)=0.657380, phi_GCP^(0)=0.739819 | KL(4A) phi_K=0.717238 (M_d=2.24, M_K=4.84) | KL(4A/3) phi_K=0.733661 (M_d=3.44, M_K=9.15)
+  BMCSL     (c3=0.50): naive phi_K^(0)=0.634926, phi_GCP^(0)=0.700904 | KL(4A) phi_K=0.685286 (M_d=2.74, M_K=5.48) | KL(4A/3) phi_K=0.698352 (M_d=4.31, M_K=10.43)
+  PY-comp   (c3=0.75): naive phi_K^(0)=0.624843, phi_GCP^(0)=0.686855 | KL(4A) phi_K=0.672400 (M_d=3.00, M_K=5.59) | KL(4A/3) phi_K=0.684729 (M_d=4.74, M_K=10.61)
+
+[5] Mixing-Entropy-Free 3D Franz-Parisi J-Line, Iso-Complexity & Salsburg-Wood Bounds
+  --- BMCSL (c3 = 0.50) ---
+    phi_d=0.594    (0.59400, Z=23.0475): FP_sp=0.65785 | FP_eqc=0.66298 | FP_sc=0.66379 | Iso=0.68540 | FV(fr=0.05)=0.67782 | FV(fr=0)=0.68289 (<z>=6.000000)
+    deep=0.643     (0.64300, Z=34.7471): FP_sp=0.68687 | FP_eqc=0.69053 | FP_sc=0.69108 | Iso=0.70458 | FV(fr=0.05)=0.70045 | FV(fr=0)=0.70376 (<z>=6.000000)
+    max_sim=0.655  (0.65500, Z=38.7169): FP_sp=0.69475 | FP_eqc=0.69810 | FP_sc=0.69859 | Iso=0.71041 | FV(fr=0.05)=0.70705 | FV(fr=0)=0.71002 (<z>=6.000000)
+    emp_phiK=0.680 (0.68000, Z=49.0602): FP_sp=0.71202 | FP_eqc=0.71479 | FP_sc=0.71519 | Iso=0.72394 | FV(fr=0.05)=0.72194 | FV(fr=0)=0.72429 (<z>=6.000000)
+      [Species FP z(D) at phi_eq=0.680: z(D_min)=3.7030, z(D_max)=13.4133]
+    KL4_phiK       (0.68529, Z=51.6898): FP_sp=0.71582 | FP_eqc=0.71847 | FP_sc=0.71885 | Iso=0.72702 | FV(fr=0.05)=0.72527 | FV(fr=0)=0.72751 (<z>=6.000000)
+    KL43_phiK      (0.69835, Z=59.0196): FP_sp=0.72539 | FP_eqc=0.72778 | FP_sc=0.72811 | Iso=0.73499 | FV(fr=0.05)=0.73379 | FV(fr=0)=0.73575 (<z>=6.000000)
+  --- PY-comp (c3 = 0.75) ---
+    phi_d=0.594    (0.59400, Z=25.7243): FP_sp=0.65021 | FP_eqc=0.65501 | FP_sc=0.65572 | Iso=0.67434 | FV(fr=0.05)=0.66801 | FV(fr=0)=0.67242 (<z>=6.000000)
+    deep=0.643     (0.64300, Z=39.7413): FP_sp=0.68077 | FP_eqc=0.68415 | FP_sc=0.68462 | Iso=0.69568 | FV(fr=0.05)=0.69267 | FV(fr=0)=0.69550 (<z>=6.000000)
+    max_sim=0.655  (0.65500, Z=44.5662): FP_sp=0.68902 | FP_eqc=0.69210 | FP_sc=0.69252 | Iso=0.70208 | FV(fr=0.05)=0.69975 | FV(fr=0)=0.70227 (<z>=6.000000)
+    emp_phiK=0.680 (0.68000, Z=57.2621): FP_sp=0.70706 | FP_eqc=0.70958 | FP_sc=0.70991 | Iso=0.71680 | FV(fr=0.05)=0.71562 | FV(fr=0)=0.71760 (<z>=6.000000)
+    KL4_phiK       (0.67240, Z=52.9650): FP_sp=0.70146 | FP_eqc=0.70414 | FP_sc=0.70450 | Iso=0.71213 | FV(fr=0.05)=0.71064 | FV(fr=0)=0.71277 (<z>=6.000000)
+    KL43_phiK      (0.68473, Z=60.1609): FP_sp=0.71059 | FP_eqc=0.71301 | FP_sc=0.71333 | Iso=0.71978 | FV(fr=0.05)=0.71878 | FV(fr=0)=0.72067 (<z>=6.000000)
+
+[6] Finite-Pressure 3D Franz-Parisi Glass EOS & Salsburg-Wood Tangent Verification (BMCSL)
+  phi_eq=0.594 -> phi_j=0.663788: Z_g(0)=23.0475==Z_eq, d_eff: 2.4231->2.9164 (<3), min(1/Z-tan)=2.16e-06>0, d2(1/Z) in [-0.212, +33.6], R_an: 0.5000->0.9676<1
+  phi_eq=0.643 -> phi_j=0.691076: Z_g(0)=34.7471==Z_eq, d_eff: 2.4172->2.9164 (<3), min(1/Z-tan)=1.39e-06>0, d2(1/Z) in [-0.249, +48.1], R_an: 0.5000->0.9676<1
+  phi_eq=0.680 -> phi_j=0.715186: Z_g(0)=49.0602==Z_eq, d_eff: 2.4137->2.9164 (<3), min(1/Z-tan)=9.72e-07>0, d2(1/Z) in [-0.284, +64.4], R_an: 0.5000->0.9676<1
+  Avoided-Kauzmann BMCSL FV(0) crossings: reaches phi_FCC at phi_eq=0.70559, reaches phi_AlB2+FCC at phi_eq=0.73636
+
+[7] Direct Pure-NumPy/SciPy 3D Verification (N = 64, exact P(D) ~ D^{-3}, alpha = 0.45)
+  phi_eq=0.450: Z_MC=8.84+/-0.32 (BMCSL=8.49) | phi_j(N=64)=0.64350+/-0.00228 | max|z_nr-z_Max|=0.0000 | fr=0.068
+    z(D) quartiles = [3.56, 5.04, 5.58, 7.94] (strictly increasing), fr(D) quartiles = [0.208, 0.021, 0.042, 0.0]
+  phi_eq=0.550: Z_MC=17.12+/-0.75 (BMCSL=16.52) | phi_j(N=64)=0.64645+/-0.00366 | max|z_nr-z_Max|=0.0000 | fr=0.073
+    z(D) quartiles = [3.85, 4.21, 5.9, 8.04] (strictly increasing), fr(D) quartiles = [0.167, 0.125, 0.0, 0.0]
+  Direct 3D verification completed in 11.34s.
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 12.28s
+==============================================================================
