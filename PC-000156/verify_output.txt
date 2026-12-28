@@ -1,0 +1,122 @@
+==============================================================================
+PILLAR 1: DEC 2026 CROSS-FIT RECONCILIATION, OCTANT-LOCKED CPC,
+          POST-JUNO JARLSKOG & COS(DELTA) PULL, AND BAYESIAN PRIOR AUDIT
+==============================================================================
+
+--- NuFIT 7.0 TBoff (Delta chi^2_IO-NO = 4.996) ---
+  NO: bf=206.5 deg | dchi2(0,90,180,270)=[4.995,11.803,0.342,3.565] (min at 180: s23=0.545)
+      LO bf=206.5 deg, dchi2_LO(180)=1.774 (1.33s) | UO bf=184.5 deg, dchi2_UO(180)=0.342 (0.58s) | slope=-340.3 deg/s23
+      Jmax=0.03362 1s[0.03314,0.03403](w=0.00089) 3s[0.03216,0.03487]
+      J_CP=-0.01580 1s[-0.02580,+0.00640] 3s[-0.03460,+0.02980] | P(sin d<0): flat=0.8055 (LO=0.9395, UO=0.6716), sin-flat=0.7756
+  IO: bf=287.0 deg | dchi2(0,90,180,270)=[14.269,50.314,18.540,0.446] (min at 180: s23=0.560)
+      LO bf=277.5 deg, dchi2_LO(180)=26.492 (5.15s) | UO bf=287.0 deg, dchi2_UO(180)=18.540 (4.31s) | slope=+120.5 deg/s23
+      Jmax=0.03346 1s[0.03305,0.03393](w=0.00088) 3s[0.03219,0.03477]
+      J_CP=-0.03280 1s[-0.03380,-0.02580] 3s[-0.03480,-0.00780] | P(sin d<0): flat=1.0000 (LO=1.0000, UO=0.9999), sin-flat=0.9999
+  Bayes BF(NO/IO): flat-d=23.53, flat-sin(d)=56.74 (ratio 2.41x), U(3)-Haar=23.53 (Haar/flat=1.00010)
+
+--- NuFIT 7.0 TByes (Delta chi^2_IO-NO = 14.229) ---
+  NO: bf=211.5 deg | dchi2(0,90,180,270)=[7.949,15.341,0.416,2.621] (min at 180: s23=0.545)
+      LO bf=211.5 deg, dchi2_LO(180)=2.343 (1.53s) | UO bf=189.0 deg, dchi2_UO(180)=0.416 (0.64s) | slope=-344.8 deg/s23
+      Jmax=0.03359 1s[0.03308,0.03400](w=0.00093) 3s[0.03212,0.03485]
+      J_CP=-0.01840 1s[-0.02860,+0.00440] 3s[-0.03460,+0.02640] | P(sin d<0): flat=0.8641 (LO=0.9650, UO=0.7586), sin-flat=0.8312
+  IO: bf=277.0 deg | dchi2(0,90,180,270)=[19.647,55.862,18.876,0.076] (min at 180: s23=0.555)
+      LO bf=272.5 deg, dchi2_LO(180)=25.949 (5.09s) | UO bf=277.0 deg, dchi2_UO(180)=18.876 (4.34s) | slope=+58.3 deg/s23
+      Jmax=0.03348 1s[0.03308,0.03394](w=0.00086) 3s[0.03222,0.03478]
+      J_CP=-0.03340 1s[-0.03400,-0.02960] 3s[-0.03480,-0.01420] | P(sin d<0): flat=1.0000 (LO=1.0000, UO=1.0000), sin-flat=1.0000
+  Bayes BF(NO/IO): flat-d=2501.39, flat-sin(d)=6735.02 (ratio 2.69x), U(3)-Haar=2501.71 (Haar/flat=1.00013)
+
+--- Bari 2026 ALL (Delta chi^2_IO-NO = 15.339) ---
+  NO: bf=213.0 deg | dchi2(0,90,180,270)=[10.477,19.131,1.890,2.658] (min at 180: s23=0.526)
+      LO bf=213.0 deg, dchi2_LO(180)=2.363 (1.54s) | UO bf=211.0 deg, dchi2_UO(180)=1.890 (1.37s) | slope=-262.9 deg/s23
+      Jmax=0.03348 1s[0.03307,0.03394](w=0.00087) 3s[0.03216,0.03480]
+      J_CP=-0.01900 1s[-0.02940,-0.00560] 3s[-0.03460,+0.02040] | P(sin d<0): flat=0.9328 (LO=0.9691, UO=0.9017), sin-flat=0.9087
+  IO: bf=273.0 deg | dchi2(0,90,180,270)=[21.483,53.996,18.957,0.013] (min at 180: s23=0.553)
+      LO bf=272.0 deg, dchi2_LO(180)=23.046 (4.80s) | UO bf=273.0 deg, dchi2_UO(180)=18.957 (4.35s) | slope=+18.1 deg/s23
+      Jmax=0.03341 1s[0.03298,0.03386](w=0.00088) 3s[0.03208,0.03474]
+      J_CP=-0.03340 1s[-0.03380,-0.03060] 3s[-0.03480,-0.01580] | P(sin d<0): flat=1.0000 (LO=1.0000, UO=1.0000), sin-flat=1.0000
+  Bayes BF(NO/IO): flat-d=3008.34, flat-sin(d)=7938.36 (ratio 2.64x), U(3)-Haar=3008.68 (Haar/flat=1.00011)
+
+--- Bari 2026 ALL-JUNO (Delta chi^2_IO-NO = 7.375) ---
+  NO: bf=213.5 deg | dchi2(0,90,180,270)=[10.173,19.192,1.927,2.777] (min at 180: s23=0.528)
+      LO bf=213.5 deg, dchi2_LO(180)=2.520 (1.59s) | UO bf=211.5 deg, dchi2_UO(180)=1.927 (1.39s) | slope=-257.3 deg/s23
+      Jmax=0.03373 1s[0.03322,0.03422](w=0.00100) 3s[0.03213,0.03523]
+      J_CP=-0.01880 1s[-0.02940,-0.00560] 3s[-0.03500,+0.02040] | P(sin d<0): flat=0.9332 (LO=0.9702, UO=0.9033), sin-flat=0.9093
+  IO: bf=268.5 deg | dchi2(0,90,180,270)=[23.411,54.973,17.987,0.001] (min at 180: s23=0.542)
+      LO bf=269.0 deg, dchi2_LO(180)=20.829 (4.56s) | UO bf=268.5 deg, dchi2_UO(180)=17.987 (4.24s) | slope=+7.4 deg/s23
+      Jmax=0.03376 1s[0.03329,0.03433](w=0.00104) 3s[0.03221,0.03538]
+      J_CP=-0.03380 1s[-0.03440,-0.03120] 3s[-0.03540,-0.01420] | P(sin d<0): flat=1.0000 (LO=1.0000, UO=1.0000), sin-flat=1.0000
+  Bayes BF(NO/IO): flat-d=52.07, flat-sin(d)=135.80 (ratio 2.61x), U(3)-Haar=52.08 (Haar/flat=1.00023)
+
+  Bari post-JUNO Jmax width shrinkage (NO): 1s 0.00100 -> 0.00087 (-12.7%), 3s 0.00310 -> 0.00264 (-14.9%)
+  Bari post-JUNO Jmax width shrinkage (IO): 1s 0.00104 -> 0.00088 (-15.1%), 3s 0.00316 -> 0.00266 (-15.8%)
+  Analytic Jmax error budget: pre-JUNO (e12=0.93%, e13=1.15%, tot=1.48%, th13 var share=60.4%)
+                              post-JUNO(e12=0.51%, e13=1.19%, tot=1.30%, th13 var share=84.4%)
+  Bari SolRea+JUNO+ACdis [dchi2(0)-dchi2(pi)]: NO=+0.397, IO=-2.045
+  Bari ALL vs ALL-JUNO shift in [dchi2(0)-dchi2(pi)]: NO=+0.341, IO=-2.898
+
+  Exact 3-flavor appearance ridge slope & FHC (LO 0.480, 211 deg) vs (UO 0.545, 180 deg) check:
+    T2K : 4:1 slope=-325.4 deg/s23 | FHC P: 0.0528 vs 0.0521 (-1.3%) | RHC Pb: 0.0326 vs 0.0437 (+34.1%)
+    NOvA: 4:1 slope=-433.0 deg/s23 | FHC P: 0.0524 vs 0.0527 (+0.6%) | RHC Pb: 0.0253 vs 0.0338 (+33.4%)
+PASS: All Pillar 1 assertions verified.
+
+==============================================================================
+PILLAR 2: NON-WILKS CYCLIC-S^1 COMPOSITE-NULL THEOREM & FELDMAN-COUSINS MC
+==============================================================================
+  kappa= 1.0: crits(1/2/3s)=[0.873, 2.744, 4.849] | P(T>=9)=6.9918e-07 (Z=4.962s)
+  kappa= 1.5: crits(1/2/3s)=[1.026, 3.608, 6.784] | P(T>=9)=2.3372e-04 (Z=3.679s)
+  kappa= 2.0: crits(1/2/3s)=[1.055, 4.029, 8.165] | P(T>=9)=1.4253e-03 (Z=3.189s)
+  kappa= 3.0: crits(1/2/3s)=[1.032, 4.126, 9.188] | P(T>=9)=2.9957e-03 (Z=2.968s)
+  kappa= 5.0: crits(1/2/3s)=[1.011, 4.043, 9.100] | P(T>=9)=2.8496e-03 (Z=2.984s)
+  kappa=10.0: crits(1/2/3s)=[1.003, 4.010, 9.023] | P(T>=9)=2.7339e-03 (Z=2.996s)
+  Asymptotic O(kappa^-2) check (t=9, kappa=20): exact=8.3648e-06, formula=8.3097e-06 (rel diff=0.66%)
+  FC Fixed-octant NO (kc=1.4, ks=2.6)  : crits=[0.988,2.669,3.955,8.592] | T=0.42->0.65s, T=1.90->1.39s
+  FC Fixed-octant IO (kc=1.4, ks=3.3)  : crits=[0.987,2.689,3.981,8.952] | T=0.42->0.65s, T=1.90->1.39s
+  FC Octant-switch NO (ds=1.0, pen=0.2): crits=[0.585,1.930,3.056,7.550] | T=0.42->0.80s, T=1.90->1.63s
+  FC Future HK+DUNE (kc=4.0, ks=12.0)  : crits=[0.995,2.715,4.021,8.982] | T=0.42->0.65s, T=1.90->1.38s
+PASS: All Pillar 2 assertions verified.
+
+==============================================================================
+PILLAR 3: EXACT (u,lambda) PARITY, 3-BASE CUBIC ELIMINATOR, PREM/CRUST1.0,
+          AFFINE-ELLIPSE CLONES, AND MATTER-DENSITY CEILING (drho/rho)_crit
+==============================================================================
+  Exact 1st-harmonic identity verified vs full 3x3 expm(-iHL) to < 1e-14.
+  2-base (HK,DUNE) w=[ 1.26106 -0.26106], ||w||_2=1.2878
+  3-base cubic (HK,NOvA,DUNE) w=[ 1.67758 -0.87123  0.19365], ||w||_2=1.9002
+  3-base quad  (HK,NOvA,DUNE) w=[ 1.89184 -1.3194   0.42756], ||w||_2=2.3458
+    u= 300: 2b(0)=+5.261e-05, 3b(0)=+3.152e-07 (166.9x) | 2b(pi)=+4.582e-05, 3b(pi)=+2.725e-07 | amp_err 2b=+0.82%, 3bq=+0.015%
+    u= 500: 2b(0)=+1.162e-04, 3b(0)=+5.886e-07 (197.5x) | 2b(pi)=+1.158e-04, 3b(pi)=+5.832e-07 | amp_err 2b=+0.72%, 3bq=+0.012%
+    u= 600: 2b(0)=+9.961e-05, 3b(0)=+3.523e-07 (282.8x) | 2b(pi)=+1.197e-04, 3b(pi)=+4.707e-07 | amp_err 2b=+0.63%, 3bq=+0.008%
+    u=1000: 2b(0)=-3.155e-04, 3b(0)=-2.425e-06 (130.1x) | 2b(pi)=-1.867e-04, 3b(pi)=-1.714e-06 | amp_err 2b=-15.50%, 3bq=+0.195%
+    u=1200: 2b(0)=-2.960e-04, 3b(0)=-1.546e-06 (191.5x) | 2b(pi)=-2.230e-04, 3b(pi)=-1.228e-06 | amp_err 2b=+2.35%, 3bq=+0.062%
+    u=1500: 2b(0)=+1.509e-04, 3b(0)=+2.230e-06 ( 67.7x) | 2b(pi)=+1.547e-04, 3b(pi)=+2.237e-06 | amp_err 2b=+1.49%, 3bq=+0.036%
+  DUNE 1300 km (z_max=33.24 km): PREM rho_bar=3.0678, CRUST1.0 rho_bar=2.8700
+    DUNE 1st max (2.60 GeV): CRUST-const=+1.41 deg | PREM-const=+4.79 deg | PREM-CRUST=+9.60 deg | 5%asym(0,pi)=[-1.53e-05,+1.50e-05]
+    DUNE 2nd max (0.85 GeV): CRUST-const=-0.64 deg | PREM-const=-2.80 deg | PREM-CRUST=-1.65 deg | 5%asym(0,pi)=[+1.79e-04,-1.78e-04]
+  Exact matter-density ceilings (drho/rho)_crit at |sin d|=1 and at Dec 2026 NO BF 211 deg:
+    T2K/HK (1st)       (u= 491.7): (drho/rho)_100%= 338.1%, _211deg= 174.2%, Area_NO=4.079e-05
+    ESSnuSB-360 (2nd)  (u=1500.0): (drho/rho)_100%=2185.9%, _211deg=1125.8%, Area_NO=4.300e-04
+    ESSnuSB-540 (2nd)  (u=1500.0): (drho/rho)_100%=1488.7%, _211deg= 766.8%, Area_NO=4.235e-04
+    NOvA (1st)         (u= 426.3): (drho/rho)_100%= 123.7%, _211deg=  63.7%, Area_NO=1.573e-04
+    DUNE (1st max)     (u= 500.0): (drho/rho)_100%=  72.1%, _211deg=  37.1%, Area_NO=1.418e-05
+    DUNE (2nd max)     (u=1529.4): (drho/rho)_100%= 513.5%, _211deg= 264.5%, Area_NO=3.437e-04
+  NOvA matter-CP clone: (NO,0.545,90)->(P=0.0444,Pb=0.0450,A=-0.0069) vs (IO,0.548,270)->(P=0.0452,Pb=0.0443,A=+0.0099)
+    NO-IO ellipse min dist at T2K (295 km, 0.60 GeV)  : fixed-s23=0.0000 | free-s23_IO[0.43,0.59]=0.0000 (s23_IO=0.482, d_NO=204, d_IO=274 deg)
+    NO-IO ellipse min dist at NOvA (810 km, 1.90 GeV) : fixed-s23=0.0000 | free-s23_IO[0.43,0.59]=0.0000 (s23_IO=0.465, d_NO=140, d_IO=274 deg)
+    NO-IO ellipse min dist at DUNE (1300 km, 2.60 GeV): fixed-s23=0.0155 | free-s23_IO[0.43,0.59]=0.0144 (s23_IO=0.438, d_NO=90, d_IO=270 deg)
+PASS: All Pillar 3 assertions verified.
+
+==============================================================================
+PILLAR 4: POST-JUNO-207d MULTI-BASELINE UNCONDITIONAL CPV DISCOVERY MAP
+==============================================================================
+  T2K+NOvA (unk MO)          | f3=  0.0%, f5=  0.0% |  90.0:1.89s 194.0:0.52s 207.0:0.91s 211.0:1.02s 213.5:1.09s 270.0:2.12s
+  HK alone (unk MO)          | f3= 56.2%, f5= 34.9% |  90.0:5.21s 194.0:1.96s 207.0:3.67s 211.0:4.16s 213.5:4.46s 270.0:8.78s
+  HK+JUNO (known MO)         | f3= 76.7%, f5= 59.7% |  90.0:9.42s 194.0:1.96s 207.0:3.67s 211.0:4.16s 213.5:4.46s 270.0:8.78s
+  DUNE alone (unk MO, 3%)    | f3= 80.1%, f5= 66.2% |  90.0:10.15s 194.0:2.30s 207.0:4.18s 211.0:4.70s 213.5:5.02s 270.0:9.09s
+  DUNE alone (unk MO, 0%)    | f3= 80.8%, f5= 67.1% |  90.0:10.19s 194.0:2.37s 207.0:4.30s 211.0:4.84s 213.5:5.16s 270.0:9.21s
+  DUNE alone (unk MO, 10%)   | f3= 78.1%, f5= 61.8% |  90.0:10.00s 194.0:2.02s 207.0:3.70s 211.0:4.18s 213.5:4.46s 270.0:8.66s
+  ESSnuSB-360 (known MO)     | f3= 82.8%, f5= 70.7% |  90.0:11.53s 194.0:2.86s 207.0:5.32s 211.0:6.02s 213.5:6.45s 270.0:11.80s
+  HK+DUNE (unk MO, 3%)       | f3= 85.3%, f5= 74.7% |  90.0:13.67s 194.0:3.02s 207.0:5.56s 211.0:6.27s 213.5:6.70s 270.0:12.45s
+  HK+DUNE+ESSnuSB (known)    | f3= 88.9%, f5= 81.4% |  90.0:17.61s 194.0:4.19s 207.0:7.74s 211.0:8.75s 213.5:9.35s 270.0:16.93s
+PASS: All Pillar 4 assertions verified.
+
+ALL VERIFICATION CHECKS PASSED (exit 0) in 34.1 s.

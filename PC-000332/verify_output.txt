@@ -1,0 +1,142 @@
+====================================================================================================
+SUITE 1: ANALYTICAL IDENTITIES, WISHART/JOHN OPACITIES, RAY-TRACER & MAXWELL CHECK
+====================================================================================================
+  [1A] Wishart (1979) H- sigma_pd (7 wavelengths, 200-1200 nm): max rel err = 0.447%
+  [1B] John (1988) Table 1 H- (bf + ff, 5040 & 10080 K, 0.2-1.8 um): max rel err = 0.454%
+  [1C] Exact Saha-Kirchhoff balance: H-=0.0e+00, O-=1.1e-16, OH-=1.1e-16, charge=5.5e-11
+  [1D] Ray-tracer vs Brenner RMP 2002 Eq. (68) (tau=1e-4..30): max rel err = 8.08e-05, split err = 1.11e-16
+  [1E] Maxwell identity (species_b): rel err = 0.233%
+  [1E] Maxwell identity (mean_b   ): rel err = 0.249%
+  [1F] Ar I 763.51 nm Lorentzian FWHM = 0.956 nm (Flannigan PRL06: 0.94 nm); Kirchhoff ArI=0.9980, ArII=1.0040
+
+====================================================================================================
+SUITE 2: STOREY-SZERI BENCHMARK & VERIFIED <1% SPATIAL / TEMPORAL / ANGULAR CONVERGENCE
+====================================================================================================
+  Storey-Szeri Case I  (pure Ar)  : Rmax=25.33 Rmin=0.886 um Tcore= 15971 K
+  Storey-Szeri Case II (vap,nch)  : Rmax=28.79 Rmin=0.733 um Tcore= 11943 K Xv=15.5% (SS00: 28.8, 0.73, 14%)
+  Storey-Szeri Case III(vap+chem) : Rmax=28.79 Rmin=0.696 um Tcore=  7782 K (SS00: ~7000 K; Yuan05: 7500-7900 K)
+  Spatial N=16 | Tcore=9532.72 K Rmin=0.6167 um | Nphot=5.0219e+02 FWHM=85.13 ps | H-=62.0% O-=18.7%
+  Spatial N=20 | Tcore=9541.10 K Rmin=0.6168 um | Nphot=4.9047e+02 FWHM=85.42 ps | H-=62.1% O-=18.7%
+  Spatial N=48 | Tcore=9562.43 K Rmin=0.6169 um | Nphot=4.6595e+02 FWHM=86.49 ps | H-=62.2% O-=18.6%
+  Spatial N=64 | Tcore=9566.69 K Rmin=0.6169 um | Nphot=4.6381e+02 FWHM=86.54 ps | H-=62.2% O-=18.6%
+  -> Shell convergence N=48->64: |dN|=0.46% (<1%!), |dT|=0.045% (N=20 vs 64: |dT|=0.27%)
+  -> Temporal rtol=1e-7->1e-8: |dN|=0.0003% | 2-stage vs full-cycle: 0.50% | n_rays 32->64: 0.0168% | Nlam 49->121: 0.0477%  [t=7.7s]
+
+====================================================================================================
+SUITE 3: WATER SBSL (R0=4.5 um, Pa=1.35 atm, 26.5 kHz, N=20, ION-ENTHALPY EOS)
+         Channel dominance across He/Ar/Xe, 293/278 K, chemistry EOS & sensitivity matrix
+====================================================================================================
+  He 293.15K species_b | Xv= 8.3% T= 20312K | Nph=4.53e+04 (1.28x noNeg) FWHM= 39.3ps tau300=1.30e-01 | ffi= 4.7% ff0=28.8% fbi=37.7% H-=21.0% O-= 7.7% OH-= 0.0% [att=28.7%]
+  He 293.15K mean_b    | Xv= 8.3% T= 21933K | Nph=7.30e+04 (1.08x noNeg) FWHM= 41.7ps tau300=1.16e-01 | ffi= 8.1% ff0=46.7% fbi=34.4% H-= 7.5% O-= 3.2% OH-= 0.0% [att=10.7%]
+  He 278.15K species_b | Xv= 2.9% T= 25578K | Nph=1.50e+05 (1.07x noNeg) FWHM= 60.8ps tau300=1.28e-01 | ffi= 8.3% ff0=41.3% fbi=40.8% H-= 7.0% O-= 2.6% OH-= 0.0% [att= 9.6%]
+  Ar 293.15K species_b | Xv=28.8% T=  9541K | Nph=4.90e+02 (2.97x noNeg) FWHM= 85.4ps tau300=4.71e-03 | ffi= 0.1% ff0=16.4% fbi= 2.7% H-=62.1% O-=18.7% OH-= 0.0% [att=80.8%]
+  Ar 293.15K none      | Xv=28.8% T= 11311K | Nph=1.76e+03 (1.80x noNeg) FWHM= 46.0ps tau300=1.49e-02 | ffi= 0.7% ff0=31.3% fbi= 9.7% H-=40.3% O-=18.2% OH-= 0.0% [att=58.4%]
+  Ar 293.15K mean_b    | Xv=28.8% T= 14043K | Nph=2.00e+04 (1.06x noNeg) FWHM= 46.7ps tau300=5.65e-02 | ffi= 4.3% ff0=53.6% fbi=33.9% H-= 5.6% O-= 2.6% OH-= 0.0% [att= 8.2%]
+  Ar 278.15K species_b | Xv= 9.6% T= 19216K | Nph=6.49e+05 (1.16x noNeg) FWHM=103.4ps tau300=5.23e-01 | ffi=10.6% ff0=21.6% fbi=47.8% H-=14.3% O-= 5.7% OH-= 0.0% [att=20.0%]
+  Ar 278.15K mean_b    | Xv= 9.6% T= 19656K | Nph=8.74e+05 (1.09x noNeg) FWHM=112.2ps tau300=4.92e-01 | ffi=12.8% ff0=25.6% fbi=49.8% H-= 8.2% O-= 3.6% OH-= 0.0% [att=11.8%]
+  Xe 293.15K species_b | Xv=41.6% T=  7359K | Nph=1.75e+02 (2.07x noNeg) FWHM=136.9ps tau300=1.75e-03 | ffi= 0.1% ff0=25.6% fbi= 4.1% H-=54.7% O-=15.5% OH-= 0.0% [att=70.2%]
+  Xe 293.15K mean_b    | Xv=41.6% T= 10619K | Nph=5.94e+03 (1.01x noNeg) FWHM= 50.4ps tau300=2.57e-02 | ffi= 1.7% ff0=59.5% fbi=36.6% H-= 1.5% O-= 0.7% OH-= 0.0% [att= 2.2%]
+  Xe 278.15K species_b | Xv=13.9% T= 15338K | Nph=7.45e+05 (1.16x noNeg) FWHM=126.2ps tau300=6.43e-01 | ffi= 8.2% ff0=18.8% fbi=51.3% H-=15.4% O-= 6.3% OH-= 0.0% [att=21.8%]
+
+  --- Sensitivity Matrix: Ar 293.15 K (species_b, Tcore=9541 K) ---
+    Baseline (SP, 1x H-/O-)    | Nph=4.905e+02 dI=0.41eV | ffi= 0.1% ff0=16.4% fbi= 2.7% H-=62.1% O-=18.7% OH-= 0.0% | att=80.8% lead=fb_Hm
+    No H-/O- (#10096 limit)    | Nph=1.653e+02 dI=0.37eV | ffi= 0.3% ff0=91.9% fbi= 7.8% H-= 0.0% O-= 0.0% OH-= 0.0% | att= 0.0% lead=ff_neut
+    0.5x H- & 0.5x O-          | Nph=2.926e+02 dI=0.41eV | ffi= 0.2% ff0=27.5% fbi= 4.6% H-=52.1% O-=15.7% OH-= 0.0% | att=67.7% lead=fb_Hm
+    2.0x H- & 2.0x O-          | Nph=8.855e+02 dI=0.41eV | ffi= 0.1% ff0= 9.1% fbi= 1.5% H-=68.7% O-=20.7% OH-= 0.0% | att=89.4% lead=fb_Hm
+    O- -35% / +35% (low)       | Nph=4.584e+02 dI=0.41eV | ffi= 0.1% ff0=17.6% fbi= 2.9% H-=66.4% O-=13.0% OH-= 0.0% | att=79.4% lead=fb_Hm
+    O- -35% / +35% (high)      | Nph=5.225e+02 dI=0.41eV | ffi= 0.1% ff0=15.4% fbi= 2.5% H-=58.3% O-=23.7% OH-= 0.0% | att=81.9% lead=fb_Hm
+    + OH- (1.83 eV)            | Nph=5.022e+02 dI=0.42eV | ffi= 0.1% ff0=13.3% fbi= 2.7% H-=50.4% O-=15.1% OH-=18.4% | att=83.9% lead=fb_Hm
+    IPL = none                 | Nph=4.047e+02 dI=0.00eV | ffi= 0.1% ff0=16.6% fbi= 2.2% H-=62.3% O-=18.8% OH-= 0.0% | att=81.1% lead=fb_Hm
+    IPL = DH                   | Nph=5.285e+02 dI=0.61eV | ffi= 0.1% ff0=16.3% fbi= 3.0% H-=61.9% O-=18.6% OH-= 0.0% | att=80.6% lead=fb_Hm
+    IPL = EK                   | Nph=5.168e+02 dI=0.48eV | ffi= 0.1% ff0=16.4% fbi= 2.9% H-=62.0% O-=18.6% OH-= 0.0% | att=80.7% lead=fb_Hm
+    Heavy-ion g_ff=2.5 (HF02)  | Nph=4.906e+02 dI=0.41eV | ffi= 0.1% ff0=16.4% fbi= 2.7% H-=62.1% O-=18.7% OH-= 0.0% | att=80.7% lead=fb_Hm
+    Hydrogenic fb (xi=1)       | Nph=4.892e+02 dI=0.41eV | ffi= 0.1% ff0=16.5% fbi= 2.5% H-=62.2% O-=18.7% OH-= 0.0% | att=81.0% lead=fb_Hm
+
+  --- Sensitivity Matrix: Ar 278.15 K (species_b, Tcore=19216 K) ---
+    Baseline (SP, 1x H-/O-)    | Nph=6.491e+05 dI=2.58eV | ffi=10.6% ff0=21.6% fbi=47.8% H-=14.3% O-= 5.7% OH-= 0.0% | att=20.0% lead=fb_ion
+    No H-/O- (#10096 limit)    | Nph=5.578e+05 dI=2.57eV | ffi=12.7% ff0=30.0% fbi=57.3% H-= 0.0% O-= 0.0% OH-= 0.0% | att= 0.0% lead=fb_ion
+    0.5x H- & 0.5x O-          | Nph=5.950e+05 dI=2.58eV | ffi=11.8% ff0=24.0% fbi=53.1% H-= 7.9% O-= 3.2% OH-= 0.0% | att=11.1% lead=fb_ion
+    2.0x H- & 2.0x O-          | Nph=7.523e+05 dI=2.58eV | ffi= 8.8% ff0=18.0% fbi=39.7% H-=24.0% O-= 9.5% OH-= 0.0% | att=33.5% lead=fb_ion
+    O- -35% / +35% (low)       | Nph=6.379e+05 dI=2.58eV | ffi=10.8% ff0=22.1% fbi=48.7% H-=14.6% O-= 3.8% OH-= 0.0% | att=18.4% lead=fb_ion
+    O- -35% / +35% (high)      | Nph=6.602e+05 dI=2.58eV | ffi=10.4% ff0=21.2% fbi=46.8% H-=14.1% O-= 7.5% OH-= 0.0% | att=21.6% lead=fb_ion
+    + OH- (1.83 eV)            | Nph=6.499e+05 dI=2.58eV | ffi=10.6% ff0=21.5% fbi=47.7% H-=14.3% O-= 5.7% OH-= 0.3% | att=20.2% lead=fb_ion
+    IPL = none                 | Nph=3.453e+05 dI=0.00eV | ffi= 6.7% ff0=26.3% fbi=44.0% H-=16.7% O-= 6.3% OH-= 0.0% | att=23.0% lead=fb_ion
+    IPL = DH                   | Nph=1.331e+06 dI=6.00eV | ffi=27.8% ff0=18.1% fbi=34.4% H-=13.7% O-= 5.9% OH-= 0.0% | att=19.6% lead=fb_ion
+    IPL = EK                   | Nph=6.365e+05 dI=2.38eV | ffi=10.1% ff0=21.6% fbi=48.4% H-=14.3% O-= 5.7% OH-= 0.0% | att=20.0% lead=fb_ion
+    Heavy-ion g_ff=2.5 (HF02)  | Nph=6.917e+05 dI=2.58eV | ffi=18.8% ff0=19.6% fbi=43.2% H-=13.2% O-= 5.3% OH-= 0.0% | att=18.5% lead=fb_ion
+    Hydrogenic fb (xi=1)       | Nph=5.892e+05 dI=2.58eV | ffi=12.3% ff0=24.7% fbi=40.4% H-=16.2% O-= 6.4% OH-= 0.0% | att=22.6% lead=fb_ion
+
+  --- Sensitivity Matrix: He 293.15 K (species_b, Tcore=20312 K) ---
+    Baseline (SP, 1x H-/O-)    | Nph=4.526e+04 dI=1.72eV | ffi= 4.7% ff0=28.8% fbi=37.7% H-=21.0% O-= 7.7% OH-= 0.0% | att=28.7% lead=fb_ion
+    No H-/O- (#10096 limit)    | Nph=3.538e+04 dI=1.72eV | ffi= 6.1% ff0=44.8% fbi=49.1% H-= 0.0% O-= 0.0% OH-= 0.0% | att= 0.0% lead=fb_ion
+    0.5x H- & 0.5x O-          | Nph=3.903e+04 dI=1.72eV | ffi= 5.5% ff0=33.7% fbi=44.1% H-=12.2% O-= 4.5% OH-= 0.0% | att=16.8% lead=fb_ion
+    2.0x H- & 2.0x O-          | Nph=5.752e+04 dI=1.72eV | ffi= 3.6% ff0=22.4% fbi=29.2% H-=32.7% O-=12.1% OH-= 0.0% | att=44.7% lead=fb_Hm
+    O- -35% / +35% (low)       | Nph=4.408e+04 dI=1.72eV | ffi= 4.8% ff0=29.6% fbi=38.8% H-=21.6% O-= 5.2% OH-= 0.0% | att=26.8% lead=fb_ion
+    O- -35% / +35% (high)      | Nph=4.644e+04 dI=1.72eV | ffi= 4.5% ff0=28.1% fbi=36.7% H-=20.4% O-=10.2% OH-= 0.0% | att=30.6% lead=fb_ion
+    + OH- (1.83 eV)            | Nph=4.533e+04 dI=1.72eV | ffi= 4.7% ff0=28.7% fbi=37.7% H-=20.8% O-= 7.7% OH-= 0.4% | att=29.0% lead=fb_ion
+    IPL = none                 | Nph=2.311e+04 dI=0.00eV | ffi= 4.0% ff0=38.8% fbi=18.1% H-=28.7% O-=10.5% OH-= 0.0% | att=39.2% lead=ff_neut
+    IPL = DH                   | Nph=8.513e+04 dI=3.91eV | ffi= 5.7% ff0=21.3% fbi=51.9% H-=15.3% O-= 5.8% OH-= 0.0% | att=21.1% lead=fb_ion
+    IPL = EK                   | Nph=4.535e+04 dI=1.70eV | ffi= 4.7% ff0=28.9% fbi=37.5% H-=21.1% O-= 7.8% OH-= 0.0% | att=28.9% lead=fb_ion
+    Heavy-ion g_ff=2.5 (HF02)  | Nph=4.526e+04 dI=1.72eV | ffi= 4.7% ff0=28.8% fbi=37.7% H-=21.0% O-= 7.7% OH-= 0.0% | att=28.7% lead=fb_ion
+    Hydrogenic fb (xi=1)       | Nph=4.526e+04 dI=1.72eV | ffi= 4.7% ff0=28.8% fbi=37.7% H-=21.0% O-= 7.7% OH-= 0.0% | att=28.7% lead=fb_ion
+
+  --- Sensitivity Matrix: Xe 293.15 K (species_b, Tcore=7359 K) ---
+    Baseline (SP, 1x H-/O-)    | Nph=1.752e+02 dI=0.27eV | ffi= 0.1% ff0=25.6% fbi= 4.1% H-=54.7% O-=15.5% OH-= 0.0% | att=70.2% lead=fb_Hm
+    No H-/O- (#10096 limit)    | Nph=8.462e+01 dI=0.24eV | ffi= 0.1% ff0=91.5% fbi= 8.4% H-= 0.0% O-= 0.0% OH-= 0.0% | att= 0.0% lead=ff_neut
+    0.5x H- & 0.5x O-          | Nph=1.138e+02 dI=0.27eV | ffi= 0.1% ff0=39.5% fbi= 6.4% H-=42.1% O-=11.9% OH-= 0.0% | att=54.0% lead=fb_Hm
+    2.0x H- & 2.0x O-          | Nph=2.980e+02 dI=0.27eV | ffi= 0.0% ff0=15.1% fbi= 2.4% H-=64.2% O-=18.2% OH-= 0.0% | att=82.5% lead=fb_Hm
+    O- -35% / +35% (low)       | Nph=1.657e+02 dI=0.27eV | ffi= 0.1% ff0=27.1% fbi= 4.4% H-=57.8% O-=10.7% OH-= 0.0% | att=68.5% lead=fb_Hm
+    O- -35% / +35% (high)      | Nph=1.847e+02 dI=0.27eV | ffi= 0.1% ff0=24.3% fbi= 3.9% H-=51.8% O-=19.9% OH-= 0.0% | att=71.7% lead=fb_Hm
+    + OH- (1.83 eV)            | Nph=1.824e+02 dI=0.29eV | ffi= 0.1% ff0=16.7% fbi= 4.1% H-=36.0% O-=10.2% OH-=33.0% | att=79.1% lead=fb_Hm
+    IPL = none                 | Nph=1.481e+02 dI=0.00eV | ffi= 0.1% ff0=25.9% fbi= 3.6% H-=54.8% O-=15.6% OH-= 0.0% | att=70.4% lead=fb_Hm
+    IPL = DH                   | Nph=1.852e+02 dI=0.37eV | ffi= 0.1% ff0=25.5% fbi= 4.3% H-=54.6% O-=15.5% OH-= 0.0% | att=70.1% lead=fb_Hm
+    IPL = EK                   | Nph=1.852e+02 dI=0.37eV | ffi= 0.1% ff0=25.5% fbi= 4.3% H-=54.6% O-=15.5% OH-= 0.0% | att=70.1% lead=fb_Hm
+    Heavy-ion g_ff=2.5 (HF02)  | Nph=1.753e+02 dI=0.27eV | ffi= 0.1% ff0=25.6% fbi= 4.1% H-=54.6% O-=15.5% OH-= 0.0% | att=70.1% lead=fb_Hm
+    Hydrogenic fb (xi=1)       | Nph=1.718e+02 dI=0.27eV | ffi= 0.1% ff0=26.2% fbi= 2.2% H-=55.8% O-=15.8% OH-= 0.0% | att=71.6% lead=fb_Hm
+
+  Finite-rate 8-reaction kinetics check at warm Ar peak (T=9541 K):
+    EQ(ideal-conc): H=0.7726 O=0.4158 OH=0.3538 H2O=0.1300
+    FINITE-RATE   : H=0.7720 O=0.4154 OH=0.3539 H2O=0.1301 (max |df|=5.46e-04)
+  [Suite 3 elapsed: 15.1s]
+
+====================================================================================================
+SUITE 4: FIVE MATCHED NIST-CALIBRATED WATER SBSL EXPERIMENTS (N=20, ION-ENTHALPY EOS)
+====================================================================================================
+  Didenko02 [species_b] 22C: Rmax=28.9 T= 11982K Nph=4.10e+02 (meas 8.1e3, 0.05x) FWHM=30.7ps (UV=30.3/R=32.9) | ffi= 0.6% ff0=15.0% fbi=10.0% H-=55.7% O-=18.8% OH-= 0.0%
+  Didenko02 [species_b]  3C: Rmax=30.5 T= 20178K Nph=5.00e+05 (meas 7.5e4, 6.67x) FWHM=110.2ps (UV=106.7/R=122.4) | 3C/22C=1220.5x (meas 9.3x)
+  Didenko02 [mean_b   ] 22C: Rmax=28.9 T= 16559K Nph=1.37e+04 (meas 8.1e3, 1.69x) FWHM=27.2ps (UV=27.6/R=27.1) | ffi= 8.1% ff0=41.7% fbi=45.3% H-= 3.3% O-= 1.6% OH-= 0.0%
+  Didenko02 [mean_b   ]  3C: Rmax=30.5 T= 20273K Nph=5.51e+05 (meas 7.5e4, 7.34x) FWHM=113.3ps (UV=109.7/R=124.0) | 3C/22C=40.1x (meas 9.3x)
+  Vazquez01 Xe Pa=1.35atm | Rc=0.899um Xv=30.3% T=  7038K | Nph=1.37e+02 S200=4.10e-04 S400=3.86e-03pW/nm FWHM=184.6ps (UV=176.3/R=190.3) tau400=8.46e-04
+  Vazquez01 Xe Pa=1.45atm | Rc=0.896um Xv=41.9% T=  6965K | Nph=1.22e+02 S200=3.18e-04 S400=3.34e-03pW/nm FWHM=138.7ps (UV=133.2/R=142.1) tau400=1.02e-03
+  Vazquez01 He Pa=1.50atm | Rc=0.526um Xv= 9.9% T= 18285K | Nph=2.12e+04 S200=1.13e+00 S400=9.55e-01pW/nm FWHM= 37.8ps (UV=38.4/R=31.4) tau400=1.45e-01
+  Vazquez01 He Pa=1.60atm | Rc=0.520um Xv=12.6% T= 19212K | Nph=3.70e+04 S200=2.07e+00 S400=1.62e+00pW/nm FWHM= 28.5ps (UV=29.2/R=28.0) tau400=2.97e-01
+  Hopkins05 1C 4torr Xe | Rmax/R0=9.56 (meas 9.3) Rc=0.966um T= 15848K | S300=118.9 (meas ~150) S500=74.6 (meas ~70) pW/nm FWHM=131.5ps tau300=1.36 | ffi= 8.2% ff0=18.0% fbi=46.1% H-=19.6% O-= 8.1% OH-= 0.0%
+  [Suite 4 elapsed: 20.0s]
+
+====================================================================================================
+SUITE 5: 85 wt% H2SO4 — 1D COMPRESSIBLE NS + SAHA EOS, NIST Ar I/II, LTE vs NON-LTE Ar+ BOUNDS
+====================================================================================================
+  CNS 1.35 bar (R0=13, N=40)     | Rmax=46.6 Rc=3.22um T= 10027K Pc= 1362bar nAr=9.33e+20 M=0.28 E=6.5e-08 | Nph=1.04e+04 FWHM= 5.1ns | C_NIR=157.23 w763=1.00nm C_vArI=1.171 C_ArII=1.83e-05 S450=1.28e-01pW tau300=6.35e-05
+  CNS Mie DIM 1.40 bar (N=48)    | Rmax=49.4 Rc=3.02um T= 12191K Pc= 2087bar nAr=1.16e+21 M=0.33 E=8.3e-08 | Nph=2.63e+05 FWHM= 4.4ns | C_NIR= 55.51 w763=2.46nm C_vArI=0.331 C_ArII=9.87e-05 S450=4.11e+00pW tau300=1.02e-03
+  CNS Mie DIM 1.40 bar (N=64)    | Rmax=49.4 Rc=3.02um T= 12177K Pc= 2083bar nAr=1.16e+21 M=0.34 E=8.7e-08 | Nph=2.64e+05 FWHM= 4.6ns | C_NIR= 55.39 w763=2.47nm C_vArI=0.330 C_ArII=9.87e-05 S450=4.13e+00pW tau300=1.01e-03
+  CNS 1.50 bar (R0=13, N=40)     | Rmax=55.0 Rc=2.71um T= 15735K Pc= 4305bar nAr=1.75e+21 M=0.41 E=4.2e-08 | Nph=1.33e+07 FWHM= 3.5ns | C_NIR=  5.52 w763=15.00nm C_vArI=0.034 C_ArII=2.79e-04 S450=2.81e+02pW tau300=2.51e-02
+  CNS Mie HIGH 1.70 bar (R0=17)  | Rmax=73.1 Rc=3.36um T= 18227K Pc= 6687bar nAr=2.21e+21 M=0.46 E=4.9e-08 | Nph=3.04e+08 FWHM= 4.5ns | C_NIR=  1.45 w763=15.00nm C_vArI=0.008 C_ArII=5.22e-04 S450=7.68e+03pW tau300=1.60e-01
+  CNS Raw HYD 2.20 bar (R0=13)   | Rmax=92.0 Rc=1.78um T= 27843K Pc=99528bar nAr=8.71e+21 M=0.95 E=2.9e-07 | Nph=7.34e+08 FWHM= 2.1ns | C_NIR=  0.33 w763=15.00nm C_vArI=-0.015 C_ArII=4.00e-04 S450=1.81e+04pW tau300=4.99e+00
+  Hopkins05 H2SO4 4 torr Xe (R0=5.5, 1.65atm)    | Rc=1.13um T= 35142K Nph=2.00e+08 FWHM=1.45ns tau300=2.297
+  Hopkins05 H2SO4 50 torr Xe (R0=15.5, 1.55atm)  | Rc=4.64um T= 13822K Nph=1.58e+08 FWHM=9.15ns tau300=0.056
+
+  --- LTE Two-Zone Isobaric Core-Shell Bound (T_shell=9500 K, n_Ar=1e21 cm^-3, Rc=3.1 um) ---
+    f_R=0.05 T_core= 25000K (vol=0.0125%) | C_NIR= 51.05 C_vArI=0.219 C_ArII=0.0298 I300/I500=1.48
+    f_R=0.05 T_core= 32000K (vol=0.0125%) | C_NIR= 49.77 C_vArI=0.206 C_ArII=0.2152 I300/I500=1.73
+    f_R=0.06 T_core= 32000K (vol=0.0216%) | C_NIR= 18.76 C_vArI=0.070 C_ArII=0.2526 I300/I500=1.81
+    f_R=0.10 T_core= 32000K (vol=0.1000%) | C_NIR=  8.24 C_vArI=0.031 C_ArII=0.2617 I300/I500=1.84
+    f_R=0.20 T_core= 32000K (vol=0.8000%) | C_NIR=  0.92 C_vArI=0.005 C_ArII=0.2665 I300/I500=1.86
+    f_R=0.35 T_core= 32000K (vol=4.2875%) | C_NIR=  0.27 C_vArI=0.003 C_ArII=0.2624 I300/I500=1.88
+
+  --- Non-LTE Electron Excitation Root on Converged 1.40 bar CNS (N=64) ---
+    Exact non-LTE root for C_ArII = 0.200: T_exc*(Ar II) = 17159 K (kT = 1.48 eV)
+    Equivalent suprathermal tail fraction: f_hot(5 eV) = 8.42e-05, f_hot(4 eV) = 2.25e-04
+
+====================================================================================================
+ALL PC-000332 VERIFICATION ASSERTIONS PASSED! Total runtime: 30.57 s (< 300 s limit)
+====================================================================================================

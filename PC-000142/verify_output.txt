@@ -1,0 +1,58 @@
+========================================================================
+CHECK 1: Yang-Mills A4 constants, continuous-mass GFF 2-pt mimic,
+         and complete-monotonicity connected 3-point flux bound
+========================================================================
+  SU(2) (dim=  3): C_YM = 0.0923938403,  4*C_YM (3-pt flux LB) = 0.3695753612
+  SU(3) (dim=  8): C_YM = 0.2463835741,  4*C_YM (3-pt flux LB) = 0.9855342964
+  SU(4) (dim= 15): C_YM = 0.4619692015,  4*C_YM (3-pt flux LB) = 1.8478768058
+  SU(5) (dim= 24): C_YM = 0.7391507223,  4*C_YM (3-pt flux LB) = 2.9566028893
+  G_2   (dim= 14): C_YM = 0.4311712547,  4*C_YM (3-pt flux LB) = 1.7246850188
+  E_8   (dim=248): C_YM = 7.6378907975,  4*C_YM (3-pt flux LB) = 30.5515631899
+  Exact integrals: int u^6 K_1(u) du = 384.000000 (384), int u^7 K_2(u) du = 3072.000000 (3072 = 8*384)
+  Continuous-mass GFF mimic for SU(3) (C_YM = 0.24638357, A = 1/(2 pi^2) = 0.05066059):
+    log(1/r)=  10.0: r^8 (log 1/r)^2 G(r) = 0.17814014 (target 0.24638357),  -r G'(r)/G(r) = 7.82961065 (limit 8)
+    log(1/r)=  20.0: r^8 (log 1/r)^2 G(r) = 0.20793326 (target 0.24638357),  -r G'(r)/G(r) = 7.90808322 (limit 8)
+    log(1/r)= 100.0: r^8 (log 1/r)^2 G(r) = 0.23784065 (target 0.24638357),  -r G'(r)/G(r) = 7.98034931 (limit 8)
+    log(1/r)=1000.0: r^8 (log 1/r)^2 G(r) = 0.24550764 (target 0.24638357),  -r G'(r)/G(r) = 7.99800356 (limit 8)
+  [PASS] Check 1 passed.
+
+========================================================================
+CHECK 2: Continuous-mass GFF stress-tensor divergence (1/c_k cancellation)
+         and scaled dual-basis Gram matrix invertibility on 1 < |u| < 2
+========================================================================
+  N=   1 mass shells on [1,2]: G_Theta(r=0.5) = 1.4083886601e-02,  G_Theta/N = 1.4083886601e-02
+  N=   4 mass shells on [1,2]: G_Theta(r=0.5) = 1.1397617749e-01,  G_Theta/N = 2.8494044372e-02
+  N=  16 mass shells on [1,2]: G_Theta(r=0.5) = 4.5239746371e-01,  G_Theta/N = 2.8274841482e-02
+  N=  64 mass shells on [1,2]: G_Theta(r=0.5) = 1.8069230116e+00,  G_Theta/N = 2.8233172056e-02
+  N= 256 mass shells on [1,2]: G_Theta(r=0.5) = 7.2251836407e+00,  G_Theta/N = 2.8223373596e-02
+  N=1024 mass shells on [1,2]: G_Theta(r=0.5) = 2.8898263329e+01,  G_Theta/N = 2.8220960283e-02
+  Exact continuum limit of G_Theta(0.5)/N = 2.8220159021e-02 => G_Theta diverges as O(N) -> +inf.
+  Scaled dual-basis Gram matrix (dim=20, alpha in [0,1]):
+    min_alpha lambda_min(G) = 8.464340e-06 > 0,  max_alpha cond(G) = 6.116e+07 < inf
+  [PASS] Check 2 passed.
+
+========================================================================
+CHECK 3: Exact Kallen-Lehmann identities, universal scale-invariant
+         bumps across all spins s in (1/2)Z>=0, improvements & towers
+========================================================================
+  [OK] Scalar (s=0) and Dirac (s=1/2) KL vs position-space identities match to < 1e-11.
+  Universal Boson bump (x K_0 = 2 K_1):  x_B* = 2.386736134914363,  c_B*     = 1.719164351959809e-03  (at x=1: 4.649108080133e-04)
+  Universal Majorana bump (K_2 = 2 K_1): x_F* = 1.646893944695483,  c_F,Maj* = 3.900683676158252e-03  (at x_B*: 3.109517180455076e-03)
+  Universal Dirac bump:                  x_F* = 1.646893944695483,  c_F,Dir* = 7.801367352316504e-03
+  Single-point spin/statistics-independent LB at r_n = x_B*/m_n: c_min* = c_B* = 1.719164351959809e-03
+  [OK] Weinberg (s,0) polynomial inverse & crossing S_n(0) = (-1)^(2s)(2s+1)*4m^4
+       verified to < 1e-11 for all spins s = 0, 1/2, 1, 3/2, 2, 5/2, 3.
+  Proca (s=1) canonical trace UV limit: r^8 G_Proca(1e-3) = 0.0615958781 (exact 6/pi^4 = 0.0615958935)
+  Infinite discrete massive scalar towers tested along r_k = x_B* / m_k:
+    linear m_n = n              : min(r_k^8 G_tower(r_k)) = 1.5611128535e-01 >= c_B* = 1.7191643520e-03
+    sub-exp m_n = exp(sqrt(n))  : min(r_k^8 G_tower(r_k)) = 2.5143593079e-02 >= c_B* = 1.7191643520e-03
+    exponential m_n = 2^n       : min(r_k^8 G_tower(r_k)) = 2.5429033009e-03 >= c_B* = 1.7191643520e-03
+    super-exp m_n = exp(1.5^n)  : min(r_k^8 G_tower(r_k)) = 1.7191643520e-03 >= c_B* = 1.7191643520e-03
+  k=4 Wick power :phi^4: UV constant: r^8 G_4(r) -> 3/(32 pi^8) = 9.880349217515e-06 > 0
+  UFD radical independence on CM manifold sum u_a = 0 (k=3, 2^k=8): min_eig = 1.912203e-03 > 0
+  UFD radical independence on CM manifold sum u_a = 0 (k=4, 2^k=16): min_eig = 1.578012e-04 > 0
+  [PASS] Check 3 passed.
+
+========================================================================
+ALL CHECKS PASSED in 0.02 s.
+========================================================================

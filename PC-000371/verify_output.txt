@@ -1,0 +1,136 @@
+==============================================================================
+MODULE 1: CODATA 2022 + POST-2024 QED-RESOLVED TENSION DECOMPOSITION
+==============================================================================
+alpha^-1(Rb-20, CODATA22) = 137.03599920519 (11.04e-9)   [u_r = 80.54 ppt]
+alpha^-1(Cs-18, CODATA22) = 137.03599904547 (27.77e-9)   [u_r = 202.64 ppt]
+Delta alpha^-1 (Rb - Cs)  = 159.718(29.754)e-9  -> 5.368 sigma (exact correlated)
+                            uncorrelated u = 29.882e-9 (5.345 sigma); orig pub = 5.49 sigma
+Fractional mismatch:  (alpha_Cs - alpha_Rb)/alpha   = +1.1655(0.2171) ppb
+                      ((h/m_u)_Cs - (h/m_u)_Rb)/... = +2.3310(0.4342) ppb
+Mass-ratio shift alone to bridge gap: -2.331 ppb = 24.9 sigma
+  Equivalent binding/mass error: 288.6 eV in 133Cs, or 188.7 eV in 87Rb
+
+5-loop QED Set V consensus (Volkov24 + AHHN24): 6.8230(54e-3)
+Total A_1^(10) consensus (with lepton loops):   5.8853(54e-3)
+
+3-Way Comparison vs. Fan et al. (2023) a_e:
+  Model                | A1^(10)      | alpha^-1(a_e)          |  vs Rb-20 |  vs Cs-18
+  AHKN 2019            |  6.737(159) | 137.0359991663( 155) |    +2.04s |    +3.80s
+  CODATA 2022 (exp.)   |  6.080(160) | 137.0359991610( 155) |    +2.32s |    +3.63s
+  Volkov 2024          |  5.891( 61) | 137.0359991595( 155) |    +2.40s |    +3.59s
+  AHHN24+Volkov24      |  5.885( 54) | 137.0359991595( 155) |    +2.41s |    +3.59s
+  Consensus+LatHVP     |  5.885( 54) | 137.0359991647( 170) |    +1.99s |    +3.66s
+
+  Consensus a_e uncertainty budget: exp = 15.39e-9, theory = 1.51e-9, total = 15.46e-9
+  BSM shift a_e(exp)-a_e(SM): vs Rb-20 = +0.386e-12; vs Cs-18 = -0.963e-12
+  (Note: BSM Delta a_e cannot resolve Rb-20 vs Cs-18 because both recoil measurements are QED-independent.)
+
+==============================================================================
+MODULE 2: EXACT PATH-INTEGRAL & 60-DIGIT FINITE-C / DOPPLER / CHIRP AUDIT
+==============================================================================
+2A. Exact 5-pulse wavevector sensitivity (Parker 2018 Supp. Sec. 3, p. 21 audit):
+    Max path-integral vs. analytical error:  9.79e-16 (exact cancellation verified)
+    Slope weights at n=5, N=125:  Pulse 1 = 0.00%, Pulse 2 = 0.96%, Bloch = 48.08%, Pulse 3 = 0.96%, Pulse 4 = 50.00%
+    Parker p. 21 printed uniform-dk residual: -0.09014 * 2Phi_0 (= -16 n N wr T2' / (32 n(n+N) wr T))
+    T1'=2ms, T2'=8ms, sv=1.5mm/s    : slope err = -0.0077 ppb | single-T(80ms) err = -0.1164 ppb
+    T1'=2ms, T2'=8ms, sv=5.0mm/s    : slope err = -0.0103 ppb | single-T(80ms) err = -0.1354 ppb
+    T1'=5ms, T2'=45ms, sv=5.0mm/s   : slope err = -0.0415 ppb | single-T(80ms) err = -0.7713 ppb
+
+2B. Exact gravity-gradient O(gamma) path integral (Parker 2018 Supp. Sec. 4A, p. 24 audit):
+    Exact n^2 & nN brackets (matching Zhong et al. 2020 Eqs. 316-317) verified for N=0,125,200 (rel err 4.31e-08)
+    Parker p. 24 omitted (3TT1'+6T1'T2') impact (gamma=3.08e-6 s^-2, T=80ms, T1'=5ms, T2'=15ms):
+      at N=0:   +0.2117 ppb in alpha
+      at N=125: +0.0081 ppb in alpha | at N=200: +0.0052 ppb in alpha (negligible)
+
+2C. 60-digit exact finite-c / Doppler / frequency-chirp / relativistic-action audit:
+    Parker (2018) pure wm/c (v0=0, g=0, no ramp):             -0.058749 ppb in h/m
+    Parker (2018) Sec. 10 Phi_(dk) (v0=0, g=9.8, with ramp):  +4.190858 ppb in h/m (no-ramp: +4.190858)
+    Parker (2018) Sec. 15 Doppler (v0=2m/s vs 0):             -6.671282 ppb in h/m (-v0/c = -6.671282)
+    Parker (2018) dual-Bloch shift residual:                  +4.487e-09 ppb in h/m
+    Parker (2018) mirror z_M (1.6m vs 5.0m) invariance:       -7.415e-07 ppb in h/m
+    Parker (2018) relativistic v^4/(8c^2) action shift:       -3.187e-08 ppb in h/m
+    Morel  (2020) asymmetric elevator (v0=-8.0 vs -1.5 m/s):  df(+1,+1)=+14256800.01 Hz, df(-1,+1)=-14256801.00 Hz
+    Morel  (2020) 4-spectrum raw finite-c residual:           +0.039258 ppb in h/m (+0.019629 ppb in alpha)
+    Morel  (2020) after zero-v Raman k_R (2 v_r/c = 0.039257 ppb): +1.009e-06 ppb in h/m (EXACT CANCELLATION)
+
+==============================================================================
+MODULE 3: NON-PERTURBATIVE SPECKLE THEOREM, TRANSFER FUNCTIONS & n=5 BRAGG TDSE
+==============================================================================
+3A. Exact non-perturbative paraxial IBP identity (2D FFT Helmholtz, l=120um, z=0.50m, sig_I=12.74%):
+    Uniform P(I) = 1          : LHS =    -0.377 ppb | RHS =    -0.377 ppb (term1=   -0.00, term2= -0.38) | rel_err = 1.65e-15
+    Flux    P(I) = I          : LHS =   -21.888 ppb | RHS =   -21.888 ppb (term1=  -21.54, term2= -0.35) | rel_err = 1.51e-16
+    Monotonic Bloch P'(I)>0   : LHS =   -71.800 ppb | RHS =   -71.800 ppb (term1=  -71.44, term2= -0.36) | rel_err = 1.34e-06
+    Over-driven Bragg P'(I)<0 : LHS =   +45.531 ppb | RHS =   +45.531 ppb (term1=  +45.99, term2= -0.46) | rel_err = 1.16e-11
+
+3B. Morel (2020) Bade-Stein universal speckle bound (calibrated to Ext. Data Fig. 4b: -1.0 ppb h/m at eta=0.60):
+    Inverse Mills ratio at calibration point eta=0.60: lambda(0.60) = 0.6439
+    Operating survival eta = 0.95: lambda = 0.1086 -> delta_alpha/alpha = -0.0843 ppb (Morel Table 1 correction: +0.039 +/- 0.019 ppb)
+    Operating survival eta = 0.96: lambda = 0.0898 -> delta_alpha/alpha = -0.0697 ppb (Morel Table 1 correction: +0.039 +/- 0.019 ppb)
+    Operating survival eta = 0.98: lambda = 0.0494 -> delta_alpha/alpha = -0.0384 ppb (Morel Table 1 correction: +0.039 +/- 0.019 ppb)
+    Operating survival eta = 0.99: lambda = 0.0269 -> delta_alpha/alpha = -0.0209 ppb (Morel Table 1 correction: +0.039 +/- 0.019 ppb)
+
+3C. Parker (2018) Fig. S4 fit, Sec. 3 survival denominator, & exact boxcar/thermal transfer functions:
+    Fig. S4 Super-Gaussian fit: w = 2.870 mm, p = 3.007
+    Fig. S4 Apodized HG fit:    w = 2.075 mm, c2 = 1.958, c4 = 0.460 (max |res| = 0.80%)
+    Parker p. 22 formula (w0=3.082 mm, Ic/I0=0.85, rI2=-2.44e-9 um^-2):
+      sig_c=0.6mm: D=0.658 (1/D=1.52x) | printed=-0.0298 ppb | with D (add)=-0.0453 ppb | with D (mult)=-0.0385 ppb
+      sig_c=2.2mm: D=0.077 (1/D=13.05x) | printed=-0.0060 ppb | with D (add)=-0.0781 ppb | with D (mult)=-0.0664 ppb
+    Thermal speed v_th(Cs, 0.4 uK) = 5.002 mm/s -> d_Bloch(8ms) = 40.02 um, d_Bragg(109us) = 0.545 um
+     l (um) | T_boxcar(31.25um) |  1/T_box |  T_Bloch(8ms) | T_Bragg(109us)
+        5.0 |           0.00660 |   151.4x |       0.13099 |        0.99218
+       10.0 |           0.04759 |    21.0x |       0.24665 |        0.99802
+       15.0 |           0.14113 |     7.1x |       0.34766 |        0.99912
+       20.0 |           0.27285 |     3.7x |       0.43506 |        0.99950
+       30.0 |           0.51985 |     1.9x |       0.57427 |        0.99978
+       50.0 |           0.77786 |     1.3x |       0.74846 |        0.99992
+
+3D. Exact 30-state multi-port n=5 Bragg TDSE (Pulse-4 extra-recoil speckle channel):
+    Benchmark (Parker 2016 Fig. 3, tau=14.5us): Omega_(pi/2) = 7.806 w_r (published: 7.81 w_r)
+    Parasitic n_p=1 zero (tau=17.0us, 6tau=102us): Omega_(pi/2) = 7.663 w_r, |p_1|^2 = 8.29e-05
+    Nominal 109us width  (tau=18.2us, 6tau=109us): Omega_(pi/2) = 7.574 w_r, |p_1|^2 = 2.26e-03
+    d(ln W4)/d(ln I) at I/I_(pi/2) = 1.00, 1.02, 1.05: -0.223, -0.713, -1.570
+    Compare Morel n=1 Raman at 1.02 I_(pi/2):          -0.0504 (14.2x weaker)
+    Apodized Fig. S4 Bloch sensitivity (sig_c=2.2mm, Ic/I0=0.85): S_Bloch = +3.410
+    Pulse-4 Bragg sensitivity S4 (negative S4 => POSITIVE delta_alpha/alpha > 0):
+      sig_c=0.6mm (Bloch+W^3): 1.00:+0.328 | 1.02:-0.059 | 1.04:-0.478 | 1.08:-1.415 | 1.10:-1.937
+      sig_c=2.2mm (Bloch+W^3): 1.00:+0.677 | 1.02:+0.347 | 1.04:-0.003 | 1.08:-0.764 | 1.10:-1.175
+    CCD-constrained Pulse-4 Bragg vs. Bloch shifts (I0/I_(pi/2)=1.10, sig_c=2.2mm, S4=-1.175):
+     l (um) |  sig_I_max | da_Bragg4 (ppb) | da_Bloch (ppb) | da_net (ppb)
+        5.0 |     0.152% |         +0.9904 |        -0.3649 |      +0.6255
+       10.0 |     0.113% |         +0.1383 |        -0.0954 |      +0.0429
+       15.0 |     0.099% |         +0.0467 |        -0.0453 |      +0.0013
+       20.0 |     0.095% |         +0.0242 |        -0.0293 |      -0.0052
+       30.0 |     0.103% |         +0.0127 |        -0.0203 |      -0.0076
+
+==============================================================================
+MODULE 4: EXACT WANNIER-STARK FLOQUET MULTI-BAND BLOCH TDSE AUDIT
+==============================================================================
+4A. Parker (2018) Cs Wannier-Stark Floquet TDSE (N=125, tau_B=8ms, s_osc=0.8309):
+     U0 (Er) |        P_1 |    P_125 | E0_avg (Er) |  phi_WS(125) |  dphi/d(lnU0)
+        8.00 |  0.9511804 |   0.0019 |      2.5464 |     -230.815 |       -196.28 rad
+       10.00 |  0.9879787 |   0.2205 |      2.8848 |     -275.161 |       -201.30 rad
+       12.00 |  0.9973184 |   0.7149 |      3.1899 |     -312.386 |       -207.59 rad
+    Adiabatic estimate at U0=10Er: -164.22 rad vs. exact Floquet: -201.30 rad (+22.6% non-adiabatic)
+    Vertical-gradient Bloch light shift (z_R=35m, z=0.3m, |dlnI/dz|=4.90e-04/m):
+      single-IF: 0.01286 ppb | conjugate 10%-imbalance bound: 0.00129 ppb | curvature term: 7.55e-06 ppb (<0.003 ppb)
+
+4B. Morel (2020) Rb Wannier-Stark Floquet TDSE (N=500, tau_B=6ms, s_osc=0.2843):
+     U0 (Er) |        P_1 |    P_500 | E0_avg-sqrt(U0) |  phi_WS(500) |  dphi/d(lnU0)
+       22.00 |  0.9986325 |   0.5045 |         -0.2662 |     -522.262 |       -468.80 rad
+       30.00 |  0.9999622 |   0.9813 |         -0.2634 |     -667.752 |       -475.89 rad
+       44.00 |  0.9999995 |   0.9997 |         -0.2607 |     -858.347 |       -525.29 rad
+    Morel Eq. (5) tight-binding dphi/d(lnU0) at 44Er = -471.51 rad vs exact = -525.29 rad
+    Exact Mathieu - sqrt(U0) ground-band offset:       -0.2607 E_r
+    Rayleigh-range vertical gradient (w0=4.9mm, z_R=96.7m, z=0.3m): |dlnI/dz|=6.42e-05/m
+    Full Bloch light shift (unaveraged): 0.00209 ppb | tight-binding error: 0.00021 ppb (<0.002 ppb)
+
+==============================================================================
+MODULE 5: SUMMARY ASSERTIONS
+==============================================================================
+  [PASS] Exact correlated Cs-18 vs Rb-20 mismatch:   5.368 sigma (+1.1655 ppb in alpha)
+  [PASS] Post-2024 AHHN24+Volkov24 a_e tensions:     +2.41s (Rb-20), +3.59s (Cs-18)
+  [PASS] Parker Supp. Sec. 3 & 4A printed errors & 60-digit finite-c cancellation verified
+  [PASS] Non-perturbative IBP speckle theorem, Morel <=0.073 ppb bound, & n=5 Bragg TDSE verified
+  [PASS] Wannier-Stark Floquet Bloch TDSE bounds (<0.003 ppb Cs, <0.002 ppb Rb) verified
+
+ALL ASSERTIONS PASSED (wall-clock runtime: 0.78 s)

@@ -1,0 +1,131 @@
+==============================================================================
+MODULE 1: DESSOVIC BUCKINGHAM CaF2 BULK, ELASTIC & DIELECTRIC PROPERTIES
+==============================================================================
+  Equilibrium a0(Buck) = 5.551230 A  (Li26 quotes 5.55 A; exp = 5.463 A)
+  E0(Buck) / CaF2      = -26.956227 eV
+  C11 = 161.27 GPa (exp 164.2), C12 = 55.68 GPa (exp 44.0), K = 90.88 GPa (exp 84.07)
+  C44(clamped) = 55.68 GPa, C44(relaxed) = 49.09 GPa (exp 33.7), zeta_int = -0.5132
+  Zener anisotropy A(Buck) = 0.9298 vs A(exp) = 0.5607
+  k_sr = 12.0021, k_Lorentz = 5.6415, k_TO = 6.3606 eV/A^2
+  nu_TO(Buck) = 297.8 cm^-1 (exp 257), nu_LO(Buck) = 569.8 cm^-1 (exp 463)
+  Static dielectric constant eps0(Buck) = 3.6608 vs eps0(exp) = 6.81
+  Rigid-ion dielectric under-screening factor eps0(exp)/eps0(Buck) = 1.8602x
+
+==============================================================================
+MODULE 2: DESSOVIC BUCKINGHAM 2x2x2 DEFECT RELAXATIONS & SYMMETRY TESTS
+==============================================================================
+  Tin-foil pure-dipole boundary test: p_cell/p_bare = 1.88695 vs exact (eps0+2)/3 = 1.88694 [PASS]
+  => In tin-foil periodic cells, p_cell equals the far-field macroscopic dipole d_far directly.
+  C3v        | Z=+0 | coord=10 | dV=+19.18 A^3 | d_far= 2.168 e*A   | chi_E=0.3911 | chi_eps=1.5523 | s_zz=1.039, R_E=0.515, rho_E=-0.9717
+  O4v        | Z=+0 | coord=10 | dV=+13.75 A^3 | d_far= 0.000 e*A   | chi_E=0.2910 | chi_eps=1.1762 | s_zz=0.000, R_E=0.478, rho_E=-1.0000
+  v_Ca       | Z=+0 | coord= 8 | dV=+26.15 A^3 | d_far= 8.227 e*A   | chi_E=0.3438 | chi_eps=1.1422 | s_zz=0.700, R_E=0.865, rho_E=-1.0000
+  BareDimer  | Z=+4 | coord= 8 | dV=+18.36 A^3 | d_far=charged(+4e) | chi_E=0.3883 | chi_eps=0.9209 | s_zz=0.595, R_E=0.930, rho_E=-1.0000
+  NeutDimer  | Z=+0 | coord=10 | dV=+35.17 A^3 | d_far= 4.593 e*A   | chi_E=0.3442 | chi_eps=1.2335 | s_zz=0.409, R_E=1.498, rho_E=-0.5808
+  [PASS] All symmetry assertions verified (O4v linear eLQSE=0; C2v v_Ca & BareDimer |rho_E|=1.0000; C3v R_E*rho_E=-0.5000; NeutDimer R_E~1.50, rho_E~-0.58).
+
+==============================================================================
+MODULE 3: HOLTSMARK vs DIPOLE/ELASTIC DISCREPANCY & ANISOTROPIC CaF2 STRAIN
+==============================================================================
+  Barnett Green's function isotropic benchmark: G_err = 4.34e-19, strain_err = 8.11e-11 [PASS]
+  Anisotropic CaF2 (exp A=0.561) FWHM/(n*dV): eps_zz=0.3360, eps_xy=0.4976, Tr(eps)=0.2147
+  Buckingham  CaF2 (A=0.930)     FWHM/(n*dV): eps_zz=0.4413, eps_xy=0.3935, Tr(eps)=0.0303
+  Anisotropy ratios (exp / Buck): shear eps_xy = 1.26x, volume Tr(eps) = 7.08x
+  Elastic widths @1e18/cm3 [dV=10.0 A^3 (Derevianko neutral complex)]:
+    Gamma_V(E_g) = 0.0081 V/A^2, Gamma_V(T_2g) = 0.0168 V/A^2, Monopole isomer-shift FWHM = 0.666 kHz
+  Elastic widths @1e18/cm3 [dV=19.18 A^3 (Buckingham C3v)]:
+    Gamma_V(E_g) = 0.0155 V/A^2, Gamma_V(T_2g) = 0.0322 V/A^2, Monopole isomer-shift FWHM = 1.278 kHz
+  Holtsmark 3D MC @4e18 (N_dim=800): continuum MC=2.40572e-02 vs Analytic=2.45187e-02 V/A (ratio=0.981) [PASS]
+    With Li26 exclusion (r_Fi>=2a0): MC=2.30428e-02 V/A (94.0% of continuum Holtsmark retained)
+  Linear fit to pure n^(2/3) over [0.3, 0.8, 4.0, 5.8]: artificial intercept = +87.9% of y(0.3), rel residuals = [ 0.216 -0.076 -0.045  0.026]
+  First-shell RMS bond displacements @4.0e18 cm^-3 (units 10^-4 A):
+    Li26 Bare +4e dimer (Buck, eps=3.66):  95.21 x 10^-4 A
+    Li26 Neutral v_Ca   (Buck, eps=3.66):   4.78 x 10^-4 A  (v_Ca / C3v = 2.45x; Li26 Fig 5b/5a ~ 2.7-3.1x)
+    Li26 Neutral C3v    (Buck, eps=3.66):   1.95 x 10^-4 A
+    Real dynamic C3v+D211 elastic (exp) :   0.67 x 10^-4 A
+  Discrepancy factors @4.0e18 cm^-3:
+    Monopole-to-dipole field ratio (Bare +4e vs v_Ca dipole, same eps_Buck): 20.92x
+    Monopole-to-dipole field ratio (Bare +4e vs C3v  dipole, same eps_Buck): 79.39x
+    Displacement ratio Bare+4e(Buck) / v_Ca(Buck) = 19.94x (inverse 0.0502)
+    EFG-weighted ratio Bare+4e(Buck) / C3v(Buck)  = 27.95x (inverse 0.0358; Li26 empirical scale = 0.06)
+
+==============================================================================
+MODULE 4: MULTI-CRYSTAL EFG FITS, C2v RANK-1 NO-GO & RESIDUAL LIKELIHOOD
+==============================================================================
+  Dataset               | Free (rho, R, Gzz, chi2)       | rho=-1 chi2 | rho=+1 chi2 | rho=0 chi2
+  X2 (Li26, 4.0e18)     | (-0.59, 1.84, 0.1226,  0.55) |       28.35 |       53.07 |      17.27
+  C13 (Li26, 0.8e18)    | (-0.56, 1.62, 0.0470,  2.85) |        7.79 |       12.69 |       5.56
+  C10 (Li26, 0.3e18)    | (+0.06, 1.98, 0.0298,  4.55) |       14.55 |        5.67 |       4.56
+  Slope (Li26)          | (-0.72, 1.83, 0.0243,  4.95) |       10.71 |       29.55 |      14.95
+  Intercept (Li26)      | (+0.02, 1.68, 0.0252,  7.81) |       14.15 |        8.84 |       7.81
+  X2-TF (Wang26)        | (-1.00, 1.35, 0.1172,  0.04) |        0.04 |        7.88 |       4.30
+  TS1-narrow (Huang26)  | (-0.83, 1.31, 0.0346,  4.36) |        5.50 |       31.86 |      15.70
+  X2 rank-1 (|rho|=1) rejection: dchi2(rho=-1) = 27.80 (5.27 sigma), dchi2(rho=+1) = 52.52 (7.25 sigma) [PASS]
+  Joint 12-pt Two-Population Cauchy fit: chi2 = 10.47 (dof=6), Host(Gzz=0.0248, R=1.69, rho=-0.00), Th(Gzz=0.0244, R=1.87, rho=-0.71)
+  Joint 12-pt Two-Population with rho_Th=-1: chi2 = 17.85 (dchi2 = 7.38, 2.72 sigma)
+  Profile-likelihood G_res: best = 0.0 kHz; 95% CL upper bound = 6.0 kHz (single-rho), 8.5 kHz (two-pop)
+
+==============================================================================
+MODULE 5: C3v DYNAMICAL AVERAGING, LOW-T STEP BROADENING & ESHELBY SHIFTS
+==============================================================================
+  Exact 8-octant cube-graph generator eigenvalues / k: [-6. -4. -4. -4. -2. -2. -2. -0.] [PASS]
+    => Rank-1 electric dipole decays at 2k (tau_1 = 1/(2k)); rank-2 EFG & T2g elastic dipole decay at 4k (tau_2 = 1/(4k)).
+  Dipole-freezing crossover (2k = pi*Gamma) for Gamma_dip= 10.0 kHz: T_dip = 80.9 K (unc. 71.3-90.9 K)
+  Dipole-freezing crossover (2k = pi*Gamma) for Gamma_dip= 30.0 kHz: T_dip = 85.9 K (unc. 75.6-96.7 K)
+  Dipole-freezing crossover (2k = pi*Gamma) for Gamma_dip=100.0 kHz: T_dip = 92.1 K (unc. 80.9-103.9 K)
+  At T=134 K (lowest Li26/Ooi26 T): 2k/(2pi) = 9.06 MHz >> 100 kHz (C3v dipoles completely averaged!)
+  Low-T (<85 K) frozen-C3v dipole step [X2, n=4.0e18, f_O=0.35]: dGamma_b = +1.5..+3.4 kHz, dGamma_a = +3.7..+8.2 kHz, dGamma_c = +2.2..+4.9 kHz, dGamma_d = +2.8..+6.2 kHz
+  Low-T (<85 K) frozen-C3v dipole step [C13, n=0.8e18, f_O=0.5]: dGamma_b = +0.4..+1.0 kHz, dGamma_a = +1.1..+2.3 kHz, dGamma_c = +0.6..+1.4 kHz, dGamma_d = +0.8..+1.8 kHz
+  Low-T (<85 K) frozen-C3v dipole step [C10, n=0.3e18, f_O=0.8]: dGamma_b = +0.3..+0.6 kHz, dGamma_a = +0.6..+1.4 kHz, dGamma_c = +0.4..+0.8 kHz, dGamma_d = +0.5..+1.1 kHz
+  Eshelby volume-expansion line-center shifts (X2 - C10, dn=3.7e18 cm^-3) from Higgins (2025) [dV=3..10 A^3]:
+    Line a      : df/d(dV/V) =  +726.0 MHz -> shift(X2-C10) =  +8.06 to +26.86 kHz
+    Line b      : df/d(dV/V) =   +22.8 MHz -> shift(X2-C10) =  +0.25 to  +0.84 kHz
+    Line c      : df/d(dV/V) =  -937.6 MHz -> shift(X2-C10) = -10.41 to -34.69 kHz
+    Line d      : df/d(dV/V) =  -758.8 MHz -> shift(X2-C10) =  -8.42 to -28.08 kHz
+    Line unsplit: df/d(dV/V) =  -310.4 MHz -> shift(X2-C10) =  -3.45 to -11.48 kHz
+
+==============================================================================
+MODULE 6: EULER TRANSITION-SELECTION BOUNDS & UPDATED HOMOGENEOUS FLOOR
+==============================================================================
+  Euler identity Vzz*df/dVzz + Vyy*df/dVyy = f_t error = 5.68e-14 MHz [PASS]
+  Global min |Phi_t(eta)| over all 6 branches & eta in [0,1]: (4 - 5*r_Q)/20 = 0.057492 (line c at eta=0)
+  => |df_c/dVzz|(eta=0) = 0.4323 MHz/(V/A^2); global min ||grad f||_2 = 0.3831 MHz/(V/A^2) (line c @ eta=0.095)
+  => Max narrowing from CaF2 D-center line b (S_b=0.7706) to axial line c at fixed Gamma_zz: 1.78x (NEVER zero!)
+  Exact CaF2 lattice sums: S_FF = 8.40064 (Kazakov: 8.4), S_ThF = 20.64251 (Kazakov: 19.0, 8.6% low)
+  <B_F^2> = 21.39 G^2, t_c = 14.87 us; <B_Th^2> = 52.57 G^2 (8-coord), 65.13 G^2 (10-coord)
+  Updated 19F magnetic-dipole FWHM [Redfield / Static Van Vleck] (Hz) for modern mu_g=+0.366, mu_m=-0.378 uN:
+    line a: CaF2-D(8c)= 583.4/4071 | CaF2-D(10c)= 722.7/4532 | CaF2-ax(10c)= 581.0/4152 | ThF4-S1= 614.5/4177 | ThF4-S2= 549.0/3995
+    line b: CaF2-D(8c)=1024.6/5513 | CaF2-D(10c)=1269.4/6136 | CaF2-ax(10c)=1304.9/6223 | ThF4-S1=1162.0/5846 | ThF4-S2=1176.2/5882
+    line c: CaF2-D(8c)= 893.0/5118 | CaF2-D(10c)=1106.4/5697 | CaF2-ax(10c)= 939.2/5207 | ThF4-S1= 951.2/5246 | ThF4-S2= 875.3/5012
+    line d: CaF2-D(8c)= 662.3/4356 | CaF2-D(10c)= 820.6/4849 | CaF2-ax(10c)= 841.9/4998 | ThF4-S1= 749.0/4632 | ThF4-S2= 758.1/4702
+    line e: CaF2-D(8c)= 531.9/3951 | CaF2-D(10c)= 658.9/4398 | CaF2-ax(10c)= 707.3/4581 | ThF4-S1= 610.9/4224 | ThF4-S2= 632.5/4309
+  Cross-Zeeman magnetically magic sub-line of CaF2-D(10c) line b:
+    dmu_z = -0.0020 uN, W_cross = 0.00024, Redfield FWHM = 25.3 Hz (50x narrower than bright line b's 1269.4 Hz!)
+  Pure 229ThF4 homonuclear 229Th-229Th <B^2> = 0.0234 G^2 (0.040% of 19F — negligible)
+  Second-order Doppler @300 K: shift = -367.2 Hz (-1.224 Hz/K); un-narrowed classical rms = 299.8 Hz
+    Motional-narrowed homogeneous FWHM (tau_ph=1..10 ps): 1.13..11.30 uHz (suppression > 10^7x!)
+
+==============================================================================
+MODULE 7: MASS-ACTION YIELD, DISLOCATION BOUNDS & STOICHIOMETRIC ThF4 BUDGET
+==============================================================================
+  Mass-action 2 F90 <-> D211 (E_bind=-1.024 eV, g_M=8, g_pair=12):
+    X2 (5.0e18, T_f=1100 K): f_D = 60.0% (exp X2: 58.6%)
+    S1 (9.7e16, T_f=1050 K): f_D = 9.9% (exp S1: ~20%)
+    1-kHz doping ceiling in CaF2 (n_Th <= 5.62e+16 cm^-3):
+      T_f=1100 K -> f_D = 3.9% (n_D211 = 2.19e+15 cm^-3)
+      T_f= 900 K -> f_D = 25.7% (n_D211 = 1.44e+16 cm^-3; 6.6x annealing gain)
+  Dislocation broadening (Stoneham 1969, b=3.863 A, df_b/deps=1.4-2.7 GHz):
+    At rho_d = 1e5 cm^-2 -> FWHM_b ~ 19.5 kHz (comparable to C10/TS1 ~24-26 kHz host floor!)
+    Threshold for FWHM_disl <= 1.0 kHz: rho_d <= 1.4e+02 .. 5.3e+02 cm^-2
+  Stoichiometric C2/c ThF4: V_cell = 986.7 A^3, n_Th = 1.216e+22 cm^-3, n_F = 4.865e+22 cm^-3, rho = 6.16 g/cm^3
+  Pure 229ThF4 (T_1/2=7932 yr):
+    Permanent aliovalent transmutation daughters (Ra2+/Bi3+): 1.063e+18 cm^-3/yr (adds ~19-50+ kHz/yr even with 100% annealing!)
+    Unannealed Frenkel pairs (50-500/chain): 1.45e+17..1.45e+18 cm^-3/day (reaches 1e18 cm^-3 in 0.7-6.9 days!)
+  Isotopically diluted single-crystal 229Th_x 232Th_{1-x}F4:
+    x = 1e-03: n_229 = 1.22e+19 cm^-3 (842x higher active clock density than 1-kHz CaF2!), daughters = 1.06e+15 cm^-3/yr (~0.027 kHz/yr)
+    x = 1e-04: n_229 = 1.22e+18 cm^-3 (84x higher active clock density than 1-kHz CaF2!), daughters = 1.06e+14 cm^-3/yr (~0.003 kHz/yr)
+    Zero-point isotope volume misfit dV_iso = 1.31e-03 A^3 (~7623x smaller than Th:CaF2 chemical misfit -> < 1 Hz)
+  Spinless Th(SO4)2 (Morgan et al. 2503.11374): E_gap=8.18 eV -> tau_IC=162 us -> homogeneous IC FWHM = 982 Hz
+
+==============================================================================
+ALL ASSERTIONS AND VERIFICATION MODULES PASSED IN 80.66 s.
+==============================================================================

@@ -1,0 +1,166 @@
+==============================================================================
+SECTION 1: RADIATIVE BRANCHING RATIO & DARK/RADIATION QUENCHING BOUNDS
+==============================================================================
+Site-resolved unquenched lifetimes (Hiraki et al. 2509.00041 Table 5 [Appendix], stat 1-sigma):
+  Site 1 (O-center): tau = 628.64 +/- 0.79 s  (chi2/dof=3.41/2)
+  Site 2 (D211):     tau = 630.88 +/- 0.90 s  (chi2/dof=2.46/2)
+  Site 3 (D01):      tau = 618.23 +/- 4.94 s  (chi2/dof=0.87/1)
+  Site 4 (D200):     tau = 620.05 +/- 2.59 s  (chi2/dof=1.88/1)
+  Sites 3+4 pooled:  tau = 619.66 +/- 2.29 s  (chi2/dof=2.85/3)
+Model-independent differential decay rates (zero local-field / tau_vac dependence):
+  Gamma(S1)-Gamma(S2)    = +5.65 +/- 3.02 us^-1 (+1.87 sigma) => |Delta Gamma_nr| <= 11.57 us^-1 (< 0.73% of Gamma_rad, 95% CL)
+  Gamma(S3+4)-Gamma(S2)  = +28.70 +/- 6.39 us^-1 (+4.49 sigma; +1.81%)
+  Gamma(S3+4)-Gamma(S1+2)= +25.50 +/- 6.16 us^-1 (+4.14 sigma; +1.61%)
+Concentration slope dGamma/dn_Th (S1+S2 combined, 2509.00041 conc 0.4/0.8/5.0e18 cm^-3):
+  Primary: +0.71 +/- 0.73 us^-1/(10^18 cm^-3) => 95% CL |dGamma/dn_Th| <= 2.15 us^-1/(10^18 cm^-3)
+  Check (2610.04205 conc 0.3/0.8/4.0e18): +0.96 +/- 0.93 => <= 2.79 us^-1/(10^18 cm^-3)
+Global bulk CaF2 lifetime (6 expts): 629.90 +/- 0.56 s (chi2/dof=10.16/5, PDG S=1.43 => +/-0.80 s; conservative 630.0 +/- 3.0 s)
+  Natural radiative FWHM = 1/(2*pi*tau_c) = 0.2526 mHz, T_2_max = 2*tau_c = 1260.0 s
+Common-mode radiative branching ratio B_rad lower bounds (vs Yamaguchi 2024 T1/2 = 1400 +600/-300 s):
+  Unconstrained MLE at F=n^3: B_hat = 1.242 (>1, constrained max at physical boundary B=1)
+  M1 exact n^3 (n = 1.585 +/- 0.005)          | F=3.982+/-0.038 | Bay90>=0.55 (asym>=0.52, Bay95>=0.45, Prof90>=0.73) | Split-tau>=0.72 | Gnr<=7.22e-4 s^-1
+  M1 n^3 + conservative +/-15% EB/local-field | F=3.982+/-0.597 | Bay90>=0.53 (asym>=0.51, Bay95>=0.44, Prof90>=0.71) | Split-tau>=0.68 | Gnr<=7.40e-4 s^-1
+  E1 Lorentz-cavity stress-test (+/-5%)       | F=3.586+/-0.179 | Bay90>=0.54 (asym>=0.52, Bay95>=0.45, Prof90>=0.69) | Split-tau>=0.68 | Gnr<=7.30e-4 s^-1
+  E1 empty-cavity stress-test (+/-5%)         | F=2.481+/-0.124 | Bay90>=0.47 (asym>=0.45, Bay95>=0.39, Prof90>=0.49) | Split-tau>=0.53 | Gnr<=8.46e-4 s^-1
+
+==============================================================================
+SECTION 2: EXACT ZERO-FIELD 19F SPIN-BATH DEPHASING & 512x512 ED VALIDATION
+==============================================================================
+Benchmark 1 — CaF2 19F NMR Van Vleck sqrt(M2) (a=5.463 A):
+  [100]: 3.569 G (Bruce 1957: 3.60 G) | [110]: 2.195 G (2.22 G) | [111]: 1.475 G (1.50 G)
+Infinite-3D-lattice exact zero-field non-secular 19F bath moments (R_B=26 A, R_pair=10.5 A):
+  Pristine O_h CaF2             : S6=20.639 | B_rms=7.298 G | tau_flip=[10.04 10.04 10.04] us | B_a^2*tau_a=[178.3 178.3 178.3] G^2*us
+  Unrelaxed C2v + 2Fi- (EFG)    : S6=22.639 | B_rms=7.644 G | tau_flip=[8.19 8.19 8.56] us | B_a^2*tau_a=[163.1 163.  159.4] G^2*us
+  DFT-relaxed 2Fi- (C2v EFG)    : S6=26.206 | B_rms=8.224 G | tau_flip=[7.17 5.85 7.23] us | B_a^2*tau_a=[161.8 145.7 145.6] G^2*us
+  DFT-relaxed 2Fi- (cubic frame): S6=26.206 | B_rms=8.224 G | tau_flip=[6.38 6.38 7.23] us | B_a^2*tau_a=[151.4 151.4 145.6] G^2*us
+  10-coord F_90 (C3v EFG)       : S6=26.155 | B_rms=8.216 G | tau_flip=[7.76 7.76 7.5 ] us | B_a^2*tau_a=[172.7 172.7 172.1] G^2*us
+
+Benchmark 2 — Kazakov (2012) Eq. (71) exact algebraic verification (alpha=1, H^2=48.5 G^2, tc=15 us, eta=0):
+  Exact <1e-12 match to Kazakov Eq.(71) on Lines a,b,d,e & c(x/y-pol) (~2.5% vs Kazakov's rounded printed numbers);
+  on c(z-pol), exact 2x2 dissipator also captures the -24/15 mu_e*mu_g secular coherence-transfer term.
+  Line b: 244.95 Hz (Kaz: 251) | Line a: 81.76 Hz (Kaz: 84) | Line d: 105.99 Hz (Kaz: 108) | Line e: 153.47 Hz (Kaz: 158)
+
+Exact Site 2 Kramers doublet Pauli moments (eta=0.59163, mu_g=+0.366, mu_e=-0.378 mu_N):
+  g_1/2: [0.07403 0.33282 0.04322] mu_N
+  g_3/2: [0.13515 0.12175 0.1861 ] mu_N
+  g_5/2: [0.01042 0.00853 0.36249] mu_N
+  e_1/2: [-0.17469 -0.31578 -0.11247] mu_N
+  e_3/2: [-0.07731 -0.06378 -0.36447] mu_N
+
+Updated Zero-Field Homogeneous Linewidths (Gaussian bath alpha=1.2533; shape bracket [Abragam 0.848x, Fine 1.253x]):
+  Site 2 (eta = 0.59163, DFT-relaxed 2Fi- in true C2v EFG frame [1-10],[110],[001]):
+    Line b (5/2->3/2): avg FWHM=718.3 Hz (T2=0.44 ms) | x: FWHM=714.7Hz (s=0.1519), y: FWHM=722.4Hz (s=0.1754)
+    Line a (3/2->1/2): avg FWHM=419.5 Hz (T2=0.76 ms) | x: FWHM=171.3Hz (s=0.0444), y: FWHM=516.2Hz (s=0.1321), z: FWHM=199.6Hz (s=0.0079)
+    Line c (1/2->1/2): avg FWHM=632.2 Hz (T2=0.50 ms) | x: FWHM=582.3Hz (s=0.1135), y: FWHM=98.4Hz (s=0.0080), z: FWHM=684.9Hz (s=0.1883)
+    Line d (3/2->3/2): avg FWHM=470.1 Hz (T2=0.68 ms) | x: FWHM=93.2Hz (s=0.0102), y: FWHM=113.7Hz (s=0.0065), z: FWHM=516.6Hz (s=0.1323)
+    Line e (1/2->3/2): avg FWHM=374.3 Hz (T2=0.85 ms) | x: FWHM=318.0Hz (s=0.0110), y: FWHM=465.1Hz (s=0.0099), z: FWHM=267.9Hz (s=0.0026)
+  Site 2 Line b comparisons: cubic-frame DFT-2Fi- = 718.0 Hz | pristine O_h = 878.5 Hz (T2=0.36 ms)
+  Frozen Site 1 (eta=0, C3v F_90 EFG frame): Line b FWHM = 871.8 Hz, Line a FWHM = 388.9 Hz
+
+Exact 512x512 Zero-Field ED Validation (229Th + distorted 19F_8, Line b pol x):
+  Trace vs analytical pair formula: exact match to <1e-11 (tau_flip = [15.42 15.41 15.44] us)
+  t =  20 us ( 1.3 tau_flip): C_ED = 0.9652 vs C_GaussCum = 0.9652 (diff = -0.0000)
+  t =  40 us ( 2.6 tau_flip): C_ED = 0.8976 vs C_GaussCum = 0.8977 (diff = -0.0001)
+  t =  80 us ( 5.2 tau_flip): C_ED = 0.7651 vs C_GaussCum = 0.7685 (diff = -0.0034)
+  t = 150 us ( 9.7 tau_flip): C_ED = 0.5786 vs C_GaussCum = 0.5853 (diff = -0.0066)
+
+==============================================================================
+SECTION 3: HIGH-FIELD NON-MARKOVIAN SPIN BATH, ECHO/CPMG-N & VUV RABI LIMIT
+==============================================================================
+Site 2 Line b exact longitudinal differential moment |m_e,z - m_g,z| = 0.72696 mu_N
+Infinite-3D-lattice high-field dynamics (N_in=160 inner spins, R=9.6 A, Gaussian bath; 4x4 CCE-2 verified to <1e-12):
+  B0 || [100]: sqrt(M2)/2pi=  452 Hz, tau_flip= 32.0 us, kappa=0.091 | FID=3.115 ms, Echo(cum)=3.166 ms, Echo(CCE2)=0.435 ms | CPMG-4=3.319 ms, CPMG-16=3.932 ms, CPMG-64=6.371 ms
+  B0 || [110]: sqrt(M2)/2pi= 1634 Hz, tau_flip= 43.0 us, kappa=0.442 | FID=0.210 ms, Echo(cum)=0.279 ms, Echo(CCE2)=0.160 ms | CPMG-4=0.470 ms, CPMG-16=1.181 ms, CPMG-64=3.638 ms
+  B0 || [111]: sqrt(M2)/2pi= 1869 Hz, tau_flip= 58.0 us, kappa=0.682 | FID=0.146 ms, Echo(cum)=0.235 ms, Echo(CCE2)=0.172 ms | CPMG-4=0.467 ms, CPMG-16=1.335 ms, CPMG-64=4.356 ms
+VUV M1 optical CPMG check (148.38 nm, n=1.585, tau=630 s, exact Line b BR=0.6550):
+  10 uW CW at w0=50 um (I=0.255 W/cm^2) => f_Rabi = 14.5 Hz (t_pi = 34.5 ms)
+  Optical CPMG threshold (t_pi=10 us < tau_flip, f_Rabi=50 kHz): I = 3.04e+06 W/cm^2 (infeasible CW!)
+
+==============================================================================
+SECTION 4: TRANSVERSE-FIELD QUENCHING & EXACT 3D ZEFOZ SWEET SPOT (SITE 2)
+==============================================================================
+High-field parallel 19F FWHM coefficient K_hf = FWHM_19F / (v_eff/mu_N)^2 [Hz / mu_N^2]:
+  Pristine O_h:  [100]=195, [110]=3424, [111]=6042
+  DFT-2Fi-:      [010]=1875 (9.6x vs pristine [100]!), [001]=915, [110]=3370, [1-10]=2883
+
+Site 2 Line b transverse-field quenching (B0 || y_EFG; exact 3D secular coupling + intra-doublet T1 check):
+  B0=0.05 T: fZg=  6.5 kHz, fZe=  48.6 kHz (T1 supp=8.3e-01) | br0 (s=0.0761): |v|=0.0552 mu_N, FWHM= 5.72 Hz [cub] / 10.28 Hz [C2v] | br1 (s=0.0877): |v|=0.0723, FWHM= 9.81/17.63 Hz
+  B0=0.25 T: fZg= 32.5 kHz, fZe= 243.1 kHz (T1 supp=9.1e-03) | br0 (s=0.0761): |v|=0.0551 mu_N, FWHM= 5.70 Hz [cub] / 10.25 Hz [C2v] | br1 (s=0.0876): |v|=0.0724, FWHM= 9.83/17.67 Hz
+  B0=0.50 T: fZg= 65.0 kHz, fZe= 486.1 kHz (T1 supp=6.9e-09) | br0 (s=0.0762): |v|=0.0550 mu_N, FWHM= 5.68 Hz [cub] / 10.21 Hz [C2v] | br1 (s=0.0876): |v|=0.0725, FWHM= 9.85/17.71 Hz
+  B0=1.00 T: fZg=130.1 kHz, fZe= 972.2 kHz (T1 supp=2.4e-33) | br0 (s=0.0763): |v|=0.0548 mu_N, FWHM= 5.63 Hz [cub] / 10.13 Hz [C2v] | br1 (s=0.0875): |v|=0.0727, FWHM= 9.90/17.80 Hz
+Exact 3D-vector comparison of high-field lines at B0=0.25-0.50 T (DFT-2Fi- [cub EFG] / [C2v EFG]):
+  Line b bright (B0||z, 0.25T, s=0.1637): |v|=0.7270 mu_N => FWHM_19F =  483.8 Hz (z=[001])
+  Line b br0 (D211 10.7 deg tilt, 0.5T, s=0.0219): |v|=0.1015 mu_N => FWHM_19F =  14.3 Hz [cub] /  19.0 Hz [C2v]
+  Line c (1/2->1/2, B0||y, 0.25T, s=0.0039): |v|=0.0169 mu_N => FWHM_19F =  0.53 Hz [cub] /  0.96 Hz [C2v] (fZg=1268 kHz)
+  Line a (3/2->1/2, B0||x, 0.25T, s=0.0225): |v|=0.0410 mu_N => FWHM_19F =  3.16 Hz [cub] /  4.86 Hz [C2v] (fZg=515 kHz)
+  Line b 2x-FWHM tilt tolerance around y_EFG (exact 3D, B0=0.5T): delta_theta <= 0.28 deg [cub] / 0.36 deg [C2v]
+  Line c wide angular tolerance (15 deg tilt, 0.25T): |v|=0.0203 mu_N => FWHM_19F = 0.48 Hz [cub] / 1.04 Hz [C2v]
+
+EXACT 3D ZEFOZ CLOCK POINT — Site 2 Line e (ig=0 -> ie=2, B0 || x_EFG):
+  B0* = 0.3979 T  (1-sigma nuclear-moment range: [0.052, 0.743] T)
+  |grad nu_e(B0*)| = 1.45e-07 Hz/T  (exact 3D zero!)
+  Diagonal Hessian (kHz/T^2): K_xx=+62.69, K_yy=+27670.3, K_zz=-32420.3
+  M1 strength s = 0.00567 (100% x-pol), fZg = 449.2 kHz, fZe = 469.0 kHz, f_F = 15.95 MHz
+  Adiabaticity hierarchy: 1/(2pi tau_q) ~ 10.4 kHz << fZ ~ 460 kHz << f_F = 15.95 MHz (non-sec AC-Zeeman <= 8.6e-04)
+  Exact spin-1/2 quadratic 19F FWHM (4-spin trace verified to <1e-13):
+    Cubic EFG: Bsec=[2.46 3.02 2.92] G, tau_q=15.27 us => FWHM = 1.68 mHz (T2_19F = 189.4 s)
+    C2v   EFG: Bsec=[2.95 2.3  2.92] G, tau_q=22.28 us => FWHM = 1.26 mHz (T2_19F = 252.8 s)
+    Conservative isotropic upper bound: FWHM = 15.07 mHz (T2_19F = 21.1 s)
+  Exact 3D angular alignment for FWHM_19F < 1 Hz: delta_theta <= 0.84 deg [cub] / 0.68 deg [C2v]
+  High-field scan note: weak Line b (4->2, B0||z) ZEFOZ at B0*=4.98 T (s=1.52e-04, sensitive to mu_e/mu_g)
+
+==============================================================================
+SECTION 5: 229Th-229Th INTRA-DIMER & INTER-DOPANT MAGNETIC DIPOLAR BROADENING
+==============================================================================
+Intra-dimer 229Th-229Th orientation-averaged rms dipolar splitting (Wang & Zhao 2612.12630 distances; max aligned <= sqrt(5)x):
+  Site 2 (D_211, 6.37 A)  : B0=0/B0||z Line b =  2.959 Hz | B0||y (0.5T) Line b = 0.1501 Hz | Line e ZEFOZ = 0 Hz (1st order)
+  Site 4 (D_200, 5.10 A)  : B0=0/B0||z Line b =  5.766 Hz | B0||y (0.5T) Line b = 0.2924 Hz | Line e ZEFOZ = 0 Hz (1st order)
+  Site 3 (D_01, 4.00 A)   : B0=0/B0||z Line b = 11.950 Hz | B0||y (0.5T) Line b = 0.6061 Hz | Line e ZEFOZ = 0 Hz (1st order)
+Statistical inter-dopant 229Th-229Th dipolar FWHM (upper bound on homogeneous Th-Th broadening):
+  n_Th = 1e+17 cm^-3: Line b (B0||z) =  0.56 mHz | Line b (B0||y) = 0.033 mHz
+  n_Th = 1e+18 cm^-3: Line b (B0||z) =  5.59 mHz | Line b (B0||y) = 0.331 mHz
+  n_Th = 4e+18 cm^-3: Line b (B0||z) = 22.37 mHz | Line b (B0||y) = 1.326 mHz
+
+==============================================================================
+SECTION 6: PHONON HOMOGENEOUS BROADENING (SOD, RAMAN, T_1Q) & SITE-1 HOPPING
+==============================================================================
+6.1 Second-Order Doppler (SOD) motional narrowing (Brout-Visscher LDOS sum rule = 1.00000000, T_res = 136 K):
+  T=  4.0 K: Kazakov static=  4.00 Hz | Debye=9.24e-19 Hz | Th/Ca defect=3.74e-17 Hz (narrowing 1.07e+17x)
+  T= 20.0 K: Kazakov static= 19.99 Hz | Debye=7.22e-14 Hz | Th/Ca defect=3.20e-11 Hz (narrowing 6.24e+11x)
+  T= 40.0 K: Kazakov static= 39.98 Hz | Debye=8.97e-12 Hz | Th/Ca defect=7.99e-10 Hz (narrowing 5.01e+10x)
+  T= 77.0 K: Kazakov static= 76.96 Hz | Debye=4.54e-10 Hz | Th/Ca defect=5.35e-09 Hz (narrowing 1.44e+10x)
+  T=195.0 K: Kazakov static=194.90 Hz | Debye=1.38e-08 Hz | Th/Ca defect=4.23e-08 Hz (narrowing 4.61e+09x)
+  T=293.0 K: Kazakov static=292.85 Hz | Debye=3.83e-08 Hz | Th/Ca defect=9.76e-08 Hz (narrowing 3.00e+09x)
+
+Benchmark 3 & 4 — McCumber-Sturge ruby R1 = 632 cm^-1 (exp 544); Van Kranendonk (E_eff=200):
+  23Na:NaCl 0.034 s^-1 (exp 0.083) | 79Br:CsBr 33.4 s^-1 (exp 12.3) | 127I:CsI 64.3 s^-1 (exp 100)
+
+6.2-6.3 Complete Phonon Broadening Budget vs T (V_lig=55 V/A^2=V_zz/2; S_c(260K)=17.3, S_e(260K)=45.7 kHz/K):
+   T(K) |  eta_d |   Ram b<= |   Ram e<= |      T1Q FWHM [lo,hi] (Hz) | |dnu_e/dT|
+    4.0 |  1.24x |  7.48e-10 |  6.95e-09 | 1.10e-09 [4.1e-10,2.7e-09] |   2.07e+00
+   20.0 | 13.58x |  6.40e-04 |  5.94e-03 | 9.44e-04 [3.5e-04,2.3e-03] |   2.59e+02
+   40.0 |  2.73x |  1.59e-02 |  1.48e-01 | 2.35e-02 [8.8e-03,5.7e-02] |   2.06e+03
+   77.0 |  1.00x |  2.96e-01 |  2.75e+00 | 4.37e-01 [1.6e-01,1.0e+00] |   1.19e+04
+  150.0 |  1.00x |  4.17e+00 |  3.88e+01 | 6.16e+00 [2.3e+00,1.5e+01] |   3.28e+04
+  195.0 |  1.00x |  8.98e+00 |  8.34e+01 | 1.33e+01 [5.0e+00,3.2e+01] |   4.00e+04
+  293.0 |  1.00x |  2.50e+01 |  2.32e+02 | 3.69e+01 [1.4e+01,8.8e+01] |   4.75e+04
+
+6.4 Site 1 (O-center) hopping freeze-out (Pimon et al. 2612.15403, Line b):
+  Below frozen 19F floor (872 Hz): T < 70.8 K | < 1 Hz: T < 53.9 K | < 0.2526 mHz rad limit: T < 41.7 K
+
+==============================================================================
+SECTION 7: FUNDAMENTAL COHERENCE & CLOCK-STABILITY LIMITS (N_eff = 10^12)
+==============================================================================
+  Operating regime                                   |  FWHM (Hz) |   T_2 (ms) | QPN Ramsey(1s) |  QPN+10s LIQ
+  1. Current EFG-inhom (C10/TS1 Line b)              |   2.86e+04 |    0.01113 |       5.51e-20 |     7.38e-17
+  2. Zero-field 19F hom (Site 2 Line b, 2Fi-)        |      718.3 |     0.4431 |       8.73e-21 |     1.85e-18
+  3. Transv B0||y (Line b, 195K, 19F+T1Q mid+rad)    |      18.94 |      16.81 |       1.42e-21 |     4.89e-20
+  4. Transv B0||y (Line b, <=20K, 19F+T1Q+rad)       |      5.681 |      56.03 |       7.76e-22 |     1.47e-20
+  5. Transv B0||y (Line c, <=20K, 19F+T1Q+rad)       |     0.5349 |      595.1 |       2.38e-22 |     1.40e-21
+  6. ZEFOZ B0||x 0.40T (Line e, 20K, 19F+T1Q+rad)    |   0.002878 |  1.106e+05 |       1.75e-23 |     1.90e-23
+  7. ZEFOZ B0||x 0.40T (Line e, 4K, 2nd-ord 19F+rad) |   0.001933 |  1.646e+05 |       1.43e-23 |     1.52e-23
+  8. Radiative T1 limit (2*tau_rad = 1260 s)         |  0.0002526 |   1.26e+06 |       5.17e-24 |     5.22e-24
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 7.95 s
+==============================================================================

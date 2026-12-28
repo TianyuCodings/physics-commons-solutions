@@ -1,0 +1,166 @@
+
+================================================================================
+SECTION 1: EXACT 1D AIRY LARMOR & FACTOR-OF-3 SPATIAL-PHASE IDENTITIES
+================================================================================
+Universal 1D prefactor C_y = 2^(1/3)*pi*Ai'(0)^2 = 0.2651470927 au = 6.413601 as*au^(2/3)
+Exact ratio Bi'(0)/Ai'(0) = -1.732050807568877 (exact -sqrt(3) = -1.732050807568877)
+Exact factor-of-3 identity tau_phase(x0)/tau_L^y(inf) = 3.000000000000000 [PASS]
+  He (Maier Fig.2a, k=3)    : tau_y=11.667 as (asymp=11.719, err=2.2e-16) | tau_z= 59.684 as (asymp= 60.014, err=2.8e-14)
+  He (Maier Fig.2b, F=0.04) : tau_y=54.836 as (asymp=54.836, err=1.3e-15) | tau_z=717.920 as (asymp=717.948, err=1.1e-14)
+  He (Maier Fig.2b, F=0.12) : tau_y=26.362 as (asymp=26.362, err=6.7e-16) | tau_z=225.231 as (asymp=225.315, err=5.3e-15)
+  H  (Sainadh 1.95e14)      : tau_y=43.261 as (asymp=43.261, err=1.6e-15) | tau_z=348.635 as (asymp=348.812, err=3.4e-14)
+
+1D Spatial-phase excess tau_phase(x) - t_cl(x) at F=0.057084 au (x0=8.759 au, ell_F=2.061 au, tau_L^y=43.26 as):
+  x = x0  -1.0*ell_F (  6.70 au): tau_phase=  44.33 as, excess= +44.33 as (excess/tau_L^y=+1.0246)
+  x = x0  +0.0*ell_F (  8.76 au): tau_phase= 129.78 as, excess=+129.78 as (excess/tau_L^y=+3.0000)
+  x = x0  +0.5*ell_F (  9.79 au): tau_phase= 176.38 as, excess= +31.02 as (excess/tau_L^y=+0.7171)
+  x = x0  +1.0*ell_F ( 10.82 au): tau_phase= 219.84 as, excess= +14.27 as (excess/tau_L^y=+0.3300)
+  x = x0  +2.0*ell_F ( 12.88 au): tau_phase= 295.13 as, excess=  +4.42 as (excess/tau_L^y=+0.1022)
+  x = x0  +5.0*ell_F ( 19.07 au): tau_phase= 460.22 as, excess=  +0.56 as (excess/tau_L^y=+0.0129)
+  x = x0 +50.0*ell_F (111.83 au): tau_phase=1453.56 as, excess=  +0.00 as (excess/tau_L^y=+0.0000)
+Section 1 assertions: ALL PASSED.
+
+================================================================================
+SECTION 2: 3D PARABOLIC COULOMB, NON-SEPARABLE 3D COMPLEX SCALING & 3D PHASE
+================================================================================
+F=0 parabolic check: Z1=0.499999999999983 (err=1.7e-14), <xi>_tr=1.000000000000059 (err=5.9e-14) [PASS]
+Hellmann-Feynman check at F=0.057084: <xi>_tr=0.9059007103, -2*dZ1/dE=0.9059006909 (diff=1.94e-08) [PASS]
+
+Independent 3D H 1s Stark Resonance Cross-Check (3D Spherical-Harmonic CS vs 3D Parabolic CS):
+  F=0.06: SphCS=-0.50920345 - i*2.575387e-04 | ParCS=-0.50920345 - i*2.575387e-04 | diff=7.21e-13 [PASS]
+  F=0.08: SphCS=-0.51756062 - i*2.269829e-03 | ParCS=-0.51756062 - i*2.269829e-03 | diff=1.92e-11 [PASS]
+  F=0.10: SphCS=-0.52741818 - i*7.269057e-03 | ParCS=-0.52741817 - i*7.269057e-03 | diff=4.92e-10 [PASS]
+
+3D Parabolic Coulomb H vs 1D Axial Yukawa H (Z_Y=1.90831, a=1) vs 1D Delta H (Sainadh 2019 intensities):
+I(1e14)   F_max | 3D Coul ty   (par/perp) AiryExit   Yuk ty    1D ty   Enh% | 3D Coul tz    Yuk tz     1D tz
+   1.00 0.04087 |    61.59as (58.9/2.7)  60.23as  54.06as  54.05as +13.9% |   502.94as  457.19as  498.05as
+   1.65 0.05250 |    55.08as (51.9/3.2)  52.88as  45.81as  45.74as +20.3% |   373.69as  339.48as  381.32as
+   1.95 0.05708 |    53.21as (49.8/3.4)  50.78as  43.38as  43.26as +22.7% |   335.82as  306.42as  348.68as
+   2.65 0.06654 |    49.47as (45.7/3.7)  47.39as  39.30as  39.06as +25.9% |   271.09as  252.36as  295.68as
+   3.00 0.07080 |    47.60as (43.8/3.8)  46.19as  37.78as  37.48as +26.0% |   246.33as  232.64as  276.54as
+   3.40 0.07537 |    45.34as (41.4/3.9)  45.09as  36.29as  35.94as +24.9% |   222.05as  213.81as  258.45as
+   3.90 0.08072 |    42.34as (38.4/3.9)  44.00as  34.68as  34.34as +22.1% |   196.24as  194.29as  239.93as
+
+Independent Full 3D Non-Separable Complex-Scaled Gamow-Siegert Larmor Time tau_z^{3D}(M_G):
+  F=0.057084 (rc=5.5, w=1.5) | 3D Coulomb H: Gamma=3.2046e-04, P_bound=3.39e-02, tau_z^3D(M_G)=133.56 as
+  F=0.057084 (rc=5.5, w=1.5) | 3D Yukawa  H: Gamma=8.2320e-07, P_bound=3.51e-03, tau_z^3D(M_G)= 86.22 as
+  F=0.070803 (rc=4.8, w=1.3) | 3D Coulomb H: Gamma=2.0089e-03, P_bound=6.73e-02, tau_z^3D(M_G)=112.79 as
+  F=0.070803 (rc=4.8, w=1.3) | 3D Yukawa  H: Gamma=9.6108e-06, P_bound=7.36e-03, tau_z^3D(M_G)= 82.17 as
+  F=0.080728 (rc=4.3, w=1.1) | 3D Coulomb H: Gamma=4.7957e-03, P_bound=9.37e-02, tau_z^3D(M_G)= 86.62 as
+  F=0.080728 (rc=4.3, w=1.1) | 3D Yukawa  H: Gamma=3.4351e-05, P_bound=1.09e-02, tau_z^3D(M_G)= 62.13 as
+
+3D Parabolic Coulomb Near-Exit Spatial-Phase Excess tau_phase^(3D)(eta) - t_cl(eta):
+  I=1.65e14 (F=0.05250, l_F=2.22 au): tau_Ly_3D=55.08 as | tau_phase(eta2)=158.43 as (ratio=2.876) | +1*lF=16.98 as | +3*lF=2.10 as | inf=-0.0002 as
+  I=1.95e14 (F=0.05708, l_F=2.17 au): tau_Ly_3D=53.21 as | tau_phase(eta2)=152.10 as (ratio=2.859) | +1*lF=16.22 as | +3*lF=1.99 as | inf=-0.0002 as
+  I=2.65e14 (F=0.06654, l_F=2.09 au): tau_Ly_3D=49.47 as | tau_phase(eta2)=141.78 as (ratio=2.866) | +1*lF=14.94 as | +3*lF=1.80 as | inf=-0.0002 as
+  I=3.90e14 (F=0.08072, l_F=2.00 au): tau_Ly_3D=42.34 as | tau_phase(eta2)=131.26 as (ratio=3.100) | +1*lF=13.50 as | +3*lF=1.57 as | inf=-0.0001 as
+Section 2 assertions: ALL PASSED.
+
+================================================================================
+SECTION 3: DEEP-TUNNELING BREAKDOWN OF MAIER ET AL. (2026) EQ. (39)
+================================================================================
+  Maier Fig.3 (He, OBI)  (kap= 3.00, x0= 2.23 au): tau_A(0)= 28.88 as (asymp= 36.66 as) | max|tau_A|=   29.0 as at u=0.10 (x=   2.3 au, u_crit=1.10)
+  H (Sainadh high I)     (kap= 6.20, x0= 6.20 au): tau_A(0)= 54.55 as (asymp=131.34 as) | max|tau_A|=  892.5 as at u=0.85 (x=  10.7 au, u_crit=1.35)
+  H (Sainadh 1.95e14)    (kap= 8.76, x0= 8.76 au): tau_A(0)= 40.16 as (asymp= 86.92 as) | max|tau_A|= 4602.7 as at u=1.35 (x=  24.7 au, u_crit=1.72)
+  He (Hofmann F=0.10)    (kap=12.14, x0= 9.03 au): tau_A(0)= 10.02 as (asymp= 16.85 as) | max|tau_A|= 2564.6 as at u=2.10 (x=  48.9 au, u_crit=2.44)
+  He (Hofmann F=0.08)    (kap=15.18, x0=11.29 au): tau_A(0)=  3.53 as (asymp=  5.03 as) | max|tau_A|= 4094.2 as at u=3.00 (x= 112.9 au, u_crit=3.43)
+Section 3 assertions: ALL PASSED.
+
+================================================================================
+SECTION 4: 3D PULSED ROTATING-FIELD ATTOCLOCK WEAK VALUES (NON-SPA + ARM)
+================================================================================
+Exact Non-SPA 3D Pulsed SFA Temporal-Delay Weak Value (Sainadh 1.95e14, 6 fs, 770 nm, eps=0.84, gamma=1.04):
+  theta= +0.0 deg: Re<t'>_w =  -2.46e-09 as ( -0.0000 as), Im<t'>_w = -926.70 as
+  theta= +5.0 deg: Re<t'>_w =  -3.27e+02 as (-327.1730 as), Im<t'>_w = -837.27 as
+  theta= -5.0 deg: Re<t'>_w =  +3.27e+02 as (+327.1730 as), Im<t'>_w = -837.27 as
+  theta=+10.0 deg: Re<t'>_w =  -5.48e+02 as (-548.1432 as), Im<t'>_w = -629.06 as
+
+Universal Quasistatic Coulomb Attoclock Limit |Delta t_i^C| = Z_eff*pi/(2*Ip)^(3/2):
+  H  (Ip=0.50000 au): |Delta t_i^C|_qs =  75.99 as
+  He (Ip=0.90357 au): |Delta t_i^C|_qs =  31.28 as
+  Ar (Ip=0.57915 au): |Delta t_i^C|_qs =  60.96 as
+  Xe (Ip=0.44576 au): |Delta t_i^C|_qs =  90.27 as
+  Numerical ARM check for H at lambda=4000 nm (gamma=0.19): ARM=76.00 as vs exact pi=75.99 as [PASS]
+
+Sainadh et al. (2019) Atomic H (770 nm, 6 fs FWHM, eps=0.84): 3D Coulomb vs 3D Yukawa (Z_Y=1.90831, a=1):
+  I=1.65e14 (F_max=0.0525, gam=1.13, r_ex=8.01 au, Im_ts=405.1 as): Coul=75.96 as (10.79 deg) | Yuk=0.160 as (0.023 deg)
+  I=1.95e14 (F_max=0.0571, gam=1.04, r_ex=7.53 au, Im_ts=378.6 as): Coul=75.91 as (11.00 deg) | Yuk=0.253 as (0.037 deg)
+    Spatial growth curve tau_A(r) for H Coulomb at I=1.95e14 (exp 10.87 +- 1.42 deg):
+      r=   7.5 au: tau_A(r)=  0.00 as ( 0.00 deg,   0.0%)
+      r=   7.8 au: tau_A(r)= 17.47 as ( 2.53 deg,  23.0%)
+      r=   8.6 au: tau_A(r)= 32.75 as ( 4.74 deg,  43.1%)
+      r=  11.7 au: tau_A(r)= 53.41 as ( 7.74 deg,  70.4%)
+      r=  24.3 au: tau_A(r)= 69.35 as (10.05 deg,  91.4%)
+      r=  58.8 au: tau_A(r)= 74.42 as (10.78 deg,  98.0%)
+      r=  98.8 au: tau_A(r)= 75.47 as (10.93 deg,  99.4%)
+      r= 192.0 au: tau_A(r)= 75.79 as (10.98 deg,  99.8%)
+      r=1041.8 au: tau_A(r)= 75.91 as (11.00 deg, 100.0%)
+  I=2.65e14 (F_max=0.0665, gam=0.89, r_ex=6.68 au, Im_ts=333.1 as): Coul=75.86 as (11.34 deg) | Yuk=0.561 as (0.084 deg)
+  I=3.00e14 (F_max=0.0708, gam=0.84, r_ex=6.35 au, Im_ts=315.8 as): Coul=75.85 as (11.46 deg) | Yuk=0.762 as (0.115 deg)
+  I=3.40e14 (F_max=0.0754, gam=0.79, r_ex=6.03 au, Im_ts=299.1 as): Coul=75.85 as (11.58 deg) | Yuk=1.028 as (0.157 deg)
+  I=3.90e14 (F_max=0.0807, gam=0.73, r_ex=5.69 au, Im_ts=281.5 as): Coul=75.86 as (11.70 deg) | Yuk=1.408 as (0.217 deg)
+
+Torlina et al. (2015) Single-Cycle Circular H (800 nm, eps=1.0, cos^4):
+  I=1.0e14 (F_max=0.0377, r_ex=9.38 au): sub=+0.00 as, |dt_cont|=78.26 as
+  I=1.5e14 (F_max=0.0462, r_ex=8.31 au): sub=+0.00 as, |dt_cont|=77.36 as
+  I=2.0e14 (F_max=0.0534, r_ex=7.57 au): sub=+0.00 as, |dt_cont|=76.92 as
+  I=3.0e14 (F_max=0.0654, r_ex=6.54 au): sub=+0.00 as, |dt_cont|=76.50 as
+
+Hofmann et al. (2019) Helium (735 nm, 6 fs, eps=0.87, Ip=0.90357 au):
+  F_max=0.05 au (gam=1.67, r_ex=13.42 au): ARM |dt_C|=31.55 as (sub=+0.00), Im_ts=519.6 as, 1D tau_L^y=47.26 as
+  F_max=0.06 au (gam=1.39, r_ex=11.96 au): ARM |dt_C|=31.37 as (sub=+0.00), Im_ts=455.6 as, 1D tau_L^y=41.85 as
+  F_max=0.08 au (gam=1.04, r_ex=9.74 au): ARM |dt_C|=31.24 as (sub=+0.00), Im_ts=363.7 as, 1D tau_L^y=34.54 as
+  F_max=0.10 au (gam=0.83, r_ex=8.16 au): ARM |dt_C|=31.22 as (sub=+0.00), Im_ts=301.2 as, 1D tau_L^y=29.77 as
+  F_max=0.12 au (gam=0.69, r_ex=6.99 au): ARM |dt_C|=31.23 as (sub=+0.00), Im_ts=256.3 as, 1D tau_L^y=26.36 as
+
+Wang et al. (2021) Xenon ATI Rings (800 nm, 40 fs, eps=0.79, 45 TW/cm^2 => F_max=0.0281 au, gamma=1.91):
+  ATI E= 1.5 eV (p=0.332 au, r_ex=13.31 au): Im_ts=672.0 as | dt_sub=+0.00 as, |dt_cont|=111.44 as (22.34 deg)
+  ATI E= 3.0 eV (p=0.470 au, r_ex=11.58 au): Im_ts=633.9 as | dt_sub=+0.00 as, |dt_cont|= 95.52 as (13.54 deg)
+  ATI E= 4.5 eV (p=0.575 au, r_ex=10.76 au): Im_ts=614.4 as | dt_sub=+0.00 as, |dt_cont|= 91.43 as (10.58 deg)
+  ATI E= 6.0 eV (p=0.664 au, r_ex=10.34 au): Im_ts=603.9 as | dt_sub=+0.00 as, |dt_cont|= 89.97 as ( 9.02 deg)
+  ATI E= 7.5 eV (p=0.742 au, r_ex=10.13 au): Im_ts=598.6 as | dt_sub=+0.00 as, |dt_cont|= 89.38 as ( 8.01 deg)
+  ATI E= 9.0 eV (p=0.813 au, r_ex=10.05 au): Im_ts=596.5 as | dt_sub=+0.00 as, |dt_cont|= 89.14 as ( 7.29 deg)
+Section 4 assertions: ALL PASSED.
+
+================================================================================
+SECTION 5: EXACT 1D PULSED BROAD-BANDWIDTH TDSE (TSV == PAULI-TDSE)
+================================================================================
+1D Exact FFT-Lanczos Ground States (L=440.0, Nx=1024): Poschl-Teller E0=-0.5000002629, Soft-Coulomb E0=-0.5000000011
+
+  1D Short-Range (Poschl-Teller) (F0=0.055, 770 nm, 2 cyc, barrier=[1.29,9.02], P_bound=4.91e-02):
+    p=0.257 (E=0.033 au, P=4.30e-04): TSV=(356.671, 238.799) as | Pauli=(356.671, 238.799) as | diff=(8.8e-05, 4.0e-05) as | SR_err=4.2e-13
+    p=0.457 (E=0.104 au, P=2.24e-04): TSV=(166.416, 186.744) as | Pauli=(166.416, 186.744) as | diff=(8.5e-05, 1.3e-04) as | SR_err=4.7e-13
+    p=0.200 (E=0.020 au, P=5.00e-04): TSV=(226.750, 205.271) as | Pauli=(226.750, 205.271) as | diff=(1.4e-05, 9.6e-05) as | SR_err=4.8e-13
+    p=0.757 (E=0.286 au, P=2.05e-05): TSV=(278.685,  74.941) as | Pauli=(278.685,  74.941) as | diff=(2.3e-04, 2.2e-04) as | SR_err=2.4e-12
+    p=1.000 (E=0.500 au, P=3.61e-06): TSV=(  2.047, 279.232) as | Pauli=(  2.047, 279.233) as | diff=(1.4e-04, 2.1e-04) as | SR_err=3.1e-12
+
+  1D Soft-Coulomb (F0=0.055, 770 nm, 2 cyc, barrier=[2.58,6.02], P_bound=1.59e-02):
+    p=0.257 (E=0.033 au, P=3.15e-02): TSV=(123.628,  92.849) as | Pauli=(123.628,  92.849) as | diff=(4.5e-06, 5.2e-06) as | SR_err=8.4e-14
+    p=0.457 (E=0.104 au, P=6.79e-03): TSV=( 25.389, 173.430) as | Pauli=( 25.389, 173.430) as | diff=(2.3e-06, 7.1e-06) as | SR_err=7.2e-14
+    p=0.157 (E=0.012 au, P=4.04e-02): TSV=( 69.945,  63.228) as | Pauli=( 69.945,  63.228) as | diff=(3.9e-07, 3.3e-06) as | SR_err=4.8e-14
+    p=0.757 (E=0.286 au, P=3.00e-03): TSV=( 64.463, -36.966) as | Pauli=( 64.463, -36.966) as | diff=(5.8e-06, 5.2e-06) as | SR_err=1.9e-13
+    p=1.000 (E=0.500 au, P=4.96e-03): TSV=( 45.439,  30.595) as | Pauli=( 45.439,  30.595) as | diff=(2.8e-06, 1.7e-07) as | SR_err=1.3e-13
+Section 5 assertions: ALL PASSED.
+
+================================================================================
+SECTION 6: UNITARY 2D ROTATING-FIELD ATTOCLOCK TDSE RECONCILIATION
+================================================================================
+Init (2.83s, N=256, L=256.0, dx=1.0): 2D Coul a_c=0.816664 (E0=-0.50000096, res=5.3e-13) | 2D Yuk Z_y=1.997168 (E0=-0.50003409, res=5.1e-13)
+
+  === 2D Short-Range Yukawa (a=1) (15.7s) | barrier=[2,10], Norm=1.000000000000, yield=9.640e-05, edge/yld=1.06e-02, SR_err=3.57e-13 ===
+    ATTOCLOCK: theta_off= +0.04 deg (tau_A= +0.30 as) | SQUEEZING: tau_sq=442.0 as
+    LARMOR (M_loc):   TSV=(85.7713, 134.3580) as | Pauli=(85.7713, 134.3580) as | diff=(3.06e-08, 2.21e-06) as
+    LARMOR (M_fixed): TSV=(40.7113,  92.4714) as (identical Gaussian at x=-5.5, w=1.5)
+    2w PROBE: Core=(-1.0,+7.3), Bar=(-46.7,+105.9), Cont=(+108.6,-23.5), Tot=(+60.9,+89.7)
+
+  === 2D Long-Range Coulomb (15.7s) | barrier=[3,7], Norm=1.000000000000, yield=3.606e-02, edge/yld=1.39e-04, SR_err=3.78e-14 ===
+    ATTOCLOCK: theta_off=+23.24 deg (tau_A=+165.79 as) | SQUEEZING: tau_sq=497.6 as
+    LARMOR (M_loc):   TSV=(78.6753,  93.2403) as | Pauli=(78.6753,  93.2403) as | diff=(1.89e-06, 2.78e-06) as
+    LARMOR (M_fixed): TSV=(85.1441,  92.3307) as (identical Gaussian at x=-5.5, w=1.5)
+    2w PROBE: Core=(-3.4,+3.6), Bar=(-13.7,+51.2), Cont=(+43.0,-11.9), Tot=(+25.9,+43.0)
+
+Section 6 assertions: ALL PASSED.
+
+================================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY (Total wall time: 45.15 s)
+================================================================================

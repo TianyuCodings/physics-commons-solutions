@@ -1,0 +1,96 @@
+==============================================================================
+PC-000160 VERIFICATION: MODEL-INDEPENDENT BOUNDS ON NON-FACTORIZATION IN 71Ga
+==============================================================================
+
+[1] WIGNER-ECKART SPECTRAL NORM & SHARPNESS PROOF
+  Free neutron (1/2->1/2): ||W||_op*sqrt(4) = 2.4494897428 == sqrt(6) = 2.4494897428
+  71Ga->71Ge   (3/2->1/2): ||W||_op = 0.8164965809 (sqrt(2/3)), ||W||_op*sqrt(8) = 2.3094010768 == 4/sqrt(3) = 2.3094010768
+  Sharpness: single-particle |<p1/2 || sigma || p3/2>| = 4/sqrt(3) = 2.3094010768 (EXACT)
+
+[2] SELF-CONSISTENT DHFS SOLVER (71Ge, C_ex=1.25) & BENCHMARKS
+  DHFS converged in 32 iters (diff=9.85e-07), R_ch=4.0318 fm, V_DHFS(0)=-13.9941 MeV
+  1s density 4pi|psi_1s|^2 [(m_e c/hbar)^3]: r=0: 0.0693 (ref 0.0692), r=5.20 fm: 0.0675 (ref 0.0674), avg: 0.0681 (ref 0.0681)
+  51Cr (746.5 keV): F(0)=2.7912 (ref 2.786), F(5.205 fm)=2.6865
+  Dirac cancellation at R_box=5.205 fm: 1-K_ec~=0.017527, dK1=-1.716056e-03, dK2=-1.608764e-03 (90.2% cancellation!)
+  2pF reference (exact t1/2=11.465 d): sigma_Cr=5.2813 (ref 5.28), sigma_Ar=6.3200 (ref 6.32)
+  Reproduction of 2512.20560 Table I & 2611.09788 Table I:
+    SG : Cr= 5.25, Ar= 6.28, t1/2=11.512 d | M_GT=+0.5908, B_GT^bare=0.0873, int|C|=   0.591
+    DG : Cr= 4.41, Ar= 5.11, t1/2=11.459 d | M_GT=-0.9907, B_GT^bare=0.2454, int|C|=  35.558
+    mDG: Cr= 4.48, Ar= 5.22, t1/2=11.464 d | M_GT=-1.0651, B_GT^bare=0.2836, int|C|=  86.780
+    mTG: Cr= 4.37, Ar= 5.08, t1/2=11.486 d | M_GT=-1.5352, B_GT^bare=0.5892, int|C|=1088.715
+
+[3] POINTWISE QUANTUM-MECHANICAL BOUND VIOLATION (|C(r)| <= B_QM(r))
+  2pF: int|C|=   0.588 (B_QM=82.32, excess=   0.000) | max_(r<=6)|C|/B_QM= 0.007 (r=2.78 fm) | max_(r<=10)|C|/B_QM=   0.01 (r=2.78 fm)
+  SG : int|C|=   0.591 (B_QM=82.32, excess=   0.021) | max_(r<=6)|C|/B_QM= 0.017 (r=6.00 fm) | max_(r<=10)|C|/B_QM=   2.20 (r=10.00 fm)
+  DG : int|C|=  35.558 (B_QM=82.32, excess=  15.331) | max_(r<=6)|C|/B_QM= 0.320 (r=2.22 fm) | max_(r<=10)|C|/B_QM= 321.60 (r=10.00 fm)
+  mDG: int|C|=  86.780 (B_QM=82.32, excess=  21.403) | max_(r<=6)|C|/B_QM= 2.740 (r=1.87 fm) | max_(r<=10)|C|/B_QM=   2.74 (r=1.87 fm)
+  mTG: int|C|=1088.715 (B_QM=82.32, excess=1008.049) | max_(r<=6)|C|/B_QM=44.585 (r=1.50 fm) | max_(r<=10)|C|/B_QM=  44.58 (r=1.50 fm)
+
+[4] CERTIFIED NONLINEAR MULTI-LINE GLOBAL LOWER BOUNDS (AT t1/2=11.465 d)
+  Tier 1a: All-nucleon, neutron-dist-FREE          | Cr>=4.5093 (drop<=14.62%) | Ar>=5.2518 (drop<=16.90%)
+  Tier 1b: All-nucleon (Rp=3.957, Rn=4.157)        | Cr>=4.6473 (drop<=12.01%) | Ar>=5.4420 (drop<=13.89%)
+  Tier 1b': All-nucleon extreme skin (0.50 fm)     | Cr>=4.6138 (drop<=12.64%) | Ar>=5.3956 (drop<=14.63%)
+  Tier 2a: Weighted Ikeda (any Slater det / MF)    | Cr>=5.0587 (drop<= 4.22%) | Ar>=6.0104 (drop<= 4.90%)
+  Tier 2b: Pauli-blocked Ikeda (S^+=0)             | Cr>=5.1756 (drop<= 2.00%) | Ar>=6.1727 (drop<= 2.33%)
+  Tier 3:  Active fpg valence (Zv=4, Nv=12)        | Cr>=5.1558 (drop<= 2.38%) | Ar>=6.1454 (drop<= 2.76%)
+  Tier 4a: All-nucleon + (p,n) 1sig (|M|<=0.62)    | Cr>=5.1883 (drop<= 1.76%) | Ar>=6.1898 (drop<= 2.06%)
+  Tier 4b: All-nucleon + (p,n) 2sig (|M|<=0.66)    | Cr>=5.1195 (drop<= 3.06%) | Ar>=6.0943 (drop<= 3.57%)
+  Tier 4c: Neutron-FREE + (p,n) 2sig (|M|<=0.66)   | Cr>=5.0913 (drop<= 3.60%) | Ar>=6.0544 (drop<= 4.20%)
+  Strong duality (Tier 1b): r_sw=3.8700 fm, dual=4.647318, primal=4.647728, gap=8.81e-05, B_GT^bare(bang)=0.2276
+  EC nuisance (+-0.86%) on Tier 1b: Cr >= [4.6047, 4.6899] (max drop <= 12.81%)
+
+[5] UNIVERSAL L1 SUPPORT-RADIUS LOWER BOUND (ARBITRARY 1BC + 2BC CURRENTS)
+  R_cut= 5.2 fm: min int|C|dr >=  57.60 ( 99.1x H0, central 4.44), >=  34.47 (1sig 4.77)
+  R_cut= 6.0 fm: min int|C|dr >=  46.47 ( 79.9x H0, central 4.44), >=  27.76 (1sig 4.77)
+  R_cut= 7.0 fm: min int|C|dr >=  35.98 ( 61.9x H0, central 4.44), >=  21.44 (1sig 4.77)
+  R_cut= 8.0 fm: min int|C|dr >=  29.72 ( 51.1x H0, central 4.44), >=  17.68 (1sig 4.77)
+  R_cut=10.0 fm: min int|C|dr >=  21.93 ( 37.7x H0, central 4.44), >=  12.98 (1sig 4.77)
+  R_cut=12.0 fm: min int|C|dr >=  17.04 ( 29.3x H0, central 4.44), >=  10.03 (1sig 4.77)
+  R_cut=15.0 fm: min int|C|dr >=  12.50 ( 21.5x H0, central 4.44), >=   7.30 (1sig 4.77)
+  R_cut=20.0 fm: min int|C|dr >=   8.48 ( 14.6x H0, central 4.44), >=   4.88 (1sig 4.77)
+
+[6] (p,n) NORMALIZATION SELF-CONSISTENCY (PWIA & DWIA) + EC CAPTURE RATIOS
+  PWIA (0% atten)       : 2pF=0.0864, SG=0.0873, DG=  0.245, mDG=  0.284, mTG=     0.59
+  Mild DWIA (10%)       : 2pF=0.0824, SG=0.0887, DG=  1.570, mDG=  2.822, mTG=     6.83
+  Moderate DWIA (30%)   : 2pF=0.0735, SG=0.0928, DG=  9.554, mDG= 17.966, mTG=   137.47
+  Realistic DWIA (70%)  : 2pF=0.0506, SG=0.1126, DG= 87.814, mDG=118.360, mTG=  2474.97
+  EC capture ratios (2608.00120 Table III + new mTG):
+    2pF: L1/K=0.12015, L2/K=0.000967, L/K=0.12111, M/K=0.02140
+    DG : L1/K=0.11976, L2/K=0.000997, L/K=0.12076, M/K=0.02133
+    mDG: L1/K=0.11980, L2/K=0.000977, L/K=0.12078, M/K=0.02134
+    mTG: L1/K=0.11978, L2/K=0.000907, L/K=0.12068, M/K=0.02132
+
+[7] UNIVERSAL DIRAC ENERGY-SCALING LAW, SOLAR NEUTRINOS (2610.22219) & BEST-2
+  Universal law Phi(E_nu) with V_eff=V_DHFS(3 fm)=-12.070 MeV, E_1s=0.50000 MeV:
+    E_nu=0.2550 MeV: mDG=0.9902 (law 0.9901, err +0.0001) | DG=0.9896 | mTG=0.9891
+    E_nu=0.3500 MeV: mDG=0.9624 (law 0.9619, err +0.0005) | DG=0.9600 | mTG=0.9546
+    E_nu=0.3855 MeV: mDG=0.9520 (law 0.9514, err +0.0006) | DG=0.9486 | mTG=0.9421
+    E_nu=0.7465 MeV: mDG=0.8445 (law 0.8445, err +0.0000) | DG=0.8293 | mTG=0.8246
+    E_nu=0.8107 MeV: mDG=0.8253 (law 0.8256, err -0.0003) | DG=0.8077 | mTG=0.8050
+    E_nu=0.8631 MeV: mDG=0.8097 (law 0.8102, err -0.0005) | DG=0.7900 | mTG=0.7892
+    E_nu=1.4470 MeV: mDG=0.6373 (law 0.6415, err -0.0042) | DG=0.5937 | mTG=0.6250
+    E_nu=1.4970 MeV: mDG=0.6228 (law 0.6274, err -0.0045) | DG=0.5772 | mTG=0.6119
+    E_nu=1.7400 MeV: mDG=0.5535 (law 0.5598, err -0.0062) | DG=0.4983 | mTG=0.5501
+  Solar Ga rates [SNU] vs SAGE+GALLEX/GNO (66.1 +- 3.1 SNU; ER26 baseline 67.47+1.42/-1.11):
+    2pF: Case1(IAS-pn)=67.47 SNU (r_pp=1.0000, -0.42sig) | Case2(gs-pn, 1.00x): Solar=67.47 SNU, 51Cr_tot=5.57
+    SG : Case1(IAS-pn)=67.41 SNU (r_pp=0.9997, -0.40sig) | Case2(gs-pn, 1.01x): Solar=67.47 SNU, 51Cr_tot=5.54
+    DG : Case1(IAS-pn)=61.36 SNU (r_pp=0.9666, +1.39sig) | Case2(gs-pn, 2.84x): Solar=72.56 SNU, 51Cr_tot=5.23
+    mDG: Case1(IAS-pn)=61.90 SNU (r_pp=0.9687, +1.23sig) | Case2(gs-pn, 3.28x): Solar=75.79 SNU, 51Cr_tot=5.44
+    mTG: Case1(IAS-pn)=61.24 SNU (r_pp=0.9624, +1.43sig) | Case2(gs-pn, 6.82x): Solar=96.66 SNU, 51Cr_tot=6.35
+    Flat-18.3%: 55.12 SNU (+3.22sig) [vs +1.23 to +1.43sig for exact non-fact!]
+  BEST-2 (58Co 1497 keV, 98.8%): R_gs = 0.5772 (DG), 0.6228 (mDG), 0.6119 (mTG)
+
+[8] RESIDUAL GLOBAL GALLIUM ANOMALY SIGNIFICANCE (2507.13103 COVARIANCE)
+  Baseline DB (2507.13103)          : GS=0.881 (3.80sig) | (p,n)=0.834 (5.44sig) | (3He,t)=0.812 (4.59sig)
+  Tier 4b: All-nucleon + (p,n) 2sig : GS=0.909 (2.82sig) | (p,n)=0.860 (4.50sig) | (3He,t)=0.835 (3.96sig)
+  Tier 2a: Any Slater det / MF      : GS=0.920 (2.45sig) | (p,n)=0.869 (4.14sig) | (3He,t)=0.845 (3.71sig)
+  Tier 3:  Active fpg valence       : GS=0.903 (3.04sig) | (p,n)=0.854 (4.71sig) | (3He,t)=0.830 (4.10sig)
+  Tier 1b: All-nucleon NO (p,n)     : GS=1.003 (0.09sig) | (p,n)=0.943 (1.69sig) | (3He,t)=0.914 (1.99sig)
+
+[9] ROBUSTNESS CHECKS (C_ex IN [1.0, 1.5] & GRID CONVERGENCE)
+  C_ex=1.00 (N_u=700): dK1(5.205 fm) = -1.715850e-03 (rel diff vs C_ex=1.25: 1.20e-04)
+  C_ex=1.50 (N_u=700): dK1(5.205 fm) = -1.716263e-03 (rel diff vs C_ex=1.25: 1.21e-04)
+  Grid refinement (N_u=1000 vs 700): dK1(5.205 fm) = -1.716172e-03 (rel diff: 6.74e-05)
+  BEST-2 total ratios (f_gs=0.77): DG=0.6744, mDG=0.7096, mTG=0.7012
+
+ALL ASSERTIONS PASSED in 43.52s.

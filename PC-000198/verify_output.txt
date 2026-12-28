@@ -1,0 +1,144 @@
+========================================================================================
+SECTION 1: EXACT ANALYTICAL IDENTITIES & CLOSED-FORM SCALING VERIFICATION
+========================================================================================
+  [1A] F_BDMPS(1e-4) = 7.85344680e-05 vs (pi/4)*xi = 7.85398163e-05 (rel err = 6.81e-05)
+  [1A] F_BDMPS(1e4)  = 242.419799 vs sqrt(2pi*xi)-ln2(ln xi+gE)+C0 = 242.437257 (rel err = 7.20e-05)
+  [1B] Expanding-medium Laplace IBP identity: LHS = 0.253964781623, RHS = 0.253964781623 (|diff| = 7.66e-15)
+  [1C] Mellin-Laplace identity: direct=0.2157760102, Mellin=0.2157760102 (|diff|=2.84e-14), 14-pt=0.2157759 (|diff|=1.44e-07)
+  [1D] Cardano Bjorken t_res: closed=2.499408905113 fm, Brent=2.499408905114 fm (|diff|=3.41e-13)
+  [1D] Exact critical angle theta_res (gamma=0.76): closed=0.087078469570, Brent=0.087078469570 (|diff|=1.39e-17)
+  [1E] Bjorken BDMPS-Z Phi(L, theta): closed=6.304494816110, quad=6.304494816110 (|diff|=1.78e-15)
+  [1F] Stehfest N=6 CDF vs exact Levy erfc(sqrt(2pi*ws/E)) across [15..70] GeV: max |err| = 0.0030
+
+========================================================================================
+SECTION 2: OPTICAL GLAUBER GEOMETRY & PURE-pp VACUUM BASELINE AUDITS
+========================================================================================
+  Glauber 0-10% : <T_AA> = 23.64 mb^-1 (ATLAS Table 1: 23.21) | <L> = 4.66 fm | <T> = 263 MeV
+  Glauber 10-30%: <T_AA> = 11.30 mb^-1 (ATLAS Table 1: 11.57) | <L> = 3.76 fm | <T> = 259 MeV
+  Glauber 30-50%: <T_AA> =  3.52 mb^-1 (ATLAS Table 1:  3.92) | <L> = 2.75 fm | <T> = 245 MeV
+  Glauber 50-80%: <T_AA> =  0.55 mb^-1 (ATLAS Table 1:  0.73) | <L> = 1.76 fm | <T> = 218 MeV
+  Pure-pp Table 2 (200-315 GeV) shape correlation (MLL+CMW+NP vs ATLAS): r = 0.9918
+  PYTHIA8 fq (2509.08881 Fig. 3) vs MLL+CMW+NP over dR in [0.076, 0.53]: max |diff| = 0.063
+
+========================================================================================
+SECTION 3: EXACT CHI2 AUDIT OF 2509.08881 FIG. 2 HYBRID MODEL CURVES (ATLAS 2504 0-10%)
+========================================================================================
+  Hybrid L_res=0      | chi2(15, rho=0)= 31.80 | chi2(15, rho=0.5)= 36.33 | chi2(6 trans)=28.97 | incl. band=32.12
+  Hybrid L_res=1/piT  | chi2(15, rho=0)= 16.78 | chi2(15, rho=0.5)= 19.33 | chi2(6 trans)= 9.31 | incl. band=16.81
+  Hybrid L_res=2/piT  | chi2(15, rho=0)= 20.25 | chi2(15, rho=0.5)= 32.72 | chi2(6 trans)= 6.98 | incl. band=18.39
+  Hybrid L_res=inf    | chi2(15, rho=0)=162.39 | chi2(15, rho=0.5)=282.42 | chi2(6 trans)=68.27 | incl. band=132.97
+
+========================================================================================
+SECTION 4 & 5: EXACT 2D/3D BAYESIAN POSTERIORS & MODEL COMPARISON (236 pts & 166 HEPData pts)
+========================================================================================
+  [ALL_236_PROMPT]
+    gamma=1 (1/piT) | c2=288.5/234 (1.23) | R_res=1.317 68%=[1.206,1.417] 95%=[1.098,1.531] | L(0.30)=0.276 fm | lnZ=-148.88
+    gamma=0 (const) | c2=304.6/234 (1.30) | R_res=1.372 68%=[1.251,1.496] 95%=[1.178,1.604] | L=0.287 fm | lnZ=-156.84 (dlnZ_1vs0=+7.96)
+    free gamma (3D) | c2=287.8/233 | gamma=+1.34 68%=[+0.94,+1.81] 95%=[+0.59,+2.29] | dc2(0,1,2)=(+16.9,+0.8,+2.5) | lnZ=-149.99
+  [ALL_236_DELAYED]
+    gamma=1 (1/piT) | c2=284.5/234 (1.22) | R_res=1.075 68%=[0.956,1.180] 95%=[0.841,1.290] | L(0.30)=0.225 fm | lnZ=-146.90
+    gamma=0 (const) | c2=273.5/234 (1.17) | R_res=0.981 68%=[0.854,1.109] 95%=[0.746,1.220] | L=0.205 fm | lnZ=-141.11 (dlnZ_1vs0=-5.78)
+    free gamma (3D) | c2=268.7/233 | gamma=-0.94 68%=[-1.31,-0.48] 95%=[-1.47,-0.01] | dc2(0,1,2)=(+4.8,+15.8,+31.4) | lnZ=-140.21
+  [HEP_166_PROMPT]
+    gamma=1 (1/piT) | c2=192.3/164 (1.17) | R_res=1.015 68%=[0.898,1.141] 95%=[0.809,1.266] | L(0.30)=0.212 fm | lnZ=-100.61
+    gamma=0 (const) | c2=194.2/164 (1.18) | R_res=1.104 68%=[0.975,1.237] 95%=[0.862,1.365] | L=0.231 fm | lnZ=-101.40 (dlnZ_1vs0=+0.79)
+    free gamma (3D) | c2=191.0/163 | gamma=+0.62 68%=[+0.22,+1.04] 95%=[-0.17,+1.49] | dc2(0,1,2)=(+3.3,+1.3,+10.0) | lnZ=-101.48
+  [HEP_166_DELAYED]
+    gamma=1 (1/piT) | c2=204.4/164 (1.25) | R_res=0.661 68%=[0.473,0.834] 95%=[0.274,0.997] | L(0.30)=0.138 fm | lnZ=-106.23
+    gamma=0 (const) | c2=185.6/164 (1.13) | R_res=0.649 68%=[0.505,0.790] 95%=[0.375,0.923] | L=0.136 fm | lnZ=-97.03 (dlnZ_1vs0=-9.20)
+    free gamma (3D) | c2=168.7/163 | gamma=-1.31 68%=[-1.44,-1.06] 95%=[-1.49,-0.75] | dc2(0,1,2)=(+16.9,+35.7,+49.5) | lnZ=-91.22
+  [A2504_70_PROMPT]
+    gamma=1 (1/piT) | c2= 66.2/68 (0.97) | R_res=1.620 68%=[1.467,1.775] 95%=[1.328,1.917] | L(0.30)=0.339 fm | lnZ=-36.78
+    gamma=0 (const) | c2= 75.1/68 (1.11) | R_res=1.684 68%=[1.508,1.868] 95%=[1.346,2.038] | L=0.353 fm | lnZ=-41.34 (dlnZ_1vs0=+4.56)
+    free gamma (3D) | c2= 62.4/67 | gamma=+1.95 68%=[+1.37,+2.34] 95%=[+0.81,+2.48] | dc2(0,1,2)=(+12.7,+3.7,+0.7) | lnZ=-36.40
+  [A2211_144_PROMPT]
+    gamma=1 (1/piT) | c2=167.8/142 (1.18) | R_res=1.030 68%=[0.920,1.154] 95%=[0.814,1.279] | L(0.30)=0.216 fm | lnZ=-88.26
+    gamma=0 (const) | c2=170.5/142 (1.20) | R_res=1.115 68%=[0.984,1.251] 95%=[0.878,1.383] | L=0.233 fm | lnZ=-89.55 (dlnZ_1vs0=+1.29)
+    free gamma (3D) | c2=166.9/141 | gamma=+0.71 68%=[+0.29,+1.16] 95%=[-0.10,+1.67] | dc2(0,1,2)=(+3.6,+0.9,+8.2) | lnZ=-89.31
+
+  --- Full Model Selection Table (ALL 236 pts & HEPData-ONLY 166 pts, rho_sys=0.5) ---
+  [ALL 236 pts] (ref = SmoothDebye prompt g=1: c2=288.5, lnZ=-148.88)
+    Coh (L_res = inf)            | k=1 | c2/dof=1167.6/235 (4.97) | dAIC= +877.0 | dBIC= +873.6 | dlnZ= -437.2 | c_q=36.33, CMS=28.0/8
+    Inc (L_res = 0, prompt)      | k=1 | c2/dof=1831.4/235 (7.79) | dAIC=+1540.8 | dBIC=+1537.4 | dlnZ= -769.3 | c_q=15.25
+    Inc (L_res = 0, delayed)     | k=1 | c2/dof= 427.3/235 (1.82) | dAIC= +136.7 | dBIC= +133.3 | dlnZ=  -67.2 | c_q=17.25
+    BDMPS-Z (xi=1, delayed)      | k=1 | c2/dof= 323.5/235 (1.38) | dAIC=  +32.9 | dBIC=  +29.4 | dlnZ=  -15.0 | c_q=23.37
+    BDMPS-Z (xi=1, prompt)       | k=1 | c2/dof= 372.7/235 (1.59) | dAIC=  +82.2 | dBIC=  +78.7 | dlnZ=  -39.8 | c_q=21.16
+    SmoothDebye (prompt, g=1)    | k=2 | c2/dof= 288.5/234 (1.23) | dAIC=   +0.0 | dBIC=   +0.0 | dlnZ=   +0.0 | R=1.317, CMS=17.9/8
+    SmoothDebye (prompt, g=0)    | k=2 | c2/dof= 304.6/234 (1.30) | dAIC=  +16.1 | dBIC=  +16.1 | dlnZ=   -8.0 | R=1.372
+    SmoothDebye (delayed, g=1)   | k=2 | c2/dof= 284.5/234 (1.22) | dAIC=   -4.0 | dBIC=   -4.0 | dlnZ=   +2.0 | R=1.075
+    SmoothDebye (delayed, g=0)   | k=2 | c2/dof= 273.5/234 (1.17) | dAIC=  -15.1 | dBIC=  -15.1 | dlnZ=   +7.8 | R=0.981
+    Fixed Q_med (smooth)         | k=2 | c2/dof= 271.1/234 (1.16) | dAIC=  -17.5 | dBIC=  -17.5 | dlnZ=   +9.1 | Q_med=10.6GeV, CMS=29.2/8
+  [HEP 166 pts] (ref = SmoothDebye prompt g=1: c2=192.3, lnZ=-100.61)
+    Coh (L_res = inf)            | k=1 | c2/dof= 631.0/165 (3.82) | dAIC= +436.7 | dBIC= +433.6 | dlnZ= -217.3 | c_q=27.00, CMS=29.9/8
+    Inc (L_res = 0, prompt)      | k=1 | c2/dof=1084.2/165 (6.57) | dAIC= +890.0 | dBIC= +886.9 | dlnZ= -444.1 | c_q=11.17
+    Inc (L_res = 0, delayed)     | k=1 | c2/dof= 215.9/165 (1.31) | dAIC=  +21.7 | dBIC=  +18.6 | dlnZ=   -9.6 | c_q=15.50
+    BDMPS-Z (xi=1, delayed)      | k=1 | c2/dof= 236.1/165 (1.43) | dAIC=  +41.8 | dBIC=  +38.7 | dlnZ=  -19.5 | c_q=21.89
+    BDMPS-Z (xi=1, prompt)       | k=1 | c2/dof= 237.2/165 (1.44) | dAIC=  +42.9 | dBIC=  +39.8 | dlnZ=  -20.1 | c_q=19.68
+    SmoothDebye (prompt, g=1)    | k=2 | c2/dof= 192.3/164 (1.17) | dAIC=   +0.0 | dBIC=   +0.0 | dlnZ=   +0.0 | R=1.015, CMS=15.2/8
+    SmoothDebye (prompt, g=0)    | k=2 | c2/dof= 194.2/164 (1.18) | dAIC=   +2.0 | dBIC=   +2.0 | dlnZ=   -0.8 | R=1.104
+    SmoothDebye (delayed, g=1)   | k=2 | c2/dof= 204.4/164 (1.25) | dAIC=  +12.1 | dBIC=  +12.1 | dlnZ=   -5.6 | R=0.661
+    SmoothDebye (delayed, g=0)   | k=2 | c2/dof= 185.6/164 (1.13) | dAIC=   -6.7 | dBIC=   -6.7 | dlnZ=   +3.6 | R=0.649
+    Fixed Q_med (smooth)         | k=2 | c2/dof= 174.8/164 (1.07) | dAIC=  -17.4 | dBIC=  -17.4 | dlnZ=   +9.2 | Q_med=7.7GeV, CMS=27.5/8
+
+  --- Kernel B: Strong-Coupling Holographic Chesler-Rajagopal Cross-Check (ALL 236 pts, rho_sys=0.5) ---
+    Holo Coh (L_res=inf)       | p=[0.65]             | c2/dof=1378.2/235 (5.86)
+    Holo Inc (L_res=0, del)    | p=[0.557]            | c2/dof= 808.0/235 (3.44)
+    Holo Debye (g=1, prm)      | p=[0.55 1.62 1.  ]   | c2/dof= 552.5/234 (2.36)
+    Holo Const-L (g=0, prm)    | p=[0.55  2.164 0.   ] | c2/dof= 559.5/234 (2.39)
+
+========================================================================================
+SECTION 6: EXACT 4-STAGE SELECTION-BIAS DECOMPOSITION ACROSS ALL FOUR LHC EXPERIMENTS
+========================================================================================
+  ATLAS 2211 0-10% (233 GeV)  | obs=+0.367 mod=+0.395 | slope= 17.6%, q/g= 40.2%, decoh= 42.1% | coh=[0.73->0.50] full=[0.73->0.34]
+  ATLAS 2504 0-10% (221 GeV)  | obs=+0.477 mod=+0.403 | slope= 20.6%, q/g= 32.6%, decoh= 46.8% | coh=[0.72->0.50] full=[0.71->0.31]
+  ALICE 2107 0-10% (95 GeV)   | obs=+0.754 mod=+1.051 | slope= 38.0%, q/g= 35.1%, decoh= 26.9% | coh=[1.41->0.65] full=[1.52->0.47]
+  CMS 2405 g+jet xJ>0.4       | obs=+0.000 mod=+0.288 | slope=  0.0%, q/g= 35.1%, decoh= 64.9% | coh=[1.05->0.94] full=[1.11->0.82]
+  CMS 2405 g+jet xJ>0.8       | obs=+0.661 mod=+0.526 | slope=  0.0%, q/g= 38.2%, decoh= 61.8% | coh=[1.06->0.86] full=[1.15->0.62]
+
+========================================================================================
+SECTION 7: 20-VARIANT SYSTEMATIC & LEAVE-ONE-EXPERIMENT-OUT MATRIX (gamma=1)
+========================================================================================
+  Nominal (ALL 236, SmoothDebye PROMPT, run, rho=0.5)    | R=1.317[1.206,1.417] | L(0.30)=0.276 fm | c2=288.5/234 (1.23)
+  Delayed r_perp = theta*max(t-t_f, 0)                   | R=1.075[0.956,1.180] | L(0.30)=0.225 fm | c2=284.5/234 (1.22)
+  HEPData-ONLY (166 pts, NO 2504.04805)                  | R=1.015[0.898,1.141] | L(0.30)=0.212 fm | c2=192.3/164 (1.17)
+  ATLAS 2504.04805 ONLY (70 pts)                         | R=1.620[1.467,1.775] | L(0.30)=0.339 fm | c2= 66.2/68 (0.97)
+  ATLAS 2211.11470 ONLY (144 pts)                        | R=1.030[0.920,1.154] | L(0.30)=0.216 fm | c2=167.8/142 (1.18)
+  Leave-out ATLAS 2211 (2504+ALICE+CMS, 92 pts)          | R=1.624[1.471,1.778] | L(0.30)=0.340 fm | c2= 96.3/90 (1.07)
+  Uncorrelated sys (rho_sys = 0.0)                       | R=1.235[1.107,1.366] | L(0.30)=0.259 fm | c2=220.1/234 (0.94)
+  High correlated sys (rho_sys = 0.75)                   | R=1.378[1.275,1.490] | L(0.30)=0.288 fm | c2=412.6/234 (1.76)
+  Conformal medium (qhat/T^3 = const)                    | R=1.258[1.152,1.375] | L(0.30)=0.263 fm | c2=295.8/234 (1.26)
+  Wounded-nucleon entropy (n_part)                       | R=1.362[1.243,1.482] | L(0.30)=0.285 fm | c2=293.4/234 (1.25)
+  Lower T_max = 0.450 GeV                                | R=1.201[1.092,1.294] | L(0.30)=0.251 fm | c2=294.6/234 (1.26)
+  Higher T_max = 0.520 GeV                               | R=1.427[1.321,1.533] | L(0.30)=0.299 fm | c2=284.6/234 (1.22)
+  Lower T_c = 0.145 GeV                                  | R=1.338[1.221,1.446] | L(0.30)=0.280 fm | c2=285.8/234 (1.22)
+  Higher T_c = 0.170 GeV                                 | R=1.282[1.184,1.394] | L(0.30)=0.268 fm | c2=295.3/234 (1.26)
+  Earlier thermalization tau0 = 0.4 fm                   | R=1.038[0.945,1.140] | L(0.30)=0.217 fm | c2=296.3/234 (1.27)
+  Later thermalization tau0 = 0.8 fm                     | R=1.557[1.442,1.668] | L(0.30)=0.326 fm | c2=285.9/234 (1.22)
+  Lower alpha_s^med = 0.24                               | R=1.343[1.225,1.455] | L(0.30)=0.281 fm | c2=285.3/234 (1.22)
+  Higher alpha_s^med = 0.36                              | R=1.309[1.201,1.411] | L(0.30)=0.274 fm | c2=291.3/234 (1.24)
+  PYTHIA8 fq (2509.08881 Fig. 3) on 2504                 | R=1.276[1.181,1.388] | L(0.30)=0.267 fm | c2=298.8/234 (1.28)
+  2504 stat-floor sensitivity (0.012)                    | R=1.280[1.181,1.395] | L(0.30)=0.268 fm | c2=280.3/234 (1.20)
+  --> 20-variant BDMPS-Z systematic envelope: R_res in [1.015, 1.624] -> L_res(0.30 GeV) in [0.212, 0.340] fm
+
+========================================================================================
+SECTION 8: DERIVED PHYSICAL BOUNDS L_res(T) [fm] & CRITICAL ANGLE theta_res(pT, cent) [rad]
+========================================================================================
+  Using nominal R_res = 1.317 (20-variant BDMPS-Z sys envelope [1.015, 1.624], incl. Holographic R=1.620 -> [1.015, 1.624]):
+  T [GeV] | L_res(nom) [fm] | BDMPS-Z env [fm] | 1-loop QCD lambda_D [fm] | ratio L_res/lambda_D
+   0.180  |     0.460 fm    |  [0.354, 0.567] fm |         0.371 fm         |        1.24
+   0.220  |     0.376 fm    |  [0.290, 0.464] fm |         0.323 fm         |        1.16
+   0.260  |     0.318 fm    |  [0.245, 0.392] fm |         0.287 fm         |        1.11
+   0.300  |     0.276 fm    |  [0.212, 0.340] fm |         0.258 fm         |        1.07
+   0.350  |     0.236 fm    |  [0.182, 0.291] fm |         0.229 fm         |        1.03
+   0.400  |     0.207 fm    |  [0.159, 0.255] fm |         0.207 fm         |        1.00
+   0.485  |     0.171 fm    |  [0.131, 0.210] fm |         0.177 fm         |        0.96
+
+  Closed-form critical resolution angle theta_res(pT, cent) [rad] (z_eff=0.33, comparing formation floor theta_f):
+  0-10%  (<L>=4.66fm,<T>=263MeV):  15G:0.197(tf:0.160) |  30G:0.152(tf:0.113) |  95G:0.106(tf:0.064) | 174G:0.092(tf:0.047) | 225G:0.087(tf:0.041) | 364G:0.081(tf:0.032) | 500G:0.078(tf:0.028)
+  10-30% (<L>=3.76fm,<T>=259MeV):  15G:0.225(tf:0.178) |  30G:0.175(tf:0.126) |  95G:0.125(tf:0.071) | 174G:0.110(tf:0.052) | 225G:0.105(tf:0.046) | 364G:0.098(tf:0.036) | 500G:0.095(tf:0.031)
+  30-50% (<L>=2.75fm,<T>=245MeV):  15G:0.278(tf:0.208) |  30G:0.221(tf:0.147) |  95G:0.164(tf:0.083) | 174G:0.148(tf:0.061) | 225G:0.143(tf:0.054) | 364G:0.136(tf:0.042) | 500G:0.133(tf:0.036)
+  50-80% (<L>=1.76fm,<T>=218MeV):  15G:0.390(tf:0.260) |  30G:0.321(tf:0.184) |  95G:0.257(tf:0.103) | 174G:0.240(tf:0.076) | 225G:0.235(tf:0.067) | 364G:0.228(tf:0.053) | 500G:0.225(tf:0.045)
+
+========================================================================================
+ALL ASSERTIONS PASSED. Verification completed cleanly in 87.6 s (exit 0).
+========================================================================================

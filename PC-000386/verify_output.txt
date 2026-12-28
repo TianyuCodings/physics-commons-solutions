@@ -1,0 +1,56 @@
+==============================================================================
+THEOREM 1: EXACT ELECTRO-CAPILLARY & IMAGE-DIPOLE NO-GO AUDIT (arXiv:2501.04177)
+==============================================================================
+[1a] sigma_LS (Young Eq. 1)          = 6.807 mN/m (paper: 6.9 +- 1.0 mN/m)
+[1a] Guymon Eq. (3) at a=50 nm       = 0.4107 nN (Fig. 2c blue: 0.41 nN)
+[1a] True Scheludko F_detach (50 nm) = 7.7429 nN (97.42% of F_ST)
+[1a] Underestimate ratio F_det/|Eq3| = 18.85x (range [14.0x, 26.6x] for +-2.9 deg)
+[1a] Flat-interface force ratio      = 37.70x; Energy barrier ratio = 1421.5x
+[1a] Fig. 2c implied grad|E|^2       = 2.773e+23 V^2/m^3 -> F_DEP(50nm) = 1.003 nN
+[1a] Corrected a_min (even at Fig2c) = 138.9 nm (diameter 277.9 nm)
+[1b] K_norm(9, 2) = 0.458042 (< 0.5); K_tan(9, 2) = -0.349650 (< 0, opposes)
+[1b] E_meniscus (dielectric) = 95.62 MV/m | E_Taylor (conducting) = 67.62 MV/m
+[1b] E_extract (a=36 nm, dielec)   = 573.5 MV/m = 6.00 x E_meniscus (stress 36.0x)
+[1b] E_extract (a=36 nm, cond liq) = 455.1 MV/m = 6.73 x E_Taylor
+[1b] Universal lower bound         = 5.74 x E_instab (even for eps_p -> inf)
+[1c] BEM benchmarks: air err=9.80e-04, far-liq err=4.14e-04, far-air err=1.01e-03
+[1c] BEM peak extractive force = 2.729 eps0*a^2*E_air^2 at z/a = +0.12
+[1c] BEM peak-force E threshold = 422.0 MV/m = 4.41 x E_meniscus
+[1c] BEM air-side image trap at z/a=+0.90: depth=0.3813 eps0*a^3*E_air^2 (95.1 kT at 50 MV/m)
+[1c] BEM exit force at z/a=+1.00 = -0.973 eps0*a^2*E_air^2 (PULLS BACK INTO LIQUID!)
+[1d] Bandgap-screened perm. dipole work upper bound at E_meniscus = 1.67e-17 J (23.4x below dE_cap)
+[1d] Lebedev-Skalskaya contact-charged E_LS = 168.1 MV/m = 2.49 x E_Taylor (Q = 249 e)
+[1d] In-flight upward DEP / gravity at 10 MV/m = 1.6e+04x
+[1d] Cunningham-Stokes tau_p = 265.0 ns; max neutral ballistic L_stop = 900 nm << 10 um
+
+==============================================================================
+THEOREM 2: BIEXCITON-PURCELL SINGLE-PHOTON PURITY CEILING
+==============================================================================
+[2] Guymon colossal QDs (g2_0=0.33): F_tot^* = 2.72 (QY_0X=0.6; range [2.29, 3.58] for QY 0.8..0.4)
+[2]   At F_tot = 2.0 (dielectric bad-emitter): g2(0) = 0.441 (Guymon Fig. 4g measured: 0.44)
+[2]   At F_tot = 10, 20 (plasmonic):           g2(0) = 0.759, 0.859 (VIOLATES < 0.5!)
+[2] Abudayyeh 2005.11548 giant QDs (g2_0=0.382, QY_0X=0.55): F_tot^* = 2.13
+[2] Abudayyeh 2010.15016 thin QDs  (g2_0=0.082, QY_0X=0.28): F_tot^* = 37.34 (at X-inferred F_tot=63.6, g2=0.624)
+[2] Polarizability drop (36 nm -> 5.5 nm / 7.5 nm): 280.4x / 110.6x
+
+==============================================================================
+THEOREM 3: YIELD AUDIT (2501.04177) & DEP CLUSTER-CAPTURE BIAS (2510.27531)
+==============================================================================
+[3a] Extended Data 1 empty panels = 24/100 -> occupied = 76/100 (matches 69 FLM + 7 dark = 76!)
+[3a] Conditional Y1 (Fig. 3b)     = 47/76 = 61.84% (vs ZTP 45.07%, p=0.0024)
+[3a] Unconditional physical Y1    = 47.0% (vs 1/e=36.79%, p=0.0232)
+[3a] Unconditional emissive Y1    = 40.0% (vs 1/e=36.79%, p=0.2849, NOT > 1/e!)
+[3a] ZTP expected P(n>=4|n>=1)    = 7.48% (heavy cluster tail in Fig. 3b is ~15%)
+[3b] Qin 2510.27531 Fig. S4b solution monomer fraction  = 33.3% (multi-QD: 66.7%)
+[3b] DEP kinetic drift-weighted (N^(2/3)) monomer frac  = 22.2% (multi-QD: 77.8%)
+[3b] DEP kinetic drift-weighted (N^(1/2)) monomer frac  = 24.8% (multi-QD: 75.2%)
+[3b] DEP Boltzmann-weighted (U_1=3 kT) monomer frac     = 0.34% (clusters overwhelm >99.6%)
+[3b] Tavis-Cummings check: g2/(g1*sqrt2)=0.990, g3/(g1*sqrt3)=0.981
+
+[3c] Spatial alignment capture probability P(r <= r_tol) = 1 - exp(-r_tol^2/(2*sigma_r^2)):
+  sigma_r = 300.0 nm (DPN (Abudayyeh 2005.11548)        ): WG(175nm)= 15.6% | PhC(50nm)=  1.4% | Plasmonic(15nm)=  0.1%
+  sigma_r = 100.0 nm (EHD stage step (Guymon 2501.04177)): WG(175nm)= 78.4% | PhC(50nm)= 11.8% | Plasmonic(15nm)=  1.1%
+  sigma_r =  15.0 nm (Required cross-platform target    ): WG(175nm)=100.0% | PhC(50nm)= 99.6% | Plasmonic(15nm)= 39.3%
+  -> Joint emissive single-QD plasmonic device yield at (Y1=40%, sigma_r=100nm): 0.45% (< 0.5%!)
+
+ALL VERIFICATIONS AND ASSERTIONS PASSED.

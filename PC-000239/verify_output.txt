@@ -1,0 +1,79 @@
+==============================================================================
+PC-000239 VERIFICATION SUITE — NON-ABELIAN MAJORANA BRAIDING vs TRIVIAL ps-ABS
+==============================================================================
+
+[SUITE 1] Published Baseline Validations (2401.09549, 2507.08795, 2610.07169, 2502.12252, 2507.11039)
+  1a. [2401.09549] Balanced TQDI dCQ(ED=0.9ueV, E_M=0) = 1587.1 aF (h/2e-periodic: dCQ(0)=0, dCQ(3pi/2)=1587.1 aF)
+      E_M=3 ueV zig-zag shift: dCQ(ED=0)=683.2 aF -> dCQ(ED=2E_M=6ueV)=1669.8 aF [PASS]
+  1b. [2507.08795/2610.07169] Doublon tau: delta=0->2.03us, delta=4->0.55us (dip), delta=8->64.7us (32x), delta=20->3503us (1725x) [PASS]
+  1c. [2502.12252] Ideal [S],[H],[SH],[HS] F_avg=1.000000; Fig. 6 benchmark (pa=p1=0.01, p2=0.10): F_S=0.9020 [PASS]
+  1d. [2507.11039] Imperfect-MBS double-braid similarity S(U) identity verified to 1e-14 [PASS]
+
+[SUITE 2] Exact 8-Majorana Fock-Space Identities & Thermal Locking Crossover (Theorem 2A)
+  2a. Anticommutation {i u_k g_k tg_k, P_out}=0 & complementary braid identity verified [PASS]
+  2b. Exact asymmetric thermal q_lock formula max error = 6.66e-16; hybrid 1-trivial-wire q_lock = 0.0 [PASS]
+
+[SUITE 3] Active Post-Selection Loophole Closure — Idle, Spectator & Backaction Laws (Theorem 2B)
+  3a. Exact idle precession max error = 1.11e-16 [PASS]
+  3b. Spectator precession during Z12 meas: ps-ABS P_out=0.35057 (cos*cos=0.35056) vs Topo P_out=1.000000000000 [PASS]
+  3c. Measurement-backaction P_out leakage Lambda_back(eta_a,eta_b) max error = 1.11e-16 [PASS]
+
+[SUITE 4] Exact Closed-Form Two-Tetron Braiding Formulas & F <= 2/3 Ceiling (Theorem 2C)
+  4. Wiring A (q_lock=0, noiseless): F_SH=0.666667, F_HS=0.666667 (exact 2/3), D_order(X,Y,Z)=[0.  0.5 0.5], D_min=0.0000 [PASS]
+  4. Wiring B (q_lock=0, noiseless): F_SH=0.666667, F_HS=0.666667 (exact 2/3), D_order(X,Y,Z)=[0.5 0.  0.5], D_min=0.0000 [PASS]
+  4. Wiring C (q_lock=0, noiseless): F_SH=0.666667, F_HS=0.666667 (exact 2/3), D_order(X,Y,Z)=[0.5 0.5 0. ], D_min=0.0000 [PASS]
+     Exact closed-form PTM & D_order formulas max error across 10 random 6-param sets = 7.77e-16 [PASS]
+
+[SUITE 5] Adiabatic 3-Mode Spoofing (Theorem 1) vs. 4-Mode Complementary-Braid Pareto Bound (Theorem 2D)
+  5a. SO(10) vs exact 16D many-body evolution cross-check max error = 3.66e-15 [PASS]
+  5b. Topological MZM (Vz=1.15 Vzc): T=0.12ns (F_ord=0.9983, W_chiral=1.0000 [<X>=-1.0000/+0.9999]), 2T=0.24ns (F_ord=0.9935, W_chiral=1.0000), W_2spd=0.9935
+      Trivial ps-ABS max 3-mode spoofing: F_ord=0.9903 (at u=0.00ueV, T=0.060ns) with W_chiral=0.00120
+      Trivial ps-ABS single-speed chiral ceiling: max min(F_ord,W_chiral)=0.2513 (u=0.87ueV, T=0.960ns), max(F_ord*W_chiral)=0.1086
+      Trivial ps-ABS two-speed (T,2T) chiral ceiling: max W_2spd=0.0900 (u=6.58ueV, T=0.095ns) vs Topo 0.9935 [PASS]
+
+[SUITE 6] Microscopic BdG Smooth-Barrier Crossover (1806.02801/2004.13070) & Local Perturbation Test
+  Vz/Vzc | E1(ueV) E2(ueV) | u1(ueV) E0(ueV)    eta1 |   q_lock    F_SH   D_min
+    0.65 |  13.512   13.77 |   6.819    0.26  0.0565 |  0.00078  0.6669  0.0005
+    0.80 |   3.266    3.33 |   1.644    0.13  0.0173 |  0.00137  0.6671  0.0010
+    0.90 |   0.722    1.32 |   0.510    0.13  0.0061 |  0.00241  0.6675  0.0017
+    0.95 |   0.157    0.78 |   0.235    0.14  0.0030 |  0.00266  0.6676  0.0019
+    1.02 |   0.344   29.77 |   0.008   14.89  0.0003 |  0.99603  0.9987  0.7043
+    1.15 |   0.341  194.42 |   0.001   97.21  0.0001 |  1.00000  1.0000  0.7071
+    1.35 |   1.401  216.46 |   0.107  108.23  0.2142 |  1.00000  1.0000  0.7071
+  6b. Local perturbation (dV=300ueV at x=300nm): ps-ABS u1 0.235->1.345ueV (5.7x, q=0.0026) | Topo E_M 0.171->0.082ueV (q=1.000000) [PASS]
+
+[SUITE 7] Published InAs-Al (2401.09549/2507.08795) & InAs-Pb (2606.03884/2610.07169) Thresholds & Disorder
+  7a. Clean InAs-Al (Delta=110ueV, alpha=10meV*nm): xi_eff=1.62um | L=2.5um:E_M=1.7434ueV, L=3.5um:E_M=2.7451ueV, L=5.0um:E_M=0.8521ueV, L=7.0um:E_M=0.1420ueV
+  7a. Clean InAs-Pb (Delta=570ueV, alpha=14meV*nm): xi_eff=0.49um | L=2.0um:E_M=2.3380ueV, L=3.5um:E_M=0.0477ueV, L=5.0um:E_M=0.0015ueV, L=7.0um:E_M=0.0001ueV
+  7b. Disordered InAs-Al (L=3.5um, lc=20nm, 16 realizations):
+      sigma_V=0.00meV | med E_M= 2.7451ueV | med E2= 66.41ueV | mean q_lock=0.9999 | frac(q>0.5)=1.00
+      sigma_V=0.25meV | med E_M= 1.6664ueV | med E2= 28.67ueV | mean q_lock=0.7911 | frac(q>0.5)=0.81
+      sigma_V=0.50meV | med E_M= 2.3493ueV | med E2= 17.71ueV | mean q_lock=0.3922 | frac(q>0.5)=0.38
+      sigma_V=0.90meV | med E_M= 7.8350ueV | med E2= 26.40ueV | mean q_lock=0.0708 | frac(q>0.5)=0.00
+      -> Critical disorder threshold sigma_{V,c} (mean q_lock=0.5) = 0.43 meV
+  7b. Disordered InAs-Pb (L=3.5um, lc=20nm, 16 realizations):
+      sigma_V=0.00meV | med E_M= 0.0477ueV | med E2=214.05ueV | mean q_lock=1.0000 | frac(q>0.5)=1.00
+      sigma_V=0.50meV | med E_M= 0.0901ueV | med E2= 52.99ueV | mean q_lock=0.8327 | frac(q>0.5)=0.88
+      sigma_V=1.00meV | med E_M= 0.3307ueV | med E2= 41.61ueV | mean q_lock=0.8117 | frac(q>0.5)=0.94
+      sigma_V=1.40meV | med E_M= 2.0875ueV | med E2= 29.03ueV | mean q_lock=0.5408 | frac(q>0.5)=0.62
+      sigma_V=1.80meV | med E_M= 7.2319ueV | med E2= 36.40ueV | mean q_lock=0.2180 | frac(q>0.5)=0.19
+      -> Critical disorder threshold sigma_{V,c} (mean q_lock=0.5) = 1.45 meV
+  7c. Exact critical splitting-noise threshold sigma_EM_max to surpass F_SH > 2/3:
+      InAs-Al current (SNR=1.35/us^1/2, tau_m=2us)   | beat 2/3: sig_EM < 0.130 neV | F>0.80: sig_EM < 0.064 neV
+      InAs-Pb current (SNR=1.50/us^1/2, tau_m=2us)   | beat 2/3: sig_EM < 0.141 neV | F>0.80: sig_EM < 0.083 neV
+      Next-gen 2x SNR (SNR=3.00/us^1/2, tau_m=1us)   | beat 2/3: sig_EM < 0.303 neV | F>0.80: sig_EM < 0.199 neV
+  7d. One-sided InAs-Pb (2610.07169, E_M=50neV): bridge delta=20ueV -> q_lock=0.99962, E_eff=0.125neV (warning: weak bridge delta=3ueV -> thermal unlock q_lock=0.3623!)
+  7e. Hardware scenario forecast (frame-calibrated [SH]/[HS] fidelity & D_min; 30% quasistatic sig_EM = 0.30*E_M):
+      InAs-Al 2-sided (2507.08795, L=3.5um, E_M=150neV)   | F_SH=0.5000, F_HS=0.5000, D_min=0.0000 | BELOW CEILING
+      InAs-Al 2-sided (1% noise floor, sig_EM=1.5neV)     | F_SH=0.5000, F_HS=0.5000, D_min=0.0000 | BELOW CEILING
+      InAs-Pb 2-sided (2606.03884, L=3.5um, E_M=50neV)    | F_SH=0.5000, F_HS=0.5000, D_min=0.0000 | BELOW CEILING
+      InAs-Pb 2-sided (1% noise floor, sig_EM=0.5neV)     | F_SH=0.5000, F_HS=0.5013, D_min=0.0000 | BELOW CEILING
+      One-sided InAs-Pb (2610.07169, L=3.5um, d=20ueV)    | F_SH=0.9071, F_HS=0.9073, D_min=0.5675 | CERTIFIED (>2/3)
+      One-sided InAs-Pb (weak bridge d=3ueV, unlocked!)   | F_SH=0.5191, F_HS=0.5460, D_min=0.0144 | BELOW CEILING
+      Extended InAs-Pb (L=7.0um, E_M=0.1neV, tau=2us)     | F_SH=0.9183, F_HS=0.9184, D_min=0.5850 | CERTIFIED (>2/3)
+      Extended InAs-Pb + 2xSNR (L=7.0um, tau=1us)         | F_SH=0.9807, F_HS=0.9807, D_min=0.6795 | CERTIFIED (>2/3)
+      Trivial 8-qMZM ps-ABS (unlocked, noiseless)         | F_SH=0.6667, F_HS=0.6667, D_min=0.0000 | BELOW CEILING
+
+==============================================================================
+ALL 7 VERIFICATION SUITES PASSED CLEANLY in 3.83 s!
+==============================================================================

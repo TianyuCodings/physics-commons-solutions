@@ -1,0 +1,223 @@
+============================================================================================
+MODULE 1: GCE-INDEPENDENT POST-GWTC-5.0 HEAVY (Z >= 56) r-PROCESS MASS BUDGET
+============================================================================================
+Solar calibrations: X_Eu_sun=3.571e-10, f_Eu(Z>=56)=0.01089 (1.09%), M_(Z>=56)/M_(A>=69)=9.55%
+  0.01 Msun of Z>=56 <=> 1.089e-04 Msun Eu; MW M_r(Z>=56)=3800 Msun <=> 41.4 Msun Eu
+
+1.1 Exact 3-Quantile LVK Rate Posterior Fits:
+  GWTC5_PixelPop_BNS    : [  5.1,  23.4,  78.1] Gpc^-3 yr^-1 | type=gg, max_rel_err=2.81e-13
+  GWTC5_FullPop_BNS     : [ 15.4,  59.3, 154.7] Gpc^-3 yr^-1 | type=gg, max_rel_err=2.98e-13
+  GWTC5_PixelPop_NSBH   : [  7.1,  15.9,  32.8] Gpc^-3 yr^-1 | type=gg, max_rel_err=7.44e-14
+  GWTC5_FullPop_NSBH    : [  6.7,  14.2,  26.3] Gpc^-3 yr^-1 | type=gg, max_rel_err=2.35e-13
+  GWTC4_BGP_BNS         : [  8.0,  49.0, 170.0] Gpc^-3 yr^-1 | type=gg, max_rel_err=4.49e-13
+  GWTC4_Fishbach_BNS    : [ 28.0, 110.0, 302.0] Gpc^-3 yr^-1 | type=gg, max_rel_err=1.46e-13
+
+1.2 Exact SFH/DTD Enhancement Factor C_SFH (tau_gal = 13.0 Gyr; h=0.7 [Planck18]):
+  SFH            | Canonical_030   | Canonical_100   | Zevin22         | Maoz25          | Prompt         
+  MD14           | 1.928 [1.977]   | 1.667 [1.720]   | 2.976 [3.063]   | 3.904 [3.987]   | 4.053 [4.139]  
+  MF17           | 2.016 [2.067]   | 1.740 [1.796]   | 3.168 [3.259]   | 4.157 [4.245]   | 4.316 [4.406]  
+  MW_ThickThin   | 0.906 [0.907]   | 0.859 [0.860]   | 1.015 [1.016]   | 1.087 [1.088]   | 1.097 [1.098]  
+  MW_Exp6Gyr     | 1.921 [2.006]   | 1.691 [1.772]   | 2.779 [2.945]   | 3.463 [3.676]   | 3.568 [3.791]  
+  Constant       | 0.838 [0.858]   | 0.796 [0.817]   | 0.925 [0.949]   | 0.991 [1.016]   | 1.000 [1.025]  
+
+1.3 Post-GWTC-5.0 Heavy (Z >= 56) r-Process Budget (CGM-inclusive M_r = 3800 +/- 800 Msun):
+  [A. Conservative-High Fixed Yield m_ej,Z>=56 = 0.01 Msun]
+  GWTC5-Mix  | MD14 + Canonical(a=-1,0.03)       | f_BNS=0.220[0.039,0.813] | f_NSBH=0.018[0.004,0.063] | f_NSM=0.245[0.059,0.839] | f_p>=0.755[0.161,0.941] | P(<1)= 97.3% P(<.5)= 81.4%
+  GWTC5-PP   | MD14 + Canonical(a=-1,0.03)       | f_BNS=0.136[0.028,0.482] | f_NSBH=0.019[0.004,0.069] | f_NSM=0.162[0.047,0.513] | f_p>=0.838[0.487,0.953] | P(<1)= 99.6% P(<.5)= 94.6%
+  GWTC5-FP   | MD14 + Canonical(a=-1,0.03)       | f_BNS=0.342[0.086,0.974] | f_NSBH=0.017[0.003,0.057] | f_NSM=0.365[0.105,1.001] | f_p>=0.635[0.000,0.895] | P(<1)= 95.0% P(<.5)= 68.5%
+  GWTC5-Mix  | MD14 + Zevin+22 sGRB DTD          | f_BNS=0.322[0.055,1.243] | f_NSBH=0.038[0.008,0.133] | f_NSM=0.374[0.094,1.300] | f_p>=0.626[0.000,0.906] | P(<1)= 89.6% P(<.5)= 63.8%
+  GWTC5-PP   | MD14 + Zevin+22 sGRB DTD          | f_BNS=0.199[0.040,0.738] | f_NSBH=0.041[0.008,0.145] | f_NSM=0.254[0.075,0.806] | f_p>=0.746[0.194,0.925] | P(<1)= 97.5% P(<.5)= 83.1%
+  GWTC5-FP   | MD14 + Zevin+22 sGRB DTD          | f_BNS=0.501[0.121,1.506] | f_NSBH=0.036[0.007,0.121] | f_NSM=0.547[0.159,1.561] | f_p>=0.453[0.000,0.841] | P(<1)= 81.9% P(<.5)= 44.8%
+  GWTC5-Mix  | MD14 + Maoz+25 2-pop DNS          | f_BNS=0.430[0.076,1.604] | f_NSBH=0.038[0.008,0.133] | f_NSM=0.481[0.117,1.660] | f_p>=0.519[0.000,0.883] | P(<1)= 81.9% P(<.5)= 51.8%
+  GWTC5-Mix  | MW-ThickThin + Canonical          | f_BNS=0.104[0.018,0.382] | f_NSBH=0.010[0.002,0.036] | f_NSM=0.117[0.029,0.397] | f_p>=0.883[0.603,0.971] | P(<1)= 99.9% P(<.5)= 97.8%
+  GWTC5-Mix  | MW-ThickThin + Zevin+22           | f_BNS=0.114[0.020,0.422] | f_NSBH=0.010[0.002,0.036] | f_NSM=0.128[0.031,0.438] | f_p>=0.872[0.562,0.969] | P(<1)= 99.9% P(<.5)= 96.8%
+  GWTC5-Mix  | MW-ThickThin + Maoz+25            | f_BNS=0.123[0.022,0.455] | f_NSBH=0.010[0.002,0.036] | f_NSM=0.137[0.033,0.470] | f_p>=0.863[0.530,0.967] | P(<1)= 99.8% P(<.5)= 95.9%
+  GWTC5-Mix  | Low-Spin(chi<0.05) MD14+Zev       | f_BNS=0.169[0.029,0.652] | f_NSBH=0.038[0.008,0.133] | f_NSM=0.222[0.062,0.711] | f_p>=0.778[0.289,0.938] | P(<1)= 98.6% P(<.5)= 86.7%
+
+  [B. GRMHD + 8-KN Informed Yield Prior: log10(m_ej,Z>=56) ~ N(log10 0.006, 0.25^2)]
+  GWTC5-Mix  | MD14 + Canonical(a=-1,0.03)       | f_BNS=0.129[0.018,0.671] | f_NSBH=0.018[0.004,0.063] | f_NSM=0.154[0.036,0.698] | f_p>=0.846[0.302,0.964] | P(<1)= 98.0% P(<.5)= 89.9%
+  GWTC5-Mix  | MD14 + Zevin+22 sGRB DTD          | f_BNS=0.189[0.026,1.017] | f_NSBH=0.038[0.008,0.133] | f_NSM=0.243[0.060,1.071] | f_p>=0.757[0.000,0.940] | P(<1)= 94.2% P(<.5)= 78.9%
+  GWTC5-Mix  | MD14 + Maoz+25 2-pop DNS          | f_BNS=0.252[0.036,1.323] | f_NSBH=0.038[0.008,0.133] | f_NSM=0.305[0.072,1.380] | f_p>=0.695[0.000,0.928] | P(<1)= 90.2% P(<.5)= 70.4%
+  GWTC5-Mix  | MW-ThickThin + Canonical          | f_BNS=0.061[0.009,0.316] | f_NSBH=0.010[0.002,0.036] | f_NSM=0.075[0.018,0.331] | f_p>=0.925[0.669,0.982] | P(<1)= 99.8% P(<.5)= 98.3%
+  GWTC5-Mix  | MW-ThickThin + Zevin+22           | f_BNS=0.067[0.010,0.349] | f_NSBH=0.010[0.002,0.036] | f_NSM=0.081[0.019,0.364] | f_p>=0.919[0.636,0.981] | P(<1)= 99.8% P(<.5)= 97.7%
+  GWTC5-Mix  | MW-ThickThin + Maoz+25            | f_BNS=0.072[0.010,0.376] | f_NSBH=0.010[0.002,0.036] | f_NSM=0.087[0.020,0.391] | f_p>=0.913[0.609,0.980] | P(<1)= 99.7% P(<.5)= 97.2%
+  GWTC5-Mix  | Low-Spin(chi<0.05) MD14+Zev       | f_BNS=0.100[0.014,0.536] | f_NSBH=0.038[0.008,0.133] | f_NSM=0.154[0.042,0.596] | f_p>=0.846[0.404,0.958] | P(<1)= 98.8% P(<.5)= 92.5%
+
+  [C. Sensitivity & GWTC-4.0 vs GWTC-5.0 Comparison]
+  GWTC5-Mix  | No-CGM + MD14 + Can (0.01)        | f_BNS=0.405[0.072,1.504] | f_NSBH=0.034[0.007,0.117] | f_NSM=0.450[0.108,1.554] | f_p>=0.550[0.000,0.892] | P(<1)= 84.1% P(<.5)= 54.9%
+  GWTC5-Mix  | No-CGM + MD14 + Zev (0.01)        | f_BNS=0.593[0.102,2.311] | f_NSBH=0.071[0.014,0.246] | f_NSM=0.689[0.173,2.414] | f_p>=0.311[0.000,0.827] | P(<1)= 67.6% P(<.5)= 35.1%
+  GWTC5-Mix  | No-CGM + MW-TT + Zev(0.006)       | f_BNS=0.123[0.018,0.648] | f_NSBH=0.019[0.004,0.067] | f_NSM=0.150[0.036,0.676] | f_p>=0.850[0.324,0.964] | P(<1)= 98.1% P(<.5)= 90.5%
+  GWTC5-Mix  | n=0.01 + MD14 + Zev (0.01)        | f_BNS=0.374[0.064,1.446] | f_NSBH=0.044[0.009,0.154] | f_NSM=0.434[0.109,1.511] | f_p>=0.566[0.000,0.891] | P(<1)= 85.4% P(<.5)= 56.8%
+  GWTC4-BGP  | MD14 + Canonical (0.01)           | f_BNS=0.284[0.045,1.053] | f_NSBH=0.018[0.004,0.063] | f_NSM=0.308[0.065,1.081] | f_p>=0.692[0.000,0.935] | P(<1)= 93.8% P(<.5)= 72.4%
+  GWTC4-Fish | MD14 + Canonical (0.01)           | f_BNS=0.636[0.157,1.889] | f_NSBH=0.018[0.004,0.063] | f_NSM=0.659[0.177,1.917] | f_p>=0.341[0.000,0.823] | P(<1)= 72.7% P(<.5)= 35.3%
+  GWTC4-Fish | MD14 + Zevin+22 (0.01)            | f_BNS=0.932[0.220,2.900] | f_NSBH=0.038[0.008,0.133] | f_NSM=0.982[0.264,2.962] | f_p>=0.018[0.000,0.736] | P(<1)= 51.0% P(<.5)= 19.1%
+
+1.4 Rastinejad+25 (8 uniformly modeled KNe): median M_ej,tot=0.0880 Msun (GW170817=0.0750) => solar-pattern Z>=56=0.00840 Msun (GW170817=0.00716); median M_ej,red=0.0375 Msun
+
+============================================================================================
+MODULE 2: GCE-DEPENDENT 378-STAR MILKY WAY DISK INFERENCE ([Eu/Mg] & [Eu/Fe])
+============================================================================================
+2.1 Empirical 378-Star Catalog (Battistini+16 x Bensby+14):
+  Thick disk (TD/D>2,   N=124): med Age=10.25 Gyr, [Fe/H]=-0.395, [Mg/Fe]=+0.250, [Eu/Fe]=+0.275, [Eu/Mg]=+0.030 (mean=+0.025+/-0.009)
+  Thin disk  (TD/D<0.5, N=206): med Age= 6.40 Gyr, [Fe/H]=-0.075, [Mg/Fe]=+0.090, [Eu/Fe]=+0.090, [Eu/Mg]=+0.025 (mean=+0.019+/-0.008)
+  Weighted OLS [Eu/Mg] vs Age (N=378):       slope=-0.00081+/-0.00148 dex/Gyr => 10-Gyr old->young rise = +0.0081+/-0.0148 dex
+  Weighted OLS [Eu/Mg] vs Age (Age<=11.5, N=282): slope=-0.00403+/-0.00244 dex/Gyr => 10-Gyr old->young rise = +0.0403+/-0.0244 dex
+
+2.2 Pure-Delayed (f_BNS=1) Predicted [Eu/Mg] Rise from Age 10.2 -> 3.0 Gyr (and 10.2 -> 0 Gyr):
+  MF17         (eta=0.25) | Canonical_030: +0.29/+0.35 | Zevin22: +0.23/+0.25 | Maoz25: +0.02/+0.03
+  MD14         (eta=0.25) | Canonical_030: +0.30/+0.37 | Zevin22: +0.23/+0.26 | Maoz25: +0.02/+0.03
+  MW_ThickThin (eta=0.25) | Canonical_030: +0.27/+0.29 | Zevin22: +0.21/+0.20 | Maoz25: +0.02/+0.02
+  MW_Exp6Gyr   (eta=0.25) | Canonical_030: +0.20/+0.26 | Zevin22: +0.12/+0.13 | Maoz25: +0.01/+0.01
+  Constant     (eta=0.25) | Canonical_030: +0.16/+0.18 | Zevin22: +0.09/+0.09 | Maoz25: +0.01/+0.01
+
+2.3 SN-Ia-Independent [Eu/Mg] vs Stellar Age (378 Stars, Flat Prior on f_BNS^int in [0,1]):
+  MF17         eta=0.25 Canonical_030  | f_BNS^int=0.068 [0.008,0.160] (<0.141@90%) | lnB(p+d/d)=+149.93
+  MF17         eta=0.25 Zevin22        | f_BNS^int=0.047 [0.005,0.126] (<0.101@90%) | lnB(p+d/d)=+128.58
+  MF17         eta=0.25 Maoz25         | f_BNS^int=0.302 [0.036,0.710] (<0.616@90%) | lnB(p+d/d)=  +2.92
+  MF17         eta=2.50 Canonical_030  | f_BNS^int=0.070 [0.012,0.128] (<0.111@90%) | lnB(p+d/d)=+206.39
+  MF17         eta=2.50 Zevin22        | f_BNS^int=0.039 [0.004,0.110] (<0.089@90%) | lnB(p+d/d)=+146.64
+  MF17         eta=2.50 Maoz25         | f_BNS^int=0.277 [0.033,0.657] (<0.567@90%) | lnB(p+d/d)=  +3.36
+  MD14         eta=0.25 Canonical_030  | f_BNS^int=0.077 [0.010,0.163] (<0.139@90%) | lnB(p+d/d)=+156.05
+  MD14         eta=0.25 Zevin22        | f_BNS^int=0.047 [0.005,0.138] (<0.109@90%) | lnB(p+d/d)=+128.44
+  MD14         eta=0.25 Maoz25         | f_BNS^int=0.318 [0.039,0.736] (<0.639@90%) | lnB(p+d/d)=  +2.51
+  MW_ThickThin eta=0.25 Canonical_030  | f_BNS^int=0.048 [0.005,0.136] (<0.107@90%) | lnB(p+d/d)=+144.86
+  MW_ThickThin eta=0.25 Zevin22        | f_BNS^int=0.045 [0.003,0.114] (<0.098@90%) | lnB(p+d/d)=+123.65
+  MW_ThickThin eta=0.25 Maoz25         | f_BNS^int=0.301 [0.029,0.760] (<0.659@90%) | lnB(p+d/d)=  +2.43
+  MW_ThickThin eta=2.50 Canonical_030  | f_BNS^int=0.043 [0.003,0.106] (<0.090@90%) | lnB(p+d/d)=+146.07
+  MW_ThickThin eta=2.50 Zevin22        | f_BNS^int=0.040 [0.002,0.111] (<0.094@90%) | lnB(p+d/d)=+115.78
+  MW_ThickThin eta=2.50 Maoz25         | f_BNS^int=0.281 [0.025,0.759] (<0.652@90%) | lnB(p+d/d)=  +2.35
+  MW_Exp6Gyr   eta=0.25 Canonical_030  | f_BNS^int=0.087 [0.010,0.192] (<0.169@90%) | lnB(p+d/d)= +90.93
+  MW_Exp6Gyr   eta=0.25 Zevin22        | f_BNS^int=0.070 [0.008,0.190] (<0.151@90%) | lnB(p+d/d)= +54.45
+  MW_Exp6Gyr   eta=0.25 Maoz25         | f_BNS^int=0.496 [0.062,0.932] (<0.872@90%) | lnB(p+d/d)=  +0.36
+  Constant     eta=0.25 Canonical_030  | f_BNS^int=0.071 [0.009,0.213] (<0.184@90%) | lnB(p+d/d)= +67.82
+  Constant     eta=0.25 Zevin22        | f_BNS^int=0.077 [0.007,0.188] (<0.161@90%) | lnB(p+d/d)= +43.28
+  Constant     eta=0.25 Maoz25         | f_BNS^int=0.498 [0.055,0.941] (<0.886@90%) | lnB(p+d/d)=  +0.19
+
+  [Sensitivity: Age <= 11.5 Gyr (N=282) & sigma_Eu = 0.05 dex]
+  Age<=11.5 (N=282)      MF17 Canonical_030  | f_BNS^int=0.176 [0.050,0.303] (<0.280@90%) | lnB= +58.28
+  Age<=11.5 (N=282)      MF17 Zevin22        | f_BNS^int=0.142 [0.032,0.299] (<0.270@90%) | lnB= +39.56
+  Age<=11.5 (N=282)      MF17 Maoz25         | f_BNS^int=0.639 [0.120,0.964] (<0.928@90%) | lnB=  -0.31
+  All 378 (sig_Eu=0.05)  MF17 Canonical_030  | f_BNS^int=0.068 [0.008,0.160] (<0.141@90%) | lnB=+149.92
+  All 378 (sig_Eu=0.05)  MF17 Zevin22        | f_BNS^int=0.047 [0.005,0.125] (<0.100@90%) | lnB=+129.06
+  All 378 (sig_Eu=0.05)  MF17 Maoz25         | f_BNS^int=0.301 [0.036,0.706] (<0.612@90%) | lnB=  +2.95
+
+2.4 SN-Ia-Independent ([Mg/H], [Eu/Mg]) with Exact 2x2 Error Covariance (E1 & E2):
+  E1 All378  MF17         eta=0.25 Canonical_030  | f_BNS^int=0.009 [0.000,0.049] (<0.037@90%) | lnB=+134.67
+  E1 All378  MF17         eta=0.25 Zevin22        | f_BNS^int=0.013 [0.000,0.069] (<0.052@90%) | lnB= +78.46
+  E1 All378  MF17         eta=0.25 Maoz25         | f_BNS^int=0.136 [0.008,0.605] (<0.470@90%) | lnB=  +3.11
+  E1 All378  MF17         eta=2.50 Canonical_030  | f_BNS^int=0.115 [0.029,0.174] (<0.159@90%) | lnB=+240.89
+  E1 All378  MF17         eta=2.50 Zevin22        | f_BNS^int=0.090 [0.019,0.161] (<0.141@90%) | lnB=+127.89
+  E1 All378  MF17         eta=2.50 Maoz25         | f_BNS^int=0.586 [0.068,0.947] (<0.899@90%) | lnB=  +0.14
+  E1 All378  MW_ThickThin eta=0.25 Canonical_030  | f_BNS^int=0.063 [0.003,0.177] (<0.147@90%) | lnB= +98.27
+  E1 All378  MW_ThickThin eta=0.25 Zevin22        | f_BNS^int=0.038 [0.002,0.137] (<0.103@90%) | lnB=+114.93
+  E1 All378  MW_ThickThin eta=0.25 Maoz25         | f_BNS^int=0.256 [0.021,0.736] (<0.623@90%) | lnB=  +2.43
+  E1 All378  Constant     eta=0.25 Canonical_030  | f_BNS^int=0.238 [0.120,0.339] (<0.305@90%) | lnB= +99.74
+  E1 All378  Constant     eta=0.25 Zevin22        | f_BNS^int=0.130 [0.020,0.231] (<0.214@90%) | lnB=+128.82
+  E1 All378  Constant     eta=0.25 Maoz25         | f_BNS^int=0.646 [0.167,0.962] (<0.925@90%) | lnB=  -0.27
+  E1 MgH<=.1 MW_ThickThin eta=0.25 Canonical_030  | f_BNS^int=0.012 [0.000,0.078] (<0.060@90%) | lnB=+117.92
+  E1 MgH<=.1 MW_ThickThin eta=0.25 Zevin22        | f_BNS^int=0.011 [0.000,0.051] (<0.039@90%) | lnB=+135.55
+  E1 MgH<=.1 MW_ThickThin eta=0.25 Maoz25         | f_BNS^int=0.098 [0.005,0.391] (<0.308@90%) | lnB=  +5.87
+  E2 All378  MF17         eta=0.25 Canonical_030  | f_BNS^int=0.004 [0.000,0.027] (<0.020@90%) | lnB=+147.14
+  E2 All378  MF17         eta=0.25 Zevin22        | f_BNS^int=0.009 [0.000,0.045] (<0.034@90%) | lnB= +90.52
+  E2 All378  MF17         eta=0.25 Maoz25         | f_BNS^int=0.105 [0.006,0.434] (<0.339@90%) | lnB=  +5.25
+
+2.5 Classic ([Fe/H], [Eu/Fe]) Shape-Only — Demonstrating Strong SN Ia t_Ia,min Sensitivity:
+  t_Ia=0.40 MF17         Canonical_030  | f_BNS^int=0.002 [0.000,0.015] (<0.011@90%) | lnB=+175.31
+  t_Ia=0.40 MF17         Zevin22        | f_BNS^int=0.004 [0.000,0.024] (<0.018@90%) | lnB=+139.08
+  t_Ia=0.40 MF17         Maoz25         | f_BNS^int=0.052 [0.002,0.223] (<0.173@90%) | lnB= +12.02
+  t_Ia=0.40 MW_ThickThin Canonical_030  | f_BNS^int=0.317 [0.238,0.390] (<0.374@90%) | lnB= +58.90
+  t_Ia=0.40 MW_ThickThin Zevin22        | f_BNS^int=0.623 [0.458,0.742] (<0.716@90%) | lnB= +13.55
+  t_Ia=0.40 MW_ThickThin Maoz25         | f_BNS^int=0.892 [0.549,0.992] (<0.983@90%) | lnB=  -1.84
+  t_Ia=0.04 MF17         Canonical_030  | f_BNS^int=0.002 [0.000,0.017] (<0.012@90%) | lnB=+212.93
+  t_Ia=0.04 MF17         Zevin22        | f_BNS^int=0.003 [0.000,0.019] (<0.014@90%) | lnB=+163.13
+  t_Ia=0.04 MF17         Maoz25         | f_BNS^int=0.038 [0.001,0.172] (<0.132@90%) | lnB= +15.60
+  t_Ia=0.04 MW_ThickThin Canonical_030  | f_BNS^int=0.002 [0.000,0.017] (<0.012@90%) | lnB=+175.11
+  t_Ia=0.04 MW_ThickThin Zevin22        | f_BNS^int=0.005 [0.000,0.027] (<0.020@90%) | lnB=+143.39
+  t_Ia=0.04 MW_ThickThin Maoz25         | f_BNS^int=0.061 [0.002,0.263] (<0.203@90%) | lnB=  +9.54
+
+2.6 Joint Multi-Probe Posterior (Module 1 GWTC-5.0 Prior x Module 2A [Eu/Mg] vs Age):
+  MD14 + Canonical (0.01 Msun)        | f_BNS=0.087[0.024,0.161] (<0.139@90%) | f_NSM=0.110[0.040,0.194] | f_prompt=0.890[0.806,0.960]
+  MD14 + Canonical (sim 0.006 Msun)   | f_BNS=0.066[0.016,0.144] (<0.127@90%) | f_NSM=0.091[0.031,0.179] | f_prompt=0.909[0.821,0.969]
+  MD14 + Zevin+22  (0.01 Msun)        | f_BNS=0.062[0.021,0.150] (<0.125@90%) | f_NSM=0.108[0.046,0.226] | f_prompt=0.892[0.774,0.954]
+  MD14 + Zevin+22  (sim 0.006 Msun)   | f_BNS=0.051[0.014,0.129] (<0.103@90%) | f_NSM=0.097[0.038,0.211] | f_prompt=0.903[0.789,0.962]
+  MD14 + Maoz+25   (0.01 Msun)        | f_BNS=0.277[0.067,0.636] (<0.549@90%) | f_NSM=0.327[0.106,0.693] | f_prompt=0.673[0.307,0.894]
+  MD14 + Maoz+25   (sim 0.006 Msun)   | f_BNS=0.204[0.036,0.559] (<0.470@90%) | f_NSM=0.254[0.072,0.617] | f_prompt=0.746[0.383,0.928]
+  MW-TT + Canonical (0.01 Msun)       | f_BNS=0.049[0.014,0.116] (<0.095@90%) | f_NSM=0.063[0.024,0.133] | f_prompt=0.937[0.867,0.976]
+  MW-TT + Zevin+22  (0.01 Msun)       | f_BNS=0.049[0.013,0.109] (<0.095@90%) | f_NSM=0.063[0.023,0.126] | f_prompt=0.937[0.874,0.977]
+  MW-TT + Zevin+22  (sim 0.006 Msun)  | f_BNS=0.037[0.008,0.097] (<0.082@90%) | f_NSM=0.051[0.016,0.113] | f_prompt=0.949[0.887,0.984]
+  MW-TT + Maoz+25   (0.01 Msun)       | f_BNS=0.120[0.022,0.388] (<0.314@90%) | f_NSM=0.133[0.033,0.402] | f_prompt=0.867[0.598,0.967]
+  MW-TT + Maoz+25   (sim 0.006 Msun)  | f_BNS=0.072[0.010,0.317] (<0.239@90%) | f_NSM=0.086[0.020,0.331] | f_prompt=0.914[0.669,0.980]
+
+============================================================================================
+MODULE 3: PROMPT-CHANNEL DECOMPOSITION, DNS TENSION & 2025-2026 LITERATURE RECONCILIATION
+============================================================================================
+3.1 Galactic DNS Pulsar Rate (Grunthal+21: 32 +19/-9 Myr^-1) vs GWTC-5.0 BNS Rate:
+  -- n=1.16e-2 Mpc^-3 (Abadie+10/Fishbach+26) --
+    GWTC-5.0 PixelPop                 : R_GW= 2.02[0.44, 6.70] Myr^-1 | R_DNS/R_GW= 16.3x [ 4.6, 79.0] | P(R_DNS>R_GW)=100.00%
+    GWTC-5.0 FullPop                  : R_GW= 5.12[1.33,13.38] Myr^-1 | R_DNS/R_GW=  6.4x [ 2.3, 26.2] | P(R_DNS>R_GW)=99.96%
+    GWTC-5.0 Mixture                  : R_GW= 3.28[0.60,11.37] Myr^-1 | R_DNS/R_GW= 10.0x [ 2.7, 57.3] | P(R_DNS>R_GW)=99.98%
+    GWTC-5.0 Mix Low-Spin (chi<0.05)  : R_GW= 1.73[0.32, 5.99] Myr^-1 | R_DNS/R_GW= 19.1x [ 5.1,108.9] | P(R_DNS>R_GW)=100.00%
+  -- n=1.00e-2 Mpc^-3 (Saleem+25/Chen+25) --
+    GWTC-5.0 PixelPop                 : R_GW= 2.34[0.51, 7.77] Myr^-1 | R_DNS/R_GW= 14.1x [ 4.0, 68.1] | P(R_DNS>R_GW)=100.00%
+    GWTC-5.0 FullPop                  : R_GW= 5.93[1.54,15.52] Myr^-1 | R_DNS/R_GW=  5.6x [ 2.0, 22.6] | P(R_DNS>R_GW)=99.87%
+    GWTC-5.0 Mixture                  : R_GW= 3.80[0.70,13.19] Myr^-1 | R_DNS/R_GW=  8.6x [ 2.3, 49.4] | P(R_DNS>R_GW)=99.93%
+    GWTC-5.0 Mix Low-Spin (chi<0.05)  : R_GW= 2.00[0.37, 6.94] Myr^-1 | R_DNS/R_GW= 16.4x [ 4.4, 93.9] | P(R_DNS>R_GW)=100.00%
+
+3.2 Reconciliation with Zenati, Beniamini & Hotokezaka (2026, arXiv:2604.11885 Table 1):
+  m_(B,Eu)=2.17e-4 Msun => m_ej(Z>=56)=0.0199 Msun (or 0.209 Msun A>=69 solar)
+  Y_(Z>=56) = R_BNS * m_ej(Z>=56) = 1.793 Msun Gpc^-3 yr^-1 (R_BNS=90 Gpc^-3 yr^-1)
+    GWTC-5.0 Mix * 0.01 Msun        : med=0.380[0.070,1.319] | Zenati+26 ratio=4.7x, exceeds 98.62% of posterior
+    GWTC-5.0 Mix * sim+KN (0.006)   : med=0.223[0.033,1.103] | Zenati+26 ratio=8.1x, exceeds 98.63% of posterior
+    GWTC-5.0 PixelPop * sim+KN      : med=0.138[0.023,0.653] | Zenati+26 ratio=13.0x, exceeds 99.74% of posterior
+
+3.3 Prompt Heavy (Z >= 56) Channel Rarity & Collapsar / SNe Ic-BL Binomial Bounds:
+  Beniamini+16 UFDs: R_rp/CCSN in [2.5e-4, 1.4e-3] => R_prompt in [17.6, 149.2] Gpc^-3 yr^-1 (1.5-12.9 Myr^-1/MW), m_(Z>=56) in [0.0028, 0.0184] Msun
+  Required prompt rate*yield (f_prompt=0.75, M_r=3800 Msun): 0.63 (MD14) to 2.32 (MW-TT) Msun Gpc^-3 yr^-1
+  Anand+24 (0/25 SNe Ic-BL NIR excess): exact 1-sided binomial UL: <8.8% (90% CL), <11.3% (95% CL)
+    For R_IcBL ~ 2000-3500 Gpc^-3 yr^-1 (~3% of CCSNe) => R_(prolific Ic-BL) < 226-395 Gpc^-3 yr^-1 (95% CL)
+  Patel+25a MGFs (SGR 1806-20): ~1e-6 Msun/flare => ~1-10% total r-process (~1-5% heavy Z>=56)
+
+============================================================================================
+MODULE 4: EXACT MATHEMATICAL & 3G FISHER IDENTIFIABILITY AUDIT OF arXiv:2605.23554
+============================================================================================
+4.1 Theorem 1 — Exact Jacobian & Arbitrary Offset Dependence of Eq. (3.7)/(A16):
+  A0=5.20 ([Eu/H]_0=0.20, c=5)    : (df/dF)|_(1/2)=11.2803 | sig(F)=0.03 => sig(f_phys)=0.338 (67.7% rel)
+    F=0.90 <=> f_phys=0.99997613 (1-f=2.387e-05); F=0.10 <=> f_phys=2.387e-05; f in [0.05,0.95] => F in [0.4296,0.5704]
+  A0=5.87 (Fig. 1 of 2605.23554)  : (df/dF)|_(1/2)=12.8230 | sig(F)=0.03 => sig(f_phys)=0.385 (76.9% rel)
+    F=0.90 <=> f_phys=0.99999394 (1-f=6.057e-06); F=0.10 <=> f_phys=6.057e-06; f in [0.05,0.95] => F in [0.4386,0.5614]
+  A0=10.20 (offset c=10)          : (df/dF)|_(1/2)=22.7932 | sig(F)=0.03 => sig(f_phys)=0.684 (136.8% rel)
+    F=0.90 <=> f_phys=1.00000000 (1-f=8.577e-10); F=0.10 <=> f_phys=8.577e-10; f in [0.05,0.95] => F in [0.4665,0.5335]
+
+4.2 Theorem 2 — Multivariable Chain-Rule Error in Eqs. (2.10) & (2.13):
+  Total detected 2CE+ET BNS/yr (R0=100, z in [0.05,1.85]): 39495 events
+  Eq. (2.10) pole at N'(z)=0 (z=1.170): sig^2_(K-N,paper)/sig^2_(K-N,exact) = 36466.7x (-> +inf at exact root)
+  Eq. (2.10) zero at K'(z)=0 (z=1.230): sig^2_(K-N,paper)/sig^2_(K-N,exact) = 0.00083x (-> 0 at exact root)
+  Eq. (2.13) across 16 bins: median sig^2_(K-A,paper)/sig^2_(K-A,exact) = 57.1x (max 47750x at z=0.106)
+
+4.3 Theorem 3 Verification & Corrected 3G (2CE+ET, 1 yr) Physical Identifiability Forecasts:
+  [A. [Eu/H](z) — Proving exact (K,A) == (N,A) equivalence, double-counting, and +0.989 outflow degeneracy]
+    Fixed (A0,eta) | Dark   | R0=100 | sig=0.02    | sig(f)=0.041, sig(tmin)=0.093, sig(b)=0.063, corr(f,eta)=+nan | F_diag/F_ex=1.058, equiv=1.1e-09
+    Fixed (A0,eta) | Bright | R0=100 | sig=0.02    | sig(f)=0.037, sig(tmin)=0.025, sig(b)=0.020, corr(f,eta)=+nan | F_diag/F_ex=1.223, equiv=1.7e-09
+    Fixed (A0,eta) | Dark   | R0=40  | sig=0.02    | sig(f)=0.042, sig(tmin)=0.103, sig(b)=0.070, corr(f,eta)=+nan | F_diag/F_ex=1.037, equiv=1.1e-09
+    Free A0(0.06)  | Bright | R0=40  | sig=0.02    | sig(f)=0.065, sig(tmin)=0.040, sig(b)=0.031, corr(f,eta)=+nan | F_diag/F_ex=1.105, equiv=1.7e-09
+    Free A0(0.06), eta(0.5) | R0=40 Br | 0.02      | sig(f)=0.274, sig(tmin)=0.040, sig(b)=0.031, corr(f,eta)=+0.971 | F_diag/F_ex=1.105, equiv=1.7e-09
+    Free A0(0.06), eta(1.0) | R0=40 Br | 0.02      | sig(f)=0.447, sig(tmin)=0.040, sig(b)=0.031, corr(f,eta)=+0.989 | F_diag/F_ex=1.105, equiv=1.7e-09
+    Free A0(0.06), eta(1.0) | R0=40 Dk | 0.02      | sig(f)=0.449, sig(tmin)=0.103, sig(b)=0.071, corr(f,eta)=+0.988 | F_diag/F_ex=1.037, equiv=8.8e-10
+    Free A0(0.06), eta(1.0) | R0=40 Br | 0.05      | sig(f)=0.570, sig(tmin)=0.040, sig(b)=0.031, corr(f,eta)=+0.966 | F_diag/F_ex=1.405, equiv=1.7e-09
+    Free A0(0.06), eta(1.0) | f=0.20, R0=40 0.05   | sig(f)=0.821, sig(tmin)=0.040, sig(b)=0.031, corr(f,eta)=+0.973 | F_diag/F_ex=1.379, equiv=7.8e-10
+
+  [B. Constructive Remedy — Replacing [Eu/H](z) with [Eu/alpha](z) Breaks Outflow Degeneracy!]
+    [Eu/alpha] | A0(0.06), eta(1.0) | f=0.50, 0.02 | sig(f)=0.076, sig(tmin)=0.040, sig(b)=0.031, corr(f,eta)=-0.507
+    [Eu/alpha] | A0(0.06), eta(1.0) | f=0.50, 0.05 | sig(f)=0.155, sig(tmin)=0.040, sig(b)=0.031, corr(f,eta)=-0.305
+    [Eu/alpha] | A0(0.06), eta(1.0) | f=0.20, 0.02 | sig(f)=0.087, sig(tmin)=0.040, sig(b)=0.031, corr(f,eta)=-0.181
+    [Eu/alpha] | A0(0.06), eta(1.0) | f=0.20, 0.05 | sig(f)=0.192, sig(tmin)=0.040, sig(b)=0.031, corr(f,eta)=-0.101
+
+4.4 Theorem 4 — Arbitrary Offset Non-Invariance Check (c = 2, 5, 10, 20):
+  c= 2.0 (A0= 2.20): Paper noise -> sig(f)=0.012, sig(F_log)=0.0028 | Shift-invariant 0.02(1+z) -> sig(f)=0.037, sig(F_log)=0.0084
+  c= 5.0 (A0= 5.20): Paper noise -> sig(f)=0.034, sig(F_log)=0.0030 | Shift-invariant 0.02(1+z) -> sig(f)=0.037, sig(F_log)=0.0033
+  c=10.0 (A0=10.20): Paper noise -> sig(f)=0.070, sig(F_log)=0.0031 | Shift-invariant 0.02(1+z) -> sig(f)=0.037, sig(F_log)=0.0016
+  c=20.0 (A0=20.20): Paper noise -> sig(f)=0.143, sig(F_log)=0.0031 | Shift-invariant 0.02(1+z) -> sig(f)=0.037, sig(F_log)=0.0008
+
+============================================================================================
+ALL MODULES & ASSERTIONS PASSED SUCCESSFULLY in 82.25 s
+============================================================================================

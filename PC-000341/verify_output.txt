@@ -1,0 +1,118 @@
+==============================================================================
+PART 1: EXACT 2-QUBIT CORRELATED-NOISE PPT THEOREM & UNIVERSAL RAN CEILING
+==============================================================================
+[PASS] 1000 random asymmetric correlated trials (111 entangled):
+       max Bell off-block err = 5.05e-17, max eig err = 4.44e-16,
+       max local-gauge err = 5.55e-16, max W_opt Pauli err = 1.90e-15
+[PASS] Universal entanglement-breaking Sylvester test (6000 unbalanced product states): 0 violations
+[PASS] Bulling et al. (2604.22593) App. D.2 Eq. (D15) fix at (g1=0.3, g2=0.5, phi=0.8): exact E_N = 0.17172163, fixed = 0.17172163, typo = 0.18365379
+
+Benchmark entanglement phases (m=1e-14 kg, dx=10 um, tau=1 s):
+  Linear (d=40 um, d_min=30 um, 2610.07422): phi_ent = 0.210964 rad
+  Parallel (d_min=35 um, 2502.12474):        phi_ent = 0.139150 rad
+  Conservative 2610.07422 target (Gamma_max=0.03): S_aa^1/2 = 1.827e-16 m s^-2/sqrt(Hz)
+
+2-qubit universal RAN ceiling (Linear benchmark phi_ent = 0.210964 rad):
+    Gamma_D | G_R_max(r=0)  S_aa^1/2(r=0) | G_R_max(r=1)  S_aa^1/2(r=1) |  Gain G_R
+    0.0e+00 |       0.2102      4.835e-16 |          inf            inf |      infx
+    1.0e-06 |       0.2102      4.835e-16 |      10.0065      3.336e-15 |    47.61x
+    1.0e-04 |       0.2100      4.832e-16 |       5.4013      2.451e-15 |    25.72x
+    1.0e-03 |       0.2082      4.812e-16 |       3.0998      1.857e-15 |    14.89x
+    1.0e-02 |       0.1902      4.599e-16 |       0.9461      1.026e-15 |     4.97x
+    5.0e-02 |       0.1102      3.501e-16 |       0.1698      4.346e-16 |     1.54x
+  Universal max-phase (phi=pi, Gamma_D=1e-6, r=1): Gamma_R_max = 14.5087, S_aa^1/2 = 4.017e-15 m s^-2/sqrt(Hz)
+
+Fixed Chevalier W_1 vs Adaptive Optimal W_opt (phi_lin=0.210964 rad, Gamma_D=1e-3, r=+1):
+  Fixed W_1 dies (becomes >= 0) at Gamma_R = 0.2321; W_opt survives to Gamma_R = 3.0998 (13.36x wider)
+  Gamma_R=0.03: <W_1>=-4.4043e-02 (N_3s=1.45e+03) | <W_opt>=-4.4550e-02 (N_3s=1.76e+03, cos_th=0.139)
+  Gamma_R=0.10: <W_1>=-2.6913e-02 (N_3s=4.51e+03) | <W_opt>=-3.1786e-02 (N_3s=5.20e+03, cos_th=0.412)
+  Gamma_R=0.20: <W_1>=-5.9588e-03 (N_3s=1.02e+05) | <W_opt>=-2.1269e-02 (N_3s=1.40e+04, cos_th=0.654)
+  Gamma_R=0.30: <W_1>=+1.1520e-02 (N_3s=     inf) | <W_opt>=-1.5444e-02 (N_3s=2.76e+04, cos_th=0.779)
+  Gamma_R=0.50: <W_1>=+3.8399e-02 (N_3s=     inf) | <W_opt>=-9.5027e-03 (N_3s=7.11e+04, cos_th=0.887)
+  Gamma_R=1.00: <W_1>=+7.6469e-02 (N_3s=     inf) | <W_opt>=-4.1180e-03 (N_3s=3.43e+05, cos_th=0.959)
+  Gamma_R=2.00: <W_1>=+1.0362e-01 (N_3s=     inf) | <W_opt>=-1.0193e-03 (N_3s=4.94e+06, cos_th=0.988)
+
+Comparison with 3-qubit unentangled product state (Schut et al. 2110.14695, d_min=35 um, dx=10 um, tau=1 s, r=+1):
+  Gamma_D=1e-03: 2-qubit par G_R_max(r=1)=2.2781 | 3-qubit product G_R_max(r=1)=3.9329
+  Gamma_D=1e-02: 2-qubit par G_R_max(r=1)=0.4562 | 3-qubit product G_R_max(r=1)=0.6376
+
+==============================================================================
+PART 2: (2+2)-MASS LOCAL-DFS QGEM PROTOCOL (EXACT 16x16 & NOISE BUDGETS)
+==============================================================================
+[PASS] W_DFS validity on full 16D space: min eig((W_DFS)^TB) = -1.77e-17, trace = 1.000000
+
+Benchmark I (m=1e-14 kg, d_min=35 um, dx=10 um, tau=1 s): phi_11 = 0.139150 rad
+Tabletop RAN (S_aa^1/2 = 1e-8 m s^-2/sqrt(Hz)): Gamma_R = 8.9918e+13
+Parallel-x gravitational phase peak: L_x^* = 43.90 um, phi_ent = 0.336626 rad (2.4192x phi_11)
+Zero-RAN local decoherence ceiling Gamma_D_max (d_min=35 um, dx=10 um, m=1e-14 kg, tau=1 s):
+  2-mass parallel: 0.06946 | (2+2) Parallel-z (Lz=100 um): 0.06654 (95.79%) | (2+2) Parallel-x (Lx=43.9 um): 0.08337 (120.03%)
+
+  Geometry: parallel_z (L = 100 um), phi_ent = -0.267726 rad (1.9240x phi_11)
+    gD=1e-03: F_min(Werner)=0.8359, F_min(Dephased)=0.9386
+      F=1.00 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.065601 (exact match), N_3sigma=  560.9
+      F=0.98 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.056479 (exact match), N_3sigma= 1068.6
+      F=0.95 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.043384 (exact match), N_3sigma= 2172.8
+      F=0.90 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.023121 (exact match), N_3sigma= 8964.0
+    gD=1e-02: F_min(Werner)=0.8551, F_min(Dephased)=0.9465
+      F=1.00 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.055608 (exact match), N_3sigma=  929.2
+      F=0.98 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.046997 (exact match), N_3sigma= 1650.0
+      F=0.95 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.034642 (exact match), N_3sigma= 3536.8
+      F=0.90 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.015547 (exact match), N_3sigma=20223.3
+
+  Geometry: parallel_x (L = 50 um), phi_ent = -0.334178 rad (2.4016x phi_11)
+    gD=1e-03: F_min(Werner)=0.8033, F_min(Dephased)=0.9246
+      F=1.00 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.081992 (exact match), N_3sigma=  355.6
+      F=0.98 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.072221 (exact match), N_3sigma=  648.7
+      F=0.95 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.058173 (exact match), N_3sigma= 1201.1
+      F=0.90 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.036380 (exact match), N_3sigma= 3604.1
+    gD=1e-02: F_min(Werner)=0.8211, F_min(Dephased)=0.9323
+      F=1.00 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.071707 (exact match), N_3sigma=  554.1
+      F=0.98 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.062458 (exact match), N_3sigma=  927.7
+      F=0.95 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.049167 (exact match), N_3sigma= 1745.7
+      F=0.90 (Werner, Gamma_R=9e13): lmin=<W_DFS>=-0.028569 (exact match), N_3sigma= 5962.6
+
+Benchmark II (10 Hz fast protocol, m=1e-13 kg, tau=0.1 s, gD=0.1 Hz -> gD*tau=0.01, F=0.98, tabletop RAN Gamma_R=8.99e+14):
+  Parallel-z (Lz=100 um): phi_ent = -2.677264 rad, <W_DFS> = -0.442222, N_3sigma = 5.2
+
+[PASS] Exact SG mass-mismatch immunity (masses = [1.00, 1.20, 0.95, 1.15] x 1e-14 kg):
+       phi_ent = -0.269508 rad, lmin(RAN=0) = -6.604098e-02, lmin(RAN=9e13) = -6.604098e-02, diff = 0.00e+00
+
+Intra-side (A1-A2) interaction & separation jitter sigma_L (for std(dphi)<0.1 rad, m=1e-14 kg -> R=879.18 nm):
+  Parallel-z: r(01)=r(10)=sqrt(L_z^2+dx^2) -> Delta_phi = 0 and d(Delta_phi)/dL_z = 0 IDENTICALLY for GR, CP, aligned MM/DD!
+  Parallel-x L_x= 50 um (phi_ent=0.3342): GR:5.27e-01(4.6e-06m) | CP:5.43e+02(1.0e-09m) | MM:2.68e+05(4.4e-12m) | DD:1.42e+07(8.2e-14m)
+  Parallel-x L_x=100 um (phi_ent=0.2962): GR:1.28e-01(3.9e-05m) | CP:1.49e+00(8.2e-07m) | MM:1.51e+04(1.6e-10m) | DD:8.02e+05(3.1e-12m)
+  Parallel-x L_x=200 um (phi_ent=0.2812): GR:3.17e-02(3.1e-04m) | CP:5.32e-03(4.7e-04m) | MM:9.23e+02(5.4e-09m) | DD:4.89e+04(1.0e-10m)
+  Parallel-x L_x=500 um (phi_ent=0.2785): GR:5.07e-03(4.9e-03m) | CP:3.40e-06(1.8e+00m) | MM:2.35e+01(5.3e-07m) | DD:1.24e+03(1.0e-08m)
+
+Residual RAN budgets for Parallel-z (Lz=100 um, gD=1e-3, worst-case uncorrelated residual r=0):
+  Gamma_res_max = 0.2621 (vs 2-mass parallel r=0: 0.1369, S_aa^1/2 = 3.902e-16 m s^-2/sqrt(Hz))
+  delta_eta/eta = 1e-02: S_aa^1/2_max = 5.399e-14 m s^-2/sqrt(Hz) (1.38e+02x gain)
+  delta_eta/eta = 1e-04: S_aa^1/2_max = 5.399e-12 m s^-2/sqrt(Hz) (1.38e+04x gain)
+  delta_eta/eta = 1e-06: S_aa^1/2_max = 5.399e-10 m s^-2/sqrt(Hz) (1.38e+06x gain)
+  delta_eta/eta = 1e-08: S_aa^1/2_max = 5.399e-08 m s^-2/sqrt(Hz) (1.38e+08x gain)
+  Rotational acceleration tolerance (Lz=100 um): S_{ddot alpha_y}^1/2 <= 5.399e-12 rad s^-2/sqrt(Hz)
+  Seismic (bedrock c_s=3000 m/s, f=1 Hz, Lz=100 um): 2*pi*f*Lz/c_s = 2.09e-07 -> S_aa^1/2 <= 2.58e-09 m s^-2/sqrt(Hz)
+
+Optimal intra-pair spacing Lz*(Gamma_D) maximizing differential/rotational noise tolerance:
+  Gamma_D=1e-03: Lz* =  11.14 um (Lz*/d_min=0.318), phi_22=0.03624 rad, S_{ddot alpha}^1/2_max = 1.699e-11 rad s^-2/sqrt(Hz)
+  Gamma_D=1e-02: Lz* =  22.92 um (Lz*/d_min=0.655), phi_22=0.11249 rad, S_{ddot alpha}^1/2_max = 1.238e-11 rad s^-2/sqrt(Hz)
+  Gamma_D=3e-02: Lz* =  38.42 um (Lz*/d_min=1.098), phi_22=0.19057 rad, S_{ddot alpha}^1/2_max = 7.261e-12 rad s^-2/sqrt(Hz)
+  Gamma_D=5e-02: Lz* =  60.26 um (Lz*/d_min=1.722), phi_22=0.24147 rad, S_{ddot alpha}^1/2_max = 3.513e-12 rad s^-2/sqrt(Hz)
+
+Bulling et al. (2604.22593 Table I) shield-tilt suppression (Lz = 120 um):
+  Silica (Casimir PFA): phi_11=1.5708, phi_22=3.0422 | 2-mass 1D crit = 8.493e-10 rad | (2+2) DFS 2D-iso crit = 6.373e-06 rad | GAIN = 7.50e+03x (C2_num/C2=0.999999)
+  Lead (Mag dipole)   : phi_11=1.5708, phi_22=3.0422 | 2-mass 1D crit = 4.301e-13 rad | (2+2) DFS 2D-iso crit = 1.805e-07 rad | GAIN = 4.20e+05x (C2_num/C2=1.000004)
+
+[PASS] 16x16 gradient-mismatch verification (delta_eta/eta=1e-4, Gamma_R=2.62e+07):
+       uncorrelated-residual boundary exact (0.99x: -5.795e-04, 1.01x: +5.781e-04);
+       identical-chip correlated mismatch stays strongly entangled: lmin = -0.02562
+
+[PASS] Toros et al. (2007.15029) Phi_eff=0.015 rad, Gamma_d=0, r=+1: at Gamma_n=1.0 (67x above their 0.015 cutoff), lmin = -2.393e-05 < 0
+  Vibrating circular shield modes: r~_{1,1}=4.61090, r~_{1,2}=5.90568
+  Leading thermal dephasing & shield-mediated entanglement suppression (1,1)->(1,2): 989.6x
+
+[PASS] Independent 4-qubit GKSL Lindblad master-equation cross-check (256x256 expm & DOP853 ODE):
+       ||L_corr P_DFS|| = 0.0e+00; expm (F=0.98, gD=1e-2, gR=1e4) max|drho| = 2.78e-17, <W_DFS> = -0.046997;
+       DOP853 ODE (25% mass spread + 4% grad mismatch, gR=50) max|drho| = 1.35e-16
+
+ALL VERIFICATION CHECKS PASSED in 0.44 s.

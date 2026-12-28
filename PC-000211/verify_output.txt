@@ -1,0 +1,173 @@
+==========================================================================
+PC-000211 STANDALONE VERIFICATION SUITE (NO NETWORK, NO EXTERNAL FILES)
+Loaded 29 official LHAPDF6 grid provenance hashes + 4 HEPData datasets.
+==========================================================================
+
+[1] EXACT NLO MS-bar SPLITTING FUNCTIONS, DGLAP EVOLUTION & GLR-MQ BENCHMARKS
+  Momentum conservation LO  (nf=4): M2(qq+gq)=+0.00e+00, M2(qg+gg)=+4.44e-16
+  Momentum conservation NLO (nf=4): M2(qq+gq)=-4.54e-13, M2(qg+gg)=+2.00e-13
+  Momentum conservation LO  (nf=5): M2(qq+gq)=+0.00e+00, M2(qg+gg)=+0.00e+00
+  Momentum conservation NLO (nf=5): M2(qq+gq)=-4.18e-13, M2(qg+gg)=+4.26e-13
+  DGLAP Q0^2=2.4 -> Q^2=4.0   at x=1e-3: xg_p err=0.02%, Rg=0.5714 vs LHAPDF=0.5708 (diff=+0.0006)
+  DGLAP Q0^2=2.4 -> Q^2=22.4  at x=1e-3: xg_p err=0.22%, Rg=0.7528 vs LHAPDF=0.7524 (diff=+0.0004)
+  DGLAP Q0^2=2.4 -> Q^2=100.0 at x=1e-3: xg_p err=0.43%, Rg=0.8114 vs LHAPDF=0.8108 (diff=+0.0005)
+  NLO GLR-MQ Au197 (2->10 GeV, x=1e-5): dSigma=-8.3%, dg=-14.9% (2211.14094 ref: -10%, -14% to -15%)
+
+[2] MODEL-INDEPENDENT KLP UNITARITY & NLO-DGLAP / CONVEX-LP LOWER BOUNDS (A = 12..208)
+  Kernel positivity Q^2=4.0  : min U_gq(x<=0.01)=+0.00e+00, min U_gg(x<=0.01)=+0.00e+00
+  Kernel positivity Q^2=22.4 : min U_gq(x<=0.01)=+0.00e+00, min U_gg(x<=0.01)=+0.00e+00
+  Kernel positivity Q^2=100.0: min U_gq(x<=0.01)=+0.00e+00, min U_gg(x<=0.01)=+0.00e+00
+  Multi-nucleus bounds at x=9.30e-04 (exact KLP at 2.4 + NLO DGLAP evolved):
+  Nuc   | Q2    | KLP_s(2.4) | KLP_h(2.4) | q-only  | KLP(nocap) | LP(pos+cap) | LP(KLP+cap) | ev(KLPs) | ev(KLPh)
+  C12   | 22.4  |     0.5895 |     0.6544 |  0.2455 |     0.5987 |      0.4849 |      0.7490 |   0.7778 |   0.8055
+  C12   | 100.0 |     0.5895 |     0.6544 |  0.2814 |     0.5928 |      0.5725 |      0.7803 |   0.8107 |   0.8334
+  O16   | 22.4  |     0.5140 |     0.5820 |  0.2442 |     0.5555 |      0.4845 |      0.7148 |   0.7354 |   0.7649
+  O16   | 100.0 |     0.5140 |     0.5820 |  0.2802 |     0.5552 |      0.5722 |      0.7533 |   0.7739 |   0.7982
+  Fe56  | 22.4  |     0.3476 |     0.4119 |  0.2371 |     0.4530 |      0.4817 |      0.6366 |   0.6366 |   0.6656
+  Fe56  | 100.0 |     0.3476 |     0.4119 |  0.2734 |     0.4649 |      0.5704 |      0.6916 |   0.6881 |   0.7122
+  Xe131 | 22.4  |     0.2607 |     0.3159 |  0.2304 |     0.3944 |      0.4791 |      0.5942 |   0.5811 |   0.6064
+  Xe131 | 100.0 |     0.2607 |     0.3159 |  0.2670 |     0.4127 |      0.5687 |      0.6583 |   0.6396 |   0.6608
+  Au197 | 22.4  |     0.2253 |     0.2763 |  0.2265 |     0.3691 |      0.4776 |      0.5766 |   0.5577 |   0.5813
+  Au197 | 100.0 |     0.2253 |     0.2763 |  0.2633 |     0.3901 |      0.5677 |      0.6446 |   0.6192 |   0.6390
+  Pb208 | 22.4  |     0.2278 |     0.2793 |  0.2259 |     0.3701 |      0.4774 |      0.5775 |   0.5589 |   0.5828
+  Pb208 | 100.0 |     0.2278 |     0.2793 |  0.2628 |     0.3910 |      0.5676 |      0.6453 |   0.6204 |   0.6404
+  Pb208 LP cap sensitivity (Q^2=22.4): 1.20/1.35/1.50: pos=0.4774/KLP=0.5775 | 1.35/1.50/2.00: pos=0.4281/KLP=0.5401 | 1.50/2.00/3.00: pos=0.3735/KLP=0.4969 | uncapped: pos=0.2259/KLP=0.3701
+  Quark-singlet -10% sensitivity (Pb208, Q^2=22.4): q-only 0.2259->0.2033, ev(KLPs) 0.5589->0.5363
+
+[3] EXACT COMPLEX-CONTOUR NLO PHOTOPRODUCTION BENCHMARKS & J/psi vs. Upsilon(1S)
+  Complex-contour delta-independence (0.02 vs 0.08): analytic=2.17e-06, CT18 spline=3.47e-05
+  Coherent J/psi exact NLO sqrt(R'R) vs ALICE 2023 (EPPS21):
+  W [GeV] | x_LO     | ALICE23 | LO Rg(2.4) | mu=1.55 | mu=2.00 | mu=2.39 | mu=3.10 | q-share(2.0)
+    19.12 | 2.62e-02 |  0.9322 |     0.9043 |  1.3029 |  1.0793 |  0.9757 |  0.8803 |        38.0%
+    24.55 | 1.59e-02 |  0.9843 |     0.7179 |  1.4101 |  1.1224 |  0.9937 |  0.8566 |        47.4%
+    31.53 | 9.65e-03 |  0.9534 |     0.5626 |  1.4534 |  1.1572 |  1.0452 |  0.8979 |        57.3%
+    97.11 | 1.02e-03 |  0.6741 |     0.3879 |  0.6591 |  0.8258 |  0.8880 |  0.9508 |        74.1%
+   124.69 | 6.17e-04 |  0.6427 |     0.4054 |  0.5458 |  0.7768 |  0.8441 |  0.9113 |        73.4%
+   160.10 | 3.74e-04 |  0.5915 |     0.4263 |  0.4760 |  0.7424 |  0.8099 |  0.8769 |        72.4%
+   493.14 | 3.94e-05 |  0.5040 |     0.5021 |  0.4353 |  0.6694 |  0.7243 |  0.7768 |        67.2%
+   633.21 | 2.39e-05 |  0.4656 |     0.5114 |  0.4437 |  0.6607 |  0.7126 |  0.7623 |        66.1%
+   813.05 | 1.45e-05 |  0.4674 |     0.5184 |  0.4513 |  0.6530 |  0.7019 |  0.7488 |        65.0%
+  Coherent Upsilon(1S) exact NLO at W=217.92 GeV (EPPS21):
+    mu=m_b/2 (2.37 GeV): R'R=0.6093 (sqrt=0.7806), q-share=13.6%
+    mu=m_b   (4.73 GeV): R'R=0.5199 (sqrt=0.7210), q-share=11.4%
+    mu=2m_b  (9.46 GeV): R'R=0.4633 (sqrt=0.6807), q-share=22.6%
+
+[4] ALL FIVE GLOBAL nPDF FAMILIES VS CMS PRL 2026 COHERENT Upsilon(1S) + SYSTEMATICS
+  IA Baseline Discrepancy (|y|<1): Kryshen(R=6.494)=26.55 ub / DeVries(6.624)=25.42 ub vs CMS implied=21.32 ub (ratios=1.245/1.192)
+  IA Baseline Discrepancy (W=217.92 GeV): Kryshen=278.4 nb vs CMS implied=213.8 nb (ratio=1.302)
+  Eskola (2303.03007) Fig. 6 y=0 benchmark: m_b/2=16.97, m_b=14.48, 2m_b=12.91 ub (ref: ~17.2, ~14.7, ~13.1)
+  EPPS21 (NLO)    : S_bin1=0.518+0.165-0.301 [scale 0.465..0.610] | S_bin2=0.525+0.164-0.281 | pull=1.37σ (logN 20% IA: 1.31σ; vs Kryshen IA: 1.62σ)
+  nNNPDF3.0 (NLO) : S_bin1=0.479+0.114-0.091 [scale 0.442..0.576] | S_bin2=0.509+0.098-0.107 | pull=2.75σ (logN 20% IA: 2.01σ; vs Kryshen IA: 2.81σ)
+  nCTEQ15HQ (NLO) : S_bin1=0.730+0.171-0.109 [scale 0.688..0.817] | S_bin2=0.737+0.198-0.127 | pull=4.97σ (logN 20% IA: 3.45σ; vs Kryshen IA: 4.32σ)
+  TUJU21 (NLO)    : S_bin1=0.848+0.140-0.116 [scale 0.815..0.891] | S_bin2=0.865+0.146-0.125 | pull=6.03σ (logN 20% IA: 4.03σ; vs Kryshen IA: 4.93σ)
+  TUJU21 (NNLO)   : S_bin1=0.920+0.187-0.147 [scale 0.898..0.954] | S_bin2=0.943+0.187-0.149 | pull=5.91σ (logN 20% IA: 4.23σ; vs Kryshen IA: 5.10σ)
+  nCTEQ15HQ LHAPDF symm38 check: S_bin1=0.730±0.256 (pull=2.81σ, logN 20% IA: 2.59σ)
+  Woods-Saxon R_Pb ±0.035 fm IA shift (|y|<1): 25.42 -> 25.13 ub (1.13%)
+  Shuvaev GPD skewness EPPS21    : [Rg(lam_Pb)/Rg(lam_p)]^2 = 0.9502 (-4.98%)
+  Shuvaev GPD skewness nNNPDF3.0 : [Rg(lam_Pb)/Rg(lam_p)]^2 = 0.9337 (-6.63%)
+  Shuvaev GPD skewness nCTEQ15HQ : [Rg(lam_Pb)/Rg(lam_p)]^2 = 0.9647 (-3.53%)
+  Shuvaev GPD skewness TUJU21NLO : [Rg(lam_Pb)/Rg(lam_p)]^2 = 0.9599 (-4.01%)
+  nNNPDF3.0 audit: 45/200 neg, 80/200 <KLP | min S_bin1: all=0.3142, pos=0.3652 (90%CL [0.402,0.585]), KLP=0.3865 ([0.420,0.590])
+  EPPS21 90% CL lower tail audit: quad-min S_bin1=0.3122 -> Rg(1e-3,2.4)=-0.0240; asym-lower S_bin1=0.2170 -> Rg(1e-3,2.4)=-0.2176 (NEGATIVE!)
+
+[5] J/psi -> Upsilon(1S) Q^2-EVOLUTION TEST (LINEAR NLO DGLAP VS NONLINEAR GLR-MQ)
+  --- Scale mu = m_b/2 (2.37 GeV) ---
+    Zero gluon (x<0.05) + DGLAP     : S_bin1=0.1865, S_bin2=0.2043
+    KLP soft unitarity  + DGLAP     : S_bin1=0.3306, S_bin2=0.3524
+    KLP hard unitarity  + DGLAP     : S_bin1=0.3584, S_bin2=0.3803
+    ALICE+CMS J/psi     + DGLAP     : S_bin1=0.8325, S_bin2=0.8698
+    ALICE+CMS -1sigma   + DGLAP     : S_bin1=0.7752, S_bin2=0.8089
+    ATLAS 2025 midrap   + DGLAP     : S_bin1=0.8570, S_bin2=0.8808
+    ALICE+CMS J/psi     + GLR(1.25) : S_bin1=0.7213, S_bin2=0.7631
+    EPPS21 central      + GLR(1.25) : S_bin1=0.5461, S_bin2=0.5606
+    EPPS21 central      + GLR(1.12) : S_bin1=0.5321, S_bin2=0.5466
+  --- Scale mu = m_b (4.73 GeV) ---
+    Zero gluon (x<0.05) + DGLAP     : S_bin1=0.1410, S_bin2=0.1354
+    KLP soft unitarity  + DGLAP     : S_bin1=0.2782, S_bin2=0.2770
+    KLP hard unitarity  + DGLAP     : S_bin1=0.3074, S_bin2=0.3061
+    ALICE+CMS J/psi     + DGLAP     : S_bin1=0.7670, S_bin2=0.8156
+    ALICE+CMS -1sigma   + DGLAP     : S_bin1=0.7123, S_bin2=0.7554
+    ATLAS 2025 midrap   + DGLAP     : S_bin1=0.8014, S_bin2=0.8281
+    ALICE+CMS J/psi     + GLR(1.25) : S_bin1=0.5477, S_bin2=0.6139
+    EPPS21 central      + GLR(1.25) : S_bin1=0.3969, S_bin2=0.4093
+    EPPS21 central      + GLR(1.12) : S_bin1=0.3736, S_bin2=0.3865
+  --- Scale mu = 2m_b (9.46 GeV) ---
+    Zero gluon (x<0.05) + DGLAP     : S_bin1=0.0997, S_bin2=0.1083
+    KLP soft unitarity  + DGLAP     : S_bin1=0.2299, S_bin2=0.2447
+    KLP hard unitarity  + DGLAP     : S_bin1=0.2583, S_bin2=0.2726
+    ALICE+CMS J/psi     + DGLAP     : S_bin1=0.7429, S_bin2=0.7982
+    ALICE+CMS -1sigma   + DGLAP     : S_bin1=0.6872, S_bin2=0.7383
+    ATLAS 2025 midrap   + DGLAP     : S_bin1=0.7743, S_bin2=0.8122
+    ALICE+CMS J/psi     + GLR(1.25) : S_bin1=0.4978, S_bin2=0.5802
+    EPPS21 central      + GLR(1.25) : S_bin1=0.3269, S_bin2=0.3815
+    EPPS21 central      + GLR(1.12) : S_bin1=0.3022, S_bin2=0.3577
+
+[6] EXACT PAUKKUNEN-ZURITA PROFILING & nNNPDF3.0 REWEIGHTING (FIT I, FIT II, T=1 BUG)
+  --- FIT I: Clean Exact-NLO CMS 2026 Upsilon(1S) ONLY (D'Agostini-free t0 cov, ±20% IA, ±5% flux) ---
+    EPPS21 (T=33)   : chi2  4.60-> 4.03 (P/T=0.008) | Rg(1e-3,22.4): 0.752+0.094-0.177 -> 0.742+0.102-0.172
+    nCTEQ15HQ (T=35): chi2  8.48-> 8.38 (P/T=0.001) | Rg(1e-3,22.4): 0.880+0.097-0.065 -> 0.878+0.094-0.065
+    TUJU21 NLO(T=50): chi2 10.14-> 9.96 (P/T=0.002) | Rg(1e-3,22.4): 0.929+0.066-0.058 -> 0.927+0.069-0.053
+    TUJU21 NNLO(50) : chi2 11.00->10.71 (P/T=0.003) | Rg(1e-3,22.4): 0.963+0.080-0.067 -> 0.959+0.079-0.066
+    nNNPDF3.0 (GK all): chi2  4.33-> 2.81 (Neff=145.1/200) | Rg(1e-3,22.4): 0.749+0.069-0.067 -> 0.728+0.051-0.075
+    nNNPDF3.0 (BF all): chi2      -> 3.17 (Neff=167.2/200) | -> 0.733+0.048-0.060
+    nNNPDF3.0 (GK pos): chi2      -> 3.01 (Neff=117.6/155) | -> 0.731+0.048-0.053
+    nNNPDF3.0 (GK KLP): chi2      -> 3.34 (Neff= 92.9/120) | -> 0.736+0.043-0.052
+    IA-nuisance cross-check (Rg at 1e-3, 22.4):
+      Exact logN IA (20%): EPPS21=0.741 (alpha=0.698) | nNNPDF3.0 pos=0.728+0.051-0.053 (Neff=110.3)
+      Naive D'Agostini   : EPPS21=0.730+0.100-0.183 | nNNPDF3.0 pos=0.716+0.036-0.043 (Neff=66.7)
+    EPPS21 linear PZ: Rg(1e-3,22.4) = 0.743 ± 0.104 (prior symm ±0.108, ratio x0.97)
+    EPPS21 Fit I sensitivity (t0 cov: IA syst & scale mu):
+      mu=m_b, IA=0%   : chi2 16.56->10.20, P/T=0.086 | Rg(1e-3,22.4)=0.720+0.097-0.193
+      mu=m_b, IA=20%  : chi2  4.60-> 4.03, P/T=0.008 | Rg(1e-3,22.4)=0.742+0.102-0.172
+      mu=m_b, IA=30%  : chi2  2.54-> 2.37, P/T=0.002 | Rg(1e-3,22.4)=0.747+0.103-0.168
+      mu=m_b/2,IA=20% : chi2  6.44-> 6.01, P/T=0.006 | Rg(1e-3,22.4)=0.744+0.107-0.172
+      mu=2m_b, IA=20% : chi2  3.51-> 2.98, P/T=0.008 | Rg(1e-3,22.4)=0.743+0.102-0.170
+  --- FIT II (LO-IA J/psi + NLO Upsilon) Incompatibility & T=1 Bug Diagnostic ---
+    EPPS21 Fit II (T=33): chi2/17 326.4->184.7, P/T=1.241 | ATLAS-mid P/T=1.221
+    nNNPDF3.0 Fit II    : chi2/17 -> 42.1, Neff=1.2/200 (SEVERE WEIGHT COLLAPSE!)
+    Rg(1e-3, 2.4): Prior=0.388+0.288-0.610 | FitII(T=33)=0.560+0.124-0.250 (x0.42) | ATLAS=0.592 | Buggy(T=1)=0.605+0.034-0.122 (x0.17)
+    Rg(1e-3,22.4): FitII(T=33)=0.812+0.047-0.099 vs Buggy(T=1)=0.796+0.029-0.056
+
+[7] CORRELATED A-DEPENDENCE PROPAGATION (CLEAN FIT I, A = 12..208) & MASTER BOUNDS
+  --- x = 1e-3, Q^2 = 22.4 GeV^2 (90% CL) ---
+  Nuc   | EPPS21 prior -> FitI            | nNNPDF3.0 prior -> FitI (all)   | nNNPDF3.0 pos+FitI      
+  C12   | 0.808±0.172 -> 0.801+0.124-0.228 | 0.986±0.092 -> 0.987+0.063-0.090 | 0.979+0.069-0.098       
+  O16   | 0.804±0.168 -> 0.796+0.120-0.224 | 0.978±0.120 -> 0.978+0.080-0.111 | 0.966+0.089-0.116       
+  Fe56  | 0.781±0.146 -> 0.773+0.103-0.197 | 0.930±0.219 -> 0.923+0.224-0.190 | 0.918+0.176-0.190       
+  Xe131 | (not in EPPS21)                 | 0.852±0.217 -> 0.840+0.270-0.230 | 0.845+0.236-0.184       
+  Au197 | 0.754±0.135 -> 0.744+0.101-0.171 | 0.773±0.077 -> 0.748+0.089-0.085 | 0.749+0.065-0.084       
+  Pb208 | 0.752±0.136 -> 0.742+0.102-0.172 | 0.749±0.068 -> 0.728+0.051-0.075 | 0.731+0.048-0.053       
+  --- x = 1e-3, Q^2 = 100.0 GeV^2 (90% CL) ---
+  Nuc   | EPPS21 prior -> FitI            | nNNPDF3.0 prior -> FitI (all)   | nNNPDF3.0 pos+FitI      
+  C12   | 0.851±0.132 -> 0.846+0.095-0.176 | 0.989±0.078 -> 0.989+0.053-0.079 | 0.983+0.051-0.090       
+  O16   | 0.848±0.129 -> 0.842+0.092-0.172 | 0.984±0.098 -> 0.978+0.074-0.093 | 0.973+0.071-0.107       
+  Fe56  | 0.831±0.111 -> 0.825+0.077-0.150 | 0.947±0.179 -> 0.943+0.180-0.170 | 0.930+0.147-0.164       
+  Xe131 | (not in EPPS21)                 | 0.884±0.178 -> 0.874+0.211-0.178 | 0.881+0.190-0.145       
+  Au197 | 0.812±0.099 -> 0.804+0.073-0.128 | 0.829±0.061 -> 0.811+0.067-0.064 | 0.813+0.047-0.066       
+  Pb208 | 0.811±0.099 -> 0.804+0.074-0.128 | 0.815±0.051 -> 0.800+0.035-0.054 | 0.800+0.037-0.041       
+
+  Pb208 Clean Fit I Posterior across (x, Q^2) [90% CL]:
+    Q^2 =   2.4 GeV^2:
+      x=1e-5: EPPS21 [+0.190,0.675] (c=0.506) | nNNPDF3.0 all[-0.392,1.144] pos[+0.192,0.595] klp[+0.245,0.599]
+      x=1e-4: EPPS21 [+0.020,0.693] (c=0.454) | nNNPDF3.0 all[-1.487,0.494] pos[+0.133,0.491] klp[+0.272,0.502]
+      x=1e-3: EPPS21 [-0.235,0.687] (c=0.356) | nNNPDF3.0 all[+0.004,0.517] pos[+0.190,0.535] klp[+0.271,0.541]
+      x=1e-2: EPPS21 [+0.260,0.726] (c=0.558) | nNNPDF3.0 all[+0.365,0.694] pos[+0.398,0.695] klp[+0.457,0.708]
+    Q^2 =  22.4 GeV^2:
+      x=1e-5: EPPS21 [+0.491,0.780] (c=0.676) | nNNPDF3.0 all[+0.635,0.723] pos[+0.635,0.705] klp[+0.633,0.697]
+      x=1e-4: EPPS21 [+0.522,0.809] (c=0.705) | nNNPDF3.0 all[+0.658,0.722] pos[+0.660,0.718] klp[+0.665,0.721]
+      x=1e-3: EPPS21 [+0.571,0.845] (c=0.742) | nNNPDF3.0 all[+0.653,0.779] pos[+0.679,0.779] klp[+0.683,0.779]
+      x=1e-2: EPPS21 [+0.782,0.927] (c=0.879) | nNNPDF3.0 all[+0.792,0.911] pos[+0.794,0.901] klp[+0.792,0.901]
+    Q^2 = 100.0 GeV^2:
+      x=1e-5: EPPS21 [+0.561,0.810] (c=0.720) | nNNPDF3.0 all[+0.695,0.764] pos[+0.694,0.748] klp[+0.693,0.744]
+      x=1e-4: EPPS21 [+0.607,0.839] (c=0.754) | nNNPDF3.0 all[+0.721,0.776] pos[+0.723,0.777] klp[+0.723,0.775]
+      x=1e-3: EPPS21 [+0.675,0.878] (c=0.804) | nNNPDF3.0 all[+0.746,0.835] pos[+0.759,0.837] klp[+0.755,0.837]
+      x=1e-2: EPPS21 [+0.860,0.970] (c=0.933) | nNNPDF3.0 all[+0.873,0.958] pos[+0.869,0.950] klp[+0.854,0.953]
+
+  Positivity-filtering necessity at Pb208 (x=1e-4, Q^2=2.4) under Fit I:
+    nNNPDF3.0 all replicas: [-1.487, 0.494] (UNPHYSICAL NEGATIVE BLOW-UP!)
+    nNNPDF3.0 positive    : [+0.133, 0.491]
+    nNNPDF3.0 KLP-safe    : [+0.272, 0.502]
+
+==========================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 5.71 seconds (exit 0).
+==========================================================================

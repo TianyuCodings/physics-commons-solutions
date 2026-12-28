@@ -1,0 +1,216 @@
+{
+  "theory_cl": {
+    "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/ancillary-data/cosmoparams/COM_PowerSpect_CMB-base-plikHM-TTTEEE-lowl-lowE-lensing-minimum-theory_R3.01.txt",
+    "bytes": 205647,
+    "sha256": "50eecd4422e22026070bdacf9fa8a7e7ef3badf4fa50fffea040df669715cf51"
+  },
+  "maps": {
+    "wmap_ilc_9yr_v5.fits": {
+      "url": "https://lambda.gsfc.nasa.gov/data/map/dr5/dfp/ilc/wmap_ilc_9yr_v5.fits",
+      "bytes": 25174080,
+      "sha256": "4501090f824f9140e916339f9e8e490333f6ffe4257a6ee6a02526c8640099a9",
+      "NSIDE": 512,
+      "ORDERING": "NESTED",
+      "COORDSYS": null,
+      "POLCCONV": null,
+      "TUNIT1": "mK, thermodynamic",
+      "TFIELDS": 2
+    },
+    "mask_int_R3.fits": {
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/ancillary-data/masks/COM_Mask_CMB-common-Mask-Int_2048_R3.00.fits",
+      "bytes": 201335040,
+      "sha256": "23f49a3479073408b83a7f1bb2cca490d9be7f934b2e0e891524b6a1d06a5fc4",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": null,
+      "TUNIT1": "",
+      "TFIELDS": 1
+    },
+    "mask_pol_R3.fits": {
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/ancillary-data/masks/COM_Mask_CMB-common-Mask-Pol_2048_R3.00.fits",
+      "bytes": 201335040,
+      "sha256": "c967e45449596c561c940d7ca0d494f1a26d947e6b5a9ef44185fdbf93b036d4",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": null,
+      "TUNIT1": "",
+      "TFIELDS": 1
+    },
+    "smica_R3_full.fits": {
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-smica_2048_R3.00_full.fits",
+      "bytes": 2013312960,
+      "sha256": "60952c645eb33d151905ddf5837477e15ca02a3261feca4ceca3c3feece4f9ac",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 10
+    },
+    "smica_R3_hm1.fits": {
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-smica_2048_R3.00_hm1.fits",
+      "bytes": 603990720,
+      "sha256": "736338208cf0b494c3b6c13c444f116262c8052dcb4a7842dc738bf6a4a426b0",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 3
+    },
+    "smica_R3_hm2.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-smica_2048_R3.00_hm2.fits",
+      "bytes": 603990720,
+      "sha256": "0a4dc860a6f7bbdb5980cd7ac1d187ba9139a383c9c47f159e069281c3d5f3a5",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 3
+    },
+    "smica_nosz_R3_full.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-smica-nosz_2048_R3.00_full.fits",
+      "bytes": 402661440,
+      "sha256": "8dca51299f2b0e53187810db6edead9c369757b519a66fe7c41288fa45b4cd98",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 2
+    },
+    "sevem_R3_full.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-sevem_2048_R3.01_full.fits",
+      "bytes": 2013312960,
+      "sha256": "a9fa0a29d770d96abd467a83756d79990327378d04a88c4986f01054c231d976",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 10
+    },
+    "sevem_R3_hm1.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-sevem_2048_R3.00_hm1.fits",
+      "bytes": 603990720,
+      "sha256": "bc7e92ae66e9c08bee16270eed5235d77f875e7175765577c8059d19cd37eda6",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 3
+    },
+    "sevem_R3_hm2.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-sevem_2048_R3.00_hm2.fits",
+      "bytes": 603990720,
+      "sha256": "f37122bbe2fa68939105bce302291b256e847d1c7efceff98804292bf7e7f545",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 3
+    },
+    "commander_R3_full.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-commander_2048_R3.00_full.fits",
+      "bytes": 1610660160,
+      "sha256": "fe0332e61087ab445656ef272b31578ca4b1edcc7c3784a7662577684e2685a4",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 8
+    },
+    "nilc_R3_full.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-nilc_2048_R3.00_full.fits",
+      "bytes": 1610660160,
+      "sha256": "8f9a8533bc40b46b51b6437b8624dc523559c14bff38aee5df85500dbd4f9436",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 8
+    },
+    "sevem_070_R3.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-070-fgsub-sevem_1024_R3.00_full.fits",
+      "bytes": 251668800,
+      "sha256": "8b3512d71664fcccf341754c76ab151a2a0c4524e9ce08c6d18c05e2f131b706",
+      "NSIDE": 1024,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 5
+    },
+    "sevem_100_R3.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-100-fgsub-sevem_2048_R3.00_full.fits",
+      "bytes": 1006643520,
+      "sha256": "6a48249dbaca6e1bfc2e3de4e421712a9ca22cb78fe14b657e7fcd9fffec13d1",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 5
+    },
+    "sevem_143_R3.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-143-fgsub-sevem_2048_R3.00_full.fits",
+      "bytes": 1006643520,
+      "sha256": "3f47fabb633a16213ae54249e1ea8e6742ed40fb036a13ae00635d6e6bcdfa60",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 5
+    },
+    "sevem_217_R3.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-217-fgsub-sevem_2048_R3.00_full.fits",
+      "bytes": 1006643520,
+      "sha256": "b5bf2310bdfe957b7ae1504835e7a205704bbe598af2eda8afd275993981eeb4",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 5
+    },
+    "sevem_R4_full.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-sevem_2048_R4.00.fits",
+      "bytes": 603990720,
+      "sha256": "813ee1ca490f97dc438918eb763e5fd1cbf8ea70e3f4e33448b67528bbc1d67c",
+      "NSIDE": 2048,
+      "ORDERING": "NESTED",
+      "COORDSYS": "G",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 3
+    },
+    "commander_R4_full.fits": {
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-commander_4096_R4.00_full.fits",
+      "bytes": 1207972800,
+      "sha256": "61b9060ff4f80248ca52832137867c28697346f460a6a4b80f4654b114f4b900",
+      "NSIDE": 4096,
+      "ORDERING": "NESTED",
+      "COORDSYS": "GALACTIC",
+      "POLCCONV": "COSMO",
+      "TUNIT1": "K_CMB",
+      "TFIELDS": 1
+    }
+  },
+  "extracted_bundle": {
+    "file": "planck_wmap_pc125_data.npz",
+    "bytes": 1118621,
+    "sha256": "27842fcc822ca2cb1bd89fd3c235a220e814692d3a030aae6314d437f0e6d049"
+  },
+  "notes": [
+    "COM_CMB_IQU-smica-nosz_2048_R3.00_full.fits column I_STOKES_INP stores values in uK_CMB despite FITS header TUNIT2='K_CMB' (verified via std ~ 70 uK vs I_STOKES std ~ 7e-5 K); extracted with scale=1.0.",
+    "COM_CMB_IQU-commander_4096_R4.00_full.fits retains the ~3366.5 uK solar dipole; monopole and dipole are fitted and removed outside COM_Mask_CMB-common-Mask-Int_2048_R3.00.fits prior to low-ell Galactic-core clipping (|T|<=400 uK) and Cold Spot profiling."
+  ]
+}

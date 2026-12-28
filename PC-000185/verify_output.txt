@@ -1,0 +1,40 @@
+[Suite 1] Theorem 1: Universal Parity-Twirl Obstruction (Fermions & Bosons)
+  1A.1 Tightness (tb=0, fermion): <N_a+>=0.21000000, <N_a->=0.21000000, c^2 s^2=0.21000000 (exact)
+  1A.2 Tightness (canonical local tb, fermion): <N_a+ + N_a->_mc=0.75000000, 4 c^2 s^2=0.75000000 (exact)
+  1A.3 Non-ideal fermion (25 random GFF/band/locality trials): all Part (a)-(b) & 4th-moment bounds verified
+  1A.4 Counterexample (nonlocal tb=(c/s)b^dag): ||a_+|| = 0 identically (locality strictly necessary)
+  1A.5 Tightness of subspace threshold alpha_* = D1/D = 0.3000: constructed dC=12 exact vacuum states with ||a_+ V||=||a_- V||=0
+  1A.6 Subspace threshold Part (c) (ideal & non-ideal band leakage): verified
+  1B Boson (Nmax=6, non-ideal): <N_a+>_mc=2.016218 >= LB=1.856761 (ideal c^2 n_bar=1.597052)
+
+[Suite 2] Theorem 2: Exact UCP Code-Subspace Capacity Ceiling & Phase Transition
+  2A Saturation [Fermions M=3]: max |F_achieved - F_bound| = 3.33e-16, F(alpha=1)=e^(-S2)=0.233489
+  2A Saturation [Truncated Bosons M=2 (Nmax=2)]: max |F_achieved - F_bound| = 3.33e-16, F(alpha=1)=e^(-S2)=0.275867
+  2B Non-ideal UCP & counterexample (constant map achieves F=1 with bar_eps_ext=0.6571): verified
+  2C Phase transition (M= 100, S_th= 59.83, std= 4.14): z=-4.0 => F_max=0.000091
+  2C Phase transition (M= 100, S_th= 59.83, std= 4.14): z=+0.0 => F_max=0.593426 (CLT pred 0.596377)
+  2C Phase transition (M= 100, S_th= 59.83, std= 4.14): z=+4.0 => F_max=0.999964
+  2C Phase transition (M=1000, S_th=598.27, std=13.09): z=-4.0 => F_max=0.000033
+  2C Phase transition (M=1000, S_th=598.27, std=13.09): z=+0.0 => F_max=0.531615 (CLT pred 0.530477)
+  2C Phase transition (M=1000, S_th=598.27, std=13.09): z=+4.0 => F_max=0.999968
+
+[Suite 3] Theorem 3: Finite-Error Energy-Lowering / Left-Inverse Obstruction
+  3A Bosonic saturation (eta_H=0, r=0.4): ||[tb,tb^d]-I||_1/D=0.600000 == 1-r=0.600000, ||.||_inf=1.000000 == 1.0
+  3B Code-subspace saturation at alpha = r = 0.4: exact CCR on dC=40 states
+  3C Non-ideal leakage & fermionic golden-ratio threshold r < (sqrt(5)-1)/2 = 0.618034: verified
+
+[Suite 4] Theorem 4: Constructive Finite-S Polar/Modular Recovery on Haar-Typical Microstates
+  4A Exact spectral inequality sqrt(1+x) >= 1 + x/2 - x^2/2 (x >= -1): verified
+  4B [2 Fermions (x=0.5, 0.35), D=2400]: E[1-<Omega|psi>]=0.000154 <= bnd=0.000625 (asymp=0.000156), 2pt_err=0.00546, 4pt_err=0.01042
+  4B [1 Trunc. Boson (Nmax=3, x=0.45), D=2400]: E[1-<Omega|psi>]=0.000167 <= bnd=0.000625 (asymp=0.000156), 2pt_err=0.00875, 4pt_err=0.01144
+  4C Degenerate tensor-product shells (D=600, K=4): exact CAR & locality verified; E[1-<Omega|psi>]=0.003218 <= bnd=0.012496 (asymp=0.003125)
+
+[Suite 5] Short-Distance Trans-Horizon Kruskal/Hadamard Two-Point Correlator
+  5A Trans-horizon 2-pt correlator (M=4, D=1600): G_HH=1.560570, linear_mc=0.0 (100% defect), Thm4 mean |G_psi - G_HH|=0.011136 (0.71%)
+  5B Total infalling excitation: linear firewall LB=1.291436 vs Thm4 Haar-typical mean=0.009773
+
+[Suite 6] Theorem 5: Covering Number & State-Dependence Sensitivity / Born-Rule Trade-Off
+  6A Lipschitz blowup (fermions & bosons, bw in [0.5, 5.0]): exact lim_(phi->0) = 1/s_k = sqrt(e^(beta*omega) +- 1)
+  6B High-freq mode (bw=6.0, phi=pi): |<psi|U_pi|psi>|=0.995055, ray_dist=0.099451, op_jump=1.997526, ratio=20.0855 == c/s=exp(bw/2)=20.0855
+
+ALL 6 VERIFICATION SUITES PASSED in 15.75s (exit 0).

@@ -1,0 +1,133 @@
+================================================================================
+PART 1: EXACT O(p^2) U(3) ChPT KAON AMPLITUDES & AUDIT OF arXiv:2602.19479
+================================================================================
+Method A vs Method B relative diff: KL00=1.91e-18, KLpm=4.15e-16, Kp0=5.96e-16, KpXX=1.14e-15
+  Exact vanishing on Q_u=(1,0,0;0,0,0)           : max|M| = 1.15e-14
+  Exact vanishing on B=(1/3,1/3,1/3;0,0,0)       : max|M| = 0.00e+00
+  Exact vanishing on Q_EM=(2/3,-1/3,-1/3;0,0,0)  : max|M| = 1.15e-14
+  Exact vanishing on Protophobic(-1/3,2/3,2/3)   : max|M| = 1.15e-14
+  SU(3)-universal axial (0,0,0;1,1,1): |M(K+->pi+XX)|=0.00e+00, |g_Kpi0^XX|=0.00e+00
+  Physical m_pi+!=m_pi0 Ward identity |k.M(Q_u)|/(|k||M|) = 1.04e-14; |M(Q_u)|^2/|M(gdV=1)|^2 = 3.673e-03
+  Exact closed-form KL->pi0pi0X, KL->pi+pi-X, K+->pi+pi0X amplitudes verified to <1e-12!
+  Exact K+->pi+XX longitudinal Bose-symmetric formula verified: num=+2.577783, analytic=+2.577783
+  Dalitz @17.0 MeV KL->pi0pi0X: 49.26 * (0.2175 c1^2 + 0.7567 c1*c2 + c2^2)
+    Pure-vector ratio (exact + vs Hostert -0.75): 2.11x in bracket, 2.45x total BR!
+  Dalitz @17.0 MeV KL->pi+pi-X: 92.22 * (0.1997 c1^2 + 0.7326 c1*c2 + c2^2)
+  Dalitz @17.0 MeV K+->pi+pi0X: iso (a,b)=(1.0307,0.1142), phys (a,b,ab)=(1.1146,0.1269,0.0253)
+
+================================================================================
+PART 2: CERTIFIED 8D CHIRAL SPIN-1 DUAL BOUNDS & GLOBAL PROFILED chi^2_min
+================================================================================
+Isospin-limit kaon rank in R^6_q: 3 K->pipiX channels have exact rank 3 (kernel = span{Q_u, B, v_A*}), + K+->pi+X has exact rank 4 (kernel = span{Q_u, B})
+  Exact check: ||G_3pipi @ v_A*|| = 5.44e-16, g_{Kpi+}^X(v_A*) = 8r/(1+r) = 0.59210
+
+--- 8D Certified Bounds [LO ChPT (k8=-7.7e-8)] (min eig = 9.003e+05) ---
+  |g_u^V|            <= 4.1535e-04  (primal 4.1535e-04)
+  |g_d^V|            <= 7.4995e-04  (primal 7.4995e-04)
+  |g_s^V|            <= 7.5605e-04  (primal 7.5605e-04)
+  |g_u^A|            <= 4.4188e-04  (primal 4.4188e-04)
+  |g_d^A|            <= 4.5911e-04  (primal 4.5911e-04)
+  |g_s^A|            <= 1.1916e-03  (primal 1.1916e-03)
+  |eps_n^V|          <= 4.1148e-03  (primal 4.1148e-03)
+  |eps_p^V-eps_n^V|  <= 3.3148e-03  (primal 3.3148e-03)
+  |eps_p^V+eps_n^V|  <= 4.9148e-03  (primal 4.9148e-03)
+  |g_p^A|            <= 2.1123e-04  (primal 2.1123e-04)
+  |g_n^A|            <= 2.3505e-04  (primal 2.3505e-04)
+  |g_p^A+g_n^A|      <= 4.3299e-04  (primal 4.3299e-04)
+  |g_p^A-g_n^A|      <= 7.8911e-05  (primal 7.8911e-05)
+  max R_C12 (mesons+KLOE only)       <= 3.1698e-06 (primal 3.1698e-06) vs ATOMKI 3.60e-6
+  max R_He4 (given Be18<=8e-6,Be17)  <= 0.0509     (primal 0.0509)     vs ATOMKI 0.200
+
+--- 8D Certified Bounds [NLO +/-30% amp (1.3^2 BR slack)] (min eig = 7.394e+05) ---
+  |g_u^V|            <= 4.2158e-04  (primal 4.2158e-04)
+  |g_d^V|            <= 7.6240e-04  (primal 7.6240e-04)
+  |g_s^V|            <= 7.7033e-04  (primal 7.7033e-04)
+  |g_u^A|            <= 5.7444e-04  (primal 5.7444e-04)
+  |g_d^A|            <= 5.9685e-04  (primal 5.9685e-04)
+  |g_s^A|            <= 1.5491e-03  (primal 1.5491e-03)
+  |eps_n^V|          <= 4.1765e-03  (primal 4.1765e-03)
+  |eps_p^V-eps_n^V|  <= 3.3765e-03  (primal 3.3765e-03)
+  |eps_p^V+eps_n^V|  <= 4.9765e-03  (primal 4.9765e-03)
+  |g_p^A|            <= 2.7460e-04  (primal 2.7460e-04)
+  |g_n^A|            <= 3.0556e-04  (primal 3.0556e-04)
+  |g_p^A+g_n^A|      <= 5.6289e-04  (primal 5.6289e-04)
+  |g_p^A-g_n^A|      <= 1.0258e-04  (primal 1.0258e-04)
+  max R_C12 (mesons+KLOE only)       <= 3.2890e-06 (primal 3.2890e-06) vs ATOMKI 3.60e-6
+  max R_He4 (given Be18<=8e-6,Be17)  <= 0.0544     (primal 0.0544)     vs ATOMKI 0.200
+
+--- 8D Certified Bounds [NLO +/-50% amp (1.5^2 BR slack)] (min eig = 5.554e+05) ---
+  |g_u^V|            <= 4.2573e-04  (primal 4.2573e-04)
+  |g_d^V|            <= 7.7071e-04  (primal 7.7071e-04)
+  |g_s^V|            <= 7.7986e-04  (primal 7.7986e-04)
+  |g_u^A|            <= 6.6281e-04  (primal 6.6281e-04)
+  |g_d^A|            <= 6.8867e-04  (primal 6.8867e-04)
+  |g_s^A|            <= 1.7875e-03  (primal 1.7875e-03)
+  |eps_n^V|          <= 4.2176e-03  (primal 4.2176e-03)
+  |eps_p^V-eps_n^V|  <= 3.4176e-03  (primal 3.4176e-03)
+  |eps_p^V+eps_n^V|  <= 5.0176e-03  (primal 5.0176e-03)
+  |g_p^A|            <= 3.1684e-04  (primal 3.1684e-04)
+  |g_n^A|            <= 3.5257e-04  (primal 3.5257e-04)
+  |g_p^A+g_n^A|      <= 6.4949e-04  (primal 6.4949e-04)
+  |g_p^A-g_n^A|      <= 1.1837e-04  (primal 1.1837e-04)
+  max R_C12 (mesons+KLOE only)       <= 3.3697e-06 (primal 3.3697e-06) vs ATOMKI 3.60e-6
+  max R_He4 (given Be18<=8e-6,Be17)  <= 0.0544     (primal 0.0544)     vs ATOMKI 0.200
+
+--- 8D Certified Bounds [Fitted k8=-7.43e-8 + NLO 50%] (min eig = 5.172e+05) ---
+  |g_u^V|            <= 4.2686e-04  (primal 4.2686e-04)
+  |g_d^V|            <= 7.7297e-04  (primal 7.7297e-04)
+  |g_s^V|            <= 7.8245e-04  (primal 7.8245e-04)
+  |g_u^A|            <= 6.8690e-04  (primal 6.8690e-04)
+  |g_d^A|            <= 7.1370e-04  (primal 7.1370e-04)
+  |g_s^A|            <= 1.8524e-03  (primal 1.8524e-03)
+  |eps_n^V|          <= 4.2288e-03  (primal 4.2288e-03)
+  |eps_p^V-eps_n^V|  <= 3.4288e-03  (primal 3.4288e-03)
+  |eps_p^V+eps_n^V|  <= 5.0288e-03  (primal 5.0288e-03)
+  |g_p^A|            <= 3.2836e-04  (primal 3.2836e-04)
+  |g_n^A|            <= 3.6538e-04  (primal 3.6538e-04)
+  |g_p^A+g_n^A|      <= 6.7309e-04  (primal 6.7309e-04)
+  |g_p^A-g_n^A|      <= 1.2267e-04  (primal 1.2267e-04)
+  max R_C12 (mesons+KLOE only)       <= 3.3919e-06 (primal 3.3919e-06) vs ATOMKI 3.60e-6
+  max R_He4 (given Be18<=8e-6,Be17)  <= 0.0544     (primal 0.0544)     vs ATOMKI 0.200
+
+  [g_s^A = 0, mesons+KLOE ONLY] max R_He4 <= 0.0125 (primal 0.0125) — 16x below ATOMKI 0.200!
+
+Exact 1-loop (g-2)_e @16.9 MeV: cV=+7.6148e-06, cA=-3.8482e-05 (cA/cV=-5.054)
+
+--- Global 18-Parameter Profiled chi^2_min ---
+  S1a: ALL 4 ATOMKI + MEG II + Kaons (LO) + APV + g-2 + NA64    : chi2_min = 115.37  (fHeA=1.67, gsA=+3.33e-4, geV=-3.28e-4)
+  S1b: ALL 4 ATOMKI + MEG II + Kaons (NLO 50%) + 100% He/C err  : chi2_min = 108.60  (fHeA=1.90, gsA=+2.85e-4, geV=-3.30e-4)
+  S1c: ALL 4 ATOMKI (NO kaons, Fieg setup + g-2 + MEG II)       : chi2_min =  33.74  (fHeA=0.59, gsA=+1.05e-4, geV=+2.40e-4)
+  S2a: NO-12C (Fieg check: NO kaons, NO MEG II, NO g-2)         : chi2_min =   1.65  (fHeA=1.39, gsA=-2.67e-4, geV=-2.06e-4)
+  S2b: NO-12C + Kaons (LO) + APV + g-2 + NA64 + MEG II (50% He) : chi2_min =   6.75  (fHeA=1.68, gsA=-3.42e-4, geV=-2.06e-4)
+  S2c: NO-12C + Kaons (NLO 50%) + APV + g-2 + MEG II (100% He)  : chi2_min =   3.69  (fHeA=2.14, gsA=-2.65e-4, geV=-2.06e-4)
+  S2e: NO-12C + PADME (|g_e|=5.1+-0.5e-4) + Kaons + APV + g-2   : chi2_min =  28.92  (fHeA=1.68, gsA=-3.44e-4, geV=-3.14e-4)
+  S3 : 8Be(18.15) ALONE + MEG II + Kaons + APV + g-2 + NA64     : chi2_min =   0.71  (fHeA=1.00, gsA=-1.56e-4, geV=+2.06e-4)
+
+================================================================================
+PART 3: CUT-INDEPENDENT REFUTATION OF BARDUCCI ET AL. (2501.05507) 0^+ SCALAR
+================================================================================
+3x3 U(3) diagonalization: theta_P=-19.85 deg, M0=838.2 MeV, eps_pieta=-0.02328
+  g_{eta pi0 S} = (+2160.8 z_u -2191.0 z_d +30.3 z_s) MeV | pref_BR = 2.6007e-02 MeV^-2
+  SINDRUM max|z_u+z_d| (f_pi=92.4, |z_e|<=1e-4) = 1.5182e-03 | ATOMKI 12C req |z_p-z_n| = 8.5127e-03
+  FLAG 2024 (g_S=1.02)  : 2f |z_p-z_n|<=3.014e-04 (797.5x) | 3f <=6.275e-04 (184.0x) | 3f+c_G(|z+|<=0.01) <=6.027e-04 (199.5x) | (|z+|<=0.05) <=6.347e-04 (179.9x)
+  FLAG +2sig (g_S=1.24) : 2f |z_p-z_n|<=3.665e-04 (539.6x) | 3f <=7.629e-04 (124.5x) | 3f+c_G(|z+|<=0.01) <=7.326e-04 (135.0x) | (|z+|<=0.05) <=7.715e-04 (121.7x)
+  Ellis 2000 central    : 2f |z_p-z_n|<=1.144e-03 ( 55.4x) | 3f <=9.534e-04 ( 79.7x) | 3f+c_G(|z+|<=0.01) <=8.973e-04 ( 90.0x) | (|z+|<=0.05) <=9.695e-04 ( 77.1x)
+  Sensitivity scan worst-case: FLAG R_C<=5.856e-09 (614.8x below), Ellis R_C<=1.168e-07 (30.8x below)
+
+================================================================================
+PART 4: ALL-SPIN-PARITY AUDIT OF ATOMKI tau_X = 4.9 +- 1.2 ps (arXiv:2612.11335)
+================================================================================
+  PADME excess (g_eV=5.6e-4): tau_PADME = 0.00468 ps | ATOMKI tau = 4.9 +- 1.2 ps (ratio 1047x)
+  0^+ (scalar)        : g=1.42e-05, eps_e=4.68e-05 (2ps: 7.33e-05) | sigma_PADME/obs <= 3.19e-04 (2ps: 7.80e-04)
+  0^- (pseudoscalar)  : g=1.41e-05, eps_e=4.67e-05 (2ps: 7.31e-05) | sigma_PADME/obs <= 3.19e-04 (2ps: 7.80e-04)
+  1^- (vector)        : g=1.73e-05, eps_e=5.72e-05 (2ps: 8.95e-05) | sigma_PADME/obs <= 9.56e-04 (2ps: 2.34e-03)
+  1^+ (axial-vector)  : g=1.74e-05, eps_e=5.73e-05 (2ps: 8.97e-05) | sigma_PADME/obs <= 9.56e-04 (2ps: 2.34e-03)
+  2^+ (tensor)        : g=3.75e-03 GeV^-1                      | sigma_PADME/obs <= 1.59e-03 (2ps: 3.90e-03)
+  2^- (axial-tensor)  : g=3.76e-03 GeV^-1                      | sigma_PADME/obs <= 1.59e-03 (2ps: 3.90e-03)
+  Displaced-vertex kinematics (tau = 4.9 +- 1.2 ps, d = 50 mm):
+    4He(20.49)  : beta*gamma=0.686, lambda=1.007+-0.247 mm, Delta_theta=-1.90 deg, Delta_mX=-0.195 MeV
+    8Be(18.15)  : beta*gamma=0.392, lambda=0.575+-0.141 mm, Delta_theta=-1.23 deg, Delta_mX=-0.072 MeV
+    12C(17.23)  : beta*gamma=0.199, lambda=0.292+-0.071 mm, Delta_theta=-0.66 deg, Delta_mX=-0.019 MeV
+  MEG II 10 mm vertex miss probability at tau=4.9 ps: 2.83e-08 (acceptance > 99.99999%)
+
+ALL ASSERTIONS PASSED SUCCESSFULLY in 77.9s!

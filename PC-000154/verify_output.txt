@@ -1,0 +1,102 @@
+================================================================================================
+PC-000154 VERIFICATION SUITE — ABSOLUTE MASS SCALE OF THE THREE LIGHT NEUTRINOS (DEC 2026)
+================================================================================================
+
+[1] DEC 2026 POST-JUNO OSCILLATION FLOORS & CROSS-FIT AUDIT
+  NuFIT 7.0 (ATM-tbl)   : Sig_NO=58.691+/-0.146 | Sig_IO=99.351+/-0.403 | mb_NO=8.842+/-0.085 | mb_IO=48.971+/-0.200 | mbb_IO=18.70 (@2.85) | funnel=[2.24,6.33] meV
+  NuFIT 7.0 (ATM-IC23)  : Sig_NO=58.772+/-0.155 | Sig_IO=99.773+/-0.350 | mb_NO=8.857+/-0.084 | mb_IO=49.180+/-0.174 | mbb_IO=18.78 (@2.86) | funnel=[2.24,6.34] meV
+  Bari 2026             : Sig_NO=58.730+/-0.142 | Sig_IO=99.613+/-0.322 | mb_NO=8.826+/-0.085 | mb_IO=49.104+/-0.160 | mbb_IO=18.73 (@2.84) | funnel=[2.28,6.34] meV
+  Valencia 2026         : Sig_NO=58.674+/-0.155 | Sig_IO=99.538+/-0.332 | mb_NO=8.800+/-0.084 | mb_IO=49.067+/-0.165 | mbb_IO=18.75 (@2.84) | funnel=[2.25,6.28] meV
+  NuFIT 6.0 (pre-JUNO)  : Sig_NO=58.784+/-0.227 | Sig_IO=98.922+/-0.406 | mb_NO=8.844+/-0.103 | mb_IO=48.764+/-0.202 | mbb_IO=18.17 (@2.89) | funnel=[2.35,6.46] meV
+  [PASS] NuFIT 7.0 erratum confirmed: true 95% lo = 8.662 meV (3sig corner 8.435 meV) vs printed 0.86 meV (10.07x error).
+  [PASS] Jimenez 2606.18987 errata confirmed: exp(9.4/2)=109.95 (not 21), IH dm31-dm32 sign violated.
+
+[2] THEOREM 1: EXACT FERRARI QUARTIC INVERSION & MINKOWSKI-CS SANDWICH
+  NO: Ferrari max |error| = 7.105e-15 eV (< 1e-13) | Minkowski-CS max gap = 7.5202 meV
+  IO: Ferrari max |error| = 5.329e-15 eV (< 1e-13) | Minkowski-CS max gap = 0.0028 meV
+  [PASS] Exact Ferrari inversion and 2.8 micro-eV IO closed-form sandwich verified.
+
+[3] THEOREM 2: UNIVERSAL MASS-ORDERING SEPARATION (Sigma_NO > 3 m_beta > Sigma_IO)
+  Algebraic margins: w1_min=0.6620>0.5556, w2 in [0.2797,0.3151] subset (0.1111,0.3333), w3_max=0.02405<0.1111
+  IO quad-discriminant min = 6.52 > 0; eta/gamma max = 1.0448 < 1.9278
+  3sig-union sweep: min[m_b*(Sig_NO - 3 m_b)] = +0.2764e-3 eV^2 | max[m_b*(Sig_IO - 3 m_b)] = -1.0878e-3 eV^2
+  [PASS] Global ordering separation Sigma_NO > 3 m_beta > Sigma_IO verified algebraically and numerically.
+
+[4] CALIBRATION VALIDATION AGAINST PUBLISHED 2025-2026 FREQUENTIST & BAYESIAN LIMITS
+  FC DESI DR2 + PR4 (LCDM)           : rec=0.0524 eV vs pub=0.053 eV (diff=-0.0006 eV)
+  FC DESI DR1 + PR4 (LCDM)           : rec=0.0638 eV vs pub=0.063 eV (diff=+0.0008 eV)
+  FC DESI DR2 + ACT-lite (LCDM)      : rec=0.0602 eV vs pub=0.060 eV (diff=+0.0002 eV)
+  FC DESI DR2 + PR4 (w0waCDM)        : rec=0.1769 eV vs pub=0.177 eV (diff=-0.0001 eV)
+  FC DESI DR2 + PR4 + DESY5 (w0wa)   : rec=0.1264 eV vs pub=0.126 eV (diff=+0.0004 eV)
+  FC DESI DR2 + PR4 (Omk+LCDM)       : rec=0.0855 eV vs pub=0.085 eV (diff=+0.0005 eV)
+  FC DESI DR1 FS+BBN+ns10            : rec=0.3732 eV vs pub=0.373 eV (diff=+0.0002 eV)
+  Bayes DESI DR2 profile: rec=0.0639 eV vs pub=0.0642 eV | KATRIN LT90=0.450 eV (pub 0.450), FC90=0.300-0.316 eV (pub 0.310)
+  [PASS] All primary-source frequentist & Bayesian benchmarks reproduced.
+
+[5] UNIFIED 5-TIER BOUNDARY-AWARE SYNTHESIS (POST-JUNO + POST-SPT-3G-D1)
+  SJPV pure prior-volume odds (zero cosmology data): ln B_prior = 1.9993 (B_prior = 7.38x)
+  Dataset                                  | zNO   zIO   | FC0   FCNO  LT0   LTNO  | Bm0   BSig  Blog  | B_c(m0/Sig/SJd)   
+  T4A: DESI DR2+PR4 CamSpec (prof)         |  2.20  3.15 |  52.4  82.9  84.3 143.0 |  97.1 101.5  69.9 | 13.25/16.65/ 55.46
+  T4B: DESI DR2+PR4 CamSpec (eff)          |  3.40  4.26 |  27.1  76.4  92.1 150.8 |  89.8  93.8  67.5 | 27.08/33.36/124.98
+  T4C: SPT-3G D1 QE+ACT+PR4+DESI           |  1.91  2.82 |  63.0  87.7  88.2 146.9 | 102.3 107.1  71.5 |  9.02/11.40/ 35.86
+  T4D: SPT-3G D1 MUSE+ACT+PR4+DESI         |  2.51  3.46 |  43.2  80.1  84.3 143.0 |  94.0  98.2  68.9 | 17.46/21.82/ 75.79
+  T4E: DESI DR2+PR4 L-H (eff)              |  2.33  3.08 |  51.2  87.6 105.8 164.5 | 105.3 110.6  71.9 |  7.66/ 9.56/ 30.39
+  T4F: DESI DR2+ACT-lite (prof)            |  2.01  2.86 |  60.2  88.2  94.1 152.8 | 103.9 108.9  71.9 |  8.21/10.33/ 32.44
+  T3A: w0waCDM DESI DR2+CMB (prof)         |  0.44  0.97 | 176.9 178.9 176.9 211.6 | 181.4 189.5 101.1 |  1.59/ 1.95/  3.42
+  T3B: w0waCDM DESI DR2+CMB (eff)          |  0.59  0.99 | 196.0 200.6 196.0 254.7 | 208.4 218.2 107.9 |  1.44/ 1.72/  2.85
+  T3C: w0waCDM DESI DR2+DESY5 (prof)       |  0.97  1.56 | 126.4 135.2 133.3 192.0 | 147.9 155.3  86.7 |  2.26/ 2.81/  6.19
+  T3D: LCDM+Omega_k (eff, 2603.13208)      |  1.34  2.12 |  91.2 105.0 101.9 160.6 | 118.8 124.6  77.1 |  4.17/ 5.28/ 14.20
+  T3E: LCDM+Omega_k (prof, 2507.12401)     |  1.60  2.24 |  85.5 107.4 125.4 184.1 | 127.0 133.7  78.6 |  3.44/ 4.29/ 11.30
+  T3F: LCDM+A_lens(TTTEEE+pp)              |  0.90  1.38 | 149.1 158.3 166.6 225.3 | 172.8 181.6  94.3 |  1.78/ 2.17/  4.26
+  T3G: LCDM high-tau=0.09 (2504.16932)     |  0.81  1.49 | 127.6 133.0 127.6 176.3 | 141.6 148.3  85.7 |  2.41/ 3.03/  6.73
+  T3H: LCDM high-tau=0.11 (2606.30903)     | -1.03 -0.02 | 178.4 178.4 178.4 178.4 | 164.3 168.1 118.7 |  1.28/ 1.70/  2.08
+  T2A: DESI DR1 FS+BBN+ns10 (prof)         |  0.39  0.59 | 373.2 376.9 392.0 450.7 | 375.3 389.0 163.5 |  1.13/ 1.25/  1.53
+  T2B: Ge 2026 Growth-only (2610.20977)    |  1.89  2.29 |  91.4 124.0 196.0 254.7 | 157.1 166.4  85.8 |  2.22/ 2.69/  6.20
+  T2C: Ge 2026 Geometry-only (2610.20977)  |  1.29  1.69 | 132.6 150.8 196.0 254.7 | 177.0 186.8  93.2 |  1.80/ 2.18/  4.39
+  T1A: Qu 2026 Late-U-free (2607.24742)    |  0.29  0.48 | 409.2 411.5 411.6 470.3 | 401.2 414.9 175.0 |  1.11/ 1.22/  1.44
+  KATRIN pull on Tier 1 Qu 2026 (flat-Sig NO): cosmo-only=432.1 meV -> cosmo+KATRIN=414.9 meV (shift=-17.1 meV)
+
+[6] THEOREM 3: GOODNESS-OF-FIT BLINDNESS & POST-JUNO BAYES FACTOR DECOMPOSITION
+  mu0= +60.0 meV | z_NO=-0.03sig | p_NO=5.121e-01 | B_flatSig=  2.84 (lnB=1.045 > pref=0.418)
+  mu0= +20.0 meV | z_NO=+0.90sig | p_NO=1.841e-01 | B_flatSig=  5.67 (lnB=1.735 > pref=1.298)
+  mu0=  +0.0 meV | z_NO=+1.36sig | p_NO=8.614e-02 | B_flatSig=  8.26 (lnB=2.111 > pref=1.738)
+  mu0= -27.5 meV | z_NO=+2.00sig | p_NO=2.251e-02 | B_flatSig= 14.17 (lnB=2.651 > pref=2.342)
+  mu0= -36.0 meV | z_NO=+2.20sig | p_NO=1.383e-02 | B_flatSig= 16.81 (lnB=2.822 > pref=2.529)
+  mu0= -60.0 meV | z_NO=+2.76sig | p_NO=2.888e-03 | B_flatSig= 27.41 (lnB=3.311 > pref=3.057)
+  mu0=-101.0 meV | z_NO=+3.71sig | p_NO=1.021e-04 | B_flatSig= 64.38 (lnB=4.165 > pref=3.959)
+  Post-JUNO oscillation-only B_osc: Valencia=1152.9, NuFIT 7.0(ATM-tbl)=1212.0, Bari=2100.6
+  [PASS] Theorem 3 monotonic GoF blindness & post-JUNO oscillation dominance verified.
+
+[7] OPTICAL-DEPTH NO-GO SQUEEZE & MAJORANA 0NUBB COMPLEMENTARITY
+  Sigma_eff(tau) = -0.2668 + 3.079*tau -> 1sig-NO needs tau>=0.0878, 2sig-NO needs tau>=0.0700 (both > Thornton 95% <0.0686/<0.0663)
+  Direct Sailer(0.090+/-0.012) vs Thornton kSZ+Lya tension: 2.21sig (OV) / 2.34sig (+SPT tri)
+  0nubb NO Sig upper: Phenom(30 meV)->267.0 meV | VS-IMSRG(77-132 meV)->646.9-1100.6 meV | Next-gen(13.1 meV)->IO excluded, NO Sig<141.3 meV
+
+[8] ASSUMPTION-STRATIFIED MASS EIGENSTATES (m1, m2, m3, m_beta) [meV]
+  T0: KATRIN 90% LT (0.450 eV)         | NO: Sig<=1352.6 | m1<=449.9, m2:[8.63,450.0], m3:[50.1,452.7], mb:[8.84,450.0] || IO: m3<=447.3, m1:[49.3,450.0], m2:[50.0,450.1]
+  T0: KATRIN 90% FC (0.310 eV)         | NO: Sig<= 933.8 | m1<=309.9, m2:[8.63,310.0], m3:[50.1,313.9], mb:[8.84,310.0] || IO: m3<=306.1, m1:[49.3,310.1], m2:[50.0,310.2]
+  T0: KATRIN 95% LT (0.491 eV)         | NO: Sig<=1475.4 | m1<=490.9, m2:[8.63,491.0], m3:[50.1,493.5], mb:[8.84,491.0] || IO: m3<=488.6, m1:[49.3,491.0], m2:[50.0,491.1]
+  T0: KATRIN 95% FC (0.353 eV)         | NO: Sig<=1062.3 | m1<=352.9, m2:[8.63,353.0], m3:[50.1,356.4], mb:[8.84,353.0] || IO: m3<=349.6, m1:[49.3,353.0], m2:[50.0,353.2]
+  T1: Qu 2026 Late-U-free (Bayes m0)   | NO: Sig<= 401.2 | m1<=130.5, m2:[8.63,130.8], m3:[50.1,139.8], mb:[8.84,130.8] || IO: m3<=130.5, m1:[49.3,139.5], m2:[50.0,139.7]
+  T2: DESI FS+BBN+ns10 (Bayes m0)      | NO: Sig<= 375.3 | m1<=121.7, m2:[8.63,122.0], m3:[50.1,131.6], mb:[8.84,122.0] || IO: m3<=121.8, m1:[49.3,131.4], m2:[50.0,131.7]
+  T3A: w0waCDM DESI+CMB (FC(O))        | NO: Sig<= 178.9 | m1<= 52.7, m2:[8.63, 53.4], m3:[50.1, 72.7], mb:[8.84, 53.5] || IO: m3<= 48.4, m1:[49.3, 69.1], m2:[50.0, 69.6]
+  T3A: w0waCDM DESI+CMB (Bayes m0)     | NO: Sig<= 181.4 | m1<= 53.7, m2:[8.63, 54.3], m3:[50.1, 73.4], mb:[8.84, 54.4] || IO: m3<= 52.8, m1:[49.3, 72.2], m2:[50.0, 72.8]
+  T3B: LCDM+Omega_k (Bayes m0)         | NO: Sig<= 118.8 | m1<= 29.7, m2:[8.63, 30.9], m3:[50.1, 58.2], mb:[8.84, 31.0] || IO: m3<= 29.8, m1:[49.3, 57.6], m2:[50.0, 58.2]
+  T3C: LCDM+A_lens (Bayes m0)          | NO: Sig<= 172.8 | m1<= 50.5, m2:[8.63, 51.2], m3:[50.1, 71.1], mb:[8.84, 51.3] || IO: m3<= 50.8, m1:[49.3, 70.8], m2:[50.0, 71.3]
+  T4A: SPT-3G D1 QE LCDM (FC(0))       | NO: Sig<=  63.0 | m1<=  3.5, m2:[8.63,  9.3], m3:[50.1, 50.2], mb:[8.84,  9.5] || IO: EMPTY/EXCL
+  T4A: SPT-3G D1 QE LCDM (FC(O))       | NO: Sig<=  87.7 | m1<= 16.4, m2:[8.63, 18.6], m3:[50.1, 52.7], mb:[8.84, 18.7] || IO: m3<= 15.4, m1:[49.3, 51.7], m2:[50.0, 52.4]
+  T4A: SPT-3G D1 QE LCDM (Bayes m0)    | NO: Sig<= 102.3 | m1<= 22.8, m2:[8.63, 24.4], m3:[50.1, 55.0], mb:[8.84, 24.5] || IO: m3<= 23.3, m1:[49.3, 54.5], m2:[50.0, 55.2]
+  T4B: DESI+PR4 CamSpec (FC(0))        | NO: Sig<=  52.4 < 58.7 (EMPTY) || IO: EMPTY/EXCL
+  T4B: DESI+PR4 CamSpec (FC(O))        | NO: Sig<=  82.9 | m1<= 14.2, m2:[8.63, 16.6], m3:[50.1, 52.0], mb:[8.84, 16.8] || IO: m3<= 13.7, m1:[49.3, 51.2], m2:[50.0, 51.9]
+  T4B: DESI+PR4 CamSpec (LT(0))        | NO: Sig<=  84.3 | m1<= 14.9, m2:[8.63, 17.2], m3:[50.1, 52.2], mb:[8.84, 17.3] || IO: EMPTY/EXCL
+  T4B: DESI+PR4 CamSpec (Bayes m0)     | NO: Sig<=  97.1 | m1<= 20.6, m2:[8.63, 22.3], m3:[50.1, 54.1], mb:[8.84, 22.4] || IO: m3<= 21.2, m1:[49.3, 53.7], m2:[50.0, 54.3]
+  T4B: DESI+PR4 CamSpec (LT(O))        | NO: Sig<= 143.0 | m1<= 39.2, m2:[8.63, 40.2], m3:[50.1, 63.6], mb:[8.84, 40.2] || IO: m3<= 46.9, m1:[49.3, 68.1], m2:[50.0, 68.6]
+
+[9] DE-INDEPENDENT FALSIFICATION THRESHOLDS & FUTURE PRECISION TARGETS
+    Qu 2026 (0.41 eV)  -> m_beta > 139.46 meV (IO, conserv.) / 133.84 meV (NO)
+    SO (0.31 eV)       -> m_beta > 107.07 meV (IO); CVL (0.28 eV) -> 97.49 meV (IO)
+    w0waCDM (0.152 eV) -> m_beta > 58.98 meV (IO)
+    KATRIN 1000d (0.30 eV) -> Sigma in [896.2, 903.9] meV (> 2.18x Qu 2026 DE-free bound!)
+    Delta_floor = 40.661 meV -> 3sig/5sig minimal NO detection needs sigma(Sigma) <= 19.56/11.74 meV; 3sig/5sig IO rejection needs <= 13.55/8.13 meV
+
+ALL ASSERTIONS PASSED in 0.73 s.

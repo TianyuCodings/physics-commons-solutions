@@ -1,0 +1,168 @@
+================================================================================
+PART 1: EXACT AUDIT OF OKS (2025, Nucl. Phys. B 1014, 116879)
+================================================================================
+alpha = 7.2973525643e-03, gamma = 0.999973373968
+lambda_C = 386.159267 fm | R_p(CODATA22) = 0.00217721 n.u. | R_oks = 0.00220116 n.u.
+
+--- 1.1 Universal Impossibility of Oks Eq. (2) ---
+[Oks R=0.85 fm] RHS = -6.018081e-04 n.u. | Analytic lower bound = 34042.21
+  Point-charge limit     : LHS = -1.767820e-08, RHS/LHS = 34042.39
+  Uniform sphere (rad R) : LHS = -1.414254e-08, RHS/LHS = 42553.05
+  Uniform sphere (rms R) : LHS = -1.205022e-08, RHS/LHS = 49941.65
+  Dipole proton  (rms R) : LHS = -1.316219e-08, RHS/LHS = 45722.50
+  Gaussian proton(rms R) : LHS = -1.262121e-08, RHS/LHS = 47682.27
+[CODATA22 r_p=0.84075 fm] RHS = -5.923057e-04 n.u. | Analytic lower bound = 34245.99
+  Point-charge limit     : LHS = -1.729553e-08, RHS/LHS = 34246.17
+  Uniform sphere (rad R) : LHS = -1.383641e-08, RHS/LHS = 42807.77
+  Uniform sphere (rms R) : LHS = -1.178938e-08, RHS/LHS = 50240.60
+  Dipole proton  (rms R) : LHS = -1.287727e-08, RHS/LHS = 45996.20
+  Gaussian proton(rms R) : LHS = -1.234801e-08, RHS/LHS = 47967.70
+  Universal R -> 0 limit 4/alpha^2 = 75115.46
+
+--- 1.2 Wronskian Second Solution at E = E_1S & Eq. (6) Spinor Ratio ---
+  r=  0.0022 n.u.: G2= -1.6756e+00, F2/G2= -274.0771, W=1.0000000000, G2/asym=-0.0000
+  r=  1.0000 n.u.: G2= +9.0990e+02, F2/G2=   -0.0025, W=1.0000000000, G2/asym=6.5917
+  r=100.0000 n.u.: G2= +4.4280e+04, F2/G2=   -0.0036, W=0.9999999929, G2/asym=15574.1687
+  r=1000.0000 n.u.: G2= +8.6053e+02, F2/G2=   -0.0019, W=0.9999999610, G2/asym=4.2526
+  r=1500.0000 n.u.: G2= +5.7619e+03, F2/G2=   +0.0029, W=0.9999999610, G2/asym=1.1116
+  r=2000.0000 n.u.: G2= +1.6084e+05, F2/G2=   +0.0031, W=0.9999999610, G2/asym=1.0767
+  r=3000.0000 n.u.: G2= +1.5425e+08, F2/G2=   +0.0033, W=0.9999999610, G2/asym=1.0491
+  Exact regular  f1/g1 (r->0) = -3.648725e-03
+  Exact singular f2/g2 (r->0) = -2.740683e+02  (dominant component is f2, NOT g2)
+  Oks Eq. (6)    f2/g2        = -1.459471e-02  (off by factor 18778.62)
+
+--- 1.3 Exact Finite-Size 1S_1/2 Dirac Eigenstate (r_p = 0.84075 fm) ---
+  Uniform sphere: dE=1.104283 MHz (chk=4.5e-10) | EF(r_p)=0.9999732381 (d=-2.676e-05, chk=4.8e-11) | EF(R_u)=0.9999816736 | c_irr/c_reg(R_u)=-2.6628e-06 | g(0)^2/(4a^3)=1.000568
+  Dipole proton : dE=1.104283 MHz (chk=1.3e-09) | EF(r_p)=0.9999750777 (d=-2.492e-05, chk=4.7e-11) | EF(R_u)=0.9999822459 | c_irr/c_reg(R_u)=-2.3443e-06 | g(0)^2/(4a^3)=1.000580
+  Gaussian      : dE=1.104283 MHz (chk=5.0e-09) | EF(r_p)=0.9999739669 (d=-2.603e-05, chk=5.1e-11) | EF(R_u)=0.9999818103 | c_irr/c_reg(R_u)=-2.5428e-06 | g(0)^2/(4a^3)=1.000573
+  Leading analytic FNS shift (2/3) alpha^4 R_p^2 m_e = 1.107249 MHz
+  SM BR(n -> H nu_bar): tree = 4.2047e-06, w/ 3-body outer RC = 4.0129e-06 (1S fraction = 83.191%)
+  Dipole FNS shift to BR(n -> H nu_bar): delta_BR = -1.000e-10
+
+--- 1.4 Inverse Criticality Threshold (Uniform sphere R_u = 1.0854 fm) ---
+  Match F_in/G_in = F_2(R_u)/G_2(R_u) (-107.87): Z_eff = 332.872, |V(0)| = 662.41 MeV
+  Match F_in/G_in = -2/alpha (-274.07)        : Z_eff = 333.400, |V(0)| = 663.46 MeV
+  First interior node G_in(R_u) = 0           : Z_eff = 333.742, |V(0)| = 664.14 MeV
+  Perturbative 1S shift at Z_in = 2 (relative to Z_in = 1): -4.429 MHz
+
+================================================================================
+PART 2: BEAM SYSTEMATICS AUDIT (J-PARC / DESAI 2026 & NIST BL1)
+================================================================================
+J-PARC Constant Fit (asym cut): tau = 877.16 s, chi2/dof = 15.87/3 (p = 0.00120)
+  Delta_P (old SFC): -2.70 +/- 8.46 (stat) / 8.95 (stat+cut) s (-0.30 sigma)
+  Delta_P (new SFC): +16.50 +/- 4.66 (stat, +3.54s) / 5.26 (stat+cut, +3.13s)
+  2x2 Interaction  : +19.20 +/- 9.66 (stat, 1.99s) / 10.38 (stat+cut, 1.85s)
+
+  [Stat+Cut (rho_oth=1)]
+    M0: Constant [1]         : tau0=877.86+/-1.94(rel)/4.17(T2)/4.26(T3) | params=[]+/-[] | chi2/dof=15.66/3 (p=0.0013)
+    M1: Linear P [1, P]      : tau0=896.60+/-5.85(rel)/6.19(T2)/6.98(T3) | params=[-0.2689]+/-[0.0793] | chi2/dof= 4.15/2 (p=0.1257)
+    M2: SFC shift [1, SFC]   : tau0=870.31+/-3.70(rel)/6.23(T2)/5.30(T3) | params=[10.4041]+/-[4.3428] | chi2/dof= 9.92/2 (p=0.0070)
+    M3: Additive [1, P, SFC] : tau0=890.90+/-8.89(rel)/9.79(T2)/9.67(T3) | params=[-0.2313  4.2375]+/-[0.0907 4.9711] | chi2/dof= 3.42/1 (p=0.0644)
+    M4: Overlap I/P [1, I/P] : tau0=863.80+/-4.32(rel)/6.80(T2)/5.76(T3) | params=[360.8901]+/-[99.1901] | chi2/dof= 2.42/2 (p=0.2982)
+    M5: Single-cell 50/new   : tau0=869.51+/-2.87(rel)/5.27(T2)/4.76(T3) | params=[15.288]+/-[3.8894] | chi2/dof= 0.21/2 (p=0.9013)
+
+  [Partial-corr (rho_oth=0.8)]
+    M0: Constant [1]         : tau0=880.03+/-3.79(rel)/3.79(T2)/3.79(T3) | params=[]+/-[] | chi2/dof=12.27/3 (p=0.0065)
+    M1: Linear P [1, P]      : tau0=896.40+/-6.78(rel)/6.78(T2)/6.78(T3) | params=[-0.262]+/-[0.09] | chi2/dof= 3.79/2 (p=0.1502)
+    M2: SFC shift [1, SFC]   : tau0=870.92+/-6.06(rel)/6.06(T2)/6.06(T3) | params=[9.8225]+/-[5.0905] | chi2/dof= 8.54/2 (p=0.0140)
+    M3: Additive [1, P, SFC] : tau0=889.89+/-10.10(rel)/10.10(T2)/10.10(T3) | params=[-0.2291  4.8035]+/-[0.0976 5.5213] | chi2/dof= 3.03/1 (p=0.0815)
+    M4: Overlap I/P [1, I/P] : tau0=862.46+/-6.67(rel)/6.67(T2)/6.67(T3) | params=[374.4897]+/-[116.9994] | chi2/dof= 2.02/2 (p=0.3638)
+    M5: Single-cell 50/new   : tau0=869.08+/-4.93(rel)/4.93(T2)/4.93(T3) | params=[15.4912]+/-[4.4529] | chi2/dof= 0.16/2 (p=0.9209)
+
+  [Partial-corr (rho_oth=0.5)]
+    M0: Constant [1]         : tau0=878.40+/-3.52(rel)/3.52(T2)/3.52(T3) | params=[]+/-[] | chi2/dof=10.05/3 (p=0.0181)
+    M1: Linear P [1, P]      : tau0=895.65+/-7.55(rel)/7.55(T2)/7.55(T3) | params=[-0.2578]+/-[0.0999] | chi2/dof= 3.40/2 (p=0.1830)
+    M2: SFC shift [1, SFC]   : tau0=870.45+/-5.82(rel)/5.82(T2)/5.82(T3) | params=[9.6033]+/-[5.5963] | chi2/dof= 7.11/2 (p=0.0286)
+    M3: Additive [1, P, SFC] : tau0=889.10+/-10.54(rel)/10.54(T2)/10.54(T3) | params=[-0.2256  5.3093]+/-[0.1063 5.9506] | chi2/dof= 2.60/1 (p=0.1069)
+    M4: Overlap I/P [1, I/P] : tau0=862.41+/-6.55(rel)/6.55(T2)/6.55(T3) | params=[378.3733]+/-[130.6713] | chi2/dof= 1.67/2 (p=0.4345)
+    M5: Single-cell 50/new   : tau0=869.13+/-4.59(rel)/4.59(T2)/4.59(T3) | params=[15.5543]+/-[4.939] | chi2/dof= 0.13/2 (p=0.9354)
+
+  Discriminating Future J-PARC / LiNA Test Predictions (stat+cut errors):
+    75 kPa / new SFC (I=2.8) : M1(P)=876.4+/-2.0 s | M4(I/P)=877.3+/-1.9 s | M5(50/new)=869.5+/-2.9 s
+    50 kPa / low I   (I=1.0) : M1(P)=883.2+/-2.5 s | M4(I/P)=871.0+/-2.7 s | M5(50/new)=869.5+/-2.9 s
+    50 kPa / new SFC (I=2.8) : M1(P)=883.2+/-2.5 s | M4(I/P)=884.0+/-2.6 s | M5(50/new)=884.8+/-2.6 s
+
+  J-PARC Background Decomposition: B(100)/B(50) = 1.609 (MC: 1.894)
+    b1 = 0.0390 +/- 0.0054 %/kPa (3.90% at 100 kPa, 1.95% at 50 kPa)
+    B0 = 1.25 +/- 0.32 % of S_beta (3.90 sigma above zero)
+
+--- 2.2 NIST BL1 13-Series Audit (Nico 2005 Table V/IX + Caylor 2025) ---
+  Linear (Nico 2005 Eq. 38): tau0=886.59+/-1.20 s, X=0.738+/-0.129, chi2/dof=7.67/11 (p=0.743)
+  Gold SB only (10 series) : tau0=887.17+/-1.67 s, X=0.698+/-0.151, chi2/dof=6.24/8
+  PIPS raw weighted mean   : tau=887.34+/-1.49 s (mean f_Bsc=0.206%)
+  Quadratic in f_Bsc       : tau0=886.87+/-2.19 s, chi2/dof=7.64/10 (delta_chi2=0.024)
+  Joint [f_Bsc, H2+]       : tau0=886.68+/-1.22 s, X=0.761+/-0.143, chi2/dof=7.53/10 (p=0.675)
+                             f_H2+ = -0.95% +/- 2.52% -> 95% CL UL: f_H2+ < 4.36%
+  Shift in tau0 at f_H2+ = 1.0%: -0.095 s (at 4.36% UL: -0.415 s)
+
+================================================================================
+PART 3: END-2026 MASTER FORMULA, BR_EXO BOUNDS & 4-OBSERVABLE DIAGNOSTIC
+================================================================================
+K_n (CODATA 2022) = 5263.2800 +/- 0.0115 s | f_static = 0.0157528340 | f_n^0 = 1.63609918
+C_eff (Dec 2026 QED)      = 4902.20 +/- 1.27 s  (Czarnecki18: 4908.60 +/- 1.90 s; PDG26 Eq.67.5: 4904.00 +/- 1.27 s)
+C_eff (+2606.05643 bFAL)  = 4900.98 +/- 1.27 s
+R_RC (Delta_R^V cancelled)= 1.047807 +/- 0.000020
+M = tau_beta*(1+3 lam^2) [Delta_R^V cancelled]:
+  PDG 2026 / HT20 superallowed: 5170.93 +/- 3.10 s
+  Nov 2026 EFT superallowed   : 5168.47 +/- 6.22 s
+  May 2026 26mAl ab-initio    : 5167.43 +/- 2.83 s
+  PDG 2026 CKM Unitarity      : 5162.00 +/- 2.47 s (Vud_unit = 0.97451 +/- 0.00020)
+  PDG 2026 CKM Global Fit     : 5164.12 +/- 2.16 s
+
+Axial coupling subsets:
+  Post-2002 A-avg : 1.27623 +/- 0.00050 (chi2/dof=1.52/3)
+  PERKEO III      : 1.27641 +/- 0.00056
+  PDG 2026 avg    : 1.27530 +/- 0.00130 (S=2.7)
+  a-corr avg      : 1.26831 +/- 0.00254 (3.05 sigma vs post-02 A)
+  |V_ud|(UCNtau + PERKEO III ) = 0.97392 +/- 0.00041 (16_tau, 35_lam, 13_RC) | Delta_CKM = -0.12+/-0.09% (-1.31s)
+  |V_ud|(UCNtau + Post-02 A  ) = 0.97403 +/- 0.00038 (16_tau, 32_lam, 13_RC) | Delta_CKM = -0.09+/-0.08% (-1.13s)
+  |V_ud|(Beam(p) + PERKEO III) = 0.96832 +/- 0.00115 (109_tau, 35_lam, 13_RC) | Delta_CKM = -1.20+/-0.23% (-5.31s)
+
+=== MODEL-INDEPENDENT BR_exo BOUNDS (vs UCNtau 877.82 +/- 0.29 s) ===
+V_ud / Ft prior               | lambda set    | tau_SM (s)    | BR_exo (%)    | 95% Bay | 95% FC  | vs beam
+-----------------------------------------------------------------------------------------------------------
+PDG26 Superallowed (DR-canc)  | Post-02 A-avg | 878.47+/-0.77 | +0.07+/-0.09 | < 0.24% | < 0.26% | +4.44s
+PDG26 Superallowed (DR-canc)  | PERKEO III    | 878.26+/-0.83 | +0.05+/-0.10 | < 0.23% | < 0.25% | +4.50s
+PDG26 Superallowed (DR-canc)  | PDG 2026 avg  | 879.53+/-1.58 | +0.19+/-0.18 | < 0.51% | < 0.55% | +3.32s
+Nov26 EFT Superall (DR-canc)  | Post-02 A-avg | 878.05+/-1.20 | +0.03+/-0.14 | < 0.29% | < 0.30% | +4.26s
+Nov26 EFT Superall (DR-canc)  | PERKEO III    | 877.85+/-1.23 | +0.00+/-0.14 | < 0.29% | < 0.29% | +4.32s
+Nov26 EFT Superall (DR-canc)  | PDG 2026 avg  | 879.12+/-1.83 | +0.15+/-0.21 | < 0.52% | < 0.56% | +3.28s
+May26 26mAl ab-in  (DR-canc)  | Post-02 A-avg | 877.88+/-0.74 | +0.01+/-0.09 | < 0.18% | < 0.18% | +4.74s
+May26 26mAl ab-in  (DR-canc)  | PERKEO III    | 877.67+/-0.80 | -0.02+/-0.10 | < 0.18% | < 0.17% | +4.80s
+May26 26mAl ab-in  (DR-canc)  | PDG 2026 avg  | 878.94+/-1.56 | +0.13+/-0.18 | < 0.45% | < 0.48% | +3.57s
+PDG26 CKM Unitarity (Vus)     | Post-02 A-avg | 876.96+/-0.71 | -0.10+/-0.09 | < 0.12% | < 0.09% | +5.21s
+PDG26 CKM Unitarity (Vus)     | PERKEO III    | 876.75+/-0.76 | -0.12+/-0.09 | < 0.12% | < 0.08% | +5.26s
+PDG26 CKM Unitarity (Vus)     | PDG 2026 avg  | 878.02+/-1.54 | +0.02+/-0.18 | < 0.37% | < 0.37% | +3.95s
+PDG26 CKM Global Fit          | Post-02 A-avg | 877.32+/-0.68 | -0.06+/-0.08 | < 0.13% | < 0.11% | +5.06s
+PDG26 CKM Global Fit          | PERKEO III    | 877.11+/-0.74 | -0.08+/-0.09 | < 0.13% | < 0.11% | +5.11s
+PDG26 CKM Global Fit          | PDG 2026 avg  | 878.38+/-1.53 | +0.06+/-0.18 | < 0.39% | < 0.41% | +3.82s
+
+--- Sensitivity Checks (PDG26 8-UCN bottle 878.3(4) s, bFAL, a-corr, required lambda) ---
+  vs PDG26 bottle [PDG26 Superallowed (DR-canc) + Post-02 A]: BR=+0.02+/-0.10%, 95% Bay<0.21%, FC<0.21%
+  vs PDG26 bottle [PDG26 CKM Unitarity (Vus) + Post-02 A]: BR=-0.15+/-0.09%, 95% Bay<0.11%, FC<0.07%
+  CKM Unitarity + bFAL + Post-02 A: tau_SM=876.74+/-0.71 s, BR=-0.12+/-0.09%, 95% Bay<0.11%, FC<0.07%
+  a-corr [PDG26 Superallowed (DR-canc)]: tau_SM=887.59+/-3.00 s, BR=+1.10+/-0.34%, 95% Bay<1.65%
+  a-corr [PDG26 CKM Unitarity (Vus)]: tau_SM=886.06+/-2.98 s, BR=+0.93+/-0.33%, 95% Bay<1.48%
+  Required |lambda| for 888.0(2.0) s [PDG26 Superallowed (DR-canc)]: 1.26795 +/- 0.00178 (4.47 sigma below post-02 A)
+  Required |lambda| for 888.0(2.0) s [Nov26 EFT Superall (DR-canc)]: 1.26759 +/- 0.00195 (4.28 sigma below post-02 A)
+  Required |lambda| for 888.0(2.0) s [PDG26 CKM Unitarity (Vus)]: 1.26663 +/- 0.00176 (5.24 sigma below post-02 A)
+  Beam-bottle gap BR_req = 1 - tau_UCNtau/tau_beam^(p) = (1.15 +/- 0.22)% (5.04 sigma)
+
+=== 4-OBSERVABLE CHANNEL DIAGNOSTIC (tau_UCNtau, tau_beam^(p), tau_JPARC, tau_SM) ===
+
+  [PDG26 Superall + Post-02 A -> tau_SM = 878.47 +/- 0.77 s]
+    H1 (proton-beam syst)       : tau=877.90+/-0.27 s, chi2/dof= 0.65/2 (p=0.722627)
+    H2/H3 (bottle loss / dark)  : tau=879.64+/-0.71 s, chi2/dof=20.09/2 (p=0.000043)
+    H2/H3 w/ JPARC P->0 (896.6s): tau=879.89+/-0.72 s, chi2/dof=25.53/2 (p=0.000003)
+
+  [PDG26 Superall + PDG26 lam -> tau_SM = 879.53 +/- 1.58 s]
+    H1 (proton-beam syst)       : tau=877.87+/-0.28 s, chi2/dof= 1.17/2 (p=0.557935)
+    H2/H3 (bottle loss / dark)  : tau=882.33+/-1.19 s, chi2/dof=12.69/2 (p=0.001753)
+    H2/H3 w/ JPARC P->0 (896.6s): tau=883.21+/-1.22 s, chi2/dof=14.84/2 (p=0.000598)
+
+  [CKM Unitarity  + Post-02 A -> tau_SM = 876.96 +/- 0.71 s]
+    H1 (proton-beam syst)       : tau=877.69+/-0.27 s, chi2/dof= 1.30/2 (p=0.521460)
+    H2/H3 (bottle loss / dark)  : tau=878.15+/-0.66 s, chi2/dof=27.17/2 (p=0.000001)
+    H2/H3 w/ JPARC P->0 (896.6s): tau=878.34+/-0.66 s, chi2/dof=34.03/2 (p=0.000000)
+
+ALL VERIFICATION CHECKS PASSED (runtime: 9.76 s)

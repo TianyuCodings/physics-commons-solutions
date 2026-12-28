@@ -1,0 +1,105 @@
+================================================================================
+SECTION 1: THEOREM 1 -- 2LS PHOTON BLOCKADE UNDER ARBITRARY PURE DEPHASING
+================================================================================
+  Cross-check [2LS strong   ]: pert=0.49998488, sparse=0.49998493 (rel=1.08e-07, I1_rel=1.29e-07)
+  Cross-check [2LS intermed ]: pert=1.06079665, sparse=1.06079670 (rel=4.46e-08, I1_rel=1.23e-07)
+  Cross-check [3LS biexciton]: pert=1.03827009, sparse=1.03825406 (rel=1.54e-05, I1_rel=3.87e-06)
+  Thm 1 (k=1.0, g_rad=0.0, g*=  0.0): g^2*g2=    2.2500 vs     2.2500 (rel=2.90e-07, NH/exact= 1.00x)
+  Thm 1 (k=1.0, g_rad=0.0, g*=  1.0): g^2*g2=    3.7500 vs     3.7500 (rel=3.48e-07, NH/exact= 2.40x)
+  Thm 1 (k=1.0, g_rad=0.0, g*= 10.0): g^2*g2=   28.5000 vs    28.5000 (rel=1.68e-08, NH/exact= 9.55x)
+  Thm 1 (k=1.0, g_rad=0.0, g*=100.0): g^2*g2= 1389.7495 vs  1389.7500 (rel=3.52e-07, NH/exact=16.52x)
+  Thm 1 (k=1.0, g_rad=1.0, g*=  0.0): g^2*g2=    9.0000 vs     9.0000 (rel=2.17e-07, NH/exact= 1.00x)
+  Thm 1 (k=1.0, g_rad=1.0, g*=  2.5): g^2*g2=   17.3594 vs    17.3594 (rel=3.39e-08, NH/exact= 2.62x)
+  Thm 1 (k=1.0, g_rad=3.0, g*=  7.0): g^2*g2=   90.2500 vs    90.2500 (rel=1.18e-08, NH/exact= 3.02x)
+  [PASS] Section 1 verified.
+
+================================================================================
+SECTION 2: THEOREM 2 -- BIEXCITON FLOOR, HARMONIC COLLAPSE & PLASMONIC AUDIT
+================================================================================
+  Harmonic collapse (eta=1.0, Dxx=1.00g): E_2- = -200.00, g2(gs=0)=1.000000 (exact 1.0), g2(gs=0.5)=0.7908 >> g2(Dxx=0,gs=0)=6.25e-04
+  Harmonic collapse (eta=0.8, Dxx=1.36g): E_2- = -200.00, g2(gs=0)=1.000000 (exact 1.0), g2(gs=0.5)=0.6534 >> g2(Dxx=0,gs=0)=3.88e-04
+  Harmonic collapse (eta=0.5, Dxx=1.75g): E_2- = -200.00, g2(gs=0)=1.000000 (exact 1.0), g2(gs=0.5)=0.3727 >> g2(Dxx=0,gs=0)=2.70e-04
+  Floor (gs=1.0, eta=1.0, Dxx=0.0, dca=0.0, gA=0.0): num=0.08771930, ana=0.08771930 (rel=1.84e-10)
+  Floor (gs=2.5, eta=1.0, Dxx=0.7, dca=0.4, gA=0.0): num=0.10134431, ana=0.10134401 (rel=3.03e-06)
+  Floor (gs=1.3, eta=0.8, Dxx=0.5, dca=-0.3, gA=0.0): num=0.06596785, ana=0.06596779 (rel=8.15e-07)
+  Floor (gs=0.7, eta=0.5, Dxx=1.2, dca=0.6, gA=0.4): num=0.00576701, ana=0.00576699 (rel=2.46e-06)
+  Floor (gs=3.0, eta=1.2, Dxx=0.0, dca=0.0, gA=2.0): num=0.06798938, ana=0.06798938 (rel=1.67e-09)
+  Floor (gs=1.0, eta=0.6, Dxx=0.0, dca=0.0, gA=5.0): num=0.00221905, ana=0.00221905 (rel=2.23e-09)
+
+  Phase boundaries (gamma_X -> 0, Delta_XX = 0, eta_XX = 1):
+  gs/k  | 2LS LP<1 | 2LS LP<.5 | 2LS opt<.5 | 3LS LP<1 | 3LS LP<.5 | C_c(2LS) | C_c(3LS) | g2_inf  
+    0.0 |   0.0000 |    1.6651 |     1.4654 |   1.0000 |    2.6989 |      inf |      inf |  0.00000
+    0.2 |   0.8934 |    1.8206 |     1.5750 |   1.5908 |    3.4625 |    66.29 |   239.77 |  0.03978
+    0.5 |   1.0645 |    2.0186 |     1.7270 |   2.1337 |    4.3415 |    32.60 |   150.79 |  0.06769
+    1.0 |   1.2538 |    2.2956 |     1.9580 |   2.7846 |    5.5424 |    21.08 |   122.87 |  0.08772
+    2.0 |   1.5090 |    2.7527 |     2.3692 |   3.7963 |    7.6157 |    15.15 |   116.00 |  0.10234
+    5.0 |   2.0086 |    3.8291 |     3.3999 |   6.2707 |   13.2131 |    11.73 |   139.67 |  0.11314
+   10.0 |   2.6113 |    5.2541 |     4.8176 |   9.9490 |   22.1249 |    11.04 |   195.81 |  0.11710
+
+  Room-temperature single-CQD plasmonic platforms (Delta_XX=20 meV, gamma_Auger=0.03 meV):
+  Platform                           | g/k  | C     | 2LS(LP) | 2LS(d=0) | 2LS(bnd) | 3LS(LP) | 3LS(d=0) | 3LS(bnd)
+  Santhosh 2016 (bowtie, 1 QD max)   | 0.31 |  1.15 |  1.4616 |   1.0070 |   1.0047 |  1.4143 |   1.0071 |   1.0048
+  Leng 2018 (NPoM, g*=70 meV)        | 1.15 |  7.56 |  0.9995 |   0.7615 |   0.5707 |  1.3721 |   1.0668 |   1.0136
+  Leng 2018 (NPoM, opt g*=40 meV)    | 1.15 | 13.22 |  0.9038 |   0.7052 |   0.4549 |  1.2690 |   0.9722 |   0.8763
+  Park 2019 (Tip, Fig2A g_JC=71.5)   | 0.57 |  1.67 |  1.4739 |   1.0485 |   1.0201 |  1.4894 |   1.0500 |   1.0326
+  Park 2019 (Tip, max g_JC=81.5)     | 0.65 |  2.17 |  1.4205 |   1.0465 |   1.0116 |  1.4881 |   1.0633 |   1.0406
+  Qin 2025 (Au slit, mean g=72.4)    | 0.56 |  1.46 |  1.4908 |   1.0529 |   1.0255 |  1.5015 |   1.0545 |   1.0359
+  Qin 2025 (Au slit, best g=76.0)    | 0.69 |  2.07 |  1.4182 |   1.0518 |   1.0137 |  1.4990 |   1.0840 |   1.0531
+  Leng 2018 open scattering (xi=0.05): 3LS(d_ca=0) min=1.0266 (>1), 2LS(d_ca=-150)=0.4756 (<0.5!)
+  [PASS] Section 2 verified.
+
+================================================================================
+SECTION 3: THEOREM 3 -- REFLECTION PARTITION, FIDELITY & PMC13632752 AUDIT
+================================================================================
+  Exact reflection partition |r_coh|^2 + P_inc_refl verified to < 1e-12.
+  DK F_post>=0.90: C_rad=3.0000, C_deph=18.4868 (penalty=6.16x)
+  DK F_post>=0.99: C_rad=9.9499, C_deph=198.4987 (penalty=19.95x)
+  Cagnon-Trouche 2026 (C=0.2066, eta_c=1): max |Delta_phi| = 0.06065 rad (3.48 deg)
+  PMC13632752 Audit (i) Dipole bound: V_FP>=0.2925 um^3 (2.39 (lam/n)^3), kap=25.23 meV, Fig4B dE=115.2 meV (g_imp=57.6 meV)
+    mu(33ns)=6.77 D => g1<=0.0199 meV (2892x below); mu=50 D => g1<=0.1470 meV (392x below), C1<=3.43e-05
+    To reach g=57.6 meV requires V_m=76.3 nm^3 (10 D) to 1907 nm^3 (50 D)
+  PMC13632752 Audit (ii) Passive cavity eta_c=0.45: max spectral phase swing = 0.6100 pi (bound <= 1.0 pi)
+  PMC13632752 Audit (ii) Passive cavity eta_c=0.50: max spectral phase swing = 1.9984 pi (bound <= 2.0 pi)
+  PMC13632752 Audit (ii) Passive cavity eta_c=0.75: max spectral phase swing = 3.9976 pi (bound <= 4.0 pi)
+  PMC13632752 Audit (iii) CW flux: P1=26.44-52.88 uW => 1.42e+06-4.67e+06 photons/tau_X; 4 nW probe n_probe=3.25e-04
+  PMC13632752 Audit (iv) Collective N-emitter pi-flip saturation scaling:
+    Cross-check perm-inv vs full 2^N Lindblad (N=1,2): exact to < 1e-12.
+    Fixed g1=0.6, N=1: n_empty*(pi-flip) = 0.41797 (n_cav*=0.1700, p_top=9.23e-12)
+    Fixed g1=0.6, N=2: n_empty*(pi-flip) = 1.45372 (n_cav*=0.5986, p_top=6.25e-07)
+    Fixed g1=0.6, N=3: n_empty*(pi-flip) = 2.51777 (n_cav*=1.0395, p_top=3.85e-05)
+    Fixed sqrt(N)g1=0.8, N=1: n_empty*(pi-flip) = 0.92553 (1.00x, p_top=1.11e-08)
+    Fixed sqrt(N)g1=0.8, N=2: n_empty*(pi-flip) = 1.29357 (1.40x, p_top=2.41e-07)
+    Fixed sqrt(N)g1=0.8, N=3: n_empty*(pi-flip) = 1.61994 (1.75x, p_top=1.48e-06)
+  [PASS] Section 3 verified.
+
+================================================================================
+SECTION 4: 5-LEVEL CRYOGENIC CsPbBr3 pQD + SVERKO 2026 EFSR ROADMAP
+================================================================================
+  5-level cross-check (|b>, T= 4.0K): pert=0.45114145, sparse=0.45113902 (rel=5.37e-06, n_rel=7.58e-07)
+  5-level cross-check (|a>, T= 4.0K): pert=0.52980793, sparse=0.52980330 (rel=8.73e-06, n_rel=8.83e-07)
+  5-level cross-check (|b>, T=10.0K): pert=0.47818751, sparse=0.47819036 (rel=5.96e-06, n_rel=7.79e-07)
+  5-level cross-check (|a>, T= 1.8K): pert=0.51336110, sparse=0.51335970 (rel=2.73e-06, n_rel=9.02e-07)
+  T=0 EFSR penalties: C_a/C_b = 0.43860 (exact 0.43860); g2_a/g2_b (g=500 ueV) = 1.7342 (pred 1.7361)
+
+  Cryogenic CsPbBr3 pQD Roadmap (Cagnon-Trouche 2026 -> High-F Fiber FP):
+  Scenario                           | St | C_eff  | g2(g)   | p_sh/pX | F_uncond | F_post  
+  Cagnon-Trouche 10K (37,106,240)    | |b> |   0.20 |  1.1509 |   0.379 |   0.0267 |   0.0317
+  Cagnon-Trouche 10K (37,106,240)    | |a> |   0.17 |  1.0904 |   0.648 |   0.0213 |   0.0260
+  Same cav 4K EFSR-lim (37,106,0)    | |b> |   5.87 |  1.2562 |   0.155 |   0.7300 |   0.9433
+  Same cav 4K EFSR-lim (37,106,0)    | |a> |   2.19 |  1.3538 |   0.625 |   0.4711 |   0.7378
+  Modest 4K (100,50,10 ueV)          | |b> |  42.54 |  0.5625 |   0.155 |   0.9546 |   0.9765
+  Modest 4K (100,50,10 ueV)          | |a> |  23.81 |  0.7337 |   0.625 |   0.9210 |   0.9704
+  High-F FP 4K (100,20,0 ueV)        | |b> | 227.13 |  0.1624 |   0.155 |   0.9913 |   0.9993
+  High-F FP 4K (100,20,0 ueV)        | |a> |  84.73 |  0.3042 |   0.625 |   0.9768 |   0.9967
+  High-F FP 1.8K (100,20,0 ueV)      | |b> | 290.93 |  0.1482 |   0.024 |   0.9932 |   0.9999
+  High-F FP 1.8K (100,20,0 ueV)      | |a> | 112.91 |  0.2693 |   0.595 |   0.9825 |   0.9992
+  Najer-class 4K (200,20,0 ueV)      | |b> | 908.51 |  0.0431 |   0.155 |   0.9978 |   0.9998
+  Najer-class 4K (200,20,0 ueV)      | |a> | 338.92 |  0.0841 |   0.625 |   0.9941 |   0.9992
+  Najer-class 1.8K (200,20,0 ueV)    | |b> | 1163.73 |  0.0391 |   0.024 |   0.9983 |   1.0000
+  Najer-class 1.8K (200,20,0 ueV)    | |a> | 451.64 |  0.0730 |   0.595 |   0.9956 |   0.9998
+  NC3 (D1=D2=0.21 meV, g=100, k=20, |b>): g2(4K)=0.1924, g2(1.8K)=0.1591
+  [PASS] Section 4 verified.
+
+================================================================================
+ALL PC-000426 VERIFICATIONS PASSED CLEANLY in 98.55 s.
+================================================================================
