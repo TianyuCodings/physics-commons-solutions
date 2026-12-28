@@ -1,0 +1,11 @@
+id: PC-001975
+title: "S-matrix bootstrap bounds on the light hadron mass and spin spectrum of planar confining gauge theories"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 120
+  theorems: [glueballSpinFourGapBound]
+  scope: "Uniform upper bound on the squared mass of the next coupled positive-spin pole, at a given nonzero spin-four residue fraction, in the twice-subtracted identical massive scalar glueball channel with two input tensor masses and an input spin-four mass."
+submission:
+  files: [Solution.lean]
+  format: "Lean proof of glueballSpinFourGapBound with the definitions and theorem type in lean/Challenge.lean."
