@@ -1,0 +1,70 @@
+==========================================================================
+PC-006826 VERIFICATION SUITE (OFFLINE, STDLIB + NUMPY + SCIPY ONLY)
+==========================================================================
+Dataset: 39002 Alexandria hydrides -> 47 imag=False with max(Tc_AD, Tc_El)(mu*=0.10) >= 77 K
+
+--- SECTION 1: Exact 47/47 QE DFPT Coarse Reproduction, WS8, & Born Elasticity ---
+  Coarse DFPT frequency reproduction (47/47 crystals): max_err = 0.004275 cm^-1
+  Fourier-interpolated WS8 unstable (<-15 cm^-1): 21/47 (strictly off-coarse: 21/21)
+  Verified phantom/artifact cases: KZnH3=-428.1, PdH4=-362.5 cm^-1 @ [0.5, 0.5, 0.5];
+    Al2Pt2H8 QE lambda=-10.60..-0.66 (signed dos5=-1.57 vs Alex +1.97);
+    Li2AgH6 soft-mode pole QE lambda=109.9..58.4, w_ln=2.82 K.
+
+  Born mechanical stability check on cubic Fm-3m AuLiNa2H6 (agm007315828):
+    NO_ASR    : C11=-84.60, C'=(C11-C12)/2=-87.94, C12=+91.28, C44=+23.17 GPa (K_V=32.1, G_V=-13.5 GPa)
+    SIMPLE_ASR: C11=-69.87, C'=(C11-C12)/2=-75.60, C12=+81.34, C44=+21.06 GPa (K_V=30.5, G_V=-11.1 GPa)
+  Verified ultrasoft Li2AuH6: K_V=11.3, G_V=11.3 GPa
+
+--- SECTION 2: Exact Cutoff-Invariant Matsubara Eliashberg Audit (26 WS8-Stable) ---
+  Cutoff invariance check (CsPtH6, mu*=0.16, wc=2000 vs 3000 meV): 93.61 vs 93.47 K (0.14% drift)
+  Survivors at ME(mu*=0.16, dos5) >= 77 K: 6/26 WS8-stable (20/26 drop below 77 K!)
+  Survivors at RPA scale ME(mu*=0.25, dos5) >= 77 K: 0/26 (max Tc=66.5 K, max mu*_77=0.232)
+    agm003770109 H6K1Pt1    d_HH=1.147 A K_V= 48.4 GPa | ME_d5(0.10/0.16/0.25)=168.0/125.0/66.5 K (mu77=0.232) | ME_d10(0.16)= 78.1 K (lam d1/d10=2.81x)
+    agm007357923 H6Ni1Rb1   d_HH=1.063 A K_V= 60.3 GPa | ME_d5(0.10/0.16/0.25)=137.5/ 98.6/47.9 K (mu77=0.196) | ME_d10(0.16)= 79.4 K (lam d1/d10=2.23x)
+    agm011714464 Cs1H6Ni1   d_HH=1.064 A K_V= 56.6 GPa | ME_d5(0.10/0.16/0.25)=132.7/ 94.1/43.8 K (mu77=0.188) | ME_d10(0.16)= 72.1 K (lam d1/d10=2.76x)
+    agm003770106 H6Pt1Rb1   d_HH=1.139 A K_V= 56.0 GPa | ME_d5(0.10/0.16/0.25)=142.0/ 96.5/38.2 K (mu77=0.187) | ME_d10(0.16)= 62.6 K (lam d1/d10=3.26x)
+    agm003770107 Cs1H6Pt1   d_HH=1.147 A K_V= 53.9 GPa | ME_d5(0.10/0.16/0.25)=140.5/ 93.6/34.0 K (mu77=0.182) | ME_d10(0.16)= 58.1 K (lam d1/d10=3.94x)
+    agm006188328 Cu1H6Li2   d_HH=2.152 A K_V= 23.3 GPa | ME_d5(0.10/0.16/0.25)=103.2/ 77.9/45.0 K (mu77=0.162) | ME_d10(0.16)= 62.9 K (lam d1/d10=1.52x)
+
+--- SECTION 3: Raw PBE 2025 Hull, Stitched H2 EOS, & MatPES 50 GPa Interception ---
+  Validated Joubert vs Loubeyre H2 EOS (max diff 10-100 GPa = 1.13%) & NIST-JANAF (<0.3%).
+  Raw PBE 2025 convex hull (45/47 OPTIMADE entries): 0/45 on-hull, 32/45 rigid-solid P_syn=inf.
+  Of 6 ME(0.16) survivors, 3 blocked by rigid-solid P_syn=inf: KPtH6 (minG=+94.2), RbPtH6 (+9.3), Li2CuH6 (+190.0 meV/at).
+  Cross-database PBE2025 vs MatPES-0GPa calibration (4 ternaries): max |ddH_f| = 7.9 meV/at.
+  Same-POTCAR MatPES 50 GPa interception of final 3 Kubas perovskites + PdH4 + PtH4:
+    CsPtH6  (K=53.9 GPa): Eh50(K)=+304.0, Eh50(0.7K)=+138.3 meV/at
+    CsNiH6  (K=56.6 GPa): Eh50(K)=+221.5, Eh50(0.7K)= +78.5 meV/at
+    RbNiH6  (K=60.3 GPa): Eh50(K)=+410.1, Eh50(0.7K)=+275.4 meV/at
+    PdH4    (K=80.0 GPa): Eh50(K)=+304.1, Eh50(0.7K)=+219.5 meV/at
+    PtH4    (K=90.0 GPa): Eh50(K)= +78.9, Eh50(0.7K)=  -4.6 meV/at
+  External Im-3m PtH4: Eh_raw=205.6 meV/at, +126.2 meV/at above 2.31 eV-gap I41md, rigid min_dG(300K)=+75.8 meV/at (P_syn=inf), Li 2026 ME(0.15)=62 K < 77 K.
+  CsPtH6 0-50 GPa @ 1000 K (K_CsPtH4=19.9 GPa): CLOSED across all K_Cs2PtH6=18..35 GPa (min dG = +50.2 to +71.9 meV/at).
+  Same-comp lower-E polymorphs: CsNiH6 +19.2 (Pmmm), RbNiH6 +33.3 (P4/mmm) / +24.8 (1.33 eV ins.), KAlH3 +163.4 meV/at (2.77 eV ins.).
+    Ambient 300 K H-outgassing driving force (CsPtH6): -490.4 meV/H (w_H2=0.375)
+    Ambient 300 K H-outgassing driving force (CsNiH6): -640.7 meV/H (w_H2=0.375)
+    Ambient 300 K H-outgassing driving force (RbNiH6): -791.8 meV/H (w_H2=0.286)
+  => Bottom-up Verdict: 0 / 39,002 Alexandria hydrides survive simultaneous WS8, Born, ME(0.16)>=77K, & 0-50 GPa synthesis.
+
+--- SECTION 4: Gibbs-Duhem Decompression Front-Loading Law & Osmond (2026) Inversion ---
+  Exact La-H incremental v_bar_H(50 GPa): LaH3->4.5 = 1.701, LaH4.5->7 = 2.610 A^3/H;
+  Osmond 53 GPa A15 (a=6.4254 A, V=33.160 A^3/La): incremental v_bar_H vs LaH3 = 1.854 A^3/H (confirms v_H0 in [2.0, 2.8] A^3/H).
+  Decompression Front-Loading Fraction (final 30->1 bar / full 150->1 bar, 300 K): 47.6% (v_H0=2.0), 51.7% (2.4), 57.8% (2.8 A^3/H).
+
+  Benchmark                       P_eq    Tc dMu300  dG_out(300K) [eV/H]   dG_out(77K) [eV/H]
+  BaSiH8 (Semenok Mar 2026)       25.0   0.0  1.043  [+0.646 .. +0.760]   [+0.536 .. +0.649]
+  Mg2RhH6 (Wu JACS 2026)          28.3  29.0  1.125  [+0.680 .. +0.807]   [+0.569 .. +0.697]
+  ThWH12 (Ma Dec 2026 pred)       32.0  98.5  1.212  [+0.714 .. +0.856]   [+0.603 .. +0.745]
+  YSbH6 (Causse Mar 2026 pred)    50.0 100.0  1.591  [+0.848 .. +1.060]   [+0.737 .. +0.950]
+  A15 (La,Ce)4H23 (Wang 2026)     67.0  78.0  1.903  [+0.942 .. +1.217]   [+0.832 .. +1.106]
+  LaBH8 (Belli 2022 SSCHA)        77.0 126.0  2.071  [+0.988 .. +1.297]   [+0.877 .. +1.187]
+  LaBeH8 (Song/Mishra)            80.0 110.0  2.120  [+1.001 .. +1.320]   [+0.890 .. +1.210]
+  A15 LaH5.75-x (Osmond 2026)     94.0  98.0  2.338  [+1.054 .. +1.421]   [+0.943 .. +1.310]
+  LaH10 (Minkov 2025 C2/m)       120.0 191.0  2.711  [+1.134 .. +1.584]   [+1.023 .. +1.474]
+  H3S (Drozdov/Einaga)           150.0 203.0  3.099  [+1.203 .. +1.745]   [+1.092 .. +1.634]
+  CaH6-x (Jia/Zhao 2026)         165.0 215.0  3.280  [+1.231 .. +1.817]   [+1.120 .. +1.706]
+
+  Osmond A15 6c -> ternary (La,Ce)4H23 (94->67 GPa) outgassing drop: only 10.6%–14.4% (<15%).
+  ThWH12 (32 GPa) dG_out = [+0.714..+0.856] eV/H @ 300 K ([+0.603..+0.745] @ 77 K), strictly > Mg2RhH6 & BaSiH8.
+  Cryogenic 77 K Fickian barrier floor (delta=0.05): 1 day: E_a >= 0.202 eV (L=1 um, D0=1e-3 cm^2/s; bracket [0.157..0.248] eV); 1 yr: >= 0.242 eV; 300 K (1 day): >= 0.788 eV.
+
+ALL PC-006826 CHECKS AND ASSERTIONS PASSED in 37.74 s.

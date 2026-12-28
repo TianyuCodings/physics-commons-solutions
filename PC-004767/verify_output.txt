@@ -1,0 +1,126 @@
+==============================================================================
+PC-004767 (PC-4767) SELF-CONTAINED VERIFICATION SUITE
+==============================================================================
+
+[1] PILLAR 1: RMHD SHOCK SOLVER BENCHMARKS & SUBLUMINAL-SELECTION THEOREMS
+  KC84 benchmarks (u1=5000): u2(1e-4)=0.35371, u2(1)=1.06410 (flux res < 1e-12)
+  Exact UR EVPA-flip:  sig_eff = (sqrt(5)-2)/2 = 1/(2*phi^3) = 0.118034, sig_macro = 0.177051 (u2 err=1.98e-08)
+  Exact UR Aniso Wall: sig_eff = (5*sqrt(2)-1)/7 = 0.867295, sig_macro = 1.300943 (u2 err=5.12e-08)
+  SPG15 check: (u1=0.5, th=60 deg, sig=0.1) f_sh=0.33%; (u1=1.5, th=30 deg, sig=0.1) f_sh=13.55%, UB/Ue=0.407
+  Theorem 1A (Tangled-Shock Ceiling): f_eff*(e-p) = 2.89% (e+-: 5.77%) at u1*=1.142 (b1*=0.752)
+    Finite-sigma peaks: 2.26% (sig=0.05), 1.89% (sig=0.10); UR decay: 1.48% (u1=3), 0.21% (u1=10)
+  Theorem 1B (Analytic vs Num p=3 Stokes max err across 4 angles): 9.26e-09
+    Finite-u1 EVPA-flip sig_macro(p=3): u1=1.0:0.2946, 1.5:0.2946, 3.0:0.2291, 10.0:0.1827, inf:0.1771
+    Pointwise oblique limit (sig=0.05): u1=10 Pi_obl(p=3)=24.93%, Pi_obl(p=4.38)=33.59%, UB/Ue=0.0014; u1=3 f_eff=1.46%
+    Escape B uniform-subluminal EVPA||jet cone (sig=0.1): u1=1.5:15.54%, u1=3:4.58%, u1=10:0.434%
+
+  Theorem 1C: Model-independent sigma_max bounds across 19 IXPE HSP/EHBL epochs:
+  Epoch                      GammaX p_eff PiX%  PiX/O | s_max(1.5) s_max(3)  s_max(10)
+  1ES 0229+200 (S25 seg1)      1.91  2.82  11.0  4.55 |     0.1765    0.1169    0.0815
+  1ES 0229+200 (S25 seg2)      2.04  3.08  13.0  4.06 |     0.1718    0.1127    0.0777
+  1ES 1959+650 (01006201)      1.89  2.78   6.0  1.34 |     0.2207    0.1583    0.1188
+  1ES 1959+650 (02004801)      2.37  3.74  10.0  2.20 |     0.2278    0.1657    0.1257
+  1ES 1959+650 (02250801)      2.64  4.28  12.0  2.19 |     0.2335    0.1714    0.1308
+  Mrk 421 (01003701)           2.38  3.76  14.0  4.83 |     0.1941    0.1339    0.0969
+  Mrk 421 (02004401)           2.73  4.46  13.0  2.83 |     0.2324    0.1704    0.1299
+  Mrk 421 (02008199 seg1)      2.70  4.40  10.0  2.06 |     0.2565    0.1935    0.1508
+  Mrk 421 (02008199 seg2)      2.63  4.26  16.0  4.23 |     0.1991    0.1387    0.1012
+  Mrk 421 (02008199 seg3)      2.75  4.50   9.0  1.70 |     0.2699    0.2065    0.1626
+  Mrk 421 (02008199 seg4)      2.78  4.56   6.0  1.14 |     0.3013    0.2370    0.1902
+  Mrk 501 (01004501)           2.10  3.20   9.0  1.36 |     0.2123    0.1507    0.1120
+  Mrk 501 (01004601)           1.73  2.46   9.0  1.91 |     0.1766    0.1168    0.0814
+  Mrk 501 (02004701)           2.32  3.64  16.0  2.71 |     0.1727    0.1137    0.0787
+  PG 1553+113 (02004999)       2.46  3.92   8.0  3.64 |     0.2542    0.1911    0.1486
+  PKS 2155-304 (S25 avg)       2.69  4.38  23.0  5.90 |     0.1507    0.0934    0.0603
+  PKS 2155-304 (K24 T1)        2.71  4.42  30.7  7.14 |     0.1007    0.0474    0.0189
+  1ES 0229+200 (E23 comb)      1.82  2.64  17.9  7.16 |     0.1129    0.0584    0.0288
+  1ES 1101-232 (T25 EHBL)      2.26  3.52  16.3  5.21 |     0.1651    0.1066    0.0723
+  -> ALL 19 IXPE HSP/EHBL detections forbid sig > 0.190 at u1=10; tightest: PKS 2155 T1 sig < 0.0189, 1ES 0229 comb sig < 0.0288
+
+[2] PILLAR 2: RECONNECTION, SHEAR-TURBULENCE CROSSOVER & KHI HANDOFF
+  RR (sig= 1.0): Bg=0 => f_rec=18.3%, UB/Ue=0.40, p_low=1.41 | Bg/B0=1 => f_rec=13.8%, UB/Ue=1.80
+  RR (sig=10.0): Bg=0 => f_rec=45.8%, UB/Ue=0.40, p_low=1.05 | Bg/B0=1 => f_rec=25.0%, UB/Ue=1.80
+  RR (sig=50.0): Bg=0 => f_rec=52.9%, UB/Ue=0.40, p_low=1.01 | Bg/B0=1 => f_rec=27.0%, UB/Ue=1.80
+  RD25 benchmark (B=10 uG, dr=100 pc, gb0=2.0): g_crit,loc=8.19e+04, g_max,loc=1.11e+09, g_max,eff=1.38e+08, W_sh=211.0
+  Environment                        g_crit,eff g_max,eff  g_conf     W_sh       sig_ce^sh 
+  M87* horizon (100 G, 3 rg)           1.72e+12   4.62e-07   1.41e+12   2.69e-19   1.72e+12
+  FSRQ core (1 G, 0.01 pc)             1.50e+09   1.90e-01   1.45e+11   1.27e-10   1.50e+09
+  HSP IXPE core (0.05 G, 0.01 pc)      2.78e+06   6.81e+03   7.24e+09   2.44e-03   2.78e+06
+  Cen A kpc jet (23 uG, 20 pc)         3.01e+05   1.87e+08   6.66e+09   6.22e+02   3.01e+05
+  FR II kpc knot (4 uG, 100 pc)        1.13e+05   7.90e+09   5.79e+09   5.12e+04   1.13e+05
+  FR II hotspot (50 uG, 2 kpc)         3.63e+10   1.03e+01   1.45e+12   2.85e-10   3.63e+10
+  SS 433 outer jet (20 uG, 1.6 pc)     1.65e+06   1.79e+08   4.63e+08   1.08e+02   1.65e+06
+  Bernoulli mass-loading link (2301.06382): mu_0=31.5 -> blazar sig=1.62 (RR regime) -> 10x mass-loaded kpc sig=0.050 (DSA/VSA regime)
+
+[3] PILLAR 3: FORMAL 15-SUBSET 4-DOMAIN IDENTIFIABILITY AUDIT
+  Subset    | DS-RR   DS-VS   DS-Tu   RR-VS   RR-Tu   VS-Tu   | RectDisj  +Th1  MaxOv
+  X         |  0.1111  0.0000  0.0000  0.4286  0.4286  0.0000 |   3/6     3/6  0.4286
+  S         |  0.0600  0.4000  0.2000  0.2120  0.1697  0.8000 |   0/6     0/6  0.8000
+  P         |  0.3472  0.0000  0.2813  0.5333  1.0000  0.1667 |   1/6     1/6  1.0000
+  T         |  0.0923  0.0692  0.8000  0.0000  0.0000  0.2364 |   2/6     2/6  0.8000
+  X+S       |  0.0067  0.0000  0.0000  0.0456  0.0559  0.0000 |   3/6     3/6  0.0559
+  X+P       |  0.0244  0.0000  0.0000  0.2286  0.4286  0.0000 |   3/6     3/6  0.4286
+  X+T       |  0.0103  0.0000  0.0000  0.0000  0.0000  0.0000 |   5/6     5/6  0.0103
+  S+P       |  0.0153  0.0000  0.0318  0.0567  0.1304  0.0870 |   1/6     2/6  0.1304
+  S+T       |  0.0055  0.0277  0.1600  0.0000  0.0000  0.1560 |   2/6     2/6  0.1600
+  P+T       |  0.0203  0.0000  0.1463  0.0000  0.0000  0.0394 |   3/6     3/6  0.1463
+  X+S+P     |  0.0015  0.0000  0.0000  0.0243  0.0559  0.0000 |   3/6     4/6  0.0559
+  X+S+T     |  0.0006  0.0000  0.0000  0.0000  0.0000  0.0000 |   5/6     5/6  0.0006
+  X+P+T     |  0.0023  0.0000  0.0000  0.0000  0.0000  0.0000 |   5/6     5/6  0.0023
+  S+P+T     |  0.0012  0.0000  0.0165  0.0000  0.0000  0.0206 |   3/6     4/6  0.0206
+  X+S+P+T   |  0.0001  0.0000  0.0000  0.0000  0.0000  0.0000 |   5/6     6/6  0.0001
+  -> Verified: S alone separates 0/6 pairs; rectangular X+S+P+T separates 5/6 (leaving only DSA-RR at 1e-4);
+     adding Theorem 1 nonlinear SxP separation (Pi_HE vs UB/Ue) achieves 6/6 complete pairwise identifiability.
+
+  Programmatic mechanism-elimination audit across 8 benchmark jet regimes:
+  Regime                       | S only | S+P+Th1 | S+P+T+Th1 | X+S+P+T+Th1 -> Dominant
+  M87* horizon flares          |      2 |       2 |         1 |           1 -> RR
+  FSRQ 3C 279 gamma flares     |      4 |       3 |         1 |           1 -> RR
+  HSP steady (PKS 2155/0229)   |      4 |       1 |         1 |           1 -> DSA
+  HSP swing (Mrk 421 2022)     |      4 |       3 |         1 |           1 -> RR
+  Cen A kpc VHE jet            |      4 |       3 |         2 |           1 -> VSA
+  24 FR II kpc X-ray knots     |      4 |       3 |         2 |           1 -> VSA
+  8 FR II terminal hotspots    |      4 |       3 |         2 |           1 -> DSA
+  SS 433 East/West TeV jets    |      4 |       3 |         2 |           1 -> DSA
+
+[4A] PILLAR 4A: M87* HORIZON RECONNECTION & BETHE-HEITLER CASCADE (2602.23435)
+  M87* (B=100 G, beta_rec=0.1): gamma_e,rad=3.69e+06, E_syn,burn=23.6 MeV, E_s,e^BH=11.6 GeV (2602.23435: 10^6.6, ~10 GeV)
+
+[4B] PILLAR 4B: CEN A (2007.04823) & ALL 24 FR II KPC KNOTS (2308.11370)
+  Cen A (gb0=1.5, B=23 uG, 50 TeV): l_cool=106.2 pc, C_adv=20.7 >> 1, thin-sheath bound dr_max=14.3 pc
+  Cen A (gb0=2.0, B=23 uG, 50 TeV): l_cool=123.3 pc, C_adv=17.8 >> 1, thin-sheath bound dr_max=27.7 pc
+  24 FR II kpc knots (He+23): C_adv(1 keV)=1.12-5.29 (med 2.03); C_adv(7 keV)=2.96-14.01 (med 5.38)
+    Two-population energy partition We2/We1 = 9.47e-06-3.42e-02 (med 6.14e-04 => shocks/F2 supply >= 96.6% of total electron energy)
+    Thin-sheath ceiling dr_max: med=519.8 pc, tightest=110.7 pc in 3C 17 S3.7 (dr_max/L=0.069); 3C 273 A dr_max=570.9 pc, D1+D2H3 dr_max=273.1 pc
+
+[4C] PILLAR 4C: ALL 8 FR II TERMINAL HOTSPOTS (Araudo+18, 1703.01193 Table 1)
+  Reverse shock v_sh=c/3 => f_sub = 0.6667 (vs <=0.051 at u1>=3); downstream c/wpi = 1.139e+09 cm
+  3C 105S : Beq=45.27 uG, E_c=0.43 TeV, D_cs/D_B=6.95e+06, lam_cs/lam_max=2.5e+02, s_perp/d_i= 2481 (E_nrh= 38.3 GeV)
+  3C 195N : Beq=75.11 uG, E_c=0.47 TeV, D_cs/D_B=3.53e+06, lam_cs/lam_max=1.9e+02, s_perp/d_i=  982 (E_nrh= 25.2 GeV)
+  3C 195S : Beq=91.76 uG, E_c=0.60 TeV, D_cs/D_B=1.78e+06, lam_cs/lam_max=9.3e+01, s_perp/d_i=  837 (E_nrh= 26.2 GeV)
+  3C 227WE: Beq=45.63 uG, E_c=0.64 TeV, D_cs/D_B=3.17e+06, lam_cs/lam_max=7.7e+01, s_perp/d_i= 3599 (E_nrh= 56.1 GeV)
+  3C 227E : Beq=62.60 uG, E_c=1.06 TeV, D_cs/D_B=8.35e+05, lam_cs/lam_max=1.7e+01, s_perp/d_i= 3182 (E_nrh= 68.0 GeV)
+  3C 403W : Beq=28.46 uG, E_c=0.25 TeV, D_cs/D_B=3.28e+07, lam_cs/lam_max=1.3e+03, s_perp/d_i= 3642 (E_nrh= 35.4 GeV)
+  3C 445N : Beq=45.60 uG, E_c=0.95 TeV, D_cs/D_B=1.44e+06, lam_cs/lam_max=2.4e+01, s_perp/d_i= 5359 (E_nrh= 83.4 GeV)
+  3C 445S : Beq=35.94 uG, E_c=1.21 TeV, D_cs/D_B=1.13e+06, lam_cs/lam_max=1.2e+01, s_perp/d_i=10938 (E_nrh=134.2 GeV)
+  -> ALL 8 hotspots satisfy lam_cs/lam_max = 11.5-1267 >> 1 (synchrotron-cooling cutoff ruled out) & s_perp/d_i = 837-10938 >> 100 (NRH required over Weibel)
+
+[4D] PILLAR 4D: MICROQUASAR PEVATRONS SS 433 (2401.16019, 2611.03846, 2611.34592) & V4641 Sgr (2610.02966)
+  SS 433 standing shock (u1=0.26c, v0=0.083c, chi=0.319, B=20 uG):
+    DSA E_e,max(Bohm): 2122 TeV (HESS24 equal-res -> eta>0.0089, reproducing ~0.01); 1342 TeV (D2=D1 -> eta>0.0222)
+    Proton Hillas (R=1.6 pc): 7.70 PeV (HESS24 order-of-mag ~10 PeV); Shear ceiling E_max(dr=1.6 pc)=91.6 TeV (<200 TeV, ruled out)
+  SS 433 IXPE East vs West Burn (1966) turbulence map (Gamma_X=1.55 => Pi_0=69.9%):
+    East C11 (Kaaret24/Fan26)   : PD=49.0% => dB/B_ord = 0.65 (f_ord = 0.701)
+    East Head (Fan26 Mom)       : PD=43.0% => dB/B_ord = 0.79 (f_ord = 0.615)
+    East Spine (Fan26 Mom)      : PD=29.0% => dB/B_ord = 1.19 (f_ord = 0.415)
+    East Sheath (Fan26 Mom)     : PD=12.0% => dB/B_ord = 2.20 (f_ord = 0.172)
+    West Head 99% UL (K26)      : PD=32.0% => dB/B_ord = 1.09 (f_ord = 0.458)
+    West Head best-fit (K26)    : PD= 1.4% => dB/B_ord = 7.00 (f_ord = 0.020)
+  V4641 Sgr XMM knots n1/s1 (23-25 pc, R=5.4 pc, B=4 uG, E_gamma up to 0.8 PeV):
+    v_sh=0.10c: E_e,max(Bohm)=1.15-1.83 PeV, E_p,Hillas(5.4 pc)=2.00 PeV
+    v_sh=0.26c: E_e,max(Bohm)=3.00-4.75 PeV, E_p,Hillas(5.4 pc)=5.20 PeV
+    v_sh=0.50c: E_e,max(Bohm)=5.77-9.13 PeV, E_p,Hillas(5.4 pc)=9.99 PeV
+
+==============================================================================
+ALL ASSERTIONS PASSED (exit 0) in 0.55 s.
+==============================================================================

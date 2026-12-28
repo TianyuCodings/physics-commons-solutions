@@ -1,0 +1,125 @@
+=======================================================================
+VERIFICATION SUITE FOR PC-005235 (alpha-RuCl3 PLANAR THERMAL HALL)
+=======================================================================
+Fundamental scales:
+  rho             = 3777.23 kg/m^3
+  kappa_HQ_2D / T = 4.732156e-13 W/K^2
+  kappa_HQ_3D / T = 0.8246 mW/(K^2 m) [d=5.7389 A], 0.8273 [d=5.72 A]
+  C_ph / T^3      = 22.22 J/(m^3 K^4)  (Bruin SM: 1.22 mJ mol^-1 K^-4)
+  Dhakal speeds   = (837.2, 1484.2, 3577.2) m/s, c_LA/c_TA = 2.4103
+
+-----------------------------------------------------------------------
+SECTION 1: 3D ISOTROPIC QUANTUM KUBO THEOREM & QZS EQ. (49) CORRECTION
+-----------------------------------------------------------------------
+  [PASS] Positive Lorentz-force sign check: Om_T=-8.3396e-02, Om_L=+8.3402e-02, -sum(c2*Om)=+4.3443e-03 > 0
+  [PASS] QZS Eqs. (47)-(48) verified at generic k: rel_err(L)=7.12e-09, rel_err(T++T-)=6.69e-09
+  [PASS] Exact 3D isotropic theorem at r=2.41:
+         F_iso^Berry(2.41) = +0.10029550,  F_iso^mono(2.41) = -0.03218371
+         F_iso^tot(2.41)   = +0.06811179  (1/F = 14.68x below Shragai classical!)
+         Brute-force xzyz  = +0.06811179  (rel_err = 2.17e-10)
+         Brute-force E1E1  = +0.13622357  (= 2*F_iso^tot, rel_err = 3.15e-11)
+         Brute-force A1A2  = +2.25e-13  (exact 0)
+         Bounds (1<=r<inf) : 1/30 = 0.033333 < F_iso^tot(r) <= 7/45 = 0.155556
+  [PASS] Qin-Zhou-Shi Eq. (49) correction (g1=1.0, g2=0.7, r=2.41):
+         Brute-force QZS   = -1.0262687302
+         Corrected Eq.(49) = -1.0262687297  (rel_err = 5.12e-10)
+         Printed Eq.(49)   = +0.0820763787  (WRONG SIGN & MAGNITUDE!)
+
+-----------------------------------------------------------------------
+SECTION 2: TWO-ERROR AUDIT OF DHAKAL ET AL. (2407.00660) 11 T MODEL
+-----------------------------------------------------------------------
+  [PASS] Two-error audit at q = 1e-3 rlu (canonical+diamag == QZS to <1e-7):
+         Dhakal published (no W^-1 dW, no A^2): int Om dth = [-8.6919e-22, +8.9282e-22, -4.2007e-23]
+         Fix Error 1 only (+W^-1 dW,   no A^2): int Om dth = [-5.7442e-22, +4.3711e-17, -3.7936e-17]
+         Exact physical   (+W^-1 dW,   +A^2):   int Om dth = [-9.1281e-23, +4.3710e-17, -3.7936e-17]
+         Analytic O(eta^1) TA, LA prediction:              = [      0    , +4.3710e-17, -3.7936e-17]
+         ZA O(eta^3) inflation: Error 1 = 1.51x, Error 2 = 6.29x, Combined = 9.52x!
+
+  Exact NON-PERTURBATIVE 2D kappa_xy^ph / (T kappa_Q) for Dhakal 11 T:
+    T(K) |   ZA band  |   TA band  |   LA band  | EXACT TOTAL | Analytic O(eta^1) | Dhakal broken O(eta^3)
+    1.5  |   +0.00019 |   -0.02417 |   +0.00870 |    -0.01527 |          -0.01547 |     +0.00153
+    2.0  |   +0.00045 |   -0.03223 |   +0.01160 |    -0.02017 |          -0.02062 |     +0.00364
+    3.0  |   +0.00147 |   -0.04835 |   +0.01740 |    -0.02947 |          -0.03093 |     +0.01227
+    5.0  |   +0.00564 |   -0.08065 |   +0.02900 |    -0.04601 |          -0.05155 |     +0.05681
+    8.0  |   +0.01404 |   -0.12918 |   +0.04639 |    -0.06876 |          -0.08249 |     +0.23271
+   10.0  |   +0.01907 |   -0.16093 |   +0.05798 |    -0.08388 |          -0.10311 |     +0.45451
+
+-----------------------------------------------------------------------
+SECTION 3: S_6/D_3d GROUP THEORY & 3D ANISOTROPIC alpha-RuCl3 KUBO
+-----------------------------------------------------------------------
+  [PASS] Exact 15D Hall viscosity decomposition: S_6 = 5 A_g + 10 E_g;
+         D_3d split of S_6 A_g = 3 A_2g (B_z & B_a^3-3B_aB_b^2) + 2 A_1g (3B_a^2B_b-B_b^3);
+         MPG 2'/m' (B||a) allows 8 (incl. eta_xzyz!), MPG 2/m (B||b) allows 7 (forbids eta_xzyz!).
+  [PASS] All 10 linear-in-B_ab (E_g) tensors give ZERO O(eta^1) 3D k_xy (c14!=0): max C3-orbit residual = 3.03e-08
+  [PASS] c-axis QBT log slope/decade: numeric = 2.11857 vs exact (-c_2'(1) ln 10) = 2.11993
+  [PASS] c-axis Berry flux: hex (c14=0) = +6.26690 (+2pi=+6.28319); trigonal central Dirac (c14!=0) = -3.12743 (-pi=-3.14159)
+
+  Full 3D anisotropic alpha-RuCl3 Kubo results for Shragai eta = +3.0e-5 Pa s:
+    Dataset: Lebert_IXS
+      xzyz T= 2.0 K (eta_dim=1.44e-03): F_xzyz=-3.9375, kxy/T=-0.00250 mW/(K^2 m) (-0.304% k_HQ), C_ph/T^3=20.01
+      xzyz T= 5.0 K (eta_dim=3.61e-03): F_xzyz=-2.9276, kxy/T=-0.01163 mW/(K^2 m) (-1.411% k_HQ), C_ph/T^3=20.01
+      xzyz T=10.0 K (eta_dim=7.22e-03): F_xzyz=-2.2135, kxy/T=-0.03519 mW/(K^2 m) (-4.267% k_HQ), C_ph/T^3=20.01
+      E1E1 T= 5.0 K (eta=+3e-5):        F_E1E1=+0.1530, kxy/T=+0.00061 mW/(K^2 m) (+0.0737% k_HQ)
+           Required eta_E1E1 for 100% k_HQ: 3.666e-02 Pa s (1222x) at 5 K; 2.291e-01 Pa s (7637x) at 2 K
+    Dataset: Hauspurg_US
+      xzyz T= 2.0 K (eta_dim=1.14e-03): F_xzyz=-1.7315, kxy/T=-0.00094 mW/(K^2 m) (-0.114% k_HQ), C_ph/T^3=17.14
+      xzyz T= 5.0 K (eta_dim=2.85e-03): F_xzyz=-1.0173, kxy/T=-0.00346 mW/(K^2 m) (-0.420% k_HQ), C_ph/T^3=17.14
+      xzyz T=10.0 K (eta_dim=5.71e-03): F_xzyz=-0.5768, kxy/T=-0.00785 mW/(K^2 m) (-0.952% k_HQ), C_ph/T^3=17.14
+      E1E1 T= 5.0 K (eta=+3e-5):        F_E1E1=+0.1890, kxy/T=+0.00064 mW/(K^2 m) (+0.0780% k_HQ)
+           Required eta_E1E1 for 100% k_HQ: 2.966e-02 Pa s (989x) at 5 K; 1.854e-01 Pa s (6180x) at 2 K
+
+-----------------------------------------------------------------------
+SECTION 4: 2D CONSTRICTION TRANSPORT — BEM & BULK-LOOPHOLE FEM BOUNDS
+-----------------------------------------------------------------------
+  4a. Halasz 2D BEM chiral-edge enhancement theta(ell/D, rho):
+      ell/D=0.05: rho=1.000 ->  0.839, rho=0.117 ->  2.033, rho=0.093 ->  2.398 (  2.9x), rho=0.046 ->  4.629
+      ell/D=0.20: rho=1.000 ->  0.752, rho=0.117 ->  4.045, rho=0.093 ->  4.830 (  6.4x), rho=0.046 ->  8.879
+      ell/D=0.50: rho=1.000 ->  0.506, rho=0.117 ->  5.608, rho=0.093 ->  6.683 ( 13.2x), rho=0.046 -> 11.841
+      ell/D=1.00: rho=1.000 ->  0.236, rho=0.117 ->  5.121, rho=0.093 ->  6.145 ( 26.1x), rho=0.046 -> 10.901
+      ell/D=2.00: rho=1.000 ->  0.075, rho=0.117 ->  2.774, rho=0.093 ->  3.366 ( 44.8x), rho=0.046 ->  6.080
+  [PASS] Hybrid superposition (rho=1.000, ell/D=0.20): rel_err = 2.16e-04 (O(theta_H^2))
+  [PASS] Hybrid superposition (rho=0.093, ell/D=0.20): rel_err = 1.51e-05 (O(theta_H^2))
+  [PASS] Hybrid superposition (rho=0.093, ell/D=1.00): rel_err = 1.80e-04 (O(theta_H^2))
+
+  4b. Exact Kurumaji Anisotropy + Constriction Invariance Theorem (point contacts, 3:1 bar):
+      [PASS] (kxx=1.0, kyy=1.0): rho=1.0 -> 0.999881, rho=0.25 -> 1.000151
+      [PASS] (kxx=1.0, kyy=0.5): rho=1.0 -> 0.999839, rho=0.25 -> 1.000317
+      [PASS] (kxx=1.0, kyy=2.0): rho=1.0 -> 0.999931, rho=0.25 -> 1.000060
+      [PASS] (kxx=1.5, kyy=0.4): rho=1.0 -> 0.999826, rho=0.25 -> 1.000551
+
+  4c. Casimir / Knudsen Boundary-Scattering Upper Bound (worst-case k_xy = const, D = 1.0 mm):
+      ell_ph=10.0 um: Enh(rho=0.117)=1.504x, Enh(rho=0.093)=1.621x, Enh(rho=0.046)=2.240x
+      ell_ph=15.0 um: Enh(rho=0.117)=1.657x, Enh(rho=0.093)=1.834x, Enh(rho=0.046)=2.810x
+      ell_ph=50.0 um: Enh(rho=0.117)=2.667x, Enh(rho=0.093)=3.306x, Enh(rho=0.046)=7.409x
+
+  4d. Static FIB sidewall damage layer (T-independent boost):
+      w_FIB=10.0 um, r_dmg=0.5: Enh(rho=0.093)=1.091x, Enh(rho=0.046)=1.608x
+      w_FIB=10.0 um, r_dmg=0.2: Enh(rho=0.093)=1.138x, Enh(rho=0.046)=2.616x
+      w_FIB=20.0 um, r_dmg=0.5: Enh(rho=0.093)=1.666x, Enh(rho=0.046)=4.100x
+
+  4e. Gurzhi Hall viscous length bound:
+      Shragai (3e-5 Pa s, l_ph=15 um): ell_H = 9.39 nm, (ell_H/50 um)^2 = 3.53e-08
+      Dhakal max (4.8e-4, l_ph=50 um): ell_H = 68.60 nm, (ell_H/50 um)^2 = 1.88e-06
+
+-----------------------------------------------------------------------
+SECTION 5: XING ET AL. (2410.18342) AUDIT & PLATEAU DEPARTURES
+-----------------------------------------------------------------------
+  [PASS] Xing et al. (T=5.0 K, kxx=8 W/(K m)):
+         ell_ph = 5.08 um (v=1700 m/s), 3.46 um (v=2500), 7.20 um (v=1200) << L ~ 1000 um!
+         Refutes bulk ballistic-phonon breakdown; matches Ye et al. ell_edge-ph ~ kappa_xx * v_f(H)^2 / T^5.
+  Ye-Halasz ell(T) = ell(1.8 K)*(1.8/T)^5 from Sample 3 (rho=0.117, D=1 mm, peak at 1.8 K):
+         T=1.5 K => ell = 1.3686 mm
+         T=1.8 K => ell = 0.5500 mm
+         T=2.0 K => ell = 0.3248 mm
+         T=3.0 K => ell = 0.0428 mm
+         T=5.0 K => ell = 0.0033 mm
+
+  Summary: Classical Shragai vs Exact 3D Isotropic Kubo (eta = 3.0e-5 Pa s, Bruin C_ph/T^3 = 22.22):
+         T= 1.8 K: classical = 0.00057 mW/(K^2 m) (0.069% k_HQ), exact iso = 0.00004 mW/(K^2 m) (0.0047% k_HQ)
+         T= 2.0 K: classical = 0.00071 mW/(K^2 m) (0.086% k_HQ), exact iso = 0.00005 mW/(K^2 m) (0.0058% k_HQ)
+         T= 5.0 K: classical = 0.00441 mW/(K^2 m) (0.535% k_HQ), exact iso = 0.00030 mW/(K^2 m) (0.0364% k_HQ)
+         T=10.0 K: classical = 0.01764 mW/(K^2 m) (2.140% k_HQ), exact iso = 0.00120 mW/(K^2 m) (0.1457% k_HQ)
+
+=======================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 15.5 s (exit code 0).
+=======================================================================

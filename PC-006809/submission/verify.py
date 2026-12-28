@@ -1,0 +1,992 @@
+#!/usr/bin/env python3
+"""
+Independent computational verification script for PC-006809:
+"Dose-efficient atomic-resolution electron microscopy of one cryogenic macromolecule"
+
+Verifies:
+  1. Published benchmark reproductions:
+     - Relativistic electron kinematics & interaction constant sigma_E at 300 keV and 100 keV
+     - International Tables Vol. C Cromer-Mann -> Mott-Bethe atomic scattering amplitudes
+       and Peet-Henderson-Russo (2019) ratio sigma_el,C(100 keV)/sigma_el,C(300 keV) = 2.01
+     - Grant & Grigorieff (2015) critical exposure N_c(f) = 0.245 f^-1.665 + 2.81 e-/A^2
+     - Rosenthal & Henderson (2003) FSC_1/2 = 0.143 <=> SNR_3D = 1/3, C_ref = 0.500
+     - Koppell et al. (2022) single-lossy-phase limit xi_QL = 4*eta/(1-eta)^2
+     - Wildfeuer (2026) universal uniform multi-pass ceiling h(x_opt) = 0.6476 at x_opt = 1.5936
+  2. Mathematical theorem checks on exact finite-dimensional density matrices & Kraus channels:
+     - Theorem 1: Multi-parameter Loewner QFIM bound F_Q <= 4 diag(eta_j m_bar_j / (1-eta_j)^2)
+       for 1-pass, multi-pass adaptive combs, and 2-electron entangled probes
+     - Theorem 2: Cauchy-Schwarz spatially adaptive exposure bound (local vs. global budget)
+     - Theorem 3: Recorded-inelastic harmonic-mean theorem H_w(k) vs. unconstrained Hermitian
+       gauge minimization AND exact SLD QFI of passive & heralded m-pass recorded-inelastic TEM
+       (including 2-electron entangled test confirming additivity under beta = 0)
+     - Theorem 3b: Zero phase-amplitude QFI cross-term & direct inelastic-amplitude upper bound
+  3. Physical cryo-EM evaluation for a vitrified 100 kDa globular protein (and 30 nm Koppell/Peet
+     slab, 20 nm Juffmann slab, idealized zero-excess-ice bare protein, 100 keV vs 300 keV):
+     - Separate calibrated Extended-Drude + Bethe-ridge ELFs for vitreous ice and protein
+       (plus independent Lenz 1954 atomic incoherent-scattering cross-check)
+     - Constructive passive and momentum-heralded multi-pass recorded-inelastic protocols
+       (exact 2D FFT m-fold convolution) surpassing Koppell's xi_QL
+     - Full 3D Fourier-shell SNR_3D & FSC_1/2 (flat-slab 1/cos(theta) tilt geometry vs spherical
+       droplet vs bare protein), single-atom presence SNR & 3D localization QCRB, 3D mutual
+       information per heavy atom, critical optical depth phase boundary tau_max(d, B),
+       and energy scaling (reversal of the Peet-Henderson-Russo 100 keV optimum).
+
+Dependencies: Python 3 stdlib, numpy, scipy only. No network calls.
+"""
+import time
+import numpy as np
+from scipy import integrate
+from scipy.optimize import minimize, minimize_scalar
+
+t0_wall = time.time()
+
+# =============================================================================
+# 0. Fundamental Physical Constants (CODATA 2018)
+# =============================================================================
+M_E_C2_EV = 510998.950          # Electron rest energy [eV]
+HC_EV_A = 12398.41984           # h*c [eV * A]
+HBAR_C_EV_A = HC_EV_A / (2.0 * np.pi)
+A0_A = 0.5291772109             # Bohr radius [A]
+RY_EV = 13.60569312             # Rydberg energy [eV]
+HBAR2_OVER_2ME = RY_EV * A0_A**2  # 3.809982 eV * A^2
+N_A = 6.02214076e23             # Avogadro constant [mol^-1]
+H2_OVER_2PI_ME_E = 47.87801     # h^2 / (2*pi*m_0*e) [V * A^2]
+
+
+def beam_params(E_keV: float) -> dict:
+    E_eV = E_keV * 1e3
+    gamma = 1.0 + E_eV / M_E_C2_EV
+    beta = np.sqrt(1.0 - 1.0 / gamma**2)
+    pc_eV = np.sqrt(E_eV * (E_eV + 2.0 * M_E_C2_EV))
+    lam_A = HC_EV_A / pc_eV
+    k0 = 2.0 * np.pi / lam_A
+    sigma_E_A = 2.0 * np.pi * (gamma * M_E_C2_EV) * lam_A / (HC_EV_A**2)  # rad / (V * A)
+    hbar_v = HBAR_C_EV_A * beta
+    m0v2 = M_E_C2_EV * beta**2
+    return dict(
+        E_keV=E_keV, gamma=gamma, beta=beta, lam_A=lam_A, k0=k0,
+        sigma_E_A=sigma_E_A, sigma_E_nm=sigma_E_A * 10.0,
+        hbar_v=hbar_v, m0v2=m0v2,
+    )
+
+
+# =============================================================================
+# 1. Exact Published Benchmarks & Limiting Cases
+# =============================================================================
+print("=" * 95)
+print("PART 1: PUBLISHED BENCHMARKS & RELATIVISTIC ATOMIC SCATTERING VERIFICATION")
+print("=" * 95)
+
+bp300 = beam_params(300.0)
+bp100 = beam_params(100.0)
+print(f"300 keV: gamma={bp300['gamma']:.6f}, beta={bp300['beta']:.6f}, "
+      f"lambda={bp300['lam_A']:.6f} A, sigma_E={bp300['sigma_E_nm']*1e3:.4f}e-3 rad/(V*nm), "
+      f"hbar*v={bp300['hbar_v']:.2f} eV*A")
+print(f"100 keV: gamma={bp100['gamma']:.6f}, beta={bp100['beta']:.6f}, "
+      f"lambda={bp100['lam_A']:.6f} A, sigma_E={bp100['sigma_E_nm']*1e3:.4f}e-3 rad/(V*nm), "
+      f"hbar*v={bp100['hbar_v']:.2f} eV*A")
+assert abs(bp300['sigma_E_nm'] - 6.526e-3) < 2e-5
+assert abs(bp100['sigma_E_nm'] - 9.244e-3) < 2e-5
+
+# Wildfeuer (2026, arXiv:2608.25534) universal ceiling h(x) = x^2 / (exp(x) - 1)
+res_wf = minimize_scalar(lambda x: -(x**2) / np.expm1(x), bounds=(0.1, 5.0), method="bounded")
+x_opt_wf = res_wf.x
+h_opt_wf = -res_wf.fun
+print(f"Wildfeuer (2026) universal uniform multi-pass ceiling: x_opt = {x_opt_wf:.6f}, h(x_opt) = {h_opt_wf:.6f}")
+assert abs(x_opt_wf - 1.593624) < 1e-4
+assert abs(h_opt_wf - 0.647610) < 1e-4
+
+# Rosenthal & Henderson (2003) FSC_1/2 = SNR / (SNR + 2) & C_ref = sqrt(SNR / (1 + SNR))
+for snr_v, fsc_exp, cref_exp in [(1.0 / 3.0, 1.0 / 7.0, 0.5), (2.0, 0.5, np.sqrt(2.0 / 3.0))]:
+    fsc_v = snr_v / (snr_v + 2.0)
+    cref_v = np.sqrt(snr_v / (1.0 + snr_v))
+    assert abs(fsc_v - fsc_exp) < 1e-12
+    assert abs(cref_v - cref_exp) < 1e-12
+    assert abs(cref_v - np.sqrt(2.0 * fsc_v / (1.0 + fsc_v))) < 1e-12
+print("Rosenthal-Henderson (2003) identities verified: FSC_1/2=0.1429 <=> SNR_3D=0.3333, C_ref=0.5000.")
+
+# Grant & Grigorieff (2015, eLife 4:e06980) critical exposure at 300 keV:
+def D_c_GG2015(d_A: float, E_keV: float = 300.0) -> float:
+    Dc_300 = 0.245 * (d_A ** 1.665) + 2.81
+    if E_keV == 300.0:
+        return Dc_300
+    if E_keV == 100.0:
+        return Dc_300 / 1.57  # Peet, Henderson, Russo (2019) measured 1.57x damage ratio
+    raise ValueError(f"Unsupported E_keV={E_keV}")
+
+print("Grant & Grigorieff (2015) 300 keV critical exposure N_c(d): "
+      + ", ".join(f"d={d:.1f}A -> {D_c_GG2015(d):.2f} e-/A^2" for d in [3.0, 2.5, 2.0, 1.5]))
+
+# International Tables for Crystallography Vol. C Cromer-Mann coefficients (Tables 4.2.6.8 / 6.1.1.4)
+CROMER_MANN = {
+    'C': (6, [2.31000, 1.02000, 1.58860, 0.865000], [20.8439, 10.2075, 0.568700, 51.6512]),
+    'N': (7, [12.2126, 3.13220, 2.01250, 1.166300], [0.00570, 9.89330, 28.99750, 0.58260]),
+    'O': (8, [3.04850, 2.28680, 1.54630, 0.867000], [13.2771, 5.70110, 0.323900, 32.9089]),
+    'H': (1, [0.489918, 0.262003, 0.196767, 0.049879], [20.6593, 7.74039, 49.5519, 2.20159]),
+}
+
+
+def fe_mott_bethe(elem: str, k_Ainv):
+    """Non-relativistic Born electron scattering amplitude f_e^(0)(k) [A], k = 4*pi*s."""
+    _, a, b = CROMER_MANN[elem]
+    k = np.asarray(k_Ainv, dtype=float)
+    s2 = (k / (4.0 * np.pi)) ** 2
+    num = np.zeros_like(s2, dtype=float)
+    for ai, bi in zip(a, b):
+        x = bi * s2
+        ratio = np.where(s2 > 1e-12, -np.expm1(-x) / np.where(s2 > 1e-12, s2, 1.0), bi)
+        num += ai * ratio
+    return num / (8.0 * np.pi**2 * A0_A)
+
+
+k_check = np.geomspace(1e-4, 40.0, 2000)
+sig_el = {}
+for E, bp in [(300.0, bp300), (100.0, bp100)]:
+    for el in ['C', 'N', 'O', 'H']:
+        phi_k = bp['gamma'] * bp['lam_A'] * fe_mott_bethe(el, k_check)
+        sig_el[(E, el)] = np.trapezoid((phi_k**2) * k_check / (2.0 * np.pi), k_check)
+
+# Exact analytical hydrogen Born cross section check: (7 / (12*pi)) * (gamma*lambda)^2
+sig_H_exact_300 = (7.0 / (12.0 * np.pi)) * (bp300['gamma'] * bp300['lam_A']) ** 2
+assert abs(sig_el[(300.0, 'H')] / sig_H_exact_300 - 1.0) < 0.015
+ratio_100_300_C = sig_el[(100.0, 'C')] / sig_el[(300.0, 'C')]
+print(f"Mott-Bethe Carbon: f_e(0)={fe_mott_bethe('C', 0.0):.3f} A, "
+      f"sigma_el,C(300 keV)={sig_el[(300.0, 'C')]*1e3:.3f}e-3 A^2, "
+      f"sigma_el,C(100 keV)={sig_el[(100.0, 'C')]*1e3:.3f}e-3 A^2, "
+      f"ratio 100/300 = {ratio_100_300_C:.4f} (Peet et al. 2019 measured: 2.01)")
+assert abs(ratio_100_300_C - 2.01) < 0.01
+
+# Empirical protein (H50 C30 N9 O10, rho=1.35 g/cm^3, M_unit=696.8 Da, 49 heavy atoms) & vitreous ice (rho=0.93 g/cm^3)
+RHO_PROT = 1.35
+RHO_ICE = 0.93
+N_UNIT = RHO_PROT / 696.8 * N_A * 1e-24
+PROT_DENS = {'H': 50 * N_UNIT, 'C': 30 * N_UNIT, 'N': 9 * N_UNIT, 'O': 10 * N_UNIT}
+N_HEAVY = sum(PROT_DENS[el] for el in ['C', 'N', 'O'])
+N_H2O = RHO_ICE / 18.015 * N_A * 1e-24
+V0_PROT = sum(PROT_DENS[el] * H2_OVER_2PI_ME_E * fe_mott_bethe(el, 0.0) for el in ['H', 'C', 'N', 'O'])
+V0_ICE = N_H2O * H2_OVER_2PI_ME_E * (fe_mott_bethe('O', 0.0) + 2.0 * fe_mott_bethe('H', 0.0))
+M_BENCH_DA = 1.0e5  # 100 kDa globular protein
+V_PROT_A3 = (M_BENCH_DA / (RHO_PROT * N_A)) * 1e24
+D_PROT_A = (6.0 * V_PROT_A3 / np.pi) ** (1.0 / 3.0)
+D_PROT_NM = D_PROT_A / 10.0
+print(f"100 kDa protein (rho=1.35 g/cm^3): V_p={V_PROT_A3:.0f} A^3, D_p={D_PROT_NM:.2f} nm, "
+      f"n_heavy={N_HEAVY:.5f} /A^3 ({1.0/N_HEAVY:.2f} A^3/heavy atom), "
+      f"IASA V0_prot={V0_PROT:.2f} V, V0_ice={V0_ICE:.2f} V")
+
+
+# =============================================================================
+# 2. Exact Finite-Dimensional Verification of Theorems 1, 2, 3, and 3b
+# =============================================================================
+print("\n" + "=" * 95)
+print("PART 2: EXACT FINITE-DIMENSIONAL VERIFICATION OF THEOREMS 1, 2, 3, AND 3b")
+print("=" * 95)
+rng = np.random.default_rng(2026)
+
+
+def exact_sld_qfim(rho: np.ndarray, drho_list: list, tol: float = 1e-12) -> np.ndarray:
+    vals, vecs = np.linalg.eigh(rho)
+    vals = np.maximum(vals, 0.0)
+    K = len(drho_list)
+    F = np.zeros((K, K), dtype=float)
+    D_eig = [vecs.conj().T @ d @ vecs for d in drho_list]
+    denom = vals[:, None] + vals[None, :]
+    mask = denom > tol
+    for a in range(K):
+        for b in range(a, K):
+            num = np.real(D_eig[a] * D_eig[b].T)
+            val = 2.0 * np.sum(np.where(mask, num / np.where(mask, denom, 1.0), 0.0))
+            F[a, b] = F[b, a] = val
+    return F
+
+
+# --- Theorem 1a: Multi-parameter adaptive multi-pass comb (K=3 pixels + reference) ---
+etas_t1 = np.array([0.85, 0.90, 0.95])
+K_t1 = len(etas_t1)
+dim_s = K_t1 + 1
+for m_p in [1, 4, 8]:
+    phis_t1 = rng.uniform(0, 2 * np.pi, size=K_t1)
+    Us = [np.linalg.qr(rng.normal(size=(dim_s, dim_s)) + 1j * rng.normal(size=(dim_s, dim_s)))[0]
+          for _ in range(m_p)]
+    psi_in = rng.normal(size=dim_s) + 1j * rng.normal(size=dim_s)
+    psi_in /= np.linalg.norm(psi_in)
+
+    def evolve_comb(ph):
+        psi = psi_in.copy()
+        m_bar = np.zeros(K_t1)
+        p_lost = []
+        for r_step in range(m_p):
+            for j in range(K_t1):
+                pl = (1.0 - etas_t1[j]) * np.abs(psi[j + 1]) ** 2
+                m_bar[j] += pl
+                p_lost.append(pl)
+            psi_n = psi.copy()
+            for j in range(K_t1):
+                psi_n[j + 1] *= np.sqrt(etas_t1[j]) * np.exp(1j * ph[j])
+            psi = Us[r_step] @ psi_n
+        return psi, np.array(p_lost), m_bar
+
+    _, p0_l, m_bar_t1 = evolve_comb(phis_t1)
+    dim_tot = dim_s + len(p0_l)
+
+    def rho_comb(ph):
+        ps, pl, _ = evolve_comb(ph)
+        rho = np.zeros((dim_tot, dim_tot), dtype=complex)
+        rho[:dim_s, :dim_s] = np.outer(ps, ps.conj())
+        for idx, val in enumerate(pl):
+            rho[dim_s + idx, dim_s + idx] = val
+        return rho
+
+    eps = 1e-6
+    drhos = [(rho_comb(phis_t1 + eps * np.eye(K_t1)[j]) - rho_comb(phis_t1 - eps * np.eye(K_t1)[j])) / (2 * eps)
+             for j in range(K_t1)]
+    F_t1 = exact_sld_qfim(rho_comb(phis_t1), drhos)
+    D_t1 = np.diag(4.0 * etas_t1 / (1.0 - etas_t1) ** 2 * m_bar_t1)
+    min_eig = np.linalg.eigvalsh(D_t1 - F_t1).min()
+    assert min_eig > -1e-7
+    print(f"Theorem 1 ({m_p}-pass adaptive comb, K=3): min eig(D - F_Q) = {min_eig:.4e} >= 0  [PASS]")
+
+# --- Theorem 1b: 2-particle entangled state across K=2 lossy pixels + lossless ref ---
+# Hilbert space per particle: dim_1 = 3 (mode 0=ref, 1=pix1, 2=pix2), output per particle dim_o = 5 (0,1,2,L1,L2)
+etas_2p = np.array([0.85, 0.92])
+phis_2p = np.array([0.7, 1.3])
+# 2-particle entangled input in C^3 x C^3 (including NOON-like / fermionic antisymmetric & bosonic symmetric!)
+for stat_label, psi2 in [
+    ("2-particle symmetric NOON-like", np.array([1, 0, 0, 0, 1, 0, 0, 0, 1], dtype=complex) / np.sqrt(3.0)),
+    ("2-fermion antisymmetric", np.array([0, 1, 1, -1, 0, 1, -1, -1, 0], dtype=complex) / np.sqrt(6.0)),
+]:
+    def kraus_1p(ph):
+        K0 = np.zeros((5, 3), dtype=complex)
+        K0[0, 0] = 1.0
+        K0[1, 1] = np.sqrt(etas_2p[0]) * np.exp(1j * ph[0])
+        K0[2, 2] = np.sqrt(etas_2p[1]) * np.exp(1j * ph[1])
+        K1 = np.zeros((5, 3), dtype=complex); K1[3, 1] = np.sqrt(1.0 - etas_2p[0])
+        K2 = np.zeros((5, 3), dtype=complex); K2[4, 2] = np.sqrt(1.0 - etas_2p[1])
+        return [K0, K1, K2]
+
+    def rho_2p(ph):
+        Ks = kraus_1p(ph)
+        rho = np.zeros((25, 25), dtype=complex)
+        for Ka in Ks:
+            for Kb in Ks:
+                v = np.kron(Ka, Kb) @ psi2
+                rho += np.outer(v, v.conj())
+        return rho
+
+    eps = 1e-6
+    dr2 = [(rho_2p(phis_2p + eps * np.eye(2)[j]) - rho_2p(phis_2p - eps * np.eye(2)[j])) / (2 * eps) for j in range(2)]
+    F_2p = exact_sld_qfim(rho_2p(phis_2p), dr2)
+    # Expected occupancy <n_j> = <n_j^(1) + n_j^(2)>
+    P1 = np.diag([0.0, 1.0, 0.0]); P2 = np.diag([0.0, 0.0, 1.0]); I3 = np.eye(3)
+    n1_exp = np.real(psi2.conj() @ (np.kron(P1, I3) + np.kron(I3, P1)) @ psi2)
+    n2_exp = np.real(psi2.conj() @ (np.kron(P2, I3) + np.kron(I3, P2)) @ psi2)
+    mbar_2p = np.array([(1.0 - etas_2p[0]) * n1_exp, (1.0 - etas_2p[1]) * n2_exp])
+    D_2p = np.diag(4.0 * etas_2p / (1.0 - etas_2p) ** 2 * mbar_2p)
+    me_2p = np.linalg.eigvalsh(D_2p - F_2p).min()
+    assert me_2p > -1e-7
+    print(f"Theorem 1 ({stat_label}): min eig(D - F_Q) = {me_2p:.4e} >= 0  [PASS]")
+
+# --- Theorem 2: Cauchy-Schwarz spatial adaptivity gain for a spherical 100 kDa protein in 20 nm ice ---
+R_p = D_PROT_NM / 2.0
+r_grid = np.linspace(0.0, R_p, 1000)
+t_p_r = 2.0 * np.sqrt(np.maximum(R_p**2 - r_grid**2, 0.0))
+t_ice_r = 20.0 - t_p_r
+tau_r = t_p_r / 150.0 + t_ice_r / 300.0
+eta_r = np.exp(-tau_r)
+g_r = (1.0 - eta_r) / np.sqrt(eta_r)
+area_w = 2.0 * np.pi * r_grid / (np.pi * R_p**2)
+G_adapt_interior = np.trapezoid(area_w * g_r**2, r_grid) / (np.trapezoid(area_w * g_r, r_grid) ** 2)
+print(f"Theorem 2 (Cauchy-Schwarz global-budget adaptivity inside 100 kDa sphere in 20 nm ice): "
+      f"G_adapt = {G_adapt_interior:.5f} (+{(G_adapt_interior - 1.0)*100:.2f}%; 1.000x under local cap)")
+assert G_adapt_interior < 1.01
+
+# --- Theorem 3: Exact harmonic-mean optimality vs constrained nullspace Hermitian opt + 2-electron test ---
+M8 = 8
+k8 = 2
+eta8 = 0.85
+gam8 = 1.0 - eta8
+q8 = np.arange(M8)
+q8s = np.where(q8 <= M8 // 2, q8, q8 - M8)
+w8 = 1.0 / (q8s**2 + 0.3**2)
+w8 = gam8 * w8 / np.sum(w8)
+H_w8 = np.sum(2.0 * w8 * np.roll(w8, -k8) / np.maximum(w8 + np.roll(w8, -k8), 1e-30))
+alpha_bar_exact = 0.5 * (1.0 - H_w8) / H_w8
+
+x8 = np.arange(M8)
+g8 = np.cos(2.0 * np.pi * k8 * x8 / M8)
+K0_8 = np.sqrt(eta8) * np.eye(M8, dtype=complex)
+Kq_8 = [np.sqrt(w8[q]) * np.diag(np.exp(-1j * 2 * np.pi * q * x8 / M8)) for q in range(M8)]
+dK0_8 = 1j * np.diag(g8) @ K0_8
+dKq_8 = [1j * np.diag(g8) @ Kq_8[q] for q in range(M8)]
+
+# Full output space C^(2*M8) with orthogonal elastic [0:M8] and inelastic [M8:2*M8] shells,
+# allowing arbitrary (M8+1) x (M8+1) Hermitian gauge matrices h (including elastic-inelastic couplings).
+NK8 = M8 + 1
+K_all_8 = [np.vstack([K0_8, np.zeros((M8, M8), dtype=complex)])] + [
+    np.vstack([np.zeros((M8, M8), dtype=complex), Kq_8[q]]) for q in range(M8)
+]
+dK_all_8 = [np.vstack([dK0_8, np.zeros((M8, M8), dtype=complex)])] + [
+    np.vstack([np.zeros((M8, M8), dtype=complex), dKq_8[q]]) for q in range(M8)
+]
+
+# Real basis E_j (j=0..NK8^2-1) for all NK8 x NK8 Hermitian matrices
+E_herm_8 = []
+for a in range(NK8):
+    E = np.zeros((NK8, NK8), dtype=complex)
+    E[a, a] = 1.0
+    E_herm_8.append(E)
+for a in range(NK8):
+    for b in range(a + 1, NK8):
+        Er = np.zeros((NK8, NK8), dtype=complex)
+        Er[a, b] = Er[b, a] = 1.0
+        E_herm_8.append(Er)
+        Ei = np.zeros((NK8, NK8), dtype=complex)
+        Ei[a, b] = 1j
+        Ei[b, a] = -1j
+        E_herm_8.append(Ei)
+n_h8 = len(E_herm_8)
+assert n_h8 == NK8 * NK8
+
+
+def vec_to_H8(u):
+    return np.tensordot(u, E_herm_8, axes=(0, 0))
+
+
+def eval_ab_full(H_mat):
+    td = [dK_all_8[mu] - 1j * sum(H_mat[mu, nu] * K_all_8[nu] for nu in range(NK8)) for mu in range(NK8)]
+    beta = 1j * sum(td[mu].conj().T @ K_all_8[mu] for mu in range(NK8))
+    alpha = sum(td[mu].conj().T @ td[mu] for mu in range(NK8))
+    return np.real(np.diag(alpha)), beta
+
+
+# Verify analytical Hermitian kernel H_ana achieves beta = 0 and mean(alpha) = alpha_bar_exact
+H_ana = np.zeros((NK8, NK8), dtype=complex)
+for q in range(M8):
+    qp = (q + k8) % M8
+    cq = (1.0 / H_w8) * np.sqrt(w8[q] * w8[qp]) / (w8[q] + w8[qp])
+    H_ana[1 + qp, 1 + q] += cq
+    H_ana[1 + q, 1 + qp] += cq
+
+a_ana, b_ana = eval_ab_full(H_ana)
+assert np.linalg.norm(b_ana) < 1e-13
+assert abs(np.mean(a_ana) - alpha_bar_exact) < 1e-13
+
+# Build exact linear constraint A @ u = b_vec <=> beta(H(u)) = 0 via SVD nullspace
+beta0_8 = 1j * sum(dK_all_8[mu].conj().T @ K_all_8[mu] for mu in range(NK8))
+b_vec_8 = -np.concatenate([np.real(beta0_8).ravel(), np.imag(beta0_8).ravel()])
+A_lin_8 = np.zeros((2 * M8 * M8, n_h8), dtype=float)
+T0_8 = np.concatenate([dK_all_8[mu].ravel() for mu in range(NK8)])
+MT_8 = np.zeros((len(T0_8), n_h8), dtype=complex)
+for j, Ej in enumerate(E_herm_8):
+    L_j = [-1j * sum(Ej[mu, nu] * K_all_8[nu] for nu in range(NK8)) for mu in range(NK8)]
+    Bj = 1j * sum(L_j[mu].conj().T @ K_all_8[mu] for mu in range(NK8))
+    A_lin_8[:, j] = np.concatenate([np.real(Bj).ravel(), np.imag(Bj).ravel()])
+    MT_8[:, j] = np.concatenate([L_j[mu].ravel() for mu in range(NK8)])
+
+U_s, s_s, Vt_s = np.linalg.svd(A_lin_8, full_matrices=True)
+rank_8 = int(np.sum(s_s > 1e-12))
+V_null_8 = Vt_s[rank_8:].T
+u_part_8, _, _, _ = np.linalg.lstsq(A_lin_8, b_vec_8, rcond=None)
+assert np.linalg.norm(A_lin_8 @ u_part_8 - b_vec_8) < 1e-13
+assert np.linalg.norm(A_lin_8 @ V_null_8) < 1e-13
+
+
+def obj_grad_null(z):
+    u = u_part_8 + V_null_8 @ z
+    T = T0_8 + MT_8 @ u
+    val = float(np.sum(np.abs(T) ** 2)) / M8
+    grad_u = (2.0 / M8) * np.real(MT_8.conj().T @ T)
+    return val, V_null_8.T @ grad_u
+
+
+# Optimize strictly inside the exact affine subspace beta(H) = 0 from a random starting point
+z0_8 = rng.normal(scale=0.5, size=V_null_8.shape[1])
+res_h = minimize(obj_grad_null, z0_8, method='L-BFGS-B', jac=True,
+                 options={'ftol': 0.0, 'gtol': 1e-12, 'maxiter': 2000})
+assert res_h.success
+u_opt_8 = u_part_8 + V_null_8 @ res_h.x
+H_opt_8 = vec_to_H8(u_opt_8)
+a_opt, b_opt = eval_ab_full(H_opt_8)
+assert np.linalg.norm(b_opt) < 1e-13
+assert np.mean(a_opt) >= alpha_bar_exact - 1e-11
+assert abs(np.mean(a_opt) - alpha_bar_exact) < 1e-10
+assert np.max(np.abs(H_opt_8[0, 1:])) < 1e-7  # zero elastic-inelastic mixing
+print(f"Theorem 3 (M=8 lattice, k=2): H_ana ||beta||={np.linalg.norm(b_ana):.2e}, "
+      f"mean(alpha)={np.mean(a_ana):.6f} == exact {alpha_bar_exact:.6f} "
+      f"(nullspace L-BFGS-B: {np.mean(a_opt):.6f}, ||beta||={np.linalg.norm(b_opt):.2e}, "
+      f"diff={np.mean(a_opt)-alpha_bar_exact:+.2e})  [PASS]")
+
+# 2-electron entangled test on M=4 ring for Theorem 3 (verify F_Q^(2) <= 4 * sum_n <alpha_n>)
+M4 = 4
+k4 = 2  # g(x) = (-1)^x -> alpha_bar = (1 - H_w4)/H_w4
+q4s = np.array([0, 1, -2, -1])
+w4 = 1.0 / (q4s**2 + 0.3**2)
+w4 = gam8 * w4 / np.sum(w4)
+H_w4 = np.sum(2.0 * w4 * np.roll(w4, -k4) / (w4 + np.roll(w4, -k4)))
+# Bound for ANY 2-electron state with uniform marginal density <n(x)> = 2/M4: F_Q <= 4 * 2 * (1 - H_w4)/H_w4
+F_bound_2e = 4.0 * 2.0 * (1.0 - H_w4) / H_w4
+# Build entangled 2-electron GHZ-like state in position basis: (|even,even> + |odd,odd>)/sqrt(2)
+psi2_r = np.zeros(M4 * M4, dtype=complex)
+for x1 in [0, 2]:
+    for x2 in [0, 2]:
+        psi2_r[x1 * M4 + x2] = 0.5 / np.sqrt(2.0)
+for x1 in [1, 3]:
+    for x2 in [1, 3]:
+        psi2_r[x1 * M4 + x2] = 0.5 / np.sqrt(2.0)
+assert abs(np.linalg.norm(psi2_r) - 1.0) < 1e-12
+g4 = np.cos(np.pi * np.arange(M4))
+
+
+def rho_rec_2e(th):
+    # Energy-resolved 1-electron Kraus: elastic (dim 4) + inelastic (dim 4) => dim_out = 8 per electron
+    # Wait: elastic & inelastic live in orthogonal blocks of size 4, so 2-electron rho is block-diagonal
+    # across (el,el), (el,in), (in,el), (in,in) -> compute QFI as sum of 4 blocks of size 16x16!
+    Uth = np.diag(np.exp(1j * th * g4))
+    K0 = np.sqrt(eta8) * Uth
+    Kqs = [np.sqrt(w4[q]) * np.diag(np.exp(-1j * 2 * np.pi * q * np.arange(M4) / M4)) @ Uth for q in range(M4)]
+    blocks = []
+    # Block (el, el)
+    v = np.kron(K0, K0) @ psi2_r
+    blocks.append(np.outer(v, v.conj()))
+    # Block (el, in)
+    b = np.zeros((16, 16), dtype=complex)
+    for Kq in Kqs:
+        v = np.kron(K0, Kq) @ psi2_r
+        b += np.outer(v, v.conj())
+    blocks.append(b)
+    # Block (in, el)
+    b = np.zeros((16, 16), dtype=complex)
+    for Kq in Kqs:
+        v = np.kron(Kq, K0) @ psi2_r
+        b += np.outer(v, v.conj())
+    blocks.append(b)
+    # Block (in, in)
+    b = np.zeros((16, 16), dtype=complex)
+    for Kq1 in Kqs:
+        for Kq2 in Kqs:
+            v = np.kron(Kq1, Kq2) @ psi2_r
+            b += np.outer(v, v.conj())
+    blocks.append(b)
+    return blocks
+
+
+b0 = rho_rec_2e(0.0)
+bp_b = rho_rec_2e(1e-6)
+bm_b = rho_rec_2e(-1e-6)
+F_2e_rec = sum(exact_sld_qfim(b0[i], [(bp_b[i] - bm_b[i]) / 2e-6])[0, 0] for i in range(4))
+assert F_2e_rec <= F_bound_2e + 1e-8
+print(f"Theorem 3 (2-electron entangled probe on M=4 ring): exact F_Q = {F_2e_rec:.4f} <= bound {F_bound_2e:.4f}  [PASS]")
+
+# --- Theorem 3b: Zero phase-amplitude QFI cross-term verification ---
+def qfi_phase_amp(eta0, c_phi, c_gam):
+    psi0 = np.array([np.sqrt(0.5), np.sqrt(0.5)], dtype=complex)
+    def rho(th):
+        gam = (1.0 - eta0) + c_gam * th
+        et = 1.0 - gam
+        ph = c_phi * th
+        v0 = np.array([psi0[0], np.sqrt(et) * np.exp(1j * ph) * psi0[1], 0.0], dtype=complex)
+        v1 = np.array([0.0, 0.0, np.sqrt(gam) * np.exp(1j * ph) * psi0[1]], dtype=complex)
+        return np.outer(v0, v0.conj()) + np.outer(v1, v1.conj())
+    eps = 1e-6
+    return exact_sld_qfim(rho(0.0), [(rho(eps) - rho(-eps)) / (2 * eps)])[0, 0]
+
+F_ph = qfi_phase_amp(0.9, 1.0, 0.0)
+F_am = qfi_phase_amp(0.9, 0.0, 1.0)
+F_bo = qfi_phase_amp(0.9, 1.0, 1.0)
+assert abs(F_bo - (F_ph + F_am)) < 1e-9
+print(f"Theorem 3b (phase-amplitude orthogonality): F(phase)={F_ph:.6f}, F(amp)={F_am:.6f}, "
+      f"F(both)={F_bo:.6f}, diff={abs(F_bo - F_ph - F_am):.2e}  [PASS]")
+
+
+# =============================================================================
+# 3. Physical Cryo-EM Inelastic Scattering Models (Ice & Protein ELF + Lenz)
+# =============================================================================
+print("\n" + "=" * 95)
+print("PART 3: CALIBRATED EXTENDED-DRUDE ELF & LENZ INELASTIC DECOHERENCE KERNEL")
+print("=" * 95)
+
+N_E_ICE = 10.0 * N_H2O
+N_E_PROT = sum(PROT_DENS[el] * CROMER_MANN[el][0] for el in ['H', 'C', 'N', 'O'])
+HW_P_ICE = np.sqrt(16.0 * np.pi * (RY_EV**2) * (A0_A**3) * N_E_ICE)
+HW_P_PROT = np.sqrt(16.0 * np.pi * (RY_EV**2) * (A0_A**3) * N_E_PROT)
+
+# Multi-oscillator Extended-Drude ELFs satisfying exact Bethe f-sum rule (sum f_j = 1):
+ICE_OSC = [
+    (0.06,  13.5,   5.0,   7.5),
+    (0.42,  21.4,  12.0,   7.5),
+    (0.22,  34.0,  22.0,   7.5),
+    (0.10,  75.0,  55.0,  12.6),
+    (0.20, 620.0, 350.0, 532.0),  # O K-shell (2/10 electrons)
+]
+PROT_OSC = [
+    (0.05,         14.0,   6.0,   7.0),
+    (0.38,         23.0,  14.0,   7.0),
+    (0.21,         37.0,  24.0,   7.0),
+    (0.097,        80.0,  60.0,  12.0),
+    (60.0 / 373.0, 340.0, 200.0, 285.0),  # C K-shell
+    (18.0 / 373.0, 470.0, 260.0, 400.0),  # N K-shell
+    (20.0 / 373.0, 620.0, 350.0, 532.0),  # O K-shell
+]
+assert abs(sum(x[0] for x in ICE_OSC) - 1.0) < 1e-12
+assert abs(sum(x[0] for x in PROT_OSC) - 1.0) < 1e-3
+
+
+def elf_drude(q_Ainv, w_eV, osc, hw_p):
+    recoil = HBAR2_OVER_2ME * (q_Ainv**2)
+    val = np.zeros_like(q_Ainv + w_eV, dtype=float)
+    for f_j, E0, G, Eth in osc:
+        Ej = E0 + recoil
+        mask = w_eV >= Eth
+        denom = (w_eV**2 - Ej**2) ** 2 + (G * w_eV) ** 2
+        val += np.where(mask, (f_j * hw_p**2) * (G * w_eV) / denom, 0.0)
+    return val
+
+
+W_GRID = np.geomspace(7.0, 5000.0, 140)
+DW_GRID = np.gradient(W_GRID)
+
+
+def compute_elf_kernel(E_keV: float, osc, hw_p: float, k_vals: np.ndarray, label: str):
+    bp = beam_params(E_keV)
+    prefac = 1.0 / (np.pi**2 * A0_A * bp['m0v2'])
+    q_rad = np.geomspace(1e-4, 40.0, 360)
+
+    mu_tot = 0.0
+    mu_core = 0.0
+    E_num = 0.0
+    for iw, w in enumerate(W_GRID):
+        qz = w / bp['hbar_v']
+        qt = np.sqrt(q_rad**2 + qz**2)
+        dens = prefac * elf_drude(qt, w, osc, hw_p) / (qt**2)
+        mw = np.trapezoid(2.0 * np.pi * q_rad * dens, q_rad) * DW_GRID[iw]
+        mu_tot += mw
+        E_num += w * mw
+        if w >= 285.0:
+            mu_core += mw
+    imfp_nm = (1.0 / mu_tot) / 10.0
+
+    # 2D harmonic-mean integration in polar coordinates (q, phi)
+    q_int = np.geomspace(1e-4, 30.0, 180)
+    phi_int = np.linspace(0.0, np.pi, 61)
+    Q, PHI = np.meshgrid(q_int, phi_int, indexing='ij')
+
+    def w_tot_fn(q_arr):
+        res = np.zeros_like(q_arr, dtype=float)
+        for iw, w in enumerate(W_GRID):
+            qz = w / bp['hbar_v']
+            qt = np.sqrt(q_arr**2 + qz**2)
+            res += prefac * elf_drude(qt, w, osc, hw_p) / (qt**2) * DW_GRID[iw]
+        return res
+
+    fH_er = np.zeros(len(k_vals))
+    fH_ei = np.zeros(len(k_vals))
+    wt1 = w_tot_fn(Q)
+    for ik, k in enumerate(k_vals):
+        if k == 0.0:
+            fH_er[ik] = fH_ei[ik] = 1.0
+            continue
+        Qp = np.sqrt(Q**2 + k**2 + 2.0 * Q * k * np.cos(PHI))
+        H_er = 0.0
+        for iw, w in enumerate(W_GRID):
+            qz = w / bp['hbar_v']
+            qt1 = np.sqrt(Q**2 + qz**2)
+            qt2 = np.sqrt(Qp**2 + qz**2)
+            w1 = prefac * elf_drude(qt1, w, osc, hw_p) / (qt1**2)
+            w2 = prefac * elf_drude(qt2, w, osc, hw_p) / (qt2**2)
+            hm = 2.0 * w1 * w2 / np.maximum(w1 + w2, 1e-300)
+            H_er += np.trapezoid(q_int * (2.0 * np.trapezoid(hm, phi_int, axis=1)), q_int) * DW_GRID[iw]
+        fH_er[ik] = H_er / mu_tot
+
+        wt2 = w_tot_fn(Qp)
+        hm_t = 2.0 * wt1 * wt2 / np.maximum(wt1 + wt2, 1e-300)
+        fH_ei[ik] = np.trapezoid(q_int * (2.0 * np.trapezoid(hm_t, phi_int, axis=1)), q_int) / mu_tot
+
+        # Verify concavity inequality: energy-resolved H_w <= energy-integrated H_w <= 1
+        assert 0.0 < fH_er[ik] <= fH_ei[ik] + 1e-6 <= 1.0 + 1e-6
+
+    print(f"[{label:12s} @ {E_keV:3.0f} keV] IMFP={imfp_nm:5.1f} nm, <dE>={E_num/mu_tot:4.1f} eV, "
+          f"core(>285eV)={100*mu_core/mu_tot:4.2f}%")
+    return imfp_nm, mu_tot, fH_er, fH_ei, w_tot_fn
+
+
+# Strictly increasing k-grid covering DC -> 1.0 A resolution
+K_GRID = np.array([
+    0.0, 0.1, 0.25, 0.5, 0.8, 1.2, 1.6,
+    2.0 * np.pi / 3.0,   # idx 7: d = 3.0 A
+    2.0 * np.pi / 2.5,   # idx 8: d = 2.5 A
+    2.0 * np.pi / 2.0,   # idx 9: d = 2.0 A
+    2.0 * np.pi / 1.5,   # idx 10: d = 1.5 A
+    2.0 * np.pi / 1.0,   # idx 11: d = 1.0 A
+])
+assert np.all(np.diff(K_GRID) > 0)
+IDX_D = {3.0: 7, 2.5: 8, 2.0: 9, 1.5: 10, 1.0: 11}
+
+imfp_i300, mu_i300, fH_er_i300, fH_ei_i300, w_i300 = compute_elf_kernel(300.0, ICE_OSC, HW_P_ICE, K_GRID, "Vitreous Ice")
+imfp_p300, mu_p300, fH_er_p300, fH_ei_p300, w_p300 = compute_elf_kernel(300.0, PROT_OSC, HW_P_PROT, K_GRID, "Protein")
+imfp_i100, mu_i100, fH_er_i100, fH_ei_i100, w_i100 = compute_elf_kernel(100.0, ICE_OSC, HW_P_ICE, K_GRID, "Vitreous Ice")
+imfp_p100, mu_p100, fH_er_p100, fH_ei_p100, w_p100 = compute_elf_kernel(100.0, PROT_OSC, HW_P_PROT, K_GRID, "Protein")
+
+# Independent cross-check: Lenz (1954) atomic incoherent scattering factor S(q) = Z[1 - (1 + q^2 a^2)^-2]
+qE_300 = 21.4 / bp300['hbar_v']
+a_lenz = 0.47  # A
+q_rad = np.geomspace(1e-4, 40.0, 400)
+w_lenz_fn = lambda q: (1.0 - 1.0 / (1.0 + (q * a_lenz) ** 2) ** 2) / (q**2 + qE_300**2) ** 2
+norm_lenz = np.trapezoid(2.0 * np.pi * q_rad * w_lenz_fn(q_rad), q_rad)
+q_int = np.geomspace(1e-4, 30.0, 180); phi_int = np.linspace(0.0, np.pi, 61)
+Q_m, PHI_m = np.meshgrid(q_int, phi_int, indexing='ij')
+wl1 = w_lenz_fn(Q_m) / norm_lenz
+
+print("\nHarmonic-mean decoherence fraction f_H(k) = H_w(k)/gamma at 300 keV:")
+print(f"  {'d(A)':>4} {'k(A^-1)':>7} | {'Ice E-res':>10} {'Prot E-res':>10} {'Ice E-int':>10} {'Lenz(1954)':>10} | {'Gain(Prot)':>10}")
+for d in [3.0, 2.5, 2.0, 1.5, 1.0]:
+    idx = IDX_D[d]
+    k = K_GRID[idx]
+    Qp = np.sqrt(Q_m**2 + k**2 + 2.0 * Q_m * k * np.cos(PHI_m))
+    wl2 = w_lenz_fn(Qp) / norm_lenz
+    hm_l = 2.0 * wl1 * wl2 / np.maximum(wl1 + wl2, 1e-300)
+    fH_lenz = np.trapezoid(q_int * (2.0 * np.trapezoid(hm_l, phi_int, axis=1)), q_int)
+    print(f"  {d:4.1f} {k:7.3f} | {fH_er_i300[idx]:10.4f} {fH_er_p300[idx]:10.4f} "
+          f"{fH_ei_i300[idx]:10.4f} {fH_lenz:10.4f} | {1.0/fH_er_p300[idx]:9.2f}x")
+
+
+# =============================================================================
+# 4. Constructive Recorded-Inelastic Multi-Pass Protocols (Exact 2D FFT Convolution)
+# =============================================================================
+print("\n" + "=" * 95)
+print("PART 4: CONSTRUCTIVE PASSIVE & MOMENTUM-HERALDED MULTI-PASS RECORDED-INELASTIC PROTOCOLS")
+print("=" * 95)
+# Benchmark specimen: 100 kDa protein (D_p = 6.17 nm) in 20 nm ice (Juffmann thin cryo-EM, Koppell IMFPs: 150 nm / 300 nm)
+TAU_20_NORMAL = D_PROT_NM / 150.0 + (20.0 - D_PROT_NM) / 300.0
+ETA_20_NORMAL = np.exp(-TAU_20_NORMAL)
+GAM_20_NORMAL = 1.0 - ETA_20_NORMAL
+FRAC_P_20 = (D_PROT_NM / 150.0) / TAU_20_NORMAL
+FRAC_I_20 = 1.0 - FRAC_P_20
+
+
+def build_2d_inelastic_pmf(frac_p, frac_i, w_p_fn, mu_p, w_i_fn, mu_i, Ngrid=256, qmax=12.0):
+    dq = 2.0 * qmax / Ngrid
+    q1d = (np.arange(Ngrid) - Ngrid // 2) * dq
+    QX, QY = np.meshgrid(q1d, q1d, indexing='ij')
+    QR = np.sqrt(QX**2 + QY**2)
+    w_comp = lambda q: frac_p * (w_p_fn(q) / mu_p) + frac_i * (w_i_fn(q) / mu_i)
+    p_in = w_comp(QR) * (dq**2)
+    r_cell = dq / np.sqrt(np.pi)
+    q_sub = np.geomspace(1e-5, r_cell, 200)
+    p_in[Ngrid // 2, Ngrid // 2] = np.trapezoid(2.0 * np.pi * q_sub * w_comp(q_sub), q_sub)
+    p_in /= np.sum(p_in)
+    return p_in, QR, dq
+
+
+p_in_20, QR_20, dq_20 = build_2d_inelastic_pmf(FRAC_P_20, FRAC_I_20, w_p300, mu_p300, w_i300, mu_i300)
+# Check exact Wildfeuer & Koppell multipliers for this normal-incidence optical depth
+M_kopp_20 = ETA_20_NORMAL / GAM_20_NORMAL
+ms_grid = np.arange(1, 300)
+M_wildf_20 = np.max((ms_grid**2) * (ETA_20_NORMAL**ms_grid) / (1.0 - ETA_20_NORMAL**ms_grid)) * GAM_20_NORMAL
+m_wildf_opt = int(ms_grid[np.argmax((ms_grid**2) * (ETA_20_NORMAL**ms_grid) / (1.0 - ETA_20_NORMAL**ms_grid))])
+print(f"Normal incidence (20 nm ice + 6.17 nm protein, 300 keV): tau={TAU_20_NORMAL:.4f}, "
+      f"eta={ETA_20_NORMAL:.4f}, 1-eta={GAM_20_NORMAL:.4f}")
+print(f"  Ideal ZPC M = {ETA_20_NORMAL:.3f} | Wildfeuer MP (m={m_wildf_opt}) M = {M_wildf_20:.2f} "
+      f"({M_wildf_20/M_kopp_20:.3f} of Koppell) | Koppell QL M = {M_kopp_20:.2f}")
+
+# Precompute passive FFT
+p1_pass = GAM_20_NORMAL * p_in_20
+p1_pass[128, 128] += ETA_20_NORMAL
+p1_pass_fft = np.fft.fft2(np.fft.ifftshift(p1_pass))
+
+print(f"\n  {'d(A)':>4} | {'Koppell':>7} | {'Pass-MP (m, gain)':>20} | {'Herald-MP (m, q_c, gain)':>28} | {'Rec-UB(Ei)':>10} | {'Rec-UB(Er)':>10} | {'UB/Kopp':>7}")
+herald_M_20 = {}
+passive_M_20 = {}
+for d in [3.0, 2.5, 2.0, 1.5]:
+    idx = IDX_D[d]
+    k = K_GRID[idx]
+    dk = int(round(k / dq_20))
+    # Composite conservative bound via weighted fH (valid upper bound since harmonic mean is concave!)
+    fH_er_c = FRAC_I_20 * fH_er_i300[idx] + FRAC_P_20 * fH_er_p300[idx]
+    fH_ei_c = FRAC_I_20 * fH_ei_i300[idx] + FRAC_P_20 * fH_ei_p300[idx]
+    M_ub_er = (1.0 - fH_er_c * GAM_20_NORMAL) / (fH_er_c * GAM_20_NORMAL)
+    M_ub_ei = (1.0 - fH_ei_c * GAM_20_NORMAL) / (fH_ei_c * GAM_20_NORMAL)
+
+    # Passive m-pass recorded inelastic
+    best_p, best_mp = 0.0, 1
+    for m in list(range(10, 100, 3)) + list(range(100, 260, 6)):
+        pm = np.maximum(np.real(np.fft.ifft2(p1_pass_fft**m)), 0.0)
+        pm /= np.sum(pm)
+        pm_s = np.roll(pm, -dk, axis=0)
+        H_pm = np.sum(2.0 * pm * pm_s / np.maximum(pm + pm_s, 1e-300))
+        Mv = m * (1.0 - H_pm)
+        if Mv > best_p:
+            best_p, best_mp = Mv, m
+    passive_M_20[d] = (best_p, best_mp)
+
+    # Momentum-heralded m-pass recorded inelastic (ejects electrons with |q_perp| > q_cut on any pass)
+    best_h, best_mh, best_qf = 0.0, 1, 0.7
+    for q_cut_frac in [0.40, 0.55, 0.70, 0.85]:
+        mask_k = QR_20 <= q_cut_frac * k
+        p_keep = np.where(mask_k, p_in_20, 0.0)
+        gam_ej = GAM_20_NORMAL * (1.0 - np.sum(p_keep))
+        s = 1.0 - gam_ej
+        p_cond = (GAM_20_NORMAL * p_keep) / s
+        p_cond[128, 128] += ETA_20_NORMAL / s
+        p_cond /= np.sum(p_cond)
+        pf = np.fft.fft2(np.fft.ifftshift(p_cond))
+        for m in list(range(20, 140, 4)) + list(range(140, 300, 10)):
+            pm = np.maximum(np.real(np.fft.ifft2(pf**m)), 0.0)
+            pm /= np.sum(pm)
+            pm_s = np.roll(pm, -dk, axis=0)
+            H_pm = np.sum(2.0 * pm * pm_s / np.maximum(pm + pm_s, 1e-300))
+            Mv = (m**2) * (s**m) * (1.0 - H_pm) * gam_ej / (1.0 - s**m)
+            if Mv > best_h:
+                best_h, best_mh, best_qf = Mv, m, q_cut_frac
+    herald_M_20[d] = (best_h, best_mh, best_qf)
+
+    assert best_p > M_kopp_20 and best_h > best_p
+    assert best_h < M_ub_ei < M_ub_er
+    print(f"  {d:4.1f} | {M_kopp_20:7.2f} | {best_p:6.2f} (m={best_mp:3d}, {best_p/M_kopp_20:4.2f}x) | "
+          f"{best_h:6.2f} (m={best_mh:3d}, {best_qf:.2f}k, {best_h/M_kopp_20:4.2f}x) | "
+          f"{M_ub_ei:10.2f} | {M_ub_er:10.2f} | {M_ub_er/M_kopp_20:6.2f}x")
+
+
+# =============================================================================
+# 5. Full 3D & 2D Atomic-Resolution Single-Copy Comparison Against All Benchmarks
+# =============================================================================
+print("\n" + "=" * 95)
+print("PART 5: SINGLE-COPY 3D ATOMIC-RESOLUTION BOUNDS (SNR_3D, FSC_1/2, 1-ATOM SNR, LOC QCRB, BITS)")
+print("=" * 95)
+
+
+def prot_scattering_density(E_keV: float, k: float, B_fac: float) -> float:
+    bp = beam_params(E_keV)
+    d_A = 2.0 * np.pi / k
+    dw_pow = np.exp(-B_fac / (2.0 * d_A**2))
+    return sum(PROT_DENS[el] * (bp['gamma'] * bp['lam_A'] * fe_mott_bethe(el, k)) ** 2
+               for el in ['H', 'C', 'N', 'O']) * dw_pow
+
+
+def evaluate_3d_scenario(label: str, E_keV: float, t_prot_nm: float, t_slab_nm: float,
+                         geometry: str, lam_p: float, lam_i: float):
+    """
+    geometry:
+      - 'flat_slab_iso': flat vitreous ice slab of thickness t_slab_nm tilted isotropically over hemisphere (t(theta)=t_slab/cos(theta))
+      - 'flat_slab_60':  flat slab single-axis tilt +-60 deg (note: misses 33% 3D wedge, optimistic upper bound!)
+      - 'sphere':        spherical vitrified droplet of diameter t_slab_nm (constant optical depth across tilt angles)
+      - 'bare':          zero-excess-ice bare protein of thickness t_prot_nm
+    """
+    fHi_arr = fH_er_i300 if E_keV == 300.0 else fH_er_i100
+    fHp_arr = fH_er_p300 if E_keV == 300.0 else fH_er_p100
+    fHi_ei_arr = fH_ei_i300 if E_keV == 300.0 else fH_ei_i100
+    fHp_ei_arr = fH_ei_p300 if E_keV == 300.0 else fH_ei_p100
+
+    # Tilt quadrature for angularly averaged multipliers
+    if geometry == 'flat_slab_iso':
+        u = np.linspace(1e-4, 1.0, 1000)  # u = cos(theta)
+        tau_u = t_prot_nm / lam_p + np.maximum(t_slab_nm / u - t_prot_nm, 0.0) / lam_i
+        w_ang = np.ones_like(u)  # uniform in u = cos(theta) = isotropic hemisphere
+        norm_fn = lambda arr: np.trapezoid(arr, u)
+    elif geometry == 'flat_slab_60':
+        th = np.linspace(0.0, np.radians(60.0), 500)
+        tau_u = t_prot_nm / lam_p + np.maximum(t_slab_nm / np.cos(th) - t_prot_nm, 0.0) / lam_i
+        norm_fn = lambda arr: np.trapezoid(arr, th) / np.radians(60.0)
+    elif geometry in ('sphere', 'bare'):
+        t_ice = 0.0 if geometry == 'bare' else max(t_slab_nm - t_prot_nm, 0.0)
+        tau_u = np.array([t_prot_nm / lam_p + t_ice / lam_i])
+        norm_fn = lambda arr: float(arr[0])
+    else:
+        raise ValueError(geometry)
+
+    eta_u = np.exp(-tau_u)
+    gam_u = 1.0 - eta_u
+    fp_u = (t_prot_nm / lam_p) / tau_u
+    fi_u = 1.0 - fp_u
+
+    # Direct inelastic-amplitude ceiling (Theorem 3b: delta-localized limit |F_in|=1, zero-delocalization upper bound!)
+    sigma_in_avg_A2 = 1.0 / (N_HEAVY * lam_p * 10.0)  # effective inelastic cross-section per heavy atom [A^2]
+
+    M_zpc = norm_fn(eta_u)
+    M_kopp = norm_fn(eta_u / gam_u)
+    # Wildfeuer uniform multi-pass optimal at each angle
+    ms = np.arange(1, 400)[:, None]
+    M_wf_u = np.max((ms**2) * (eta_u[None, :] ** ms) / np.maximum(1.0 - eta_u[None, :] ** ms, 1e-30), axis=0) * gam_u
+    M_wildf = norm_fn(M_wf_u)
+
+    print(f"\n--- {label} (tau_0={np.min(tau_u):.4f}, M_ZPC={M_zpc:.3f}, M_Wildf={M_wildf:.2f}, M_Kopp={M_kopp:.2f}) ---")
+    for B_fac in [0.0, 10.0]:
+        print(f"  [B = {B_fac:2.0f} A^2]: {'d(A)':>4} {'D_c':>5} {'M_Rec':>6} | {'ZPC':>8} | {'Wildf':>8} | {'Koppell':>8} | "
+              f"{'Amp(EELS)':>9} | {'Rec(Ei)':>8} | {'Rec(Er)':>8} | {'Tot-UB':>8} | {'FSC_UB':>6}")
+        for d in [3.0, 2.5, 2.0, 1.5]:
+            idx = IDX_D[d]
+            k = K_GRID[idx]
+            Dc = D_c_GG2015(d, E_keV)
+            S_dens = prot_scattering_density(E_keV, k, B_fac)
+            base = 2.0 * d * Dc * S_dens
+            H_er_u = (fp_u * fHp_arr[idx] + fi_u * fHi_arr[idx]) * gam_u
+            H_ei_u = (fp_u * fHp_ei_arr[idx] + fi_u * fHi_ei_arr[idx]) * gam_u
+            M_rec_er = norm_fn((1.0 - H_er_u) / H_er_u)
+            M_rec_ei = norm_fn((1.0 - H_ei_u) / H_ei_u)
+
+            snr_zpc = base * M_zpc
+            snr_wf = base * M_wildf
+            snr_kop = base * M_kopp
+            snr_ei = base * M_rec_ei
+            snr_er = base * M_rec_er
+            # Theorem 3b direct inelastic amplitude (conservative |F_in|=1 delta-localized upper bound!)
+            snr_amp = 0.25 * (2.0 * d * Dc * N_HEAVY * (sigma_in_avg_A2**2) * np.exp(-B_fac / (2.0 * d**2))) * M_kopp
+            snr_tot = snr_er + snr_amp
+            fsc_tot = snr_tot / (snr_tot + 2.0)
+            print(f"            {d:4.1f} {Dc:5.2f} {M_rec_er:6.2f} | {snr_zpc:8.4f} | {snr_wf:8.4f} | {snr_kop:8.4f} | "
+                  f"{snr_amp:9.5f} | {snr_ei:8.4f} | {snr_er:8.4f} | {snr_tot:8.4f} | {fsc_tot:6.3f}")
+
+
+evaluate_3d_scenario("30 nm flat ice slab + 10 nm protein (Koppell/Peet std, 300 keV, iso tilt)",
+                     300.0, 10.0, 30.0, 'flat_slab_iso', 150.0, 300.0)
+evaluate_3d_scenario("20 nm flat ice slab + 100 kDa protein (Juffmann thin, 300 keV, iso tilt)",
+                     300.0, D_PROT_NM, 20.0, 'flat_slab_iso', 150.0, 300.0)
+evaluate_3d_scenario("20 nm flat ice slab + 100 kDa protein (300 keV, +-60 deg tilt, ignores missing wedge)",
+                     300.0, D_PROT_NM, 20.0, 'flat_slab_60', 150.0, 300.0)
+evaluate_3d_scenario("20 nm spherical ice droplet + 100 kDa protein (300 keV, zero 1/cos penalty)",
+                     300.0, D_PROT_NM, 20.0, 'sphere', 150.0, 300.0)
+evaluate_3d_scenario("20 nm flat ice slab + 100 kDa protein (100 keV, Peet et al. 1.57x scaling, iso tilt)",
+                     100.0, D_PROT_NM, 20.0, 'flat_slab_iso', 150.0 / 1.57, 300.0 / 1.57)
+evaluate_3d_scenario("IDEALIZED ZERO-ICE: bare 100 kDa protein (D_p=6.17 nm, 300 keV)",
+                     300.0, D_PROT_NM, D_PROT_NM, 'bare', 150.0, 300.0)
+
+# =============================================================================
+# 6. Metric 2 & 3 (Single Carbon Atom 3D Presence & Localization) + Metric 4 (Bits/Heavy Atom)
+# =============================================================================
+print("\n" + "=" * 95)
+print("PART 6: SINGLE CARBON ATOM ORACLE BOUNDS (METRIC 2 & 3) & MUTUAL INFORMATION (METRIC 4)")
+print("=" * 95)
+
+# Metric 2 & 3 on 20 nm flat ice slab (iso tilt) & 30 nm flat ice slab (iso tilt) & bare 100 kDa protein (300 keV)
+k_fine = np.geomspace(1e-3, 10.0, 500)
+fHi_fine = np.interp(k_fine, K_GRID, fH_er_i300)
+fHp_fine = np.interp(k_fine, K_GRID, fH_er_p300)
+# Conservative power-law tail for k > K_GRID[-1] = 6.28 A^-1
+fHi_fine = np.where(k_fine <= K_GRID[-1], fHi_fine, fH_er_i300[-1] * (K_GRID[-1] / k_fine) ** 2)
+fHp_fine = np.where(k_fine <= K_GRID[-1], fHp_fine, fH_er_p300[-1] * (K_GRID[-1] / k_fine) ** 2)
+
+Dc_3A = D_c_GG2015(3.0, 300.0)
+for sc_name, t_p, t_sl, is_slab in [
+    ("30 nm flat ice slab (iso tilt)", 10.0, 30.0, True),
+    ("20 nm flat ice slab (iso tilt)", D_PROT_NM, 20.0, True),
+    ("Bare 100 kDa protein (zero ice)", D_PROT_NM, D_PROT_NM, False),
+]:
+    if is_slab:
+        u = np.linspace(1e-4, 1.0, 400)
+        tau_u = t_p / 150.0 + np.maximum(t_sl / u - t_p, 0.0) / 300.0
+        eta_u = np.exp(-tau_u); gam_u = 1.0 - eta_u
+        fp_u = (t_p / 150.0) / tau_u
+        Mz_k = np.full_like(k_fine, np.trapezoid(eta_u, u))
+        ms_s = np.arange(1, 400)[:, None]
+        Mwf_u = np.max((ms_s**2) * (eta_u[None, :] ** ms_s) / np.maximum(1.0 - eta_u[None, :] ** ms_s, 1e-30), axis=0) * gam_u
+        Mwf_k = np.full_like(k_fine, np.trapezoid(Mwf_u, u))
+        Mk_k = np.full_like(k_fine, np.trapezoid(eta_u / gam_u, u))
+        Hu_k = (fp_u[:, None] * fHp_fine[None, :] + (1.0 - fp_u[:, None]) * fHi_fine[None, :]) * gam_u[:, None]
+        Mr_k = np.trapezoid((1.0 - Hu_k) / Hu_k, u, axis=0)
+    else:
+        tau_b = t_p / 150.0
+        eb = np.exp(-tau_b); gb = 1.0 - eb
+        Mz_k = np.full_like(k_fine, eb)
+        ms_s = np.arange(1, 400)
+        Mwf_k = np.full_like(k_fine, np.max((ms_s**2) * (eb**ms_s) / (1.0 - eb**ms_s)) * gb)
+        Mk_k = np.full_like(k_fine, eb / gb)
+        Hb_k = fHp_fine * gb
+        Mr_k = (1.0 - Hb_k) / Hb_k
+
+    print(f"\n--- Single C atom (oracle other atoms), 300 keV, D_c={Dc_3A:.2f} e-/A^2: {sc_name} ---")
+    for B_fac, kmax_lab, kmax in [(0.0, "B=0, d>=2A", 2 * np.pi / 2.0), (10.0, "B=10, all k", 10.0)]:
+        mask = k_fine <= kmax
+        kk = k_fine[mask]
+        phiC = bp300['gamma'] * bp300['lam_A'] * fe_mott_bethe('C', kk) * np.exp(-B_fac * (kk / (4 * np.pi)) ** 2)
+        for p_lab, Mv in [("ZPC       ", Mz_k[mask]), ("Wildf MP  ", Mwf_k[mask]),
+                          ("Koppell QL", Mk_k[mask]), ("Rec-UB    ", Mr_k[mask])]:
+            snr2_p = 4.0 * Dc_3A * np.trapezoid((phiC**2) * Mv * kk / (2.0 * np.pi), kk)
+            Fq_x_3d = (2.0 / 3.0) * 4.0 * Dc_3A * np.trapezoid(0.5 * (kk**2) * (phiC**2) * Mv * kk / (2.0 * np.pi), kk)
+            sig_3d = np.sqrt(3.0 / Fq_x_3d)
+            print(f"  [{kmax_lab:11s}] {p_lab}: SNR_1atom = {np.sqrt(snr2_p):5.2f} (SNR^2={snr2_p:5.2f}) | "
+                  f"3D loc QCRB sig_x = {1/np.sqrt(Fq_x_3d):5.2f} A, sig_3D = {sig_3d:5.2f} A")
+
+# Metric 4: Mutual Information I_atom(d) [bits / heavy atom]
+print("\n--- Metric 4: Total 3D Structural Mutual Information Capacity I_atom(d) [bits/heavy atom] ---")
+for d_cut in [3.0, 2.0]:
+    k_mi = np.linspace(0.1, 2.0 * np.pi / d_cut, 300)
+    dk_mi = k_mi[1] - k_mi[0]
+    for sc_name, t_p, t_sl, is_slab, B_fac in [
+        ("30 nm flat slab (iso, B=10)", 10.0, 30.0, True, 10.0),
+        ("20 nm flat slab (iso, B=10)", D_PROT_NM, 20.0, True, 10.0),
+        ("20 nm flat slab (iso, B=0)",  D_PROT_NM, 20.0, True, 0.0),
+        ("Bare 100 kDa (zero ice, B=10)", D_PROT_NM, D_PROT_NM, False, 10.0),
+        ("Bare 100 kDa (zero ice, B=0)",  D_PROT_NM, D_PROT_NM, False, 0.0),
+    ]:
+        I_z = I_k = I_r = 0.0
+        for kk in k_mi:
+            dd = 2.0 * np.pi / kk
+            Dc = D_c_GG2015(dd, 300.0)
+            base = 2.0 * dd * Dc * prot_scattering_density(300.0, kk, B_fac)
+            fHi = np.interp(kk, K_GRID, fH_er_i300)
+            fHp = np.interp(kk, K_GRID, fH_er_p300)
+            if is_slab:
+                u = np.linspace(1e-3, 1.0, 200)
+                tau_u = t_p / 150.0 + np.maximum(t_sl / u - t_p, 0.0) / 300.0
+                eta_u = np.exp(-tau_u); gam_u = 1.0 - eta_u
+                fp_u = (t_p / 150.0) / tau_u
+                Hu = (fp_u * fHp + (1.0 - fp_u) * fHi) * gam_u
+                Mz = np.trapezoid(eta_u, u)
+                Mk = np.trapezoid(eta_u / gam_u, u)
+                Mr = np.trapezoid((1.0 - Hu) / Hu, u)
+            else:
+                tau_b = t_p / 150.0
+                eb = np.exp(-tau_b); gb = 1.0 - eb
+                Hb = fHp * gb
+                Mz = eb; Mk = eb / gb; Mr = (1.0 - Hb) / Hb
+            dof_atom = (kk**2 * dk_mi / (2.0 * np.pi**2)) / N_HEAVY
+            I_z += dof_atom * 0.5 * np.log2(1.0 + base * Mz)
+            I_k += dof_atom * 0.5 * np.log2(1.0 + base * Mk)
+            I_r += dof_atom * 0.5 * np.log2(1.0 + base * Mr)
+        print(f"  [d>={d_cut:.1f} A, {sc_name:30s}] ZPC={I_z:.3f}, Koppell={I_k:.3f}, Rec-UB={I_r:.3f} bits/heavy atom")
+
+
+# =============================================================================
+# 7. Exact Critical Optical-Depth Boundary tau_max(d, B) & Energy-Optimum Reversal
+# =============================================================================
+print("\n" + "=" * 95)
+print("PART 7: CRITICAL OPTICAL-DEPTH BOUNDARY tau_max(d, B) & 100 keV vs 300 keV REVERSAL")
+print("=" * 95)
+for targ_label, snr_t in [("FSC_1/2 = 0.143 (SNR_3D = 1/3)", 1.0 / 3.0), ("FSC_1/2 = 0.500 (SNR_3D = 2.0)", 2.0)]:
+    print(f"\nTarget: {targ_label} (300 keV, bare-protein f_H)")
+    print(f"  {'d(A)':>4} {'B':>4} | {'tau_max(Kopp)':>13} {'t_max_p(nm)':>11} | {'tau_max(Rec)':>12} {'t_max_p(nm)':>11}")
+    for d in [3.0, 2.5, 2.0, 1.5]:
+        idx = IDX_D[d]
+        k = K_GRID[idx]
+        Dc = D_c_GG2015(d, 300.0)
+        fHp = fH_er_p300[idx]
+        for B in [0.0, 10.0]:
+            base = 2.0 * d * Dc * prot_scattering_density(300.0, k, B)
+            gam_k = 1.0 / (1.0 + snr_t / base)
+            tau_k = -np.log(1.0 - gam_k)
+            gam_r = min(0.999, 1.0 / (fHp * (1.0 + snr_t / base)))
+            tau_r = -np.log(1.0 - gam_r)
+            print(f"  {d:4.1f} {B:4.0f} | {tau_k:13.5f} {tau_k*150:11.2f} | {tau_r:12.5f} {tau_r*150:11.2f}")
+
+# Energy-optimum reversal check (Peet, Henderson, Russo 2019 empirical 2.01 / 1.57 ratios!)
+r_el = ratio_100_300_C
+r_dmg = 1.57
+# In ZPC (thin limit): SNR_ZPC(100)/SNR_ZPC(300) = (r_el / r_dmg) * (eta_100 / eta_300)
+tau_20_100 = TAU_20_NORMAL * r_dmg
+zpc_ratio_100_300 = (r_el / r_dmg) * (np.exp(-tau_20_100) / np.exp(-TAU_20_NORMAL))
+# In Koppell QL: SNR_QL(100)/SNR_QL(300) = (r_el / r_dmg) * (eta_100/(1-eta_100)) / (eta_300/(1-eta_300))
+kop_ratio_100_300 = (r_el / r_dmg) * ((np.exp(-tau_20_100) / (1 - np.exp(-tau_20_100))) /
+                                      (np.exp(-TAU_20_NORMAL) / (1 - np.exp(-TAU_20_NORMAL))))
+# In Recorded-Inelastic QL (3.0 A):
+fH_c_300 = FRAC_I_20 * fH_er_i300[IDX_D[3.0]] + FRAC_P_20 * fH_er_p300[IDX_D[3.0]]
+fH_c_100 = FRAC_I_20 * fH_er_i100[IDX_D[3.0]] + FRAC_P_20 * fH_er_p100[IDX_D[3.0]]
+H300 = fH_c_300 * (1.0 - np.exp(-TAU_20_NORMAL))
+H100 = fH_c_100 * (1.0 - np.exp(-tau_20_100))
+rec_ratio_100_300 = (r_el / r_dmg) * (((1.0 - H100) / H100) / ((1.0 - H300) / H300))
+print(f"\nEnergy-optimum reversal (20 nm ice + 100 kDa protein, Peet et al. 100/300 ratios 2.01 / 1.57):")
+print(f"  Conventional ZPC:      SNR(100 keV) / SNR(300 keV) = {zpc_ratio_100_300:.3f} (+{(zpc_ratio_100_300-1)*100:.1f}% at 100 keV; Peet et al. ~+25%)")
+print(f"  Koppell QL:            SNR(100 keV) / SNR(300 keV) = {kop_ratio_100_300:.3f} ({(kop_ratio_100_300-1)*100:+.1f}% -> 300 keV WINS by {1/kop_ratio_100_300:.2f}x!)")
+print(f"  Recorded-Inelastic QL: SNR(100 keV) / SNR(300 keV) = {rec_ratio_100_300:.3f} ({(rec_ratio_100_300-1)*100:+.1f}% -> 300 keV WINS by {1/rec_ratio_100_300:.2f}x!)")
+assert zpc_ratio_100_300 > 1.15
+assert kop_ratio_100_300 < 0.85
+assert rec_ratio_100_300 < 0.80
+
+print(f"\nALL VERIFICATION CHECKS PASSED in {time.time() - t0_wall:.2f}s.")

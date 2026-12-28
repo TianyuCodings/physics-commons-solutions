@@ -1,0 +1,69 @@
+
+==============================================================================
+TEST 1 (Theorem 1): Staggered R^3 -> R^5 -> R^7 Lifted Axis PDEs (Dyonic KN)
+==============================================================================
+Point (rho=0.4, z=1.4), dyonic KN (Q=1.1, P=0.6, a=0.7):
+  R^3 PDE for U residual          : 9.275e-06
+  R^5 PDE for H=chi/rho^2 residual: 2.380e-06
+  R^5 PDE for K=psi/rho^2 residual: 1.500e-06
+  R^7 PDE for G=v/rho^4 residual  : 2.033e-05
+  Theta_rho = 2 rho^3 c residual  : 1.152e-08
+  Theta_z   = rho^4 d   residual  : 5.880e-07
+
+==============================================================================
+TEST 2 (Theorem 2): 3D Non-Axisymmetric Decoupling, Topological Bianchi & N=3 3D Virial
+==============================================================================
+2a. 3D Green's identity Delta G_ij residual             : 2.300e-07
+2b. Non-perturbative 3D Ernst-Einstein |R_ab - S_ab|    : 3.232e-09
+2c. Topological flux ||oint G^(1)[h] n dS||             : 4.638e-08
+2d. Non-extremal KN W2_tilde = -(a^2+sig^2)/(2Qr) err   : 1.226e-08
+2e. Scalene 3D N=3 zero-NUT pointwise cancellation err  : 1.101e-10
+    Max |F_i(surface integral) - F_i(exact)| (i=1,2,3)  : 6.473e-11
+    3D Virial sum(p_i . F_i): num=0.8871630675, exact=0.8871630673 (> 0)
+
+==============================================================================
+TEST 3 (Theorem 3): Collinear Variational Q_H, Div-Curl System, ddot_alpha & ADM Mass
+==============================================================================
+3a. Isolated KN Q_H = J^2/Q^3 error                     : 5.551e-17
+3b. div(H^-1 ddot_B) = sigma residual                   : 1.176e-08
+    curl(H^-1 ddot_B)_phi = tau_phi residual            : 5.442e-09
+3c. min(Delta_2D ddot_alpha + |grad|/rho - 4e4u|Th|^2)  : 7.467e-07 (>= 0)
+3d. Puncture flux of V at r=1e-4 (vanishes as O(r^2))   : 9.024e-08
+    ADM mass integral |(1/4pi) int sigma - J^2/Q^3|     : 0.000e+00
+
+==============================================================================
+TEST 4 (Theorem 4): Exact 3D N=2 8x8 Hessian, Algebraic Proofs & Tilted-Spin Torque
+==============================================================================
+4a. Exact polynomial proof of M_iso - M_3 > 0           : PASSED (12/12 terms > 0)
+    Exact polynomial proof of Schur(-d(M_3^-1)/dR) > 0  : PASSED (all 6 terms > 0)
+4b. Exact M_3 * M_3^-1 = I_3 max error (2000 pts)       : 5.468e-14
+    Exact Schur(-d(M_3^-1)/dR) relative error (2000 pts): 2.538e-12
+    Sweep min eig: M_3=1.525e-05, dM_3/dR=9.763e-07, M_iso-M_3=1.360e-05, M_ADM=9.991e-08
+4c. Cross-check vs Cabrera-Munguia (2110.04879, eps=1e-3):
+    |Omega_CM/eps - H_par J|=7.588e-07, |F_CM/eps^2 - mu|=1.955e-08, |dM_ADM - pred|=8.954e-08
+    Non-spinning dyon (J1=J2=0, P1=-P2=1) induced Omega : Omega_1=0.05405405, Omega_2=0.03378378 (> 0)
+4d. 3D tilted-spin + dyonic force & transverse torque (N=2):
+    F(delta=0.04R) = [ 0.009309 -0.000334  0.236056]
+    F(delta=0.02R) = [ 0.009929 -0.00056   0.234312]
+    F(Richardson)  = [ 0.010549 -0.000787  0.232567]
+    F(exact gradE) = [ 0.010621 -0.000817  0.232368]  (err = 2.140e-04)
+
+==============================================================================
+TEST 5 (Theorem 5): Exact Closed-Form Collinear N=3 6x6 Dyonic+Rotating Hessian
+==============================================================================
+5a. Telescoping Legendre proof U_{i;km}(p_k) max error  : 1.665e-16
+5b. N=3 collinear (z=[0.0, 1.5, 4.0], Q=[1.0, 1.7, 2.3]):
+    6x6 symmetry error |M_6^-1 - (M_6^-1)^T|            : 2.220e-15
+    Duality eigenvector error |(M_iso - M_6)(0,Q)|      : 2.204e-15
+    eigs(M_6)        = [0.0422451 0.0779951 0.1813393 0.289187  0.3856295 0.6673794]
+    eigs(dM_6/dL_2)  = [0.        0.0012481 0.0057038 0.0106354 0.0781239 0.1210152]
+    eigs(dM_6/dL_3)  = [0.        0.0055907 0.0082592 0.0167225 0.0208908 0.0329427]
+    eigs(M_iso - M_6)= [-0.         0.0367711  0.120093   0.3045511  0.5561105  0.647448 ]
+    eigs(M_6,ADM)    = [0.0188663 0.0277345 0.0628286 0.1299572 0.2334736 0.6348111]
+5c. Triple-merger limit (L~1e-4) max error              : 4.145e-05
+    Pairwise cluster limit (L_2=1e-3, L_3=3) max error  : 5.267e-04
+5d. 200 random N=3 sweep: max sym err=6.750e-14, min 2nd eig(dM/dL_j)=5.414e-05, min 2nd eig(M_iso-M)=8.958e-03
+
+==============================================================================
+ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 1.65s.
+==============================================================================

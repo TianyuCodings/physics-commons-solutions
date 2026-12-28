@@ -1,0 +1,85 @@
+====================================================================================================
+PC-006475 SELF-CONTAINED VERIFICATION (Pure Python + NumPy + SciPy, Zero External Reads)
+====================================================================================================
+
+[MODULE 1] Exact TNFW(tau=0.6) vs Hernquist Mapping, Impulse Kicks & Model II Prior Floor
+  Closed-form TNFW verified vs quad to <1e-12; tau=0.6: mu(c=25)=0.072, r_50/r_s=0.731
+  M_200=1e5: VLII Hern c_-2= 57.1 (rs= 34.4 pc) | Ch26 EvoCDM Hern c_-2= 73.2 +/-1sig=[49.1,109.2] (ratio vs VLII=1.28x, vs M17=1.46x)
+  M_200=1e6: VLII Hern c_-2= 38.3 (rs=110.5 pc) | Ch26 EvoCDM Hern c_-2= 62.5 +/-1sig=[41.9, 93.3] (ratio vs VLII=1.63x, vs M17=1.45x)
+  M_200=1e7: VLII Hern c_-2= 25.5 (rs=358.1 pc) | Ch26 EvoCDM Hern c_-2= 53.4 +/-1sig=[35.8, 79.7] (ratio vs VLII=2.10x, vs M17=1.44x)
+  2D Impulse Peak Kick (M=1e7, r_50=0.4 kpc, w=250 km/s): Hern=0.727, TNFW=0.588, VLII=0.363 km/s | TNFW/Hern=0.809x, TNFW/VLII=1.620x
+  Analytic 2D impulse variance fraction by decade [5-6, 6-7, 7-8, 8-9]: [0.29, 2.56, 18.56, 78.59] %
+  Prior-only M2 VLII Hernquist: 68% LL=[364, 110, 36], 95% LL=[67, 24, 12]
+  Prior-only M2 Ch26 EvoCDM   : 68% LL=[461, 176, 75], 95% LL=[85, 39, 26]
+
+[MODULE 2] Observational Data Audit (Nibauer+26 Fig. 10 & DESI DR2 545 Stars) [0.2s]
+  Nibauer+26 Fig. 10 verified: areas=1.0000, Bin 1 strict zero floor = 1.6045 km/s
+  DESI DR2 Bin 1 (|dphi2|<0.75, P_GD1>=0.75): 15.3/81 (18.9%) projected cocoon stars (100% velocity-blind Gaia 3D astrometry)
+  D2 ThinSky (sb=0.5)       : 2.83(-0.35/+0.38)[N=126], 4.85(-0.52/+0.59)[N=81], 3.65(-0.31/+0.34)[N=177]
+  D3 AstroVB (sb=0.5)       : 2.33(-0.43/+0.48)[N=113], 3.87(-0.58/+0.66)[N=108], 1.60(-0.30/+0.32)[N=161]
+  D3b AstroVB (sb=1.0)      : 2.15(-0.48/+0.51)[N=113], 3.76(-0.60/+0.68)[N=108], 1.31(-0.40/+0.38)[N=161]
+  D4 P_THIN>=0.75 (sb=0.5)  : 2.26(-0.31/+0.34)[N=117], 3.22(-0.49/+0.56)[N=62], 1.68(-0.27/+0.30)[N=145]
+  D4b P_THIN>=0.75 (sb=2.6) : 0.54(-0.40/+0.57)[N=117], 1.73(-0.99/+0.89)[N=62], 0.38(-0.28/+0.44)[N=145]
+
+[MODULE 3] Secular Cartesian Linearization Breakdown (Single-Orbit + Paired 8 Gyr NL vs CartLin) [0.3s]
+  Adjoint 4 Gyr exactness check (dt=1 Myr): rel_err = 3.15e-06
+  Kick 1.0 km/s at -4 Gyr: |dE/E|=0.0044, dphi1_NL=+24.4 deg, dv_NL=+2.56, dv_CL=+1.82 km/s, dp2_CL=+0.64 deg (slope=0.35 deg/(km/s))
+  Kick 2.0 km/s at -4 Gyr: |dE/E|=0.0088, dphi1_NL=+41.0 deg, dv_NL=+5.94, dv_CL=+3.50 km/s, dp2_CL=+1.82 deg (slope=0.52 deg/(km/s))
+  Kick 3.0 km/s at -4 Gyr: |dE/E|=0.0132, dphi1_NL=+53.2 deg, dv_NL=+8.74, dv_CL=+5.58 km/s, dp2_CL=+2.82 deg (slope=0.51 deg/(km/s))
+  Single 3e8 Msun impact at -3.88 Gyr: NL mid=(sv=0.76 km/s, sw=0.29 deg) | CartLin mid=(sv=1.79 km/s, sw=0.82 deg, infl=2.34x, off-seg chord-jumpers |dv|>10: 1)
+  Paired 8Gyr_CDM_fixed     (<N>= 81.5): NL sv=0.91/1.00/1.43 (sw95=0.55) | CartLin sv=0.89/0.94/1.85 (sw95=1.05, infl=1.30x, slope=0.57)
+  Paired 8Gyr_Ar03_SHR_LALL (<N>=198.5): NL sv=1.98/2.52/4.11 (sw95=2.32) | CartLin sv=2.71/3.75/5.82 (sw95=3.22, infl=1.42x, slope=0.55)
+
+[MODULE 4] Direct 6D NL Mass-Decade Heating Decomposition (8 Gyr, 2e4 Msun, B=30/decade) [25.9s]
+  A_r=1.0: mid_sv q95 [5-6,6-7,7-8,8-9]=[0.831, 0.85, 0.927, 1.155] (base=0.819) | var_frac% = [2.2, 7.15, 29.35, 61.3] (M>=1e7: 90.7%)
+  A_r=0.1: mid_sv q95 [5-6,6-7,7-8,8-9]=[0.838, 0.902, 1.592, 2.333] (base=0.819) | var_frac% = [0.54, 4.0, 25.02, 70.44] (M>=1e7: 95.5%)
+
+[MODULE 5] Direct 6D NL Evolved-CDM, Growing MW (8-12 Gyr), Rare Encounters & 10-12 Gyr BFs [43.1s]
+  S_8Gyr_2e4_VLII_CDM        (<N>= 81.5): sv_all=0.94/0.99/1.37 | sv_thin(|dp2|<.75)=0.92/0.97/1.25 | sw=0.35/0.58 | f(sw<.75)=0.97
+  S_8Gyr_2e4_VLII_Ar0.3      (<N>= 81.5): sv_all=1.00/1.15/2.03 | sv_thin(|dp2|<.75)=0.99/1.02/1.38 | sw=0.41/0.72 | f(sw<.75)=0.95
+  S_8Gyr_2e4_VLII_Ar0.1      (<N>= 81.5): sv_all=1.12/1.34/2.14 | sv_thin(|dp2|<.75)=1.01/1.08/1.82 | sw=0.43/0.98 | f(sw<.75)=0.88
+  E_8Gyr_2e4_TNFW_EvoCDM     (<N>=116.6): sv_all=1.16/1.29/2.15 | sv_thin(|dp2|<.75)=1.04/1.18/1.93 | sw=0.50/1.06 | f(sw<.75)=0.80
+  E_8Gyr_2e4_LMC_Triax_Evo   (<N>=116.6): sv_all=1.25/1.61/2.42 | sv_thin(|dp2|<.75)=1.08/1.25/1.73 | sw=0.51/0.82 | f(sw<.75)=0.93
+  Close encounter rate (b<=1.5 r_50, M in [1e8,1e9]) 8Gyr EvoCDM: <N>=1.185, P(>=1)=0.694
+  Close encounter rate (b<=1.5 r_50, M in [1e8,1e9]) 12Gyr EvoCDM: <N>=2.275, P(>=1)=0.897
+  E_10Gyr_Grow_EvoCDM     (<N>=166.6): sv_all=1.34/1.69/4.67 | sv_thin(|dp2|<.75)=1.13/1.22/1.86 | sw=0.60/1.80 | f(sw<.75)=0.62
+  E_12Gyr_Grow_EvoCDM     (<N>=223.8): sv_all=1.45/1.67/2.64 | sv_thin(|dp2|<.75)=1.15/1.21/2.12 | sw=0.61/1.07 | f(sw<.75)=0.62
+  E_10-12Gyr_Combined (N=90): sv_all=1.43/1.68/3.67 | sv_thin(|dp2|<.75)=1.14/1.22/2.10 | sw=0.60/1.41 | f(sw<.75)=0.62
+  Rare old 3e8 Msun (EvoCDM TNFW -1sig ): max_bin_sv=1.14/1.58/2.79 km/s, sw=0.44/1.01 deg
+  Rare old 3e8 Msun (SIDM Hern Ar=0.1  ): max_bin_sv=1.11/1.25/2.92 km/s, sw=0.42/1.26 deg
+  Direct 6D NL 10-12 Gyr Growing-MW EvoCDM Bayes Factors (90 trials per A_r_evo, ZERO linearization):
+    D1_Nib26_Fig10        : L(0.15/0.30/1.00/1.50)=0.0005/0.0004/0.0003/0.0003 | BF(0.3/1.0)=1.15, BF(0.15/1.0)=1.55
+    D3_DESI_AstroVB_sb05  : L(0.15/0.30/1.00/1.50)=0.0026/0.0016/0.0013/0.0014 | BF(0.3/1.0)=1.24, BF(0.15/1.0)=1.97
+    D3b_DESI_AstroVB_sb10 : L(0.15/0.30/1.00/1.50)=0.0034/0.0029/0.0031/0.0018 | BF(0.3/1.0)=0.94, BF(0.15/1.0)=1.11
+    D4_DESI_Pthin75_sb05  : L(0.15/0.30/1.00/1.50)=0.0030/0.0071/0.0036/0.0026 | BF(0.3/1.0)=1.99, BF(0.15/1.0)=0.83
+    D4b_DESI_Pthin75_sb26 : L(0.15/0.30/1.00/1.50)=0.0063/0.0075/0.0083/0.0111 | BF(0.3/1.0)=0.90, BF(0.15/1.0)=0.76
+
+[MODULE 6] Pure-NumPy/SciPy-Sparse Bayesian Refits (Static Control + #10566 Audit + Evolved CDM) [144.6s]
+  [#10566 Diagnosis: P20 + SplitNorm] BF1=0.92, M2 68% LL=[372, 112, 37] (near prior [364, 110, 36]!)
+
+  --- M0: STATIC VLII (3.5-8 Gyr, Hernquist, VLII prior) ---
+  Dataset                | M1@CDM 50(16-84)<95   | M1<95 | BF1    | M2 68% LL [5,6,7]  | M2 95% LL [5,6,7]  | M2-Free BF [5-6,6-7,7-8,8-9]
+  D1_Nib26_Fig10         | 0.23 (0.12-0.56)<0.88 | <0.95 |   4.45 | [589, 288, 123]    | [169, 80, 36]      | [1.04, 0.97, 1.26, 2.68]    
+  D2_DESI_ThinSky_sb05   | 0.23 (0.12-0.23)<0.23 | <0.52 | 628472532711.69 | [589, 401, 176]    | [200, 135, 91]     | [0.97, 0.4, 7.07, 184.74]   
+  D3_DESI_AstroVB_sb05   | 0.25 (0.14-0.48)<0.87 | <0.82 |   5.78 | [589, 332, 137]    | [193, 95, 43]      | [0.93, 1.11, 1.1, 3.84]     
+  D3b_DESI_AstroVB_sb10  | 0.26 (0.14-0.48)<0.87 | <1.00 |   5.34 | [589, 315, 130]    | [181, 83, 34]      | [1.04, 1.11, 1.09, 2.88]    
+  D4_DESI_Pthin75_sb05   | 0.27 (0.15-0.50)<0.69 | <0.68 |  56.57 | [589, 397, 173]    | [240, 130, 68]     | [1.03, 0.97, 1.45, 3.52]    
+  D4b_DESI_Pthin75_sb26  | 0.60 (0.20-1.35)<1.79 | <1.76 |   0.63 | [316, 92, 30]      | [62, 22, 12]       | [0.98, 0.98, 0.89, 0.88]    
+
+  --- M1: EVOLVED CDM (3.5-8 Gyr, TNFW + scatter + gamma=0.259 + disk 0.70 + 40% host, EvoCDM prior) ---
+  Dataset                | M1@CDM 50(16-84)<95   | M1<95 | BF1    | M2 68% LL [5,6,7]  | M2 95% LL [5,6,7]  | M2-Free BF [5-6,6-7,7-8,8-9]
+  D1_Nib26_Fig10         | 0.33 (0.13-0.85)<1.42 | <1.44 |   1.53 | [746, 377, 177]    | [137, 69, 36]      | [0.96, 0.96, 1.44, 1.43]    
+  D2_DESI_ThinSky_sb05   | 0.19 (0.10-0.46)<0.59 | <1.37 | 136410.94 | [746, 479, 249]    | [198, 81, 50]      | [1.25, 0.99, 0.94, 4.6]     
+  D3_DESI_AstroVB_sb05   | 0.29 (0.13-0.58)<0.92 | <1.08 |   3.54 | [746, 438, 214]    | [185, 99, 54]      | [0.89, 0.98, 1.58, 1.52]    
+  D3b_DESI_AstroVB_sb10  | 0.29 (0.14-0.65)<1.04 | <1.13 |   2.93 | [746, 415, 195]    | [164, 86, 49]      | [0.9, 0.99, 1.47, 1.25]     
+  D4_DESI_Pthin75_sb05   | 0.30 (0.13-0.65)<0.96 | <1.12 |   3.37 | [746, 423, 200]    | [167, 77, 47]      | [0.99, 0.93, 1.68, 1.26]    
+  D4b_DESI_Pthin75_sb26  | 0.55 (0.17-1.42)<1.77 | <1.75 |   0.79 | [411, 152, 65]     | [80, 37, 26]       | [0.99, 0.97, 0.92, 0.96]    
+
+  --- M1-EvoHern-SamePrior: EVOLVED RATES+SCATTER (Hernquist on IDENTICAL VLII physical prior) ---
+  Dataset                | M1@CDM 50(16-84)<95   | M1<95 | BF1    | M2 68% LL [5,6,7]  | M2 95% LL [5,6,7]  | M2-Free BF [5-6,6-7,7-8,8-9]
+  D1_Nib26_Fig10         | 0.25 (0.12-0.61)<1.15 | <1.10 |   3.09 | [589, 283, 113]    | [124, 46, 20]      | [0.97, 1.08, 1.59, 2.1]     
+  D3_DESI_AstroVB_sb05   | 0.25 (0.12-0.76)<1.17 | <1.17 |   1.70 | [589, 364, 149]    | [146, 58, 28]      | [0.79, 1.42, 1.88, 2.27]    
+  D3b_DESI_AstroVB_sb10  | 0.22 (0.12-0.59)<1.17 | <1.15 |   2.86 | [589, 336, 142]    | [147, 61, 27]      | [0.87, 1.18, 1.95, 2.35]    
+  D4_DESI_Pthin75_sb05   | 0.22 (0.13-0.76)<1.09 | <1.06 |   2.05 | [589, 360, 149]    | [163, 61, 30]      | [0.86, 1.18, 1.89, 1.87]    
+
+ALL ASSERTIONS PASSED SUCCESSFULLY in 225.8s!

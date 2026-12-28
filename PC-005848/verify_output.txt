@@ -1,0 +1,76 @@
+
+============================================================================
+CHECK: 1. Indicial roots (Hintz Lemma 6.6), non-resonance, and P-basis identities
+============================================================================
+  Max P-basis matrix error           = 3.553e-15
+  Max indicial determinant residual  = 1.279e-12
+  Max scri^+ cancellation error      = 5.684e-14
+  Max hypergeometric ODE residual    = 2.220e-16
+  Strict ordering 2 < lam_{s2,2} < lam_{s1,2} < 3 < lam_{s3,3} < lam_{s2,3} < 3.25 verified.
+  PASS
+
+============================================================================
+CHECK: 2. Singular-perturbation connection asymptotics (gamma -> 0+) & full parameter box scan
+============================================================================
+  [A] Asymptotic verification at gamma = 0.01 (uniform in e in (0, 1)):
+   l    e |    C1_hat     asymp |     C2_hat     asymp | e^2 g^2 C3_hat      asymp    ratio
+   2  0.2 |  +2.44879  +2.40000 |   -8.20423  -8.00000 |      -2.953535  -2.880000  1.02553
+   2  0.5 |  +2.44879  +2.40000 |   -8.20417  -8.00000 |      -2.461299  -2.400000  1.02554
+   2  0.8 |  +2.44879  +2.40000 |   -8.20412  -8.00000 |      -1.969073  -1.920000  1.02556
+   3  0.2 |  +2.94538  +2.85714 |  -20.68954 -20.00000 |      -9.576293  -9.257143  1.03448
+   3  0.5 |  +2.94538  +2.85714 |  -20.68944 -20.00000 |      -7.980304  -7.714286  1.03448
+   3  0.8 |  +2.94538  +2.85714 |  -20.68934 -20.00000 |      -6.384295  -6.171429  1.03449
+   4  0.2 |  +3.46074  +3.33333 |  -37.47732 -36.00000 |     -19.988139 -19.200000  1.04105
+   4  0.5 |  +3.46074  +3.33333 |  -37.47718 -36.00000 |     -16.656675 -16.000000  1.04104
+   4  0.8 |  +3.46074  +3.33333 |  -37.47704 -36.00000 |     -13.325434 -12.800000  1.04105
+
+  [B] O(gamma) convergence rate of C1_hat, C2_hat, e^2*gamma^2*C3_hat (e = 0.5):
+    l=2: halving ratios (g=0.02 -> 0.01) = (2.0027, 1.9969, 1.9986)  [expected 2.0000]
+    l=3: halving ratios (g=0.02 -> 0.01) = (2.0038, 1.9975, 1.9982)  [expected 2.0000]
+
+  [C] Admissible box scan (gamma, e) in [0.02, 0.45] x [0.05, 0.95] (7x7 = 49 points):
+    l=2: min(C1_hat) = +2.4977, max(C2_hat) = -8.4074 (< 0), max(C3_hat) = -24.4766 (< 0), min|det M_inf| = 2.0657e+00
+    l=3: min(C1_hat) = +3.0339, max(C2_hat) = -21.3766 (< 0), max(C3_hat) = -102.6155 (< 0), min|det M_inf| = 6.1585e+00
+  PASS
+
+============================================================================
+CHECK: 3. Nonlinear Bondi-Sachs vacuum equations, Christodoulou memory law, and low-z0 invariance
+============================================================================
+  r=    50: r^4*Ric_rr=-8.28e-09, r^2*Ric_rth=-1.74e-09, r^3*R_ruru=-2.880000 (-2M=-2.880000), Ric_uu_err=6.80e-03, low-z0 diff=1.07e-01
+  r=   200: r^4*Ric_rr=+4.67e-06, r^2*Ric_rth=+7.28e-10, r^3*R_ruru=-2.880000 (-2M=-2.880000), Ric_uu_err=1.78e-03, low-z0 diff=6.60e-02
+  r=   800: r^4*Ric_rr=-1.43e-04, r^2*Ric_rth=-3.38e-08, r^3*R_ruru=-2.880000 (-2M=-2.880000), Ric_uu_err=3.34e-04, low-z0 diff=4.17e-02
+  Spherical identity div div(delta_0^* d S) = ((l-1)l(l+1)(l+2)/2) S verified to <1e-12 for l=2,3,4.
+  Boosted-Kerr Bondi 4-momentum integrals (cosh(chi), -sinh(chi)) verified to <1e-13.
+  PASS
+
+============================================================================
+CHECK: 4. Explicit compactly supported outgoing TT wave packet (zero l=1 kick, nonzero l=2,3 memory)
+============================================================================
+  3+1D TT wave packet check at (t,x)=(0.3, 1.1, 0.9, 1.05):
+    |tr(h)|/||h||       = 1.205e-16  (and h_0mu == 0 => E^Ups G h == 0 identically)
+    ||div h||/||h||     = 1.095e-11
+    ||Box h||/||dt^2 h||= 4.226e-10
+  Spherical harmonic projections of |N_clean|^2:
+    l=1 recoil (x, y, z)         = (+1.16e-16, -1.34e-16, +0.00e+00)  [IDENTICALLY ZERO]
+    l=2 (3z^2-1) normalized proj = -5.4354202939  vs -(48/7)sqrt(pi/5)  = -5.4354202939 (err=1.78e-15)
+    l=3 x(x^2-3y^2) norm. proj   = -5.6493001369  vs -(8/21)sqrt(70*pi) = -5.6493001369 (err=8.88e-16)
+  PASS
+
+============================================================================
+CHECK: 5. Direct 1+1D time-domain PDE evolution of Hintz's bar_Box^Ups_{bar E^Ups} omega = 0 (l = 2, 3)
+============================================================================
+  l=2 (gamma=0.4, e=0.8): exact roots = (1.000000, 2.047559, 3.052786)
+    ODE C_raw   = [+3.139177, -7.014227, -10.108274]
+    PDE C_fit   = [+3.139156, -7.013864, -10.111465]
+    Rel errors  = (6.46e-06, 5.17e-05, 3.16e-04)
+    Extracted irrational exponent lam_2,2 = 2.047587 vs exact 2.047559 (err=2.80e-05)
+  l=3 (gamma=0.4, e=0.8): exact roots = (2.000000, 3.034858, 4.037528)
+    ODE C_raw   = [+3.148118, -13.339731, -23.285503]
+    PDE C_fit   = [+3.147801, -13.373082, -23.325423]
+    Rel errors  = (1.01e-04, 2.50e-03, 1.71e-03)
+    Extracted irrational exponent lam_3,3 = 3.031722 vs exact 3.034858 (err=3.14e-03)
+  PASS
+
+============================================================================
+ALL 5 VERIFICATION SUITES PASSED (runtime: 12.26 s)
+============================================================================

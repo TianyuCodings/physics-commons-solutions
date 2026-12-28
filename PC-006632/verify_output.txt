@@ -1,0 +1,163 @@
+PC-006632 SELF-CONTAINED VERIFICATION SUITE
+
+==============================================================================
+MODULE 1: PUBLISHED BASELINE VALIDATIONS
+==============================================================================
+  [1A] Zhao 2012 / Manjavacas 2010 graphite (a=5nm, d=30nm, 300K, sigma_0=2.1e14 s^-1):
+       Numerical:  tau_surface = 23.73 s, tau_vacuum = 4.96 days
+       Analytical: tau_surface = 23.22 s, tau_vacuum = 4.69 days
+  [1A] Universal T=0 Drude peak: J_max = 2.60888 * sigma_0 at Omega/sigma_0 = 24.7698
+       Fixed-Omega optimum over sigma_0: J/r = 0.16150 at Omega/sigma_0 = 11.3243 (4*pi*sig_G/Om = 1.1097)
+  [1B] Ahn et al. 2020 (75nm SiO2 sphere, 1GHz, 1000K, axis PAR):
+       d=200nm: |M_QS|=1.745e-27 Nm, |M_ret|=1.821e-27 Nm (ret/QS=1.043)
+       d=430nm: |M_QS|=1.756e-28 Nm, |M_ret|=2.062e-28 Nm (ret/QS=1.174)
+       1e-9 Torr air drag M_air=2.717e-28 Nm -> crossover T: 319 K (200nm, pub ~350K), 594 K (300nm, pub ~590K)
+  [1C] Ju et al. 2023 standing wave (d=430nm, f_z=250kHz): k_z = 1.698e-05 N/m
+  [1D] Xu-Jacob-Li 2021 / 2403.06051 Lorentz-BST (a=75nm, d=200nm, f=3.65GHz):
+       f_T=0.907 GHz, f_p=1.694 GHz, f_s=1.842 GHz, d_0/a=3.22
+       Naive MS: M(T=0)=-4.278e-27 Nm, M(300K)=-2.939e-23 Nm
+       Causality/stability audit at f=3.65GHz > f_T=0.907GHz: max Im(w_pole) = +4.207e+08 rad/s > 0 (UNSTABLE!)
+  [1E] Khosravi et al. 2024 YIG/Al (a=200nm, d=500nm, 1GHz, DH=45Oe; SCIB NL/Loc=0.9997):
+       |M(300K)|=1.376e-24 Nm, |M(0K)|=8.134e-31 Nm (ratio 300K/0K = 1.69e+06)
+       Showstoppers: P_abs(500mW)=70.5-7053 nW vs P_BB(560K)=2.57 nW;
+                     Chree stress=3.36 GPa; F_mag(YIG slab)=6.76 pN (|dF/dd|=5.41e-05 > k_z);
+                     Eddy drag M_eddy=8.56e-20*sin^2(th) Nm (swamps 300K signal for th > 4.01 mrad)
+  [1F] Garcia de Abajo & Manjavacas 2026 lossless diamond (100x76nm, 6GHz, free space):
+       M(300K)=-2.000e-33 Nm (pub ~-2e-33 Nm), M(0K)=-9.760e-55 Nm
+
+==============================================================================
+MODULE 2: CORIOLIS-ANISOTROPY THEOREM, PHASE INVERSION & SECOND LAW AUDIT
+==============================================================================
+  [2A] Exact O(Omega) Coriolis derivative identity -(V/8pi)(fx-fy)^2 chi'(w):
+       Max relative error vs numerical finite difference = 6.54e-10
+  [2B] Single-Lorentz phase-inversion audit (SiC-like asp=4.0, T1=1000K, T0=300K, d=200nm):
+       hbar*wx=106.47, wy=117.04, ws=117.41 meV -> gam_c(ws) = 3.99 meV
+       gam= 0.59 meV: M_Born_Cor(1000,300) = -5.743e-26 Nm
+       gam= 2.00 meV: M_Born_Cor(1000,300) = +5.562e-27 Nm
+       gam= 5.00 meV: M_Born_Cor(1000,300) = +1.386e-27 Nm
+       gam=10.00 meV: M_Born_Cor(1000,300) = -7.007e-28 Nm
+  [2C] Exact 2x2 Floquet-MS symmetry, First Law, Second Law & Isothermal Heat Pumping (d=200nm):
+       SiC  asp=4 ( 300, 300): M=-5.882e-29 Nm, Q_sub=+1.65e-17 W, min(dS)=+1.1e-40, 1stLaw=4.9e-43
+       SiC  asp=4 (1000, 300): M=-1.756e-26 Nm, Q_sub=+1.37e-09 W, min(dS)=+8.9e-31, 1stLaw=9.4e-38
+       SiC  asp=4 ( 300,1000): M=+1.676e-26 Nm, Q_sub=-1.37e-09 W, min(dS)=+8.9e-31, 1stLaw=1.4e-37 [ENGINE eta=7.69e-08 < eta_C=0.70]
+       SiO2 asp=4 ( 300, 300): M=-1.433e-28 Nm, Q_sub=-5.78e-18 W, min(dS)=+1.5e-46, 1stLaw=1.7e-43
+       SiO2 asp=4 (1000, 300): M=+4.092e-27 Nm, Q_sub=+1.90e-09 W, min(dS)=+4.8e-36, 1stLaw=1.2e-38 [ENGINE eta=1.36e-08 < eta_C=0.70]
+       SiO2 asp=4 ( 300,1000): M=-5.241e-27 Nm, Q_sub=-1.90e-09 W, min(dS)=+4.8e-36, 1stLaw=1.8e-38
+
+==============================================================================
+MODULE 3: FULL RETARDED WEYL-FRESNEL + EXACT 2x2 MS (SiC & AMORPHOUS SiO2)
+==============================================================================
+  [3A] SiC/SiC (a_eq=75nm, f=1GHz, axis PERP, Full Retarded + Exact 2x2 MS):
+       Sphere Coriolis suppression (QS Born, d=200nm): NaiveHot=-1.767e-26 vs CorHot=-2.445e-28 (ratio=72.3x);
+       Sphere Cold(300,1000): Naive=+1.734e-26 (spurious +!) vs Cor=-9.306e-29 (strictly -!)
+       d=200nm asp=1.0: Eq300=-2.485e-29 | Hot(1000,300)=-2.450e-28 (ret/qs=1.155) | Cold(300,1000)=-8.924e-29 Nm
+       d=200nm asp=3.0: Eq300=-5.475e-29 | Hot(1000,300)=-1.778e-26 (ret/qs=0.980) | Cold(300,1000)=+1.703e-26 Nm
+       d=200nm asp=4.0: Eq300=-6.387e-29 | Hot(1000,300)=-1.531e-26 (ret/qs=0.872) | Cold(300,1000)=+1.444e-26 Nm
+       d=266nm asp=1.0: Eq300=-1.272e-29 | Hot(1000,300)=-1.289e-28 (ret/qs=1.321) | Cold(300,1000)=-4.207e-29 Nm
+       d=266nm asp=3.0: Eq300=-2.752e-29 | Hot(1000,300)=-1.309e-26 (ret/qs=0.959) | Cold(300,1000)=+1.272e-26 Nm
+       d=266nm asp=4.0: Eq300=-3.212e-29 | Hot(1000,300)=-1.121e-26 (ret/qs=0.794) | Cold(300,1000)=+1.077e-26 Nm
+       SiC softening check (d=266nm, asp=3.0, T1=500K, shift=+0.0%, gam x1.0): M=-2.377e-27 Nm
+       SiC softening check (d=266nm, asp=3.0, T1=500K, shift=-0.3%, gam x1.3): M=-1.469e-27 Nm
+       SiC softening check (d=266nm, asp=3.0, T1=1000K, shift=-1.0%, gam x2.5): M=-1.894e-27 Nm
+       d=300nm asp=1.0: Eq300=-9.629e-30 | Hot(1000,300)=-9.884e-29 (ret/qs=1.426) | Cold(300,1000)=-3.051e-29 Nm
+       d=300nm asp=3.0: Eq300=-2.032e-29 | Hot(1000,300)=-1.025e-26 (ret/qs=0.939) | Cold(300,1000)=+9.971e-27 Nm
+       d=300nm asp=4.0: Eq300=-2.360e-29 | Hot(1000,300)=-8.422e-27 (ret/qs=0.732) | Cold(300,1000)=+8.101e-27 Nm
+       d=430nm asp=1.0: Eq300=-4.463e-30 | Hot(1000,300)=-4.826e-29 (ret/qs=1.992) | Cold(300,1000)=-1.152e-29 Nm
+       d=430nm asp=3.0: Eq300=-8.229e-30 | Hot(1000,300)=-3.647e-27 (ret/qs=0.790) | Cold(300,1000)=+3.536e-27 Nm
+       d=430nm asp=4.0: Eq300=-9.194e-30 | Hot(1000,300)=-2.422e-27 (ret/qs=0.481) | Cold(300,1000)=+2.298e-27 Nm
+
+  [3B] Amorphous SiO2/SiO2 (Kitamura 8-Gaussian, a_eq=75nm, f=1GHz, axis PERP, Full Retarded + Exact 2x2 MS):
+       d=200nm asp=1.0: Eq300=-1.543e-28 | Hot(1000,300)=-1.175e-27 | Cold(300,1000)=-1.553e-28 Nm
+       d=200nm asp=1.5: Eq300=-1.542e-28 | Hot(1000,300)=-2.271e-29 | Cold(300,1000)=-1.276e-27 Nm
+       d=200nm asp=2.0: Eq300=-1.509e-28 | Hot(1000,300)=+1.678e-27 | Cold(300,1000)=-2.929e-27 Nm
+       d=200nm asp=3.0: Eq300=-1.473e-28 | Hot(1000,300)=+3.515e-27 | Cold(300,1000)=-4.717e-27 Nm
+       d=200nm asp=4.0: Eq300=-1.462e-28 | Hot(1000,300)=+4.229e-27 | Cold(300,1000)=-5.412e-27 Nm
+       d=266nm asp=1.0: Eq300=-6.720e-29 | Hot(1000,300)=-5.179e-28 | Cold(300,1000)=-6.764e-29 Nm
+       d=266nm asp=1.5: Eq300=-6.705e-29 | Hot(1000,300)=-5.657e-30 | Cold(300,1000)=-5.646e-28 Nm
+       d=266nm asp=2.0: Eq300=-6.550e-29 | Hot(1000,300)=+7.570e-28 | Cold(300,1000)=-1.305e-27 Nm
+       d=266nm asp=3.0: Eq300=-6.382e-29 | Hot(1000,300)=+1.578e-27 | Cold(300,1000)=-2.103e-27 Nm
+       d=266nm asp=4.0: Eq300=-6.334e-29 | Hot(1000,300)=+1.893e-27 | Cold(300,1000)=-2.410e-27 Nm
+       Sign-inversion contrast at d=266nm, asp=3.0, Hot(1000,300): Naive=-2.929e-27 Nm vs ExactCor=+1.578e-27 Nm!
+       Zero-crossing temperature at d=266nm, T0=300K, asp=2.0: T1_zero = 423.6 K (DeltaT = 123.6 K)
+       Zero-crossing temperature at d=266nm, T0=300K, asp=3.0: T1_zero = 355.9 K (DeltaT = 55.9 K)
+       Zero-crossing temperature at d=266nm, T0=300K, asp=4.0: T1_zero = 345.0 K (DeltaT = 45.0 K)
+       Thermal softening robustness (d=266nm, asp=3.0, shift=-0.5%): M(1000,300) = +1.209e-27 Nm
+       Thermal softening robustness (d=266nm, asp=3.0, shift=-1.0%): M(1000,300) = +7.306e-28 Nm
+       Thermal softening robustness (d=266nm, asp=3.0, shift=-2.0%): M(1000,300) = +5.177e-29 Nm
+       d=430nm asp=1.0: Eq300=-1.699e-29 | Hot(1000,300)=-1.355e-28 | Cold(300,1000)=-1.711e-29 Nm
+       d=430nm asp=1.5: Eq300=-1.698e-29 | Hot(1000,300)=-1.269e-29 | Cold(300,1000)=-1.362e-28 Nm
+       d=430nm asp=2.0: Eq300=-1.661e-29 | Hot(1000,300)=+1.817e-28 | Cold(300,1000)=-3.247e-28 Nm
+       d=430nm asp=3.0: Eq300=-1.623e-29 | Hot(1000,300)=+3.954e-28 | Cold(300,1000)=-5.327e-28 Nm
+       d=430nm asp=4.0: Eq300=-1.615e-29 | Hot(1000,300)=+4.772e-28 | Cold(300,1000)=-6.126e-28 Nm
+       Homogeneous 4-Lorentz SiO2 cross-check (d=200nm, asp=4.0, HomCor): M(1000,300) = +8.071e-28 Nm > 0!
+       Touching SiO2 nanodumbbell CDA (Lx=0.25, Ly=0.375, d=266nm): Hot(1000,300)=-1.753e-28, Cold(300,1000)=-4.003e-28 Nm
+       Independent Kischkat (2012) sputtered SiO2 cross-check (9.3 um band only, asp=3.0, Ret+MS):
+         d=200nm: Eq300=-1.851e-29 | Hot(1000,300)=+6.327e-28 | Cold(300,1000)=-1.030e-27 Nm
+         d=266nm: Eq300=-8.314e-30 | Hot(1000,300)=+2.837e-28 | Cold(300,1000)=-4.613e-28 Nm | T1_zero=405.4 K
+         d=430nm: Eq300=-2.406e-30 | Hot(1000,300)=+6.683e-29 | Cold(300,1000)=-1.173e-28 Nm
+
+==============================================================================
+MODULE 4: CONSTRAINED T=0 ZERO-POINT VACUUM FRICTION NO-GO AUDIT
+==============================================================================
+  [4A] Full Retarded E+H Ohmic Conductors (a=75nm, d=200nm, axis PERP):
+       Au bulk (4.1e7 S/m)                 f=5GHz: T=0 [E=-6.44e-43, H=-1.77e-32, Tot=-1.77e-32] | T=300K Tot=-1.18e-26 Nm
+       Al bulk (3.5e7 S/m)                 f=5GHz: T=0 [E=-8.83e-43, H=-1.32e-32, Tot=-1.32e-32] | T=300K Tot=-1.01e-26 Nm
+       Graphite (1.0e5 S/m)                f=5GHz: T=0 [E=-1.08e-37, H=-1.34e-37, Tot=-2.41e-37] | T=300K Tot=-1.21e-29 Nm
+       Mott min metal (5e3 S/m)            f=5GHz: T=0 [E=-4.30e-35, H=-3.38e-40, Tot=-4.30e-35] | T=300K Tot=-2.01e-27 Nm
+       Heavily doped Si (1e2 S/m)          f=5GHz: T=0 [E=-1.07e-31, H=-1.35e-43, Tot=-1.07e-31] | T=300K Tot=-3.45e-26 Nm
+       Screened opt Si (4.0 S/m)           f=5GHz: T=0 [E=-4.39e-29, H=-2.19e-46, Tot=-4.39e-29] | T=300K Tot=-8.63e-25 Nm
+       Hypoth. opt Drude (0.70 S/m)        f=5GHz: T=0 [E=-1.34e-27, H=-8.59e-48, Tot=-1.34e-27] | T=300K Tot=-2.60e-23 Nm
+       Hypoth. opt Drude (0.14 S/m, 1GHz)  f=1GHz: T=0 [E=-2.69e-28, H=-2.75e-51, Tot=-2.69e-28] | T=300K Tot=-2.60e-23 Nm
+  [4B] Dielectric screening penalty (Si eps_bg=11.7 vs Drude eps_bg=1 at 5GHz): 30.6x
+       Discrete-carrier obstruction (Si at 0.70 S/m, 75nm sphere): n_e=3.12e+13 cm^-3 -> N_e=0.055 (<1 electron!), lambda_D(300K)=732 nm >> a=75nm
+  [4C] Dielectric & 2-photon T=0 bounds (d=200nm):
+       SiO2 (tan_d=1e-4, 5GHz): -1.55e-35 Nm | SiC (5GHz): -1.38e-41 Nm
+       Near-field 2-photon DCE diamond (6GHz): above SiO2=-3.23e-37 Nm, above opt-Drude=-7.41e-29 Nm
+
+==============================================================================
+MODULE 5: SELF-CONSISTENT RADIATIVE HEAT BALANCE & PASSIVE STEADY STATE
+==============================================================================
+  [5] SiC nanorod (a_eq=75nm, asp=3.0, C_th=4.25e-15 J/K):
+      d=200nm: P_req(1000/300)=3.10e-09 W (NF/FF=129.9x, tau_th=0.73 ms) | Passive T1_ss(T0=1000K, P_abs=0)=995.95 K
+      d=266nm: P_req(1000/300)=1.99e-09 W (NF/FF=80.8x, tau_th=1.13 ms) | Passive T1_ss(T0=1000K, P_abs=0)=993.52 K
+      d=300nm: P_req(1000/300)=1.59e-09 W (NF/FF=63.7x, tau_th=1.42 ms) | Passive T1_ss(T0=1000K, P_abs=0)=991.80 K
+      d=430nm: P_req(1000/300)=7.42e-10 W (NF/FF=28.6x, tau_th=3.04 ms) | Passive T1_ss(T0=1000K, P_abs=0)=982.03 K
+      -> SiC d=430nm passive steady-state torque (P_abs=0): M_eq(1000)=-1.029e-28 -> M_ss(982.0K, 1000K)=+1.972e-29 Nm (SPONTANEOUS SPIN-UP!)
+  [5] SiO2 nanorod (a_eq=75nm, asp=3.0, C_th=3.89e-15 J/K):
+      d=200nm: P_req(1000/300)=4.39e-09 W (NF/FF=103.6x, tau_th=0.45 ms) | Passive T1_ss(T0=1000K, P_abs=0)=995.15 K
+      d=266nm: P_req(1000/300)=1.98e-09 W (NF/FF=45.7x, tau_th=1.00 ms) | Passive T1_ss(T0=1000K, P_abs=0)=989.14 K
+      d=300nm: P_req(1000/300)=1.42e-09 W (NF/FF=32.4x, tau_th=1.39 ms) | Passive T1_ss(T0=1000K, P_abs=0)=984.83 K
+      d=430nm: P_req(1000/300)=5.41e-10 W (NF/FF=11.7x, tau_th=3.62 ms) | Passive T1_ss(T0=1000K, P_abs=0)=960.08 K
+
+==============================================================================
+MODULE 6: PULL-IN, FRACTURE, FINITE-SIZE BOUNDS, NOISE & SNR BUDGET
+==============================================================================
+  [6A] Exact Lifshitz Casimir-Polder pull-in limits (asp=3.0 flat nanorod):
+       SiO2: |dF/dd|(266nm)=8.35e-09 N/m (4.92e-04 k_z_sw) | d_pullin(SW)=71.3 nm, d_pullin(free-space)=143.4 nm
+       SiC : |dF/dd|(266nm)=3.90e-08 N/m (2.30e-03 k_z_sw) | d_pullin(SW)=94.8 nm, d_pullin(free-space)=188.6 nm
+  [6B] Finite-size multipolar correction factor (flat-spinning asp=3.0 rod, a_L=156nm, a_S=52nm):
+       d=200nm (z_gap=148.0nm): F_horiz=0.857, F_vert=1.041, combined=0.892 (-10.8%)
+       d=266nm (z_gap=214.0nm): F_horiz=0.911, F_vert=1.023, combined=0.932 (-6.8%)
+       d=300nm (z_gap=248.0nm): F_horiz=0.928, F_vert=1.018, combined=0.945 (-5.5%)
+       d=430nm (z_gap=378.0nm): F_horiz=0.963, F_vert=1.009, combined=0.971 (-2.9%)
+  [6C] Complete Noise, Fracture, Electrostatic Backgrounds & SNR=5 Integration Times:
+
+       Platform A: SiO2 rod (asp=3): m=3.89e-18 kg, I_perp=2.10e-32 kg m^2, f_max=3.37 GHz (stress@3GHz=4.76 GPa)
+       Noise PSD: S_M_rec=2.16e-28, S_M_tot(1e-10 Torr)=2.17e-28, S_M_tot(1e-8 Torr)=3.29e-28 Nm/rtHz
+       Backgrounds @ 266nm: M_gas(1e-10 Torr,1GHz)=2.34e-28, M_dip(100 e*nm)=5.05e-28, M_patch(10mV)=3.30e-27 Nm
+         d=266nm f=1GHz: DeltaM(300->1000K)=+1.642e-27 Nm (df/dt=+1.24e+04 Hz/s) | tau(SNR=5): 0.44s (1e-10 Torr), 1.00s (1e-8 Torr)
+         d=266nm f=3GHz: DeltaM(300->1000K)=+4.926e-27 Nm (df/dt=+3.73e+04 Hz/s) | tau(SNR=5): 0.05s (1e-10 Torr), 0.11s (1e-8 Torr)
+         d=430nm f=1GHz: DeltaM(300->1000K)=+4.116e-28 Nm (df/dt=+3.12e+03 Hz/s) | tau(SNR=5): 6.98s (1e-10 Torr), 15.99s (1e-8 Torr)
+         d=430nm f=3GHz: DeltaM(300->1000K)=+1.235e-27 Nm (df/dt=+9.35e+03 Hz/s) | tau(SNR=5): 0.78s (1e-10 Torr), 1.78s (1e-8 Torr)
+
+       Platform B: SiC  rod (asp=3): m=5.67e-18 kg, I_perp=3.07e-32 kg m^2, f_max=4.41 GHz (stress@3GHz=6.94 GPa)
+       Noise PSD: S_M_rec=1.67e-27, S_M_tot(1e-10 Torr)=1.67e-27, S_M_tot(1e-8 Torr)=1.69e-27 Nm/rtHz
+       Backgrounds @ 266nm: M_gas(1e-10 Torr,1GHz)=2.34e-28, M_dip(100 e*nm)=2.60e-28, M_patch(10mV)=3.28e-27 Nm
+         d=266nm f=1GHz: DeltaM(300->1000K)=-1.307e-26 Nm (df/dt=-6.78e+04 Hz/s) | tau(SNR=5): 0.41s (1e-10 Torr), 0.42s (1e-8 Torr)
+         d=266nm f=3GHz: DeltaM(300->1000K)=-3.920e-26 Nm (df/dt=-2.03e+05 Hz/s) | tau(SNR=5): 0.05s (1e-10 Torr), 0.05s (1e-8 Torr)
+         d=430nm f=1GHz: DeltaM(300->1000K)=-3.639e-27 Nm (df/dt=-1.89e+04 Hz/s) | tau(SNR=5): 5.27s (1e-10 Torr), 5.39s (1e-8 Torr)
+         d=430nm f=3GHz: DeltaM(300->1000K)=-1.092e-26 Nm (df/dt=-5.66e+04 Hz/s) | tau(SNR=5): 0.59s (1e-10 Torr), 0.60s (1e-8 Torr)
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 3.4 s.
+==============================================================================

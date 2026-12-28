@@ -1,0 +1,102 @@
+==============================================================================
+SECTION 1: Kubo-Rytov Identity, Closed-Form I3_opt, and 7,000 Random PSD Tests
+==============================================================================
+Kubo-Rytov identity max relative error (arbitrary NA x NB): 3.87e-16
+Closed-form I3_opt(M) max relative error vs quad: 4.47e-16
+Opt-to-planar-resonance ratio I3_opt/I3_sc: M<=1 => 1.000, M=1e3 => 1.1208, M=1e6 => 1.4661
+  Identical dielectric (a>0)        : max(T_exact / bound) = 0.710034 <= 1.0
+  Identical polariton (-1<a<0)      : max(T_exact / bound) = 0.997139 <= 1.0
+  Identical ENZ/weak-neg (a<-1)     : max(T_exact / bound) = 0.976137 <= 1.0
+  Mixed: metal + dielectric         : max(T_exact / bound) = 0.666669 <= 1.0
+  Mixed: two distinct dielectrics   : max(T_exact / bound) = 0.485804 <= 1.0
+  Mixed: ENZ + dielectric           : max(T_exact / bound) = 0.691627 <= 1.0
+  Mixed: metal + ENZ                : max(T_exact / bound) = 0.895660 <= 1.0
+Propagating-wave blackbody limit Gamma_BB(300K) = sigma_SB T^4 / c^2 = 5.1104e-15 kg s^-1 m^-2
+
+==============================================================================
+SECTION 2: Plate-Plate Reactive-Depolarization Bounds vs Retarded Planar Values
+==============================================================================
+SiO2-SiO2    d= 100nm T= 77K | Ret_p=1.8331e-12 | Ret_s=1.934e-16 | QS_p=1.8308e-12 | Bnd_p=3.2799e-11 | Bnd/QS= 17.92x
+SiO2-SiO2    d= 100nm T=300K | Ret_p=6.2672e-10 | Ret_s=4.409e-14 | QS_p=6.2573e-10 | Bnd_p=7.6591e-09 | Bnd/QS= 12.24x
+SiO2-SiO2    d= 100nm T=600K | Ret_p=2.2966e-09 | Ret_s=2.831e-13 | QS_p=2.2914e-09 | Bnd_p=2.4964e-08 | Bnd/QS= 10.89x
+SiC-SiC      d= 100nm T= 77K | Ret_p=3.2171e-15 | Ret_s=1.346e-15 | QS_p=2.2007e-15 | Bnd_p=1.8332e-12 | Bnd/QS=833.00x
+SiC-SiC      d= 100nm T=300K | Ret_p=2.4911e-10 | Ret_s=9.865e-13 | QS_p=2.4870e-10 | Bnd_p=4.7949e-08 | Bnd/QS=192.80x
+SiC-SiC      d= 100nm T=600K | Ret_p=1.4361e-09 | Ret_s=4.924e-12 | QS_p=1.4336e-09 | Bnd_p=2.3000e-07 | Bnd/QS=160.43x
+BST-BST      d= 100nm T=300K | Ret_p=8.6840e-05 | Ret_s=4.263e-18 | QS_p=8.6840e-05 | Bnd_p=1.0418e-02 | Bnd/QS=119.97x
+Meta5kHz     d= 100nm T=300K | Ret_p=5.2444e+00 | Ret_s=5.354e-38 | QS_p=5.2444e+00 | Bnd_p=7.3113e+03 | Bnd/QS=1394.13x
+SiO2-SiC     d= 100nm T=300K | QS_p=3.6764e-12 | Mixed_Bnd_p=1.2458e-09 | Bnd/QS=338.87x
+
+Low-frequency spectral comparison at w = 1e12 rad/s (dimensionless Phi*4*pi*d^4):
+  SiO2: flat=2.959e-09 | Ours=4.803e-08 (16.2x) | Naive VMJR=2.304e+03 (VMJR/Ours=4.80e+10x)
+  SiC : flat=7.491e-12 | Ours=2.763e-09 (368.9x) | Naive VMJR=8.795e+03 (VMJR/Ours=3.18e+12x)
+
+==============================================================================
+SECTION 3: Exact Metallic s-Wave Constants (Local & Kliewer-Fuchs Anomalous)
+==============================================================================
+Local s-wave C_{s,par}       = 1.5181673712e-03  (Born (3pi-8)/(96pi^2) = 1.5037519730e-03, 99.05%)
+Local s-wave C_{s,perp}      = 3.6455395908e-03  (Born (3pi-8)/(48pi^2) = 3.0075039461e-03, 82.50%)
+VP 2003 [cond-mat/0605522] Eq. (58) factor 1/4 overestimates parallel by 164.67x and normal by 68.58x
+Anomalous s-wave C_{s,par}^anom  = 5.0015122186e-03  (Born = 4.9216112663e-03, 98.40%)
+Anomalous s-wave C_{s,perp}^anom = 1.3064121325e-02
+
+Cu (T=273K, wp=1.6e16, gam=2.5e13) benchmark vs Exact Asymptote & VP 2003 Eq. (58):
+  d=  10.0nm: Local=1.4020e-06 | Nonlocal=7.9950e-07 | Asym=6.5196e-06 (0.2150) | VP58/Loc=765.8x
+  d= 100.0nm: Local=5.6563e-08 | Nonlocal=4.9786e-08 | Asym=6.5196e-08 (0.8676) | VP58/Loc=189.8x
+  d=1000.0nm: Local=6.4042e-10 | Nonlocal=6.3725e-10 | Asym=6.5196e-10 (0.9823) | VP58/Loc=167.6x
+
+Au s-wave Thermal Casimir Friction: Local Drude vs Kliewer-Fuchs Nonlocal (Anomalous Skin Effect):
+  d= 10.0nm | 300K (RRR=1)   | Local=1.1505e-06 | Nonlocal=8.1945e-07 | NL/Loc=0.7122
+  d= 10.0nm | 77K (RRR=5)    | Local=1.4885e-06 | Nonlocal=4.3098e-07 | NL/Loc=0.2895
+  d= 10.0nm | 4K (RRR=100)   | Local=1.5480e-06 | Nonlocal=2.3698e-08 | NL/Loc=0.0153
+  d= 10.0nm | 4K (RRR=1000)  | Local=1.5695e-05 | Nonlocal=2.5205e-08 | NL/Loc=0.0016 | Anom4K_asym=6.419e-08
+  d= 50.0nm | 300K (RRR=1)   | Local=1.4641e-07 | Nonlocal=1.3097e-07 | NL/Loc=0.8945
+  d= 50.0nm | 77K (RRR=5)    | Local=1.8827e-07 | Nonlocal=9.7982e-08 | NL/Loc=0.5204
+  d= 50.0nm | 4K (RRR=100)   | Local=1.9565e-07 | Nonlocal=9.3600e-09 | NL/Loc=0.0478
+  d= 50.0nm | 4K (RRR=1000)  | Local=1.9626e-06 | Nonlocal=1.0470e-08 | NL/Loc=0.0053 | Anom4K_asym=1.284e-08
+  d=100.0nm | 300K (RRR=1)   | Local=4.4328e-08 | Nonlocal=4.1927e-08 | NL/Loc=0.9458
+  d=100.0nm | 77K (RRR=5)    | Local=5.6923e-08 | Nonlocal=3.7664e-08 | NL/Loc=0.6617
+  d=100.0nm | 4K (RRR=100)   | Local=5.9144e-08 | Nonlocal=5.0891e-09 | NL/Loc=0.0860
+  d=100.0nm | 4K (RRR=1000)  | Local=5.9196e-07 | Nonlocal=5.9791e-09 | NL/Loc=0.0101 | Anom4K_asym=6.419e-09
+  d=154.0nm | 300K (RRR=1)   | Local=1.9806e-08 | Nonlocal=1.9163e-08 | NL/Loc=0.9675
+  d=154.0nm | 77K (RRR=5)    | Local=2.5424e-08 | Nonlocal=1.9080e-08 | NL/Loc=0.7505
+  d=154.0nm | 4K (RRR=100)   | Local=2.6415e-08 | Nonlocal=3.2237e-09 | NL/Loc=0.1220
+  d=154.0nm | 4K (RRR=1000)  | Local=2.6420e-07 | Nonlocal=3.9739e-09 | NL/Loc=0.0150 | Anom4K_asym=4.168e-09
+  d=500.0nm | 300K (RRR=1)   | Local=1.9757e-09 | Nonlocal=1.9646e-09 | NL/Loc=0.9944
+  d=500.0nm | 77K (RRR=5)    | Local=2.5355e-09 | Nonlocal=2.3517e-09 | NL/Loc=0.9275
+  d=500.0nm | 4K (RRR=100)   | Local=2.6337e-09 | Nonlocal=7.6346e-10 | NL/Loc=0.2899
+  d=500.0nm | 4K (RRR=1000)  | Local=2.6297e-08 | Nonlocal=1.1607e-09 | NL/Loc=0.0441 | Anom4K_asym=1.284e-09
+
+==============================================================================
+SECTION 4: Patch-Potential Friction, Trapped-Charge NCF, Particles & 2403.06051 Audit
+==============================================================================
+Behunin QL spectrum check: int dk k C_QL/(2pi) / V_rms^2 = 0.99425 (exact=1.0), sqrt(<l^2>)=180.9nm
+
+Au Patch-Potential Ohmic Friction vs Clean-Au s-Wave Casimir Friction (T=300K):
+  d=  10.0nm | Sharp=4.930e-09 | Behunin_QL=2.204e-09 (d^-5 asym=1.063e-06) | Exp100nm=1.855e-09 | Au_s_NL/QL=3.72e+02x
+  d= 100.0nm | Sharp=4.573e-14 | Behunin_QL=3.047e-12 (d^-5 asym=1.063e-11) | Exp100nm=3.283e-12 | Au_s_NL/QL=1.38e+04x
+  d= 154.0nm | Sharp=2.029e-15 | Behunin_QL=6.055e-13 (d^-5 asym=1.227e-12) | Exp100nm=7.424e-13 | Au_s_NL/QL=3.16e+04x
+  d= 500.0nm | Sharp=1.924e-22 | Behunin_QL=3.105e-15 (d^-5 asym=3.401e-15) | Exp100nm=6.096e-15 | Au_s_NL/QL=6.33e+05x
+  d=2000.0nm | Behunin_QL=3.302e-18 | d^-5 asym=3.321e-18 (ratio=0.99408)
+
+Quantitative Audit of arXiv:2403.06051 (70 um dia => R=35 um Au sphere at d=154 nm, T=300 K):
+  EM Au parallel (nonlocal s-wave): 1.9163e-08 kg s^-1 m^-2  (783 / EM_par  = 4.09e+10x)
+  EM Au normal   (local s-wave)   : 4.7748e-08 kg s^-1 m^-2  (783 / EM_perp = 1.64e+10x)
+  Total sphere-plate drag: EM_par(A=2piRd=3.387e-11)=6.490e-19 kg/s, EM_perp=1.617e-18 kg/s vs Mech(A=2piRd/3=1.129e-11)=8.839e-09 kg/s (Mech/EM_par=1.36e+10x)
+Meta5kHz finite-v Doppler curve (d=100nm, T=300K, f_s=11838 Hz): v=1e-6 => F/(Av)=5.23, v=2e-4 => F/A=1.062e-04, v=1e-3 => F/A=6.438e-05, v=5.2e-3 (Cherenkov) => F/A=7.380e-04 N/m^2
+
+Arabmoheghi et al. (2025) [2509.10237] Trapped-Charge NCF & Ultracoherent Floor (T=300K):
+  Thermal damping floor (S_F=3 aN^2/Hz): Gamma_th = 1.811e-16 kg/s
+  Uncorrelated trapped charges (1.2-8.3e9 e/cm^2, d=100nm, f=500kHz, tan_d=1e-4): 3.579e-06 to 2.475e-05 kg s^-1 m^-2
+  Ratio Trapped-Charge / SiO2-Bound = 467x to 3232x
+  Min clean-Au plate area for SNR=1 at Gamma_th: A_min(100nm)=4.32e-09 m^2 (L=65.7 um), A_min(50nm)=1.38e-09 m^2 (L=37.2 um)
+
+Particle-Surface Thermal Friction (z_a = 100 nm, T = 300 K):
+  87Rb atom (spin-momentum locked -mu_T^r/mu_T^t = 1/2): above Au = 4.113e-46 kg/s | above Si(1 S/m) = 1.681e-30 kg/s
+  SiO2/SiO2  NP(R=10nm): Sphere=1.521e-25 kg/s | Shape-indep Dipolar Bnd=3.230e-24 kg/s (21.2x)
+  SiC/SiC    NP(R=10nm): Sphere=2.352e-26 kg/s | Shape-indep Dipolar Bnd=8.684e-22 kg/s (36926.6x)
+  BST/BST    NP(R=10nm): Sphere=7.802e-21 kg/s | Shape-indep Dipolar Bnd=7.743e-17 kg/s (9924.3x)
+  Au/Au      NP(R=10nm): Electric p-pol=4.707e-33 kg/s | Magnetic s-pol=2.834e-26 kg/s (s/p = 6.02e+06x)
+
+==============================================================================
+ALL ASSERTIONS PASSED in 9.21 s.
+==============================================================================

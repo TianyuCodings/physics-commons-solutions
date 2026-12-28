@@ -1,0 +1,132 @@
+====================================================================================
+PC-006706 VERIFICATION SUITE: DS-3fBGK 3-FLAVOR SUBGRID CLOSURE & CCSN HEATING
+====================================================================================
+
+[PART 1] EXACT MATHEMATICAL THEOREMS (1-5), REALIZABILITY & STIFFNESS STRESS TEST
+  0. Exact 3x3 Hermitian commutator error:              9.930e-16 (< 1e-14)
+  1. Thm 1 (Conservation, h/tau in [1e-2, 1e4]):        dTr=2.22e-16, dL=1.73e-18, dE=1.38e-14
+  2. Thm 2 (Spectral cap spec(M) in [0, 1]):            [0.000000, 1.000000]
+  3. Thm 3 (Discrete Lyapunov bound excess):            -2.636e-17 (must be <= 1e-14)
+  4. Thm 4 (Energy-decoupling Birkhoff T vs full bin):  1.110e-16 (< 1e-13)
+  5. Thm 5 (S_3 perm / SO(3) rot / 1-step 4sp limit):   S3=8.33e-17, SO3=1.55e-15, 4sp_1step=4.44e-16
+  6. Fermi-Dirac M1 Realizability (2604.24970 Eq. 17):  ALL 6 sp PASS (min margin=0.0951), min dS_FD=+3.175e-03
+  7. Stiff Single Macro-Step Comparison (Cross2-3f, dt/tau = 1 .. 10^4):
+       dt/tau | ExplEuler min(f) | NaiveImpl rel dL | DS-3fBGK min(f) | DS-3fBGK max|dL|
+            1 |       +2.625e-05 |            0.34% |       +0.000024 |         1.40e-17
+           10 |       +2.625e-04 |           10.16% |       +0.000031 |         4.16e-17
+          100 |       -1.218e+01 |           49.97% |       +0.000031 |         1.39e-17
+        10000 |       -1.692e+03 |           91.70% |       +0.000031 |         1.39e-17
+
+[PART 2] EXACT MULTI-ANGLE LINEAR STABILITY ANALYSIS (14 CCSN & 2503.18145 REGIMES)
+  Regime             | 1-v+v- | sigma_LSA | sqrt(AB)/LSA | sigma_Lor/LSA
+  Ef-2f:e-mu         |  0.986 |   0.02450 |        1.305 |         1.287
+  Ef-2f:e-tau        |  0.986 |   0.02450 |        1.305 |         1.287
+  Cross1-3f:e-mu     |  1.167 |   0.02190 |        0.951 |         1.110
+  Cross2-3f:e-mu     |  0.898 |   0.02763 |        1.509 |         1.356
+  Cross2-3f:e-tau    |  0.997 |   0.03482 |        1.227 |         1.223
+  Cross3-3f:e-mu     |  0.993 |   0.04475 |        1.214 |         1.206
+  Cross3-3f:e-tau    |  0.986 |   0.02450 |        1.305 |         1.287
+  Cross3-3f:mu-tau   |  0.982 |   0.01563 |        1.136 |         1.115
+  DeepCore (xi=1.5)  |  1.390 |   0.07122 |        0.814 |         1.132
+  InnerDec (xi=0.9)  |  1.267 |   0.07914 |        0.910 |         1.153
+  MidDec   (xi=0.6)  |  1.005 |   0.05351 |        1.181 |         1.186
+  OuterDec (xi=0.4)  |  0.705 |   0.03137 |        1.706 |         1.203
+  GainLay  (xi=0.3)  |  0.536 |   0.01905 |        2.265 |         1.213
+  FreeStrm (xi=0.2)  |  0.368 |   0.01644 |        3.249 |         1.197
+  Summary across 14 regimes: sqrt(AB)/LSA = 1.43 +/- 0.61 (CV=42.7%, span=3.99x) vs sigma_Lor/LSA = 1.21 +/- 0.07 (CV=5.8%, span=1.22x)
+
+[RUNNING 10 RESOLVED 3-FLAVOR QKE BENCHMARKS IN PARALLEL ON 10 WORKERS...]
+  All 10 resolved 3-flavor QKE simulations finished in 62.9s wall-clock!
+
+[PART 3] SUITE A: ALL 4 PUBLISHED LIU+2025 (2503.18145) 3-FLAVOR QKE BENCHMARKS
+  Model      | Method                   | Steps | L1(f)    | L1(G)    | delta_N  | FAM_rel 
+  Ef-2f      | 4sp-BoxBGK (2506.07017)  |     1 |  0.00304 |  0.08612 |  0.00015 |   0.3199
+  Ef-2f      | Liu2025 Box-3fBGK        |  3000 |  0.00304 |  0.08612 |  0.00015 |   0.3198
+  Ef-2f      | DS-3fBGK (Ours)          |    32 |  0.00077 |  0.01778 |  0.00002 |   0.0178
+  Cross1-3f  | 4sp-BoxBGK (2506.07017)  |     1 |  0.22635 |  0.58831 |  0.02114 |   0.6775
+  Cross1-3f  | Liu2025 Box-3fBGK        |  3000 |  0.00438 |  0.03928 |  0.00068 |   0.0685
+  Cross1-3f  | DS-3fBGK (Ours)          |    61 |  0.00460 |  0.04116 |  0.00077 |   0.0728
+  Cross2-3f  | 4sp-BoxBGK (2506.07017)  |     1 |  0.09048 |  0.49413 |  0.01277 |   0.5472
+  Cross2-3f  | Liu2025 Box-3fBGK        |  3000 |  0.02858 |  0.06505 |  0.00374 |   0.0678
+  Cross2-3f  | DS-3fBGK (Ours)          |    52 |  0.01977 |  0.02748 |  0.00391 |   0.0134
+  Cross3-3f  | 4sp-BoxBGK (2506.07017)  |     1 |  0.02329 |  0.15413 |  0.00418 |   0.5088
+  Cross3-3f  | Liu2025 Box-3fBGK        |  3000 |  0.03361 |  0.15055 |  0.00352 |   0.5308
+  Cross3-3f  | DS-3fBGK (Ours)          |    70 |  0.02984 |  0.07847 |  0.00361 |   0.4944
+  MEAN (4)   | 4sp-BoxBGK (2506.07017)  |     1 |  0.08579 |  0.33067 |       -- |   0.5134
+  MEAN (4)   | Liu2025 Box-3fBGK        |  3000 |  0.01740 |  0.08525 |       -- |   0.2467
+  MEAN (4)   | DS-3fBGK (Ours)          | 32-70 |  0.01375 |  0.04122 |       -- |   0.1496
+  DS-3fBGK Reduction vs Liu+2025: L1(f) -21.0%, L1(G) -51.6% (2.07x lower), FAM -39.4%
+
+[PART 4] SUITE B: NEW 3-FLAVOR QKE STRESS TESTS (MUON ASYMMETRY, MULTI-CROSSING, COLLISIONS)
+  [MuonAsym-3f]
+    4sp-BoxBGK            : L1(f)=0.16379 | L1(G)=0.38619 | delta_N=0.01504 | delta_F=0.01033
+    Liu2025 Box-3fBGK     : L1(f)=0.07119 | L1(G)=0.10653 | delta_N=0.00774 | delta_F=0.00078
+    DS-3fBGK (Ours)       : L1(f)=0.03749 | L1(G)=0.09493 | delta_N=0.00220 | delta_F=0.00349
+  [MultiCross-3f]
+    4sp-BoxBGK            : L1(f)=0.02123 | L1(G)=0.25282 | delta_N=0.00422 | delta_F=0.00069
+    Liu2025 Box-3fBGK     : L1(f)=0.02067 | L1(G)=0.21917 | delta_N=0.00209 | delta_F=0.00056
+    DS-3fBGK (Ours)       : L1(f)=0.01522 | L1(G)=0.17865 | delta_N=0.00113 | delta_F=0.00045
+  [Coll-3f] (Asymmetric EA collisions + decoherence, stiff dt_macro=50 mu^-1, 0 spatial cells)
+    NoOsc (coll only)         : Final L1(f)=0.26551 | Final dF=0.04882 | Traj RMSE(N)=0.00693
+    4sp-BoxBGK + coll         : Final L1(f)=0.08801 | Final dF=0.01342 | Traj RMSE(N)=0.00863
+    Liu2025 Box-3fBGK + coll  : Final L1(f)=0.04556 | Final dF=0.00363 | Traj RMSE(N)=0.00308
+    DS-3fBGK (Ours) + coll    : Final L1(f)=0.03429 | Final dF=0.00306 | Traj RMSE(N)=0.00275
+
+[PART 5] SUITE C: 3D NON-AXISYMMETRIC NSM1 (2409.04405 TABLE II/III) & NSM1-3f-MUON
+  [NSM1]
+    No conversion             : delta_N=0.0808 | 10*dFvec=0.1452 | delta_f=0.2647
+    4sp Box3D (Richers+2024)  : delta_N=0.0166 | 10*dFvec=0.0013 | delta_f=0.0359
+    DS-3fBGK (3D Continuous)  : delta_N=0.0006 | 10*dFvec=0.0010 | delta_f=0.0100
+  [NSM1-3f-Muon]
+    No conversion             : delta_N=0.0844 | 10*dFvec=0.1470 | delta_f=0.2762
+    4sp Box3D (Richers+2024)  : delta_N=0.0250 | 10*dFvec=0.0093 | delta_f=0.0793
+    Liu2025 Box-3fBGK         : delta_N=0.0203 | 10*dFvec=0.0029 | delta_f=0.0738
+    DS-3fBGK (3D Continuous)  : delta_N=0.0043 | 10*dFvec=0.0054 | delta_f=0.0532
+
+[PART 6] SUITE D2: GLOBAL 1D OPEN-BOUNDARY ADVECTIVE+COLLISIONAL 3f-QKE vs 16x COARSER TRANSPORT
+  Resolved 3f-QKE (Nz=240, dt=0.450, PMNS H_vac) time: 31.2s
+  Coarse Model (16x dz,dt) | Time[s] | RelL1(n)  | RelL1(F)  | L1(f_ang)
+  NoOsc (classical)        |   0.016 |   0.12305 |   0.17011 |   0.03253
+  4sp-BoxBGK (2506.07017)  |   0.058 |   0.12138 |   0.16796 |   0.03212
+  Liu2025 3f-BoxBGK        |   0.114 |   0.08871 |   0.11804 |   0.02515
+  DS-3fBGK (Ours)          |   0.283 |   0.05093 |   0.06355 |   0.01512
+  DS-3fBGK vs Liu2025 3f-BoxBGK: RelL1(n) -42.6%, RelL1(F) -46.2%, L1(f_ang) -39.9%
+
+[PART 7] SUITE D1: GLOBAL 1D SPHERICAL MULTI-ENERGY CCSN TRANSPORT & GAIN-REGION HEATING
+  All 20 spherical multi-energy Boltzmann simulations (4 regimes x 5 models) finished in 8.2s
+
+  --- LOW_ACCRETION (with_muons=True) ---
+  Model      | Qdot[B/s] | dQdot%   | r_g[km] | t_a/t_h | Ye_eq  | L_e   L_eb  L_mu  L_mb  L_tau | <Ee>  <Eeb> <Emu> <Etau> | Cells
+  noosc      |    1.1273 |   +0.00% |    40.8 |   0.731 | 0.4938 |  12.3  13.6  19.3  26.9  24.5 | 10.95 14.10 14.19  15.64 |     0
+  3sp_equip  |    4.0959 | +263.35% |    40.8 |   2.657 | 0.4743 |  16.8  19.8  19.8  19.8  19.8 | 11.70 14.77 14.77  14.77 |     0
+  4sp_box    |    1.1273 |   +0.00% |    40.8 |   0.731 | 0.4938 |  12.3  13.6  19.3  26.9  24.5 | 10.95 14.10 14.19  15.64 |     0
+  3f_box     |    1.1625 |   +3.13% |    40.8 |   0.754 | 0.4951 |  12.4  13.7  19.3  26.9  24.4 | 11.01 14.15 14.19  15.59 |    26
+  ds3f       |    1.1626 |   +3.13% |    40.8 |   0.754 | 0.4951 |  12.4  13.7  19.3  26.9  24.4 | 11.01 14.15 14.19  15.59 |    26
+
+  --- LOW_ACCRETION (with_muons=False) ---
+  Model      | Qdot[B/s] | dQdot%   | r_g[km] | t_a/t_h | Ye_eq  | L_e   L_eb  L_mu  L_mb  L_tau | <Ee>  <Eeb> <Emu> <Etau> | Cells
+  noosc      |    1.1273 |   +0.00% |    40.8 |   0.731 | 0.4938 |  12.3  13.6  24.5  25.1  24.5 | 10.95 14.10 15.64  15.64 |     0
+  3sp_equip  |    4.6223 | +310.05% |    40.8 |   2.998 | 0.4684 |  17.0  20.3  20.3  20.3  20.3 | 11.80 14.98 14.98  14.98 |     0
+  4sp_box    |    1.1813 |   +4.80% |    40.8 |   0.766 | 0.4957 |  12.4  13.8  24.4  25.0  24.4 | 11.04 14.17 15.61  15.61 |    25
+  3f_box     |    1.1776 |   +4.47% |    40.8 |   0.764 | 0.4957 |  12.4  13.8  24.4  25.0  24.4 | 11.03 14.17 15.61  15.61 |    25
+  ds3f       |    1.1777 |   +4.48% |    40.8 |   0.764 | 0.4957 |  12.4  13.8  24.4  25.0  24.4 | 11.03 14.17 15.61  15.61 |    25
+
+  --- HIGH_ACCRETION (with_muons=True) ---
+  Model      | Qdot[B/s] | dQdot%   | r_g[km] | t_a/t_h | Ye_eq  | L_e   L_eb  L_mu  L_mb  L_tau | <Ee>  <Eeb> <Emu> <Etau> | Cells
+  noosc      |    5.1152 |   +0.00% |    58.8 |   0.728 | 0.4858 |  18.6  19.0  12.2  17.3  15.9 | 11.90 17.41 12.90  14.38 |     0
+  3sp_equip  |    3.9947 |  -21.90% |    58.8 |   0.569 | 0.5161 |  18.7  17.3  17.3  17.3  17.3 | 11.24 15.41 15.41  15.41 |     0
+  4sp_box    |    3.7906 |  -25.90% |    58.8 |   0.540 | 0.5156 |  16.4  14.9  16.1  19.8  16.1 | 11.72 16.89 13.78  13.78 |     6
+  3f_box     |    3.9375 |  -23.02% |    58.8 |   0.560 | 0.5125 |  16.6  15.4  13.6  19.0  18.0 | 11.76 16.85 13.23  14.06 |     7
+  ds3f       |    3.8170 |  -25.38% |    58.8 |   0.543 | 0.5156 |  16.4  15.0  13.7  19.1  18.1 | 11.74 16.74 13.25  13.99 |     8
+
+  --- HIGH_ACCRETION (with_muons=False) ---
+  Model      | Qdot[B/s] | dQdot%   | r_g[km] | t_a/t_h | Ye_eq  | L_e   L_eb  L_mu  L_mb  L_tau | <Ee>  <Eeb> <Emu> <Etau> | Cells
+  noosc      |    5.1152 |   +0.00% |    58.8 |   0.728 | 0.4858 |  18.6  19.0  15.9  16.2  15.9 | 11.90 17.41 14.38  14.38 |     0
+  3sp_equip  |    4.2429 |  -17.05% |    58.8 |   0.604 | 0.5100 |  18.8  17.6  17.6  17.6  17.6 | 11.28 15.57 15.57  15.57 |     0
+  4sp_box    |    3.8405 |  -24.92% |    58.8 |   0.547 | 0.5175 |  16.4  14.9  17.7  19.3  17.7 | 11.77 16.75 14.16  14.16 |     7
+  3f_box     |    3.8411 |  -24.91% |    58.8 |   0.547 | 0.5174 |  16.4  14.9  17.7  19.3  17.7 | 11.77 16.75 14.16  14.16 |    37
+  ds3f       |    3.7198 |  -27.28% |    58.8 |   0.529 | 0.5210 |  16.1  14.4  17.8  19.5  17.8 | 11.75 16.62 14.09  14.09 |    14
+
+====================================================================================
+ALL PC-006706 VERIFICATION CHECKS PASSED! Total wall-clock time: 76.2s
+====================================================================================

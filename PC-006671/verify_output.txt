@@ -1,0 +1,140 @@
+==============================================================================
+MODULE 1: EXACT REAL-AXIS s-qpGW, ANTI-ADIABATIC THEOREM & 2605.21700 BENCHMARK
+==============================================================================
+  [1A] Exact continuation checks: imag err S=3.40e-14, R=6.82e-14; Pade real-axis err S=6.65e-13, R=6.22e-13
+
+  [1B] Peng (2309.14767) Lorentzian Plasmon Model (mu=2.0, E_cut=E_F=1, T/E_F=0.01):
+       alpha  Om/EF | s-GW(noZ)  s-GW(Z) |  qpGW-i   qpGW-ii | ratio s-GW(Z)/qpGW-ii
+        0.70    0.2 |    1.3488   0.7492 |  1.4390    0.7994 |        0.9x
+        0.70    0.5 |    1.1777   0.7140 |  0.5450    0.7954 |        0.9x
+        0.70    1.0 |    0.9071   0.6061 |  0.0385    0.0181 |       33.4x
+        0.70    1.5 |    0.7258   0.5163 |  0.0024    0.0015 |      347.6x
+        0.70    2.5 |    0.5020   0.3849 |  0.0002    0.0001 |     3559.0x
+        0.85    0.2 |    1.7170   0.8578 |  1.8141    0.9371 |        0.9x
+        0.85    0.5 |    1.5630   0.8583 |  0.7417    0.9928 |        0.9x
+        0.85    1.0 |    1.2671   0.7769 |  0.0489    0.0208 |       37.4x
+        0.85    1.5 |    1.0553   0.6963 |  0.0031    0.0017 |      398.6x
+        0.85    2.5 |    0.7759   0.5608 |  0.0002    0.0001 |     4305.2x
+
+  [1C] 2605.21700 Fig. 7 Benchmark (20x-DOS graphene, T=10 K, KK err=4.22e-05):
+       1x HDS graphene: mu_stat=0.1120, mu_bare=1.6946
+       Delta_0(mu*=0.10)=39.33 meV (pub 40.7), Delta_0(0.20)=30.09 (pub 31.5), Delta_0(0.31)=22.28 (pub 24.0)
+       s-GW_static: Delta_0=0.00 meV (pub 3.0); s-qpGW (mu*_qp=0.199): Delta_0=20.98 meV (pub 24.0)
+  [1D] Screening Inversion Theorem (I_stat=0.00): eps_*=36.4812, num peak=36.4812, d(mu*)/deps=5.41e-13, d2(mu*)/deps2=-4.04e-05 (analytic -4.04e-05)
+  [1D] Screening Inversion Theorem (I_stat=0.35): eps_*=31.3980, num peak=31.3980, d(mu*)/deps=6.52e-13, d2(mu*)/deps2=-4.06e-05 (analytic -4.06e-05)
+
+==============================================================================
+MODULE 2: EXACT 6-BAND RTG (SC1 & SC2) — PLASMONS, ELIASHBERG Tc & KL
+==============================================================================
+
+  [RTG SC1 (gamma=4)] D1=30 meV, n_e=-1.85e12 cm^-2, gamma=4:
+    EF=4.29 meV (TF=49.8 K), k_FS in [0.089, 0.309] nm^-1, N1(EF)=0.633 eV^-1 nm^-2, B3=0.801
+    Acoustic phonon: lay_pol=0.662, lam_ac=0.198, w_ac(2kF)=5.43 meV (w_ac/EF=1.27)
+    6-band real-axis plasmon pole at q=0.10 nm^-1 (eps=4, d=20nm): w_pl=31.9 meV (w_pl/EF=7.4)
+    6-band real-axis plasmon pole at q=0.16 nm^-1 (eps=4, d=20nm): w_pl=41.2 meV (w_pl/EF=9.6)
+    6-band real-axis plasmon pole at q=0.22 nm^-1 (eps=4, d=20nm): w_pl=42.2 meV (w_pl/EF=9.8)
+    6-band mu* audit (eps=4, d=20nm, w_ph=w_ac): mu_stat=0.2062, mu*_2610(9.3eV)=0.0813, mu*_stat(6b)=0.1565, mu*_qpGW(6b)=0.1169, <1/eps_el^2>=0.0058
+    Full Eliashberg (pure acoustic lam=0.198, w_ac=5.43meV): Tc_stat=0.000 mK, Tc_qpGW=0.000 mK
+    Cutoff convergence (lam=0.35, w_ph=20meV): w_cut=400meV -> 148.67 mK, 800meV -> 147.18 mK (rel diff 1.01%)
+    Converged full Eliashberg RTG SC1 (lam_tot=0.36, w_ph=20 meV, w_cut=500 meV):
+      eps (d=20nm) | mu*_st  mu*_qp | Tc_stat(mK)  Tc_qpGW(mK) | qp/st
+           2.0     | 0.1734  0.1274 |     141.22       261.55 |  1.85x
+           4.0     | 0.1705  0.1355 |     156.62       197.97 |  1.26x
+           6.0     | 0.1674  0.1388 |     176.00       179.20 |  1.02x
+          10.0     | 0.1608  0.1401 |     222.38       180.62 |  0.81x
+          16.0     | 0.1515  0.1374 |     303.28       217.48 |  0.72x
+          30.0     | 0.1336  0.1263 |     512.73       361.78 |  0.71x
+          60.0     | 0.1081  0.1053 |     949.66       748.53 |  0.79x
+      d(nm) (eps=4)| mu*_st  mu*_qp | Tc_stat(mK)  Tc_qpGW(mK) | qp/st
+          40.0     | 0.1706  0.1351 |     156.39       200.01 |  1.28x
+          20.0     | 0.1705  0.1355 |     156.62       197.97 |  1.26x
+          10.0     | 0.1703  0.1360 |     158.06       195.75 |  1.24x
+           5.0     | 0.1689  0.1366 |     167.33       196.69 |  1.18x
+           3.0     | 0.1658  0.1368 |     189.64       205.20 |  1.08x
+           2.0     | 0.1613  0.1360 |     225.07       222.43 |  0.99x
+           1.0     | 0.1481  0.1313 |     347.85       295.02 |  0.85x
+           0.5     | 0.1275  0.1190 |     611.13       490.37 |  0.80x
+    Inversion robustness stress-test (lam_tot=0.36, d=20 nm, eps=[2, 6, 10, 60]):
+      w_ph= 5.43 meV, w_cut= 500 meV: Tc_qp(eps=2,6,10,60)=[97.99, 70.16, 66.63, 172.06] mK (min 66.63 at eps=10; mu*_qp peak=0.1215)
+      w_ph=10.00 meV, w_cut= 500 meV: Tc_qp(eps=2,6,10,60)=[152.08, 105.20, 101.62, 328.27] mK (min 101.62 at eps=10; mu*_qp peak=0.1304)
+      w_ph=20.00 meV, w_cut=1000 meV: Tc_qp(eps=2,6,10,60)=[259.64, 177.91, 179.47, 746.73] mK (min 177.91 at eps=6; mu*_qp peak=0.1401)
+      Cutoff check w_cut=500 -> 1000 meV at eps=6: 179.20 -> 177.91 mK (0.72%)
+      w_ph=30.00 meV, w_cut= 500 meV: Tc_qp(eps=2,6,10,60)=[370.42, 257.70, 269.53, 1264.04] mK (min 257.70 at eps=6; mu*_qp peak=0.1453)
+    Static RPA KL: (eps=4,d=20nm) lam=0.0662 (Tc~0.0mK); (eps=16,d=20nm) lam=0.0170; (eps=4,d=0.5nm) lam=0.0184
+
+  [RTG SC2 (gamma=2)] D1=20 meV, n_e=-0.55e12 cm^-2, gamma=2:
+    EF=2.59 meV (TF=30.1 K), k_FS in [0.092, 0.257] nm^-1, N1(EF)=0.838 eV^-1 nm^-2, B3=0.821
+    Acoustic phonon: lay_pol=0.691, lam_ac=0.274, w_ac(2kF)=4.82 meV (w_ac/EF=1.86)
+    6-band real-axis plasmon pole at q=0.10 nm^-1 (eps=4, d=20nm): w_pl=20.2 meV (w_pl/EF=7.8)
+    6-band real-axis plasmon pole at q=0.16 nm^-1 (eps=4, d=20nm): w_pl=26.0 meV (w_pl/EF=10.0)
+    6-band mu* audit (eps=4, d=20nm, w_ph=w_ac): mu_stat=0.4972, mu*_2610(9.3eV)=0.1044, mu*_stat(6b)=0.3226, mu*_qpGW(6b)=0.2194, <1/eps_el^2>=0.0140
+    Static RPA KL: (eps=4,d=20nm) lam=0.1439 (Tc~28.9mK); (eps=16,d=20nm) lam=0.0362; (eps=4,d=0.5nm) lam=0.0330
+
+==============================================================================
+MODULE 3: EXACT 8-BAND R4G QUARTER METAL (gamma=1) & 1/N INTERLAYER THEOREM
+==============================================================================
+  Electron-doped R4G QM (D1=65 meV, n_e=0.52e12 cm^-2, gamma=1):
+    EF=1.20 meV (TF=13.9 K), N1(EF)=2.41 eV^-1 nm^-2, k_rms=0.229 nm^-1, w_ac=6.04 meV
+    FS sublattice weights: 4B=0.8365, 3B=0.1289, 2B=0.0225, 4A=0.0001, 3A=0.0002
+    Berry flux = -0.565 pi, <B*k^2>_FS = 0.625 (interlayer 4B-3B winding!)
+    [Audit 2610.18286]: Pauli-forbidden s-wave lam_s=0.822 -> Tc~20.8 K (Delta~3.15 meV vs exp 0.2-0.3 K)
+    [1/N Theorem]: lam_p^indep=0.00022; unnormalized tot=0.2404; 1/4 COM ceiling=0.0601 (Tc<<1 mK!)
+    [Uniform ABCA shear sweep (meV)]: ws0=0->0.00022, ws0=2.8->0.00000, ws0=4->0.00013, ws0=10->0.02479, ws0=20->0.04826, ws0=50->0.05800, ws0=10000->0.06010
+    [8-band real-axis RPA plasmon (eps=10, d=20nm)]: q=0.10:12.0meV(10.0EF), q=0.16:5.0meV(4.2EF), q=0.22:4.5meV(3.8EF)
+    [L=1 RPA KL]: (eps=4,d=20) lam=0.3803 (Tc~1001mK); (eps=10,d=20) lam=0.1963 (Tc~85.1mK); (eps=16,d=20) lam=0.1065 (Tc~1.2mK); (eps=10,d=1) lam=0.1040
+
+==============================================================================
+MODULE 4: EXACT 12-BAND BM MATBG — DUAL PLASMONS, 2-BLOCK s-qpGW & 5 EXPS
+==============================================================================
+
+  [4A] 12-band real-axis loss function -Im(1/eps(q,w)) at theta=1.05 deg, nu=-2.0:
+    q=0.045 nm^-1 (q/GM=0.08): w_pl^intra= 6.1 meV, w_pl^inter= 84.6 meV, eps_inter(0)=4.26, low-E weight=19.5%
+    q=0.135 nm^-1 (q/GM=0.25): w_pl^intra= 5.4 meV, w_pl^inter=147.1 meV, eps_inter(0)=5.91, low-E weight=15.9%
+    q=0.225 nm^-1 (q/GM=0.42): w_pl^intra= 4.0 meV, w_pl^inter=246.5 meV, eps_inter(0)=5.46, low-E weight=24.1%
+
+  [4B] MATBG theta=1.05 deg (nu=-2.0, W=6.54 meV, gap=14.0 meV, N1=4.01, ov_rf=0.1123):
+       l(nm) |  s-GW(Z) | qp1(fl)  qp2(fl) | qp1(2blk) qp2(2blk) | mu*_st  mu*_qp(+rem)
+         inf |   1.3975 | 0.00064  0.00007 |   0.01220   0.01209 | 0.1571    0.1553
+        7.00 |   1.4291 | 0.00099  0.00011 |   0.00693   0.00624 | 0.1571    0.1725
+        3.00 |   1.4370 | 0.00102  0.00014 |   0.00519   0.00527 | 0.1569    0.1966
+        1.50 |   1.4073 | 0.00093  0.00015 |   0.00394   0.00403 | 0.1566    0.2265
+        0.35 |   1.1386 | 0.00093  0.00026 |   0.00180   0.00273 | 0.1543    0.3148
+       mu*_qpGW(inf->0.35nm) across w_ph: 2.1meV:0.0719->0.1555(+116%), 4.3meV:0.1553->0.3148(+103%), 6.4meV:0.2545->0.4765(+87%), 20meV:0.9836->1.2790(+30%)
+
+  [4B] MATBG theta=1.15 deg (nu=-2.0, W=13.23 meV, gap=22.6 meV, N1=2.43, ov_rf=0.1500):
+       Real-axis intraband plasmon poles: q=0.049:15.9meV, q=0.148:15.0meV, q=0.247:13.3meV
+       l(nm) |  s-GW(Z) | qp1(fl)  qp2(fl) | qp1(2blk) qp2(2blk) | mu*_st  mu*_qp(+rem)
+         inf |   1.4742 | 0.07199  0.00968 |   0.07141   0.01701 | 0.2447    0.0863
+        7.00 |   1.4949 | 0.07241  0.01094 |   0.07172   0.01160 | 0.2446    0.0958
+        3.00 |   1.4816 | 0.07216  0.01279 |   0.07132   0.01232 | 0.2440    0.1098
+        1.50 |   1.4168 | 0.06860  0.01461 |   0.06789   0.01404 | 0.2426    0.1279
+        0.35 |   1.0232 | 0.08588  0.03344 |   0.08524   0.03280 | 0.2333    0.1848
+       mu*_qpGW(inf->0.35nm) across w_ph: 2.1meV:0.0573->0.1226(+114%), 4.3meV:0.0863->0.1848(+114%), 6.4meV:0.1194->0.2476(+107%), 20meV:0.4092->0.6155(+50%)
+
+  [4B] MATBG theta=1.40 deg (nu=-2.5, W=74.13 meV, gap=23.9 meV, N1=0.54, ov_rf=0.1731):
+       Real-axis intraband plasmon poles: q=0.060:41.0meV, q=0.180:67.0meV, q=0.300:38.0meV
+       l(nm) |  s-GW(Z) | qp1(fl)  qp2(fl) | qp1(2blk) qp2(2blk) | mu*_st  mu*_qp(+rem)
+         inf |   0.9999 | 0.39681  0.12038 |   0.41384   0.13364 | 0.1767    0.0648
+        7.00 |   0.9756 | 0.79311  0.29223 |   0.81122   0.30474 | 0.1764    0.0708
+        3.00 |   0.9100 | 0.94795  0.41320 |   0.95528   0.41609 | 0.1750    0.0802
+        1.50 |   0.7983 | 0.82871  0.44278 |   0.83249   0.44338 | 0.1721    0.0913
+        0.35 |   0.3976 | 0.32130  0.26107 |   0.32182   0.26104 | 0.1537    0.1156
+       mu*_qpGW(inf->0.35nm) across w_ph: 2.1meV:0.0592->0.1030(+74%), 4.3meV:0.0648->0.1156(+78%), 6.4meV:0.0699->0.1259(+80%), 20meV:0.1084->0.1814(+67%)
+
+  [4C] Exact Electrostatic Audit of All 5 MATBG External-Screening Experiments (q_F = 0.15 nm^-1):
+    Stepanov 2020 (w=7.0..12.5 nm):   S_ext = 0.8775 .. 0.9765
+    Liu 2021 (BLG at d=3.0 nm):       S_ext = 0.6713
+    Barrier 2026 (tTBG at l=0.35 nm): S_ext = 0.0997 (90.0% bare V suppressed)
+    Gao 2026 (STO d=3nm, 8k->19k):    beta = 0.999000->0.999579, S_iso=0.59384->0.59360 (dS/S = -0.0396%, aniso -0.0239%)
+    Static STO crossover momentum:    q_STO = kappa/(eps_STO*d) = 1.67e-04 nm^-1 (lambda_STO = 37.7 um)
+
+  [4D] Dynamical SrTiO3 Soft-Mode LST Permittivity (3-mode F1u, P_hard=81.18):
+    Soft-mode frequency w_TO1(E): 2.14 meV (eps0=8k) -> 1.39 meV (19k) -> 1.21 meV (25k)
+    eps_STO(iw) at eps0=19k: 0meV:19000.0, 1.5meV:8754.6, 4.3meV:1796.7, 10meV:367.2, 20meV:99.1, 50meV:21.2, 100meV:9.4
+    Reststrahlen band Re(eps_STO)<0: [1.39..2.14, 21.20] meV; FK polariton pole: 20.70 meV
+    At iw=100 meV (interband plasmon): eps_STO=9.45, beta=0.405, S_ext=0.835 (vs static 0.594)
+    Fixed-oscillator Matsubara shift (8k->19k) at iw=4.3 meV: dS/S = -0.0391%
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 24.3 s.
+==============================================================================
