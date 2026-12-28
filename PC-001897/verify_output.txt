@@ -1,0 +1,139 @@
+==============================================================================
+SECTION 1: Theorem 1 -- Quantum Kubo-Mori vs Classical TPT & SSCHA 2nd-Order
+==============================================================================
+  1D T=300 K (hw=150 meV, x=2.90)  : rel_err=1.85e-04, chi_lin=0.3426, chi_quad=0.1773
+  1D T=0 K (beta=inf)              : rel_err=1.84e-04, chi_lin=0.0000, chi_quad=0.0000
+  1D Classical limit (x=0.02)      : rel_err=1.42e-04, chi_lin=0.9999, chi_quad=0.9997
+  2D coupled T=300 K (beta=5.0)    : dF2_exact=-1.274317e-09, Lambda0=-1.274372e-09, rel_err=4.35e-05
+  2D coupled T=0 K (beta=inf)      : dF2_exact=-1.216069e-09, Lambda0=-1.216117e-09, rel_err=3.92e-05
+  Hydride optical-mode classical-TPT overestimation factors at T=300 K:
+    hw= 88.75 meV (x=1.717): chi_lin=0.5461 (overest 1.83x), chi_quad=0.3337 (overest 3.00x)
+    hw=100.00 meV (x=1.934): chi_lin=0.4959 (overest 2.02x), chi_quad=0.2880 (overest 3.47x)
+    hw=150.00 meV (x=2.901): chi_lin=0.3426 (overest 2.92x), chi_quad=0.1773 (overest 5.64x)
+    hw=220.00 meV (x=4.255): chi_lin=0.2349 (overest 4.26x), chi_quad=0.1179 (overest 8.48x)
+
+==============================================================================
+SECTION 2: Theorem 2 -- Double-Well Lower/Upper Sandwich on Errea 2016 H3S/D3S
+==============================================================================
+  H3S 150GPa T=  0K (1 mode meV): Vmin= -1.83 < F_LB= 40.47 <= F_exact= 65.68 <= F_SSCHA= 67.57 (w_sc=191.2, gap=179.1)
+  H3S 150GPa T=300K (1 mode meV): Vmin= -1.83 < F_LB= 40.27 <= F_exact= 65.65 <= F_SSCHA= 67.55 (w_sc=191.3, gap=179.1)
+  D3S 150GPa T=  0K (1 mode meV): Vmin= -1.83 < F_LB= 23.89 <= F_exact= 40.69 <= F_SSCHA= 41.98 (w_sc=120.9, gap=112.8)
+  D3S 150GPa T=300K (1 mode meV): Vmin= -1.83 < F_LB= 22.65 <= F_exact= 40.36 <= F_SSCHA= 41.74 (w_sc=121.7, gap=112.8)
+  H3S 130GPa T=  0K (1 mode meV): Vmin= -6.47 < F_LB= 27.89 <= F_exact= 56.48 <= F_SSCHA= 58.80 (w_sc=178.4, gap=164.5)
+  H3S 130GPa T=300K (1 mode meV): Vmin= -6.47 < F_LB= 27.52 <= F_exact= 56.43 <= F_SSCHA= 58.78 (w_sc=178.5, gap=164.5)
+  D3S 130GPa T=  0K (1 mode meV): Vmin= -6.47 < F_LB= 13.53 <= F_exact= 33.39 <= F_SSCHA= 35.07 (w_sc=111.3, gap=101.6)
+  D3S 130GPa T=300K (1 mode meV): Vmin= -6.47 < F_LB= 11.64 <= F_exact= 32.88 <= F_SSCHA= 34.73 (w_sc=112.5, gap=101.6)
+  Errea 2016 total E(R3m)-E(Im-3m) at 150GPa: H3S=+28.37 meV/f.u., D3S=+18.78 meV/f.u. (Im-3m favored!)
+  Errea 2016 total E(R3m)-E(Im-3m) at 130GPa: H3S=+41.20 meV/f.u., D3S=+26.80 meV/f.u. (Im-3m favored!)
+  H3S 130GPa Perturbation T=  0K: True_SSCHA=58.804, GB_UB=60.248 (+1.444), Thm1_2nd=58.994 (err=+0.190), Class_TPT=-inf
+  H3S 130GPa Perturbation T=300K: True_SSCHA=58.778, GB_UB=60.223 (+1.446), Thm1_2nd=58.966 (err=+0.188), Class_TPT=53.478
+
+==============================================================================
+SECTION 3: Theorem 3(a)-(b) -- Top-K Weight Truncation Bias & ACV-SSCHA
+==============================================================================
+  Pressure (50/3000)       (d=261): gamma1=0.7958 (MC 0.7965, bias -20.4%), gamma2=0.6291 (MC 0.6302, bias -37.1%), drift=+2.49 sigma
+  Free energy (100/3000)   (d=261): gamma1=0.8155 (MC 0.8155, bias -18.4%), gamma2=0.6608 (MC 0.6606, bias -33.9%), drift=+2.23 sigma
+  ACV-SSCHA (M=32 = 16 pairs): bias=0.00012 (exact 0), Var_iid/Var_acv=253.43x (exact theory 253.64x)
+  Multi-fidelity CV (rho=0.985, M=32, N=3000): S_DFT = 24.9x fewer DFT calls
+  Multi-fidelity CV (rho=0.995, M=32, N=3000): S_DFT = 48.7x fewer DFT calls
+  Multi-fidelity CV (rho=0.999, M=32, N=3000): S_DFT = 79.1x fewer DFT calls
+
+==============================================================================
+SECTION 4: Theorem 3(c) -- Symmetry-Projected Error Cancellation (arXiv:2512.20424)
+==============================================================================
+  Im-3m H3S (d_free=0, Nc=500): RMSE_f=128.0 -> pred i.i.d.=5.72 meV/A (obs=4.5 meV/A, reduction 28.4x)
+  C2/c H3S (d_free>0, Nc=500): RMSE_f=343.0, obs grad=170.0 -> b_rms=169.48 meV/A, sigma_eta=298.21 meV/A
+    Irreducible bias fraction of grad MSE = 99.38% (does NOT vanish as Nc->inf!); Gaussian low-pass factor = 1.48x
+
+==============================================================================
+SECTION 5: Theorem 4 -- Exact Gaussian Kong-Liu ESS Collapse & Supercell Scaling
+==============================================================================
+  Safe regime (max lam=1.25 < 4/3): exact eta_KL=0.75822, MC=0.75605 (rel_err=0.0029)
+  Heavy-tail regime (lam=1.65 in [4/3,2), Nc=1000): exact eta_KL=0.7599, median emp=0.8240, P(emp > exact)=83.4%
+  H3S 150 GPa (cf. Smith 2026 @ 155 GPa): w_sc=191.2 meV, dd=0.0717 A, sigma_H=0.1057 A, ||dR||_Psi^2/uc=1.382
+    1x1x1 (4 at)         (N_sc= 1): one-step eta_KL = 2.510e-01, min DFT pops (eta>=0.5) >=  2
+    2x2x2 (32 at)        (N_sc= 8): one-step eta_KL = 1.576e-05, min DFT pops (eta>=0.5) >=  4
+    Smith 2026 (96 at)   (N_sc=24): one-step eta_KL = 3.918e-15, min DFT pops (eta>=0.5) >=  7
+    3x3x3 (108 at)       (N_sc=27): one-step eta_KL = 6.197e-17, min DFT pops (eta>=0.5) >=  8
+  H3S 130 GPa: w_sc=178.4 meV, dd=0.1022 A, sigma_H=0.1094 A, ||dR||_Psi^2/uc=2.619
+    1x1x1 (4 at)         (N_sc= 1): one-step eta_KL = 7.287e-02, min DFT pops (eta>=0.5) >=  2
+    2x2x2 (32 at)        (N_sc= 8): one-step eta_KL = 7.949e-10, min DFT pops (eta>=0.5) >=  6
+    Smith 2026 (96 at)   (N_sc=24): one-step eta_KL = 5.022e-28, min DFT pops (eta>=0.5) >= 10
+    3x3x3 (108 at)       (N_sc=27): one-step eta_KL = 1.943e-31, min DFT pops (eta>=0.5) >= 11
+
+==============================================================================
+SECTION 6: Benchmark 1 -- LaH10 (150 GPa, 300 K) Audit & CMQ-CSP Certification
+==============================================================================
+  Table S4 ID= 17: c2_rep=0.214 meV, var/(2kBT)=0.214 meV (ratio=1.0023), 88*var/(2kBT)=18.79 meV (true drop=1.7 meV)
+  Table S4 ID= 19: c2_rep=0.411 meV, var/(2kBT)=2.019 meV (ratio=0.2036), 88*var/(2kBT)=177.65 meV (true drop=17.2 meV)
+  Table S4 ID= 11: c2_rep=0.633 meV, var/(2kBT)=0.627 meV (ratio=1.0097), 88*var/(2kBT)=55.17 meV (true drop=168.3 meV)
+  Table S4 ID=164: c2_rep=1.434 meV, var/(2kBT)=1.425 meV (ratio=1.0061), 88*var/(2kBT)=125.43 meV (true drop=149.1 meV)
+  Missing N_at=88 bug verified on 9/14 Table S4 rows (ratio 1.000-1.022); restoring N_at=88 overshoots up to 177.6 meV/at!
+  Table S4 vs S5 rank correlation: Uncorrected rho=0.1290, tau=0.1373 | Poletaev TPT rho=0.1068, tau=0.0915
+  True top-5 IDs in S5: [17, 11, 136, 39, 19] -> MISSED by 100 meV/at S4 TPT cutoff: [11, 136, 39, 19] (includes #2 ID=11 at +42 meV/at!)
+  CMQ-CSP Table S4->S5 (B0=512.1 GPa, G=192.0 GPa, hw_log=88.75 meV, k_eff=1.884 eV/A^2):
+    ID  Sym(S4)          G4_UB   dG_env  G4_LB   G5_corr  drop    margin
+     17 Fm-3m (Immm)     0.5507     3.3  0.5474  0.5490     +1.7    +1.6
+     19 Cmmm (P4/mmm)    0.6552   156.3  0.4989  0.6380    +17.2  +139.1
+     46 C2/m (I4/mmm)    0.6634   131.5  0.5319  0.6480    +15.4  +116.1
+     88 Immm (Immm)      0.6690   177.5  0.4914  0.6420    +27.0  +150.6
+    160 C2/m (C2/m)      0.6697   110.5  0.5592  0.6420    +27.7   +82.8
+    145 C2/m (C2/m)      0.6720   107.6  0.5645  0.6510    +21.0   +86.5
+    115 C2/m (C2/m)      0.6743   143.3  0.5311  0.6420    +32.3  +110.9
+    136 Amm2 (Amm2)      0.6751   158.0  0.5170  0.6200    +55.1  +103.0
+     76 R3m (R3m)        0.6772   137.2  0.5400  0.6450    +32.2  +105.0
+      1 P2/m (P2/m)      0.7206   125.6  0.5950  0.6450    +75.6   +50.0
+     39 C2/m (C2/m)      0.7286   174.0  0.5546  0.6330    +95.6   +78.4
+     68 Cmmm (P6/mmm)    0.7326   141.0  0.5916  0.7340     -1.4  +142.4
+     11 C222 (C2)        0.7593   183.6  0.5757  0.5910   +168.3   +15.3
+    164 P4/mmm (Cm)      0.7911   252.9  0.5382  0.6420   +149.1  +103.8
+    Strict lower-bound coverage = 14/14 (100%), min(G_FT - G_LB) = +1.62 meV/at
+    Escalated set recovers 5/5 (100%) of true top-5 polymorphs (including ID=11, 136, 39)!
+  CMQ-CSP Table S2->S3 false-metastable audit:
+    ID  Sym(S2)        G2_UB   dG_env  G2_LB   G3_corr  drop    flagged
+    154 Fm-3m (C2)     0.5586    10.6  0.5480  0.5500     +8.6  True
+    153 Fm-3m (C2/m)   0.5593    15.6  0.5437  0.5500     +9.3  True
+    147 Fm-3m (C2/m)   0.5652    12.4  0.5529  0.5490    +16.2  True
+    151 Fm-3m (C2/m)   0.5874    61.5  0.5258  0.5500    +37.4  True
+     21 C2/m (P-1)     0.6765   111.8  0.5647  0.6440    +32.5  True
+     40 Cmmm (P1)      0.7381   266.9  0.4713  0.6300   +108.1  True
+     59 Cmmm (P1)      0.7390   264.0  0.4750  0.6390   +100.0  True
+    Table S2->S3 false-metastable detection: 7/7 (100% flagged, incl. all 4 compressed Fm-3m & trapped C2/m, Cmmm)
+  Theorem 5 Sequential Elimination (1000 MC trials, delta=0.01, anytime-valid Student-t):
+    Ground-state certification failures = 0/1000 (100% recovery), top-5 (100 meV window) failures = 0/1000
+    Deterministic Phase A ground-state pruned = 6/13 ([160, 145, 1, 39, 68, 11]); MC mean = 3.00/13
+    Mean certification SCFs = 351.6 vs 2,100 (Poletaev S4 TPT: 6.0x fewer) vs 29,400 (direct DFT-SSCHA: 83.6x fewer)
+
+==============================================================================
+SECTION 7: Benchmark 2 -- H3S Multi-Pressure Transfer (50-200 GPa, 0 K)
+==============================================================================
+  H3S bulk modulus from Errea 2016 V(150)=97.85, V(130)=102.11 a0^3: B0 = 469.4 GPa
+  H3S at 100 GPa classical rank: ['C2/c', 'R3m', 'P2/c', 'Cccm', 'Im-3m'] (Im-3m is #5/5 at +17.55 meV/at above C2/c!)
+  Classical C2/c->R3m transition (finetuned MatterSim): 102.2 GPa (PBE reference: 112 GPa)
+  H3S DFT 1-comp force scale = 603.3 meV/A; MatterSim-1M Im-3m fRMSE=128 -> rho=0.9772, ACV S_DFT=22.2x
+
+==============================================================================
+SECTION 8: Benchmark 3 -- Ternary La-Sc-H Convex Hull (200 GPa, 300 K)
+==============================================================================
+  Wang 2026 error decomposition: DP-SSCHA vs DFT=10.6 meV/at, DF vs DP-SSCHA=5.3 meV/at, Total DF vs DFT=14.0 meV/at (quadrature=11.85)
+  Hull certification gap: DF MAE (14.0 meV/at) / LaScH8 BO-EAH (5.1 meV/at) = 2.75x (>1 -> uncertified without DFT ACV!)
+  7-phase hull verification: Direct DFT-SSCHA = 14,700 SCFs (105,917 CPU-h) vs ACV-SSCHA (M=32) = 224 SCFs (1,614 CPU-h) -> 65.6x reduction!
+
+==============================================================================
+SECTION 9: Benchmark 4 -- Cross-Composition & Low-Pressure Transfer (0-500 GPa)
+==============================================================================
+  Belli 2025 12-hydride dataset (1 atm - 500 GPa): max(Type I S_a^c)=0.009 < 0.01 < min(Type II S_a^c)=0.022
+  Symmetry-Ascent trigger accuracy = 12/12 (100%)
+  Cross-hydride ACV-SSCHA variance-reduction transfer (conservative f_DFT=600 meV/A/comp):
+    BaSiH8 (5-30 GPa, Lucrezi 2023 MTP-26)          : f_err= 47.5 meV/A -> rho^2=0.9937, ACV S_DFT= 159.6x
+    H3S (50-200 GPa, Gao 2025 MatterSim-1M ft)      : f_err=136.0 meV/A -> rho^2=0.9486, ACV S_DFT=  19.5x
+    La-Sc-H (200 GPa, Wang 2026 DPA3)               : f_err=134.0 meV/A -> rho^2=0.9501, ACV S_DFT=  20.0x
+    LaH10 (150 GPa, Poletaev 2026 MatterSim-5m ft)  : f_err=147.2 meV/A -> rho^2=0.9398, ACV S_DFT=  16.6x
+    LaH10 (150 GPa, Poletaev 2026 Local MTP-8)      : f_err=211.9 meV/A -> rho^2=0.8753, ACV S_DFT=   8.0x
+  Quantum dynamical stability shift verified across both regimes:
+    Stabilization:   H3S (-72 GPa: 175->103), D3S (-60 GPa: 175->115), LaH10 (-101 GPa: 230->129), PdH (unstable a>7.72 -> stable 7.73 a.u.)
+    Destabilization: BaSiH8 (+15 GPa vs HA: 5->20; +17 GPa vs frozen-phonon: 3->20), LaBH8 (~+40 GPa cited in Lucrezi 2023)
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 1.21 s!
+==============================================================================

@@ -1,0 +1,100 @@
+
+=== [1] Theorem 1A: Dynamical De-Screening Needle Obstruction (3D & 2D) & Active/Rest Factorization ===
+  3D Al (rs=2.07, a=4.04 A): kF=1.752 A^-1, vF=13.35 eV*A, qTF=2.053 A^-1, Omega_p=15.83 eV
+  T=1.18 K: omega_1=0.6389 meV, q_*(w1)=4.786e-05 A^-1, dq(8^3)/q_*=4062.2x
+  3D needle spike lim_{q->0} [W - W^M]/W(0,0) = 1.80000107 (analytic 9/5 = 1.79999999)
+  2D (T=5.7 K, eta=1134.1): bare 1/q rem/W00 = -2.570e+06 (analytic -2*eta^2 = -2.572e+06)
+  2D plasmon-subtracted ridge [W - W^pl]/W00 at x_peak: 1.477466 (T=0.2K: 1.497572, analytic 3/2 = 1.500000)
+  Nc= 8: Naive W-W^M needle err/W00 = 0.8113 (exact q=0: 0.6552) | Active/Rest max rel err = 8.12e-12
+  Nc=16: Naive W-W^M needle err/W00 = 0.8113 (exact q=0: 0.6551) | Active/Rest max rel err = 2.13e-16
+  Nc=32: Naive W-W^M needle err/W00 = 0.8113 (exact q=0: 0.6550) | Active/Rest max rel err = 2.13e-16
+  FFT active polarizability X^A (12x12, 6 pairs): err=1.04e-17, Herm=2.60e-18, min eig(-X^A)=8.75e-04
+
+=== [2] Theorem 1B: Gauge-Covariant Anisotropic Dynamical Multipole + Spatial-Dispersion Separation ===
+  3D 2H-NbS2 (a=3.28 A, c=11.38 A, Omega=106.04 A^3): periodicity err ex=7.85e-17, lr=3.15e-15
+  Diag (1-3) q->0 directional jump (x vs z): WITHOUT C_disp = 0.04342 eV (exact=0.04342) | WITH C_disp = 3.73e-09 eV
+  3D Channel: Diag inter-site (Nb-S, 1-3)
+    p=-1 (unsplit)            : L_inf([4, 6, 8, 12]) = ['9.15e+03', '9.15e+03', '9.15e+03', '9.15e+03'] (8->12: Nq^-0.00)
+    p=0  (monopole)           : L_inf([4, 6, 8, 12]) = ['5.28e-02', '3.76e-02', '3.74e-02', '3.69e-02'] (8->12: Nq^-0.03)
+    p=1  (mono+dip)           : L_inf([4, 6, 8, 12]) = ['5.28e-02', '3.76e-02', '3.74e-02', '3.69e-02'] (8->12: Nq^-0.03)
+    p=2  (no C_disp)          : L_inf([4, 6, 8, 12]) = ['5.17e-02', '4.65e-02', '4.63e-02', '4.58e-02'] (8->12: Nq^-0.03)
+    p=2  (full+C_disp+f^(2))  : L_inf([4, 6, 8, 12]) = ['4.80e-02', '1.15e-03', '6.55e-04', '1.36e-04'] (8->12: Nq^-3.87)
+  3D Channel: Off-diag (Nb-bond, 1-2)
+    p=-1 (unsplit)            : L_inf([4, 6, 8, 12]) = ['1.40e+01', '1.40e+01', '1.40e+01', '1.40e+01'] (8->12: Nq^-0.00)
+    p=0  (monopole)           : L_inf([4, 6, 8, 12]) = ['1.40e+01', '1.40e+01', '1.40e+01', '1.40e+01'] (8->12: Nq^-0.00)
+    p=1  (mono+dip)           : L_inf([4, 6, 8, 12]) = ['7.77e-02', '5.24e-02', '4.42e-02', '3.50e-02'] (8->12: Nq^-0.58)
+    p=2  (no C_disp)          : L_inf([4, 6, 8, 12]) = ['9.27e-03', '8.38e-04', '4.55e-04', '2.07e-04'] (8->12: Nq^-1.94)
+    p=2  (full+C_disp+f^(2))  : L_inf([4, 6, 8, 12]) = ['1.04e-02', '2.78e-03', '1.41e-03', '7.37e-04'] (8->12: Nq^-1.60)
+  3D Channel: Off-diag (bond-bond, 2-2)
+    p=-1 (unsplit)            : L_inf([4, 6, 8, 12]) = ['5.27e-02', '5.27e-02', '5.26e-02', '5.24e-02'] (8->12: Nq^-0.01)
+    p=0  (monopole)           : L_inf([4, 6, 8, 12]) = ['5.27e-02', '5.27e-02', '5.26e-02', '5.24e-02'] (8->12: Nq^-0.01)
+    p=1  (mono+dip)           : L_inf([4, 6, 8, 12]) = ['5.27e-02', '5.27e-02', '5.26e-02', '5.24e-02'] (8->12: Nq^-0.01)
+    p=2  (no C_disp)          : L_inf([4, 6, 8, 12]) = ['8.90e-03', '1.94e-03', '8.11e-04', '1.45e-04'] (8->12: Nq^-4.25)
+    p=2  (full+C_disp+f^(2))  : L_inf([4, 6, 8, 12]) = ['8.28e-03', '1.87e-03', '8.03e-04', '1.41e-04'] (8->12: Nq^-4.30)
+  3D Real-space |W^{R,SR}(n a1)| (n=1,2,4,6): p=0 ['9.12e-03', '1.70e-03', '3.91e-04', '1.58e-04'] (1->6: R^-2.26) | p=2+C_disp ['1.90e-02', '5.34e-05', '1.03e-05', '2.06e-06'] (1->6: R^-5.10, 76.5x smaller at n=6)
+  3D Gauge covariance (S = 2 a1 + a2): WITH center phase = 3.05e-16 | WITHOUT = 2.19e-01
+  2D Monolayer Dynamical Rytova-Keldysh (Monopole 1-1):
+    unsplit (p=-1)                  : L_inf([8, 16, 32]) = ['5.36e+03', '5.36e+03', '5.36e+03'] (16->32: Nq^-0.00)
+    bare 1/q only (Lihm2026 Eq.32)  : L_inf([8, 16, 32]) = ['1.29e+02', '1.29e+02', '1.29e+02'] (16->32: Nq^-0.00)
+    RK mono+dip (p=1)               : L_inf([8, 16, 32]) = ['1.49e-01', '1.13e-01', '7.25e-02'] (16->32: Nq^-0.64)
+    RK p=2 (plain Gaussian)         : L_inf([8, 16, 32]) = ['9.38e-02', '4.98e-02', '2.11e-02'] (16->32: Nq^-1.24)
+    RK p=2 (super-smooth f^(2))     : L_inf([8, 16, 32]) = ['5.90e-02', '2.64e-02', '7.85e-03'] (16->32: Nq^-1.75)
+
+=== [3] Theorem 2: Exact Schur-Complement High-Energy Continuum Downfolding ===
+  Static isotropic Al (mu=0.25, W/E_W=10): Schur mu* = 0.158665053346, exact MA = 0.158665053346 (err=0.00e+00)
+  2H-NbS2 matrix Schur mu*_s=[0.2668 0.2454 0.1369], <mu*>_mat=0.19003 vs scalar MA=0.19994 (G1/K=1.95x)
+  Full nonlinear dynamical P+Q vs Schur P-only ([-50, +50] eV, T=0.5 K):
+    E_W=0.3 eV: Delta_s=[2.8505 3.1097 5.0231] meV | rel_err=5.41e-08 << (D_max/E_W)^2=2.80e-04 | eig_min(I+S_Q)=0.8486 >= 1-lam_Q^pl=0.3343
+    E_W=0.5 eV: Delta_s=[2.8358 3.0917 4.9552] meV | rel_err=4.90e-08 << (D_max/E_W)^2=9.82e-05 | eig_min(I+S_Q)=0.8706 >= 1-lam_Q^pl=0.4512
+    E_W=1.0 eV: Delta_s=[2.815  3.0674 4.8846] meV | rel_err=3.51e-08 << (D_max/E_W)^2=2.39e-05 | eig_min(I+S_Q)=0.8988 >= 1-lam_Q^pl=0.5982
+    E_W=2.0 eV: Delta_s=[2.8003 3.0505 4.8412] meV | rel_err=2.07e-08 << (D_max/E_W)^2=5.86e-06 | eig_min(I+S_Q)=0.9250 >= 1-lam_Q^pl=0.7301
+  Nonlinear Q-propagator defect (|phi_Q|=0.424 meV): ['7.19e-07', '1.80e-07', '4.49e-08', '1.12e-08'] => E_W^-2.000 (exact: E_W^-2.000)
+  Linearized eigenvalue (T=5.0 K, E_W=1.0 eV): Full(P+Q)=1.678459730443, Schur(P-only)=1.678459730443 (diff=4.00e-15)
+  Exponential coarse-grid convergence in Q (n_Q=[4,6,8,12,16,24]): ||M_eff-M_ref||/||M_ref|| = ['2.37e-02', '5.24e-03', '8.61e-04', '4.23e-05', '2.75e-06', '5.67e-09']
+  Phonon-leakage bound (K^ph extending into Q at E_W=1.0 eV): rel gap shift = 1.81e-02 (analytic scale lambda*w_ph/(pi*E_W) = 1.63e-02)
+  Inter-window W^C_{PQ} Bloch orthogonality |<u_0(k)|u_1(k+q)>|^2/q^2: ['0.002333', '0.002345', '0.002346', '0.002347'] (finite limit!)
+
+=== [4] Theorem 3: Parity-Exact IR Scaling, Bandwidth Matching, Lehmann Tikhonov Filter & Causal NNLS-DLR ===
+  Lambda=1.0e+03 (T=2320.904 K, 200 eV): r_e=26, r_o=26, r_b=26 | eq-cond=(1.6,4.9,4.2) |      6.2x compr
+  Lambda=1.0e+04 (T=232.090 K, 200 eV): r_e=37, r_o=37, r_b=37 | eq-cond=(1.7,4.7,4.6) |     43.0x compr
+  Lambda=1.0e+05 (T= 23.209 K, 200 eV): r_e=48, r_o=48, r_b=48 | eq-cond=(1.6,4.8,4.5) |    331.6x compr
+  Lambda=1.0e+06 (T=  2.321 K, 200 eV): r_e=58, r_o=59, r_b=59 | eq-cond=(1.8,4.2,4.4) |   2744.1x compr
+  Lambda=1.0e+07 (T=  0.232 K, 200 eV): r_e=69, r_o=70, r_b=70 | eq-cond=(6.9,4.3,4.3) |  23065.9x compr
+  Bandwidth-matching UNDER-MATCHED (22 eV < 35 eV) : r_e=60, max rel err = 1.59e-03
+  Bandwidth-matching MATCHED (45 eV >= 35 eV)      : r_e=63, max rel err = 5.39e-09
+  Tikhonov filter (wmax=100.0, eps=1e-09): UNFILTERED eig=625.398 (spurious) -> FILTERED=0.32160 (exact), acc=6.94e-08
+  Tikhonov filter (wmax=200.0, eps=1e-09): UNFILTERED eig= 20.282 (spurious) -> FILTERED=0.32160 (exact), acc=6.91e-08
+  Tikhonov filter (wmax=200.0, eps=1e-10): UNFILTERED eig= 18.324 (spurious) -> FILTERED=0.32160 (exact), acc=7.29e-09
+  Causal NNLS-DLR vs Padé [0, 0.90] eV: clean DLR=1.12e-03 (10 poles), Padé=8.09e-03 | 1e-5 noise DLR=6.14e-03 (w=0: 1.03e-05), Padé=1.05e+00 (171.4x better!)
+
+=== [5A] Published-Parameter Benchmark: 3D Elemental Superconductors (Al, Pb, Nb) ===
+  Al: static= 1.12 K | s-GW(Z^c=0)= 7.41 K | s-GW= 2.57 K (Z0c=0.31) | s-qpGW= 0.93 K | KO= 0.82 K (-26.2%)
+  Pb: static= 6.84 K | s-GW(Z^c=0)= 8.99 K | s-GW= 6.66 K (Z0c=0.30) | s-qpGW= 6.74 K | KO= 6.65 K ( -2.8%)
+  Nb: static=15.02 K | s-GW(Z^c=0)=40.71 K | s-GW=17.82 K (Z0c=0.48) | s-qpGW=14.80 K | KO=14.70 K ( -2.1%)
+
+=== [5B] Published-Parameter Benchmark: 3-Sheet Anisotropic 2H-NbS2 (Heil 2017 + Cudazzo 2016) ===
+  Inputs: lambda_s=[0.951 1.03  1.841] (<lambda>=1.460), mu_s=[0.541 0.502 0.249] (<mu>=0.371)
+  -- Narrow Nb-d bandwidth (E_c=2.0 eV, E_max=20 eV) --
+    mu_star     : Tc=20.69 K | Delta_s(0.5K)=[2.071 2.252 3.781] meV | Delta_K/Delta_G=1.7497
+    iso_stat    : Tc=18.97 K | Delta_s(0.5K)=[2.137 2.321 3.868] meV | Delta_K/Delta_G=1.7355
+    aniso_stat  : Tc=21.11 K | Delta_s(0.5K)=[2.16  2.458 4.347] meV | Delta_K/Delta_G=1.8827
+    aniso_sGW   : Tc=20.58 K | Delta_s(0.5K)=[2.108 2.379 4.218] meV | Delta_K/Delta_G=1.8798, Z0c=0.14
+    aniso_sqpGW : Tc=21.02 K | Delta_s(0.5K)=[2.15  2.448 4.327] meV | Delta_K/Delta_G=1.8823
+    aniso_KO    : Tc=19.87 K | Delta_s(0.5K)=[1.988 2.281 4.073] meV | Delta_K/Delta_G=1.9082
+  -- Extended continuum (E_c=15.0 eV, E_max=50 eV) --
+    mu_star     : Tc=20.69 K | Delta_s(0.5K)=[2.071 2.252 3.781] meV | Delta_K/Delta_G=1.7497
+    iso_stat    : Tc=21.74 K | Delta_s(0.5K)=[2.615 2.813 4.475] meV | Delta_K/Delta_G=1.6490
+    aniso_stat  : Tc=23.36 K | Delta_s(0.5K)=[2.644 2.938 4.841] meV | Delta_K/Delta_G=1.7343
+    aniso_sGW   : Tc=23.72 K | Delta_s(0.5K)=[2.815 3.067 4.884] meV | Delta_K/Delta_G=1.6607, Z0c=0.22
+    aniso_sqpGW : Tc=23.22 K | Delta_s(0.5K)=[2.623 2.916 4.81 ] meV | Delta_K/Delta_G=1.7369
+    aniso_KO    : Tc=22.44 K | Delta_s(0.5K)=[2.526 2.815 4.642] meV | Delta_K/Delta_G=1.7381
+
+=== [5C] Theorem 4: Quantitative Complexity & Memory Scaling Audit ===
+  Al (T=0.2 K, wmax=200 eV, 96^3):
+    Freq: 1,846,917 -> 69 (26,767x) | 4-idx W: 5.06e+08 -> 256 (1,977,539x)
+    Coarse W RAM: 7,659,534,182.4 GB -> 0.1447 GB (5.29e+10x) | FLOPs/iter: 1.51e+19 -> 3.49e+10 (4.33e+08x)
+  2H-NbS2 (T=0.5 K, wmax=120 eV, 60x60x12):
+    Freq: 443,260 -> 63 (7,036x) | 4-idx W: 1.05e+09 -> 2304 (455,625x)
+    Coarse W RAM: 1,905,936,865.7 GB -> 0.5945 GB (3.21e+09x) | FLOPs/iter: 1.79e+17 -> 2.66e+10 (6.75e+06x)
+
+ALL W-DAME THEOREMS, BOUNDS & BENCHMARKS VERIFIED SUCCESSFULLY (exit 0) in 25.95 s.

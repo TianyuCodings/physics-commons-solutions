@@ -1,0 +1,52 @@
+==============================================================================
+PC-001905 VERIFICATION SUITE (Pure stdlib + numpy + scipy, NO numba)
+==============================================================================
+
+[Suite 1 PASS] (3.60s) Potential C^2<=1e-13 | N=400 Tp=0.065 e_IS=0.1810
+  Exact Hessian vs FD: mu=7.343972 vs 7.343953 (rel=2.59e-06) | K=27.06851 vs 27.06825 (rel=9.61e-06) | 1-S=0.3933
+  Compressible Galerkin Eshelby (M=6): sum(G)=-1.000000000000, G[0,0]=-0.3468, G[0,1]=+0.0322, G[1,1]=-0.0726
+
+[Suite 2] Exact PSD-SCHM Identities & Cauchy-Interlacing Certified (0.09s):
+  lambda_min(H_EE)=0.56996 > 0 | |grad(0)|_inf=2.99e-11 | |dU|=1.42e-14 | |ds|=2.08e-17 | |mu_SCHM-mu|/mu=5.65e-05
+  Live R=2.5: SCHM mu_I/mu=1.012, <tc1>=0.581 | FM mu_I/mu=1.275, <tc1>=0.909
+  Live R=3.0: SCHM mu_I/mu=1.006, <tc1>=0.535 | FM mu_I/mu=1.153, <tc1>=1.000
+  Live R=3.5: SCHM mu_I/mu=0.971, <tc1>=0.434 | FM mu_I/mu=1.130, <tc1>=0.629
+[Suite 2 PASS] (2.59s)
+
+[Suite 3] Live From-Scratch Pure-NumPy End-to-End Test (N=400, 12 fresh glasses, 29.43s):
+  Live Tp=0.500 [SCHM]: mu_I/mu=1.290, Ap=29.4, tc1=0.272->tc2=0.216 (Corr=0.283) | AQS peak=0.209, EPM peak=0.123, RMSE=0.0583
+  Live Tp=0.500 [FM  ]: mu_I/mu=2.357, Ap=7.1, tc1=0.732 | EPM peak=0.467, RMSE=0.2000
+  Live Tp=0.065 [SCHM]: mu_I/mu=0.996, Ap=28.2, tc1=0.450->tc2=0.339 (Corr=0.640) | AQS peak=0.342, EPM peak=0.330, RMSE=0.1056
+  Live Tp=0.065 [FM  ]: mu_I/mu=1.238, Ap=8.0, tc1=0.805 | EPM peak=0.789, RMSE=0.3536
+[Suite 3 PASS] Live SCHM RMSE=0.0819 vs FM=0.2768 (3.38x improvement!)
+
+[Suite 4] Full 88-Glass N=1024 Strictly Out-of-Sample Benchmark (24 static + 64 held-out AQS):
+  Static-only PSD-SCHM vs FM microscopic extraction & k=1->2 Markov partial-memory law:
+    Tp=0.500: mu0=4.922 (SCHM=5.012, FM=8.211) | 1-S=0.429 | Ap=27.7 (ell=5.26) vs FM=6.7 | tc1=0.276->tc2=0.254 (b=0.304, tc_inf=0.242, r=0.291)
+    Tp=0.160: mu0=4.910 (SCHM=4.999, FM=7.856) | 1-S=0.426 | Ap=27.9 (ell=5.29) vs FM=6.8 | tc1=0.302->tc2=0.265 (b=0.390, tc_inf=0.237, r=0.407)
+    Tp=0.100: mu0=5.791 (SCHM=5.811, FM=7.952) | 1-S=0.410 | Ap=27.9 (ell=5.28) vs FM=6.6 | tc1=0.406->tc2=0.323 (b=0.347, tc_inf=0.274, r=0.374)
+    Tp=0.065: mu0=6.915 (SCHM=6.921, FM=8.302) | 1-S=0.395 | Ap=29.3 (ell=5.42) vs FM=6.5 | tc1=0.495->tc2=0.341 (b=0.381, tc_inf=0.245, r=0.369)
+  Universal static k=1->2 Markov law: ensemble rho_mem=0.418, tc_inf=0.243 | pooled site-level rho_mem=0.372, tc_inf=0.249, std(eta)=0.146
+
+  Zero-bulk-refit 2D Compressible Galerkin EPM vs 64 held-out AQS glasses (4,480 live EPM runs):
+    OURS_pooled_AR1        | RMSE=0.0249 | peak=  8.6% | ss=  7.2% | ov= 3.4% | drop= 8.0%
+      Tp=0.500: AQS 0.175@0.288 ss=0.160 dr=0.0326 | EPM 0.152@0.268 ss=0.143 dr=0.0350 | RMSE=0.0175
+      Tp=0.160: AQS 0.189@0.114 ss=0.164 dr=0.0346 | EPM 0.157@0.272 ss=0.147 dr=0.0345 | RMSE=0.0279
+      Tp=0.100: AQS 0.248@0.066 ss=0.178 dr=0.0406 | EPM 0.238@0.062 ss=0.168 dr=0.0400 | RMSE=0.0271
+      Tp=0.065: AQS 0.355@0.060 ss=0.188 dr=0.0464 | EPM 0.352@0.070 ss=0.184 dr=0.0359 | RMSE=0.0272
+    OURS_singleTp_AR1      | RMSE=0.0242 | peak=  9.4% | ss=  7.8% | ov= 4.3% | drop= 8.8%
+      Tp=0.500: AQS 0.175@0.288 ss=0.160 dr=0.0326 | EPM 0.154@0.320 ss=0.143 dr=0.0360 | RMSE=0.0171
+      Tp=0.160: AQS 0.189@0.114 ss=0.164 dr=0.0346 | EPM 0.147@0.238 ss=0.139 dr=0.0344 | RMSE=0.0321
+      Tp=0.100: AQS 0.248@0.066 ss=0.178 dr=0.0406 | EPM 0.240@0.064 ss=0.177 dr=0.0400 | RMSE=0.0197
+      Tp=0.065: AQS 0.355@0.060 ss=0.188 dr=0.0464 | EPM 0.354@0.068 ss=0.179 dr=0.0361 | RMSE=0.0279
+    ABL_A_instant_rejuv    | RMSE=0.0255 | peak=  7.8% | ss=  9.6% | ov= 7.3% | drop=13.0%
+    ABL_D_uncorr_Mp        | RMSE=0.0283 | peak= 11.1% | ss= 11.3% | ov= 6.9% | drop= 7.3%
+    ABL_C_incompressible   | RMSE=0.0285 | peak= 12.7% | ss= 11.9% | ov= 5.6% | drop= 8.6%
+    ABL_B_linear_basin     | RMSE=0.0362 | peak= 24.1% | ss=  9.1% | ov=15.9% | drop= 9.5%
+    ABL_E_FrozenMatrix     | RMSE=0.2736 | peak=153.6% | ss=144.9% | ov=16.7% | drop= 7.7%
+  Ultrastable Tp=0.065 RMSE: OURS_pooled=0.0272 vs InstantRejuv=0.0357 (23.9% reduction) | Mean overshoot err: 3.4% vs 7.3%
+
+[Suite 4 PASS] (38.81s) All quantitative assertions verified!
+==============================================================================
+ALL 4 VERIFICATION SUITES PASSED IN 75.79s (exit code 0)
+==============================================================================

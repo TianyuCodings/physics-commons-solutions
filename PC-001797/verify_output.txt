@@ -1,0 +1,165 @@
+==============================================================================
+SECTION 1: PLANCK 2018 LCDM P(k), BULK-FLOW RMS & CMB LENSING DIPOLE L_d
+==============================================================================
+  Bulk flow R_TH=  0.0 h^-1 Mpc: sigma_3D = 527.32 km/s (1D = 304.45)
+  Bulk flow R_TH=150.0 h^-1 Mpc: sigma_3D = 164.89 km/s (1D =  95.20)
+  Bulk flow R_TH=200.0 h^-1 Mpc: sigma_3D = 133.73 km/s (1D =  77.21)
+  2M++ external flow (R=200): sigma_3D = 114.11 km/s (1D =  65.88)
+  CMB dipolar lensing |L_d|_RMS = 2.0173e-04 (60.48 km/s 3D; Planck/FQ21 ref 2.06e-4)
+  Gorski vs Legendre(l=0..79) cross-check: 20747.2728 vs 20747.2724 (rel_diff=2.20e-08)
+
+==============================================================================
+SECTION 2: REAL-DATA PANTHEON+SH0ES (1,701 SNe) REST-FRAME & EXACT V_ij
+==============================================================================
+  Pantheon+ diagonal VPEC sigma_v check (0.005<z<0.05): median = 253.2 km/s
+  1701x1701 xi_vel eigenvalue check: min=-7.031e-06, max=7.726e+06
+
+  Pantheon+SH0ES across z_cut (Sorrenti+ NO-Vij vs Exact Linear LCDM Vij):
+   z_cut     N |   NO-Vij v0   chi2  Nsig | EXACT-Vij v0       (l,b)_G   chi2       p  Nsig
+  0.0000  1701 | 330.0±39.2  66.57  7.63 | 387.5± 94.3 (184.1,+52.6)   7.60  0.0550  1.92
+  0.0050  1692 | 352.6±41.9  69.01  7.79 | 401.0± 95.6 (177.4,+53.7)   8.73  0.0331  2.13
+  0.0100  1653 | 304.3±42.4  41.37  5.83 | 378.3± 94.4 (193.7,+53.2)   5.44  0.1420  1.47
+  0.0175  1545 | 386.1±59.7  42.29  5.91 | 413.5±104.8 (181.3,+50.7)   7.19  0.0660  1.84
+  0.0250  1389 | 445.2±84.3  18.35  3.56 | 452.1±117.5 (183.5,+51.1)   5.63  0.1312  1.51
+  0.0375  1203 | 504.0±133.0   5.09  1.39 | 476.2±147.5 (189.4,+49.6)   3.08  0.3788  0.88
+  0.0500  1130 | 363.9±150.9   0.94  0.23 | 374.1±154.4 (193.4,+70.7)   0.89  0.8275  0.22
+  0.1000  1037 | 614.8±308.3   3.34  0.95 | 619.3±316.6 (344.5,+56.8)   3.21  0.3609  0.91
+
+  Sensitivity to nonlinear dispersion sigma_NL at z_cut = 0.01 (N=1,653):
+    V_lin + NL250 : v0 = 378.3 ± 94.4 km/s, chi2_CMB =  5.44 (p=0.1420, 1.47sig)
+    V_lin + NL150 : v0 = 391.9 ± 92.8 km/s, chi2_CMB =  6.67 (p=0.0831, 1.73sig)
+    V_lin + NL0   : v0 = 394.0 ± 92.0 km/s, chi2_CMB =  6.86 (p=0.0763, 1.77sig)
+  Pantheon+ fiducial z_cut=0.01 v_gal = [-220.01  -53.48  303.02] km/s, (RA,Dec)=(150.6,+32.8), NO-Vij No-cut (RA,Dec)=(138.8,+42.6)
+  Direct Sign-Inversion check on Pantheon+SH0ES (z_cut=0.01):
+    v_CMB - v_0(zHEL) = [ 194.4 -191.4  -27.1] km/s (proj along n_CMB = +93.1 km/s > 0!)
+    -v_res(zCMB fit)  = [ 190.4 -201.    -8.8] km/s (3D diff = 21.0 km/s)
+  Pantheon+ LSS decomposition: diag_tot=[83.6 85.6 63.3], diag_l1=[78.1 80.6 59.9], eig(l!=1)=[ 357.3  665.6 1120.2]
+
+==============================================================================
+SECTION 3: UNIFIED 4-CLASS 48x48 LINEAR LCDM CROSS-COVARIANCE MATRIX
+==============================================================================
+  NVSS (2MRS z>0.02) d_clus = 0.260e-2 | CatWISE d_clus = 0.081e-2 (C1 = 9.05e-07; Tiwari+23 ref 9.1e-7)
+  Full 48x48 C_LSS eigenvalue check: min = -4.414e-19, max = 1.997e+04 (STRICTLY PSD)
+  Key 4-class correlations: rho(Ld,CF4)=-0.728, rho(Ld,2M++)=-0.680, rho(Ld,NVSS)=-0.667, rho(Ld,-BSN)=+0.611, rho(Ld,MALS)=-0.594, rho(Ld,CatW)=-0.415
+                            rho(CF4,NVSS)=+0.723, rho(2M++,NVSS)=+0.582, rho(-BSN,NVSS)=-0.631, rho(-BSN,CF4)=-0.838, rho(-BSN,2M++)=-0.691
+
+==============================================================================
+SECTION 4: EXACT 3x3 GEOMETRIC NVSS x RACS-LOW1 OVERLAP & DIFFERENCE TEST
+==============================================================================
+  Footprints: f_NVSS=0.6894, f_RACS=0.6224, f_ov=0.4931 (71.5% NVSS, 79.2% RACS)
+  Symmetric overlap correlation: fiducial rho_sh=0.80 (Cauchy-Schwarz ceiling sqrt(10.07/14.15)=0.8436)
+  3x3 R_geo_NR singular values (rho_sh=0.80): [0.7142 0.6921 0.2164]
+  NVSS vs RACS-low1 separation = 45.5 deg, |Delta D| = 0.991e-2
+    Indep Poisson: chi2_3= 6.45 (1.69sig) | rho_sh=0.75: 14.64 (3.07sig) | rho_sh=0.80: 16.55 (3.33sig) | rho_sh=0.84: 18.52 (3.58sig)
+
+==============================================================================
+SECTION 5: JOINT 4-CLASS H1 vs H2a (SUPERHORIZON) vs H2b (LOCAL) INFERENCE
+==============================================================================
+  Suite                               chi2/dof(H1)   p(H1)  Nsig  chi2(H2)     v_int||   <95%   lnB21  dc2(2x)
+  Tier A0 (All-sky Kin)       [H2a]    18.08/27    0.9010  0.12  15.53/24   +10±17     76.2   -8.61   +554.1
+  Tier A0 (All-sky Kin)       [H2b]    18.08/27    0.9010  0.12  12.82/24   +67±62    274.6   -3.64    +47.5
+  Tier A1 (A0 + CF4 nom)      [H2b]    29.08/30    0.5136  0.65  23.56/27   +68±62    277.9   -3.51    +47.7
+  Tier A1_ZP (A0 + CF4+ZP)    [H2b]    21.59/30    0.8684  0.17  16.29/27   +65±62    275.2   -3.62    +47.2
+  Tier B_pois (Pois, no LSS)  [H2b]    60.26/9     0.0000  6.08  19.67/6   -370±71    591.2  +13.92    -21.5
+  Tier B_phys (exact NR+LSS)  [H2b]    45.03/12    0.0000  4.41  26.32/9   -332±95    594.5   +3.92     -9.6
+  Tier B_GP   (Williams GP)   [H2b]    43.55/15    0.0001  3.83  32.74/12  -175±108   559.8   +0.51     +0.1
+  B_NVSS_only (no RACS)       [H2b]    25.08/9     0.0029  2.98   3.96/6   -324±96    624.2   +5.12     -7.9
+  B_RACS_only (no NVSS)       [H2b]    30.92/9     0.0003  3.61  13.53/6   -326±95    581.6   +3.30     -9.2
+  JOINT A1_ZP + B_phys        [H2a]    65.67/42    0.0112  2.54  61.52/39    -3±16     81.8   -7.94   +564.8
+  JOINT A1_ZP + B_phys        [H2b]    65.67/42    0.0112  2.54  56.06/39   -63±47    238.7   -2.34    +41.3
+  JOINT A1_ZP + B_GP          [H2a]    64.74/45    0.0284  2.19  59.89/42    +6±16     84.4   -7.57   +574.0
+  JOINT A1_ZP + B_GP          [H2b]    64.74/45    0.0284  2.19  52.85/42   -17±48    266.4   -1.08    +51.0
+  JOINT A1_ZP + B_NVSS_only   [H2a]    45.13/39    0.2310  1.20  40.35/36    -3±16     86.0   -7.62   +567.0
+  JOINT A1_ZP + B_NVSS_only   [H2b]    45.13/39    0.2310  1.20  34.15/36   -54±48    254.3   -1.59    +43.9
+  JOINT A1_ZP + B_RACS_only   [H2a]    52.11/39    0.0781  1.76  48.29/36    -2±16     80.1   -8.10   +565.2
+  JOINT A1_ZP + B_RACS_only   [H2b]    52.11/39    0.0781  1.76  43.22/36   -60±47    236.7   -2.67    +41.6
+  JOINT A1_ZP + B_GP_NVSS     [H2b]    44.29/42    0.3752  0.89  32.44/39    -2±49    275.5   -1.03    +53.7
+  JOINT A1_ZP + B_GP_RACS     [H2b]    51.15/42    0.1574  1.41  38.94/39   -13±48    274.9   -0.89    +51.4
+
+  Prior-independent cross-tier tension Q_DM (Tier A vs Tier B under H2):
+    A0 vs B_pois (H2b)      : dv|| = +416.0 ± 106.9 (3.89s) | Q_DM = 21.22 (p=9.49e-05, 3.90sig)
+    A1_ZP vs B_phys (H2b)   : dv|| = +397.3 ± 120.9 (3.29s) | Q_DM = 13.73 (p=3.30e-03, 2.94sig)
+    A1_ZP vs B_phys (H2a)   : dv|| = +343.8 ±  97.4 (3.53s) | Q_DM = 17.25 (p=6.29e-04, 3.42sig)
+    A1_ZP vs B_GP (H2b)     : dv|| = +240.4 ± 132.7 (1.81s) | Q_DM =  5.12 (p=1.63e-01, 1.39sig)
+    A1_ZP vs B_GP (H2a)     : dv|| = +186.9 ± 110.2 (1.70s) | Q_DM =  9.07 (p=2.84e-02, 2.19sig)
+
+  Prior-width sensitivity of exact analytical Bayes factor ln B_{21}:
+    Tier A1_ZP [H2b]          : sig=250:  -1.73 | sig=370:  -2.77 | sig=500:  -3.62 | sig=1000:  -5.65
+    JOINT A1_ZP+B_phys [H2a]  : sig=250:  -5.88 | sig=370:  -7.04 | sig=500:  -7.94 | sig=1000: -10.02
+    JOINT A1_ZP+B_phys [H2b]  : sig=250:  -0.43 | sig=370:  -1.48 | sig=500:  -2.34 | sig=1000:  -4.38
+    JOINT A1_ZP+B_GP   [H2b]  : sig=250:  +0.78 | sig=370:  -0.24 | sig=500:  -1.08 | sig=1000:  -3.11
+
+==============================================================================
+SECTION 6: HYPOTHESIS H3 — COMMON RESIDUAL VECTORS & INTERNAL GOODNESS-OF-FIT
+==============================================================================
+  --- H3a: Common non-kinematic count dipole D_res (fixed v_obs = v_CMB) ---
+  NVSS+RACS+CatW (Pois, no LSS, W25)    : D_res=(0.76±0.12)e-2 (232.0,+29.3; th=31.0d) | chi2_res=21.54/6  (3.18s) | lnB=+10.83
+  B_phys: NVSS+RACS+CatW+MALS           : D_res=(0.65±0.16)e-2 (229.5,+31.0; th=31.3d) | chi2_res=28.65/9  (3.37s) | lnB= +0.49
+  B_GP:   NVSS+RACS+CatW_GP+MALS+Quaia  : D_res=(0.51±0.17)e-2 (182.1,+53.5; th=49.0d) | chi2_res=34.00/12 (3.40s) | lnB= -2.69
+  NVSS+CatW+MALS (single bright radio)  : D_res=(0.72±0.16)e-2 (227.4,+18.9; th=41.7d) | chi2_res= 5.75/6  (0.75s) | lnB= +2.05
+  RACS+CatW+MALS (single bright radio)  : D_res=(0.62±0.16)e-2 (228.6,+35.6; th=29.0d) | chi2_res=16.19/6  (2.49s) | lnB= -0.28
+  JOINT A1_ZP + B_phys                  : D_res=(0.60±0.15)e-2 (219.9,+34.5; th=35.2d) | chi2_res=50.74/39 (1.65s) | lnB= -0.32
+  JOINT A1_ZP + NVSS+CatW+MALS          : D_res=(0.68±0.16)e-2 (220.7,+19.0; th=45.4d) | chi2_res=27.08/36 (0.18s) | lnB= +1.36
+  JOINT A1_ZP + RACS+CatW+MALS          : D_res=(0.56±0.16)e-2 (219.8,+39.4; th=32.7d) | chi2_res=38.84/36 (0.95s) | lnB= -1.08
+  JOINT A1_ZP + B_GP                    : D_res=(0.53±0.16)e-2 (165.6,+50.8; th=58.9d) | chi2_res=53.82/42 (1.62s) | lnB= -2.11
+
+  --- H3b: Common coherent velocity residual v_res (fixed v_obs = v_CMB) ---
+  Local PV (Pantheon+ + 2M++ + CF4+ZP)  : v_res=166.7±69.0 (307.8, +1.7) | <299.9 (95%) | dchi2=5.83, lnB= -1.77
+  Gpc kSZ 6-bin (WxSCOS + unWISE)       : v_res= 14.0±20.6 (353.3,-15.9) | < 56.1 (95%) | dchi2=0.50, lnB= -8.36
+  All Kinematic A1_ZP                   : v_res= 29.5±18.3 (324.1, -3.5) | < 64.3 (95%) | dchi2=2.63, lnB= -7.60
+
+==============================================================================
+SECTION 7: CONSTRAINED WIENER PREDICTIONS & LEAVE-ONE-OUT CONDITIONAL AUDIT
+==============================================================================
+  Constrained LCDM Wiener predictions E[X | Pantheon+ & 2M++] under H1:
+    CMB dipolar lensing L_d  : 59.58 km/s toward (128.2, -2.7) | 3D RMS: 60.48 -> 45.24 km/s
+    CF4 B_TH(150)            : 196.15 km/s toward (310.3, +1.2) | 3D RMS: 164.89 -> 108.01 km/s
+    NVSS D_clus (2MRS cut)   :  0.24 x10^-2 toward (309.8, +1.4) | 3D RMS: 0.26 -> 0.21 x10^-2
+    CatWISE D_clus           :  0.02 x10^-2 toward (306.7, +3.7) | 3D RMS: 0.08 -> 0.08 x10^-2
+
+  Leave-One-Probe-Out Conditional Audit y_i | y_{-i} in JOINT A1_ZP + B_phys (H1):
+    CMB_AB      : uncond chi2_3= 0.26 -> cond chi2_3= 0.70 (0.16sig, delta= +0.43)
+    Pantheon+   : uncond chi2_3= 5.44 -> cond chi2_3= 2.29 (0.65sig, delta= -3.15)
+    2M++        : uncond chi2_3= 5.24 -> cond chi2_3= 1.63 (0.45sig, delta= -3.61)
+    kSZ_Wx1     : uncond chi2_3= 0.86 -> cond chi2_3= 0.82 (0.19sig, delta= -0.04)
+    kSZ_Wx2     : uncond chi2_3= 1.43 -> cond chi2_3= 0.86 (0.21sig, delta= -0.58)
+    kSZ_Wx3     : uncond chi2_3= 2.43 -> cond chi2_3= 3.71 (1.05sig, delta= +1.28)
+    kSZ_uB      : uncond chi2_3= 1.29 -> cond chi2_3= 1.77 (0.49sig, delta= +0.48)
+    kSZ_uG      : uncond chi2_3= 2.23 -> cond chi2_3= 2.24 (0.64sig, delta= +0.01)
+    kSZ_uR      : uncond chi2_3= 1.19 -> cond chi2_3= 1.02 (0.26sig, delta= -0.17)
+    CF4         : uncond chi2_3= 6.64 -> cond chi2_3= 2.92 (0.83sig, delta= -3.72)
+    NVSS        : uncond chi2_3= 5.60 -> cond chi2_3=13.56 (2.91sig, delta= +7.96)
+    RACS        : uncond chi2_3=11.25 -> cond chi2_3=20.54 (3.82sig, delta= +9.29)
+    CatW        : uncond chi2_3=18.90 -> cond chi2_3=18.46 (3.57sig, delta= -0.44)
+    MALS        : uncond chi2_3= 0.94 -> cond chi2_3= 0.97 (0.24sig, delta= +0.03)
+
+==============================================================================
+SECTION 8: SYSTEMATIC ROBUSTNESS SUITE
+==============================================================================
+  NILC AB (swap SMICA AB) [H2b]     : H1=65.70/42 (2.54s) | vint||=  -62±47   | <236.5 | lnB= -2.48 | dc2x= +41.6
+  SMICA PV (AB+Dopp)      [H2b]     : H1=65.94/42 (2.56s) | vint||=  -58±46   | <240.8 | lnB= -1.93 | dc2x= +45.4
+  Boruah+20 2M++          [H2b]     : H1=66.61/42 (2.61s) | vint||=  -60±45   | <238.9 | lnB= -2.02 | dc2x= +44.2
+  CF4 ZP=61.6 km/s (MV prop)[H2b]   : H1=69.62/42 (2.83s) | vint||=  -63±47   | <241.7 | lnB= -2.13 | dc2x= +41.5
+  3 non-adjacent kSZ bins [H2a]     : H1=60.19/33 (3.01s) | vint||=   +1±18   | < 84.4 | lnB= -8.27 | dc2x=+451.8
+  Williams+26 Table 2 MLE [H2b]     : H1=94.43/45 (4.23s) | vint||=  -19±44   | <269.3 | lnB= +1.11 | dc2x= +61.5
+  B_GP + CW-Quaia SN(0.47)[H2b]     : H1=74.53/45 (2.90s) | vint||=   -9±49   | <283.3 | lnB= -0.11 | dc2x= +52.0
+  Exclude 2M++            [H2b]     : H1=64.04/39 (2.70s) | vint||=  -83±53   | <278.4 | lnB= -2.24 | dc2x= +26.7
+  Exclude Pantheon+       [H2b]     : H1=63.38/39 (2.65s) | vint||=  -60±48   | <233.3 | lnB= -2.91 | dc2x= +41.0
+  Drop CatWISE            [H2b]     : H1=47.21/39 (1.37s) | vint||=  -10±53   | <246.0 | lnB= -3.48 | dc2x= +44.0
+  Include DESI DR1 (polar)  [H2b]   : H1=73.22/45 (2.81s) | vint||=  -16±35   | <217.8 | lnB= -1.95 | dc2x= +94.5
+  Include DESI DR1 (speed)  [H2b]   : H1=65.72/43 (2.45s) | vint||=  -22±34   | <204.6 | lnB= -3.65 | dc2x= +94.5
+  [Chord-bias check: DESI flat-Cart]: H1=81.04/45 (3.36s) | vint||=  -38±41   | <234.1 | lnB= +2.04 | dc2x= +51.7
+
+  Pairwise Q_DM tension (N_sigma, 3 dof) across 7 independent families (shared C_LSS):
+                 CMB_AB  Local_PV kSZ_6bin*  Radio_NM  Radio_RM Quasar_CW Quasar_GP
+  CMB_AB             --     0.42s     0.05s     0.61s     1.20s     1.54s     1.15s
+  Local_PV        0.42s        --     1.16s     1.14s     1.96s     3.19s     1.32s
+  kSZ_6bin*       0.05s     1.16s        --     1.04s     2.12s     3.40s     2.24s
+  Radio_NM        0.61s     1.14s     1.04s        --     0.77s     0.34s     0.78s
+  Radio_RM        1.20s     1.96s     2.12s     0.77s        --     2.38s     2.03s
+  Quasar_CW       1.54s     3.19s     3.40s     0.34s     2.38s        --     1.51s
+  Quasar_GP       1.15s     1.32s     2.24s     0.78s     2.03s     1.51s        --
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 12.4s (exit code 0).
+==============================================================================

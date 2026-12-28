@@ -1,0 +1,141 @@
+====================================================================================
+SECTION 0: SYMMETRY & I4/mmm BCT MIRROR-PLANE VERIFICATION (ALL 3 TB MODELS)
+====================================================================================
+  Suh (2020) DFT   | C4=6.8e-13, sig_h=9.1e-13, Kramers=9.1e-13, BCT=0.0e+00 | |vz|(0,2pi,pi)=(3.4e-08,4.5e-08,6.20)
+  Suh (2020) Eg    | C4=9.1e-13, sig_h=9.1e-13, Kramers=9.1e-13, BCT=0.0e+00 | |vz|(0,2pi,pi)=(9.1e-08,4.5e-08,6.39)
+  Roising (2019)   | C4=5.7e-13, sig_h=3.4e-13, Kramers=9.1e-13, BCT=0.0e+00 | |vz|(0,2pi,pi)=(4.5e-08,4.5e-08,50.58)
+  Romer (2022)     | C4=2.3e-13, sig_h=1.7e-13, Kramers=2.3e-13, BCT=0.0e+00 | |vz|(0,2pi,pi)=(3.4e-08,1.1e-08,0.04)
+  Exact E_g OAST mirror-odd parity check ||U_sh Delta U_sh^T + Delta|| = 0.0e+00
+
+====================================================================================
+PILLAR 1: EXACT BFS+IMPURITY KUBO KERNEL & 12-BAND CHIRAL E_g OAST DIAGNOSTIC
+====================================================================================
+  BFS+impurity Kubo kernel max relative error vs xi-quadrature = 3.57e-08
+  Boltzmann BFS limit check (D=0.06, h=0.10): ratio = 0.800000 (exact = 0.800000)
+  [Suh Table S2 DFT [coarse]] (n_phi=96, n_kz=48):
+    sigma_a/sigma_c = 938.2 | D0 = 1.610 meV | h_mean=2.04 ueV, h_max=6.60 ueV (h_max/Dmax=0.0189)
+    BFS kz-height (a,b,g) = (1.54%, 0.49%, 0.55%) | N_BFS(0)/N_N = 1.078%
+    R_ca(gam=0.1 ueV, clean) = 2.48e-04 | R_ca(gam=10,30 ueV) = (0.0284, 0.1330) | BFS enh @ 10 ueV = +0.943%
+  [Suh Table S2 DFT [fine]] (n_phi=128, n_kz=64):
+    sigma_a/sigma_c = 937.1 | D0 = 1.610 meV | h_mean=2.04 ueV, h_max=6.89 ueV (h_max/Dmax=0.0197)
+    BFS kz-height (a,b,g) = (1.54%, 0.49%, 0.55%) | N_BFS(0)/N_N = 1.078%
+    R_ca(gam=0.1 ueV, clean) = 2.34e-04 | R_ca(gam=10,30 ueV) = (0.0283, 0.1329) | BFS enh @ 10 ueV = +0.943%
+  [Suh Fig.1b/3 Eg-stab] (n_phi=128, n_kz=64):
+    sigma_a/sigma_c = 115.5 | D0 = 0.567 meV | h_mean=0.19 ueV, h_max=0.76 ueV (h_max/Dmax=0.0022)
+    BFS kz-height (a,b,g) = (0.23%, 0.03%, 0.05%) | N_BFS(0)/N_N = 0.117%
+    R_ca(gam=0.1 ueV, clean) = 4.34e-06 | R_ca(gam=10,30 ueV) = (0.0098, 0.0496) | BFS enh @ 10 ueV = +0.017%
+  Mesh convergence check (96x48 vs 128x64): R_ca(10 ueV) drift = 0.123% (<1% PASS)
+
+====================================================================================
+PILLAR 2: AZIMUTHAL v_z^2(phi) SELECTION THEOREM ACROSS ALL 4 PUBLISHED 3D MODELS
+====================================================================================
+  Bergemann dHvA gamma_N = 38.78 mJ/(mol K^2) (measured: 37.5-38.5)
+  Exact Bergemann beta-sheet v_z^2([110])/v_z^2([100]) = 8.4100 (analytical (5.8/2.0)^2 = 8.4100)
+  [Bergemann (2000) pure dHvA] aniso=2724, w_a=(0.236,0.465,0.298), w_c=(0.086,0.875,0.039)
+    Wvc([110])=(a:2.672, b:1.977, g:0.136) | R_ca: B1g(all)=1.965, B1g(ab)=2.793, B2g=0.337, Eg(kz=0)=0.0000, Iida cos(ckz)=1.102 (ab:1.460), cos(ckz/2)=1.795
+    Required gamma/beta nodal slope S_g/S_b for R_ca <= 1.15 (1-sigma): <= 0.293
+  [Bergemann + Tamai (2019) v_F(phi)] aniso=2786, w_a=(0.241,0.474,0.285), w_c=(0.089,0.879,0.031)
+    Wvc([110])=(a:2.672, b:1.885, g:0.223) | R_ca: B1g(all)=1.792, B1g(ab)=2.801, B2g=0.356, Eg(kz=0)=0.0000, Iida cos(ckz)=1.098 (ab:1.448), cos(ckz/2)=1.805
+    Required gamma/beta nodal slope S_g/S_b for R_ca <= 1.15 (1-sigma): <= 0.390
+  [Bergemann + Tamai + Bergemann03 w_a] aniso=2786, w_a=(0.180,0.370,0.450), w_c=(0.089,0.879,0.031)
+    Wvc([110])=(a:2.672, b:1.885, g:0.223) | R_ca: B1g(all)=1.687, B1g(ab)=3.643, B2g=0.383, Eg(kz=0)=0.0000, Iida cos(ckz)=1.098 (ab:1.882), cos(ckz/2)=1.805
+    Required gamma/beta nodal slope S_g/S_b for R_ca <= 1.15 (1-sigma): <= 0.533
+  [Suh (2020) 26-param TB  ] aniso= 926.0 | w_c=(a:0.171, b:0.091, g:0.738) | beta Wvc([100],[110])=(1.03,2.60) | R_ca: B1g=4.463, Iida=0.918
+  [Roising (2019) 19-param ] aniso= 205.8 | w_c=(a:0.110, b:0.659, g:0.230) | beta Wvc([100],[110])=(1.48,0.08) | R_ca: B1g=1.345, Iida=0.688
+  [Romer (2022) 3D SOC+kSOC] aniso=  62.4 | w_c=(a:0.017, b:0.549, g:0.434) | beta Wvc([100],[110])=(0.92,1.00) | R_ca: B1g=0.896, Iida=1.905
+
+====================================================================================
+PILLAR 3: NONLOCAL Delta_lambda(T)/lambda_0 — SPHERE DUALITY & 3-SHEET BOUNDS
+====================================================================================
+  Exact Sphere-Equator Duality max |<F_v(z;psi)>_psi - F_h(z)| = 1.51e-07 (<2e-7 PASS)
+  3A. Sample-Geometry & Boundary-Condition Audit (2Delta_0/kB Tc = 3.16, kappa_0 = 1.92):
+    Flat [100] Vertical (Landaeta Eq. S6), specular    | n_eff=1.907 | C=1.180 | A=0.925 | y(0.30)=0.0822
+    Flat [100] Vertical, diffuse boundary              | n_eff=1.891 | C=1.268 | A=0.515 | y(0.30)=0.0456
+    Cylinder/Equator Vertical avg, specular            | n_eff=1.630 | C=2.058 | A=1.269 | y(0.30)=0.1149
+    Cylinder/Equator Vertical avg, diffuse             | n_eff=1.668 | C=1.937 | A=0.848 | y(0.30)=0.0766
+    Flat/Cylinder Horizontal (Landaeta Eq. S7), spec   | n_eff=1.628 | C=2.068 | A=1.256 | y(0.30)=0.1137
+    Flat/Cylinder Horizontal, diffuse boundary         | n_eff=1.660 | C=1.966 | A=0.830 | y(0.30)=0.0751
+    Full 3D Sphere Vertical avg (sin^3 theta), spec    | n_eff=1.607 | C=2.156 | A=1.326 | y(0.30)=0.1203
+    Full 3D Sphere Horizontal avg (sin^3 theta), spec  | n_eff=1.605 | C=2.165 | A=1.314 | y(0.30)=0.1192
+
+  3B. Planar [100]-Facet Mixed-Node Bound on Horizontal Weight f_h (free 2Delta/Tc fit):
+    f_h=0.00 | n_eff=1.907 | C=1.180 | best 2D/Tc=3.16 | RMS/y(0.4)=0.53% | exc@t=0.10=+8.0%
+    f_h=0.19 | n_eff=1.824 | C=1.400 | best 2D/Tc=3.27 | RMS/y(0.4)=0.73% | exc@t=0.10=+18.0%
+    f_h=0.29 | n_eff=1.788 | C=1.504 | best 2D/Tc=3.32 | RMS/y(0.4)=0.97% | exc@t=0.10=+22.9%
+    f_h=0.52 | n_eff=1.722 | C=1.717 | best 2D/Tc=3.46 | RMS/y(0.4)=1.56% | exc@t=0.10=+33.3%
+    f_h=0.71 | n_eff=1.679 | C=1.870 | best 2D/Tc=3.57 | RMS/y(0.4)=2.03% | exc@t=0.10=+41.0%
+    f_h=1.00 | n_eff=1.628 | C=2.068 | best 2D/Tc=3.76 | RMS/y(0.4)=2.69% | exc@t=0.10=+51.2%
+
+  3C. Chiral E_g OAST BFS Cutoff Check in Flat-[100] Nonlocal Delta_lambda(T):
+    Uninflated horizontal (h=0)          | n_eff=1.628 | C=2.068 | A=1.256
+    Suh Eg-stab OAST (h_max/D=0.0022)    | n_eff=1.652 | C=1.958 | A=1.245
+    Suh DFT OAST (h_mean/D=0.0060)       | n_eff=1.695 | C=1.776 | A=1.226
+    Suh DFT OAST (h_max/D=0.0200)        | n_eff=1.865 | C=1.208 | A=1.160
+
+====================================================================================
+PILLAR 4: UNITARY SCTA BOUNDS & COHERENCE-LENGTH-MATCHED 3-SHEET B1g SYNTHESIS
+====================================================================================
+  Exact AG disorder ratios: Suzuki #1 (Tc=1.44K) Gamma_N/Gamma_c = 0.0574; Hassinger (Tc=1.20K) = 0.2790
+
+  4A. Deep Vertical Gap Minima Bound (R = Delta_min / Delta_max) in Unitary SCTA:
+    R=0.00 | Suz#1 (0.057): 1.000 (g/D=0.102) | Suz#2 (0.17): 1.000 | Hass 1.2K (0.279): 1.000
+    R=0.02 | Suz#1 (0.057): 0.964 (g/D=0.103) | Suz#2 (0.17): 0.991 | Hass 1.2K (0.279): 0.995
+    R=0.05 | Suz#1 (0.057): 0.815 (g/D=0.104) | Suz#2 (0.17): 0.945 | Hass 1.2K (0.279): 0.972
+    R=0.08 | Suz#1 (0.057): 0.643 (g/D=0.106) | Suz#2 (0.17): 0.873 | Hass 1.2K (0.279): 0.933
+    R=0.10 | Suz#1 (0.057): 0.544 (g/D=0.108) | Suz#2 (0.17): 0.817 | Hass 1.2K (0.279): 0.900
+    R=0.15 | Suz#1 (0.057): 0.366 (g/D=0.112) | Suz#2 (0.17): 0.677 | Hass 1.2K (0.279): 0.806
+    R=0.20 | Suz#1 (0.057): 0.261 (g/D=0.116) | Suz#2 (0.17): 0.556 | Hass 1.2K (0.279): 0.710
+
+  4B. Unitary SCTA on Bergemann 3D FS: Mirror E_g (with BFS) vs Off-Mirror A1g:
+    Mirror Eg |sin(ckz/2)| (no BFS)    | Suz#1: R_ca=0.064 (kc/N=0.0010) | Hass 1.2K: R_ca=0.270 (kc/N=0.0243)
+    Mirror Eg OAST (BFS h/D=0.020)     | Suz#1: R_ca=0.063 (kc/N=0.0010) | Hass 1.2K: R_ca=0.270 (kc/N=0.0243)
+    Mirror Eg OAST (BFS h/D=0.0022)    | Suz#1: R_ca=0.064 (kc/N=0.0010) | Hass 1.2K: R_ca=0.270 (kc/N=0.0243)
+    Off-mirror A1g |cos(ckz)| Iida     | Suz#1: R_ca=1.097 (kc/N=0.0172) | Hass 1.2K: R_ca=1.078 (kc/N=0.0968)
+    Off-mirror A1g |cos(ckz/2)|        | Suz#1: R_ca=1.760 (kc/N=0.0276) | Hass 1.2K: R_ca=1.625 (kc/N=0.1460)
+
+  4C. Coherence-Length-Matched 3-Sheet B1g Multi-Probe Table (vs Higher-Harmonic c6):
+    (Da,Db,Dg;c6g)     | xi0 (a,b,g) nm   | ka0  | kc0  | Rca(eq/B03) | alpC | dC/gNTc | n_eff[100] | A_nl
+    Uniform 350 ueV      | (64.0,61.6,31.6) | 12.8 |  8.2 | 1.79 / 1.69 | 30.4 |   0.951 |      1.853 | 0.393
+    Higher-harm c6g=0.14 | (64.0,61.6,31.6) | 18.6 |  8.2 | 1.23 / 1.01 | 53.9 |   0.832 |      1.767 | 0.502
+    xi-matched (350,175) | (64.0,61.6,63.2) | 17.4 |  8.2 | 1.32 / 1.10 | 48.8 |   0.654 |      1.873 | 0.585
+    xi-matched (320,160) | (70.0,67.4,69.1) | 19.0 |  9.0 | 1.32 / 1.10 | 53.4 |   0.654 |      1.886 | 0.656
+    xi-matched (300,150) | (74.7,71.8,73.8) | 20.3 |  9.6 | 1.32 / 1.10 | 57.0 |   0.654 |      1.895 | 0.712
+    xi-matched (280,140) | (80.0,77.0,79.0) | 21.7 | 10.3 | 1.32 / 1.10 | 61.0 |   0.654 |      1.905 | 0.778
+    Measured targets     | xi0 ~ 70 nm      | 17+2 | 10+5 | 0.75 +- 0.40| 52.7 |  ~0.70  |  ~1.9-2.0  | ~0.8-0.9
+
+====================================================================================
+PILLAR 5: 12-BAND BdG KNIGHT SHIFT & 3D FS-NESTING INS COHERENCE FACTORS
+====================================================================================
+  5A. Exact 3D Kubo Pauli vs Interband Van Vleck Decomposition (Suh 2020):
+  [Suh Table S2 DFT      ] Bare Van Vleck share: xx=36.9%, zz=57.9% | Pauli aniso zz/xx=0.656
+  [Suh Eg-stabilized     ] Bare Van Vleck share: xx=49.5%, zz=29.7% | Pauli aniso zz/xx=1.424
+  [Suh 2x SOC (Tamai)    ] Bare Van Vleck share: xx=47.3%, zz=74.7% | Pauli aniso zz/xx=0.440
+
+  5B. Direct FS-Resolved 12-Band BdG SC Knight Shift at Physical Delta_max=0.35 meV, T=23 mK (kT=2 ueV):
+    [Suh DFT]     Normal calibration             | chi_xx^FS/N = 100.00% | chi_zz^FS/N = 100.00%
+    [Suh DFT]     B1g d_{x2-y2} (singlet)        | chi_xx^FS/N =   0.00% | chi_zz^FS/N =   0.00%
+    [Suh DFT]     Chiral Eg OAST [5,3]+i[6,3]    | chi_xx^FS/N =   1.34% | chi_zz^FS/N =   2.62%
+    [Suh DFT]     Chiral odd-parity Eu (d||z)    | chi_xx^FS/N =  90.03% | chi_zz^FS/N =   0.00%
+    [Suh DFT]     Helical odd-parity A1u         | chi_xx^FS/N =  32.97% | chi_zz^FS/N =  95.36%
+    [Suh Eg-stab] Chiral Eg OAST [5,3]+i[6,3]    | chi_xx^FS/N =   3.20% | chi_zz^FS/N =   2.36%
+
+  5C. 3D FS-Nesting INS BCS Coherence Factors & Im chi_0^SC / Im chi_0^N at Q_IC=(0.3,0.3,L):
+    L=0.0 (alpha<->beta nesting share=75.1%):
+      A1g cos(c kz) [Iida 2020]          | <s_coh>=+1.000 | f(s<-.5)=0.000 | R(0.25,0.56,0.70)=(0.138,0.350,0.467)
+      B1g cos(kx)-cos(ky) [d_{x2-y2}]    | <s_coh>=-0.870 | f(s<-.5)=0.935 | R(0.25,0.56,0.70)=(0.189,1.110,1.086)
+      B1g + i A2g [chiral d+ig]          | <s_coh>=-0.712 | f(s<-.5)=0.935 | R(0.25,0.56,0.70)=(0.190,1.049,1.045)
+      Eg BCT sin(c kz/2)(sx+isy) [Suh]   | <s_coh>=+0.045 | f(s<-.5)=0.185 | R(0.25,0.56,0.70)=(0.218,0.685,0.862)
+    L=0.5 (alpha<->beta nesting share=83.3%):
+      A1g cos(c kz) [Iida 2020]          | <s_coh>=-1.000 | f(s<-.5)=1.000 | R(0.25,0.56,0.70)=(0.461,0.871,1.321)
+      B1g cos(kx)-cos(ky) [d_{x2-y2}]    | <s_coh>=-0.881 | f(s<-.5)=0.941 | R(0.25,0.56,0.70)=(0.112,1.131,1.101)
+      B1g + i A2g [chiral d+ig]          | <s_coh>=-0.705 | f(s<-.5)=0.941 | R(0.25,0.56,0.70)=(0.113,1.063,1.055)
+      Eg BCT sin(c kz/2)(sx+isy) [Suh]   | <s_coh>=+0.072 | f(s<-.5)=0.055 | R(0.25,0.56,0.70)=(0.000,0.799,0.871)
+    L=1.0 (alpha<->beta nesting share=89.8%):
+      A1g cos(c kz) [Iida 2020]          | <s_coh>=+1.000 | f(s<-.5)=0.000 | R(0.25,0.56,0.70)=(0.131,0.334,0.451)
+      B1g cos(kx)-cos(ky) [d_{x2-y2}]    | <s_coh>=-0.888 | f(s<-.5)=0.944 | R(0.25,0.56,0.70)=(0.051,1.147,1.113)
+      B1g + i A2g [chiral d+ig]          | <s_coh>=-0.697 | f(s<-.5)=0.944 | R(0.25,0.56,0.70)=(0.051,1.074,1.063)
+      Eg BCT sin(c kz/2)(sx+isy) [Suh]   | <s_coh>=-0.206 | f(s<-.5)=0.069 | R(0.25,0.56,0.70)=(0.203,0.666,0.958)
+
+====================================================================================
+ALL ASSERTIONS, SYMMETRY PROOFS & CONVERGENCE CHECKS PASSED in 41.6s
+====================================================================================

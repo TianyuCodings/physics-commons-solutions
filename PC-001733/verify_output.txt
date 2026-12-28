@@ -1,0 +1,155 @@
+PC-001733 Verification Suite (pure stdlib + numpy + scipy, workers=10)
+===============================================================================================
+
+[STAGE 1 & 2] Algebraic Construction, Planar Thickness & Exact Symplectic Schedule Verification
+  Code     Grp    [[n,k,d]]        w qMax thLB | D_seq P_seq | D_int P_int   Red% | Symp(2n+anc)
+  QT-144   C2xC2  [[144,12,<=11]]   9   10    3 |    18    20 |    11    13  38.9% |   EXACT PASS
+  QT-144b  C2xC2  [[144, 8,<=12]]   9   10    3 |    18    20 |    11    13  38.9% |   EXACT PASS
+  QT-216   C6     [[216, 8,<=18]]   9   10    3 |    18    20 |    11    13  38.9% |   EXACT PASS
+  QT-288   Q8     [[288,16,<=16]]   9   10    3 |    18    20 |    11    13  38.9% |   EXACT PASS
+  QT-432   C6xC2  [[432,20,<=22]]   9   10    3 |    18    20 |    11    13  38.9% |   EXACT PASS
+  QT-576   C4rC4  [[576,28,<=24]]   9   10    3 |    18    20 |    11    13  38.9% |   EXACT PASS
+  QT-360   D10    [[360, 6,<=18]]   9   10    3 |    18    20 |    11    13  38.9% |   EXACT PASS
+  QT-480   D10    [[480, 8,<=21]]  12   14    4 |    24    26 |    14    16  41.7% |   EXACT PASS
+  QT-648   C3xS3  [[648,10,<=18]]   9   10    3 |    18    20 |    11    13  38.9% |   EXACT PASS
+  QT-720   C5rC4  [[720, 6,<=30]]   9   10    3 |    18    20 |    11    13  38.9% |   EXACT PASS
+  QT-864a  C3xS3  [[864, 8,<=31]]  12   14    4 |    24    26 |    14    16  41.7% |   EXACT PASS
+  QT-864b  C3xS3  [[864,16,<=32]]  12   14    4 |    24    26 |    14    16  41.7% |   EXACT PASS
+  QT-864c  C3xS3  [[864, 8,<=40]]  12   14    4 |    24    26 |    14    16  41.7% |   EXACT PASS
+  Bonus [8,4,4]x[8,4,4] (w=16, seq D=32, Delta_T=18): lift-universal D=21 (P=23, -34.4% CNOTs, 1152 overlaps) EXACT PASS
+  BB-72    Abelian [[ 72,12,<= 6]]   6    6    2 |     -     - |     7     8      - |   EXACT PASS
+  BB-144   Abelian [[144,12,<=12]]   6    6    2 |     -     - |     7     8      - |   EXACT PASS
+  BB-288   Abelian [[288,12,<=18]]   6    6    2 |     -     - |     7     8      - |   EXACT PASS
+  BB-360   Abelian [[360,12,<=24]]   6    6    2 |     -     - |     7     8      - |   EXACT PASS
+  BB-756   Abelian [[756,16,<=34]]   6    6    2 |     -     - |     7     8      - |   EXACT PASS
+  HGP-225  (3,4)  [[225, 9, = 6]]   7    8    2 |     -     - |     9    11      - |   EXACT PASS
+  HGP-400  (3,4)  [[400,16, = 6]]   7    8    2 |     -     - |     9    11      - |   EXACT PASS
+  HGP-625  (3,4)  [[625,25, = 8]]   7    8    2 |     -     - |     9    11      - |   EXACT PASS
+  HGP-900  (3,4)  [[900,36, = 8]]   7    8    2 |     -     - |     9    11      - |   EXACT PASS
+  SC-d5/7/9 (w=4, D=4, P=6, thLB=1): ALL EXACT PASS  [Stage 1&2: 6.3s]
+
+[STAGE 3] Exact Vertical-Slice Logical Decomposition & Non-Abelian Shift-Automorphism Collapse
+  Code     Grp    |G|   k |  XB  XA rank(XB,ZA) dim(XA+XB) CanonSlice? | |C_A| |Aut_sh| |LogAut| maxOrb minSeeds
+  QT-144   C2xC2    4  12 |   6   6           2          8   NO (8/12) |     4        4        4      3        4
+  QT-144b  C2xC2    4   8 |   4   4           4          8  YES (100%) |     4        4        1      1        8
+  QT-216   C6       6   8 |   4   4           0          4    NO (4/8) |     6        6        1      1        8
+  QT-288   Q8       8  16 |   8   8           4         12  NO (12/16) |     2        2        2      2        8
+  QT-432   C6xC2   12  20 |  10  10           6         16  NO (16/20) |    12       12       12      8        3
+  QT-576   C4rC4   16  28 |  14  14           6         20  NO (20/28) |     4        4        4      3       10
+  QT-360   D10     10   6 |   3   3           3          6  YES (100%) |     1        1        1      1        6
+  QT-480   D10     10   8 |   4   4           4          8  YES (100%) |     1        1        1      1        8
+  QT-648   C3xS3   18  10 |   5   5           5         10  YES (100%) |     3        3        3      3        4
+  QT-720   C5rC4   20   6 |   3   3           0          3    NO (3/6) |     1        1        1      1        6
+  QT-864a  C3xS3   18   8 |   4   4           4          8  YES (100%) |     3        3        1      1        8
+  QT-864b  C3xS3   18  16 |   8   8           0          8   NO (8/16) |     3        3        1      1       16
+  QT-864c  C3xS3   18   8 |   4   4           0          4    NO (4/8) |     3        3        1      1        8
+  [Stage 3 complete in 5.8s]
+
+[STAGE 4] Exact Distance Proofs (scipy.optimize.milp & Tillich-Zemor) + Circuit Fault Witnesses
+  PROVED EXACT (Tillich-Zemor exhaustive 2^3): HGP-225 d_X = d_Z = 6
+  PROVED EXACT (Tillich-Zemor exhaustive 2^4): HGP-400 d_X = d_Z = 6
+  PROVED EXACT (Tillich-Zemor exhaustive 2^5): HGP-625 d_X = d_Z = 8
+  PROVED EXACT (Tillich-Zemor exhaustive 2^6): HGP-900 d_X = d_Z = 8
+  PROVED EXACT (scipy.optimize.milp 3-XOR): SC-d5 static d=5 AND 2-round circuit d_circ_Z=5
+  PROVED EXACT (scipy.optimize.milp 3-XOR): SC-d7 static d_X = d_Z = 7
+  PROVED EXACT (scipy.optimize.milp 3-XOR): QT-36 unlifted base [[36,8,4]] d_X = 4
+  PROVED EXACT (scipy.optimize.milp 3-XOR, all 12 rows): BB-72 static d_X = 6
+  VERIFIED FAULT WITNESS (R=3, Z-mem): BB-72        d_circ_Z <=  6 (undetectable logical error)
+  VERIFIED FAULT WITNESS (R=2, X-mem): BB-144       d_circ_X <= 10 (undetectable logical error)
+  VERIFIED FAULT WITNESS (R=2, Z-mem): HGP-225      d_circ_Z <=  6 (undetectable logical error)
+  VERIFIED FAULT WITNESS (R=2, Z-mem): HGP-400      d_circ_Z <=  6 (undetectable logical error)
+  VERIFIED FAULT WITNESS (R=2, Z-mem): QT-144-seq   d_circ_Z <=  7 (undetectable logical error)
+  VERIFIED FAULT WITNESS (R=2, X-mem): QT-144-seq   d_circ_X <=  7 (undetectable logical error)
+  VERIFIED FAULT WITNESS (R=2, Z-mem): QT-144-int   d_circ_Z <= 10 (undetectable logical error)
+  VERIFIED FAULT WITNESS (R=2, X-mem): QT-144-int   d_circ_X <=  9 (undetectable logical error)
+  [Stage 4 complete in 5.4s]
+
+[STAGE 5] Matched Circuit-Level Memory Monte Carlo (Damped Pure-NumPy BP + Early-Exit OSD-CS)
+
+  --- Model_A_uniform (p_idle = 1.0*p) ---
+  Code          w  D  P   N/k |    p=1e-3  p=1.5e-3    p=2e-3    p=3e-3    p=4e-3 | p0_Brav%
+  SC-d7         4  4  6  97.0 |     -         -      <1.6e-04     -      1.31e-03 |   0.516%
+  BB-144        6  7  8  24.0 |     -         -      <1.6e-04  4.34e-04  4.58e-03 |   0.627%
+  BB-288        6  7  8  48.0 |     -         -         -      <4.9e-04     -     |   0.723%
+  HGP-400       7  9 11  49.0 |  <4.9e-04     -      5.89e-03  4.00e-02  1.64e-01 |   0.314%
+  HGP-625       7  9 11  49.0 |     -         -      1.74e-03  2.09e-02  7.09e-02 |   0.428%
+  QT-144-seq    9 18 20  24.0 |  5.24e-03  2.34e-02  7.89e-02     -         -     |   0.136%
+  QT-144-int    9 11 13  24.0 |  8.69e-04     -      8.78e-03  6.39e-02     -     |   0.259%
+  QT-288-seq    9 18 20  36.0 |     -         -      1.58e-02  3.39e-01     -     |   0.223%
+  QT-288-int    9 11 13  36.0 |     -         -      <3.3e-04  2.37e-02  1.97e-01 |   0.335%
+  QT-576-int    9 11 13  41.1 |     -         -      <8.7e-04  4.18e-03  9.62e-02 |   0.409%
+  QT-648-seq    9 18 20 129.6 |     -         -      3.48e-03  1.98e-01     -     |   0.243%
+  QT-648-int    9 11 13 129.6 |     -         -      <8.7e-04  2.09e-03  6.04e-02 |   0.385%
+  QT-864b-seq  12 24 26 108.0 |  2.83e-02  6.04e-02     -         -         -     |  < 0.10%
+  QT-864b-int  12 14 16 108.0 |  2.61e-03  1.75e-02  2.10e-02     -         -     |   0.225%
+
+  --- Model_B_lowidle (p_idle = 0.1*p) ---
+  Code          w  D  P   N/k |    p=2e-3    p=3e-3    p=4e-3    p=6e-3    p=9e-3 | p0_Brav%
+  BB-144        6  7  8  24.0 |     -      <3.3e-04     -      1.70e-02  1.57e-01 |   0.828%
+  HGP-400       7  9 11  49.0 |     -         -      1.58e-02     -         -     |     -   
+  QT-144-seq    9 18 20  24.0 |  8.32e-03     -         -         -         -     |     -   
+  QT-144-int    9 11 13  24.0 |  1.74e-03     -         -         -         -     |     -   
+  QT-288-int    9 11 13  36.0 |     -         -      1.42e-02     -         -     |     -   
+  QT-648-seq    9 18 20 129.6 |     -         -      1.05e-02     -         -     |     -   
+  QT-648-int    9 11 13 129.6 |     -         -      2.61e-03     -         -     |     -   
+  [Stage 5 complete in 122.8s]
+
+[STAGE 6] Matched-Width Universal Clifford+T Architecture Overhead (K=120, N_T=10^7, eps_tot=10^-2)
+  Matrix-computed optimistic L=1 CKBB/CHRY pair surgery bounds (u_pair = |VX|+|CZ| + |VZ|+|CX|):
+    QT-144  : min(|LX|,|LZ|)=(12,12), u_pair(L=1 LB)= 78, minSeeds= 4 -> u_dyn= 78, u_stat(cap c)= 288
+    QT-288  : min(|LX|,|LZ|)=(20,16), u_pair(L=1 LB)=140, minSeeds= 8 -> u_dyn=140, u_stat(cap c)= 576
+    QT-432  : min(|LX|,|LZ|)=(30,60), u_pair(L=1 LB)=274, minSeeds= 3 -> u_dyn=274, u_stat(cap c)= 822
+    QT-576  : min(|LX|,|LZ|)=(24,24), u_pair(L=1 LB)=160, minSeeds=10 -> u_dyn=160, u_stat(cap c)=1152
+    QT-720  : min(|LX|,|LZ|)=(64,58), u_pair(L=1 LB)=301, minSeeds= 6 -> u_dyn=301, u_stat(cap c)=1440
+    QT-864b : min(|LX|,|LZ|)=(36,108), u_pair(L=1 LB)=432, minSeeds=16 -> u_dyn=432, u_stat(cap c)=1728
+    HGP-625 : min(|LX|,|LZ|)=( 8, 8), u_pair(L=1 LB)= 36 -> u_dyn= 36, u_stat(2*pair)=  72
+
+  Architecture      M th  P | Q_stat(SC)  Q_dyn(NA) |  tau_M | V_SC/V_BB288 V_NA/V_BB288
+  BB-144 (Gross)   11  2  8 |       6310       6310 |     96 |        0.41x        0.41x
+  BB-288 (2-Gr)    11  2  8 |      10382      10382 |    144 |        1.00x        1.00x
+  Mitten-300        3  3 26 |       5988       3948 |    364 |        1.46x        0.96x
+  Mitten-540        2  3 26 |       6902       4260 |    468 |        2.16x        1.33x
+  HGP-625           5  2 11 |       8553       8373 |     88 |        0.50x        0.49x
+  QT-144-int       11  3 13 |       8544       6234 |    130 |        0.74x        0.54x
+  QT-288-int        8  3 13 |      11408       7920 |    208 |        1.59x        1.10x
+  QT-432-int        7  3 13 |      14010      10174 |    260 |        2.44x        1.77x
+  QT-576-int        5  3 13 |      13664       8704 |    286 |        2.61x        1.67x
+  QT-720-int       24  3 13 |      72192      44856 |    338 |       16.32x       10.14x
+  QT-864b-int       8  4 16 |      30008      19640 |    480 |        9.63x        6.31x
+
+[STAGE 7] Quantitative Spacetime Crossover Bounds n*(p, eps_L): Asymptotically Good QT vs BB
+
+  Model A (p_idle=p): QT-int (w=9, P=13, p_th=0.43%, R=0.0486, delta=0.0417) vs BB (w=6, P=8, p_th=0.70%)
+           p | L(p)=dQ/dB |  n_err*(p) | d_BB*_cyc  n_BB*_cyc  n_QT*_cyc |  eps_L*(cyc)
+      0.0020 |       1.64 |       1731 |      27.2        657       1066 |     5.24e-07
+      0.0010 |       1.33 |       1150 |      24.5        535        785 |     1.55e-09
+      0.0005 |       1.23 |        972 |      23.5        492        692 |     3.52e-12
+      0.0002 |       1.16 |        868 |      22.9        465        635 |     1.00e-15
+      0.0001 |       1.13 |        824 |      22.6        453        611 |     2.02e-18
+
+  Model A (p_idle=p): QT-seq (w=9, P=20, p_th=0.24%, R=0.0486, delta=0.0417) vs BB (w=6, P=8, p_th=0.70%)
+           p | L(p)=dQ/dB |  n_err*(p) | d_BB*_cyc  n_BB*_cyc  n_QT*_cyc |  eps_L*(cyc)
+      0.0020 |       8.34 |      44982 |      76.1       5150      15221 |     2.57e-18
+      0.0010 |       2.70 |       4707 |      43.3       1666       2800 |     2.89e-16
+      0.0005 |       2.04 |       2697 |      37.6       1261       1844 |     4.62e-19
+      0.0002 |       1.74 |       1950 |      34.7       1072       1446 |     1.66e-23
+      0.0001 |       1.62 |       1703 |      33.6       1002       1306 |     4.88e-27
+
+  Model B (p_idle=p/10): QT-int (w=9, P=13, p_th=0.60%, R=0.0486, delta=0.0417) vs BB (w=6, P=8, p_th=0.95%)
+           p | L(p)=dQ/dB |  n_err*(p) | d_BB*_cyc  n_BB*_cyc  n_QT*_cyc |  eps_L*(cyc)
+      0.0020 |       1.42 |       1300 |      25.3        569        860 |     5.34e-08
+      0.0010 |       1.26 |       1020 |      23.8        504        717 |     1.29e-10
+      0.0005 |       1.18 |        907 |      23.1        475        657 |     2.75e-13
+      0.0002 |       1.14 |        833 |      22.6        455        616 |     7.58e-17
+      0.0001 |       1.11 |        799 |      22.4        446        597 |     1.51e-19
+
+  Optimistic Sensitivity (Model A): hypothetical QT (p_th=0.55%, R=0.06, delta=0.06, P=13) vs BB (p_th=0.70%)
+           p | L(p)=dQ/dB |  n_err*(p) | d_BB*_cyc  n_BB*_cyc  n_QT*_cyc |  eps_L*(cyc)
+      0.0020 |       1.17 |        427 |      20.7        380        403 |     1.66e-05
+      0.0010 |       1.08 |        363 |      19.8        350        356 |     7.48e-08
+      0.0005 |       1.04 |        337 |      19.5        338        338 |     3.24e-10
+      0.0002 |       1.01 |        320 |      19.2        329        325 |     2.39e-13
+      0.0001 |       1.00 |        313 |      19.1        325        319 |     1.01e-15
+
+===============================================================================================
+ALL PC-001733 VERIFICATIONS PASSED (EXIT 0) in 145.9s!

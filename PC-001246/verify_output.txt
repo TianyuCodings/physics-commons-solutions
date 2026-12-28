@@ -1,0 +1,106 @@
+==============================================================================
+SECTION 1: KUKKONEN-OVERHAUSER IDENTITIES, SUM RULES & JELLIUM COUPLINGS
+==============================================================================
+  [PASS] Algebraic KO identity V_ph + V_ch = -v_q a G+^2/(1-aG+) verified to < 1e-13.
+  [PASS] Compressibility & spin-susceptibility sum rules + Berk-Schrieffer factor (+3) verified.
+      rs |  mu_RPA  lam_KO   mu_ch   mu_sp   mu_KO   lam-mu  1-a0G+0
+  0.7000 |  0.1350  0.1627  0.1550  0.0165  0.1715  -0.0088   0.8805
+  1.0000 |  0.1677  0.2187  0.2022  0.0305  0.2327  -0.0140   0.8275
+  1.2264 |  0.1887  0.2611  0.2355  0.0428  0.2782  -0.0171   0.7870
+  1.4400 |  0.2063  0.3022  0.2655  0.0554  0.3209  -0.0187   0.7482
+  2.0000 |  0.2453  0.4191  0.3402  0.0918  0.4320  -0.0129   0.6447
+  3.0000 |  0.2975  0.6946  0.4643  0.1636  0.6279  +0.0667   0.4537
+  4.0000 |  0.3363  1.1934  0.5823  0.2384  0.8207  +0.3727   0.2557
+  5.0000 |  0.3667  3.0484  0.6973  0.3131  1.0104  +2.0380   0.0517
+  [PASS] Exact q-integrated KMK TF-RPA at rs=9.0: Tc = 44.9 mK (Sadovskii 2606.29306: ~51 mK).
+
+==============================================================================
+SECTION 2: DYNAMICAL LINDHARD, UEG Z_el(0), & FULL 2D (k, i*wn) JELLIUM
+==============================================================================
+  [PASS] F_lindhard_dyn matches arXiv:2607.15996 Eq. (459) to < 1e-12 & plasma limit to < 1e-8.
+  UEG Z_el(kF, w0) at rs=1.0000: RPA=1.1533 (Z_QP=0.8670), KO_full=1.1551 (Z_QP=0.8657)
+  UEG Z_el(kF, w0) at rs=1.2264: RPA=1.1931 (Z_QP=0.8381), KO_full=1.1968 (Z_QP=0.8355)
+  UEG Z_el(kF, w0) at rs=2.0000: RPA=1.2885 (Z_QP=0.7761), KO_full=1.3009 (Z_QP=0.7687)
+  UEG Z_el(kF, w0) at rs=4.0000: RPA=1.4992 (Z_QP=0.6670), KO_full=1.5525 (Z_QP=0.6441)
+  [PASS] arXiv:2607.15996 Fig. 7 2D TF-RPA benchmark: rs=6 -> 1.043K (noZ) / 0.111K (Z); rs=8 -> 1.106K / 0.139K.
+      rs |  RPA_s(Z)  RPA_d(Z) |   KOch_s   KOch_d |    KOf_s  KOf_d(Z)
+  1.2264 |   0.0003K   0.1284K |   0.135K   1.322K |   0.047K    0.263K
+  2.0000 |   0.0163K   2.5934K |   4.386K  13.994K |   2.339K    3.855K
+  3.0000 |   0.0952K  12.4350K |  20.765K  38.407K |  15.449K   13.661K
+  4.0000 |   0.2031K  27.5006K |  38.233K  56.283K |  33.197K   26.117K
+  5.0000 |   0.3226K  48.4189K |  48.248K  61.875K |  44.703K   36.547K
+  [PASS] Full 2D jellium audit verified (9.7s elapsed).
+
+==============================================================================
+SECTION 3: CRYSTAL LATTICE DYNAMICS, FOLDING INVARIANCE & STABILITY AUDIT
+==============================================================================
+  [PASS] Kohn sum rule (< 1e-13) & 1-vs-4 atom fcc folding invariance: max|d_ev|=4.41e-15, d_lam/lam=9.58e-15.
+  [PASS] Sadovskii (2612.21730v2) Table 2 fcc <Tr Phi> reproduced to < 0.5% (rs = 0.7, 1.0, 1.3).
+  Bravais sc  (RPA ): UNSTABLE EVERYWHERE in [0.15, 1.50]
+  Bravais sc  (AKCK): UNSTABLE EVERYWHERE in [0.15, 1.50]
+  Bravais bcc (RPA ): rs_crit = 0.6041
+  Bravais bcc (AKCK): rs_crit = 0.5229
+  Bravais fcc (RPA ): rs_crit = 1.1619
+  Bravais fcc (AKCK): rs_crit = 0.9268
+  --- Converged 10^3 BZ Bravais (fcc) & R-3m (McMahon-Ceperley Table II) ---
+  fcc rs=0.70 (RPA )  (rs=0.700): STABLE min_w=355.0 cm^-1 | lam=0.610 (N=0.157, U=0.453, U%=74.3%) | wlog=6400K
+  fcc rs=0.70 (AKCK)  (rs=0.700): STABLE min_w=335.8 cm^-1 | lam=0.838 (N=0.203, U=0.635, U%=75.8%) | wlog=5822K
+  fcc rs=1.00 (RPA )  (rs=1.000): STABLE min_w=159.9 cm^-1 | lam=1.199 (N=0.233, U=0.966, U%=80.5%) | wlog=2696K
+  fcc rs=1.00 (AKCK)  (rs=1.000): UNSTABLE 36/3000 (1.2%), min_w=-379.8 cm^-1
+  fcc rs=1.30 (RPA )  (rs=1.300): UNSTABLE 42/3000 (1.4%), min_w=-338.9 cm^-1
+  R-3m 1.0TPa (AKCK)  (rs=1.111): UNSTABLE 96/3000 (3.2%), min_w=-580.8 cm^-1
+  R-3m 3.0TPa (RPA )  (rs=0.942): UNSTABLE 42/3000 (1.4%), min_w=-399.7 cm^-1
+  R-3m 3.0TPa (AKCK)  (rs=0.942): STABLE min_w= 28.4 cm^-1 | lam=2.395 (N=0.290, U=2.105, U%=87.9%) | wlog=1591K
+  R-3m 3.5TPa (RPA )  (rs=0.919): STABLE min_w=141.4 cm^-1 | lam=1.151 (N=0.194, U=0.957, U%=83.2%) | wlog=2749K
+  --- I4_1/amd (500-1500 GPa, McMahon-Ceperley Table I) High-Sym Path & 8^3 BZ Audit ---
+  I4_1/amd 500 GPa Gamma opt: RPA Eg=1469.0, B1g=4085.4 cm^-1 | ALDA Eg=1445.5, B1g=3670.7 cm^-1
+  I4_1/amd 500 GPa (MC11)  (rs=1.2264): RPA: path=-751.1, BZ_imag=13.41% | ALDA: path=-191.0, BZ_imag= 1.30% | AKCK: path= -55.1, BZ_imag= 0.13%
+  I4_1/amd 700 GPa (MC11)  (rs=1.1703): RPA: path=-639.8, BZ_imag= 6.38% | ALDA: path= -67.5, BZ_imag= 0.26% | AKCK: path= -27.1, BZ_imag= 0.00%
+  I4_1/amd 1000 GPa (MC11) (rs=1.1134): RPA: path=-789.1, BZ_imag= 7.03% | ALDA: path=-222.0, BZ_imag= 0.26% | AKCK: path= -57.5, BZ_imag= 0.13%
+  I4_1/amd 1500 GPa (MC11) (rs=1.0490): RPA: path=-916.4, BZ_imag= 7.03% | ALDA: path=-409.7, BZ_imag= 0.78% | AKCK: path=-170.9, BZ_imag= 0.26%
+  [PASS] Crystal stability & Umklapp audit verified (19.7s elapsed).
+
+==============================================================================
+SECTION 4: FULL 2D (k, i*wn) DYNAMICAL KO ELIASHBERG ON I4_1/amd (500 GPa)
+==============================================================================
+  --- Validation of Extracted Published alpha^2 F(omega) Spectra ---
+  Borinaga16_Harm  : lam=1.6871, wlog=1996.0K, w2=2459.7K, <w>=2243.8K | const-DOS Tc(mu*=0.10)=314.5K
+  Borinaga16_SSCHA : lam=1.6178, wlog=1933.9K, w2=2511.5K, <w>=2246.9K | const-DOS Tc(mu*=0.10)=296.0K
+  Dangic24_Harm    : lam=3.4853, wlog=1052.1K, w2=1773.4K, <w>=1433.8K | const-DOS Tc(mu*=0.16)=348.9K
+  Dangic24_Hess    : lam=2.7963, wlog=1457.0K, w2=1966.9K, <w>=1726.2K | const-DOS Tc(mu*=0.16)=349.6K
+  Dangic24_Full    : lam=2.6463, wlog=1478.9K, w2=2023.1K, <w>=1758.8K | const-DOS Tc(mu*=0.16)=336.5K
+
+  --- Full 2D (k, i*wn) Zero-Parameter Many-Body Decomposition (f_phys form factor, rs=1.2264) ---
+  Spectrum          |  RPA_s  RPAd0  RPAdZ |  KOchs  KOf_s  KOfd0  KOfdZ | mu*_RPAd mu*_KOfd mu*(wlog)
+  Borinaga16_Harm   | 295.0K 342.1K 294.5K | 282.5K 273.4K 302.2K 258.3K |   0.1317   0.2073    0.1266
+  Borinaga16_SSCHA  | 276.3K 324.5K 276.8K | 263.9K 254.8K 283.7K 240.1K |   0.1303   0.2058    0.1255
+  Dangic24_Harm     | 361.2K 397.4K 357.3K | 349.2K 340.4K 362.0K 325.7K |   0.1427   0.2145    0.1194
+  Dangic24_Hess     | 362.8K 401.8K 359.4K | 350.9K 342.3K 365.5K 327.5K |   0.1400   0.2118    0.1233
+  Dangic24_Full     | 350.4K 389.2K 347.4K | 338.6K 330.0K 353.6K 315.5K |   0.1386   0.2106    0.1231
+  [PASS] Convergence (Borinaga16_SSCHA): std(28x38)=240.10K, fine(38x48)=241.60K (diff=+1.50K); taper=238.01K, flat=230.13K.
+
+  --- Full 2D Dynamical KO Tc on Stable Zero-Parameter Part B Crystals ---
+  fcc rs=0.70 (RPA )  (rs=0.700, lam=0.610): RPA_dyn=182.6K, KO_full_dyn=148.4K
+  fcc rs=0.70 (AKCK)  (rs=0.700, lam=0.838): RPA_dyn=332.2K, KO_full_dyn=296.5K
+  fcc rs=1.00 (RPA )  (rs=1.000, lam=1.199): RPA_dyn=265.0K, KO_full_dyn=232.2K
+  R-3m 3.0TPa (AKCK)  (rs=0.942, lam=2.395): RPA_dyn=394.0K, KO_full_dyn=361.3K
+  R-3m 3.5TPa (RPA )  (rs=0.919, lam=1.151): RPA_dyn=256.8K, KO_full_dyn=224.9K
+  [PASS] Full 2D dynamical KO Eliashberg audit verified (32.8s elapsed).
+
+==============================================================================
+SECTION 5: DUAL-CERTIFIED CONVEX-DUALITY SPECTRAL-MOMENT Tc BOUNDS
+==============================================================================
+  Case                            | Tc_min(dual) |  Actual | Tc_max(3at) | Tc_max(Jen)
+  Borinaga16 Harm  (mu*=0.100)    |       301.1K |  314.5K |      353.6K |      360.4K
+  Borinaga16 Harm  (KO  0.207)    |       249.8K |  258.3K |      293.7K |      302.3K
+  Borinaga16 SSCHA (mu*=0.100)    |       280.1K |  296.0K |      341.6K |      350.4K
+  Borinaga16 SSCHA (KO  0.206)    |       230.5K |  240.1K |      280.8K |      292.0K
+  Dangic24 Full    (mu*=0.160)    |       306.0K |  336.5K |      388.7K |      398.8K
+  Dangic24 Full    (KO  0.211)    |       287.8K |  315.5K |      366.7K |      377.4K
+  McMahon11 500GPa (emp 0.089)    |       343.5K |    ---  |      374.1K |      380.4K
+  McMahon11 500GPa (RPA 0.135)    |       314.2K |    ---  |      345.4K |      351.3K
+  McMahon11 500GPa (KO  0.207)    |       280.0K |    ---  |      311.1K |      316.5K
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 38.8 s (< 300 s limit).
+==============================================================================

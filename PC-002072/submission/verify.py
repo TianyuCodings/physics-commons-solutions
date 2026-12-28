@@ -1,0 +1,764 @@
+#!/usr/bin/env python3
+"""
+Verification script for PC-002072 (PC-2072):
+Origin of normal-state Fermi arcs in underdoped cuprates:
+true gap closure versus strong scattering.
+
+Dependencies: Python 3 stdlib, numpy, scipy ONLY (no network, no numba).
+Recomputes every theorem, identity, convergence/sensitivity check, and
+quantitative experimental dataset bound reported in SOLUTION.md.
+"""
+
+import math
+import time
+import numpy as np
+from scipy.special import wofz, erfcx
+from scipy.integrate import quad
+from scipy.optimize import brentq, minimize_scalar, minimize
+
+FWHM_TO_SIG = 1.0 / (2.0 * math.sqrt(2.0 * math.log(2.0)))  # 0.42466090014400953
+EDGE1090_TO_SIG = 1.0 / 2.5631031310892007                  # 1 / (2 * Phi^{-1}(0.9))
+KB_MEV = 0.08617333262                                      # meV / K
+
+
+# =============================================================================
+# Core Spectral Functions & Exact Analytical Formulae
+# =============================================================================
+
+def A_1L(w, D, G):
+    return (G / (2.0 * np.pi)) * (1.0 / ((w - D) ** 2 + G ** 2) + 1.0 / ((w + D) ** 2 + G ** 2))
+
+
+def A_NF(w, D, G0, G1):
+    c = D ** 2 + G0 * G1
+    u = w ** 2
+    return (1.0 / np.pi) * (G0 * c + G1 * u) / ((c - u) ** 2 + (G0 + G1) ** 2 * u)
+
+
+def A_MRDP(w, D, G, Gs):
+    """Consistent two-lifetime Dynes / MRDP spectral function at k=k_F (Herman & Hlubina 2017, 2026)."""
+    w = np.asarray(w, dtype=float)
+    ws2 = D ** 2 + G ** 2
+    z = w ** 2 - ws2
+    r = np.sqrt(z ** 2 + 4.0 * w ** 2 * G ** 2)
+    O1 = np.sign(w) * np.sqrt(np.maximum(0.5 * (r + z), 0.0))
+    O2 = np.sqrt(np.maximum(0.5 * (r - z), 0.0))
+    num = G * (w ** 2 + ws2) + Gs * (w * O1 + G * O2)
+    den = (O1 ** 2 + O2 ** 2) * (O1 ** 2 + (O2 + Gs) ** 2)
+    return num / (np.pi * den)
+
+
+def A_MRDP_eps(w, eps, D, G, Gs):
+    """Full k-dependent MRDP spectral function at band energy eps (Herman & Hlubina 2026, Eq. 1)."""
+    ws2 = D ** 2 + G ** 2
+    z = w ** 2 - ws2
+    r = math.sqrt(z ** 2 + 4.0 * w ** 2 * G ** 2)
+    O1 = (1.0 if w > 0 else (-1.0 if w < 0 else 0.0)) * math.sqrt(max(0.5 * (r + z), 0.0))
+    O2 = math.sqrt(max(0.5 * (r - z), 0.0))
+    Omega = complex(O1, O2)
+    z1 = complex(w, G)
+    U2 = 0.5 * (z1 + Omega) / Omega
+    V2 = 0.5 * (z1 - Omega) / Omega
+    G_val = U2 / (Omega + 1j * Gs - eps) + V2 / (Omega + 1j * Gs + eps)
+    return -G_val.imag / math.pi
+
+
+def rho_Dynes(w, D, G):
+    w = np.asarray(w, dtype=float)
+    ws2 = D ** 2 + G ** 2
+    zr = w ** 2 - ws2
+    r = np.sqrt(zr ** 2 + 4.0 * w ** 2 * G ** 2)
+    O1 = np.sign(w) * np.sqrt(np.maximum(0.5 * (r + zr), 0.0))
+    O2 = np.sqrt(np.maximum(0.5 * (r - zr), 0.0))
+    return np.real((w + 1j * G) / (O1 + 1j * O2))
+
+
+def w_dd(z):
+    """Exact second derivative of Faddeeva function w(z) = exp(-z^2) erfc(-i z)."""
+    return (4.0 * z ** 2 - 2.0) * wofz(z) - 4.0j * z / math.sqrt(math.pi)
+
+
+def S_1L(w, D, G, sig):
+    if sig == 0.0:
+        return A_1L(w, D, G)
+    zp = (w + D + 1j * G) / (math.sqrt(2.0) * sig)
+    zm = (w - D + 1j * G) / (math.sqrt(2.0) * sig)
+    return np.real(wofz(zp) + wofz(zm)) / (2.0 * math.sqrt(2.0 * math.pi) * sig)
+
+
+def S_1L_curv0(D, G, sig):
+    if sig == 0.0:
+        return (2.0 * G / math.pi) * (3.0 * D ** 2 - G ** 2) / (D ** 2 + G ** 2) ** 3
+    z = (D + 1j * G) / (math.sqrt(2.0) * sig)
+    return float(np.real(w_dd(z))) / (2.0 * math.sqrt(2.0 * math.pi) * sig ** 3)
+
+
+def S_NF(w, D, G0, G1, sig):
+    if sig == 0.0:
+        return A_NF(w, D, G0, G1)
+    Gbar = 0.5 * (G0 + G1)
+    dG = 0.5 * (G0 - G1)
+    disc = D ** 2 - dG ** 2
+    if abs(disc) < 1e-12 * (D ** 2 + dG ** 2 + 1e-30):
+        disc = 1e-12 * (D ** 2 + dG ** 2 + 1e-30)
+    Dt = np.sqrt(complex(disc))
+    zm = (w - Dt + 1j * Gbar) / (math.sqrt(2.0) * sig)
+    zp = (w + Dt + 1j * Gbar) / (math.sqrt(2.0) * sig)
+    c1 = 1.0 + 1j * dG / Dt
+    c2 = 1.0 - 1j * dG / Dt
+    return np.real(c1 * wofz(zm) + c2 * wofz(zp)) / (2.0 * math.sqrt(2.0 * math.pi) * sig)
+
+
+def S_NF_curv0(D, G0, G1, sig):
+    if sig == 0.0:
+        return (2.0 / math.pi) * (D ** 2 * (2.0 * G0 + G1) - G0 ** 3) / (D ** 2 + G0 * G1) ** 3
+    Gbar = 0.5 * (G0 + G1)
+    dG = 0.5 * (G0 - G1)
+    disc = D ** 2 - dG ** 2
+    if abs(disc) < 1e-11 * (D ** 2 + dG ** 2 + 1e-30):
+        return 0.5 * (S_NF_curv0(D * (1.0 + 1e-5), G0, G1, sig) + S_NF_curv0(D * (1.0 - 1e-5), G0, G1, sig))
+    Dt = np.sqrt(complex(disc))
+    zm = (-Dt + 1j * Gbar) / (math.sqrt(2.0) * sig)
+    zp = (Dt + 1j * Gbar) / (math.sqrt(2.0) * sig)
+    c1 = 1.0 + 1j * dG / Dt
+    c2 = 1.0 - 1j * dG / Dt
+    return float(np.real(c1 * w_dd(zm) + c2 * w_dd(zp))) / (4.0 * math.sqrt(2.0 * math.pi) * sig ** 3)
+
+
+def S_MRDP(w0, D, G, Gs, sig, nsig=12.0):
+    if sig == 0.0:
+        return float(A_MRDP(w0, D, G, Gs))
+    pts = [p for p in (-D, 0.0, D) if abs(p - w0) < nsig * sig]
+    inv_norm = 1.0 / (math.sqrt(2.0 * math.pi) * sig)
+    val, _ = quad(
+        lambda u: float(A_MRDP(u, D, G, Gs)) * math.exp(-0.5 * ((w0 - u) / sig) ** 2) * inv_norm,
+        w0 - nsig * sig, w0 + nsig * sig,
+        points=pts, epsabs=1e-12, epsrel=1e-10, limit=200
+    )
+    return val
+
+
+def S_MRDP_curv0(D, G, Gs, sig, nsig=12.0):
+    if sig == 0.0:
+        a = math.sqrt(D ** 2 + G ** 2)
+        b = a + Gs
+        return (2.0 * G / (math.pi * a * b)) * (
+            1.5 * D ** 2 / a ** 4 + 1.5 * D ** 2 / (a ** 3 * b) - G ** 2 / (a ** 2 * b ** 2)
+        )
+    pts = [D] if 0.0 < D < nsig * sig else []
+    inv_norm = 2.0 / (math.sqrt(2.0 * math.pi) * sig ** 3)
+    val, _ = quad(
+        lambda u: float(A_MRDP(u, D, G, Gs)) * ((u / sig) ** 2 - 1.0) * math.exp(-0.5 * (u / sig) ** 2) * inv_norm,
+        0.0, nsig * sig,
+        points=pts, epsabs=1e-12, epsrel=1e-10, limit=200
+    )
+    return val
+
+
+def Dc_1L(G, sig):
+    if sig == 0.0:
+        return G / math.sqrt(3.0)
+    if G == 0.0:
+        return sig
+    hi = max(G, sig) * 2.0
+    while S_1L_curv0(hi, G, sig) <= 0.0:
+        hi *= 2.0
+    return brentq(lambda d: S_1L_curv0(d, G, sig), 1e-12, hi, xtol=1e-12)
+
+
+def Dc_NF(G0, G1, sig):
+    if sig == 0.0:
+        return G0 ** 1.5 / math.sqrt(2.0 * G0 + G1)
+    hi = max(G0, G1, sig) * 2.0
+    while S_NF_curv0(hi, G0, G1, sig) <= 0.0:
+        hi *= 2.0
+    return brentq(lambda d: S_NF_curv0(d, G0, G1, sig), 1e-12, hi, xtol=1e-12)
+
+
+def Dc_MRDP(G, Gs, sig, nsig=12.0):
+    if Gs == 0.0:
+        return Dc_1L(G, sig)
+    hi = max(G, sig, 1.0) * 2.0
+    while S_MRDP_curv0(hi, G, Gs, sig, nsig=nsig) <= 0.0:
+        hi *= 2.0
+    return brentq(lambda d: S_MRDP_curv0(d, G, Gs, sig, nsig=nsig), 1e-12, hi, xtol=1e-11)
+
+
+def I2_closed(G, sig):
+    """Exact closed-form asymptotic coefficient I_2(G, sig) for large-Gamma_s MRDP."""
+    if sig == 0.0:
+        return 3.0 / G ** 4
+    if G == 0.0:
+        return 1.0 / sig ** 4
+    y = G / (math.sqrt(2.0) * sig)
+    return ((1.0 + y ** 2) - 0.5 * math.sqrt(math.pi) * y * (3.0 + 2.0 * y ** 2) * float(erfcx(y))) / sig ** 4
+
+
+def dip_depth_MRDP(D, G, Gs, sig, b_bg=0.0):
+    """Return (dip_depth_L, w_peak) for S_MRDP with optional background fraction b_bg = B/(S_max+B)."""
+    if S_MRDP_curv0(D, G, Gs, sig) <= 0.0:
+        return 0.0, 0.0
+    s0 = S_MRDP(0.0, D, G, Gs, sig)
+    w_hi = max(2.5 * D, 2.5 * G, 3.0 * sig, 5.0) + 10.0
+    # Coarse scan to avoid getting stuck in flat tail
+    grid = np.linspace(0.0, w_hi, 24)
+    vals = [S_MRDP(w, D, G, Gs, sig) for w in grid]
+    idx = int(np.argmax(vals))
+    if idx == 0:
+        return 0.0, 0.0
+    lo = grid[max(0, idx - 1)]
+    hi = grid[min(len(grid) - 1, idx + 1)]
+    res = minimize_scalar(lambda w: -S_MRDP(w, D, G, Gs, sig), bounds=(lo, hi), method="bounded", options={"xatol": 1e-5})
+    smax = -res.fun
+    L_raw = max(0.0, 1.0 - s0 / smax)
+    return L_raw * (1.0 - b_bg), float(res.x)
+
+
+def D_vis_MRDP(G, Gs, sig, eps_dip, b_bg=0.0):
+    """Minimum Delta achieving dip depth L >= eps_dip (with background fraction b_bg)."""
+    dc = Dc_MRDP(G, Gs, sig)
+    if eps_dip <= 0.0:
+        return dc
+    hi = max(dc * 1.5, G, sig, 1.0)
+    while dip_depth_MRDP(hi, G, Gs, sig, b_bg=b_bg)[0] < eps_dip:
+        hi *= 1.8
+    return brentq(lambda d: dip_depth_MRDP(d, G, Gs, sig, b_bg=b_bg)[0] - eps_dip, dc, hi, xtol=1e-4)
+
+
+def deltaD_sub(D, G, sig):
+    """Exact Gaussian-subordination representation of TDoS depletion delta_D = 1 - D_MDC(E_F)."""
+    if D == 0.0:
+        return 0.0
+    if sig == 0.0:
+        return 1.0 - G / math.sqrt(D ** 2 + G ** 2)
+    if G == 0.0:
+        return 1.0 - math.exp(-D ** 2 / (2.0 * sig ** 2))
+    c = 2.0 / math.sqrt(math.pi)
+    val, _ = quad(
+        lambda x: c * math.exp(-x ** 2) * (1.0 - math.exp(-D ** 2 / (2.0 * sig ** 2 + G ** 2 / x ** 2))),
+        0.0, np.inf, epsabs=1e-13, epsrel=1e-11, limit=200
+    )
+    return val
+
+
+def tdos_curv0_sub(D, G, sig):
+    """Exact Gaussian-subordination representation of [rho_Dynes * R_sig]''(0)."""
+    if D == 0.0:
+        return 0.0
+    if sig == 0.0:
+        return 3.0 * G * D ** 2 / (D ** 2 + G ** 2) ** 2.5
+    if G == 0.0:
+        return (D ** 2 / sig ** 4) * math.exp(-D ** 2 / (2.0 * sig ** 2))
+    c = 2.0 * D ** 2 / math.sqrt(math.pi)
+    def integrand(x):
+        v = sig ** 2 + G ** 2 / (2.0 * x ** 2)
+        return c * (math.exp(-x ** 2) / v ** 2) * math.exp(-D ** 2 / (2.0 * v))
+    val, _ = quad(integrand, 0.0, np.inf, epsabs=1e-14, epsrel=1e-11, limit=200)
+    return val
+
+
+def f_FD(u, T):
+    x = max(-500.0, min(500.0, u / (KB_MEV * T)))
+    return 1.0 / (1.0 + math.exp(x))
+
+
+def conv_FD_A(w0, A_func, T, sig, pts=None, nsig=12.0):
+    pts_loc = [p for p in (pts or (0.0,)) if abs(p - w0) < nsig * sig]
+    inv_norm = 1.0 / (math.sqrt(2.0 * math.pi) * sig)
+    val, _ = quad(
+        lambda u: f_FD(u, T) * float(A_func(u)) * math.exp(-0.5 * ((w0 - u) / sig) ** 2) * inv_norm,
+        w0 - nsig * sig, w0 + nsig * sig,
+        points=pts_loc, epsabs=1e-12, epsrel=1e-10, limit=200
+    )
+    return val
+
+
+def conv_FD(w0, T, sig, nsig=12.0):
+    pts_loc = [0.0] if abs(w0) < nsig * sig else []
+    inv_norm = 1.0 / (math.sqrt(2.0 * math.pi) * sig)
+    val, _ = quad(
+        lambda u: f_FD(u, T) * math.exp(-0.5 * ((w0 - u) / sig) ** 2) * inv_norm,
+        w0 - nsig * sig, w0 + nsig * sig,
+        points=pts_loc, epsabs=1e-12, epsrel=1e-10, limit=200
+    )
+    return val
+
+
+def eta_1L_voigt(D, G, sig_fixed, free_sig=False, unit_area=False, N=20001):
+    """Exact relative L2 residual eta_EDC via Parseval theorem."""
+    tmax = 25.0 / max(G, sig_fixed, 1e-3)
+    t = np.linspace(0.0, tmax, N)
+    dt = t[1] - t[0]
+    wt = np.full(N, dt)
+    wt[0] *= 0.5
+    wt[-1] *= 0.5
+    S_hat = np.cos(D * t) * np.exp(-G * t - 0.5 * sig_fixed ** 2 * t ** 2)
+    norm2 = float(np.sum(wt * S_hat ** 2))
+
+    def obj(params):
+        if free_sig:
+            Ge, se = params
+            if Ge < 0.0 or se < 0.0:
+                return 1e9
+        else:
+            Ge = params[0]
+            se = sig_fixed
+            if Ge < 0.0:
+                return 1e9
+        B_hat = np.exp(-Ge * t - 0.5 * se ** 2 * t ** 2)
+        c = 1.0 if unit_area else float(np.sum(wt * S_hat * B_hat) / np.sum(wt * B_hat ** 2))
+        return float(np.sum(wt * (S_hat - c * B_hat) ** 2)) / norm2
+
+    if not free_sig:
+        res = minimize_scalar(lambda g: obj([g]), bounds=(max(0.0, G * 0.5), G + 3.0 * D + 2.0), method="bounded", options={"xatol": 1e-12})
+        return math.sqrt(max(res.fun, 0.0)), (float(res.x), sig_fixed)
+    else:
+        if G == 0.0:
+            # Pure Gaussian free-sigma fit (1D minimization in se, exact!)
+            res = minimize_scalar(lambda s: obj([0.0, s]), bounds=(sig_fixed, math.sqrt(sig_fixed ** 2 + 2.0 * D ** 2) + 1.0), method="bounded", options={"xatol": 1e-13})
+            return math.sqrt(max(res.fun, 0.0)), (0.0, float(res.x))
+        x0 = [G, math.sqrt(sig_fixed ** 2 + D ** 2)]
+        res = minimize(obj, x0, method="Nelder-Mead", options={"xatol": 1e-11, "fatol": 1e-16, "maxiter": 8000})
+        return math.sqrt(max(res.fun, 0.0)), (float(res.x[0]), float(res.x[1]))
+
+
+def invert_G_from_dD(dD_obs, D, sig):
+    hi = D * 2.0
+    while deltaD_sub(D, hi, sig) > dD_obs:
+        hi *= 2.0
+    return brentq(lambda g: deltaD_sub(D, g, sig) - dD_obs, 1e-6, hi, xtol=1e-10)
+
+
+def invert_D_from_dD(dD_obs, G, sig):
+    hi = max(G, sig, 1.0)
+    while deltaD_sub(hi, G, sig) < dD_obs:
+        hi *= 2.0
+    return brentq(lambda d: deltaD_sub(d, G, sig) - dD_obs, 1e-8, hi, xtol=1e-10)
+
+
+def main():
+    t0 = time.time()
+    print("=" * 84)
+    print("PC-002072 VERIFICATION SUITE")
+    print("=" * 84)
+
+    # -------------------------------------------------------------------------
+    # SECTION 1: THEOREM 1 — Unconvolved (sig_R = 0) Peak-Merging & Momentum Equivalence
+    # -------------------------------------------------------------------------
+    print("\n[SECTION 1] Theorem 1: Unconvolved (sig_R = 0) Criteria & Momentum-Resolution Identity")
+    max_nf_err = 0.0
+    for G0, G1 in [(5.0, 5.0), (5.0, 15.0), (12.0, 4.0), (2.0, 40.0)]:
+        dc = Dc_NF(G0, G1, 0.0)
+        # Check exact A''(0) vanishes at dc and matches finite difference
+        curv_at_dc = S_NF_curv0(dc, G0, G1, 0.0)
+        assert abs(curv_at_dc) < 1e-14
+        D_test = 1.6 * dc
+        h = 1e-4
+        fd_curv = (A_NF(h, D_test, G0, G1) - 2.0 * A_NF(0.0, D_test, G0, G1) + A_NF(-h, D_test, G0, G1)) / h ** 2
+        ana_curv = S_NF_curv0(D_test, G0, G1, 0.0)
+        max_nf_err = max(max_nf_err, abs(fd_curv - ana_curv) / abs(ana_curv))
+        # Exact closed-form NF peak position
+        c = D_test ** 2 + G0 * G1
+        u_pk = (math.sqrt(G0 ** 2 * c ** 2 + G1 * c * (D_test ** 2 * (2.0 * G0 + G1) - G0 ** 3)) - G0 * c) / G1
+        w_pk_ana = math.sqrt(u_pk)
+        res = minimize_scalar(lambda w: -A_NF(w, D_test, G0, G1), bounds=(0.0, 3.0 * D_test + G0 + G1), method="bounded", options={"xatol": 1e-11})
+        assert abs(w_pk_ana - res.x) < 1e-6
+        # Verify derivative vanishes at analytical peak to < 1e-10
+        dA_pk = (A_NF(w_pk_ana + 1e-6, D_test, G0, G1) - A_NF(w_pk_ana - 1e-6, D_test, G0, G1)) / 2e-6
+        assert abs(dA_pk) < 1e-10
+    print(f"  1a. NF exact A''(0), Delta_c^NF, closed-form w_peak: PASS (max rel err = {max_nf_err:.2e})")
+
+    # MRDP exact curvature, monotonicity in Gs, global unimodality check for D <= Dc
+    max_mrdp_curv_err = 0.0
+    prev_dc = float("inf")
+    s_grid = [0.0, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 25.0, 100.0]
+    print("  1b. MRDP dimensionless threshold x_c = Delta_c^MRDP / Gamma vs s = Gamma_s / Gamma:")
+    for s in s_grid:
+        dc = Dc_MRDP(1.0, s, 0.0)
+        assert dc < prev_dc, "Dc_MRDP must be strictly decreasing in Gamma_s"
+        prev_dc = dc
+        # Check analytical curvature vs finite difference at D = 1.5*dc
+        D_t = 1.5 * dc
+        h = 1e-4
+        fd_c = (float(A_MRDP(h, D_t, 1.0, s)) - 2.0 * float(A_MRDP(0.0, D_t, 1.0, s)) + float(A_MRDP(-h, D_t, 1.0, s))) / h ** 2
+        an_c = S_MRDP_curv0(D_t, 1.0, s, 0.0)
+        max_mrdp_curv_err = max(max_mrdp_curv_err, abs(fd_c - an_c) / abs(an_c))
+        # Global unimodality check at D = 0.99 * dc (no off-zero maximum!)
+        w_chk = np.linspace(0.0, 4.0 * max(1.0, dc), 500)
+        vals = A_MRDP(w_chk, 0.99 * dc, 1.0, s)
+        assert int(np.argmax(vals)) == 0, f"Unexpected bimodal peak below Dc at s={s}"
+        if s in (0.0, 0.5, 1.0, 2.0, 5.0, 10.0, 100.0):
+            asym = math.sqrt(2.0 / 3.0) / s if s > 0 else float("nan")
+            print(f"      s={s:6.1f}: x_c={dc:.6f}  (large-s asym sqrt(2/3)/s = {asym:.6f})")
+    assert abs(Dc_MRDP(1.0, 0.0, 0.0) - 1.0 / math.sqrt(3.0)) < 1e-11
+    assert abs(Dc_MRDP(1.0, 100.0, 0.0) / (math.sqrt(2.0 / 3.0) / 100.0) - 1.0) < 0.02
+    print(f"      MRDP A''(0) & global unimodality check: PASS (max rel err = {max_mrdp_curv_err:.2e})")
+
+    # Exact contour identity: (L_{Gk} *_eps A_1L)(eps0, w) == A_MRDP(eps0, w; D, G, Gs=Gk)
+    max_mom_err = 0.0
+    for w0, eps0, D, G, Gk in [
+        (0.0, 0.0, 10.0, 4.0, 15.0),
+        (12.0, 0.0, 10.0, 4.0, 15.0),
+        (15.0, 8.0, 10.0, 4.0, 12.0),
+        (-22.0, -5.0, 14.0, 6.0, 20.0),
+    ]:
+        def A_1L_eps(eps):
+            E = math.sqrt(eps ** 2 + D ** 2)
+            u2 = 0.5 * (1.0 + eps / E)
+            v2 = 0.5 * (1.0 - eps / E)
+            return (G / math.pi) * (u2 / ((w0 - E) ** 2 + G ** 2) + v2 / ((w0 + E) ** 2 + G ** 2))
+        val_conv, _ = quad(lambda e: (Gk / (math.pi * ((e - eps0) ** 2 + Gk ** 2))) * A_1L_eps(e), -np.inf, np.inf, limit=300, epsabs=1e-12, epsrel=1e-10)
+        val_mrdp = A_MRDP_eps(w0, eps0, D, G, Gk)
+        max_mom_err = max(max_mom_err, abs(val_conv - val_mrdp))
+    assert max_mom_err < 1e-12
+    print(f"  1c. Exact Lorentzian momentum-convolution == MRDP identity (at & off k_F): PASS (max abs err = {max_mom_err:.2e})")
+
+    # Gaussian momentum resolution sig_k comparison (G = 10, sig_R = 0)
+    print("  1d. Gaussian momentum resolution sig_k vs Lorentzian Gamma_k (Gamma = 10 meV, sig_R = 0):")
+    def gauss_mom_curv0(D, G, sk):
+        val, _ = quad(
+            lambda e: 2.0 * (math.exp(-0.5 * (e / sk) ** 2) / (math.sqrt(2.0 * math.pi) * sk))
+            * (2.0 * G / math.pi) * (3.0 * (e ** 2 + D ** 2) - G ** 2) / (e ** 2 + D ** 2 + G ** 2) ** 3,
+            0.0, 12.0 * sk, epsabs=1e-13, epsrel=1e-11, limit=200
+        )
+        return val
+    for sk in [2.0, 5.0, 10.0, 20.0, 50.0]:
+        dc_l = Dc_MRDP(10.0, sk, 0.0)
+        dc_g = brentq(lambda d: gauss_mom_curv0(d, 10.0, sk), 1e-6, 20.0)
+        print(f"      sig_k/G={sk/10.0:4.1f}: Dc(Lorentz Gk=sk)={dc_l:.4f} meV | Dc(Gauss sig_k)={dc_g:.4f} meV")
+
+    # -------------------------------------------------------------------------
+    # SECTION 2: THEOREM 2 — Finite Gaussian Resolution (sig_R > 0) & Dip Visibility
+    # -------------------------------------------------------------------------
+    print("\n[SECTION 2] Theorem 2: Finite Resolution (sig_R > 0) Exact Criteria & Dip Visibility")
+    max_fad_err = 0.0
+    for D, G0, G1, sig in [(5.0, 4.0, 20.0, 2.5), (15.0, 4.0, 20.0, 2.5), (8.0, 12.0, 4.0, 3.0), (10.0, 6.0, 6.0, 4.0)]:
+        s_f = float(S_NF(0.0, D, G0, G1, sig))
+        s_q, _ = quad(lambda u: A_NF(u, D, G0, G1) * math.exp(-0.5 * (u / sig) ** 2) / (math.sqrt(2.0 * math.pi) * sig), -12.0 * sig, 12.0 * sig, epsabs=1e-13)
+        c_f = S_NF_curv0(D, G0, G1, sig)
+        c_q, _ = quad(lambda u: A_NF(u, D, G0, G1) * ((u / sig) ** 2 - 1.0) / sig ** 2 * math.exp(-0.5 * (u / sig) ** 2) / (math.sqrt(2.0 * math.pi) * sig), -12.0 * sig, 12.0 * sig, epsabs=1e-13)
+        max_fad_err = max(max_fad_err, abs(s_f - s_q), abs(c_f - c_q))
+    assert max_fad_err < 1e-13
+    print(f"  2a. Exact Faddeeva S_NF & S_NF''(0) (includes 1L Voigt) vs quadrature: PASS (max err = {max_fad_err:.2e})")
+
+    # Check 1L Voigt universal interpolation
+    print("  2b. 1L Voigt universal threshold Dc_1L / sig_R vs G / sig_R:")
+    for r in [0.0, 0.25, 0.5, 1.0, 2.0, 4.0, 10.0]:
+        dc = Dc_1L(r, 1.0)
+        quad_approx = math.sqrt(1.0 + r ** 2 / 3.0)
+        print(f"      G/sig_R={r:5.2f}: Dc/sig_R={dc:.5f}  (quadrature sqrt(1+r^2/3)={quad_approx:.5f}, G/sqrt(3)={r/math.sqrt(3.0):.5f})")
+    assert abs(Dc_1L(0.0, 1.0) - 1.0) < 1e-12
+
+    # Check exact closed-form I_2(G, sig) and large-Gs MRDP asymptotic
+    max_i2_err = 0.0
+    for G, sig in [(0.5, 2.0), (5.0, 2.0), (10.0, 2.55), (0.01, 5.0)]:
+        i2_c = I2_closed(G, sig)
+        i2_q, _ = quad(lambda x: (2.0 / math.sqrt(math.pi)) * math.exp(-x ** 2) / (sig ** 2 + G ** 2 / (2.0 * x ** 2)) ** 2, 0.0, np.inf, epsabs=1e-14)
+        max_i2_err = max(max_i2_err, abs(i2_c - i2_q) / i2_q)
+    assert max_i2_err < 1e-12
+    dc_asym_test = Dc_MRDP(5.0, 1000.0, 2.55)
+    dc_asym_pred = math.sqrt(2.0 / I2_closed(5.0, 2.55)) / 1000.0
+    assert abs(dc_asym_test / dc_asym_pred - 1.0) < 0.01
+    print(f"  2c. Exact closed-form I_2(G, sig_R) via erfcx: PASS (max rel err = {max_i2_err:.2e}; Gs=1000 ratio = {dc_asym_test/dc_asym_pred:.5f})")
+
+    # Universal dip-visibility table (units of Gamma = 1)
+    print("  2d. Universal MRDP thresholds (units of Gamma=1): Dc, D_vis(L=5%), D_vis(L=10%), D_vis(L=5%, b=0.3):")
+    for sr in [0.0, 0.5, 1.0]:
+        for s in [0.0, 1.0, 2.0, 5.0]:
+            dc = Dc_MRDP(1.0, s, sr)
+            dv5 = D_vis_MRDP(1.0, s, sr, 0.05, b_bg=0.0)
+            dv10 = D_vis_MRDP(1.0, s, sr, 0.10, b_bg=0.0)
+            dv5b = D_vis_MRDP(1.0, s, sr, 0.05, b_bg=0.3)
+            print(f"      sig/G={sr:3.1f}, Gs/G={s:3.1f}: Dc={dc:5.3f}, D_vis(5%)={dv5:5.3f}, D_vis(10%)={dv10:5.3f}, D_vis(5%,b=0.3)={dv5b:5.3f}")
+
+    # -------------------------------------------------------------------------
+    # SECTION 3: THEOREM 3 — Exact FD-Division Shift-Symmetry & Slope Theorem
+    # -------------------------------------------------------------------------
+    print("\n[SECTION 3] Theorem 3: Exact Non-Perturbative FD-Division Shift-Symmetry & Slope")
+    max_sym_err = 0.0
+    for label, Afn, T, dE, pts in [
+        ("Gapless G=10, T=80K, dE=20 (Kanigel07)", lambda u: A_1L(u, 0.0, 10.0), 80.0, 20.0, (0.0,)),
+        ("MRDP D=24.7,G=8,Gs=19.5, T=50K, dE=6", lambda u: A_MRDP(u, 24.7, 8.0, 19.5), 50.0, 6.0, (-24.7, 0.0, 24.7)),
+        ("MRDP D=8.6,G=8,Gs=19.5, T=150K, dE=6", lambda u: A_MRDP(u, 8.6, 8.0, 19.5), 150.0, 6.0, (-8.6, 0.0, 8.6)),
+    ]:
+        sig = dE * FWHM_TO_SIG
+        ws = sig ** 2 / (2.0 * KB_MEV * T)
+        for delta in (1.0, 5.0, 15.0, 25.0):
+            gp = conv_FD_A(ws + delta, Afn, T, sig, pts) / conv_FD(ws + delta, T, sig)
+            gm = conv_FD_A(ws - delta, Afn, T, sig, pts) / conv_FD(ws - delta, T, sig)
+            max_sym_err = max(max_sym_err, abs(gp - gm) / max(abs(gp), 1e-15))
+    assert max_sym_err < 1e-13
+    print(f"  3a. Exact shift-symmetry g_conv(w_s + d) == g_conv(w_s - d): PASS (max rel err = {max_sym_err:.2e})")
+
+    # Check exact slope formulas g_conv'(0) and g_bare'(0) vs numerical finite differences
+    max_slope_err = 0.0
+    for label, Afn, T, dE, pts in [
+        ("Gapless G=15, T=150K, dE=6", lambda u: A_1L(u, 0.0, 15.0), 150.0, 6.0, (0.0,)),
+        ("Gapped MRDP D=8.6,G=8,Gs=19.5, T=150K, dE=6", lambda u: A_MRDP(u, 8.6, 8.0, 19.5), 150.0, 6.0, (-8.6, 0.0, 8.6)),
+    ]:
+        sig = dE * FWHM_TO_SIG
+        inv_n = 2.0 / (math.sqrt(2.0 * math.pi) * sig)
+        psi = lambda u: u * math.tanh(u / (2.0 * KB_MEV * T))
+        E_psi, _ = quad(lambda u: psi(u) * math.exp(-0.5 * (u / sig) ** 2) * inv_n, 0.0, 12.0 * sig)
+        E_A, _ = quad(lambda u: float(Afn(u)) * math.exp(-0.5 * (u / sig) ** 2) * inv_n, 0.0, 12.0 * sig, points=[p for p in pts if p > 0])
+        E_psiA, _ = quad(lambda u: psi(u) * float(Afn(u)) * math.exp(-0.5 * (u / sig) ** 2) * inv_n, 0.0, 12.0 * sig, points=[p for p in pts if p > 0])
+        gc_p0_ana = -(E_psiA - E_psi * E_A) / sig ** 2
+        gb_p0_ana = gc_p0_ana + E_A * (1.0 / (2.0 * KB_MEV * T) - E_psi / sig ** 2)
+        h = 1e-3
+        gc_p0_num = (conv_FD_A(h, Afn, T, sig, pts) / conv_FD(h, T, sig) - conv_FD_A(-h, Afn, T, sig, pts) / conv_FD(-h, T, sig)) / (2.0 * h)
+        gb_p0_num = (conv_FD_A(h, Afn, T, sig, pts) / f_FD(h, T) - conv_FD_A(-h, Afn, T, sig, pts) / f_FD(-h, T)) / (2.0 * h)
+        max_slope_err = max(max_slope_err, abs(gc_p0_ana - gc_p0_num) / abs(gc_p0_ana), abs(gb_p0_ana - gb_p0_num) / abs(gb_p0_ana))
+    assert max_slope_err < 1e-6
+    print(f"  3b. Exact zero-energy slope identities g_conv'(0) & g_bare'(0): PASS (max rel err = {max_slope_err:.2e})")
+
+    # Quantitative FD-division table for published experiments
+    print("  3c. Quantitative FD-division shift w_s = sig_R^2/(2 k_B T) & bare-FD tail factor exp(sig_R^2/(2 k_B^2 T^2)):")
+    for label, dE, T in [
+        ("Ideta25 Bi-2223 (dE=6.0 meV, T=50K)", 6.0, 50.0),
+        ("Ideta25 Bi-2223 (dE=6.0 meV, T=85K)", 6.0, 85.0),
+        ("Ideta25 Bi-2223 (dE=6.0 meV, T=150K)", 6.0, 150.0),
+        ("Ideta25 Bi-2223 (dE=6.0 meV, T=200K)", 6.0, 200.0),
+        ("Lee07 Bi-2212 (dE=3.2 meV, T=100K)", 3.2, 100.0),
+        ("Lee07 Bi-2212 (dE=5.0 meV, T=100K)", 5.0, 100.0),
+        ("He21 OD Bi-2212 (dE=8.0 meV, T=80K)", 8.0, 80.0),
+        ("Kanigel07 Bi-2212 (dE=20.0 meV, T=80K)", 20.0, 80.0),
+        ("Kanigel07 Bi-2212 (dE=20.0 meV, T=115K)", 20.0, 115.0),
+    ]:
+        sig = dE * FWHM_TO_SIG
+        ws = sig ** 2 / (2.0 * KB_MEV * T)
+        chi_inf = math.exp(0.5 * (sig / (KB_MEV * T)) ** 2)
+        print(f"      {label:40s}: w_s={ws:6.3f} meV, 2*w_s={2*ws:6.3f} meV, chi_bare(+inf)={chi_inf:.4f}")
+
+    # Check sharper effective resolution of g_conv vs symEDC for Kanigel07 (80K) & Ideta25 (150K)
+    def Dc_FD_conv_1L(G, sig, T):
+        def p_un(u):
+            x = min(abs(u) / (2.0 * KB_MEV * T), 500.0)
+            return (1.0 / math.cosh(x)) * math.exp(-0.5 * (u / sig) ** 2)
+        Z, _ = quad(lambda u: 2.0 * p_un(u), 0.0, 12.0 * sig, epsabs=1e-12, epsrel=1e-10)
+        Eu2, _ = quad(lambda u: 2.0 * u ** 2 * p_un(u), 0.0, 12.0 * sig, epsabs=1e-12, epsrel=1e-10)
+        Eu2 /= Z
+        def curv(D):
+            val, _ = quad(lambda u: 2.0 * (u ** 2 - Eu2) * A_1L(u, D, G) * p_un(u), 0.0, 12.0 * sig,
+                          points=[D] if 0.0 < D < 12.0 * sig else [], epsabs=1e-11, epsrel=1e-9)
+            return val / (Z * sig ** 4)
+        return brentq(curv, 1e-6, max(G, sig) * 3.0, xtol=1e-9), math.sqrt(Eu2)
+
+    dc_fd_k, seff_k = Dc_FD_conv_1L(5.0, 20.0 * FWHM_TO_SIG, 80.0)
+    dc_sym_k = Dc_1L(5.0, 20.0 * FWHM_TO_SIG)
+    assert dc_fd_k < dc_sym_k
+    print(f"  3d. Kanigel07 (G=5, dE=20, 80K): sig_eff={seff_k:.3f} < sig_R={20*FWHM_TO_SIG:.3f}, Dc_FD={dc_fd_k:.3f} < Dc_sym={dc_sym_k:.3f} meV")
+
+    # -------------------------------------------------------------------------
+    # SECTION 4: THEOREM 4 — TDoS / D_MDC Thermal Invariance & Global Dip Immunity
+    # -------------------------------------------------------------------------
+    print("\n[SECTION 4] Theorem 4: TDoS / D_MDC Thermal Invariance & Global Dip Immunity")
+    D_t, G_t, sig_t = 12.0, 18.0, 4.25
+    ref_dmdc = 1.0 - deltaD_sub(D_t, G_t, sig_t)
+    max_T_err = 0.0
+    for T in (10.0, 50.0, 100.0, 200.0, 300.0):
+        val = conv_FD_A(0.0, lambda u: rho_Dynes(u, D_t, G_t), T, sig_t, pts=(-D_t, 0.0, D_t)) / conv_FD(0.0, T, sig_t)
+        max_T_err = max(max_T_err, abs(val - ref_dmdc))
+    assert max_T_err < 1e-12
+    print(f"  4a. Exact thermal invariance of D_MDC(E_F, T) across 10-300 K: PASS (max err = {max_T_err:.2e})")
+
+    # Global Gaussian-subordination verification across 6 decades (including G >> D and sig >> D)
+    max_sub_rel = 0.0
+    for D, G, sig in [
+        (10.0, 5.0, 3.0),
+        (0.1, 100.0, 50.0),
+        (1.0, 0.5, 100.0),
+        (20.0, 0.01, 4.0),
+        (0.01, 10.0, 10.0),
+    ]:
+        dD_s = deltaD_sub(D, G, sig)
+        dD_dir, _ = quad(lambda u: 2.0 * (1.0 - float(rho_Dynes(u, D, G))) * math.exp(-0.5 * (u / sig) ** 2) / (math.sqrt(2.0 * math.pi) * sig),
+                         0.0, 12.0 * sig, points=[D] if D < 12.0 * sig else [], epsabs=1e-13, epsrel=1e-10, limit=200)
+        c_s = tdos_curv0_sub(D, G, sig)
+        c_dir, _ = quad(lambda u: 2.0 * (float(rho_Dynes(u, D, G)) - 1.0) * ((u / sig) ** 2 - 1.0) / sig ** 2 * math.exp(-0.5 * (u / sig) ** 2) / (math.sqrt(2.0 * math.pi) * sig),
+                        0.0, 12.0 * sig, points=[D] if D < 12.0 * sig else [], epsabs=1e-14, epsrel=1e-10, limit=200)
+        assert dD_s > 0.0 and c_s > 0.0
+        max_sub_rel = max(max_sub_rel, abs(dD_s - dD_dir) / dD_s, abs(c_s - c_dir) / c_s)
+    assert max_sub_rel < 1e-9
+    print(f"  4b. Exact Gaussian-subordination dD & [rho_Dynes*R_sig]''(0) > 0 across G/D<=1000, sig/D<=1000: PASS (max rel err = {max_sub_rel:.2e})")
+
+    # Verify sum rule int (rho_Dynes - 1) dw = 0 -> guaranteed twin peaks > 1
+    sr_val, _ = quad(lambda u: 2.0 * (float(rho_Dynes(u, 10.0, 5.0)) - 1.0), 0.0, 1e4, points=[10.0], limit=300, epsabs=1e-10)
+    # Tail from 1e4 to inf: 2 * int_{1e4}^inf (D^2/(2 u^2)) du = D^2 / 1e4 = 0.01
+    sr_total = sr_val + 10.0 ** 2 / 1e4
+    assert abs(sr_total) < 1e-6
+    print(f"  4c. TDoS spectral sum rule int (rho_Dynes - 1) dw = {sr_total:.2e} (guarantees twin peaks > 1): PASS")
+
+    # -------------------------------------------------------------------------
+    # SECTION 5: THEOREM 5 — L2 / Cramér-Rao Identifiability Inside Single-Peaked Arc
+    # -------------------------------------------------------------------------
+    print("\n[SECTION 5] Theorem 5: L2 / Cramér-Rao Identifiability Inside Single-Peaked Arc")
+    # 5a. Laguerre exact asymptotics (sig = 0)
+    for dg in (0.02, 0.10, 1.0 / math.sqrt(3.0)):
+        ef, (gf, _) = eta_1L_voigt(dg, 1.0, 0.0, free_sig=False, unit_area=False)
+        en, (gn, _) = eta_1L_voigt(dg, 1.0, 0.0, free_sig=False, unit_area=True)
+        af = 0.25 * dg ** 2
+        an = (math.sqrt(6.0) / 8.0) * dg ** 2
+        print(f"  5a. Laguerre (sig=0, D/G={dg:.4f}): free eta={ef:.6f} (asym={af:.6f}, ratio={ef/af:.4f}, Geff={gf:.4f}) | unit-area eta={en:.6f} (asym={an:.6f}, ratio={en/an:.4f})")
+        if dg == 0.02:
+            assert abs(ef / af - 1.0) < 1e-3 and abs(en / an - 1.0) < 1e-3
+
+    # 5b. Hermite O((D/sig)^4) collapse for free-Gaussian null (G = 0, sig = 1)
+    for ds in (0.10, 0.20, 0.50):
+        efs, (_, s_opt) = eta_1L_voigt(ds, 0.0, 1.0, free_sig=True, unit_area=False)
+        efix, _ = eta_1L_voigt(ds, 0.0, 1.0, free_sig=False, unit_area=False)
+        ah = (1.0 / (4.0 * math.sqrt(6.0))) * ds ** 4
+        dD = deltaD_sub(ds, 0.0, 1.0)
+        print(f"  5b. Hermite (G=0, D/sig={ds:.2f}): free-sig eta={100*efs:6.4f}% (asym={100*ah:6.4f}%, ratio={efs/ah:.4f}) | fixed-sig eta={100*efix:5.3f}% | TDoS dD={100*dD:5.2f}%")
+        if ds == 0.10:
+            assert abs(efs / ah - 1.0) < 2e-3
+
+    # 5c. Experimental SNR_min (3-sigma, dw = 1.0 meV) comparison
+    print("  5c. Single-EDC L2 residuals & 3-sigma SNR_min (dw=1.0 meV) vs TDoS depletion dD:")
+    w_grid = np.linspace(-200.0, 200.0, 40001)
+    for label, D, G, dE in [
+        ("Kanigel07 Bi2212 (D=4.0, G=2.0, dE=20)", 4.0, 2.0, 20.0),
+        ("Kanigel07 Bi2212 (D=8.0, G=5.0, dE=20)", 8.0, 5.0, 20.0),
+        ("Reber13 UD85 100K (D=6.8, G=16.5, dE=4)", 6.8, 16.5, 4.0),
+        ("Ideta25 UD75 150K phi=1.7 (D=4.45, G=8, dE=6)", 4.45, 8.0, 6.0),
+        ("Kondo15 OP92 92K th=4.4 (D=1.6, G=3.6, dE=1.4)", 1.6, 3.6, 1.4),
+    ]:
+        sig = dE * FWHM_TO_SIG
+        efix, (gfix, _) = eta_1L_voigt(D, G, sig, free_sig=False)
+        efree, _ = eta_1L_voigt(D, G, sig, free_sig=True)
+        dD = deltaD_sub(D, G, sig)
+        sw = S_1L(w_grid, D, G, sig)
+        N_eq = float(np.trapezoid(sw ** 2, w_grid) / (sw.max() ** 2 * 1.0))
+        snr_fix = 3.0 / (math.sqrt(N_eq) * efix)
+        snr_free = 3.0 / (math.sqrt(N_eq) * efree)
+        print(f"      {label:47s}: eta_fix={100*efix:5.2f}% (Geff={gfix:5.2f}, SNR={snr_fix:5.1f}) | eta_free={100*efree:6.3f}% (SNR={snr_free:6.1f}) | dD={100*dD:5.2f}%")
+
+    # -------------------------------------------------------------------------
+    # SECTION 6: UNIFIED QUANTITATIVE RE-ANALYSIS OF PUBLISHED BI-CUPRATE DATASETS
+    # -------------------------------------------------------------------------
+    print("\n[SECTION 6] Unified Quantitative Re-Analysis of Published Bi-2212 / Bi-2201 / Bi-2223 Data")
+
+    # 6a. Smoking-gun verification of Theorem 1 paradox on Kondo 2015 / Herman & Hlubina 2026 (Bi-2212 OP92)
+    print("  6a. Bi-2212 OP92 (Kondo 2015, dE=1.4 meV; MRDP params from Herman et al. PRB 2026 Figs. 13-14):")
+    sig_k15 = 1.4 * FWHM_TO_SIG
+    for label, D, G, Gs in [
+        ("theta=4.4 deg, T=92K (Tc)", 1.6, 3.6, 8.0),
+        ("theta=6.6 deg, T=92K (Tc)", 2.9, 4.2, 9.5),
+        ("theta=10.0 deg, T=94K (>Tc)", 3.1, 6.0, 10.5),
+    ]:
+        dc_1L_G = Dc_1L(G, sig_k15)
+        dc_1L_tot = Dc_1L(G + Gs, sig_k15)
+        dc_mrdp = Dc_MRDP(G, Gs, sig_k15)
+        L_1L, _ = dip_depth_MRDP(D, G, 0.0, sig_k15)
+        L_mrdp, wp_mrdp = dip_depth_MRDP(D, G, Gs, sig_k15)
+        print(f"      {label:28s}: D={D:.1f}, G={G:.1f}, Gs={Gs:.1f} | Dc_1L(G)={dc_1L_G:.2f}, Dc_1L(Gtot)={dc_1L_tot:.2f}, Dc_MRDP={dc_mrdp:.2f} | L_1L={100*L_1L:.2f}%, L_MRDP={100*L_mrdp:.2f}% (wp={wp_mrdp:.2f} meV)")
+        if "4.4" in label:
+            assert D < dc_1L_G and D > dc_mrdp and L_1L == 0.0 and L_mrdp > 0.03
+
+    # 6b. Reber 2012/2013 & Kanigel 2007 Bi-2212 Regime I reconciliation
+    print("  6b. Bi-2212 Regime I Reconciliation (Reber 2012/2013 dE=4 meV & Kanigel 2007 dE=20 meV):")
+    for label, D, G, Gs, dE in [
+        ("Reber13 UD85 80K th=12d (Fig.2d-e)", 9.8, 6.9, 14.0, 4.0),
+        ("Reber13 UD85 90K th=12d (Fig.2d-e)", 8.3, 11.9, 14.0, 4.0),
+        ("Reber13 UD85 100K th=12d (Fig.2d-e)", 6.8, 16.5, 16.0, 4.0),
+        ("Reber12 UD65 75K th=10d (D0=30.2)", 10.3, 12.3, 18.0, 4.0),
+        ("Kanigel07 UD80 70K th=10d (G=5,Gs=15)", 12.0, 5.0, 15.0, 20.0),
+        ("Kanigel07 UD80 90K th=10d (G=12,Gs=20)", 12.0, 12.0, 20.0, 20.0),
+        ("Kanigel07 UD80 90K th=15d (G=12,Gs=20)", 17.5, 12.0, 20.0, 20.0),
+        ("Kanigel07 UD80 90K th=15d (1L,G=12,Gs=0)", 17.5, 12.0, 0.0, 20.0),
+        ("Kanigel07 UD80 115K th=15d (G=18,Gs=25)", 17.5, 18.0, 25.0, 20.0),
+    ]:
+        sig = dE * FWHM_TO_SIG
+        dc = Dc_MRDP(G, Gs, sig)
+        L0, wp = dip_depth_MRDP(D, G, Gs, sig, b_bg=0.0)
+        Lb, _ = dip_depth_MRDP(D, G, Gs, sig, b_bg=0.3)
+        dD = deltaD_sub(D, G, sig)
+        print(f"      {label:41s}: Dc={dc:5.2f}, L={100*L0:5.2f}% (b=0.3: {100*Lb:5.2f}%), TDoS dD={100*dD:5.2f}%")
+
+    # 6c. Ideta et al. Nat. Commun. 2025 Bi-2223 UD75 IP (150 K vs 200 K) + UD80 IP (96 K)
+    print("  6c. Ideta 2025 Bi-2223 UD75 IP (150K & 200K) & UD80 IP (96K) Sensitivity (dE=5-7 meV, D0=70-80 meV):")
+    def voigt_deconv_G(target_fwhm, sig):
+        return brentq(
+            lambda g: float(np.real(wofz((0.5 * target_fwhm + 1j * g) / (math.sqrt(2.0) * sig))))
+            - 0.5 * float(np.real(wofz(1j * g / (math.sqrt(2.0) * sig)))),
+            0.5, target_fwhm
+        )
+
+    for dE in (5.0, 6.0, 7.0):
+        sig = dE * FWHM_TO_SIG
+        Gtot_150 = voigt_deconv_G(55.0, sig)
+        Gtot_200 = voigt_deconv_G(80.0, sig)
+        Dc_1L_150 = Dc_1L(Gtot_150, sig)
+        Dc_1L_200 = Dc_1L(Gtot_200, sig)
+        D_33 = 75.0 * math.sin(math.radians(6.6))   # phi = 3.3 deg
+        D_50 = 75.0 * math.sin(math.radians(10.0))  # phi = 5.0 deg
+        Gmax_c = brentq(lambda g: S_MRDP_curv0(D_33, g, Gtot_150 - g, sig), 0.5, Gtot_150)
+        Gmax_L5 = brentq(lambda g: dip_depth_MRDP(D_33, g, Gtot_150 - g, sig)[0] - 0.05, 0.5, Gmax_c)
+        Gmax_L10 = brentq(lambda g: dip_depth_MRDP(D_33, g, Gtot_150 - g, sig)[0] - 0.10, 0.5, Gmax_c)
+        Gmin_200_c = brentq(lambda g: S_MRDP_curv0(D_50, g, Gtot_200 - g, sig), 1.0, Gtot_200)
+        Gmin_200_L5 = brentq(lambda g: dip_depth_MRDP(D_50, g, Gtot_200 - g, sig)[0] - 0.05, 1.0, Gmin_200_c)
+        # Check Planckian G = 0.6 k_B T = 7.756 meV at 150 K
+        G_pl = 0.6 * KB_MEV * 150.0
+        L_pl_33, _ = dip_depth_MRDP(D_33, G_pl, Gtot_150 - G_pl, sig)
+        L_pl_17, _ = dip_depth_MRDP(75.0 * math.sin(math.radians(3.4)), G_pl, Gtot_150 - G_pl, sig)
+        print(f"      dE={dE:.1f} (sig={sig:.2f}): 150K Gtot={Gtot_150:.2f}, 1L Dc={Dc_1L_150:.2f} (phi_c={0.5*math.degrees(math.asin(Dc_1L_150/75.0)):.1f}d) | MRDP phi=3.3d bounds: G<={Gmax_c:.2f}(L>0), <={Gmax_L5:.2f}(L>=5%), <={Gmax_L10:.2f}(L>=10%)")
+        print(f"        Planckian G=0.6kBT={G_pl:.2f} meV -> L(3.3d)={100*L_pl_33:.1f}%, L(1.7d)={100*L_pl_17:.1f}% | 200K Gtot={Gtot_200:.2f}, merge phi=5.0d needs G>={Gmin_200_L5:.2f}(L<5%), >={Gmin_200_c:.2f}(L=0)")
+        assert Dc_1L_150 > D_50  # 1L catastrophically predicts zero dip even at phi = 5.0 deg!
+    # Also check D0 sensitivity (70..80 meV) at nominal dE=6.0 meV
+    sig6 = 6.0 * FWHM_TO_SIG
+    Gtot6 = voigt_deconv_G(55.0, sig6)
+    for D0_s in (70.0, 80.0):
+        D33_s = D0_s * math.sin(math.radians(6.6))
+        Gm10 = brentq(lambda g: dip_depth_MRDP(D33_s, g, Gtot6 - g, sig6)[0] - 0.10, 0.5, Gtot6 - 0.5)
+        Gm5 = brentq(lambda g: dip_depth_MRDP(D33_s, g, Gtot6 - g, sig6)[0] - 0.05, 0.5, Gtot6 - 0.5)
+        print(f"      Sensitivity D0={D0_s:.0f} meV (dE=6.0, phi=3.3d, D={D33_s:.2f}): G<={Gm5:.2f}(L>=5%), G<={Gm10:.2f}(L>=10%)")
+    # UD80 IP at 1.2 Tc = 96 K (nodal FWHM ~ 26 meV interpolated from UD75 85-105K; phi=1.5d -> D=3.93, phi=2.7d -> D=7.06)
+    Gtot_96 = voigt_deconv_G(26.0, sig6)
+    Dc_1L_96 = Dc_1L(Gtot_96, sig6)
+    G_pl_96 = 0.6 * KB_MEV * 96.0
+    Dc_MRDP_96 = Dc_MRDP(G_pl_96, Gtot_96 - G_pl_96, sig6)
+    print(f"      UD80 IP 96K (FWHM~26 -> Gtot={Gtot_96:.2f}): 1L Dc={Dc_1L_96:.2f} (> D(2.7d)=7.06 -> fails!), MRDP(G=0.6kBT={G_pl_96:.2f}) Dc={Dc_MRDP_96:.2f} (< D(1.5d)=3.93 -> point node!)")
+
+    # 6d. Regime II Quantitative Refutation of Isotropic-Gamma d-Wave Gap (Kondo 2013 Bi-2212 OP93 & Bi-2201 OP32)
+    print("  6d. Regime II Quantitative Refutation (Kondo 2013 D_MDC, Figs. 2 & 3, dE=10 meV):")
+    for label, D0, dD_an, th_arc, eps_obs, sig_r in [
+        ("Bi-2212 OP93 165K (raw dD_AN=0.22, FWHM sig=4.25)", 38.0, 0.220, 20.0, 0.03, 10.0 * FWHM_TO_SIG),
+        ("Bi-2212 OP93 165K (12K-corr dD_AN=0.20, 10-90% sig=3.90)", 38.0, 0.200, 20.0, 0.03, 10.0 * EDGE1090_TO_SIG),
+        ("Bi-2212 OP93 180K (12K-corr dD_AN=0.143, FWHM sig=4.25)", 38.0, 0.143, 20.0, 0.03, 10.0 * FWHM_TO_SIG),
+        ("Bi-2201 OP32 140K (raw dD_AN=0.16, FWHM sig=4.25)", 34.0, 0.160, 24.0, 0.03, 10.0 * FWHM_TO_SIG),
+        ("Bi-2201 OP32 140K (12K-corr dD_AN=0.144, 10-90% sig=3.90)", 34.0, 0.144, 24.0, 0.03, 10.0 * EDGE1090_TO_SIG),
+    ]:
+        G_an = invert_G_from_dD(dD_an, D0, sig_r)
+        D_dw = D0 * math.sin(2.0 * math.radians(th_arc))
+        dD_iso = deltaD_sub(D_dw, G_an, sig_r)
+        dD_05 = deltaD_sub(D_dw, 0.5 * G_an, sig_r)
+        D_max_iso = invert_D_from_dD(eps_obs, G_an, sig_r)
+        D_max_eps5 = invert_D_from_dD(0.05, G_an, sig_r)
+        G_req = invert_G_from_dD(eps_obs, D_dw, sig_r)
+        assert dD_iso > 2.0 * eps_obs
+        print(f"      {label}:")
+        print(f"        G_AN={G_an:.2f} meV, D_dwave({th_arc:.0f}d)={D_dw:.2f} meV -> pred dD(iso)={100*dD_iso:.2f}% ({dD_iso/eps_obs:.2f}x obs<=3%), dD(0.5*G_AN)={100*dD_05:.2f}%")
+        print(f"        Strict upper bound D({th_arc:.0f}d) <= {D_max_iso:.2f} meV ({100*D_max_iso/D_dw:.1f}% d-wave at eps=3%; {D_max_eps5:.2f} meV at eps=5%) | req G_arc/G_AN >= {G_req/G_an:.2f}")
+
+    # -------------------------------------------------------------------------
+    # SECTION 7: CONVERGENCE CHECKS
+    # -------------------------------------------------------------------------
+    print("\n[SECTION 7] Numerical Convergence Checks")
+    # 7a. Integration window convergence for Dc_MRDP (8*sig, 12*sig, 16*sig)
+    dcs_conv = [Dc_MRDP(8.0, 19.5, 2.55, nsig=ns) for ns in (8.0, 12.0, 16.0)]
+    assert abs(dcs_conv[1] - dcs_conv[2]) < 1e-12
+    print(f"  7a. Integration window (8/12/16 sig_R) for Dc_MRDP: {dcs_conv[0]:.10f}, {dcs_conv[1]:.10f}, {dcs_conv[2]:.10f} (diff 12-16 = {abs(dcs_conv[1]-dcs_conv[2]):.2e})")
+    # 7b. Parseval grid convergence for eta_1L_voigt (N = 5001, 20001, 40001)
+    etas_conv = [eta_1L_voigt(4.0, 2.0, 20.0 * FWHM_TO_SIG, free_sig=False, N=n)[0] for n in (5001, 20001, 40001)]
+    diff_12 = abs(etas_conv[0] - etas_conv[1])
+    diff_23 = abs(etas_conv[1] - etas_conv[2])
+    assert diff_23 < 1e-7 and diff_23 < diff_12 / 10.0
+    print(f"  7b. Parseval grid (N=5001/20001/40001) for eta_fix: {etas_conv[0]:.10f}, {etas_conv[1]:.10f}, {etas_conv[2]:.10f} (diff 20k-40k = {diff_23:.2e})")
+
+    elapsed = time.time() - t0
+    print("\n" + "=" * 84)
+    print(f"ALL CHECKS PASSED CLEANLY in {elapsed:.2f} s.")
+    print("=" * 84)
+
+
+if __name__ == "__main__":
+    main()

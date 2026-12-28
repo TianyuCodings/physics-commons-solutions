@@ -1,0 +1,123 @@
+
+==============================================================================
+PILLAR 1: Coupled (psi, m) Landau CEP Identity & 40-Irrep Refutation
+==============================================================================
+[1A] Phase-diagram inversion (rho^2 = Delta(C/T)_AF / Delta(C/T)_HO and u = beta_i/sqrt(beta1*beta2) - 1):
+  Hassinger/Niklowitz (Px=0.50, sx=25): rho=1.1498, rho^2=1.3219, da_0=1.872 K, u=0.1041 [0.0757, 0.1471]
+  Hassinger/Aoki      (Px=0.50, sx=45): rho=1.0762, rho^2=1.1581, da_0=1.714 K, u=0.0953 [0.0693, 0.1346]
+  Butch (2010)        (Px=0.70, sx=58): rho=1.0598, rho^2=1.1232, da_0=2.428 K, u=0.1307 [0.0954, 0.1833]
+
+[1B] Exact Critical Endpoint Theorem r_CEP = 2*|g|/u numerical verification:
+  Verified exact r_CEP = 2|g|/u and s* = -2g/(u*r) across 12 (u, g) pairs: max |s_num - s_exact| = 1.13e-09
+
+[1C] Parameter-free CEP identity r_CEP = 2*T_HO(Px)*(E0(0)/E0(Px))^2*sqrt(T_HO(Px)/T_HO(0))*(m0/m_LMAF):
+  Takagi (2007) 29Si NMR bound    : m0=0.0002 -> r_CEP(ana)=0.037 K, r_CEP(exact)=0.037 K, dT_gap=0.039 K (T_CEP=18.79 K), |g|/a1=0.0024 K, m(Px-)=0.0004 muB [cons min r_CEP=0.012 K]
+  Cleanest SMAF (Niklowitz/Butch) : m0=0.0120 -> r_CEP(ana)=2.221 K, r_CEP(exact)=2.222 K, dT_gap=2.313 K (T_CEP=16.56 K), |g|/a1=0.1452 K, m(Px-)=0.0242 muB [cons min r_CEP=0.728 K]
+  Typical SMAF (Ross 2014)        : m0=0.0220 -> r_CEP(ana)=4.071 K, r_CEP(exact)=4.078 K, dT_gap=4.246 K (T_CEP=14.66 K), |g|/a1=0.2664 K, m(Px-)=0.0446 muB [cons min r_CEP=1.334 K]
+  Older SMAF (Broholm 1991)       : m0=0.0300 -> r_CEP(ana)=5.551 K, r_CEP(exact)=5.569 K, dT_gap=5.799 K (T_CEP=13.14 K), |g|/a1=0.3639 K, m(Px-)=0.0612 muB [cons min r_CEP=1.819 K]
+
+[1D] Exact 40-irrep character proof for psi^(2k+1)*m_z(Q0) and (H^p)*psi*m_z(Q0):
+  VERIFIED across all 40 irreps: psi^(2k+1)*m_z(Q0) (2k+1=1,3,5,7) allowed ONLY for A2_g-(Q0)!
+  => Mineev & Zhitomirsky (PRB 2005 Sec. III) claim of inter-irrep psi^3*m is STRICTLY REFUTED.
+  H^0 (zero field)                   * psi * m_z(Q0)  ==>  unique psi = A2_g-(Q0)
+  H_z (linear)                       * psi * m_z(Q0)  ==>  unique psi = A1_g+(Q0)
+  H_perp (linear)                    * psi * m_z(Q0)  ==>  unique psi = E_g+(Q0)
+  H_x^2 - H_y^2 (quad)               * psi * m_z(Q0)  ==>  unique psi = B2_g-(Q0)
+  H_x H_y (quad)                     * psi * m_z(Q0)  ==>  unique psi = B1_g-(Q0)
+  H_z H_perp (quad)                  * psi * m_z(Q0)  ==>  unique psi = E_g-(Q0)
+  H_x H_y (H_x^2 - H_y^2) (quartic)  * psi * m_z(Q0)  ==>  unique psi = A1_g-(Q0)
+  Bourdarot (2003) 17 T bound on T-even A1g+(Q0) linear mixing: |dm_z^hom(Q0)/dH_z| < 5.36e-04 muB/T
+
+==============================================================================
+PILLAR 2: Anisotropic Tetragonal Stroh-Groma-Bako Dislocation Resolution
+==============================================================================
+[2A] Stroh solver benchmarked vs Hirth-Lothe isotropic limit: max|d_exx|=3.98e-06, max|d_eyy|=2.33e-06
+
+[2B] Exact URu2Si2 anisotropic Stroh dislocation puddle diameter D_p & Larmor FWHM invariant:
+  Ghosh (2020) low-T RUS: B=181.4 GPa, ka=1.791e-3/GPa, eps_x(0.55 GPa)=0.985e-3 [Gaussian f_AF = 1.27e-07!]
+    Prismatic edge b=[100], t=[001]: C_+^inpl=0.0039, C_+^a=0.0268, D_p=208 A | m0=0.012: rho=2.65e+08 cm^-2, FWHM_inpl=3.76e-4, FWHM_a=9.90e-4 [m0=0.020 Wilkens M=0.3: FWHM_a=14.44e-4]
+    Basal edge     b=[100], t=[010]: C_+^inpl=0.0064, C_+^a=0.0254, D_p=267 A | m0=0.012: rho=1.61e+08 cm^-2, FWHM_inpl=3.83e-4, FWHM_a=7.65e-4 [m0=0.020 Wilkens M=0.3: FWHM_a=11.21e-4]
+    Prismatic diag b=[110], t=[001]: C_+^inpl=0.0039, C_+^a=0.0176, D_p=294 A | m0=0.012: rho=1.32e+08 cm^-2, FWHM_inpl=3.76e-4, FWHM_a=8.03e-4 [m0=0.020 Wilkens M=0.3: FWHM_a=11.70e-4]
+  Wolf (1994) ultrasound: B=136.8 GPa, ka=2.836e-3/GPa, eps_x(0.55 GPa)=1.560e-3 [Gaussian f_AF = 1.65e-16!]
+    Prismatic edge b=[100], t=[001]: C_+^inpl=0.0091, C_+^a=0.0285, D_p=201 A | m0=0.012: rho=2.84e+08 cm^-2, FWHM_inpl=5.94e-4, FWHM_a=10.54e-4 [m0=0.020 Wilkens M=0.3: FWHM_a=15.35e-4]
+    Basal edge     b=[100], t=[010]: C_+^inpl=0.0066, C_+^a=0.0263, D_p=171 A | m0=0.012: rho=3.90e+08 cm^-2, FWHM_inpl=5.88e-4, FWHM_a=11.75e-4 [m0=0.020 Wilkens M=0.3: FWHM_a=17.07e-4]
+    Prismatic diag b=[110], t=[001]: C_+^inpl=0.0091, C_+^a=0.0173, D_p=284 A | m0=0.012: rho=1.42e+08 cm^-2, FWHM_inpl=5.94e-4, FWHM_a=8.20e-4 [m0=0.020 Wilkens M=0.3: FWHM_a=11.95e-4]
+
+[2C] Zero-parameter prediction of Bourdarot (2003) Fig. 2 I(H) from Aoki (2009) Fig. 5(b) P_x(H):
+  Aoki (2009) Fig. 5(b) low-H fit (H<=15 T): P0 = 0.661 GPa, c_H = 0.00296 GPa/T^2 -> H*_pred = 14.96 T
+  Zero-param dislocation (Aoki H*=14.96 T, alpha=2): I0=41.779, chi2/dof = 9.95/11 = 0.90
+  Free-H* dislocation    (alpha=2):                        I0=42.349, H*=14.410+/-0.244 T (H_inf=6.44 T), chi2/dof = 5.13/10 = 0.51
+  Free-exponent fit:                                       alpha=2.571+/-0.850, H*=16.83+/-3.37 T, chi2/dof = 4.42/9
+  Point-defect Cauchy    (alpha=1):                        H*=8.947+/-0.180 T, chi2/dof = 22.40/10
+  Gaussian tail (Niklowitz 3.1s, Aoki H*):                 chi2/dof = 3440.7/11  [REFUTED]
+  Gaussian tail (Bourdarot 5.2s, Aoki H*):                 chi2/dof = 5090.4/11  [REFUTED]
+
+[2D] Bourdarot (2003) Fig. 1 rocking-curve width audit (resolution-broadened FLEX scans):
+  H= 0.0 T: xi_pred=400.0 A -> FWHM_pred=0.393 deg vs obs=0.394+/-0.041 deg (0.02 sigma)
+  H= 8.0 T: xi_pred=305.8 A -> FWHM_pred=0.424 deg vs obs=0.427+/-0.082 deg (0.04 sigma)
+  H=14.5 T: xi_pred=198.8 A -> FWHM_pred=0.512 deg vs obs=0.362+/-0.168 deg (0.90 sigma)
+
+[2E] Bourdarot (2011) Fig. 9 m(E0) collapse (17 exact digitized points across sigma^a and H):
+  Bourdarot 1-param exponential (Er=0.6672 meV):     chi2_tot= 2148.6, RMS=0.1811 dex, m(1.265)=0.0541 vs exp 0.1951
+  Dislocation 1-param (Ec=1.20, D_dis=0.0855 meV^2): chi2_tot=  164.7, RMS=0.1405 dex, m(1.265)=0.1696 vs exp 0.1951
+  chi2 reduction factor = 13.0x
+
+[2F] Bourdarot (2011) Fig. 4 percolation scaling: d_eff(LS)=1.096, d_eff(sS)=1.381 (dilute V/xi^2 const; drops at V>=0.05 coalescence)
+  Butch (2010) TEM audit: m0=0.011, m_LMAF=0.52 -> f_AF(0)=4.47e-04; TEM rho_d=10^3 cm^-2 gives bulk f_dis~10^-8 -> requires saw-cut surface/subgrain strain
+
+==============================================================================
+PILLAR 3: Bulk + (001)-Surface Polar Kerr No-Go & Schemm (2015) Audit
+==============================================================================
+[3A] Exact 40-irrep Bulk & (001)-Surface Polar Kerr No-Go Theorem verified:
+  1D irreps allowing BULK Kerr (out of 32):        ['A2_g-(0)']
+  1D irreps allowing (001)-SURFACE Kerr (of 32):   ['A2_g-(0)', 'A1_u-(0)', 'A2_g-(Q0)', 'A1_u-(Q0)']
+  2D E irreps: ONLY complex chiral (1, +/-i) allows bulk/surface Kerr (all real nematic domains strictly forbidden).
+  => A1g-(Q0) (P_I 4/mmm dotriacontapole) STRICTLY FORBIDS both bulk AND (001)-surface Kerr (4mm vertical mirrors).
+  => A2g-(Q0) (LMAFM puddles) has bulk theta_K=0 but (001)-surface group 4m'm' ALLOWING surface Kerr!
+
+[3B] Schemm (2015) Fig. 4 (RRR=318) field-odd Kerr signal above T_HO = 17.5 K (falsifies Boyer-Yakovenko 2018):
+  +-2 T odd: [3-6.5 K]=1.944+/-0.007, [17-18.6 K]=0.554+/-0.015 (37.1 sigma, 28.5% of low-T!)
+  +-2 T odd: [18.6-22 K]=0.323+/-0.010 (31.4 sigma), [22-26 K]=0.060+/-0.007 (8.1 sigma)
+  +-1 T odd: [18.6-22 K]=0.276+/-0.008 (33.8 sigma)
+
+[3C] Zero-parameter dislocation-core (001)-terrace tail [Pc/(Pc+(T-17.5)/s2)]^2 (Pc=1.3 GPa, s2=4.4 K/GPa):
+  RMS residual vs +2 T (17.3-27.3 K, 11 points) = 0.0516 urad (max |diff| = 0.1118 urad)
+[3D] 2.3-decade field training (0.01..2.0 T): single-size tanh FAILS (chi2/dof=909.7/3),
+  proving broad puddle-size distribution; typical Stroh D_p=230 A puddle gives mu_uncomp=36.7 muB (H_sat=0.81 T),
+  and high-T fraction K(17.5)/K(4) rises from 14.7% (0.01 T) to 28.5% (2 T) as higher H aligns smaller high-P core puddles!
+
+==============================================================================
+PILLAR 4: Exact 5f^2 (^3H_4) & 5f^1 (j=5/2) Lovesey-Balcar Polarized Neutron Bijection
+==============================================================================
+[4A] Operator sanity checks: Q->0 dipole err=(1.27e-11, 3.17e-11), spin <j0> err=1.11e-15, orb (<j0>+<j2>) diff=1.54e-03
+[4B] 5f^2 ^3H_4 (J=4) isolated (g_L=0.800000); CEF-angle alpha-independence of A1g- D4 verified to <1e-13!
+[4C] Exact 3-bit (sig_y, sig_d, sig_z) polarized-neutron bijection verified across all 8 1D T-odd Q0 irreps!
+
+[4D] Polarized (P_n perp plane) exact amplitudes (muB) for 5f^2 (J=4) and 5f^1 (j=5/2):
+  Refl    |Q|   SMAF(SF) | A1g- D4(f2) NSF/SF  | A1g- D4(f1,U5+) | B1g- Txyz NSF/SF    | B2g- Tzb NSF/SF
+  ------------------------------------------------------------------------------------------------------
+  (100)   1.52   0.02010  | 0.00000 / 0.00000  |     0.00000     | 0.00000 / 0.00000  | 0.00000 / 0.01425
+  (102)   2.01   0.01426  | 0.00182 / 0.00000  |     0.00050     | 0.02144 / 0.00000  | 0.00000 / 0.00614
+  (201)   3.11   0.01495  | 0.00630 / 0.00000  |     0.00331     | 0.01925 / 0.00000  | 0.00000 / 0.03804
+  (203)   3.62   0.01133  | 0.01623 / 0.00000  |     0.00979     | 0.04507 / 0.00000  | 0.00000 / 0.00664
+  (106)   4.22   0.00411  | 0.00302 / 0.00000  |     0.00228     | 0.01518 / 0.00000  | 0.00000 / 0.01840
+  (302)   4.75   0.00927  | 0.02829 / 0.00000  |     0.01859     | 0.03946 / 0.00000  | 0.00000 / 0.04656
+  (304)   5.27   0.00698  | 0.04619 / 0.00000  |     0.03312     | 0.05685 / 0.00000  | 0.00000 / 0.01396
+  (403)   6.40   0.00496  | 0.05798 / 0.00000  |     0.04340     | 0.05015 / 0.00000  | 0.00000 / 0.03931
+  (405)   6.92   0.00372  | 0.07698 / 0.00000  |     0.06181     | 0.05743 / 0.00000  | 0.00000 / 0.02412
+  (504)   8.05   0.00246  | 0.08057 / 0.00000  |     0.06657     | 0.05098 / 0.00000  | 0.00000 / 0.02556
+  (111)   2.25   0.01733  | 0.00249 / 0.00000  |     0.00092     | 0.00000 / 0.01898  | 0.01562 / 0.00000
+  (221)   4.35   0.01083  | 0.01343 / 0.00000  |     0.00840     | 0.00000 / 0.06360  | 0.02127 / 0.00000
+  (331)   6.49   0.00500  | 0.02283 / 0.00000  |     0.01680     | 0.00000 / 0.08998  | 0.01925 / 0.00000
+  (335)   7.24   0.00328  | 0.08163 / 0.00000  |     0.06648     | 0.00000 / 0.01919  | 0.05704 / 0.00000
+
+[4E] Exact Ross (2014) (102) vs (100) multipolar bounds & high-Q signal-to-SMAF contrast:
+  Conservative 95% CL (0 + 2s):    |M_y^HO(102)| < 0.00648 muB  (strict mean+2s: < 0.00418 muB)
+  Saturated 5f^2 B1g- T_xyz:       |M_y(102)| = 0.02144 muB -> bounded to < 0.30 (cons) / 0.19 (strict) of saturation
+  Saturated 5f^2 A1g- D4:          |M_y(102)| = 0.00182 muB -> 3.5x BELOW conservative bound (hidden at low Q!)
+  Intensity ratios I(405)/I(102):  A1g- D4 = 1780,  B1g- T_xyz = 7.2,  SMAF = 0.0679
+  Unpolarized contrast I_D4/I_SMAF: (405)=429x, (504)=1076x, (335)=618x (U zero-pt DW e^-2W(335)=0.921)
+
+==============================================================================
+ALL PC-001479 VERIFICATIONS PASSED (exit 0) in 0.70 s
+==============================================================================

@@ -1,0 +1,88 @@
+==============================================================================
+PART 1: EXACT d=3-eps 2-LOOP TRICRITICAL RG THEORY & GLOBAL RUNAWAY THEOREM
+==============================================================================
+
+[1A] Exact Fraction check of 2-loop beta functions from (1/3) V_ijk^2:
+  N_f = 2: max exact Fraction residual = 0
+  N_f = 3: max exact Fraction residual = 0
+  N_f = 4: max exact Fraction residual = 0
+  N_f = 5: max exact Fraction residual = 0
+
+[1B] Exact gradient-flow metric G_IJ(N_f), total symmetry of G*B, and factored minors:
+  Exact gradient identity T_{ijk} = T_{(ijk)} & factored minors D1, D2, D3 verified for N_f=2,3,4,5,10,18!
+  N_f=2: D3=0 (Cayley-Hamilton); N_f>=3: D1,D2,D3 > 0 strictly (+ G_44=48 orthogonal at N_f=3)!
+
+[1C] Exact integer Sylvester resultants & Fraction Sturm root counts:
+  U(3)xU(3): deg(R_red)=6, Sturm EXACT real roots = 0
+  U(16)xU(16): deg(R_red)=6, Sturm EXACT real roots = 0
+  U(17)xU(17): deg(R_red)=6, Sturm EXACT real roots = 0
+  U(18)xU(18): deg(R_red)=6, Sturm EXACT real roots = 2
+  Verified EXACTLY by Sturm's theorem: 0 real non-O(2N_f^2) rays for ALL 3 <= N_f <= 17, and 2 for N_f >= 18!
+  Q=2 anomalous SU(3)xSU(3) (c4!=0): R4(x)=[22587579, 34122816, 20500410, 5817408, 671435], Sturm EXACT real roots = 0!
+  Saddle-node emergence: N_f^{tric,+} = 17.423692365526 > 16.5 = N_f^AF(SU(3)) (gap +0.923692)
+  N_f=18 IR-stable ray: (x*,y*)=(-2.766750,4.922575), M eigs (eps=1)=[0.442474, 2.0, 2.455779] > 0, min(V6/t1^3)=+2.52e-05 > 0
+
+[1D] Exact O(N) tricritical wing log exponents & N_f=3 global runaway ODE check:
+  Verified exact theta_h(N) = (26-N)/(2(3N+22)): Z2=1/2, O(2)=3/7, O(4)=11/34, O(8)=9/46, O(18)=1/19.
+  Random 50 U(3)xU(3)       : 50/50 exited K_+ at finite t (dQ/dt <= 0)! Channels={(0.33, 0.33, 0.33): 19, (0.5, 0.5, 0.0): 29, (1.0, 0.0, 0.0): 2}
+  Random 50 SU(3)xSU(3) Q=2 : 50/50 exited K_+ at finite t (dQ/dt <= 0)! Channels={(0.33, 0.33, 0.33): 29, (0.5, 0.5, 0.0): 19, (1.0, 0.0, 0.0): 2}
+
+==============================================================================
+PART 2: INDEPENDENT 18x18 HESSIAN & 9D FRG AUDIT (2201.07909 & 2404.00554)
+==============================================================================
+
+[2A] Machine-precision check of all 9 Litim-LPA beta-functions from 18x18 Hessian:
+  Max |beta_Hessian - beta_(2404.00554/Nf_3.nb)| across 5 random 9D points = 4.583e-15
+
+[2B] Full 9D stability & global boundedness audit of Table V fixed points (2404.00554):
+  O(18)      : RD_5D=3, RD_9D=3 | min(V4)=+0.437631, min(V6)=+0.256279 | e9[:3]=['-1.5057', '-1.2736', '-0.9043']
+  tilde_C_2^3: RD_5D=2, RD_9D=2 | min(V4)=+0.183643, min(V6)=+0.390123 | e9[:3]=['-1.1181', '-0.7301', '+0.3546-4.29j']
+  A_4^3      : RD_5D=4, RD_9D=5 | min(V4)=-0.002688, min(V6)=-0.178300 | e9[:3]=['-2.0171', '-1.5654', '-1.1197']
+  A_{1*}^3   : RD_5D=1, RD_9D=3 | min(V4)=+0.142996, min(V6)=+0.582395 | e9[:3]=['-0.9535', '-0.3675-4.89j', '-0.3675+4.89j']
+  tilde_C_2^3 verified: nu_full=0.894380, y_a=0.73011476, omega_a=3.424119, theta_a2=+7.992467 (Q=2 irrelevant!)
+    General xi_1(x) scaling: linear c4/c2^2 = 0.353977; GPY exp c4/c2^2 = +0.500000; Branch-2 |mu_q|^6.8482
+  A_{1*}^3 REFUTATION verified: RD_9D=3, spiral eig=-0.367498+4.890169j, marg weight=0.9928,
+    IR ODE modal growth |a(10)/a(0)|=39.4448 vs exp(+0.367498*10)=39.4477 (matches to 0.01%!)
+
+==============================================================================
+PART 3: UNIFIED LATTICE AUDIT (2107.12739, 2512.15418, 1504.00113, 2001.04398)
+==============================================================================
+
+[3A] All 13 matched (N_tau, N_f) curvatures at x = -0.0729 (with 1x-2x beta-slope check):
+  Nt=4, Nf=2.1: c2_bare=-17.98(2.72) | c2_RGI(1x)=-19.74(2.87) | c2_RGI(2x)=-21.49(3.02)
+  Nt=4, Nf=2.2: c2_bare= -9.58(1.51) | c2_RGI(1x)=-10.87(1.60) | c2_RGI(2x)=-12.15(1.68)
+  Nt=4, Nf=4.0: c2_bare= -1.14(0.30) | c2_RGI(1x)= -2.29(0.32) | c2_RGI(2x)= -3.45(0.36)
+  Nt=4, Nf=5.0: c2_bare= -0.86(0.22) | c2_RGI(1x)= -2.19(0.25) | c2_RGI(2x)= -3.55(0.30)
+  Nt=4, Nf=6.0: c2_bare= -0.52(0.17) | c2_RGI(1x)= -1.97(0.20) | c2_RGI(2x)= -3.46(0.27)
+  Nt=6, Nf=3.0: c2_bare= +2.21(2.33) | c2_RGI(1x)= +1.92(2.39) | c2_RGI(2x)= +1.65(2.45)
+  Nt=6, Nf=3.6: c2_bare= +3.36(0.54) | c2_RGI(1x)= +3.21(0.55) | c2_RGI(2x)= +3.07(0.56)
+  Nt=6, Nf=4.0: c2_bare= +3.21(0.36) | c2_RGI(1x)= +3.11(0.36) | c2_RGI(2x)= +3.02(0.37)
+  Nt=6, Nf=5.0: c2_bare= +2.79(0.18) | c2_RGI(1x)= +2.82(0.18) | c2_RGI(2x)= +2.86(0.18)
+  Nt=6, Nf=6.0: c2_bare= +2.77(0.14) | c2_RGI(1x)= +3.03(0.14) | c2_RGI(2x)= +3.26(0.15)
+  Nt=8, Nf=4.0: c2_bare= +1.24(2.86) | c2_RGI(1x)= +0.95(2.92) | c2_RGI(2x)= +0.67(2.99)
+  Nt=8, Nf=5.0: c2_bare= +2.46(0.44) | c2_RGI(1x)= +2.35(0.45) | c2_RGI(2x)= +2.23(0.46)
+  Nt=8, Nf=6.0: c2_bare= +3.67(1.27) | c2_RGI(1x)= +3.83(1.26) | c2_RGI(2x)= +3.98(1.25)
+  N_tau=4 finite-x pole fit: Nf_tric(4,mui)=1.5964(0.0140) [vs 2512 Tab 2: 1.54(15)], c2_reg=-0.752(0.210), chi2/dof=5.57/3
+  2107.12739 Table 1 typo audit (Nt=8, Nf=5): Appendix interp=4.961692 vs anc/staggered.dat=4.961692 (Table 1 printed 4.9828(15)!)
+  N_tau=4, N_f=3.0 interpolation: am_c(mui)=0.03090 vs mu=0: 0.02639 (shift +17.1%, c2_bare=-2.35)
+
+[3B] Uniform fit-ansatz audit (2107 Fwd vs 2512 Inv vs d=3 O(2) RG log theta_h=3/7):
+  mu=0 Nt=4 [2.1..2.6]: Fwd-MF=1.7191(0.0237) -> Fwd-RG=1.7358 (+0.0167) | Inv-MF=1.8858(0.0971) [chi2=3.87] -> Inv-RG=1.9087 [chi2=2.00]
+  mu=0 Nt=6 [3.0..4.4]: Fwd-MF=2.2267(0.0765) -> Fwd-RG=2.2787 (+0.0520) | Inv-MF=2.6059(0.2191) [chi2=4.08] -> Inv-RG=2.6648 [chi2=2.12]
+  mu=0 Nt=8 [4.0..7.0]: Fwd-MF=2.6679(0.2338) -> Fwd-RG=2.7492 (+0.0813) | Inv-MF=3.1583(0.5567) [chi2=0.16] -> Inv-RG=3.1021 [chi2=0.15]
+  mui  Nt=4 [1.8..2.3]: Fwd-MF=1.4680(0.1123) -> Fwd-RG=1.4825 (+0.0144) | Inv-MF=1.5515(0.2716) [chi2=0.93] -> Inv-RG=1.5449 [chi2=0.92]
+  mui  Nt=6 [3.0..4.5]: Fwd-MF=2.1518(0.1037) -> Fwd-RG=2.2055 (+0.0536) | Inv-MF=2.6073(0.3093) [chi2=0.69] -> Inv-RG=2.6634 [chi2=0.39]
+  mui  Nt=8 [4.0..6.0]: Fwd-MF=2.4132(0.2765) -> Fwd-RG=2.5153 (+0.1022) | Inv-MF=3.2084(0.6491) [chi2=1.18] -> Inv-RG=3.1249 [chi2=1.19]
+
+[3C] Wilson-clover N_tau=6 (1504.00113 + 1411.7461) PC-002009 x-convention conversion:
+  LCP y=0.55: t1^(y)=-0.4890(0.0288) -> c2^(x)=+1.924(0.060), c4^(x)=-2.46(0.73) [from alpha_2=-0.58(0.72)]
+  LCP y=0.65: t1^(y)=-0.4958(0.0320) -> c2^(x)=+2.148(0.039), c4^(x)=-3.87(0.54) [from alpha_2=-1.74(0.52)]
+
+[3D] Wilson-clover N_f=3, mu=0 continuum/tricritical audit (2001.04398, N_tau=6..12):
+  Physical O(a^2) (c0>=0)        : chi2/dof = 2184.82/2 = 1092.4 (REJECTED)
+  Monotonic O(a)+O(a^2) (c0,c1>=0): chi2/dof = 2184.82/1 = 2184.8 (REJECTED)
+  2-param MF tricritical collapse: a_tric/sqrt(t0) = 0.26918(0.00755) [Nt_tric ~ 37.4], chi2/dof = 2.22/2 = 1.11
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 10.75 s!
+==============================================================================

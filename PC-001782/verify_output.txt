@@ -1,0 +1,73 @@
+==============================================================================
+THEOREM 1: Lattice Geometry, Sommerville Duality, AL Volume & Transverse chi_perp
+==============================================================================
+  [SC     ] z= 6, 1/kappa_v= 48.00, g_gam=1.00000000, chi_perp=0.00000000, cell_iso_err=0.0e+00  [PASS]
+  [BCC    ] z= 8, 1/kappa_v= 48.00, g_gam=1.73205081, chi_perp=0.00000000, cell_iso_err=8.9e-16  [PASS]
+  [FCC    ] z=12, 1/kappa_v= 48.00, g_gam=2.82842712, chi_perp=0.00000000, cell_iso_err=4.4e-16  [PASS]
+  [DIAMOND] z= 4, 1/kappa_v= 96.00, g_gam=0.43301270, chi_perp=0.00000000, cell_iso_err=4.4e-16  [PASS]
+  [PERM   ] z= 4, 1/kappa_v=108.00, g_gam=0.35355339, chi_perp=0.11111111, cell_iso_err=0.0e+00  [PASS]
+  [PERM Sommerville dual] V_tet=5.33333333 (16/3), A_face=5.65685425 (4*sqrt(2)), normal_dot=1.0  [PASS]
+
+==============================================================================
+THEOREM 2: Axial-Stabilizer Lorentzian Derivative Theorem on SC, BCC, DIAMOND, FCC
+==============================================================================
+  [SC      ] C_E=  6.0, C_L=   12.0, max|fE-exact|=0.00e+00, max|fL-(fE'/2)^2|=4.16e-16, max|K_flux|=0.00e+00  [PASS]
+  [BCC     ] C_E= 16.0, C_L=  512.0, max|fE-exact|=6.11e-16, max|fL-(fE'/2)^2|=2.78e-17, max|K_flux|=2.74e-16  [PASS]
+  [DIAMOND ] C_E=  2.0, C_L=    0.5, max|fE-exact|=2.78e-16, max|fL-(fE'/2)^2|=2.50e-16, max|K_flux|=1.65e-17  [PASS]
+  [FCC-tri3] C_E=  9.0, C_L=  864.0, max|fE-exact|=1.33e-15, max|fL-(fE'/2)^2|=3.89e-16, max|K_flux|=1.42e-14  [PASS]
+  [FCC-sq4 ] C_E= 30.0, C_L= 9600.0, max|fE-exact|=6.66e-16, max|fL-(fE'/2)^2|=1.11e-16, max|K_flux|=5.74e-16  [PASS]
+  [FCC-all ] C_E= 39.0, C_L=16224.0, max|fE-exact|=6.66e-16, max|fL-(fE'/2)^2|=6.94e-17, max|K_flux|=7.44e-16  [PASS]
+
+==============================================================================
+THEOREM 3: PERM Minkowski Anomaly, Unique Perimeter Cancellation, & Non-Abelian SU(2) Breaking
+==============================================================================
+  [PERM V_v, uniform  ] th=0: H_L(0)=-0.032921810700 (exact=-0.032921810700), max|dK|=0.22222222  [PASS]
+  [PERM V_v, sq4-only ] th=0: H_L(0)=-0.131687242798 (exact=-0.131687242798), max|dK|=0.44444444  [PASS]
+  [PERM V_v, hex6-only] th=0: H_L(0)=-0.296296296296 (exact=-0.296296296296), max|dK|=0.66666667  [PASS]
+  [PERM V_v, inv_area ] th=0: H_L(0)=-0.023523660241 (exact=-0.023523660241), max|dK|=0.18784432  [PASS]
+  [PERM V_v, inv_len  ] th=0: H_L(0)=-0.000000000000 (exact=+0.000000000000), max|dK|=0.00000000  [PASS]
+  [PERM V_tot, uniform (1,1)] dK_0^x(0) = +0.6666666662 (exact=+0.6666666667)  [PASS]
+  [PERM V_tot, sq4 (1,0)    ] dK_0^x(0) = -0.6666666666 (exact=-0.6666666667)  [PASS]
+  [PERM V_tot, hex6 (0,1)   ] dK_0^x(0) = +1.3333333328 (exact=+1.3333333333)  [PASS]
+  [PERM V_tot, inv_len      ] dK_0^x(0) = +0.0555555555 (exact=+0.0555555556)  [PASS]
+  [PERM V_tot, cancel (2,1) ] dK_0^x(0) = -0.0000000005 (exact=+0.0000000000)  [PASS]
+  [PERM V_tot, uniform H_L(0)] H_L(0) = -0.8888888876 (exact=-8/9=-0.8888888889)  [PASS]
+  [PERM(1/n) 9-harmonic exact] max|fE-ex|=7.22e-16, max|fL-ex|=6.66e-16, max|fL_hol-ex|=5.27e-16
+  [PERM(1/n) breaking] max|fL-(fE'/2)^2|=0.279908, max|fL-fL_hol|=0.256877, min(fL)=-0.279599, K_flux shift at pi/2=78.08%
+  [PERM invariances] flip dHE=2.2e-16, dHL=3.5e-18; 12-vert spread HE=3.3e-16, HL=8.7e-18  [PASS]
+  [Raw canonical T*SU(2)^192 PB check] K_raw=-45.2568218131, K_ana=-45.2568218334 (K_hol=-41.491155, K_flux=-3.765667), err=2.03e-08  [PASS]
+
+==============================================================================
+THEOREM 4: Cosmological Dynamics Across All 5 Full-LQG Lattices vs LQC & mLQC-I
+==============================================================================
+  Benchmarks (beta_DL=0.237532957965921): Delta=5.17004554 l_Pl^2, rho_c=0.40920344, rho_c^I=0.09683712 rho_Pl, Lambda_eff^I=0.51993864 l_Pl^-2, alpha^I=0.67954902
+  Model         | g_gam  | th_b    | rho_b/rhoI(mu0) | rho_b/rhoI(Dm) | Lam/LamI(Dm) | G_alp/G   | beta_*  | c_rho(Dm) | #sect
+  --------------------------------------------------------------------------------------------------------------------
+  SC (mLQC-I)   | 1.0000 |  0.7587 |        1.000000 |       1.000000 |     1.000000 | +0.679549 |  0.4472 |  -4.16927 |     2
+  BCC (z=8)     | 1.7321 |  0.7587 |        1.000000 |       0.577350 |     0.577350 | +0.679549 |  0.4472 |  -7.22138 |     2
+  DIAMOND (z=4) | 0.4330 |  0.5058 |        0.444444 |       1.026400 |     1.026400 | +0.679549 |  0.4472 |  -4.06203 |     2
+  FCC-tri3      | 2.8284 |  0.9493 |        1.581552 |       0.559163 |     0.638732 | +0.752986 |  0.4404 |  -7.37029 |     3
+  FCC-sq4       | 2.8284 |  0.8838 |        1.324832 |       0.468399 |     0.323355 | +0.527710 |  0.4659 |  -9.13916 |     2
+  FCC-all       | 2.8284 |  0.8991 |        1.378921 |       0.487522 |     0.380881 | +0.564551 |  0.4591 |  -8.73096 |     5
+  PERM(1/n)     | 0.3536 |  0.5614 |        0.561106 |       1.587047 |     5.938330 | -0.278474 |    none |  -2.57773 |     4
+  PERM(hol)     | 0.3536 |  0.5574 |        0.550973 |       1.558387 |     5.514334 | -0.248756 |    none |  -2.63453 |     4
+  PERM-deriv*   | 0.3536 |  0.5633 |        0.547146 |       1.547563 |     1.427143 | +0.633832 |  0.4506 |  -2.71779 |     3
+  [PERM universal anti-gravity] G_alpha/G in [-4.99999994, -0.07886536] subset (-5, -0.07886533) < 0 for beta in [1e-4,1e4]  [PASS]
+  [Massless-scalar ODE bounce verification]
+    [SC       ] inv_err(fwd/bwd)=1.23e-12/8.70e-13, H(-25)/H_dS=1.00000000, 3*t*H(+25)=0.999525, dH/dt(0)=+2.563767  [PASS]
+    [FCC-tri3 ] inv_err(fwd/bwd)=1.09e-12/8.83e-13, H(-25)/H_dS=1.00000000, 3*t*H(+25)=0.999015, dH/dt(0)=+1.480608  [PASS]
+    [PERM(1/n)] inv_err(fwd/bwd)=2.16e-12/9.50e-13, H(-25)/H_dS=1.00000000, 3*t*H(+25)=0.999328, dH/dt(0)=+4.485073  [PASS]
+
+==============================================================================
+THEOREM 5: Exact All-Order Peter-Weyl Quantum Volume Fluctuations & O(t) Giesel-Thiemann Shift
+==============================================================================
+  [SC     ] z= 6, chi=0.0000: Rich_var/t=0.0468749183 (exact=0.0468750000, err=8.2e-08) | dV/V = (-3/4)*t*coth(P)/P + (21/32)*t/P^2  [PASS]
+  [BCC    ] z= 8, chi=0.0000: Rich_var/t=0.0351562035 (exact=0.0351562500, err=4.6e-08) | dV/V = (-3/4)*t*coth(P)/P + (87/128)*t/P^2  [PASS]
+  [FCC    ] z=12, chi=0.0000: Rich_var/t=0.0234374774 (exact=0.0234375000, err=2.3e-08) | dV/V = (-3/4)*t*coth(P)/P + (45/64)*t/P^2  [PASS]
+  [DIAMOND] z= 4, chi=0.0000: Rich_var/t=0.0703122791 (exact=0.0703125000, err=2.2e-07) | dV/V = (-3/4)*t*coth(P)/P + (39/64)*t/P^2  [PASS]
+  [PERM   ] z= 4, chi=0.1111: Rich_var/t=0.1015831977 (exact=0.1015834735, err=2.8e-07) | dV/V = (-49/64)*t*coth(P)/P + (39/64)*t/P^2  [PASS]
+  [Large-volume P=12 scaling] PERM O(t/P) enhancement (1+P*coth(P)/9 = 2.3333x vs DIAMOND) verified to <1e-6  [PASS]
+
+==============================================================================
+ALL 5 THEOREMS AND INDEPENDENT CROSS-CHECKS PASSED IN 106.29 s (exit 0)
+==============================================================================

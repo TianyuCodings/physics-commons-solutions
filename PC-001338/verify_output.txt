@@ -1,0 +1,129 @@
+==============================================================================
+PART 1: 15-Digit Certified Computation of 3rd-Order Correlation Constants
+==============================================================================
+Analytical C_2 = 4(11 - 2 ln 2)/(35 pi^2) = 0.1113225182308971
+
+  GL N= 48 | err(C2)=4.58e-16 | C3_pp=0.064062656513591 | C3_hh=0.011510605750816 | N1=0.075573262264407 | N2=0.057387912498986 | c3s=0.030308916275703
+  GL N= 96 | err(C2)=1.94e-16 | C3_pp=0.064062656513591 | C3_hh=0.011510605751903 | N1=0.075573262265495 | N2=0.057387912498986 | c3s=0.030308916277514
+  GL N=192 | err(C2)=1.58e-15 | C3_pp=0.064062656513591 | C3_hh=0.011510605751909 | N1=0.075573262265499 | N2=0.057387912498985 | c3s=0.030308916277524
+  GL N=320 | err(C2)=2.91e-15 | C3_pp=0.064062656513590 | C3_hh=0.011510605751909 | N1=0.075573262265498 | N2=0.057387912498984 | c3s=0.030308916277525
+  GL N=448 | err(C2)=5.81e-15 | C3_pp=0.064062656513595 | C3_hh=0.011510605751909 | N1=0.075573262265504 | N2=0.057387912498991 | c3s=0.030308916277521
+
+Cross-method certification (GL N=320 vs GL N=448 vs Adaptive Gauss-Kronrod):
+  C_2                   : 0.1113225182309029 | |GL448-GL320|=8.73e-15 | |GL448-GK|=5.81e-15
+  C_{3,pp}              : 0.0640626565135946 | |GL448-GL320|=4.82e-15 | |GL448-GK|=3.23e-15
+  C_{3,hh}              : 0.0115106057519090 | |GL448-GL320|=4.41e-16 | |GL448-GK|=2.39e-16
+  C_{3,ph} (N_2)        : 0.0573879124989910 | |GL448-GL320|=7.43e-15 | |GL448-GK|=5.00e-15
+  N_1 = pp+hh           : 0.0755732622655036 | |GL448-GL320|=5.26e-15 | |GL448-GK|=3.47e-15
+  c_{3,s}=(5/3)(N1-N2)  : 0.0303089162775211 | |GL448-GL320|=3.62e-15 | |GL448-GK|=2.56e-15
+
+Order rho^{8/3} energy-density coefficients (kinetic operator -Delta):
+  a^3 rho^{8/3}     : (9 pi^2/5)(3 pi^2)^(2/3) c_{3,s} = 5.153354182995090
+  a^2 r_s rho^{8/3} : (3 pi/10)(3 pi^2)^(2/3)          = 9.020247641728457
+  a_p^3 rho^{8/3}   : (9 pi/5)(3 pi^2)^(2/3)           = 54.121485850370732
+
+Raw unreduced momentum-space Monte Carlo cross-check (seed=42):
+  <|h1-h2|^2/4> : MC = 0.299994 (exact 3/10 = 0.300000)
+  C_{3,ph}      : MC = 0.057427 +/- 0.000027 (15-digit = 0.057388, z = +1.42)
+  C_{3,hh}      : MC = 0.011539 +/- 0.000013 (15-digit = 0.011511, z = +2.17)
+[PASS] Part 1 verified.
+
+==============================================================================
+PART 2: Scattering Parameters (a, r_s, a_p^3) on Finite-Range L^2(R^3) Potentials
+==============================================================================
+
+  [1] Square barrier V(r) = 10 * 1_{r<=1}  (||V||_L2 = 20.466534)
+      a     : ODE = 0.5628879598, MomSpace = 0.5628879906 (rel err 5.46e-08)
+      r_s   : ODE = 0.3032642597, MomSpace = 0.3032642859 (rel err 8.64e-08)
+      a_p^3 : ODE = 0.2273542139, MomSpace = 0.2273542480 (rel err 1.50e-07)
+
+  [2] Smooth C_c^inf bump V(r) = 25 exp(-1/(1-r^2))  (||V||_L2 = 7.750109)
+      a     : ODE = 0.2582677999, MomSpace = 0.2582677997 (rel err 8.05e-10)
+      r_s   : ODE = -0.1243044583, MomSpace = -0.1243044586 (rel err 2.58e-09)
+      a_p^3 : ODE = 0.0426860130, MomSpace = 0.0426860130 (rel err 3.78e-10)
+
+  [3] Singular L^2\L^3 V(r) = (8/r) * 1_{r<=1}  (||V||_L2 = 28.359262)
+      a     : ODE = 0.5682386945, MomSpace = 0.5682387146 (rel err 3.55e-08)
+      r_s   : ODE = 0.3267841083, MomSpace = 0.3267841251 (rel err 5.13e-08)
+      a_p^3 : ODE = 0.2205284872, MomSpace = 0.2205285096 (rel err 1.01e-07)
+
+  p-wave spin-channel check: up-down = up-up = down-down = 1/(3 pi), sum = 1/pi.
+[PASS] Part 2 verified.
+
+==============================================================================
+PART 3: Nonzero-P (P = 1.2 k_F) Mixed-Shell Audit & Smooth Relative Cutoff
+==============================================================================
+  [3A] Mixed-shell comparison at P = 1.2 k_F (strong rank-1 V, g = 50):
+    k_F=0.0500 | NaiveSP err/k_F^2 = +2.083e+02 (diverges ~1/k_F) | SmoothRel err/k_F^2 = +1.2289e+00 | /k_F^0.2 = +2.2372
+    k_F=0.0200 | NaiveSP err/k_F^2 = +5.040e+02 (diverges ~1/k_F) | SmoothRel err/k_F^2 = +1.1575e+00 | /k_F^0.2 = +2.5312
+    k_F=0.0100 | NaiveSP err/k_F^2 = +1.003e+03 (diverges ~1/k_F) | SmoothRel err/k_F^2 = +1.0538e+00 | /k_F^0.2 = +2.6471
+    k_F=0.0050 | NaiveSP err/k_F^2 = +1.949e+03 (diverges ~1/k_F) | SmoothRel err/k_F^2 = +9.4153e-01 | /k_F^0.2 = +2.7167
+    k_F=0.0020 | NaiveSP err/k_F^2 = +4.888e+03 (diverges ~1/k_F) | SmoothRel err/k_F^2 = +7.9851e-01 | /k_F^0.2 = +2.7674
+
+  [3B] Disjoint smooth relative-momentum cutoff at P = 1.2 k_F on all three L^2(R^3) potentials:
+    [1] Square barrier V(r) = 10 * 1_{r<=1}:
+        k_F=0.0500 | (G_trial-G_BG)/k_F^2 = +5.23356e-01 | /k_F^0.2 = +0.9528
+        k_F=0.0200 | (G_trial-G_BG)/k_F^2 = +4.34236e-01 | /k_F^0.2 = +0.9496
+        k_F=0.0100 | (G_trial-G_BG)/k_F^2 = +3.75672e-01 | /k_F^0.2 = +0.9436
+        k_F=0.0050 | (G_trial-G_BG)/k_F^2 = +3.26446e-01 | /k_F^0.2 = +0.9419
+        k_F=0.0020 | (G_trial-G_BG)/k_F^2 = +2.71725e-01 | /k_F^0.2 = +0.9417
+    [2] Smooth C_c^inf bump V(r) = 25 exp(-1/(1-r^2)):
+        k_F=0.0500 | (G_trial-G_BG)/k_F^2 = +1.71886e-02 | /k_F^0.2 = +0.0313
+        k_F=0.0200 | (G_trial-G_BG)/k_F^2 = +1.44947e-02 | /k_F^0.2 = +0.0317
+        k_F=0.0100 | (G_trial-G_BG)/k_F^2 = +1.26966e-02 | /k_F^0.2 = +0.0319
+        k_F=0.0050 | (G_trial-G_BG)/k_F^2 = +1.10996e-02 | /k_F^0.2 = +0.0320
+        k_F=0.0020 | (G_trial-G_BG)/k_F^2 = +9.25834e-03 | /k_F^0.2 = +0.0321
+    [3] Singular L^2\L^3 V(r) = (8/r) * 1_{r<=1}:
+        k_F=0.0500 | (G_trial-G_BG)/k_F^2 = +7.01285e-01 | /k_F^0.2 = +1.2767
+        k_F=0.0200 | (G_trial-G_BG)/k_F^2 = +5.77282e-01 | /k_F^0.2 = +1.2624
+        k_F=0.0100 | (G_trial-G_BG)/k_F^2 = +4.98011e-01 | /k_F^0.2 = +1.2509
+        k_F=0.0050 | (G_trial-G_BG)/k_F^2 = +4.30851e-01 | /k_F^0.2 = +1.2432
+        k_F=0.0020 | (G_trial-G_BG)/k_F^2 = +3.55863e-01 | /k_F^0.2 = +1.2333
+[PASS] Part 3 verified.
+
+==============================================================================
+PART 4: Exact 161-Dim Spin-1/2 Fock-Space Verification (g = 50, g/g_eff = 71.3)
+==============================================================================
+  Momentum-conserving spin-1/2 Fock space dimension = 161
+  Bare coupling g = 50.0, UV-renormalized g_eff = 0.701054, ratio g/g_eff = 71.32
+
+  k=0.050 | (E_BG - E_ex)/k^5 = +24.51252 [O(k^5) FAIL] | (E_2step - E_ex)/k^5 = +1.91377e+01 | /k^6 = +382.7548 [O(k^6) PASS]
+  k=0.020 | (E_BG - E_ex)/k^5 = +24.14696 [O(k^5) FAIL] | (E_2step - E_ex)/k^5 = +1.11543e+01 | /k^6 = +557.7149 [O(k^6) PASS]
+  k=0.010 | (E_BG - E_ex)/k^5 = +24.84563 [O(k^5) FAIL] | (E_2step - E_ex)/k^5 = +6.23786e+00 | /k^6 = +623.7861 [O(k^6) PASS]
+  k=0.005 | (E_BG - E_ex)/k^5 = +26.32335 [O(k^5) FAIL] | (E_2step - E_ex)/k^5 = +3.25994e+00 | /k^6 = +651.9880 [O(k^6) PASS]
+  k=0.002 | (E_BG - E_ex)/k^5 = +28.05637 [O(k^5) FAIL] | (E_2step - E_ex)/k^5 = +1.32924e+00 | /k^6 = +664.6180 [O(k^6) PASS]
+  k=0.001 | (E_BG - E_ex)/k^5 = +28.85493 [O(k^5) FAIL] | (E_2step - E_ex)/k^5 = +6.67555e-01 | /k^6 = +667.5554 [O(k^6) PASS]
+[PASS] Part 4 verified.
+
+==============================================================================
+PART 5: Proved Cutoff/Truncation Budget & Theorem 3 L^1 Obstruction Audit
+==============================================================================
+  [5A] Proved 2-body / UV / perturbative truncation remainders (Lambda=k_F^0.8, Delta=k_F^1.1):
+    2-body IR-UV cutoff mismatch (O(k_F^6 Lambda^3))                 : k_F^ 8.40 = rho^(8/3 + 0.1333)
+    2-body k^2-truncation residual (O(k_F^{14} / Lambda^7))          : k_F^ 8.40 = rho^(8/3 + 0.1333)
+    2-body disjoint-smooth transition (O(k_F^6 Delta^2))             : k_F^ 8.20 = rho^(8/3 + 0.0667)
+    2-body p-wave & higher-l (O(k_F^{10}))                           : k_F^10.00 = rho^(8/3 + 0.6667)
+    Unitary-norm Pauli-hole residual (O(k_F^9 / Lambda))             : k_F^ 8.20 = rho^(8/3 + 0.0667)
+    Schwinger IR cutoff tail (O(k_F^7 delta + k_F^8 sqrt(delta)))    : k_F^ 9.00 = rho^(8/3 + 0.3333)
+    IR cutoff tails of C_{3,hh}, C_{3,ph} (O(k_F^9 / Lambda))        : k_F^ 8.20 = rho^(8/3 + 0.0667)
+    UV 3-body commutator T_3 on thin shell (O(k_F^{10} / Lambda^2))  : k_F^ 8.40 = rho^(8/3 + 0.1333)
+    UV 3-body Hartree/exchange at 2nd order (O(k_F^9 / Lambda))      : k_F^ 8.20 = rho^(8/3 + 0.0667)
+    2-body 4th-order UV rotation (O(k_F^6 Lambda^4))                 : k_F^ 9.20 = rho^(8/3 + 0.4000)
+    Minimum proved truncation exponent: k_F^8.20 = O(rho^(8/3 + 1/15))
+
+  [5B] Direct numerical verification of ||K_{ball,eps}||_{L^1(R^3)} ~ c / eps:
+    eps = 0.2000 | ||K_{ball,eps}||_{L^1(R^3)} =   15.0018 | eps * ||K||_{L^1} = 3.00036
+    eps = 0.1000 | ||K_{ball,eps}||_{L^1(R^3)} =   28.7362 | eps * ||K||_{L^1} = 2.87362
+    eps = 0.0500 | ||K_{ball,eps}||_{L^1(R^3)} =   56.1832 | eps * ||K||_{L^1} = 2.80916
+    eps = 0.0250 | ||K_{ball,eps}||_{L^1(R^3)} =  111.0879 | eps * ||K||_{L^1} = 2.77720
+    eps = 0.0125 | ||K_{ball,eps}||_{L^1(R^3)} =  220.8898 | eps * ||K||_{L^1} = 2.76112
+
+  [5C] Non-perturbative Duhamel-CAR obstruction comparison (Theorem 3):
+    At Huang-Yang rho^{7/3} (alpha=0.50, eps=k_F^0.10): [Z,B_IR] bound = k_F^8.10 << k_F^7 [CLOSES]
+    At 4th order  rho^{8/3} (alpha=0.80, eps=k_F^1.15): [Z,B_IR] bound = k_F^7.50 >> k_F^8 [OBSTRUCTED]
+    Higher-order IR Duhamel expansion parameter a*Lambda/eps = k_F^-0.35 -> infinity [OBSTRUCTED]
+[PASS] Part 5 verified.
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED in 13.68 s.
+==============================================================================

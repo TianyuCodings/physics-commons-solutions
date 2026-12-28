@@ -1,0 +1,69 @@
+=== PC-001218 FULL STANDALONE VERIFICATION SUITE ===
+
+[SECTION 1] Exact Continuum LLL Polynomials & Rydberg-Polariton Ceilings
+  N=2: max_R phi_br/pi = 0.60326 at R/l_B=2.024; Dutta-Mueller V0/gamma >> 55.5, P_prep(50)=1.088e-01, P_braid(50)=0.2846
+  N=3: max_R phi_br/pi = 0.81188 at R/l_B=2.343; Dutta-Mueller V0/gamma >> 197.8, P_prep(50)=3.671e-04, P_braid(50)=0.1518
+  N=4: max_R phi_br/pi = 0.96383 at R/l_B=2.627; Dutta-Mueller V0/gamma >> 443.6, P_prep(50)=1.966e-08, P_braid(50)=0.0810
+  -> verify_section_1 completed in 0.0s
+
+[SECTION 2] Minimal Planar OBC Lattice Size (L_min=7), Controls & Static Depletion
+  Exact packing bound: L_min = 2*1 + 2*2 + 1 = 7 (49 sites)
+  4x4 OBC N=3 phi=0.30 cross: phi/pi=-0.0163 (mg=0.0699) [FAILS]
+  5x5 OBC N=3 phi=0.25 bdry-cross: phi/pi=-0.5970 (mg=0.0387) [FAILS]
+  6x6 OBC N=3 phi=0.20 bdry-cross: phi/pi=-0.1348 [FAILS]
+  7x7 OBC NN-HH N=3 phi=0.20 cross     : phi/pi=-0.9249 (mg=0.0290)
+  7x7 OBC NN-HH N=3 asym V=(1.2,2.0)   : phi/pi=-0.9447
+  7x7 OBC NN-HH N=3 non-crossing ctrl  : phi/pi=+0.1855
+  7x7 OBC NN-HH N=3 trap-free (om=0)   : phi/pi=-0.9808
+  7x7 OBC NNN-HH N=3 (t_nnn=0.2846): phi/pi=-0.9543 (mg=0.0378)
+  Controls on 7x7: U=0 -> -0.0215pi; phi=0 -> -0.0000pi; N=2 asym jump = 0.4034pi (sym=+0.9962, asym=+0.5928)
+  Static depletion proxy (4x4 N=3): Q1(R<=2.5)=+0.084 (ideal 0.5), phi_Eq11(all)/pi=-1.840 (ideal +1.0) [FAILS]
+  Static depletion proxy (7x7 N=3): Q1(R<=2.5)=-0.020 (ideal 0.5), phi_Eq11(all)/pi=-5.972 (ideal +1.0) [FAILS]
+  -> verify_section_2 completed in 28.0s
+
+[SECTION 3] Compact Torus Architectures (4x4 KM, 6x6 NNN-KM) & Two-Sided Window
+  4x4 KM static (V=1.5): ph_exc/pi=[0.4398 0.5602], min_gap=0.1476, max_split=0.0257
+  4x4 KM RK4 (V=1.5, T=140.0/J): Tr/2=0.6867 (-0.9912pi), F=(0.6590,0.6324), arg(eig)/pi=[-0.9557  0.9805], kWP=0.00549
+  4x4 KM RK4 (V=1.5, T=220.0/J): Tr/2=0.8103 (-0.9967pi), F=(0.8672,0.8621), arg(eig)/pi=[-0.9182  0.9327], kWP=0.00302
+  4x4 KM RK4 (V=1.5, T=320.0/J): Tr/2=0.8454 (+0.9914pi), F=(0.9476,0.9749), arg(eig)/pi=[-0.8531  0.8456], kWP=0.00170
+  4x4 KM splitting ceiling (V=4.0, T=200/J): arg(eig)/pi=[-0.5231  0.5269] (theta_split ~ 0.48pi)
+  6x6 NNN-KM static (V=4.0): ph_exc/pi=[0.4975 0.5025] (within 0.33% of pi/2), min_gap=0.1017
+  6x6 NNN-KM RK4 (V=2.0, T=250/J): Tr/2=0.6748 (-0.9492pi), F=(0.8369,0.8535), kWP=0.0024
+  6x6 NNN-KM RK4 (V=2.0, T=480/J): Tr/2=0.4380 (-0.0111pi), F=(0.8833,0.9460) [Wilson-loop sign flip!]
+  -> verify_section_3 completed in 26.9s
+
+[SECTION 4] Real-Time 2-Segment Parallel-Commutator Interferometry on 7x7 Planar OBC
+  Exact T_d symmetry check |E0^(1)(t) - E0^(0)(t)| = 2.49e-14 (< 1e-11)
+  7x7 OBC NNN-HH CROSS (T=400/J): V0=0.9301, arg/pi=-0.9789, F_gs=(0.9822,0.8314), kWP=0.0302, 2*var=5.389
+  7x7 OBC NNN-HH CTRL  (T=400/J): V0=0.6067, arg/pi=+0.0601, |phi_br - phi_ctrl|/pi = 0.9610
+  7x7 OBC NN-HH  CROSS (T=600/J): V0=0.7658, arg/pi=-0.8184, F_gs=(0.7526,0.8567), kWP=0.0330, 2*var=5.364
+  -> verify_section_4 completed in 33.1s
+
+[SECTION 5] Exact Open-System Theorems: Lindblad Diagonalization, T1 Invariance & Colored Noise
+  Theorem 2A Fock-basis Hamming-distance Lindblad identity rel_err = 8.46e-17 (< 1e-13)
+  Theorem 1 (+/-30% spatial T1 disorder, 25 draws, T=220/J): max|dphi|/pi=2.38e-04, max|dV_cond|=9.44e-04
+  Exact Lindblad ODE (T=140/J, Wang T2=6.2us): V0=0.7283 -> V_white=0.0504 (arg=-0.9905pi, Gamma_eff/gphi=4.178)
+  Bloch-Redfield spectral weight: 2*inter=4.6307 gphi, 2*intra=0.0058 gphi (topologically suppressed!)
+  OU Crossover (T=220/J, Wang T2=6.2us) tau_c=  1.0/J: V_N=0.1890, arg/pi=+0.9630
+  OU Crossover (T=220/J, Wang T2=6.2us) tau_c=  5.0/J: V_N=0.4445, arg/pi=-0.9736
+  OU Crossover (T=220/J, Wang T2=6.2us) tau_c= 25.0/J: V_N=0.7155, arg/pi=+0.9916
+  OU Crossover (T=220/J, Wang T2=6.2us) tau_c=  inf/J: V_N=0.7835, arg/pi=+0.9997
+  Ancilla midpoint Hahn-echo static-detuning cancellation verified to < 1e-14
+  -> verify_section_5 completed in 23.4s
+
+[SECTION 6] Ramsey Cramér-Rao Shot-Count & Certification Feasibility Bounds
+  -- Wang 2024 (J/2pi=5MHz, T1=28us, T2=6.2us) --
+    4x4 KM Torus (T=140/J)     : T= 4.46us, P_s=0.6204, V_W=0.0479 (M5=1.75e+04), V_QS=0.6928 (M5=4.37e+01, M_0.05pi=2.72e+02)
+    4x4 KM Torus (T=220/J)     : T= 7.00us, P_s=0.4722, V_W=0.0108 (M5=4.53e+05), V_QS=0.8061 (M5=2.85e+01, M_0.05pi=2.64e+02)
+    6x6 NNN-KM Torus (T=250/J) : T= 7.96us, P_s=0.4263, V_W=0.0040 (M5=3.73e+06), V_QS=0.6727 (M5=7.10e+01, M_0.05pi=4.20e+02)
+    7x7 OBC NNN-HH (T=400/J)   : T=12.73us, P_s=0.2556, V_W=0.0001 (M5=4.65e+09), V_QS=0.8413 (M5=4.04e+01, M_0.05pi=4.48e+02)
+    7x7 OBC NN-HH (T=600/J)    : T=19.10us, P_s=0.1292, V_W=0.0000 (M5=8.70e+13), V_QS=0.5965 (M5=3.50e+02, M_0.05pi=1.76e+03)
+  -- Next-Gen  (J/2pi=10MHz, T1=100us, T2=50us) --
+    4x4 KM Torus (T=140/J)     : T= 2.23us, P_s=0.9353, V_W=0.6038 (M5=4.66e+01), V_QS=0.6944 (M5=2.87e+01, M_0.05pi=1.80e+02)
+    4x4 KM Torus (T=220/J)     : T= 3.50us, P_s=0.9003, V_W=0.6453 (M5=3.89e+01), V_QS=0.8086 (M5=1.47e+01, M_0.05pi=1.38e+02)
+    6x6 NNN-KM Torus (T=250/J) : T= 3.98us, P_s=0.8875, V_W=0.5159 (M5=7.77e+01), V_QS=0.6748 (M5=3.37e+01, M_0.05pi=2.01e+02)
+    7x7 OBC NNN-HH (T=400/J)   : T= 6.37us, P_s=0.8261, V_W=0.5881 (M5=5.72e+01), V_QS=0.9298 (M5=4.74e+00, M_0.05pi=1.13e+02)
+    7x7 OBC NN-HH (T=600/J)    : T= 9.55us, P_s=0.7509, V_W=0.3850 (M5=1.91e+02), V_QS=0.7653 (M5=2.36e+01, M_0.05pi=1.84e+02)
+  -> verify_section_6 completed in 0.0s
+
+ALL ASSERTIONS PASSED CLEANLY in 111.5s.

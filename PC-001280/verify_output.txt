@@ -1,0 +1,89 @@
+==============================================================================
+MODULE 1: Higgs-Blackmond (2025) Microreversible Electroweak Normal Form
+==============================================================================
+[CONSTRUCTIVE] r_c = 1.658755, lam_min = -0.468255, dmu/dr = 0.088998, a3 = 28.6488, D0 = 1.056084e-03
+  Sensitivities (max |anal-num| = 1.01e-10):
+    c_gM=-1.373491e-03, c_gD=-2.528975e-03, c_g1t=+6.367994e-03, c_g2t=-3.839019e-03, c_ght=+7.622703e-04, c_gin=+0.000000e+00
+  Hammond/Bronsted gM coeff: (th=th_h=0.5)=+4.492286e-03, (th=th_h=0.6)=+5.360533e-03
+[DESTRUCTIVE] r_c = 6.917183, lam_min = -1.425033, dmu/dr = 0.004330, a3 = 47.3235, D0 = 1.090773e-03
+  Sensitivities (max |anal-num| = 3.26e-11):
+    c_gM=-2.588763e-04, c_gD=-1.715099e-03, c_g1t=-2.898506e-04, c_g2t=+2.004949e-03, c_ght=+1.524096e-03, c_gin=+3.508690e-03
+  Hammond/Bronsted gM coeff: (th=th_h=0.5)=+1.178197e-04, (th=th_h=0.6)=-4.164794e-04
+
+==============================================================================
+MODULE 2: 7-Species Discrete CME Sweeps & Dynamical-to-Adiabatic SDE Crossover
+==============================================================================
+  CME [constructive, {'gM': 0.001}     ]: Lambda=11766.1, S_pred=-1.1586, P_pred=0.1233, P_emp=0.1283+/-0.0137 (z=+0.37)
+  CME [constructive, {'g1t': 0.00025}  ]: Lambda=11766.1, S_pred=+1.3430, P_pred=0.9104, P_emp=0.8983+/-0.0123 (z=-0.97)
+  CME [destructive , {'g2t': 0.00065}  ]: Lambda= 1006.6, S_pred=+1.7501, P_pred=0.9599, P_emp=0.9633+/-0.0077 (z=+0.44)
+  1D SDE Dynamical (Lambda=100.0): P_emp=0.8477+/-0.0066, P_lin=0.8413
+  1D SDE Dynamical (Lambda= 10.0): P_emp=0.8503+/-0.0065, P_lin=0.8413
+  1D SDE Adiabatic (Lambda= 0.05): P_emp=0.8377+/-0.0067, P_Kramers=0.8629, P_lin(naive)=0.8974 (saturates!)
+
+==============================================================================
+MODULE 3: Exact Biased JBG (2015) Stationary Law & Triple No-Go Theorem
+==============================================================================
+  alpha=0.20, kappa=1.20: Z_anal=9.84942968, rel_err=5.56e-12, P(w>0)=0.86962 (asymp=0.91683)
+  alpha=0.05, kappa=1.50: Z_anal=47.45808732, rel_err=2.40e-10, P(w>0)=0.94201 (asymp=0.95257)
+  JBG exact MFPT (alpha=0.50): tau(-1->0) / (N/k_d) = 1.233701 (asymp 1/(2*alpha) = 1.0000)
+  JBG exact MFPT (alpha=0.20): tau(-1->0) / (N/k_d) = 2.771275 (asymp 1/(2*alpha) = 2.5000)
+  JBG exact MFPT (alpha=0.05): tau(-1->0) / (N/k_d) = 10.296853 (asymp 1/(2*alpha) = 10.0000)
+  JBG 95% stationary threshold (g_PV=1.2e-16, alpha=0.05, k_d=1/s): N >= 1.23e+16, tau_switch >= 3.89e+09 yr!
+
+==============================================================================
+MODULE 4: Prebiotic Phase Boundaries, Kibble-Zurek Scale & Competing Ceilings
+==============================================================================
+  Exact chi_eff: constructive TS=0.1960, destructive TS=0.0607, destructive ground-state gM=0.00784 (D-selecting!)
+  Sweep benchmark: C0=1e-03 M, k_unit=1e-04 s^-1, tau_sweep=1e4 yr (N_turn=3.16e+07, gamma_dimless=6.34e-09)
+  Species / Scale                              |      g_PV | N_min(95%,des) | V_min(95%,des) L | V_min(95%,con) L
+  Ala (Quack 2022 T2, 6.2 aeV)                 |  1.20e-16 |      2.29e+30 |         3.81e+09 |         3.65e+08
+  Ala (Aucar 2026 4c-B3LYP, 1.2e-19 Eh)        |  6.32e-17 |      8.27e+30 |         1.37e+10 |         1.32e+09
+  Glycerald. (Aucar 2026, 1.5e-19 Eh)          |  7.89e-17 |      5.29e+30 |         8.79e+09 |         8.43e+08
+  Cyano-oxirane (Quack 2022, 12.4 aeV)         |  2.40e-16 |      5.73e+29 |         9.52e+08 |         9.14e+07
+  S-Ala (Aucar 2026 Z=16, 3.5e-18 Eh)          |  1.84e-15 |      9.72e+27 |         1.61e+07 |         1.55e+06
+  Te-Ala (Aucar 2026 Z=52, 3.5e-15 Eh)         |  1.84e-12 |      9.72e+21 |         1.61e+01 |         1.55e+00
+  Soai thresh. (Hawbaker 2019, 1.5e-5 J/mol)   |  3.03e-09 |      3.60e+15 |         5.98e-06 |         5.74e-07
+
+  Kibble-Zurek freeze-out: tau_KZ = 1.26e+08 s (3.98 yr)
+    Quiescent molecular diffusion (D=1e-9 m^2/s): l_KZ = 0.354 m, V_KZ = 186.5 L
+    Wind-mixed lake (D_eddy=1e-2 m^2/s):          l_KZ = 1121 m (coherent km-scale mixing)
+    Domain-wall drift at g_PV=1.20e-16: v_wall = 3.79e-23 m/s -> 1.20e-07 m in 100 Myr
+  Adiabatic Kramers floor (g_PV=1.2e-16, des TS): N_floor = 8.96e+21 (requires tau_sweep > 1.10e+19 yr >> 1.38e10 yr!)
+
+  Competing-field dominance ceilings in 4e9 L lake (g_PV=1.20e-16):
+    CISS magnetite (H_SO=50 meV, g_CISS=0.967): f_mag* = 1.24e-16
+    Steady meteoritic inflow (ee=1%):                 f_met* = 6.85e-15
+    Impulse injection during tau_KZ=4.0 yr:        76.9 ug pure L (7.69 mg of 1% ee meteoritic aa)
+
+==============================================================================
+MODULE 5: Boltzmann Conformational-Ensemble Sign-Reversal Sensitivity
+==============================================================================
+  V_b= 8.0 kJ/mol: <Epv>/Epv0 at 290/315/343 K = 0.2165 / 0.2062 / 0.1953; sign-flip dV_solv* = 1.37 kJ/mol (0.52 kBT)
+  V_b=15.0 kJ/mol: <Epv>/Epv0 at 290/315/343 K = 0.2797 / 0.2734 / 0.2662; sign-flip dV_solv* = 2.57 kJ/mol (0.98 kBT)
+  V_b=25.0 kJ/mol: <Epv>/Epv0 at 290/315/343 K = 0.3070 / 0.3037 / 0.2999; sign-flip dV_solv* = 4.28 kJ/mol (1.63 kBT)
+  Exact Bessel conformational-integral max error = 1.11e-16
+
+==============================================================================
+MODULE 6: Exact Identifiability Bounds & 5-Sigma Heavy-Atom (Z^5) Lab Protocol
+==============================================================================
+  1) Independent-biosphere sample size n* (exact binomial, power=0.90):
+          S | p=Phi(S) | D_KL (nat) | n*(p<0.05) |  n*(3-sig) |  n*(5-sig)
+      0.100 |  0.53983 | 3.1759e-03 |       1372 |       2911 |       6230
+      0.250 |  0.59871 | 1.9614e-02 |        222 |        473 |       1019
+      0.500 |  0.69146 | 7.5222e-02 |         60 |        127 |        259
+      1.000 |  0.84134 | 2.5571e-01 |         16 |         35 |         76
+      1.645 |  0.95000 | 4.9465e-01 |          8 |         17 |         39
+      2.326 |  0.99000 | 6.3714e-01 |          5 |         14 |         27
+     10.000 |  1.00000 | 6.9315e-01 |          5 |         10 |         22
+
+  2) Laboratory heavy-atom (Z^5) autocatalytic bifurcation design (V=1 L, C0=0.1 M, tau=1 day):
+     Candidate                          |      g_PV |     S_lab | N_1arm(5sig,90%) | N_2arm/arm(5sig) | ee* ceiling
+     O  (Z=8,  Ala, Aucar 2026)         |  6.32e-17 | 3.278e-05 |      57685086681 |      28842543341 |    6.32e-17
+     S  (Z=16, S-Ala, Aucar 2026)       |  1.84e-15 | 9.561e-04 |         67809421 |         33904711 |    1.84e-15
+     Se (Z=34, Se-Ala, Aucar 2026)      |  1.32e-13 | 6.829e-02 |            13310 |             6652 |    1.32e-13
+     Te (Z=52, Te-Ala, Aucar 2026)      |  1.84e-12 | 9.561e-01 |               81 |               41 |    1.84e-12
+     Os (Z=76, Z^5-scaled M-complex)    |  1.23e-11 | 6.376e+00 |               22 |               13 |    1.23e-11
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 19.73 s.
+==============================================================================

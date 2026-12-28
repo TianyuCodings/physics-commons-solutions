@@ -1,0 +1,197 @@
+PC-001411 Verification Suite (pure stdlib + numpy + scipy, workers=8)
+
+==============================================================================
+SECTION 1: PUBLISHED BASELINE REPRODUCTIONS (2606.09995 & ALBASH 2019)
+==============================================================================
+  [2606.09995 Fig. 1d] p=5, A=0.7: fit=(-1.341, -8.6916e-02, 5.4596e-04) vs pub=(-1.34, -0.0868, 0.000543)
+  [2606.09995 Fig. 1d] p=5, A=0.9: fit=(-2.225, -9.4606e-02, 6.8475e-04) vs pub=(-2.23, -0.0946, 0.000684)
+  [Albash 2019 Fig. 10a] two-ring S'' lam= 0.0 (N=8..14): slope=-0.6204 vs pub=-0.62
+  [Albash 2019 Fig. 10a] two-ring S'' lam=-2.0 (N=8..14): slope=-0.2935 vs pub=-0.31
+  [PASS] Section 1 baseline reproductions verified!
+  [Sec 1 elapsed: 2.2s]
+
+==============================================================================
+SECTION 2: THEOREMS 1 & 2 (EXACT THERMODYNAMICS & SU(2) CONVERGENCE)
+==============================================================================
+  [Theorem 1] Exact full-2^N thermodynamic coexistence & barrier (p=5, T=0.05):
+    SN lam=0.1          : s*=0.52086, hx0=0.02634>0, mz_b=0.6409, mz_F=0.9046, beta*df=0.13607, N_cross=  7.3
+    SN lam=0.2          : s*=0.44856, hx0=0.04405>0, mz_b=0.5663, mz_F=0.8207, beta*df=0.11989, N_cross=  8.3
+    Capecci A=0.9       : s*=0.51835, hx0=0.02670>0, mz_b=0.6409, mz_F=0.9046, beta*df=0.13567, N_cross=  7.4
+    Capecci A=0.7       : s*=0.43767, hx0=0.06028>0, mz_b=0.5277, mz_F=0.8169, beta*df=0.12107, N_cross=  8.3
+    Albash lam=2.75     : s*=0.19033, hx0=0.06777>0, mz_b=0.4922, mz_F=0.7863, beta*df=0.11142, N_cross=  9.0
+    Albash lam=0 (stoq) : s*=0.46846, hx0=0.53154>0, mz_b=0.6772, mz_F=0.9695, beta*df=1.47417, N_cross=  0.7
+  [Theorem 1] Exact full-2^N thermodynamic coexistence & barrier (p=5, T=0.20):
+    SN lam=0.1          : NO F transition (paramagnetic QP2 dominates all s<=1)
+    SN lam=0.2          : s*=0.72905, hx0=0.04011>0, mz_b=0.7048, mz_F=0.9885, beta*df=0.15259, N_cross=  6.6
+    Capecci A=0.9       : s*=0.67059, hx0=0.05431>0, mz_b=0.6996, mz_F=0.9809, beta*df=0.15151, N_cross=  6.6
+    Capecci A=0.7       : s*=0.56289, hx0=0.09510>0, mz_b=0.6768, mz_F=0.9580, beta*df=0.14922, N_cross=  6.7
+    Albash lam=2.75     : s*=0.23719, hx0=0.14521>0, mz_b=0.6349, mz_F=0.9161, beta*df=0.14310, N_cross=  7.0
+    Albash lam=0 (stoq) : s*=0.46908, hx0=0.53092>0, mz_b=0.6772, mz_F=0.9695, beta*df=0.37149, N_cross=  2.7
+  [Theorem 2] Zero-cancellation asymptotic barrier scaling (lam=0.1, T=1e-18):
+    p=5: Cf_th=0.151604, Cf_num(1e-18)=0.135689, eps*-form ratio=0.99282, mz_b/mz_F=0.75352 (th=0.73681)
+    p=6: Cf_th=0.090010, Cf_num(1e-18)=0.085237, eps*-form ratio=1.00003, mz_b/mz_F=0.77316 (th=0.75984)
+    p=7: Cf_th=0.065329, Cf_num(1e-18)=0.064543, eps*-form ratio=1.00627, mz_b/mz_F=0.79331 (th=0.77837)
+  [Theorem 1 Finite-N Check] Exact full-2^N SU(2) quantum Gibbs averages (p=5, lam=0.1, T=0.05):
+    N= 20: s=0.510 -> mz=0.0993, S=0.589 (sym mz=0.841) | s=0.540 -> mz=0.2742, S=0.647
+    N= 40: s=0.510 -> mz=0.0342, S=0.541 (sym mz=0.878) | s=0.540 -> mz=0.4376, S=0.727
+    N= 80: s=0.510 -> mz=0.0071, S=0.518 (sym mz=0.888) | s=0.540 -> mz=0.8293, S=0.949
+    N=120: s=0.510 -> mz=0.0020, S=0.512 (sym mz=0.891) | s=0.540 -> mz=0.9088, S=0.995
+    N=160: s=0.510 -> mz=0.0008, S=0.510 (sym mz=0.892) | s=0.540 -> mz=0.9169, S=0.999
+  [PASS] Section 2 Theorems 1 & 2 verified!
+  [Sec 2 elapsed: 6.5s]
+
+==============================================================================
+SECTION 3: EXACT SCHUR-WEYL O(N^3) AME VALIDATION (N=4, N=6, GIBBS KMS)
+==============================================================================
+  [p-spin N=4, dim=16, steps=20] full=0.050855170979, SW=0.050855166848, diff=4.13e-09 | |Tr-1|=7.3e-15, min_ev=6.1e-04, ||W p_Gibbs||=2.2e-18
+  [p-spin N=6, dim=64, steps= 4] full=0.011417910826, SW=0.011417911179, diff=3.53e-10 | |Tr-1|=2.9e-15, min_ev=1.7e-04, ||W p_Gibbs||=8.9e-18
+  [Weak-Strong N=4, dim=16, steps=20] full=0.131002751620, SW=0.131002753310, diff=1.69e-09 | ||W p_Gibbs||=4.6e-18
+  [PASS] Section 3 exact Schur-Weyl AME equivalence & KMS detailed balance verified!
+  [Sec 3 elapsed: 13.1s]
+
+==============================================================================
+SECTION 4: EXACT FULL-2^N OPEN-SYSTEM AME ON p=5 p-SPIN UP TO N=48
+==============================================================================
+  --- capecci_0.9_collective_eta0.001_T0.2 ---
+    N= 8: TTS99*=    1241.60 (tf*=  256, pgs=0.613073, P(S=N/2)=1.00000, S_end=1.000)
+    N=12: TTS99*=    1939.45 (tf*=  256, pgs=0.455488, P(S=N/2)=1.00000, S_end=1.000)
+    N=16: TTS99*=    2191.58 (tf*=  512, pgs=0.658998, P(S=N/2)=1.00000, S_end=1.000)
+    N=20: TTS99*=    2121.57 (tf*=  512, pgs=0.670893, P(S=N/2)=1.00000, S_end=1.000)
+    N=24: TTS99*=    1976.43 (tf*=  512, pgs=0.696684, P(S=N/2)=1.00000, S_end=1.000)
+    N=28: TTS99*=    1812.73 (tf*=  512, pgs=0.727664, P(S=N/2)=1.00000, S_end=1.000)
+    N=32: TTS99*=    1609.14 (tf*=  512, pgs=0.768988, P(S=N/2)=1.00000, S_end=1.000)
+    N=40: TTS99*=    1296.94 (tf*=  512, pgs=0.837652, P(S=N/2)=1.00000, S_end=1.000)
+    N=48: TTS99*=    1076.06 (tf*=  512, pgs=0.888216, P(S=N/2)=1.00000, S_end=1.000)
+  --- capecci_0.9_independent_eta0.001_T0.2 ---
+    N= 8: TTS99*=    5663.21 (tf*=  256, pgs=0.187933, P(S=N/2)=0.23881, S_end=0.651)
+    N=12: TTS99*=   22201.37 (tf*=  256, pgs=0.051716, P(S=N/2)=0.06708, S_end=0.557)
+    N=16: TTS99*=   59172.22 (tf*=   64, pgs=0.004969, P(S=N/2)=0.07196, S_end=0.736)
+    N=20: TTS99*=  103198.90 (tf*=  128, pgs=0.005696, P(S=N/2)=0.00890, S_end=0.587)
+    N=24: TTS99*=  196708.30 (tf*=  256, pgs=0.005975, P(S=N/2)=0.00657, S_end=0.458)
+    N=28: TTS99*=  372181.69 (tf*=  256, pgs=0.003163, P(S=N/2)=0.00342, S_end=0.437)
+    N=32: TTS99*=  661494.50 (tf*=  256, pgs=0.001781, P(S=N/2)=0.00193, S_end=0.424)
+    N=40: TTS99*= 1379474.98 (tf*=  256, pgs=0.000854, P(S=N/2)=0.00089, S_end=0.406)
+    N=48: TTS99*= 3079340.31 (tf*=  128, pgs=0.000191, P(S=N/2)=0.00022, S_end=0.531)
+  --- albash_2.75_collective_eta0.001_T0.2 ---
+    N= 8: TTS99*=     650.38 (tf*=  128, pgs=0.595998, P(S=N/2)=1.00000, S_end=1.000)
+    N=12: TTS99*=    1287.24 (tf*=  128, pgs=0.367407, P(S=N/2)=1.00000, S_end=1.000)
+    N=16: TTS99*=    1313.25 (tf*=  512, pgs=0.833944, P(S=N/2)=1.00000, S_end=1.000)
+    N=20: TTS99*=    1146.78 (tf*=  512, pgs=0.872043, P(S=N/2)=1.00000, S_end=1.000)
+    N=24: TTS99*=     982.01 (tf*=  512, pgs=0.909377, P(S=N/2)=1.00000, S_end=1.000)
+    N=28: TTS99*=     833.49 (tf*=  512, pgs=0.940921, P(S=N/2)=1.00000, S_end=1.000)
+    N=32: TTS99*=     724.41 (tf*=  512, pgs=0.961414, P(S=N/2)=1.00000, S_end=1.000)
+    N=40: TTS99*=     553.96 (tf*=  512, pgs=0.985826, P(S=N/2)=1.00000, S_end=1.000)
+    N=48: TTS99*=     512.00 (tf*=  512, pgs=0.995052, P(S=N/2)=1.00000, S_end=1.000)
+  --- albash_2.75_independent_eta0.01_T0.2 ---
+    N= 8: TTS99*=     862.26 (tf*=    2, pgs=0.010625, P(S=N/2)=0.59706, S_end=0.886)
+    N=12: TTS99*=    2382.70 (tf*=   64, pgs=0.116352, P(S=N/2)=0.11930, S_end=0.582)
+    N=16: TTS99*=    4917.54 (tf*=  128, pgs=0.112964, P(S=N/2)=0.11559, S_end=0.573)
+    N=20: TTS99*=    8386.83 (tf*=  128, pgs=0.067871, P(S=N/2)=0.06942, S_end=0.539)
+    N=24: TTS99*=   13197.04 (tf*=  128, pgs=0.043683, P(S=N/2)=0.04465, S_end=0.516)
+    N=28: TTS99*=   19540.91 (tf*=  128, pgs=0.029715, P(S=N/2)=0.03035, S_end=0.499)
+    N=32: TTS99*=   28598.41 (tf*=  128, pgs=0.020401, P(S=N/2)=0.02082, S_end=0.484)
+    N=40: TTS99*=   55203.32 (tf*=  128, pgs=0.010621, P(S=N/2)=0.01083, S_end=0.463)
+    N=48: TTS99*=   92430.48 (tf*=  128, pgs=0.006357, P(S=N/2)=0.00647, S_end=0.451)
+  --- albash_2.75_independent_eta0.01_T0.5 ---
+    N= 8: TTS99*=     765.30 (tf*=    2, pgs=0.011963, P(S=N/2)=0.52736, S_end=0.860)
+    N=12: TTS99*=    2490.26 (tf*=    8, pgs=0.014685, P(S=N/2)=0.04759, S_end=0.622)
+    N=16: TTS99*=    5866.49 (tf*=   16, pgs=0.012481, P(S=N/2)=0.01519, S_end=0.506)
+    N=20: TTS99*=   11826.43 (tf*=   16, pgs=0.006211, P(S=N/2)=0.00721, S_end=0.491)
+    N=24: TTS99*=   21350.70 (tf*=   16, pgs=0.003445, P(S=N/2)=0.00389, S_end=0.475)
+    N=28: TTS99*=   29444.04 (tf*=    8, pgs=0.001250, P(S=N/2)=0.00194, S_end=0.547)
+    N=32: TTS99*=   44804.94 (tf*=    2, pgs=0.000206, P(S=N/2)=0.02218, S_end=0.799)
+    N=40: TTS99*=  120670.84 (tf*=    2, pgs=0.000076, P(S=N/2)=0.00769, S_end=0.793)
+    N=48: TTS99*=  120780.30 (tf*=    4, pgs=0.000153, P(S=N/2)=0.00030, S_end=0.648)
+  --- albash_0.0_closed_eta0.0_T0.0 ---
+    N= 8: TTS99*=      96.48 (tf*=   16, pgs=0.534061, P(S=N/2)=1.00000, S_end=1.000)
+    N=12: TTS99*=     405.65 (tf*=  256, pgs=0.945319, P(S=N/2)=1.00000, S_end=1.000)
+    N=16: TTS99*=    1659.76 (tf*=  512, pgs=0.758429, P(S=N/2)=1.00000, S_end=1.000)
+    N=20: TTS99*=    6927.50 (tf*=  512, pgs=0.288486, P(S=N/2)=1.00000, S_end=1.000)
+    N=24: TTS99*=   29621.79 (tf*=  256, pgs=0.039018, P(S=N/2)=1.00000, S_end=1.000)
+    N=28: TTS99*=  128817.44 (tf*=  512, pgs=0.018137, P(S=N/2)=1.00000, S_end=1.000)
+    N=32: TTS99*=  563134.56 (tf*=  512, pgs=0.004178, P(S=N/2)=1.00000, S_end=1.000)
+  --- albash_0.0_independent_eta0.001_T0.2 ---
+    N= 8: TTS99*=      96.22 (tf*=   16, pgs=0.535023, P(S=N/2)=0.98938, S_end=0.997)
+    N=12: TTS99*=     404.68 (tf*=   64, pgs=0.517274, P(S=N/2)=0.95424, S_end=0.992)
+    N=16: TTS99*=    1597.85 (tf*=   64, pgs=0.168443, P(S=N/2)=0.89535, S_end=0.986)
+    N=20: TTS99*=    6057.89 (tf*=  256, pgs=0.176844, P(S=N/2)=0.66865, S_end=0.963)
+    N=24: TTS99*=   19448.39 (tf*=  512, pgs=0.114175, P(S=N/2)=0.39908, S_end=0.935)
+    N=28: TTS99*=   58182.60 (tf*=  512, pgs=0.039715, P(S=N/2)=0.26119, S_end=0.917)
+    N=32: TTS99*=  170727.07 (tf*=  512, pgs=0.013716, P(S=N/2)=0.17240, S_end=0.903)
+  [Divergence N=48] Capecci A=0.9 indep/coll = 2861.7x (3079340.3 vs 1076.1)
+  [Divergence N=48] Albash lam=2.75 indep/coll = 180.5x (T=0.2), 235.9x (T=0.5)
+  [Stoquastic p=5 closed N=12..32] exp slope b = 0.3621
+  [PASS] Section 4 full-2^N p-spin open-system AME verified!
+  [Sec 4 elapsed: 18.0s]
+
+==============================================================================
+SECTION 5: THEOREM 3 — UNFRUSTRATED BIPARTITE WEAK-STRONG CLUSTER
+==============================================================================
+  [Theorem 3] Positive thermal survival threshold T_crit(lam) for bipartite XX catalyst:
+    lam=0.000: T_crit = 0.00000
+    lam=1.500: T_crit = 0.32733
+    lam=2.275: T_crit = 0.50246
+    lam=2.500: T_crit = 0.52106
+    lam=3.000: T_crit = 0.00000
+  [Closed Gap] Weak-Strong Cluster (S1=n/2, S2=n/2) min_gap(N):
+    lam=0.000: N=8:0.03835, N=16:0.00706, N=24:0.00061, N=32:0.00054
+    lam=2.275: N=8:0.05840, N=16:0.06575, N=24:0.08894, N=32:0.11518
+  [Open-System AME] Exact full-2^N (S1, S2) independent-qubit Ohmic AME (N=8..20):
+    lam=0.000 closed      eta=0e+00 T=0.00 [b=+0.0918]: N=8:119.3(S=1.0000) | N=12:180.9(S=1.0000) | N=16:262.2(S=1.0000) | N=20:358.4(S=1.0000)
+    lam=2.275 closed      eta=0e+00 T=0.00 [b=+0.0370]: N=8:46.7(S=1.0000) | N=12:53.7(S=1.0000) | N=16:63.2(S=1.0000) | N=20:72.4(S=1.0000)
+    lam=0.000 independent eta=1e-03 T=0.20 [b=+0.0922]: N=8:118.7(S=0.9996) | N=12:179.0(S=0.9994) | N=16:260.7(S=0.9995) | N=20:358.1(S=0.9994)
+    lam=2.275 independent eta=1e-03 T=0.20 [b=+0.0381]: N=8:48.4(S=0.9988) | N=12:56.0(S=0.9985) | N=16:66.1(S=0.9983) | N=20:76.1(S=0.9981)
+    lam=2.275 independent eta=1e-02 T=0.20 [b=+0.0459]: N=8:62.7(S=0.9906) | N=12:74.7(S=0.9877) | N=16:90.6(S=0.9855) | N=20:108.4(S=0.9838)
+    lam=2.275 independent eta=1e-02 T=0.50 [b=+0.0855]: N=8:122.3(S=0.9389) | N=12:173.6(S=0.9227) | N=16:244.8(S=0.9122) | N=20:340.8(S=0.9049)
+  [Classical Equilibrium] beta*=1.18785, beta*df=0.012245, N_cross=81.7
+  [Classical SA & SVMC on Weak-Strong Cluster] Pure-NumPy vectorized runs:
+    Non-eq SA (cost-only): N=16:112.0sw(p=0.152), N=32:208.9sw(p=0.162), N=64:464.6sw(p=0.147), N=128:648.3sw(p=0.203)
+    Cold SVMC (beta=50, 256sw): lam=0 N=64 -> p=0.000 | lam=2.275 N=32,64,128 -> p=0.420, 0.440, 0.433
+    Matched-T SVMC (beta=5, 128sw): lam=2.275 N=128 -> p=0.035
+  [PASS] Section 5 Weak-Strong bipartite dichotomy & classical dequantization verified!
+  [Sec 5 elapsed: 18.0s]
+
+==============================================================================
+SECTION 6: TWO-RING ISING — SYMMETRY BREAKING, OPEN AME, ICE & CLASSICAL
+==============================================================================
+  [Symmetry-Sector Inversion, N=8] Max(E_{0''} - E_0^global) over s in [0.1, 0.9]:
+    lam= 0.0: max(E_0'' - E_0^glob) = 0.00000 (global GS sector (+,+))
+    lam=-2.0: max(E_0'' - E_0^glob) = 0.00000 (global GS sector (+,+))
+    lam= 1.5: max(E_0'' - E_0^glob) = 0.32990 (global GS sector (+,-))
+    lam= 4.0: max(E_0'' - E_0^glob) = 0.16112 (global GS sector (+,-))
+  [FWHT vs Dense eigh Validation, N=8, lam=1.5, tf=16] FWHT=0.0166089, eigh=0.0165666, diff=4.23e-05
+  [Exact N=8 Full-2^N Independent-Qubit AME (dim=256, tf=64, eta=0.01, T=0.20)]:
+    lam= 0.0: pgs=0.2612, min_w(+,+)=0.455, max_w(+,-)=0.050
+    lam=-2.0: pgs=0.5498, min_w(+,+)=0.605, max_w(+,-)=0.009
+    lam= 1.5: pgs=0.4388, min_w(+,+)=0.308, max_w(+,-)=0.216
+    lam= 4.0: pgs=0.4230, min_w(+,+)=0.288, max_w(+,-)=0.440
+  [Two-Ring Static ICE Scaling (N=8..14, matched tf grid, 2000-resample paired bootstrap)]:
+    sigma=0.00, lam= 0.0 [b=+0.1838]: N=8:73.2(tf=4), N=10:103.1(tf=4), N=12:148.3(tf=4), N=14:220.6(tf=4)
+    sigma=0.00, lam=-2.0 [b=+0.1093]: N=8:103.2(tf=4), N=10:139.3(tf=8), N=12:172.8(tf=8), N=14:199.1(tf=8)
+    sigma=0.00, lam= 1.5 [b=+0.4176]: N=8:766.2(tf=256), N=10:2135.0(tf=256), N=12:6083.7(tf=128), N=14:8745.1(tf=128)
+    sigma=0.05, lam= 0.0 [b=+0.1910 [95% CI: +0.1861, +0.1957]]: N=8:71.8(tf=4), N=10:104.4(tf=4), N=12:148.9(tf=4), N=14:227.8(tf=4)
+    sigma=0.05, lam=-2.0 [b=+0.1192 [95% CI: +0.1117, +0.1266]]: N=8:100.9(tf=4), N=10:140.7(tf=8), N=12:173.7(tf=8), N=14:208.3(tf=8)
+    sigma=0.05, lam= 1.5 [b=+0.4222 [95% CI: +0.3744, +0.4667]]: N=8:1583.9(tf=128), N=10:3659.6(tf=256), N=12:10813.4(tf=128), N=14:18423.5(tf=64)
+  [Paired Bootstrap sigma=0.05, N=8..14] Delta_b(lam=1.5 vs -2.0) = +0.3031 [95% CI: +0.2465, +0.3577]
+  [ICE Degradation at N=14 (sigma=0.05/0)] lam=1.5: 2.11x vs lam=-2.0: 1.05x
+  [Classical Exact O(N) Treewidth-3 Transfer Matrix on Two-Ring]:
+    N=   8: E0=   -6.1667 (exact), time=0.074 ms
+    N=  16: E0=  -14.1667 (exact), time=0.047 ms
+    N=  64: E0=  -62.1667 (exact), time=0.137 ms
+    N= 256: E0= -254.1667 (exact), time=0.516 ms
+    N=1024: E0=-1022.1667 (exact), time=2.034 ms
+  [Classical Black-Box PT-ICM & SA on Two-Ring (N=8..32) — Polynomial O(N^2)]:
+    N= 8: SA TTS99*=   70.8 sw (p=0.122) | PT-ICM TTS99*=   72.1 sw (p=0.640)
+    N=12: SA TTS99*=  301.4 sw (p=0.980) | PT-ICM TTS99*=  282.4 sw (p=0.876)
+    N=16: SA TTS99*=  498.6 sw (p=0.906) | PT-ICM TTS99*=  438.5 sw (p=0.932)
+    N=24: SA TTS99*=  920.9 sw (p=0.722) | PT-ICM TTS99*=  877.1 sw (p=0.932)
+    N=32: SA TTS99*= 1643.2 sw (p=0.512) | PT-ICM TTS99*= 1553.0 sw (p=0.952)
+    --> Power-law fits (N=8..32): PT-ICM ~ N^2.11, SA ~ N^2.15 (vs exponential QA!)
+  [Classical Tuned SA on p=5 Ferromagnetic p-Spin (N=8..32) — Polynomial O(N^1.2)]:
+    N=8:26.7sw(p=0.937), N=16:46.4sw(p=0.958), N=24:75.3sw(p=0.980), N=32:140.4sw(p=0.985) | pow ~ N^1.15
+  [PASS] Section 6 two-ring symmetry breaking, open AME, ICE & classical baselines verified!
+  [Sec 6 elapsed: 23.0s]
+
+==============================================================================
+ALL ASSERTIONS PASSED in 80.8s!
+==============================================================================

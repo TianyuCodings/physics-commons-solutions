@@ -1,0 +1,99 @@
+==========================================================================================
+SECTION 1: EXACT GENERAL-(F(phi), V(phi)) QUADRATIC ACTION & REGULAR-GAUGE IDENTITIES
+==========================================================================================
+  [1a] General (F,V) n=1 action vs direct nonlinear 2nd variation: rel_err = 3.58e-06
+  [1b] General (F,V) 6-var 4D diff invariance (n=4): spatial=2.05e-16, radial=5.52e-15
+  [1c] Regular-gauge throat identity (eps=1e-03): I_GI=   +63.476, bdy0=   -63.399 -> I_reg=+0.07733866, I_6var=+0.07733185, rel=8.81e-05
+  [1c] Regular-gauge throat identity (eps=1e-04): I_GI=  +634.073, bdy0=  -633.996 -> I_reg=+0.07736076, I_6var=+0.07736008, rel=8.80e-06
+  [1c] Regular-gauge throat identity (eps=1e-05): I_GI= +6340.036, bdy0= -6339.959 -> I_reg=+0.07736297, I_6var=+0.07736291, rel=8.80e-07
+  >>> SECTION 1 PASSED!
+
+==========================================================================================
+SECTION 2: LITERATURE VALIDATION & RESOLUTION OF EVEN-PARITY GAP (2203, 2405, 2312)
+==========================================================================================
+  [2a] Pure Giddings-Strominger (2203.01956) complete even + odd spectrum:
+       j=2 (n=3, L= 8): REG-EVEN= 3.50468 | ODD= 7.46633 (2203.01956=7.4665)
+       j=2 EVEN direct 5-var regular-gauge action: 1.752356 vs 0.5*lam_e=1.752339 (rel=9.87e-06)
+       j=3 (n=4, L=15): REG-EVEN= 9.34590 | ODD=14.71249 (2203.01956=14.7127)
+       j=4 (n=5, L=24): REG-EVEN=17.64491 | ODD=23.81801 (2203.01956=23.8183)
+       j=5 (n=6, L=35): REG-EVEN=28.20463 | ODD=34.87407 (2203.01956=34.8744)
+  [2b] Massless axion-dilaton (2405.02072 Table 1, b=1, c=-1): ODD + true REG-EVEN:
+       Q=0.5, n=3: ODD=1.982663 (2405=1.982700) | REG-EVEN=0.576131 (70.9% lower)
+       Q=0.5, n=4: ODD=3.189031 (2405=3.189030) | REG-EVEN=1.343180 (57.9% lower)
+       Q=0.5, n=5: ODD=4.063301 (2405=4.063300) | REG-EVEN=2.108614 (48.1% lower)
+       Q=1.0, n=3: ODD=0.736689 (2405=0.736703) | REG-EVEN=0.210323 (71.5% lower)
+       Q=1.0, n=4: ODD=1.040432 (2405=1.040430) | REG-EVEN=0.445474 (57.2% lower)
+       Q=1.0, n=5: ODD=1.197824 (2405=1.197820) | REG-EVEN=0.640600 (46.5% lower)
+       Q=2.5, n=3: ODD=0.130883 (2405=0.130886) | REG-EVEN=0.037973 (71.0% lower)
+       Q=2.5, n=4: ODD=0.176519 (2405=0.176521) | REG-EVEN=0.076927 (56.4% lower)
+       Q=2.5, n=5: ODD=0.198302 (2405=0.198302) | REG-EVEN=0.107460 (45.8% lower)
+  [2c] Massless dilaton REG-EVEN scan 0 < b < beta_c (kinetic weight):
+       b=0.0001 (b/beta_c=0.0001): REG-EVEN n=3 = (+3.50545, +9.15861)
+       b=0.5000 (b/beta_c=0.3062): REG-EVEN n=3 = (+2.76869, +8.89737)
+       b=1.0000 (b/beta_c=0.6124): REG-EVEN n=3 = (+1.60395, +6.78635)
+       b=1.4000 (b/beta_c=0.8573): REG-EVEN n=3 = (+0.82752, +3.70836)
+       b=1.6000 (b/beta_c=0.9798): REG-EVEN n=3 = (+0.43644, +1.47310)
+       b=1.6300 (b/beta_c=0.9982): REG-EVEN n=3 = (+0.31291, +0.74087)
+  [2d] Massive dilaton (2312.08971, beta=1.579, m^2 N = 2.2): n=1 + NEW n=3,4 even & odd:
+       STABLE   (p0=2.170515, a0(N=100)=3.411817): lam_n1/100=+0.02315 | n=3(REG-E=+0.5733, ODD=+1.2978) | n=4(REG-E=+2.5531)
+       UNSTABLE (p0=3.477067, a0(N=100)=2.024878): lam_n1/100=-10.39187 (t_min=2e-3: -10.36016, 2312=-10.36025) | n=3(REG-E=+0.4200, ODD=+0.7343) | n=4(REG-E=+2.1449)
+  >>> SECTION 2 PASSED!
+
+==========================================================================================
+SECTION 3: CANONICAL & NON-MINIMAL PQ WORMHOLES (METRIC & PALATINI) — ACTION, STABILITY & HQ MAP
+==========================================================================================
+  [3a] Exact actions & complete stability spectra at fa/M_P = 1.0e-06 (fa = 2.435e+12 GeV):
+       Canonical PQ (xi=0,  lam=0) : S/n= 15.163 (ex= 15.163), Q2=+2.38, n1=+0.0004 | n3(REG-E=+1.3829, ODD=+2.8181) | n4(E=+4.5386)
+       Canonical PQ (xi=0,  lam=1) : S/n= 15.663             , Q2=+2.31, n1=+0.0004 | n3(REG-E=+1.3773, ODD=+2.8024) | n4(E=+4.5318)
+       Metric (xi=100,      lam=0) : S/n= 50.997 (ex= 50.997), Q2=+3.36, n1=+0.0000 | n3(REG-E=+2.2629, ODD=+4.5430) | n4(E=+6.5946)
+       Metric HQ (xi=3000,  lam=0) : S/n=240.174 (ex=240.221), Q2=+3.36, n1=+0.0000 | n3(REG-E=+2.2657, ODD=+4.5573) | n4(E=+6.6005)
+       Metric HQ (xi=3000,  lam=1) : S/n=240.112             , Q2=+3.36, n1=+0.0000 | n3(REG-E=+2.2657, ODD=+4.5573) | n4(E=+6.6005)
+       Metric HQ (xi=1e4,   lam=0) : S/n=433.352 (ex=433.580), Q2=+3.36, n1=+0.0000 | n3(REG-E=+2.2658, ODD=+4.5577) | n4(E=+6.6007)
+       Palatini (xi=100,    lam=0) : S/n= 31.383 (ex= 31.383), Q2=+3.98, n1=+0.0000 | n3(REG-E=+3.4026, ODD=+4.4903) | n4(E=+9.1444)
+       Palatini HQ (xi=1e4, lam=0) : S/n=202.246 (ex=202.280), Q2=+4.00, n1=+0.0000 | n3(REG-E=+3.5037, ODD=+4.8492) | n4(E=+9.3440)
+       Palatini HQ (xi=1e4, lam=1) : S/n=202.385             , Q2=+4.00, n1=+0.0000 | n3(REG-E=+3.5037, ODD=+4.8201) | n4(E=+9.3440)
+       Palatini HQ (xi=2e4, lam=0) : S/n=281.478 (ex=281.622), Q2=+4.00, n1=+0.0000 | n3(REG-E=+3.5046, ODD=+4.9317) | n4(E=+9.3455)
+
+  [3b] Exact perturbatively stable high-quality boundary xi_crit(fa) for |Delta theta_bar| < 1e-10:
+       --- METRIC (alpha=6) ---
+       fa=1.0e+09 GeV: xi(M_P)= 1962.66 (S=203.40) | xi(L0^-1)= 1954.16 (S=202.99) | xi(Lam)= 1405.13 (S=174.41)
+       fa=1.0e+10 GeV: xi(M_P)= 2010.87 (S=203.40) | xi(L0^-1)= 2001.77 (S=202.97) | xi(Lam)= 1444.09 (S=174.30)
+       fa=1.0e+11 GeV: xi(M_P)= 2059.67 (S=203.40) | xi(L0^-1)= 2049.95 (S=202.94) | xi(Lam)= 1483.61 (S=174.19)
+       fa=1.0e+12 GeV: xi(M_P)= 2109.04 (S=203.40) | xi(L0^-1)= 2098.70 (S=202.92) | xi(Lam)= 1523.68 (S=174.08)
+       fa=1.0e+13 GeV: xi(M_P)= 2159.00 (S=203.40) | xi(L0^-1)= 2148.03 (S=202.90) | xi(Lam)= 1564.30 (S=173.98)
+       fa=1.0e+14 GeV: xi(M_P)= 2209.80 (S=203.40) | xi(L0^-1)= 2198.20 (S=202.87) | xi(Lam)= 1605.59 (S=173.88)
+       fa=1.0e+15 GeV: xi(M_P)= 2281.72 (S=203.40) | xi(L0^-1)= 2269.04 (S=202.84) | xi(Lam)= 1657.37 (S=173.75)
+       --- PALATINI (alpha=0) ---
+       fa=1.0e+09 GeV: xi(M_P)= 9314.32 (S=203.40) | xi(L0^-1)= 9176.88 (S=202.03) | xi(Lam)= 7598.38 (S=185.53)
+       fa=1.0e+10 GeV: xi(M_P)= 9548.03 (S=203.40) | xi(L0^-1)= 9406.38 (S=202.01) | xi(Lam)= 7804.77 (S=185.48)
+       fa=1.0e+11 GeV: xi(M_P)= 9784.62 (S=203.40) | xi(L0^-1)= 9638.72 (S=201.98) | xi(Lam)= 8013.98 (S=185.42)
+       fa=1.0e+12 GeV: xi(M_P)=10024.08 (S=203.40) | xi(L0^-1)= 9873.91 (S=201.96) | xi(Lam)= 8226.00 (S=185.37)
+       fa=1.0e+13 GeV: xi(M_P)=10266.43 (S=203.40) | xi(L0^-1)=10111.95 (S=201.94) | xi(Lam)= 8440.84 (S=185.32)
+       fa=1.0e+14 GeV: xi(M_P)=10511.65 (S=203.40) | xi(L0^-1)=10352.84 (S=201.91) | xi(Lam)= 8658.49 (S=185.27)
+       fa=1.0e+15 GeV: xi(M_P)=10759.71 (S=203.40) | xi(L0^-1)=10596.54 (S=201.89) | xi(Lam)= 8878.92 (S=185.22)
+  >>> SECTION 3 PASSED!
+
+==========================================================================================
+SECTION 4: 5D WILSON-LINE AXION (beta_c = 2*sqrt(2/3)) — BIFURCATION, STABILITY & UV BOUNDS
+==========================================================================================
+  [4a] Exact quadratic-radion bifurcation threshold at beta_c = 2*sqrt(2/3):
+       (m_r^2 N)_min = 3.04512448,  phi_0,crit = 2.075613
+  [4b] Phase diagram, actions, throat EFT ratios, and full stability (n=1, n=3,4 REG-EVEN & ODD):
+       m2N=  3.046 [LOWER]: p0=2.04574, a0*mr=0.6224, L(0)/L=0.1882, S/S_GS=0.80383, n1=+1.1008 | n3(REG-E=+0.5397, ODD=+1.2286)
+       m2N=  3.046 [UPPER]: p0=2.10533, a0*mr=0.6081, L(0)/L=0.1792, S/S_GS=0.80383, n1=-1.3332 | n3(REG-E=+0.5278, ODD=+1.1825)
+       m2N=  4.000 [LOWER]: p0=1.22045, a0*mr=0.9900, L(0)/L=0.3692, S/S_GS=0.83143, n1=+4.1879 | n3(REG-E=+0.7828, ODD=+2.1771)
+       m2N=  4.000 [UPPER]: p0=2.79647, a0*mr=0.5500, L(0)/L=0.1019, S/S_GS=0.83985, n1=+nan | n3(REG-E=+0.3924, ODD=+0.6736)
+       m2N=  5.000 [LOWER]: p0=0.95788, a0*mr=1.2268, L(0)/L=0.4574, S/S_GS=0.85246, n1=+5.2216 | n3(REG-E=+0.9261, ODD=+2.7168)
+       m2N= 10.000 [LOWER]: p0=0.51160, a0*mr=2.0513, L(0)/L=0.6585, S/S_GS=0.90722, n1=+10.3970 | n3(REG-E=+1.4144, ODD=+4.2966)
+       m2N= 30.000 [LOWER]: p0=0.20519, a0*mr=3.9393, L(0)/L=0.8457, S/S_GS=0.96073, n1=+31.0373 | n3(REG-E=+2.3240, ODD=+6.2568)
+       m2N=100.000 [LOWER]: p0=0.07273, a0*mr=7.4697, L(0)/L=0.9423, S/S_GS=0.98646, n1=+102.5157 | n3(REG-E=+3.0957, ODD=+7.5544)
+  [4c] Universal quadratic-radion bounds:
+       a0 * m_r >= 0.6224 (automatic 4D EFT validity a0 >> L whenever m_r << L^-1)
+       S_half >= 0.80383 * S_GS >= 131.46 * (M_P / m_r)^2  (independent of fa and n!)
+       Extremal BPS floor for steep GW potentials: (2/pi)*S_GS = sqrt(3/2)*n*M_P/fa = 1.22474*n*M_P/fa
+  [4d] Non-quadratic 5D-radion potential sensitivity:
+       Bounded plateau (a=0.3): m^2/(2 a^2)(1-e^{-a p})^2  : (m_r^2 N)_min = 5.87310, phi_0,crit = 1.4968
+       Quartic-stiff: 1/2 m^2 p^2 (1 + 0.5 p^2)            : (m_r^2 N)_min = 0.23058, phi_0,crit = 4.3066
+  >>> SECTION 4 PASSED!
+
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 55.6s!

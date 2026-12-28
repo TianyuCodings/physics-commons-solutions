@@ -1,0 +1,69 @@
+========================================================================
+SECTION 1: Finite-T 2D Bounded-Band Avalanche & Hot-Bubble Scaling
+========================================================================
+Bounded-band s(T)/(nu W): T/W=0.01 -> 0.032899 (Sommerfeld 0.032899); T/W=0.05 -> 0.164439; T/W=0.10 -> 0.319581; T/W=5.0 -> 0.692731 (ln2=0.693147)
+Exact 2D ETH bottleneck identity min_{l>=0} Phi(l) verified to 1e-10 across all R0/R_DH regimes.
+Two-regime crossover check (lam=0.05, zeta=xi): Tc/dxi=6.6762, T_cross^av/dxi=3.45984e-03 (T_cross/Tc=5.182e-04), R_crit(T_cross)/xi=43.93, S_grain=21.96 (T-independent!).
+
+Quantitative avalanche vs hot-bubble scales (c_dis=1, zeta_eff=xi, lam=0.10 => Tc/dxi=4.3429):
+  SIT-proximate a:InO (Tc=0.031 K, xi=30 nm, a=3 nm): dxi=7.1380e-03 K, T_cross^av=3.796e-05 K
+    T/Tc=0.9: Rc/xi=1.05, A/a^2= 349.1, log10(L_av/mm)=  71.30, log10(-log10(sig_av/sig_Q))=  75.46, log10(sig_hot[eta=1,2]/sig_Q)~(-0.03, -0.14)
+    T/Tc=0.7: Rc/xi=1.20, A/a^2= 448.8, log10(L_av/mm)=  93.01, log10(-log10(sig_av/sig_Q))=  97.17, log10(sig_hot[eta=1,2]/sig_Q)~(-0.40, -1.60)
+    T/Tc=0.5: Rc/xi=1.41, A/a^2= 628.3, log10(L_av/mm)= 132.07, log10(-log10(sig_av/sig_Q))= 136.23, log10(sig_hot[eta=1,2]/sig_Q)~(-1.55, -6.21)
+    T/Tc=0.2: Rc/xi=2.24, A/a^2=1570.8, log10(L_av/mm)= 336.92, log10(-log10(sig_av/sig_Q))= 341.08, log10(sig_hot[eta=1,2]/sig_Q)~(-9.93, -39.71)
+  Moderate disorder   (Tc=0.031 K, xi=10 nm, a=3.33 nm): dxi=7.1380e-03 K, T_cross^av=3.796e-05 K
+    T/Tc=0.9: Rc/xi=1.05, A/a^2=  31.4, log10(L_av/mm)=   1.84, log10(-log10(sig_av/sig_Q))=   6.48, log10(sig_hot[eta=1,2]/sig_Q)~(-0.03, -0.14)
+    T/Tc=0.7: Rc/xi=1.20, A/a^2=  40.4, log10(L_av/mm)=   3.85, log10(-log10(sig_av/sig_Q))=   8.49, log10(sig_hot[eta=1,2]/sig_Q)~(-0.40, -1.60)
+    T/Tc=0.5: Rc/xi=1.41, A/a^2=  56.5, log10(L_av/mm)=   7.43, log10(-log10(sig_av/sig_Q))=  12.07, log10(sig_hot[eta=1,2]/sig_Q)~(-1.55, -6.21)
+    T/Tc=0.2: Rc/xi=2.24, A/a^2= 141.4, log10(L_av/mm)=  26.05, log10(-log10(sig_av/sig_Q))=  30.69, log10(sig_hot[eta=1,2]/sig_Q)~(-9.93, -39.71)
+  Deep a:InO          (Tc=100 K,   xi=5 nm,  a=1 nm): dxi=2.3026e+01 K, T_cross^av=1.225e-01 K
+    T/Tc=0.9: Rc/xi=1.05, A/a^2=  87.3, log10(L_av/mm)=  13.67, log10(-log10(sig_av/sig_Q))=  18.61, log10(sig_hot[eta=1,2]/sig_Q)~(-0.03, -0.14)
+    T/Tc=0.7: Rc/xi=1.20, A/a^2= 112.2, log10(L_av/mm)=  19.14, log10(-log10(sig_av/sig_Q))=  24.08, log10(sig_hot[eta=1,2]/sig_Q)~(-0.40, -1.60)
+    T/Tc=0.5: Rc/xi=1.41, A/a^2= 157.1, log10(L_av/mm)=  28.96, log10(-log10(sig_av/sig_Q))=  33.90, log10(sig_hot[eta=1,2]/sig_Q)~(-1.55, -6.21)
+    T/Tc=0.2: Rc/xi=2.24, A/a^2= 392.7, log10(L_av/mm)=  80.32, log10(-log10(sig_av/sig_Q))=  85.26, log10(sig_hot[eta=1,2]/sig_Q)~(-9.93, -39.71)
+
+Avalanche-vs-phonon threshold at Ovadia residual floor (1.3e-10 S): sig_Q/sig_ph=2.98e+05, ln(sig_Q/sig_ph)=12.60, 2*ln(ln(sig_Q/sig_ph))=5.07 << pi*(xi/a)^2 (so phonons overwhelm avalanches!).
+
+========================================================================
+SECTION 2: BAA Bethe-Lattice Self-Consistency & Phonon Rounding
+========================================================================
+Critical branching K_c (M/W=0.05): numerical=2.2146 vs AAT=2.1715 (ratio=1.0199)
+Critical branching K_c (M/W=0.02): numerical=4.1438 vs AAT=3.8833 (ratio=1.0671)
+Essential singularity above T_c: ln(W/Gamma_typ) = -0.508 + 5.052 / sqrt(T/Tc - 1) (max residual on u in [1.15, 1.50]: 0.094)
+Critical phonon enhancement right at T = T_c:
+  gamma_ph=1e-10: Gamma_typ(Tc)=6.070e-10, Gamma_typ/gamma_ph=6.07
+  gamma_ph=1e-08: Gamma_typ(Tc)=5.397e-08, Gamma_typ/gamma_ph=5.40
+  gamma_ph=1e-06: Gamma_typ(Tc)=4.534e-06, Gamma_typ/gamma_ph=4.53
+  gamma_ph=1e-04: Gamma_typ(Tc)=3.469e-04, Gamma_typ/gamma_ph=3.47
+
+Phonon-rounded BAA curves (gamma_ph(T) = g0 * (T/Tc)^3):
+  g0=1e-08: T_mid/Tc=1.183 (shift=0.183, pred=0.185), max w=39.99 (u=1.10), max C=+131.6 (p_eff=5.10, Q=0.128, u=1.20), min C=-301.1 (u=1.05, -w_max^2/4=-399.8)
+  g0=1e-06: T_mid/Tc=1.267 (shift=0.267, pred=0.286), max w=18.51 (u=1.20), max C=+40.4 (p_eff=4.20, Q=0.254, u=1.40), min C=-77.6 (u=1.15, -w_max^2/4=-85.6)
+  g0=1e-04: T_mid/Tc=1.264 (shift=0.264, pred=0.501), max w=6.09 (u=1.30), max C=+11.2 (p_eff=3.56, Q=0.587, u=1.80), min C=-10.8 (u=1.05, -w_max^2/4=-9.3)
+
+========================================================================
+SECTION 3: Hopping Convexity Theorems, 2D Miller-Abrahams RRN & Impostors
+========================================================================
+3A. Exact Legendre 2D Mott->ES crossover (5 decades T): p_eff in [0.3987, 0.4989], max C=-0.10221 < 0, max Q=-0.01453 < 0.
+3B. Multi-channel parallel hopping (Mott+ES+Arrhenius, m_max=1): max C=0.0804 <= 1.0, max(p_eff - 1 - m_max/w)=-0.4460 <= 0.
+3C. Exact 2D Miller-Abrahams Random Resistor Networks (N=550, 6 realizations):
+  2D RRN (const      ): w in [1.56, 3.74], p_eff in [0.141, 0.627], max C=-0.583, max Q=-0.2005
+  2D RRN (coulomb_gap): w in [2.00, 9.51], p_eff in [0.362, 0.733], max C=-0.536, max Q=-0.0544
+  2D RRN (hard_gap   ): w in [2.16, 19.51], p_eff in [0.624, 0.860], max C=-0.458, max Q=-0.0072
+3D. Thomson/Rayleigh-Tellegen exact network bound on 16x16 2D Arrhenius grid: max|E_fd - E_Joule|=9.72e-06, max(C - beta^2 Var_w(E))=-4.83e-02 <= 0, max C=+1.246.
+3E. Adversarial series metal+Arrhenius impostor: Q_ser(y)=1/(e^y-1) verified to <0.5%; exact 1->6 decade E_act ratio=1.111110 < 10/9=1.111111; parallel-leakage monotonicity Q_tot <= Q_ser verified for all y >= ln 2 (Q1 <= 1).
+
+========================================================================
+SECTION 4: Ovadia et al. (2015) a:InO Sample S1aHiR Quantitative Audit
+========================================================================
+S1aHiR (B=0.75 T): T0=0.138 K, T*=0.031 K, sigma_0=3.651e-05 S, sigma(0.100 K)=4.941e-06 S, drop(0.100->0.042 K)=3.80e+04 (4.58 decades)
+  T=0.100 K: y_rel= 0.00, w= 2.90, E_act=0.290 K, p_eff=1.90, C=   2.6, Q=0.3100 (Q_ser=inf, ratio=nanx)
+  T=0.080 K: y_rel= 0.82, w= 4.60, E_act=0.368 K, p_eff=2.27, C=   5.8, Q=0.2752 (Q_ser=7.923e-01, ratio=0.3x)
+  T=0.060 K: y_rel= 2.76, w= 9.85, E_act=0.591 K, p_eff=3.14, C=  21.0, Q=0.2171 (Q_ser=6.767e-02, ratio=3.2x)
+  T=0.050 K: y_rel= 5.26, w=19.11, E_act=0.956 K, p_eff=4.26, C=  62.4, Q=0.1707 (Q_ser=5.206e-03, ratio=32.8x)
+  T=0.042 K: y_rel=10.55, w=47.90, E_act=2.012 K, p_eff=6.64, C= 270.0, Q=0.1177 (Q_ser=2.631e-05, ratio=4471.7x)
+S1aHiR + 2D Mott floor (1e-10 S at 40 mK): max p_eff=4.46 (T=0.0471 K), max C=+91.3 (T=0.0459 K), min C=-515.9 (T=0.0412 K), p_eff(28 mK)=0.333.
+
+========================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 46.77 s.
+========================================================================

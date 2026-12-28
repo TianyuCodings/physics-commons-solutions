@@ -1,0 +1,137 @@
+==============================================================================
+PC-001747 COMPLETE VERIFICATION SUITE (VECTORIZED BANDED + FULL UPGRADES)
+==============================================================================
+
+[1] EXACT FULL-MOMENTUM BALANCE IDENTITY & PONDEROMOTIVE FORCE
+  Model C @ 2.5 Rs: |dlnB/dr|=1.1349/Rs, dln(up)/dr=0.6488/Rs, ratio=0.5717
+  Forces @ 2.5 Rs: g=43.87, a_E(O5+)=8.50, a_pond(O5+)=9.84 m/s^2 (divB_B98=3.2e-11, pond_id_err=0.0e+00, wkb_ode_err=8.5e-16)
+  #10562 (dropped dP_par/dr):          T_perp(RT=inf)=73.79, RT=5 -> 92.24 MK, RT=1 -> INF
+  EXACT full dP_par/dr (no a_pond):    T_perp(RT=inf)=73.79, RT=5 -> 66.22 MK, RT=1 -> 46.95 MK
+  EXACT full dP_par/dr (+ a_pond):     T_perp(RT=inf)=62.10, RT=5 -> 55.73 MK, RT=1 -> 39.51 MK
+
+[2] WARM-PLASMA LINEAR CYCLOTRON DAMPING VERIFICATION VS FULL VLASOV DISPERSION
+  Trace O5+ (abun=1e-6, k_bar=0.45, RT=5, du=0.15 vA): Vlasov root=8.326255e-06, formula=8.329587e-06, ratio=0.99960
+
+[3] 3D AXISYMMETRIC LOS RADIATIVE-TRANSFER BENCHMARK (Cranmer+08 §4.4, z=3.09 Rs)
+  Model CCC (C08 opt: u=508, w=541, RT=20): V1e=677.9 km/s, R=1.032, cf1032=99.3%, cf1037=51.2%, ng=0.0256
+  Model RRR (C08 opt: u=521, w=440, RT=6): V1e=635.7 km/s, R=0.800, cf1032=96.9%, cf1037=38.8%, ng=0.0652
+  Model RRR iso (Raouafi+06: u=600, w=215): V1e=582.2 km/s, R=1.113, cf1032=99.3%, cf1037=55.2%, ng=0.0675
+  Model CCC iso (Rev#2 47MK: u=204, w=221): V1e=209.2 km/s, R=1.548, cf1032=20.7%, cf1037=16.0%, ng=0.0071
+
+[4] 1D-r x 2V GYROTROPIC FOKKER-PLANCK PDE VALIDATION
+  [4a Adiabatic CGL] flux_err=5.55e-16, Eflux_err(1.5->3.0 Rs)=0.082%
+  [4b Coulomb Eq.]   u=200.00 km/s (200.00), Tpar=2.0000, Tperp=1.9871 MK (2.0000)
+
+[5] IRREDUCIBLE SAME-HEIGHT OBSERVATIONAL SCATTER FLOOR: OVI_V=25.82, OVI_R=2.52, MgX=5.32, ALL36=33.65
+
+[6] 5-MODEL HEAD-TO-HEAD CONFRONTATION ON ALL 36 UVCS OBSERVABLES (MODEL C & R)
+  [M1a Oblique passive (etaO=3.2)      ] chi2_36=260.8 (OVI_V= 93.2, OVI_R=19.3, MgX=148.3 | 1pt=344.7)
+     O5+@2.5: u=303, Tp=147.9MK, Tpar=31.1MK (RT=4.8), V3.63=630 | MgX(1.35,2.0)=(44,269), (T/A)_O/M=1.59 | He2+@2.5: u=244, Tp=25.0MK, kh=0.850
+  [M1b Oblique ACTIVE (etaO=3.2,sc=.92)] chi2_36=260.4 (OVI_V= 93.0, OVI_R=19.6, MgX=147.8 | 1pt=345.0)
+     O5+@2.5: u=303, Tp=147.8MK, Tpar=31.0MK (RT=4.8), V3.63=629 | MgX(1.35,2.0)=(44,266), (T/A)_O/M=1.63 | He2+@2.5: u=201, Tp=19.5MK, kh=0.615, A2Rs=(0.99,0.94,0.370)
+  [M1c Oblique ACTIVE (etaO=4.0,sc=.92)] chi2_36=258.3 (OVI_V= 89.2, OVI_R=23.5, MgX=145.6 | 1pt=354.4)
+     O5+@2.5: u=303, Tp=145.6MK, Tpar=29.8MK (RT=4.9), V3.63=615 | MgX(1.35,2.0)=(43,250), (T/A)_O/M=1.88 | He2+@2.5: u=166, Tp=15.3MK, kh=0.590, A2Rs=(0.99,0.94,0.350)
+  [M2  Hybrid ACTIVE (fP=0.30,sc=.92)  ] chi2_36=262.8 (OVI_V= 95.7, OVI_R=17.2, MgX=149.9 | 1pt=344.6)
+     O5+@2.5: u=305, Tp=148.4MK, Tpar=32.0MK (RT=4.6), V3.63=639 | MgX(1.35,2.0)=(44,276), (T/A)_O/M=1.49 | He2+@2.5: u=235, Tp=23.6MK, kh=0.641, A2Rs=(0.99,0.94,0.404)
+  [M3a PurePar passive (etaP=1.5)      ] chi2_36=274.1 (OVI_V=102.9, OVI_R=12.4, MgX=158.8 | 1pt=345.1)
+     O5+@2.5: u=307, Tp=150.0MK, Tpar=34.8MK (RT=4.3), V3.63=656 | MgX(1.35,2.0)=(44,306), (T/A)_O/M=1.18 | He2+@2.5: u=337, Tp=28.3MK, kh=0.850
+  [M3b PurePar ACTIVE (etaP=1.5,sc=.92)] chi2_36=273.2 (OVI_V=103.0, OVI_R=12.6, MgX=157.6 | 1pt=340.4)
+     O5+@2.5: u=309, Tp=150.5MK, Tpar=34.8MK (RT=4.3), V3.63=660 | MgX(1.35,2.0)=(44,303), (T/A)_O/M=1.22 | He2+@2.5: u=308, Tp=32.5MK, kh=0.713, A2Rs=(0.97,0.97,0.910)
+  [Optimality bracket M1b] chi2(0.85 P)=275.2 > chi2(P_opt)=260.4 < chi2(1.15 P)=280.1
+  [M1b O5+ PDE Audit] Central-grad force res @ 2.0..3.5 Rs: [3.31, 3.68, 3.38, 3.14]% | Discrete unclipped matrix res: [3.07e-09, 1.11e-09, 4.47e-09, 8.06e-09]% | face_flux_err=2.29e-06, neg=8.49e-04
+  [PDE Origin Audit] no-cross-QL neg=1.15e-55 (exact M-matrix!) | NE-SW split neg=1.47e-04 (5.8x lower, du=0.34%, dTp=0.14%) | Nr=96 central-grad res=[2.93, 2.14, 2.06, 1.82]%
+  [Grid Convergence 60x56x42 vs 48x44x32 @ 2.5 Rs]: du=0.40%, dTperp=0.29%
+  [M1b ACTIVE high-imb (sc=0.96)       ] chi2_36=260.1 (OVI_V= 92.9, OVI_R=19.6, MgX=147.6 | 1pt=347.2)
+     O5+@2.5: u=303, Tp=147.5MK, Tpar=30.9MK (RT=4.8), V3.63=628 | MgX(1.35,2.0)=(44,264), (T/A)_O/M=1.65 | He2+@2.5: u=185, Tp=17.5MK, kh=0.585, A2Rs=(0.99,0.91,0.230)
+  [M1b ACTIVE high-imb (sc=0.985)      ] chi2_36=259.6 (OVI_V= 92.9, OVI_R=19.6, MgX=147.1 | 1pt=351.9)
+     O5+@2.5: u=302, Tp=146.9MK, Tpar=30.8MK (RT=4.8), V3.63=626 | MgX(1.35,2.0)=(44,261), (T/A)_O/M=1.69 | He2+@2.5: u=156, Tp=13.9MK, kh=0.560, A2Rs=(0.98,0.86,0.082)
+  [LawC Oblique (Op*v^2, etaO=3.2)     ] chi2_36=261.9 (OVI_V= 81.6, OVI_R=54.8, MgX=125.5 | 1pt=414.7)
+     O5+@2.5: u=315, Tp=121.4MK, Tpar=32.7MK (RT=3.7), V3.63=508 | MgX(1.35,2.0)=(49,298), (T/A)_O/M=1.50 | He2+@2.5: u=253, Tp=20.7MK, kh=0.850
+  [LawC PurePar (Op*v^2, etaP=1.5)     ] chi2_36=267.7 (OVI_V= 80.2, OVI_R=43.4, MgX=144.1 | 1pt=401.2)
+     O5+@2.5: u=321, Tp=123.7MK, Tpar=36.7MK (RT=3.4), V3.63=519 | MgX(1.35,2.0)=(51,345), (T/A)_O/M=1.13 | He2+@2.5: u=341, Tp=21.9MK, kh=0.850
+  [M1b-R Oblique ACTIVE (etaO=3.2)     ] chi2_36=244.8 (OVI_V=139.7, OVI_R=17.4, MgX= 87.7 | 1pt=353.9)
+     O5+@2.5: u=304, Tp=147.5MK, Tpar=31.5MK (RT=4.7), V3.63=723 | MgX(1.35,2.0)=(55,247), (T/A)_O/M=1.92 | He2+@2.5: u=200, Tp=19.2MK, kh=0.565, A2Rs=(0.99,0.94,0.328)
+  [M1c-R Oblique ACTIVE (etaO=4.0)     ] chi2_36=244.3 (OVI_V=137.9, OVI_R=19.4, MgX= 87.1 | 1pt=359.7)
+     O5+@2.5: u=303, Tp=146.3MK, Tpar=30.4MK (RT=4.8), V3.63=716 | MgX(1.35,2.0)=(55,230), (T/A)_O/M=2.27 | He2+@2.5: u=168, Tp=14.9MK, kh=0.550, A2Rs=(0.99,0.94,0.322)
+  [M2-R  Hybrid ACTIVE  (fP=0.30)      ] chi2_36=246.1 (OVI_V=141.0, OVI_R=16.3, MgX= 88.9 | 1pt=353.4)
+     O5+@2.5: u=305, Tp=147.8MK, Tpar=32.2MK (RT=4.6), V3.63=727 | MgX(1.35,2.0)=(56,258), (T/A)_O/M=1.72 | He2+@2.5: u=231, Tp=22.9MK, kh=0.575, A2Rs=(0.99,0.94,0.336)
+  [M3b-R PurePar ACTIVE (etaP=1.5)     ] chi2_36=252.5 (OVI_V=144.1, OVI_R=13.4, MgX= 95.0 | 1pt=346.7)
+     O5+@2.5: u=309, Tp=149.3MK, Tpar=34.3MK (RT=4.3), V3.63=741 | MgX(1.35,2.0)=(56,288), (T/A)_O/M=1.34 | He2+@2.5: u=300, Tp=31.8MK, kh=0.610, A2Rs=(0.97,0.96,0.901)
+
+  --- Upgrade 1: Self-Consistently Damped Cranmer+2007 Wave-Action Cascade ---
+  [C07-C Damp(Lb=2.5Mm,Et=on) Obl 3.2  ] chi2_36=213.4 (OVI_V= 82.9, OVI_R=22.4, MgX=108.2 | 1pt=358.6)
+     O5+@2.5: u=301, Tp=147.7MK, Tpar=30.7MK (RT=4.8), V3.63=563 | MgX(1.35,2.0)=(52,267), (T/A)_O/M=1.64 | He2+@2.5: u=201, Tp=19.2MK, kh=0.615, A2Rs=(0.99,0.94,0.373)
+  [C07-C Damp(Lb=2.0Mm,Et=on) Obl 3.2  ] chi2_36=194.5 (OVI_V= 79.2, OVI_R=32.0, MgX= 83.3 | 1pt=379.8)
+     O5+@2.5: u=302, Tp=138.0MK, Tpar=30.8MK (RT=4.5), V3.63=506 | MgX(1.35,2.0)=(59,278), (T/A)_O/M=1.60 | He2+@2.5: u=202, Tp=17.8MK, kh=0.615, A2Rs=(0.99,0.94,0.386)
+  [C07-C Damp(Lb=2.0Mm,Et=on) Par 1.5  ] chi2_36=200.9 (OVI_V= 78.9, OVI_R=23.3, MgX= 98.7 | 1pt=369.2)
+     O5+@2.5: u=308, Tp=140.6MK, Tpar=34.6MK (RT=4.1), V3.63=517 | MgX(1.35,2.0)=(60,317), (T/A)_O/M=1.19 | He2+@2.5: u=313, Tp=30.1MK, kh=0.717, A2Rs=(0.97,0.97,0.911)
+  [C07-C Damp(Lb=3.7Mm,Et=off) Obl 3.2 ] chi2_36=207.9 (OVI_V= 98.8, OVI_R=49.4, MgX= 59.8 | 1pt=419.9)
+     O5+@2.5: u=307, Tp=123.0MK, Tpar=31.8MK (RT=3.9), V3.63=459 | MgX(1.35,2.0)=(70,294), (T/A)_O/M=1.55 | He2+@2.5: u=203, Tp=15.8MK, kh=0.615, A2Rs=(0.99,0.94,0.416)
+  [C07-R Damp(Lb=5.0Mm,Et=off) Obl 3.2 ] chi2_36=152.8 (OVI_V= 74.3, OVI_R=32.7, MgX= 45.7 | 1pt=385.0)
+     O5+@2.5: u=307, Tp=131.4MK, Tpar=31.9MK (RT=4.1), V3.63=592 | MgX(1.35,2.0)=(70,265), (T/A)_O/M=1.84 | He2+@2.5: u=201, Tp=16.9MK, kh=0.565, A2Rs=(0.99,0.94,0.334)
+  [C07-R Damp(Lb=5.0Mm,Et=off) Obl 4.0 ] chi2_36=152.6 (OVI_V= 74.0, OVI_R=36.1, MgX= 42.5 | 1pt=388.1)
+     O5+@2.5: u=307, Tp=130.8MK, Tpar=31.0MK (RT=4.2), V3.63=595 | MgX(1.35,2.0)=(70,248), (T/A)_O/M=2.17 | He2+@2.5: u=167, Tp=13.1MK, kh=0.550, A2Rs=(0.99,0.94,0.326)
+  [C07-R Damp(Lb=5.0Mm,Et=off) Par 1.5 ] chi2_36=164.4 (OVI_V= 76.9, OVI_R=26.9, MgX= 60.5 | 1pt=391.1)
+     O5+@2.5: u=309, Tp=131.3MK, Tpar=34.4MK (RT=3.8), V3.63=587 | MgX(1.35,2.0)=(72,307), (T/A)_O/M=1.30 | He2+@2.5: u=304, Tp=27.7MK, kh=0.610, A2Rs=(0.97,0.96,0.902)
+    Wave-action [C07-C(2.5Mm,Et)  ]: v_rms(1.35,2.5,3.63)=(45.9,116.0,107.4) km/s, S_A(3.63)/S_A(2.5)=0.52
+    Wave-action [C07-C(2.0Mm,Et)  ]: v_rms(1.35,2.5,3.63)=(54.3,116.0,98.4) km/s, S_A(3.63)/S_A(2.5)=0.44
+    Wave-action [C07-C(3.7Mm,noE) ]: v_rms(1.35,2.5,3.63)=(66.3,116.0,104.3) km/s, S_A(3.63)/S_A(2.5)=0.49
+    Wave-action [C07-R(5.0Mm,noE) ]: v_rms(1.35,2.5,3.63)=(59.8,116.0,121.5) km/s, S_A(3.63)/S_A(2.5)=0.64
+
+  --- Model 4: Stochastic Heating ---
+  [M4a Kolm a=1/3, Lb=30Mm (#10562)    ] chi2_36=7462.3 (OVI_V=4438.8, OVI_R=2836.0, MgX=187.4) | u25= -8, Tp25=  2.9MK, RT=0.6, V3.63=150
+  [M4b-nom Chandran10 Boldyrev a=1/4, 5Mm] chi2_36=4186.7 (OVI_V=2693.2, OVI_R=1333.3, MgX=160.3) | u25= 60, Tp25= 36.9MK, RT=5.1, V3.63=338
+  [M4c-5 Johnston+25 HB (a=1/4, 5Mm)   ] chi2_36=1954.9 (OVI_V=1386.9, OVI_R= 424.7, MgX=143.3) | u25=129, Tp25= 74.1MK, RT=5.7, V3.63=503
+  [M4b-fit Chandran10 fitted amp=1.97  ] chi2_36= 317.3 (OVI_V= 195.3, OVI_R=  16.1, MgX=105.9) | u25=251, Tp25=155.8MK, RT=5.5, V3.63=717
+
+  --- Model 5: Isotropic Heating (Reviewer #2 & Raouafi+06 Test) ---
+  [M5 Isotropic Model C (D=5.92e+07)]     chi2_36=369.5 (OVI_V=104.1, OVI_R= 95.8, MgX=169.6) | u25=345, Tp=231.5, Tpar=153.3MK (RT=1.51)
+  [M5 Isotropic Model R (D=5.02e+07)]     chi2_36=277.4 (OVI_V= 87.5, OVI_R= 85.7, MgX=104.1) | u25=333, Tp=196.6, Tpar=137.1MK (RT=1.43)
+
+  O VI Height-by-Height Profile Comparison (Obs vs M1b vs C07-C20 vs M4b-fit vs M5-C):
+    z/Rs | Obs_V1e | M1b_V1e (1pt) | C07_V1e | M4b_V1e | M5C_V1e | Obs_R | M1b_R | C07_R | M4b_R | M5C_R
+    2.07 |   363.0 |   385.0 (325.4) |   396.7 |   341.9 |   410.7 | 2.090 | 1.626 | 1.553 | 1.911 | 1.856
+    2.17 |   417.0 |   431.1 (352.1) |   434.7 |   390.7 |   446.4 | 1.485 | 1.402 | 1.349 | 1.667 | 1.787
+    2.56 |   505.0 |   535.4 (413.6) |   502.7 |   530.0 |   544.9 | 1.170 | 0.938 | 0.913 | 1.111 | 1.661
+    2.57 |   500.0 |   537.0 (414.6) |   503.3 |   532.6 |   546.8 | 1.150 | 0.932 | 0.907 | 1.103 | 1.660
+    3.00 |   475.0 |   584.0 (441.9) |   510.9 |   620.1 |   615.6 | 1.160 | 0.858 | 0.791 | 0.935 | 1.620
+    3.08 |   686.0 |   590.7 (444.6) |   510.6 |   633.3 |   626.1 | 1.230 | 0.868 | 0.786 | 0.930 | 1.616
+    3.63 |   451.0 |   629.1 (451.3) |   505.5 |   717.5 |   686.3 | 1.490 | 1.015 | 0.791 | 0.994 | 1.590
+
+[7] SENSITIVITY MATRIX, FULL DIRECT NON-MAXWELLIAN VDF, Mg X BUDGET & WAVE TRANSPORT
+  Sens [frozen n_i/n_e]: chi2_36=265.6 (OVI_V=95.1, OVI_R=20.6)
+  Sens [radial B, d=0]:  chi2_36=274.5 (OVI_V=111.1, OVI_R=24.0)
+
+  Direct Non-Maxwellian 2D VDF Full (Coll+Res+CII) LOS Projection & VDF Moments (M1b O5+):
+    z=2.08 Rs: biMax_ana=(390.1, R=1.602) vs biMax_dir=(390.6, R=1.602) [chk +0.13%, -0.00%] | w_disk+/-20% R=[1.596,1.608]
+       non-Max 2D VDF: V_full=368.3 (-5.70%), V_coll=358.7 (-1.63%), V_res=372.8 (-7.81%), R=1.652 (+3.12%)
+       VDF shape: skew_par=+1.06, P(|vp|<50)/Gau=0.66, <vt^4>/<vt^2>^2=1.743 (Maxw=2.0)
+    z=2.56 Rs: biMax_ana=(535.4, R=0.938) vs biMax_dir=(535.9, R=0.937) [chk +0.08%, -0.03%] | w_disk+/-20% R=[0.933,0.944]
+       non-Max 2D VDF: V_full=526.8 (-1.70%), V_coll=498.6 (-2.50%), V_res=633.9 (+10.75%), R=0.696 (-25.73%)
+       VDF shape: skew_par=+0.77, P(|vp|<50)/Gau=0.03, <vt^4>/<vt^2>^2=1.699 (Maxw=2.0)
+    z=3.08 Rs: biMax_ana=(590.7, R=0.868) vs biMax_dir=(590.9, R=0.867) [chk +0.02%, -0.04%] | w_disk+/-20% R=[0.865,0.871]
+       non-Max 2D VDF: V_full=577.4 (-2.28%), V_coll=576.7 (-2.18%), V_res=649.3 (+8.58%), R=0.722 (-16.81%)
+       VDF shape: skew_par=+0.67, P(|vp|<50)/Gau=0.03, <vt^4>/<vt^2>^2=1.679 (Maxw=2.0)
+
+  Sens [a_pond OFF]: uO(2.5)=298.1 (vs 303.3), Tp(2.5)=154.1 MK (vs 147.8), OVI_V=92.6, OVI_R=13.9
+
+  Low-Corona Mg X (1.35-1.50 Rs) Heating vs Nonthermal Wave & Co-Resonant O6+ / Proton Budget:
+    Model C (WKB)          r=1.35: tau_T= 6.5s (NL 8.8-9.6s), vw=35.0, v_nt_req=85.9-96.8 km/s | T_Mg=10.0-12.9MK, Q/m=3.49e+08-4.23e+08 | O6++Mg9+=418-507% eps30 [69.6-84.5% eps5], dTp=6.06-7.36MK
+    Model C (WKB)          r=1.50: tau_T=25.0s (NL 31.2-38.8s), vw=45.6, v_nt_req=85.0-114.7 km/s | T_Mg=8.7-17.4MK, Q/m=8.26e+07-1.43e+08 | O6++Mg9+=55-96% eps30 [9.2-15.9% eps5], dTp=0.87-1.50MK
+    Model C (C07 Lb=2.0Mm) r=1.35: tau_T= 6.5s (NL 8.1-8.9s), vw=54.3, v_nt_req=85.9-96.8 km/s | T_Mg=7.5-10.4MK, Q/m=2.72e+08-3.60e+08 | O6++Mg9+=87-116% eps30 [14.5-19.3% eps5], dTp=4.72-6.26MK
+    Model C (C07 Lb=2.0Mm) r=1.50: tau_T=25.0s (NL 28.4-35.8s), vw=66.0, v_nt_req=85.0-114.7 km/s | T_Mg=5.4-14.1MK, Q/m=5.06e+07-1.23e+08 | O6++Mg9+=11-27% eps30 [1.9-4.5% eps5], dTp=0.53-1.30MK
+    Model R (WKB)          r=1.35: tau_T=12.0s (NL 15.9-17.4s), vw=42.1, v_nt_req=85.9-96.8 km/s | T_Mg=9.2-12.1MK, Q/m=1.76e+08-2.19e+08 | O6++Mg9+=117-145% eps30 [19.5-24.2% eps5], dTp=1.00-1.25MK
+    Model R (WKB)          r=1.50: tau_T=36.1s (NL 44.0-54.8s), vw=51.4, v_nt_req=85.0-114.7 km/s | T_Mg=7.9-16.5MK, Q/m=5.21e+07-9.57e+07 | O6++Mg9+=23-43% eps30 [3.9-7.1% eps5], dTp=0.23-0.41MK
+
+  Volumetric Power Absorption Budget at r = 2.50 Rs (% of eps_turb):
+    M1c Oblique etaO=4.0  : O5+=0.31%, Mg9+=0.34%, O6+=3.00%, He2+=44.1% | Sum(30Mm)=47.8% [5Mm: 8.0%]
+    M1b Oblique etaO=3.2  : O5+=0.33%, Mg9+=0.37%, O6+=3.24%, He2+=53.2% | Sum(30Mm)=57.2% [5Mm: 9.5%]
+    M2 Hybrid fP=0.30     : O5+=0.34%, Mg9+=0.39%, O6+=3.43%, He2+=62.8% | Sum(30Mm)=67.0% [5Mm:11.2%]
+    M3b PurePar etaP=1.5  : O5+=0.36%, Mg9+=0.44%, O6+=3.90%, He2+=82.3% | Sum(30Mm)=87.0% [5Mm:14.5%]
+    C07-C20 Damp Obl 3.2  : O5+=0.28%, Mg9+=0.32%, O6+=2.78%, He2+=44.4% | Sum(30Mm)=47.8% [5Mm: 8.0%]
+    C07-C20 Damp Par 1.5  : O5+=0.31%, Mg9+=0.37%, O6+=3.30%, He2+=67.6% | Sum(30Mm)=71.6% [5Mm:11.9%]
+  Basal O-PCW (f_sun=177.6 Hz -> O5+ @2.5Rs): Fe9+=501.4, O5+=147.2, O6+=1.5
+  Basal P-PCW (f_sun=181.6 Hz -> O5+ @2.5Rs): Fe9+=944.9, O5+=244.5, O6+=10.5
+  Yerger+26 parallel PCW sweep (f_sun=722.7 Hz): 1.8Rs->k=0.70, 2.0Rs->k=1.25, 2.5Rs->k=6.58, 3.0Rs->k=13.19
+
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 62.0 s!

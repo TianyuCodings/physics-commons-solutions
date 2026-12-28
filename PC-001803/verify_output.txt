@@ -1,0 +1,123 @@
+==============================================================================
+PART A: MODEL-INDEPENDENT CMB-21cm THERMODYNAMIC CLOSURE & ACT DR6 mDM BOUNDS
+==============================================================================
+[A1] Theorem 1 identity check (1000 random states): RJ rel err = 8.66e-16, exact beyond-RJ rel err = 7.46e-16
+     K_21: Planck15=9451.27, Planck18=9406.04, ACT_DR6=9310.32
+     |(1+z)dTk/dz|(z=17.2, A=0.50 K) = 13.13 K
+     Delta T_k^rad (A=0.50 K) at z=17.2, 16.0, 15.0: +1.304, +2.029, +2.410 K
+     Delta T_k^rad (A=0.30 K) at z=17.2, 16.0, 15.0: +0.782, +1.217, +1.446 K
+
+[A2] LCDM baseline (Planck18): Tb(20)=9.270 K, Tb(17.2)=7.003 K (T21=-209.9 mK), Tb(15)=5.435 K
+     Theorem 2 [A050_z172_noCMB]: Tb_max=3.027 K, eta>=1.420, f/m>=0.02128%/MeV, m_max(100%)=4.70 GeV, m_max(0.4%)=18.80 MeV
+     Theorem 2 [A050_z172_CMB  ]: Tb_max=3.027 K, eta>=1.886, f/m>=0.02826%/MeV, m_max(100%)=3.54 GeV, m_max(0.4%)=14.15 MeV
+     Theorem 2 [A050_z160_noCMB]: Tb_max=2.739 K, eta>=1.336, f/m>=0.02002%/MeV, m_max(100%)=4.99 GeV, m_max(0.4%)=19.98 MeV
+     Theorem 2 [A050_z160_CMB  ]: Tb_max=2.739 K, eta>=2.137, f/m>=0.03202%/MeV, m_max(100%)=3.12 GeV, m_max(0.4%)=12.49 MeV
+     Theorem 2 [A030_z172_CMB  ]: Tb_max=5.036 K, eta>=0.591, f/m>=0.00885%/MeV, m_max(100%)=11.30 GeV, m_max(0.4%)=45.21 MeV
+     Theorem 2 [A030_z160_CMB  ]: Tb_max=4.563 K, eta>=0.659, f/m>=0.00987%/MeV, m_max(100%)=10.13 GeV, m_max(0.4%)=40.53 MeV
+     Beyond-RJ Tb_max check (A=0.50 K, z=17.2): RJ=3.0273 K vs Planck=3.0431 K (+0.521%)
+     Beyond-RJ Tb_max check (A=0.50 K, z=16.0): RJ=2.7395 K vs Planck=2.7553 K (+0.576%)
+
+[A3] Validation against Kovetz et al. (2018) Fig. 4 (Planck15, m=10 MeV, no CMB-21cm):
+     f=1.000%, eps=1.5e-05: ODE T21=-766.3 mK (Kovetz Fig. 4 ~ -770 mK)
+     f=1.000%, eps=1.0e-04: ODE T21=-490.3 mK (Kovetz Fig. 4 ~ -490 mK)
+     f=0.400%, eps=2.3e-05: ODE T21=-501.9 mK (Kovetz Fig. 4 ~ -490 mK)
+     f=0.115%, eps=3.2e-05: ODE T21=-305.0 mK (Kovetz Fig. 4 ~ -304 mK)
+
+[A4] Coupled-ODE mDM lower-fraction slopes f_min/m_chi and mass ceilings m_max:
+     NoCMB_300_z172_m10        : f_min/m = 0.01050%/MeV (eps_opt=3.78e-05) -> m_max(0.4%)=38.10 MeV, m_max(0.2%)=19.05 MeV
+     NoCMB_500_z172_m10        : f_min/m = 0.03929%/MeV (eps_opt=2.29e-05) -> m_max(0.4%)=10.18 MeV, m_max(0.2%)= 5.09 MeV
+     CMB300_z172_m3            : f_min/m = 0.01672%/MeV (eps_opt=2.06e-05) -> m_max(0.4%)=23.93 MeV, m_max(0.2%)=11.96 MeV
+     CMB300_z172_m10           : f_min/m = 0.01675%/MeV (eps_opt=3.47e-05) -> m_max(0.4%)=23.88 MeV, m_max(0.2%)=11.94 MeV
+     CMB300_z172_m20           : f_min/m = 0.01702%/MeV (eps_opt=4.55e-05) -> m_max(0.4%)=23.50 MeV, m_max(0.2%)=11.75 MeV
+     CMB300_z160_m10           : f_min/m = 0.01955%/MeV (eps_opt=3.49e-05) -> m_max(0.4%)=20.46 MeV, m_max(0.2%)=10.23 MeV
+     CMB300_z160_ann_m10       : f_min/m = 0.01970%/MeV (eps_opt=3.41e-05) -> m_max(0.4%)=20.30 MeV, m_max(0.2%)=10.15 MeV
+     CMB300_minDur_z172_m10    : f_min/m = 0.01580%/MeV (eps_opt=3.48e-05) -> m_max(0.4%)=25.32 MeV, m_max(0.2%)=12.66 MeV
+     CMB300_minDur_z160_m10    : f_min/m = 0.01871%/MeV (eps_opt=3.42e-05) -> m_max(0.4%)=21.37 MeV, m_max(0.2%)=10.69 MeV
+     CMB500_z172_m3            : f_min/m = 0.07708%/MeV (eps_opt=1.38e-05) -> m_max(0.4%)= 5.19 MeV, m_max(0.2%)= 2.59 MeV
+     CMB500_z172_m10           : f_min/m = 0.07760%/MeV (eps_opt=2.38e-05) -> m_max(0.4%)= 5.15 MeV, m_max(0.2%)= 2.58 MeV
+     CMB500_z172_ann_m10       : f_min/m = 0.07983%/MeV (eps_opt=2.17e-05) -> m_max(0.4%)= 5.01 MeV, m_max(0.2%)= 2.51 MeV
+     CMB500_z160_m10           : f_min/m = 0.08998%/MeV (eps_opt=3.21e-05) -> m_max(0.4%)= 4.45 MeV, m_max(0.2%)= 2.22 MeV
+     CMB530_z172_m10           : f_min/m = 0.09191%/MeV (eps_opt=2.47e-05) -> m_max(0.4%)= 4.35 MeV, m_max(0.2%)= 2.18 MeV
+     CMB500_z172_ACTcosmo_m10  : f_min/m = 0.07619%/MeV (eps_opt=2.35e-05) -> m_max(0.4%)= 5.25 MeV, m_max(0.2%)= 2.62 MeV
+     CMB300_z160_ACTcosmo_m10  : f_min/m = 0.01893%/MeV (eps_opt=3.51e-05) -> m_max(0.4%)=21.14 MeV, m_max(0.2%)=10.57 MeV
+
+[A5] Direct test of Chu & Pradler (2024) benchmark (f_chi = 0.2%, eps = 1e-4, Planck18):
+     m= 6.0 MeV: noCMB(17.2)=-348.8 mK | CMB300(17.2)=-325.5 | CMB300+ann(17.2)=-303.6 | CMB300+ann(16.0)=-301.0 mK
+     m= 7.0 MeV: noCMB(17.2)=-337.6 mK | CMB300(17.2)=-313.0 | CMB300+ann(17.2)=-298.6 | CMB300+ann(16.0)=-295.1 mK
+     m= 8.0 MeV: noCMB(17.2)=-328.6 mK | CMB300(17.2)=-302.8 | CMB300+ann(17.2)=-292.9 | CMB300+ann(16.0)=-288.6 mK
+     m= 9.0 MeV: noCMB(17.2)=-321.2 mK | CMB300(17.2)=-294.4 | CMB300+ann(17.2)=-287.2 | CMB300+ann(16.0)=-282.3 mK
+     m=10.0 MeV: noCMB(17.2)=-314.8 mK | CMB300(17.2)=-287.2 | CMB300+ann(17.2)=-281.9 | CMB300+ann(16.0)=-276.3 mK
+     Strong-coupling V0 check (eps=1e-4): T21(V0=0)=-287.20 mK vs T21(V0=29 km/s)=-287.20 mK (diff=0.0000 mK)
+     SENSEI boundary (f=0.4%, eps=8e-5, m= 4.0 MeV, z=17.2): T21 = -327.2 mK
+     SENSEI boundary (f=0.4%, eps=8e-5, m= 5.0 MeV, z=17.2): T21 = -347.1 mK
+     SENSEI boundary (f=0.4%, eps=8e-5, m=18.0 MeV, z=16.0): T21 = -299.6 mK
+     SENSEI boundary (f=0.4%, eps=8e-5, m=20.0 MeV, z=16.0): T21 = -290.9 mK
+     SENSEI boundary exact root (f=0.4%, eps=8e-5, A=0.30 K, z=16.0, +ann): m_max = 17.92 MeV
+
+[A6] 2025 ACT DR6 Neff bounds (direct-EM Creque-Sarbinowski update & Chu & Pradler 2024 Table III closure):
+     Reproduce Creque-Sarbinowski (2019) (Planck18 free-Yp Neff>2.43): m_chi > 8.62 MeV
+     P-ACT            (2.73+/-0.14, 95% lo=2.456): Dirac m>8.84 MeV, Complex scalar m>5.86 MeV
+     P-ACT-LB         (2.86+/-0.13, 95% lo=2.605): Dirac m>10.19 MeV, Complex scalar m>7.44 MeV
+     P-ACT-LB+He      (2.86+/-0.14, 95% lo=2.586): Dirac m>10.00 MeV, Complex scalar m>7.22 MeV
+     P-ACT-LB_freeYp  (3.14+/-0.25, 95% lo=2.650): Dirac m>10.65 MeV, Complex scalar m>7.96 MeV
+     P-ACT-LB+D+He    (2.89+/-0.11, 95% lo=2.674): Dirac m>10.92 MeV, Complex scalar m>8.26 MeV
+     Chu & Pradler (2024) Table III neutrino-supplemented thermal mDM vs ACT DR6:
+       m=10 MeV (Neff=3.119): P-ACT +2.78s | P-ACT-LB +1.99s | P-ACT-LB+He +1.85s | P-ACT-LB+D+He +2.08s (1s CL=98.13%)
+       m= 9 MeV (Neff=3.171): P-ACT +3.15s | P-ACT-LB +2.39s | P-ACT-LB+He +2.22s | P-ACT-LB+D+He +2.55s (1s CL=99.47%)
+       m= 8 MeV (Neff=3.193): P-ACT +3.31s | P-ACT-LB +2.56s | P-ACT-LB+He +2.38s | P-ACT-LB+D+He +2.75s (1s CL=99.71%)
+       m= 7 MeV (Neff=3.268): P-ACT +3.84s | P-ACT-LB +3.14s | P-ACT-LB+He +2.91s | P-ACT-LB+D+He +3.44s (1s CL=99.97%)
+       m= 6 MeV (Neff=3.352): P-ACT +4.44s | P-ACT-LB +3.78s | P-ACT-LB+He +3.51s | P-ACT-LB+D+He +4.20s (1s CL=100.00%)
+
+==============================================================================
+PART B: MULTI-CONFIGURATION EDGES SYSTEMATICS & SARAS 3 SUBSPACE IDENTIFIABILITY
+==============================================================================
+[B1] Figure 1 (N=123, 51.184-98.840 MHz): Tres1=86.68 mK, Tres2=24.64 mK, adj-noise=17.99 mK, lag-1=+0.430
+
+[B2] Figure 2 (H1-H6) Cross-Instrument Residual Coherence:
+     Full band (N=94, free tau):    Bartlett chi2=86.92 (p=3.71e-12), Low1-Low2 r=+0.5064 (Pearson p=1.91e-07, surr 1s p=6.00e-05, s2=+0.507, s3=+0.536)
+     Full band (N=94, fixed tau=7): Bartlett chi2=99.59 (p=1.56e-14), Low1-Low2 r=+0.5139 (surr 1s p=8.00e-05)
+     Full band (N=94, asym FG):     Bartlett chi2=69.07 (p=6.54e-09), Low1-Low2 r=+0.4356 (p=1.14e-05)
+     Full band (N=94, FG+quad):     Bartlett chi2=71.82 (p=2.11e-09), Low1-Low2 r=+0.4645 (p=2.40e-06)
+     FM slice (87-98.8 MHz, N=30):  Low1-Low2 r=+0.6234 (p=2.33e-04)
+     Clean-only refit (N=64, sym):  Bartlett chi2=40.62 (p=3.65e-04), Low1-Low2 r=+0.3722 (surr 1s p=5.64e-03)
+     Clean-only refit (N=64, asym): Bartlett chi2=24.75 (p=5.34e-02), Low1-Low2 r=+0.0990 (p=4.36e-01)
+     Clean-only refit (N=64, quad): Bartlett chi2=20.79 (p=1.44e-01), Low1-Low2 r=+0.1519 (p=2.31e-01)
+     Top cross-delay mode: tau=52.8 ns (P=18.95 MHz), frac=41.6%, cos(dphi)=+0.946
+     Top cross-delay mode: tau=79.2 ns (P=12.63 MHz), frac=14.5%, cos(dphi)=+0.988
+
+[B3] Bowman et al. (2018) Extended Data Tables 1 & 2 Quantitative Closure:
+     Table 1 (H1-H6, P6 fixed tau=7): Abar=0.5192+/-0.0070 K, chi2=20.49/5 dof (p=1.012e-03)
+     Table 2 (6-hr bins): Const A=0.5245+/-0.0172 K (chi2=6.15/3, p=1.044e-01) | Prop A=k*T chi2=105.85 (dchi2=99.70, p=8.57e-23; MC min=92.65) | Slope=+0.0101+/-0.0246 K/1000K
+     Table 2 (4-hr bins): Const A=0.5251+/-0.0175 K (chi2=16.22/5, p=6.231e-03) | Prop A=k*T chi2=126.97 (dchi2=110.75, p=1.04e-25; MC min=112.72) | Slope=-0.0059+/-0.0257 K/1000K
+       4-hr Hemisphere GHA(0-8)=0.4464+/-0.0269 vs GHA(12-20)=0.5825+/-0.0230 K: diff=+0.1361+/-0.0354 K (3.84s, p=1.216e-04; rounding MC [3.49s, 4.23s])
+       4-hr 1st harmonic: A=0.533+0.104*cos(2pi(GHA-17.11h)/24), chi2=2.32/3 dof, dchi2=13.91 (p=9.546e-04)
+
+[B4] EDGES vs SARAS 3 Foreground-Orthogonal Subspace Projection Theorem:
+     [EDGES 51.2-98.8 MHz, 5-term physical]
+       FG(0.53)       : proj_RMS=83.01 mK, eta_perp=0.2697 (73.03% absorbed), cos_FG=+1.0000
+       FG(0.50)       : proj_RMS=76.56 mK, eta_perp=0.2615 (73.85% absorbed), cos_FG=+0.9987
+       Sin19(12.3)    : proj_RMS=56.23 mK, eta_perp=0.9340 ( 6.60% absorbed), cos_FG=+0.6202
+       Sims20(12.49)  : proj_RMS=57.33 mK, eta_perp=0.8920 (10.80% absorbed), cos_FG=+0.6110
+       StdG(180,w=19) : proj_RMS=16.51 mK, eta_perp=0.1681 (83.19% absorbed), cos_FG=+0.8791
+       StdG(180,w=12) : proj_RMS=32.07 mK, eta_perp=0.4109 (58.91% absorbed), cos_FG=+0.7354
+     [SARAS 3 55.5-84.5 MHz, 6th-order log-log linearized]
+       FG(0.53)       : proj_RMS=21.90 mK, eta_perp=0.0589 (94.11% absorbed), cos_FG=+1.0000
+       FG(0.50)       : proj_RMS=20.51 mK, eta_perp=0.0580 (94.20% absorbed), cos_FG=+0.9934
+       Sin19(12.3)    : proj_RMS=34.20 mK, eta_perp=0.5797 (42.03% absorbed), cos_FG=+0.9518
+       Sims20(12.49)  : proj_RMS=35.81 mK, eta_perp=0.5541 (44.59% absorbed), cos_FG=+0.9343
+       StdG(180,w=19) : proj_RMS= 0.49 mK, eta_perp=0.0041 (99.59% absorbed), cos_FG=-0.7893
+       StdG(180,w=12) : proj_RMS= 3.86 mK, eta_perp=0.0392 (96.08% absorbed), cos_FG=-0.8948
+     [SARAS 3 55.5-84.5 MHz, 6th-order log-log full nonlinear]
+       FG(0.53)       : proj_RMS=24.08 mK, eta_perp=0.0647 (93.53% absorbed), cos_FG=+1.0000
+       FG(0.50)       : proj_RMS=22.64 mK, eta_perp=0.0640 (93.60% absorbed), cos_FG=+0.9945
+       Sin19(12.3)    : proj_RMS=38.48 mK, eta_perp=0.6524 (34.76% absorbed), cos_FG=+0.9599
+       Sims20(12.49)  : proj_RMS=40.41 mK, eta_perp=0.6252 (37.48% absorbed), cos_FG=+0.9456
+       StdG(180,w=19) : proj_RMS= 0.55 mK, eta_perp=0.0046 (99.54% absorbed), cos_FG=-0.8286
+       StdG(180,w=12) : proj_RMS= 4.38 mK, eta_perp=0.0444 (95.56% absorbed), cos_FG=-0.9137
+     SARAS 3 matched-filter (obs zeta=0.12+/-0.43): EDGES FG (0.53 K)                -> E[zeta]=0.702 (rejected at 1.35s, 91.19% 1-sided CL)
+     SARAS 3 matched-filter (obs zeta=0.12+/-0.43): Sky-isotropic Singh19 Sin        -> E[zeta]=1.062 (rejected at 2.19s, 98.57% 1-sided CL)
+     SARAS 3 matched-filter (obs zeta=0.12+/-0.43): Sky-isotropic Sims20 DampedSin   -> E[zeta]=1.064 (rejected at 2.19s, 98.59% 1-sided CL)
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED IN 60.31 s (exit 0)
+==============================================================================

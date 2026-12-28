@@ -1,0 +1,168 @@
+==============================================================================
+PC-001799 VERIFICATION SUITE (SELF-CONTAINED, OFFLINE)
+==============================================================================
+
+[SECTION A] EXACT REPRODUCTION OF KING ET AL. (2012) TABLE 2 (N=293)
+  LTS check (VLT WM, sr=9.05 ppm): chi2_nu(k)=0.52061 vs target=0.52053
+  Model 4 (Combined WM): m = -2.160 +/- 0.858 ppm (raw 0.845), z_eff = 1.50 (King: -2.16 +/- 0.86)
+  M7 (Ang + mono)       : A=9.679 [7.73,11.89], RA=17.33+/-0.98h, Dec=-61.1+/-9.9d (l=330.2,b=-13.4), m=-1.784+/-0.845
+    chi2=280.56 (nu=0.971), null=303.74, dchi2=23.18 | chi2_3=4.13s, F=4.10s, perm(200k)=8 (4.11s vs King 4.06s)
+  M8 (Ang, no mono)     : A=10.164 [8.18,12.32], RA=17.37+/-0.85h, Dec=-58.0+/-9.3d (l=333.1,b=-12.0)
+    chi2=286.31 (nu=0.987), null=312.11, dchi2=25.81 | chi2_3=4.41s, F=4.33s, perm(200k)=7 (4.14s vs King 4.14s)
+  M9 (r-dip + mono)     : A=1.072 [0.87,1.31], RA=17.47+/-0.99h, Dec=-61.8+/-9.8d (l=330.1,b=-14.6), m=-1.869+/-0.839
+    chi2=284.16 (nu=0.983), null=309.38, dchi2=25.22 | chi2_3=4.35s, F=4.28s, perm(200k)=3 (4.33s vs King 4.15s)
+  M10 (r-dip, no mono)  : A=1.108 [0.90,1.34], RA=17.46+/-0.86h, Dec=-58.3+/-9.4d (l=333.1,b=-12.7)
+    chi2=289.03 (nu=0.997), null=315.53, dchi2=26.50 | chi2_3=4.48s, F=4.37s, perm(200k)=6 (4.17s vs King 4.22s)
+  M10 (Planck 2018 check): B=1.088 ppm/GLyr (vs WMAP5 1.108), dchi2=26.51
+
+[SECTION B] REPRODUCTION & METHODOLOGICAL AUDIT OF MARTINS ET AL. (2022)
+  Archival Pure (flat RA,Dec): 9.38 +/- 2.14 ppm (Martins 2022: 9.4 +/- 2.2)
+  Archival Log  (flat RA,Dec): 9.91 +/- 2.29 ppm (Martins 2022: 9.9 +/- 2.3)
+  Archival Pure (iso cosDec) : 9.48 +/- 2.12 ppm
+  Dedicated Martins22 [Pure angular]: flat(-2lnL=4) < 2.93 ppm (encloses 91.8% CDF! ref 2.9) | flat(95.45% CDF) < 3.54 | iso(95.45% CDF) < 3.62 ppm
+  Dedicated Martins22 [Log ln(1+z) ]: flat(-2lnL=4) < 3.33 ppm (encloses 93.0% CDF! ref 3.3) | flat(95.45% CDF) < 3.76 | iso(95.45% CDF) < 3.84 ppm
+  Strict Optical (N=29) weighted mean: -0.43 +/- 0.63 ppm (Murphy 2022 Eq. 4: -0.51 +/- 0.48_stat +/- 0.42_sys)
+
+[SECTION C] MODEL-MATCHED 5-MODEL x 9-TIER MATRIX (ISOTROPIC 95.45% CDF, 3D/4D WALD, EXACT BAYES FACTOR)
+  ALMA 2026 derived (da/a) [ppm]:
+    Tier 2  (dmu=0):      PKS1830-211 = -0.1001 +/- 0.0584, B0218+357 = -0.2710 +/- 0.2919
+    Tier 3a (Gauss dmu):  PKS1830-211 = -0.0101 +/- 0.0837, B0218+357 = -0.0960 +/- 0.2980
+    Tier 3b (Cons 3s/3):  PKS1830-211 = -0.0101 +/- 0.1833, B0218+357 = -0.0960 +/- 0.5000
+    Angle to King M8 pole: PKS1830-211 = 39.1 deg (cos=+0.776), B0218+357 = 143.1 deg (cos=-0.799, 36.9 deg from anti-pole)
+
+  === M8: Ang (no mono) [ppm] ===
+    D1: Martins22 (N=33)       | 68%<1.54, 95.4%< 3.62 | T3=15.24 (3.15s) | lnB01= +8.49 | axis:-1.70+/-2.53 vs 10.16+/-2.04 (3.65s)
+    D2: Strict Opt (N=29)      | 68%<4.37, 95.4%< 9.79 | T3=20.40 (3.81s) | lnB01= +8.88 | axis:-7.36+/-3.40 vs 10.16+/-2.04 (4.42s)
+    D2: Strict noKotus (N=28)  | 68%<4.42, 95.4%< 9.35 | T3=17.08 (3.40s) | lnB01= +7.00 | axis:-6.38+/-3.46 vs 10.16+/-2.04 (4.12s)
+    D2: Strict 13-sightline    | 68%<4.50, 95.4%<10.01 | T3=20.32 (3.80s) | lnB01= +8.81 | axis:-7.53+/-3.46 vs 10.16+/-2.04 (4.40s)
+    D2+: Strict+Lee24 (N=30)   | 68%<4.06, 95.4%< 9.41 | T3=20.30 (3.80s) | lnB01= +8.94 | axis:-7.06+/-3.32 vs 10.16+/-2.04 (4.42s)
+    D3a: Opt+ALMA (dmu=0)      | 68%<0.43, 95.4%< 1.15 | T3=26.96 (4.53s) | lnB01=+16.92 | axis:-0.25+/-0.36 vs 10.16+/-2.04 (5.02s)
+    D3b: Opt+ALMA (Gauss dmu)  | 68%<0.28, 95.4%< 0.88 | T3=26.41 (4.47s) | lnB01=+18.13 | axis:-0.26+/-0.36 vs 10.16+/-2.04 (5.02s)
+    D3c: Opt+ALMA (Cons 3s/3)  | 68%<0.46, 95.4%< 1.18 | T3=26.30 (4.46s) | lnB01=+16.91 | axis:-0.28+/-0.41 vs 10.16+/-2.04 (5.01s)
+    D3d: noKot+ALMA (Cons)     | 68%<0.50, 95.4%< 1.41 | T3=21.83 (3.97s) | lnB01=+14.42 | axis:+0.42+/-0.60 vs 10.16+/-2.04 (4.58s)
+
+  === M7: Ang (+ mono) [ppm] ===
+    D1: Martins22 (N=33)       | 68%<1.83, 95.4%< 3.93 | T3=13.30 (2.88s, 4D=2.67s) | lnB01= +7.23 | axis:-1.63+/-2.53 vs  9.68+/-2.06 (3.47s)
+    D2: Strict Opt (N=29)      | 68%<5.61, 95.4%<11.03 | T3=19.86 (3.74s, 4D=3.57s) | lnB01= +8.06 | axis:-7.76+/-3.42 vs  9.68+/-2.06 (4.37s)
+    D2: Strict noKotus (N=28)  | 68%<4.75, 95.4%<10.00 | T3=16.04 (3.26s, 4D=3.34s) | lnB01= +6.53 | axis:-6.56+/-3.51 vs  9.68+/-2.06 (3.99s)
+    D2: Strict 13-sightline    | 68%<5.79, 95.4%<11.26 | T3=19.70 (3.72s, 4D=3.53s) | lnB01= +7.92 | axis:-7.90+/-3.46 vs  9.68+/-2.06 (4.36s)
+    D2+: Strict+Lee24 (N=30)   | 68%<5.36, 95.4%<10.76 | T3=19.86 (3.74s, 4D=3.58s) | lnB01= +8.14 | axis:-7.55+/-3.36 vs  9.68+/-2.06 (4.37s)
+    D3a: Opt+ALMA (dmu=0)      | 68%<0.55, 95.4%< 1.74 | T3=21.59 (3.95s, 4D=4.00s) | lnB01=+14.19 | axis:-0.41+/-0.68 vs  9.68+/-2.06 (4.65s)
+    D3b: Opt+ALMA (Gauss dmu)  | 68%<0.56, 95.4%< 1.77 | T3=21.90 (3.98s, 4D=4.07s) | lnB01=+14.33 | axis:-0.48+/-0.68 vs  9.68+/-2.06 (4.68s)
+    D3c: Opt+ALMA (Cons 3s/3)  | 68%<0.69, 95.4%< 1.97 | T3=21.71 (3.96s, 4D=4.02s) | lnB01=+13.72 | axis:-0.51+/-0.73 vs  9.68+/-2.06 (4.66s)
+    D3d: noKot+ALMA (Cons)     | 68%<0.95, 95.4%< 2.46 | T3=19.32 (3.68s, 4D=3.97s) | lnB01=+11.92 | axis:+0.09+/-0.81 vs  9.68+/-2.06 (4.33s)
+
+  === M10: r(z) (no mono) [ppm/GLyr] ===
+    D1: Martins22 (N=33)       | 68%<0.17, 95.4%< 0.38 | T3=15.34 (3.17s) | lnB01= +8.53 | axis:-0.15+/-0.27 vs  1.11+/-0.22 (3.60s)
+    D2: Strict Opt (N=29)      | 68%<0.50, 95.4%< 1.09 | T3=20.64 (3.84s) | lnB01= +8.87 | axis:-0.82+/-0.38 vs  1.11+/-0.22 (4.42s)
+    D2: Strict noKotus (N=28)  | 68%<0.51, 95.4%< 1.05 | T3=17.21 (3.41s) | lnB01= +6.99 | axis:-0.71+/-0.38 vs  1.11+/-0.22 (4.13s)
+    D2: Strict 13-sightline    | 68%<0.51, 95.4%< 1.11 | T3=20.53 (3.82s) | lnB01= +8.82 | axis:-0.83+/-0.38 vs  1.11+/-0.22 (4.40s)
+    D2+: Strict+Lee24 (N=30)   | 68%<0.46, 95.4%< 1.04 | T3=20.51 (3.82s) | lnB01= +8.94 | axis:-0.78+/-0.37 vs  1.11+/-0.22 (4.42s)
+    D3a: Opt+ALMA (dmu=0)      | 68%<0.06, 95.4%< 0.16 | T3=27.78 (4.61s) | lnB01=+16.68 | axis:-0.03+/-0.04 vs  1.11+/-0.22 (5.05s)
+    D3b: Opt+ALMA (Gauss dmu)  | 68%<0.04, 95.4%< 0.12 | T3=27.02 (4.53s) | lnB01=+17.78 | axis:-0.03+/-0.05 vs  1.11+/-0.22 (5.06s)
+    D3c: Opt+ALMA (Cons 3s/3)  | 68%<0.06, 95.4%< 0.16 | T3=26.84 (4.51s) | lnB01=+16.58 | axis:-0.04+/-0.05 vs  1.11+/-0.22 (5.03s)
+    D3d: noKot+ALMA (Cons)     | 68%<0.07, 95.4%< 0.18 | T3=21.78 (3.97s) | lnB01=+13.89 | axis:+0.05+/-0.08 vs  1.11+/-0.22 (4.55s)
+
+  === M9: r(z) (+ mono) [ppm/GLyr] ===
+    D1: Martins22 (N=33)       | 68%<0.20, 95.4%< 0.42 | T3=13.77 (2.94s, 4D=2.73s) | lnB01= +7.46 | axis:-0.14+/-0.27 vs  1.07+/-0.22 (3.48s)
+    D2: Strict Opt (N=29)      | 68%<0.63, 95.4%< 1.22 | T3=20.52 (3.82s, 4D=3.64s) | lnB01= +8.33 | axis:-0.86+/-0.38 vs  1.07+/-0.22 (4.42s)
+    D2: Strict noKotus (N=28)  | 68%<0.53, 95.4%< 1.10 | T3=16.51 (3.32s, 4D=3.42s) | lnB01= +6.75 | axis:-0.72+/-0.39 vs  1.07+/-0.22 (4.03s)
+    D2: Strict 13-sightline    | 68%<0.64, 95.4%< 1.23 | T3=20.31 (3.80s, 4D=3.60s) | lnB01= +8.20 | axis:-0.86+/-0.38 vs  1.07+/-0.22 (4.41s)
+    D2+: Strict+Lee24 (N=30)   | 68%<0.59, 95.4%< 1.18 | T3=20.50 (3.82s, 4D=3.65s) | lnB01= +8.43 | axis:-0.82+/-0.37 vs  1.07+/-0.22 (4.43s)
+    D3a: Opt+ALMA (dmu=0)      | 68%<0.07, 95.4%< 0.22 | T3=22.99 (4.10s, 4D=4.16s) | lnB01=+14.42 | axis:-0.04+/-0.07 vs  1.07+/-0.22 (4.79s)
+    D3b: Opt+ALMA (Gauss dmu)  | 68%<0.07, 95.4%< 0.22 | T3=23.44 (4.15s, 4D=4.25s) | lnB01=+14.62 | axis:-0.06+/-0.08 vs  1.07+/-0.22 (4.84s)
+    D3c: Opt+ALMA (Cons 3s/3)  | 68%<0.09, 95.4%< 0.25 | T3=23.05 (4.11s, 4D=4.16s) | lnB01=+13.92 | axis:-0.06+/-0.09 vs  1.07+/-0.22 (4.80s)
+    D3d: noKot+ALMA (Cons)     | 68%<0.12, 95.4%< 0.30 | T3=20.14 (3.78s, 4D=4.05s) | lnB01=+11.93 | axis:+0.01+/-0.10 vs  1.07+/-0.22 (4.41s)
+
+  === Log: ln(1+z) (no mono) [ppm] ===
+    D1: Martins22 (N=33)       | 68%<1.74, 95.4%< 3.84 | T3=14.24 (3.01s) | lnB01= +7.92 | axis:-1.31+/-2.72 vs 10.77+/-2.18 (3.46s)
+    D2: Strict Opt (N=29)      | 68%<5.18, 95.4%<11.21 | T3=19.74 (3.73s) | lnB01= +8.35 | axis:-8.37+/-3.86 vs 10.77+/-2.18 (4.32s)
+    D2: Strict noKotus (N=28)  | 68%<5.24, 95.4%<10.79 | T3=16.49 (3.32s) | lnB01= +6.59 | axis:-7.35+/-3.92 vs 10.77+/-2.18 (4.04s)
+    D2: Strict 13-sightline    | 68%<5.24, 95.4%<11.34 | T3=19.60 (3.71s) | lnB01= +8.28 | axis:-8.47+/-3.91 vs 10.77+/-2.18 (4.29s)
+    D2+: Strict+Lee24 (N=30)   | 68%<4.74, 95.4%<10.64 | T3=19.63 (3.72s) | lnB01= +8.43 | axis:-7.92+/-3.73 vs 10.77+/-2.18 (4.32s)
+    D3a: Opt+ALMA (dmu=0)      | 68%<0.69, 95.4%< 1.77 | T3=26.81 (4.51s) | lnB01=+15.83 | axis:-0.31+/-0.49 vs 10.77+/-2.18 (4.95s)
+    D3b: Opt+ALMA (Gauss dmu)  | 68%<0.46, 95.4%< 1.38 | T3=26.00 (4.43s) | lnB01=+16.90 | axis:-0.34+/-0.50 vs 10.77+/-2.18 (4.96s)
+    D3c: Opt+ALMA (Cons 3s/3)  | 68%<0.72, 95.4%< 1.80 | T3=25.78 (4.40s) | lnB01=+15.73 | axis:-0.39+/-0.61 vs 10.77+/-2.18 (4.92s)
+    D3d: noKot+ALMA (Cons)     | 68%<0.77, 95.4%< 2.02 | T3=20.67 (3.84s) | lnB01=+13.08 | axis:+0.45+/-0.82 vs 10.77+/-2.18 (4.42s)
+
+  [Cross-checks: 3D Gauss-Hermite BF, Planck18 cosmology, exact dK=(1.58,0.79), scaled Ca]
+    BF 3D-GH check [M8: Ang (no mo / D2: Strict Opt (N=]: analytic=+8.88455025, GH=+8.88455025, diff=3.55e-15
+    BF 3D-GH check [M7: Ang (+ mon / D3b: Opt+ALMA (Gau]: analytic=+14.33176490, GH=+14.33176490, diff=0.00e+00
+    BF 3D-GH check [M10: r(z) (no  / D3b: Opt+ALMA (Gau]: analytic=+17.78031747, GH=+17.78031747, diff=3.55e-15
+    BF 3D-GH check [M9: r(z) (+ mo / D3c: Opt+ALMA (Con]: analytic=+13.91749096, GH=+13.91749096, diff=0.00e+00
+    M10 D3b Planck18 check     : 95.4%<0.12, T3=27.03 (4.53s), lnB01=+17.81
+    M10 D3b dK=(1.58,0.79) chk : 95.4%<0.12, T3=27.03 (4.53s), lnB01=+17.76
+    M10 D3b scaled-Ca check    : 95.4%<0.12, T3=27.10 (4.54s), lnB01=+17.82
+
+  [Referee check C2: Redshift-growing dipole sensitivity f(z)=z, z^2 & matched z-slice split]
+    Lin-z: f(z)=z (no mono)      | Opt29: 95%<6.78, T3=18.10(3.53s), lnB=+7.40 | Opt+ALMA(G): 95%<0.97, T3=24.52(4.27s), lnB=+15.57 | Cons: T3=24.19(4.24s)
+    Lin-z+m: f(z)=z (+mono)      | Opt29: 95%<7.45, T3=18.16(3.53s), lnB=+7.09 | Opt+ALMA(G): 95%<1.59, T3=21.86(3.98s), lnB=+13.10 | Cons: T3=21.01(3.88s)
+    Quad-z: f(z)=z^2 (no mono)   | Opt29: 95%<4.05, T3=12.50(2.76s), lnB=+4.40 | Opt+ALMA(G): 95%<0.96, T3=17.06(3.39s), lnB=+10.13 | Cons: T3=15.96(3.25s)
+    Quad-z+m: f(z)=z^2 (+mono)   | Opt29: 95%<4.35, T3=12.52(2.76s), lnB=+4.32 | Opt+ALMA(G): 95%<1.25, T3=14.39(3.03s), lnB=+8.00 | Cons: T3=12.60(2.77s)
+    Matched Low-z (z<1.5)   (N_arch=137, N_opt=20, N_opt+ALMA=22): Opt T3=11.81(2.65s), Opt+ALMA(G) T3=12.76(2.80s)
+    Matched High-z (z>=1.5) (N_arch=156, N_opt= 9, N_opt+ALMA= 9): Opt T3= 7.74(1.95s), Opt+ALMA(G) T3= 7.74(1.95s)
+
+[SECTION D] ARCHIVAL SYSTEMATIC & TRANSITION-LEVEL LRD AUDIT (N=293)
+  VLT-Keck weighted mean offset: +7.79 +/- 1.69 ppm (VLT=+2.08, Keck=-5.72; 4.60s)
+  Unit +1 ppm VLT-Keck step -> M7 dipole: 0.783 ppm/ppm at RA=16.44h, Dec=-70.5d (l=319.1,b=-14.7)
+    At observed dm_kv=+7.79 ppm -> A_proj = 6.10 ppm (angle to King M7 pole = 10.9 deg)
+  Pure (m_Keck, m_VLT) step -> M10 r-dipole: B_proj = 0.679 ppm/GLyr at RA=16.73h, Dec=-64.7d (angle to M10 pole = 8.2 deg)
+
+  Transition-level WM15 LRD transfer-function sensitivity:
+    WM15 390/580 equal-wt (baseline)   | sU=+121.6+/-41.3, sH= +94.7+/-28.9 | dchi2_LRD=19.42 (4.01s) | r_s(VLT)=+0.197(p=0.015) | M7_res=8.11 ppm (dchi2=14.55, 3.06s)
+    WM15 390/580 sqrt(f)-wt            | sU=+123.9+/-38.9, sH= +72.9+/-26.2 | dchi2_LRD=17.89 (3.83s) | r_s(VLT)=+0.231(p=0.004) | M7_res=8.40 ppm (dchi2=15.97, 3.25s)
+    WM15 390/580 HIRES-flat<4500A      | sU=+121.6+/-41.3, sH=+112.0+/-31.6 | dchi2_LRD=21.28 (4.22s) | r_s(VLT)=+0.197(p=0.015) | M7_res=7.98 ppm (dchi2=14.04, 2.98s)
+    UVES 346/580 alt setting           | sU=+111.2+/-38.1, sH= +94.7+/-28.9 | dchi2_LRD=19.26 (3.99s) | r_s(VLT)=+0.147(p=0.070) | M7_res=7.94 ppm (dchi2=13.89, 2.96s)
+    UVES 437/760 alt setting           | sU= +21.2+/-26.7, sH= +94.7+/-28.9 | dchi2_LRD=11.36 (2.93s) | r_s(VLT)=+0.012(p=0.880) | M7_res=8.85 ppm (dchi2=17.47, 3.45s)
+
+  Fixed WM15 (+117 UVES, +66 HIRES) subtraction:
+    VLT WM: +2.08 -> +0.98 ppm (WM15 VPFIT: +2.1 -> +0.8 ppm); Keck WM: -5.72 -> -4.79 ppm
+    M7  after fixed WM15 LRD: A=7.79 ppm (from 9.68), dchi2=14.57 (3.06s vs 4.13s)
+    M10 after fixed WM15 LRD: B=0.91 ppm/GLyr (from 1.11), dchi2=17.10 (3.40s vs 4.48s)
+    LRD-sub archival residual vs D2: Strict Opt (N=29)    : M7 T3=15.66 (3.21s), M10 T3=16.37 (3.30s)
+    LRD-sub archival residual vs D3b: Opt+ALMA (Gauss dmu): M7 T3=14.55 (3.06s), M10 T3=17.80 (3.49s)
+
+  Archival Model Comparison Table (N=293, common M7 weights for fair AIC/BIC):
+    Null 0: da/a = 0                             | k=0 | chi2=310.41 | AIC=310.41 | BIC=310.41
+    Null 1: shared monopole m                    | k=1 | chi2=303.74 | AIC=305.74 | BIC=309.42
+    Inst I1: 2 tel monopoles (Keck, VLT)         | k=2 | chi2=282.56 | AIC=286.56 | BIC=293.92
+    Inst I2: 2-slope WM15 LRD only (sU, sH)      | k=2 | chi2=291.00 | AIC=295.00 | BIC=302.36
+    Inst I3: 2-slope WM15 LRD + 2 tel monopoles  | k=4 | chi2=273.47 | AIC=281.47 | BIC=296.19
+    Inst I4: 4 tel x z(<1.5,>=1.5) offsets       | k=4 | chi2=274.85 | AIC=282.85 | BIC=297.57
+    Cosm M8: angular dipole, no mono             | k=3 | chi2=284.88 | AIC=290.88 | BIC=301.92
+    Cosm M7: angular dipole + shared mono        | k=4 | chi2=280.56 | AIC=288.56 | BIC=303.28
+    Cosm M10: r-dipole, no mono                  | k=3 | chi2=284.61 | AIC=290.61 | BIC=301.65
+    Cosm M9: r-dipole + shared mono              | k=4 | chi2=279.64 | AIC=287.64 | BIC=302.36
+    Joint: M7 dipole + I1 (2 tel mono)           | k=5 | chi2=276.58 | AIC=286.58 | BIC=304.98
+    Joint: M7 dipole + I3 (LRD + 2 tel mono)     | k=7 | chi2=268.55 | AIC=282.55 | BIC=308.31
+    Joint: M7 dipole + I4 (4 tel x z offsets)    | k=7 | chi2=268.61 | AIC=282.61 | BIC=308.37
+    Residual Ang dipole on top of Inst I1: 2 tel monopol: dchi2=5.98 (1.59s, p=0.113)
+    Residual Ang dipole on top of Inst I3: 2-slope WM15 : dchi2=4.92 (1.35s, p=0.178)
+    Residual Ang dipole on top of Inst I4: 4 tel x z(<1.: dchi2=6.23 (1.64s, p=0.101)
+    Residual r-dipole (M10 wt) on top of I1 (2 tel mono)       : chi2 287.49->280.33, dchi2=7.16 (1.83s, p=0.067), B_res=0.72
+    Residual r-dipole (M10 wt) on top of I3 (LRD + 2 tel mono) : chi2 278.12->272.33, dchi2=5.79 (1.54s, p=0.122), B_res=0.68
+
+  [Referee check D4: Profile-MLE AIC/BIC optimizing (sig_rand_VLT, sig_rand_KeckHC) per model]:
+    Null 0: da/a = 0                             | k=0+2 | -2lnL=2036.01 | AIC=2040.01 | BIC=2047.37 | sr=(8.26,17.89)
+    Null 1: shared monopole m                    | k=1+2 | -2lnL=2029.84 | AIC=2035.84 | BIC=2046.89 | sr=(9.17,16.98)
+    Inst I1: 2 tel monopoles (Keck, VLT)         | k=2+2 | -2lnL=2007.89 | AIC=2015.89 | BIC=2030.61 | sr=(7.89,16.19)
+    Inst I2: 2-slope WM15 LRD only               | k=2+2 | -2lnL=2015.24 | AIC=2023.24 | BIC=2037.96 | sr=(7.45,18.65)
+    Inst I3: 2-slope WM15 LRD + 2 tel monopoles  | k=4+2 | -2lnL=1997.88 | AIC=2009.88 | BIC=2031.97 | sr=(7.35,16.56)
+    Inst I4: 4 tel x z(<1.5,>=1.5) offsets       | k=4+2 | -2lnL=1998.82 | AIC=2010.82 | BIC=2032.90 | sr=(7.08,16.13)
+    Cosm M8: angular dipole, no mono             | k=3+2 | -2lnL=2008.66 | AIC=2018.66 | BIC=2037.06 | sr=(7.12,17.98)
+    Cosm M7: angular dipole + shared mono        | k=4+2 | -2lnL=2004.86 | AIC=2016.86 | BIC=2038.94 | sr=(7.31,17.39)
+    Cosm M10: r-dipole, no mono                  | k=3+2 | -2lnL=2007.78 | AIC=2017.78 | BIC=2036.18 | sr=(6.87,18.18)
+    Cosm M9: r-dipole + shared mono              | k=4+2 | -2lnL=2003.37 | AIC=2015.37 | BIC=2037.45 | sr=(7.05,17.58)
+    Joint: M7 dipole + I3 (LRD + 2 tel mono)     | k=7+2 | -2lnL=1991.35 | AIC=2009.35 | BIC=2042.47 | sr=(6.62,17.11)
+    Joint: M10 r-dip + I3 (LRD + 2 tel mono)     | k=7+2 | -2lnL=1990.40 | AIC=2008.40 | BIC=2041.52 | sr=(6.44,17.26)
+    Profile-MLE residual M7  dipole on top of I3: d(-2lnL)=6.54 (1.71s, p=0.088), dBIC=+10.50
+    Profile-MLE residual M10 dipole on top of I3: d(-2lnL)=7.48 (1.90s, p=0.058), dBIC=+9.56
+  [Referee check D4b: Fixed sigma_rand scale sweep (I3 vs M7 & I3+M7)]:
+    scale=0.0x LTS: chi2(I3)=434.73 vs chi2(M7)=449.68 (d=-14.95) | I3+M7 dchi2=12.95 (chi2_3=2.82s, F-test=2.12s, p_F=0.034)
+    scale=0.5x LTS: chi2(I3)=351.46 vs chi2(M7)=359.84 (d= -8.38) | I3+M7 dchi2= 8.74 (chi2_3=2.13s, F-test=1.84s, p_F=0.065)
+    scale=1.0x LTS: chi2(I3)=273.47 vs chi2(M7)=280.56 (d= -7.09) | I3+M7 dchi2= 4.92 (chi2_3=1.35s, F-test=1.41s, p_F=0.158)
+    scale=1.5x LTS: chi2(I3)=227.33 vs chi2(M7)=233.83 (d= -6.49) | I3+M7 dchi2= 3.31 (chi2_3=0.94s, F-test=1.17s, p_F=0.240)
+
+==============================================================================
+ALL ASSERTIONS AND CROSS-CHECKS PASSED in 42.7s.
+==============================================================================

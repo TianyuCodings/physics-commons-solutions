@@ -1,0 +1,152 @@
+==============================================================================
+PILLAR 1: DIAMOND-RAMAN SCALE INVERSION & FULL GAUGE ERROR PROPAGATION
+==============================================================================
+  Raw edges & full absolute vs same-gauge differential uncertainty:
+    Akahama 2010 max (1907 cm^-1): P_A06=373.72 GPa, P_A10=410.37 GPa
+    Eremets 2019 max (1960 cm^-1): P_A06=422.31 +- 2.82 (edge) +- 14.74 (A,B uncorr) = +-15.01 GPa [+-12.98 w/ 3% corr]
+      (on A10: 482.93 +- 4.33 edge, +-10.59 w/ Akahama 2% fit error; naive uncorr c0..c2=60.6 GPa)
+    Loubeyre 2020    (1965 cm^-1): P_A06=427.02 +- 2.83 (edge) +- 14.95 (A,B uncorr) = +-15.22 GPa [+-13.12 w/ 3% corr]
+    Same-gauge diff A06(1965)-A06(1960) = +4.71 +- 4.00 GPa (edge=3.994, A=0.095 [90.7x cancel], B=0.193 [63.4x cancel], worst +1 corr AB=0.288)
+    Joint MC (N=100k, A,B,wE,wL): P_L=427.03+-15.18 GPa | Diff=+4.717+-4.003 GPa (P>0: 88.1%)
+    Same-gauge diff A10(1965)-A10(1960) = +7.26 +- 6.16 GPa (edge=6.160, c0=0 exact, uncorr c1,c2=0.256 GPa)
+    Transport ceiling gap A06(1965)-A06(440 A10=393.93) = +33.09 +- 4.21 GPa (edge=3.94, AB=1.50; 7.9 sigma)
+  Unified A10 -> A06 recalibration table:
+    Raman resonance / intensity drop (low)    : 320.00 GPa (A10) -> 1830.68 cm^-1 -> 307.93 GPa (A06, shift -12.07)
+    Raman resonance / intensity drop (high)   : 330.00 GPa (A10) -> 1839.87 cm^-1 -> 315.59 GPa (A06, shift -14.41)
+    DC conduction onset (Run 1, 190 K)        : 352.00 GPa (A10) -> 1859.35 cm^-1 -> 332.07 GPa (A06, shift -19.93)
+    DC transport curve 1 (SI Fig. 3a)         : 360.00 GPa (A10) -> 1866.21 cm^-1 -> 337.94 GPa (A06, shift -22.06)
+    DC conduction onset (Run 2, 184 K)        : 365.00 GPa (A10) -> 1870.44 cm^-1 -> 341.59 GPa (A06, shift -23.41)
+    DC transport curve 2 (SI Fig. 3d)         : 380.00 GPa (A10) -> 1882.87 cm^-1 -> 352.39 GPa (A06, shift -27.61)
+    DC transport curve 3 (Fig. 3c / SI 3b)    : 407.00 GPa (A10) -> 1904.38 cm^-1 -> 371.39 GPa (A06, shift -35.61)
+    Raman phonon still visible (Fig. 2b)      : 439.00 GPa (A10) -> 1928.62 cm^-1 -> 393.26 GPa (A06, shift -45.74)
+    Max DC transport measurement (Fig. 3c)    : 440.00 GPa (A10) -> 1929.36 cm^-1 -> 393.93 GPa (A06, shift -46.07)
+    Raman phonon vanished (Fig. 2b)           : 460.00 GPa (A10) -> 1943.87 cm^-1 -> 407.28 GPa (A06, shift -52.72)
+    Max Raman diamond edge (1960 cm^-1)       : 482.93 GPa (A10) -> 1960.00 cm^-1 -> 422.31 GPa (A06, shift -60.61)
+  Vibron slope (370-415 GPa A06): -2.457 cm^-1/GPa (A06) vs -1.658 cm^-1/GPa (A10) -> 1.482x A10 flattening
+  [PASS] Pillar 1 verified.
+
+==============================================================================
+PILLAR 2: KK + TMM OPTICAL-TRANSPORT BRIDGE, SPECTRAL-SLOPE & SENSITIVITY GRID
+==============================================================================
+  Vinet EOS at 427 GPa: Vm=1.5847 cm^3/mol H2 (rho=0.6310 mol/cm^3), V_atom=1.3157 A^3, r_s=1.2846, hbar*wp_tot=32.372 eV
+  Calibrated 2-band KK Penn gap: E_Penn(260)=11.92 eV, E_Penn(355)=9.28 eV
+  Literature-anchored KK+TMM bridge (no fitted optical-transport rescaling; d=1.5 um, t_vdP=0.10 um, hbar*gamma=0.30 eV):
+    P=334.0 GPa (sig=  0.0 S/cm): Obs=1.000 | KK-only=1.000 | KK+Drude=1.000 (coh 1.000) [t_vdP in 0.05-0.20 um: 1.000-1.000]
+    P=351.0 GPa (sig=  4.3 S/cm): Obs=0.928 | KK-only=0.978 | KK+Drude=0.930 (coh 0.936) [t_vdP in 0.05-0.20 um: 0.884-0.954]
+    P=370.0 GPa (sig=  9.3 S/cm): Obs=0.820 | KK-only=0.949 | KK+Drude=0.857 (coh 0.863) [t_vdP in 0.05-0.20 um: 0.774-0.902]
+    P=394.0 GPa (sig= 21.7 S/cm): Obs=0.689 | KK-only=0.903 | KK+Drude=0.728 (coh 0.718) [t_vdP in 0.05-0.20 um: 0.585-0.811]
+    P=415.0 GPa (sig= 49.6 S/cm): Obs=0.491 | KK-only=0.855 | KK+Drude=0.544 (coh 0.526) [t_vdP in 0.05-0.20 um: 0.343-0.683]
+  Constant-E_Penn(355) check at 415 GPa: KK-only=0.948, KK+Drude=0.561 (Obs=0.491)
+  Nominal RMS vs Fig. 2d: KK-only=0.199 vs KK+Drude(0.30 eV)=0.034 (5.9x drop); smooth extrap T_rel(427)=0.416 (coh 0.407)
+  Mid-IR spectral-slope calibration vs Loubeyre Fig. 2c / ED Fig. 5 (415 GPa, matched T_avg=0.491):
+    hbar*gamma=0.05 eV (matched sig0=513.2 S/cm): T_rel(800)/T_rel(1800)=0.222, T_rel(1050)/T_rel(1500)=0.601
+    hbar*gamma=0.10 eV (matched sig0=171.6 S/cm): T_rel(800)/T_rel(1800)=0.452, T_rel(1050)/T_rel(1500)=0.712
+    hbar*gamma=0.15 eV (matched sig0=103.7 S/cm): T_rel(800)/T_rel(1800)=0.598, T_rel(1050)/T_rel(1500)=0.790
+    hbar*gamma=0.20 eV (matched sig0= 79.0 S/cm): T_rel(800)/T_rel(1800)=0.701, T_rel(1050)/T_rel(1500)=0.847
+    hbar*gamma=0.30 eV (matched sig0= 60.7 S/cm): T_rel(800)/T_rel(1800)=0.824, T_rel(1050)/T_rel(1500)=0.914
+    hbar*gamma=0.50 eV (matched sig0= 50.9 S/cm): T_rel(800)/T_rel(1800)=0.923, T_rel(1050)/T_rel(1500)=0.964
+    hbar*gamma=1.00 eV (matched sig0= 46.6 S/cm): T_rel(800)/T_rel(1800)=0.979, T_rel(1050)/T_rel(1500)=0.991
+  Spectroscopic lower bounds on hbar*gamma (independent of t_vdP): >= 0.15 eV [T(800)/T(1800)>=0.60], >= 0.27 eV [T(800)/T(1800)>=0.80], >= 0.27 eV [T(1050)/T(1500)>=0.90]
+  45-point sensitivity grid (gamma in [0.1,1.0] eV x d in [1.0,2.0] um x t_vdP in [0.05,0.20] um):
+    Beats KK-only (RMS < 0.199): 44/45 (97.8%); nominal (d=1.5, t=0.10): RMS=0.034 (0.30 eV), 0.011 (0.50 eV), 0.011 (1.0 eV)
+    Smooth-extrap T_rel(427) across all 45 combos: [0.079, 0.762] -> 45/45 (100%) > 0.06 floor!
+  A_edge invariance check (3.5 / 7.0 / 14.0 eV^1.5): RMS = 0.034 / 0.034 / 0.033 (variation < 0.002)
+  Two-sided bounds on the 427 GPa state (d=1.5 um nominal; also d in [1.0,2.0] um, eps_bg in [12,20]):
+    gamma=0.1 eV: LB(T<=6%/2%) sig>=  633/  843 S/cm (wp>=0.69/0.79 eV) | UB(R<=0.30/0.45) wp<=7.9/8.1 eV | R_FE=0.986
+    gamma=0.3 eV: LB(T<=6%/2%) sig>=  244/  337 S/cm (wp>=0.74/0.87 eV) | UB(R<=0.30/0.45) wp<=8.3/8.8 eV | R_FE=0.957
+    gamma=0.5 eV: LB(T<=6%/2%) sig>=  212/  297 S/cm (wp>=0.89/1.05 eV) | UB(R<=0.30/0.45) wp<=8.8/9.5 eV | R_FE=0.930
+    gamma=1.0 eV: LB(T<=6%/2%) sig>=  200/  285 S/cm (wp>=1.22/1.46 eV) | UB(R<=0.30/0.45) wp<=10.0/11.5 eV | R_FE=0.868
+    gamma=2.0 eV: LB(T<=6%/2%) sig>=  199/  285 S/cm (wp>=1.72/2.06 eV) | UB(R<=0.30/0.45) wp<=12.5/15.6 eV | R_FE=0.767
+  Global envelope (d=1.5 um, eps_bg in [12,20], gamma in [0.1,2.0] eV): sig_DC >= 179-718 S/cm [d in 1.0-2.0 um: 132-978 S/cm], wp in [0.63, 16.5] eV vs atomic wp=32.37 eV (R_FE >= 0.767).
+  [PASS] Pillar 2 verified.
+
+==============================================================================
+PILLAR 3: ANHARMONIC ISOTOPE-SHIFT & VOLUME-COLLAPSE AUDIT (H2 vs D2 AT 80 K)
+==============================================================================
+  Monacelli 2020 (tb09.pdf d): raw(350/355 GPa) dEg=1.311 eV, alpha_eff=0.6619 (2.91x obs);
+    const-P 355 GPa interp: dEg=1.245 eV, alpha_eff=0.6320 (2.77x obs)
+  Loubeyre 2022 (dEg=0.45 eV): harmonic bound dZPM(H)<=1.536 eV; anharmonic=1.223-1.269 eV; hbar*w_vib(425)=0.466 eV
+  Monacelli 2023 FullPD.pdf exact slopes (cross-checked vs Density.pdf +0.53% / +2.10%):
+    III->VI (422 GPa): |d(dH)/dP|=0.0415 meV/(at GPa) -> |dV|=0.00666 A^3/at (0.50%)
+    VI->Cs-IV (577 GPa): |d(dH)/dP|=0.1549 meV/(at GPa) -> |dV|=0.02482 A^3/at (2.18%, 3.73x larger)
+  [PASS] Pillar 3 verified.
+
+==============================================================================
+PILLAR 4: WLS + SUBLEADING 3D ISING FSS AUDIT & TABLE S3 V*dP AUDIT (2611.25178)
+==============================================================================
+  [Wilding (theta=0.54, nu=0.629), p_lead=2.4483]:
+    (i)  M29 4-pt linear WLS (dof=2): Tc=2095.23+-7.20 K | chi2=6.16 (chi2/dof=3.08, p=0.0460) | resid=[ 18.3 -20.5  -3.3   9. ]
+    (ii) M29 3-pt N>=576 WLS (dof=1): Tc=2116.70+-11.27 K | chi2=0.039 (p=0.8444) | Pc=159.43 GPa
+    (iii-a) M29 4-pt + L^(-2/nu)        : Tc=2144.65+-22.64 K | chi2=0.857 (p=0.3547, dchi2=5.30, p_LRT=0.0213)
+    (iii-b) M29 4-pt + L^(-(1/nu+2*om)) : Tc=2143.20+-22.01 K | chi2=0.837 (p=0.3602)
+    (iii-c) M29 4-pt + x^2              : Tc=2131.91+-17.15 K | chi2=0.604 (p=0.4370, dchi2=5.56, p_LRT=0.0184)
+    D2508 3-pt linear WLS (dof=1): Tc=2478.03+-12.74 K (chi2=1.44, p=0.2295, resid=[ 4.6 -7.2  3.6]) | 2-pt(576,1200)=2494.82+-18.91 K (+16.8 K)
+  [Bootstrap (omega=0.82968, nu=0.629971), p_lead=2.4171]:
+    (i)  M29 4-pt linear WLS (dof=2): Tc=2097.27+-7.29 K | chi2=5.83 (chi2/dof=2.92, p=0.0542) | resid=[ 17.9 -20.3  -3.2   8.6]
+    (ii) M29 3-pt N>=576 WLS (dof=1): Tc=2118.40+-11.41 K | chi2=0.024 (p=0.8767) | Pc=159.29 GPa
+    (iii-a) M29 4-pt + L^(-2/nu)        : Tc=2145.63+-22.90 K | chi2=0.866 (p=0.3521, dchi2=4.97, p_LRT=0.0259)
+    (iii-b) M29 4-pt + L^(-(1/nu+2*om)) : Tc=2144.81+-22.53 K | chi2=0.855 (p=0.3551)
+    (iii-c) M29 4-pt + x^2              : Tc=2133.42+-17.45 K | chi2=0.628 (p=0.4281, dchi2=5.20, p_LRT=0.0225)
+    D2508 3-pt linear WLS (dof=1): Tc=2479.20+-12.88 K (chi2=1.41, p=0.2352, resid=[ 4.6 -7.1  3.6]) | 2-pt(576,1200)=2495.98+-19.12 K (+16.8 K)
+  M29 Quantum H 2-pt (N=360,576) audit: Tc=2031.17 +- 69.5 K (true propagated error vs quoted +-20 K!)
+    Same (360,576) 2-pt rule on M29 classical gives 1991.9 K (-124.7 K bias!);
+    Transferring asymptotic classical N>=576 slope to quantum N=576 gives Tc_Q = 2085.9 +- 30.6 K
+  D2508 Quantum H (single size N=360 only): T(360)=2330.39+-8.52 K (-7.57 K vs clas N=360)
+  Exponent sensitivity (theta=0.49..0.59, N>=576 WLS): Tc = 2112.5 - 2121.1 K
+  Box L/2 vs M29 2*r_c=7.0 A: N=360: 4.53 A, N=576: 5.30 A, N=1200: 6.77 A, N=2592: 8.75 A
+  Table S3 Clausius-Clapeyron + V*dP audit (Fig. S5 1800 K vector P rises 184.0->184.9-185.0 GPa):
+    T=1700 K: Q_CC=0.0645 eV, Q_S3=0.0710 eV (excess +10.2%, dP_eff=0.57 GPa)
+    T=1800 K: Q_CC=0.0702 eV, Q_S3=0.0800 eV (excess +14.0%, dP_eff=0.83 GPa)
+    T=2000 K: Q_CC=0.0512 eV, Q_S3=0.0670 eV (excess +30.9%, dP_eff=1.28 GPa)
+    T=2100 K: Q_CC=0.0327 eV, Q_S3=0.0400 eV (excess +22.4%, dP_eff=0.58 GPa)
+  3D Ising order-parameter scaling (T=1800, 2000, 2100 K, beta=0.326419):
+    drho (A^-3)   : Tc = 2128.7 +- 7.1 K
+    Q_CC (eV)     : Tc = 2132.0 +- 2.3 K
+    Q_S3 (eV)     : Tc = 2140.5 +- 22.3 K
+    T*dS2 (eV)    : Tc = 2135.0 +- 10.9 K
+  [PASS] Pillar 4 verified.
+
+==============================================================================
+PILLAR 5: 3-PHASE CLAUSIUS-CLAPEYRON CLOSURE & TRIPLE-POINT JACOBIAN
+==============================================================================
+  Slopes at M29 H triple point (1678 K, 169.4 GPa): S-ML=+3.547, ML-AL=-14.846, S-AL(Table S2)=-6.765 K/GPa
+  Cross-check with Goswami 2025 Table 2 (dS_m=0.3885 k_B/atom): predicts S-AL=-6.402 K/GPa (5.4% diff)
+  Exact 2x2 Jacobian (per +1 meV/atom) [Table S2 closure / Goswami-2025 cross-check]:
+    dT3/d(u_S  - u_ML) = -26.11 / -24.11 K/(meV/atom),  dP3/d(u_S  - u_ML) = +1.759 / +1.624 GPa/(meV/atom)
+    dT3/d(u_AL - u_ML) = +4.89 / +4.89 K/(meV/atom),  dP3/d(u_AL - u_ML) = +1.378 / +1.378 GPa/(meV/atom)
+  Implied D2508 - M29 bias: quantum H du(S-ML)=+5.53, du(AL-ML)=+4.99 meV/atom (classical: +6.27, +6.51; test RMSE=4.8-5.3)
+  LLPT-submersion solid stabilization threshold: du(S-ML) = -13.52 to -14.64 meV/atom [up to -15.62 if Tc^H=2086 K]
+  Goswami 2026 vs Luo 2026 600 K melting gap: |du(S-ML)| = 18.5 (const P) to 23.0 meV/atom (along LLPT)
+  NIF Deuterium (Celliers 2018) vs M29 ACTUAL Deuterium melting curve (Table S2):
+    P=194.0 GPa: T_NIF= 1640+-250 K | Tm_H=1516.8 K | Tm_D=1630.3 K | T_NIF - Tm_D =   +9.7 K (+0.04 sigma)
+    P=204.0 GPa: T_NIF= 1450+-260 K | Tm_H=1459.5 K | Tm_D=1577.8 K | T_NIF - Tm_D = -127.8 K (-0.49 sigma)
+    P=209.0 GPa: T_NIF= 1130+-170 K | Tm_H=1432.1 K | Tm_D=1552.9 K | T_NIF - Tm_D = -422.9 K (-2.49 sigma)
+    P=221.0 GPa: T_NIF= 1080+-240 K | Tm_H=1370.1 K | Tm_D=1496.3 K | T_NIF - Tm_D = -416.3 K (-1.73 sigma)
+  [PASS] Pillar 5 verified.
+
+==============================================================================
+PILLAR 6: BERNOULLI MASS SCALING, D CRITICAL POINTS & ZAGHOO 2018 AUDIT
+==============================================================================
+  Vibron scale (4000 cm^-1): Theta_vib(H) = 5755.1 K (O(u^4)/O(u^2) Bernoulli ratio = -1/30)
+    T=    80 K (u_H=35.97): r_(D/H) = 0.6785
+    T=   300 K (u_H= 9.59): r_(D/H) = 0.6290
+    T=  1500 K (u_H= 1.92): r_(D/H) = 0.5251
+    T=  1700 K (u_H= 1.69): r_(D/H) = 0.5203
+    T=  2000 K (u_H= 1.44): r_(D/H) = 0.5153
+    T=  2500 K (u_H= 1.15): r_(D/H) = 0.5102
+  Observed Table S1 melting r_(D/H): [0.5113, 0.5475, 0.5129, 0.5148] (mean=0.5216)
+  Observed Fig. S7 LLPT     r_(D/H): [0.5054, 0.552, 0.4636] (mean=0.5070)
+  Unreported Deuterium Table-3 predictions [nominal (r in 0.50..0.56 band)]:
+    M29 D critical point (raw base):  Tc^D=2062.1 K [2059.2, 2063.0], Pc^D=152.28 GPa [151.60, 152.50]
+    M29 D critical point (+23.2K FSS): Tc^D=2085.2 K [2082.3, 2086.2], Pc^D=151.58 GPa [150.90, 151.80]
+    D2508 D critical point:           Tc^D=2473.9 K [2473.5, 2474.0], Pc^D=134.83 GPa [134.04, 135.00]
+    D2508 D triple point (blank):     T3^D=1613.0 K [1608.6, 1615.5], P3^D=194.60 GPa [193.92, 195.00]
+  Zaghoo (2018) ~700 K isotope-shift audit (at 1700 K):
+    Equilibrium QMC-MLIP shift: dP(D-H)=12.28 GPa (Fig. S7 direct: 12.45 GPa) -> dT_eq(D-H)=182.3 K (~3.8x smaller than 700 K)
+    Two-stage free-energy reduction: T=0 vibron ZPE 33.44 -> T=1700 K harmonic f_Q 14.58 meV/at (56.4% thermal)
+      -> QMC-MLIP equilibrium 7.19 meV/at (50.7% atomic-fluid quantum cancellation; 78.5% combined!)
+  [PASS] Pillar 6 verified.
+
+==============================================================================
+ALL 6 PILLARS & CONVERGENCE CHECKS PASSED SUCCESSFULLY in 0.70 s.
+==============================================================================

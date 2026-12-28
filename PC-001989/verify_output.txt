@@ -1,0 +1,124 @@
+==============================================================================
+1. PERTURBATIVE QCD/EW PHYSICS: 4-LOOP RGE, N4LO WIDTHS, RAPIDITY & VH CHECK
+==============================================================================
+alpha_s(mH=125.09 GeV) = 0.11262, running factor m(mH)/m(2 GeV) = 0.56316
+PDG 2026 MS-bar masses at mH=125.09 GeV: m_u=1.239 MeV, m_d=2.641 MeV, m_s=52.23 MeV, m_c=0.6177 GeV, m_b=2.8012 GeV
+Cross-checks: m_b(mH)[4.18]=2.7905 GeV (ATLAS 2608.07332: 2.787 GeV); m_s(mH)[93.5]=52.66 MeV (LHCHWG-2025-008: 52.9 MeV)
+Mass-convention shift kappa_q(PDG26)/kappa_q(CMS25): {'u': np.float64(1.0088), 'd': np.float64(1.0303), 's': np.float64(1.0258), 'c': np.float64(1.0003)}
+Rapidity acceptance ratios r_q = f(|y|<2.5, qqH)/f(|y|<2.5, ggH): {'u': 0.802, 'd': 0.914, 's': 1.012, 'c': 1.017}
+
+==============================================================================
+2. VALIDATION AGAINST PUBLISHED ATLAS (2608.07332) & CMS (2602.18611) BENCHMARKS
+==============================================================================
+ATLAS 2608.07332 resolved: kW=0.998, kZ=0.959, kt=0.948, kb=0.911, ktau=0.949, kmu=1.071
+  ATLAS free |kc| < 3.95 (pub: <4.1); B_u < 19.0% [1s] / 21.7% [2s] (pub: <18%)
+CMS   2602.18611 resolved: kW=1.010, kZ=0.982, kt=0.928, kb=0.940, ktau=0.897, kmu=1.070
+  CMS   B_undet < 21.0% [1s] / 24.7% [2s] (pub: <20.6%)
+Combined Off-Shell (ATLAS 2412.01548 + CMS 2607.23352, 12% corr th):
+  mu_off = 1.155 +0.397/-0.349 (95% CL [0.522, 1.997]) -> Gamma_H = 4.74 +1.63/-1.43 MeV (95% [2.14, 8.19] MeV)
+CMS 2607.23352 4l-only inclusive benchmark (|kV|<=1, no off-shell qq->H*->4l):
+  |ku|<2932, |kd|<954, |ks|<35.8, |kc|<3.0 (CMS 2607.23352 pub incl. off-shell qqH*: 2100, 860, 38, 3.3)
+
+==============================================================================
+3. DIRECT ATLAS + CMS COMBINATIONS FOR kappa_e (H->e+e-) AND kappa_c (H->c cbar)
+==============================================================================
+CMS H->e+e- 240-bin Poisson cross-check (HEPData 131539): BR_hat = (-0.68 ± 1.54) x 10^-4
+Direct ATLAS+CMS H->e+e- (conservative pub-anchored CLs 95% CL):
+  BR(H->e+e-) < 2.299 x 10^-4 (obs & exp) => |kappa_e| < 210.7 (vs CMS <240, ATLAS <260)
+  [Cross-check w/ raw 240-bin CMS fit: BR_hat=-0.39e-4, Obs < 2.064e-4 => |kappa_e| < 199.6]
+Direct H->c cbar validations & ATLAS+CMS combination:
+  Val: CMS VH+ttH (pub 9.32/5.64, 3.5/2.7): mu=+4.19 +2.77/-2.76 | CLs mu95=8.89 (5.70 exp) | |kc|<3.61 (2.84 exp)
+  Val: ATLAS VH+VBF (pub 13/10, 4.7/3.9)  : mu=+3.50 +4.99/-4.95 | CLs mu95=12.37 (9.79 exp) | |kc|<4.58 (3.90 exp)
+  ATLAS+CMS Direct (all 5 channels)       : mu=+4.11 +2.40/-2.40 | CLs mu95=8.14 (4.89 exp) | |kc|<3.40 (2.62 exp)
+  ATLAS+CMS Direct (Run 2 only, 4 ch)     : mu=+3.62 +2.45/-2.44 | CLs mu95=7.75 (4.98 exp) | |kc|<3.29 (2.65 exp)
+
+==============================================================================
+4. GLOBAL ATLAS + CMS 2026 COMBINATION (VALIDATED CONSERVATIVE 'sym' BASELINE)
+==============================================================================
+SM Goodness-of-Fit: chi2(32 on-shell) = 36.66 (p = 0.261); + off-shell = 36.85 (p_33 = 0.295)
+
+--- SCENARIO 1: Single-Parameter (all others = SM, B_BSM = 0) ---
+  [Observed]
+    kappa_u: 95% CL = [-1279.52, +1279.55] | bar_k_u = [-0.577, +0.577]
+    kappa_d: 95% CL = [-559.31, +558.83] | bar_k_d = [-0.546, +0.546]
+    kappa_s: 95% CL = [-25.61, +25.30] | bar_k_s = [-0.492, +0.486]
+    kappa_c: best=+1.60 (dchi2_SM=1.24), 95% CL = [-2.38, +2.35] | bar_kc = [-0.529, +0.524]
+    kappa_e: 95% CL = [-209.61, +209.61]
+  [Expected]
+    kappa_u: 95% CL = [-1041.62, +1041.55] | bar_k_u = [-0.469, +0.469]
+    kappa_d: 95% CL = [-466.04, +465.78] | bar_k_d = [-0.455, +0.455]
+    kappa_s: 95% CL = [-22.19, +21.99] | bar_k_s = [-0.427, +0.423]
+    kappa_c: best=+1.00 (dchi2_SM=0.00), 95% CL = [-1.98, +1.95] | bar_kc = [-0.440, +0.435]
+    kappa_e: 95% CL = [-210.31, +210.31]
+
+--- SCENARIO 2A (Obs): |kV|<=1, kt=kb=1, all light kq + B_BSM>=0 (vs CMS 2607.23352) ---
+  Global min chi2 = 35.591 (SM dchi2 = 1.26) | best: kW=1.000, kZ=0.996, kt=1.000, kb=1.000, ku=0, kc=+1.59, B_bsm=0.000
+  kappa_u: 95% CL = [-1219.19, +1219.19] | bar_k_u = [-0.549, +0.549]
+  kappa_d: 95% CL = [-536.34, +536.34] | bar_k_d = [-0.524, +0.524]
+  kappa_s: 95% CL = [-24.62, +24.30] | bar_k_s = [-0.473, +0.467]
+  kappa_c: 95% CL = [-2.38, +2.35] | bar_k_c = [-0.529, +0.524]
+  kappa_e: 95% CL = [-211.14, +211.14]
+
+--- SCENARIO 2A (Exp SM Asimov): |kV|<=1, kt=kb=1 ---
+  Global min chi2 = 0.001 (SM dchi2 = 0.00) | best: kW=1.000, kZ=1.000, kt=1.000, kb=1.000, ku=0, kc=+1.00, B_bsm=0.000
+  kappa_u: 95% CL = [-1153.18, +1153.18] | bar_k_u = [-0.520, +0.520]
+  kappa_d: 95% CL = [-521.84, +521.84] | bar_k_d = [-0.510, +0.510]
+  kappa_s: 95% CL = [-25.05, +24.87] | bar_k_s = [-0.482, +0.478]
+  kappa_c: 95% CL = [-1.98, +1.95] | bar_k_c = [-0.441, +0.435]
+  kappa_e: 95% CL = [-210.35, +210.35]
+
+--- SCENARIO 2B (Obs): |kV|<=1, ALL SM couplings (Resolved) + all light kq + B_BSM>=0 ---
+  Global min chi2 = 28.846 (SM dchi2 = 8.00) | best: kW=1.000, kZ=0.974, kt=0.945, kb=0.916, ku=0, kc=-1.52, B_bsm=0.000
+  kappa_u: 95% CL = [-1108.81, +1108.81] | bar_k_u = [-0.500, +0.500]
+  kappa_d: 95% CL = [-493.10, +493.10] | bar_k_d = [-0.481, +0.481]
+  kappa_s: 95% CL = [-23.44, +23.23] | bar_k_s = [-0.451, +0.447]
+  kappa_c: 95% CL = [-2.36, +2.35] | bar_k_c = [-0.526, +0.524]
+  kappa_e: 95% CL = [-208.61, +208.61]
+
+--- SCENARIO 3A (Obs): Free kV, kt=kb=1 + off-shell (vs CMS 2607.23352 All free) ---
+  Global min chi2 = 27.046 (SM dchi2 = 9.80) | best: kW=1.086, kZ=1.052, kt=1.000, kb=1.000, ku=935, kc=-2.24, B_bsm=0.000
+  kappa_u: 95% CL = [-1773.42, +1773.42] | bar_k_u = [-0.799, +0.799]
+  kappa_d: 95% CL = [-840.63, +840.63] | bar_k_d = [-0.821, +0.821]
+  kappa_s: 95% CL = [-40.00, +39.55] | bar_k_s = [-0.769, +0.760]
+  kappa_c: 95% CL = [-3.18, +3.11] | bar_k_c = [-0.708, +0.693]
+  kappa_e: 95% CL = [-225.52, +225.52]
+
+--- SCENARIO 3B (Obs): Free kV, ALL SM couplings (Resolved) + all light kq + B_BSM>=0 + off-shell ---
+  Global min chi2 = 25.495 (SM dchi2 = 11.35) | best: kW=1.135, kZ=1.105, kt=0.992, kb=1.068, ku=1400, kc=-2.33, B_bsm=0.000
+  kappa_u: 95% CL = [-2644.51, +2644.51] | bar_k_u = [-1.192, +1.192]
+  kappa_d: 95% CL = [-1315.08, +1315.08] | bar_k_d = [-1.284, +1.284]
+  kappa_s: 95% CL = [-59.41, +59.18] | bar_k_s = [-1.142, +1.138]
+  kappa_c: 95% CL = [-3.58, +3.58] | bar_k_c = [-0.798, +0.797]
+  kappa_e: 95% CL = [-240.70, +240.70]
+
+==============================================================================
+5. ATLAS TABLE 6/7 APPLES-TO-APPLES kappa_c & MODEL-INDEPENDENT COUPLING RATIOS
+==============================================================================
+  Resolved B_BSM=0 (ATLAS pub <4.1)             : kc in [-3.41, +3.32] (best=-2.21)
+  Effective B_BSM=0 (ATLAS pub <4.2)            : kc in [-3.47, +3.47] (best=-2.25)
+  Eff kW=kZ<=1 B_BSM>=0 (ATLAS pub <2.4)        : kc in [-2.59, +2.59] (best=-1.71)
+  Eff kW=kZ free B_BSM>=0+off (ATLAS pub <3.3)  : kc in [-3.41, +3.41] (best=+2.27)
+Model-independent coupling ratios (zero Gamma_H / kV / off-shell assumptions; chi2_min=22.17/21 dof):
+  |kappa_c / kappa_b|   < 3.27 (best 2.24; vs ATLAS 2608.07332 <3.8, ATLAS 2410.19611 <3.6)
+  |kappa_e / kappa_Z|   < 215.7
+  |kappa_e / kappa_tau| < 226.5  (|y_e/y_tau| < 0.0651)
+  |kappa_e / kappa_mu|  < 213.5  (|y_e/y_mu|  < 1.033)
+
+==============================================================================
+6. SYSTEMATIC & ROBUSTNESS SENSITIVITY AUDIT
+==============================================================================
+  [Scen 1] Baseline (sym, eps_q=1.0, CMS25 masses) : |ku|<1279.6, |kd|<558.8, |ks|<25.3, |kc|<2.38
+  [Scen 1] PDF rapidity-corr (r_u=0.80, r_d=0.91)  : |ku|<1235.0, |kd|<551.4, |ks|<25.3, |kc|<2.38
+  [Scen 1] Low acceptance (eps_q = 0.50)           : |ku|<1154.6, |kd|<514.0, |ks|<24.5, |kc|<2.36
+  [Scen 1] Include t-channel qq'->WH,ZH Yukawa     : |ku|<1305.9, |kd|<568.8, |ks|<25.3, |kc|<2.38
+  [Scen 1] Run 2 only (exclude ATLAS VBF H->cc)    : |ku|<1281.6, |kd|<559.7, |ks|<25.3, |kc|<2.34
+  [Scen 1] Piecewise-asymmetric covariance         : |ku|<1105.3, |kd|<487.5, |ks|<22.5, |kc|<2.26
+  [Scen 3A] Off-shell theory 0% uncorr           : |ku|<1772.6, |kd|<840.1, |ks|<39.5
+  [Scen 3A] Off-shell theory 12% corr (baseline) : |ku|<1773.0, |kd|<840.6, |ks|<39.6
+  [Scen 3A] Off-shell theory 20% corr            : |ku|<1773.6, |kd|<841.2, |ks|<39.6
+
+Effective-kg degeneracy check (no off-shell qq->H*->VV): dchi2(ku=3000 vs 0) = 0.83 (kg drops to 0.878, kZ rises to 1.269)
+
+==============================================================================
+ALL ASSERTIONS AND VERIFICATIONS PASSED in 100.7s.
+==============================================================================

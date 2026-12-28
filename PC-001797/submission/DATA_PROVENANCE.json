@@ -1,0 +1,61 @@
+{
+  "problem_id": "PC-001797",
+  "bundle_file": "data_bundle.npz",
+  "description": "Exact offline data bundle containing the 1,701-lightcurve Pantheon+SH0ES catalog & full STAT+SYS covariance lower triangle (float32, max diff 1.30e-8 vs published ASCII symmetry 3.00e-8) and official Ferreira & Quartin (2021, arXiv:2011.08385) Planck PR3 SMICA & NILC TT+EE Galactic Cartesian aberration/Doppler/PV vectors and uncertainties.",
+  "sources": [
+    {
+      "name": "Pantheon+SH0ES.dat",
+      "url": "https://raw.githubusercontent.com/PantheonPlusSH0ES/DataRelease/main/Pantheon%2B_Data/4_DISTANCES_AND_COVAR/Pantheon%2BSH0ES.dat",
+      "reference": "Brout et al. (2022), ApJ 938, 110; Scolnic et al. (2022), ApJ 938, 113; Sorrenti, Durrer & Kunz (2023), JCAP 11, 054 (arXiv:2212.10328)",
+      "sha256_raw": "1cb0fc379ef066afdc2ffd1857681cc478024570d8a3eba284fb645775198cf8"
+    },
+    {
+      "name": "Pantheon+SH0ES_STAT+SYS.cov",
+      "url": "https://raw.githubusercontent.com/PantheonPlusSH0ES/DataRelease/main/Pantheon%2B_Data/4_DISTANCES_AND_COVAR/Pantheon%2BSH0ES_STAT%2BSYS.cov",
+      "reference": "Brout et al. (2022), ApJ 938, 110",
+      "sha256_raw": "abf806d966485e64afdb359c87bffc0ecc00d05eff0a31ced66f247385df0fdc"
+    },
+    {
+      "name": "smica_obs_TTEE_ab_dopp_abdopp_CorrUnbiasedVEC_lmin_200_lmax_1800.dat",
+      "url": "https://raw.githubusercontent.com/pdsferreira/cmb-aber-dopp/main/measurements_obs_data/smica_obs_TTEE_ab_dopp_abdopp_CorrUnbiasedVEC_lmin_200_lmax_1800.dat",
+      "reference": "Ferreira & Quartin (2021), PRL 127, 101301 (arXiv:2011.08385)",
+      "sha256_raw": "6411e579953656920d38af7334a6e1f23a78c46c4aabf4303af4cf694faeb267"
+    },
+    {
+      "name": "smica_TTEE_CorrUnbiased_XYZ_Ab_errors.dat",
+      "url": "https://raw.githubusercontent.com/pdsferreira/cmb-aber-dopp/main/measurements_obs_data/smica_TTEE_CorrUnbiased_XYZ_Ab_errors.dat",
+      "reference": "Ferreira & Quartin (2021), PRL 127, 101301 (arXiv:2011.08385)",
+      "sha256_raw": "a3dd3f38ff7bb2f90b7f7074a7030cdc95a32e372152e8159a0b02f4f7849478"
+    },
+    {
+      "name": "smica_TTEE_CorrUnbiased_XYZ_Dopp_errors.dat",
+      "url": "https://raw.githubusercontent.com/pdsferreira/cmb-aber-dopp/main/measurements_obs_data/smica_TTEE_CorrUnbiased_XYZ_Dopp_errors.dat",
+      "reference": "Ferreira & Quartin (2021), PRL 127, 101301 (arXiv:2011.08385)",
+      "sha256_raw": "d69f3d61078539f7a1bcfd0d7003cd472b80a86666276817e77b9b16715a1465"
+    },
+    {
+      "name": "smica_TTEE_CorrUnbiased_XYZ_PV_errors.dat",
+      "url": "https://raw.githubusercontent.com/pdsferreira/cmb-aber-dopp/main/measurements_obs_data/smica_TTEE_CorrUnbiased_XYZ_PV_errors.dat",
+      "reference": "Ferreira & Quartin (2021), PRL 127, 101301 (arXiv:2011.08385)",
+      "sha256_raw": "0b1378d50d58418e6574807224e8609311846d3f8da7e2a927783b964614d2bd"
+    },
+    {
+      "name": "nilc_obs_TTEE_ab_dopp_abdopp_CorrUnbiasedVEC_lmin_200_lmax_1800.dat",
+      "url": "https://raw.githubusercontent.com/pdsferreira/cmb-aber-dopp/main/measurements_obs_data/nilc_obs_TTEE_ab_dopp_abdopp_CorrUnbiasedVEC_lmin_200_lmax_1800.dat",
+      "reference": "Ferreira & Quartin (2021), PRL 127, 101301 (arXiv:2011.08385)",
+      "sha256_raw": "b934a727e2d839fc1068cefff3bc4ef6f34c1c08f0fb42e54f8a96269fff043b"
+    },
+    {
+      "name": "nilc_TTEE_CorrUnbiased_XYZ_Ab_errors.dat",
+      "url": "https://raw.githubusercontent.com/pdsferreira/cmb-aber-dopp/main/measurements_obs_data/nilc_TTEE_CorrUnbiased_XYZ_Ab_errors.dat",
+      "reference": "Ferreira & Quartin (2021), PRL 127, 101301 (arXiv:2011.08385)",
+      "sha256_raw": "b0980debe03260a90f2851fb8c3ac7e9c6dfd12da81d16a237d3209c4421ff56"
+    },
+    {
+      "name": "nilc_TTEE_CorrUnbiased_XYZ_PV_errors.dat",
+      "url": "https://raw.githubusercontent.com/pdsferreira/cmb-aber-dopp/main/measurements_obs_data/nilc_TTEE_CorrUnbiased_XYZ_PV_errors.dat",
+      "reference": "Ferreira & Quartin (2021), PRL 127, 101301 (arXiv:2011.08385)",
+      "sha256_raw": "5d28c8ce604680d1cfdfdfb9a2c0dc878128c02a478c80f9365613043bc383ee"
+    }
+  ]
+}

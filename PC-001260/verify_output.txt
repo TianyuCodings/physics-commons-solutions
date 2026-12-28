@@ -1,0 +1,190 @@
+====================================================================================
+SECTION 1: OUT-OF-SAMPLE VALIDATION OF PHYSICAL OPERATORS (ZERO FREE PARAMETERS)
+====================================================================================
+[1a] PREM integration: CMB P=135.75 GPa, g=10.689 m/s^2 | ICB P=328.98 GPa, g=4.403 m/s^2
+     Adiabat (gamma=1.48): T_ICB=5700->T_CMB=4203 K (Pozzo CORE5700: 4260 K); 5500->4056 K (CORE5500: 4112 K)
+[1b] Wagle (2019) Table 2 EOS vs Tables S1/S2 (9 pts, 3-328 GPa): RMSE = 1.47 GPa, max |err| = 3.33 GPa
+[1c] Out-of-sample Pozzo13 CORE5700 (Fe82Si10O8, 7 pts): Quad RMSE = 0.70% (mean -0.45%) | Gomi-PR RMSE = 2.53%
+[1c] Out-of-sample Pozzo13 CORE5500 (Fe79Si8O13, 7 pts): Quad RMSE = 1.22% (mean -1.18%) | Gomi-PR RMSE = 3.90%
+     Out-of-sample Blesio25 Fe91O9/Fe fixed-V CMB (V=8.64, 4400 K): obs=1.0887, pred=1.0973 (+0.79%)
+     Out-of-sample Blesio25 Fe91O9/Fe fixed-V ICB (V=7.16, 6350 K): obs=1.1241, pred=1.0972 (-2.39%)
+[1d] Parallel-resistor melting-jump suppression (rsat=151.5 uOhm.cm, Fe +9.7% -> d_id=32.9):
+     Fe-4.3Si (80): +8.3% | Fe-9Si (90): +5.5% | Fe-12.7Si (104): +2.9%
+
+====================================================================================
+SECTION 2: DIRECT OVERLAP (ZERO EXTRAPOLATION) & HSIEH (2025) VS ZHANG (2022) PARADOX
+====================================================================================
+[2a] Pure hcp Fe direct overlap (~142-146 GPa, ~2960-3000 K):
+     Hsieh (2025) TDTR (155->142 GPa, 2986 K):   130.5 ± 19.6 W/m/K
+     Hasegawa (2024) TR Run 3 (146 GPa, 2960 K): 127.3 ± 30.5 W/m/K
+     Konopkova (2016) flash (112 GPa, 2700-3000 K): 19.8-34.6 W/m/K (legacy outlier, ~4.5x lower)
+
+[2b] Solid Fe-Si / Fe-Ni-Si direct overlap (~140-148 GPa, ~2500-2950 K):
+     Hsieh (2025) Fe85Ni6Si9 (148 GPa, 2584 K): 78.0 ± 11.7 W/m/K | (2950 K): 80.0 ± 12.0 W/m/K
+     Zhang (2022) Fe-(4.3-9)Si (120-140 GPa, 2500 K): ~78 W/m/K [EXACT WATT-FOR-WATT MATCH!]
+     Exact 3-step algebraic decomposition of Hsieh (73) vs Zhang (105) CMB split:
+       (i)   1-channel fit [300-2950 K] (beta=0.247): k_sol(148,4000K)=85.1 -> x0.86 melt = 73.2 W/m/K (Hsieh abstract: ~73)
+       (ii)  2-channel fit (k_lat=30@300K->3@3000K, k_el=15@300K <=> rho=48.9 uOhm.cm, beta_el=0.717):
+             k_sol(148,4000K)=102.6 -> 136 GPa=99.7 -> liq Fe85Ni6Si9 (x0.929)=92.8 W/m/K
+       (iii) High-T-only fit [2244-2950 K] (beta_hi=0.372): k_sol(148,4000K)=90.1 -> liq 136 GPa=81.6 W/m/K
+
+====================================================================================
+SECTION 3: PURE LIQUID Fe COMMON-BASIS BENCHMARK (136 GPa, 4000 K, N=7)
+====================================================================================
+  Direct     | Hsieh25-Fe (TDTR)      | raw=145.0 -> reduced=115.2 ± 17.3 W/m/K
+  Direct     | Hasegawa24-Fe (TR)     | raw=184.0 -> reduced=155.3 ± 24.5 W/m/K
+  Electrical | Zhang20-Fe (LHDAC)     | raw=100.0 -> reduced=101.5 ±  6.3 W/m/K
+  AbInitio   | Blesio25-Fe (DMFT)     | raw=119.0 -> reduced=114.2 ±  5.7 W/m/K
+  AbInitio   | LiuCohen25-Fe (DMFT)   | raw=100.0 -> reduced=103.0 ±  5.2 W/m/K
+  AbInitio   | Pozzo13-Fe+DMFT        | raw=159.0 -> reduced=118.2 ±  4.7 W/m/K
+  AbInitio   | Li21-Fe+DMFT           | raw=125.1 -> reduced=109.9 ±  5.5 W/m/K
+  -> Pure liquid Fe CMB GLS = 110.5 ± 4.1 W/m/K (stat ±2.9, sys ±2.9)
+     chi2_GLS=9.03 (df=6, p=0.172, R_B=1.23, tau_GLS=6.0)
+
+====================================================================================
+SECTION 4: BEFORE vs AFTER FULL-COVARIANCE GLS RECONCILIATION (TARGET C2_SiOH)
+====================================================================================
+[CMB BEFORE] Raw N=20 published values: [20.0, 226.0] W/m/K (11.3x spread)
+             chi2=356.8 (df=19, p=3.98e-64), Birge R_B=4.33, DL tau=34.7 W/m/K
+
+[CMB AFTER]  N=15 distinct modern studies -> liquid C2_SiOH (135.8 GPa, 4147 K, L=2.01e-8):
+  Direct     | Hsieh25-FeNiSi (TDTR)    | raw= 73.0 ->  79.4 ± 11.9 (tot 12.3) | rho=109.0
+  Direct     | Hsieh25-Fe (TDTR)        | raw=145.0 ->  86.8 ± 13.0 (tot 13.9) | rho= 99.3
+  Direct     | Hasegawa24-Fe (TR)       | raw=184.0 -> 116.7 ± 18.4 (tot 19.5) | rho= 73.2
+  Electrical | Zhang20-Fe (LHDAC)       | raw= 70.0 ->  78.9 ±  4.9 (tot  7.5) | rho=109.7
+  Electrical | Zhang22-Fe4.3Si (LHDAC)  | raw=100.0 ->  90.3 ±  6.8 (tot  8.7) | rho= 95.4
+  Electrical | Zhang22-Fe9Si (LHDAC)    | raw=105.0 ->  92.1 ±  6.1 (tot  8.0) | rho= 93.5
+  Electrical | Inoue20-Fe12.7Si (IHDAC) | raw= 88.0 ->  89.3 ± 14.5 (tot 15.4) | rho= 96.5
+  Electrical | Ohta16-FeNiSi (LHDAC)    | raw= 88.0 -> 110.7 ± 23.6 (tot 24.5) | rho= 77.3
+  AbInitio   | Blesio25-Fe91O9 (DMFT)   | raw= 99.0 ->  84.4 ±  4.2 (tot  6.2) | rho=102.3
+  AbInitio   | Blesio25-Fe (DMFT)       | raw=119.0 ->  86.4 ±  4.3 (tot  6.7) | rho= 99.8
+  AbInitio   | LiuCohen25-Fe (DMFT)     | raw=100.0 ->  86.4 ±  4.3 (tot  6.7) | rho= 99.9
+  AbInitio   | Pozzo13-CORE5700+DMFT    | raw=107.0 ->  88.0 ±  3.5 (tot  6.9) | rho= 98.0
+  AbInitio   | Pozzo13-CORE5500+DMFT    | raw= 99.0 ->  87.1 ±  3.5 (tot  6.8) | rho= 99.0
+  AbInitio   | Wagle19-DFT+DMFT         | raw=107.2 ->  92.6 ±  4.6 (tot  7.9) | rho= 93.0
+  AbInitio   | Li21-Fe+DMFT             | raw=125.1 ->  82.1 ±  4.1 (tot  7.3) | rho=105.2
+
+  ALL 15 STUDIES (CMB): range=[78.9, 116.7] W/m/K (1.48x; 14/15 in [78.9, 110.7])
+    GLS = 86.1 ± 4.4 W/m/K (stat ±2.3, sys ±3.8) | Sigma PD: min_eig=12.25, cond=51.8
+    GLS chi2 = 10.22 (df=14, p=0.746, R_B=0.85, tau_GLS=0.0)
+    Ind-only chi2 = 10.95 (df=14, p=0.690, R_B=0.88, tau_ind=0.0)
+  Direct     (N=3): GLS =  88.1 ±  8.8 (stat ±8.0, sys ±3.7) | chi2_GLS=2.77 (p=0.251, R_B=1.18)
+  Electrical (N=5): GLS =  86.2 ±  5.9 (stat ±3.2, sys ±5.0) | chi2_GLS=3.52 (p=0.475, R_B=0.94)
+  AbInitio   (N=7): GLS =  85.8 ±  5.1 (stat ±2.0, sys ±4.7) | chi2_GLS=2.97 (p=0.812, R_B=0.70)
+  3-FAMILY CORRELATED GLS: mu=86.4 ± 4.5 | chi2=0.05 (df=2, p=0.973, R_B=0.16) | S3 PD: min_eig=9.19, cond=8.57
+    Pairwise Direct     - Electrical =  +1.9 ±  9.9 W/m/K (z=+0.19, p=0.848)
+    Pairwise Direct     - AbInitio   =  +2.3 ±  9.9 W/m/K (z=+0.23, p=0.819)
+    Pairwise Electrical - AbInitio   =  +0.4 ±  4.4 W/m/K (z=+0.09, p=0.932)
+  LOMO drop Direct     (N=12): GLS = 85.5 ± 5.0 (shift=-0.6)
+  LOMO drop Electrical (N=10): GLS = 86.2 ± 4.5 (shift=+0.1)
+  LOMO drop AbInitio   (N= 8): GLS = 86.7 ± 5.2 (shift=+0.5)
+  LOSO range (N=15): [85.0, 87.3] W/m/K (max shift=1.1)
+  [Sens h=2ch, mix=quad   ]: Hsieh25-al= 79.4 | GLS= 86.1±4.4 | chi2=10.22 (p=0.746, R_B=0.85)
+  [Sens h=2ch, mix=gomi_pr]: Hsieh25-al= 80.8 | GLS= 88.0±4.5 | chi2=10.58 (p=0.718, R_B=0.87)
+  [Sens h=hi , mix=quad   ]: Hsieh25-al= 69.8 | GLS= 84.4±4.4 | chi2=12.32 (p=0.581, R_B=0.94)
+  [Sens h=hi , mix=gomi_pr]: Hsieh25-al= 71.1 | GLS= 86.2±4.4 | chi2=12.77 (p=0.545, R_B=0.95)
+  [Sens h=1ch, mix=quad   ]: Hsieh25-al= 66.0 | GLS= 83.5±4.3 | chi2=13.85 (p=0.461, R_B=0.99)
+  [Sens h=1ch, mix=gomi_pr]: Hsieh25-al= 67.2 | GLS= 85.3±4.4 | chi2=14.35 (p=0.424, R_B=1.01)
+
+[ICB BEFORE] Raw N=12 published values: [46.0, 246.0] W/m/K (5.3x spread)
+             chi2=484.3 (df=11, p=7.07e-97), Birge R_B=6.64, DL tau=53.8 W/m/K
+[ICB AFTER]  ALL N=15: GLS = 127.7 ± 6.9 W/m/K (chi2=9.32, p=0.810, R_B=0.82)
+             ICB-native N=8 (7 AbInitio + Inoue20): 128.1 ± 7.6 (chi2=2.08, p=0.955, R_B=0.55)
+             CMB-transferred exp N=7 (Direct + Zhang/Ohta): 125.7 ± 10.8 (diff=-2.4 W/m/K)
+
+====================================================================================
+SECTION 5: QUANTITATIVE BIAS AUDIT OF THE 4 DOCUMENTED OUTLIERS -> C2_SiOH CMB
+====================================================================================
+  Pure solid hcp Fe (4000 K) -> liquid C2_SiOH (4147 K) electronic factor: 0.686
+  1. Ohta (2016) Fe      (raw 226 W/m/K)  -> shunt 1.9x + L_DMFT + liq C2  -> 76.3 W/m/K
+  2. Konopkova (2016) Fe (raw  33 W/m/K)  -> sign-flip 1.57x * C_P 1.30x * l^1.75 1.43x = 96.0 sol Fe -> 66.9 W/m/K
+  3. Hsieh (2020) Fe8Si  (raw  20 at 144 GPa superseded; pre-anomaly 106 GPa 60±17) -> 58.8 ± 19 W/m/K
+  4. Xu (2018) Fe        (raw  93.8 sol / 77 OC) -> non-Matthiessen 1.10x * MD-ELS 1.18x = 123.3 sol Fe -> 85.6 W/m/K
+
+====================================================================================
+SECTION 6: SELF-CONSISTENT RADIAL OUTER-CORE PROFILES (135.8 -> 329.0 GPa)
+====================================================================================
+
+  C1_O_rich (O-rich (Hirose 2021 / Badro 2015)) | T_ICB=5302 K, T_CMB=3910 K:
+     r(km) | P(GPa) |  T(K) |  k_GLS (W/m/K) | Nat-ICB | sigma(MS/m) | L(1e-8) | Q_ad(TW)
+    3480.0 |  135.8 |  3910 |   79.0 ±  4.1  |    78.6 |       0.996 |    1.95 |    11.43
+    3249.6 |  160.0 |  4119 |   84.4 ±  4.4  |    84.0 |       1.017 |    1.94 |     9.75
+    2957.2 |  190.0 |  4360 |   90.8 ±  4.8  |    90.5 |       1.043 |    1.93 |     7.77
+    2546.1 |  230.0 |  4656 |   98.5 ±  5.4  |    98.4 |       1.070 |    1.92 |     5.30
+    2088.8 |  270.0 |  4930 |  105.7 ±  5.8  |   105.7 |       1.094 |    1.90 |     3.12
+    1692.4 |  300.0 |  5123 |  110.9 ±  6.0  |   111.1 |       1.113 |    1.89 |     1.75
+    1221.5 |  329.0 |  5302 |  115.7 ±  6.3  |   116.0 |       1.129 |    1.88 |     0.70
+
+  C2_SiOH (Balanced Si-O-H (Huang 2026 / Luo 2025)) | T_ICB=5624 K, T_CMB=4147 K:
+     r(km) | P(GPa) |  T(K) |  k_GLS (W/m/K) | Nat-ICB | sigma(MS/m) | L(1e-8) | Q_ad(TW)
+    3480.0 |  135.8 |  4147 |   86.1 ±  4.4  |    85.8 |       0.998 |    2.01 |    13.22
+    3249.6 |  160.0 |  4370 |   92.2 ±  4.8  |    91.9 |       1.020 |    2.00 |    11.30
+    2957.2 |  190.0 |  4625 |   99.4 ±  5.2  |    99.1 |       1.047 |    1.99 |     9.02
+    2546.1 |  230.0 |  4939 |  108.1 ±  5.9  |   108.1 |       1.075 |    1.98 |     6.17
+    2088.8 |  270.0 |  5229 |  116.1 ±  6.3  |   116.3 |       1.099 |    1.97 |     3.64
+    1692.4 |  300.0 |  5435 |  122.2 ±  6.6  |   122.5 |       1.119 |    1.96 |     2.04
+    1221.5 |  329.0 |  5624 |  127.7 ±  6.9  |   128.1 |       1.136 |    1.95 |     0.82
+
+  C3_SiH_rich (Si-H-rich, O-poor (Liu & Jing 2024)) | T_ICB=5553 K, T_CMB=4095 K:
+     r(km) | P(GPa) |  T(K) |  k_GLS (W/m/K) | Nat-ICB | sigma(MS/m) | L(1e-8) | Q_ad(TW)
+    3480.0 |  135.8 |  4095 |   96.3 ±  5.0  |    96.1 |       1.028 |    2.22 |    14.60
+    3249.6 |  160.0 |  4315 |  103.2 ±  5.3  |   102.9 |       1.050 |    2.21 |    12.49
+    2957.2 |  190.0 |  4567 |  111.4 ±  5.8  |   111.2 |       1.078 |    2.20 |     9.98
+    2546.1 |  230.0 |  4876 |  121.3 ±  6.6  |   121.4 |       1.107 |    2.19 |     6.84
+    2088.8 |  270.0 |  5164 |  130.5 ±  7.1  |   130.8 |       1.132 |    2.18 |     4.04
+    1692.4 |  300.0 |  5366 |  137.6 ±  7.3  |   138.0 |       1.154 |    2.17 |     2.27
+    1221.5 |  329.0 |  5553 |  143.9 ±  7.7  |   144.5 |       1.172 |    2.17 |     0.91
+
+  C4_Si_O_Poz (Si-rich + O (Pozzo CORE5700 + 5Ni)) | T_ICB=5892 K, T_CMB=4345 K:
+     r(km) | P(GPa) |  T(K) |  k_GLS (W/m/K) | Nat-ICB | sigma(MS/m) | L(1e-8) | Q_ad(TW)
+    3480.0 |  135.8 |  4345 |   91.0 ±  4.7  |    90.7 |       0.987 |    2.05 |    14.64
+    3249.6 |  160.0 |  4578 |   97.4 ±  5.1  |    97.0 |       1.008 |    2.05 |    12.51
+    2957.2 |  190.0 |  4846 |  105.1 ±  5.5  |   104.7 |       1.034 |    2.04 |     9.99
+    2546.1 |  230.0 |  5174 |  114.2 ±  6.3  |   114.1 |       1.061 |    2.03 |     6.83
+    2088.8 |  270.0 |  5479 |  122.7 ±  6.8  |   122.8 |       1.085 |    2.01 |     4.03
+    1692.4 |  300.0 |  5694 |  129.0 ±  7.0  |   129.1 |       1.103 |    2.01 |     2.26
+    1221.5 |  329.0 |  5892 |  134.7 ±  7.4  |   135.0 |       1.119 |    2.00 |     0.90
+
+  C5_5elem (Joint 5-element core (Si-O-S-H-C, 2026 synthesis)) | T_ICB=5347 K, T_CMB=3943 K:
+     r(km) | P(GPa) |  T(K) |  k_GLS (W/m/K) | Nat-ICB | sigma(MS/m) | L(1e-8) | Q_ad(TW)
+    3480.0 |  135.8 |  3943 |   86.3 ±  4.5  |    85.9 |       1.007 |    2.10 |    12.59
+    3249.6 |  160.0 |  4154 |   92.3 ±  4.8  |    91.9 |       1.028 |    2.09 |    10.75
+    2957.2 |  190.0 |  4397 |   99.4 ±  5.3  |    99.0 |       1.053 |    2.08 |     8.58
+    2546.1 |  230.0 |  4695 |  107.9 ±  6.0  |   107.8 |       1.079 |    2.07 |     5.86
+    2088.8 |  270.0 |  4971 |  115.9 ±  6.4  |   115.9 |       1.102 |    2.06 |     3.45
+    1692.4 |  300.0 |  5166 |  121.7 ±  6.6  |   121.8 |       1.120 |    2.05 |     1.93
+    1221.5 |  329.0 |  5347 |  127.1 ±  7.0  |   127.3 |       1.136 |    2.04 |     0.77
+
+  [EPOC vs PREM check] -0.4% v_P at CMB shifts |dT/dr|_CMB and Q_ad(CMB) by +0.80% (~+0.11 TW, negligible vs ±1.8 TW).
+
+====================================================================================
+SECTION 7: GRAND OUTER-CORE BOUNDS & SOBOL QMC DECOMPOSITION (N_base=131,072 pairs)
+====================================================================================
+  k_CMB (136 GPa) : median= 88.32 (mean= 88.64 ±  8.74) | 68%=[ 79.83,  97.42] | 95%=[ 72.55, 106.56] W/m/K
+  k_mid (230 GPa) : median=110.56 (mean=111.00 ± 11.45) | 68%=[ 99.47, 122.50] | 95%=[ 89.99, 134.59] W/m/K
+  k_ICB (329 GPa) : median=130.45 (mean=131.05 ± 14.12) | 68%=[116.85, 145.21] | 95%=[105.22, 160.22] W/m/K
+  sigma_CMB       : median=  1.01 (mean=  1.01 ±  0.05) | 68%=[  0.96,   1.07] | 95%=[  0.91,   1.12] MS/m
+  sigma_ICB       : median=  1.15 (mean=  1.15 ±  0.07) | 68%=[  1.08,   1.22] | 95%=[  1.01,   1.29] MS/m
+  L_CMB           : median=  2.06 (mean=  2.07 ±  0.14) | 68%=[  1.93,   2.20] | 95%=[  1.82,   2.35] 1e-8 W Ohm K^-2
+  L_ICB           : median=  2.00 (mean=  2.01 ±  0.14) | 68%=[  1.87,   2.15] | 95%=[  1.76,   2.29] 1e-8 W Ohm K^-2
+  Q_ad(CMB)       : median= 13.39 (mean= 13.44 ±  1.77) | 68%=[ 11.62,  15.25] | 95%=[ 10.20,  16.98] TW
+
+  Exact Sobol QMC Variance Decomposition (First-order S_i / Total-effect S_Ti, % of total variance):
+    Composition (C1-C5)     : k_CMB=42.2% (42.4%) | k_ICB=41.5% (41.8%) | Q_ad=46.8% (47.1%)
+    Adiabat (T_Fe + gamma)  : k_CMB= 9.5% ( 9.6%) | k_ICB= 7.7% ( 7.8%) | Q_ad=25.7% (25.9%)
+    DMFT Lorenz & EES       : k_CMB=24.0% (24.2%) | k_ICB=20.6% (20.7%) | Q_ad=13.5% (13.7%)
+    Alloy mix & melt jump   : k_CMB=15.3% (15.5%) | k_ICB=13.2% (13.3%) | Q_ad= 8.6% ( 8.8%)
+    Method/stat & P-scale   : k_CMB= 8.6% ( 8.7%) | k_ICB=16.6% (16.8%) | Q_ad= 4.9% ( 4.9%)
+    Sum of S_i (S_Ti)       : k_CMB= 99.6% (100.4%) | k_ICB= 99.6% (100.4%) | Q_ad= 99.5% (100.5%)
+
+  Thermal Stratification vs Superadiabatic Convection Probability at CMB:
+    Q_CMB = 10.0 TW -> P(subadiabatic / stratified, Q_ad > Q_CMB) =  98.3% | P(thermal convection) =   1.7%
+    Q_CMB = 12.0 TW -> P(subadiabatic / stratified, Q_ad > Q_CMB) =  77.9% | P(thermal convection) =  22.1%
+    Q_CMB = 13.0 TW -> P(subadiabatic / stratified, Q_ad > Q_CMB) =  58.4% | P(thermal convection) =  41.6%
+    Q_CMB = 14.0 TW -> P(subadiabatic / stratified, Q_ad > Q_CMB) =  37.4% | P(thermal convection) =  62.6%
+    Q_CMB = 15.0 TW -> P(subadiabatic / stratified, Q_ad > Q_CMB) =  19.5% | P(thermal convection) =  80.5%
+    Q_CMB = 17.0 TW -> P(subadiabatic / stratified, Q_ad > Q_CMB) =   2.4% | P(thermal convection) =  97.6%
+
+====================================================================================
+ALL ASSERTIONS AND VERIFICATION CHECKS PASSED (runtime: 0.26 s).
+====================================================================================
