@@ -1,0 +1,98 @@
+==============================================================================
+PART 1: DESSART & JG (2025) 27-MODEL SCALINGS, JG+24 INVERSION & ASYMMETRY
+==============================================================================
+t_IIn(R_CSM, n=23):   5.521 d * (E/1.2)^-0.493 * (Mdot/0.01)^+0.265 * (R/6e14)^+0.847 | RMSE=0.077 dex, R2=0.9362
+t_IIn(R_phot, n=23):  6.286 d * (E/1.2)^-0.539 * (Mdot/0.01)^+0.135 * (R_ph/4.14)^+1.133 | RMSE=0.018 dex, R2=0.9965
+t_on_HeII (n=23):     0.983 d * (E/1.2)^-0.300 * (Mdot/0.01)^+0.522 * (R/6e14)^+0.512 | RMSE=0.102 dex, R2=0.9421
+t_off_HeII (n=23):    4.383 d * (E/1.2)^-0.273 * (Mdot/0.01)^+0.291 * (R/6e14)^+0.655 | RMSE=0.109 dex, R2=0.8584
+t_rise (n=27):        1.358 d * (E/1.2)^-0.266 * (Mdot/0.01)^+0.571 * (R/6e14)^+0.787 | RMSE=0.172 dex, R2=0.9019
+L_peak (n=27):        1.101e+44 * (E/1.2)^+1.203 * (Mdot/0.01)^+0.207 * (R/6e14)^-0.500 | RMSE=0.149 dex, R2=0.8271
+V_ej15 (n=27):        6.881e3 * (E/1.2)^+0.512 * (Mdot/0.01)^-0.088 * (R/6e14)^-0.142 | RMSE=0.034 dex, R2=0.9352
+M_CDS,15d (n=23):     0.109 M * (E/1.2)^-0.167 * (Mdot/0.01)^+0.443 * (R/6e14)^+1.105 | RMSE=0.213 dex, R2=0.7954
+Out-of-sample censored >15d models (R_phot law): [(0.6, 0.01, 10, 17.42), (0.6, 0.1, 10, 28.12), (1.2, 0.1, 10, 19.36), (1.8, 0.1, 10, 15.56)]
+JG+24 linear law t_IIn=3.8*(Mdot/0.01): RMSE=0.704 dex (39.0x worse than R_phot, 9.2x worse than R_CSM), max error=15.2x
+Jacobian cond: 3-obs (t_IIn,t_rise,L_peak)=13.88 (det=-0.1913); 4-obs (+V_ej15)=8.48
+Pure s=2 M_CDS,15d/M_CSM: all 27 med=2.42 [0.15-4.29]; uncens R>=6e14 med=3.02 [0.88-4.29]
+He II recombination shrinkage t_off/t_IIn: all 23 med=0.917 [0.385-1.000]; R=10e14 med=0.690
+JG+24 Bayesian inversion (4-obs (+V_max)):
+  Class 1 (n=20): med E=1.40 foe, logMdot=-1.85 (shift vs JG=+0.10), R=8.91e14, M_CSM=0.071 M, M_CDS_1D=0.191 M
+  Class 2 (n=12): med E=1.55 foe, logMdot=-2.20 (shift vs JG=+0.00), R=6.31e14, M_CSM=0.033 M, M_CDS_1D=0.096 M
+  Class 3 (n= 7): med E=1.40 foe, logMdot=-2.80 (shift vs JG=+0.50), R=8.91e14, M_CSM=0.012 M, M_CDS_1D=0.057 M
+JG+24 Bayesian inversion (3-obs (no V_max)):
+  Class 1 (n=20): med E=1.05 foe, logMdot=-1.80 (shift vs JG=+0.20), R=6.31e14, M_CSM=0.090 M, M_CDS_1D=0.163 M
+  Class 2 (n=12): med E=1.25 foe, logMdot=-2.10 (shift vs JG=+0.15), R=5.32e14, M_CSM=0.033 M, M_CDS_1D=0.094 M
+  Class 3 (n= 7): med E=0.70 foe, logMdot=-2.80 (shift vs JG=+0.50), R=4.47e14, M_CSM=0.014 M, M_CDS_1D=0.050 M
+Benchmark SN 2018zd (4-obs): E=0.90 foe [0.60-1.20], logMdot=-1.20, R=6.3e14 cm, M_CSM=0.253 M, M_CDS_1D=0.266 M vs JG fixed-E M_CDS=1.5 M
+Circularity-free M_CDS_JG / M_CDS_1D (3-obs): dets (n=24) med=0.43 (IQR 0.21-0.98); ULs below 1D=6/6
+Non-LTE 1D (Mdot<=0.01 (18), nv=427): CIII=10.3% (obs 4/38=10.5%), CIV=55.3% (obs 21/39=53.8%), NIII-CIII=50.8% (obs 20/39=51.3%) | HeI+HeII=6.32% vs 9/38 (23.7%, p=4.89e-04) | CIII+CIV=0.00% vs 3/38 (7.9%, p=0.00e+00)
+Non-LTE 1D (All 27, nv=507): CIII=9.9% (obs 4/38=10.5%), CIV=53.5% (obs 21/39=53.8%), NIII-CIII=46.2% (obs 20/39=51.3%) | HeI+HeII=6.51% vs 9/38 (23.7%, p=6.04e-04) | CIII+CIV=0.59% vs 3/38 (7.9%, p=1.50e-03)
+Boian & Groh (2020) Strict CNO (10/17): Jeffreys Beta med=58.6%, 68% CI=[46.8%, 69.9%]
+Boian & Groh (2020) CNO + SOL/CNO (15/17): Jeffreys Beta med=87.5%, 68% CI=[78.3%, 93.8%]
+
+==============================================================================
+PART 2: HINDS ET AL. (2025) CATALOG AUDIT & NON-LTE FALSIFICATION
+==============================================================================
+Headline (M_CSM >= 10^-2.5): unw=253/377 (67.11%), Weight_g=36.77%, Weight_r=44.82%
+Cliff at t25=5.0d: [4,5]d (n=44) med=0.05860 vs (5,6]d (n=26) med=0.00060 -> 97.91x drop (MW p=1.20e-04, Fisher p=6.66e-06)
+Luminosity sign reversal: t<=5d rho=-0.5936 (p=4.78e-28) vs t>5d rho=+0.2937 (p=3.50e-03)
+  Misclassified long-rising flasher 2022prv: t25=6.36 d (>5d), M_CSM=0.00031 Msun (<10^-2.5 -> NO CSM)
+  Misclassified long-rising flasher 2022pgf: t25=5.92 d (>5d), M_CSM=0.00069 Msun (<10^-2.5 -> NO CSM)
+  Misclassified long-rising flasher 2018leh: t25=5.46 d (>5d), M_CSM=0.00026 Msun (<10^-2.5 -> NO CSM)
+Weight concentration: ESS_g=33.55/377 (8.90%), ESS_r=61.97/377; top-3=25.47% (drop-> 49.34%), top-5=32.97% (drop-> 54.87%)
+Dusty SNe (A_host,g>0): 31/377 carry 24.61% of Weight_g; SN 2018cyg alone=8.30% (correcting-> 45.08%)
+Weighted CI: HT SE=6.71%, 50k bootstrap 68%=[30.90%, 44.48%], 95%=[25.83%, 52.36%]
+  A1 Pooled dedup (all clean)     : FL=23/28 ( 82.1%) vs NON=10/14 ( 71.4%) | Fisher p=0.4508, MW p=0.0210, AUC=0.722
+  A2 Excl. Ledge (20acbm/22acko)  : FL=23/28 ( 82.1%) vs NON= 8/12 ( 66.7%) | Fisher p=0.4111, MW p=0.0279, AUC=0.723
+  B  Strict t_spec <= 2.1 d       : FL=23/28 ( 82.1%) vs NON= 9/13 ( 69.2%) | Fisher p=0.4288, MW p=0.0241, AUC=0.723
+  C  JG+24 only                   : FL=13/15 ( 86.7%) vs NON= 6/10 ( 60.0%) | Fisher p=0.1753, MW p=0.0806, AUC=0.713
+  E  t_25_75 <= 5.0 d branch only : FL=23/25 ( 92.0%) vs NON=10/13 ( 76.9%) | Fisher p=0.3150, MW p=0.0031, AUC=0.797
+    FP 2018iuq : t_spec=[0.105] d | H25 M=0.0369, R=6.19e14 -> pred t_IIn=5.69d, HeII=[1.01-4.49]d (E1.8 off=4.02d) [PRE-ONSET/EDGE]
+    FP 2018kpo : t_spec=[1.0] d | H25 M=0.0093, R=5.90e14 -> pred t_IIn=3.84d, HeII=[0.49-2.96]d (E1.8 off=2.65d) [INSIDE]
+    FP 2020acbm: t_spec=[0.167, 1.9] d | H25 M=0.0171, R=5.86e14 -> pred t_IIn=4.50d, HeII=[0.68-3.53]d (E1.8 off=3.16d) [INSIDE]
+    FP 2020uim : t_spec=[1.719] d | H25 M=0.0073, R=5.43e14 -> pred t_IIn=3.44d, HeII=[0.44-2.69]d (E1.8 off=2.40d) [INSIDE]
+    FP 2021apg : t_spec=[1.9] d | H25 M=0.0127, R=6.70e14 -> pred t_IIn=4.48d, HeII=[0.57-3.38]d (E1.8 off=3.03d) [INSIDE]
+    FP 2021rhk : t_spec=[2.0] d | H25 M=0.0227, R=5.93e14 -> pred t_IIn=4.88d, HeII=[0.78-3.84]d (E1.8 off=3.44d) [INSIDE]
+    FP 2021uoy : t_spec=[2.1] d | H25 M=0.0173, R=5.39e14 -> pred t_IIn=4.31d, HeII=[0.68-3.44]d (E1.8 off=3.08d) [INSIDE]
+    FP 2022aacn: t_spec=[2.5] d | H25 M=0.0089, R=6.78e14 -> pred t_IIn=4.11d, HeII=[0.48-3.07]d (E1.8 off=2.75d) [INSIDE]
+    FP 2022aagp: t_spec=[1.7] d | H25 M=0.0170, R=6.48e14 -> pred t_IIn=4.75d, HeII=[0.67-3.64]d (E1.8 off=3.26d) [INSIDE]
+    FP 2022acko: t_spec=[1.0] d | H25 M=0.0037, R=5.86e14 -> pred t_IIn=2.99d, HeII=[0.30-2.26]d (E1.8 off=2.02d) [INSIDE]
+Non-LTE falsification of Hinds+25 FPs: 9/10 FPs have a flash-free spectrum strictly inside [t_on^HeII, t_off^HeII(E=1.8 foe)] (10th is 2018iuq at 0.105d)
+Continuous threshold check: max clean non-flasher M_CSM=0.03686 Msun (0/14 above vs 14/28=50.0% of flashers)
+
+==============================================================================
+PART 3: BRUCH+23 (N=127) SURVIVAL MLE, TWO-SIDED He II WINDOW & VOLUMETRIC
+==============================================================================
+Bruch+23 Table 4 r-band: yes+yes? mean=-17.43 vs no=-17.66 (Delta=+0.23, MW p=0.962); strict yes Delta=-0.09
+Bruch+23 Table 4 g-band: yes+yes? mean=-17.22 vs no=-17.55 (Delta=+0.33, MW p=0.797); strict yes Delta=-0.14
+  M1 (c_on=0.00): f= 66.3%, med_tau=2.89d, sig=0.48, LL=-50.11, BIC=114.58 | F(>=1d)=55.2%, F(>=2d)=41.9%, F(>=5d)=20.5%
+  M1 (c_on=0.10): f=100.0%, med_tau=1.65d, sig=0.57, LL=-50.24, BIC=114.85 | F(>=1d)=64.9%, F(>=2d)=44.1%, F(>=5d)=19.7%
+  M2 (c_on=0.00): f=100.0%, med_tau=1.08d, sig=0.77, LL=-51.31, BIC=112.19 | F(>=1d)=51.7%, F(>=2d)=36.4%, F(>=5d)=19.4%
+  M2 (c_on=0.10): f=100.0%, med_tau=1.65d, sig=0.57, LL=-50.24, BIC=110.06 | F(>=1d)=64.9%, F(>=2d)=44.1%, F(>=5d)=19.7%
+  Bootstrap 68% CI M1 (c_on=0.00): f=[50.1%, 100.0%], F>=1d=[45.5%,  64.9%], F>=2d=[35.2%,  47.8%], F>=5d=[15.1%,  25.7%]
+  Bootstrap 68% CI M2 (c_on=0.00): f=[100.0%, 100.0%], F>=1d=[43.4%,  63.6%], F>=2d=[30.6%,  43.4%], F>=5d=[15.4%,  22.8%]
+Volumetric cumulative F_vol(tau_HeII >= T) [M1..M2] across Delta M:
+  0.00 (unbiased)         : >=1d [51.7-55.2%], >=2d [36.4-41.9%], >=5d [19.4-20.5%], M1 f_vol=66.3%
+  -0.31 (Bruch r)         : >=1d [41.1-44.6%], >=2d [27.2-31.9%], >=5d [13.5-14.4%], M1 f_vol=56.1%
+  -0.68 (Bruch g no-cyg)  : >=1d [29.5-32.5%], >=2d [18.3-22.0%], >=5d [ 8.6- 9.1%], M1 f_vol=43.4%
+  -1.00 (high-CSM)        : >=1d [21.2-23.7%], >=2d [12.6-15.3%], >=5d [ 5.7- 6.1%], M1 f_vol=33.0%
+
+==============================================================================
+PART 4: STRIPPED-ENVELOPE EMPIRICAL BOUNDS & ZTF DEBIASING (PIRO+21 VS KK24)
+==============================================================================
+Strictly empirical Type Ibc(BL) SCE: 14/192=7.29% (95% CI [4.0%, 11.9%]); Type IIb DP: 43/193=22.28%; Bruch IIb <2d flash: 2/6=33.3%
+ZTF BTS flux-limited efficiency & 95% CL upper limits (m_lim=20.5, cad=2.0 vs 3.0 d):
+  Piro21 (0.003M, 1e13cm)  : eps(2d)=  1.2% -> 95%UL=100.0% | eps(3d)=  0.0% -> 95%UL=100.0%
+  Piro21 (0.010M, 1e13cm)  : eps(2d)= 12.5% -> 95%UL= 95.3% | eps(3d)=  3.4% -> 95%UL=100.0%
+  Piro21 (0.030M, 3e13cm)  : eps(2d)= 57.1% -> 95%UL= 20.9% | eps(3d)= 30.2% -> 95%UL= 39.5%
+  Piro21 (0.030M, 1e14cm)  : eps(2d)= 70.7% -> 95%UL= 16.9% | eps(3d)= 50.0% -> 95%UL= 23.9%
+  KK24   (0.003M, 3e13cm)  : eps(2d)=  8.2% -> 95%UL=100.0% | eps(3d)=  2.1% -> 95%UL=100.0%
+  KK24   (0.010M, 3e14cm)  : eps(2d)= 77.4% -> 95%UL= 15.4% | eps(3d)= 56.9% -> 95%UL= 21.0%
+  KK24   (0.030M, 1e14cm)  : eps(2d)= 78.4% -> 95%UL= 15.2% | eps(3d)= 60.5% -> 95%UL= 19.7%
+Das+24 N=14 SCE debiased incidence (BTS pop, cad=2.0d): Piro+21 mean_eps=29.2% -> 25.0% | KK24 mean_eps=47.7% -> 15.3%
+Das+24 N=14 SCE debiased incidence (BTS pop, cad=3.0d): Piro+21 mean_eps=20.9% -> 34.9% | KK24 mean_eps=32.6% -> 22.4%
+BTS volumetric: IIn/(II+IIn)=4.40%; Ibn+Icn/H-poor=9.46% app -> 0.65%-1.30% vol (Delta M=-2.0..-1.5)
+Ni+26 Ibn (n=10): med M_CSM=0.61 Msun, R_CSM=1.23e+15 cm; Icn (n=5): med M_CSM=0.50 Msun, R_CSM=1.02e+15 cm
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 6.7 s.
+==============================================================================

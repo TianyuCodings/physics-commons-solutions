@@ -1,0 +1,185 @@
+========================================================================================
+SECTION 1: THEOREM 1 — PHYSICAL-CAPILLARY CURVATURE CEILING FOR ALL WBE VARIANTS
+========================================================================================
+[1A] Canonical/RG Fixed-Nbar exact phase-space identity max error: 7.72e-17 (all kappa < 0)
+
+[1B] Universal Physical-Capillary Bound: kappa < min(alpha^3/y^2, alpha(1-alpha)^2) <= y/(y+1)^3
+  Nc=1.00e+06 (y=13.816): thm ceiling=0.004248 (b2_eff=0.004891) | grid max=0.003891 | a<=0.85 max=0.001745 | a<=0.75 thm=0.002210 (grid=0.000373)
+  Nc=1.00e+07 (y=16.118): thm ceiling=0.003213 (b2_eff=0.003699) | grid max=0.002976 | a<=0.85 max=0.001126 | a<=0.75 thm=0.001624 (grid=0.000172)
+  Nc=3.36e+07 (y=17.329): thm ceiling=0.002814 (b2_eff=0.003240) | grid max=0.002619 | a<=0.85 max=0.000900 | a<=0.75 thm=0.001405 (grid=0.000115)
+  Nc=1.00e+08 (y=18.421): thm ceiling=0.002515 (b2_eff=0.002895) | grid max=0.002349 | a<=0.85 max=0.000737 | a<=0.75 thm=0.001243 (grid=0.000079)
+
+[1C] Self-Consistent Womersley Transition (n=2, q=1/3, Nbar = 1.5*log2(S) + N0):
+  Nbar(shrew)=10.0: alpha(0,3,6 dec)=[0.8207, 0.8192, 0.8185], kappa=[-0.000215, -0.000127, -4.5e-05]
+  Nbar(shrew)=15.0: alpha(0,3,6 dec)=[0.8348, 0.8231, 0.8195], kappa=[-0.002349, -0.000736, -0.000211]
+  Nbar(shrew)=20.0: alpha(0,3,6 dec)=[0.8785, 0.8357, 0.8228], kappa=[-0.008592, -0.002765, -0.000744]
+  Nbar(shrew)=24.0: alpha(0,3,6 dec)=[0.9302, 0.857, 0.8285], kappa=[-0.011471, -0.006069, -0.001692]
+
+[1D] Kolokotrones et al. (2010) Unconstrained vs. Physically-Constrained PT Fit (McNab N=636):
+  Linear OLS RSS = 17.447646 | Quadratic OLS RSS = 16.189606 (Delta RSS = 1.258039)
+  Unconstrained PT (c1=0): c0=-221.8294, c2=491.3687, p=1.21634 (q=0.21634, 1/(2^q-1)=6.181), RSS=16.500426
+  Smallest mammal (Suncus etruscus, M_min=2.20 g): B_hat=0.05470 W, |c0|B/(c2 B^p)=0.846514
+  Implied UPPER BOUND: n*Nc(M_min) <= 2.1603 => Nc(M_min) <= 1.0801 capillaries (for n>=2)
+  Implied UPPER BOUND at M_max=407.0 kg (Camelus dromedarius): Nc(M_max) <= 5568.2 capillaries
+  Physical violation factor vs shrew Nc=3.355e7: 3.11e+07x!
+  Physically constrained PT (Nc_min>=3.355e7): q=0.39247, RSS=17.446764, Delta RSS vs Lin=0.000882 (0.070% of quad gain), Delta AIC vs Quad >= +47.56
+
+========================================================================================
+SECTION 2: THEOREM 2 — CUMULANT ENVELOPE, BALLESTEROS [2/3,1], & ORGAN COMPOSITION
+========================================================================================
+[2A] Ballesteros [2/3, 1] exact bounds:
+  Pointwise Popoviciu ceiling: kappa <= 1/36 = 0.02778 (beta2_eff <= 0.03198, at alpha=5/6)
+  Window-averaged ceiling on [2.2g, 407kg] (L=12.128): kbar <= 0.02105 (beta2_eff <= 0.02424)
+
+[2B] Zero-Free-Parameter Organ-Composition + Cellular Model Predictions:
+  Mammal organ-mass ONLY (PGLS, uniform 2.2g-4t): lin=0.8548, b2=+0.0143 (far too steep!)
+  Bird   organ-mass ONLY (PGLS, uniform 2.2g-4t): lin=0.9162, b2=+0.0146 (far too steep!)
+  Mammal PGLS organ mass + visceral cellular decline (evaluated on exact McNab N=636 mass distribution):
+    gamma_m=+0.00: alpha(2.2g)=0.6054, alpha(4t)=0.9103 | unif(lin=0.7132, b2=+0.0270) | McNab-dist(lin=0.6707, b1=0.5446, b2=+0.0228)
+    gamma_m=-0.05: alpha(2.2g)=0.6080, alpha(4t)=0.8630 | unif(lin=0.7056, b2=+0.0226) | McNab-dist(lin=0.6706, b1=0.5599, b2=+0.0200)
+    gamma_m=-0.10: alpha(2.2g)=0.6113, alpha(4t)=0.8191 | unif(lin=0.6976, b2=+0.0184) | McNab-dist(lin=0.6697, b1=0.5757, b2=+0.0170)
+    gamma_m=-0.15: alpha(2.2g)=0.6155, alpha(4t)=0.7793 | unif(lin=0.6889, b2=+0.0144) | McNab-dist(lin=0.6675, b1=0.5912, b2=+0.0138)
+    gamma_m=-0.20: alpha(2.2g)=0.6199, alpha(4t)=0.7441 | unif(lin=0.6790, b2=+0.0107) | McNab-dist(lin=0.6634, b1=0.6048, b2=+0.0106)
+
+========================================================================================
+SECTION 3: THEOREM 3B — WHITE ET AL. (2022) EXACT GAUGE & SCALE INVARIANCE
+========================================================================================
+  Dimensionless optimum (Lambda=0.5200): b* = 0.75985, R_tot/M_inf = 0.0028382921, u_mat = 0.51436
+  Dimensional (Lm=1.0e+00, Minf=1.0e+02, L0=1.2*Minf): R_tot/Minf=0.0028382921, |diff|=1.16e-15
+  Dimensional (Lm=1.0e+04, Minf=1.0e+02, L0=1.2*Minf): R_tot/Minf=0.0028382921, |diff|=1.21e-15
+  Dimensional (Lm=1.0e+07, Minf=1.0e+02, L0=1.2*Minf): R_tot/Minf=0.0028382921, |diff|=1.20e-15
+  Dimensional (Lm=5.0e+01, Minf=1.0e+01, L0=1.2*Minf): R_tot/Minf=0.0028382921, |diff|=9.05e-16
+  Dimensional (Lm=5.0e+01, Minf=1.0e+05, L0=1.2*Minf): R_tot/Minf=0.0028382921, |diff|=1.04e-15
+  Dimensional (Lm=1.0e+06, Minf=1.0e+06, L0=1.2*Minf): R_tot/Minf=0.0028382921, |diff|=9.28e-16
+
+========================================================================================
+SECTION 4: CROSS-DATASET REGRESSIONS, BALLESTEROS [2/3,1] AIC, & Tb(M) CURVATURE
+========================================================================================
+
+McNab (2008) Mammals (N=636, M=[2.2, 407000.0] g):
+  Linear:    alpha = 0.7181 +/- 0.0060
+  Quadratic: b0=-1.5078, b1=0.5400, b2=+0.0322 +/- 0.0046 (HC0:0.0053, t=7.01, p=5.99e-12)
+  Ballesteros [2/3,1]: M*=114.6 kg, dAIC(Bal-Lin)=-39.00, dAIC(Bal-Quad)=+6.60, dAIC(Quad-Lin)=-45.60
+  Tb (n=447): Tb(x) c1=+0.513, c2=-0.0472 +/- 0.0675 (t=-0.70) | BMR b2: +0.0269 -> +0.0294 (with 1/T, bT=-4798.8)
+
+Sieg (2009) Mammals (N=695, M=[2.4, 2607000.0] g):
+  Linear:    alpha = 0.7152 +/- 0.0064
+  Quadratic: b0=0.8010, b1=0.5262, b2=+0.0340 +/- 0.0047 (HC0:0.0050, t=7.21, p=1.50e-12)
+  Ballesteros [2/3,1]: M*=136.1 kg, dAIC(Bal-Lin)=-38.75, dAIC(Bal-Quad)=+9.55, dAIC(Quad-Lin)=-48.30
+  Tb (n=535): Tb(x) c1=+0.805, c2=-0.1082 +/- 0.0713 (t=-1.52) | BMR b2: +0.0226 -> +0.0279 (with 1/T, bT=-4648.4)
+
+Genoud (2018) Mammals (N=817, M=[2.2, 4037500.0] g):
+  Linear:    alpha = 0.7346 +/- 0.0055
+  Quadratic: b0=0.6508, b1=0.6134, b2=+0.0213 +/- 0.0038 (HC0:0.0043, t=5.56, p=3.76e-08)
+  Ballesteros [2/3,1]: M*=70.0 kg, dAIC(Bal-Lin)=-33.89, dAIC(Bal-Quad)=-5.50, dAIC(Quad-Lin)=-28.40
+
+Clarke (2010) Mammals (N=634, M=[2.4, 407000.0] g):
+  Linear:    alpha = 0.7087 +/- 0.0066
+  Quadratic: b0=-1.4807, b1=0.5321, b2=+0.0325 +/- 0.0051 (HC0:0.0057, t=6.42, p=2.60e-10)
+  Ballesteros [2/3,1]: M*=183.1 kg, dAIC(Bal-Lin)=-29.82, dAIC(Bal-Quad)=+8.35, dAIC(Quad-Lin)=-38.17
+  Tb (n=505): Tb(x) c1=+0.231, c2=+0.0039 +/- 0.0641 (t=+0.06) | BMR b2: +0.0320 -> +0.0319 (with 1/T, bT=-4892.9)
+
+Londono (2015) Birds (N=526, M=[2.8, 100000.0] g):
+  Linear:    alpha = 0.6237 +/- 0.0089
+  Quadratic: b0=-1.2583, b1=0.5096, b2=+0.0287 +/- 0.0082 (HC0:0.0109, t=3.49, p=5.25e-04)
+  Ballesteros [2/3,1]: M*=inf kg, dAIC(Bal-Lin)=+22.93, dAIC(Bal-Quad)=+33.03, dAIC(Quad-Lin)=-10.11
+
+Fristoe (2015) Birds (N=211, M=[3.0, 11080.0] g):
+  Linear:    alpha = 0.6452 +/- 0.0150
+  Quadratic: b0=0.8465, b1=0.6228, b2=+0.0057 +/- 0.0183 (HC0:0.0163, t=0.31, p=7.57e-01)
+  Ballesteros [2/3,1]: M*=inf kg, dAIC(Bal-Lin)=+2.07, dAIC(Bal-Quad)=+0.16, dAIC(Quad-Lin)=+1.90
+  Tb (n=211): Tb(x) c1=-0.028, c2=-0.0019 +/- 0.1296 (t=-0.01) | BMR b2: +0.0057 -> +0.0057 (with 1/T, bT=-2562.9)
+
+========================================================================================
+SECTION 5: THEOREM 4 — EXACT FWL CLADE-MIXTURE DECOMPOSITION & MARINE/CLADE AUDIT
+========================================================================================
+
+--- McNab (N=636) (25 groups, 9 marine) ---
+  Pooled b2 = +0.0322 -> FE-int b2 = +0.0195 +/- 0.0047 (t=4.20) | Grade-Shift = +0.0127 (39.4%)
+  Terrestrial (N=627): pooled b2 = +0.0275 (t=5.79) -> FE-int b2 = +0.0132 +/- 0.0049 (t=2.71) [Total reduction vs pooled: 59.1%]
+    FWL Artiodactyla         (n= 20, mean_x=4.62, zt=+2.48, a=+0.148): +0.00606
+    FWL Soricomorpha         (n= 30, mean_x=1.13, zt=+1.46, a=+0.156): +0.00565
+    FWL Chiroptera           (n= 84, mean_x=1.44, zt=+0.67, a=-0.069): -0.00321
+    FWL Cetacea              (n=  2, mean_x=4.81, zt=+2.94, a=+0.484): +0.00235
+    FWL Rodentia             (n=270, mean_x=1.98, zt=-0.36, a=+0.029): -0.00234
+    FWL Lagomorpha           (n= 10, mean_x=2.94, zt=-0.99, a=+0.201): -0.00165
+
+--- Sieg (N=695) (27 groups, 11 marine) ---
+  Pooled b2 = +0.0340 -> FE-int b2 = +0.0259 +/- 0.0055 (t=4.75) | Grade-Shift = +0.0080 (23.7%)
+  Terrestrial (N=684): pooled b2 = +0.0290 (t=5.92) -> FE-int b2 = +0.0173 +/- 0.0059 (t=2.95) [Total reduction vs pooled: 49.0%]
+    FWL Soricomorpha         (n= 29, mean_x=1.11, zt=+1.57, a=+0.157): +0.00512
+    FWL Artiodactyla         (n= 22, mean_x=4.65, zt=+2.45, a=+0.108): +0.00418
+    FWL Chiroptera           (n= 86, mean_x=1.44, zt=+0.70, a=-0.064): -0.00275
+    FWL Rodentia             (n=307, mean_x=1.95, zt=-0.30, a=+0.035): -0.00226
+    FWL Lagomorpha           (n= 12, mean_x=2.96, zt=-1.04, a=+0.192): -0.00171
+    FWL Cetacea              (n=  2, mean_x=4.84, zt=+2.97, a=+0.392): +0.00167
+
+--- Genoud (N=817) (31 groups, 16 marine) ---
+  Pooled b2 = +0.0213 -> FE-int b2 = +0.0118 +/- 0.0045 (t=2.60) | Grade-Shift = +0.0096 (44.8%)
+  Terrestrial (N=801): pooled b2 = +0.0203 (t=4.83) -> FE-int b2 = +0.0060 +/- 0.0050 (t=1.21) [Total reduction vs pooled: 71.6%]
+    FWL Soricidae            (n= 33, mean_x=1.14, zt=+1.53, a=+0.209): +0.00499
+    FWL Chirootera           (n=123, mean_x=1.34, zt=+0.95, a=-0.087): -0.00479
+    FWL Cetacea              (n=  4, mean_x=5.53, zt=+6.29, a=+0.248): +0.00296
+    FWL Artiodactyla         (n= 26, mean_x=4.58, zt=+1.89, a=+0.127): +0.00296
+    FWL Sirenia              (n=  2, mean_x=5.43, zt=+5.18, a=-0.570): -0.00280
+    FWL Proboscidea          (n=  2, mean_x=6.38, zt=+10.96, a=+0.199): +0.00207
+
+--- Clarke (N=634) (24 groups, 5 marine) ---
+  Pooled b2 = +0.0325 -> FE-int b2 = +0.0185 +/- 0.0056 (t=3.33) | Grade-Shift = +0.0139 (42.9%)
+  Terrestrial (N=629): pooled b2 = +0.0319 (t=6.22) -> FE-int b2 = +0.0143 +/- 0.0057 (t=2.52) [Total reduction vs pooled: 56.0%]
+
+--- Marsupialia vs. Terrestrial Eutheria (OLS) ---
+  McNab  Marsupialia    (n= 72): lin=0.7332+/-0.0106 | b2=+0.0013+/-0.0109 (t=+0.12, p=9.06e-01)
+  McNab  Eutheria-terr  (n=552): lin=0.7091+/-0.0064 | b2=+0.0276+/-0.0050 (t=+5.52, p=5.37e-08)
+  Sieg   Marsupialia    (n= 71): lin=0.7216+/-0.0162 | b2=+0.0081+/-0.0166 (t=+0.49, p=6.28e-01)
+  Sieg   Eutheria-terr  (n=610): lin=0.7057+/-0.0068 | b2=+0.0285+/-0.0051 (t=+5.63, p=2.75e-08)
+  Genoud Marsupialia    (n= 84): lin=0.7526+/-0.0108 | b2=-0.0003+/-0.0111 (t=-0.03, p=9.76e-01)
+  Genoud Eutheria-terr  (n=714): lin=0.7265+/-0.0061 | b2=+0.0201+/-0.0044 (t=+4.56, p=6.11e-06)
+
+--- Carnivora Marine vs. Terrestrial Audit ---
+  McNab  Carnivora ALL  (n=64): b2=+0.0753+/-0.0264 (t=+2.85)
+  McNab  Carnivora TERR (n=58): b2=+0.0607+/-0.0262 (t=+2.32)
+  Genoud Carnivora ALL  (n=75): b2=+0.0756+/-0.0258 (t=+2.93)
+  Genoud Carnivora TERR (n=65): b2=+0.0590+/-0.0264 (t=+2.23)
+
+--- McNab (2008) Windowed Linear Slopes (Small vs. Large Mammals) ---
+  M <= 1 kg    (n=467): slope = 0.6648 +/- 0.0119
+  M <= 10 kg   (n=580): slope = 0.6830 +/- 0.0075
+  M > 10 kg    (n= 56): slope = 0.8633 +/- 0.0694
+
+--- Scholander-Irving Conductance Decomposition (Fristoe Birds N=211, OLS) ---
+  BMR       : lin=+0.6452+/-0.0150 | b2=+0.0057+/-0.0183 (t=+0.31)
+  Cmin      : lin=+0.5089+/-0.0140 | b2=-0.0270+/-0.0170 (t=-1.59)
+  Tb - Tlc  : lin=+0.1364+/-0.0152 | b2=+0.0326+/-0.0184 (t=+1.77)
+  Fristoe Passeriformes (CSV)      (n= 85): lin=0.7026+/-0.0241 | b2=-0.0022+/-0.0407 (t=-0.06)
+  Fristoe Non-Passeriformes (CSV)  (n=126): lin=0.7210+/-0.0197 | b2=+0.0110+/-0.0200 (t=+0.55)
+
+========================================================================================
+SECTION 6: EXACT PAGEL-LAMBDA REML PGLS ON MAMMALS (FritzTree) & BIRDS (bird.tre)
+========================================================================================
+McNab/Fritz ALL no Tb  (N=631): lam=0.8834, b1=0.6601, b2=+0.0126+/-0.0050 (t=2.54, p=1.146e-02)
+McNab/Fritz ALL w/ Tb  (N=442): lam=0.7612, b1=0.6063, b2=+0.0216+/-0.0058 (t=3.72, p=2.231e-04)
+McNab/Fritz TERR no Tb (N=622): lam=0.8643, b1=0.6677, b2=+0.0101+/-0.0051 (t=2.00, p=4.641e-02)
+McNab/Fritz TERR w/ Tb (N=439): lam=0.7448, b1=0.6273, b2=+0.0163+/-0.0058 (t=2.80, p=5.357e-03)
+Sieg/Fritz  ALL no Tb  (N=681): lam=0.8243, b1=0.6372, b2=+0.0167+/-0.0057 (t=2.95, p=3.325e-03)
+Sieg/Fritz  TERR no Tb (N=670): lam=0.8051, b1=0.6443, b2=+0.0143+/-0.0059 (t=2.42, p=1.591e-02)
+Sieg/Fritz  TERR w/ Tb (N=521): lam=0.6176, b1=0.6225, b2=+0.0148+/-0.0066 (t=2.25, p=2.479e-02)
+Genoud/Fritz LIN ALL   (N=806): lam=0.8539, slope=0.7386+/-0.0091
+Genoud/Fritz QUAD ALL  (N=806): lam=0.8470, b1=0.6913, b2=+0.0082+/-0.0044 (t=1.87, p=6.187e-02)
+Genoud/Fritz QUAD TERR (N=790): lam=0.8184, b1=0.6758, b2=+0.0109+/-0.0047 (t=2.33, p=2.016e-02)
+Genoud/Fritz QUAD MARS (N=84): lam=0.5911, b1=0.7235, b2=+0.0043+/-0.0122 (t=0.35, p=7.246e-01)
+Genoud/Fritz QUAD EUTH (N=703): lam=0.8216, b1=0.6684, b2=+0.0116+/-0.0050 (t=2.30, p=2.174e-02)
+
+bird.tre monophyletic clades: Passeriformes=5966, Trochilidae=334, Palaeognathae=58
+Fristoe/bird PGLS BMR    (N=211): lin=+0.7098+/-0.0195 (lam=0.757) | b2=+0.0062+/-0.0185 (t=+0.34, p=7.365e-01)
+Fristoe/bird PGLS Cmin   (N=211): lin=+0.5102+/-0.0173 (lam=0.137) | b2=-0.0290+/-0.0180 (t=-1.61, p=1.099e-01)
+Fristoe/bird PGLS Tb-Tlc (N=211): lin=+0.2054+/-0.0218 (lam=0.611) | b2=+0.0428+/-0.0206 (t=+2.08, p=3.878e-02)
+Londono/bird PGLS ALL             (N=416): lin=0.6575+/-0.0163 | b2=+0.0382+/-0.0115 (t=+3.31, p=1.002e-03, lam=0.590)
+Londono/bird PGLS Non-Pass ALL    (N=129): b2=+0.0624+/-0.0212 (t=+2.95, p=3.827e-03)
+Londono/bird PGLS Non-Pass -Troch (N=100): b2=+0.0457+/-0.0281 (t=+1.62, p=1.076e-01)
+Londono/bird PGLS Excl This Study (N=211): b2=+0.0153+/-0.0131 (t=+1.17, p=2.437e-01, lam=0.762)
+Londono OLS  This Study ONLY      (N=252): lin=0.5428+/-0.0177 | b2=-0.0797+/-0.0312 (t=-2.55)
+
+========================================================================================
+ALL THEOREMS, BOUNDS, AND MULTI-DATASET ASSERTIONS PASSED in 2.89s.
+========================================================================================

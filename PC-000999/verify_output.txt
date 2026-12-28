@@ -1,0 +1,156 @@
+==============================================================================
+PART 1: OPEN-L-SHELL CONFIGURATION INTERACTION AUDIT (Fe16+, Fe15+, Fe17+)
+==============================================================================
+[Benchmark] H-like Z=26 2p: E=-2299.362138 eV (err=2.44e-07 eV)
+[Benchmark] Stobbe 2p max rel err=8.55e-05 | L/V gauge max rel diff=7.49e-05
+
+[3-Basis Fock-Space Dyson-Orbital CI (n<=3, 195 dets, common V_cont=V_B)]:
+  BasisA_10e_2p6   (dE[2p5 3p ^1S0]=786.42 eV, NIST=787.7 eV):
+    2s2_2p6_1S0 : @1460: 2.667->2.732 (1.0242) | @1600: 2.093->2.137 (1.0210) | @1800: 1.534->1.562 (1.0177) | @2000: 1.168->1.187 (1.0159)
+    2p5_3p_1S0  : @1460: 2.566->2.895 (1.1282) | @1600: 2.007->2.222 (1.1070) | @1800: 1.463->1.592 (1.0886) | @2000: 1.105->1.189 (1.0760)
+  BasisB_9e_2p5    (dE[2p5 3p ^1S0]=788.81 eV, NIST=787.7 eV):
+    2s2_2p6_1S0 : @1460: 2.810->2.652 (0.9438) | @1600: 2.240->2.131 (0.9511) | @1800: 1.672->1.601 (0.9573) | @2000: 1.284->1.235 (0.9619)
+    2p5_3p_1S0  : @1460: 2.697->2.645 (0.9808) | @1600: 2.148->2.115 (0.9847) | @1800: 1.593->1.573 (0.9875) | @2000: 1.218->1.205 (0.9892)
+    [Final-Ion H^(7) CI Closure Check]: @1460: 2.735 (+3.38%) | @1600: 2.187 (+3.37%) | @1800: 1.622 (+3.15%) | @2000: 1.238 (+2.71%)
+  BasisC_9e_2p43p  (dE[2p5 3p ^1S0]=789.98 eV, NIST=787.7 eV):
+    2s2_2p6_1S0 : @1460: 2.830->2.553 (0.9022) | @1600: 2.281->2.084 (0.9137) | @1800: 1.722->1.593 (0.9247) | @2000: 1.333->1.244 (0.9330)
+    2p5_3p_1S0  : @1460: 2.715->2.452 (0.9033) | @1600: 2.185->2.004 (0.9172) | @1800: 1.638->1.523 (0.9297) | @2000: 1.265->1.186 (0.9375)
+
+[CI-Space Expansion Convergence (n<=4, 389 dets)]:
+  BasisA_10e_2p6   (n_det=389, dE=785.82 eV): @1460: 2.566->2.975 (1.1594) | @1600: 2.007->2.266 (1.1291) | @1800: 1.463->1.614 (1.1032) | @2000: 1.105->1.199 (1.0853)
+  BasisB_9e_2p5    (n_det=389, dE=786.80 eV): @1460: 2.697->2.594 (0.9617) | @1600: 2.148->2.110 (0.9821) | @1800: 1.593->1.572 (0.9869) | @2000: 1.218->1.199 (0.9845)
+
+[Thermal LTE Average at T_e = 180 eV (Basis B, even + odd 2^8 + 2^7 3^1)]:
+  E=1460 eV: Thermal SC=2.8112, CI=2.7275, CI/SC=0.9702 (-2.98%)
+  E=1600 eV: Thermal SC=2.2333, CI=2.1760, CI/SC=0.9743 (-2.57%)
+  E=1800 eV: Thermal SC=1.6558, CI=1.6188, CI/SC=0.9777 (-2.23%)
+  E=2000 eV: Thermal SC=1.2637, CI=1.2384, CI/SC=0.9800 (-2.00%)
+
+[Closed-L-Shell Fe15+ vs Open-L-Shell Fe16+ / Fe17+ 2p-Orbital Contraction]:
+  Fe15+ (closed 2p^6: 3s->3p)   : dI_2p= -1.15 eV | |<3p_g|2p_exc>|=0.00044 | d<r>_2p=+0.051%
+  Fe16+ (open 2p^5 3p vs 2p^6)  : dI_2p=+45.92 eV | |<3p_g|2p_exc>|=0.01685 | d<r>_2p=-1.859%
+  Fe17+ (open 2p^4 3p vs 2p^5)  : dI_2p=+46.28 eV | |<3p_g|2p_exc>|=0.01662 | d<r>_2p=-1.819%
+
+[Radial Grid Convergence Check (Basis B, 2p5 3p ^1S0 @1600 eV)]:
+  N=1200: dE=788.8097 eV | SC@1600=2.12924 | CI@1600=2.09367 | CI/SC=0.98330
+  N=1600: dE=788.8109 eV | SC@1600=2.14837 | CI@1600=2.11542 | CI/SC=0.98466
+  N=2000: dE=788.8115 eV | SC@1600=2.14971 | CI@1600=2.11691 | CI/SC=0.98474
+
+==============================================================================
+PART 2: MAGNESIUM K-SHELL QUANTUM CEILING & SHOT Z2624 SUBTRACTION AUDIT
+==============================================================================
+[Benchmark] Mg11+ 1s: E=-1959.219810 eV (err=7.19e-08) | Stobbe err=8.99e-06 | L/V gauge=1.16e-09
+[Benchmark] Mg11+ K-shell TRK: F_BB(n<=15)=0.56174 + F_BF=0.43236 = 0.99410 (exact 1.00000)
+[HF Ionization] Mg10+ dSCF I=1758.16 eV (NIST 1761.81) | Mg9+ I_2s=360.62 eV (NIST 367.49) | Cold Mg0 1s=1324.3 eV (NIST 1303.0)
+[Mg10+ Screening Audit at T_e=182 eV, n_e=3.1e22 cm^-3 (Gamma=1.860, HNC res=8.85e-10)]:
+  Isolated: IPD= 0.00 eV | fixed-eps(40eV)=1.0000 | fixed-hw(1800)=2397.8 (1.00000)
+  DH_elec : IPD=27.64 eV | fixed-eps(40eV)=1.0407 | fixed-hw(1800)=2397.3 (0.99978)
+  IS      : IPD=55.84 eV | fixed-eps(40eV)=1.0850 | fixed-hw(1800)=2397.8 (0.99999)
+  HNC_ASD : IPD=49.82 eV | fixed-eps(40eV)=1.0754 | fixed-hw(1800)=2397.8 (0.99999)
+
+[Direct Falsification of Zhou+26 Fig. S2 Mg Continuum vs Absolute Ceilings & Saha-Boltzmann LTE]:
+  E=1760 eV: Zhou+26= 3774 | Hot-K Ceil(He/Li)=2615.3 (+44.3%) | Cold Mg0+ff=2658.3 (+42.0%) | LTE=2378.7 (+58.7%)
+  E=1800 eV: Zhou+26= 3387 | Hot-K Ceil(He/Li)=2467.6 (+37.3%) | Cold Mg0+ff=2507.5 (+35.1%) | LTE=2244.3 (+50.9%)
+  E=1850 eV: Zhou+26= 3189 | Hot-K Ceil(He/Li)=2298.0 (+38.8%) | Cold Mg0+ff=2334.6 (+36.6%) | LTE=2090.1 (+52.6%)
+  E=1895 eV: Zhou+26= 3033 | Hot-K Ceil(He/Li)=2158.6 (+40.5%) | Cold Mg0+ff=2192.2 (+38.4%) | LTE=1963.3 (+54.5%)
+[Shot Z2624 Mg-Subtraction Bound (eta=0.6578)]:
+  PrismSPECT@1760=2415 | Pain+17 SCO-RCG@1760=2450 | LTE_box=[2220.2, 2465.7] | Hot-K Ceil=2615.3 | Cold Mg0=2658.3 cm^2/g
+  Max positive Fe shift: Hot-K Ceil <= +131.8 cm^2/g (Cold Mg0 <= +160.0; diagnostic-box |dk_Fe| <= 128.2 cm^2/g)
+  Zhou+26 Fig. S2 linear ramp @1680 eV = +943 cm^2/g EVEN THOUGH Zhou+26 (1146) < PrismSPECT (1726)!
+
+==============================================================================
+PART 3: DIRECT VECTOR-DATA AUDIT OF Z-MACHINE Cr, Fe, Ni (FIGS. 4c & 5a-c)
+==============================================================================
+[Audit 3A: Zhou+26 Fig. 4c Above-Threshold Screening Ratio & Triple-Artifact Stripping]:
+  E=1500 eV: (SC+Scr)/SC=1.1391 (CI/Scr=1.0751) | Expt=4249 | Zhou(+Mg)=3374 | noMg=3337 | noMg/Scr=2930 (69.0%) | all-strip=2725 (64.1%) | Full-L(8e)=3222
+  E=1600 eV: (SC+Scr)/SC=1.1542 (CI/Scr=1.0642) | Expt=4012 | Zhou(+Mg)=3172 | noMg=2834 | noMg/Scr=2456 (61.2%) | all-strip=2308 (57.5%) | Full-L(8e)=2726
+  E=1750 eV: (SC+Scr)/SC=1.1596 (CI/Scr=1.0678) | Expt=3993 | Zhou(+Mg)=3058 | noMg=2272 | noMg/Scr=1959 (49.1%) | all-strip=1835 (46.0%) | Full-L(8e)=2157
+  E=1780 eV: (SC+Scr)/SC=1.1585 (CI/Scr=1.0557) [200-520 eV above all Fe16+..Fe19+ edges!]
+
+[Audit 3B: Cross-Elemental Integrated Oscillator Strengths f_win (Endpoint-Exact)]:
+  Cr [900-1750 eV]: Cr_OP=1.795 | Cr_Zhou=1.856 | Cr_Expt=1.906
+  Fe [980-1650 eV]: Fe_OP=2.084 | Fe_Zhou_noMg=2.336 | Fe_Zhou_Mg=2.369 | Fe_Expt=2.929
+  Ni [1150-1760 eV]: Ni_OP=1.477 | Ni_Zhou=2.145 | Ni_Expt=1.563
+    --> Zhou+26 OVERSHOOTS Nagayama+19 Ni f_win by +37.2% (+45.2% vs OP); @1500 eV: 3732 vs 2760 (+35.2%)!
+
+[Audit 3C: High-Energy Slopes p in E^-p]: Cr Expt=2.05 vs OP=2.87 | Fe Expt=0.70 vs OP=2.19, Full-L=2.60
+[Audit 3D: Optical-Depth Residuals Delta_tau = Sigma*(Expt-OP), Sigma_Fe=8.587e-05, Sigma_Cr=2.590e-04 g/cm^2]:
+  E=1500 eV: dk_Fe=+ 1678 (dtau_Fe=0.1441) | dk_Cr=+  69 (dtau_Cr=0.0179) | ratio dtau_Fe/Cr=8.06x
+  E=1600 eV: dk_Fe=+ 1776 (dtau_Fe=0.1525) | dk_Cr=+ 213 (dtau_Cr=0.0552) | ratio dtau_Fe/Cr=2.76x
+  E=1750 eV: dk_Fe=+ 2151 (dtau_Fe=0.1847) | dk_Cr=+ 311 (dtau_Cr=0.0806) | ratio dtau_Fe/Cr=2.29x
+
+==============================================================================
+PART 4: PAULI-CORRECTED TRK BUDGETS & MULTI-BENCHMARK SOLAR-BCZ BOUNDS
+==============================================================================
+[Dirac Benchmark] H-like Z=26 1s1/2: E=-9281.8696 eV (exact -9281.7450 eV, err=1.25e-01 eV)
+[Relativistic Dirac & NR Pauli-Blocking 1s->2p Across Fe16+..Fe20+]:
+  Fe16+ (2p^6): f12(NR)=0.31847, f12(Dirac)=0.31389 | |f(2p->1s)|_D=0.10463 | Pauli_2p(D)=+0.6278
+  Fe17+ (2p^5): f12(NR)=0.32772, f12(Dirac)=0.32291 | |f(2p->1s)|_D=0.10764 | Pauli_2p(D)=+0.5382
+  Fe18+ (2p^4): f12(NR)=0.33684, f12(Dirac)=0.33182 | |f(2p->1s)|_D=0.11061 | Pauli_2p(D)=+0.4424
+  Fe19+ (2p^3): f12(NR)=0.34579, f12(Dirac)=0.34056 | |f(2p->1s)|_D=0.11352 | Pauli_2p(D)=+0.3406
+  Fe20+ (2p^2): f12(NR)=0.35446, f12(Dirac)=0.34903 | |f(2p->1s)|_D=0.11634 | Pauli_2p(D)=+0.2327
+
+[Relativistic Dirac Pauli-Corrected Fe L+M Budgets S_LM^up = N_LM + Delta_Pauli]:
+  O_like_Fe18 (N=6.00)  : 6.000 -> 6.442 (Delta=+0.442, +7.37%)
+  Pain25_BCZ (N=7.00)   : 6.998 -> 7.473 (Delta=+0.475, +6.79%)
+  Ref_10083 (N=7.50)    : 7.500 -> 8.041 (Delta=+0.541, +7.21%)
+  Ne_like_Fe16 (N=8.0)  : 8.000 -> 8.628 (Delta=+0.628, +7.85%)
+
+[Benchmark] int W_R du=0.99999990 | BD03=10.90253344 | Water-filling BD-stim err=1.03e-07
+
+--- Krief+16/Buldgen+25 Calibrated 24.9% Fe-Share ---
+  [AGSS09: k_R=17.030, Seismic=18.26 (+7.2%), Fe share=24.90%, alpha_bg=1.079, kR_Fe0=1008.8]
+    Unconstr O_like_Fe18 (N=6.00)  : Uncorr +21.04% -> Pauli +23.74% (NIF shift  -99.0%)
+    Unconstr Pain25_BCZ (N=7.00)   : Uncorr +27.10% -> Pauli +29.94% (NIF shift  -98.9%)
+    Unconstr Ref_10083 (N=7.50)    : Uncorr +30.10% -> Pauli +33.29% (NIF shift  -98.9%)
+    Unconstr Ne_like_Fe16 (N=8.0)  : Uncorr +33.05% -> Pauli +36.72% (NIF shift  -98.8%)
+    Joint    Pain25_BCZ (N=7.00)   : +Cold=+28.43% | +NIF(-10%)=+28.06% (PD=2.58e-11) | +NIF(-5%)=+28.03% (PD=7.20e-12)
+    Joint    Ref_10083 (N=7.50)    : +Cold=+31.37% | +NIF(-10%)=+31.06% (PD=2.67e-10) | +NIF(-5%)=+31.03% (PD=3.45e-11)
+    DirectSub Bailey+15 uncomp       : Solar-BCZ  +5.71% | Pure-Fe NIF  +3.55%
+    DirectSub Bailey+15 Pauli-TRK    : Solar-BCZ  +3.24% | Pure-Fe NIF -25.82%
+    DirectSub Zhou+26 noMg uncomp    : Solar-BCZ  +1.78% | Pure-Fe NIF  +1.22%
+    DirectSub Zhou+26 noMg Pauli-TRK : Solar-BCZ  +1.15% | Pure-Fe NIF  -6.60%
+  [AAG21: k_R=17.130, Seismic=18.79 (+9.7%), Fe share=24.90%, alpha_bg=0.994, kR_Fe0=1008.9]
+    Unconstr O_like_Fe18 (N=6.00)  : Uncorr +21.32% -> Pauli +24.04% (NIF shift  -99.0%)
+    Unconstr Pain25_BCZ (N=7.00)   : Uncorr +27.41% -> Pauli +30.27% (NIF shift  -98.9%)
+    Unconstr Ref_10083 (N=7.50)    : Uncorr +30.43% -> Pauli +33.64% (NIF shift  -98.9%)
+    Unconstr Ne_like_Fe16 (N=8.0)  : Uncorr +33.40% -> Pauli +37.08% (NIF shift  -98.8%)
+    Joint    Pain25_BCZ (N=7.00)   : +Cold=+28.97% | +NIF(-10%)=+28.60% (PD=3.37e-11) | +NIF(-5%)=+28.57% (PD=5.68e-12)
+    Joint    Ref_10083 (N=7.50)    : +Cold=+31.94% | +NIF(-10%)=+31.63% (PD=4.13e-11) | +NIF(-5%)=+31.60% (PD=3.76e-11)
+    DirectSub Bailey+15 uncomp       : Solar-BCZ  +5.58% | Pure-Fe NIF  +3.55%
+    DirectSub Bailey+15 Pauli-TRK    : Solar-BCZ  +3.03% | Pure-Fe NIF -25.82%
+    DirectSub Zhou+26 noMg uncomp    : Solar-BCZ  +1.75% | Pure-Fe NIF  +1.22%
+    DirectSub Zhou+26 noMg Pauli-TRK : Solar-BCZ  +1.10% | Pure-Fe NIF  -6.60%
+
+--- Broader-UTA Sensitivity (~31.9% Fe-Share, #10083 regime) ---
+  [AGSS09: k_R=17.030, Seismic=18.26 (+7.2%), Fe share=31.85%, alpha_bg=0.950, kR_Fe0=1789.1]
+    Unconstr O_like_Fe18 (N=6.00)  : Uncorr +13.46% -> Pauli +16.14% (NIF shift  -99.4%)
+    Unconstr Pain25_BCZ (N=7.00)   : Uncorr +19.45% -> Pauli +22.26% (NIF shift  -99.3%)
+    Unconstr Ref_10083 (N=7.50)    : Uncorr +22.42% -> Pauli +25.57% (NIF shift  -99.3%)
+    Unconstr Ne_like_Fe16 (N=8.0)  : Uncorr +25.34% -> Pauli +28.96% (NIF shift  -99.3%)
+    Joint    Pain25_BCZ (N=7.00)   : +Cold=+20.73% | +NIF(-10%)=+19.92% (PD=7.95e-12) | +NIF(-5%)=+19.84% (PD=2.16e-11)
+    Joint    Ref_10083 (N=7.50)    : +Cold=+23.62% | +NIF(-10%)=+22.92% (PD=3.31e-14) | +NIF(-5%)=+22.85% (PD=2.70e-10)
+    DirectSub Bailey+15 uncomp       : Solar-BCZ  +6.61% | Pure-Fe NIF  +6.48%
+    DirectSub Bailey+15 Pauli-TRK    : Solar-BCZ  +2.75% | Pure-Fe NIF -21.61%
+    DirectSub Zhou+26 noMg uncomp    : Solar-BCZ  +2.06% | Pure-Fe NIF  +2.18%
+    DirectSub Zhou+26 noMg Pauli-TRK : Solar-BCZ  +1.13% | Pure-Fe NIF  -4.90%
+  [AAG21: k_R=17.130, Seismic=18.79 (+9.7%), Fe share=31.88%, alpha_bg=0.875, kR_Fe0=1789.1]
+    Unconstr O_like_Fe18 (N=6.00)  : Uncorr +13.67% -> Pauli +16.36% (NIF shift  -99.4%)
+    Unconstr Pain25_BCZ (N=7.00)   : Uncorr +19.70% -> Pauli +22.51% (NIF shift  -99.3%)
+    Unconstr Ref_10083 (N=7.50)    : Uncorr +22.67% -> Pauli +25.85% (NIF shift  -99.3%)
+    Unconstr Ne_like_Fe16 (N=8.0)  : Uncorr +25.61% -> Pauli +29.25% (NIF shift  -99.2%)
+    Joint    Pain25_BCZ (N=7.00)   : +Cold=+21.17% | +NIF(-10%)=+20.36% (PD=2.01e-11) | +NIF(-5%)=+20.28% (PD=2.92e-11)
+    Joint    Ref_10083 (N=7.50)    : +Cold=+24.09% | +NIF(-10%)=+23.40% (PD=2.86e-14) | +NIF(-5%)=+23.33% (PD=4.85e-10)
+    DirectSub Bailey+15 uncomp       : Solar-BCZ  +6.47% | Pure-Fe NIF  +6.48%
+    DirectSub Bailey+15 Pauli-TRK    : Solar-BCZ  +2.55% | Pure-Fe NIF -21.61%
+    DirectSub Zhou+26 noMg uncomp    : Solar-BCZ  +2.03% | Pure-Fe NIF  +2.18%
+    DirectSub Zhou+26 noMg Pauli-TRK : Solar-BCZ  +1.08% | Pure-Fe NIF  -4.90%
+
+[Frequency-Grid Convergence Check (AAG21, 24.9% Fe-share, Pain+25 Pauli-TRK)]:
+  N_u=1200: d_kR_max = +30.3326%
+  N_u=2400: d_kR_max = +30.2683%
+  N_u=4800: d_kR_max = +30.3140%
+
+==============================================================================
+ALL BENCHMARKS, CONVERGENCE CHECKS, AND QUANTITATIVE ASSERTIONS PASSED (140.9s)
+==============================================================================

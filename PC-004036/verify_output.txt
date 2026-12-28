@@ -1,0 +1,129 @@
+==============================================================================
+PART I: LOCAL NUCLEAR IMBH ABUNDANCE & MASS DISTRIBUTION (10^2 - 10^5 Msun)
+==============================================================================
+  Zou+25 cross-check: log M_*,1/2 = 9.051 (pub: 9.0 +0.2/-0.4)
+  GSMF-weighted f_occ: [10^8-10^9]=31.0% (pub: 33+13/-9%), [10^9-10^10]=65.3% (pub: 66+8/-7%), [10^11-10^12]=99.5% (pub: >93%)
+  Zou+25 Eq.21 check (raw Driver+22): max|diff| on 10^4-10^7 = 0.024 dex, on 10^4-10^10 = 0.066 dex
+
+  Occupied local galaxy densities (Driver+22 z=0 renorm * Zou+25 median):
+    M_* >= 10^6 Msun: n_gal = 4.7264e-01, n_occ = 5.5438e-02 cMpc^-3 (frac = 0.117)
+    M_* >= 10^7 Msun: n_gal = 1.4270e-01, n_occ = 3.4777e-02 cMpc^-3 (frac = 0.244)
+    M_* >= 10^8 Msun: n_gal = 4.5189e-02, n_occ = 2.1187e-02 cMpc^-3 (frac = 0.469)
+    M_* >= 10^9 Msun: n_gal = 1.5939e-02, n_occ = 1.2127e-02 cMpc^-3 (frac = 0.761)
+    M_* >= 10^10 Msun: n_gal = 5.7720e-03, n_occ = 5.4863e-03 cMpc^-3 (frac = 0.950)
+    Dwarfs 10^8 <= M_* <= 10^10 Msun: n_occ_dwarf = 1.5701e-02 cMpc^-3
+
+  Nuclear IMBH & SMBH census across 4 published M_BH-M_* scalings (M_* >= 10^6 Msun):
+    GS19            | Zou25: n(2-5)=1.758e-02 [2-3:7.24e-03, 3-4:5.72e-03, 4-5:4.62e-03], rho(2-5)= 198.6 | n(>=5)=1.094e-02 | rho(>=6)=7.168e+05
+    GS19            | Unity: n(2-5)=7.937e-02 [2-3:4.54e-02, 3-4:2.25e-02, 4-5:1.15e-02], rho(2-5)= 491.8 | n(>=5)=1.424e-02 | rho(>=6)=7.297e+05
+    GSH20_all_lim   | Zou25: n(2-5)=2.118e-02 [2-3:8.84e-03, 3-4:6.90e-03, 4-5:5.44e-03], rho(2-5)= 233.3 | n(>=5)=1.268e-02 | rho(>=6)=1.753e+06
+    GSH20_all_lim   | Unity: n(2-5)=1.307e-01 [2-3:7.64e-02, 3-4:3.67e-02, 4-5:1.76e-02], rho(2-5)= 754.5 | n(>=5)=1.890e-02 | rho(>=6)=1.797e+06
+    GSH20_morph     | Zou25: n(2-5)=1.721e-02 [2-3:7.30e-03, 3-4:5.63e-03, 4-5:4.28e-03], rho(2-5)= 182.2 | n(>=5)=9.753e-03 | rho(>=6)=2.108e+06
+    GSH20_morph     | Unity: n(2-5)=7.130e-02 [2-3:4.20e-02, 3-4:1.98e-02, 4-5:9.47e-03], rho(2-5)= 406.0 | n(>=5)=1.220e-02 | rho(>=6)=2.154e+06
+    GSH20_all_nolim | Zou25: n(2-5)=2.856e-02 [2-3:1.15e-02, 3-4:9.71e-03, 4-5:7.33e-03], rho(2-5)= 313.2 | n(>=5)=1.555e-02 | rho(>=6)=1.872e+06
+    GSH20_all_nolim | Unity: n(2-5)=2.563e-01 [2-3:1.44e-01, 3-4:7.83e-02, 4-5:3.39e-02], rho(2-5)=1449.0 | n(>=5)=2.792e-02 | rho(>=6)=1.940e+06
+
+  SUMMARY [Zou+25 median, 4 scalings]:
+    n_IMBH,nuc(10^2-10^5)   = [1.721e-02, 2.856e-02] cMpc^-3
+    rho_IMBH,nuc(10^2-10^5) = [182.2, 313.2] Msun cMpc^-3
+    n_nuc(M_BH >= 10^5) [3 limit-aware scalings] = [9.753e-03, 1.268e-02] cMpc^-3
+
+==============================================================================
+PART II: EPS PROGENITOR-CONSUMPTION & RECOIL/DF TRANSFER OPERATOR
+==============================================================================
+  [A] Exact EPS Progenitor-Consumption Lower Bounds (No Recoil, Instant Sinking):
+    PopIII minihalo (3.7e6, z=17) : p_best=0.0069 (n_s=3.232e-01 cMpc^-3, RMS=0.024, C_mrg=9.3x) | 2sig: p>=0.0043 (n_s>=2.022e-01)
+    ACH (z=15)                    : p_best=0.0280 (n_s=3.337e-01 cMpc^-3, RMS=0.029, C_mrg=9.6x) | 2sig: p>=0.0173 (n_s>=2.057e-01)
+    ACH (z=12)                    : p_best=0.0124 (n_s=2.216e-01 cMpc^-3, RMS=0.020, C_mrg=6.4x) | 2sig: p>=0.0079 (n_s>=1.402e-01)
+    ACH (z=10)                    : p_best=0.0087 (n_s=1.772e-01 cMpc^-3, RMS=0.016, C_mrg=5.1x) | 2sig: p>=0.0056 (n_s>=1.141e-01)
+    Rapid halo (9.3e7, z=15)      : p_best=0.6312 (n_s=6.499e-01 cMpc^-3, RMS=0.054, C_mrg=18.7x) | 2sig: p>=0.3725 (n_s>=3.835e-01)
+
+  [B] Recoil-Reseeding Floor Theorem Test (p_seed=1.0, ACH z_s=12):
+    nuc_esc_frac = 0.4:
+      wet_aligned: f_cen(7,8,8.5,9,10,11) = [0.551 0.579 0.596 0.619 0.698 0.943]
+      mod_iso    : f_cen(7,8,8.5,9,10,11) = [0.523 0.54  0.55  0.562 0.598 0.788]
+      dry_iso    : f_cen(7,8,8.5,9,10,11) = [0.514 0.523 0.53  0.538 0.563 0.691]
+    nuc_esc_frac = 1.0:
+      wet_aligned: f_cen(7,8,8.5,9,10,11) = [0.688 0.767 0.804 0.84  0.915 0.999]
+      mod_iso    : f_cen(7,8,8.5,9,10,11) = [0.596 0.637 0.662 0.69  0.758 0.961]
+      dry_iso    : f_cen(7,8,8.5,9,10,11) = [0.563 0.59  0.606 0.624 0.671 0.86 ]
+
+  [C] Bottom-Up Master-Equation Inversion & Off-Nuclear IMBH Census (ACH z_s=12, nuc_esc_frac=0.4 & 1.0):
+    nef=0.4 no_recoil  : p=0.0143 (n_s=2.544e-01), f_cen(10^11)=0.982 | <w_df>(8.5,10)=(0.65,4.66) | z=0(M*>=10^7): n_cen=3.221e-02, n_wDF=2.838e-01, n_wRec=4.532e-19, n_ej=1.448e-19 (off/cen=8.8x)
+    nef=0.4 wet_aligned: p=0.0264 (n_s=4.696e-01), f_cen(10^11)=0.932 | <w_df>(8.5,10)=(1.14,7.94) | z=0(M*>=10^7): n_cen=3.414e-02, n_wDF=4.761e-01, n_wRec=3.358e-02, n_ej=4.168e-03 (off/cen=15.1x)
+    nef=0.4 mod_iso    : p=0.0305 (n_s=5.433e-01), f_cen(10^11)=0.780 | <w_df>(8.5,10)=(1.30,9.03) | z=0(M*>=10^7): n_cen=3.402e-02, n_wDF=5.392e-01, n_wRec=2.768e-02, n_ej=9.993e-03 (off/cen=17.0x)
+    nef=0.4 dry_iso    : p=0.0316 (n_s=5.632e-01), f_cen(10^11)=0.687 | <w_df>(8.5,10)=(1.35,9.31) | z=0(M*>=10^7): n_cen=3.369e-02, n_wDF=5.556e-01, n_wRec=2.125e-02, n_ej=1.298e-02 (off/cen=17.5x)
+    nef=1.0 wet_aligned: p=0.0174 (n_s=3.094e-01), f_cen(10^11)=0.985 | <w_df>(8.5,10)=(0.77,5.48) | z=0(M*>=10^7): n_cen=3.272e-02, n_wDF=3.322e-01, n_wRec=0.000e+00, n_ej=2.816e-03 (off/cen=10.2x)
+    nef=1.0 mod_iso    : p=0.0226 (n_s=4.030e-01), f_cen(10^11)=0.948 | <w_df>(8.5,10)=(0.99,6.93) | z=0(M*>=10^7): n_cen=3.362e-02, n_wDF=4.175e-01, n_wRec=0.000e+00, n_ej=8.145e-03 (off/cen=12.7x)
+    nef=1.0 dry_iso    : p=0.0260 (n_s=4.629e-01), f_cen(10^11)=0.850 | <w_df>(8.5,10)=(1.12,7.84) | z=0(M*>=10^7): n_cen=3.386e-02, n_wDF=4.704e-01, n_wRec=0.000e+00, n_ej=1.175e-02 (off/cen=14.2x)
+
+  [D] Pop III Effective Grown-Seed Fraction Squeeze (M_min=3.7e6 Msun, z_s=17, n_HMF=46.92 cMpc^-3):
+    PopIII (nef=1.0, no_recoil  ): f_grow_best = 0.44% (n_eff = 2.074e-01 cMpc^-3)
+    PopIII (nef=1.0, wet_aligned): f_grow_best = 0.54% (n_eff = 2.535e-01 cMpc^-3)
+    PopIII (nef=0.4, wet_aligned): f_grow_best = 0.82% (n_eff = 3.834e-01 cMpc^-3)
+    PopIII (nef=1.0, dry_iso    ): f_grow_best = 0.81% (n_eff = 3.778e-01 cMpc^-3)
+    PopIII (nef=0.4, dry_iso    ): f_grow_best = 0.97% (n_eff = 4.568e-01 cMpc^-3)
+
+==============================================================================
+PART III: HIGH-Z JWST GROWTH-TIME, NUMBER-CONSERVATION & SOLTAN BOUNDS
+==============================================================================
+  Kerr spin a=0.000: r_ISCO/M=6.0000, eps_thin=0.05719, t_Salp(pure H)=27.33 Myr
+  Kerr spin a=0.700: r_ISCO/M=3.3931, eps_thin=0.10360, t_Salp(pure H)=52.07 Myr
+  Kerr spin a=0.998: r_ISCO/M=1.2370, eps_thin=0.32099, t_Salp(pure H)=212.97 Myr
+
+  [A] Required time-averaged thin-disk <f_d*lam> & slim-disk mdot (z_form=20, t_20=177.6 Myr, t_0=13.795 Gyr, eps_0=0.1):
+    GN-z11 (Maiolino+24)           (dt=256.5 Myr): <f_d*lam>(10^2,3,4,5) = [1.89, 1.44, 0.99, 0.54] | slim mdot(10^2)=1.86
+    UHZ1 cons (Bogdan+24)          (dt=288.1 Myr): <f_d*lam>(10^2,3,4,5) = [2.0, 1.6, 1.2, 0.8] | slim mdot(10^2)=1.97
+    UHZ1 fid (Bogdan+24)           (dt=288.1 Myr): <f_d*lam>(10^2,3,4,5) = [2.24, 1.84, 1.44, 1.04] | slim mdot(10^2)=2.20
+    GHZ9 G=1.8 (Napolitano+25)     (dt=283.4 Myr): <f_d*lam>(10^2,3,4,5) = [2.31, 1.9, 1.5, 1.09] | slim mdot(10^2)=2.26
+    GHZ9 G=2.3 (Napolitano+25)     (dt=283.4 Myr): <f_d*lam>(10^2,3,4,5) = [2.52, 2.12, 1.71, 1.3] | slim mdot(10^2)=2.46
+    CAPERS-LRD-z9 fid (Taylor+26)  (dt=342.3 Myr): <f_d*lam>(10^2,3,4,5) = [1.83, 1.49, 1.16, 0.82] | slim mdot(10^2)=1.80
+    CAPERS-LRD-z9 0.1x (LRD sys)   (dt=342.3 Myr): <f_d*lam>(10^2,3,4,5) = [1.49, 1.16, 0.82, 0.48] | slim mdot(10^2)=1.48
+    QSO1a DYN (Juodzbalis+25b)     (dt=575.4 Myr): <f_d*lam>(10^2,3,4,5) = [1.14, 0.94, 0.74, 0.54] | slim mdot(10^2)=1.14
+
+  [B] JWST Comoving Number-Conservation Bounds:
+    Taylor+26 z~8 (all LRDs)   : n_act = 2.170e-05 cMpc^-3 (> 2.2x LW-DCBH UL 1e-5), rho_act = 485.0 Msun/cMpc^3
+    Taylor+26 z~5 All / Non-LRD: n_act = 7.315e-04 / 6.549e-04 cMpc^-3 (> 65.5x LW-DCBH UL 1e-5)
+    Taylor+26 z~5 rho_act      : All = 5030.7, Non-LRD = 3102.8, LRD = 1541.1, eta_LRD=0.1 -> 3256.9 Msun/cMpc^3
+    Fei+25 z~5.7 (10^5-10^7.5) : n_act = 1.336e-02 (raw 4.675e-03) cMpc^-3
+    Collision vs Zou+25 z=0 n_nuc(>=10^5) [3 limit-aware scalings] = [9.753e-03, 1.268e-02] -> ratio = 1.05 - 1.37!
+
+  [C] Exact z=8 -> z=5 Soltan Continuity Deficit (dt = 532.1 Myr, BHAD_z8(eps=0.1) = 4.8e-7):
+    R_BHAD= 1.0: int_BHAD= 255.4 Msun/cMpc^3 | deficit(eta=1)=17.80x (eps_max=0.006) | deficit(eta=0.1)=12.56x (eps_max=0.009, f_obsc_min=92.0%)
+    R_BHAD= 5.0: int_BHAD= 634.8 Msun/cMpc^3 | deficit(eta=1)= 7.16x (eps_max=0.015) | deficit(eta=0.1)= 5.05x (eps_max=0.022, f_obsc_min=80.2%)
+    R_BHAD=10.0: int_BHAD= 998.4 Msun/cMpc^3 | deficit(eta=1)= 4.55x (eps_max=0.024) | deficit(eta=0.1)= 3.21x (eps_max=0.033, f_obsc_min=68.9%)
+    R_BHAD=20.0: int_BHAD=1620.0 Msun/cMpc^3 | deficit(eta=1)= 2.81x (eps_max=0.038) | deficit(eta=0.1)= 1.98x (eps_max=0.053, f_obsc_min=49.5%)
+
+==============================================================================
+PART IV: HIERARCHICAL SURVIVAL CHAIN, LVK WASTE-TO-SEED & OMEGA CEN CLIFF
+==============================================================================
+  NR cross-checks: a_fin(q=1, a=0) = 0.68646 (exact: 0.68646); v_kick(q=0.36, a=0) = 175.21 km/s (~175 km/s)
+
+  [A] Multi-Generation Hierarchical Survival M0=50 -> 1000 Msun (m_c=30 Msun, chi_1g=0.1):
+    v_esc= 62 km/s (N= 60000, k=    0): P_surv=0.00000 | W_100-400=    inf | R_pred(f=1)=    inf Gpc^-3 yr^-1 | max dwarf frac (<0.08 / <0.20) =  0.00% /  0.00%
+    v_esc=100 km/s (N= 60000, k=    0): P_surv=0.00000 | W_100-400=    inf | R_pred(f=1)=    inf Gpc^-3 yr^-1 | max dwarf frac (<0.08 / <0.20) =  0.00% /  0.00%
+    v_esc=150 km/s (N=250000, k=    0): P_surv=0.00000 | W_100-400=    inf | R_pred(f=1)=    inf Gpc^-3 yr^-1 | max dwarf frac (<0.08 / <0.20) =  0.00% /  0.00%
+    v_esc=200 km/s (N=250000, k=   88): P_surv=0.00035 | W_100-400= 2171.6 | R_pred(f=1)=  3.410 Gpc^-3 yr^-1 | max dwarf frac (<0.08 / <0.20) =  2.35% /  5.87%
+    v_esc=300 km/s (N= 60000, k=  922): P_surv=0.01537 | W_100-400=   92.3 | R_pred(f=1)=  0.145 Gpc^-3 yr^-1 | max dwarf frac (<0.08 / <0.20) = 55.23% / 100.00%
+    v_esc=400 km/s (N= 60000, k= 4050): P_surv=0.06750 | W_100-400=   31.0 | R_pred(f=1)=  0.049 Gpc^-3 yr^-1 | max dwarf frac (<0.08 / <0.20) = 100.00% / 100.00%
+    v_esc=600 km/s (N= 60000, k=16019): P_surv=0.26698 | W_100-400=   15.4 | R_pred(f=1)=  0.024 Gpc^-3 yr^-1 | max dwarf frac (<0.08 / <0.20) = 100.00% / 100.00%
+    Cross-check v_esc=300 (GW recoil ONLY): P_surv=0.01602, W=89.6
+    Cross-check gas-aligned (<10 deg): v_esc=200 P_surv=0.00000 (k=0); v_esc=300 P_surv=0.10492, W=41.3
+    Sensitivity across (m_c, chi_1g) at v_esc = 150 / 200 / 300 km/s:
+      m_c=15.0, chi_1g=0.1: P(150)=0.00000, P(200)=0.01724 (W=  27.7), P(300)=0.17165 (W= 23.3)
+      m_c=20.0, chi_1g=0.1: P(150)=0.00000, P(200)=0.00235 (W=  61.6), P(300)=0.06250 (W= 23.7)
+      m_c=45.0, chi_1g=0.1: P(150)=0.00000, P(200)=0.00008 (W=10573.1), P(300)=0.00695 (W=181.2)
+      m_c=30.0, chi_1g=0.0: P(150)=0.00000, P(200)=0.00062 (W=1770.0), P(300)=0.01742 (W= 85.1)
+      m_c=30.0, chi_1g=0.2: P(150)=0.00000, P(200)=0.00015 (W=2648.5), P(300)=0.01068 (W= 87.9)
+
+  [B] GWTC-4 Core-Collapse IMBH GC Bound (Xia+26 R_CC < 0.077 Gpc^-3 yr^-1, n_massive_GC = 3.1e+09 Gpc^-3):
+    f_form * Gamma_mrg,CC(z=0) < 2.48e-11 yr^-1 per massive GC (< 0.343 mergers/Hubble time/cluster)
+
+  [C] Omega Centauri (v_esc = 62 km/s, Goold+2026 M >= 1.66e4 Msun) Universal Birth-Mass Cliff:
+    m_c=15.0 Msun: P_surv at M_birth/m_c = (10.0, 13.3, 16.7) -> [0.0108, 0.6552, 0.945]
+    m_c=20.0 Msun: P_surv at M_birth/m_c = (10.0, 13.3, 16.7) -> [0.012, 0.656, 0.9576]
+    m_c=30.0 Msun: P_surv at M_birth/m_c = (10.0, 13.3, 16.7) -> [0.013, 0.6544, 0.9574]
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 15.4 s.
+==============================================================================

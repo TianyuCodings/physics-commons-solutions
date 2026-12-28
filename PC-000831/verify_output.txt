@@ -1,0 +1,117 @@
+
+==============================================================================
+MODULE 1: Exact Mathematical & 2D SPDE Audit of MILRO (Sun et al. 2025 / 2604.21071)
+==============================================================================
+[1A] Simplified Sun et al. PDE: drho/dt = R*rho + D*lap(rho), dR/dt = -(1/tau_D)*R*rho
+  t=100.0: <rho>=25.453925 (M0=25.453925), std(rho)=4.310e-03, max(R)=3.603e-20
+  Exact identity max|R - R0*exp(-Phi/tau_D)| = 1.947e-21, conservation |M(t)-M0| = 1.172e-13
+
+[1B-i] Bistable Landau potential (a=1, b=1.5, c=1): R_SN=0.4375, R_M=0.5000, R_TC=1.0000
+  Exact Hopf threshold at tau_D=51: b_H(51) = 0.449246
+  Exact linearized correlation lengths at b=0.0 across tau_D (uniformly bounded, shrink as tau_D^-1/3):
+    tau_D=15.0 | rho*=0.0598 R*=1.0036 | xi_1=9.4761 xi_2=0.9947 | C_lin(8)=0.1633
+    tau_D=30.0 | rho*=0.1183 R*=1.0140 | xi_1=5.5941 xi_2=0.9796 | C_lin(8)=0.0718
+    tau_D=51.0 | rho*=0.1964 R*=1.0386 | xi_1=3.5133 xi_2=0.9467 | C_lin(8)=0.0279
+    tau_D=77.0 | rho*=0.2849 R*=1.0812 | xi_1=2.4543 xi_2=0.8968 | C_lin(8)=0.0102
+    tau_D=88.0 | rho*=0.3194 R*=1.1020 | xi_1=2.1943 xi_2=0.8750 | C_lin(8)=0.0069
+
+[1B-ii] 2D SPDE (L=32, dt=0.02, tau_D=51) b-sweep across Hopf boundary b_H=0.4492:
+  b=0.00 | <rho>=0.1939+/-0.0054 <R>=1.0458 | sim C(1,2,4,8)=[0.468, 0.262, 0.094, 0.002] | lin [0.491, 0.284, 0.118, 0.028] | min_ACF=-0.447
+  b=0.30 | <rho>=0.2059+/-0.0077 <R>=0.9863 | sim C(1,2,4,8)=[0.51, 0.31, 0.132, 0.015] | lin [0.562, 0.372, 0.202, 0.08] | min_ACF=-0.735
+  b=0.60 | <rho>=0.2036+/-0.0708 <R>=0.9229 | sim C(1,2,4,8)=[0.562, 0.376, 0.193, 0.037] | lin UNSTABLE (Tr>0) | min_ACF=-0.953
+  b=1.50 | <rho>=0.3259+/-0.4233 <R>=0.6228 | sim C(1,2,4,8)=[0.841, 0.761, 0.611, 0.323] | lin UNSTABLE (Tr>0) | min_ACF=-0.310
+  b=0.00, tau_D=88: sim C(1,2,4,8)=[0.405, 0.197, 0.052, -0.006] | lin [0.416, 0.201, 0.059, 0.007] (shrinks vs tau_D=51!)
+
+[1B-iii] Finite Tsodyks-Markram Resource Ceiling Audit (xi_cap/tau_R = delta = 0.004 fixed, b=1.5, tau_D=51):
+  xi_cap=0.95 (tauR=237)   | FP rho*=0.0000 R*=0.9500 Tr=-0.0542 | sim <rho>=0.0558+/-0.0025 C(8)=+0.0003
+  xi_cap=1.20 (tauR=300)   | FP rho*=0.0499 R*=0.9276 Tr=+0.0656 | sim <rho>=0.0580+/-0.0032 C(8)=+0.0008
+  xi_cap=2.00 (tauR=500)   | FP rho*=0.1562 R*=0.7901 Tr=+0.1804 | sim <rho>=0.0636+/-0.0060 C(8)=+0.0030
+  xi_cap=inf (Sun25)       | FP rho*=0.3342 R*=0.6104 Tr=+0.2714 | sim <rho>=0.3259+/-0.4233 C(8)=+0.3233
+
+[1B-iv] Non-Perturbative Flux Identity <R*rho>=delta*tau_D & Deprivation Audit (b=1.5, tau_D=51):
+  Case A (a: 1.00->1.30, h=1e-7): FP rho* 0.3342->0.1951 (-41.6%), sim <rho> 0.8174->0.0543 (-93.4%, permanent depression)
+  Case B (h: 0.08->0.04, a=1.00): FP rho* 0.6277->0.4761 (-24.2%), Tr +0.0138->+0.1675, sim std(rho) 0.1522->0.3019 (stronger oscillations!)
+
+==============================================================================
+MODULE 2: Exact E-I Spectral-Homeostatic Theory (Zierenberg 2018 / Ma 2019 / WP 2018)
+==============================================================================
+[2.1-2.2] Verified PF locking on 200 positive networks & exact E-I identities on 151 networks:
+  max |left-eigenvector error| = 1.243e-13
+  max |D - D_off|              = 3.414e-15
+  max |D - D_diag|             = 3.775e-15
+  max |Tr(I-W) - exact|        = 1.776e-15
+  max |D(kappa) - sum rule|    = 3.553e-15
+
+[2.2a-c] Baseline ISN: W=(1.25, 0.9, 0.4449, 0.55), lp0=0.99, D0=0.01290, h0=(0.6500, 1.1051)
+  A = hE*hI/(rE*rI) = 0.71832; diagonal-only instability threshold kappa_c = 1 - D0/A = 0.9820
+  Push-pull sum rule (fE=0.5, fI=0.5): lp(kappa) = [0.2:0.9957, 0.5:0.9924, 0.95:0.9902, 1.0:0.9900, 1.5:0.9888, 2.0:0.9881]
+  Ma-like topology   (fE=1.0, fI=0.0): lp(kappa) = [0.2:0.9937, 0.5:0.9913, 0.95:0.9901, 1.0:0.9900, 1.5:0.9895, 2.0:0.9892]
+  Diagonal-only      (fE=0.0, fI=0.0): lp(kappa) = [0.2:1.3912, 0.5:1.2554, 0.95:1.0178, 1.0:0.9900, 1.5:0.7033, 2.0:0.4057]
+  Off-diagonal-only  (fE=1.0, fI=1.0): lp(kappa) = [0.2:0.9023, 0.5:0.8363, 0.95:0.9633, 1.0:0.9900, 1.5:1.3205, 2.0:1.7040]
+
+[2.3] Codimension-1 Disinhibitory Masking Manifold (delta_tol=0.25, eps_E=0.5):
+  Exact masking eps_I = 0.50649 (excess 0.65% over eps_E)
+  Admissible strip width Delta(eps_I - eps_E) = 0.649% (matches Ma et al. <0.5%!)
+  On manifold: acute drE/rE* = +7.63e-18, acute drI/rI* = -0.3611 (exact -0.3611)
+
+[2.4] Automatic ISN, Hurwitz Ceiling Shrinkage & Knockout Spectrum:
+  Pre-MD Hurwitz ceiling (gI/gE)_max(1.0)      = 6.200
+  Post-MD ceiling (kappa=0.5, fE=fI=0.5)       = 3.088
+  Post-MD ceiling (kappa=0.5, fE=1.0, fI=0.0)  = 3.990
+  Intact (gE=0.008, gI=0.016): tau_fast=1.57h, tau_slow=64.1h (ratio 40.7x ~ O((1-lp)^-1))
+  no_ESS (gE=0): evals = [+0.000000, +0.310078] (exact unstable +0.310078 > 0)
+  no_ISS (gI=0): evals = [-0.961240, +0.000000] (exact stable -0.961240, zero mode 0)
+  O((1-lp)^-1) splitting check: (1-lp)*(tau_slow/tau_fast) at lp=(0.95,0.99,0.995) = [0.3335, 0.4071, 0.4156]
+  no_ESS linear growth rate check: mu_obs=+0.30605 vs exact +0.31008
+  no_ESS paradoxical ISN divergence at t=10h: +0.02 kick -> rE=6.58 (runaway!); -0.02 kick -> rE=0.444 (collapse!)
+
+  Closed-loop post-MD trajectories (gE=0.008, gI=0.016 < post-MD ceiling 3.088):
+    intact    | min rE=0.229@12.0h (rec>=0.75@ 71.0h) | min lp=0.9508@17.6h (rec>=0.96@ 39.6h) | end: rE=0.981, rI=0.984, lp=0.9745
+    no_ESS    | min rE=-0.000@11.8h (rec>=0.75@  nanh) | min lp=0.4386@45.8h (rec>=0.96@  nanh) | end: rE=0.000, rI=0.540, lp=0.6329
+    no_ISS    | min rE=0.561@ 6.0h (rec>=0.75@ 13.2h) | min lp=0.9764@ 6.4h (rec>=0.96@  6.6h) | end: rE=1.000, rI=0.639, lp=0.9798
+    diag_only | min rE=-0.000@10.2h (rec>=0.75@  nanh) | min lp=0.9784@ 4.0h (rec>=0.96@  4.2h) | end: rE=0.000, rI=0.540, lp=2.0270
+  Deprivation-induced Hopf test (t in [150,300]h): gI/gE=3.0 -> std(rE)=2.4067 (Hopf!); gI/gE=2.0 -> std(rE)=4.62e-03 (stable)
+
+[2.5] Microscopic Stochastic E-I Network (N=2500: 2000 E, 500 I; balanced awake drive):
+  clip_frac = 7.00e-04, mean rE = 0.25415 (target 0.25000)
+  hE/rE* = 0.650 vs 1-lp = 0.0150 (breaks 1-pop bound by 43.3x!)
+  True:     lp=0.9850, tau=66.2
+  Full E:   m_hat=0.9871, tau_hat=77.2
+  2% sub:   m_hat=0.9869, tau_hat=75.9 (n=50 of N=2500)
+  Diag/Off: tau_diag=76.9, tau_off=76.9, ratio=0.999 (branching invariance ~1.00!)
+
+==============================================================================
+MODULE 3: Exact Driven Kinouchi et al. (2019) STP / SOqC Quasicycle-Quenching Law
+==============================================================================
+Parameters: A=1.1, u=0.2, tau=500.0 ms (dt=1 ms)
+  Exact focus-to-node h_quench        = 4.230830e-05 /ms (0.0423 Hz/neuron)
+  Self-consistent 2*sqrt(u*W*)*(r*)^(3/2) = 4.275406e-05 /ms (0.0428 Hz/neuron)
+  h= 0.0000 Hz | r*= 0.978 Hz | W*=1.00196 | m_eff=0.99804 | |lam|=0.99802 | om=0.01401 | FOCUS (quasicycles)
+  h= 0.0010 Hz | r*= 0.989 Hz | W*=1.00097 | m_eff=0.99701 | |lam|=0.99751 | om=0.01408 | FOCUS (quasicycles)
+  h= 0.0100 Hz | r*= 1.079 Hz | W*=0.99289 | m_eff=0.98860 | |lam|=0.99329 | om=0.01397 | FOCUS (quasicycles)
+  h= 0.0423 Hz | r*= 1.330 Hz | W*=0.97086 | m_eff=0.96566 | |lam|=0.98170 | om=0.00000 | BOUNDARY
+  h= 0.0500 Hz | r*= 1.381 Hz | W*=0.96655 | m_eff=0.96117 | |lam|=0.98771 | om=0.00000 | NODE (overdamped)
+  h= 0.1000 Hz | r*= 1.663 Hz | W*=0.94319 | m_eff=0.93682 | |lam|=0.99201 | om=0.00000 | NODE (overdamped)
+  h= 0.5000 Hz | r*= 3.056 Hz | W*=0.84253 | m_eff=0.83175 | |lam|=0.99425 | om=0.00000 | NODE (overdamped)
+
+  Stochastic N=50,000 verification (in vitro h=0.001 Hz vs in vivo h=0.1 Hz):
+    in vitro (h=0.001 Hz < h_quench): <r>=0.833 Hz, CV=1.958, min_ACF=-0.200 @ lag=213 ms (om_th=0.0141)
+    in vivo  (h=0.100 Hz > h_quench): <r>=1.664 Hz, CV=0.307, min_ACF=-0.076 @ lag=84 ms (om_th=0.0000)
+
+==============================================================================
+MODULE 4: Exact Hermite/Mehler Factor-of-2 MR Breakdown in Morrell et al. (2024)
+==============================================================================
+[4A] Exact Hermite mode weights & crossover with mean coupling mu_J (eps=12, eta=4, N_F=5):
+  mu_J=0.0 | diag(m1,m2)=(0.503,0.334) | off(m1,m2)=(0.0000,0.9582) | th tau_diag/tau_off [50..200]=83.9/49.8=1.685
+  mu_J=0.2 | diag(m1,m2)=(0.509,0.330) | off(m1,m2)=(0.2313,0.7312) | th tau_diag/tau_off [50..200]=84.2/67.4=1.248
+  mu_J=0.5 | diag(m1,m2)=(0.536,0.310) | off(m1,m2)=(0.5985,0.3704) | th tau_diag/tau_off [50..200]=85.4/86.1=0.991
+  mu_J=1.0 | diag(m1,m2)=(0.601,0.251) | off(m1,m2)=(0.7407,0.2214) | th tau_diag/tau_off [50..200]=88.3/91.9=0.961
+  Asymptotic lags [300..600] at mu_J=0.0: tau_diag=99.07, tau_off=50.00, ratio=1.9815 (exact limit 2.0000)
+
+[4B] Direct Stochastic Morrell (2024) Simulation (N=256x4, T=100000, eps=6, eta=2, N_F=5, tau_F=100, lags 30..150):
+  mu_J=0.0 | sim tau_diag=81.7, tau_off=52.0, ratio=1.572 | exact theory 81.4/49.5 = 1.643
+  mu_J=0.5 | sim tau_diag=80.7, tau_off=78.5, ratio=1.028 | exact theory 82.7/84.1 = 0.983
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 34.8 s
+==============================================================================

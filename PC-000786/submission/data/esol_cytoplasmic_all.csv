@@ -1,0 +1,2277 @@
+b_number,gene,sol,yield_uM,minus_sol,tf_sol,groe_sol,kje_sol,mw,pi,gyorkei_pheno
+b0003,thrB,32,2.3,,,,,33.6,6.2,Fluorescent foci
+b0004,thrC,18,1.7,46.53,45.8,83.44,63.61,47.056,5.71,Fluorescent foci
+b0006,yaaA,7,2.4,14.01,26.65,52.96,17.69,29.555,8.74,Fluorescent foci
+b0008,talB,85,2.7,,,,,35.2,5.8,Diffuse fluorescent
+b0009,mog,89,2.4,,,,,21.2,5.8,Diffuse fluorescent
+b0011,yaaW,64,0.8,,,,,26.7,10,Fluorescent foci
+b0012,htgA,46,0.8,,,,,17.6,8.6,
+b0014,dnaK,116,0.6,,,,,69,4.8,NA
+b0015,dnaJ,52,1.5,,,,,41.1,7.9,Fluorescent foci
+b0020,nhaR,13,0.8,16.16,30.1,38.47,66.19,34.246,6.24,Fluorescent foci
+b0023,rpsT,103,5.5,,,,,9.7,11.8,Diffuse fluorescent
+b0025,ribF,42,1.9,,,,,34.7,9.8,Diffuse fluorescent
+b0028,fkpB,110,0.8,,,,,16.1,4.7,Diffuse fluorescent
+b0029,ispH,75,1.7,,,,,34.7,5.7,Fluorescent foci
+b0030,rihC,57,2,,,,,32.5,6.1,NA
+b0031,dapB,94,2,,,,,28.7,6.1,Fluorescent foci
+b0032,carA,60,1.1,,,,,41.4,6.4,Diffuse fluorescent
+b0034,caiF,63,1.1,,,,,15.4,9.2,Diffuse fluorescent
+b0035,caiE,19,3.1,19.46,26.37,77.59,39.47,21.226,7.04,Fluorescent foci
+b0036,caiD,15,2.3,8.66,7.89,39.76,48.51,32.275,6.94,Diffuse fluorescent
+b0038,caiB,55,1.7,,,,,45.1,5.5,Diffuse fluorescent
+b0039,caiA,41,1,,,,,42.5,5.6,Fluorescent foci
+b0041,fixA,78,2,,,,,27.1,4.7,Diffuse fluorescent
+b0042,fixB,53,3.5,,,,,33.5,7.8,Fluorescent foci
+b0044,fixX,83,2.8,,,,,10.5,6.8,Dark
+b0046,kefF,34,1.7,,,,,20.2,6.5,Fluorescent foci
+b0048,folA,81,3.1,,,,,18,5.7,Diffuse fluorescent
+b0049,apaH,27,1.8,19.64,30.13,68.57,74.12,31.258,5.9,Fluorescent foci
+b0050,apaG,67,4,,,,,13.8,6.1,Fluorescent foci
+b0052,pdxA,95,1.1,,,,,35.1,6.4,Diffuse fluorescent
+b0056,yabP,33,1.5,,,,,24.8,9.9,
+b0058,rluA,44,2.1,,,,,24.8,8.6,Fluorescent foci
+b0059,hepA,38,0.3,,,,,109.6,5,Fluorescent foci
+b0061,araD,81,2.7,,,,,25.5,6.3,Fluorescent foci
+b0062,araA,8,1,1.72,3.55,52.91,19.46,56.021,6.42,Fluorescent foci
+b0063,araB,30,0.2,25.2,47.28,74.11,51.15,61.016,5.63,Diffuse fluorescent
+b0064,araC,28,0.7,20.22,36.57,48.95,67.92,33.355,7.09,Fluorescent foci
+b0066,thiQ,9,2.5,7.05,12.6,31.02,15.06,24.979,9.79,Fluorescent foci
+b0069,sgrR,8,0.3,2.01,4.11,23.13,40.32,63.92,6.82,Diffuse fluorescent
+b0071,leuD,93,1.3,,,,,22.5,6.1,Diffuse fluorescent
+b0072,leuC,70,0.4,,,,,49.8,6.3,Fluorescent foci
+b0073,leuB,58,1.4,,,,,39.5,5.7,NA
+b0074,leuA,10,1.4,7.81,9.6,46.24,55.13,57.232,5.84,Fluorescent foci
+b0076,leuO,8,1.5,1.12,2.1,8.63,17.93,35.658,6.29,NA
+b0077,ilvI,3,1,3.25,13.8,31.09,84.73,62.919,6.24,Diffuse fluorescent
+b0078,ilvH,15,2.3,5.95,6.52,8.55,6.7,17.959,9.55,Fluorescent foci
+b0081,mraZ,79,3.9,,,,,17.4,6.4,Diffuse fluorescent
+b0082,mraW,66,0.8,,,,,34.8,7,Diffuse fluorescent
+b0085,murE,35,1.3,,,,,53.3,5.8,NA
+b0086,murF,59,1.7,,,,,47.4,5.8,Fluorescent foci
+b0088,murD,68,1.7,,,,,46.9,5.6,Diffuse fluorescent
+b0091,murC,77,0.1,,,,,53.6,5.9,Fluorescent foci
+b0092,ddlB,97,0.2,,,,,32.8,5.1,Diffuse fluorescent
+b0094,ftsA,85,1.2,,,,,45.3,6.3,Diffuse fluorescent
+b0095,ftsZ,80,2.2,,,,,40.3,4.7,Diffuse fluorescent
+b0096,lpxC,17,1.9,26.04,25.81,96.39,109.8,33.917,6.27,Dark
+b0098,secA,58,0.4,,,,,101.9,5.5,Diffuse fluorescent
+b0099,mutT,108,1.1,,,,,14.9,6,Diffuse fluorescent
+b0101,yacG,92,6.1,,,,,7.3,6.1,Diffuse fluorescent
+b0102,yacF,80,1.5,,,,,28.3,7.3,Dark
+b0107,hofB,17,1.4,26.82,36.01,85.47,88.13,50.569,6.55,Fluorescent foci
+b0110,ampD,60,0.7,,,,,20.5,6.1,Fluorescent foci
+b0113,pdhR,4,2.5,9.56,18.01,21.15,23.61,29.396,6.65,Diffuse fluorescent
+b0114,aceE,16,0.5,36.68,120.33,41.3,58.01,99.553,5.62,NA
+b0115,aceF,95,1.2,,,,,66,5.2,Diffuse fluorescent
+b0116,lpd,79,3.3,,,,,50.6,6.2,Fluorescent foci
+b0118,acnB,90,0.5,,,,,93.4,5.4,Diffuse fluorescent
+b0119,yacL,83,0.8,,,,,13.9,4.8,Diffuse fluorescent
+b0120,speD,36,4.4,,,,,30.3,5.7,Diffuse fluorescent
+b0121,speE,28,1.4,58.26,63.44,98.92,79.23,32.285,5.87,Fluorescent foci
+b0126,can,48,0.3,,,,,25.1,6.7,Dark
+b0127,yadG,6,1.7,23.59,41.47,85.2,120.37,34.612,9.16,Fluorescent foci
+b0129,yadI,18,0.4,19.31,57.47,101.07,64.62,16.524,6.74,Fluorescent foci
+b0131,panD,75,2.6,,,,,13.8,6.9,Fluorescent foci
+b0132,yadD,22,1.7,40.66,37.22,53.1,80.11,34.564,5.7,Fluorescent foci
+b0133,panC,52,4.6,,,,,31.6,6.9,Fluorescent foci
+b0134,panB,44,2.9,,,,,28.2,5.9,Fluorescent foci
+b0142,folK,67,1.2,,,,,18.1,6.4,Fluorescent foci
+b0143,pcnB,23,0.8,43.69,101.51,69.98,93.57,53.833,10.2,Fluorescent foci
+b0145,dksA,73,1,,,,,17.5,5.9,Diffuse fluorescent
+b0146,sfsA,20,0.6,27.05,28.25,80.98,107.3,26.203,7.62,NA
+b0147,ligT,79,1.6,,,,,19.9,11.2,Dark
+b0148,hrpB,4,0.3,23.12,35.38,49.03,67.88,89.05,6.56,Fluorescent foci
+b0151,fhuC,46,2.2,,,,,28.9,7.8,Diffuse fluorescent
+b0154,hemL,33,1.9,,,,,45.3,4.9,Diffuse fluorescent
+b0156,yadR,84,1.3,,,,,12.1,5,Diffuse fluorescent
+b0159,pfs,106,1.1,,,,,24.3,5.9,Diffuse fluorescent
+b0160,dgt,4,0.4,11.84,33.69,70.78,51.93,59.333,7.6,Fluorescent foci
+b0162,cdaR,9,1.8,12.34,14.64,48.46,78.85,43.642,7.06,Fluorescent foci
+b0163,yaeH,93,2.1,,,,,15.1,8.4,Fluorescent foci
+b0166,dapD,41,2.4,,,,,29.9,6.6,Diffuse fluorescent
+b0168,map,64,1.6,,,,,29.3,6.2,Dark
+b0169,rpsB,77,8.6,,,,,26.7,8,NA
+b0170,tsf,87,7.5,,,,,30.4,5.8,Diffuse fluorescent
+b0171,pyrH,31,0.6,,,,,25.9,8.2,Fluorescent foci
+b0172,frr,110,2.2,,,,,20.6,8.4,Diffuse fluorescent
+b0174,ispU,67,1.1,,,,,28.4,7.4,Diffuse fluorescent
+b0179,lpxD,48,2.6,,,,,36,6.9,Fluorescent foci
+b0180,fabZ,28,1.2,24.21,29.07,36.81,31.95,17.016,8.2,Fluorescent foci
+b0181,lpxA,22,4.3,33.31,44.02,88.21,102.53,28.058,7.34,Fluorescent foci
+b0182,lpxB,47,1.9,,,,,42.3,7.3,Diffuse fluorescent
+b0183,rnhB,60,0.7,,,,,21.5,8.4,Fluorescent foci
+b0184,dnaE,32,0.1,,,,,129.7,5.1,Fluorescent foci
+b0185,accA,29,3.1,65.02,76.2,109.13,93.16,35.201,6.65,Fluorescent foci
+b0186,ldcC,6,0.4,4.44,23.22,48.52,74.08,80.495,5.58,Fluorescent foci
+b0187,yaeR,82,1.5,,,,,14.7,6.1,Diffuse fluorescent
+b0188,tilS,33,0.7,,,,,48.2,7.3,Fluorescent foci
+b0189,rof,114,2.7,,,,,9.5,5.8,Fluorescent foci
+b0190,yaeQ,77,0.9,,,,,20.8,6.1,Fluorescent foci
+b0191,yaeJ,109,0.8,,,,,15.6,11.4,NA
+b0194,proS,17,0.5,20.81,55.96,42.41,77.49,63.61,5.28,Fluorescent foci
+b0195,yaeB,86,2.2,,,,,26.3,8.9,Diffuse fluorescent
+b0199,metN,23,1.9,15.23,20.44,26.57,55.57,37.749,6.52,Fluorescent foci
+b0200,gmhB,93,2.6,,,,,21.3,5.8,Diffuse fluorescent
+b0207,dkgB,79,0.4,,,,,29.4,6.3,Fluorescent foci
+b0208,yafC,8,1.5,10.69,16.47,36.54,44.08,33.741,8.02,Fluorescent foci
+b0209,yafD,10,1,1.44,3.44,28.62,17.2,29.972,10.19,Fluorescent foci
+b0212,gloB,80,0.4,,,,,28.4,6.1,Diffuse fluorescent
+b0214,rnhA,73,2.3,,,,,17.6,8.7,Diffuse fluorescent
+b0215,dnaQ,13,1.7,5.99,5.85,41.25,60.26,27.068,6.27,Fluorescent foci
+b0219,yafV,44,1.8,,,,,28.9,6.8,Fluorescent foci
+b0222,lpcA,92,1.9,,,,,20.8,6.8,Fluorescent foci
+b0223,yafJ,33,2,,,,,28.6,8.1,Fluorescent foci
+b0225,yafQ,107,0.4,,,,,10.8,10.2,Fluorescent foci
+b0226,dinJ,83,3.8,,,,,9.4,7.4,Diffuse fluorescent
+b0228,yafM,47,0.3,,,,,20,10.1,Fluorescent foci
+b0230,mbhA,74,3.4,,,,,27.9,9.5,Diffuse fluorescent
+b0231,dinB,26,1,13.97,8.65,44.9,47.51,39.488,9.69,Fluorescent foci
+b0232,yafN,57,1.5,,,,,11.2,7.4,Diffuse fluorescent
+b0233,yafO,16,1.1,21.81,50.09,95.16,118.99,15.475,8.46,Dark
+b0234,yafP,77,1.7,,,,,17.5,9.9,Diffuse fluorescent
+b0235,ykfJ,17,3.4,12.89,42.13,39.58,50.95,9.814,10.61,Fluorescent foci
+b0237,pepD,88,0.4,,,,,52.9,5.5,Diffuse fluorescent
+b0239,frsA,13,1,7.78,22.58,45.02,64.36,46.964,7.07,Fluorescent foci
+b0240,crl,87,2.2,,,,,15.6,7.7,Diffuse fluorescent
+b0242,proB,88,1.2,,,,,39,6.7,Fluorescent foci
+b0243,proA,119,1.7,,,,,44.6,6,Fluorescent foci
+b0245,ykfI,29,2.8,37.66,68.26,62.2,101.97,12.896,10.04,Diffuse fluorescent
+b0246,yafW,14,2.4,5.13,7.31,18.37,31.01,11.93,7.28,Dark
+b0247,ykfG,28,1.5,29.03,39.35,62.82,59.31,18.09,9.91,Fluorescent foci
+b0248,yafX,94,3.1,,,,,17.4,5.5,Diffuse fluorescent
+b0249,ykfF,87,3.7,,,,,9,10.4,Diffuse fluorescent
+b0251,yafY,27,0.8,6.68,22.79,9.16,56.29,32.975,8.19,Dark
+b0252,yafZ,9,1.7,5.2,8.87,25.08,28.15,31.029,9.91,Dark
+b0253,ykfA,32,0.6,,,,,31.9,8.1,Fluorescent foci
+b0254,perR,10,0.9,6.31,14.27,31.85,50.25,33.605,6.82,Fluorescent foci
+b0257,insO,13,1.9,6.99,21.97,27.48,49.95,15.849,10.08,
+b0258,ykfC,21,1.5,11.8,53.49,23.48,56.24,43.723,10.82,Dark
+b0261,mmuM,98,0.4,,,,,33.4,5.9,
+b0262,afuC,42,1.7,,,,,39,6.4,Fluorescent foci
+b0266,yagB,6,5.1,7.83,12.91,53.14,66.51,13.177,8.05,Dark
+b0267,yagA,2,0.6,4.13,9.8,48.21,34.97,43.745,9.79,Dark
+b0268,yagE,51,1.9,,,,,33.3,6.5,Fluorescent foci
+b0273,argF,9,2,13.73,17.42,49.83,90.06,36.786,6.18,Fluorescent foci
+b0277,yagK,94,2.3,,,,,24.5,7.9,Diffuse fluorescent
+b0278,yagL,14,1.1,13.58,26.16,11.97,51.29,27.264,9.87,Fluorescent foci
+b0279,yagM,21,0.4,12.78,27.54,25.64,99.38,32.652,8.69,
+b0282,yagP,19,1.3,9.82,20.84,53.05,28.52,15.396,9.16,
+b0283,yagQ,16,0.5,8.39,17.63,65.08,73.46,34.921,7.02,Fluorescent foci
+b0286,yagT,89,3.1,,,,,24.3,6.2,Diffuse fluorescent
+b0296,ykgM,72,4.5,,,,,9.9,10,Diffuse fluorescent
+b0300,ykgA,14,1.4,7.1,20.86,81.88,67.72,27.047,9.12,Fluorescent foci
+b0304,ykgC,47,0.6,,,,,48.2,6.5,Fluorescent foci
+b0305,ykgD,14,1.5,7.71,6.72,42.15,23.94,31.447,7.55,Fluorescent foci
+b0306,ykgE,10,2.2,10.12,12.49,61.79,69.36,25.978,7.79,Fluorescent foci
+b0308,ykgG,81,3,,,,,25.2,5.7,Fluorescent foci
+b0311,betA,9,1.2,6.99,20.78,61.62,75.02,61.807,5.78,Fluorescent foci
+b0312,betB,34,1.7,,,,,52.8,5.6,Fluorescent foci
+b0313,betI,19,1.4,17.63,32.1,65.71,95.59,21.802,10.86,Diffuse fluorescent
+b0315,yahA,26,1.1,23.94,39.96,45.8,67.16,40.684,6.42,Diffuse fluorescent
+b0318,yahD,33,3.1,,,,,21.7,6.3,Fluorescent foci
+b0319,yahE,6,1.5,2.46,4.15,25.11,10.53,32.237,6.73,Fluorescent foci
+b0321,yahG,31,0.8,,,,,50.3,5.3,Fluorescent foci
+b0323,yahI,83,1.6,,,,,33.9,6.4,Fluorescent foci
+b0325,yahK,74,2.3,,,,,37.9,6.2,Diffuse fluorescent
+b0327,yahM,14,3.8,19.61,58.88,65.6,81.86,8.889,11.22,Fluorescent foci
+b0330,prpR,15,0.4,18.77,30.41,28.27,64.11,58.595,8.62,Fluorescent foci
+b0331,prpB,34,0.7,,,,,32.1,6.2,Fluorescent foci
+b0333,prpC,93,1.2,,,,,43.1,7.2,Fluorescent foci
+b0334,prpD,10,0.7,9.13,16.23,59.46,76.95,53.891,6.19,Fluorescent foci
+b0335,prpE,14,0.5,12.64,30.66,71.91,91.65,69.274,5.99,Dark
+b0337,codA,11,1.6,18.34,22.86,104.84,123.17,47.542,6.1,Fluorescent foci
+b0339,cynT,47,1,,,,,23.7,7.8,Fluorescent foci
+b0340,cynS,52,2.1,,,,,17,6.5,Fluorescent foci
+b0344,lacZ,42,0.1,,,,,116.3,5.4,Fluorescent foci
+b0345,lacI,32,0.5,,,,,38.6,7.3,Fluorescent foci
+b0346,mhpR,5,2,3.82,19.64,12.9,27.19,35.549,9.09,Fluorescent foci
+b0347,mhpA,7,0.3,4.32,10.33,48.05,78.63,62.129,8,Fluorescent foci
+b0348,mhpB,8,2,12.33,25.7,53.62,81.81,34.156,5.98,Fluorescent foci
+b0349,mhpC,17,1.7,17.9,33.22,86.84,58.3,32.553,7.03,Fluorescent foci
+b0350,mhpD,75,1.8,,,,,28.9,6,Fluorescent foci
+b0351,mhpF,58,1.4,,,,,33.4,6.1,Fluorescent foci
+b0352,mhpE,10,1.7,7.82,11.67,71.72,64.44,36.432,6.15,Dark
+b0354,yaiL,81,2.6,,,,,19.9,9.3,Diffuse fluorescent
+b0355,frmB,6,1.2,7.31,16.87,34.27,35.59,31.393,6.35,Fluorescent foci
+b0356,frmA,71,2.3,,,,,39.3,6.4,Fluorescent foci
+b0357,frmR,92,4.4,,,,,10.3,7.8,Fluorescent foci
+b0359,yaiX,37,5.5,,,,,7.7,10.7,
+b0364,yaiS,88,0.3,,,,,20.5,7.1,Fluorescent foci
+b0366,tauB,10,2.3,18.2,23.95,51.29,24.25,28.267,7.95,Fluorescent foci
+b0368,tauD,39,2,,,,,32.4,6.8,Fluorescent foci
+b0369,hemB,7,2.1,7.08,15.62,81.82,20.03,35.58,5.85,Fluorescent foci
+b0370,ykiB,90,1.2,,,,,8.9,10.7,
+b0375,yaiV,52,0.5,,,,,25.5,8.6,Fluorescent foci
+b0381,ddlA,92,3.2,,,,,39.3,5.5,Diffuse fluorescent
+b0382,yaiB,84,1.4,,,,,9.9,6.2,NA
+b0386,proC,100,4.2,,,,,28.1,6.6,Fluorescent foci
+b0387,yaiI,80,2.2,,,,,16.9,7.8,Diffuse fluorescent
+b0388,aroL,91,1.7,,,,,19.1,5.5,Diffuse fluorescent
+b0390,aroM,109,1,,,,,24.9,5.4,Diffuse fluorescent
+b0391,yaiE,107,1.2,,,,,10.2,5.9,Diffuse fluorescent
+b0392,ykiA,113,2.3,,,,,10.6,10.3,Diffuse fluorescent
+b0393,rdgC,80,1.6,,,,,34,6,Diffuse fluorescent
+b0394,mak,9,3,8.38,17.63,26,35.59,32.462,6.21,Dark
+b0397,sbcC,12,0.1,22.9,74.8,37.43,103.82,118.585,5.59,Dark
+b0403,malZ,15,0.1,5.65,12.96,73.62,57.68,69.103,6.25,Fluorescent foci
+b0404,yajB,14,0.8,3.31,3.14,8.91,5.21,22.938,6.61,Fluorescent foci
+b0405,queA,89,0.8,,,,,39.4,5.5,Diffuse fluorescent
+b0406,tgt,17,0.8,13.65,40.03,96.66,94.47,42.549,6.52,Dark
+b0410,yajD,108,2,,,,,13.4,7,Dark
+b0413,ybaD,107,3.9,,,,,17.2,8.2,Fluorescent foci
+b0414,ribD,36,1.3,,,,,40.3,7.8,Fluorescent foci
+b0416,nusB,97,4.1,,,,,15.7,8.4,Diffuse fluorescent
+b0417,thiL,80,0.5,,,,,35,4.7,NA
+b0419,yajO,5,2.6,2.32,5.59,34.68,9.16,36.374,5.7,Fluorescent foci
+b0420,dxs,22,1.2,21.32,51.9,81.27,78.66,67.549,6.53,Fluorescent foci
+b0421,ispA,85,1.8,,,,,32.1,6,
+b0424,yajL,56,5.1,,,,,20.8,6.4,Fluorescent foci
+b0426,yajQ,97,3.3,,,,,18.3,8.2,Diffuse fluorescent
+b0435,bolA,81,1.8,,,,,12,7.4,Diffuse fluorescent
+b0436,tig,88,3.1,,,,,48.1,4.8,Diffuse fluorescent
+b0438,clpX,70,1.8,,,,,46.3,5.6,Fluorescent foci
+b0439,lon,82,0.3,,,,,87.3,6.4,NA
+b0444,ybaX,105,2.1,,,,,25.5,6.5,Diffuse fluorescent
+b0445,ybaE,7,0.4,9.16,20.01,41.67,56.64,64.941,7.24,Fluorescent foci
+b0446,cof,32,0.1,,,,,30.3,6.1,Fluorescent foci
+b0447,ybaO,17,4,23.33,30.2,44.72,41.81,17.417,7.23,Fluorescent foci
+b0450,glnK,41,6.7,,,,,12.2,8.2,Fluorescent foci
+b0452,tesB,24,1.4,33.34,42.21,69.45,82.52,31.937,6.74,Fluorescent foci
+b0454,ybaZ,94,4.6,,,,,14.4,9.9,Diffuse fluorescent
+b0456,ybaA,105,5.2,,,,,13.3,5.9,Diffuse fluorescent
+b0459,maa,20,0.8,18,68.51,80.97,76.16,20.076,7.26,Diffuse fluorescent
+b0460,hha,99,1.8,,,,,8.6,9.6,Diffuse fluorescent
+b0461,ybaJ,76,3.1,,,,,14.5,6.1,NA
+b0464,acrR,52,1.4,,,,,24.7,6.5,Fluorescent foci
+b0467,priC,78,1.7,,,,,20.4,10.7,Diffuse fluorescent
+b0469,apt,89,4.3,,,,,19.8,6.5,Diffuse fluorescent
+b0471,ybaB,83,4,,,,,12,6.5,Diffuse fluorescent
+b0472,recR,84,2.9,,,,,21.9,6,Diffuse fluorescent
+b0473,htpG,109,0.4,,,,,71.3,5.1,Fluorescent foci
+b0474,adk,105,1.6,,,,,23.6,6.6,Diffuse fluorescent
+b0475,hemH,16,1.1,16.07,29.21,69.53,99.86,35.847,6.99,NA
+b0476,aes,34,0.5,,,,,36,5.6,Diffuse fluorescent
+b0477,gsk,85,0.7,,,,,48.4,6,Diffuse fluorescent
+b0481,ybaK,100,3.1,,,,,17.1,9.8,Diffuse fluorescent
+b0482,ybaP,43,1.2,,,,,29.9,6.9,NA
+b0483,ybaQ,81,3,,,,,13.2,7.5,Diffuse fluorescent
+b0485,ybaS,56,1.3,,,,,32.9,5.6,Fluorescent foci
+b0487,cueR,66,2.4,,,,,15.2,6.7,NA
+b0490,ybbL,43,0.6,,,,,25.4,6.2,Dark
+b0492,ybbN,75,2.7,,,,,31.7,4.7,Diffuse fluorescent
+b0495,ybbA,103,1.7,,,,,24.5,6.2,Diffuse fluorescent
+b0499,ylbH,23,1.1,27.53,82.8,92.13,106.81,26.931,6.31,NA
+b0503,ybbB,7,1.3,1.4,4.53,22.11,6.17,41.069,6.39,Fluorescent foci
+b0504,ybbS,3,1.4,11.49,19.79,34.07,36.82,34.475,7.8,Dark
+b0505,allA,96,1.5,,,,,18.1,5.6,Diffuse fluorescent
+b0506,allR,20,2,25.19,75.63,52.87,60.9,29.237,6.68,Fluorescent foci
+b0507,gcl,5,1,8.22,25.93,23.79,55.35,64.66,6.08,Dark
+b0508,hyi,23,1.1,28.85,31.71,70.24,69.99,29.343,6.02,Fluorescent foci
+b0509,glxR,72,2.2,,,,,30.8,6.5,Fluorescent foci
+b0512,allB,107,1.4,,,,,49.5,5.6,Fluorescent foci
+b0514,glxK,74,1.2,,,,,38.7,5,Fluorescent foci
+b0516,allC,25,0.4,15.84,47.33,35.08,76.22,45.638,5.73,Dark
+b0517,allD,26,0.4,14.46,35.32,71.06,80.85,37.927,6.32,Fluorescent foci
+b0519,ylbE,34,3,,,,,35.6,6,
+b0520,ylbF,10,1.6,6,21.59,38.6,25.35,29.582,10.19,Fluorescent foci
+b0521,ybcF,16,1.1,8.54,15.06,49.98,74,31.601,5.52,Fluorescent foci
+b0522,purK,42,1.7,,,,,39.4,6.2,Diffuse fluorescent
+b0523,purE,105,0.9,,,,,17.8,7,Dark
+b0524,lpxH,21,1.6,17.56,23.7,54.73,109.93,26.875,8.06,Dark
+b0525,ppiB,64,2.5,,,,,18.1,6.5,Diffuse fluorescent
+b0526,cysS,40,1,,,,,52.1,5.7,Fluorescent foci
+b0529,folD,44,0.8,,,,,31,6.5,Fluorescent foci
+b0533,sfmH,17,0.8,15.3,44.37,65.33,97.07,35.445,5.32,Fluorescent foci
+b0535,fimZ,32,0.5,,,,,23.6,9.3,Fluorescent foci
+b0537,intD,28,0.8,20.49,34.6,22.28,62.67,45.073,10.31,Fluorescent foci
+b0539,ybcC,7,6.4,11.31,13.86,14.53,143.84,10.496,7.41,Dark
+b0544,ybcK,12,0.4,4.73,16.39,37.32,51.51,57.483,9.5,
+b0547,ybcN,65,2.1,,,,,17.4,7.9,Fluorescent foci
+b0549,ybcO,98,1.5,,,,,10.3,8.2,Diffuse fluorescent
+b0550,rusA,76,3.7,,,,,13.8,10.3,Diffuse fluorescent
+b0551,ybcQ,27,4.5,28.02,25.8,37.79,77.4,14.161,7.15,Fluorescent foci
+b0560,nohB,40,2.8,,,,,20.4,5.6,Fluorescent foci
+b0561,tfaD,87,4.4,,,,,21.2,5.3,Fluorescent foci
+b0562,ybcY,24,0.5,37.65,57.29,108.02,79.72,21.107,7.42,Dark
+b0566,envY,25,0.2,24.35,51.79,53.24,125.79,29.003,9.73,Dark
+b0571,cusR,79,2,,,,,25.4,6.4,Fluorescent foci
+b0578,nfnB,87,1.4,,,,,23.9,6.6,Fluorescent foci
+b0579,ybdF,70,2.2,,,,,14,9.5,Diffuse fluorescent
+b0581,ybdK,9,0.5,9.45,21.91,61.11,114.37,41.646,6.14,Fluorescent foci
+b0585,fes,10,1,18.99,29.8,60.7,79.67,42.527,6.69,Fluorescent foci
+b0586,entF,21,0,59.18,41.34,51.61,76.08,141.81,4.99,Fluorescent foci
+b0588,fepC,18,1.9,20.98,28.65,97.4,80.59,29.755,6.67,Fluorescent foci
+b0593,entC,44,1.3,,,,,42.9,6.1,Fluorescent foci
+b0594,entE,88,1,,,,,59,5.8,Diffuse fluorescent
+b0595,entB,66,2.5,,,,,32.5,5.7,Diffuse fluorescent
+b0596,entA,63,4.2,,,,,26.2,6.1,Diffuse fluorescent
+b0597,ybdB,80,3.8,,,,,15,7,Fluorescent foci
+b0599,ybdH,16,1,5.79,23.12,69.86,69.27,39.05,6.2,NA
+b0600,ybdL,9,0.6,23.28,40.45,71.8,99.82,42.918,6.23,Dark
+b0601,ybdM,71,1.1,,,,,23.9,8.6,NA
+b0602,ybdN,19,0.1,15.24,25.81,66.23,75.67,47.785,7.86,Dark
+b0603,ybdO,12,0.5,8.18,16.99,53.47,67.04,34.366,7.78,Dark
+b0605,ahpC,90,4.2,,,,,20.7,5.9,Fluorescent foci
+b0606,ahpF,76,2,,,,,56.1,5.9,Diffuse fluorescent
+b0607,uspG,86,2.3,,,,,15.9,6.7,Fluorescent foci
+b0608,ybdR,20,1,40.31,42.66,82.44,89.7,44.133,6.54,Fluorescent foci
+b0610,rnk,95,3.1,,,,,14.9,5.2,Diffuse fluorescent
+b0613,citG,6,2.3,8.56,20.87,45.75,38.23,31.61,6.69,
+b0615,citF,37,1.2,,,,,55.1,6.4,Fluorescent foci
+b0616,citE,21,1,28.54,34.54,80.97,77.7,33.071,6.23,Fluorescent foci
+b0617,citD,79,8.4,,,,,10.7,6.4,NA
+b0618,citC,85,0.3,,,,,40,8.2,
+b0620,citB,88,3.9,,,,,25.4,7.4,Diffuse fluorescent
+b0626,ybeM,18,2.4,13.8,25.9,61.01,70.88,20.463,8.36,
+b0628,lipA,9,1.4,25.67,40.48,73.89,128.77,36.043,8.03,NA
+b0629,ybeF,19,0.8,30.16,34.93,72.07,107.23,35.922,6.48,Dark
+b0630,lipB,52,2.4,,,,,23.9,6.7,NA
+b0631,ybeD,100,4.8,,,,,9.8,6.9,Dark
+b0636,ybeA,17,2.6,17,28.07,53.02,40.39,17.326,9.47,Fluorescent foci
+b0637,ybeB,95,5,,,,,11.6,5.6,Fluorescent foci
+b0638,cobC,35,2.6,,,,,23.3,6.4,Fluorescent foci
+b0639,nadD,89,2.1,,,,,24.5,6.2,Diffuse fluorescent
+b0640,holA,35,0.8,,,,,38.7,7.3,Fluorescent foci
+b0642,leuS,93,0.3,,,,,97.1,5.2,Dark
+b0643,ybeL,96,3,,,,,18.8,5.8,Diffuse fluorescent
+b0644,ybeQ,27,2.9,14.2,33.66,29.92,81.4,36.984,5.56,Fluorescent foci
+b0645,ybeR,12,1.5,10.03,22.71,51.28,19.49,27.7,5.69,Fluorescent foci
+b0648,ybeU,12,3,20.27,25.57,31.4,61.73,26.99,6.01,Fluorescent foci
+b0650,hscC,74,0.8,,,,,61.9,5.2,Fluorescent foci
+b0651,rihA,81,1.1,,,,,33.8,5.3,Fluorescent foci
+b0652,gltL,43,1.9,,,,,26.6,7.7,Dark
+b0658,ybeX,97,1.4,,,,,33.2,4.6,
+b0659,ybeY,115,0.7,,,,,17.5,4.4,Diffuse fluorescent
+b0660,ybeZ,62,2.6,,,,,40.6,7,Fluorescent foci
+b0661,miaB,71,1.4,,,,,53.6,5.5,Diffuse fluorescent
+b0662,ubiF,14,1.2,11.61,27.6,30.87,49.53,42.914,7.42,Fluorescent foci
+b0675,nagD,7,3.4,12.69,14.58,101.8,28.05,27.13,6.07,Fluorescent foci
+b0676,nagC,38,1.6,,,,,44.5,7.5,Fluorescent foci
+b0677,nagA,79,2.1,,,,,40.9,6.2,Fluorescent foci
+b0678,nagB,28,2.3,38.67,66.21,97.34,91.86,29.748,7.09,Fluorescent foci
+b0680,glnS,30,0.8,53.23,91.52,71.14,65.82,63.411,6.23,Diffuse fluorescent
+b0683,fur,110,1.5,,,,,16.8,6.3,Diffuse fluorescent
+b0684,fldA,99,1.3,,,,,19.7,4.4,Diffuse fluorescent
+b0685,ybfE,103,6.9,,,,,11.3,10.8,Diffuse fluorescent
+b0686,ybfF,33,0.3,,,,,28.4,6.4,Dark
+b0687,seqA,13,2.2,29.12,31.7,38.27,30.13,20.3,9.35,Fluorescent foci
+b0688,pgm,73,0.7,,,,,58.3,5.8,Diffuse fluorescent
+b0691,ybfH,94,9.6,,,,,7.6,6.4,Diffuse fluorescent
+b0693,speF,22,0.5,24.79,50.71,62.82,86.62,82.324,5.83,Fluorescent foci
+b0694,kdpE,78,2.1,,,,,25.3,6.8,Fluorescent foci
+b0703,ybfO,8,0.2,6.31,18.54,83.94,56.96,55.182,7.78,Fluorescent foci
+b0705,ybfL,16,1.6,21.64,53.22,69.24,85.61,40.041,7.74,Fluorescent foci
+b0706,ybfD,23,1.6,35.69,84.51,74.99,109.14,28.836,6.29,NA
+b0707,ybgA,23,1.8,20.3,25.71,42.52,76.12,20.205,10.17,Fluorescent foci
+b0708,phr,2,0.8,4.47,17.33,64.95,46.75,53.619,7.32,Fluorescent foci
+b0710,ybgI,13,2.1,12.77,56.1,72.56,86.87,26.858,5.73,Fluorescent foci
+b0711,ybgJ,19,0.3,51.88,98.91,121.23,125.38,23.916,6.08,Fluorescent foci
+b0712,ybgK,7,1,2.21,2.4,44,3.93,34.359,8.54,Fluorescent foci
+b0713,ybgL,11,2.1,1.67,3.68,51.75,10.63,25.773,6.55,Fluorescent foci
+b0714,nei,93,2.3,,,,,29.8,8.2,Diffuse fluorescent
+b0720,gltA,22,0.6,4.69,5.45,84.6,56.88,47.969,6.65,Diffuse fluorescent
+b0723,sdhA,10,1.4,17.15,12.19,70.23,44.03,64.355,6.18,Fluorescent foci
+b0724,sdhB,34,0.7,,,,,26.7,7.3,Fluorescent foci
+b0726,sucA,7,0.1,7.45,6.14,23.79,108.2,104.959,6.25,Fluorescent foci
+b0727,sucB,122,0.5,,,,,44,6.2,Dark
+b0728,sucC,68,1.3,,,,,41.3,6,Fluorescent foci
+b0729,sucD,70,1.4,,,,,29.7,7.2,Dark
+b0732,mngB,4,0.1,7.16,11.27,9.57,89.17,99.897,5.62,Fluorescent foci
+b0736,ybgC,70,2.1,,,,,15.5,8.5,Fluorescent foci
+b0750,nadA,35,1.1,,,,,38.2,5.7,Dark
+b0754,aroG,100,0.9,,,,,38,6.7,Fluorescent foci
+b0755,gpmA,103,1.2,,,,,28.5,6.7,Diffuse fluorescent
+b0756,galM,105,1.1,,,,,38.1,5.2,Diffuse fluorescent
+b0757,galK,80,0.9,,,,,41.4,5.8,Diffuse fluorescent
+b0758,galT,61,0.7,,,,,39.6,6.4,Diffuse fluorescent
+b0759,galE,10,0.7,8.11,14.86,92.69,18.54,37.228,6.39,Diffuse fluorescent
+b0760,modF,34,0.6,,,,,54.5,5.9,Fluorescent foci
+b0761,modE,115,0.7,,,,,28.2,6.2,NA
+b0766,ybhA,6,1.7,2.33,4.74,62.47,21.06,30.169,6.03,Dark
+b0767,ybhE,85,1.6,,,,,36.3,5.5,Diffuse fluorescent
+b0769,ybhH,70,0.3,,,,,37,6.4,Diffuse fluorescent
+b0771,ybhJ,12,0.3,19.09,19.77,83.94,87.48,81.409,5.69,Fluorescent foci
+b0773,ybhB,112,1.4,,,,,17.1,6.2,Dark
+b0774,bioA,22,0.8,16.34,24.07,66.9,78.15,47.282,5.99,NA
+b0775,bioB,59,1.7,,,,,38.6,6,Fluorescent foci
+b0776,bioF,3,0.8,9.69,14.91,75.56,35.52,41.557,7.34,Fluorescent foci
+b0777,bioC,6,0.9,6.68,14.74,34.11,19.13,28.259,8.61,Dark
+b0778,bioD,27,1.8,26.48,45.54,66.8,80.19,24.112,6.63,Dark
+b0779,uvrB,22,0.1,10.1,43.86,32.65,79.58,76.126,5.18,Fluorescent foci
+b0780,ybhK,30,0.6,27.06,39.04,91.54,102.18,32.754,6.65,Fluorescent foci
+b0781,moaA,5,1.6,8.43,24.7,77.61,56.4,37.317,8.1,Dark
+b0782,moaB,105,1.3,,,,,18.6,6.7,Fluorescent foci
+b0783,moaC,87,3.5,,,,,17.5,7.7,Fluorescent foci
+b0785,moaE,84,2.6,,,,,17,6.2,Diffuse fluorescent
+b0789,ybhO,27,0.7,14.17,21.61,38.92,65.88,47.596,8.88,Fluorescent foci
+b0790,ybhP,14,2.5,6.69,14.29,41.03,28.44,28.77,7.2,Fluorescent foci
+b0794,ybhF,42,0.3,,,,,63.1,5.8,NA
+b0796,ybiH,97,1.1,,,,,25,6.8,Diffuse fluorescent
+b0797,rhlE,63,0.9,,,,,50,10.6,Diffuse fluorescent
+b0798,ybiA,83,1.5,,,,,18.7,10.1,NA
+b0799,dinG,5,0.4,4.28,3.14,6.19,48.79,81.366,7.74,Fluorescent foci
+b0800,ybiB,8,1.1,7.64,20.24,73.35,65.35,35.015,7.05,Fluorescent foci
+b0801,ybiC,11,1.1,11.9,32.9,43.97,92.5,38.862,6.32,Fluorescent foci
+b0803,ybiI,105,5.1,,,,,9.7,6.7,Diffuse fluorescent
+b0804,ybiX,12,1.9,15.46,24.47,53,56.64,25.503,6.77,Fluorescent foci
+b0807,ybiN,36,1.8,,,,,34.2,9.7,Diffuse fluorescent
+b0809,glnQ,97,1.7,,,,,26.7,6.8,Fluorescent foci
+b0812,dps,44,2.3,,,,,18.7,6.7,Fluorescent foci
+b0820,ybiT,43,1.8,,,,,59.8,5,Fluorescent foci
+b0821,ybiU,28,1.3,33.62,36.58,72.44,88.73,47.277,6.04,Fluorescent foci
+b0822,ybiV,77,2.3,,,,,30.4,6.6,Diffuse fluorescent
+b0823,ybiW,39,0.7,,,,,90,5.8,NA
+b0824,ybiY,49,0.7,,,,,34.1,6.4,Fluorescent foci
+b0825,fsaA,15,1.5,17.28,39.32,89.68,32.98,22.971,7.31,Fluorescent foci
+b0826,moeB,78,3.1,,,,,26.7,5.8,Diffuse fluorescent
+b0827,moeA,65,1.8,,,,,44,5.5,Diffuse fluorescent
+b0828,iaaA,52,1.5,,,,,33.3,5.2,NA
+b0835,yliG,73,1.2,,,,,49.5,5.6,Fluorescent foci
+b0836,yliH,52,5.5,,,,,14.5,7.4,Diffuse fluorescent
+b0838,yliJ,16,0.6,7.81,9.31,28.02,31.9,23.682,6.09,Fluorescent foci
+b0840,deoR,29,0.5,6.03,11.42,66.57,26.6,28.525,7.86,Dark
+b0844,ybjI,60,1.9,,,,,30.2,5.3,Fluorescent foci
+b0851,nfsA,77,1.6,,,,,26.8,7.3,Fluorescent foci
+b0852,rimK,12,0.6,2.72,4.02,61.36,16.57,32.407,8.08,Fluorescent foci
+b0853,ybjN,84,3,,,,,17.6,4.6,Fluorescent foci
+b0855,potG,11,1.5,6.38,9.06,48.62,82.63,41.891,7.07,NA
+b0859,rumB,16,0.5,3.02,4.97,42.07,48.34,41.913,7.34,Fluorescent foci
+b0864,artP,27,0.9,23.38,36.73,95.07,63.94,26.995,6.99,Fluorescent foci
+b0866,ybjQ,64,4.4,,,,,11.4,6.7,Fluorescent foci
+b0868,ybjS,7,0.7,1.51,3.43,36.4,14.96,38.061,9.03,Diffuse fluorescent
+b0870,ltaE,10,1.4,4.04,5.59,61.95,71.14,36.455,6.45,Dark
+b0871,poxB,20,0.3,6.62,18.13,42.23,79.5,61.946,6.21,Fluorescent foci
+b0872,hcr,46,2.5,,,,,35.7,6.4,Diffuse fluorescent
+b0873,hcp,109,0.1,,,,,60,5.6,Fluorescent foci
+b0876,ybjD,3,0.2,1.79,4.41,15.01,13.02,63.546,9.81,Fluorescent foci
+b0877,ybjX,21,1.3,4.41,10.54,19.55,28.47,38.334,9.88,Fluorescent foci
+b0881,clpS,63,1.7,,,,,12.2,6.3,Dark
+b0882,clpA,61,0.5,,,,,84.1,6.2,Fluorescent foci
+b0884,infA,94,2.5,,,,,8.2,10.1,Diffuse fluorescent
+b0885,aat,8,0.8,6.14,12.51,84.29,25.23,26.596,7.54,Dark
+b0888,trxB,105,3.2,,,,,34.6,5.9,Diffuse fluorescent
+b0889,lrp,37,1.7,,,,,18.9,9.5,Fluorescent foci
+b0892,ycaJ,92,0.7,,,,,49.6,6.6,NA
+b0893,serS,28,0.7,21.32,24.96,67.27,66.09,48.355,5.73,NA
+b0895,dmsB,28,1,13.53,34.64,48.9,109.79,22.847,6.85,Fluorescent foci
+b0897,ycaC,51,1.2,,,,,23.1,6.2,Fluorescent foci
+b0900,ycaN,15,0.6,6.45,4.48,24.39,26.39,34.258,6.93,Fluorescent foci
+b0901,ycaK,96,0.6,,,,,23,6,Diffuse fluorescent
+b0902,pflA,95,0.4,,,,,28.2,6.6,NA
+b0903,pflB,31,0.4,,,,,85.3,6,Diffuse fluorescent
+b0907,serC,17,0.8,3.05,4.21,59.49,14.92,39.736,6.09,Fluorescent foci
+b0908,aroA,61,1.1,,,,,46,6,Diffuse fluorescent
+b0910,cmk,86,1.1,,,,,24.7,6.4,Diffuse fluorescent
+b0911,rpsA,87,0.4,,,,,61.1,4.8,Diffuse fluorescent
+b0912,ihfB,23,2.3,11.43,21.06,10.97,117.27,10.646,10.09,Fluorescent foci
+b0916,ycaQ,6,0.6,2.03,3.59,44.19,14.36,47.621,8.77,Dark
+b0918,kdsB,115,1.5,,,,,27.6,5.8,Diffuse fluorescent
+b0919,ycbJ,23,1.4,3.44,4.09,57.69,14.13,34.453,7.56,Fluorescent foci
+b0922,mukF,76,0.8,,,,,50.5,4.8,Fluorescent foci
+b0923,mukE,86,3.5,,,,,25.9,5.5,Diffuse fluorescent
+b0930,asnS,70,1.1,,,,,52.5,5.5,Diffuse fluorescent
+b0931,pncB,32,1.1,,,,,45.9,6.7,Diffuse fluorescent
+b0932,pepN,102,0.3,,,,,98.8,5.2,Diffuse fluorescent
+b0933,ssuB,24,2.2,28.55,41.25,68.76,63.06,27.71,8.22,Fluorescent foci
+b0945,pyrD,13,1,9.73,11.16,69.85,64.45,36.739,8.17,Dark
+b0946,ycbW,38,0.8,,,,,20.6,6.2,NA
+b0947,ycbX,35,0.8,,,,,40.6,7.8,NA
+b0948,ycbY,22,0.1,12.09,22.5,52.02,84.63,78.79,9.21,Diffuse fluorescent
+b0952,ymbA,82,2.5,,,,,20,6.8,Fluorescent foci
+b0954,fabA,66,2.6,,,,,18.9,7.8,Diffuse fluorescent
+b0956,ycbG,92,2.8,,,,,17.7,10.2,Dark
+b0958,sulA,61,0.5,,,,,18.8,8,Dark
+b0959,yccR,33,0.5,,,,,24.1,9.5,Fluorescent foci
+b0963,mgsA,112,2.1,,,,,16.9,7,Fluorescent foci
+b0965,yccU,138,1.4,,,,,14.7,8.4,Diffuse fluorescent
+b0968,yccX,103,2.8,,,,,10.3,9.2,Diffuse fluorescent
+b0969,yccK,81,1.6,,,,,12.4,8.4,Diffuse fluorescent
+b0975,hyaD,74,0.4,,,,,21.5,5.5,Diffuse fluorescent
+b0976,hyaE,100,4.1,,,,,14.9,5.5,Diffuse fluorescent
+b0977,hyaF,95,0.4,,,,,31.4,4.9,Diffuse fluorescent
+b0982,etp,14,2.9,21.43,37.21,54.01,96.13,16.378,10.01,Diffuse fluorescent
+b0989,cspH,103,2,,,,,7.7,11.1,Dark
+b0995,torR,78,1.4,,,,,26.2,7,Fluorescent foci
+b0998,torD,133,1.6,,,,,22.5,5.4,NA
+b0999,cbpM,36,1.1,,,,,11.5,6.3,Fluorescent foci
+b1000,cbpA,61,0.4,,,,,34.4,7.1,Fluorescent foci
+b1001,yccE,48,0.3,,,,,48.3,4.5,Dark
+b1004,wrbA,77,2.8,,,,,20.8,6.9,Fluorescent foci
+b1007,ycdH,16,1.5,10.27,23.29,77.55,47.23,17.732,7.14,Fluorescent foci
+b1008,ycdI,10,2.6,13.04,20.44,47.06,26.74,21.547,7.26,Dark
+b1009,rarA,17,1,21.38,28.14,77.26,80.69,28.869,6.42,Fluorescent foci
+b1011,ycdL,47,1.5,,,,,25.2,6.4,Diffuse fluorescent
+b1012,ycdM,26,0.5,10.96,17.28,45.63,107.81,42.166,5.72,Fluorescent foci
+b1013,ycdC,80,0.8,,,,,23.7,9.6,NA
+b1020,phoH,21,0.2,67.12,27.51,113.09,93.96,39.235,8.57,Dark
+b1028,ymdE,21,3,26.96,58.67,30.67,99.52,11.267,7.95,Fluorescent foci
+b1033,ycdW,31,0.9,,,,,35.3,7.1,NA
+b1034,ycdX,100,1,,,,,26.9,6.1,NA
+b1035,ycdY,90,0.4,,,,,20.7,4.3,Diffuse fluorescent
+b1040,csgD,20,2.4,25.11,35.78,91.22,126.24,24.922,9.84,Fluorescent foci
+b1045,ymdB,82,1.3,,,,,18.9,6.4,Diffuse fluorescent
+b1046,ymdC,22,0.2,19.06,36.17,85.07,114.97,53.623,9.64,Dark
+b1051,msyB,91,3.1,,,,,14.2,3.8,Diffuse fluorescent
+b1059,solA,73,0.6,,,,,40.9,5.6,Diffuse fluorescent
+b1060,yceP,89,2,,,,,9.7,6.2,NA
+b1062,pyrC,4,2.2,11.2,20.54,85.49,56.57,38.787,6.24,Diffuse fluorescent
+b1064,grxB,66,1.7,,,,,24.3,8.5,Fluorescent foci
+b1067,yceH,84,2.4,,,,,24.1,5.7,Dark
+b1070,flgN,81,0.4,,,,,15.9,8.2,Diffuse fluorescent
+b1071,flgM,89,4.9,,,,,10.3,8.2,Diffuse fluorescent
+b1076,flgE,106,1.6,,,,,42,5,
+b1081,flgJ,42,1,,,,,34.4,9.1,Fluorescent foci
+b1082,flgK,44,0.7,,,,,57.8,4.6,
+b1083,flgL,35,2.4,,,,,34.2,5,
+b1085,yceQ,21,1.6,22.43,57.76,55.49,114.82,12.096,8.73,Dark
+b1086,rluC,63,1.5,,,,,36,10.4,Diffuse fluorescent
+b1087,yceF,84,1.8,,,,,21.7,6.7,Fluorescent foci
+b1088,yceD,112,0.8,,,,,19.3,4.7,Diffuse fluorescent
+b1090,plsX,15,1.4,16.09,26.08,53.91,81.99,38.18,9.77,Diffuse fluorescent
+b1091,fabH,92,1,,,,,33.5,5.7,Fluorescent foci
+b1092,fabD,80,1.5,,,,,32.4,5.6,Diffuse fluorescent
+b1093,fabG,93,0.7,,,,,25.5,8.9,Diffuse fluorescent
+b1095,fabF,8,1.5,9.27,30.34,46.47,78.27,42.999,6.28,Fluorescent foci
+b1096,pabC,11,1.3,15.83,24.56,79.77,65.34,29.684,6.88,Dark
+b1098,tmk,88,0.7,,,,,23.8,6.3,Diffuse fluorescent
+b1099,holB,38,0.8,,,,,36.9,7.1,Diffuse fluorescent
+b1103,hinT,84,0.4,,,,,13.2,6.6,Diffuse fluorescent
+b1106,ycfN,9,1.1,24.07,112.02,76.15,76.64,32.379,10.39,NA
+b1107,nagZ,12,1,21.4,29.66,92.56,51.46,37.556,6.36,Fluorescent foci
+b1108,ycfP,24,1.1,12.7,20.37,52.24,57.92,21.207,6.81,Fluorescent foci
+b1109,ndh,36,0.5,,,,,47.3,9.4,Diffuse fluorescent
+b1111,ycfQ,73,1.4,,,,,23.3,7.4,Fluorescent foci
+b1114,mfd,67,0,,,,,129.8,6,Diffuse fluorescent
+b1117,lolD,26,2,31,36.49,81.66,107.56,25.417,8.6,Fluorescent foci
+b1119,ycfX,20,1,27.78,37.98,91.38,89.03,33.003,5.96,NA
+b1126,potA,94,0.1,,,,,43,5.6,NA
+b1127,pepT,78,0.8,,,,,44.9,5.8,Fluorescent foci
+b1128,ycfD,81,0.1,,,,,42.5,4.8,Diffuse fluorescent
+b1130,phoP,87,1.3,,,,,25.5,5.8,Diffuse fluorescent
+b1131,purB,74,1,,,,,51.5,6.1,Fluorescent foci
+b1132,hflD,19,2,21.21,56.76,65.34,72.68,22.931,9.97,Fluorescent foci
+b1133,trmU,68,1,,,,,40.9,5.2,Diffuse fluorescent
+b1134,ymfB,98,2.7,,,,,17.4,5.9,Diffuse fluorescent
+b1135,ymfC,78,1,,,,,24.9,10.6,Diffuse fluorescent
+b1136,icd,96,0.2,,,,,45.7,5.6,Diffuse fluorescent
+b1137,ymfD,13,0.6,15.64,25.31,63.99,127.3,25.13,9.19,Dark
+b1140,intE,24,0.7,14.04,32.06,20.31,34.95,42.784,10.6,NA
+b1141,ymfG,135,2.2,,,,,9.3,10.4,Diffuse fluorescent
+b1144,ymfJ,47,1.2,,,,,11.5,9.7,
+b1145,ymfK,100,0.5,,,,,25.1,7.2,Dark
+b1146,ymfT,102,5.7,,,,,7.4,10.1,
+b1147,ymfL,21,1.1,14.52,25.88,28.04,22.93,20.665,5.72,Fluorescent foci
+b1148,ymfM,113,1.8,,,,,12.2,9.9,Dark
+b1149,ymfN,18,1.3,7.33,17.07,22.59,62.41,50.805,5.29,
+b1151,ymfO,10,1.7,9.03,15.23,52.14,32.86,17.596,8.47,Fluorescent foci
+b1152,ymfP,54,2,,,,,23.5,5.6,Dark
+b1153,ymfQ,12,1.7,12.19,19.27,37.67,39.77,21.616,6.27,Dark
+b1154,ycfK,26,2.7,26.08,38.07,39.68,94.52,21.994,6.81,Dark
+b1156,tfaE,113,0.9,,,,,21.6,5,Fluorescent foci
+b1157,stfE,51,1,,,,,19.3,6.5,Dark
+b1158,pin,17,1.6,27.19,34.56,30.09,61.18,20.56,10.56,Diffuse fluorescent
+b1159,mcrA,40,0.3,,,,,31.4,7.7,Diffuse fluorescent
+b1160,elbA,55,0.6,,,,,12.1,9.2,NA
+b1161,ycgX,55,1.6,,,,,15.8,9.6,Diffuse fluorescent
+b1162,ycgE,36,0.3,,,,,28.2,9,Fluorescent foci
+b1163,ycgF,20,0.6,14.09,25.21,56.37,104.13,45.235,5.35,Fluorescent foci
+b1164,ycgZ,88,4.8,,,,,8.8,7.8,NA
+b1165,ymgA,96,0.8,,,,,10.3,10.6,Diffuse fluorescent
+b1167,ymgC,37,2.1,,,,,9.7,6.6,Fluorescent foci
+b1174,minE,102,1.9,,,,,10.2,6.8,Diffuse fluorescent
+b1175,minD,95,0.8,,,,,29.6,6.2,Diffuse fluorescent
+b1176,minC,70,1.5,,,,,24.8,7.3,Fluorescent foci
+b1179,ycgL,108,1,,,,,12.4,9.8,Diffuse fluorescent
+b1180,ycgM,24,2.8,25.53,31.57,71.2,92.2,23.687,6.6,Dark
+b1181,ycgN,86,1.5,,,,,17.3,5.7,Diffuse fluorescent
+b1183,umuD,66,0.5,,,,,15,5.8,Dark
+b1184,umuC,3,0.4,5.2,20.87,67.02,70.78,47.641,9.13,Fluorescent foci
+b1187,fadR,86,1.4,,,,,26.9,7.5,Fluorescent foci
+b1188,ycgB,3,0.6,4.79,23.6,35.56,54.02,60.747,6.02,Fluorescent foci
+b1189,dadA,12,0.2,8.7,29.5,93.45,87.34,47.558,6.8,Fluorescent foci
+b1190,dadX,3,1.8,1.85,11.18,36.14,24.81,38.808,7.35,Fluorescent foci
+b1192,ldcA,5,1.7,7.25,16.54,58.22,46.78,33.536,6.61,Fluorescent foci
+b1194,ycgR,39,0.7,,,,,27.8,9.7,Fluorescent foci
+b1196,ycgY,88,1,,,,,16.7,6.6,Fluorescent foci
+b1198,dhaH,74,0.6,,,,,51.4,4.6,NA
+b1199,dhaL,82,0.7,,,,,22.6,6.5,Diffuse fluorescent
+b1200,dhaK,75,1.6,,,,,38.2,5.2,Diffuse fluorescent
+b1201,dhaR,9,0.3,4.5,7.24,30.43,55.44,70.489,6.54,Fluorescent foci
+b1202,ycgV,17,0,12.78,20.88,10.7,142.18,99.566,5.24,Dark
+b1203,ychF,63,2.2,,,,,39.6,5,Diffuse fluorescent
+b1204,pth,78,1.9,,,,,21.1,9.7,Diffuse fluorescent
+b1207,prsA,9,1.4,16.68,22.9,74.03,53.91,34.176,6.09,Fluorescent foci
+b1208,ispE,100,0.5,,,,,30.9,5.8,Dark
+b1210,hemA,23,1.3,24.93,40.73,51.99,113.19,46.252,5.95,Fluorescent foci
+b1212,prmC,81,0.7,,,,,30.9,5.3,Fluorescent foci
+b1214,ychA,106,1.5,,,,,30.8,4.5,Fluorescent foci
+b1215,kdsA,30,0.5,10.67,23.59,80.37,76.68,30.801,7.28,Fluorescent foci
+b1217,chaB,112,3.9,,,,,8.9,8.2,Diffuse fluorescent
+b1218,chaC,28,0.5,26.76,49.19,72.51,64.31,26.408,6.17,Dark
+b1219,ychN,92,1.7,,,,,12.7,7.2,Dark
+b1220,ychP,7,0.6,7.57,24.77,30.27,61.58,46.967,5.73,Fluorescent foci
+b1221,narL,102,1.7,,,,,23.9,6.5,Diffuse fluorescent
+b1224,narG,30,0,11.07,39.58,27.72,116.09,140.348,6.24,Fluorescent foci
+b1225,narH,13,1.2,10.46,16.51,46.44,50.4,58.006,6.9,Fluorescent foci
+b1226,narJ,101,1.7,,,,,26.4,5.2,Fluorescent foci
+b1232,purU,32,1,,,,,31.9,7.2,Fluorescent foci
+b1233,ychJ,65,0.9,,,,,17,7.5,Diffuse fluorescent
+b1234,rssA,5,0.4,2.63,12.46,69.18,42.1,34.321,7,Fluorescent foci
+b1235,rssB,79,0.2,,,,,37.3,6.3,Fluorescent foci
+b1236,galU,86,0.4,,,,,32.9,5.6,Fluorescent foci
+b1237,hns,103,1.6,,,,,15.5,7.3,Diffuse fluorescent
+b1238,tdk,56,0.5,,,,,23.4,6.9,Fluorescent foci
+b1239,ychG,25,0.7,21.43,42.15,52,86.23,22.195,10.46,
+b1241,adhE,46,0.2,,,,,96,6.7,Fluorescent foci
+b1246,oppD,18,0.8,13.94,18.02,83.02,93.22,37.146,6.51,NA
+b1247,oppF,18,0.8,17.87,40.24,65.11,78.67,37.165,7.92,Fluorescent foci
+b1253,yciA,80,1.6,,,,,14.2,8.4,Fluorescent foci
+b1257,yciE,95,0.9,,,,,18.9,5.8,Diffuse fluorescent
+b1258,yciF,101,0.9,,,,,18.6,6.3,Diffuse fluorescent
+b1259,yciG,92,2.6,,,,,6,10.7,Diffuse fluorescent
+b1260,trpA,86,1.2,,,,,28.7,6.2,Fluorescent foci
+b1261,trpB,42,1.6,,,,,42.9,6.2,Fluorescent foci
+b1262,trpC,19,1.1,21.7,31.31,78.78,75.98,49.305,6.04,Fluorescent foci
+b1263,trpD,23,0.1,14.83,29.66,87.47,91.73,56.816,6.38,Fluorescent foci
+b1264,trpE,66,0.3,,,,,57.4,5.7,NA
+b1266,yciV,59,0.8,,,,,32.6,6.8,Fluorescent foci
+b1267,yciO,52,1.7,,,,,23.2,7.3,Diffuse fluorescent
+b1270,btuR,104,2.6,,,,,22,7,Fluorescent foci
+b1271,yciK,60,1.7,,,,,27.9,8.2,Diffuse fluorescent
+b1273,yciN,82,2.9,,,,,9.4,6.6,Diffuse fluorescent
+b1275,cysB,8,1.5,8.85,15.63,49.83,53.22,36.12,7.97,Fluorescent foci
+b1276,acnA,41,0.1,,,,,97.5,5.9,Diffuse fluorescent
+b1277,ribA,103,1.1,,,,,21.8,6.3,Diffuse fluorescent
+b1281,pyrF,51,0.6,,,,,26.3,6.9,Diffuse fluorescent
+b1282,yciH,110,3.6,,,,,11.4,10,Diffuse fluorescent
+b1284,yciT,37,1.9,,,,,27.6,6.8,Dark
+b1286,rnb,49,0.1,,,,,72.4,5.6,Diffuse fluorescent
+b1287,yciW,10,0.4,8.3,19.81,82.68,80.27,42.176,6.51,NA
+b1288,fabI,49,0.6,,,,,27.8,6.5,Fluorescent foci
+b1289,ycjD,30,2.4,,,,,14,9.8,Fluorescent foci
+b1290,sapF,8,1.3,18.22,23.62,36.23,46.21,30.548,10,Fluorescent foci
+b1291,sapD,22,0.9,20.74,24.63,47.6,58.05,37.635,9.4,NA
+b1295,ymjA,102,2.9,,,,,9.3,4.7,Diffuse fluorescent
+b1297,puuA,60,0.6,,,,,53.1,4.9,NA
+b1298,puuD,49,1.8,,,,,28,6,Dark
+b1299,puuR,68,1.9,,,,,20.1,6.2,Dark
+b1300,puuC,15,1,7.16,23.53,60.85,90.18,53.36,6.18,
+b1301,puuB,12,0.5,12.06,19.38,81.29,71,47.122,7,Diffuse fluorescent
+b1303,pspF,37,0.5,,,,,36.9,6.2,Fluorescent foci
+b1304,pspA,114,1.7,,,,,25.5,6.2,Fluorescent foci
+b1307,pspD,35,4.6,,,,,8,12.3,Fluorescent foci
+b1309,ycjM,6,0.4,6.95,19.46,48.29,75.66,64.123,6.17,Fluorescent foci
+b1313,ycjQ,9,1.8,13.71,8.92,62.42,31.13,38.172,6.3,Dark
+b1314,ycjR,44,0.4,,,,,29.8,6,Fluorescent foci
+b1315,ycjS,13,0.5,,,,,38.6,6.2,Dark
+b1318,ycjV,11,1,9.68,21.04,70.24,60.64,35.733,8.82,
+b1320,ycjW,85,0.7,,,,,36.1,6.4,Diffuse fluorescent
+b1321,ycjX,5,0.9,8.66,19.88,59.23,82.2,52.563,8.43,Fluorescent foci
+b1323,tyrR,47,0.5,,,,,57.6,6,Dark
+b1325,ycjG,20,1.9,19.85,27.03,82.98,73.75,34.627,5.48,Dark
+b1326,mpaA,59,0.8,,,,,28.8,6.2,Fluorescent foci
+b1327,ycjY,16,1,14.83,24.21,76.43,88.48,34.075,5.88,Dark
+b1333,uspE,73,1.6,,,,,35.7,5.6,Diffuse fluorescent
+b1334,fnr,105,0.6,,,,,27.9,8.3,Diffuse fluorescent
+b1335,ogt,11,1.8,4.16,10.57,44.57,19.14,19.163,8.7,Fluorescent foci
+b1337,abgB,49,0.5,,,,,52.1,5.9,Fluorescent foci
+b1338,abgA,31,0.4,,,,,46.5,5.9,Diffuse fluorescent
+b1339,abgR,3,2.3,3.66,16.69,20.41,18.42,34.028,8.08,Fluorescent foci
+b1340,ydaL,66,1,,,,,21.5,9.8,Diffuse fluorescent
+b1341,ydaM,26,0.5,20.57,29.25,78.96,87.5,46.412,6.75,Fluorescent foci
+b1343,dbpA,13,0.8,15.71,22.15,50.94,102.95,49.142,7.81,Diffuse fluorescent
+b1344,ydaO,93,1.9,,,,,35.5,6.7,Diffuse fluorescent
+b1345,intR,35,0.4,,,,,47.5,10.4,Diffuse fluorescent
+b1347,ydaC,134,1.8,,,,,7.9,10.3,Diffuse fluorescent
+b1348,lar,104,5.6,,,,,7,9.3,Diffuse fluorescent
+b1349,recT,61,3.1,,,,,29.7,9,Diffuse fluorescent
+b1350,recE,51,0.2,,,,,96.2,4.5,NA
+b1351,racC,105,2.3,,,,,10,7.4,Fluorescent foci
+b1352,kil,25,2.7,22.03,57.97,32.28,92.1,8.432,10.41,Diffuse fluorescent
+b1356,racR,92,1.8,,,,,17.6,9.3,Diffuse fluorescent
+b1358,ydaT,88,2.6,,,,,15.7,8.5,Diffuse fluorescent
+b1359,ydaU,20,1,41.41,54.97,43.79,46.22,32.481,9.49,Fluorescent foci
+b1361,ydaW,88,1,,,,,20,7.2,NA
+b1362,rzpR,103,1.6,,,,,11.1,8.2,Diffuse fluorescent
+b1365,ynaK,90,2.5,,,,,9.8,8.2,Diffuse fluorescent
+b1366,ydaY,77,1.5,,,,,13.5,6.9,Diffuse fluorescent
+b1368,ynaA,70,1.3,,,,,37,7.4,Fluorescent foci
+b1372,stfR,68,0.1,,,,,113.7,7.8,Dark
+b1373,tfaR,113,1.1,,,,,21.3,4.7,Diffuse fluorescent
+b1374,pinR,70,1.7,,,,,21.9,10.5,Fluorescent foci
+b1375,ynaE,87,1.2,,,,,10.1,10.5,Diffuse fluorescent
+b1376,uspF,94,1.6,,,,,16,6.4,Diffuse fluorescent
+b1378,ydbK,17,0,22.78,43.48,9.93,61.21,128.677,5.67,Fluorescent foci
+b1380,ldhA,72,0.7,,,,,36.5,5.9,Fluorescent foci
+b1384,feaR,37,0.4,,,,,34.6,7.3,Fluorescent foci
+b1385,feaB,11,0.7,6.62,12.4,56.35,80.11,53.635,5.88,
+b1387,maoC,8,0.4,22.58,6.83,22.29,78.64,72.927,6.36,Dark
+b1389,paaB,86,1,,,,,10.9,7,Diffuse fluorescent
+b1391,paaD,117,1.8,,,,,18.3,6.5,Dark
+b1392,paaE,21,1.6,23.41,31.4,71.54,96.48,39.277,6.68,
+b1393,paaF,71,1.5,,,,,27.2,8.4,Fluorescent foci
+b1394,paaG,99,2.4,,,,,28.4,7.6,Fluorescent foci
+b1395,paaH,7,1.2,3.24,13.45,24.42,65.71,51.673,6.21,
+b1396,paaI,77,4.7,,,,,14.8,7.3,Fluorescent foci
+b1397,paaJ,18,0.7,10.34,15.23,85.14,56.67,42.231,6.74,Dark
+b1399,paaX,13,0.3,22.52,23.76,66.49,55.78,35.262,7.93,Dark
+b1400,paaY,45,2.6,,,,,21.3,7,Fluorescent foci
+b1405,ydbA,28,0.2,19.11,91.38,74.21,55.69,114.589,4.45,
+b1406,ydbC,61,0.9,,,,,30.7,6,Fluorescent foci
+b1410,ynbC,13,0.4,9.73,43.75,54.2,101.16,65.407,9.42,Fluorescent foci
+b1412,azoR,109,1.3,,,,,21.6,6.2,NA
+b1414,ydcF,24,0.9,46.99,66.3,100.86,104.61,29.673,6.17,Diffuse fluorescent
+b1415,aldA,53,1.5,,,,,52.2,5.3,Diffuse fluorescent
+b1416,gapC,97,2.2,,,,,9.2,5.5,
+b1422,ydcI,12,1.2,9.45,19.12,53.01,48.01,33.373,8.36,NA
+b1423,ydcJ,16,0.6,11.56,21.07,69.99,81.33,50.982,5.71,Fluorescent foci
+b1426,ydcH,72,3.1,,,,,8.9,10.1,Diffuse fluorescent
+b1427,rimL,118,2.3,,,,,20.7,6.7,Dark
+b1428,ydcK,19,0.6,9.05,31.21,23.8,78.88,35.804,5.49,Dark
+b1430,tehB,50,3,,,,,22.5,8,NA
+b1432,ydcM,57,0.4,,,,,45.7,10.9,Fluorescent foci
+b1434,ydcN,75,0.4,,,,,19.7,6.6,Dark
+b1435,ydcP,13,0.1,11.57,38.03,61.56,90.84,72.64,7.06,Fluorescent foci
+b1438,ydcQ,87,0.7,,,,,16.1,5.9,Dark
+b1439,ydcR,25,0.4,5.08,6.58,10.99,21.62,52.746,9.17,NA
+b1441,ydcT,26,0.2,27.83,76.13,116.33,97.93,37.002,7.8,Dark
+b1444,ydcW,20,0.6,9.96,24.77,43.99,66.3,50.774,6.08,NA
+b1446,ydcY,103,6.4,,,,,8.8,6.5,Diffuse fluorescent
+b1448,yncA,44,2,,,,,19.2,6.6,Diffuse fluorescent
+b1450,yncC,46,1.2,,,,,25.1,7.3,Diffuse fluorescent
+b1454,yncG,16,3.4,16.74,22.86,47.24,74.8,23.287,5.51,Fluorescent foci
+b1455,yncH,36,0.5,,,,,8.3,9.8,Dark
+b1456,rhsE,1,0.3,3.72,9.14,16.59,31.27,77.065,6.06,Fluorescent foci
+b1458,yncI,54,0.6,,,,,27.8,6.6,
+b1460,ydcC,24,0.8,16.99,44.29,26.01,67.17,43.044,7.5,NA
+b1462,yddH,57,2.2,,,,,20.9,6.5,NA
+b1463,nhoA,82,1.3,,,,,32.2,6.3,Fluorescent foci
+b1464,yddE,82,0.8,,,,,32.3,6.3,Diffuse fluorescent
+b1466,narW,91,1.6,,,,,26.1,4.6,Diffuse fluorescent
+b1467,narY,14,0.4,5.95,18.71,36.44,36.59,58.491,6.09,Fluorescent foci
+b1471,yddK,6,0.8,2.94,9.75,31.82,30.42,36.205,6.39,
+b1478,adhP,87,1.3,,,,,35.3,6.5,Dark
+b1479,sfcA,9,1.3,20.58,33.26,61.07,61.15,63.118,5.55,Diffuse fluorescent
+b1482,osmC,101,1.4,,,,,15.1,6.9,Fluorescent foci
+b1483,ddpF,18,0.3,14.24,25.41,70.5,62.43,34.592,8.09,Fluorescent foci
+b1484,ddpD,23,0.4,10.12,37.9,61.61,68.23,36.068,7.21,Dark
+b1488,ddpX,46,0.6,,,,,21.2,6,Fluorescent foci
+b1489,dos,11,0.2,17.77,19.08,90.13,106.29,90.152,5.5,Fluorescent foci
+b1490,yddV,21,0.1,34.19,122.64,38.43,73.56,39.988,7.11,Dark
+b1493,gadB,15,0.5,11.5,38.07,46.68,93.53,52.604,5.75,Dark
+b1494,pqqL,38,0.1,,,,,104.5,6.3,
+b1497,ydeM,7,0.3,12.06,28.51,37.04,100.68,44.483,7.95,Fluorescent foci
+b1499,ydeO,61,0.6,,,,,28.7,9.1,Diffuse fluorescent
+b1501,ydeP,8,0.1,7.77,24.22,33.85,78.44,83.413,6.64,Fluorescent foci
+b1505,ydeT,3,0.5,11.89,28.77,17.97,39.25,41.574,7.02,Fluorescent foci
+b1507,hipA,4,0.8,,,,,49.2,8.6,Diffuse fluorescent
+b1509,ydeU,4,1,6.68,64.77,16.03,72.18,50.485,6.19,
+b1511,ydeV,6,0.8,3.67,10.9,49.3,71.78,57.475,5.68,Fluorescent foci
+b1512,ydeW,19,0.5,9.32,36.02,70.78,76,33.761,7.26,Fluorescent foci
+b1513,ego,17,0.6,15.98,25.29,63.69,56.82,55.766,7.59,Fluorescent foci
+b1517,lsrF,34,0.3,,,,,31.9,6.9,Fluorescent foci
+b1518,lsrG,77,2,,,,,11.2,6.7,Diffuse fluorescent
+b1519,tam,78,0.3,,,,,29,5.4,Dark
+b1521,uxaB,80,0.5,,,,,54.7,5.1,Diffuse fluorescent
+b1523,yneG,44,2.1,,,,,13.5,10.4,Diffuse fluorescent
+b1524,yneH,48,1.4,,,,,33.5,6.8,Fluorescent foci
+b1525,yneI,56,1.1,,,,,49.7,6,NA
+b1526,yneJ,4,1,34.72,55.48,80.51,109.74,32.452,7.08,Fluorescent foci
+b1527,yneK,25,0.2,20.16,19.79,53.67,73.2,42.802,6.94,Dark
+b1530,marR,81,0.9,,,,,16.1,8.4,Fluorescent foci
+b1531,marA,12,2.5,12,25.94,25.91,104.76,15.177,10.03,Diffuse fluorescent
+b1535,ydeH,37,0.3,,,,,33.8,5.9,Fluorescent foci
+b1537,ydeJ,98,1.2,,,,,18.3,5.9,Dark
+b1538,dcp,43,0.9,,,,,77.4,5.8,Diffuse fluorescent
+b1539,ydfG,15,1.1,72.86,96.73,85.27,92.86,27.219,6.41,Fluorescent foci
+b1541,ydfZ,103,3.9,,,,,7.3,9.3,Diffuse fluorescent
+b1542,ydfI,13,0.2,20.03,54.41,45.28,110.22,53.623,5.79,Fluorescent foci
+b1544,ydfK,78,1.9,,,,,10.1,10.5,Diffuse fluorescent
+b1545,pinQ,22,1.6,40.18,57.36,66.92,95.25,21.839,10.32,Fluorescent foci
+b1546,tfaQ,88,2.9,,,,,21.3,4.7,Diffuse fluorescent
+b1547,stfQ,12,0.6,18.32,42.57,37.77,104.3,32.882,8.23,Fluorescent foci
+b1548,nohA,72,3.5,,,,,21.4,6.3,Fluorescent foci
+b1549,ydfO,77,0.7,,,,,16.5,10.4,Diffuse fluorescent
+b1555,ydfR,48,1.1,,,,,12.1,6.6,Fluorescent foci
+b1557,cspB,114,2.9,,,,,7.7,9.1,Diffuse fluorescent
+b1558,cspF,21,3.5,15.96,17.59,16.19,104.52,7.558,10.34,Dark
+b1559,ydfT,40,0.7,,,,,27.9,9.3,Dark
+b1564,relB,94,1.9,,,,,9.1,6.4,Diffuse fluorescent
+b1566,flxA,93,1.4,,,,,12.2,6.7,Diffuse fluorescent
+b1568,ydfX,86,3.1,,,,,11,9.2,Fluorescent foci
+b1569,dicC,75,3,,,,,8.6,10.2,Fluorescent foci
+b1570,dicA,58,0.7,,,,,15.6,10.4,Diffuse fluorescent
+b1573,ydfC,52,1.3,,,,,8.3,7.4,Fluorescent foci
+b1579,intQ,18,0.2,22.51,29.52,56.76,66.6,45.201,10.04,
+b1580,rspB,95,0.9,,,,,36.5,6.5,Diffuse fluorescent
+b1581,rspA,4,0.9,4.32,15.99,47.3,22.06,45.919,6.11,Fluorescent foci
+b1584,speG,62,2.9,,,,,21.9,6.9,Fluorescent foci
+b1593,ynfK,89,7.3,,,,,25,7.3,Diffuse fluorescent
+b1594,dgsA,18,1,25.17,30.63,60.97,75.34,44.27,6.22,NA
+b1595,ynfL,35,1,,,,,33.3,6.6,Dark
+b1606,folM,20,1.2,21.51,38.87,116.61,72.7,26.331,8.35,Fluorescent foci
+b1608,rstA,85,0.2,,,,,27,6.2,Fluorescent foci
+b1610,tus,5,0.8,6.27,18.16,66,37.27,35.769,10.14,Fluorescent foci
+b1611,fumC,65,1,,,,,50.4,6.6,Diffuse fluorescent
+b1612,fumA,37,0.7,,,,,60.2,6.6,Diffuse fluorescent
+b1613,manA,66,1,,,,,42.8,5.8,Dark
+b1617,uidA,46,0.4,,,,,68.4,5.5,Fluorescent foci
+b1618,uidR,94,1.2,,,,,21.8,6.5,Diffuse fluorescent
+b1619,hdhA,68,2.4,,,,,26.7,6.2,Fluorescent foci
+b1620,malI,11,1.4,11.17,21.87,37.84,52.24,36.589,7.36,Fluorescent foci
+b1622,malY,18,0.2,30.04,49.91,105.45,115.07,43.589,5.82,Diffuse fluorescent
+b1623,add,15,0.8,17.39,26.44,88.55,80.95,36.355,5.84,Fluorescent foci
+b1633,nth,57,0.6,,,,,23.5,8.3,Dark
+b1635,gst,77,0.9,,,,,22.8,6.9,Fluorescent foci
+b1636,pdxY,35,0.8,,,,,31.3,6.5,NA
+b1637,tyrS,63,0.8,,,,,47.5,6.2,Diffuse fluorescent
+b1638,pdxH,51,1.4,,,,,25.5,9.8,Diffuse fluorescent
+b1640,ydhH,56,1,,,,,39.5,6.4,Fluorescent foci
+b1642,slyA,90,1,,,,,16.3,8,Diffuse fluorescent
+b1647,ydhF,11,1.1,5.32,12.96,48.22,20.71,33.64,6.32,Fluorescent foci
+b1649,ydhM,16,1.5,10.56,18.71,33.89,86.04,19.053,7.56,Fluorescent foci
+b1650,nemA,82,1.8,,,,,39.5,6.3,Diffuse fluorescent
+b1651,gloA,100,2.8,,,,,14.9,6.1,Diffuse fluorescent
+b1652,rnt,65,0.8,,,,,23.5,6,Diffuse fluorescent
+b1654,ydhD,91,2.4,,,,,12.9,6.1,Diffuse fluorescent
+b1656,sodB,78,1.5,,,,,21.2,6.4,Diffuse fluorescent
+b1659,ydhB,7,0.9,3.92,15.51,27.51,46.87,35.205,5.71,Fluorescent foci
+b1661,cfa,27,0.3,32.27,45.59,86.16,70.67,43.86,6.31,Fluorescent foci
+b1662,ribC,91,1.3,,,,,23.4,6.4,Fluorescent foci
+b1664,ydhQ,106,0.6,,,,,42.8,4.4,Diffuse fluorescent
+b1668,ydhS,52,0.6,,,,,60.7,5.3,Diffuse fluorescent
+b1669,ydhT,25,0.8,26.76,40.9,69.17,105.37,29.314,6.82,Fluorescent foci
+b1672,ydhW,92,2.9,,,,,24.4,4.8,Fluorescent foci
+b1673,ydhV,29,0.1,27.92,40.83,62.62,81.78,77.799,6.68,Fluorescent foci
+b1674,ydhY,32,0.7,,,,,22.3,7.8,Dark
+b1675,ydhZ,112,4.7,,,,,7.9,10.1,Fluorescent foci
+b1676,pykF,109,1,,,,,50.7,6.3,Fluorescent foci
+b1679,sufE,104,0.3,,,,,15.8,7.8,Diffuse fluorescent
+b1680,sufS,11,0.6,6.66,10.5,67.79,53.41,44.39,6.28,Fluorescent foci
+b1681,sufD,37,1.6,,,,,46.8,6.7,Fluorescent foci
+b1682,sufC,69,1.8,,,,,27.5,5.3,Fluorescent foci
+b1683,sufB,43,1.2,,,,,54.7,5.3,Diffuse fluorescent
+b1684,sufA,86,1.4,,,,,13.3,6.1,Diffuse fluorescent
+b1686,ydiI,78,0.4,,,,,14.9,7.9,Dark
+b1687,ydiJ,3,0.2,27.3,13.06,42.46,92.1,113.138,6.98,Fluorescent foci
+b1689,ydiL,43,1.3,,,,,13.9,7.7,Fluorescent foci
+b1692,ydiB,84,0.1,,,,,31.2,5.8,Dark
+b1693,aroD,97,1.5,,,,,27.4,6,NA
+b1694,ydiF,34,0.5,,,,,57.5,6.1,
+b1695,ydiO,34,0.5,,,,,42.9,5.9,Fluorescent foci
+b1698,ydiR,9,0.4,16.74,39.07,32.04,114.54,33.737,7.52,Fluorescent foci
+b1699,ydiS,44,1.1,,,,,45.9,6.2,Fluorescent foci
+b1700,ydiT,84,1.7,,,,,10.7,6.5,NA
+b1702,pps,49,0.6,,,,,87.3,4.9,Diffuse fluorescent
+b1703,ydiA,21,0.8,22.47,21.98,65.31,64.03,31.178,6.75,Fluorescent foci
+b1704,aroH,12,0.7,13.91,27.73,66.53,64.34,38.699,7.04,Fluorescent foci
+b1705,ydiE,130,2.8,,,,,7.1,10.5,NA
+b1706,ydiU,1,0.5,1.16,14.72,44.59,43.27,54.322,5.94,NA
+b1707,ydiV,17,0.6,31.56,47.67,83.55,80.26,27.016,6.3,Fluorescent foci
+b1709,btuD,9,1.9,17.65,18.15,68.99,40.76,27.063,9.87,Dark
+b1710,btuE,99,0.4,,,,,20.4,5.8,Diffuse fluorescent
+b1713,pheT,80,0.8,,,,,87.3,5.2,Diffuse fluorescent
+b1714,pheS,12,2.1,15.15,25.79,77.7,90.32,36.793,6.33,NA
+b1716,rplT,100,2.4,,,,,13.5,12,Fluorescent foci
+b1717,rpmI,122,2.4,,,,,7.3,12.3,Dark
+b1718,infC,114,1.2,,,,,20.5,10.2,Diffuse fluorescent
+b1719,thrS,23,0.3,40.54,64.89,87.81,77.25,73.936,6.06,Diffuse fluorescent
+b1721,arpB,15,0.1,23.39,34.56,91.59,128.09,52.262,9.11,
+b1723,pfkB,84,0.3,,,,,32.4,6,Fluorescent foci
+b1727,yniC,45,1.6,,,,,24.3,5.5,Diffuse fluorescent
+b1730,ydjO,14,0.3,26.7,26.26,33.56,102.13,30.698,6.89,Fluorescent foci
+b1731,cedA,108,0.6,,,,,10.2,10.8,Diffuse fluorescent
+b1732,katE,43,0.8,,,,,84.1,5.8,Fluorescent foci
+b1733,chbG,11,1.2,27.22,23.81,75.17,58.41,27.743,6.24,Fluorescent foci
+b1734,chbF,24,1,33.01,38.6,95.67,93.64,50.459,6.39,Fluorescent foci
+b1735,chbR,37,1.2,,,,,32.9,9.1,Fluorescent foci
+b1736,chbA,112,0.7,,,,,12.7,5.9,Dark
+b1741,ydjQ,14,0.7,50.61,55.14,94.01,109.88,33.716,8.97,Fluorescent foci
+b1742,ydjR,16,0.8,25.8,27.14,55.37,77.79,21.557,8.71,Dark
+b1745,astB,11,0.6,7.4,15.22,21.21,21.49,49.246,6.21,Dark
+b1746,astD,54,0.6,,,,,53,6.3,Fluorescent foci
+b1747,astA,12,1.4,13.16,28.56,65.06,73.83,38.416,6.62,Fluorescent foci
+b1748,astC,29,0.2,23.91,32.16,63.14,80.28,43.621,6.39,Diffuse fluorescent
+b1749,xthA,24,0.8,80.03,67.83,90.97,102.44,30.936,6.45,Fluorescent foci
+b1753,ynjA,41,1,,,,,20.5,8.8,Diffuse fluorescent
+b1756,ynjD,20,0.6,10.01,29.58,104.94,65.03,23.989,7.23,Dark
+b1759,nudG,90,1,,,,,15,6,Diffuse fluorescent
+b1761,gdhA,22,0.8,14.36,34.9,40.13,73.89,48.53,6.53,Fluorescent foci
+b1764,selD,62,0.9,,,,,36.6,6,Fluorescent foci
+b1765,ydjA,99,0.9,,,,,20,7.7,Diffuse fluorescent
+b1767,ansA,86,1.3,,,,,37.1,6.1,Fluorescent foci
+b1770,ydjF,4,1.7,3.29,15.76,14.39,49.31,28.233,7.8,Dark
+b1772,ydjH,63,0.4,,,,,34.1,5.4,Diffuse fluorescent
+b1773,ydjI,21,0.8,16.91,55.94,71.29,79.88,30.771,5.58,Fluorescent foci
+b1774,ydjJ,77,0.8,,,,,37.7,6.7,Fluorescent foci
+b1776,ydjL,38,0.7,,,,,38.7,6.3,Dark
+b1778,yeaA,97,1.5,,,,,15.4,6.4,Diffuse fluorescent
+b1779,gapA,73,0.9,,,,,35.5,7.7,Diffuse fluorescent
+b1780,yeaD,97,0.7,,,,,32.6,6.4,Diffuse fluorescent
+b1781,yeaE,13,0.7,16.92,18.63,91.18,88.32,30.952,6.52,Diffuse fluorescent
+b1783,yeaG,52,0.3,,,,,74.4,6,Fluorescent foci
+b1787,yeaK,81,0.9,,,,,17.8,7.7,Diffuse fluorescent
+b1790,yeaM,17,1.1,10.88,19.22,38.93,55.05,30.535,9.22,Diffuse fluorescent
+b1792,yeaO,136,2.2,,,,,13.4,7.9,Diffuse fluorescent
+b1794,yeaP,40,1.2,,,,,38.5,5.5,Fluorescent foci
+b1797,yeaR,97,3.2,,,,,13.6,7,Diffuse fluorescent
+b1799,yeaT,7,1.5,7.64,13.97,40.36,37.94,34.597,6.85,Fluorescent foci
+b1800,yeaU,11,1.2,9.21,12.87,49.04,54.56,40.266,5.83,Fluorescent foci
+b1802,yeaW,108,1.2,,,,,42.5,5.9,NA
+b1803,yeaX,71,0.6,,,,,35.6,5.8,Diffuse fluorescent
+b1804,rnd,19,0.7,27.72,56.67,68.24,65.99,42.68,5.7,Fluorescent foci
+b1805,fadD,37,0.4,,,,,62.3,6.7,Diffuse fluorescent
+b1807,yeaZ,101,2.4,,,,,25.1,5.7,Diffuse fluorescent
+b1808,yoaA,12,0.6,2.7,5.39,15.57,78.18,70.303,7.29,Fluorescent foci
+b1809,yoaB,77,2.6,,,,,12.5,6.5,Fluorescent foci
+b1810,yoaC,106,1,,,,,13.2,7.4,Diffuse fluorescent
+b1812,pabB,82,0.2,,,,,50.9,5.4,NA
+b1813,yeaB,16,1.1,18.86,40.65,50.54,57.2,21.413,6.74,NA
+b1814,sdaA,71,1.4,,,,,48.8,5.6,Fluorescent foci
+b1817,manX,94,1.6,,,,,35,6.7,Diffuse fluorescent
+b1822,rrmA,37,0.7,,,,,30.4,7.5,Diffuse fluorescent
+b1823,cspC,94,3.7,,,,,7.4,9.1,Diffuse fluorescent
+b1827,kdgR,66,1.5,,,,,30,6.3,Diffuse fluorescent
+b1831,proQ,70,0.7,,,,,25.9,10.3,Fluorescent foci
+b1832,yebR,57,1,,,,,20.2,5.7,Fluorescent foci
+b1835,yebU,49,0.7,,,,,53.2,5.9,Diffuse fluorescent
+b1836,yebV,93,2.1,,,,,8.7,5.9,Diffuse fluorescent
+b1837,yebW,75,2.8,,,,,7.3,5.2,Dark
+b1838,pphA,7,1,14.94,19.25,60.2,69.59,25.259,7.63,Fluorescent foci
+b1842,holE,96,3.5,,,,,8.8,10.1,Diffuse fluorescent
+b1843,yobB,11,0.5,6.78,18,69.01,72.27,24.377,8.92,Dark
+b1844,exoX,12,0.6,18.29,30.95,100.16,78.4,25.112,8.04,Fluorescent foci
+b1845,ptrB,2,0.7,7.45,14.15,18.17,53.79,79.405,5.93,Fluorescent foci
+b1848,yebG,108,0.5,,,,,10.7,4.9,Fluorescent foci
+b1849,purT,47,0.9,,,,,42.4,6,Diffuse fluorescent
+b1850,eda,78,0.8,,,,,22.3,7.2,Diffuse fluorescent
+b1851,edd,45,0.3,,,,,64.6,6.3,Diffuse fluorescent
+b1852,zwf,67,1.1,,,,,55.6,6.1,Fluorescent foci
+b1853,yebK,27,0.6,43.65,96.42,109.84,124.34,31.943,7.01,Diffuse fluorescent
+b1854,pykA,44,1.7,,,,,51.3,7,NA
+b1856,yebA,34,1.1,,,,,49,10.1,Dark
+b1858,znuC,16,2.2,44.34,68.51,80.14,109.64,27.854,9.96,Fluorescent foci
+b1860,ruvB,31,1,,,,,37.1,5.5,Fluorescent foci
+b1861,ruvA,94,0.9,,,,,22.1,6.9,NA
+b1863,ruvC,18,1.7,12.55,27.17,25.77,49.16,18.734,10.2,Fluorescent foci
+b1865,nudB,53,2.3,,,,,17.3,6.9,Dark
+b1866,aspS,82,0.5,,,,,65.8,5.9,Diffuse fluorescent
+b1867,yecD,77,1.4,,,,,20.4,6.4,Fluorescent foci
+b1868,yecE,12,0.9,7.08,17.1,76.15,31.65,31.457,8.36,Fluorescent foci
+b1870,yecO,33,0.9,,,,,27.7,6,Diffuse fluorescent
+b1871,yecP,4,1.3,8.38,28.7,78.59,56.09,36.97,6.7,Fluorescent foci
+b1874,cutC,20,1,18.44,42.74,91.74,59.29,26.732,6.31,Fluorescent foci
+b1875,yecM,108,1.8,,,,,21.2,6,Diffuse fluorescent
+b1876,argS,24,0.9,21.09,27.98,18.51,113.91,64.604,5.59,Fluorescent foci
+b1881,cheZ,108,2.3,,,,,23.9,4.7,Fluorescent foci
+b1882,cheY,95,1.5,,,,,14.1,6.4,Diffuse fluorescent
+b1883,cheB,9,1.4,19.35,26.97,81.21,20.1,37.435,8.68,Fluorescent foci
+b1884,cheR,11,1.3,10.88,23.25,76.01,50.91,32.828,9.8,Fluorescent foci
+b1887,cheW,81,2.4,,,,,18.1,4.8,Diffuse fluorescent
+b1888,cheA,89,0.1,,,,,71.3,4.7,Fluorescent foci
+b1891,flhC,3,2.2,9.31,23.94,24.18,31.18,21.547,8.19,Fluorescent foci
+b1892,flhD,88,2.5,,,,,13.6,8,Fluorescent foci
+b1895,yecG,84,0.7,,,,,15.6,6.3,Fluorescent foci
+b1896,otsA,30,1,,,,,53.6,6.9,Fluorescent foci
+b1897,otsB,45,0.7,,,,,29.1,6.1,Dark
+b1900,araG,38,0.3,,,,,55,6.4,Fluorescent foci
+b1902,yecI,83,0.9,,,,,18.9,6.1,Fluorescent foci
+b1905,ftn,75,2.4,,,,,19.4,5.4,Fluorescent foci
+b1906,yecH,76,3.4,,,,,8.6,7.4,Diffuse fluorescent
+b1908,yecA,87,1.1,,,,,25,4.6,Diffuse fluorescent
+b1913,uvrC,17,0.3,13.85,24.73,14.79,31.07,68.137,9.5,Dark
+b1914,uvrY,75,2.4,,,,,23.9,7.7,Diffuse fluorescent
+b1915,yecF,105,6.5,,,,,8.2,7.9,Fluorescent foci
+b1917,yecC,37,1.2,,,,,27.7,9.8,Fluorescent foci
+b1919,yedO,10,1.7,6.14,18.28,67.07,50.8,35.106,5.4,Fluorescent foci
+b1921,fliZ,23,1,13.77,27.03,60.26,60.35,21.648,9.46,Fluorescent foci
+b1923,fliC,80,1.1,,,,,51.2,4.6,
+b1924,fliD,94,1.4,,,,,48.4,5.6,
+b1925,fliS,69,1.4,,,,,14.9,6.1,Fluorescent foci
+b1926,fliT,93,3.1,,,,,13.8,5.8,Fluorescent foci
+b1927,amyA,69,1.4,,,,,56.5,4.4,Dark
+b1930,yedF,91,6.1,,,,,8.6,6.8,Diffuse fluorescent
+b1931,yedK,20,0.8,24.36,40.39,125.23,79.83,24.948,6.01,Fluorescent foci
+b1932,yedL,18,1.4,13.26,17.7,51.24,50.13,17.878,7.33,Fluorescent foci
+b1935,yedM,17,1.8,9.36,18.63,40.1,113.59,13.377,5.98,
+b1937,fliE,62,2.7,,,,,11.1,7.4,Fluorescent foci
+b1939,fliG,81,2.3,,,,,36.7,4.8,
+b1940,fliH,109,1.7,,,,,25,5,Fluorescent foci
+b1941,fliI,13,0.5,21.1,35.27,69.25,91.31,49.263,7.45,NA
+b1942,fliJ,90,0.6,,,,,17.3,9,Diffuse fluorescent
+b1943,fliK,97,0.6,,,,,39.2,4.5,Diffuse fluorescent
+b1945,fliM,58,0.3,,,,,37.8,6.1,Fluorescent foci
+b1946,fliN,108,1.8,,,,,14.8,5.3,Dark
+b1951,rcsA,32,1.4,,,,,23.5,9.8,
+b1955,yedP,70,0.5,,,,,30.4,5.5,Diffuse fluorescent
+b1961,dcm,43,0.2,,,,,53.4,8.8,Diffuse fluorescent
+b1962,yedJ,117,0.5,,,,,25.9,6.4,Fluorescent foci
+b1964,yedS,18,2.3,19.56,93.79,34.73,65.38,17.272,5.97,
+b1967,hchA,79,0.4,,,,,31.2,6.2,Diffuse fluorescent
+b1969,yedW,105,0.7,,,,,25,7.4,Diffuse fluorescent
+b1976,yeeI,87,0.6,,,,,30.2,4.9,Diffuse fluorescent
+b1980,yeeL,14,0.6,21.33,35.76,71.15,102.49,26.7,8.65,
+b1982,amn,37,0.6,,,,,53.9,6.3,Fluorescent foci
+b1983,yeeN,66,0.7,,,,,25.8,5,Fluorescent foci
+b1987,cbl,21,0.6,23.48,51.57,38.6,104.96,35.812,5.92,Fluorescent foci
+b1991,cobT,52,0.9,,,,,36.9,6,Diffuse fluorescent
+b1993,cobU,62,0.3,,,,,20.1,6.1,Dark
+b1999,yeeP,6,1.9,5.91,6.2,12.89,58.9,15.734,7.31,Dark
+b2002,yeeS,66,0.9,,,,,16.5,9.1,Fluorescent foci
+b2003,yeeT,23,6,14.7,42.81,21.3,81.63,8.409,10.75,Diffuse fluorescent
+b2004,yeeU,83,0.8,,,,,13.7,6.7,Fluorescent foci
+b2005,yeeV,92,0.7,,,,,13.9,8.6,Diffuse fluorescent
+b2007,yeeX,9,1.3,8.61,16.04,11.97,13.93,15.12,9.81,Fluorescent foci
+b2009,sbmC,133,1.4,,,,,18.1,5.3,Diffuse fluorescent
+b2011,sbcB,11,1,19.09,24.5,75.41,96.26,54.438,5.86,Dark
+b2017,yefM,84,6,,,,,9.3,6.8,Diffuse fluorescent
+b2019,hisG,64,0.5,,,,,33.3,6.3,Dark
+b2020,hisD,91,0.8,,,,,46.1,5.5,Diffuse fluorescent
+b2022,hisB,67,0.8,,,,,40.2,6.3,Fluorescent foci
+b2023,hisH,11,1.1,14.57,30.9,97.35,50.1,21.627,6.41,Dark
+b2024,hisA,44,1.1,,,,,26,5.8,Dark
+b2026,hisI,98,1,,,,,22.7,6.1,Diffuse fluorescent
+b2028,ugd,8,0.8,15.72,30.92,54.99,77.12,43.609,6.96,Fluorescent foci
+b2029,gnd,90,0.8,,,,,51.4,5.4,Diffuse fluorescent
+b2031,wbbL,55,0.5,,,,,18.2,7,
+b2032,wbbK,32,0.4,,,,,43.2,9.4,Dark
+b2034,wbbI,15,0.4,11.75,27.7,68.65,84.2,37.716,6.56,NA
+b2036,glf,6,0.4,5.9,16.43,46.85,63.19,42.926,7.45,Dark
+b2039,rfbA,64,0.3,,,,,32.7,6.4,Diffuse fluorescent
+b2041,rfbB,23,0.6,24.67,64.74,80.31,91.02,40.513,5.96,NA
+b2042,galF,58,0.4,,,,,32.8,6.6,Diffuse fluorescent
+b2044,wcaL,22,0.4,21.61,35.76,91.54,87.42,45.325,9.64,Dark
+b2045,wcaK,4,1.3,3.05,11.93,38.4,43.81,47.302,7.16,Fluorescent foci
+b2049,cpsB,48,0.6,,,,,53,5.5,Fluorescent foci
+b2050,wcaI,10,0.3,9.63,21.99,56.12,67.95,44.874,8.98,Fluorescent foci
+b2051,nudD,76,1.9,,,,,18.3,6.1,Fluorescent foci
+b2053,gmd,4,1,6.34,17.54,41.65,83.39,42.002,6.26,Fluorescent foci
+b2054,wcaF,19,2.5,7.96,26.8,43.33,43.47,19.949,9.96,Diffuse fluorescent
+b2055,wcaE,11,1,10.9,28,38.92,74.42,27.877,9.9,Fluorescent foci
+b2057,wcaC,9,0.9,13.99,32.02,62.34,67.34,45.231,8.87,Fluorescent foci
+b2059,wcaA,30,0.4,,,,,33,9.8,Fluorescent foci
+b2061,wzb,25,1.7,20.33,21.43,69.56,65.82,16.696,7.99,NA
+b2065,dcd,91,1.8,,,,,21.2,6.6,Diffuse fluorescent
+b2066,udk,66,1.1,,,,,24.3,7.3,Fluorescent foci
+b2068,alkA,20,0.6,30.41,22.87,82.12,61.97,31.363,8.45,Dark
+b2069,yegD,8,0.8,8.98,21.8,81.74,94.01,49.308,5.54,Fluorescent foci
+b2072,yegK,66,1,,,,,27.2,4.8,Dark
+b2073,yegL,53,0.9,,,,,24.2,6.5,Fluorescent foci
+b2079,baeR,74,0.5,,,,,27.6,6.4,Diffuse fluorescent
+b2081,yegQ,75,0.8,,,,,51.1,6.2,Diffuse fluorescent
+b2086,yegS,76,0.6,,,,,32,5,Dark
+b2087,gatR,24,1.1,25.66,32.47,86.92,64.81,15.832,7.94,
+b2090,gatR,91,4.4,,,,,12.4,9.9,
+b2091,gatD,54,0.9,,,,,37.4,6.5,NA
+b2094,gatA,14,2.3,15.1,54.32,62.95,50.02,11.605,7.45,
+b2095,gatZ,7,0.4,6.36,14.4,17.89,69.07,47.055,5.92,Fluorescent foci
+b2096,gatY,11,1.1,6.34,11.16,31.37,39.05,30.782,6.38,Fluorescent foci
+b2097,fbaB,5,1.6,8.58,13.03,58.72,26.33,38.071,7.02,Fluorescent foci
+b2099,yegU,30,2,,,,,35.6,5.9,Fluorescent foci
+b2101,yegW,25,2,16.52,18.8,20.79,23.64,28.249,7.01,Dark
+b2103,thiD,14,1.7,9.62,12.32,55.19,20.06,28.603,6.44,Dark
+b2104,thiM,55,0.9,,,,,27.3,6.2,Fluorescent foci
+b2105,yohL,101,0.6,,,,,10.1,9.6,Fluorescent foci
+b2113,mrp,85,1.9,,,,,39.9,6.3,Fluorescent foci
+b2114,metG,50,1.9,,,,,76.2,5.9,
+b2115,molR,33,0.6,,,,,30.6,7,
+b2118,yehI,17,0,1.11,2.99,13.2,66.11,137.926,6.44,
+b2119,yehL,12,1,17.38,28.85,93.88,117.98,39.641,6.79,Fluorescent foci
+b2120,yehM,10,0.1,14.68,64.23,72.13,101.42,83.299,5.82,
+b2121,yehP,8,1.9,12.85,27.83,51.95,51.35,42.075,6.52,Fluorescent foci
+b2122,yehQ,12,0.6,13.38,34.29,46.32,141.31,67.657,6.24,Fluorescent foci
+b2124,yehS,66,1.1,,,,,18,9.8,Fluorescent foci
+b2125,yehT,94,1.3,,,,,27.4,6.6,Diffuse fluorescent
+b2127,mlrA,115,0.6,,,,,28,9.2,Fluorescent foci
+b2129,yehX,9,0.5,3.87,6.9,32.36,12.93,34.388,6.49,Fluorescent foci
+b2133,dld,79,0.8,,,,,64.6,6.5,
+b2137,yohF,62,1.5,,,,,26.9,5.9,Dark
+b2138,yohG,3,1.1,4.59,18.37,50.77,87.07,39.236,9.7,
+b2140,dusC,10,1,12.92,22.56,126.25,70.68,35.162,6.93,Fluorescent foci
+b2143,cdd,42,2,,,,,31.5,6.1,
+b2146,yeiT,23,2.4,22.24,39.18,35.56,69.99,44.275,5.81,
+b2147,yeiA,65,1.2,,,,,45,5.8,
+b2149,mglA,15,0.9,22.78,29.68,69.73,84.12,56.362,8.03,
+b2151,galS,10,2,15.04,32.4,73.28,68.08,37.32,6.84,NA
+b2153,folE,50,1.1,,,,,24.8,7.8,Fluorescent foci
+b2157,yeiE,15,0.6,11.76,30.9,44.51,49.45,32.691,6.67,
+b2160,yeiI,9,1.3,19.67,36.83,64.17,75.95,39.666,6.03,NA
+b2162,rihB,62,0.7,,,,,33.7,5.2,
+b2163,yeiL,24,1.1,12.51,30.16,66.12,102.41,25.275,8.3,Fluorescent foci
+b2165,yeiN,98,0.4,,,,,32.9,6.2,Diffuse fluorescent
+b2166,yeiC,22,3,43.52,58.18,92.05,88.37,33.527,5.29,Fluorescent foci
+b2168,fruK,79,2.3,,,,,33.7,6.3,Fluorescent foci
+b2169,fruB,91,2.7,,,,,39.6,5,Diffuse fluorescent
+b2171,yeiP,92,1.7,,,,,21.5,5.8,Diffuse fluorescent
+b2172,yeiQ,31,0.8,,,,,54,6.1,
+b2173,yeiR,61,0.5,,,,,36.1,6.6,
+b2181,yejG,91,1.3,,,,,12.5,6.4,NA
+b2183,rsuA,85,0.9,,,,,25.8,6.3,Diffuse fluorescent
+b2184,yejH,26,1.1,44.98,58.2,80.51,109.4,66.36,7.71,
+b2185,rplY,86,5.4,,,,,10.7,10.3,Diffuse fluorescent
+b2186,yejK,76,4.2,,,,,37.8,5.1,Diffuse fluorescent
+b2187,yejL,84,1.2,,,,,8.3,7.5,Fluorescent foci
+b2190,yejO,30,0.1,,,,,88.4,4.6,Dark
+b2193,narP,78,1.2,,,,,23.5,5.5,Fluorescent foci
+b2201,ccmA,47,1,,,,,23,7.8,Fluorescent foci
+b2207,napD,108,4.1,,,,,9.4,5,Diffuse fluorescent
+b2208,napF,12,1.3,11.79,29.13,107.23,20.65,18.034,7.68,Fluorescent foci
+b2212,alkB,18,0.6,34.61,37.29,91.32,100.65,24.056,8.19,Fluorescent foci
+b2213,ada,32,3,,,,,39.3,8.7,Diffuse fluorescent
+b2217,rcsB,90,2,,,,,23.6,8.8,
+b2220,atoC,39,0.7,,,,,52.1,6.5,Fluorescent foci
+b2221,atoD,54,1,,,,,23.5,6.1,Fluorescent foci
+b2222,atoA,26,1,21.62,51.04,107.03,89.7,22.934,6.51,Fluorescent foci
+b2224,atoB,9,1.8,8.45,20.11,73.24,97.22,40.311,7.56,Fluorescent foci
+b2231,gyrA,49,0.3,,,,,96.8,5,Diffuse fluorescent
+b2232,ubiG,79,1.6,,,,,26.5,6.7,Diffuse fluorescent
+b2234,nrdA,63,0.3,,,,,85.7,6.1,Diffuse fluorescent
+b2235,nrdB,46,1.9,,,,,43.5,4.8,Diffuse fluorescent
+b2236,yfaE,32,2.4,,,,,9.3,6.5,Fluorescent foci
+b2237,inaA,24,0.8,11.53,25.03,41.11,43.07,25.282,9.61,Dark
+b2238,yfaH,57,1,,,,,7.5,8.2,Dark
+b2241,glpA,6,2.7,4.01,10.49,47.01,74.89,58.899,6.61,Fluorescent foci
+b2243,glpC,14,4.1,21.96,61.27,82.46,101.1,44.075,8.34,
+b2244,yfaD,48,0.6,,,,,34.9,5.7,Fluorescent foci
+b2245,yfaU,7,1.4,37.11,55.02,67.44,84.7,28.881,6.36,Dark
+b2247,yfaW,6,2.5,10.03,31.47,68.75,80.34,44.667,6.19,Fluorescent foci
+b2248,yfaX,38,1.6,,,,,28.9,7.8,Fluorescent foci
+b2249,yfaY,52,1.4,,,,,44.2,6,Fluorescent foci
+b2251,yfaO,72,1.7,,,,,16.3,6,Dark
+b2253,yfbE,13,0.3,12.94,16.79,57.26,49.79,42.199,6.94,Fluorescent foci
+b2255,yfbG,3,0.4,6.49,17.84,65.44,114.24,74.223,6.68,Fluorescent foci
+b2256,yfbH,11,1.6,12.31,25.23,66.7,43.49,33.085,7.86,Fluorescent foci
+b2259,pmrD,91,2.6,,,,,9.9,8.6,Diffuse fluorescent
+b2260,menE,31,1.3,,,,,50.1,6.5,Diffuse fluorescent
+b2261,menC,41,2.7,,,,,35.4,5.2,Fluorescent foci
+b2262,menB,72,4.9,,,,,31.6,6.9,Fluorescent foci
+b2264,menD,4,0.9,9.95,22.82,83.32,85.86,61.307,6.46,Fluorescent foci
+b2265,menF,50,1.1,,,,,48.7,7.3,Dark
+b2267,elaA,106,0.8,,,,,17.4,5.5,Diffuse fluorescent
+b2268,elaC,29,1.1,21.43,41.3,71,77.48,32.895,6.25,
+b2269,elaD,36,0.1,,,,,46,6.9,Dark
+b2273,yfbN,41,2.4,,,,,28,5.6,Fluorescent foci
+b2274,yfbO,85,0.2,,,,,18.2,4.5,Dark
+b2275,yfbP,42,0.7,,,,,32.2,5.2,Dark
+b2281,nuoI,72,0.9,,,,,20.5,6.7,Dark
+b2283,nuoG,18,0.5,6.22,19.46,26.64,64.71,100.438,6.09,Fluorescent foci
+b2284,nuoF,12,1.2,10.47,20.43,60.76,67.97,49.241,7.16,Fluorescent foci
+b2285,nuoE,31,3.8,,,,,18.6,6.1,NA
+b2286,nuoC,18,0.2,19.05,40.24,75.51,101.76,68.624,6.32,Fluorescent foci
+b2287,nuoB,78,0.8,,,,,25,7.1,Dark
+b2289,lrhA,12,2,10.81,23.76,83.69,65.31,34.551,6.02,Dark
+b2290,yfbQ,21,0.7,11.9,23.24,58.93,72.21,45.468,6.4,Fluorescent foci
+b2291,yfbR,68,1.8,,,,,22.7,6.3,Fluorescent foci
+b2293,yfbT,68,4.2,,,,,23,6.4,Diffuse fluorescent
+b2294,yfbU,39,0.4,,,,,19.5,7,Dark
+b2296,ackA,113,1,,,,,43.2,6.3,Diffuse fluorescent
+b2297,pta,54,1.2,,,,,77.1,5.6,Dark
+b2299,yfcD,19,3.6,84.84,100.16,100.98,93.58,20.342,4.96,Fluorescent foci
+b2303,folX,90,2.4,,,,,14.1,8.2,Fluorescent foci
+b2304,yfcH,17,1.9,18.24,14.36,69.7,71.73,32.669,7.65,Fluorescent foci
+b2305,yfcI,42,1,,,,,34.1,6.2,Fluorescent foci
+b2306,hisP,67,0.8,,,,,28.6,8.9,Fluorescent foci
+b2311,ubiX,22,0.6,15.04,32.21,44.49,49.18,20.675,7.38,Fluorescent foci
+b2312,purF,16,1.4,31.77,49.51,75.45,83.81,56.42,5.73,Diffuse fluorescent
+b2315,folC,85,0.8,,,,,45.4,6,Diffuse fluorescent
+b2316,accD,62,3.3,,,,,33.3,8,Diffuse fluorescent
+b2318,truA,38,3.4,,,,,30.4,9,Fluorescent foci
+b2319,usg,102,2.5,,,,,36.3,4.4,Diffuse fluorescent
+b2320,pdxB,15,0.4,25.87,43.67,83.45,109.23,41.326,6.83,Diffuse fluorescent
+b2323,fabB,13,1.7,14.67,26.16,75.24,93.59,42.563,5.89,Fluorescent foci
+b2324,trmC,52,0.4,,,,,74.3,5.8,Diffuse fluorescent
+b2326,yfcM,77,1.3,,,,,21.1,5.4,Diffuse fluorescent
+b2329,aroC,58,1,,,,,39.1,6.5,Fluorescent foci
+b2330,prmB,33,1.5,,,,,34.9,4.7,Fluorescent foci
+b2331,yfcN,48,0.3,,,,,21,8.7,Diffuse fluorescent
+b2337,yfcT,79,3.7,,,,,31.6,5.2,
+b2340,sixA,79,1.3,,,,,17.2,5.3,Dark
+b2341,yfcX,16,0.5,8.4,16.83,35.26,54.42,77.006,9.14,Fluorescent foci
+b2342,yfcY,9,0.7,5.39,14.58,86.91,43.87,46.488,8.97,Dark
+b2343,yfcZ,88,1.8,,,,,10.3,5,Diffuse fluorescent
+b2345,yfdF,81,0.8,,,,,40.2,5.3,
+b2349,intS,59,0.7,,,,,44,10,Diffuse fluorescent
+b2353,tfaS,101,1,,,,,11,5.5,Diffuse fluorescent
+b2354,yfdK,91,0.4,,,,,16.4,4.8,NA
+b2355,yfdL,12,2.8,14.31,25.92,60.2,34.21,18.232,7.91,Dark
+b2356,yfdM,67,2.9,,,,,10.3,6.3,Dark
+b2357,yfdN,77,1.3,,,,,18.8,10.4,Diffuse fluorescent
+b2358,yfdO,37,1.3,,,,,14.4,8.1,Fluorescent foci
+b2359,yfdP,82,1.3,,,,,16.5,10.4,Fluorescent foci
+b2360,yfdQ,103,0.4,,,,,30.4,5.6,Dark
+b2361,yfdR,8,2,7.16,16.23,68.67,23.71,20.232,6.35,Fluorescent foci
+b2362,yfdS,96,2.2,,,,,13.7,6.2,Fluorescent foci
+b2364,dsdC,8,2,12.02,26.6,52.71,36.89,35.304,7.14,Fluorescent foci
+b2366,dsdA,67,0.4,,,,,47.8,6.1,Diffuse fluorescent
+b2369,evgA,108,0.7,,,,,22.7,8,Diffuse fluorescent
+b2371,yfdE,37,0.5,,,,,41.6,6.2,Fluorescent foci
+b2373,oxc,22,1.8,25.36,43.83,61.85,90.9,60.513,6.13,Fluorescent foci
+b2374,frc,82,0.8,,,,,45.8,5.9,Fluorescent foci
+b2379,yfdZ,77,0.6,,,,,46.2,8.2,Fluorescent foci
+b2381,ypdB,77,1.6,,,,,28.7,6.2,Fluorescent foci
+b2382,ypdC,18,1,14.88,31.6,46.71,56.8,32.333,9.76,Fluorescent foci
+b2383,ypdD,39,0.5,,,,,92,5.3,Dark
+b2384,ypdE,93,0.5,,,,,37.4,5.8,Fluorescent foci
+b2385,ypdF,33,0.9,,,,,39.6,5.9,
+b2388,glk,80,0.9,,,,,34.7,6.6,Fluorescent foci
+b2398,yfeC,10,1.8,7.77,10.61,9.76,14.36,12.709,10.21,Fluorescent foci
+b2399,yfeD,15,1.1,12.56,13.16,94,15.51,14.895,8.61,NA
+b2400,gltX,87,0.8,,,,,53.8,5.9,Diffuse fluorescent
+b2405,xapR,35,0.5,,,,,33.6,9.5,Dark
+b2407,xapA,6,0.5,26.35,37.07,89.02,77.93,29.804,6.76,Dark
+b2409,yfeR,12,2,10.97,21.38,42.24,37.04,33.869,7.35,Fluorescent foci
+b2411,ligA,59,0.1,,,,,73.5,5.6,Diffuse fluorescent
+b2414,cysK,77,1.8,,,,,34.5,6.9,Diffuse fluorescent
+b2415,ptsH,88,2.3,,,,,9.1,7.5,Dark
+b2416,ptsI,90,0.5,,,,,63.5,4.7,Diffuse fluorescent
+b2417,crr,114,1.4,,,,,18.2,5.4,Diffuse fluorescent
+b2418,pdxK,11,3.2,65.51,65.98,86.85,89.95,30.809,6.01,Fluorescent foci
+b2420,yfeS,30,0.9,18.98,28.13,66.23,101.87,28.205,5.55,Dark
+b2421,cysM,52,0.2,,,,,32.6,6.3,Diffuse fluorescent
+b2422,cysA,14,2.4,5.56,10.84,38.6,32.73,41.025,8.23,Fluorescent foci
+b2426,ucpA,79,1.4,,,,,27.8,6,Fluorescent foci
+b2427,yfeT,25,0.7,36.93,46.64,67.2,76.91,31.164,9.3,Fluorescent foci
+b2428,yfeU,63,2.2,,,,,31.2,6.6,Diffuse fluorescent
+b2431,yfeX,20,1,62.27,89.85,74.6,85.57,33.013,5.89,Fluorescent foci
+b2434,ypeA,80,3.1,,,,,16.3,5.6,Fluorescent foci
+b2436,hemF,102,2.1,,,,,34.3,6.5,Fluorescent foci
+b2437,yfeG,5,1,9.38,21.85,59.48,50.59,40.125,6.82,Fluorescent foci
+b2438,yffI,80,4,,,,,17.9,8.2,Diffuse fluorescent
+b2439,eutL,20,0.7,18.46,33.04,85.44,80.83,22.757,5.75,Fluorescent foci
+b2440,eutC,17,3.2,62.84,77.26,84.66,88.79,31.747,7.39,Fluorescent foci
+b2441,eutB,13,1.2,11.12,20.4,58.12,61.96,49.334,4.95,Fluorescent foci
+b2451,eutA,33,1.2,,,,,49.5,6,Fluorescent foci
+b2453,eutG,9,1.1,4.82,11.65,48.01,53.12,40.989,6.53,Fluorescent foci
+b2454,eutJ,81,2.8,,,,,30,5.9,Fluorescent foci
+b2455,eutE,76,2,,,,,49,6.8,Fluorescent foci
+b2456,cchB,57,2.4,,,,,9.9,6.7,Fluorescent foci
+b2457,cchA,89,1.8,,,,,9.9,7.8,Fluorescent foci
+b2458,eutI,82,0.6,,,,,36,7.2,Fluorescent foci
+b2459,eutT,106,0.5,,,,,30.1,6.6,Fluorescent foci
+b2460,eutQ,89,2.7,,,,,25.4,5.5,NA
+b2461,eutP,90,2.5,,,,,17.6,6.1,Fluorescent foci
+b2462,ypfE,93,2,,,,,11.6,6.6,Fluorescent foci
+b2463,maeB,81,0.7,,,,,82.3,5.6,Diffuse fluorescent
+b2464,talA,18,1.4,18.72,29.76,76.99,80.12,35.62,6.57,Fluorescent foci
+b2465,tktB,11,0.9,14.21,32.92,19.93,68.69,72.969,6.13,Fluorescent foci
+b2467,yffH,73,1.1,,,,,21.7,5.5,Dark
+b2468,aegA,21,0.9,33.85,41.94,41.78,74.32,71.78,6.58,Fluorescent foci
+b2471,yffB,87,3.1,,,,,13.6,7.8,Diffuse fluorescent
+b2472,dapE,20,1.3,16.3,26.62,50.88,68.56,41.22,5.85,Fluorescent foci
+b2473,ypfH,103,1.2,,,,,24.8,5.4,Diffuse fluorescent
+b2474,ypfI,6,0.3,7.1,9.5,50.39,69.42,74.827,7.67,Dark
+b2476,purC,50,0.6,,,,,27,5.8,Fluorescent foci
+b2479,gcvR,127,0.6,,,,,20.7,6.2,Fluorescent foci
+b2481,hyfA,75,0.9,,,,,22.1,6.8,Fluorescent foci
+b2488,hyfH,17,0.5,10.94,24.25,56.96,39.28,20.141,8.01,Fluorescent foci
+b2490,hyfJ,79,0.3,,,,,15.6,5.9,Dark
+b2491,hyfR,7,0.6,11.78,8.77,27.46,58,75.227,6.13,Fluorescent foci
+b2495,yfgD,100,3.2,,,,,13.4,7.9,Diffuse fluorescent
+b2498,upp,108,0.9,,,,,22.5,6.3,Dark
+b2499,purM,93,0.5,,,,,36.8,5.1,Diffuse fluorescent
+b2500,purN,98,1.6,,,,,23.2,6.2,Diffuse fluorescent
+b2501,ppk,8,0.2,7.17,14.73,60.17,61.88,80.363,9.47,Fluorescent foci
+b2502,ppx,47,1.3,,,,,58.1,7.2,NA
+b2508,guaB,49,0.2,,,,,52,6.5,Dark
+b2511,der,66,0.5,,,,,55,6.1,Fluorescent foci
+b2514,hisS,59,1.7,,,,,47,6.2,Diffuse fluorescent
+b2517,yfgB,60,2.8,,,,,43,7.4,Fluorescent foci
+b2518,ndk,65,0.7,,,,,15.4,6.6,Fluorescent foci
+b2522,sseB,131,1.8,,,,,28.6,4.5,Diffuse fluorescent
+b2525,fdx,82,1.9,,,,,12.3,5.1,Diffuse fluorescent
+b2526,hscA,102,0.8,,,,,65.6,5.1,Diffuse fluorescent
+b2528,iscA,111,1.5,,,,,11.5,6.2,Diffuse fluorescent
+b2529,iscU,97,2.3,,,,,13.8,5.9,Diffuse fluorescent
+b2530,iscS,37,1.5,,,,,45,6.4,Diffuse fluorescent
+b2531,iscR,103,0.9,,,,,17.3,8,Diffuse fluorescent
+b2532,yfhQ,79,0.6,,,,,27,6.4,Fluorescent foci
+b2533,suhB,87,2.6,,,,,29.1,7.9,Fluorescent foci
+b2535,csiE,12,0.7,9.17,11.39,36.6,42.13,48.998,7.87,Fluorescent foci
+b2537,hcaR,11,1.8,7.12,12.72,43.99,38.36,32.802,6.96,
+b2538,hcaE,14,1.4,13.15,22.77,60.73,75.55,51.048,5.72,Fluorescent foci
+b2539,hcaF,6,1.1,6.84,10.65,20.83,46.74,20.559,7.43,Dark
+b2540,hcaC,113,1.2,,,,,11.3,5.2,Diffuse fluorescent
+b2541,hcaB,10,0.5,5.62,14.72,67.84,27.2,28.469,6.71,Fluorescent foci
+b2544,yphB,39,1.6,,,,,32.7,5.3,Dark
+b2545,yphC,7,2.7,7.77,11.96,75.56,37.67,38.016,6.74,Fluorescent foci
+b2547,yphE,5,1.3,8.86,22.21,18.32,93.71,54.951,6,Fluorescent foci
+b2549,yphG,6,0.1,4.87,10.12,80.71,100.25,123.698,5.86,Fluorescent foci
+b2550,yphH,21,0.7,8.79,20.1,60.76,70.23,44.474,6.73,Fluorescent foci
+b2552,hmp,87,1.7,,,,,43.8,6,Diffuse fluorescent
+b2553,glnB,95,1.5,,,,,12.4,6.8,Fluorescent foci
+b2554,yfhA,43,1.3,,,,,49.1,6.5,Fluorescent foci
+b2559,tadA,16,1.1,8.97,21.36,33.98,31.01,20.014,8.74,Fluorescent foci
+b2561,yfhH,35,1.1,,,,,30.7,9.4,NA
+b2562,yfhL,124,1.5,,,,,9.8,6,Diffuse fluorescent
+b2563,acpS,84,1.6,,,,,14,10.1,Fluorescent foci
+b2566,era,92,1.7,,,,,33.8,8,Diffuse fluorescent
+b2567,rnc,117,0.6,,,,,25.5,7.4,Fluorescent foci
+b2569,lepA,46,0.3,,,,,66.5,5.8,
+b2573,rpoE,101,1.4,,,,,21.7,6.8,NA
+b2574,nadB,20,0.3,29.32,43.73,81.63,97.49,60.279,6.17,Fluorescent foci
+b2575,yfiC,49,0.6,,,,,27.2,5.7,NA
+b2576,srmB,69,0.6,,,,,49.9,9.8,Diffuse fluorescent
+b2577,yfiE,12,0.9,5.38,14.96,28.78,56.72,33.209,7.12,Fluorescent foci
+b2580,ung,14,0.6,12.32,22.22,67.1,53.09,25.675,7.55,Fluorescent foci
+b2581,yfiF,81,3,,,,,37.8,9.3,Fluorescent foci
+b2582,trxC,92,0.9,,,,,15.5,6.3,Diffuse fluorescent
+b2583,yfiP,37,0.8,,,,,26,8.2,Diffuse fluorescent
+b2584,yfiQ,8,0.4,4.94,9.98,21.18,91.93,97.884,6.26,Fluorescent foci
+b2585,pssA,36,1.5,,,,,52.8,9.5,Diffuse fluorescent
+b2586,yfiM,13,1.8,13.34,26.96,18.09,128.98,9.921,7.48,NA
+b2592,clpB,75,1.5,,,,,95.5,5.5,Fluorescent foci
+b2593,yfiH,11,0.9,30.01,19.19,83.65,33.57,26.312,7.14,Dark
+b2594,rluD,34,1.8,,,,,37.1,6.7,NA
+b2597,yfiA,98,0.6,,,,,12.8,7.5,Diffuse fluorescent
+b2599,pheA,44,1.1,,,,,43.1,6.7,Fluorescent foci
+b2600,tyrA,72,0.4,,,,,42,6.3,Fluorescent foci
+b2601,aroF,63,1.1,,,,,38.8,6,Fluorescent foci
+b2606,rplS,101,0.8,,,,,13.1,11.3,Fluorescent foci
+b2607,trmD,30,0.2,,,,,28.4,6.1,Fluorescent foci
+b2608,rimM,107,0.8,,,,,20.6,5.3,Diffuse fluorescent
+b2609,rpsP,109,3.8,,,,,9.2,11.3,Diffuse fluorescent
+b2610,ffh,107,0.4,,,,,49.7,10.1,Diffuse fluorescent
+b2615,uppS,32,0.5,,,,,32.5,6.9,Dark
+b2616,recN,13,0.8,11.56,24.5,21.06,52.61,61.325,5.61,Fluorescent foci
+b2618,yfjF,102,1.4,,,,,10.8,9.8,Diffuse fluorescent
+b2619,yfjG,34,0.2,,,,,17.7,9.1,Dark
+b2620,smpB,101,0.7,,,,,18.3,10.5,Diffuse fluorescent
+b2622,intA,8,1,4.37,11.63,11.44,60.72,46.619,10.17,Fluorescent foci
+b2623,yfjH,19,0.3,20.15,28.6,37.5,86.86,37.104,7.71,Fluorescent foci
+b2624,alpA,86,2.7,,,,,8.1,10.9,NA
+b2625,yfjI,22,0.1,,,,,54,8.7,Dark
+b2627,yfjK,46,0.1,,,,,83,6.3,Fluorescent foci
+b2628,yfjL,17,0.3,11.82,36.6,35.1,113.72,61.937,5.9,Dark
+b2630,yfjN,8,1.4,4.31,11.03,28.81,40.43,40.022,7.08,Fluorescent foci
+b2631,yfjO,89,0.4,,,,,13.6,5.5,Fluorescent foci
+b2632,yfjP,35,0.6,,,,,32.1,7.8,Fluorescent foci
+b2633,yfjQ,12,0.7,8.56,14.12,49.51,33.16,31.233,10.06,Dark
+b2634,yfjR,30,0.2,,,,,26.6,8.7,Fluorescent foci
+b2643,yfjX,69,0.6,,,,,17.3,5.2,NA
+b2644,yfjY,37,1,,,,,18,9.7,Fluorescent foci
+b2645,yfjZ,65,0.8,,,,,11.7,7.2,Fluorescent foci
+b2646,ypjF,68,0.6,,,,,12.3,8.5,Diffuse fluorescent
+b2650,ypjC,76,0.6,,,,,18,7.6,NA
+b2654,ygaQ,89,1.1,,,,,12.4,8.6,
+b2657,yqaC,8,1.8,10.66,28.24,48.83,80.48,22.873,8.88,
+b2659,ygaT,47,1.2,,,,,37.3,6.3,Fluorescent foci
+b2660,ygaF,15,0.8,8.89,18.86,90.04,58.42,46.045,8.41,Fluorescent foci
+b2661,gabD,60,0.9,,,,,51.7,6,Fluorescent foci
+b2662,gabT,77,0.5,,,,,45.7,6.3,Fluorescent foci
+b2664,csiR,7,1.3,7.64,12.62,34.42,14.56,24.966,7.03,Fluorescent foci
+b2665,ygaU,90,1.2,,,,,16,7.4,Diffuse fluorescent
+b2669,stpA,16,1.4,20.21,34.06,19.48,19.59,15.331,9.53,Diffuse fluorescent
+b2671,ygaC,100,1,,,,,13.1,9,Fluorescent foci
+b2673,nrdH,103,4.7,,,,,9.1,8.7,Diffuse fluorescent
+b2674,nrdI,101,1.1,,,,,15.3,10.1,Fluorescent foci
+b2675,nrdE,8,0.8,4.51,5.57,19.12,78.14,80.397,6.44,Dark
+b2676,nrdF,32,0.8,,,,,36.4,4.9,NA
+b2677,proV,73,0.2,,,,,44.1,6,Fluorescent foci
+b2684,mprA,103,0.4,,,,,20.5,6.6,Diffuse fluorescent
+b2687,luxS,110,1.9,,,,,19.4,6,Diffuse fluorescent
+b2688,gshA,26,0.4,27.86,70.42,68.21,99.74,58.197,5.64,Diffuse fluorescent
+b2690,yqaB,13,0.9,16.62,32.22,68.75,44.02,20.757,6.23,Fluorescent foci
+b2697,alaS,58,0.2,,,,,95.9,5.7,Diffuse fluorescent
+b2698,recX,93,1.3,,,,,19.4,9.1,Diffuse fluorescent
+b2699,recA,88,1.9,,,,,37.9,5.6,Fluorescent foci
+b2700,ygaD,103,1.1,,,,,17.6,6.4,Fluorescent foci
+b2704,srlB,116,1.3,,,,,13.3,5.9,Fluorescent foci
+b2707,srlR,50,0.4,,,,,28.2,5.9,Dark
+b2708,gutQ,52,1.1,,,,,34,6.6,Fluorescent foci
+b2709,norR,30,0.7,,,,,55.2,6.1,Fluorescent foci
+b2710,norV,39,0.6,,,,,54.2,5.2,Fluorescent foci
+b2711,norW,42,0.6,,,,,41.4,6.9,Fluorescent foci
+b2712,hypF,74,0,,,,,82,6.3,Diffuse fluorescent
+b2713,hydN,102,0.4,,,,,19,7.8,Dark
+b2714,ascG,24,1.5,32.36,41.53,78.33,100.26,36.907,6.83,Fluorescent foci
+b2716,ascB,28,0.4,28.34,42.35,54.34,82.36,53.873,5.96,Fluorescent foci
+b2717,hycI,101,0.1,,,,,17,4.3,Diffuse fluorescent
+b2718,hycH,102,0.8,,,,,15.4,6.1,Fluorescent foci
+b2720,hycF,42,1.1,,,,,20.3,7.4,Fluorescent foci
+b2721,hycE,7,0.4,13.49,38.01,121.33,105.3,64.914,6.55,Fluorescent foci
+b2725,hycA,97,1.3,,,,,17.6,6.6,Fluorescent foci
+b2726,hypA,78,2.6,,,,,13.2,6.4,Diffuse fluorescent
+b2727,hypB,94,0.1,,,,,31.5,6.1,Diffuse fluorescent
+b2729,hypD,29,0.7,20.61,24.5,69.15,70.33,41.32,6.28,Fluorescent foci
+b2730,hypE,24,0.9,27.97,88.36,104.94,84.8,33.668,5.57,NA
+b2731,fhlA,10,0.3,3.26,6.42,19.93,75.93,78.374,5.68,Fluorescent foci
+b2732,ygbA,31,2.2,,,,,13.9,10.1,Fluorescent foci
+b2733,mutS,42,0.3,,,,,95.1,5.6,Diffuse fluorescent
+b2734,pphB,22,0.2,38.03,92.62,102.47,78.73,25.068,5.83,Dark
+b2735,ygbI,11,0.9,13.5,23.02,26.18,124.09,28.534,7.84,Fluorescent foci
+b2737,ygbK,21,0.6,27.36,33.57,88.16,101.02,41.295,6.59,Fluorescent foci
+b2738,ygbL,57,0.4,,,,,23.2,6.6,Fluorescent foci
+b2739,ygbM,15,0.6,12.57,20.64,85.64,72.54,29.18,5.67,Dark
+b2741,rpoS,31,2.7,,,,,33.5,6,Fluorescent foci
+b2743,pcm,15,0.6,19.82,19.77,80.9,52.46,23.235,7.96,Fluorescent foci
+b2744,surE,41,0.7,,,,,26.9,6.3,Fluorescent foci
+b2745,truD,52,0.6,,,,,39.1,7,Fluorescent foci
+b2746,ispF,84,2.2,,,,,16.9,7,Fluorescent foci
+b2747,ispD,67,0.9,,,,,25.7,6.7,Diffuse fluorescent
+b2750,cysC,84,0.9,,,,,22.3,6.5,NA
+b2751,cysN,49,0.6,,,,,52.5,5.2,Fluorescent foci
+b2752,cysD,11,1.9,10.28,13.39,82.51,28.84,35.158,8.54,Fluorescent foci
+b2756,ygcH,16,1,17.5,48.89,58.85,68.26,22.281,10.14,Dark
+b2757,ygcI,15,0.7,9.07,13.4,70.19,32.68,25.186,7.84,Fluorescent foci
+b2758,ygcJ,17,1.3,19.25,25.49,55.04,85.09,39.983,6.61,Fluorescent foci
+b2759,ygcK,50,0.8,,,,,18.7,10.4,NA
+b2760,ygcL,10,0.3,15.48,33.58,83.89,93.24,55.856,8.25,Fluorescent foci
+b2762,cysH,12,0.9,15.38,47.99,89.22,46.74,27.943,6.31,Fluorescent foci
+b2763,cysI,38,1.1,,,,,63.9,7.8,Fluorescent foci
+b2764,cysJ,24,0.7,22.09,45.05,27.41,55.82,66.179,4.94,Fluorescent foci
+b2765,ygcM,91,0.7,,,,,13.8,6.8,Dark
+b2766,ygcN,20,0.5,10.61,13.99,57.91,70.93,46.347,6.38,Fluorescent foci
+b2768,ygcP,62,0.9,,,,,20.8,8,Fluorescent foci
+b2769,ygcQ,52,0.8,,,,,30.3,5.8,Fluorescent foci
+b2770,ygcR,25,1.8,20.86,31.96,64.19,50.27,28.69,7.49,Diffuse fluorescent
+b2776,ygcE,39,0.3,,,,,54.1,5.7,Fluorescent foci
+b2777,ygcF,63,0.9,,,,,25,6.5,Fluorescent foci
+b2779,eno,101,1.2,,,,,45.6,5.8,Diffuse fluorescent
+b2780,pyrG,77,0.5,,,,,60.3,6,Fluorescent foci
+b2781,mazG,89,2,,,,,30.4,4.8,Fluorescent foci
+b2784,relA,76,0.3,,,,,83.8,6.6,Fluorescent foci
+b2787,gudD,15,0.5,7.95,25.75,78.34,72.81,49.088,6.12,Fluorescent foci
+b2788,gudX,19,0.7,19.27,27.79,85.27,91.02,48.797,6.16,Fluorescent foci
+b2790,yqcA,94,2.2,,,,,16.2,4.4,Diffuse fluorescent
+b2791,yqcB,9,3.2,16.17,33.21,75.03,48.46,29.644,7.26,Fluorescent foci
+b2792,yqcC,87,1.5,,,,,12.8,5.9,Diffuse fluorescent
+b2793,syd,59,1.1,,,,,20.7,5.7,NA
+b2794,yqcD,47,3.2,,,,,32.6,6.4,Fluorescent foci
+b2795,ygdH,4,1.4,7.6,19.98,74.33,55.95,50.918,6.55,Fluorescent foci
+b2797,sdaB,90,0.9,,,,,48.7,6,Fluorescent foci
+b2798,exo,30,0.4,,,,,31.4,7.3,Diffuse fluorescent
+b2799,fucO,77,2,,,,,40.6,5.6,Fluorescent foci
+b2800,fucA,54,0.9,,,,,23.8,6.7,Fluorescent foci
+b2802,fucI,36,0.4,,,,,64.9,6,NA
+b2803,fucK,9,1.6,5.92,22.67,57.25,65.82,53.173,5.93,Fluorescent foci
+b2804,fucU,105,0.2,,,,,15.5,6.9,Fluorescent foci
+b2805,fucR,36,0.6,,,,,27.3,8.2,NA
+b2806,ygdE,39,1.5,,,,,41.9,7.6,Diffuse fluorescent
+b2808,gcvA,10,1.1,5.07,17.99,38.06,23.46,34.376,9.54,Fluorescent foci
+b2810,csdA,10,1.6,7.44,13.04,35.63,55.82,43.183,5.88,Fluorescent foci
+b2811,ygdK,81,3.1,,,,,15.9,7.9,Diffuse fluorescent
+b2818,argA,58,0.3,,,,,49.1,6.5,Fluorescent foci
+b2819,recD,15,0.8,16.91,26.92,73,74.01,66.84,6.97,Fluorescent foci
+b2822,recC,6,0.1,24.43,59.35,43.34,91.05,128.67,4.75,Fluorescent foci
+b2827,thyA,6,1.1,10.77,22.96,49.55,45.77,30.447,6.21,Fluorescent foci
+b2829,ptsP,9,0.6,25.65,40.32,54.7,101.51,83.617,5.88,Fluorescent foci
+b2830,nudH,63,0.9,,,,,20.8,10.6,Diffuse fluorescent
+b2831,mutH,100,1,,,,,25.5,8,Diffuse fluorescent
+b2834,tas,11,2.5,7.94,21.56,69.16,30.95,38.463,6.89,Fluorescent foci
+b2837,galR,37,1.8,,,,,37.1,6.4,Diffuse fluorescent
+b2838,lysA,67,3,,,,,46.1,6,Fluorescent foci
+b2839,lysR,7,2,3.69,9.47,52.77,20.32,34.336,7.75,Fluorescent foci
+b2840,ygeA,12,1.5,12.35,17.25,55.19,35.88,25.215,5.82,Fluorescent foci
+b2842,kduD,71,0.4,,,,,27,6.4,Diffuse fluorescent
+b2843,kduI,63,1.4,,,,,31,6.3,Fluorescent foci
+b2844,yqeF,47,0.7,,,,,41,6.3,Fluorescent foci
+b2846,yqeH,13,0.6,11.19,21.71,30.8,28.18,24.264,7.7,Fluorescent foci
+b2847,yqeI,15,1,16.47,7.37,35.59,38.57,30.832,9.03,Dark
+b2849,yqeK,11,0.6,9.53,16.25,12.64,44.68,16.259,9.48,Dark
+b2850,ygeF,25,0.4,14.66,37.58,65.66,81.35,16.866,9.63,Dark
+b2851,ygeG,55,1,,,,,19.1,5.6,Fluorescent foci
+b2852,ygeH,20,0.1,11.69,29.86,45.72,75.38,52.7,6.62,NA
+b2854,pbl,29,1.1,11.67,25.73,41.89,76.05,14.48,10.08,Dark
+b2855,ygeK,28,0.6,19.99,44.62,55.01,85.62,16.569,9.64,
+b2857,ygeM,72,1,,,,,16.7,5.5,
+b2858,ygeN,95,0.4,,,,,10.4,9,NA
+b2859,ygeO,10,1.3,24.4,44.53,71.41,44.49,16.39,8.39,Fluorescent foci
+b2862,ygeP,105,1.4,,,,,11.3,8.2,
+b2866,xdhA,12,0.6,12.58,29.44,35.88,80.25,81.236,6.19,Fluorescent foci
+b2867,xdhB,17,1.4,9.11,12.94,62.91,39.92,31.534,7.16,Fluorescent foci
+b2868,xdhC,114,1,,,,,16.9,7.5,Fluorescent foci
+b2869,ygeV,10,0.6,13.07,24.45,38.34,73.1,66.029,6.44,Fluorescent foci
+b2870,ygeW,68,0.3,,,,,44.1,6,Fluorescent foci
+b2871,ygeX,75,1.3,,,,,43.3,6.1,Diffuse fluorescent
+b2872,ygeY,82,1.4,,,,,44.7,5,Fluorescent foci
+b2873,hyuA,24,0.3,8.22,13.3,50.04,45.57,50.977,6.58,Fluorescent foci
+b2874,yqeA,97,2.4,,,,,33,6.3,Fluorescent foci
+b2875,yqeB,18,1.1,18.1,38.01,34.52,50.28,57.625,6.78,Fluorescent foci
+b2876,yqeC,23,1.7,24.15,35.87,95.36,73.03,28.08,7.46,Fluorescent foci
+b2877,ygfJ,20,0.4,20.07,26.94,88.53,58.79,21.491,6.55,NA
+b2879,ssnA,6,1.4,6.78,22.14,39.14,69.01,48.793,6.2,Fluorescent foci
+b2880,ygfM,31,0.5,,,,,28.6,5.7,Dark
+b2881,xdhD,37,0.1,,,,,103.4,5.7,Dark
+b2883,guaD,46,0.5,,,,,50.2,6.3,Fluorescent foci
+b2886,ygfS,97,1.3,,,,,17.5,6.7,NA
+b2887,ygfT,25,0.4,21.88,60.54,68.02,88,69.017,6.27,Fluorescent foci
+b2889,idi,32,0.6,,,,,20.5,6.9,Fluorescent foci
+b2891,prfB,93,9.3,,,,,39.1,12.1,Fluorescent foci
+b2894,xerD,73,2.1,,,,,34.2,9.6,Fluorescent foci
+b2895,fldB,91,1.4,,,,,19.7,4.3,Diffuse fluorescent
+b2897,ygfY,101,1.4,,,,,10.5,6.6,NA
+b2898,ygfZ,82,2.9,,,,,36,5.8,Fluorescent foci
+b2900,yqfB,87,1.8,,,,,11.9,5.9,Diffuse fluorescent
+b2901,bglA,70,0.4,,,,,55.3,6,Diffuse fluorescent
+b2902,ygfF,14,0.7,14.37,22.9,49,64.64,25.909,6.85,Fluorescent foci
+b2903,gcvP,22,0.5,29.4,61.78,61.39,109.15,104.262,5.83,Diffuse fluorescent
+b2905,gcvT,101,0.7,,,,,40.1,5.9,Diffuse fluorescent
+b2907,ubiH,15,3.2,21.97,30.32,48.1,43.9,42.256,7.33,Fluorescent foci
+b2908,pepP,75,1.8,,,,,49.8,5.6,Fluorescent foci
+b2909,ygfB,98,0.7,,,,,21.2,4.4,Diffuse fluorescent
+b2910,zapA,98,0.7,,,,,12.6,7.3,Fluorescent foci
+b2912,ygfA,9,0.4,10.62,13.79,44.21,15.89,21.085,7.44,Fluorescent foci
+b2913,serA,61,1.3,,,,,44.1,6.4,Fluorescent foci
+b2914,rpiA,94,0.6,,,,,22.8,6.2,Diffuse fluorescent
+b2916,argP,17,0.7,8.13,15.11,77.03,31.82,33.438,7.27,Fluorescent foci
+b2917,yliK,17,0.4,21.76,58.37,45.58,96.79,77.771,5.14,Fluorescent foci
+b2918,argK,23,2.5,36.43,25.58,71.17,75.35,36.666,6.78,Fluorescent foci
+b2919,ygfG,56,1.1,,,,,29.1,6.4,Fluorescent foci
+b2920,ygfH,7,1,6.42,16.38,48.45,49.33,53.773,6.41,Fluorescent foci
+b2921,ygfI,19,1,8.88,21.54,45.23,69.8,34.642,7.96,Fluorescent foci
+b2925,fbaA,70,1.5,,,,,39.1,6,NA
+b2926,pgk,100,0.7,,,,,41.1,5.6,Diffuse fluorescent
+b2927,epd,32,1.5,,,,,37.3,6.8,Fluorescent foci
+b2928,yggC,24,0.6,22.53,27.64,69.89,87.26,27.101,6.13,Fluorescent foci
+b2929,yggD,80,0.4,,,,,19.2,4.8,Diffuse fluorescent
+b2934,cmtB,97,0.8,,,,,16,5.1,Diffuse fluorescent
+b2935,tktA,32,0.6,,,,,72.1,5.7,Diffuse fluorescent
+b2937,speB,68,3.2,,,,,33.5,5.7,Fluorescent foci
+b2938,speA,48,0.5,,,,,73.8,4.8,Fluorescent foci
+b2942,metK,48,1.3,,,,,41.9,5.5,Fluorescent foci
+b2944,sprT,91,1.1,,,,,19.3,10.6,Diffuse fluorescent
+b2946,yggJ,19,0.8,17.89,32.08,81.18,88.46,26.951,6.97,Dark
+b2947,gshB,77,2.1,,,,,35.5,5.7,Fluorescent foci
+b2948,yqgE,85,1,,,,,20.7,6.3,Diffuse fluorescent
+b2949,yqgF,106,2,,,,,15.2,9,Diffuse fluorescent
+b2950,yggR,19,1.8,13.24,24.37,68.07,88.88,35.956,6.26,Fluorescent foci
+b2951,yggS,74,1,,,,,25.8,7,Diffuse fluorescent
+b2953,yggU,97,1.3,,,,,10.5,10.2,Diffuse fluorescent
+b2954,yggV,95,0.4,,,,,21,6.2,NA
+b2955,yggW,9,3.7,21.36,26.44,87.49,78.46,42.535,5.91,Diffuse fluorescent
+b2959,yggL,129,1.6,,,,,12.9,5.9,Diffuse fluorescent
+b2960,yggH,40,0.4,,,,,27.3,7.1,Diffuse fluorescent
+b2961,mutY,32,0.2,,,,,39.1,8.5,Dark
+b2962,yggX,108,2.2,,,,,10.9,7.4,Diffuse fluorescent
+b2965,speC,3,0.6,4.21,9.89,53.52,65.31,79.331,5.93,Fluorescent foci
+b2970,yghF,36,0.6,,,,,32.1,10,Dark
+b2976,glcB,49,1.2,,,,,80.4,6.1,Diffuse fluorescent
+b2977,glcG,99,2.2,,,,,13.7,7.9,Fluorescent foci
+b2979,glcD,52,0.7,,,,,53.7,5.2,NA
+b2980,glcC,20,0.5,12.01,19.03,81.27,47.29,28.81,9.54,Fluorescent foci
+b2981,yghO,8,0.7,5.39,10.82,53.43,32.21,44.631,8.03,Fluorescent foci
+b2984,yghR,32,1.4,,,,,28.1,10.2,Fluorescent foci
+b2985,yghS,36,0.3,,,,,26.3,10.4,Fluorescent foci
+b2986,yghT,50,0.3,,,,,25.3,10.4,Fluorescent foci
+b2991,hybF,51,4.3,,,,,12.7,6,Dark
+b2992,hybE,80,0.8,,,,,17.9,6.4,Diffuse fluorescent
+b2993,hybD,113,0.3,,,,,17.7,5.3,Diffuse fluorescent
+b3000,yghY,102,1.8,,,,,12.6,6.9,
+b3001,yghZ,13,0.9,8.08,14.48,93.54,25.58,38.795,7.81,Fluorescent foci
+b3003,yghA,80,0.6,,,,,31.5,7.3,Dark
+b3008,metC,28,0.3,21.88,42.74,83.73,87.05,43.169,6.49,NA
+b3010,yqhC,22,1,11.44,34.59,34.94,51.35,35.925,8.37,Fluorescent foci
+b3011,yqhD,92,0.6,,,,,42.1,6.2,Diffuse fluorescent
+b3012,dkgA,28,0.7,25.75,42.82,96.22,74.85,31.078,6.65,Fluorescent foci
+b3019,parC,18,0.2,27.29,67.93,30.65,74.17,83.743,6.66,Diffuse fluorescent
+b3021,ygiT,46,2.7,,,,,14.7,9.5,Diffuse fluorescent
+b3022,ygiU,74,2,,,,,11.2,9.6,Dark
+b3023,ygiV,29,1,21.26,39.44,65.39,77.67,17.806,6.3,Fluorescent foci
+b3025,qseB,97,0.3,,,,,24.7,8,Dark
+b3028,mdaB,115,0.5,,,,,21.9,6.7,Diffuse fluorescent
+b3029,ygiN,121,1.7,,,,,11.5,6.7,Dark
+b3030,parE,77,0.7,,,,,70.2,5.7,Diffuse fluorescent
+b3031,yqiA,17,0.7,15.82,23.89,71.29,61.29,21.61,5.3,Fluorescent foci
+b3032,cpdA,60,1.6,,,,,30.9,6,Diffuse fluorescent
+b3033,yqiB,30,0.3,21.87,41.9,50.85,59.53,16.537,9.45,Fluorescent foci
+b3034,nudF,58,0.5,,,,,23.6,5.5,Diffuse fluorescent
+b3038,ygiC,70,0.5,,,,,45,4.7,NA
+b3041,ribB,116,0.1,,,,,23.3,5.6,Diffuse fluorescent
+b3042,yqiC,111,1.4,,,,,11.3,8.2,Fluorescent foci
+b3049,glgS,90,0.7,,,,,7.9,6.6,Diffuse fluorescent
+b3052,rfaE,77,0.1,,,,,51,5.8,Fluorescent foci
+b3053,glnE,57,0.1,,,,,108.3,5,Diffuse fluorescent
+b3054,ygiF,79,0.7,,,,,48.3,6.1,Diffuse fluorescent
+b3056,cca,84,1.1,,,,,46.4,6.6,NA
+b3058,folB,111,0.7,,,,,13.6,5.8,Fluorescent foci
+b3060,ygiP,13,1,18.96,32.9,36.46,49.42,35.278,6.77,Fluorescent foci
+b3061,ttdA,79,1.7,,,,,32.7,6.6,Fluorescent foci
+b3062,ttdB,40,1.3,,,,,22.7,7,Fluorescent foci
+b3064,ygjD,15,2.1,13.93,23,71.03,65.27,35.969,6.72,Fluorescent foci
+b3065,rpsU,100,3.4,,,,,8.5,11.8,Dark
+b3066,dnaG,40,0.2,,,,,65.5,6.1,Dark
+b3067,rpoD,93,0.3,,,,,70.1,4.5,Fluorescent foci
+b3068,ygjF,23,1.9,33.62,45.98,83.84,89.43,18.659,9.76,Fluorescent foci
+b3070,yqjH,19,2.1,14.46,18.01,68.05,53.96,28.839,6.27,Diffuse fluorescent
+b3071,yqjI,61,0.9,,,,,23.4,6.8,Fluorescent foci
+b3074,ygjH,106,2,,,,,12.3,6.4,Diffuse fluorescent
+b3075,ebgR,99,0.4,,,,,36.2,6.3,Fluorescent foci
+b3076,ebgA,22,0.1,18.62,25.76,28.72,93.71,117.742,5.38,Fluorescent foci
+b3077,ebgC,24,3.1,21.67,22.05,52.45,113.02,17.437,6.35,Dark
+b3081,fadH,17,0.4,12.39,34.62,49.81,86.85,72.605,6.46,Fluorescent foci
+b3082,ygjM,85,0.8,,,,,15,5.9,Fluorescent foci
+b3083,ygjN,15,1.6,17.75,37.21,30.64,126.63,12.101,10.12,Fluorescent foci
+b3084,ygjO,57,1,,,,,42.3,6.9,Diffuse fluorescent
+b3085,ygjP,40,1.1,,,,,19.5,10,Dark
+b3087,ygjR,54,0.3,,,,,37,6.3,NA
+b3091,uxaA,114,0.6,,,,,54,5.7,NA
+b3092,uxaC,8,1.2,7.61,12.78,65.49,67.87,53.925,5.83,Fluorescent foci
+b3094,exuR,23,2.6,20.32,21.02,23.79,43.11,29.801,5.98,Diffuse fluorescent
+b3102,yqjG,24,1.1,15.29,26.2,88.25,66.69,37.35,6.5,Fluorescent foci
+b3105,yhaJ,19,2,21.45,28.55,63.04,58.87,33.22,6.98,Fluorescent foci
+b3106,yhaK,78,0.5,,,,,25.9,7.1,Dark
+b3107,yhaL,106,2.2,,,,,6,9.1,Diffuse fluorescent
+b3114,tdcE,17,0.5,21.35,28.52,16.18,71.89,85.837,5.75,Fluorescent foci
+b3115,tdcD,54,0.1,,,,,46.7,6.2,Fluorescent foci
+b3117,tdcB,72,0.3,,,,,35.2,6.5,Dark
+b3118,tdcA,49,0.3,,,,,34.5,6.5,Dark
+b3119,tdcR,75,1.8,,,,,8.6,8.5,Fluorescent foci
+b3120,yhaB,9,2.2,13,14.24,40.89,26.53,20.559,7.28,Dark
+b3124,garK,99,0.1,,,,,42,5.8,Dark
+b3125,garR,91,1.2,,,,,30.6,6.5,Fluorescent foci
+b3128,garD,48,0.9,,,,,56.3,5.8,Diffuse fluorescent
+b3129,sohA,104,1.6,,,,,12.3,6.4,Diffuse fluorescent
+b3131,agaR,81,1.5,,,,,29.5,6.1,Fluorescent foci
+b3132,kbaZ,62,0.7,,,,,47.1,5.5,NA
+b3133,agaV,77,0.5,,,,,17.1,6.9,Diffuse fluorescent
+b3135,agaA,8,1,11.64,16.36,59.79,25.56,17.507,7.28,Fluorescent foci
+b3136,agaS,71,0.3,,,,,41.7,5.9,Diffuse fluorescent
+b3137,kbaY,14,0.3,17.93,23.09,86.86,66.17,31.257,5.98,Fluorescent foci
+b3138,agaB,80,0.7,,,,,17.6,7.9,Diffuse fluorescent
+b3141,agaI,82,0.3,,,,,27.7,6.4,Dark
+b3148,yraN,97,1.2,,,,,14.8,10.6,Fluorescent foci
+b3149,yraO,70,0.7,,,,,21.1,6.2,NA
+b3152,yraR,12,1.5,10.1,17.39,49.39,28.62,23.179,9.17,NA
+b3153,yhbO,114,2.1,,,,,18.8,6.4,Diffuse fluorescent
+b3154,yhbP,86,0.4,,,,,16.8,9.6,Diffuse fluorescent
+b3155,yhbQ,112,1.5,,,,,11.3,10.5,Fluorescent foci
+b3156,yhbS,89,1.6,,,,,18.5,5.1,Diffuse fluorescent
+b3157,yhbT,89,0.3,,,,,19.6,6.3,Diffuse fluorescent
+b3158,yhbU,9,0.6,10.51,24.24,90.44,83.97,37.015,7.31,Fluorescent foci
+b3159,yhbV,19,0.6,11.19,22.71,83.14,50.34,32.494,6.09,Fluorescent foci
+b3160,yhbW,9,0.4,10.41,20.13,72.39,51.52,37.093,6.5,NA
+b3162,deaD,50,1.3,,,,,70.5,9.4,Dark
+b3164,pnp,74,0.3,,,,,79.7,5.6,Diffuse fluorescent
+b3165,rpsO,129,0.8,,,,,10.3,11.1,Diffuse fluorescent
+b3166,truB,76,1.9,,,,,35,6.5,Diffuse fluorescent
+b3167,rbfA,68,0.6,,,,,15.1,8.2,Diffuse fluorescent
+b3168,infB,65,0.3,,,,,97.2,6,Diffuse fluorescent
+b3169,nusA,99,1,,,,,54.8,4.4,NA
+b3170,yhbC,111,0.8,,,,,16.6,5.3,Diffuse fluorescent
+b3172,argG,19,0.3,17.44,37.91,72.63,76.17,49.837,5.63,Fluorescent foci
+b3176,glmM,61,0.6,,,,,47.5,6.3,Fluorescent foci
+b3177,folP,24,0.2,47.7,55.48,104.56,89.43,30.582,6.22,Fluorescent foci
+b3179,rrmJ,16,0.5,13.88,17.64,43.49,49.11,23.316,10.02,Diffuse fluorescent
+b3180,yhbY,87,1,,,,,10.8,10.1,Diffuse fluorescent
+b3181,greA,87,1,,,,,17.6,5.2,Diffuse fluorescent
+b3183,obgE,94,0.9,,,,,43.2,4.8,NA
+b3185,rpmA,34,3.1,,,,,9.1,11.3,Diffuse fluorescent
+b3186,rplU,56,0.9,,,,,11.6,10.5,Fluorescent foci
+b3187,ispB,51,1.4,,,,,35.2,4.9,Fluorescent foci
+b3189,murA,64,1.1,,,,,44.8,6.4,Fluorescent foci
+b3195,yrbF,23,0.1,14.57,48.97,93.15,76.3,29.067,7.02,Fluorescent foci
+b3197,kdsD,62,1.1,,,,,35.2,6.7,Fluorescent foci
+b3201,yhbG,19,0.5,17.14,26.65,97.56,79.94,26.771,6.32,Fluorescent foci
+b3202,rpoN,95,1,,,,,53.9,4.6,NA
+b3203,yhbH,89,1.8,,,,,10.7,8.2,Diffuse fluorescent
+b3204,ptsN,83,1.4,,,,,17.9,6.6,Diffuse fluorescent
+b3205,yhbJ,39,0.2,,,,,32.5,7.8,Fluorescent foci
+b3206,npr,78,0.6,,,,,9.8,5,Fluorescent foci
+b3209,elbB,86,0.3,,,,,22.9,5.1,Diffuse fluorescent
+b3211,yhcC,11,0.9,10.98,19.42,76.86,40.03,34.582,7.92,Fluorescent foci
+b3213,gltD,30,1.7,18.06,35.57,43.44,92.62,51.954,6.05,Fluorescent foci
+b3220,yhcG,17,0.5,15.51,28.12,57.96,104.06,43.252,7.09,Fluorescent foci
+b3221,yhcH,87,0.6,,,,,17,5.9,Dark
+b3223,nanE,88,1.4,,,,,24,5.7,Diffuse fluorescent
+b3225,nanA,16,0.3,12.27,18.14,88.57,65.76,32.556,6.47,Fluorescent foci
+b3226,nanR,106,0.6,,,,,29.5,6.6,Diffuse fluorescent
+b3229,sspA,51,1.4,,,,,24.3,6.1,Fluorescent foci
+b3230,rpsI,113,0.8,,,,,14.9,11.6,Diffuse fluorescent
+b3231,rplM,76,1.9,,,,,16,10.5,Fluorescent foci
+b3232,yhcM,31,0.8,,,,,43,6.9,Fluorescent foci
+b3237,argR,91,1,,,,,17,6.2,Fluorescent foci
+b3239,yhcO,76,0.6,,,,,10.8,5.2,Diffuse fluorescent
+b3244,tldD,91,0.4,,,,,51.3,5.1,Fluorescent foci
+b3247,rng,76,0.5,,,,,55.3,6,NA
+b3251,mreB,63,0.2,,,,,36.9,5.8,Diffuse fluorescent
+b3253,yhdH,65,0.4,,,,,34.7,6.5,Fluorescent foci
+b3255,accB,95,1,,,,,16.7,5.3,Fluorescent foci
+b3256,accC,30,0.8,36.9,67.02,102.6,107.46,49.274,7.26,Fluorescent foci
+b3259,prmA,83,0.2,,,,,31.8,4.4,Diffuse fluorescent
+b3260,dusB,16,1.8,9.92,15.57,38.3,22.04,35.83,6.99,Fluorescent foci
+b3261,fis,110,2.1,,,,,11.2,10.1,Diffuse fluorescent
+b3262,yhdJ,20,0.6,12.57,32.53,74.5,64.3,33.37,9.33,Diffuse fluorescent
+b3264,envR,44,1.1,,,,,25.2,6.5,Fluorescent foci
+b3268,yhdW,90,0.2,,,,,33.4,5.6,Dark
+b3271,yhdZ,11,1,10.47,14.21,81.1,47.4,28.55,7.33,Dark
+b3279,yrdA,56,0.6,,,,,20.2,6.3,Fluorescent foci
+b3280,yrdB,102,0.7,,,,,10,4.8,Diffuse fluorescent
+b3281,aroE,35,0.9,,,,,29.4,6.1,NA
+b3282,yrdC,70,0.3,,,,,20.7,6.2,Diffuse fluorescent
+b3284,smg,101,0.5,,,,,18.5,4.2,NA
+b3287,def,67,0.7,,,,,19.3,6.1,Diffuse fluorescent
+b3288,fmt,90,0.3,,,,,34.1,6.6,Diffuse fluorescent
+b3289,rsmB,51,0.7,,,,,48.3,7.7,Diffuse fluorescent
+b3290,trkA,69,0.4,,,,,50.3,6.1,Fluorescent foci
+b3292,zntR,71,0.3,,,,,16.2,6.9,Fluorescent foci
+b3294,rplQ,77,1.7,,,,,14.4,11.7,Diffuse fluorescent
+b3297,rpsK,81,0.7,,,,,13.8,11.9,NA
+b3298,rpsM,99,1.1,,,,,13.1,11.4,Diffuse fluorescent
+b3301,rplO,64,1,,,,,15,11.8,Fluorescent foci
+b3302,rpmD,101,1,,,,,6.5,11.7,Diffuse fluorescent
+b3306,rpsH,86,1.4,,,,,14.1,10.1,Diffuse fluorescent
+b3307,rpsN,112,0.5,,,,,11.6,11.8,Diffuse fluorescent
+b3309,rplX,112,1.5,,,,,11.3,10.9,Diffuse fluorescent
+b3310,rplN,71,1.5,,,,,13.5,11.1,Fluorescent foci
+b3311,rpsQ,83,1.6,,,,,9.7,10.3,Diffuse fluorescent
+b3313,rplP,90,1.3,,,,,15.3,11.8,Fluorescent foci
+b3314,rpsC,75,1.2,,,,,26,10.9,Fluorescent foci
+b3315,rplV,82,0.5,,,,,12.2,10.9,Fluorescent foci
+b3316,rpsS,91,0.9,,,,,10.4,11.2,Diffuse fluorescent
+b3317,rplB,100,0.2,,,,,29.9,11.5,Fluorescent foci
+b3318,rplW,70,3.8,,,,,11.2,10.6,Fluorescent foci
+b3326,gspE,22,0.5,8.06,13.17,21.57,80.27,54.552,6.36,Fluorescent foci
+b3333,gspL,18,0.4,18.28,33.37,46.26,72.47,44.499,6.8,Dark
+b3336,bfr,96,0.3,,,,,18.5,5.2,Fluorescent foci
+b3339,tufA,99,0.9,,,,,43.2,5.7,Diffuse fluorescent
+b3340,fusA,62,1,,,,,77.5,5.4,Diffuse fluorescent
+b3341,rpsG,94,0.9,,,,,20,11,Fluorescent foci
+b3342,rpsL,84,3.5,,,,,13.7,11.5,Diffuse fluorescent
+b3352,yheS,39,0.5,,,,,71.8,5.8,Diffuse fluorescent
+b3353,yheT,12,1.3,14.67,28.77,75.81,44.32,38.466,7.8,Fluorescent foci
+b3356,yhfA,99,0.2,,,,,14.5,6.6,Dark
+b3359,argD,29,1.2,31.07,50.04,79.8,72.74,43.722,6.22,Fluorescent foci
+b3361,fic,9,0.5,9.9,12.12,32.23,61.5,22.931,5.95,Fluorescent foci
+b3365,nirB,10,0.4,17.45,29.49,38.15,82.06,93.02,6.04,Fluorescent foci
+b3366,nirD,92,0.7,,,,,12.3,6.4,Diffuse fluorescent
+b3368,cysG,55,0.1,,,,,49.9,6.5,Fluorescent foci
+b3371,frlB,81,2.2,,,,,38.5,5.3,Fluorescent foci
+b3374,frlD,67,2.8,,,,,28.3,5.5,Dark
+b3375,frlR,53,1.1,,,,,27.8,7.8,Diffuse fluorescent
+b3376,yhfS,15,1.1,9.56,24.91,53.13,69.25,38.56,7.27,Fluorescent foci
+b3379,php,34,0.3,,,,,32.9,5.9,Fluorescent foci
+b3380,yhfW,76,0.8,,,,,44.5,5.3,Fluorescent foci
+b3381,yhfX,33,1.5,,,,,42.3,6.4,Fluorescent foci
+b3385,gph,90,1.8,,,,,27.3,4.9,Diffuse fluorescent
+b3389,aroB,22,0.9,15.64,24.41,88.14,77.53,38.837,6.4,Fluorescent foci
+b3397,nudE,63,1.1,,,,,21.1,5.5,Fluorescent foci
+b3399,yrfG,53,1.3,,,,,25.4,5.8,Diffuse fluorescent
+b3400,hslR,103,1.5,,,,,15.5,10.6,Diffuse fluorescent
+b3401,hslO,89,0.2,,,,,32.5,4.4,Diffuse fluorescent
+b3403,pck,59,0.9,,,,,59.6,6,Diffuse fluorescent
+b3405,ompR,87,1.6,,,,,27.3,7.4,Diffuse fluorescent
+b3406,greB,117,0.6,,,,,18.5,8.9,Diffuse fluorescent
+b3407,yhgF,91,0.1,,,,,85,6.3,
+b3411,yhgA,28,1.2,26.27,34.12,50.42,73.31,33.233,6.52,Fluorescent foci
+b3412,bioH,64,2.1,,,,,28.5,7.4,Diffuse fluorescent
+b3413,gntX,72,0.3,,,,,25.7,11.1,Dark
+b3416,malQ,32,0.1,,,,,78.4,6.5,Dark
+b3418,malT,9,0.1,8.47,11.85,18.93,89.26,103.019,6.23,Fluorescent foci
+b3421,rtcB,22,0.3,27.43,61.23,125.66,107.21,45.174,6.43,Diffuse fluorescent
+b3422,rtcR,7,0.8,8.04,16.74,29.58,47.37,60.24,7.3,Fluorescent foci
+b3423,glpR,22,0.9,17.66,28.22,47.14,75.91,28.02,6.36,Fluorescent foci
+b3426,glpD,48,0.3,,,,,56.7,7.8,Diffuse fluorescent
+b3428,glgP,11,0.1,9.38,17.53,13.26,74.08,93.069,5.8,Fluorescent foci
+b3429,glgA,11,0.3,21.21,102.77,62.49,92.71,52.771,6.58,Fluorescent foci
+b3430,glgC,11,0.7,12.69,19.39,54.97,74.89,48.644,6.29,Fluorescent foci
+b3431,glgX,20,0.3,25.58,58.65,85.01,75.59,73.501,5.9,Fluorescent foci
+b3432,glgB,18,0.1,7.44,50.55,85.69,76.26,84.255,6.14,Dark
+b3433,asd,19,0.7,12.42,21.47,79.77,93.82,39.97,6.16,Fluorescent foci
+b3439,yhhW,88,0.6,,,,,26.2,5.8,Fluorescent foci
+b3440,yhhX,65,0.7,,,,,38.7,6.5,Diffuse fluorescent
+b3441,yhhY,68,0.5,,,,,18.8,7.9,Fluorescent foci
+b3442,yhhZ,14,0.2,10.12,32.09,44.92,81,44.195,9.29,Dark
+b3443,yrhA,38,1.1,,,,,15.8,5.3,Dark
+b3449,ugpQ,60,0.4,,,,,27.4,7,Diffuse fluorescent
+b3450,ugpC,20,0.7,11.74,18.45,57.86,55.6,39.487,8.43,
+b3454,livF,15,1.2,15.57,21.12,81.82,39.15,26.28,6.48,Fluorescent foci
+b3455,livG,12,0.5,9.31,17.82,65.37,50.94,28.4,7.82,Fluorescent foci
+b3459,yhhK,119,1.1,,,,,14.5,8.2,Diffuse fluorescent
+b3461,rpoH,94,1.6,,,,,32.4,6.4,Diffuse fluorescent
+b3463,ftsE,12,1,12.31,24.96,71.25,50.86,24.425,10.04,Fluorescent foci
+b3465,yhhF,75,0.6,,,,,21.7,7.3,Diffuse fluorescent
+b3470,yhhP,97,1.2,,,,,9.1,6.8,Diffuse fluorescent
+b3475,acpT,14,0.4,12.64,16.88,43.32,38.3,21.743,6.35,Fluorescent foci
+b3479,nikD,45,0.3,,,,,26.8,6.7,Diffuse fluorescent
+b3480,nikE,42,0.8,,,,,29.7,10.7,Fluorescent foci
+b3481,nikR,80,1.5,,,,,15.1,6.4,Fluorescent foci
+b3484,yhhI,63,0.3,,,,,43.1,7.1,Fluorescent foci
+b3486,rbbA,18,0.1,19.83,25.77,110.83,102.91,100.672,6.1,Dark
+b3488,yhiJ,7,0.4,8.77,15.48,45.04,75.49,61.102,6.51,Dark
+b3489,yhiK,104,0.3,,,,,15.1,8.6,
+b3490,yhiL,37,0.3,,,,,47.4,7.2,
+b3495,uspA,80,0.5,,,,,16,6,Diffuse fluorescent
+b3497,yhiQ,43,1.3,,,,,26.9,7.8,Diffuse fluorescent
+b3498,prlC,94,0.2,,,,,77.1,5.2,Diffuse fluorescent
+b3499,yhiR,13,1.9,11.64,18.83,78.92,53.48,31.918,9.42,Dark
+b3500,gor,67,0.4,,,,,48.7,6.1,Fluorescent foci
+b3501,arsR,29,1.4,15.57,18.3,14.49,16.01,13.242,8.19,Fluorescent foci
+b3503,arsC,92,0.8,,,,,15.8,6.6,Diffuse fluorescent
+b3504,yhiS,20,0.9,17.99,27.98,39.99,85.28,29.413,5.92,Dark
+b3507,yhiF,45,0.2,,,,,20.4,9.2,Fluorescent foci
+b3515,gadW,5,1,5.52,15.91,32.84,38.84,28.01,8.85,Diffuse fluorescent
+b3516,gadX,31,0.1,,,,,31.5,9.3,Diffuse fluorescent
+b3517,gadA,62,0.1,,,,,52.6,5.7,Dark
+b3519,treF,49,0.2,,,,,63.6,4.9,Fluorescent foci
+b3520,yhjB,25,0.3,22.66,34.42,49.62,78.94,22.58,7.79,Fluorescent foci
+b3521,yhjC,8,0.5,8.72,14.67,36.31,37.01,36.063,8.45,Dark
+b3525,yhjH,7,0.7,7.54,16.79,49.13,34.17,29.569,6.93,Fluorescent foci
+b3536,bcsE,24,0.4,18.26,33.39,85.39,91.36,59.367,6.6,Fluorescent foci
+b3540,dppF,24,0.5,14.5,25.7,58.57,66.75,37.531,9.27,NA
+b3541,dppD,19,0.7,13.84,20.47,59.19,57.54,35.808,6.8,NA
+b3549,tag,63,0.5,,,,,21.1,7.1,Diffuse fluorescent
+b3550,yiaC,22,0.5,13.49,29.98,58.53,52.11,17.087,7.8,Fluorescent foci
+b3553,tiaE,81,0.3,,,,,35.4,6,Diffuse fluorescent
+b3555,yiaG,92,0.5,,,,,11,9.1,Fluorescent foci
+b3556,cspA,92,1.2,,,,,7.4,8.2,Diffuse fluorescent
+b3559,glyS,77,1.1,,,,,76.7,5.5,Diffuse fluorescent
+b3560,glyQ,59,0.7,,,,,34.7,5.3,Fluorescent foci
+b3564,xylB,10,0.4,13.06,15.07,76.14,88.14,52.558,5.99,
+b3567,xylG,48,0.3,,,,,56.4,6.2,Fluorescent foci
+b3569,xylR,29,0.8,38.18,41.57,64.17,69.69,44.825,6.62,Dark
+b3572,avtA,47,0.6,,,,,46.7,6.2,Dark
+b3573,yiaI,37,0.7,,,,,17.4,7.6,Fluorescent foci
+b3574,yiaJ,90,0.6,,,,,31,7.1,Fluorescent foci
+b3575,yiaK,37,1.1,,,,,36.5,6,Dark
+b3576,yiaL,7,1,5.63,10.36,25.53,63.91,17.528,6.3,Dark
+b3580,lyxK,15,0.7,13.23,19.76,57.78,76,55.096,6.04,
+b3581,sgbH,41,1,,,,,23.4,6.3,Dark
+b3582,sgbU,69,1.1,,,,,32.4,6.3,Fluorescent foci
+b3583,sgbE,32,2.1,,,,,25.5,6.2,Fluorescent foci
+b3585,yiaU,31,1.4,,,,,37.2,6.2,Dark
+b3589,yiaY,70,0.9,,,,,40.3,5.8,Fluorescent foci
+b3590,selB,58,0.2,,,,,68.8,6.4,Fluorescent foci
+b3592,yibF,71,0.5,,,,,22.5,6.2,Fluorescent foci
+b3595,yibJ,71,0.2,,,,,26.4,5.7,Dark
+b3600,mtlD,60,0.9,,,,,41.1,5.9,Diffuse fluorescent
+b3604,lldR,7,1.6,9.46,16.86,20.79,38.6,29.141,7.15,Fluorescent foci
+b3605,lldD,4,1.1,5.59,10.27,45.96,38.8,42.683,7.32,
+b3606,yibK,64,0.5,,,,,17.7,7.4,Fluorescent foci
+b3607,cysE,73,0.6,,,,,29.3,6.7,Fluorescent foci
+b3608,gpsA,99,1.3,,,,,36.3,6.8,Diffuse fluorescent
+b3609,secB,89,0.6,,,,,17.2,4.8,Fluorescent foci
+b3610,grxC,80,0.8,,,,,9.1,8,Diffuse fluorescent
+b3612,gpmI,104,0.6,,,,,56.1,5.4,Fluorescent foci
+b3615,yibD,10,0.6,5.26,9.73,27.6,37.78,40.5,9.85,Fluorescent foci
+b3616,tdh,50,1.1,,,,,37.2,6.5,Fluorescent foci
+b3617,kbl,38,1.2,,,,,43.1,6.2,Fluorescent foci
+b3618,htrL,50,0.3,,,,,33.4,10.2,Diffuse fluorescent
+b3619,rfaD,26,0.5,37.86,54.58,95.68,116.51,34.844,5.12,Dark
+b3620,rfaF,25,1.5,12.3,20.67,84.34,58.23,39.007,7.85,NA
+b3621,rfaC,52,0.4,,,,,35.5,9.7,Diffuse fluorescent
+b3624,rfaZ,25,0.5,23.8,33.19,48.29,104.84,32.898,9.68,NA
+b3625,rfaY,49,0.5,,,,,27.4,10.3,Fluorescent foci
+b3626,rfaJ,35,0.3,,,,,39,9.2,Dark
+b3627,rfaI,42,0.5,,,,,39.4,8.2,Dark
+b3628,rfaB,41,0.4,,,,,42,7,Fluorescent foci
+b3629,rfaS,40,0.2,,,,,36.7,9.4,Dark
+b3630,rfaP,34,0.5,,,,,30.9,10.5,Diffuse fluorescent
+b3631,rfaG,30,1,,,,,42.2,7.9,Diffuse fluorescent
+b3632,rfaQ,33,0.7,,,,,38.7,7.6,Fluorescent foci
+b3633,kdtA,15,0.9,9.89,31.03,22.25,45.16,47.264,10.35,Dark
+b3634,coaD,94,1.9,,,,,17.8,7.6,Fluorescent foci
+b3635,mutM,53,0.7,,,,,30.3,8.6,Diffuse fluorescent
+b3637,rpmB,55,2.1,,,,,9,12,Fluorescent foci
+b3638,yicR,28,0.3,9.39,16.59,25.4,40.97,25.324,9.03,NA
+b3640,dut,97,0.6,,,,,16.1,6.2,Diffuse fluorescent
+b3641,ttk,90,0.6,,,,,22.8,9.6,Diffuse fluorescent
+b3642,pyrE,72,0.6,,,,,23.5,6.3,NA
+b3643,rph,62,0.5,,,,,24.4,6.4,Dark
+b3644,yicC,36,0.2,,,,,33.1,5.5,Fluorescent foci
+b3647,ligB,12,0.3,21.25,32.07,41.32,59.04,63.123,9.53,Dark
+b3648,gmk,115,0.7,,,,,23.6,6.8,Fluorescent foci
+b3649,rpoZ,82,1.1,,,,,10.2,6.4,Diffuse fluorescent
+b3650,spoT,8,0.6,15.81,33.55,30.55,75.1,79.285,9.07,Fluorescent foci
+b3651,trmH,23,0.2,34.79,25.84,96.66,79.59,25.321,7.72,Fluorescent foci
+b3656,yicI,32,0.1,,,,,88,5.8,Dark
+b3665,ade,35,0.4,,,,,63.7,5.5,Fluorescent foci
+b3669,uhpA,73,0.4,,,,,20.9,6.7,Diffuse fluorescent
+b3670,ilvN,99,0.4,,,,,11.1,6.9,Dark
+b3671,ilvB,29,0.4,35.3,66.94,83.87,63.1,60.368,5.69,Diffuse fluorescent
+b3674,yidF,22,0.4,19.41,25.84,51.47,74.78,19.168,6.69,NA
+b3678,yidJ,23,0.9,18.49,23.46,66.78,69.45,57.226,5.51,Fluorescent foci
+b3680,yidL,26,0.4,14.46,33.03,42.77,76.36,35.199,8.28,Fluorescent foci
+b3684,yidP,5,2.5,9.02,25.21,26.88,28.96,27.309,10.08,Fluorescent foci
+b3686,ibpB,128,0.5,,,,,16.1,6.4,Fluorescent foci
+b3690,cbrA,35,1,,,,,40.1,10,Fluorescent foci
+b3693,dgoK,7,2.3,9.11,16.71,77.44,51.26,31.34,6.21,Fluorescent foci
+b3697,yidA,48,1.5,,,,,29.7,5.8,Dark
+b3698,yidB,75,1.1,,,,,13.8,5.6,Diffuse fluorescent
+b3700,recF,6,1,5.65,14.9,51.33,54,40.476,7.65,Fluorescent foci
+b3701,dnaN,16,1.4,18.24,20.65,59.99,87.53,40.536,5.81,Dark
+b3702,dnaA,38,0.5,,,,,52.5,9.2,NA
+b3703,rpmH,90,1.3,,,,,5.4,13.1,Diffuse fluorescent
+b3704,rnpA,96,1.4,,,,,13.8,12.3,Fluorescent foci
+b3706,trmE,90,0.5,,,,,49.2,5,NA
+b3708,tnaA,11,0.4,12.5,21.43,57.7,73.73,52.715,6.45,Fluorescent foci
+b3711,yidZ,5,0.9,5.59,13.87,59.65,34.74,36.848,7.93,Fluorescent foci
+b3712,yieE,8,2,8.37,15.23,43.92,39.66,28.171,8.2,Dark
+b3713,yieF,86,0.6,,,,,20.3,6.3,Fluorescent foci
+b3715,yieH,23,0.9,27.95,38.45,82.04,59.53,24.633,5.84,Fluorescent foci
+b3717,cbrC,77,1.2,,,,,22.4,4.6,Diffuse fluorescent
+b3718,yieK,26,0.9,32.86,48.35,78,92.27,26.25,6.31,Fluorescent foci
+b3721,bglB,19,0.6,11.7,27.18,21.01,107.1,53.101,5.87,Dark
+b3723,bglG,49,1,,,,,32.1,7.3,Fluorescent foci
+b3724,phoU,94,0.3,,,,,27.4,5.8,Fluorescent foci
+b3725,pstB,24,0.6,16.56,15.06,78.34,80.73,28.996,7.24,Fluorescent foci
+b3729,glmS,91,0.1,,,,,66.8,5.8,Fluorescent foci
+b3730,glmU,95,0.6,,,,,49.1,6.6,Diffuse fluorescent
+b3731,atpC,120,1.5,,,,,15.1,6.4,Diffuse fluorescent
+b3732,atpD,78,0.3,,,,,50.3,5,Fluorescent foci
+b3733,atpG,49,0.8,,,,,31.5,9.4,Fluorescent foci
+b3734,atpA,61,0.5,,,,,55.2,6.4,Diffuse fluorescent
+b3735,atpH,89,0.7,,,,,19.3,5.9,Dark
+b3741,gidA,7,0.3,8.1,20.79,110.47,91.83,69.448,6.71,Fluorescent foci
+b3743,asnC,82,0.5,,,,,16.9,7.8,Fluorescent foci
+b3744,asnA,90,0.5,,,,,36.6,6,
+b3745,yieM,31,0.3,,,,,55.8,6.6,Fluorescent foci
+b3746,yieN,27,0.2,15.01,45.86,67.04,77.41,56.329,6.56,
+b3748,rbsD,93,1,,,,,15.3,6.8,Diffuse fluorescent
+b3749,rbsA,49,0.2,,,,,55,6.4,Fluorescent foci
+b3752,rbsK,88,2,,,,,32.2,5.6,NA
+b3753,rbsR,33,0.2,,,,,36.6,6,Fluorescent foci
+b3755,yieP,55,1.4,,,,,26,6.5,Diffuse fluorescent
+b3767,ilvG,17,1.1,10.69,21.71,73.84,80.04,34.464,5.8,
+b3768,ilvG,21,0.2,25.96,35.43,95.28,59.37,21.349,6.35,
+b3769,ilvM,58,1.5,,,,,9.7,9.7,Fluorescent foci
+b3770,ilvE,31,1.3,,,,,34.1,6.2,Fluorescent foci
+b3771,ilvD,26,0.4,33.49,48.91,58.84,72.72,65.457,6.05,Fluorescent foci
+b3772,ilvA,48,0.9,,,,,56.1,5.9,
+b3773,ilvY,24,1.3,23.21,42.09,47.78,66.99,33.173,7.07,Dark
+b3774,ilvC,97,0.6,,,,,54,5.5,Fluorescent foci
+b3775,ppiC,86,1.2,,,,,10.2,9.9,Diffuse fluorescent
+b3776,yifO,10,4.4,9.9,20.01,14.37,56.61,10.674,11.56,
+b3778,rep,19,0.1,17.11,70.85,87.4,84.43,76.949,7.38,Fluorescent foci
+b3779,gpp,51,0.1,,,,,54.8,6.4,Dark
+b3781,trxA,89,1,,,,,11.8,6.2,Diffuse fluorescent
+b3786,rffE,76,0.4,,,,,42.2,6.4,
+b3788,rffG,41,1.1,,,,,39.7,6.1,
+b3789,rffH,18,0.8,15.77,23.54,79.51,70.84,32.694,6.19,Fluorescent foci
+b3790,rffC,13,0.6,9.46,26.98,47.77,63.54,19.525,9.06,Dark
+b3791,rffA,19,0.9,17.33,29.85,91.28,87.03,41.855,6.35,
+b3794,rffM,36,1.2,,,,,27.9,10.1,Diffuse fluorescent
+b3800,aslB,15,0.3,13.19,21.43,57.94,71.9,46.476,6.85,Dark
+b3804,hemD,22,0.6,23.32,50.92,96.23,95.95,27.769,6.75,Dark
+b3807,cyaY,113,2.4,,,,,12.2,4.8,Diffuse fluorescent
+b3808,yzcX,27,1,15.3,37.11,44.58,76.01,17.327,7.98,
+b3809,dapF,17,1.5,21.09,40.81,70.75,63.11,30.177,6.48,Diffuse fluorescent
+b3810,yigA,18,1.4,15.98,30.43,52.88,63.04,26.703,6.68,Fluorescent foci
+b3811,xerC,77,0.3,,,,,33.8,10,Diffuse fluorescent
+b3812,yigB,11,0.4,27.73,37.57,89.46,41.36,27.094,6.77,Diffuse fluorescent
+b3813,uvrD,20,0.4,40.45,54.32,78.81,85.27,81.902,6.16,Dark
+b3820,yigI,10,0.7,8.74,13.56,67.13,53.73,17.146,7.95,Dark
+b3822,recQ,47,0.1,,,,,68.3,7.4,Dark
+b3825,pldB,36,0.5,,,,,39,8.1,
+b3828,metR,63,1.3,,,,,35.6,8.3,Fluorescent foci
+b3829,metE,33,0.5,,,,,84.6,5.9,Diffuse fluorescent
+b3830,ysgA,91,1,,,,,29.4,6.3,Diffuse fluorescent
+b3831,udp,81,1,,,,,27.1,6.6,Dark
+b3832,rmuC,16,0.8,16.91,35.9,16.86,51.3,54.697,5.59,
+b3833,ubiE,33,1.8,,,,,28,8.5,Dark
+b3842,rfaH,44,0.8,,,,,18.3,9.1,Fluorescent foci
+b3843,ubiD,37,0.3,,,,,55.5,5.8,Fluorescent foci
+b3844,fre,88,1.7,,,,,26.2,6,Dark
+b3845,fadA,10,0.8,8.42,14.39,88.81,31.79,40.837,6.87,Dark
+b3846,fadB,15,1,14.59,29.79,52.55,78.33,79.504,6.25,Fluorescent foci
+b3847,pepQ,15,1.3,11.86,17.01,93.29,77.31,50.122,5.98,Fluorescent foci
+b3848,yigZ,66,0.4,,,,,21.7,6.3,Diffuse fluorescent
+b3850,hemG,75,0.4,,,,,21.2,10.3,Fluorescent foci
+b3856,mobB,98,0.4,,,,,18.9,6.1,Diffuse fluorescent
+b3858,yihD,109,1.7,,,,,10.3,6.8,Diffuse fluorescent
+b3859,yihE,9,1,11.32,13.5,79.47,50.28,38.07,5.41,Diffuse fluorescent
+b3862,yihG,15,0.6,9.65,26.29,18.92,48.07,36.275,10.15,Dark
+b3863,polA,76,0,,,,,103,5.5,Diffuse fluorescent
+b3866,yihI,109,0.6,,,,,19,8.2,Dark
+b3867,hemN,74,0.9,,,,,52.7,6.2,Diffuse fluorescent
+b3868,glnG,82,0.8,,,,,52.2,6.5,Fluorescent foci
+b3869,glnL,89,0.4,,,,,38.5,6,Fluorescent foci
+b3870,glnA,42,0.5,,,,,51.8,5.6,Fluorescent foci
+b3871,bipA,89,0.7,,,,,67.3,5.3,Diffuse fluorescent
+b3873,yihM,79,0.5,,,,,36.9,5.5,Diffuse fluorescent
+b3878,yihQ,31,0.5,,,,,77.2,5.2,NA
+b3879,yihR,19,0.3,26.8,67.36,84.18,100.45,33.979,6.54,Diffuse fluorescent
+b3880,yihS,18,0.5,18.55,30.49,50.65,84.52,47.383,6.11,Fluorescent foci
+b3881,yihT,71,0.3,,,,,31.9,6.8,NA
+b3882,yihU,14,1.3,14.07,12.48,70.33,68.22,31.124,6.72,Fluorescent foci
+b3883,yihV,57,0.8,,,,,31.7,5.6,Fluorescent foci
+b3884,yihW,47,0.3,,,,,28.5,6.2,Fluorescent foci
+b3887,dtd,38,0.8,,,,,15.9,6.1,Dark
+b3888,yiiD,54,1.3,,,,,37.1,6.4,Fluorescent foci
+b3891,fdhE,82,1.1,,,,,34.7,5.5,Diffuse fluorescent
+b3895,fdhD,22,0.5,14.34,23.6,71.72,74.83,30.528,6.73,Fluorescent foci
+b3898,frvX,95,1.3,,,,,38.7,6.2,Fluorescent foci
+b3900,frvA,69,0.8,,,,,16.1,7.6,Fluorescent foci
+b3901,yiiL,94,1.4,,,,,12.3,6.4,Fluorescent foci
+b3902,rhaD,44,1.7,,,,,30.1,6.2,Dark
+b3903,rhaA,31,0.3,,,,,47.1,5.9,Fluorescent foci
+b3904,rhaB,4,0.7,5.06,19.5,53.15,76.28,54.001,5.39,Fluorescent foci
+b3905,rhaS,22,0.3,30.57,66.32,77.28,83.97,32.289,6.6,Fluorescent foci
+b3910,yiiM,89,0.2,,,,,25.3,6.5,Diffuse fluorescent
+b3912,cpxR,119,1.2,,,,,26.3,6.1,Fluorescent foci
+b3916,pfkA,77,1.4,,,,,34.8,6.1,Fluorescent foci
+b3919,tpiA,97,0.4,,,,,26.9,6.3,Diffuse fluorescent
+b3922,yiiS,103,1.9,,,,,10.8,5.8,Diffuse fluorescent
+b3923,yiiT,97,0.8,,,,,16.3,7.4,Diffuse fluorescent
+b3924,fpr,17,1.9,14.78,21.29,74.35,54.28,27.723,7.02,Fluorescent foci
+b3925,glpX,69,1.7,,,,,35.8,6.1,Fluorescent foci
+b3926,glpK,22,0.5,30.57,46.56,64.14,96.83,56.163,5.76,Fluorescent foci
+b3928,yiiU,82,1.2,,,,,9.6,5.7,Fluorescent foci
+b3931,hslU,74,1,,,,,49.5,5.6,Fluorescent foci
+b3934,cytR,39,0.6,,,,,37.8,6.7,Diffuse fluorescent
+b3936,rpmE,66,0.7,,,,,7.9,10,Diffuse fluorescent
+b3938,metJ,89,1,,,,,12.1,6.6,Dark
+b3939,metB,45,0.3,,,,,41.5,6.6,Fluorescent foci
+b3941,metF,26,0.6,5.84,10.01,67.86,23.08,33.068,6.76,Fluorescent foci
+b3942,katG,84,0.1,,,,,79.9,5.3,Fluorescent foci
+b3945,gldA,104,1.5,,,,,38.7,5,Fluorescent foci
+b3946,fsaB,47,0.5,,,,,23.5,6,Diffuse fluorescent
+b3947,ptsA,69,0,,,,,91.7,5.4,Fluorescent foci
+b3951,pflD,12,0.1,12.01,30.95,39.26,97.65,85.863,5.91,Dark
+b3952,pflC,22,1.4,28.02,41,69.75,76.75,32.398,7.9,Dark
+b3954,yijO,23,0.8,20.34,43.17,43.58,55.13,32.123,8.64,Dark
+b3957,argE,42,1.1,,,,,42.3,6,Fluorescent foci
+b3958,argC,31,0.7,,,,,35.9,6.2,Diffuse fluorescent
+b3959,argB,81,1.9,,,,,27,6.3,Diffuse fluorescent
+b3961,oxyR,17,0.5,14.77,31.94,35.64,65.39,34.241,6.46,Dark
+b3962,sthA,23,1.3,21.31,25.45,55.63,60.56,51.513,6.42,Fluorescent foci
+b3963,fabR,8,1.3,6.07,10.32,18.36,25.34,26.528,9.77,Fluorescent foci
+b3965,trmA,42,1.6,,,,,41.9,6.2,Diffuse fluorescent
+b3973,birA,38,1.1,,,,,35.3,8.9,Diffuse fluorescent
+b3974,coaA,40,0.9,,,,,36.3,7.1,Diffuse fluorescent
+b3980,tufB,87,0.1,,,,,43.3,5.7,Diffuse fluorescent
+b3982,nusG,73,0.8,,,,,20.5,8.2,Diffuse fluorescent
+b3983,rplK,105,1.3,,,,,14.9,10.3,Fluorescent foci
+b3985,rplJ,75,1.2,,,,,17.7,9.7,Fluorescent foci
+b3986,rplL,99,0.9,,,,,12.3,5.4,Diffuse fluorescent
+b3991,thiG,21,1,13.56,23.61,96.33,76.07,26.864,6.21,Fluorescent foci
+b3993,thiE,10,0.5,17.19,30.9,89.92,107.57,22.989,6.48,Diffuse fluorescent
+b3994,thiC,10,0.7,18.22,27.34,20.32,80,70.774,5.98,Fluorescent foci
+b3995,rsd,93,1.2,,,,,18.2,6.5,Diffuse fluorescent
+b3997,hemE,11,0.3,9.89,21.17,108.1,60.51,39.206,6.49,Fluorescent foci
+b3998,nfi,23,0.3,20.88,31.03,80.92,43.8,24.65,8.68,Diffuse fluorescent
+b3999,yjaG,77,0.3,,,,,22.6,4.6,Diffuse fluorescent
+b4000,hupA,96,1.4,,,,,9.5,10.3,Diffuse fluorescent
+b4004,zraR,69,0.4,,,,,48.3,5.9,Diffuse fluorescent
+b4005,purD,89,1.5,,,,,45.9,5.2,Diffuse fluorescent
+b4006,purH,72,0.4,,,,,57.3,6,Fluorescent foci
+b4011,yjaA,78,1.3,,,,,14.4,10,Fluorescent foci
+b4012,yjaB,87,0.4,,,,,16.4,5.8,Fluorescent foci
+b4013,metA,37,0.5,,,,,35.7,5.6,Fluorescent foci
+b4014,aceB,65,0.4,,,,,60.2,5.8,Diffuse fluorescent
+b4015,aceA,43,1.6,,,,,47.5,5.7,Fluorescent foci
+b4016,aceK,11,0.1,15.81,25.95,66.44,69.42,67.631,6.36,Fluorescent foci
+b4018,iclR,21,0.1,21.57,42.89,49.58,74.95,29.719,8.36,Fluorescent foci
+b4025,pgi,115,0.4,,,,,61.5,6.2,NA
+b4035,malK,19,0.6,11.97,33.2,66.95,86.11,40.949,6.85,Fluorescent foci
+b4038,yjbI,26,0.1,16.15,26.86,63.99,93.24,51.652,6.2,Dark
+b4039,ubiC,66,0.4,,,,,18.8,8.6,Diffuse fluorescent
+b4043,lexA,97,0.6,,,,,22.3,7.5,Diffuse fluorescent
+b4045,yjbJ,83,2.3,,,,,8.3,8.2,Diffuse fluorescent
+b4046,zur,104,0.2,,,,,19.2,6.6,Diffuse fluorescent
+b4047,yjbL,34,0.7,,,,,9.7,10.5,Diffuse fluorescent
+b4052,dnaB,81,0.2,,,,,52.3,5.1,Fluorescent foci
+b4053,alr,46,0.8,,,,,39.1,7.3,Dark
+b4054,tyrB,38,0.4,,,,,43.5,6,NA
+b4056,yjbQ,53,0.8,,,,,15.6,7.5,Fluorescent foci
+b4057,yjbR,106,1,,,,,13.5,7.4,Diffuse fluorescent
+b4059,ssb,81,0.9,,,,,19,7.4,Fluorescent foci
+b4062,soxS,49,0.6,,,,,12.9,10.6,Fluorescent foci
+b4063,soxR,82,1.1,,,,,17.1,9.6,Fluorescent foci
+b4069,acs,62,0.6,,,,,72,5.8,Diffuse fluorescent
+b4084,alsK,31,0.6,,,,,37.6,7.4,Fluorescent foci
+b4085,alsE,76,0.7,,,,,26.1,6,Dark
+b4087,alsA,18,0.2,16.33,41.94,52.53,98.6,56.689,7.55,Dark
+b4089,rpiR,39,0.9,,,,,32.3,6.9,
+b4090,rpiB,40,1.1,,,,,16.1,7.7,Fluorescent foci
+b4093,phnO,66,1.4,,,,,16.6,6.7,Fluorescent foci
+b4094,phnN,4,0.8,8.29,17.25,33.75,46.56,20.717,8.73,Fluorescent foci
+b4095,phnM,10,1.4,6.8,11.69,50.73,36.1,41.972,6.44,Fluorescent foci
+b4096,phnL,8,1,14.28,26.17,61.49,56.25,24.687,9.58,Fluorescent foci
+b4097,phnK,7,2.6,6.51,15,60.12,41.3,27.805,7.13,Dark
+b4098,phnJ,8,1.3,11.38,21.61,60.03,34.47,31.804,5.75,Fluorescent foci
+b4099,phnI,11,0.7,14.3,32.47,80.73,86.81,38.8,5.22,Fluorescent foci
+b4100,phnH,49,1.5,,,,,21,6.2,NA
+b4101,phnG,27,1.2,27.13,32.05,56.92,86.89,16.525,7.97,Fluorescent foci
+b4102,phnF,29,3,30.26,55.32,64.37,53.45,27.604,8.79,NA
+b4106,phnC,11,1.8,13.32,22.43,61.31,43.73,29.416,10.29,Fluorescent foci
+b4107,phnB,81,0.6,,,,,16.2,6.5,NA
+b4108,phnA,102,0.6,,,,,12.3,6.3,Diffuse fluorescent
+b4109,yjdA,28,0.2,30.6,50.74,66.22,68.49,84.276,5.8,
+b4110,yjcZ,7,1.4,11.24,28.61,63.33,32.83,32.872,8.31,NA
+b4113,basR,92,1.4,,,,,25,6.4,NA
+b4116,adiY,21,0.4,10.81,18.1,53.19,64.97,28.984,8.26,Fluorescent foci
+b4117,adiA,31,0.1,,,,,84.5,5.2,Fluorescent foci
+b4118,melR,16,1,11.92,22.21,23.77,48.77,34.902,8.66,Fluorescent foci
+b4119,melA,21,0.9,22.73,36.75,61.46,57.31,50.6,5.91,Fluorescent foci
+b4122,fumB,70,0.5,,,,,60,6.3,Dark
+b4124,dcuR,63,1.4,,,,,27.5,6.6,Fluorescent foci
+b4126,yjdI,80,2.4,,,,,8.5,8.8,Diffuse fluorescent
+b4127,yjdJ,84,1.8,,,,,10.5,9,Diffuse fluorescent
+b4129,lysU,59,0.8,,,,,57.8,5.3,Diffuse fluorescent
+b4131,cadA,5,0.2,16.76,73.84,102.09,84.69,81.176,6.19,Dark
+b4135,yjdC,100,0.3,,,,,21.9,5.8,Diffuse fluorescent
+b4139,aspA,87,0.2,,,,,52.3,5.6,
+b4142,groS,86,0.9,,,,,10.4,6.8,Fluorescent foci
+b4143,groL,95,0.5,,,,,57.2,4.9,Fluorescent foci
+b4145,yjeJ,98,0.5,,,,,32.9,8.2,Fluorescent foci
+b4146,yjeK,9,1,13.99,19.01,77.58,58.18,38.712,6.61,NA
+b4147,efp,109,0.6,,,,,20.6,6,Diffuse fluorescent
+b4153,frdB,91,0.7,,,,,27.1,6.9,Fluorescent foci
+b4154,frdA,51,0.1,,,,,65.9,6.2,Fluorescent foci
+b4155,poxA,66,0.9,,,,,36.9,5.5,
+b4157,yjeN,86,0.5,,,,,11.8,7.2,NA
+b4160,psd,33,0.6,,,,,35.9,6.3,NA
+b4162,orn,104,1,,,,,20.8,5.7,Diffuse fluorescent
+b4166,yjeS,14,0.7,11.64,19.26,50.66,79.02,43.032,7.4,Fluorescent foci
+b4167,yjeF,53,0.5,,,,,54.6,6.3,Diffuse fluorescent
+b4168,yjeE,78,0.4,,,,,16.8,5.2,Diffuse fluorescent
+b4171,miaA,23,1.6,20.72,29.06,81.39,86.75,35.026,6.32,Fluorescent foci
+b4172,hfq,76,1.1,,,,,11.2,9.1,Fluorescent foci
+b4173,hflX,53,0.7,,,,,48.3,6.1,Diffuse fluorescent
+b4177,purA,41,0.4,,,,,47.3,5.9,Diffuse fluorescent
+b4178,yjeB,81,0.8,,,,,15.6,8.4,NA
+b4179,rnr,45,0.1,,,,,92,8.9,Diffuse fluorescent
+b4180,rlmB,93,1.2,,,,,26.5,7,Fluorescent foci
+b4181,yjfI,76,0.9,,,,,14.9,4.6,NA
+b4182,yjfJ,107,1.2,,,,,25.3,6.9,Fluorescent foci
+b4183,yjfK,72,1.4,,,,,25,4.8,Diffuse fluorescent
+b4185,yjfM,105,0.4,,,,,23.3,9.9,Dark
+b4186,yjfC,14,0.9,8.13,19.18,64.27,66.72,44.951,4.7,Fluorescent foci
+b4187,aidB,2,0.5,5.21,12.74,46.02,41.2,60.537,7.83,Fluorescent foci
+b4190,yjfP,40,1.8,,,,,27.6,6,Diffuse fluorescent
+b4191,ulaR,13,2,16.84,23.78,58.49,55.1,27.577,8.98,Fluorescent foci
+b4192,ulaG,37,1,,,,,40,6.3,Fluorescent foci
+b4194,ulaB,53,1,,,,,10.9,7.8,Fluorescent foci
+b4195,ulaC,84,0.4,,,,,17.2,5,Diffuse fluorescent
+b4197,ulaE,42,1.1,,,,,32,6,Fluorescent foci
+b4198,ulaF,8,3.5,13.16,18.63,72.57,31.22,25.256,6.73,Fluorescent foci
+b4200,rpsF,98,1.5,,,,,15.2,6.1,Fluorescent foci
+b4201,priB,72,1.9,,,,,11.4,8.5,Fluorescent foci
+b4202,rpsR,64,1.2,,,,,9,11.3,Fluorescent foci
+b4203,rplI,84,1.2,,,,,15.8,8.2,Fluorescent foci
+b4204,yjfZ,14,1.7,9.72,17.19,51.99,22.24,29.711,7.01,Dark
+b4205,ytfA,26,0.5,18.17,28.85,32.96,78.59,12.24,8.23,Dark
+b4206,ytfB,58,0.4,,,,,23.5,6.2,Dark
+b4209,ytfE,104,1.9,,,,,24.9,5.8,Diffuse fluorescent
+b4211,ytfG,106,1.1,,,,,29.7,6.1,Diffuse fluorescent
+b4212,ytfH,86,0.9,,,,,14.1,7.4,Diffuse fluorescent
+b4214,cysQ,84,0.8,,,,,27.1,6.3,
+b4215,ytfI,14,0.4,11.07,27.92,21.96,77.79,35.897,6.96,Dark
+b4217,ytfK,78,1.8,,,,,8.1,10.8,Fluorescent foci
+b4219,msrA,85,0.7,,,,,23.3,5.8,Diffuse fluorescent
+b4222,ytfP,98,0.9,,,,,12.9,8.2,Diffuse fluorescent
+b4223,yzfA,88,0.4,,,,,10.6,11.7,
+b4225,chpB,94,0.4,,,,,12.5,6.6,Dark
+b4226,ppa,93,1,,,,,19.7,5.9,Fluorescent foci
+b4232,fbp,62,0.9,,,,,36.8,6.2,Fluorescent foci
+b4234,yjgA,82,0.9,,,,,21.3,6.3,Diffuse fluorescent
+b4235,pmbA,16,0.6,15.15,29.67,57.07,79.78,48.313,5.9,Fluorescent foci
+b4236,cybC,87,0.9,,,,,11.1,9.4,
+b4237,nrdG,69,0.4,,,,,17.4,7.8,Fluorescent foci
+b4238,nrdD,60,0.6,,,,,79.9,6.7,NA
+b4239,treC,9,0.2,26.59,61.55,73.62,61.82,63.767,5.86,Dark
+b4241,treR,32,1.3,,,,,34.5,8.5,Diffuse fluorescent
+b4243,yjgF,76,1.1,,,,,13.6,7.3,Diffuse fluorescent
+b4244,pyrI,117,1.1,,,,,17.1,7.9,Diffuse fluorescent
+b4245,pyrB,79,1.5,,,,,34.4,6.7,NA
+b4248,yjgH,87,1.7,,,,,14.6,5.6,Diffuse fluorescent
+b4249,yjgI,92,2.6,,,,,24.6,8.2,Diffuse fluorescent
+b4251,yjgJ,39,0.3,,,,,21.5,7.6,Fluorescent foci
+b4252,yjgK,56,1.1,,,,,16.8,6.2,Dark
+b4253,yjgL,85,0.1,,,,,69.5,6.2,NA
+b4254,argI,43,1.2,,,,,36.9,6,Fluorescent foci
+b4256,yjgM,111,1.9,,,,,18.6,6.2,Diffuse fluorescent
+b4258,valS,60,0.3,,,,,108.1,5.2,Diffuse fluorescent
+b4259,holC,70,2.4,,,,,16.6,7.8,Diffuse fluorescent
+b4260,pepA,58,0.3,,,,,54.8,7.4,Fluorescent foci
+b4263,yjgR,87,0.2,,,,,54.3,6.6,Diffuse fluorescent
+b4264,idnR,7,0.4,5,14.75,30.91,31.52,37.53,6.84,Dark
+b4266,idnO,48,0.7,,,,,27.5,6.6,Dark
+b4267,idnD,24,1,24.85,27.26,67.62,94.23,37.108,6.42,Fluorescent foci
+b4268,idnK,90,0.3,,,,,21,7.6,Diffuse fluorescent
+b4269,yjgB,53,1.5,,,,,36.5,6.5,Fluorescent foci
+b4271,intB,9,0.5,7.68,19.88,26.79,79.16,45.559,10.08,Fluorescent foci
+b4274,yjgW,43,2.2,,,,,13.1,11.2,
+b4275,yjgX,13,0.7,12.69,35.35,24.38,117.97,16.366,6.64,
+b4281,yjhD,8,6,12.43,28.01,25.48,119.3,8.812,8.03,Fluorescent foci
+b4286,yjhV,43,0.8,,,,,15.1,8.4,Diffuse fluorescent
+b4287,fecE,5,2.1,16.62,18.78,45.91,20.13,28.167,8.48,Fluorescent foci
+b4293,fecI,16,0.4,22.59,28.85,42.67,86.96,19.459,6.92,Fluorescent foci
+b4297,yjhG,15,0.1,16.2,60.25,76.39,106.66,69.944,6.13,Dark
+b4298,yjhH,8,2,7.86,9.31,83.11,30.09,32.682,6.15,Fluorescent foci
+b4299,yjhI,8,1.8,13.99,23.13,60.96,42.95,29.854,9.01,Fluorescent foci
+b4300,sgcR,11,0.4,11.8,12.54,69.71,47.21,29.239,6.95,Fluorescent foci
+b4301,sgcE,5,0.5,8.93,23.5,44.26,23.87,23.191,6.6,Dark
+b4303,sgcQ,8,0.6,7.35,14.91,67.68,29.68,29.321,6.35,Fluorescent foci
+b4305,sgcX,29,1,32.62,54.43,73.41,81.02,40.566,5.88,Fluorescent foci
+b4306,yjhP,15,1.3,9.05,12.03,51.63,42.55,27.316,5.46,Dark
+b4308,yjhR,34,0.1,,,,,38,7.5,Dark
+b4309,yjhS,20,0.2,17.65,91.07,105.63,84.38,36.846,6.43,Dark
+b4313,fimE,13,0.6,9.19,17.76,39.88,47.4,23.108,10.41,NA
+b4322,uxuA,83,0.2,,,,,44.8,5.8,Diffuse fluorescent
+b4323,uxuB,53,1.4,,,,,53.5,5.7,Diffuse fluorescent
+b4325,yjiC,25,1.1,18.12,36.95,67.86,64.74,30.56,6.56,Dark
+b4326,yjiD,70,0.8,,,,,14.7,7,Diffuse fluorescent
+b4327,yjiE,28,0.3,25.79,60.91,76.43,66.69,34.672,6.24,Fluorescent foci
+b4331,kptA,97,0.6,,,,,20.5,10,Fluorescent foci
+b4334,yjiL,10,1.4,9.87,15.26,67.99,26.85,27.227,7.2,Fluorescent foci
+b4335,yjiM,44,1.2,,,,,42.7,5.4,Fluorescent foci
+b4339,yjiQ,19,0.5,25.72,39.01,81.93,79.84,21.746,6.96,
+b4340,yjiR,7,0.8,5.27,19.05,28.86,56.15,53.003,8.18,Dark
+b4345,mcrC,17,0.5,7.15,21.63,55.87,112.1,40.561,9.51,Dark
+b4346,mcrB,43,0.5,,,,,53.1,6.1,Fluorescent foci
+b4347,yjiW,35,1,,,,,14.6,10.1,NA
+b4348,hsdS,51,0.3,,,,,51.4,10.1,Fluorescent foci
+b4349,hsdM,122,0.5,,,,,59.2,5.2,Diffuse fluorescent
+b4351,mrr,26,0.5,23.15,35.7,41,70.48,33.483,6.32,Dark
+b4352,yjiA,90,0.6,,,,,35.6,5,NA
+b4357,yjjM,11,0.6,12.58,16.13,55.88,31.63,35.37,7.2,Fluorescent foci
+b4358,yjjN,93,0.2,,,,,36.4,6.6,NA
+b4362,dnaT,46,0.5,,,,,19.4,6.2,Fluorescent foci
+b4365,yjjQ,17,0.5,23.99,30.76,75.95,75.04,27.009,8.19,Fluorescent foci
+b4367,fhuF,29,1.1,36.48,58.37,51.17,96.97,30.083,6.65,Dark
+b4371,rsmC,43,0.2,,,,,37.6,6.6,Diffuse fluorescent
+b4372,holD,32,0.4,,,,,15.2,6.9,NA
+b4373,rimI,81,0.7,,,,,16.6,6,Diffuse fluorescent
+b4374,yjjG,52,2.3,,,,,25.3,5.4,Diffuse fluorescent
+b4375,prfC,23,0.4,50.04,69.38,73.58,93.54,59.507,6.06,Diffuse fluorescent
+b4377,yjjU,7,0.3,4.46,20.24,72.48,41.8,39.794,8.76,NA
+b4378,yjjV,13,1,13.39,21.45,91.25,30.46,28.881,6.82,Fluorescent foci
+b4379,yjjW,58,1.5,,,,,31.5,6.9,Fluorescent foci
+b4380,yjjI,42,0.5,,,,,58,6.1,Diffuse fluorescent
+b4381,deoC,115,1.7,,,,,27.7,6.4,Diffuse fluorescent
+b4382,deoA,13,0.8,13.73,22.12,85.95,83.14,47.148,5.74,NA
+b4383,deoB,101,1,,,,,44.3,5.4,Diffuse fluorescent
+b4384,deoD,109,1.3,,,,,25.9,6.2,Fluorescent foci
+b4385,yjjJ,8,0.3,10.53,27.85,78.47,90.14,49.703,6.6,Fluorescent foci
+b4386,lplA,37,1.2,,,,,37.9,6.3,Fluorescent foci
+b4388,serB,36,1.1,,,,,35,6.3,Diffuse fluorescent
+b4389,radA,29,0.5,32.09,51.89,96.3,99.7,49.424,7.46,Fluorescent foci
+b4390,nadR,39,1.1,,,,,47.3,5.9,Fluorescent foci
+b4391,yjjK,92,0.1,,,,,62.4,5.7,Diffuse fluorescent
+b4393,trpR,77,2,,,,,12.3,6.9,Diffuse fluorescent
+b4394,yjjX,70,1.2,,,,,18.2,6.7,Diffuse fluorescent
+b4396,rob,13,0.5,16.84,40.08,58.06,50.4,33.113,7.71,Diffuse fluorescent
+b4398,creB,86,0.4,,,,,26.1,7.3,Diffuse fluorescent
+b4401,arcA,90,0.4,,,,,27.3,5.8,Diffuse fluorescent
+b4403,yjtD,29,0.7,28.29,38.02,77.38,76.14,25.231,6.31,Fluorescent foci
+b4406,yaeP,109,2,,,,,7.2,6.1,Fluorescent foci
+b4462,ygaR,12,1.1,15.7,28.07,53.67,85.36,25.743,6.02,Diffuse fluorescent
+b4463,ygcU,11,0.9,12.64,22.16,71.97,84.96,53.683,6.33,Fluorescent foci
+b4465,yggP,31,0.2,,,,,45.8,5.7,Fluorescent foci
+b4467,glcF,24,0.8,9.86,20.29,51.93,60.85,45.073,7.87,Dark
+b4468,glcE,10,0.7,19.16,38.61,90.25,125.71,38.32,6.92,Fluorescent foci
+b4469,ygiQ,11,0.1,14.46,49.7,40.65,102.77,83.425,9.56,Fluorescent foci
+b4470,yhaM,84,0.8,,,,,45.3,5.7,Fluorescent foci
+b4471,tdcG,16,0.3,10.13,12.47,78.21,80.23,48.469,6.26,Fluorescent foci
+b4475,rtcA,45,0.5,,,,,35.9,7.7,Dark
+b4477,dgoA,32,1.7,,,,,21.4,6.3,Fluorescent foci
+b4478,dgoD,4,1.1,5.85,15.49,79.68,58.64,42.47,5.77,Dark
+b4479,dgoR,129,0.3,,,,,26,6.3,NA
+b4480,hdfR,6,0.8,8.76,19.16,52.73,50.89,31.718,8.19,Fluorescent foci
+b4481,rffT,48,0.5,,,,,40.6,7.9,Diffuse fluorescent
+b4485,ytfR,25,0.1,23.99,35.99,112.48,77.98,55.202,7.57,Dark
+b4505,ykgN,12,3.2,11.3,25.07,16.22,95.21,12.846,8.77,
+b4506,ykgM,136,4.7,,,,,5.5,12,
+b4514,ybfQ,58,2.6,,,,,9.5,6.2,
+b4518,ymdF,91,11.1,,,,,5.9,10.7,Diffuse fluorescent
+b4521,ymgH,13,4,13.67,81.8,23.41,120.86,8.478,10.29,Diffuse fluorescent
+b4526,ydaE,118,2.5,,,,,6.6,8.2,Diffuse fluorescent
+b4533,ynfO,78,2.6,,,,,9,11.3,Diffuse fluorescent
+b4537,yecJ,106,1,,,,,9.1,6.5,Fluorescent foci
+b4538,yoeF,14,4.9,18.69,32.62,51.6,36.43,12.957,7.61,Dark
+b4541,yehK,92,1.1,,,,,12.6,5.7,Fluorescent foci
+b4550,yhdL,136,1.9,,,,,8.2,11,Dark
+b4554,yibT,77,0.6,,,,,8,10.1,Diffuse fluorescent
+b4560,yjgX,50,5.7,,,,,8.7,7,

@@ -1,0 +1,112 @@
+====================================================================================
+SECTION 1: EXACT FINITE-DELTA-T CFT HEAT-EXCHANGE KERNELS & THERMAL RECTIFICATION
+====================================================================================
+PH-Pf (1,2) closed form vs Fourier quadrature max rel err : 3.27e-15
+Generic (1,1) closed form vs Fourier quadrature max err   : 2.86e-15
+Fermion (1/2,3/2) closed form vs quadrature max rel err   : 1.53e-15
+Stress (2,2) closed form vs Fourier quadrature max err    : 1.58e-14
+Hein-Spanslatt Eq.(A15) recovery (nu*c/2=1/8): 230.117579259184 == 230.117579259184
+
+CFT Kernel Vacuum Emission Bounds P(1,0), P(0,1) and Rectification R = P(0,1)/P(1,0):
+  Majorana-Majorana (1/2, 1/2) (D=1.0, alpha=0.0): P(1,0)=1.000000, P(0,1)=1.000000, R=1.000000
+  Generic boson-boson (1, 1)   (D=2.0, alpha=2.0): P(1,0)=0.500000, P(0,1)=0.500000, R=1.000000
+  Fermion-deriv (1/2, 3/2)     (D=2.0, alpha=2.0): P(1,0)=0.291668, P(0,1)=0.708336, R=2.428571
+  PH-Pfaffian (1, 2)           (D=3.0, alpha=4.0): P(1,0)=0.138890, P(0,1)=0.430558, R=3.100000
+  Stress-stress (2, 2)         (D=4.0, alpha=6.0): P(1,0)=0.142361, P(0,1)=0.142361, R=1.000000
+  Luttinger (0.75, 1.25)       (D=2.0, alpha=2.0): P(1,0)=0.395834, P(0,1)=0.604168, R=1.526316
+
+====================================================================================
+SECTION 2: NONLINEAR 1D CFT EDGE EQUILIBRATION UNDER BANERJEE T_m <= 38.73 mK SWEEP
+====================================================================================
+Linear-response benchmark (Tm -> T0) passed to < 1e-5 for all kernels.
+Deceptive linearized chi^2_3 for Generic CFT (1,1) a=2: 0.34 (vs nonlinear 46.26 below!)
+
+Global optimization of 1D local CFT models over Banerjee T_m in [T0, 38.73 mK]:
+Model                      | max dK_ols  max dK_0 | chi2_6(ols)  p(6,ols)  c3@best6 chi2_6(0) | l15(um) |      12mK lo/hi/ic
+--------------------------------------------------------------------------------------------------------------------------
+PH-Pf CFT (1,2) [1,1/2]+2  |     0.0827    0.1122 |       38.10  3.60e-07     26.12     24.42 |  1532.6 | 2.99/2.42/+149.5
+PH-Pf CFT (1,2) [3,1/2]+0  |     0.0906    0.1122 |       41.65  6.93e-08     27.39     26.85 |  1329.5 | 3.07/2.33/+172.2
+PH-Pf sym a=4   [1,1/2]+2  |     0.0592    0.0927 |       47.85  3.82e-09     33.56     27.22 |  1575.4 | 2.96/2.43/+148.0
+Generic CFT (1,1) a=2      |     0.0304    0.0558 |       65.53  8.72e-13     46.26     45.39 |   383.2 | 2.78/2.54/+75.6
+Stress CFT (2,2) a=6       |     0.1154    0.1383 |       22.41  4.37e-04     15.30     17.50 |  5597.7 | 3.14/2.33/+188.8
+Simon-Rosenow a=1 [1,1]    |     0.0250    0.0484 |       78.99  1.37e-15     54.30     72.56 |    18.3 | 2.66/2.60/+18.6
+aPf dec-int a=2 [1,3/2]+2  |     0.0582    0.1075 |       59.34  1.67e-11     41.88     34.20 |   316.3 | 2.83/2.52/+109.0
+
+PH-Pf CFT (1,2) forced to K_ols(12mK)=2.76: l_eq(15mK)=2062.2 um, K_lin(12mK)=3.4430
+  K_ols(T0) = [2.76   2.7228 2.6859 2.6625 2.6407 2.6109], 12mK lo=3.077, hi=2.486, ic=+144.3 mK^2
+
+T_max sensitivity for PH-Pf CFT (1,2) [1,1/2]+2:
+  T_max=20.00 mK: max dK_ols(12->18)=0.1860, max dK_0=0.2433, min chi2_3(ols)=  5.55
+  T_max=22.00 mK: max dK_ols(12->18)=0.1679, max dK_0=0.2232, min chi2_3(ols)=  8.11
+  T_max=25.00 mK: max dK_ols(12->18)=0.1453, max dK_0=0.1961, min chi2_3(ols)= 11.87
+  T_max=30.00 mK: max dK_ols(12->18)=0.1165, max dK_0=0.1587, min chi2_3(ols)= 17.26
+  T_max=35.00 mK: max dK_ols(12->18)=0.0952, max dK_0=0.1296, min chi2_3(ols)= 21.54
+  T_max=38.73 mK: max dK_ols(12->18)=0.0827, max dK_0=0.1122, min chi2_3(ols)= 24.22
+  T_max=45.00 mK: max dK_ols(12->18)=0.0664, max dK_0=0.0893, min chi2_3(ols)= 28.05
+
+3-mode PH-Pf (g_inter=0.2, g_intra=0.1): K_3=[2.632 2.609 2.589], dK(12->18)=0.0429, chi2_3=45.41
+Ma-Feldman 3-mode aPf best (g_s=6.938, g_n=0.542): K_6=[2.697 2.657 2.61  2.575 2.539 2.481], chi2_3=16.93, chi2_6=25.60 (p=3.81e-05)
+
+====================================================================================
+SECTION 3: EXACT CHOQUET / KIRCHHOFF EXTREME-POINT BOUNDS FOR LOCAL BULK kappa_xx(T)
+====================================================================================
+Exact Choquet supremum [K_ols(12)-K_ols(18)] / dK_max = 0.125958 at T*=25.723 mK
+Exact Choquet supremum [K_0(12)  -K_0(18)]   / dK_max = 0.197946 at T*=18.000 mK
+Step at T*=18 mK: Phi_ols=0.048184; constrained K_ols(18)<=2.60 (dK_max=1): max dK_ols=0.1192 (T*=23.54 mK)
+Global inf chi^2 over ALL monotone g in [0,1]: OLS chi2_3=9.49, chi2_6=12.63; Origin chi2_6=4.26
+Unbounded step at T*=18 mK to match dK_ols=0.20: requires g(T<18mK)=4.15 k0 -> slope(T<18)=6.65 k0, ic=+747.1 mK^2
+
+====================================================================================
+SECTION 4: NONLINEAR EDGE-TO-BULK DISSIPATION + CLOSED-ARM (Delta N = 4 - 2) SUBTRACTION
+====================================================================================
+nu=7/3 control calibration (K_sub=2.86/3.00): L/xi_d = 0.1195, xi_d = 1255.5 um
+  Melcer (ab=2, all modes)    L/xie=10.0 L/xid=0.12: OPEN=[2.523 2.523 2.523] (dK=+0.0000) | SUB=[2.361 2.361 2.361] (dK=+0.0000)
+  Melcer (ab=2, all modes)    L/xie=10.0 L/xid=0.50: OPEN=[2.584 2.584 2.584] (dK=+0.0000) | SUB=[1.977 1.977 1.977] (dK=-0.0000)
+  Melcer (ab=2, 2LL only)     L/xie=10.0 L/xid=0.50: OPEN=[2.584 2.584 2.584] (dK=+0.0000) | SUB=[2.34 2.34 2.34] (dK=+0.0000)
+  Melcer+PHPf (ab=2, ae=4)    L/xie= 0.1 L/xid=0.12: OPEN=[2.751 2.716 2.683] (dK=+0.0681) | SUB=[2.588 2.553 2.52 ] (dK=+0.0681)
+  Melcer+PHPf (2LL only)      L/xie= 0.1 L/xid=0.50: OPEN=[2.938 2.896 2.854] (dK=+0.0841) | SUB=[2.679 2.637 2.595] (dK=+0.0836)
+  Boivin T^3 (ab=3, 2LL)      L/xie=10.0 L/xid=0.50: OPEN=[2.619 2.624 2.631] (dK=-0.0121) | SUB=[2.256 2.252 2.247] (dK=+0.0095)
+  Phonon T^5 (ab=5, 2LL)      L/xie=10.0 L/xid=0.12: OPEN=[2.586 2.595 2.606] (dK=-0.0198) | SUB=[2.276 2.268 2.257] (dK=+0.0191)
+  Phonon+PHPf (ab=5, 2LL)     L/xie= 0.1 L/xid=0.12: OPEN=[2.906 2.891 2.88 ] (dK=+0.0261) | SUB=[2.552 2.517 2.482] (dK=+0.0707)
+
+====================================================================================
+SECTION 5: LOTRIC ET AL. (2026) MAJORANA EDGE RECONSTRUCTION & CONTACT SYSTEMATICS
+====================================================================================
+Lotric Fig. S7b benchmark (L=15, W=8, l_Edge=3, l_inner=100 um): APf-2=0.5246, Pf=0.5341 [PASS]
+Banerjee geometry (L=150 um, W=3.5 um, l_Edge=5 um) cold-contact thermal bypass:
+  l_inner=  100.0 um: K_2T(Pf) = 2.3896, K_2T(APf) = 2.2752
+  l_inner=  300.0 um: K_2T(Pf) = 2.3885, K_2T(APf) = 2.3646
+  l_inner= 1000.0 um: K_2T(Pf) = 2.4478, K_2T(APf) = 2.4456
+  l_inner=100000.0 um: K_2T(Pf) = 2.4994, K_2T(APf) = 2.4994
+
+Exact Landauer-Buttiker finite-V_S floating-contact reflection (T0=12 mK):
+  r= 1.0%: K_sub=2.5274 (shift +0.0274), K(4)/4=2.5112, K(2)/2=2.4952, ic=-0.50 mK^2
+  r= 3.0%: K_sub=2.5834 (shift +0.0834), K(4)/4=2.5356, K(2)/2=2.4881, ic=-1.59 mK^2
+  r= 5.0%: K_sub=2.6412 (shift +0.1412), K(4)/4=2.5627, K(2)/2=2.4846, ic=-2.77 mK^2
+
+====================================================================================
+SECTION 6: INDEPENDENT CURVATURE TESTS — PAUL (2024) FIG. 3(b) & BANERJEE (2017) nu=2/3
+====================================================================================
+Paul et al. (2024) nu=5/2 (L=10 um, T0=9 mK, T_R up to 39.76 mK; obs ku_edge=0.26+-0.04, k_xy=2.50+-0.07):
+  PH-Pf CFT (alpha=4)       : l_eq(15mK)=201.1 um | ku_lo=0.324, ku_hi=0.086, top=0.057 | k_xy(0)=2.517 (shift +0.017) | ic=+68.9 mK^2
+  Generic CFT (alpha=2)     : l_eq(15mK)= 62.0 um | ku_lo=0.295, ku_hi=0.152, top=0.129 | k_xy(0)=2.456 (shift -0.044) | ic=+43.6 mK^2
+  T_m-independent (alpha=0) : l_eq(15mK)= 26.4 um | ku_lo=0.260, ku_hi=0.260, top=0.260 | k_xy(0)=2.500 (shift +0.000) | ic=+0.0 mK^2
+  Paul (2024) alpha=0 extraction: l_eq(9mK) = 26.4 (+8.4/-6.0) um [(1,1/2)], or 17.5 um [(3,1/2)]
+  Extrapolation to Paul nu=7/2 (L=30 um): predicted ku_edge = 0.095 k0 (obs ku - kbulk = 0.52-0.60 = -0.08+-0.045)
+Banerjee (2017) nu=2/3 control (Delta=2, T^-2): lo=0.375, hi=0.156, K_0(30mK)=0.104 (obs ~0.25 & linear!)
+
+====================================================================================
+SECTION 7: BATH-T0-CONTROLLED (EXACTLY LINEAR IN T_m^2) FITS & CROSS-DEVICE SYNTHESIS
+====================================================================================
+  Bath-T0 power-law alpha=1.0: l_eq(15mK)= 107.6 um | chi2_6=23.27 (p=3.00e-04), chi2_3=14.97 (p=5.60e-04) | pred=[2.696 2.642 2.604 2.585 2.569 2.551]
+  Bath-T0 power-law alpha=2.0: l_eq(15mK)= 106.5 um | chi2_6= 3.52 (p=6.21e-01), chi2_3= 0.34 (p=8.42e-01) | pred=[2.755 2.639 2.57  2.543 2.525 2.51 ]
+  Bath-T0 power-law alpha=3.0: l_eq(15mK)=  95.3 um | chi2_6= 9.61 (p=8.71e-02), chi2_3= 5.07 (p=7.92e-02) | pred=[2.787 2.615 2.534 2.512 2.503 2.5  ]
+  Bath-T0 power-law alpha=4.0: l_eq(15mK)=  79.3 um | chi2_6=24.19 (p=1.99e-04), chi2_3=18.66 (p=8.86e-05) | pred=[2.799 2.582 2.51  2.501 2.5   2.5  ]
+  Bath-T0 free power-law alpha=2.13: l_eq(15mK)= 105.5 um | chi2_6= 3.31 (p=0.507) | pred=[2.76  2.637 2.565 2.538 2.52  2.507]
+  Bath-T0 activated (Delta=31.2 mK, l_inf=12.75 um): chi2_6= 3.38 (p=0.496) | pred=[2.763 2.63  2.567 2.544 2.53  2.517]
+
+Dutta (2022b) cross-device check (L=160 um, l^Q(10mK)<=7 um): excess Delta K <= 5.92e-11 k0 (flat at 0.50!)
+
+====================================================================================
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 39.1 s.
+====================================================================================

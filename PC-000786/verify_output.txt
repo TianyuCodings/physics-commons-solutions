@@ -1,0 +1,163 @@
+==============================================================================
+SECTION 1: E. COLI CYTOPLASMIC PROTEOME DECOMPOSITION (eSOL x Gyorkei x Schmidt)
+==============================================================================
+All eSOL Cytoplasmic proteins (N=2276): High(>=70%)=38.0%, Mid(30-70%)=27.6%, Low(<30%)=34.4%, Mean Sol=52.1%
+
+Schmidt x eSOL Cytoplasmic matched (N=1478):
+  Glucose                  (cov=85.8%): >=70% Mass= 64.7% (Mol= 74.9%) | 30-70% Mass=24.9% | <30% Mass=10.3% (Mol= 7.9%) | Mean Sol CF= 72.6% (Mol= 78.3%) -> +GroE/KJE= 78.9% (+ 6.3%)
+  LB                       (cov=85.6%): >=70% Mass= 71.4% (Mol= 80.0%) | 30-70% Mass=18.5% | <30% Mass=10.2% (Mol= 6.4%) | Mean Sol CF= 76.5% (Mol= 81.4%) -> +GroE/KJE= 83.0% (+ 6.5%)
+  42°C glucose             (cov=86.7%): >=70% Mass= 66.6% (Mol= 75.6%) | 30-70% Mass=23.8% | <30% Mass= 9.6% (Mol= 7.4%) | Mean Sol CF= 74.0% (Mol= 78.7%) -> +GroE/KJE= 79.8% (+ 5.8%)
+  Osmotic-stress glucose   (cov=86.1%): >=70% Mass= 66.6% (Mol= 76.3%) | 30-70% Mass=23.3% | <30% Mass=10.1% (Mol= 7.4%) | Mean Sol CF= 74.0% (Mol= 79.4%) -> +GroE/KJE= 80.1% (+ 6.1%)
+  Stationary phase 1 day   (cov=87.5%): >=70% Mass= 68.0% (Mol= 74.8%) | 30-70% Mass=22.4% | <30% Mass= 9.6% (Mol= 6.9%) | Mean Sol CF= 75.1% (Mol= 78.9%) -> +GroE/KJE= 80.9% (+ 5.8%)
+  Stationary phase 3 days  (cov=87.5%): >=70% Mass= 68.7% (Mol= 75.8%) | 30-70% Mass=21.7% | <30% Mass= 9.6% (Mol= 6.9%) | Mean Sol CF= 75.4% (Mol= 79.2%) -> +GroE/KJE= 81.1% (+ 5.7%)
+
+  Bootstrap 95% CI continuous chaperone-free soluble mass:
+    Glucose: 72.6% [95% CI 66.0%, 78.9%], worst-case missing-data bounds (cov 85.8%): [62.3%, 76.5%]
+    LB     : 76.5% [95% CI 69.7%, 82.4%], worst-case missing-data bounds (cov 85.6%): [65.5%, 79.9%]
+  Cutoff sensitivity (>=hi / <lo) on Glucose & LB Mass (%):
+    >=60%/<40%: Glu High= 72.7% [62.5,81.3] Low=17.9% [11.0,28.2] | LB High= 80.3% Low=13.3%
+    >=70%/<30%: Glu High= 64.7% [53.1,74.4] Low=10.3% [6.8,15.2] | LB High= 71.4% Low=10.2%
+    >=80%/<20%: Glu High= 52.4% [39.7,64.3] Low= 7.7% [4.7,11.7] | LB High= 59.8% Low= 7.8%
+
+5-Regime E. coli Cytosolic Matrix (N=1346 matched across eSOL x Gyorkei 2022 x Schmidt 2016):
+  [Glucose]
+    R1  Intrinsic passive core (eSOL>=70% & Diffuse OE)   : Count= 28.0% | Mol= 52.0% | Mass= 45.8%
+    R2  Native soluble, OE edge (eSOL>=70% & Agg OE)      : Count= 17.8% | Mol= 23.0% | Mass= 18.8%
+    R3  Facultative/intermediate (30<=eSOL<70%)           : Count= 27.9% | Mol= 17.5% | Mass= 25.7%
+    R4a Active ATP-chaperone rescued (eSOL<30%, GroE/KJE+): Count= 25.5% | Mol=  6.4% | Mass=  9.2%
+    R4b Low-eSOL chaperone-refractory (complex/RNA)       : Count=  0.8% | Mol=  1.0% | Mass=  0.5%
+    R1+R2 Total high-intrinsic (N=1346)          : Count= 45.8% | Mol= 75.0% | Mass= 64.5% | R4a/R4 mass=94.7%
+  [LB]
+    R1  Intrinsic passive core (eSOL>=70% & Diffuse OE)   : Count= 28.0% | Mol= 53.3% | Mass= 48.6%
+    R2  Native soluble, OE edge (eSOL>=70% & Agg OE)      : Count= 17.8% | Mol= 27.2% | Mass= 22.7%
+    R3  Facultative/intermediate (30<=eSOL<70%)           : Count= 27.9% | Mol= 13.9% | Mass= 19.3%
+    R4a Active ATP-chaperone rescued (eSOL<30%, GroE/KJE+): Count= 25.5% | Mol=  5.1% | Mass=  9.0%
+    R4b Low-eSOL chaperone-refractory (complex/RNA)       : Count=  0.8% | Mol=  0.6% | Mass=  0.3%
+    R1+R2 Total high-intrinsic (N=1346)          : Count= 45.8% | Mol= 80.5% | Mass= 71.4% | R4a/R4 mass=96.4%
+  [42°C glucose]
+    R1  Intrinsic passive core (eSOL>=70% & Diffuse OE)   : Count= 28.0% | Mol= 50.6% | Mass= 44.5%
+    R2  Native soluble, OE edge (eSOL>=70% & Agg OE)      : Count= 17.8% | Mol= 25.0% | Mass= 21.6%
+    R3  Facultative/intermediate (30<=eSOL<70%)           : Count= 27.9% | Mol= 17.2% | Mass= 24.8%
+    R4a Active ATP-chaperone rescued (eSOL<30%, GroE/KJE+): Count= 25.5% | Mol=  5.9% | Mass=  8.5%
+    R4b Low-eSOL chaperone-refractory (complex/RNA)       : Count=  0.8% | Mol=  1.3% | Mass=  0.7%
+    R1+R2 Total high-intrinsic (N=1346)          : Count= 45.8% | Mol= 75.5% | Mass= 66.1% | R4a/R4 mass=92.9%
+  [Stationary phase 1 day]
+    R1  Intrinsic passive core (eSOL>=70% & Diffuse OE)   : Count= 28.0% | Mol= 51.2% | Mass= 45.9%
+    R2  Native soluble, OE edge (eSOL>=70% & Agg OE)      : Count= 17.8% | Mol= 23.4% | Mass= 21.1%
+    R3  Facultative/intermediate (30<=eSOL<70%)           : Count= 27.9% | Mol= 18.8% | Mass= 24.0%
+    R4a Active ATP-chaperone rescued (eSOL<30%, GroE/KJE+): Count= 25.5% | Mol=  5.6% | Mass=  8.5%
+    R4b Low-eSOL chaperone-refractory (complex/RNA)       : Count=  0.8% | Mol=  1.0% | Mass=  0.5%
+    R1+R2 Total high-intrinsic (N=1346)          : Count= 45.8% | Mol= 74.6% | Mass= 67.0% | R4a/R4 mass=94.3%
+
+Direct E. coli in vivo vs dilute chaperone-free eSOL supersaturation (Sol<80%, Yield>0):
+  Glucose (whole-cell V  ): c_vivo > c_sat^eSOL Count=294/1478 (19.9%), Mass=44.0% (strict Sol<30%: 9.8%), median sigma=0.27x
+  Glucose (aqueous 0.55*V): c_vivo > c_sat^eSOL Count=366/1478 (24.8%), Mass=45.5% (strict Sol<30%: 10.1%), median sigma=0.49x
+  LB      (whole-cell V  ): c_vivo > c_sat^eSOL Count=285/1478 (19.3%), Mass=36.6% (strict Sol<30%: 9.7%), median sigma=0.28x
+  LB      (aqueous 0.55*V): c_vivo > c_sat^eSOL Count=348/1478 (23.5%), Mass=37.9% (strict Sol<30%: 9.9%), median sigma=0.51x
+
+Chaperone client shares in monomeric cytosolic set (N=970, Glucose):
+  DnaK interactors (Calloni) : Count=26.5% | Mol=55.5% | Mass=57.6%
+  GroEL Class 2-3 (Kerner)   : Count= 9.6% | Mol= 3.8% | Mass= 5.1%
+  GroEL Class 3 obligate     : Count= 3.5% | Mol= 0.5% | Mass= 0.7%
+
+==============================================================================
+SECTION 2: HUMAN JURKAT SOLUBILITY BUDGET (Sridharan 2019 x PAXdb 5.0)
+==============================================================================
+Sridharan ATP SPP (N=6526): SDS/NP40<1.5=5766 (88.4%), SDS/NP40>=1.5=760 (11.6%), ATP-solubilized=188
+
+Jurkat abundance-weighted partition (N=2863, matched PAXdb ppm=68.3% of 10^6 ppm):
+  Intrinsically soluble (SDS/NP40<1.5)  : Count=86.55% | Mol=78.57% | Mass=79.22%
+  ATP-solubilized (1% FDR)              : Count= 4.23% | Mol= 3.80% | Mass= 6.35%
+  Insoluble & ATP-resistant (SDS>=1.5)  : Count= 9.22% | Mol=17.68% | Mass=14.71%
+  ATP-desolubilized (polymer-forming)   : Count= 0.24% | Mol= 0.29% | Mass= 0.37%
+  95% CIs (Mass): SDS/NP40<1.5 = [74.9%, 84.1%]; ATP-solubilized = [4.23%, 8.81%]
+  SDS/NP40 sensitivity (Mass): <1.25=71.2%, <1.50=79.6%, <2.00=86.4%
+  Continuous soluble mass: w/o ATP=82.55% -> 10 mM ATP=86.59% (gain +4.04%)
+  AMP-PNP non-hydrolytic decomposition (N=2759 overlap, 119 ATP-called):
+    AMP-PNP>=1.25x share of ATP-solubilized mass: 62.5% (Count=2.50%, Mol=2.09%, Mass=4.01% of total Jurkat)
+    Continuous soluble-mass gain (called): ATP=+1.98%, AMP-PNP=+1.11% (56.3% non-hydrolytic)
+    Continuous soluble-mass gain (all)   : ATP=+4.25%, AMP-PNP=+3.03% (71.3% non-hydrolytic)
+  Intact Jurkat 1h 90% ATP depletion (D2, N=2794): drop>20% Count=4.01% Mass=2.52% | drop>33% Count=1.18% Mass=2.00%
+  Human Integrated cross-check (N=5604): SDS/NP40<1.5 Mass=86.65%, ATP-solubilized Mass=3.74%
+
+Sridharan 2019 Fig. 6 Two-Scale ATP Hierarchy:
+  stabilized ATP binder            (N=297): median pEC50=3.54 (EC50= 0.291 mM, IQR=[0.108, 0.598] mM)
+  stabilized complex interaction   (N=127): median pEC50=3.05 (EC50= 0.888 mM, IQR=[0.172, 2.683] mM)
+  solubilized condensate           (N=138): median pEC50=1.78 (EC50=16.517 mM, IQR=[2.532, 34.083] mM)
+  --> Exact passive-hydrotropy / active-ATPase EC50 scale separation = 56.8-fold!
+
+==============================================================================
+SECTION 3: HUMAN 4-PERTURBATION ORTHOGONALITY MATRIX (ATP / DEPL / 42C / MG132)
+==============================================================================
+HEK293T 42C 6h Heat Shock (JBC 2025, matched N=3442): >2x Insol/Sol Count=6.60% Mass=1.42% | >1.5x Count=14.47% Mass=4.74%
+MG132 1h (HEK , N=2958): >2x Count=1.96% Mass=0.85% | >1.5x Count=4.56% Mass=4.70%
+MG132 1h (HELA, N=2865): >2x Count=0.91% Mass=0.30% | >1.5x Count=2.76% Mass=0.76%
+MG132 1h (U2OS, N=5185): >2x Count=1.68% Mass=0.21% | >1.5x Count=3.82% Mass=1.59%
+
+Pairwise Fisher Exact Orthogonality Matrix:
+  ATP_hydrotrope     vs ATP_depletion_90% : U=5882, ov= 28 (exp= 11.7), OR= 2.77, p=1.65e-05
+  ATP_hydrotrope     vs HeatShock_42C     : U=5814, ov=  6 (exp= 17.1), OR= 0.32, p=1.85e-03
+  ATP_hydrotrope     vs MG132_UPS_block   : U=5384, ov=  5 (exp=  8.1), OR= 0.60, p=3.58e-01
+  ATP_depletion_90%  vs HeatShock_42C     : U=5528, ov= 57 (exp= 32.8), OR= 1.99, p=2.45e-05
+  ATP_depletion_90%  vs MG132_UPS_block   : U=5145, ov= 20 (exp= 14.7), OR= 1.42, p=1.65e-01
+  HeatShock_42C      vs MG132_UPS_block   : U=7482, ov= 63 (exp= 41.9), OR= 1.64, p=7.75e-04
+
+Physicochemical signatures of each precipitating subset:
+  ATP_hydrotrope     (n= 188): med_pI=8.76 (bg 6.54, p=3.8e-29) | med_dis=0.286 (bg 0.100, p=1.3e-23) | med_len= 633aa (bg 478, p=9.4e-07)
+  ATP_depletion_90%  (n= 397): med_pI=6.67 (bg 6.58, p=2.6e-01) | med_dis=0.299 (bg 0.096, p=3.4e-44) | med_len= 754aa (bg 467, p=3.2e-35)
+  HeatShock_42C      (n= 980): med_pI=6.31 (bg 6.63, p=7.5e-07) | med_dis=0.092 (bg 0.107, p=4.2e-03) | med_len= 436aa (bg 511, p=3.6e-13)
+  MG132_UPS_block    (n= 532): med_pI=6.40 (bg 6.62, p=2.1e-01) | med_dis=0.110 (bg 0.111, p=1.2e-01) | med_len= 534aa (bg 509, p=7.6e-02)
+
+==============================================================================
+SECTION 4: C. ELEGANS METASTABILITY & AGING SURGE (Vecchi et al. PNAS 2020)
+==============================================================================
+Vecchi sd01: N(at/above limit)=1163/2259 (51.5%) (sum T=72.36%, sum S=66.55%, sum Pellet=5.98%, soluble share=91.97%)
+             N(undersaturated)=1096 (sum T=11.64%)
+             Supersaturation sigma=T/S: median=1.090, mean=1.160, mass ratio sum(T)/sum(S)=1.087
+             Abundance vs sigma anticorrelation: Decile 1 med_sigma=1.203 -> Decile 10 med_sigma=1.039 (Spearman rho=-0.352, p=3.67e-35)
+Vecchi Fig 2 Total (3078)          : d01=1.0000, d06=1.0071, d12=0.9996, d17=0.9923
+Vecchi Fig 2 Aggregate (965)       : d01=1.0000, d06=1.0506, d12=1.6776, d17=1.7234
+Vecchi Fig 2 Total in pellet (965) : d01=1.0000, d06=1.0250, d12=1.0188, d17=1.0217
+Day 6->12 aggregate surge concentration: Vecchi Table S1 32 proteins (3.3% count) = 46.4%, Top 50 = 64.8%, Top 100 = 78.7%
+
+==============================================================================
+SECTION 5: EXACT ANALYTICAL THEOREMS 1 & 2 (MACHINE-PRECISION ODE CHECK & HYSTERESIS)
+==============================================================================
+  T=20.0C: CU_th= 8.42uM (ODE= 8.42), C_free=36.58uM, M*=0.0878uM, B= 16993.1x, rel_err=1.58e-15
+  T=25.0C: CU_th= 8.91uM (ODE= 8.91), C_free=36.09uM, M*=0.1520uM, B=  9806.0x, rel_err=5.29e-15
+  T=28.0C: CU_th= 8.57uM (ODE= 8.57), C_free=36.43uM, M*=0.1869uM, B=  7979.8x, rel_err=1.37e-14
+  T=30.0C: CU_th= 8.08uM (ODE= 8.08), C_free=36.92uM, M*=0.2003uM, B=  7446.0x, rel_err=3.60e-14
+  Damaged-client Langmuir titration (20C): K_ox=0.40uM, occ_ox=98.9% vs healthy=0.56% (176-fold amplification)
+  Undamaged thermal chaperone-saturation temperature (rho_healthy=1): T_c0 = 39.01 C
+  Sequestration bistability (day-6 post-reproductive, c_sat=0.05uM, K_A=5uM, C_pin=21.43uM):
+    Analytical slope-reversal onset nu_crit=0.0200, exact saddle-node threshold nu_bistab=0.0622
+    nu=0.06, [ATP]=5.0mM : 1 fixed pt  -> [(42.03, 0.0, 'STABLE')]
+    nu=0.10, high ATP    : 3 fixed pts -> [(2.32, 89.1, 'STABLE'), (16.49, 22.9, 'UNSTABLE'), (42.19, 0.0, 'STABLE')]
+    nu=0.06, [ATP]=0.2mM : 3 fixed pts -> [(7.74, 63.7, 'STABLE'), (10.02, 53.0, 'UNSTABLE'), (38.22, 0.0, 'STABLE')]
+
+==============================================================================
+SECTION 6: THEOREM 2 EMPIRICAL TEST ON 22 E. COLI CONDITIONS & OUT-OF-SAMPLE 42C
+==============================================================================
+Zero-free-parameter Arrhenius unfolding boost (37C -> 42C, Ea=125 kJ/mol): 2.16x
+  DnaK vs J(eSOL<70%)   : C0= 5.88uM, slope= 66.4s, R^2=0.926 (p=6.94e-10) | 42C pred=12.08 vs obs=25.07uM (ratio=2.07x) | Stat1d=35.45uM
+  GroEL14 vs J(eSOL<30%): C0= 0.84uM, slope= 12.8s, R^2=0.777 (p=2.98e-06) | 42C pred= 1.21 vs obs= 2.60uM (ratio=2.16x) | Stat1d= 1.97uM
+  TF vs J(eSOL<70%)     : C0= 5.96uM, slope= 63.1s, R^2=0.849 (p=1.54e-07) | 42C pred=11.87 vs obs=10.88uM (ratio=0.92x) | Stat1d= 7.90uM
+
+==============================================================================
+SECTION 7: THEOREM 3 (HETEROGENEOUS 10-DECILE CASCADE) & THEOREM 4 (ATP BOUNDARY)
+==============================================================================
+Vecchi 2020 empirical deciles (scaled to Santra P_tot=1500 uM): Decile 1 P1=0.0236uM (0.18% mass) -> Decile 10 P10=7.4363uM (57.51% mass)
+Heterogeneous 10-decile cascade (exact Santra Table S1 rates, zero fitted params):
+  nu=0.00: Day 6 TotAgg=0.006% (Dec10=0.011%) -> Day 12 TotAgg=0.544% (Dec10=0.945%, 89.5x surge in Days 6-12!)
+  Day 24 : nu=0.00 TotAgg=7.56% (Dec9=0.444%) vs nu=0.05 TotAgg=8.59% (Dec9=0.685%, 1.54x domino boost!)
+
+Theorem 4 Two-Scale ATP Collapse Boundary (KM_ATP = 0.291 mM, IQR [0.108, 0.598] mM):
+  Young healthy (20C, rho_inf=0.191, P_ox=0)                : [ATP]_c^active = 0.069 mM (IQR [0.025, 0.141] mM)
+  Young + basal damage (day 0, f_ox=0.088)                  : [ATP]_c^active = 0.077 mM (IQR [0.029, 0.158] mM)
+  Heat-stressed (38C, rho_inf=0.648, f_ox=0.10)             : [ATP]_c^active = 0.748 mM (IQR [0.277, 1.537] mM)
+  Depleted spare capacity (rho_inf+f_ox=0.80, rho_inf=0.65) : [ATP]_c^active = 0.945 mM (IQR [0.350, 1.943] mM)
+  Near-collapse aging/stress (rho_inf=0.20, f_ox=0.70)      : [ATP]_c^active = 0.581 mM (IQR [0.215, 1.196] mM)
+
+==============================================================================
+ALL ASSERTIONS PASSED. Total deterministic runtime: 5.99 s
+==============================================================================

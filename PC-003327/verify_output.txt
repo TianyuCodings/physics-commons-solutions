@@ -1,0 +1,151 @@
+=== [1] BENCHMARK 1: ZBP96 Tables III & IV Prefactor Verification ===
+  La2CuO4 (comm)      : A_eff=12.64 T/muB | calc=137.9 vs pub=138.0 sK/eV^2 (-0.07%)
+  LSCO x=0.10         : A_eff=15.24 T/muB | calc= 94.8 vs pub= 95.2 sK/eV^2 (-0.41%)
+  LSCO x=0.14         : A_eff=15.38 T/muB | calc= 93.1 vs pub= 93.5 sK/eV^2 (-0.39%)
+  LSCO x=0.15         : A_eff=15.31 T/muB | calc= 94.0 vs pub= 94.2 sK/eV^2 (-0.24%)
+  YBCO6 (comm)        : A_eff=12.82 T/muB | calc=134.1 vs pub=135.0 sK/eV^2 (-0.70%)
+  YBCO6.63 (d=0.1pi)  : A_eff=12.74 T/muB | calc=135.7 vs pub=145.0 sK/eV^2 (-6.42%)
+  YBCO7 (d=0.1pi)     : A_eff=13.68 T/muB | calc=117.8 vs pub=126.0 sK/eV^2 (-6.55%)
+
+=== [2] BENCHMARK 2: Zero-Free-Parameter INS -> NMR (LSCO x=0.22, 26 K) ===
+  Peak slope chi_delta/(hbar*Gamma) = 15434.8 muB^2 eV^-2 f.u.^-1
+  BZ-avg local slope S0_loc         = 198.9 muB^2 eV^-2 f.u.^-1
+  Predicted 63Cu 1/(T1c T)          = 24.42 s^-1 K^-1 (exp: 15-30 s^-1 K^-1)
+  Predicted 139La 1/(T1c T) [A_La=0.13] = 0.00054 s^-1 K^-1 (exp mag ~0.001-0.002 s^-1 K^-1 at 26 K)
+  Predicted 139La 1/(T1c T) [A_La=0.15] = 0.00073 s^-1 K^-1 (exp mag ~0.001-0.002 s^-1 K^-1 at 26 K)
+  Predicted 139La 1/(T1c T) [A_La=0.17] = 0.00093 s^-1 K^-1 (exp mag ~0.001-0.002 s^-1 K^-1 at 26 K)
+
+=== [3] PILLAR 1: Hyperfine Form-Factor Leverage Matrix vs (delta, xi/a) ===
+  (gamma_63Cu / gamma_139La)^2 = 3.5204
+  delta  xi/a | <63Fc>Y663  <63Fc>Wu <63Fc>LSCO  <17Fc>Y | Rmin(cons) Rmax(cons)  Rmax(nom)
+   0.00   2.0 |      122.5     103.7      248.8     2.44 |       3589      12635      19164
+   0.00   5.0 |      156.9     133.0      316.5     0.57 |       4601      16198      24555
+   0.00  15.0 |      169.9     144.0      340.8     0.08 |       4983      17541      26575
+   0.04   2.0 |      118.6     100.4      241.6     2.56 |       3475      12233      18561
+   0.04   5.0 |      151.2     128.0      306.1     0.68 |       4429      15592      23652
+   0.04  15.0 |      163.4     138.4      329.2     0.19 |       4789      16861      25560
+   0.08   2.0 |      107.7      91.1      221.3     2.91 |       3152      11098      16857
+   0.08   5.0 |      134.8     114.0      276.6     1.00 |       3944      13883      21098
+   0.08  15.0 |      145.0     122.6      296.4     0.51 |       4244      14940      22694
+   0.12   2.0 |       91.7      77.4      191.0     3.46 |       2677       9424      14341
+   0.12   5.0 |      110.8      93.3      232.7     1.53 |       3229      11366      17334
+   0.12  15.0 |      118.1      99.5      247.6     1.01 |       3441      12114      18473
+   0.14   2.0 |       82.5      69.5      173.4     3.81 |       2406       8471      12904
+   0.14   5.0 |       97.1      81.6      207.4     1.85 |       2822       9935      15189
+   0.14  15.0 |      102.7      86.3      219.5     1.33 |       2985      10509      16071
+   0.16   2.0 |       73.0      61.5      155.1     4.20 |       2128       7491      11424
+   0.16   5.0 |       83.0      69.5      181.0     2.21 |       2405       8466      12982
+   0.16  15.0 |       86.9      72.8      190.3     1.68 |       2517       8862      13601
+  Reference conservative <63Fc> (Wu B=3.8, delta=0.14, xi=5a) = 81.56 T^2/muB^2 (A_eff=9.03 T/muB)
+  Reference nominal      <63Fc> (ZBP B=4.06, delta=0.00, xi=5a)= 156.94 T^2/muB^2 (A_eff=12.53 T/muB)
+
+=== [4] NUMERICAL VERIFICATION OF TWO-FIELD LEVERAGE THEOREM ===
+  Theorem bounds for (B_La=34.0 T, B_Cu=43.0 T, cons): [1764.5, 9935.4]
+    Fast delta (tau=1e-14 s)            : R_Cu/La =   9935.4
+    Peak delta (tau=1/w_La)             : R_Cu/La =   3000.3
+    Slow delta (tau=1e-6 s)             : R_Cu/La =   1764.5
+    Log-uniform (10^-14 to 10^-6 s)     : R_Cu/La =   4188.2
+    Vinograd glassy log-normal (4 K)    : R_Cu/La =   3805.3
+    Bimodal fast+slow glass             : R_Cu/La =   2066.1
+
+=== [5] PILLAR 2A: Vinograd 2022 (2207.04405) Unit-Convention Audit ===
+  Reproduction (gamma_Hz in gamma^2, w_L=2*pi*f):
+    LSCO p=0.148, 34 T, 7.5 K: calc=9.35 s^-1 vs Fig.1b ~9.5 s^-1
+    LSCO p=0.148, 19 T, 4.0 K: calc=0.769 s^-1 vs Fig.12a ~0.80 s^-1
+    LSCO p=0.148, 3.7 T, 1.7 K: calc=0.0191 s^-1 vs Fig.12b 0.018 s^-1
+  Exact Slichter SI conversion: h_SI = [sqrt(2)/(2*pi)] * h_Vin = 0.2251 * h_Vin (1/4.443)
+    LSCO p=0.122 (28 T)   : h_Vin=57.0 mT -> h_SI=12.83 mT -> m_ab=0.0855 [0.0755, 0.0987] muB
+    LSCO p=0.148 (34 T)   : h_Vin=35.5 mT -> h_SI= 7.99 mT -> m_ab=0.0533 [0.0470, 0.0615] muB
+    LSCO p=0.155 (28 T)   : h_Vin= 7.3 mT -> h_SI= 1.64 mT -> m_ab=0.0110 [0.0097, 0.0126] muB
+    LSCO p=0.171 (44.7 T) : h_Vin= 5.2 mT -> h_SI= 1.17 mT -> m_ab=0.0078 [0.0069, 0.0090] muB
+
+=== [6] PILLAR 2B: Full Distribution-Independent Exclusion Ratios ===
+  Target: Bi2201 p=0.162 (43T, 2K, tot)       (1/T1 =  9.6 s^-1)
+    vs LSCO p=0.122 (28T, 17K)   : min(A=0.17)>= 6482.0x | min(A=0.25)>=2997.3x | fast_cons= 53817.0x | fast_nom= 133008.7x
+    vs LSCO p=0.148 (34T, 7K)    : min(A=0.17)>= 1746.1x | min(A=0.25)>= 807.4x | fast_cons=  9832.0x | fast_nom=  24299.7x
+    vs LSCO p=0.155 (28T, 2.6K)  : min(A=0.17)>=   77.3x | min(A=0.25)>=  35.7x | fast_cons=   641.7x | fast_nom=   1585.9x
+    vs LSCO p=0.171 (44.7T,1.5K) : min(A=0.17)>=   14.9x | min(A=0.25)>=   6.9x | fast_cons=    48.6x | fast_nom=    120.2x
+    vs Eu-LSCO p=0.21 (29T, 6K)  : min(A=0.17)>= 1337.2x | min(A=0.25)>= 618.3x | fast_cons= 10349.4x | fast_nom=  25578.6x
+    vs Eu-LSCO p=0.24 (29T,1.8K) : min(A=0.17)>=   49.5x | min(A=0.25)>=  22.9x | fast_cons=   382.9x | fast_nom=    946.4x
+  Target: Bi2201 p=0.162 (43T, 2K, mag 50%)   (1/T1 =  4.8 s^-1)
+    vs LSCO p=0.122 (28T, 17K)   : min(A=0.17)>=12964.0x | min(A=0.25)>=5994.6x | fast_cons=107634.0x | fast_nom= 266017.5x
+    vs LSCO p=0.148 (34T, 7K)    : min(A=0.17)>= 3492.2x | min(A=0.25)>=1614.8x | fast_cons= 19663.9x | fast_nom=  48599.3x
+    vs LSCO p=0.155 (28T, 2.6K)  : min(A=0.17)>=  154.6x | min(A=0.25)>=  71.5x | fast_cons=  1283.3x | fast_nom=   3171.7x
+    vs LSCO p=0.171 (44.7T,1.5K) : min(A=0.17)>=   29.9x | min(A=0.25)>=  13.8x | fast_cons=    97.3x | fast_nom=    240.4x
+    vs Eu-LSCO p=0.21 (29T, 6K)  : min(A=0.17)>= 2674.3x | min(A=0.25)>=1236.6x | fast_cons= 20698.8x | fast_nom=  51157.2x
+    vs Eu-LSCO p=0.24 (29T,1.8K) : min(A=0.17)>=   99.0x | min(A=0.25)>=  45.8x | fast_cons=   765.9x | fast_nom=   1892.8x
+  Target: Bi2201 p=0.184 (28.5T, 2K, CDW-0)   (1/T1 = 12.0 s^-1)
+    vs LSCO p=0.122 (28T, 17K)   : min(A=0.17)>=11804.5x | min(A=0.25)>=5458.4x | fast_cons= 43053.6x | fast_nom= 106407.0x
+    vs LSCO p=0.148 (34T, 7K)    : min(A=0.17)>= 3179.9x | min(A=0.25)>=1470.4x | fast_cons=  7865.6x | fast_nom=  19439.7x
+    vs LSCO p=0.155 (28T, 2.6K)  : min(A=0.17)>=  140.7x | min(A=0.25)>=  65.1x | fast_cons=   513.3x | fast_nom=   1268.7x
+    vs LSCO p=0.171 (44.7T,1.5K) : min(A=0.17)>=   27.2x | min(A=0.25)>=  12.6x | fast_cons=    38.9x | fast_nom=     96.2x
+    vs Eu-LSCO p=0.21 (29T, 6K)  : min(A=0.17)>= 2435.1x | min(A=0.25)>=1126.0x | fast_cons=  8279.5x | fast_nom=  20462.9x
+    vs Eu-LSCO p=0.24 (29T,1.8K) : min(A=0.17)>=   90.1x | min(A=0.25)>=  41.7x | fast_cons=   306.3x | fast_nom=    757.1x
+  Target: Bi2201 p=0.198 (28.5T, 2K, CDW-0)   (1/T1 = 19.0 s^-1)
+    vs LSCO p=0.122 (28T, 17K)   : min(A=0.17)>= 7455.5x | min(A=0.25)>=3447.4x | fast_cons= 27191.8x | fast_nom=  67204.4x
+    vs LSCO p=0.148 (34T, 7K)    : min(A=0.17)>= 2008.3x | min(A=0.25)>= 928.7x | fast_cons=  4967.7x | fast_nom=  12277.7x
+    vs LSCO p=0.155 (28T, 2.6K)  : min(A=0.17)>=   88.9x | min(A=0.25)>=  41.1x | fast_cons=   324.2x | fast_nom=    801.3x
+    vs LSCO p=0.171 (44.7T,1.5K) : min(A=0.17)>=   17.2x | min(A=0.25)>=   7.9x | fast_cons=    24.6x | fast_nom=     60.7x
+    vs Eu-LSCO p=0.21 (29T, 6K)  : min(A=0.17)>= 1538.0x | min(A=0.25)>= 711.2x | fast_cons=  5229.2x | fast_nom=  12923.9x
+    vs Eu-LSCO p=0.24 (29T,1.8K) : min(A=0.17)>=   56.9x | min(A=0.25)>=  26.3x | fast_cons=   193.5x | fast_nom=    478.2x
+  Target: Bi2201 p=0.198 (28.5T, 2K, mag50%)  (1/T1 =  9.5 s^-1)
+    vs LSCO p=0.122 (28T, 17K)   : min(A=0.17)>=14910.9x | min(A=0.25)>=6894.8x | fast_cons= 54383.5x | fast_nom= 134408.8x
+    vs LSCO p=0.148 (34T, 7K)    : min(A=0.17)>= 4016.7x | min(A=0.25)>=1857.3x | fast_cons=  9935.4x | fast_nom=  24555.5x
+    vs LSCO p=0.155 (28T, 2.6K)  : min(A=0.17)>=  177.8x | min(A=0.25)>=  82.2x | fast_cons=   648.4x | fast_nom=   1602.6x
+    vs LSCO p=0.171 (44.7T,1.5K) : min(A=0.17)>=   34.3x | min(A=0.25)>=  15.9x | fast_cons=    49.2x | fast_nom=    121.5x
+    vs Eu-LSCO p=0.21 (29T, 6K)  : min(A=0.17)>= 3076.0x | min(A=0.25)>=1422.3x | fast_cons= 10458.4x | fast_nom=  25847.9x
+    vs Eu-LSCO p=0.24 (29T,1.8K) : min(A=0.17)>=  113.8x | min(A=0.25)>=  52.6x | fast_cons=   387.0x | fast_nom=    956.4x
+  Target: YBCO p=0.108 (30T, 1.5K, tot)       (1/T1 =  9.0 s^-1)
+    vs LSCO p=0.122 (28T, 17K)   : min(A=0.17)>=14204.7x | min(A=0.25)>=6568.3x | fast_cons= 57404.8x | fast_nom= 141876.0x
+    vs LSCO p=0.148 (34T, 7K)    : min(A=0.17)>= 3826.4x | min(A=0.25)>=1769.3x | fast_cons= 10487.4x | fast_nom=  25919.7x
+    vs LSCO p=0.155 (28T, 2.6K)  : min(A=0.17)>=  169.4x | min(A=0.25)>=  78.3x | fast_cons=   684.4x | fast_nom=   1691.6x
+    vs LSCO p=0.171 (44.7T,1.5K) : min(A=0.17)>=   32.7x | min(A=0.25)>=  15.1x | fast_cons=    51.9x | fast_nom=    128.2x
+    vs Eu-LSCO p=0.21 (29T, 6K)  : min(A=0.17)>= 2930.3x | min(A=0.25)>=1355.0x | fast_cons= 11039.4x | fast_nom=  27283.8x
+    vs Eu-LSCO p=0.24 (29T,1.8K) : min(A=0.17)>=  108.4x | min(A=0.25)>=  50.1x | fast_cons=   408.5x | fast_nom=   1009.5x
+
+=== [7] PILLAR 2C: Closed (m_ab, tau_c) Exclusion Bounds & Vector Geometry ===
+  Bi2201 p=0.162 (43 T, 2 K, tot):
+    tau_pk=0.328 ns | m_ab(tau_pk) <= 0.38 m_muB (cons) / 0.27 m_muB (nom)
+    m_ab(1 ps) <= 4.84 m_muB | m_ab(10 ns) <= 1.48 m_muB (cons)
+    Static 1st-order m_z <= 1.24 m_muB | Static 2nd-order m_ab (m_z=0) <= 159.1 m_muB (cons) / 114.7 m_muB (nom)
+  Bi2201 p=0.162 (43 T, 2 K, mag):
+    tau_pk=0.328 ns | m_ab(tau_pk) <= 0.27 m_muB (cons) / 0.19 m_muB (nom)
+    m_ab(1 ps) <= 3.42 m_muB | m_ab(10 ns) <= 1.04 m_muB (cons)
+    Static 1st-order m_z <= 1.24 m_muB | Static 2nd-order m_ab (m_z=0) <= 159.1 m_muB (cons) / 114.7 m_muB (nom)
+  Bi2201 p=0.162 (30 T, 4.2 K, tot):
+    tau_pk=0.470 ns | m_ab(tau_pk) <= 0.46 m_muB (cons) / 0.33 m_muB (nom)
+    m_ab(1 ps) <= 7.02 m_muB | m_ab(10 ns) <= 1.49 m_muB (cons)
+    Static 1st-order m_z <= 0.82 m_muB | Static 2nd-order m_ab (m_z=0) <= 108.5 m_muB (cons) / 78.2 m_muB (nom)
+  YBCO p=0.108 (30 T, 1.5 K, tot):
+    tau_pk=0.470 ns | m_ab(tau_pk) <= 0.31 m_muB (cons) / 0.22 m_muB (nom)
+    m_ab(1 ps) <= 4.68 m_muB | m_ab(10 ns) <= 1.00 m_muB (cons)
+    Static 1st-order m_z <= 2.00 m_muB | Static 2nd-order m_ab (m_z=0) <= 212.5 m_muB (cons) / 153.2 m_muB (nom)
+  Curro Redfield 99% wipeout (t_r=15 us, R=0.5): 1/T2R >= 153506 s^-1 -> 1/T1 >= 43859 s^-1 -> m_ab(tau_pk, 45T) >= 26.1 m_muB (cons)
+  Bi2201 measured 1/T2(45T, 4.2K)=4500 s^-1 -> m_ab(tau_pk, 45T) <= 4.5 m_muB (cons)
+  Hg1201-UD55 (p=0.064, sigma_el < 0.4 mbarn, tau_c > 1.10 ps):
+    Commensurate m_AF <= 83.0-135.5 m_muB | IC 2-domain m_AF <= 191.6 m_muB
+
+=== [8] PILLAR 3: Harmonized Low-Energy AF Spectral Slope S0 [muB^2 eV^-2 f.u.^-1] ===
+  System & Conditions                    |   Nuc |  1/T1T |      S0_lo      S0_hi
+  LSCO p=0.122 (28T, 17K, CDW+)          | 139La |  2.700 |   576665.6   986132.3
+  LSCO p=0.148 (34T, 6K, CDW?)           | 139La |  1.250 |   266974.8   456542.7
+  LSCO p=0.155 (28T, 2.6K, CDW?)         | 139La |  0.240 |    51259.2    87656.2
+  LSCO p=0.171 (44.7T, 1.5K, CDW?)       | 139La |  0.031 |     6621.0    11322.3
+  Eu-LSCO p=0.21 (29T, 6K, CDW+)         | 139La |  1.670 |   356678.3   609941.1
+  LSCO p=0.210 (>p*, 45T, 1.5K)          | 139La |  0.005 |     1067.9     1826.2
+  LSCO p=0.250 (>p*, 26T, 1.34K exc)     | 139La |  0.008 |     1708.6     2921.9
+  YBCO p=0.108 (30T, 1.5K, tot)          |  63Cu |  4.500 |       50.3       96.7
+  Bi2201 p=0.162 (43T, 2K, mag 50%)      |  63Cu |  2.400 |       26.8       51.6
+  Bi2201 p=0.162 (43T, 2K, 100% tot)     |  63Cu |  4.800 |       53.6      103.2
+  Bi2201 p=0.184 (28.5T, 2K, CDW-0)      |  63Cu |  6.000 |       67.0      129.0
+  Bi2201 p=0.198 (28.5T, 2K, mag 50%)    |  63Cu |  4.750 |       53.1      102.1
+  LSCO p=0.22 (B=0 INS, 26K, Zhu 2023)   |   INS |    --- |      198.9      198.9
+
+  Conservative S0 separation (La-214 lower bound / Cu upper bound):
+    LSCO p=0.148 vs Bi2201 p=0.162 (total): >= 2587x
+    LSCO p=0.171 vs Bi2201 p=0.184 (CDW-0): >= 51.3x
+
+  Korringa baseline for Bi2201 p=0.162 (K_s(0)=0.15%): (1/T1T)_Korr = 0.60 s^-1 K^-1
+  Effective Korringa ratio K(alpha) = 4.00 (mag 50%) / 8.00 (100% tot)
+
+ALL CHECKS PASSED SUCCESSFULLY.

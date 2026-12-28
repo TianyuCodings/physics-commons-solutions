@@ -1,0 +1,158 @@
+==============================================================================
+SECTION 0: VECTOR PDF AXIS-TICK CALIBRATION PRECISION
+==============================================================================
+  Tam Fig.7 y-axis (I)        : max_pt_err=0.0000 pt, rel_err=1.56e-16
+  Tam Fig.7 x-axis (E)        : max_pt_err=0.0003 pt, rel_err=3.47e-06
+  Tam Fig.6 row0 y (I)        : max_pt_err=0.0009 pt, rel_err=1.60e-05
+  Tam Fig.6 row1 y (xi)       : max_pt_err=0.0016 pt, rel_err=3.04e-05
+  Tam Fig.6 row2 y (delta)    : max_pt_err=0.0003 pt, rel_err=6.58e-06
+  vonArx Fig.4 x (doping)     : max_pt_err=0.0013 pt, rel_err=1.01e-05
+  vonArx Fig.4b y (xi)        : max_pt_err=0.0000 pt, rel_err=3.95e-16
+  Lin Fig.2i x (H)            : max_pt_err=0.0000 pt, rel_err=1.09e-06
+  Lin Fig.2i y (I)            : max_pt_err=0.0000 pt, rel_err=0.00e+00
+  Miao Fig.S2 x (K)           : max_pt_err=0.0433 pt, rel_err=2.55e-04
+  Miao Fig.S2 y (I)           : max_pt_err=0.0370 pt, rel_err=2.18e-04
+  Miao Fig.2c y (I)           : max_pt_err=0.0400 pt, rel_err=1.71e-04
+PASS: All 12 calibrated vector axes have relative linearity error <= 2.55e-04.
+PASS: Local arXiv PDF cross-check verified (cdf_energies2.pdf ticks match verbatim).
+
+==============================================================================
+SECTION 1: AUDIT & KERNEL-SENSITIVITY ANALYSIS OF TAM ET AL. (2026) FIG. 7
+==============================================================================
+  x=0.110 (Tc=24.2K, T_plot=31.0K): G_plot=12.488 meV, max|unconv-plot|=0.00196, QE obs/pred=5.25x (+2.31sig), chi2=5.347
+  x=0.125 (Tc=31.0K, T_plot=34.0K): G_plot=9.200 meV, max|unconv-plot|=0.00047, QE obs/pred=3.41x (+2.41sig), chi2=5.808
+  x=0.160 (Tc=38.4K, T_plot=39.0K): G_plot=12.257 meV, max|unconv-plot|=0.00042, QE obs/pred=4.36x (+1.27sig), chi2=1.608
+  --> Tam plotted curves: mean Gamma=11.315 meV (paper reports 11.3 meV); m0/m1=0.56, f_stat=76.2%, rM=4.34x; combined chi2=12.76 (dof=3, p=0.0052, combined QE excess +3.46 sigma)
+
+  Resolution-kernel & Eq.(1) 5-peak projection sensitivity (true T = T_c):
+  Direct conv, Gauss 27.0 meV (eta=0)     | G2= 7.28 (7.5,6.0,8.3) | m0/m1=0.77 | chi2_3= 8.23 (p=0.0415) | f_stat=67.2% | rM=3.06x
+  Direct conv, Gauss 25.5 meV (eta=0)     | G2= 7.63 (7.9,6.3,8.7) | m0/m1=0.75 | chi2_3= 8.38 (p=0.0388) | f_stat=68.0% | rM=3.14x
+  Direct conv, pV 27.0 meV (eta=0.504)    | G2= 6.02 (6.3,4.7,7.1) | m0/m1=0.86 | chi2_3= 6.74 (p=0.0808) | f_stat=63.6% | rM=2.76x
+  Direct conv, Lorentz 27.0 meV (eta=1)   | G2= 4.15 (4.4,2.9,5.1) | m0/m1=1.02 | chi2_3= 4.33 (p=0.2276) | f_stat=56.7% | rM=2.32x
+  5-peak proj, Gauss 27.0 meV (eta=0)     | G2= 9.63 (10.6,7.8,10.5) | m0/m1=0.31 | chi2_3=11.71 (p=0.0085) | f_stat=87.0% | rM=8.75x
+  5-peak proj, pV 27.0 meV (eta=0.504)    | G2= 7.66 (8.7,5.8,8.5) | m0/m1=0.53 | chi2_3= 5.12 (p=0.1631) | f_stat=77.7% | rM=4.90x
+  5-peak proj, Lorentz 27.0 meV (eta=1)   | G2= 3.67 (5.0,2.5,3.5) | m0/m1=1.47 | chi2_3= 0.38 (p=0.9453) | f_stat=41.0% | rM=1.89x
+
+  Static-limit resolution ratio R(0)/R(14.5): Gauss(27meV)=2.2247, pV(0.504,27meV)=2.1952
+  Observed O-K peak-height ratios I_QE/I_LA: x=0.11:2.269, x=0.125:2.383, x=0.16:2.391
+  Unit-height integrated area ratio pV(eta=0.504)/Gauss = 1.2397x (x=0.11,0.19 FWHM-adjusted: 1.3127x)
+
+==============================================================================
+SECTION 2: CU-L3 RAW WINDOW RATIO R_Cu(x) & TAM x=0.190, 0.215 BOUNDS
+==============================================================================
+  Model R_Cu = I([-18,18]) / I([18,54]) across resolution kernels (T = 33.5 K):
+    Gauss 37meV                 : STATIC= 5.95 | G=2:2.225 | G=11.3:0.777 | G=26:0.459
+    pV(0.5) 37meV               : STATIC= 4.51 | G=2:2.007 | G=11.3:0.787 | G=26:0.499
+    pV(0.578) 32.9meV [x=0.19]  : STATIC= 5.22 | G=2:2.144 | G=11.3:0.791 | G=26:0.491
+    pV(0.389) 44.1meV [x=0.11]  : STATIC= 3.53 | G=2:1.791 | G=11.3:0.781 | G=26:0.516
+    Lorentz 37meV               : STATIC= 3.29 | G=2:1.757 | G=11.3:0.799 | G=26:0.551
+
+  Observed Tam Cu-L3 broad 4a ratios (height & H-integrated area):
+    x=0.110 (Tc=24.2K): R_height=0.90+/-0.18 (f_stat=21.5%) | R_area=1.27+/-0.30 (f_stat= 49.9%) [dyn(11.3)=0.74]
+    x=0.125 (Tc=31.0K): R_height=1.29+/-0.22 (f_stat=48.5%) | R_area=2.54+/-0.51 (f_stat= 83.9%) [dyn(11.3)=0.77]
+    x=0.160 (Tc=38.4K): R_height=2.17+/-0.64 (f_stat=76.3%) | R_area=4.86+/-1.58 (f_stat=100.0%) [dyn(11.3)=0.81]
+
+  Exact WLS refits of Tam O-K raw H-scans at x=0.190 and x=0.215 (Birge-scaled UL95):
+    O-K x=0.190 H0=0.216 QE : broad=+0.2025+/-0.0281 (Birge +/-0.0411, UL95_B=0.2701, chi2r=2.14)
+    O-K x=0.190 H0=0.216 LA : broad=+0.0070+/-0.0075 (Birge +/-0.0115, UL95_B=0.0277, chi2r=2.37)
+    O-K x=0.190 H0=0.216 B1g: broad=+0.0489+/-0.0141 (Birge +/-0.0180, UL95_B=0.0785, chi2r=1.62)
+      --> O-K I_QE/I_LA (H0=0.216): > 7.31 (95% Birge LB; vs 2.27-2.39 at x<=0.16)
+    O-K x=0.190 H0=0.235 QE : broad=+0.2562+/-0.0393 (Birge +/-0.0657, UL95_B=0.3643, chi2r=2.80)
+    O-K x=0.190 H0=0.235 LA : broad=+0.0151+/-0.0102 (Birge +/-0.0153, UL95_B=0.0416, chi2r=2.27)
+    O-K x=0.190 H0=0.235 B1g: broad=+0.0492+/-0.0181 (Birge +/-0.0253, UL95_B=0.0912, chi2r=1.96)
+      --> O-K I_QE/I_LA (H0=0.235): > 6.16 (95% Birge LB; vs 2.27-2.39 at x<=0.16)
+    O-K x=0.190 narrow(sig=0.013): -0.1029+/-0.0449 (Birge +/-0.0726) => UL95=0.0437 (0.80% of 1/8) | Birge UL95=0.0902 (1.66% of 1/8)
+    O-K x=0.215 narrow(sig=0.013): -0.0132+/-0.0295 (Birge +/-0.0528) => UL95=0.0499 (0.92% of 1/8) | Birge UL95=0.0951 (1.75% of 1/8)
+    O-K x=0.215 broad(sig=0.040):  -0.0032+/-0.0402 (Birge +/-0.0721) => UL95=0.0767 (1.41% of 1/8 narrow, 4.9% of 1/8 broad) | Birge UL95=0.1392
+
+  Exact OLS refits of Tam Cu-L3 raw H-scans on H in [0.10, 0.38]:
+    Cu-L3 [-18,18] x=0.190 (N=30): broad quadBG=0.3689+/-0.0873 (4.2sig), cubicBG=0.3438+/-0.0623 (5.5sig; Tam Fig.6: 0.3575+/-0.0370)
+    Cu-L3 [-18,18] x=0.190 narrow(0.012): -0.1815+/-0.0865 => UL95=0.0886 (4.60% of 1/8)
+    Cu-L3 [18,54] x=0.190 (Tam linear BG       , sig=0.025): 4a=-0.0103+/-0.0228, UL95=0.0384 => R_Cu(95%LB)> 7.72 => Gamma_eff < 0.05 meV (pV37) / 0.05 meV (pV32.9), tau > 13.16 ps
+    Cu-L3 [18,54] x=0.190 (Tam linear BG       , sig=0.044): 4a=-0.0351+/-0.0206, UL95=0.0236 => R_Cu(95%LB)>12.56 => Gamma_eff < 0.05 meV (pV37) / 0.05 meV (pV32.9), tau > 13.16 ps
+    Cu-L3 [18,54] x=0.190 (Conservative quad BG, sig=0.025): 4a=+0.0816+/-0.0180, UL95=0.1112 => R_Cu(95%LB)> 2.67 => Gamma_eff < 1.03 meV (pV37) / 1.27 meV (pV32.9), tau > 0.64 ps
+    Cu-L3 [18,54] x=0.190 (Conservative quad BG, sig=0.044): 4a=+0.1096+/-0.0249, UL95=0.1506 => R_Cu(95%LB)> 1.97 => Gamma_eff < 2.08 meV (pV37) / 2.35 meV (pV32.9), tau > 0.32 ps
+    Cu-L3 [-18,18] x=0.215 narrow(0.012): +0.0037+/-0.0284 => UL95=0.0581 (3.01% of 1/8)
+    Cu-L3 [-18,18] x=0.215 broad(0.040)@0.24: +0.0667+/-0.0307 => UL95=0.1175
+
+==============================================================================
+SECTION 3: HUANG ET AL. (2026) [arXiv:2602.11011] -> TAM WINDOW PREDICTIONS
+==============================================================================
+  x=0.120 T=24.0K (m=14.67, G= 8.32): O-K S(0)/S(14.5)=0.550 | Cu R_Cu(G37)=1.088, R_Cu(pV37)=1.079
+  x=0.120 T=28.0K (m=14.40, G= 9.31): O-K S(0)/S(14.5)=0.572 | Cu R_Cu(G37)=1.092, R_Cu(pV37)=1.082
+  x=0.145 T=24.0K (m=12.11, G=11.99): O-K S(0)/S(14.5)=0.612 | Cu R_Cu(G37)=1.105, R_Cu(pV37)=1.092
+  x=0.145 T=38.0K (m=12.04, G=13.00): O-K S(0)/S(14.5)=0.668 | Cu R_Cu(G37)=1.161, R_Cu(pV37)=1.142
+  x=0.166 T=24.0K (m= 8.42, G=25.33): O-K S(0)/S(14.5)=0.543 | Cu R_Cu(G37)=0.725, R_Cu(pV37)=0.745
+  x=0.166 T=31.0K (m= 9.03, G=29.45): O-K S(0)/S(14.5)=0.539 | Cu R_Cu(G37)=0.654, R_Cu(pV37)=0.680
+  x=0.166 T=50.0K (m=10.41, G=29.01): O-K S(0)/S(14.5)=0.605 | Cu R_Cu(G37)=0.729, R_Cu(pV37)=0.749
+  x=0.182 T=24.0K (m= 6.16, G=25.96): O-K S(0)/S(14.5)=0.549 | Cu R_Cu(G37)=0.732, R_Cu(pV37)=0.752
+  --> Huang x=0.182 mode at T=33.5K: O-K S(0)/S(14.5)=0.586 (vs Tam x=0.19 > 6.16-7.31); Cu R_Cu=0.792 (vs Tam x=0.19 > 1.97-12.57)
+
+==============================================================================
+SECTION 4: AUDIT OF MIAO (2021) & LIN (2020) LSCO21 vs TAM (2026) x=0.215
+==============================================================================
+  4a. Lin et al. (2020) Cu-L3 [-20, +20] meV (Diamond I21, DeltaE=55 meV):
+    LSCO12 (T=Tc) | Gauss: A=10.38+/-0.61, xi_HWHM=35.1 A | Lorentz: A=12.75+/-0.79, xi_HWHM=41.8 A
+    LSCO17 (T=Tc) | Gauss: A= 4.08+/-0.34, xi_HWHM=22.9 A | Lorentz: A= 5.10+/-0.41, xi_HWHM=23.2 A
+    LSCO21 (T=Tc) | Gauss: A= 6.02+/-0.47, xi_HWHM=30.8 A | Lorentz: A= 7.40+/-0.58, xi_HWHM=35.5 A
+    LSCO12 (Tc-100K, N=19): dA= 9.84+/-0.84, HWHM=0.0134+/-0.0011, xi_HWHM=44.8+/-3.8 A, dA*HWHM^2=17.59e-4
+    LSCO17 (Tc-100K, N=18): dA= 2.46+/-0.58, HWHM=0.0163+/-0.0042, xi_HWHM=36.7+/-9.4 A, dA*HWHM^2=6.53e-4
+    LSCO21 (Tc-100K, N=10): dA= 4.98+/-0.75, HWHM=0.0130+/-0.0023, xi_HWHM=46.0+/-8.1 A, dA*HWHM^2=8.45e-4
+  --> Lin LSCO21/LSCO12 (Tc-100K narrow peak) = 50.6% +/- 8.8% vs Tam x=0.215/0.125 Cu-L3 UL95 < 3.01% (discrepancy > 16.8x on SAME Diamond I21 beamline!)
+
+  4b. Exact energy-window capture ratio Lin(55meV,+-20) / Tam(37meV,+-18):
+    Static delta(w)               : Lin=0.5042, Tam=0.6196, Lin/Tam = 0.814x
+    Relax Gamma=11.3 meV (30K)    : Lin=0.2101, Tam=0.2100, Lin/Tam = 1.000x
+    Relax Gamma=26.0 meV (30K)    : Lin=0.1357, Tam=0.1205, Lin/Tam = 1.126x
+    Huang x=0.182 (m=6.16,G=26)   : Lin=0.2958, Tam=0.2963, Lin/Tam = 0.998x
+
+  4c. Miao et al. (2021) [arXiv:2001.10294] LSCO_S2 & Figure 2 vector audit:
+    Exact Lorentzian-squared factor Gamma/HWHM = 1/sqrt(sqrt(2)-1) = 1.55377
+    LSCO_S2 LSCO12 (1-pk Lor2): I0=19.81, Gamma=0.0317, HWHM=0.0204 => xi_HWHM=29.6 A, xi_Gamma=19.1 A, I0*HWHM^2=82.63e-4
+    LSCO_S2 LSCO12 (2-pk Lor2): I0_each=10.98, dk=0.0077, HWHM=0.0166 => xi_HWHM=36.5 A, 2*I0*HWHM^2=60.37e-4
+    LSCO_S2 LSCO17 (1-pk Lor2): I0=17.86, Gamma=0.0322, HWHM=0.0207 => xi_HWHM=29.2 A, xi_Gamma=18.8 A, I0*HWHM^2=76.50e-4
+    LSCO_S2 LSCO21 (1-pk Lor2): I0=14.85, Gamma=0.0250, HWHM=0.0161 => xi_HWHM=37.6 A, xi_Gamma=24.2 A, I0*HWHM^2=38.41e-4
+    --> LSCO_S2 I^int ratio (LSCO12:LSCO17:LSCO21): 1-pk=2.15:1.99:1.00 | 2-pk LSCO12=1.57:1.99:1.00 (NOT 8:7:1)
+    Miao Fig2a_K (LSCO21, 16K, L=12.5): I0=9.22, Q0=0.2296, HWHM=0.0125 => xi_HWHM=48.5 A (vs Fig.3g ~78 A)
+    Miao Fig2b_H (LSCO21, 16K, L=12.5): I0=6.66, Q0=0.2292, HWHM=0.0111 => xi_HWHM=54.5 A (vs Fig.3g ~78 A)
+
+  4d. LSCO21 (Tc=30 K) mapped onto Frachet+Tam Tc(p) dome: p_eff = 0.2001 (Frachet), 0.2017 (Tam), 0.2031 (quad)
+      Frachet Fig.S2 LTO-HTT transition at p=0.200: T_st ~ 50-78 K (linear 522-2221*p = 77.8 K), vs 6+/-10 K at p=0.210, <8 K at p=0.215
+
+==============================================================================
+SECTION 5: VON ARX (2023) 129 meV BLEED & WEN (2019) k=+/-0.04 BIAS
+==============================================================================
+  5a. Fraction of mode at energy E0 leaking into elastic integration window:
+    E0= 0.0 meV | vonArx 129[-65,65]=0.7646 | vonArx 33[-17,17]=0.7610 | Tam 37[-18,18]=0.7480 | Lin 55[-20,20]=0.6082
+    E0=14.5 meV | vonArx 129[-65,65]=0.7483 | vonArx 33[-17,17]=0.5433 | Tam 37[-18,18]=0.5688 | Lin 55[-20,20]=0.5233
+    E0=30.0 meV | vonArx 129[-65,65]=0.6971 | vonArx 33[-17,17]=0.1672 | Tam 37[-18,18]=0.2214 | Lin 55[-20,20]=0.3181
+    E0=40.0 meV | vonArx 129[-65,65]=0.6483 | vonArx 33[-17,17]=0.0468 | Tam 37[-18,18]=0.0806 | Lin 55[-20,20]=0.1908
+    E0=56.0 meV | vonArx 129[-65,65]=0.5517 | vonArx 33[-17,17]=0.0024 | Tam 37[-18,18]=0.0078 | Lin 55[-20,20]=0.0610
+    E0=70.0 meV | vonArx 129[-65,65]=0.4568 | vonArx 33[-17,17]=0.0001 | Tam 37[-18,18]=0.0005 | Lin 55[-20,20]=0.0161
+    E0=80.0 meV | vonArx 129[-65,65]=0.3881 | vonArx 33[-17,17]=0.0000 | Tam 37[-18,18]=0.0000 | Lin 55[-20,20]=0.0051
+
+  5b. Exact closed-form Wen et al. (2019) k_bg = +/- 0.04 r.l.u. subtraction bias (a=3.78 A):
+    xi_true=10.0 A | Gauss f_att=0.264 | 2D-Lorentz f_att=0.307, xi_app=14.26 A (bias=1.426x)
+    xi_true=12.0 A | Gauss f_att=0.357 | 2D-Lorentz f_att=0.389, xi_app=16.66 A (bias=1.389x)
+    xi_true=15.0 A | Gauss f_att=0.498 | 2D-Lorentz f_att=0.499, xi_app=20.03 A (bias=1.335x)
+    xi_true=18.0 A | Gauss f_att=0.629 | 2D-Lorentz f_att=0.589, xi_app=23.18 A (bias=1.288x)
+    xi_true=20.0 A | Gauss f_att=0.706 | 2D-Lorentz f_att=0.639, xi_app=25.21 A (bias=1.260x)
+    xi_true=25.0 A | Gauss f_att=0.853 | 2D-Lorentz f_att=0.734, xi_app=30.09 A (bias=1.204x)
+    xi_true=30.0 A | Gauss f_att=0.937 | 2D-Lorentz f_att=0.799, xi_app=34.85 A (bias=1.162x)
+    xi_true=40.0 A | Gauss f_att=0.993 | 2D-Lorentz f_att=0.876, xi_app=44.27 A (bias=1.107x)
+    xi_true=50.0 A | Gauss f_att=1.000 | 2D-Lorentz f_att=0.917, xi_app=53.73 A (bias=1.075x)
+    Asymptotic 2D-Lorentzian inflation limit (xi_true -> 0): 1/sqrt(sqrt(2)-1) = 1.5538x
+
+==============================================================================
+SECTION 6: HARMONIZED CORRELATION LENGTHS xi_HWHM = a / (2*pi*HWHM)
+==============================================================================
+  Conversion factor Tam (1/sigma_q) -> standard xi_HWHM (1/HWHM_q) = 1/sqrt(2*ln2) = 0.849322
+  Tam narrow 4a-CDW (T=Tc) x=0.110: O-K xi_HWHM=44.4 A (Tam 1/sig=52.3 A) | Cu-L3 xi_HWHM=38.9 A (Tam 1/sig=45.8 A)
+  Tam narrow 4a-CDW (T=Tc) x=0.125: O-K xi_HWHM=43.2 A (Tam 1/sig=50.8 A) | Cu-L3 xi_HWHM=41.0 A (Tam 1/sig=48.3 A)
+  Tam narrow 4a-CDW (T=Tc) x=0.160: O-K xi_HWHM=31.3 A (Tam 1/sig=36.9 A) | Cu-L3 xi_HWHM=35.9 A (Tam 1/sig=42.3 A)
+  Tam broad  4a QE  (T=Tc) x=0.190: Cu-L3 xi_HWHM=11.0 A (Tam 1/sig=13.0 A)
+  von Arx 2023 (T<=30K): x=0.120:60.4 A, x=0.138:42.6 A, x=0.145:18.0 A, x=0.160:11.4 A (below lambda_4a=15.1 A!)
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED IN 34.57 s.
+==============================================================================

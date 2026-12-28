@@ -1,0 +1,168 @@
+==========================================================================================
+SECTION 0: EXACT RADIATIVE KERNELS & PUBLISHED BENCHMARK VALIDATION
+==========================================================================================
+[Kernel 0.1] R_syn(1.0)=0.43913038 vs direct pitch-angle quad=0.43913038 (rel err 3.59e-12)
+[Kernel 0.1] int R_syn dx=1.07484407 vs 16*pi/(27*sqrt(3))=1.07484407 (rel err 3.37e-14)
+
+[Table 0.2] Exact Pitch-Angle-Averaged Spectral Penalty S_eff (gmax=1e9):
+  Model                   y_pk      eta_pk     S_eff  S_eff^(4/7)  S_eff^(2/7)
+  mono_iso              1.1493  4.1314e-01      2.59         1.72         1.31
+  sp1.5_g1_sharp        0.4486  9.1934e-02      7.29         3.11         1.76
+  sp1.8_g100_sharp      0.3956  4.3394e-02     14.49         4.61         2.15
+  sp1.8_g100_exp        0.9927  3.6739e-02     27.12         6.59         2.57
+  sp1.8_g1_sharp        0.3956  4.2337e-02     14.86         4.67         2.16
+  sp2.0_g1_sharp        0.3553  1.1032e-02     54.03         9.77         3.13
+  sp2.0_g1_exp          0.6726  8.0198e-03    102.26        14.07         3.75
+  sp2.1_g1_sharp        0.3334  3.4620e-03    166.78        18.61         4.31
+  sp2.2_g1_sharp        0.3100  8.1630e-04    682.08        41.62         6.45
+  sp2.5_g1000_sharp     0.2291  1.5204e-04   3148.22        99.75         9.99
+
+[Benchmark 0.3] Keivani+18 HM1 (ATHEnuA L_j ~ 4.0e47 erg/s, u_p'=537, u_B'=287.5 erg/cm^3):
+  S_eff(s_p=2.1, gmin=1, gmax=2e9) = 180.47, E_pk,obs = 4.17 GeV, Lh_pk = 1.27e+47 erg/s
+  Analytical u_p' = 537.5 erg/cm^3 (exact match to 537.5), L_j = 4.20e+47 erg/s (within 5.1% of K18's ~4e47)
+
+==========================================================================================
+SECTION 1: PILLAR 1 — PD16/LP20 DOUBLE-COUNTING PROOF, DELTA_D-INVARIANCE & f_psyn^max
+==========================================================================================
+[Theorem 1.1] Exact delta_D-invariance verified across D in {5, 15, 50} to <1e-13:
+  K_0 = 8.8982e+45 erg/s (at R'=1e16 cm, Lh=1e46 erg/s, Eh=1 GeV, z=0, psi=1, S_eff=1)
+  B'_opt * delta_D = 123.55 G (strictly invariant at fixed R')
+  Exact partition: P_B/P_p = 3/4 = 0.750 (log10(P_p/P_B) = +0.125 dex)
+  Double-counted PD16/LP20 slow-cooling asymptotes (verified to <1e-12):
+    P_PD16 / P_exact = (5/7)*2^(2/5)*y_p^(2/5) = 0.942506 * y_p^(2/5)
+    B_PD16 / B_opt   = 2^(1/5)*y_p^(1/5)       = 1.148698 * y_p^(1/5)
+    Double-counted partition: P_B/P_p = 3/2 = 1.500 (log10(P_p/P_B) = -0.176 dex)
+  [Smoking-gun LP20 Fig. 1a vector check] 3C 273: log10(P_p/P_B) = -0.171 dex (P_B/P_p = 1.483), matching double-counted -0.176 dex (within 0.005 dex) and opposite in sign to exact +0.125 dex!
+
+[Table 1.2] Corrected Proton-Synchrotron Minimum Power, PD16/LP20 Inflation, & f_psyn^max:
+  Source                   Cls   lgLE   R_PD16   lgPm  lgP18  lgP20  B20(G) |  f18_Edd  f20_Edd  f20_B10  f20_MAD
+  3C 273 (avg)             FSRQ  47.92    9.2x  47.49  48.15  48.48    19.5 |   0.3931   0.1055   0.1054   0.4719
+  3C 279 (avg)             FSRQ  47.00   10.0x  47.36  48.02  48.35    12.5 |   0.0166   0.0045   0.0045   0.0005
+  3C 279 (2015 flare)      FSRQ  47.00    3.0x  47.84  48.49  48.82  3174.6 |   0.0025   0.0007   0.0000   0.0001
+  3C 454.3 (avg)           FSRQ  46.79    4.6x  48.20  48.85  49.18    39.5 |   0.0002   0.0001   0.0001   0.0100
+  PKS 0528+134 (avg)       FSRQ  47.13    4.0x  48.30  48.95  49.28    73.2 |   0.0006   0.0002   0.0002   0.0297
+  PKS 0605-085 (R26)       FSRQ  46.97   11.9x  46.59  47.26  47.58    77.3 |   0.3125   0.0839   0.0192   0.6492
+  BL Lac (avg LSP)         LBL   46.33   19.1x  46.00  46.66  46.99     3.2 |   0.2651   0.0711   0.0711   0.0787
+  S4 0954+65 (flare)       LBL   46.50    9.5x  46.40  47.06  47.39   109.4 |   0.1035   0.0278   0.0061   0.0034
+  S5 0716+714 (avg)        IBL   46.10   11.4x  46.79  47.45  47.78     5.6 |   0.0043   0.0011   0.0011   0.0001
+  W Comae (avg)            IBL   46.80   11.9x  46.06  46.73  47.05     3.6 |   1.0000   0.3600   0.3600   0.0000
+  TXS 0506 (2017 fl)       IBL*  46.90    7.7x  46.56  47.22  47.55     5.9 |   0.2723   0.0731   0.0731   0.0027
+  TXS 0506 (R26 stdy)      IBL*  46.90   14.0x  45.78  46.44  46.77    33.3 |   1.0000   1.0000   0.3765   0.0149
+  Mrk 421 (avg)            HBL   47.21   16.2x  45.28  46.36  46.45     1.3 |   1.0000   1.0000   1.0000   0.0000
+  PKS 2155 (2006 fl)       HBL   47.10    4.7x  45.31  45.97  46.29   126.9 |   1.0000   1.0000   0.0000   0.0000
+  1ES 1101-232 (R=1.5e17)  EHBL  47.10   12.9x  44.82  47.18  47.21     1.8 |   0.0000   0.0000   0.0000   0.0000
+  1ES 1101-232 (R=3e16)    EHBL  47.10   10.7x  44.62  46.71  46.74     5.2 |   1.0000   1.0000   1.0000   0.0000
+  1ES 0229+200 (R=7.9e16)  EHBL  47.28    9.6x  44.54  47.52  47.55     5.1 |   0.0000   0.0000   0.0000   0.0000
+  1ES 0229+200 (R=3e16)    EHBL  47.28    8.6x  44.42  47.24  47.27     9.7 |   1.0000   1.0000   1.0000   0.0000
+
+[Table 1.3] Zdziarski & Bottcher (2015) 12-Blazar Sample (Gamma=D=15, tv=1e5 s, s_p=2.0 sharp):
+  3C 66A        (IBL ): Eh=0.414 GeV, lgLh=46.46, lgLE=46.70, lgP20=48.03 (B13=48.51), f20_Edd=0.0046
+  AO 0235+164   (LBL ): Eh=1.241 GeV, lgLh=48.50, lgLE=46.70, lgP20=48.96 (B13=49.43), f20_Edd=0.0001
+  PKS 0420-014  (FSRQ): Eh=0.207 GeV, lgLh=47.62, lgLE=46.51, lgP20=48.69 (B13=48.15), f20_Edd=0.0002
+  PKS 0528+134  (FSRQ): Eh=0.207 GeV, lgLh=48.80, lgLE=47.13, lgP20=49.25 (B13=50.07), f20_Edd=0.0002
+  S5 0716+714   (LBL ): Eh=2.895 GeV, lgLh=46.49, lgLE=46.10, lgP20=47.81 (B13=47.84), f20_Edd=0.0010
+  OJ 287        (LBL ): Eh=0.207 GeV, lgLh=46.18, lgLE=46.89, lgP20=47.96 (B13=47.36), f20_Edd=0.0136
+  W Comae       (IBL ): Eh=3.309 GeV, lgLh=45.12, lgLE=46.80, lgP20=47.05 (B13=46.77), f20_Edd=0.3593
+  3C 273        (FSRQ): Eh=0.083 GeV, lgLh=46.83, lgLE=47.92, lgP20=48.48 (B13=49.83), f20_Edd=0.1055
+  3C 279        (FSRQ): Eh=0.414 GeV, lgLh=47.06, lgLE=47.00, lgP20=48.33 (B13=48.97), f20_Edd=0.0047
+  PKS 1510-089  (FSRQ): Eh=0.331 GeV, lgLh=47.34, lgLE=46.30, lgP20=48.56 (B13=48.83), f20_Edd=0.0001
+  BL Lac        (LBL ): Eh=0.414 GeV, lgLh=44.54, lgLE=46.33, lgP20=46.99 (B13=49.41), f20_Edd=0.0711
+  3C 454.3      (FSRQ): Eh=0.414 GeV, lgLh=48.56, lgLE=46.79, lgP20=49.14 (B13=49.98), f20_Edd=0.0001
+  ZB15 sample summary: 0/12 sub-Eddington at s_p=2.0 (median f20_Edd = 0.0028)
+
+[Theorem 1.4] EHBL Two-Sided Confinement Window (Hillas-Eddington Floor + Bohm Burnoff + gg Opacity):
+  Exact K_HE = 2.5574e+45 erg/s (at R'=1e16 cm, Eh=1 TeV, D=10, psi=1, y_pk=1, z=0; B_Hillas=10.118 G)
+  1ES 0229+200 (Xue+23 Table 2): t_Bohm=3.55e+06 s, t_syn=1.41e+05 s -> t_Bohm/t_syn = 25.19 (D_burn >= 19.2 at nu_c0, >= 47.9 at y_pk=0.40)
+  1ES 1101-232 (Xue+23 Table 2): t_Bohm=3.48e+06 s, t_syn=5.32e+06 s -> t_Bohm/t_syn = 0.65 (D_burn >= 3.0 at nu_c0, >= 7.5 at y_pk=0.40)
+  1ES 0229+200 (z=0.14, M_BH=1.5e+09, L_Edd=1.89e+47 erg/s, Eh=7.3 TeV, y_pk=0.40):
+    psi=2, D=20.0, G=20.0: R_min(gg)=7.82e+13, R_max(HE)=9.53e+15 cm, min B_Hillas(R<=R_max)=22.8 G
+    psi=2, D=30.0, G=30.0: R_min(gg)=1.03e+13, R_max(HE)=4.23e+15 cm, min B_Hillas(R<=R_max)=34.2 G
+    psi=1, D=30.0, G=15.0: R_min(gg)=1.03e+13, R_max(HE)=3.39e+16 cm, min B_Hillas(R<=R_max)=8.5 G
+    psi=2, D=15.0, G=15.0: R_min(gg)=3.30e+14, R_max(HE)=1.70e+16 cm, min B_Hillas(R<=R_max)=17.1 G
+  1ES 1101-232 (z=0.188, M_BH=1.0e+09, L_Edd=1.26e+47 erg/s, Eh=1.1 TeV, y_pk=0.40):
+    psi=2, D=20.0, G=20.0: R_min(gg)=5.12e+13, R_max(HE)=3.30e+16 cm, min B_Hillas(R<=R_max)=5.4 G
+    psi=2, D=30.0, G=30.0: R_min(gg)=6.74e+12, R_max(HE)=1.47e+16 cm, min B_Hillas(R<=R_max)=8.1 G
+    psi=1, D=30.0, G=15.0: R_min(gg)=6.74e+12, R_max(HE)=1.18e+17 cm, min B_Hillas(R<=R_max)=2.0 G
+    psi=2, D=15.0, G=15.0: R_min(gg)=2.16e+14, R_max(HE)=5.88e+16 cm, min B_Hillas(R<=R_max)=4.0 G
+
+==========================================================================================
+SECTION 2: PILLAR 2 — EXACT STOKES-VECTOR IXPE BOUNDS & HELICAL/TURBULENT TEST
+==========================================================================================
+[Check 2.1] Zhang+ (2024) Table 1 SSC double-depolarization max rel diff = 2.40% (exact 2-sig-fig rounding across all 6 entries)
+
+[Table 2.2] Exact Stokes-Vector IXPE Fractional Hadronic X-Ray Ceilings f_had,X^max:
+  Epoch                         PiX   PiO  PiH1z  SSC2z |     EC   2z||  2zArb   1z||  1zArb |  MZ-EC R26-EC
+  BL Lac Obs1 (free PA)      <14.2%  6.8%   6.3%  0.67% |  1.000  1.000  1.000  1.000  1.000 |  1.000  0.253
+  BL Lac Obs1 (fixed Psi_R)  < 6.2%  6.8%   6.3%  0.67% |  0.987  0.985  0.988  0.972  0.992 |  1.000  0.111
+  BL Lac Obs2 (free PA)      <12.6% 14.2%  13.4%  2.28% |  0.942  0.930  0.950  0.876  0.962 |  1.000  0.225
+  BL Lac Obs1+2 (joint)      < 9.6% 10.5%   9.8%  1.38% |  0.981  0.977  0.983  0.958  0.987 |  1.000  0.171
+  BL Lac Obs3 (2-8 keV)      <14.3% 13.1%  11.9%  1.99% |  1.000  1.000  1.000  1.000  1.000 |  1.000  0.255
+  BL Lac Obs4 (full, 3sig)   < 7.4% 25.0%  23.6%  5.84% |  0.314  0.088  0.450  0.000  0.552 |  0.674  0.132
+  BL Lac Obs4 (full, 99%)    < 6.6% 25.0%  23.6%  5.84% |  0.280  0.043  0.423  0.000  0.530 |  0.601  0.118
+  BL Lac Obs4 (peak, 3sig)   <21.0% 40.0%  37.7% 12.79% |  0.557  0.329  0.669  0.056  0.710 |  1.000  0.374
+  S4 0954+65 (full free 3s)  <14.0% 14.3%  13.1%  2.30% |  1.000  1.000  1.000  1.000  1.000 |  1.000  0.250
+  S4 0954+65 (full ||PsiO)   <11.0% 14.3%  13.1%  2.30% |  0.839  0.805  0.863  0.647  0.896 |  1.000  0.196
+  S4 0954+65 (full perpJet)  < 8.8% 14.3%  13.1%  2.30% |  0.672  0.602  0.721  0.277  0.788 |  1.000  0.157
+  S4 0954+65 (peak free 99)  <13.0% 19.5%  17.9%  3.86% |  0.728  0.652  0.776  0.400  0.824 |  1.000  0.232
+  S4 0954+65 (peak free 3s)  <15.0% 19.5%  17.9%  3.86% |  0.839  0.795  0.868  0.647  0.896 |  1.000  0.267
+  3C 279 (event-based 99%)   <12.7% 11.3%  10.5%  1.56% |  1.000  1.000  1.000  1.000  1.000 |  1.000  0.226
+  3C 273 (event; mm-anch)    < 9.0%  5.4%   5.0%  0.45% |  1.000  1.000  1.000  1.000  1.000 |  1.000  0.160
+  3C 454.3 (event-based)     <28.0%  0.7%   0.6%  0.02% |  1.000  1.000  1.000  1.000  1.000 |  1.000  0.499
+  S5 0716+714 (event)        <26.0%  7.8%   7.7%  0.84% |  1.000  1.000  1.000  1.000  1.000 |  1.000  0.463
+
+[Check 2.3] Turbulent synchrotron alpha=1 closed-form check: max abs err = 3.72e-13
+
+[Table 2.4] Rodrigues et al. (2026, arXiv:2508.18345) Inner-Zone Polarization Predictions:
+  TXS 0506+056 (R26 th=0.6deg)   (th'=34.9deg): Unif=56.1% | psiB=0:-38.2%, 45: -6.0%, 55: +0.7%, 60: +3.3%, 90:+10.1%
+  PKS 0605-085 (R26 th=0.6deg)   (th'=34.9deg): Unif=67.9% | psiB=0:-60.8%, 45: -7.3%, 55: +1.3%, 60: +4.5%, 90:+12.3%
+  3HSP J1528   (R26 th=1.0deg)   (th'=55.3deg): Unif=53.6% | psiB=0:-47.6%, 45:-11.5%, 55: +0.7%, 60: +6.2%, 90:+23.4%
+  TXS-like (typical th=1/G)      (th'=90.0deg): Unif=56.1% | psiB=0:-56.1%, 45:-17.7%, 55: +0.0%, 60: +9.3%, 90:+45.1%
+  PKS-like (typical th=1/G)      (th'=90.0deg): Unif=67.9% | psiB=0:-67.9%, 45:-22.9%, 55: -0.5%, 60:+11.8%, 90:+63.6%
+
+==========================================================================================
+SECTION 3: PILLAR 3 — p-gamma + BETHE-HEITLER CASCADES & RODRIGUES+ (2024/2026) AUDIT
+==========================================================================================
+[Check 3.1] Chodorowski+92 phi(k) continuity at k=25: 669.368 vs 670.525 (jump 0.17%)
+[Check 3.1] Exact isotropic-avg max(sigma_BH*y_BH) = 7.304e-31 cm^2 at eps_r = 23.5 me c^2 (matches Karavola & Petropoulou 2024 ~8e-31 cm^2)
+
+[Table 3.2] Photomeson vs Bethe-Heitler Cascade Coupling (Exact 1/2 Factor) & IXPE Neutrino Tightening:
+  BL Lac (Obs 4 LSP) (R'=1e+16 cm, D=15.0, E_t=0.3 eV, IXPE f_H^max=0.314):
+    gp=1e+05 (E_nu= 0.07 PeV): f_pg=6.76e-09, f_BH=1.85e-08, BH/pg= 2.73, L_cas/L_nu= 8.95, F_nu/F_X<=0.67 (w/IXPE<=0.21)
+    gp=1e+06 (E_nu= 0.66 PeV): f_pg=1.66e-07, f_BH=4.53e-07, BH/pg= 2.73, L_cas/L_nu= 8.95, F_nu/F_X<=0.67 (w/IXPE<=0.21)
+    gp=1e+07 (E_nu= 6.58 PeV): f_pg=4.07e-06, f_BH=1.11e-05, BH/pg= 2.73, L_cas/L_nu= 8.95, F_nu/F_X<=0.67 (w/IXPE<=0.21)
+    gp=1e+08 (E_nu=65.83 PeV): f_pg=9.99e-05, f_BH=2.41e-04, BH/pg= 2.41, L_cas/L_nu= 8.10, F_nu/F_X<=0.74 (w/IXPE<=0.23)
+  3C 279 (LSP FSRQ) (R'=1e+16 cm, D=20.0, E_t=0.05 eV, IXPE f_H^max=1.000):
+    gp=1e+05 (E_nu= 0.06 PeV): f_pg=5.16e-09, f_BH=2.23e-08, BH/pg= 4.32, L_cas/L_nu=13.19, F_nu/F_X<=0.45 (w/IXPE<=0.45)
+    gp=1e+06 (E_nu= 0.61 PeV): f_pg=1.63e-07, f_BH=7.04e-07, BH/pg= 4.32, L_cas/L_nu=13.19, F_nu/F_X<=0.45 (w/IXPE<=0.45)
+    gp=1e+07 (E_nu= 6.11 PeV): f_pg=5.16e-06, f_BH=2.23e-05, BH/pg= 4.32, L_cas/L_nu=13.19, F_nu/F_X<=0.45 (w/IXPE<=0.45)
+    gp=1e+08 (E_nu=61.09 PeV): f_pg=1.63e-04, f_BH=7.04e-04, BH/pg= 4.32, L_cas/L_nu=13.19, F_nu/F_X<=0.45 (w/IXPE<=0.45)
+  TXS 0506 (2017 IBL) (R'=1e+17 cm, D=24.2, E_t=1.5 eV, IXPE f_H^max=1.000):
+    gp=1e+05 (E_nu= 0.08 PeV): f_pg=8.42e-09, f_BH=1.58e-08, BH/pg= 1.88, L_cas/L_nu= 6.67, F_nu/F_X<=0.90 (w/IXPE<=0.90)
+    gp=1e+06 (E_nu= 0.85 PeV): f_pg=1.68e-07, f_BH=3.16e-07, BH/pg= 1.88, L_cas/L_nu= 6.67, F_nu/F_X<=0.90 (w/IXPE<=0.90)
+    gp=1e+07 (E_nu= 8.49 PeV): f_pg=3.35e-06, f_BH=6.29e-06, BH/pg= 1.88, L_cas/L_nu= 6.67, F_nu/F_X<=0.90 (w/IXPE<=0.90)
+    gp=1e+08 (E_nu=84.91 PeV): f_pg=6.69e-05, f_BH=6.51e-05, BH/pg= 0.97, L_cas/L_nu= 4.26, F_nu/F_X<=1.41 (w/IXPE<=1.41)
+  1ES 0229 (EHBL) (R'=3e+16 cm, D=30.0, E_t=5000.0 eV, IXPE f_H^max=1.000):
+    gp=1e+05 (E_nu= 0.12 PeV): f_pg=1.89e-09, f_BH=1.71e-09, BH/pg= 0.91, L_cas/L_nu= 4.08, F_nu/F_X<=1.47 (w/IXPE<=1.47)
+    gp=1e+06 (E_nu= 1.23 PeV): f_pg=4.72e-08, f_BH=6.12e-09, BH/pg= 0.13, L_cas/L_nu= 2.01, F_nu/F_X<=2.98 (w/IXPE<=2.98)
+    gp=1e+07 (E_nu=12.35 PeV): f_pg=2.58e-07, f_BH=1.96e-08, BH/pg= 0.08, L_cas/L_nu= 1.87, F_nu/F_X<=3.21 (w/IXPE<=3.21)
+    gp=1e+08 (E_nu=123.46 PeV): f_pg=9.26e-07, f_BH=6.21e-08, BH/pg= 0.07, L_cas/L_nu= 1.85, F_nu/F_X<=3.25 (w/IXPE<=3.25)
+
+[Table 3.3] Full 324-Blazar Two-Sided Enthalpy Audit of Rodrigues et al. (2024, arXiv:2307.13024):
+  Total=324, Pure-leptonic ULs=218 (incl. 6/6 overlapping IXPE blazars), Nonzero Lp'=106, >1sigma=62
+  All 106 nonzero Lp':
+    R24 one-sided Lp > 15 L_disk:     48/106 (45.3%)
+    2-sided enthalpy > 15 L_disk:     80/106 (75.5%) [FSRQs: 72/98 (73.5%), BL Lacs/other: 8/8]
+    2-sided enthalpy > 7.5 L_disk:    92/106 (86.8%), median Ptot/(15 L_d) = 3.42
+  62 >1sigma hadronic-X-ray:
+    R24 one-sided Lp > 15 L_disk:     29/62 (46.8%)
+    2-sided enthalpy > 15 L_disk:     48/62 (77.4%) [FSRQs: 41/55 (74.5%), BL Lacs/other: 7/7]
+    2-sided enthalpy > 7.5 L_disk:    57/62 (91.9%), median Ptot/(15 L_d) = 4.02
+
+[Table 3.4] Two-Sided Power Audit of Rodrigues et al. (2026, arXiv:2508.18345) Table 1:
+  TXS 0506+056     (IBL*): 1-sided L_j/L_Edd=0.45 -> 2-sided P_j/L_Edd=0.90, P_j/L_disc= 201.5 (P_j/(15 L_disc)=13.44), eta_max=0.29
+  PKS 0605-085     (FSRQ): 1-sided L_j/L_Edd=0.55 -> 2-sided P_j/L_Edd=1.10, P_j/L_disc=   5.1 (P_j/(15 L_disc)= 0.34), eta_max=0.08
+  3HSP J1528+2004  (HBL ): 1-sided L_j/L_Edd=0.90 -> 2-sided P_j/L_Edd=1.80, P_j/L_disc= 152.1 (P_j/(15 L_disc)=10.14), eta_max=0.33
+
+==========================================================================================
+ALL VERIFICATION CHECKS & ASSERTIONS PASSED SUCCESSFULLY in 1.45 s (exit code 0).
+==========================================================================================

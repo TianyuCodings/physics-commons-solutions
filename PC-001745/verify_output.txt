@@ -1,0 +1,73 @@
+==============================================================================
+PC-001745 (PC-1745) SELF-CONTAINED VERIFICATION REPORT
+==============================================================================
+
+[PILLAR 1] EXACT FIRST-CROSSING SURFACE TRANSPORT OPERATOR (FTE PDE + MC SDE)
+  Parker spiral (V_sw=400 km/s): cos(psi_1AU)=0.6823 (1/cos=1.466x, s=1.167 AU), cos(psi_0.637AU)=0.8259 (1/cos=1.211x)
+  PDE conservation error: 2.05e-13 (coarse), 4.53e-13 (fine) | grid convergence M+(1AU): 5.6776 vs 5.6718 (0.102%)
+  PDE vs Strang-split S^2 MC (lam1=0.20 AU, R_m=100, r_out=2.5 AU, N=12000):
+    r=0.350 AU: PDE=2.8327 vs MC=2.8033+/-0.0207 (diff=-1.04%, z=-1.42 sigma)
+    r=0.637 AU: PDE=3.7607 vs MC=3.7571+/-0.0296 (diff=-0.10%, z=-0.12 sigma)
+    r=1.000 AU: PDE=3.9794 vs MC=3.9654+/-0.0314 (diff=-0.35%, z=-0.45 sigma)
+  Coronal absorption check (R_m=1, lam1=0.20 AU): P_loss PDE=0.0060 vs MC=0.0073+/-0.0011
+  Asymptotic FTE sensitivity (const lambda_r, r_out=30 AU):
+    lam1=0.08 AU (isotropic, Rm=100): P_loss=0.0000 | M+(0.64)= 10.92, M+(1AU)= 13.80 | A1(1AU)=0.056 | Bias_anti(1AU)= 20.24x
+    lam1=0.08 AU (beeck    , Rm=100): P_loss=0.0000 | M+(0.64)=  9.32, M+(1AU)= 11.78 | A1(1AU)=0.067 | Bias_anti(1AU)= 17.26x
+    lam1=0.08 AU (isotropic, Rm=  1): P_loss=0.0435 | M+(0.64)= 10.92, M+(1AU)= 13.81 | A1(1AU)=0.056 | Bias_anti(1AU)= 19.36x
+    lam1=0.12 AU (isotropic, Rm=100): P_loss=0.0000 | M+(0.64)=  7.45, M+(1AU)=  9.39 | A1(1AU)=0.084 | Bias_anti(1AU)= 13.77x
+    lam1=0.20 AU (isotropic, Rm=100): P_loss=0.0000 | M+(0.64)=  4.69, M+(1AU)=  5.85 | A1(1AU)=0.141 | Bias_anti(1AU)=  8.58x
+    lam1=0.20 AU (beeck    , Rm=100): P_loss=0.0000 | M+(0.64)=  4.05, M+(1AU)=  5.03 | A1(1AU)=0.166 | Bias_anti(1AU)=  7.38x
+    lam1=0.20 AU (isotropic, Rm=  1): P_loss=0.0064 | M+(0.64)=  4.69, M+(1AU)=  5.85 | A1(1AU)=0.141 | Bias_anti(1AU)=  8.52x
+    lam1=0.30 AU (isotropic, Rm=100): P_loss=0.0000 | M+(0.64)=  3.31, M+(1AU)=  4.08 | A1(1AU)=0.211 | Bias_anti(1AU)=  5.98x
+    lam1=0.30 AU (beeck    , Rm=100): P_loss=0.0000 | M+(0.64)=  2.89, M+(1AU)=  3.54 | A1(1AU)=0.248 | Bias_anti(1AU)=  5.19x
+    lam1=0.30 AU (isotropic, Rm=  1): P_loss=0.0027 | M+(0.64)=  3.31, M+(1AU)=  4.08 | A1(1AU)=0.211 | Bias_anti(1AU)=  5.97x
+    lam1=0.50 AU (isotropic, Rm=100): P_loss=0.0000 | M+(0.64)=  2.22, M+(1AU)=  2.68 | A1(1AU)=0.350 | Bias_anti(1AU)=  3.92x
+    lam1=1.00 AU (isotropic, Rm=100): P_loss=0.0000 | M+(0.64)=  1.43, M+(1AU)=  1.65 | A1(1AU)=0.692 | Bias_anti(1AU)=  2.41x
+  Finite-window MC (r_out=10 AU, N=3000): M+(r; T_int), Net(2.5h), Bias_anti(2.5h), A1_early(20m):
+    lam1=0.20, E= 50 keV: 1AU M+(2.5h)=1.03, M+(6h)=2.29, Net(2.5h)=0.53, Bias_anti(2.5h)=[2.34x@0.64, 1.51x@1AU] | A1_early=[0.85, 1.04, 1.46]
+    lam1=0.20, E=120 keV: 1AU M+(2.5h)=1.53, M+(6h)=2.77, Net(2.5h)=0.68, Bias_anti(2.5h)=[2.83x@0.64, 2.24x@1AU] | A1_early=[0.73, 0.89, 1.10]
+    lam1=0.30, E= 50 keV: 1AU M+(2.5h)=1.21, M+(6h)=2.10, Net(2.5h)=0.68, Bias_anti(2.5h)=[2.14x@0.64, 1.77x@1AU] | A1_early=[0.98, 1.05, 1.36]
+    lam1=0.30, E=120 keV: 1AU M+(2.5h)=1.58, M+(6h)=2.43, Net(2.5h)=0.79, Bias_anti(2.5h)=[2.45x@0.64, 2.31x@1AU] | A1_early=[0.90, 0.95, 1.20]
+    lam1=0.50, E= 50 keV: 1AU M+(2.5h)=1.25, M+(6h)=1.77, Net(2.5h)=0.83, Bias_anti(2.5h)=[1.82x@0.64, 1.83x@1AU] | A1_early=[1.39, 1.33, 1.42]
+    lam1=1.00, E= 50 keV: 1AU M+(2.5h)=1.16, M+(6h)=1.36, Net(2.5h)=0.93, Bias_anti(2.5h)=[1.42x@0.64, 1.70x@1AU] | A1_early=[2.08, 1.79, 1.76]
+  3D cross-field diffusion bound (k_perp/k_par=0.01, lam=0.20 AU at 1 AU): Delta_sigma ~ 2.1 deg
+  3D cross-field diffusion bound (k_perp/k_par=0.05, lam=0.20 AU at 1 AU): Delta_sigma ~ 4.7 deg
+
+[PILLAR 2] ESCAPE-FRACTION CATALOG AUDIT & ABOVE-BREAK HARMONIZATION
+  Wang+21 (N=16) raw medians: >30=0.196%, >50=0.724%, >Eb=1.222%, >100=1.832% (jump >Eb/>30 = 6.23x)
+  Wang+21 Disk (N=13) vs Limb (N=3) at >Eb: Disk med=0.636% (gm=0.839%), Limb med=3.811% (gm=4.865%) -> Limb/Disk=5.80x
+  Wang+21 (beta_HPE - beta_2): Disk=+0.51+/-0.21 vs Limb=+1.70+/-0.31 (MW p=0.0216)
+  Wang+21 scalings: N_HPE(>50)~F_G^(+0.854+/-0.100), N_SEE(>50)~F_G^(+0.552+/-0.197), N_SEE~N_HPE^(+0.672+/-0.194), Disk f(>Eb)~F_G^(-0.181+/-0.201, p=0.385)
+  James+17 audit: Mar 16 <E>_esc=576.3 vs exact 96.8 keV (5.96x); Jun 26 dt_esc=21.5s (100x typo)
+  2004 Feb 28 overlap: James+17 eta=6.36% vs Wang+21(>74 keV, 30 deg)=1.33% (total inflation=4.77x = 1.61x num x 2.98x denom)
+  Wang+26 (2602.24185) audit: N_HXR exact match max_err=0.023% | below-break jump (30->120)=12.12x | bare James+17 check=0.678e32 (text 0.68e32) | MW transit=0.062s vs tau_MW=21s (340x)
+  Harmonized Disk First-Crossing f_esc(>Eb, 2.5 Rsun) [cone=0.566, Bias_FTE=2.31x]: median=0.156%, geom_mean=0.205%, IQR=[0.091%, 0.621%]
+  Secondary 10 kV potential-drop gain G_sec(>100 keV, delta=3.5-5.0) = 1.30x - 1.52x (<< 100x)
+
+[PILLAR 3] CoSEE-Cat DR1 (303 EVENTS + 20,632 STIX FLARES) FLARE-CLASS & CONNECTIVITY
+  STIX-flare SEE rates (Impulsive vs Gradual):
+    B: N_STIX~17678 | All=142 ( 0.80%) | Imp=115 ( 0.65%) | Grad=21 ( 0.12%) | Grad_share=14.8%
+    C: N_STIX~ 2666 | All= 91 ( 3.41%) | Imp= 74 ( 2.78%) | Grad=15 ( 0.56%) | Grad_share=16.5%
+    M: N_STIX~  272 | All= 30 (11.05%) | Imp= 19 ( 7.00%) | Grad=10 ( 3.68%) | Grad_share=33.3%
+    X: N_STIX~   17 | All=  5 (29.12%) | Imp=  0 ( 0.00%) | Grad= 3 (17.47%) | Grad_share=60.0%
+  Gradual vs Impulsive: M+X gradual share 37.1% vs B+C 15.5% (OR=3.23, Fisher p=0.0041); Type II 15.5% vs 3.9% (OR=4.53, p=0.0032); med|dlon|=46.5 vs 13.8 deg
+  Impulsive radial anisotropy invariance: Spearman(aniso, R)=-0.002 (p=0.9842, N=167) | VDA L/L_nom med=1.057 (N=100)
+  Multivariate Impulsive (|dsep|<45, N=87): b_GOES=+0.352+/-0.128, b_R=-0.26+/-0.51, FWHM_2D=59.2 deg (t_sep=-2.82)
+  Exact Left-Truncated LRT (H0 const p_geo vs H1_sat p_cone * p_open(F_GOES), alpha_F=1.9):
+    Y_th=2.65 (N=153): H0 beta=1.894 -> H1_sat beta=0.478, sig=0.83 dex, p_cone=6.43%, p_open(B2,C2,M2)=(6.8%,40.3%,86.1%) | LRT=29.97 (p=3.10e-07)
+    Y_th=2.85 (N=142): H0 beta=1.785 -> H1_sat beta=0.439, sig=0.86 dex, p_cone=6.63%, p_open(B2,C2,M2)=(6.4%,41.1%,87.6%) | LRT=20.05 (p=4.42e-05)
+    Y_th=3.05 (N=128): H0 beta=1.666 -> H1_sat beta=0.525, sig=0.83 dex, p_cone=5.12%, p_open(B2,C2,M2)=(8.2%,54.9%,94.3%) | LRT=13.02 (p=1.49e-03)
+
+[PILLAR 4] UNIFIED 60-FLARE DEDUPLICATED HXR-SEE SPECTRAL INVERSION
+  Deduplicated flares: N=60 (54 Disk, 6 Limb)
+  Disk (N=54): <d_hi - gamma>=+0.27+/-0.10 vs Limb (N=6): -0.62+/-0.35 (MW p=0.0081; Limb vs thin-target p=0.322)
+  Disk Prompt (N=52): d_hi = (0.99+/-0.15)*gamma + 0.35 (r=+0.69, p=1.84e-08) | <d_hi-gamma>=+0.31+/-0.10 (t_thick=-6.98, p=5.87e-09; t_thin=13.36, p=2.78e-18)
+    Weak A/B (<1e-6)       (N=14): <d_hi - gamma>=+0.53+/-0.17 (med +0.78)
+    Mod C (1e-6..1e-5)     (N=27): <d_hi - gamma>=+0.29+/-0.16 (med +0.50)
+    Strong M/X (>=1e-5)    (N=11): <d_hi - gamma>=+0.09+/-0.09 (med +0.20)
+  DPL flattening (N=37): med Eb=86.0 keV, <d_hi - d_lo>=1.81+/-0.12
+  Wang+24 (458 events) UDPL shock Type II test: 15/32 (46.9%) vs flare ER+DDPL<20 9/117 (7.7%) -> OR=10.6, Fisher p=1.57e-06
+
+==============================================================================
+ALL ASSERTIONS PASSED IN 42.95 s
+==============================================================================

@@ -1,0 +1,176 @@
+====================================================================================================
+PC-001297 VERIFICATION SUITE: DOMINANT KINETIC DISSIPATION MECHANISMS IN PLASMA TURBULENCE
+====================================================================================================
+
+[SECTION A] Exact Nonrelativistic Bi-Maxwellian Vlasov-Maxwell Benchmarks
+  A1. Huang & Howes (2025) KAW: om/Om_i=0.05675 (ref 0.05675), om/(k_par v_ti)=1.1350 (ref 1.135), -g/w=0.02873, P_E=0.0525
+  A2. Huang & Howes (2025) ICW Table 1 (k_par*rho_i=0.525, k_perp*rho_i=0.01):
+      b= 0.1: om=0.59206(0.592), -g/w=0.48819(0.488), vres=-0.7770(-0.777), P_E=-1.0000
+      b= 0.3: om=0.43260(0.433), -g/w=0.37400(0.374), vres=-1.0808(-1.081), P_E=-1.0000
+      b= 1.0: om=0.26655(0.267), -g/w=0.29868(0.298), vres=-1.3970(-1.4), P_E=-1.0000
+      b= 3.0: om=0.15079(0.151), -g/w=0.27573(0.275), vres=-1.6175(-1.618), P_E=-1.0000
+      b=10.0: om=0.06930(0.0693), -g/w=0.29303(0.293), vres=-1.7728(-1.773), P_E=-1.0000
+  A3. Howes (2024) Fig. 9 (beta_i=3, tau=1) iLD sign reversal vs iTTD:
+      k_perp*rho_i=0.3: -g_i/w=+0.01249 = iLD(-0.00243) + iTTD(+0.01492), -g_e/w=0.00079
+      k_perp*rho_i=0.7: -g_i/w=+0.05782 = iLD(-0.01016) + iTTD(+0.06798), -g_e/w=0.00480
+      k_perp*rho_i=1.0: -g_i/w=+0.09209 = iLD(-0.01408) + iTTD(+0.10617), -g_e/w=0.01065
+      k_perp*rho_i=2.0: -g_i/w=+0.05722 = iLD(-0.00104) + iTTD(+0.05826), -g_e/w=0.03453
+      k_perp*rho_i=3.0: -g_i/w=+0.01946 = iLD(+0.00450) + iTTD(+0.01496), -g_e/w=0.05462
+      k_perp*rho_i=5.0: -g_i/w=+0.00316 = iLD(+0.00193) + iTTD(+0.00123), -g_e/w=0.09297
+  A4. Afshari+ (2024) MMS Magnetosheath bi-Maxwellian (beta_par_i=0.383, tau_par=6.84):
+      ICW A_i=1.0 (k_par d_i=0.8): om/Om_i=0.38851, -g/w=0.2982, phi_E=-0.4999pi, delta1=-0.3827pi, delta2=-0.3828pi
+      ICW A_i=2.43 (observed):     om/Om_i=0.56301, +g/w=+0.0452 (unstable AIC)
+      KAW A_i=2.43 (k_perp d_i=1): om/Om_i=0.05915, -g_i/w=4.25e-03 (obs <= 4e-3), -g_e/w=2.28e-03
+  A5. Gorman & Klein (2024) high-beta non-propagating Alfven gap onset (k_par*rho_i=1e-3):
+      b=10.0: min(om_r/wA)=0.6247 at k_perp*rho_i=1.64, gam/wA=-0.1786 (propagating)
+      b=20.0: min(om_r/wA)=0.0000 at k_perp*rho_i=1.10, gam/wA=-0.7710 (NON-PROP GAP)
+      b=30.0: min(om_r/wA)=0.0000 at k_perp*rho_i=1.10, gam/wA=-0.4500 (NON-PROP GAP)
+      b=50.0: min(om_r/wA)=0.0000 at k_perp*rho_i=1.10, gam/wA=-0.4500 (NON-PROP GAP)
+
+[SECTION B] Exact 2D-Vector GSM Saddle-Point Theorem, Log-Poisson, VDF Flattening & Howes Fig. 12 Shift
+  r=c2/eps kap_1D |    I2_exact   I2_saddle   err% |   I_LP(K2D)  GSM/LP |     N_sad
+       3.0    3.0 |   3.670e+00   3.646e+00  0.655 |   3.682e+00   0.997 |  2.77e+01
+       3.0   15.0 |   1.915e+01   1.899e+01  0.794 |   2.101e+01   0.911 |  2.33e+02
+       3.0   60.0 |   4.766e+01   4.729e+01  0.761 |   5.617e+01   0.848 |  8.94e+02
+       5.0    3.0 |   8.586e+00   8.564e+00  0.253 |   8.389e+00   1.023 |  4.40e+01
+       5.0   15.0 |   8.907e+01   8.858e+01  0.552 |   9.552e+01   0.932 |  4.11e+02
+       5.0   60.0 |   2.701e+02   2.687e+02  0.532 |   3.180e+02   0.849 |  1.42e+03
+       8.0    3.0 |   3.551e+01   3.551e+01  0.001 |   3.175e+01   1.119 |  8.19e+01
+       8.0   15.0 |   1.003e+03   9.982e+02  0.449 |   1.011e+03   0.992 |  8.31e+02
+       8.0   60.0 |   3.899e+03   3.881e+03  0.469 |   4.514e+03   0.864 |  2.50e+03
+      12.0    3.0 |   2.826e+02   2.829e+02  0.129 |   2.046e+02   1.381 |  1.72e+02
+      12.0   15.0 |   2.885e+04   2.872e+04  0.437 |   2.597e+04   1.111 |  1.79e+03
+      12.0   60.0 |   1.479e+05   1.471e+05  0.509 |   1.649e+05   0.897 |  4.61e+03
+  Verified: max relative error across all 20 (r, kappa_1D) pairs = 0.794% (< 0.85%)
+  B2. Super-Gaussian VDF flattening ratios Q_int(p)/Q_int(2) (Ervin+ 2026 App. B):
+      12 R_sun (IISH active)  : Q(p=3)/Q(2)=0.970, Q(p=4)/Q(2)=0.956, Q(p=6)/Q(2)=0.943
+      35 R_sun (farther SW)   : Q(p=3)/Q(2)=0.770, Q(p=4)/Q(2)=0.674, Q(p=6)/Q(2)=0.594
+  B3. Howes (2024) Fig. 12 iSH threshold shift (kappa=3 -> 25 at r_G=3.4, r_eff=1.943):
+      r_25=21.026 (amp reduction 6.184x) => k0*rho_i shifts DOWN by 236.5x (-2.37 dec, GS95) / 1462.5x (-3.17 dec, B06)
+
+[SECTION C] Unified Multi-Channel Energy Budgets, Benchmarks & Quantitative Phase Maps
+  C1. Smooth Gyrokinetic Benchmark vs Kawazura+ (2019) across tau in {0.2, 1.0, 5.0}:
+      tau=0.2: b=0.1:0.00(0.05)  b=0.3:0.33(0.24)  b=1:1.21(1.26)  b=3:2.61(5.17)  b=10:9.90(16.91)  b=30:14.76(28.46)  b=100:17.10(33.57)
+      tau=1.0: b=0.1:0.00(0.03)  b=0.3:0.02(0.16)  b=1:0.31(0.85)  b=3:2.97(3.64)  b=10:20.02(13.48)  b=30:33.99(26.06)  b=100:38.19(32.91)
+      tau=5.0: b=0.1:0.00(0.03)  b=0.3:0.00(0.15)  b=1:0.26(0.79)  b=3:3.60(3.39)  b=10:38.21(12.82)  b=30:74.64(25.52)  b=100:86.19(32.75)
+
+  C2. Exact Critical-Kurtosis Boundary kappa_crit(beta_i, k0*rho_i, sigma_c) [IISH vs HB-ICW]:
+      Regime                         | beta_i  k0*rho |sc|  eps_h | kap_c(GSM)  kap_c(LP) | kap_obs | Pred
+      PSP ~10 R_sun (outer corona)   |   0.03 1.0e-04 0.92  0.268 |      14.02      11.97 |   20-60 | IISH
+      PSP ~12 R_sun (sub-Alfvenic)   |   0.05 1.0e-04 0.90  0.208 |      17.00      14.36 |   15-40 | IISH
+      PSP ~15 R_sun (transition)     |   0.08 1.0e-04 0.88  0.164 |      20.54      17.22 |   10-20 | HB-ICW
+      PSP ~25 R_sun (mid-inner SW)   |   0.15 1.0e-04 0.85  0.120 |      27.15      22.54 |     4-8 | HB-ICW
+      PSP ~40 R_sun (super-Alfvenic) |   0.30 1.0e-04 0.80  0.085 |      39.16      32.14 |     3-5 | HB-ICW
+      Zhang+25 Imb hybrid-PIC box    |   0.30 2.0e-04 0.92  0.107 |      21.27      18.29 |     3-4 | HB-ICW
+      Squire+22 Imb hybrid-PIC box   |   0.30 1.5e-04 0.90  0.097 |      25.48      21.66 |     3-4 | HB-ICW
+
+  C3. Uniform 12-Benchmark Validation (Canonical c1=0.18,c2=0.34 vs Kinetic c1=0.55,c2=0.18):
+      Case                        |  Can(0.18,0.34) Qi/Q [Dom] |  Kin(0.55,0.18) Qi/Q [Dom] | Published
+      Kawazura+19 GK b=0.1        |  0.00 ( 0.00) [eLD+eTTD] |  0.00 ( 0.00) [eLD+eTTD] | Qi/Q=0.03 (Qi/Qe=0.03)
+      Kawazura+19 GK b=1.0        |  0.24 ( 0.31) [eLD+eTTD] |  0.24 ( 0.31) [eLD+eTTD] | Qi/Q=0.38 (Qi/Qe=0.60)
+      Kawazura+19 GK b=10.0       |  0.96 (21.96) [iLD+iTTD] |  0.96 (21.96) [iLD+iTTD] | Qi/Q=0.93 (Qi/Qe=13.0)
+      Kawazura+20 Comp b=0.1      |  0.67 ( 2.00) [   iComp] |  0.67 ( 2.00) [   iComp] | Qi/Q=0.67 (Qi/Qe=2.0)
+      Zhang+25 b=0.3 Bal          |  0.11 ( 0.12) [eLD+eTTD] |  0.44 ( 0.79) [eLD+eTTD] | Qi/Q=0.41 (Qi/Qe=0.70)
+      Arzamasskiy+19 b=0.3 Bal    |  0.28 ( 0.38) [eLD+eTTD] |  0.69 ( 2.26) [ iSH_bal] | Qi/Q=0.75 (Qi/Qe=3.0)
+      Cerri+21 b=1/9 Bal          |  0.29 ( 0.42) [eLD+eTTD] |  0.76 ( 3.10) [ iSH_bal] | Qi/Q=0.40 (50%SH/50%ICW)
+      Zhang+25 b=0.3 Imb          |  0.91 (10.46) [  HB-ICW] |  0.94 (15.01) [  HB-ICW] | Qi/Q=0.93 (Qi/Qe=14, HB-ICW)
+      Arzamasskiy+23 b=4 Bal      |  0.90 ( 8.99) [iLD+iTTD] |  0.94 (14.89) [iLD+iTTD] | Qi/Q=0.80-0.90 (iLD+iVH)
+      Arzamasskiy+23 b=16 Bal     |  1.00 (780.66) [iLD+iTTD] |  1.00 (976.08) [iLD+iTTD] | Qi/Q=0.80-0.90 (iVH+iLD)
+      PSP 12 R_sun (Ervin+26)     |  0.78 ( 3.45) [    IISH] |  0.94 (16.83) [    IISH] | IISH ~ LET, Qi >> Qe
+      PSP 35 R_sun (Bowen/Ervin)  |  0.70 ( 2.39) [  HB-ICW] |  0.77 ( 3.29) [  HB-ICW] | HB-ICW >> IISH, Qi > Qe
+
+  C4. High-beta Interruption Parameter Lambda_int = beta_i * M_A^2 (iLD+iTTD -> iVH transition):
+      b= 4.0, M_A=0.05 (Lambda_int= 0.01): Q_iVH=0.000, Q_iLD+T=0.839, Dom=iLD+iTTD
+      b= 4.0, M_A=0.48 (Lambda_int= 0.92): Q_iVH=0.151, Q_iLD+T=0.712, Dom=iLD+iTTD
+      b=16.0, M_A=0.05 (Lambda_int= 0.04): Q_iVH=0.000, Q_iLD+T=0.951, Dom=iLD+iTTD
+      b=16.0, M_A=0.35 (Lambda_int= 1.96): Q_iVH=0.347, Q_iLD+T=0.621, Dom=iLD+iTTD
+      b=30.0, M_A=0.05 (Lambda_int= 0.08): Q_iVH=0.000, Q_iLD+T=0.970, Dom=iLD+iTTD
+      b=30.0, M_A=0.50 (Lambda_int= 7.50): Q_iVH=0.529, Q_iLD+T=0.457, Dom=iVH
+
+  C5. Six Quantitative 2D Phase Maps across 210 Regimes (beta_i x k0*rho_i):
+
+    --- Map A1: Balanced Gaussian (sc=0, kap=3, tau=1.0, M_A=0.5) ---
+    k0*rho_i |         b=0.03 |          b=0.1 |          b=0.3 |          b=1.0 |          b=3.0 |         b=10.0 |         b=30.0
+       1e-06 | eLD+eT (0.02) | eLD+eT (0.01) | eLD+eT (0.03) | eLD+eT (0.24) | iLD+iT (0.78) | iLD+iT (0.97) |    iVH (0.99)
+       1e-05 | eLD+eT (0.06) | eLD+eT (0.03) | eLD+eT (0.04) | eLD+eT (0.24) | iLD+iT (0.78) | iLD+iT (0.97) |    iVH (0.99)
+       1e-04 | eLD+eT (0.16) | eLD+eT (0.11) | eLD+eT (0.10) | eLD+eT (0.27) | iLD+iT (0.78) | iLD+iT (0.97) |    iVH (0.99)
+       1e-03 | eLD+eT (0.35) | eLD+eT (0.25) | eLD+eT (0.23) | eLD+eT (0.33) | iLD+iT (0.78) | iLD+iT (0.97) |    iVH (0.99)
+       1e-02 | iCD_KA (0.82) | iCD_KA (0.64) | iCD_KA (0.65) | eLD+eT (0.60) | iLD+iT (0.79) | iLD+iT (0.97) |    iVH (0.99)
+
+    --- Map A2: Balanced Gaussian (sc=0, kap=3, tau=0.2, M_A=0.5) ---
+    k0*rho_i |         b=0.03 |          b=0.1 |          b=0.3 |          b=1.0 |          b=3.0 |         b=10.0 |         b=30.0
+       1e-06 | eLD+eT*(0.01) | eLD+eT (0.00) | eLD+eT (0.25) | iLD+iT (0.55) | iLD+iT (0.75) | iLD+iT (0.95) |    iVH (0.97)
+       1e-05 | eLD+eT (0.02) | eLD+eT (0.05) | eLD+eT (0.25) | iLD+iT (0.55) | iLD+iT (0.75) | iLD+iT (0.95) |    iVH (0.97)
+       1e-04 | eLD+eT (0.07) | eLD+eT (0.05) | eLD+eT (0.29) | iLD+iT (0.55) | iLD+iT (0.75) | iLD+iT (0.95) |    iVH (0.97)
+       1e-03 | iCD_KA (0.59) | eLD+eT (0.14) | eLD+eT (0.34) | iLD+iT (0.60) | iLD+iT (0.75) | iLD+iT (0.94) |    iVH (0.97)
+       1e-02 | iCD_KA (0.83) | iLD+iT (0.61) | eLD+eT (0.63) | iLD+iT (0.71) | iLD+iT (0.75) | iLD+iT (0.94) |    iVH (0.97)
+
+    --- Map A3: Balanced Gaussian (sc=0, kap=3, tau=5.0, M_A=0.5) ---
+    k0*rho_i |         b=0.03 |          b=0.1 |          b=0.3 |          b=1.0 |          b=3.0 |         b=10.0 |         b=30.0
+       1e-06 | eLD+eT (0.04) | eLD+eT (0.02) | eLD+eT (0.02) | eLD+eT (0.22) | iLD+iT (0.81) | iLD+iT (0.98) |    iVH (0.99)
+       1e-05 | eLD+eT (0.13) | eLD+eT (0.07) | eLD+eT (0.05) | eLD+eT (0.24) | iLD+iT (0.81) | iLD+iT (0.98) |    iVH (0.99)
+       1e-04 | eLD+eT (0.25) | eLD+eT (0.20) | eLD+eT (0.20) | eLD+eT (0.27) | iLD+iT (0.81) | iLD+iT (0.98) |    iVH (0.99)
+       1e-03 | eLD+eT (0.49) | eLD+eT (0.39) | eLD+eT (0.38) | eLD+eT (0.45) | iLD+iT (0.82) | iLD+iT (0.99) |    iVH (0.99)
+       1e-02 | iCD_KA (0.86) | iCD_KA (0.82) | iCD_KA (0.79) | iCD_KA (0.75) | iLD+iT (0.85) | iLD+iT (0.98) |    iVH (0.99)
+
+    --- Map B:  Balanced Intermittent (sc=0, kap=25, tau=1.0, M_A=0.5) ---
+    k0*rho_i |         b=0.03 |          b=0.1 |          b=0.3 |          b=1.0 |          b=3.0 |         b=10.0 |         b=30.0
+       1e-06 | eLD+eT (0.20) | eLD+eT (0.14) | eLD+eT (0.12) | eLD+eT (0.28) | iLD+iT (0.78) | iLD+iT (0.97) |    iVH (0.99)
+       1e-05 | eLD+eT (0.36) | eLD+eT (0.28) | eLD+eT (0.22) | eLD+eT (0.34) | iLD+iT (0.79) | iLD+iT (0.97) |    iVH (0.99)
+       1e-04 | iSH_ba (0.55) | eLD+eT (0.46) | eLD+eT (0.39) | eLD+eT (0.44) | iLD+iT (0.81) | iLD+iT (0.97) |    iVH (0.99)
+       1e-03 | iSH_ba (0.72) | iSH_ba (0.65) | iSH_ba (0.59) | eLD+eT (0.58) | iLD+iT (0.83) | iLD+iT (0.97) |    iVH (0.99)
+       1e-02 | iSH_ba (0.91) | iSH_ba (0.84) | iSH_ba (0.82) | iSH_ba (0.79) | iLD+iT (0.87) | iLD+iT (0.97) |    iVH (0.99)
+
+    --- Map C:  Imbalanced Weak-Int (sc=0.9, kap=4, tau=1.0, M_A=0.5) ---
+    k0*rho_i |         b=0.03 |          b=0.1 |          b=0.3 |          b=1.0 |          b=3.0 |         b=10.0 |         b=30.0
+       1e-06 | HB-ICW (0.58) | HB-ICW (0.71) | HB-ICW (0.76) | HB-ICW (0.77) | iLD+iT (0.84) | iLD+iT (0.97) |    iVH (0.99)
+       1e-05 | HB-ICW (0.59) | HB-ICW (0.71) | HB-ICW (0.76) | HB-ICW (0.77) | iLD+iT (0.84) | iLD+iT (0.97) |    iVH (0.99)
+       1e-04 | HB-ICW (0.63) | HB-ICW (0.72) | HB-ICW (0.77) | HB-ICW (0.77) | iLD+iT (0.84) | iLD+iT (0.97) |    iVH (0.99)
+       1e-03 | HB-ICW (0.71) | HB-ICW (0.76) | HB-ICW (0.79) | HB-ICW (0.79) | iLD+iT (0.84) | iLD+iT (0.97) |    iVH (0.99)
+       1e-02 | iCD_KA (0.86) |   IISH (0.84) | HB-ICW (0.86) | HB-ICW (0.86) | iLD+iT (0.85) | iLD+iT (0.97) |    iVH (0.99)
+
+    --- Map D:  Imbalanced Strong-Int (sc=0.9, kap=25, tau=1.0, M_A=0.5) ---
+    k0*rho_i |         b=0.03 |          b=0.1 |          b=0.3 |          b=1.0 |          b=3.0 |         b=10.0 |         b=30.0
+       1e-06 | eLD+eT (0.62) | HB-ICW (0.72) | HB-ICW (0.76) | HB-ICW (0.77) | iLD+iT (0.84) | iLD+iT (0.97) |    iVH (0.99)
+       1e-05 |   IISH (0.68) |   IISH (0.75) | HB-ICW (0.78) | HB-ICW (0.78) | iLD+iT (0.85) | iLD+iT (0.97) |    iVH (0.99)
+       1e-04 |   IISH (0.76) |   IISH (0.80) |   IISH (0.81) | HB-ICW (0.81) | iLD+iT (0.86) | iLD+iT (0.97) |    iVH (0.99)
+       1e-03 |   IISH (0.84) |   IISH (0.85) |   IISH (0.86) |   IISH (0.85) | iLD+iT (0.88) | iLD+iT (0.97) |    iVH (0.99)
+       1e-02 |   IISH (0.92) |   IISH (0.91) |   IISH (0.91) |   IISH (0.91) | iLD+iT (0.90) | iLD+iT (0.97) |    iVH (0.99)
+
+[SECTION D] Exact Mathematical Diagnostics, Averaging-Window Theorems & Nonlinear Liouville FPC
+  D1. Reversible-to-Secular Ratio R_s & Circular-Polarization Cancellation Theorem:
+      Mode                       |    -g/w    P_E |  R_i_tot  R_i_prp   R_i_x   R_i_z | N_box(5%) N_Han(5%)
+      KAW b=0.3 kp=1 kz=1e-3     |  0.0181  0.001 |   410.15   851.43  312.22    5.61 |    1305.6      6.89
+      KAW b=1.0 kp=1 kz=0.05     |  0.0287  0.053 |    21.03    30.40   86.23    1.06 |      66.9      2.56
+      KAW b=3.0 kp=1 kz=1e-3     |  0.1032  0.001 |     5.11     4.41    2.08    1.01 |      16.3      1.60
+      ICW par b=1.0 kz=0.525     |  0.2987 -1.000 |     0.00     0.00    3.76    1.01 |       0.0      1.00
+      ICW obl b=1.0 kp=.5 kz=.5  |  0.3629 -0.332 |     1.31     1.44    1.35    1.02 |       4.2      1.01
+      ICW par b=0.3 kz=0.525     |  0.3740 -1.000 |     0.00     0.00    2.16    1.09 |       0.0      1.00
+
+  D2. Broadband Power-Law Spectrum (alpha=5/3) Averaging-Window Variance Scaling:
+      N_cut= 0.5: Box=1.0444e-01, Hann=1.7979e-01 (  0.58x), Cos4=2.9236e-01 (     0.36x)
+      N_cut= 1.0: Box=5.5552e-02, Hann=9.6136e-03 (  5.78x), Cos4=4.0933e-02 (     1.36x)
+      N_cut= 2.0: Box=2.8342e-02, Hann=1.1401e-03 ( 24.86x), Cos4=2.6960e-04 (   105.13x)
+      N_cut= 4.0: Box=1.4250e-02, Hann=1.4139e-04 (100.79x), Cos4=7.2751e-06 (  1958.80x)
+      N_cut= 8.0: Box=7.1354e-03, Hann=1.7645e-05 (404.38x), Cos4=2.2013e-07 ( 32413.95x)
+      N_cut=16.0: Box=3.5690e-03, Hann=2.2049e-06 (1618.70x), Cos4=6.8257e-09 (522874.58x)
+      Verified power-law RMS slopes: Box=-0.997 (-1), Hann=-3.004 (-3), Cos4=-5.085 (-5)
+
+  D3. Reactive Inter-Component Shuttle Theorem & Pointwise v_perp-Resolved n=0 Positivity:
+      b= 0.3 kp=1.0: <jzEz>/Pn0=+1.4904 = P_z_res(+1.1210) + P_sh(+0.3694) | LD=1.504 TTD=0.262 Crs=-0.767
+      b= 1.0 kp=1.0: <jzEz>/Pn0=+0.3065 = P_z_res(+0.2453) + P_sh(+0.0612) | LD=0.938 TTD=1.447 Crs=-1.385
+      b= 3.0 kp=1.0: <jzEz>/Pn0=-0.1529 = P_z_res(-0.1005) + P_sh(-0.0524) | LD=0.086 TTD=1.287 Crs=-0.373
+      b= 3.0 kp=2.0: <jzEz>/Pn0=-0.0182 = P_z_res(+0.0003) + P_sh(-0.0184) | LD=0.166 TTD=1.165 Crs=-0.331
+      b=10.0 kp=1.0: <jzEz>/Pn0=-0.0785 = P_z_res(-0.0333) + P_sh(-0.0452) | LD=0.005 TTD=1.071 Crs=-0.076
+
+  D4. Direct Nonlinear Gyroangle-Averaged Liouville-Mapping Test (KAW b=1, kp=1, kz=0.05):
+      Secular refs: <j_par*E_par>=+6.2227e-09, <j_perp*E_perp>=+1.3898e-08 (ratio=2.233)
+      tau=1.25T | j_par*E_par: Box=  7.14% Hann= 0.56% ( 12.9x) | j_perp*E_perp: Box= 333.04% Hann=66.43% (  5.0x)
+      tau=1.75T | j_par*E_par: Box=  6.16% Hann= 0.84% (  7.3x) | j_perp*E_perp: Box= 237.88% Hann=22.29% ( 10.7x)
+      tau=2.25T | j_par*E_par: Box=  3.97% Hann= 0.16% ( 25.2x) | j_perp*E_perp: Box= 185.02% Hann=10.09% ( 18.3x)
+      tau=2.75T | j_par*E_par: Box=  3.92% Hann= 0.19% ( 20.4x) | j_perp*E_perp: Box= 151.38% Hann= 5.45% ( 27.8x)
+      tau=3.25T | j_par*E_par: Box=  2.75% Hann= 0.05% ( 51.7x) | j_perp*E_perp: Box= 128.09% Hann= 3.26% ( 39.3x)
+
+====================================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total deterministic runtime: 37.7s
+====================================================================================================

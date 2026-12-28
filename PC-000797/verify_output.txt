@@ -1,0 +1,139 @@
+==============================================================================
+SECTION 1: THEOREM 1 — AFFINE/HOMOGENEOUS LOSS-EXPONENT FLOOR & KK MIMICRY
+==============================================================================
+High-x asymptotics at x=1e4: rel_err(Re g)=1.41e-06, rel_err(Im g)=2.60e-03
+Zero-stress g_inv(0) = 0.37024024 + 0.37024024i (exact pi/(6*sqrt(2))*(1+i), err=1.24e-16)
+x in [1e-4, 1e6]: monotone beta'=True, monotone beta''=True, min(beta'')=0.250021 > 0.25
+Subleading coeff (beta''-1/4)*x^(3/4): num=0.653199 vs exact sqrt(2)/2*cos(pi/8)=0.653281
+KK mimicry tan(d)/tan(pi*b'/2): range=[1.00010, 1.12131], x=1e6=1.054801 vs exact 8(sqrt(2)-1)/pi=1.054786
+
+Generalized algebraic mobility M_qq ~ q^(alpha_mob) at x=1e6:
+  alpha_mob=0: beta0=0.7500, beta_loss_min=0.500000 (num=0.500000), KK_mimic=1.273240 (num=1.273239)
+  alpha_mob=1: beta0=0.6000, beta_loss_min=0.333333 (num=0.333342), KK_mimic=1.102658 (num=1.102668)
+  alpha_mob=2: beta0=0.5000, beta_loss_min=0.250000 (num=0.250021), KK_mimic=1.054786 (num=1.054801)
+  alpha_mob=4: beta0=0.3750, beta_loss_min=0.166667 (num=0.166710), KK_mimic=1.023491 (num=1.023509)
+Voigt/Affine exponential average verified strictly > 0.25 up to x_bar=1000.
+
+==============================================================================
+SECTION 2: THEOREM 2 — EXACT CATCH/SLIP PRESTRESS-EXPONENT CONSERVATION LAW
+==============================================================================
+Verified nu = 3/2 - (3+lambda)*beta across Homogeneous, Reuss-Exp, Bruggeman-EMT for lambda in [-1.5, +1.5]: max abs err = 5.97e-10
+
+==============================================================================
+SECTION 3: THEOREM 3 — RETARDATION SPECTRUM L(tau;F) & NON-AFFINE PHASE DIAGRAM
+==============================================================================
+  L(tau; x=  0.1): Stieltjes rel_err=1.25e-10, long-time tau^(-1/4) ratio=0.997257
+  L(tau; x=  1.0): Stieltjes rel_err=2.77e-10, long-time tau^(-1/4) ratio=0.999913
+  L(tau; x= 10.0): Stieltjes rel_err=2.91e-09, long-time tau^(-1/4) ratio=0.999997
+  L(tau; x=100.0): Stieltjes rel_err=7.49e-08, long-time tau^(-1/4) ratio=1.000000
+
+Closed-form Mellin-Gamma theorem I(alpha) (Regime I) and J(alpha) (Regimes I & II):
+  Regime I  alpha=-0.50 (beta=0.3333, nu=0.50): I_ex=0.95373+0.55064i, phase=0.523599 vs pi*beta/2=0.523599, rel_err=7.92e-07
+  Regime I  alpha=-0.25 (beta=0.2500, nu=0.75): I_ex=0.91215+0.37783i, phase=0.392699 vs pi*beta/2=0.392699, rel_err=4.77e-09
+  Regime I  alpha=+0.00 (beta=0.1667, nu=1.00): I_ex=1.21382+0.32524i, phase=0.261799 vs pi*beta/2=0.261799, rel_err=3.03e-09
+  Regime I  alpha=+0.25 (beta=0.0833, nu=1.25): I_ex=2.54425+0.33496i, phase=0.130900 vs pi*beta/2=0.130900, rel_err=1.08e-07
+  Regime II alpha=+0.500 (beta''_inf=0.0000, nu''=1.500): J_ex=0.41123 vs J_num=0.41123, rel_err=8.98e-09
+  Regime II alpha=+0.655 (beta''_inf=0.0517, nu''=1.345): J_ex=0.51752 vs J_num=0.51752, rel_err=6.57e-09
+  Regime II alpha=+0.850 (beta''_inf=0.1167, nu''=1.150): J_ex=0.80818 vs J_num=0.80818, rel_err=1.93e-09
+  Regime II alpha=+1.050 (beta''_inf=0.1833, nu''=0.950): J_ex=1.79957 vs J_num=1.79956, rel_err=2.67e-06
+  Critical boundary alpha=1/2: J(1/2) = pi^2/24 = 0.4112335167 (exact!)
+  Bruggeman criticality (D_eff=2, p0=0.5): residual=1.04e-17, phase(ge_exact)=0.392970 vs pi/8=0.392699, |ge_exact/ge_asym|=1.000000
+
+==============================================================================
+SECTION 4: EMPIRICAL CONFRONTATION ON MULLA ET AL. (2019) (arXiv:2104.11868 FIG. 3)
+==============================================================================
+Cusp/permanent-mode contribution at sigma=7.2 Pa (Chen Eq. e20 vs Eq. e37):
+  w= 0.015 Hz: K''(e20)= 32.83, K''(e37)= 32.37, cusp rel diff=-1.41%
+  w= 0.100 Hz: K''(e20)= 59.34, K''(e37)= 56.66, cusp rel diff=-4.53%
+  w= 1.000 Hz: K''(e20)=128.21, K''(e37)=109.24, cusp rel diff=-14.80%
+  w=10.000 Hz: K''(e20)=295.47, K''(e37)=181.75, cusp rel diff=-38.49%
+
+Experimental exponents on [0.015, 1.0 Hz] vs Chen et al. (2021) Eq. (e37):
+  sigma | b'_exp  b'_Ch | b"_exp  b"_Ch |  Db_exp   Db_Ch | K"/K"_Ch(0.1Hz) | K"/K"_Ch(~0.02Hz)
+    0.2 |  0.344  0.383 |  0.411  0.422 |  +0.067  +0.039 |           0.971 |             1.002
+    1.2 |  0.297  0.213 |  0.359  0.353 |  +0.063  +0.140 |           1.392 |             1.548
+    2.2 |  0.218  0.153 |  0.286  0.329 |  +0.068  +0.175 |           1.482 |             1.755
+    3.2 |  0.175  0.122 |  0.232  0.316 |  +0.057  +0.194 |           1.578 |             1.988
+    4.2 |  0.149  0.101 |  0.231  0.307 |  +0.082  +0.205 |           1.627 |             2.054
+    5.2 |  0.138  0.088 |  0.194  0.300 |  +0.056  +0.213 |           1.693 |             2.659
+    6.2 |  0.124  0.077 |  0.173  0.295 |  +0.049  +0.218 |           1.696 |             2.026
+    7.2 |  0.115  0.069 |  0.136  0.291 |  +0.021  +0.222 |           1.742 |             1.884
+  At sigma=7.2 Pa: freq(j01)=0.0894 Hz, freq(j002)=0.0231 Hz, Db_Ch/Db_exp=10.73x
+
+--- Full 3-dec [0.015-10 Hz] (N=160 pairs, 320 pts) ---
+  Chen 2021 published (3p fixed):                  K'=0.1015, K''=0.3848, tot=0.2814
+  Chen 2021 Homog. refit (3p):                     K'=0.1680, K''=0.2648, tot=0.2218 [g1=2.497, g2=57.89, tau=0.05520]
+  3D Affine Voigt (tensed only, 3p):               K'=0.1705, K''=0.2686, tot=0.2250 (dBIC vs Ch-refit=+9.2)
+  3D Affine Voigt (50% tense + 50% buckled, 3p):   K'=0.2045, K''=0.3180, tot=0.2673 (dBIC vs Ch-refit=+119.6)
+  Affine Voigt-Gamma (4p, a=8.00):                K'=0.1710, K''=0.2695, tot=0.2257 (dBIC vs Ch-refit=+17.1)
+  Non-Affine Reuss Box U[0,2] (a=0, 3p)            K'=0.1407, K''=0.1782, tot=0.1605 (dBIC vs Ch-refit=-206.8)
+  Non-Affine Reuss Half-Gauss (a=0, 3p)            K'=0.1487, K''=0.1812, tot=0.1658 (dBIC vs Ch-refit=-186.2)
+  Non-Affine Reuss 3D-Iso p=0.5 (3p)               K'=0.0969, K''=0.1627, tot=0.1339 (dBIC vs Ch-refit=-322.9)
+  Non-Affine Reuss Exp (a=0, 3p):                  K'=0.1643, K''=0.1903, tot=0.1778 [g1=0.368, g2=26.76, tau=0.05285] (dBIC vs Ch-refit=-141.5)
+  Non-Affine Reuss Gamma (4p):                     K'=0.0975, K''=0.1603, tot=0.1327 [g1=0.787, g2=33.50, tau=0.03646, a=0.655]
+    -> MSE reduction: 4.50x vs Chen-pub (dBIC=-475.5), 2.79x vs Chen-refit (dBIC=-323.1)
+
+--- Transient  [0.015-1.0 Hz] (N=104 pairs, 208 pts) ---
+  Chen 2021 published (3p fixed):                  K'=0.0988, K''=0.4441, tot=0.3217
+  Chen 2021 Homog. refit (3p):                     K'=0.1460, K''=0.3042, tot=0.2386 [g1=2.222, g2=49.19, tau=0.00008]
+  Non-Affine Reuss Exp (a=0, 3p):                  K'=0.1588, K''=0.1705, tot=0.1647 [g1=0.240, g2=19.21, tau=0.03485] (dBIC vs Ch-refit=-154.0)
+  Non-Affine Reuss Gamma (4p):                     K'=0.0784, K''=0.1283, tot=0.1063 [g1=0.585, g2=25.47, tau=0.00117, a=0.595]
+    -> MSE reduction: 9.15x vs Chen-pub (dBIC=-455.2), 5.03x vs Chen-refit (dBIC=-330.8)
+
+--- All Raw    [0.01-10 Hz]   (N=168 pairs, 336 pts) ---
+  Chen 2021 published (3p fixed):                  K'=0.1093, K''=0.4174, tot=0.3051
+  Chen 2021 Homog. refit (3p):                     K'=0.1658, K''=0.3184, tot=0.2538 [g1=2.490, g2=57.19, tau=0.05256]
+  Non-Affine Reuss Exp (a=0, 3p):                  K'=0.1761, K''=0.2718, tot=0.2290 [g1=0.348, g2=25.34, tau=0.04783] (dBIC vs Ch-refit=-69.2)
+  Non-Affine Reuss Gamma (4p):                     K'=0.0985, K''=0.2444, tot=0.1863 [g1=0.822, g2=33.27, tau=0.03245, a=0.760]
+    -> MSE reduction: 2.68x vs Chen-pub (dBIC=-325.5), 1.86x vs Chen-refit (dBIC=-202.0)
+
+  Bruggeman EMT Exponential (Transient 3p): g1=0.313, g2=20.01, D_eff=1.0616 -> K'=0.0781, K''=0.1423, tot=0.1148
+
+Stiffness-exponent hinge slope -d(beta')/d(ln K'):
+  Kollmannsberger-Fabry living cells (tau_0=5.5e-13 s): 0.03542 (0.08157 / dec)
+  Mulla et al. (2019) ACTN4-actin exp (0.1 Hz):         0.07960
+  Chen Homogeneous (x=1.7)                    : beta'=0.198, nu'=0.905, -d(beta')/d(ln K')=0.11442 (3.23x cells)
+  Non-Affine Reuss-Gamma (a=0.65, x=4.0)      : beta'=0.227, nu'=0.819, -d(beta')/d(ln K')=0.07510
+  Non-Affine Reuss-Gamma (a=0.25, x=23.4)     : beta'=0.183, nu'=0.952, -d(beta')/d(ln K')=0.03410
+  Non-Affine Reuss-Gamma (a=0.00, x=15.0)     : beta'=0.236, nu'=0.793, -d(beta')/d(ln K')=0.03601
+
+==============================================================================
+SECTION 5: MULTI-MECHANISM DIAGNOSTICS, PEAK-VS-TROUGH (PMC11739877) & CELL BUDGET
+==============================================================================
+SGR (x=1.20): low-w b'=0.2000, b''=0.1995 (Db=-0.0005), high-w b''=-1.0000 (unphysical w^-1 decay)
+Active SGR (x=1.20, v0/Gamma0=1e-2): adiabatic fluidization tau*=347.89, w*/Gamma0=1.8061e-02
+GWLC slip (E=25, fT=0.1fL): G'(f=0)=1.449 -> peak G'(2.2)=5.699 -> softens G'(2.6)=5.403; beta'' jumps 0.1087 -> 0.4746
+
+Peak-vs-Trough Critical Viscous-Dissociation Number Pi_c = (eta_cyto * omega_pk / G_p)_c:
+  Homogeneous X_bar=0.0: w_pk*tau=0.5660, Gp_hat=  1.41, D_c=0.0262, Pi_c=0.01050
+  Homogeneous X_bar=0.5: w_pk*tau=0.4853, Gp_hat=  2.93, D_c=0.0361, Pi_c=0.00598
+  Homogeneous X_bar=1.0: w_pk*tau=0.5004, Gp_hat=  4.67, D_c=0.0434, Pi_c=0.00465
+  Homogeneous X_bar=2.0: w_pk*tau=0.5660, Gp_hat=  8.69, D_c=0.0523, Pi_c=0.00341
+  Homogeneous X_bar=5.0: w_pk*tau=0.8187, Gp_hat= 23.92, D_c=0.0640, Pi_c=0.00219
+  Homogeneous Pi_c reduction (X_bar=0 -> 5): 4.79x
+  Reuss-Gamma a=0.00, X_bar=0.0: w_pk*tau=0.5660, Gp_hat=  1.41, D_c=0.0262, Pi_c=0.01050
+  Reuss-Gamma a=0.00, X_bar=5.0: w_pk*tau=0.2876, Gp_hat=  8.13, D_c=0.1343, Pi_c=0.00475
+  Reuss-Gamma a=0.00 Pi_c reduction (X_bar=0 -> 5): 2.21x
+  Reuss-Gamma a=0.65, X_bar=0.0: w_pk*tau=0.5660, Gp_hat=  1.41, D_c=0.0262, Pi_c=0.01050
+  Reuss-Gamma a=0.65, X_bar=5.0: w_pk*tau=0.3154, Gp_hat= 11.51, D_c=0.1322, Pi_c=0.00362
+  Reuss-Gamma a=0.65 Pi_c reduction (X_bar=0 -> 5): 2.90x
+
+Rigato et al. (2017, PMC5540170 Table 1) Broadband Fractional Mechanism Budget (f0 = 1 kHz):
+  Condition         | ft_calc ft_pub |  f_cross | |G_slow|/(|G_slow|+|G_fast|) @ 1Hz/100Hz/1kHz/10kHz/100kHz | G"_slow frac @ 1Hz/1kHz/100kHz
+  3T3_Untreated     |  83.796 84.000 |   52.53k |                 100.0% /  99.2% /  95.9% /  81.9% /  46.9% |        99.9% /  88.3% /  22.4%
+  3T3_LatrunculinA  |  28.117 28.000 |   17.77k |                  99.9% /  98.5% /  92.2% /  68.2% /  28.1% |        99.8% /  78.6% /  10.8%
+  3T3_Blebbistatin  |  55.849 56.000 |   24.08k |                 100.0% /  99.8% /  98.0% /  84.1% /  36.2% |       100.0% /  95.1% /  18.1%
+  3T3_CalyculinA    |   1.466  1.500 |     none |                  89.2% /  68.5% /  52.8% /  36.4% /  22.7% |        67.5% /  21.9% /   6.9%
+  3T3_CK666         |   3.467  3.500 |   62.96k |                  98.3% /  85.5% /  65.1% /  37.1% /  15.7% |        91.2% /  24.7% /   3.2%
+  MCF10A_benign     |  65.957 66.000 |   27.80k |                  99.9% /  98.6% /  94.1% /  77.6% /  43.2% |        99.8% /  86.8% /  23.9%
+  MCF7_malignant    |   0.001  0.001 |     none |                  48.7% /  15.3% /   7.3% /   3.3% /   1.5% |        11.1% /   1.0% /   0.2%
+
+Moeendarbary et al. (2013, PMC3925878) Poroelastic Timescale & Frequency Bounds:
+  HeLa AFM (R=2.5um, d=1um, Dp=41)          : tau_p=0.0610 s, f_p=  2.61 Hz
+  MDCK AFM (R=2.5um, d=1um, Dp=61)          : tau_p=0.0410 s, f_p=  3.88 Hz
+  Rigato HS-AFM (R=0.5um, d=0.3um, Dp=41)   : tau_p=0.0037 s, f_p= 43.50 Hz
+  Whole-cell thickness (h=5um, Dp=41)       : tau_p=0.6098 s, f_p=  0.26 Hz
+
+==============================================================================
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED IN 39.53 s.
+==============================================================================

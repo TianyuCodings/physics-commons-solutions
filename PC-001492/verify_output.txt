@@ -1,0 +1,123 @@
+==============================================================================
+MODULE 1: FORENSIC AUDIT OF H.E.S.S. 2026 (arXiv:2608.07234, PRL 137, 091002)
+==============================================================================
+1A. Table II vs Fig. 3 right (jcum) vs Exact LOS Integration [0.5-3.0 deg]:
+  Ein8.5   : TabII=2.484e+22 | jcum(0.5-3)=8.012e+21 | ROI mean(TabII/d_jcum)=3.1014 +/- 0.0457 | jcum(9.95)=2.357e+22
+  Ein8.178 : TabII=2.265e+22 | jcum(0.5-3)=7.306e+21 | ROI mean(TabII/d_jcum)=3.1006 +/- 0.0450 | jcum(9.95)=2.170e+22
+  cNFW     : TabII=2.322e+22 | jcum(0.5-3)=9.241e+21 | ROI mean(TabII/d_jcum)=2.4925 +/- 0.0721 | jcum(9.95)=3.620e+22
+  FIRE-2   : TabII=5.062e+22 | jcum(0.5-3)=1.644e+22 | ROI mean(TabII/d_jcum)=3.0653 +/- 0.0605 | jcum(9.95)=6.672e+22
+  Auriga   : TabII=7.874e+22 | jcum(0.5-3)=2.565e+22 | ROI mean(TabII/d_jcum)=3.0612 +/- 0.0586 | jcum(9.95)=1.009e+23
+  Exact LOS checks: Ein8.178=2.314e+22 (TabII/Ex=0.9788), cNFW=8.670e+21 (TabII/Ex=2.6782), NFW(0.32)=9.800e+21
+  True 12-halo FIRE-2 geom mean: J(0.5-3)=1.308e+22 (TabII/True=3.8712), J(0.5-10)=6.719e+22 vs jcum(9.95)=6.672e+22
+
+1B. H.E.S.S. 2026 ON-OFF Limit Ratios vs Baseline Einasto(8.178):
+    (Published Fig. 1: Ein8.5=0.905, NFW=1.144, cNFW=5.77, FIRE-2=0.684, Auriga=0.349)
+  Ein8.5 (exact)                     | A(.05)=  0.905 | A(.025)=  0.905 | B=  0.905 | C=  0.905 | ON= 0.912
+  NFW (rs=15.5, r0=8.0, rho=0.39)    | A(.05)=  1.585 | A(.025)=  1.586 | B=  1.569 | C=  1.562 | ON= 1.604
+  NFW (rs=15.5, r0=8.0, rho=0.32)    | A(.05)=  2.355 | A(.025)=  2.356 | B=  2.330 | C=  2.320 | ON= 2.382
+  cNFW (buggy TabII+flat>7deg)       | A(.05)=  4.352 | A(.025)=  4.348 | B=  4.344 | C=  4.199 | ON= 0.956
+  FIRE-2 (buggy 3.07x jcum)          | A(.05)=  0.622 | A(.025)=  0.622 | B=  0.647 | C=  0.652 | ON= 0.445
+  Auriga (buggy 3.06x jcum)          | A(.05)=  0.332 | A(.025)=  0.332 | B=  0.340 | C=  0.343 | ON= 0.286
+  cNFW (CORRECTED r_c=1 kpc)         | A(.05)= 22.972 | A(.025)= 22.941 | B= 23.216 | C= 22.525 | ON= 2.531
+  FIRE-2 (un-inflated jcum 1x)       | A(.05)=  1.908 | A(.025)=  1.906 | B=  1.983 | C=  1.998 | ON= 1.363
+  FIRE-2 (TRUE 12-halo geom mean)    | A(.05)=  3.669 | A(.025)=  3.664 | B=  3.821 | C=  3.795 | ON= 1.698
+  Auriga (un-inflated jcum 1x)       | A(.05)=  1.016 | A(.025)=  1.015 | B=  1.040 | C=  1.051 | ON= 0.875
+  Hussein+25 AC gNFW(g=1.2,0.45)     | A(.05)=  0.416 | A(.025)=  0.415 | B=  0.418 | C=  0.420 | ON= 0.471
+  Gaia DR3 best-fit (Ou+ 2024)       | A(.05)=259.103 | A(.025)=258.774 | B=267.509 | C=263.702 | ON=22.501
+
+1C. All 12 Individual FIRE-2 Halos at 1.08 TeV Thermal Higgsino (true <sv>_line = 9.504e-29, 2608.07234 Fig. 1 = 1.901e-28):
+  Romulus : J(0.5-3)=7.123e+22 | ratio= 0.345 | UL=7.885e-29 ( 0.83x true line;  0.41x pub Fig.1)
+  Romeo   : J(0.5-3)=3.827e+22 | ratio= 0.982 | UL=2.247e-28 ( 2.36x true line;  1.18x pub Fig.1)
+  Juliet  : J(0.5-3)=3.893e+22 | ratio= 1.008 | UL=2.305e-28 ( 2.42x true line;  1.21x pub Fig.1)
+  Remus   : J(0.5-3)=1.720e+22 | ratio= 2.610 | UL=5.970e-28 ( 6.28x true line;  3.14x pub Fig.1)
+  m12w    : J(0.5-3)=1.096e+22 | ratio= 3.368 | UL=7.704e-28 ( 8.11x true line;  4.05x pub Fig.1)
+  m12i    : J(0.5-3)=1.164e+22 | ratio= 4.667 | UL=1.067e-27 (11.23x true line;  5.62x pub Fig.1)
+  Louise  : J(0.5-3)=1.054e+22 | ratio= 5.371 | UL=1.229e-27 (12.93x true line;  6.46x pub Fig.1)
+  m12c    : J(0.5-3)=9.311e+21 | ratio= 6.171 | UL=1.411e-27 (14.85x true line;  7.43x pub Fig.1)
+  m12b    : J(0.5-3)=9.151e+21 | ratio=10.695 | UL=2.446e-27 (25.74x true line; 12.87x pub Fig.1)
+  m12f    : J(0.5-3)=7.624e+21 | ratio=12.071 | UL=2.761e-27 (29.05x true line; 14.52x pub Fig.1)
+  m12m    : J(0.5-3)=4.816e+21 | ratio=16.702 | UL=3.820e-27 (40.19x true line; 20.10x pub Fig.1)
+  Thelma  : J(0.5-3)=3.303e+21 | ratio=26.337 | UL=6.024e-27 (63.38x true line; 31.69x pub Fig.1)
+  -> 11/12 FIRE-2 halos survive (only Romulus reaches 7.885e-29).
+
+1D. Corrected H.E.S.S. 2026 Limits vs True 1.08 TeV Thermal Higgsino (<sv>_line = 0.950e-28):
+  Einasto (8.178)     : UL = 2.287e-28 cm^3/s  ( 2.41x above true <sv>_line -> SAFE)
+  Einasto (8.5)       : UL = 2.069e-28 cm^3/s  ( 2.18x above true <sv>_line -> SAFE)
+  NFW (rho=0.39)      : UL = 3.626e-28 cm^3/s  ( 3.81x above true <sv>_line -> SAFE)
+  cNFW (exact)        : UL = 5.254e-27 cm^3/s  (55.28x above true <sv>_line -> SAFE)
+  FIRE-2 (12-gmean)   : UL = 8.392e-28 cm^3/s  ( 8.83x above true <sv>_line -> SAFE)
+  Auriga (1x jcum)    : UL = 2.324e-28 cm^3/s  ( 2.45x above true <sv>_line -> SAFE)
+
+==============================================================================
+MODULE 2: CHOQUET BALL THEOREM, ON-OFF 1/R CORE COLLAPSE & CRITICAL r_c
+==============================================================================
+2A. Choquet positivity verified: min(Phi_H) = 0.000e+00 >= 0 across 25 x 33 grid.
+  R= 0.50 kpc: R*Phi_eff(ON-OFF)=1.0500e+24 | Phi_eff(ON)/R=5.3743e+24
+  R= 1.00 kpc: R*Phi_eff(ON-OFF)=8.4857e+23 | Phi_eff(ON)/R=6.6169e+24
+  R= 2.10 kpc: R*Phi_eff(ON-OFF)=7.5757e+23 | Phi_eff(ON)/R=6.9009e+24
+  R= 3.90 kpc: R*Phi_eff(ON-OFF)=7.4294e+23 | Phi_eff(ON)/R=6.9586e+24
+  R= 8.18 kpc: R*Phi_eff(ON-OFF)=7.3853e+23 | Phi_eff(ON)/R=6.9767e+24
+
+2B. Critical Core Radii r_c^crit for Thermal Wino in H.E.S.S. 2026 ON-OFF:
+  Cored Einasto (rho=0.39, rs=20):
+    rc=1.0 kpc: ratio A=43.79, ON-only=4.10 | rc=2.0 kpc: ratio A=531.3, ON-only=12.59
+    r_c^crit(2.90 TeV) = 1.032 kpc [B=1.029, C=1.038] | r_c^crit(2.86 TeV) = 1.081 kpc
+  Cored NFW (rho=0.39, rs=21):
+    rc=1.0 kpc: ratio A=95.06, ON-only=7.99 | rc=2.0 kpc: ratio A=944.0, ON-only=20.16
+    r_c^crit(2.90 TeV) = 0.833 kpc [B=0.833, C=0.841] | r_c^crit(2.86 TeV) = 0.874 kpc
+  Cored NFW (rho=0.32, rs=21):
+    rc=1.0 kpc: ratio A=141.19, ON-only=11.88 | rc=2.0 kpc: ratio A=1402.2, ON-only=29.95
+    r_c^crit(2.90 TeV) = 0.739 kpc [B=0.739, C=0.745] | r_c^crit(2.86 TeV) = 0.775 kpc
+
+==============================================================================
+MODULE 3: KKT-CERTIFIED CONVEX-VARIATIONAL BOUNDS (2.86 TeV THERMAL WINO)
+==============================================================================
+3A. Gaia DR3 Hankel B2 subtraction (Freeman check rel err = 4.21e-05):
+  R= 6.27 kpc: vc=231.1, vbary=184.2 -> M_DM=2.838e10 Msun (cons -5%vc,+15%b: 1.333e10)
+  R= 8.19 kpc: vc=232.8, vbary=171.8 -> M_DM=4.703e10 Msun (cons -5%vc,+15%b: 2.853e10)
+  R=10.24 kpc: vc=229.4, vbary=157.5 -> M_DM=6.617e10 Msun (cons -5%vc,+15%b: 4.508e10)
+  R=15.24 kpc: vc=218.2, vbary=129.1 -> M_DM=10.969e10 Msun (cons -5%vc,+15%b: 8.428e10)
+
+3B. Fermi-LAT 2025 calibration (17 core_einasto points): p_bg=0.5223, max rel err=3.67%, max(PC/exp, rc>=1)=0.4964
+    Gaia DR3 best-fit halo (Ou+ 2024) in Fermi-LAT 2025: mu_exp=0.6943, mu_PC~0.3447 (< 1 EXCLUDED)
+
+3C. KKT-Certified Fermi-LAT 2025 Profile-Independent Bounds (2.86 TeV Thermal Wino):
+  [Gaia + Portail 2sig (2.2e9), cap=1e8          ] mu_exp<=0.8608 (gap=9.6e-09) | mu_PC<=0.4273
+  [Gaia + Portail 2sig (2.2e9), cap=3e8          ] mu_exp<=1.0831 (gap=0.0e+00) | mu_PC<=0.5377
+  [Portail 2sig ONLY (2.2e9), cap=1e8            ] mu_exp<=0.9865 (gap=0.0e+00) | mu_PC<=0.4897
+  [Gaia + Hooper min (1.7e9), cap=1e8            ] mu_exp<=1.2892 (gap=0.0e+00) | mu_PC<=0.6400
+  [Gaia + Hooper min (1.7e9), cap=3e8            ] mu_exp<=1.6357 (gap=0.0e+00) | mu_PC<=0.8120
+  [Multi-R Gaia nom ONLY (ZERO bulge), cap=1e8   ] mu_exp<=1.1361 (gap=0.0e+00) | mu_PC<=0.5640
+  [NON-MONOTONIC Gaia+Portail 2sig, cap=1e8      ] mu_exp<=0.9032 (gap=0.0e+00) | mu_PC<=0.4484
+
+3D. Choquet mu-Space Convex Bounds: H.E.S.S. 2026 Alone vs Joint H.E.S.S. + Fermi-LAT:
+  [H.E.S.S. 2026 ON-OFF ALONE (Gaia+Portail 2s)  ] mu_exp=65.4763 (TS: F=548.444, H=0.000) | rho(0.1)=2.82, rho(1)=2.82
+  [JOINT HESS+Fermi (Gaia+Portail, rho0<=500)    ] mu_exp=0.7600 (TS: F=1.678, H=0.053) | rho(0.1)=5.01, rho(1)=3.82
+  [JOINT HESS+Fermi (Gaia+Portail, M71<=1e8)     ] mu_exp=0.8017 (TS: F=1.509, H=0.047) | rho(0.1)=4.86, rho(1)=3.70
+
+3E. Oblateness Check (q = c/a aligned with disk, fixed Portail box mass):
+  q=1.00: extremal ratio=1.0000 | Ou+2024 ratio=1.0000 (mu_exp=0.6920)
+  q=0.70: extremal ratio=0.9149 | Ou+2024 ratio=1.0674 (mu_exp=0.7387)
+  q=0.50: extremal ratio=0.8152 | Ou+2024 ratio=1.1387 (mu_exp=0.7880)
+
+==============================================================================
+MODULE 4: COUPLED-CHANNEL LO & NLO RICCATI SOMMERFELD + 2026 SYNTHESIS
+==============================================================================
+4A. 1-ch Coulomb verification: exact=4.910412, Riccati=4.910306 (rel err=2.16e-05)
+4B. 2-ch Wino: M_res1(LO)=2285.5 GeV, M_res1(NLO)=2418.9 GeV (1909.04584: 2283 -> 2419 GeV)
+    At 2.86 TeV: LO S11=27.02 (line_tree*S=6.537e-26), NLO S11=44.31 (+64.0%, line_tree*S=1.072e-25)
+4C. 3-ch Higgsino: M_res1(LO)=6943.1 GeV, M_res1(NLO)=7350.7 GeV (+5.87%)
+    At 1.08 TeV: S33(LO)=0.0247, S33(NLO)=0.0216 (NLO/LO=0.8741)
+    Factor-of-2 proof on 2608.07234 Fig. 1:
+      1912.02034 NLL' <sv>_{gamma+X} (LO pot.) * NLO/LO = 1.9067e-28 cm^3/s
+      2608.07234 Fig. 1 plotted Higgsino curve           = 1.9009e-28 cm^3/s (ratio=0.9970!)
+      TRUE <sv>_line = 0.5 * <sv>_{gamma+X}              = 9.5045e-29 cm^3/s
+    Neutral-splitting stability (dm_N = 0.2 -> 200 MeV): S33 = 0.0220 -> 0.0209 (-4.81%)
+
+4D. Collider Disappearing Tracks & Inelastic Scattering Kinematics:
+    Wino (dm=164.1 MeV): c*tau = 5.94 cm (BR_pi=97.7%) | Higgsino (dm=355 MeV): c*tau = 0.63 cm (BR_pi=91.3%)
+    Inelastic ceilings (m_chi=1.08 TeV): Xe at Earth (794 km/s) = 385.3 keV | Fe in Solar core (~1505 km/s) = 625.0 keV
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED IN 10.9 s (exit code 0).
+==============================================================================

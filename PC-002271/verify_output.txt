@@ -1,0 +1,147 @@
+==============================================================================
+SECTION 1: THEOREM 1 — UNIVERSAL SHARP CROSS-GAP DOMINATION INEQUALITY
+==============================================================================
+Canonical box I_L=[2,5], I_U=[60,120] Msun:
+  Global sharp lower bound at (5, 60):   C_E2 = 3.689484, C_cap = 4.914632
+  At extreme corner (2, 60):             C_E2 = 5.502893, C_cap = 8.839287
+  At extreme corner (2, 120):            C_E2 = 7.588694, C_cap = 14.169362
+  Karamata concavity check over 10,000 (u,A,B) points: max (ln g)'' = -4.465e-20 < 0 [PASS]
+  500 random multi-modal psi(m) stress test:
+    Early 2-body (standard S1*S2): min R_UL/sqrt(R_LL*R_UU) = 3.915878 >= 3.689484 [PASS]
+    Early 2-body (mass-filtered):  min R_UL/sqrt(R_LL*R_UU) = 4.162750 >= 3.689484 [PASS]
+    Late-time halo capture:        min R_UL/sqrt(R_LL*R_UU) = 5.179335 >= 4.914632 [PASS]
+    Sharpness at (5,60), f=1e-6:   R_UL/sqrt(R_LL*R_UU)     = 3.689588 (diff = 1.04e-04)
+  Exact Raidal+24 Eq. (533) Bessel integral S_E(M) check (I_inf=0.999667):
+    Over 25 (f_PBH, w_L) grid points in [1e-4, 1]: g_E(U+L)/sqrt(g_E(2L)*g_E(2U)) in [1.00140, 1.16959] > 1 [PASS]
+  Early 3-body (R_E3) vs 2-body (R_E2) subdominance inside non-GW allowed region:
+    m=5,  f=4.03e-4 (CMB60): R_E3(g=1)/R_E2 = 2.1442e-03, R_E3(g=2)/R_E2 = 5.3520e-06
+    m=5,  f=1.53e-2 (OGLE5): R_E3(g=1)/R_E2 = 3.4765e-02, R_E3(g=2)/R_E2 = 6.5617e-04
+    m=60, f=4.03e-4 (CMB60): R_E3(g=1)/R_E2 = 2.9998e-03, R_E3(g=2)/R_E2 = 1.0476e-05
+    m=60, f=1.05e-2 (Seg1 ): R_E3(g=1)/R_E2 = 2.7087e-02, R_E3(g=2)/R_E2 = 5.7829e-04
+  Official LVK O1-O4b empirical bound at (60, 5) Msun (<VT> = 1.3 Gpc^3 yr, 0 detections):
+    95% Poisson upper limit: R_UL(60, 5) < 2.3044 Gpc^-3 yr^-1
+    Implied 95% bound on sqrt(R_LL * R_UU) at (5, 60):
+      Early 2-body PBH:  sqrt(R_LL * R_UU) < 0.6246 Gpc^-3 yr^-1
+      Late halo capture: sqrt(R_LL * R_UU) < 0.4689 Gpc^-3 yr^-1
+    Observed benchmarks sqrt(R_LL * R_UU):
+      GW230529 (55) x GW190521 (0.13)     = 2.674 => <N_UL>(60,5) >= 12.83 (E2), 17.08 (cap)
+      GW230529 (55) x GWTC-5 HM (0.38)    = 4.572 => <N_UL>(60,5) >= 21.93 (E2), 29.21 (cap)
+      Huang+24 (5.0) x GWTC-5 HM (0.38)   = 1.378 => <N_UL>(60,5) >= 6.61 (E2), 8.81 (cap)
+
+==============================================================================
+SECTION 2: THEOREM 2 — EXACT TWO-GAP MUTUAL-SUPPRESSION PARETO FRONTIER
+==============================================================================
+Carr et al. (2026) monochromatic limits at key masses:
+  m=  2.0 Msun: OGLE=1.5782e-02, Segue1=3.1303e-01, CMB_acc=inf
+  m=  5.0 Msun: OGLE=1.5342e-02, Segue1=1.2564e-01, CMB_acc=inf
+  m= 60.0 Msun: OGLE=2.6897e-02, Segue1=1.0467e-02, CMB_acc=4.0326e-04
+  m= 85.0 Msun: OGLE=3.0728e-02, Segue1=7.4007e-03, CMB_acc=9.4077e-05
+  m=120.0 Msun: OGLE=3.5058e-02, Segue1=5.2469e-03, CMB_acc=2.7954e-05
+
+--- 1. Standard S1*S2 + ALL Non-GW (incl. CMB) ---
+  R_LL=  0.0 => R_UU_max= 3.9755e-01 | fL=0.000e+00, fU=4.033e-04, R_UL=0.000e+00, Nbar_UU= 0.18
+  R_LL=  0.1 => R_UU_max= 2.7977e-01 | fL=6.581e-05, fU=4.033e-04, R_UL=6.250e-01, Nbar_UU= 0.53
+  R_LL=  1.0 => R_UU_max= 1.3017e-01 | fL=2.162e-04, fU=4.033e-04, R_UL=1.354e+00, Nbar_UU= 1.30
+  R_LL=  5.0 => R_UU_max= 3.2294e-02 | fL=5.178e-04, fU=4.033e-04, R_UL=1.519e+00, Nbar_UU= 2.69
+  R_LL= 10.0 => R_UU_max= 1.1354e-02 | fL=7.711e-04, fU=4.033e-04, R_UL=1.281e+00, Nbar_UU= 3.73
+  R_LL= 55.0 => R_UU_max= 1.1433e-04 | fL=2.284e-03, fU=4.033e-04, R_UL=3.097e-01, Nbar_UU= 8.32
+
+--- 2. Standard S1*S2 + ALL Non-GW (Carr+26 Eq.466 quadrature) ---
+  R_LL=  0.0 => R_UU_max= 3.9683e-01 | fL=0.000e+00, fU=4.029e-04, R_UL=0.000e+00, Nbar_UU= 0.18
+  R_LL=  0.1 => R_UU_max= 2.7921e-01 | fL=6.580e-05, fU=4.028e-04, R_UL=6.243e-01, Nbar_UU= 0.53
+  R_LL=  1.0 => R_UU_max= 1.2983e-01 | fL=2.161e-04, fU=4.027e-04, R_UL=1.352e+00, Nbar_UU= 1.30
+  R_LL=  5.0 => R_UU_max= 3.2150e-02 | fL=5.178e-04, fU=4.024e-04, R_UL=1.516e+00, Nbar_UU= 2.69
+  R_LL= 10.0 => R_UU_max= 1.1279e-02 | fL=7.710e-04, fU=4.019e-04, R_UL=1.277e+00, Nbar_UU= 3.73
+  R_LL= 55.0 => R_UU_max= 1.1053e-04 | fL=2.283e-03, fU=3.971e-04, R_UL=3.044e-01, Nbar_UU= 8.32
+
+--- 3. Standard S1*S2 + NO CMB (OGLE+Seg1+Xray+Eri+WB) ---
+  R_LL=  0.0 => R_UU_max= 1.6845e+01 | fL=0.000e+00, fU=1.047e-02, R_UL=0.000e+00, Nbar_UU= 1.45
+  R_LL=  0.1 => R_UU_max= 1.2619e+01 | fL=1.748e-04, fU=1.045e-02, R_UL=4.454e+00, Nbar_UU= 1.72
+  R_LL=  1.0 => R_UU_max= 6.6130e+00 | fL=5.797e-04, fU=1.042e-02, R_UL=1.022e+01, Nbar_UU= 2.32
+  R_LL=  5.0 => R_UU_max= 1.8928e+00 | fL=1.423e-03, fU=1.035e-02, R_UL=1.227e+01, Nbar_UU= 3.48
+  R_LL= 10.0 => R_UU_max= 6.8494e-01 | fL=2.173e-03, fU=1.029e-02, R_UL=1.047e+01, Nbar_UU= 4.42
+  R_LL= 55.0 => R_UU_max= 2.0566e-03 | fL=8.031e-03, fU=9.798e-03, R_UL=1.372e+00, Nbar_UU= 9.73
+
+--- 4. Standard S1*S2 + NO CMB + LVK R_UL <= 2.304 ---
+  R_LL=  0.0 => R_UU_max= 1.6845e+01 | fL=0.000e+00, fU=1.047e-02, R_UL=0.000e+00, Nbar_UU= 1.45
+  R_LL=  0.1 => R_UU_max= 3.6098e+00 | fL=7.248e-05, fU=1.796e-03, R_UL=2.304e+00, Nbar_UU= 0.91
+  R_LL=  1.0 => R_UU_max= 3.7189e-01 | fL=2.209e-04, fU=7.082e-04, R_UL=2.304e+00, Nbar_UU= 1.36
+  R_LL=  5.0 => R_UU_max= 7.3546e-02 | fL=5.252e-04, fU=6.119e-04, R_UL=2.304e+00, Nbar_UU= 2.69
+  R_LL= 10.0 => R_UU_max= 3.6183e-02 | fL=7.867e-04, fU=7.104e-04, R_UL=2.304e+00, Nbar_UU= 3.69
+  R_LL= 55.0 => R_UU_max= 2.0566e-03 | fL=8.031e-03, fU=9.798e-03, R_UL=1.372e+00, Nbar_UU= 9.73
+
+--- 5. Mass-filtered S1 + ALL Non-GW (incl. CMB) ---
+  R_LL=  0.0 => R_UU_max= 3.7682e-01 | fL=0.000e+00, fU=4.033e-04, R_UL=0.000e+00, Nbar_UU= 0.18
+  R_LL=  0.1 => R_UU_max= 3.7390e-01 | fL=6.654e-05, fU=4.033e-04, R_UL=7.241e-01, Nbar_UU= 0.54
+  R_LL=  1.0 => R_UU_max= 3.6731e-01 | fL=2.200e-04, fU=4.033e-04, R_UL=2.345e+00, Nbar_UU= 1.32
+  R_LL=  5.0 => R_UU_max= 3.5442e-01 | fL=5.348e-04, fU=4.033e-04, R_UL=5.473e+00, Nbar_UU= 2.76
+  R_LL= 10.0 => R_UU_max= 3.4389e-01 | fL=8.076e-04, fU=4.033e-04, R_UL=7.989e+00, Nbar_UU= 3.87
+  R_LL= 55.0 => R_UU_max= 2.8725e-01 | fL=2.627e-03, fU=4.033e-04, R_UL=2.131e+01, Nbar_UU= 9.08
+
+--- 6. Mass-filtered S1 + ALL Non-GW + LVK R_UL <= 2.304 ---
+  R_LL=  0.0 => R_UU_max= 3.7682e-01 | fL=0.000e+00, fU=4.033e-04, R_UL=0.000e+00, Nbar_UU= 0.18
+  R_LL=  0.1 => R_UU_max= 3.7390e-01 | fL=6.654e-05, fU=4.033e-04, R_UL=7.241e-01, Nbar_UU= 0.54
+  R_LL=  1.0 => R_UU_max= 3.5467e-01 | fL=2.198e-04, fU=3.954e-04, R_UL=2.304e+00, Nbar_UU= 1.31
+  R_LL=  5.0 => R_UU_max= 6.2360e-02 | fL=5.246e-04, fU=1.582e-04, R_UL=2.304e+00, Nbar_UU= 2.76
+  R_LL= 10.0 => R_UU_max= 2.8239e-02 | fL=7.914e-04, fU=1.069e-04, R_UL=2.304e+00, Nbar_UU= 3.92
+  R_LL= 55.0 => R_UU_max= 3.2345e-03 | fL=2.611e-03, fU=3.982e-05, R_UL=2.304e+00, Nbar_UU= 9.43
+
+--- 7. Mass-filtered S1 + NO CMB + LVK R_UL <= 2.304 ---
+  R_LL=  0.0 => R_UU_max= 1.0468e+01 | fL=0.000e+00, fU=1.047e-02, R_UL=0.000e+00, Nbar_UU= 1.45
+  R_LL=  0.1 => R_UU_max= 3.8027e+00 | fL=7.429e-05, fU=1.743e-03, R_UL=2.304e+00, Nbar_UU= 0.91
+  R_LL=  1.0 => R_UU_max= 3.5467e-01 | fL=2.198e-04, fU=3.954e-04, R_UL=2.304e+00, Nbar_UU= 1.31
+  R_LL=  5.0 => R_UU_max= 6.2360e-02 | fL=5.246e-04, fU=1.582e-04, R_UL=2.304e+00, Nbar_UU= 2.76
+  R_LL= 10.0 => R_UU_max= 2.8239e-02 | fL=7.914e-04, fU=1.069e-04, R_UL=2.304e+00, Nbar_UU= 3.92
+  R_LL= 55.0 => R_UU_max= 3.2345e-03 | fL=2.611e-03, fU=3.982e-05, R_UL=2.304e+00, Nbar_UU= 9.43
+
+  Confirmed: Mass-filtered + LVK R_UL<=2.304 is CMB-independent for all R_LL >= 1.0 [PASS]
+
+15-mass-bin scaled global SLSQP certification over [1.5, 200] Msun:
+  WITH CMB, R_LL=5.0 : 15-bin=3.229356e-02 vs 2-pt=3.229356e-02 (rel_diff=1.14e-11), active=[(5.0, '5.178e-04'), (60.0, '4.033e-04')]
+  NO CMB,   R_LL=5.0 : 15-bin=1.892781e+00 vs 2-pt=1.892781e+00 (rel_diff=2.85e-08), active=[(5.0, '1.423e-03'), (60.0, '1.035e-02')]
+  NO CMB,   R_LL=55.0: 15-bin=2.056578e-03 vs 2-pt=2.056591e-03 (rel_diff=6.29e-06), active=[(5.0, '8.031e-03'), (60.0, '9.798e-03')]
+
+==============================================================================
+SECTION 3: THEOREM 3 — BINARY BONDI-HOYLE ACCRETION & SPIN NO-GO BOUND
+==============================================================================
+Bardeen (1970) thin-disk spin integral G_B(chi; 0) = sqrt(6 / r_ISCO(chi)):
+  chi=0.500: G_B=1.19056020, quad=1.19056020, err=0.00e+00
+  chi=0.700: G_B=1.32976676, quad=1.32976676, err=0.00e+00
+  chi=0.800: G_B=1.43674507, quad=1.43674507, err=4.44e-16
+  chi=0.900: G_B=1.60786284, quad=1.60786284, err=0.00e+00
+  chi=0.998: G_B=2.20239862, quad=2.20239862, err=8.88e-16
+De Luca+25 GW231123 benchmark: sqrt(M1)-sqrt(M2) init=1.5590, fin=1.5558 => chi1=0.8976, chi2=0.9457
+Exact eccentric/finite-sep h(q,X) identities: err_up=7.11e-15, err_lo=7.11e-15, err_min=7.11e-15 [PASS]
+ODE comparison test (100 random X(s) trajectories): max(G2_univ-G2_true)=-7.589e-05, max(G2_true-G2_comp)=-1.919e-05 [PASS]
+
+Binary-Bondi regime validity a_ch / r_B^bin (coalescing today, j = 2e-3 .. 1e-2):
+  (85.5,59.1) Msun at v_eff=1 km/s: r_B^bin= 128282.6 AU, a_ch=1148.1..19195.1 AU => a/r_B=0.0090..0.150
+  (60.0,60.0) Msun at v_eff=1 km/s: r_B^bin= 106458.6 AU, a_ch=1006.8..16831.8 AU => a/r_B=0.0095..0.158
+  (13.0, 4.0) Msun at v_eff=1 km/s: r_B^bin=  15081.6 AU, a_ch= 214.1.. 3579.9 AU => a/r_B=0.0142..0.237
+
+Spin-ratio no-go table chi2_min(q, chi1) [univ / compact, chi_i=0, chi_max=0.998]:
+ chi1 |  q=0.20 (u / c)  |  q=0.30 (u / c)  |  q=0.40 (u / c)  |  q=0.50 (u / c)  |  q=0.60 (u / c)  |  q=0.75 (u / c) 
+ 0.60 |  0.850 / 0.939  |  0.782 / 0.867  |  0.736 / 0.806  |  0.701 / 0.756  |  0.673 / 0.715  |  0.641 / 0.664 
+ 0.70 |  0.933 / 0.989  |  0.877 / 0.946  |  0.834 / 0.898  |  0.801 / 0.854  |  0.774 / 0.815  |  0.742 / 0.765 
+ 0.76 |  0.969 / 0.998  |  0.924 / 0.978  |  0.887 / 0.942  |  0.857 / 0.905  |  0.832 / 0.870  |  0.801 / 0.824 
+ 0.80 |  0.986 / 0.998  |  0.951 / 0.992  |  0.919 / 0.966  |  0.892 / 0.935  |  0.869 / 0.904  |  0.839 / 0.861 
+ 0.90 |  0.998 / 0.998  |  0.996 / 0.998  |  0.983 / 0.998  |  0.967 / 0.990  |  0.952 / 0.975  |  0.931 / 0.948 
+  Compact saturation q_sat(chi1=0.70 -> chi2=0.998) = 0.1658
+  Compact saturation q_sat(chi1=0.90 -> chi2=0.998) = 0.4199
+
+Confrontation with published GWTC-5.0 [2605.27225] high-spin / mass-gap events:
+  GW241011_233834 Combined_O4b : q=0.31(+0.07/-0.06), a1=0.76(-0.07), a2_95<0.87 | med=0.92/0.97, 90%edge=0.83/0.90 [TENS(med)/EXCL(comp)]
+  GW241011_233834 SEOBNRv5PHM  : q=0.27(+0.13/-0.06), a1=0.79(-0.07), a2_95<0.78 | med=0.96/0.99, 90%edge=0.85/0.91 [EXCL(univ)/EXCL(comp)]
+  GW241011_233834 NRSur7dq4    : q=0.31(+0.07/-0.06), a1=0.76(-0.07), a2_95<0.87 | med=0.92/0.97, 90%edge=0.83/0.90 [TENS(med)/EXCL(comp)]
+  GW241011_233834 IMRPhenomXPNR: q=0.32(+0.09/-0.05), a1=0.79(-0.11), a2_95<0.95 | med=0.94/0.98, 90%edge=0.81/0.88 [compat/TENS(med)]
+  GW241127_061008 Combined_O4b : q=0.33(+0.15/-0.08), a1=0.61(-0.20), a2_95<0.95 | med=0.78/0.86, 90%edge=0.50/0.55 [compat/compat]
+  GW241127_061008 SEOBNRv5PHM  : q=0.45(+0.25/-0.11), a1=0.61(-0.23), a2_95<0.95 | med=0.73/0.79, 90%edge=0.42/0.44 [compat/compat]
+  GW241127_061008 NRSur7dq4    : q=0.44(+0.17/-0.09), a1=0.61(-0.24), a2_95<0.93 | med=0.73/0.79, 90%edge=0.42/0.45 [compat/compat]
+  GW241110_124123 Combined_O4b : q=0.49(+0.34/-0.19), a1=0.63(-0.41), a2_95<0.94 | med=0.73/0.79, 90%edge=0.23/0.24 [compat/compat]
+  GW241116_151753 Combined_O4b : q=0.37(+0.55/-0.27), a1=0.73(-0.61), a2_95<0.95 | med=0.87/0.93, 90%edge=0.12/0.12 [compat/compat]
+  GW231028_153006 Combined_O4a : q=0.70(+0.26/-0.37), a1=0.83(-0.38), a2_95<0.96 | med=0.88/0.90, 90%edge=0.45/0.46 [compat/compat]
+  GW231123_135430 Combined_O4a : q=0.61(+0.13/-0.14), a1=0.79(-0.26), a2_95<0.97 | med=0.86/0.89, 90%edge=0.57/0.59 [compat/compat]
+
+==============================================================================
+ALL ASSERTIONS PASSED IN 25.44 s.
+==============================================================================

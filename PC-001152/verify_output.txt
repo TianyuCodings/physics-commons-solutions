@@ -1,0 +1,109 @@
+==============================================================================
+PC-001152 VERIFICATION SUITE: Solar Grand Minima & Recoveries
+==============================================================================
+
+--- SECTION 1: EMPIRICAL HOLOCENE & ANNUAL-14C AUDIT ---
+[1A] Usoskin+2014 SN (N=310): mean=39.16, sd=16.75, CV=0.428, skew=-0.540 (2-mix id=-0.519)
+     2-GMM: w1=0.199 (12.7+/-7.5), w2=0.801 (45.7+/-10.9) | 2dlnL=53.59, D=3.52, dBIC=36.38
+     Scott KDE peaks=[14.5, 46.6], valley=[19.3] | median 1sig=5.62 | P(skew<0): white=1.000, AR1=0.993
+[1A] Usoskin+2014 phi (N=310, continuous): mean=452.9, sd=121.4 MV, skew=-0.442 (2-mix id=-0.424)
+     2-GMM: w1=0.188 (261.1+/-50.4), w2=0.812 (497.2+/-84.3) | 2dlnL=42.78, D=3.40, dBIC=25.57
+     Scott KDE peaks=[286.9, 501.9], valley=[307.1] | median 1sig=50.4 MV | P(skew<0): white=0.953, AR1=0.845
+[1A] Steinhilber+2012 phi (N=429): skew=-0.306, 2dlnL=13.69, D=1.92 | Solanki+2004 SN (Yang dipole drift): skew=+0.477
+[1B/1C] Usoskin+2007 (N=27, occ=0.165, rate=2.37/kyr):
+        Center-to-center WT: mean=417.1 yr, CV=0.819, Weibull k=1.351
+        End-to-start gaps:   mean=349.2 yr, CV=0.959, Weibull k=1.128 (p=0.28), KS-Exp p=0.695
+        Hallstatt Rayleigh:  Z(2400)=2.60 (asymp p=0.074, renewal p=0.040), max Z=2.73 (renewal LEE p=0.542)
+        Durations: mean=69.6+/-39.1 yr, CV_D=0.562 (shifted CV=0.788, geom p=0.062), P(empty 100y & >=5 long)=0.228
+[1B/1C] Usoskin+2016 (N=20, occ=0.169, rate=2.31/kyr):
+        Center-to-center WT: mean=424.5 yr, CV=0.738, Weibull k=1.415
+        End-to-start gaps:   mean=353.2 yr, CV=0.888, Weibull k=1.105 (p=0.39), KS-Exp p=0.780
+        Hallstatt Rayleigh:  Z(2400)=2.43 (asymp p=0.088, renewal p=0.038), max Z=4.28 (renewal LEE p=0.080)
+        Durations: mean=73.0+/-32.9 yr, CV_D=0.450 (shifted CV=0.765, geom p=0.092), P(empty 100y & >=3 long)=0.319
+[1D] Onset-vs-recovery symmetry & threshold/smoothing sensitivity across all 4 empirical series:
+     U14 SN raw          th= 15.0: N= 5, occ=0.132, D= 82.0 (CV_D=0.373), on/rec=1.03/0.91 (p=0.70), r(on,D)=-0.34, r(rec,D)=-0.24 | skew(dx)=-0.23(z=-1.7)
+     U14 SN raw          th= 20.0: N= 6, occ=0.161, D= 83.3 (CV_D=0.453), on/rec=1.15/1.05 (p=0.76), r(on,D)=+0.30, r(rec,D)=-0.65 | skew(dx)=-0.23(z=-1.7)
+     U14 SN raw          th= 25.0: N= 8, occ=0.206, D= 80.0 (CV_D=0.534), on/rec=1.27/1.10 (p=0.63), r(on,D)=-0.23, r(rec,D)=-0.01 | skew(dx)=-0.23(z=-1.7)
+     U14 SN Gleissberg   th= 20.0: N= 6, occ=0.147, D= 75.0 (CV_D=0.503), on/rec=0.69/0.74 (p=0.60), r(on,D)=+0.44, r(rec,D)=-0.63 | skew(dx)=+0.00(z=+0.0)
+     U14 SN Gleissberg   th= 25.0: N= 7, occ=0.193, D= 84.3 (CV_D=0.487), on/rec=0.75/0.75 (p=0.97), r(on,D)=+0.44, r(rec,D)=+0.11 | skew(dx)=+0.00(z=+0.0)
+     U14 phi raw         th=300.0: N= 6, occ=0.148, D= 76.7 (CV_D=0.503), on/rec=7.09/6.92 (p=0.95), r(on,D)=+0.19, r(rec,D)=-0.38 | skew(dx)=-0.13(z=-0.9)
+     U14 phi raw         th=330.0: N= 7, occ=0.177, D= 78.6 (CV_D=0.483), on/rec=8.81/6.13 (p=0.30), r(on,D)=+0.48, r(rec,D)=-0.24 | skew(dx)=-0.13(z=-0.9)
+     Sol04 SN raw        th= 15.0: N=33, occ=0.183, D= 63.0 (CV_D=0.511), on/rec=0.66/0.70 (p=0.73), r(on,D)=+0.08, r(rec,D)=-0.12 | skew(dx)=+0.19(z=+2.7)
+     Sol04 SN raw        th= 20.0: N=39, occ=0.283, D= 82.3 (CV_D=0.552), on/rec=0.75/0.75 (p=0.94), r(on,D)=+0.06, r(rec,D)=+0.03 | skew(dx)=+0.19(z=+2.7)
+     Sol04 SN Gleissberg th= 15.0: N=28, occ=0.182, D= 73.6 (CV_D=0.576), on/rec=0.51/0.51 (p=0.95), r(on,D)=+0.26, r(rec,D)=+0.23 | skew(dx)=+0.01(z=+0.1)
+     Sol04 SN Gleissberg th= 20.0: N=36, occ=0.287, D= 90.3 (CV_D=0.755), on/rec=0.49/0.49 (p=0.96), r(on,D)=+0.09, r(rec,D)=+0.09 | skew(dx)=+0.01(z=+0.1)
+     St12 phi raw (22y)  th=100.0: N=13, occ=0.089, D= 64.3 (CV_D=0.390), on/rec=5.54/5.36 (p=0.83), r(on,D)=+0.45, r(rec,D)=+0.11 | skew(dx)=+0.17(z=+1.4)
+     St12 phi raw (22y)  th=150.0: N=21, occ=0.166, D= 74.4 (CV_D=0.520), on/rec=4.99/5.42 (p=0.47), r(on,D)=-0.18, r(rec,D)=-0.01 | skew(dx)=+0.17(z=+1.4)
+     St12 phi raw (22y)  th=180.0: N=25, occ=0.219, D= 82.7 (CV_D=0.564), on/rec=4.27/4.94 (p=0.25), r(on,D)=-0.46, r(rec,D)=-0.02 | skew(dx)=+0.17(z=+1.4)
+[1E] Usoskin+2021 (85 annual-14C cycles): GM (N=23) T=10.739+/-2.734 yr (SEM 0.570) vs q>=3 normal (N=36) T=10.778+/-1.333 yr (SEM 0.222)
+     Ratio T_GM/T_norm = 0.9964 +/- 0.0567, 95% CI [0.8852, 1.1076], Welch t=-0.063, p=0.9501 (vs all 62 normal: p=0.7758)
+
+--- SECTION 2: THEOREM 1 — CLASS M1 (SINGLE-MODE SUPERCRITICAL BL) ---
+[2A] Exact Generalized-Gamma Skew(S) for f(R)=1-(R/R0)^{2p}, S~R^alpha (r=alpha/(2p)):
+     p/alpha=0.50 (r=1.0000): strictly > 0 for all a>0 (a=1: +2.0000, a=100: +0.20000)
+     p/alpha=1.00 (r=0.5000): strictly > 0 for all a>0 (a=1: +0.6311, a=100: +0.05016)
+     p/alpha=1.25 (r=0.4000): strictly > 0 for all a>0 (a=1: +0.3586, a=100: +0.02016)
+     p/alpha=1.50 (r=0.3333): strictly > 0 for all a>0 (a=1: +0.1681, a=100: +0.00015)
+     p/alpha=2.00 (r=0.2500): zero at a=0.6466 (nu=1.293) | at 17% occ: nu=0.819, a=0.410, skew=+0.1675
+     p/alpha=3.00 (r=0.1667): zero at a=0.2470 (nu=0.741) | at 17% occ: nu=0.771, a=0.257, skew=-0.0222
+     p/alpha=5.00 (r=0.1000): zero at a=0.1162 (nu=0.581) | at 17% occ: nu=0.745, a=0.149, skew=-0.1755
+[2A] Theorem 1C Beta-Prime rational quenching: skew(nu0=2, beta_tail=2)=+4.37, skew(nu0=2, beta_tail=5)=+1.16 (always > 0; diverges for beta_tail<=1.5)
+[2B] Observational-noise convolved logL on Usoskin+2014 SN (sigma_obs=5.62, no clipping):
+     M1 p=1: MLE(nu=1.467) logL=-1328.61 | occ=17%(nu=1.048) logL=-1335.13 | CS17(nu=1.375)=-1328.90
+     M1 p=2: MLE(nu=1.093) logL=-1310.20 | occ=17%(nu=0.819) logL=-1320.50
+     M1 p=5: MLE(nu=0.915) logL=-1296.45 | occ=17%(nu=0.745) logL=-1306.82
+[2C] Finite-sample 3.1-kyr Monte Carlo falsification of M1 (N_rep=500, kappa=1 CS17):
+     M1 cubic     nu=1.375: CV=0.408, occ=0.092, CV_D=0.70, med_sk=+0.34 | P(sk<=U14): cln=0.000 wn=0.000 ar1=0.000 wu18=0.000 | joint_wn=0/500
+     M1 cubic     nu=1.048: CV=0.471, occ=0.140, CV_D=0.84, med_sk=+0.47 | P(sk<=U14): cln=0.000 wn=0.000 ar1=0.000 wu18=0.000 | joint_wn=0/500
+     M1 cubic     nu=2.750: CV=0.273, occ=0.016, CV_D=0.39, med_sk=+0.08 | P(sk<=U14): cln=0.000 wn=0.000 ar1=0.000 wu18=0.000 | joint_wn=0/500
+     M1 quintic   nu=1.500: CV=0.296, occ=0.047, CV_D=0.64, med_sk=-0.27 | P(sk<=U14): cln=0.060 wn=0.012 ar1=0.032 wu18=0.000 | joint_wn=0/500
+     M1 quintic   nu=0.819: CV=0.445, occ=0.148, CV_D=1.03, med_sk=+0.03 | P(sk<=U14): cln=0.000 wn=0.000 ar1=0.002 wu18=0.000 | joint_wn=0/500
+     M1 p5        nu=0.745: CV=0.415, occ=0.143, CV_D=1.04, med_sk=-0.31 | P(sk<=U14): cln=0.122 wn=0.048 ar1=0.068 wu18=0.006 | joint_wn=4/500
+     M1 rational  nu=2.000: CV=0.567, occ=0.118, CV_D=0.58, med_sk=+1.65 | P(sk<=U14): cln=0.000 wn=0.000 ar1=0.000 wu18=0.000 | joint_wn=0/500
+     M1 erf_upper nu=1.500: CV=0.493, occ=0.068, CV_D=0.64, med_sk=+2.02 | P(sk<=U14): cln=0.000 wn=0.000 ar1=0.000 wu18=0.000 | joint_wn=0/500
+
+--- SECTION 3: THEOREM 2 — CLASS M2 (EXTINCTION & SURVIVAL BOUNDS) ---
+[3A] Hazra+14 / Tripathi+21 Regime I (tau=15, T0=2, T1=0.5): x_Hopf=0.28473, N_D,crit^lin=12.674, f1(0)=0.07865, N_D,upper=161.14
+[3B] Pure multiplicative subcritical Bautin (sigma_a=0, lam0=0.0121, D=0.01455): Feller scale exponent = 1.66 > 0 => a.s. extinction; 20-kyr SDE collapsed (<1e-4): 1.00
+[3C] Karak & Miesch (2018) Run B11 (1 extinction / 46 GMs in 19.2 kyr): p_ext=0.0217, exact Clopper-Pearson 95% CI [5.502e-04, 0.115]
+     1-Gyr survival (>=5%, N~2.3e6 GMs) needs p_ext <= 1.30e-06; even 4.2-Myr (1e4 GMs) survival at 95% lower bound is <= 0.0041
+
+--- SECTION 4: THEOREM 3 — HAZRA+14 AUDIT & M3a / M3b JOINT VIABILITY ---
+[4A] Hazra+14 (1307.5751) exact linear stability at B=0:
+     Regime I  (tau=15, T0=2, w/L=-0.34, a0=0.17, amf=0.20): T2=0 -> Re(lam)=-0.001145 (<0 subcritical!); T2=0.25 -> Re(lam)=+0.004772 (>0 supercritical)
+     Regime II (tau=25, T0=20, w/L=-0.102, a0=0.051, amf=0.04): T2=0.25 -> Re(lam)=-0.003727 (<0 SUBCRITICAL!; T2=0 -> -0.003908); true threshold amf*=0.0496
+[4B] M3a (exact Bautin + additive noise, fixed CS17 sigma_m=0.4/sqrt(11), kappa=1):
+     lam0=0.0121, c2=0.0894, c4=0.0530, a0=0.1547 (sigma_a/sigma_m=0.393)
+     logL_conv(U14)=-1288.32 (beats M1 cubic MLE by 2dlnL=+80.6, matched-17% by +93.6)
+     Exact FP:  peaks SN=(13.2, dip=14.5, 47.9), mean=39.39, CV=0.385, skew=-0.619, occ(<20)=0.143
+     Exact MFPT: T_rec=77.8 yr, T_wait=356.1 yr
+     2D Complex SDE check (259.2 kyr): inst mean=39.39 (FP 39.39), inst skew=-0.608
+     Decadal U16 rule: N/8.64k=14.2, occ=0.122, D=74.1 (CV_D=0.70, 8.64k med=0.61, P<=0.572=0.23), W=491.9 (8.64k med CV_W=0.93), 3.1k noisy med skew=-0.678
+     Onset/rec: on=1.057, rec=1.026 (p=0.474), P(on>1.5*rec)=0.341, P(on>2*rec)=0.240
+[4C] M3b (Hazra+14 erf BL + Saha+25 algebraic weak-alpha, sigma_a=0, CS17 sigma_m, tau_d=13.8 yr):
+     amf=0.1328, xeq=0.4728 (SN=18.9), abl=0.0809, xmin=0.6754 (SN=27.0), xmax=1.2271 (SN=49.1) [scale sep xeq<xmin!]
+     logL_conv(U14)=-1296.92 (beats M1 cubic MLE by 2dlnL=+63.4, matched-17% by +76.4)
+     Exact FP:  peaks SN=(15.6, dip=26.4, 45.4), mean=39.81, CV=0.375, skew=-0.212, occ(<20)=0.155
+     Exact MFPT: T_rec=93.0 yr, T_wait=374.1 yr
+     SDE check (259.2 kyr): inst mean=39.33 (FP 39.81), decadal skew=-0.507
+     Decadal U16 rule: N/8.64k=16.9, occ=0.145, D=73.9 (CV_D=0.65, 8.64k med=0.58, P<=0.572=0.50), W=409.6 (8.64k med CV_W=1.14), 3.1k noisy med skew=-0.413
+     Onset/rec: on=0.759, rec=0.730 (p=0.423), P(on>1.5*rec)=0.377, P(on>2*rec)=0.317
+
+--- SECTION 5: THEOREM 4 — CLASS M4 (ALBERT+21) & CLASS M5 (FLOW FEEDBACK) ---
+[5A] Albert+2021 Eq. (4) at published (q=0.82, N=9.2, Bmax=10):
+     Weak (GM) mode:     amp=12.087, T_half=2.0488+/-0.0012
+     Strong (norm) mode: amp=20.871, T_half=3.3550+/-0.0005
+     Predicted T_GM/T_norm = 0.6107 (38.9% cycle shortening -> 6.6 yr GM cycles vs 10.8 yr!)
+     Conflict with Usoskin+2021 (0.9964+/-0.0567): 6.80 sigma!
+     Sweep (q=0.70, N=8.8): amp=(11.80, 18.11), T_GM/T_norm=0.660
+     Sweep (q=0.82, N=8.4): amp=(12.77, 18.27), T_GM/T_norm=0.696
+     Sweep (q=0.82, N=8.8): amp=(12.51, 19.78), T_GM/T_norm=0.643
+     Sweep (q=0.82, N=9.2): amp=(12.13, 20.91), T_GM/T_norm=0.610
+[5B] Karak (2010, arXiv:1009.2479) M5b meridional-flow slowdown (T = 97.48 * v0^(-0.696), v0: 22 -> 10 m/s):
+     Sustained v0=10 m/s predicts T_GM/T_norm = 1.731 (alpha=0.696, 12.9 sigma!) to 2.200 (alpha=1.0)
+     Even mean v0=16 m/s during GM predicts T_GM/T_norm = 1.248 (4.4 sigma conflict)
+     Usoskin+2021 95% upper bound (T_GM/T_norm <= 1.1076) restricts sustained |dv_m|/v_m <= 13.7% (alpha=0.696) / <= 9.7% (alpha=1.0)
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 17.85 s.
+==============================================================================

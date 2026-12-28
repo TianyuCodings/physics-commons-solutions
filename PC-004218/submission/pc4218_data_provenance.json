@@ -1,0 +1,229 @@
+{
+  "source_bundle_sha256": "e7d10e715ceec4dad2937a0a0122f84270f811ad7b0d994c2b678f7851fac7ee",
+  "cdaweb_hapi_base": "https://cdaweb.gsfc.nasa.gov/hapi/data",
+  "datasets": {
+    "psp": [
+      "PSP_FLD_L2_MAG_RTN_4_SA_PER_CYC (B_RTN)",
+      "PSP_SWP_SPI_SF00_L3_MOM (QUALITY_FLAG, DENS, VEL_RTN_SUN, T_TENSOR_INST, TEMP, EFLUX_VS_PHI, SUN_DIST, MAGF_INST)",
+      "PSP_SWP_SPI_SF0A_L3_MOM (QUALITY_FLAG, DENS, VEL_RTN_SUN, T_TENSOR_INST, TEMP, EFLUX_VS_PHI, MAGF_INST)",
+      "PSP_FLD_L3_SQTN_RFS_V1V2 (electron_density, [density_quality_flag for >=2023-09-17], electron_core_temperature)"
+    ],
+    "solo": [
+      "SOLO_COHO1HR_MERGED_MAG_PLASMA (radialDistance)",
+      "SOLO_L2_MAG-RTN-NORMAL (B_RTN)",
+      "SOLO_L2_SWA-PAS-GRND-MOM (quality_factor, N, V_RTN, P_RTN, T)",
+      "SOLO_L3_RPW-BIA-DENSITY-10-SECONDS (DENSITY)"
+    ],
+    "wind": [
+      "WI_H3-RTN_MFI@1 (B3RTN)",
+      "WI_PM_3DP (P_DENS, P_VELS, P_TEMP, A_DENS, A_VELS, A_TEMP; GSE->RTN with +29.78 km/s Earth aberration)",
+      "WI_H1_SWE_RTN (Proton_VR_nonlin, Proton_VT_nonlin, Proton_VN_nonlin, Proton_Wpar_nonlin, Proton_Wperp_nonlin, Proton_Np_nonlin, Alpha_VR_nonlin, Alpha_VT_nonlin, Alpha_VN_nonlin, Alpha_Wpar_nonlin, Alpha_Wperp_nonlin, Alpha_Na_nonlin)",
+      "WI_H5_SWE (N_elec, T_elec, T_elec_par, T_elec_perp)"
+    ]
+  },
+  "windows": {
+    "C1_E23_PSP": {
+      "spacecraft": "psp",
+      "t0": "2025-03-23T00:30:00Z",
+      "t1": "2025-03-23T03:30:00Z",
+      "stride": 1,
+      "n_samples": 3600,
+      "dt_s": 3.0
+    },
+    "C1_E23_SOLO": {
+      "spacecraft": "solo",
+      "t0": "2025-03-30T17:00:00Z",
+      "t1": "2025-03-31T20:00:00Z",
+      "stride": 1,
+      "n_samples": 24300,
+      "dt_s": 4.0
+    },
+    "C1_E23_SOLO_MAGEDGE": {
+      "spacecraft": "solo",
+      "t0": "2025-04-01T00:00:00Z",
+      "t1": "2025-04-01T08:00:00Z",
+      "stride": 1,
+      "n_samples": 7200,
+      "dt_s": 4.0
+    },
+    "C1_E23_WIND": {
+      "spacecraft": "wind",
+      "t0": "2025-03-27T11:00:00Z",
+      "t1": "2025-03-27T23:00:00Z",
+      "stride": 1,
+      "n_samples": 7200,
+      "dt_s": 6.0
+    },
+    "C2_E19_PSP": {
+      "spacecraft": "psp",
+      "t0": "2024-03-30T00:30:00Z",
+      "t1": "2024-03-30T11:00:00Z",
+      "stride": 1,
+      "n_samples": 12600,
+      "dt_s": 3.0
+    },
+    "C2_E19_SOLO": {
+      "spacecraft": "solo",
+      "t0": "2024-04-08T12:00:00Z",
+      "t1": "2024-04-11T16:00:00Z",
+      "stride": 4,
+      "n_samples": 17100,
+      "dt_s": 16.0
+    },
+    "C2_E19_SOLO_LEFT": {
+      "spacecraft": "solo",
+      "t0": "2024-04-11T16:00:00Z",
+      "t1": "2024-04-13T16:00:00Z",
+      "stride": 2,
+      "n_samples": 21600,
+      "dt_s": 8.0
+    },
+    "C2_E19_WIND": {
+      "spacecraft": "wind",
+      "t0": "2024-04-04T12:00:00Z",
+      "t1": "2024-04-06T20:00:00Z",
+      "stride": 2,
+      "n_samples": 16800,
+      "dt_s": 12.0
+    },
+    "C3_E11F_PSP": {
+      "spacecraft": "psp",
+      "t0": "2022-02-25T15:00:00Z",
+      "t1": "2022-02-25T16:40:00Z",
+      "stride": 1,
+      "n_samples": 2000,
+      "dt_s": 3.0
+    },
+    "C3_E11F_SOLO": {
+      "spacecraft": "solo",
+      "t0": "2022-02-27T09:00:00Z",
+      "t1": "2022-02-27T17:00:00Z",
+      "stride": 1,
+      "n_samples": 7200,
+      "dt_s": 4.0
+    },
+    "C4_E11A_PSP": {
+      "spacecraft": "psp",
+      "t0": "2022-02-25T20:00:00Z",
+      "t1": "2022-02-25T22:00:00Z",
+      "stride": 1,
+      "n_samples": 2400,
+      "dt_s": 3.0
+    },
+    "C4_E11A_SOLO": {
+      "spacecraft": "solo",
+      "t0": "2022-02-26T09:00:00Z",
+      "t1": "2022-02-26T12:00:00Z",
+      "stride": 1,
+      "n_samples": 2700,
+      "dt_s": 4.0
+    },
+    "C5_E11S_PSP": {
+      "spacecraft": "psp",
+      "t0": "2022-02-25T12:50:00Z",
+      "t1": "2022-02-25T13:30:00Z",
+      "stride": 1,
+      "n_samples": 800,
+      "dt_s": 3.0
+    },
+    "C5_E11S_SOLO": {
+      "spacecraft": "solo",
+      "t0": "2022-02-28T13:30:00Z",
+      "t1": "2022-02-28T16:00:00Z",
+      "stride": 1,
+      "n_samples": 2250,
+      "dt_s": 4.0
+    },
+    "C6_E15_PSP": {
+      "spacecraft": "psp",
+      "t0": "2023-03-17T22:00:00Z",
+      "t1": "2023-03-18T06:00:00Z",
+      "stride": 1,
+      "n_samples": 9600,
+      "dt_s": 3.0
+    },
+    "C6_E15_SOLO": {
+      "spacecraft": "solo",
+      "t0": "2023-03-19T04:00:00Z",
+      "t1": "2023-03-19T16:00:00Z",
+      "stride": 1,
+      "n_samples": 10800,
+      "dt_s": 4.0
+    },
+    "C7_E12_PSP": {
+      "spacecraft": "psp",
+      "t0": "2022-05-31T00:00:00Z",
+      "t1": "2022-05-31T12:00:00Z",
+      "stride": 1,
+      "n_samples": 14400,
+      "dt_s": 3.0
+    },
+    "C7_E12_SOLO": {
+      "spacecraft": "solo",
+      "t0": "2022-06-02T18:00:00Z",
+      "t1": "2022-06-03T08:00:00Z",
+      "stride": 1,
+      "n_samples": 12600,
+      "dt_s": 4.0
+    },
+    "S_E12_IN": {
+      "spacecraft": "psp",
+      "t0": "2022-05-31T13:00:00Z",
+      "t1": "2022-06-02T06:00:00Z",
+      "stride": 4,
+      "n_samples": 12300,
+      "dt_s": 12.0
+    },
+    "S_E15_OUT": {
+      "spacecraft": "psp",
+      "t0": "2023-03-18T07:00:00Z",
+      "t1": "2023-03-20T18:00:00Z",
+      "stride": 4,
+      "n_samples": 17700,
+      "dt_s": 12.0
+    },
+    "S_E19_OUT": {
+      "spacecraft": "psp",
+      "t0": "2024-03-30T15:00:00Z",
+      "t1": "2024-04-01T12:00:00Z",
+      "stride": 4,
+      "n_samples": 13500,
+      "dt_s": 12.0
+    },
+    "S_E23_NEG": {
+      "spacecraft": "psp",
+      "t0": "2025-03-23T19:00:00Z",
+      "t1": "2025-03-25T06:00:00Z",
+      "stride": 4,
+      "n_samples": 10500,
+      "dt_s": 12.0
+    },
+    "S_E23_OUT": {
+      "spacecraft": "psp",
+      "t0": "2025-03-23T04:00:00Z",
+      "t1": "2025-03-23T15:00:00Z",
+      "stride": 4,
+      "n_samples": 3300,
+      "dt_s": 12.0
+    },
+    "S_W_2023": {
+      "spacecraft": "wind",
+      "t0": "2023-03-20T00:00:00Z",
+      "t1": "2023-03-22T00:00:00Z",
+      "stride": 4,
+      "n_samples": 7200,
+      "dt_s": 24.0
+    },
+    "S_W_2025": {
+      "spacecraft": "wind",
+      "t0": "2025-03-28T00:00:00Z",
+      "t1": "2025-03-29T18:00:00Z",
+      "stride": 4,
+      "n_samples": 6300,
+      "dt_s": 24.0
+    }
+  },
+  "npz_file": "pc4218_multispecies_data.npz",
+  "npz_size_bytes": 12156092,
+  "npz_sha256": "922ff1bc178af7df94ccbce149dba9ec92dd68471f51216bffb77903b0ac78d7"
+}

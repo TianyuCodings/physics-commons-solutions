@@ -1,0 +1,58 @@
+=== 1. CONSTANTS & La2CuO4 ACOUSTIC SCALES ===
+L0 = 2.443005e-08 W Ohm/K^2; Delta_B(15 T, g=2) = 20.151 K
+V_Cu = 95.30 A^3, n_Cu = 1.0493e+28 m^-3, rho_LCO = 7062.7 kg/m^3
+3-branch acoustic T_D^ac: 325.9 K (c=5000 m/s), 254.2 K (v=3900 m/s)
+Elastic cell energy m_cell*c^2/kB: 1.219e+06 K (5000 m/s), 7.415e+05 K (3900 m/s)
+
+=== 2. ELECTRONIC HALL SUBTRACTION & CUPRATE SCALING ===
+Nd-LSCO p=0.24 inelastic Hall Lorenz ratio L_H(T)/L0 in [0.818, 1.000]
+Nd-LSCO p=0.20 electronic-subtracted phonon kappa_xy^ph/T (scaled to 15 T, L_H/L0 in [0.82, 1.00]):
+  T=10.0 K: kappa_xy^ph/T in [-0.750, -0.720] mW/K^2m, |Theta_xy^ph| in [3.00, 3.12] x 10^-3
+  T=15.0 K: kappa_xy^ph/T in [-0.417, -0.371] mW/K^2m, |Theta_xy^ph| in [1.77, 1.98] x 10^-3
+  T=20.0 K: kappa_xy^ph/T in [-0.275, -0.210] mW/K^2m, |Theta_xy^ph| in [1.17, 1.53] x 10^-3
+  T=30.0 K: kappa_xy^ph/T in [-0.125, -0.042] mW/K^2m, |Theta_xy^ph| in [0.33, 1.00] x 10^-3
+  La2CuO4 (p=0) kappa_zy/T fit (T0=17.5 K): 15K=-2.10, 20K=-1.58, 40K=-0.52, 70K=-0.110 mW/K^2m
+  Nd-LSCO (p=0.21) kappa_zy/T fit (T0=15.8 K): 15K=-0.97, 20K=-0.72, 40K=-0.23, 70K=-0.069 mW/K^2m
+Mott + Hole-doped cuprates (7 datasets, kL spread 20.1x):
+  |Theta_H| = |kH/kL|   : range [1.88, 5.88] x 10^-3, spread=3.14x, CV=0.35
+  |rho_H|   = |kH|/kL^2 : range [6.25e-05, 1.66e-03] Km/W, spread=26.6x, CV=0.92
+
+=== 3. THEOREM 1: LATTICE-MIRROR (M_y^lat), PLANAR C_{2x}, DM & ORBITAL FLUX ===
+Pure Heisenberg+Zeeman M_y^lat check (2000 random 3D clusters):
+  max|KL_single|=22.93, max|KL+KL_mirror|=7.11e-15, max|KT+KT_mirror|=1.07e-14, max|dDelta|=6.66e-16
+Planar B||x C_{2x} check in tetragonal D_{4h}:
+  With pseudodipolar SOC (alpha_pd=0.05): max|KL+KL_C2x|=1.07e-14, max|KT+KT_C2x|=1.42e-14 (EXACT ZERO)
+  With M_z-breaking Rashba DM (D=0.05)  : max|KL+KL_C2x|=8.11 (C_{2x} broken)
+Canted Neel + staggered DM (D/J=0.02, theta_c=3.3586e-03):
+  KL(A,+B)=KL(B,+B)=+2.799e-07 J^2, KT=+7.277e-07 J^2 (even in D, odd in B)
+  Resulting peak |Theta_H^sj, DM| = 2.81e-10 (10^7x too small)
+SOC bounds from LCO magnon gaps (26 K, 58 K): alpha_XY=1.87e-04, D/J <= 0.0193
+Orbital flux J_chi (15 T): B||c -> 0.692 K (4.61e-04 J); B||a / B||c <= 2.30e-03
+
+=== 4. THEOREM 2: EXACT 6x6 SELF-ENERGY, DEBYE AUDIT & KRAMERS-KRONIG BOUND ===
+Direct 6x6 Kubo quadrature vs Eq. (S135)-(S137): rel err = 3.51e-12
+Exact spectral-weight identity W_a / (pi * Delta^2 * |dv/v|_a) = 1.00000000 verified for c11, B1g, c44, c33
+GJS Eq. (S170) peak = 1.1517e-03 A_H vs exact parameter-free = 5.6142e-06 C_geom (ratio = 205.1x = 30*pi * (400/325.9)^3 * 7062.7/6000)
+Exact integer Cauchy-Schwarz eigenvalues: lam_L=30.000000, lam_T=50.000000, lam_T(sym)=50.000000
+Exact Kramers-Kronig bound: |Theta_H^sj| <= 27.04 * f(theta_eff) * |<dv/v>_def| (c_L=1.6 c_T; 27.53 iso)
+  At theta_B = Delta_B/(4J) = 3.3586e-03: |Theta_H^sj| / |dv/v| <= 9.0822e-02
+
+=== 5. THEOREM 3: SELF-CONSISTENT DAMPING & MAGNETOTHERMAL BOUNDS ===
+  Nd2CuO4 (p=0, xy)     : q_ph=1.12e-04 | SC_max(dv=1e-3, noSOC)=1.74e-04, (SOC)=3.62e-06 | MT(dv=3e-3,g=0.3): dk/k=-0.107, |kH/dk|=0.02 (exp 3.64e-03)
+  La2CuO4 (p=0, xx)     : q_ph=5.25e-04 | SC_max(dv=1e-3, noSOC)=1.05e-03, (SOC)=2.19e-05 | MT(dv=3e-3,g=0.3): dk/k=-0.063, |kH/dk|=0.07 (exp 3.11e-03)
+  LSCO (p=0.06, xy)     : q_ph=1.28e-03 | SC_max(dv=1e-3, noSOC)=2.65e-03, (SOC)=5.51e-05 | MT(dv=3e-3,g=0.3): dk/k=-0.042, |kH/dk|=0.14 (exp 5.88e-03)
+  Nd-LSCO (p=0.21, zz)  : q_ph=2.24e-03 | SC_max(dv=1e-3, noSOC)=3.10e-03, (SOC)=6.44e-05 | MT(dv=3e-3,g=0.3): dk/k=-0.031, |kH/dk|=0.23 (exp 4.83e-03)
+  Nd-LSCO p=0.21 with c_44 bound (|dv/v|<=1e-4, SOC): |Theta_zy^sj| <= 8.46e-06 (571x too small)
+
+=== 6. ULTRASOUND-CALIBRATED PHV, COLLECTIVE SKEW SCATTERING & BO-SSC ===
+Ultrasound fit check (LSCO p=0.12, 30 T, 110 MHz, 25 K): Re(g^2 chi4)=4.548e-03, Im=2.289e-03
+Waller lambda_B1 calibration: p=0.12 -> 1523 K (1.02 J); p=0.168(80T) -> 457 K; p=0.188(84T) -> 320 K
+  LSCO p=0.12 (30T, B||c, B1g)     : <1/(1+w^2t^2)>=2.23e-04 | PHV_dyn<=2.68e-11 (stat<=1.20e-07) | Skew<= 1.67e-02 (100%) / 3.35e-04 (xD/J) / 5.62e-05 (xDelta_B/4J)
+  LSCO p=0.168 (80T, B||c, B1g)    : <1/(1+w^2t^2)>=1.46e-01 | PHV_dyn<=2.46e-09 (stat<=1.69e-08) | Skew<= 1.95e-01 (100%) / 3.90e-03 (xD/J) / 6.54e-04 (xDelta_B/4J)
+  Eu-LSCO p=0.21 (15T, B||c, B1g)  : <1/(1+w^2t^2)>=4.63e-03 | PHV_dyn<=1.74e-10 (stat<=3.77e-08) | Skew<= 5.30e-02 (100%) / 1.06e-03 (xD/J) / 1.78e-04 (xDelta_B/4J)
+  Eu-LSCO p=0.21 (15T, B||a, c44)  : <1/(1+w^2t^2)>=4.63e-03 | PHV_dyn<=6.98e-13 (stat<=1.51e-10) | Skew<= 2.12e-04 (100%) / 4.24e-06 (xD/J) / 7.12e-07 (xDelta_B/4J)
+  BO-SSC (U=3.5 eV, gamma=1.0 A^-1): omega_BO/omega_th(20K) <= 6.86e-09 (p=0), 1.91e-10 (p=0.21; 36x drop)
+  BO-SSC (U/2=1.75 eV, gamma=2.0 A^-1): omega_BO/omega_th(20K) <= 4.39e-07 (p=0), 1.22e-08 (p=0.21; 36x drop)
+  BO-SSC (U/2=1.75 eV, gamma=4.0 A^-1 [Harrison]): omega_BO/omega_th(20K) <= 1.76e-06 (p=0), 4.88e-08 (p=0.21; 36x drop)
+
+ALL CHECKS PASSED in 1.06 s.

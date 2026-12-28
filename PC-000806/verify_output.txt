@@ -1,0 +1,129 @@
+==============================================================================
+PC-000806 VERIFICATION SUITE (Offline, Deterministic, stdlib+numpy+scipy)
+==============================================================================
+
+--- PART 1A: Exact Verification Against Xie et al. Saved MATLAB Gradient ---
+  Grid shape: (27, 45, 103) | max grad: MATLAB=3.784743e-04, Python=3.784743e-04
+  Interior max abs diff = 4.337e-18 | Pearson r = 1.0000000000
+
+--- PART 1B: Pipeline Bias Audit on Purely Isotropic Spherical Globules ---
+  Density = 3.0 locs / 1000 nm^3:
+    D_true=12.0 nm (N= 15): edge_vox= 422 (pass>402=1) -> L= 28.1 nm, D_grad= 24.3 nm, D_raw95=  9.8 nm, L/D_grad=1.16
+    D_true=16.0 nm (N= 15): edge_vox= 511 (pass>402=1) -> L= 31.3 nm, D_grad= 25.4 nm, D_raw95= 12.7 nm, L/D_grad=1.23
+    D_true=20.0 nm (N= 15): edge_vox= 456 (pass>402=1) -> L= 34.3 nm, D_grad= 23.8 nm, D_raw95= 19.3 nm, L/D_grad=1.44
+    D_true=25.0 nm (N= 25): edge_vox= 687 (pass>402=1) -> L= 33.3 nm, D_grad= 28.9 nm, D_raw95= 23.2 nm, L/D_grad=1.15
+    D_true=30.0 nm (N= 42): edge_vox=1144 (pass>402=1) -> L= 42.4 nm, D_grad= 35.0 nm, D_raw95= 28.0 nm, L/D_grad=1.21
+    D_true=35.0 nm (N= 67): edge_vox=1651 (pass>402=1) -> L= 48.1 nm, D_grad= 39.4 nm, D_raw95= 31.9 nm, L/D_grad=1.22
+    D_true=40.0 nm (N=101): edge_vox=2326 (pass>402=1) -> L= 55.9 nm, D_grad= 44.8 nm, D_raw95= 37.2 nm, L/D_grad=1.25
+  Density = 6.0 locs / 1000 nm^3:
+    D_true=12.0 nm (N= 15): edge_vox= 441 (pass>402=1) -> L= 29.1 nm, D_grad= 24.8 nm, D_raw95=  7.8 nm, L/D_grad=1.18
+    D_true=16.0 nm (N= 15): edge_vox= 512 (pass>402=1) -> L= 27.5 nm, D_grad= 25.3 nm, D_raw95= 13.1 nm, L/D_grad=1.09
+    D_true=20.0 nm (N= 25): edge_vox= 754 (pass>402=1) -> L= 36.2 nm, D_grad= 28.3 nm, D_raw95= 18.5 nm, L/D_grad=1.28
+    D_true=25.0 nm (N= 49): edge_vox=1153 (pass>402=1) -> L= 39.6 nm, D_grad= 33.8 nm, D_raw95= 22.8 nm, L/D_grad=1.17
+    D_true=30.0 nm (N= 85): edge_vox=1720 (pass>402=1) -> L= 44.3 nm, D_grad= 39.2 nm, D_raw95= 26.5 nm, L/D_grad=1.13
+    D_true=35.0 nm (N=135): edge_vox=2370 (pass>402=1) -> L= 50.5 nm, D_grad= 43.2 nm, D_raw95= 30.9 nm, L/D_grad=1.17
+    D_true=40.0 nm (N=201): edge_vox=3220 (pass>402=1) -> L= 56.8 nm, D_grad= 48.4 nm, D_raw95= 37.1 nm, L/D_grad=1.17
+  VERIFIED: 14/14 (100%) isotropic spheres pass >402 filter as ~25-49 nm cylinders.
+
+--- PART 1C: Xie et al. Saved Fig. 2A Cylinder Fits & Multi-Dataset Census ---
+  Fig 2A Xie saved cylinders (n=35, 6980/10380 raw locs = 67.2%):
+    L: med=48.31 nm (mean=59.49, range 29.4-164.3)
+    D_grad=2R: med=35.98 nm (mean=37.75) | D_raw95: med=34.13 nm
+    L/D_grad: med=1.29 | <2: 29/35 (82.9%) | <3: 33/35 (94.3%)
+    PCA s1/s2: med=1.43 | <1.5: 22/35 (62.9%) | <2.0: 26/35 (74.3%)
+    Largest cluster (cyl 2): N=1864 (26.7% of fiber locs), L=96.0 nm, D95=55.8 nm, s1/s2=1.37
+
+  Multi-dataset local density & helical layer-line permutation census (Bonferroni p < 0.0025):
+    In vitro 30-nm S16C   : N= 1121, NN_med= 3.0nm, nbr10 med=31.0 (p90=100.0) | cl= 7, glob(s1/s2<2)= 71.4%, loc_in_elong=44.4% | hel_sig=0/2 (min_p=0.459), max_rho=19.97/10^3nm3
+    Fixed U2OS Fig2A      : N=10380, NN_med= 4.2nm, nbr10 med=11.0 (p90= 88.0) | cl=35, glob(s1/s2<2)= 74.3%, loc_in_elong=30.9% | hel_sig=0/9 (min_p=0.060), max_rho= 7.01/10^3nm3
+    Fixed U2OS Fig4A ctrl : N=10883, NN_med= 4.2nm, nbr10 med= 6.0 (p90= 28.0) | cl=64, glob(s1/s2<2)= 85.9%, loc_in_elong=18.2% | hel_sig=0/9 (min_p=0.035), max_rho= 4.63/10^3nm3
+    Fixed U2OS Fig4A +TSA : N= 1826, NN_med= 7.3nm, nbr10 med= 1.0 (p90= 14.0) | cl= 7, glob(s1/s2<2)=100.0%, loc_in_elong= 0.0% | hel_sig=0/0 (min_p=1.000), max_rho= 2.29/10^3nm3
+    Fixed U2OS Fig1E fiber: N=  221, NN_med= 6.0nm, nbr10 med= 3.0 (p90= 10.0) | cl= 2, glob(s1/s2<2)= 50.0%, loc_in_elong=88.2% | hel_sig=0/1 (min_p=0.389), max_rho= 1.84/10^3nm3
+    Live U2OS S17A (15nm) : N=  645, NN_med= 9.0nm, nbr10 med= 1.0 (p90=  4.0) | cl=10, glob(s1/s2<2)= 90.0%, loc_in_elong= 3.1% | hel_sig=0/0 (min_p=1.000), max_rho= 2.62/10^3nm3
+    Live U2OS S17A (25nm) : N=  645, NN_med= 9.0nm, nbr10 med= 1.0 (p90=  4.0) | cl=10, glob(s1/s2<2)= 50.0%, loc_in_elong=15.5% | hel_sig=0/0 (min_p=1.000), max_rho= 2.26/10^3nm3
+    Live U2OS S17B +TSA   : N= 1241, NN_med=15.3nm, nbr10 med= 0.0 (p90=  1.0) | cl= 1, glob(s1/s2<2)=100.0%, loc_in_elong= 0.0% | hel_sig=0/0 (min_p=1.000), max_rho= 0.28/10^3nm3
+  In vitro S16C densest 12-mer unit (cl 3): N=268, L=31.3 nm, D95=23.4 nm, rho=19.97/10^3nm3
+  TOTAL fixed-cell elongated clusters tested (N>=60, L>=50nm, s1/s2>=2): 0/19 significant (including 11 high-N clusters with N=195-681).
+
+--- PART 1D: Positive-Control Helical Layer-Line Power & Shot-Noise / Motion-Blur Bound ---
+  Atomic PDB 8XJV (12-mer, 177-bp NRL): L=32.70 nm, D95=29.85 nm, rho_DNA=92.4 Mbp/um^3
+  Scheffer (2011) native 30-nm fiber (212-bp NRL, 6.5 nuc/11nm, D=32 nm): rho_DNA=155.8 Mbp/um^3
+  Atomic 8XJV 36-mer (all DNA)    : dom n=-1 @ d=25.45 nm, |F|^2=0.0609, N_min(S>9)=131
+    sigma_mot=0.0 nm -> power(S>9): N=40:0.04, N=200:0.80, N=600:1.00
+    sigma_mot=3.0 nm -> power(S>9): N=40:0.01, N=200:0.23, N=600:0.98
+    sigma_mot=6.0 nm -> power(S>9): N=40:0.00, N=200:0.01, N=600:0.07
+  Atomic 8XJV 36-mer (AT-tract)   : dom n=-1 @ d=25.27 nm, |F|^2=0.1020, N_min(S>9)=78
+    sigma_mot=0.0 nm -> power(S>9): N=40:0.13, N=200:1.00, N=600:1.00
+    sigma_mot=3.0 nm -> power(S>9): N=40:0.02, N=200:0.65, N=600:1.00
+    sigma_mot=6.0 nm -> power(S>9): N=40:0.01, N=200:0.01, N=600:0.17
+  Scheffer 2011 48-mer (cont.)    : dom n=+1 @ d=23.00 nm, |F|^2=0.0703, N_min(S>9)=114
+    sigma_mot=0.0 nm -> power(S>9): N=40:0.05, N=200:0.83, N=600:1.00
+    sigma_mot=3.0 nm -> power(S>9): N=40:0.04, N=200:0.32, N=600:0.99
+    sigma_mot=6.0 nm -> power(S>9): N=40:0.01, N=200:0.00, N=600:0.02
+  Scheffer 2011 48-mer (xi=40nm)  : dom n=+1 @ d=21.25 nm, |F|^2=0.0586, N_min(S>9)=137
+    sigma_mot=0.0 nm -> power(S>9): N=40:0.01, N=200:0.72, N=600:1.00
+    sigma_mot=3.0 nm -> power(S>9): N=40:0.00, N=200:0.15, N=600:0.79
+    sigma_mot=6.0 nm -> power(S>9): N=40:0.00, N=200:0.00, N=600:0.02
+
+--- PART 1E: Kreysing (2026) Relaxed Non-Fibrous Zigzag Width & DNA Density ---
+  p_stack=0.25: D95 = 34.1 +/- 1.3 nm | rho_DNA = 18.8 +/- 1.6 Mbp/um^3
+  p_stack=0.35: D95 = 34.5 +/- 1.4 nm | rho_DNA = 19.9 +/- 2.0 Mbp/um^3
+  p_stack=0.45: D95 = 34.7 +/- 1.3 nm | rho_DNA = 21.2 +/- 1.9 Mbp/um^3
+  p_stack=1.00: D95 = 36.0 +/- 1.2 nm | rho_DNA = 35.3 +/- 2.8 Mbp/um^3
+
+--- PART 2A: Exact Elastic Twist-Registry Penalty E_twist (k_B T) ---
+  L=30 bp (10.2 nm): E_twist(1..5 bp) =  1.95,  7.78, 17.51, 31.13, 48.64 k_B T
+  L=40 bp (13.6 nm): E_twist(1..5 bp) =  1.46,  5.84, 13.13, 23.35, 36.48 k_B T
+  L=50 bp (17.0 nm): E_twist(1..5 bp) =  1.17,  4.67, 10.51, 18.68, 29.18 k_B T
+  L=60 bp (20.4 nm): E_twist(1..5 bp) =  0.97,  3.89,  8.76, 15.56, 24.32 k_B T
+
+--- PART 2B: Coherent-Run Fraction Across Genomic Regimes (Exact Formula + MC Check) ---
+  Verified exact run-length identity f(M) = p^{M-1}[M - (M-1)p] against 10^6-step MC (<0.005).
+  Regime                                             |   p_tw | p_full |   <N> | f_tw(>=4) | f_tw(>=12) | f_full(>=12)
+  Chicken erythrocyte (H1+H5=1.3, uniform)           |  0.898 |  0.898 |  9.79 |    0.9456 |   6.49e-01 |     6.49e-01
+  Chicken erythrocyte (10n phased, eps=1.5)          |  0.896 |  0.894 |  9.60 |    0.9436 |   6.40e-01 |     6.32e-01
+  Human heterochromatin (unphased, dG=2, fH1=0.82)   |  0.192 |  0.144 |  1.24 |    0.0242 |   1.28e-07 |     5.75e-09
+  Human heterochromatin (unphased, dG=4, fH1=0.90)   |  0.316 |  0.237 |  1.46 |    0.0962 |   2.66e-05 |     1.22e-06
+  Human heterochromatin (10n phased, eps=1.5, dG=4)  |  0.673 |  0.501 |  3.06 |    0.6039 |   5.90e-02 |     3.22e-03
+  Human heterochromatin (10n phased, eps=2.0, dG=4)  |  0.560 |  0.416 |  2.27 |    0.4081 |   9.99e-03 |     4.78e-04
+  Drosophila cHC (Fatmaoui 2026: 29+/-14bp, dG=3)    |  0.175 |  0.125 |  1.21 |    0.0185 |   4.62e-08 |     1.26e-09
+  Human euchromatin (Valouev: 43bp, fH1=0.6, dG=1)   |  0.088 |  0.065 |  1.10 |    0.0026 |   2.73e-11 |     9.43e-13
+  Human mitotic (HeLa/RPE-1: 37bp, fH1=0.7, dG=1)    |  0.095 |  0.069 |  1.11 |    0.0032 |   6.26e-11 |     1.87e-12
+
+--- PART 2C: Model-Independent 2-State Markov / Zimm-Bragg Bound (Chen 2025 + Kreysing 2026) ---
+  Verified exact Markov identity f_K = p_s * q11^{K-1}[K - (K-1)q11] against 10^6-step MC (<0.005).
+  p_stack=0.25, q11=0.25 (coop 1.00x): f(4-mer,K=2)=0.1094, f(8-mer,K=6)=0.00116, f(12-mer,K=10)=7.39e-06, f(20-mer,K=18)=2.00e-10
+  p_stack=0.25, q11=0.50 (coop 2.00x): f(4-mer,K=2)=0.1875, f(8-mer,K=6)=0.02734, f(12-mer,K=10)=2.69e-03, f(20-mer,K=18)=1.81e-05
+  p_stack=0.25, q11=0.65 (coop 2.60x): f(4-mer,K=2)=0.2194, f(8-mer,K=6)=0.07977, f(12-mer,K=10)=2.15e-02, f(20-mer,K=18)=1.15e-03
+  p_stack=0.35, q11=0.35 (coop 1.00x): f(4-mer,K=2)=0.2021, f(8-mer,K=6)=0.00781, f(12-mer,K=10)=1.89e-04, f(20-mer,K=18)=7.49e-08
+  p_stack=0.35, q11=0.50 (coop 1.43x): f(4-mer,K=2)=0.2625, f(8-mer,K=6)=0.03828, f(12-mer,K=10)=3.76e-03, f(20-mer,K=18)=2.54e-05
+  p_stack=0.35, q11=0.65 (coop 1.86x): f(4-mer,K=2)=0.3071, f(8-mer,K=6)=0.11168, f(12-mer,K=10)=3.01e-02, f(20-mer,K=18)=1.61e-03
+  p_stack=0.45, q11=0.45 (coop 1.00x): f(4-mer,K=2)=0.3139, f(8-mer,K=6)=0.03114, f(12-mer,K=10)=2.03e-03, f(20-mer,K=18)=5.93e-06
+  p_stack=0.45, q11=0.50 (coop 1.11x): f(4-mer,K=2)=0.3375, f(8-mer,K=6)=0.04922, f(12-mer,K=10)=4.83e-03, f(20-mer,K=18)=3.26e-05
+  p_stack=0.45, q11=0.65 (coop 1.44x): f(4-mer,K=2)=0.3949, f(8-mer,K=6)=0.14359, f(12-mer,K=10)=3.87e-02, f(20-mer,K=18)=2.06e-03
+
+--- PART 3A: Cryo-ET g_intra(r) & 2.14x Orientation-Bias Thinning Invariance (Kreysing 2026) ---
+  EMD-2601 12-mer : peak r=20.5nm | max g_intra[15-26nm]: @103/um3=4.91, @220/um3=2.29, @300/um3=1.68
+  PDB 8XJV 12-mer : peak r=18.5nm | max g_intra[15-26nm]: @103/um3=3.39, @220/um3=1.58, @300/um3=1.16
+  Scheffer 36-mer : peak r=15.5nm | max g_intra[15-26nm]: @103/um3=5.01, @220/um3=2.34, @300/um3=1.72
+  2.14x side-view bias (PDB 8XJV (12-mer exact), rho=220/um3): full=1.58, sharp=1.29 (0.82x), smooth=1.39 (0.88x) => f_30nm(hetero) <= 3.6%-7.2% (for |dg|<=0.05-0.10)
+  2.14x side-view bias (Scheffer 2011 (36-mer), rho=220/um3): full=2.34, sharp=3.16 (1.35x), smooth=2.71 (1.16x) => f_30nm(hetero) <= 1.8%-3.7% (for |dg|<=0.05-0.10)
+
+--- PART 3B: Exact Contrast-Subtracted Powder-Averaged SAXS Bundle Bound (Nishino/Joti 2012) ---
+  2D disordered 30-nm fiber liquid (N=180, eta=0.58, +/-12%): S2D_max=3.06 @ d=34.6 nm
+  L_coh (nm) | A(L)/A(40nm) | f_bundled_max (0.40/0.03 dex) | f_bundled_max (0.35/0.05 dex)
+        20.0 |        0.783 |                         6.04% |                        12.58%
+        30.0 |        0.932 |                         5.08% |                        10.57%
+        40.0 |        1.000 |                         4.73% |                         9.85%
+        60.0 |        1.090 |                         4.34% |                         9.03%
+       120.0 |        1.217 |                         3.89% |                         8.09%
+       300.0 |        1.291 |                         3.66% |                         7.63%
+
+  Contrast-weighted intra-fiber Debye SAXS (Nishino 2012 11-nm vs 6-nm diagnostic):
+    Scheffer 36-mer (native 30-nm fiber): local peaks d=9.52 nm & 6.94 nm | band(9-12/5.4-7.1)=2.29 | IS2(10nm)/IS2(6nm)=6.26
+    Chen (2025) Type-II Di-NCP (6.8 nm) : local peaks d=[21.74, 7.41] nm | band(9-12/5.4-7.1)=0.77 | IS2(10nm)/IS2(6nm)=0.80
+    Atomic PDB 8XJV 12-mer (177-bp NRL) : local peaks d=[16.67, 6.17] nm | cross-strand/stack ratio=7.44
+
+==============================================================================
+ALL ASSERTIONS PASSED in 15.16 s.
+==============================================================================

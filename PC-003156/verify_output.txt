@@ -1,0 +1,129 @@
+========================================================================
+PART 1: THEOREM 1 — EXACT S^2 PARSEVAL BOUNDS & HUANG+26 EQ. (4) LAMBDA TEST
+========================================================================
+  Uniform sphere:  E[|db|]/B = 1.333333 (exact 4/3 = 1.333333), rms = 1.414214
+  Hemisphere-like (kappa=1.80): L0 = 0.5006, E[|db|]/B = 1.1275 (Huang+26: ~1.13)
+
+  Exact S^2 Parseval ceilings c_{1/f,max} and c_{steep,max}:
+  Dataset                                    |  kappa |     L0 | 1-L0^2 | c_1f_max | c_stp_max
+  PSP inner corona (10.6 Rs, Bale+26)        |  30.59 | 0.9673 | 0.0643 |   0.0149 |    0.0102
+  PSP coronal med (Huang+26 <dB>/B=0.45)     |  15.13 | 0.9339 | 0.1278 |   0.0297 |    0.0202
+  PSP outer E1-E28 (56.8 Rs, Bale+26)        |   7.16 | 0.8603 | 0.2600 |   0.0684 |    0.0373
+  Helios 0.3 au (Matteini+18, k=1.8)         |   1.80 | 0.5006 | 0.7494 |   0.1513 |    0.0500
+  Ulysses 2.0 au (Matteini+18, k=0.8)        |   0.80 | 0.2559 | 0.9345 |   0.1886 |    0.0623
+
+  Exact Parseval Lambda_abs & Lambda_hemi at Huang+26 Eq. (4) crossings (R=8.0/0.37=21.62, p=-0.69):
+  Regime (<dB>/|B|)      | kappa | 1-L0^2 | Lam_abs(3/2) | Lam_hem(3/2) | Lam_abs(5/3) | Lam_hem(5/3)
+  Corona lo (0.29)       | 36.95 | 0.0534 |        0.353 |        0.408 |        0.423 |        0.488
+  Corona med (0.45)      | 15.13 | 0.1279 |        0.546 |        0.631 |        0.654 |        0.755
+  Wind <30Rs (0.48)      | 13.25 | 0.1453 |        0.583 |        0.673 |        0.697 |        0.805
+  Wind >30Rs (0.63)      |  7.52 | 0.2484 |        0.762 |        0.879 |        0.911 |        1.052
+  Corona hi (0.70)       |  6.01 | 0.3053 |        0.844 |        0.975 |        1.010 |        1.167
+
+  Exact R(tau) logarithmic-decline crossing lag: tau_* * f_min = exp(-gamma_E)/(2*pi) = 0.089359
+
+========================================================================
+PART 2: THEOREM 2 — EXACT WIENER-KHINCHIN SF CURVE (HUANG+23 FIG. 4b)
+========================================================================
+  Single power-law P(f) = f^alpha0 on [1e-5, 1] Hz, fit window [10^-2.5, 10^-1] Hz:
+   alpha0 |    naive | beta2(1/2dt) | beta2(1/dt) |  deviation
+    -2.00 |  -0.5000 |      -0.5021 |     -0.5005 |    -0.0021
+    -1.67 |  -0.3350 |      -0.3442 |     -0.3406 |    -0.0092
+    -1.50 |  -0.2500 |      -0.2676 |     -0.2621 |    -0.0176
+    -1.20 |  -0.1000 |      -0.1491 |     -0.1400 |    -0.0491
+    -1.00 |  +0.0000 |      -0.0888 |     -0.0788 |    -0.0888
+    -0.80 |  +0.0000 |      -0.0468 |     -0.0382 |    -0.0468
+    -0.60 |  +0.0000 |      -0.0215 |     -0.0157 |    -0.0215
+    -0.40 |  +0.0000 |      -0.0085 |     -0.0054 |    -0.0085
+    +0.00 |  +0.0000 |      -0.0005 |     -0.0001 |    -0.0005
+
+  Broken power-law (f_b=10 mHz, inertial -5/3, low-f fit window [0.3, 5] mHz):
+    p = -1.20 -> beta_2(low) = -0.1521 (naive = -0.1000)
+    p = -1.00 -> beta_2(low) = -0.0968 (naive = +0.0000)
+    p = -0.80 -> beta_2(low) = -0.0568 (naive = +0.0000)
+    p = -0.61 -> beta_2(low) = -0.0314 (naive = +0.0000)
+    p = -0.40 -> beta_2(low) = -0.0142 (naive = +0.0000)
+    p = +0.00 -> beta_2(low) = -0.0008 (naive = +0.0000)
+
+========================================================================
+PART 3: THEOREM 3 — EXACT vMF SMOLUCHOWSKI SPECTRUM & NO-GO ON S^2
+========================================================================
+  Completion-of-squares identity verified to < 1e-13 across test kappa.
+  kappa |   lam0(0) | lam1=lam0(1) |    lam1(0) |     lam1-k | dlam1/dk |  <mu>_1 |   Darboux | W_1/f(dec)
+    0.0 | +0.00e+00 |   2.00000000 |   2.000000 |  2.000e+00 |  0.00000 |  0.0000 |  0.00e+00 |    0.08721
+    0.5 | -8.35e-16 |   2.03742295 |   2.049982 |  1.537e+00 |  0.14938 |  0.0502 |  1.93e-12 |    0.08721
+    1.0 | -2.27e-15 |   2.14876524 |   2.199712 |  1.149e+00 |  0.29506 |  0.1012 |  1.98e-12 |    0.08841
+    2.0 | -1.27e-14 |   2.58017097 |   2.795305 |  5.802e-01 |  0.56030 |  0.2086 |  2.58e-12 |    0.09041
+    4.0 | -4.80e-14 |   4.08984736 |   5.118553 |  8.985e-02 |  0.89985 |  0.4399 |  2.00e-12 |    0.09241
+    7.1 | -1.64e-13 |   7.10139032 |  11.083808 |  1.390e-03 |  0.99789 |  0.6891 |  1.47e-12 |    0.09081
+   10.0 | -3.50e-13 |  10.00001317 |  17.506612 |  1.317e-05 |  0.99998 |  0.7871 |  1.26e-12 |    0.09001
+   15.0 | -8.05e-13 |  15.00000000 |  27.822805 |  2.189e-09 |  1.00000 |  0.8615 |  1.02e-12 |    0.08921
+   20.0 | -1.46e-12 |  20.00000000 |  37.880650 |  2.416e-13 |  1.00000 |  0.8972 |  3.30e-12 |    0.08841
+  Analytic single-Lorentzian 1/f-band width = log10(11/9) = 0.08715 dec; max over all kappa = 0.09241 dec (< 0.095 dec).
+
+========================================================================
+PART 4: THEOREM 4 — MEMORYLESS SPHERICAL SATURATION NO-GO RESULTS
+========================================================================
+  Geodesic wrapping gamma=5/3 (s=2/3): slope(low)=-0.0019 (->0), slope(high)=-1.6616 (->-1.667), 1/f-width=0.168 dec
+  Geodesic wrapping gamma=3/2 (s=1/2): slope(low)=-0.0167 (->0), slope(high)=-1.4860 (->-1.500), 1/f-width=0.378 dec
+  3D radial projection G_3(rho) near-unity expansion check:
+    1-rho=1e-02: 1-G3=1.78679398e-02, asym=1.75991565e-02, (diff)/eps^2=+2.6878
+    1-rho=1e-03: 1-G3=1.92697244e-03, asym=1.92407866e-03, (diff)/eps^2=+2.8938
+    1-rho=1e-04: 1-G3=1.97628812e-04, asym=1.97599156e-04, (diff)/eps^2=+2.9656
+  3D radial projection MC check (rho=0.7, N=200k): MC=0.62735 vs exact G_3=0.62933 (diff=-0.00198)
+
+========================================================================
+PART 5: THEOREM 5 — EXPANDING-WIND WAVE-KINETIC THEORY OF PDI
+========================================================================
+
+[5a] Exact Chandran (2018) homogeneous benchmark (Eqs. 2.11, 6.7-6.8, B5-B9):
+  Steps=10334, Q/Q0=1.0000000000, b(1000)=0.00852 vs Eq.(B5)=0.00740 (ratio=1.152)
+  1/f slopes: E+ ~ k^-1.029 (exact -1.000), E- ~ k^-2.034 (exact -2.000)
+
+[5b] Exact Alfvén-surface critical-point thresholds & 2D trans-Alfvénic PDE:
+  Stream                         | Omega_A(/s) | eps_crit(s=1) | eps_crit(s=2) | eps_crit(s=inf)
+  PSP coronal median (Huang+26)  |   5.134e-05 |         0.698 |         0.422 |           0.164
+  PSP E10 fast stream (Davis+23) |   6.588e-05 |         0.516 |         0.325 |           0.141
+  Chandran18-mapped fast wind    |   7.982e-05 |         0.306 |         0.202 |           0.099
+  Slow Alfvenic wind             |   2.795e-05 |         0.528 |         0.319 |           0.124
+  Parker (1958) isothermal wind (c_s=165 km/s -> r_s=3.50 Rs, r_A=13 Rs): U(r_A)=365.8 -> U(1au)=666.7 km/s; Omega_A(Parker)/Omega_A(const-U) = 1.1866 (+8.9% on eps_crit).
+
+  Exact 2D trans-Alfvénic PDE nonlinear onset (F^-/F^+ >= 0.1 in k < k_0) across r = r_A:
+  eps_A |    R_A | R(0.5) | R(3.0) | M_A_onset | r_onset(Rs) | r_A ODE err
+   0.30 |   0.78 |  0.058 |  23.65 |      2.18 |        26.2 |    4.59e-15
+   0.40 |   1.38 |  0.103 |  42.04 |      1.58 |        19.0 |    5.78e-15
+   0.45 |   1.75 |  0.130 |  53.20 |      1.38 |        16.6 |    5.61e-15
+   0.55 |   2.62 |  0.194 |  79.48 |      1.08 |        13.0 |    7.48e-15
+
+[5c] Full nonlinear expanding-wind PDE (conservation, convergence, scaling laws, ablation):
+  Pure WKB+PDI exact wave-action flux conservation (12.5->215 Rs, 21593 steps): Q/Q0 = 1.0000000222 (|err|=2.22e-08)
+  Super-Alfvenic radial scaling (100->430 Rs, r_on=43.7 Rs, virtual origin r0=66.7 Rs):
+    Linearity of f_sh^-(p+2) vs r: R^2 = 0.996728
+    f_min exponent (vs r-r0):   num=-0.6663 vs exact -1/(p+2)=-0.7194
+    F_plat exponent (vs r-ron): num=-0.2522 vs exact -(p+1)/(p+2)=-0.2806 => [f*P_B]_1/f ~ r^-3.252 (exact r^-3.281)
+    1 au shock frequency: num=0.0287 mHz vs closed-form asymptotic=0.0298 mHz (2 au: 0.0144 mHz)
+    Pure 1D PDI upper-end failure: f_hi(1au)=115.8 mHz, f_E(1au)=10.42 mHz (drifts UP vs obs DOWN!)
+
+  Grid convergence & Davis+23 E10 radial steepening (conservative non-WKB reflection + PDI):
+    Nu=350, nu=0.04: r_on=15.65 Rs | aD23(17.4,27.4,45.7)=(-0.701,-0.991,-1.013) | 1au f_sh=0.0187 mHz
+    Nu=550, nu=0.02: r_on=15.86 Rs | aD23(17.4,27.4,45.7)=(-0.706,-0.991,-1.011) | 1au f_sh=0.0181 mHz
+
+  Two-scale 1/f bandwidth exponent (f_b/f_min ~ r^delta):
+    Using PDI a=3.237 (p=-0.69), Huang+25 b=3.76, alpha=5/3: delta = -0.0217 (virtually constant width!)
+    Using Huang+25 obs a=3.12, b=3.76, alpha=5/3:                     delta = -0.1966
+
+  Isotropic Tu (1988) cascade ablation at 1 au (C_T=1.0):
+    Pure expanding-wind PDI [0.5-20 mHz]:  loc_slope mean=-1.006, std=0.0047 (razor-flat 1/f plateau)
+    Tu cascade + PDI [0.2-5 mHz]:          loc_slope range=[-1.217, -0.998] (smeared; strong z- damping kills PDI)
+    Tu cascade ONLY (PDI=0) [0.2-5 mHz]:   loc_slope range=[-1.339, -0.888] (rounded peak, no 1/f)
+
+  Fast vs Slow solar-wind 1 au PDI lower-frequency floor (unconstrained WKB upper-speed bound):
+    Fast E10 (p=-0.61, eps=0.45)      : r_on= 41.6 Rs | f_min^PDI(1 au) = 2.83e-05 Hz (0.0283 mHz)
+    Fast cor-med (p=-0.69, eps=0.45)  : r_on= 74.3 Rs | f_min^PDI(1 au) = 3.72e-05 Hz (0.0372 mHz)
+    Fast high-amp (p=-0.61, eps=0.60) : r_on= 22.6 Rs | f_min^PDI(1 au) = 1.73e-05 Hz (0.0173 mHz)
+    Slow Alfvenic (U=350, eps=0.40)   : r_on= 71.6 Rs | f_min^PDI(1 au) = 3.13e-05 Hz (0.0313 mHz)
+    Slow weak-amp (U=350, eps=0.25)   : r_on=173.7 Rs | f_min^PDI(1 au) = 1.52e-04 Hz (0.1521 mHz)
+
+========================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 64.57 s.
+========================================================================
