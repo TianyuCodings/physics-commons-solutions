@@ -1,0 +1,11 @@
+id: PC-000701
+title: "An unstable nonresonant elliptic equilibrium in an analytic two-degree Hamiltonian"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 120
+  theorems: [unstable_nonresonant_elliptic_equilibrium]
+  scope: "Full real-analytic existence problem in two degrees of freedom"
+submission:
+  files: [Solution.lean]
+  format: "Lean source proving the registered theorem with the same type and referenced definitions as Challenge.lean."

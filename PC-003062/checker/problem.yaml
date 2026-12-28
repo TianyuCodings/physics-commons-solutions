@@ -1,0 +1,11 @@
+id: PC-003062
+title: "Proximity of the Rydberg-blockaded PXP chain to a parent Hamiltonian with exact quantum many-body scars"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 300
+  theorems: [pxpFixedRangeNormObstruction]
+  scope: "Obstruction sub-question: for each fixed range and positive lower bound on tower spacing, establish a positive, size-independent lower bound on the local interaction norm of every admissible exact parent on sufficiently large even rings."
+submission:
+  files: [Solution.lean]
+  format: "A Lean proof of pxpFixedRangeNormObstruction with the definitions and theorem statement in lean/Challenge.lean."

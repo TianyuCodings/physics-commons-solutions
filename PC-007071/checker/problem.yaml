@@ -1,0 +1,11 @@
+id: PC-007071
+title: "Ontological model with no exclusive positive-probability preparation event for any pure state"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 120
+  theorems: [exists_model_without_exclusive_events]
+  scope: "Existence in at least one finite dimension d >= 3, with every pure ray and every rank-one projective basis measurement in that dimension."
+submission:
+  files: [Solution.lean]
+  format: "Lean module proving the named target against the declarations in lean/Challenge.lean via lake comparator."

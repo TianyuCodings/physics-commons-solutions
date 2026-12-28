@@ -1,0 +1,13 @@
+id: PC-001815
+title: "Theory-independent operational criterion for certifying the ontic reality of probabilistic states"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  theorems:
+    - PhysicsCommons.PC001815.exact_ontic_distinctness_test
+    - PhysicsCommons.PC001815.finite_precision_overlap_bound
+    - PhysicsCommons.PC001815.finite_overlap_feasibility
+  scope: "Complete operational criterion and finite-precision overlap bounds for finite menus of joint tests on independent repetitions of two preparations, including a realizable certifying table with no perfect single-use discrimination."
+submission:
+  files: [Solution.lean]
+  format: "Standalone Solution.lean with the definitions and theorem statements from lean/Challenge.lean and proofs of the listed theorems."
