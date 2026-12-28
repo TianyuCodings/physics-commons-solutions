@@ -1,0 +1,109 @@
+==============================================================================
+SUITE 1: Theorem 1 — 3D PY Hard-Sphere MCT & Finite-Order GMCT Blowup Law
+==============================================================================
+  3D PY Hard-Sphere MCT (M=100, dk=0.4):
+    liquid max(f)@0.515900 = 2.25e-37, glass max(f)@0.515912 = 0.84896, eval_max = 1.000264
+    phi_c = 0.515912, lambda = 0.73566, a = 0.31136, b = 0.58177, gamma_1 = 2.46532, C_sep = 1.5429
+
+  Exact finite-order GMCT Angell fragility m_GMCT^(N)(Delta) = (gamma_N / ln 10) * (1 + 10^(Delta/gamma_N) / c_N):
+    Closure                            |  Delta=3 |  Delta=4 |  Delta=16 (Tg)
+    3D PY HS MCT (N=1, gamma=2.47)     |    18.71 |    45.96 |      3.309e+06
+    GMCT N=2 (gamma=2.80)              |    15.55 |    33.84 |      6.298e+05
+    GMCT N=3 (gamma=3.20)              |    13.42 |    26.10 |      1.390e+05
+    GMCT N=4 (gamma=3.60)              |    12.22 |    21.76 |      4.351e+04
+    Hypothetical N=10 (gamma=6.00)     |    10.85 |    14.70 |      1.212e+03
+    3D PY HS MCT with exact C_sep=1.5429 at Delta=16: m = 2.145e+06
+  [PASS] Suite 1 assertions passed.
+
+==============================================================================
+SUITE 2: Theorem 2 — Exact Lower Bound of Universal Scalar-S0 HS-ECNLE
+==============================================================================
+  Verified PY hard-sphere NLE localization onset: phi_c^NLE = 0.4316 (published: 0.432)
+
+  r_cage  a_c Delta |    phi_g      S0_g     FB    Fel | m_min(S0) | m_P(HS-PY)
+     1.3  1.0    14 |  0.61616  0.004356  14.16  22.74 |     43.89 |      50.78
+     1.3  1.0    16 |  0.61967  0.004172  14.94  26.62 |     49.14 |      56.94
+     1.3  0.5    14 |  0.62905  0.003713  17.19  19.91 |     36.86 |      42.88
+     1.3  0.5    16 |  0.63312  0.003528  18.25  23.51 |     41.13 |      47.93
+     1.3  0.0    14 |  0.68420  0.001773  37.80   0.00 |     15.65 |      18.62
+     1.3  0.0    16 |  0.69259  0.001570  42.50   0.00 |     17.23 |      20.57
+     1.5  1.0    14 |  0.61353  0.004498  13.60  23.25 |     45.38 |      52.43
+     1.5  1.0    16 |  0.61695  0.004314  14.33  27.18 |     50.85 |      58.85
+     1.5  0.5    14 |  0.62638  0.003840  16.52  20.54 |     38.27 |      44.46
+     1.5  0.5    16 |  0.63032  0.003655  17.51  24.20 |     42.73 |      49.73
+     1.5  0.0    14 |  0.68420  0.001773  37.80   0.00 |     15.65 |      18.62
+     1.5  0.0    16 |  0.69259  0.001570  42.50   0.00 |     17.23 |      20.57
+  [PASS] Suite 2 assertions passed.
+
+==============================================================================
+SUITE 3: Theorem 3 — Exact Gram-Schmidt Pair+Triplet Dynamic Free Energy
+==============================================================================
+  3A. Exact Gram-Schmidt algebraic cancellation max error (1000 random triples): 1.776e-14
+  3B. Multi-component 50:50 species-splitting invariance (PY HS phi=0.58):
+      FB:  1-comp=5.782555 vs 2-comp=5.782554 (rel err=9.20e-08)
+      Fel: 1-comp=1.548963 vs 2-comp=1.548963 (rel err=2.57e-07)
+
+  3C. 3D PY Hard Spheres: Pair-Only vs Exact Pair+Triplet (Denton-Ashcroft c3):
+         phi |    M2(0)    M3(0)  M3/M2 | FB(pair)  FB(2+3)   Boost
+      0.4000 |    681.5     39.5  0.058 |    0.000    0.000   onset
+      0.4316 |    937.1     61.3  0.065 |    0.000    0.328   onset
+      0.5000 |   1915.7    164.7  0.086 |    1.572    2.939 + 87.0%
+      0.5500 |   3340.4    381.5  0.114 |    4.650    7.384 + 58.8%
+      0.5800 |   4750.7    668.7  0.141 |    7.759   11.867 + 53.0%
+      0.6000 |   6065.4    898.3  0.148 |   10.595   15.541 + 46.7%
+  [PASS] Suite 3 assertions passed.
+
+==============================================================================
+SUITE 4: Benchmark 1 — Rogers-Young IPL Soft Spheres (m_V vs m_P Reconciliation)
+==============================================================================
+     n | Delta | Gamma_g     S0_g  zeta ratio_id |    m_V |    m_P
+     8 |     4 |   3.023  0.00207  2.48    1.053 |  10.51 |  11.07
+    12 |     4 |   1.769  0.00328  3.34    1.152 |   9.46 |  10.89
+    12 |    16 |   2.104  0.00173  3.53    1.103 |  27.59 |  30.42
+    18 |     4 |   1.370  0.00453  4.02    1.394 |   8.99 |  12.54
+    18 |    16 |   1.550  0.00247  4.47    1.280 |  25.63 |  32.81
+    36 |     4 |   1.174  0.00616  4.54    2.347 |   5.81 |  13.64
+    36 |    16 |   1.279  0.00360  5.29    2.068 |  19.92 |  41.20
+   inf |    16 | (PY-HS exact compressibility EOS limit)         |   0.00 |  56.94
+  [PASS] Suite 4 assertions passed (exact opposite isochoric vs isobaric n-trends verified!).
+
+==============================================================================
+SUITE 5: Benchmark 2 — Berthier-Witten 50:50 Binary Harmonic Spheres (Live Binary HNC)
+==============================================================================
+    phi |   D=4: Tg  m(D=4) |  D=16: Tg  m(D=16) r_cage     Z    FB   Fel
+   0.64 |   0.00039    5.82 |   0.00012    19.90   1.68  13.5  19.2  18.9
+   0.68 |   0.00060    7.48 |   0.00024    19.55   1.62  13.5  21.5  18.7
+   0.72 |   0.00078    8.51 |   0.00036    25.53   1.60  13.7  20.9  15.5
+   0.76 |   0.00090    9.27 |   0.00046    30.59   1.58  13.9  22.5  17.7
+   0.80 |   0.00098   10.24 |   0.00052    31.24   1.55  14.0  21.3  16.4
+  [PASS] Suite 5 assertions passed (strong-to-fragile crossover breaching Theorem 2 bound verified!).
+
+==============================================================================
+SUITE 6: Independent Equilibrium MD Static-Structure & Unbiased Triplet Validation
+==============================================================================
+  6A. Live pure-numpy Stillinger-Weber 3-body force gradient check: max err = 3.507e-08
+
+  6B. Direct Multi-Component S_{ab}(k,T) ECNLE vs Independent MD Dynamics (BW & KA-LJ/WCA):
+    BW_0.64 | Yvon_err=1.14% | r(pred,1/D)=0.9572 | r(pred,tau)=0.9966 | Angell slope: pred=2.97, MD(1/D)=1.21
+    BW_0.72 | Yvon_err=0.48% | r(pred,1/D)=0.9200 | r(pred,tau)=0.9093 | Angell slope: pred=3.73, MD(1/D)=1.66
+    BW_0.80 | Yvon_err=0.54% | r(pred,1/D)=0.9998 | r(pred,tau)=0.9879 | Angell slope: pred=4.20, MD(1/D)=3.63
+    KA_LJ   | Yvon_err=1.78% | r(pred,1/D)=0.9191 | r(pred,tau)=0.9186 | Angell slope: pred=2.92, MD(1/D)=3.35
+    KA_WCA  | Yvon_err=1.68% | r(pred,1/D)=0.6346 | r(pred,tau)=0.8670 | Angell slope: pred=2.27, MD(1/D)=1.84
+    KA matched-T test: KA_LJ(T=0.44) ltau_pred=+0.35 (FB+Fel=4.46) vs KA_WCA(T=0.42) ltau_pred=-0.30 (FB+Fel=2.99)
+
+  6C. Strong Tetrahedral Networks (Stillinger-Weber MD, Unbiased Split-Half Triplet c3):
+    --- SW_23.15 (rho=0.48, N=128) ---
+      T=0.130 | Smax3D=1.72 | tau= 1.39 1/D=  55.8 | corr_AB=-0.22 | M2= 60.4 M3=  8.2 | pair_loc=False | FB(2+3)=0.00 Fel=0.000 (Fel/FB= 0.0%)
+      T=0.075 | Smax3D=1.93 | tau= 4.56 1/D= 322.7 | corr_AB=+0.87 | M2=108.0 M3= 14.1 | pair_loc=False | FB(2+3)=0.00 Fel=0.000 (Fel/FB= 0.0%)
+      T=0.056 | Smax3D=6.88 | tau=46.65 1/D=2418.9 | corr_AB=+0.93 | M2=195.5 M3=128.8 | pair_loc=False | FB(2+3)=0.67 Fel=0.010 (Fel/FB= 1.5%)
+      T=0.050 | Smax3D=7.85 | tau=46.87 1/D=7485.2 | corr_AB=+0.88 | M2=219.7 M3=483.7 | pair_loc=False | FB(2+3)=4.31 Fel=0.213 (Fel/FB= 4.9%)
+    --- SW_18.75 (rho=0.52, N=128) ---
+      T=0.110 | Smax3D=2.13 | tau= 1.67 1/D=  75.9 | corr_AB=+0.60 | M2= 93.2 M3= 24.3 | pair_loc=False | FB(2+3)=0.00 Fel=0.000 (Fel/FB= 0.0%)
+      T=0.060 | Smax3D=2.42 | tau= 4.28 1/D= 200.7 | corr_AB=+0.92 | M2=137.6 M3= 47.6 | pair_loc=False | FB(2+3)=0.00 Fel=0.000 (Fel/FB= 0.0%)
+      T=0.041 | Smax3D=2.82 | tau=11.53 1/D= 817.5 | corr_AB=+0.92 | M2=153.5 M3= 69.8 | pair_loc=False | FB(2+3)=0.00 Fel=0.000 (Fel/FB= 0.0%)
+      T=0.036 | Smax3D=3.90 | tau=16.97 1/D= 925.5 | corr_AB=+0.95 | M2=154.3 M3=126.0 | pair_loc=False | FB(2+3)=0.28 Fel=0.002 (Fel/FB= 0.7%)
+  [PASS] Suite 6 assertions passed.
+
+==============================================================================
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 82.80s!
+==============================================================================

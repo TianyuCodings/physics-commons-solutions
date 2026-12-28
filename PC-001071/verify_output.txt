@@ -1,0 +1,25 @@
+PC-001071 Standalone Verification Suite (workers=8)
+
+[Module 1] Analytical Viscous Eigenmode, Handoff Invariance & Hoeppe (2024) XFEL Calibration
+  Spherical j1 viscous eigenmode: L2_err=5.83e-04, E_cons_err=1.92e-16 [PASS]
+  QDHT unitarity=4.8e-13 | Hoeppe Fig 2d |phi(0)|=1.072 rad | Fig 6d CM(0.5um,18keV)=0.90%, CM(0.7um,8keV)=9.43% [PASS]
+
+[Module 2 & 3] 3-Grid Convergence (N=100,200,400), Handoff Invariance, Sensitivity & Uniform-T Ablations
+  Handoff invariance (Mach 0.00 vs 0.06): Tcore=23053 vs 23053 K, Rmin=197.51 vs 197.51 nm [PASS]
+  3-Grid Hoeppe Ar (N=100,200,400): Tcore=23053,22617,22239 K (200->400 diff 1.70%), 3-cell jmp=1.20->1.11->1.06 [PASS]
+  Classic 26.5kHz Ar (N=100,200): Tcore=17051->16790 K | Hoeppe Xe shock (N=100,200): Tcore=245018->314979 K, Tavg=18264->17828 K [PASS]
+  Sensitivities: s in [0.5,1.0] -> Tcore=23887,23053,22719 K; dry Ar AN vs CS -> 85351 vs 86669 K [PASS]
+  Ablation Ar: Euler(28084K) > ViscDil(25089K) > ViscEnsk(24227K) > NS_Adiab(21144K) < NS_Full(22330K, wall-cooling amplification) [PASS]
+  Ablation Xe: Euler(1461706K) > ViscDil(1417932K) > ViscEnsk(1230890K) > NS_Adiab(254001K) < NS_Full(289498K, wall-cooling amplification) [PASS]
+
+[Module 4] 25-Point Phase Diagram, Analytical Focusing Law & Unified Shock Criterion
+  Unified Shock Criterion (S_kin>3.21 & Pi_sh>400): 25/25 (100.0%) [PASS]
+  Smooth-wave scaling (n=21): T_core/T_hom = 1 + 0.528*M_wall (MAPE=8.89%) [PASS]
+  Liquid-shock vs SL decorrelation (chi_v 0->30%): Ar E_sw 5.01->5.36 nJ while E_rad drops 2e+06x; Xe E_sw 5.37->6.03 nJ while E_rad drops 59.7x [PASS]
+
+[Module 5] Self-Consistent Forward XFEL Phase-Contrast Modeling (18 keV & 8 keV)
+  Hoeppe 87.6kHz Ar: R=0.8um dI_hm=0.0040% (18keV); R_min CM_g=0.03% vs CM_L=1.77% (18keV) & 4.23% (8keV, I0=0.932, rho_lmax=1941); +0.5ns sh dI=4.05%(18keV)/13.73%(8keV) [PASS]
+  Hoeppe 87.6kHz Xe: R_min 8keV CM_g=0.76% (6.4x Ar), CM_L=5.28% [PASS]
+  Classic 26.5kHz Xe (8keV): R=2.0um dI_hm=2.07% (dI_un=4.72%), R=1.0um dI_hm=0.92%, window=1.06ns; R_min CM_g=7.62%, CM_L=14.74%, I0=0.783; T_core dI_hm=0.32% [PASS]
+
+ALL VERIFICATION ASSERTIONS PASSED (wall-clock: 109.65 s < 300 s).
