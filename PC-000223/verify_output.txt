@@ -1,0 +1,99 @@
+========================================================================
+MODULE 1: Relativistic Spreading Criticality, QSVT Filter & 3+1D Dilution
+========================================================================
+  [I=2 pi+pi+ (400 MeV)] k0=144.76 MeV, vg=0.7238, sig_crit=1.280 fm, sig_opt=1.811 fm, d0_min=20.20 fm
+    Exact rel. Fourier vs quad width: 17.0875 vs 17.0872 fm (rel_err=1.71e-05, cubic_param=3.95e-04)
+  [I=1 rho(770) (775 MeV)] k0=362.09 MeV, vg=0.9344, sig_crit=0.136 fm, sig_opt=0.193 fm, d0_min=2.15 fm
+    Exact rel. Fourier vs quad width: 6.8134 vs 6.8134 fm (rel_err=3.95e-06, cubic_param=1.75e-04)
+  [3+1D Transverse Dilution] Optical-theorem integral check rel_err=5.35e-16 -> P_Gauss = sigma_tot / (4*pi*sigma_perp^2)
+  [QSVT Gaussian Filter] gamma=10.0, eps=1e-04: D_pred= 47, max_uniform_err=1.89e-06 < 1e-04 [PASS]
+  [QSVT Gaussian Filter] gamma=30.0, eps=1e-06: D_pred=166, max_uniform_err=2.08e-08 < 1e-06 [PASS]
+  [QSVT Gaussian Filter] gamma=80.0, eps=1e-08: D_pred=504, max_uniform_err=2.43e-10 < 1e-08 [PASS]
+
+========================================================================
+MODULE 2: Exact SU(3) Gauge-Covariant Tree-Givens Haag-Ruelle Operator
+========================================================================
+  Exact operator identity error      : 5.51e-15
+  Canonical anticommutation error    : 1.13e-14
+  Unitarity error ||gamma^2 - I||    : 1.21e-14
+  Exact SU(3) local gauge invariance : 6.89e-14 (covariance: 4.86e-14)
+  Continuum a=0.08 fm: point-LCU 2pi suppression (a/r_s)^12 = 1.21e-11 vs Tree-Givens O(1)!
+  Continuum a=0.04 fm: point-LCU 2pi suppression (a/r_s)^12 = 2.95e-15 vs Tree-Givens O(1)!
+  Continuum a=0.02 fm: point-LCU 2pi suppression (a/r_s)^12 = 7.20e-19 vs Tree-Givens O(1)!
+
+========================================================================
+MODULE 3: Non-Abelian SU(2) Pauli-Split Trotter vs Qubitization Leakage
+========================================================================
+  r= 20 (dt=0.2000): exact/Qub=4.22e-16, grouped=5.73e-16, split_1st=2.298e-02, split_2nd=2.408e-03
+  r= 40 (dt=0.1000): exact/Qub=4.22e-16, grouped=6.67e-16, split_1st=1.137e-02, split_2nd=6.057e-04
+  r= 80 (dt=0.0500): exact/Qub=4.22e-16, grouped=7.18e-16, split_1st=5.673e-03, split_2nd=1.516e-04
+  r=160 (dt=0.0250): exact/Qub=4.22e-16, grouped=3.44e-15, split_1st=2.835e-03, split_2nd=3.792e-05
+  Fitted gauge-leakage slopes vs dt: 1st-order=1.006 (theory 1.0), 2nd-order=1.996 (theory 2.0) [PASS]
+
+========================================================================
+MODULE 4: Exact SU(3) Single-Plaquette Electric-Casimir Truncation Bounds
+========================================================================
+  g=0.7 (beta=12.24): E0=-1.89554, err(L=4)=1.40e-02, err(L=8)=1.22e-07, err(L=12)=4.64e-14 | L(1e-6)=8, L(1e-12)=12
+  g=0.8 (beta= 9.37): E0=-0.91965, err(L=4)=7.37e-04, err(L=8)=9.54e-10, err(L=12)=1.70e-15 | L(1e-6)=7, L(1e-12)=10
+  g=1.0 (beta= 6.00): E0=-0.22158, err(L=4)=3.66e-06, err(L=8)=1.05e-13, err(L=12)=2.72e-16 | L(1e-6)=5, L(1e-12)=8
+  g=1.4 (beta= 3.06): E0=-0.02613, err(L=4)=2.56e-09, err(L=8)=6.76e-16, err(L=12)=4.29e-16 | L(1e-6)=3, L(1e-12)=6
+  g=2.0 (beta= 1.50): E0=-0.00296, err(L=4)=1.16e-12, err(L=8)=2.55e-16, err(L=12)=2.96e-16 | L(1e-6)=2, L(1e-12)=5
+  Verified super-exponential SU(3) electric-Casimir decay & weak-coupling 1/g growth [PASS]
+
+========================================================================
+MODULE 5: 1+1D Periodic Kogut-Susskind Schwinger Meson-Meson Scattering
+========================================================================
+  N=14 staggered sites (dim=10296), E0=-1.939493, M_V=1.602239, |<vac|J_n|vac>|=8.03e-17
+  Lüscher q=1 (k=0.4488): E2=3.254339 (res=5.42e-02), k*=0.32872, delta_L=+0.8405 rad (+48.16 deg)
+  Lüscher q=2 (k=0.8976): E2=3.514688 (res=2.27e-02), k*=0.87878, delta_L=+0.1317 rad (+7.55 deg)
+  Lüscher q=3 (k=1.3464): E2=3.821404 (res=4.47e-03), k*=1.38929, delta_L=-0.3003 rad (-17.20 deg)
+  [RT vs Lüscher q=2, k0=0.8976, 2T=20.03]:
+    Real-time S_hat = +0.8057+0.2778j (|S|=0.8522), delta_RT=+0.1660 rad (+9.51 deg), P_el=0.02874
+    Lüscher wp S_L  = +0.7956+0.2199j (|S|=0.8254), delta_Lavg=+0.1348 rad (+7.73 deg), pt=+6.41 deg
+  [RT vs Lüscher q=3, k0=1.3464, 2T=21.01]:
+    Real-time S_hat = +0.8406-0.5409j (|S|=0.9996), delta_RT=-0.2859 rad (-16.38 deg), P_el=0.07951
+    Lüscher wp S_L  = +0.8156-0.4274j (|S|=0.9208), delta_Lavg=-0.2414 rad (-13.83 deg), pt=-15.60 deg
+  Verified real-time Haag-Ruelle phase shift & unitarity vs independent Lüscher [PASS]
+
+========================================================================
+MODULE 6: 3+1D Physical SU(3) Lattice QCD Resource Optimization & Scaling
+========================================================================
+
+--- I=2 pi+pi+ (400 MeV) ---
+  [Bare Gaussian O(sig_k^2)]
+    eps=1e-01: a=0.1247 fm (g^2=1.47), L=  51.6 fm (N=  414), 2T= 35.7 fm, Q_sc=7/Q_prov=14, Qub(sc)=1.23e+10, T(PW,sc)=7.84e+22, T(PW,prov)=2.32e+23, T(G,QAE)=1.35e+23
+    eps=1e-02: a=0.0394 fm (g^2=1.20), L= 187.4 fm (N= 4753), 2T=129.5 fm, Q_sc=7/Q_prov=18, Qub(sc)=1.87e+13, T(PW,sc)=1.69e+28, T(PW,prov)=7.13e+28, T(G,QAE)=5.19e+28
+    eps=1e-03: a=0.0125 fm (g^2=1.02), L= 671.2 fm (N=53818), 2T=463.6 fm, Q_sc=8/Q_prov=21, Qub(sc)=3.09e+16, T(PW,sc)=3.91e+33, T(PW,prov)=1.72e+34, T(G,QAE)=3.79e+34
+  [1-step Richardson O(sig_k^4)]
+    eps=1e-01: a=0.1247 fm (g^2=1.47), L=  29.5 fm (N=  237), 2T= 20.4 fm, Q_sc=7/Q_prov=13, Qub(sc)=2.32e+09, T(PW,sc)=3.11e+22, T(PW,prov)=8.25e+22, T(G,QAE)=6.42e+22
+    eps=1e-02: a=0.0394 fm (g^2=1.20), L=  54.3 fm (N= 1376), 2T= 37.5 fm, Q_sc=7/Q_prov=16, Qub(sc)=4.53e+11, T(PW,sc)=4.27e+26, T(PW,prov)=1.53e+27, T(G,QAE)=9.61e+26
+    eps=1e-03: a=0.0125 fm (g^2=1.02), L= 103.9 fm (N= 8331), 2T= 71.8 fm, Q_sc=7/Q_prov=19, Qub(sc)=1.01e+14, T(PW,sc)=6.81e+30, T(PW,prov)=3.09e+31, T(G,QAE)=1.55e+31
+
+--- I=1 rho(770) (775 MeV) ---
+  [Bare Gaussian O(sig_k^2)]
+    eps=1e-01: a=0.0819 fm (g^2=1.35), L=  44.9 fm (N=  549), 2T= 24.0 fm, Q_sc=7/Q_prov=14, Qub(sc)=2.88e+10, T(PW,sc)=1.89e+22, T(PW,prov)=5.53e+22, T(G,QAE)=2.47e+22
+    eps=1e-02: a=0.0259 fm (g^2=1.12), L= 169.1 fm (N= 6533), 2T= 90.5 fm, Q_sc=7/Q_prov=18, Qub(sc)=4.85e+13, T(PW,sc)=4.70e+27, T(PW,prov)=1.95e+28, T(G,QAE)=1.89e+28
+    eps=1e-03: a=0.0082 fm (g^2=0.96), L= 608.9 fm (N=74363), 2T=325.8 fm, Q_sc=8/Q_prov=21, Qub(sc)=8.14e+16, T(PW,sc)=1.10e+33, T(PW,prov)=4.79e+33, T(G,QAE)=1.40e+34
+  [1-step Richardson O(sig_k^4)]
+    eps=1e-01: a=0.0819 fm (g^2=1.35), L=  21.3 fm (N=  260), 2T= 11.4 fm, Q_sc=7/Q_prov=13, Qub(sc)=3.06e+09, T(PW,sc)=3.48e+21, T(PW,prov)=9.21e+21, T(G,QAE)=3.82e+21
+    eps=1e-02: a=0.0259 fm (g^2=1.12), L=  45.0 fm (N= 1740), 2T= 24.1 fm, Q_sc=7/Q_prov=16, Qub(sc)=9.17e+11, T(PW,sc)=8.45e+25, T(PW,prov)=3.00e+26, T(G,QAE)=1.11e+26
+    eps=1e-03: a=0.0082 fm (g^2=0.96), L=  91.1 fm (N=11125), 2T= 48.7 fm, Q_sc=7/Q_prov=19, Qub(sc)=2.40e+14, T(PW,sc)=1.68e+30, T(PW,prov)=7.53e+30, T(G,QAE)=3.18e+30
+
+  Cross-Encoding Logical Qubit Comparison [rho(770), eps=1e-2, Richardson, N=1740]:
+    KS electric irrep (semiclassical Q=7) : 9.17e+11
+    KS electric irrep (provable Q=16)     : 2.05e+12
+    Orbifold lattice QCD (54*Q*V+6V)       : 2.02e+12
+    Axial-gauge field basis (n_A=59)     : 5.10e+12
+
+  Asymptotic Continuum Scaling Exponents (1/eps)^alpha (incl. log factors):
+    Logical Qubits (bare O(sig_k^2))      : alpha = 3.113 (theory 3.00 + log)
+    Logical Qubits (1-step Richardson)    : alpha = 2.380 (theory 2.25 + log)
+    T-gates PW + IQAE (bare)              : alpha = 5.214 (theory 5.00 + log)
+    T-gates PW + IQAE (1-step Richardson) : alpha = 4.229 (theory 4.00 + log)
+    T-gates Gauss + IQAE (bare)           : alpha = 5.714 (theory 5.50 + log)
+    T-gates Gauss + Hadamard (bare)       : alpha = 7.214 (theory 7.00 + log)
+  All asymptotic resource exponents verified [PASS]
+
+========================================================================
+ALL 6 VERIFICATION MODULES PASSED in 24.11 s
+========================================================================

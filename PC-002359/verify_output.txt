@@ -1,0 +1,105 @@
+==============================================================================
+PC-002359 VERIFICATION SUITE
+==============================================================================
+[0] Chiral-log benchmark:
+    c1_ChPT (FLAG/de Vries g0=-17.2(2.0)e-3) = +0.03264 +/- 0.00380 fm GeV^-2
+    c1_ChPT (chiQCD 24I   g0=-17.13(62)e-3)  = +0.03250 +/- 0.00118 fm GeV^-2
+
+------------------------------------------------------------------------------
+[1] PILLAR 1: Exact 4D CDER (T_4D) & Temporal-Slab (T_slab) HBChPT Kernels
+------------------------------------------------------------------------------
+    CDVVW z->0 slope check: T_4D = 0.998842 (T1=0.49900, T2=0.49984) [exact: 1.000000]
+    CDVVW z->0 slope check: T_slab = 0.998871 (T1=0.49887, T2=0.50000) [exact: 1.000000]
+
+    Liang 24I-005 R-scan (m_pi,v=347.7 MeV, anchored at R=9a):
+      R= 4a (z=0.779): T_4D=1.1056 | Liang d_n=-0.00059(0.00003) | ChPT pred=-0.00177 (+46.35 sig)
+      R= 6a (z=1.168): T_4D=0.5955 | Liang d_n=-0.00242(0.00009) | ChPT pred=-0.00378 (+14.57 sig)
+      R= 8a (z=1.558): T_4D=0.3322 | Liang d_n=-0.00450(0.00031) | ChPT pred=-0.00482 (+1.02 sig)
+      R= 9a (z=1.752): T_4D=0.2500 | Liang d_n=-0.00514(0.00051) | ChPT pred=-0.00514 (+0.00 sig)
+      R=10a (z=1.947): T_4D=0.1889 | Liang d_n=-0.00572(0.00079) | ChPT pred=-0.00538 (-0.43 sig)
+      R=11a (z=2.142): T_4D=0.1432 | Liang d_n=-0.00664(0.00123) | ChPT pred=-0.00556 (-0.88 sig)
+      R=12a (z=2.336): T_4D=0.1088 | Liang d_n=-0.00685(0.00163) | ChPT pred=-0.00570 (-0.71 sig)
+      ==> R=8,10,11,12a chi2 vs parameter-free ChPT (4 pts, 0 free params) = 2.50
+
+    Liang PQ fixed-R_c=9a chiral-log flattening:
+      alpha_eff = 0.7027 (-29.7% slope suppression)
+      Predicted apparent c1 = 0.0229 +/- 0.0027 vs observed 0.0210(30)
+      Tension with chiQCD g0_bar drops from 3.57 sigma -> 0.48 sigma!
+
+    Syritsyn (1901.05455) 24I-005 dt_Q=2a -> 8a shift: pred=-0.00089, obs=-0.00095 e*fm
+
+------------------------------------------------------------------------------
+[2] PILLAR 2: Exact HBChPT Npi ESC (Form-Factor Correction + BG-E Derivation)
+------------------------------------------------------------------------------
+    Verified corrected 2101.07230 Eq.(D1) identity to <1e-13 & exact zero at t=t_B=0!
+    CDVVW T->0 slope check: E_FF(q=0)=0.999996, 2*E_BG(a)=0.999998 [exact: 1.000000]
+    24I-005 (340 MeV, t_sep=7a=0.77fm)  : FF_FV=0.834 (dn +0.00315) | BG(a)_FV=1.319 (dn +0.00497) | ratio BG/FF=1.58
+    24I-005 (340 MeV, t_sep=9a=0.99fm)  : FF_FV=0.568 (dn +0.00214) | BG(a)_FV=0.965 (dn +0.00364) | ratio BG/FF=1.70
+    ETMC    (139 MeV, t_sep=12a=0.96fm) : FF_FV=1.741 (dn +0.00110) | BG(a)_FV=2.339 (dn +0.00148) | ratio BG/FF=1.34
+    Phys pt (135 MeV, t_sep=1.0fm)      : FF_FV=1.733 (dn +0.00103) | BG(a)_FV=2.344 (dn +0.00139) | ratio BG/FF=1.35
+    Phys pt (135 MeV, t_sep=1.5fm)      : FF_FV=1.132 (dn +0.00067) | BG(a)_FV=1.648 (dn +0.00098) | ratio BG/FF=1.46
+    S-wave N(0)pi(0) GEVP contamination on 24I-005: cosh(m_pi a)-1 = 1.82% across 3 central tau, 17.3% decay t_f=8a->10a!
+
+------------------------------------------------------------------------------
+[3] PILLAR 3: Schwinger E_z, Guo-Meissner NLO FV, Electro-Quenching & BCNW
+------------------------------------------------------------------------------
+    Verified exact Schwinger Gamma identity S_Schw(xi) to <1e-12!
+    Schwinger 24I-005: xi1=0.338 (sh1=0.00013), xi2=0.676 (sh2=0.00040) | pred |d2|-|d1|=-0.00026 vs obs -0.00130(0.00156)
+    Schwinger 24I-010: xi1=0.222 (sh1=0.00008), xi2=0.443 (sh2=0.00028) | pred |d2|-|d1|=-0.00019 vs obs -0.00110(0.00128)
+    Schwinger 24I-020: xi1=0.118 (sh1=0.00004), xi2=0.236 (sh2=0.00013) | pred |d2|-|d1|=-0.00010 vs obs +0.00130(0.00156)
+    Validated Guo-Meissner NLO FV at m_pi=138 MeV, L=5 fm: NLO/LO = 0.208 (1210.5887: ~0.20)
+    SU(3) electro-quenching: c_pi INVARIANT, Delta c_K(n)=Delta c_K(p)=+0.021461 => Delta d_N(phys, mu=1 GeV)=-0.00005 e*fm
+    BCNW 1/(2 chi_t V_4) topological finite-volume parameter:
+      24I-005 (Blum/Liang)    : <Q^2>= 26.97, 1/(2 chi_t V_4) = 0.0185
+      24I-010 (Blum/Liang)    : <Q^2>= 38.28, 1/(2 chi_t V_4) = 0.0131
+      Dragos M3 (410 MeV)     : <Q^2>= 22.01, 1/(2 chi_t V_4) = 0.0227
+      Dragos A3 (660 MeV)     : <Q^2>=  7.02, 1/(2 chi_t V_4) = 0.0712
+      ETMC cB211 (139 MeV)    : <Q^2>= 35.31, 1/(2 chi_t V_4) = 0.0142
+      PNDME a09m130 (138)     : <Q^2>=124.29, 1/(2 chi_t V_4) = 0.0040
+      PNDME a06m135 (136)     : <Q^2>= 75.21, 1/(2 chi_t V_4) = 0.0066
+
+------------------------------------------------------------------------------
+[4] PILLAR 4: Chiral-Log Audit, Same-Ensemble 24I Test & Global Compatibility
+------------------------------------------------------------------------------
+    2607.10606 reproduction (m_pi=139.57 MeV): |n_z|=1: -0.00502(0.00040) [pub -0.0050(4)], |n_z|=2: -0.00425(0.00034) [pub -0.0043(3)]
+    2607.10606 chiral-log audit: c1 = +0.0791(0.0079) => 2.42x ChPT (5.32 sig vs FLAG, 5.85 sig vs chiQCD g0!)
+
+    2607.10606 |n_z|=1 (Schwinger + NLO-FV corrected) chiral-model suite:
+      M1: SU(2) free (pub-like)          : d_n=-0.00468(0.00044), chi2/dof= 0.66/1 (p=0.4182)
+      M2: SU(2) + g0 prior               : d_n=-0.00289(0.00018), chi2/dof=20.10/2 (p=0.0000)
+      M4: U(3) sat + g0 prior            : d_n=-0.00336(0.00019), chi2/dof=12.56/2 (p=0.0019)
+      M5: U(3) + NLO recoil + g0 prior   : d_n=-0.00299(0.00016), chi2/dof=19.27/2 (p=0.0001)
+      M6: U(3)+NLO+NNLO m^4 + g0 prior   : d_n=-0.00404(0.00029), chi2/dof= 0.58/1 (p=0.4456)
+      M7: SU(2)+NLO+NNLO m^4 + g0 prior  : d_n=-0.00335(0.00021), chi2/dof= 0.03/1 (p=0.8547)
+      M8: U(3)+NLO+offset + g0 prior     : d_n=-0.00123(0.00048), chi2/dof= 3.94/1 (p=0.0471)
+      ==> AIC model avg (M4-M7): -0.00365(0.00025)_stat(0.00034)_mod(0.00055)_disc(0.00050)_ESC = -0.00365(0.00085)
+
+    Direct Same-Ensemble 24I Compatibility Test (BG-E 2607.10606 vs FF 2301.04331):
+      24I-005: RAW z=5.62 sig | CORR B=-0.01254 vs L=-0.00549 (z=4.40 sig) | MAX-ASYM FF-Npi L=-0.00760 (z=3.08 sig)
+      24I-010: RAW z=8.19 sig | CORR B=-0.01512 vs L=-0.00496 (z=6.78 sig) | MAX-ASYM FF-Npi L=-0.00707 (z=5.37 sig)
+      24I-020: RAW z=2.61 sig | CORR B=-0.01091 vs L=-0.00682 (z=2.05 sig) | MAX-ASYM FF-Npi L=-0.00875 (z=1.08 sig)
+      ==> Joint 3-ensemble chi2 (dof=3): RAW=105.5 (p=0.00e+00), CORR=69.5 (p=5.44e-15), MAX-ASYM-Npi=39.5 (p=1.35e-08)
+
+    Liang 2301.04331 (U3+CDER+NLO-FV+g0): d_n=-0.00209(0.00015)(0.00048), d_p=+0.00340(0.00041)(0.00078)
+    Dragos 1902.03254 (U3+Slab+NLO-FV+g0): d_n=-0.00247(0.00027)(0.00050) [O(a): -0.00257], d_p=+0.00230(0.00030)(0.00048)
+    PNDME 2101.07230 g0-constrained check: d_n=-0.00017(0.00047) [chi2/dof=6.28/6], d_p=+0.00345(0.00064) [chi2/dof=8.02/6]
+
+    === PHYSICAL-POINT GLOBAL COMPATIBILITY SUMMARY (d_n / theta_bar) ===
+      PUBLISHED FF avg (4 independent groups): -0.00148(0.00030) [chi2/3=0.07]
+      PUBLISHED BG-E (2607.10606):             -0.00500(0.00089) ==> Tension = 3.73 sigma!
+      PUBLISHED All-5 avg:                     -0.00184(0.00029) [chi2/4=13.96, p=0.0074]
+      CORRECTED FF avg (4 independent groups): -0.00223(0.00037) [chi2/3=0.50, p=0.919]
+      CORRECTED BG-E (2607.10606 AIC+g0):      -0.00365(0.00085)
+      CORRECTED All-5 GLS (rho_24I=0.0):       -0.00246(0.00034) [chi2/4=2.83, p=0.587] | BG-E vs FF = 1.53 sigma
+      CORRECTED All-5 GLS (rho_24I=0.3):       -0.00238(0.00036) [chi2/4=3.69, p=0.450] | BG-E vs FF = 1.67 sigma
+      CORRECTED All-5 GLS (rho_24I=0.5):       -0.00229(0.00037) [chi2/4=4.79, p=0.309] | BG-E vs FF = 1.79 sigma
+      CORRECTED All-5 GLS (rho_24I=0.8):       -0.00194(0.00036) [chi2/4=9.70, p=0.046] | BG-E vs FF = 2.03 sigma
+
+    === PHYSICAL-POINT PROTON EDM & ISOSCALAR/ISOVECTOR DECOMPOSITION ===
+      CORRECTED d_p/theta_bar (3 FF groups):   +0.00263(0.00048) [chi2/2=1.56, p=0.458]
+      Isoscalar d_0 = (d_p + d_n)/2:           +0.00017(0.00030) e*fm  (ChPT NLO loop: +0.00014 e*fm)
+      Isovector d_1 = (d_p - d_n)/2:           +0.00246(0.00030) e*fm  (d_p/|d_n| = 1.15 vs LO ChPT 1.00)
+      Strong-CP bound (|d_n^exp| < 1.8e-26 e cm): |theta_bar| < 7.87e-11 (central), < 1.17e-10 (2-sigma conservative)
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 1.60 s.
+==============================================================================

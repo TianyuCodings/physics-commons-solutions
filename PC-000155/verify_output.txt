@@ -1,0 +1,207 @@
+
+==============================================================================
+SECTION 3: REAL-DETECTOR DISSECTION OF OFFICIAL JUNO 207.2-DAY RELEASE
+==============================================================================
+3A. Full 15-parameter reproduction of official JUNO 207.2d reference_fit.json:
+  NO         : ref=177.71164, opt=177.70954 (err=-0.00210) | dm31=+2.50492e-3 (ref +2.50488e-3)
+  IO         : ref=178.04215, opt=178.03985 (err=-0.00230) | dm31=-2.48062e-3 (ref -2.48062e-3)
+  NO_DYB     : ref=178.04118, opt=178.03907 (err=-0.00211) | dm31=+2.50871e-3 (ref +2.50869e-3)
+  IO_DYB     : ref=178.09904, opt=178.09675 (err=-0.00229) | dm31=-2.48212e-3 (ref -2.48212e-3)
+  NO_DYB+LBL : ref=178.10443, opt=178.10228 (err=-0.00215) | dm31=+2.51165e-3 (ref +2.51165e-3)
+  IO_DYB+LBL : ref=182.97708, opt=182.97463 (err=-0.00246) | dm31=-2.45709e-3 (ref -2.45709e-3)
+[PASS] All 6 official reference fits reproduced (DYB+LBL dchi2=4.8723 vs ref 4.8727).
+
+3B. Deconvolved energy resolution encoded in official JUNO 207.2d response matrix K:
+  E_nu=2.0 MeV: <E_p>=1.1000 MeV, sig_deconv=36.26 keV, sig/sqrt(E_p)=3.457%*sqrt(MeV)
+  E_nu=2.5 MeV: <E_p>=1.6168 MeV, sig_deconv=43.66 keV, sig/sqrt(E_p)=3.434%*sqrt(MeV)
+  E_nu=3.0 MeV: <E_p>=2.1399 MeV, sig_deconv=50.65 keV, sig/sqrt(E_p)=3.462%*sqrt(MeV)
+  E_nu=4.0 MeV: <E_p>=3.1855 MeV, sig_deconv=63.90 keV, sig/sqrt(E_p)=3.581%*sqrt(MeV)
+  E_nu=5.0 MeV: <E_p>=4.2330 MeV, sig_deconv=76.78 keV, sig/sqrt(E_p)=3.732%*sqrt(MeV)
+  E_nu=6.0 MeV: <E_p>=5.2672 MeV, sig_deconv=89.41 keV, sig/sqrt(E_p)=3.896%*sqrt(MeV)
+
+3C. 5-Stage Asimov Intercept b_JUNO & Internal NMO Decomposition (b_SBL=44.860e-6):
+  1. 11-core K, vacuum, stat-only     : b=29.420e-6 | dphi=15.440e-6 | E_eff=4.436 MeV | dchi2_int=0.30459 | sig_J=18.83e-6 (0.759%)
+  2. + Earth matter (2.45 g/cm^3)     : b=27.341e-6 | dphi=17.519e-6 | E_eff=4.252 MeV | dchi2_int=0.28646 | sig_J=18.83e-6 (0.759%)
+  3. + 9 backgrounds & b2b variance   : b=27.773e-6 | dphi=17.087e-6 | E_eff=4.287 MeV | dchi2_int=0.23008 | sig_J=19.68e-6 (0.793%)
+  4. + full 156x156 C_sys (fixed nuis): b=27.549e-6 | dphi=17.311e-6 | E_eff=4.269 MeV | dchi2_int=0.22638 | sig_J=20.34e-6 (0.820%)
+  5. + full 14-nuisance profiling     : b=27.516e-6 | dphi=17.344e-6 | E_eff=4.266 MeV | dchi2_int=0.22589 | sig_J=20.43e-6 (0.823%)
+     slope check x_NO=2.4500e-3 (Stg 4): b=27.380e-6 | dphi=17.480e-6 | E_eff=4.255 MeV | dchi2_int=0.25568 | sig_J=19.41e-6 (0.801%)
+     slope check x_NO=2.5700e-3 (Stg 4): b=27.979e-6 | dphi=16.881e-6 | E_eff=4.305 MeV | dchi2_int=0.20215 | sig_J=21.15e-6 (0.832%)
+  Verified weak intercept slope db/dx = +0.0050 across [2.45, 2.57]e-3 eV^2.
+
+3D. Whitened C_sys Eigenmode & Energy-Band Decomposition (Stage 5):
+  C_sys suppression at 207.2d: dchi2_int 0.23052->0.22561 (-2.13%), Fisher(dm31) -8.21%
+    mode 0: lambda=2.8352 | E_mean=5.63 MeV | dchi2_loss= 73.8% | Fish_loss= 69.0%
+    mode 1: lambda=0.5832 | E_mean=1.21 MeV | dchi2_loss=  0.5% | Fish_loss=  1.3%
+    mode 2: lambda=0.2775 | E_mean=1.35 MeV | dchi2_loss=  0.4% | Fish_loss=  0.3%
+    mode 3: lambda=0.1453 | E_mean=4.60 MeV | dchi2_loss=  4.9% | Fish_loss=  3.9%
+    mode 4: lambda=0.1141 | E_mean=7.05 MeV | dchi2_loss=  0.5% | Fish_loss=  2.4%
+  Prompt-energy band decomposition:
+    E_p in [ 0.7,  2.0) MeV (27 bins): dchi2_int= 16.2% | Fisher(dm31)=  1.4%
+    E_p in [ 2.0,  3.0) MeV (25 bins): dchi2_int= 51.2% | Fisher(dm31)= 15.8%
+    E_p in [ 3.0,  4.0) MeV (25 bins): dchi2_int=  6.9% | Fisher(dm31)= 36.9%
+    E_p in [ 4.0,  5.0) MeV (25 bins): dchi2_int=  9.0% | Fisher(dm31)= 26.9%
+    E_p in [ 5.0,  6.0) MeV (25 bins): dchi2_int= 10.5% | Fisher(dm31)= 14.1%
+    E_p in [ 6.0,  8.0) MeV (27 bins): dchi2_int=  6.1% | Fisher(dm31)=  4.8%
+    E_p in [ 8.0, 12.0) MeV ( 2 bins): dchi2_int=  0.1% | Fisher(dm31)=  0.1%
+  [PASS] Spectral separation verified: 67.4% of dchi2_int in E_p<3 MeV vs 63.9% of Fisher in [3,5) MeV.
+
+3E. Real-Performance Finite-Exposure Live-Day Trajectory & Crossover t_*:
+  Real 207d perf (34.6 cpd, 1.0x C_sys)   : 1000d dchi2=1.01 (sig=9.83e-6) | 6yr(2190d) dchi2=2.06 (1.44s, sig=7.09e-6) | t(3s)= 13608d (37.3yr) | t_*= 11026d (30.2yr)
+  Real 207d perf + 0.5x C_sys + stat b2b  : 1000d dchi2=1.09 (sig=9.29e-6) | 6yr(2190d) dchi2=2.37 (1.54s, sig=6.41e-6) | t(3s)=  8593d (23.5yr) | t_*=  7403d (20.3yr)
+  Full 8-core (45 cpd) + 0.5x C_sys       : 1000d dchi2=1.41 (sig=8.20e-6) | 6yr(2190d) dchi2=3.06 (1.75s, sig=5.67e-6) | t(3s)=  6611d (18.1yr) | t_*=  5696d (15.6yr)
+==============================================================================
+SECTION 1: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 AUDIT & FLAT-VALLEY PROFILE
+==============================================================================
+[PASS] Theorem 1 algebraic identity verified across 20 random 8-experiment sets (<1e-10).
+
+8-Experiment Pure Disappearance ANOVA (Theorem 1):
+  Combined NO = +2504.96 +/- 15.11 (chi2_NO=3.677)
+  Combined IO = -2447.12 +/- 15.11 (chi2_IO=12.496)
+  T_obs = 8.8189 | T0 = V_b = 7.3063 | Z_IO = 2.98s | Z_CLs = 2.68s
+  Group means: b_R=26.42 (sig=19.31), b_LBL=102.95, b_ATM=115.54, b_mu=107.41 (sig=24.26)
+  ANOVA of V_b: Between R-mu=6.8223 (93.4%), Within R=0.1140 (1.6%), Between LBL-ATM=0.0617 (0.8%), Within LBL=0.0104 (0.1%), Within ATM=0.2978 (4.1%)
+  Leave-one-out fragility:
+    Drop JUNO (207.2d)     : T_obs=+2.746 (dT=-6.073) | T0=1.282 | Z_CLs=1.06s
+    Drop Daya Bay (final)  : T_obs=+8.511 (dT=-0.308) | T0=7.262 | Z_CLs=2.64s
+    Drop T2K (2026)        : T_obs=+10.008 (dT=+1.189) | T0=6.829 | Z_CLs=2.83s
+    Drop NOvA (2025/26)    : T_obs=+7.078 (dT=-1.741) | T0=5.480 | Z_CLs=2.33s
+    Drop MINOS+            : T_obs=+8.122 (dT=-0.697) | T0=7.018 | Z_CLs=2.57s
+    Drop IceCube DC 9.3yr  : T_obs=+4.140 (dT=-4.679) | T0=4.821 | Z_CLs=1.79s
+    Drop SK I-V (disapp)   : T_obs=+8.630 (dT=-0.189) | T0=7.264 | Z_CLs=2.65s
+    Drop KM3NeT/ORCA6      : T_obs=+8.371 (dT=-0.448) | T0=7.271 | Z_CLs=2.62s
+
+NuFIT 7.0 Fig. 10 Audit (SBL formula reproduction vs MBL correction):
+  Asimov JUNO dphi = 17.344e-6, w_J(J+DYB)=0.8961 => dphi_eff_Asimov = 15.54e-6 eV^2
+  Empirical 207.2d JUNO+DYB dphi_eff_emp = 19.40e-6 eV^2
+  R+MINOS-DIS (T=+0.68, implied sig_tot=112.10e-6, T0_SBL@0.33=0.192):
+    NuFIT 7.0 rep : [0.1200, 0.1600, 0.2000] | SBL repro: [0.1172, 0.1600, 0.1958]
+    MBL Asimov: T0=[0.22, 0.33, 0.58] | p_IO=[0.1692, 0.1901, 0.2041] | Z_1s=[0.96, 0.88, 0.83] | Z_2s=[1.37, 1.31, 1.27] | Z_CLs=[-0.10, 0.01, 0.18]
+    MBL Empir.: T0=[0.26, 0.37, 0.64] | p_IO=[0.1774, 0.1944, 0.2047] | Z_1s=[0.93, 0.86, 0.83] | Z_2s=[1.35, 1.30, 1.27] | Z_CLs=[-0.07, 0.04, 0.21]
+  R+NOvA-DIS  (T=+2.95, implied sig_tot=48.41e-6, T0_SBL@0.33=1.032):
+    NuFIT 7.0 rep : [0.0100, 0.0250, 0.0410] | SBL repro: [0.0107, 0.0250, 0.0407]
+    MBL Asimov: T0=[1.19, 1.79, 3.13] | p_IO=[0.0289, 0.0382, 0.0429] | Z_1s=[1.90, 1.77, 1.72] | Z_2s=[2.19, 2.07, 2.02] | Z_CLs=[1.09, 1.20, 1.39]
+    MBL Empir.: T0=[1.37, 2.01, 3.41] | p_IO=[0.0325, 0.0401, 0.0425] | Z_1s=[1.85, 1.75, 1.72] | Z_2s=[2.14, 2.05, 2.03] | Z_CLs=[1.13, 1.23, 1.42]
+  R+T2K-DIS   (T=-1.34, implied sig_tot=60.23e-6, T0_SBL@0.33=0.667):
+    NuFIT 7.0 rep : [0.7800, 0.6600, 0.5000] | SBL repro: [0.7805, 0.6600, 0.4979]
+    MBL Asimov: T0=[0.77, 1.15, 2.02] | p_IO=[0.6278, 0.5344, 0.4056] | Z_1s=[-0.33, -0.09, 0.24] | Z_2s=[0.48, 0.62, 0.83] | Z_CLs=[-0.55, -0.28, 0.10]
+    MBL Empir.: T0=[0.88, 1.30, 2.20] | p_IO=[0.5956, 0.5077, 0.3854] | Z_1s=[-0.24, -0.02, 0.29] | Z_2s=[0.53, 0.66, 0.87] | Z_CLs=[-0.46, -0.20, 0.16]
+  R+Accel-DIS (T=+5.02, implied sig_tot=34.12e-6, T0_SBL@0.33=2.076):
+    NuFIT 7.0 rep : [0.0022, 0.0069, 0.0120] | SBL repro: [0.0022, 0.0069, 0.0123]
+    MBL Asimov: T0=[2.39, 3.60, 6.29] | p_IO=[0.0083, 0.0116, 0.0121] | Z_1s=[2.40, 2.27, 2.25] | Z_2s=[2.64, 2.53, 2.51] | Z_CLs=[1.73, 1.84, 2.05]
+    MBL Empir.: T0=[2.76, 4.04, 6.87] | p_IO=[0.0096, 0.0121, 0.0117] | Z_1s=[2.34, 2.25, 2.27] | Z_2s=[2.59, 2.51, 2.52] | Z_CLs=[1.77, 1.88, 2.09]
+[PASS] All 12 NuFIT 7.0 Fig. 10 SBL p-values reproduced (max abs diff = 0.0042).
+
+Closed-Form Flat-Valley Profiled cos(dCP^WO) Distribution (R+Accel-DIS, T_obs=5.02):
+  [Asimov dphi=15.54e-6, tan=1.00 (max)] a=26.73e-6, b=47.25e-6, D_crit=49.77e-6 [III (above valley)]:
+    cos(dCP)=-1.0: p_IO=0.00224 (MC 0.00223) | Z_1s=2.84s, Z_2s=3.06s | 1-p_NO=0.4706 | CLs=0.00475 (Z_CLs=2.59s)
+    cos(dCP)=+0.0: p_IO=0.00551 (MC 0.00554) | Z_1s=2.54s, Z_2s=2.78s | 1-p_NO=0.3541 | CLs=0.01555 (Z_CLs=2.16s)
+    cos(dCP)=+1.0: p_IO=0.01249 (MC 0.01273) | Z_1s=2.24s, Z_2s=2.50s | 1-p_NO=0.2499 | CLs=0.04998 (Z_CLs=1.65s)
+  [Asimov dphi=15.54e-6, tan=1.11 (IO bf)] a=25.58e-6, b=48.40e-6, D_crit=50.92e-6 [III (above valley)]:
+    cos(dCP)=-1.0: p_IO=0.00180 (MC 0.00172) | Z_1s=2.91s, Z_2s=3.12s | 1-p_NO=0.4706 | CLs=0.00384 (Z_CLs=2.67s)
+    cos(dCP)=+0.0: p_IO=0.00500 (MC 0.00511) | Z_1s=2.58s, Z_2s=2.81s | 1-p_NO=0.3416 | CLs=0.01463 (Z_CLs=2.18s)
+    cos(dCP)=+1.0: p_IO=0.01249 (MC 0.01230) | Z_1s=2.24s, Z_2s=2.50s | 1-p_NO=0.2289 | CLs=0.05456 (Z_CLs=1.60s)
+  [Empirical dphi=19.40e-6, tan=1.00 (max)] a=28.66e-6, b=49.18e-6, D_crit=47.80e-6 [II (flat valley)]:
+    cos(dCP)=-1.0: p_IO=0.00224 (MC 0.00233) | Z_1s=2.84s, Z_2s=3.06s | 1-p_NO=0.5161 | CLs=0.00435 (Z_CLs=2.62s)
+    cos(dCP)=+0.0: p_IO=0.00553 (MC 0.00545) | Z_1s=2.54s, Z_2s=2.77s | 1-p_NO=0.3974 | CLs=0.01390 (Z_CLs=2.20s)
+    cos(dCP)=+1.0: p_IO=0.01253 (MC 0.01234) | Z_1s=2.24s, Z_2s=2.50s | 1-p_NO=0.2875 | CLs=0.04358 (Z_CLs=1.71s)
+  [Empirical dphi=19.40e-6, tan=1.11 (IO bf)] a=27.51e-6, b=50.33e-6, D_crit=48.95e-6 [II (flat valley)]:
+    cos(dCP)=-1.0: p_IO=0.00181 (MC 0.00179) | Z_1s=2.91s, Z_2s=3.12s | 1-p_NO=0.5161 | CLs=0.00351 (Z_CLs=2.70s)
+    cos(dCP)=+0.0: p_IO=0.00501 (MC 0.00498) | Z_1s=2.57s, Z_2s=2.81s | 1-p_NO=0.3844 | CLs=0.01304 (Z_CLs=2.22s)
+    cos(dCP)=+1.0: p_IO=0.01253 (MC 0.01235) | Z_1s=2.24s, Z_2s=2.50s | 1-p_NO=0.2649 | CLs=0.04729 (Z_CLs=1.67s)
+[PASS] Closed-form flat-valley profiled cos(dCP^WO) distribution verified against 200k-toy MC.
+
+==============================================================================
+SECTION 2: THEOREM 2 (CL_s MONOTONICITY & UNIVERSAL BOUNDS) & DEC 2026 TABLE
+==============================================================================
+Theorem 2 exact log-derivative & universal over-fluctuation bounds (0 < T0 <= T_obs):
+  T_obs= 2.10: max d(ln CLs)/dT0=-1.25e-01 (<0) | Z_CLs in (0.39s, 1.05s] | naive=1.45s | BF=    2.9
+  T_obs= 4.86: max d(ln CLs)/dT0=-1.25e-01 (<0) | Z_CLs in (1.35s, 1.92s] | naive=2.20s | BF=   11.4
+  T_obs= 5.00: max d(ln CLs)/dT0=-1.25e-01 (<0) | Z_CLs in (1.39s, 1.95s] | naive=2.24s | BF=   12.2
+  T_obs= 5.02: max d(ln CLs)/dT0=-1.25e-01 (<0) | Z_CLs in (1.40s, 1.96s] | naive=2.24s | BF=   12.3
+  T_obs= 9.60: max d(ln CLs)/dT0=-1.23e-01 (<0) | Z_CLs in (2.40s, 2.89s] | naive=3.10s | BF=  121.5
+  T_obs=11.60: max d(ln CLs)/dT0=-1.16e-01 (<0) | Z_CLs in (2.74s, 3.21s] | naive=3.41s | BF=  330.3
+  T_obs=14.10: max d(ln CLs)/dT0=-1.06e-01 (<0) | Z_CLs in (3.13s, 3.58s] | naive=3.75s | BF= 1152.9
+  T_obs=14.20: max d(ln CLs)/dT0=-1.06e-01 (<0) | Z_CLs in (3.15s, 3.59s] | naive=3.77s | BF= 1212.0
+  T_obs=15.30: max d(ln CLs)/dT0=-1.02e-01 (<0) | Z_CLs in (3.30s, 3.74s] | naive=3.91s | BF= 2100.6
+[PASS] Theorem 2 strict monotonicity & universal over-fluctuation chain verified.
+
+Dec 2026 Global Binary-Hypothesis Calibration Table (Gaussian exact):
+  Scenario                               | T_obs | sqrtT | T0_mid | Z_IO [lo,hi]     | Z_CLs [lo,hi]    | p_NO   | BF     
+  NuFIT 7.0 no-ATM (R+Accel)             |  2.10 |  1.45 |   6.00 | 1.65 [1.59,1.75] | 1.53 [1.43,1.67] | 0.2130 |     2.9
+  JUNO 207d + DYB + NuFIT-LBL            |  4.86 |  2.20 |   4.10 | 2.21 [2.21,2.27] | 1.86 [1.76,2.04] | 0.5744 |    11.4
+  NuFIT 7.0 R+Accel-DIS (MBL corr.)      |  5.02 |  2.24 |   4.04 | 2.25 [2.25,2.34] | 1.88 [1.77,2.09] | 0.5963 |    12.3
+  NuFIT 7.0 global (ATM-IC23)            |  5.00 |  2.24 |   6.80 | 2.26 [2.24,2.32] | 2.08 [1.99,2.19] | 0.3650 |    12.2
+  Clean global (SK I-VI, no ORCA)        |  9.60 |  3.10 |   9.50 | 3.10 [3.10,3.12] | 2.88 [2.80,2.96] | 0.5065 |   121.5
+  NuFIT 7.0 minus ORCA (SK I-V)          | 11.60 |  3.41 |  10.50 | 3.41 [3.41,3.45] | 3.17 [3.10,3.24] | 0.5674 |   330.3
+  Valencia 2026 (SK I-V+IC24, no ORCA)   | 14.10 |  3.75 |  10.50 | 3.80 [3.76,3.88] | 3.48 [3.42,3.53] | 0.7107 |  1152.9
+  NuFIT 7.0 global (ATM-tables)          | 14.20 |  3.77 |  11.50 | 3.79 [3.77,3.84] | 3.52 [3.46,3.57] | 0.6547 |  1212.0
+  Bari 2026 global (SK+IC24+ORCA6)       | 15.30 |  3.91 |  11.50 | 3.95 [3.92,4.02] | 3.64 [3.59,3.69] | 0.7124 |  2100.6
+
+Critical Coherent Energy-Scale Bias Thresholds (Delta_eps = eps_R - eps_mu, E_rec=(1+eps)E_true):
+  NuFIT 7.0 R+Accel-DIS             : dT/d(1%)= -3.15 | eps->3s(CLs)=+0.00% | eps->2s(CLs)=+0.00% | eps->0=+1.59%
+  JUNO 207d + DYB + NuFIT-LBL       : dT/d(1%)= -3.40 | eps->3s(CLs)=+0.00% | eps->2s(CLs)=+0.00% | eps->0=+1.43%
+  NuFIT 7.0 global ATM-IC23         : dT/d(1%)= -3.02 | eps->3s(CLs)=+0.00% | eps->2s(CLs)=+0.17% | eps->0=+1.66%
+  Clean global (SK I-VI, no ORCA)   : dT/d(1%)= -4.43 | eps->3s(CLs)=+0.00% | eps->2s(CLs)=+1.43% | eps->0=+2.17%
+  NuFIT 7.0 global ATM-tables       : dT/d(1%)= -4.43 | eps->3s(CLs)=+0.97% | eps->2s(CLs)=+2.68% | eps->0=+3.21%
+  Bari 2026 global                  : dT/d(1%)= -4.43 | eps->3s(CLs)=+1.22% | eps->2s(CLs)=+2.93% | eps->0=+3.46%
+
+==============================================================================
+SECTION 4: DIRECT REAL-DATA JUNO 207.2d ENERGY-SCALE & NONLINEARITY FITS
+==============================================================================
+Sign convention: E_rec = (1 + eps_R) E_true (positive eps_R lowers fitted |dm31|_R & reduces dchi2).
+  Baseline (eps=0): DYB+LBL dchi2_IO-NO = +4.8723 (chi2_NO=178.10)
+  prompt eps_p=-1.0% : DYB+LBL dchi2=+7.484 (shift=+2.612, dchi2_NO=+1.66)
+  prompt eps_p=-0.5% : DYB+LBL dchi2=+6.121 (shift=+1.248, dchi2_NO=+0.25) | DYB NO=2.5158, IO=-2.4889, b=26.91e-6
+  prompt eps_p=+0.5% : DYB+LBL dchi2=+3.762 (shift=-1.110, dchi2_NO=+0.81) | DYB NO=2.5024, IO=-2.4760, b=26.38e-6
+  prompt eps_p=+1.0% : DYB+LBL dchi2=+2.810 (shift=-2.063, dchi2_NO=+2.58) | DYB NO=2.4971, IO=-2.4705, b=26.61e-6
+  pure Enu eps=-1.0% : DYB+LBL dchi2=+8.209 (shift=+3.337, dchi2_NO=-0.17)
+  pure Enu eps=+1.0% : DYB+LBL dchi2=+1.375 (shift=-3.497, dchi2_NO=+1.39) | DYB NO=2.4865, IO=-2.4599, b=26.51e-6
+  quad c_NL=-0.6%    : DYB+LBL dchi2=+5.188 (shift=+0.316, dchi2_NO=+0.98)
+  quad c_NL=+0.6%    : DYB+LBL dchi2=+4.564 (shift=-0.309, dchi2_NO=+0.70)
+  Empirical slopes: pure E_nu = -3.42/+1% (analytic -3.40) | prompt E_p = -2.34/+1% | quad NL +/-0.6% half-span = +/-0.31
+[PASS] Direct real-data JUNO perturbations match analytical bias law; JUNO calibration cannot erase NO preference.
+
+==============================================================================
+SECTION 5: MULTIMODAL JUNO PROFILE AUDIT & 156-BIN MONTE CARLO CALIBRATION
+==============================================================================
+5A. Official JUNO-only profile: 9 local minima with dchi2<14; mean adjacent spacing = 0.232e-3 eV^2
+  JUNO + DYB                : NO=+2.5081e-3, IO=-2.4821e-3 | dchi2_IO-NO=+0.044
+  JUNO + DYB + NuFIT-LBL    : NO=+2.5121e-3, IO=-2.4581e-3 | dchi2_IO-NO=+4.895
+  JUNO + Jin-ATM (NO DYB!)  : NO=+2.4961e-3, IO=-2.1701e-3 | dchi2_IO-NO=+16.157
+  JUNO + Jin-ATM + DYB      : NO=+2.5001e-3, IO=-2.4661e-3 | dchi2_IO-NO=+16.242
+
+5B. High-Statistics 156-Bin Multimodal JUNO MC (100k-200k toys/ordering):
+  JUNO+DYB+LBL (2609.37895) (T_obs=4.86, N=100000):
+    mean NO/IO=+4.33/-4.13 (T0_eff=4.23) | true-jump=0.03%/0.03%, WO-jump=6.56%/6.16% | Type-I/II@0=16.45%/15.71%
+    MC   : hits= 1771, p_IO=0.017710 (2.10s), 1-p_NO=0.4559, CLs=0.038846 (1.76s)
+    Gauss: p_IO=0.013555 (2.21s), 1-p_NO=0.4387, CLs=0.030895 (1.87s)
+  NuFIT 7.0 R+Accel-DIS (bf R=0.33) (T_obs=5.02, N=100000):
+    mean NO/IO=+3.50/-3.34 (T0_eff=3.42) | true-jump=0.04%/0.05%, WO-jump=4.40%/4.11% | Type-I/II@0=19.06%/18.35%
+    MC   : hits= 1479, p_IO=0.014790 (2.18s), 1-p_NO=0.3523, CLs=0.041980 (1.73s)
+    Gauss: p_IO=0.011251 (2.28s), 1-p_NO=0.3329, CLs=0.033796 (1.83s)
+  NuFIT 7.0 global ATM-IC23 (T_obs=5.00, N=100000):
+    mean NO/IO=+5.52/-5.39 (T0_eff=5.45) | true-jump=0.10%/0.10%, WO-jump=7.45%/7.21% | Type-I/II@0=13.13%/12.58%
+    MC   : hits= 1604, p_IO=0.016040 (2.14s), 1-p_NO=0.5468, CLs=0.029332 (1.89s)
+    Gauss: p_IO=0.012605 (2.24s), 1-p_NO=0.5387, CLs=0.023397 (1.99s)
+  Clean global (SK I-VI, no ORCA) (T_obs=9.60, N=200000):
+    mean NO/IO=+8.49/-8.15 (T0_eff=8.32) | true-jump=0.01%/0.01%, WO-jump=8.96%/8.38% | Type-I/II@0=8.21%/7.69%
+    MC   : hits=  254, p_IO=0.001270 (3.02s), 1-p_NO=0.4291, CLs=0.002960 (2.75s)
+    Gauss: p_IO=0.000947 (3.11s), 1-p_NO=0.4121, CLs=0.002298 (2.83s)
+  NuFIT 7.0 global ATM-tables (T_obs=14.20, N=200000):
+    mean NO/IO=+8.99/-8.63 (T0_eff=8.81) | true-jump=0.01%/0.01%, WO-jump=9.02%/8.52% | Type-I/II@0=7.59%/7.14%
+    MC   : hits=   21, p_IO=0.000105 (3.71s), 1-p_NO=0.1981, CLs=0.000530 (3.27s)
+    Gauss: p_IO=0.000053 (3.88s), 1-p_NO=0.1820, CLs=0.000292 (3.44s)
+  Bari 2026 global (T_obs=15.30, N=200000):
+    mean NO/IO=+8.97/-8.62 (T0_eff=8.79) | true-jump=0.01%/0.01%, WO-jump=8.96%/8.48% | Type-I/II@0=7.62%/7.16%
+    MC   : hits=    6, p_IO=0.000030 (4.01s), 1-p_NO=0.1507, CLs=0.000199 (3.54s)
+    Gauss: p_IO=0.000024 (4.06s), 1-p_NO=0.1364, CLs=0.000178 (3.57s)
+  Jin et al. ATM+JUNO (no DYB) (T_obs=15.10, N=100000):
+    mean NO/IO=+4.00/-4.06 (T0_eff=4.03) | true-jump=3.62%/3.54%, WO-jump=19.27%/18.39% | Type-I/II@0=16.58%/17.03%
+    MC   : hits=    0, p_IO=0.000000 (>4.26s), 1-p_NO=0.0034, CLs=0.000000 (>2.75s)
+    Gauss: p_IO=0.000001 (4.77s), 1-p_NO=0.0029, CLs=0.000325 (3.41s)
+[PASS] Multimodal 156-bin MC verified (>50x asymmetric WO side-minimum escape & Dec 2026 calibrations).
+
+==============================================================================
+ALL VERIFICATIONS PASSED CLEANLY IN 96.0s
+==============================================================================

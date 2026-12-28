@@ -1,0 +1,76 @@
+====================================================================================
+PC-003264 (PC-3264) OFFLINE VERIFICATION SUITE
+Embedded provenance records: 79 primary archive files (with SHA-256)
+====================================================================================
+
+[PILLAR 1] Five-Product Observational & Sea-Ice-Zone Structural Audit
+  ERSSTv5         1979-2020: 45-75S=-0.1350±0.1037 | 45-60S=-0.1045 | 60-75S=-0.2241 | Pac=-0.2693 | Glob=+0.4688
+  HadISST1_modeA  1979-2020: 45-75S=-0.0830±0.0319 | 45-60S=-0.0342 | 60-75S=-0.1823 | Pac=-0.1082 | Glob=+0.3611
+  HadISST1_modeB  1979-2020: 45-75S=-0.1222±0.0723 | 45-60S=-0.0347 | 60-75S=-0.2043 | Pac=-0.1496 | Glob=+0.3391
+  COBE-SST2       1979-2020: 45-75S=+0.0059±0.0829 | 45-60S=+0.0558 | 60-75S=-0.0921 | Pac=-0.0112 | Glob=+0.5354
+  HadSST4         1979-2020: 45-75S=-0.0651±0.1017 | 45-60S=-0.0403 | 60-75S=-0.5508 | Pac=-0.0819 | Glob=+0.5897
+  4-Obs 1979-2020 Mean = -0.0693 ± 0.0582 K/41yr (range [-0.1350, +0.0059]); Global = +0.4888
+  1982-2020 (K/41yr): OISST v2.1=+0.1606 (45-60S=+0.3040, 60-75S=-0.1292) vs ERSSTv5=-0.1117 -> Δ=+0.2724 (r_raw=0.338, r_dt=0.552)
+  Post-2015 weakening (1979-2015 -> 1979-2020 -> 1979-2025, K/41yr): ERSSTv5 -0.268 -> -0.135 -> -0.034; HadSST4 -0.205 -> -0.065 -> +0.091
+
+[PILLAR 2] 481-Member, 10-Model CMIP5/6 Large Ensemble & Internal-Variability Audit
+  ACCESS-ESM1-5  (CMIP6, N= 40): 45-75S=+0.1930±0.0988 [min=+0.008] | Glob=+0.682 | resc4=+0.138 | roll42=0.097
+  CESM1          (CMIP5, N= 40): 45-75S=+0.4499±0.1067 [min=+0.233] | Glob=+0.586 | resc4=+0.375 | roll42=0.076
+  CESM2          (CMIP6, N=100): 45-75S=+0.3899±0.0829 [min=+0.207] | Glob=+0.678 | resc4=+0.281 | roll42=0.073
+  CanESM5        (CMIP6, N= 50): 45-75S=+0.5178±0.1264 [min=+0.218] | Glob=+1.003 | resc4=+0.252 | roll42=0.111
+  GFDL-ESM2M     (CMIP5, N= 30): 45-75S=+0.1193±0.2318 [min=-0.367] | Glob=+0.579 | resc4=+0.101 | roll42=0.185
+  GISS-E2-1-G    (CMIP6, N= 10): 45-75S=+0.2117±0.1358 [min=+0.026] | Glob=+0.551 | resc4=+0.188 | roll42=0.115
+  IPSL-CM6A-LR   (CMIP6, N= 11): 45-75S=+0.3993±0.1358 [min=+0.173] | Glob=+0.655 | resc4=+0.298 | roll42=0.109
+  MIROC6         (CMIP6, N= 50): 45-75S=+0.1096±0.0702 [min=-0.057] | Glob=+0.454 | resc4=+0.118 | roll42=0.066
+  MPI-ESM-LR     (CMIP5, N=100): 45-75S=+0.3574±0.1446 [min=+0.033] | Glob=+0.652 | resc4=+0.268 | roll42=0.136
+  MPI-ESM1-2-LR  (CMIP6, N= 50): 45-75S=+0.2413±0.1072 [min=+0.040] | Glob=+0.500 | resc4=+0.236 | roll42=0.095
+  MMM (10 LE) = +0.2989 ± 0.1425 (inter-model) | MMM (9 non-GFDL) = +0.3189
+  Pooled within-LE SD: all-10=0.1311, 9 non-GFDL=0.1146 (GFDL-ESM2M=0.2318)
+  Global-mean rescaling (Wills 2022): MMM +0.2989 -> +0.2255 (shift=-0.0734); cross-model reg b=0.661 (r=0.698, p=0.0249)
+  Empirical exceedance: ERSSTv5=5/481 (0/451 non-GFDL), 4-Obs Mean=6/481 (0/451 non-GFDL), COBE-SST2=12/481 (5/451 non-GFDL)
+  Obs IV ERSSTv5       : 1920-2023 ar1_42sd=0.146 (r1=0.77) | pre-1979 ar1_42sd=0.072 | minus-MMM r1=0.89 (inflated artifact)
+  Obs IV HadISST1_modeA: 1920-2023 ar1_42sd=0.097 (r1=0.81) | pre-1979 ar1_42sd=0.048 | minus-MMM r1=0.91 (inflated artifact)
+  Obs IV COBE-SST2     : 1920-2023 ar1_42sd=0.079 (r1=0.63) | pre-1979 ar1_42sd=0.073 | minus-MMM r1=0.76 (inflated artifact)
+  9 non-GFDL LE mean IV (1920-2023): ann_sd=0.106 K, roll_42yr_sd=0.098 K/41yr (models do NOT underestimate IV!)
+
+[PILLAR 3] Nine-Model SOFIA Meltwater Attribution, SST/TAS Damping & Tier-2/3 Calibration
+  SST/TAS damping γ_SST/TAS: ACCESS-CM2=0.500(early)/0.535(late) [45-60S:0.890, 60-75S:0.224] | CanESM5-1=0.414(reg)/0.425(end) [45-60S:0.634, 60-75S:0.118] -> combined=0.468±0.060
+  Tier-3 ACCESS-CM2: γ_lh=1.150 (1.180/1.121), γ_60S=0.775 (0.809/0.740) -> combined γ_T3(f_basal=0.55)=1.034
+  SOFIA 9-GCM hist-antwater-70-01 : ΔTAS=-0.0440±0.0135 (emp8 diff=0.9%) | ΔSST(Tier3)=-0.0216±0.0066 K/41yr
+  SOFIA 9-GCM hist-antwater-70-03 : ΔTAS=-0.1321±0.0404 (emp8 diff=0.9%) | ΔSST(Tier3)=-0.0647±0.0199 K/41yr
+  SOFIA 9-GCM hist-antwater-70-05 : ΔTAS=-0.2202±0.0673 (emp8 diff=0.9%) | ΔSST(Tier3)=-0.1078±0.0331 K/41yr
+  SOFIA 9-GCM hist-antwater-92-11 : ΔTAS=-0.2497±0.1070 (emp8 diff=0.3%) | ΔSST(Tier3)=-0.1214±0.0520 K/41yr
+  SOFIA 9-GCM obs_slater_imbie    : ΔTAS=-0.1590±0.0634 (emp8 diff=0.1%) | ΔSST(Tier3)=-0.0774±0.0308 K/41yr
+  Tier-2 CanESM5-1: 70-05 minus 70-01 Δtos=-0.380, Δtas=-0.787 (ratio=0.483); 92-11 tos=+0.510 K/28yr (LE50=+0.384±0.121)
+  Tier-2 HadGEM3-GC31-LL (N=10, 92-11, 1992-2020): tas=+0.565±0.277 K/28yr (0/10 cool)
+  ACCESS-CM2 SST fingerprint (0.1 Sv): 45-60S=-0.961 vs 60-75S=-0.471 (ratio 2.04x); Pac=-0.625 vs Atl+Ind=-0.867 (ratio 0.72)
+  CanESM5-1 antwater decadal surface heat-flux damping λ_hfds = 2.57 W m^-2 K^-1
+
+[PILLAR 4] Marshall SAM Regression & Residual-Mean Eddy-Compensation Energy Budget
+  Marshall SAM (1979-2020): annual=+0.771±0.305, ONDJFM=+1.068±0.352
+  SAM->SST ERSSTv5       : lag0=-0.0240 (p=0.237) | distlag(0..8)=-0.1495 K/41yr
+  SAM->SST HadISST1_modeA: lag0=-0.0061 (p=0.498) | distlag(0..8)=-0.0396 K/41yr
+  SAM->SST COBE-SST2     : lag0=-0.0131 (p=0.274) | distlag(0..8)=-0.0205 K/41yr
+  SAM->SST HadSST4       : lag0=-0.0138 (p=0.586) | distlag(0..8)=-0.0574 K/41yr
+  A_SO(45-75S)=5.623e+13 m^2 | Prochko ΔF_OHT=-1.57±0.36 W m^-2 | Rackow(60S) ΔF=-1.80 W m^-2
+  λ_Planck(275.5K)=4.65, λ_stor(350m)=1.11 W m^-2 K^-1 -> central ΔT_eddy=-0.172 K/41yr (CESM-HR Fig. 1 cross-check: -0.182)
+
+[PILLAR 5] Monte Carlo Uncertainty-Propagated Attribution & Closure Budget (N=100,000)
+  Independent global-ECS bias     : mean=-0.0367 ± 0.0085 | 90% CI [-0.0499, -0.0235]
+  SOFIA 9-GCM Antarctic meltwater : mean=-0.0998 ± 0.0578 | 90% CI [-0.2141, -0.0311]
+  Eddy-mediated wind/ozone bias   : mean=-0.1713 ± 0.0506 | 90% CI [-0.2627, -0.0969]
+  TOTAL forced correction         : mean=-0.3077 ± 0.0773 | 90% CI [-0.4484, -0.1970]
+  Implied IV residual (4-Obs)     : mean=-0.0605 ± 0.0773 | 90% CI [-0.1712, +0.0802]
+  Implied IV residual (ERSSTv5)   : mean=-0.1262 ± 0.0773 | 90% CI [-0.2369, +0.0145]
+
+  Hypothesis Closure & Exceedance Summary (9 non-GFDL LE σ_int = 0.1146 K/41yr):
+    H0_raw_CMIP             : shift=+0.000 | clos4= -0.0% p4= 0.05% (unc  0.22%) | closE= -0.0% pE= 0.01% (zE=-3.79)
+    H1_ECS_rescaled_only    : shift=-0.073 | clos4= 19.9% p4= 0.49% (unc  1.06%) | closE= 16.9% pE= 0.07% (zE=-3.15)
+    H2_meltwater_only       : shift=-0.100 | clos4= 27.1% p4= 2.09% (unc  3.05%) | closE= 23.0% pE= 0.65% (zE=-2.60)
+    H3_eddy_wind_ozone_only : shift=-0.171 | clos4= 46.5% p4= 5.77% (unc  7.63%) | closE= 39.5% pE= 1.77% (zE=-2.10)
+    H4_melt_plus_eddy       : shift=-0.271 | clos4= 73.6% p4=23.61% (unc 25.45%) | closE= 62.5% pE=11.87% (zE=-1.18)
+    H5_combined_all_forced  : shift=-0.308 | clos4= 83.6% p4=32.50% (unc 33.83%) | closE= 70.9% pE=17.75% (zE=-0.91)
+
+====================================================================================
+ALL ASSERTIONS PASSED CLEANLY in 0.11 s (100% offline, stdlib+numpy+scipy).
+====================================================================================

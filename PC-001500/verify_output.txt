@@ -1,0 +1,175 @@
+================================================================================
+MODULE 1: 1-Loop Spin-Independent Gluon Threshold Factorization & BMR Audit
+================================================================================
+  [PASS] All 12 gluon operators (unpolarized, helicity, transversity; N_z=0,1,2)
+         satisfy exact spin-independent 1-loop heavy-light Sudakov factorization:
+         H_g^{(N_z)}(L_z) = 1 + (alpha_s C_A/(2pi))[-1/2 L_z^2 + (2-N_z/2) L_z + pi^2/12 - (4-N_z/2)]
+         A_g^{(N_z)}(L_z) = (alpha_s C_A/2)[L_z - (2-N_z/2)]
+         tilde_J_g(l_z)   = 1 + (alpha_s C_A/(2pi))[1/2 l_z^2 + l_z + pi^2/12 + 2]
+  [PASS] Direct 2609.40205 momentum-space threshold integral = 1.2898681337
+         Predicted from H_g^(0)*J_g (pi^2/3 - 2)            = 1.2898681337 (diff=-1.64e-14)
+  [PASS] BMR evanescent error verified identically in BOTH:
+         (a) LaMET kernel (2510.26425 Eq. 12): true - BMR = +2(1-xi)(1+xi^2)
+         (b) Self-renorm C_0 (2510.26425 Eq. 278 / 2511.14708 Eq. 226): 16/3 - 7/3 = 3
+
+================================================================================
+MODULE 2: Exact 1-, 2-, 3-Loop Gluon Heavy-Light Sudakov Anomalous Dimensions
+================================================================================
+  [PASS] Exact symbolic identity proved at 1, 2, AND 3 loops for arbitrary (CA,CF,TF,nf):
+         2*gamma^g + 2*gamma^{Q,(A)} == -2*B_delta^g + tilde_gamma_{J,g}  (zero residual)
+  [PASS] 3-loop tilde_gamma_{J,g} agrees with (CA/CF)*2410.12910 Eq. (1407) to <1e-11
+
+  Exact numerical table (in powers of a = alpha_s/(4*pi), n_f = 3):
+  Quantity                 |   1-loop (a^1) |   2-loop (a^2) |   3-loop (a^3)
+  --------------------------------------------------------------------------
+  Gamma_cusp^g             |     +12.000000 |    +109.564747 |   +1391.005956
+  tilde_gamma_{J,g}        |     -12.000000 |     +35.631935 |    +411.948842
+  B_delta^g (MVV)          |      +9.000000 |    +193.822146 |   +2897.456343
+  gamma_op^(N_z=0)         |      +6.000000 |    +280.870506 |   +5395.872273
+  tilde_gamma_{H,g}^(N_z=0) |     -24.000000 |     -71.141850 |     +12.908430
+  gamma_op^(N_z=1)         |     +12.000000 |    +322.870506 |   +6271.763919
+  tilde_gamma_{H,g}^(N_z=1) |     -18.000000 |     -29.141850 |    +888.800075
+  gamma_op^(N_z=2)         |     +18.000000 |    +364.870506 |   +7147.655564
+  tilde_gamma_{H,g}^(N_z=2) |     -12.000000 |     +12.858150 |   +1764.691721
+
+================================================================================
+MODULE 3: Exact Symbolic NNLO Singular Momentum-Space Gluon Matching Kernel
+================================================================================
+  [PASS] Quark validation vs 2305.04416 App. D (all 41 coefficients): max diff = 1.78e-15
+  [PASS] 2-loop adjoint jet constant c_{1,g}(nf=3) = 2.7671040261 (tilde_b_{20,g} = 436.96355319)
+
+  --- Exact NNLO Singular Gluon Kernel (N_z = 0, in a^2 = (alpha_s/(4pi))^2, nf=3) ---
+    y>1  Lz^0 ln^3:  +144.0000  |  y<1  Lz^0 ln^3:  +144.0000
+    y>1  Lz^0 ln^2:  -180.0000  |  y<1  Lz^0 ln^2:  -468.0000
+    y>1  Lz^0 ln^1:  +475.3058  |  y<1  Lz^0 ln^1:  +763.3058
+    y>1  Lz^0 ln^0:  -186.1018 (-ca) | y<1 Lz^0 ln^0:  +101.8982 (+ca)
+    y>1  Lz^1 ln^2:  +144.0000  |  y<1  Lz^1 ln^2:  +288.0000
+    y>1  Lz^1 ln^1:   +36.0000  |  y<1  Lz^1 ln^1:  -396.0000
+    y>1  Lz^1 ln^0:  +218.8705  |  y<1  Lz^1 ln^0:  +256.4353
+    y<1  Lz^2 ln^1:  +144.0000  |  y<1  Lz^2 ln^0:   +18.0000
+    delta Lz^2    :  -127.4353  |  delta Lz^1    :  +968.5379  |  delta Lz^0 (excl. cH):   -18.3041
+
+  --- Exact NNLO Singular Gluon Kernel (N_z = 1, in a^2 = (alpha_s/(4pi))^2, nf=3) ---
+    y>1  Lz^0 ln^3:  +144.0000  |  y<1  Lz^0 ln^3:  +144.0000
+    y>1  Lz^0 ln^2:  -216.0000  |  y<1  Lz^0 ln^2:  -432.0000
+    y>1  Lz^0 ln^1:  +547.3058  |  y<1  Lz^0 ln^1:  +763.3058
+    y>1  Lz^0 ln^0:  -141.1018 (-ca) | y<1 Lz^0 ln^0:   +20.8982 (+ca)
+    y>1  Lz^1 ln^2:  +144.0000  |  y<1  Lz^1 ln^2:  +288.0000
+    y>1  Lz^1 ln^1:   -36.0000  |  y<1  Lz^1 ln^1:  -396.0000
+    y>1  Lz^1 ln^0:  +218.8705  |  y<1  Lz^1 ln^0:  +328.4353
+    y<1  Lz^2 ln^1:  +144.0000  |  y<1  Lz^2 ln^0:   -18.0000
+    delta Lz^2    :  -127.4353  |  delta Lz^1    :  +728.6674  |  delta Lz^0 (excl. cH):  +320.3060
+
+  --- Exact NNLO Singular Gluon Kernel (N_z = 2, in a^2 = (alpha_s/(4pi))^2, nf=3) ---
+    y>1  Lz^0 ln^3:  +144.0000  |  y<1  Lz^0 ln^3:  +144.0000
+    y>1  Lz^0 ln^2:  -252.0000  |  y<1  Lz^0 ln^2:  -396.0000
+    y>1  Lz^0 ln^1:  +619.3058  |  y<1  Lz^0 ln^1:  +763.3058
+    y>1  Lz^0 ln^0:  -114.1018 (-ca) | y<1 Lz^0 ln^0:   -42.1018 (+ca)
+    y>1  Lz^1 ln^2:  +144.0000  |  y<1  Lz^1 ln^2:  +288.0000
+    y>1  Lz^1 ln^1:  -108.0000  |  y<1  Lz^1 ln^1:  -396.0000
+    y>1  Lz^1 ln^0:  +236.8705  |  y<1  Lz^1 ln^0:  +382.4353
+    y<1  Lz^2 ln^1:  +144.0000  |  y<1  Lz^2 ln^0:   -54.0000
+    delta Lz^2    :  -118.4353  |  delta Lz^1    :  +470.7969  |  delta Lz^0 (excl. cH):  +579.0898
+  [PASS] All exact NNLO singular vanishing & 2-loop RG constraints satisfied for N_z=0,1,2.
+
+================================================================================
+MODULE 4: Exact Adjoint u=1/2 LRR & Zero-Momentum C_{0,g}(z,mu) Audit
+================================================================================
+  Ayala-Pineda (2505.18827) Casimir-scaling check (C_A/C_F = 2.2500):
+    n_f=0: N_m^adj/N_m^fund = 1.343(36) / 0.604(17) = 2.2235
+    n_f=3: N_m^adj/N_m^fund = 1.224(43) / 0.551(20) = 2.2214
+  [PASS] PV Borel contour invariance verified (phi=pi/6 vs pi/3: <1e-13)
+
+  Scale (GeV) | a_s(mu) | dM_PV^adj (MeV) | LRR_NLO^adj (MeV) | LRR_NLO^fund | |Im|/pi^adj (MeV)
+  --------------------------------------------------------------------------------------------
+          1.5 |  0.3493 |           726.9 |             +38.5 |        +17.3 | +/- 245.3
+          2.0 |  0.2960 |           971.5 |            +193.7 |        +87.2 | +/- 245.9
+          2.5 |  0.2656 |          1178.5 |            +306.1 |       +137.8 | +/- 246.2
+          3.0 |  0.2454 |          1363.7 |            +396.4 |       +178.4 | +/- 246.4
+          4.0 |  0.2196 |          1694.9 |            +540.9 |       +243.5 | +/- 246.5
+  [PASS] Borel ambiguity |Im|/pi^adj RG-invariant across mu in [1.5, 4.0] GeV (spread = 0.49%)
+
+  [PASS] Hybrid log coefficient B_g^unpolar(N_z=0, mu=2 GeV): pure-gluon = +2.5000 -> hadronic = -0.1667 (sign reversal!)
+
+  Zero-momentum C_{0,g}(z, mu=2 GeV) across LPC'25 window:
+  z(fm)  mu_z |  BMR_NLO   MS_NLO  Had_NLO  Had_RGR  Had_LRR
+   0.08  2.77 |   1.1353   1.3002   1.5076   1.3405   1.5959
+   0.12  1.85 |   1.2308   1.3957   1.5013   1.5542   1.7873
+   0.15  1.48 |   1.2834   1.4482   1.4977   1.7388   1.8998
+   0.18  1.23 |   1.3263   1.4912   1.4949   1.9601   1.9925
+   0.22  1.01 |   1.3736   1.5385   1.4917   2.3509   2.0982
+   0.26  0.85 |   1.4129   1.5778   1.4891   2.9505   2.2149
+
+  Effective self-renormalization slope d/dz ln C_0 (GeV) at z = 0.18 fm:
+    LPC'25 BMR NLO (mu=1.5/2/4)      : +0.2336 / +0.1948 / +0.1406 (spread 0.0930 GeV)
+    Hadronic+Mix NLO (mu=1.5/2/4)    : -0.0310 / -0.0115 / +0.0104 (spread 0.0414 GeV)
+    Hadronic NLO+3L-RGR (c=0.75..1.5): +1.5607 / +0.8248 / +0.4597 (spread 1.1010 GeV)
+    Hadronic NLO+3L-RGR+AdjLRR       : +0.8151 / +0.2806 / +0.1597 (spread 0.6554 GeV)
+    At z=0.12 fm (mu_z=1.85 GeV): RGR spread=0.5974 GeV -> AdjLRR spread=0.2486 GeV
+
+================================================================================
+MODULE 5: 5-Systematic LaMET Gluon PDF Error Budget & NNLL Reliability Window
+================================================================================
+  [PASS] ETMC (2605.30193) <x^3>_g/<x>_g evanescent correction (alpha_s=0.293, factor=0.8694):
+         No-mixing:   0.0250(120) -> 0.0288(138)  [reproduces 2609.40205]
+         With-mixing: 0.0232(90)  -> 0.0267(104)  [new; NNPDF4.0 = 0.0281(11)]
+  [PASS] Exact 1/x UV tail cancellation proved: lim_{xi->inf} xi*(C_{g/q}/(alpha_s C_F/2pi)) = 2.666667 == 8/3 (cancels denom -(4/3)*(2/x)*a_2^S)
+  [PASS] Coupled 2x2 LO DGLAP momentum sum rule verified: |d(a_2^g+a_2^S)/dtau| = 5.01e-03
+  [PASS] Exact analytic adjoint LRR kernel normalization: int dq M_g^h(q) = 1.00000125
+
+  === COMPLETE 5-SYSTEMATIC BUDGET TABLE (NNPDF4.0 Proton, mu=2 GeV, z_s=0.30 fm) ===
+
+  P_z = 2.0 GeV:
+      x |  Sys1_BMR  Sys2_Rat   Sys2_Hyb  Sys3_RGR   Sys4_LRR |  JAM-NNPDF
+   0.15 |    -8.88%    -0.86%    +21.89%   non-pt     +56.90% |   +142.60%
+   0.25 |   -12.66%    +9.40%    +37.37%    +1.67%     +9.21% |    +69.13%
+   0.35 |   -14.46%   +12.05%    +49.35%    +3.66%    +66.93% |    -22.83%
+   0.45 |   -15.40%   +10.09%    +62.88%    +0.53%   +125.77% |    -74.38%
+   0.55 |   -15.92%    +2.48%    +78.51%    +0.59%   +204.03% |    -93.97%
+   0.65 |   -16.21%   -19.56%    +74.61%    +5.62%   +219.40% |    -99.11%
+   0.75 |   -16.37%  -109.83%   -228.43%   +16.69%  -1085.15% |    -99.94%
+
+  P_z = 3.0 GeV:
+      x |  Sys1_BMR  Sys2_Rat   Sys2_Hyb  Sys3_RGR   Sys4_LRR |  JAM-NNPDF
+   0.15 |    -8.88%    +0.00%    +21.07%   -14.82%    +16.49% |   +142.60%
+   0.25 |   -12.66%    +7.75%    +26.85%    +0.46%    +37.14% |    +69.13%
+   0.35 |   -14.46%    +8.90%    +25.53%    +0.06%    +42.32% |    -22.83%
+   0.45 |   -15.40%    +6.09%    +15.74%    +3.45%    +17.78% |    -74.38%
+   0.55 |   -15.92%    -1.94%    -17.68%   +12.91%   -111.66% |    -93.97%
+   0.65 |   -16.21%   -24.05%   -145.37%   +28.93%   -713.52% |    -99.11%
+   0.75 |   -16.37%  -113.97%   -834.81%   +52.72%  -4351.67% |    -99.94%
+
+  P_z = 4.4 GeV:
+      x |  Sys1_BMR  Sys2_Rat   Sys2_Hyb  Sys3_RGR   Sys4_LRR |  JAM-NNPDF
+   0.15 |    -8.88%    +0.82%    +16.80%    -2.56%    +25.63% |   +142.60%
+   0.25 |   -12.66%    +6.19%    +13.74%    +0.05%    +18.87% |    +69.13%
+   0.35 |   -14.46%    +5.93%     +3.85%    +3.82%    -18.22% |    -22.83%
+   0.45 |   -15.40%    +2.32%    -13.38%   +15.08%    -94.24% |    -74.38%
+   0.55 |   -15.92%    -6.11%    -43.71%   +33.67%   -238.31% |    -93.97%
+   0.65 |   -16.21%   -28.29%    -99.46%   +59.75%   -470.96% |    -99.11%
+   0.75 |   -16.37%  -117.89%   -169.37%   +94.98%   -198.55% |    -99.94%
+
+  [PASS] Exact 2410.12910 Eq. (536) continuity at x=0.502, P_z=3 GeV: R_TR^g = 0.99139
+
+  === SYSTEMATIC 5: GLUON vs QUARK NNLL THRESHOLD RESUMMATION & SCALE UNCERTAINTY (r1 in [0.8, 1.2]) ===
+
+  --- GLUON (NNPDF4.0, CA=3, beta_g=5.2) ---
+    P_z=2.0 GeV | x=0.55:0.52(90%) | x=0.60:BRK | x=0.65:BRK | x=0.70:BRK | x=0.75:BRK | x=0.80:BRK || x_max(20%)=0.500, x_max(33%)=0.515
+    P_z=3.0 GeV | x=0.55:0.72(37%) | x=0.60:0.27(144%) | x=0.65:BRK | x=0.70:BRK | x=0.75:BRK | x=0.80:BRK || x_max(20%)=0.520, x_max(33%)=0.540
+    P_z=4.4 GeV | x=0.55:0.82(21%) | x=0.60:0.50(49%) | x=0.65:BRK | x=0.70:BRK | x=0.75:BRK | x=0.80:BRK || x_max(20%)=0.545, x_max(33%)=0.580
+    P_z=6.0 GeV | x=0.55:0.87(15%) | x=0.60:0.62(29%) | x=0.65:0.17(181%) | x=0.70:BRK | x=0.75:BRK | x=0.80:BRK || x_max(20%)=0.575, x_max(33%)=0.605
+
+  --- QUARK (valence, CF=4/3, beta_q=3.0) ---
+    P_z=2.0 GeV | x=0.55:0.98(3%) | x=0.60:0.94(5%) | x=0.65:0.87(11%) | x=0.70:0.72(35%) | x=0.75:0.21(653%) | x=0.80:BRK || x_max(20%)=0.675, x_max(33%)=0.695
+    P_z=3.0 GeV | x=0.55:0.99(2%) | x=0.60:0.96(3%) | x=0.65:0.92(5%) | x=0.70:0.84(10%) | x=0.75:0.65(36%) | x=0.80:BRK || x_max(20%)=0.730, x_max(33%)=0.745
+    P_z=4.4 GeV | x=0.55:0.99(1%) | x=0.60:0.97(2%) | x=0.65:0.95(3%) | x=0.70:0.90(5%) | x=0.75:0.79(13%) | x=0.80:0.46(74%) || x_max(20%)=0.765, x_max(33%)=0.780
+    P_z=6.0 GeV | x=0.55:0.99(1%) | x=0.60:0.98(1%) | x=0.65:0.96(2%) | x=0.70:0.92(3%) | x=0.75:0.84(7%) | x=0.80:0.63(28%) || x_max(20%)=0.790, x_max(33%)=0.800
+
+  --- GLUON OPERATOR-SECTOR TRADE-OFF (N_z = 0 vs 1 vs 2) ---
+    N_z=0 (d=2.0, B_g^had=-0.167): P_z=3.0: x_max(20%/33%)=0.520/0.540 | P_z=4.4: x_max(20%/33%)=0.545/0.580
+    N_z=1 (d=1.5, B_g^had=+1.333): P_z=3.0: x_max(20%/33%)=0.530/0.555 | P_z=4.4: x_max(20%/33%)=0.560/0.590
+    N_z=2 (d=1.0, B_g^had=+2.833): P_z=3.0: x_max(20%/33%)=0.545/0.570 | P_z=4.4: x_max(20%/33%)=0.575/0.600
+
+================================================================================
+ALL 5 MODULES AND ASSERTIONS PASSED WITH ZERO WARNINGS in 11.31s.
+================================================================================

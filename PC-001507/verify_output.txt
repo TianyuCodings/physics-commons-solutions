@@ -1,0 +1,73 @@
+==============================================================================
+PC-001507 VERIFICATION SUITE
+==============================================================================
+
+[1] Single-Exponential Model (arXiv:2506.04059v2 totalscalarpot L573 / eq:V_total_simple_full L892)
+  200 random (A,B,D>0, 0<a<2) trials: ALL strictly tachyonic (V_pp = -2 a V_* < 0)
+  Max rel error in V_pp = -2 a V_*: 1.24e-15; max FD Hessian err: 4.28e-04
+  SU(5) benchmark (A=2.40e-05, B=1.10e-04, D=6.30e-06, a=2pi/9=0.698132):
+    sigma_* = 1.107787 (e^(2sigma_*) = 9.166667)
+    Phi_* = 0.398444 (g_s = 1.489506), V_* = 5.416064e-06
+    V_pp = -7.562253e-06 < 0, V_ss = 2.323508e-05 > 0, V_ps = 0
+    eta_PhiPhi (gamma_Phi=1, paper) = -1.396263 = -2a
+    eta_PhiPhi (gamma_Phi=2, 10D)   = -0.698132 = -a
+    m_Phi^2 / m_sigma^2: paper kin = -1.952802 = 3(a-2)/2; 10D kin = -0.976401 = 3(a-2)/4
+
+[2] Double-Exponential Model (arXiv:2506.04059v2 App. A eq:V_total_double L1031)
+  Exact critical points for 2506.04059 benchmark (A=2.4e-5, B=1.1e-4, D=6.3e-6, a=2pi/9, b=1/3):
+    Root 1: Phi=-1.116543, g_s=0.327410, u=b+2a/g_s=4.5979, V=-7.928961e-08, V''=+4.688187e-07 [AdS minimum]
+    Root 2: Phi=+0.027135, g_s=1.027506, u=b+2a/g_s=1.6922, V=+2.513762e-07, V''=-3.070471e-06 [dS saddle (tachyon)]
+  Exact weak-coupling obstruction: any dS critical point requires g_s > 2a/(2-b) = 4pi/15 = 0.837758
+  At paper's claimed g_s*=0.137 (Phi*=-1.987774):
+    V = -2.444860e-08, dV/dPhi = -4.785949e-08 (NOT a critical point!)
+  500 random (K,D,a>0, b in [-5,5]) scans: 197 dS/Minkowski critical points found, 0 local minima (ALL tachyonic)
+
+[3] 4D N=1 Heterotic SUGRA Single Gaugino Condensate Obstruction
+  Pure-S form [(1+x)^2 - 3] e^(-x): numerator (x^2-1)^2 + 4x^3 + 7 >= 8.7847 > 7 => f'' < 0 strictly for ALL x > sqrt(3)-1, ALL alpha>0, ALL b in R
+  No-scale form (1+x)^2 e^(-x): f'' <= 0 for ALL x >= sqrt(2)-1 = 0.414214 (all weak coupling), ALL alpha>0, ALL b in R
+    alpha=1, b=0: dS domain x in [1.00e+00, 3.5615], max(f''-f'(2-f')) = -5.0008e-01 < 0 [FORBIDDEN]
+    alpha=1, b=1: dS domain x in [1.00e-10, 2.4141], max(f''-f'(2-f')) = -9.0433e-01 < 0 [FORBIDDEN]
+    alpha=1, b=2: dS domain x in [1.00e-10, 0.9999], max(f''-f'(2-f')) = -1.0000e-10 < 0 [FORBIDDEN]
+    alpha=1, b=3: NO dS domain (f' > 2 everywhere) [FORBIDDEN]
+    alpha=2, b=0: dS domain x in [1.00e+00, 2.4141], max(f''-f'(2-f')) = -2.0002e+00 < 0 [FORBIDDEN]
+    alpha=2, b=1: dS domain x in [1.00e-10, 1.7807], max(f''-f'(2-f')) = -6.1731e-01 < 0 [FORBIDDEN]
+    alpha=2, b=2: dS domain x in [1.00e-10, 0.9999], max(f''-f'(2-f')) = -4.0000e-20 < 0 [FORBIDDEN]
+    alpha=2, b=3: NO dS domain (f' > 2 everywhere) [FORBIDDEN]
+
+[4] Audit of arXiv:2506.04059v2 Appendix B, TikZ Figures 1 & 2, and Appendix C/D
+  Appendix B eq:A.FullPotential-eq:A.NonPert (L1062-1080) with paper benchmark (C2=36):
+    Omitted C2*e^(-6sigma_*) at sigma_*=1.1078 is 4.673779e-02 (~30153x claimed V*=1.55e-6)
+    Unique exact critical point: Phi=6.137367 (g_s=462.83), sigma=0.761210, V=0.373951
+    Hessian eigenvalues = [-4.486907, +4.486945] (SADDLE POINT at strong coupling!)
+  TikZ Figure 2 literal audit (s=1.108, phiStar=-1.985):
+    Vtree coeff A*e^(-2s) - B*e^(-4s) = +1.309091e-06 > 0 => Vtot'(Phi) > 0 for ALL Phi in R!
+    At red dot Phi=-1.985: Vtot = 2.483236e-08 (vs claimed 1.55e-6), Vtot' = +5.072960e-08 > 0
+  TikZ Figure 1 literal audit (Vtree = B - A*g^2, D=5.0, red dot g=0.14):
+    At red dot g=0.14: Vtot = 2.305873e-04, dVtot/dg = +8.905414e-03 > 0
+    Actual minimum of Fig. 1 curve: g = 0.074092, Vtot = 1.098820e-04
+  Appendix C/D claimed ratio 2/(a-2) at a=2pi/9: -1.536254 < 0 (paper line 1250 asserts it 'exceeds unity'!)
+
+[5] Exact 10D Heterotic Dimensional Reduction Check (eq:S10string L274, eq:background_fields L336)
+  10D Weyl-rescaled kinetic term: -2(dPhi)^2 - 6(dsigma)^2 (paper L485 writes -(dPhi)^2 - 6(dsigma)^2)
+  Flat T^3 with H_abc = r eps_abc, g_IJ = e^(2sigma) delta_IJ:
+    H_abc H^abc = 6 r^2 e^(-6sigma)
+    R_(-)abcd R_(-)^abcd = (3/4) r^4 e^(-12sigma) = (1/48) (H_abc H^abc)^2
+    4D Einstein-frame potential: +(1/2) r^2 e^(2Phi-6sigma) - (3 alpha'/32) r^4 e^(2Phi-12sigma)
+
+[6] Sharpness of Theorem 1: Weak-Coupling dS Minimum via W = W0 + A1 e^(-a1 S)
+  Case alpha=1, g_s*=0.10 (Phi*=-2.3026, x*=13.9626, b=1):
+    W0/A1 = 3.224111e-01, D0 = 1.543200e-06
+    f'(Phi*) = 1.5000, f''(Phi*) = 2.3271 > f'(2-f') = 0.7500
+    V_* = 4.363636e-09 > 0, V_pp = 2.752732e-08 (FD rel err 4.05e-08), V_ss = 1.047273e-07 > 0, V_ps = -2.07e-15
+    Weak-coupling barrier (to Phi->-inf, V->0+): Phi_bar = -2.7691 (g_s=0.0627), V_bar/V_* = 1.1304, B_HM = 6.2629e+09
+    Strong-coupling barrier (to Phi->+inf, V->-inf): Phi_bar = 0.3304, V_bar = 2.5280e-06
+  Case alpha=2, g_s*=0.25 (Phi*=-1.3863, x*=22.3402, b=1):
+    W0/A1 = 2.653884e-02, D0 = 6.044887e-04
+    f'(Phi*) = 1.5000, f''(Phi*) = 8.9982 > f'(2-f') = 0.7500
+    V_* = 2.727273e-08 > 0, V_pp = 8.998088e-07 (FD rel err 2.86e-07), V_ss = 6.545455e-07 > 0, V_ps = -1.32e-14
+    Weak-coupling barrier (to Phi->-inf, V->0+): Phi_bar = -1.8164 (g_s=0.1626), V_bar/V_* = 1.2692, B_HM = 1.8424e+09
+    Strong-coupling barrier (to Phi->+inf, V->-inf): Phi_bar = 5.4943, V_bar = 7.7494e-02
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED (EXIT 0)
+==============================================================================

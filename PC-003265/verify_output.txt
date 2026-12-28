@@ -1,0 +1,54 @@
+=== VERIFYING PC-003265 (10 CMIP LEs, 481 members; 9 CMIP6 DAMIP models; 9 ETIN-MIP GCMs; 6 CESM1-SOM runs) ===
+
+--- 1. 1979-2022 Forced IPO Trend Across Definitions (10 LEs, 481 Members) ---
+  TPI_raw_C      : MMM=-0.077 ± 0.057 (95% [-0.205,+0.051], p=0.2062) | RE=-0.076 (HK [-0.205,+0.052]) | tau=0.164 I2=94.4% | neg=6/10
+  TPI_raw_norm   : MMM=-0.235 ± 0.191 (95% [-0.668,+0.198], p=0.2511) | RE=-0.233 (HK [-0.668,+0.202]) | tau=0.526 I2=93.8% | neg=6/10
+  TPI_dtlin      : MMM=-0.426 ± 0.160 (95% [-0.787,-0.065], p=0.0257) | RE=-0.419 (HK [-0.777,-0.061]) | tau=0.397 I2=88.7% | neg=9/10
+  EOF_LW26_lin   : MMM=-0.357 ± 0.366 (95% [-1.185,+0.471], p=0.3545) | RE=-0.376 (HK [-1.219,+0.466]) | tau=1.158 I2=98.3% | neg=7/10
+  EOF_GMSST      : MMM=-0.755 ± 0.082 (95% [-0.941,-0.570], p=0.0000) | RE=-0.758 (HK [-0.944,-0.572]) | tau=0.207 I2=70.1% | neg=10/10
+  EOF_int_gmsub  : MMM=-0.377 ± 0.218 (95% [-0.870,+0.116], p=0.1180) | RE=-0.347 (HK [-0.832,+0.138]) | tau=0.601 I2=94.3% | neg=8/10
+  EOF_int_dtlin  : MMM=+0.687 ± 0.335 (95% [-0.070,+1.443], p=0.0704) | RE=+0.715 (HK [-0.015,+1.445]) | tau=0.791 I2=96.4% | neg=2/10
+  EOF_obs_pacsub : MMM=-0.747 ± 0.145 (95% [-1.075,-0.419], p=0.0006) | RE=-0.738 (HK [-1.064,-0.412]) | tau=0.411 I2=91.5% | neg=9/10
+  EOF_obs_gmsub  : MMM=-0.746 ± 0.144 (95% [-1.071,-0.421], p=0.0006) | RE=-0.737 (HK [-1.060,-0.414]) | tau=0.404 I2=91.1% | neg=9/10
+  EOF_obs_dtlin  : MMM=+0.574 ± 0.128 (95% [+0.285,+0.864], p=0.0015) | RE=+0.579 (HK [+0.290,+0.868]) | tau=0.360 I2=88.3% | neg=0/10
+
+  Algebraic leakage: alpha_lin=+2.5328 s/K * Tglob_dtlin=+0.4132 K = +1.046 s/44yr (total Obs_dtlin - Obs_gmsub shift = +1.320 s/44yr; closure err <= 0.0027)
+  LW26 non-swapped m=1 (n=3) shift vs GMreg: +0.687 vs -0.686 (delta=+1.374 s/44yr)
+  LW26 swapped     m=2 (n=7) mean  vs GMreg: -0.805 vs -0.785 (delta=-0.020 s/44yr)
+
+--- 2. Empirical 481-Member Exceedance vs 4 Obs SSTs & Neff Audit ---
+  vs ERSSTv5   : TPI_raw=-0.844C (-2.95s) [ 6/481= 1.2%] | ObsProj_pac=-3.26s [ 3/481= 0.6%]
+  vs HadISST1  : TPI_raw=-0.726C (-2.47s) [12/481= 2.5%] | ObsProj_pac=-2.67s [15/481= 3.1%]
+  vs COBE-SST2 : TPI_raw=-0.786C (-2.87s) [ 7/481= 1.5%] | ObsProj_pac=-2.92s [ 9/481= 1.9%]
+  vs Kaplan-v3 : TPI_raw=-0.629C (-2.45s) [12/481= 2.5%] | ObsProj_pac=-1.96s [57/481=11.9%]
+  ERSSTv5 10y-LP TPI Neff audit: r1=0.848, Neff=3.62, SE_naive=0.38s, SE_Neff=1.96s vs empirical 481-member internal SD=0.97s
+
+--- 3. CMIP6 DAMIP Single-Forcing Attribution (Recomputed Live via 10y Butterworth LP) ---
+  Total DAMIP single-forcing realizations verified: 222 (GHG/AER/NAT across 9 models) + 33 (stratO3 across 4 models) = 255
+  1950-1979 hist-aer (k=9): R1=-0.492C, R2=-0.242C, R3=-0.157C | ObsProj_pac=+0.442±0.122s (p=0.0068, +:8/9) | TPI=+0.289±0.134s
+  1979-2020 hist-GHG (k=9): R1=+0.866C, R2=+0.841C, R3=+0.721C | dSSTx=-0.107±0.032C (p=0.0101, neg:8/9) | SO_pac=+0.629±0.093K
+  1979-2020 hist-GHG (k=9): TPI=+0.165±0.159s (p=0.3285) | ObsProj_pac=-0.192±0.152s (neg:7/9)
+  1979-2020 hist-aer (k=9): TPI=+0.105±0.263s (p=0.7008) | ObsProj_pac=+0.081±0.218s
+  1979-2020 hist-nat (k=8): TPI=-0.064±0.139s | ObsProj_pac=-0.092±0.108s
+  1979-2020 stratO3  (k=4): TPI=-0.291±0.256s | ObsProj_pac=-0.309±0.204s | SO_pac=-0.080±0.036K
+  1979-2022 hist+ssp245 (k=3): ObsProj_pac GHG=-0.479±0.324s (neg:3/3) | AER=-0.311±0.390s
+  Inter-model TPI variance: SD(AER)=0.789s vs SD(GHG)=0.476s -> AER share = 73.3% | 5-LE r(ALL, GHG+AER) = +0.865
+  Explicit 1979-2020 Additivity (obs-sigma/44yr, TPI):
+    CanESM5       : GHG=-0.62, AER=-0.22, NAT=-0.17 -> SUM3=-1.01, +O3=-0.55 -> SUM4=-1.55 | ALL=-0.87
+    MIROC6        : GHG=+0.29, AER=-1.19, NAT=-0.32 -> SUM3=-1.22, +O3=+0.03 -> SUM4=-1.19 | ALL=-0.30
+    IPSL-CM6A-LR  : GHG=+0.37, AER=+0.15, NAT=+0.42 -> SUM3=+0.94, +O3=+0.23 -> SUM4=+1.17 | ALL=+0.09
+    GISS-E2-1-G   : GHG=-0.21, AER=+0.31, NAT=+0.00 -> SUM3=+0.10 | ALL=-0.61
+    ACCESS-ESM1-5 : GHG=+0.45, AER=+1.00, NAT=+0.40 -> SUM3=+1.85 | ALL=+1.10
+
+--- 4. Causal SO/NH Teleconnections (ETIN-MIP & Dong 2026 CESM1-SOM) vs Internal/Forced 10-LE ---
+  ETIN-MIP SO-cooling (n=8): gamma_TPI=+0.270±0.090 s/K | gamma_Proj=+0.700±0.068 s/K (8/8 pos)
+  ETIN-MIP NH-cooling (n=8): TPI=+1.06±0.14s (8/8 pos)
+  Dong2026 CESM1-SOM amplifications vs base: flux(ITCZ)=2.53x TPI / 1.64x Proj; cloud=4.10x TPI / 2.33x Proj
+  Two-way internal confounding ratio (Internal 10-LE / Causal ETIN-MIP): 5.66x (TPI), 2.78x (Proj)
+  Within-LE internal AMV_rel -> TPI slope: -1.093 ± 0.395 s/K
+
+--- 5. 100,000-Draw Monte Carlo Attribution Budget (3-Product Full-SO Obs: ERSSTv5, HadISST1, COBE-SST2) ---
+  [ObsProj_pacsub] Raw CMIP=-0.747 -> +SO(unadj)=-0.987 -> +SO(ITCZ,3-obs)=-1.155 [-1.744,-0.621] (P<0=100.0%) | +SO(ITCZ,ERSST)=-1.273 | Exc(4-obs): 1.6%->4.9% | Share(3-obs): 25.3%->39.2%
+  [TPI_raw_norm  ] Raw CMIP=-0.235 -> +SO(unadj)=-0.327 -> +SO(ITCZ,3-obs)=-0.392 [-0.891,+0.079] (P<0=95.1%) | +SO(ITCZ,ERSST)=-0.437 | Exc(4-obs): 0.6%->1.0% | Share(3-obs): 8.5%->14.2%
+
+ALL PC-003265 ASSERTIONS PASSED CLEANLY (EXIT 0).

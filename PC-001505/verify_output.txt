@@ -1,0 +1,97 @@
+==============================================================================
+SECTION 1: VALIDATION AGAINST ALL 8 PUBLISHED RIGID (N_M=0) MODELS
+==============================================================================
+arXiv:2604.07950 Class 3 (basisD3): ABK=True, N_M=0
+  freqD M1: a00=+296 | exact Lam=-0.031559 | O(q1,qb1) Lam=-0.0298 (pub -0.0280) | |T|,|S|=5.5e-15
+  freqD M2: a00=+296 | exact Lam=-0.038244 | O(q1,qb1) Lam=-0.0372 (pub -0.0372) | |T|,|S|=5.8e-15
+  freqD M3: a00= -24 | exact Lam=+0.018004 | O(q1,qb1) Lam=+0.0191 (pub +0.0191) | |T|,|S|=6.1e-15
+  freqD M4: a00=+456 | exact Lam=-0.066367 | O(q1,qb1) Lam=-0.0653 (pub -0.0653) | |T|,|S|=6.2e-15
+  freqD M5: a00=+456 | exact Lam=-0.059683 | O(q1,qb1) Lam=-0.0579 (pub -0.0580) | |T|,|S|=6.0e-15
+
+arXiv:2408.03928 (Sec 6.1 & 6.2):
+  Sec 6.1 SUSY parent: |Z(0.23+1.37i)| = 3.30e-11 (exact SUSY cancellation; rel ~2e-15 vs |2 qb^-1| ~ 1e4)
+  Sec 6.1 S-Model 1 (LRS): a00= +56 | exact Lam=+0.003942 | O(q1,qb1)=+0.004998 (pub +0.004998) | |T|,|S|=3.2e-15 | GS_6859_err=0.0e+00
+  Sec 6.1 S-Model 2 (LRS): a00=  +8 | exact Lam=+0.016286 | O(q1,qb1)=+0.017467 (pub +0.017500) | |T|,|S|=3.4e-15 | GS_6859_err=0.0e+00
+  Sec 6.2 Stilde (SLM)  : a00=+168 | exact Lam=-0.020921 | O(q1,qb1)=-0.019988 (pub -0.019900) | |T|,|S|=3.7e-15 | GS_6859_err=0.0e+00
+
+==============================================================================
+SECTION 2: EXACT ALGEBRAIC OBSTRUCTION THEOREMS 1, 2, AND 3
+==============================================================================
+THEOREM 1 VERIFIED (basisD3, 2^37 = 137,438,953,472 models):
+  GF(2) Z-rank = 14/37 -> 16,384 classes (mult 2^23 = 8,388,608 each).
+  3-gen classes = 512 (16 SUSY, 496 non-SUSY = 4,160,749,568 models), 100% tachyon-free.
+  Distinct non-SUSY PFs = 15 (7 with Heavy Higgs sectors).
+  ALL non-SUSY a_00 = [-280, -216, -88, -56, -24, 104, 232, 264, 296, 360, 456, 616] -> 100% == 8 (mod 16). a_00=0 IMPOSSIBLE.
+
+THEOREM 2 VERIFIED (arXiv:2408.03928 Sec 6.2 Stilde-model, 2^27 = 134,217,728 3-gen models):
+  Exactly 15 massless sector/conjugate-pairs are != 0 (mod 16), ALL locked to 8 (mod 16):
+    NS (rk=0, +120) + 12 conjugate pairs (rk=0, +-8) + St & 1+St+b1+b2+b3 (rk=3, {-88,-40,-24,-8}).
+  Sum = 15 x 8 == 8 (mod 16) for 100% of all 2^27 three-generation models. a_00=0 IMPOSSIBLE.
+
+THEOREM 3 VERIFIED (Discrete-Charge Neutral Scalars xi_{1,2,3}):
+  GF(2) rank of ABK quartic real-fermion + supercurrent eqs = 18/24 (6D nullspace).
+  All 6 nullspace vectors preserve (wb3,wb6), (wb1,yb5), (yb2,yb4) pairing -> xi_{1,2,3} cannot be projected out by any psi^mu=chi=0 Z_2 extension.
+
+==============================================================================
+SECTION 3: 100% EXHAUSTIVE CLASSIFICATION OF ALL 120 RIGID (N_M=0) BASES
+           (64,424,509,440 MODELS VIA EXACT GF(2) Z-RANK QUOTIENT)
+==============================================================================
+100% EXHAUSTIVE CLASSIFICATION COMPLETE in 55.6s:
+  120 bases x 2^29 = 64,424,509,440 models | GF(2) Z-rank dist = [(6, 10), (8, 38), (9, 29), (10, 4), (11, 37), (12, 2)]
+  Unenhanced 3-gen TF models: 92,274,688 SUSY + 2,845,835,264 non-SUSY -> 153 distinct PFs
+    Lambda_1 < 0: 51 PFs (621,805,568 models) | Global min |Lam| = -4.99499457e-04 (a00=104)
+    Lambda_1 > 0: 102 PFs (2,224,029,696 models) | Global min |Lam| = +4.34724227e-04 (a00=120)
+    a_00 == 0:    5 PFs (121,634,816 models) | 100% POSITIVE! Exact lower bound Lam >= +1.73283068e-02
+
+==============================================================================
+SECTION 4: COMPLETE FIRST-PRINCIPLES AUDIT OF CROWN-JEWEL VACUA A, B, C, D
+==============================================================================
+Fundamental-domain mode weights I_{m,n} = int_F (d^2tau/tau_2^3) q^m qb^n:
+  (+0.000, -1.000) Proto-graviton (x2)   : I =  -12.192319
+  (-0.500, +0.500) NS vac (-1/2,1/2)     : I =   -0.031524
+  (-0.250, +0.750) NS vac (-1/4,3/4)     : I =   -0.001626
+  (+0.000, +0.000) Massless = (1/2)ln3   : I =   +0.549306
+  (+0.125, +0.125) M^2=1/8               : I =   +0.062782
+  (+0.250, +0.250) M^2=1/4               : I =   +0.009997
+
+--- Vacuum A (Global Min Neg Lam, Stilde) ---
+  ABK=OK | N_M=0 | |T|,|S|=2.3e-15 | conv=5.9e-14 | a00=+104 a18=  +0
+  I_ws = +1.5569852184 | Lam_1 = -4.9949945696e-04 M^4
+  Mode sum: off-shell=-52.5873 (proto=-24.3846) + massless=+57.1278 + massive=-2.7053
+  3-gen SM: (3, 3, 3, 3, 3) (extra={}) | Untw Higgs=2 | Top Yukawa b3=True | Neut real scalars=6
+  GS 6859-tensor err=0.0e+00 | Tr(Q_A_canon)=32.8634 (eats axion) | SM-singlet Q_A (+,-)=(78,78)
+  Gauge: SU(3) x SU(2) x SU(2) x SU(2) x SU(2) x SU(2) x SU(2) x SU(2) x U(1)^10
+  Betas b_1loop: [('SU(3)', 4.6667), ('SU(2)', -3.3333), ('SU(2)', -1.6667), ('SU(2)', -1.0), ('SU(2)', -6.6667), ('SU(2)', -4.6667), ('SU(2)', -0.3333), ('SU(2)', -4.3333)]
+  Banks-Zaks (d=4 rigid): weak coupling g_s<1 requires Lam_2 > 3.3300e-04 M^4 (at Lam_2=1e-2: g_s=0.182)
+
+--- Vacuum B (Exact 2408 Basis S-Broken, AF SU(4)_H) ---
+  ABK=OK | N_M=0 | |T|,|S|=4.7e-15 | conv=6.0e-14 | a00= +96 a18=+112
+  I_ws = +1.9054881643 | Lam_1 = -6.1130336503e-04 M^4
+  Mode sum: off-shell=-52.7724 (proto=-24.3846) + massless=+52.7334 + massive=+2.2235
+  3-gen SM: (3, 3, 3, 3, 3) (extra={}) | Untw Higgs=2 | Top Yukawa b3=True | Neut real scalars=6
+  GS 6859-tensor err=0.0e+00 | Tr(Q_A_canon)=32.8634 (eats axion) | SM-singlet Q_A (+,-)=(74,74)
+  Gauge: SU(3) x SU(2) x SU(2) x SU(2) x SU(2) x SU(2) x SU(4) x U(1)^9
+  Betas b_1loop: [('SU(3)', 1.3333), ('SU(2)', -4.6667), ('SU(2)', -0.3333), ('SU(2)', 0.3333), ('SU(2)', -0.3333), ('SU(2)', 0.3333), ('SU(4)', 3.3333)]
+  Banks-Zaks (d=4 rigid): weak coupling g_s<1 requires Lam_2 > 4.0754e-04 M^4 (at Lam_2=1e-2: g_s=0.202)
+
+--- Vacuum C (Rigid a_00=0 Bose-Fermi Degen) ---
+  ABK=OK | N_M=0 | |T|,|S|=6.3e-15 | conv=4.3e-14 | a00=  +0 a18=+112
+  I_ws = -54.0139076158 | Lam_1 = +1.7328306784e-02 M^4
+  Mode sum: off-shell=-54.3818 (proto=-24.3846) + massless=+0.0000 + massive=+0.6469
+  3-gen SM: (3, 3, 3, 3, 3) (extra={}) | Untw Higgs=2 | Top Yukawa b3=True | Neut real scalars=6
+  GS 6859-tensor err=0.0e+00 | Tr(Q_A_canon)=32.8634 (eats axion) | SM-singlet Q_A (+,-)=(78,78)
+  Gauge: SU(3) x SU(2) x SU(2) x SU(2) x SU(2) x SU(2) x SU(2) x SU(2) x U(1)^10
+  Betas b_1loop: [('SU(3)', 1.0), ('SU(2)', -2.3333), ('SU(2)', -0.6667), ('SU(2)', -2.6667), ('SU(2)', -0.3333), ('SU(2)', -6.0), ('SU(2)', -2.3333), ('SU(2)', 2.0)]
+
+--- Vacuum D (Global Min Pos Lam, Stilde) ---
+  ABK=OK | N_M=0 | |T|,|S|=3.9e-15 | conv=3.2e-14 | a00=+120 a18=-224
+  I_ws = -1.3550749368 | Lam_1 = +4.3472422670e-04 M^4
+  Mode sum: off-shell=-53.5966 (proto=-24.3846) + massless=+65.9167 + massive=-13.3904
+  3-gen SM: (3, 3, 3, 3, 3) (extra={}) | Untw Higgs=2 | Top Yukawa b3=True | Neut real scalars=6
+  GS 6859-tensor err=0.0e+00 | Tr(Q_A_canon)=32.8634 (eats axion) | SM-singlet Q_A (+,-)=(74,74)
+  Gauge: SU(3) x SU(2) x SU(2) x SU(2) x SU(2) x SU(2) x SU(2) x SU(2) x U(1)^10
+  Betas b_1loop: [('SU(3)', 3.6667), ('SU(2)', -1.0), ('SU(2)', -1.0), ('SU(2)', -6.0), ('SU(2)', -0.6667), ('SU(2)', -3.3333), ('SU(2)', -1.3333), ('SU(2)', -2.3333)]
+
+==============================================================================
+ALL ASSERTIONS PASSED PERFECTLY! Total runtime: 68.92s
+==============================================================================
