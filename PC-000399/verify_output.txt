@@ -1,5 +1,384 @@
-complete write-up; verify.py ran cleanly: _osc=67.3 ps), R1= 6.13, R_diff= 4.90, CR(1e6)=4.63 MHz (SNR_diff=346)
+================================================================================
+SECTION 1: CONSERVATIVE LIMITS, 3D THERMAL GREEN'S FUNCTIONS & ANTI-DAMPING
+================================================================================
+
+[1A] Conservative 2D GPE symmetries (alpha_th = 0, Nr = 32):
+  g0*N =  0.0: mu/W =  1.0000 | w1/W = 1.000000000000 | w0/W = 2.000000000000 | w2/W = 2.000000000000
+  g0*N =  2.0: mu/W =  1.2828 | w1/W = 1.000000000000 | w0/W = 2.000000000000 | w2/W = 1.875588018249
+  g0*N = 10.0: mu/W =  2.0638 | w1/W = 1.000000000000 | w0/W = 2.000000000000 | w2/W = 1.667925820433
+  g0*N = 40.0: mu/W =  3.7353 | w1/W = 1.000000000000 | w0/W = 2.000000000003 | w2/W = 1.515861509295
+
+[1B] 3D layered heat-diffusion Green's function identities (bulk & mirror-interface):
+  Homogeneous 3D identity max rel err       : 5.21e-16
+  High-Km solvent floor Lz/(12 Ks) err      : 2.33e-05 (Lz/(12 Ks) = 4.8450e-07 K m^2/W)
+  Bulk-minus-interface G_b - G_s err        : 2.35e-05 (G_surf/G_bulk at diamond k=1e4: 0.0491)
+  High-freq i/(Lz cs Omega) rel err         : 5.39e-04 (with effusivity NLO: 2.91e-12)
+  Spectral passivity Im G_bulk(k,w) > 0 and G_bulk(k,0) > Re G_bulk(k,w) verified for all mirrors/DBRs.
+
+[1C] Conservative thermo-optic GPE + 3D heat diffusion (N=1e5, kappa_c=2.0e9 s^-1, Q = kappa_c * dE_stokes * |psi|^2):
+  Analytic high-freq Gaussian Im(w1) = +5.6912e+03 s^-1 (4:2:1 -> w0: +2.8456e+03, w2: +1.4228e+03)
+  bk7          : dw1/W=-0.05413, Im(w1)=+5.802e+03 s^-1 | dw0/2W=-0.03320, dw2/2W=-0.04382 | Im ratio 1:0:2 = 3.923:1.935:1
+  fused_silica : dw1/W=-0.04617, Im(w1)=+5.787e+03 s^-1 | dw0/2W=-0.02806, dw2/2W=-0.03723 | Im ratio 1:0:2 = 3.934:1.944:1
+  sapphire     : dw1/W=-0.01232, Im(w1)=+5.720e+03 s^-1 | dw0/2W=-0.00642, dw2/2W=-0.00938 | Im ratio 1:0:2 = 3.979:1.981:1
+  sic          : dw1/W=-0.01098, Im(w1)=+5.717e+03 s^-1 | dw0/2W=-0.00557, dw2/2W=-0.00828 | Im ratio 1:0:2 = 3.981:1.983:1
+  diamond      : dw1/W=-0.01086, Im(w1)=+5.717e+03 s^-1 | dw0/2W=-0.00550, dw2/2W=-0.00819 | Im ratio 1:0:2 = 3.981:1.983:1
+
+[1D] Dimensionless retardation curve (2D heat eq, g_th/D = 0.8 fixed, gamma_th = 0.2*D):
+  D= 1.0e-06: full-basis dw1=-0.025025, Im(w1)=+6.4073e-08 | Gauss dw1=-0.025750, Im(w1)=+6.7072e-08 | shift_var_err= 2.90%
+  D= 1.0e-04: full-basis dw1=-0.025025, Im(w1)=+6.4073e-06 | Gauss dw1=-0.025750, Im(w1)=+6.7072e-06 | shift_var_err= 2.90%
+  D= 1.0e-02: full-basis dw1=-0.024997, Im(w1)=+6.3900e-04 | Gauss dw1=-0.025720, Im(w1)=+6.6884e-04 | shift_var_err= 2.89%
+  D= 1.0e-01: full-basis dw1=-0.023008, Im(w1)=+5.3193e-03 | Gauss dw1=-0.023618, Im(w1)=+5.5407e-03 | shift_var_err= 2.65%
+  D= 3.0e-01: full-basis dw1=-0.017070, Im(w1)=+9.1929e-03 | Gauss dw1=-0.017430, Im(w1)=+9.4959e-03 | shift_var_err= 2.11%
+  D= 5.0e-01: full-basis dw1=-0.012995, Im(w1)=+9.8334e-03 | Gauss dw1=-0.013226, Im(w1)=+1.0113e-02 | shift_var_err= 1.78%
+  D= 1.0e+00: full-basis dw1=-0.007573, Im(w1)=+8.9220e-03 | Gauss dw1=-0.007677, Im(w1)=+9.1263e-03 | shift_var_err= 1.37%
+  D= 3.0e+00: full-basis dw1=-0.002029, Im(w1)=+5.1365e-03 | Gauss dw1=-0.002047, Im(w1)=+5.2252e-03 | shift_var_err= 0.92%
+  D= 1.0e+01: full-basis dw1=-0.000255, Im(w1)=+1.8539e-03 | Gauss dw1=-0.000257, Im(w1)=+1.8822e-03 | shift_var_err= 0.76%
+  D= 1.0e+02: full-basis dw1=-0.000003, Im(w1)=+1.9064e-04 | Gauss dw1=-0.000003, Im(w1)=+1.9349e-04 | shift_var_err= 0.74%
 
 ================================================================================
-ALL PC-000399 VERIFICATION CHECKS PASSED SUCCESSFULLY in 55.33 s!
+SECTION 2: MICROSCOPIC OPEN-DISSIPATIVE INTEGRITY & CONVERGENCE CHECKS
+================================================================================
+
+[2A] Galerkin FD Jacobian max rel err (parasitic_loc=bulk   , all terms ON): 9.310e-09
+[2B] Pointwise dye steady-state residual : 6.056e-20
+     First-Law global energy balance err : 4.952e-16
+
+[2A] Galerkin FD Jacobian max rel err (parasitic_loc=surface, all terms ON): 2.138e-08
+
+[2C] Spectral basis convergence, Goldstone zero mode & particle-hole symmetry (Benchmark I, Fused Silica, eta_out=0.90):
+  Cavity KS parameters (lam0=585 nm, lam_zpl=545 nm, T0=300 K): beta*dE_cav = 6.017, b_up/b_dn = 410.3
+  Nr=16: w1=0.9211699676-5.08272161e-03i | w0=1.8709374888-2.06237720e-02i | w2=1.8564576954-1.52705158e-02i | Gold=1.18e-14 | PH=2.89e-15
+  Nr=20: w1=0.9211699228-5.08270918e-03i | w0=1.8709372988-2.06236146e-02i | w2=1.8564575532-1.52704296e-02i | Gold=1.77e-13 | PH=1.30e-14
+  Nr=24: w1=0.9211699397-5.08270045e-03i | w0=1.8709373313-2.06236037e-02i | w2=1.8564575861-1.52704127e-02i | Gold=2.12e-14 | PH=1.53e-15
+  Nr=30: w1=0.9211699350-5.08270640e-03i | w0=1.8709373274-2.06236322e-02i | w2=1.8564575794-1.52704332e-02i | Gold=3.04e-14 | PH=1.48e-15
+  Max convergence diff (Nr=24 vs Nr=30): 2.880e-08
+
+[2D] Thermodynamic universality check: sensitivity to theta_KS = beta_up / beta (Benchmark I, eta_out=0.90):
+  theta_KS=0.0: w1/W = 0.9211697, gamma1/W = 0.0050872
+  theta_KS=0.2: w1/W = 0.9211699, gamma1/W = 0.0050827
+  theta_KS=0.5: w1/W = 0.9211703, gamma1/W = 0.0050760
+  theta_KS=1.0: w1/W = 0.9211710, gamma1/W = 0.0050649
+  Total spread across theta_KS in [0,1]: dw1/w1 = 1.43e-06, dg1/g1 = 4.38e-03
+
+================================================================================
+SECTION 3: COLLECTIVE-MODE SPECTRA (OVER eta_out), DECOMPOSITION & BOUNDARIES
+================================================================================
+
+[3A] Benchmark I (wp=2.5 l_ho, N=1e5, Gamma_abs=1e11, kappa_c=1e9, c_dye=1.5 mM)
+     Full range over outcoupling efficiency eta_out in {1.00, 0.95, 0.90, 0.70}:
+
+  --- d_DBR = 0.0 um | eta_out = 1.00 (f_heat = 0.00, bulk parasitic) ---
+  bk7          : dw1_tot=-0.06811, dw1_cond=-0.01466, g1=0.00513, R1_c= 2.86, Q1= 90.9 | dw0_c/2=-0.01412, g0=0.02085 | dw2_c/2=-0.01441, g2=0.01549
+  fused_silica : dw1_tot=-0.05589, dw1_cond=-0.01188, g1=0.00503, R1_c= 2.36, Q1= 93.8 | dw0_c/2=-0.01145, g0=0.02058 | dw2_c/2=-0.01168, g2=0.01527
+  sapphire     : dw1_tot=-0.00844, dw1_cond=-0.00144, g1=0.00469, R1_c= 0.31, Q1=105.8 | dw0_c/2=-0.00130, g0=0.01953 | dw2_c/2=-0.00138, g2=0.01444
+  sic          : dw1_tot=-0.00670, dw1_cond=-0.00107, g1=0.00467, R1_c= 0.23, Q1=106.3 | dw0_c/2=-0.00093, g0=0.01950 | dw2_c/2=-0.00101, g2=0.01441
+  diamond      : dw1_tot=-0.00656, dw1_cond=-0.00103, g1=0.00467, R1_c= 0.22, Q1=106.3 | dw0_c/2=-0.00090, g0=0.01949 | dw2_c/2=-0.00098, g2=0.01441
+  Contrast (Silica vs Sapphire): |delta dw1_c|/W = 0.01044 (0.402 GHz), ratio = 8.26x, R_diff = 2.07 | FS g1/2pi=193.9 MHz, dT(0)=0.367 K (bg=0.382 K vs th=0.268 K, cond=-0.015 K, P0/Pth=1.429)
+
+  --- d_DBR = 0.0 um | eta_out = 0.95 (f_heat = 0.05, bulk parasitic) ---
+  bk7          : dw1_tot=-0.08173, dw1_cond=-0.02828, g1=0.00516, R1_c= 5.48, Q1= 89.0 | dw0_c/2=-0.02240, g0=0.02088 | dw2_c/2=-0.02540, g2=0.01549
+  fused_silica : dw1_tot=-0.06751, dw1_cond=-0.02350, g1=0.00506, R1_c= 4.65, Q1= 92.2 | dw0_c/2=-0.01846, g0=0.02060 | dw2_c/2=-0.02103, g2=0.01527
+  sapphire     : dw1_tot=-0.01155, dw1_cond=-0.00454, g1=0.00469, R1_c= 0.97, Q1=105.4 | dw0_c/2=-0.00291, g0=0.01953 | dw2_c/2=-0.00375, g2=0.01443
+  sic          : dw1_tot=-0.00947, dw1_cond=-0.00384, g1=0.00468, R1_c= 0.82, Q1=105.9 | dw0_c/2=-0.00233, g0=0.01949 | dw2_c/2=-0.00310, g2=0.01440
+  diamond      : dw1_tot=-0.00930, dw1_cond=-0.00377, g1=0.00467, R1_c= 0.81, Q1=106.0 | dw0_c/2=-0.00228, g0=0.01949 | dw2_c/2=-0.00305, g2=0.01440
+  Contrast (Silica vs Sapphire): |delta dw1_c|/W = 0.01895 (0.730 GHz), ratio = 5.17x, R_diff = 3.75 | FS g1/2pi=194.9 MHz, dT(0)=0.394 K (bg=0.383 K vs th=0.268 K, cond=+0.011 K, P0/Pth=1.431)
+
+  --- d_DBR = 0.0 um | eta_out = 0.90 (f_heat = 0.10, bulk parasitic) ---
+  bk7          : dw1_tot=-0.09494, dw1_cond=-0.04149, g1=0.00519, R1_c= 8.00, Q1= 87.2 | dw0_c/2=-0.03046, g0=0.02090 | dw2_c/2=-0.03609, g2=0.01549
+  fused_silica : dw1_tot=-0.07883, dw1_cond=-0.03482, g1=0.00508, R1_c= 6.85, Q1= 90.6 | dw0_c/2=-0.02531, g0=0.02062 | dw2_c/2=-0.03016, g2=0.01527
+  sapphire     : dw1_tot=-0.01463, dw1_cond=-0.00762, g1=0.00469, R1_c= 1.62, Q1=105.0 | dw0_c/2=-0.00451, g0=0.01953 | dw2_c/2=-0.00609, g2=0.01442
+  sic          : dw1_tot=-0.01222, dw1_cond=-0.00658, g1=0.00468, R1_c= 1.41, Q1=105.6 | dw0_c/2=-0.00372, g0=0.01949 | dw2_c/2=-0.00517, g2=0.01439
+  diamond      : dw1_tot=-0.01201, dw1_cond=-0.00649, g1=0.00468, R1_c= 1.39, Q1=105.6 | dw0_c/2=-0.00365, g0=0.01949 | dw2_c/2=-0.00509, g2=0.01439
+  Contrast (Silica vs Sapphire): |delta dw1_c|/W = 0.02720 (1.048 GHz), ratio = 4.57x, R_diff = 5.35 | FS g1/2pi=195.8 MHz, dT(0)=0.420 K (bg=0.383 K vs th=0.268 K, cond=+0.036 K, P0/Pth=1.434)
+
+  --- d_DBR = 0.0 um | eta_out = 0.70 (f_heat = 0.30, bulk parasitic) ---
+  bk7          : dw1_tot=-0.14407, dw1_cond=-0.09062, g1=0.00530, R1_c=17.09, Q1= 80.7 | dw0_c/2=-0.06071, g0=0.02098 | dw2_c/2=-0.07618, g2=0.01549
+  fused_silica : dw1_tot=-0.12136, dw1_cond=-0.07734, g1=0.00518, R1_c=14.94, Q1= 84.9 | dw0_c/2=-0.05126, g0=0.02069 | dw2_c/2=-0.06469, g2=0.01527
+  sapphire     : dw1_tot=-0.02667, dw1_cond=-0.01967, g1=0.00470, R1_c= 4.18, Q1=103.5 | dw0_c/2=-0.01081, g0=0.01952 | dw2_c/2=-0.01529, g2=0.01438
+  sic          : dw1_tot=-0.02298, dw1_cond=-0.01734, g1=0.00469, R1_c= 3.70, Q1=104.3 | dw0_c/2=-0.00920, g0=0.01947 | dw2_c/2=-0.01332, g2=0.01435
+  diamond      : dw1_tot=-0.02267, dw1_cond=-0.01715, g1=0.00468, R1_c= 3.66, Q1=104.3 | dw0_c/2=-0.00906, g0=0.01947 | dw2_c/2=-0.01315, g2=0.01435
+  Contrast (Silica vs Sapphire): |delta dw1_c|/W = 0.05768 (2.222 GHz), ratio = 3.93x, R_diff = 11.14 | FS g1/2pi=199.5 MHz, dT(0)=0.520 K (bg=0.386 K vs th=0.268 K, cond=+0.133 K, P0/Pth=1.444)
+
+  --- d_DBR = 2.0 um | eta_out = 1.00 (f_heat = 0.00, bulk parasitic) ---
+  bk7          : dw1_tot=-0.06497, dw1_cond=-0.01408, g1=0.00510, R1_c= 2.76, Q1= 91.6 | dw0_c/2=-0.01354, g0=0.02079 | dw2_c/2=-0.01383, g2=0.01544
+  fused_silica : dw1_tot=-0.05687, dw1_cond=-0.01205, g1=0.00504, R1_c= 2.39, Q1= 93.6 | dw0_c/2=-0.01163, g0=0.02060 | dw2_c/2=-0.01186, g2=0.01529
+  sapphire     : dw1_tot=-0.01872, dw1_cond=-0.00300, g1=0.00475, R1_c= 0.63, Q1=103.2 | dw0_c/2=-0.00297, g0=0.01974 | dw2_c/2=-0.00300, g2=0.01460
+  sic          : dw1_tot=-0.01706, dw1_cond=-0.00262, g1=0.00474, R1_c= 0.55, Q1=103.7 | dw0_c/2=-0.00261, g0=0.01970 | dw2_c/2=-0.00263, g2=0.01457
+  diamond      : dw1_tot=-0.01692, dw1_cond=-0.00259, g1=0.00474, R1_c= 0.55, Q1=103.7 | dw0_c/2=-0.00258, g0=0.01970 | dw2_c/2=-0.00260, g2=0.01457
+  Contrast (Silica vs Sapphire): |delta dw1_c|/W = 0.00906 (0.349 GHz), ratio = 4.02x, R_diff = 1.80 | FS g1/2pi=194.2 MHz, dT(0)=0.371 K (bg=0.386 K vs th=0.271 K, cond=-0.015 K, P0/Pth=1.429)
+
+  --- d_DBR = 2.0 um | eta_out = 0.95 (f_heat = 0.05, bulk parasitic) ---
+  bk7          : dw1_tot=-0.07777, dw1_cond=-0.02688, g1=0.00513, R1_c= 5.24, Q1= 89.8 | dw0_c/2=-0.02136, g0=0.02082 | dw2_c/2=-0.02418, g2=0.01544
+  fused_silica : dw1_tot=-0.06876, dw1_cond=-0.02394, g1=0.00507, R1_c= 4.73, Q1= 91.9 | dw0_c/2=-0.01879, g0=0.02062 | dw2_c/2=-0.02142, g2=0.01529
+  sapphire     : dw1_tot=-0.02552, dw1_cond=-0.00980, g1=0.00476, R1_c= 2.06, Q1=102.4 | dw0_c/2=-0.00655, g0=0.01973 | dw2_c/2=-0.00820, g2=0.01458
+  sic          : dw1_tot=-0.02361, dw1_cond=-0.00917, g1=0.00475, R1_c= 1.93, Q1=102.8 | dw0_c/2=-0.00601, g0=0.01969 | dw2_c/2=-0.00761, g2=0.01455
+  diamond      : dw1_tot=-0.02344, dw1_cond=-0.00911, g1=0.00475, R1_c= 1.92, Q1=102.9 | dw0_c/2=-0.00596, g0=0.01969 | dw2_c/2=-0.00756, g2=0.01455
+  Contrast (Silica vs Sapphire): |delta dw1_c|/W = 0.01414 (0.545 GHz), ratio = 2.44x, R_diff = 2.79 | FS g1/2pi=195.2 MHz, dT(0)=0.398 K (bg=0.387 K vs th=0.271 K, cond=+0.011 K, P0/Pth=1.431)
+
+  --- d_DBR = 2.0 um | eta_out = 0.90 (f_heat = 0.10, bulk parasitic) ---
+  bk7          : dw1_tot=-0.09022, dw1_cond=-0.03933, g1=0.00516, R1_c= 7.62, Q1= 88.1 | dw0_c/2=-0.02899, g0=0.02084 | dw2_c/2=-0.03426, g2=0.01544
+  fused_silica : dw1_tot=-0.08034, dw1_cond=-0.03552, g1=0.00509, R1_c= 6.98, Q1= 90.3 | dw0_c/2=-0.02578, g0=0.02064 | dw2_c/2=-0.03075, g2=0.01528
+  sapphire     : dw1_tot=-0.03220, dw1_cond=-0.01647, g1=0.00477, R1_c= 3.46, Q1=101.5 | dw0_c/2=-0.01007, g0=0.01972 | dw2_c/2=-0.01331, g2=0.01456
+  sic          : dw1_tot=-0.03003, dw1_cond=-0.01559, g1=0.00475, R1_c= 3.28, Q1=102.0 | dw0_c/2=-0.00935, g0=0.01968 | dw2_c/2=-0.01251, g2=0.01453
+  diamond      : dw1_tot=-0.02984, dw1_cond=-0.01552, g1=0.00475, R1_c= 3.27, Q1=102.1 | dw0_c/2=-0.00929, g0=0.01968 | dw2_c/2=-0.01244, g2=0.01452
+  Contrast (Silica vs Sapphire): |delta dw1_c|/W = 0.01905 (0.734 GHz), ratio = 2.16x, R_diff = 3.74 | FS g1/2pi=196.1 MHz, dT(0)=0.425 K (bg=0.388 K vs th=0.271 K, cond=+0.037 K, P0/Pth=1.434)
+
+  --- d_DBR = 2.0 um | eta_out = 0.70 (f_heat = 0.30, bulk parasitic) ---
+  bk7          : dw1_tot=-0.13674, dw1_cond=-0.08585, g1=0.00527, R1_c=16.28, Q1= 81.9 | dw0_c/2=-0.05775, g0=0.02093 | dw2_c/2=-0.07226, g2=0.01545
+  fused_silica : dw1_tot=-0.12375, dw1_cond=-0.07893, g1=0.00519, R1_c=15.22, Q1= 84.5 | dw0_c/2=-0.05223, g0=0.02071 | dw2_c/2=-0.06599, g2=0.01528
+  sapphire     : dw1_tot=-0.05767, dw1_cond=-0.04195, g1=0.00479, R1_c= 8.76, Q1= 98.3 | dw0_c/2=-0.02361, g0=0.01969 | dw2_c/2=-0.03295, g2=0.01447
+  sic          : dw1_tot=-0.05457, dw1_cond=-0.04013, g1=0.00477, R1_c= 8.41, Q1= 99.0 | dw0_c/2=-0.02225, g0=0.01965 | dw2_c/2=-0.03135, g2=0.01444
+  diamond      : dw1_tot=-0.05430, dw1_cond=-0.03997, g1=0.00477, R1_c= 8.37, Q1= 99.1 | dw0_c/2=-0.02213, g0=0.01965 | dw2_c/2=-0.03121, g2=0.01444
+  Contrast (Silica vs Sapphire): |delta dw1_c|/W = 0.03698 (1.425 GHz), ratio = 1.88x, R_diff = 7.13 | FS g1/2pi=199.8 MHz, dT(0)=0.526 K (bg=0.391 K vs th=0.271 K, cond=+0.136 K, P0/Pth=1.445)
+
+[3A-bis] Mirror-coating interface (z=+-h, G_th^surf) vs bulk-solvent (G_th^bulk) parasitic heating:
+  d_DBR=0um eta=0.90: FS bulk=-3.482% -> surf=-3.004% | SA bulk=-0.762% -> surf=-0.220% | gap bulk=2.720% -> surf=2.783% (ratio surf=13.62x)
+  d_DBR=0um eta=0.70: FS bulk=-7.734% -> surf=-6.444% | SA bulk=-1.967% -> surf=-0.373% | gap bulk=5.768% -> surf=6.070% (ratio surf=17.25x)
+  d_DBR=2um eta=0.90: FS bulk=-3.552% -> surf=-3.076% | SA bulk=-1.647% -> surf=-1.132% | gap bulk=1.905% -> surf=1.944% (ratio surf=2.72x)
+  d_DBR=2um eta=0.70: FS bulk=-7.893% -> surf=-6.611% | SA bulk=-4.195% -> surf=-2.741% | gap bulk=3.698% -> surf=3.870% (ratio surf=2.41x)
+
+[3B] Benchmark II (Uniform pump wp=inf, N=5e4, Gamma_abs=4e11, kappa_c=5e8, c_dye=2 mM):
+  --- eta_out = 0.90 ---
+  bk7          : dw1/W=-0.00685, g1/W=0.00335, R1= 2.04 | dw0/2W=-0.00402, g0/W=0.00493 | dw2/2W=-0.00541, g2/W=0.00583
+  fused_silica : dw1/W=-0.00582, g1/W=0.00335, R1= 1.73 | dw0/2W=-0.00338, g0/W=0.00493 | dw2/2W=-0.00458, g2/W=0.00583
+  sapphire     : dw1/W=-0.00158, g1/W=0.00337, R1= 0.47 | dw0/2W=-0.00079, g0/W=0.00493 | dw2/2W=-0.00116, g2/W=0.00584
+  sic          : dw1/W=-0.00141, g1/W=0.00337, R1= 0.42 | dw0/2W=-0.00069, g0/W=0.00493 | dw2/2W=-0.00103, g2/W=0.00584
+  diamond      : dw1/W=-0.00140, g1/W=0.00337, R1= 0.42 | dw0/2W=-0.00068, g0/W=0.00493 | dw2/2W=-0.00102, g2/W=0.00584
+  --- eta_out = 0.70 ---
+  bk7          : dw1/W=-0.02083, g1/W=0.00331, R1= 6.30 | dw0/2W=-0.01256, g0/W=0.00494 | dw2/2W=-0.01669, g2/W=0.00579
+  fused_silica : dw1/W=-0.01769, g1/W=0.00332, R1= 5.33 | dw0/2W=-0.01058, g0/W=0.00494 | dw2/2W=-0.01413, g2/W=0.00580
+  sapphire     : dw1/W=-0.00469, g1/W=0.00336, R1= 1.40 | dw0/2W=-0.00241, g0/W=0.00494 | dw2/2W=-0.00353, g2/W=0.00583
+  sic          : dw1/W=-0.00419, g1/W=0.00336, R1= 1.25 | dw0/2W=-0.00210, g0/W=0.00494 | dw2/2W=-0.00312, g2/W=0.00584
+  diamond      : dw1/W=-0.00415, g1/W=0.00336, R1= 1.23 | dw0/2W=-0.00207, g0/W=0.00494 | dw2/2W=-0.00309, g2/W=0.00584
+
+[3C] Mode-by-mode damping decomposition gamma_m = gamma_KS + gamma_prof + gamma_HB + gamma_th (Fused Silica):
+  Benchmark I (wp=2.5, N=1e5, eta=1.00):
+    m=1: g_tot=5.033162e-03 | g_KS=1.199405e-03, g_prof=+3.835541e-03, g_HB=+1.509e-06, g_th=-1.044e-08
+    m=0: g_tot=2.057937e-02 | g_KS=2.378570e-03, g_prof=+1.821323e-02, g_HB=+3.317e-07, g_th=-1.893e-09
+    m=2: g_tot=1.527347e-02 | g_KS=2.384387e-03, g_prof=+1.289950e-02, g_HB=+2.628e-07, g_th=-1.636e-09
+  Benchmark I (wp=2.5, N=1e5, eta=0.90):
+    m=1: g_tot=5.082700e-03 | g_KS=1.170285e-03, g_prof=+3.914247e-03, g_HB=+1.579e-06, g_th=-2.269e-08
+    m=0: g_tot=2.062360e-02 | g_KS=2.343897e-03, g_prof=+1.829231e-02, g_HB=+3.555e-07, g_th=-7.972e-09
+    m=2: g_tot=1.527041e-02 | g_KS=2.338005e-03, g_prof=+1.294292e-02, g_HB=+2.768e-07, g_th=-4.704e-09
+  Benchmark I (wp=2.5, N=1e5, eta=0.70):
+    m=1: g_tot=5.177545e-03 | g_KS=1.116311e-03, g_prof=+4.063160e-03, g_HB=+1.720e-06, g_th=-4.780e-08
+    m=0: g_tot=2.069317e-02 | g_KS=2.279024e-03, g_prof=+1.842709e-02, g_HB=+4.009e-07, g_th=-2.021e-08
+    m=2: g_tot=1.526543e-02 | g_KS=2.251290e-03, g_prof=+1.302483e-02, g_HB=+3.054e-07, g_th=-1.115e-08
+  Benchmark II (wp=inf, N=5e4, eta=0.90):
+    m=1: g_tot=3.353582e-03 | g_KS=5.060012e-03, g_prof=-1.704239e-03, g_HB=-2.187e-06, g_th=+6.992e-10
+    m=0: g_tot=4.934221e-03 | g_KS=1.015316e-02, g_prof=-5.216875e-03, g_HB=-2.026e-06, g_th=+3.156e-09
+    m=2: g_tot=5.828865e-03 | g_KS=1.013863e-02, g_prof=-4.309556e-03, g_HB=-1.886e-07, g_th=+1.210e-09
+
+[3D] First-Law radiative-cooling sign reversal (Benchmark II, wp=inf, Fused Silica):
+  eta=0.500 (dE_cond=+1.0074 eV, dE_curr=-0.0523 eV, divj/kcn=-0.782, dE_eff(0)=+1.0483 eV): dw1/W = -0.029275, g1/W = 0.003283
+  eta=0.700 (dE_cond=+0.5835 eV, dE_curr=-0.0523 eV, divj/kcn=-0.784, dE_eff(0)=+0.6245 eV): dw1/W = -0.017694, g1/W = 0.003318
+  eta=0.900 (dE_cond=+0.1596 eV, dE_curr=-0.0523 eV, divj/kcn=-0.786, dE_eff(0)=+0.2007 eV): dw1/W = -0.005817, g1/W = 0.003354
+  eta=0.960 (dE_cond=+0.0325 eV, dE_curr=-0.0523 eV, divj/kcn=-0.786, dE_eff(0)=+0.0736 eV): dw1/W = -0.002195, g1/W = 0.003364
+  eta=0.975 (dE_cond=+0.0007 eV, dE_curr=-0.0523 eV, divj/kcn=-0.786, dE_eff(0)=+0.0418 eV): dw1/W = -0.001285, g1/W = 0.003367
+  eta=0.985 (dE_cond=-0.0205 eV, dE_curr=-0.0523 eV, divj/kcn=-0.786, dE_eff(0)=+0.0206 eV): dw1/W = -0.000678, g1/W = 0.003369
+  eta=0.996 (dE_cond=-0.0438 eV, dE_curr=-0.0523 eV, divj/kcn=-0.786, dE_eff(0)=-0.0027 eV): dw1/W = -0.000008, g1/W = 0.003371
+  eta=1.000 (dE_cond=-0.0523 eV, dE_curr=-0.0523 eV, divj/kcn=-0.787, dE_eff(0)=-0.0112 eV): dw1/W = +0.000235, g1/W = 0.003372
+
+[3E] Solvent comparison (Ethylene Glycol vs Methanol, Benchmark I, N=1e5, wp=2.5 l_ho):
+  --- eta_out = 1.00 ---
+  ethylene_glycol  + fused_silica : W/2pi=38.53 GHz, dw1_c=-0.01188, g1=0.00503, R1_c= 2.36
+  ethylene_glycol  + sapphire     : W/2pi=38.53 GHz, dw1_c=-0.00144, g1=0.00469, R1_c= 0.31
+  ethylene_glycol  + diamond      : W/2pi=38.53 GHz, dw1_c=-0.00103, g1=0.00467, R1_c= 0.22
+  methanol         + fused_silica : W/2pi=41.42 GHz, dw1_c=-0.01920, g1=0.00529, R1_c= 3.63
+  methanol         + sapphire     : W/2pi=41.42 GHz, dw1_c=-0.00244, g1=0.00474, R1_c= 0.52
+  methanol         + diamond      : W/2pi=41.42 GHz, dw1_c=-0.00182, g1=0.00472, R1_c= 0.39
+  --- eta_out = 0.90 ---
+  ethylene_glycol  + fused_silica : W/2pi=38.53 GHz, dw1_c=-0.03482, g1=0.00508, R1_c= 6.85
+  ethylene_glycol  + sapphire     : W/2pi=38.53 GHz, dw1_c=-0.00762, g1=0.00469, R1_c= 1.62
+  ethylene_glycol  + diamond      : W/2pi=38.53 GHz, dw1_c=-0.00649, g1=0.00468, R1_c= 1.39
+  methanol         + fused_silica : W/2pi=41.42 GHz, dw1_c=-0.05379, g1=0.00536, R1_c=10.04
+  methanol         + sapphire     : W/2pi=41.42 GHz, dw1_c=-0.01334, g1=0.00474, R1_c= 2.81
+  methanol         + diamond      : W/2pi=41.42 GHz, dw1_c=-0.01167, g1=0.00472, R1_c= 2.47
+  --- eta_out = 0.70 ---
+  ethylene_glycol  + fused_silica : W/2pi=38.53 GHz, dw1_c=-0.07734, g1=0.00518, R1_c=14.94
+  ethylene_glycol  + sapphire     : W/2pi=38.53 GHz, dw1_c=-0.01967, g1=0.00470, R1_c= 4.18
+  ethylene_glycol  + diamond      : W/2pi=38.53 GHz, dw1_c=-0.01715, g1=0.00468, R1_c= 3.66
+  methanol         + fused_silica : W/2pi=41.42 GHz, dw1_c=-0.11510, g1=0.00548, R1_c=21.00
+  methanol         + sapphire     : W/2pi=41.42 GHz, dw1_c=-0.03413, g1=0.00476, R1_c= 7.17
+  methanol         + diamond      : W/2pi=41.42 GHz, dw1_c=-0.03052, g1=0.00473, R1_c= 6.45
+
+[3F] Photon-number sweep (Benchmark I, Fused Silica vs Sapphire, N in [1e3, 3e5]):
+  --- eta_out = 1.00 ---
+  N=  1e+03: fus: dw_c=-0.00034, g1=0.02721, R_c= 0.01 | sap: dw_c=+0.00009, g1=0.02639, R_c= 0.00
+  N=  1e+04: fus: dw_c=-0.00253, g1=0.01623, R_c= 0.16 | sap: dw_c=-0.00001, g1=0.01558, R_c= 0.00
+  N=  3e+04: fus: dw_c=-0.00543, g1=0.01024, R_c= 0.53 | sap: dw_c=-0.00042, g1=0.00975, R_c= 0.04
+  N=  1e+05: fus: dw_c=-0.01188, g1=0.00503, R_c= 2.36 | sap: dw_c=-0.00144, g1=0.00469, R_c= 0.31
+  N=  3e+05: fus: dw_c=-0.02504, g1=0.00175, R_c=14.31 | sap: dw_c=-0.00354, g1=0.00147, R_c= 2.41
+  --- eta_out = 0.90 ---
+  N=  1e+03: fus: dw_c=-0.00058, g1=0.02721, R_c= 0.02 | sap: dw_c=+0.00003, g1=0.02639, R_c= 0.00
+  N=  1e+04: fus: dw_c=-0.00489, g1=0.01624, R_c= 0.30 | sap: dw_c=-0.00064, g1=0.01558, R_c= 0.04
+  N=  3e+04: fus: dw_c=-0.01247, g1=0.01026, R_c= 1.22 | sap: dw_c=-0.00229, g1=0.00975, R_c= 0.24
+  N=  1e+05: fus: dw_c=-0.03482, g1=0.00508, R_c= 6.85 | sap: dw_c=-0.00762, g1=0.00469, R_c= 1.62
+  N=  3e+05: fus: dw_c=-0.08970, g1=0.00192, R_c=46.73 | sap: dw_c=-0.02172, g1=0.00151, R_c=14.39
+  --- eta_out = 0.70 ---
+  N=  1e+03: fus: dw_c=-0.00106, g1=0.02721, R_c= 0.04 | sap: dw_c=-0.00010, g1=0.02639, R_c= 0.00
+  N=  1e+04: fus: dw_c=-0.00958, g1=0.01626, R_c= 0.59 | sap: dw_c=-0.00188, g1=0.01558, R_c= 0.12
+  N=  3e+04: fus: dw_c=-0.02624, g1=0.01030, R_c= 2.55 | sap: dw_c=-0.00600, g1=0.00975, R_c= 0.62
+  N=  1e+05: fus: dw_c=-0.07734, g1=0.00518, R_c=14.94 | sap: dw_c=-0.01967, g1=0.00470, R_c= 4.18
+  N=  3e+05: fus: dw_c=-0.19398, g1=0.00219, R_c=88.39 | sap: dw_c=-0.05540, g1=0.00158, R_c=35.03
+
+[3G] Bare contact Kerr separator (g0_tilde = 0 vs 5e-5, i.e. g0*N = 5.0, Benchmark I Fused Silica, eta_out=0.90):
+  g0=0.0e+00 (g0*N=0.0): w1=0.92117 (-0.07883), w0=1.87094, w2=1.85646 | g1=0.00508
+  g0=5.0e-05 (g0*N=5.0): w1=0.93214 (-0.06786), w0=1.88399, w2=1.65330 | g1=0.00815
+
+[3H] Dye thermalization ratio sweep (Gamma_abs/kappa_c in [10, 1000], Benchmark I Fused Silica, N=1e5, eta_out=0.90):
+  Gamma_abs/kappa_c=  10: eta_KS=1.2730e-04, dw1_c=-0.03231, g1=0.00102, R1_c=31.64, Q1=450.2
+  Gamma_abs/kappa_c=  50: eta_KS=6.3652e-04, dw1_c=-0.03375, g1=0.00316, R1_c=10.67, Q1=145.7
+  Gamma_abs/kappa_c= 100: eta_KS=1.2730e-03, dw1_c=-0.03482, g1=0.00508, R1_c= 6.85, Q1= 90.6
+  Gamma_abs/kappa_c= 300: eta_KS=3.8191e-03, dw1_c=-0.03815, g1=0.01054, R1_c= 3.62, Q1= 43.6
+  Gamma_abs/kappa_c=1000: eta_KS=1.2730e-02, dw1_c=-0.05958, g1=0.02340, R1_c= 2.55, Q1= 19.6
+
+[3I] Dynamical Stability Boundary I — Spatial-Hole-Burning threshold N_SHB(wp) (Gamma_abs=1e11, kappa_c=1e9, eta_out=0.90):
+  wp =  4.5 l_ho: N_SHB =  134387.9 photons
+  wp =  6.0 l_ho: N_SHB =   70271.5 photons
+  wp = 10.0 l_ho: N_SHB =   28828.5 photons
+  wp =  inf l_ho: N_SHB =    9693.9 photons
+
+[3J] Dynamical Stability Boundary II — Thermo-Optic Hopf threshold g_th_crit(D_tilde, eta_KS=0.015, kappa_hb=0.02):
+  D_tilde= 0.1, gamma_th=0.02: g_th_crit =   0.2160, w1_crit/Omega = 0.940097, Im(w1) = -1.53e-10
+  D_tilde= 0.3, gamma_th=0.06: g_th_crit =   0.3887, w1_crit/Omega = 0.973075, Im(w1) = +1.99e-11
+  D_tilde= 0.5, gamma_th=0.10: g_th_crit =   0.6105, w1_crit/Omega = 0.980782, Im(w1) = +3.75e-10
+  D_tilde= 1.0, gamma_th=0.20: g_th_crit =   1.3628, w1_crit/Omega = 0.987717, Im(w1) = +2.84e-10
+  D_tilde= 2.0, gamma_th=0.40: g_th_crit =   3.7333, w1_crit/Omega = 0.992391, Im(w1) = +2.73e-12
+  D_tilde= 5.0, gamma_th=1.00: g_th_crit =  18.7348, w1_crit/Omega = 0.996463, Im(w1) = +1.96e-12
+
+================================================================================
+SECTION 4: LINEAR RESPONSE, 2D FFT PDEs, PULSED BUILDUP & RESOLVABILITY
+================================================================================
+
+[4A] Driven linear-response susceptibility Im chi_m(omega) vs oBdG poles (Benchmark I, Fused Silica, eta_out=0.90):
+  m=1: oBdG = 0.921170 - 0.005083i | Im chi peak = 0.921170, HWHM = 0.005083 (rel err w=0.00e+00, g=2.55e-05)
+  m=0: oBdG = 1.870937 - 0.020624i | Im chi peak = 1.870937, HWHM = 0.020625 (rel err w=0.00e+00, g=6.02e-05)
+  m=2: oBdG = 1.856458 - 0.015270i | Im chi peak = 1.856458, HWHM = 0.015271 (rel err w=0.00e+00, g=1.07e-05)
+
+[4B] Fully independent 2D Cartesian FFT nonlinear PDE (own 2D Lanczos ground state + 2D heat diffusion, D=0.5):
+  Conservative (anti-damping) (g_th=0.40): oBdG w=0.987005, g=-0.009833 | 2D FFT PDE w=0.987032, g=-0.009826 (|dw|=2.65e-05, |dg|=6.94e-06)
+  Open below Hopf (stable)    (g_th=0.40): oBdG w=0.987306, g=+0.005159 | 2D FFT PDE w=0.987330, g=+0.005170 (|dw|=2.42e-05, |dg|=1.08e-05)
+  Open ABOVE Hopf (unstable)  (g_th=0.85): oBdG w=0.973558, g=-0.005711 | 2D FFT PDE w=0.973611, g=-0.005694 (|dw|=5.35e-05, |dg|=1.75e-05)
+
+[4C] 2D Cartesian FFT nonlinear photon-dye ringdown on interpolated static LG background (adiabatic GHz limit, eta_out=0.90):
+  fused_silica  m=1: oBdG w=0.921170, g=0.005083 | 2D FFT PDE w=0.921184, g=0.005084 (|dw|=1.37e-05, rel_dg=2.11e-04)
+  fused_silica  m=0: oBdG w=1.870937, g=0.020624 | 2D FFT PDE w=1.870990, g=0.020607 (|dw|=5.25e-05, rel_dg=8.29e-04)
+  fused_silica  m=2: oBdG w=1.856458, g=0.015270 | 2D FFT PDE w=1.856494, g=0.015272 (|dw|=3.66e-05, rel_dg=1.12e-04)
+  sapphire      m=1: oBdG w=0.985373, g=0.004691 | 2D FFT PDE w=0.985390, g=0.004692 (|dw|=1.62e-05, rel_dg=1.36e-04)
+  sapphire      m=0: oBdG w=1.978561, g=0.019530 | 2D FFT PDE w=1.978610, g=0.019516 (|dw|=4.86e-05, rel_dg=6.76e-04)
+  sapphire      m=2: oBdG w=1.974623, g=0.014420 | 2D FFT PDE w=1.974667, g=0.014421 (|dw|=4.40e-05, rel_dg=1.02e-04)
+
+[4D] Linearized Gaussian-source Talbot 3D thermal buildup (condensate l_ho vs pump spot 2.5 l_ho, bare & 2 um DBR):
+  Talbot analytic self-test error: 2.50e-12
+  tau_p [us]   :     0.5     2.0    10.0    50.0   200.0  1000.0
+  -- d_DBR=0 um, Gaussian source cond l_ho --
+    Fused silica :  0.0503  0.1669  0.4862  0.8522  0.9750  0.9977
+    Sapphire     :  0.1804  0.5317  0.9681  0.9993  0.9999  1.0000
+    SiC          :  0.1997  0.5755  0.9853  1.0000  1.0000  1.0000
+    Diamond      :  0.2012  0.5783  0.9858  1.0000  1.0000  1.0000
+  -- d_DBR=0 um, Gaussian source pump 2.5*l_ho --
+    Fused silica :  0.0226  0.0755  0.2304  0.5123  0.7998  0.9672
+    Sapphire     :  0.1509  0.4495  0.8780  0.9832  0.9976  0.9998
+  -- d_DBR=2 um, Gaussian source cond l_ho --
+    Fused silica :  0.0491  0.1632  0.4777  0.8479  0.9747  0.9977
+    Sapphire     :  0.0876  0.2910  0.7967  0.9989  1.0000  1.0000
+  -- d_DBR=2 um, Gaussian source pump 2.5*l_ho --
+    Fused silica :  0.0223  0.0745  0.2279  0.5088  0.7981  0.9672
+    Sapphire     :  0.0758  0.2535  0.7214  0.9856  0.9987  0.9999
+
+  Short-pulse (tau_p = 0.5 us, Klaers 2010) estimated Kohn shift & contrast (bare, cond-width buildup):
+    eta_out=1.00: FS(0.5us)=-0.060% (R1=0.12), SA(0.5us)=-0.026%, gap=0.034% (R_diff=0.07)
+    eta_out=0.90: FS(0.5us)=-0.175% (R1=0.34), SA(0.5us)=-0.138%, gap=0.037% (R_diff=0.07)
+    eta_out=0.70: FS(0.5us)=-0.389% (R1=0.75), SA(0.5us)=-0.355%, gap=0.034% (R_diff=0.07)
+
+  High-duty-cycle 0.5 us pulse-train buildup (end of pulse after >>tau_th, bare, l_ho):
+    0.5 us @ 500 Hz  (Klaers 2010, d=0.025%)                : FS=0.0503, SA=0.1804
+    0.5 us @ 50 kHz  (air-sat EG, 3.9 tau_T dark, d=2.5%)   : FS=0.0622, SA=0.1807
+    0.5 us @ 200 kHz (air-sat MeOH / flow-EG, d=10%)        : FS=0.1280, SA=0.2115
+    0.5 us @ 500 kHz (air-sat MeOH / MeOH+COT, d=25%)       : FS=0.2715, SA=0.3315
+
+[4E] Experimental Resolvability & Cramér-Rao Precision (Benchmark I, N=1e5, A=0.10, bare mirrors, steady-state thermal):
+     Cramér-Rao ringdown bound: delta_omega_CR = sqrt(2) * gamma_1 / (A * sqrt(N_det)), N_det = 1e6
+  --- eta_out = 1.00 ---
+  Rc=0.25 m (W/2pi=77.06 GHz, l_ho= 5.31 um): dw_fs=-0.00670 (0.516 GHz, 0.59 pm), dw_sa=-0.00116, g1=0.00193 (tau_d=1.07 ns, T=13.3 ps), R1_fs= 3.47, R1_sa=0.61, R_diff= 2.87, CR=2.10 MHz (SNR_diff=203)
+  Rc=1.00 m (W/2pi=38.53 GHz, l_ho= 7.51 um): dw_fs=-0.01188 (0.458 GHz, 0.52 pm), dw_sa=-0.00144, g1=0.00503 (tau_d=0.82 ns, T=27.5 ps), R1_fs= 2.36, R1_sa=0.31, R_diff= 2.07, CR=2.74 MHz (SNR_diff=147)
+  Rc=4.00 m (W/2pi=19.26 GHz, l_ho=10.62 um): dw_fs=-0.02338 (0.450 GHz, 0.51 pm), dw_sa=-0.00181, g1=0.01643 (tau_d=0.50 ns, T=60.9 ps), R1_fs= 1.42, R1_sa=0.13, R_diff= 1.31, CR=4.48 MHz (SNR_diff=93)
+  --- eta_out = 0.90 ---
+  Rc=0.25 m (W/2pi=77.06 GHz, l_ho= 5.31 um): dw_fs=-0.02445 (1.884 GHz, 2.15 pm), dw_sa=-0.00705, g1=0.00194 (tau_d=1.06 ns, T=13.5 ps), R1_fs=12.60, R1_sa=3.73, R_diff= 8.96, CR=2.12 MHz (SNR_diff=634)
+  Rc=1.00 m (W/2pi=38.53 GHz, l_ho= 7.51 um): dw_fs=-0.03482 (1.341 GHz, 1.53 pm), dw_sa=-0.00762, g1=0.00508 (tau_d=0.81 ns, T=28.2 ps), R1_fs= 6.85, R1_sa=1.62, R_diff= 5.35, CR=2.77 MHz (SNR_diff=378)
+  Rc=4.00 m (W/2pi=19.26 GHz, l_ho=10.62 um): dw_fs=-0.05218 (1.005 GHz, 1.15 pm), dw_sa=-0.00831, g1=0.01662 (tau_d=0.50 ns, T=63.1 ps), R1_fs= 3.14, R1_sa=0.61, R_diff= 2.64, CR=4.53 MHz (SNR_diff=187)
+  --- eta_out = 0.70 ---
+  Rc=0.25 m (W/2pi=77.06 GHz, l_ho= 5.31 um): dw_fs=-0.05796 (4.466 GHz, 5.10 pm), dw_sa=-0.01856, g1=0.00196 (tau_d=1.05 ns, T=14.0 ps), R1_fs=29.58, R1_sa=9.80, R_diff=20.11, CR=2.14 MHz (SNR_diff=1422)
+  Rc=1.00 m (W/2pi=38.53 GHz, l_ho= 7.51 um): dw_fs=-0.07734 (2.980 GHz, 3.40 pm), dw_sa=-0.01967, g1=0.00518 (tau_d=0.80 ns, T=29.5 ps), R1_fs=14.94, R1_sa=4.18, R_diff=11.14, CR=2.82 MHz (SNR_diff=788)
+  Rc=4.00 m (W/2pi=19.26 GHz, l_ho=10.62 um): dw_fs=-0.10412 (2.006 GHz, 2.29 pm), dw_sa=-0.02094, g1=0.01699 (tau_d=0.49 ns, T=67.3 ps), R1_fs= 6.13, R1_sa=1.53, R_diff= 4.90, CR=4.63 MHz (SNR_diff=346)
+
+================================================================================
+SECTION 5: COUPLED 3-MANIFOLD SINGLET-TRIPLET (S0, S1, T1) & BLEACHING KINETICS
+================================================================================
+
+[5A] Physical triplet gain-killing threshold chi_T_max = (Gamma_up - kappa_c) / (Gamma_TT + kappa_c):
+     (Enforces f_S0 = 1 - (1+chi_T)*f_1 > 0, i.e. P_th < inf; Benchmark I EG, c_dye=1.5 mM, lam0=585 nm)
+  sig_TT=1e-17 cm^2 (Gamma_TT=1.894e+11 s^-1): chi_T_max = 215.54 (no steady-state BEC in EG for tau_T >= 615.8 us at k_isc=3.5e5 s^-1; f_S0(chi_max)=+2.2e-16)
+  sig_TT=3e-17 cm^2 (Gamma_TT=5.681e+11 s^-1): chi_T_max =  72.10 (no steady-state BEC in EG for tau_T >= 206.0 us at k_isc=3.5e5 s^-1; f_S0(chi_max)=+0.0e+00)
+  sig_TT=5e-17 cm^2 (Gamma_TT=9.469e+11 s^-1): chi_T_max =  43.29 (no steady-state BEC in EG for tau_T >= 123.7 us at k_isc=3.5e5 s^-1; f_S0(chi_max)=-8.9e-16)
+
+[5B] Full spatial 3-manifold steady state & full 3*Nr x 3*Nr frozen-T oBdG (eta_out_bare = 1.00, N=1e5, wp=2.5 l_ho):
+     Parameters: Widengren et al. (1995) EG/MeOH k_isc, k_T; Dempster et al. (1973) ethanol COT k_q = 7.0e8 M^-1 s^-1
+     (viscosity-scaled by eta_EtOH/eta_EG ~ 1/15 in static EG, conservatively unscaled in lower-viscosity MeOH);
+     Pavlopoulos & Hammond (1974) / Dempster et al. (1973) sig_TT in [1e-17, 5e-17] cm^2.
+  EG no triplets (eta_bare=1.00)            : fT=0.00%, kTT/kc=0.00, eta_eff=1.000, G/ktot=99.8, P0/Pth=1.43, dT=0.37K, curv0=+0.87 (r_min=0.00) | dw_FS= -1.19%, dw_SA= -0.14%, g1_FS=+0.00503, g1_SA=+0.00469 [STABLE] | FL=9.9e-16
+  EG + 3mM COT visc-scaled (tau_T=2.94us)   : fT=0.26%, kTT/kc=1.48, eta_eff=0.403, G/ktot=40.1, P0/Pth=1.73, dT=1.07K, curv0=-0.12 (r_min=0.55) | dw_FS=-26.83%, dw_SA= -8.30%, g1_FS=+0.00378, g1_SA=+0.00199 [STABLE] | FL=4.0e-16
+  EG target flow/quench (tau_T_eff=0.43us)  : fT=0.04%, kTT/kc=0.22, eta_eff=0.823, G/ktot=82.0, P0/Pth=1.48, dT=0.49K, curv0=+0.61 (r_min=0.00) | dw_FS= -6.10%, dw_SA= -1.47%, g1_FS=+0.00474, g1_SA=+0.00424 [STABLE] | FL=8.7e-16
+  EG air-sat (tau_T=5.0us, sig=1e-17)       : fT=0.44%, kTT/kc=0.83, eta_eff=0.547, G/ktot=54.3, P0/Pth=1.61, dT=0.79K, curv0=+0.13 (r_min=0.00) | dw_FS=-17.62%, dw_SA= -4.98%, g1_FS=+0.00411, g1_SA=+0.00306 [STABLE] | FL=1.2e-15
+  EG air-sat (tau_T=5.0us, sig=3e-17)       : fT=0.45%, kTT/kc=2.55, eta_eff=0.281, G/ktot=27.9, P0/Pth=1.92, dT=1.45K, curv0=-0.30 (r_min=1.02) | dw_FS=-37.78%, dw_SA=-13.04%, g1_FS=+0.00363, g1_SA=+0.00047 [STABLE] | FL=3.9e-15
+  EG air-sat (tau_T=5.0us, sig=5e-17)       : fT=0.46%, kTT/kc=4.39, eta_eff=0.185, G/ktot=18.4, P0/Pth=2.21, dT=1.98K, curv0=-0.37 (r_min=1.49) | dw_FS=-49.64%, dw_SA=-19.54%, g1_FS=+0.00403, g1_SA=-0.00152 [SHB-UNSTABLE(SA)] | FL=1.2e-14
+  MeOH air-sat (tau_T=0.29us, sig=3e-17)    : fT=0.22%, kTT/kc=1.34, eta_eff=0.426, G/ktot=42.4, P0/Pth=1.71, dT=1.01K, curv0=-0.25 (r_min=0.93) | dw_FS=-32.99%, dw_SA=-12.31%, g1_FS=+0.00498, g1_SA=+0.00278 [STABLE] | FL=1.8e-16
+  MeOH + 10mM COT (tau_T=0.095us, sig=3e-17): fT=0.07%, kTT/kc=0.44, eta_eff=0.694, G/ktot=69.2, P0/Pth=1.52, dT=0.65K, curv0=+0.17 (r_min=0.00) | dw_FS=-15.32%, dw_SA= -4.70%, g1_FS=+0.00507, g1_SA=+0.00402 [STABLE] | FL=2.7e-17
+
+[5C] Constant-pump single-pulse survival & photobleaching (0 -> 200 us, fixed Gaussian condensate profile psi0(r)):
+     Initial constant P0 tuned for N=1e5 at t=0+; exponential-integrator f_T update; Phi_bS=1e-6 (Eggeling 1998/2005).
+  EG air-sat (tau_T=5us, sig=1e-17, Phi_bTn=1e-4) [P0_init=1.0171e+06 s^-1]:
+    t=  0.5 us: N= 93191.4 ( 93.2%), fT(0)= 0.04%, fB(0)= 0.000%, kTT/kc= 0.08
+    t= 10.0 us: N= 62148.1 ( 62.1%), fT(0)= 0.37%, fB(0)= 0.014%, kTT/kc= 0.69
+    t= 50.0 us: N= 58669.8 ( 58.7%), fT(0)= 0.42%, fB(0)= 0.093%, kTT/kc= 0.80
+    t=200.0 us: N= 58608.4 ( 58.6%), fT(0)= 0.42%, fB(0)= 0.394%, kTT/kc= 0.79
+  EG air-sat (tau_T=5us, sig=3e-17, Phi_bTn=1e-4) [P0_init=1.0171e+06 s^-1]:
+    t=  0.5 us: N= 83044.9 ( 83.0%), fT(0)= 0.04%, fB(0)= 0.000%, kTT/kc= 0.23
+    t= 10.0 us: N= 34816.4 ( 34.8%), fT(0)= 0.36%, fB(0)= 0.025%, kTT/kc= 2.07
+    t= 50.0 us: N= 31300.6 ( 31.3%), fT(0)= 0.42%, fB(0)= 0.151%, kTT/kc= 2.39
+    t=200.0 us: N= 31268.0 ( 31.3%), fT(0)= 0.42%, fB(0)= 0.626%, kTT/kc= 2.38
+  EG air-sat (tau_T=5us, sig=3e-17, Phi_bTn=1e-3) [P0_init=1.0171e+06 s^-1]:
+    t=  0.5 us: N= 83355.5 ( 83.4%), fT(0)= 0.04%, fB(0)= 0.002%, kTT/kc= 0.22
+    t= 10.0 us: N= 38231.3 ( 38.2%), fT(0)= 0.28%, fB(0)= 0.208%, kTT/kc= 1.57
+    t= 50.0 us: N= 35045.9 ( 35.0%), fT(0)= 0.30%, fB(0)= 1.224%, kTT/kc= 1.73
+    t=200.0 us: N= 34639.5 ( 34.6%), fT(0)= 0.29%, fB(0)= 4.932%, kTT/kc= 1.67
+  EG + 3mM COT visc-scaled (tau_T=2.94us, sig=3e-17) [P0_init=1.0171e+06 s^-1]:
+    t=  0.5 us: N= 83505.2 ( 83.5%), fT(0)= 0.04%, fB(0)= 0.000%, kTT/kc= 0.22
+    t= 10.0 us: N= 45300.1 ( 45.3%), fT(0)= 0.24%, fB(0)= 0.022%, kTT/kc= 1.36
+    t= 50.0 us: N= 44411.7 ( 44.4%), fT(0)= 0.25%, fB(0)= 0.128%, kTT/kc= 1.40
+    t=200.0 us: N= 44363.7 ( 44.4%), fT(0)= 0.25%, fB(0)= 0.526%, kTT/kc= 1.40
+  EG target flow/quench (tau_T_eff=0.43us, sig=3e-17) [P0_init=1.0171e+06 s^-1]:
+    t=  0.5 us: N= 88487.0 ( 88.5%), fT(0)= 0.03%, fB(0)= 0.000%, kTT/kc= 0.14
+    t= 10.0 us: N= 84244.3 ( 84.2%), fT(0)= 0.04%, fB(0)= 0.008%, kTT/kc= 0.21
+    t= 50.0 us: N= 84231.3 ( 84.2%), fT(0)= 0.04%, fB(0)= 0.040%, kTT/kc= 0.21
+    t=200.0 us: N= 84182.6 ( 84.2%), fT(0)= 0.04%, fB(0)= 0.160%, kTT/kc= 0.21
+  MeOH + 10mM COT (tau_T=0.095us, sig=3e-17, Phi_bTn=1e-4) [P0_init=1.0052e+06 s^-1]:
+    t=  0.5 us: N= 69358.1 ( 69.4%), fT(0)= 0.07%, fB(0)= 0.001%, kTT/kc= 0.43
+    t= 10.0 us: N= 69256.9 ( 69.3%), fT(0)= 0.07%, fB(0)= 0.012%, kTT/kc= 0.43
+    t= 50.0 us: N= 69242.3 ( 69.2%), fT(0)= 0.07%, fB(0)= 0.061%, kTT/kc= 0.43
+    t=200.0 us: N= 69187.8 ( 69.2%), fT(0)= 0.07%, fB(0)= 0.242%, kTT/kc= 0.43
+  EG partial deox (tau_T=50us, sig=3e-17, Phi_bTn=1e-4) [P0_init=1.0171e+06 s^-1]:
+    t=  0.5 us: N= 82428.8 ( 82.4%), fT(0)= 0.04%, fB(0)= 0.000%, kTT/kc= 0.24
+    t= 10.0 us: N= 19075.1 ( 19.1%), fT(0)= 0.77%, fB(0)= 0.028%, kTT/kc= 4.35
+    t= 50.0 us: N=  3707.3 (  3.7%), fT(0)= 2.85%, fB(0)= 0.152%, kTT/kc=16.20
+    t=200.0 us: N=   921.9 (  0.9%), fT(0)= 5.34%, fB(0)= 0.402%, kTT/kc=30.31
+  EG deoxygenated (tau_T=200us, sig=3e-17, Phi_bTn=1e-4) [P0_init=1.0171e+06 s^-1]:
+    t=  0.5 us: N= 82376.2 ( 82.4%), fT(0)= 0.04%, fB(0)= 0.000%, kTT/kc= 0.24
+    t= 10.0 us: N= 17787.8 ( 17.8%), fT(0)= 0.82%, fB(0)= 0.028%, kTT/kc= 4.68
+    t= 50.0 us: N=  1792.8 (  1.8%), fT(0)= 4.08%, fB(0)= 0.140%, kTT/kc=23.18
+    t=200.0 us: N=     0.0 (  0.0%), fT(0)=14.93%, fB(0)= 0.184%, kTT/kc=84.83
+
+================================================================================
+ALL PC-000399 VERIFICATION CHECKS PASSED SUCCESSFULLY in 83.03 s!
 ================================================================================

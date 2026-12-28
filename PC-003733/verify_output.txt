@@ -1,5 +1,185 @@
-complete write-up; verify.py ran cleanly: 709 > 2.20 Msun -> FALSELY STABLE (R=15.44 km, f_F=1.785 kHz, f_l2=1.879 kHz)
+================================================================================
+PC-003733 VERIFICATION SUITE: FINITE-T UNIFIED HADRON-QUARK CROSSOVER EOS
+================================================================================
+
+[1] MICROSCOPIC CALIBRATION, VACUUM STABILITY & MESON CONDENSATES
+  RMF couplings: g_s=9.00137, g_w=11.12509, g_r=11.77556, kappa=5.07526 MeV, lam=+0.003463, zeta=0.0380, Lambda_V=0.05724
+  RMF saturation: E0/A=-16.000000 MeV, P(n0)=3.39e-15 MeV/fm^3, M*/M=0.680000, K0=235.0000 MeV, S0=31.5000 MeV, L=43.9997 MeV
+  Unified QHC-T at n0 (Ye=0.5, bar): w0=0.00252, chi=0.00220, E0/A=-15.8545 MeV, P_bar=0.1028 MeV/fm^3
+  NJL vacuum: Mu_vac=335.511 MeV, Ms_vac=528.070 MeV, f_pi=93.085 MeV, (-<uu>)^(1/3)=246.86 MeV, d2Om/dD2_vac=34672.4 > 0
+  Bodmer-Witten check: min f_Q(T=0, Ye=0.00) = 993.94 MeV, min f_Q(T=0, Ye=0.05) = 989.96 MeV > 930.4 MeV (Fe-56 stable)
+  Hadronic meson condensates (Phi=g_s*sigma, V=g_w*omega_0, b=g_r*rho_0) & pion sector at Ye=0.10:
+    nB=2.0n0 T=  0.0: M*=466.3 Phi=472.7 V=398.3 b= -44.0 MeV | m_pi*=312.5 |mu_pi*|=111.4 (ratio=0.357) Ypi=+0.0000
+    nB=2.0n0 T= 50.0: M*=485.0 Phi=454.0 V=398.3 b= -44.0 MeV | m_pi*=302.7 |mu_pi*|=154.9 (ratio=0.512) Ypi=-0.0034
+    nB=2.0n0 T=100.0: M*=524.0 Phi=415.0 V=398.3 b= -44.0 MeV | m_pi*=282.4 |mu_pi*|=173.8 (ratio=0.615) Ypi=-0.0785
+    nB=4.0n0 T=  0.0: M*=296.9 Phi=642.1 V=638.6 b= -38.7 MeV | m_pi*=404.7 |mu_pi*|=203.9 (ratio=0.504) Ypi=+0.0000
+    nB=4.0n0 T= 50.0: M*=309.0 Phi=630.0 V=638.6 b= -38.7 MeV | m_pi*=398.0 |mu_pi*|=224.9 (ratio=0.565) Ypi=-0.0014
+    nB=4.0n0 T=100.0: M*=339.1 Phi=599.9 V=638.6 b= -38.7 MeV | m_pi*=381.4 |mu_pi*|=243.1 (ratio=0.638) Ypi=-0.0401
+  s-wave pi- condensation onset (cold beta-eq): bare m_pi -> 1.33 n0; with universal rho repulsion only -> 2.33 n0; with rho+sigma (alpha_pi=0.35) -> suppressed (2-4n0, Ye=0.10 slice max |mu_pi*|/m_pi* = 0.638 < 1)
+
+[2] 3D THERMODYNAMIC AUDIT (336 grid pts + 12 Maxwell pts in 26.7 s)
+  Third Law check: max |s(T=0)| = 0.00e+00
+  Global 3D pion bound (384 pts incl. T=0): max |mu_pi*|/m_pi* = 0.8287 < 1 at (nB=8.0n0, T=75.0, Ye=0.05)
+  NJL paired fast-path global-minimum audit: 40 pts checked, 0 metastable returns
+  Stability: min(c_v) = 0.03458 > 0, min(dP/dnB) = 25.05 MeV > 0, min(dmu/dYe) = 349.1 MeV > 0
+  Causality: cs2_ad in [0.03017, 0.67839] strictly in (0, 1)
+  Euler identity: max err (336 pts) = 1.01e-09, (12 Maxwell pts) = 1.37e-13
+  Maxwell (nB,T,Ye, 12 pts): max M1 = 1.54e-05, M2 = 6.19e-06, M3 = 1.64e-06
+  Maxwell (trapped nB,T,YL, 3 pts): max M1_trap = 7.36e-06, M2_trap = 1.74e-06, M3_trap = 3.00e-08
+
+[3A] 3D MICROSCOPIC EFFECTIVE THERMAL INDEX Gamma_th(nB, T, Ye=0.10)
+  nB=1.0n0 (chi0=0.00, D0=101.6, M*0=642.2): T= 20:1.832(chi=0.00,D= 99) | T= 40:1.766(chi=0.00,D= 85) | T= 60:1.663(chi=0.00,D= 18) | T= 80:1.561(chi=0.00,D=  0) | T=100:1.484(chi=0.00,D=  0)
+  nB=2.0n0 (chi0=0.04, D0=139.4, M*0=466.3): T= 20:1.835(chi=0.04,D=135) | T= 40:1.737(chi=0.04,D=124) | T= 60:1.614(chi=0.04,D= 97) | T= 80:1.475(chi=0.05,D=  0) | T=100:1.370(chi=0.06,D=  0)
+  nB=3.0n0 (chi0=0.17, D0=163.6, M*0=361.3): T= 20:1.528(chi=0.17,D=159) | T= 40:1.346(chi=0.17,D=148) | T= 60:1.192(chi=0.18,D=127) | T= 80:1.056(chi=0.20,D= 63) | T=100:0.950(chi=0.24,D=  0)
+  nB=4.0n0 (chi0=0.38, D0=178.0, M*0=296.9): T= 20:0.894(chi=0.38,D=175) | T= 40:0.847(chi=0.39,D=164) | T= 60:0.774(chi=0.41,D=145) | T= 80:0.741(chi=0.44,D= 96) | T=100:0.710(chi=0.49,D=  0)
+  nB=5.0n0 (chi0=0.60, D0=185.9, M*0=254.7): T= 20:0.788(chi=0.60,D=185) | T= 40:0.814(chi=0.61,D=176) | T= 60:0.761(chi=0.62,D=158) | T= 80:0.758(chi=0.65,D=115) | T=100:0.772(chi=0.69,D=  0)
+  nB=6.0n0 (chi0=0.75, D0=190.7, M*0=225.1): T= 20:0.911(chi=0.75,D=190) | T= 40:0.953(chi=0.76,D=184) | T= 60:0.909(chi=0.77,D=167) | T= 80:0.891(chi=0.79,D=127) | T=100:0.909(chi=0.82,D=  0)
+  nB=8.0n0 (chi0=0.90, D0=195.0, M*0=186.0): T= 20:1.161(chi=0.90,D=195) | T= 40:1.131(chi=0.90,D=192) | T= 60:1.090(chi=0.91,D=177) | T= 80:1.073(chi=0.92,D=139) | T=100:1.086(chi=0.93,D= 15)
+
+[3B] BCS DIQUARK MELTING Tc, SPECIFIC-HEAT JUMP & QUARK PAULI UNBLOCKING (Ye=0.10)
+  nB=2.0n0: Delta(0)=139.36 MeV, Tc=75.38 MeV, Tc/Delta(0)=0.5409, cvQ(Tc-)=16.550, cvQ(Tc+)=8.186, jump=+1.022
+  nB=4.0n0: Delta(0)=178.00 MeV, Tc=90.28 MeV, Tc/Delta(0)=0.5072, cvQ(Tc-)=12.593, cvQ(Tc+)=6.670, jump=+0.888
+  nB=6.0n0: Delta(0)=190.69 MeV, Tc=96.90 MeV, Tc/Delta(0)=0.5082, cvQ(Tc-)=10.611, cvQ(Tc+)=5.926, jump=+0.790
+  Thermal evolution at nB=4.0 n0, Ye=0.10:
+    T=  0.0 MeV: Mu=30.40, Ms=454.7, Delta=178.00, Ys=0.099, M*=296.9, Ypi=+0.0000, chi=0.3836
+    T= 30.0 MeV: Mu=30.55, Ms=449.9, Delta=170.33, Ys=0.148, M*=301.7, Ypi=-0.0000, chi=0.3872
+    T= 60.0 MeV: Mu=33.24, Ms=444.4, Delta=145.29, Ys=0.242, M*=313.6, Ypi=-0.0041, chi=0.4068
+    T= 80.0 MeV: Mu=39.73, Ms=440.4, Delta= 96.28, Ys=0.338, M*=325.1, Ypi=-0.0169, chi=0.4372
+    T= 90.0 MeV: Mu=46.17, Ms=438.5, Delta= 16.80, Ys=0.393, M*=331.8, Ypi=-0.0273, chi=0.4604
+    T=100.0 MeV: Mu=53.63, Ms=437.4, Delta=  0.00, Ys=0.445, M*=339.1, Ypi=-0.0401, chi=0.4883
+
+[3C] SECOND-LAW THERMAL DECONFINEMENT SHIFT n_{1/2}(T) (chi=0.50, Ye=0.10)
+  T=  0.0 MeV: n_{1/2} = 4.520 n0 (0.7232 fm^-3), w0(n_{1/2})=0.576
+  T= 30.0 MeV: n_{1/2} = 4.499 n0 (0.7199 fm^-3), w0(n_{1/2})=0.571
+  T= 50.0 MeV: n_{1/2} = 4.447 n0 (0.7116 fm^-3), w0(n_{1/2})=0.559
+  T= 70.0 MeV: n_{1/2} = 4.345 n0 (0.6952 fm^-3), w0(n_{1/2})=0.535
+  T= 85.0 MeV: n_{1/2} = 4.220 n0 (0.6751 fm^-3), w0(n_{1/2})=0.505
+  T=100.0 MeV: n_{1/2} = 4.049 n0 (0.6478 fm^-3), w0(n_{1/2})=0.462
+
+[3D] MICROPHYSICAL ABLATION AT nB=4.0 n0, Ye=0.10 (T=60 & 85 MeV)
+  --- T = 60 MeV ---
+    Full QHC-T (Lam0=450, 2SC, pions)   | Pth= -12.15 eth= 53.79 Gth=0.774 s=2.579 chi=0.407
+    Rigid percolation (Lam0=inf)        | Pth= -15.50 eth= 55.58 Gth=0.721 s=2.665 chi=0.449
+    Unpaired NJL (H=0, Delta=0)         | Pth= -37.14 eth= 60.41 Gth=0.385 s=3.039 chi=0.395
+    No thermal pions                    | Pth= -12.38 eth= 53.25 Gth=0.768 s=2.562 chi=0.407
+    Pure hadronic RMF+pions             | Pth= +19.02 eth= 33.28 Gth=1.572 s=1.757 chi=0.000
+  --- T = 85 MeV ---
+    Full QHC-T (Lam0=450, 2SC, pions)   | Pth= -36.86 eth=141.52 Gth=0.740 s=4.445 chi=0.448
+    Rigid percolation (Lam0=inf)        | Pth= -43.49 eth=139.22 Gth=0.688 s=4.451 chi=0.449
+    Unpaired NJL (H=0, Delta=0)         | Pth= -76.60 eth=132.78 Gth=0.423 s=4.591 chi=0.448
+    No thermal pions                    | Pth= -38.91 eth=138.36 Gth=0.719 s=4.373 chi=0.449
+    Pure hadronic RMF+pions             | Pth= +36.91 eth= 70.44 Gth=1.524 s=2.554 chi=0.000
+
+[3E] NEUTRINO-TRAPPED (YL=0.15, 0.30) vs NEUTRINO-FREE BETA-EQ AT T=50 MeV
+  nB=1.0n0 | beta-eq: Ye=0.161 P= 10.9 D= 69.3 Gth=1.672 | YL=0.15: Ye=0.153 Ynu=-0.003 P= 11.3 D= 69.1 Gth=1.676 | YL=0.30: Ye=0.263 Ynu=0.037 P= 12.5 D= 71.8 Gth=1.675
+  nB=2.0n0 | beta-eq: Ye=0.131 P= 36.1 D=115.7 Gth=1.627 | YL=0.15: Ye=0.147 Ynu=0.003 P= 36.8 D=116.5 Gth=1.676 | YL=0.30: Ye=0.261 Ynu=0.039 P= 39.6 D=121.3 Gth=1.699
+  nB=3.5n0 | beta-eq: Ye=0.110 P=155.7 D=149.7 Gth=1.000 | YL=0.15: Ye=0.145 Ynu=0.005 P=158.1 D=152.0 Gth=1.110 | YL=0.30: Ye=0.261 Ynu=0.039 P=166.2 D=158.0 Gth=1.303
+  nB=5.0n0 | beta-eq: Ye=0.073 P=358.3 D=167.1 Gth=0.781 | YL=0.15: Ye=0.140 Ynu=0.010 P=372.4 D=171.2 Gth=0.781 | YL=0.30: Ye=0.253 Ynu=0.047 P=395.7 D=176.2 Gth=0.805
+
+[4A] ANALYTIC VERIFICATION OF RELATIVISTIC COWLING l=2 SOLVER (NEWTONIAN LIMIT)
+  Uniform incompressible sphere (C=1e-4): omega2_num=1.999372e-06, analytic=2.000000e-06, rel_err=3.14e-04
+
+[4B] COLD PULSAR BASELINES (tables built in 71.1 s)
+  Cold beta-eq cs2 peak: 0.643 at nB = 3.83 n0 (causal < 1, > 1/3)
+  Pure RMF (T=0, beta-eq): Mmax=1.7765 Msun (MBmax=2.0511, R=10.65 km), R1.4=12.18 km, Lam1.4=334.6
+  QHC-T    (T=0, beta-eq): Mmax=2.2848 Msun (MBmax=2.7542, R=11.64 km, nc=5.74 n0), R1.4=12.80 km, Lam1.4=489.5
+  Turning-point check (beta-eq): omega0^2(nc_max) = +4.46e-07 km^-2, tau_coll(1.15 nc_max) = 0.131 ms
+    M=1.40 Msun (MB=1.5522): R=12.80 km, nc=2.59 n0, f_F=3.155 kHz, f_l2=2.206 kHz
+    M=1.80 Msun (MB=2.0645): R=12.64 km, nc=3.15 n0, f_F=2.917 kHz, f_l2=2.311 kHz
+    M=2.00 Msun (MB=2.3374): R=12.47 km, nc=3.54 n0, f_F=2.669 kHz, f_l2=2.362 kHz
+    M=2.15 Msun (MB=2.5517): R=12.25 km, nc=3.99 n0, f_F=2.301 kHz, f_l2=2.406 kHz
+  Cold trapped (T=0, YL=0.30): max|s|=0.00e+00, max_Euler=1.09e-09, G_in=1.2293, cs2_pk=0.693 at 4.09 n0
+  QHC-T (T=0, YL=0.30):    Mmax=2.2770 Msun (MBmax=2.6895, R=11.46 km, nc=5.84 n0), R1.4=13.07 km, Lam1.4=462.0, omega0^2(nc_max)=-5.53e-07 km^-2
+    M=2.00 Msun (MB=2.2893): R=12.45 km, nc=3.65 n0, f_F=2.643 kHz, f_l2=2.400 kHz
+    M=2.15 Msun (MB=2.5008): R=12.16 km, nc=4.14 n0, f_F=2.264 kHz, f_l2=2.453 kHz
+  Grid convergence (N_core=39 vs 69, cold beta-eq): dMmax=6.46e-06 Msun, dR1.4=2.13e-04 km, dLam1.4=0.017, dfF(2.0)=0.34 Hz, dfl2(2.0)=0.06 Hz
+
+[4C] POST-MERGER HOT REMNANTS vs COLD QHC + CONSTANT Gamma_th (PROTOCOLS A & B)
+  Shock-heated profile continuous peak: T_max = 75.91 MeV at nB = 2.85 n0 (grid peak on n_core: 75.87 MeV at 2.79 n0)
+  Trapped YL=0.30 (s=2.0) baseline separation diagnostic (cold YL=0.30 vs cold beta-eq):
+    nB=2.02n0: eps_th(vs cold YL=0.30)=11.07, cold_comp+nu_offset= 7.71 (41.1% of naive beta-eq diff 18.78 MeV/fm^3), true Gth=1.777
+    nB=3.05n0: eps_th(vs cold YL=0.30)=22.19, cold_comp+nu_offset=11.36 (33.9% of naive beta-eq diff 33.56 MeV/fm^3), true Gth=1.521
+    nB=4.09n0: eps_th(vs cold YL=0.30)=32.63, cold_comp+nu_offset=15.73 (32.5% of naive beta-eq diff 48.36 MeV/fm^3), true Gth=1.093
+
+  --- Isentrope s=1.0 (beta-eq) | T(2n0)=21.2, T(4n0)=26.7, T_max=27.4 MeV ---
+    MICROSCOPIC    | Mmax=2.2726 (dM_cold_beta=-0.0122, MBmax=2.7094, dMB_ref=-0.0448, R=11.72, nc=5.69n0, w0_max=+4.4e-08, tau=0.133ms)
+                   | M=2.0: R=12.65 fF=2.506 fl2=2.330 kHz | M=2.15: R=12.38 fF=2.157 fl2=2.386 kHz
+    ProtA Gth=1.50 | Mmax=2.2859 (dM=-0.0132, MB=2.7297, dMB=-0.0204, R=11.68, tau=0.132ms)
+                   | M=2.0: R=12.57 fF=2.600(-94Hz) fl2=2.344(-14Hz) | M=2.15: fF=2.258(-101Hz) fl2=2.393(-7Hz)
+    ProtA Gth=1.75 | Mmax=2.2998 (dM=-0.0271, MB=2.7513, dMB=-0.0420, R=11.75, tau=0.133ms)
+                   | M=2.0: R=12.68 fF=2.575(-69Hz) fl2=2.322(+7Hz) | M=2.15: fF=2.269(-112Hz) fl2=2.372(+14Hz)
+    ProtA Gth=2.00 | Mmax=2.3137 (dM=-0.0411, MB=2.7730, dMB=-0.0636, R=11.82, tau=0.134ms)
+                   | M=2.0: R=12.80 fF=2.549(-43Hz) fl2=2.301(+29Hz) | M=2.15: fF=2.274(-117Hz) fl2=2.351(+35Hz)
+
+  --- Isentrope s=2.0 (beta-eq) | T(2n0)=43.2, T(4n0)=49.1, T_max=50.6 MeV ---
+    MICROSCOPIC    | Mmax=2.2285 (dM_cold_beta=-0.0564, MBmax=2.5727, dMB_ref=-0.1815, R=11.93, nc=5.58n0, w0_max=-7.3e-07, tau=0.138ms)
+                   | M=2.0: R=13.14 fF=2.060 fl2=2.243 kHz | M=2.15: R=12.64 fF=1.737 fl2=2.344 kHz
+    ProtA Gth=1.50 | Mmax=2.2913 (dM=-0.0628, MB=2.6659, dMB=-0.0931, R=11.84, tau=0.134ms)
+                   | M=2.0: R=12.91 fF=2.383(-323Hz) fl2=2.284(-40Hz) | M=2.15: fF=2.125(-388Hz) fl2=2.347(-3Hz)
+    ProtA Gth=1.75 | Mmax=2.3454 (dM=-0.1170, MB=2.7479, dMB=-0.1751, R=12.12, tau=0.138ms)
+                   | M=2.0: R=13.41 fF=2.258(-198Hz) fl2=2.189(+54Hz) | M=2.15: fF=2.095(-357Hz) fl2=2.255(+90Hz)
+    ProtA Gth=2.00 | Mmax=2.4004 (dM=-0.1720, MB=2.8310, dMB=-0.2583, R=12.40, tau=0.142ms)
+                   | M=2.0: R=13.93 fF=2.133(-73Hz) fl2=2.097(+147Hz) | M=2.15: fF=2.021(-283Hz) fl2=2.163(+182Hz)
+    ProtB Gth=1.50 | Mmax=2.2901 (dM=-0.0616, MB=2.6750) | M=2.0: R=12.96 fF=2.411(-351Hz) fl2=2.287(-44Hz) | M=2.15: fF=2.142(-405Hz) fl2=2.350(-6Hz)
+    ProtB Gth=1.75 | Mmax=2.3512 (dM=-0.1228, MB=2.7463) | M=2.0: R=13.53 fF=2.264(-204Hz) fl2=2.185(+58Hz) | M=2.15: fF=2.102(-365Hz) fl2=2.252(+93Hz)
+    ProtB Gth=2.00 | Mmax=2.4424 (dM=-0.2140, MB=2.8591) | M=2.0: R=14.23 fF=2.140(-80Hz) fl2=2.063(+181Hz) | M=2.15: fF=2.030(-292Hz) fl2=2.127(+218Hz)
+
+  --- Isentrope s=3.0 (beta-eq) | T(2n0)=63.5, T(4n0)=66.2, T_max=69.4 MeV ---
+    MICROSCOPIC    | Mmax=2.1594 (dM_cold_beta=-0.1254, MBmax=2.3787, dMB_ref=-0.3755, R=12.31, nc=5.35n0, w0_max=-2.5e-07, tau=0.151ms)
+                   | M=2.0: R=13.94 fF=1.449 fl2=2.101 kHz | M=2.15: R=12.66 fF=0.936 fl2=2.348 kHz
+    ProtA Gth=1.50 | Mmax=2.3059 (dM=-0.1465, MB=2.5831, dMB=-0.2044, R=12.13, tau=0.140ms)
+                   | M=2.0: R=13.59 fF=2.026(-578Hz) fl2=2.162(-61Hz) | M=2.15: fF=1.882(-946Hz) fl2=2.249(+99Hz)
+    ProtA Gth=1.75 | Mmax=2.4259 (dM=-0.2665, MB=2.7575, dMB=-0.3789, R=12.77, tau=0.151ms)
+                   | M=2.0: R=14.87 fF=1.798(-349Hz) fl2=1.943(+158Hz) | M=2.15: fF=1.708(-772Hz) fl2=2.023(+325Hz)
+    ProtA Gth=2.00 | Mmax=2.5508 (dM=-0.3914, MB=2.9382, dMB=-0.5596, R=13.44, tau=0.165ms)
+                   | M=2.0: R=16.05 fF=1.741(-292Hz) fl2=1.770(+331Hz) | M=2.15: fF=1.621(-685Hz) fl2=1.828(+520Hz)
+
+  --- Isentrope s=2.0 (trapped YL=0.30) | T(2n0)=35.3, T(4n0)=46.2, T_max=46.2 MeV ---
+    MICROSCOPIC    | Mmax=2.2540 (dM_cold_YL30=-0.0230, dM_cold_beta=-0.0308, MBmax=2.5745, dMB_ref=-0.1150, R=11.86, nc=5.57n0, w0_max=-7.0e-07, tau=0.134ms)
+                   | M=2.0: R=13.17 fF=2.172 fl2=2.266 kHz | M=2.15: R=12.70 fF=1.885 fl2=2.356 kHz
+    ProtA Gth=1.50 | Mmax=2.2747 (dM=-0.0207, MB=2.6049, dMB=-0.0304, R=11.61, tau=0.130ms)
+                   | M=2.0: R=12.79 fF=2.401(-229Hz) fl2=2.338(-72Hz) | M=2.15: fF=2.103(-218Hz) fl2=2.409(-53Hz)
+    ProtA Gth=1.75 | Mmax=2.3173 (dM=-0.0634, MB=2.6694, dMB=-0.0949, R=11.83, tau=0.132ms)
+                   | M=2.0: R=13.20 fF=2.306(-134Hz) fl2=2.260(+6Hz) | M=2.15: fF=2.106(-221Hz) fl2=2.332(+24Hz)
+    ProtA Gth=2.00 | Mmax=2.3604 (dM=-0.1064, MB=2.7344, dMB=-0.1599, R=12.05, tau=0.136ms)
+                   | M=2.0: R=13.62 fF=2.203(-30Hz) fl2=2.183(+83Hz) | M=2.15: fF=2.067(-182Hz) fl2=2.256(+100Hz)
+
+  --- Shock-heated (T_max=75.9 MeV at 2.85 n0) | T(2n0)=66.9, T(4n0)=62.6, T_max=75.9 MeV ---
+    MICROSCOPIC    | Mmax=2.1700 (dM_cold_beta=-0.1148, MBmax=2.3882, dMB_ref=-0.3660, R=12.00, nc=5.78n0, w0_max=-3.2e-07, tau=0.139ms)
+                   | M=2.0: R=13.67 fF=1.385 fl2=2.150 kHz | M=2.15: R=12.45 fF=1.194 fl2=2.391 kHz
+    ProtA Gth=1.50 | Mmax=2.3070 (dM=-0.1369, MB=2.5703, dMB=-0.1821, R=12.12, tau=0.139ms)
+                   | M=2.0: R=13.55 fF=2.038(-653Hz) fl2=2.168(-18Hz) | M=2.15: fF=1.870(-677Hz) fl2=2.254(+137Hz)
+    ProtA Gth=1.75 | Mmax=2.4342 (dM=-0.2642, MB=2.7517, dMB=-0.3635, R=12.83, tau=0.154ms)
+                   | M=2.0: R=14.76 fF=1.953(-568Hz) fl2=1.963(+188Hz) | M=2.15: fF=1.813(-619Hz) fl2=2.030(+361Hz)
+    ProtA Gth=2.00 | Mmax=2.5709 (dM=-0.4009, MB=2.9459, dMB=-0.5577, R=13.55, tau=0.172ms)
+                   | M=2.0: R=15.76 fF=1.942(-557Hz) fl2=1.812(+339Hz) | M=2.15: fF=1.829(-635Hz) fl2=1.861(+530Hz)
+
+  === SIGNED-RANGE SUMMARY AT M = 2.00-2.15 Msun (MICROSCOPIC - HYBRID) ===
+  All 5 regimes, Prot A, Gth in {1.50, 1.75, 2.00}         | dM=[-0.4009, -0.0132] Msun | df_l2=[-72, +530] Hz | df_F=[-946, -30] Hz
+  All 4 neutrino-free regimes, Prot A, Gth in {1.50..2.00} | dM=[-0.4009, -0.0132] Msun | df_l2=[-61, +530] Hz | df_F=[-946, -43] Hz
+  Hot neutrino-free (s=2,3,shock), Prot A, Gth in {1.5..2} | dM=[-0.4009, -0.0628] Msun | df_l2=[-61, +530] Hz | df_F=[-946, -73] Hz
+  Hot neutrino-free (s=2,3,shock), Prot A, Gth=1.75 only   | dM=[-0.2665, -0.1170] Msun | df_l2=[+54, +361] Hz | df_F=[-772, -198] Hz
+  All 5 regimes, Prot A, Gth=1.75 only                     | dM=[-0.2665, -0.0271] Msun | df_l2=[+6, +361] Hz | df_F=[-772, -69] Hz
+  Trapped s=2.0 (YL=0.30, cold YL=0.30 base), Gth=1.5..2.0 | dM=[-0.1064, -0.0207] Msun | df_l2=[-72, +100] Hz | df_F=[-229, -30] Hz
+  s=2.0 (beta-eq), Prot B, Gth in {1.50, 1.75, 2.00}       | dM=[-0.2140, -0.0616] Msun | df_l2=[-44, +218] Hz | df_F=[-405, -80] Hz
+
+[4D] APPLES-TO-APPLES THERMAL ABLATION (s=2.0 vs s=0.0 FOR EACH MODEL VARIANT)
+  Full QHC-T (2SC, Lam0=450)     | Mmax: 2.2848 -> 2.2285 (dM_th=-0.0564 Msun, dMB_th=-0.1815 Msun) | M=2.0: dfF_th=-609 Hz, dfl2_th=-119 Hz
+  Rigid Percolation (Lam0=inf)   | Mmax: 2.3017 -> 2.2411 (dM_th=-0.0607 Msun, dMB_th=-0.1876 Msun) | M=2.0: dfF_th=-626 Hz, dfl2_th=-114 Hz
+  Unpaired NJL (H=0, Delta=0)    | Mmax: 2.4117 -> 2.3190 (dM_th=-0.0927 Msun, dMB_th=-0.2347 Msun) | M=2.0: dfF_th=-615 Hz, dfl2_th=-90 Hz
+
+[4E] DIRECT FIXED-MASS COLLAPSE DICHOTOMY AT M = 2.20 Msun (s=3.0 & SHOCK-HEATED)
+  Scenario: s=3.0 (beta-eq)
+    Microscopic QHC-T  | Mmax=2.1594 < 2.20 Msun -> NO HYDROSTATIC EQUILIBRIUM (PROMPT COLLAPSE)
+    Cold+Gth=1.50 (A) | Mmax=2.3059 > 2.20 Msun -> FALSELY STABLE (R=12.97 km, f_F=1.780 kHz, f_l2=2.284 kHz)
+    Cold+Gth=1.75 (A) | Mmax=2.4259 > 2.20 Msun -> FALSELY STABLE (R=14.30 km, f_F=1.670 kHz, f_l2=2.054 kHz)
+    Cold+Gth=2.00 (A) | Mmax=2.5508 > 2.20 Msun -> FALSELY STABLE (R=15.63 km, f_F=1.580 kHz, f_l2=1.850 kHz)
+  Scenario: Shock-heated (T_max=75.9 MeV at 2.85 n0)
+    Microscopic QHC-T  | Mmax=2.1700 < 2.20 Msun -> NO HYDROSTATIC EQUILIBRIUM (PROMPT COLLAPSE)
+    Cold+Gth=1.50 (A) | Mmax=2.3070 > 2.20 Msun -> FALSELY STABLE (R=12.94 km, f_F=1.773 kHz, f_l2=2.288 kHz)
+    Cold+Gth=1.75 (A) | Mmax=2.4342 > 2.20 Msun -> FALSELY STABLE (R=14.29 km, f_F=1.753 kHz, f_l2=2.056 kHz)
+    Cold+Gth=2.00 (A) | Mmax=2.5709 > 2.20 Msun -> FALSELY STABLE (R=15.44 km, f_F=1.785 kHz, f_l2=1.879 kHz)
 
 ================================================================================
-ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 156.4 s
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 165.5 s
 ================================================================================

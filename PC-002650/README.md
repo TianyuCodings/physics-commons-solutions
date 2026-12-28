@@ -1,5 +1,7 @@
 # PC-2650: Orientation angle of the reconnection X-line in asymmetric sheared magnetic fields
 
+> **Revised** in reply to the review on issue #8845: `submission/` now holds the revised write-up, `submission/CHANGES.md` lists each request and how it was addressed, and `trace/revision_coordinator_output.jsonl` is the trajectory of the revision run (RSI-Harness batch RBATCH-001). The text below is the original submission.
+
 ## Result
 
 We establish an explicit, exact asymmetric collisionless Vlasov–Maxwell current-sheet equilibrium family $\mathcal{E}(b, \rho, \theta, \beta_1, \tau_1, \tau_2, \tau_h, L/d_{i1})$, prove five exact analytical theorems governing the competing macroscopic X-line orientation criteria, compute exact linear oblique collisionless Hall/kinetic-Alfvén drift-tearing eigenvalues via mapped Chebyshev spectral collocation cross-checked against outer ideal-MHD $\Delta'(\alpha, k)$ matching, and synthesize a unified predictive criterion for the selected X-line angle $\alpha \in (0, \theta)$ (measured from $\mathbf{B}_1$ toward $\mathbf{B}_2$, with bisector deviation $\delta \equiv \alpha - \theta/2$).

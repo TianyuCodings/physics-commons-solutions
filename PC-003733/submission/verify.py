@@ -6,11 +6,12 @@ for binary neutron-star mergers, post-merger kilohertz GW oscillations, and
 remnant collapse dynamics.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access.
-Deterministic; reproduces every numerical result in SOLUTION.md and exits 0.
+Deterministic; reproduces every numerical result in SOLUTION.md and CHANGES.md,
+and exits 0 on success.
 """
 import time
 import numpy as np
-from scipy.optimize import root, brentq
+from scipy.optimize import root, brentq, minimize_scalar
 from scipy.integrate import solve_ivp
 from scipy.interpolate import CubicSpline, PchipInterpolator
 
@@ -56,7 +57,7 @@ _U20, _W20 = 0.5 * (_GL20_X + 1.0), 0.5 * _GL20_W
 # =============================================================================
 
 def fermi_zero_T(kF, M):
-    """Exact T=0 single-species (spin 2) relativistic Fermi gas in MeV units."""
+    """T=0 single-species (spin 2) relativistic Fermi gas in MeV units."""
     if kF <= 0.0:
         return 0.0, 0.0, 0.0, 0.0
     EF = np.hypot(kF, M)
@@ -75,7 +76,7 @@ def fermi_zero_T(kF, M):
 
 def calibrate_rmf(n0_fm3=0.16, E0_MeV=-16.0, mstar_ratio=0.68, K0_MeV=235.0,
                   S0_MeV=31.5, L_MeV=44.0, zeta=0.038):
-    """Analytically calibrate nonlinear RMF couplings to exact T=0 nuclear saturation."""
+    """Analytically calibrate nonlinear RMF couplings to T=0 nuclear saturation."""
     n0 = n0_fm3 * HBARC**3
     kF0 = (1.5 * np.pi**2 * n0)**(1.0 / 3.0)
     Mstar = mstar_ratio * M_N
@@ -144,7 +145,7 @@ def _fermi_entropy_safe(x):
 
 
 def fermi_gas_T(mu_eff, M, T):
-    """Exact finite-T single-species (spin 2) relativistic Fermi gas with antiparticles."""
+    """Finite-T single-species (spin 2) relativistic Fermi gas with antiparticles."""
     if T < 1e-4:
         kF = np.sqrt(max(mu_eff**2 - M**2, 0.0))
         n, ns, eps, P = fermi_zero_T(kF, M)
@@ -183,7 +184,7 @@ def fermi_gas_T(mu_eff, M, T):
 
 
 def pion_gas_T(mu_Q_eff, m_pi_eff, T):
-    """Exact finite-T Bose-Einstein gas of pi+, pi-, pi0 with in-medium effective mass."""
+    """Finite-T Bose-Einstein gas of pi+, pi-, pi0 with in-medium effective mass."""
     if T < 1e-4:
         return 0.0, 0.0, 0.0, 0.0, 0.0
     scale = max(T, 30.0)
@@ -230,7 +231,7 @@ def _solve_vector_fields(nB, n3, params):
 
 
 def solve_hadronic(nB_fm3, T, Ye, params, alpha_pi=0.35, include_pions=True, guess=None):
-    """Solve exact finite-(nB, T, Ye) RMF + thermal pion field equations."""
+    """Solve self-consistent finite-(nB, T, Ye) RMF + thermal pion field equations."""
     nB = nB_fm3 * HBARC**3
     nQ_target = nB * Ye
     a_s, kappa, lam = params["a_s"], params["kappa"], params["lam"]
@@ -467,7 +468,7 @@ def _free_tail_species(mu_eff, m_cur, T, Lam):
 
 
 def eval_njl_2sc(Mu, Md, Ms, Delta, mu_q_eff, mu_Q, mu_8, T, params):
-    """Exact 3-flavor 2SC+s thermodynamic potential and Hellmann-Feynman derivatives."""
+    """3-flavor 2SC+s mean-field thermodynamic potential and Hellmann-Feynman derivatives."""
     Lam = params["Lam"]
     mu_cur, md_cur, ms_cur = params["mu_cur"], params["md_cur"], params["ms_cur"]
     s3 = 1.0 / np.sqrt(3.0)
@@ -595,7 +596,7 @@ def solve_njl_vacuum(params):
 
 
 def solve_njl_2sc(nB_fm3, T, Ye, params, vac, guess=None, force_unpaired=False):
-    """Solve exact finite-(nB, T, Ye) color-neutral 3-flavor 2SC+s NJL equations."""
+    """Solve self-consistent finite-(nB, T, Ye) color-neutral 3-flavor 2SC+s NJL equations."""
     nB = nB_fm3 * HBARC**3
     nq_target = 3.0 * nB
     nQ_target = nB * Ye
@@ -726,7 +727,7 @@ def solve_njl_2sc(nB_fm3, T, Ye, params, vac, guess=None, force_unpaired=False):
 # =============================================================================
 
 def solve_electrons_photons(nB_fm3, T, Ye):
-    """Exact relativistic Fermi-Dirac e+- + thermal photons at (nB, T, Ye)."""
+    """Relativistic Fermi-Dirac e+- + thermal photons at (nB, T, Ye)."""
     nB = nB_fm3 * HBARC**3
     ne_target = nB * Ye
     if T < 1e-4:
@@ -757,7 +758,7 @@ def solve_electrons_photons(nB_fm3, T, Ye):
 
 
 def neutrino_gas_T(mu_nue, T, include_heavy_flavors=True):
-    """Exact massless Fermi-Dirac neutrino gas: nu_e/nubar_e (g=1) + optional nu_{mu,tau}/nubar (mu=0)."""
+    """Massless Fermi-Dirac neutrino gas: nu_e/nubar_e (g=1) + optional nu_{mu,tau}/nubar (mu=0)."""
     n_nue = (mu_nue / (6.0 * np.pi**2)) * (mu_nue**2 + np.pi**2 * T**2)
     P_nue = (1.0 / (24.0 * np.pi**2)) * (mu_nue**4 + 2.0 * np.pi**2 * T**2 * mu_nue**2 + (7.0 * np.pi**4 / 15.0) * T**4)
     s_nue = (1.0 / 6.0) * mu_nue**2 * T + (7.0 * np.pi**2 / 90.0) * T**3
@@ -1066,7 +1067,7 @@ def solve_tov_tidal(P_c_MeVfm3, logP_arr, logeps_arr, sp_le=None, sp_dle=None, c
 
 
 def solve_tov_profile(P_c_MeVfm3, logP_arr, logeps_arr, logn_arr=None):
-    """Integrate TOV background (m, P, Phi, Lam, cs2, baryon mass M_B) using fast RK45."""
+    """Integrate TOV background (m, P, Phi, Lam, cs2, baryon mass M_B) using RK45."""
     logP_min = logP_arr[0]
     P_surf = np.exp(logP_min + 0.5) * MEV_FM3_TO_KM2
     sp_le = PchipInterpolator(logP_arr, logeps_arr)
@@ -1130,7 +1131,7 @@ def solve_tov_profile(P_c_MeVfm3, logP_arr, logeps_arr, logn_arr=None):
 
 
 def _shoot_radial_vec(omega2_arr, bg):
-    """Vectorized exact Chandrasekhar / Gondek-Haensel-Zdunik GR radial oscillation shooter."""
+    """Vectorized Chandrasekhar / Gondek-Haensel-Zdunik GR radial oscillation shooter."""
     w2 = np.atleast_1d(np.asarray(omega2_arr, dtype=float))
     r, P, eps, cs2, Phi, Lam, dPhi, dP = (
         bg["r"], bg["P"], bg["eps"], bg["cs2"], bg["Phi"], bg["Lam"], bg["dPhi"], bg["dP"]
@@ -1183,7 +1184,7 @@ def solve_radial_Fmode(bg, omega2_min=-0.012, omega2_max=0.018, n_scan=55):
 
 
 def _shoot_cowling_vec(omega2_arr, bg, ell=2):
-    """Vectorized exact Relativistic Cowling approximation shooter."""
+    """Vectorized Relativistic Cowling approximation shooter."""
     w2 = np.atleast_1d(np.asarray(omega2_arr, dtype=float))
     r, cs2, Phi, Lam, dPhi = bg["r"], bg["cs2"], bg["Phi"], bg["Lam"], bg["dPhi"]
     eL = np.exp(Lam); eLm2P = np.exp(Lam - 2.0 * Phi)
@@ -1276,28 +1277,31 @@ def main():
           f"E0/A={sat_QHC['f_bar']-M_N:.4f} MeV, P_bar={sat_QHC['P_bar']:.4f} MeV/fm^3")
 
     vac = qhc.vac_Q
-    fQ_min = min(solve_njl_2sc(nb * 0.16, 0.0, 0.05, p_Q, vac)["f"] for nb in [0.5, 1.0, 1.5, 2.0, 3.0])
+    nb_bw = [0.5, 0.75, 1.0, 1.5, 2.0, 3.0]
+    fQ_min_0 = min(solve_njl_2sc(nb * 0.16, 0.0, 0.00, p_Q, vac)["f"] for nb in nb_bw)
+    fQ_min_05 = min(solve_njl_2sc(nb * 0.16, 0.0, 0.05, p_Q, vac)["f"] for nb in nb_bw)
     print(f"  NJL vacuum: Mu_vac={vac['Mu_vac']:.3f} MeV, Ms_vac={vac['Ms_vac']:.3f} MeV, f_pi={vac['f_pi']:.3f} MeV, "
           f"(-<uu>)^(1/3)={(-vac['su_vac'])**(1/3):.2f} MeV, d2Om/dD2_vac={vac['d2Om_dD2_vac']:.1f} > 0")
-    print(f"  Bodmer-Witten check: min f_Q(T=0, Ye=0.05) = {fQ_min:.2f} MeV > 930.4 MeV (Fe-56 stable)")
-    assert vac["d2Om_dD2_vac"] > 0.0 and fQ_min > 930.4
+    print(f"  Bodmer-Witten check: min f_Q(T=0, Ye=0.00) = {fQ_min_0:.2f} MeV, "
+          f"min f_Q(T=0, Ye=0.05) = {fQ_min_05:.2f} MeV > 930.4 MeV (Fe-56 stable)")
+    assert vac["d2Om_dD2_vac"] > 0.0 and fQ_min_0 > 930.4 and fQ_min_05 > 930.4
 
     # Meson condensates & s-wave pi- condensation threshold analysis
     n_pi_bare = brentq(lambda nb: abs(qhc_had.solve_beta_eq(nb, 0.0)["mu_Q"]) - M_PI, 0.16, 0.80, xtol=1e-4)
     n_pi_rho = brentq(lambda nb: abs(qhc_had.solve_beta_eq(nb, 0.0)["H"]["mu_Q_eff"]) - M_PI, 0.16, 1.20, xtol=1e-4)
-    max_pi_ratio = 0.0
+    max_pi_ratio_slice = 0.0
     print("  Hadronic meson condensates (Phi=g_s*sigma, V=g_w*omega_0, b=g_r*rho_0) & pion sector at Ye=0.10:")
     for nb_n0 in [2.0, 4.0]:
         for T in [0.0, 50.0, 100.0]:
             h = solve_hadronic(nb_n0 * 0.16, T, 0.10, p_H, alpha_pi=0.35, include_pions=True)
             ratio = abs(h["mu_Q_eff"]) / h["m_pi_eff"]
-            max_pi_ratio = max(max_pi_ratio, ratio)
+            max_pi_ratio_slice = max(max_pi_ratio_slice, ratio)
             print(f"    nB={nb_n0:.1f}n0 T={T:5.1f}: M*={h['Mstar']:5.1f} Phi={h['Phi']:5.1f} V={h['V']:5.1f} b={h['b']:+6.1f} MeV | "
                   f"m_pi*={h['m_pi_eff']:5.1f} |mu_pi*|={abs(h['mu_Q_eff']):5.1f} (ratio={ratio:.3f}) Ypi={h['Y_pi_net']:+.4f}")
     print(f"  s-wave pi- condensation onset (cold beta-eq): bare m_pi -> {n_pi_bare/0.16:.2f} n0; "
           f"with universal rho repulsion only -> {n_pi_rho/0.16:.2f} n0; "
-          f"with rho+sigma (alpha_pi=0.35) -> suppressed (max |mu_pi*|/m_pi* = {max_pi_ratio:.3f} < 1)")
-    assert max_pi_ratio < 0.85
+          f"with rho+sigma (alpha_pi=0.35) -> suppressed (2-4n0, Ye=0.10 slice max |mu_pi*|/m_pi* = {max_pi_ratio_slice:.3f} < 1)")
+    assert max_pi_ratio_slice < 0.70
 
     # -------------------------------------------------------------------------
     # SECTION 2: 3D THERMODYNAMIC CONSISTENCY, STABILITY & CAUSALITY AUDIT
@@ -1314,11 +1318,17 @@ def main():
     mu_tot_tab = np.zeros((Nn, NT, NY))
     max_eul_grid = 0.0
     max_s_T0 = 0.0
+    max_pi_ratio_3d = 0.0
+    max_pi_loc_3d = None
 
     for iY, Ye in enumerate(Ye_grid):
         for iN, nb in enumerate(nB_grid):
             st0_chk = qhc.eval(nb, 0.0, Ye)
             max_s_T0 = max(max_s_T0, abs(st0_chk["s"]))
+            r0 = abs(st0_chk["H"]["mu_Q_eff"]) / st0_chk["H"]["m_pi_eff"]
+            if r0 > max_pi_ratio_3d:
+                max_pi_ratio_3d = r0
+                max_pi_loc_3d = (nb / 0.16, 0.0, Ye)
             gH, gQ = st0_chk["H"]["sol_x"], st0_chk["Q"]["sol_x"]
             for iT, T in enumerate(T_grid):
                 st = qhc.eval(nb, T, Ye, gH, gQ)
@@ -1330,6 +1340,10 @@ def main():
                 eul_lhs = st["eps"] + st["P"]
                 eul_rhs = (T * st["s"] + st["mu_B"] + (st["mu_Q"] + st["mu_e"]) * Ye) * nb
                 max_eul_grid = max(max_eul_grid, abs(eul_lhs - eul_rhs) / eul_lhs)
+                rT = abs(st["H"]["mu_Q_eff"]) / st["H"]["m_pi_eff"]
+                if rT > max_pi_ratio_3d:
+                    max_pi_ratio_3d = rT
+                    max_pi_loc_3d = (nb / 0.16, T, Ye)
 
     dP_dn_tab = np.gradient(P_tab, nB_grid, axis=0)
     dP_dT_tab = np.gradient(P_tab, T_grid, axis=1)
@@ -1340,6 +1354,19 @@ def main():
 
     min_cv, min_dPdn, min_dmuY = float(np.min(cv_tab)), float(np.min(dP_dn_tab)), float(np.min(dmu_dY_tab))
     min_cs2, max_cs2 = float(np.min(cs2_ad_tab)), float(np.max(cs2_ad_tab))
+
+    # Verify NJL paired fast-path never selects a metastable branch across representative 3D points
+    fp_pts = [(nb_n0, T_, Ye_) for nb_n0 in (1.0, 2.0, 4.0, 6.0, 8.0)
+              for T_ in (0.0, 35.0, 70.0, 74.9) for Ye_ in (0.05, 0.30)]
+    fp_bad = 0
+    for (nb_n0, T_, Ye_) in fp_pts:
+        nb_ = nb_n0 * 0.16
+        st_seed = solve_njl_2sc(nb_, max(0.0, T_ - 5.0), Ye_, p_Q, vac)
+        st_fp = solve_njl_2sc(nb_, T_, Ye_, p_Q, vac, guess=st_seed["sol_x"])
+        st_unp_chk = solve_njl_2sc(nb_, T_, Ye_, p_Q, vac, force_unpaired=True)
+        if st_fp["f"] > st_unp_chk["f"] + 1e-6:
+            fp_bad += 1
+    assert fp_bad == 0, f"NJL fast-path picked metastable branch on {fp_bad} points"
 
     # High-precision central-difference Maxwell relations on 12 diverse 3D points
     max_eul_m = max_M1 = max_M2 = max_M3 = 0.0
@@ -1367,26 +1394,42 @@ def main():
         eul = abs((st["eps"] + st["P"]) - (T * st["s"] + st["mu_B"] + (st["mu_Q"] + st["mu_e"]) * Ye) * nb) / (st["eps"] + st["P"])
         max_eul_m = max(max_eul_m, eul); max_M1 = max(max_M1, m1); max_M2 = max(max_M2, m2); max_M3 = max(max_M3, m3)
 
-    # Exact Maxwell check in neutrino-trapped (nB, T, YL) ensemble
-    nb_t, T_t, YL_t = 3.5 * 0.16, 50.0, 0.30
-    dn_t, dT_t, dYL_t = 2e-4 * nb_t, 2e-3 * T_t, 2e-4
-    t_c = qhc.solve_trapped_eq(nb_t, T_t, YL_t)
-    t_np = qhc.solve_trapped_eq(nb_t + dn_t, T_t, YL_t); t_nm = qhc.solve_trapped_eq(nb_t - dn_t, T_t, YL_t)
-    t_Tp = qhc.solve_trapped_eq(nb_t, T_t + dT_t, YL_t); t_Tm = qhc.solve_trapped_eq(nb_t, T_t - dT_t, YL_t)
-    t_Lp = qhc.solve_trapped_eq(nb_t, T_t, YL_t + dYL_t); t_Lm = qhc.solve_trapped_eq(nb_t, T_t, YL_t - dYL_t)
-    m1_trap = abs((t_Tp["P"] - t_Tm["P"]) / (2 * dT_t) + nb_t**2 * (t_np["s"] - t_nm["s"]) / (2 * dn_t)) / max(abs((t_Tp["P"] - t_Tm["P"]) / (2 * dT_t)), 0.1)
-    m2_trap = abs((t_Lp["s"] - t_Lm["s"]) / (2 * dYL_t) + (t_Tp["mu_nue"] - t_Tm["mu_nue"]) / (2 * dT_t)) / max(abs((t_Lp["s"] - t_Lm["s"]) / (2 * dYL_t)), 0.5)
+    # All three Maxwell relations in neutrino-trapped (nB, T, YL) ensemble across 3 diverse points
+    max_m1_trap = max_m2_trap = max_m3_trap = 0.0
+    trap_pts = [(2.0, 40.0, 0.30), (3.5, 50.0, 0.30), (5.0, 60.0, 0.15)]
+    for (nb_n0_t, T_t, YL_t) in trap_pts:
+        nb_t = nb_n0_t * 0.16
+        dn_t, dT_t, dYL_t = 2e-4 * nb_t, 2e-3 * T_t, 2e-4
+        t_np = qhc.solve_trapped_eq(nb_t + dn_t, T_t, YL_t); t_nm = qhc.solve_trapped_eq(nb_t - dn_t, T_t, YL_t)
+        t_Tp = qhc.solve_trapped_eq(nb_t, T_t + dT_t, YL_t); t_Tm = qhc.solve_trapped_eq(nb_t, T_t - dT_t, YL_t)
+        t_Lp = qhc.solve_trapped_eq(nb_t, T_t, YL_t + dYL_t); t_Lm = qhc.solve_trapped_eq(nb_t, T_t, YL_t - dYL_t)
+        dP_dT_t = (t_Tp["P"] - t_Tm["P"]) / (2 * dT_t)
+        ds_dn_t = (t_np["s"] - t_nm["s"]) / (2 * dn_t)
+        m1_t = abs(dP_dT_t + nb_t**2 * ds_dn_t) / max(abs(dP_dT_t), nb_t**2 * abs(ds_dn_t), 0.1)
+        ds_dL_t = (t_Lp["s"] - t_Lm["s"]) / (2 * dYL_t)
+        dmu_dT_t = (t_Tp["mu_nue"] - t_Tm["mu_nue"]) / (2 * dT_t)
+        m2_t = abs(ds_dL_t + dmu_dT_t) / max(abs(ds_dL_t), abs(dmu_dT_t), 0.5)
+        dP_dL_t = (t_Lp["P"] - t_Lm["P"]) / (2 * dYL_t)
+        dmu_dn_t = (t_np["mu_nue"] - t_nm["mu_nue"]) / (2 * dn_t)
+        m3_t = abs(dP_dL_t - nb_t**2 * dmu_dn_t) / max(abs(dP_dL_t), nb_t**2 * abs(dmu_dn_t), 1.0)
+        max_m1_trap = max(max_m1_trap, m1_t)
+        max_m2_trap = max(max_m2_trap, m2_t)
+        max_m3_trap = max(max_m3_trap, m3_t)
 
     print(f"\n[2] 3D THERMODYNAMIC AUDIT ({Nn*NT*NY} grid pts + {len(maxwell_pts)} Maxwell pts in {time.time()-t2:.1f} s)")
     print(f"  Third Law check: max |s(T=0)| = {max_s_T0:.2e}")
+    print(f"  Global 3D pion bound (384 pts incl. T=0): max |mu_pi*|/m_pi* = {max_pi_ratio_3d:.4f} < 1 "
+          f"at (nB={max_pi_loc_3d[0]:.1f}n0, T={max_pi_loc_3d[1]:.1f}, Ye={max_pi_loc_3d[2]:.2f})")
+    print(f"  NJL paired fast-path global-minimum audit: {len(fp_pts)} pts checked, {fp_bad} metastable returns")
     print(f"  Stability: min(c_v) = {min_cv:.5f} > 0, min(dP/dnB) = {min_dPdn:.2f} MeV > 0, min(dmu/dYe) = {min_dmuY:.1f} MeV > 0")
     print(f"  Causality: cs2_ad in [{min_cs2:.5f}, {max_cs2:.5f}] strictly in (0, 1)")
     print(f"  Euler identity: max err (336 pts) = {max_eul_grid:.2e}, (12 Maxwell pts) = {max_eul_m:.2e}")
-    print(f"  Maxwell (nB,T,Ye): max M1 = {max_M1:.2e}, M2 = {max_M2:.2e}, M3 = {max_M3:.2e}")
-    print(f"  Maxwell (trapped nB=3.5n0, T=50, YL=0.30): M1_trap = {m1_trap:.2e}, M2_trap = {m2_trap:.2e}")
-    assert max_s_T0 == 0.0 and min_cv > 0 and min_dPdn > 0 and min_dmuY > 0 and 0 < min_cs2 and max_cs2 < 1.0
+    print(f"  Maxwell (nB,T,Ye, 12 pts): max M1 = {max_M1:.2e}, M2 = {max_M2:.2e}, M3 = {max_M3:.2e}")
+    print(f"  Maxwell (trapped nB,T,YL, 3 pts): max M1_trap = {max_m1_trap:.2e}, M2_trap = {max_m2_trap:.2e}, M3_trap = {max_m3_trap:.2e}")
+    assert max_s_T0 == 0.0 and max_pi_ratio_3d < 0.90
+    assert min_cv > 0 and min_dPdn > 0 and min_dmuY > 0 and 0 < min_cs2 and max_cs2 < 1.0
     assert max_eul_grid < 1e-8 and max_eul_m < 1e-12 and max(max_M1, max_M2, max_M3) < 5e-5
-    assert m1_trap < 5e-5 and m2_trap < 5e-5
+    assert max(max_m1_trap, max_m2_trap, max_m3_trap) < 5e-5
 
     # -------------------------------------------------------------------------
     # SECTION 3: MICROPHYSICS OF THERMAL EXCITATIONS & NEUTRINO TRAPPING
@@ -1403,11 +1446,15 @@ def main():
         print(f"  nB={nb_n0:3.1f}n0 (chi0={st0['chi']:.2f}, D0={st0['Q']['Delta']:5.1f}, M*0={st0['H']['Mstar']:5.1f}): " + " | ".join(vals))
 
     print("\n[3B] BCS DIQUARK MELTING Tc, SPECIFIC-HEAT JUMP & QUARK PAULI UNBLOCKING (Ye=0.10)")
-    for nb_n0, (tlo, thi) in [(2.0, (60.0, 75.0)), (4.0, (82.0, 95.0)), (6.0, (88.0, 102.0))]:
+    # Widened bracket at 2.0 n0: (60.0, 85.0) so upper bound is strictly in the unpaired phase (Delta=0)
+    for nb_n0, (tlo, thi) in [(2.0, (60.0, 85.0)), (4.0, (82.0, 95.0)), (6.0, (88.0, 102.0))]:
         nb = nb_n0 * 0.16
         D0 = qhc.eval(nb, 0.0, 0.10)["Q"]["Delta"]
+        D_lo = solve_njl_2sc(nb, tlo, 0.10, p_Q, vac)["Delta"]
+        D_hi = solve_njl_2sc(nb, thi, 0.10, p_Q, vac)["Delta"]
+        assert D_lo > 1.0 and D_hi == 0.0, f"Invalid Tc bracket [{tlo}, {thi}] at {nb_n0}n0: D_lo={D_lo}, D_hi={D_hi}"
         lo, hi = tlo, thi
-        for _ in range(22):
+        for _ in range(25):
             tm = 0.5 * (lo + hi)
             if solve_njl_2sc(nb, tm, 0.10, p_Q, vac)["Delta"] > 1e-2:
                 lo = tm
@@ -1417,6 +1464,8 @@ def main():
         dTc = 0.25
         cvQ_m = (Tc - 0.1) * (solve_njl_2sc(nb, Tc - 0.1, 0.10, p_Q, vac)["s"] - solve_njl_2sc(nb, Tc - 0.1 - dTc, 0.10, p_Q, vac)["s"]) / dTc
         cvQ_p = (Tc + 0.2) * (solve_njl_2sc(nb, Tc + 0.2 + dTc, 0.10, p_Q, vac)["s"] - solve_njl_2sc(nb, Tc + 0.2, 0.10, p_Q, vac)["s"]) / dTc
+        assert solve_njl_2sc(nb, Tc - 0.1, 0.10, p_Q, vac)["Delta"] > 0.0
+        assert solve_njl_2sc(nb, Tc + 0.2, 0.10, p_Q, vac)["Delta"] == 0.0
         print(f"  nB={nb_n0:.1f}n0: Delta(0)={D0:.2f} MeV, Tc={Tc:.2f} MeV, Tc/Delta(0)={Tc/D0:.4f}, "
               f"cvQ(Tc-)={cvQ_m:.3f}, cvQ(Tc+)={cvQ_p:.3f}, jump={(cvQ_m-cvQ_p)/cvQ_p:+.3f}")
         assert cvQ_m > cvQ_p > 0.0
@@ -1479,7 +1528,7 @@ def main():
     w2_exact = 2.0 * M_t / R_t**3
     res_newt = solve_cowling_fmode(bg_newt, ell=2, omega2_min=0.1 * w2_exact, omega2_max=3.0 * w2_exact)
     rel_newt = abs(res_newt["omega2"] - w2_exact) / w2_exact
-    print(f"  Uniform incompressible sphere (C=1e-4): omega2_num={res_newt['omega2']:.6e}, exact={w2_exact:.6e}, rel_err={rel_newt:.2e}")
+    print(f"  Uniform incompressible sphere (C=1e-4): omega2_num={res_newt['omega2']:.6e}, analytic={w2_exact:.6e}, rel_err={rel_newt:.2e}")
     assert rel_newt < 1e-3
 
     t4 = time.time()
@@ -1488,45 +1537,68 @@ def main():
     def env_taper(nb):
         return 0.5 * (1.0 + np.tanh((nb - 0.115) / 0.030))
 
-    def build_barotropic_eos(model, mode="cold", s_val=0.0, YL=None):
+    def T_shock_profile(nb):
+        x = nb / 0.16
+        return (65.0 * np.exp(-0.5 * ((x - 2.5) / 1.4)**2)
+                + 42.0 / (1.0 + np.exp(-(x - 3.5) / 0.8))) * env_taper(nb)
+
+    # Exact continuous peak of the shock-heated temperature profile
+    res_sh_pk = minimize_scalar(lambda x_: -T_shock_profile(x_ * 0.16), bounds=(1.0, 6.0), method="bounded")
+    x_shock_pk = float(res_sh_pk.x)
+    T_shock_pk = float(-res_sh_pk.fun)
+
+    def build_barotropic_eos(model, mode="cold", s_val=0.0, YL=None, n_grid=None):
+        ng = n_core if n_grid is None else n_grid
         cache = {"H": None, "Q": None, "Ye": 0.04 if YL is None else 0.75 * YL, "T": 10.0}
-        P_c = np.zeros_like(n_core); eps_c = np.zeros_like(n_core)
-        T_c = np.zeros_like(n_core); s_c = np.zeros_like(n_core)
-        Ye_c = np.zeros_like(n_core); chi_c = np.zeros_like(n_core)
-        for i, nb in enumerate(n_core):
+        P_c = np.zeros_like(ng); eps_c = np.zeros_like(ng)
+        T_c = np.zeros_like(ng); s_c = np.zeros_like(ng)
+        Ye_c = np.zeros_like(ng); chi_c = np.zeros_like(ng)
+        max_eul = 0.0
+        for i, nb in enumerate(ng):
             if mode == "cold":
-                st = model.solve_beta_eq(nb, 0.0, cache)
+                st = model.solve_beta_eq(nb, 0.0, cache) if YL is None else model.solve_trapped_eq(nb, 0.0, YL, cache=cache)
             elif mode == "isentrope":
                 s_loc = s_val * env_taper(nb)
                 if i >= 2:
-                    dT = (T_c[i - 1] - T_c[i - 2]) * (nb - n_core[i - 1]) / (n_core[i - 1] - n_core[i - 2])
+                    dT = (T_c[i - 1] - T_c[i - 2]) * (nb - ng[i - 1]) / (ng[i - 1] - ng[i - 2])
                     cache["T"] = float(np.clip(T_c[i - 1] + dT, 0.2, 130.0))
                 st = model.solve_isentrope_point(nb, s_loc, YL=YL, T_guess=cache["T"], cache=cache, tol=5e-4)
             elif mode == "shock":
-                x = nb / 0.16
-                T_loc = (65.0 * np.exp(-0.5 * ((x - 2.5) / 1.4)**2) + 42.0 / (1.0 + np.exp(-(x - 3.5) / 0.8))) * env_taper(nb)
+                T_loc = T_shock_profile(nb)
                 st = model.solve_beta_eq(nb, T_loc, cache) if YL is None else model.solve_trapped_eq(nb, T_loc, YL, cache=cache)
             P_c[i], eps_c[i], T_c[i], s_c[i], Ye_c[i], chi_c[i] = st["P"], st["eps"], st["T"], st["s"], st["Ye"], st["chi"]
-        n_all, P_all, eps_all, G_in = attach_crust(n_core, P_c, eps_c)
-        return dict(n=n_all, P=P_all, eps=eps_all, n_core=n_core, P_core=P_c, eps_core=eps_c,
-                    T_core=T_c, s_core=s_c, Ye_core=Ye_c, chi_core=chi_c, G_in=G_in)
+            if YL is not None:
+                eul_lhs = st["eps"] + st["P"]
+                eul_rhs = (st["T"] * st["s"] + st["mu_B"] + st["mu_nue"] * YL) * nb
+                max_eul = max(max_eul, abs(eul_lhs - eul_rhs) / eul_lhs)
+        n_all, P_all, eps_all, G_in = attach_crust(ng, P_c, eps_c)
+        cs2_c = np.gradient(P_c, ng) / np.gradient(eps_c, ng)
+        assert np.all(np.diff(P_c) > 0.0), f"Non-monotonic P in mode={mode}, s={s_val}, YL={YL}"
+        assert np.all((cs2_c > 0.0) & (cs2_c < 1.0)), f"Causality violated in mode={mode}, s={s_val}, YL={YL}"
+        return dict(n=n_all, P=P_all, eps=eps_all, n_core=ng, P_core=P_c, eps_core=eps_c,
+                    T_core=T_c, s_core=s_c, Ye_core=Ye_c, chi_core=chi_c, G_in=G_in,
+                    cs2_core=cs2_c, max_eul=max_eul)
 
-    def build_hybrid_A(eos_cold, eos_micro, Gamma_th):
-        eps_th = np.maximum(eos_micro["eps_core"] - eos_cold["eps_core"], 0.0)
-        P_hyb = eos_cold["P_core"] + (Gamma_th - 1.0) * eps_th
-        eps_hyb = eos_cold["eps_core"] + eps_th
-        n_all, P_all, eps_all, _ = attach_crust(eos_cold["n_core"], P_hyb, eps_hyb)
-        return dict(n=n_all, P=P_all, eps=eps_all, n_core=eos_cold["n_core"], P_core=P_hyb, eps_core=eps_hyb)
+    def build_hybrid_A(eos_cold_ref, eos_micro, Gamma_th):
+        eps_th = np.maximum(eos_micro["eps_core"] - eos_cold_ref["eps_core"], 0.0)
+        P_hyb = eos_cold_ref["P_core"] + (Gamma_th - 1.0) * eps_th
+        eps_hyb = eos_cold_ref["eps_core"] + eps_th
+        cs2_h = np.gradient(P_hyb, eos_cold_ref["n_core"]) / np.gradient(eps_hyb, eos_cold_ref["n_core"])
+        assert np.all(np.diff(P_hyb) > 0.0) and np.all((cs2_h > 0.0) & (cs2_h < 1.0))
+        n_all, P_all, eps_all, _ = attach_crust(eos_cold_ref["n_core"], P_hyb, eps_hyb)
+        return dict(n=n_all, P=P_all, eps=eps_all, n_core=eos_cold_ref["n_core"], P_core=P_hyb, eps_core=eps_hyb)
 
-    def build_hybrid_B(eos_cold, eos_micro, Gamma_th, n_cal_fm3=0.16):
-        idx_cal = np.argmin(np.abs(eos_cold["n_core"] - n_cal_fm3))
-        eps_th_cal = max(eos_micro["eps_core"][idx_cal] - eos_cold["eps_core"][idx_cal], 0.0)
-        K_th = eps_th_cal / (eos_cold["n_core"][idx_cal]**Gamma_th * env_taper(eos_cold["n_core"][idx_cal]))
-        eps_th = K_th * (eos_cold["n_core"]**Gamma_th) * env_taper(eos_cold["n_core"])
-        P_hyb = eos_cold["P_core"] + (Gamma_th - 1.0) * eps_th
-        eps_hyb = eos_cold["eps_core"] + eps_th
-        n_all, P_all, eps_all, _ = attach_crust(eos_cold["n_core"], P_hyb, eps_hyb)
-        return dict(n=n_all, P=P_all, eps=eps_all, n_core=eos_cold["n_core"], P_core=P_hyb, eps_core=eps_hyb)
+    def build_hybrid_B(eos_cold_ref, eos_micro, Gamma_th, n_cal_fm3=0.16):
+        idx_cal = np.argmin(np.abs(eos_cold_ref["n_core"] - n_cal_fm3))
+        eps_th_cal = max(eos_micro["eps_core"][idx_cal] - eos_cold_ref["eps_core"][idx_cal], 0.0)
+        K_th = eps_th_cal / (eos_cold_ref["n_core"][idx_cal]**Gamma_th * env_taper(eos_cold_ref["n_core"][idx_cal]))
+        eps_th = K_th * (eos_cold_ref["n_core"]**Gamma_th) * env_taper(eos_cold_ref["n_core"])
+        P_hyb = eos_cold_ref["P_core"] + (Gamma_th - 1.0) * eps_th
+        eps_hyb = eos_cold_ref["eps_core"] + eps_th
+        cs2_h = np.gradient(P_hyb, eos_cold_ref["n_core"]) / np.gradient(eps_hyb, eos_cold_ref["n_core"])
+        assert np.all(np.diff(P_hyb) > 0.0) and np.all((cs2_h > 0.0) & (cs2_h < 1.0))
+        n_all, P_all, eps_all, _ = attach_crust(eos_cold_ref["n_core"], P_hyb, eps_hyb)
+        return dict(n=n_all, P=P_all, eps=eps_all, n_core=eos_cold_ref["n_core"], P_core=P_hyb, eps_core=eps_hyb)
 
     def analyze_sequence(eos, target_masses=(1.4, 1.8, 2.0, 2.15), compute_modes=True, compute_tidal_at=(1.4,)):
         logP, logeps, logn = np.log(eos["P"]), np.log(eos["eps"]), np.log(eos["n"])
@@ -1571,6 +1643,7 @@ def main():
                     mode_at_max=mode_at_max, mode_unstable=mode_unstable, stars=stars)
 
     eos_cold = build_barotropic_eos(qhc, "cold")
+    eos_cold_nu = build_barotropic_eos(qhc, "cold", YL=0.30)
     eos_had_cold = build_barotropic_eos(qhc_had, "cold")
     eos_s1 = build_barotropic_eos(qhc, "isentrope", s_val=1.0)
     eos_s2 = build_barotropic_eos(qhc, "isentrope", s_val=2.0)
@@ -1582,67 +1655,153 @@ def main():
     eos_rig_cold = build_barotropic_eos(qhc_rigid, "cold")
     eos_rig_s2 = build_barotropic_eos(qhc_rigid, "isentrope", s_val=2.0)
 
-    cs2_cold = np.gradient(eos_cold["P_core"], eos_cold["n_core"]) / np.gradient(eos_cold["eps_core"], eos_cold["n_core"])
+    cs2_cold = eos_cold["cs2_core"]
     ipk = int(np.argmax(cs2_cold))
+    cs2_cold_nu = eos_cold_nu["cs2_core"]
+    ipk_nu = int(np.argmax(cs2_cold_nu))
     res_cold = analyze_sequence(eos_cold, target_masses=(1.4, 1.8, 2.0, 2.15))
+    res_cold_nu = analyze_sequence(eos_cold_nu, target_masses=(1.4, 1.8, 2.0, 2.15))
     res_had = analyze_sequence(eos_had_cold, target_masses=(1.4,), compute_modes=False)
 
-    print(f"\n[4B] COLD PULSAR BASELINE (tables built in {time.time()-t4:.1f} s)")
-    print(f"  Cold cs2 peak: {cs2_cold[ipk]:.3f} at nB = {eos_cold['n_core'][ipk]/0.16:.2f} n0 (causal < 1, > 1/3)")
-    print(f"  Pure RMF (T=0): Mmax={res_had['Mmax']:.4f} Msun (MBmax={res_had['MBmax']:.4f}, R={res_had['Rmax']:.2f} km), "
+    # Direct grid convergence verification on cold QHC-T (N_core=39 vs 69)
+    n_core_69 = np.concatenate([np.linspace(0.08, 0.24, 15, endpoint=False), np.linspace(0.24, 1.44, 54)])
+    eos_cold_69 = build_barotropic_eos(qhc, "cold", n_grid=n_core_69)
+    res_cold_69 = analyze_sequence(eos_cold_69, target_masses=(1.4, 2.0), compute_tidal_at=(1.4,))
+    dM_conv = abs(res_cold["Mmax"] - res_cold_69["Mmax"])
+    dR14_conv = abs(res_cold["stars"][1.4]["R"] - res_cold_69["stars"][1.4]["R"])
+    dLam14_conv = abs(res_cold["stars"][1.4]["Lambda"] - res_cold_69["stars"][1.4]["Lambda"])
+    dfF_conv = 1e3 * abs(res_cold["stars"][2.0]["f_F_kHz"] - res_cold_69["stars"][2.0]["f_F_kHz"])
+    dfl2_conv = 1e3 * abs(res_cold["stars"][2.0]["f_l2_kHz"] - res_cold_69["stars"][2.0]["f_l2_kHz"])
+
+    print(f"\n[4B] COLD PULSAR BASELINES (tables built in {time.time()-t4:.1f} s)")
+    print(f"  Cold beta-eq cs2 peak: {cs2_cold[ipk]:.3f} at nB = {eos_cold['n_core'][ipk]/0.16:.2f} n0 (causal < 1, > 1/3)")
+    print(f"  Pure RMF (T=0, beta-eq): Mmax={res_had['Mmax']:.4f} Msun (MBmax={res_had['MBmax']:.4f}, R={res_had['Rmax']:.2f} km), "
           f"R1.4={res_had['stars'][1.4]['R']:.2f} km, Lam1.4={res_had['stars'][1.4]['Lambda']:.1f}")
-    print(f"  QHC-T    (T=0): Mmax={res_cold['Mmax']:.4f} Msun (MBmax={res_cold['MBmax']:.4f}, R={res_cold['Rmax']:.2f} km, nc={res_cold['nc_max_n0']:.2f} n0), "
+    print(f"  QHC-T    (T=0, beta-eq): Mmax={res_cold['Mmax']:.4f} Msun (MBmax={res_cold['MBmax']:.4f}, R={res_cold['Rmax']:.2f} km, nc={res_cold['nc_max_n0']:.2f} n0), "
           f"R1.4={res_cold['stars'][1.4]['R']:.2f} km, Lam1.4={res_cold['stars'][1.4]['Lambda']:.1f}")
-    print(f"  Exact Chandrasekhar turning-point check: omega0^2(nc_max) = {res_cold['mode_at_max']['omega2']:+.2e} km^-2, "
+    print(f"  Turning-point check (beta-eq): omega0^2(nc_max) = {res_cold['mode_at_max']['omega2']:+.2e} km^-2, "
           f"tau_coll(1.15 nc_max) = {res_cold['mode_unstable']['tau_coll_ms']:.3f} ms")
     for Mt, st in res_cold["stars"].items():
         print(f"    M={Mt:.2f} Msun (MB={st['M_B']:.4f}): R={st['R']:.2f} km, nc={st['nc_n0']:.2f} n0, "
               f"f_F={st['f_F_kHz']:.3f} kHz, f_l2={st['f_l2_kHz']:.3f} kHz")
+
+    print(f"  Cold trapped (T=0, YL=0.30): max|s|={np.max(np.abs(eos_cold_nu['s_core'])):.2e}, "
+          f"max_Euler={eos_cold_nu['max_eul']:.2e}, G_in={eos_cold_nu['G_in']:.4f}, "
+          f"cs2_pk={cs2_cold_nu[ipk_nu]:.3f} at {eos_cold_nu['n_core'][ipk_nu]/0.16:.2f} n0")
+    print(f"  QHC-T (T=0, YL=0.30):    Mmax={res_cold_nu['Mmax']:.4f} Msun (MBmax={res_cold_nu['MBmax']:.4f}, R={res_cold_nu['Rmax']:.2f} km, nc={res_cold_nu['nc_max_n0']:.2f} n0), "
+          f"R1.4={res_cold_nu['stars'][1.4]['R']:.2f} km, Lam1.4={res_cold_nu['stars'][1.4]['Lambda']:.1f}, "
+          f"omega0^2(nc_max)={res_cold_nu['mode_at_max']['omega2']:+.2e} km^-2")
+    for Mt in (2.0, 2.15):
+        st = res_cold_nu["stars"][Mt]
+        print(f"    M={Mt:.2f} Msun (MB={st['M_B']:.4f}): R={st['R']:.2f} km, nc={st['nc_n0']:.2f} n0, "
+              f"f_F={st['f_F_kHz']:.3f} kHz, f_l2={st['f_l2_kHz']:.3f} kHz")
+    print(f"  Grid convergence (N_core=39 vs 69, cold beta-eq): dMmax={dM_conv:.2e} Msun, dR1.4={dR14_conv:.2e} km, "
+          f"dLam1.4={dLam14_conv:.3f}, dfF(2.0)={dfF_conv:.2f} Hz, dfl2(2.0)={dfl2_conv:.2f} Hz")
+
     assert res_cold["Mmax"] >= 2.05 and 11.5 <= res_cold["stars"][1.4]["R"] <= 13.0 and 250.0 <= res_cold["stars"][1.4]["Lambda"] <= 650.0
     assert abs(res_cold["mode_at_max"]["omega2"]) < 1e-5 and cs2_cold[ipk] > 1.0 / 3.0 and cs2_cold[ipk] < 1.0
+    assert np.max(np.abs(eos_cold_nu["s_core"])) == 0.0 and eos_cold_nu["max_eul"] < 1e-8
+    assert abs(res_cold_nu["mode_at_max"]["omega2"]) < 1e-5
+    assert dM_conv < 2e-5 and dR14_conv < 5e-4 and dfF_conv < 1.0 and dfl2_conv < 0.5
 
+    # Trapped baseline diagnostic: cold composition + degenerate neutrino energy vs true thermal energy
     print("\n[4C] POST-MERGER HOT REMNANTS vs COLD QHC + CONSTANT Gamma_th (PROTOCOLS A & B)")
+    print(f"  Shock-heated profile continuous peak: T_max = {T_shock_pk:.2f} MeV at nB = {x_shock_pk:.2f} n0 "
+          f"(grid peak on n_core: {np.max(eos_shock['T_core']):.2f} MeV at {n_core[int(np.argmax(eos_shock['T_core']))]/0.16:.2f} n0)")
+    print("  Trapped YL=0.30 (s=2.0) baseline separation diagnostic (cold YL=0.30 vs cold beta-eq):")
+    for nb_t in (2.0, 3.0, 4.0):
+        idx = int(np.argmin(np.abs(n_core - nb_t * 0.16)))
+        de_old = eos_s2_nu["eps_core"][idx] - eos_cold["eps_core"][idx]
+        de_true = eos_s2_nu["eps_core"][idx] - eos_cold_nu["eps_core"][idx]
+        de_comp = eos_cold_nu["eps_core"][idx] - eos_cold["eps_core"][idx]
+        Gth_tr = 1.0 + (eos_s2_nu["P_core"][idx] - eos_cold_nu["P_core"][idx]) / de_true
+        print(f"    nB={n_core[idx]/0.16:.2f}n0: eps_th(vs cold YL=0.30)={de_true:5.2f}, cold_comp+nu_offset={de_comp:5.2f} "
+              f"({100.0*de_comp/de_old:.1f}% of naive beta-eq diff {de_old:5.2f} MeV/fm^3), true Gth={Gth_tr:.3f}")
+
+    shock_label = f"Shock-heated (T_max={T_shock_pk:.1f} MeV at {x_shock_pk:.2f} n0)"
+    scenarios = [
+        ("Isentrope s=1.0 (beta-eq)", eos_s1, eos_cold, res_cold, "beta"),
+        ("Isentrope s=2.0 (beta-eq)", eos_s2, eos_cold, res_cold, "beta"),
+        ("Isentrope s=3.0 (beta-eq)", eos_s3, eos_cold, res_cold, "beta"),
+        ("Isentrope s=2.0 (trapped YL=0.30)", eos_s2_nu, eos_cold_nu, res_cold_nu, "trapped"),
+        (shock_label, eos_shock, eos_cold, res_cold, "beta"),
+    ]
+
     summary_rows = {}
-    for name, eos_m in [("Isentrope s=1.0 (beta-eq)", eos_s1),
-                        ("Isentrope s=2.0 (beta-eq)", eos_s2),
-                        ("Isentrope s=3.0 (beta-eq)", eos_s3),
-                        ("Isentrope s=2.0 (trapped YL=0.30)", eos_s2_nu),
-                        ("Shock-heated T_peak~65 MeV", eos_shock)]:
-        i2 = np.argmin(np.abs(eos_m["n_core"] - 0.32))
-        i4 = np.argmin(np.abs(eos_m["n_core"] - 0.64))
+    protA_records = []
+    protB_records = []
+
+    for name, eos_m, eos_ref, res_ref, ens in scenarios:
+        i2 = int(np.argmin(np.abs(eos_m["n_core"] - 0.32)))
+        i4 = int(np.argmin(np.abs(eos_m["n_core"] - 0.64)))
+        ref_tag = "dM_cold_beta" if ens == "beta" else "dM_cold_YL30"
         print(f"\n  --- {name} | T(2n0)={eos_m['T_core'][i2]:.1f}, T(4n0)={eos_m['T_core'][i4]:.1f}, T_max={np.max(eos_m['T_core']):.1f} MeV ---")
         rm = analyze_sequence(eos_m, target_masses=(1.8, 2.0, 2.15), compute_tidal_at=())
         assert abs(rm["mode_at_max"]["omega2"]) < 1e-5, f"Turning point failed for {name}"
         s20, s215 = rm["stars"][2.0], rm["stars"][2.15]
-        print(f"    MICROSCOPIC    | Mmax={rm['Mmax']:.4f} (dM_cold={rm['Mmax']-res_cold['Mmax']:+.4f}, MBmax={rm['MBmax']:.4f}, dMB_cold={rm['MBmax']-res_cold['MBmax']:+.4f}, "
+        extra_beta = (f", dM_cold_beta={rm['Mmax']-res_cold['Mmax']:+.4f}" if ens == "trapped" else "")
+        print(f"    MICROSCOPIC    | Mmax={rm['Mmax']:.4f} ({ref_tag}={rm['Mmax']-res_ref['Mmax']:+.4f}{extra_beta}, "
+              f"MBmax={rm['MBmax']:.4f}, dMB_ref={rm['MBmax']-res_ref['MBmax']:+.4f}, "
               f"R={rm['Rmax']:.2f}, nc={rm['nc_max_n0']:.2f}n0, w0_max={rm['mode_at_max']['omega2']:+.1e}, tau={rm['mode_unstable']['tau_coll_ms']:.3f}ms)")
         print(f"                   | M=2.0: R={s20['R']:.2f} fF={s20['f_F_kHz']:.3f} fl2={s20['f_l2_kHz']:.3f} kHz | "
               f"M=2.15: R={s215['R']:.2f} fF={s215['f_F_kHz']:.3f} fl2={s215['f_l2_kHz']:.3f} kHz")
         summary_rows[name] = rm
         for Gth in [1.50, 1.75, 2.00]:
-            ehA = build_hybrid_A(eos_cold, eos_m, Gth)
+            ehA = build_hybrid_A(eos_ref, eos_m, Gth)
             rA = analyze_sequence(ehA, target_masses=(1.8, 2.0, 2.15), compute_tidal_at=())
+            assert abs(rA["mode_at_max"]["omega2"]) < 1e-5
             a20, a215 = rA["stars"][2.0], rA["stars"][2.15]
+            dM = rm["Mmax"] - rA["Mmax"]
+            dMB = rm["MBmax"] - rA["MBmax"]
             df20 = 1e3 * (s20["f_l2_kHz"] - a20["f_l2_kHz"]); dfF20 = 1e3 * (s20["f_F_kHz"] - a20["f_F_kHz"])
             df215 = 1e3 * (s215["f_l2_kHz"] - a215["f_l2_kHz"]); dfF215 = 1e3 * (s215["f_F_kHz"] - a215["f_F_kHz"])
-            print(f"    ProtA Gth={Gth:.2f} | Mmax={rA['Mmax']:.4f} (dM={rm['Mmax']-rA['Mmax']:+.4f}, MB={rA['MBmax']:.4f}, dMB={rm['MBmax']-rA['MBmax']:+.4f}, "
+            protA_records.append(dict(name=name, ens=ens, Gth=Gth, dM=dM, dMB=dMB,
+                                      df20=df20, dfF20=dfF20, df215=df215, dfF215=dfF215))
+            print(f"    ProtA Gth={Gth:.2f} | Mmax={rA['Mmax']:.4f} (dM={dM:+.4f}, MB={rA['MBmax']:.4f}, dMB={dMB:+.4f}, "
                   f"R={rA['Rmax']:.2f}, tau={rA['mode_unstable']['tau_coll_ms']:.3f}ms)")
             print(f"                   | M=2.0: R={a20['R']:.2f} fF={a20['f_F_kHz']:.3f}({dfF20:+.0f}Hz) fl2={a20['f_l2_kHz']:.3f}({df20:+.0f}Hz) | "
                   f"M=2.15: fF={a215['f_F_kHz']:.3f}({dfF215:+.0f}Hz) fl2={a215['f_l2_kHz']:.3f}({df215:+.0f}Hz)")
         if "s=2.0 (beta-eq)" in name:
             for Gth in [1.50, 1.75, 2.00]:
-                ehB = build_hybrid_B(eos_cold, eos_m, Gth)
+                ehB = build_hybrid_B(eos_ref, eos_m, Gth)
                 rB = analyze_sequence(ehB, target_masses=(1.8, 2.0, 2.15), compute_tidal_at=())
                 b20, b215 = rB["stars"][2.0], rB["stars"][2.15]
-                print(f"    ProtB Gth={Gth:.2f} | Mmax={rB['Mmax']:.4f} (dM={rm['Mmax']-rB['Mmax']:+.4f}, MB={rB['MBmax']:.4f}) | "
-                      f"M=2.0: fF={b20['f_F_kHz']:.3f}({1e3*(s20['f_F_kHz']-b20['f_F_kHz']):+.0f}Hz) "
-                      f"fl2={b20['f_l2_kHz']:.3f}({1e3*(s20['f_l2_kHz']-b20['f_l2_kHz']):+.0f}Hz) | "
-                      f"M=2.15: fl2={b215['f_l2_kHz']:.3f}({1e3*(s215['f_l2_kHz']-b215['f_l2_kHz']):+.0f}Hz)")
+                dM_B = rm["Mmax"] - rB["Mmax"]
+                dfF20_B = 1e3 * (s20["f_F_kHz"] - b20["f_F_kHz"]); df20_B = 1e3 * (s20["f_l2_kHz"] - b20["f_l2_kHz"])
+                dfF215_B = 1e3 * (s215["f_F_kHz"] - b215["f_F_kHz"]); df215_B = 1e3 * (s215["f_l2_kHz"] - b215["f_l2_kHz"])
+                protB_records.append(dict(Gth=Gth, dM=dM_B, df20=df20_B, dfF20=dfF20_B, df215=df215_B, dfF215=dfF215_B))
+                print(f"    ProtB Gth={Gth:.2f} | Mmax={rB['Mmax']:.4f} (dM={dM_B:+.4f}, MB={rB['MBmax']:.4f}) | "
+                      f"M=2.0: R={b20['R']:.2f} fF={b20['f_F_kHz']:.3f}({dfF20_B:+.0f}Hz) fl2={b20['f_l2_kHz']:.3f}({df20_B:+.0f}Hz) | "
+                      f"M=2.15: fF={b215['f_F_kHz']:.3f}({dfF215_B:+.0f}Hz) fl2={b215['f_l2_kHz']:.3f}({df215_B:+.0f}Hz)")
 
-    # Verify thermal destabilization holds across s=1, 2, 3 and shock-heated
-    assert summary_rows["Isentrope s=2.0 (beta-eq)"]["Mmax"] < res_cold["Mmax"]
+    # Programmatic signed-range summaries across all subsets (addressing Request #1 rigorously)
+    def summarize_subset(label, recs):
+        dMs = [r["dM"] for r in recs]
+        dfl2s = [r["df20"] for r in recs] + [r["df215"] for r in recs]
+        dfFs = [r["dfF20"] for r in recs] + [r["dfF215"] for r in recs]
+        print(f"  {label:56s} | dM=[{min(dMs):+.4f}, {max(dMs):+.4f}] Msun | "
+              f"df_l2=[{min(dfl2s):+.0f}, {max(dfl2s):+.0f}] Hz | df_F=[{min(dfFs):+.0f}, {max(dfFs):+.0f}] Hz")
+        return dMs, dfl2s, dfFs
+
+    print("\n  === SIGNED-RANGE SUMMARY AT M = 2.00-2.15 Msun (MICROSCOPIC - HYBRID) ===")
+    dM_all, dfl2_all, dfF_all = summarize_subset("All 5 regimes, Prot A, Gth in {1.50, 1.75, 2.00}", protA_records)
+    summarize_subset("All 4 neutrino-free regimes, Prot A, Gth in {1.50..2.00}", [r for r in protA_records if r["ens"] == "beta"])
+    summarize_subset("Hot neutrino-free (s=2,3,shock), Prot A, Gth in {1.5..2}", [r for r in protA_records if r["ens"] == "beta" and "s=1.0" not in r["name"]])
+    summarize_subset("Hot neutrino-free (s=2,3,shock), Prot A, Gth=1.75 only", [r for r in protA_records if r["ens"] == "beta" and "s=1.0" not in r["name"] and abs(r["Gth"] - 1.75) < 1e-6])
+    summarize_subset("All 5 regimes, Prot A, Gth=1.75 only", [r for r in protA_records if abs(r["Gth"] - 1.75) < 1e-6])
+    summarize_subset("Trapped s=2.0 (YL=0.30, cold YL=0.30 base), Gth=1.5..2.0", [r for r in protA_records if r["ens"] == "trapped"])
+    summarize_subset("s=2.0 (beta-eq), Prot B, Gth in {1.50, 1.75, 2.00}", protB_records)
+
+    # Assertions on universal signs and thermal destabilization
+    assert summary_rows["Isentrope s=1.0 (beta-eq)"]["Mmax"] < res_cold["Mmax"]
+    assert summary_rows["Isentrope s=2.0 (beta-eq)"]["Mmax"] < summary_rows["Isentrope s=1.0 (beta-eq)"]["Mmax"]
     assert summary_rows["Isentrope s=3.0 (beta-eq)"]["Mmax"] < summary_rows["Isentrope s=2.0 (beta-eq)"]["Mmax"]
+    assert summary_rows["Isentrope s=2.0 (trapped YL=0.30)"]["Mmax"] < res_cold_nu["Mmax"]
     assert summary_rows["Isentrope s=2.0 (trapped YL=0.30)"]["Mmax"] > summary_rows["Isentrope s=2.0 (beta-eq)"]["Mmax"]
+    assert all(x < 0.0 for x in dM_all), "Microscopic Mmax must lie below every constant-Gth hybrid baseline"
+    assert all(x < 0.0 for x in dfF_all), "Microscopic radial F-mode must lie below every constant-Gth hybrid baseline"
+    assert all(r["df20"] > 0.0 and r["df215"] > 0.0 for r in protA_records if r["Gth"] >= 1.74), "f_l2 must be higher for Gth>=1.75"
+    assert any(r["df20"] < 0.0 for r in protA_records if abs(r["Gth"] - 1.50) < 1e-6), "f_l2 changes sign at Gth=1.50"
 
     print("\n[4D] APPLES-TO-APPLES THERMAL ABLATION (s=2.0 vs s=0.0 FOR EACH MODEL VARIANT)")
     for lbl, e0, e2 in [("Full QHC-T (2SC, Lam0=450)", eos_cold, eos_s2),
@@ -1655,7 +1814,7 @@ def main():
               f"dfl2_th={1e3*(r2['stars'][2.0]['f_l2_kHz']-r0['stars'][2.0]['f_l2_kHz']):+.0f} Hz")
 
     print("\n[4E] DIRECT FIXED-MASS COLLAPSE DICHOTOMY AT M = 2.20 Msun (s=3.0 & SHOCK-HEATED)")
-    for scen, eos_m in [("s=3.0 (beta-eq)", eos_s3), ("Shock-heated T_peak~65 MeV", eos_shock)]:
+    for scen, eos_m in [("s=3.0 (beta-eq)", eos_s3), (shock_label, eos_shock)]:
         print(f"  Scenario: {scen}")
         rm = analyze_sequence(eos_m, target_masses=(2.20,), compute_tidal_at=())
         assert 2.20 not in rm["stars"], "Microscopic QHC-T must exceed Mmax at 2.20 Msun"

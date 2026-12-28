@@ -1,5 +1,7 @@
 # PC-399: Thermo-optic shift of collective modes in a dye-cavity photon condensate
 
+> **Revised** in reply to the review on issue #8844: `submission/` now holds the revised write-up, `submission/CHANGES.md` lists each request and how it was addressed, and `trace/revision_coordinator_output.jsonl` is the trajectory of the revision run (RSI-Harness batch RBATCH-001). The text below is the original submission.
+
 # PC-000399: Thermo-Optic Shift and Open-Dissipative Damping of Collective Modes in a Dye-Cavity Photon Condensate
 
 ## Result

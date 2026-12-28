@@ -1,5 +1,123 @@
-complete write-up; verify.py ran cleanly: 0= 55.8d (g0=1.646e-02, k=0.95) | tearD=STAB  (gD=0.000e+00, subcritical) | aP= 95.9d
+================================================================================================
+PC-002650 STANDALONE VERIFICATION SUITE (REVISED)
+================================================================================================
 
-====================================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 50.56 s.
-====================================================================================
+[BLOCK 1] 4-Population Vlasov-Maxwell Equilibrium, Existence Guard & 3D Velocity Moments
+  Magnetopause (tau1=2, tau2=4) : L= 10.0 > Lmin= 2.59 | Ph=(0.25444,0.03856) By0=0.46896 | shoot=(2.2e-16,1.3e-12) | qn=7.3e-16 J=(5.3e-15,3.2e-15) P=2.7e-13 Vl=3.4e-11
+  High-shear MP (th=150)        : L= 50.0 > Lmin=22.89 | Ph=(0.46711,0.07444) By0=0.17165 | shoot=(1.2e-15,6.6e-12) | qn=8.6e-16 J=(2.3e-14,1.8e-14) P=4.7e-14 Vl=5.7e-11
+  Extreme asymm (b=0.2, th=170) : L=125.0 > Lmin=63.74 | Ph=(0.49810,0.01953) By0=0.04196 | shoot=(1.7e-16,2.1e-11) | qn=8.5e-16 J=(1.4e-13,1.9e-14) P=8.3e-14 Vl=5.1e-11
+  Existence guard verified: b=0.4,rho=10,th=90 at L=2.0 d_i raises ValueError (A_w/di1=0.4455 <= 0.5000, L_min=2.24 d_i).
+  High-shear cw sensitivity (b=0.4,rho=10,th=150): default cw=0.1206 => L_min=22.89 d_i; cw=0.50 => L_min=5.52 d_i (still > 2 d_i).
+
+[BLOCK 2] Macroscopic Quartics, Uniqueness, Bisector Conditions, Bounds & Expansions
+  Unimodality & Descartes uniqueness verified across 378 (b,rho,theta) configs (0 violations).
+  Max observed |delta_rate| = 14.858846 deg (< 15 deg), |delta_star| = 14.952275 deg (< 15 deg).
+  Max bound violations (rate, out, star) = (-1.09e-04, 2.22e-16, -7.33e-05).
+  Exact bisector conditions (rho=b^2 for rate/star; rho=1 for out): max |delta| = 0.00e+00 rad.
+  3rd-order (ln b, ln rho) O(eps^5) coeffs at th=90, eps=1e-01: rate=-0.01959, out=-0.02042, star=+0.33279
+  3rd-order (ln b, ln rho) O(eps^5) coeffs at th=90, eps=1e-02: rate=-0.01965, out=-0.02037, star=+0.33798
+
+[BLOCK 3] Universal Lambda*(theta/2) = 1/sqrt(3) Theorem & Oblique Diamagnetic Survival Windows
+  Universal Lambda*(theta/2) = 1/sqrt(3) bisector crossing verified: max |a_eff - th/2| = 1.15e-08 rad.
+  Subsolar MP (150d)    : bis=75.0 | rate=70.22 out=71.37 eff(.8)=77.69 eff(1.0)=79.86 star=79.94 | win(1.0)=[75.00,84.89] | kc*/kcb=1.0078 kc*/kcr=1.0308
+  Mod-shear MP (90d)    : bis=45.0 | rate=36.33 out=36.23 eff(.8)=49.90 eff(1.0)=54.54 star=56.21 | win(1.0)=[45.00,66.85] | kc*/kcb=1.0684 kc*/kcr=1.2344
+  Low-shear Flank (45d) : bis=22.5 | rate=16.93 out=15.06 eff(.8)=25.66 eff(1.0)=28.71 star=30.96 | win(1.0)=[22.50,37.89] | kc*/kcb=1.1318 kc*/kcr=1.4015
+  Strong asymm (90d)    : bis=45.0 | rate=34.52 out=38.55 eff(.8)=50.33 eff(1.0)=55.28 star=57.66 | win(1.0)=[45.00,69.48] | kc*/kcb=1.0911 kc*/kcr=1.3452
+
+[BLOCK 4] Near-Bisector (|alpha - theta/2| <= 5 deg) Phase Envelopes
+  Universal all-(b,rho) <=5 deg shear window for rate & star: theta <= 20.32 deg or theta >= 159.68 deg.
+  theta | max|d_r| | b_c(r=1) r b_c(r=1) * | r_c(b=1) r r_c(b=1) o r_c(b=1) * | b_c(r=1/b2) r b_c(r=1/b2) o
+     20 |    4.92d |        ALL        ALL |        ALL      9.385        ALL |           ALL           ALL
+     30 |    7.24d |     0.0915     0.3550 |        ALL      4.264        ALL |        0.2059           ALL
+     45 |   10.35d |     0.2222     0.5240 |        ALL      2.729      5.039 |        0.4319        0.5695
+     60 |   12.83d |     0.3150     0.5802 |     57.119      2.260      3.480 |        0.5400        0.6437
+     90 |   15.00d |     0.4065     0.5774 |      9.746      2.028      3.432 |        0.6254        0.6827
+    120 |   12.83d |     0.3864     0.4730 |     13.902      2.301      6.372 |        0.6060        0.6143
+    150 |    7.24d |     0.1720     0.1889 |        ALL      5.326        ALL |        0.3435           ALL
+    165 |    3.72d |        ALL        ALL |        ALL        ALL        ALL |           ALL           ALL
+    170 |    2.49d |        ALL        ALL |        ALL        ALL        ALL |           ALL           ALL
+
+[BLOCK 5] Linear Oblique Two-Fluid Hall/KAW Tearing Solver Verification (Vlasov-Valid)
+  Harris Delta' (k=0.2): num=9.59960781, exact=9.60000000, rel_err=4.09e-05
+  Harris Delta' (k=0.5): num=2.99964995, exact=3.00000000, rel_err=1.17e-04
+  Harris Delta' (k=0.7): num=1.45684084, exact=1.45714286, rel_err=2.07e-04
+  Harris spectral conv (Bg=1, k=0.5, di=0.2, mi/me=100): N80=0.0013502813, N100=0.0013502939, N120=0.0013502945, N140=0.0013502945
+  Small-Delta' Hall/KAW match (Bg=0.0, k=0.85): num=1.76569618e-04, asymp=1.76661987e-04, ratio=0.99948
+  Small-Delta' Hall/KAW match (Bg=1.0, k=0.85): num=1.24870859e-04, asymp=1.24918889e-04, ratio=0.99962
+  Small-Delta' Hall/KAW match (Bg=3.0, k=0.85): num=8.83141936e-05, asymp=8.83309934e-05, ratio=0.99981
+  Asymmetric spectral conv (b=0.4,rho=10,th=90,L=3d_i [qn=7.2e-16],a=45,k=0.3): N110=0.0000618735, N130=0.0000618735, rel=7.09e-09
+  3Mx3M vs MxM constant-omega* identity (b=0.8,rho=2,th=90,tau=2/4/3,L=3d_i [qn=8.7e-16],a=57.64d,k=0.15): 3M=-0.0005063+0.0000538j, quad=-0.0005063+0.0000538j, rel_err=7.85e-09
+  Marginal stability check (L=3d_i, a=65 deg, k=0.4): Delta'=-0.9096 < 0 => gamma0=0.0e+00 (exact 0).
+  Free-space Robin BC check (Flank 60d, a=16.2d, k=0.03): Rob(Z16)=4.395759e-04, Rob(Z24)=4.395968e-04, Dir(Z200)=4.395952e-04 (rel=3.60e-06)
+  Free-space Robin BC check (Liu18 E, a=21.5d, k=0.04):   Rob(Z16)=8.150614e-04, Rob(Z24)=8.150674e-04, Dir(Z120)=8.150224e-04 (rel=5.52e-05)
+  Large-Delta' k->0 threshold (Mod-shear MP L=3d_i, a=24d): v_tear(100)=1.4813e-02 > 0.5|dv_vf|=1.2850e-02 > v_tear(1836)=8.8968e-03 (ratio=1.665 vs 18.36^(1/6)=1.624); 0.5|dv_gb|=3.3883e-02
+
+[BLOCK 6] Zero-Drift Surface alpha_P == alpha_beta & Free-Space Cutoff k_c(alpha_P)
+     b theta |     z_P  alpha_P  delta_P |  |zP-zB| | Dp(aP,0.1)  k_c(aP) | Band at k=0.1
+   0.9    45 |  -0.649   29.81d   +7.31d |  2.8e-15 |    +4.4760   0.4409 | BROAD (k_c>0.1)
+   0.9    90 |  -0.330   54.24d   +9.24d |  2.2e-16 |    +4.4225   0.4465 | BROAD (k_c>0.1)
+   0.9   120 |  -0.188   69.18d   +9.18d |  1.1e-15 |    +4.0333   0.3881 | BROAD (k_c>0.1)
+   0.9   150 |  -0.087   84.15d   +9.15d |  1.8e-14 |    +3.3146   0.2811 | BROAD (k_c>0.1)
+   0.7    45 |  -0.909   31.87d   +9.37d |  1.1e-16 |    +3.0428   0.3177 | BROAD (k_c>0.1)
+   0.7    90 |  -0.575   59.96d  +14.96d |  1.5e-14 |    +2.9839   0.3045 | BROAD (k_c>0.1)
+   0.7   120 |  -0.325   74.93d  +14.93d |  1.1e-16 |    +1.7339   0.1826 | BROAD (k_c>0.1)
+   0.7   150 |  -0.150   89.92d  +14.92d |  1.7e-16 |    -0.7669   0.0817 | LONG-WAVE ONLY (k_c<0.1)
+   0.5    45 |  -1.177   33.24d  +10.74d |  0.0e+00 |    +1.7119   0.2266 | BROAD (k_c>0.1)
+   0.5    90 |  -0.791   63.53d  +18.53d |  1.1e-16 |    +1.7253   0.2181 | BROAD (k_c>0.1)
+   0.5   120 |  -0.445   78.62d  +18.62d |  5.6e-17 |    +0.1503   0.1063 | BROAD (k_c>0.1)
+   0.5   150 |  -0.205   93.65d  +18.65d |  0.0e+00 |    -3.0973   0.0409 | LONG-WAVE ONLY (k_c<0.1)
+   0.4    45 |  -1.382   34.10d  +11.60d |  2.2e-16 |    +1.1170   0.1878 | BROAD (k_c>0.1)
+   0.4    90 |  -0.945   65.60d  +20.60d |  1.1e-16 |    +1.2431   0.1918 | BROAD (k_c>0.1)
+   0.4   120 |  -0.530   80.79d  +20.79d |  1.1e-16 |    -0.2805   0.0876 | LONG-WAVE ONLY (k_c<0.1)
+   0.4   150 |  -0.243   95.86d  +20.86d |  0.0e+00 |    -3.4515   0.0317 | LONG-WAVE ONLY (k_c<0.1)
+   0.3    45 |  -1.707   35.36d  +12.86d |  4.4e-16 |    +0.5909   0.1517 | BROAD (k_c>0.1)
+   0.3    90 |  -1.181   68.48d  +23.48d |  6.2e-15 |    +0.9149   0.1798 | BROAD (k_c>0.1)
+   0.3   120 |  -0.657   83.84d  +23.84d |  0.0e+00 |    -0.3848   0.0795 | LONG-WAVE ONLY (k_c<0.1)
+   0.3   150 |  -0.300   98.96d  +23.96d |  0.0e+00 |    -3.0940   0.0265 | LONG-WAVE ONLY (k_c<0.1)
+
+[BLOCK 7A] Vlasov-Verified Kinetic Benchmarks (ALL L/di1 > L_min, beta1=0.5, mi/me=100)
+  Benchmark               | L/di  Lmin      qn |  bis  rate   out  star | tear0       (g0,k0) | tD_vf        (gD_vf,k) | tD_gb  (gD_gb) |    aP
+  Symmetric 90d           |  2.0  1.57 8.0e-16 | 45.0  45.0  45.0  45.0 |  45.0 3.36e-04 0.08 |  45.0 3.36e-04 0.0764 |  45.0 3.36e-04 |  45.0
+  Mild asymm 90d          |  2.5  1.75 7.4e-16 | 45.0  41.8  40.3  50.0 |  26.4 3.46e-04 0.24 |  57.8 9.66e-05 0.0437 |  57.8 9.66e-05 |  57.8
+  Equal-n (rho=1) 90d     |  4.5  3.31 8.1e-16 | 45.0  41.1  45.0  51.1 |  31.7 7.52e-04 0.69 |  63.5 3.33e-05 0.0204 |  63.5 3.33e-05 |  63.5
+  Equal-vA (rho=b^2) 90d  |  9.0  6.63 8.0e-16 | 45.0  45.0  54.5  45.0 |  32.7 3.09e-04 0.69 |  63.5 6.10e-05 0.0204 |  63.5 6.10e-05 |  63.5
+  Mod-shear MP 90d        |  3.0  2.24 7.2e-16 | 45.0  36.3  36.2  56.2 |  29.1 1.09e-03 0.69 |  22.9 3.27e-05 0.0071 |  65.6 1.61e-06 |  65.6
+  Subsolar MP 150d        | 30.0 22.89 8.6e-16 | 75.0  70.2  71.4  79.9 |  58.1 1.69e-04 2.85 |  51.6 1.50e-06 0.0023 |  95.9 1.89e-08 |  95.9
+  Flank MP 60d            |  2.0  1.54 9.4e-16 | 30.0  24.3  22.3  39.2 |  18.9 1.45e-03 0.60 |  14.2 1.97e-04 0.0259 |  43.8 1.03e-05 |  43.8
+  Opposite dens 90d       | 10.0  7.41 8.6e-16 | 45.0  45.6  56.0  44.1 |  32.7 2.63e-04 0.69 |  63.5 6.78e-05 0.0204 |  63.5 6.78e-05 |  63.5
+
+  Vlasov-verified realistic mass-ratio checks (mi/me = 1836, L/di1 > L_min):
+  Mild asymm 90d     (L= 2.5d_i, qn=7.4e-16): tear0= 26.4d (g0=8.102e-05,k=0.24,rel=2.0e-04) | tD_vf= 57.8d (gD=2.364e-05,k=0.0221,rel=3.1e-06) | tD_gb= 57.8d (2.364e-05) | aP= 57.8d
+  Mod-shear MP 90d   (L= 3.0d_i, qn=7.2e-16): tear0= 26.4d (g0=2.613e-04,k=0.60,rel=1.0e-08) | tD_vf= 65.6d (gD=3.883e-07,k=0.0060,rel=1.8e-03) | tD_gb= 65.6d (3.883e-07) | aP= 65.6d
+  Subsolar MP 150d   (L=30.0d_i, qn=8.6e-16): tear0= 58.1d (g0=3.942e-05,k=2.85,rel=4.5e-09) | tD_vf= 95.9d (gD=4.501e-09,k=0.0006,rel=2.3e-03) | tD_gb= 95.9d (4.501e-09) | aP= 95.9d
+
+[BLOCK 7B] Thin-Sheet Fluid-Pressure-Profile Scans (L=2 d_i, mi/me=100 & L=1 d_i, mi/me=1836)
+  NOTE: Rows marked Vlasov=NO violate A_w/di1 > sqrt(2 max T_i) and are fluid-profile scans ONLY (no Phi=0 Vlasov f_s).
+  Profile                 | L/di  Lmin Vl? | tear0       (g0,k0) | tD_vf        (gD_vf,k) | tD_gb  (gD_gb) |    aP
+  Equal-n (rho=1) 90d     |  2.0  3.31  NO |  31.7 3.68e-03 0.69 |  63.5 1.54e-04 0.0329 |  63.5 1.54e-04 |  63.5
+  Equal-vA (rho=b^2) 90d  |  2.0  6.63  NO |  32.7 5.92e-03 0.69 |  63.5 9.80e-04 0.0473 |  63.5 9.80e-04 |  63.5
+  Mod-shear MP 90d        |  2.0  2.24  NO |  27.7 2.47e-03 0.69 |  22.9 7.06e-05 0.0102 |  65.6 3.55e-06 |  65.6
+  Subsolar MP 150d        |  2.0 22.89  NO |  56.8 2.72e-02 3.35 |  52.8 7.27e-04 0.1164 |  95.9 3.36e-06 |  95.9
+  Opposite dens 90d       |  2.0  7.41  NO |  32.7 6.22e-03 0.69 |  63.5 1.30e-03 0.0556 |  63.5 1.30e-03 |  63.5
+  Mod-shear MP 90d (1836) |  1.0  2.24  NO |  29.1 2.29e-03 0.69 |  65.6 3.39e-06 0.0120 |  65.6 3.39e-06 |  65.6
+  Subsolar MP 150d (1836) |  1.0 22.89  NO |  58.1 3.02e-02 3.35 |  95.9 3.36e-06 0.0044 |  95.9 3.36e-06 |  95.9
+
+[BLOCK 8] Quantitative Comparison with 3D PIC Run of Liu et al. (2018, arXiv:1805.07774)
+  Asymptotic (b=0.62, rho=3.0, theta=82.9 deg, PIC ~43 deg [theta_box ~ -13 deg in [-56.3, +26.6] deg]):
+    Macroscopic: bis=41.45d | rate=36.24d | out=34.70d | star=49.52d
+    EM_eff match at 43.0d: Lambda*(th/2)=0.6756, kappa_*=0.9175 => c_* = 1.40 (L=0.8,beta1=0.31) | 1.22 (L=0.8,beta1=0.5) | 3.06 (L=2.0,beta1=0.5)
+    EM_eff match at 43.3d: Lambda*(th/2)=0.6939, kappa_*=0.9424 => c_* = 1.44 (L=0.8,beta1=0.31) | 1.26 (L=0.8,beta1=0.5) | 3.14 (L=2.0,beta1=0.5)
+  Linear two-fluid drift-tearing on our family E (b=0.62, rho=3, theta=82.9d, mi/me=25):
+    E(beta1=0.500, L=2.0d_i, Lmin=1.65, Vl(8e-16)): tear0=25.43d (1.94e-03) | tD_vf=20.98d (3.83e-04,k=0.033) | tD_gb=57.68d (1.02e-04) | aP=57.68d
+    E(beta1=0.308, L=2.0d_i, Lmin=1.29, Vl(9e-16)): tear0=25.43d (1.41e-03) | tD_vf=20.98d (2.50e-04,k=0.026) | tD_gb=57.68d (9.35e-05) | aP=57.68d
+    E(beta1=0.500, L=0.8d_i, Lmin=1.65, FLUID  ): tear0=24.48d (1.04e-02) | tD_vf=20.98d (2.36e-03,k=0.076) | tD_gb=57.68d (5.38e-04) | aP=57.68d
+    E(beta1=0.308, L=0.8d_i, Lmin=1.29, FLUID  ): tear0=25.43d (7.79e-03) | tD_vf=20.98d (1.56e-03,k=0.065) | tD_gb=57.68d (4.95e-04) | aP=57.68d
+  Linear two-fluid drift-tearing on asymmetric uniform-T tanh profiles (b=0.6202, rho=3, theta=82.88d, beta1=0.308, mi/me=25):
+    const_By_unifT (L=2.0d_i, aP=56.31d): tear0=44.77d (2.07e-03) | tD_vf=54.98d (1.96e-03,k=0.308) | tD_gb=56.31d (1.95e-03,k=0.302)
+    const_By_unifT (L=0.8d_i, aP=56.31d): tear0=36.41d (1.07e-02) | tD_vf=51.80d (9.66e-03,k=0.374) | tD_gb=55.98d (9.45e-03,k=0.381)
+    mono_P_unifT   (L=2.0d_i, aP= NONE ): tear0=19.69d (3.38e-03) | tD_vf=14.36d (1.60e-03,k=0.098) | tD_gb=10.36d (8.52e-04,k=0.065)
+    mono_P_unifT   (L=0.8d_i, aP= NONE ): tear0=26.54d (1.66e-02) | tD_vf=22.54d (8.20e-03,k=0.170) | tD_gb=12.85d (3.35e-03,k=0.100)
+
+================================================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 121.53 s.
+================================================================================================

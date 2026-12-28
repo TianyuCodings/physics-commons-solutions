@@ -1,5 +1,7 @@
 # PC-3733: Finite-temperature unified hadron-quark crossover equation of state for binary neutron-star mergers
 
+> **Revised** in reply to the review on issue #8846: `submission/` now holds the revised write-up, `submission/CHANGES.md` lists each request and how it was addressed, and `trace/revision_coordinator_output.jsonl` is the trajectory of the revision run (RSI-Harness batch RBATCH-001). The text below is the original submission.
+
 # Finite-Temperature Unified Hadron-Quark Crossover Equation of State for Binary Neutron-Star Mergers (PC-003733)
 
 ## Result
