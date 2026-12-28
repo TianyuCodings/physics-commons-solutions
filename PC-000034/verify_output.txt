@@ -1,0 +1,57 @@
+======================================================================
+CHECK 0: EXACT RICCI-FLAT 4D KERR & SCHWARZSCHILD METRIC VERIFICATION
+======================================================================
+  a/M=0.00: max|R_ab|=1.09e-08, |A-A_ex|=7.1e-15, |J-J_ex|=0.0e+00, max|P_phi-P_ex|=0.0e+00  [PASS]
+  a/M=0.30: max|R_ab|=1.06e-08, |A-A_ex|=2.1e-14, |J-J_ex|=5.6e-17, max|P_phi-P_ex|=2.2e-16  [PASS]
+  a/M=0.60: max|R_ab|=2.71e-08, |A-A_ex|=2.8e-14, |J-J_ex|=2.2e-16, max|P_phi-P_ex|=2.2e-16  [PASS]
+  a/M=0.95: max|R_ab|=2.19e-08, |A-A_ex|=0.0e+00, |J-J_ex|=0.0e+00, max|P_phi-P_ex|=6.7e-16  [PASS]
+  Witt x Witt Lie algebra closure & [xi_m, bar_xi_n]=0: max err < 1e-13  [PASS]
+
+======================================================================
+CHECK 1 (THEOREM 1): EXACT 4D LEFT-RIGHT SYMPLECTIC NON-COMMUTATIVITY,
+         O(eps^2) CONVERGENCE, HHPS X^(0) FAILURE & HARLOW-WU d(beta)
+======================================================================
+  Schwarzschild (al=1.3, bal=0.7) : err(1e-3)=1.00e-06, err(1e-2)/err(1e-3)=100.00 (exact 100), |XRL-XLR|=0.00e+00, |dBp-ex|=1.00e-06  [PASS]
+  Kerr HHPS (a/M=0.30)            : err(1e-3)=1.03e-06, err(1e-2)/err(1e-3)=100.00 (exact 100), |XRL-XLR|=2.06e-07, |dBp-ex|=5.47e-07  [PASS]
+  Kerr HHPS (a/M=0.60)            : err(1e-3)=1.13e-06, err(1e-2)/err(1e-3)=100.00 (exact 100), |XRL-XLR|=2.58e-07, |dBp-ex|=7.63e-07  [PASS]
+  Kerr HHPS (a/M=0.95)            : err(1e-3)=2.35e-06, err(1e-2)/err(1e-3)=100.00 (exact 100), |XRL-XLR|=1.65e-06, |dBp-ex|=3.71e-06  [PASS]
+  Exact Kerr a=0.6 central charges: cR^IW=6.40032 (ex 6.4), cL^IW=8.00028 (ex 8.0), cR^HHPS=7.20032 (ex 12J=7.2)  [PASS]
+  Exact Kerr a=0.6 m=2 RL scaling:  |IW2-ex|=4.51e-06, |X2-ex|=1.37e-06, |dB2-ex|=6.03e-06  [PASS]
+  Schwarzschild al=bal=1  : |IW_RL|=1.00e-06, max|IW_loc|=0.0000, HW(-int dbeta)=-1.000001-0.000000j (ex -1.000000+0.000000j)  [PASS]
+  Kerr a=0.6 IW-commuting : |IW_RL|=1.15e-06, max|IW_loc|=0.0166, HW(-int dbeta)=-0.569009-0.089256j (ex -0.569008-0.089256j)  [PASS]
+
+======================================================================
+CHECK 2 (THEOREM 2): EXACT 4D INTEGRABILITY CURLS, CHEN (2009.11273)
+         CONTRADICTION, AND FIXED-J MASS VARIATION OBSTRUCTION
+======================================================================
+  Lee-Wald current two independent evaluators: max diff = 4.80e-11  [PASS]
+  Chen (2009.11273) eq. (4.26) violation p=1,2,3: |I_O - ex_O| < 1e-8 (nonzero O(p^2,p^3))  [PASS]
+  Pure Virasoro curl:                |I^IW|=8.5e-11, |I^HHPS|=9.3e-11  [PASS]
+  Virasoro + Affine ST curl:         |I^IW|=2.1e-10, |I^HHPS|=2.7e-10  [PASS]
+  Virasoro + Boost ST curl:          |I^IW|=0.7680 != 0, |I^HHPS|=5.4e-11  [PASS]
+  Virasoro + Conformal area curl:    |I^IW|=0.7781, |I^HHPS|=0.9163 != 0  [PASS]
+  2 Graviton shears curl:            |I^IW-ex|=2.9e-17, |I^X0|=0.0e+00  [PASS]
+  Virasoro + 1 Graviton shear (Kerr):|I^HHPS-spin2|=1.7e-11, |spin2|=0.0576  [PASS]
+  Virasoro + 1 Graviton shear (Schw):|I^IW-spin2|=1.3e-12, |I^X0|=1.5e-21  [PASS]
+  Mass-variation curl Schwarzschild al=bal=1      : |I^IW-exact|<1e-6, |I^X0|<1e-6  [PASS]
+  Mass-variation curl Schwarzschild al=1.3,bal=0.7: |I^IW-exact|<1e-6, |I^X0|<1e-6  [PASS]
+  Mass-variation curl Kerr CS-commuting           : |I^IW-exact|<1e-6, |I^X0|<1e-6  [PASS]
+  Mass-variation curl Kerr HHPS (fixed al,bal)    : |I^IW-exact|<1e-6, |I^X0|<1e-6  [PASS]
+
+======================================================================
+CHECK 3 (THEOREM 3): SMOOTH-HORIZON ANOMALY VANISHING, 4D KERR OUTER
+         CURVATURE / REEB BIFURCATION AT a/M=2/3, C_2, & su(N,N)
+======================================================================
+  Smooth B-preserving anomaly (V=1e-1,1e-2,1e-3): (-0.0480, -0.00480, -0.000480) = -0.48 V -> 0  [PASS]
+  a/M=0.0000 (x=0.00000): C2_riem=0.00000000, C2_ex=0.00000000, rel=0.0e+00, 1-7x^2+x^4=+1.00000  [PASS]
+  a/M=0.3000 (x=0.15354): C2_riem=0.91002114, C2_ex=0.91002119, rel=5.2e-08, 1-7x^2+x^4=+0.83554  [PASS]
+  a/M=0.6000 (x=0.33333): C2_riem=4.69508574, C2_ex=4.69508597, rel=5.0e-08, 1-7x^2+x^4=+0.23457  [PASS]
+  a/M=0.6667 (x=0.38197): C2_riem=6.39629642, C2_ex=6.39629673, rel=4.9e-08, 1-7x^2+x^4=+0.00000  [PASS]
+  a/M=0.9000 (x=0.62679): C2_riem=22.60685517, C2_ex=22.60685623, rel=4.7e-08, 1-7x^2+x^4=-1.59571  [PASS]
+  a/M=0.9900 (x=0.86761): C2_riem=65.26384720, C2_ex=65.26385075, rel=5.4e-08, 1-7x^2+x^4=-3.70259  [PASS]
+  su(2,2): sl(2,R)^2 in Z(J_z) exact; Mautner root-span dim = 15/15  [PASS]
+  su(3,3): sl(2,R)^3 in Z(J_z) exact; Mautner root-span dim = 35/35  [PASS]
+  su(4,4): sl(2,R)^4 in Z(J_z) exact; Mautner root-span dim = 63/63  [PASS]
+  su(5,5): sl(2,R)^5 in Z(J_z) exact (err < 1e-15)  [PASS]
+
+ALL CHECKS PASSED in 1.91 s.

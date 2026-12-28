@@ -1,0 +1,96 @@
+========================================================================
+PC-000073 VERIFICATION SUITE: RADIATION-MHD PNS TAYLER INSTABILITY
+========================================================================
+
+[CHECK 1] Radiation Transfer Function Identities & Asymptotics
+  Integral identities verified to <1e-12; low-k/high-k limits verified.
+  Weak coefficients (g_A=1.27): C_nc=0.3777, C_cc=1.4597, a_nc=-0.1050 (|a_nc|/3=0.035)
+  Half-maximum optical depths: x_1/2(Phi_v) = 3.257906, x_1/2(Phi_th, w=0) = 2.331122
+
+[CHECK 2] Non-Grey PNS Neutrino Viscosity, Drag Rate & T_crit(P, p=1)
+  Optically-thick shear viscosity at T=10 MeV, rho=1e13 g/cm^3:
+    Non-grey Boltzmann nu_nu = 1.257e+10 cm^2/s vs GMJ15 1.200e+10 cm^2/s (+4.8%)
+  Unblocked CC+NC (eta_nu=0)     | Gamma_drag(10MeV)=1.250e+04 s^-1 | T_crit(5ms)=7.654 MeV | T_crit(20ms)=6.075 MeV
+  Pure NC (complete CC block)    | Gamma_drag(10MeV)=7.602e+03 s^-1 | T_crit(5ms)=8.316 MeV | T_crit(20ms)=6.600 MeV
+  Guilet, Muller & Janka (2015)  | Gamma_drag(10MeV)=6.000e+03 s^-1 | T_crit(5ms)=8.650 MeV | T_crit(20ms)=6.865 MeV
+  Degenerate nu_e (eta_nu=2)     | Gamma_drag(10MeV)=4.451e+04 s^-1 | T_crit(5ms)=6.194 MeV | T_crit(20ms)=4.916 MeV
+  Degenerate nu_e (eta_nu=3)     | Gamma_drag(10MeV)=1.031e+05 s^-1 | T_crit(5ms)=5.385 MeV | T_crit(20ms)=4.274 MeV
+
+[CHECK 3] General-p Optima (Peak II & Peak I) & 6x6 Matrix Agreement
+      p | u_opt=gv/2Om  g_visc/gref |     t_star  gB_opt/Om  g_buoy/gref (u_opt)^(1/6)
+   0.00 |     0.875266     0.265694 |   3.732397   2.403590     0.258497      0.978040
+   0.50 |     0.955541     0.581209 |   3.418551   3.160334     0.537530      0.992449
+   0.75 |     0.986908     0.772552 |   3.236068   3.880925     0.687121      0.997806
+   1.00 |     1.000000     1.000000 |   3.028274   5.269783     0.845496      1.000000
+   1.25 |     0.983557     1.277473 |   2.782765   9.284205     1.015273      0.997240
+   1.40 |     0.956741     1.473837 |   2.607311  21.050351     1.124399      0.992657
+  Max T_crit shift over p in [0, 1.4]: 2.20% (< 2.2%); adiabatic prefactor 1/sqrt(g_buoy/gref)|_(p=1) = 1.087538
+  6x6 matrix vs magnetostrophic quadratic (T=10.0 MeV, B=1e14 G): max rel err = 2.509e-03
+  6x6 matrix vs magnetostrophic quadratic (T= 5.0 MeV, B=1e14 G): max rel err = 2.231e-03
+
+[CHECK 4] Asymptotic High-B Buoyancy-Diffusion Ceiling & Optically-Thin nu_x Decoupling
+  Asymptotic check (p=1.00, wA=100.0): kz_num/kz_res=1.00013, g_num=0.025953 vs g_ceil=0.026220 (err=1.017e-02)
+  Asymptotic check (p=1.00, wA=300.0): kz_num/kz_res=1.00022, g_num=0.026208 vs g_ceil=0.026220 (err=4.646e-04)
+  Asymptotic check (p=0.50, wA=300.0): kz_num/kz_res=1.00012, g_num=0.036995 vs g_ceil=0.037081 (err=2.327e-03)
+  Asymptotic check (p=1.25, wA=300.0): kz_num/kz_res=1.00045, g_num=0.018559 vs g_ceil=0.018540 (err=1.005e-03)
+  PNS high-B ceiling (rho=1e14, B=1e16 G, T=5.0 MeV): g_FD=1.359 s^-1 vs g_thick=1.498 s^-1 (ratio=0.908)
+  PNS high-B ceiling (rho=1e14, B=1e16 G, T=2.0 MeV): g_FD=1.083 s^-1 vs g_thick=1.420 s^-1 (ratio=0.763)
+  PNS high-B ceiling (rho=1e14, B=1e16 G, T=1.0 MeV): g_FD=0.814 s^-1 vs g_thick=1.408 s^-1 (ratio=0.579)
+  PNS high-B ceiling (rho=1e14, B=1e16 G, T=0.5 MeV): g_FD=0.601 s^-1 vs g_thick=1.404 s^-1 (ratio=0.428)
+
+[CHECK 5] Solid-Angle Extinction of Peak II & Scale Bifurcation Across T_crit
+  P=5ms, T=10.0 MeV: f_II = 100.00%, polar dead zone 0 <= theta <   0.0 deg
+  P=5ms, T= 7.0 MeV: f_II =  58.50%, polar dead zone 0 <= theta <  54.2 deg
+  P=5ms, T= 5.0 MeV: f_II =   7.77%, polar dead zone 0 <= theta <  85.5 deg
+  P=5ms, T= 3.0 MeV: f_II =   0.36%, polar dead zone 0 <= theta <  89.8 deg
+  Low-B drag-to-Peak-I crossover: u_jump = 0.551177, T_jump / T_crit = 0.9055 (T_jump(5ms) = 6.931 MeV)
+  Dominant 6x6 mode (rho=1e14, P=5ms, B=1e15 G, T=15.0 MeV): l_r= 2.67e+02 cm, g/gref=0.999
+  Dominant 6x6 mode (rho=1e14, P=5ms, B=1e15 G, T=10.0 MeV): l_r= 8.32e+01 cm, g/gref=1.000
+  Dominant 6x6 mode (rho=1e14, P=5ms, B=1e15 G, T= 7.0 MeV): l_r= 4.86e-01 cm, g/gref=0.864
+  Dominant 6x6 mode (rho=1e14, P=5ms, B=1e15 G, T= 5.0 MeV): l_r= 7.38e+04 cm, g/gref=0.737
+  Dominant 6x6 mode (rho=1e14, P=5ms, B=1e15 G, T= 3.0 MeV): l_r= 6.90e+04 cm, g/gref=0.739
+  Upward scale jump across T_crit -> T_jump (B=1e15 G): 888x (10->5 MeV), 1.5e+05x (7->5 MeV)
+  Dominant 6x6 mode (rho=1e14, P=5ms, B=3e15 G, T=10.0 MeV): l_r= 8.32e+01 cm, g/gref=1.000
+  Dominant 6x6 mode (rho=1e14, P=5ms, B=3e15 G, T= 5.0 MeV): l_r= 1.37e-02 cm, g/gref=0.450
+  Downward scale collapse across T_crit (B=3e15 G, T=10 -> 5 MeV): 6055x
+
+[CHECK 6] Strict Stability of Inertial-Wave (IW) Branch Across PNS Space
+  Max Re(sigma_IW) across entire PNS parameter grid = -5.2390e-05 s^-1 (< 0 everywhere)
+
+[CHECK 7] Peak III (Microscopic Viscosity) Resistive Threshold & Dynamo No-Go
+  Required nu_mic for q_min^mic <= 1 (r=10km, eta=1e-4, P= 5.0ms): nu_mic >= 465.0 cm^2/s
+    rho=1e+13, T=5.0MeV, P= 5.0ms | nu_mic=1.97e-02 cm^2/s | l_r=  28.0 um | B_crit^mic=2.84e+15 G | q_min^mic=3.64e+06
+    rho=1e+13, T=2.0MeV, P= 5.0ms | nu_mic=1.23e-01 cm^2/s | l_r=  69.9 um | B_crit^mic=1.14e+15 G | q_min^mic=2.33e+05
+    rho=1e+13, T=1.0MeV, P= 5.0ms | nu_mic=4.91e-01 cm^2/s | l_r= 139.8 um | B_crit^mic=5.68e+14 G | q_min^mic=2.91e+04
+    rho=1e+14, T=5.0MeV, P= 5.0ms | nu_mic=2.11e-01 cm^2/s | l_r=  91.6 um | B_crit^mic=2.74e+15 G | q_min^mic=1.04e+05
+    rho=1e+14, T=2.0MeV, P= 5.0ms | nu_mic=1.32e+00 cm^2/s | l_r= 229.0 um | B_crit^mic=1.10e+15 G | q_min^mic=6.63e+03
+    rho=1e+14, T=1.0MeV, P= 5.0ms | nu_mic=5.27e+00 cm^2/s | l_r= 457.9 um | B_crit^mic=5.49e+14 G | q_min^mic=8.29e+02
+  Required nu_mic for q_min^mic <= 1 (r=10km, eta=1e-4, P=20.0ms): nu_mic >= 292.9 cm^2/s
+    rho=1e+13, T=5.0MeV, P=20.0ms | nu_mic=1.97e-02 cm^2/s | l_r=  55.9 um | B_crit^mic=7.11e+14 G | q_min^mic=1.82e+06
+    rho=1e+13, T=2.0MeV, P=20.0ms | nu_mic=1.23e-01 cm^2/s | l_r= 139.8 um | B_crit^mic=2.84e+14 G | q_min^mic=1.16e+05
+    rho=1e+13, T=1.0MeV, P=20.0ms | nu_mic=4.91e-01 cm^2/s | l_r= 279.7 um | B_crit^mic=1.42e+14 G | q_min^mic=1.46e+04
+    rho=1e+14, T=5.0MeV, P=20.0ms | nu_mic=2.11e-01 cm^2/s | l_r= 183.2 um | B_crit^mic=6.86e+14 G | q_min^mic=5.18e+04
+    rho=1e+14, T=2.0MeV, P=20.0ms | nu_mic=1.32e+00 cm^2/s | l_r= 457.9 um | B_crit^mic=2.74e+14 G | q_min^mic=3.31e+03
+    rho=1e+14, T=1.0MeV, P=20.0ms | nu_mic=5.27e+00 cm^2/s | l_r= 915.9 um | B_crit^mic=1.37e+14 G | q_min^mic=4.14e+02
+
+[CHECK 8] Conditional Magnetostrophic Saturation (Peak II vs Peak I) & SNR Constraints
+  Inner PNS (rho=1e14, r=10km):
+    Hot Peak II  (T=15MeV, P= 5ms, q=1): l_r= 2.59 m, B_phi=1.43e+15 G, B_r=3.71e+11 G, B_r/B_phi=2.59e-04
+    Cool Peak I  (T= 5MeV, P= 5ms, q=1): l_r= 0.70 km, g_ceil= 1.50 s^-1, D_buoy=0.017, B_ad=3.34e+15 G, B_r(B_ad)=2.34e+14 G, B_r/B_phi=0.070
+    Cool Peak I  (T= 5MeV, P=20ms, q=1): l_r= 0.49 km, g_ceil= 3.00 s^-1, D_buoy=0.193, B_ad=2.37e+15 G, B_r(B_ad)=1.17e+14 G, B_r/B_phi=0.049
+    Self-closure D_buoy = 1 (T=5MeV, q=1) reached at P = 51.2 ms
+  Outer Mantle (rho=1e13, r=12km):
+    Hot Peak II  (T=15MeV, P= 5ms, q=1): l_r=25.89 m, B_phi=1.57e+15 G, B_r=3.39e+12 G, B_r/B_phi=2.16e-03
+    Cool Peak I  (T= 5MeV, P= 5ms, q=1): l_r= 2.05 km, g_ceil= 8.95 s^-1, D_buoy=0.042, B_ad=3.10e+15 G, B_r(B_ad)=5.30e+14 G, B_r/B_phi=0.171
+    Cool Peak I  (T= 5MeV, P=20ms, q=1): l_r= 1.45 km, g_ceil=17.90 s^-1, D_buoy=0.472, B_ad=2.19e+15 G, B_r(B_ad)=2.65e+14 G, B_r/B_phi=0.121
+    Self-closure D_buoy = 1 (T=5MeV, q=1) reached at P = 30.7 ms
+  NS rotational energy (I_NS=1.4e45): E_rot(10ms)=2.76e+50 erg, E_rot(20ms)=6.91e+49 erg
+  Observed Magnetar-Hosting SNR Rotational Bounds (I_NS = 1.4e45 g cm^2):
+    Kes 73 (Zhou+2019)     (1E 1841-045  , Bdip=7.0e+14 G, E_SN=5.4e+50 erg): P_min= 7.15 ms, T_crit(FD/GMJ)=7.21/8.15 MeV
+    Kes 73 (B&R 2017)      (1E 1841-045  , Bdip=7.0e+14 G, E_SN=1.9e+51 erg): P_min= 3.81 ms, T_crit(FD/GMJ)=8.01/9.05 MeV
+    CTB 109 (Zhou+2019)    (1E 2259+586  , Bdip=5.9e+13 G, E_SN=1.7e+51 erg): P_min= 4.03 ms, T_crit(FD/GMJ)=7.93/8.97 MeV
+    N49 (Zhou+2019)        (SGR 0526-66  , Bdip=5.6e+14 G, E_SN=1.0e+50 erg): P_min=16.62 ms, T_crit(FD/GMJ)=6.27/7.08 MeV
+    N49 (Vink&Kuiper 2006) (SGR 0526-66  , Bdip=5.6e+14 G, E_SN=1.0e+51 erg): P_min= 5.26 ms, T_crit(FD/GMJ)=7.59/8.58 MeV
+    G57.2+0.8 (Zhou+2020)  (SGR 1935+2154, Bdip=2.2e+14 G, E_SN=1.5e+50 erg): P_min=13.57 ms, T_crit(FD/GMJ)=6.48/7.32 MeV
+
+ALL CHECKS AND ASSERTIONS PASSED SUCCESSFULLY.

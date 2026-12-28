@@ -1,0 +1,73 @@
+==============================================================================
+TEST 1: 4D Kerr-AdS Einstein Equations, Weyl Invariant & Boundary Timelikeness
+==============================================================================
+  [Hawking-Reall (ak=0.42)         ] |Ric+3k^2 g|=1.62e-10, rel|I-M^2(r-ia cos)^-6|=1.49e-11, |g_I-g_round|=1.00e-12, Om_H*L=0.81219
+  [Extreme HR near X->1 (ak=0.891) ] |Ric+3k^2 g|=1.33e-09, rel|I-M^2(r-ia cos)^-6|=8.12e-11, |g_I-g_round|=1.00e-12, Om_H*L=0.99921
+  [Superradiant (a > k rp^2)       ] |Ric+3k^2 g|=2.57e-10, rel|I-M^2(r-ia cos)^-6|=1.50e-10, |g_I-g_round|=1.00e-12, Om_H*L=1.24309
+  [Schwarzschild-AdS (a=0)         ] |Ric+3k^2 g|=5.94e-11, rel|I-M^2(r-ia cos)^-6|=3.54e-11, |g_I-g_round|=1.00e-12, Om_H*L=0.00000
+  PASS: All 4D Kerr-AdS geometric, curvature, conformal boundary, and Omega_H identities verified.
+
+==============================================================================
+TEST 2: Exact Symbolic Polynomial Identities (Zero Floating-Point Error)
+==============================================================================
+  [2a] EXACT: Radial V_00 matches 2205.02801 Sec. 2 (Lemma 2.7) identically.
+  [2b] EXACT: (V_00 - W''(r*)/W)*(r^2+a^2)^2/Delta == 2 + a^2 k^2 + (6 k^2 r_+^2 r + 6 M)/(r + 2 r_+).
+  [2c] EXACT: Delta - k^2(r^2-r_+^2)^2 == (r-r_+)[Delta'(r_+) + (1+a^2 k^2+2 k^2 r_+^2)(r-r_+)].
+  [2d] EXACT: Numerator of W'(r)/W(r) decomposes into manifestly positive x^2..x^6 terms for a <= r_+.
+  [2e] EXACT: Angular Hardy identity L_lat[Psi_m]/Psi_m == V_eff,m(u) verified directly from 2205.02801 Sec. 2.
+  [2f] EXACT: |m| = 1 completing-the-square identity verified identically.
+  PASS: All 6 exact symbolic identities verified with zero error.
+
+==============================================================================
+TEST 3: Chebyshev Spectral Verification of Sharp Angular Lower Bounds
+==============================================================================
+  [3a] X = 0 exact spherical harmonic benchmark (m=0..4, first 4 modes): max err = 1.41e-12
+  [3b] Symmetry lat_{-m} == lat_{+m} verified to < 1e-9.
+  [3c] P-solver vs Psi_m-factored v-solver cross-check (X <= 0.95): max diff = 1.57e-12; X=0.99 grid converged to < 1e-8.
+  [3d] Sharpness table at delta = 1 (worst HR boundary, Omega_H L = 1):
+       X     |   lat(m=1) |   lat(m=2) | -(2+6X+X^2) | gap(m=2)    | gap/(1-X)^2 | lat(m=3) - sharp_lb
+        0.00 |  +1.000000 |  -2.000000 |   -2.000000 |  +0.0000000 |     0.00000 |  +0.0000000
+        0.10 |  +0.853189 |  -2.555967 |   -2.610000 |  +0.0540332 |     0.06671 |  +0.1660798
+        0.30 |  +0.486277 |  -3.792612 |   -3.890000 |  +0.0973878 |     0.19875 |  +0.3160414
+        0.50 |  +0.042498 |  -5.169210 |   -5.250000 |  +0.0807898 |     0.32316 |  +0.2792963
+        0.70 |  -0.439907 |  -6.651516 |   -6.690000 |  +0.0384840 |     0.42760 |  +0.1428066
+        0.85 |  -0.782527 |  -7.811686 |   -7.822500 |  +0.0108143 |     0.48063 |  +0.0421942
+        0.95 |  -0.958678 |  -8.601255 |   -8.602500 |  +0.0012446 |     0.49783 |  +0.0049623
+        0.99 |  -0.997150 |  -8.920050 |   -8.920100 |  +0.0000500 |     0.49992 |  +0.0001999
+  PASS: All 336 HR grid points satisfy both global (min margin +3.46e-13)
+        and m-dependent sharp bounds (min margin -1.93e-13).
+
+==============================================================================
+TEST 4: Radial Teukolsky Shooting, Bullet Positivity & Superradiant Onsets
+==============================================================================
+  [4a] Hawking-Reall bullet positivity Q[R](r*) > 0 everywhere on (-inf, 0] + Hardy quadrature check:
+       HR boundary (ak=0.25, a=kr_+^2)    | m in {0,1,2,3,6}: ALL Q(r*) > 0 strictly, max Hardy quad err = 5.15e-07
+       HR boundary (ak=0.64, a=kr_+^2)    | m in {0,1,2,3,6}: ALL Q(r*) > 0 strictly, max Hardy quad err = 4.67e-07
+       Extreme HR (ak=0.95, a~kr_+^2)     | m in {0,1,2,3,6}: ALL Q(r*) > 0 strictly, max Hardy quad err = 4.49e-07
+       Extreme HR (ak=0.98, a~kr_+^2)     | m in {0,1,2,3,6}: ALL Q(r*) > 0 strictly, max Hardy quad err = 4.47e-07
+       Large BH HR (ak=0.90, rho=2.5)     | m in {0,1,2,3,6}: ALL Q(r*) > 0 strictly, max Hardy quad err = 4.18e-07
+
+  [4b] Superradiant stationary bifurcation onset curves a_1(m) > k r_+^2 (Omega_H L > 1):
+       --- r_+ k = 0.2 (a_HR = 0.0400, a_lim = min(1/k,a_ext) = 0.2160, k r_+ >= 1/sqrt(3)? False) ---
+           m=1: FIRST onset a_1 = 0.199910 (a_1/a_HR=4.9977, Om_H*L=2.60000) [consistent with k r_+ < 1/sqrt(3)]
+           m=2: FIRST onset a_1 = 0.057825 (a_1/a_HR=1.4456, Om_H*L=1.38747)
+           m=3: FIRST onset a_1 = 0.053419 (a_1/a_HR=1.3355, Om_H*L=1.29641) [m>=3 bound: 6.3967 > 0.8960]
+           m=4: FIRST onset a_1 = 0.050381 (a_1/a_HR=1.2595, Om_H*L=1.23174) [m>=3 bound: 8.5238 > 1.8036]
+           m=6: FIRST onset a_1 = 0.047053 (a_1/a_HR=1.1763, Om_H*L=1.15921) [m>=3 bound: 12.5980 > 3.6324]
+       --- r_+ k = 0.5 (a_HR = 0.2500, a_lim = min(1/k,a_ext) = 0.7638, k r_+ >= 1/sqrt(3)? False) ---
+           m=1: NO stationary onset up to a_max = 0.7599 (Q(a_max) = +0.9120)
+           m=2: FIRST onset a_1 = 0.325408 (a_1/a_HR=1.3016, Om_H*L=1.14294)
+           m=3: FIRST onset a_1 = 0.345330 (a_1/a_HR=1.3813, Om_H*L=1.16902) [m>=3 bound: 4.5718 > 0.4286]
+           m=4: FIRST onset a_1 = 0.341817 (a_1/a_HR=1.3673, Om_H*L=1.16474) [m>=3 bound: 7.1577 > 0.8664]
+           m=6: FIRST onset a_1 = 0.320075 (a_1/a_HR=1.2803, Om_H*L=1.13519) [m>=3 bound: 11.8502 > 1.8492]
+       --- r_+ k = 0.8 (a_HR = 0.6400, a_lim = min(1/k,a_ext) = 1.0000, k r_+ >= 1/sqrt(3)? True) ---
+           m=1: NO stationary onset up to a_max = 0.9900 (Q(a_max) = +0.8445)
+           m=2: FIRST onset a_1 = 0.684767 (a_1/a_HR=1.0699, Om_H*L=1.01273)
+           m=3: FIRST onset a_1 = 0.719569 (a_1/a_HR=1.1243, Om_H*L=1.01927) [m>=3 bound: 0.9941 > 0.0786]
+           m=4: FIRST onset a_1 = 0.746286 (a_1/a_HR=1.1661, Om_H*L=1.02253) [m>=3 bound: 1.6358 > 0.1287]
+           m=6: FIRST onset a_1 = 0.784201 (a_1/a_HR=1.2253, Om_H*L=1.02480) [m>=3 bound: 3.1393 > 0.1863]
+  PASS: All HR bullet positivity checks, Hardy quadratures, and superradiant onset bounds verified.
+
+==============================================================================
+ALL VERIFICATION TESTS PASSED (0 warnings, elapsed 4.40s).
+==============================================================================

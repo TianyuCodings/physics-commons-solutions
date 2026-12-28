@@ -1,0 +1,108 @@
+PC-000024 Verification Suite: Strict Stability of 3D Spatial Schwarzschild
+
+============================================================================
+TEST 1: 3D Static Vacuum Equations (u Ric = Hess u, Delta u = 0, R = 0)
+============================================================================
+  m=+1.0, r0=2.05: |u Ric - Hess u|=1.27e-14, |Delta u|=3.12e-17, |R|=2.93e-15
+  m=+1.0, r0=3.00: |u Ric - Hess u|=1.07e-14, |Delta u|=1.39e-17, |R|=1.41e-15
+  m=+0.0, r0=1.00: |u Ric - Hess u|=1.07e-14, |Delta u|=0.00e+00, |R|=7.38e-15
+  m=-1.0, r0=0.20: |u Ric - Hess u|=3.55e-14, |Delta u|=1.71e-13, |R|=2.98e-13
+  m=-1.0, r0=2.50: |u Ric - Hess u|=1.34e-14, |Delta u|=4.16e-17, |R|=1.58e-15
+  PASS (max residual = 2.98e-13)
+
+============================================================================
+TEST 2: Exact 3D Nonlinear Second Variation vs Closed-Form 1D Formulas
+============================================================================
+  [2A] Odd-parity (Regge-Wheeler gauge h2=0) vs (L-2) int (N/r^2) h1^2 dr:
+    m=+1.0, r0=2.50, l=1: 3D=+0.0000000069, 1D=+0.0000000000, err=6.88e-09
+    m=+1.0, r0=2.50, l=2: 3D=+0.4368101728, 1D=+0.4368101601, err=1.27e-08
+    m=+1.0, r0=2.50, l=3: 3D=+1.0920254094, 1D=+1.0920254001, err=8.43e-09
+    m=+1.0, r0=2.05, l=2: 3D=+0.4294651014, 1D=+0.4294651096, err=8.15e-09
+    m=+0.0, r0=1.00, l=2: 3D=+3.7688361139, 1D=+3.7688361013, err=3.33e-09
+    m=-1.0, r0=0.50, l=2: 3D=+29.0632219550, 1D=+29.0632219257, err=1.01e-09
+  [2B] Even-parity (GK-gauge) vs AB-formula and Zerilli master formula:
+    m=+1.0, r0=2.50, l=2: 3D=0.3683647262, AB=0.3683647235, Zerilli=0.3683647235 (err=7.27e-09, 3.13e-14)
+    m=+1.0, r0=2.50, l=3: 3D=0.8941053840, AB=0.8941053817, Zerilli=0.8941053817 (err=2.61e-09, 3.53e-14)
+    m=+1.0, r0=2.05, l=2: 3D=0.3836815966, AB=0.3836815962, Zerilli=0.3836815962 (err=1.11e-09, 1.57e-11)
+    m=+0.0, r0=1.00, l=2: 3D=1.1771649941, AB=1.1771649855, Zerilli=1.1771649855 (err=7.35e-09, 1.45e-14)
+    m=-1.0, r0=2.00, l=2: 3D=1.7294740296, AB=1.7294740194, Zerilli=1.7294740194 (err=5.94e-09, 6.29e-15)
+  [2C] Non-axisymmetric 3D check (l=2, m_az=1, full (r, theta, phi) grid):
+    l=2, m_az=1: 3D=0.3683647193, Zerilli=0.3683647235, rel_err=1.13e-08
+  [2D] Low-multipole pure-gauge check (even l=0, even l=1, odd l=1):
+    m=+1.0, r0=2.50: l=0 res=(4.4e-16, 1.1e-16), l=1 even res=(1.7e-16, 1.1e-15), odd l=1 res=7.8e-11
+    m=-1.0, r0=0.50: l=0 res=(2.2e-16, 1.1e-16), l=1 even res=(4.4e-16, 8.9e-16), odd l=1 res=2.8e-10
+  PASS (odd max err=1.27e-08, even max err=7.35e-09, m_az=1 err=1.13e-08)
+
+============================================================================
+TEST 3: Exact 1D Gradient Energy ||nabla_g h||^2 vs 3D Christoffel Norm
+============================================================================
+  l=2: odd rel_err=6.11e-15, even (K!=0) rel_err=5.67e-16
+  l=3: odd rel_err=9.80e-15, even (K!=0) rel_err=2.54e-15
+  l=5: odd rel_err=1.27e-14, even (K!=0) rel_err=2.14e-15
+  PASS (max rel_err = 1.27e-14)
+
+============================================================================
+TEST 4: Exact Rational (Fraction) Polynomial Identities for Miracle Gauge
+============================================================================
+  [4A] m >= 0: Exact identity (lam+1) r^3 Lam^4 [((3lam+2)/(lam+1)) V_Z/N - Q_w] = P_+(s, mu)
+       Verified over Q on 49 grid/out-of-sample points; ALL 30 integer coefficients >= 0!
+  [4B] m < 0 (lam*r >= 6|m|): Exact identity lam^3(lam+1)r^3 Lam^4 [4(lam/(lam+1))V_Z/N - Q_w] = P_-(t, mu)
+       Verified over Q on 42 grid/out-of-sample points; ALL 30 integer coefficients >= 0!
+  [4C] End-to-end miracle gauge (m=+1.0, r0=2.50, l=2): gauge_err=2.22e-16, Pw/Qw_err=1.17e-15
+  [4C] End-to-end miracle gauge (m=-1.0, r0=3.50, l=2): gauge_err=1.42e-16, Pw/Qw_err=3.09e-15
+  PASS
+
+============================================================================
+TEST 5: Odd-Parity Explicit BVP Gauge, Pythagorean Identity & Matrix Bound
+============================================================================
+  [5A] max eigenvalue of M_{2x2} on (0,1] x [2,inf) = 6.500000000000 (exact 13/2 = 6.5)
+  [5B] m=+1.0, r0=2.05, l=2: pyth_err=1.82e-14, D2F/||grad h~||^2=0.19753 >= lb=0.02403
+  [5B] m=+1.0, r0=2.50, l=2: pyth_err=1.65e-14, D2F/||grad h~||^2=0.18492 >= lb=0.06880
+  [5B] m=+1.0, r0=2.50, l=5: pyth_err=3.52e-16, D2F/||grad h~||^2=0.31368 >= lb=0.06880
+  [5B] m=+0.0, r0=1.00, l=2: pyth_err=1.49e-14, D2F/||grad h~||^2=0.18533 >= lb=0.15385
+  [5B] m=-1.0, r0=0.50, l=2: pyth_err=3.07e-15, D2F/||grad h~||^2=0.14612 >= lb=0.04651
+  PASS
+
+============================================================================
+TEST 6: Negative-Mass ODE Bounds, Zero-Identity Across Pole, Low-Mode BVPs
+============================================================================
+  [6A] h_k(y) ODE & bounds verified for k in [4..100], y in [1e-3, 1e3] (max ODE res=3.32e-10)
+  [6B] Zero-identity across pole r_*=1.5 (m=-1, r0=0.5, l=2): D2F=160.5310353971, sum-of-squares=160.5310353971 (rel_err=3.72e-15), lb=95.5261134455
+  [6C] Low-mode decoupled BVPs (m=-1, r0=0.5, l=2, N0=5): bvp1_pyth=2.65e-14, D2F/||grad h~||^2=2.253058e-01 >= 1/(350 N0^3)=2.285714e-05
+  PASS
+
+============================================================================
+TEST 7: Sharp Coercivity Constants vs Analytical Lower & Upper Bounds
+============================================================================
+     m    r0     u0 |  lb_odd  odd l=2  odd l=5 |  lb_evn  evn l=2  evn l=5 | ub=u0/2
+  ------------------------------------------------------------------------
+   0.0  1.00 1.0000 |  0.1538   0.1667   0.3478 |  0.2500   0.3415   0.4590 |  0.5000
+   1.0  2.01 0.0705 |  0.0109   0.0439   0.0475 |  0.0176   0.0708   0.0752 |  0.0353
+   1.0  2.05 0.1562 |  0.0240   0.0744   0.0816 |  0.0390   0.0968   0.1006 |  0.0781
+   1.0  2.20 0.3015 |  0.0464   0.1122   0.1441 |  0.0754   0.1597   0.1616 |  0.1508
+   1.0  2.50 0.4472 |  0.0688   0.1352   0.1995 |  0.1118   0.2287   0.2298 |  0.2236
+   1.0  3.00 0.5774 |  0.0888   0.1486   0.2421 |  0.1443   0.2915   0.2925 |  0.2887
+   1.0  5.00 0.7746 |  0.1192   0.1606   0.2970 |  0.1936   0.3318   0.3887 |  0.3873
+   1.0 10.00 0.8944 |  0.1376   0.1646   0.3255 |  0.2236   0.3388   0.4392 |  0.4472
+  -1.0  2.00 1.4142 |  0.0909   0.1666   0.4150 |  0.0004   0.3337   0.4911 |  0.5000
+  -1.0  5.00 1.1832 |  0.1124   0.1679   0.3813 |  0.0769   0.3408   0.4778 |  0.5000
+
+  High-frequency localized wavepacket upper-bound check (l=3, lam=5, all gauges):
+    m=+1.0, [a,a+d]=[2.01,2.0102]: D2F/E_lb = 0.035442 vs target = 0.035267 (rel diff = 4.96e-03)
+    m=+1.0, [a,a+d]=[2.05,2.0505]: D2F/E_lb = 0.078277 vs target = 0.078087 (rel diff = 2.44e-03)
+    m=+1.0, [a,a+d]=[3.00,3.0010]: D2F/E_lb = 0.288723 vs target = 0.288675 (rel diff = 1.67e-04)
+    m=-1.0, [a,a+d]=[500.00,501.0000]: D2F/E_lb = 0.500998 vs target = 0.500000 (rel diff = 2.00e-03)
+  PASS
+
+============================================================================
+TEST 8: Strict Mean-Convexity of Coordinate Foliation S_r (No Horizons)
+============================================================================
+  m=+1.0, r0=2.01: inf_{r>=r0} (r * H(S_r)) = 0.141069 > 0 (no closed minimal surfaces)
+  m=+1.0, r0=3.00: inf_{r>=r0} (r * H(S_r)) = 1.154701 > 0 (no closed minimal surfaces)
+  m=+0.0, r0=1.00: inf_{r>=r0} (r * H(S_r)) = 2.000000 > 0 (no closed minimal surfaces)
+  m=-1.0, r0=0.05: inf_{r>=r0} (r * H(S_r)) = 2.003996 > 0 (no closed minimal surfaces)
+  PASS
+
+============================================================================
+ALL 8 VERIFICATION SUITES PASSED SUCCESSFULLY in 5.55s!
+============================================================================

@@ -1,0 +1,195 @@
+====================================================================================================
+SECTION 1: ANALYTICAL IDENTITIES, MONOTONICITY, CANCELLATION, ENTROPY BOUND & CROSSOVER SCALES
+====================================================================================================
+ln(a_0 T_0 / k_*) = 61.861281
+C_tilde(0) = 0.562500 (9/16), C_tilde(1/3) = 1.000000, C_tilde(1) = g(1) = 1.273240 (4/pi)
+g(w->inf) = 0.500000; de Sitter acausal relaxation (w_max: 1 -> inf) = +0.233678 e-folds
+min d(ln g)/d(beta) on [1/2, 1) = 1.618157 > 2 ln(2) = 1.386294
+min d(ln g)/d(beta) on (0, 1)   = 1.292775 > 2 ln(2) - 1 = 0.386294
+Exact cancellation test across 16 (r, g_*, g_*s, S_late in [1, 1e12]) combos: max |N_tot - N_thm| = 7.11e-15
+Late-entropy strict tightening test (Y0=13.715): num dN_max/d(ln S_late) = -0.02430454, exact -(1/3)*eta_I/(1+eta_I) = -0.02430454 (< 0)
+
+Exact 95% CL Delta N_eff bounds and PGW-BBN crossover scales (H_* = H_end = H_bar):
+  CMB-SPA (2506.20707)        : N_eff=2.820+/-0.12 => dNeff<0.1309 | N_GW0=61.736 | H_crit=1.302e+08 GeV | r_crit=2.712e-13
+  P-ACT-LB + BBN (2503.14454) : N_eff=2.890+/-0.11 => dNeff<0.1374 | N_GW0=61.748 | H_crit=1.326e+08 GeV | r_crit=2.811e-13
+  P-ACT-LB (2503.14454)       : N_eff=2.860+/-0.13 => dNeff<0.1616 | N_GW0=61.789 | H_crit=1.409e+08 GeV | r_crit=3.175e-13
+  P-ACT-LB2 (2503.14454)      : N_eff=2.920+/-0.12 => dNeff<0.1677 | N_GW0=61.798 | H_crit=1.429e+08 GeV | r_crit=3.264e-13
+  Planck 2018 + BAO           : N_eff=2.990+/-0.17 => dNeff<0.2996 | N_GW0=61.943 | H_crit=1.776e+08 GeV | r_crit=5.045e-13
+  CMB-S4 / SO+ forecast       : N_eff=3.044+/-0.03 => dNeff<0.0588 | N_GW0=61.536 | H_crit=9.646e+07 GeV | r_crit=1.488e-13
+
+====================================================================================================
+SECTION 2: VARIATIONAL STRESS TEST (9 WKB HISTORIES), KINK-FREE C^1/C^infty BOGOLIUBOV & SCALAR DR
+====================================================================================================
+Starobinsky Hubble ratios: H(-60)/H_end=2.04458 (ln=0.71519), H_bar/H_end=1.51837, 0.5*ln(H*/He)+0.5*ln(H*/Hb)=0.50638
+Starobinsky C^1 matching: eps'(0^-) = 3.08642 => sigma_match = 0.64800
+Starobinsky canonical c_s^2=1 scalar DR (2501.17226): Omega_dphi/Omega_GW = 19.66 => extra tightening -0.757 e-folds
+  [WKB]   Pure kination w=1                  | dN=2.000 | WKB/VarSharp= 1.0000
+  [WKB]   Constant stiff w=0.8               | dN=2.000 | WKB/VarSharp= 1.2210
+  [WKB]   Constant stiff w=0.6               | dN=2.000 | WKB/VarSharp= 1.7920
+  [WKB]   Constant stiff w=0.45              | dN=2.000 | WKB/VarSharp= 3.6365
+  [WKB]   MD(1.5) -> Kination(4.75)          | dN=2.000 | WKB/VarSharp= 6.1251
+  [WKB]   RD(1.5) -> Kination(4.0)           | dN=2.000 | WKB/VarSharp= 2.4820
+  [WKB]   Kination(4.75) -> MD(1.5)          | dN=2.000 | WKB/VarSharp= 1.0005
+  [WKB]   3-stage Kin->MD->Kin               | dN=2.000 | WKB/VarSharp= 1.0222
+  [WKB]   Oscillatory w=0.65+0.35sin(3N)     | dN=2.025 | WKB/VarSharp= 1.3132
+  [C1-EX] C1-matched Kin (sig=0.648)         | dN=1.551 | WKB/VS=2.0060 | Ex/VS=2.2644 | Ex/WKB=1.1288 | UV(0.5->8)=5.88e-01->9.26e-05
+  [C1-EX] C1-matched Kin->TI (w=-1, N=0.5)   | dN=0.801 | WKB/VS=2.1189 | Ex/VS=2.4159 | Ex/WKB=1.1401 | UV(0.5->8)=5.85e-01->1.44e-04
+  [C1-EX] C1-matched Kin->MD (w=0, N=1.0)    | dN=0.801 | WKB/VS=2.1148 | Ex/VS=2.4347 | Ex/WKB=1.1513 | UV(0.5->8)=5.85e-01->2.18e-04
+  [C^inf] Quint(a=0.02, lam=20, Nkin=4.5)     | dN=2.166 | WKB/VS=1.1568 | Ex/VS=2.7158 | Ex/WKB=2.3476 | UV(0.5->8)=2.33e-01->1.13e-01
+  [C^inf] Quint(a=0.10, lam=20, Nkin=4.5)     | dN=2.079 | WKB/VS=1.3461 | Ex/VS=2.1832 | Ex/WKB=1.6219 | UV(0.5->8)=3.51e-01->6.03e-03
+  [C^inf] Quint(a=1.00, lam=20, Nkin=4.5)     | dN=1.773 | WKB/VS=2.3214 | Ex/VS=2.2200 | Ex/WKB=0.9563 | UV(0.5->8)=9.65e-01->1.48e-05
+  [C^inf] Quint(a=1.00, lam=60, Nkin=4.5)     | dN=1.816 | WKB/VS=2.1625 | Ex/VS=2.1210 | Ex/WKB=0.9808 | UV(0.5->8)=8.70e-01->0.00e+00
+  [C^inf] Quint(a=1.00, lam=60, Nkin=8.0)     | dN=3.566 | WKB/VS=2.1609 | Ex/VS=2.1184 | Ex/WKB=0.9803 | UV(0.5->8)=8.70e-01->0.00e+00
+  => Kink-free C^1/C^infty Bogoliubov calibration range: kappa_UV in [2.1184, 2.7158] (extra tightening >= -0.188 e-folds)
+
+====================================================================================================
+SECTION 3: EXACT MUKHANOV-SASAKI vs N2LO HORIZON-FLOW VALIDATION & MODEL BENCHMARKS
+====================================================================================================
+Cross-check at PGW-BBN ceiling (P-ACT-LB2 dNeff < 0.1677):
+  Starobinsky R^2 (a=1)      | N_GW=62.30 (PGW) | ns(MS)=0.96891 (diff=-9.8e-06) | r(MS)=2.797e-03 (rel=+4.6e-04) | as(MS)=-4.86e-4
+  E-model a=10.0             | N_GW=62.85 (PGW) | ns(MS)=0.97100 (diff=-9.7e-06) | r(MS)=1.804e-02 (rel=+3.5e-04) | as(MS)=-4.48e-4
+  T-model a=1, n=1           | N_GW=62.43 (PGW) | ns(MS)=0.96806 (diff=-1.1e-05) | r(MS)=3.017e-03 (rel=+4.9e-04) | as(MS)=-5.08e-4
+  Palatini Higgs xi=1e10     | N_GW=61.20 (BBN) | ns(MS)=0.96709 (diff=-1.1e-05) | r(MS)=5.478e-14 (rel=+5.3e-04) | as(MS)=-5.38e-4
+  PolyAttr/KKLTI k=2, mu=0.5 | N_GW=62.02 (PGW) | ns(MS)=0.97546 (diff=-6.8e-06) | r(MS)=1.488e-03 (rel=+2.9e-04) | as(MS)=-3.97e-4
+  Sq. Hilltop q=4, mu=10     | N_GW=62.57 (PGW) | ns(MS)=0.95889 (diff=-1.4e-05) | r(MS)=3.077e-03 (rel=+8.1e-04) | as(MS)=-5.78e-4
+  Monomial phi^{2/3}         | N_GW=62.67 (PGW) | ns(MS)=0.97869 (diff=-5.1e-06) | r(MS)=4.243e-02 (rel=+1.2e-04) | as(MS)=-3.41e-4
+  Natural f=7                | N_GW=63.67 (PGW) | ns(MS)=0.96423 (diff=-3.3e-06) | r(MS)=6.054e-02 (rel=+3.7e-04) | as(MS)=-4.35e-4
+
+Model                      | N_inst ns_inst r_inst   | N_GW   Reg ns_GW   r_GW     as(e-4) | N_bbn  Z_LB2(i/g)
+--------------------------------------------------------------------------------------------------------------------
+Starobinsky R^2 (a=1)      |  55.72  0.9653 3.46e-03 |  62.30 PGW  0.9689 2.80e-03   -4.86 |  69.59 +3.29/+2.10
+E-model a=0.01             |  54.32  0.9630 4.15e-05 |  61.87 PGW  0.9675 3.20e-05   -5.26 |  67.91 +4.06/+2.56
+E-model a=0.1              |  54.98  0.9638 3.96e-04 |  62.00 PGW  0.9678 3.12e-04   -5.14 |  68.73 +3.81/+2.45
+E-model a=5.0              |  56.27  0.9671 1.32e-02 |  62.66 PGW  0.9703 1.09e-02   -4.57 |  70.19 +2.70/+1.62
+E-model a=10.0             |  56.49  0.9678 2.16e-02 |  62.85 PGW  0.9710 1.80e-02   -4.48 |  70.43 +2.46/+1.40
+E-model a=20.0             |  56.70  0.9683 3.28e-02 |  63.03 PGW  0.9715 2.78e-02   -4.45 |  70.65 +2.29/+1.25
+T-model a=1, n=1 (w=0)     |  55.83  0.9643 3.76e-03 |  62.43 PGW  0.9681 3.02e-03   -5.08 |  69.67 +3.63/+2.38
+T-model a=10, n=1 (w=0)    |  56.77  0.9649 2.92e-02 |  63.19 PGW  0.9685 2.41e-02   -4.99 |  70.66 +3.43/+2.25
+T-model a=1, n=3 (w=1/2)   |  55.88  0.9642 3.79e-03 |  62.49 PGW  0.9679 3.04e-03   -5.12 |  69.71 +3.68/+2.42
+T-model a=1, n=4 (w=3/5)   |  55.89  0.9642 3.79e-03 |  62.50 PGW  0.9679 3.04e-03   -5.12 |  69.71 +3.68/+2.42
+Palatini Higgs xi=1e2      |  53.85  0.9626 7.08e-06 |  61.83 PGW  0.9674 5.36e-06   -5.26 |  67.30 +4.20/+2.59
+Palatini Higgs xi=1e6      |  51.54  0.9609 7.75e-10 |  61.80 PGW  0.9674 5.37e-10   -5.27 |  64.24 +4.77/+2.60
+Palatini Higgs xi=1e10     |  49.26  0.9591 8.49e-14 |  61.20 BBN  0.9671 5.48e-14   -5.37 |  61.20 +5.37/+2.71
+Palatini Higgs xi=1e12     |  48.12  0.9581 8.90e-16 |  59.69 BBN  0.9662 5.77e-16   -5.68 |  59.69 +5.70/+2.99
+PolyAttr/KKLTI k=1,mu=0.5  |  55.68  0.9755 5.46e-03 |  62.09 PGW  0.9780 4.72e-03   -3.55 |  69.68 -0.09/-0.94
+PolyAttr/KKLTI k=2,mu=0.5  |  55.36  0.9725 1.77e-03 |  62.02 PGW  0.9755 1.49e-03   -3.96 |  69.27 +0.90/-0.08
+PolyAttr/KKLTI k=2,mu=2.0  |  55.95  0.9717 7.36e-03 |  62.38 PGW  0.9746 6.23e-03   -4.15 |  69.90 +1.17/+0.18
+PolyAttr/KKLTI k=4,mu=0.5  |  54.87  0.9694 3.28e-04 |  61.91 PGW  0.9729 2.68e-04   -4.37 |  68.65 +1.93/+0.77
+Sq. Hilltop q=4, mu=1.0    |  53.37  0.9432 8.74e-07 |  61.88 PGW  0.9510 5.58e-07   -7.93 |  66.56 +10.67/+8.06
+Sq. Hilltop q=4, mu=10.0   |  55.93  0.9546 4.09e-03 |  62.57 PGW  0.9589 3.08e-03   -5.80 |  69.71 +6.86/+5.44
+Sq. Hilltop q=4, mu=20.0   |  56.59  0.9627 2.23e-02 |  63.00 PGW  0.9660 1.81e-02   -4.67 |  70.48 +4.18/+3.07
+Sq. Hilltop q=3, mu=10.0   |  56.09  0.9490 5.34e-03 |  62.73 PGW  0.9532 3.88e-03   -5.76 |  69.84 +8.73/+7.32
+Sq. Hilltop q=6, mu=5.0    |  55.06  0.9556 3.84e-04 |  62.12 PGW  0.9605 2.86e-04   -6.21 |  68.74 +6.54/+4.89
+Monomial phi^{2/3}         |  56.54  0.9764 4.70e-02 |  62.67 PGW  0.9787 4.24e-02   -3.41 |  70.65 -0.39/-1.16
+Monomial phi^1             |  56.84  0.9735 7.00e-02 |  63.02 PGW  0.9761 6.32e-02   -3.82 |  70.92 +0.56/-0.30
+Monomial phi^{4/3}         |  57.10  0.9707 9.28e-02 |  63.35 PGW  0.9736 8.37e-02   -4.22 |  71.15 +1.51/+0.55
+Monomial phi^2             |  57.54  0.9650 1.38e-01 |  63.95 PGW  0.9685 1.24e-01   -5.00 |  71.52 +3.40/+2.23
+Natural f=5.0              |  56.97  0.9510 3.60e-02 |  63.47 PGW  0.9533 2.72e-02   -3.02 |  70.77 +8.07/+7.30
+Natural f=7.0              |  57.25  0.9611 7.28e-02 |  63.67 PGW  0.9642 6.06e-02   -4.35 |  71.15 +4.70/+3.66
+
+Starobinsky R^2 ceiling across Delta N_eff, kink-free Bogoliubov, scalar DR, and exact acausal limit:
+  CMB-SPA (dNeff<0.1309, k=1)           : N_max= 62.24, ns_max=0.96887, r=0.0028, Z(P-ACT-LB2)=2.11s, Z(SPA+DESI)=1.33s
+  P-ACT-LB+BBN (dNeff<0.1374, k=1)      : N_max= 62.26, ns_max=0.96888, r=0.0028, Z(P-ACT-LB2)=2.11s, Z(SPA+DESI)=1.33s
+  P-ACT-LB2 (dNeff<0.1677, k=1)         : N_max= 62.30, ns_max=0.96890, r=0.0028, Z(P-ACT-LB2)=2.10s, Z(SPA+DESI)=1.32s
+  P-ACT-LB2 + Bogoliubov (k_min=2.118)  : N_max= 62.12, ns_max=0.96881, r=0.0028, Z(P-ACT-LB2)=2.13s, Z(SPA+DESI)=1.35s
+  P-ACT-LB2 + Scalar DR (c_s^2=1)       : N_max= 61.55, ns_max=0.96853, r=0.0029, Z(P-ACT-LB2)=2.22s, Z(SPA+DESI)=1.45s
+  Planck+BAO (dNeff<0.2996, k=1)        : N_max= 62.45, ns_max=0.96897, r=0.0028, Z(P-ACT-LB2)=2.08s, Z(SPA+DESI)=1.30s
+  Exact acausal w->inf (gamma=1/2)      : N_max= 62.58, ns_max=0.96903, r=0.0028, Z(P-ACT-LB2)=2.06s, Z(SPA+DESI)=1.27s
+  Future CMB-S4 (dNeff<0.0588, k=1)     : N_max= 62.04, ns_max=0.96877, r=0.0028, Z(P-ACT-LB2)=2.14s, Z(SPA+DESI)=1.37s
+
+====================================================================================================
+SECTION 4: BK18 LIKELIHOOD, ROEST p-UNIVERSALITY (GLOBAL sup_r) & REFINED 9-FAMILY 2D SCAN
+====================================================================================================
+BK18 split-normal exact fit: r_pk=0.014, sig_m=0.01123, sig_p=0.01276, L(0)/L_pk=0.4600, CDF(0.036)=0.9500
+Starobinsky on P-ACT-LB2 + canonical scalar DR: N_max=61.55, ns=0.96853, c2_2D=5.93
+
+Mukhanov-Roest p-universality ceiling p_max (95% two-sided ns >= mean - 1.960*sigma):
+  Dataset                           | ns_95lo | w<=1/3  | PGW(r<<1) | PGW(r=.036) | PGW(sup_r, r_opt)  
+  Planck PR4 (2512.05108)           |  0.9560 |   2.454 |     2.728 |       2.980 |  3.028 (r=0.0195)
+  Planck+Sroll2 (2503.14452)        |  0.9565 |   2.425 |     2.696 |       2.920 |  2.974 (r=0.0185)
+  CMB-SPA (2506.20707)              |  0.9614 |   2.149 |     2.381 |       2.389 |  2.498 (r=0.0104)
+  P-ACT (2503.14452)                |  0.9635 |   2.036 |     2.257 |       2.202 |  2.334 (r=0.0078)
+  CMB-SPA+DESI DR2 (2506.20707)     |  0.9671 |   1.833 |     2.030 |       1.889 |  2.061 (r=0.0039)
+  P-ACT-LB (DESI DR1, 2503.14452)   |  0.9676 |   1.803 |     1.998 |       1.847 |  2.024 (r=0.0035)
+  P-ACT-LB2 (DESI DR2, 2503.14452)  |  0.9693 |   1.709 |     1.896 |       1.716 |  1.911 (r=0.0023)
+  CMB-PAS+DESI+9par (2609.35964)    |  0.9633 |   2.047 |     2.276 |       2.229 |  2.358 (r=0.0081)
+
+--- 1. Starobinsky R^2 / Metric Higgs (a=1) ---
+  CMB-SPA      | w<=1/3: p*=    1 N*=55.7 ns=0.9653 r=3.46e-03 Zns=0.78 c2= 1.49(0.71s) 95%:[1,1]        | PGW: p*=    1 N*=60.0 ns=0.9677 r=3.01e-03 Zns=0.05 c2= 0.96(0.50s) 95%:[1,1]
+  CMB-SPA+DESI | w<=1/3: p*=    1 N*=55.7 ns=0.9653 r=3.46e-03 Zns=2.60 c2= 7.62(2.29s) 95%:NONE         | PGW: p*=    1 N*=62.2 ns=0.9689 r=2.80e-03 Zns=1.33 c2= 2.77(1.15s) 95%:[1,1]
+  P-ACT-LB2    | w<=1/3: p*=    1 N*=55.7 ns=0.9653 r=3.46e-03 Zns=3.29 c2=11.71(2.98s) 95%:NONE         | PGW: p*=    1 N*=62.3 ns=0.9689 r=2.80e-03 Zns=2.10 c2= 5.40(1.83s) 95%:[1,1]
+  CMB-PAS+9par | w<=1/3: p*=    1 N*=55.7 ns=0.9653 r=3.46e-03 Zns=1.64 c2= 3.56(1.38s) 95%:[1,1]        | PGW: p*=    1 N*=62.5 ns=0.9690 r=2.79e-03 Zns=1.07 c2= 2.13(0.95s) 95%:[1,1]
+
+--- 2. E-model alpha-attractor (alpha) ---
+  CMB-SPA      | w<=1/3: p*= 5.91 N*=56.3 ns=0.9673 r=1.50e-02 Zns=0.18 c2= 0.04(0.02s) 95%:[0.001,37.4] | PGW: p*= 5.69 N*=57.5 ns=0.9679 r=1.40e-02 Zns=0.00 c2= 0.00(0.00s) 95%:[0.001,43.7]
+  CMB-SPA+DESI | w<=1/3: p*= 9.49 N*=56.5 ns=0.9678 r=2.08e-02 Zns=1.72 c2= 3.25(1.29s) 95%:[1.96,27.6]  | PGW: p*=  8.9 N*=62.8 ns=0.9709 r=1.67e-02 Zns=0.62 c2= 0.43(0.25s) 95%:[0.001,51.8]
+  P-ACT-LB2    | w<=1/3: p*= 10.5 N*=56.5 ns=0.9679 r=2.22e-02 Zns=2.44 c2= 6.38(2.04s) 95%:NONE         | PGW: p*= 10.7 N*=62.9 ns=0.9710 r=1.89e-02 Zns=1.39 c2= 2.07(0.92s) 95%:[0.648,43.3]
+  CMB-PAS+9par | w<=1/3: p*= 7.01 N*=56.4 ns=0.9675 r=1.69e-02 Zns=1.30 c2= 1.74(0.81s) 95%:[0.001,31.5] | PGW: p*= 8.15 N*=62.9 ns=0.9709 r=1.56e-02 Zns=0.77 c2= 0.61(0.33s) 95%:[0.001,50.3]
+
+--- 3. T-model n=1 (alpha) ---
+  CMB-SPA      | w<=1/3: p*= 4.44 N*=56.4 ns=0.9648 r=1.49e-02 Zns=0.95 c2= 0.91(0.48s) 95%:[0.001,17.1] | PGW: p*= 5.05 N*=62.0 ns=0.9679 r=1.40e-02 Zns=0.00 c2= 0.00(0.00s) 95%:[0.001,23.9]
+  CMB-SPA+DESI | w<=1/3: p*= 5.04 N*=56.5 ns=0.9648 r=1.66e-02 Zns=2.79 c2= 7.84(2.33s) 95%:NONE         | PGW: p*= 5.66 N*=62.9 ns=0.9684 r=1.51e-02 Zns=1.52 c2= 2.31(1.00s) 95%:[0.001,19.1]
+  P-ACT-LB2    | w<=1/3: p*= 5.15 N*=56.5 ns=0.9648 r=1.69e-02 Zns=3.47 c2=12.10(3.04s) 95%:NONE         | PGW: p*= 5.85 N*=63.0 ns=0.9684 r=1.55e-02 Zns=2.27 c2= 5.17(1.78s) 95%:[1.99,11.3]
+  CMB-PAS+9par | w<=1/3: p*= 4.42 N*=56.4 ns=0.9648 r=1.48e-02 Zns=1.73 c2= 2.98(1.21s) 95%:[0.001,13.5] | PGW: p*= 5.41 N*=63.1 ns=0.9684 r=1.44e-02 Zns=1.15 c2= 1.32(0.65s) 95%:[0.001,21.3]
+
+--- 4. T-model a=1 (n=1..10) ---
+  CMB-SPA      | w<=1/3: p*=    1 N*=55.8 ns=0.9643 r=3.76e-03 Zns=1.09 c2= 2.02(0.91s) 95%:[1,10]       | PGW: p*=    3 N*=62.1 ns=0.9677 r=3.08e-03 Zns=0.05 c2= 0.95(0.49s) 95%:[1,10]
+  CMB-SPA+DESI | w<=1/3: p*=    1 N*=55.8 ns=0.9643 r=3.76e-03 Zns=2.96 c2= 9.61(2.64s) 95%:NONE         | PGW: p*=    1 N*=62.4 ns=0.9680 r=3.02e-03 Zns=1.64 c2= 3.63(1.40s) 95%:[1,10]
+  P-ACT-LB2    | w<=1/3: p*=    1 N*=55.8 ns=0.9643 r=3.76e-03 Zns=3.63 c2=14.02(3.32s) 95%:NONE         | PGW: p*=    1 N*=62.4 ns=0.9681 r=3.02e-03 Zns=2.38 c2= 6.63(2.09s) 95%:NONE
+  CMB-PAS+9par | w<=1/3: p*=    1 N*=55.8 ns=0.9643 r=3.76e-03 Zns=1.80 c2= 4.06(1.51s) 95%:[1,10]       | PGW: p*=    1 N*=62.6 ns=0.9681 r=3.00e-03 Zns=1.20 c2= 2.40(1.03s) 95%:[1,10]
+
+--- 5. Palatini Higgs xi phi^2 R, V=lam*phi^4 (xi) ---
+  CMB-SPA      | w<=1/3: p*=    1 N*=55.2 ns=0.9637 r=6.63e-04 Zns=1.27 c2= 3.02(1.22s) 95%:[1,7.37e+05] | PGW: p*=    1 N*=62.0 ns=0.9677 r=5.25e-04 Zns=0.06 c2= 1.44(0.70s) 95%:[1,1e+13]
+  CMB-SPA+DESI | w<=1/3: p*=    1 N*=55.2 ns=0.9637 r=6.63e-04 Zns=3.17 c2=11.49(2.95s) 95%:NONE         | PGW: p*=    1 N*=62.0 ns=0.9677 r=5.25e-04 Zns=1.75 c2= 4.50(1.62s) 95%:[1,8.05e+10]
+  P-ACT-LB2    | w<=1/3: p*=    1 N*=55.2 ns=0.9637 r=6.63e-04 Zns=3.83 c2=16.07(3.60s) 95%:NONE         | PGW: p*=    1 N*=62.1 ns=0.9677 r=5.24e-04 Zns=2.49 c2= 7.63(2.29s) 95%:NONE
+  CMB-PAS+9par | w<=1/3: p*=    1 N*=55.2 ns=0.9637 r=6.63e-04 Zns=1.89 c2= 4.98(1.73s) 95%:[1,453]      | PGW: p*=    1 N*=62.2 ns=0.9678 r=5.22e-04 Zns=1.25 c2= 3.00(1.22s) 95%:[1,1e+13]
+
+--- 6. PolyAttr/KKLTI k=2 (mu) ---
+  CMB-SPA      | w<=1/3: p*= 3.17 N*=50.9 ns=0.9679 r=1.40e-02 Zns=0.00 c2= 0.00(0.00s) 95%:[0.05,10]    | PGW: p*= 3.17 N*=50.9 ns=0.9679 r=1.40e-02 Zns=0.00 c2= 0.00(0.00s) 95%:[0.05,10]
+  CMB-SPA+DESI | w<=1/3: p*= 2.84 N*=56.1 ns=0.9712 r=1.07e-02 Zns=0.50 c2= 0.34(0.20s) 95%:[0.05,9.06]  | PGW: p*= 4.02 N*=60.5 ns=0.9726 r=1.40e-02 Zns=0.00 c2= 0.00(0.00s) 95%:[0.05,10]
+  P-ACT-LB2    | w<=1/3: p*= 1.83 N*=55.9 ns=0.9718 r=6.71e-03 Zns=1.14 c2= 1.72(0.80s) 95%:[0.05,7.28]  | PGW: p*=  3.5 N*=62.6 ns=0.9739 r=1.14e-02 Zns=0.44 c2= 0.25(0.15s) 95%:[0.05,10]
+  CMB-PAS+9par | w<=1/3: p*= 3.14 N*=56.2 ns=0.9710 r=1.19e-02 Zns=0.75 c2= 0.59(0.33s) 95%:[0.05,9.74]  | PGW: p*=    4 N*=62.9 ns=0.9737 r=1.31e-02 Zns=0.33 c2= 0.12(0.07s) 95%:[0.05,10]
+
+--- 7. Squared Quartic Hilltop (1-(phi/mu)^4)^2 (mu) ---
+  CMB-SPA      | w<=1/3: p*=   22 N*=56.7 ns=0.9635 r=2.65e-02 Zns=1.32 c2= 2.71(1.13s) 95%:[15.4,31.1]  | PGW: p*= 20.8 N*=63.0 ns=0.9663 r=1.96e-02 Zns=0.48 c2= 0.42(0.24s) 95%:[11.6,36]
+  CMB-SPA+DESI | w<=1/3: p*= 26.1 N*=56.8 ns=0.9649 r=3.50e-02 Zns=2.76 c2=10.30(2.76s) 95%:NONE         | PGW: p*= 25.7 N*=63.1 ns=0.9680 r=2.84e-02 Zns=1.66 c2= 4.02(1.50s) 95%:[19.6,34]
+  P-ACT-LB2    | w<=1/3: p*= 26.9 N*=56.8 ns=0.9651 r=3.65e-02 Zns=3.38 c2=14.50(3.39s) 95%:NONE         | PGW: p*= 27.1 N*=63.2 ns=0.9683 r=3.07e-02 Zns=2.29 c2= 6.97(2.16s) 95%:NONE
+  CMB-PAS+9par | w<=1/3: p*=   21 N*=56.6 ns=0.9631 r=2.45e-02 Zns=1.98 c2= 4.59(1.64s) 95%:[15.8,27.1]  | PGW: p*=   22 N*=63.2 ns=0.9669 r=2.15e-02 Zns=1.40 c2= 2.30(1.00s) 95%:[12.2,34.9]
+
+--- 8. Monomial phi^q (q) ---
+  CMB-SPA      | w<=1/3: p*=  0.2 N*=42.1 ns=0.9740 r=1.89e-02 Zns=1.85 c2= 3.57(1.38s) 95%:[0.2,0.453]  | PGW: p*=  0.2 N*=42.1 ns=0.9740 r=1.89e-02 Zns=1.85 c2= 3.57(1.38s) 95%:[0.2,0.453]
+  CMB-SPA+DESI | w<=1/3: p*=  0.2 N*=42.1 ns=0.9740 r=1.89e-02 Zns=0.50 c2= 0.40(0.23s) 95%:[0.2,0.555]  | PGW: p*=  0.2 N*=42.1 ns=0.9740 r=1.89e-02 Zns=0.50 c2= 0.40(0.23s) 95%:[0.2,0.555]
+  P-ACT-LB2    | w<=1/3: p*=  0.2 N*=44.5 ns=0.9754 r=1.79e-02 Zns=0.05 c2= 0.10(0.06s) 95%:[0.2,0.632]  | PGW: p*=  0.2 N*=44.5 ns=0.9754 r=1.79e-02 Zns=0.05 c2= 0.10(0.06s) 95%:[0.2,0.648]
+  CMB-PAS+9par | w<=1/3: p*=  0.2 N*=46.4 ns=0.9764 r=1.72e-02 Zns=0.09 c2= 0.07(0.04s) 95%:[0.2,0.641]  | PGW: p*=  0.2 N*=46.4 ns=0.9764 r=1.72e-02 Zns=0.09 c2= 0.07(0.04s) 95%:[0.2,0.704]
+
+--- 9. Natural inflation (f) ---
+  CMB-SPA      | w<=1/3: p*= 5.89 N*=57.1 ns=0.9574 r=5.44e-02 Zns=3.17 c2=20.09(4.09s) 95%:NONE         | PGW: p*= 5.99 N*=63.5 ns=0.9607 r=4.52e-02 Zns=2.18 c2=10.76(2.83s) 95%:NONE
+  CMB-SPA+DESI | w<=1/3: p*= 6.48 N*=57.2 ns=0.9597 r=6.48e-02 Zns=4.60 c2=36.95(5.74s) 95%:NONE         | PGW: p*= 6.61 N*=63.6 ns=0.9631 r=5.51e-02 Zns=3.38 c2=21.80(4.28s) 95%:NONE
+  P-ACT-LB2    | w<=1/3: p*= 6.53 N*=57.2 ns=0.9599 r=6.55e-02 Zns=5.11 c2=42.40(6.18s) 95%:NONE         | PGW: p*= 6.71 N*=63.7 ns=0.9635 r=5.65e-02 Zns=3.91 c2=26.39(4.77s) 95%:NONE
+  CMB-PAS+9par | w<=1/3: p*= 5.38 N*=57.1 ns=0.9543 r=4.42e-02 Zns=3.35 c2=16.85(3.70s) 95%:NONE         | PGW: p*= 5.63 N*=63.7 ns=0.9587 r=3.86e-02 Zns=2.67 c2=10.85(2.85s) 95%:NONE
+
+Contrast — Unsquared Quartic Hilltop V=V0(1-(phi/mu)^4) on P-ACT-LB2 (PGW): survives for mu >= 15.52 M_Pl; best mu=27.4, N*=62.7, ns=0.9727, r=0.025, c2_2D=1.40
+E-model P-ACT-LB2 PGW 1D r < 0.036 cap: alpha <= 32.28
+
+====================================================================================================
+SECTION 5: MULTI-PROBE DISCRIMINATORS (alpha_s, EFT, PNG, ISOCURVATURE, ALTERNATIVES)
+====================================================================================================
+  Running Planck 2018 X (1807.06211)    : Z(Starobinsky -4.86e-4)=-0.60s, Z(PolyAttr -3.97e-4)=-0.61s
+  Running P-ACT-LB (2503.14454)         : Z(Starobinsky -4.86e-4)=+1.29s, Z(PolyAttr -3.97e-4)=+1.27s
+  Running CMB-PAS+DESI+9par (2609.35964): Z(Starobinsky -4.86e-4)=+1.33s, Z(PolyAttr -3.97e-4)=+1.31s
+
+Combined CMB+LSS local PNG: f_NL^loc = -1.221 +/- 4.694 (95% CI [-10.42, +7.98])
+  Adiabatic curvaton (95% CL): r_D >= 0.208 (Planck) -> r_D >= 0.222 (Planck+DESI DR1)
+  Relic curvaton CDM (fully corr CDI): r_D > 0.9898 (Planck beta<0.00095), r_D > 0.9877 (P-ACT-LB beta<0.0014)
+  Two-field Ekpyrotic (eps= 50, Planck+DESI): (+) kappa_3 in [-1.45, +0.28], (-) [-0.51, +1.22]
+  Two-field Ekpyrotic (eps=100, Planck+DESI): (+) kappa_3 in [-1.03, +0.20], (-) [-0.36, +0.87]
+
+EFT + BK18 (r = 16 c_s eps_* < 0.036): general EFT c_s >= 0.021 => eps_* < 0.1071; DBI c_s >= 0.086 => eps_* < 0.0262
+
+Non-inflationary alternatives:
+  Single-field Ekpyrotic (n_s >= 1): excluded at 9.73s (CMB-SPA), 9.79s (CMB-SPA+DESI), 8.27s (P-ACT-LB2)
+  Canonical Matter Bounce (c_s=1, r=16*eps=24): requires bounce amplitude boost > sqrt(24/0.036) = 25.8 (power > 667)
+  String Gas (n_t = 1 - n_s in [0.0248, 0.0321], f_*=7.731e-17 Hz, 25/f_*=3.234e+17):
+    at r=0.036: Omega_GW(25Hz)h^2 in [1.40e-16, 1.88e-16] << LVK O3 (flat n_t < 0.441, slope-interp n_t < 0.432)
+
+ALL ASSERTIONS PASSED in 89.76 s!

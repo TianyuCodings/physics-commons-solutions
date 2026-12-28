@@ -1,0 +1,132 @@
+==============================================================================
+0. COSMOLOGICAL & FUNDAMENTAL CONSTANT CHECKS
+==============================================================================
+K_RM = 811.901164 rad m^-2 cm^3 uG^-1 kpc^-1
+n_e0 = 2.2136e-07 cm^-3
+  z = 0.000 -> t(z) = 13.796 Gyr
+  z = 0.023 -> t(z) = 13.468 Gyr
+  z = 0.058 -> t(z) = 12.990 Gyr
+  z = 0.439 -> t(z) =  9.050 Gyr
+  z = 1.720 -> t(z) =  3.775 Gyr
+  z = 2.553 -> t(z) =  2.553 Gyr
+  z = 5.565 -> t(z) =  1.023 Gyr
+
+==============================================================================
+1. THEOREM 1: CAUCHY-LAGRANGIAN FIELD & SOLENOIDAL FARADAY-RM BOUNDS
+==============================================================================
+1(b) 3D solenoidal Fourier contraction verified: |num - ana| = 5.55e-17
+1(c) Exact triaxial Carlson R_F sky-average identity verified: max relerr vs GL100 = 4.12e-15
+1(c) Exact 1D-to-2D sky-averaged RM crossover: Delta_b* = 29.322491, G_bar(Delta_b*) = 67.0891
+1(c) Dense 61x61 simplex maximization certified to 1e-12: max_{s_i<=1} G_bar(F) = max(G_bar_1D, G_bar_2D).
+
+1(d) Quantitative Refutation Table (2503.09599 Batchelor PMF vs Observations):
+  Coma [PL+DESI (3.49 pG, L=4 kpc)]: Delta_0=14515.2
+    Core B [uG]: iso=2.1708e-03, 2D=0.0306, max1D=0.0432 (obs 4.7 uG -> shortfall 108.7x max1D, 2165x iso)
+    5C4.85 (51 kpc, obs 299 rad/m^2):   iso=0.0239, bar1D=0.0549, bar2D=0.1554, max1D=2.592 (shortfall 115.3x max1D, 1924x bar2D)
+    5C4.42 (1250 kpc, obs 36 rad/m^2):  iso=0.00050, bar1D=0.00094, bar2D=0.00141, max1D=0.0103 (shortfall 3498x max1D)
+  Coma [PL+DESI+PP+Mb (7.97 pG, L=8 kpc)]: Delta_0=14515.2
+    Core B [uG]: iso=4.9619e-03, 2D=0.0699, max1D=0.0988 (obs 4.7 uG -> shortfall 47.6x max1D, 947x iso)
+    5C4.85 (51 kpc, obs 299 rad/m^2):   iso=0.0773, bar1D=0.1774, bar2D=0.5025, max1D=8.380 (shortfall 35.7x max1D, 595x bar2D)
+    5C4.42 (1250 kpc, obs 36 rad/m^2):  iso=0.00160, bar1D=0.00304, bar2D=0.00457, max1D=0.0333 (shortfall 1082x max1D)
+  Coma [95% CL upper (13.28 pG, L=16 kpc)]: Delta_0=14515.2
+    Core B [uG]: iso=8.2699e-03, 2D=0.1165, max1D=0.1647 (obs 4.7 uG -> shortfall 28.5x max1D, 568x iso)
+    5C4.85 (51 kpc, obs 299 rad/m^2):   iso=0.1822, bar1D=0.4181, bar2D=1.1843, max1D=19.752 (shortfall 15.1x max1D, 252x bar2D)
+    5C4.42 (1250 kpc, obs 36 rad/m^2):  iso=0.00377, bar1D=0.00717, bar2D=0.01077, max1D=0.0784 (shortfall 459x max1D)
+  CARLA J1510+5958 (z=1.72, n_e,bar=4.455e-06 cm^-3, obs sigma_RM > 155 rad/m^2, B_phys >= 0.4 uG):
+    L=170 kpc (D=2362) [PL+DESI (4.2 pG, L=4 kpc)]: B_iso=0.0055, B_1D=0.0599 uG | s_iso=0.167, s_bar2D=0.728, s_max1D=8.09 rad/m^2 (shortfall 19.16x max1D)
+    L=170 kpc (D=2362) [PL+DESI+PP+Mb (9.6 pG, L=8 kpc)]: B_iso=0.0126, B_1D=0.1370 uG | s_iso=0.538, s_bar2D=2.352, s_max1D=26.16 rad/m^2 (shortfall 5.93x max1D)
+    L=170 kpc (D=2362) [95% CL upper (16.0 pG, L=16 kpc)]: B_iso=0.0210, B_1D=0.2283 uG | s_iso=1.269, s_bar2D=5.545, s_max1D=61.65 rad/m^2 (shortfall 2.51x max1D)
+    L=340 kpc (D=1565) [PL+DESI (4.2 pG, L=4 kpc)]: B_iso=0.0042, B_1D=0.0397 uG | s_iso=0.127, s_bar2D=0.501, s_max1D=5.03 rad/m^2 (shortfall 30.83x max1D)
+    L=340 kpc (D=1565) [PL+DESI+PP+Mb (9.6 pG, L=8 kpc)]: B_iso=0.0096, B_1D=0.0908 uG | s_iso=0.411, s_bar2D=1.620, s_max1D=16.25 rad/m^2 (shortfall 9.54x max1D)
+    L=340 kpc (D=1565) [95% CL upper (16.0 pG, L=16 kpc)]: B_iso=0.0160, B_1D=0.1513 uG | s_iso=0.968, s_bar2D=3.819, s_max1D=38.31 rad/m^2 (shortfall 4.05x max1D)
+    L=600 kpc (D=1059) [PL+DESI (4.2 pG, L=4 kpc)]: B_iso=0.0032, B_1D=0.0269 uG | s_iso=0.094, s_bar2D=0.336, s_max1D=3.05 rad/m^2 (shortfall 50.74x max1D)
+    L=600 kpc (D=1059) [PL+DESI+PP+Mb (9.6 pG, L=8 kpc)]: B_iso=0.0074, B_1D=0.0614 uG | s_iso=0.303, s_bar2D=1.086, s_max1D=9.87 rad/m^2 (shortfall 15.70x max1D)
+    L=600 kpc (D=1059) [95% CL upper (16.0 pG, L=16 kpc)]: B_iso=0.0123, B_1D=0.1023 uG | s_iso=0.715, s_bar2D=2.560, s_max1D=23.28 rad/m^2 (shortfall 6.66x max1D)
+  A3667-A3651 Filament (z=0.058, ne=5.5e-5, Delta=215, L=4 Mpc, inc=60° to sky -> theta=30° to axis):
+    [PL+DESI (3.49 pG, L=4 kpc)]: B_iso=0.140, B_2D=0.487, B_1D=0.685 nG (obs >100 nG -> 146.0x short)
+      sigma_RM: iso=0.00026, 2D(90°axis)=0.00007, 2D(30°axis/60°sky)=0.00086, 2D(bar)=0.00062, max1D=0.0038 rad/m^2 (shortfall 1834x max1D, 8035x at 60°sky)
+    [PL+DESI+PP+Mb (7.97 pG, L=8 kpc)]: B_iso=0.320, B_2D=1.112, B_1D=1.566 nG (obs >100 nG -> 63.9x short)
+      sigma_RM: iso=0.00083, 2D(90°axis)=0.00022, 2D(30°axis/60°sky)=0.00278, 2D(bar)=0.00200, max1D=0.0122 rad/m^2 (shortfall 567x max1D, 2486x at 60°sky)
+    [95% CL upper (13.28 pG, L=16 kpc)]: B_iso=0.533, B_2D=1.854, B_1D=2.610 nG (obs >100 nG -> 38.3x short)
+      sigma_RM: iso=0.00195, 2D(90°axis)=0.00051, 2D(30°axis/60°sky)=0.00654, 2D(bar)=0.00472, max1D=0.0287 rad/m^2 (shortfall 241x max1D, 1055x at 60°sky)
+  LOFAR Cosmic Filaments (z=0, Delta=10, obs B_{f,0}^{10} = 4-10 nG):
+    [PL+DESI (3.49 pG)]: B_iso=0.0162, B_2D=0.0220, max1D=0.0285 nG (shortfall vs 4-10 nG: 140.2x-350.5x max1D)
+    [PL+DESI+PP+Mb (7.97 pG)]: B_iso=0.0370, B_2D=0.0504, max1D=0.0652 nG (shortfall vs 4-10 nG: 61.3x-153.3x max1D)
+    [95% CL upper (13.28 pG)]: B_iso=0.0616, B_2D=0.0840, max1D=0.1087 nG (shortfall vs 4-10 nG: 36.8x-92.0x max1D)
+  Scale-invariant PMF (0.37 nG): LOFAR 2D-fil = 2.34 nG; Coma core iso = 0.230 uG (20.4x below 4.7 uG)
+
+==============================================================================
+2. THEOREM 2: GENERAL-THETA WEAKLY-COLLISIONAL SCALE EQUIVALENCE & ICM DIAGRAM
+==============================================================================
+  theta=0.3333 (p=1.000): x_ana=0.69883591, |ode-ana|/ana=1.94e-14, S_ana=4.3099e-05, |S_fd-S_ana|/S_ana=1.94e-07
+  theta=0.4000 (p=0.750): x_ana=0.56055145, |ode-ana|/ana=3.17e-15, S_ana=6.7841e-04, |S_fd-S_ana|/S_ana=4.54e-08
+  theta=0.5000 (p=0.500): x_ana=0.29607456, |ode-ana|/ana=6.41e-14, S_ana=1.2938e-02, |S_fd-S_ana|/S_ana=9.55e-09
+  Whole-cluster regulation thresholds (C_lim=1): Re_par <= 36.0 (theta=1/3), <= 14.70 (theta=1/2)
+
+2(b) Coma Radial Phase Diagram (Models 2A, 2B, 2B_acc + CE_eff & lnL sensitivity):
+  Model 2A    : r=50 -> Re_par=30.45, B_fin=5.83 uG; R500 -> Re_par=1.84, B_fin=0.91 uG; R200 -> Re_par=1.07, B_fin=0.52 uG | eta_in=0.522, eta_out=0.605
+  Model 2B    : r=50 -> Re_par=19.98, B_fin=5.85 uG; R500 -> Re_par=5.49, B_fin=0.80 uG; R200 -> Re_par=4.81, B_fin=0.40 uG | eta_in=0.529, eta_out=0.745
+    Model 2B radial detail (r, l0, Re_par, t0, N_eddy, B_sat, B_fin, B_lim/B_eq, B_kin, B_uhb):
+      r=  50: l0= 131.2, Re_par=19.98, t0=0.34, N_eddy=23.21, B_sat=5.85, B_fin=5.85, B_lim/B_eq=1.16, B_kin=4.88 nG, B_uhb=28.16 nG
+      r= 500: l0= 257.1, Re_par= 9.81, t0=0.70, N_eddy=11.47, B_sat=2.66, B_fin=2.63, B_lim/B_eq=1.38, B_kin=2.26 nG, B_uhb=13.01 nG
+      r=1310: l0= 596.4, Re_par= 5.49, t0=1.82, N_eddy= 4.39, B_sat=0.92, B_fin=0.80, B_lim/B_eq=1.60, B_kin=0.80 nG, B_uhb=4.58 nG
+      r=2000: l0= 898.2, Re_par= 4.81, t0=3.02, N_eddy= 2.65, B_sat=0.53, B_fin=0.40, B_lim/B_eq=1.65, B_kin=0.47 nG, B_uhb=2.66 nG
+      r=2500: l0=1118.6, Re_par= 4.62, t0=3.98, N_eddy= 2.01, B_sat=0.39, B_fin=0.27, B_lim/B_eq=1.67, B_kin=0.35 nG, B_uhb=1.97 nG
+  Model 2B_acc: r=50 -> Re_par=19.98, B_fin=5.85 uG; R500 -> Re_par=5.49, B_fin=0.72 uG; R200 -> Re_par=4.81, B_fin=0.32 uG | eta_in=0.533, eta_out=0.886
+  Model 2B sensitivity: CE_eff=0.04 (Vazza+18) -> B(50)=5.71 uG, eta_in=0.588, eta_out=0.814 | exact lnL -> Re_par(50)=18.56
+  Coma Stokes extinction (Model 2A, full=2.0          ): r_ext = 1233.6 kpc (0.94 R_500)
+  Coma Stokes extinction (Model 2A, SKSS=0.7/full=4.40): r_ext =  722.4 kpc (0.55 R_500)
+  Coma Stokes extinction (Model 2A, full=5.0          ): r_ext =  664.1 kpc (0.51 R_500)
+  Coma Stokes extinction (Model 2A, SKSS=1.0/full=6.28): r_ext =  570.8 kpc (0.44 R_500)
+  Coma Stokes extinction (Model 2A, full=10.0         ): r_ext =  411.8 kpc (0.31 R_500)
+  Coma Stokes extinction (Model 2B, full=5.0          ): r_ext = 1718.4 kpc (1.31 R_500)
+  Coma Stokes extinction (Model 2B, SKSS=1.0/full=6.28): r_ext =  989.3 kpc (0.76 R_500)
+  Coma Stokes extinction (Model 2B, full=10.0         ): r_ext =  486.7 kpc (0.37 R_500)
+
+2(c) Proto-Cluster & Cosmic-Filament Dynamo Benchmarks:
+  CARLA J1510 (z=1.72)  : Re_par=128.64, t0=0.39 Gyr, N_eddy=5.11, B_kin=4.673 nG, B_uhb=27.263 nG, B_eq=10.308 uG, B_reg(t)=5.128 uG
+  A3667-A3651 filament  : Re_par=123.30, t0=3.26 Gyr, N_eddy=1.84, B_kin=0.288 nG, B_uhb=1.559 nG, B_eq=0.549 uG, B_reg(t)=0.204 uG
+  LOFAR filament (D=10) : Re_par=291.73, t0=9.78 Gyr, N_eddy=0.82, B_kin=0.044 nG, B_uhb=0.217 nG, B_eq=0.073 uG, B_reg(t)=0.020 uG
+  CARLA Spitzer (T=4 keV, c_K=0.03): gamma=0.87 Gyr^-1 -> t_Bier=22.77 Gyr (> t(1.72)=3.78!), t_PMF=4.29 Gyr
+  CARLA Spitzer (T=4 keV, c_K=0.05): gamma=1.45 Gyr^-1 -> t_Bier=13.66 Gyr (> t(1.72)=3.78!), t_PMF=2.57 Gyr
+  CARLA Spitzer (T=4 keV, c_K=0.10): gamma=2.90 Gyr^-1 -> t_Bier=6.83 Gyr (> t(1.72)=3.78!), t_PMF=1.29 Gyr
+  CARLA proto-ICM temperature sensitivity (M_t=0.25, T=2-5 keV):
+    T=2.0 keV (u0=183.9 km/s): Re_par= 535.3, t_Bier(c_K=0.05/0.10)=9.10/4.55 Gyr (> t(1.72)=3.78)
+    T=3.0 keV (u0=225.2 km/s): Re_par= 237.9, t_Bier(c_K=0.05/0.10)=11.15/5.58 Gyr (> t(1.72)=3.78)
+    T=4.0 keV (u0=260.1 km/s): Re_par= 133.8, t_Bier(c_K=0.05/0.10)=12.88/6.44 Gyr (> t(1.72)=3.78)
+    T=5.0 keV (u0=290.8 km/s): Re_par=  85.7, t_Bier(c_K=0.05/0.10)=14.39/7.20 Gyr (> t(1.72)=3.78)
+
+==============================================================================
+3. THEOREM 3: 1D ALPHA-OMEGA BVP & 3D LYAPUNOV-CARLSON POLARIZATION
+==============================================================================
+3(a) Exact 1D Thin-Disk alpha-Omega Critical |D_c(R_U)| (Chebyshev N=48 vs N=64):
+  R_U=0.00: |D_c|(sin)= 8.0620 (|N48-N64|=3.3e-12), |D_c|(lin)=12.5572
+  R_U=1.10: |D_c|(sin)=10.6316 (|N48-N64|=2.3e-12), |D_c|(lin)=16.9213
+  R_U=1.14: |D_c|(sin)=10.7358 (|N48-N64|=4.4e-12), |D_c|(lin)=17.1009
+  R_U=1.36: |D_c|(sin)=11.3227 (|N48-N64|=9.7e-12), |D_c|(lin)=18.1170
+  R_U=1.40: |D_c|(sin)=11.4320 (|N48-N64|=4.1e-13), |D_c|(lin)=18.3070
+  R_U=2.00: |D_c|(sin)=13.1698 (|N48-N64|=8.6e-12), |D_c|(lin)=21.3558
+  R_U=3.00: |D_c|(sin)=16.4957 (|N48-N64|=2.2e-12), |D_c|(lin)=27.3337
+  R_U=5.00: |D_c|(sin)=24.9027 (|N48-N64|=2.1e-12), |D_c|(lin)=43.1790
+  Vacuum BC growth rates gamma*t_diff: 9io9(RU=0)=-0.8953, 9io9(RU=3)=-2.3406; SPT0346(RU=0)=-1.1316, SPT0346(RU=5)=-3.9463
+  MW (Chamandy+14 Table 1/2): r=8 kpc (RU=1.36/1.4)=+0.6395/+0.6266 (gamma=1.06 Gyr^-1, blowout RU_max=3.0289); r=4 kpc (RU=1.14/1.1)=+2.1779/+2.1852 (gamma=5.12 Gyr^-1, blowout RU_max=6.6767)
+  BC-independence (non-trivial modes): mixed(RU=0/1) 9io9=(-2.1130/-0.6437), SPT=(-2.2076/-0.7380); conducting(RU=0) 9io9=-2.4650, SPT=-2.4661
+
+3(b) Carlson R_D tensor verified: |Tr-1|=0.0e+00, max|Carlson-Quad|=3.99e-12, max|Carlson-MC|=5.34e-04
+  Small-Sh limits verified: (P_dust/p0)/(P_sync/p_max) = 0.400003 (exact 2/5=0.4), OU (1-3 m_z)/Sh^2 = 0.0714276 (exact 1/14=0.0714286), 1-step ren (1-3 m_z)/Sh^2 = 0.0857130 (exact 3/35=0.0857143)
+
+3(c) High-z Starburst Diagnostics (9io9 & SPT0346-52):
+  9io9 [Continuous OU                  ] (Sh_max=0.5963, i=50°):
+    3D-isotropic (eps_z=1): P_glob <= 0.107% (p0=0.15, 5.62x short) / 0.142% (p0=0.20, 4.22x short) -> RULED OUT!
+    Required flattening: eps_z <= 0.7479 (b_z/b_r <= 0.8648) [p0=0.15] / eps_z <= 0.8183 (b_z/b_r <= 0.9046) [p0=0.20]
+  9io9 [1-step renovation (Nazareth+25)] (Sh_max=0.5963, i=50°):
+    3D-isotropic (eps_z=1): P_glob <= 0.127% (p0=0.15, 4.71x short) / 0.170% (p0=0.20, 3.53x short) -> RULED OUT!
+    Required flattening: eps_z <= 0.7547 (b_z/b_r <= 0.8688) [p0=0.15] / eps_z <= 0.8265 (b_z/b_r <= 0.9091) [p0=0.20]
+    OU fiducial (p0=0.15): eps_z(Sh=0)=0.7045; at (Sh=0.30, eps_z=0.68): P_glob=0.68%, P_res=0.91%; Keplerian q=1.5 iso P_glob=0.227%
+    OU fiducial (p0=0.20): eps_z(Sh=0)=0.7705; at (Sh=0.30, eps_z=0.68): P_glob=0.91%, P_res=1.22%; Keplerian q=1.5 iso P_glob=0.303%
+  SPT0346-52 (D=2.3 -> Sh_max=0.5055, P_obs=0.9%): 1D merger compression (p0=0.15) requires only Delta_c = 1.1667 (16.7% compression)
+  SPT0346-52 (D=2.3 -> Sh_max=0.5055, P_obs=0.9%): 1D merger compression (p0=0.20) requires only Delta_c = 1.1217 (12.2% compression)
+
+==============================================================================
+ALL ASSERTIONS PASSED CLEANLY in 0.72 s.
+==============================================================================

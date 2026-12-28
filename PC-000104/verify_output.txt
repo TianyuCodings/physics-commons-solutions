@@ -1,0 +1,168 @@
+====================================================================================================
+PC-000104: UNIFIED 5-SURVEY + MERIAN SATELLITE ABUNDANCE VERIFICATION SUITE (STANDALONE v2)
+====================================================================================================
+[DATA VERIFIED] MW: 34 (16 DES + 18 PS1), M31 PAndAS: 24 (24-sat diff=1.4e-15, 200-MC diff=6.7e-15, MC 30k->60k=0.0035), ELVES: 28 ext hosts, SAGA DR3: 101 hosts (378 sats), ELVES-Dwarf II: 37 ext / 39 total hosts.
+[LG SB CHECK]   LVDB MW+M31 mu0V(logM*) = -1.917*logM* + 37.73 (sig=1.44 mag, N=31): [6.0,6.5) has 3/6 (50%) with mu0V>26.3; [5.5,6.0) has 5/13 (38%) with mu0V>26.3.
+
+----------------------------------------------------------------------------------------------------
+SECTION 1: ANALYTIC LIMITING-CASE TESTS & QUADRATURE CONVERGENCE
+----------------------------------------------------------------------------------------------------
+  Kim+18 Eq.7 exact:  num=296.09437738725 vs exact=296.09437738725 (rel err=1.67e-14) [PASS]
+  Zero-scatter slope: num=-0.435000 vs exact=-0.435000 (abs err=1.28e-15) [PASS]
+  Gamma-Poisson exact: sum(pmf)=1.000000000000000, Cov=0.9625000000 vs 0.9625000000 [PASS]
+  EDEN Table 1 dual-radius (r<100 & r<Rvir) match: <2e-3 across x in [-2.5, -1.3] [PASS]
+  Quadrature N_grid=60..640: N(>=6.0|1.25e12)=9.9577774135, shift 160->640 = 3.67e-12 [PASS]
+
+----------------------------------------------------------------------------------------------------
+SECTION 2: RADIALLY-COUPLED ARTIFICIAL DISRUPTION vs BARYONIC DISK STRIPPING (MW & M31)
+----------------------------------------------------------------------------------------------------
+  Symfind DMO (A=1.28, a_disk=0, NFW c=10)             | f_vir=1.000 f_100=1.000 R_in=1.000 | R_50=107.1 kpc | N_MW_pop=307.2
+  Symfind + EDEN(MW 4%) (A=1.28, a_disk=1, c=10)       | f_vir=0.850 f_100=0.734 R_in=0.863 | R_50=123.1 kpc | N_MW_pop=351.6
+  Symfind + EDEN(MW 4%) + LMC (A=1.28, c=14, FID)      | f_vir=0.835 f_100=0.723 R_in=0.867 | R_50=113.9 kpc | N_MW_pop=323.5
+  Symfind + EDEN(MW 4%) + LMC, isotropic b_LMC=1.0     | f_vir=0.835 f_100=0.723 R_in=0.867 | R_50=113.9 kpc | N_MW_pop=443.2
+  DW20 empirical cored-r20 (Rockstar baseline)         | f_vir=1.000 f_100=1.000 R_in=1.000 | R_50= 59.2 kpc | N_MW_pop=286.0
+  Rockstar cored + strong GK17 disk (double-count!)    | f_vir=0.821 f_100=0.561 R_in=0.683 | R_50=176.9 kpc | N_MW_pop=863.4
+  M31 PAndAS radial invariance (f_30*f_geo): cored=0.559 vs Symfind+EDEN(a=0/1/2)=[0.563, 0.572, 0.579] (max shift=3.6%)
+
+----------------------------------------------------------------------------------------------------
+SECTION 3: FORENSIC REPRODUCTION OF ISSUE #10543 TENSIONS & CONTROLLED ABLATION
+----------------------------------------------------------------------------------------------------
+  Issue #10543 baseline (reproduced): MW-EXT=32.97 (ref ~33), MW-ES=26.80 (ref ~27), MES-ED=30.40 (ref ~31), EXT logM50=9.37 (ref 9.37), f_disk(MES)=0.150 (floor 0.150!), EDW=29/50.4
+  A0. Issue #10543 baseline (4-survey)                   | MW-EXT=32.97  MW-ES=26.80  MES-ED=30.40 | EDW=29.0/50.4
+  A1. + ELVES SB+mask+MV<-9 completeness                 | MW-EXT=16.74  MW-ES= 9.71  MES-ED=36.38 | EDW=29.0/54.4
+  A2. + strict Rproj<=Rvir + proj/int (1.10)             | MW-EXT=13.35  MW-ES= 7.78  MES-ED=23.98 | EDW=29.0/48.6
+  A3. + B19 Table J1 SF/Q Cen. host Mvir (sig=0.25)      | MW-EXT=12.00  MW-ES= 7.22  MES-ED=22.73 | EDW=29.0/47.7
+  A4. + EDW Psat/C wt + undet SB tail                    | MW-EXT= 5.43  MW-ES= 7.20  MES-ED= 8.44 | EDW=35.1/49.7
+  A5a. + EDEN+Symfind (free a_disk prior, flat sigma_M)  | MW-EXT= 4.38  MW-ES= 4.38  MES-ED= 4.02 | EDW=35.1/36.9
+  A5b. + EDEN(a=1.0)+Symfind+sigM prior (Fiducial)       | MW-EXT= 3.28  MW-ES= 3.89  MES-ED= 6.86 | EDW=35.1/36.9
+  [Timing] Section 3 finished at t=7.6s
+
+----------------------------------------------------------------------------------------------------
+SECTION 4: UNIFIED 5-SURVEY CDM FIT (MW + M31 + ELVES + SAGA + ELVES-DWARF; 168 HOSTS)
+----------------------------------------------------------------------------------------------------
+  SAGA hosts with R_vir < 300 kpc (B19 Table J1 SF/Q Cen.): 63/101 (62.4%)
+  EXACT PAIRWISE TENSION MATRIX Delta(-2 ln L) [Fiducial Symfind+EDEN+LMC, B19 Table J1, 5 surveys]:
+    Local Group (MW+M31) vs External (3):   3.04   (Issue #10543 MW vs EXT: 32.97)
+    MW vs External (3):                     3.28   (Issue #10543: 32.97)
+    MW vs M31:                              0.93
+    ELVES vs SAGA:                          3.17
+    (MW+M31+ELVES+SAGA) vs ELVES-Dwarf:     6.76   (Issue #10543: 30.40; 3.31 from r_dwarf=1.24 vs r_4=4.93, 3.45 SHMR)
+    (ELVES+SAGA) vs ELVES-Dwarf:            7.47
+
+  Profile Likelihood in log10(M_50/Msun) [External-only vs Joint 5-Survey]:
+    logM50=7.0: EXT-only d(-2lnL)= +0.79 | ALL5 d(-2lnL)= -0.00
+    logM50=7.4: EXT-only d(-2lnL)= +0.79 | ALL5 d(-2lnL)= +0.00
+    logM50=7.8: EXT-only d(-2lnL)= +0.79 | ALL5 d(-2lnL)= +0.22
+    logM50=8.0: EXT-only d(-2lnL)= +0.79 | ALL5 d(-2lnL)= +0.88
+    logM50=8.2: EXT-only d(-2lnL)= +0.79 | ALL5 d(-2lnL)= +2.81
+    logM50=8.5: EXT-only d(-2lnL)= +0.79 | ALL5 d(-2lnL)=+11.11
+    logM50=9.0: EXT-only d(-2lnL)= +0.77 | ALL5 d(-2lnL)=+53.55
+    logM50=9.4: EXT-only d(-2lnL)= +0.26 | ALL5 d(-2lnL)=+126.01
+
+  Exact 95% CL Reionization Threshold log10(M_50/Msun) Across Artificial-Disruption Regimes:
+    Rockstar-DMO + DW20 (A=1.00)          : logM50 < 8.102 (1-sided 95%) / < 8.168 (2-sided 95%)
+    Symfind + EDEN + LMC (A=1.28, FID)    : logM50 < 8.191 (1-sided 95%) / < 8.260 (2-sided 95%)
+    Orphans + EDEN + LMC (A=1.78)         : logM50 < 8.380 (1-sided 95%) / < 8.449 (2-sided 95%)
+
+  Profile Likelihood in EDEN Disk Multiplier a_disk (NO PRIOR, DYNAMIC MW c_tot(a_disk)!):
+    a_disk=0.0: 4-survey d(-2lnL)= +0.00 | 5-survey d(-2lnL)= +0.00
+    a_disk=0.5: 4-survey d(-2lnL)= -0.32 | 5-survey d(-2lnL)= -1.66
+    a_disk=1.0: 4-survey d(-2lnL)= -0.37 | 5-survey d(-2lnL)= -3.01
+    a_disk=1.5: 4-survey d(-2lnL)= -0.00 | 5-survey d(-2lnL)= -3.85
+    a_disk=2.0: 4-survey d(-2lnL)= +1.15 | 5-survey d(-2lnL)= -3.78
+    a_disk=2.5: 4-survey d(-2lnL)= +3.98 | 5-survey d(-2lnL)= -1.86
+    Unregularized (NO prior!) interior MAPs: a_disk(4-surv)=0.840, a_disk(5-surv)=1.793 (BOTH INTERIOR!)
+    With EDEN Table 1 prior (1.00 +- 0.32):  a_disk(4-surv)=0.991, a_disk(5-surv)=1.116 (zero boundary hit!)
+  [Timing] Section 4 finished at t=13.8s
+
+----------------------------------------------------------------------------------------------------
+SECTION 5: CONVERGED DE-MCMC POSTERIOR (+1 STEP CHECK), PP GOF, & MERIAN VALIDATION
+----------------------------------------------------------------------------------------------------
+  DE-MCMC Convergence: 2000 steps -> max Rhat=1.0397, ESS_min=689, acc=0.319
+                       4000 steps -> max Rhat=1.0204, ESS_min=1438, acc=0.308
+  Converged 5-Survey CDM Posteriors (4000 steps; median [16%, 84%], or 95% upper for log_m50):
+    log_m10       : 6.477 +0.073 / -0.072  [6.405, 6.550] (2000->4000 drift=0.012 sig)
+    beta          : 2.339 +0.078 / -0.075  [2.264, 2.418] (2000->4000 drift=0.006 sig)
+    sigma_m       : 0.312 +0.091 / -0.096  [0.216, 0.403] (2000->4000 drift=0.069 sig)
+    a_disk        : 1.094 +0.301 / -0.309  [0.785, 1.395] (2000->4000 drift=0.089 sig)
+    log_m50       : median=7.516, 95% upper < 8.087 (M_50 < 1.22e+08 Msun; 2000->4000 shift=0.0004)
+    r_host        : 4.493 +1.333 / -0.918  [3.575, 5.825] (2000->4000 drift=0.013 sig)
+    log_mvir_mw   : 12.088 +0.080 / -0.079  [12.010, 12.168] (2000->4000 drift=0.013 sig)
+    log_mvir_m31  : 12.347 +0.092 / -0.094  [12.253, 12.439] (2000->4000 drift=0.024 sig)
+
+  Posterior Predictive Goodness-of-Fit Across ALL 5 Surveys:
+    MW  : obs= 34.0 vs pred= 35.6 +- 11.5 | chi2=11.12 (df=5), p_chi2=0.075, p_le=0.507 | bins obs=[8. 3. 9. 8. 6.] pred=[ 6.7 11.8  8.8  4.2  2.9]
+    M31 : obs= 24.0 vs pred= 23.0 +-  8.7 | chi2=1.78 (df=4), p_chi2=0.660, p_le=0.618 | bins obs=[4. 8. 6. 6.] pred=[4.5 6.9 6.9 3.8]
+    ELV : obs=292.6 vs pred=290.5 +- 38.5 | chi2=2.46 (df=4), p_chi2=0.582, p_le=0.537 | bins obs=[110.8  89.3  67.5  25. ] pred=[123.3  83.8  57.1  26.2]
+    SAG : obs=334.0 vs pred=373.1 +- 34.5 | chi2=5.25 (df=3), p_chi2=0.176, p_le=0.130 | bins obs=[109. 146.  79.] pred=[106.1 180.1  85.3]
+    EDW : obs= 35.1 vs pred= 37.6 +-  7.9 | chi2=0.30 (df=3), p_chi2=0.932, p_le=0.408 | bins obs=[16.4 13.   5.7] pred=[17.3 14.7  5.4]
+  Inferred Intrinsic Local Group Counts:
+    MW  N(M_V <= 0.0, r<=300 kpc)  = 215.4 +54.1 / -39.2
+    M31 N(M_V <= -5.8, r<=300 kpc) = 53.7 +14.6 / -11.5
+  Out-of-Sample Merian Sub-MW (357 hosts, z=0.08, R_vir in [158,256] kpc, mean 219 kpc, 2610.03981):
+    Pred total (M*>=7.5 Kroupa) = 1.282 +- 0.080/host (457.8 tot); x f_out0.1(0.91) x f_unm(0.95) x f_SF(0.45..0.65) x C_pz(0.55..0.72) = 98.4..186.0 (mid 139.9) vs OBS 148 +- 7
+    Pred total (-0.10 dex IMF)  = 1.435 +- 0.087/host (512.1 tot); mid SF det = 156.6 vs OBS 148 +- 7
+  [Timing] Section 5 finished at t=33.8s
+
+----------------------------------------------------------------------------------------------------
+SECTION 6: SYSTEMATIC SENSITIVITY MATRIX (15 VARIANTS ACROSS ALL 5 SURVEYS)
+----------------------------------------------------------------------------------------------------
+  S0. Fiducial (Symfind+EDEN+LMC, B19 J1 SF/Q)     | M10=6.47 b=2.34 sig=0.31 aD=1.00 | LG-EX= 3.0 4-ED= 6.8 | N_MW=221.5 ED=35.1/37.3
+  S1. EDEN-prior (a_disk ~ N(1.0, 0.32^2))         | M10=6.48 b=2.33 sig=0.31 aD=1.12 | LG-EX= 4.4 4-ED= 6.5 | N_MW=222.2 ED=35.1/37.6
+  S2. Rockstar-DMO + DW20 cored (A=1.00)           | M10=6.71 b=2.26 sig=0.28 aD=1.00 | LG-EX= 1.9 4-ED= 4.5 | N_MW=245.3 ED=35.1/38.0
+  S3. Orphans + EDEN + LMC (A=1.78, MAGPIE)        | M10=6.12 b=2.47 sig=0.39 aD=1.00 | LG-EX= 3.7 4-ED=10.2 | N_MW=203.0 ED=35.1/36.0
+  S4a. ELVES >=6.75 cut (TRUE zero SB/mask)        | M10=6.46 b=2.30 sig=0.32 aD=1.00 | LG-EX= 1.9 4-ED= 7.1 | N_MW=228.7 ED=35.1/37.5
+  S4b. ELVES >=6.75 cut (mask 0.925, zero SB)      | M10=6.48 b=2.29 sig=0.32 aD=1.00 | LG-EX= 1.8 4-ED= 6.7 | N_MW=231.9 ED=35.1/38.3
+  S5. ELVES Carlsten+21 detected-only SB           | M10=6.41 b=2.44 sig=0.31 aD=1.00 | LG-EX=10.2 4-ED= 7.9 | N_MW=198.1 ED=35.1/34.2
+  S6a. ELVES-Dwarf Moster+13 host SHMR             | M10=6.49 b=2.32 sig=0.34 aD=1.00 | LG-EX= 2.4 4-ED=10.4 | N_MW=228.1 ED=35.1/29.0
+  S6b. ELVES-Dwarf Ks-band host masses             | M10=6.47 b=2.33 sig=0.34 aD=1.00 | LG-EX= 2.8 4-ED= 7.2 | N_MW=224.1 ED=35.1/33.1
+  S7. ELVES-Dwarf confirmed-only (29 sats)         | M10=6.45 b=2.36 sig=0.32 aD=1.00 | LG-EX= 5.3 4-ED=10.0 | N_MW=215.7 ED=29.0/36.3
+  S8. SAGA Lim+2017 group log(Mhalo)               | M10=6.52 b=2.36 sig=0.30 aD=1.00 | LG-EX= 3.2 4-ED= 5.0 | N_MW=219.5 ED=35.1/38.9
+  S9. MW isotropic (b_LMC=1.0) + Symfind+EDEN      | M10=6.48 b=2.32 sig=0.32 aD=1.00 | LG-EX= 4.8 4-ED= 6.7 | N_MW=249.1 ED=35.1/37.7
+  S10. Symfind+EDEN no-LMC radial (c=10)           | M10=6.47 b=2.33 sig=0.32 aD=1.00 | LG-EX= 3.6 4-ED= 6.7 | N_MW=224.4 ED=35.1/37.4
+  S11. Flat sigma_M prior (no prior, <=0.75)       | M10=6.25 b=2.30 sig=0.75 aD=1.00 | LG-EX= 3.7 4-ED= 4.0 | N_MW=226.6 ED=35.1/37.1
+  S12. Fixed sigma_M = 0.20 (Nadler+20 ref)        | M10=6.50 b=2.34 sig=0.20 aD=1.00 | LG-EX= 3.1 4-ED= 8.3 | N_MW=221.2 ED=35.1/37.5
+  [Timing] Section 6 finished at t=45.7s
+
+----------------------------------------------------------------------------------------------------
+SECTION 7: EXACT-MODEL DIAGNOSIS OF RESIDUAL ELVES-DWARF HOST-MASS TILT (H1-H4) & ORDER STATS
+----------------------------------------------------------------------------------------------------
+  Optical SGA vs Ks(0.6*L_Ks) host-mass tilt: med(M*_opt - M*_Ks) = -0.02 ([7.0,8.5)), +0.05 ([8.5,9.2)), +0.15 ([9.2,10.0)) dex
+  H0a. Baseline B19 optical (37h, cf=29)         | obs=[11.0,10.0, 8.0] pred=[ 4.0, 8.0,17.0] | mbar=8.80/9.19 | p(Pois/3.5/1.24)=0.0003/0.0017/0.0068
+    Order stats (H0a, 37h, Pois/r3.5/rDwf): P(max>=4)=0.757/0.829/0.875, P(>=2 hosts>=4)=0.375/0.492/0.586
+  H0b. Baseline B19 optical (37h, wt=35.1)       | obs=[13.0,12.5, 9.6] pred=[ 4.9, 9.7,20.6] | mbar=8.81/9.19 | p(Pois/3.5/1.24)=0.0001/0.0009/0.0061
+  H1.  Ks-band host mass + B19 (37h, wt=35.1)    | obs=[ 9.3,19.2, 6.6] pred=[ 6.3,13.2,15.6] | mbar=8.75/9.03 | p(Pois/3.5/1.24)=0.0008/0.0027/0.0110
+  H2.  Optical + M13 beta=2.38 (37h, wt=35.1)    | obs=[13.0,12.5, 9.6] pred=[ 5.7,10.0,19.5] | mbar=8.81/9.15 | p(Pois/3.5/1.24)=0.0005/0.0028/0.0131
+  H1+H2. Ks-band + M13 beta=2.38 (37h, wt=35.1)  | obs=[ 9.3,19.2, 6.6] pred=[ 7.2,13.3,14.6] | mbar=8.75/9.00 | p(Pois/3.5/1.24)=0.0024/0.0076/0.0229
+  H3.  Strictly isolated 31h, B19 opt (cf=20)    | obs=[11.0, 4.0, 5.0] pred=[ 4.0, 6.4, 9.6] | mbar=8.67/9.10 | p(Pois/3.5/1.24)=0.0020/0.0070/0.0227
+  H1-3. Isolated 31h, Ks + M13 beta=2.38 (cf)    | obs=[ 8.0, 9.0, 3.0] pred=[ 5.8, 8.0, 6.3] | mbar=8.63/8.87 | p(Pois/3.5/1.24)=0.0193/0.0320/0.0604
+  H1-4. Ks + M13 + 15% SBF decontam (37h, cf)    | obs=[ 7.4,14.9, 4.7] pred=[ 5.5,10.3,11.3] | mbar=8.73/9.00 | p(Pois/3.5/1.24)=0.0037/0.0096/0.0234
+
+----------------------------------------------------------------------------------------------------
+SECTION 8: TENSION-FREE WDM & FDM BOUNDS ACROSS DISRUPTION BUDGET & TRANSFER CALIBRATIONS
+----------------------------------------------------------------------------------------------------
+  Thermal-Relic WDM Profile-Likelihood 95% CL Lower Bounds (Vogel+23/COZMIC I vs Viel+05/Nadler+21):
+    Symfind + EDEN + LMC (A=1.28, FID, Vogel+23/COZMIC)    | MW          : m_WDM > 5.51 keV (1s, M_hm<4.93e+07) | > 4.90 keV (2s, M_hm<7.50e+07)
+    Symfind + EDEN + LMC (A=1.28, FID, Vogel+23/COZMIC)    | LG (MW+M31) : m_WDM > 5.99 keV (1s, M_hm<3.65e+07) | > 5.33 keV (2s, M_hm<5.54e+07)
+    Symfind + EDEN + LMC (A=1.28, FID, Vogel+23/COZMIC)    | EXT (166h)  : m_WDM > 1.80 keV (1s, M_hm<2.64e+09) | > 1.74 keV (2s, M_hm<3.00e+09)
+    Symfind + EDEN + LMC (A=1.28, FID, Vogel+23/COZMIC)    | ALL5 (168h) : m_WDM > 6.41 keV (1s, M_hm<2.88e+07) | > 5.68 keV (2s, M_hm<4.42e+07)
+    Symfind + EDEN + LMC (Viel+05/Lovell+14, Nadler+21)    | ALL5 (168h) : m_WDM > 7.06 keV (1s, M_hm<2.89e+07) | > 6.28 keV (2s, M_hm<4.26e+07)
+    Symfind + EDEN-prior a_disk~N(1,0.32^2) [dyn MW]       | ALL5 (168h) : m_WDM > 6.47 keV (1s, M_hm<2.78e+07) | > 5.73 keV (2s, M_hm<4.28e+07)
+    Symfind + EDEN + LMC (flat sigma_M)                    | ALL5 (168h) : m_WDM > 6.91 keV (1s, M_hm<2.20e+07) | > 6.07 keV (2s, M_hm<3.50e+07)
+    Rockstar-DMO + DW20 cored (A=1.00)                     | MW          : m_WDM > 5.50 keV (1s, M_hm<4.96e+07) | > 4.92 keV (2s, M_hm<7.40e+07)
+    Rockstar-DMO + DW20 cored (A=1.00)                     | ALL5 (168h) : m_WDM > 6.15 keV (1s, M_hm<3.33e+07) | > 5.49 keV (2s, M_hm<4.98e+07)
+    Symfind + EDEN no-LMC radial (A=1.28,c=10)             | ALL5 (168h) : m_WDM > 6.57 keV (1s, M_hm<2.63e+07) | > 5.83 keV (2s, M_hm<4.02e+07)
+    Orphans + EDEN + LMC (A=1.78, MAGPIE)                  | ALL5 (168h) : m_WDM > 5.81 keV (1s, M_hm<4.09e+07) | > 5.15 keV (2s, M_hm<6.25e+07)
+    Symfind + EDEN + LMC isotropic (b_LMC=1)               | ALL5 (168h) : m_WDM > 6.86 keV (1s, M_hm<2.25e+07) | > 6.09 keV (2s, M_hm<3.45e+07)
+
+  Fuzzy Dark Matter (FDM) Profile-Likelihood 95% CL Lower Bounds (units 10^-20 eV):
+    Symfind + EDEN + LMC (A=1.28, FID, PH22/COZMIC I)      | ALL5 (168h) : m_FDM > 1.25 x 10^-20 eV (1s) | > 1.07 x 10^-20 eV (2s)
+    Symfind + EDEN + LMC (A=1.28, Schive+16/Nadler+21)     | ALL5 (168h) : m_FDM > 0.94 x 10^-20 eV (1s) | > 0.74 x 10^-20 eV (2s)
+    Orphans + EDEN + LMC (A=1.78, MAGPIE, PH22/COZMIC)     | ALL5 (168h) : m_FDM > 0.93 x 10^-20 eV (1s) | > 0.79 x 10^-20 eV (2s)
+
+  Bayesian 9D DE-MCMC WDM 95% CL (dynamic MW, uniform 1/m_WDM prior, max Rhat=1.0203, ESS_min=1284): m_WDM > 6.23 keV
+  Prior-Independent 20:1 Profile-Likelihood Ratio (Delta=5.991, Vogel+23/COZMIC I): m_WDM > 4.85 keV (M_hm < 7.75e+07 Msun)
+
+====================================================================================================
+ALL ASSERTIONS & VERIFICATIONS PASSED! Total runtime: 85.0s (< 120s target, < 300s limit).
+====================================================================================================

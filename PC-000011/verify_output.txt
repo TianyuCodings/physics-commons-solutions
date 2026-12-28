@@ -1,0 +1,54 @@
+========================================================================
+SUITE 1: Theorem 1 — Decoupling & 4D Anisotropic Rotating Reconstruction
+========================================================================
+[1a] Schur-complement decoupling max rel err (d=3,4; 50 trials): 1.443e-15
+[1b] Pure AdS_3 exact Hamilton-Jacobi & Abel normalization check: PASS (<1e-14)
+[1c] u=0.15: max rel err across (F,G,H11,H12,H22,V1,V2) = 7.39e-05 | Gt/Ft spread = 1.61e-05 | shift lin err = 8.62e-07
+[1c] u=0.25: max rel err across (F,G,H11,H12,H22,V1,V2) = 1.12e-04 | Gt/Ft spread = 1.00e-05 | shift lin err = 2.38e-06
+[1c] u=0.35: max rel err across (F,G,H11,H12,H22,V1,V2) = 3.17e-04 | Gt/Ft spread = 4.58e-04 | shift lin err = 6.52e-06
+[1d] Characteristic PDE check |D_k^2 B| / |D_k B| = 1.144e-10
+SUITE 1 PASSED.
+
+========================================================================
+SUITE 2: Theorem 2 — Barriers, Co-Rotating Channel & Zero-Barrier Inversion
+========================================================================
+[2a] Planar AdS_{d+1}-Schwarzschild barrier (d=2,3,4) max rel err: 7.692e-07
+[2b] Rotating BTZ (rp=2.0, rm=1.4): k=0 barrier r_bar(0)=2.959730 > r_ergo=2.441311
+[2b] Rotating BTZ 2-branch barrier max rel err: 4.508e-07 | co-rotating channel identity err: 2.776e-17
+[2c] Zero-barrier inversion at u=0.30 u_H: max rel err across (F,G,H11,H12,H22) = 2.46e-06
+[2c] Zero-barrier inversion at u=0.70 u_H: max rel err across (F,G,H11,H12,H22) = 2.88e-05
+[2c] Zero-barrier inversion at u=0.90 u_H: max rel err across (F,G,H11,H12,H22) = 9.27e-05
+SUITE 2 PASSED.
+
+========================================================================
+SUITE 3: Theorem 3 — Covariant vs Equal-Time Entanglement Shadows
+========================================================================
+[3a] Conical defect exact covariant r_*(dphi,dt) vs geodesic shooting: max rel err = 3.164e-13
+[3b] Rotating BTZ exact covariant r_*(x,y) vs geodesic shooting: max rel err = 2.615e-12
+[3c] Rotating BTZ (rp=1.5) equal-time vs covariant entanglement shadow:
+     rm/rp=0.00: r_stat=1.500484, r_cov=1.500484, dt_opt=-0.00000, (r_cov-rp)/(r_stat-rp)=1.00000
+     rm/rp=0.30: r_stat=1.501773, r_cov=1.501424, dt_opt=+0.45233, (r_cov-rp)/(r_stat-rp)=0.80331
+     rm/rp=0.50: r_stat=1.507670, r_cov=1.505778, dt_opt=+0.67955, (r_cov-rp)/(r_stat-rp)=0.75334
+     rm/rp=0.75: r_stat=1.543381, r_cov=1.534885, dt_opt=+0.88845, (r_cov-rp)/(r_stat-rp)=0.80416
+     rm/rp=0.90: r_stat=1.604009, r_cov=1.589280, dt_opt=+0.98551, (r_cov-rp)/(r_stat-rp)=0.85838
+     rm/rp=0.99: r_stat=1.662594, r_cov=1.644917, dt_opt=+1.03621, (r_cov-rp)/(r_stat-rp)=0.89128
+     rm/rp=1.00: r_stat=1.670227, r_cov=1.652316, dt_opt=+1.04155, (r_cov-rp)/(r_stat-rp)=0.89478
+[3c] Tangent-derivative hyperbolic identity max rel err: 8.801e-16
+[3d] Perturbation-invisibility inside shadow (r_+, r_cov): bump(r_mid)=0.0920 > 0, |L_pert - L_0| = 0.0e+00 (exact)
+SUITE 3 PASSED.
+
+========================================================================
+SUITE 4: Theorem 4 — Radial Null Curvature R_kk(u) & Momentum Flux G_0a(u)
+========================================================================
+[4a] d=2 (D=3): R_kk=0.16251054 (err=1.51e-10, V-indep=7.11e-13) | G_0a max err=2.17e-11
+[4a] d=3 (D=4): R_kk=0.63164293 (err=5.90e-09, V-indep=3.44e-13) | G_0a max err=4.30e-11
+[4a] d=4 (D=5): R_kk=1.17193748 (err=2.76e-08, V-indep=1.05e-11) | G_0a max err=3.23e-10
+[4b] Rotating BTZ exact vacuum check: R_kk=0 (<1e-7), Pi_phi=-5.600000 (exact to 1e-13)
+[4c] NEC-satisfying: R_kk=+0.631643, (-d ln Q/du - Tr(Sigma^2)/u)=+0.575546
+[4c] NEC-violating : R_kk=-2.288214, (-d ln Q/du - Tr(Sigma^2)/u)=-2.662633
+[4d] End-to-end boundary->bulk 8*pi*G_N T_kk(u=0.30): rec=0.232981, true=0.232871, rel_err=4.70e-04
+SUITE 4 PASSED.
+
+========================================================================
+ALL 4 VERIFICATION SUITES PASSED IN 2.04 s.
+========================================================================

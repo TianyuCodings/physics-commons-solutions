@@ -1,0 +1,105 @@
+==============================================================================
+SECTION 1: EXACT DISCRETE VERIFICATION OF THEOREMS 1 & 2 (3-BIN 3D FFT)
+==============================================================================
+Non-Gaussian regime mu_tot = [0.454  0.1316 0.0394]
+  Theorem 1 analytical I(0)  = 0.002449020458
+  Exact 3D-FFT discrete I(0) = 0.002449012462  (rel err = 3.265e-06)
+  Max P0*|U_Charlier - dlnP| = 2.078e-09
+Theorem 2A (smooth DM sky, large mismodeling r = [ 0.441 -0.38   0.305]):
+  Exact discrete E_true[U]   = 0.000298498622
+  Analytical 0.5 r^T C r     = 0.000298498622  (rel err = 7.083e-15)
+Theorem 2B (finite-S PS sky eps_true=2.0, GCE overfit delta_A=+0.50):
+  Exact discrete E[eps_hat]  = 1.365932283108
+  Exact formula eps/(1+dA)+B = 1.365932283103  (= 1.3333 + 0.0326, rel err = 3.823e-12)
+  Net bias (E[eps_hat]/true) = 0.6830 (< 1: downward 'too dim' bias!)
+
+==============================================================================
+SECTION 2: 2D PIXEL-GRID CHECK & 812-WEEK FERMI-LAT CRAMÉR-RAO BOUNDS
+==============================================================================
+2D 16x16 steep-cusp pixel-space check: I_exact=1.22936e+21, I_Parseval=1.20299e+21 (diff=-2.15%)
+3D gNFW (r<3 kpc) distance stats: d_eff=8.157 kpc, E[s^-4]/(E[s^-2])^2=1.0463
+F_gce(<3 kpc, 2-20 GeV) = 1.746e-07 ph/cm^2/s (19,839 ph)
+F_gce(ROI |b|>2, 80% unmasked) = 8.590e-08 ph/cm^2/s (9,762 ph)
+  f(5deg)=0.08 BPL : F90(256)=8.32e-12 (0.95 ph/src, N90=20,993) | F90(cont)=6.37e-12 (0.72 ph/src, N90=27,413) | 256 loss=41.4%
+  f(5deg)=0.08 PLEC: F90(256)=8.15e-12 (0.93 ph/src, N90=21,421) | F90(cont)=6.36e-12 (0.72 ph/src, N90=27,459) | 256 loss=39.1%
+  f(5deg)=0.10 BPL : F90(256)=6.62e-12 (0.75 ph/src, N90=26,384) | F90(cont)=5.07e-12 (0.58 ph/src, N90=34,454) | 256 loss=41.4%
+  f(5deg)=0.10 PLEC: F90(256)=6.49e-12 (0.74 ph/src, N90=26,904) | F90(cont)=5.06e-12 (0.58 ph/src, N90=34,487) | 256 loss=39.1%
+  f(5deg)=0.12 BPL : F90(256)=5.48e-12 (0.62 ph/src, N90=31,847) | F90(cont)=4.20e-12 (0.48 ph/src, N90=41,587) | 256 loss=41.4%
+  f(5deg)=0.12 PLEC: F90(256)=5.38e-12 (0.61 ph/src, N90=32,452) | F90(cont)=4.20e-12 (0.48 ph/src, N90=41,601) | 256 loss=39.1%
+
+==============================================================================
+SECTION 3: E_min SCAN (2.0 -> 0.5 GeV) — 1-BIN DEGRADATION vs MULTI-E GAIN
+==============================================================================
+
+--- BPL (1409.0042) (fixed target parameter: F_eff in [2, 20] GeV; f_GCE(2 GeV)=0.12) ---
+  E_min=2.0 (10b): I_1b/I_1b(2)=1.000 | I_m/I_m(2)=1.000 | I_m/I_1b=1.026 | Ip(pi0)/Im2=0.0027 | Ip(pi0+IC)/Im2=0.0000 | Ret(blz)=0.119 | Ret(FB)=0.252 | BR(pi0)=0.995
+  E_min=1.4 (12b): I_1b/I_1b(2)=1.578 | I_m/I_m(2)=1.725 | I_m/I_1b=1.122 | Ip(pi0)/Im2=0.0843 | Ip(pi0+IC)/Im2=0.0342 | Ret(blz)=0.104 | Ret(FB)=0.252 | BR(pi0)=0.935
+  E_min=1.0 (13b): I_1b/I_1b(2)=1.617 | I_m/I_m(2)=2.190 | I_m/I_1b=1.390 | Ip(pi0)/Im2=0.3819 | Ip(pi0+IC)/Im2=0.1220 | Ret(blz)=0.094 | Ret(FB)=0.231 | BR(pi0)=0.791
+  E_min=0.7 (15b): I_1b/I_1b(2)=1.280 | I_m/I_m(2)=2.463 | I_m/I_1b=1.974 | Ip(pi0)/Im2=0.8499 | Ip(pi0+IC)/Im2=0.1973 | Ret(blz)=0.108 | Ret(FB)=0.217 | BR(pi0)=0.602
+  E_min=0.5 (16b): I_1b/I_1b(2)=0.878 | I_m/I_m(2)=2.587 | I_m/I_1b=3.023 | Ip(pi0)/Im2=1.2953 | Ip(pi0+IC)/Im2=0.2438 | Ret(blz)=0.137 | Ret(FB)=0.213 | BR(pi0)=0.436
+
+--- PLEC (Ec=3.0 GeV) (fixed target parameter: F_eff in [2, 20] GeV; f_GCE(2 GeV)=0.12) ---
+  E_min=2.0 (10b): I_1b/I_1b(2)=1.000 | I_m/I_m(2)=1.000 | I_m/I_1b=1.092 | Ip(pi0)/Im2=0.0943 | Ip(pi0+IC)/Im2=0.0406 | Ret(blz)=0.393 | Ret(FB)=0.559 | BR(pi0)=0.920
+  E_min=1.4 (12b): I_1b/I_1b(2)=1.883 | I_m/I_m(2)=1.941 | I_m/I_1b=1.125 | Ip(pi0)/Im2=0.1554 | Ip(pi0+IC)/Im2=0.1442 | Ret(blz)=0.333 | Ret(FB)=0.523 | BR(pi0)=0.919
+  E_min=1.0 (13b): I_1b/I_1b(2)=2.489 | I_m/I_m(2)=2.852 | I_m/I_1b=1.250 | Ip(pi0)/Im2=0.3354 | Ip(pi0+IC)/Im2=0.3152 | Ret(blz)=0.285 | Ret(FB)=0.489 | BR(pi0)=0.861
+  E_min=0.7 (15b): I_1b/I_1b(2)=2.568 | I_m/I_m(2)=3.602 | I_m/I_1b=1.531 | Ip(pi0)/Im2=0.7459 | Ip(pi0+IC)/Im2=0.5142 | Ret(blz)=0.251 | Ret(FB)=0.461 | BR(pi0)=0.748
+  E_min=0.5 (16b): I_1b/I_1b(2)=2.186 | I_m/I_m(2)=4.042 | I_m/I_1b=2.018 | Ip(pi0)/Im2=1.2971 | Ip(pi0+IC)/Im2=0.6528 | Ret(blz)=0.235 | Ret(FB)=0.441 | BR(pi0)=0.613
+
+--- DM 40GeV bb (fixed target parameter: F_eff in [2, 20] GeV; f_GCE(2 GeV)=0.12) ---
+  E_min=2.0 (10b): I_1b/I_1b(2)=1.000 | I_m/I_m(2)=1.000 | I_m/I_1b=1.097 | Ip(pi0)/Im2=0.0667 | Ip(pi0+IC)/Im2=0.0641 | Ret(blz)=0.190 | Ret(FB)=0.336 | BR(pi0)=0.930
+  E_min=1.4 (12b): I_1b/I_1b(2)=1.354 | I_m/I_m(2)=1.521 | I_m/I_1b=1.232 | Ip(pi0)/Im2=0.2008 | Ip(pi0+IC)/Im2=0.1303 | Ret(blz)=0.155 | Ret(FB)=0.302 | BR(pi0)=0.852
+  E_min=1.0 (13b): I_1b/I_1b(2)=1.425 | I_m/I_m(2)=1.930 | I_m/I_1b=1.485 | Ip(pi0)/Im2=0.4457 | Ip(pi0+IC)/Im2=0.1898 | Ret(blz)=0.137 | Ret(FB)=0.275 | BR(pi0)=0.738
+  E_min=0.7 (15b): I_1b/I_1b(2)=1.232 | I_m/I_m(2)=2.222 | I_m/I_1b=1.979 | Ip(pi0)/Im2=0.7986 | Ip(pi0+IC)/Im2=0.2344 | Ret(blz)=0.137 | Ret(FB)=0.256 | BR(pi0)=0.594
+  E_min=0.5 (16b): I_1b/I_1b(2)=0.930 | I_m/I_m(2)=2.378 | I_m/I_1b=2.803 | Ip(pi0)/Im2=1.1492 | Ip(pi0+IC)/Im2=0.2637 | Ret(blz)=0.150 | Ret(FB)=0.246 | BR(pi0)=0.458
+
+==============================================================================
+SECTION 4: THEOREM 3 — EXACT FINITE-S 3D-FFT COMMON-SPEC MLE UNDER FP
+==============================================================================
+Exact tensor decomposition max err = 5.55e-17 | Analytical LMP eta(0) = 1.0868
+  S_eff= 0.1 ph/src: Multi-E MLE/true=1.0869 | 1-bin MLE/true=1.0010 | Ratio=1.0859
+  S_eff= 0.5 ph/src: Multi-E MLE/true=1.0975 | 1-bin MLE/true=1.0167 | Ratio=1.0795
+  S_eff= 1.0 ph/src: Multi-E MLE/true=1.1114 | 1-bin MLE/true=1.0406 | Ratio=1.0680
+  S_eff= 2.0 ph/src: Multi-E MLE/true=1.1252 | 1-bin MLE/true=1.0697 | Ratio=1.0519
+  S_eff= 4.0 ph/src: Multi-E MLE/true=1.1991 | 1-bin MLE/true=1.1368 | Ratio=1.0547
+  S_eff= 8.0 ph/src: Multi-E MLE/true=1.3917 | 1-bin MLE/true=1.3083 | Ratio=1.0638
+
+==============================================================================
+SECTION 5: THEOREM 4 — JOINT BULGE MSP CONSTRAINTS & FUNDAMENTAL-PLANE PINCH
+==============================================================================
+Exact Holst-Hooper 3PC calibration: L_50 = 1.024e+35 erg/s (= 5.12 * 2e34 erg/s; published kappa=5.1)
+  5x dimmer disk LF -> N_3PC = 7.76 | 39% disk LF -> N_3PC = 7.80 (agreement = 0.53%)
+Fundamental-Plane catch-22 for 5x dimmer bulge MSPs (at fixed B_*, eta_gamma):
+  Ec drops by 5^(7/16) = 2.022x; compensating requires eta_gamma x9.52 or B_* /279.5
+Exact common-spectrum bound (Ec=3.5 GeV): r(>10/2-20) = 0.0184 => F_eff(>10) <= 6.46e-13 < 1.0e-12 ph/cm^2/s!
+
+Joint 828-point (L0, sigma_L) scan (L_GCE=2.1e37, N_3PC<=7.8, N>=35k, eta*F_eff<=4*F_1g, E_pk in [1.5,2.8] GeV, M24 >10 GeV):
+  [Common Spectrum (Ec=3.5 GeV, beta=0, sig=0)] Pass(4: L_GCE+3PC+PRL26+E_pk)=473/828 | Pass(ALL 5: +M24)=  0/828 | max F_eff(>10)=6.42e-13
+  [Uncorrelated 3PC Scatter (beta=0, 0.35 dex)] Pass(4: L_GCE+3PC+PRL26+E_pk)=473/828 | Pass(ALL 5: +M24)= 63/828 | max F_eff(>10)=2.70e-12
+     -> log10(L0) in [30.00, 32.50], sigL in [1.10, 2.50], N_msp in [35,912, 936,378], E_pk in [1.58, 1.58] GeV
+     -> eta_256 in [1.0129, 1.0129], F_eff(>10) in [1.01e-12, 2.70e-12], N_sub10 in [473, 1089], ratio(14.2/2.2 GeV) in [2.3x, 2.3x]
+  [2-Regime FP (L_tr=1e+33, E_disk=1.8 GeV -> Ec_t=3.83, E_pk(5x-dim)=1.36)] Pass(4: L_GCE+3PC+PRL26+E_pk)=  2/828 | Pass(ALL 5: +M24)=  2/828 | max F_eff(>10)=3.77e-12
+     -> log10(L0) in [32.30, 32.40], sigL in [1.30, 1.40], N_msp in [35,912, 39,501], E_pk in [1.52, 1.52] GeV
+     -> eta_256 in [1.0347, 1.0347], F_eff(>10) in [3.71e-12, 3.77e-12], N_sub10 in [1489, 1613], ratio(14.2/2.2 GeV) in [3.5x, 3.6x]
+  [2-Regime FP (L_tr=1e+33, E_disk=2.0 GeV -> Ec_t=4.29, E_pk(5x-dim)=1.52)] Pass(4: L_GCE+3PC+PRL26+E_pk)= 17/828 | Pass(ALL 5: +M24)= 14/828 | max F_eff(>10)=4.55e-12
+     -> log10(L0) in [32.00, 32.60], sigL in [0.80, 1.60], N_msp in [35,183, 58,388], E_pk in [1.52, 1.71] GeV
+     -> eta_256 in [1.0264, 1.0438], F_eff(>10) in [1.02e-12, 4.55e-12], N_sub10 in [1048, 1837], ratio(14.2/2.2 GeV) in [3.0x, 3.7x]
+  [2-Regime FP (L_tr=2e+33, E_disk=1.8 GeV -> Ec_t=4.44, E_pk(5x-dim)=1.21)] Pass(4: L_GCE+3PC+PRL26+E_pk)=  0/828 | Pass(ALL 5: +M24)=  0/828 | max F_eff(>10)=0.00e+00
+  [2-Regime FP (L_tr=2e+33, E_disk=2.0 GeV -> Ec_t=4.96, E_pk(5x-dim)=1.41)] Pass(4: L_GCE+3PC+PRL26+E_pk)=  3/828 | Pass(ALL 5: +M24)=  3/828 | max F_eff(>10)=4.48e-12
+     -> log10(L0) in [32.30, 32.50], sigL in [1.10, 1.40], N_msp in [35,912, 39,501], E_pk in [1.52, 1.58] GeV
+     -> eta_256 in [1.0390, 1.0465], F_eff(>10) in [2.53e-12, 4.48e-12], N_sub10 in [1509, 1638], ratio(14.2/2.2 GeV) in [3.6x, 3.7x]
+  [2-Regime FP (L_tr=3e+33, E_disk=1.8 GeV -> Ec_t=5.02, E_pk(5x-dim)=1.16)] Pass(4: L_GCE+3PC+PRL26+E_pk)=  0/828 | Pass(ALL 5: +M24)=  0/828 | max F_eff(>10)=0.00e+00
+  [2-Regime FP (L_tr=3e+33, E_disk=2.0 GeV -> Ec_t=5.60, E_pk(5x-dim)=1.36)] Pass(4: L_GCE+3PC+PRL26+E_pk)=  2/828 | Pass(ALL 5: +M24)=  2/828 | max F_eff(>10)=4.94e-12
+     -> log10(L0) in [32.30, 32.40], sigL in [1.30, 1.40], N_msp in [35,912, 39,501], E_pk in [1.52, 1.52] GeV
+     -> eta_256 in [1.0509, 1.0512], F_eff(>10) in [4.86e-12, 4.94e-12], N_sub10 in [1646, 1732], ratio(14.2/2.2 GeV) in [4.0x, 4.1x]
+
+FP negative-bias regime check (dim soft bulge L0=1e31, sigL=1.5, pure FP): eta_256 = 0.8285 (< 1!)
+
+Direct Fisher detectability of FP energy-slope signature (rank > 1 vs rank-1 common-spec PS):
+  [HEALPix nside=256 (812 wk, 2-20 GeV)] Benchmark (log10 L0=32.3, sigL=1.3, F_eff=2.34e-11):
+    SNR(FP vs DM)=4.89s | SNR(FP vs common-spec PS)=0.93s (dchi2=0.868) | eta_ROI=1.0398
+  [Continuous PSF3  (812 wk, 2-20 GeV)] Benchmark (log10 L0=32.3, sigL=1.3, F_eff=2.34e-11):
+    SNR(FP vs DM)=6.68s | SNR(FP vs common-spec PS)=1.45s (dchi2=2.091) | eta_ROI=1.0787
+
+==============================================================================
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in 3.51 s.
+==============================================================================

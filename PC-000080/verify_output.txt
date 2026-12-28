@@ -1,0 +1,121 @@
+==============================================================================
+SECTION 1: EXACT AZIMUTHAL KERNELS, CONE-TO-CYLINDER REDUCTION & EIGENVALUES
+==============================================================================
+Closed-form K0_cyl(s)>0, K1_cyl(s)<0 verified vs quadrature: max_err = 2.22e-16
+Exact elementary antiderivatives F0_cyl, F1_cyl verified:    max_err = 9.10e-15
+  Cylinder eigenvalue m=0: numerical=+1.000000000000, exact -1/(4m^2-1)=+1.000000000000
+  Cylinder eigenvalue m=1: numerical=-0.333333333334, exact -1/(4m^2-1)=-0.333333333333
+  Cylinder eigenvalue m=2: numerical=-0.066666666667, exact -1/(4m^2-1)=-0.066666666667
+  Cylinder eigenvalue m=3: numerical=-0.028571428572, exact -1/(4m^2-1)=-0.028571428571
+  Cylinder eigenvalue m=4: numerical=-0.015873015873, exact -1/(4m^2-1)=-0.015873015873
+  Cylinder second moment int s^2 K0_cyl(s) ds = 2.666666666667 (exact 8/3 = 2.666666666667, D = 4/3)
+Cone-to-cylinder reduction identity verified:                max_err = 2.11e-14
+Cone lam1 minimum = -0.3401897436 at th = 16.322320 deg
+Cone lam1 crosses -1/3 at th = 25.0595 deg (a_inf = 11.1482)
+
+Cone exact re-interception lam0 = 1 - sin^3(th), lam1, and radial log-drift:
+  th= 5.0 deg: a_inf=263.29, lam0=0.9993379542 (err=4.4e-16), lam1=-0.33492380, mu_xi=0.019174, <N>=1510.47, <ln(r_esc/r_in)>= 28.96 (r_esc/r_in~3.78e+12)
+  th=10.0 deg: a_inf= 66.33, lam0=0.9947638667 (err=4.4e-16), lam1=-0.33797585, mu_xi=0.071197, <N>= 190.98, <ln(r_esc/r_in)>= 13.60 (r_esc/r_in~8.04e+05)
+  th=15.0 deg: a_inf= 29.86, lam0=0.9826624115 (err=1.1e-16), lam1=-0.34007014, mu_xi=0.146123, <N>=  57.68, <ln(r_esc/r_in)>=  8.43 (r_esc/r_in~4.57e+03)
+  th=20.0 deg: a_inf= 17.10, lam0=0.9599912435 (err=4.4e-16), lam1=-0.33910892, mu_xi=0.232654, <N>=  24.99, <ln(r_esc/r_in)>=  5.82 (r_esc/r_in~3.35e+02)
+  th=30.0 deg: a_inf=  8.00, lam0=0.8750000000 (err=0.0e+00), lam1=-0.32191870, mu_xi=0.395494, <N>=   8.00, <ln(r_esc/r_in)>=  3.16 (r_esc/r_in~2.37e+01)
+  th=45.0 deg: a_inf=  4.00, lam0=0.6464466094 (err=4.4e-16), lam1=-0.24992032, mu_xi=0.488036, <N>=   2.83, <ln(r_esc/r_in)>=  1.38 (r_esc/r_in~3.98e+00)
+  th=60.0 deg: a_inf=  2.67, lam0=0.3504809472 (err=0.0e+00), lam1=-0.14000959, mu_xi=0.346782, <N>=   1.54, <ln(r_esc/r_in)>=  0.53 (r_esc/r_in~1.71e+00)
+
+==============================================================================
+SECTION 2: CYLINDER DIFFUSION ASYMPTOTICS & EXACT FREDHOLM HIDING FRACTIONS
+==============================================================================
+Exact analytical cylinder peak: alpha* = h*tan(i_pk) = 1.21661761, c0 = a_pk/h -> 0.41449051
+  h=  2.0: E=1.00025, a_pk=  3.05, a_rpk/h=1.02713, alpha*=1.0452, maxPF_dip=0.1327, Hid_dip(<5%,<10%)=(29.7%,66.7%), Hid_m1(<10%)= 0.0%
+  h=  5.0: E=1.00005, a_pk=  4.54, a_rpk/h=0.72843, alpha*=1.1830, maxPF_dip=0.0374, Hid_dip(<5%,<10%)=(100.0%,100.0%), Hid_m1(<10%)=86.9%
+  h= 10.0: E=1.00003, a_pk=  6.70, a_rpk/h=0.59103, alpha*=1.2198, maxPF_dip=0.0121, Hid_dip(<5%,<10%)=(100.0%,100.0%), Hid_m1(<10%)=96.2%
+  h= 20.0: E=1.00002, a_pk= 10.82, a_rpk/h=0.51166, alpha*=1.2144, maxPF_dip=0.0035, Hid_dip(<5%,<10%)=(100.0%,100.0%), Hid_m1(<10%)=99.3%
+  h= 50.0: E=1.00001, a_pk= 22.87, a_rpk/h=0.45736, alpha*=1.2130, maxPF_dip=0.0006, Hid_dip(<5%,<10%)=(100.0%,100.0%), Hid_m1(<10%)=100.0%
+  h=100.0: E=0.99997, a_pk= 43.47, a_rpk/h=0.43474, alpha*=1.2394, maxPF_dip=0.0002, Hid_dip(<5%,<10%)=(100.0%,100.0%), Hid_m1(<10%)=100.0%
+  Verified linear slope (h=50->100): 0.41213 vs exact c0 = 0.41449
+
+==============================================================================
+SECTION 3: CHANDRASEKHAR H-FUNCTION & HARD-BAND COMPTON-RECOIL CEILINGS
+==============================================================================
+Chandrasekhar H(mu;1): alpha_0 = 2.00000000000000, alpha_1 = 1.15470053837925 (exact 2/sqrt(3), err=2.00e-15)
+Hemispherical albedo slope at 1-varpi=1e-8: 2.30911693 (exact 4/sqrt(3) = 2.30940108)
+  Constant albedo omega=0.98: exact max a_refl = 14.1707 at th_opt = 12.53 deg
+  Constant albedo omega=0.95: exact max a_refl =  7.5353 at th_opt = 17.30 deg
+  Constant albedo omega=0.90: exact max a_refl =  4.5789 at th_opt = 22.43 deg
+Single-scatter ceiling constant:       u* = 0.76268856, C_1sc = 1.27841610
+Semi-infinite Thomson ceiling constant: y* = 0.50073293, C_Th  = 0.69833717
+
+Warm-wall Kompaneets Compton ceilings (E > 10 keV):
+  E0=inf -> E>10 keV: kTe=0.0:(N=51.1, a_Th=2.59, a_1sc=17.60) | kTe=0.3:(N=54.4, a_Th=2.65, a_1sc=18.36) | kTe=1.0:(N=65.3, a_Th=2.81, a_1sc=20.72)
+  E0= 30 -> E>10 keV: kTe=0.0:(N=34.1, a_Th=2.26, a_1sc=13.43) | kTe=0.3:(N=37.1, a_Th=2.33, a_1sc=14.21) | kTe=1.0:(N=47.0, a_Th=2.52, a_1sc=16.64)
+  E0= 20 -> E>10 keV: kTe=0.0:(N=25.5, a_Th=2.06, a_1sc=11.09) | kTe=0.3:(N=28.1, a_Th=2.12, a_1sc=11.81) | kTe=1.0:(N=36.8, a_Th=2.32, a_1sc=14.13)
+
+==============================================================================
+SECTION 4: INDEPENDENT 3D MONTE CARLO CROSS-CHECKS (FIXED SEEDS)
+==============================================================================
+4A. Infinite Lambertian cone MC (150k photons) vs exact analytical Theorem 1 & 2:
+  th=30.0 deg: <N> MC=  8.01 (Ana=  8.00) | a(0) MC= 7.92 (Ana= 8.00) | PF_rim MC=-0.1046 (Ana=-0.0916)
+  th=20.0 deg: <N> MC= 25.02 (Ana= 24.99) | a(0) MC=17.31 (Ana=17.10) | PF_rim MC=-0.0174 (Ana=-0.0291)
+  th=15.0 deg: <N> MC= 57.75 (Ana= 57.68) | a(0) MC=29.81 (Ana=29.86) | PF_rim MC=-0.0073 (Ana=-0.0126)
+
+4B. Semi-infinite Thomson/Rayleigh + cold Compton recoil (E0=20 -> E>10 keV) MC vs Analytical:
+  th=45.0 deg: Thom(b=0)=1.79 (Ana_Th=2.01), Thom(b=0.2)=1.97, 1sc_MC= 3.70 (Ana_1sc= 4.00)
+  th=30.0 deg: Thom(b=0)=1.65 (Ana_Th=1.97), Thom(b=0.2)=2.11, 1sc_MC= 7.39 (Ana_1sc= 7.74)
+  th=20.0 deg: Thom(b=0)=1.29 (Ana_Th=1.57), Thom(b=0.2)=2.27, 1sc_MC= 8.88 (Ana_1sc=11.07)
+  th=15.0 deg: Thom(b=0)=1.19 (Ana_Th=1.24), Thom(b=0.2)=1.97, 1sc_MC= 8.06 (Ana_1sc=10.76)
+  th=10.0 deg: Thom(b=0)=0.99 (Ana_Th=0.85), Thom(b=0.2)=1.56, 1sc_MC= 5.44 (Ana_1sc= 8.33)
+
+4C. Finite truncated biconical funnel R(z) = 1 + |z|tan(th), z in [-H, H] (equal-dmu bins, 150k photons):
+  th=   5 deg, H/Rin= 30: E=1.0000, a_pk= 9.91, <N>= 50.5, sig(t)/H=3.94, maxPF_dip=0.0308, Hid(<5%,<10%)=(100.0%,100.0%), |H0(1,2)|=(0.241,0.124)
+  th=   5 deg, H/Rin=100: E=1.0000, a_pk=17.94, <N>= 98.4, sig(t)/H=3.50, maxPF_dip=0.0213, Hid(<5%,<10%)=(100.0%,100.0%), |H0(1,2)|=(0.286,0.167)
+  th=  10 deg, H/Rin= 10: E=1.0000, a_pk= 5.15, <N>= 11.2, sig(t)/H=2.35, maxPF_dip=0.0578, Hid(<5%,<10%)=(92.3%,100.0%), |H0(1,2)|=(0.411,0.244)
+  th=  10 deg, H/Rin= 30: E=1.0000, a_pk= 8.54, <N>= 21.1, sig(t)/H=2.03, maxPF_dip=0.0208, Hid(<5%,<10%)=(100.0%,100.0%), |H0(1,2)|=(0.473,0.294)
+  th=  10 deg, H/Rin=100: E=1.0000, a_pk=12.48, <N>= 33.4, sig(t)/H=1.73, maxPF_dip=0.0266, Hid(<5%,<10%)=(100.0%,100.0%), |H0(1,2)|=(0.577,0.390)
+  th=  15 deg, H/Rin= 30: E=1.0000, a_pk= 7.06, <N>= 11.8, sig(t)/H=1.37, maxPF_dip=0.0337, Hid(<5%,<10%)=(100.0%,100.0%), |H0(1,2)|=(0.642,0.447)
+  th=  20 deg, H/Rin= 10: E=1.0000, a_pk= 4.44, <N>=  5.0, sig(t)/H=1.29, maxPF_dip=0.0925, Hid(<5%,<10%)=(71.0%,100.0%), |H0(1,2)|=(0.667,0.471)
+  th=  20 deg, H/Rin= 30: E=1.0000, a_pk= 6.18, <N>=  7.5, sig(t)/H=1.02, maxPF_dip=0.0472, Hid(<5%,<10%)=(100.0%,100.0%), |H0(1,2)|=(0.752,0.573)
+  th=  30 deg, H/Rin= 10: E=1.0000, a_pk= 3.87, <N>=  2.8, sig(t)/H=0.84, maxPF_dip=0.1426, Hid(<5%,<10%)=(31.7%,85.4%), |H0(1,2)|=(0.807,0.646)
+  th=  30 deg, H/Rin= 30: E=1.0000, a_pk= 4.77, <N>=  3.7, sig(t)/H=0.66, maxPF_dip=0.0865, Hid(<5%,<10%)=(50.0%,100.0%), |H0(1,2)|=(0.873,0.745)
+
+==============================================================================
+SECTION 5: PULX CATALOG BOUNDS, M82 X-2 ORBITAL DECAY & HLX/IMBH CEILINGS
+==============================================================================
+5A. Universal PF upper bounds at King-Lasota beaming a = 10, 20, 50, 100:
+  a= 10.0: PF_refl<=6.72% | PF_sin(pk=2)<=17.10%, (pk=4)<=27.56% | PF_pp(pk=2)<=19.52%, (pk=4)<=36.08% | PF_vent(pk=2)<=11.80% | PF_mis_comb(pk=2)<=26.53%, (pk=4)<=46.28%
+  a= 20.0: PF_refl<=2.37% | PF_sin(pk=2)<=7.43%, (pk=4)<=12.50% | PF_pp(pk=2)<=7.89%, (pk=4)<=14.06% | PF_vent(pk=2)<=5.41% | PF_mis_comb(pk=2)<=12.38%, (pk=4)<=22.40%
+  a= 50.0: PF_refl<=0.60% | PF_sin(pk=2)<=2.61%, (pk=4)<=4.61% | PF_pp(pk=2)<=2.67%, (pk=4)<=4.82% | PF_vent(pk=2)<=2.06% | PF_mis_comb(pk=2)<=4.61%, (pk=4)<=8.62%
+  a=100.0: PF_refl<=0.21% | PF_sin(pk=2)<=1.21%, (pk=4)<=2.21% | PF_pp(pk=2)<=1.23%, (pk=4)<=2.26% | PF_vent(pk=2)<=1.02% | PF_mis_comb(pk=2)<=2.22%, (pk=4)<=4.22%
+
+5B. Quantitative bounds on all 6 confirmed extragalactic PULXs:
+  M82 X-2             (PF= 20%, a_KL= 20): a_max[refl= 4.95, sin2= 8.83, sin4=13.17, vent2= 6.55, mis_comb4=22.28] | L_int>=7.59e+38, B_min(M15)=2.81e+12 G
+  NGC 5907 ULX-1 (lo) (PF= 10%, a_KL=100): a_max[refl= 7.71, sin2=15.56, sin4=24.47, vent2=11.52, mis_comb4=43.32] | L_int>=4.09e+39, B_min(M15)=2.65e+13 G
+  NGC 5907 ULX-1 (hi) (PF= 20%, a_KL=100): a_max[refl= 4.95, sin2= 8.83, sin4=13.17, vent2= 6.55, mis_comb4=22.28] | L_int>=7.59e+39, B_min(M15)=6.05e+13 G
+  NGC 7793 P13 (lo)   (PF= 20%, a_KL= 20): a_max[refl= 4.95, sin2= 8.83, sin4=13.17, vent2= 6.55, mis_comb4=22.28] | L_int>=7.59e+38, B_min(M15)=2.81e+12 G
+  NGC 7793 P13 (hi)   (PF= 25%, a_KL= 20): a_max[refl= 4.31, sin2= 7.41, sin4=10.86, vent2= 5.56, mis_comb4=18.01] | L_int>=9.20e+38, B_min(M15)=3.63e+12 G
+  NGC 300 ULX-1 (lo)  (PF= 50%, a_KL= 20): a_max[refl= 2.87, sin2= 4.48, sin4= 6.19, vent2= 3.60, mis_comb4= 9.28] | L_int>=7.59e+38, B_min(M15)=2.81e+12 G
+  NGC 300 ULX-1 (hi)  (PF= 80%, a_KL= 20): a_max[refl= 2.23, sin2= 3.36, sin4= 4.50, vent2= 2.89, mis_comb4= 5.83] | L_int>=1.04e+39, B_min(M15)=4.29e+12 G
+  M51 ULX-7 (lo)      (PF= 12%, a_KL= 15): a_max[refl= 6.86, sin2=13.36, sin4=20.75, vent2= 9.86, mis_comb4=36.35] | L_int>=3.37e+38, B_min(M15)=0.00e+00 G
+  M51 ULX-7 (hi)      (PF= 20%, a_KL= 15): a_max[refl= 4.95, sin2= 8.83, sin4=13.17, vent2= 6.55, mis_comb4=22.28] | L_int>=5.31e+38, B_min(M15)=1.74e+12 G
+  NGC 1313 X-2        (PF=  5%, a_KL= 15): a_max[refl=12.16, sin2=28.14, sin4=46.37, vent2=21.51, mis_comb4=84.74] | L_int>=1.29e+38, B_min(M15)=0.00e+00 G
+
+5C. M82 X-2 orbital decay (Bachetti+2022) exact mass-transfer consistency:
+  M2= 5.2 Msun, cons (b=1)    : Mdot=5.24e-06 Msun/yr (262.0 Mdot_Edd) => King a= 940.2, L_app_KL=1.11e+42 erg/s, PF_refl<=0.0074%
+  M2= 5.2 Msun, iso-reem (b=0): Mdot=6.50e-06 Msun/yr (324.8 Mdot_Edd) => King a=1445.5, L_app_KL=1.77e+42 erg/s, PF_refl<=0.0039%
+  M2= 8.0 Msun, cons (b=1)    : Mdot=4.64e-06 Msun/yr (232.1 Mdot_Edd) => King a= 737.7, L_app_KL=8.56e+41 erg/s, PF_refl<=0.0106%
+  M2= 8.0 Msun, iso-reem (b=0): Mdot=5.28e-06 Msun/yr (263.8 Mdot_Edd) => King a= 953.4, L_app_KL=1.13e+42 erg/s, PF_refl<=0.0072%
+  M2=10.0 Msun, cons (b=1)    : Mdot=4.45e-06 Msun/yr (222.6 Mdot_Edd) => King a= 678.9, L_app_KL=7.83e+41 erg/s, PF_refl<=0.0120%
+  M2=10.0 Msun, iso-reem (b=0): Mdot=4.92e-06 Msun/yr (246.0 Mdot_Edd) => King a= 829.2, L_app_KL=9.71e+41 erg/s, PF_refl<=0.0089%
+
+5D. Hard-band (>10 keV, kTe=0.3 keV) funnel-beamed luminosity ceilings by mass (mdot_0=100):
+  Total hard-band caps (1 + a_refl): Thom(20->10)=3.12, Thom(inf->10)=3.65, 1sc(20->10)=12.81, 1sc(inf->10)=19.36
+  M=   1.4 Msun: L_int=1.16e+39 | L_Th(20->10)=3.63e+39, L_Th(inf->10)=4.24e+39 | L_1sc(20->10)=1.49e+40, L_1sc(inf->10)=2.25e+40 | King(b=73/100^2)=1.59e+41
+  M=  10.0 Msun: L_int=8.30e+39 | L_Th(20->10)=2.59e+40, L_Th(inf->10)=3.03e+40 | L_1sc(20->10)=1.06e+41, L_1sc(inf->10)=1.61e+41 | King(b=73/100^2)=1.14e+42
+  M=  20.0 Msun: L_int=1.66e+40 | L_Th(20->10)=5.18e+40, L_Th(inf->10)=6.05e+40 | L_1sc(20->10)=2.13e+41, L_1sc(inf->10)=3.21e+41 | King(b=73/100^2)=2.27e+42
+  M=  50.0 Msun: L_int=4.15e+40 | L_Th(20->10)=1.30e+41, L_Th(inf->10)=1.51e+41 | L_1sc(20->10)=5.31e+41, L_1sc(inf->10)=8.03e+41 | King(b=73/100^2)=5.68e+42
+  M= 100.0 Msun: L_int=8.30e+40 | L_Th(20->10)=2.59e+41, L_Th(inf->10)=3.03e+41 | L_1sc(20->10)=1.06e+42, L_1sc(inf->10)=1.61e+42 | King(b=73/100^2)=1.14e+43
+  M= 400.0 Msun: L_int=3.32e+41 | L_Th(20->10)=1.04e+42, L_Th(inf->10)=1.21e+42 | L_1sc(20->10)=4.25e+42, L_1sc(inf->10)=6.42e+42 | King(b=73/100^2)=4.55e+43
+  M=1000.0 Msun: L_int=8.30e+41 | L_Th(20->10)=2.59e+42, L_Th(inf->10)=3.03e+42 | L_1sc(20->10)=1.06e+43, L_1sc(inf->10)=1.61e+43 | King(b=73/100^2)=1.14e+44
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 16.54 s.
+==============================================================================

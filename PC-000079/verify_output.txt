@@ -1,0 +1,145 @@
+==============================================================================
+SECTION 1: EXACT QED KLEIN-NISHINA & SYNCHROTRON KERNEL IDENTITIES
+==============================================================================
+f_KN(b) vs direct Blumenthal-Gould (1970) eq. (2.48) across [1e-5, 1e5]: max rel err = 1.597e-09
+Exact Taylor series: f_KN(b) = 1 - (63/40)b + (441/200)b^2 - (101/35)b^3 + ...
+  M_KN(1/2) = 933*pi/1400          = 2.093647104142 (quad rel err = 5.55e-12)
+  M_KN(1)   = 9/4                  = 2.250000000000 (quad rel err = 1.43e-11)
+  M_KN(4/3) = 133*pi/(50*sqrt3)    = 4.824706308863 (quad rel err = 2.82e-14)
+R_syn(x) vs direct pitch-angle average: max rel err = 3.732e-14
+  int_0^inf R(x) dx       = 16*pi/(27*sqrt3) = 1.074844067694
+  c_R0 = (2^(1/3)/5)G(1/3)^2                 = 1.808418021103
+  int_0^inf x^(-1/2)R(x)dx                   = 1.496997115156
+
+==============================================================================
+SECTION 2: THEOREM 1 — EXACT INVARIANTS & UNIVERSAL EFFICIENCY CEILING
+==============================================================================
+  electron: w/b_m^4 invariant and L_B(Gamma, gamma_c) identity verified to < 1e-14
+  proton  : w/b_m^4 invariant and L_B(Gamma, gamma_c) identity verified to < 1e-14
+Calibrated canonical (Ep/Eb=10.0, p=2.7): r_g=2.8218, xi_b=1.3756, xi_p=1.7310, eta_e0=0.8283
+Exact Thomson ceilings: absolute eta_Th = 0.2937 (<= 1/3), with Y_bol<=0.2: eta_Th = 0.1551
+Universal efficiency ceiling eta_max(J_eff) along w = J_eff * b_m^4 (intact peak eps_pk/eps_pk0 < 1.5):
+  J_eff= 1.0e-09 (b_m(w=1)= 177.83): eta_max(all)=0.7699, eta_max(Y<=0.2)=0.7699
+  J_eff= 1.0e-07 (b_m(w=1)=  56.23): eta_max(all)=0.7223, eta_max(Y<=0.2)=0.7223
+  J_eff= 1.0e-05 (b_m(w=1)=  17.78): eta_max(all)=0.6586, eta_max(Y<=0.2)=0.6586
+  J_eff= 1.0e-03 (b_m(w=1)=   5.62): eta_max(all)=0.5839, eta_max(Y<=0.2)=0.5670
+  J_eff= 1.0e-01 (b_m(w=1)=   1.78): eta_max(all)=0.5106, eta_max(Y<=0.2)=0.4642
+  J_eff= 1.0e+01 (b_m(w=1)=   0.56): eta_max(all)=0.4471, eta_max(Y<=0.2)=0.3488
+  J_eff= 1.0e+03 (b_m(w=1)=   0.18): eta_max(all)=0.3974, eta_max(Y<=0.2)=0.2333
+
+==============================================================================
+SECTION 3: THEOREM 2 — THOMSON FOLD, QED KN CUSP, PEAK DESTRUCTION & ADIABATIC
+==============================================================================
+Exact Thomson saddle-node threshold: w0_Th = 3 / 4^(4/3) = 0.4724703937 at Z_* = 4.0
+Numerical convergence to Thomson fold at bc0=1e-10, Z=4: w0 = 0.47258048 (rel diff = 2.33e-04)
+Three-branch fold at bc0=1e-3 (r_g=sqrt(10), p=2.7): w0_max~0.7718 -> w0_min~0.6956 -> upper 0.9560
+Cusp (r_g=sqrt(10), p=2.7, FT, 110x150): bc0_cusp=0.00184, w0_cusp=0.9037, Z_cusp=20.7
+Cusp (r_g=sqrt(10), p=2.7, FT, 150x200): bc0_cusp=0.00184, w0_cusp=0.9040, Z_cusp=20.7 (grid diff 0.16%)
+Cusp (r_g=sqrt(10), p=2.7, SS, 110x150): bc0_cusp=0.00234, w0_cusp=0.9352, Z_cusp=23.0
+Cusp (r_g=sqrt(10), p=3.5, FT, u=1e4)  : bc0_cusp=0.05074, w0_cusp=1.8399, Z_cusp=109.2
+Cusp (r_g=sqrt(10), p=3.5, FT, u=1e5)  : bc0_cusp=0.05057, w0_cusp=1.8364, Z_cusp=121.1 (cutoff diff 0.33%)
+Peak-preservation bound (p=2.7): Y_m < 3(p-2)/(10-3p) = 1.1053 | At Y_m=0.030: eps_pk/eps_pk0=1.05; At Y_m=7.37: eps_pk/eps_pk0=12.60
+Conical adiabatic cooling (r_g=2.822): psi0=0.6456, psi_ad=0.2179, w0_ad/w0_noAd=4.256 (>1: omitting adiabatic cooling is conservative)
+
+==============================================================================
+SECTION 4: SIX PUBLISHED GRB BENCHMARKS — ELECTRON SYNCHROTRON BOUNDS
+==============================================================================
+
+[Ravasio+19 / Toffano+21 canonical] (r_g=2.822, xi_b=1.376, xi_p=1.732, J_obs=1.27e-07):
+  Viable (Y<=1.0, eta>=0.10): Gamma in [ 814.4, 3678.7]
+  Viable (Y<=0.2, eta>=0.20): Gamma in [1255.6, 3145.8]
+  Edge Gamma_min(Y=1)= 814.4: R=3.98e+15 cm, B'=3.88 G, Z=6.47, eta=0.368, tau_gg=5.72e-06, E_ssa=3.67e-05 eV
+  Peak eta=0.720 at Gamma=1564.8: R=1.47e+16 cm, B'=9.43 G, Y_bol=0.083
+  Gamma=300: Y_bol=2.20e+02, eta=2.20e-03 (no Y<=1 root: Y_bol(Z=1)=2.2>1)
+  Gamma=600: Y_bol=3.01e+00, eta=1.56e-01 (no Y<=1 root: min(Z_out/Z)=3.87>1)
+
+[Oganesyan+17 XRT+GBM mean] (r_g=5.470, xi_b=1.423, xi_p=1.671, J_obs=1.62e-04):
+  Viable (Y<=1.0, eta>=0.10): Gamma in [1169.2, 2563.2]
+  Viable (Y<=0.2, eta>=0.20): Gamma in [1528.3, 2211.5]
+  Edge Gamma_min(Y=1)=1169.2: R=8.20e+15 cm, B'=11.40 G, Z=4.70, eta=0.448, tau_gg=2.73e-07, E_ssa=3.78e-04 eV
+  Peak eta=0.622 at Gamma=1433.5: R=1.23e+16 cm, B'=20.65 G, Y_bol=0.286
+  Gamma=300: Y_bol=1.50e+06, eta=4.29e-07 (no Y<=1 root: Y_bol(Z=1)=5.7>1)
+  Gamma=600: Y_bol=2.93e+01, eta=2.49e-02 (no Y<=1 root: Y_bol(Z=1)=1.8>1)
+
+[Ravasio+18 GRB 160625B-like] (r_g=2.822, xi_b=1.376, xi_p=1.732, J_obs=1.99e-08):
+  Viable (Y<=1.0, eta>=0.10): Gamma in [1171.3, 6174.8]
+  Viable (Y<=0.2, eta>=0.20): Gamma in [1846.5, 5278.5]
+  Edge Gamma_min(Y=1)=1171.3: R=8.23e+15 cm, B'=2.64 G, Z=6.77, eta=0.365, tau_gg=1.37e-04, E_ssa=3.41e-05 eV
+  Peak eta=0.742 at Gamma=2480.5: R=3.69e+16 cm, B'=6.60 G, Y_bol=0.064
+  Gamma=300: Y_bol=1.16e+05, eta=4.02e-06 (no Y<=1 root: Y_bol(Z=1)=3.7>1)
+  Gamma=600: Y_bol=1.38e+01, eta=3.53e-02 (no Y<=1 root: Y_bol(Z=1)=1.3>1)
+
+[Fast-pulse bright GRB (dt=10ms)] (r_g=2.822, xi_b=1.376, xi_p=1.732, J_obs=1.27e-05):
+  Viable (Y<=1.0, eta>=0.10): Gamma in [1548.8, 4914.7]
+  Viable (Y<=0.2, eta>=0.20): Gamma in [2236.9, 4209.4]
+  Edge Gamma_min(Y=1)=1548.8: R=1.44e+15 cm, B'=16.08 G, Z=5.56, eta=0.379, tau_gg=7.62e-07, E_ssa=3.78e-04 eV
+  Peak eta=0.655 at Gamma=2387.8: R=3.42e+15 cm, B'=35.03 G, Y_bol=0.150
+  Gamma=300: Y_bol=3.40e+06, eta=1.39e-07 (no Y<=1 root: Y_bol(Z=1)=6.6>1)
+  Gamma=600: Y_bol=2.54e+02, eta=1.96e-03 (no Y<=1 root: Y_bol(Z=1)=2.3>1)
+
+[GRB 221009A (BOAT, Gamma~600)] (r_g=2.822, xi_b=1.376, xi_p=1.732, J_obs=1.99e-07):
+  Viable (Y<=1.0, eta>=0.10): Gamma in [2183.9, 9514.7]
+  Viable (Y<=0.2, eta>=0.20): Gamma in [3348.1, 8136.7]
+  Edge Gamma_min(Y=1)=2183.9: R=2.86e+16 cm, B'=2.23 G, Z=6.39, eta=0.369, tau_gg=2.14e-05, E_ssa=5.28e-05 eV
+  Peak eta=0.715 at Gamma=4101.7: R=1.01e+17 cm, B'=5.39 G, Y_bol=0.088
+  Gamma=300: Y_bol=4.09e+06, eta=1.12e-07 (no Y<=1 root: Y_bol(Z=1)=10.0>1)
+  Gamma=600: Y_bol=1.42e+05, eta=3.32e-06 (no Y<=1 root: Y_bol(Z=1)=3.5>1)
+
+[Poolakkil+21 Short GRB (v_m=1)] (r_g=2.000, xi_b=1.305, xi_p=2.300, J_obs=6.38e-06):
+  Viable (Y<=1.0, eta>=0.10): Gamma in [ 933.2, 3502.9]
+  Viable (Y<=0.2, eta>=0.20): Gamma in [1380.7, 2984.7]
+  Edge Gamma_min(Y=1)= 933.2: R=5.22e+14 cm, B'=13.69 G, Z=6.17, eta=0.309, tau_gg=2.37e-06, E_ssa=1.76e-04 eV
+  Peak eta=0.617 at Gamma=1623.0: R=1.58e+15 cm, B'=32.65 G, Y_bol=0.102
+  Gamma=300: Y_bol=2.04e+05, eta=1.77e-06 (no Y<=1 root: Y_bol(Z=1)=3.0>1)
+  Gamma=600: Y_bol=6.87e+00, eta=5.64e-02 (no Y<=1 root: min(Z_out/Z)=5.99>1)
+
+Convergence check (100x140, u=3e3 vs 140x200, u=1e4) on canonical benchmark: dGamma_min=0.101%, dGamma_max=0.004%
+
+==============================================================================
+SECTION 5: THEOREM 3 — RAPIDLY DECAYING B-FIELD & DOWNSTREAM SSC FLOOR
+==============================================================================
+  p=2.7, r_g=1.200: f_res = 0.566197, Y_bol^floor = 1.3052 (quad err 2.0e-16)
+  p=2.7, r_g=1.500: f_res = 0.387186, Y_bol^floor = 0.6318 (quad err 4.3e-16)
+  p=2.7, r_g=2.000: f_res = 0.259470, Y_bol^floor = 0.3504 (quad err 2.1e-16)
+  p=2.7, r_g=2.822: f_res = 0.169858, Y_bol^floor = 0.2046 (quad err 0.0e+00)
+  p=2.7, r_g=3.162: f_res = 0.148748, Y_bol^floor = 0.1747 (quad err 0.0e+00)
+
+Self-consistent decaying-B ODE (canonical GRB, r_g=2.822, p=2.7, exact floor Y_bol^floor=0.2046):
+  Gamma = 300:
+    kappa_B=1.000: Z_mag=1.00e+06, B_i=    0.0 G, Ups_down=  68.0, Y_tot=1040336.745 (> floor 0.205), eta_e_syn=0.000
+    kappa_B=0.100: Z_mag=1.00e+06, B_i=    0.0 G, Ups_down=  84.6, Y_tot=288421.164 (> floor 0.205), eta_e_syn=0.000
+    kappa_B=0.010: Z_mag=1.00e+06, B_i=    0.0 G, Ups_down= 103.6, Y_tot=91968.011 (> floor 0.205), eta_e_syn=0.000
+    kappa_B=0.003: Z_mag=2.17e+05, B_i=    0.2 G, Ups_down= 128.7, Y_tot=15862.144 (> floor 0.205), eta_e_syn=0.000
+    kappa_B=0.001: Z_mag=2.53e+00, B_i= 1011.7 G, Ups_down= 181.9, Y_tot=    0.664 (> floor 0.205), eta_e_syn=0.601
+  Gamma = 500:
+    kappa_B=1.000: Z_mag=1.00e+06, B_i=    0.0 G, Ups_down=  10.7, Y_tot=217618.745 (> floor 0.205), eta_e_syn=0.000
+    kappa_B=0.100: Z_mag=1.00e+06, B_i=    0.0 G, Ups_down=  13.2, Y_tot=100042.485 (> floor 0.205), eta_e_syn=0.000
+    kappa_B=0.010: Z_mag=4.32e+00, B_i=  128.7 G, Ups_down=  24.1, Y_tot=    1.079 (> floor 0.205), eta_e_syn=0.481
+    kappa_B=0.003: Z_mag=1.28e+00, B_i=  644.5 G, Ups_down=  21.9, Y_tot=    0.309 (> floor 0.205), eta_e_syn=0.764
+    kappa_B=0.001: Z_mag=1.05e+00, B_i= 1533.8 G, Ups_down=  20.1, Y_tot=    0.235 (> floor 0.205), eta_e_syn=0.809
+
+==============================================================================
+SECTION 6: THEOREM 4 — PROTON SYNCHROTRON GLOBAL MINIMUM L_B & EFFICIENCY CEILING
+==============================================================================
+  Ravasio+19 / Toffano+21 canonical   (E_max= 100 MeV):
+    Unbroken PL : L_B_min=7.884e+55 erg/s, eta_max=1.27e-04 (Gamma= 120.8, R=8.22e+13 cm, B'=7.30e+06 G, tau_gg)
+    Sharp cutoff: L_B_min=8.260e+53 erg/s, eta_max=1.20e-02 (Gamma= 193.5, R=5.23e+09 cm, B'=7.33e+09 G, tau_T,e)
+  Oganesyan+17 XRT+GBM mean           (E_max= 100 MeV):
+    Unbroken PL : L_B_min=3.914e+56 erg/s, eta_max=2.55e-05 (Gamma= 112.7, R=7.15e+13 cm, B'=2.01e+07 G, tau_gg)
+    Sharp cutoff: L_B_min=8.876e+54 erg/s, eta_max=1.13e-03 (Gamma= 188.2, R=1.13e+10 cm, B'=1.15e+10 G, tau_gg)
+  Ravasio+18 GRB 160625B-like         (E_max=1000 MeV):
+    Unbroken PL : L_B_min=4.462e+57 erg/s, eta_max=2.24e-05 (Gamma= 281.1, R=4.41e+14 cm, B'=4.40e+06 G, tau_gg)
+    Sharp cutoff: L_B_min=1.047e+57 erg/s, eta_max=9.55e-05 (Gamma=1796.8, R=7.35e+08 cm, B'=2.00e+11 G, tau_T,e)
+  Fast-pulse bright GRB (dt=10ms)     (E_max= 100 MeV):
+    Unbroken PL : L_B_min=1.064e+56 erg/s, eta_max=9.40e-05 (Gamma= 170.8, R=1.62e+13 cm, B'=3.05e+07 G, tau_gg)
+    Sharp cutoff: L_B_min=8.260e+53 erg/s, eta_max=1.20e-02 (Gamma= 193.5, R=5.23e+09 cm, B'=7.33e+09 G, tau_T,e)
+  GRB 221009A (BOAT, Gamma~600)       (E_max=1000 MeV):
+    Unbroken PL : L_B_min=2.795e+58 erg/s, eta_max=3.58e-05 (Gamma= 397.4, R=8.67e+14 cm, B'=3.96e+06 G, tau_gg)
+    Sharp cutoff: L_B_min=3.596e+57 erg/s, eta_max=2.78e-04 (Gamma=1847.3, R=3.97e+09 cm, B'=6.69e+10 G, tau_T,e)
+  Poolakkil+21 Short GRB (v_m=1)      (E_max= 100 MeV):
+    Unbroken PL : L_B_min=9.704e+54 erg/s, eta_max=1.03e-04 (Gamma= 119.2, R=8.40e+12 cm, B'=2.54e+07 G, tau_gg)
+    Sharp cutoff: L_B_min=1.718e+53 erg/s, eta_max=5.79e-03 (Gamma= 190.8, R=1.18e+09 cm, B'=1.51e+10 G, tau_T,e)
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 57.40 s
+==============================================================================

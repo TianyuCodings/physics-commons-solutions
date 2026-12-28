@@ -1,0 +1,46 @@
+========================================================================
+SUITE 1: Classical & 4D ADM Compact-Manifold Obstructions (Theorem 1)
+========================================================================
+[PASS] 1a: Off-shell cotangent fiber integral diverges monotonically for all b in R
+[PASS] 1b-i: 4D ADM DeWitt supermetric G_{ijkl} has exact signature (-,+,+,+,+,+) across 20 random 3-metrics
+[PASS] 1b-ii: T^3 2nd variation: TT = +248.050214 (rel_err=1.25e-09), Conformal = -3968.803415 (rel_err=3.72e-13)
+[PASS] 1b-iii: ESU (dust, w=0.000) growth rate lam=1.000000, delta(3.0) rel_err=5.94e-07
+[PASS] 1b-iii: ESU (radiation, w=0.333) growth rate lam=1.414214, delta(3.0) rel_err=3.38e-06
+
+========================================================================
+SUITE 2: Type II_1 / II_inf Equilibrium Classification (Theorem 2)
+========================================================================
+[PASS] 2a: Type II_1 trace cyclicity |Tr(A1 B1) - Tr(B1 A1)| = 1.20e-15
+[PASS] 2b (normal (0 < gamma < beta0)): beta_eff=+0.75, flow_err=3.44e-14, detailed_balance_err=0.00e+00
+[PASS] 2b (FREEZE (gamma = beta0)): beta_eff=+0.00, flow_err=8.88e-16, detailed_balance_err=2.22e-16
+[PASS] 2b (REVERSAL (gamma > beta0)): beta_eff=-0.70, flow_err=2.90e-14, detailed_balance_err=2.21e-16
+[PASS] 2b-extra: Non-exponential Gaussian clock KMS_err=8.88e-16, dispersive correlator err=9.69e-10, |K|=0.962893 < 1
+[PASS] 2c: Finite-band clock [0, E_max] cools below T_0 (beta_eff=1.55 > beta0=1.20), rel_err=2.62e-16
+[PASS] 2d-i: Continuum Type II_1 entropy S_vN(qbar) = 1 - beta0*qbar + ln(beta0*qbar) <= 0 verified
+[PASS] 2d-ii: Noncommutative Type II_1 max-entropy across 15 entangled states: min(S_*-S)=9.9222e-02 > 0, |Delta S - S(rho||rho_*)|=6.66e-16
+
+========================================================================
+SUITE 3: Modular Kernel, Non-Locality & Fisher-Cramer-Rao Bounds (Theorem 3)
+========================================================================
+[PASS] 3a: Exact Gaussian modular kernel K_Gauss(s, w) = exp(-w^2/(2 sig_E^2) s(s+i)) verified to <1e-11
+[PASS] 3b: Type II_1 Gamma/Tricomi U modular kernel along KMS strip s=-i*tau (max_err=1.44e-15)
+[PASS] 3c-i: Universal Fisher asymptotics 1 - (I_F/2) w^2 s(s+i) (Gamma alpha=8, rel_err=5.02e-04)
+[PASS] 3c-ii: Boundary-kink modular-speed shift delta_beta = -P(0^+) (half-Gaussian, rel_err=8.56e-06)
+  Min-uncertainty Gaussian    : 1/sig_E^2=0.444444 <= I_F=0.444444 <= 4(Dt)^2=0.444444
+  Chirped Gaussian            : 1/sig_E^2=0.444444 <= I_F=0.444444 <= 4(Dt)^2=3.684444
+  Real Gamma (alpha=6)        : 1/sig_E^2=0.106667 <= I_F=0.160000 <= 4(Dt)^2=0.160000
+  Bimodal chirped state       : 1/sig_E^2=0.222923 <= I_F=0.937215 <= 4(Dt)^2=2.552122
+[PASS] 3d: Double-sided universal Fisher-Cramer-Rao bound verified across all 4 clock families
+
+========================================================================
+SUITE 4: 4D Schwarzschild-de Sitter Backreaction & Tolman Window (Theorem 4)
+========================================================================
+[PASS] 4a: 4D SdS series expansions & exact First Law dS_c/dM = -beta_c(M) (max_rel_err=2.91e-10)
+[PASS] 4b-i: SdS Tolman deviations: T_gbar rel_err=4.05e-04, T_<N> rel_err=4.97e-04, cov_err=1.83e-17
+[PASS] 4b-ii: Operational UDW thermometer: T_op(0^+)=<T_loc> err=4.15e-11, finite-Om shift err=3.39e-04
+[PASS] 4c: Spatial Tolman violation strictly positive on (0, ell), min at u=0.5770 (1/sqrt(3)=0.5774), C_r,min=4.9288, C_tot,min=1.4288
+[PASS] 4d: Semiclassical Tolman window at r=ell/sqrt(3), S_dS=1e+08: sigE_opt=1061.033, eps_min=2.2500e-08 == (9/4)/S_dS
+
+========================================================================
+ALL 4 VERIFICATION SUITES PASSED IN 13.71 s
+========================================================================

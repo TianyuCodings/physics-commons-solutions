@@ -1,0 +1,1201 @@
+#!/usr/bin/env python3
+"""
+Verification script for PC-000110:
+"Why are matter and dark-energy densities comparable today?"
+
+Verifies all analytical theorems, ODE/PDE solutions, linear perturbation
+evolutions, and DESI DR2 + CMB + LSS likelihood calculations reported in
+SOLUTION.md using only Python 3 stdlib, numpy, and scipy (zero network access).
+"""
+
+import os
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
+import time
+import numpy as np
+from scipy.integrate import quad, solve_ivp, cumulative_trapezoid
+from scipy.interpolate import CubicSpline
+from scipy.optimize import minimize, brentq
+from scipy.sparse import diags
+from scipy.sparse.linalg import spsolve
+
+T_START = time.time()
+
+# =============================================================================
+# SHARED PHYSICAL CONSTANTS & OFFICIAL DESI DR2 + CMB COMPRESSED LIKELIHOOD
+# Sources: DESI DR2 Key Paper (arXiv:2503.14738, Table IV & App. A Eqs. A1-A2)
+# =============================================================================
+C_KM_S = 299792.458
+T_CMB = 2.7255
+OMEGA_GAMMA_H2 = 2.47282e-5
+N_EFF = 3.044
+OMEGA_NU_REL_H2 = OMEGA_GAMMA_H2 * 0.2271073 * N_EFF
+W_NU_MASS = 0.06 / 93.14  # minimal normal-ordering sum m_nu = 0.06 eV
+
+DESI_DR2_BGS = (0.295, 7.942, 0.075)
+DESI_DR2_PAIRS = [
+    # (z_eff, D_M/r_d, sig_DM, D_H/r_d, sig_DH, r_MH)
+    (0.510, 13.588, 0.167, 21.863, 0.425, -0.459),
+    (0.706, 17.351, 0.177, 19.455, 0.330, -0.404),
+    (0.934, 21.576, 0.152, 17.641, 0.193, -0.416),
+    (1.321, 27.601, 0.318, 14.176, 0.221, -0.434),
+    (1.484, 30.512, 0.760, 12.817, 0.516, -0.500),
+    (2.330, 38.988, 0.531,  8.632, 0.101, -0.431),
+]
+
+CMB_MU = np.array([0.01041, 0.02223, 0.14208])
+CMB_COV = 1e-9 * np.array([
+    [ 0.006621,  0.12444, -1.1929],
+    [ 0.12444,  21.344,  -94.001],
+    [-1.1929,  -94.001,  1488.4],
+])
+CMB_INVCOV = np.linalg.inv(CMB_COV)
+GL_X, GL_W = np.polynomial.legendre.leggauss(64)
+
+
+def DM_Mpc(z, H_func):
+    if z <= 0.0:
+        return 0.0
+    u_max = np.log(1.0 + z)
+    u = 0.5 * u_max * (GL_X + 1.0)
+    zp = np.expm1(u)
+    return C_KM_S * 0.5 * u_max * np.sum(GL_W * (1.0 + zp) / H_func(zp))
+
+
+def z_star_camb(wb, wbc_rec):
+    g1 = 0.0783 * wb**(-0.238) / (1.0 + 39.5 * wb**0.763)
+    g2 = 0.560 / (1.0 + 21.1 * wb**1.81)
+    # Hu-Sugiyama (1996) shifted by -1.93 to match Planck 2018 Recfast z_*=1089.92, r_*=144.43 Mpc
+    return 1048.0 * (1.0 + 0.00124 * wb**(-0.738)) * (1.0 + g1 * wbc_rec**g2) - 1.93
+
+
+def sound_horizon_std(z_end, wb, wbc_rec):
+    wr = OMEGA_GAMMA_H2 + OMEGA_NU_REL_H2
+    a_end = 1.0 / (1.0 + z_end)
+    Rb = 3.0 * wb / (4.0 * OMEGA_GAMMA_H2)
+    val, _ = quad(
+        lambda a: 1.0 / (np.sqrt(3.0 * (1.0 + Rb * a)) * np.sqrt(wbc_rec * a + wr)),
+        0.0, a_end, epsabs=1e-11, epsrel=1e-9,
+    )
+    return (C_KM_S / 100.0) * val
+
+
+def sound_horizon_general(z_end, wb, H100_a_func):
+    a_end = 1.0 / (1.0 + z_end)
+    Rb = 3.0 * wb / (4.0 * OMEGA_GAMMA_H2)
+    val, _ = quad(
+        lambda a: 1.0 / (np.sqrt(3.0 * (1.0 + Rb * a)) * a**2 * H100_a_func(a)),
+        0.0, a_end, epsabs=1e-11, epsrel=1e-9, limit=100,
+    )
+    return (C_KM_S / 100.0) * val
+
+
+def r_drag_std(wb, wbc_rec):
+    # Aubourg et al. (2015) calibration, matches Planck 2018 CAMB r_d=147.09 Mpc to 0.02%
+    return 55.154 * np.exp(-72.3 * (W_NU_MASS + 0.0006)**2) / (wbc_rec**0.25351 * wb**0.12807)
+
+
+def chi2_desi_cmb(H_func, wb, wbc_rec, H100_early=None):
+    zs = z_star_camb(wb, wbc_rec)
+    rs_std = sound_horizon_std(zs, wb, wbc_rec)
+    rd_std = r_drag_std(wb, wbc_rec)
+    if H100_early is not None:
+        rs = sound_horizon_general(zs, wb, H100_early)
+        zd = 1059.94 * (wbc_rec / 0.14237)**0.03
+        rd = rd_std * (sound_horizon_general(zd, wb, H100_early) / sound_horizon_std(zd, wb, wbc_rec))
+    else:
+        rs, rd = rs_std, rd_std
+    theta_star = rs / DM_Mpc(zs, H_func)
+    zb, dvo, sb = DESI_DR2_BGS
+    dmb = DM_Mpc(zb, H_func)
+    dhb = C_KM_S / H_func(np.array([zb]))[0]
+    c2_bao = (((zb * dmb**2 * dhb)**(1.0 / 3.0) / rd - dvo) / sb)**2
+    for z, dmo, sdm, dho, sdh, r in DESI_DR2_PAIRS:
+        dx = (DM_Mpc(z, H_func) / rd - dmo) / sdm
+        dy = (C_KM_S / H_func(np.array([z]))[0] / rd - dho) / sdh
+        c2_bao += (dx**2 + dy**2 - 2.0 * r * dx * dy) / (1.0 - r**2)
+    dv = np.array([theta_star, wb, wbc_rec]) - CMB_MU
+    c2_cmb = float(dv @ CMB_INVCOV @ dv)
+    return c2_bao + c2_cmb, c2_bao, c2_cmb
+
+
+def make_H_w0wa(H0, wb, wbc, w0, wa):
+    h = H0 / 100.0
+    wde0 = h**2 - wbc - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
+
+    def H(z):
+        zp1 = 1.0 + z
+        a = 1.0 / zp1
+        f_de = a**(-3.0 * (1.0 + w0 + wa)) * np.exp(-3.0 * wa * (1.0 - a))
+        wnu = np.sqrt((W_NU_MASS * zp1**3)**2 + (OMEGA_NU_REL_H2 * zp1**4)**2)
+        return 100.0 * np.sqrt(wbc * zp1**3 + OMEGA_GAMMA_H2 * zp1**4 + wnu + wde0 * f_de)
+
+    return H
+
+
+# =============================================================================
+# MODULE 1: DESI DR2 + CMB ENGINE CALIBRATION
+# =============================================================================
+print("=" * 78)
+print("MODULE 1: DESI DR2 + COMPRESSED CMB ENGINE CALIBRATION")
+print("=" * 78)
+zs_p = z_star_camb(0.02237, 0.14237)
+rs_p = sound_horizon_std(zs_p, 0.02237, 0.14237)
+rd_p = r_drag_std(0.02237, 0.14237)
+print(f"Planck 2018 benchmark: z_*={zs_p:.2f} (1089.92), r_*={rs_p:.3f} Mpc (144.43), r_d={rd_p:.3f} Mpc (147.09)")
+assert abs(rs_p - 144.43) / 144.43 < 0.002
+assert abs(rd_p - 147.09) / 147.09 < 0.001
+
+res_L = minimize(
+    lambda p: chi2_desi_cmb(make_H_w0wa(p[0], p[1], p[2], -1.0, 0.0), p[1], p[2])[0],
+    [68.4, 0.02223, 0.142], method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6},
+)
+CHI2_LCDM = res_L.fun
+H0_L, wb_L, wbc_L = res_L.x
+Om_L = (wbc_L + W_NU_MASS) / (H0_L / 100.0)**2
+
+res_W = minimize(
+    lambda p: chi2_desi_cmb(make_H_w0wa(p[0], p[1], p[2], p[3], p[4]), p[1], p[2])[0],
+    [63.8, 0.02223, 0.142, -0.45, -1.60], method="Nelder-Mead",
+    options={"xatol": 1e-6, "fatol": 1e-6, "maxiter": 6000},
+)
+H0_W, wb_W, wbc_W, w0_W, wa_W = res_W.x
+Om_W = (wbc_W + W_NU_MASS) / (H0_W / 100.0)**2
+dchi2_W = res_W.fun - CHI2_LCDM
+print(f"LCDM fit:    H0={H0_L:.2f}, Om={Om_L:.4f}, chi2={CHI2_LCDM:.2f}")
+print(f"w0waCDM fit: H0={H0_W:.2f} (DESI 63.7), Om={Om_W:.4f} (DESI 0.353), w0={w0_W:.2f} (DESI -0.43), wa={wa_W:.2f} (DESI -1.72)")
+print(f"             chi2={res_W.fun:.2f}, Delta chi2 = {dchi2_W:.2f} (DESI DR2 Sec. VI: -8.0)")
+assert abs(dchi2_W - (-8.0)) < 0.15
+assert abs(w0_W - (-0.43)) < 0.05
+
+
+# =============================================================================
+# MODULE 2: THEOREM 1 — MICROPHYSICAL VIRIAL & ACTIVE-MASS OBSTRUCTION (LPDE)
+# =============================================================================
+print("\n" + "=" * 78)
+print("MODULE 2: THEOREM 1 — MICROPHYSICAL VIRIAL / ACTIVE-MASS OBSTRUCTION FOR LPDE")
+print("=" * 78)
+
+
+def run_canonical_pump(k, m_phi=10.0, m_chi=1.0, c1mu=10.0, gamma=2.0, phi0=2.0):
+    c2 = gamma * (c1mu / m_chi)**2
+    chi0 = -(c1mu / m_chi**2) * (0.5 * phi0**k if k % 2 == 0 else 0.0)
+
+    def rhs(t, y):
+        phi, dphi, chi, dchi = y
+        Fp = phi**k
+        dFp = k * phi**(k - 1)
+        return [dphi, -(m_phi**2 * phi + (c1mu * chi + c2 * Fp) * dFp), dchi, -(m_chi**2 * chi + c1mu * Fp)]
+
+    t_eval = np.linspace(0.0, 30.0, 30000)
+    sol = solve_ivp(rhs, (0.0, 30.0), [phi0, 0.0, chi0, 0.0], t_eval=t_eval, rtol=1e-9, atol=1e-11)
+    phi, dphi, chi, dchi = sol.y[:, 10000:]
+    Fp = phi**k
+    V = 0.5 * m_phi**2 * phi**2 + 0.5 * m_chi**2 * chi**2 + c1mu * Fp * chi + 0.5 * c2 * Fp**2
+    rho = 0.5 * dphi**2 + 0.5 * dchi**2 + V
+    p = 0.5 * dphi**2 + 0.5 * dchi**2 - V
+    rho_m = m_phi**2 * np.mean(phi**2)
+    rho_lpde = np.mean(0.5 * m_chi**2 * chi**2 + c1mu * Fp * chi + 0.5 * c2 * Fp**2)
+    w_pump = np.mean(p) / (np.mean(rho) - rho_m)
+    w_exact = (k - 1.0) / (k + 1.0)
+    r3p_num = np.mean(rho + 3.0 * p)
+    r3p_exact = rho_m + np.mean(dchi**2) + 2.0 * (2 * k - 1) * rho_lpde
+    eta_eff = (np.mean(rho) - rho_m) / rho_m
+    print(f"F=phi^{k}: eta_eff={eta_eff:5.3f}, w_pump={w_pump:.5f} (exact={w_exact:.5f}), <rho+3p>={r3p_num:.2f} (exact={r3p_exact:.2f})")
+    assert abs(w_pump - w_exact) < 0.003
+    assert abs(r3p_num - r3p_exact) / r3p_exact < 0.01
+    assert r3p_num > rho_m
+
+
+for k, c1 in [(1, 10.0), (2, 10.0), (3, 3.0)]:
+    run_canonical_pump(k, c1mu=c1)
+
+# Periodic axion operator F(phi) = 2 f_a^2 [1 - cos(phi/f_a)]
+for ratio in [0.01, 0.10, 1.00]:
+    phi0 = 2.0
+    fa = phi0 / ratio
+    m_phi, m_chi, c1mu, gamma = 10.0, 1.0, 10.0, 2.0
+    c2 = gamma * (c1mu / m_chi)**2
+    chi0 = -(c1mu / m_chi**2) * fa**2 * (1.0 - np.cos(phi0 / fa))
+
+    def rhs_ax(t, y):
+        phi, dphi, chi, dchi = y
+        Fp = 2.0 * fa**2 * (1.0 - np.cos(phi / fa))
+        dFp = 2.0 * fa * np.sin(phi / fa)
+        return [dphi, -(m_phi**2 * phi + (c1mu * chi + c2 * Fp) * dFp), dchi, -(m_chi**2 * chi + c1mu * Fp)]
+
+    t_eval = np.linspace(0.0, 30.0, 30000)
+    sol = solve_ivp(rhs_ax, (0.0, 30.0), [phi0, 0.0, chi0, 0.0], t_eval=t_eval, rtol=1e-9, atol=1e-11)
+    phi, dphi, chi, dchi = sol.y[:, 10000:]
+    Fp = 2.0 * fa**2 * (1.0 - np.cos(phi / fa))
+    V = 0.5 * m_phi**2 * phi**2 + 0.5 * m_chi**2 * chi**2 + c1mu * Fp * chi + 0.5 * c2 * Fp**2
+    rho = 0.5 * dphi**2 + 0.5 * dchi**2 + V
+    p = 0.5 * dphi**2 + 0.5 * dchi**2 - V
+    rho_m = m_phi**2 * np.mean(phi**2)
+    w_ax = np.mean(p) / (np.mean(rho) - rho_m)
+    print(f"Axion 1-cos(phi/fa), phi0/fa={ratio:4.2f}: w_pump={w_ax:+.5f}, <rho+3p>/<rho>={np.mean(rho+3*p)/np.mean(rho):.5f}")
+    assert w_ax > 0.25
+
+# Relativistic kinetic pump P(X) = X + 0.5*(c1^2 mu^2/m_chi^2 - c2)*X^2 - 0.5 m^2 phi^2
+# Branch A (literal Eq. 6 positivity sign: c_net = c2 - c1^2 mu^2/m_chi^2 > 0 => -0.5 c_net X^2):
+# Ghost-free only for c_net X < 1/3; in that regime w > 0 strictly!
+for c_net in [0.05, 0.12]:
+    def invert_pi_neg(pi, cn=c_net):
+        dmax = np.sqrt(2.0 / (3.0 * cn)) * 0.99999
+        return brentq(lambda d: d * (1.0 - 0.5 * cn * d**2) - pi, -dmax, dmax, xtol=1e-12)
+
+    t_eval = np.linspace(0.0, 80.0, 16000)
+    sol = solve_ivp(lambda t, y: [invert_pi_neg(y[1]), -y[0]], (0.0, 80.0), [1.0, 0.0], t_eval=t_eval, rtol=1e-10, atol=1e-12)
+    phi, pi = sol.y
+    zc = np.where((phi[:-1] <= 0.0) & (phi[1:] > 0.0))[0]
+    phi, pi = phi[zc[0]:zc[-1]], pi[zc[0]:zc[-1]]
+    dphi = np.array([invert_pi_neg(v) for v in pi])
+    X = 0.5 * dphi**2
+    assert np.max(c_net * X) < 1.0 / 3.0
+    p_x = X - 0.5 * c_net * X**2 - 0.5 * phi**2
+    rho_x = X - 1.5 * c_net * X**2 + 0.5 * phi**2
+    w_px = np.mean(p_x) / np.mean(rho_x)
+    p_ex = np.mean(0.5 * c_net * X**2)
+    print(f"P(X) Eq.6 sign (-0.5 c_net X^2) c_net={c_net:4.2f}: max(c_net X)={np.max(c_net*X):.3f}<1/3, w={w_px:+.5f} (>0!), <p>={np.mean(p_x):+.5f} (exact {p_ex:+.5f})")
+    assert w_px > 0.0 and abs(np.mean(p_x) - p_ex) < 2e-4 and np.mean(rho_x + 3.0 * p_x) > 0.0
+
+# Branch B (flipped ghost-free subluminal sign: c_eff = c1^2 mu^2/m_chi^2 - c2 > 0 => +0.5 c_eff X^2):
+for c_eff in [0.1, 1.0, 10.0, 100.0]:
+    def invert_pi(pi, ce=c_eff):
+        p_c = 2.0 / ce
+        q_c = -2.0 * pi / ce
+        disc = np.sqrt((q_c / 2.0)**2 + (p_c / 3.0)**3)
+        return np.cbrt(-q_c / 2.0 + disc) + np.cbrt(-q_c / 2.0 - disc)
+
+    t_eval = np.linspace(0.0, 80.0, 20000)
+    sol = solve_ivp(lambda t, y: [invert_pi(y[1]), -y[0]], (0.0, 80.0), [2.0, 0.0], t_eval=t_eval, rtol=1e-10, atol=1e-12)
+    phi, pi = sol.y
+    zc = np.where((phi[:-1] <= 0.0) & (phi[1:] > 0.0))[0]
+    phi, pi = phi[zc[0]:zc[-1]], pi[zc[0]:zc[-1]]
+    dphi = np.array([invert_pi(v) for v in pi])
+    X = 0.5 * dphi**2
+    p_x = X + 0.5 * c_eff * X**2 - 0.5 * phi**2
+    rho_x = X + 1.5 * c_eff * X**2 + 0.5 * phi**2
+    w_px = np.mean(p_x) / np.mean(rho_x)
+    print(f"P(X) ghost-free (+0.5 c_eff X^2) c_eff={c_eff:5.1f}: w={w_px:+.5f} (>-1/5=-0.200), <rho+3p>={np.mean(rho_x+3*p_x):.4f} (exact={np.mean(2*X+c_eff*X**2):.4f})")
+    assert w_px > -0.200 and np.mean(rho_x + 3.0 * p_x) > 0.0
+
+# Sharpness check: saturating plateau operator F(phi) = phi^2 / (phi^2 + phi_s^2)
+for ratio in [0.2, 5.0, 20.0]:
+    m_phi, m_chi, c1mu, gamma = 1.0, 0.2, 0.5, 5.0
+    c2 = gamma * (c1mu / m_chi)**2
+    t_eval = np.linspace(0.0, 250.0, 40000)
+
+    def rhs_sat(t, y):
+        phi, dphi, chi, dchi = y
+        Fp = phi**2 / (phi**2 + 1.0)
+        dFp = 2.0 * phi / (phi**2 + 1.0)**2
+        return [dphi, -(m_phi**2 * phi + (c1mu * chi + c2 * Fp) * dFp), dchi, -(m_chi**2 * chi + c1mu * Fp)]
+
+    sol = solve_ivp(rhs_sat, (0.0, 250.0), [ratio, 0.0, -(c1mu / m_chi**2) * 0.8, 0.0], t_eval=t_eval, rtol=1e-9, atol=1e-11)
+    phi, dphi, chi, dchi = sol.y[:, 10000:]
+    zc = np.where((phi[:-1] <= 0.0) & (phi[1:] > 0.0))[0]
+    phi, dphi, chi, dchi = phi[zc[0]:zc[-1]], dphi[zc[0]:zc[-1]], chi[zc[0]:zc[-1]], dchi[zc[0]:zc[-1]]
+    Fp = phi**2 / (phi**2 + 1.0)
+    V = 0.5 * m_phi**2 * phi**2 + 0.5 * m_chi**2 * chi**2 + c1mu * Fp * chi + 0.5 * c2 * Fp**2
+    rho = 0.5 * dphi**2 + 0.5 * dchi**2 + V
+    p = 0.5 * dphi**2 + 0.5 * dchi**2 - V
+    rho_m = m_phi**2 * np.mean(phi**2)
+    w_sat = np.mean(p) / (np.mean(rho) - rho_m)
+    print(f"Saturating F=phi^2/(phi^2+phi_s^2), phi0/phi_s={ratio:4.1f}: w_pump={w_sat:+.4f}")
+    if ratio >= 5.0:
+        assert w_sat < -0.5
+
+
+# =============================================================================
+# MODULE 3: THEOREM 2 — EXACT YUKAWA LOCALIZATION, HALO DISRUPTION & APP. B BUG
+# =============================================================================
+print("\n" + "=" * 78)
+print("MODULE 3: THEOREM 2 — EXACT YUKAWA LOCALIZATION & APPENDIX B AUDIT")
+print("=" * 78)
+
+# 3a) Closed-form spherical top-hat Yukawa solution & exact chain V_out < E_out/2 < E_in/2 < V_in
+print("--- 3a. Exact closed-form spherical top-hat halo (gamma = 1 lower bound) ---")
+for u in [0.05, 0.20, 0.50, 1.00, 2.00, 5.00, 20.0, 100.0]:
+    e_out_frac = 0.5 * (1.0 + np.exp(-2.0 * u)) - (1.0 - np.exp(-2.0 * u)) / (2.0 * u)
+    # Overflow-safe exact closed-form V_in, V_out, E_in, E_out (in units of 2*pi*m_chi^-1*chi_h^2):
+    B_em = 0.5 * ((u - 1.0) + (u + 1.0) * np.exp(-2.0 * u))
+    V_out_an = 0.5 * B_em**2
+    E_out_an = ((1.0 + u) / u) * B_em**2
+    V_in_an = 0.125 * (1.0 + u)**2 * (1.0 - np.exp(-4.0 * u) - 4.0 * u * np.exp(-2.0 * u))
+    E_tot_an = (1.0 + u) * B_em
+    E_in_an = E_tot_an - E_out_an
+    assert abs(E_out_an / E_tot_an - e_out_frac) < 1e-12
+    # Verify strict inequality chain: V_out < 0.5*E_out < 0.5*E_in < V_in => V_in/V_tot > E_in/E_tot > 0.5
+    assert V_out_an < 0.5 * E_out_an < 0.5 * E_in_an < V_in_an
+    v_in_frac = V_in_an / (V_in_an + V_out_an)
+    assert v_in_frac > 1.0 - e_out_frac > 0.5
+    if u in [0.05, 1.0, 5.0]:
+        chi_in = lambda y: 1.0 - (1.0 + u) * np.exp(-u) * np.sinh(y) / y if y > 0 else 1.0 - (1.0 + u) * np.exp(-u)
+        dchi_in = lambda y: -(1.0 + u) * np.exp(-u) * (y * np.cosh(y) - np.sinh(y)) / y**2 if y > 0 else 0.0
+        chi_out = lambda y: (u * np.cosh(u) - np.sinh(u)) * np.exp(-y) / y
+        dchi_out = lambda y: -(u * np.cosh(u) - np.sinh(u)) * (1.0 + y) * np.exp(-y) / y**2
+        V_in_q, _ = quad(lambda y: y**2 * (chi_in(y) - 1.0)**2, 0.0, u, epsabs=0.0, epsrel=1e-12)
+        V_out_q, _ = quad(lambda y: y**2 * chi_out(y)**2, u, np.inf, epsabs=0.0, epsrel=1e-12)
+        E_out_q, _ = quad(lambda y: y**2 * (dchi_out(y)**2 + chi_out(y)**2), u, np.inf, epsabs=0.0, epsrel=1e-12)
+        E_in_q, _ = quad(lambda y: y**2 * (dchi_in(y)**2 + (chi_in(y) - 1.0)**2), 0.0, u, epsabs=0.0, epsrel=1e-12)
+        assert abs(V_in_q - V_in_an) < 1e-10 and abs(V_out_q - V_out_an) < 1e-10
+        assert abs(E_out_q / (E_in_q + E_out_q) - e_out_frac) < 1e-10
+    print(f"u={u:6.2f}: E_out/E_tot(g=1)={e_out_frac:.5f} (<0.5), E_in/E_tot={1-e_out_frac:.5f}, V_in/V_tot={v_in_frac:.5f} (>E_in/E_tot>0.5)")
+
+# 3b) Exact radial Yukawa PDE for Contaldi & Pieroni Einasto halo benchmarks
+print("--- 3b. Exact radial Yukawa PDE for Contaldi & Pieroni Einasto benchmarks ---")
+
+
+def solve_einasto_yukawa(c200, r_s, alpha=0.15, lam_list=(2.0, 10.0, 50.0, 100.0, 400.0, 1000.0), n_lin=1500, n_log=3000):
+    x_grid = np.concatenate([np.linspace(1e-6, 1.0, n_lin), np.geomspace(1.0, 250.0, n_log)[1:]])
+    J = np.exp(-(2.0 / alpha) * (x_grid**alpha - 1.0))
+    mask_in = x_grid <= c200
+    f_src_in = np.trapezoid(4 * np.pi * x_grid[mask_in]**2 * J[mask_in]**2, x_grid[mask_in]) / np.trapezoid(4 * np.pi * x_grid**2 * J**2, x_grid)
+    N = len(x_grid)
+    dx = np.diff(x_grid)
+    h1 = x_grid[1:-1] - x_grid[:-2]
+    h2 = x_grid[2:] - x_grid[1:-1]
+    lower_base = 2.0 / (h1 * (h1 + h2))
+    upper_base = 2.0 / (h2 * (h1 + h2))
+    diag_base = -2.0 / (h1 * h2)
+    results = []
+    for lam in lam_list:
+        km = r_s / lam
+        main = np.zeros(N)
+        lower = np.zeros(N - 1)
+        upper = np.zeros(N - 1)
+        rhs = -km**2 * x_grid * J
+        lower[:-1] = lower_base
+        main[1:-1] = diag_base - km**2
+        upper[1:] = upper_base
+        main[0] = 1.0
+        rhs[0] = 0.0
+        main[-1] = 1.0 / dx[-1] + km
+        lower[-1] = -1.0 / dx[-1]
+        rhs[-1] = 0.0
+        u = spsolve(diags([lower, main, upper], [-1, 0, 1], format="csc"), rhs)
+        chi = u / x_grid
+        chi[0] = chi[1]
+        dchi = np.gradient(chi, x_grid)
+        V_d = 0.5 * km**2 * (chi - J)**2  # gamma = 1 lower bound on V_in/V_tot!
+        G_d = 0.5 * dchi**2
+        V_tot = np.trapezoid(4 * np.pi * x_grid**2 * V_d, x_grid)
+        V_in = np.trapezoid(4 * np.pi * x_grid[mask_in]**2 * V_d[mask_in], x_grid[mask_in])
+        G_tot = np.trapezoid(4 * np.pi * x_grid**2 * G_d, x_grid)
+        E_in = np.trapezoid(4 * np.pi * x_grid[mask_in]**2 * (V_d[mask_in] + G_d[mask_in]), x_grid[mask_in])
+        results.append((lam, V_in / V_tot, E_in / (V_tot + G_tot), (-V_tot - G_tot / 3.0) / (V_tot + G_tot)))
+    return f_src_in, results
+
+
+f_src_5, res_5 = solve_einasto_yukawa(5.0, 20.0)
+f_src_5_fine, res_5_fine = solve_einasto_yukawa(5.0, 20.0, lam_list=(400.0,), n_lin=3000, n_log=6000)
+assert abs(res_5[4][1] - res_5_fine[0][1]) < 1e-4
+print(f"Einasto c200=5, r_s=20 kpc (R200=100 kpc), source J^2 fraction in R200 = {f_src_5:.6f}:")
+for lam, vin, ein, w_g1 in res_5:
+    print(f"  lambda_chi={lam:6.1f} kpc: V_in/V_tot(g=1)={vin:.4f}, E_in/E_tot(g=1)={ein:.4f}, w_chi(g=1)={w_g1:.3f}")
+    assert vin > 0.996 and ein > 0.994
+
+f_src_20, res_20 = solve_einasto_yukawa(20.0, 4.0)
+print(f"Einasto c200=20, r_s=4 kpc (R200=80 kpc), source J^2 fraction in R200 = {f_src_20:.6f}:")
+for lam, vin, ein, w_g1 in res_20:
+    print(f"  lambda_chi={lam:6.1f} kpc: V_in/V_tot(g=1)={vin:.4f}, E_in/E_tot(g=1)={ein:.4f}, w_chi(g=1)={w_g1:.3f}")
+    assert vin > 0.999 and ein > 0.998
+
+# 3c) Exact audit of Contaldi & Pieroni Appendix B Eqs. (B10)-(B15) & Fig. 5 bug
+print("--- 3c. Exact reproduction of Contaldi & Pieroni App. B Eqs. (B10)-(B15) & Fig. 5 ---")
+for c200, r_s in [(5.0, 20.0), (20.0, 5.0)]:
+    c_chi = c200 / 20.0
+    eta = 5.0
+    alpha = 0.15
+    F_E = lambda x: quad(lambda t: np.exp(-(2.0 / alpha) * np.exp(alpha * t)) * np.exp(3.0 * t), -30.0, np.log(x), limit=300)[0]
+    F_E_c200 = F_E(c200)
+    F_E_1000 = F_E(1000.0 / r_s)
+    for label, psi, tmin in [
+        ("amp (Eq.B18/Fig5: rho_E^2)", lambda u: np.exp(-(4.0 / alpha) * u**alpha), -35.0),
+        ("grad (Fig5: rho_E^2 x^{2(a-1)})", lambda u: np.exp(-(4.0 / alpha) * u**alpha) * u**(2 * (alpha - 1.0)), -35.0),
+        ("grad (Eq.B20: rho_E^2 x^{4(a-1)})", lambda u: np.exp(-(4.0 / alpha) * u**alpha) * u**(4 * (alpha - 1.0)), np.log(0.1 / r_s)),
+    ]:
+        F_chi = lambda x: quad(lambda t: psi(np.exp(t)) * np.exp(3.0 * t), tmin, np.log(x), limit=300)[0]
+        F_cc = F_chi(c_chi)
+        F_c2 = F_chi(c200)
+        F_1M = F_chi(1000.0 / r_s)
+        F_inf = quad(lambda t: psi(np.exp(t)) * np.exp(3.0 * t), tmin, 10.0, limit=400)[0]
+        G_R200 = 2.0 * eta * (c_chi / c200)**3 * (F_c2 / F_cc)
+        G_1Mpc = 2.0 * eta * (c_chi / c200)**3 * (F_E_c200 / F_cc) * (F_1M / F_E_1000)
+        E_inf_ratio = eta * (c_chi / c200)**3 * (F_inf / F_cc)
+        deficit = eta / E_inf_ratio
+        # Also evaluate genuinely stretched profile rho_chi(r) = N*psi(r/r_chi) normalized to E_chi(<inf) = eta*M200:
+        G_stretched_R200 = 2.0 * eta * (F_cc / F_inf)
+        print(f"  c200={c200:2.0f}, r_s={r_s:2.0f} kpc, {label:33s}: G_CP(R200)={G_R200:.3e}, G_CP(1Mpc)={G_1Mpc:.3e}, E_inf/M200={E_inf_ratio:.3e} ({deficit:.0f}x deficit), G_stretch(R200)={G_stretched_R200:.2f}")
+        assert deficit > 5300.0 and G_stretched_R200 > 6.5
+
+# 3d) General non-Yukawa extended-cloud radius-overlap-repulsion trade-off
+print("--- 3d. Universal Gauss-law & non-Yukawa radius-overlap-repulsion bounds ---")
+
+
+def build_sigma_M(H0=67.36, wb=0.02237, wbc=0.14237, sigma8_0=0.8111, ns=0.9649, Mmin=1e8, Mmax=1e18):
+    h = H0 / 100.0
+    Om0 = (wbc + W_NU_MASS) / h**2
+    Ob0 = wb / h**2
+    Omh2 = Om0 * h**2
+    Obh2 = Ob0 * h**2
+    fb = Ob0 / Om0
+    k_grid = np.geomspace(1e-5, 1e4, 2000)
+    k_phys = k_grid * h
+    s = 44.5 * np.log(9.83 / Omh2) / np.sqrt(1.0 + 10.0 * Obh2**0.75)
+    ag = 1.0 - 0.328 * np.log(431.0 * Omh2) * fb + 0.38 * np.log(22.3 * Omh2) * fb**2
+    geff = Om0 * h * (ag + (1.0 - ag) / (1.0 + (0.43 * k_phys * s)**4))
+    q = k_grid * (T_CMB / 2.7)**2 / geff
+    L0 = np.log(2.0 * np.e + 1.8 * q)
+    C0 = 14.2 + 731.0 / (1.0 + 62.5 * q)
+    Tk = L0 / (L0 + C0 * q**2)
+    Pk_u = k_grid**ns * Tk**2
+    ln_k = np.log(k_grid)
+
+    def W_th(x):
+        return np.where(x < 1e-4, 1.0 - x**2 / 10.0, 3.0 * (np.sin(x) - x * np.cos(x)) / x**3)
+
+    sig8_u2 = np.trapezoid(k_grid**3 * Pk_u * W_th(k_grid * 8.0)**2 / (2.0 * np.pi**2), ln_k)
+    norm = sigma8_0**2 / sig8_u2
+    rho_m0 = Om0 * 2.77536627e11 * h**2
+    M_grid = np.geomspace(Mmin, Mmax, 250)
+    R_grid = h * (3.0 * M_grid / (4.0 * np.pi * rho_m0))**(1.0 / 3.0)
+    x_mat = R_grid[:, None] * k_grid[None, :]
+    W_mat = W_th(x_mat)
+    sig2 = np.trapezoid(norm * (k_grid**3 * Pk_u)[None, :] * W_mat**2 / (2.0 * np.pi**2), ln_k, axis=1)
+    sig0 = np.sqrt(sig2)
+    dlns_dlnM = np.abs(np.gradient(np.log(sig0), np.log(M_grid)))
+    return Om0, Ob0, M_grid, sig0, dlns_dlnM
+
+
+Om0_ST, Ob0_ST, M_grid_ST, sig0_ST, dlns_ST = build_sigma_M()
+nu0_ST = 1.686 / sig0_ST
+f_nu0 = 0.322 * np.sqrt(2.0 * 0.707 / np.pi) * (1.0 + (0.707 * nu0_ST**2)**(-0.3)) * nu0_ST * np.exp(-0.5 * 0.707 * nu0_ST**2)
+f_coll_0 = float(np.trapezoid(f_nu0 * dlns_ST, np.log(M_grid_ST)))
+f_V_0 = (Om0_ST / 200.0) * f_coll_0
+eta_0_exact = (1.0 - Om0_ST) / (Om0_ST * f_coll_0)
+alpha_R_G01 = (20.0 * eta_0_exact)**(1.0 / 3.0)
+alpha_R_G1e3 = (2000.0 * eta_0_exact)**(1.0 / 3.0)
+alpha_R_overlap = f_V_0**(-1.0 / 3.0)
+fV_at_G1e3 = alpha_R_G1e3**3 * f_V_0
+bg_mass_ratio_at_overlap = Om0_ST / (2.0 * (1.0 - Om0_ST))
+print(f"Sheth-Tormen (Planck18, M_min=1e8 Msun): f_coll(0)={f_coll_0:.4f}, f_V(0)={f_V_0:.6f}, eta(0)={eta_0_exact:.3f}")
+print(f"Universal Gauss-law bound (Yukawa EFT): G(R200) > eta(0)={eta_0_exact:.3f} (Einasto: 2*eta*V_in/V_tot = {2*eta_0_exact*res_5[4][1]:.3f})")
+print(f"Non-Yukawa extended cloud: G(R200)<0.1 => alpha_R>{alpha_R_G01:.2f}; G<1e-3 => alpha_R>{alpha_R_G1e3:.2f} (f_V,chi={fV_at_G1e3:.2f}>1!)")
+print(f"Overlap threshold f_V,chi=1 at alpha_R={alpha_R_overlap:.2f}; M_bg(<R_chi)/(2 E_chi) = {bg_mass_ratio_at_overlap:.3f} * f_V,chi (< 0.23 for f_V,chi < 1)")
+assert eta_0_exact > 3.5 and alpha_R_G01 > 4.0 and alpha_R_overlap < alpha_R_G1e3
+
+
+# =============================================================================
+# MODULE 4: THEOREM 3 — COVARIANT CONSERVATION BACKREACTION IN LPDE VS DESI DR2
+# =============================================================================
+print("\n" + "=" * 78)
+print("MODULE 4: THEOREM 3 — COVARIANT CONSERVATION IN LPDE VS DESI DR2 + CMB")
+print("=" * 78)
+
+
+def solve_growth_ode(E_spl, Om_m_spl):
+    x_grid = np.linspace(-6.0, 0.0, 250)
+
+    def rhs(x, y):
+        D, dD = y
+        E = E_spl(x)
+        dlnE = E_spl.derivative()(x) / E
+        return [dD, -(2.0 + dlnE) * dD + 1.5 * Om_m_spl(x) * D]
+
+    sol = solve_ivp(rhs, (-6.0, 0.0), [np.exp(-6.0), np.exp(-6.0)], t_eval=x_grid, rtol=1e-9, atol=1e-11)
+    return CubicSpline(x_grid, sol.y[0])
+
+
+x_bg_ST = np.linspace(-6.5, 0.0, 250)
+a_bg_ST = np.exp(x_bg_ST)
+Ode0_ST = 1.0 - Om0_ST
+E_lcdm_bg = np.sqrt(Om0_ST * a_bg_ST**(-3) + Ode0_ST)
+D_lcdm_0 = float(solve_growth_ode(CubicSpline(x_bg_ST, E_lcdm_bg), CubicSpline(x_bg_ST, Om0_ST * a_bg_ST**(-3) / E_lcdm_bg**2))(0.0))
+
+
+def solve_LPDE_fast(p_chi=0.5, conserved=False, bg_params=None, Mmin=1e8):
+    if bg_params is None and Mmin == 1e8:
+        Om0_loc, M_loc, sig0_loc, dlns_loc, D0_loc = Om0_ST, M_grid_ST, sig0_ST, dlns_ST, D_lcdm_0
+    else:
+        H0_b, wb_b, wbc_b = bg_params if bg_params is not None else (67.36, 0.02237, 0.14237)
+        Om0_loc, _, M_loc, sig0_loc, dlns_loc = build_sigma_M(H0=H0_b, wb=wb_b, wbc=wbc_b, Mmin=Mmin)
+        E_l = np.sqrt(Om0_loc * a_bg_ST**(-3) + (1.0 - Om0_loc))
+        D0_loc = float(solve_growth_ode(CubicSpline(x_bg_ST, E_l), CubicSpline(x_bg_ST, Om0_loc * a_bg_ST**(-3) / E_l**2))(0.0))
+    Ode0_loc = 1.0 - Om0_loc
+
+    a_grid = np.linspace(1.0 / 7.0, 1.0, 150)
+    x_late = np.log(a_grid)
+    fDE_obs = np.ones_like(a_grid)
+    rho_chi_norm = np.ones_like(a_grid) * Ode0_loc
+    A_st, q_st, p_st = 0.322, 0.707, 0.3
+    ln_M = np.log(M_loc)
+
+    for it in range(30):
+        if not conserved:
+            fDE_spl = CubicSpline(x_late, np.log(np.maximum(fDE_obs, 1e-12)))
+
+            def get_E_Om(x_arr):
+                a_arr = np.exp(x_arr)
+                fde = np.where(x_arr >= x_late[0], np.exp(fDE_spl(np.clip(x_arr, x_late[0], 0.0))), fDE_obs[0])
+                E2 = Om0_loc * a_arr**(-3) + Ode0_loc * fde
+                return np.sqrt(E2), Om0_loc * a_arr**(-3) / E2
+        else:
+            tail0 = (a_grid[0]**3 / 6.0) * rho_chi_norm[0]
+            I_a2 = tail0 + cumulative_trapezoid(a_grid**2 * rho_chi_norm, a_grid, initial=0.0)
+            rho_de_obs_raw = 3.0 * I_a2 / a_grid**3
+            scale = Ode0_loc / rho_de_obs_raw[-1]
+            rho_chi_true = rho_chi_norm * scale
+            rho_de_obs = rho_de_obs_raw * scale
+            rho_m_true = Om0_loc * a_grid**(-3) - (rho_chi_true - rho_de_obs)
+            fDE_spl = CubicSpline(x_late, np.log(np.maximum(rho_de_obs / Ode0_loc, 1e-12)))
+            rm_spl = CubicSpline(x_late, rho_m_true * a_grid**3)
+
+            def get_E_Om(x_arr):
+                a_arr = np.exp(x_arr)
+                fde = np.where(x_arr >= x_late[0], np.exp(fDE_spl(np.clip(x_arr, x_late[0], 0.0))),
+                               (rho_de_obs[0] / Ode0_loc) * (a_arr / a_grid[0])**3)
+                rm_com = np.where(x_arr >= x_late[0], rm_spl(np.clip(x_arr, x_late[0], 0.0)), Om0_loc)
+                E2 = Om0_loc * a_arr**(-3) + Ode0_loc * fde
+                return np.sqrt(E2), np.maximum(rm_com, 0.0) * a_arr**(-3) / E2
+
+        E_vals, Om_vals = get_E_Om(x_bg_ST)
+        D_spl = solve_growth_ode(CubicSpline(x_bg_ST, E_vals), CubicSpline(x_bg_ST, Om_vals))
+        D_late = D_spl(x_late) / D0_loc
+        _, Om_late = get_E_Om(x_late)
+        nu_mat = 1.686 / (sig0_loc[None, :] * D_late[:, None])
+        f_nu_mat = A_st * np.sqrt(2.0 * q_st / np.pi) * (1.0 + (q_st * nu_mat**2)**(-p_st)) * nu_mat * np.exp(-0.5 * q_st * nu_mat**2)
+        fc_new = np.trapezoid(f_nu_mat * dlns_loc[None, :], ln_M, axis=1)
+        fV_new = (Om_late / 200.0) * fc_new
+        raw_shape = fV_new * a_grid**(2.0 * p_chi)
+        raw_fDE = raw_shape / raw_shape[-1]
+        eps = 0.4
+        if not conserved:
+            diff = np.max(np.abs(np.log(raw_fDE) - np.log(fDE_obs)))
+            fDE_obs = np.exp((1.0 - eps) * np.log(fDE_obs) + eps * np.log(raw_fDE))
+        else:
+            raw_rchi = raw_fDE * Ode0_loc
+            diff = np.max(np.abs(np.log(raw_rchi / raw_rchi[-1]) - np.log(rho_chi_norm / rho_chi_norm[-1])))
+            rho_chi_norm = np.exp((1.0 - eps) * np.log(rho_chi_norm) + eps * np.log(raw_rchi))
+        if it >= 3 and diff < 1e-4:
+            break
+
+    if not conserved:
+        w_eff = -1.0 - (1.0 / 3.0) * np.gradient(np.log(fDE_obs), x_late)
+        f_out = fDE_obs
+        dOm_c = np.zeros_like(a_grid)
+        Om_true0 = Om0_loc
+    else:
+        tail0 = (a_grid[0]**3 / 6.0) * rho_chi_norm[0]
+        I_a2 = tail0 + cumulative_trapezoid(a_grid**2 * rho_chi_norm, a_grid, initial=0.0)
+        rho_de_obs_raw = 3.0 * I_a2 / a_grid**3
+        scale = Ode0_loc / rho_de_obs_raw[-1]
+        rho_chi_true = rho_chi_norm * scale
+        rho_de_obs = rho_de_obs_raw * scale
+        f_out = rho_de_obs / Ode0_loc
+        w_eff = -rho_chi_true / rho_de_obs
+        dOm_c = a_grid**3 * (rho_chi_true - rho_de_obs)
+        Om_true0 = Om0_loc - dOm_c[-1]
+        rho_m_true = Om0_loc * a_grid**(-3) - (rho_chi_true - rho_de_obs)
+        lhs = np.gradient(a_grid**3 * rho_m_true, a_grid)[10:-10]
+        rhs = (-a_grid**3 * np.gradient(rho_chi_true, a_grid))[10:-10]
+        assert np.max(np.abs(lhs - rhs)) < 2e-3
+
+    spl = CubicSpline(x_late, np.log(np.maximum(f_out, 1e-12)))
+
+    def obj(p):
+        H0_, wb_, wbc_ = p
+        h_ = H0_ / 100.0
+        wde0_ = h_**2 - wbc_ - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
+        if wde0_ <= 0.01:
+            return 1e9
+
+        def H_fn(z):
+            zp1 = 1.0 + z
+            x = -np.log(zp1)
+            fde = np.where(x >= x_late[0], np.exp(spl(np.clip(x, x_late[0], 0.0))), f_out[0])
+            wnu = np.sqrt((W_NU_MASS * zp1**3)**2 + (OMEGA_NU_REL_H2 * zp1**4)**2)
+            return 100.0 * np.sqrt(wbc_ * zp1**3 + OMEGA_GAMMA_H2 * zp1**4 + wnu + wde0_ * fde)
+
+        return chi2_desi_cmb(H_fn, wb_, wbc_)[0]
+
+    rf = minimize(obj, [68.0, 0.02223, 0.142], method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5})
+    S8_est = (0.8111 * D_late[-1]) * np.sqrt(Om_true0 / 0.3)
+    return {
+        "w0": float(w_eff[-1]),
+        "w1": float(np.interp(0.5, a_grid, w_eff)),
+        "max_dep": float(np.max(dOm_c)),
+        "dm_shift0": float(dOm_c[-1]),
+        "Om_true0": float(Om_true0),
+        "S8_est": float(S8_est),
+        "chi2": float(rf.fun),
+        "dchi2": float(rf.fun - CHI2_LCDM),
+        "bf_params": tuple(float(v) for v in rf.x),
+    }
+
+
+print(f"{'p_chi':>5s} | {'w0(U)':>6s} {'w1(U)':>6s} {'dchi2(U)':>8s} | {'w0(C)':>6s} {'w1(C)':>6s} {'dchi2(C)':>8s} {'maxDep':>7s} {'Om_true0':>8s} {'S8_est':>6s}")
+lpde_table = {}
+for p_chi in [0.0, 0.2, 0.35, 0.5, 2.0 / 3.0]:
+    u = solve_LPDE_fast(p_chi=p_chi, conserved=False)
+    c = solve_LPDE_fast(p_chi=p_chi, conserved=True)
+    lpde_table[p_chi] = (u, c)
+    print(f"{p_chi:5.2f} | {u['w0']:+6.3f} {u['w1']:+6.3f} {u['dchi2']:+8.2f} | "
+          f"{c['w0']:+6.3f} {c['w1']:+6.3f} {c['dchi2']:+8.2f} {c['max_dep']:+7.4f} {c['Om_true0']:8.4f} {c['S8_est']:6.3f}")
+
+assert lpde_table[0.5][0]["dchi2"] < -5.5
+assert lpde_table[0.5][1]["dchi2"] > +12.5
+assert lpde_table[0.5][1]["dchi2"] - lpde_table[0.5][0]["dchi2"] > 18.0
+assert lpde_table[0.0][1]["Om_true0"] > 0.41 and lpde_table[0.0][1]["S8_est"] > 0.94
+
+# Robustness checks at p_chi = 0.50: self-consistent HMF cosmology & M_min sweep
+c_sc1 = solve_LPDE_fast(p_chi=0.5, conserved=True, bg_params=lpde_table[0.5][1]["bf_params"])
+c_sc2 = solve_LPDE_fast(p_chi=0.5, conserved=True, bg_params=c_sc1["bf_params"])
+om_sc2 = (c_sc2["bf_params"][2] + W_NU_MASS) / (c_sc2["bf_params"][0] / 100.0)**2
+print(f"Robustness (p_chi=0.50, self-consistent HMF bg H0={c_sc2['bf_params'][0]:.2f}, Om={om_sc2:.4f}): w0={c_sc2['w0']:+.3f}, dchi2={c_sc2['dchi2']:+.2f}")
+assert c_sc2["dchi2"] > +9.0
+for Mmin_chk in [1e5, 1e12]:
+    u_m = solve_LPDE_fast(p_chi=0.5, conserved=False, Mmin=Mmin_chk)
+    c_m = solve_LPDE_fast(p_chi=0.5, conserved=True, Mmin=Mmin_chk)
+    print(f"Robustness (p_chi=0.50, Mmin={Mmin_chk:.0e} Msun): U dchi2={u_m['dchi2']:+6.2f}, C dchi2={c_m['dchi2']:+6.2f} (degradation {c_m['dchi2']-u_m['dchi2']:+.2f})")
+    assert c_m["dchi2"] > +6.0
+
+
+# =============================================================================
+# MODULE 5: RESULT 4 — IDE COINCIDENCE-WINDOW BOUNDS & LI+26 PERTURBATION AUDIT
+# =============================================================================
+print("\n" + "=" * 78)
+print("MODULE 5: RESULT 4 — IDE COINCIDENCE-WINDOW BOUNDS & LI+26 AUDIT")
+print("=" * 78)
+DN_LCDM = 2.0 * np.log(10.0) / 3.0
+print(f"LCDM coincidence window Delta N_coin (0.1 <= r <= 10) = 2 ln(10)/3 = {DN_LCDM:.5f} e-folds")
+
+
+def fit_Q1(free_w=False):
+    def obj(H0, wb, wc0, alpha, w=-1.0):
+        if abs(alpha + w) < 1e-4 or wc0 <= 0.01 or H0 < 45 or H0 > 90 or w < -2.5 or w > -0.2:
+            return 1e9
+        h = H0 / 100.0
+        wde0 = h**2 - wb - wc0 - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
+        if wde0 <= 0.01:
+            return 1e9
+        a_rec = 1.0 / 1090.0
+        wde_rec = (wde0 + wc0 * (alpha / (alpha + w))) * a_rec**(-3.0 * (1.0 + w)) - wc0 * (alpha / (alpha + w)) * a_rec**(-3.0 * (1.0 - alpha))
+        if wde_rec < 0.0:
+            return 1e9
+        wc_rec = wc0 * a_rec**(3.0 * alpha)
+        wbc_rec = wb + wc_rec
+        if wbc_rec < 0.05 or wbc_rec > 0.25:
+            return 1e9
+
+        def H_fn(z):
+            a = 1.0 / (1.0 + z)
+            wc_z = wc0 * a**(-3.0 * (1.0 - alpha))
+            wde_z = (wde0 + wc0 * (alpha / (alpha + w))) * a**(-3.0 * (1.0 + w)) - wc0 * (alpha / (alpha + w)) * a**(-3.0 * (1.0 - alpha))
+            if np.any(wde_z < 0.0):
+                return np.full_like(z, 1e-10)
+            wnu = np.sqrt((W_NU_MASS * (1.0 + z)**3)**2 + (OMEGA_NU_REL_H2 * (1.0 + z)**4)**2)
+            return 100.0 * np.sqrt(wb * (1.0 + z)**3 + wc_z + wde_z + OMEGA_GAMMA_H2 * (1.0 + z)**4 + wnu)
+
+        def H100_e(a):
+            wc_z = wc0 * a**(-3.0 * (1.0 - alpha))
+            wde_z = max(0.0, (wde0 + wc0 * (alpha / (alpha + w))) * a**(-3.0 * (1.0 + w)) - wc0 * (alpha / (alpha + w)) * a**(-3.0 * (1.0 - alpha)))
+            return np.sqrt(wb * a**(-3) + wc_z + wde_z + (OMEGA_GAMMA_H2 + OMEGA_NU_REL_H2) * a**(-4))
+
+        return chi2_desi_cmb(H_fn, wb, wbc_rec, H100_e)[0]
+
+    if not free_w:
+        def prof(av):
+            return minimize(lambda q: obj(q[0], q[1], q[2], av, -1.0), [68.4, 0.02223, 0.120],
+                            method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5}).fun
+    else:
+        def prof(av):
+            return minimize(lambda q: obj(q[0], q[1], q[2], av, q[3]), [68.9, 0.02223, 0.120, -1.03],
+                            method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5}).fun
+
+    c2_0 = prof(1e-6)
+    a_95 = brentq(lambda av: prof(av) - (c2_0 + 3.841), 1e-6, 0.01, xtol=1e-7)
+    return c2_0, a_95
+
+
+c2_Q1_0, alpha_Q1_95 = fit_Q1(free_w=False)
+c2_Q1_fw0, alpha_Q1_fw95 = fit_Q1(free_w=True)
+r_past_Q1_95 = (1.0 - alpha_Q1_95) / alpha_Q1_95
+# Exact r_0-invariant closed form for Q1 (w=-1): Delta N_coin = [1/(3*(1-alpha))] * ln[(1/0.1 - 1/r_past)/(1/10 - 1/r_past)]
+dN_Q1_95 = (1.0 / (3.0 * (1.0 - alpha_Q1_95))) * np.log((10.0 - 1.0 / r_past_Q1_95) / (0.1 - 1.0 / r_past_Q1_95))
+print(f"Q1 (Q=3 alpha H rho_c, w=-1, rho_de>=0): 95% CL alpha < {alpha_Q1_95:.5f} (>600x tighter than SG26)")
+print(f"Q1 (Q=3 alpha H rho_c, free w, rho_de>=0): 95% CL alpha < {alpha_Q1_fw95:.5f} (>500x tighter than SG26)")
+print(f"  -> (w=-1) r(-inf) > {r_past_Q1_95:.1f}, Delta N_coin <= {dN_Q1_95:.5f} ({(dN_Q1_95/DN_LCDM - 1)*100:+.3f}% vs LCDM)")
+assert alpha_Q1_95 < 0.0005 and alpha_Q1_fw95 < 0.0006 and (dN_Q1_95 / DN_LCDM - 1.0) < 0.002
+
+
+def fit_Q2_w_minus1():
+    def obj(H0, wb, wc0, beta):
+        w = -1.0
+        if beta + w >= -0.05 or wc0 <= 0.01 or H0 < 45 or H0 > 90:
+            return 1e9
+        h = H0 / 100.0
+        wde0 = h**2 - wb - wc0 - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
+        if wde0 <= 0.01:
+            return 1e9
+        wc_rec = wc0 + wde0 * (beta / (beta + w))
+        if wc_rec <= 0.01:
+            return 1e9
+        wbc_rec = wb + wc_rec
+
+        def H_fn(z):
+            a = 1.0 / (1.0 + z)
+            wc_z = (wc0 + wde0 * (beta / (beta + w)) * (1.0 - a**(-3.0 * (beta + w)))) * a**(-3)
+            wde_z = wde0 * a**(-3.0 * beta)
+            if np.any(wc_z < 0.0):
+                return np.full_like(z, 1e-10)
+            wnu = np.sqrt((W_NU_MASS * (1.0 + z)**3)**2 + (OMEGA_NU_REL_H2 * (1.0 + z)**4)**2)
+            return 100.0 * np.sqrt(wb * (1.0 + z)**3 + wc_z + wde_z + OMEGA_GAMMA_H2 * (1.0 + z)**4 + wnu)
+
+        return chi2_desi_cmb(H_fn, wb, wbc_rec)[0]
+
+    r = minimize(lambda p: obj(*p), [68.4, 0.02223, 0.120, -0.02], method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5})
+
+    def prof(bv):
+        return minimize(lambda q: obj(q[0], q[1], q[2], bv), [68.4, 0.02223, 0.12 + 0.3 * bv],
+                        method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5}).fun
+
+    b_lo = brentq(lambda bv: prof(bv) - (r.fun + 3.841), -0.20, r.x[3], xtol=1e-4)
+    b_hi = brentq(lambda bv: prof(bv) - (r.fun + 3.841), r.x[3], 0.20, xtol=1e-4)
+    return r.x[3], r.fun, b_lo, b_hi
+
+
+b_best, c2_Q2, b_lo, b_hi = fit_Q2_w_minus1()
+r_fut_Q2_95 = b_hi / (1.0 - b_hi)
+# Exact r_0-invariant closed form for Q2 (w=-1): Delta N_coin = [1/(3*(1-beta))] * ln[(10 - r_inf)/(0.1 - r_inf)]
+dN_Q2_95 = (1.0 / (3.0 * (1.0 - b_hi))) * np.log((10.0 - r_fut_Q2_95) / (0.1 - r_fut_Q2_95))
+print(f"Q2 (Q=3 beta H rho_de, w=-1): best beta={b_best:+.4f}, 95% CL [{b_lo:+.4f}, {b_hi:+.4f}], dchi2={c2_Q2-CHI2_LCDM:+.2f}")
+print(f"  -> At 95% upper bound beta={b_hi:+.4f}: r(+inf)={r_fut_Q2_95:.4f} (<0.1), Delta N_coin={dN_Q2_95:.5f} ({(dN_Q2_95/DN_LCDM - 1)*100:+.2f}% vs LCDM)")
+assert b_hi < 0.06 and r_fut_Q2_95 < 0.1
+
+
+def fit_Q3():
+    def obj(H0, wb, wc0, xi, w=-1.0):
+        if xi <= 0.2 or xi > 6.5 or wc0 <= 0.01 or H0 < 45 or H0 > 90:
+            return 1e9
+        h = H0 / 100.0
+        wde0 = h**2 - wb - wc0 - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
+        if wde0 <= 0.01:
+            return 1e9
+        r0 = wc0 / wde0
+        wc_rec = (wc0 + wde0) * (r0 / (1.0 + r0))**(-3.0 * w / xi)
+        if wc_rec <= 0.01 or wc_rec > 0.30:
+            return 1e9
+        wbc_rec = wb + wc_rec
+
+        def H_fn(z):
+            a = 1.0 / (1.0 + z)
+            wdark = (wc0 + wde0) * a**(-3) * ((r0 + a**xi) / (r0 + 1.0))**(-3.0 * w / xi)
+            wnu = np.sqrt((W_NU_MASS * (1.0 + z)**3)**2 + (OMEGA_NU_REL_H2 * (1.0 + z)**4)**2)
+            return 100.0 * np.sqrt(wb * (1.0 + z)**3 + wdark + OMEGA_GAMMA_H2 * (1.0 + z)**4 + wnu)
+
+        return chi2_desi_cmb(H_fn, wb, wbc_rec)[0]
+
+    rL_q3 = minimize(lambda p: obj(p[0], p[1], p[2], p[3], -1.0), [68.4, 0.02223, 0.120, 3.0], method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5})
+
+    def prof_xi(xv):
+        return minimize(lambda q: obj(q[0], q[1], q[2], xv, -1.0), [68.4, 0.02223, 0.120],
+                        method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5}).fun
+
+    xi_lo = brentq(lambda xv: prof_xi(xv) - (rL_q3.fun + 3.841), 2.0, rL_q3.x[3], xtol=1e-3)
+    xi_hi = brentq(lambda xv: prof_xi(xv) - (rL_q3.fun + 3.841), rL_q3.x[3], 4.5, xtol=1e-3)
+    rW_q3 = minimize(lambda p: obj(p[0], p[1], p[2], p[3], p[4]), [64.0, 0.02223, 0.120, 4.5, -0.55], method="Nelder-Mead", options={"maxiter": 8000, "xatol": 1e-5, "fatol": 1e-5})
+    return rL_q3.x[3], rL_q3.fun, xi_lo, xi_hi, rW_q3.x[3], rW_q3.x[4], rW_q3.fun
+
+
+xi_b, c2_Q3L, xi_lo, xi_hi, xi_fw, w_fw, c2_Q3W = fit_Q3()
+dN_Q3_max = 2.0 * np.log(10.0) / xi_lo
+dN_Q3_fw = 2.0 * np.log(10.0) / xi_fw
+print(f"Q3 (rho_de ~ rho_c a^xi, w=-1): best xi={xi_b:.3f}, 95% CL [{xi_lo:.3f}, {xi_hi:.3f}] (5x tighter than SG26)")
+print(f"  -> At 95% lower bound xi={xi_lo:.3f}: Delta N_coin <= {dN_Q3_max:.5f} ({(dN_Q3_max/DN_LCDM - 1)*100:+.2f}% vs LCDM)")
+print(f"Q3 (free w): best xi={xi_fw:.3f}, w={w_fw:.3f}, dchi2={c2_Q3W-CHI2_LCDM:+.2f} -> xi+3w={xi_fw+3*w_fw:+.3f}>0 (DM->DE!), Delta N_coin={dN_Q3_fw:.4f} ({(dN_Q3_fw/DN_LCDM - 1)*100:+.1f}% SHORTER!)")
+assert xi_lo > 2.8 and xi_fw > 4.0 and (xi_fw + 3.0 * w_fw) > 0.0
+
+# Perturbation, lensing-source, baryon-fraction & future-collapse audit of Li et al. (2610.30784 Table II)
+print("--- Li et al. (2610.30784) Table II: Subhorizon Perturbation, Baryon-Fraction & Future-Evolution Audit ---")
+for name, s8, s8_up, sig8 in [("IwCDM1", 0.691, 0.014, 0.486), ("IwCDM3", 0.683, 0.011, 0.481)]:
+    t_kids = (0.815 - s8) / np.sqrt(0.021**2 + s8_up**2)
+    t_des3 = (0.776 - s8) / np.sqrt(0.017**2 + s8_up**2)
+    print(f"  {name} nominal S8={s8:.3f}+{s8_up:.3f} (sigma8={sig8:.3f}): naive LCDM-S8 offset = {t_kids:.1f}sig (KiDS-Legacy), {t_des3:.1f}sig (DES Y3)")
+
+
+def audit_iwcdm_perturbations():
+    dm0_lcdm = None
+    out = {}
+    for model, H0, Om0, beta, w in [
+        ("LCDM",   68.10, 0.3046,  0.00, -1.000),
+        ("IwCDM1", 67.77, 0.6190, -2.70, -1.870),
+        ("IwCDM3", 67.49, 0.6100, -2.52, -1.510),
+    ]:
+        h = H0 / 100.0
+        Ob0 = 0.02223 / h**2
+        Oc0 = Om0 - Ob0
+        Ode0 = 1.0 - Om0
+        Or0 = (OMEGA_GAMMA_H2 + OMEGA_NU_REL_H2) / h**2
+
+        def bg_rhs(N, y):
+            oc, ode = y
+            ob = Ob0 * np.exp(-3.0 * N)
+            orr = Or0 * np.exp(-4.0 * N)
+            E = np.sqrt(max(ob + oc + ode + orr, 1e-30))
+            q_over_H = beta * ode if model == "IwCDM1" else (beta * ode / E if model == "IwCDM3" else 0.0)
+            return [-3.0 * oc - q_over_H, -3.0 * (1.0 + w) * ode + q_over_H]
+
+        sol_b = solve_ivp(bg_rhs, (0.0, -7.2), [Oc0, Ode0], rtol=1e-10, atol=1e-12, dense_output=True)
+        sol_f = solve_ivp(bg_rhs, (0.0, +3.0), [Oc0, Ode0], rtol=1e-10, atol=1e-12, dense_output=True)
+        oc_rec, ode_rec = sol_b.sol(-np.log(1090.0))
+        ob_rec = Ob0 * 1090.0**3
+        or_rec = Or0 * 1090.0**4
+        om_de_rec = ode_rec / (ob_rec + oc_rec + ode_rec + or_rec)
+        fb0 = Ob0 / Om0
+
+        def run_pert(mode):
+            def p_rhs(N, y):
+                dc, tc, db, tb = y
+                oc, ode = sol_b.sol(N)
+                ob = Ob0 * np.exp(-3.0 * N)
+                orr = Or0 * np.exp(-4.0 * N)
+                E2 = ob + oc + ode + orr
+                E = np.sqrt(E2)
+                q_over_H = beta * ode if model == "IwCDM1" else (beta * ode / E if model == "IwCDM3" else 0.0)
+                dlnE = 0.5 * (-3.0 * ob - 3.0 * oc - 3.0 * (1.0 + w) * ode - 4.0 * orr) / E2
+                gamma_c = -q_over_H / oc
+                grav = 1.5 * (ob * db + oc * dc) / E2
+                ddc = -tc - gamma_c * dc
+                dtc = -(2.0 + dlnE + (gamma_c if mode == "DE_frame" else 0.0)) * tc - grav
+                return [ddc, dtc, -tb, -(2.0 + dlnE) * tb - grav]
+
+            ai = np.exp(-6.0)
+            sol_p = solve_ivp(p_rhs, (-6.0, 0.0), [ai, -ai, ai, -ai], rtol=1e-9, atol=1e-11, dense_output=True)
+            return sol_p
+
+        sp_cdm = run_pert("CDM_frame")
+        sp_de = run_pert("DE_frame")
+        dm0_c = (Ob0 * sp_cdm.y[2, -1] + Oc0 * sp_cdm.y[0, -1]) / Om0
+        if model == "LCDM":
+            dm0_lcdm = dm0_c
+
+        def metrics_at(sp, z):
+            N = -np.log(1.0 + z)
+            dc, tc, db, tb = sp.sol(N)
+            oc, _ = sol_b.sol(N)
+            ob = Ob0 * (1.0 + z)**3
+            dm = (ob * db + oc * dc) / (ob + oc)
+            tm = (ob * tb + oc * tc) / (ob + oc)
+            s8_z = 0.8153 * (dm / dm0_lcdm)
+            om_com = (ob + oc) * np.exp(3.0 * N)
+            return s8_z, om_com * s8_z, 0.8153 * (-tm / dm0_lcdm)
+
+        s8_0_c, phi0_c, fs8_0_c = metrics_at(sp_cdm, 0.0)
+        _, phi03_c, fs8_03_c = metrics_at(sp_cdm, 0.3)
+        _, phi05_c, _ = metrics_at(sp_cdm, 0.5)
+        _, phi03_d, fs8_03_d = metrics_at(sp_de, 0.3)
+        S8_0_c = s8_0_c * np.sqrt(Om0 / 0.3)
+
+        extra = ""
+        if model == "IwCDM1":
+            r_fut = -beta / (beta - 3.0 * w)
+            extra = f" | r(+inf)={r_fut:.3f}"
+        elif model == "IwCDM3":
+            Ns = np.linspace(-2.0, 2.0, 4001)
+            rcs = np.array([(sol_b.sol(N)[0] if N <= 0 else sol_f.sol(N)[0]) / max((sol_b.sol(N)[1] if N <= 0 else sol_f.sol(N)[1]), 1e-30) for N in Ns])
+            qs = np.array([
+                0.5 * (Ob0 * np.exp(-3 * N) + (sol_b.sol(N)[0] if N <= 0 else sol_f.sol(N)[0]) + (1 + 3 * w) * (sol_b.sol(N)[1] if N <= 0 else sol_f.sol(N)[1]))
+                / (Ob0 * np.exp(-3 * N) + (sol_b.sol(N)[0] if N <= 0 else sol_f.sol(N)[0]) + (sol_b.sol(N)[1] if N <= 0 else sol_f.sol(N)[1]))
+                for N in Ns
+            ])
+            in_b = Ns[(rcs >= 0.1) & (rcs <= 10.0)]
+            acc_b = Ns[qs < 0.0]
+            dN_3 = float(in_b[-1] - in_b[0])
+            dN_acc = float(acc_b[-1] - acc_b[0])
+            extra = f" | r_c_min={np.min(rcs):.3f}, dN_coin={dN_3:.3f}, acc_width={dN_acc:.2f} (z={np.exp(-acc_b[0])-1:.2f} to a={np.exp(acc_b[-1]):.2f})"
+            assert 2.2 < dN_3 < 2.5 and np.min(rcs) > 1.3
+
+        print(f"  {model:6s}: f_b(0)={fb0:.4f}, Om_de(z_rec)={om_de_rec:.2e} | CDM-frame: sig8={s8_0_c:.3f}, S8={S8_0_c:.3f}, Phi(0.3/0.5)={phi03_c:.4f}/{phi05_c:.4f}, fsig8(0.3)={fs8_03_c:.3f} | DE-frame fsig8(0.3)={fs8_03_d:.3f}{extra}")
+        out[model] = (fb0, s8_0_c, S8_0_c, phi03_c, phi05_c, fs8_03_c, fs8_03_d)
+    assert out["IwCDM3"][0] < 0.085 and out["IwCDM3"][3] > out["LCDM"][3]  # lensing source ABOVE LCDM!
+    assert out["IwCDM3"][6] < 0.37 and out["IwCDM1"][6] < 0.33  # DE-frame RSD strongly suppressed!
+
+
+audit_iwcdm_perturbations()
+
+
+# =============================================================================
+# MODULE 6: RESULTS 5 & 6 — CANONICAL TRACKERS & OBSERVER SELECTION
+# =============================================================================
+print("\n" + "=" * 78)
+print("MODULE 6: RESULT 5 — CANONICAL TRACKER QUINTESSENCE EXACT LOG-FIELD ODE")
+print("=" * 78)
+
+
+def solve_RP_tracker(alpha, Om_m0=0.300, Om_r0=9.0e-5, N_i=-14.0, phi_shift=1.0, du_mult=1.0, rtol=1e-10):
+    w_tr_r = (alpha - 6.0) / (3.0 * (alpha + 2.0))
+    E2_i = Om_m0 * np.exp(-3.0 * N_i) + Om_r0 * np.exp(-4.0 * N_i)
+
+    def integrate_lnv0(lnv0):
+        u_i = (lnv0 - np.log((3.0 / (2.0 * alpha**2)) * (1.0 - w_tr_r**2) * E2_i)) / (alpha + 2.0) + np.log(phi_shift)
+        du_i = du_mult * 4.0 / (alpha + 2.0)
+
+        def rhs(N, y):
+            u, du = y
+            dphi = np.exp(u) * du
+            if abs(dphi) >= np.sqrt(5.99):
+                return [0.0, 0.0]
+            om_m = Om_m0 * np.exp(-3.0 * N)
+            om_r = Om_r0 * np.exp(-4.0 * N)
+            v = np.exp(lnv0 - alpha * u)
+            E2 = (om_m + om_r + v) / (1.0 - dphi**2 / 6.0)
+            dlnE = -1.5 * ((om_m + (4.0 / 3.0) * om_r) / E2 + dphi**2 / 3.0)
+            return [du, -du**2 - (3.0 + dlnE) * du + 3.0 * alpha * np.exp(lnv0 - (alpha + 2.0) * u) / E2]
+
+        sol = solve_ivp(rhs, (N_i, 0.0), [u_i, du_i], rtol=rtol, atol=rtol * 1e-2, dense_output=True)
+        u0, du0 = sol.y[:, -1]
+        dphi0 = np.exp(u0) * du0
+        E2_0 = (Om_m0 + Om_r0 + np.exp(lnv0 - alpha * u0)) / (1.0 - dphi0**2 / 6.0)
+        return E2_0 - 1.0, sol
+
+    lnv0_r = brentq(lambda lv: integrate_lnv0(lv)[0], -8.0, 8.0, xtol=1e-9)
+    _, sol = integrate_lnv0(lnv0_r)
+    N_arr = np.linspace(N_i, 0.0, 1500)
+    u_arr, du_arr = sol.sol(N_arr)
+    phi_arr = np.exp(u_arr)
+    dphi_arr = phi_arr * du_arr
+    om_m = Om_m0 * np.exp(-3.0 * N_arr)
+    om_r = Om_r0 * np.exp(-4.0 * N_arr)
+    v_arr = np.exp(lnv0_r - alpha * u_arr)
+    E2_arr = (om_m + om_r + v_arr) / (1.0 - dphi_arr**2 / 6.0)
+    K_arr = (1.0 / 6.0) * E2_arr * dphi_arr**2
+    rho_phi = K_arr + v_arr
+    w_arr = (K_arr - v_arr) / rho_phi
+    w0 = float(w_arr[-1])
+    wa_eff = float(2.0 * (np.interp(-np.log(2.0), N_arr, w_arr) - w0))
+    # Verify exact phase-space tracker criterion: Gamma = 1 + 1/alpha > 1 => d(lambda)/dN < 0
+    lam_arr = alpha / phi_arr
+    assert lam_arr[-1] < lam_arr[-200] and (1.0 + 1.0 / alpha) > 1.0
+
+    def rhs_fwd(N, y):
+        u, du = y
+        dphi = np.exp(u) * du
+        om_m_ = Om_m0 * np.exp(-3.0 * N)
+        om_r_ = Om_r0 * np.exp(-4.0 * N)
+        v_ = np.exp(lnv0_r - alpha * u)
+        E2_ = (om_m_ + om_r_ + v_) / (1.0 - dphi**2 / 6.0)
+        dlnE_ = -1.5 * ((om_m_ + (4.0 / 3.0) * om_r_) / E2_ + dphi**2 / 3.0)
+        return [du, -du**2 - (3.0 + dlnE_) * du + 3.0 * alpha * np.exp(lnv0_r - (alpha + 2.0) * u) / E2_]
+
+    sol_fwd = solve_ivp(rhs_fwd, (0.0, 3.0), [u_arr[-1], du_arr[-1]], rtol=1e-9, atol=1e-11, dense_output=True)
+    N_fut = np.linspace(0.0, 3.0, 400)[1:]
+    u_all = np.concatenate([u_arr, sol_fwd.sol(N_fut)[0]])
+    du_all = np.concatenate([du_arr, sol_fwd.sol(N_fut)[1]])
+    N_all = np.concatenate([N_arr, N_fut])
+    om_m_all = Om_m0 * np.exp(-3.0 * N_all)
+    om_r_all = Om_r0 * np.exp(-4.0 * N_all)
+    v_all = np.exp(lnv0_r - alpha * u_all)
+    dphi_all = np.exp(u_all) * du_all
+    E2_all = (om_m_all + om_r_all + v_all) / (1.0 - dphi_all**2 / 6.0)
+    r_all = om_m_all / ((1.0 / 6.0) * E2_all * dphi_all**2 + v_all)
+    dN_coin = float(np.interp(-0.1, -r_all, N_all) - np.interp(-10.0, -r_all, N_all))
+
+    # Mass scale M [GeV] in reduced Planck units (M_Pl = 2.4353e18 GeV, h=0.684 => rho_c0=3.788e-47 GeV^4)
+    log10_M_GeV = (np.log10(3.788e-47) + lnv0_r / np.log(10.0) + alpha * np.log10(2.4353e18)) / (alpha + 4.0)
+    f_de_spl = CubicSpline(N_arr, np.log(rho_phi / rho_phi[-1]))
+
+    def obj_rp(p):
+        H0_, wb_, wbc_ = p
+        h_ = H0_ / 100.0
+        wde0_ = h_**2 - wbc_ - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
+        if wde0_ <= 0.01:
+            return 1e9
+
+        def H_fn(z):
+            N = -np.log(1.0 + z)
+            fde = np.exp(f_de_spl(np.clip(N, N_i, 0.0)))
+            wnu = np.sqrt((W_NU_MASS * (1.0 + z)**3)**2 + (OMEGA_NU_REL_H2 * (1.0 + z)**4)**2)
+            return 100.0 * np.sqrt(wbc_ * (1.0 + z)**3 + OMEGA_GAMMA_H2 * (1.0 + z)**4 + wnu + wde0_ * fde)
+
+        return chi2_desi_cmb(H_fn, wb_, wbc_)[0]
+
+    r_fit = minimize(obj_rp, [68.0, 0.02223, 0.142], method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5})
+    Om_bf = float((r_fit.x[2] + W_NU_MASS) / (r_fit.x[0] / 100.0)**2)
+    return {
+        "alpha": alpha, "w_tr_m": -2.0 / (alpha + 2.0), "w0": w0, "wa_eff": wa_eff,
+        "phi0": float(phi_arr[-1]), "M_GeV": 10.0**log10_M_GeV, "dN_coin": dN_coin,
+        "dchi2": float(r_fit.fun - CHI2_LCDM), "Om_bf": Om_bf,
+    }
+
+
+print(f"{'alpha':>5s} | {'w_tr,m':>7s} | {'w0':>7s} | {'wa_eff':>7s} | {'phi0/Mpl':>8s} | {'M [GeV]':>10s} | {'dN_coin':>7s} | {'dchi2':>8s}")
+for a_val in [0.05, 0.10, 0.20, 0.50, 1.00, 2.00, 3.00]:
+    r = solve_RP_tracker(a_val)
+    print(f"{r['alpha']:5.2f} | {r['w_tr_m']:+7.3f} | {r['w0']:+7.3f} | {r['wa_eff']:+7.3f} | {r['phi0']:8.3f} | {r['M_GeV']:10.3e} | {r['dN_coin']:7.4f} | {r['dchi2']:+8.2f}")
+    assert r["wa_eff"] > 0.0
+
+alpha_95 = brentq(lambda a: solve_RP_tracker(a)["dchi2"] - 3.841, 0.05, 0.25, xtol=1e-4)
+r95 = solve_RP_tracker(alpha_95)
+a_1GeV = brentq(lambda a: np.log10(solve_RP_tracker(a)["M_GeV"]), 2.0, 3.0, xtol=1e-3)
+r_1GeV = solve_RP_tracker(a_1GeV)
+r_a2 = solve_RP_tracker(2.0)
+print(f"95% CL Ratra-Peebles bound: alpha < {alpha_95:.4f}, w0 < {r95['w0']:.4f}, wa_eff = {r95['wa_eff']:+.4f}, M < {r95['M_GeV']*1e12:.2f} meV, Delta N_coin <= {r95['dN_coin']:.4f} (+{(r95['dN_coin']/DN_LCDM - 1)*100:.2f}%)")
+print(f"Particle-scale exclusion: alpha=2 => dchi2={r_a2['dchi2']:+.1f} ({np.sqrt(r_a2['dchi2']):.1f}sig); M=1 GeV (alpha={a_1GeV:.3f}) => dchi2={r_1GeV['dchi2']:+.1f} ({np.sqrt(r_1GeV['dchi2']):.1f}sig)")
+assert alpha_95 < 0.13 and r95["M_GeV"] < 2e-11 and r_a2["dchi2"] > 250.0
+
+# Convergence, self-consistent Om_m, and initial-condition basin checks
+r95_conv = solve_RP_tracker(alpha_95, N_i=-20.0, rtol=1e-12)
+r95_ic_lo = solve_RP_tracker(alpha_95, phi_shift=1e-4, du_mult=0.0)
+r95_ic_hi = solve_RP_tracker(alpha_95, phi_shift=1e4, du_mult=0.0)
+r95_sc = solve_RP_tracker(alpha_95, Om_m0=r95["Om_bf"])
+r_a2_sc = solve_RP_tracker(2.0, Om_m0=r_a2["Om_bf"])
+assert abs(r95["w0"] - r95_conv["w0"]) < 1e-5
+assert abs(r95["dchi2"] - r95_ic_lo["dchi2"]) < 1e-2 and abs(r95["dchi2"] - r95_ic_hi["dchi2"]) < 1e-2
+print(f"RP checks: conv |dw0|={abs(r95['w0']-r95_conv['w0']):.1e}; IC [1e-4,1e4]*phi_tr dchi2={r95_ic_lo['dchi2']:+.2f}/{r95_ic_hi['dchi2']:+.2f}; self-cons Om_m: alpha=0.12 dchi2={r95_sc['dchi2']:+.2f}, alpha=2.0 dchi2={r_a2_sc['dchi2']:+.1f} ({np.sqrt(r_a2_sc['dchi2']):.1f}sig)")
+
+
+# Zlatev-Wang-Steinhardt (1999, astro-ph/9807002) V(phi) = M^4 [exp(M_p/phi) - 1]
+# ZWS99 uses unreduced Planck mass M_p = sqrt(8*pi)*M_Pl = 1.221e19 GeV (Fig. 1: Om_m=0.4 => w_Q = -0.65)
+def solve_ZWS_exp(Mp_ratio=np.sqrt(8.0 * np.pi), Om_m0=0.300, Om_r0=9.0e-5, N_i=-14.0):
+    def integrate_lnv0(lnv0):
+        def rhs(N, y):
+            phi, dphi = y
+            if phi <= 1e-4 or abs(dphi) >= np.sqrt(5.99):
+                return [0.0, 0.0]
+            om_m = Om_m0 * np.exp(-3.0 * N)
+            om_r = Om_r0 * np.exp(-4.0 * N)
+            ex = np.exp(min(Mp_ratio / phi, 500.0))
+            v = np.exp(lnv0) * (ex - 1.0)
+            dv = -np.exp(lnv0) * Mp_ratio * ex / phi**2
+            E2 = (om_m + om_r + v) / (1.0 - dphi**2 / 6.0)
+            dlnE = -1.5 * ((om_m + (4.0 / 3.0) * om_r) / E2 + dphi**2 / 3.0)
+            return [dphi, -(3.0 + dlnE) * dphi - 3.0 * dv / E2]
+
+        sol = solve_ivp(rhs, (N_i, 0.0), [0.05 * Mp_ratio, 0.0], method="Radau", rtol=1e-9, atol=1e-11, dense_output=True)
+        phi0, dphi0 = sol.y[:, -1]
+        E2_0 = (Om_m0 + Om_r0 + np.exp(lnv0) * (np.exp(Mp_ratio / phi0) - 1.0)) / (1.0 - dphi0**2 / 6.0)
+        return E2_0 - 1.0, sol
+
+    lnv0_r = brentq(lambda lv: integrate_lnv0(lv)[0], -8.0, 8.0, xtol=1e-7)
+    _, sol = integrate_lnv0(lnv0_r)
+    N_arr = np.linspace(N_i, 0.0, 1200)
+    phi_arr, dphi_arr = sol.sol(N_arr)
+    om_m = Om_m0 * np.exp(-3.0 * N_arr)
+    om_r = Om_r0 * np.exp(-4.0 * N_arr)
+    v_arr = np.exp(lnv0_r) * (np.exp(Mp_ratio / phi_arr) - 1.0)
+    E2_arr = (om_m + om_r + v_arr) / (1.0 - dphi_arr**2 / 6.0)
+    K_arr = (1.0 / 6.0) * E2_arr * dphi_arr**2
+    rho_phi = K_arr + v_arr
+    w_arr = (K_arr - v_arr) / rho_phi
+    w0 = float(w_arr[-1])
+    wa_eff = float(2.0 * (np.interp(-np.log(2.0), N_arr, w_arr) - w0))
+    f_de_spl = CubicSpline(N_arr, np.log(rho_phi / rho_phi[-1]))
+
+    def obj(p):
+        H0_, wb_, wbc_ = p
+        h_ = H0_ / 100.0
+        wde0_ = h_**2 - wbc_ - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
+        if wde0_ <= 0.01:
+            return 1e9
+
+        def H_fn(z):
+            N = -np.log(1.0 + z)
+            fde = np.exp(f_de_spl(np.clip(N, N_i, 0.0)))
+            wnu = np.sqrt((W_NU_MASS * (1.0 + z)**3)**2 + (OMEGA_NU_REL_H2 * (1.0 + z)**4)**2)
+            return 100.0 * np.sqrt(wbc_ * (1.0 + z)**3 + OMEGA_GAMMA_H2 * (1.0 + z)**4 + wnu + wde0_ * fde)
+
+        return chi2_desi_cmb(H_fn, wb_, wbc_)[0]
+
+    r_fit = minimize(obj, [64.0, 0.02223, 0.142], method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5})
+    return w0, wa_eff, float(phi_arr[-1] / Mp_ratio), float(r_fit.fun - CHI2_LCDM)
+
+
+w0_zws_cal, _, _, _ = solve_ZWS_exp(np.sqrt(8.0 * np.pi), Om_m0=0.400)
+w0_zws, wa_zws, phi0_zws, dchi2_zws = solve_ZWS_exp(np.sqrt(8.0 * np.pi), Om_m0=0.300)
+w0_zws_r, wa_zws_r, phi0_zws_r, dchi2_zws_r = solve_ZWS_exp(1.0, Om_m0=0.300)
+print(f"ZWS99 calibration (unreduced M_p, Om_m=0.40): w0={w0_zws_cal:.3f} (ZWS99 Fig.1: -0.65)")
+print(f"ZWS99 V=M^4[exp(M_p/phi)-1] (unreduced M_p): w0={w0_zws:.3f}, wa_eff={wa_zws:+.3f}, phi0/M_p={phi0_zws:.3f}, dchi2={dchi2_zws:+.1f} ({np.sqrt(dchi2_zws):.1f}sig excluded)")
+print(f"ZWS99 V=M^4[exp(M_Pl/phi)-1] (reduced M_Pl): w0={w0_zws_r:.3f}, wa_eff={wa_zws_r:+.3f}, phi0/M_Pl={phi0_zws_r:.3f}, dchi2={dchi2_zws_r:+.1f} ({np.sqrt(dchi2_zws_r):.1f}sig excluded)")
+assert abs(w0_zws_cal - (-0.65)) < 0.015 and dchi2_zws > 250.0 and wa_zws > 0.0
+
+# RESULT 6: Observer-selection temporal coincidence in flat Planck18 LCDM
+print("\n" + "=" * 78)
+print("MODULE 6b: RESULT 6 — OBSERVER-SELECTION TEMPORAL COINCIDENCE (FLAT LCDM)")
+print("=" * 78)
+H0_p, Om0_p = 67.36, 0.3153
+Ode0_p = 1.0 - Om0_p
+t_H_Gyr = 977.792 / H0_p
+
+
+def t_of_a(a):
+    return (2.0 / (3.0 * np.sqrt(Ode0_p))) * t_H_Gyr * np.arcsinh(np.sqrt((Ode0_p / Om0_p) * a**3))
+
+
+def a_of_t(t):
+    return ((Om0_p / Ode0_p) * np.sinh(np.minimum(1.5 * np.sqrt(Ode0_p) * t / t_H_Gyr, 200.0))**2)**(1.0 / 3.0)
+
+
+def psi_MD14(a):
+    zp1 = 1.0 / a
+    return 0.015 * zp1**2.7 / (1.0 + (zp1 / 2.9)**5.6)
+
+
+t_now = t_of_a(1.0)
+t_01 = t_of_a((0.1 * Om0_p / Ode0_p)**(1.0 / 3.0))
+t_eq = t_of_a((Om0_p / Ode0_p)**(1.0 / 3.0))
+t_10 = t_of_a((10.0 * Om0_p / Ode0_p)**(1.0 / 3.0))
+print(f"Planck18 LCDM epochs: t0={t_now:.3f} Gyr | r_Lm=0.1 at t={t_01:.3f} Gyr (z={(1/(0.1*Om0_p/Ode0_p)**(1/3)-1):.2f}), eq at t={t_eq:.3f} Gyr (z={(Ode0_p/Om0_p)**(1/3)-1:.2f}), r_Lm=10 at t={t_10:.3f} Gyr (a={(10*Om0_p/Ode0_p)**(1/3):.2f})")
+
+t_grid = np.linspace(0.05, 5000.0, 120000)
+dt = t_grid[1] - t_grid[0]
+a_grid = a_of_t(t_grid)
+psi_md = psi_MD14(a_grid)
+M_past = np.trapezoid(psi_md[t_grid <= t_now], t_grid[t_grid <= t_now])
+M_tot_md = np.trapezoid(psi_md, t_grid)
+tau_S24 = ((1.0 - 0.32) / 0.32) * M_past / psi_MD14(1.0)
+psi_s24 = np.where(t_grid <= t_now, psi_md, psi_MD14(1.0) * np.exp(-(t_grid - t_now) / tau_S24))
+f_past_md = M_past / M_tot_md
+f_past_s24 = M_past / np.trapezoid(psi_s24, t_grid)
+print(f"Stellar fraction formed by z=0: MD14={f_past_md*100:.2f}%, Sorini+24 calibrated={f_past_s24*100:.2f}% (tau_fut={tau_S24:.2f} Gyr)")
+assert abs(f_past_s24 - 0.32) < 1e-3
+
+x_arg = 1.5 * np.sqrt(Ode0_p) * t_grid / t_H_Gyr
+log10_r = 2.0 * np.where(x_arg < 50.0, np.log10(np.sinh(np.minimum(x_arg, 50.0))), (x_arg - np.log(2.0)) / np.log(10.0))
+in_coin = (log10_r >= -1.0) & (log10_r <= 1.0)
+
+for sf_name, psi_arr in [("MD14 extrapolated", psi_md), ("MD14 past + Sorini+24 (32%) future", psi_s24)]:
+    print(f"  [{sf_name}]")
+    cdf_psi = np.concatenate([[0.0], np.cumsum(0.5 * (psi_arr[:-1] + psi_arr[1:]) * dt)])
+
+    def get_cdf(t_arr):
+        return np.interp(np.clip(t_arr, 0.0, t_grid[-1]), t_grid, cdf_psi)
+
+    for label, t_bio, tau_star in [
+        ("Star birth (exact psi)", None, None),
+        ("G-dwarf (0-10 Gyr, no delay)", 0.0, 10.0),
+        ("Solar G-dwarf (4.5-10 Gyr)", 4.5, 10.0),
+        ("K-dwarf (4.5-30 Gyr)", 4.5, 30.0),
+        ("Early M-dwarf (4.5-100 Gyr)", 4.5, 100.0),
+        ("Late M-dwarf (4.5-1000 Gyr)", 4.5, 1000.0),
+    ]:
+        if t_bio is None:
+            P_t = psi_arr.copy()
+        else:
+            P_t = np.maximum(get_cdf(t_grid - t_bio) - get_cdf(t_grid - tau_star), 0.0)
+        P_t /= np.trapezoid(P_t, t_grid)
+        cdf_obs = np.concatenate([[0.0], np.cumsum(0.5 * (P_t[:-1] + P_t[1:]) * dt)])
+        p_coin = float(np.interp(1.0, log10_r, cdf_obs) - np.interp(-1.0, log10_r, cdf_obs))
+        lr_med = float(np.interp(0.50, cdf_obs, log10_r))
+        lr_16 = float(np.interp(0.16, cdf_obs, log10_r))
+        lr_84 = float(np.interp(0.84, cdf_obs, log10_r))
+        p_le = float(np.interp(np.log10(Ode0_p / Om0_p), log10_r, cdf_obs))
+        print(f"    {label:28s}: P(0.1<=r<=10)={p_coin*100:5.1f}%, P(<=today)={p_le*100:5.1f}%, log10(r)={lr_med:+.2f} [{lr_16:+.2f}, {lr_84:+.2f}]")
+
+print("\n" + "=" * 78)
+print(f"ALL MODULES AND ASSERTIONS PASSED in {time.time() - T_START:.2f} s.")
+print("=" * 78)

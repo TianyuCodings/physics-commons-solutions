@@ -1,0 +1,123 @@
+==========================================================================================
+PC-000068 VERIFICATION SUITE: MULTI-OBSERVABLE UHECR SOURCE & COMPOSITION BOUNDS
+==========================================================================================
+
+[0] PHYSICAL & OBSERVATIONAL BENCHMARKS
+  CMB density = 410.73 cm^-3 (analytical 410.73), u_CMB = 0.2606 eV/cm^3 (analytical 0.2606)
+  CZS92 phi(25-) = 669.42, phi(25+) = 670.47 (continuity diff 0.16%)
+  Proton CMB Bethe-Heitler min loss length (25 EeV) = 1183.7 Mpc (Blumenthal/BGG06: ~1200 Mpc)
+  Auger 2020 spectrum check: N(>2.5 EeV, 60400 km^2 sr yr) = 203937 (obs ~215,030)
+  Auger Ph1  spectrum check: N(>32 EeV, 122000 km^2 sr yr) = 2438 (obs 2,635)
+  Auger I(>40 EeV) = 1.0272e-02 km^-2 sr^-1 yr^-1 | I(>100)/I(>40) = 2.538%
+
+[1] z=0 ENERGY-LOSS LENGTHS lambda_tot(E, A, Z) [Mpc] (Fiducial CMB+EBL)
+  E(EeV) |      p |    He4 |    N14 |   Si28 |   Fe56 |   Se80 |  Te130 |  Pt195 |  Pb208
+    10.0 | 1000.5 |  977.1 | 1094.8 | 2426.2 | 3368.2 | 3452.1 | 3622.5 | 3807.8 | 3817.1
+    12.0 |  952.2 |  958.2 |  908.4 | 1850.8 | 3235.4 | 3354.9 | 3476.4 | 3667.6 | 3680.9
+    32.0 |  865.0 |   22.7 |  436.8 |  594.1 |  957.8 | 1411.2 | 2281.7 | 2887.8 | 2893.8
+    40.0 |  851.7 |   10.1 |  262.3 |  514.0 |  731.7 |  994.7 | 1616.7 | 2437.0 | 2478.0
+    50.0 |  773.1 |    5.6 |  125.3 |  442.3 |  590.3 |  749.8 | 1111.5 | 1778.4 | 1835.5
+   100.0 |  165.7 |    2.4 |    9.3 |  112.3 |  319.5 |  401.9 |  514.7 |  624.1 |  633.0
+   244.0 |   28.5 |    2.6 |    1.8 |    3.9 |   26.5 |   79.1 |  187.3 |  260.0 |  276.0
+   320.0 |   22.0 |    3.0 |    1.6 |    2.3 |    9.1 |   25.0 |   88.6 |  171.9 |  182.8
+
+==========================================================================================
+[2] PILLAR 1: RIGIDITY-LORENTZ INVERSION & AUGER 19-YR DIPOLE SCALING (arXiv:2408.05292)
+==========================================================================================
+  Auger dipole bin flux-weighted means: 4-8 -> 5.39, 8-16 -> 10.82, 16-32 -> 21.29, >=32 -> 44.87 EeV
+  Kinematic inversion N14(12) -> Fe56(32): R = 1.714 -> 1.231 EV (-28.2%), Gamma = 9.20e+08 -> 6.13e+08 (-33.3%)
+  Kinematic inversion N14(12) -> Fe56(40): R = 1.714 -> 1.538 EV (-10.3%), Gamma = 9.20e+08 -> 7.67e+08 (-16.7%)
+
+  Systematic Heavy-Metal Sweep (R_cut = 10^18.2 V = 1.585 EV):
+  Model                          | DN(12) DFe(32) DFe(40) DFe(45) | b_max(12->40)   sig | b_max(11->45)   sig | f10(40)
+  g=-2, p=1, m= 0, EBL=fid(q=1)  |  490.3   539.0   371.4   328.9 |         0.231 3.52s |         0.388 2.77s |   0.40%
+  g=-1, p=1, m=-3, EBL=fid(q=1)  |  385.2   426.6   303.8   267.6 |         0.197 3.68s |         0.345 2.97s |   1.07%
+  g=-1, p=1, m= 0, EBL=fid(q=1)  |  410.0   447.4   316.9   278.4 |         0.214 3.60s |         0.364 2.88s |   0.88%
+  g=-1, p=1, m= 0, EBL=fid(q=2)  |  384.3   430.0   322.5   280.4 |         0.146 3.93s |         0.333 3.03s |   0.85%
+  g=-1, p=1, m= 0, EBL=low(q=1)  |  490.3   544.9   383.5   338.4 |         0.204 3.65s |         0.365 2.88s |   0.69%
+  g=-1, p=1, m= 0, EBL=hi (q=1)  |  349.3   371.9   277.2   241.5 |         0.192 3.71s |         0.335 3.02s |   1.02%
+  g=-1, p=1, m=+3, EBL=fid(q=1)  |  433.4   466.3   329.4   288.8 |         0.228 3.53s |         0.379 2.81s |   0.71%
+  g=-1, p=2, m= 0, EBL=fid(q=1)  |  192.2   258.2   168.5   134.4 |         0.110 4.10s |         0.384 2.79s |   2.90%
+  g= 0, p=1, m= 0, EBL=fid(q=1)  |  331.1   355.7   261.0   227.9 |         0.198 3.68s |         0.342 2.99s |   1.63%
+  g=+1, p=1, m=-3, EBL=fid(q=1)  |  245.5   262.8   200.1   175.7 |         0.170 3.81s |         0.305 3.17s |   2.98%
+  g=+1, p=1, m= 0, EBL=fid(q=1)  |  265.9   281.9   211.9   185.0 |         0.188 3.72s |         0.329 3.05s |   2.61%
+  g=+1, p=1, m=+3, EBL=fid(q=1)  |  287.2   301.4   224.0   194.6 |         0.207 3.64s |         0.352 2.94s |   2.27%
+  g=+1, p=2, m= 0, EBL=fid(q=1)  |  150.8   194.4   130.7   106.2 |         0.119 4.05s |         0.367 2.87s |   4.77%
+  g=+2, p=1, m= 0, EBL=fid(q=1)  |  216.3   227.0   173.2   151.7 |         0.185 3.74s |         0.321 3.09s |   3.73%
+
+  SUMMARY (Pure Fe, alpha <= 1.0, all 14 models):
+    12 -> 40 EeV: beta_max <= 0.231 (tension >= 3.52 sigma)
+    10.8 -> 44.9 EeV (Auger bin means): beta_max <= 0.388 (tension >= 2.77 sigma)
+
+  Pillar 1B: Minimum Non-Fe Residual Fraction at <E>=44.87 EeV to Reach 2-sigma (beta>=0.55) / 1-sigma (beta>=0.76)
+    Flux-weighted horizons at <E>=44.87 EeV: HM(1.585 EV) D_N=23.9, D_Fe=278.4 Mpc | Std(4.0 EV) D_N=35.4, D_Si=189.6, D_Fe=354.6 Mpc
+    R_cut=1.585 EV (HM)  (a=1.0, g_GMF=0.0): f_CNO(2s)>= 2.8%, f_CNO(1s)>= 7.1%, AugerPrime d_CNO/d_Fe =  11.6x
+    R_cut=1.585 EV (HM)  (a=0.8, g_GMF=0.0): f_CNO(2s)>= 7.3%, f_CNO(1s)>=15.5%, AugerPrime d_CNO/d_Fe =   7.1x
+    R_cut=1.585 EV (HM)  (a=0.8, g_GMF=0.4): f_CNO(2s)>= 3.5%, f_CNO(1s)>= 7.8%, AugerPrime d_CNO/d_Fe =  12.0x
+    R_cut=4.000 EV (Std) (a=1.0, g_GMF=0.0): f_CNO(2s)>= 2.1%, f_CNO(1s)>= 6.6%, AugerPrime d_CNO/d_Fe =  10.0x | (if no CNO: f_Si(2s)>=21.3%)
+    R_cut=4.000 EV (Std) (a=0.8, g_GMF=0.0): f_CNO(2s)>= 6.4%, f_CNO(1s)>=15.2%, AugerPrime d_CNO/d_Fe =   6.3x | (if no CNO: f_Si(2s)>=52.3%)
+    R_cut=4.000 EV (Std) (a=0.8, g_GMF=0.4): f_CNO(2s)>= 2.9%, f_CNO(1s)>= 7.5%, AugerPrime d_CNO/d_Fe =  10.7x | (if no CNO: f_Si(2s)>=25.4%)
+  sigma(X_max) broadening check: pure Fe = 22.0 g/cm^2 -> 10% N + 90% Fe = 25.2 g/cm^2 | 50% Si + 50% Fe = 25.6 g/cm^2
+  Super-100 EeV ratio I(>100)/I(>40): Auger obs = 2.54% | HM-Fe(p=1, g=-1) = 9.87% | HM-Fe(p=2, g=-1) = 0.090% (28.4x deficit!)
+
+==========================================================================================
+[3] PILLAR 2: AUGER PROPAGATED EMISSIVITY & LVK GWTC-4.0 BNS ENERGETICS (arXiv:2508.18083)
+==========================================================================================
+  Cosmological evolution factor xi_z: N14(10 EeV, m=1.5)=1.259, (m=3.0)=1.590 | Te130(100 EeV, m=1.5)=1.100
+
+  Local emissivity eps_dot(>=E_min) [10^44 erg Mpc^-3 yr^-1] (m=0):
+    E >=   5.0 EeV: Std=2.808 | HM=2.311 | BNS-mix=2.539 | Pure Te130=0.9541 | Adiabatic floor=0.7109
+    E >=  10.0 EeV: Std=2.079 | HM=1.883 | BNS-mix=1.987 | Pure Te130=0.6544 | Adiabatic floor=0.4251
+    E >=  40.0 EeV: Std=1.027 | HM=0.616 | BNS-mix=0.601 | Pure Te130=0.2819 | Adiabatic floor=0.0827
+    E >= 100.0 EeV: Std=0.280 | HM=0.142 | BNS-mix=0.093 | Pure Te130=0.0607 | Adiabatic floor=0.0061
+
+  GWTC-4.0 BNS Energetics Confrontation (R_BNS in [7.6, 250] Gpc^-3 yr^-1, m=1.5):
+    Full UHECR >=5 EeV (BNS-mix, m=1.5): E_UHECR = [8.06e+50 (R=250) | 4.62e+51 (R=43.6) | 2.65e+52 (R=7.6)] erg/merger
+    Auger 1612.07155 total (5.15e44/xi): E_UHECR = [1.64e+51 (R=250) | 9.38e+51 (R=43.6) | 5.38e+52 (R=7.6)] erg/merger
+    Adiabatic floor >=5 EeV (m=0)      : E_UHECR = [2.84e+50 (R=250) | 1.63e+51 (R=43.6) | 9.35e+51 (R=7.6)] erg/merger
+    Ultra-heavy Te130 >=100 EeV (m=1.5): E_UHECR = [2.21e+49 (R=250) | 1.27e+50 (R=43.6) | 7.26e+50 (R=7.6)] erg/merger
+
+  Max BNS flux fractions (m=1.5, conservative >=5 EeV BNS-mix emissivity = 2.02e44):
+    Collimated jet (E_jet<=1e50, eps_CR<=0.3, R<=250): f_jet(>=5 EeV) <= 3.72% (max eps_dot = 7.50e+42)
+    Kilonova bulk  (E_kin<=2e51, eps_CR<=0.1): f_KN(>=5 EeV) <= 24.8% (R=250), <= 4.3% (R=43.6)
+    Ultra-heavy >=100 EeV (E_kin<=2e51, eps_CR<=0.1, R=43.6): budget ratio = 1.58x required (VIABLE!)
+
+  Model-Independent Transient EGMF Deflection Lower Bound (D = 100 Mpc, n_min = 5e-4 Mpc^-3):
+    GWTC-4 BNS (250)    : theta_EGMF >=  0.28 deg | B*sqrt(l_c) >= 0.0033 nG Mpc^1/2 (at R=5 EV)
+    GWTC-4 BNS (43.6)   : theta_EGMF >=  0.68 deg | B*sqrt(l_c) >= 0.0079 nG Mpc^1/2 (at R=5 EV)
+    GWTC-4 BNS (7.6)    : theta_EGMF >=  1.63 deg | B*sqrt(l_c) >= 0.0188 nG Mpc^1/2 (at R=5 EV)
+    GWTC-4 NSBH (84)    : theta_EGMF >=  0.49 deg | B*sqrt(l_c) >= 0.0057 nG Mpc^1/2 (at R=5 EV)
+    lGRBs beamed (100)  : theta_EGMF >=  0.45 deg | B*sqrt(l_c) >= 0.0052 nG Mpc^1/2 (at R=5 EV)
+    lGRBs obs (1.0)     : theta_EGMF >=  4.49 deg | B*sqrt(l_c) >= 0.0518 nG Mpc^1/2 (at R=5 EV)
+    Jetted TDEs (0.3)   : theta_EGMF >=  8.19 deg | B*sqrt(l_c) >= 0.0946 nG Mpc^1/2 (at R=5 EV)
+
+==========================================================================================
+[4] PILLAR 3: PARAMETER-FREE MARKOV-POYNTING STEADY-SOURCE RIGIDITY CEILING & SYNCHROTRON LIMIT
+==========================================================================================
+  Poynting luminosity constants: c*(1 EV)^2 = 3.3356e+41 erg/s (spherical), (c/2)*(1 EV)^2 = 1.6678e+41 erg/s (two-sided collimated jet)
+
+  Markov-Poynting Ceiling R_0 <= eta * sqrt(kappa * sigma_B * beta * eps_mech / (c * n_min)) [eta=1]:
+  Source Class                 | eps_mech(erg/Mpc3/yr) | k  beta sigB   n_min | R_0(EV) | Emax(Fe)
+  ----------------------------------------------------------------------------------------------
+  Starburst superwinds (fid.)  |              1.50e+46 | 1 0.005 0.10 5.0e-04 |    0.04 |    1.0 EeV
+  Starburst superwinds (max)   |              3.00e+46 | 1 0.010 1.00 5.0e-04 |    0.24 |    6.2 EeV
+  Galaxy clusters (n_min)      |              1.00e+47 | 1 0.005 0.05 5.0e-04 |    0.07 |    1.8 EeV
+  Galaxy clusters (n_cl=1e-5)  |              1.00e+47 | 1 0.005 0.05 1.0e-05 |    0.49 |   12.7 EeV
+  AGN UFOs (fid., sigB=0.1)    |              1.00e+47 | 1 0.200 0.10 5.0e-04 |    0.62 |   16.0 EeV
+  AGN UFOs (max,  sigB=1.0)    |              1.00e+47 | 1 0.200 1.00 5.0e-04 |    1.95 |   50.7 EeV
+  Radio-AGN/FR I (LoTSS 32.15) |              4.45e+46 | 2 0.900 0.50 5.0e-04 |    2.76 |   71.7 EeV
+  Radio-AGN/FR I (Kondapally)  |              1.58e+47 | 2 0.900 0.50 5.0e-04 |    5.19 |  135.1 EeV
+  Radio-AGN/FR I (max, n=1e-4) |              1.58e+47 | 2 0.900 1.00 1.0e-04 |   16.43 |  427.1 EeV
+
+  Synchrotron Cooling Ceiling (<sin^2 alpha>=2/3, eta=1, Gamma=1):
+    p     (A=  1, Z= 1): B=1 G -> E_syn=  201.0 EeV (R= 201.0 EV) | B=10^4 G -> E_syn=  2.01 EeV (R= 2.01 EV)
+    He4   (A=  4, Z= 2): B=1 G -> E_syn= 1120.6 EeV (R= 560.3 EV) | B=10^4 G -> E_syn= 11.21 EeV (R= 5.60 EV)
+    N14   (A= 14, Z= 7): B=1 G -> E_syn= 2096.4 EeV (R= 299.5 EV) | B=10^4 G -> E_syn= 20.96 EeV (R= 2.99 EV)
+    Si28  (A= 28, Z=14): B=1 G -> E_syn= 2964.8 EeV (R= 211.8 EV) | B=10^4 G -> E_syn= 29.65 EeV (R= 2.12 EV)
+    Fe56  (A= 56, Z=26): B=1 G -> E_syn= 4685.8 EeV (R= 180.2 EV) | B=10^4 G -> E_syn= 46.86 EeV (R= 1.80 EV)
+    Te130 (A=130, Z=52): B=1 G -> E_syn= 8927.9 EeV (R= 171.7 EV) | B=10^4 G -> E_syn= 89.28 EeV (R= 1.72 EV)
+    Pt195 (A=195, Z=78): B=1 G -> E_syn=10934.3 EeV (R= 140.2 EV) | B=10^4 G -> E_syn=109.34 EeV (R= 1.40 EV)
+
+==========================================================================================
+ALL ASSERTIONS PASSED. Total runtime: 6.52 s.
+==========================================================================================

@@ -1,0 +1,94 @@
+==============================================================================
+SECTION 1: THEOREMS 1 & 2 — ALL-ORDERS FW, NNLO FORMULAS, POLAR/BO & CURVED WDW
+==============================================================================
+
+[1A] Exact sigma_3-FW recursion (k=0..5) on non-commuting 4x4 H_m(t):
+  M=20.0 off-diagonal ||O_12^(k)|| (k=0..5): 4.04e-02, 1.32e-03, 1.85e-05, 1.67e-07, 5.46e-09, 8.16e-11
+  M=20->40 off-diagonal ||O_12^(k)|| scaling exponents (expected k=0..5): -0.019, 0.996, 2.008, 3.023, 4.044, 5.152
+
+[1B] Direct 2nd-order WDW ODE benchmark (non-commuting 4x4 H_m(t), M=15..120):
+  M= 15.0: flat*M=0.1548 | FP1*M^2=0.0060 | FP2*M^3=0.0014 | FW_err*M^3=0.0133 | Pol_err*M^3=0.0137 | noComm*M^2=0.0070
+  M= 30.0: flat*M=0.1560 | FP1*M^2=0.0060 | FP2*M^3=0.0021 | FW_err*M^3=0.0130 | Pol_err*M^3=0.0134 | noComm*M^2=0.0070
+  M= 60.0: flat*M=0.1566 | FP1*M^2=0.0059 | FP2*M^3=0.0025 | FW_err*M^3=0.0129 | Pol_err*M^3=0.0133 | noComm*M^2=0.0070
+  M=120.0: flat*M=0.1569 | FP1*M^2=0.0059 | FP2*M^3=0.0027 | FW_err*M^3=0.0129 | Pol_err*M^3=0.0132 | noComm*M^2=0.0070
+
+[1C] Linearity of Faddeev-Popov map vs O(M^-1) BO superposition defect:
+  M= 20.0: FP linearity err=1.11e-16 | BO Fubini-Study defect=9.4168e-05 (defect*M=0.001883)
+  M= 40.0: FP linearity err=2.48e-16 | BO Fubini-Study defect=4.4446e-05 (defect*M=0.001778)
+  M= 80.0: FP linearity err=1.11e-16 | BO Fubini-Study defect=2.1544e-05 (defect*M=0.001724)
+  M=160.0: FP linearity err=2.22e-16 | BO Fubini-Study defect=1.0600e-05 (defect*M=0.001696)
+
+[1D] Curved 2D minisuperspace (g(t) != 1, non-commuting K_perp) vs exact Psi ODE:
+  M= 30.0: |dQ_KG|=1.17e-12 | curved NNLO Psi_err*M^3=0.5455
+  M= 60.0: |dQ_KG|=1.99e-12 | curved NNLO Psi_err*M^3=0.5500
+  M=120.0: |dQ_KG|=3.64e-12 | curved NNLO Psi_err*M^3=0.5522
+
+[1E] Mostafazadeh time-dependent positive metric vs static metric:
+  U^dag sigma_3 U err=9.77e-11 | eta(t_f) eigs in [0.9941, 1.0060] | Mostafazadeh err=1.40e-11 vs static drift=3.0553e-06
+
+==============================================================================
+SECTION 2: THEOREM 3 — GEVREY-1 OPTIMAL TRUNCATION & BOREL-DINGLE STOKES FLOOR
+==============================================================================
+
+[2A] De Sitter vacuum WDW in scale-factor time a (exact Phi = sqrt(pi/12) a^{1/2} H_0^{(2)}(z)):
+     z | k_opt | Delta N_+^{min} | exp(-4z)/(2pi*z) |   ratio
+   1.5 |     3 |    1.89947e-04 |      2.63004e-04 |  0.7222
+   2.0 |     4 |    2.10641e-05 |      2.66953e-05 |  0.7891
+   2.5 |     5 |    2.40563e-06 |      2.89025e-06 |  0.8323
+   3.0 |     6 |    2.81223e-07 |      3.25961e-07 |  0.8628
+   4.0 |     8 |    4.04277e-09 |      4.47763e-09 |  0.9029
+   5.0 |    10 |    6.09000e-11 |      6.56086e-11 |  0.9282
+   6.0 |    12 |    9.47034e-13 |      1.00139e-12 |  0.9457
+   7.0 |    14 |    1.50689e-14 |      1.57209e-14 |  0.9585
+
+[2B] Hamilton-Jacobi time z = |S_0|/hbar across Bessel indices nu (z = 6.0):
+               de Sitter WDW (nu=0.000): k_opt=11, Delta N_+^{min} = 3.47149e-13
+      Barontini bare d_phi^2 (nu=0.167): k_opt=10, Delta N_+^{min} = 2.92049e-13
+  Barontini Laplace-Beltrami (nu=0.250): k_opt=10, Delta N_+^{min} = 2.23243e-13
+         Free Minkowski wave (nu=0.500): k_opt= 0, Delta N_+^{min} = 0.00000e+00
+
+==============================================================================
+SECTION 3: THEOREM 4 — DE SITTER MUKHANOV-SASAKI NNLO (2011.06426 EXTENSION)
+==============================================================================
+
+[3A] Exact Fock-basis NNLO FW & Polar Hamiltonians + squeezing operator {v, pi}_+:
+  Exact Fock check [H_k, d_eta H_k] = -(2i/eta^3){v,pi}_+ err = 2.24e-15
+  kap=0.0020: FW/k^3= 1027.6 (noSq/k^2= 2.09) | Pol/k^3= 1253.7 (noSq/k^2= 2.31) | dP_num/dP_ana=0.966836
+  kap=0.0010: FW/k^3= 1046.5 (noSq/k^2= 1.70) | Pol/k^3= 1283.2 (noSq/k^2= 1.70) | dP_num/dP_ana=0.983258
+  kap=0.0005: FW/k^3= 1056.3 (noSq/k^2= 1.71) | Pol/k^3= 1298.4 (noSq/k^2= 1.67) | dP_num/dP_ana=0.991589
+
+[3B] Exact NNLO Gaussian+quartic+sextic ODEs, frame identity, and superhorizon C2, C1:
+  Exact O(kap^0,1,2) norm conservation [polar]: (0.0e+00, -8.9e-16, 1.8e-15)
+  Exact O(kap^0,1,2) norm conservation [FW   ]: (0.0e+00, -8.9e-16, 1.4e-14)
+  Exact frame difference (d2_FW - d2_pol) = -3 eta^6/(1+eta^2) max rel err on [-2.5,-0.2]: 8.06e-09
+  Horizon crossing (|k*eta|=1): d2_FW - d2_pol = -1.5000000000 (exact -1.5000000000)
+
+[3C] Exact symbolic Fraction proof over Q[A,B,L,pi] (all NNLO terms) of C2 = 20/3 and C1:
+  EXACT symbolic C2 = 20/3 (6.666667) vs ODE fit 6.666656
+  EXACT symbolic C1 = (-89/3) + (40/3)*gamma_E + (16/3)*log(2) = -18.273673 vs ODE fit -18.273874
+  EXACT H_k^3 shift in C1 = -15/4 (-3.750000); DRG exponentiation predicts C2=2 vs proved 20/3!
+
+[3D] Early-time trans-Planckian divergence (eta->-infty) & superhorizon Gribov horizon:
+  Early-time source growth exponents (eta=-20->-40): |S_Ga1| ~ |eta|^2.00 (exact 2), |S_Om2| ~ |eta|^5.00 (exact 5)
+  Superhorizon Gribov horizon (kappa*H0^2 = 1.7e-10): k_IR/k_* = (2*kap*H0^2)^(1/3) = 6.980e-04
+  Frozen P_Gribov: k/k_*=1e-3 -> 1.5293e-02, k/k_*=k_IR -> 0.1573, k/k_*=5e-4 -> 0.3912
+
+==============================================================================
+SECTION 4: THEOREM 5 — BARONTINI (PRR 2026, 1h9j-df4k / 2509.07745v3) AUDIT
+==============================================================================
+
+[4A] Dimensional audit: alpha_phys = 7.2158e-17 kg/m (published 5e8 is 6.929e+24x = 1/m_Rb larger)
+[4B] Elliptic Eq. (4) min eigenvalue = 12497.41 hbar*omega_x > 0 (0 NOT in spectrum); lab BEC E(phi_turn=36 um) = 125.35 nK/atom
+[4C] Eq. (6) strict unitarity (d_tau Lambda != 0): norm drift=3.02e-14, occ drift=8.88e-15, lapse map err=2.83e-13
+[4D] Direct 1-step FW & Polar verification of Barontini NLO quantum-clock coefficients:
+       bare d_phi^2 (nu=1/6): c_FW = -0.500003 (exact -0.500000), c_pol = +0.999978 (exact +1.000000)
+   Laplace-Beltrami (nu=1/4): c_FW = -0.656267 (exact -0.656250), c_pol = +0.843784 (exact +0.843750)
+[4E] Barontini (N=2.4e4): z_BEC(6..36 um) = [7738.6, 1671532.1], eps_NLO(2hw_r, 6 um) = 1.21e-04
+  5% threshold at phi_min=6.0 um: N_crit(NLO,2hw_r)= 57.9, N_crit(NLO,gs)= 15.5, N_crit(FV mix,z=0.568)= 1.76 atoms
+  5% threshold at phi_min=4.0 um: N_crit(NLO,2hw_r)=195.4, N_crit(NLO,gs)= 52.3, N_crit(FV mix,z=0.568)= 5.95 atoms
+  5% threshold at phi_min=3.0 um: N_crit(NLO,2hw_r)=463.1, N_crit(NLO,gs)=124.1, N_crit(FV mix,z=0.568)=14.10 atoms
+  Direct WDW ODE mixing check at z=0.50: ODE=0.059851 vs exact H_{1/6}^(2)=0.060186
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 9.98 s.
+==============================================================================

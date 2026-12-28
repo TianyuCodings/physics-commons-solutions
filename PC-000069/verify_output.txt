@@ -1,0 +1,103 @@
+==================================================================================
+SECTION 0: AMS-02 -> DAMPE -> LHAASO PROTON & HELIUM SPECTRAL ANCHORING
+==================================================================================
+AMS-02 at 1 TeV:  E^2.7 Jp =   9626.4, E^2.7 JHe =   8052.6 GeV^1.7 m^-2 s^-1 sr^-1
+DAMPE anchor 0.15 PeV: E^2.7 Jp =   8718.3 GeV^1.7 m^-2 s^-1 sr^-1
+LHAASO DBPL dual crossings: E_c1 = 0.70 PeV (fixed), predicted E_c2 = 4.78 PeV (obs ~5.0 PeV), min(He/p) = 0.788
+
+==================================================================================
+SECTION 1 (THEOREM 1): NORMALIZATION-INDEPENDENT DUAL-CROSSOVER He/p INVERSION
+==================================================================================
+Monotonicity theorem check (E_hp=0.34, E_hHe=1.05, E_c1=0.70, g2=2.35):
+  eta_R^(2)(Rc1=inf) = 0.2935 > eta_R^(2)(1.0 PV) = 0.2322 > eta_R^(2)(0.5 PV) = 0.1876
+Analytical inflection-point upper-bound scan (791 valid Rc1=inf models, E_c2 in [4.0, 6.5] PeV):
+  r_E^(2):    median = 0.748, 5-95% = [0.672, 0.833], max = 0.872
+  eta_He/p,R: median = 0.298, 5-95% = [0.276, 0.320], max = 0.337
+
+Two-component fits to LHAASO p + He DBPLs across Comp-1 rigidity cutoff Rc1:
+  Rc1(PV) |    g2 Rk(PV)    dg    rE2  eta_R2 | (nHe/np)_kin (nHe/np)_C17 | rms_dex f2p(1.6P)
+      0.3 |  2.54   2.69  0.94  0.685   0.236 |        0.102        0.059 |  0.0191     1.000
+      0.5 |  2.40   2.51  1.09  0.598   0.226 |        0.108        0.057 |  0.0140     0.992
+      1.0 |  2.16   2.50  1.36  0.479   0.214 |        0.121        0.054 |  0.0096     0.920
+      2.0 |  2.01   2.61  1.48  0.401   0.199 |        0.124        0.050 |  0.0078     0.789
+      inf |  2.10   3.35  2.85  0.213   0.100 |        0.059        0.025 |  0.0196     0.548
+
+Wolf-Rayet (Cygnus X-3 WN4-6, H-depleted) light-knee fractional bounds:
+  Proton knee fraction (H-free WR donor): 0.0%
+  Solar-ISM baseline r_E,sol (minimal kinematic, y_sol=0.095): 0.491
+  Max pure-He WR p+He knee fraction (two-comp fits, rE2<=0.685): <= 11.5% (zero-He-ISM abs cap: 40.6%)
+  Max pure-He WR p+He knee fraction (analytic 95% box, rE2<=0.833): <= 18.7% (zero-He-ISM abs cap: 45.5%)
+
+==================================================================================
+SECTION 2 (THEOREM 2): B/C-CALIBRATED PeV CALORIMETRY & SOURCE-CLASS BUDGETS
+==================================================================================
+B/C + Be/B consistency (H=5.0 kpc, M_gas=6e9 M_sun, R_d=15 kpc, X10=9.0 g/cm^2):
+  Sigma_gas = 1.773e-03 g/cm^2, D_ISM(10 GV) = 4.555e+28 cm^2/s (0.151 kpc^2/Myr)
+  Sanity check total Galactic proton power (>10 GeV, dh=1/3): 2.44e+40 erg/s
+
+Component-2 Galactic CR Luminosity L^(2) [erg/s] (0.1-30 PeV, xi_gal=1, M_gas=6e9 M_sun):
+  dh=0.300 (X(1 PV)=0.1442 g/cm^2): L_p^(2)=3.38e+38, L_He^(2)=1.63e+38, L_p+He^(2)=5.01e+38 | L_p+He(>1 PeV)=2.87e+38
+  dh=0.333 (X(1 PV)=0.1100 g/cm^2): L_p^(2)=4.42e+38, L_He^(2)=2.11e+38, L_p+He^(2)=6.53e+38 | L_p+He(>1 PeV)=3.86e+38
+  dh=0.400 (X(1 PV)=0.0641 g/cm^2): L_p^(2)=7.59e+38, L_He^(2)=3.56e+38, L_p+He^(2)=1.11e+39 | L_p+He(>1 PeV)=6.99e+38
+  dh=0.500 (X(1 PV)=0.0285 g/cm^2): L_p^(2)=1.73e+39, L_He^(2)=7.93e+38, L_p+He^(2)=2.52e+39 | L_p+He(>1 PeV)=1.72e+39
+Local Component-2 energy density (0.1-30 PeV): u_p=1.508e-16, u_He=8.137e-17, u_p+He=2.322e-16 erg/cm^3
+
+Rare Type IIb/IIn SNR PeV budget (0.4% of SNe, eta_CR=0.10, f_band(s=2)=0.160):
+  Nominal (nu_CC=1.63/cen, E_SN=1e51 erg): L_kin=2.07e+39, L_PeV<=3.30e+37 erg/s (deficit 19.8x at dh=1/3, xi=1)
+  Upper   (nu_SN=3.0/cen,  E_SN=3e51 erg): L_kin=1.14e+40, L_PeV<=1.82e+38 erg/s (deficit 3.6x at dh=1/3, xi=1)
+Compact YMSC WTS PeV budget (L_w,comp=1.5e40 erg/s, eta=0.10, s=2): L_PeV ~ 2.40e+38 erg/s
+Microquasar PeV budget (N=10, L_j=1.3e39-1e40 erg/s, eta=0.10):     L_PeV ~ 2.08e+38 - 3.00e+39 erg/s
+
+==================================================================================
+SECTION 3 (THEOREM 3): COLUMN-DENSITY-INDEPENDENT p+He DIFFUSE GAMMA & GWTS TEST
+==================================================================================
+CMB gamma-gamma mean free paths: lambda(200 TeV)=390.4 kpc, lambda(300 TeV)=72.3 kpc, lambda(500 TeV)=20.3 kpc
+
+Sensitivity of 30-200 TeV diffuse gamma slope & 2-sigma xi_gal upper bounds across Comp-1 Rc1:
+  Rc1(PV) | a_in(xi=1)  sig_in a_out(xi=1)  sig_out | xi_in(2s) xi_in(pOnly) xi_out(2s) | He_boost(100T)
+      0.3 |      -2.68     7.8       -2.67      4.5 |     0.152        0.179      0.200 |          26.7%
+      0.5 |      -2.69     7.4       -2.69      4.3 |     0.311        0.370      0.395 |          27.1%
+      1.0 |      -2.71     7.0       -2.70      4.1 |     0.413        0.497      0.521 |          28.1%
+      2.0 |      -2.72     6.8       -2.71      4.0 |     0.378        0.456      0.507 |          27.9%
+      inf |      -2.70     7.3       -2.69      4.2 |     0.000        0.000      0.000 |          13.0%
+
+Universal worst-case 2-sigma bounds across ALL Rc1 in [0.3 PV, inf):
+  Inner Galaxy (15<l<125, d=8 kpc): xi_in  <= 0.413 (at xi=1: 6.8-7.8 sigma contradiction)
+  Outer Galaxy (125<l<235, d=4 kpc): xi_out <= 0.521 (at xi=1: 4.0-4.4 sigma contradiction)
+  Column-density-independent 200/10 TeV ratio at xi=1 (Rc1=1 PV): R_200/KM2A = 2.38 (1.19x overshoot even if f_had(10 TeV)=0.50!)
+  200 kpc GWTS (Mukhopadhyay+ 2023, R_max=20 PV, uniform disk): outer-Galaxy alpha=-2.58 (5.9 sigma!), 2-sigma cap f_GWTS <= 0.332
+
+==================================================================================
+SECTION 4 (THEOREM 4): DIFFUSE-GAMMA vs PeV DIPOLE-ANISOTROPY SQUEEZE THEOREM
+==================================================================================
+4A. Local PeV Bubble (R_b = 0.7 - 1.5 kpc, f2_all = 0.35) vs IceTop delta_obs(1.6 PeV) = 1.6e-3:
+  dh=0.300: D_ISM=3.27e+30 cm^2/s | d_iso(1.5 kpc)=2.478e-02 ( 15.5x obs), d_iso(0.7 kpc)=5.310e-02 ( 33.2x obs) | req D_loc/D_ISM <= 0.0646 | burst r_s <= 48.4 pc (P_geom=1.04e-03)
+  dh=0.333: D_ISM=4.36e+30 cm^2/s | d_iso(1.5 kpc)=3.299e-02 ( 20.6x obs), d_iso(0.7 kpc)=7.068e-02 ( 44.2x obs) | req D_loc/D_ISM <= 0.0485 | burst r_s <= 36.4 pc (P_geom=5.88e-04)
+  dh=0.400: D_ISM=7.72e+30 cm^2/s | d_iso(1.5 kpc)=5.845e-02 ( 36.5x obs), d_iso(0.7 kpc)=1.253e-01 ( 78.3x obs) | req D_loc/D_ISM <= 0.0274 | burst r_s <= 20.5 pc (P_geom=1.87e-04)
+  dh=0.500: D_ISM=1.82e+31 cm^2/s | d_iso(1.5 kpc)=1.379e-01 ( 86.2x obs), d_iso(0.7 kpc)=2.955e-01 (184.7x obs) | req D_loc/D_ISM <= 0.0116 | burst r_s <= 8.7 pc (P_geom=3.37e-05)
+  Local-bubble diffusion cap (R_b=1.5 kpc): D_loc(1.6 PV) <= 2.11e+29 cm^2/s
+  LHAASO Cygnus Bubble (2310.10100) at 1.6 PeV: D_Cyg(1.6 PeV) = 5.25e+28 cm^2/s (INSIDE allowed window!)
+  Single local-bubble source power (r_s=1 kpc): L_src <= 1.90e+36 erg/s (4.73e+35 erg/s at D_Cyg)
+
+4B. 3D Halo Green's function verification (Poisson/K0 vs 2000-term subtracted image ref): max_rel_G=2.52e-08, max_rel_dG=4.22e-08
+
+4C. Discrete PeVatron Population Monte Carlo (4000 realizations/N_act, H=5.0 kpc, D_ISM=4.36e+30 cm^2/s):
+    Joint criterion: xi_in <= 0.413 AND xi_out <= 0.521 (2-sigma LHAASO diffuse gamma) AND delta <= 3.0e-03
+  N_act | ISO med(xi_in)   P(gam) med(d_ISM) P(BOTH|ISM) P(BOTH|D/30) | ANI med(d)   P(gam) P(BOTH|ISM)
+      3 |           2.34   0.0245   1.78e-02     0.00000      0.01975 |   2.02e-03   0.0238     0.00050
+      5 |           2.10   0.0253   1.76e-02     0.00000      0.01600 |   1.83e-03   0.0192     0.00000
+     10 |           1.79   0.0170   1.71e-02     0.00000      0.00525 |   1.58e-03   0.0095     0.00000
+     20 |           1.65   0.0158   1.64e-02     0.00000      0.00250 |   1.55e-03   0.0070     0.00000
+     50 |           1.53   0.0083   1.54e-02     0.00000      0.00025 |   1.41e-03   0.0022     0.00000
+    100 |           1.49   0.0050   1.48e-02     0.00000      0.00000 |   1.40e-03   0.0020     0.00000
+
+==================================================================================
+SECTION 5: PHYSICAL R_max CEILINGS & UNIFIED 5-CLASS FEASIBILITY MATRIX
+==================================================================================
+Hillas confinement rigidity checks (beta * e * B * R / e):
+  YMSC WTS (u_w=2500 km/s, B=20 uG, R_ts=10 pc):           R_Hillas = 1.5 PV (Bohm limit ~few PV, Morlino+ 2021)
+  Microquasar jet-cocoon (beta=0.3, B=20 uG, r_jet=3 pc):  R_Hillas = 16.7 PV (shear/DSA reaches ~3-30 PV, 2506.20193)
+  200 kpc GWTS (u=1000 km/s, B_phi=30 nG, R_GWTS=200 kpc): R_Hillas = 18.5 PV (matches 10-40 PV of 2301.08902!)
+
+ALL QUANTITATIVE CHECKS AND ASSERTIONS PASSED!
+Total verification runtime: 79.09 s

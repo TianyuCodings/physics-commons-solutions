@@ -1,0 +1,103 @@
+==============================================================================
+PC-000063 VERIFICATION SUITE
+==============================================================================
+
+[SECTION 1] Standard Model Weak Magnetism & Exact ELN-Conserving FFC (Theorem 1)
+  WM O(E/M_N) (g_A=1.26, Horowitz 2002): c_+ = 1.013689 (num 1.013644), c_- = 7.217617 (num 7.217278)
+  WM O(E/M_N) (g_A=1.2754, PDG 2024)   : c_+ = 0.976391 (num 0.976347), c_- = 7.189538 (num 7.189202)
+  Tree-level cross sections (10 MeV): sigma(nu_e n) = 1.21171e-41 cm^2, sigma(nubar_e p) = 6.61743e-42 cm^2
+  SM heating benchmark (L_52=1, T_nu=4 MeV, r=100 km, <mu>=1): 1.5002e+20 erg g^-1 s^-1
+  SM thermal cooling benchmark (T=2 MeV): 1.3570e+20 erg g^-1 s^-1 (140.64 MeV s^-1 nuc^-1)
+  Spectral moment ratios (E=11/13.5/16.5 MeV, a=3/3/2.3):
+    Naive E^2: H_ex/H_ee = 2.5113, H_ebx/H_ebeb = 1.6673
+    Full SM  : H_ex/H_ee = 2.3968, H_ebx/H_ebeb = 1.6300 (WM cuts nubar_e gain by -5.30%)
+  At r=65 km (R_e/eb/x=35/31.5/25.2 km): <mu_e>=0.9213, <mu_eb>=0.9374, <mu_x>=0.9609, g_e=0.9588, g_eb=0.9755
+  Local Lambda_L^* hierarchy (fixed-Ye amplitude-independent to <1e-14):
+    Naive E^2 (g=1, sym, Ye=0.5)              = 0.49899
+    Full SM   (g=1, sym, Ye=0.5)              = 0.49359
+    Full SM + geometric dilution (sym)        = 0.51052
+    Full SM + geo + ELN-conserving (Ye=0.5)   = 0.52644
+    Full SM + geo + ELN + unpert Ye^eq        = 0.54214 (Ye^eq,0 = 0.5790)
+    Full SM + geo + ELN + self-consist Ye^eq  = 0.54857 (Ye^eq shifts 0.5790 -> 0.6109 at dPbar=2/3)
+
+[SECTION 2] EOS Maxwell Identity, Nonlinear BVP Folds & Adjoint Kernel w_H(r) (Theorem 2)
+  Thermodynamic Maxwell identity (Model A & Model B Saha NSE): verified to < 1e-14.
+
+  --- Model A (Free nucleons + rel e+-/photons, X=1) ---
+    L_e,crit = 3.500706e52 erg/s, R_s^* = 282.890 km, r_gain = 80.529 km
+    tau(R_pns) = 0.666666667, dB/dz_s = -2.10e-08, sum(w_H) = 1.000000000000, E-cons err = 4.33e-12
+    X_free: R_pns=1.0000, r_g=1.0000, R_s^*=1.0000
+    Sensitivity split: Cooling layer [R_pns, r_g] = 26.55% | Gain layer [r_g, R_s^*] = 73.44%
+    Antesonic: max(c_s^2/v_esc^2) = 0.23283, max(c_T^2/v_esc^2) = 0.16680
+    FEC diagnostics: tau_g = 0.06494, Ltilde*tau_g = 0.1436, kappa_tilde = 0.2329
+    Fold curvatures: B_L = -3.58271, B_zz = -2.24942, A_fold = 0.89239
+    W_cum: r_gain(80.5km,rho=1.15e+09):73.44% | 0.50Rs*(141.6km,rho=3.65e+08):43.88% | 0.75Rs*(212.2km,rho=1.65e+08):18.47% | 0.85Rs*(240.6km,rho=1.28e+08):10.36%
+
+  --- Model B (Saha NSE Fe->alpha<->2p+2n) ---
+    L_e,crit = 9.961658e52 erg/s, R_s^* = 207.039 km, r_gain = 71.899 km
+    tau(R_pns) = 0.666666667, dB/dz_s = -5.41e-08, sum(w_H) = 1.000000000000, E-cons err = 1.07e-10
+    X_free: R_pns=0.9953, r_g=1.0000, R_s^*=0.5084
+    Sensitivity split: Cooling layer [R_pns, r_g] = 16.78% | Gain layer [r_g, R_s^*] = 83.22%
+    Antesonic: max(c_s^2/v_esc^2) = 0.27495, max(c_T^2/v_esc^2) = 0.19770
+    FEC diagnostics: tau_g = 0.11965, Ltilde*tau_g = 0.7527, kappa_tilde = 0.2329
+    Fold curvatures: B_L = -8.22508, B_zz = -2.79005, A_fold = 1.21408
+    W_cum: r_gain(71.9km,rho=1.99e+09):83.22% | 0.50Rs*(103.5km,rho=1.13e+09):65.29% | 0.75Rs*(155.4km,rho=7.65e+08):31.53% | 0.85Rs*(176.0km,rho=7.04e+08):16.27%
+
+  Adjoint Envelope Theorem verification (central FD, eps=1e-3, Model A):
+    Cooling layer (50 km)     : central FD = -1.09169099e-04, adjoint = -1.09168303e-04, rel_err = 7.29e-06
+    Inner gain layer (100 km) : central FD = -1.90181907e-04, adjoint = -1.90184725e-04, rel_err = 1.48e-05
+    Outer gain layer (200 km) : central FD = -2.03080553e-04, adjoint = -2.03083576e-04, rel_err = 1.49e-05
+
+[SECTION 3] Adjoint-Resummed Nonlinear FFC Shift (1/R_bar_H) & Radial Sign-Inversion (Theorem 3)
+
+  --- Model A (X=1): Exact ELN-Conserving 3-Flavor FFC ---
+    Adjoint global bifurcation thresholds: Deep=0.52145 > Gain=0.51266 > Outer(0.75Rs*)=0.51039
+    Radial Sign-Inversion at Lambda_L=0.5165: Deep dL/L = +0.5579% (hinders) vs Gain dL/L = -0.3057% (helps)
+    Lam  | Deep NL vs 1/Rbar-1 (err)    | Gain NL vs 1/Rbar-1 (err)
+    0.35 | +23.41% vs +23.40% (0.01pp) | +15.77% vs +15.54% (0.23pp)
+    0.50 |  +2.38% vs  +2.37% (0.02pp) |  +1.03% vs  +1.04% (0.01pp)
+    0.65 | -11.67% vs -11.69% (0.02pp) |  -9.48% vs  -9.56% (0.08pp)
+    0.80 | -21.23% vs -21.25% (0.02pp) | -16.97% vs -17.22% (0.25pp)
+
+  --- Model B (Saha NSE): Exact ELN-Conserving 3-Flavor FFC ---
+    Adjoint global bifurcation thresholds: Deep=0.51874 > Gain=0.51356 > Outer(0.75Rs*)=0.51133
+    Radial Sign-Inversion at Lambda_L=0.5165: Deep dL/L = +0.2686% (hinders) vs Gain dL/L = -0.2622% (helps)
+    Lam  | Deep NL vs 1/Rbar-1 (err)    | Gain NL vs 1/Rbar-1 (err)
+    0.35 | +23.11% vs +23.09% (0.02pp) | +18.43% vs +18.05% (0.38pp)
+    0.50 |  +2.09% vs  +2.07% (0.02pp) |  +1.25% vs  +1.25% (0.00pp)
+    0.65 | -11.95% vs -11.97% (0.02pp) | -10.46% vs -10.62% (0.16pp)
+    0.80 | -21.48% vs -21.50% (0.02pp) | -18.55% vs -19.00% (0.45pp)
+
+  Model B Shock-Relative Outer FFC (r_ffc = xi_ffc * R_s, Wang & Burrows 2025a):
+    xi_ffc=0.75, Lam=0.35: NL= +6.56% vs Resummed= +6.11% (err=0.44pp, Rs*=186.2 km)
+    xi_ffc=0.75, Lam=0.80: NL= -6.65% vs Resummed= -8.28% (err=1.63pp, Rs*=360.7 km)
+    xi_ffc=0.85, Lam=0.35: NL= +3.39% vs Resummed= +3.07% (err=0.32pp, Rs*=185.6 km)
+    xi_ffc=0.85, Lam=0.80: NL= -3.62% vs Resummed= -4.46% (err=0.84pp, Rs*=272.3 km)
+
+[SECTION 4] Parameter Exponents, EOS Sign-Reversal, Valley Bound & Fold Bottleneck (Theorem 4)
+  Model A      : S_Mdot=0.96305 (FD 0.96304), S_M=2.15448 (FD 2.15445), S_R=-2.12410 (FD -2.12404), turb(a_t=0.14) dL/L=-39.45%
+  Model B (NSE): S_Mdot=0.63602 (FD 0.63601), S_M=1.02581 (FD 1.02580), S_R=-0.73446 (FD -0.73444), turb(a_t=0.14) dL/L=-15.52%
+
+  Blackbody-coupled critical curves & EOS contraction (SFHo R=30 km vs DD2 R=38 km):
+    Model A (X=1)     : L_c^BB=3.5005e52, Rs*=282.89 km, <E_e>=11.00 MeV, S_Mdot^BB=0.6929
+      EOS 30->38 km: L_c^BB=4.0388e52 (<E_e>=12.31) -> 3.2261e52 (<E_e>=10.34), shift=-20.12%, S_R^BB=-0.9504
+    Model B (Saha NSE): L_c^BB=7.2514e52, Rs*=192.86 km, <E_e>=13.20 MeV, S_Mdot^BB=0.4591
+      EOS 30->38 km: L_c^BB=7.2394e52 (<E_e>=14.25) -> 7.3192e52 (<E_e>=12.70), shift=+1.10%, S_R^BB=+0.0464
+
+  Explodability Valley & Global Non-Asymptotic Inter-Code Flip-Window Bound:
+    s = S_Mdot^BB (Model B) = 0.4591, valley curvature s(1-s) = 0.24833 <= 1/4
+    Mdot_valley = 0.4289 M_sun/s, Mdot_bif (Deep/Gain) = 0.5905/0.6015 M_sun/s, Mdot_bif/Mdot_valley = 1.3767
+    delta= 5.0%: strict global bounds > 3.601x (> 3.543x) | nonlinear root ratio = 3.657x [0.223, 0.816] M_sun/s
+    delta=10.0%: strict global bounds > 6.272x (> 5.983x) | nonlinear root ratio = 6.522x [0.166, 1.082] M_sun/s
+
+  Fold eps^(-1/2) Shock-Sensitivity & Saddle-Node Bottleneck Verification (Model B):
+    eps=0.0001: Rs_eq=202.140 km, dz_ex/dz_as=0.98617, slope_ex=118.056 vs A_fold/sqrt(eps)=121.408
+    eps=0.0010: Rs_eq=192.359 km, dz_ex/dz_as=0.95779, slope_ex= 35.196 vs A_fold/sqrt(eps)= 38.393
+    eps=0.0100: Rs_eq=167.225 km, dz_ex/dz_as=0.87954, slope_ex=  9.326 vs A_fold/sqrt(eps)= 12.141
+    Bottleneck eps_sup=0.01: t_quad=459.40 ms vs t_asym=457.69 ms (ratio=1.0037)
+    Bottleneck eps_sup=0.03: t_quad=191.90 ms vs t_asym=190.20 ms (ratio=1.0089)
+    Bottleneck eps_sup=0.05: t_quad=123.23 ms vs t_asym=121.54 ms (ratio=1.0139)
+    Bottleneck eps_sup=0.10: t_quad= 65.86 ms vs t_asym= 64.19 ms (ratio=1.0260)
+    Bottleneck eps_sup=0.20: t_quad= 34.72 ms vs t_asym= 33.09 ms (ratio=1.0493)
+
+ALL ASSERTIONS PASSED SUCCESSFULLY in 117.55 s.

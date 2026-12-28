@@ -1,0 +1,316 @@
+================================================================================================
+PART A: MULTI-ISOTOPE SIMMERING 54Cr-55Mn-50Ti PINCH & TWO-REGIME MCh DENSITY BOUNDS
+================================================================================================
+[A.1] Bravo+2022 Eq. (3) benchmark verified:
+  R6m7 (pf=8.4,  f_Fe,Ia=0.50): X_Ch^nor = 25.79%, f_Ch^tot = 20.63%  (paper: 26%, <=20%)
+  Z42  (pf=33.8, f_Fe,Ia=0.67): X_Ch^nor = 4.78%, f_Ch^tot = 3.83%  (paper: 5%)
+
+[A.1b] Nonzero CCSN 54Cr production factors at Z=Zsun (tightening Bravo+2022's pf_54Cr,CC=0 cap):
+  K06_HN_Z0.02    : pf_54Cr(Asp)=0.598, pf_54Cr(Lod)=0.535 | pf_55Mn(Asp)=0.496, pf_55Mn(Lod)=0.388
+  K06_noHN_Z0.02  : pf_54Cr(Asp)=0.621, pf_54Cr(Lod)=0.555 | pf_55Mn(Asp)=0.580, pf_55Mn(Lod)=0.454
+  LC18_v0_Zsun    : pf_54Cr(Asp)=0.561, pf_54Cr(Lod)=0.502 | pf_55Mn(Asp)=0.832, pf_55Mn(Lod)=0.651
+  LC18_Pran_FeH-1 : pf_54Cr(Asp)=0.101, pf_54Cr(Lod)=0.091 | pf_55Mn(Asp)=0.388, pf_55Mn(Lod)=0.303
+  Emp_NLTE_halo   : pf_54Cr(Asp)=0.300, pf_54Cr(Lod)=0.300 | pf_55Mn(Asp)=0.708, pf_55Mn(Lod)=0.708
+
+[A.2] Systematic Pinch Feasibility Sweep (w_mod = 0, strict simmering rho_c >= 3.6e9):
+  --- Tolerance delta = 0.15 (P_54Cr <= 1.15, P_55Mn >= 0.85) ---
+    LOD f_Fe,Ia=0.50: Infeas ALL=78/80 ( 97.5%) | Infeas 1D/2D=60/60 (100.0%) | P_Mn_max=[0.27,0.78] | w_mod_min=[0.28,0.79]
+    LOD f_Fe,Ia=0.60: Infeas ALL=77/80 ( 96.2%) | Infeas 1D/2D=60/60 (100.0%) | P_Mn_max=[0.25,0.78] | w_mod_min=[0.23,0.91]
+    LOD f_Fe,Ia=0.70: Infeas ALL=77/80 ( 96.2%) | Infeas 1D/2D=60/60 (100.0%) | P_Mn_max=[0.23,0.78] | w_mod_min=[0.19,0.84]
+    ASP f_Fe,Ia=0.50: Infeas ALL=59/80 ( 73.8%) | Infeas 1D/2D=51/60 ( 85.0%) | P_Mn_max=[0.34,0.95] | w_mod_min=[0.00,0.75]
+    ASP f_Fe,Ia=0.60: Infeas ALL=58/80 ( 72.5%) | Infeas 1D/2D=50/60 ( 83.3%) | P_Mn_max=[0.32,0.96] | w_mod_min=[0.00,0.66]
+    ASP f_Fe,Ia=0.70: Infeas ALL=53/80 ( 66.2%) | Infeas 1D/2D=46/60 ( 76.7%) | P_Mn_max=[0.30,0.97] | w_mod_min=[0.00,0.59]
+  --- Tolerance delta = 0.25 (P_54Cr <= 1.25, P_55Mn >= 0.75) ---
+    LOD f_Fe,Ia=0.50: Infeas ALL=68/80 ( 85.0%) | Infeas 1D/2D=56/60 ( 93.3%) | P_Mn_max=[0.27,0.79] | w_mod_min=[0.00,0.85]
+    LOD f_Fe,Ia=0.60: Infeas ALL=64/80 ( 80.0%) | Infeas 1D/2D=56/60 ( 93.3%) | P_Mn_max=[0.26,0.79] | w_mod_min=[0.00,0.78]
+    LOD f_Fe,Ia=0.70: Infeas ALL=64/80 ( 80.0%) | Infeas 1D/2D=56/60 ( 93.3%) | P_Mn_max=[0.24,0.79] | w_mod_min=[0.00,0.70]
+    ASP f_Fe,Ia=0.50: Infeas ALL=40/80 ( 50.0%) | Infeas 1D/2D=37/60 ( 61.7%) | P_Mn_max=[0.35,0.96] | w_mod_min=[0.00,0.60]
+    ASP f_Fe,Ia=0.60: Infeas ALL=36/80 ( 45.0%) | Infeas 1D/2D=33/60 ( 55.0%) | P_Mn_max=[0.33,0.97] | w_mod_min=[0.00,0.53]
+    ASP f_Fe,Ia=0.70: Infeas ALL=32/80 ( 40.0%) | Infeas 1D/2D=29/60 ( 48.3%) | P_Mn_max=[0.30,0.98] | w_mod_min=[0.00,0.47]
+
+[A.3] Exact Two-Sided LP Polytope (f_Fe,Ia=0.60, 54Cr & 55Mn in [0.85,1.15], 50Ti<=1.30, 58Fe<=1.30):
+  Scale CCSN           Sub-MCh         High-rho        | w_hi [min,max] | w_mod [min,max] |      w_MCh_tot | w_mod_min(ECSN)
+  lod   K06_HN_Z0.02   Sh18_M1.0_Z0.01 B22_R6m7        | [0.126, 0.186] | [0.736, 0.874]  | [0.922, 1.000] | [0.736, 1.000]
+  lod   K06_HN_Z0.02   Sh18_M1.0_Z0.01 LN18_DDT_5e9_Z1 | [0.065, 0.095] | [0.842, 0.935]  | [0.937, 1.000] | [0.842, 1.000]
+  lod   K06_HN_Z0.02   Sh18_M1.0_Z0.01 S13_N100H       | [0.261, 0.384] | [0.428, 0.739]  | [0.812, 1.000] | [0.428, 1.000]
+  lod   K06_HN_Z0.02   Gr21_M10_03_1   B22_R6m7        | [0.126, 0.186] | [0.710, 0.874]  | [0.895, 1.000] | [0.710, 1.000]
+  lod   K06_HN_Z0.02   Gr21_M10_03_1   LN18_DDT_5e9_Z1 | [0.065, 0.095] | [0.820, 0.935]  | [0.915, 1.000] | [0.820, 1.000]
+  lod   K06_HN_Z0.02   Gr21_M10_03_1   S13_N100H       | [0.261, 0.384] | [0.363, 0.739]  | [0.747, 1.000] | [0.363, 1.000]
+  lod   LC18_v0_Zsun   Sh18_M1.0_Z0.01 B22_R6m7        | [0.129, 0.188] | [0.492, 0.871]  | [0.680, 1.000] | [0.492, 1.000]
+  lod   LC18_v0_Zsun   Sh18_M1.0_Z0.01 LN18_DDT_5e9_Z1 | [0.066, 0.097] | [0.598, 0.934]  | [0.695, 1.000] | [0.598, 1.000]
+  lod   LC18_v0_Zsun   Sh18_M1.0_Z0.01 S13_N100H       | [0.266, 0.390] | [0.179, 0.734]  | [0.569, 1.000] | [0.179, 1.000]
+  lod   LC18_v0_Zsun   Gr21_M10_03_1   B22_R6m7        | [0.129, 0.188] | [0.381, 0.871]  | [0.570, 1.000] | [0.381, 1.000]
+  lod   LC18_v0_Zsun   Gr21_M10_03_1   LN18_DDT_5e9_Z1 | [0.066, 0.097] | [0.493, 0.934]  | [0.589, 1.000] | [0.493, 1.000]
+  lod   LC18_v0_Zsun   Gr21_M10_03_1   S13_N100H       | [0.266, 0.390] | [0.030, 0.734]  | [0.420, 1.000] | [0.030, 1.000]
+  lod   Emp_NLTE_halo  Sh18_M1.0_Z0.01 B22_R6m7        | [0.145, 0.204] | [0.419, 0.855]  | [0.623, 1.000] | [0.419, 1.000]
+  lod   Emp_NLTE_halo  Sh18_M1.0_Z0.01 LN18_DDT_5e9_Z1 | [0.074, 0.105] | [0.535, 0.926]  | [0.640, 1.000] | [0.535, 1.000]
+  lod   Emp_NLTE_halo  Sh18_M1.0_Z0.01 S13_N100H       | [0.300, 0.423] | [0.080, 0.700]  | [0.502, 1.000] | [0.080, 1.000]
+  lod   Emp_NLTE_halo  Gr21_M10_03_1   B22_R6m7        | [0.145, 0.204] | [0.289, 0.855]  | [0.493, 1.000] | [0.289, 1.000]
+  lod   Emp_NLTE_halo  Gr21_M10_03_1   LN18_DDT_5e9_Z1 | [0.074, 0.105] | [0.410, 0.926]  | [0.515, 1.000] | [0.410, 1.000]
+  lod   Emp_NLTE_halo  Gr21_M10_03_1   S13_N100H       | [0.300, 0.423] | [0.000, 0.700]  | [0.365, 1.000] | [0.000, 1.000]
+  asp   K06_HN_Z0.02   Sh18_M1.0_Z0.01 B22_R6m7        | [0.121, 0.181] | [0.320, 0.879]  | [0.501, 1.000] | [0.320, 1.000]
+  asp   K06_HN_Z0.02   Sh18_M1.0_Z0.01 LN18_DDT_5e9_Z1 | [0.055, 0.083] | [0.437, 0.945]  | [0.520, 1.000] | [0.437, 1.000]
+  asp   K06_HN_Z0.02   Sh18_M1.0_Z0.01 S13_N100H       | [0.224, 0.334] | [0.077, 0.773]  | [0.411, 0.997] | [0.077, 1.000]
+  asp   K06_HN_Z0.02   Gr21_M10_03_1   B22_R6m7        | [0.121, 0.181] | [0.148, 0.879]  | [0.329, 1.000] | [0.148, 1.000]
+  asp   K06_HN_Z0.02   Gr21_M10_03_1   LN18_DDT_5e9_Z1 | [0.055, 0.083] | [0.271, 0.945]  | [0.354, 1.000] | [0.271, 1.000]
+  asp   K06_HN_Z0.02   Gr21_M10_03_1   S13_N100H       | [0.224, 0.334] | [0.000, 0.772]  | [0.254, 0.996] | [0.000, 1.000]
+  asp   LC18_v0_Zsun   Sh18_M1.0_Z0.01 B22_R6m7        | [0.124, 0.184] | [0.075, 0.691]  | [0.259, 0.815] | [0.075, 0.853]
+  asp   LC18_v0_Zsun   Sh18_M1.0_Z0.01 LN18_DDT_5e9_Z1 | [0.057, 0.084] | [0.194, 0.771]  | [0.278, 0.828] | [0.194, 0.853]
+  asp   LC18_v0_Zsun   Sh18_M1.0_Z0.01 S13_N100H       | [0.229, 0.340] | [0.000, 0.524]  | [0.229, 0.753] | [0.000, 0.853]
+  asp   LC18_v0_Zsun   Gr21_M10_03_1   B22_R6m7        | [0.124, 0.184] | [0.000, 0.627]  | [0.124, 0.751] | [0.000, 0.802]
+  asp   LC18_v0_Zsun   Gr21_M10_03_1   LN18_DDT_5e9_Z1 | [0.057, 0.084] | [0.000, 0.711]  | [0.057, 0.768] | [0.000, 0.802]
+  asp   LC18_v0_Zsun   Gr21_M10_03_1   S13_N100H       | [0.229, 0.339] | [0.000, 0.439]  | [0.229, 0.668] | [0.000, 0.802]
+  asp   Emp_NLTE_halo  Sh18_M1.0_Z0.01 B22_R6m7        | [0.145, 0.204] | [0.137, 0.753]  | [0.342, 0.898] | [0.137, 0.942]
+  asp   Emp_NLTE_halo  Sh18_M1.0_Z0.01 LN18_DDT_5e9_Z1 | [0.066, 0.094] | [0.269, 0.846]  | [0.363, 0.912] | [0.269, 0.942]
+  asp   Emp_NLTE_halo  Sh18_M1.0_Z0.01 S13_N100H       | [0.268, 0.378] | [0.000, 0.558]  | [0.282, 0.826] | [0.000, 0.942]
+  asp   Emp_NLTE_halo  Gr21_M10_03_1   B22_R6m7        | [0.145, 0.204] | [0.000, 0.717]  | [0.145, 0.862] | [0.000, 0.922]
+  asp   Emp_NLTE_halo  Gr21_M10_03_1   LN18_DDT_5e9_Z1 | [0.066, 0.094] | [0.049, 0.816]  | [0.142, 0.882] | [0.049, 0.922]
+  asp   Emp_NLTE_halo  Gr21_M10_03_1   S13_N100H       | [0.268, 0.378] | [0.000, 0.498]  | [0.268, 0.765] | [0.000, 0.922]
+
+[A.4] Bravo+2024 (arXiv:2401.08839 Table 1) 22Ne Chemical Segregation (Z=0.035):
+  Bare CO 1.06 uniform  : M(55Mn)/M(56Ni)=0.0092 -> pf_Mn(wrt 56Ni)=1.09 (Asp) / 0.86 (Lod) | M(58Ni)/M(56Ni)=0.0604
+  Bare CO 1.06 full     : M(55Mn)/M(56Ni)=0.0037 -> pf_Mn(wrt 56Ni)=0.45 (Asp) / 0.35 (Lod) | M(58Ni)/M(56Ni)=0.1002
+  MCh 5e9    uniform    : M(55Mn)/M(56Ni)=0.0263 -> pf_Mn(wrt 56Ni)=3.14 (Asp) / 2.46 (Lod) | M(58Ni)/M(56Ni)=0.0629
+  MCh 5e9    full       : M(55Mn)/M(56Ni)=0.0065 -> pf_Mn(wrt 56Ni)=0.78 (Asp) / 0.61 (Lod) | M(58Ni)/M(56Ni)=0.0445
+  ==> Full 22Ne distillation reduces 55Mn/56Ni by 4.04x (MCh) and 2.44x (sub-MCh), worsening the pinch.
+
+================================================================================================
+PART B: JOINT 6-CHANNEL DISAGGREGATED PROGENITOR SIMPLEX & M_ej PROJECTION AUDIT
+================================================================================================
+[B.0] Exact Direct Observational Limits Verified:
+  Tucker+2020 (k=0/103 H, k=0/88 He):  f_SD,H < 2.87% (95%) / 5.58% (3sig); f_SD,He(non-Iax) < 3.35% (95%) / 6.50% (3sig)
+  Neunteufel+2022 (US 708, k=3):       f_SD,He,sub < 0.39% (95%, nom) / 3.88% (95%, 10x incomp)
+  Shen (2025) Gaia D^6 (k_He=1,CO=3):  He-WD < 11.86% (R=5e-3) / 21.18% (R=2.8e-3); CO-WD < 0.52% / 0.92%
+  Gilfanov & Bogdan (2010) 6 ETGs:     combined L_X,obs/L_X,pred = 2.25% (range 1.51%-2.74%)
+  Munday+2025 (49 pc DWD):             f_DD,sub,2star >= 1.57% (raw min, ~20% G<17 completeness)
+
+[B.1] Perseus ICM f_MCh Posteriors Across 7 Yield-Library Pairs (f_Fe,Ia marginalized [0.50,0.75]):
+  LC18_v0_Zsun    + S13_N100        + Gr21_M10_03_1    : f_MCh = 0.10 [0.03,0.20] (68%) | [0.00,0.32] (95%) | chi2_min=4.17
+  LC18_v0_Zsun    + S13_N100        + Sh18_M1.0_Z0.01  : f_MCh = 0.24 [0.13,0.35] (68%) | [0.04,0.46] (95%) | chi2_min=4.07
+  LC18_Pran_FeH-1 + S13_N100        + Sh18_M1.0_Z0.01  : f_MCh = 0.24 [0.13,0.34] (68%) | [0.04,0.44] (95%) | chi2_min=4.96
+  K06_HN_Z0.02    + S13_N100        + Gr21_M10_03_1    : f_MCh = 0.25 [0.12,0.41] (68%) | [0.03,0.59] (95%) | chi2_min=5.34
+  K06_HN_Z0.02    + S13_N100        + Sh18_M1.0_Z0.01  : f_MCh = 0.43 [0.32,0.55] (68%) | [0.22,0.68] (95%) | chi2_min=5.31
+  K06_HN_Z0.02    + S13_N100H       + Sh18_M1.0_Z0.01  : f_MCh = 0.37 [0.27,0.49] (68%) | [0.18,0.63] (95%) | chi2_min=6.46
+  K06_HN_Z0.02    + LN18_DDT_3e9_Z1 + LN20_110_050_S_Z1: f_MCh = 0.57 [0.38,0.77] (68%) | [0.21,0.93] (95%) | chi2_min=6.43
+
+[B.2] Solar Neighborhood Fe-Peak Budget (Asplund09 vs Lodders09, f_Fe,Ia marginalized [0.50,0.70]):
+  ASP Emp_NLTE_halo + S13_N100        + Gr21_M10_03_1    : f_MCh = 0.19 [0.06,0.35] | [0.01,0.54] (95%) | chi2=1.79
+  ASP Emp_NLTE_halo + S13_N100        + Sh18_M1.0_Z0.01  : f_MCh = 0.34 [0.21,0.48] | [0.09,0.63] (95%) | chi2=1.42
+  ASP LC18_v0_Zsun  + S13_N100        + Sh18_M1.0_Z0.01  : f_MCh = 0.24 [0.12,0.37] | [0.03,0.51] (95%) | chi2=1.63
+  ASP K06_HN_Z0.02  + S13_N100        + Gr21_M10_03_1    : f_MCh = 0.30 [0.13,0.50] | [0.03,0.71] (95%) | chi2=2.11
+  ASP K06_HN_Z0.02  + S13_N100        + Sh18_M1.0_Z0.01  : f_MCh = 0.44 [0.31,0.60] | [0.18,0.77] (95%) | chi2=1.75
+  ASP K06_HN_Z0.02  + LN18_DDT_3e9_Z1 + LN20_110_050_S_Z1: f_MCh = 0.60 [0.46,0.76] | [0.33,0.91] (95%) | chi2=4.27
+  LOD Emp_NLTE_halo + S13_N100        + Gr21_M10_03_1    : f_MCh = 0.32 [0.13,0.54] | [0.03,0.77] (95%) | chi2=3.59
+  LOD Emp_NLTE_halo + S13_N100        + Sh18_M1.0_Z0.01  : f_MCh = 0.45 [0.29,0.63] | [0.15,0.81] (95%) | chi2=3.23
+  LOD LC18_v0_Zsun  + S13_N100        + Sh18_M1.0_Z0.01  : f_MCh = 0.43 [0.27,0.60] | [0.13,0.78] (95%) | chi2=4.07
+  LOD K06_HN_Z0.02  + S13_N100        + Gr21_M10_03_1    : f_MCh = 0.55 [0.33,0.78] | [0.14,0.95] (95%) | chi2=4.51
+  LOD K06_HN_Z0.02  + S13_N100        + Sh18_M1.0_Z0.01  : f_MCh = 0.64 [0.47,0.82] | [0.32,0.95] (95%) | chi2=4.22
+  LOD K06_HN_Z0.02  + LN18_DDT_3e9_Z1 + LN20_110_050_S_Z1: f_MCh = 0.81 [0.65,0.93] | [0.49,0.99] (95%) | chi2=3.02
+
+[B.3] Exact Prior-Free 6-Channel LP Feasibility Polytopes [min, max]:
+  Nominal (95% direct, f_MCh in [0.15,0.35]):
+    f_SD_H          : [  0.0%,   2.9%]
+    f_SD_He_Ch      : [  0.0%,   8.3%]
+    f_DD_CD_Ch      : [  3.8%,  35.0%]
+    f_nonSDH_Ch     : [ 12.1%,  35.0%]
+    f_SD_He_sub     : [  0.0%,   0.4%]
+    f_DD_sub_surv   : [  0.0%,  12.4%]
+    f_DD_sub_2star  : [ 52.2%,  85.0%]
+    f_SD_tot        : [  0.0%,  11.6%]
+    f_DD_tot        : [ 88.4%, 100.0%]
+    f_nonSDH_Ch/f_MCh >=  80.9% | f_DD_sub_2star/f_sub >=  80.4%
+  Conservative (3sig/R2.8/US708x10, f_MCh in [0.15,0.40]):
+    f_SD_H          : [  0.0%,   5.6%]
+    f_SD_He_Ch      : [  0.0%,  21.5%]
+    f_DD_CD_Ch      : [  0.0%,  40.0%]
+    f_nonSDH_Ch     : [  9.4%,  40.0%]
+    f_SD_He_sub     : [  0.0%,   3.9%]
+    f_DD_sub_surv   : [  0.0%,  22.1%]
+    f_DD_sub_2star  : [ 34.0%,  85.0%]
+    f_SD_tot        : [  0.0%,  31.0%]
+    f_DD_tot        : [ 69.0%, 100.0%]
+    f_nonSDH_Ch/f_MCh >=  62.8% | f_DD_sub_2star/f_sub >=  56.7%
+  Wide-Yield (3sig/R2.8/US708x10, f_MCh in [0.10,0.50]):
+    f_SD_H          : [  0.0%,   5.6%]
+    f_SD_He_Ch      : [  0.0%,  21.5%]
+    f_DD_CD_Ch      : [  0.0%,  50.0%]
+    f_nonSDH_Ch     : [  4.4%,  50.0%]
+    f_SD_He_sub     : [  0.0%,   3.9%]
+    f_DD_sub_surv   : [  0.0%,  22.1%]
+    f_DD_sub_2star  : [ 24.0%,  90.0%]
+    f_SD_tot        : [  0.0%,  31.0%]
+    f_DD_tot        : [ 69.0%, 100.0%]
+    f_nonSDH_Ch/f_MCh >=  44.2% | f_DD_sub_2star/f_sub >=  48.0%
+
+[B.4] Joint 6-Channel Bayesian Posteriors (Exact Importance Sampling, N=300,000):
+  [Nominal_Perseus_LC18] (ESS = 17,931)
+    f_SD_H          :   0.6%  [ 0.2,  1.7]% (68%)  |  [ 0.0,  3.3]% (95%)
+    f_SD_He_Ch      :   3.0%  [ 0.9,  5.7]% (68%)  |  [ 0.1,  8.5]% (95%)
+    f_DD_CD_Ch      :  21.6%  [11.2, 32.3]% (68%)  |  [ 3.1, 43.2]% (95%)
+    f_nonSDH_Ch     :  25.0%  [14.6, 35.6]% (68%)  |  [ 6.3, 46.5]% (95%)
+    f_MCh           :  25.9%  [15.6, 36.5]% (68%)  |  [ 7.3, 47.3]% (95%)
+    f_SD_He_sub     :   0.2%  [ 0.1,  0.3]% (68%)  |  [ 0.1,  0.4]% (95%)
+    f_DD_sub_surv   :   2.4%  [ 1.0,  5.3]% (68%)  |  [ 0.4, 10.0]% (95%)
+    f_DD_sub_2star  :  70.7%  [59.9, 81.4]% (68%)  |  [48.7, 90.0]% (95%)
+    f_sub           :  74.1%  [63.5, 84.4]% (68%)  |  [52.7, 92.7]% (95%)
+    f_SD_tot        :   4.1%  [ 1.9,  7.0]% (68%)  |  [ 0.7,  9.9]% (95%)
+    f_DD_tot        :  95.9%  [93.0, 98.1]% (68%)  |  [90.1, 99.3]% (95%)
+    frac_nonH_of_Ch :  97.4%  [92.3, 99.4]% (68%)  |  [80.7, 99.9]% (95%)
+    frac_2st_of_sub :  96.5%  [92.4, 98.4]% (68%)  |  [85.6, 99.2]% (95%)
+  [Nominal_Solar_EmpNLTE] (ESS = 22,899)
+    f_SD_H          :   0.6%  [ 0.2,  1.7]% (68%)  |  [ 0.0,  3.4]% (95%)
+    f_SD_He_Ch      :   3.0%  [ 0.9,  5.8]% (68%)  |  [ 0.1,  8.5]% (95%)
+    f_DD_CD_Ch      :  31.0%  [18.5, 44.9]% (68%)  |  [ 7.3, 59.6]% (95%)
+    f_nonSDH_Ch     :  34.4%  [21.8, 48.4]% (68%)  |  [10.6, 62.8]% (95%)
+    f_MCh           :  35.3%  [22.7, 49.2]% (68%)  |  [11.6, 63.7]% (95%)
+    f_SD_He_sub     :   0.2%  [ 0.1,  0.3]% (68%)  |  [ 0.1,  0.4]% (95%)
+    f_DD_sub_surv   :   2.4%  [ 1.0,  5.3]% (68%)  |  [ 0.4, 10.0]% (95%)
+    f_DD_sub_2star  :  61.4%  [47.2, 74.3]% (68%)  |  [32.6, 85.5]% (95%)
+    f_sub           :  64.7%  [50.8, 77.3]% (68%)  |  [36.3, 88.4]% (95%)
+    f_SD_tot        :   4.1%  [ 1.9,  7.0]% (68%)  |  [ 0.7,  9.9]% (95%)
+    f_DD_tot        :  95.9%  [93.0, 98.1]% (68%)  |  [90.1, 99.3]% (95%)
+    frac_nonH_of_Ch :  98.1%  [94.6, 99.5]% (68%)  |  [86.8, 99.9]% (95%)
+    frac_2st_of_sub :  95.9%  [90.9, 98.2]% (68%)  |  [82.2, 99.1]% (95%)
+  [Nominal_MultiLib_Dir1] (ESS = 26,516)
+    f_SD_H          :   0.6%  [ 0.2,  1.7]% (68%)  |  [ 0.0,  3.3]% (95%)
+    f_SD_He_Ch      :   3.0%  [ 0.9,  5.7]% (68%)  |  [ 0.1,  8.5]% (95%)
+    f_DD_CD_Ch      :  25.6%  [ 9.6, 42.6]% (68%)  |  [ 1.6, 58.2]% (95%)
+    f_nonSDH_Ch     :  29.0%  [13.0, 46.0]% (68%)  |  [ 4.5, 61.5]% (95%)
+    f_MCh           :  30.0%  [14.0, 46.8]% (68%)  |  [ 5.4, 62.3]% (95%)
+    f_SD_He_sub     :   0.2%  [ 0.1,  0.3]% (68%)  |  [ 0.1,  0.4]% (95%)
+    f_DD_sub_surv   :   2.4%  [ 1.0,  5.3]% (68%)  |  [ 0.4, 10.0]% (95%)
+    f_DD_sub_2star  :  66.8%  [49.7, 82.8]% (68%)  |  [33.9, 92.0]% (95%)
+    f_sub           :  70.0%  [53.2, 86.0]% (68%)  |  [37.7, 94.6]% (95%)
+    f_SD_tot        :   4.1%  [ 1.9,  7.0]% (68%)  |  [ 0.7,  9.8]% (95%)
+    f_DD_tot        :  95.9%  [93.0, 98.1]% (68%)  |  [90.2, 99.3]% (95%)
+    frac_nonH_of_Ch :  97.7%  [92.5, 99.5]% (68%)  |  [78.4, 99.9]% (95%)
+    frac_2st_of_sub :  96.2%  [91.5, 98.3]% (68%)  |  [83.2, 99.2]% (95%)
+  [Conserv_MultiLib_Dir1] (ESS = 31,123)
+    f_SD_H          :   0.6%  [ 0.2,  1.6]% (68%)  |  [ 0.0,  3.2]% (95%)
+    f_SD_He_Ch      :  16.3%  [ 4.7, 33.5]% (68%)  |  [ 0.7, 51.0]% (95%)
+    f_DD_CD_Ch      :  16.3%  [ 4.7, 33.3]% (68%)  |  [ 0.7, 50.7]% (95%)
+    f_nonSDH_Ch     :  37.6%  [22.4, 52.7]% (68%)  |  [ 9.7, 67.3]% (95%)
+    f_MCh           :  38.5%  [23.3, 53.5]% (68%)  |  [10.7, 68.2]% (95%)
+    f_SD_He_sub     :   1.8%  [ 1.0,  3.0]% (68%)  |  [ 0.5,  4.4]% (95%)
+    f_DD_sub_surv   :   4.2%  [ 1.7,  9.5]% (68%)  |  [ 0.7, 17.8]% (95%)
+    f_DD_sub_2star  :  54.0%  [38.2, 69.8]% (68%)  |  [22.4, 82.8]% (95%)
+    f_sub           :  61.5%  [46.5, 76.7]% (68%)  |  [31.8, 89.3]% (95%)
+    f_SD_tot        :  19.2%  [ 7.7, 36.4]% (68%)  |  [ 3.2, 53.9]% (95%)
+    f_DD_tot        :  80.8%  [63.6, 92.3]% (68%)  |  [46.1, 96.8]% (95%)
+    frac_nonH_of_Ch :  98.3%  [95.1, 99.6]% (68%)  |  [87.5, 99.9]% (95%)
+    frac_2st_of_sub :  89.3%  [79.4, 94.3]% (68%)  |  [61.6, 96.8]% (95%)
+  [Conserv_MultiLib_Jeff] (ESS = 45,262)
+    f_SD_H          :   0.2%  [ 0.0,  0.9]% (68%)  |  [ 0.0,  2.3]% (95%)
+    f_SD_He_Ch      :  10.9%  [ 1.1, 32.0]% (68%)  |  [ 0.0, 52.5]% (95%)
+    f_DD_CD_Ch      :  11.1%  [ 1.1, 31.6]% (68%)  |  [ 0.0, 51.6]% (95%)
+    f_nonSDH_Ch     :  30.9%  [12.5, 48.8]% (68%)  |  [ 2.2, 65.2]% (95%)
+    f_MCh           :  31.3%  [12.9, 49.2]% (68%)  |  [ 2.7, 65.7]% (95%)
+    f_SD_He_sub     :   1.6%  [ 0.9,  2.6]% (68%)  |  [ 0.4,  4.0]% (95%)
+    f_DD_sub_surv   :   2.9%  [ 1.1,  7.1]% (68%)  |  [ 0.5, 14.7]% (95%)
+    f_DD_sub_2star  :  62.8%  [44.5, 81.4]% (68%)  |  [27.0, 92.5]% (95%)
+    f_sub           :  68.7%  [50.8, 87.1]% (68%)  |  [34.3, 97.3]% (95%)
+    f_SD_tot        :  13.1%  [ 3.5, 34.3]% (68%)  |  [ 1.4, 54.7]% (95%)
+    f_DD_tot        :  86.9%  [65.7, 96.5]% (68%)  |  [45.3, 98.6]% (95%)
+    frac_nonH_of_Ch :  99.2%  [96.1, 99.9]% (68%)  |  [81.6, 100.0]% (95%)
+    frac_2st_of_sub :  92.7%  [85.5, 96.1]% (68%)  |  [70.8, 97.8]% (95%)
+
+[B.5] Published Double-Destruction Sub-MCh M_ej vs Nucleosynthesis Audit:
+  Pakmor+2022 TwoExpl (1.05+0.70=1.75 Msun): M_Fe=0.4897 Msun, M_56Ni=0.46 Msun, [Mn/Fe]=-0.06 (Asp) / -0.16 (Lod), [Ni/Fe]=-0.47 (Asp), 54Cr=0
+  Boos+2024   0.85+0.80 CO+CO : M_ej=1.65 Msun (>1.2 Msun!), M_56Ni=0.340 Msun
+  Boos+2024   1.00+0.70 CO+CO : M_ej=1.70 Msun (>1.2 Msun!), M_56Ni=0.571 Msun
+  Boos+2024   1.00+0.90 CO+CO : M_ej=1.90 Msun (>1.2 Msun!), M_56Ni=0.940 Msun
+  Boos+2024   1.00+0.40 CO+He : M_ej=1.40 Msun (>1.2 Msun!), M_56Ni=0.660 Msun
+  Boos+2024   1.10+1.00 CO+CO : M_ej=2.10 Msun (>1.2 Msun!), M_56Ni=1.400 Msun
+  Sarin+2026 ZTF DR2 (845 SNe Ia): 32% <1.2 Msun, 30% 1.2-1.5 Msun, 38% >1.5 Msun (68% >=1.2 Msun);
+    hierarchical median M_ej=1.39 Msun, M_56Ni=0.57 Msun; grey-opacity peaks 2-3 d early & 13-28% bright.
+  Magee (2026) ZTF DR2 Table 2: Primary 17/28 (60.7%) sub-MCh (10 DOD, 7 VM) vs 11/28 (39.3%) MCh;
+    Secondary 130/216 (60.2%) sub-MCh (90 DOD, 36 VM, 4 DOD/VM) vs 79/216 (36.6%) MCh, 7/216 (3.2%) unclear.
+
+================================================================================================
+PART C: POPULATION-DEPENDENT MIXTURE SHIFT (LTE vs NLTE + JOINT 2D [Mn/Fe, Ni/Fe] INFERENCE)
+================================================================================================
+[C.1] 1D [Mn/Fe]_Ia Population Tests (M_sub=1.0 Msun; DEIMOS LTE vs NLTE vs Uniform APOGEE H-band):
+  Library: S13+Sh18(1.0)
+    sig=0.05 | 10-sys RAW LTE           | H0 f=0.51 chi2= 32.39 | Lin slope=+0.38/dex dchi2=23.80 (p=1.07e-06)
+    sig=0.05 | 10-sys 0.5x DEIMOS NLTE  | H0 f=0.57 chi2= 21.13 | Lin slope=+0.33/dex dchi2=11.85 (p=5.75e-04)
+    sig=0.05 | 10-sys 1.0x DEIMOS NLTE  | H0 f=0.63 chi2= 19.83 | Lin slope=+0.22/dex dchi2= 4.11 (p=4.25e-02)
+    sig=0.05 | 5-sys UNIFORM APOGEE     | H0 f=0.60 chi2= 18.04 | Lin slope=+0.52/dex dchi2=13.16 (p=2.86e-04)
+    sig=0.10 | 10-sys RAW LTE           | H0 f=0.46 chi2= 11.43 | Lin slope=+0.33/dex dchi2= 8.20 (p=4.18e-03)
+    sig=0.10 | 10-sys 0.5x DEIMOS NLTE  | H0 f=0.55 chi2=  6.34 | Lin slope=+0.26/dex dchi2= 3.14 (p=7.63e-02)
+    sig=0.10 | 10-sys 1.0x DEIMOS NLTE  | H0 f=0.65 chi2=  6.15 | Lin slope=+0.12/dex dchi2= 0.46 (p=5.00e-01)
+    sig=0.10 | 5-sys UNIFORM APOGEE     | H0 f=0.60 chi2=  4.89 | Lin slope=+0.52/dex dchi2= 3.64 (p=5.63e-02)
+  Library: S13+Gr21(1.0_03)
+    sig=0.05 | 10-sys RAW LTE           | H0 f=0.42 chi2= 47.59 | Lin slope=+0.90/dex dchi2=39.02 (p=4.19e-10)
+    sig=0.05 | 10-sys 0.5x DEIMOS NLTE  | H0 f=0.48 chi2= 30.98 | Lin slope=+0.67/dex dchi2=24.14 (p=8.95e-07)
+    sig=0.05 | 10-sys 1.0x DEIMOS NLTE  | H0 f=0.56 chi2= 25.57 | Lin slope=+0.47/dex dchi2=11.61 (p=6.57e-04)
+    sig=0.05 | 5-sys UNIFORM APOGEE     | H0 f=0.56 chi2= 24.43 | Lin slope=+0.89/dex dchi2=19.57 (p=9.68e-06)
+    sig=0.10 | 10-sys RAW LTE           | H0 f=0.34 chi2= 18.01 | Lin slope=+0.90/dex dchi2=14.76 (p=1.22e-04)
+    sig=0.10 | 10-sys 0.5x DEIMOS NLTE  | H0 f=0.44 chi2=  9.79 | Lin slope=+0.57/dex dchi2= 7.49 (p=6.21e-03)
+    sig=0.10 | 10-sys 1.0x DEIMOS NLTE  | H0 f=0.56 chi2=  7.52 | Lin slope=+0.34/dex dchi2= 2.07 (p=1.50e-01)
+    sig=0.10 | 5-sys UNIFORM APOGEE     | H0 f=0.54 chi2=  6.73 | Lin slope=+0.89/dex dchi2= 5.49 (p=1.91e-02)
+
+[C.2] Joint 2D ([Mn/Fe]_Ia, [Ni/Fe]_Ia) Inference over (f_MCh, M_sub) across Sh18 1D & Gr21 3D:
+
+  --- APOGEE_5_Sh18_allM (sig_sys=0.05) ---
+    GSE      [Fe/H]=-1.17 (-0.12,-0.18) | MLE=(0.28,0.912) | marg f_MCh=0.29 [0.21,0.38] | marg M=0.922 | chi2=0.00
+    SMC      [Fe/H]=-1.04 (-0.09,-0.32) | MLE=(0.09,0.850) | marg f_MCh=0.18 [0.12,0.25] | marg M=0.891 | chi2=0.14
+    LMC      [Fe/H]=-0.69 (+0.09,-0.29) | MLE=(0.09,0.850) | marg f_MCh=0.14 [0.10,0.20] | marg M=0.873 | chi2=0.45
+    Sgr      [Fe/H]=-0.53 (+0.13,-0.54) | MLE=(0.03,0.850) | marg f_MCh=0.06 [0.03,0.09] | marg M=0.873 | chi2=0.16
+    MW Blg   [Fe/H]=+0.08 (+0.28,+0.07) | MLE=(0.21,0.850) | marg f_MCh=0.32 [0.23,0.44] | marg M=0.875 | chi2=0.32
+    H0 chi2= 23.12 (BIC= 27.72) | H1(const f, free M) chi2= 10.77 (BIC= 24.59) | H2(free f, const M) chi2=  1.45 (BIC= 15.27) | H3 chi2=  1.08
+    H2 vs H0: dchi2= 21.67 (df=4, p=2.33e-04) | H3 vs H1 (genuine f_MCh shift!): dchi2=  9.70 (df=4, p=4.59e-02)
+
+  --- APOGEE_5_Gr21_allM (sig_sys=0.05) ---
+    GSE      [Fe/H]=-1.17 (-0.12,-0.18) | MLE=(0.09,0.975) | marg f_MCh=0.12 [0.05,0.20] | marg M=0.978 | chi2=0.00
+    SMC      [Fe/H]=-1.04 (-0.09,-0.32) | MLE=(0.00,0.940) | marg f_MCh=0.04 [0.01,0.09] | marg M=0.936 | chi2=0.04
+    LMC      [Fe/H]=-0.69 (+0.09,-0.29) | MLE=(0.08,0.865) | marg f_MCh=0.08 [0.04,0.12] | marg M=0.864 | chi2=0.00
+    Sgr      [Fe/H]=-0.53 (+0.13,-0.54) | MLE=(0.00,0.835) | marg f_MCh=0.01 [0.00,0.04] | marg M=0.828 | chi2=0.01
+    MW Blg   [Fe/H]=+0.08 (+0.28,+0.07) | MLE=(0.28,0.800) | marg f_MCh=0.31 [0.23,0.42] | marg M=0.827 | chi2=0.99
+    H0 chi2= 38.59 (BIC= 43.20) | H1(const f, free M) chi2= 21.15 (BIC= 34.96) | H2(free f, const M) chi2= 22.86 (BIC= 36.67) | H3 chi2=  1.04
+    H2 vs H0: dchi2= 15.73 (df=4, p=3.40e-03) | H3 vs H1 (genuine f_MCh shift!): dchi2= 20.11 (df=4, p=4.76e-04)
+
+  --- APOGEE_5_Gr21_allM_s010 (sig_sys=0.10) ---
+    H0 chi2= 13.60 (BIC= 18.20) | H1(const f, free M) chi2=  6.12 (BIC= 19.94) | H2(free f, const M) chi2=  7.40 (BIC= 21.21) | H3 chi2=  0.27
+    H2 vs H0: dchi2=  6.20 (df=4, p=1.85e-01) | H3 vs H1 (genuine f_MCh shift!): dchi2=  5.85 (df=4, p=2.10e-01)
+
+  --- APOGEE_5_Sh18_normLum (sig_sys=0.05) ---
+    H0 chi2= 43.22 (BIC= 47.83) | H1(const f, free M) chi2= 43.22 (BIC= 57.04) | H2(free f, const M) chi2= 33.97 (BIC= 47.79) | H3 chi2= 33.97
+    H2 vs H0: dchi2=  9.25 (df=4, p=5.51e-02) | H3 vs H1 (genuine f_MCh shift!): dchi2=  9.25 (df=4, p=5.51e-02)
+
+  --- APOGEE_5_Gr21_normLum (sig_sys=0.05) ---
+    H0 chi2= 50.75 (BIC= 55.36) | H1(const f, free M) chi2= 49.54 (BIC= 63.35) | H2(free f, const M) chi2= 38.33 (BIC= 52.14) | H3 chi2= 37.12
+    H2 vs H0: dchi2= 12.43 (df=4, p=1.44e-02) | H3 vs H1 (genuine f_MCh shift!): dchi2= 12.41 (df=4, p=1.45e-02)
+
+  --- LG10_Sh18_LTE (sig_sys=0.05) ---
+    H0 chi2=110.06 (BIC=116.06) | H1(const f, free M) chi2= 61.47 (BIC= 94.42) | H2(free f, const M) chi2= 16.59 (BIC= 49.54) | H3 chi2= 12.20
+    H2 vs H0: dchi2= 93.48 (df=9, p=3.33e-16) | H3 vs H1 (genuine f_MCh shift!): dchi2= 49.26 (df=9, p=1.48e-07)
+
+  --- LG10_Sh18_NLTE05 (sig_sys=0.05) ---
+    H0 chi2=102.75 (BIC=108.74) | H1(const f, free M) chi2= 60.18 (BIC= 93.14) | H2(free f, const M) chi2= 11.51 (BIC= 44.46) | H3 chi2= 10.78
+    H2 vs H0: dchi2= 91.24 (df=9, p=8.88e-16) | H3 vs H1 (genuine f_MCh shift!): dchi2= 49.40 (df=9, p=1.40e-07)
+
+  --- LG10_Sh18_NLTE10 (sig_sys=0.05) ---
+    H0 chi2=107.57 (BIC=113.56) | H1(const f, free M) chi2= 67.20 (BIC=100.15) | H2(free f, const M) chi2= 16.92 (BIC= 49.87) | H3 chi2= 16.55
+    H2 vs H0: dchi2= 90.65 (df=9, p=1.22e-15) | H3 vs H1 (genuine f_MCh shift!): dchi2= 50.65 (df=9, p=8.13e-08)
+
+  --- LG10_Gr21_LTE (sig_sys=0.05) ---
+    UMi      [Fe/H]=-2.21 (-0.44,-0.91) | MLE=(0.00,1.010) | marg f_MCh=0.23 [0.05,0.59] | marg M=0.981 | chi2=2.52
+    CVnI     [Fe/H]=-1.98 (-0.29,-0.47) | MLE=(0.00,0.925) | marg f_MCh=0.13 [0.03,0.35] | marg M=0.948 | chi2=1.19
+    Scl      [Fe/H]=-1.63 (-0.38,-0.29) | MLE=(0.00,1.005) | marg f_MCh=0.01 [0.00,0.03] | marg M=1.017 | chi2=5.49
+    Leo I    [Fe/H]=-1.43 (-0.20,+0.11) | MLE=(0.65,1.100) | marg f_MCh=0.71 [0.52,0.88] | marg M=1.006 | chi2=2.66
+    For      [Fe/H]=-1.07 (-0.17,+0.36) | MLE=(1.00,0.800) | marg f_MCh=0.90 [0.77,0.97] | marg M=0.936 | chi2=7.70
+    GSE      [Fe/H]=-1.17 (-0.12,-0.18) | MLE=(0.09,0.975) | marg f_MCh=0.12 [0.05,0.20] | marg M=0.978 | chi2=0.00
+    SMC      [Fe/H]=-1.04 (-0.09,-0.32) | MLE=(0.00,0.940) | marg f_MCh=0.04 [0.01,0.09] | marg M=0.936 | chi2=0.04
+    LMC      [Fe/H]=-0.69 (+0.09,-0.29) | MLE=(0.08,0.865) | marg f_MCh=0.08 [0.04,0.12] | marg M=0.864 | chi2=0.00
+    Sgr      [Fe/H]=-0.53 (+0.13,-0.54) | MLE=(0.00,0.835) | marg f_MCh=0.01 [0.00,0.04] | marg M=0.828 | chi2=0.01
+    MW Blg   [Fe/H]=+0.08 (+0.28,+0.07) | MLE=(0.28,0.800) | marg f_MCh=0.31 [0.23,0.42] | marg M=0.827 | chi2=0.99
+    H0 chi2=142.56 (BIC=148.55) | H1(const f, free M) chi2= 78.34 (BIC=111.29) | H2(free f, const M) chi2= 60.96 (BIC= 93.91) | H3 chi2= 20.61
+    H2 vs H0: dchi2= 81.60 (df=9, p=7.76e-14) | H3 vs H1 (genuine f_MCh shift!): dchi2= 57.73 (df=9, p=3.67e-09)
+
+  --- LG10_Gr21_NLTE10 (sig_sys=0.05) ---
+    H0 chi2=118.83 (BIC=124.82) | H1(const f, free M) chi2= 77.06 (BIC=110.01) | H2(free f, const M) chi2= 31.81 (BIC= 64.76) | H3 chi2=  8.39
+    H2 vs H0: dchi2= 87.02 (df=9, p=6.44e-15) | H3 vs H1 (genuine f_MCh shift!): dchi2= 68.66 (df=9, p=2.78e-11)
+
+================================================================================================
+ALL VERIFICATION CHECKS PASSED (elapsed: 4.30 s)
+================================================================================================

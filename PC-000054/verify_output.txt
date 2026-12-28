@@ -1,0 +1,142 @@
+==============================================================================
+SECTION 1: THEOREM 1 — EXACT COVARIANT QED-KN COMPTON-ROCKET 4-FORCE
+==============================================================================
+[1a] psi_KN(x) closed-form vs adaptive QED quadrature (x in [1e-4, 1e4]): max rel_err = 3.02e-13
+     Exact match 3*Phi_KN(b/2) == f_KN_Moderski05(b) (b in [0.1, 100]): max rel_err = 1.81e-13
+[1b] Algebraic monotonicity proofs verified: psi_KN' < 0 & (x^2 psi_KN)' > 0 globally, K1 root u0 = 0.545605
+[1c] Exact 3D Thomson check (G=40, g=1000): G'0 rel_err=3.69e-15, G'z rel_err=9.06e-15, G'z/G'0=0.499923 (exact 1/2)
+     3D covariant QED-KN vs 1D universal (G=40, g=1000, b in [0.1,20]): max rel_err = 2.16e-04 (O(1/G^2) ~ 6.25e-04)
+[1d] Quadrature convergence (128/256 GL vs adaptive quad, b <= 1e6): max rel_err = 4.17e-10
+[1e] Small-b Taylor slopes: f_cool'=-2.362447 (-189/80=-2.362500), f_rock'=-2.834929 (-567/200=-2.835000), (fr/fc)'=-0.472494 (-189/400=-0.472500)
+     Large-b asymptotics (b=1e6): fc/fc_asym=0.999957, fr/fr_asym=1.000554, A_KN=0.042851 (asym 0.042825)
+     Critical KN reversal threshold (A_KN = 1/3): b_crit = 3.618324 (Gamma*gamma_crit = 45317.6 for Ly-alpha)
+
+  Table 1 — Exact Universal QED-KN Functions:
+           b |    f_cool(b) |    f_rock(b) |   A_KN(b) |    3Phi(b/2) |      3Phi(b)
+        0.01 | 9.768929e-01 | 9.723395e-01 |  0.497669 | 9.844676e-01 | 9.693595e-01
+        0.10 | 8.071641e-01 | 7.736051e-01 |  0.479212 | 8.619853e-01 | 7.547486e-01
+        0.50 | 4.474799e-01 | 3.841005e-01 |  0.429182 | 5.428396e-01 | 3.621512e-01
+        1.00 | 2.816083e-01 | 2.236832e-01 |  0.397153 | 3.621512e-01 | 2.100423e-01
+        2.00 | 1.560913e-01 | 1.133720e-01 |  0.363159 | 2.100423e-01 | 1.073129e-01
+        3.62 | 8.588516e-02 | 5.725677e-02 |  0.333333 | 1.191392e-01 | 5.506474e-02
+       10.00 | 2.566863e-02 | 1.438912e-02 |  0.280286 | 3.696961e-02 | 1.459342e-02
+      100.00 | 8.434324e-04 | 2.887024e-04 |  0.171147 | 1.227738e-03 | 3.841409e-04
+    10000.00 | 2.382742e-07 | 3.395394e-08 |  0.071250 | 3.316186e-07 | 9.073567e-08
+  1000000.00 | 3.940253e-11 | 3.376871e-12 |  0.042851 | 5.391875e-11 | 1.425959e-11
+
+==============================================================================
+SECTION 2: THEOREM 2 — LIGHT-CONE CONSERVATION & KAPPA_S* BIFURCATION
+==============================================================================
+[2a] Cold-drag/hot-rocket crossover: gamma_*(G=20)=1.580545, gamma_*(G=1000)=1.58113859, exact sqrt(5/2)=1.58113883
+[2b] Analytical Jacobian convergence of Theorem 2 (rel_err scales as O(1/Gamma^2)):
+     ks=1.0000: signs(10/50/200/1000)=D/D/D/D | rel_err(G=10)=6.42e-03, (G=50)=2.63e-04, (G=200)=1.73e-05, (G=1000)=7.41e-07
+     ks=1.3333: signs(10/50/200/1000)=D/D/D/A | rel_err(G=10)=3.11e-02, (G=50)=2.04e-03, (G=200)=1.33e-03, (G=1000)=3.58e-06
+     ks=1.6667: signs(10/50/200/1000)=A/A/A/A | rel_err(G=10)=2.87e-02, (G=50)=7.97e-04, (G=200)=3.49e-05, (G=1000)=9.24e-07
+     ks=2.0000: signs(10/50/200/1000)=A/A/A/A | rel_err(G=10)=1.57e-02, (G=50)=4.60e-04, (G=200)=2.25e-05, (G=1000)=6.68e-07
+[2c] Toroidal (ks=2) dissipative acceleration efficiency (1 - A_eff)/2 verified: 25.0% (Thomson EC) -> 33.3% (b=b_crit) -> 50.0% (deep KN / DS02)
+[2d] EC radiative power ratio P_rad,steady / P_rad,blob (G=30): 0.625145 (exact 5/8 = 0.625000)
+[2e] Ideal frozen-in toroidal MHD fast-magnetosonic factor (1 - sigma_B/(G^2 b^2)): rel_err = 1.79e-11
+
+==============================================================================
+SECTION 3: 3C 454.3 RE-ANALYSIS (GT10, arXiv:1008.1982)
+==============================================================================
+
+[3-1/G] 3C 454.3 (theta_v = 1/G, p = 3.5, g_max = 3000):
+  GT10 (no decel, 16/9 T)      : P_min =  4.43 L_d at Gamma = 41.1
+  CovKN blob (k=1)             : P_min =  3.70 L_d at Gamma = 40.0
+  CovKN tangled (k=4/3)        : P_min =  3.46 L_d at Gamma = 39.7
+  CovKN toroidal (k=2)         : P_min =  3.41 L_d at Gamma = 39.7
+  CovKN steady-Pr (k=1)        : P_min =  2.71 L_d at Gamma = 38.3
+  CovKN steady-Pr (k=2)        : P_min =  2.40 L_d at Gamma = 37.0
+   Gamma   A_KN |  xi_GT10  xi_CovT  xi_KN_tan  xi_KN_ode    xi_k4/3  ode_rat
+    10.0  0.456 |     3.57    11.37        inf     303.98        inf   0.8784
+    15.0  0.461 |     4.88    12.09      53.08      39.09        inf   0.8854
+    20.0  0.462 |     6.13    13.95      45.23      37.08        inf   0.8874
+    30.0  0.465 |     8.65    18.44      51.42      44.23     500.92   0.8888
+    40.0  0.471 |    11.19    23.22      61.85      54.00     325.42   0.8895
+    50.0  0.474 |    10.42    21.27      42.20      37.11     177.61   0.8892
+
+[3-0deg] 3C 454.3 (theta_v = 0deg, p = 3.5, g_max = 3000):
+  GT10 (no decel, 16/9 T)      : P_min =  0.39 L_d at Gamma = 17.1
+  CovKN blob (k=1)             : P_min =  0.38 L_d at Gamma = 17.1
+  CovKN tangled (k=4/3)        : P_min =  0.36 L_d at Gamma = 17.1
+  CovKN toroidal (k=2)         : P_min =  0.36 L_d at Gamma = 17.1
+  CovKN steady-Pr (k=1)        : P_min =  0.28 L_d at Gamma = 16.5
+  CovKN steady-Pr (k=2)        : P_min =  0.26 L_d at Gamma = 16.5
+
+[3-sens] Sensitivity at theta_v = 1/Gamma (Gamma = 20, 40):
+  p=3.0, g_max= 3000: P_min(k1)=3.60 L_d | G=20: GT= 3.49, KN_ode=25.96 | G=40: GT= 5.89, KN_ode=40.09
+  p=3.5, g_max= 3000: P_min(k1)=3.70 L_d | G=20: GT= 6.13, KN_ode=37.08 | G=40: GT=11.19, KN_ode=54.00
+  p=4.0, g_max= 3000: P_min(k1)=3.75 L_d | G=20: GT= 8.58, KN_ode=46.73 | G=40: GT=15.72, KN_ode=64.48
+  p=3.5, g_max=10000: P_min(k1)=3.70 L_d | G=20: GT= 5.72, KN_ode=36.87 | G=40: GT=10.71, KN_ode=53.92
+
+==============================================================================
+SECTION 4: THEOREM 3 — EXACT BARYON-CATALYZED PAIR ANNIHILATION IN PARABOLIC JETS
+==============================================================================
+[4a] Exact QED Dirac thermal factor A_ann(theta_e) vs Svensson (1982) Eq. 27:
+  theta_e= 0.001: A_ann_exact=0.999991, Svensson82=0.999992, rel_diff=+0.00%
+  theta_e= 0.050: A_ann_exact=0.982017, Svensson82=0.983853, rel_diff=+0.19%
+  theta_e= 0.100: A_ann_exact=0.941328, Svensson82=0.945238, rel_diff=+0.42%
+  theta_e= 0.500: A_ann_exact=0.556513, Svensson82=0.554113, rel_diff=-0.43%
+  theta_e= 1.000: A_ann_exact=0.309883, Svensson82=0.306753, rel_diff=-1.01%
+  theta_e= 5.000: A_ann_exact=0.036928, Svensson82=0.037233, rel_diff=+0.82%
+  theta_e=10.000: A_ann_exact=0.012367, Svensson82=0.012483, rel_diff=+0.94%
+[4b] Closed-form Riccati solution vs DOP853 ODE: rel_err = 2.18e-13; pure-pair limit rel_err = 8.35e-14
+
+[4c] G12 Fiducial FSRQ (1205.0549): M=4.00e+08 Msun, z0=20 rg, zdiss=2000 rg, Ndot_e=1.46e+49 s^-1
+  G12 Conical (r=0.1z, u=sqrt(z/6rg))               : 2/I=5.95e+49, S= 0.490, xi_max=   inf, f(z>2z0)=25.0%, r0/rg= 2.00, L0(40d)=1.20e+45
+  Parabolic MHD k=0.58 (r=1.5rg(z/rg)^.58, u=r/4rg) : 2/I=9.55e+50, S= 0.031, xi_max=   inf, f(z>2z0)=41.1%, r0/rg= 8.52, L0(40d)=4.11e+45
+  Parabolic MAD k=0.428 (Narayan22 a*=.9, u=r/4rg)  : 2/I=2.30e+51, S= 0.013, xi_max=   inf, f(z>2z0)=61.6%, r0/rg=12.38, L0(40d)=2.68e+45
+  Parabolic Slow-Acc k=0.58 (u=(z/200rg)^0.5)       : 2/I=1.89e+49, S= 1.544, xi_max=   inf, f(z>2z0)=44.5%, r0/rg= 8.52, L0(40d)=2.63e+45
+
+[4c] 3C 454.3 Dec 2009 (1008.1982): M=5.00e+08 Msun, z0=20 rg, zdiss=2300 rg, Ndot_e=4.18e+49 s^-1
+  G12 Conical (r=0.1z, u=sqrt(z/6rg))               : 2/I=7.43e+49, S= 1.123, xi_max=   inf, f(z>2z0)=25.0%, r0/rg= 2.00, L0(40d)=1.50e+45
+  Parabolic MHD k=0.58 (r=1.5rg(z/rg)^.58, u=r/4rg) : 2/I=1.21e+51, S= 0.069, xi_max=   inf, f(z>2z0)=40.1%, r0/rg= 8.52, L0(40d)=5.14e+45
+  Parabolic MAD k=0.428 (Narayan22 a*=.9, u=r/4rg)  : 2/I=3.01e+51, S= 0.028, xi_max=   inf, f(z>2z0)=59.8%, r0/rg=12.38, L0(40d)=3.35e+45
+  Parabolic Slow-Acc k=0.58 (u=(z/200rg)^0.5)       : 2/I=2.36e+49, S= 3.539, xi_max=  1.08, f(z>2z0)=44.5%, r0/rg= 8.52, L0(40d)=3.29e+45
+
+[4c] 3C 120 (Zdziarski+22, 2202.11174): M=6.92e+07 Msun, z0=10 rg, zdiss=1900 rg, Ndot_e=1.35e+49 s^-1
+  G12 Conical (r=0.1z, u=sqrt(z/6rg))               : 2/I=2.57e+48, S=10.504, xi_max=  1.00, f(z>2z0)=25.0%, r0/rg= 1.00, L0(40d)=1.31e+44
+  Parabolic MHD k=0.58 (r=1.5rg(z/rg)^.58, u=r/4rg) : 2/I=6.49e+49, S= 0.416, xi_max=   inf, f(z>2z0)=42.2%, r0/rg= 5.70, L0(40d)=7.26e+44
+  Parabolic MAD k=0.428 (Narayan22 a*=.9, u=r/4rg)  : 2/I=2.12e+50, S= 0.128, xi_max=   inf, f(z>2z0)=66.5%, r0/rg= 9.20, L0(40d)=6.71e+44
+  Parabolic Slow-Acc k=0.58 (u=(z/200rg)^0.5)       : 2/I=1.46e+48, S=18.509, xi_max=  1.00, f(z>2z0)=44.6%, r0/rg= 5.70, L0(40d)=2.43e+44
+
+[4d] Thermal pair-annihilation relief factor 1/A_ann(theta_e): theta=0.5 -> 1.80x, theta=1.0 -> 3.23x
+
+==============================================================================
+SECTION 5: THEOREM 4 — PROGRADE MAD-NT CEILING & 217-BLAZAR COMPOSITION WINDOW
+==============================================================================
+[5a] Kerr Novikov-Thorne limits: eps_NT(0)=0.057191 (exact 0.057191), eps_NT(1-)=0.422558 (exact 0.422650)
+[5b] Prograde MAD-NT peak: a*_opt = 0.912677, eta_BZ6 = 1.3597, eps_NT = 0.1625
+     R_MAD_max(k=0.05) = 8.3686 | R_MAD(0.998, k=0.05) = 6.2375 (ratio 1.3417)
+     R_MAD_max(k=0.044) = 7.3644 | R_MAD(0.998, k=0.044) = 5.4890
+     Retrograde a*=-0.9: eps_NT=0.0390, R_BZ6=6.3772, R_sim(eta=0.20)=5.1284
+[5c] G14 217-blazar audit vs Fig 3: <log Ld>=45.55, <Prad>=45.35, <PB>=45.05, <Pe>=44.44, <Pp>=46.44, <G>=12.75
+     Cross-checked bit-exact against local 1411.5368/paper.tex (217 rows, 9 cols, tol=1e-12)!
+
+[5d] 191 FSRQs — Comparison Across Compton-Rocket Formulations (R_MAD_max = 8.3686):
+  GT10 (2x strong CR, k=1)    : ok=174/191 ( 91.1%), infeas=5, unconst_CR=  3, med_xi_max=  8.90, univ_xi= 3.30 (138/191=72.3%)
+  CovT (k=1, A=0.50)          : ok=181/191 ( 94.8%), infeas=5, unconst_CR=  6, med_xi_max= 19.88, univ_xi= 4.95 (158/191=82.7%)
+  CovKN (k=1, A=0.46)         : ok=183/191 ( 95.8%), infeas=5, unconst_CR=  7, med_xi_max= 21.13, univ_xi= 5.08 (159/191=83.2%)
+  CovKN (k=1, A=0.38)         : ok=184/191 ( 96.3%), infeas=5, unconst_CR=  7, med_xi_max= 25.40, univ_xi= 5.08 (160/191=83.8%)
+  CovKN (k=4/3, A=0.46)       : ok=185/191 ( 96.9%), infeas=5, unconst_CR=161, med_xi_max=   inf, univ_xi=33.26 (181/191=94.8%)
+  Toroidal (k=2)              : ok=186/191 ( 97.4%), infeas=5, unconst_CR=191, med_xi_max=   inf, univ_xi=56.51 (185/191=96.9%)
+  Pure e-p (xi=1) violators: 103/191 (53.9%), median xi_min = 2.58 (all violators) / 2.54 (98 feasible violators)
+
+[5e] 191 FSRQs + 26 BL Lacs — Sensitivity Propagation Matrix (CovKN, k=1, A_KN=0.46):
+  FSRQ Baseline (R=8.37, k=0.05, f=1, chi=0)  : viol=103/191 (53.9%), ok=183/191 (95.8%), med_min= 2.58, med_max= 21.13, univ= 5.08 (159/191)
+  FSRQ Steady-jet P_rad (0.61x G14, R=8.37)   : viol=101/191 (52.9%), ok=187/191 (97.9%), med_min= 2.47, med_max= 39.31, univ= 9.91 (170/191)
+  FSRQ Thorne spin a*=0.998 (R=6.24)          : viol=120/191 (62.8%), ok=175/191 (91.6%), med_min= 3.46, med_max= 21.13, univ= 6.43 (147/191)
+  FSRQ Lower BZ6 kappa=0.044 (R=7.36)         : viol=107/191 (56.0%), ok=180/191 (94.2%), med_min= 2.99, med_max= 21.13, univ= 5.31 (155/191)
+  FSRQ Thin-disk MAD (0.5x R_max = 4.18)      : viol=142/191 (74.3%), ok=166/191 (86.9%), med_min= 5.15, med_max= 21.13, univ= 7.27 (126/191)
+  FSRQ Active-state f_var=2 (0.5x P_jet)      : viol= 61/191 (31.9%), ok=189/191 (99.0%), med_min= 1.89, med_max= 21.13, univ= 4.78 (175/191)
+  FSRQ Active-state f_var=3 (0.33x P_jet)     : viol= 34/191 (17.8%), ok=190/191 (99.5%), med_min= 2.19, med_max= 21.13, univ= 4.93 (181/191)
+  FSRQ With syn+SSC chi_iso=0.10              : viol=103/191 (53.9%), ok=184/191 (96.3%), med_min= 2.58, med_max= 23.06, univ= 5.08 (160/191)
+  FSRQ With syn+SSC chi_iso=0.20              : viol=103/191 (53.9%), ok=184/191 (96.3%), med_min= 2.58, med_max= 25.17, univ= 5.08 (160/191)
+  FSRQ Strong KN (A_KN=0.38, b~1.5)           : viol=103/191 (53.9%), ok=184/191 (96.3%), med_min= 2.58, med_max= 25.40, univ= 5.08 (160/191)
+  26 BL Lacs Baseline (R=8.37, f=1)           : viol= 19/26 (73.1%), ok= 19/26 (73.1%), med_min=10.58, med_max= 28.83, univ=13.68 (18/26)
+  26 BL Lacs Active-state f_var=3             : viol= 13/26 (50.0%), ok= 23/26 (88.5%), med_min= 1.83, med_max= 28.83, univ= 2.75 (21/26)
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED (exit 0) in 6.15 s.
+==============================================================================

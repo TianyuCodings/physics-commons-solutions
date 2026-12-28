@@ -1,0 +1,166 @@
+==============================================================================
+SECTION 1: EXACT WEIGHTED-INERTIA-TENSOR, ZoA, & NON-SUFFICIENCY THEOREMS
+==============================================================================
+MW 11 classical (Sawala+23 r_GC): N=11, S2=0.23960, N_eff=4.174, S3=0.07660, Gini=0.3449, W_>3=0.2364
+  Theorem 1A (host-centered): E[Tr(Q^2)]=0.159734 (MC 0.159904), E[Tr(Q^3)]=0.017022 (MC 0.017038)
+  Theorem 1B (centroid): Var(Tr M_c)=0.004190 (MC 0.004167), E[Tr(Q_c^2)]=0.138994 (MC 0.139255)
+  Limiting case N=3 equal radii: max(lambda_min)=3.3e-16, E[Tr(Q_c^2)]=0.181070 (MC 0.180869)
+
+  Factor decomposition of p(c/a <= 0.183) for N=11 (150,000 MC draws):
+    Equal radii (N_eff=11.00), full sky       : p_host= 0.01% | p_cen= 0.04% | med_c/a=0.568 | P(|b_n|<15)=26.0% | mean_ar_th=1.000
+    MW 11 r_GC (N_eff=4.17),   full sky       : p_host= 0.57% | p_cen= 1.09% | med_c/a=0.378 | P(|b_n|<15)=26.0% | mean_ar_th=1.000
+    MW 11 r_GC (N_eff=4.17),   |b|>=12 deg    : p_host= 0.82% | p_cen= 1.52% | med_c/a=0.366 | P(|b_n|<15)=35.5% | mean_ar_th=0.836
+    MW 11 r_GC (N_eff=4.17),   |b|>=19.5 deg  : p_host= 1.36% | p_cen= 2.33% | med_c/a=0.346 | P(|b_n|<15)=43.1% | mean_ar_th=0.733
+    Equal radii (N_eff=11.00), |b|>=19.5 deg  : p_host= 0.03% | p_cen= 0.11% | med_c/a=0.506 | P(|b_n|<15)=53.6% | mean_ar_th=0.733
+
+  Theorem 1D (Non-sufficiency of scalar radial summaries Gini G and N_eff):
+    MW 11 classical (actual)  : G=0.3449 | N_eff= 4.17 | S3=0.0766 | W_>3=0.2364 | med_c/a=0.378 | p(<=0.183)= 1.04%
+    Iso-Gini bimodal (1+10)   : G=0.3449 | N_eff= 1.36 | S3=0.6282 | W_>3=0.1149 | med_c/a=0.186 | p(<=0.183)=46.61%
+    Iso-Gini step (5+6)       : G=0.3449 | N_eff= 6.22 | S3=0.0263 | W_>3=0.5089 | med_c/a=0.465 | p(<=0.183)= 1.52%
+    Iso-N_eff step (7+4)      : G=0.4736 | N_eff= 4.17 | S3=0.0586 | W_>3=0.2659 | med_c/a=0.345 | p(<=0.183)=13.83%
+
+  Theorem 2B (Exact ZoA orbital-pole latitude density & polar bias):
+    b_mask=12.0 deg: polar excess th=1.0942 (MC 1.0924) | P(|b_L|<15) th=0.2827 (MC 0.2830, iso=0.2588)
+    b_mask=19.5 deg: polar excess th=1.1758 (MC 1.1860) | P(|b_L|<15) th=0.3031 (MC 0.3032, iso=0.2588)
+    b_mask=30.0 deg: polar excess th=1.3333 (MC 1.3381) | P(|b_L|<15) th=0.3428 (MC 0.3432, iso=0.2588)
+
+==============================================================================
+SECTION 2: POSITION-CONDITIONED KINEMATIC DECOUPLING (MW DWARFS & GCs)
+==============================================================================
+  Theorem 2A verified (beta=+0.75, theta_pred=15 deg): analytic=0.18935, MC=0.18912; at theta_pred=0: p_co=0.2048 (2.048x uncond)
+  MW 11 classical (2609.02245) observed c/a(centroid)=0.1787, rms_z=19.1 kpc
+
+  Exact Position-Conditioned Poisson-Binomial Test (alpha=36.87 deg) on MW Dwarfs:
+    11 Classical MW satellites     (N=11):
+      Co-orb: k= 6 (err: 6.35) | E_u= 1.1 p_u=2.96e-04 | E_c= 1.9 p_c=4.89e-03 (x16.5)
+      Either: k= 7 (err: 7.36) | E_u= 2.2 p_u=1.97e-03 | E_c= 3.8 p_c=4.15e-02 (x21.1)
+    All 73 MW dwarfs (2609.02245)  (N=73):
+      Co-orb: k=27 (err:27.49) | E_u= 7.3 p_u=7.15e-10 | E_c=10.9 p_c=1.43e-06 (x1998.6)
+      Either: k=33 (err:33.63) | E_u=14.6 p_u=1.01e-06 | E_c=21.8 p_c=2.25e-03 (x2220.1)
+    62 Non-classical MW dwarfs     (N=62):
+      Co-orb: k=21 (err:21.14) | E_u= 6.2 p_u=3.08e-07 | E_c= 9.0 p_c=6.28e-05 (x204.3)
+      Either: k=26 (err:26.28) | E_u=12.4 p_u=6.76e-05 | E_c=18.0 p_c=1.41e-02 (x208.4)
+    65 Non-LMC-core MW dwarfs      (N=65):
+      Co-orb: k=20 (err:20.50) | E_u= 6.5 p_u=3.23e-06 | E_c= 9.4 p_c=3.82e-04 (x118.4)
+      Either: k=26 (err:26.65) | E_u=13.0 p_u=1.72e-04 | E_c=18.7 p_c=2.50e-02 (x145.4)
+    56 Non-cl non-LMC-core dwarfs  (N=56):
+      Co-orb: k=16 (err:16.14) | E_u= 5.6 p_u=8.26e-05 | E_c= 7.8 p_c=2.51e-03 (x30.3)
+      Either: k=21 (err:21.28) | E_u=11.2 p_u=1.85e-03 | E_c=15.7 p_c=6.30e-02 (x34.0)
+    50 Non-cl non-LMC-ext dwarfs   (N=50):
+      Co-orb: k=13 (err:12.90) | E_u= 5.0 p_u=1.00e-03 | E_c= 6.8 p_c=1.16e-02 (x11.6)
+      Either: k=18 (err:18.02) | E_u=10.0 p_u=6.26e-03 | E_c=13.6 p_c=9.27e-02 (x14.8)
+
+  Exact Position-Conditioned Poisson-Binomial Test on Riley & Strigari (2020) 150 GCs:
+    All 150 GCs       (N=150): co=11 (E_u=15.0 p_u=0.8940 | E_c=12.1 p_c=0.6812) | both=19 (E_u=30.0 p_u=0.9931 | E_c=24.1 p_c=0.9252)
+    Young Halo (YH)   (N= 30): co= 5 (E_u= 3.0 p_u=0.1755 | E_c= 4.0 p_c=0.3636) | both= 9 (E_u= 6.0 p_u=0.1287 | E_c= 7.9 p_c=0.3937)
+    Old Halo (OH)     (N= 70): co= 6 (E_u= 7.0 p_u=0.7128 | E_c= 5.0 p_c=0.3930) | both=10 (E_u=14.0 p_u=0.9155 | E_c=10.1 p_c=0.5825)
+    Bulge/Disk (BD)   (N= 35): co= 0 (E_u= 3.5 p_u=1.0000 | E_c= 2.1 p_c=1.0000) | both= 0 (E_u= 7.0 p_u=1.0000 | E_c= 4.3 p_c=1.0000)
+    Sagittarius (SG)  (N=  6): co= 0 (E_u= 0.6 p_u=1.0000 | E_c= 0.4 p_c=1.0000) | both= 0 (E_u= 1.2 p_u=1.0000 | E_c= 0.8 p_c=1.0000)
+
+  Position-Conditioned Look-Elsewhere Delta_std(k) (11 Classical MW, 50,000 MC trials):
+    Validation: Sawala+23 Delta_std(k=7) = 18.90 deg (published 18.9 deg)
+    Sawala+23 (EDR3):
+      k= 5 (obs=13.38 deg): p_unc=0.00110 | p_pos=0.00420
+      k= 6 (obs=15.90 deg): p_unc=0.00038 | p_pos=0.00130
+      k= 7 (obs=18.90 deg): p_unc=0.00014 | p_pos=0.00052
+      k= 8 (obs=23.91 deg): p_unc=0.00012 | p_pos=0.00054
+      k= 9 (obs=27.03 deg): p_unc=0.00004 | p_pos=0.00020
+      k=10 (obs=35.07 deg): p_unc=0.00014 | p_pos=0.00034
+      k=11 (obs=53.80 deg): p_unc=0.00326 | p_pos=0.00444
+      LEE k=[3..11]: p_LEE_unc=0.00028 (count=14/50000) | p_LEE_pos=0.00130 (count=65/50000)
+    Martínez-García 2026 (DR3):
+      k= 5 (obs=14.47 deg): p_unc=0.00216 | p_pos=0.00702
+      k= 6 (obs=16.78 deg): p_unc=0.00050 | p_pos=0.00202
+      k= 7 (obs=20.64 deg): p_unc=0.00032 | p_pos=0.00134
+      k= 8 (obs=23.52 deg): p_unc=0.00010 | p_pos=0.00044
+      k= 9 (obs=26.95 deg): p_unc=0.00004 | p_pos=0.00020
+      k=10 (obs=35.34 deg): p_unc=0.00014 | p_pos=0.00038
+      k=11 (obs=53.90 deg): p_unc=0.00330 | p_pos=0.00456
+      LEE k=[3..11]: p_LEE_unc=0.00028 (count=14/50000) | p_LEE_pos=0.00130 (count=65/50000)
+    9 Non-Magellanic Classical MW (no LMC/SMC, 20,000 trials):
+      k= 4 (obs=17.91 deg): p_unc=0.04880 | p_pos=0.06340
+      k= 5 (obs=22.71 deg): p_unc=0.02000 | p_pos=0.03175
+      k= 6 (obs=26.09 deg): p_unc=0.00580 | p_pos=0.01150
+      k= 7 (obs=29.09 deg): p_unc=0.00125 | p_pos=0.00320
+      k= 8 (obs=37.92 deg): p_unc=0.00160 | p_pos=0.00330
+      k= 9 (obs=57.09 deg): p_unc=0.02250 | p_pos=0.02425
+      LEE k=[3..9]: p_LEE_unc=0.00570 | p_LEE_pos=0.01260 (inflation 2.21x)
+
+==============================================================================
+SECTION 3: M31 GPoA (SAVINO+22 RR LYRAE + GAIA DR4) & 3D IDENTIFIABILITY
+==============================================================================
+  Validation vs Pawlowski & Sohn (2021): NGC 147 theta_0 = 2.35 deg (published 2.4 deg)
+  Validation vs Pawlowski & Sohn (2021): NGC 185 theta_0 = 17.88 deg (published 17.9 deg)
+
+  GPoA Plane Geometry (Conn+12 vs Savino+22):
+    Ibata+13 15-GPoA (Conn+12)      : (l,b)=(206.8, +7.6), rms=12.8 kpc, c/a=0.076, incl_LOS=1.3 deg, d_PS21=1.0 deg
+    Ibata+13 14-GPoA (Savino+22)    : (l,b)=(205.7, +7.9), rms=13.9 kpc, c/a=0.131, incl_LOS=2.2 deg, d_PS21=0.3 deg
+    Savino+22 15 Q>0.5 (Savino+22)  : (l,b)=(205.7, +7.2), rms= 7.0 kpc, c/a=0.058, incl_LOS=2.4 deg, d_PS21=0.4 deg
+
+  3D Perspective-Corrected LOS Co-Rotation Counts:
+    Ibata+13 15-GPoA (Conn+12)      | Wu26_DR4    : 13/15 (2-sided p=0.0074) | counter: And XIII(+94), And XXVII(-232)
+    Ibata+13 15-GPoA (Conn+12)      | Sawala26_DR4: 13/15 (2-sided p=0.0074) | counter: And XIII(+73), And XXVII(-221)
+    Ibata+13 14-GPoA (Savino+22)    | Wu26_DR4    : 13/14 (2-sided p=0.0018) | counter: And XIII(+94)
+    Ibata+13 14-GPoA (Savino+22)    | Sawala26_DR4: 13/14 (2-sided p=0.0018) | counter: And XIII(+73)
+    Savino+22 15 Q>0.5 (Savino+22)  | Wu26_DR4    : 12/15 (2-sided p=0.0352) | counter: And XIII(+94), M32(+100), And XXXII(-58)
+    Savino+22 15 Q>0.5 (Savino+22)  | Sawala26_DR4: 12/15 (2-sided p=0.0352) | counter: And XIII(+73), M32(+99), And XXXII(-30)
+
+  Grid convergence check (And IX P_co|v): n=120 -> 0.23734, n=240 -> 0.23729
+
+  Fiducial Per-Satellite Exact Bayes-Factor Decomposition & PM Shifts (Savino+22+Wu26 vs Conn+12+HST):
+  Name       z_S22     dv  p_pr  Pco|v Pctr|v  BFlos  Pco3D  BFpm      mu_co(S22)  |dmu|
+  And I       +1.3  -83.2 0.205  0.413  0.000   2.02    ---   --- (+38.5, -30.7)   32.4
+  And III    -52.2  -49.5 0.169  0.209  0.055   1.24  0.314  1.51 (+34.9,  -2.0)    5.7
+  And IX     -73.8  +89.2 0.185  0.237  0.135   1.29    ---   --- (+30.6,  +8.9)   10.9
+  And XI     -18.0 -143.6 0.202  0.637  0.000   3.15    ---   --- (+38.5, -33.5)    4.3
+  And XII    -52.7 -272.5 0.204  0.901  0.000   4.42    ---   --- (+40.1, -35.7)    9.3
+  And XIII   +52.6  +93.8 0.205  0.003  0.410   0.02    ---   --- (+50.7,-103.4)    ---
+  And XIV    +12.7 -209.6 0.205  0.865  0.000   4.23    ---   --- (+40.0, -41.9)    5.6
+  And XVI   -248.0  -93.7 0.205  0.297  0.105   1.45    ---   --- (+55.7, -18.0)    7.0
+  And XVII   -16.4  +55.3 0.202  0.261  0.010   1.30    ---   --- (+29.9,  -0.8)   16.0
+  And XXV    -20.3 +204.7 0.199  0.786  0.000   3.96    ---   --- (+35.1, -13.3)    7.9
+  And XXVI   +17.4  +54.2 0.192  0.251  0.000   1.31    ---   --- (+36.4, -22.9)   27.3
+  And XXX   -208.0 +172.8 0.205  0.425  0.047   2.07    ---   --- (+41.0,  +9.3)   10.3
+  NGC 147    -35.2 +119.8 0.205  0.529  0.000   2.59  0.990  1.87 (+33.4,  -5.6)   11.7
+  NGC 185   -121.6 +106.8 0.205  0.352  0.058   1.72  0.895  2.55 (+34.9, +10.7)    8.5
+  Combined marginal BF_PM|los (3 HST PMs, fixed Savino+22 D) = 7.17 (ln BF = 1.97)
+
+  Hierarchical Bayesian Posterior (Ibata+13 14-GPoA, Savino+22 + Wu+26):
+    LOS only:     ln BF=5.23 (BF=1.9e+02), pi=0.792 [0.605,0.916] (95% [0.385,0.978])
+    LOS + 3 PMs:  ln BF=6.97 (BF=1.1e+03), pi=0.816 [0.649,0.927] (95% [0.449,0.981])
+    11 Unmeasured GPoA dwarfs: E_null(pi=0) = 5.08/11 | E_post = 9.40/11, med=10/11, 68%=(8, 10), 95%=(7, 11)
+
+  Sensitivity Grid (12 model variants):
+    Fiducial (Wu26, 1.5e12, b=0, s=115)   | BFpm= 7.19 | lnBF= 6.97 | pi=0.816[0.65,0.93] | Enull=5.08 | Epost=9.39/11 (7, 11)
+    Low mass M200=1.0e12, s=100           | BFpm= 5.87 | lnBF= 7.88 | pi=0.820[0.66,0.92] | Enull=5.63 | Epost=9.46/11 (7, 11)
+    High mass M200=2.0e12, s=130          | BFpm= 8.67 | lnBF= 6.28 | pi=0.813[0.64,0.93] | Enull=4.67 | Epost=9.34/11 (7, 11)
+    Radial anisotropy beta=+0.3           | BFpm= 8.45 | lnBF= 7.13 | pi=0.826[0.66,0.94] | Enull=5.11 | Epost=9.50/11 (7, 11)
+    Radial anisotropy beta=+0.5           | BFpm= 9.77 | lnBF= 7.36 | pi=0.838[0.67,0.94] | Enull=5.17 | Epost=9.63/11 (7, 11)
+    Tangential anisotropy beta=-0.5       | BFpm= 5.86 | lnBF= 6.90 | pi=0.808[0.64,0.92] | Enull=5.10 | Epost=9.32/11 (7, 11)
+    Tighter cap theta_max=25 deg          | BFpm= 0.48 | lnBF= 5.73 | pi=0.733[0.55,0.87] | Enull=3.49 | Epost=8.81/11 (6, 11)
+    Wider cap theta_max=45 deg            | BFpm= 9.99 | lnBF= 7.16 | pi=0.822[0.66,0.93] | Enull=6.01 | Epost=9.54/11 (7, 11)
+    M31 PM = HST+Sats                     | BFpm= 7.93 | lnBF= 6.89 | pi=0.814[0.65,0.93] | Enull=5.02 | Epost=9.36/11 (7, 11)
+    M31 PM = Sawala+26 DR4                | BFpm=15.84 | lnBF= 9.00 | pi=0.853[0.70,0.95] | Enull=5.50 | Epost=9.78/11 (8, 11)
+    Conn+12 distances (14 no-XXVII)       | BFpm= 9.26 | lnBF= 6.41 | pi=0.797[0.63,0.91] | Enull=4.82 | Epost=9.15/11 (7, 10)
+    Savino+22 15 Q>0.5 (incl M32/CasIII)  | BFpm= 4.75 | lnBF= 3.76 | pi=0.622[0.43,0.78] | Enull=5.06 | Epost=8.70/13 (6, 11)
+
+  Distance+M31-PM-Marginalized Target Ranking (11 Unmeasured GPoA Dwarfs):
+    Distance+M31-PM-marginalized combined BF_PM|los (3 HST PMs) = 8.54 (ln BF = 2.14)
+    Rk Name       Pco|v  BFlos MI_15(b) MI_05(b)  KLco15  KLis15  KLco05  KLis05
+     1 And XIII   0.010   0.05    0.556    0.732    1.69    5.17    2.67   35.83
+     2 And XVI    0.292   1.43    0.303    0.414    0.73    3.07    1.07   22.74
+     3 And IX     0.221   1.32    0.302    0.418    0.80    2.67    1.18   18.19
+     4 And XXX    0.432   2.11    0.180    0.277    0.44    1.25    0.68    7.88
+     5 And XXVI   0.245   1.27    0.156    0.356    0.38    0.79    0.88    5.58
+     6 And XVII   0.260   1.28    0.118    0.248    0.30    0.68    0.65    5.76
+     7 And I      0.379   1.85    0.108    0.237    0.26    0.55    0.56    4.88
+     8 And XI     0.612   3.02    0.064    0.133    0.15    0.36    0.30    2.00
+     9 And XXV    0.750   3.76    0.042    0.084    0.10    0.21    0.21    1.03
+    10 And XIV    0.858   4.19    0.012    0.043    0.03    0.05    0.10    0.34
+    11 And XII    0.887   4.35    0.010    0.026    0.02    0.03    0.06    0.14
+    Top-4 co-rotating (And XVI, And IX, And XXX, And XXVI): sum MI_15=0.941 bits, sum KLco15=2.35, sum KLis15=7.77
+    Bot-4 co-rotating (And XI, And XXV, And XIV, And XII): sum MI_15=0.128 bits, sum KLco15=0.30, sum KLis15=0.65
+
+  Theorem 3B (M31 Inversion-Invariance of Lopsidedness): 27/35 (77.1%) near-side; max |d_orig - d_inv| = 0.0e+00, rms_15 = 7.797 kpc (identically invariant!)
+
+ALL VERIFICATION CHECKS PASSED (elapsed: 58.6s).

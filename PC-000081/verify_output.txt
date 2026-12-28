@@ -1,0 +1,98 @@
+========================================================================================
+PC-000081 VERIFICATION SUITE: ANGULAR-MOMENTUM TRANSPORT IN WHITE DWARF DISKS
+========================================================================================
+
+[PART 1] EXACT SPIRAL-SHOCK ASYMPTOTIC THEOREM (ISOTHERMAL, beta_s = 1/2)
+  m=2: b_inf=0.8521507668, w_max=1.08052988, J_M=0.0085130450, C_1=0.27428936, C_f=0.25260341, C_alpha=3.89254117e-03
+  m=3: b_inf=0.9371109725, w_max=1.03259091, J_M=0.0011510650, C_1=0.12801848, C_f=0.31270020, C_alpha=5.93629727e-04
+  m=4: b_inf=0.9651244169, w_max=1.01778562, J_M=0.0002749041, C_1=0.07712127, C_f=0.35251979, C_alpha=1.73044921e-04
+
+  Full Nonlinear BVP vs Homoclinic-Melnikov Limit (m = 2, M = 5 .. 1,000,000):
+          M |         B/M |      M1-1 | (M1-1)M^1/3 |   alpha_dir |     a_shk*M |  err(Ca) |  |I_uvw| |      res
+          5 |  0.73536336 |  0.445201 |   0.7612821 |  1.0562e-02 | 4.67602e-02 | +1101.276% |  1.1e-14 |  3.8e-16
+         10 |  0.80164482 |  0.245018 |   0.5278751 |  2.1335e-03 | 1.98869e-02 | +410.897% |  1.9e-15 |  5.2e-16
+         20 |  0.82506015 |  0.154140 |   0.4184014 |  5.8540e-04 | 1.11386e-02 | +186.152% |  3.0e-16 |  1.8e-16
+         50 |  0.83845817 |  0.094204 |   0.3470489 |  1.4282e-04 | 6.89069e-03 | +77.023% |  7.2e-17 |  1.5e-15
+        100 |  0.84368390 |  0.068738 |   0.3190520 |  5.7104e-05 | 5.54620e-03 | +42.483% |  3.8e-17 |  6.3e-16
+        300 |  0.84815351 |  0.044210 |   0.2959537 |  1.5631e-05 | 4.58304e-03 | +17.739% |  6.1e-18 |  2.2e-15
+       1000 |  0.85039755 |  0.028467 |   0.2846670 |  4.2545e-06 | 4.17213e-03 |  +7.183% |  2.1e-18 |  2.1e-15
+      10000 |  0.85179022 |  0.012871 |   0.2773025 |  4.0148e-07 | 3.94586e-03 |  +1.370% |  2.5e-19 |  9.4e-16
+     100000 |  0.85207614 |  0.005932 |   0.2753530 |  3.9613e-08 | 3.90323e-03 |  +0.274% |  4.0e-20 |  5.1e-15
+    1000000 |  0.85213513 |  0.002747 |   0.2747177 |  3.6004e-09 | 3.89475e-03 |  +0.057% |  1.7e-21 |  7.0e-15
+  Verified m=3 at M=100,000: B/M=0.93706948 (limit 0.93711097), a_shk*M=5.957051e-04 (limit 5.936297e-04, err=+0.350%)
+  Verified m=4 at M=100,000: B/M=0.96509648 (limit 0.96512442), a_shk*M=1.737758e-04 (limit 1.730449e-04, err=+0.422%)
+
+  Nonlinear Self-Similar Spiral-Shock alpha_eff Across Benchmark Dwarf Novae (m = 2):
+  SS Cyg: Quiesc M_mid=285.6 (a=1.65e-05), M_out=156.4 (a=3.31e-05) | Outb M_mid=51.7 (a=1.36e-04), M_out=36.6 (a=2.24e-04)
+  U Gem : Quiesc M_mid=365.7 (a=1.25e-05), M_out=200.3 (a=2.48e-05) | Outb M_mid=66.2 (a=9.73e-05), M_out=46.8 (a=1.57e-04)
+  VW Hyi: Quiesc M_mid=419.3 (a=1.08e-05), M_out=229.7 (a=2.12e-05) | Outb M_mid=71.2 (a=8.83e-05), M_out=50.4 (a=1.41e-04)
+  WZ Sge: Quiesc M_mid=553.1 (a=7.99e-06), M_out=302.9 (a=1.55e-05) | Outb M_mid=80.2 (a=7.57e-05), M_out=56.7 (a=1.20e-04)
+
+[PART 2] NON-IDEAL MHD REGIMES, WARDLE-SALMERON DISPERSION & BOUNDARY-LAYER X-RAYS
+  Dispersion checks: Ideal s_max/Om=0.75000 (0.75000); chi_H=-2.01 -> 2.14e-12, chi_H=-1.99 -> 0.06134; aligned HSI (LO=0.1, LH=+0.1) -> 0.34712
+
+  SS Cyg Midplane Non-Ideal MHD Profile (beta0 = 1e4, Sigma = 100*(r/1e10)^1.1 g/cm^2):
+    r=3e+09 T=2000K: xe=1.58e-08 (K+ ), Rm=2.93e+00, LO=5.86e-04, LH=3.78e-02, LA=4.90e+02, etaH/etaO=1.55e-02 | s_fit/Om: O=-0.0006, H(+)=-0.0006, H(-)=-0.0006
+    r=3e+09 T=3000K: xe=1.18e-06 (Na+), Rm=2.78e+02, LO=5.56e-02, LH=3.29e+00, LA=2.69e+04, etaH/etaO=1.69e-02 | s_fit/Om: O=+0.0415, H(+)=+0.0478, H(-)=+0.0352
+    r=1e+10 T=2000K: xe=1.98e-08 (K+ ), Rm=2.23e+01, LO=4.47e-03, LH=2.27e-01, LA=2.31e+03, etaH/etaO=1.97e-02 | s_fit/Om: O=-0.0025, H(+)=-0.0025, H(-)=-0.0026
+    r=1e+10 T=3000K: xe=1.40e-06 (Na+), Rm=1.94e+03, LO=3.88e-01, LH=1.86e+01, LA=1.20e+05, etaH/etaO=2.08e-02 | s_fit/Om: O=+0.2450, H(+)=+0.2501, H(-)=+0.2397
+    r=1e+10 T=3500K: xe=4.68e-06 (Na+), Rm=6.88e+03, LO=1.38e+00, LH=6.89e+01, LA=3.39e+05, etaH/etaO=2.00e-02 | s_fit/Om: O=+0.4853, H(+)=+0.4868, H(-)=+0.4837
+    r=3e+10 T=2000K: xe=2.43e-08 (K+ ), Rm=1.42e+02, LO=2.84e-02, LH=1.16e+00, LA=9.47e+03, etaH/etaO=2.45e-02 | s_fit/Om: O=+0.0075, H(+)=+0.0225, H(-)=-0.0005
+    r=3e+10 T=3000K: xe=1.62e-06 (Na+), Rm=1.13e+04, LO=2.25e+00, LH=8.98e+01, LA=4.67e+05, etaH/etaO=2.51e-02 | s_fit/Om: O=+0.5622, H(+)=+0.5632, H(-)=+0.5612
+
+  WZ Sge Wind-Base Coupling (r=5e9 cm, Tc=2000K, Tsurf=1300K, Bz=28G, z_w=4.20H):
+    Pure thermal (L_X=0):     LO_w=5.03e-01, LH_w=5.22e-03, LA_w=1.36e-02 (DECOUPLED)
+    With X-rays (L_X=3e29):   LO_w=3.27e+03, LH_w=4.33e+01, LA_w=1.09e+02 (COUPLED)
+    Critical X-ray luminosity: L_X,crit(LA_w=1) = 2.52e+25 erg/s, L_X,crit(LH_w=1) = 1.60e+26 erg/s
+
+  Layered X-Ray MRI Upper Bound (Sigma_active <= 9.35 g/cm^2, alpha_active = 0.05):
+    SS Cyg: at 2 R_wd -> 1.40e+12 g/s (4.68e-04*Mdot_q) | at 0.3 R_out -> 3.54e+13 g/s (1.18e-02*Mdot_q)
+    U Gem : at 2 R_wd -> 4.79e+11 g/s (4.79e-04*Mdot_q) | at 0.3 R_out -> 2.50e+13 g/s (2.50e-02*Mdot_q)
+    VW Hyi: at 2 R_wd -> 1.56e+12 g/s (1.56e-03*Mdot_q) | at 0.3 R_out -> 1.05e+13 g/s (1.05e-02*Mdot_q)
+    WZ Sge: at 2 R_wd -> 9.18e+11 g/s (9.18e-02*Mdot_q) | at 0.3 R_out -> 7.14e+12 g/s (7.14e-01*Mdot_q)
+
+[PART 3] HYBRID WIND CONSERVATION BOUNDS, CAUCHY-SCHWARZ JOULE BOUND & FLUX WINDOW
+
+  SS Cyg (R_wd=6.92e8 cm, r_in=2R_wd=1.38e9 cm, R_out=3.96e10 cm):
+    Thermal dichotomy: r_viol=8.43e9 cm (12.2 R_wd), f_w,min(2R_wd)=0.98494 [5000-6500K: 0.99168..0.97625], eps_J,max=0.0132
+    Inner Bz bounds:   Bz_min^press= 59.6 G | Bz_min^Joule(noX)= 52.7 G (2x_sv: 86.2G) -> w/X= 1.6 G | Bz_Scepi=147.8 G
+    Outer Bz bounds:   Bz_max^BP(|Bphi/Bz|=1)= 40.7 G | Bz_max^Scepi=12.85 G -> p_min(press/Sc)=0.46, p_min(Sc/Sc)=0.73
+    Dipole window:     mu in [1.58e+29, 1.13e+31] G cm^3 (Scepi req: 3.91e+29), B_surf in [0.95, 68.3] kG
+
+  U Gem (R_wd=3.85e8 cm, r_in=2R_wd=0.77e9 cm, R_out=3.58e10 cm):
+    Thermal dichotomy: r_viol=6.67e9 cm (17.3 R_wd), f_w,min(2R_wd)=0.99474 [5000-6500K: 0.99709..0.99170], eps_J,max=0.0046
+    Inner Bz bounds:   Bz_min^press= 61.1 G | Bz_min^Joule(noX)=295.8 G (2x_sv:492.9G) -> w/X= 5.3 G | Bz_Scepi=195.8 G
+    Outer Bz bounds:   Bz_max^BP(|Bphi/Bz|=1)= 27.9 G | Bz_max^Scepi= 8.71 G -> p_min(press/Sc)=0.51, p_min(Sc/Sc)=0.81
+    Dipole window:     mu in [2.79e+28, 3.16e+30] G cm^3 (Scepi req: 8.94e+28), B_surf in [0.98, 110.8] kG
+
+  VW Hyi (R_wd=7.71e8 cm, r_in=2R_wd=1.54e9 cm, R_out=1.83e10 cm):
+    Thermal dichotomy: r_viol=5.60e9 cm (7.3 R_wd), f_w,min(2R_wd)=0.92846 [5000-6500K: 0.96049..0.88715], eps_J,max=0.0629
+    Inner Bz bounds:   Bz_min^press= 16.4 G | Bz_min^Joule(noX)= 17.5 G (2x_sv: 30.1G) -> w/X= 0.4 G | Bz_Scepi= 72.0 G
+    Outer Bz bounds:   Bz_max^BP(|Bphi/Bz|=1)= 23.1 G | Bz_max^Scepi= 6.34 G -> p_min(press/Sc)=0.38, p_min(Sc/Sc)=0.98
+    Dipole window:     mu in [6.02e+28, 5.92e+30] G cm^3 (Scepi req: 2.65e+29), B_surf in [0.26, 25.8] kG
+
+  WZ Sge (R_wd=6.61e8 cm, r_in=2R_wd=1.32e9 cm, R_out=1.73e10 cm):
+    Thermal dichotomy: r_viol=1.28e9 cm (1.9 R_wd), f_w,min(2R_wd)=0.00000 [5000-6500K: 0.00000..0.00000], eps_J,max=1.0000
+    Inner Bz bounds:   Bz_min^press=  0.2 G | Bz_min^Joule(noX)=  1.4 G (2x_sv:  2.0G) -> w/X= 0.0 G | Bz_Scepi=  4.0 G
+    Outer Bz bounds:   Bz_max^BP(|Bphi/Bz|=1)= 11.6 G | Bz_max^Scepi= 1.19 G -> p_min(press/Sc)=0.00, p_min(Sc/Sc)=0.47
+    Dipole window:     mu in [5.61e+26, 3.34e+30] G cm^3 (Scepi req: 9.23e+27), B_surf in [0.00, 23.1] kG
+
+  Outburst Consistency (SS Cyg, r_mid=1.19e+10 cm, Tc=25,000K, Sigma=100 g/cm^2):
+    Spitzer ideal-MHD check: x_e=1.0660, Rm_outb=6.61e+09 >> 1e4
+    Pure dipole (mu=1e30 G cm^3) at r_mid: Bz=0.59 G -> beta_outb=4.17e+07 (too weak for net-flux alpha~0.1-0.2 without convection or flux advection)
+
+[PART 4] CLOSED-FORM MHD WIND COLUMN DENSITY N_H (SS CYG: QUIESCENCE vs OUTBURST)
+  SS Cyg (R_wd=6.92e+08 cm, r_w=3.0e+10 cm, r_w/R_wd=43.4):
+  lambda |     xi | Mdot_w/Mdot_in | v_w(R_wd) km/s | N_H(quiesc) cm^-2 |  N_H(outb) cm^-2
+     2.0 | 0.5000 |         5.5863 |           3943 |         7.268e+20 |        2.423e+23
+     3.0 | 0.2500 |         1.5664 |           6829 |         1.359e+20 |        4.529e+22
+     5.0 | 0.1250 |         0.6020 |          10431 |         3.676e+19 |        1.225e+22
+    10.0 | 0.0556 |         0.2330 |          16256 |         9.501e+18 |        3.167e+21
+    20.0 | 0.0263 |         0.1043 |          23982 |         2.931e+18 |        9.770e+20
+    50.0 | 0.0102 |         0.0392 |          38830 |         6.869e+17 |        2.290e+20
+  Mass-conservation bound (Mdot_w <= Mdot_in): lambda >= 3.719
+  Quiescent vs outburst contrast at lambda=5: N_H jumps 333.3x (3.68e+19 -> 1.23e+22 cm^-2); even larger if lambda_q > lambda_out.
+
+========================================================================================
+ALL ASSERTIONS PASSED (23.60 s).
+========================================================================================

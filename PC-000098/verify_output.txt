@@ -1,0 +1,244 @@
+================================================================================
+SECTION 1: H-SHELL NUCLEAR BURNING RGB TIMESCALE & RGB+RC+AGB KLF
+================================================================================
+Nuclear H-burning E_H/(Lsun*yr) = 6.913e+10 yr; eta = 6.164, dlnR/dlnMc = 4.242
+At R=20 Rsun: T_RG(nuclear) = 39.68 Myr | T_RG(RQ26 Eq 1) = 39.81 Myr | KG26 Fig 2 fit = 8.69 Myr (ratio = 4.57x)
+Delta t (20->180 Rsun): nuclear = 30.35 Myr | RQ26 = 27.12 Myr | KG26 Fig 2 fit = 6.64 Myr (vs KG26 Fig 4 MESA ~ 27 Myr)
+
+Old-population KLF dwell times [Myr]:
+  K<15        : RGB=  38.4, RC=  3.3 ( 6.6%), AGB= 8.5 (16.9%) | Total=  50.2 Myr
+  15-16 (RC)  : RGB=  40.4, RC= 90.0 (68.7%), AGB= 0.6 ( 0.5%) | Total= 131.0 Myr
+  16-17       : RGB=  80.5, RC=  6.7 ( 7.7%), AGB= 0.0 ( 0.0%) | Total=  87.1 Myr
+  17-18       : RGB= 158.0, RC=  0.0 ( 0.0%), AGB= 0.0 ( 0.0%) | Total= 158.0 Myr
+  12.5-16     : RGB=  73.5, RC= 93.3 (53.4%), AGB= 7.9 ( 4.5%) | Total= 174.7 Myr
+N(K<15)/N(12.5-16): with RC+AGB = 0.287 vs pure-RGB (RQ26) = 0.522 (overprediction factor = 1.82x)
+
+================================================================================
+SECTION 2: THEOREM 1 - EXACT MASS CONSERVATION & GRAVITY-2024 COLLISION BOUND
+================================================================================
+Exact envelope integral identities (int 2*pi*b*Sigma db == M_env; int 2*pi*Sigma db == (pi/2)*M_env*<1/r>):
+  Power-law s=1.5 (RQ26)          : I_mass/M_env=0.999912 | kappa_ex= 4.56 (num= 4.56, err=4.5e-05) | (M40/U40)/(Mtot/Utot)=1.30
+  Tapered convective s=1.5, p=1.5 : I_mass/M_env=1.000056 | kappa_ex= 8.92 (num= 8.92, err=9.4e-05) | (M40/U40)/(Mtot/Utot)=1.63
+  Steep envelope s=1.8, p=1.5     : I_mass/M_env=1.000066 | kappa_ex=14.48 (num=14.48, err=1.3e-04) | (M40/U40)/(Mtot/Utot)=2.17
+  Uniform sphere s=0, p=0         : I_mass/M_env=0.999809 | kappa_ex= 2.36 (num= 2.36, err=6.3e-05) | (M40/U40)/(Mtot/Utot)=0.90
+
+GRAVITY (2024) S2-orbit mass bounds [0.6-9.4 mpc]:
+  MS cusp (M<1pc=1e6, gam=1.42): M_ms(<0.1pc)=26303 Msun, M_ms(S2)=619.3 Msun
+  Max 10 Msun BHs (<0.1pc, gam=1.75): 1-sigma (1200 Msun) = 1153 BHs | 3-sigma (4200 Msun) = 7108 BHs
+  Fiducial 3000 BHs -> M_tot(S2) = 2131 Msun (< 2-sigma)
+  Dale+2009 4x BH cusp (20,000 BHs, gam=1.8): M_BH(S2) = 11285 Msun (> 2.6x above 3-sigma limit!)
+
+Cumulative energy bound E_cum/E_bin (MS+BH, 100% eff, zero cooling, DF=8): asymptotic v_rel^2 [and infall v_imp^2 = v_rel^2 + 2G(m+M)/R]:
+  [Fiducial 3000 BH (m_ms=0.5)]
+    r=0.01 pc (0.25"): R=20Rs: 5.553 [infall 5.507] | R=50Rs: 2.783 [infall 2.743] | R=100Rs: 1.632 [infall 1.614]
+    r=0.02 pc (0.50"): R=20Rs: 1.534 [infall 1.542] | R=50Rs: 0.759 [infall 0.743] | R=100Rs: 0.434 [infall 0.423]
+    r=0.04 pc (1.00"): R=20Rs: 0.528 [infall 0.564] | R=50Rs: 0.277 [infall 0.274] | R=100Rs: 0.158 [infall 0.153]
+    r=0.08 pc (2.00"): R=20Rs: 0.179 [infall 0.224] | R=50Rs: 0.112 [infall 0.116] | R=100Rs: 0.066 [infall 0.066]
+    r=0.15 pc (3.75"): R=20Rs: 0.055 [infall 0.092] | R=50Rs: 0.047 [infall 0.054] | R=100Rs: 0.031 [infall 0.032]
+    r=0.25 pc (6.25"): R=20Rs: 0.019 [infall 0.042] | R=50Rs: 0.021 [infall 0.028] | R=100Rs: 0.016 [infall 0.017]
+  [GRAVITY 3-sig 7108 BH (m_ms=0.5)]
+    r=0.01 pc (0.25"): R=20Rs: 8.977 [infall 8.845] | R=50Rs: 4.412 [infall 4.314] | R=100Rs: 2.547 [infall 2.503]
+    r=0.02 pc (0.50"): R=20Rs: 3.059 [infall 3.073] | R=50Rs: 1.503 [infall 1.465] | R=100Rs: 0.850 [infall 0.824]
+    r=0.04 pc (1.00"): R=20Rs: 1.162 [infall 1.249] | R=50Rs: 0.612 [infall 0.607] | R=100Rs: 0.348 [infall 0.338]
+    r=0.08 pc (2.00"): R=20Rs: 0.403 [infall 0.511] | R=50Rs: 0.255 [infall 0.266] | R=100Rs: 0.152 [infall 0.151]
+    r=0.15 pc (3.75"): R=20Rs: 0.120 [infall 0.211] | R=50Rs: 0.107 [infall 0.124] | R=100Rs: 0.071 [infall 0.073]
+    r=0.25 pc (6.25"): R=20Rs: 0.038 [infall 0.095] | R=50Rs: 0.046 [infall 0.064] | R=100Rs: 0.036 [infall 0.040]
+
+================================================================================
+SECTION 3: FULL PHASE-SPACE VELOCITY & ECCENTRIC-ORBIT COLLISIONS
+================================================================================
+KG26 Appendix A exact gamma=3/2 benchmark (j in [0.2, 1.0]): max rel err <g_A> = 2.05e-06, <g_B> = 1.27e-03
+
+Velocity-averaging boost over RQ26 circular-v approx (MS impactors, gamma=1.5, R=20 Rsun):
+  r=   5 mpc (0.12", v_c=1923.3 km/s): Exact/RQ =   1.82x | (Exact+f=0.4)/RQ =   1.96x
+  r=  10 mpc (0.25", v_c=1359.9 km/s): Exact/RQ =   4.73x | (Exact+f=0.4)/RQ =   5.99x
+  r=  20 mpc (0.50", v_c= 961.6 km/s): Exact/RQ =  11.99x | (Exact+f=0.4)/RQ =  24.73x
+  r=  40 mpc (1.00", v_c= 680.0 km/s): Exact/RQ =   4.83x | (Exact+f=0.4)/RQ =  19.94x
+  r=  80 mpc (2.00", v_c= 480.8 km/s): Exact/RQ =   1.16x | (Exact+f=0.4)/RQ =   4.12x
+Eccentric-orbit boost <p_exact(a,j)> / p_RQ(a) for MS impactors (gamma=1.5, R=20 Rsun, f=1.0):
+  a=0.02 pc (0.50"): j=1.0:  12.0x | j=0.5:  53.1x | j=0.3: 101.7x
+  a=0.04 pc (1.00"): j=1.0:   4.8x | j=0.5:  53.7x | j=0.3: 112.8x
+
+Gallego-Cano+2018 Table 5 ID 1 exact NSC surface density at 1 pc (25"): Sigma(12.5-16) = 1.82 arcsec^-2
+
+--- Model 0: Undepleted Nuker cusp (gamma=1.42) ---
+  3D S_RC: r=1"(0.04pc)=1.000, 2"(0.08pc)=1.000, 4"(0.16pc)=1.000, 5"(0.20pc)=1.000, 7.5"(0.30pc)=1.000
+  K<15      : alpha(0.3-4.3")=-0.466 | Sig(0.3")= 4.84, Sig(0.5")= 3.86, Sig(1")= 2.95, Sig(3")= 1.67, Sig(10")=0.90
+  14-15     : alpha(0.3-4.3")=-0.466 | Sig(0.3")= 2.70, Sig(0.5")= 2.15, Sig(1")= 1.65, Sig(3")= 0.93, Sig(10")=0.50
+  15-16(RC) : alpha(0.3-4.3")=-0.466 | Sig(0.3")=12.64, Sig(0.5")=10.06, Sig(1")= 7.70, Sig(3")= 4.36, Sig(10")=2.35
+  16-17     : alpha(0.3-4.3")=-0.466 | Sig(0.3")= 8.41, Sig(0.5")= 6.69, Sig(1")= 5.12, Sig(3")= 2.90, Sig(10")=1.56
+  17-18     : alpha(0.3-4.3")=-0.466 | Sig(0.3")=15.24, Sig(0.5")=12.13, Sig(1")= 9.29, Sig(3")= 5.26, Sig(10")=2.83
+  16-18     : alpha(0.3-4.3")=-0.466 | Sig(0.3")=23.65, Sig(0.5")=18.83, Sig(1")=14.41, Sig(3")= 8.16, Sig(10")=4.39
+  12.5-16   : alpha(0.3-4.3")=-0.466 | Sig(0.3")=16.86, Sig(0.5")=13.42, Sig(1")=10.28, Sig(3")= 5.82, Sig(10")=3.13
+  3D anisotropy beta_3D(RC/tip): 0.25":+0.00 | 0.50":+0.00 | 1.00":+0.00 | 2.00":+0.00 | 4.00":+0.00
+  Sky-projected proper-motion anisotropy sigma_T / sigma_R:
+    K<15      : 0.25":1.000 | 0.50":1.000 | 1.00":1.000 | 1.50":1.000 | 2.00":1.000 | 3.00":1.000 | 5.00":1.000
+    15-16(RC) : 0.25":1.000 | 0.50":1.000 | 1.00":1.000 | 1.50":1.000 | 2.00":1.000 | 3.00":1.000 | 5.00":1.000
+    16-17     : 0.25":1.000 | 0.50":1.000 | 1.00":1.000 | 1.50":1.000 | 2.00":1.000 | 3.00":1.000 | 5.00":1.000
+    17-18     : 0.25":1.000 | 0.50":1.000 | 1.00":1.000 | 1.50":1.000 | 2.00":1.000 | 3.00":1.000 | 5.00":1.000
+
+--- Model 1: Rom & Quataert (2026) local circular-v (with RC+AGB KLF) ---
+  3D S_RC: r=1"(0.04pc)=0.898, 2"(0.08pc)=0.967, 4"(0.16pc)=0.986, 5"(0.20pc)=0.989, 7.5"(0.30pc)=0.993
+  K<15      : alpha(0.3-4.3")=-0.440 | Sig(0.3")= 4.72, Sig(0.5")= 4.40, Sig(1")= 3.51, Sig(3")= 1.89, Sig(10")=0.95
+  14-15     : alpha(0.3-4.3")=-0.441 | Sig(0.3")= 2.65, Sig(0.5")= 2.46, Sig(1")= 1.96, Sig(3")= 1.05, Sig(10")=0.53
+  15-16(RC) : alpha(0.3-4.3")=-0.435 | Sig(0.3")=12.15, Sig(0.5")=11.38, Sig(1")= 9.11, Sig(3")= 4.92, Sig(10")=2.47
+  16-17     : alpha(0.3-4.3")=-0.472 | Sig(0.3")= 9.13, Sig(0.5")= 7.93, Sig(1")= 6.16, Sig(3")= 3.29, Sig(10")=1.65
+  17-18     : alpha(0.3-4.3")=-0.497 | Sig(0.3")=18.05, Sig(0.5")=14.84, Sig(1")=11.27, Sig(3")= 5.97, Sig(10")=2.99
+  16-18     : alpha(0.3-4.3")=-0.488 | Sig(0.3")=27.18, Sig(0.5")=22.77, Sig(1")=17.43, Sig(3")= 9.26, Sig(10")=4.63
+  12.5-16   : alpha(0.3-4.3")=-0.436 | Sig(0.3")=16.28, Sig(0.5")=15.23, Sig(1")=12.17, Sig(3")= 6.57, Sig(10")=3.30
+
+--- Model 2 (Fiducial): Exact phase-space physical (3000 BHs, m=0.5, f=0.4, DF=6) ---
+  3D S_RC: r=1"(0.04pc)=0.587, 2"(0.08pc)=0.811, 4"(0.16pc)=0.930, 5"(0.20pc)=0.950, 7.5"(0.30pc)=0.973
+  K<15      : alpha(0.3-4.3")=-0.288 | Sig(0.3")= 2.90, Sig(0.5")= 2.76, Sig(1")= 2.48, Sig(3")= 1.62, Sig(10")=0.90
+  14-15     : alpha(0.3-4.3")=-0.293 | Sig(0.3")= 1.64, Sig(0.5")= 1.56, Sig(1")= 1.39, Sig(3")= 0.91, Sig(10")=0.50
+  15-16(RC) : alpha(0.3-4.3")=-0.284 | Sig(0.3")= 7.48, Sig(0.5")= 7.13, Sig(1")= 6.40, Sig(3")= 4.21, Sig(10")=2.34
+  16-17     : alpha(0.3-4.3")=-0.343 | Sig(0.3")= 5.87, Sig(0.5")= 5.39, Sig(1")= 4.62, Sig(3")= 2.86, Sig(10")=1.56
+  17-18     : alpha(0.3-4.3")=-0.382 | Sig(0.3")=11.87, Sig(0.5")=10.57, Sig(1")= 8.74, Sig(3")= 5.22, Sig(10")=2.83
+  16-18     : alpha(0.3-4.3")=-0.369 | Sig(0.3")=17.74, Sig(0.5")=15.96, Sig(1")=13.37, Sig(3")= 8.08, Sig(10")=4.39
+  12.5-16   : alpha(0.3-4.3")=-0.286 | Sig(0.3")=10.02, Sig(0.5")= 9.55, Sig(1")= 8.57, Sig(3")= 5.63, Sig(10")=3.12
+  3D anisotropy beta_3D(RC/tip): 0.25":-0.51 | 0.50":-0.40 | 1.00":-0.24 | 2.00":-0.11 | 4.00":-0.04
+  Sky-projected proper-motion anisotropy sigma_T / sigma_R:
+    K<15      : 0.25":1.062 | 0.50":1.058 | 1.00":1.038 | 1.50":1.024 | 2.00":1.017 | 3.00":1.009 | 5.00":1.003
+    15-16(RC) : 0.25":1.067 | 0.50":1.061 | 1.00":1.041 | 1.50":1.027 | 2.00":1.019 | 3.00":1.011 | 5.00":1.004
+    16-17     : 0.25":1.046 | 0.50":1.033 | 1.00":1.018 | 1.50":1.010 | 2.00":1.007 | 3.00":1.004 | 5.00":1.001
+    17-18     : 0.25":1.038 | 0.50":1.022 | 1.00":1.009 | 1.50":1.005 | 2.00":1.003 | 3.00":1.001 | 5.00":1.001
+
+--- Model 2a (GRAVITY 1-sig): N_BH=1153 ---
+  3D S_RC: r=1"(0.04pc)=0.615, 2"(0.08pc)=0.830, 4"(0.16pc)=0.938, 5"(0.20pc)=0.956, 7.5"(0.30pc)=0.976
+  K<15      : alpha(0.3-4.3")=-0.295 | Sig(0.3")= 2.96, Sig(0.5")= 2.81, Sig(1")= 2.51, Sig(3")= 1.63, Sig(10")=0.90
+  14-15     : alpha(0.3-4.3")=-0.300 | Sig(0.3")= 1.67, Sig(0.5")= 1.58, Sig(1")= 1.41, Sig(3")= 0.91, Sig(10")=0.50
+  15-16(RC) : alpha(0.3-4.3")=-0.293 | Sig(0.3")= 7.65, Sig(0.5")= 7.27, Sig(1")= 6.50, Sig(3")= 4.23, Sig(10")=2.34
+  16-17     : alpha(0.3-4.3")=-0.349 | Sig(0.3")= 5.96, Sig(0.5")= 5.46, Sig(1")= 4.65, Sig(3")= 2.86, Sig(10")=1.56
+  17-18     : alpha(0.3-4.3")=-0.387 | Sig(0.3")=12.01, Sig(0.5")=10.66, Sig(1")= 8.78, Sig(3")= 5.22, Sig(10")=2.83
+  16-18     : alpha(0.3-4.3")=-0.373 | Sig(0.3")=17.97, Sig(0.5")=16.11, Sig(1")=13.44, Sig(3")= 8.08, Sig(10")=4.39
+  12.5-16   : alpha(0.3-4.3")=-0.294 | Sig(0.3")=10.25, Sig(0.5")= 9.73, Sig(1")= 8.69, Sig(3")= 5.65, Sig(10")=3.12
+
+--- Model 2b (GRAVITY 3-sig): N_BH=7108 ---
+  3D S_RC: r=1"(0.04pc)=0.535, 2"(0.08pc)=0.774, 4"(0.16pc)=0.913, 5"(0.20pc)=0.938, 7.5"(0.30pc)=0.966
+  K<15      : alpha(0.3-4.3")=-0.274 | Sig(0.3")= 2.79, Sig(0.5")= 2.67, Sig(1")= 2.42, Sig(3")= 1.61, Sig(10")=0.90
+  14-15     : alpha(0.3-4.3")=-0.280 | Sig(0.3")= 1.58, Sig(0.5")= 1.51, Sig(1")= 1.36, Sig(3")= 0.90, Sig(10")=0.50
+  15-16(RC) : alpha(0.3-4.3")=-0.268 | Sig(0.3")= 7.15, Sig(0.5")= 6.85, Sig(1")= 6.21, Sig(3")= 4.18, Sig(10")=2.33
+  16-17     : alpha(0.3-4.3")=-0.332 | Sig(0.3")= 5.70, Sig(0.5")= 5.27, Sig(1")= 4.55, Sig(3")= 2.85, Sig(10")=1.56
+  17-18     : alpha(0.3-4.3")=-0.373 | Sig(0.3")=11.57, Sig(0.5")=10.38, Sig(1")= 8.66, Sig(3")= 5.21, Sig(10")=2.83
+  16-18     : alpha(0.3-4.3")=-0.359 | Sig(0.3")=17.27, Sig(0.5")=15.65, Sig(1")=13.21, Sig(3")= 8.06, Sig(10")=4.39
+  12.5-16   : alpha(0.3-4.3")=-0.270 | Sig(0.3")= 9.60, Sig(0.5")= 9.19, Sig(1")= 8.33, Sig(3")= 5.58, Sig(10")=3.11
+
+--- Model 2c (Sensitivity): Fiducial + BH accretion feedback (eta=0.1) ---
+  3D S_RC: r=1"(0.04pc)=0.580, 2"(0.08pc)=0.807, 4"(0.16pc)=0.928, 5"(0.20pc)=0.949, 7.5"(0.30pc)=0.973
+  K<15      : alpha(0.3-4.3")=-0.287 | Sig(0.3")= 2.90, Sig(0.5")= 2.76, Sig(1")= 2.48, Sig(3")= 1.62, Sig(10")=0.90
+  14-15     : alpha(0.3-4.3")=-0.292 | Sig(0.3")= 1.64, Sig(0.5")= 1.56, Sig(1")= 1.39, Sig(3")= 0.91, Sig(10")=0.50
+  15-16(RC) : alpha(0.3-4.3")=-0.282 | Sig(0.3")= 7.44, Sig(0.5")= 7.09, Sig(1")= 6.38, Sig(3")= 4.21, Sig(10")=2.34
+  16-17     : alpha(0.3-4.3")=-0.343 | Sig(0.3")= 5.87, Sig(0.5")= 5.39, Sig(1")= 4.62, Sig(3")= 2.86, Sig(10")=1.56
+  17-18     : alpha(0.3-4.3")=-0.382 | Sig(0.3")=11.86, Sig(0.5")=10.57, Sig(1")= 8.74, Sig(3")= 5.22, Sig(10")=2.83
+  16-18     : alpha(0.3-4.3")=-0.369 | Sig(0.3")=17.73, Sig(0.5")=15.96, Sig(1")=13.36, Sig(3")= 8.08, Sig(10")=4.39
+  12.5-16   : alpha(0.3-4.3")=-0.284 | Sig(0.3")= 9.97, Sig(0.5")= 9.51, Sig(1")= 8.55, Sig(3")= 5.62, Sig(10")=3.12
+
+--- Model 2d (Sensitivity): Full unbinding f_strip=1.0 ---
+  3D S_RC: r=1"(0.04pc)=0.677, 2"(0.08pc)=0.865, 4"(0.16pc)=0.953, 5"(0.20pc)=0.967, 7.5"(0.30pc)=0.982
+  K<15      : alpha(0.3-4.3")=-0.316 | Sig(0.3")= 3.13, Sig(0.5")= 2.95, Sig(1")= 2.59, Sig(3")= 1.64, Sig(10")=0.90
+  14-15     : alpha(0.3-4.3")=-0.319 | Sig(0.3")= 1.76, Sig(0.5")= 1.66, Sig(1")= 1.45, Sig(3")= 0.91, Sig(10")=0.50
+  15-16(RC) : alpha(0.3-4.3")=-0.313 | Sig(0.3")= 8.10, Sig(0.5")= 7.63, Sig(1")= 6.70, Sig(3")= 4.26, Sig(10")=2.34
+  16-17     : alpha(0.3-4.3")=-0.356 | Sig(0.3")= 6.07, Sig(0.5")= 5.55, Sig(1")= 4.71, Sig(3")= 2.87, Sig(10")=1.56
+  17-18     : alpha(0.3-4.3")=-0.388 | Sig(0.3")=12.05, Sig(0.5")=10.71, Sig(1")= 8.82, Sig(3")= 5.23, Sig(10")=2.83
+  16-18     : alpha(0.3-4.3")=-0.377 | Sig(0.3")=18.13, Sig(0.5")=16.26, Sig(1")=13.54, Sig(3")= 8.10, Sig(10")=4.39
+  12.5-16   : alpha(0.3-4.3")=-0.314 | Sig(0.3")=10.84, Sig(0.5")=10.20, Sig(1")= 8.96, Sig(3")= 5.69, Sig(10")=3.12
+
+--- Model 3: Kim & Goodman (2026) geometric b=R* (gam=1.42, 1 Msun) ---
+  3D S_RC: r=1"(0.04pc)=0.376, 2"(0.08pc)=0.628, 4"(0.16pc)=0.836, 5"(0.20pc)=0.880, 7.5"(0.30pc)=0.935
+  K<15      : alpha(0.3-4.3")=-0.260 | Sig(0.3")= 2.68, Sig(0.5")= 2.55, Sig(1")= 2.32, Sig(3")= 1.59, Sig(10")=0.89
+  14-15     : alpha(0.3-4.3")=-0.273 | Sig(0.3")= 1.55, Sig(0.5")= 1.47, Sig(1")= 1.32, Sig(3")= 0.89, Sig(10")=0.50
+  15-16(RC) : alpha(0.3-4.3")=-0.238 | Sig(0.3")= 6.54, Sig(0.5")= 6.25, Sig(1")= 5.72, Sig(3")= 4.05, Sig(10")=2.32
+  16-17     : alpha(0.3-4.3")=-0.349 | Sig(0.3")= 5.97, Sig(0.5")= 5.43, Sig(1")= 4.62, Sig(3")= 2.85, Sig(10")=1.56
+  17-18     : alpha(0.3-4.3")=-0.394 | Sig(0.3")=12.27, Sig(0.5")=10.80, Sig(1")= 8.84, Sig(3")= 5.23, Sig(10")=2.84
+  16-18     : alpha(0.3-4.3")=-0.378 | Sig(0.3")=18.24, Sig(0.5")=16.24, Sig(1")=13.46, Sig(3")= 8.08, Sig(10")=4.40
+  12.5-16   : alpha(0.3-4.3")=-0.246 | Sig(0.3")= 8.91, Sig(0.5")= 8.51, Sig(1")= 7.76, Sig(3")= 5.44, Sig(10")=3.10
+  3D anisotropy beta_3D(RC/tip): 0.25":-0.34 | 0.50":-0.28 | 1.00":-0.21 | 2.00":-0.12 | 4.00":-0.05
+  Sky-projected proper-motion anisotropy sigma_T / sigma_R:
+    K<15      : 0.25":1.048 | 0.50":1.042 | 1.00":1.029 | 1.50":1.021 | 2.00":1.015 | 3.00":1.009 | 5.00":1.004
+    15-16(RC) : 0.25":1.048 | 0.50":1.043 | 1.00":1.033 | 1.50":1.026 | 2.00":1.020 | 3.00":1.013 | 5.00":1.006
+    16-17     : 0.25":1.042 | 0.50":1.028 | 1.00":1.014 | 1.50":1.008 | 2.00":1.006 | 3.00":1.003 | 5.00":1.001
+    17-18     : 0.25":1.035 | 0.50":1.019 | 1.00":1.008 | 1.50":1.004 | 2.00":1.002 | 3.00":1.001 | 5.00":1.000
+
+--- Model 4: Kim & Goodman (2026) geometric b=R* (gam=1.75, 1 Msun) ---
+  3D S_RC: r=1"(0.04pc)=0.164, 2"(0.08pc)=0.398, 4"(0.16pc)=0.686, 5"(0.20pc)=0.763, 7.5"(0.30pc)=0.868
+  K<15      : alpha(0.3-4.3")=-0.292 | Sig(0.3")= 4.40, Sig(0.5")= 4.29, Sig(1")= 3.97, Sig(3")= 2.53, Sig(10")=1.12
+  14-15     : alpha(0.3-4.3")=-0.312 | Sig(0.3")= 2.59, Sig(0.5")= 2.52, Sig(1")= 2.31, Sig(3")= 1.43, Sig(10")=0.62
+  15-16(RC) : alpha(0.3-4.3")=-0.269 | Sig(0.3")=10.51, Sig(0.5")=10.24, Sig(1")= 9.51, Sig(3")= 6.31, Sig(10")=2.89
+  16-17     : alpha(0.3-4.3")=-0.438 | Sig(0.3")=11.59, Sig(0.5")=10.81, Sig(1")= 9.18, Sig(3")= 4.80, Sig(10")=1.96
+  17-18     : alpha(0.3-4.3")=-0.521 | Sig(0.3")=26.54, Sig(0.5")=23.78, Sig(1")=19.00, Sig(3")= 9.01, Sig(10")=3.58
+  16-18     : alpha(0.3-4.3")=-0.494 | Sig(0.3")=38.13, Sig(0.5")=34.60, Sig(1")=28.18, Sig(3")=13.81, Sig(10")=5.54
+  12.5-16   : alpha(0.3-4.3")=-0.277 | Sig(0.3")=14.45, Sig(0.5")=14.07, Sig(1")=13.04, Sig(3")= 8.53, Sig(10")=3.86
+
+================================================================================
+SECTION 3C: FINITE-N POISSON COUNTS & MEDIAN INNERMOST RADIUS (Model 2 Fiducial vs No-Collision)
+================================================================================
+  K<16 (H19: 11)          : N(1 as^2)=10.10 (noCol:16.56, P(0)= 0.0%) | R_med= 0.15" (noCol: 0.10")
+  K<15.5 (H19: 4)         : N(1 as^2)= 5.99 (noCol: 9.84, P(0)= 0.3%) | R_med= 0.19" (noCol: 0.12")
+  K<15.0 (S20/H19)        : N(1 as^2)= 2.82 (noCol: 4.59, P(0)= 5.9%) | R_med= 0.28" (noCol: 0.18")
+  K<13.4 (R>30R, H19: 0)  : N(1 as^2)= 0.76 (noCol: 1.27, P(0)=46.7%) | R_med= 0.54" (noCol: 0.39")
+  10.5<K<12 (D09: ~2")    : N(1 as^2)= 0.20 (noCol: 0.35, P(0)=81.5%) | R_med= 1.08" (noCol: 0.88")
+  K<10.5 (D09: ~5")       : N(1 as^2)= 0.01 (noCol: 0.02, P(0)=98.9%) | R_med= 6.08" (noCol: 5.85")
+
+================================================================================
+SECTION 4: 1D TIME-DEPENDENT FOKKER-PLANCK (NRR+RR) + COLLISIONAL SINK PDE
+================================================================================
+Fokker-Planck zero-sink thermal conservation check: S = 1.000000000000, <j> = 0.666655092593 (exact 2/3 = 0.666666666667)
+  a=0.02 pc ( 0.5", T_NRR=0.64 Gyr): Tip Frozen S=0.035 (<j>=0.893) vs FP(1x/2x/5x) S=0.023/0.018/0.012 (<j>=0.880/0.870/0.852)
+  a=0.04 pc ( 1.0", T_NRR=0.75 Gyr): Tip Frozen S=0.386 (<j>=0.795) vs FP(1x/2x/5x) S=0.335/0.312/0.275 (<j>=0.789/0.783/0.772)
+  a=0.08 pc ( 2.0", T_NRR=0.88 Gyr): Tip Frozen S=0.760 (<j>=0.721) vs FP(1x/2x/5x) S=0.717/0.698/0.664 (<j>=0.723/0.722/0.720)
+  a=0.15 pc ( 3.8", T_NRR=1.02 Gyr): Tip Frozen S=0.912 (<j>=0.687) vs FP(1x/2x/5x) S=0.882/0.869/0.845 (<j>=0.694/0.695/0.697)
+  a=0.25 pc ( 6.3", T_NRR=1.15 Gyr): Tip Frozen S=0.961 (<j>=0.675) vs FP(1x/2x/5x) S=0.937/0.927/0.910 (<j>=0.683/0.685/0.688)
+
+Kinematic detectability (3-sigma): resolved S-star orbits (<j>=0.783 vs 0.667) need N ~ 37 orbits,
+  whereas ensemble proper-motion dispersion (sigma_T/sigma_R = 1.061 at 0.5") needs N ~ 2386 stars!
+
+================================================================================
+SECTION 5: THEOREM 3 - TRANSIENT JET & CLUMPY DISK REPLENISHMENT & SFH BOUNDS
+================================================================================
+1. Full-RGB clear time dt(R_crit -> 165 Rsun) and minimum depleted radius today:
+  R_crit= 15 Rs (K=15.1): clear time= 41.1 Myr | t=3.5Myr: R> 15.9 (K<15.0)    | t=5.0Myr: R> 16.4 (K<14.9)   
+  R_crit= 20 Rs (K=14.5): clear time= 27.0 Myr | t=3.5Myr: R> 22.0 (K<14.3)    | t=5.0Myr: R> 23.0 (K<14.3)   
+  R_crit= 27 Rs (K=13.9): clear time= 17.2 Myr | t=3.5Myr: R> 31.3 (K<13.6)    | t=5.0Myr: R> 33.7 (K<13.5)   
+  R_crit= 30 Rs (K=13.7): clear time= 14.6 Myr | t=3.5Myr: R> 35.7 (K<13.4)    | t=5.0Myr: R> 39.1 (K<13.2)   
+  R_crit= 45 Rs (K=12.9): clear time=  7.7 Myr | t=3.5Myr: R> 63.5 (K<12.3)    | t=5.0Myr: R> 79.3 (K<11.8)   
+  R_crit= 60 Rs (K=12.4): clear time=  4.6 Myr | t=3.5Myr: R>110.2 (K<11.2)    | t=5.0Myr: 100% replenished   
+  R_crit=100 Rs (K=11.4): clear time=  1.5 Myr | t=3.5Myr: 100% replenished    | t=5.0Myr: 100% replenished   
+
+2. Past AGN Jet (t_ago=3.5 Myr, t_dur=0.5 Myr, f_hit=1 upper bound; R_stag = 27*(r/0.04pc)*(L42)^{-1/2}):
+   Kurfurst+25 Table 1 empirical radial slope (1e-3 -> 1e-2 pc) = -1.678 (conservative vs analytical P_ram*sqrt(N_cross) ~ r^-2.75)
+  L_j = 1.0e42 erg/s (Table 1 anchor dM(0.5 Myr, 1e-3 pc) = 3.48e-04 Msun):
+    r=0.02 pc (0.50"): R_stag=  13.5 Rs | max RGB(K<15)=100.0%, RC=  4.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=2.28e-06 / 9.19e-08 Msun
+    r=0.04 pc (1.00"): R_stag=  27.0 Rs | max RGB(K<15)= 35.0%, RC=  4.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=7.12e-07 / 1.37e-08 Msun
+    r=0.08 pc (2.00"): R_stag=  54.0 Rs | max RGB(K<15)=  5.4%, RC=  4.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=2.22e-07 / 2.03e-09 Msun
+    r=0.15 pc (3.75"): R_stag= 101.2 Rs | max RGB(K<15)=  0.0%, RC=  2.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=7.75e-08 / 3.60e-10 Msun
+    r=0.25 pc (6.25"): R_stag= 168.8 Rs | max RGB(K<15)=  0.0%, RC=  0.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=3.29e-08 / 8.85e-11 Msun
+  L_j = 2.3e42 erg/s (Table 1 anchor dM(0.5 Myr, 1e-3 pc) = 3.90e-04 Msun):
+    r=0.02 pc (0.50"): R_stag=   8.9 Rs | max RGB(K<15)=100.0%, RC=100.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=2.55e-06 / 1.03e-07 Msun
+    r=0.04 pc (1.00"): R_stag=  17.8 Rs | max RGB(K<15)= 72.7%, RC=  4.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=7.98e-07 / 1.53e-08 Msun
+    r=0.08 pc (2.00"): R_stag=  35.6 Rs | max RGB(K<15)= 19.6%, RC=  4.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=2.49e-07 / 2.28e-09 Msun
+    r=0.15 pc (3.75"): R_stag=  66.8 Rs | max RGB(K<15)=  0.7%, RC=  4.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=8.68e-08 / 4.04e-10 Msun
+    r=0.25 pc (6.25"): R_stag= 111.3 Rs | max RGB(K<15)=  0.0%, RC=  1.6% | hydro dM(emp r^-1.68 / ana r^-2.75)=3.68e-08 / 9.91e-11 Msun
+  L_j = 100.0e42 erg/s (Table 1 anchor dM(0.5 Myr, 1e-3 pc) = 6.51e-04 Msun):
+    r=0.02 pc (0.50"): R_stag=   1.4 Rs | max RGB(K<15)=100.0%, RC=100.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=4.26e-06 / 1.72e-07 Msun
+    r=0.04 pc (1.00"): R_stag=   2.7 Rs | max RGB(K<15)=100.0%, RC=100.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=1.33e-06 / 2.56e-08 Msun
+    r=0.08 pc (2.00"): R_stag=   5.4 Rs | max RGB(K<15)=100.0%, RC=100.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=4.16e-07 / 3.80e-09 Msun
+    r=0.15 pc (3.75"): R_stag=  10.1 Rs | max RGB(K<15)=100.0%, RC=100.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=1.45e-07 / 6.75e-10 Msun
+    r=0.25 pc (6.25"): R_stag=  16.9 Rs | max RGB(K<15)= 79.2%, RC=  4.0% | hydro dM(emp r^-1.68 / ana r^-2.75)=6.15e-08 / 1.66e-10 Msun
+
+3. Single Clumpy Disk (Amaro-Seoane+2020 R_crit=30*(r/0.1pc), t_ago=5.0 Myr, t_dur=1.0 Myr):
+    r=0.04 pc (1.00"): R_crit= 12.0 Rs (t_vuln=56.7 Myr) | max RGB(K<15)=100.0%, K<13.5=100.0%, RC= 6.0%
+    r=0.08 pc (2.00"): R_crit= 24.0 Rs (t_vuln=20.5 Myr) | max RGB(K<15)= 39.7%, K<13.5=100.0%, RC= 6.0%
+    r=0.10 pc (2.50"): R_crit= 30.0 Rs (t_vuln=14.6 Myr) | max RGB(K<15)= 24.6%, K<13.5= 83.8%, RC= 6.0%
+    r=0.15 pc (3.75"): R_crit= 45.0 Rs (t_vuln= 7.7 Myr) | max RGB(K<15)=  6.8%, K<13.5= 23.1%, RC= 6.0%
+    r=0.20 pc (5.00"): R_crit= 60.0 Rs (t_vuln= 4.6 Myr) | max RGB(K<15)=  0.0%, K<13.5=  0.0%, RC= 5.6%
+    r=0.30 pc (7.50"): R_crit= 90.0 Rs (t_vuln= 2.0 Myr) | max RGB(K<15)=  0.0%, K<13.5=  0.0%, RC= 3.0%
+
+Recurrent-disk SFH bound at r=0.20 pc (5"): t_vuln(60 Rs)=4.63 Myr -> >=50% RC depletion requires
+  N_ep >= 12.3 disk episodes/100 Myr => M_young(<100 Myr) >= 1.2e+05 Msun (vs Schodel+2020 limit ~1e4 Msun -> 12.3x violation!)
+
+================================================================================
+SECTION 6: NUMERICAL CONVERGENCE CHECK (Coarse vs Fine Grid)
+================================================================================
+Max absolute diff (fine vs fiducial grid): S_RC = 8.7833e-04, S_RGB(20Rs) = 5.0921e-04
+
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 14.1s

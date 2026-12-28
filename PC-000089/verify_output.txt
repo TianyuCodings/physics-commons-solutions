@@ -1,0 +1,186 @@
+====================================================================================================
+VERIFICATION SUITE FOR PC-000089 (ALL NUMBERS, IDENTITIES, CONVERGENCE & SENSITIVITIES)
+====================================================================================================
+
+[CHECK 1] Analytical Identities, Epicyclic Limits, Stellar Evolution & Grid Convergence
+  Sersic n=1.0: mass_err=1.40e-14, virial_err=1.33e-07, proj_half=1.00000, <|Phi_*|>/(GM/Re)=0.629
+  Sersic n=2.3: mass_err=1.87e-11, virial_err=1.30e-07, proj_half=1.00000, <|Phi_*|>/(GM/Re)=0.622
+  Sersic n=4.0: mass_err=2.58e-07, virial_err=1.18e-07, proj_half=1.00000, <|Phi_*|>/(GM/Re)=0.672
+  Sersic n=6.0: mass_err=2.56e-10, virial_err=1.31e-07, proj_half=1.00000, <|Phi_*|>/(GM/Re)=0.778
+  Sersic n=8.8: mass_err=1.43e-06, virial_err=4.02e-08, proj_half=1.00000, <|Phi_*|>/(GM/Re)=1.000
+  Epicyclic limits: Keplerian=1.000000000000, Uniform=2.000000000000, Isothermal=1.414213562373 (exact=sqrt(2))
+  MG17 field R_Ia(0.21 Gyr)=150.2e-14 (Table 2: 140+/-30); v_Ia(0.5 Gyr)=785.0 km/s, sigma_crit,0(0.5 Gyr)=261.7 km/s
+  Direct IMF+IFMR age=0.16 Gyr (M_to=4.01): fdot_direct/fdot_LK11 = 1.034
+  Direct IMF+IFMR age=0.25 Gyr (M_to=3.39): fdot_direct/fdot_LK11 = 1.004
+  Direct IMF+IFMR age=0.50 Gyr (M_to=2.65): fdot_direct/fdot_LK11 = 0.959
+  Direct IMF+IFMR age=0.80 Gyr (M_to=2.27): fdot_direct/fdot_LK11 = 0.927
+  Direct IMF+IFMR age=1.50 Gyr (M_to=1.86): fdot_direct/fdot_LK11 = 0.882
+  Grid conv 320 vs 640 (GS-9209, n=2.3): rel_err(e_bind)=1.98e-09, rel_err(e_kin)=7.27e-07
+  Grid conv 320 vs 640 (RUBIES-EGS-QG-1, n=8.8): rel_err(e_bind)=1.81e-11, rel_err(e_kin)=4.95e-07
+
+====================================================================================================
+[PILLAR 1] INTERNAL STELLAR-RECYCLING ENERGETICS, TRAPPED CORES & COOLING CATASTROPHE (N = 21)
+====================================================================================================
+Galaxy             z     logM  Re    n    age   MdotR sObs sJN  chi0  chiN  chiRe rTrap fTrap tCatZ  tCatFF Mcat7
+RUBIES-UDS-QG-z7    7.29 10.23 0.209 2.40  0.20   5.6   --  227  1.84  0.97  0.78  0.26  0.48   6.43  15.74  1.41
+RUBIES-EGS-QG-1     4.90 10.86 0.550 8.80  0.26  18.7   --  410  0.84  0.54  0.40  4.39  0.81  12.87  41.10 10.64
+GS-9209             4.66 10.58 0.220 2.30  0.50   5.3  247  325  0.92  0.61  0.50  1.41  0.96   7.61  18.45  1.58
+EXCELS-117560       4.62 11.00 0.610 4.70  0.63  11.3  360  362  0.85  0.47  0.38 11.01  0.97  16.69  58.02  7.96
+EXCELS-109760       4.62 11.01 0.310 5.10  0.78   9.6  140  521  0.53  0.38  0.31 12.30  0.99   9.66  27.23  3.92
+EXCELS-50789        3.99 11.00 0.730 3.70  0.53  13.4  370  315  1.04  0.54  0.44  9.48  0.97  20.26  67.45 11.17
+EXCELS-55410        3.20 11.14 0.910 2.50  1.59   6.6  250  312  0.90  0.46  0.39 20.27  1.00  35.72 129.73  9.34
+EXCELS-65915        4.36 10.82 0.630 3.50  0.67   7.1   --  273  1.26  0.62  0.50  4.81  0.93  19.34  70.40  5.64
+EXCELS-106260       3.98 10.80 1.720 3.50  0.35  12.5   --  177  3.39  1.01  0.80  2.22  0.49  60.45 226.80 30.88
+EXCELS-113667       3.97 10.58 0.660 3.50  0.51   5.2   --  204  2.15  0.98  0.77  0.77  0.46  32.97  83.47  7.07
+EXCELS-39063        3.70 10.49 0.370 3.50  0.42   5.1   --  241  1.59  0.93  0.72  0.47  0.48  10.14  37.10  2.12
+EXCELS-57000        3.19 10.78 1.590 3.50  0.31  13.2   --  173  3.33  1.13  0.89  1.09  0.31  34.69 129.82 13.98
+EXCELS-45981        3.08 10.59 0.480 3.50  1.04   2.8   --  238  1.48  0.85  0.66  0.86  0.59  18.91  70.97  2.14
+JADES-80660         4.39 10.37 1.620 6.12  0.52   3.2   --  131  6.52  1.85  1.31  0.07  0.03   3.06  11.83  0.03
+JADES-8290          4.37 10.51 0.330 2.62  0.57   4.0   --  250  1.39  0.80  0.64  0.82  0.72   9.71  35.63  1.54
+JADES-1397          4.22 10.46 0.220 4.83  0.83   2.5   --  324  0.97  0.67  0.51  0.66  0.71   7.07  25.16  0.76
+JADES-72127         4.13 10.55 0.300 7.65  0.98   2.7   --  362  0.87  0.62  0.45  0.99  0.68  11.37  39.80  1.33
+JADES-12619         3.61 10.87 0.490 2.06  0.80   6.8   --  303  0.97  0.56  0.47  5.78  1.00  14.56  52.39  3.79
+JADES-6620          3.47 10.40 1.310 7.98  0.82   2.2   --  155  4.03  1.63  1.12  0.13  0.11   5.46  21.26  0.13
+JADES-25529         3.12 10.54 0.810 6.32  1.47   1.8   --  204  2.07  1.05  0.76  0.55  0.35  28.93 111.76  1.81
+JADES-197911        3.07 11.30 0.720 5.06  0.93  15.7   --  478  0.58  0.37  0.31 26.75  0.99  21.37  71.05 14.27
+
+  CATALOG MEDIANS (N=21): z=3.99, logM=10.59, Re=0.610 kpc, n=3.50, age=0.63 Gyr, r_trap=1.09 kpc
+  PILLAR 1 SUMMARY (N=21): chi0<1=9/21 (med 1.26), chiN<1=16/21 (med 0.67), chiRe<1=19/21 (med 0.51), r_trap>0=21/21 (med f_trap=0.71; cluster DTD: 15/21)
+  Mdot_rec=1.8..18.7 (med 5.6) Msun/yr | t_cat(Z)=3.06..60.45 (med 14.56) Myr | t_cat(ff)=11.83..226.80 (med 52.39) Myr | M_cat=0.03..30.88 (med 3.79) x 10^7 Msun
+
+  Alternative SED/structural checks:
+    RUBIES-UDS-QG-z7 (high-Z)   : age=0.16, Mdot= 6.3, chiN=1.07, chiRe=0.85, f_trap=0.35, t_catZ=3.63 Myr, M_cat=0.80e7
+    RUBIES-EGS-QG-1 (n=4 cap)   : age=0.26, Mdot=18.7, chiN=0.59, chiRe=0.47, f_trap=0.93, t_catZ=11.57 Myr, M_cat=8.99e7
+    RUBIES-EGS-QG-1 (dG24 SPS)  : age=0.72, Mdot=10.0, chiN=0.42, chiRe=0.33, f_trap=0.91, t_catZ=23.10 Myr, M_cat=10.19e7
+
+  Conroy+15 (1406.3026) Eq. (5) audit [printed M11^1 vs corrected M11^2 vs Exact NFW]:
+    GS-9209        : C15_print=2.76e+42, C15_M2=1.05e+42, Exact_NFW=2.34e+42 (ratio=0.85x)
+    EXCELS-117560  : C15_print=1.97e+42, C15_M2=1.97e+42, Exact_NFW=6.60e+42 (ratio=3.36x)
+    EXCELS-109760  : C15_print=3.06e+42, C15_M2=3.13e+42, Exact_NFW=8.90e+42 (ratio=2.91x)
+    JADES-197911   : C15_print=2.04e+42, C15_M2=4.08e+42, Exact_NFW=1.35e+43 (ratio=6.63x)
+
+  Pillar 1 sensitivity sweep (N=21):
+    Fiducial (C03, field, eps=0.20, c=3.5)    : chi<1=16/21 (med 0.67), chiRe<1=19/21 (med 0.51), trap=21/21
+    Pure stellar M_DM=0 (strict lower bound)  : chi<1= 9/21 (med 1.26), chiRe<1=13/21 (med 0.83), trap=21/21
+    High SFE eps*=0.50 (lower M_h)            : chi<1=11/21 (med 0.82), chiRe<1=17/21 (med 0.62), trap=21/21
+    Low SFE eps*=0.10 (higher M_h)            : chi<1=19/21 (med 0.57), chiRe<1=21/21 (med 0.45), trap=21/21
+    Higher NFW concentration c=5.0            : chi<1=18/21 (med 0.64), chiRe<1=19/21 (med 0.49), trap=21/21
+    Volumetric SN Ia DTD (MG17)               : chi<1=19/21 (med 0.59), chiRe<1=20/21 (med 0.45), trap=21/21
+    Cluster SN Ia DTD (MG17 3.4x)             : chi<1= 3/21 (med 1.55), chiRe<1= 5/21 (med 1.18), trap=15/21
+    Steep Chabrier IMF (stpC03)               : chi<1=18/21 (med 0.63), chiRe<1=19/21 (med 0.48), trap=21/21
+    Salpeter IMF (LK11 + MG17 ftn1)           : chi<1=13/21 (med 0.72), chiRe<1=19/21 (med 0.54), trap=21/21
+    Finite top-hat burst dt=0.15 Gyr          : chi<1=16/21 (med 0.67), chiRe<1=19/21 (med 0.51), trap=21/21
+    JADES logZ=-0.5 + EXCELS n=2.5            : chi<1=17/21 (med 0.67), chiRe<1=19/21 (med 0.52), trap=21/21, med_tCatZ=16.69 Myr
+    Alt cosmology (H0=70, Om=0.30, OL=0.70)   : chi<1=16/21 (med 0.67), chiRe<1=19/21 (med 0.51), trap=21/21
+
+  Comparison with Oh+26 (2609.09459) stacked quiescent neutral outflows:
+    z=2-3 (N=22): obs Mdot=29.5 Msun/yr, M_out=5.01e7 Msun | pred Mdot_rec(age=[0.3, 0.5, 1.0])=[12.7, 7.9, 4.2] Msun/yr
+    z=3-4 (N=17): obs Mdot=22.9 Msun/yr, M_out=4.37e7 Msun | pred Mdot_rec(age=[0.3, 0.5, 0.8])=[25.3, 15.8, 10.2] Msun/yr
+    z=4-5 (N=10): obs Mdot= 8.7 Msun/yr, M_out=2.69e7 Msun | pred Mdot_rec(age=[0.2, 0.4, 0.6])=[13.7, 7.2, 4.9] Msun/yr
+
+====================================================================================================
+[PILLAR 2] COLD-GAS RADIAL DISPLACEMENT & MORPHOLOGICAL STABILIZATION THEOREM
+====================================================================================================
+
+  RUBIES-UDS-QG-z7 (central) (Re=0.209 kpc, M_gas=3.40e+09 Msun, SFR_obs<=1.08): at Re -> SFR_ff(.015)=265.3, SFR_orb(.015)=14.9 Msun/yr
+    sig_g=  20: Q_eff(Re)=0.15, R_cav(unif)=2.07 kpc ( 9.9 Re), R_1/2(exp)=0.52 kpc | v_disp= 687/ 939 km/s, E_disp/E_esc=0.54
+    sig_g=  30: Q_eff(Re)=0.22, R_cav(unif)=1.42 kpc ( 6.8 Re), R_1/2(exp)=0.34 kpc | v_disp= 648/ 939 km/s, E_disp/E_esc=0.48
+    sig_g=  50: Q_eff(Re)=0.34, R_cav(unif)=0.86 kpc ( 4.1 Re), R_1/2(exp)=0.29 kpc | v_disp= 582/ 939 km/s, E_disp/E_esc=0.38
+    sig_g=  80: Q_eff(Re)=0.48, R_cav(unif)=0.56 kpc ( 2.7 Re), R_1/2(exp)=0.29 kpc | v_disp= 504/ 939 km/s, E_disp/E_esc=0.29
+    At R=2-3 kpc (inside ALMA central beam): Q_eff(50)=2.36-3.77, Q_eff(30,2kpc)=1.44, SFR_orb(3kpc)=0.71, SFR_ff(3kpc)=2.23 Msun/yr
+
+  RUBIES-UDS-QG-z7 (total) (Re=0.209 kpc, M_gas=1.05e+10 Msun, SFR_obs<=1.08): at Re -> SFR_ff(.015)=2457.6, SFR_orb(.015)=46.1 Msun/yr
+    sig_g=  20: Q_eff(Re)=0.05, R_cav(unif)=5.63 kpc (26.9 Re), R_1/2(exp)=2.01 kpc | v_disp= 781/ 939 km/s, E_disp/E_esc=0.69
+    sig_g=  30: Q_eff(Re)=0.07, R_cav(unif)=3.92 kpc (18.8 Re), R_1/2(exp)=1.32 kpc | v_disp= 747/ 939 km/s, E_disp/E_esc=0.63
+    sig_g=  50: Q_eff(Re)=0.12, R_cav(unif)=2.51 kpc (12.0 Re), R_1/2(exp)=0.78 kpc | v_disp= 706/ 939 km/s, E_disp/E_esc=0.56
+    sig_g=  80: Q_eff(Re)=0.18, R_cav(unif)=1.65 kpc ( 7.9 Re), R_1/2(exp)=0.54 kpc | v_disp= 665/ 939 km/s, E_disp/E_esc=0.50
+    At R=8.0 kpc (observed R_eff,[CII]): Q_eff(30)=2.19, Q_eff(50)=3.65, SFR_orb=0.90, SFR_ff=2.91 Msun/yr
+
+  GS-9209 (3sig ALMA lim) (Re=0.220 kpc, M_gas=2.10e+09 Msun, SFR_obs<=0.5): at Re -> SFR_ff(.015)=101.8, SFR_orb(.015)=12.6 Msun/yr
+    sig_g=  20: Q_eff(Re)=0.36, R_cav(unif)=1.01 kpc ( 4.6 Re), R_1/2(exp)=0.22 kpc | v_disp= 849/1223 km/s, E_disp/E_esc=0.48
+    sig_g=  30: Q_eff(Re)=0.52, R_cav(unif)=0.57 kpc ( 2.6 Re), R_1/2(exp)=0.22 kpc | v_disp= 709/1223 km/s, E_disp/E_esc=0.34
+    sig_g=  50: Q_eff(Re)=0.78, R_cav(unif)=0.31 kpc ( 1.4 Re), R_1/2(exp)=0.22 kpc | v_disp= 453/1223 km/s, E_disp/E_esc=0.14
+    sig_g=  80: Q_eff(Re)=1.02, R_cav(unif)=0.22 kpc ( 1.0 Re), R_1/2(exp)=0.22 kpc | v_disp=   0/1223 km/s, E_disp/E_esc=0.00
+
+  ADF22-QG1 (C.D'Eugenio+26) (Re=1.010 kpc, M_gas=6.96e+09 Msun, SFR_obs<=2.0): at Re -> SFR_ff(.015)=55.4, SFR_orb(.015)=8.0 Msun/yr
+    sig_g=  20: Q_eff(Re)=0.43, R_cav(unif)=2.95 kpc ( 2.9 Re), R_1/2(exp)=1.01 kpc | v_disp= 661/1234 km/s, E_disp/E_esc=0.29
+    sig_g=  30: Q_eff(Re)=0.62, R_cav(unif)=1.88 kpc ( 1.9 Re), R_1/2(exp)=1.01 kpc | v_disp= 518/1234 km/s, E_disp/E_esc=0.18
+    sig_g=  50: Q_eff(Re)=0.91, R_cav(unif)=1.15 kpc ( 1.1 Re), R_1/2(exp)=1.01 kpc | v_disp= 240/1234 km/s, E_disp/E_esc=0.04
+    sig_g=  80: Q_eff(Re)=1.15, R_cav(unif)=1.01 kpc ( 1.0 Re), R_1/2(exp)=1.01 kpc | v_disp=   0/1234 km/s, E_disp/E_esc=0.00
+
+====================================================================================================
+[PILLAR 3] SUB-ESCAPE GRAVITATIONAL FOUNTAIN TRAPPING, TURNAROUND & FALLBACK KINEMATICS
+====================================================================================================
+  System                   v_out  r0    v_ptM  v_esc0 v_N200 v_Ninf r_turn  t_fb    r200  
+  RUBIES-UDS-QG-z7(MgII)    169.0  0.21    836    690    939   1097    0.23     0.5   30.6
+  RUBIES-UDS-QG-z7(1kpc)    230.0  1.00    836    377    720    916    1.40     7.3   30.6
+  EXCELS-50789             1290.0  1.00   1086    794   1192   1433  219.51  1506.6   91.3
+  EXCELS-109760             470.0  1.00   1685    869   1287   1543    1.45     4.1   81.7
+  EXCELS-57000              310.0  1.59    571    464    826   1031    2.98    19.7   91.3
+  Oh+26 z=4-5 QG (N=10)     312.8  1.00    957    556    888   1085    1.48     6.6   61.9
+  Oh+26 z=3-4 QG (N=17)     504.9  1.00    933    783   1178   1416    2.03     9.3  104.9
+  Oh+26 z=2-3 QG (N=22)     573.5  1.00    711    570    842   1007    7.73    71.6  106.2
+  Bound inside r_200: 7/8 (all except EXCELS-50789 at 1290 km/s)
+
+  Fountain sensitivity to halo baryon conversion eps_* in {0.10, 0.20, 0.50}:
+    Oh+26 z=2-3 (574 km/s): eps=0.10: v200=970, rt=6.7 kpc, tfb=57.9 Myr | eps=0.20: v200=842, rt=7.7 kpc, tfb=71.6 Myr | eps=0.50: v200=726, rt=9.4 kpc, tfb=97.5 Myr
+    EXCELS-50789 (1290 km/s): eps=0.10: v200=1379, rt=71.4 kpc, tfb=349.5 Myr | eps=0.20: v200=1192, rt=219.5 kpc, tfb=1506.6 Myr | eps=0.50: v200=1023, rt=inf kpc, tfb=inf Myr
+
+  RUBIES-UDS-QG-z7 ballistic launch & deceleration to observed R_eff,[CII] = 8 +/- 3 kpc:
+    r_turn= 5.0 kpc: v_launch(Re)=  770 km/s (< v_esc=939), v(0.7rt)= 222, v(0.9rt)= 122, <v>_t= 205 km/s, t_up=22.8 Myr, t_fb=45.6 Myr
+    r_turn= 8.0 kpc: v_launch(Re)=  814 km/s (< v_esc=939), v(0.7rt)= 232, v(0.9rt)= 128, <v>_t= 215 km/s, t_up=35.4 Myr, t_fb=70.7 Myr
+    r_turn=11.0 kpc: v_launch(Re)=  845 km/s (< v_esc=939), v(0.7rt)= 239, v(0.9rt)= 131, <v>_t= 222 km/s, t_up=47.6 Myr, t_fb=95.2 Myr
+
+  Taylor+26 observed neutral inflows vs pure gravitational free-fall to r = 1 kpc:
+    EXCELS-45981 (obs -550 km/s): v_fall from [2, 3, 5, 10] kpc -> [365, 440, 507, 581] km/s
+    EXCELS-117560 (obs -320 km/s): v_fall from [2, 3, 5, 10] kpc -> [552, 667, 775, 896] km/s
+
+====================================================================================================
+[PILLAR 4] TWO-TEMPERATURE AGN WIND MIXING CLOSURE & MAINTENANCE AGN BUDGET (N = 21)
+====================================================================================================
+  Observational benchmarks: GS-9209 log L_bol(Ha)=44.58 (L/L_Edd=0.0060, log M_BH=8.7); XUDS Chandra X-ray limit (z=3, BC=18) log L_bol,lim=44.76
+  Starburst benchmarks (M_gas=1-5e10 Msun, logL=46.2-46.5):
+    z7/GS9209 (Re=0.21): t_CR/tf=3.42, t_pc/tf=189, f_cool=179, f_max=17498, t_worst/tf=0.001
+    EXCELS    (Re=0.55): t_CR/tf=4.51, t_pc/tf=249, f_cool=215, f_max=16663, t_worst/tf=0.001
+
+  Galaxy             logLflrE logLpkE  logLextE dMBHflr  dMBHext  f_cool  f_max   tw/tf  
+  RUBIES-UDS-QG-z7      43.47    44.37    44.43 9.50e+05 5.76e+06    2966    1666    2.38
+  RUBIES-EGS-QG-1       44.33    45.24    45.02 8.49e+06 2.77e+07    1500     653    3.49
+  GS-9209               43.67    44.57    44.47 8.66e+06 2.27e+07    2249    1111    2.88
+  EXCELS-117560         44.12    45.02    45.12 3.39e+06 3.06e+07    2225     717    5.47
+  EXCELS-109760         44.25    45.15    45.15 2.61e+07 1.29e+08    1161     515    3.38
+  EXCELS-50789          44.12    45.02    44.97 4.07e+06 2.44e+07    2529     851    5.12
+  EXCELS-55410          43.83    44.74    44.91 7.23e+06 7.16e+07    4512    1091    8.41
+  EXCELS-65915          43.74    44.64    44.75 2.02e+06 1.79e+07    4102    1191    6.39
+  EXCELS-106260         43.76    44.66    44.63 3.80e+06 1.71e+07    7776    2283    6.28
+  EXCELS-113667         43.38    44.28    44.26 8.06e+05 5.09e+06    7351    3262    3.38
+  EXCELS-39063          43.41    44.32    44.07 1.43e+06 4.54e+06    4719    1601    5.06
+  EXCELS-57000          43.73    44.64    44.38 2.34e+06 7.21e+06    7653    1182   16.48
+  EXCELS-45981          43.14    44.05    43.98 1.67e+06 8.43e+06    8506    2328    6.98
+  JADES-80660           42.86    43.76    44.00 4.56e+05 4.58e+06   29775      20 50587.07
+  JADES-8290            43.37    44.27    44.25 1.64e+06 9.10e+06    4683    1444    5.84
+  JADES-1397            43.27    44.17    44.13 1.88e+06 9.92e+06    4180    1346    5.47
+  JADES-72127           43.34    44.24    44.25 2.64e+06 1.54e+07    4587    1463    5.55
+  JADES-12619           43.78    44.68    44.63 5.83e+06 2.99e+07    3255     936    6.49
+  JADES-6620            42.74    43.64    43.77 5.47e+05 4.32e+06   31049     132 3599.58
+  JADES-25529           42.83    43.73    43.88 1.21e+06 9.94e+06   19633    2422   23.08
+  JADES-197911          44.43    45.34    45.18 3.09e+07 1.24e+08    1539     531    4.94
+
+  FGQ12 MAINTENANCE CLOSURE (t_worst/t_flow > 1 even at 100% cold-core mixing):
+    Fiducial (v_s=1000, C=1, f_duty=0.125): 21/21 (min tw/tf=2.38, med=5.55)
+    Slower shock (v_s=500, C=1):            21/21 | Clumped (C=3, v_s=1000): 19/21 | Continuous (f_duty=1): 20/21
+
+  MAINTENANCE LUMINOSITY & BH-GROWTH BRACKET (N=21):
+    Energy-conserving (eps=0.05):  logL_flr=42.74..44.43 (med 43.67; 21/21 < XUDS 44.76)
+                                   logL_pk =43.64..45.34 (med 44.57; 5/21 >= XUDS 44.76)
+                                   logL_ext=43.77..45.18 (med 44.43)
+                                   dMBH_flr=4.56e+05..3.09e+07 (med 2.34e+06 Msun)
+                                   dMBH_ext=4.32e+06..1.29e+08 (med 1.54e+07 Msun)
+    Momentum-driven (eps=1.67e-3): logL_flr=44.21..45.91 (med 45.15; 16/21 >= XUDS 44.76)
+                                   logL_ext=45.25..46.65 (med 45.91)
+                                   dMBH_flr=1.37e+07..9.26e+08 (med 7.03e+07 Msun)
+                                   dMBH_ext=1.29e+08..3.85e+09 (med 4.60e+08 Msun)
+
+====================================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 7.62 s.
+====================================================================================================

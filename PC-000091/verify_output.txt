@@ -1,0 +1,194 @@
+==============================================================================
+PILLAR 1: KERR-NT + BZ6 SPIN BOUNDS, LOWELL+25 THIN MAD & LI+24 3CRR
+==============================================================================
+Kerr benchmarks: eps_NT(-1)=0.03775, eps_NT(0)=0.05719, eps_NT(0.67)=0.09942, eps_NT(0.89)=0.15104, eps_NT(0.998)=0.32099, eps_NT(1)=0.42265
+
+Schulze+17 Constrained Spin-Alone Bounds (sup over a_RQ in [a_min, a_cap], a_RL <= 0.998):
+  [R>10 mean (0.164 dex), F=1.4588, a_cap=0.9731]
+    a_min=0.67 -> a_RL=0.8757: G_BZ=  2.39x (0.38 dex) | dlogR_lobe<=0.44, dlogR_core<=0.54 | fixed-Lbol<= 1.64x (0.21 dex) | N22-MAD<= 2.00x | L25-thin<= 2.37x | Oh4<=  5.56x
+    a_min=0.50 -> a_RL=0.7897: G_BZ=  3.43x (0.54 dex) | dlogR_lobe<=0.62, dlogR_core<=0.76 | fixed-Lbol<= 2.35x (0.37 dex) | N22-MAD<= 3.10x | L25-thin<= 3.99x | Oh4<= 11.14x
+    a_min=0.30 -> a_RL=0.6830: G_BZ=  6.82x (0.83 dex) | dlogR_lobe<=0.97, dlogR_core<=1.18 | fixed-Lbol<= 4.67x (0.67 dex) | N22-MAD<= 7.16x | L25-thin<= 9.41x | Oh4<= 43.69x
+    a_min=0.20 -> a_RL=0.6282: G_BZ= 12.60x (1.10 dex) | dlogR_lobe<=1.28, dlogR_core<=1.56 | fixed-Lbol<= 8.64x (0.94 dex) | N22-MAD<=14.58x | L25-thin<=18.36x | Oh4<=149.56x
+    a_min=0.10 -> a_RL=0.5725: G_BZ= 40.48x (1.61 dex) | dlogR_lobe<=1.88, dlogR_core<=2.28 | fixed-Lbol<=27.75x (1.44 dex) | N22-MAD<=52.18x | L25-thin<=60.07x | Oh4<=1551.34x
+  [R>80 mean (0.216 dex), F=1.6444, a_cap=0.9549]
+    a_min=0.67 -> a_RL=0.9144: G_BZ=  2.88x (0.46 dex) | dlogR_lobe<=0.54, dlogR_core<=0.65 | fixed-Lbol<= 1.75x (0.24 dex) | N22-MAD<= 2.28x | L25-thin<= 2.74x | Oh4<=  8.21x
+    a_min=0.50 -> a_RL=0.8474: G_BZ=  4.39x (0.64 dex) | dlogR_lobe<=0.75, dlogR_core<=0.91 | fixed-Lbol<= 2.67x (0.43 dex) | N22-MAD<= 3.73x | L25-thin<= 5.03x | Oh4<= 18.20x
+    a_min=0.30 -> a_RL=0.7620: G_BZ=  9.43x (0.97 dex) | dlogR_lobe<=1.14, dlogR_core<=1.38 | fixed-Lbol<= 5.74x (0.76 dex) | N22-MAD<= 9.43x | L25-thin<=13.31x | Oh4<= 82.33x
+    a_min=0.20 -> a_RL=0.7175: G_BZ= 18.22x (1.26 dex) | dlogR_lobe<=1.47, dlogR_core<=1.79 | fixed-Lbol<=11.08x (1.04 dex) | N22-MAD<=20.28x | L25-thin<=27.72x | Oh4<=307.22x
+    a_min=0.10 -> a_RL=0.6721: G_BZ= 61.60x (1.79 dex) | dlogR_lobe<=2.09, dlogR_core<=2.54 | fixed-Lbol<=37.46x (1.57 dex) | N22-MAD<=77.41x | L25-thin<=97.48x | Oh4<=3523.63x
+  [R>80 95%hi/med (0.258 dex), F=1.8113, a_cap=0.9351]
+    a_min=0.67 -> a_RL=0.9387: G_BZ=  3.27x (0.52 dex) | dlogR_lobe<=0.60, dlogR_core<=0.73 | fixed-Lbol<= 1.81x (0.26 dex) | N22-MAD<= 2.50x | L25-thin<= 3.00x | Oh4<= 10.86x
+    a_min=0.50 -> a_RL=0.8847: G_BZ=  5.21x (0.72 dex) | dlogR_lobe<=0.84, dlogR_core<=1.02 | fixed-Lbol<= 2.88x (0.46 dex) | N22-MAD<= 4.22x | L25-thin<= 5.81x | Oh4<= 25.73x
+    a_min=0.30 -> a_RL=0.8143: G_BZ= 11.74x (1.07 dex) | dlogR_lobe<=1.25, dlogR_core<=1.52 | fixed-Lbol<= 6.48x (0.81 dex) | N22-MAD<=11.20x | L25-thin<=16.51x | Oh4<=126.78x
+    a_min=0.20 -> a_RL=0.7771: G_BZ= 23.29x (1.37 dex) | dlogR_lobe<=1.60, dlogR_core<=1.94 | fixed-Lbol<=12.86x (1.11 dex) | N22-MAD<=24.83x | L25-thin<=35.78x | Oh4<=496.76x
+    a_min=0.10 -> a_RL=0.7389: G_BZ= 81.02x (1.91 dex) | dlogR_lobe<=2.23, dlogR_core<=2.70 | fixed-Lbol<=44.73x (1.65 dex) | N22-MAD<=98.11x | L25-thin<=131.30x | Oh4<=6016.63x
+  [Stress F=2.0 (0.301 dex), F=2.0000, a_cap=0.9091]
+    a_min=0.67 -> a_RL=0.9581: G_BZ=  3.67x (0.56 dex) | dlogR_lobe<=0.66, dlogR_core<=0.80 | fixed-Lbol<= 1.83x (0.26 dex) | N22-MAD<= 2.70x | L25-thin<= 3.21x | Oh4<= 14.08x
+    a_min=0.50 -> a_RL=0.9157: G_BZ=  6.06x (0.78 dex) | dlogR_lobe<=0.91, dlogR_core<=1.11 | fixed-Lbol<= 3.03x (0.48 dex) | N22-MAD<= 4.69x | L25-thin<= 6.53x | Oh4<= 35.32x
+    a_min=0.30 -> a_RL=0.8585: G_BZ= 14.26x (1.15 dex) | dlogR_lobe<=1.35, dlogR_core<=1.63 | fixed-Lbol<= 7.13x (0.85 dex) | N22-MAD<=12.94x | L25-thin<=19.67x | Oh4<=186.70x
+    a_min=0.20 -> a_RL=0.8279: G_BZ= 28.89x (1.46 dex) | dlogR_lobe<=1.70, dlogR_core<=2.07 | fixed-Lbol<=14.45x (1.16 dex) | N22-MAD<=29.32x | L25-thin<=44.01x | Oh4<=760.15x
+    a_min=0.10 -> a_RL=0.7963: G_BZ=102.78x (2.01 dex) | dlogR_lobe<=2.35, dlogR_core<=2.85 | fixed-Lbol<=51.39x (1.71 dex) | N22-MAD<=118.81x | L25-thin<=167.09x | Oh4<=9596.89x
+
+Retrograde-to-prograde check (F = 1.6444 and 1.8113):
+  a_RQ=-0.998, F=1.644 -> a_RL=+0.1388: G_BZ(fixed phi)=0.006x, G_N22_MAD=0.037x
+  a_RQ=-0.998, F=1.811 -> a_RL=+0.2815: G_BZ(fixed phi)=0.028x, G_N22_MAD=0.176x
+  a_RQ=-0.900, F=1.644 -> a_RL=+0.1882: G_BZ(fixed phi)=0.022x, G_N22_MAD=0.123x
+  a_RQ=-0.900, F=1.811 -> a_RL=+0.3243: G_BZ(fixed phi)=0.068x, G_N22_MAD=0.422x
+  a_RQ=-0.500, F=1.644 -> a_RL=+0.3867: G_BZ(fixed phi)=0.559x, G_N22_MAD=1.836x
+  a_RQ=-0.500, F=1.811 -> a_RL=+0.4956: G_BZ(fixed phi)=0.979x, G_N22_MAD=3.319x
+  a_RQ=-0.200, F=1.644 -> a_RL=+0.5318: G_BZ(fixed phi)=8.295x, G_N22_MAD=16.217x
+  a_RQ=-0.200, F=1.811 -> a_RL=+0.6198: G_BZ(fixed phi)=12.169x, G_N22_MAD=23.572x
+
+Required Horizon Magnetic Flux Contrast phi_RL / phi_RQ:
+  dlogR=3.0, Soltan a_RQ=0.67, F=1.64 (0.46 dex): lobe>= 11.4x, core>= 6.7x, Oikawa+26>= 3.5x
+  dlogR=3.0, Soltan a_RQ=0.67, F=1.81 (0.52 dex): lobe>= 10.7x, core>= 6.3x, Oikawa+26>= 3.5x
+  dlogR=3.0, Chaotic a_RQ=0.20, F=1.81 (1.37 dex): lobe>=  4.0x, core>= 2.4x, Oikawa+26>= 3.4x
+  dlogR=4.0, Soltan a_RQ=0.67, F=1.64 (0.46 dex): lobe>= 30.5x, core>=15.2x, Oikawa+26>= 5.6x
+  dlogR=4.0, Soltan a_RQ=0.67, F=1.81 (0.52 dex): lobe>= 28.6x, core>=14.3x, Oikawa+26>= 5.5x
+  dlogR=4.0, Chaotic a_RQ=0.20, F=1.81 (1.37 dex): lobe>= 10.7x, core>= 5.3x, Oikawa+26>= 5.4x
+  dlogR=5.0, Soltan a_RQ=0.67, F=1.64 (0.46 dex): lobe>= 81.9x, core>=34.3x, Oikawa+26>= 8.9x
+  dlogR=5.0, Soltan a_RQ=0.67, F=1.81 (0.52 dex): lobe>= 76.8x, core>=32.1x, Oikawa+26>= 8.7x
+  dlogR=5.0, Chaotic a_RQ=0.20, F=1.81 (1.37 dex): lobe>= 28.8x, core>=12.1x, Oikawa+26>= 8.6x
+
+Lowell+25 Thin MAD ODE: a_eq=0.294919, eta(0.998)/eta(a_eq)=34.15x (1.53 dex)
+  a=0.998->0.50: m/M_0=0.2259, M/M_0=1.1100, t_sd=10.17/lam_0 Myr (const Mdot), 9.77/lam Myr (const lam)
+  a=0.998->1.1*a_eq: m/M_0=0.6918, t_sd=31.16/lam_0 Myr
+  Thin-MAD extra HD energy removal: a=0.30 -> eps_HD=0.2090 (vs NT 0.0694); a=0.67 -> eps_HD=0.2345 (vs NT 0.0994)
+
+Li+24 3CRR Quasars (N=35): median log(M_BH/Msun)=9.30 (IQR 9.10-9.60), median log(lam)=-1.01 (lam=0.098, frac<0.2=80.0%), mean dlogLx=0.643 dex (4.39x, 100.0% positive)
+
+==============================================================================
+PILLAR 2: SHAKURA-SUNYAEV h/r, TOOMRE Q=1 R_SG & JACQUEMIN-IDE+26 BOTTLENECK
+==============================================================================
+Coupled (P_gas + P_rad) Shakura-Sunyaev h/r at r=20 r_g (M=10^9 Msun, eps=0.1, alpha=0.03):
+  lam=0.03: exact SS (f=1)=0.0113 | with f_in(a=0)=0.0102 | with f_in(a=0.9)=0.0148
+  lam=0.05: exact SS (f=1)=0.0188 | with f_in(a=0)=0.0170 | with f_in(a=0.9)=0.0247
+  lam=0.10: exact SS (f=1)=0.0375 | with f_in(a=0)=0.0339 | with f_in(a=0.9)=0.0495
+  lam=0.20: exact SS (f=1)=0.0750 | with f_in(a=0)=0.0678 | with f_in(a=0.9)=0.0989
+  lam=0.30: exact SS (f=1)=0.1125 | with f_in(a=0)=0.1018 | with f_in(a=0.9)=0.1484
+  lam=0.50: exact SS (f=1)=0.1875 | with f_in(a=0)=0.1696 | with f_in(a=0.9)=0.2473
+  lam=0.80: exact SS (f=1)=0.3000 | with f_in(a=0)=0.2714 | with f_in(a=0.9)=0.3500
+  lam=1.00: exact SS (f=1)=0.3750 | with f_in(a=0)=0.3392 | with f_in(a=0.9)=0.3500
+
+Jacquemin-Ide+26 (2610.37758) Directly Simulated GRMHD Points (r_g/c=1.561e-04 yr at 10^9 Msun):
+  h/r=0.3: r_MAD^min =   114.8 r_g | t_MAD = 4.10e+04 r_g/c = 6.40e+00 yr
+  h/r=0.2: r_MAD^min =   126.6 r_g | t_MAD = 7.12e+05 r_g/c = 1.11e+02 yr
+  h/r=0.1: r_MAD^min =  1193.8 r_g | t_MAD = 1.03e+08 r_g/c = 1.61e+04 yr
+  Power-law scaling across h/r in [0.1, 0.3]: t_MAD ~ 10^0.88 (h/r)^-7.13, r_MAD^min ~ 10^0.75 (h/r)^-2.25
+
+Exact Toomre Q=1 Self-Gravity Radius R_SG / r_g [alpha=0.03 (alpha=0.10)]:
+  logM= 8.0:  lam=0.05:  1740 ( 3283) r_g |  lam=0.10:  1504 ( 2701) r_g |  lam=0.30:  1403 ( 2289) r_g |  lam=1.00:  1671 ( 2454) r_g |
+  logM= 8.5:  lam=0.05:   661 ( 1142) r_g |  lam=0.10:   653 ( 1059) r_g |  lam=0.30:   766 ( 1129) r_g |  lam=1.00:  1102 ( 1517) r_g |
+  logM= 9.0:  lam=0.05:   316 (  491) r_g |  lam=0.10:   360 (  529) r_g |  lam=0.30:   502 (  692) r_g |  lam=1.00:   797 ( 1064) r_g |
+  logM= 9.5:  lam=0.05:   189 (  269) r_g |  lam=0.10:   237 (  327) r_g |  lam=0.30:   362 (  484) r_g |  lam=1.00:   601 (  792) r_g |
+  logM=10.0:  lam=0.05:   130 (  177) r_g |  lam=0.10:   172 (  229) r_g |  lam=0.30:   273 (  359) r_g |  lam=1.00:   460 (  604) r_g |
+
+==============================================================================
+PILLAR 3: LOGIT CONVOLUTION, IDENTIFIABILITY BOUNDS & KELLERMANN+16 (N=178)
+==============================================================================
+Quadrature verified: max|GL32-GL96|=9.44e-16, max|GL16-GL96|=3.25e-11, all norms=1.00000000000 (err<1e-11)
+Strict unimodality scan (single Pareto + log-normal SF): 0/432 bimodal cases (0.0%)
+
+Bimodality Wash-Out Critical Gaps (On/Off Pareto gamma=1.4):
+  sigma_SF=0.25:  pi=0.05: D_crit=0.578 dex |  pi=0.10: D_crit=0.488 dex |  pi=0.20: D_crit=0.366 dex |
+  sigma_SF=0.35:  pi=0.05: D_crit=0.765 dex |  pi=0.10: D_crit=0.644 dex |  pi=0.20: D_crit=0.473 dex |
+  sigma_SF=0.45:  pi=0.05: D_crit=0.855 dex |  pi=0.10: D_crit=0.692 dex |  pi=0.20: D_crit=0.434 dex |
+Bimodality Wash-Out Critical Gaps (SANE+MAD log-normal, pi_MAD=0.10, mu_SANE=mu_SF-1.0):
+  sig_SF=0.30, sig_J=0.50: min(mu_MAD - mu_SF)=1.155 dex (true SANE-MAD gap=2.155 dex)
+  sig_SF=0.45, sig_J=0.30: min(mu_MAD - mu_SF)=1.189 dex (true SANE-MAD gap=2.189 dex)
+  sig_SF=0.45, sig_J=0.50: min(mu_MAD - mu_SF)=1.529 dex (true SANE-MAD gap=2.529 dex)
+  sig_SF=0.45, sig_J=0.70: min(mu_MAD - mu_SF)=1.756 dex (true SANE-MAD gap=2.756 dex)
+  sig_SF=0.60, sig_J=0.50: min(mu_MAD - mu_SF)=1.840 dex (true SANE-MAD gap=2.840 dex)
+
+Zero-Noise Host-SF Floor Identifiability (fiducial mu=23.5, sig=0.45, gam=1.4, logf=-1.7, logLl=21.777):
+  dCut=-1.00 (48.6% jetless): DKL_fix=4.18e-03, DKL_prof=1.727e-03, N_2sig=  3609, N_95/80=  5578 (d_mu=+0.013, d_sig=-0.028)
+  dCut=-0.50 (67.6% jetless): DKL_fix=1.17e-02, DKL_prof=1.780e-03, N_2sig=  4100, N_95/80=  6337 (d_mu=+0.033, d_sig=-0.052)
+  dCut=+0.00 (79.6% jetless): DKL_fix=2.30e-02, DKL_prof=5.142e-04, N_2sig= 14050, N_95/80= 21717 (d_mu=+0.067, d_sig=-0.062)
+  dCut=+0.50 (87.1% jetless): DKL_fix=3.74e-02, DKL_prof=7.558e-04, N_2sig=  9530, N_95/80= 14729 (d_mu=+0.116, d_sig=-0.045)
+  dCut=+1.00 (91.9% jetless): DKL_fix=5.67e-02, DKL_prof=2.348e-03, N_2sig=  3086, N_95/80=  4770 (d_mu=+0.157, d_sig=-0.018)
+
+Noise-Convolved Identifiability at z=1.0 (S_mu=74.5 uJy, dCut=0.0, 79.6% jetless):
+  LoTSS DR2 Wide (83 uJy) : norm=0.99997 | DKL_fix=3.21e-03 | DKL_prof=9.929e-05 | N_2sig=  82053 | N_95/80= 126824
+  LoTSS DR1 (71 uJy)      : norm=0.99997 | DKL_fix=3.95e-03 | DKL_prof=1.219e-04 | N_2sig=  67063 | N_95/80= 103655
+  LoTSS Deep (20 uJy)     : norm=0.99983 | DKL_fix=1.31e-02 | DKL_prof=2.910e-04 | N_2sig=  26987 | N_95/80=  41712
+  SKA/MIGHTEE (3 uJy)     : norm=0.99991 | DKL_fix=2.18e-02 | DKL_prof=4.274e-04 | N_2sig=  17653 | N_95/80=  27285
+  Convergence (0.3 uJy)   : norm=1.00015 | DKL_fix=2.30e-02 | DKL_prof=5.113e-04 | N_2sig=  14215 | N_95/80=  21971
+
+Kellermann+16 (N=178) Table 1 log L discrepancies (>0.05 dex): 2 rows:
+  row 100: z=0.207, S_t=221.0 uJy | logL_tab=22.73 vs logL_rec=22.41 | R_tab=0.34 vs R_rec=0.34
+  row 154: z=0.254, S_t=132000.0 uJy | logL_tab=24.13 vs logL_rec=25.39 | R_tab=151.00 vs R_rec=151.00
+
+  [PRIMARY: Exact recomputed log10 L_6 (N=178)]
+    M0_pureSF      (k=2): lnL=-243.416, AIC=490.83(+83.40), BIC=497.20(+77.04) | [22.761  0.95 ]
+    M1_addPareto   (k=4): lnL=-199.717, AIC=407.43(+0.00), BIC=420.16(+0.00) | [21.915  0.6   21.286  1.379]
+    M2_addLN       (k=4): lnL=-200.651, AIC=409.30(+1.87), BIC=422.03(+1.87) | [22.194  0.405 21.527  1.967]
+    M4_onoffPareto (k=5): lnL=-198.831, AIC=407.66(+0.23), BIC=423.57(+3.41) | [22.29   0.373  0.291 22.794  1.408]
+    M5_2Gauss      (k=5): lnL=-201.557, AIC=413.11(+5.68), BIC=429.02(+8.86) | [22.427  0.48  24.209  1.111  0.187]
+    M1 KS: D=0.0497, p=0.7517 | 2*dlnL(M4-M1)=1.771
+
+  [SENS 1: Left-censored 4 low-SNR at 3sigma]
+    M0_pureSF      (k=2): lnL=-245.182, AIC=494.36(+76.09), BIC=500.73(+68.63) | [22.751  0.965]
+    M1_addPareto   (k=4): lnL=-205.713, AIC=419.43(+1.16), BIC=432.15(+0.05) | [21.967  0.578 21.215  1.369]
+    M2_addLN       (k=4): lnL=-205.686, AIC=419.37(+1.10), BIC=432.10(+0.00) | [22.208  0.425 21.436  2.024]
+    M4_onoffPareto (k=5): lnL=-204.136, AIC=418.27(+0.00), BIC=434.18(+2.08) | [22.293  0.385  0.285 22.797  1.403]
+    M5_2Gauss      (k=5): lnL=-206.077, AIC=422.15(+3.88), BIC=438.06(+5.96) | [22.428  0.492 24.212  1.128  0.185]
+    M1 KS: D=0.0486, p=0.7761 | 2*dlnL(M4-M1)=3.155
+
+  [SENS 2: Raw tabulated Table 1 log10 L_6]
+    M0_pureSF      (k=2): lnL=-240.558, AIC=485.12(+78.99), BIC=491.48(+72.63) | [22.748  0.935]
+    M1_addPareto   (k=4): lnL=-199.062, AIC=406.12(+0.00), BIC=418.85(+0.00) | [21.911  0.616 21.286  1.384]
+    M2_addLN       (k=4): lnL=-200.073, AIC=408.15(+2.02), BIC=420.87(+2.02) | [22.182  0.407 21.568  1.909]
+    M4_onoffPareto (k=5): lnL=-198.382, AIC=406.76(+0.64), BIC=422.67(+3.82) | [22.287  0.378  0.289 22.791  1.418]
+    M5_2Gauss      (k=5): lnL=-201.281, AIC=412.56(+6.44), BIC=428.47(+9.62) | [22.416  0.477 24.089  1.112  0.199]
+    M1 KS: D=0.0477, p=0.7945 | 2*dlnL(M4-M1)=1.359
+
+  [SENS 3: Peak-only log10 L_6,peak]
+    M0_pureSF      (k=2): lnL=-220.459, AIC=444.92(+56.71), BIC=451.28(+49.88) | [22.708  0.835]
+    M1_addPareto   (k=4): lnL=-190.742, AIC=389.48(+1.28), BIC=402.21(+0.81) | [21.899  0.655 21.337  1.417]
+    M2_addLN       (k=4): lnL=-190.338, AIC=388.68(+0.47), BIC=401.40(+0.00) | [22.069  0.361 21.984  1.477]
+    M4_onoffPareto (k=5): lnL=-189.104, AIC=388.21(+0.00), BIC=404.12(+2.71) | [22.278  0.364  0.296 22.802  1.496]
+    M5_2Gauss      (k=5): lnL=-191.549, AIC=393.10(+4.89), BIC=409.01(+7.60) | [22.375  0.442 23.731  0.923  0.246]
+    M1 KS: D=0.0511, p=0.7221 | 2*dlnL(M4-M1)=3.277
+
+  [SENS 4: Radio loudness log10 R = log10(S_t/S_i)]
+    M0_pureSF      (k=2): lnL=-236.230, AIC=476.46(+66.23), BIC=482.82(+59.72) | [-0.287  0.912]
+    M1_addPareto   (k=4): lnL=-202.879, AIC=413.76(+3.53), BIC=426.48(+3.38) | [-0.905  0.541 -2.145  1.338]
+    M2_addLN       (k=4): lnL=-201.188, AIC=410.38(+0.15), BIC=423.10(+0.00) | [-0.841  0.431 -1.475  1.88 ]
+    M4_onoffPareto (k=5): lnL=-201.445, AIC=412.89(+2.66), BIC=428.80(+5.70) | [-0.729  0.401  0.279 -0.285  1.402]
+    M5_2Gauss      (k=5): lnL=-200.114, AIC=410.23(+0.00), BIC=426.14(+3.03) | [-0.583  0.506  1.468  0.807  0.144]
+    M1 KS: D=0.0398, p=0.9297 | 2*dlnL(M4-M1)=2.868
+
+  Parametric Bootstrap (B=150): obs LRT=1.771, p_boot=0.153 (95th pct null=3.87)
+
+==============================================================================
+PILLAR 4: RESOLUTION OF MACFARLANE+21 vs YUE+24 (ALL 22 OVERLAPPING BINS)
+==============================================================================
+3x3 Beam-Correlated Max-Pixel Bias (6'' FWHM, 1.5'' px, sigma_b=1.6986 px, rms=83 uJy):
+  SNR=0.0: nat bias=+0.8333sig (+69.2 uJy, std=0.864) | unif bias=+0.6251sig (+51.9 uJy, std=0.918)
+  SNR=0.5: nat bias=+0.7132sig (+59.2 uJy, std=0.871) | unif bias=+0.5001sig (+41.5 uJy, std=0.925)
+  SNR=1.0: nat bias=+0.6013sig (+49.9 uJy, std=0.879) | unif bias=+0.3879sig (+32.2 uJy, std=0.935)
+  SNR=2.0: nat bias=+0.4072sig (+33.8 uJy, std=0.900) | unif bias=+0.2119sig (+17.6 uJy, std=0.955)
+  SNR=3.0: nat bias=+0.2576sig (+21.4 uJy, std=0.923) | unif bias=+0.1019sig ( +8.5 uJy, std=0.972)
+
+Spurious 3x3 Noise-Peak Floor (SFR_true = 0, WMAP9, alpha=0.73, Smith+21 calibration):
+  z=0.6: log L_floor=[22.85, 22.97] -> SFR_floor=[  4.4,   5.7] Msun/yr
+  z=1.0: log L_floor=[23.37, 23.49] -> SFR_floor=[ 13.8,  18.2] Msun/yr
+  z=1.8: log L_floor=[23.96, 24.09] -> SFR_floor=[ 51.2,  67.5] Msun/yr
+  z=2.6: log L_floor=[24.32, 24.45] -> SFR_floor=[113.8, 150.1] Msun/yr
+  z=3.8: log L_floor=[24.69, 24.81] -> SFR_floor=[254.1, 334.9] Msun/yr
+
+22-Bin Forward-Model Summary (including exact WMAP9 + alpha=0.73 conversion):
+  Delta log L_mu: Observed med=+0.420 (mean +0.406) | Piecewise-only med=+0.089 | Full 3x3+pw nat=+0.399 (r_S=+0.950, p=1.35e-11) | unif=+0.315 (r_S=+0.954, p=6.75e-12)
+  Delta sigma_mu: Observed med=-0.241 (mean -0.257) | Piecewise-only med=-0.175 | Full 3x3+pw nat=-0.287 | unif=-0.243
+
+Induced SFR - L_bol Slope Flattening (d log Psi / d log L_bol):
+  z=1.0 (n=3): M21=0.66 | Y24_obs=0.34 | Pred_nat=0.30 | Pred_unif=0.28
+  z=1.4 (n=4): M21=0.40 | Y24_obs=0.27 | Pred_nat=0.06 | Pred_unif=-0.04
+  z=1.8 (n=3): M21=0.37 | Y24_obs=0.26 | Pred_nat=0.13 | Pred_unif=0.13
+  z=2.2 (n=4): M21=0.48 | Y24_obs=0.25 | Pred_nat=0.26 | Pred_unif=0.17
+  z=2.6 (n=3): M21=0.74 | Y24_obs=0.28 | Pred_nat=0.43 | Pred_unif=0.41
+  Extreme z=2.6, M_i=-23.5 bin: Y24 obs (logLmu=24.54, sig=0.07) vs Pred nat (24.58, 0.05), unif (24.48, 0.05)
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 57.6 s (exit 0).
+==============================================================================

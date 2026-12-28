@@ -1,0 +1,90 @@
+==============================================================================
+PC-000052 VERIFICATION SUITE
+==============================================================================
+
+[CHECK 1] Exact Finite-Angle Slow-Shock RH Identities & Compressibility
+  Max residual across all 16 (kappa, chi) RH jump laws: 2.220e-16
+  Huang 2026 (beta_inf=0.2, gamma=5/3): kappa(0)=2.0000, kappa(5deg)=2.0211, kappa(10deg)=2.0974
+  Geometric slow-shock ceilings: chi_max(kappa=1)=45.00 deg, chi_max(2)=15.00 deg, chi_max(2.5)=11.79 deg
+  Small-angle q/chi -> kappa invariance verified for both pure-ExB and vertical-inflow closures (<1e-6)
+
+[CHECK 2] Conical-Wedge 2D Laplace PDE Verification (No-Straight-Separatrix Corollary)
+  2D wedge Laplace PDE (Lambda=100, theta0=0.25 rad): nu0-1=0.189280, B_xm/B_x0=0.418254
+  2nd-order convergence: err(80x40)=1.791e-03, err(160x80)=4.514e-04, ratio=3.97
+
+[CHECK 3] Curved-Boundary Cauchy/Plemelj-Sokhotski BIE Benchmark & Grid Convergence
+  Periodic curved-boundary exact holomorphic test (N=120): fwd_err=1.130e-14, inv_err=1.127e-14
+  Open-domain BIE 3-level grid convergence (S_m=0.495, kappa=1, p=0, alpha_v=1):
+    Lam=1.0e+02: R(N=301)=0.05794903, R(N=501)=0.05795100, R(N=801)=0.05795168 | rel_diff(501 vs 801)=1.17e-05
+    Lam=1.0e+04: R(N=301)=0.03415443, R(N=501)=0.03415664, R(N=801)=0.03415739 | rel_diff(501 vs 801)=2.21e-05
+    Lam=1.0e+06: R(N=301)=0.02426598, R(N=501)=0.02426839, R(N=801)=0.02426921 | rel_diff(501 vs 801)=3.38e-05
+  Periodic BIE 3-level grid convergence (Lam=100): R(200)=0.05694490, R(320)=0.05694541, R(480)=0.05694560 | rel_diff=3.32e-06
+
+[CHECK 4] Leading C1 = ((4-p)/(pi*alpha_v))*(1+1/kappa) & Exact Curved Subleading C2 = 2/(pi*kappa*alpha_v)
+  Flat Hilbert (kappa=1,p=0,av=1): slope(1e8->1e10)=2.546478 vs 8/pi=2.546479 | excess=+2.6444 (drift across 8 decades=7.42e-05 => C2=0)
+  Curved-boundary BIE (small-angle RH, verifying exact C2 = 2/(pi*kappa*alpha_v)):
+    (kap=1.0, p=0.0): C1_th=2.54648, C2_th=0.63662 | C2_BIE(1e8->1e10)=0.63749 (rel err=0.14%)
+    (kap=2.0, p=0.0): C1_th=1.90986, C2_th=0.31831 | C2_BIE(1e8->1e10)=0.31734 (rel err=0.31%)
+    (kap=1.0, p=1.0): C1_th=1.90986, C2_th=0.63662 | C2_BIE(1e8->1e10)=0.64827 (rel err=1.83%)
+    (kap=2.0, p=1.0): C1_th=1.43239, C2_th=0.31831 | C2_BIE(1e8->1e10)=0.32469 (rel err=2.01%)
+  Full finite-angle curved-boundary BIE (N_half=320):
+    (kap=1.0, p=0.0): 1/R(1e8)=53.0853, d(1/R)/dln=2.5798 (C1=2.5465), C2_est=0.6055 (C2_th=0.6366)
+    (kap=2.0, p=0.0): 1/R(1e8)=39.9077, d(1/R)/dln=1.9251 (C1=1.9099), C2_est=0.2798 (C2_th=0.3183)
+    (kap=1.0, p=1.0): 1/R(1e8)=40.7503, d(1/R)/dln=1.9432 (C1=1.9099), C2_est=0.6189 (C2_th=0.6366)
+
+[CHECK 5] Universal Bound R_max(Lambda), Relativistic Extension & Crossover Scale Lambda_cross
+  Published local benchmarks: Liu17 R_max_NR=0.2012, R_max_rel=0.3003; Liu22(1836) S_m=0.4950, R=0.1582 (paper text rounds to 0.157)
+  Continuum scale-dependent upper bound R_max(Lambda) (kappa=1, p=0, alpha_v=1, S_m=1/sqrt(2)):
+    Lam= 1.5e+00 | R_max=0.16563 | 1/R_max= 6.037 | Bxm/Bx0=0.5756 | err=8.1e-11
+    Lam= 2.0e+00 | R_max=0.14882 | 1/R_max= 6.720 | Bxm/Bx0=0.5456 | err=9.4e-11
+    Lam= 5.0e+00 | R_max=0.11054 | 1/R_max= 9.046 | Bxm/Bx0=0.4702 | err=8.7e-11
+    Lam= 1.0e+01 | R_max=0.09200 | 1/R_max=10.869 | Bxm/Bx0=0.4290 | err=7.3e-11
+    Lam= 3.0e+01 | R_max=0.07262 | 1/R_max=13.771 | Bxm/Bx0=0.3811 | err=5.5e-11
+    Lam= 1.0e+02 | R_max=0.05903 | 1/R_max=16.942 | Bxm/Bx0=0.3436 | err=9.9e-11
+    Lam= 1.0e+04 | R_max=0.03452 | 1/R_max=28.967 | Bxm/Bx0=0.2628 | err=7.2e-11
+    Lam= 1.0e+08 | R_max=0.01895 | 1/R_max=52.782 | Bxm/Bx0=0.1947 | err=2.9e-11
+  Relativistic BIE (kappa=4.0, p=0, alpha_v=1, S_m=0.5): C1_rel=0.79577, C2_rel=0.15915
+    sigma0=1e6, Lam=1.0e+01: R_rel=0.214026, 1/R= 4.6723, Bxm=0.4281, slope=0.00000
+    sigma0=1e6, Lam=1.0e+02: R_rel=0.153407, 1/R= 6.5186, Bxm=0.3068, slope=0.80183
+    sigma0=1e6, Lam=1.0e+04: R_rel=0.097820, 1/R=10.2229, Bxm=0.1956, slope=0.80437
+    sigma0=1e6, Lam=1.0e+06: R_rel=0.071825, 1/R=13.9228, Bxm=0.1437, slope=0.80342
+    sigma0=1e6, Lam=1.0e+08: R_rel=0.056762, 1/R=17.6175, Bxm=0.1135, slope=0.80230
+    sigma0=1e3, Lam=1e8: R_rel=0.056277, Bxm=0.1178, sigma_m=13.87, slope(1e6->1e8)=0.81459 (elevated above 0.7958 due to local demagnetization)
+  Crossover scale Lambda_cross = exp(1/(C1*R_m)):
+    Collisionless Hall ideal (R_m=0.4301, C1=8/pi): Lambda_cross = 2.49
+    Collisionless PIC m_i/m_e=1836 (R_m=0.1834, C1=4.479): Lambda_cross = 3.38
+    Collisionless PIC m_i/m_e=25   (R_m=0.1421, C1=4.479): Lambda_cross = 4.81
+    Resistive plasmoid (R_m=0.008-0.01, C1=8/pi): Lambda_cross = 1.13e+17 - 2.08e+21
+
+[CHECK 6] Quantitative Benchmark vs Huang et al. (2026, PRL 137, 215201)
+  PIC (ZERO free params: S_m=0.3568 [Liu22], alpha_v=sqrt(2/11)=0.4264 [Li&Liu21], beta_inf=0.2, gamma=5/3):
+    ell/di=   1 | Lam=  4.57 | R_inf(sim)=0.07641 | R_inf(BIE)=0.07450 | ratio=0.975 | th_mac=3.01 deg
+    ell/di=   3 | Lam= 13.70 | R_inf(sim)=0.04379 | R_inf(BIE)=0.05506 | ratio=1.257 | th_mac=3.66 deg
+    ell/di=  10 | Lam= 45.67 | R_inf(sim)=0.03483 | R_inf(BIE)=0.04200 | ratio=1.206 | th_mac=3.32 deg
+    ell/di=  30 | Lam=137.02 | R_inf(sim)=0.02989 | R_inf(BIE)=0.03440 | ratio=1.151 | th_mac=2.81 deg
+  PIC scale-invariant slope [3,30]: theory(kap=2)=4.479, BIE(local kap)=4.738, sim=4.614 (sim [10,30]=4.325); mean rel err=16.0%
+  Hall MHD (S_m=1/sqrt(3)=0.5774, lobe d_i,inf=sqrt(5)*d_i, local kappa(beta1), alpha_v=0.45):
+    ell/di=    1 | Lam=  3.30 | R_inf(sim)=0.10878 | R_inf(BIE)=0.10376 | ratio=0.954 | th_mac=3.35 deg
+    ell/di=    3 | Lam=  9.91 | R_inf(sim)=0.07134 | R_inf(BIE)=0.07189 | ratio=1.008 | th_mac=4.32 deg
+    ell/di=   10 | Lam= 33.05 | R_inf(sim)=0.04729 | R_inf(BIE)=0.05203 | ratio=1.100 | th_mac=4.00 deg
+    ell/di=   30 | Lam= 99.15 | R_inf(sim)=0.03608 | R_inf(BIE)=0.04129 | ratio=1.144 | th_mac=3.30 deg
+    ell/di=  100 | Lam=330.49 | R_inf(sim)=0.03157 | R_inf(BIE)=0.03363 | ratio=1.065 | th_mac=2.63 deg
+  Hall MHD mean rel err=7.3%; angle narrows 4.32 -> 2.63 deg
+  Apparent log-log slopes (-d ln R / d ln(ell/d_i)):
+    Hall MHD sim: [0.384, 0.342, 0.246, 0.111] | BIE: [0.334, 0.268, 0.21, 0.171]
+    PIC sim     : [0.507, 0.19, 0.139]
+  Direct open-domain BIE extrapolation (m_i/m_e=1836, kappa=2.0, p=0):
+    Magnetosphere (Lam=1e3): R_inf = 0.0241 (alpha_v=0.4264) to 0.0565 (alpha_v=1)
+    Solar flare   (Lam=1e8): R_inf = 0.0107 (alpha_v=0.4264) to 0.0251 (alpha_v=1)
+
+[CHECK 7] Direct 2D Nonlinear MHD PDE Experiment (Localized Resistivity, Fixed S_loc=5.0)
+  Ideal 2D MHD energy conservation (150 RK4 steps): E0=0.316250000000, E1=0.316250000000, rel_err=7.372e-15
+  l_eta=0.80 (Lam= 8.0, N=128,  3.5s): R=0.11999 (1/R= 8.33), Bxm=0.8343, R_loc=0.1724, Vout=0.591, av=0.655, d(1/R)/dln=0.00
+  l_eta=0.50 (Lam=12.8, N=128,  4.6s): R=0.09492 (1/R=10.53), Bxm=0.7453, R_loc=0.1709, Vout=0.638, av=0.733, d(1/R)/dln=4.68
+  l_eta=0.35 (Lam=18.3, N=128,  5.4s): R=0.08537 (1/R=11.71), Bxm=0.6911, R_loc=0.1787, Vout=0.683, av=0.794, d(1/R)/dln=3.31
+  l_eta=0.25 (Lam=25.6, N=128,  7.8s): R=0.07916 (1/R=12.63), Bxm=0.6542, R_loc=0.1850, Vout=0.731, av=0.862, d(1/R)/dln=2.73
+  PDE 3-level grid convergence (l_eta=0.35): R(96)=0.085301, R(128)=0.085365, R(192)=0.085370 | rel_diff(128 vs 192)=4.84e-05
+
+==============================================================================
+ALL 7 VERIFICATION CHECKS PASSED (elapsed: 58.60s)
+==============================================================================
