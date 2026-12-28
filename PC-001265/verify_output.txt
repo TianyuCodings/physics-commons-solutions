@@ -1,0 +1,216 @@
+=== DATASET INVENTORY (0-143.1 Ma, NON-TRANSITIONAL, VALID VDM/VADM) ===
+PINT v8.2.0 + Chi25 + Bristol26: total=3227 | {'Ceno_0_5': 1887, 'CNS': 263, 'PreCNS': 181, 'Ceno_5_66': 828, 'PostCNS': 68}
+Borok-Munich 2025 (>50 ka) + Chi25 + Bristol26: total=2964 | {'Ceno_0_5': 1747, 'CNS': 255, 'PreCNS': 121, 'Ceno_5_66': 754, 'PostCNS': 87}
+0-5 Ma share of Cenozoic (7.6% of time): PINT=69.5% | BM(>50 ka)=69.9%
+
+=== SECTION A: ADDITIVE-NOISE RATIO-CUTOFF BIAS (RSE<=5% & QSTAT) ===
+  Troodos_SBG_REF635   (n= 29): MLE s0=3.41 uT eps=5.74% B*=59.4 uT (LRT=18.5, p=8.49e-06) | OLS ic=+2.64±0.51(p=2.12e-05) TS=+2.91
+    rho(B,RSE)=-0.726(p=8.27e-06) rho(B,zVS)=+0.024(p=9.00e-01) rho(B,uVS)=-0.002(p=9.90e-01) | tercile RSE=10.65% vs 3.91%
+    M(N>=3)=75.0 -> RSE<=5%=104.6 (chi2 pred=95.2) vs zVS=69.9 / uVS=69.9 | N>=5: 86.9 -> RSE<=5%=109.4 (pred=103.0)
+  PINT_CNS_T+          (n=139): MLE s0=3.72 uT eps=9.36% B*=39.8 uT (LRT=118.6, p=6.38e-28) | OLS ic=+2.49±0.35(p=4.93e-11) TS=+2.71
+    rho(B,RSE)=-0.329(p=7.51e-05) rho(B,zVS)=+0.054(p=5.26e-01) rho(B,uVS)=+0.088(p=3.04e-01) | tercile RSE=5.94% vs 4.51%
+    M(N>=3)=66.9 -> RSE<=5%=76.4 (chi2 pred=81.0) vs zVS=68.7 / uVS=68.7 | N>=5: 69.6 -> RSE<=5%=77.7 (pred=82.4)
+  PINT_CNS_nonTroodos  (n=110): MLE s0=3.71 uT eps=9.91% B*=37.5 uT (LRT=96.6, p=4.33e-23) | OLS ic=+2.56±0.41(p=7.95e-09) TS=+2.89
+    rho(B,RSE)=-0.243(p=1.07e-02) rho(B,zVS)=+0.064(p=5.10e-01) rho(B,uVS)=+0.124(p=1.98e-01) | tercile RSE=4.59% vs 4.55%
+    M(N>=3)=64.8 -> RSE<=5%=70.9 (chi2 pred=78.0) vs zVS=65.8 / uVS=64.9 | N>=5: 66.8 -> RSE<=5%=72.8 (pred=79.2)
+  PINT_Ceno0_66_T+     (n=916): MLE s0=0.00 uT eps=18.01% B*= 0.0 uT (LRT=0.0, p=5.00e-01) | OLS ic=+0.37±0.33(p=2.52e-01) TS=+0.80
+    rho(B,RSE)=-0.111(p=7.33e-04) rho(B,zVS)=-0.123(p=1.81e-04) rho(B,uVS)=-0.117(p=3.89e-04) | tercile RSE=5.91% vs 4.57%
+    M(N>=3)=61.7 -> RSE<=5%=62.1 (chi2 pred=60.5) vs zVS=63.1 / uVS=62.4 | N>=5: 59.3 -> RSE<=5%=59.5 (pred=56.4)
+  PINT_Ceno5_66_T+     (n=242): MLE s0=0.00 uT eps=17.30% B*= 0.0 uT (LRT=0.0, p=5.00e-01) | OLS ic=-0.06±0.34(p=8.66e-01) TS=+0.52
+    rho(B,RSE)=-0.053(p=4.16e-01) rho(B,zVS)=-0.072(p=2.67e-01) rho(B,uVS)=-0.036(p=5.74e-01) | tercile RSE=4.84% vs 5.28%
+    M(N>=3)=48.9 -> RSE<=5%=47.6 (chi2 pred=46.5) vs zVS=49.9 / uVS=48.3 | N>=5: 52.4 -> RSE<=5%=49.7 (pred=45.6)
+  BM_CNS_T+            (n=131): MLE s0=3.18 uT eps=9.80% B*=32.4 uT (LRT=114.6, p=4.79e-27) | OLS ic=+1.73±0.43(p=1.06e-04) TS=+1.76
+    rho(B,RSE)=-0.272(p=1.70e-03) rho(B,zVS)=+0.048(p=5.87e-01) rho(B,uVS)=+0.042(p=6.36e-01) | tercile RSE=5.67% vs 4.02%
+    M(N>=3)=63.5 -> RSE<=5%=69.3 (chi2 pred=76.7) vs zVS=62.0 / uVS=62.7 | N>=5: 69.3 -> RSE<=5%=74.8 (pred=80.3)
+  BM_Ceno5_66_T+       (n=220): MLE s0=1.67 uT eps=23.05% B*= 7.2 uT (LRT=10.0, p=7.97e-04) | OLS ic=-0.65±0.61(p=2.87e-01) TS=-0.01
+    rho(B,RSE)=-0.023(p=7.31e-01) rho(B,zVS)=+0.049(p=4.69e-01) rho(B,uVS)=+0.077(p=2.58e-01) | tercile RSE=8.24% vs 9.32%
+    M(N>=3)=50.9 -> RSE<=5%=48.7 (chi2 pred=54.1) vs zVS=45.5 / uVS=45.0 | N>=5: 53.4 -> RSE<=5%=44.6 (pred=56.4)
+  Troodos QSTAT split (all 39): QPI=4 (n=30) M=67.5 vs QPI=5 (n=9) M=98.0 (+45.1%)
+  Troodos N>=5 RSE<=5% split: kept (n=7) M=109.4 mean_S=4.11 uT [min=2.3, max=6.1] vs rejected (n=5) M=55.4 mean_S=4.26 uT [min=2.1, max=5.4] (MW U p=0.807)
+  Random-Bbar non-central t check: pure-prop (s0=0,eps=15%,N=5) w_nct=0.3064 (MC=0.3070), within-site E[Bbar|acc]/b=1.0118 (+1.18%)
+  Troodos population MC (50k draws): base=74.97 | fixed-b RSE<=5%: 95.19 | random-Bbar RSE<=5%: E[M_true|acc]=95.10, E[M_obs|acc]=95.49 (+0.30 ZAm^2 extra)
+
+=== SECTION B: QPI MATERIAL SHIFT & REML LINEAR MIXED-EFFECTS ON log(M) ===
+  PINT QPI>=3: CNS N=212 mean= 64.8 SC%= 8.0% WR=52.2 | Ceno SC%= 0.4%
+  PINT QPI>=4: CNS N=169 mean= 67.3 SC%=10.1% WR=49.8 | Ceno SC%= 0.1%
+  PINT QPI>=5: CNS N= 69 mean= 79.9 SC%=24.6% WR=47.2 | Ceno SC%= 0.0%
+  [PINT QPI>=3          ] N=1759 C=84 ICC=0.279 | M0 CNS/C5-66=1.44x [1.14, 1.82] | M1 CNS/C5-66=1.38x [1.10, 1.74] C0-5/C5-66=1.55x [1.40, 1.72] SC=2.20x [1.61, 3.02] (LRT_mat=44.8, p=4.36e-09)
+     M2 Interact (LRT=4.88, p=2.72e-02): WR=1.22x [0.95, 1.57] | non-WR=1.68x [1.26, 2.25] | Inter=1.38x [1.03, 1.85]
+  [PINT QPI>=4          ] N=1094 C=67 ICC=0.246 | M0 CNS/C5-66=1.21x [0.96, 1.53] | M1 CNS/C5-66=1.12x [0.89, 1.41] C0-5/C5-66=1.22x [1.08, 1.39] SC=2.47x [1.80, 3.39] (LRT_mat=35.1, p=4.40e-07)
+     M2 Interact (LRT=7.77, p=5.31e-03): WR=0.94x [0.73, 1.22] | non-WR=1.48x [1.10, 1.99] | Inter=1.57x [1.14, 2.16]
+  [PINT QPI_noSTAT>=4   ] N= 987 C=63 ICC=0.239 | M0 CNS/C5-66=1.21x [0.95, 1.54] | M1 CNS/C5-66=1.06x [0.83, 1.36] C0-5/C5-66=1.19x [1.05, 1.35] SC=2.61x [1.87, 3.65] (LRT_mat=35.5, p=3.59e-07)
+     M2 Interact (LRT=9.29, p=2.31e-03): WR=0.87x [0.67, 1.14] | non-WR=1.60x [1.12, 2.28] | Inter=1.84x [1.24, 2.73]
+  [PINT Prio            ] N= 695 C=56 ICC=0.169 | M0 CNS/C5-66=1.39x [1.06, 1.82] | M1 CNS/C5-66=1.21x [0.92, 1.58] C0-5/C5-66=1.18x [1.02, 1.36] SC=1.90x [1.30, 2.76] (LRT_mat=12.0, p=1.75e-02)
+     M2 Interact (LRT=11.83, p=5.84e-04): WR=0.81x [0.57, 1.14] | non-WR=1.79x [1.27, 2.52] | Inter=2.21x [1.39, 3.51]
+  [BM T+ all          ] N=1589 C=91 ICC=0.340 | M0 CNS/C5-66=1.14x [0.91, 1.42] | M1 CNS/C5-66=1.11x [0.90, 1.37] C0-5/C5-66=1.61x [1.44, 1.80] SC=2.50x [1.74, 3.60] (LRT_mat=30.9, p=3.15e-06)
+     M2 Interact (LRT=0.75, p=3.85e-01): WR=1.03x [0.78, 1.36] | non-WR=1.19x [0.91, 1.56] | Inter=1.16x [0.82, 1.63]
+  [BM T+ N>=3         ] N= 990 C=84 ICC=0.352 | M0 CNS/C5-66=1.14x [0.90, 1.44] | M1 CNS/C5-66=1.11x [0.89, 1.38] C0-5/C5-66=1.60x [1.42, 1.81] SC=2.47x [1.69, 3.62] (LRT_mat=30.2, p=4.38e-06)
+     M2 Interact (LRT=0.32, p=5.74e-01): WR=1.06x [0.80, 1.40] | non-WR=1.16x [0.87, 1.56] | Inter=1.10x [0.76, 1.58]
+  [BM T+ N>=5         ] N= 375 C=72 ICC=0.482 | M0 CNS/C5-66=1.06x [0.80, 1.39] | M1 CNS/C5-66=1.02x [0.79, 1.34] C0-5/C5-66=1.45x [1.22, 1.72] SC=2.19x [1.42, 3.37] (LRT_mat=20.0, p=4.90e-04)
+     M2 Interact (LRT=0.66, p=4.18e-01): WR=0.95x [0.68, 1.32] | non-WR=1.12x [0.79, 1.59] | Inter=1.17x [0.76, 1.80]
+  [BM T+ N>=5 RSE<=10 ] N= 283 C=59 ICC=0.369 | M0 CNS/C5-66=1.11x [0.85, 1.47] | M1 CNS/C5-66=1.03x [0.80, 1.32] C0-5/C5-66=1.37x [1.14, 1.65] SC=2.42x [1.54, 3.81] (LRT_mat=18.3, p=1.07e-03)
+     M2 Interact (LRT=1.71, p=1.91e-01): WR=0.92x [0.68, 1.26] | non-WR=1.18x [0.84, 1.66] | Inter=1.28x [0.84, 1.93]
+  [BM T+ N>=5 RSE<=5  ] N= 149 C=34 ICC=0.298 | M0 CNS/C5-66=1.50x [1.07, 2.11] | M1 CNS/C5-66=1.29x [0.94, 1.78] C0-5/C5-66=1.46x [1.14, 1.88] SC=2.39x [1.49, 3.82] (LRT_mat=20.6, p=3.79e-04)
+     M2 Interact (LRT=11.83, p=5.83e-04): WR=1.09x [0.81, 1.45] | non-WR=2.28x [1.51, 3.44] | Inter=2.10x [1.38, 3.20]
+
+  Within-Material Cluster Means (PINT + Chi25 CR-corr + Bristol26):
+    volcanic_wr     QPI>=3        : CNS= 51.1(108/10c) | C0-66=60.2(1189/51c) | C5-66=56.1(307/34c)  | cl-ratio=0.85x/0.91x
+    volcanic_wr     QPI_noSTAT>=4 : CNS= 41.1( 66/ 7c) | C0-66=61.1(764/39c)  | C5-66=58.1(186/25c)  | cl-ratio=0.67x/0.71x
+    volcanic_wr     Prio          : CNS= 37.1( 20/ 4c) | C0-66=61.4(519/36c)  | C5-66=58.4(124/23c)  | cl-ratio=0.60x/0.63x
+    volcanic_glass  QPI>=3        : CNS= 79.8( 43/ 2c) | C0-66=43.1(275/8c)   | C5-66=37.8(149/6c)   | cl-ratio=1.85x/2.11x
+    volcanic_glass  QPI_noSTAT>=4 : CNS= 74.6( 39/ 1c) | C0-66=54.6(4/2c)     | C5-66=-              | cl-ratio=1.37x/-
+    volcanic_glass  Prio          : CNS= 74.6( 39/ 1c) | C0-66=54.6(4/2c)     | C5-66=-              | cl-ratio=1.37x/-
+    single_crystal  QPI>=3        : CNS=114.7( 17/ 3c) | C0-66=68.2(6/1c)     | C5-66=68.2(6/1c)     | cl-ratio=1.68x/1.68x
+    single_crystal  QPI_noSTAT>=4 : CNS=114.7( 17/ 3c) | C0-66=-              | C5-66=-              | cl-ratio=-/-
+    single_crystal  Prio          : CNS=115.4( 16/ 3c) | C0-66=65.8(5/1c)     | C5-66=65.8(5/1c)     | cl-ratio=1.75x/1.75x
+    baked_sediment  QPI>=3        : CNS= 67.4( 20/ 2c) | C0-66=55.2(8/4c)     | C5-66=48.8(3/2c)     | cl-ratio=1.22x/1.38x
+    baked_sediment  QPI_noSTAT>=4 : CNS= 72.8(  9/ 2c) | C0-66=45.4(5/3c)     | C5-66=46.5(2/2c)     | cl-ratio=1.60x/1.57x
+    baked_sediment  Prio          : CNS= 64.5(  7/ 2c) | C0-66=58.1(4/2c)     | C5-66=73.0(1/1c)     | cl-ratio=1.11x/0.88x
+    intrusive       QPI>=3        : CNS= 52.5( 24/ 7c) | C0-66=60.2(21/8c)    | C5-66=58.9(4/4c)     | cl-ratio=0.87x/0.89x
+    intrusive       QPI_noSTAT>=4 : CNS= 58.6( 22/ 5c) | C0-66=46.9(19/7c)    | C5-66=27.3(3/3c)     | cl-ratio=1.25x/2.15x
+    intrusive       Prio          : CNS=103.6( 19/ 2c) | C0-66=49.0(17/6c)    | C5-66=27.3(3/3c)     | cl-ratio=2.12x/3.79x
+
+=== SECTION C: DECLUSTERED INTERVAL AVERAGES, REML MEANS, KISH N_eff & COOLING-RATE SENSITIVITY ===
+
+  --- QPI>=3 [Nominal] ---
+    Ceno_0_66  N=1499(C=58,ICC=0.18,Neff= 43.4) | site= 55.7 | clus= 57.1[51.2,63.0] | tbin5= 51.5[45.1,59.9] | REML= 56.0[50.7,61.3] | geom= 46.9
+    Ceno_0_5   N=1030(C=23,ICC=0.06,Neff= 72.6) | site= 60.7 | clus= 62.4[56.0,68.8] | tbin5= 62.4[56.0,68.8] | REML= 62.0[56.8,67.2] | geom= 53.7
+    Ceno_5_66  N= 469(C=41,ICC=0.33,Neff= 41.1) | site= 44.6 | clus= 52.9[45.2,61.3] | tbin5= 50.1[43.3,58.8] | REML= 51.1[43.5,58.7] | geom= 41.2
+    PostCNS    N=  48(C= 7,ICC=0.22,Neff= 14.1) | site= 40.7 | clus= 47.2[38.3,57.1] | tbin5= 43.5[38.3,51.4] | REML= 45.5[35.7,55.3] | geom= 41.5
+    CNS        N= 212(C=20,ICC=0.32,Neff= 18.3) | site= 64.8 | clus= 61.5[47.3,76.6] | tbin5= 66.9[47.0,80.3] | REML= 62.5[48.9,76.1] | geom= 53.4
+    CNS_WR     N= 108(C=10,ICC=0.33,Neff= 13.6) | site= 52.2 | clus= 51.1[39.4,66.2] | tbin5= 47.8[39.5,58.5] | REML= 50.1[38.8,61.3] | geom= 45.3
+    CNS_nonWR  N= 104(C=13,ICC=0.50,Neff=  5.8) | site= 77.9 | clus= 72.0[51.2,93.8] | tbin5= 77.0[51.8,93.5] | REML= 76.1[54.9,97.2] | geom= 63.8
+    Ratio CNS/Ceno_0_66: clus=1.08x[0.81,1.37](P>1=0.697) | tbin5=1.30x[0.87,1.61](P>1=0.891)
+    Ratio CNS/Ceno_5_66: clus=1.16x[0.87,1.53](P>1=0.842) | tbin5=1.33x[0.90,1.68](P>1=0.920)
+    Ratio CNS/Ceno_0_5 : clus=0.98x[0.74,1.26](P>1=0.437) | tbin5=1.07x[0.75,1.32](P>1=0.590)
+    Ratio CNS/PostCNS  : clus=1.30x[0.94,1.77](P>1=0.948) | tbin5=1.54x[1.03,1.91](P>1=0.984)
+
+  --- QPI>=3 [CR_Sens] ---
+    Ceno_0_66  N=1499(C=58,ICC=0.18,Neff= 43.4) | site= 55.5 | clus= 56.4[50.7,62.2] | tbin5= 50.8[44.5,58.8] | REML= 55.5[50.3,60.7] | geom= 46.5
+    Ceno_0_5   N=1030(C=23,ICC=0.06,Neff= 72.6) | site= 60.6 | clus= 62.1[55.8,68.2] | tbin5= 62.1[55.8,68.2] | REML= 61.8[56.6,66.9] | geom= 53.5
+    Ceno_5_66  N= 469(C=41,ICC=0.33,Neff= 41.1) | site= 44.4 | clus= 52.1[44.6,60.3] | tbin5= 49.4[42.7,57.6] | REML= 50.4[43.0,57.8] | geom= 40.8
+    PostCNS    N=  48(C= 7,ICC=0.22,Neff= 14.1) | site= 40.7 | clus= 47.2[38.3,57.1] | tbin5= 43.5[38.3,51.4] | REML= 45.5[35.7,55.3] | geom= 41.5
+    CNS        N= 212(C=20,ICC=0.32,Neff= 18.3) | site= 62.7 | clus= 58.1[44.6,71.8] | tbin5= 62.3[44.9,74.9] | REML= 59.9[47.4,72.3] | geom= 50.7
+    CNS_WR     N= 108(C=10,ICC=0.33,Neff= 13.6) | site= 52.2 | clus= 51.1[39.4,66.2] | tbin5= 47.8[39.5,58.5] | REML= 50.1[38.8,61.3] | geom= 45.3
+    CNS_nonWR  N= 104(C=13,ICC=0.50,Neff=  5.8) | site= 73.6 | clus= 66.1[46.4,85.7] | tbin5= 70.3[47.5,85.6] | REML= 71.4[52.2,90.5] | geom= 57.9
+    Ratio CNS/Ceno_0_66: clus=1.03x[0.78,1.31](P>1=0.582) | tbin5=1.22x[0.85,1.52](P>1=0.854)
+    Ratio CNS/Ceno_5_66: clus=1.11x[0.83,1.45](P>1=0.769) | tbin5=1.26x[0.87,1.59](P>1=0.889)
+    Ratio CNS/Ceno_0_5 : clus=0.94x[0.71,1.19](P>1=0.293) | tbin5=1.00x[0.71,1.24](P>1=0.417)
+    Ratio CNS/PostCNS  : clus=1.23x[0.89,1.67](P>1=0.895) | tbin5=1.43x[0.98,1.77](P>1=0.967)
+
+  --- QPI_noSTAT>=4 [Nominal] ---
+    Ceno_0_66  N= 792(C=43,ICC=0.19,Neff= 42.6) | site= 56.7 | clus= 58.3[52.2,64.8] | tbin5= 53.8[48.3,61.7] | REML= 58.4[52.3,64.5] | geom= 50.1
+    Ceno_0_5   N= 601(C=20,ICC=0.14,Neff= 40.0) | site= 59.0 | clus= 62.0[54.4,69.7] | tbin5= 62.0[54.4,69.7] | REML= 61.9[55.3,68.6] | geom= 53.4
+    Ceno_5_66  N= 191(C=28,ICC=0.28,Neff= 39.5) | site= 49.4 | clus= 56.4[47.8,65.4] | tbin5= 53.1[47.8,60.8] | REML= 55.4[46.5,64.3] | geom= 46.9
+    PostCNS    N=  42(C= 6,ICC=0.17,Neff= 14.1) | site= 39.2 | clus= 46.9[37.0,57.9] | tbin5= 43.8[37.0,56.2] | REML= 44.7[33.5,55.9] | geom= 39.8
+    CNS        N= 153(C=15,ICC=0.30,Neff= 14.1) | site= 67.5 | clus= 62.2[45.8,80.4] | tbin5= 71.0[45.6,83.8] | REML= 63.6[47.5,79.7] | geom= 53.9
+    CNS_WR     N=  66(C= 7,ICC=0.08,Neff= 26.5) | site= 47.9 | clus= 41.1[34.5,47.3] | tbin5= 41.4[35.6,45.6] | REML= 46.7[41.6,51.8] | geom= 42.7
+    CNS_nonWR  N=  87(C=10,ICC=0.50,Neff=  4.3) | site= 82.4 | clus= 78.8[54.0,104.2] | tbin5= 88.0[57.3,103.4] | REML= 83.1[58.6,107.5] | geom= 69.8
+    Ratio CNS/Ceno_0_66: clus=1.07x[0.78,1.42](P>1=0.652) | tbin5=1.32x[0.83,1.59](P>1=0.885)
+    Ratio CNS/Ceno_5_66: clus=1.10x[0.78,1.50](P>1=0.714) | tbin5=1.34x[0.84,1.61](P>1=0.896)
+    Ratio CNS/Ceno_0_5 : clus=1.00x[0.72,1.34](P>1=0.500) | tbin5=1.14x[0.73,1.41](P>1=0.708)
+    Ratio CNS/PostCNS  : clus=1.33x[0.92,1.89](P>1=0.932) | tbin5=1.62x[0.99,2.02](P>1=0.973)
+
+  --- QPI_noSTAT>=4 [CR_Sens] ---
+    Ceno_0_66  N= 792(C=43,ICC=0.19,Neff= 42.6) | site= 56.5 | clus= 57.7[51.7,64.3] | tbin5= 53.2[47.5,61.5] | REML= 58.1[52.0,64.1] | geom= 49.7
+    Ceno_0_5   N= 601(C=20,ICC=0.14,Neff= 40.0) | site= 58.8 | clus= 61.5[54.0,69.0] | tbin5= 61.5[54.0,69.0] | REML= 61.5[55.0,68.1] | geom= 53.0
+    Ceno_5_66  N= 191(C=28,ICC=0.28,Neff= 39.5) | site= 49.3 | clus= 56.0[47.2,65.1] | tbin5= 52.5[46.8,60.6] | REML= 55.1[46.1,64.1] | geom= 46.5
+    PostCNS    N=  42(C= 6,ICC=0.17,Neff= 14.1) | site= 39.2 | clus= 46.9[37.0,57.9] | tbin5= 43.8[37.0,56.2] | REML= 44.7[33.5,55.9] | geom= 39.8
+    CNS        N= 153(C=15,ICC=0.30,Neff= 14.1) | site= 64.7 | clus= 58.5[43.6,74.6] | tbin5= 65.8[44.3,77.3] | REML= 60.8[46.7,75.0] | geom= 51.4
+    CNS_WR     N=  66(C= 7,ICC=0.08,Neff= 26.5) | site= 47.9 | clus= 41.1[34.5,47.3] | tbin5= 41.4[35.6,45.6] | REML= 46.7[41.6,51.8] | geom= 42.7
+    CNS_nonWR  N=  87(C=10,ICC=0.50,Neff=  4.3) | site= 77.5 | clus= 72.3[49.6,94.5] | tbin5= 80.2[53.6,93.8] | REML= 78.0[56.7,99.4] | geom= 63.5
+    Ratio CNS/Ceno_0_66: clus=1.01x[0.74,1.32](P>1=0.531) | tbin5=1.24x[0.81,1.49](P>1=0.828)
+    Ratio CNS/Ceno_5_66: clus=1.04x[0.75,1.40](P>1=0.605) | tbin5=1.25x[0.82,1.51](P>1=0.849)
+    Ratio CNS/Ceno_0_5 : clus=0.95x[0.69,1.25](P>1=0.364) | tbin5=1.07x[0.71,1.31](P>1=0.563)
+    Ratio CNS/PostCNS  : clus=1.25x[0.87,1.76](P>1=0.887) | tbin5=1.50x[0.95,1.87](P>1=0.961)
+
+  --- Prio [Nominal] ---
+    Ceno_0_66  N= 549(C=39,ICC=0.13,Neff= 52.8) | site= 54.7 | clus= 59.0[52.7,65.9] | tbin5= 57.0[49.8,64.3] | REML= 59.2[53.0,65.4] | geom= 51.0
+    Ceno_0_5   N= 416(C=18,ICC=0.10,Neff= 50.3) | site= 56.1 | clus= 63.0[54.8,71.5] | tbin5= 63.0[54.8,71.5] | REML= 62.2[55.2,69.3] | geom= 53.0
+    Ceno_5_66  N= 133(C=26,ICC=0.31,Neff= 33.1) | site= 50.3 | clus= 56.7[48.0,66.3] | tbin5= 56.1[48.6,62.4] | REML= 56.1[46.7,65.4] | geom= 48.5
+    PostCNS    N=  45(C= 7,ICC=0.15,Neff= 16.9) | site= 39.3 | clus= 46.0[37.6,55.7] | tbin5= 42.7[37.7,50.7] | REML= 43.8[34.5,53.2] | geom= 39.3
+    CNS        N= 101(C=11,ICC=0.54,Neff=  5.2) | site= 76.0 | clus= 76.0[53.3,100.3] | tbin5= 81.4[56.6,100.0] | REML= 75.8[51.8,99.9] | geom= 64.2
+    CNS_WR     N=  20(C= 4,ICC=0.24,Neff=  7.8) | site= 42.5 | clus= 37.1[29.7,45.3] | tbin5= 37.1[30.3,43.8] | REML= 39.4[29.5,49.2] | geom= 37.1
+    CNS_nonWR  N=  81(C= 7,ICC=0.44,Neff=  4.2) | site= 84.3 | clus= 98.2[73.6,121.4] | tbin5=103.9[79.6,118.8] | REML= 99.4[75.3,123.5] | geom= 92.0
+    Ratio CNS/Ceno_0_66: clus=1.29x[0.89,1.74](P>1=0.916) | tbin5=1.43x[0.99,1.83](P>1=0.972)
+    Ratio CNS/Ceno_5_66: clus=1.34x[0.91,1.86](P>1=0.938) | tbin5=1.45x[1.01,1.88](P>1=0.976)
+    Ratio CNS/Ceno_0_5 : clus=1.21x[0.83,1.65](P>1=0.844) | tbin5=1.29x[0.89,1.67](P>1=0.918)
+    Ratio CNS/PostCNS  : clus=1.65x[1.10,2.33](P>1=0.992) | tbin5=1.90x[1.27,2.40](P>1=0.999)
+
+  --- Prio [CR_Sens] ---
+    Ceno_0_66  N= 549(C=39,ICC=0.13,Neff= 52.8) | site= 54.4 | clus= 58.4[52.0,65.3] | tbin5= 56.4[48.7,63.6] | REML= 58.7[52.5,64.9] | geom= 50.6
+    Ceno_0_5   N= 416(C=18,ICC=0.10,Neff= 50.3) | site= 55.8 | clus= 62.6[54.6,70.7] | tbin5= 62.6[54.6,70.7] | REML= 61.8[54.9,68.6] | geom= 52.6
+    Ceno_5_66  N= 133(C=26,ICC=0.31,Neff= 33.1) | site= 50.0 | clus= 56.0[47.2,65.8] | tbin5= 55.4[47.4,61.9] | REML= 55.5[46.1,64.9] | geom= 47.8
+    PostCNS    N=  45(C= 7,ICC=0.15,Neff= 16.9) | site= 39.3 | clus= 46.0[37.6,55.7] | tbin5= 42.7[37.7,50.7] | REML= 43.8[34.5,53.2] | geom= 39.3
+    CNS        N= 101(C=11,ICC=0.54,Neff=  5.2) | site= 72.0 | clus= 71.4[51.9,91.8] | tbin5= 75.4[55.3,91.3] | REML= 71.6[50.9,92.3] | geom= 61.8
+    CNS_WR     N=  20(C= 4,ICC=0.24,Neff=  7.8) | site= 42.5 | clus= 37.1[29.7,45.3] | tbin5= 37.1[30.3,43.8] | REML= 39.4[29.5,49.2] | geom= 37.1
+    CNS_nonWR  N=  81(C= 7,ICC=0.44,Neff=  4.2) | site= 79.4 | clus= 91.0[70.8,108.7] | tbin5= 95.4[77.8,107.8] | REML= 92.5[72.4,112.7] | geom= 86.5
+    Ratio CNS/Ceno_0_66: clus=1.22x[0.87,1.62](P>1=0.886) | tbin5=1.34x[0.97,1.71](P>1=0.966)
+    Ratio CNS/Ceno_5_66: clus=1.27x[0.89,1.74](P>1=0.916) | tbin5=1.36x[0.99,1.75](P>1=0.971)
+    Ratio CNS/Ceno_0_5 : clus=1.14x[0.81,1.52](P>1=0.789) | tbin5=1.20x[0.87,1.53](P>1=0.879)
+    Ratio CNS/PostCNS  : clus=1.55x[1.07,2.14](P>1=0.990) | tbin5=1.76x[1.23,2.19](P>1=0.999)
+
+  Temporal sub-bin profile (PINT + Chi25 CR-corr + Bristol26):
+    [QPI_noSTAT>=4]
+      0-0.773 (Brunhes)  : N=253 (C=14) | site= 64.0 med= 62.4 | clus= 59.7
+      0.773-5 (Plio-Ple) : N=348 (C=12) | site= 55.4 med= 50.0 | clus= 63.8
+      5-15 (Miocene)     : N=120 (C=15) | site= 47.8 med= 43.0 | clus= 57.0
+      15-30 (Oligo-Mio)  : N= 22 (C= 4) | site= 59.9 med= 50.8 | clus= 56.9
+      30-45 (Eoc-Oligo)  : N= 12 (C= 2) | site= 48.7 med= 49.1 | clus= 54.9
+      45-66 (Paleo-Eoc)  : N= 37 (C= 8) | site= 48.4 med= 49.0 | clus= 51.8
+      66-83.65 (PostCNS) : N= 42 (C= 6) | site= 39.2 med= 37.5 | clus= 46.9
+      83.65-93 (LateCNS) : N= 65 (C= 5) | site= 68.7 med= 60.0 | clus= 44.2
+      93-102 (MidLate)   : N= 11 (C= 3) | site=111.1 med=125.0 | clus=100.2
+      102-111.5 (MidCNS) : N= 33 (C= 3) | site= 56.5 med= 49.0 | clus= 54.6
+      111.5-120.96(Erly) : N= 44 (C= 5) | site= 63.1 med= 53.0 | clus= 56.5
+    [Prio]
+      0-0.773 (Brunhes)  : N=194 (C=14) | site= 64.4 med= 65.0 | clus= 63.7
+      0.773-5 (Plio-Ple) : N=222 (C=11) | site= 49.0 med= 43.8 | clus= 59.4
+      5-15 (Miocene)     : N= 74 (C=14) | site= 47.5 med= 43.0 | clus= 58.3
+      15-30 (Oligo-Mio)  : N= 23 (C= 4) | site= 60.4 med= 51.9 | clus= 60.9
+      30-45 (Eoc-Oligo)  : N= 13 (C= 3) | site= 52.1 med= 49.3 | clus= 67.6
+      45-66 (Paleo-Eoc)  : N= 23 (C= 7) | site= 48.4 med= 49.0 | clus= 48.7
+      66-83.65 (PostCNS) : N= 45 (C= 7) | site= 39.3 med= 38.0 | clus= 46.0
+      83.65-93 (LateCNS) : N= 61 (C= 3) | site= 70.0 med= 60.0 | clus= 50.1
+      93-102 (MidLate)   : N=  9 (C= 2) | site=128.2 med=130.0 | clus=133.2
+      102-111.5 (MidCNS) : N= 19 (C= 3) | site= 58.1 med= 56.3 | clus= 53.6
+      111.5-120.96(Erly) : N= 12 (C= 3) | site= 95.8 med=109.3 | clus= 86.0
+
+  Whole-rock cluster-level age trend check:
+    QPI_noSTAT>=4  0-66 Ma WR   (C=39): Spearman(age, lnM)=-0.116 (p=0.482)
+    QPI_noSTAT>=4  5-66 Ma WR   (C=25): Spearman(age, lnM)=-0.181 (p=0.387)
+    QPI_noSTAT>=4  5-121 Ma WR  (C=36): Spearman(age, lnM)=-0.342 (p=0.041)
+    Prio           0-66 Ma WR   (C=36): Spearman(age, lnM)=-0.085 (p=0.622)
+    Prio           5-66 Ma WR   (C=23): Spearman(age, lnM)=-0.130 (p=0.553)
+    Prio           5-121 Ma WR  (C=32): Spearman(age, lnM)=-0.389 (p=0.028)
+  Sensitivity (QPI_noSTAT>=4): CNS clus 62.2 -> 62.6 (+Bob22) | PostCNS site 39.2 -> 39.7 (+Bristol26 KG2)
+  Sensitivity (Prio): CNS clus 76.0 -> 75.4 (+Bob22) | PostCNS site 39.3 -> 39.7 (+Bristol26 KG2)
+
+=== SECTION D1: VDM vs VADM CONVERSION BIAS (TK03.GAD + EMPIRICAL 0-5 Ma) ===
+  TK03.GAD (g10=-18 uT -> M0=46.55 ZAm^2, alpha=7.5, beta=3.8, n=20,000):
+    lat= 0.0 deg | S_B=11.7 deg | E[VDM]/M0=1.0432 | E[VADM]/M0=1.0624 | E[VDM]/E[VADM]=0.9820
+    lat=15.0 deg | S_B=13.0 deg | E[VDM]/M0=1.0473 | E[VADM]/M0=1.0618 | E[VDM]/E[VADM]=0.9863
+    lat=30.0 deg | S_B=15.4 deg | E[VDM]/M0=1.0565 | E[VADM]/M0=1.0577 | E[VDM]/E[VADM]=0.9989
+    lat=45.0 deg | S_B=17.5 deg | E[VDM]/M0=1.0669 | E[VADM]/M0=1.0512 | E[VDM]/E[VADM]=1.0149
+    lat=60.0 deg | S_B=18.9 deg | E[VDM]/M0=1.0767 | E[VADM]/M0=1.0468 | E[VDM]/E[VADM]=1.0285
+    lat=75.0 deg | S_B=19.7 deg | E[VDM]/M0=1.0835 | E[VADM]/M0=1.0449 | E[VDM]/E[VADM]=1.0369
+  Empirical PINT 0-5 Ma (QPI>=3, N=756): mean VDM=62.17, mean VADM=60.38, ratio=1.0295
+
+=== SECTION D2: DUAL-POPULATION GAD B = g*a(I) TEST (PINT & BOROK-MUNICH) ===
+  PINT_QnoS4_Ceno5_66_WR  : N=178(C=24) R=+0.324(p=1.03e-05) | OLS B= +2.7± 5.9(p=6.42e-01) +  35.9*a(I) | g_raw=39.5(M= 51.1) | g_cl=46.7 -> M_GAD= 60.4 [52.1,69.8]
+  PINT_QnoS4_CNS_all      : N=102(C=15) R=+0.495(p=1.22e-07) | OLS B=-29.7±12.0(p=1.53e-02) +  92.2*a(I) | g_raw=52.9(M= 68.3) | g_cl=44.2 -> M_GAD= 57.1 [40.5,78.3]
+  PINT_QnoS4_CNS_WR       : N= 66(C= 7) R=+0.423(p=4.09e-04) | OLS B= -7.1± 9.2(p=4.45e-01) +  47.1*a(I) | g_raw=37.4(M= 48.4) | g_cl=32.0 -> M_GAD= 41.4 [34.0,48.1]
+  PINT_QnoS4_CNS_SC       : N= 17(C= 3) R=+0.795(p=1.35e-04) | OLS B= -2.7±17.0(p=8.78e-01) + 100.7*a(I) | g_raw=97.6(M=126.2) | g_cl=93.6 -> M_GAD=121.0 [90.0,127.6]
+  PINT_QnoS4_CNS_nonSC    : N= 85(C=13) R=+0.165(p=1.30e-01) | OLS B=+16.7± 8.0(p=3.96e-02) +  17.0*a(I) | g_raw=40.0(M= 51.8) | g_cl=35.1 -> M_GAD= 45.4 [35.6,60.0]
+  BM_N5R10_CNS_all        : N= 48(C=14) R=+0.616(p=3.17e-06) | OLS B=-74.0±22.3(p=1.78e-03) + 149.7*a(I) | g_raw=57.1(M= 73.8) | g_cl=43.5 -> M_GAD= 56.2 [39.0,77.2]
+  BM_N5R10_CNS_nonSC      : N= 34(C=12) R=+0.577(p=3.59e-04) | OLS B=-17.7±11.0(p=1.16e-01) +  58.1*a(I) | g_raw=34.9(M= 45.1) | g_cl=32.8 -> M_GAD= 42.4 [34.3,51.4]
+  BM_N5R10_CNS_SC         : N= 14(C= 2) R=+0.593(p=2.55e-02) | OLS B=+27.8±22.5(p=2.41e-01) +  65.9*a(I) | g_raw=97.6(M=126.1) | g_cl=97.6 -> M_GAD=126.1 [124.5,127.3]
+  BM_N5R10_Ceno5_66       : N= 43(C=23) R=+0.508(p=4.99e-04) | OLS B= -8.3±10.8(p=4.47e-01) +  55.9*a(I) | g_raw=44.8(M= 57.9) | g_cl=49.0 -> M_GAD= 63.3 [52.7,76.3]
+
+=== SECTION E: FORMAL VERIFICATION CHECKS ===
+[PASS] Selection-bias theorem verified (fixed-b chi2 & random-Bbar non-central t): Troodos MC 75.0 -> 95.2 (fixed-b) -> 95.5 ZAm^2 (random-Bbar)
+[PASS] Woodbury REML/ML exact equivalence to dense matrix inversion (<1e-10) verified.
+[PASS] REML/ML LMM decomposition: PINT SC offset 1.90-2.61x; BM interaction spikes ONLY at RSE<=5% (p=5.83e-04 vs p=0.19)
+[PASS] TK03.GAD VDM/VADM bias (<4%, emp 1.0295) & dual-population zero-intercept GAD tests verified.
+[PASS] Harmonized declustered CNS bounds verified: QPI_noSTAT>=4 clus=62.2 (CR 58.5), Prio clus=76.0 (CR 71.4) ZAm^2.
+ALL ASSERTIONS PASSED in 24.89 s.

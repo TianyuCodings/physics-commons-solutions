@@ -1,0 +1,58 @@
+{
+  "description": "Compact raw-column extraction of public CosmicFlows-4 individual & group catalogs, matched with Howlett+2022 SDSS PV and Springob+2014 6dFGSv flags, plus Whitford+2023 CAMB reference P(k). Contains zero precomputed covariances or bulk-flow results; verify.py computes all results from scratch.",
+  "bundle_file": "cf4_compact_catalog.npz",
+  "bundle_sha256": "23530aa09f94a9ed25763f6d0da308a3fb7107ec354329c6ed264958b2f15865",
+  "bundle_bytes": 3158376,
+  "counts": {
+    "cf4_individual_rows": 55877,
+    "cf4_groups_valid_0_33000": 38004,
+    "sdss_matched_individual": 34045,
+    "sixdf_matched_individual": 7114
+  },
+  "omega_categories": [
+    "SDSS",
+    "6dFGS",
+    "OtherFP",
+    "TFR",
+    "SNIa",
+    "SNII",
+    "SBF",
+    "Geom_TRGB_Ceph_Maser"
+  ],
+  "upstream_sources": [
+    {
+      "name": "CosmicFlows-4 Table 2 (Individual Galaxies)",
+      "citation": "Tully et al. (2023), ApJ 944, 94 (arXiv:2209.11238)",
+      "doi": "10.26093/cds/vizier.19440094",
+      "url": "https://vizier.cds.unistra.fr/viz-bin/VizieR-3?-source=J/ApJ/944/94/table2",
+      "source_file_sha256": "a20e3e0bf39a5eac18ac0ea7c76b12c28e7507920be1d722e1a1ae2855fdbe40"
+    },
+    {
+      "name": "CosmicFlows-4 Groups Catalog",
+      "citation": "Tully et al. (2023), ApJ 944, 94 (arXiv:2209.11238)",
+      "doi": "10.26093/cds/vizier.19440094",
+      "url": "https://vizier.cds.unistra.fr/viz-bin/VizieR-3?-source=J/ApJ/944/94/groups",
+      "source_file_sha256": "f876d44c5404851f98f6dde2f813364f8d28a859e7151e13b75717aceea0fc0e"
+    },
+    {
+      "name": "SDSS Peculiar Velocity Catalog (sdss_pv.dat)",
+      "citation": "Howlett et al. (2022), MNRAS 515, 953 (arXiv:2201.09112)",
+      "doi": "10.5281/zenodo.6640513",
+      "url": "https://zenodo.org/records/6640513",
+      "source_file_sha256": "5a3fe8e62f2e18e7fc16ce0bbc3ab302f7859c69770be02fc8b956e702ed378a"
+    },
+    {
+      "name": "6dFGSv Peculiar Velocity Catalog (Table 1 coordinates)",
+      "citation": "Springob et al. (2014), MNRAS 445, 2677 (arXiv:1409.5469)",
+      "doi": "10.26093/cds/vizier.74452677",
+      "url": "https://vizier.cds.unistra.fr/viz-bin/VizieR-3?-source=J/MNRAS/445/2677/table1",
+      "source_file_sha256": "6f9d68fcfe8b787e9c276277de69ba8a410d6d89f33852c825181e7723dc3792"
+    },
+    {
+      "name": "Whitford+2023 CAMB reference power spectrum (powerspectrum.csv)",
+      "citation": "Whitford, Howlett & Davis (2023), MNRAS 526, 3051 (arXiv:2306.11269)",
+      "url": "https://github.com/abbew25/Measuring_bulkflows/blob/main/powerspectrum.csv",
+      "source_file_sha256": "e71e38e8b65e48bec510454f06832b16ea774aadeb3ea0669b04de7286bb7c5f"
+    }
+  ]
+}
