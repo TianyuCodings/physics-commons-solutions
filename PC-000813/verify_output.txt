@@ -1,0 +1,131 @@
+==============================================================================
+PILLAR 1: OVERBURDEN JOULE-DISSIPATION THEOREM & BORTNIK (2010) SOMMERFELD
+==============================================================================
+Theorem 1A (surface E_z bound): C_E = 16*pi/(7*zeta(3)) = 5.973746
+  Horizontal field constant:    C_H = 32*pi/(7*zeta(3)) = 11.947493
+  Extremal tightness rel error: 1.49e-16
+  Buried VED P_ob / P_bound:    h/d=0.25: 1.9546x, h/d=0.50: 1.0128x, h/d=0.75: 2.4859x, h/d=0.90: 22.5404x
+
+Minimum overburden Joule power P_ob to reach E_st+ = 4.675e+05 V/m:
+  10 m topsoil (sigma=1e-2 S/m)             : P >= 1.306e+13 W  (7.55e-05 x Earth solar)
+  100 m sedimentary cap (sigma=1e-2 S/m)    : P >= 1.306e+16 W  (7.55e-02 x Earth solar)
+  1 km shallow fault (sigma=1e-3 S/m)       : P >= 1.306e+18 W  (7.55e+00 x Earth solar)
+  5 km hypocenter (sigma=2.5e-3 S/m)        : P >= 4.080e+20 W  (2.36e+03 x Earth solar)
+  10 km hypocenter (sigma=1e-4 S/m)         : P >= 1.306e+20 W  (7.55e+02 x Earth solar)
+
+Theorem 1B (topographic-immune voltage-difference bound at R = 10 h):
+  g(10) = 2.18665, C_V(10) = pi/g(10) = 1.43671
+  Buried VED check (d=2h, R=10h): P_ob / P_bound = 4.276x (>= 1)
+  Delta V = 1 MV (2.1 m streamer, h=100 m, sig=1e-2):   P >= 1.437e+12 W
+  Delta V = 100 MV (214 m discharge, h=100 m, sig=1e-2): P >= 1.437e+16 W
+  Matsushiro total swarm seismic energy (M 6.4 equiv):   E_s = 2.512e+14 J (exhausted in 0.0175 s)
+
+Bortnik et al. (2010) Eqs. (A14)-(A19) algebraic Maxwell check:
+  Max relative residual (Faraday, Ampere, div E, div B, D_z cont. at well-cond. freq): 3.84e-15
+
+Exact Sommerfeld surface fields (d=10 km, y=2 km, f=1 Hz, unit Idl=1 A*m) & 200 nT scaling:
+  sig=1.0e-06 S/m: |By|=4.573e-16 T, |Ex|=1.501e-07 V/m, |Ex/By|=3.281e+08 m/s -> E(200 nT)=6.563e+01 V/m, B(E_st+)=1.425e-03 T
+  sig=1.0e-04 S/m: |By|=4.492e-16 T, |Ex|=1.508e-09 V/m, |Ex/By|=3.357e+06 m/s -> E(200 nT)=6.715e-01 V/m, B(E_st+)=1.392e-01 T
+  sig=2.5e-03 S/m: |By|=3.215e-16 T, |Ex|=7.204e-11 V/m, |Ex/By|=2.241e+05 m/s -> E(200 nT)=4.482e-02 V/m, B(E_st+)=2.086e+00 T
+  sig=1.0e-02 S/m: |By|=1.618e-16 T, |Ex|=1.834e-11 V/m, |Ex/By|=1.133e+05 m/s -> E(200 nT)=2.267e-02 V/m, B(E_st+)=4.125e+00 T
+  Alum Rock epicenter check (Idl=1e8 A*m, sig=2.5e-3): |By|=35.94 nT, |Ex|=7.60 mV/m
+
+==============================================================================
+PILLAR 2: POSITIVE-HOLE (p-HOLE) BOUNDS & SCOVILLE ET AL. (2015a,b) AUDIT
+==============================================================================
+Theorem 2A (Electrochemical potential ceiling, ln(5e28) = 66.08):
+  T=300 K:    Delta V_max = 1.708 V  => R_max = 0.57 um, L_max = 3.65 um
+  T=600 C:    Delta V_max = 4.972 V  => R_max = 1.66 um, L_max = 10.64 um
+  Scoville:   Delta V_max = 0.892 V  => R_max = 0.30 um, L_max = 1.91 um
+  Lab 3.0 V:  R_max = 1.00 um, L_max = 6.42 um (vs d_min = 200 um -> 31.2x smaller!)
+  Deficit vs positive streamer inception (5 kV): 1006x (600 C) to 1667x (3 V)
+  Deficit vs 2 km Matsushiro dome (935.0 MV): 1.88e+08x (600 C)
+
+Theorem 2B (Exact 1D Poisson-Boltzmann interface, Scoville parameters):
+  sigma_p = 6.300e-07 S/m, tau_M = 0.2354 ms, lambda_D = 0.4473 mm, L0 = 1.0430 mm
+  Exact V(0) = V_T = 0.01349 V, E_max = E(0) = 25.872 V/m
+  At z = 10 km: E(10 km) = 2.698e-06 V/m, V(10 km) = 0.4473 V
+  ODE vs exact formula max errors: |dV| = 8.70e-10 V, |dE| = 1.74e-09 V/m
+
+1D Time-Dependent Coupled PNP-Poisson PDE Verification:
+  Run 1 (Correct Eq. 1, t=20 ms):       max|E|=25.036 V/m (exact 25.872 V/m), V(0)=0.01235 V (exact 0.01349 V), max(p)/p0=1.000
+  Run 2 (Scoville Eq. 2-3 sign, 2 ms):  max|E|=256.78 V/m, max|V|=1.743 V, max(p)/p0=3.58 (anti-Coulomb runaway!)
+  Run 3 (Wet crust sig=1e-3 S/m, 20ms): max|E|=5.7760e-04 V/m (quasi-steady 5.8130e-04 V/m; shunted by 43345x!)
+
+Audit of Scoville, Heraud & Freund (2015, NHESS 15, 1873-1880):
+  Piriform volume = 0.4*pi*1e9 = 1.2566e+09 m^3 => total charge Q_tot = 1.2566e+04 C
+  Fig. 3 (34 nT @ 10 km) requires I*dl >= 3.400e+07 A*m => v_cm >= 2705.6 m/s
+  2 s pulse centroid shift >= 5.41 km (vs 5 s diffusion 9.22 cm: 5.87e+04x; vs lambda_D: 1.21e+07x)
+  Recombination time tau_rec = (1e22 * 1e-5)^-1 = 1.0e-17 s
+  Einstein relation mismatch at T=673.15 K: (kT/e)/(D_p/mu_p) = 4.30x
+
+Audit of Scoville, Sornette & Freund (2015, arXiv:1502.02300) L^3 extrapolation:
+  Elastic strain energy (1 km^3): 1.667e+12 J (10 MPa) to 6.000e+13 J (60 MPa)
+  Electrostatic energy (1e6 C, R=1 km): 2.683e+17 J (rock, 4471x U_el60), 4.494e+18 J (air, 74896x U_el60)
+  Magnetic energy (1e9 A, L=1 km):      3.142e+14 J (5.24x U_el60); B(1 km)=0.20 T, B(10 km)=0.020 T
+  Ohm's-law conductance scaling (EMF=5 V, L=1 km): I <= 0.0125 A (dry), 50.0 A (wet)
+
+==============================================================================
+PILLAR 3: 3D HELMHOLTZ PIEZOELECTRICITY & PECH-PEREZ / YAMANAKA AUDITS
+==============================================================================
+Theorem 3A (3D Helmholtz Decomposition vs Pech-Perez et al. 2026 Table 1):
+  At lambda=1 km, v=3000 m/s (f=3.0 Hz), eps_r=10: alpha = v^2/c^2 = 1.00139e-09
+  Pech-Perez Eq. (26) transverse cutoff:  eta_c       = 1.6667 S/m
+  True longitudinal Maxwell cutoff:       sigma_c^||  = 1.6690e-09 S/m
+  Exact identity sigma_c^|| / eta_c = alpha: rel err  = 2.07e-16
+
+Pure single-crystal quartz check (100 MPa = 1 kbar, eps_r=4.5): E0 = 5.80 MV/m (matches Serafini 2026 ~5 MV/m/kbar)
+Granite (30% quartz, eps_r=8) longitudinal peak field |E_|| = w*P_eff/sqrt(sig^2+(w*eps)^2)| (10 MPa, 10 Hz):
+  Aligned quartz in granite (f_tex=1)  (E_lossless=9.78e+04 V/m): sig=1e-10:9.78e+04, sig=1e-06:4.35e+02, sig=1e-04:4.35e+00, sig=3e-03:1.74e-01, sig=1e-01:4.35e-03
+  Sheared mylonite (f_tex=1e-2)        (E_lossless=9.78e+02 V/m): sig=1e-10:9.78e+02, sig=1e-06:4.35e+00, sig=1e-04:4.35e-02, sig=3e-03:1.74e-03, sig=1e-01:4.35e-05
+  Polycrystalline granite (3e-5)       (E_lossless=3.09e+00 V/m): sig=1e-10:3.09e+00, sig=1e-06:1.38e-02, sig=1e-04:1.38e-04, sig=3e-03:5.51e-06, sig=1e-01:1.38e-07
+
+Theorem 3B (Strict dispersive field reduction auditing Yamanaka et al. 2016 Table 1):
+  Debye (10^3 Ohm*m)        : |H_CC/H_inf|(1Hz)=62476.3x, YET |E_CC/E_inf| = 0.01Hz:1.000, 0.1Hz:0.999, 1Hz:0.973, 10Hz:0.948
+  Granite 0.5 MPa (Table 1) : |H_CC/H_inf|(1Hz)= 3976.1x, YET |E_CC/E_inf| = 0.01Hz:0.979, 0.1Hz:0.970, 1Hz:0.959, 10Hz:0.945
+  Granite 200 MPa (Table 1) : |H_CC/H_inf|(1Hz)=  492.8x, YET |E_CC/E_inf| = 0.01Hz:0.928, 0.1Hz:0.911, 1Hz:0.890, 10Hz:0.866
+
+==============================================================================
+PILLAR 4: ELECTROKINETICS, RADON-222 BUDGET & FRACTOLUMINESCENCE AUDIT
+==============================================================================
+Electrokinetic ceiling Delta psi <= |C_HS| * Delta p (Delta p = 100 MPa):
+  Extreme silica freshwater (10 mS/m, 100 mV) : |C_HS|=7.79e-06 V/Pa => dV= 778.71 V (L_max=1.666 mm)
+  Meteoric 1 mM NaCl (28 mS/m, 50 mV)         : |C_HS|=1.39e-06 V/Pa => dV= 139.05 V (L_max=0.297 mm)
+  Brackish 50 mM NaCl (580 mS/m, 25 mV)       : |C_HS|=3.36e-08 V/Pa => dV=   3.36 V (L_max=0.007 mm)
+  Crustal brine / seawater (3 S/m, 20 mV)     : |C_HS|=5.19e-09 V/Pa => dV=   0.52 V (L_max=0.001 mm)
+  Deep hot brine (10 S/m, 15 mV)              : |C_HS|=1.17e-09 V/Pa => dV=   0.12 V (L_max=0.000 mm)
+
+Rn-222 Radioluminescence Budget (Solving Enomoto 2024 Sec. 5, p. 9):
+  Optical power per Bq (19 ph/MeV * 19.18 MeV @ 380 nm): 1.9050e-16 W/Bq
+  Kobe 100 m cloud (0.02-0.2 cd/m^2):
+    Absolute lower bound (1700 lm/W):  C_Rn >= 7.76e+09 to 7.76e+10 Bq/m^3
+    Realistic violet scotopic (6.8):   C_Rn >= 1.94e+12 to 1.94e+13 Bq/m^3
+  Matsushiro 5 km dome (0.02-0.2 cd/m^2):
+    Absolute lower bound (1700 lm/W):  C_Rn >= 1.55e+08 to 1.55e+09 Bq/m^3 (mass >= 2.28-22.8 kg Rn-222)
+    Realistic violet scotopic (6.8):   C_Rn >= 3.88e+10 to 3.88e+11 Bq/m^3
+  Audit of Enomoto (2024, p. 8) assumed 0.135e-3 vol% (1.35 ppmv at 293 K):
+    Activity = 7.091e+13 Bq/m^3 (7.09e+10x observed seismic air anomalies <= 1e3 Bq/m^3)
+    In 100 m cloud: 6.52 kg pure Rn-222 (3.71e+19 Bq), equilibrium with 1015 metric tons Ra-226 (~3.68e+05 km^3 granite)
+
+Fractoluminescence Audit of Kadono et al. (2022, Minerals 12, 778, Sec. 4.5.3):
+  3 km x 1 m granite rupture (1 s): P_tot = 0.2220 W
+  Irradiance at H=100 m cloud: point-source = 1.767e-06 W/m^2 vs exact line-source = 1.175e-07 W/m^2 (15.03x overestimate)
+  CIE 650 nm efficacy: K'_scot = 1.151 lm/W (1477x below 1700), K_phot = 73.08 lm/W (23.3x below 1700)
+  Actual cloud illuminance: 1.352e-07 scotopic lx (73939x below 0.01 lx), 8.588e-06 photopic lx (1164x below 0.01 lx)
+
+==============================================================================
+PILLAR 5: THERIAULT ET AL. (2014) N=65 CATALOG AUDIT & ATTRIBUTION METRICS
+==============================================================================
+Theriault et al. (2014) Electronic Supplement (N=65: 27 Americas, 38 Europe, 1461-2009):
+  Pre-power-grid (<1882):              31/65 (47.7%)
+  1882-1964 / 1965-2009:               17/65 (26.2%) / 17/65 (26.2%)
+  Optical spectroscopy in supplement:  0/65 (0.0%)
+  Photographs in supplement:           1/65 (1.5%) [Am#18 Tagish Lake, ufobc.ca]
+  Flame/gas/odor/pockmark lexical:     18/65 (27.7%); direct ground/gas/pockmark: 15/65 (23.1%)
+  Corliss (2001) / UFO mentions:       6/65 (9.2%) / 3/65 (4.6%)
+  Intermediate-depth mantle (>80 km):  2/65 (3.1%) [Vrancea 1940: 133 km, 1977: 94 km]
+  Multi-sensor timing benchmark (150 km): t_EM = 0.50 ms vs t_S = 42.9 s (Nyquist >= 500 fps for 100/120 Hz arc modulation)
+
+==============================================================================
+ALL VERIFICATIONS AND ASSERTIONS PASSED CLEANLY IN 0.23 s.
+==============================================================================

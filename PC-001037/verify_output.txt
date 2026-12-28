@@ -1,0 +1,66 @@
+==============================================================================
+PC-001037 VERIFICATION SUITE: 3+1D SU(3) QCD REAL-TIME STRING BREAKING
+==============================================================================
+[Test 1] Exact SU(3) Lie algebra, Casimir-shell Lemma 1, & Biedenharn-Louck CGs
+  PASS: Tr/C2 err <= 2.22e-16; Lemma 1 exact (s=0..50);
+        Exact SU(3) CG unitarity across 378 GT states (s<=5): max_err=4.44e-16
+        Kan-Nam Table 7 I_11 typo (missing Om3p+6) unitarity violation: 0.9762
+
+[Test 2] Gauge-invariant smeared Wilson line (Stout, APE, Gaussian tube LCU)
+  PASS: 3-step Stout unitarity=1.50e-15, det=1.35e-15, cov=1.47e-15;
+        3-step Linear APE cov=4.73e-16; <r_perp^2> = alpha*n_sm*a^2 exact (<1e-13);
+        Color-ancilla dilation ||W_stout|Phi_sing>||=1 (err 4.44e-16), Gauss inv err=1.33e-15;
+        Gaussian tube LCU lambda_tube / (2 sqrt(pi) w_sm/a) = [1.0, 0.99999, 0.99999]
+
+[Test 3] Exact SU(3) single-plaquette truncation theorems (Thm 1A & Thm 1B)
+  g=1.5 (E_gs=2.59590, ||H^(+1)||=0.87984 <= 0.88889):
+    s_max=1: dyn_err=2.137e-02 <= Thm1A=1.008e+00 | gs_err=6.476e-03 (Thm1B_fac=2.344e-02)
+    s_max=3: dyn_err=2.590e-05 <= Thm1A=1.886e-02 | gs_err=5.015e-06 (Thm1B_fac=2.583e-05)
+    s_max=5: dyn_err=6.537e-09 <= Thm1A=8.566e-05 | gs_err=1.029e-09 (Thm1B_fac=6.414e-09)
+    s_max=7: dyn_err=5.136e-13 <= Thm1A=1.710e-07 | gs_err=7.936e-14 (Thm1B_fac=5.606e-13)
+  g=1.0 (E_gs=5.03971, ||H^(+1)||=1.97964 <= 2.00000):
+    s_max=1: dyn_err=2.517e-01 <= Thm1A=3.000e+00 | gs_err=1.933e-01 (Thm1B_fac=2.062e+00)
+    s_max=3: dyn_err=1.108e-02 <= Thm1A=4.953e-01 | gs_err=3.915e-03 (Thm1B_fac=1.350e-01)
+    s_max=5: dyn_err=1.318e-04 <= Thm1A=1.116e-02 | gs_err=2.124e-05 (Thm1B_fac=1.214e-03)
+    s_max=7: dyn_err=5.157e-07 <= Thm1A=1.125e-04 | gs_err=4.311e-08 (Thm1B_fac=3.310e-06)
+  g=0.6 (E_gs=6.96621, ||H^(+1)||=5.49901 <= 5.55556):
+    s_max=1: dyn_err=1.205e+00 <= Thm1A=8.333e+00 | gs_err=1.031e+00 (Thm1B_fac=1.000e+00)
+    s_max=3: dyn_err=6.153e-01 <= Thm1A=8.333e+00 | gs_err=4.205e-01 (Thm1B_fac=1.000e+00)
+    s_max=5: dyn_err=1.454e-01 <= Thm1A=8.333e+00 | gs_err=7.273e-02 (Thm1B_fac=6.957e+00)
+    s_max=7: dyn_err=1.729e-02 <= Thm1A=4.607e-01 | gs_err=5.237e-03 (Thm1B_fac=2.959e+00)
+  PASS: Theorem 1A holds strictly for all g in {1.5, 1.0, 0.6} and s_max=1..7;
+        Theorem 1B reproduces factorial Casimir-shell decay down to ~1e-13.
+
+[Test 4] Exact 4-site 3-link SU(3) dynamical-quark real-time string breaking
+  PASS: Exact Gauss-law singlets: 50 (vac), 114 (Q-Qbar), max ||Q_tot^a B_str||=2.36e-14;
+        Exact central-link C_2 eigenvalues = [0.0, 1.33333, 3.0, 3.33333, 5.33333, 6.0];
+        Static Q-Qbar ground state: excess dE=0.0340, P_broken=0.869;
+        Real-time breaking (g=1.5, m=0.35): dE(0)=1.3372 -> dE(12.00)=0.8865 (drop 33.7%, P_broken=0.352);
+        Shell truncation at t=12.00: s<=1 dE_err=1.888e-01 -> s<=2 dE_err=3.057e-03 (61.8x reduction)
+
+[Test 5] Exact hopping norm, interaction-picture commutator, & 3+1D SU(3) v_LR
+  PASS: Exact ||chi_x^dag U chi_y + h.c.|| = 3 (max_err=8.88e-16);
+        Interior commutator ||[A_I(0), A_I(0.3)]|| = 1.155499 > 0 (H_B cannot be omitted from v_LR);
+        g=1.5, Nf=2: v_LR_centered=53.484 c (mu*=2.2326) vs uncentered=60.416 c
+        g=1.0, Nf=2: v_LR_centered=89.903 c (mu*=2.2133) vs uncentered=116.897 c
+        g=0.8, Nf=2: v_LR_centered=135.778 c (mu*=2.1729) vs uncentered=179.039 c
+
+[Test 6] 3D chromoelectric energy-density variance: Bare (a^-5) vs Field-Flowed (a^0)
+  PASS: Bare d(log Var)/d(log a) = -5.001 (theory -5.000);
+        Field-flowed (r_s=0.25 fm) slope = -0.058 (theory 0.000, UV-finite!);
+        At a=0.05 fm: Var_bare=7.681e+06 fm^-8 vs Var_flow=75.29 fm^-8 (1.02e+05x variance reduction -> 319.4x QME speedup)
+
+[Test 7] End-to-end fault-tolerant resource tables & baseline comparisons
+  7a. Volume scaling (g=1.0, Nf=2, Q=4, t=1.0 fm, a=0.1 fm, eps=1e-3):
+    L=  10: Global=2.44e+15 | HHKL-FE=2.44e+15 (x1.00e+00, l_B=10) | HHKL-Irrep(B<=6)=8.11e+12 (x3.01e+02)
+    L=  50: Global=4.41e+19 | HHKL-FE=5.35e+19 (x8.24e-01, l_B=26) | HHKL-Irrep(B<=6)=1.67e+17 (x2.65e+02)
+    L= 100: Global=2.99e+21 | HHKL-FE=5.63e+20 (x5.31e+00, l_B=28) | HHKL-Irrep(B<=6)=1.80e+18 (x1.66e+03)
+    L= 300: Global=2.37e+24 | HHKL-FE=2.45e+22 (x9.67e+01, l_B=32) | HHKL-Irrep(B<=6)=8.16e+19 (x2.90e+04)
+    L=1000: Global=3.53e+27 | HHKL-FE=1.18e+24 (x3.01e+03, l_B=34) | HHKL-Irrep(B<=6)=4.11e+21 (x8.59e+05)
+  7b. Physical 3+1D QCD string-breaking benchmark (R=1.5 fm > r_b=1.25 fm, w_sm=r_s=0.25 fm, t=2.0 fm):
+    a=0.10 fm (L= 50, g=1.00, Q=4, v_LR=89.9c): Qubits_FE=1.32e+07, Qubits_Irrep=2.75e+06 | T_str_prep=5.78e+10, T_ev_FE=1.06e+20, T_ev_Irrep(B<=9)=4.12e+17 | QME_calls: flowed=139 vs bare=7839 (56.4x reduction)
+    a=0.05 fm (L=100, g=0.85, Q=5, v_LR=121.1c): Qubits_FE=1.30e+08, Qubits_Irrep=2.20e+07 | T_str_prep=3.69e+11, T_ev_FE=3.91e+21, T_ev_Irrep(B<=9)=1.34e+19 | QME_calls: flowed=139 vs bare=44341 (319.0x reduction)
+  PASS: Global volume slope = 6.07 (~L^6) vs HHKL slope = 3.21 (~L^3 polylog); Q-exponent = 0.60 (Q=4..8) -> 1.988 (asymptotic Q^2 = (log_2 Lambda)^2).
+==============================================================================
+ALL 7 VERIFICATION MODULES PASSED (elapsed: 8.39 s)
+==============================================================================

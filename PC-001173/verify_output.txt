@@ -1,0 +1,135 @@
+====================================================================================
+PC-001173 VERIFICATION SUITE — CRYOGENIAN SNOWBALL CO2 DEGLACIATION THRESHOLDS
+====================================================================================
+
+--- SECTION 1: EXACT STOICHIOMETRY & SOLAR LUMINOSITY ---
+Solar (Gough 1981, S0=1361): Sturtian 661 Ma = 1287.02 W/m2, Marinoan 635 Ma = 1289.78 W/m2 (dS = +2.76 W/m2)
+Column molar capacity: N_CO2 = 1.1818e+20 mol/bar vs trace N_air = 1.7954e+20 mol/bar (ratio = 1.5192x)
+Hu (2011) x=0.1/0.2/0.4 (1 bar air): dP = 0.1688 / 0.3798 / 1.0128 bar (Ps = 1.169 / 1.380 / 2.013 bar)
+At x=0.20: hydrostatic dP = 0.3798 bar vs Dalton p_CO2 = 0.2760 bar (27.3% gap); round-trip err = 0.00e+00
+
+--- SECTION 2: SMART LBL VERIFICATION, BRIGHT-ICE SW SIGN FLIP & 6-GCM VALIDATION ---
+BG14 all-sky tropopause Net at a=1e-2 (0.5 / 1.0 / 2.0 bar N2): 15.67 / 26.94 / 34.45 W/m2 (paper: 15 / 26 / 35)
+Stratospheric level-consistency check (a_s=0.60, 1 bar N2): @0.382b TOA=65.58 vs TRP=65.63 W/m2 (diff=-0.05); span 0.152->0.959b TOA=40.08 vs TRP=40.09 W/m2
+Two-stream TOA SW sign flip at dP=0.382 bar (1 bar N2): dark ocean (0.125) = -1.81 W/m2 vs bright ice (0.60) = +10.39 W/m2
+Rayleigh shift for P_bg 1.0->0.5 bar (ref CO2): dark ocean = +8.52 W/m2 vs bright ice = +0.28 W/m2 (vanishes!)
+Uncompensated Cryogenian P_bg 1.0->0.8 bar TOA penalty (270 K Snowball): -3.45 W/m2 (@0.10b), -2.93 W/m2 (@0.38b)
+Hu (2011) PB validation (TOA): CAM3 dF_PB=6.37 W/m2 -> Lam_PB=1.14 vs Kasting RCM Lam_RCM=0.81 W m^-2 K^-1 (1.40x stiffer!)
+Hu (2011) full-span (0.0197->0.380 bar, Fig. 7b 246.1->271.7 K, +25.6 K): dF=41.91 W/m2 -> Lam_span=1.64 vs exact 0.380 bar match Lam_hu=1.524 W m^-2 K^-1
+Baseline Lam=1.55 prediction for Hu (2011) CAM3 (271.35 K melt, 1 bar N2): dP = 0.386 bar (published: 0.380 bar)
+Yan (2025) Pt 2 dust ratio check: at 0.05 bar (+11/+15 W/m2) = 3.31x / 5.66x (no ice sheets ~4-7x); at 0.38 bar (+11/+15 W/m2) = 1.70x / 2.11x (with ice sheets ~1.5-2.0x)
+
+Harmonized 6-GCM Table (alpha=0.60, Lam=1.55, f_cold=0.815, consistent TOA):
+  GCM              | C1(1.0b) C1_Ma(0.8b)  pDal_Ma | C3_Wu(1.0b) C3_Ma(0.8b) | C1/C3
+  Hu2011_CAM3*     |    0.386       0.447    0.328 |       0.251       0.300 | 1.49x
+  Hoff17_LMDz      |    0.274       0.327    0.233 |       0.145       0.182 | 1.80x
+  Hoff17_CAM       |    0.295       0.351    0.252 |       0.159       0.197 | 1.78x
+  Hoff17_SP-CAM    |    0.368       0.428    0.312 |       0.205       0.251 | 1.70x
+  Hoff17_GENESIS   |    0.368       0.428    0.312 |       0.205       0.251 | 1.70x
+  Hoff17_FOAM**    |    0.808       0.898    0.709 |       0.489       0.559 | 1.61x
+Turbet (2017) cloud-free LMDG cross-check (S_eff=0.827, 1130 W/m2, zero clouds): predicted dP = 1.44 bar (published Fig. 2b: ~1.25 bar)
+
+--- SECTION 3: CONDITIONAL 5-GCM MONTE CARLO REGIME BOUNDS (N=2000, PAIRED St vs Ma) ---
+  Regime              | Marinoan dP [5, 50, 95%] | Marinoan pDal [5,50,95%] |   Sturtian dP [5,50,95%] |  St/Ma | dex90
+  R1a_CleanSnow       | [0.580, 0.725, 0.920] bar | [0.435, 0.558, 0.730] bar | [0.585, 0.733, 0.929] bar | 1.010x |  0.20
+  R1b_CleanIce_C1     | [0.306, 0.368, 0.448] bar | [0.216, 0.265, 0.330] bar | [0.309, 0.372, 0.453] bar | 1.011x |  0.17
+  R1c_CleanIce_C3     | [0.175, 0.208, 0.251] bar | [0.119, 0.143, 0.175] bar | [0.177, 0.211, 0.254] bar | 1.013x |  0.16
+  R1d_CleanIce_C3Orb  | [0.136, 0.167, 0.203] bar | [0.092, 0.113, 0.140] bar | [0.138, 0.169, 0.206] bar | 1.013x |  0.17
+  R2a_Yan25Dust_C1    | [0.175, 0.219, 0.277] bar | [0.120, 0.151, 0.195] bar | [0.178, 0.221, 0.280] bar | 1.013x |  0.20
+  R2b_Yan25Dust_C3    | [0.083, 0.108, 0.142] bar | [0.055, 0.072, 0.096] bar | [0.085, 0.110, 0.144] bar | 1.016x |  0.23
+  R2c_Yan25_C3Orb     | [0.058, 0.081, 0.110] bar | [0.038, 0.053, 0.073] bar | [0.060, 0.082, 0.112] bar | 1.018x |  0.28
+  R3a_Mudball_C1      | [0.080, 0.123, 0.181] bar | [0.052, 0.082, 0.124] bar | [0.081, 0.125, 0.184] bar | 1.016x |  0.36
+  R3b_Mudball_C3      | [0.026, 0.050, 0.080] bar | [0.017, 0.032, 0.053] bar | [0.027, 0.051, 0.082] bar | 1.022x |  0.48
+
+Global Sobol Total-Effect Indices on log10(dP_CO2*) (Marinoan, N=1500):
+  Surface albedo/dust forcing [-20,+26 W/m2]: S_T = 0.805
+  Melt-pond trigger criterion (C1 vs C3):     S_T = 0.175
+  5-GCM non-FOAM cloud spread (259-263 K):    S_T = 0.017
+  Cryogenian P_bg + O3 deficit:               S_T = 0.003
+  Radiative-transfer / feedback scaling:      S_T = 0.008
+
+--- SECTION 4: COUPLED 2-BOX OCEAN-ATMOSPHERE-SEAFLOOR CARBON-CYCLE ODE ---
+Thomas & Catling (2024) 10 Myr trace validation (V=6.6..8.5 Tmol/yr): pCO2 = 0.192..0.262 bar (lit: 0.13-0.35 bar), pH=6.28..6.17, ALK=18.4..19.5 mmol eq kg^-1
+Exact hydrostatic/Dalton stoichiometry at 10 Myr (V=8.5): pDal=0.280 bar, dP=0.386 bar (+47.5% vs trace!)
+ODE audit (4 Myr, V=8.5): C_err=1.11e-15, ALK_err=2.10e-16 | tol conv (1e-5 vs 1e-9)=8.73e-09 bar | dyn-Ca shift=-0.0% (1xW), +5.4% (5xW)
+
+Marinoan 4.0 Myr deterministic benchmarks (exact stoichiometry, P_bg=0.80 bar):
+  V=6.5, W=0.45 (1x KT17)      -> dP=0.1176 bar, pDal=0.0788 bar, pH=6.33, ALK=8.4 mmol eq kg^-1
+  V=8.5, W=0.00 (no Wsea)      -> dP=0.2002 bar, pDal=0.1378 bar, pH=5.61, ALK=2.8 mmol eq kg^-1
+  V=8.5, W=0.45 (1x KT17)      -> dP=0.1614 bar, pDal=0.1097 bar, pH=6.21, ALK=8.9 mmol eq kg^-1
+  V=8.5, W=1.60 (1x LeHir)     -> dP=0.0998 bar, pDal=0.0664 bar, pH=6.74, ALK=18.5 mmol eq kg^-1
+  V=8.5, W=5x KT17             -> dP=0.0782 bar, pDal=0.0516 bar, pH=6.92, ALK=21.6 mmol eq kg^-1
+  V=8.5, W=10x KT17            -> dP=0.0459 bar, pDal=0.0299 bar, pH=7.16, ALK=21.8 mmol eq kg^-1
+  V=10.5, W=0.45 (1x KT17)     -> dP=0.2054 bar, pDal=0.1416 bar, pH=6.12, ALK=9.3 mmol eq kg^-1
+  V=15.0, W=0.00 (extreme)     -> dP=0.3490 bar, pDal=0.2504 bar, pH=5.36, ALK=2.9 mmol eq kg^-1
+
+Marinoan 4.0 +/- 0.5 Myr Carbon-Cycle MC Ensembles (N=300):
+  Core V=[6.5,10.5], modern W_sea      | dP=[0.074, 0.130, 0.204] (max 0.239) | pDal=[0.049, 0.088, 0.141] | med pH=6.45, ALK=12.9 mmol eq kg^-1
+  Core V=[6.5,10.5], W_sea 1-5x        | dP=[0.035, 0.085, 0.161] (max 0.198) | pDal=[0.023, 0.056, 0.109] | med pH=6.87, ALK=18.9 mmol eq kg^-1
+  Zero-weathering cap (V=[6.5,10.5])   | dP=[0.154, 0.201, 0.255] (max 0.276) | pDal=[0.104, 0.138, 0.178] | med pH=5.61, ALK=2.8 mmol eq kg^-1
+  Wide V=[5,15], W_sea 0-10x           | dP=[0.009, 0.061, 0.216] (max 0.329) | pDal=[0.006, 0.040, 0.149] | med pH=7.06, ALK=18.8 mmol eq kg^-1
+  Isolated atm (75% subaerial, no oc)  | dP=[0.158, 0.212, 0.271] (max 0.288) | pDal=[0.107, 0.146, 0.190]
+
+Sturtian Tripartite Carbon-Cycle Checks (56 Myr vs Minsky 2026 cycles):
+  H1a: 56Myr V=8.5, W=0.45 (1x KT17)       -> dP=1.994 bar, pDal=1.716 bar, pH=6.09, ALK=105.4 mmol eq kg^-1
+  H1b: 56Myr V=8.5, W=1.60 (1x LeHir)      -> dP=1.394 bar, pDal=1.155 bar, pH=6.35, ALK=129.3 mmol eq kg^-1
+  H2a: 56Myr V=8.5, W=12x KT17 (g=0.27)    -> dP=0.319 bar, pDal=0.227 bar, pH=6.83, ALK=77.0 mmol eq kg^-1
+  H2b: 56Myr V=8.5, W=25x KT17 (g=0.0)     -> dP=0.344 bar, pDal=0.247 bar, pH=6.79, ALK=77.3 mmol eq kg^-1
+  H2c: 56Myr V=8.5, W=30x KT17 (g=0.0)     -> dP=0.057 bar, pDal=0.037 bar, pH=7.21, ALK=30.3 mmol eq kg^-1
+  H2d: 56Myr Dutk24 low V=2.5, W=1x        -> dP=0.420 bar, pDal=0.307 bar, pH=6.54, ALK=53.6 mmol eq kg^-1
+  H3a: Minsky26 1.8Myr cycle, W=0.45       -> dP=0.075 bar, pDal=0.050 bar, pH=6.32, ALK=5.2 mmol eq kg^-1
+  H3b: Minsky26 4.6Myr cycle, W=0.45       -> dP=0.184 bar, pDal=0.126 bar, pH=6.20, ALK=10.0 mmol eq kg^-1
+  H3c: Minsky26 4.6Myr cycle, W=1.60       -> dP=0.113 bar, pDal=0.076 bar, pH=6.74, ALK=21.1 mmol eq kg^-1
+
+--- SECTION 5: EXACT DELTA-17O PHOTOCHEMICAL LOWER-BOUND THEOREM & INVERSION ---
+Modern check: d17O_O2 = -0.3334 per mil (lit: -0.34); Graham (2019) Fig. 11 (rho=1): -26.073 per mil
+Exact analytical constant K_d17 = Phi_inf*gT*tau_mod/pO2_mod: 1059.1 (gT=0.0026) / 1222.0 (gT=0.0030) per mil bar^-1
+Strict pO2-independent inequality check across 10,000 draws: violations = 0 (max ratio exact/bound = 0.99962 < 1)
+
+Marinoan Delta-17O Lower Bounds (Bao et al. 2024 global barites -1.3‰ & Svalbard -1.6‰):
+  Global barite -1.3‰ (Bao 2024)  f_O2=0.25 f_prod=0.50 -> closed-form > 0.0021 bar | exact(0.1/0.2 PAL): 0.0035 / 0.0030 bar
+  Global barite -1.3‰ (Bao 2024)  f_O2=0.25 f_prod=1.00 -> closed-form > 0.0043 bar | exact(0.1/0.2 PAL): 0.0110 / 0.0070 bar
+  Global barite -1.3‰ (Bao 2024)  f_O2=0.15 f_prod=0.50 -> closed-form > 0.0035 bar | exact(0.1/0.2 PAL): 0.0087 / 0.0060 bar
+  Global barite -1.3‰ (Bao 2024)  f_O2=0.10 f_prod=0.50 -> closed-form > 0.0053 bar | exact(0.1/0.2 PAL): IMPOSS(pk=11.6) / 0.0123 bar
+  Svalbard -1.6‰ (Hoffman 2017)   f_O2=0.25 f_prod=0.50 -> closed-form > 0.0026 bar | exact(0.1/0.2 PAL): 0.0048 / 0.0039 bar
+  Svalbard -1.6‰ (Hoffman 2017)   f_O2=0.25 f_prod=1.00 -> closed-form > 0.0052 bar | exact(0.1/0.2 PAL): 0.0232 / 0.0097 bar
+  Svalbard -1.6‰ (Hoffman 2017)   f_O2=0.15 f_prod=0.50 -> closed-form > 0.0044 bar | exact(0.1/0.2 PAL): 0.0172 / 0.0084 bar
+  Svalbard -1.6‰ (Hoffman 2017)   f_O2=0.10 f_prod=0.50 -> closed-form > 0.0065 bar | exact(0.1/0.2 PAL): IMPOSS(pk=11.6) / 0.0220 bar
+
+--- SECTION 6: JOINT MARINOAN (4 MYR) FEASIBILITY & MINIMUM RADIATIVE ENHANCEMENT ---
+  Route               | P(CoreW1x) P(Enh1-5x)  P(Wide) P(IsoAtm) | P(Core+d17) P(Core+Bor)
+  R1a_CleanSnow       |       0.0%       0.0%     0.0%      0.0% |        0.0%        0.0%
+  R1b_CleanIce_C1     |       0.0%       0.0%     0.1%      0.0% |        0.0%        0.0%
+  R1c_CleanIce_C3     |       5.5%       0.5%     6.5%     52.2% |        5.5%        0.0%
+  R1d_CleanIce_C3Orb  |      22.2%       5.0%    12.7%     86.5% |       22.2%        1.8%
+  R2a_Yan25Dust_C1    |       4.3%       0.4%     5.5%     43.2% |        4.3%        0.0%
+  R2b_Yan25Dust_C3    |      69.8%      32.0%    25.0%     99.9% |       69.8%       65.7%
+  R2c_Yan25_C3Orb     |      89.7%      53.2%    36.9%    100.0% |       89.7%       89.7%
+  R3a_Mudball_C1      |      56.0%      24.5%    21.9%     96.9% |       56.0%       45.7%
+  R3b_Mudball_C3      |      98.7%      81.8%    57.4%    100.0% |       98.7%       98.7%
+
+Jointly Conditioned Marinoan Terminal CO2 Posterior (5-50-95% [16-84%]):
+  Core W_sea + Delta-17O (no boron)          (n=2800): dP = 0.084 [0.031, 0.165] ([0.044, 0.131]) bar | pDal = 0.056 [0.020, 0.112] bar
+  Enhanced 1-5x W_sea + Delta-17O            (n=1651): dP = 0.063 [0.028, 0.131] ([0.038, 0.110]) bar | pDal = 0.042 [0.018, 0.088] bar
+  Core W_sea + Delta-17O + Kasemann <=0.09   (n=2389): dP = 0.075 [0.030, 0.125] ([0.042, 0.110]) bar | pDal = 0.049 [0.020, 0.083] bar
+
+Exact Inversion — Minimum Pre-Melt Radiative Enhancement Delta F_req [W m^-2] (4-Myr Marinoan):
+  Core modern W_sea (V=6.5-10.5)    :
+    vs Clean C1 (0C):   dF_req = +20.0 [+11.3, +29.0] W/m2 | d_alpha_p = 0.062 [0.035, 0.090] | d_alpha_s_glob = 0.120 [0.068, 0.174]
+    vs Clean C3 (-7.7C):dF_req =  +8.1 [ -0.3, +16.8] W/m2 | P(clean C3 suffices) = 5.7%
+  Enhanced 1-5x W_sea (V=6.5-10.5)  :
+    vs Clean C1 (0C):   dF_req = +26.4 [+15.7, +37.6] W/m2 | d_alpha_p = 0.082 [0.049, 0.117] | d_alpha_s_glob = 0.158 [0.094, 0.225]
+    vs Clean C3 (-7.7C):dF_req = +14.5 [ +4.1, +25.5] W/m2 | P(clean C3 suffices) = 0.5%
+  Zero-weathering cap (V=6.5-10.5)  :
+    vs Clean C1 (0C):   dF_req = +12.7 [ +6.3, +19.4] W/m2 | d_alpha_p = 0.039 [0.019, 0.060] | d_alpha_s_glob = 0.076 [0.038, 0.116]
+    vs Clean C3 (-7.7C):dF_req =  +0.8 [ -5.2,  +7.0] W/m2 | P(clean C3 suffices) = 42.0%
+  Wide V=[5,15], W=0-10x            :
+    vs Clean C1 (0C):   dF_req = +30.8 [+10.5, +48.7] W/m2 | d_alpha_p = 0.096 [0.033, 0.151] | d_alpha_s_glob = 0.185 [0.063, 0.292]
+    vs Clean C3 (-7.7C):dF_req = +18.9 [ -1.3, +36.6] W/m2 | P(clean C3 suffices) = 6.6%
+  Isolated atm (75% subaerial)      :
+    vs Clean C1 (0C):   dF_req = +11.6 [ +4.9, +18.4] W/m2 | d_alpha_p = 0.036 [0.015, 0.057] | d_alpha_s_glob = 0.069 [0.029, 0.110]
+    vs Clean C3 (-7.7C):dF_req =  -0.3 [ -6.7,  +6.0] W/m2 | P(clean C3 suffices) = 53.2%
+
+====================================================================================
+ALL ASSERTIONS PASSED. Total runtime: 46.57 s
+====================================================================================

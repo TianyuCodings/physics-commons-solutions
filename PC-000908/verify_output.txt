@@ -1,0 +1,115 @@
+==============================================================================
+SECTION 1: THEOREM 1 — BOSONIC THERMAL-KERNEL & MAJORIZATION BOUNDS
+==============================================================================
+[1A] Exact kernel identity max relative error: 1.940e-14
+[1B] Sharp upper bound k=1: I_1(1)=2/3, max(I_1/I_1^1) = 1 = 1.0000000000
+[1B] Sharp upper bound k=2: I_2(1)=8/15, max(I_2/I_1^2) = 6/5 = 1.2000000000
+[1B] Sharp upper bound k=3: I_3(1)=16/35, max(I_3/I_1^3) = 54/35 = 1.5428571429
+[1B] Sharp upper bound k=4: I_4(1)=128/315, max(I_4/I_1^4) = 72/35 = 2.0571428571
+[1B] Sharp upper bound k=5: I_5(1)=256/693, max(I_5/I_1^5) = 216/77 = 2.8051948052
+[1C] Exact rational Bernstein-simplex proof of C_NB <= 1/14 (deg=10): 612 nonzero terms, 0 negative, min positive coeff = 2/5
+
+[1D] Exact Transport Moments & High-Field Saturation Ratios Across Canonical Models:
+  Model                              |       I1 | rH=I2/I1^2 |      C_NB |   I3/I1^3 |   I_{-1} |   rho_sat
+  --------------------------------------------------------------------------------------------------
+  Elastic / classical (a=0)          | 1.000000 |   1.000000 |  0.000000 |  1.000000 | 1.000000 |  1.000000
+  Conformal SYK_4 (Delta=1/4)        | 0.891796 |   1.017040 |  0.013368 |  1.048198 | 1.145864 |  1.021877
+  Fermi liquid (1 + y^2/pi^2)        | 0.822467 |   1.052178 |  0.031408 |  1.141849 | 1.333333 |  1.096623
+  Underdamped YSYK (Kleger-Boyack)   | 0.810528 |   1.052724 |  0.034238 |  1.146171 | 1.337141 |  1.083789
+  Overdamped z=2 YSYK (r=2.00)       | 0.847491 |   1.037021 |  0.024675 |  1.101949 | 1.248825 |  1.058368
+  Overdamped z=2 YSYK (r=0.50)       | 0.886293 |   1.020165 |  0.015041 |  1.056391 | 1.159514 |  1.027669
+  Overdamped z=2 YSYK (r=0.20)       | 0.909284 |   1.012927 |  0.010195 |  1.036482 | 1.118079 |  1.016652
+  Overdamped z=2 YSYK (r=0.05)       | 0.934041 |   1.007006 |  0.005849 |  1.019993 | 1.079692 |  1.008476
+  Einstein high-E limit (a->1)       | 0.666667 |   1.200000 |  0.071429 |  1.542857 |      div |       div
+[1E] Pure conformal SYK_4 (non-flat DOS): strictly decreasing & concave in v=u^2 (max d2f/dv2=-0.1317), Stieltjes NNLS max err=3.40e-13
+
+==============================================================================
+SECTION 2: THEOREM 2 — EXACT 2D STOKES HALL IDENTITY & ALL-T NO-GO BOUND
+==============================================================================
+  Square (t'=0, t''=0)           | E_vHS=+0.000 (p_vHS=+0.0008) | E0=+0.001 (p0=+0.0003) | M_band=13.2954 (edge=13.1595) | Stokes_pt_err=2.22e-15 | BZ_detH=0.0e+00
+  Nd-LSCO (Grissonnanche 2021)   | E_vHS=-0.818 (p_vHS=+0.2293) | E0=-1.009 (p0=+0.3410) | M_band=20.3393 (edge=20.3393) | Stokes_pt_err=2.66e-15 | BZ_detH=1.3e-16
+  Bi2212-like (t'=-0.30, t''=0)  | E_vHS=-1.200 (p_vHS=+0.2737) | E0=-1.411 (p0=+0.4126) | M_band=21.1169 (edge=21.0552) | Stokes_pt_err=3.55e-15 | BZ_detH=7.9e-16
+[2B] Parabolic Drude prefactor check (g_s=2): sig_xx=1.591549 (Drude 1.591549), sig_xy/B=-15.915494 (Drude -15.915494), cot/bound=1.333333 (exact 4/3)
+[2C] Finite-disorder low-T slope-ratio check (T/Gamma0=1e-02): (dcot/cot0)/(drho/rho0) = 0.99912822 (exact limit 1.00000000)
+[2C] Finite-disorder low-T slope-ratio check (T/Gamma0=1e-03): (dcot/cot0)/(drho/rho0) = 0.99991124 (exact limit 1.00000000)
+[2C] Finite-disorder low-T slope-ratio check (T/Gamma0=1e-04): (dcot/cot0)/(drho/rho0) = 0.99999070 (exact limit 1.00000000)
+
+==============================================================================
+SECTION 3: THEOREM 3 — EXACT ALL-ORDERS-IN-B BASTIN COLLAPSE & MR SATURATION
+==============================================================================
+  [3A] Causal dispersive (Z=0.652)      | wc= 0.1 | FS=0.1922448 | Bastin=0.1922386 | rel_err=3.24e-05
+  [3A] Causal dispersive (Z=0.652)      | wc= 0.5 | FS=0.5528179 | Bastin=0.5528093 | rel_err=1.56e-05
+  [3A] Causal dispersive (Z=0.652)      | wc= 2.0 | FS=0.3959197 | Bastin=0.3959185 | rel_err=3.11e-06
+  [3A] Causal dispersive (Z=0.652)      | wc=10.0 | FS=0.0988022 | Bastin=0.0988021 | rel_err=1.06e-06
+  [3A] Asymmetric causal Lorentzian     | wc= 0.5 | FS=0.1569869 | Bastin=0.1569845 | rel_err=1.56e-05
+  [3A] Asymmetric causal Lorentzian     | wc= 3.0 | FS=0.2132460 | Bastin=0.2132455 | rel_err=2.40e-06
+
+[3B] All-Field Kohler Curve rho_xx(B,T)/rho_xx(0,T) vs X = wc/(2 gamma_0(T)):
+  Underdamped YSYK (KB)      | X=1:1.01760, X=5:1.06881, X=200:1.08378 | exact sat I1*I_{-1}=1.083789 | low-B MR/tan^2=0.034237 (C_NB=0.034238)
+  Fermi liquid (1+y^2/pi^2)  | X=1:1.01683, X=5:1.07231, X=200:1.09659 | exact sat I1*I_{-1}=1.096623 | low-B MR/tan^2=0.031408 (C_NB=0.031408)
+  Conformal SYK_4            | X=1:1.00707, X=5:1.02001, X=200:1.02188 | exact sat I1*I_{-1}=1.021877 | low-B MR/tan^2=0.013368 (C_NB=0.013368)
+
+==============================================================================
+SECTION 4: SELF-CONSISTENT 2D-YSYK CUPRATE AUDIT & AHN ET AL. ENTROPY TEST
+==============================================================================
+[4A] Benchmark vs Valentinis et al. PRR 2026 published QCP (mb0/t)^2 (gp=2, J=1):
+  n=0.300: Pi(0)=1.3652 vs published=1.375 (rel diff=0.71%)
+  n=0.350: Pi(0)=1.5511 vs published=1.565 (rel diff=0.89%)
+  n=0.400: Pi(0)=1.7311 vs published=1.740 (rel diff=0.51%)
+  n=0.450: Pi(0)=1.9007 vs published=1.918 (rel diff=0.90%)
+  n=0.475: Pi(0)=1.9734 vs published=2.000 (rel diff=1.33%)
+
+[4B] Overdamped Self-Consistent 2D-YSYK Magnetotransport Audit (gp=2, J=1):
+  Square (t'=0) p=0.100, v=0     | mb0c^2=1.9009 | R_H:-0.3943->-0.3672 | max n_cot(SM)=1.263 | min n_str=0.754 | min_bnd=8.89
+  Square (t'=0) p=0.050, v=0     | mb0c^2=1.9736 | R_H:-0.2388->-0.1826 | max n_cot(SM)=1.313 | min n_str=0.715 | min_bnd=15.99
+  Square (t'=0) p=0.100, v=0.3   | mb0c^2=1.8531 | R_H:-0.4079->-0.3737 | max n_cot(SM)=1.127 | min n_str=0.873 | min_bnd=8.62
+  Square (t'=0) p=0.100, v=0.8   | mb0c^2=1.6472 | R_H:-0.3969->-0.3796 | max n_cot(SM)=0.615 | min n_str=1.455 | min_bnd=9.05
+  Nd-LSCO (Griss.21) p=0.150     | mb0c^2=1.9985 | R_H:+0.6836->+0.7787 | max n_cot(SM)=1.062 | min n_str=0.953 | min_bnd=8.14
+  Nd-LSCO (Griss.21) p=0.248     | mb0c^2=2.0128 | R_H:+0.3531->+0.4757 | max n_cot(SM)=0.973 | min n_str=1.027 | min_bnd=16.76
+  Bi2212 (t'=-0.30)  p=0.150     | mb0c^2=2.1298 | R_H:+0.8220->+1.3969 | max n_cot(SM)=1.174 | min n_str=0.845 | min_bnd=5.96
+  Bi2212 (t'=-0.30)  p=0.274     | mb0c^2=2.2750 | R_H:+0.5116->+1.2357 | max n_cot(SM)=0.919 | min n_str=1.083 | min_bnd=8.01
+
+  Detailed T-scan [Square (t'=0) p=0.100, v=0]:
+    T=0.025 | rho=0.0268 | R_H=-0.3943 | n_rho= 1.34 | n_cot= 1.22 | n_str= 0.85 | rH_spec=1.0255 | bnd=10.75
+    T=0.041 | rho=0.0527 | R_H=-0.4189 | n_rho= 1.17 | n_cot= 1.09 | n_str= 0.92 | rH_spec=1.0193 | bnd= 9.06
+    T=0.068 | rho=0.0875 | R_H=-0.4269 | n_rho= 0.88 | n_cot= 0.85 | n_str= 1.16 | rH_spec=1.0181 | bnd= 8.91
+    T=0.113 | rho=0.1275 | R_H=-0.4300 | n_rho= 0.73 | n_cot= 0.73 | n_str= 1.30 | rH_spec=1.0170 | bnd= 8.89
+    T=0.188 | rho=0.1820 | R_H=-0.4236 | n_rho= 0.77 | n_cot= 0.82 | n_str= 1.20 | rH_spec=1.0179 | bnd= 9.13
+    T=0.310 | rho=0.2772 | R_H=-0.4076 | n_rho= 0.95 | n_cot= 1.05 | n_str= 0.96 | rH_spec=1.0255 | bnd= 9.84
+    T=0.514 | rho=0.4758 | R_H=-0.3861 | n_rho= 1.16 | n_cot= 1.26 | n_str= 0.75 | rH_spec=1.0379 | bnd=11.21
+    T=0.850 | rho=0.8913 | R_H=-0.3672 | n_rho= 1.25 | n_cot= 1.35 | n_str= 0.70 | rH_spec=1.0260 | bnd=12.97
+
+  Detailed T-scan [Nd-LSCO (Griss.21) p=0.248]:
+    T=0.025 | rho=0.0415 | R_H=+0.3531 | n_rho= 0.97 | n_cot= 0.97 | n_str= 1.03 | rH_spec=1.0129 | bnd=17.48
+    T=0.041 | rho=0.0676 | R_H=+0.3523 | n_rho= 0.78 | n_cot= 0.78 | n_str= 1.24 | rH_spec=1.0072 | bnd=17.03
+    T=0.068 | rho=0.0909 | R_H=+0.3515 | n_rho= 0.57 | n_cot= 0.58 | n_str= 1.49 | rH_spec=1.0071 | bnd=17.02
+    T=0.113 | rho=0.1203 | R_H=+0.3510 | n_rho= 0.60 | n_cot= 0.59 | n_str= 1.46 | rH_spec=1.0090 | bnd=17.15
+    T=0.188 | rho=0.1666 | R_H=+0.3541 | n_rho= 0.74 | n_cot= 0.68 | n_str= 1.34 | rH_spec=1.0142 | bnd=17.40
+    T=0.310 | rho=0.2525 | R_H=+0.3696 | n_rho= 0.96 | n_cot= 0.82 | n_str= 1.18 | rH_spec=1.0272 | bnd=17.65
+    T=0.514 | rho=0.4381 | R_H=+0.4065 | n_rho= 1.20 | n_cot= 0.94 | n_str= 1.07 | rH_spec=1.0463 | bnd=17.62
+    T=0.850 | rho=0.8419 | R_H=+0.4757 | n_rho= 1.30 | n_cot= 0.98 | n_str= 1.06 | rH_spec=1.0369 | bnd=16.76
+
+[4C] Underdamped Critical 2D-YSYK (Kleger & Boyack Nov 2026: lam=0.23, w_D=2.5t):
+  KB-Underdamped Square  p=0.050   | R_H:-0.3046->-0.2100 | n_rho:[1.01,1.15] | max n_cot(SM)=1.265 | min n_str=0.749 | rH_spec=1.0480 | min_bnd=13.51
+  KB-Underdamped Nd-LSCO p=0.150   | R_H:+0.6804->+0.8268 | n_rho:[1.01,1.15] | max n_cot(SM)=1.035 | min n_str=0.965 | rH_spec=1.0480 | min_bnd=9.17
+  KB-Underdamped Nd-LSCO p=0.248   | R_H:+0.1807->+0.4769 | n_rho:[0.99,1.14] | max n_cot(SM)=0.906 | min n_str=1.094 | rH_spec=1.0480 | min_bnd=30.30
+
+[4D] Exact Luttinger-Ward Thermodynamic Entropy s(T) & n_s = d ln s / d ln T:
+  Square  p=0.100 (n=0.450) (Ward trace err=1.99e-03):
+    T=0.030 | s(T)=0.06333 | s/T=2.1110 | n_s=0.885
+    T=0.060 | s(T)=0.11694 | s/T=1.9491 | n_s=0.870
+    T=0.120 | s(T)=0.21154 | s/T=1.7628 | n_s=0.836
+    T=0.250 | s(T)=0.38500 | s/T=1.5400 | n_s=0.842
+    T=0.500 | s(T)=0.70184 | s/T=1.4037 | n_s=0.893
+    T=0.800 | s(T)=1.07697 | s/T=1.3462 | n_s=0.911
+  Nd-LSCO p=0.248 (n=0.376) (Ward trace err=1.92e-03):
+    T=0.030 | s(T)=0.08214 | s/T=2.7380 | n_s=0.751
+    T=0.060 | s(T)=0.13827 | s/T=2.3045 | n_s=0.750
+    T=0.120 | s(T)=0.23219 | s/T=1.9350 | n_s=0.747
+    T=0.250 | s(T)=0.40152 | s/T=1.6061 | n_s=0.781
+    T=0.500 | s(T)=0.70577 | s/T=1.4115 | n_s=0.849
+    T=0.800 | s(T)=1.06380 | s/T=1.3297 | n_s=0.873
+
+==============================================================================
+ALL THEOREMS AND QUANTITATIVE AUDITS PASSED WITH ZERO ERRORS (168.39s).
+==============================================================================

@@ -1,0 +1,150 @@
+==============================================================================
+SECTION 1: SHI ET AL. (2026) BENCHMARK & MASS-CONSERVATION IDENTITY
+==============================================================================
+Shi et al. (2026) isothermal 100-km hz benchmark (dT=560 K):
+  drho_thermal = +60.48, drho_comp_hz = -22.0, net = +38.48 kg/m^3
+  100-km downward load W_down = 3848.0 kg/m^3*km
+  +10 km hydrous RBP jump: computed Delta_R = +71.47% (Shi published: 97.5% - 27.5% = +70.0%)
+  Dry R0=27.5% equivalent phase depression: dz_dry = 3.85 km
+  Exact 20/80 oceanic lithosphere (7 km bas + 28 km hz)  : f=0.20, h_b-0.25*h_hz= +0.00 km -> I_comp=       +0 kg/m^3*km^2
+  Zhu 2026 layering (7 km bas + 30 km hz)                : f=0.19, h_b-0.25*h_hz= -0.50 km -> I_comp=    -8448 kg/m^3*km^2
+  Shen 2026 layering (7 km bas + 53 km hz)               : f=0.12, h_b-0.25*h_hz= -6.25 km -> I_comp=  -105600 kg/m^3*km^2
+  Oceanic plateau (20 km bas + 30 km hz)                 : f=0.40, h_b-0.25*h_hz=+12.50 km -> I_comp=  +211200 kg/m^3*km^2
+  Shi 2026 segregated pocket (f=0.75, 40 km)             : f=0.75, h_b-0.25*h_hz=+27.50 km -> I_comp=  +464640 kg/m^3*km^2
+
+==============================================================================
+SECTION 2: DRY POST-SPINEL BOUNDARY AUDIT (CHANYSHEV 2022, DONG 2025, ISHII 2026)
+==============================================================================
+Chanyshev (2022) n=46 MA brackets:
+  Linear fit:    P0(1800K)=23.4942 GPa, slope=-0.520 MPa/K, misclassified=4/46
+  Quadratic fit: P0(1800K)=23.5316 GPa, gamma(1500K)=-0.223, gamma(1800K)=-0.683, gamma(2000K)=-0.989 MPa/K, misclassified=0/46
+Max dry RBP pressure depression (T<=1000 K vs T_amb=1837 K):
+  Dong et al. (2025) published curve: dP_max = 0.131 GPa (dz = 3.27 km)
+  Chanyshev et al. (2022) MA curve:   dP_max = 0.109 GPa (dz = 2.72 km)
+
+==============================================================================
+SECTION 3: PILLAR 1 - 56-SLAB CONDUCTIVE AUDIT & DHMS-NAM THERMAL RELAY
+==============================================================================
+  (1) Dry RBP only (Dong 2025)                     | g: [-0.75, -0.24] (med -0.35) | <=-1.1:  0/56 | <=-1.3:  0/56
+  (2) Dry RBP only (Chanyshev 2022 MA)             | g: [-0.27, -0.15] (med -0.18) | <=-1.1:  0/56 | <=-1.3:  0/56
+  (3) Dry RBP only (Ishii 2026 pyr)                | g: [-0.21, -0.20] (med -0.20) | <=-1.1:  0/56 | <=-1.3:  0/56
+  (4) Dry Dong RBP + ol-AB (unseg 7+30 km)         | g: [-1.46, -0.38] (med -0.59) | <=-1.1:  2/56 | <=-1.3:  1/56
+  (5) Dry Dong RBP + ol+opx AB (unseg 7+30 km)     | g: [-1.86, -0.38] (med -0.66) | <=-1.1: 13/56 | <=-1.3:  8/56
+  (6) Dry + Plateau crust (20 km bas + 30 km hz)   | g: [-1.95, -0.80] (med -1.19) | <=-1.1: 38/56 | <=-1.3: 21/56
+  (7) + DHMS-part 1.0 wt% H2O (t=0, 7+30 km)       | g: [-1.49, -0.50] (med -0.76) | <=-1.1:  6/56 | <=-1.3:  1/56
+  (8) + DHMS-part 2.0 wt% H2O (t=0, 7+30 km)       | g: [-1.52, -0.63] (med -0.89) | <=-1.1: 17/56 | <=-1.3:  3/56
+  (9) + DHMS-part 2.0 wt% H2O (t=0, 7+53 km hz)    | g: [-1.70, -0.76] (med -1.05) | <=-1.1: 25/56 | <=-1.3: 10/56
+  (10) + Uniform  2.0 wt% H2O (Shi, 7+30 km)       | g: [-2.33, -0.91] (med -1.43) | <=-1.1: 52/56 | <=-1.3: 38/56
+
+Plate-model sensitivity (56 slabs):
+  Plate L=95 km       : max|g_RBP|=0.75 (0/56 <=-1.1) | Tcore<1260K: 36/56 | RBP+olAB <=-1.1: 1/56
+  Plate L=125 km      : max|g_RBP|=0.75 (0/56 <=-1.1) | Tcore<1260K: 38/56 | RBP+olAB <=-1.1: 2/56
+  Half-space cooling  : max|g_RBP|=0.75 (0/56 <=-1.1) | Tcore<1260K: 39/56 | RBP+olAB <=-1.1: 2/56
+
+Horizontal Stagnant Slab Thermal-Evolution Relay (C Honshu: A=130 Ma, vz=48.3 km/Myr):
+  t_stag T_hz(K)   W_100 | dz_RBP dz_AB_ph dz_AB_eq dz_H2O(1%) dz_H2O(2%) |  R_dry%   R_w1%   R_w2%
+       0  1030.3  7151.6 |   3.27    46.52    27.91       0.00       0.00 |  119.9%  119.9%  119.9%
+      10  1144.2  6487.9 |   3.27    23.45    14.07       0.00       0.00 |   73.5%   73.5%   73.5%
+      20  1217.3  5976.7 |   3.27     8.65     5.19       1.71       3.41 |   38.9%   46.8%   54.6%
+      30  1270.2  5564.9 |   3.27     0.00     0.00       3.47       6.95 |   16.1%   33.3%   50.5%
+      40  1311.2  5224.5 |   3.27     0.00     0.00       4.64       9.28 |   17.2%   41.6%   66.0%
+      60  1371.7  4691.6 |   3.27     0.00     0.00       6.03      12.06 |   19.1%   54.5%   89.8%
+      80  1415.0  4290.3 |   3.27     0.00     0.00       6.79      13.58 |   20.9%   64.5%  108.0%
+     100  1448.0  3974.7 |   3.27     0.00     0.00       7.24      14.48 |   22.6%   72.7%  122.8%
+  Vertical-entry g_eff (Honshu): t=0 dry=-1.05, wet2%=-1.11 (g_H2O=-0.06); t=60 Myr dry=-0.42, wet2%=-0.82 (g_H2O=-0.40) MPa/K
+
+==============================================================================
+SECTION 4: PILLAR 2 - DIFFUSIVITY-INDEPENDENT RHEOLOGY & COBLE/PURE-CLIMB BOUNDS
+==============================================================================
+Crossover stress sigma_cross(d) [MPa] (NH vs pure-climb, D_lat & T cancel identically):
+   d (um) | A=16/3 (Fei no-GBS) | A=40/3 (Herring GBS) | A=3/16 (Shen Eq.8)
+       50 |              15.620 |               24.140 |              3.160
+      200 |               4.162 |                6.449 |              0.835
+      300 |               2.823 |                4.377 |              0.565
+      350 |               2.435 |                3.776 |              0.487
+      600 |               1.452 |                2.253 |              0.290
+     1000 |               0.888 |                1.380 |              0.177
+     3000 |               0.308 |                0.480 |              0.061
+    10000 |               0.096 |                0.150 |              0.019
+
+Depth-Selective Stress Filter for LVZs (alpha_eff <= 0.5, d_amb = 600 um; Li et al. 2026):
+  660 km weak layer (d=50 um, T=1900K, 24 GPa)   | d_eq= 35.0 um | smax(16/3)=15.52(20.02) | smax(40/3)=23.98(30.92) MPa | a(5,10)=0.055,0.191
+  660 km cold slab  (d=50 um, T=1400K, 24 GPa)   | d_eq=110.7 um | smax(16/3)=15.52(27.13) | smax(40/3)=23.98(41.87) MPa | a(5,10)=0.030,0.111
+  800 km growing LVZ(d=200 um, T=1950K, 30 GPa)  | d_eq= 16.0 um | smax(16/3)= 3.69( 3.85) | smax(40/3)= 5.72( 5.97) MPa | a(5,10)=0.621,0.869
+  1000 km fossil LVZ(d=300 um, T=2000K, 38 GPa)  | d_eq=  6.0 um | smax(16/3)= 2.02( 2.05) | smax(40/3)= 3.14( 3.19) MPa | a(5,10)=0.822,0.949
+  1000 km fossil LVZ(d=350 um, T=2000K, 38 GPa)  | d_eq=  6.0 um | smax(16/3)= 1.41( 1.43) | smax(40/3)= 2.19( 2.22) MPa | a(5,10)=0.878,0.967
+  1000 km coarsened (d=430 um, T=2000K, 38 GPa)  | d_eq=  6.0 um | smax(16/3)= 0.00( 0.00) | smax(40/3)= 0.00( 0.00) MPa | a(5,10)=0.937,0.983
+
+Fei et al. (2023) mid-mantle viscosity jump (d_brg=10 mm vs d_pyr) stress ceiling for >=10x (alpha<=0.1):
+  d_pyr= 300 um vs 10 mm: sigma_max(16/3)=0.979 MPa, sigma_max(40/3)=1.520 MPa
+  d_pyr= 600 um vs 10 mm: sigma_max(16/3)=0.496 MPa, sigma_max(40/3)=0.771 MPa
+  d_pyr=1000 um vs 10 mm: sigma_max(16/3)=0.293 MPa, sigma_max(40/3)=0.456 MPa
+
+==============================================================================
+SECTION 5: PILLAR 3 & 4 - GLOBAL 19-ZONE GOES ET AL. (2017) FIG. 4 EVALUATION
+==============================================================================
+19-Zone Table (Primary arc segments, w_H2O = 1.5 wt% DHMS-partitioned):
+  Zone Class          D_ret   Dip    Phi Tcore  Pi_K Pi_B_w Pi_S_d Pi_S_w
+  IZU  stagnant_660  1699.5  56.1   4335  1072  3.10   0.71   2.09   2.21
+  SCO  stagnant_660  1600.0  65.1   3260  1085  2.67   0.73   1.73   1.95
+  TON  stagnant_660  1360.8  55.2  14980   802  2.51   1.26   3.05   3.15
+  CAS  stagnant_660  1314.3  31.3    185  1589  3.83   0.94   2.13   3.61
+  HON  stagnant_660  1225.4  33.6   5900   995  3.36   0.88   2.84   2.96
+  KUR  stagnant_660  1125.9  46.6   6127   973  2.35   0.94   2.10   2.20
+  JAV  stagnant_1000 1100.5  52.8   5285  1009  2.09   0.86   1.71   1.80
+  ANT  penetrating   1001.1  52.9   1200  1309  1.90   0.57   0.63   1.09
+  ALE  stagnant_660   891.0  52.2   2587  1133  1.71   0.64   0.92   1.09
+  KER  stagnant_1000  850.8  61.7   5970   975  1.46   0.93   1.30   1.36
+  CHI  stagnant_660   700.5  33.7   1194  1276  1.91   0.58   0.60   1.12
+  CAL  stagnant_660   649.7  38.1   5280  1076  1.60   0.70   1.06   1.11
+  MAR  penetrating    649.7  64.4   4355  1082  1.09   0.69   0.71   0.75
+  PER  penetrating    300.5  27.1   1250  1282  1.00   0.58   0.32   0.58
+  SUM  penetrating    300.5  48.2   2380  1160  0.61   0.58   0.29   0.36
+  HEL  penetrating    249.7  31.8   1580  1360  0.72   0.59   0.25   0.43
+  KAM  penetrating    249.7  50.2   5480   988  0.49   0.91   0.42   0.45
+  ALA  penetrating    220.1  40.8   1780  1213  0.51   0.54   0.19   0.28
+  COC  penetrating     99.4  61.9   1507  1245  0.17   0.56   0.05   0.10
+
+Borderline margin audit: ANT (pen) Pi_S_wet=1.087 vs ALE (660-stag) Pi_S_wet=1.091 (margin=0.005; narrow!)
+
+--- Primary arc segments (excl. 3 volcanic gaps) ---
+  Predictor   | 660-Stag AUC [95% CI] (p, LOOCV)        | Any-Stag AUC [95% CI] (p, LOOCV)       
+  A           | 0.511 [0.244,0.778] (p=0.96824,  57.9%) | 0.568 [0.295,0.852] (p=0.65741,  52.6%)
+  Phi         | 0.600 [0.322,0.867] (p=0.49670,  57.9%) | 0.727 [0.466,0.955] (p=0.10865,  68.4%)
+  Pi_B_dry    | 0.667 [0.389,0.911] (p=0.24281,  68.4%) | 0.795 [0.557,1.000] (p=0.03276,  78.9%)
+  Pi_B_wet    | 0.778 [0.533,0.956] (p=0.04347,  57.9%) | 0.886 [0.693,1.000] (p=0.00360,  68.4%)
+  vT_over_vz  | 0.711 [0.444,0.933] (p=0.13330,  57.9%) | 0.716 [0.420,0.966] (p=0.12884,  68.4%)
+  D_ret       | 0.906 [0.744,1.000] (p=0.00210,  57.9%) | 0.949 [0.830,1.000] (p=0.00050,  84.2%)
+  Pi_K        | 0.944 [0.822,1.000] (p=0.00041,  84.2%) | 0.966 [0.864,1.000] (p=0.00019,  94.7%)
+  Pi_S_dry    | 0.911 [0.756,1.000] (p=0.00145,  63.2%) | 0.977 [0.909,1.000] (p=0.00011,  84.2%)
+  Pi_S_wet    | 0.933 [0.778,1.000] (p=0.00065,  78.9%) | 1.000 [1.000,1.000] (p=0.00003,  89.5%)
+
+  Paired bootstrap Delta-AUC tests (Any-Stag, n_boot=10000):
+    Pi_K     - A    : mean dAUC=+0.396, 95% CI=[+0.091, +0.682], P(dAUC>0)=99.6%
+    Pi_K     - Phi  : mean dAUC=+0.238, 95% CI=[-0.023, +0.523], P(dAUC>0)=95.8%
+    Pi_S_wet - Phi  : mean dAUC=+0.272, 95% CI=[+0.045, +0.534], P(dAUC>0)=98.9%
+    Pi_K     - D_ret: mean dAUC=+0.016, 95% CI=[+0.000, +0.068], P(dAUC>0)=67.4%
+    Pi_S_wet - D_ret: mean dAUC=+0.051, 95% CI=[+0.000, +0.170], P(dAUC>0)=80.7%
+
+--- ALL Syracuse segments (incl. volcanic gaps) ---
+  Predictor   | 660-Stag AUC [95% CI] (p, LOOCV)        | Any-Stag AUC [95% CI] (p, LOOCV)       
+  A           | 0.511 [0.244,0.778] (p=0.96824,  57.9%) | 0.568 [0.295,0.852] (p=0.65741,  52.6%)
+  Phi         | 0.611 [0.333,0.867] (p=0.44697,  57.9%) | 0.739 [0.489,0.955] (p=0.09084,  68.4%)
+  Pi_B_dry    | 0.678 [0.411,0.911] (p=0.21102,  68.4%) | 0.807 [0.568,1.000] (p=0.02593,  78.9%)
+  Pi_B_wet    | 0.744 [0.489,0.933] (p=0.07889,  63.2%) | 0.852 [0.636,1.000] (p=0.00910,  73.7%)
+  vT_over_vz  | 0.711 [0.444,0.933] (p=0.13330,  63.2%) | 0.705 [0.409,0.955] (p=0.15176,  68.4%)
+  D_ret       | 0.906 [0.744,1.000] (p=0.00210,  57.9%) | 0.949 [0.830,1.000] (p=0.00050,  84.2%)
+  Pi_K        | 0.956 [0.833,1.000] (p=0.00026,  73.7%) | 0.955 [0.841,1.000] (p=0.00032,  78.9%)
+  Pi_S_dry    | 0.922 [0.778,1.000] (p=0.00097,  68.4%) | 0.989 [0.932,1.000] (p=0.00005,  89.5%)
+  Pi_S_wet    | 0.911 [0.744,1.000] (p=0.00145,  63.2%) | 0.977 [0.898,1.000] (p=0.00011,  84.2%)
+
+Hydration sensitivity of Pi_S (primary arc segments):
+  w_H2O = 0.0 wt% | 660-stag AUC=0.911 (p=0.00145, LOOCV= 63.2%) | Any-stag AUC=0.977 (p=0.00011, LOOCV= 84.2%)
+  w_H2O = 0.5 wt% | 660-stag AUC=0.922 (p=0.00097, LOOCV= 63.2%) | Any-stag AUC=0.989 (p=0.00005, LOOCV= 84.2%)
+  w_H2O = 1.0 wt% | 660-stag AUC=0.933 (p=0.00065, LOOCV= 78.9%) | Any-stag AUC=1.000 (p=0.00003, LOOCV= 89.5%)
+  w_H2O = 1.5 wt% | 660-stag AUC=0.933 (p=0.00065, LOOCV= 78.9%) | Any-stag AUC=1.000 (p=0.00003, LOOCV= 89.5%)
+  w_H2O = 2.0 wt% | 660-stag AUC=0.911 (p=0.00145, LOOCV= 68.4%) | Any-stag AUC=0.977 (p=0.00011, LOOCV= 94.7%)
+
+==============================================================================
+ALL ASSERTIONS PASSED CLEANLY (100% offline, runtime = 8.65 s)
+==============================================================================

@@ -1,0 +1,172 @@
+==========================================================================
+PC-1007 VERIFICATION SUITE: Hybrid Viscous + MHD-Wind Fourier-Green Theory
+==========================================================================
+
+[1] EXACT CLOSED-FORM FOURIER-GREEN'S FUNCTIONS (3 INDEPENDENT CHECKS)
+  1a. ODE zero_torque (eta=inf)              psi= 0.0: err_Sig=2.37e-06, err_Mdot=3.40e-06, BC_res=8.67e-18
+  1a. ODE zero_torque (eta=inf)              psi= 2.0: err_Sig=6.24e-06, err_Mdot=2.33e-05, BC_res=2.78e-17
+  1a. ODE zero_torque (eta=inf)              psi=10.0: err_Sig=3.22e-05, err_Mdot=1.64e-04, BC_res=4.80e-17
+  1a. ODE zero_flux/propeller (eta=0)        psi= 0.0: err_Sig=3.33e-06, err_Mdot=3.08e-06, BC_res=5.55e-17
+  1a. ODE zero_flux/propeller (eta=0)        psi= 2.0: err_Sig=5.70e-05, err_Mdot=6.54e-05, BC_res=0.00e+00
+  1a. ODE zero_flux/propeller (eta=0)        psi=10.0: err_Sig=2.20e-03, err_Mdot=2.54e-03, BC_res=1.39e-17
+  1a. ODE Scepi+19 finite_torque (eta=1+psi) psi= 0.0: err_Sig=2.72e-06, err_Mdot=2.72e-06, BC_res=5.00e-17
+  1a. ODE Scepi+19 finite_torque (eta=1+psi) psi= 2.0: err_Sig=4.02e-06, err_Mdot=2.34e-05, BC_res=7.85e-17
+  1a. ODE Scepi+19 finite_torque (eta=1+psi) psi=10.0: err_Sig=1.13e-05, err_Mdot=1.64e-04, BC_res=6.37e-17
+  1a. ODE general Robin (eta=2.5)            psi= 0.0: err_Sig=3.06e-06, err_Mdot=2.72e-06, BC_res=1.67e-16
+  1a. ODE general Robin (eta=2.5)            psi= 2.0: err_Sig=4.92e-06, err_Mdot=2.33e-05, BC_res=1.16e-16
+  1a. ODE general Robin (eta=2.5)            psi=10.0: err_Sig=5.55e-04, err_Mdot=3.88e-04, BC_res=2.22e-16
+  1b. Time-domain FT (psi= 0.0, lam=3.0, n=1.00): rel_err=5.33e-05
+  1b. Time-domain FT (psi= 2.0, lam=3.0, n=1.00): rel_err=3.76e-08
+  1b. Time-domain FT (psi=15.0, lam=4.0, n=0.75): rel_err=1.29e-14
+  1c. Crank-Nicolson PDE+FFT (psi= 0.0, lam=3.0, n=1.00): om=2: in=2.79e-03, out=7.72e-03 | om=5: in=1.61e-03, out=5.82e-03 | om=15: in=1.17e-03, out=6.14e-03
+  1c. Crank-Nicolson PDE+FFT (psi= 2.0, lam=3.0, n=1.00): om=2: in=3.63e-04, out=1.91e-03 | om=5: in=2.64e-04, out=1.88e-03 | om=15: in=3.53e-04, out=2.45e-03
+  1c. Crank-Nicolson PDE+FFT (psi=10.0, lam=3.0, n=0.75): om=2: in=6.68e-05, out=1.42e-03 | om=5: in=2.04e-04, out=1.83e-03 | om=15: in=7.54e-04, out=4.05e-03
+  1d. Universal jump identity |G~_Mdot(r0-) - G~_Mdot(r0+) - M0| max_err = 2.08e-10
+
+[2] THEOREM 1: ZERO-FREQUENCY OUTWARD WIND-LOSS & MASS CONSERVATION
+  psi= 0.0, lam= 3.0, xi=0.0000, f_out(r0)=0.0000: G_in(0.5)=+0.999992 (pred +1.000000) | G_out(2.0)=-0.000008 (pred -0.000000)
+  psi= 1.0, lam= 3.0, xi=0.1124, f_out(r0)=0.0918: G_in(0.5)=+0.840189 (pred +0.840189) | G_out(2.0)=-0.042438 (pred -0.042438)
+  psi= 5.0, lam= 3.0, xi=0.1956, f_out(r0)=0.0577: G_in(0.5)=+0.822858 (pred +0.822858) | G_out(2.0)=-0.006295 (pred -0.006295)
+  psi=20.0, lam= 3.0, xi=0.2329, f_out(r0)=0.0212: G_in(0.5)=+0.832832 (pred +0.832832) | G_out(2.0)=-0.000012 (pred -0.000012)
+  psi=10.0, lam= inf, xi=0.0000, f_out(r0)=0.0000: G_in(0.5)=+1.000000 (pred +1.000000) | G_out(2.0)=-0.000000 (pred -0.000000)
+
+[3] THEOREM 2: CRITICAL PHASE TRANSITION AT l = 1 (psi = psi_crit)
+  3a. Exact psi_crit(lam, n):
+    n=1.00 => lam=  2:0.4641, lam=  3:0.6458, lam=  5:0.7913, lam=inf:1.0000
+    n=0.75 => lam=  2:0.7749, lam=  3:1.0414, lam=  5:1.2386, lam=inf:1.5000
+  3b. Low-frequency lag transition (n=1, lam=3, r=0.2, r0=1.0, tau_adv=0.533333):
+    psi= 0.0000 (l= 0.500 <=1): lag(1e-5)=  102.873, lag(1e-4)=   32.440, slope=-0.5012 (pred l-1=-0.5000)
+    psi= 0.3000 (l= 0.757 <=1): lag(1e-5)=   19.143, lag(1e-4)=   10.142, slope=-0.2759 (pred l-1=-0.2434)
+    psi= 0.6458 (l= 1.000 <=1): lag(1e-5)=    5.438, lag(1e-4)=    4.176, slope=-0.1146 (pred l-1=+0.0000)
+    psi= 2.0000 (l= 1.803 > 1): lag(1e-5)=  1.13066, pred tau0=  1.13111, rel=3.94e-04, slope=-0.0009
+    psi= 5.0000 (l= 3.391 > 1): lag(1e-5)=  0.71681, pred tau0=  0.71681, rel=3.82e-09, slope=-0.0000
+    psi=20.0000 (l=10.966 > 1): lag(1e-5)=  0.57450, pred tau0=  0.57450, rel=1.97e-11, slope=-0.0000
+    psi=80.0000 (l=40.991 > 1): lag(1e-5)=  0.54340, pred tau0=  0.54340, rel=1.75e-11, slope=-0.0000
+  3c. External-source r'-independent inter-radius lag (r1=4, r2=16, r'=50, n=1, lam=3, tau_adv=8.0):
+    psi= 0.0: lag_ext=8.000000, pred=8.000000, lag_ext/tau_adv=1.000000, rel=1.88e-11
+    psi= 1.0: lag_ext=6.828574, pred=6.828574, lag_ext/tau_adv=0.853572, rel=8.90e-12
+    psi= 5.0: lag_ext=7.175856, pred=7.175856, lag_ext/tau_adv=0.896982, rel=8.23e-12
+    psi=20.0: lag_ext=7.674034, pred=7.674034, lag_ext/tau_adv=0.959254, rel=5.81e-12
+    psi=80.0: lag_ext=7.905336, pred=7.905336, lag_ext/tau_adv=0.988167, rel=1.72e-11
+  3d. Massless-wind (lam=inf) propeller (eta=0) trapping phase transition at l = 1 (r_in=0.2, r0=1.0):
+    psi= 0.0 (l= 0.50): Gm(0.4)=0.000000 (pred 0.000000) | Gm(0.8)=0.000001 (pred 0.000000)
+    psi= 0.5 (l= 0.75): Gm(0.4)=0.000237 (pred 0.000000) | Gm(0.8)=0.000518 (pred 0.000000)
+    psi= 2.0 (l= 1.50): Gm(0.4)=0.292894 (pred 0.292893) | Gm(0.8)=0.500001 (pred 0.500000)
+    psi= 5.0 (l= 3.00): Gm(0.4)=0.750000 (pred 0.750000) | Gm(0.8)=0.937500 (pred 0.937500)
+    psi=20.0 (l=10.50): Gm(0.4)=0.998619 (pred 0.998619) | Gm(0.8)=0.999998 (pred 0.999998)
+
+[4] THEOREM 3: UNIFORM DEBYE EXPANSION & COHERENT ADVECTIVE BANDWIDTH BOOST
+  4a. Closed-form uniform Debye formula vs exact Bessel (r=0.5, r0=1.0, n=1, lam=3):
+    psi=  5.0, om=  10.0: |ex|=2.50146e-01 vs |db|=2.62487e-01, complex_rel=5.05e-02
+    psi=  5.0, om=1000.0: |ex|=1.31558e-08 vs |db|=1.32243e-08, complex_rel=7.11e-03
+    psi=  5.0: max complex_rel_err across om in [0.5, 1000] = 5.05e-02
+    psi= 25.0, om=  10.0: |ex|=3.75675e-01 vs |db|=3.80268e-01, complex_rel=1.25e-02
+    psi= 25.0, om=1000.0: |ex|=7.57572e-16 vs |db|=7.59462e-16, complex_rel=3.27e-03
+    psi= 25.0: max complex_rel_err across om in [0.5, 1000] = 1.25e-02
+    psi=100.0, om=  10.0: |ex|=7.13068e-01 vs |db|=7.14000e-01, complex_rel=2.17e-03
+    psi=100.0, om=1000.0: |ex|=7.93361e-27 vs |db|=7.94360e-27, complex_rel=1.54e-03
+    psi=100.0: max complex_rel_err across om in [0.5, 1000] = 3.33e-03
+  4b. Bandwidth (1/e damping frequency f_e) boost vs psi (r=0.3, r0=1.0, n=1, lam=3, tau_adv=0.46667):
+    psi=  0.0: f_e=0.2548 (WKB=nan, ratio=nan) | lag(f_adv)=0.12290 (tau_adv=0.46667)
+    psi=  1.0: f_e=0.5830 (WKB=0.2503, ratio=2.3294) | lag(f_adv)=0.17984 (tau_adv=0.46667)
+    psi=  3.0: f_e=0.7547 (WKB=0.4335, ratio=1.7412) | lag(f_adv)=0.24464 (tau_adv=0.46667)
+    psi= 10.0: f_e=1.0287 (WKB=0.7914, ratio=1.2999) | lag(f_adv)=0.35156 (tau_adv=0.46667)
+    psi= 30.0: f_e=1.5244 (WKB=1.3707, ratio=1.1121) | lag(f_adv)=0.43820 (tau_adv=0.46667)
+    psi=100.0: f_e=2.5897 (WKB=2.5026, ratio=1.0348) | lag(f_adv)=0.46832 (tau_adv=0.46667)
+    Bandwidth boost f_e(psi=100) / f_e(psi=0) = 10.16x
+
+[5] THEOREM 4: HIGH-FREQUENCY INWARD-OUTWARD PROPAGATION ASYMMETRY
+  n=1.00, psi= 0.0 (r_o/r_i=3.343): Mdot_out/in=1.0000e+00 (pred 1.0000e+00, rel=1.55e-15) | y_out/in=5.4692e-01 (pred 5.4692e-01, rel=2.64e-15)
+  n=1.00, psi= 1.0 (r_o/r_i=3.343): Mdot_out/in=7.3176e-01 (pred 7.3954e-01, rel=1.05e-02) | y_out/in=4.0498e-01 (pred 4.0447e-01, rel=1.27e-03)
+  n=1.00, psi= 5.0 (r_o/r_i=3.343): Mdot_out/in=2.1772e-01 (pred 2.2121e-01, rel=1.58e-02) | y_out/in=1.2145e-01 (pred 1.2098e-01, rel=3.82e-03)
+  n=1.00, psi=20.0 (r_o/r_i=3.343): Mdot_out/in=2.3685e-03 (pred 2.3945e-03, rel=1.09e-02) | y_out/in=1.3249e-03 (pred 1.3096e-03, rel=1.17e-02)
+  n=1.00, psi=50.0 (r_o/r_i=3.343): Mdot_out/in=2.8161e-07 (pred 2.8058e-07, rel=3.68e-03) | y_out/in=1.5764e-07 (pred 1.5345e-07, rel=2.73e-02)
+  n=0.75, psi= 0.0 (r_o/r_i=3.239): Mdot_out/in=1.0825e+00 (pred 1.0762e+00, rel=5.84e-03) | y_out/in=5.1614e-01 (pred 5.1631e-01, rel=3.41e-04)
+  n=0.75, psi= 5.0 (r_o/r_i=3.239): Mdot_out/in=2.4400e-01 (pred 2.4770e-01, rel=1.49e-02) | y_out/in=1.1937e-01 (pred 1.1883e-01, rel=4.53e-03)
+  n=0.75, psi=20.0 (r_o/r_i=3.239): Mdot_out/in=2.9921e-03 (pred 3.0200e-03, rel=9.25e-03) | y_out/in=1.4692e-03 (pred 1.4489e-03, rel=1.40e-02)
+
+[6] THEOREM 5: INNER-BOUNDARY SHIELDING LAW (r_in=0.2, r0=1.0, lam=3, n=1)
+  psi= 0.5 (2*beta*l= 0.90): r=2r_in diff=5.8445e-01 (pred 5.8445e-01) | r=4r_in diff=3.1290e-01 (pred 3.1290e-01)
+  psi= 1.0 (2*beta*l= 1.22): r=2r_in diff=4.7110e-01 (pred 4.7110e-01) | r=4r_in diff=2.0157e-01 (pred 2.0157e-01)
+  psi= 3.0 (2*beta*l= 2.35): r=2r_in diff=2.1243e-01 (pred 2.1243e-01) | r=4r_in diff=4.1807e-02 (pred 4.1807e-02)
+  psi=10.0 (2*beta*l= 5.94): r=2r_in diff=1.6944e-02 (pred 1.6944e-02) | r=4r_in diff=2.7654e-04 (pred 2.7654e-04)
+  psi=30.0 (2*beta*l=15.98): r=2r_in diff=1.5744e-05 (pred 1.5744e-05) | r=4r_in diff=2.4417e-10 (pred 2.4417e-10)
+
+[7] THEOREM 6: TWO-BAND SCALE-INVARIANT SPECTRAL-TIMING DISCRIMINATORS (n=0.75, lam=3)
+
+  --- XRB Overlapping Bands (gs=3, gh=5, Mdot channel) ---
+    psi |    tau0 |      f50 |    I_CL |  Ph_max |   Ph_min |   R_neg | coh_min
+    0.0 |  0.3196 |  1.79211 |  0.5728 | +0.0104 |  -0.4312 |  41.658 |  0.2330
+    0.5 |  0.6576 |  2.00541 |  1.3187 | +0.0301 |  -0.2499 |   8.305 |  0.3137
+    1.0 |  0.8773 |  2.45524 |  2.1541 | +0.0486 |  -0.1485 |   3.057 |  0.3961
+    2.0 |  1.1594 |      nan |     nan | +0.0799 |  -0.0457 |   0.572 |  0.5367
+    3.0 |  1.3335 |      nan |     nan | +0.1047 |  -0.0003 |   0.003 |  0.6356
+    5.0 |  1.5368 |      nan |     nan | +0.1411 |  +0.0000 |   0.000 |  0.7449
+   10.0 |  1.7539 |      nan |     nan | +0.1938 |  +0.0000 |   0.000 |  0.8301
+   25.0 |  1.9257 |      nan |     nan | +0.2568 |  +0.0000 |   0.000 |  0.8673
+
+  --- XRB Overlapping Bands (gs=3, gh=5, Qvisc thermal channel) ---
+    psi |    tau0 |      f50 |    I_CL |  Ph_max |   Ph_min |   R_neg | coh_min
+    0.0 |  0.2226 |      nan |     nan | +0.0072 |  -0.0620 |   8.580 |  0.9329
+    0.5 |  0.4164 |      nan |     nan | +0.0202 |  -0.0435 |   2.152 |  0.9271
+    1.0 |  0.5387 |      nan |     nan | +0.0326 |  -0.0305 |   0.936 |  0.9227
+    2.0 |  0.7012 |      nan |     nan | +0.0548 |  -0.0123 |   0.224 |  0.9164
+    3.0 |  0.8087 |      nan |     nan | +0.0740 |  -0.0014 |   0.019 |  0.9119
+    5.0 |  0.9466 |      nan |     nan | +0.1054 |  +0.0000 |   0.000 |  0.9060
+   10.0 |  1.1180 |      nan |     nan | +0.1579 |  +0.0000 |   0.000 |  0.8986
+   25.0 |  1.2845 |      nan |     nan | +0.2285 |  +0.0000 |   0.000 |  0.8913
+
+  --- AWD Continuum(r=4) vs Line(r=16) (Qvisc thermal channel) ---
+    psi |    tau0 |      f50 |    I_CL |  Ph_max |   Ph_min |   R_neg | coh_min
+    0.0 |  1.1733 |  0.04215 |  0.0494 | +0.0424 |  -1.7932 |  42.331 |  0.0004
+    0.5 |  3.2035 |  0.03110 |  0.0996 | +0.1404 |  -1.3208 |   9.411 |  0.0003
+    1.0 |  4.6136 |  0.02627 |  0.1212 | +0.2593 |  -0.8811 |   3.398 |  0.0003
+    2.0 |  6.5890 |  0.02204 |  0.1452 | +0.5311 |  -0.1682 |   0.317 |  0.0004
+    3.0 |  7.9147 |  0.02034 |  0.1610 | +0.7997 |  +0.0000 |   0.000 |  0.0004
+    5.0 |  9.5796 |  0.01923 |  0.1842 | +1.2189 |  +0.0000 |   0.000 |  0.0004
+   10.0 | 11.5582 |  0.01951 |  0.2255 | +1.8220 |  +0.0000 |   0.000 |  0.0004
+   25.0 | 13.4027 |  0.02258 |  0.3026 | +2.6408 |  +0.0000 |   0.000 |  0.0003
+
+  --- AWD Continuum(r=4) vs Line(r=16) (Mdot channel) ---
+    psi |    tau0 |      f50 |    I_CL |  Ph_max |   Ph_min |   R_neg | coh_min
+    0.0 |  2.7826 |  0.00376 |  0.0105 | +3.2927 |  +0.0000 |   0.000 |  0.0012
+    0.5 |  7.7959 |  0.00502 |  0.0392 | +3.2052 |  +0.0000 |   0.000 |  0.0183
+    1.0 | 10.0218 |  0.00603 |  0.0605 | +3.1783 |  +0.0000 |   0.000 |  0.0208
+    2.0 | 12.0285 |  0.00772 |  0.0929 | +3.2085 |  +0.0000 |   0.000 |  0.0231
+    3.0 | 12.9208 |  0.00909 |  0.1175 | +3.2863 |  +0.0000 |   0.000 |  0.0207
+    5.0 | 13.7529 |  0.01119 |  0.1539 | +3.4411 |  +0.0000 |   0.000 |  0.0085
+   10.0 | 14.5362 |  0.01449 |  0.2106 | +3.1878 |  +0.0000 |   0.000 |  0.0002
+   25.0 | 15.1797 |  0.01963 |  0.2980 | +2.7866 |  +0.0000 |   0.000 |  0.0001
+
+  7b. Sharp viscous negative-lag quenching thresholds psi_quench (where |Ph_min| < 1e-4 rad):
+    XRB/Mdot  (n=0.75, lam=3): psi_quench = 2.923 (wind torque fraction f_W = 0.745)
+    XRB/Qvisc (n=0.75, lam=3): psi_quench = 3.158 (wind torque fraction f_W = 0.759)
+    AWD/Qvisc (n=0.75, lam=3): psi_quench = 2.303 (wind torque fraction f_W = 0.697)
+
+  7c. Breaking Tabone+ (2022) Eq. (41) exact secular (psi, n)-degeneracy at identical l = 2.500:
+    Pure Viscous (psi=0.000, n=1.80, lam=inf)     | l=2.500 | Ph_max=+0.0572 | Ph_min=+0.0000 | R_neg= 0.000 | coh_min=0.4288 | asym_exp=-0.200
+    Massless Wind (psi=4.000, n=1.00, lam=inf)    | l=2.500 | Ph_max=+0.1273 | Ph_min=+0.0000 | R_neg= 0.000 | coh_min=0.7041 | asym_exp=-1.000
+    Mass-Loss Wind (psi=3.292, n=1.00, lam=3.0)   | l=2.500 | Ph_max=+0.1342 | Ph_min=+0.0000 | R_neg= 0.000 | coh_min=0.6678 | asym_exp=-0.823
+
+  7d. Grid convergence check (Nr=180,Nf=80 vs Nr=260,Nf=100):
+    XRB/Mdot psi=0.0: rel_diff(Ph_max)=5.59e-04, rel_diff(I_CL)=3.12e-03
+    AWD/Qvisc psi=0.0: rel_diff(Ph_max)=5.49e-04, rel_diff(I_CL)=5.72e-03
+    AWD/Qvisc psi=5.0: rel_diff(Ph_max)=1.54e-04, rel_diff(I_CL)=2.72e-04
+
+  7e. Parameter sensitivity (lam in [2, inf], inner BC in {ZT, FT, Prop}):
+    AWD/Qvisc psi=5, lam= 2.0: I_CL=0.1881, Ph_max=+1.2831, R_neg=0.000
+    AWD/Qvisc psi=5, lam= 3.0: I_CL=0.1841, Ph_max=+1.2212, R_neg=0.000
+    AWD/Qvisc psi=5, lam= 5.0: I_CL=0.1818, Ph_max=+1.1835, R_neg=0.000
+    AWD/Qvisc psi=5, lam= inf: I_CL=0.1788, Ph_max=+1.1455, R_neg=0.000
+    Full lambda in [2, inf] spread in I_CL = 5.12%
+    BC=zero_torque  : psi=0 -> I_CL=0.0497, R_neg= 42.23 | psi=10 -> I_CL=0.2254, R_neg=0.000
+    BC=finite_torque: psi=0 -> I_CL=0.0649, R_neg= 27.69 | psi=10 -> I_CL=0.2255, R_neg=0.000
+    BC=propeller    : psi=0 -> I_CL=0.1061, R_neg= 13.56 | psi=10 -> I_CL=0.2309, R_neg=0.000
+
+[8] ASTROPHYSICAL BENCHMARK ESTIMATES (PUBLISHED SYSTEM PARAMETERS)
+  MV Lyr (NL high state, thin disk)       : f_K(Rin)=7.627e-02 Hz | f_adv(Rin)=1.294e-04 Hz | f_adv(r_h)=2.287e-05 Hz | tau_adv(r_s->r_h)=1.63e+05 s
+  SS Cyg (DN quiescence, viscous)         : f_K(Rin)=9.104e-02 Hz | f_adv(Rin)=6.865e-06 Hz | f_adv(r_h)=1.213e-06 Hz | tau_adv(r_s->r_h)=3.07e+06 s
+  SS Cyg (DN quiescence, v_DW = c_s)      : f_K(Rin)=9.104e-02 Hz | f_adv(Rin)=1.144e-02 Hz | f_adv(r_h)=2.022e-03 Hz | tau_adv(r_s->r_h)=1.84e+03 s
+  BH XRB (10 Msun, ISCO=6rg, Mummery23)   : f_K(Rin)=2.199e+02 Hz | f_adv(Rin)=2.072e+00 Hz | f_adv(r_h)=8.712e-01 Hz | tau_adv(r_s->r_h)=2.71e+00 s
+
+ALL VERIFICATION CHECKS PASSED! Runtime: 164.21s

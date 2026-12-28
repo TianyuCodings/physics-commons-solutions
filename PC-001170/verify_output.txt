@@ -1,0 +1,100 @@
+==============================================================================
+PART 1: THERMODYNAMIC CEILINGS, COMPOSITIONAL LOCK & SPHERICAL SKIN EFFECT
+==============================================================================
+alpha_T(r_o): min=1.5390e-05, ref=1.6490e-05, max=1.8750e-05 K^-1
+
+Theorem 1 — Davies et al. (2015) Table 1 purely thermal bounds:
+  82Fe-8O-10Si (drho=0.6)  | Q_a=16.77 TW | N_Tmax/Om=5.84 [5.64-6.23] | EJ>=0: <=4.34 (abs 4.63) | Q=10..12: 3.12..3.71 | Q([0.7,1.3])=15.94..16.53 TW | Q(2.46)=13.80 TW
+  79Fe-13O-8Si (drho=0.8)  | Q_a=15.07 TW | N_Tmax/Om=5.76 [5.56-6.14] | EJ>=0: <=4.34 (abs 4.63) | Q=10..12: 2.60..3.34 | Q([0.7,1.3])=14.30..14.84 TW | Q(2.46)=12.31 TW
+  81Fe-17O-2Si (drho=1.0)  | Q_a=14.76 TW | N_Tmax/Om=5.64 [5.45-6.01] | EJ>=0: <=4.47 (abs 4.76) | Q=10..12: 2.44..3.20 | Q([0.7,1.3])=13.97..14.53 TW | Q(2.46)=11.95 TW
+
+EPOC-Vinet (Irving 2018) at 135.8 GPa: vp=8000.9 m/s, K'_S(CMB)=3.681
+  Thermal |dv_p/v_p|_T [KVH21 coupled (H=290 km, dT=12 K)           ]: 0.0148% (ceiling 0.0281%)
+  Thermal |dv_p/v_p|_T [Linear N^2, Q=10 TW, H=300 km (dT=50 K)     ]: 0.0618% (ceiling 0.1172%)
+  Thermal |dv_p/v_p|_T [Linear N^2, Q=10 TW, H=450 km (dT=75 K)     ]: 0.0928% (ceiling 0.1758%)
+  Thermal |dv_p/v_p|_T [Extreme linear E_J=0, H=450 km (dT=142.5 K) ]: 0.1762% (ceiling 0.3340%)
+
+Theorem 2 — Hydrostatic density-buoyancy lock (Omega^2 * 100 km / g_o = 4.977995e-05):
+  Uncompensated 0.3% over 450 km: N_C/Om >= 3.66 (unif) / 5.18 (lin)
+  Uncompensated 0.3% over 380 km (Crepisson 177 GPa): N_C/Om >= 3.98 (unif) / 5.63 (lin)
+  Uncompensated 1.0% over 300 km: N_C/Om >= 8.18 (unif) / 11.57 (lin)
+  Max |drho/rho| at H=140 km, N/Om=2.46: 0.0422% (unif), 0.0211% (lin)
+  Max |drho/rho| at H=200 km, N/Om=2.50: 0.0622% (unif), 0.0311% (lin)
+  4.5 Gyr diffusion 2*sqrt(Dt): O(Davies)=86.3 km, O(Crepisson max)=136.9 km, Si=51.1-54.3 km
+
+Exact spherical-shell skin attenuation at eta=0.7 m^2/s (delta_m(6yr)=6.50 km, delta_m(60yr)=20.54 km):
+  P=6 yr:  H=100 km -> 3.88e-07, H=300 km -> 1.46e-20
+  P=60 yr: H=140 km -> 2.01e-03, H=300 km -> 7.55e-07
+
+==============================================================================
+PART 2: SEUREN ET AL. (2025) RESOLVENT & EKMAN-HARTMANN-TLA EXTRAPOLATION
+==============================================================================
+Theorem 3A — Double-diffusive MAC resolvent parameters:
+  Earth 60-yr MAC (H=140 km): eps_T=2.143e-06, eps_C=1.988e-09
+  Seuren numerical MAC (Ek=2e-9, d=0.04, w=0.166): eps(Pr=1)=0.0743, eps(Pr=0.0474)=1.5666
+  Exact Ek_crit for <1% thermal artifact at Pr=0.0474, Le=1e-3: 1.277e-11
+  2D MAC (H=140, N/Om=2.46, sr=5e-5) diffusivity sensitivity:
+    kappa=0:       P=59.960848 yr, Q=1.692785
+    Earth kappa_C: P=59.960849 yr (|dP/P|=1.39e-09)
+    Earth kappa_T: P=59.960934 yr (|dP/P|=1.43e-06, |dQ/Q|=1.44e-05)
+    Seuren Ek=2e-9, Pr=0.0474 (kap=37.2 m^2/s): P=473.5001 yr (|dP/P|=689.68%), Q=0.0660
+
+Theorem 3B — Seuren et al. (2025) 1D Braginsky TA + exact 4x4 Ekman-Hartmann-TLA BL:
+  1D TA frequency omega1 = 1.03535 (Seuren 3D = 1.027, diff = +0.81%)
+  Seuren ref Gamma_nu/Gamma_eta: predicted=13.32 vs published=13.48 (err=1.19%)
+  Fixed-sr conductance distortion factor Em_num/Em_Earth = 126.2x
+  Earth TA torque at u_phi=0.4 km/yr (Seuren Br_rms=0.217 mT, sr=5e-5): 1.829e+16 N m
+  Earth TA torque scaled to Br_rms=0.35..0.63 mT, sr=5e-5..2e-4: [4.75e+16, 6.15e+17] N m (obs 6-yr = 2.0e17 N m)
+  2D inviscid-limit (Ek->0+) Seuren TA Le-inversion test (Em=1e-7):
+    Le=1e-3: w=1.0334, G(60nT)=8.948e+16 Nm, G(0.4km/yr)=1.051e+15 Nm, br(0.4)=0.71 nT
+    Le=1e-4: w=1.0227, G(60nT)=1.307e+17 Nm, G(0.4km/yr)=1.056e+14 Nm, br(0.4)=0.05 nT
+
+==============================================================================
+PART 3: 2D SPHERICAL-SHELL RESISTIVE-MHD + OHM-TLA MAC-WAVE EIGENVALUE MAP
+==============================================================================
+Convergence check across (Nr=20, L=14) vs (Nr=26, L=18) at eta=0.7, sr=5e-5, Br_rms=0.35 mT:
+  H=100 km, N/Om=2.61: (20,14) P=60.73 yr, Q=1.10 | (26,18) P=60.67 yr, Q=1.10 (dP=0.11%), g10f=0.369, eq=0.98, G(100nT)=1.02e+17 Nm (dLOD=0.52 ms), u(3e17)=9.0 km/yr
+  H=140 km, N/Om=2.46: (20,14) P=59.94 yr, Q=1.69 | (26,18) P=59.79 yr, Q=1.70 (dP=0.26%), g10f=0.378, eq=0.95, G(100nT)=1.96e+17 Nm (dLOD=0.98 ms), u(3e17)=6.3 km/yr
+  H=200 km, N/Om=2.28: (20,14) P=50.21 yr, Q=1.73 | (26,18) P=50.40 yr, Q=1.84 (dP=0.36%), g10f=0.415, eq=0.84, G(100nT)=1.01e+18 Nm (dLOD=4.26 ms), u(3e17)=5.7 km/yr
+
+Inverse-buoyancy scaling P*(N/Om) at H=140 km, eta=0.7, sr=5e-5:
+  N/Om=1.00 -> P=146.43 yr | P*(N/Om)=146.43 yr | Q=0.94 | g10f=0.354 | eq=0.84
+  N/Om=1.50 -> P= 98.88 yr | P*(N/Om)=148.32 yr | Q=1.20 | g10f=0.375 | eq=0.91
+  N/Om=2.00 -> P= 73.81 yr | P*(N/Om)=147.63 yr | Q=1.51 | g10f=0.378 | eq=0.94
+  N/Om=2.46 -> P= 59.94 yr | P*(N/Om)=147.46 yr | Q=1.69 | g10f=0.378 | eq=0.94
+  N/Om=2.80 -> P= 52.60 yr | P*(N/Om)=147.29 yr | Q=1.76 | g10f=0.376 | eq=0.94
+  N/Om=3.20 -> P= 45.63 yr | P*(N/Om)=146.00 yr | Q=1.78 | g10f=0.373 | eq=0.94
+
+Boundary exclusion checks:
+  Thin layer (H=60 km, N/Om=1.2, eta=0.7):   P=109.17 yr, Q=0.56 (< 1 overdamped!)
+  SmKS layer (H=300 km, N/Om=7.0, eta=0.7):  P=6.69 yr (<< 60 yr!), Q=4.46
+  Low-sigma  (H=140 km, N/Om=1.93, eta=1.6): P=54.16 yr, Q=1.17, u(3e17)=7.1 km/yr
+
+==============================================================================
+PART 4: MAGNETO-ROTATING DOUBLE-DIFFUSIVE STABILITY & (Omega x B0) THEOREM
+==============================================================================
+Verified 6x6 PDE matrix == 6th-order polynomial to < 1e-13 (L=1078.09, Pr=0.0474, Sc=51.15)
+
+Oblique (Omega x B0) theorem verification (N_T/Om=3.0, R0=100, Malkus B_phi=3 mT, dipole 0.35 mT):
+  Non-rotating non-magnetic peak: sig0/Om=5.45947e-02, tau0=2.91 d, lam0=0.814 m
+  lat= 0 deg | f_h=0.00000 | sqrt(fh)*sig0/Om=0.0000e+00 | 3D sig/Om=1.1483e-02 (rat=nan) | tau= 13.8 d | lam=1.23 m
+  lat=15 deg | f_h=0.07231 | sqrt(fh)*sig0/Om=1.4681e-02 | 3D sig/Om=1.4681e-02 (rat=1.0000) | tau= 10.8 d | lam=1.57 m
+  lat=30 deg | f_h=0.26270 | sqrt(fh)*sig0/Om=2.7982e-02 | 3D sig/Om=2.7982e-02 (rat=1.0000) | tau=  5.7 d | lam=1.14 m
+  lat=45 deg | f_h=0.51123 | sqrt(fh)*sig0/Om=3.9035e-02 | 3D sig/Om=3.9035e-02 (rat=1.0000) | tau=  4.1 d | lam=0.96 m
+  lat=60 deg | f_h=0.75423 | sqrt(fh)*sig0/Om=4.7414e-02 | 3D sig/Om=4.7414e-02 (rat=1.0000) | tau=  3.3 d | lam=0.87 m
+  lat=75 deg | f_h=0.93340 | sqrt(fh)*sig0/Om=5.2745e-02 | 3D sig/Om=5.2745e-02 (rat=1.0000) | tau=  3.0 d | lam=0.83 m
+  lat=90 deg | f_h=1.00000 | sqrt(fh)*sig0/Om=5.4595e-02 | 3D sig/Om=5.4595e-02 (rat=1.0000) | tau=  2.9 d | lam=0.81 m
+
+Equatorial (lat=0) fingering suppression by Malkus B_phi=3 mT & 8 mT vs pole:
+  R0=   2.0 | pole tau=   0.1 d | Bphi=3mT supp=  1.6x (tau=    0.2 d) | Bphi=8mT supp=  1.6x
+  R0=  10.0 | pole tau=   0.3 d | Bphi=3mT supp=  2.6x (tau=    0.8 d) | Bphi=8mT supp=  2.7x
+  R0= 100.0 | pole tau=   2.9 d | Bphi=3mT supp=  4.8x (tau=   13.8 d) | Bphi=8mT supp=  7.4x
+  R0= 500.0 | pole tau=  34.4 d | Bphi=3mT supp=  9.3x (tau=  318.8 d) | Bphi=8mT supp= 14.5x
+  R0=1000.0 | pole tau=1516.2 d | Bphi=3mT supp= 31.2x (tau=47330.3 d) | Bphi=8mT supp= 48.9x
+
+Semi-convection marginal threshold (invariant under Omega & B0): R0^-1_crit = 21.6557
+  lat=45 deg, B_phi=3 mT: R0^-1=20 -> sig/Om=+7.067e-04 (>0), R0^-1=22 -> sig/Om=-2.428e-11 (<0)
+
+==============================================================================
+ALL ASSERTIONS PASSED CLEANLY IN 66.61 s.
+==============================================================================

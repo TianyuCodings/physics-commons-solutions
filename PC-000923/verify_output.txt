@@ -1,0 +1,152 @@
+==============================================================================
+THEOREM 1: 2D SPINON-FS LUTTINGER-ISOPERIMETRIC MIR BOUND & COOLING-RATE AUDIT
+==============================================================================
+Exact isotropic 2D triangular half-filled k_F*a_eff = sqrt(4*pi/sqrt(3)) = 2.693547
+Exact literature l_s overestimate factor (3/2)*k_F*a_eff                 = 4.040321
+Universal dirty U(1) Dirac (N_f=4) / MIR ratio = 4/pi                    = 1.273240
+
+Material-by-material exact 2D Spinon-FS conductance thresholds [mW K^-2 cm^-1]:
+Material     d(A)   Adim  aeff LFS/Liso Ltor/Liso      MIR    ell=a   Dirac4 g_bare  vF/vJ
+Cu2(CN)3    14.77  57.45  8.14   1.0016    0.8371  0.00641  0.01726  0.00816  12.77   6.78
+Ag2(CN)3    15.05  58.36  8.21   1.0029    0.8349  0.00629  0.01694  0.00801  15.23  11.64
+dmit(2b)    18.37  45.28  7.23   1.0316    0.7488  0.00515  0.01388  0.00656  14.70   4.48
+dmit(8b)    18.37  45.28  7.23   1.0280    0.7488  0.00515  0.01388  0.00656  21.25   4.46
+H-Cat       14.45  46.52  7.33   1.0338    0.8142  0.00655  0.01764  0.00834  23.92   3.97
+
+Inferred exact 2D spinon coherence (k_F*l_tr and l_tr) from published kappa_0/T:
+  dmit Yamashita 2010 Sample A       : k0/T= 1.928 mW/K^2cm -> kF*l=374.23, l_iso=138.94 a_eff (100.47 nm), l_TB= 97.39 nm
+  dmit Yamashita 2010 Sample B       : k0/T= 1.095 mW/K^2cm -> kF*l=212.54, l_iso= 78.91 a_eff ( 57.06 nm), l_TB= 55.31 nm
+  dmit Yamashita 2020 #1 (-0.4 K/h)  : k0/T= 0.200 mW/K^2cm -> kF*l= 38.82, l_iso= 14.41 a_eff ( 10.42 nm), l_TB= 10.10 nm
+  dmit Yamashita 2020 #2 (-1.5 K/h)  : k0/T= 0.140 mW/K^2cm -> kF*l= 27.17, l_iso= 10.09 a_eff (  7.30 nm), l_TB=  7.07 nm
+  dmit Bourgeois-Hope 2019 upper     : k0/T= 0.020 mW/K^2cm -> kF*l=  3.88, l_iso=  1.44 a_eff (  1.04 nm), l_TB=  1.01 nm
+  dmit Ni 2019 #2 upper (+1 sigma)   : k0/T= 0.009 mW/K^2cm -> kF*l=  1.75, l_iso=  0.65 a_eff (  0.47 nm), l_TB=  0.45 nm
+  dmit Ni 2019 #2 central            : k0/T= 0.004 mW/K^2cm -> kF*l=  0.78, l_iso=  0.29 a_eff (  0.21 nm), l_TB=  0.20 nm
+  H-Cat Shimozawa 2017 (T-fit)       : k0/T= 0.600 mW/K^2cm -> kF*l= 91.60, l_iso= 34.01 a_eff ( 24.92 nm), l_TB= 24.11 nm
+  H-Cat Shimozawa 2017 (T^2-fit)     : k0/T= 1.100 mW/K^2cm -> kF*l=167.93, l_iso= 62.35 a_eff ( 45.70 nm), l_TB= 44.20 nm
+  Cu2(CN)3 Yamashita 2009 (extrap)   : k0/T= 0.000 mW/K^2cm (activated Delta~0.46 K; excludes MIR >= 0.00641)
+
+Dmit Cooling-Rate & Phonon-Velocity Matthiessen Audit:
+  Molar volume V_m (5K XRD) = 5.01042e-04 m^3/mol
+  Debye v_D (beta_C=22.8) = 1390.4 m/s; (beta_C=17.1) = 1530.3 m/s
+  Fujiyama 2025 DFT 3^(1/3)*<v>: EtMe3Sb = 980.7 m/s, Et2Me2Sb = 1096.1 m/s
+  Sample A (beta_k=5.75 W/K^4m): l_ph(v_D=1390) = 272.6 um, l_ph(v=2100) = 180.5 um (Casimir 2*sqrt(wt/pi)=252 um)
+  Corrected Y10A spinon l_tr = 100.47 nm (TB: 97.39 nm) vs Ni 2019 l_ph = 5880 nm (ratio = 58.5x)
+  Matthiessen suppression of Y10A by L_dom = 5.88 um domains: ONLY 1.68% (retains 98.32%)
+  Scatterer spacing required to reach Ni 2019 upper bound: L_scatt <= 0.471 nm (0.65 a_eff)
+
+==============================================================================
+THEOREM 2: EXACT UNIVERSAL RANDOM-SINGLET WILSON-RATIO LOWER BOUND & B-SUPPRESSION
+==============================================================================
+I_C(0)      = 3.878750841533  |  -2*Li_2(-3)           = 3.878750841533
+I_chi(0)    = 0.924196240747  |  (4/3)*ln(2)           = 0.924196240747
+R_W^RS(0)   = 3.135528819389  |  8*pi^2*ln2/(-9Li2(-3))= 3.135528819389
+Choquet step check (y in [1e-4, 50]): max[r(y)-R_step(y)] = -3.056867 < 0, min R_step = 3.1355288194 >= 3.1355288194
+
+Exact power-law R_W^RS(alpha) = [8*pi^2 / (9*(1-a)*(2-a))] * Li_{1-a}(-3)/Li_{2-a}(-3):
+  alpha=0.0: I_C=3.878751, I_chi=0.924196, R_W=3.135529 (|err|=1.33e-15)
+  alpha=0.1: I_C=3.454071, I_chi=0.943675, R_W=3.595255 (|err|=4.88e-15)
+  alpha=0.2: I_C=3.084000, I_chi=0.979591, R_W=4.179929 (|err|=3.55e-15)
+  alpha=0.3: I_C=2.761073, I_chi=1.037516, R_W=4.944878 (|err|=2.13e-14)
+  alpha=0.5: I_C=2.232082, I_chi=1.265587, R_W=7.461403 (|err|=1.73e-11)
+  alpha=0.7: I_C=1.826428, I_chi=1.879030, R_W=13.538467 (|err|=1.22e-10)
+
+Exact 4x4 DM Van Vleck susceptibility verification: max |err| = 3.00e-11
+DM strengthening of R_W^RS(alpha, delta=|D|/J) [Lambda/T = 200]:
+  alpha=0.0:  d=0.000:3.1355  d=0.015:3.1367  d=0.050:3.1484  d=0.150:3.2503
+  alpha=0.2:  d=0.000:4.1799  d=0.015:4.1808  d=0.050:4.1893  d=0.150:4.2629
+  alpha=0.5:  d=0.000:7.4594  d=0.015:7.4600  d=0.050:7.4660  d=0.150:7.5176
+
+Cluster generalizations (alpha=0):
+  AFM pair S=0.5: R_W(0) = 3.135529
+  AFM pair S=1.0: R_W(0) = 4.082496
+  AFM pair S=1.5: R_W(0) = 4.836879
+  AFM pair S=2.0: R_W(0) = 5.458606
+  FM pair S=0.5: pointwise global min r_FM(x) = 50.7215 (>> 3.1355)
+  4-spin AFM square (J2/J1=0.0): E(S=0)=[0. 2.], R_W(0)=2.9504
+  4-spin AFM square (J2/J1=0.5): E(S=0)=[0. 1.], R_W(0)=2.5754
+  4-spin AFM square (J2/J1=0.8): E(S=0)=[0.  0.4], R_W(0)=1.9248
+  4-spin AFM square (J2/J1=1.0): E(S=0)=[0. 0.], R_W(0)=3.3209
+
+Exact high-field limit (alpha=0, D=0): lim_{B/T->inf} C(T,B)/C(T,0) = pi^2/(-6*Li_2(-3)) = 0.84817723 (15.18% drop)
+Exact high-field chord/zero-field susceptibility ratio (alpha=0): (M/B)/chi(0) = 3/(4*ln2) = 1.082021
+
+Exact finite-field suppression C_RS(T,B)/C_RS(T,0) [b = g*muB*B/(kB*T)]:
+  alpha=0.0, sigma_D/J=0.000: b=10.75:0.8541  b=13.43:0.8488  b=18.81:0.8480  b=37.62:0.8480
+  alpha=0.0, sigma_D/J=0.015: b=10.75:0.8557  b=13.43:0.8514  b=18.81:0.8529  b=37.62:0.8657
+  alpha=0.0, sigma_D/J=0.150: b=10.75:0.9173  b=13.43:0.9125  b=18.81:0.8821  b=37.62:0.6522
+  alpha=0.2, sigma_D/J=0.000: b=10.75:0.6809  b=13.43:0.6418  b=18.81:0.5960  b=37.62:0.5169
+  alpha=0.2, sigma_D/J=0.015: b=10.75:0.6822  b=13.43:0.6437  b=18.81:0.5994  b=37.62:0.5277
+  alpha=0.2, sigma_D/J=0.150: b=10.75:0.7307  b=13.43:0.6896  b=18.81:0.6199  b=37.62:0.3973
+  alpha=0.5, sigma_D/J=0.000: b=10.75:0.4832  b=13.43:0.4166  b=18.81:0.3451  b=37.62:0.2411
+  alpha=0.5, sigma_D/J=0.015: b=10.75:0.4841  b=13.43:0.4178  b=18.81:0.3471  b=37.62:0.2462
+  alpha=0.5, sigma_D/J=0.150: b=10.75:0.5171  b=13.43:0.4470  b=18.81:0.3586  b=37.62:0.1852
+
+Experimental Wilson ratios R_W^exp and exact minimum non-RS fraction f_nonRS >= 1 - R_W^exp / 3.135529:
+  Cu2(CN)3 (gamma=12, chi=2.9e-4)        (g=2.006): R_W=1.752 -> f_nonRS >=  44.1%
+  Cu2(CN)3 (gamma=15, chi=2.9e-4)        (g=2.006): R_W=1.401 -> f_nonRS >=  55.3%
+  Ag2(CN)3 (gamma=10, chi=2.0e-4)        (g=2.006): R_W=1.450 -> f_nonRS >=  53.8%
+  Ag2(CN)3 (gamma=10, chi=2.5e-4)        (g=2.006): R_W=1.812 -> f_nonRS >=  42.2%
+  Ag2(CN)3 (gamma=10, chi=3.0e-4)        (g=2.006): R_W=2.174 -> f_nonRS >=  30.7%
+  dmit SQUID (Y11 g=19.9, chi=4.5e-4)    (g=2.043): R_W=1.580 -> f_nonRS >=  49.6%
+  dmit SQUID (N19 g=14.9, chi=4.5e-4)    (g=2.043): R_W=2.110 -> f_nonRS >=  32.7%
+  dmit torque (Y11 g=19.9, chi=8.0e-4)   (g=2.043): R_W=2.809 -> f_nonRS >=  10.4%
+  dmit torque (N19 g=14.9, chi=8.0e-4)   (g=2.043): R_W=3.752 -> f_nonRS >=   0.0%
+  H-Cat (gamma=58.8, chi=12.0e-4)        (g=2.005): R_W=1.481 -> f_nonRS >=  52.8%
+
+==============================================================================
+THEOREM 3: ZEEMAN GAP-CLOSING & IMPURITY-ENTROPY AUDIT OF GAPPED VBS / Z2 STATES
+==============================================================================
+Using ESR g = 2.006 (Miksch 2021 / Pal 2024): g*mu_B/k_B = 1.34746 K/T
+  Cu2(CN)3 Miksch 2021 Arrhenius  : Delta_ESR= 7.3 K | B_c^VBS= 5.42 T, B_c^Z2=10.84 T | B_max= 8.0 T (g*muB*B_max/kB=10.78 K)
+  Cu2(CN)3 Miksch 2021 Bulaevskii : Delta_ESR=12.1 K | B_c^VBS= 8.98 T, B_c^Z2=17.96 T | B_max= 8.0 T (g*muB*B_max/kB=10.78 K)
+  Ag2(CN)3 Pal 2024 ESR fit       : Delta_ESR=10.0 K | B_c^VBS= 7.42 T, B_c^Z2=14.84 T | B_max=14.0 T (g*muB*B_max/kB=18.86 K)
+
+Exact low-field quadratic Maxwell estimate Delta(C/T) = (1/2)*B^2*chi''(T) [mJ/(mol K^2)]:
+  Cu2(CN)3 Miksch Arr (A=1.02e-3, D=7.3K)  at B=8T: T=1.5K:+15.58  T=2.0K:+12.77  T=3.0K: +3.36
+  Ag2(CN)3 Pal fit (A=6.8e-4, D=10.0K)     at B=6T: T=1.4K: +1.81  T=2.0K: +3.09  T=3.0K: +2.16
+
+Non-perturbative field jump Delta(C/T) = [C(T, B_max) - C(T, 0)] / T [mJ/(mol K^2)]:
+  Ag2(CN)3 (14 T) VBS 1D-triplon (Delta_ST=10 K): T=0.50K: +37.73, T=1.00K: +38.59
+  Ag2(CN)3 (14 T) 2D Z2 (Delta_s=5 K, Delta_ST=10 K):  T=0.50K: +13.98
+  Ag2(CN)3 (14 T) 2D Z2 (Delta_s=10 K, Delta_ST=20 K): T=0.50K: +11.18, T=1.00K: +10.13, T=1.41K:  +8.25
+  Ag2(CN)3 (14 T) inhomogeneous Gaussian P(Delta)=N(10 K, 3 K): 1D-tr(1.0K)=+37.64, 2D-Z2(Ds~N(10,3), 0.5K)=+10.12
+  Cu2(CN)3 (8 T)  VBS 1D-triplon (Delta_ST=12.1 K, 1.5K): +19.69; (Delta_ST=7.3 K, 1.5K): +10.19
+  Cu2(CN)3 (8 T)  2D Z2 (Delta_s=6.05 K, 0.5K): +11.38; (Delta_s=12.1 K, 1.5K):  +3.42
+
+Minimum uniform gap for |Delta(C/T)| <= 2 mJ/(mol K^2):
+  Cu2(CN)3 (8 T, 1.5 K):  1D-triplon Delta_ST >= 21.0 K
+  Ag2(CN)3 (14 T, 1.41 K): 1D-triplon Delta_ST >= 29.5 K; 2D-Z2 Delta_s >= 17.5 K (Delta_ST >= 35.0 K)
+
+Exact Impurity-Entropy Sum Rule S_imp <= x_imp * R * ln(2) & Schottky Freeze-Out:
+  R*ln(2) = 5763.15 mJ/(mol K)
+  Cu2(CN)3: dS(0.1->1.5K)=16.80 (0->1.5K:18.00) mJ/(mol K) -> x_min>=0.292% vs Cu2+ max 0.135% (S_max=7.78, deficit 2.16x); 8T Schottky C/T(1.5K)=0.2920
+  Ag2(CN)3: dS(0.5->1.41K)=9.10 (0->1.41K:14.10) mJ/(mol K) -> x_min>=0.158% (S0:0.245%) vs x_imp=0.1% (S_max=5.76, deficit 2.45x) or 0.2% (S_max=11.53)
+  Ag2(CN)3: at 14T (1.41K) free-spin Schottky C/T=0.00327 mJ/(mol K^2); at 2T (T_pk=1.12K) x_min=0.245% produces Schottky hump 7.95 mJ/(mol K^2)
+
+==============================================================================
+THEOREM 4: QUASI-1D DIMENSIONAL REDUCTION AUDIT (OSHIMA 2024 dmit & H-Cat)
+==============================================================================
+Exact 1D S=1/2 Heisenberg chain (Bethe ansatz) vs experiment:
+  Cu2(CN)3   (J=250.0 K): gamma_1D=22.17 (exp 12.0), chi_1D= 6.12e-4 (exp  2.9e-4), R_W^1D=2.000000
+  Ag2(CN)3   (J=175.0 K): gamma_1D=31.67 (exp 10.0), chi_1D= 8.74e-4 (exp  2.5e-4), R_W^1D=2.000000
+  dmit(Y11)  (J=235.0 K): gamma_1D=23.59 (exp 19.9), chi_1D= 6.75e-4 (exp  4.5e-4), R_W^1D=2.000000
+  dmit(N19)  (J=235.0 K): gamma_1D=23.59 (exp 14.9), chi_1D= 6.75e-4 (exp  4.5e-4), R_W^1D=2.000000
+  H-Cat      (J= 90.0 K): gamma_1D=61.59 (exp 58.8), chi_1D=16.98e-4 (exp 12.0e-4), R_W^1D=2.000000
+
+dmit 1D chain field scale at B=10 T: g*muB*B/kB = 13.72 K, h/J = 0.0584, (h/J)^2 = 0.00341 (<0.4% change)
+
+dmit 1D Sologubenko-Ott conductance (a_r=7.835 A, A_perp=106.17 A^2):
+  Predicted in-plane anisotropy kappa_aa/kappa_bb: ESR axes (149/34 deg) = 2.46:1; cryst t_r (23.76 deg) = 5.16:1
+  At ell_E = a_r: kappa_par/T = 0.01397, kappa_a(ESR)/T = 0.00993, kappa_b(ESR)/T = 0.00404 mW/(K^2 cm)
+  Yamashita 2010 Sample A       : ell_E(along a) = 194.12 a_r (152.10 nm)
+  Yamashita 2020 #1 (-0.4 K/h)  : ell_E(along a) =  20.14 a_r ( 15.78 nm)
+  Bourgeois-Hope 2019 upper     : ell_E(along a) =   2.01 a_r (  1.58 nm)
+  Ni 2019 #2 upper (+1 sigma)   : ell_E(along a) =   0.91 a_r (  0.71 nm)
+  Ni 2019 #2 central            : ell_E(along a) =   0.40 a_r (  0.32 nm)
+  Oshima 2024 LF-muSR: v_s=37866 m/s (v_s/a_r=4.833e+13 s^-1) -> l_spin(28 mK)=0.0197 a_r, l_spin(2 K)=0.0641 a_r
+  Spin-vs-energy scale separation if Y10A is 1D intrinsic: ell_E / ell_spin(28 mK) = 9875x
+  H-Cat 1D chain along b (8.36 A): k_par(ell_E=b)/T = 0.01968 mW/(K^2 cm) -> Sh17 (0.60) gives ell_E = 30.5 b (25.5 nm)
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED IN 0.89 s.
+==============================================================================

@@ -1,0 +1,112 @@
+==============================================================================
+PC-000821 VERIFICATION: FORCING CONDITIONS & EARLY-WARNING INDICATORS FOR AMOC
+==============================================================================
+
+[PART 1] THEOREM 1: ADVECTIVE SLOWING DOWN & MONOSTABLE FALSE ALARMS
+  1A. Cessi (1994) analytic monostable slowing (mu^2 < 3, peak at y* = 2/3):
+    mu^2=1.00: F*=0.7407, lam(0)=-2.0000, lam_max=-0.6667, Var_max/Var_0=  3.00x
+    mu^2=2.00: F*=0.8148, lam(0)=-3.0000, lam_max=-0.3333, Var_max/Var_0=  9.00x
+    mu^2=2.50: F*=0.8519, lam(0)=-3.5000, lam_max=-0.1667, Var_max/Var_0= 21.00x
+    mu^2=2.80: F*=0.8741, lam(0)=-3.8000, lam_max=-0.0667, Var_max/Var_0= 57.00x
+
+  1B. Wood et al. (2019) FAMOUS_B Bistable vs Zimmerman et al. (2025) Monostable (K=27 Sv):
+    Monostable K=27 Sv: H=0 -> lam1=-0.007302/yr (tau=136.9 yr), FovS=-0.03130 Sv
+    Monostable peak:    H=0.2275 Sv (q=0.070 Sv) -> lam_max=-0.002160/yr (tau=463.0 yr), Var/Var0=3.374x, AR1=0.99685->0.99908
+    FovS strictly increasing on [0, 0.30] Sv (ZERO interior min): True
+    Exact structural thresholds: K_FovS=15.4280 Sv < K_cusp=21.4560 Sv < K_osc=24.0663 Sv < K_Zim=27.0 Sv
+    MC Cessi monostable (mu^2=2.0, M=500, exact detrend): Var FA(tau>0)=98.6% (tau>0.3: 89.8%, mean=+0.558), AR1/lam FA(tau>0)=87.6% (tau>0.3: 61.6%, mean=+0.338)
+    MC Wood monostable (K=27 Sv, T=4000yr, W=800yr, M=300, exact detrend): Var FA(tau>0)=67.0%, AR10/lam FA(tau>0)=65.0%, FovS rising=100.0% (mean tau=+0.979)
+
+[PART 2] THEOREM 2: CLOSED-FORM GIRSANOV CRLB & PROXY/AMV CONFOUNDING
+  2A. Closed-form Girsanov integrals verified at u=96/133=0.721805: G=0.470498, H=0.376270, K=0.568845, Schur(G-H^2/K)=0.221610
+  2B. Exact Continuous-Time Girsanov CRLB SD(t_c) vs Exact Non-Adiabatic ODE (T=96 yr, Dtc=133 yr):
+    tau0= 0.25yr: Adiabatic 1p= 23.8yr, 2p= 34.6yr | Non-Adiabatic 1p= 23.8yr, 2p= 34.6yr
+    tau0= 0.50yr: Adiabatic 1p= 33.6yr, 2p= 48.8yr | Non-Adiabatic 1p= 33.7yr, 2p= 48.9yr
+    tau0= 1.00yr: Adiabatic 1p= 47.6yr, 2p= 68.8yr | Non-Adiabatic 1p= 47.7yr, 2p= 69.0yr
+    tau0= 2.00yr: Adiabatic 1p= 67.3yr, 2p= 96.6yr | Non-Adiabatic 1p= 67.8yr, 2p= 97.3yr
+    tau0= 5.00yr: Adiabatic 1p=106.3yr, 2p=149.8yr | Non-Adiabatic 1p=108.3yr, 2p=152.2yr
+    tau0=10.00yr: Adiabatic 1p=150.4yr, 2p=206.0yr | Non-Adiabatic 1p=155.4yr, 2p=211.8yr
+
+  2C. Mean-Pinning vs Free-Mean + Linear Trend + AMV/HadISST Noise FIM (T=96 yr, Dtc=133 yr, dt=0.25 yr):
+    [tau0 = 0.5 yr, R_mean = 3.0]:
+      Clean (no AMV, no obs err)      : pinned1p= 18.2 | free5= 49.4 | +lin= 50.1 | pureCSD3= 50.1 yr
+      HadISST obs err (0.3 v_x0)      : pinned1p= 18.7 | free5= 52.5 | +lin= 53.2 | pureCSD3= 53.2 yr
+      AMV red noise (0.5 v_x0, 15yr)  : pinned1p= 32.0 | free5= 61.0 | +lin= 61.4 | pureCSD3= 61.4 yr
+      AMV+obs (0.8 v_x0, 0.3 v_x0)    : pinned1p= 36.8 | free5= 69.0 | +lin= 69.4 | pureCSD3= 69.4 yr
+    [tau0 = 2.0 yr, R_mean = 3.0]:
+      Clean (no AMV, no obs err)      : pinned1p= 34.9 | free5= 96.3 | +lin= 97.8 | pureCSD3= 97.8 yr
+      HadISST obs err (0.3 v_x0)      : pinned1p= 35.3 | free5= 98.6 | +lin=100.2 | pureCSD3=100.2 yr
+      AMV red noise (0.5 v_x0, 15yr)  : pinned1p= 50.8 | free5=132.8 | +lin=135.0 | pureCSD3=135.1 yr
+      AMV+obs (0.8 v_x0, 0.3 v_x0)    : pinned1p= 58.2 | free5=153.0 | +lin=155.6 | pureCSD3=155.7 yr
+
+  2D. Non-Stationary Observation-Error False Alarm (Stationary AMOC alpha=0.50/yr, dt=1 yr):
+    v_eps/v_x=1.00: rho_eff=0.3033, alpha_app=1.1931/yr, Var_tot/v_x=2.00, d(rho)/d(v_eps)=-0.1516 < 0
+    v_eps/v_x=0.40: rho_eff=0.4332, alpha_app=0.8365/yr, Var_tot/v_x=1.40, d(rho)/d(v_eps)=-0.3095 < 0
+    v_eps/v_x=0.10: rho_eff=0.5514, alpha_app=0.5953/yr, Var_tot/v_x=1.10, d(rho)/d(v_eps)=-0.5013 < 0
+
+[PART 3] THEOREM 3: OSNAP 6-BOX PARTIAL SPG vs FULL AMOC EIGENSTRUCTURE
+  3A. Exact differential eigenvalue verified to 3.47e-18/yr against 5x5 Jacobian.
+      Exact projection blindness on v_diff: |dq_tot/dq_W|=5.16e-15, |dF_ovS/dq_W|=4.14e-18, |dT_W/dT_E|=6.4615 == w_E/w_W=6.4615
+      Symmetric partial instability H_diff(K_WE=0) = 0.175102 Sv (precedes H_Hopf=0.21899 Sv by 0.04389 Sv)
+      Exact critical lateral exchange K_WE^crit    = 0.8057 Sv
+  3B. Partial SPG collapse fold H_W^fold & post-collapse active q_E across lateral mixing K_WE:
+    K_WE= 0.0 Sv: H_W^fold=0.00479 Sv | Pre(qW,qE)=( 1.45,13.78) -> Post(qW,qE)=(-0.95,13.76), dFovS=+0.00286 Sv
+    K_WE= 0.5 Sv: H_W^fold=0.00965 Sv | Pre(qW,qE)=( 1.19,13.74) -> Post(qW,qE)=(-0.65,13.53), dFovS=+0.00212 Sv
+    K_WE= 1.0 Sv: H_W^fold=0.01571 Sv | Pre(qW,qE)=( 0.95,13.60) -> Post(qW,qE)=(-0.43,13.29), dFovS=+0.00157 Sv
+    K_WE= 1.5 Sv: H_W^fold=0.02271 Sv | Pre(qW,qE)=( 0.73,13.38) -> Post(qW,qE)=(-0.28,13.02), dFovS=+0.00116 Sv
+    K_WE= 2.0 Sv: H_W^fold=0.03040 Sv | Pre(qW,qE)=( 0.52,13.09) -> Post(qW,qE)=(-0.18,12.73), dFovS=+0.00082 Sv
+    K_WE= 4.0 Sv: H_W^fold=0.06377 Sv | Pre(qW,qE)=( 0.00,11.52) -> Post(qW,qE)=(-0.08,11.34), dFovS=-0.00010 Sv
+
+[PART 4] THEOREM 4: OBLIQUE MVDR FILTER & MATCHED-lambda1 4-HYPOTHESIS ROC-AUC
+  4A. Oblique MVDR Filter exact null-space leakage |w^T a_W|/(||w||||a_W||) = 1.49e-18
+  4B. Matched Re(lam1) = -0.0025/yr Variance Amplification (relative to H0):
+    H0   (lam1=-0.00931+0.01048j): Var(qW)=  1.00x | Var(RAPID)= 1.00x | Var(MVDR)= 1.00x | Corr(qW,qE)=+0.329
+    H1   (lam1=-0.00250+0.00000j): Var(qW)=  0.83x | Var(RAPID)= 1.67x | Var(MVDR)= 2.14x | Corr(qW,qE)=+0.491
+    H2   (lam1=-0.00250+0.00000j): Var(qW)= 10.80x | Var(RAPID)= 3.36x | Var(MVDR)= 1.46x | Corr(qW,qE)=+0.331
+    H3a  (lam1=-0.00250+0.00664j): Var(qW)=  2.74x | Var(RAPID)= 6.16x | Var(MVDR)= 7.38x | Corr(qW,qE)=+0.568
+    H3b  (lam1=-0.00248+0.00657j): Var(qW)=  4.12x | Var(RAPID)= 6.91x | Var(MVDR)= 7.55x | Corr(qW,qE)=+0.611
+    H3c  (lam1=-0.00246+0.00634j): Var(qW)=  0.71x | Var(RAPID)= 5.61x | Var(MVDR)= 8.42x | Corr(qW,qE)=+0.394
+
+  4C. Matched-lambda1 Fluctuation-Only ROC-AUC at T=40 yr (H3a Full vs H0, H1, H2; AMV+Array Noise):
+    Univar OSNAP-W/SPG  : NP-AUC=(0.610,0.623,0.690) | Var-AUC=(0.509,0.510,0.469) | AR1-AUC=(0.517,0.510,0.477)
+    Univar RAPID 26.5N  : NP-AUC=(0.740,0.694,0.591) | Var-AUC=(0.514,0.528,0.502) | AR1-AUC=(0.513,0.525,0.504)
+    Univar SAMBA FovS   : NP-AUC=(0.711,0.565,0.704) | Var-AUC=(0.503,0.503,0.502) | AR1-AUC=(0.508,0.492,0.504)
+    Oblique MVDR (1D)   : NP-AUC=(0.744,0.680,0.715) | Var-AUC=(0.509,0.538,0.524) | AR1-AUC=(0.508,0.525,0.514)
+    Joint [qW,qE,FovS]  : NP-AUC=(0.867,0.799,0.888) | Power@5%=(0.61,0.47,0.56)
+
+  4D. Joint [q_W, q_E, F_ovS] Demeaned-Trend + Fluctuation Horizon T_min (AUC & Power@5%):
+    T=15 yr: AUC(vs H0, H1, H2)=(0.842, 0.799, 0.916) | Power@5%=(0.56, 0.49, 0.62)
+    T=20 yr: AUC(vs H0, H1, H2)=(0.846, 0.803, 0.946) | Power@5%=(0.56, 0.48, 0.74)
+    T=30 yr: AUC(vs H0, H1, H2)=(0.902, 0.845, 0.983) | Power@5%=(0.66, 0.58, 0.90)
+    T=50 yr: AUC(vs H0, H1, H2)=(0.932, 0.874, 0.997) | Power@5%=(0.75, 0.59, 0.98)
+    T=80 yr: AUC(vs H0, H1, H2)=(0.960, 0.935, 1.000) | Power@5%=(0.83, 0.75, 1.00)
+
+[PART 5] THEOREM 5: RATE-INDUCED F_ovS REVERSAL & STORAGE-COMPENSATED BUDGET EWS
+  5A. Equilibrium F_ovS min: H_FovS_eq=0.16922 Sv (F_ovS=-0.04355 Sv); Step thresholds: H_step=0.20253 Sv, dT_step=2.0199 C
+  5B. Critical Clausius-Clapeyron ratio for F_ovS min existence: chi* = 0.00528 Sv/C
+      Transient C-C (chi=0.03) F_ovS-min disappearance rate:     r_T^no-min = 0.0178 C/dec
+      EXACT Freshwater F_ovS-min Lead-Time Reversal Rate:        r_FovS* = 0.4494 mSv/yr
+  5B-ii. Stabilization commitment t_comm(hold) vs Active-reversal rescue t_comm(H->0):
+      r_H= 0.3 mSv/yr: t_q0=1018.0yr, t_Fmin=649.1yr, t_comm(H->0)=964.7yr -> active-reversal rescue lead = +315.6 yr
+      r_H= 1.0 mSv/yr: t_q0= 444.1yr, t_Fmin=259.1yr, t_comm(H->0)=388.7yr -> active-reversal rescue lead = +129.6 yr
+      r_H= 5.0 mSv/yr: t_q0= 265.6yr, t_Fmin=106.4yr, t_comm(H->0)=207.5yr -> active-reversal rescue lead = +101.1 yr
+
+  5C. Pre-Commitment Lead Times: F_ovS^min vs Storage-Compensated Budget B_step(t) (alarm=0.80):
+                         Pathway  t_comm  t_Fmin   lead_F   t_B80   lead_B  t_B10y  lead_10y
+      FW r=0.3 mSv/yr (quasi-eq)   703.8   650.0    +53.8   541.0   +162.8   545.0    +158.8
+                 FW r=0.5 mSv/yr   416.5   427.0    -10.5   325.0    +91.5   329.0     +87.5
+                 FW r=1.0 mSv/yr   204.6   259.0    -54.4   163.0    +41.6   167.0     +37.6
+                 FW r=2.0 mSv/yr   101.6   173.0    -71.4    82.0    +19.6    86.0     +15.6
+                 FW r=5.0 mSv/yr    40.5   106.0    -65.5    33.0     +7.5    37.0      +3.5
+         FW R-tip r=2.0 Hm=0.215   101.6   170.0    -68.4    82.0    +19.6    86.0     +15.6
+           Thermal rT=0.10 C/dec   221.7    NONE     NONE   162.0    +59.7   167.0     +54.7
+           Thermal rT=0.30 C/dec    68.1    NONE     NONE    54.0    +14.1    59.0      +9.1
+       Comb C-C chi=0.03 rT=0.10   175.7    NONE     NONE   125.0    +50.7   129.0     +46.7
+       Comb C-C chi=0.03 rT=0.30    56.5    NONE     NONE    42.0    +14.5    46.0     +10.5
+
+  5D. Argo + RAPID Noise Propagation on Causal Smoothed B_step(t):
+      W=10 yr: sig_S=0.002psu->SD(B)=0.113 | sig_S=0.005psu->SD(B)=0.257 | sig_S=0.010psu->SD(B)=0.507
+      W=15 yr: sig_S=0.002psu->SD(B)=0.068 | sig_S=0.005psu->SD(B)=0.143 | sig_S=0.010psu->SD(B)=0.277
+      W=20 yr: sig_S=0.002psu->SD(B)=0.050 | sig_S=0.005psu->SD(B)=0.096 | sig_S=0.010psu->SD(B)=0.181
+
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 45.10 s.

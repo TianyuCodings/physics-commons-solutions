@@ -1,0 +1,213 @@
+================================================================================
+SECTION 1: Literature Benchmark, Appendix D Audit & Phase-Noise Identity
+================================================================================
+  Schafer PRL 2021 Si (69,70,71) nm: F=523237, chi=(2.3257, 2.3574, 2.3892)
+  WC occ (1 dec):   [0.1, 0.1, 0.9, 0.3, 0.9, 0.2]  vs published [0.1, 0.1, 0.9, 0.3, 0.9, 0.2]
+  WC occ (3 dec):   {'x': 0.103, 'y': 0.058, 'z': 0.925, 'alpha': 0.253, 'beta': 0.867, 'gamma': 0.168}
+  16D exact symp:   [0.086 0.16  0.168 0.267 0.693 0.867] (max=0.867)
+  Appendix D audit (Rudolph et al. PRA 103, 043514, 2021):
+    Typo 1 (inline before Eq. D4 + Eq. D4d extra 1/2 in g_qq'): raw K_xa rel_err = 3.15e-06, exact/literal ratio = 2.0000
+    Typo 2 (Eq. D4a cos*sin vs cos2phi): raw K_xy rel_err = 6.21e-06 (pure-b rel_err = 1.10e-05, exact/Eq.D4a = -2.0000)
+    Typo 3 (Eq. D1f sin2th vs sin^2 th): pure-b d2V/dg2 rel_err = 1.59e-06 (exact/Eq.D1f = 0.4211)
+  Phase-noise check vs Candoli (2026) Eq. (20) / Dania SM Eq. (8): dn_16D=19.87625, dn_analytic=19.87257, rel_err=1.85e-04
+
+================================================================================
+SECTION 2: Theorem 1 — Axially Symmetric Free-Rotor Strong-Symmetry No-Go
+================================================================================
+  Strong-symmetry numerical check (25 random states): max |Delta V|/|V|=4.12e-16, max |F_rad,g|/|F|=1.03e-17
+  Free-rotor scales (L/D=1.9, rho=1850 kg/m^3, T=300 K, N2 @ 1e-11 mbar, v_bar=476.2 m/s):
+    D(nm) | I_c (kg m^2) | I_perp (kg m^2) | E_1/h (mHz) | E_1/kB (fK) | P_0(300K)  | tau_QND (s) | tau_coll (s) | ratio
+       80 |    6.341e-34 |       1.920e-33 |      13.235 |       635.2 |   2.60e-08 |        18.2 |         0.91 |   20.0x
+      120 |    4.815e-33 |       1.458e-32 |       1.743 |        83.6 |   9.42e-09 |       138.3 |         0.40 |  341.5x
+      150 |    1.469e-32 |       4.449e-32 |       0.571 |        27.4 |   5.39e-09 |       421.9 |         0.26 | 1628.6x
+
+================================================================================
+SECTION 3: Theorem 2 — Recoil-Purcell Identity, Minimax Bound B & C_{P,min}
+================================================================================
+  Particle/power/Lc invariance of n_q^(rec,res) = 1/(C_P eta_q) verified (<1e-6) for C_P = 113.85.
+  Published cavity C_P: Pontin (2023, 1064 nm) = 1.89 (1550 nm: 4.00);
+                        Troyer (2026, 1550 nm) = 15.78 => 1/C_P = 0.0634 (published n_recoil = 0.064).
+  Checking B(r, C_P*eta) <= exact WC minimax and B <= strong-coupling 2-mode Lyapunov:
+    r= 2.0, C_P*eta= 15.78 | B=0.1893 | WC=0.1947 | SC_Lyap=0.1951 (SC/B=1.030)
+    r= 4.0, C_P*eta= 15.78 | B=0.3989 | WC=0.4438 | SC_Lyap=0.4291 (SC/B=1.076)
+    r=10.0, C_P*eta= 15.78 | B=0.8492 | WC=1.0868 | SC_Lyap=1.0329 (SC/B=1.216)
+    r= 5.0, C_P*eta=113.85 | B=0.2668 | WC=0.2947 | SC_Lyap=0.2951 (SC/B=1.106)
+    r=15.0, C_P*eta=113.85 | B=0.7211 | WC=0.8929 | SC_Lyap=0.8934 (SC/B=1.239)
+  Universal QBA ceiling (C_P -> inf): r_max = 17 + 12*sqrt(2) = 33.9706
+  Maximum frequency ratio r_max(C_P*eta) for max(n1, n2) <= 1:
+    C_P*eta =   1.89 : r_max(analytic B) =   2.28, r_max(exact WC) =   2.19
+    C_P*eta =   5.00 : r_max(analytic B) =   6.00, r_max(exact WC) =   4.96
+    C_P*eta =  10.00 : r_max(analytic B) =   9.78, r_max(exact WC) =   7.40
+    C_P*eta =  15.78 : r_max(analytic B) =  12.54, r_max(exact WC) =   9.13
+    C_P*eta =  22.77 : r_max(analytic B) =  14.78, r_max(exact WC) =  10.57
+    C_P*eta =  50.00 : r_max(analytic B) =  19.33, r_max(exact WC) =  13.74
+    C_P*eta = 113.85 : r_max(analytic B) =  23.36, r_max(exact WC) =  17.07
+    C_P*eta = 500.00 : r_max(analytic B) =  28.41, r_max(exact WC) =  22.72
+  Scale-invariant 6-mode WC threshold (D=120nm, dchi=0.05, psi<=40deg, p=0, S=0, b0=0):
+    C_P,min (biref) = 8.23, C_P,min (degen) = 11.91
+    Best possible 6D max(n) at Pontin C_P=1.89: 3.658 (>1, IMPOSSIBLE!); at Troyer C_P=15.78: 0.600 (<1, FEASIBLE!)
+
+================================================================================
+SECTION 4: Theorem 3 — Collective Routh-Hurwitz Identity & WC Counterexample
+================================================================================
+  Algebraic identity det(A) = (prod w_q^2)[|D|^2+kap^2 - |D|Tr(M_g) + det(M_g)] verified (30 random trials, N=2,4,6): max rel_err = 7.85e-15
+  Counterexample WC prediction: {'x': 0.056, 'y': 0.081, 'z': 0.524, 'alpha': 0.633, 'beta': 0.32, 'gamma': 0.364} | MAX_WC = 0.633 (< 1!)
+  EXACT 16D coupled dynamics:   stable = False, max_Re(lambda) = +171018.3 s^-1 (DYNAMICALLY UNSTABLE!)
+  Static diagnostic: Tr(M_g)/(2|D1|) = 1.218 (> 1: BOTH quadratures inverted!),
+                     |D1|^2+kap^2=1.773e+12, |D1|Tr(M_g)=3.654e+12, det(M_g)=2.207e+12, det_factor=+3.259e+11 (>0!)
+
+================================================================================
+SECTION 5: Elliptic Phase-Noise Floor & Radiation-Pressure Cancellation Trap
+================================================================================
+  Unavoidable elliptic intracavity photons (P1A, cancel=0): min_theta n_cav1 = 4.737e+08 vs analytic 4.740e+08
+  Radiation-pressure shift on P1A: dz_rad = 19.59 nm (k*dz_rad = 0.0794 rad)
+    Cancel locked at bare q_tw:  n_cav1 = 1.13e+07, max_symp = 1.681 (FAILS!)
+    Cancel locked at exact q_eq: n_cav1 = 5.82e+04, max_symp = 0.5408 (PASSES!)
+
+================================================================================
+SECTION 6: Exact 16D Nonlinear-Equilibrium Verification of 8 Silica Protocols
+================================================================================
+
+  [P1A] Flagship 99%-Cancel Biref (psi=35, Dania noise, N2 1e-9)
+    Particle: D=120nm, L=228nm, dchi=0.0500, b/a=1.0309, kL/2=0.462, geom=ahn_dumbbell, rho=1850
+    Cavity:   Lc=3.00mm, wc=35.0um, F=3.0e+05, C_P=113.85, kap/2pi=83.28 kHz
+    Control:  P=557.6mW, psi=35.0deg, th=68.1deg, phi=30.9deg, D1/2pi=-221.5kHz, D2/2pi=-320.8kHz
+    Noise:    p_N2=1e-09mbar, S_dotphi=2pi*1e-02 rad^2/s, cancel=99.0%, n_cav1=5.82e+04
+    Eq shift: dx=-0.32nm, dy=-0.11nm, dz=19.59nm, da=-1.08mrad (res=1.1e-10)
+    Freq/2pi (kHz): x:304.3, y:325.8, z:151.8, alpha:501.2, beta:724.2, gamma:196.9
+    |g|/2pi  (kHz): x:37.00, y:14.38, z:72.53, alpha:32.63, beta:29.79, gamma:3.47
+    WC occ:         x:0.116, y:0.741, z:0.201, alpha:0.480, beta:0.539, gamma:0.553 | MAX_WC=0.741
+    Bare occ:       x:0.132, y:0.414, z:0.556, alpha:0.431, beta:0.540, gamma:0.539 | MAX_BARE=0.556
+    Marginal occ:   x:0.132, y:0.414, z:0.509, alpha:0.431, beta:0.540, gamma:0.539 | MAX_MARG=0.540
+    Symplectic n:   [0.0975 0.4088 0.4384 0.5386 0.5403 0.5408] | MAX_SYMP=0.5408 | worst +-2% drift=0.5796
+    Purity_6D=0.0273, P(0)=0.1231, max_Re(lam)=-266.4 s^-1, heis_min=3.66e-05
+    Traps (K): U_a=5265.5, U_b=10874.2, U_g=266.6 (N_g=2.82e+07); rms_g=0.136mrad, spin=0.00183, |c+|/wg=1.44e-05
+
+  [P1B] Deepest 6D 99.9%-Cancel Biref (psi=39, N2 1e-9)
+    Particle: D=120nm, L=228nm, dchi=0.0500, b/a=1.0309, kL/2=0.462, geom=ahn_dumbbell, rho=1850
+    Cavity:   Lc=3.00mm, wc=35.0um, F=3.0e+05, C_P=113.85, kap/2pi=83.28 kHz
+    Control:  P=689.6mW, psi=39.0deg, th=67.0deg, phi=36.0deg, D1/2pi=-235.9kHz, D2/2pi=-378.7kHz
+    Noise:    p_N2=1e-09mbar, S_dotphi=2pi*1e-02 rad^2/s, cancel=99.9%, n_cav1=6.43e+02
+    Eq shift: dx=-0.04nm, dy=-0.01nm, dz=18.83nm, da=1.29mrad (res=2.0e-10)
+    Freq/2pi (kHz): x:336.7, y:360.7, z:167.7, alpha:434.6, beta:763.8, gamma:240.0
+    |g|/2pi  (kHz): x:47.13, y:19.33, z:76.71, alpha:35.18, beta:28.83, gamma:3.61
+    WC occ:         x:0.108, y:0.568, z:0.178, alpha:0.291, beta:0.485, gamma:0.497 | MAX_WC=0.568
+    Bare occ:       x:0.149, y:0.328, z:0.490, alpha:0.210, beta:0.486, gamma:0.486 | MAX_BARE=0.490
+    Marginal occ:   x:0.149, y:0.328, z:0.455, alpha:0.210, beta:0.486, gamma:0.486 | MAX_MARG=0.486
+    Symplectic n:   [0.101  0.2096 0.3437 0.4854 0.4866 0.4869] | MAX_SYMP=0.4869 | worst +-2% drift=0.5267
+    Purity_6D=0.0453, P(0)=0.1702, max_Re(lam)=-248.7 s^-1, heis_min=2.94e-05
+    Traps (K): U_a=3958.6, U_b=12104.5, U_g=396.9 (N_g=3.45e+07); rms_g=0.120mrad, spin=0.00313, |c+|/wg=1.16e-05
+
+  [P2] Degenerate Cavity 99%-Cancel (ZERO biref, psi=30, N2 1e-9)
+    Particle: D=120nm, L=228nm, dchi=0.0500, b/a=1.0309, kL/2=0.462, geom=ahn_dumbbell, rho=1850
+    Cavity:   Lc=3.00mm, wc=35.0um, F=3.0e+05, C_P=113.85, kap/2pi=83.28 kHz
+    Control:  P=337.6mW, psi=30.0deg, th=69.2deg, phi=29.1deg, D1/2pi=-211.7kHz, D2/2pi=-211.7kHz
+    Noise:    p_N2=1e-09mbar, S_dotphi=2pi*1e-02 rad^2/s, cancel=99.0%, n_cav1=3.33e+04
+    Eq shift: dx=-0.27nm, dy=-0.09nm, dz=19.73nm, da=-0.85mrad (res=6.0e-12)
+    Freq/2pi (kHz): x:237.9, y:254.7, z:118.7, alpha:471.6, beta:595.7, gamma:133.5
+    |g|/2pi  (kHz): x:28.55, y:10.48, z:59.69, alpha:27.97, beta:27.51, gamma:2.91
+    WC occ:         x:0.082, y:0.552, z:0.338, alpha:0.410, beta:0.657, gamma:0.671 | MAX_WC=0.671
+    Bare occ:       x:0.112, y:0.515, z:0.679, alpha:0.387, beta:0.658, gamma:0.657 | MAX_BARE=0.679
+    Marginal occ:   x:0.112, y:0.515, z:0.633, alpha:0.387, beta:0.658, gamma:0.657 | MAX_MARG=0.658
+    Symplectic n:   [0.081  0.3862 0.5203 0.656  0.6587 0.6589] | MAX_SYMP=0.6589 | worst +-2% drift=0.7012
+    Purity_6D=0.0192, P(0)=0.0963, max_Re(lam)=-311.6 s^-1, heis_min=5.38e-05
+    Traps (K): U_a=4660.6, U_b=7358.8, U_g=122.6 (N_g=1.91e+07); rms_g=0.174mrad, spin=0.00115, |c+|/wg=1.91e-05
+
+  [P3] Uncompensated ZERO-Cancel (D=80nm Goldilocks, Troyer noise)
+    Particle: D=80nm, L=152nm, dchi=0.0500, b/a=1.0309, kL/2=0.308, geom=ahn_dumbbell, rho=1850
+    Cavity:   Lc=3.00mm, wc=35.0um, F=3.0e+05, C_P=113.85, kap/2pi=83.28 kHz
+    Control:  P=373.8mW, psi=39.0deg, th=76.7deg, phi=21.1deg, D1/2pi=-244.5kHz, D2/2pi=-365.9kHz
+    Noise:    p_N2=1e-09mbar, S_dotphi=2pi*1e-03 rad^2/s, cancel=0.0%, n_cav1=3.65e+07
+    Eq shift: dx=-7.11nm, dy=-1.46nm, dz=26.46nm, da=-96.65mrad (res=5.5e-11)
+    Freq/2pi (kHz): x:259.5, y:268.2, z:135.7, alpha:455.8, beta:849.3, gamma:274.5
+    |g|/2pi  (kHz): x:13.33, y:3.10, z:38.46, alpha:24.49, beta:19.29, gamma:2.45
+    WC occ:         x:0.261, y:1.690, z:0.576, alpha:0.391, beta:0.648, gamma:0.655 | MAX_WC=1.690
+    Bare occ:       x:0.297, y:0.552, z:0.650, alpha:0.500, beta:0.649, gamma:0.649 | MAX_BARE=0.650
+    Marginal occ:   x:0.297, y:0.552, z:0.647, alpha:0.500, beta:0.649, gamma:0.649 | MAX_MARG=0.649
+    Symplectic n:   [0.2779 0.4997 0.5693 0.6482 0.6493 0.6497] | MAX_SYMP=0.6497 | worst +-2% drift=0.7102
+    Purity_6D=0.0124, P(0)=0.0741, max_Re(lam)=-200.7 s^-1, heis_min=3.92e-06
+    Traps (K): U_a=635.8, U_b=1944.1, U_g=63.7 (N_g=4.84e+06); rms_g=0.333mrad, spin=0.00093, |c+|/wg=2.91e-05
+
+  [P4] Ultra-Weak Anisotropy delta_chi=0.005 (D=120nm, XHV 1e-11)
+    Particle: D=120nm, L=228nm, dchi=0.0050, b/a=1.0030, kL/2=0.462, geom=ahn_dumbbell, rho=1850
+    Cavity:   Lc=3.00mm, wc=35.0um, F=3.0e+05, C_P=113.85, kap/2pi=83.28 kHz
+    Control:  P=563.0mW, psi=39.5deg, th=65.9deg, phi=15.7deg, D1/2pi=-282.4kHz, D2/2pi=-205.1kHz
+    Noise:    p_N2=1e-11mbar, S_dotphi=2pi*1e-02 rad^2/s, cancel=99.9%, n_cav1=5.44e+02
+    Eq shift: dx=-0.02nm, dy=-0.01nm, dz=18.77nm, da=1.43mrad (res=6.8e-11)
+    Freq/2pi (kHz): x:303.7, y:325.3, z:151.3, alpha:385.9, beta:683.7, gamma:69.3
+    |g|/2pi  (kHz): x:20.61, y:8.91, z:87.44, alpha:41.82, beta:32.45, gamma:0.73
+    WC occ:         x:0.128, y:0.808, z:0.301, alpha:0.085, beta:0.879, gamma:0.907 | MAX_WC=0.907
+    Bare occ:       x:0.133, y:0.691, z:1.034, alpha:0.089, beta:0.880, gamma:0.880 | MAX_BARE=1.034
+    Marginal occ:   x:0.133, y:0.691, z:0.863, alpha:0.089, beta:0.880, gamma:0.880 | MAX_MARG=0.880
+    Symplectic n:   [0.0715 0.1311 0.6904 0.88   0.8804 0.8805] | MAX_SYMP=0.8805 | worst +-2% drift=0.9665
+    Purity_6D=0.0138, P(0)=0.0734, max_Re(lam)=-7.8 s^-1, heis_min=7.25e-05
+    Traps (K): U_a=3106.5, U_b=9742.4, U_g=33.1 (N_g=9.95e+06); rms_g=0.263mrad, spin=0.00359, |c+|/wg=2.02e-05
+
+  [P5] Existing Troyer 2026 Cavity (L=15.4mm, wc=94um, F=3e5, XHV)
+    Particle: D=150nm, L=285nm, dchi=0.1000, b/a=1.0644, kL/2=0.578, geom=ahn_dumbbell, rho=1850
+    Cavity:   Lc=15.40mm, wc=94.0um, F=3.0e+05, C_P=15.78, kap/2pi=16.22 kHz
+    Control:  P=13.2mW, psi=36.7deg, th=38.8deg, phi=35.4deg, D1/2pi=-31.5kHz, D2/2pi=-59.4kHz
+    Noise:    p_N2=1e-11mbar, S_dotphi=2pi*1e-02 rad^2/s, cancel=99.9%, n_cav1=9.11e+01
+    Eq shift: dx=-0.01nm, dy=-0.01nm, dz=36.99nm, da=2.00mrad (res=7.4e-11)
+    Freq/2pi (kHz): x:46.7, y:50.0, z:23.2, alpha:54.7, beta:87.4, gamma:35.6
+    |g|/2pi  (kHz): x:3.21, y:3.86, z:7.87, alpha:2.17, beta:2.26, gamma:0.46
+    WC occ:         x:0.557, y:0.590, z:0.528, alpha:0.812, beta:0.453, gamma:0.637 | MAX_WC=0.812
+    Bare occ:       x:0.611, y:0.521, z:0.733, alpha:0.638, beta:0.455, gamma:0.632 | MAX_BARE=0.733
+    Marginal occ:   x:0.611, y:0.521, z:0.725, alpha:0.638, beta:0.455, gamma:0.632 | MAX_MARG=0.725
+    Symplectic n:   [0.429  0.4547 0.605  0.6325 0.6725 0.7883] | MAX_SYMP=0.7883 | worst +-2% drift=0.8056
+    Purity_6D=0.0093, P(0)=0.0614, max_Re(lam)=-23.4 s^-1, heis_min=1.49e-05
+    Traps (K): U_a=192.7, U_b=481.7, U_g=26.8 (N_g=1.56e+07); rms_g=0.190mrad, spin=0.00413, |c+|/wg=1.91e-05
+
+  [P6] Low-Finesse F=6e4 Compact Cavity (CP=22.8, N2 1e-9)
+    Particle: D=120nm, L=228nm, dchi=0.0500, b/a=1.0309, kL/2=0.462, geom=ahn_dumbbell, rho=1850
+    Cavity:   Lc=3.00mm, wc=35.0um, F=6.0e+04, C_P=22.77, kap/2pi=416.38 kHz
+    Control:  P=2999.9mW, psi=37.2deg, th=33.8deg, phi=26.3deg, D1/2pi=-524.4kHz, D2/2pi=-750.1kHz
+    Noise:    p_N2=1e-09mbar, S_dotphi=2pi*1e-02 rad^2/s, cancel=99.9%, n_cav1=7.16e+02
+    Eq shift: dx=-0.01nm, dy=-0.01nm, dz=18.91nm, da=1.14mrad (res=5.4e-11)
+    Freq/2pi (kHz): x:703.5, y:753.7, z:350.4, alpha:1031.1, beta:1632.9, gamma:480.9
+    |g|/2pi  (kHz): x:37.85, y:54.62, z:149.84, alpha:46.75, beta:46.70, gamma:5.67
+    WC occ:         x:0.587, y:0.429, z:0.517, alpha:0.562, beta:0.556, gamma:0.415 | MAX_WC=0.587
+    Bare occ:       x:0.520, y:0.378, z:0.709, alpha:0.508, beta:0.556, gamma:0.414 | MAX_BARE=0.709
+    Marginal occ:   x:0.520, y:0.378, z:0.698, alpha:0.508, beta:0.556, gamma:0.414 | MAX_MARG=0.698
+    Symplectic n:   [0.3485 0.4143 0.4974 0.5268 0.5563 0.7318] | MAX_SYMP=0.7318 | worst +-2% drift=0.7385
+    Purity_6D=0.0151, P(0)=0.0851, max_Re(lam)=-292.8 s^-1, heis_min=5.98e-06
+    Traps (K): U_a=22274.0, U_b=55316.5, U_g=1593.5 (N_g=6.90e+07); rms_g=0.081mrad, spin=0.00239, |c+|/wg=8.72e-06
+
+  [P7] Triaxial Ellipsoid & Fused Silica rho=2200 (N2 1e-9)
+    Particle: D=120nm, L=228nm, dchi=0.0500, b/a=1.0309, kL/2=0.462, geom=ellipsoid, rho=2200
+    Cavity:   Lc=3.00mm, wc=35.0um, F=3.0e+05, C_P=113.85, kap/2pi=83.28 kHz
+    Control:  P=560.8mW, psi=39.0deg, th=69.7deg, phi=33.7deg, D1/2pi=-211.1kHz, D2/2pi=-427.2kHz
+    Noise:    p_N2=1e-09mbar, S_dotphi=2pi*1e-02 rad^2/s, cancel=99.9%, n_cav1=5.88e+02
+    Eq shift: dx=-0.04nm, dy=-0.01nm, dz=18.33nm, da=1.83mrad (res=5.0e-11)
+    Freq/2pi (kHz): x:280.2, y:300.2, z:139.6, alpha:492.2, beta:866.5, gamma:237.4
+    |g|/2pi  (kHz): x:39.28, y:14.04, z:68.35, alpha:45.17, beta:36.83, gamma:4.31
+    WC occ:         x:0.092, y:0.573, z:0.217, alpha:0.538, beta:0.556, gamma:0.574 | MAX_WC=0.574
+    Bare occ:       x:0.125, y:0.374, z:0.577, alpha:0.492, beta:0.558, gamma:0.558 | MAX_BARE=0.577
+    Marginal occ:   x:0.125, y:0.374, z:0.528, alpha:0.492, beta:0.558, gamma:0.558 | MAX_MARG=0.558
+    Symplectic n:   [0.0823 0.3831 0.4939 0.5574 0.5584 0.559 ] | MAX_SYMP=0.5590 | worst +-2% drift=0.6023
+    Purity_6D=0.0258, P(0)=0.1182, max_Re(lam)=-209.6 s^-1, heis_min=5.27e-05
+    Traps (K): U_a=4379.1, U_b=13390.4, U_g=439.0 (N_g=3.85e+07); rms_g=0.117mrad, spin=0.00426, |c+|/wg=1.46e-05
+
+================================================================================
+SECTION 7: Quantitative Phase Boundaries (Goldilocks D, Dark-Mode wx/wy, N2 p)
+================================================================================
+  7A. Uncompensated (cancel=0) D-window and laser phase-noise wall:
+    D=   80 nm, S_dotphi=2pi*1e-03 rad^2/s : max_symp=0.6497, n_cav1=3.65e+07
+    D=  120 nm, S_dotphi=2pi*1e-03 rad^2/s : UNSTABLE
+    D=   80 nm, S_dotphi=2pi*1e-02 rad^2/s : max_symp=3.3024, n_cav1=3.65e+07
+  7B. Tweezer x-y dark-mode collapse (P1B, sweeping wx/wy -> 1):
+    wx/wy = 1.0714 (dw_xy/2pi = 24.02 kHz) : max_symp = 0.4869
+    wx/wy = 1.0286 (dw_xy/2pi = 10.20 kHz) : max_symp = 0.7482
+    wx/wy = 1.0143 (dw_xy/2pi =  5.20 kHz) : max_symp = 2.8372
+    wx/wy = 1.0071 (dw_xy/2pi =  2.61 kHz) : max_symp = 12.6197
+    wx/wy = 1.0014 (dw_xy/2pi =  0.51 kHz) : max_symp = 361.1538
+  7C. Residual N2 vacuum pressure ceiling (D=120nm, dchi=0.05, C_P=113.85, 300 K):
+    p_N2 = 1e-11 mbar [P1B                   ] : max_symp = 0.4852 (max_bare = 0.4894)
+    p_N2 = 1e-09 mbar [P1B                   ] : max_symp = 0.4869 (max_bare = 0.4904)
+    p_N2 = 5e-09 mbar [re-opt (Dania vacuum) ] : max_symp = 0.6739 (max_bare = 0.7572)
+    p_N2 = 1e-08 mbar [re-opt (1e-8 ceiling) ] : max_symp = 0.8316 (max_bare = 0.9630)
+    p_N2 = 3e-08 mbar [re-opt (Troyer vacuum)] : max_symp = 1.3654 (max_bare = 1.3813)
+
+================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 14.29 s.
+================================================================================

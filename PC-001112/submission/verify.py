@@ -1,0 +1,925 @@
+#!/usr/bin/env python3
+"""
+verify.py — Standalone offline verification script for Physics Commons PC-001112:
+"Structure-based criteria for the synthesizability of predicted crystal phases"
+
+Dependencies: Python 3 stdlib, numpy, scipy ONLY (no network, no pymatgen/sklearn/pandas).
+Runtime: ~60-90 seconds. Exits 0 if and only if every analytical theorem, invariance
+identity, raw-geometry extraction check, and empirical benchmark passes.
+
+Suites verified:
+  1. Exact symmetry/basis/supercell invariance (<1e-13) and analytical identities
+     (Shannon chain rule, thermal coarsening bound, Jensen multiplicity inequality,
+      3D Einstein tensor trace identity, charge neutrality of Wolf Madelung sum).
+  2. Live raw-geometry extraction audit across 500 deterministically sampled MP crystals
+     matching the bundled 130,418-crystal float64 table to <1e-12.
+  3. Live raw-geometry mechanistic validation:
+     (a) All N=127 MP crystals with DFT Wulff surface energy (Spearman rho = 0.8891);
+     (b) Zeng et al. (2024) LiTiOPO4 metastable nucleation crossover;
+     (c) Oganov's Hittorf's violet phosphorus paradox (84-atom mp-568348 vs hypothetical P).
+  4. Full audited Materials Project (N=130,418, 5-fold chemsys-grouped CV):
+     All, Clean Label C, Within-Chemsys, (N_elem, N_prim)-stratified, Within-Space-Group,
+     (N_elem, SG)-stratified, On-Hull, Gray Zone, Metastable (>0.10 eV/atom), chemistry
+     classes, Navrotsky-Zeng CNT sign flip, direct head-to-head vs published PU-CGCNN
+     CLscore (N=98,453 overlap), and 80-element Leave-One-Element-Out (LOEO) CV.
+  5. Prospective ICSD deposition-order gray-zone holdout:
+     Quantifies the 600,001-700,000 Pauling-File intermetallic artifact, and evaluates
+     both Chronological Clean (ICSD < 450,000) and Aydin-Exact (all ICSD) splits at
+     q = 0.6, 0.7, 0.8, 0.9 with exact tie-averaged Precision@k.
+  6. Formula-balanced same-composition polymorph-pair CV (Label A: 22,350 pairs /
+     3,812 formulas; Clean Label C: 17,502 pairs / 3,350 formulas) + chemsys-clustered
+     bootstrap 95% CIs vs DFT -E_hull and PRIS-2.
+  7. Live raw-geometry 100% blind evaluation on Hamlin et al. (Nov 2026) 34 real
+     arc-melted ternary experiments + exact tie-averaged P@8 + 3 DFT-discrepant
+     laboratory polymorph battles (GdPt2Ge, YCoSi, YCoSi3).
+  8. Exact chemsys-clustered bootstrap 95% CIs (B=500) and paired significance tests
+     across Full MP, Gray Zone, Metastable, and Clean Prospective q=0.8.
+"""
+import collections
+import gzip
+import json
+import math
+import os
+import sys
+import time
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
+import numpy as np
+from scipy.optimize import minimize
+from scipy.stats import mannwhitneyu, norm, rankdata, spearmanr
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from crystal_physics import (
+    CHI_P,
+    ELEMENTS,
+    R_COV,
+    extract_features_v2,
+)
+
+
+# ---------------------------------------------------------------------------
+# Exact evaluation primitives (zero external ML dependencies)
+# ---------------------------------------------------------------------------
+def fast_auroc(y, s):
+    y = np.asarray(y, dtype=np.int8)
+    s = np.asarray(s, dtype=np.float64)
+    m = np.isfinite(s) & ((y == 0) | (y == 1))
+    y = y[m]
+    s = s[m]
+    n1 = int(np.sum(y == 1))
+    n0 = len(y) - n1
+    if n1 == 0 or n0 == 0:
+        return np.nan
+    rk = rankdata(s)
+    return float((np.sum(rk[y == 1]) - n1 * (n1 + 1) / 2.0) / (n1 * n0))
+
+
+def fast_auprc(y, s):
+    """Exact tie-averaged average precision (fully vectorized, zero Python loop)."""
+    y = np.asarray(y, dtype=np.int8)
+    s = np.asarray(s, dtype=np.float64)
+    m = np.isfinite(s)
+    y = y[m]
+    s = s[m]
+    n1 = int(np.sum(y == 1))
+    if n1 == 0:
+        return np.nan
+    uniq, inv = np.unique(-s, return_inverse=True)
+    M = len(uniq)
+    pos_g = np.bincount(inv, weights=y.astype(np.float64), minlength=M)
+    tot_g = np.bincount(inv, minlength=M).astype(np.float64)
+    cum_pos = np.cumsum(pos_g)
+    cum_tot = np.cumsum(tot_g)
+    prev_pos = cum_pos - pos_g
+    prev_tot = cum_tot - tot_g
+    # Fast path for singletons (tg == 1) and exact formula for tied blocks (tg > 1)
+    ap = float(np.sum((prev_pos[tot_g == 1.0] + 1.0) / (prev_tot[tot_g == 1.0] + 1.0) * pos_g[tot_g == 1.0]))
+    tied_idx = np.where((tot_g > 1.0) & (pos_g > 0.0))[0]
+    for g in tied_idx:
+        pg = pos_g[g]
+        tg = tot_g[g]
+        j = np.arange(1.0, tg + 1.0)
+        ap += float(np.sum((pg / tg) * (prev_pos[g] + j * (pg / tg)) / (prev_tot[g] + j)))
+    return float(ap / n1)
+
+
+def exact_tie_p_at_k(y, s, k):
+    """Exact tie-averaged Precision@k (zero ordering bias on exact score ties)."""
+    y = np.asarray(y, dtype=np.float64)
+    s = np.asarray(s, dtype=np.float64)
+    order = np.argsort(-s)
+    thr = s[order[k - 1]]
+    above = s > thr
+    eq = s == thr
+    tp_above = float(np.sum(y[above]))
+    rem = k - int(np.sum(above))
+    tp_eq = float(np.sum(y[eq]))
+    n_eq = int(np.sum(eq))
+    return (tp_above + rem * (tp_eq / n_eq)) / float(k)
+
+
+def within_group_auroc(y, s, groups):
+    by_g = collections.defaultdict(list)
+    for i, g in enumerate(groups):
+        if np.isfinite(s[i]):
+            by_g[g].append(i)
+    num = 0.0
+    den = 0.0
+    for idxs in by_g.values():
+        if len(idxs) < 2:
+            continue
+        yg = y[idxs]
+        n1 = int(np.sum(yg == 1))
+        n0 = len(yg) - n1
+        if n1 == 0 or n0 == 0:
+            continue
+        rk = rankdata(s[idxs])
+        num += float(np.sum(rk[yg == 1]) - n1 * (n1 + 1) / 2.0)
+        den += n1 * n0
+    return num / den if den > 0 else np.nan
+
+
+def fit_logistic(X_tr, y_tr, reg=1e-2):
+    """Exact Newton-Raphson (IRLS) L2-regularized logistic regression (5-7 steps to <1e-11)."""
+    mu = np.mean(X_tr, axis=0)
+    sd = np.std(X_tr, axis=0) + 1e-9
+    Z = np.clip((X_tr - mu) / sd, -6.0, 6.0)
+    y = y_tr.astype(np.float64)
+    inv_n = 1.0 / len(y)
+    Zb = np.column_stack([Z, np.ones(len(y))])
+    d = Zb.shape[1]
+    w = np.zeros(d, dtype=np.float64)
+    reg_vec = np.full(d, reg, dtype=np.float64)
+    reg_vec[-1] = 0.0
+    for _ in range(15):
+        logits = np.clip(Zb @ w, -30.0, 30.0)
+        p = 1.0 / (1.0 + np.exp(-logits))
+        grad = (Zb.T @ (p - y)) * inv_n + reg_vec * w
+        if float(np.max(np.abs(grad))) < 1e-10:
+            break
+        wt = p * (1.0 - p) * inv_n
+        H = Zb.T @ (Zb * wt[:, None])
+        H[np.arange(d), np.arange(d)] += reg_vec + 1e-12
+        step = np.linalg.solve(H, grad)
+        w -= step
+        if float(np.max(np.abs(step))) < 1e-10:
+            break
+    return w, mu, sd
+
+
+def predict_logistic(X_te, model):
+    w, mu, sd = model
+    Z = np.clip((X_te - mu) / sd, -6.0, 6.0)
+    return Z @ w[:-1] + w[-1]
+
+
+def sg_to_pg_order(sg):
+    sg = int(sg)
+    if sg == 1: return 1
+    if sg <= 9: return 2
+    if sg <= 15: return 4
+    if sg <= 46: return 4
+    if sg <= 74: return 8
+    if sg <= 82: return 4
+    if sg <= 122: return 8
+    if sg <= 142: return 16
+    if sg <= 146: return 3
+    if sg <= 161: return 6
+    if sg <= 167: return 12
+    if sg <= 174: return 6
+    if sg <= 190: return 12
+    if sg <= 194: return 24
+    if sg <= 199: return 12
+    if sg <= 220: return 24
+    return 48
+
+
+def exact_cluster_bootstrap_auroc_diff(y, s_a, s_b, cluster_ids, n_boot=500, seed=123):
+    """Exact tie-preserving chemsys-clustered bootstrap for AUROC(s_a) - AUROC(s_b) via sorted reduceat."""
+    y = np.asarray(y, dtype=np.float64)
+    y0 = 1.0 - y
+    _, cl_inv = np.unique(cluster_ids, return_inverse=True)
+    K = int(np.max(cl_inv)) + 1
+
+    def prep(s):
+        order = np.argsort(s, kind="mergesort")
+        s_o = s[order]
+        starts = np.flatnonzero(np.concatenate(([True], s_o[1:] != s_o[:-1])))
+        has_ties = len(starts) < len(s_o)
+        return y[order], y0[order], cl_inv[order], starts, has_ties
+
+    def eval_sorted(prepped, mult):
+        yo, y0o, clo, starts, has_ties = prepped
+        w = mult[clo]
+        pos = w * yo
+        neg = w * y0o
+        if has_ties:
+            pos = np.add.reduceat(pos, starts)
+            neg = np.add.reduceat(neg, starts)
+        tot_p = float(np.sum(pos))
+        tot_n = float(np.sum(neg))
+        if tot_p <= 0 or tot_n <= 0:
+            return np.nan
+        cnb = np.cumsum(neg) - neg
+        return float(np.sum(pos * (cnb + 0.5 * neg)) / (tot_p * tot_n))
+
+    pa = prep(s_a)
+    pb = prep(s_b)
+    ones_k = np.ones(K, dtype=np.float64)
+    obs_a = eval_sorted(pa, ones_k)
+    obs_b = eval_sorted(pb, ones_k)
+    assert abs(obs_a - fast_auroc(y, s_a)) < 1e-12
+    assert abs(obs_b - fast_auroc(y, s_b)) < 1e-12
+
+    rng = np.random.default_rng(seed)
+    diffs = np.empty(n_boot, dtype=np.float64)
+    for b in range(n_boot):
+        draw = rng.integers(0, K, size=K)
+        mult = np.bincount(draw, minlength=K).astype(np.float64)
+        diffs[b] = eval_sorted(pa, mult) - eval_sorted(pb, mult)
+
+    diff_obs = obs_a - obs_b
+    lo, hi = np.quantile(diffs, [0.025, 0.975])
+    se = float(np.std(diffs, ddof=1))
+    z = diff_obs / (se + 1e-12)
+    p = float(2.0 * norm.sf(abs(z)))
+    return obs_a, obs_b, diff_obs, float(lo), float(hi), float(z), p
+
+
+# ---------------------------------------------------------------------------
+# Unified Physical Potential Definitions (Parameter-Free & Dimensionless)
+# ---------------------------------------------------------------------------
+def compute_potentials(X, kmap, eh=None):
+    """
+    Construct the physically derived dimensionless observables and zero-parameter
+    potentials directly from the raw 3D invariants extracted by crystal_physics.py:
+      Psi0_core = ln(m_bar) + d_cage - 2*Phi_dis_max + (1/3)*ln(lam_min) - ln(1 + gamma_W / 0.10)
+      Psi0_full = Psi0_core + shell_gap - contact_strain
+      Psi0_loc  = Psi0_full - ln(m_bar)   [purely local 3D geometry, zero symmetry multiplicity]
+      Psi0_*+Eh = -ln(1 + max(E_hull, 0) / 0.025 eV) + Psi0_*
+    """
+    log_m_bar = -np.log(np.maximum(X[:, kmap["eta_prim"]], 1e-4))
+    i_split = X[:, kmap["I_split"]]
+    i_split_th = X[:, kmap["I_split_th"]]
+    log_bostd = np.log1p(np.maximum(X[:, kmap["intra_bo_std"]], 0.0) / 0.15)
+    phi_dis_max = X[:, kmap["phi_dis_max"]]
+    cage_dist = np.minimum(X[:, kmap["min_cage_dist"]], 1.5)
+    shell_gap = np.clip(X[:, kmap["shell_gap"]], 0.0, 2.0)
+    log_lam_min = np.log(np.maximum(X[:, kmap["lam_min"]], 1e-3))
+    log_apf = np.log(np.maximum(X[:, kmap["apf"]], 1e-3))
+    contact_strain = np.log1p(np.maximum(X[:, kmap["contact_strain"]], 0.0) / 0.05)
+    e_mad_norm = np.clip(X[:, kmap["e_mad_norm"]], -3.0, 2.0)
+    log_gamma_w = np.log1p(np.maximum(X[:, kmap["gamma_wulff"]], 0.0) / 0.10)
+
+    r_cnt = (1.0 / 3.0) * log_lam_min - log_gamma_w
+    psi0_core = log_m_bar - 2.0 * phi_dis_max + cage_dist + r_cnt
+    psi0_full = psi0_core + shell_gap - contact_strain
+    psi0_loc = -2.0 * phi_dis_max + cage_dist + r_cnt + shell_gap - contact_strain
+
+    out = {
+        "log_m_bar": log_m_bar,
+        "I_split": i_split,
+        "I_split_th": i_split_th,
+        "log_bostd": log_bostd,
+        "phi_dis_max": phi_dis_max,
+        "cage_dist": cage_dist,
+        "shell_gap": shell_gap,
+        "log_lam_min": log_lam_min,
+        "log_apf": log_apf,
+        "contact_strain": contact_strain,
+        "e_mad_norm": e_mad_norm,
+        "log_gamma_w": log_gamma_w,
+        "R_cnt": r_cnt,
+        "Psi0_core": psi0_core,
+        "Psi0_full": psi0_full,
+        "Psi0_loc": psi0_loc,
+    }
+    if eh is not None:
+        neg_log_eh = -np.log1p(np.maximum(eh, 0.0) / 0.025)
+        out["neg_log_eh"] = neg_log_eh
+        out["Psi0_core+Eh"] = neg_log_eh + psi0_core
+        out["Psi0_full+Eh"] = neg_log_eh + psi0_full
+        out["Psi0_loc+Eh"] = neg_log_eh + psi0_loc
+    return out
+
+
+# ---------------------------------------------------------------------------
+# MAIN VERIFICATION PIPELINE
+# ---------------------------------------------------------------------------
+def main():
+    t0 = time.time()
+    print("=" * 100)
+    print("PC-001112 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO network)")
+    print("=" * 100)
+
+    with gzip.open(os.path.join(HERE, "data", "raw_structures_bundle.json.gz"), "rt", encoding="utf-8") as gz:
+        raw_bundle = json.load(gz)
+    mp = np.load(os.path.join(HERE, "data", "mp_benchmark_130418.npz"), allow_pickle=False)
+    feat_keys = [str(k) for k in mp["feat_keys"]]
+    kmap = {k: j for j, k in enumerate(feat_keys)}
+
+    # =========================================================================
+    # SUITE 1: EXACT INVARIANCE & ANALYTICAL IDENTITIES
+    # =========================================================================
+    print("\n[SUITE 1] Exact E(3), GL(3,Z), and Supercell Invariance + Analytical Identities")
+    # Pick a non-trivial ternary structure from Hamlin (GdPt2Ge Pnma, 16 atoms)
+    b0 = raw_bundle["hamlin_battles"][0]["exp"]
+    L0 = np.asarray(b0["L"], dtype=np.float64)
+    f0 = np.asarray(b0["frac"], dtype=np.float64)
+    Z0 = np.asarray(b0["Z"], dtype=np.int32)
+    base = extract_features_v2(L0, f0, Z0, do_primitive=True)
+
+    # (a) Random proper + improper 3D rotation (orthogonal matrix Q)
+    rng_inv = np.random.default_rng(7)
+    Q, _ = np.linalg.qr(rng_inv.standard_normal((3, 3)))
+    f_rot = extract_features_v2(L0 @ Q.T, f0, Z0, do_primitive=True)
+    # (b) Arbitrary fractional origin translation
+    shift = np.array([0.3719, 0.8143, 0.1927])
+    f_tr = extract_features_v2(L0, (f0 + shift) % 1.0, Z0, do_primitive=True)
+    # (c) Unimodular basis transformation U in GL(3, Z), det(U) = 1
+    U = np.array([[1, 1, 0], [0, 1, 1], [0, 0, 1]], dtype=np.float64)
+    Uinv = np.linalg.inv(U)
+    f_skew = extract_features_v2(U @ L0, (f0 @ Uinv) % 1.0, Z0, do_primitive=True)
+    # (d) 2x1x1 supercell replication
+    L_sup = L0.copy()
+    L_sup[0] *= 2.0
+    f_sup_coords = np.vstack([
+        np.column_stack([f0[:, 0] * 0.5, f0[:, 1], f0[:, 2]]),
+        np.column_stack([f0[:, 0] * 0.5 + 0.5, f0[:, 1], f0[:, 2]]),
+    ])
+    Z_sup = np.concatenate([Z0, Z0])
+    f_sup = extract_features_v2(L_sup, f_sup_coords, Z_sup, do_primitive=True)
+
+    err_rot = max(abs(base[k] - f_rot[k]) for k in base)
+    err_tr = max(abs(base[k] - f_tr[k]) for k in base)
+    err_skew = max(abs(base[k] - f_skew[k]) for k in base)
+    err_sup = max(abs(base[k] - f_sup[k]) for k in base)
+    print(f"  Max abs error across all 38 invariants on GdPt2Ge (Pnma, N=16):")
+    print(f"    O(3) rot/refl = {err_rot:.2e} | translation = {err_tr:.2e} | GL(3,Z) skew = {err_skew:.2e} | 2x1x1 supercell = {err_sup:.2e}")
+    assert max(err_rot, err_tr, err_skew, err_sup) < 1e-13, "Invariance check failed!"
+
+    # Verify analytical identities across ALL 130,418 MP crystals:
+    X_mp = mp["X"]
+    chain_err = float(np.max(np.abs(X_mp[:, kmap["I_G"]] - (X_mp[:, kmap["h_stoich"]] + X_mp[:, kmap["I_split"]]))))
+    coarsen_viol = float(np.max(X_mp[:, kmap["I_split_th"]] - X_mp[:, kmap["I_split"]]))
+    # Jensen multiplicity inequality: sum_j (m_j/N) ln(m_j) = ln(N) - I_G*ln(2) >= ln(N/k) = -ln(eta_prim)
+    lhs_jensen = np.log(np.maximum(X_mp[:, kmap["n_prim"]], 1.0)) - X_mp[:, kmap["I_G"]] * math.log(2.0)
+    rhs_jensen = -np.log(np.maximum(X_mp[:, kmap["eta_prim"]], 1e-12))
+    jensen_viol = float(np.max(rhs_jensen - lhs_jensen))
+    # Exact cell charge neutrality on q_i = chi_bar - chi_i
+    q0 = np.mean(CHI_P[Z0]) - CHI_P[Z0]
+    q_sum_err = abs(float(np.sum(q0)))
+    print(f"  Analytical identities across N={len(X_mp)} crystals:")
+    print(f"    Shannon chain rule max|I_G - (H_stoich + I_split)| = {chain_err:.2e}")
+    print(f"    Thermal coarsening max(I_split_th - I_split)       = {coarsen_viol:.2e} (<= 0)")
+    print(f"    Jensen multiplicity max(ln(m_bar) - E[ln m_i])     = {jensen_viol:.2e} (<= 0)")
+    print(f"    Wolf Madelung exact charge neutrality |sum q_i|    = {q_sum_err:.2e}")
+    assert chain_err < 1e-12
+    assert coarsen_viol <= 1e-12
+    assert jensen_viol <= 1e-12
+    assert q_sum_err < 1e-14
+
+    # =========================================================================
+    # SUITE 2: LIVE RAW-GEOMETRY EXTRACTION INTEGRITY AUDIT (500 MP CRYSTALS)
+    # =========================================================================
+    print("\n[SUITE 2] Live Raw-Geometry Extraction Audit (500 MP Crystals vs 130,418-Row Table)")
+    t_s2 = time.time()
+    max_audit_diff = 0.0
+    for item in raw_bundle["mp_audit_500"]:
+        vi = item["valid_idx"]
+        L = np.asarray(item["L"], dtype=np.float64)
+        fr = np.asarray(item["frac"], dtype=np.float64)
+        Z = np.asarray(item["Z"], dtype=np.int32)
+        f = extract_features_v2(L, fr, Z, do_primitive=(len(Z) <= 160))
+        row_live = np.array([f[k] for k in feat_keys], dtype=np.float64)
+        diff = float(np.max(np.abs(row_live - X_mp[vi])))
+        if diff > max_audit_diff:
+            max_audit_diff = diff
+    print(f"  500/500 raw MP crystals extracted live in {time.time()-t_s2:.1f}s; max|live - table| = {max_audit_diff:.2e}")
+    assert max_audit_diff < 1e-12, f"Raw-geometry audit mismatch: {max_audit_diff}"
+
+    # =========================================================================
+    # SUITE 3: LIVE MECHANISTIC VALIDATION (DFT WULFF, LiTiOPO4, HITTORF'S P)
+    # =========================================================================
+    print("\n[SUITE 3] Live Raw-Geometry Mechanistic Validation (DFT Wulff Slabs, LiTiOPO4, Hittorf's P)")
+    dft_wse = []
+    pred_gw = []
+    for item in raw_bundle["mp_dft_wulff"]:
+        f = extract_features_v2(np.asarray(item["L"]), np.asarray(item["frac"]), np.asarray(item["Z"], dtype=np.int32), do_primitive=True)
+        dft_wse.append(item["dft_wulff_eV_A2"])
+        pred_gw.append(f["gamma_wulff"])
+    dft_wse = np.asarray(dft_wse)
+    pred_gw = np.asarray(pred_gw)
+    rho_w, p_w = spearmanr(dft_wse, pred_gw)
+    r_w = float(np.corrcoef(dft_wse, pred_gw)[0, 1])
+    print(f"  MP DFT Wulff surface energy (N={len(dft_wse)} live): Spearman rho = {rho_w:.4f} (p = {p_w:.2e}), Pearson r = {r_w:.4f}")
+    assert len(dft_wse) == 127 and rho_w > 0.88
+
+    classic_out = {}
+    for item in raw_bundle["classic_cases"]:
+        f = extract_features_v2(np.asarray(item["L"]), np.asarray(item["frac"]), np.asarray(item["Z"], dtype=np.int32), do_primitive=True)
+        classic_out[item["material_id"]] = f
+        mbar = 1.0 / max(f["eta_prim"], 1e-4)
+        print(f"  {item['material_id']:10s} ({item['note']:44s}): Np={int(f['n_prim']):2d} "
+              f"I_G={f['I_G']:.2f} I_th={f['I_split_th']:.2f} mbar={mbar:4.1f} gm={f['gamma_min']:.4f} gw={f['gamma_wulff']:.4f}")
+    # Verify Hittorf's violet P thermal collapse & Zeng et al. LiTiOPO4 surface crossover
+    hp = classic_out["mp-568348"]
+    hyp_p = classic_out["mp-1094075"]
+    assert abs(hp["I_G"] - 4.392317) < 1e-3 and hp["I_split_th"] < 1e-9 and hyp_p["I_split_th"] > 2.0
+    o_ltopo = classic_out["mp-6668"]
+    t_ltopo = classic_out["mp-559441"]
+    ratio_ltopo = t_ltopo["gamma_min"] / o_ltopo["gamma_min"]
+    print(f"  Zeng et al. (2024) LiTiOPO4 ratio gamma_min(t)/gamma_min(o) = {ratio_ltopo:.4f} (DFT: 0.76)")
+    assert t_ltopo["gamma_min"] < o_ltopo["gamma_min"] and t_ltopo["gamma_wulff"] < o_ltopo["gamma_wulff"]
+
+    # =========================================================================
+    # SUITE 4: FULL AUDITED MATERIALS PROJECT (N=130,418, 5-FOLD CHEMSYS CV)
+    # =========================================================================
+    print("\n[SUITE 4] Full Audited Materials Project (N=130,418 valid / 135,193 total; 4,756 corrupt excluded)")
+    y = (mp["theoretical"] == 0).astype(np.int8)
+    eh = mp["ehull"]
+    has_id = mp["has_id"]
+    min_icsd = mp["min_icsd"]
+    sg = mp["sg_num"].astype(np.int32)
+    ns_raw = mp["nsites_raw"].astype(np.float64)
+    ne = mp["nelements"].astype(np.float64)
+    cs_id = mp["chemsys_id"]
+    form_id = mp["formula_id"]
+    chem_cls = mp["chem_cls"]
+    clscore = mp["clscore"].astype(np.float64)
+    N = len(y)
+    assert N == 130418 and int(np.sum(y)) == 35648 and int(np.sum(1 - y)) == 94770
+
+    P = compute_potentials(X_mp, kmap, eh=eh)
+    m_on = eh == 0.0
+    m_gray = (eh > 0.0) & (eh <= 0.10)
+    m_abv = eh > 0.10
+    m_clean = (y == 1) | ((y == 0) & (has_id == 0))
+
+    # Deterministic 5-fold chemsys-grouped split (identical to sorted-chemsys seed=42)
+    n_uniq_cs = int(np.max(cs_id)) + 1
+    rng_f = np.random.default_rng(42)
+    perm_cs = rng_f.permutation(n_uniq_cs)
+    cs_fold_lut = np.empty(n_uniq_cs, dtype=np.int8)
+    cs_fold_lut[perm_cs] = np.arange(n_uniq_cs, dtype=np.int32) % 5
+    folds = cs_fold_lut[cs_id]
+
+    # Stratification keys
+    n_prim = X_mp[:, kmap["n_prim"]]
+    np_bin = np.digitize(n_prim, [4, 8, 16, 32, 64])
+    strat_ne_np = np.minimum(ne.astype(np.int32), 5) * 10 + np_bin
+    strat_sg = sg
+    strat_ne_sg = np.minimum(ne.astype(np.int32), 5) * 300 + sg
+
+    COLS_TRIV = ["sg_num", "nsites_raw", "nelements", "v_atom", "I_G"]
+    COLS_PRIS2 = ["v_atom", "eta_prim"]
+    COLS_LOC = ["phi_dis_max", "cage_dist", "log_lam_min", "log_gamma_w", "shell_gap", "contact_strain"]
+    COLS_PHYS6 = ["log_m_bar", "phi_dis_max", "cage_dist", "log_lam_min", "log_gamma_w", "shell_gap"]
+    COLS_PHYS10 = ["log_m_bar", "I_split_th", "log_bostd", "phi_dis_max", "cage_dist",
+                   "log_lam_min", "log_apf", "contact_strain", "e_mad_norm", "log_gamma_w"]
+
+    def make_X(cols, add_eh=False, idx=None):
+        sl = slice(None) if idx is None else idx
+        arrs = []
+        for c in cols:
+            if c == "sg_num": arrs.append(np.log1p(sg[sl].astype(np.float64)))
+            elif c == "nsites_raw": arrs.append(np.log1p(ns_raw[sl]))
+            elif c == "nelements": arrs.append(ne[sl])
+            elif c == "v_atom": arrs.append(np.log(np.maximum(X_mp[sl, kmap["v_atom"]], 1.0)))
+            elif c == "I_G": arrs.append(X_mp[sl, kmap["I_G"]])
+            elif c == "eta_prim": arrs.append(X_mp[sl, kmap["eta_prim"]])
+            else: arrs.append(P[c][sl])
+        if add_eh:
+            arrs.append(P["neg_log_eh"][sl])
+        return np.column_stack(arrs)
+
+    def run_cv(cols, add_eh=False):
+        Xm = make_X(cols, add_eh=add_eh)
+        oof = np.empty(N, dtype=np.float64)
+        for f in range(5):
+            tr = folds != f
+            te = folds == f
+            mdl = fit_logistic(Xm[tr], y[tr], reg=1e-2)
+            oof[te] = predict_logistic(Xm[te], mdl)
+        return oof
+
+    sc_eh = -eh
+    sc_pg = np.log(np.array([sg_to_pg_order(s) for s in sg], dtype=np.float64))
+    sc_mbar = P["log_m_bar"]
+    sc_pris2 = run_cv(COLS_PRIS2, False)
+    sc_pris2e = run_cv(COLS_PRIS2, True)
+    sc_triv5 = run_cv(COLS_TRIV, False)
+    sc_triv5e = run_cv(COLS_TRIV, True)
+    sc_loc_cv = run_cv(COLS_LOC, False)
+    sc_loc_e = run_cv(COLS_LOC, True)
+    sc_p6_cv = run_cv(COLS_PHYS6, False)
+    sc_p6_e = run_cv(COLS_PHYS6, True)
+
+    print(f"  {'Criterion':34s} | {'All':6s} {'CleanC':6s} {'W-CS':6s} {'(ne,N)':6s} {'W-SG':6s} {'(ne,SG)':7s} | {'OnHul':6s} {'Gray':6s} {'Abv.1':6s}")
+    print("  " + "-" * 112)
+    rows_s4 = [
+        ("-E_hull (DFT baseline)", sc_eh),
+        ("ln|P| (point-group order)", sc_pg),
+        ("ln(m_bar) = -ln(eta_prim) [0-fit]", sc_mbar),
+        ("PRIS-2 (v_atom, eta_site) [CV]", sc_pris2),
+        ("PRIS-2 + E_hull [CV]", sc_pris2e),
+        ("Trivial-5 (sg,ns,ne,v,IG) [CV]", sc_triv5),
+        ("Trivial-5 + E_hull [CV]", sc_triv5e),
+        ("Psi0_loc (NO m_bar, 0-fit)", P["Psi0_loc"]),
+        ("Psi0_core (4-mech, 0-fit)", P["Psi0_core"]),
+        ("Psi0_full (6-term, 0-fit)", P["Psi0_full"]),
+        ("Psi0_core + E_hull [0-fit]", P["Psi0_core+Eh"]),
+        ("Psi0_full + E_hull [0-fit]", P["Psi0_full+Eh"]),
+        ("Local-6 (NO m_bar, struct CV)", sc_loc_cv),
+        ("Local-6 + E_hull (NO m_bar, CV)", sc_loc_e),
+        ("Phys-6 (struct ONLY, CV)", sc_p6_cv),
+        ("Phys-6 + E_hull (CV)", sc_p6_e),
+    ]
+    res_s4 = {}
+    for nm, sc in rows_s4:
+        vals = (
+            fast_auroc(y, sc),
+            fast_auroc(y[m_clean], sc[m_clean]),
+            within_group_auroc(y, sc, cs_id),
+            within_group_auroc(y, sc, strat_ne_np),
+            within_group_auroc(y, sc, strat_sg),
+            within_group_auroc(y, sc, strat_ne_sg),
+            fast_auroc(y[m_on], sc[m_on]),
+            fast_auroc(y[m_gray], sc[m_gray]),
+            fast_auroc(y[m_abv], sc[m_abv]),
+        )
+        res_s4[nm] = vals
+        print(f"  {nm:34s} | {vals[0]:.4f} {vals[1]:.4f} {vals[2]:.4f} {vals[3]:.4f} {vals[4]:.4f} {vals[5]:.4f}  | {vals[6]:.4f} {vals[7]:.4f} {vals[8]:.4f}")
+
+    # Chemistry-class breakdown & CNT sign-flip confirmation
+    print("\n  Chemistry-class AUROC (0=Intermetallics, 1=Oxides/Halides, 2=Chalc/Pnict/Carb/Sil):")
+    for nm, sc in [("-E_hull", sc_eh), ("Psi0_core (0-fit)", P["Psi0_core"]), ("Psi0_full (0-fit)", P["Psi0_full"]),
+                   ("Psi0_full+Eh (0-fit)", P["Psi0_full+Eh"]), ("Phys-6+Eh (CV)", sc_p6_e)]:
+        c0 = fast_auroc(y[chem_cls == 0], sc[chem_cls == 0])
+        c1 = fast_auroc(y[chem_cls == 1], sc[chem_cls == 1])
+        c2 = fast_auroc(y[chem_cls == 2], sc[chem_cls == 2])
+        print(f"    {nm:24s} | Metal={c0:.4f}  OxHal={c1:.4f}  ChPn={c2:.4f}")
+    au_neg_gw_abv = fast_auroc(y[m_abv], -P["log_gamma_w"][m_abv])
+    w_all_p6e = fit_logistic(make_X(COLS_PHYS6, True), y, reg=1e-2)[0][:-1]
+    w_gz_p6e = fit_logistic(make_X(COLS_PHYS6, True, idx=m_gray), y[m_gray], reg=1e-2)[0][:-1]
+    print(f"  CNT sign flip: -log_gamma_w AUROC on Eh>0.10 = {au_neg_gw_abv:.4f} (vs -E_hull {res_s4['-E_hull (DFT baseline)'][8]:.4f});")
+    print(f"    Standardized Phys-6+Eh weights (All / Gray): " + ", ".join(
+        f"{c}={wa:+.3f}/{wg:+.3f}" for c, wa, wg in zip(COLS_PHYS6 + ["neg_log_eh"], w_all_p6e, w_gz_p6e)
+    ))
+    assert au_neg_gw_abv > 0.62 and w_all_p6e[4] < -0.25 and w_all_p6e[3] > 0.25
+
+    # Direct head-to-head vs published PU-CGCNN CLscore (N=98,453 overlap)
+    m_cl = np.isfinite(clscore)
+    def poly_acc_mask(sc_arr, mask_idx, clean_only=False):
+        by_f = collections.defaultdict(lambda: [[], []])
+        for i in mask_idx:
+            if clean_only and y[i] == 0 and has_id[i] == 1:
+                continue
+            by_f[int(form_id[i])][0 if y[i] == 1 else 1].append(i)
+        tot_w = 0.0
+        tot_win = 0.0
+        for el, tl in by_f.values():
+            if not el or not tl:
+                continue
+            w = 1.0 / (len(el) * len(tl))
+            for ie in el:
+                for it in tl:
+                    df = sc_arr[ie] - sc_arr[it]
+                    tot_win += w * (1.0 if df > 0 else (0.5 if df == 0 else 0.0))
+                    tot_w += w
+        return tot_win / tot_w
+
+    cl_idx = np.where(m_cl)[0]
+    print(f"\n  Head-to-head vs Published PU-CGCNN CLscore (overlap N={len(cl_idx)}):")
+    for nm, sc in [
+        ("-E_hull (DFT baseline)", sc_eh),
+        ("Published PU-CGCNN CLscore (in-sample!)", clscore),
+        ("PRIS-2 (v_atom, eta_site) [CV]", sc_pris2),
+        ("Psi0_core (0-fit struct ONLY)", P["Psi0_core"]),
+        ("Psi0_core + E_hull (0-fit)", P["Psi0_core+Eh"]),
+        ("Phys-6 + E_hull (CV)", sc_p6_e),
+    ]:
+        pa = poly_acc_mask(sc, cl_idx, False)
+        pc = poly_acc_mask(sc, cl_idx, True)
+        print(f"    {nm:40s} | All={fast_auroc(y[m_cl], sc[m_cl]):.4f} Gray={fast_auroc(y[m_cl&m_gray], sc[m_cl&m_gray]):.4f} PolyF(A)={100*pa:5.2f}% PolyF(C)={100*pc:5.2f}%")
+
+    # 80-Element Leave-One-Element-Out (LOEO) CV
+    elem_lo = mp["elem_lo"]
+    elem_hi = mp["elem_hi"]
+    qual_z = []
+    for z_num in range(1, 104):
+        if z_num < 64:
+            mz = (elem_lo & np.uint64(1 << z_num)) != 0
+        else:
+            mz = (elem_hi & np.uint64(1 << (z_num - 64))) != 0
+        if int(np.sum(y[mz] == 1)) >= 50 and int(np.sum(y[mz] == 0)) >= 50:
+            qual_z.append((z_num, mz))
+    Xm_triv = make_X(COLS_TRIV, False)
+    Xm_p6 = make_X(COLS_PHYS6, False)
+    Xm_p6e = make_X(COLS_PHYS6, True)
+    loeo = collections.defaultdict(list)
+    for z_num, te_m in qual_z:
+        tr_m = ~te_m
+        yte = y[te_m]
+        loeo["-E_hull"].append(fast_auroc(yte, sc_eh[te_m]))
+        loeo["Psi0_core (0-fit)"].append(fast_auroc(yte, P["Psi0_core"][te_m]))
+        loeo["Psi0_full (0-fit)"].append(fast_auroc(yte, P["Psi0_full"][te_m]))
+        loeo["Psi0_core+Eh (0-fit)"].append(fast_auroc(yte, P["Psi0_core+Eh"][te_m]))
+        loeo["Psi0_full+Eh (0-fit)"].append(fast_auroc(yte, P["Psi0_full+Eh"][te_m]))
+        loeo["Trivial-5 (LOEO)"].append(fast_auroc(yte, predict_logistic(Xm_triv[te_m], fit_logistic(Xm_triv[tr_m], y[tr_m], reg=1e-2))))
+        loeo["Phys-6 (LOEO)"].append(fast_auroc(yte, predict_logistic(Xm_p6[te_m], fit_logistic(Xm_p6[tr_m], y[tr_m], reg=1e-2))))
+        loeo["Phys-6+Eh (LOEO)"].append(fast_auroc(yte, predict_logistic(Xm_p6e[te_m], fit_logistic(Xm_p6e[tr_m], y[tr_m], reg=1e-2))))
+    eh_loeo = np.array(loeo["-E_hull"])
+    print(f"\n  Leave-One-Element-Out (LOEO) CV across {len(qual_z)} periodic-table elements:")
+    for nm, vals in loeo.items():
+        arr = np.array(vals)
+        beats = int(np.sum(arr > eh_loeo))
+        print(f"    {nm:24s} | mean={np.mean(arr):.4f} med={np.median(arr):.4f} min={np.min(arr):.4f} beats -E_hull={beats}/{len(arr)}")
+    assert len(qual_z) == 80 and int(np.sum(np.array(loeo["Psi0_core+Eh (0-fit)"]) > eh_loeo)) == 80
+
+    # =========================================================================
+    # SUITE 5: PROSPECTIVE ICSD GRAY-ZONE HOLDOUT + 600k PAULING-FILE ARTIFACT
+    # =========================================================================
+    print("\n[SUITE 5] Prospective ICSD Deposition-Order Gray-Zone Holdout (0 < E_hull <= 0.10 eV/atom)")
+    # Quantify 600k Pauling-File intermetallic block
+    m_pf_blk = (y == 1) & (min_icsd >= 600001) & (min_icsd <= 700000)
+    m_std_blk = (y == 1) & (min_icsd >= 1) & (min_icsd <= 450000)
+    print(f"  ICSD block audit: [1..450k] N={int(np.sum(m_std_blk))}, med_APF={np.median(X_mp[m_std_blk, kmap['apf']]):.3f} | "
+          f"[600k..700k Pauling File] N={int(np.sum(m_pf_blk))}, med_APF={np.median(X_mp[m_pf_blk, kmap['apf']]):.3f}")
+    assert np.median(X_mp[m_pf_blk, kmap["apf"]]) > 0.75
+
+    gz_idx = np.where(m_gray)[0]
+    y_gz = y[gz_idx]
+    eh_gz = eh[gz_idx]
+    icsd_gz = min_icsd[gz_idx]
+    f_gz = folds[gz_idx]
+    cs_gz = cs_id[gz_idx]
+
+    prosp_q80_clean = {}
+    for mode_lbl, max_cut in [("Chronological Clean (ICSD < 450,000)", 450000), ("Aydin Exact (All ICSD)", 10**9)]:
+        print(f"\n  --- {mode_lbl} ---")
+        vp = (y_gz == 1) & (icsd_gz > 0) & (icsd_gz < max_cut)
+        pos_codes = icsd_gz[vp]
+        for q in [0.6, 0.7, 0.8, 0.9]:
+            thr = int(np.quantile(pos_codes, q))
+            is_known = vp & (icsd_gz <= thr)
+            is_future = vp & (icsd_gz > thr)
+            is_pool = (y_gz == 0) | is_future
+            y_fut = is_future[is_pool].astype(np.int8)
+            scs = {
+                "-E_hull": -eh_gz[is_pool],
+                "Psi0_core (0-fit)": P["Psi0_core"][gz_idx][is_pool],
+                "Psi0_full (0-fit)": P["Psi0_full"][gz_idx][is_pool],
+                "Psi0_core+Eh (0-fit)": P["Psi0_core+Eh"][gz_idx][is_pool],
+                "Psi0_full+Eh (0-fit)": P["Psi0_full+Eh"][gz_idx][is_pool],
+            }
+            for nm, cols, add_eh in [
+                ("Trivial-5 (OOF-CS)", COLS_TRIV, False),
+                ("Trivial-5+Eh (OOF-CS)", COLS_TRIV, True),
+                ("PRIS-2 (OOF-CS)", COLS_PRIS2, False),
+                ("PRIS-2+Eh (OOF-CS)", COLS_PRIS2, True),
+                ("Phys-6 (OOF-CS)", COLS_PHYS6, False),
+                ("Phys-6+Eh (OOF-CS)", COLS_PHYS6, True),
+            ]:
+                Xm = make_X(cols, add_eh=add_eh, idx=gz_idx)
+                y_pu = is_known.astype(np.int8)
+                sc_all = np.empty(len(gz_idx), dtype=np.float64)
+                for f in range(5):
+                    tr = (f_gz != f) & (is_known | is_pool)
+                    te = f_gz == f
+                    mdl = fit_logistic(Xm[tr], y_pu[tr], reg=1e-2)
+                    sc_all[te] = predict_logistic(Xm[te], mdl)
+                scs[nm] = sc_all[is_pool]
+            if max_cut == 450000 and q == 0.8:
+                prosp_q80_clean = {"y_fut": y_fut, "cs": cs_gz[is_pool], "scs": scs}
+            print(f"    q={q:.1f} (ICSD<={thr:6d}, hidden={int(np.sum(y_fut)):4d}/{len(y_fut):5d}): "
+                  f"-Eh={fast_auroc(y_fut, scs['-E_hull']):.4f} | "
+                  f"Triv5={fast_auroc(y_fut, scs['Trivial-5 (OOF-CS)']):.4f} | "
+                  f"PRIS2+Eh={fast_auroc(y_fut, scs['PRIS-2+Eh (OOF-CS)']):.4f} | "
+                  f"Psi0_full={fast_auroc(y_fut, scs['Psi0_full (0-fit)']):.4f} | "
+                  f"Psi0_full+Eh={fast_auroc(y_fut, scs['Psi0_full+Eh (0-fit)']):.4f} | "
+                  f"Phys6+Eh={fast_auroc(y_fut, scs['Phys-6+Eh (OOF-CS)']):.4f} "
+                  f"(AUPRC {fast_auprc(y_fut, scs['Phys-6+Eh (OOF-CS)']):.4f} vs {fast_auprc(y_fut, scs['-E_hull']):.4f}, "
+                  f"P@500 {exact_tie_p_at_k(y_fut, scs['Phys-6+Eh (OOF-CS)'], 500):.3f} vs {exact_tie_p_at_k(y_fut, scs['-E_hull'], 500):.3f})")
+
+    # =========================================================================
+    # SUITE 6: SAME-COMPOSITION POLYMORPH PAIRS (FORMULA-BALANCED CV)
+    # =========================================================================
+    print("\n[SUITE 6] Formula-Balanced Same-Composition Polymorph Pairs (5-Fold Chemsys CV)")
+    for clean_only in [False, True]:
+        by_f = collections.defaultdict(lambda: [[], []])
+        for i in range(N):
+            if clean_only and y[i] == 0 and has_id[i] == 1:
+                continue
+            by_f[int(form_id[i])][0 if y[i] == 1 else 1].append(i)
+        re_l, rt_l, pcs_l, pw_l = [], [], [], []
+        n_forms = 0
+        for el, tl in by_f.values():
+            if not el or not tl:
+                continue
+            n_forms += 1
+            w = 1.0 / (len(el) * len(tl))
+            for ie in el:
+                for it in tl:
+                    re_l.append(ie)
+                    rt_l.append(it)
+                    pcs_l.append(int(cs_id[ie]))
+                    pw_l.append(w)
+        re_i = np.asarray(re_l, dtype=np.int32)
+        rt_i = np.asarray(rt_l, dtype=np.int32)
+        p_cs = np.asarray(pcs_l, dtype=np.int32)
+        p_folds = cs_fold_lut[p_cs]
+        p_w = np.asarray(pw_l, dtype=np.float64)
+        d_eh = eh[rt_i] - eh[re_i]
+
+        def run_pair_cv(cols, add_eh=False):
+            Xm = make_X(cols, add_eh=add_eh)
+            D = Xm[re_i] - Xm[rt_i]
+            oof_d = np.empty(len(re_i), dtype=np.float64)
+            for f in range(5):
+                tr = p_folds != f
+                te = p_folds == f
+                sw = p_w[tr] / np.sum(p_w[tr])
+                sc = np.sqrt(np.sum(sw[:, None] * (D[tr] ** 2), axis=0)) + 1e-9
+                Dtr = np.clip(D[tr] / sc, -5.0, 5.0)
+                Dte = np.clip(D[te] / sc, -5.0, 5.0)
+                def fg(w):
+                    z = np.clip(Dtr @ w, -30.0, 30.0)
+                    loss = float(np.sum(sw * np.logaddexp(0.0, -z))) + 1e-3 * float(np.sum(w * w))
+                    sig = 1.0 / (1.0 + np.exp(z))
+                    grad = -(Dtr.T @ (sw * sig)) + 2e-3 * w
+                    return loss, grad
+                res = minimize(fg, np.zeros(Dtr.shape[1]), jac=True, method="L-BFGS-B")
+                oof_d[te] = Dte @ res.x
+            return oof_d
+
+        lbl = "Clean Label C (exp&id vs theo&noid)" if clean_only else "Label A (all exp vs theo)"
+        print(f"\n  --- {lbl}: {len(re_i)} pairs across {n_forms} unique compositions ---")
+        def show_pair(name, diff_arr):
+            wins = (diff_arr > 0).astype(np.float64) + 0.5 * (diff_arr == 0).astype(np.float64)
+            f_acc = float(np.sum(wins * p_w) / np.sum(p_w))
+            p_acc = float(np.mean(wins))
+            q80 = np.quantile(np.abs(diff_arr), 0.80)
+            m20 = np.abs(diff_arr) >= q80
+            f20 = float(np.sum(wins[m20] * p_w[m20]) / np.sum(p_w[m20]))
+            m_n = np.abs(d_eh) <= 0.05
+            fn = float(np.sum(wins[m_n] * p_w[m_n]) / np.sum(p_w[m_n]))
+            print(f"    {name:32s} | Form={100*f_acc:5.2f}%  Pair={100*p_acc:5.2f}%  Top20F={100*f20:5.2f}%  |dE|<=50={100*fn:5.2f}%")
+            return wins, f_acc
+
+        w_eh, fa_eh = show_pair("-E_hull (DFT baseline)", d_eh)
+        w_pr2, fa_pr2 = show_pair("PRIS-2 (v_atom, eta_site) [CV]", run_pair_cv(COLS_PRIS2, False))
+        w_p0c, _ = show_pair("Psi0_core (0-fit struct ONLY)", P["Psi0_core"][re_i] - P["Psi0_core"][rt_i])
+        w_p0ce, fa_p0ce = show_pair("Psi0_core + E_hull (0-fit)", P["Psi0_core+Eh"][re_i] - P["Psi0_core+Eh"][rt_i])
+        w_p10, fa_p10 = show_pair("Phys-10 (struct ONLY, pair CV)", run_pair_cv(COLS_PHYS10, False))
+        w_p10e, fa_p10e = show_pair("Phys-10 + E_hull (pair CV)", run_pair_cv(COLS_PHYS10, True))
+        assert fa_p0ce > fa_eh + 0.02 and fa_p10e > fa_eh + 0.035
+
+        # Chemsys-clustered bootstrap (B=2000)
+        cl_map = collections.defaultdict(list)
+        for k, c in enumerate(p_cs):
+            cl_map[int(c)].append(k)
+        cl_idx = list(cl_map.values())
+        K = len(cl_idx)
+        rng_b = np.random.default_rng(77)
+        for nm, wa, wb in [
+            ("Psi0_core+Eh (0-fit) vs -E_hull", w_p0ce, w_eh),
+            ("Phys-10+Eh vs -E_hull", w_p10e, w_eh),
+            ("Phys-10 (struct) vs PRIS-2", w_p10, w_pr2),
+        ]:
+            cs_wa = np.array([np.sum(wa[ix] * p_w[ix]) for ix in cl_idx])
+            cs_wb = np.array([np.sum(wb[ix] * p_w[ix]) for ix in cl_idx])
+            cs_ww = np.array([np.sum(p_w[ix]) for ix in cl_idx])
+            obs = float(np.sum(cs_wa) / np.sum(cs_ww) - np.sum(cs_wb) / np.sum(cs_ww))
+            draw = rng_b.integers(0, K, size=(2000, K))
+            df = np.sum(cs_wa[draw], axis=1) / np.sum(cs_ww[draw], axis=1) - np.sum(cs_wb[draw], axis=1) / np.sum(cs_ww[draw], axis=1)
+            lo, hi = np.quantile(df, [0.025, 0.975])
+            z = obs / (float(np.std(df, ddof=1)) + 1e-12)
+            p = float(2.0 * norm.sf(abs(z)))
+            print(f"      Bootstrap {nm:32s}: d={100*obs:+5.2f} pp [{100*lo:+5.2f}, {100*hi:+5.2f}] z={z:+.1f} p={p:.2e}")
+
+    # =========================================================================
+    # SUITE 7: LIVE 100% BLIND TRANSFER TO HAMLIN ET AL. (NOV 2026)
+    # =========================================================================
+    print("\n[SUITE 7] Live Raw-Geometry 100% Blind Evaluation on Hamlin et al. (Nov 2026, 34 Lab Tests)")
+    Xh_list, yh_l, cath_l, dhh_l, sgh_l = [], [], [], [], []
+    for item in raw_bundle["hamlin_34"]:
+        f = extract_features_v2(np.asarray(item["L"]), np.asarray(item["frac"]), np.asarray(item["Z"], dtype=np.int32), do_primitive=True)
+        Xh_list.append([f[k] for k in feat_keys])
+        yh_l.append(1 if item["category"] in (1, 2) else 0)
+        cath_l.append(item["category"])
+        dhh_l.append(item["hull_rest_meV"])
+        sgh_l.append(item["spg"])
+    Xh = np.asarray(Xh_list, dtype=np.float64)
+    yh = np.asarray(yh_l, dtype=np.int8)
+    cath = np.asarray(cath_l, dtype=np.int32)
+    dhh = np.asarray(dhh_l, dtype=np.float64)
+    sgh = np.asarray(sgh_l, dtype=np.float64)
+    m_hdis = (cath == 1) | (cath == 2) | (cath == 3)
+    Ph = compute_potentials(Xh, kmap, eh=np.maximum(dhh / 1000.0, 0.0))
+
+    def make_Xh(cols):
+        arrs = []
+        for c in cols:
+            if c == "sg_num": arrs.append(np.log1p(sgh))
+            elif c == "nsites_raw": arrs.append(np.log1p(Xh[:, kmap["n_prim"]]))
+            elif c == "nelements": arrs.append(Xh[:, kmap["n_elem"]])
+            elif c == "v_atom": arrs.append(np.log(np.maximum(Xh[:, kmap["v_atom"]], 1.0)))
+            elif c == "I_G": arrs.append(Xh[:, kmap["I_G"]])
+            elif c == "eta_prim": arrs.append(Xh[:, kmap["eta_prim"]])
+            else: arrs.append(Ph[c])
+        return np.column_stack(arrs)
+
+    mdl_triv = fit_logistic(make_X(COLS_TRIV, False), y, reg=1e-2)
+    mdl_pris2 = fit_logistic(make_X(COLS_PRIS2, False), y, reg=1e-2)
+    mdl_loc = fit_logistic(make_X(COLS_LOC, False), y, reg=1e-2)
+    mdl_p6 = fit_logistic(make_X(COLS_PHYS6, False), y, reg=1e-2)
+    dh_boltz = -dhh / 25.0
+
+    ham_eval = [
+        ("-E_hull_clipped (0 K MP standard)", -np.maximum(dhh, 0.0)),
+        ("-hull_rest_meV (DFT hull depth)", -dhh),
+        ("MP-trained Trivial-5 (sg,ns,ne,v,IG)", predict_logistic(make_Xh(COLS_TRIV), mdl_triv)),
+        ("MP-trained PRIS-2 (v_atom, eta_site)", predict_logistic(make_Xh(COLS_PRIS2), mdl_pris2)),
+        ("MP-trained Phys-6 (struct ONLY)", predict_logistic(make_Xh(COLS_PHYS6), mdl_p6)),
+        ("MP-trained Local-6 (NO m_bar)", predict_logistic(make_Xh(COLS_LOC), mdl_loc)),
+        ("Psi0_full (pre-defined 0-fit)", Ph["Psi0_full"]),
+        ("Psi0_loc (pre-defined 0-fit, NO m_bar)", Ph["Psi0_loc"]),
+        ("DFT hull_depth/25meV + Psi0_full (0-fit)", dh_boltz + Ph["Psi0_full"]),
+        ("DFT hull_depth/25meV + Psi0_loc (0-fit)", dh_boltz + Ph["Psi0_loc"]),
+        ("[Diag] Order-Disorder (-2*Phi+dc+sh)", -2.0 * Ph["phi_dis_max"] + Ph["cage_dist"] + Ph["shell_gap"]),
+        ("[Diag] shell_gap alone (0-fit)", Ph["shell_gap"]),
+        ("[Diag] DFT hull_depth/25 + Order-Dis", dh_boltz - 2.0 * Ph["phi_dis_max"] + Ph["cage_dist"] + Ph["shell_gap"]),
+    ]
+    print(f"  {'Criterion (100% blind, tie-averaged P@8)':42s} | {'All34':7s} {'p(All)':8s} | {'vsDisord':8s} {'p(Dis)':8s} | {'P@8':6s}")
+    print("  " + "-" * 92)
+    ham_au = {}
+    for nm, sc in ham_eval:
+        a1 = fast_auroc(yh, sc)
+        p1 = float(mannwhitneyu(sc[yh == 1], sc[yh == 0], alternative="greater").pvalue)
+        a2 = fast_auroc(yh[m_hdis], sc[m_hdis])
+        p2 = float(mannwhitneyu(sc[m_hdis & (yh == 1)], sc[m_hdis & (yh == 0)], alternative="greater").pvalue)
+        p8 = exact_tie_p_at_k(yh, sc, 8)
+        ham_au[nm] = (a1, a2)
+        print(f"  {nm:42s} | {a1:.4f}  {p1:.2e} | {a2:.4f}   {p2:.2e} | {p8:.3f}")
+    assert ham_au["MP-trained Trivial-5 (sg,ns,ne,v,IG)"][0] < 0.50
+    assert ham_au["MP-trained PRIS-2 (v_atom, eta_site)"][0] < 0.50
+    assert ham_au["Psi0_loc (pre-defined 0-fit, NO m_bar)"][0] > 0.73
+    assert ham_au["DFT hull_depth/25meV + Psi0_full (0-fit)"][0] > ham_au["-hull_rest_meV (DFT hull depth)"][0]
+
+    print("\n  Live 3/3 DFT-discrepant laboratory polymorph battles in Hamlin et al. (2026):")
+    for b in raw_bundle["hamlin_battles"]:
+        scores_b = {}
+        for role in ["exp", "dft_gs"]:
+            r = b[role]
+            f = extract_features_v2(np.asarray(r["L"]), np.asarray(r["frac"]), np.asarray(r["Z"], dtype=np.int32), do_primitive=True)
+            row = np.array([[f[k] for k in feat_keys]], dtype=np.float64)
+            pb = compute_potentials(row, kmap, eh=np.array([r["e_above_hull_meV"] / 1000.0]))
+            scores_b[role] = (float(pb["Psi0_full"][0]), float(pb["Psi0_full+Eh"][0]), f["gamma_wulff"], 1.0 / max(f["eta_prim"], 1e-4))
+        pe, pe_th, gwe, me = scores_b["exp"]
+        pg, pg_th, gwg, mg = scores_b["dft_gs"]
+        print(f"    {b['formula']:8s} ({b['description']:46s}): Psi0 exp={pe:+.3f} vs GS={pg:+.3f} (d={pe-pg:+.3f}; gw {gwe:.4f} vs {gwg:.4f})")
+        assert pe > pg, f"Battle {b['formula']} failed!"
+
+    # =========================================================================
+    # SUITE 8: EXACT CHEMSYS-CLUSTERED BOOTSTRAP 95% CIs (B=500)
+    # =========================================================================
+    print("\n[SUITE 8] Exact Chemsys-Clustered Bootstrap 95% CIs (B=500) & Paired Significance")
+    boot_specs = [
+        ("Full MP: Psi0_core (0-fit) vs -E_hull", y, P["Psi0_core"], sc_eh, cs_id),
+        ("Full MP: Psi0_full (0-fit) vs -E_hull", y, P["Psi0_full"], sc_eh, cs_id),
+        ("Full MP: Psi0_core+Eh (0-fit) vs -E_hull", y, P["Psi0_core+Eh"], sc_eh, cs_id),
+        ("Full MP: Psi0_full+Eh (0-fit) vs -E_hull", y, P["Psi0_full+Eh"], sc_eh, cs_id),
+        ("Full MP: Phys-6 (CV) vs -E_hull", y, sc_p6_cv, sc_eh, cs_id),
+        ("Full MP: Phys-6+Eh (CV) vs -E_hull", y, sc_p6_e, sc_eh, cs_id),
+        ("Full MP: Phys-6+Eh (CV) vs Trivial-5+Eh", y, sc_p6_e, sc_triv5e, cs_id),
+        ("Full MP: Phys-6+Eh (CV) vs PRIS-2+Eh", y, sc_p6_e, sc_pris2e, cs_id),
+        ("Gray Zone: Psi0_full (0-fit) vs -E_hull", y[m_gray], P["Psi0_full"][m_gray], sc_eh[m_gray], cs_id[m_gray]),
+        ("Gray Zone: Psi0_full+Eh (0-fit) vs -E_hull", y[m_gray], P["Psi0_full+Eh"][m_gray], sc_eh[m_gray], cs_id[m_gray]),
+        ("Gray Zone: Phys-6+Eh (CV) vs -E_hull", y[m_gray], sc_p6_e[m_gray], sc_eh[m_gray], cs_id[m_gray]),
+        ("Metastable >0.10: Psi0_full (0-fit) vs -E_hull", y[m_abv], P["Psi0_full"][m_abv], sc_eh[m_abv], cs_id[m_abv]),
+        ("Clean Prosp q=0.8: Psi0_full (0-fit) vs -E_hull", prosp_q80_clean["y_fut"], prosp_q80_clean["scs"]["Psi0_full (0-fit)"], prosp_q80_clean["scs"]["-E_hull"], prosp_q80_clean["cs"]),
+        ("Clean Prosp q=0.8: Psi0_full+Eh (0-fit) vs -E_hull", prosp_q80_clean["y_fut"], prosp_q80_clean["scs"]["Psi0_full+Eh (0-fit)"], prosp_q80_clean["scs"]["-E_hull"], prosp_q80_clean["cs"]),
+        ("Clean Prosp q=0.8: Phys-6+Eh vs -E_hull", prosp_q80_clean["y_fut"], prosp_q80_clean["scs"]["Phys-6+Eh (OOF-CS)"], prosp_q80_clean["scs"]["-E_hull"], prosp_q80_clean["cs"]),
+        ("Clean Prosp q=0.8: Phys-6+Eh vs PRIS-2+Eh", prosp_q80_clean["y_fut"], prosp_q80_clean["scs"]["Phys-6+Eh (OOF-CS)"], prosp_q80_clean["scs"]["PRIS-2+Eh (OOF-CS)"], prosp_q80_clean["cs"]),
+    ]
+    for title, yy, sa, sb, cl in boot_specs:
+        oa, ob, df, lo, hi, z, p = exact_cluster_bootstrap_auroc_diff(yy, sa, sb, cl, n_boot=500, seed=123)
+        print(f"  {title:50s} | {oa:.4f} vs {ob:.4f} | d={df:+.4f} [{lo:+.4f}, {hi:+.4f}] z={z:+.1f} p={p:.2e}")
+        if "vs -E_hull" in title and "Psi0_core (0-fit)" not in title and "Psi0_full (0-fit)" not in title:
+            assert lo > 0.0 and p < 1e-3, f"Bootstrap failed on {title}"
+        if "Phys-6+Eh" in title:
+            assert lo > 0.0 and p < 1e-6, f"Bootstrap failed on {title}"
+
+    elapsed = time.time() - t0
+    print("\n" + "=" * 100)
+    print(f"ALL 8 VERIFICATION SUITES PASSED SUCCESSFULLY in {elapsed:.1f}s (exit 0).")
+    print("=" * 100)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,112 @@
+
+============================================================================
+1. 3D KIRCHHOFF-STOKES CONSERVATION & PASSIVE-HOOK NO-GO BOUNDS
+============================================================================
+Hook angular bending stiffness (Zhang et al. 2023, L_h=55 nm):
+  kappa_h,CCW = 3036.4 pN*nm/rad, kappa_h,CW = 6818.2 pN*nm/rad (CW/CCW = 2.246)
+Hook own fluid drag torque at 300 Hz (vs 1500 pN*nm motor):
+  spin = 0.1303 pN*nm (0.0087%), rev = 0.7706 pN*nm (0.0514%)
+
+Theorem 1A (Power-Amplification Impossibility, P_max^lin = 0.2500):
+  tau_K/tau_0=0.85: P_CCW(u_K)=0.4817 (1.927x P_max^lin) | tau_CCW/tau_CW=1.962 (eq f0), 2.176 (RP437) | w_CCW/w_CW=1.417 (eq f0), 1.459 (RP437)
+  tau_K/tau_0=0.90: P_CCW(u_K)=0.5100 (2.040x P_max^lin) | tau_CCW/tau_CW=2.077 (eq f0), 2.304 (RP437) | w_CCW/w_CW=1.467 (eq f0), 1.509 (RP437)
+  tau_K/tau_0=0.92: P_CCW(u_K)=0.5213 (2.085x P_max^lin) | tau_CCW/tau_CW=2.123 (eq f0), 2.356 (RP437) | w_CCW/w_CW=1.487 (eq f0), 1.529 (RP437)
+  tau_K/tau_0=0.95: P_CCW(u_K)=0.5383 (2.153x P_max^lin) | tau_CCW/tau_CW=2.192 (eq f0), 2.432 (RP437) | w_CCW/w_CW=1.517 (eq f0), 1.559 (RP437)
+
+Theorem 1B (Cardan Branch II speed-halving, 0.356 um bead: xi_0=0.14174 pN*nm*s/rad):
+  d=  0.0 nm, ell=200.0 nm, psi=45.0 deg: R_nn/R_kk=1.473, w_rev/w_r=0.2765 (f_rev,max=78.8 Hz)
+  d=  0.0 nm, ell=300.0 nm, psi=45.0 deg: R_nn/R_kk=2.065, w_rev/w_r=0.1774 (f_rev,max=50.6 Hz)
+  d=  0.0 nm, ell=300.0 nm, psi=90.0 deg: R_nn/R_kk=3.130, w_rev/w_r=0.2421 (f_rev,max=69.0 Hz)
+  d=  0.0 nm, ell=500.0 nm, psi=45.0 deg: R_nn/R_kk=3.959, w_rev/w_r=0.0826 (f_rev,max=23.5 Hz)
+  d=100.0 nm, ell=300.0 nm, psi=45.0 deg: R_nn/R_kk=1.813, w_rev/w_r=0.2093 (f_rev,max=59.7 Hz)
+  d=178.0 nm, ell=300.0 nm, psi=45.0 deg: R_nn/R_kk=1.502, w_rev/w_r=0.2694 (f_rev,max=76.8 Hz)
+
+Full-length helical filament (L=5 um, R_hel=200 nm, RFT):
+  psi=15.0 deg: R_nn/R_kk=  14.9, w_rev/w_r=0.00244 (pure spinning)
+  psi=30.0 deg: R_nn/R_kk=  52.8, w_rev/w_r=0.00257 (pure spinning)
+  psi=45.0 deg: R_nn/R_kk= 104.7, w_rev/w_r=0.00281 (pure spinning)
+
+Theorem 1C (Internal hook dissipation bounds vs observed f_0,CW/f_0,CCW = 0.9298):
+  tau_K=0.90: deficit(u_K)=0.467 (RP:0.509) | u0_visc<=0.716 (214.8 Hz), u0_mono<=0.775 (232.6 Hz) | req. friction drop=3.50x
+  tau_K=0.92: deficit(u_K)=0.487 (RP:0.529) | u0_visc<=0.712 (213.6 Hz), u0_mono<=0.771 (231.2 Hz) | req. friction drop=3.55x
+  tau_K=0.95: deficit(u_K)=0.517 (RP:0.559) | u0_visc<=0.706 (211.9 Hz), u0_mono<=0.764 (229.3 Hz) | req. friction drop=3.64x
+  Elastic bending energy at M_b=1000 pN*nm: U_CW=73.3 pN*nm (< 4.89% of 1500 pN*nm), U_CCW=164.7 pN*nm (CW is 2.25x smaller!)
+  Zhang et al. +/-1 sigma sensitivity: U_CW(-1s)=91.7 pN*nm (6.11% of 1500 pN*nm) < U_CCW(+1s)=133.5 pN*nm
+
+============================================================================
+2. COUPLED STOCHASTIC TORSIONAL HOOK-COMPLIANCE BOUNDS
+============================================================================
+Dimensionless timescale separation R_rel and elastic step energy dU_step:
+  N_step=26, N_s= 1: k_phi*dtheta= 96.7/217.1 pN*nm | R_rel=  1.6 (CCW),  0.7 (CW) | dU_step=2.842 (CCW), 6.381 (CW) kBT
+  N_step=26, N_s=10: k_phi*dtheta= 96.7/217.1 pN*nm | R_rel=155.2 (CCW), 69.1 (CW) | dU_step=0.028 (CCW), 0.064 (CW) kBT
+  N_step=34, N_s= 1: k_phi*dtheta= 73.9/166.0 pN*nm | R_rel=  2.0 (CCW),  0.9 (CW) | dU_step=1.662 (CCW), 3.732 (CW) kBT
+  N_step=34, N_s=10: k_phi*dtheta= 73.9/166.0 pN*nm | R_rel=202.9 (CCW), 90.4 (CW) | dU_step=0.017 (CCW), 0.037 (CW) kBT
+
+Equilibrated coupled Langevin test (k_phi = 400 -> 900 -> inf pN*nm/rad):
+  N_s=10, k_phi= 400.0: f=101.63 +/- 0.39 Hz (h1/h2=101.18/102.09), tau= 894.0 pN*nm
+  N_s=10, k_phi= 900.0: f=100.92 +/- 0.49 Hz (h1/h2=100.32/101.52), tau= 887.7 pN*nm
+  N_s=10, k_phi=   inf: f= 98.36 +/- 0.44 Hz (h1/h2=98.03/98.69), tau= 865.2 pN*nm
+  N_s=10 relative shift: 400->900 = -0.70%, 400->inf = -3.22%
+  N_s= 1, k_phi= 400.0: f=127.73 +/- 0.49 Hz (h1/h2=128.42/127.03), tau= 112.4 pN*nm
+  N_s= 1, k_phi= 900.0: f=126.81 +/- 0.49 Hz (h1/h2=127.15/126.47), tau= 111.5 pN*nm
+  N_s= 1, k_phi=   inf: f=118.30 +/- 0.50 Hz (h1/h2=118.96/117.65), tau= 104.1 pN*nm
+  N_s= 1 relative shift: 400->900 = -0.72%, 400->inf = -7.38%
+
+============================================================================
+3. CATCH-BOND STATOR-REMODELING FEEDBACK (FIG. 1 vs FIG. 2A)
+============================================================================
+Naive Fig.1 -> Fig.2A ratio at CCW knee (tau_K=0.90, u_K=0.5667): 1.5094
+  N(0)=1.0, N(stall)=10.0: fwd amp=2.037x | inv y1_CCW=0.931, y1_CW=0.590 (ratio=1.58x) | frozen-N ratio=1.338 (-11.4% vs naive)
+  N(0)=1.5, N(stall)=10.0: fwd amp=1.780x | inv y1_CCW=0.928, y1_CW=0.568 (ratio=1.63x) | frozen-N ratio=1.355 (-10.2% vs naive)
+  N(0)=2.0, N(stall)=9.5: fwd amp=1.682x | inv y1_CCW=0.932, y1_CW=0.566 (ratio=1.65x) | frozen-N ratio=1.354 (-10.3% vs naive)
+  N(0)=5.0, N(stall)=10.0: fwd amp=1.249x | inv y1_CCW=0.918, y1_CW=0.483 (ratio=1.90x) | frozen-N ratio=1.423 (-5.7% vs naive)
+
+============================================================================
+4. C34 vs C26 STRUCTURAL AUDIT & TWO-CHANNEL DIFFUSIVE ION GATING
+============================================================================
+Gear-ratio audit (Hosu et al. 2025 / Zhu et al. 2026: <w_s>/<w_r> = 6.2 +/- 0.5 SEM; SD 3.4):
+  C26 (arXiv:2604.00470): alpha=5/26=0.19231, 1/alpha=5.20 -> gamma_26=0.8387 (reported 0.84 +/- 0.07)
+  C34 (Johnson 2024 / Hosu 2025): alpha=5/34=0.14706, 1/alpha=6.80 -> raw gamma_34=1.0968 (capped <=1.00)
+    Zero-slip (r=6.80) is +0.18 SD (+1.20 SEM) above 6.2
+    Drag-ratio log shift ln((alpha_34/alpha_26)^2) = -0.5365 kBT
+    At +2 SEM (r=7.20): gamma_34 >= 0.9444, Dh_34 - Dh_26 = +0.65 kBT
+    At +3 SEM (r=7.70): gamma_34 >= 0.8831, Dh_34 - Dh_26 = -0.16 kBT
+  C-ring contraction (Johnson et al. 2024): D_CW/D_CCW = 446.0/466.0 = 0.9571
+    Friction-wheel gear would predict f_0,CW/f_0,CCW = 1.0448 (vs obs 0.9298, opposite sign!)
+
+Finite-volume Scharfetter-Gummel PDE convergence check (s=5, g2=0.5, Pe_f=6.74):
+  N= 200: S_exact=0.17565552, S_FV=0.17566219, rel_err=3.799e-05
+  N= 400: S_exact=0.17565552, S_FV=0.17565719, rel_err=9.497e-06
+  N= 800: S_exact=0.17565552, S_FV=0.17565594, rel_err=2.374e-06
+  N=1600: S_exact=0.17565552, S_FV=0.17565562, rel_err=5.935e-07
+  Grid-doubling error reduction factor (800->1600): 4.000 (O(h^2) -> 4.0)
+
+Single-channel uniform gating (k_w = k_g) counter-example:
+  g=0.05: w0/w_free=0.0499, y(u_K)=0.8525, P_max=0.5122
+  g=0.50: w0/w_free=0.4519, y(u_K)=0.6585, P_max=0.3750
+  g=5.00: w0/w_free=0.9987, y(u_K)=0.4338, P_max=0.2503
+
+Two-channel monotonicity-Pareto ceiling at fixed r0 = 265/285 = 0.929825:
+  Pe_f=  6.74: g1*=0.08404, g2*=0.09270, phi_m=0.0718 | y_CCW(u_K)=0.8209, P_max=0.4913, area=0.7772, switch=1.430x
+  Pe_f=  8.82: g1*=0.08090, g2*=0.08890, phi_m=0.0720 | y_CCW(u_K)=0.8268, P_max=0.4960, area=0.7811, switch=1.436x
+  Pe_f= 11.70: g1*=0.07858, g2*=0.08604, phi_m=0.0721 | y_CCW(u_K)=0.8324, P_max=0.5006, area=0.7849, switch=1.442x
+  Pe_f=   inf: g1*=0.07235, g2*=0.07823, phi_m=0.0726 | y_CCW(u_K)=0.8557, P_max=0.5196, area=0.8002, switch=1.465x
+  Fine-tuning check (+8.6% above g2*: g2=0.0850, g1=0.1612): y_CCW(u_K)=0.6696, P_max=0.3793 (plateau collapses!)
+  Erlang-2 (m=2): lam*=0.4740, g1*=0.1744 -> y_CCW(u_K)=0.8909, P_max=0.6026
+  Force-modulated (g1=0.12, g2_0=0.0819, c=1.0): mon=True -> y_CCW(u_K)=0.9083, P_max=0.6044
+
+============================================================================
+5. ASYMMETRIC D2O SOLVENT-ISOTOPE DISCRIMINATOR (CW vs CCW)
+============================================================================
+Anchored to Yuan & Berg (2010) Biophys J 98:2121-2126: w0(H2O)/w0(D2O) = 1.53 +/- 0.14
+Solvent viscosity ratio eta(D2O)/eta(H2O) = 1.23 at 23 C
+  phi_m=0.0726 -> KIE=1.553 | fixed speed: CCW=0.87%, CW(0.5*w0_CW)=53.0% (61.2x), CW(0.5*w0_CCW,RP)=61.7% | knee bead: CCW=1.230x, CW=1.347x
+  phi_m=0.1000 -> KIE=1.563 | fixed speed: CCW=1.21%, CW(0.5*w0_CW)=53.0% (43.8x), CW(0.5*w0_CCW,RP)=61.7% | knee bead: CCW=1.230x, CW=1.348x
+  phi_m=0.1500 -> KIE=1.583 | fixed speed: CCW=1.86%, CW(0.5*w0_CW)=53.0% (28.4x), CW(0.5*w0_CCW,RP)=61.7% | knee bead: CCW=1.230x, CW=1.350x
+  phi_m=0.1800 -> KIE=1.596 | fixed speed: CCW=2.27%, CW(0.5*w0_CW)=53.0% (23.3x), CW(0.5*w0_CCW,RP)=61.7% | knee bead: CCW=1.230x, CW=1.351x
+  Sensitivity w0(H2O)/w0(D2O)=1.39: CW drop(0.5*w0_CW)=39.0%, CW drop(0.5*w0_CCW,RP)=45.4%, knee bead CW slow=1.293x
+  Sensitivity w0(H2O)/w0(D2O)=1.67: CW drop(0.5*w0_CW)=67.0%, CW drop(0.5*w0_CCW,RP)=77.9%, knee bead CW slow=1.403x
+
+============================================================================
+ALL ASSERTIONS PASSED IN 34.85 s
+============================================================================

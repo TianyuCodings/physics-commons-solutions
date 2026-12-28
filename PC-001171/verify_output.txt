@@ -1,0 +1,96 @@
+==============================================================================
+PC-001171 VERIFICATION SUITE: Turbulent Coalescence Across Warm-Rain Bottleneck
+==============================================================================
+
+[CHECK 1] Ayala, Rosa & Wang (2008b + Corrigendum) Kernel Verification
+  PASS: Pole-free Phi matches 2D quadrature (<1e-5); Fig.19a=2.879 (ref ~2.9), Fig.19b ratio=9.46 (ref ~9), Fig.20 g12=2.199 (ref ~2.18)
+
+[CHECK 2] Live Poydenot & Andreotti (JFM 2024) ODE vs Embedded 18x21 Table
+  (10.0,  5.0) um: E_PA(live)=5.8656e-03, E_PA(tab)=5.8656e-03 (diff=0.00%), E_Hall=3.3000e-02
+  (15.0, 10.0) um: E_PA(live)=7.4147e-03, E_PA(tab)=7.4358e-03 (diff=0.29%), E_Hall=5.3667e-02
+  (20.0, 10.0) um: E_PA(live)=1.7368e-02, E_PA(tab)=1.7368e-02 (diff=0.00%), E_Hall=6.8000e-02
+  (30.0, 15.0) um: E_PA(live)=3.9823e-01, E_PA(tab)=3.9823e-01 (diff=0.00%), E_Hall=5.5000e-01
+  (40.0, 20.0) um: E_PA(live)=6.9814e-01, E_PA(tab)=6.9814e-01 (diff=0.00%), E_Hall=8.0000e-01
+  PASS: All live Poydenot-Andreotti ODE spot-checks match embedded table (<2%).
+
+[CHECK 3] FixedPivotSCE: Golovin Exact Solution, Mass Conservation & Grid Convergence
+  Golovin (t=1200s): mass_err=2.17e-16, M0_err=3.25e-13, rain_frac=0.3725 vs exact 0.3591
+  Grid s=3 (N_b= 88): grav=2388.7s, turb=1529.7s, speedup=1.562x
+  Grid s=4 (N_b=107): grav=2477.6s, turb=1581.9s, speedup=1.566x
+  Grid s=6 (N_b=160): grav=2536.3s, turb=1609.9s, speedup=1.575x
+  Grid s=8 (N_b=212): grav=2558.2s, turb=1620.3s, speedup=1.579x
+  PASS: Machine-precision mass conservation (<1e-12) and <1% grid convergence verified.
+
+[CHECK 4] Lim et al. (ACP 2025, Table B2) RM10 & T5-T200 Validation Anchor
+  RM10 grav: SCE=1459.0 s vs ACP 2025=1452.0 s (+0.48%)
+  RM10-T  5: SCE=1423.2 s ( -2.5%) vs ACP 2025 ( -2.0%)
+  RM10-T 10: SCE=1396.6 s ( -4.3%) vs ACP 2025 ( -3.7%)
+  RM10-T 50: SCE=1242.6 s (-14.8%) vs ACP 2025 (-14.2%)
+  RM10-T100: SCE=1107.7 s (-24.1%) vs ACP 2025 (-24.0%)
+  RM10-T200: SCE= 937.1 s (-35.8%) vs ACP 2025 (-36.7%)
+  PASS: All 5 ACP 2025 TICE reductions matched within <1.5 percentage points.
+
+[CHECK 5] Mechanistic Decomposition (RRV vs RDF vs CapEta vs Full) & Early Tail vs Bulk
+  --- eps = 30 cm^2/s^3 (r_bar=12 um, LWC=1 g/m^3) ---
+    d=0.03 | t_10%: RRV=1.00x, Geom=1.14x, CapEta=1.17x, Full=1.29x | t_n25=1810->1212s (1.49x), t_n40=1941->1407s (1.38x)
+    d=0.10 | t_10%: RRV=1.00x, Geom=1.14x, CapEta=1.17x, Full=1.20x | t_n25=942->745s (1.26x), t_n40=1232->997s (1.24x)
+    d=0.25 | t_10%: RRV=1.00x, Geom=1.18x, CapEta=1.20x, Full=1.20x | t_n25=0->0s (nanx), t_n40=145->119s (1.22x)
+  --- eps = 100 cm^2/s^3 (r_bar=12 um, LWC=1 g/m^3) ---
+    d=0.03 | t_10%: RRV=1.01x, Geom=1.35x, CapEta=1.47x, Full=1.78x | t_n25=1810->765s (2.36x), t_n40=1941->943s (2.06x)
+    d=0.10 | t_10%: RRV=1.01x, Geom=1.37x, CapEta=1.46x, Full=1.58x | t_n25=942->507s (1.86x), t_n40=1232->709s (1.74x)
+    d=0.25 | t_10%: RRV=1.01x, Geom=1.48x, CapEta=1.55x, Full=1.58x | t_n25=0->0s (nanx), t_n40=145->88s (1.65x)
+  --- eps = 400 cm^2/s^3 (r_bar=12 um, LWC=1 g/m^3) ---
+    d=0.03 | t_10%: RRV=1.05x, Geom=2.01x, CapEta=2.74x, Full=3.55x | t_n25=1810->308s (5.88x), t_n40=1941->426s (4.55x)
+    d=0.10 | t_10%: RRV=1.04x, Geom=2.06x, CapEta=2.72x, Full=3.10x | t_n25=942->205s (4.59x), t_n40=1232->328s (3.75x)
+    d=0.25 | t_10%: RRV=1.03x, Geom=2.40x, CapEta=2.88x, Full=3.01x | t_n25=0->0s (nanx), t_n40=145->46s (3.16x)
+
+[CHECK 6] Analytical Two-Stage Bottleneck Theory (Theorems 1 & 2) vs SCE
+  Theorem 1 d_crit^(0)(12 um, eps=  5): Geom=0.0016, Full=0.0031 (ratio=2.0x)
+  Theorem 1 d_crit^(0)(12 um, eps= 30): Geom=0.0044, Full=0.0302 (ratio=6.8x)
+  Theorem 1 d_crit^(0)(12 um, eps=100): Geom=0.0101, Full=0.2059 (ratio=20.3x)
+  Theorem 1 d_crit^(0)(12 um, eps=400): Geom=0.0337, Full=1.2292 (ratio=36.5x)
+  r= 8.5 d=0.12 e= 10 full hall: SCE=1.07x, Th2=1.06x ( -0.4%), Pi_TG= 1.17, eta_II=1.05
+  r=10.0 d=0.05 e= 30 full hall: SCE=1.24x, Th2=1.30x ( +4.7%), Pi_TG= 2.86, eta_II=1.15
+  r=10.0 d=0.12 e=100 full hall: SCE=1.53x, Th2=1.52x ( -1.1%), Pi_TG= 2.97, eta_II=1.44
+  r=10.0 d=0.12 e=100 full pa  : SCE=1.53x, Th2=1.53x ( -0.5%), Pi_TG= 5.18, eta_II=1.42
+  r=12.0 d=0.03 e=100 full hall: SCE=1.78x, Th2=1.85x ( +4.1%), Pi_TG=15.42, eta_II=1.50
+  r=12.0 d=0.10 e=100 none hall: SCE=1.37x, Th2=1.40x ( +2.5%), Pi_TG= 1.37, eta_II=1.41
+  r=12.0 d=0.10 e=100 full pa  : SCE=1.57x, Th2=1.66x ( +6.3%), Pi_TG= 6.61, eta_II=1.51
+  r=12.0 d=0.05 e=400 full hall: SCE=3.39x, Th2=3.70x ( +9.1%), Pi_TG=30.86, eta_II=3.07
+  r=12.0 d=0.15 e=400 full hall: SCE=2.93x, Th2=3.18x ( +8.6%), Pi_TG= 7.31, eta_II=3.07
+  r=12.0 d=0.25 e=400 full hall: SCE=3.01x, Th2=3.08x ( +2.1%), Pi_TG= 4.53, eta_II=3.07
+  r=12.5 d=0.25 e= 15 full hall: SCE=1.11x, Th2=1.10x ( -1.3%), Pi_TG= 1.13, eta_II=1.10
+  r=15.0 d=0.10 e=400 full hall: SCE=3.66x, Th2=3.70x ( +1.2%), Pi_TG=13.99, eta_II=3.36
+  PASS: Theorem 2 mean |err| = 3.49% (max 9.12%) across 12 diverse cases.
+
+[CHECK 7] Five Measured Warm-Cloud Benchmarks, Competing Pathways & Hall-vs-PA Invariance
+  Sc-POST-TO10 (core)   | Grav=236.0m | Tmean=233.1m(1.01x) | Tpeak=223.2m(1.06x) | Br+0.05=176.8m(1.34x) | Br+0.10=122.3m(1.93x) | PE25(1e-3/1e-2)= 97.5(2.42x)/ 74.9m(3.15x) | PA=371.7m(1.01x) | t_n25=176.1->173.5/165.2m
+  Sc-POST-TO10 (avg)    | Grav=142.9m | Tmean=141.3m(1.01x) | Tpeak=136.1m(1.05x) | Br+0.05= 96.3m(1.48x) | Br+0.10= 66.2m(2.16x) | PE25(1e-3/1e-2)= 87.5(1.63x)/ 66.9m(2.14x) | PA=172.9m(1.01x) | t_n25=79.2->78.2/74.8m
+  Sc-POST-TO13 (driz)   | Grav= 33.3m | Tmean= 32.7m(1.02x) | Tpeak= 30.6m(1.09x) | Br+0.05= 23.5m(1.42x) | Br+0.10= 16.6m(2.01x) | PE25(1e-3/1e-2)= 33.2(1.00x)/ 32.7m(1.02x) | PA= 40.9m(1.02x) | t_n25=0m
+  Cu-CARRIBA-24 (core)  | Grav= 42.1m | Tmean= 36.5m(1.15x) | Tpeak= 24.7m(1.71x) | Br+0.05= 30.0m(1.40x) | Br+0.10= 20.8m(2.02x) | PE25(1e-3/1e-2)= 34.7(1.21x)/ 26.5m(1.59x) | PA= 54.3m(1.15x) | t_n25=13.3->10.9/6.4m
+  Cu-CARRIBA-24 (mix)   | Grav= 20.8m | Tmean= 18.1m(1.15x) | Tpeak= 12.3m(1.69x) | Br+0.05= 14.6m(1.43x) | Br+0.10= 10.3m(2.03x) | PE25(1e-3/1e-2)= 20.7(1.00x)/ 20.1m(1.04x) | PA= 25.5m(1.14x) | t_n25=0m
+  Cu-CARRIBA-22 (cln)   | Grav= 11.7m | Tmean= 10.5m(1.12x) | Tpeak=  7.4m(1.59x) | Br+0.05=  8.2m(1.43x) | Br+0.10=  5.7m(2.07x) | PE25(1e-3/1e-2)= 11.7(1.00x)/ 11.7m(1.00x) | PA= 14.4m(1.12x) | t_n25=0m
+  Cong-CAMP2Ex (mid)    | Grav= 15.0m | Tmean= 12.6m(1.19x) | Tpeak=  7.1m(2.10x) | Br+0.05= 10.6m(1.42x) | Br+0.10=  7.3m(2.05x) | PE25(1e-3/1e-2)= 14.4(1.04x)/ 12.2m(1.23x) | PA= 18.9m(1.18x) | t_n25=2.4->1.9/0.9m
+  PASS: All 5 measured cloud benchmarks & Hall-vs-PA speedup invariance (<3%) verified.
+
+[CHECK 8] Universal Dominance Boundaries eps_dom & Dissipation Intermittency
+  ( 8.5um, d=0.12, 0.45g/m3): eps(1.5x)= 90.7 (Geom=183.1), eps(>Br+0.05)= 58.9, eps(>PE1e-3,25)=311.0 cm^2/s^3
+  (10.0um, d=0.12, 0.90g/m3): eps(1.5x)= 93.6 (Geom=166.6), eps(>Br+0.05)= 66.7, eps(>PE1e-3,25)=141.7 cm^2/s^3
+  (12.0um, d=0.05, 0.90g/m3): eps(1.5x)= 68.2 (Geom=157.6), eps(>Br+0.05)= 29.0, eps(>PE1e-3,25)= 85.7 cm^2/s^3
+  (12.0um, d=0.12, 0.90g/m3): eps(1.5x)= 90.9 (Geom=144.8), eps(>Br+0.05)= 71.3, eps(>PE1e-3,25)= 34.9 cm^2/s^3
+  (12.5um, d=0.25, 0.40g/m3): eps(1.5x)= 82.4 (Geom=101.9), eps(>Br+0.05)= 67.9, eps(>PE1e-3,25)=  0.1 cm^2/s^3
+  (13.0um, d=0.12, 2.00g/m3): eps(1.5x)= 86.5 (Geom=132.8), eps(>Br+0.05)= 71.1, eps(>PE1e-3,25)=  5.1 cm^2/s^3
+  Intermittency Cu-CARRIBA (eps_bar=30.0, sig=1.40): const=35.5m, well-mixed <K>=35.9m (ratio=0.988), p95 pocket (eps=112.6)=26.2m (1.60x)
+  Intermittency Sc-POST-13 (eps_bar= 3.0, sig=1.40): const=32.4m, well-mixed <K>=32.5m (ratio=0.997), p95 pocket (eps=11.3)=30.6m (1.09x)
+
+[CHECK 9] Rising Parcel SDM, GCCN Kinetic Lag, 1-to-1 Stochastic MC & 3-Way Reconciliation
+  Rising parcel (w=2m/s, Nc=100): d(10um)=0.0085, grav=950s, eps=100 ratio=0.70 (GW09 ref 0.75-0.85), eps=400 ratio=0.53 (GW09 ref 0.60-0.75)
+  GCCN kinetic lag (r_dry=1 um -> 25 um): S=0.05% -> 61.6 min, S=0.10% -> 36.7 min (>25 min per PNAS 2024), S=0.25% -> 17.0 min
+  1-to-1 MC Sc-POST-TO13 (e=3)   : t_10%=2137->2089s (1.02x), t_40=931->893s (1.04x)
+  1-to-1 MC Cu-CARRIBA-24 (e=150): t_10%=3068->1666s (1.84x), t_40=2067->1074s (1.92x)
+  1-to-1 MC Cong-CAMP2Ex (e=200) : t_10%=1091->475s (2.30x), t_40=634->266s (2.39x)
+  PRF 2024 slice (r=10um, d=0.20, PA): grav=2723s, PW(10)=2662s (1.02x), PW(100)=2441s (1.12x), AyalaFull(100)=1988s (1.37x)
+
+==============================================================================
+ALL PC-001171 VERIFICATION CHECKS PASSED in 111.36 s!
+==============================================================================

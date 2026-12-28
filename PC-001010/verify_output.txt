@@ -1,0 +1,205 @@
+==============================================================================
+SECTION 1: EVOLVING SPHERICAL VOID & GENERALIZED THEOREM 1 VERIFICATION
+==============================================================================
+Cosmology: H0=67.7 km/s/Mpc, Om=0.31, Ol=0.69, Ob=0.049, f_b=0.15806, t0=13.7971 Gyr
+Mean baryon density: rho_b,0 = 4.218e-31 g/cm^3 (6.233e+09 Msun/Mpc^3)
+Fiducial void: Delta_v(0)=0.20, a_v(0)=1.70998, Omega_k,v=1.83385, a_acc=0.60789
+EdS exact check: a_*/a_o = 0.250000000000 (exact 0.25), M_v/(0.5 H0^-1) = 1.000000000000 (exact 1.0)
+
+Void evolution & Theorem 1 scale factors (E_ref = 2e57 erg):
+ z_obs  Delta_v    Hv/H   a_v(z)      a_*     z_*  M_v [1e17s]  x_max [cMpc]
+  0.00   0.2000  1.1744   1.7100  0.16704    5.94      2.36666        1.7533
+  0.75   0.2861  1.2380   0.8672  0.11894    8.41      2.16064        1.5003
+  1.50   0.3686  1.2296   0.5579  0.08908   11.27      1.97624        1.3306
+  2.50   0.4583  1.2001   0.3706  0.06601   15.22      1.78320        1.1875
+
+RK45 ODE verification of Generalized Theorem 1 sharpness & strict inequalities:
+  Homogeneous z=0.0: Thm1=1.753261, RK45(5/3)=1.753261 (rel_err=3.24e-11, tol_conv=1.37e-07), RK45(4/3 CR)=1.716107 (0.9788x)
+  Homogeneous z=1.5: Thm1=1.330554, RK45(5/3)=1.330554 (rel_err=2.02e-11, tol_conv=1.34e-07), RK45(4/3 CR)=1.296036 (0.9741x)
+  Homogeneous z=2.5: Thm1=1.187495, RK45(5/3)=1.187495 (rel_err=1.24e-11, tol_conv=1.33e-07), RK45(4/3 CR)=1.154880 (0.9725x)
+
+Evacuated-baryon self-gravity buoyancy (M_halo=0; exact a_v->0 limit f_b/(6-5f_b)=0.03034):
+  z=0.00: a*_b=0.15397, HJB_b=1.763598, RK45_b=1.763598 (rel_err=1.38e-11), boost=1.00590x (+0.59%), asym=0.03063
+  z=0.75: a*_b=0.10986, HJB_b=1.510203, boost=1.00658x (+0.66%), asym=0.03067
+  z=1.50: a*_b=0.08236, HJB_b=1.340061, RK45_b=1.340061 (rel_err=1.94e-12), boost=1.00714x (+0.71%), asym=0.03072
+  z=2.50: a*_b=0.06107, HJB_b=1.196602, RK45_b=1.196602 (rel_err=1.77e-11), boost=1.00767x (+0.77%), asym=0.03079
+
+Two-zone dense-wall breakout quintic (Corollary 2) vs RK45:
+  Two-zone z=0, E=1e+59, ow= 3.0: Quintic=3.62846, RK45=3.62846 (rel_err=1.32e-09)
+  Two-zone z=0, E=1e+59, ow=10.0: Quintic=3.00511, RK45=3.00511 (rel_err=4.54e-10)
+  Two-zone z=0, E=1e+60, ow= 3.0: Quintic=5.98837, RK45=5.98837 (rel_err=1.71e-10)
+  Two-zone z=0, E=1e+60, ow=10.0: Quintic=5.68392, RK45=5.68392 (rel_err=2.08e-10)
+
+Continuous MD14 SFRD Castor-McCray-Weaver CR wind vs Theorem 1 ceiling (E_ref=2e57 erg):
+  z=0.00: Thm1=1.7533 cMpc | Weaver CR(P0=0)=1.4161 (0.808x) | Weaver CR(T=1e4K)=1.3919 (0.794x)
+  z=0.75: Thm1=1.5003 cMpc | Weaver CR(P0=0)=1.0934 (0.729x) | Weaver CR(T=1e4K)=1.0795 (0.720x)
+  z=1.50: Thm1=1.3306 cMpc | Weaver CR(P0=0)=0.8893 (0.668x) | Weaver CR(T=1e4K)=0.8798 (0.661x)
+  z=2.50: Thm1=1.1875 cMpc | Weaver CR(P0=0)=0.7539 (0.635x) | Weaver CR(T=1e4K)=0.7474 (0.629x)
+
+==============================================================================
+SECTION 2: COROLLARIES 1-3 (COLLIMATION, COCOONS & NUCLEAR-METALLICITY)
+==============================================================================
+Rigid biconical jet collimation penalty (V_jet <= f_Omega^(2/5) V_sph):
+  f_Omega=0.50: reach boost=1.149x, volume penalty=0.758x
+  f_Omega=0.10: reach boost=1.585x, volume penalty=0.398x
+  f_Omega=0.05: reach boost=1.821x, volume penalty=0.302x
+  f_Omega=0.01: reach boost=2.512x, volume penalty=0.158x
+
+Laterally expanding prolate spheroidal cocoon penalty (aspect ratio lam = a/b):
+  lam= 1.0: I_coc/I_sph=1.0000 (quad diff=0.0e+00) -> V_coc/V_sph <= 1.000
+  lam= 2.0: I_coc/I_sph=1.2599 (quad diff=0.0e+00) -> V_coc/V_sph <= 0.871
+  lam= 3.0: I_coc/I_sph=1.7627 (quad diff=1.1e-15) -> V_coc/V_sph <= 0.712
+  lam= 5.0: I_coc/I_sph=3.0780 (quad diff=4.4e-15) -> V_coc/V_sph <= 0.509
+  lam=10.0: I_coc/I_sph=7.3251 (quad diff=4.4e-15) -> V_coc/V_sph <= 0.303
+
+Nuclear energy-to-metal ratio: Pop II (MD14 Z_sun) = 4.903e+50 erg/Msun, Z=0 CC (CL04) = 6.210e+50 erg/Msun, Pop III PISN = 5.000e+50 erg/Msun
+Schaye+ (2003) lognormal mean [C/H] at log10(delta)=-0.5 (delta=0.32, z=3): 1.02e-03 solar C (median 10^-4.12, sigma=0.99)
+
+Post-reionization (z<7, T_v=1e4 K (fiducial Ly-a), mu=0.60): h_CR=5.745, h_th=3.591, bare P0*dV=1.436 eV/baryon
+  1.0e-3 Zsun (void fid)                , eps_w=0.10: e_avail=0.515 eV/b -> f_in(CR)<=0.090, f_in(th)<=0.143, bare_PdV<=0.358
+  1.0e-3 Zsun (void fid)                , eps_w=0.20: e_avail=1.030 eV/b -> f_in(CR)<=0.179, f_in(th)<=0.287, bare_PdV<=0.717
+  1.0e-3 Zsun (void fid)                , eps_w=0.30: e_avail=1.544 eV/b -> f_in(CR)<=0.269, f_in(th)<=0.430, bare_PdV<=1.000
+  1.6e-3 Zsun (Schaye03 full-IGM mean)  , eps_w=0.10: e_avail=0.816 eV/b -> f_in(CR)<=0.142, f_in(th)<=0.227, bare_PdV<=0.568
+  1.6e-3 Zsun (Schaye03 full-IGM mean)  , eps_w=0.20: e_avail=1.632 eV/b -> f_in(CR)<=0.284, f_in(th)<=0.454, bare_PdV<=1.000
+  1.6e-3 Zsun (Schaye03 full-IGM mean)  , eps_w=0.30: e_avail=2.448 eV/b -> f_in(CR)<=0.426, f_in(th)<=0.682, bare_PdV<=1.000
+  3.0e-3 Zsun (alpha-enh/2x sys upper)  , eps_w=0.10: e_avail=1.544 eV/b -> f_in(CR)<=0.269, f_in(th)<=0.430, bare_PdV<=1.000
+  3.0e-3 Zsun (alpha-enh/2x sys upper)  , eps_w=0.20: e_avail=3.089 eV/b -> f_in(CR)<=0.538, f_in(th)<=0.860, bare_PdV<=1.000
+  3.0e-3 Zsun (alpha-enh/2x sys upper)  , eps_w=0.30: e_avail=4.633 eV/b -> f_in(CR)<=0.806, f_in(th)<=1.000, bare_PdV<=1.000
+
+Post-reionization (z<7, T_v=5000 K (delta=0.25 void), mu=0.60): h_CR=2.872, h_th=1.795, bare P0*dV=0.718 eV/baryon
+  1.0e-3 Zsun (void fid)                , eps_w=0.10: e_avail=0.515 eV/b -> f_in(CR)<=0.179, f_in(th)<=0.287, bare_PdV<=0.717
+  1.6e-3 Zsun (Schaye03 full-IGM mean)  , eps_w=0.10: e_avail=0.816 eV/b -> f_in(CR)<=0.284, f_in(th)<=0.454, bare_PdV<=1.000
+  3.0e-3 Zsun (alpha-enh/2x sys upper)  , eps_w=0.10: e_avail=1.544 eV/b -> f_in(CR)<=0.538, f_in(th)<=0.860, bare_PdV<=1.000
+  To reach f_in=0.462 at T_v=1e4K, eps_w=0.10 requires Z_void >= 5.15e-03 Zsun (CR) / 3.22e-03 Zsun (thermal)
+
+Pre-reionization (z>7, P_0=0) Theorem 1 + Holder ceiling (rho_b,void = 1.247e+09 Msun/Mpc^3):
+  z=0.0, Z=1.00e-03 Zsun:  n=0.008->f<=0.038(xb=1.05)  n=0.1->f<=0.102(xb=0.64)  n=1->f<=0.236(xb=0.40)  n=10->f<=0.492(xb=0.25)
+  z=0.0, Z=1.59e-03 Zsun:  n=0.008->f<=0.050(xb=1.15)  n=0.1->f<=0.132(xb=0.70)  n=1->f<=0.299(xb=0.44)  n=10->f<=0.590(xb=0.28)
+  z=1.5, Z=1.00e-03 Zsun:  n=0.008->f<=0.017(xb=0.80)  n=0.1->f<=0.046(xb=0.48)  n=1->f<=0.111(xb=0.30)  n=10->f<=0.256(xb=0.19)
+  z=1.5, Z=1.59e-03 Zsun:  n=0.008->f<=0.022(xb=0.88)  n=0.1->f<=0.060(xb=0.53)  n=1->f<=0.144(xb=0.33)  n=10->f<=0.323(xb=0.21)
+  z=2.5, Z=1.00e-03 Zsun:  n=0.008->f<=0.012(xb=0.71)  n=0.1->f<=0.033(xb=0.43)  n=1->f<=0.080(xb=0.27)  n=10->f<=0.190(xb=0.17)
+  z=2.5, Z=1.59e-03 Zsun:  n=0.008->f<=0.016(xb=0.78)  n=0.1->f<=0.043(xb=0.47)  n=1->f<=0.104(xb=0.30)  n=10->f<=0.242(xb=0.19)
+
+==============================================================================
+SECTION 3: COHERENT OUTFLOW FILLING CEILINGS (EXACT 3D SPHERICAL SHELL)
+==============================================================================
+MD14 cosmic budgets (z=0): cum_SFRD=8.0673e+08 Msun/Mpc^3, n_SN(0)=5.486e+06 Mpc^-3, rho_BH(MD14 Fig.15)=2.445e+05 Msun/Mpc^3
+Quadrature convergence check (n_M=120,n_r=60 vs 360,180): |df| = 1.19e-04
+Faint-end cutoff check (M_faint=-13 vs -10, z=0 SN+CR): 0.6002 vs 0.6050 (+0.0047)
+Hoyle+ 2005 check: raw n_v(<-15)=4.539e-03 (Lark+26 Tab.2: 4.5e-3), n_v(<-13)=7.782e-03 (7.8e-3), L_bar=1.505e+08 Lsun/Mpc^3, f_L,void=0.0557
+
+--- SN+CR Thm1 (eps_w=0.10, ZERO loss) ---
+  z=0.00: f_in=0.232, f_wall=0.199, f_void=0.385 -> f_tot(fs=0.35)=0.600 | NEXUS+(fs=0.23)=0.527
+  z=0.75: f_in=0.128, f_wall=0.113, f_void=0.226 -> f_tot(fs=0.35)=0.497 | NEXUS+(fs=0.29)=0.453
+  z=1.50: f_in=0.066, f_wall=0.054, f_void=0.116 -> f_tot(fs=0.35)=0.426 | NEXUS+(fs=0.35)=0.426
+  z=2.50: f_in=0.026, f_wall=0.017, f_void=0.043 -> f_tot(fs=0.35)=0.378 | NEXUS+(fs=0.43)=0.455
+
+--- SN+CR Thm1 + zero-halo buoyancy ---
+  z=0.00: f_in=0.236, f_wall=0.202, f_void=0.390 -> f_tot(fs=0.35)=0.603 | NEXUS+(fs=0.23)=0.531
+  z=0.75: f_in=0.130, f_wall=0.115, f_void=0.230 -> f_tot(fs=0.35)=0.500 | NEXUS+(fs=0.29)=0.455
+  z=1.50: f_in=0.067, f_wall=0.056, f_void=0.119 -> f_tot(fs=0.35)=0.427 | NEXUS+(fs=0.35)=0.427
+  z=2.50: f_in=0.026, f_wall=0.018, f_void=0.044 -> f_tot(fs=0.35)=0.379 | NEXUS+(fs=0.43)=0.455
+
+--- SN+CR Weaver CR (eps_w=0.10, P0=0) ---
+  z=0.00: f_in=0.130, f_wall=0.115, f_void=0.230 -> f_tot(fs=0.35)=0.499 | NEXUS+(fs=0.23)=0.414
+  z=0.75: f_in=0.052, f_wall=0.041, f_void=0.090 -> f_tot(fs=0.35)=0.409 | NEXUS+(fs=0.29)=0.356
+  z=1.50: f_in=0.020, f_wall=0.013, f_void=0.033 -> f_tot(fs=0.35)=0.371 | NEXUS+(fs=0.35)=0.371
+  z=2.50: f_in=0.007, f_wall=0.003, f_void=0.010 -> f_tot(fs=0.35)=0.356 | NEXUS+(fs=0.43)=0.436
+
+--- SN+CR Thm1 (eps_w=0.30, extreme) ---
+  z=0.00: f_in=0.400, f_wall=0.310, f_void=0.586 -> f_tot(fs=0.35)=0.731 | NEXUS+(fs=0.23)=0.671
+  z=0.75: f_in=0.232, f_wall=0.199, f_void=0.385 -> f_tot(fs=0.35)=0.600 | NEXUS+(fs=0.29)=0.562
+  z=1.50: f_in=0.123, f_wall=0.108, f_void=0.218 -> f_tot(fs=0.35)=0.492 | NEXUS+(fs=0.35)=0.492
+  z=2.50: f_in=0.049, f_wall=0.039, f_void=0.086 -> f_tot(fs=0.35)=0.406 | NEXUS+(fs=0.43)=0.479
+
+--- SN+CR+AGN Thm1 (MD14 BH, M<-20.0) ---
+  z=0.00: f_in=0.313, f_wall=0.493, f_void=0.652 -> f_tot(fs=0.35)=0.774 | NEXUS+(fs=0.23)=0.733
+  z=0.75: f_in=0.177, f_wall=0.328, f_void=0.447 -> f_tot(fs=0.35)=0.640 | NEXUS+(fs=0.29)=0.611
+  z=1.50: f_in=0.092, f_wall=0.184, f_void=0.259 -> f_tot(fs=0.35)=0.519 | NEXUS+(fs=0.35)=0.519
+  z=2.50: f_in=0.036, f_wall=0.068, f_void=0.102 -> f_tot(fs=0.35)=0.416 | NEXUS+(fs=0.43)=0.485
+
+--- SN+CR+AGN Thm1 (Shankar BH, M<-20) ---
+  z=0.00: f_in=0.353, f_wall=0.586, f_void=0.732 -> f_tot(fs=0.35)=0.826 | NEXUS+(fs=0.23)=0.793
+  z=0.75: f_in=0.202, f_wall=0.413, f_void=0.532 -> f_tot(fs=0.35)=0.696 | NEXUS+(fs=0.29)=0.671
+  z=1.50: f_in=0.106, f_wall=0.248, f_void=0.327 -> f_tot(fs=0.35)=0.563 | NEXUS+(fs=0.35)=0.563
+  z=2.50: f_in=0.042, f_wall=0.098, f_void=0.136 -> f_tot(fs=0.35)=0.438 | NEXUS+(fs=0.43)=0.503
+
+--- SN+CR+AGN Thm1 (Shankar, ow=10) ---
+  z=0.00: f_in=0.353, f_wall=0.562, f_void=0.716 -> f_tot(fs=0.35)=0.816 | NEXUS+(fs=0.23)=0.780
+  z=0.75: f_in=0.202, f_wall=0.365, f_void=0.493 -> f_tot(fs=0.35)=0.670 | NEXUS+(fs=0.29)=0.643
+  z=1.50: f_in=0.106, f_wall=0.178, f_void=0.265 -> f_tot(fs=0.35)=0.522 | NEXUS+(fs=0.35)=0.522
+  z=2.50: f_in=0.042, f_wall=0.039, f_void=0.079 -> f_tot(fs=0.35)=0.402 | NEXUS+(fs=0.43)=0.475
+
+--- SN+CR+AGN Thm1 (Holder ALL dwarfs) ---
+  z=0.00: f_in=0.752, f_wall=0.510, f_void=0.878 -> f_tot(fs=0.35)=0.921 | NEXUS+(fs=0.23)=0.890
+  z=0.75: f_in=0.514, f_wall=0.375, f_void=0.696 -> f_tot(fs=0.35)=0.803 | NEXUS+(fs=0.29)=0.776
+  z=1.50: f_in=0.301, f_wall=0.247, f_void=0.474 -> f_tot(fs=0.35)=0.658 | NEXUS+(fs=0.35)=0.658
+  z=2.50: f_in=0.129, f_wall=0.114, f_void=0.228 -> f_tot(fs=0.35)=0.498 | NEXUS+(fs=0.43)=0.561
+
+Sensitivity sweep (SN+CR Thm1 eps_w=0.10 at z=0 and SN+CR+AGN Shankar M<-20 at z=1.5):
+  Delta_v(0)=0.10: z=0 SN+CR f_tot=0.690 | z=1.5 SN+CR+AGN f_tot=0.629
+  Delta_v(0)=0.20: z=0 SN+CR f_tot=0.600 | z=1.5 SN+CR+AGN f_tot=0.563
+  Delta_v(0)=0.30: z=0 SN+CR f_tot=0.553 | z=1.5 SN+CR+AGN f_tot=0.531
+  Fixed R=15.0 Mpc: z=0 SN+CR f_tot=0.646 | z=1.5 SN+CR+AGN f_tot=0.615
+  Fixed R=22.5 Mpc: z=0 SN+CR f_tot=0.602 | z=1.5 SN+CR+AGN f_tot=0.565
+  Fixed R=35.0 Mpc: z=0 SN+CR f_tot=0.567 | z=1.5 SN+CR+AGN f_tot=0.517
+
+==============================================================================
+SECTION 4: PURE MARKOVIAN DIFFUSION & HIGH-Z VOVK (2025) LOS CLOSURE
+==============================================================================
+Lark+ 2026 exact z=0 reproduction (Tab. 3: eta=4.3, z_i=2.0, Bmin=3e-17, nG=5e-3, fs=0.35):
+  q_H=2.28 (2.28), r_*=0.53 (0.52), Lambda=10.5 (10.5), r_mag=2.41 (2.4), f_shell=0.28 (0.28), f_in=0.25 (0.25), f_tot=0.653 (0.65)
+Yamashita+ 2026 exact z=0 reproduction: 2*pi/k_s(z_i=10/2) = 6.99/6.40 Mpc (h=0.677; 7.02/6.43 Mpc at h=0.67; paper: ~7 / ~6.4 Mpc)
+Yamashita+ 2026 z=0 filling (Bmin=3e-17): z_i=2.0 -> f_tot=0.992 (r_mag=5.57, f_in=0.973) | z_i=10.0 -> f_tot=0.997 (r_mag=5.97)
+
+Pair-production-weighted LOS filling fraction along all 9 Vovk (2025) Table 2 blazars (tau0=3.0, beta_EBL=1.5):
+Blazar              z <z_pp> Vovk(fig/txt)  SN+CR   +AGN   Hold Lark2.0 Lark2.6 Lark5.6 Yama2.0 Yama5.6
+KUV 00311-1938   0.61   0.43 0.435/ 0.65    0.538  0.753  0.858   0.660   0.720   0.884   0.971   0.991
+GB6 J1037+5711   0.83   0.58 0.435/ 0.65    0.519  0.725  0.831   0.639   0.703   0.876   0.939   0.980
+Ton 116          1.06   0.74 0.875/ 0.87    0.500  0.697  0.803   0.601   0.663   0.841   0.873   0.948
+GB6 J1424+3615   1.09   0.76 0.875/ 0.87    0.498  0.693  0.799   0.598   0.661   0.840   0.866   0.945
+TXS 0628-240     1.24   0.86 0.875/ 0.87    0.487  0.676  0.780   0.584   0.649   0.833   0.831   0.930
+RBS 1432         1.51   1.03 0.875/ 0.96    0.470  0.644  0.747   0.558   0.628   0.822   0.766   0.900
+Ton 396          1.52   1.04 0.875/ 0.87    0.470  0.643  0.745   0.557   0.627   0.822   0.764   0.898
+GB6 J0045+2127   2.07   1.39 0.560/ 0.78    0.442  0.587  0.681   0.498   0.585   0.806   0.632   0.843
+RX J1117.9+5356  2.95   1.92 0.560/ 0.78    0.414  0.520  0.597   0.431   0.498   0.766   0.507   0.755
+
+High-z robustness on RBS 1432 (z=1.51, Vovk f>0.875) & GB6 J0045+2127 (z=2.07):
+  beta=1.5 (cons.)    tau0=1.5: z=1.51 (<z_pp>=0.88) Lark2.0=0.579, Yama2.0=0.814, max-boost=0.701 | z=2.07 (<z_pp>=1.18) max-boost=0.669
+  beta=1.5 (cons.)    tau0=3.0: z=1.51 (<z_pp>=1.03) Lark2.0=0.558, Yama2.0=0.766, max-boost=0.682 | z=2.07 (<z_pp>=1.39) max-boost=0.641
+  beta=1.5 (cons.)    tau0=5.0: z=1.51 (<z_pp>=1.17) Lark2.0=0.539, Yama2.0=0.720, max-boost=0.665 | z=2.07 (<z_pp>=1.58) max-boost=0.616
+  beta=3.0 (F08/SL21) tau0=1.5: z=1.51 (<z_pp>=1.03) Lark2.0=0.559, Yama2.0=0.766, max-boost=0.682 | z=2.07 (<z_pp>=1.42) max-boost=0.637
+  beta=3.0 (F08/SL21) tau0=3.0: z=1.51 (<z_pp>=1.17) Lark2.0=0.540, Yama2.0=0.721, max-boost=0.666 | z=2.07 (<z_pp>=1.60) max-boost=0.612
+  beta=3.0 (F08/SL21) tau0=5.0: z=1.51 (<z_pp>=1.28) Lark2.0=0.523, Yama2.0=0.680, max-boost=0.651 | z=2.07 (<z_pp>=1.76) max-boost=0.592
+
+Multipole geometry sweep on RBS 1432 (z=1.51, tau0=3.0, beta=1.5 / 3.0):
+  tor. quad (n=2)  z_i=2.0: Lark=0.600/0.576 | Yama=0.832/0.788
+  tor. quad (n=2)  z_i=2.6: Lark=0.688/0.668 | Yama=0.896/0.868
+  dipole (n=3)     z_i=2.0: Lark=0.558/0.540 | Yama=0.766/0.721
+  dipole (n=3)     z_i=2.6: Lark=0.628/0.612 | Yama=0.827/0.792
+  pol. quad (n=4)  z_i=2.0: Lark=0.514/0.501 | Yama=0.660/0.626
+  pol. quad (n=4)  z_i=2.6: Lark=0.560/0.549 | Yama=0.702/0.674
+
+Full Vovk fig-vff.pdf z in [1,2] B-contour scan (RBS 1432, tau0=3.0, beta=1.5):
+  B=1.2e-18 cG: Vovk>=0.995 | Lark2.0=0.574 (gap +0.421) | Lark2.6=0.649 (gap +0.346) | Yama2.0=0.791 (gap +0.204)
+  B=1.6e-18 cG: Vovk>=0.935 | Lark2.0=0.571 (gap +0.364) | Lark2.6=0.645 (gap +0.290) | Yama2.0=0.786 (gap +0.149)
+  B=2.5e-18 cG: Vovk>=0.900 | Lark2.0=0.566 (gap +0.334) | Lark2.6=0.638 (gap +0.262) | Yama2.0=0.779 (gap +0.121)
+  B=5.0e-18 cG: Vovk>=0.875 | Lark2.0=0.558 (gap +0.317) | Lark2.6=0.628 (gap +0.247) | Yama2.0=0.766 (gap +0.109)
+  B=1.0e-17 cG: Vovk>=0.890 | Lark2.0=0.551 (gap +0.339) | Lark2.6=0.617 (gap +0.273) | Yama2.0=0.753 (gap +0.137)
+  B=2.0e-17 cG: Vovk>=0.910 | Lark2.0=0.543 (gap +0.367) | Lark2.6=0.606 (gap +0.304) | Yama2.0=0.740 (gap +0.170)
+  B=5.0e-17 cG: Vovk>=0.968 | Lark2.0=0.533 (gap +0.435) | Lark2.6=0.591 (gap +0.377) | Yama2.0=0.720 (gap +0.248)
+
+Required pure Markovian diffusivity eta_req [Mpc km/s] to clear Vovk z in [1,2] (f>0.875 at RBS 1432):
+  z_i=2.0, nG=5.0e-3 (fid)  : eta_req =  23.86 Mpc km/s (  5.5x Lark+26 z=0 fiducial 4.3)
+  z_i=2.0, nG=7.8e-3 (M<-13): eta_req =  17.81 Mpc km/s (  4.1x Lark+26 z=0 fiducial 4.3)
+  z_i=2.0, nG=1.0e-2 (Tab.1): eta_req =  15.09 Mpc km/s (  3.5x Lark+26 z=0 fiducial 4.3)
+  z_i=2.6, nG=5.0e-3 (fid)  : eta_req =  14.19 Mpc km/s (  3.3x Lark+26 z=0 fiducial 4.3)
+  z_i=2.6, nG=7.8e-3 (M<-13): eta_req =  10.58 Mpc km/s (  2.5x Lark+26 z=0 fiducial 4.3)
+  z_i=2.6, nG=1.0e-2 (Tab.1): eta_req =   8.95 Mpc km/s (  2.1x Lark+26 z=0 fiducial 4.3)
+  z_i=5.6, nG=5.0e-3 (fid)  : eta_req =   5.47 Mpc km/s (  1.3x Lark+26 z=0 fiducial 4.3)
+  z_i=5.6, nG=7.8e-3 (M<-13): eta_req =   4.07 Mpc km/s (  0.9x Lark+26 z=0 fiducial 4.3)
+  z_i=5.6, nG=1.0e-2 (Tab.1): eta_req =   3.44 Mpc km/s (  0.8x Lark+26 z=0 fiducial 4.3)
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 26.23 s.
+==============================================================================

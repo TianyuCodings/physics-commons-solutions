@@ -1,0 +1,125 @@
+==============================================================================
+SECTION 0: SINGLE-PAPER BENCHMARKS (ZERO FREE PARAMETERS)
+==============================================================================
+0A. Talavera-Soza et al. (2025) Fig. 4b EBM benchmarks (108 GPa, 500 s):
+  Hot coarse LLVP (2779 K, 1e-2 m): Q^-1*1e3 = 2.250 (published ~2.3)
+  Cold fine slab  (2291 K, 1e-5 m): Q^-1*1e3 = 7.551 (published ~7.7), Vs = 6.888 km/s (published ~6.90)
+  Hot 1e-4 m      (2951 K, 1e-4 m): Q^-1*1e3 = 16.07 (Fig. 4b ~15.8), Vs = 6.712 km/s (Fig. 4b ~6.705)
+  Hot 1e-3 m      (2951 K, 1e-3 m): Q^-1*1e3 = 7.15 (Fig. 4b ~7.0)
+  Hot 1e-2 m      (2951 K, 1e-2 m): Q^-1*1e3 = 3.16 (Fig. 4b ~3.2)
+  Ambient         (2449 K, 1e-3 m): Q^-1*1e3 = 2.304 (Fig. 4b ~2.3)
+  Anharmonic slope dln(Vs_U)/dT = -2.450 x 10^-5 K^-1
+
+0B. An et al. (June 2026) PREM + Clairaut ODE benchmarks:
+  Q00(CMB)            = 5.4714e+23 kg       (published: 5.4714e+23 kg)
+  eps22(CMB)/eps22(ICB)= 1.05213          (published: ~1.05)
+  o3=Q22(ICB)/epsICB  = 3.4961e+34 kg m^2   (published: 3.496e+34)
+  Q22(CMB)/epsCMB     = 5.4419e+36 kg m^2   (published: 5.4419e+36)
+  o2=q22^m/epsICB     = 8.0477e+03 kg m^-3  (published: 8.048e+03)
+  o1=q22^m/xi_ic      = 12.605 kg m^-3       (published: 12.606)
+  Gamma_z / xi_ic^2   = 3.6834e+22 N m      (published: 3.7016e+22)
+  dh_CMB=595.1 m (pub ~600 m), dh_ICB=198.5 m (pub ~200 m), q22_tot=0.847 (pub 0.85)
+
+==============================================================================
+THEOREM 1: THERMAL GRAIN-GROWTH IMPOSSIBILITY & JENSEN AMPLIFICATION (2400 km)
+==============================================================================
+1A. Exact kinetic thermal-compensation bound H_g / H_EBM > n / m_a:
+  H_EBM(108 GPa) = 502.0 kJ/mol, m_a = 1.31
+  Pyrolite (n=5.2+/-0.3): n/m_a = 3.969 [3.740, 4.198] => H_g > 1992.7 kJ/mol [1877.7, 2107.6]
+  Pure Bdg (n=2.9+/-0.2): n/m_a = 2.214 [2.061, 2.366] => H_g > 1111.3 kJ/mol
+  Numerical EBM Jacobian check: Hg_crit matches exact scaling identity 1992.7 kJ/mol to <0.2% across all (T, d)!
+
+1B. Jensen amplification of purely thermal plume clusters (<dVs/Vs>_LLVP = -1.5%, 2400 km):
+  d_p=1e-3m (TS25 slope), f=1.00: dT= 436.2 K, q_L*1e3= 6.31 (+173.8% vs amb), s=2,4 LLVP=+100.6%, s=2 LLVP= -6.1%
+  d_p=1e-3m (TS25 slope), f=0.50: dT= 805.8 K, q_L*1e3= 7.12 (+209.2% vs amb), s=2,4 LLVP=+115.3%, s=2 LLVP= +7.3%
+  d_p=1e-3m (TS25 slope), f=0.25: dT=1426.2 K, q_L*1e3= 8.25 (+258.2% vs amb), s=2,4 LLVP=+133.8%, s=2 LLVP=+24.2%
+  d_p=1e-3m (TS25 slope), f=0.15: dT=2132.2 K, q_L*1e3= 9.14 (+296.8% vs amb), s=2,4 LLVP=+147.0%, s=2 LLVP=+36.3%
+  Coarse-grained purely thermal stress tests (<dVs/Vs>_LLVP = -1.5%):
+    d_p=1e-02m, f=1.00: dT= 561.5 K, q_L/q_A=1.53, s=2,4 LLVP= +39.8%
+    d_p=1e-02m, f=0.50: dT=1020.5 K, q_L/q_A=2.07, s=2,4 LLVP= +69.3%
+    d_p=1e-02m, f=0.25: dT=1832.7 K, q_L/q_A=2.65, s=2,4 LLVP= +96.6%
+    d_p=1e-01m, f=1.00: dT= 639.7 K, q_L/q_A=0.78, s=2,4 LLVP=  -9.1%
+    d_p=1e-01m, f=0.50: dT=1171.4 K, q_L/q_A=1.34, s=2,4 LLVP= +28.6%
+    d_p=1e-01m, f=0.25: dT=2165.0 K, q_L/q_A=1.86, s=2,4 LLVP= +58.5%
+  Steeper Vilella (2021) anharmonic slope (-5.0e-5 K^-1), d_p=1e-3 m, <dVs/Vs>_LLVP = -1.5%:
+    f=1.00: dT= 257.3 K, q_L/q_A=1.88, s=2,4 LLVP= +59.5%
+    f=0.50: dT= 501.9 K, q_L/q_A=2.05, s=2,4 LLVP= +68.4%
+    f=0.25: dT= 957.1 K, q_L/q_A=2.36, s=2,4 LLVP= +83.7%
+    f=0.15: dT=1512.6 K, q_L/q_A=2.70, s=2,4 LLVP= +99.2%
+
+==============================================================================
+THEOREM 2: EXACT s=2,4 SLAB-RING IDENTITY & COARSE-GRAINED FILLING FRACTION
+==============================================================================
+2A. Pure circum-Pacific slab belt (q_L = q_A, NO intrinsic LLVP low-Q anomaly):
+  Om_S=0.1500: f_S(LLVP x=1)=+0.10232, max=+0.3591, min=-0.2902, |min|/max=0.808
+  Om_S=0.2500: f_S(LLVP x=1)=+0.08972, max=+0.5463, min=-0.4386, |min|/max=0.803
+  Om_S=0.3333: f_S(LLVP x=1)=+0.00000, max=+0.6481, min=-0.5185, |min|/max=0.800
+  Om_S=0.3500: f_S(LLVP x=1)=-0.02755, max=+0.6615, min=-0.5293, |min|/max=0.800
+  Om_S=0.4500: f_S(LLVP x=1)=-0.25828, max=+0.6882, min=-0.5640, |min|/max=0.820
+  Om_S=0.5000: f_S(LLVP x=1)=-0.41016, max=+0.6665, min=-0.5742, |min|/max=0.862
+  Om_S=0.5500: f_S(LLVP x=1)=-0.57819, max=+0.6224, min=-0.6107, |min|/max=0.981
+
+2B. Exact thermodynamic lower bound f_coarse > 1 - q_L/q_A (axisymmetric s=2,4, Om_L=0.25):
+  2400 km observed (damped -23%/+22%) : q_L/q_A in [0.769, 0.801] => f_min(q_c=0, w4=1) in [0.199, 0.231] (w4=0.5: [0.096, 0.149]), f_min(q_c/q_A=0.3) in [0.285, 0.330]
+  2400 km undamped (-44.4%/+26.1%)    : q_L/q_A in [0.606, 0.629] => f_min(q_c=0, w4=1) in [0.371, 0.394] (w4=0.5: [0.340, 0.370]), f_min(q_c/q_A=0.3) in [0.530, 0.563]
+  1500 km observed (damped -39%/+29%) : q_L/q_A in [0.633, 0.665] => f_min(q_c=0, w4=1) in [0.335, 0.367] (w4=0.5: [0.253, 0.302]), f_min(q_c/q_A=0.3) in [0.479, 0.524]
+
+2C. Non-axisymmetric Earth-like LLVP geometry check (Omega_L = 0.219):
+  Om_S=0.250: pure-slab |min|/max=0.803 | 2400km f_min=0.191 | 1500km f_min=0.363
+  Om_S=0.300: pure-slab |min|/max=0.800 | 2400km f_min=0.183 | 1500km f_min=0.353
+  Om_S=0.350: pure-slab |min|/max=0.800 | 2400km f_min=0.170 | 1500km f_min=0.339
+
+==============================================================================
+THEOREM 3: BASAL DENSE LAYER (0-300 km) FILLING FRACTION, B_b & AN-RICHARDS AUDIT
+==============================================================================
+3A. Exact PREM radial multipole weights W = int (rho(r)/r) dr:
+  W(0-300 km above CMB) = 454.19, W(0-200) = 308.29, W(0-150) = 233.33, W(0-100) = 156.99 kg/m^3
+  Overlying mantle W(0-2591 km depth) = 2434.38 kg/m^3 (5.36x bottom 300 km)
+  Mid-mantle W(1000-2000 km) = 1002.50 kg/m^3 (41.2% of overlying weight)
+
+3B. Basal lateral filling-fraction lower bounds f_b(h_b) (alpha = 1.1e-5 K^-1, dT_b = 500 K):
+  Vilella21 max 2.8% | zero-overhead: h=300:0.24, 200:0.36(1sig:0.32), 150:0.48, 100:0.71
+                     | stratified   : h=300:0.31, 200:0.50, 150:0.69, 100:1.07
+  Richards23 3.5%    | zero-overhead: h=300:0.19, 200:0.27(1sig:0.24), 150:0.36, 100:0.54
+                     | stratified   : h=300:0.24, 200:0.39, 150:0.54, 100:0.83
+  Extreme 4.0%       | zero-overhead: h=300:0.16, 200:0.23(1sig:0.21), 150:0.31, 100:0.46
+                     | stratified   : h=300:0.21, 200:0.34, 150:0.47, 100:0.72
+
+3C. Required local basal buoyancy number B_b (h_b = 200 km, <drho/rho>_200 = +0.81%):
+  dT_b=500 K: f_b=1.0:2.47, f_b=0.5:3.95, f_b=0.3:5.91, f_b=0.2:8.37
+  dT_b=800 K: f_b=1.0:1.92, f_b=0.5:2.84, f_b=0.3:4.07, f_b=0.2:5.60
+
+3D. An et al. (2026) vs. Richards et al. (2023) multipole reconciliation audit (Omega_L = 0.28):
+  Baseline An et al. (2026):      q_base = +2.10, implied q_above = -1.73 kg/m^3 -> +5.50 permil
+  + R_rho(1000-2000)=0 (+600m):   q_base = +1.39 kg/m^3 -> +3.63 permil (h_b=200 km, Vilella 2.8% => f_b >= 0.24 zero-ovh / 0.39 strat)
+  + R_rho(1000-2000)=0 (flat 0m): q_base = +1.87 kg/m^3 -> +4.89 permil (h_b=200 km, Vilella 2.8% => f_b >= 0.32 zero-ovh / 0.47 strat)
+  + R_rho(1000-2000)=0 (-300m):   q_base = +2.11 kg/m^3 -> +5.52 permil
+
+3E. Mass check (h_b=200 km, mean PREM rho=5516 kg/m^3): M(f_b=1, Om_L=0.25)=4.44e+22 kg (f_b>= 0.68 for 3e22 kg), M(Om_L=0.30)=5.33e+22 kg (f_b>= 0.56)
+
+==============================================================================
+THEOREM 4: EXTREMAL l=2 SPECTRAL AMPLIFICATION & THERMODYNAMIC CMB CEILING
+==============================================================================
+4A. Davaille & Romanowicz (2020) N=9 plumes/LLVP (r_p=200-300 km):
+  At 2800 km (r=3571 km): f_plume = 0.056 - 0.127
+  At 2400 km (r=3971 km): f_plume = 0.046 - 0.103
+
+4B. Geometry-independent extremal l=2 amplitude boost M_min(f, Om_L=0.25):
+  For f = 0.046 - 0.103: M_min = 6.64x - 14.62x
+  Continuous cap (Om_L=0.25): l=2 RMS=0.3670, E_2/sum(E_2..12)=0.779
+  9 plumes/cap (r_p=200 km, f=0.046): boost=18.18x >= M_min=14.39x, E_2/sum(E_2..12)=0.501
+  9 plumes/cap (r_p=300 km, f=0.101): boost=8.34x >= M_min=6.74x, E_2/sum(E_2..12)=0.521
+
+4C. Thermodynamic CMB-temperature ceiling (2400 km, T_amb = 2449 K, d = 1e-3 m):
+  T_CMB=3700 K (dT_max=1251 K): max|dVs/Vs|=5.10% (TS25) / 8.08% (Vilella+EBM)
+    |A_cap|=1.0%: extremal f >= 0.136 (unif 0.196) [Vilella+EBM: 0.084 / 0.124]
+    |A_cap|=1.5%: extremal f >= 0.209 (unif 0.294) [Vilella+EBM: 0.128 / 0.186]
+  T_CMB=4200 K (dT_max=1751 K): max|dVs/Vs|=7.78% (TS25) / 11.81% (Vilella+EBM)
+    |A_cap|=1.0%: extremal f >= 0.087 (unif 0.129) [Vilella+EBM: 0.057 / 0.085]
+    |A_cap|=1.5%: extremal f >= 0.133 (unif 0.193) [Vilella+EBM: 0.086 / 0.127]
+
+4D. Plume advective heat-flux sanity check (18 plumes x 1000 kg/s): 0.75 TW (surface alpha) to 2.05 TW (CMB alpha) vs Q_CMB = 5-17 TW (does NOT by itself exclude 18 plumes).
+
+==============================================================================
+ALL BENCHMARKS AND THEOREMS 1-4 PASSED CLEANLY in 4.45 s.
+==============================================================================

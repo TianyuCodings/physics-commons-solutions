@@ -1,0 +1,155 @@
+====================================================================================================
+PC-001112 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO network)
+====================================================================================================
+
+[SUITE 1] Exact E(3), GL(3,Z), and Supercell Invariance + Analytical Identities
+  Max abs error across all 38 invariants on GdPt2Ge (Pnma, N=16):
+    O(3) rot/refl = 1.78e-14 | translation = 1.42e-14 | GL(3,Z) skew = 7.11e-15 | 2x1x1 supercell = 0.00e+00
+  Analytical identities across N=130418 crystals:
+    Shannon chain rule max|I_G - (H_stoich + I_split)| = 8.88e-16
+    Thermal coarsening max(I_split_th - I_split)       = 0.00e+00 (<= 0)
+    Jensen multiplicity max(ln(m_bar) - E[ln m_i])     = 3.55e-15 (<= 0)
+    Wolf Madelung exact charge neutrality |sum q_i|    = 2.66e-15
+
+[SUITE 2] Live Raw-Geometry Extraction Audit (500 MP Crystals vs 130,418-Row Table)
+  500/500 raw MP crystals extracted live in 3.6s; max|live - table| = 0.00e+00
+
+[SUITE 3] Live Raw-Geometry Mechanistic Validation (DFT Wulff Slabs, LiTiOPO4, Hittorf's P)
+  MP DFT Wulff surface energy (N=127 live): Spearman rho = 0.8887 (p = 3.62e-44), Pearson r = 0.7385
+  mp-568348  (Hittorf violet P (84 atoms, P2/c, exp)      ): Np=84 I_G=4.39 I_th=0.00 mbar= 4.0 gm=0.0009 gw=0.0009
+  mp-1198724 (Triclinic fibrous red P (42 atoms, P-1, exp)): Np=42 I_G=4.39 I_th=0.00 mbar= 2.0 gm=0.0000 gw=0.0001
+  mp-157     (Black phosphorus (4 atoms, Cmce, exp)       ): Np= 4 I_G=-0.00 I_th=0.00 mbar= 4.0 gm=0.0000 gw=0.0001
+  mp-1094075 (Hypothetical P (10 atoms, Pm, theo)         ): Np=10 I_G=2.52 I_th=2.12 mbar= 1.7 gm=0.0000 gw=0.0001
+  mp-6668    (o-LiTiOPO4 ground state (Pnma, exp)         ): Np=32 I_G=2.75 I_th=1.20 mbar= 4.6 gm=0.2351 gw=0.3014
+  mp-559441  (t-LiTiOPO4 metastable (P-1, +13.4 meV, exp) ): Np=32 I_G=4.00 I_th=1.95 mbar= 2.0 gm=0.1947 gw=0.2750
+  Zeng et al. (2024) LiTiOPO4 ratio gamma_min(t)/gamma_min(o) = 0.8281 (DFT: 0.76)
+
+[SUITE 4] Full Audited Materials Project (N=130,418 valid / 135,193 total; 4,756 corrupt excluded)
+  Criterion                          | All    CleanC W-CS   (ne,N) W-SG   (ne,SG) | OnHul  Gray   Abv.1 
+  ----------------------------------------------------------------------------------------------------------------
+  -E_hull (DFT baseline)             | 0.7484 0.7623 0.7075 0.7495 0.7048 0.7099  | 0.5000 0.6834 0.4624
+  ln|P| (point-group order)          | 0.6185 0.6381 0.6422 0.6331 0.5000 0.5000  | 0.4681 0.6495 0.5623
+  ln(m_bar) = -ln(eta_prim) [0-fit]  | 0.7153 0.7389 0.6514 0.7131 0.5438 0.5642  | 0.6296 0.7210 0.7341
+  PRIS-2 (v_atom, eta_site) [CV]     | 0.7224 0.7476 0.6374 0.7061 0.5625 0.5747  | 0.6323 0.7316 0.7309
+  PRIS-2 + E_hull [CV]               | 0.7913 0.8135 0.7273 0.7942 0.6830 0.7081  | 0.6319 0.7725 0.6689
+  Trivial-5 (sg,ns,ne,v,IG) [CV]     | 0.7148 0.7385 0.6507 0.6822 0.5289 0.5535  | 0.6429 0.7191 0.6789
+  Trivial-5 + E_hull [CV]            | 0.7869 0.8069 0.7256 0.7752 0.6965 0.7115  | 0.6460 0.7631 0.6137
+  Psi0_loc (NO m_bar, 0-fit)         | 0.6752 0.6875 0.5604 0.6541 0.6419 0.6320  | 0.6528 0.6832 0.6206
+  Psi0_core (4-mech, 0-fit)          | 0.7514 0.7744 0.6447 0.7332 0.6358 0.6369  | 0.6842 0.7616 0.7345
+  Psi0_full (6-term, 0-fit)          | 0.7487 0.7702 0.6427 0.7281 0.6423 0.6387  | 0.6852 0.7571 0.7222
+  Psi0_core + E_hull [0-fit]         | 0.8078 0.8281 0.7312 0.7986 0.7268 0.7345  | 0.6842 0.7976 0.6595
+  Psi0_full + E_hull [0-fit]         | 0.8066 0.8265 0.7252 0.7969 0.7310 0.7362  | 0.6852 0.7936 0.6570
+  Local-6 (NO m_bar, struct CV)      | 0.7107 0.7300 0.6155 0.6908 0.6396 0.6418  | 0.6661 0.7151 0.6450
+  Local-6 + E_hull (NO m_bar, CV)    | 0.7959 0.8146 0.7184 0.7795 0.7423 0.7392  | 0.6555 0.7692 0.6601
+  Phys-6 (struct ONLY, CV)           | 0.7646 0.7907 0.6593 0.7501 0.6330 0.6392  | 0.6806 0.7698 0.7498
+  Phys-6 + E_hull (CV)               | 0.8178 0.8405 0.7333 0.8069 0.7375 0.7407  | 0.6780 0.8036 0.7249
+
+  Chemistry-class AUROC (0=Intermetallics, 1=Oxides/Halides, 2=Chalc/Pnict/Carb/Sil):
+    -E_hull                  | Metal=0.7624  OxHal=0.6909  ChPn=0.7855
+    Psi0_core (0-fit)        | Metal=0.7618  OxHal=0.7614  ChPn=0.6589
+    Psi0_full (0-fit)        | Metal=0.7815  OxHal=0.7536  ChPn=0.6607
+    Psi0_full+Eh (0-fit)     | Metal=0.8474  OxHal=0.7706  ChPn=0.7972
+    Phys-6+Eh (CV)           | Metal=0.8508  OxHal=0.8013  ChPn=0.8036
+  CNT sign flip: -log_gamma_w AUROC on Eh>0.10 = 0.6301 (vs -E_hull 0.4624);
+    Standardized Phys-6+Eh weights (All / Gray): log_m_bar=+0.536/+0.613, phi_dis_max=-0.463/-0.515, cage_dist=+0.189/+0.195, log_lam_min=+0.415/+0.345, log_gamma_w=-0.380/-0.335, shell_gap=+0.150/+0.026, neg_log_eh=+0.854/+0.572
+
+  Head-to-head vs Published PU-CGCNN CLscore (overlap N=98453):
+    -E_hull (DFT baseline)                   | All=0.7348 Gray=0.6775 PolyF(A)=70.74% PolyF(C)=71.24%
+    Published PU-CGCNN CLscore (in-sample!)  | All=0.9342 Gray=0.9326 PolyF(A)=65.44% PolyF(C)=66.69%
+    PRIS-2 (v_atom, eta_site) [CV]           | All=0.6967 Gray=0.7226 PolyF(A)=58.95% PolyF(C)=59.06%
+    Psi0_core (0-fit struct ONLY)            | All=0.7374 Gray=0.7597 PolyF(A)=62.77% PolyF(C)=63.96%
+    Psi0_core + E_hull (0-fit)               | All=0.7940 Gray=0.7946 PolyF(A)=72.20% PolyF(C)=73.05%
+    Phys-6 + E_hull (CV)                     | All=0.7996 Gray=0.7971 PolyF(A)=71.70% PolyF(C)=72.50%
+
+  Leave-One-Element-Out (LOEO) CV across 80 periodic-table elements:
+    -E_hull                  | mean=0.7400 med=0.7436 min=0.5768 beats -E_hull=0/80
+    Psi0_core (0-fit)        | mean=0.7502 med=0.7521 min=0.6266 beats -E_hull=46/80
+    Psi0_full (0-fit)        | mean=0.7513 med=0.7569 min=0.6230 beats -E_hull=46/80
+    Psi0_core+Eh (0-fit)     | mean=0.8049 med=0.8112 min=0.6475 beats -E_hull=80/80
+    Psi0_full+Eh (0-fit)     | mean=0.8047 med=0.8120 min=0.6463 beats -E_hull=80/80
+    Trivial-5 (LOEO)         | mean=0.7025 med=0.7052 min=0.4781 beats -E_hull=18/80
+    Phys-6 (LOEO)            | mean=0.7607 med=0.7641 min=0.5741 beats -E_hull=50/80
+    Phys-6+Eh (LOEO)         | mean=0.8134 med=0.8185 min=0.6430 beats -E_hull=79/80
+
+[SUITE 5] Prospective ICSD Deposition-Order Gray-Zone Holdout (0 < E_hull <= 0.10 eV/atom)
+  ICSD block audit: [1..450k] N=30403, med_APF=0.549 | [600k..700k Pauling File] N=5221, med_APF=0.789
+
+  --- Chronological Clean (ICSD < 450,000) ---
+    q=0.6 (ICSD<=107856, hidden=4181/48563): -Eh=0.6839 | Triv5=0.6039 | PRIS2+Eh=0.7855 | Psi0_full=0.7537 | Psi0_full+Eh=0.7935 | Phys6+Eh=0.8033 (AUPRC 0.2511 vs 0.1623, P@500 0.316 vs 0.218)
+    q=0.7 (ICSD<=174121, hidden=3136/47518): -Eh=0.6959 | Triv5=0.6008 | PRIS2+Eh=0.8014 | Psi0_full=0.7550 | Psi0_full+Eh=0.7997 | Phys6+Eh=0.8140 (AUPRC 0.2050 vs 0.1327, P@500 0.252 vs 0.172)
+    q=0.8 (ICSD<=247138, hidden=2091/46473): -Eh=0.7024 | Triv5=0.6146 | PRIS2+Eh=0.8129 | Psi0_full=0.7657 | Psi0_full+Eh=0.8099 | Phys6+Eh=0.8286 (AUPRC 0.1588 vs 0.0984, P@500 0.186 vs 0.136)
+    q=0.9 (ICSD<=410899, hidden=1046/45428): -Eh=0.7190 | Triv5=0.6745 | PRIS2+Eh=0.8273 | Psi0_full=0.7752 | Psi0_full+Eh=0.8229 | Phys6+Eh=0.8475 (AUPRC 0.1012 vs 0.0557, P@500 0.130 vs 0.076)
+
+  --- Aydin Exact (All ICSD) ---
+    q=0.6 (ICSD<=183004, hidden=4957/49339): -Eh=0.6822 | Triv5=0.6983 | PRIS2+Eh=0.7987 | Psi0_full=0.7749 | Psi0_full+Eh=0.8100 | Phys6+Eh=0.8092 (AUPRC 0.2883 vs 0.1799, P@500 0.338 vs 0.218)
+    q=0.7 (ICSD<=260017, hidden=3718/48100): -Eh=0.6830 | Triv5=0.7396 | PRIS2+Eh=0.8038 | Psi0_full=0.7859 | Psi0_full+Eh=0.8182 | Phys6+Eh=0.8062 (AUPRC 0.2347 vs 0.1416, P@500 0.282 vs 0.176)
+    q=0.8 (ICSD<=420614, hidden=2479/46861): -Eh=0.6712 | Triv5=0.7854 | PRIS2+Eh=0.7993 | Psi0_full=0.7962 | Psi0_full+Eh=0.8220 | Phys6+Eh=0.7766 (AUPRC 0.1485 vs 0.0913, P@500 0.168 vs 0.098)
+    q=0.9 (ICSD<=619360, hidden=1240/45622): -Eh=0.6658 | Triv5=0.8147 | PRIS2+Eh=0.7974 | Psi0_full=0.8023 | Psi0_full+Eh=0.8237 | Phys6+Eh=0.7750 (AUPRC 0.0857 vs 0.0451, P@500 0.128 vs 0.044)
+
+[SUITE 6] Formula-Balanced Same-Composition Polymorph Pairs (5-Fold Chemsys CV)
+
+  --- Label A (all exp vs theo): 22350 pairs across 3812 unique compositions ---
+    -E_hull (DFT baseline)           | Form=71.42%  Pair=72.70%  Top20F=80.00%  |dE|<=50=63.52%
+    PRIS-2 (v_atom, eta_site) [CV]   | Form=69.28%  Pair=62.05%  Top20F=85.41%  |dE|<=50=65.12%
+    Psi0_core (0-fit struct ONLY)    | Form=63.15%  Pair=57.89%  Top20F=81.02%  |dE|<=50=60.06%
+    Psi0_core + E_hull (0-fit)       | Form=73.76%  Pair=68.80%  Top20F=91.73%  |dE|<=50=65.99%
+    Phys-10 (struct ONLY, pair CV)   | Form=70.88%  Pair=64.19%  Top20F=90.69%  |dE|<=50=64.31%
+    Phys-10 + E_hull (pair CV)       | Form=75.37%  Pair=70.20%  Top20F=92.79%  |dE|<=50=66.67%
+      Bootstrap Psi0_core+Eh (0-fit) vs -E_hull : d=+2.33 pp [+1.22, +3.46] z=+4.0 p=6.70e-05
+      Bootstrap Phys-10+Eh vs -E_hull           : d=+3.94 pp [+2.85, +5.14] z=+6.6 p=3.42e-11
+      Bootstrap Phys-10 (struct) vs PRIS-2      : d=+1.60 pp [+0.54, +2.58] z=+3.0 p=2.31e-03
+
+  --- Clean Label C (exp&id vs theo&noid): 17502 pairs across 3350 unique compositions ---
+    -E_hull (DFT baseline)           | Form=72.09%  Pair=72.90%  Top20F=78.88%  |dE|<=50=64.45%
+    PRIS-2 (v_atom, eta_site) [CV]   | Form=71.86%  Pair=67.81%  Top20F=87.29%  |dE|<=50=67.27%
+    Psi0_core (0-fit struct ONLY)    | Form=64.84%  Pair=60.77%  Top20F=82.00%  |dE|<=50=61.67%
+    Psi0_core + E_hull (0-fit)       | Form=74.81%  Pair=69.55%  Top20F=92.35%  |dE|<=50=67.16%
+    Phys-10 (struct ONLY, pair CV)   | Form=72.94%  Pair=67.62%  Top20F=91.55%  |dE|<=50=66.53%
+    Phys-10 + E_hull (pair CV)       | Form=76.57%  Pair=71.68%  Top20F=93.76%  |dE|<=50=67.73%
+      Bootstrap Psi0_core+Eh (0-fit) vs -E_hull : d=+2.72 pp [+1.48, +3.92] z=+4.4 p=9.93e-06
+      Bootstrap Phys-10+Eh vs -E_hull           : d=+4.48 pp [+3.25, +5.75] z=+6.8 p=8.04e-12
+      Bootstrap Phys-10 (struct) vs PRIS-2      : d=+1.09 pp [+0.05, +2.15] z=+2.0 p=4.17e-02
+
+[SUITE 7] Live Raw-Geometry 100% Blind Evaluation on Hamlin et al. (Nov 2026, 34 Lab Tests)
+  Criterion (100% blind, tie-averaged P@8)   | All34   p(All)   | vsDisord p(Dis)   | P@8   
+  --------------------------------------------------------------------------------------------
+  -E_hull_clipped (0 K MP standard)          | 0.5769  1.30e-01 | 0.5500   2.17e-01 | 0.267
+  -hull_rest_meV (DFT hull depth)            | 0.8221  2.57e-03 | 0.8750   3.11e-03 | 0.500
+  MP-trained Trivial-5 (sg,ns,ne,v,IG)       | 0.4904  5.40e-01 | 0.4625   6.19e-01 | 0.125
+  MP-trained PRIS-2 (v_atom, eta_site)       | 0.4567  6.47e-01 | 0.4500   6.52e-01 | 0.125
+  MP-trained Phys-6 (struct ONLY)            | 0.6346  1.35e-01 | 0.7875   2.17e-02 | 0.250
+  MP-trained Local-6 (NO m_bar)              | 0.6971  5.04e-02 | 0.8625   4.27e-03 | 0.500
+  Psi0_full (pre-defined 0-fit)              | 0.6635  8.87e-02 | 0.7750   2.73e-02 | 0.250
+  Psi0_loc (pre-defined 0-fit, NO m_bar)     | 0.7308  2.63e-02 | 0.8500   5.83e-03 | 0.250
+  DFT hull_depth/25meV + Psi0_full (0-fit)   | 0.8413  1.39e-03 | 0.9125   1.03e-03 | 0.625
+  DFT hull_depth/25meV + Psi0_loc (0-fit)    | 0.8558  8.38e-04 | 0.9375   4.34e-04 | 0.625
+  [Diag] Order-Disorder (-2*Phi+dc+sh)       | 0.7019  4.62e-02 | 0.8750   3.11e-03 | 0.375
+  [Diag] shell_gap alone (0-fit)             | 0.8606  7.03e-04 | 0.9875   4.57e-05 | 0.500
+  [Diag] DFT hull_depth/25 + Order-Dis       | 0.8846  2.72e-04 | 0.9500   2.74e-04 | 0.625
+
+  Live 3/3 DFT-discrepant laboratory polymorph battles in Hamlin et al. (2026):
+    GdPt2Ge  (Pnma (#62) exp vs Cmcm (#63) OQMD             ): Psi0 exp=+0.661 vs GS=-0.175 (d=+0.836; gw 0.3433 vs 0.3747)
+    YCoSi    (Pnma (#62, +31.3 meV) exp vs P4/nmm (#129) DFT GS): Psi0 exp=-0.112 vs GS=-0.265 (d=+0.153; gw 0.4586 vs 0.3243)
+    YCoSi3   (Cmmm (#65, +7.5 meV) exp vs I4mm (#107) DFT GS): Psi0 exp=+0.744 vs GS=-0.681 (d=+1.425; gw 0.0531 vs 0.2546)
+
+[SUITE 8] Exact Chemsys-Clustered Bootstrap 95% CIs (B=500) & Paired Significance
+  Full MP: Psi0_core (0-fit) vs -E_hull              | 0.7514 vs 0.7484 | d=+0.0030 [-0.0078, +0.0134] z=+0.5 p=5.83e-01
+  Full MP: Psi0_full (0-fit) vs -E_hull              | 0.7487 vs 0.7484 | d=+0.0003 [-0.0096, +0.0102] z=+0.1 p=9.58e-01
+  Full MP: Psi0_core+Eh (0-fit) vs -E_hull           | 0.8078 vs 0.7484 | d=+0.0594 [+0.0549, +0.0641] z=+26.1 p=1.51e-150
+  Full MP: Psi0_full+Eh (0-fit) vs -E_hull           | 0.8066 vs 0.7484 | d=+0.0582 [+0.0538, +0.0626] z=+26.3 p=1.51e-152
+  Full MP: Phys-6 (CV) vs -E_hull                    | 0.7646 vs 0.7484 | d=+0.0162 [+0.0076, +0.0258] z=+3.5 p=4.23e-04
+  Full MP: Phys-6+Eh (CV) vs -E_hull                 | 0.8178 vs 0.7484 | d=+0.0694 [+0.0642, +0.0749] z=+26.3 p=6.76e-152
+  Full MP: Phys-6+Eh (CV) vs Trivial-5+Eh            | 0.8178 vs 0.7869 | d=+0.0309 [+0.0280, +0.0336] z=+21.4 p=1.21e-101
+  Full MP: Phys-6+Eh (CV) vs PRIS-2+Eh               | 0.8178 vs 0.7913 | d=+0.0266 [+0.0243, +0.0290] z=+21.3 p=6.80e-101
+  Gray Zone: Psi0_full (0-fit) vs -E_hull            | 0.7571 vs 0.6834 | d=+0.0737 [+0.0621, +0.0883] z=+11.2 p=6.96e-29
+  Gray Zone: Psi0_full+Eh (0-fit) vs -E_hull         | 0.7936 vs 0.6834 | d=+0.1102 [+0.1019, +0.1209] z=+22.8 p=7.38e-115
+  Gray Zone: Phys-6+Eh (CV) vs -E_hull               | 0.8036 vs 0.6834 | d=+0.1202 [+0.1110, +0.1314] z=+22.7 p=1.92e-114
+  Metastable >0.10: Psi0_full (0-fit) vs -E_hull     | 0.7222 vs 0.4624 | d=+0.2598 [+0.2374, +0.2882] z=+19.5 p=4.23e-85
+  Clean Prosp q=0.8: Psi0_full (0-fit) vs -E_hull    | 0.7657 vs 0.7024 | d=+0.0633 [+0.0440, +0.0826] z=+6.3 p=3.00e-10
+  Clean Prosp q=0.8: Psi0_full+Eh (0-fit) vs -E_hull | 0.8099 vs 0.7024 | d=+0.1075 [+0.0936, +0.1217] z=+14.9 p=6.34e-50
+  Clean Prosp q=0.8: Phys-6+Eh vs -E_hull            | 0.8286 vs 0.7024 | d=+0.1262 [+0.1150, +0.1398] z=+20.3 p=2.44e-91
+  Clean Prosp q=0.8: Phys-6+Eh vs PRIS-2+Eh          | 0.8286 vs 0.8129 | d=+0.0157 [+0.0104, +0.0207] z=+5.9 p=4.66e-09
+
+====================================================================================================
+ALL 8 VERIFICATION SUITES PASSED SUCCESSFULLY in 48.8s (exit 0).
+====================================================================================================

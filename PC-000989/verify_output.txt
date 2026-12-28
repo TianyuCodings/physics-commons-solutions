@@ -1,0 +1,87 @@
+========================================================================
+MODULE 1: FINITE-COMPLEX LORENTZIAN EPRL ENGINE VALIDATION
+========================================================================
+  Analytical vs FD (eps=1e-4): grad_err=4.95e-10, hess_err=1.62e-08
+  1-5 Pachner (N_sigma=5, N_h=10, N_l=5, g=0.2375): g*max_grad=3.95e-14, geom_err=4.50e-12, regge_err=4.91e-12, K_id_err=1.43e-11, min_eig(ReK)=1.1549e-04
+  1-5 Pachner small-gamma exponent p (gamma^2 ||K|| ~ gamma^p): p=0.999516
+
+========================================================================
+MODULE 2: 4D PERIODIC LORENTZIAN EPRL BLOCH ENGINE (E1 & E2)
+========================================================================
+  Lattices built: E1 (detE=0.5000), E2 (detE=2.4758); 24 simplices, 50 bulk hinges, 15 edges, 1200->876 phys X-vars
+  [E1] Finite-k 4 diff modes (|k|=0.7152): max||D_eps dl||=6.79e-12, max|S_Reg|=2.63e-13, max|eps^dag K eps|=2.93e-22
+  [E2] Finite-k 4 diff modes (|k|=0.8868): max||D_eps dl||=7.12e-13, max|S_Reg|=4.66e-13, max|eps^dag K eps|=5.66e-23
+  [Continuum Christoffel check] (1/2)<sqrt(-g)R>/A^2=-0.11375000 vs (1/8)(om^2-k^2)=-0.11375000  [PASS]
+  [O(p^2) Fierz-Pauli Einstein-Hilbert check: exact Taylor (k->0) and finite-s (s=1e-3)]:
+    null_z TT h_+         : exact=-0.000000 | E1(k->0)=-0.000000 (s=1e-3:+0.000284) | E2(k->0)=+0.000000 (s=1e-3:+0.000067)
+    spacelike_z TT h_+    : exact=-0.227500 | E1(k->0)=-0.227500 (s=1e-3:-0.227258) | E2(k->0)=-0.227500 (s=1e-3:-0.227481)
+    timelike_gen TT h_+   : exact=+0.235000 | E1(k->0)=+0.235000 (s=1e-3:+0.234971) | E2(k->0)=+0.235000 (s=1e-3:+0.234886)
+    off-shell Ricci       : exact=+0.182500 | E1(k->0)=+0.182500 (s=1e-3:+0.182073) | E2(k->0)=+0.182500 (s=1e-3:+0.182069)
+  [Global 4D Brillouin-zone invertibility on E2 (gamma=0.2375)]:
+    Across 10 BZ points: min sv(g*h_phys)=1.065e-03, min sv(G)=2.007e-05, min eig(ReK)=1.247e-02, max K_id_err=1.24e-12
+
+========================================================================
+MODULE 3: EXACT 10x10 VACUUM WEYL TENSOR W(gamma), INVARIANCE & BOUNDS
+========================================================================
+
+  --- LATTICE E1 (detE=0.5000) ---
+  Locality: L_Riem fit=3.20e-13, hold-out=1.76e-12, Da^T L_Weyl=1.15e-11
+  Null-z h_+ (C^2_Lor=0): k=0=-212.857+180.243i | finite-s=-212.973+180.323i (rel=5.06e-04)
+  Null-z h_x (C^2_Lor=0): k=0=-276.320+111.038i | finite-s=-276.602+111.247i (rel=1.18e-03)
+    gamma |  min(ReW)  max(ReW)  c_BR(Re) aniso_Re |   min(ImW)   max(ImW) aniso_Im
+  1.0e-06 | 8.567e-07 2.941e-01 3.657e-02    0.839 | -3.578e-03 +1.438e-03    0.949
+  1.0e-05 | 8.567e-06 2.941e+00 3.657e-01    0.839 | -3.425e-02 +1.837e-02    0.968
+  1.0e-03 | 8.567e-04 2.789e+02 3.505e+01    0.836 | -2.287e+00 +6.552e+01    0.897
+  1.0e-02 | 8.555e-03 5.294e+02 1.141e+02    0.694 | -1.235e+01 +1.004e+03    0.863
+  1.0e-01 | 7.849e-02 1.021e+03 1.846e+02    0.748 | -1.229e+02 +1.053e+03    0.790
+  2.4e-01 | 1.625e-01 6.862e+02 1.343e+02    0.750 | -3.287e+02 +9.166e+02    0.899
+  1.0e+00 | 6.096e-01 2.150e+02 5.904e+01    0.690 | -4.659e+02 +8.629e+02    0.955
+  5.0e+00 | 9.479e-01 1.966e+02 5.680e+01    0.627 | -4.778e+02 +8.591e+02    0.952
+  2.0e+01 | 5.106e-01 2.247e+02 6.098e+01    0.687 | -4.669e+02 +8.621e+02    0.941
+  Small-gamma W_bar: min(Re W_bar)=0.8567, ||Re W_bar||=2.991e+05, ||Im W_bar||=4.047e+03, rel(W,W_SF)[1e-6]=2.255e-04 (10x ratio=10.000)
+  Transverse-plane inv (g=0.0000): rel(e_A,e_perp)=1.21e-12, rel(e_tilt,e_perp)=1.17e-09 (noopt=0.002)
+  Transverse-plane inv (g=0.2375): rel(e_A,e_perp)=3.38e-11, rel(e_tilt,e_perp)=1.45e-07 (noopt=0.697)
+  Transverse-plane inv (g=1.0000): rel(e_A,e_perp)=1.09e-10, rel(e_tilt,e_perp)=4.59e-07 (noopt=0.211)
+  Han 2017 ER limit (mu=1e4): c_ER in [9.4703, 485772.7], rel(mu*W_SF/g^2, W_ER)=1.87e-04, rel(K_mu, rho)=4.37e-06
+  GW disp (g=0.2375, z-axis): Re(w+,wx)=(212.86,276.32), dv_EPRL/c=(+360.49,+222.08)(ak)^2, biref=+138.41(ak)^2
+  GW disp (g=0.2375, x-axis): Re(w+,wx)=(117.83,61.24), dv_EPRL/c=(-75.30,-906.92)(ak)^2, biref=+831.62(ak)^2
+  GW disp (g=0.2375, diag  ): Re(w+,wx)=(276.72,336.49), dv_EPRL/c=(-467.49,-349.68)(ak)^2, biref=-117.82(ak)^2
+
+  --- LATTICE E2 (detE=2.4758) ---
+  Locality: L_Riem fit=1.42e-13, hold-out=3.16e-13, Da^T L_Weyl=2.46e-12
+  Null-z h_+ (C^2_Lor=0): k=0=-216.083+35.759i | finite-s=-216.038+35.798i (rel=2.70e-04)
+  Null-z h_x (C^2_Lor=0): k=0=-215.089-13.611i | finite-s=-215.159-13.599i (rel=3.30e-04)
+    gamma |  min(ReW)  max(ReW)  c_BR(Re) aniso_Re |   min(ImW)   max(ImW) aniso_Im
+  1.0e-06 | 3.366e-06 6.807e-01 7.366e-02    0.892 | -2.738e-02 +1.107e-02    0.957
+  1.0e-05 | 3.366e-05 6.808e+00 7.366e-01    0.892 | -2.582e-01 +1.165e-01    0.963
+  1.0e-03 | 3.368e-03 6.117e+02 6.675e+01    0.890 | -3.555e+00 +2.015e+02    0.910
+  1.0e-02 | 3.376e-02 6.475e+02 1.128e+02    0.770 | -6.490e+00 +1.721e+03    0.895
+  1.0e-01 | 2.728e-01 5.885e+02 1.283e+02    0.765 | -1.211e+02 +1.570e+03    0.833
+  2.4e-01 | 4.041e-01 5.261e+02 1.039e+02    0.798 | -1.819e+02 +1.490e+03    0.858
+  1.0e+00 | 6.082e-01 5.214e+02 9.293e+01    0.851 | -2.519e+02 +1.473e+03    0.898
+  5.0e+00 | 3.470e-01 3.783e+02 8.840e+01    0.789 | -2.433e+02 +1.473e+03    0.896
+  2.0e+01 | 2.182e-01 4.187e+02 9.805e+01    0.791 | -2.241e+02 +1.449e+03    0.886
+  Small-gamma W_bar: min(Re W_bar)=3.3664, ||Re W_bar||=6.819e+05, ||Im W_bar||=2.960e+04, rel(W,W_SF)[1e-6]=3.401e-04 (10x ratio=10.000)
+  Transverse-plane inv (g=0.0000): rel(e_A,e_perp)=1.40e-12, rel(e_tilt,e_perp)=1.80e-08 (noopt=0.018)
+  Transverse-plane inv (g=0.2375): rel(e_A,e_perp)=2.88e-12, rel(e_tilt,e_perp)=1.52e-07 (noopt=0.906)
+  Transverse-plane inv (g=1.0000): rel(e_A,e_perp)=7.87e-12, rel(e_tilt,e_perp)=3.15e-07 (noopt=0.628)
+  Han 2017 ER limit (mu=1e4): c_ER in [4.0277, 146556.6], rel(mu*W_SF/g^2, W_ER)=2.94e-05, rel(K_mu, rho)=2.50e-06
+  GW disp (g=0.2375, z-axis): Re(w+,wx)=(216.08,215.09), dv_EPRL/c=(+71.52,-27.22)(ak)^2, biref=+98.74(ak)^2
+  GW disp (g=0.2375, x-axis): Re(w+,wx)=(87.08,109.99), dv_EPRL/c=(-214.27,-1946.79)(ak)^2, biref=+1732.52(ak)^2
+  GW disp (g=0.2375, diag  ): Re(w+,wx)=(182.98,295.37), dv_EPRL/c=(-1289.30,-580.75)(ak)^2, biref=-708.55(ak)^2
+
+========================================================================
+MODULE 4: CANONICAL LQG COARSE-GRAINING AUDIT (arXiv:2608.31152)
+========================================================================
+  [Part A] Kernel nesting counterexample on Gamma_(2,2,1) (valences 3,4,3; L=3):
+    Full SU(2)^5 gauge err=1.31e-16, HA_01==HA_12 iso err=3.27e-17, Type-B iso err=4.22e-17
+    Tr(Phi_A)=2/sqrt(3)=1.154701, Tr(Phi_B)=2*sqrt(2)/3=0.942809
+    I_1(|Chi>) = -(1/30)|Phi_A> + (1/30)|Phi_B>, ||I_1 Chi||=0.0471404521, ||I_1 Chi||/||Chi||=0.0363696484 > 0
+  [Part B] Unboundedness theorem ||I_{1,p}||_{H_A} = ||C_{1,inf}||_{H_A} = +infinity:
+    K_{3,3} full SU(2)^6 gauge err=2.79e-17, A<->B edge-reversal symmetry err=6.95e-18
+    [K_{3,3}   ] m=3 (L=4, trees=  81): Psi(I)=5.7735>=3.0792, max||iota_hat||=0.176777<=1, min_ov=1.0692e-01>=1.0080e-02
+    [Q_3       ] m=4 (L=5, trees= 384): Psi(I)=7.3333>=3.5556, max||iota_hat||=0.088388<=1, min_ov=4.5267e-02>=1.9399e-03
+    [B_{3,10}  ] m=5 (L=6, trees=1815): Psi(I)=8.0829>=4.1056, max||iota_hat||=0.044194<=1, min_ov=1.6631e-02>=3.7334e-04
+    Menage recurrence verified m=3..50 (M_m/m! strictly increasing from 1/12); log10(lb ||I_{1,p}||) at m=500: +55.36, at m=1000: +263.46
+
+ALL PC-989 VERIFICATIONS PASSED CLEANLY IN 83.4s.

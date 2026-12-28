@@ -1,0 +1,129 @@
+Physics Commons PC-001106 Verification Suite
+Constants: h/e^2 = 25812.80746 Ohm, kB/e = 86.17333 uV/K, e*kB/h = 3.33839 nA/K, beta_LK = 14.69317 T/K
+==============================================================================
+THEOREM 1: 2x2 Ioffe-Larkin Magneto-Thermoelectricity & Universal Ceilings
+==============================================================================
+[PASS] 2x2 anisotropic Ioffe-Larkin tensor laws (100 random trials): max err = 2.23e-15
+[PASS] Exact Fourier kernel int x w(x) sin(ax) dx = -pi R_T'(pi a): max err = 1.75e-15
+[PASS] 3-line pairing proof & 0 < g(xi) < u/2 verified across all u in [0.2, 100] (incl. u=1.5434; real=Fourier <1e-14)
+
+Universal variational delta-comb ceiling M_univ(z1) [units of kB/e]:
+  z1= 0.10 (u=197.39, u/2=98.70): M_univ=95.2081 (asymp= 95.207), S_max= 8204.4 uV/K
+  z1= 0.20 (u= 98.70, u/2=49.35): M_univ=46.2080 (asymp= 46.205), S_max= 3981.9 uV/K
+  z1= 0.50 (u= 39.48, u/2=19.74): M_univ=17.0612 (asymp= 17.055), S_max= 1470.2 uV/K
+  z1= 1.00 (u= 19.74, u/2= 9.87): M_univ= 7.5444 (asymp=  7.532), S_max=  650.1 uV/K
+  z1= 1.50 (u= 13.16, u/2= 6.58): M_univ= 4.4578 (asymp=  4.445), S_max=  384.1 uV/K
+  z1= 2.00 (u=  9.87, u/2= 4.93): M_univ= 2.9420 (asymp=  2.943), S_max=  253.5 uV/K
+  z1= 3.00 (u=  6.58, u/2= 3.29): M_univ= 1.4376 (asymp=  1.501), S_max=  123.9 uV/K
+  z1= 5.00 (u=  3.95, u/2= 1.97): M_univ= 0.3412 (asymp=  0.441), S_max=   29.4 uV/K
+  z1=10.00 (u=  1.97, u/2= 0.99): M_univ= 0.0051 (asymp=    nan), S_max=    0.4 uV/K
+  z1=20.00 (u=  0.99, u/2= 0.49): M_univ= 0.0000 (asymp=    nan), S_max=    0.0 uV/K
+[PASS] 240 random non-negative periodic sigma_psi(E) profiles strictly obey |S| <= M_univ(z1)
+
+Global Lorentzian Landau-comb ceiling sup_{T,B,m*,alpha,phi} |S_psi,xx|:
+  R_D=0.20 (Gamma/hw=0.2561): max |S| = 0.3947 kB/e =   34.0 uV/K (at z1=1.5969)
+  R_D=0.30 (Gamma/hw=0.1916): max |S| = 0.6027 kB/e =   51.9 uV/K (at z1=1.5844)
+  R_D=0.50 (Gamma/hw=0.1103): max |S| = 1.0702 kB/e =   92.2 uV/K (at z1=1.5413)
+  R_D=0.70 (Gamma/hw=0.0568): max |S| = 1.6917 kB/e =  145.8 uV/K (at z1=1.4598)
+  R_D=0.90 (Gamma/hw=0.0168): max |S| = 2.8801 kB/e =  248.2 uV/K (at z1=1.2762)
+
+[PASS] Hall/Nernst mixing norm ||sigma_xx rho_psi||_op <= 1 exact; Obraztsov/CHR at Tang (8 T, 55.8 T): <= 8.56 uV/K (0.0994 kB/e)
+
+Tang et al. (2024) delta-comb inversion (B = 6 T, T = 2 K; F = 55.8 T):
+  Fig. 2e (4000 uV/K, dT=1.0 mK): |S|= 46.42 kB/e ( 43.4x Lorentz R_D=0.5); delta-comb => hw>=17.08 meV, m*/alpha<=0.0407 me, E_F>=158.9 meV, A2/A1=0.498, A3/A1=0.329, M(5K)/M(2K)=0.369 (4.5K: 0.416)
+  Fig. 2e (5000 uV/K, dT=0.8 mK): |S|= 58.02 kB/e ( 54.2x Lorentz R_D=0.5); delta-comb => hw>=21.12 meV, m*/alpha<=0.0329 me, E_F>=196.4 meV, A2/A1=0.498, A3/A1=0.330, M(5K)/M(2K)=0.374 (4.5K: 0.420)
+  Fig. 3e (10000 uV/K, dT=1.0 mK): |S|=116.05 kB/e (108.4x Lorentz R_D=0.5); delta-comb => hw>=41.24 meV, m*/alpha<=0.0168 me, E_F>=383.5 meV, A2/A1=0.500, A3/A1=0.333, M(5K)/M(2K)=0.385 (4.5K: 0.431)
+
+Short-circuit L_12 = |I_S|/dT: quantum e*kB/h = 3.3384 nA/K
+  Tang D1 obs (I_S=4 pA, dT=0.8-1.0 mK): 4.00-5.00 nA/K = 1.20-1.50 e*kB/h (G_xx = 0.0369 e^2/h)
+  Ioffe-Larkin ceiling (R_D=0.5): 0.1317 nA/K (30.4-38.0x below obs)
+
+AM-GM uncompensated 2D spinon resistivity ceiling rho_psi,xx <= h/(2 nu_eff e^2):
+  Tang et al. D1 (Fig. 2c, 6 T): nu(g=1)=9.30 => rho_max=1.388 kOhm (obs/max = 72.1x); nu(g=2)=18.60 => rho_max=0.694 kOhm (obs/max = 144.1x)
+  Tang et al. D1 (Fig. 2c, 8 T): nu(g=1)=6.97 => rho_max=1.850 kOhm (obs/max = 54.0x); nu(g=2)=13.95 => rho_max=0.925 kOhm (obs/max = 108.1x)
+  Wang et al. #1 (Fig. 2a, 8 T): nu(g=1)=6.08 => rho_max=2.125 kOhm (obs/max = 28241.8x); nu(g=2)=12.15 => rho_max=1.062 kOhm (obs/max = 56483.6x)
+  Compensated 2-band MR loophole check: reaching dR_obs requires w*tau_tr >= 28242 (Wang #1, predicting +B^2 rise >= 60 MOhm vs flat 120 MOhm) and >= 72.1 (Tang D1, predicting +B^2 rise >= 100 kOhm vs observed NEGATIVE MR -240 kOhm).
+
+==============================================================================
+THEOREM 2: 2D SCS Pinning, Finite-Dingle Chirp Law & Wang et al. (2021) Audit
+==============================================================================
+Wang et al. Fig. 2d m*(B)/(m_e B) = [0.0249  0.02564 0.02525 0.02638] T^-1
+  Mean = 0.02554 +/- 0.00063 T^-1 (sample CV = 2.48%)
+  Effective cyclotron energy hbar*omega_c^eff = 4.534 +/- 0.111 meV (B-independent!)
+  B-independent thermal decay scale T_0 = B/(beta_LK m*) = 2.665 K
+  Linear fit: m*/m_e = -0.0188 + 0.02841 * B (R^2 = 0.99528)
+
+Exact 2D SCS pinning threshold lambda > lambda_min(B, T) [Wang #1: F=48.6 T, D=29.5 T]:
+  B=5.22 T, T= 1.8 K: z1=0.659, R_D=0.00351, R_T=0.9312 => lambda_min=0.1465 (parabolic alpha_max=0.8535)
+  B=5.22 T, T=10.0 K: z1=3.659, R_D=0.00351, R_T=0.1886 => lambda_min=0.7254 (parabolic alpha_max=0.2746)
+  B=6.24 T, T= 1.8 K: z1=0.678, R_D=0.00885, R_T=0.9273 => lambda_min=0.0831 (parabolic alpha_max=0.9169)
+  B=6.24 T, T=10.0 K: z1=3.767, R_D=0.00885, R_T=0.1742 => lambda_min=0.4454 (parabolic alpha_max=0.5546)
+  B=7.13 T, T= 1.8 K: z1=0.668, R_D=0.01596, R_T=0.9294 => lambda_min=0.0597 (parabolic alpha_max=0.9403)
+  B=7.13 T, T=10.0 K: z1=3.709, R_D=0.01596, R_T=0.1818 => lambda_min=0.3087 (parabolic alpha_max=0.6913)
+  B=8.34 T, T= 1.8 K: z1=0.698, R_D=0.02910, R_T=0.9233 => lambda_min=0.0446 (parabolic alpha_max=0.9554)
+  B=8.34 T, T=10.0 K: z1=3.876, R_D=0.02910, R_T=0.1608 => lambda_min=0.2619 (parabolic alpha_max=0.7381)
+  Fig. S1b normalization check: true R_D(8.34 T) = 0.02910 vs plotted ~10 => ~344x prefactor absorbed
+
+2D SCS pinning temperature T_pin(B) for fixed (m0, lambda) at D = 29.5 T:
+  m0=0.15 me, lam=0.3: T_pin(B) = [5.54, 9.1, 11.87, 15.35] K (ratio 8.34T/5.22T = 2.77x)
+  m0=0.15 me, lam=0.5: T_pin(B) = [7.42, 11.11, 14.07, 17.85] K (ratio 8.34T/5.22T = 2.41x)
+  m0=0.15 me, lam=0.8: T_pin(B) = [8.98, 12.85, 16.01, 20.07] K (ratio 8.34T/5.22T = 2.23x)
+  m0=0.20 me, lam=0.3: T_pin(B) = [4.15, 6.83, 8.9, 11.51] K (ratio 8.34T/5.22T = 2.77x)
+  m0=0.20 me, lam=0.5: T_pin(B) = [5.57, 8.33, 10.55, 13.39] K (ratio 8.34T/5.22T = 2.41x)
+  m0=0.20 me, lam=0.8: T_pin(B) = [6.74, 9.64, 12.01, 15.06] K (ratio 8.34T/5.22T = 2.23x)
+
+Direct 2D SCS free-energy minimization & exact finite-Dingle jump-field law:
+  Clean D=0,      lam=0.3: exact F_low/F_high = 1-lam = 0.700, numerical = 0.7000
+  Clean D=0,      lam=0.5: exact F_low/F_high = 1-lam = 0.500, numerical = 0.4958
+  Wang D/F=0.607, lam=0.3: exact-jump F_low/F_high = 1.0458, numerical = 1.0426 (O(lam)=1.0503), chirp=+3.3%, d(1/u_B)=[0.943 0.943 0.975 0.975]
+  Wang D/F=0.607, lam=0.5: exact-jump F_low/F_high = 1.0892, numerical = 1.0872 (O(lam)=1.0867), chirp=+3.4%, d(1/u_B)=[0.912 0.881 0.943 0.943]
+  Wang D/F=0.607, lam=0.8: exact-jump F_low/F_high = 1.2058, numerical = 1.2137 (O(lam)=1.1676), chirp=+26.1%, d(1/u_B)=[0.723 0.786 0.818 0.881 0.912]
+  B=8.34 T, lam=0.5, T= 1.8 K: M_osc p-p = 0.03029, pinned DOS_osc p-p = 0.02147 (vs unpinned LK = 0.05373)
+  B=8.34 T, lam=0.5, T=10.0 K: M_osc p-p = 0.02291, pinned DOS_osc p-p = 0.00885 (vs unpinned LK = 0.00936)
+
+==============================================================================
+THEOREM 3: Dual-Gate Quantum-Capacitance Electrostatics & Tang et al. Audit
+==============================================================================
+[PASS] Exact 3-plate ratio R_bg/tg = C_bg_tilde/(C_Qs + C_bg_tilde) (C_tg_tilde cancels): max err = 1.39e-17
+
+Tang et al. D1 (d_tg=10.0 nm, d_bg=27.2 nm, top gr=5.0 nm):
+  F(|V_tg|) = 14.1148 |V_tg| + 0.7689 T (max resid 0.0295 T); intercept V_tg^0 = +0.0545 V
+  WTe2 CNP at V_bg=-4.5 V: V_tg^CNP = +4.5*(10.0/27.2) = +1.654 V (obs Fig. 3a: +1.65 V)
+  Product d_tg * dF/d|V_tg| = 141.15 T*nm/V (cf. Zhu et al.: 5 nm * 29 T/V = 145 T*nm/V)
+Tang et al. D2 (d_tg=11.8 nm, d_bg=15.0 nm, top gr=9.0 nm):
+  Main 4 pts: F = 9.5088|V_tg| + 0.4270 T; all 7 pts: F = 9.3958|V_tg| + 0.6366 T, V_tg^0 = +0.0678 V
+  WTe2 CNP at V_bg=-3.8 V: V_tg^CNP = +3.8*(11.8/15.0) = +2.989 V
+  ED Fig. 5c zero-D crossing at V_tg=-3.0 V: V_bg(D=0) = -3.0*(15.0/11.8) = -3.814 V (swept -6 to +4 V!)
+  Product d_tg * dF/d|V_tg| = 110.87 T*nm/V
+  eps_hBN=3.0: D1 g_eff=4.858 (f_surf[g=4]=82.3%), D2 g_eff=6.184 (f_surf[g=4]=64.7%)
+  eps_hBN=3.5: D1 g_eff=5.667 (f_surf[g=4]=70.6%), D2 g_eff=7.215 (f_surf[g=4]=55.4%)
+  eps_hBN=4.0: D1 g_eff=6.477 (f_surf[g=4]=61.8%), D2 g_eff=8.246 (f_surf[g=4]=48.5%)
+
+Sun et al. (2022) quantum capacitances: C_Qe = 59.28 uF/cm^2, C_Qh > 256.35 uF/cm^2
+  Tang D1 : C_bg=0.1139 uF/cm^2, R_bg/tg(h)<4.44e-04 (screen>99.956%), R_bg/tg(e)=1.92e-03, |dF_gap|=0.61 T, tau_RC=7.42e-08 s
+  Tang D2 : C_bg=0.2066 uF/cm^2, R_bg/tg(h)<8.05e-04 (screen>99.919%), R_bg/tg(e)=3.47e-03, |dF_gap|=0.40 T, tau_RC=2.35e-08 s
+  Wang #1 : C_bg=0.5080 uF/cm^2, R_bg/tg(h)<1.98e-03 (screen>99.802%), R_bg/tg(e)=8.50e-03, |dF_gap|=1.08 T, tau_RC=3.18e-05 s
+  Zhu WTe2: C_bg=0.1240 uF/cm^2, R_bg/tg(h)<4.83e-04 (screen>99.952%), R_bg/tg(e)=2.09e-03, |dF_gap|=1.25 T, tau_RC=1.86e-06 s
+
+Simple capacitive delta_n modulation audit (Zhu et al. Fig. S5 -> Tang D1):
+  Zhu Fig. S5 (1e10 cm^-2 at 5 nm) => |delta mu_gr| = 2.59 meV
+  In Tang D1 (10 nm): |Delta n_cap| = 5.00e+09 cm^-2 out of |n_g| = 1.07e+13 cm^-2 (ratio 4.65e-04)
+  Max capacitive |delta S_cap| <= 5.17 uV/K (774x below obs 4000 uV/K; cannot reverse sign around 0)
+  AC capacitive displacement current at 8 Hz: I_disp ~ 1.56e-17 A (2.6e+05x below 4 pA; 0 at DC)
+
+==============================================================================
+THEOREM 4: Bipolar Gap-Modulation Thermoelectric No-Go & 2D/3D Benchmarks
+==============================================================================
+  Mid-gap symmetric (Lee 2021)    : id_err=0.00e+00, S in [  +0.00,   +0.00] kB/e, S(rho_max)=  +0.00, corr(S,rho)=+0.0000, corr(S,drho/dth)=+0.00e+00
+  Mid-gap asymmetric (He-Lee 2021): id_err=7.46e-13, S in [-112.49, +109.90] kB/e, S(rho_max)=-112.49, corr(S,rho)=-1.0000, corr(S,drho/dth)=-6.59e-16
+  Hole-doped WTe2 (mu near E_v)   : id_err=3.38e-14, S in [  +3.90,   +9.70] kB/e, S(rho_max)=  +9.70, corr(S,rho)=+0.8542, corr(S,drho/dth)=-3.01e-16
+
+Bessel gap-suppression factor K_1(2 pi Delta_0 / (hbar omega_c)) [Allocca-Cooper 2023]:
+  WTe2 (Delta0=21.5 meV, B=6 T, m*=0.3 me): hw_c=2.32 meV, x=58.34, K_1(x)=7.569e-27
+  WTe2 (Delta0=6.4 meV low-T, B=6 T, m*=0.3 me): hw_c=2.32 meV, x=17.37, K_1(x)=8.802e-09
+  WTe2 (Delta0=21.5 meV, B=1.5 T onset, m*=0.2 me): hw_c=0.87 meV, x=155.59, K_1(x)=2.711e-69
+  MoSe2/WSe2 EI near Mott (Delta0=2.0 meV, B=12 T, m*=0.5 me): hw_c=2.78 meV, x=4.52, K_1(x)=6.898e-03
+
+==============================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 2.56 s.
+==============================================================================

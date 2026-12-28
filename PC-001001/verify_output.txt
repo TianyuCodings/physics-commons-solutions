@@ -1,0 +1,137 @@
+==============================================================================
+CHECK 1: Exact Upstream PDE, Bi-Orthogonality, Jacobian & KR&H Eq. (B11)
+==============================================================================
+  [1a] Finite-difference PDE residual (eta_s in [-1.2, 0, 1.37], N<=7): max rel err = 6.481e-06
+  [1b] Exact bi-orthogonality int Qbar_i (xi-1) Q_j d^2w = D_ii delta_ij (eta_s=1.37): max err = 1.482e-13
+  [1c] Singularity-free Jacobian (xi-1)dxi dphi / [(bd-vx)/(1+vx)^3 dvz dPhi] = 12.0: rel err = 2.266e-10
+  [1d] KR&H (2023) Eq. (B11) typo ratio G_B11 / G_exact = 2.0000000000 (exact (1+bd)/(1-bd) = 2.0, max diff = 4.00e-15)
+
+==============================================================================
+CHECK 2: Edge 1 s(eta_s, beta_d), Perturbation, Trapping, Asymptotics & SMC
+==============================================================================
+  [2a] Truncation convergence at eta_s = 0, beta_d = 1/3:
+       N_max= 2 (M=  4): s = 4.173518 (L2_res = 7.209e-02)
+       N_max= 4 (M=  9): s = 4.169506 (L2_res = 3.614e-02)
+       N_max= 6 (M= 16): s = 4.170189 (L2_res = 2.424e-02)
+       N_max= 8 (M= 25): s = 4.170169 (L2_res = 1.734e-02)
+       N_max=10 (M= 36): s = 4.170320 (L2_res = 1.453e-02)
+       N_max=14 (M= 64): s = 4.170447 (L2_res = 1.065e-02)
+       N_max=18 (M=100): s = 4.170502 (L2_res = 8.357e-03)
+  [2b] Exact first-order perturbation theory ds/d(eta_s)|_0 vs central FD:
+       beta_d=0.1000: s(0)=3.527921, c1_exact=0.920072, c1_FD=0.920072 (diff=2.47e-08), s''(0)=1.2135
+       beta_d=0.2000: s(0)=3.775930, c1_exact=1.179328, c1_FD=1.179328 (diff=4.19e-09), s''(0)=1.4077
+       beta_d=0.3333: s(0)=4.170398, c1_exact=1.534935, c1_FD=1.534935 (diff=1.46e-08), s''(0)=1.6762
+       beta_d=0.5000: s(0)=4.966718, c1_exact=2.178615, c1_FD=2.178615 (diff=3.60e-08), s''(0)=2.1802
+       beta_d=0.7000: s(0)=7.350997, c1_exact=3.830842, c1_FD=3.830842 (diff=7.12e-08), s''(0)=3.4327
+  [2c] Full Edge 1 spectral index s(eta_s, beta_d = 1/3):
+       eta_s= -8.00 (N=18): s=  3.000877, p=s-2= 1.000877 (L2=8.11e-02, z*=0.340)
+       eta_s= -6.00 (N=18): s=  3.004436, p=s-2= 1.004436 (L2=5.93e-02, z*=0.344)
+       eta_s= -4.00 (N=14): s=  3.022010, p=s-2= 1.022010 (L2=5.24e-02, z*=0.346)
+       eta_s= -2.00 (N=14): s=  3.118413, p=s-2= 1.118413 (L2=3.17e-02, z*=0.354)
+       eta_s= -1.00 (N=14): s=  3.325076, p=s-2= 1.325076 (L2=2.12e-02, z*=0.362)
+       eta_s= -0.50 (N=14): s=  3.601128, p=s-2= 1.601128 (L2=1.57e-02, z*=0.362)
+       eta_s= +0.00 (N=14): s=  4.170447, p=s-2= 2.170447 (L2=1.06e-02, z*=0.367)
+       eta_s= +0.50 (N=14): s=  5.132703, p=s-2= 3.132703 (L2=6.85e-03, z*=0.367)
+       eta_s= +1.00 (N=14): s=  6.373763, p=s-2= 4.373763 (L2=4.56e-03, z*=0.362)
+       eta_s= +2.00 (N=14): s=  9.160960, p=s-2= 7.160960 (L2=3.06e-03, z*=0.358)
+       eta_s= +4.00 (N=14): s= 14.999517, p=s-2=12.999517 (L2=7.08e-03, z*=0.351)
+       eta_s= +6.00 (N=18): s= 20.915030, p=s-2=18.915030 (L2=1.03e-02, z*=0.351)
+       eta_s= +8.00 (N=18): s= 26.854773, p=s-2=24.854773 (L2=1.59e-02, z*=0.354)
+       eta_s=+10.00 (N=18): s= 32.805514, p=s-2=30.805514 (L2=2.18e-02, z*=0.354)
+       eta_s=+12.00 (N=22): s= 38.761849, p=s-2=36.761849 (L2=2.12e-02, z*=0.354)
+       eta_s=+15.00 (N=22): s= 47.701526, p=s-2=45.701526 (L2=2.67e-02, z*=0.362)
+  [2d] Independent Tilted SMC verification of Edge 1 (beta_d = 1/3):
+       eta_s=-0.50: s_Gal=3.60113, s_SMC=3.59888 +- 0.00432 (-0.52 sigma)
+       eta_s=+0.00: s_Gal=4.17045, s_SMC=4.17178 +- 0.00518 (+0.26 sigma)
+       eta_s=+0.50: s_Gal=5.13270, s_SMC=5.11374 +- 0.01189 (-1.59 sigma)
+       eta_s=+1.00: s_Gal=6.37376, s_SMC=6.37009 +- 0.02061 (-0.18 sigma)
+       eta_s=+2.00: s_Gal=9.16096, s_SMC=9.12086 +- 0.07731 (-0.52 sigma)
+  [2e] Universal reversed-polarity trapping M_up^(-)(U) subset R verified: 100.00% across beta_d in [0.1, 0.99]
+  [2f] Exact uniform-polarity scatter-free touching threshold: beta_d_sf = 0.03264769
+  [2g] Large-eta_s grazing slope alpha_inf(beta_d) & pitch-angle tilting transition at beta_d,c = sqrt(2)-1:
+       beta_d=0.2500: alpha_inf=2.551040 (z*=0.3583, |vz*|=0.7163), 2/(1-bd)=2.666667, ds/deta[8,12]=2.58200
+       beta_d=0.3333: alpha_inf=2.969562 (z*=0.3904, |vz*|=0.5205), 2/(1-bd)=3.000000, ds/deta[8,12]=2.97682
+       beta_d=0.4142: alpha_inf=3.414214 (z*=0.4142, |vz*|=0.0000), 2/(1-bd)=3.414214, ds/deta[8,12]=3.40217
+       beta_d=0.5000: alpha_inf=4.000000 (z*=0.5000, |vz*|=0.0000), 2/(1-bd)=4.000000, ds/deta[8,12]=3.99083
+       beta_d=0.6000: alpha_inf=5.000000 (z*=0.6000, |vz*|=0.0000), 2/(1-bd)=5.000000, ds/deta[8,12]=4.99138
+
+==============================================================================
+CHECK 3: Complete Edge 2 (eta_d = 0) & Exact Gibbs-Free Corner 3 + SMC
+==============================================================================
+  [3a] Downstream m=0 eigenvalues (beta_d=1/3): Lambda_pos[:2]=[ 7.247245 21.727737] (Kirk+00: 7.247245, 21.727737)
+       Forbidden Lambda_neg[:3]=[  -2.598655  -35.604298 -101.16755 ]
+  [3b] Edge 2 spectral index s(eta_s; eta_d = 0, beta_d = 1/3) [N_max = 10]:
+       eta_s= -1.0: s = 4.231791
+       eta_s= +0.0: s = 4.226979
+       eta_s= +0.2: s = 4.227057
+       eta_s= +0.5: s = 4.227778
+       eta_s= +1.0: s = 4.231791
+       eta_s= +2.0: s = 4.244622
+       eta_s= +4.0: s = 4.262862
+       eta_s= +8.0: s = 4.277819
+       Verified even symmetry |s(-1) - s(+1)| = 8.88e-16
+  [3c] Corner 3 (eta_s = inf, eta_d = 0) Gibbs-free convergence (beta_d = 1/3):
+       N_deg= 2: s_Corner3 = 4.29544509
+       N_deg= 4: s_Corner3 = 4.29780405
+       N_deg= 6: s_Corner3 = 4.29815329
+       N_deg= 8: s_Corner3 = 4.29814898
+       N_deg=10: s_Corner3 = 4.29813407
+       N_deg=12: s_Corner3 = 4.29813571
+       N_deg=14: s_Corner3 = 4.29813687
+  [3d] Corner 3 across beta_d (N_deg = 12):
+       beta_d=0.1000: s_Corner3 = 3.327247
+       beta_d=0.2000: s_Corner3 = 3.700791
+       beta_d=0.3333: s_Corner3 = 4.298136
+       beta_d=0.5000: s_Corner3 = 5.357368
+  [3e] Independent Tilted SMC verification of Corner 3: s_SMC = 4.30676 +- 0.00580 vs 4.298137 (+1.49 sigma)
+
+==============================================================================
+CHECK 4: Exact Non-WKB Weibel Cutoff Spectrum & Independent MC Verification
+==============================================================================
+  [4a] Max single-cycle gain G_max(1/3) = 17.4375
+       Non-local single-jump exponent kappa_W = 1.556493 (at G*=11.035, zeta=0.3333) vs WKB alpha_inf = 2.969562 (ratio 1.908x)
+  [4b] Non-WKB Galerkin convergence (N_max = 6, 8, 10) & envelope invariance (alpha_pre = 2.15 vs 2.50):
+       Preconditioning invariance max|R_U(ap=2.15)-R_U(ap=2.50)| = 4.58e-05
+       Convergence |R_U(1; N10)-R_U(1; N8)| = 8.95e-06, max|R_esc(N10)-R_esc(N8)| = 1.11e-04
+       Electron cutoffs (in gamma_{max,+}):
+         Upstream returning flux J_U:     g(1/e)=0.8875, g(10%)=1.8639
+         Shock-front isotropic N_d^sh:    g(1/e)=1.0099, g(10%)=2.4461
+         Far-downstream escaping N_d^esc: g(1/e)=2.5916, g(10%)=4.7752
+       Cutoff envelope values at g = [0.1, 0.3, 0.5, 1.0, 2.0, 3.0, 5.0]:
+         g= 0.1: R_U=0.90878, R_sh=0.91052, R_esc=0.98940, exp(-g)=0.90484
+         g= 0.3: R_U=0.73378, R_sh=0.75040, R_esc=0.95767, exp(-g)=0.74082
+         g= 0.5: R_U=0.58584, R_sh=0.61528, R_esc=0.91633, exp(-g)=0.60653
+         g= 1.0: R_U=0.31934, R_sh=0.37183, R_esc=0.78462, exp(-g)=0.36788
+         g= 2.0: R_U=0.08266, R_sh=0.14526, R_esc=0.50328, exp(-g)=0.13534
+         g= 3.0: R_U=0.01914, R_sh=0.06559, R_esc=0.29325, exp(-g)=0.04979
+         g= 5.0: R_U=0.00089, R_sh=0.01614, R_esc=0.08678, exp(-g)=0.00674
+  [4c] Combined 12-batch unbiased splitting MC verifying R_U(eta_s) & R_esc(g) vs WKB:
+       Upstream R_U (eta_s>=0.2, 10 bins):  chi2/dof(Exact Non-WKB) = 1.23 (chi2=12.3) vs WKB chi2/dof = 13.00 (chi2=130.0)
+       Escaping R_esc (g>=0.3, 12 bins):    chi2/dof(Exact Non-WKB) = 1.02 (chi2=12.2) vs exp(-g) chi2/dof = 40.47 (chi2=485.7)
+
+==============================================================================
+CHECK 5: Exact Synchrotron Cutoff Convolution & GRB Afterglow Impact
+==============================================================================
+  [5a] Rybicki-Lightman C_syn(p0=2.17032) = 0.967221 (quad rel err = 2.59e-10)
+  [5b] Synchrotron cutoff frequencies x_cut = nu_cut / nu_c(gamma_{max,+}) & curvature:
+       Exact Non-WKB Escaping (R_esc)    : x(1/e)= 3.7610, x(10%)=19.9726, x(1%)=91.6493 | beta_syn=0.4995, dGamma(x_e)=0.5247
+       Exact Non-WKB Shock-Front (R_sh)  : x(1/e)= 0.5382, x(10%)= 4.5737, x(1%)=35.0024 | beta_syn=0.3898, dGamma(x_e)=0.4132
+       Naive Exponential exp(-g)         : x(1/e)= 0.5145, x(10%)= 4.1187, x(1%)=25.3262 | beta_syn=0.4010, dGamma(x_e)=0.4125
+       Sharp Step Theta(1-g)             : x(1/e)= 0.8729, x(10%)= 2.1390, x(1%)= 4.4290 | beta_syn=0.9305, dGamma(x_e)=0.9204
+       Frozen-eta_s WKB                  : x(1/e)= 0.1657, x(10%)= 1.1285, x(1%)= 5.8609 | beta_syn=0.4348, dGamma(x_e)=0.4419
+  [5c] Exact boost ratios (Exact Non-WKB Escaping vs baselines):
+       vs Naive exp(-g):   1/e = 7.310x, 10% = 4.849x  (Psi reduction: 53.44x at 1/e)
+       vs Sharp step:      1/e = 4.309x, 10% = 9.337x  (Psi reduction: 18.56x at 1/e)
+       vs Frozen-eta WKB:  1/e = 22.694x
+  [5d] Cooling-to-magnetization crossover (ISM, E54=1, n0=1, epsB=1e-3, B_ISM=3uG, z=0): t_cross = 12529.7 s (0.145 d)
+       Spherical Eq. (2) ISM Psi/E_{gamma,53} (ell_w=10): raw h*nu_c vs exact x_{1/e}=3.761 vs vs-exp(-g) 53.44x:
+         GRB 221009A: raw=   0.007 | /x_e^2 (14.14x) =  0.000 | /boost_exp^2 (53.44x) =  0.000
+         GRB 190829A: raw=  13.539 | /x_e^2 (14.14x) =  0.957 | /boost_exp^2 (53.44x) =  0.253
+         GRB 161219B: raw=  11.671 | /x_e^2 (14.14x) =  0.825 | /boost_exp^2 (53.44x) =  0.218
+         GRB 130925A: raw=   0.031 | /x_e^2 (14.14x) =  0.002 | /boost_exp^2 (53.44x) =  0.001
+         GRB 130702A: raw=  20.374 | /x_e^2 (14.14x) =  1.440 | /boost_exp^2 (53.44x) =  0.381
+         GRB 130427A: raw=   0.004 | /x_e^2 (14.14x) =  0.000 | /boost_exp^2 (53.44x) =  0.000
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 122.49 s!
+==============================================================================

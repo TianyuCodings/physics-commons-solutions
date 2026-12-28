@@ -1,0 +1,142 @@
+==============================================================================================
+SUITE 1: Theorem 1 — Causal Hund's-Metal Bounds, Benchmarks, Crossover & Shape Universality
+==============================================================================================
+  [PASS] Exact c0(1.0)=1.000000, c0(1.2)=0.839927, MMP identity err=4.44e-16
+  [PASS] Kramers-Kronig bound: min(gamma_eff)=0.0379 > 0, max(gamma_eff)=1.99687 < 2
+  [PASS] Scale-free gamma=2.0: Tc=0.18273, 2D_M/Tc=8.216; gamma=1.2: Tc=0.22387, 2D_M/Tc=5.864
+  [PASS] Einstein benchmark: lam=0.3 -> dC/(g_FL Tc)=1.4422 (BCS 1.426), lam=1.0 -> 2.5557
+  [PASS] Causal Lee limit (wL=0.005, wH=inf): Tc=0.22202, 2De/Tc=7.122, 2Dp/Tc=7.182 (Lee PRL 2018: 7.2)
+
+  1-Band Causal Hund's-Metal Crossover (gamma=1.2, omega_H=16*omega_L):
+  wL/Om0 | lam0   | Tc/Om0  | Tc/wL  | 2D_M/Tc | 2De/Tc | 2Dp/Tc | Dr/Dm  | dC/gFL
+   0.050 |  29.42 | 0.11761 |   2.35 |   6.132 |  7.396 |  7.399 | 1.0003 |  0.416
+   0.100 |  12.81 | 0.13274 |   1.33 |   5.713 |  6.611 |  6.614 | 1.0003 |  0.769
+   0.200 |   5.57 | 0.13852 |   0.69 |   5.240 |  5.805 |  5.805 | 1.0002 |  1.288
+   0.350 |   2.85 | 0.13116 |   0.37 |   4.808 |  5.142 |  5.142 | 1.0002 |  1.729
+   0.500 |   1.86 | 0.11867 |   0.24 |   4.509 |  4.723 |  4.723 | 1.0000 |  1.913
+   0.800 |   1.06 | 0.09143 |   0.11 |   4.110 |  4.206 |  4.207 | 0.9992 |  1.918
+   1.400 |   0.54 | 0.04709 |   0.03 |   3.690 |  3.684 |  3.684 | 0.9915 |  1.643
+  [PASS] 1-band causal ceiling for physical lam0 in [1.8, 5.6]: max(2*Delta_edge/Tc) = 5.805 < 6.0
+  [PASS] Shape universality (wL=0.25): alg/inf=5.438, alg/16-alg=5.541, alg/16-exp=5.556, pw/16-alg=6.007 (alg vs exp UV diff = 0.27%)
+
+==============================================================================================
+SUITE 2: Theorem 2 — s+- IR-Regularization Necessity, Universal Dome & GL Softening
+==============================================================================================
+  Check 2A: Exact IR-Singularity Collapse Tc(wL) -> kappa(r,gamma)*wL -> 0 for s+- (r > 0) vs Finite s++:
+  wL      | lam0    | s+- r=0  | s+- r=.05 | s+- r=.10 | s+- r=.20 | s++ r=.20
+    0.500 |    1.93 |  0.14393 |  0.11226 |  0.08804 |  0.05340 |  0.17835
+    0.200 |    5.79 |  0.18630 |  0.12101 |  0.08602 |  0.04765 |  0.22206
+    0.100 |   13.31 |  0.20272 |  0.10045 |  0.06471 |  0.03293 |  0.23889
+    0.050 |   30.58 |  0.21191 |  0.07096 |  0.04188 |  0.01987 |  0.24831
+    0.020 |   91.83 |  0.21820 |  0.03747 |  0.02037 |  0.00905 |  0.25477
+    0.005 |  484.70 |  0.22202 |  0.01141 |  0.00579 |  0.00243 |  0.25869
+  [PASS] s+- (r=0.10) obeys Tc/wL -> 1.158 (collapsing 12x from peak), while s++ -> 0.2587
+
+  Check 2B: Universal 2-Band s+- Dome & Automatic Dome-Locking of 2*Delta_max_edge/(kB Tc):
+  --- beta=2.0, r_intra=0.10, gamma=1.2, omega_H=16*omega_L ---
+  wL/Om0 | lam0   | Tc/Om0  | Tc/wL  | 2Dmax_M/Tc | 2Dmax_e/Tc | 2Dmin_e/Tc
+   0.020 |  88.34 | 0.01186 |  0.593 |     13.591 |     13.589 |     10.645
+   0.050 |  29.42 | 0.02613 |  0.523 |     10.700 |     10.960 |      8.477
+   0.100 |  12.81 | 0.04304 |  0.430 |      8.531 |      8.875 |      6.770
+   0.150 |   7.87 | 0.05409 |  0.361 |      7.439 |      7.773 |      5.880
+   0.200 |   5.57 | 0.06122 |  0.306 |      6.770 |      7.075 |      5.315
+   0.300 |   3.43 | 0.06813 |  0.227 |      5.976 |      6.215 |      4.619
+   0.450 |   2.11 | 0.06858 |  0.152 |      5.339 |      5.501 |      4.040
+   0.700 |   1.24 | 0.05897 |  0.084 |      4.796 |      4.873 |      3.532
+   1.000 |   0.81 | 0.04372 |  0.044 |      4.453 |      4.468 |      3.193
+   1.400 |   0.54 | 0.02641 |  0.019 |      4.125 |      4.051 |      2.864
+  [PASS] Dome peaks at wL/Om0=0.45 (Tc/Om0=0.06858); high-Tc window (lam0>=2) locks 2Dmax_e/Tc in [5.50, 7.77] (pre-feedback)
+  --- beta=4.0, r_intra=0.10, gamma=1.2, omega_H=16*omega_L ---
+  wL/Om0 | lam0   | Tc/Om0  | Tc/wL  | 2Dmax_M/Tc | 2Dmax_e/Tc | 2Dmin_e/Tc
+   0.020 |  88.34 | 0.00758 |  0.379 |     10.935 |     10.882 |      6.315
+   0.050 |  29.42 | 0.01709 |  0.342 |      9.591 |      9.702 |      5.571
+   0.100 |  12.81 | 0.02900 |  0.290 |      8.264 |      8.486 |      4.798
+   0.150 |   7.87 | 0.03726 |  0.248 |      7.477 |      7.718 |      4.315
+   0.200 |   5.57 | 0.04290 |  0.215 |      6.951 |      7.188 |      3.979
+   0.300 |   3.43 | 0.04893 |  0.163 |      6.287 |      6.481 |      3.540
+   0.450 |   2.11 | 0.05028 |  0.112 |      5.729 |      5.889 |      3.142
+   0.700 |   1.24 | 0.04379 |  0.063 |      5.247 |      5.300 |      2.770
+   1.000 |   0.81 | 0.03244 |  0.032 |      4.928 |      4.933 |      2.505
+   1.400 |   0.54 | 0.01936 |  0.014 |      4.530 |      4.409 |      2.193
+  [PASS] Dome peaks at wL/Om0=0.45 (Tc/Om0=0.05028); high-Tc window (lam0>=2) locks 2Dmax_e/Tc in [5.89, 7.72] (pre-feedback)
+
+  Check 2C: GL Quartic Softening & Non-Monotonic dC/(gamma_FL Tc) Peak (gamma=1.2, omega_H=16*omega_L, beta=1):
+    --- wL=0.35 (lam0=2.85) ---
+      r=0.00 | Tc=0.13116 | dC/(g_FL Tc)= 1.729
+      r=0.05 | Tc=0.09953 | dC/(g_FL Tc)= 2.236
+      r=0.10 | Tc=0.07698 | dC/(g_FL Tc)= 2.598
+      r=0.15 | Tc=0.05990 | dC/(g_FL Tc)= 2.798
+      r=0.20 | Tc=0.04645 | dC/(g_FL Tc)= 2.848
+      r=0.30 | Tc=0.02681 | dC/(g_FL Tc)= 2.617
+      r=0.50 | Tc=0.00576 | dC/(g_FL Tc)= 1.759
+    [PASS] wL=0.35: dC/(g_FL Tc) peaks non-monotonically at r~0.20 (1.73 -> 2.85 -> 1.76)
+    --- wL=0.15 (lam0=7.87) ---
+      r=0.00 | Tc=0.13771 | dC/(g_FL Tc)= 1.057
+      r=0.05 | Tc=0.08693 | dC/(g_FL Tc)= 2.275
+      r=0.10 | Tc=0.06152 | dC/(g_FL Tc)= 3.273
+      r=0.15 | Tc=0.04554 | dC/(g_FL Tc)= 3.898
+      r=0.20 | Tc=0.03430 | dC/(g_FL Tc)= 4.142
+      r=0.30 | Tc=0.01940 | dC/(g_FL Tc)= 3.791
+      r=0.50 | Tc=0.00446 | dC/(g_FL Tc)= 2.147
+    [PASS] wL=0.15: dC/(g_FL Tc) peaks non-monotonically at r~0.20 (1.06 -> 4.14 -> 2.15)
+
+==============================================================================================
+SUITE 3: 4-Step Decomposition, Spin-Resonance Feedback, 3-Band Reconciliation & Convergence
+==============================================================================================
+  Check 3A: Exact 4-Step Additive Decomposition & s+- vs s++ Contrast (wL=0.35, lam0=2.848):
+    1-band causal Hund        | Tc=0.13116 | 2Dmax_e/Tc=5.142, 2Dmax_p/Tc=5.143, 2Dmin_e/Tc=5.142 | dC/gFL= 1.73
+    2-band s+- (b=4, r=0)     | Tc=0.11222 | 2Dmax_e/Tc=5.884, 2Dmax_p/Tc=5.924, 2Dmin_e/Tc=4.275 | dC/gFL= 1.77
+    2-band s+- (b=4, r=.10)   | Tc=0.05014 | 2Dmax_e/Tc=6.247, 2Dmax_p/Tc=6.316, 2Dmin_e/Tc=3.389 | dC/gFL= 2.10
+      + sum-rule FB (w_res/Tc=3.45, err=0.0e+00): 2Dmax_e/Tc=6.545, 2Dmax_p/Tc=6.548
+    2-band s++ (b=4, r=.10)   | Tc=0.13265 | 2Dmax_e/Tc=5.983, 2Dmax_p/Tc=6.015, 2Dmin_e/Tc=4.623 | dC/gFL= 1.70
+  [PASS] 4-step boost: 3.53 -> 5.14 -> 5.88 -> 6.25 -> 6.55 (sum-rule err=0.0e+00)
+  [PASS] Exact s+- vs s++ contrast: asym 1.84 vs 1.29, dC/gFL 2.10 vs 1.70
+
+  Check 3B: 3-Band s+- Multi-Probe Reconciliation (ARPES 2D_max/Tc vs Bulk 2D_avg/Tc & dC/(g_FL Tc)):
+    LiFeAs-like  | wL/Tc= 9.7, m*/m_FL=2.25 | 2De/Tc=[5.83 3.06 4.21] | 2Dmax/Tc=5.83, 2Davg/Tc=3.85 | dC/gFL=1.74
+    BKFA-like    | wL/Tc= 3.3, m*/m_FL=4.79 | 2De/Tc=[6.11 4.57 5.71] | 2Dmax/Tc=6.11, 2Davg/Tc=5.47 | dC/gFL=2.42
+    FeTeSe-like  | wL/Tc= 3.0, m*/m_FL=6.75 | 2De/Tc=[7.03 5.02 6.3 ] | 2Dmax/Tc=7.03, 2Davg/Tc=6.04 | dC/gFL=2.84
+  [PASS] 3-band model reconciles LiFeAs ARPES/bulk split AND BKFA/FeTeSe large specific-heat jumps
+
+  Check 3C: Eliashberg N_M and MSC n_w Convergence Test (2-band s+-, wL=0.35, beta=4, r=0.10):
+    Tc(N_M=150,250,400) = [0.0501396, 0.0501396, 0.0501397] (rel spread = 1.41e-06)
+    N_M=250, n_w=180: 2Dmax_M/Tc=6.01294, 2Dmax_e/Tc=6.19733, 2Dmax_p/Tc=6.26617
+    N_M=400, n_w=260: 2Dmax_M/Tc=6.05444, 2Dmax_e/Tc=6.23862, 2Dmax_p/Tc=6.30999
+    N_M=500, n_w=340: 2Dmax_M/Tc=6.06160, 2Dmax_e/Tc=6.24553, 2Dmax_p/Tc=6.31490
+  [PASS] Convergence verified: dTc/Tc=1.41e-06, d(2De/Tc)=0.11%, d(2Dp/Tc)=0.08%
+
+==============================================================================================
+SUITE 4: Part (i) — Ab-Initio 5-Orbital Miyake + YHK Orbital-Selective Matrix-RPA (6 Compounds)
+==============================================================================================
+  [PASS] All 6 Miyake Hamiltonians: D4 incons <= 0.008 eV, Hermiticity 0.000, Table II occupations matched
+  [PASS] 1-Fe d_xy gamma-pocket at M=(pi,pi): LaFePO=-0.154eV, LaFeAsO=+0.087eV, BaFe2As2=+0.147eV, FeSe=+0.140eV, LiFeAs=+0.321eV, FeTe=+0.300eV
+
+  --- BARE RPA (Z=1) ---
+  Comp      | h(A)  | S0   | Spi0 | sym    | lam_s | lam_d | e_nod | Z_FS | c0_xy | r_ss(98) | r_pp(98)
+  LaFePO    | 1.140 | 1.47 | 1.37 | s+-    | 0.240 | 0.143 | True  | 1.00 | 0.314 |    0.312 |    0.333
+  LaFeAsO   | 1.322 | 1.98 | 1.84 | s+-    | 0.340 | 0.147 | False | 1.00 | 0.638 |    0.362 |    0.252
+  BaFe2As2  | 1.360 | 2.63 | 2.63 | s+-    | 0.122 | 0.092 | False | 1.00 | 0.935 |    0.468 |    0.336
+  FeSe      | 1.465 | 3.69 | 3.69 | d_x2y2 | 0.112 | 0.118 | False | 1.00 | 0.861 |    0.474 |    0.355
+  LiFeAs    | 1.508 | 2.58 | 2.55 | s+-    | 0.186 | 0.092 | False | 1.00 | 0.763 |    0.546 |    0.331
+  FeTe      | 1.769 | 3.98 | 3.98 | s+-    | 0.105 | 0.082 | False | 1.00 | 0.959 |    0.619 |    0.378
+
+  --- EXACT QP OS-RPA (YHK Z_m) ---
+  Comp      | h(A)  | S0   | Spi0 | sym    | lam_s | lam_d | e_nod | Z_FS | c0_xy | r_ss(98) | r_pp(98)
+  LaFePO    | 1.140 | 0.87 | 0.81 | s+-    | 0.251 | 0.152 | True  | 0.62 | 0.206 |    0.334 |    0.380
+  LaFeAsO   | 1.322 | 0.80 | 0.75 | s+-    | 0.300 | 0.143 | False | 0.38 | 0.236 |    0.351 |    0.259
+  BaFe2As2  | 1.360 | 0.95 | 0.95 | s+-    | 0.127 | 0.078 | False | 0.36 | 0.313 |    0.457 |    0.339
+  FeSe      | 1.465 | 1.11 | 1.11 | s+-    | 0.132 | 0.107 | False | 0.32 | 0.242 |    0.469 |    0.378
+  LiFeAs    | 1.508 | 0.87 | 0.85 | s+-    | 0.206 | 0.095 | False | 0.34 | 0.229 |    0.507 |    0.348
+  FeTe      | 1.769 | 0.63 | 0.63 | s+-    | 0.129 | 0.061 | False | 0.17 | 0.123 |    0.582 |    0.457
+
+  [PASS] Bare RPA failure (FeSe d-wave, FeTe S0=3.98) cured by parameter-free QP OS-RPA:
+         S0 dome 0.87->0.80->0.95->1.11->0.87->0.63; FeSe s+- restored; LaFePO nodal -> arsenide/chalcogenide nodeless;
+         FeTe chi0_xy collapsed 7.8x; r_ss(0.98) > 0.30 across all 6 compounds!
+  [PASS] LaFePO sensitivity check: e_node=True at BOTH n=6.10 (S0=1.62) and n=6.20 (S0=0.87)
+  Check 4C: 5-Orbital OS-RPA k-Mesh Convergence (nk = 32, 40, 48):
+    LaFeAsO : nk=32: S0=0.8021 (s+-, r_ss=0.347), nk=40: S0=0.7967 (s+-, r_ss=0.351), nk=48: S0=0.7976 (s+-, r_ss=0.354) | dS0/S0=0.12%
+    FeSe    : nk=32: S0=1.1105 (s+-, r_ss=0.429), nk=40: S0=1.1073 (s+-, r_ss=0.469), nk=48: S0=1.1135 (s+-, r_ss=0.496) | dS0/S0=0.56%
+
+==============================================================================================
+ALL 4 VERIFICATION SUITES PASSED CLEANLY in 100.0s.
+==============================================================================================

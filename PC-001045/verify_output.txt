@@ -1,0 +1,157 @@
+==============================================================================
+SECTION 1: 9-COMPONENT HELICITY TOMOGRAPHY & EXACT BACKGROUND ANNIHILATION
+==============================================================================
+[PASS] Exact trace identity verified over 200 random tensors: max_err = 6.66e-16
+[PASS] Covariant Dirac traces verified over 100 random unequal-(p1,p2,m) states:
+       PS (0-, 1S0): C_hh - C_tt = 0, C_ht + C_th = 0, C_nn = -1  (max_err = 1.71e-13)
+       S  (0+, 3P0): C_hh + C_tt = 0, C_ht - C_th = 0, C_nn = +1  (max_err = 1.68e-13)
+       Vector g*->ssbar (m_s=0.095 GeV): C_hh=-0.7688, C_tt=+0.0548, C_nn=+0.0588, Delta_hel=-0.8236
+       Vector g*->ssbar (m_s=0.300 GeV): C_hh=-0.1074, C_tt=+0.2115, C_nn=+0.2270, Delta_hel=-0.3189
+[PASS] Weak-decay exact quadrature + MC closure (C_hh_true=+0.050, C_iso_bg=-0.300, Theta=0.8 rad):
+       Scalar P_AB = -0.2884 (contaminated by C_iso!), Delta_hel = +0.050000000000000 (exact!)
+       Exact variances: Var(Chh)*a^4 = 9.0 (MC 9.012), Var(Dhel)*a^4 = 18.0 (MC 18.004), Cov(Chh,Ctt)*a^4 = -0.0041
+[PASS] Exact azimuthal contour theorem <h1z h2z - t1z t2z>_dphi = sgn(e1 e2) tanh(min(|e1|,|e2|)): max_err = 8.33e-16
+[PASS] Exact global-vorticity identity Delta_hel^glob = -(1/2) P_y^2 A_z: max_err = 1.67e-16
+
+Acceptance averages (|eta| < 1, 2M pairs + exact closed forms):
+  Uniform geometric <cosTh>_[0,1] = +0.8152, <cosTh>_[2.5,3.5] = -0.6969 -> R_SL(inf) = 1.170
+  Exact <cos^2(Theta_12)> = 0.34685 (MC 0.34667) -> Per-pair Fisher gain: C_hh/scalar = 8.65x, Delta_hel/scalar = 4.32x
+  Global vorticity (in P_y^2): full_exact=0 (MC +4.55e-05), short=+0.1082, long=-0.1835, <C_nn>/Py^2=0.2813
+    At STAR 200 GeV (P_y=2.222e-03): short=+5.34e-07, long=-9.06e-07
+  Local P_z (in f_z^2):        full_exact=0 (MC +1.76e-04), short=-0.1066, long=+0.1660
+    At STAR 200 GeV (f_z=4.297e-03): short=-1.97e-06, long=+3.07e-06
+  SFF anisotropy <A_z>:        full_exact=0 (MC -9.11e-05), short=-0.2164, long=+0.3669
+[PASS] Theorem 1c covariant LRF spin-boost identity verified over 100 random (p,u,m): max_err = 9.56e-14
+
+Relativistic radial-flow helicity suppression (Theorem 1c, STAR Au+Au blast wave):
+  Hadronic Lambda (m=1.116): h_LRF=[0.18, 0.305, 0.437, 0.635, 0.801] | h_CM=[0.409, 0.628, 0.771, 0.892, 0.953] | P_perp=[0.38, 0.355, 0.317, 0.241, 0.16] | (h(3.5)/h(0.5))^2: LRF=19.79, CM=5.43 | (h_CM/h_LRF)^2@1.35=3.11
+  Constit. s (m=0.35)      : h_LRF=[0.651, 0.815, 0.893, 0.95, 0.977] | h_CM=[0.802, 0.924, 0.965, 0.987, 0.995] | P_perp=[0.356, 0.239, 0.167, 0.1, 0.057] | (h(3.5)/h(0.5))^2: LRF=2.25, CM=1.54 | (h_CM/h_LRF)^2@1.35=1.17
+  Current s (m=0.095)      : h_LRF=[0.916, 0.969, 0.987, 0.996, 0.998] | h_CM=[0.934, 0.979, 0.993, 0.999, 1.0] | P_perp=[0.131, 0.075, 0.049, 0.028, 0.016] | (h(3.5)/h(0.5))^2: LRF=1.19, CM=1.14 | (h_CM/h_LRF)^2@1.35=1.01
+  Light u/d (m=0.005)      : h_LRF=[0.947, 0.984, 0.995, 1.0, 1.0] | h_CM=[0.947, 0.984, 0.995, 1.0, 1.0] | P_perp=[0.007, 0.004, 0.003, 0.001, 0.001] | (h(3.5)/h(0.5))^2: LRF=1.11, CM=1.11 | (h_CM/h_LRF)^2@1.35=1.00
+
+==============================================================================
+SECTION 2: HADRONIZATION + MULTI-STEP FEED-DOWN SPIN-TRANSFER MATRIX
+==============================================================================
+[PASS] CLS Lattice QCD 2025-2026 SU(3) decomposition: F=0.4331, D=0.8423, DeltaSigma=0.3550
+       Consistency check: derived Delta s_p = -0.0340 vs independent CLS g_A^s = -0.0325 (0.2 sigma)
+       Lambda: du+dd=-0.3249, ds=+0.6799 | Sigma0: du+dd=+0.7982, ds=-0.4432 | Xi: du+dd=-0.4772, ds=+0.8322
+[PASS] Exact spin-3/2 coalescence verified: P_Sigma* = (5/9)(H_u + H_d + H_s), delta = 1/10
+
+Exact relativistic two-body decay helicity transfer kernels (0.5 < pT < 6 GeV, |eta| < 1):
+  Sigma0 -> L gamma : C_h = -0.3314   | Sigma* -> L pi : C_h = +0.9791
+  Xi-    -> L pi-   : C_h = +0.9411, unpol h0 = -0.0525, pT bins = [-0.0303, -0.0608, -0.1063, -0.1635]
+  Xi0    -> L pi0   : C_h = +0.9412, unpol h0 = -0.0515, pT bins = [-0.0297, -0.0579, -0.1132, -0.1978]
+  Xi*    -> Xi pi   : C_h = +0.9911
+[PASS] Thermal-vorticity feed-down benchmark: F_vort(PV) = 0.8796, F_vort(inc) = 0.9569
+
+Effective single-Lambda transfer T_eff(ks) and pair transfer T_eff^2:
+    ks |  SU6(PV)   SU6^2 | SU6(inc)  SU6i^2 |  Lat(PV)    Lat^2 | HadEq(PV)   Had^2
+  0.00 |  +0.3476  0.1208 |  +0.2655  0.0705 |  +0.0036  0.00001 |   +0.3122  0.0975
+  0.20 |  +0.4561  0.2080 |  +0.4054  0.1643 |  +0.0661  0.00436 |   +0.3122  0.0975
+  0.40 |  +0.5647  0.3188 |  +0.5453  0.2973 |  +0.1285  0.01652 |   +0.3122  0.0975
+  0.50 |  +0.6189  0.3831 |  +0.6152  0.3785 |  +0.1598  0.02554 |   +0.3122  0.0975
+  0.60 |  +0.6732  0.4532 |  +0.6851  0.4694 |  +0.1910  0.03650 |   +0.3122  0.0975
+  0.80 |  +0.7817  0.6111 |  +0.8250  0.6806 |  +0.2535  0.06429 |   +0.3122  0.0975
+  1.00 |  +0.8903  0.7926 |  +0.9649  0.9310 |  +0.3160  0.09988 |   +0.3122  0.0975
+  SU(6) PV breakdown at ks=0: Lambda_prim=0, Sigma0=-0.0902, Sigma*->L=+0.4486
+
+==============================================================================
+SECTION 3: EXACT 2D (Delta y, Delta phi) FOURIER-BESSEL COHERENCE KERNEL
+==============================================================================
+[PASS] Fourier-Bessel kernel vs direct 4D quadrature (xi=2 fm, dphi=pi/3): err = 7.56e-15
+[PASS] Exact vs Gaussian longitudinal kernel K_par across xi_eta in [0.15, 2.0]: max_err = 0.0072
+
+Imprinting Chronometer & Quantitative Reproduction of 2611.04970 Fig. 4b (R_SL):
+  Early QGP parton (T=0.25, b=0.25, pTq=0.45) | sigma_y=0.724 (sqrt(2)*sigma_y=1.024), R_NA^max(xi->0)=1.26
+    xi= 0.5 fm: K(0)=0.01236, K(pi)=0.00999, K(0)/K(pi)=   1.24 | R_SL(3D)=   1.86, R_SL(tube)=  1.41
+    xi= 1.0 fm: K(0)=0.04597, K(pi)=0.03778, K(0)/K(pi)=   1.22 | R_SL(3D)=   1.81, R_SL(tube)=  1.39
+    xi= 2.0 fm: K(0)=0.15644, K(pi)=0.13318, K(0)/K(pi)=   1.17 | R_SL(3D)=   1.67, R_SL(tube)=  1.34
+    xi= 4.0 fm: K(0)=0.42731, K(pi)=0.38869, K(0)/K(pi)=   1.10 | R_SL(3D)=   1.43, R_SL(tube)=  1.27
+    xi= inf fm: K(0)=1.00000, K(pi)=1.00000, K(0)/K(pi)=   1.00 | R_SL(3D)=   1.17, R_SL(tube)=  1.17
+  Coalescence s-q  (T=0.156,b=0.38, pTq=0.45) | sigma_y=0.513 (sqrt(2)*sigma_y=0.725), R_NA^max(xi->0)=3.07
+    xi= 0.5 fm: K(0)=0.01172, K(pi)=0.00402, K(0)/K(pi)=   2.92 | R_SL(3D)=   4.45, R_SL(tube)=  3.00
+    xi= 1.0 fm: K(0)=0.04350, K(pi)=0.01585, K(0)/K(pi)=   2.75 | R_SL(3D)=   4.17, R_SL(tube)=  2.84
+    xi= 2.0 fm: K(0)=0.14716, K(pi)=0.06172, K(0)/K(pi)=   2.38 | R_SL(3D)=   3.55, R_SL(tube)=  2.51
+    xi= 4.0 fm: K(0)=0.40052, K(pi)=0.22566, K(0)/K(pi)=   1.77 | R_SL(3D)=   2.48, R_SL(tube)=  1.93
+    xi= inf fm: K(0)=1.00000, K(pi)=1.00000, K(0)/K(pi)=   1.00 | R_SL(3D)=   1.17, R_SL(tube)=  1.17
+  Hadronic Lambda  (T=0.140,b=0.445,pTL=1.35) | sigma_y=0.256 (sqrt(2)*sigma_y=0.362), R_NA^max(xi->0)=939.27
+    xi= 0.5 fm: K(0)=0.03102, K(pi)=0.00004, K(0)/K(pi)= 772.07 | R_SL(3D)=1029.05, R_SL(tube)=421.05
+    xi= 1.0 fm: K(0)=0.10538, K(pi)=0.00019, K(0)/K(pi)= 560.63 | R_SL(3D)= 748.77, R_SL(tube)=314.51
+    xi= 2.0 fm: K(0)=0.29742, K(pi)=0.00131, K(0)/K(pi)= 227.53 | R_SL(3D)= 300.24, R_SL(tube)=139.42
+    xi= 4.0 fm: K(0)=0.60800, K(pi)=0.02056, K(0)/K(pi)=  29.58 | R_SL(3D)=  37.62, R_SL(tube)= 22.86
+    xi= inf fm: K(0)=1.00000, K(pi)=1.00000, K(0)/K(pi)=   1.00 | R_SL(3D)=   1.17, R_SL(tube)=  1.17
+
+==============================================================================
+SECTION 4: CRAMER-RAO IDENTIFIABILITY, HYPOTHESIS TESTS & 7-MECHANISM BUDGET
+==============================================================================
+
+--- Coalescence s-quark (pTq=0.45) ---
+  5-sigma detection pairs at sigma_5 = T_eff*sqrt(<zeta_5^2>) = 0.10 (sigma_5^2 = 0.01):
+    Uniform    : K_rms=1.00000 | N_5s(Chh)=7.04e+06, N_5s(Dhel)=1.41e+07, N_5s(2D scal)=6.09e+07 (gain=4.32x)
+    Glasma_0.5 : K_rms=0.00792 | N_5s(Chh)=1.12e+11, N_5s(Dhel)=2.24e+11, N_5s(2D scal)=8.88e+11 (gain=3.96x)
+    Glasma_1.0 : K_rms=0.02990 | N_5s(Chh)=7.87e+09, N_5s(Dhel)=1.57e+10, N_5s(2D scal)=6.29e+10 (gain=4.00x)
+    3D_0.5fm   : K_rms=0.00070 | N_5s(Chh)=1.43e+13, N_5s(Dhel)=2.85e+13, N_5s(2D scal)=9.28e+13 (gain=3.25x)
+    3D_1.0fm   : K_rms=0.00523 | N_5s(Chh)=2.57e+11, N_5s(Dhel)=5.15e+11, N_5s(2D scal)=1.70e+12 (gain=3.31x)
+    3D_2.0fm   : K_rms=0.03509 | N_5s(Chh)=5.72e+09, N_5s(Dhel)=1.14e+10, N_5s(2D scal)=3.96e+10 (gain=3.46x)
+  3-sigma profile-likelihood shape discrimination at fixed observable C_rms = 1e-3:
+    Uniform vs 3D_1.0fm    : rho=0.8964, 1-rho^2=0.19655 | N_3s(2D Dhel)=2.58e+09, N_3s(1D P(dR))=1.06e+10 (gain=  4.1x)
+    Uniform vs 3D_2.0fm    : rho=0.9173, 1-rho^2=0.15865 | N_3s(2D Dhel)=3.19e+09, N_3s(1D P(dR))=1.27e+10 (gain=  4.0x)
+    Uniform vs Glasma_1.0  : rho=0.9451, 1-rho^2=0.10682 | N_3s(2D Dhel)=4.74e+09, N_3s(1D P(dR))=1.80e+10 (gain=  3.8x)
+    Glasma_1.0 vs 3D_1.0fm : rho=0.9484, 1-rho^2=0.10046 | N_3s(2D Dhel)=5.04e+09, N_3s(1D P(dR))=1.03e+11 (gain= 20.4x)
+    3D_0.5fm vs 3D_1.0fm   : rho=0.9998, 1-rho^2=0.00039 | N_3s(2D Dhel)=1.30e+12, N_3s(1D P(dR))=5.73e+12 (gain=  4.4x)
+    3D_1.0fm vs 3D_2.0fm   : rho=0.9986, 1-rho^2=0.00275 | N_3s(2D Dhel)=1.84e+11, N_3s(1D P(dR))=7.82e+11 (gain=  4.2x)
+
+--- Hadronic Lambda (pTL=1.35) ---
+  5-sigma detection pairs at sigma_5 = T_eff*sqrt(<zeta_5^2>) = 0.10 (sigma_5^2 = 0.01):
+    Uniform    : K_rms=1.00000 | N_5s(Chh)=7.04e+06, N_5s(Dhel)=1.41e+07, N_5s(2D scal)=6.09e+07 (gain=4.32x)
+    Glasma_0.5 : K_rms=0.01223 | N_5s(Chh)=4.70e+10, N_5s(Dhel)=9.41e+10, N_5s(2D scal)=2.52e+11 (gain=2.68x)
+    Glasma_1.0 : K_rms=0.04238 | N_5s(Chh)=3.92e+09, N_5s(Dhel)=7.84e+09, N_5s(2D scal)=2.12e+10 (gain=2.71x)
+    3D_0.5fm   : K_rms=0.00124 | N_5s(Chh)=4.59e+12, N_5s(Dhel)=9.18e+12, N_5s(2D scal)=1.67e+13 (gain=1.82x)
+    3D_1.0fm   : K_rms=0.00838 | N_5s(Chh)=1.00e+11, N_5s(Dhel)=2.00e+11, N_5s(2D scal)=3.69e+11 (gain=1.84x)
+    3D_2.0fm   : K_rms=0.04610 | N_5s(Chh)=3.31e+09, N_5s(Dhel)=6.62e+09, N_5s(2D scal)=1.28e+10 (gain=1.94x)
+  3-sigma profile-likelihood shape discrimination at fixed observable C_rms = 1e-3:
+    Uniform vs 3D_1.0fm    : rho=0.4681, 1-rho^2=0.78086 | N_3s(2D Dhel)=6.49e+08, N_3s(1D P(dR))=3.88e+09 (gain=  6.0x)
+    Uniform vs 3D_2.0fm    : rho=0.5197, 1-rho^2=0.72987 | N_3s(2D Dhel)=6.94e+08, N_3s(1D P(dR))=4.13e+09 (gain=  5.9x)
+    Uniform vs Glasma_1.0  : rho=0.5829, 1-rho^2=0.66025 | N_3s(2D Dhel)=7.67e+08, N_3s(1D P(dR))=4.67e+09 (gain=  6.1x)
+    Glasma_1.0 vs 3D_1.0fm : rho=0.8031, 1-rho^2=0.35499 | N_3s(2D Dhel)=1.43e+09, N_3s(1D P(dR))=2.17e+10 (gain= 15.2x)
+    3D_0.5fm vs 3D_1.0fm   : rho=0.9993, 1-rho^2=0.00142 | N_3s(2D Dhel)=3.56e+11, N_3s(1D P(dR))=1.13e+12 (gain=  3.2x)
+    3D_1.0fm vs 3D_2.0fm   : rho=0.9936, 1-rho^2=0.01272 | N_3s(2D Dhel)=3.98e+10, N_3s(1D P(dR))=1.40e+11 (gain=  3.5x)
+
+High-pT sharpening (3D 0.5 vs 1.0 fm): 1-rho^2 rises from 0.00039 (pTL=1.35) to 0.00104 (pTL=3.0) -> 2.68x sharper
+
+Cramer-Rao relative uncertainties at N_eff = 10^9, sigma_5 = 0.20 (Delta_hel^(+)):
+  Coalescence:
+    xi=0.5 fm: SNR=  0.12 | 2-param d(s5^2)/s5^2=1427.626, d(xi)/xi=486.437 | 3-param d(xi_p)/xi_p=519.100, d(xi_e)/xi_e=1393.302
+    xi=1.0 fm: SNR=  0.88 | 2-param d(s5^2)/s5^2= 72.694, d(xi)/xi= 25.548 | 3-param d(xi_p)/xi_p= 29.863, d(xi_e)/xi_e= 49.339
+    xi=2.0 fm: SNR=  5.92 | 2-param d(s5^2)/s5^2=  3.735, d(xi)/xi=  1.430 | 3-param d(xi_p)/xi_p=  1.853, d(xi_e)/xi_e=  2.247
+    xi=4.0 fm: SNR= 30.42 | 2-param d(s5^2)/s5^2=  0.284, d(xi)/xi=  0.138 | 3-param d(xi_p)/xi_p=  0.185, d(xi_e)/xi_e=  0.208
+  Hadronic:
+    xi=0.5 fm: SNR=  0.21 | 2-param d(s5^2)/s5^2=460.970, d(xi)/xi=162.019 | 3-param d(xi_p)/xi_p=203.907, d(xi_e)/xi_e=266.843
+    xi=1.0 fm: SNR=  1.41 | 2-param d(s5^2)/s5^2= 20.594, d(xi)/xi=  7.781 | 3-param d(xi_p)/xi_p= 11.214, d(xi_e)/xi_e= 10.805
+    xi=2.0 fm: SNR=  7.77 | 2-param d(s5^2)/s5^2=  1.114, d(xi)/xi=  0.495 | 3-param d(xi_p)/xi_p=  0.736, d(xi_e)/xi_e=  0.670
+    xi=4.0 fm: SNR= 29.80 | 2-param d(s5^2)/s5^2=  0.104, d(xi)/xi=  0.060 | 3-param d(xi_p)/xi_p=  0.076, d(xi_e)/xi_e=  0.098
+
+Lednicky-Lyuboshits femtoscopic scalar P_LL bias vs Delta_hel = 0:
+  r0 = 1.5 fm: P_LL^femt(q=0.05, 0.10, 0.20 GeV) = [-0.8478, -0.5141, -0.0778]  |  Delta_hel^femt = [0, 0, 0]
+  r0 = 2.0 fm: P_LL^femt(q=0.05, 0.10, 0.20 GeV) = [-0.7313, -0.3086, -0.0165]  |  Delta_hel^femt = [0, 0, 0]
+  r0 = 4.0 fm: P_LL^femt(q=0.05, 0.10, 0.20 GeV) = [-0.2801, -0.0213, -0.0006]  |  Delta_hel^femt = [0, 0, 0]
+
+STAR Au+Au 200 GeV (20-60%, 4e9 events = 1e10 MB) & ALICE Run 3 Pb+Pb (20-60%, 4e9 events):
+  STAR  (eps=0.05)        : N_eff^(+)=8.89e+08 (eff/tot=0.9702, C_5s=1.26e-03, sigma5_coh=0.0355) | N_eff^SS=4.65e+08 (C_5s=1.74e-03, sigma5_coh=0.0417)
+  STAR  (eps=0.10)        : N_eff^(+)=3.56e+09 (eff/tot=0.9702, C_5s=6.29e-04, sigma5_coh=0.0251) | N_eff^SS=1.86e+09 (C_5s=8.70e-04, sigma5_coh=0.0295)
+  ALICE (2.76y, eps=0.10) : N_eff^(+)=9.75e+09 (eff/tot=1.0000, C_5s=3.80e-04, sigma5_coh=0.0195) | N_eff^SS=4.88e+09 (C_5s=5.37e-04, sigma5_coh=0.0232)
+
+Weak Xi -> Lambda pi helicity background (BESIII alpha_Xi):
+  f_Xi=0.24: |h_disc|=0.0125, C_disc=1.56e-04, C_even_leak(epsB=0.1)=3.89e-07 | C_conn^OS(int)=-3.24e-05, (high-pT)=-3.92e-04
+  f_Xi=0.10: |h_disc|=0.0052, C_disc=2.70e-05, C_even_leak(epsB=0.1)=6.76e-08 | C_conn^OS(int)=-1.35e-05, (high-pT)=-1.63e-04
+  f_Xi=0.02: |h_disc|=0.0010, C_disc=1.08e-06, C_even_leak(epsB=0.1)=2.70e-09 | C_conn^OS(int)=-2.70e-06, (high-pT)=-3.26e-05
+
+Section 4.2 Complete 7-Mechanism Attribution Budget (Au+Au 200 GeV, 20-60%, |eta|<1):
+  1.  Axial coherent (s5=0.05..0.20): P_comm(dR<1)=+6.79e-04..+1.09e-02 | Dhel^SS,Dhel^(+),acc-int=+2.50e-03..+4.00e-02
+  1b. Axial 3D 2 fm  (s5=0.20, Coal): P_comm(dR<1)=+5.83e-04 | Dhel(dR<1)=+2.12e-03 | acc-int Dhel=+1.29e-03
+  2.  Global vort (Py=2.222e-03): P_comm(dR<1)=+1.65e-06 | Dhel^SS,Dhel^(+)(dR<1)=+5.34e-07 | acc-int=0 (exact)
+  3.  Local P_z   (fz=4.297e-03): P_comm(dR<1)=+1.71e-06 | Dhel^SS,Dhel^(+)(dR<1)=-1.97e-06 | acc-int=0 (exact)
+  4.  SFF (cT=4e-5,cz=2e-5,epsB=0.1): P_comm=+8.33e-08 | Dhel^SS(dR<1)=+4.33e-06 | Dhel^(+)(dR<1)=+1.08e-08 | acc-int=0 (exact)
+  7.  Weak Xi (f=0.10->0.02, conn):   P_comm(dR<1)=-1.84e-06->-3.67e-07 | Dhel^SS=0 | Dhel^(+)(dR<1)=-6.76e-06->-1.35e-06
+
+ALL VERIFICATION CHECKS PASSED in 9.09 s.
