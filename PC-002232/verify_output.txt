@@ -1,0 +1,152 @@
+==============================================================================
+PILLAR 1: NON-PERTURBATIVE KOHLER VARIATIONAL NO-GO BOUND (35 STO SAMPLES)
+==============================================================================
+Model A (1912.01509, m*/m_th=2) Gamma edges [meV]: [ 0.     2.021 15.754]
+Model B (2210.05753, bare DFT)  Gamma edges [meV]: [ 0.     9.004 36.696] (exact Eqs. 16-18)
+  Grid N=28: n=1.60e18 Rm=3.14030 R0=2.75785 | n=1.88e20 Rm=5.00231 R0=5.07029
+  Grid N=40: n=1.60e18 Rm=3.14246 R0=2.67765 | n=1.88e20 Rm=5.01021 R0=5.07019
+  Grid N=52: n=1.60e18 Rm=3.14269 R0=2.68879 | n=1.88e20 Rm=5.01112 R0=5.04098
+Umklapp thresholds (m*/m_th=2): Model A E(G_cub/4)=39.75 meV (461 K), E(G_AFD/4)=370.5 meV; Model B E(G_cub/4)=44.60 meV (518 K)
+
+Representative samples at T = 40 K (within observed T^2 window for all 35 crystals):
+Ser    n(cm^-3)  TF(K) kF/U_AFD |    exp |   A:Rm   A:R0 A:R0BH A:RmBH |   B:Rm |   Viol
+STO-d  2.40e+17    9.9    0.057 |  12.24 |  3.062  2.581  0.230  5.930 |  2.908 |  4.00x
+STO-d  4.10e+17   13.2    0.075 |  14.19 |  3.073  2.533  0.301  5.899 |  2.922 |  4.62x
+STO-d  8.30e+17   20.5    0.098 |  13.50 |  3.098  2.541  0.460  5.829 |  2.954 |  4.36x
+STO-d  1.17e+18   22.4    0.120 |  11.19 |  3.118  2.604  0.573  5.779 |  2.979 |  3.59x
+NbSTO  1.60e+18   26.0    0.124 |  33.24 |  3.142  2.694  0.700  5.722 |  3.010 | 10.58x
+NbSTO  6.20e+18   44.2    0.239 |  16.24 |  3.369  3.023  1.492  5.406 |  3.280 |  4.82x
+NbSTO  3.98e+19  119.3    0.552 |   5.30 |  4.146  4.235  3.694  5.254 |  4.055 |  1.25x
+NbSTO  1.88e+20  293.0    0.926 |   2.32 |  5.011  4.974  4.911  5.370 |  4.764 |  0.46x
+Violations at T=40K: 8/8 single-band samples; 21/35 (Model A const tau_i), 21/35 (Model B const tau_i), 20/35 (even unscreened BH R_max); peak=10.58x.
+
+Strictly degenerate regime (T <= T_F) & Baber (tau_2/tau_1 = 3) sensitivity:
+  STO-d n=4.10e+17 T=13.2K: exp= 2.41 | A:Rm=1.619, B:Rm=1.543, Baber(3x)=2.300
+  STO-d n=8.30e+17 T=20.5K: exp= 4.27 | A:Rm=2.160, B:Rm=2.075, Baber(3x)=3.342
+  STO-d n=1.17e+18 T=22.4K: exp= 4.18 | A:Rm=2.315, B:Rm=2.234, Baber(3x)=3.622
+  NbSTO n=1.60e+18 T=26.0K: exp=14.57 | A:Rm=2.554, B:Rm=2.471, Baber(3x)=4.024
+  NbSTO n=6.20e+18 T=44.2K: exp=19.62 | A:Rm=3.477, B:Rm=3.370, Baber(3x)=5.378
+  NbSTO n=3.98e+19 T=50.0K: exp= 7.72 | A:Rm=4.225, B:Rm=4.108, Baber(3x)=6.329
+
+==============================================================================
+PILLAR 2: EXACT FULL-QUANTUM 2TO SOLUTION & TRANSPORT-SC-HARDENING TRIANGLE
+==============================================================================
+Exact J_eq = 2*pi^2 - pi^4/8 = 7.563072422928 (quad diff 8.9e-16)
+Exact equipartition WF coeff:    c_WF   = 4/pi^2 - 1/4 = 0.15528473 (num z=1e-3: 0.155423)
+Exact equipartition ERR coeff:   c_vert = 6/pi^2 - 3/8 = 0.23292710 (num z=1e-3: 0.232876)
+Covey-Maslov (2604.19037) audit: 4*beta/pi^4 = 0.03882118 == c_vert / 6.000000 (exact factor of 6!)
+Exact BG limits (z=40): alpha_KMY = 541.35, c_E_BG = 2.9588, (L0/L)/z^2 = 0.05406
+
+Non-degenerate quantum 2TO benchmark (T=5e5 K, w0=0): R_nd = 0.99473 (classical limit 1.0)
+Exact finite-(T/E_F) quantum 2TO vs experiment (KMY g2=0.60 a0^3, K1=5.3e-20 meV^2 cm^3):
+Sample        T(K)  T/EF w0(K) |    R_nd    R_dg | rho/exp | alpha | L0/L_dg
+STO-d  4.1e17    4  0.26  12.1 |  0.0092  0.0105 |  0.0063 |  5.33 |    2.37
+STO-d  4.1e17   10  0.64  13.8 |  0.0689  0.0779 |  0.0467 |  3.32 |    1.88
+STO-d  4.1e17   20  1.28  18.7 |  0.1265  0.1178 |  0.0857 |  2.50 |    1.56
+STO-d  4.1e17   40  2.57  31.5 |  0.1494  0.0987 |  0.1012 |  2.04 |    1.42
+STO-d  4.1e17   60  3.85  45.4 |  0.1467  0.0756 |  0.0994 |  1.89 |    1.39
+NbSTO 1.60e18    4  0.15  12.4 |  0.0054  0.0059 |  0.0101 |  5.97 |    3.15
+NbSTO 1.60e18   10  0.38  14.1 |  0.0596  0.0715 |  0.1102 |  3.57 |    2.17
+NbSTO 1.60e18   20  0.76  19.0 |  0.1232  0.1364 |  0.2278 |  2.62 |    1.67
+NbSTO 1.60e18   40  1.52  31.6 |  0.1552  0.1333 |  0.2871 |  2.11 |    1.47
+NbSTO 3.98e19   10  0.07  21.7 |  0.0094  0.0095 |  0.0270 |  5.64 |    4.67
+NbSTO 3.98e19   20  0.14  25.1 |  0.0606  0.0641 |  0.1744 |  3.83 |    2.67
+NbSTO 3.98e19   40  0.28  35.7 |  0.1358  0.1478 |  0.3910 |  2.61 |    1.83
+NbSTO 1.80e20   10  0.03  38.4 |  0.0008  0.0008 |  0.0021 |  7.59 |    5.90
+NbSTO 1.80e20   20  0.06  40.4 |  0.0156  0.0157 |  0.0427 |  5.22 |    3.86
+NbSTO 1.80e20   30  0.09  43.6 |  0.0465  0.0475 |  0.1276 |  4.17 |    2.86
+NbSTO 1.80e20   40  0.12  47.7 |  0.0792  0.0818 |  0.2173 |  3.54 |    2.36
+NbSTO 3.10e20   10  0.02  49.0 |  0.0002  0.0002 |  0.0004 |  8.66 |    5.62
+NbSTO 3.10e20   20  0.04  50.6 |  0.0073  0.0073 |  0.0141 |  5.87 |    4.23
+NbSTO 3.10e20   30  0.06  53.2 |  0.0277  0.0280 |  0.0534 |  4.70 |    3.22
+NbSTO 3.10e20   40  0.08  56.6 |  0.0545  0.0554 |  0.1052 |  4.00 |    2.65
+
+Damped-TO1 low-T theorem: I_freq = pi^4/15 = 6.4939394023 (diff 5.2e-14), direct spectral ratio (w0=100T) = 1.00455
+  STO 4.1e17 at T=4K (gamma_TO=0.2meV): Phi(T_BG/w0)=0.2609, R_el(damped T^4)=5.208e-04
+
+Exact 2TO optical rate (T=0): C_opt = (25-16 ln 2)/(1260 pi^2) = 0.001118525 (num w=0.5: 0.001118510)
+  High-w slope = 1/(4 pi^2) = 0.025330 (num w=2000: 0.025300)
+  bLaSTO18 (T=30K, w0=9.5meV): Delta Gamma_opt^{2TO}(6.3meV) = 2.596e-04 meV (exp ~ 2.0 meV)
+  2501.15771 ERR at T=30K: bLaSTO18 Gamma_E^{2TO}=8.03e-04 THz, bLaSTO73=1.31e-04 THz (exp 0.025-0.045 THz)
+
+3D BZ pairing integral L_BZ(w0=1 meV): L_sin=4.159 (KF anal=4.160), L_flat(20meV)=9.624, L_VCC(c_bar)=30.53 (3.17x overestimate)
+
+Convention-independent 2TO coupling unification (gamma_n = d(hbar w0)^2 / dn_e):
+Source / Fit                 | gamma_n [meV^2 cm^3] | E0(1e18)[K] | lam(1e18,sin) | lam(1e18,flat) | lam(4e19,flat)
+Exp hardening (Devreese)     |             5.30e-20 |      3130.9 |        0.0007 |         0.0015 |         0.0094
+Exp hardening (Bauerle)      |             1.80e-19 |       271.4 |        0.0077 |         0.0178 |         0.1080
+KMY (2007.14947, g2=0.60)    |             2.14e-19 |       191.9 |        0.0109 |         0.0252 |         0.1527
+VCC (2106.11295, g=0.72)     |             2.57e-19 |       133.3 |        0.0157 |         0.0363 |         0.2199
+KMY massive (g2=0.92)        |             3.28e-19 |        81.6 |        0.0256 |         0.0593 |         0.3590
+Quantum 2TO fit (4.1e17)     |             6.74e-19 |        19.4 |        0.1081 |         0.2500 |         1.5136
+NF (2103.11425, lam=0.88)    |             1.04e-18 |         8.1 |        0.2593 |         0.6000 |         3.6316
+KF (2106.09530, lam=1.10)    |             1.31e-18 |         5.2 |        0.4051 |         0.9374 |         5.6743
+
+==============================================================================
+PILLAR 3: AB INITIO GENERALIZED RASHBA 1-TO (2210.05753) & LO1/LO2/LO3 AUDIT
+==============================================================================
+Exact transverse orthogonal angular averages: <A>=0.33333333 (1/3), <B>=0.40000000 (2/5), <C>=0.40000000 (2/5)
+Benchmark 2210.05753 (m*=2.0 m0): lambda_BCS_max = 0.1331 at n_opt = 6.64e+19 cm^-3 (paper: 0.13 at ~7e19)
+
+Parameter-free generalized Rashba 1-TO resistivity vs experiment:
+Sample        T(K) | R(exact)/exp alpha_1TO | R(upper)/exp | Slater/exp
+STO-d  4.1e17   10 |      0.00896      1.28 |      0.04132 |    0.00192
+STO-d  4.1e17   20 |      0.00397      0.40 |      0.02017 |    0.00085
+STO-d  4.1e17   40 |      0.00100     -0.34 |      0.00552 |    0.00021
+STO-d 1.17e18   10 |      0.02274      1.62 |      0.09343 |    0.00486
+STO-d 1.17e18   20 |      0.01226      0.67 |      0.05774 |    0.00262
+STO-d 1.17e18   40 |      0.00370     -0.11 |      0.01936 |    0.00079
+NbSTO 1.60e18   10 |      0.04361      1.74 |      0.17198 |    0.00933
+NbSTO 1.60e18   20 |      0.02522      0.75 |      0.11564 |    0.00540
+NbSTO 1.60e18   40 |      0.00807     -0.02 |      0.04144 |    0.00173
+NbSTO 3.98e19   10 |      0.03265      3.76 |      0.06896 |    0.00699
+NbSTO 3.98e19   20 |      0.06513      2.26 |      0.16399 |    0.01394
+NbSTO 3.98e19   40 |      0.05125      1.13 |      0.15045 |    0.01097
+NbSTO 1.80e20   10 |      0.00207      5.48 |      0.00383 |    0.00044
+NbSTO 1.80e20   20 |      0.01247      3.80 |      0.02123 |    0.00267
+NbSTO 1.80e20   40 |      0.02434      2.17 |      0.04065 |    0.00521
+
+Measured LO1+LO2+LO3 Frohlich upper bound (1903.08394: alpha_LO1=0.02, LO2=0.48, LO3=1.83):
+  STO-d  4.1e17: rho_LO/rho_exp = 9.63e-04 (20K), 5.87e-02 (40K), 1.69e-01 (60K)
+  NbSTO 3.98e19: rho_LO/rho_exp = 5.84e-04 (20K), 3.56e-02 (40K), 1.03e-01 (60K)
+  NbSTO 1.80e20: rho_LO/rho_exp = 3.12e-04 (20K), 1.90e-02 (40K), 5.49e-02 (60K)
+
+==============================================================================
+PILLAR 4: EXACT LATTICE-REACTANCE & MULTIBAND EXTENDED-DRUDE AUDIT (2402.18767)
+==============================================================================
+Theorem A (Lattice):  anal=0.0248568458, num=0.0248569165, rel_err=2.84e-06
+Theorem B (3-Band):   anal=0.0356483598, num=0.0356483731, rel_err=3.73e-07
+Theorem C (Combined): anal=0.0683099628, num=0.0683099799, rel_err=2.50e-07
+
+--- Marsik strained (w_buf=11.2meV=90cm^-1, K1=5.3e-20, gam=2.5meV) ---
+Sample     wTO1 eps_eff | b_exp b_lat0  b_fit   frac | p_exp   p_el
+bLaSTO18  11.62   348.2 | 0.049 0.0227 0.0353  72.1% |  0.46  0.870
+NdSTO25   11.78   278.9 | 0.035 0.0188 0.0317  90.5% |  0.53  1.724
+LaSTO27   11.82   276.7 | 0.025 0.0162 0.0404 161.6% |  0.70  >=2.0
+LaSTO72   12.78   236.7 | 0.030 0.0083 0.0136  45.4% |  0.39  0.528
+bLaSTO73  12.81   297.2 | 0.020 0.0048 0.0096  47.8% |  0.72  0.997
+  Disorder jump Delta b (LaSTO72 - bLaSTO73) = +0.0041 meV^-1 (exp = +0.0100 meV^-1)
+
+--- Marsik strained + strong hardening (w_buf=11.2meV, K1=1.8e-19) ---
+Sample     wTO1 eps_eff | b_exp b_lat0  b_fit   frac | p_exp   p_el
+bLaSTO18  12.56   306.8 | 0.049 0.0202 0.0297  60.7% |  0.46  0.734
+NdSTO25   13.06   226.9 | 0.035 0.0155 0.0234  66.8% |  0.53  0.920
+LaSTO27   13.20   222.0 | 0.025 0.0132 0.0266 106.5% |  0.70  >=2.0
+LaSTO72   15.95   152.0 | 0.030 0.0055 0.0075  24.9% |  0.39  0.450
+bLaSTO73  16.02   212.2 | 0.020 0.0035 0.0059  29.5% |  0.72  0.857
+  Disorder jump Delta b (LaSTO72 - bLaSTO73) = +0.0016 meV^-1 (exp = +0.0100 meV^-1)
+
+--- Mild strain relaxation (w_buf=10.5meV, K1=5.3e-20, gam=2.5meV) ---
+Sample     wTO1 eps_eff | b_exp b_lat0  b_fit   frac | p_exp   p_el
+bLaSTO18  10.94   393.0 | 0.049 0.0255 0.0419  85.6% |  0.46  1.212
+NdSTO25   11.11   313.2 | 0.035 0.0210 0.0379 108.4% |  0.53  >=2.0
+LaSTO27   11.16   310.4 | 0.025 0.0181 0.0495 197.9% |  0.70  >=2.0
+LaSTO72   12.18   260.9 | 0.030 0.0091 0.0156  52.1% |  0.39  0.563
+bLaSTO73  12.20   329.8 | 0.020 0.0053 0.0117  58.4% |  0.72  1.116
+  Disorder jump Delta b (LaSTO72 - bLaSTO73) = +0.0039 meV^-1 (exp = +0.0100 meV^-1)
+
+bLaSTO18 120 K turnover check (Fig. 3a): predicted peak at f = 1.95 THz (exp ~ 1.95 THz)
+
+==============================================================================
+ALL CHECKS PASSED CLEANLY in 8.77 s.
+==============================================================================

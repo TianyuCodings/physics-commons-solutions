@@ -1,0 +1,129 @@
+============================================================================
+PC-003165 VERIFICATION SUITE
+============================================================================
+
+[1] MODULE 1: SYMMETRIC ANTIPARALLEL COUPLED KINETIC EDR-IDR SYSTEM
+----------------------------------------------------------------------------
+Derived maximal-meandering HWHM constant: 4*arccosh(sqrt(2)) = 3.5255 (Egedal empirical: 3.2)
+Crossover beta_e* (B_xi/B_x0=0.693, n_tilde=1): m_i/m_e=400 -> 2.2024e-03, m_i/m_e=1836 -> 4.7983e-04
+Cold limit m_i/m_e=400 : B_xe/B_xi=0.2236, S=0.4599, R_Liu22=0.1730, R_Fermi=0.0738
+Cold limit m_i/m_e=1836: B_xe/B_xi=0.1528, S=0.4950, R_Liu22=0.1582, R_Fermi=0.0674
+Liu et al. (2022) run (m_i/m_e=400, beta_e=0.005): A=0.93, B_xi^2=0.421 (PIC 0.48), (B_xe/B_xi)^2=0.056 (PIC 0.05), eta_e=1.04, R_0=0.073, R_Liu22=0.172
+
+Table 1A: Egedal et al. (2023) beta_e scan (m_i/m_e=1836, T_i/T_e=5)
+ k  beta_e |      A  B_xe  B_xi |    Fe   Lam eta_e   gen | lz/de lu/de (lz/lu)/Ri |   R_i   R_0
+ 7  0.0078 |    7.8  0.17  0.66 | 1.000 0.578  1.72  1.71 |  1.35  13.2       0.73 | 0.141 0.072
+ 6  0.0156 |   15.6  0.21  0.69 | 1.000 0.446  2.22  2.21 |  1.50  14.5       0.77 | 0.135 0.073
+ 5  0.0312 |   30.4  0.25  0.73 | 1.000 0.322  3.07  3.06 |  1.71  15.1       0.90 | 0.126 0.073
+ 4  0.0625 |   56.8  0.32  0.77 | 0.965 0.220  3.85  3.69 |  2.01  17.9       1.00 | 0.112 0.071
+ 3  0.1250 |  102.2  0.39  0.82 | 0.911 0.145  4.18  3.79 |  2.42  25.4       1.00 | 0.096 0.067
+ 2  0.2500 |  180.0  0.47  0.87 | 0.869 0.092  4.35  3.74 |  2.99  38.5       1.00 | 0.078 0.060
+ 1  0.5000 |  317.6  0.56  0.91 | 0.837 0.057  4.35  3.60 |  3.75  62.5       1.00 | 0.060 0.051
+
+Table 1B: Egedal et al. (2023) mass-ratio scan (beta_e=2^-4=0.0625, T_i/T_e=5)
+m_i/m_e |      A  B_xe    Fe eta_e lz/de lu/de   R_i   R_0
+    100 |    2.7 0.378 0.478  1.24  1.87  17.3 0.108 0.075
+    200 |    5.7 0.354 0.620  1.56  1.92  17.5 0.110 0.074
+    400 |   11.8 0.337 0.750  2.02  1.96  17.7 0.111 0.073
+    800 |   24.2 0.325 0.860  2.68  1.99  17.8 0.112 0.072
+   1836 |   56.8 0.316 0.965  3.85  2.01  17.9 0.112 0.071
+
+Table 1C: Li & Liu (2021) high-beta benchmark (m_i/m_e=400, T_i/T_e=1)
+beta_0 |  B_xi V_out   R_0 | PIC B_xm PIC Vout   PIC R
+  0.01 | 0.649 0.243 0.073 |      nan      nan     nan
+  0.25 | 0.783 0.275 0.081 |     0.73     0.50   0.080
+  1.00 | 0.865 0.256 0.074 |     0.77     0.35   0.075
+ 10.00 | 0.971 0.147 0.038 |     0.86     0.16   0.040
+ 40.00 | 0.995 0.087 0.017 |     0.90     0.09   0.030
+
+[2] MODULE 2: GUIDE-FIELD DISPERSION, ENERGY THEOREMS & TEARING
+----------------------------------------------------------------------------
+2A. Linearized 7x7 two-fluid dispersion vs closed-form KAW formula (m_i/m_e=400, beta_e=beta_i=0.1, kz*d_e=1):
+  b_g= 0.0: v_interm(7x7)=5.049525, v_KAW(analytic)=5.049752, rel_err=4.50e-05
+  b_g= 0.5: v_interm(7x7)=4.642232, v_KAW(analytic)=4.642481, rel_err=5.36e-05
+  b_g= 1.0: v_interm(7x7)=3.844917, v_KAW(analytic)=3.845220, rel_err=7.87e-05
+  b_g= 2.0: v_interm(7x7)=2.597638, v_KAW(analytic)=2.598076, rel_err=1.69e-04
+  b_g= 5.0: v_interm(7x7)=1.328170, v_KAW(analytic)=1.328843, rel_err=5.06e-04
+  b_g=10.0: v_interm(7x7)=0.909921, v_KAW(analytic)=0.910465, rel_err=5.98e-04
+  b_g=20.0: v_interm(7x7)=0.763348, v_KAW(analytic)=0.763581, rel_err=3.05e-04
+  b_g=40.0: v_interm(7x7)=0.721607, v_KAW(analytic)=0.721676, rel_err=9.58e-05
+  b_g=80.0: v_interm(7x7)=0.710761, v_KAW(analytic)=0.710779, rel_err=2.55e-05
+  O(m_e/m_i) check at m_i/m_e=1e5, b_g=10: rel_err=6.03e-08 (< 1e-5)
+
+2B. Profile-independent Vlasov-Maxwell In-Plane Energy Theorem verification:
+  Harris f=tanh(z), g=tanh(z)               : <Delta P_By>_V = 0.66666667, W_ideal/V_in = 0.66666667, |diff| = 3.55e-15
+  Harris f=tanh(z), linear-ramp g=tanh(2z)  : <Delta P_By>_V = 0.85840735, W_ideal/V_in = 0.85840735, |diff| = 7.77e-16
+  Erf f=erf(z), slower g=tanh(0.5z)         : <Delta P_By>_V = 0.36430380, W_ideal/V_in = 0.36430380, |diff| = 3.89e-16
+  Algebraic f=z/sqrt(1+z^2), g=1-exp(-z)    : <Delta P_By>_V = 0.62144962, W_ideal/V_in = 0.62144962, |diff| = 2.29e-13
+  Out-of-plane Harris integral <K_ey>_V/(d_e/a)^2 = 0.53333333 (8/15 = 0.53333333), floor a/d_e >= sqrt(2/5) = 0.632456
+
+2C. Spectral 1D collisionless tearing eigenvalue solver (a = d_e):
+  Spectral convergence at k*d_e=0.315, rho_s=0: N=60 -> 0.07961544, N=100 -> 0.07972834, N=140 -> 0.07973742
+  rho_s/d_e | k_max*d_e | lambda_max/d_e |   c_tear |   I_tear | R(c_tear) | R(I/ln10) |   R(I/3)
+       0.00 |    0.3148 |          19.96 |  0.07973 |  0.17801 |    0.0775 |    0.0753 |   0.0584
+       0.20 |    0.3317 |          18.94 |  0.08525 |  0.19216 |    0.0825 |    0.0809 |   0.0629
+       0.50 |    0.3810 |          16.49 |  0.10809 |  0.23940 |    0.1026 |    0.0990 |   0.0775
+       1.00 |    0.4339 |          14.48 |  0.16032 |  0.33816 |    0.1428 |    0.1333 |   0.1065
+       2.00 |    0.4726 |          13.30 |  0.27848 |  0.55489 |    0.1960 |    0.1854 |   0.1585
+       5.00 |    0.4931 |          12.74 |  0.65728 |  1.24878 |    0.2004 |    0.2004 |   0.2004
+  Long-wavelength slope lim_(k->0) gamma/(k V_Axm) = 0.5142; half-wavelength bound S<=k_max*d_e/pi=0.1002 -> R<=0.0958
+  SI inertial Ohm's law identity check: (m_e/e)*gamma_max*V_Ae / (c_tear*B_xm*V_Axm) = 1.000000000000000
+
+2D. Guide-field transition vs Liu et al. (2014) (m_i/m_e=25, beta_e=beta_i=0.05) and m_i/m_e=1836:
+    b_g | rho_s/de S_hall c_tear |  R_hall  R_tear  R_unif | Liu14 PIC
+    0.0 |    1.118  0.357  0.174 |  0.1998  0.1516  0.1998 |       nan
+    1.0 |    0.791  0.285  0.137 |  0.1973  0.1262  0.1973 |     0.100
+    5.0 |    0.219  0.057  0.086 |  0.0564  0.0834  0.0834 |       nan
+   10.0 |    0.111  0.025  0.081 |  0.0245  0.0791  0.0791 |     0.080
+   20.0 |    0.056  0.012  0.080 |  0.0116  0.0779  0.0779 |     0.068
+   40.0 |    0.028  0.006  0.080 |  0.0057  0.0776  0.0776 |     0.065
+   80.0 |    0.014  0.003  0.080 |  0.0029  0.0775  0.0775 |     0.060
+  Pair plasma (m_i/m_e=1, any b_g): S_hall=0.0000, R_tear(adv)=0.0775 (Liu14 PIC: 0.08-0.10)
+  m_i/m_e=1836, beta_e=beta_i=0.05 thresholds: b_g1^orbit=0.169, b_g1^aniso=0.338, b_g2~1.0, b_g3=9.53
+    b_g= 0.0: rho_s/de= 9.58, S_hall=0.495, c_tear=0.657, R_hall=0.1582, R_unif=0.1582
+    b_g= 1.0: rho_s/de= 6.77, S_hall=0.465, c_tear=0.657, R_hall=0.1710, R_unif=0.1710
+    b_g= 3.0: rho_s/de= 3.03, S_hall=0.362, c_tear=0.407, R_hall=0.1992, R_unif=0.1992
+    b_g=10.0: rho_s/de= 0.95, S_hall=0.174, c_tear=0.155, R_hall=0.1521, R_unif=0.1521
+    b_g=20.0: rho_s/de= 0.48, S_hall=0.095, c_tear=0.106, R_hall=0.0909, R_unif=0.1009
+    b_g=50.0: rho_s/de= 0.19, S_hall=0.039, c_tear=0.085, R_hall=0.0386, R_unif=0.0821
+    b_g=80.0: rho_s/de= 0.12, S_hall=0.024, c_tear=0.082, R_hall=0.0243, R_unif=0.0793
+
+[3] MODULE 3: ASYMMETRIC KINETIC EDR MICROSTRUCTURE & DIAMAGNETIC BOUND
+----------------------------------------------------------------------------
+  Symmetric limit       : B_hyb=1.000, dZ_XS/(2de)=+0.000, E_inert/E_X=0.000, E_press/E_X=1.000, P:I=inf
+  MMS 16 Oct 2015 typ.  : B_hyb=1.333, dZ_XS/(2de)=+0.576, E_inert/E_X=0.237, E_press/E_X=0.762, P:I=3.21
+  MMS strong asym.      : B_hyb=1.429, dZ_XS/(2de)=+0.667, E_inert/E_X=0.248, E_press/E_X=0.752, P:I=3.03
+  Hesse et al. (2020)   : B_hyb=0.972, dZ_XS/(2de)=+0.544, E_inert/E_X=0.305, E_press/E_X=0.695, P:I=2.28
+
+  Guide-field diamagnetic suppression boundary Delta_beta_crit (beta_tot=0.5, m_i/m_e=1836):
+    b_g= 0.2: delta_i/d_i=0.966, Delta_beta_crit(kinetic)=9.6636, Delta_beta_crit(d_i)=10.0000
+    b_g= 0.5: delta_i/d_i=0.825, Delta_beta_crit(kinetic)=3.2990, Delta_beta_crit(d_i)=4.0000
+    b_g= 1.0: delta_i/d_i=0.559, Delta_beta_crit(kinetic)=1.1188, Delta_beta_crit(d_i)=2.0000
+    b_g= 2.0: delta_i/d_i=0.284, Delta_beta_crit(kinetic)=0.2838, Delta_beta_crit(d_i)=1.0000
+    b_g= 5.0: delta_i/d_i=0.106, Delta_beta_crit(kinetic)=0.0425, Delta_beta_crit(d_i)=0.4000
+    b_g=10.0: delta_i/d_i=0.056, Delta_beta_crit(kinetic)=0.0111, Delta_beta_crit(d_i)=0.2000
+    b_g=30.0: delta_i/d_i=0.029, Delta_beta_crit(kinetic)=0.0019, Delta_beta_crit(d_i)=0.0667
+
+[4] MODULE 4: 3D GMR FINITE X-LINE & TIME-DEPENDENT FLUX-PILEUP CONSTRAINTS
+----------------------------------------------------------------------------
+4A. 3D GMR cutoff (R_loc=0.12, L_y_inact = d_i/R_loc = 8.33 d_i):
+  L_y=  4.0 d_i: R_glob_3D=0.0000, Phi_dot/(Bx VAx di)=0.00
+  L_y=  8.4 d_i: R_glob_3D=0.0010, Phi_dot/(Bx VAx di)=0.01
+  L_y= 12.0 d_i: R_glob_3D=0.0367, Phi_dot/(Bx VAx di)=0.44
+  L_y= 31.0 d_i: R_glob_3D=0.0877, Phi_dot/(Bx VAx di)=2.72
+  L_y=100.0 d_i: R_glob_3D=0.1100, Phi_dot/(Bx VAx di)=11.00
+  (Liu et al. 2019 PIC: suppressed for L_y <= 10 d_i; at L_y=31 d_i, Phi_dot=2.1, R_glob=0.068)
+
+4B. Time-dependent flux-pileup ODE dB_pile/dt = R_drive - R_loc * B_pile^2 (R_loc=0.10):
+  R_drive=0.05: tau_pile=14.14, B(t=5)=0.83780 (Riccati=0.83780), B_ss=0.70711 (sqrt(Rd/Rl)=0.70711), dP_B/P_B0=-0.50
+  R_drive=0.10: tau_pile=10.00, B(t=5)=1.00000 (Riccati=1.00000), B_ss=1.00000 (sqrt(Rd/Rl)=1.00000), dP_B/P_B0=+0.00
+  R_drive=0.20: tau_pile= 7.07, B(t=5)=1.30096 (Riccati=1.30096), B_ss=1.41421 (sqrt(Rd/Rl)=1.41421), dP_B/P_B0=+1.00
+  R_drive=0.40: tau_pile= 5.00, B(t=5)=1.82734 (Riccati=1.82734), B_ss=2.00000 (sqrt(Rd/Rl)=2.00000), dP_B/P_B0=+3.00
+
+4C. Stanier et al. (2017) island-coalescence IDR width transition (beta_i(B_m)=4.01):
+  b_g=0   : delta_i = sqrt(2)*rho_i = 2.83 d_i (PIC: 2.80 d_i)
+  b_g=2.83: rho_s(B_tot)            = 0.67 d_i (PIC: 0.85 d_i)
+
+============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 1.28 s.
+============================================================================

@@ -1,0 +1,139 @@
+
+==========================================================================
+1. REGIME I: EXACT 1D SCHRODINGER DOUBLE-WELL M^(-1/3) SCALING
+==========================================================================
+  H: alpha_c = 1.39825188,  lambda_c = alpha_c * M_r^(1/3) = 1.39825188
+  D: alpha_c = 1.11008200,  lambda_c = alpha_c * M_r^(1/3) = 1.39825015
+  T: alpha_c = 0.97029140,  lambda_c = alpha_c * M_r^(1/3) = 1.39824893
+
+  H3S -> D3S control benchmark (arXiv:1512.02933):
+    Pure M^(-1/3):          P_sym(D3S) = 117.84 GPa
+    With dP_ZP = +10 GPa:   P_sym(D3S) = 116.97 GPa  (published SSCHA: 115.0 GPa, err = +1.97 GPa)
+  LaH10 -> LaD10 control benchmark (arXiv:1907.11916):
+    M^(-1/3) prediction:    P_dyn(LaD10) = 149.8 GPa (published lowest LaD10 point: 159 GPa)
+
+==========================================================================
+2. REGIME II: BaSiH8 & LaBH8 EOS, ZPE SELF-CONSISTENCY, & INVERSE ISOTOPE
+==========================================================================
+  BaSiH8 BM3 fit to 2212.09789 Tab 1 vs 2603.14051 Eq. 5:
+    DFT   (B0'=4.3): V0=82.56 A^3, B0=42.08 GPa (2603.14051: B0=39.4 GPa)
+    SSCHA (B0'=5.0): V0=88.51 A^3, B0=28.74 GPa (2603.14051: V0=88.3 A^3, B0=29.2 GPa)
+
+  BaSiH8 internal ZPE self-consistency at a=6.242 A (25 GPa, 2212.09789):
+    K_u = 66.67 eV/A^2 -> F_H,alpha = 144.3 meV/A (published: ~150 meV/A)
+    Implied A1g breathing energy hbar*omega_A1g = 185.9 meV (high-opt manifold >150 meV)
+
+  LaBH8 BM2 fit (B0'=4) to 2206.07439 Tab 1:
+    DFT: V0=58.53 A^3, B0=91.3 GPa | SSCHA: V0=61.92 A^3, B0=79.6 GPa
+
+  Exact O_h YH8 reduced-mass isotope scaling (k_hh/k_r = 0.25, range over [0.05, 0.60]):
+    BaSiH8 -> D: eta_ZPE=0.7156, eta_force=0.7218 (band [0.7199, 0.7237])
+    BaSiH8 -> T: eta_ZPE=0.5910, eta_force=0.6009 (band [0.5979, 0.6037])
+    LaBH8 -> D: eta_ZPE=0.7251, eta_force=0.7390 (band [0.7357, 0.7422])
+    LaBH8 -> T: eta_ZPE=0.6052, eta_force=0.6269 (band [0.6222, 0.6315])
+
+  Dual-exponent inverse-isotope dynamical stability lowering:
+  [BaSiH8: P_harm=5.0, P_SSCHA(H)=22.6 GPa, Xi_QI=9.8 > 1]
+    BaSiH8: P_dyn(phys)=22.60 GPa (shift +0.00 GPa; DFT=20.00, nl=22.60), dd_QI=0.0290 A
+    BaSiD8: P_dyn(phys)=17.54 GPa (shift -5.06 GPa; DFT=15.68, nl=17.12), dd_QI=0.0209 A
+    BaSiT8: P_dyn(phys)=15.36 GPa (shift -7.24 GPa; DFT=13.83, nl=14.88), dd_QI=0.0174 A
+
+  [LaBH8: P_harm=45.0, P_SSCHA(H)=77.0 GPa, dP_ZP=8.73, dP_QI+D4=23.27 GPa]
+    LaBH8:  P_dyn(lin)=77.00 GPa (shift  +0.00 GPa; D4-nl[0.35,0.50]=[77.00, 77.00] GPa)
+    LaBD8:  P_dyn(lin)=68.53 GPa (shift  -8.47 GPa; D4-nl[0.35,0.50]=[66.41, 64.97] GPa)
+    LaBT8:  P_dyn(lin)=64.87 GPa (shift -12.13 GPa; D4-nl[0.35,0.50]=[62.43, 60.91] GPa)
+
+  Finite-T Bose variance factor coth(hw/2kBT) in BaSiH8:
+    Stretch (185.9 meV) @ 300 K: 1.0015 (quantum-frozen)
+    Soft T2g (35 meV)   @ 50 K:  1.0006  vs  @ 300 K: 1.6963 (+69.6% thermal broadening)
+
+==========================================================================
+3. SADDLE-NODE BOUNCE/INSTANTON PERSISTENCE & CRYOGENIC PROTOCOLS
+==========================================================================
+  Exact WKB bounce action coefficients S_E/hbar = c * dE/(hbar*w):
+    Cubic saddle-node fold:  c = 7.200000000000  (exact 36/5 = 7.2, diff = 3.55e-15)
+    Inverted parabola bound: c = 6.283185307180  (exact 2*pi,       diff = 5.33e-15)
+    Quartic double-well RT:  c = 10.666666666667  (exact 32/3,       diff = 1.78e-15)
+
+  BaSiH8 saddle-node fit to VCNEB (25 GPa: 9 meV/at, 35 GPa: 57 meV/at):
+    P_s(H) = 20.87 GPa (cf. independent SSCHA P_dyn = 20.0 DFT / 22.6 phys GPa)
+    A_fold = 1.0735 meV/(at * GPa^(3/2))
+    Deuterated spinodal P_s(D) = P_s(H) - 5.06 = 15.82 GPa
+
+  Direct evaluation at published BaSiH8 VCNEB pressures (N = 1 f.u. = 10 atoms):
+    P= 25 GPa (90 meV/f.u.,  hw0=25 meV, T_cross=46.2 K): log10(tau@300K) = -11.27
+    P= 35 GPa (570 meV/f.u., hw0=35 meV, T_cross=64.6 K): log10(tau@300K) =  -3.35, @77K =  24.38
+    P=100 GPa (1530 meV/f.u.,hw0=50 meV, T_cross=92.3 K): log10(tau@300K) =  12.62
+
+  Kinetic stability threshold P_kin (tau >= 10^6 s ~ 11.6 days) for BaSiH8, BaSiD8, BaSiT8:
+    BaSiH8 @ 300 K           : P_kin(N=1) = 73.22 GPa (parab=73.22), N=2: 34.88 GPa, N=3: 31.55 GPa
+    BaSiH8 @  77 K           : P_kin(N=1) = 29.84 GPa (parab=29.84), N=2: 26.51 GPa, N=3: 25.17 GPa
+    BaSiH8 @  50 K           : P_kin(N=1) = 27.59 GPa (parab=27.83), N=2: 25.10 GPa, N=3: 24.09 GPa
+    BaSiH8 @  10 K (Q-floor) : P_kin(N=1) = 27.10 GPa (parab=27.82), N=2: 24.44 GPa, N=3: 23.45 GPa
+    BaSiD8 @ 300 K           : P_kin(N=1) = 67.58 GPa (parab=67.58), N=2: 29.76 GPa, N=3: 26.44 GPa
+    BaSiD8 @  77 K           : P_kin(N=1) = 24.74 GPa (parab=24.74), N=2: 21.43 GPa, N=3: 20.09 GPa
+    BaSiD8 @  50 K           : P_kin(N=1) = 22.50 GPa (parab=22.50), N=2: 20.02 GPa, N=3: 19.02 GPa
+    BaSiD8 @  10 K (Q-floor) : P_kin(N=1) = 20.58 GPa (parab=21.13), N=2: 18.54 GPa, N=3: 17.79 GPa
+    BaSiT8 @  10 K (Q-floor) : P_kin(N=1) = 17.73 GPa (parab=18.21), N=2: 15.98 GPa, N=3: 15.33 GPa
+
+  Direct comparison at P=25 GPa, T=50 K (N=1 f.u.):
+    BaSiH8: dH=  9.0 meV/at -> log10(tau/s) =  -3.71 (thermal)
+    BaSiD8: dH= 29.9 meV/at -> log10(tau/s) =  17.39 (thermal, +21.1 orders of magnitude!)
+
+  Synergistic Q-tunneling amplification at T=10 K (N=1 f.u.):
+    BaSiH8 -> BaSiD8: total Q-floor drop = -6.52 GPa (dynamical -5.06 + tunneling -1.46 GPa)
+    BaSiH8 -> BaSiT8: total Q-floor drop = -9.37 GPa (dynamical -7.24 + tunneling -2.13 GPa)
+
+  Mg2RhH6 (JACS 2026, arXiv:2608.15745) cryogenic decompression bounds:
+    Measured T2g Raman = 423 cm^-1 = 52.45 meV -> nu0 = 1.268e+13 s^-1
+    Tunneling crossover: T_cross(H) = 96.9 K, T_cross(D) = 68.5 K
+    Upper bound on Ea(28.34 GPa) from 300 K decomposition (t_exp=10^2..10^4 s): 0.899 - 1.018 eV
+    Parametric cryogenic trapping threshold T_trap(Ea) for tau >= 10^6 s (and T->0 tunneling floor):
+      Ea=0.35 eV | T_trap(10^6s)= 92.3 K | log10(tau@300K)= -7.22 | Q-floor(H)=  7.8, Q-floor(D)= 16.5
+      Ea=0.45 eV | T_trap(10^6s)=118.7 K | log10(tau@300K)= -5.54 | Q-floor(H)= 13.7, Q-floor(D)= 25.0
+      Ea=0.56 eV | T_trap(10^6s)=147.7 K | log10(tau@300K)= -3.70 | Q-floor(H)= 20.3, Q-floor(D)= 34.2
+      Ea=0.70 eV | T_trap(10^6s)=184.7 K | log10(tau@300K)= -1.34 | Q-floor(H)= 28.6, Q-floor(D)= 46.0
+      Ea=0.90 eV | T_trap(10^6s)=237.4 K | log10(tau@300K)=  2.02 | Q-floor(H)= 40.6, Q-floor(D)= 62.9
+
+==========================================================================
+4. MATSUBARA MIGDAL-ELIASHBERG, ANDERSON CANCELLATION, & Tc RETENTION
+==========================================================================
+  Allen-Dynes (1975) mu*=0 strong-coupling check (lam=200): Tc/(wE*sqrt(lam)) = 0.182412 (exact: 0.182726)
+  Exact Anderson cancellation of lambda(0): Tc(full)=68.60419302 K, Tc(lam(0)=0)=68.60419302 K, |diff|=2.15e-10 K
+
+  BaSiH8 25 GPa SSCHA bimodal Eliashberg (f_s=0.75, w_s0=16.00 meV, w_h=150 meV, w2=76.3 meV):
+    Allen-Dynes (w2): 61.69 K  |  2-mode ME(iso): 68.61 K  |  Soft-mode ceiling (w_s->0+): 71.88 K
+    Monotonic saturation under Hopfield-invariant softening (fixed eta_s = 407.2 meV^2):
+      w_s/w_s0=2.50 (w_s= 40.0 meV) | lam=  0.78, wlog= 97.7 meV | Tc(H)=56.18 K, Tc(D)=41.12 K (R_Tc=0.7319)
+      w_s/w_s0=1.50 (w_s= 24.0 meV) | lam=  1.24, wlog= 52.6 meV | Tc(H)=64.90 K, Tc(D)=47.35 K (R_Tc=0.7296)
+      w_s/w_s0=1.00 (w_s= 16.0 meV) | lam=  2.12, wlog= 28.0 meV | Tc(H)=68.61 K, Tc(D)=49.96 K (R_Tc=0.7282)
+      w_s/w_s0=0.50 (w_s=  8.0 meV) | lam=  6.89, wlog= 10.0 meV | Tc(H)=71.02 K, Tc(D)=51.69 K (R_Tc=0.7278)
+      w_s/w_s0=0.15 (w_s=  2.4 meV) | lam= 71.20, wlog=  2.5 meV | Tc(H)=71.80 K, Tc(D)=52.20 K (R_Tc=0.7271)
+
+  BaSiH8 -> BaSiD8 isotope retention: equal-proximity (P_min - 5.1 GPa) vs fixed-P (25 GPa, QI hardening):
+    w_h=115->95 meV | R_Tc(eq-prox)=0.7234 | R_Tc(fixed 25 GPa)=0.6750 | alpha_eff(25 GPa)=0.568 (>0.50!)
+    w_h=130->110 meV | R_Tc(eq-prox)=0.7245 | R_Tc(fixed 25 GPa)=0.6709 | alpha_eff(25 GPa)=0.577 (>0.50!)
+    w_h=160->140 meV | R_Tc(eq-prox)=0.7260 | R_Tc(fixed 25 GPa)=0.6681 | alpha_eff(25 GPa)=0.583 (>0.50!)
+
+  LaBH8 -> LaBD8 equal-proximity ME retention (mu*=0.09): R_Tc = 0.7425 (Tc ~ 126.2 K vs 170 K SSCHA)
+
+  Cross-family Tc retention & Pickard-Errea-Eremets Figure of Merit S = Tc / sqrt(39^2 + P^2):
+    H3S (exp, 150 GPa)                       | P=150.0 GPa | Tc=203.0 K | S=1.31
+    LaH10 (exp, 170 GPa)                     | P=170.0 GPa | Tc=250.0 K | S=1.43
+    LaH10 (SSCHA, 129 GPa)                   | P=129.0 GPa | Tc=255.3 K | S=1.89
+    LaBeH8 (exp, 80 GPa)                     | P= 80.0 GPa | Tc=110.0 K | S=1.24
+    LaBeH8 (theory, 20 GPa)                  | P= 20.0 GPa | Tc=185.0 K | S=4.22
+    LaBH8 (SSCHA dyn, 77/84 GPa)             | P= 84.0 GPa | Tc=170.0 K | S=1.84
+    LaBD8 (this work, dyn 68.5 GPa)          | P= 68.5 GPa | Tc=126.2 K | S=1.60
+    SrSiH8 (anh, 30 GPa)                     | P= 30.0 GPa | Tc=126.0 K | S=2.56
+    BaSiH8 (300K kin N=2, 34.9 GPa)          | P= 34.9 GPa | Tc= 84.0 K | S=1.61
+    BaSiH8 (SSCHA dyn, 22.6 GPa)             | P= 22.6 GPa | Tc= 94.0 K | S=2.09
+    BaSiH8 (cryo<=50K kin N=1, 27.6 GPa)     | P= 27.6 GPa | Tc= 94.0 K | S=1.97
+    BaSiD8 (SSCHA dyn, 17.5 GPa)             | P= 17.5 GPa | Tc= 68.1 K | S=1.59
+    BaSiD8 (cryo<=50K kin N=1, 22.5 GPa)     | P= 22.5 GPa | Tc= 68.1 K | S=1.51
+    BaSiD8 (10K Q-floor N=1, 20.6 GPa)       | P= 20.6 GPa | Tc= 68.1 K | S=1.54
+    Mg2RhH6 (exp 300K, 53 GPa)               | P= 53.0 GPa | Tc= 29.0 K | S=0.44
+    Mg2RhH6 (exp 300K, 30 GPa)               | P= 30.0 GPa | Tc= 24.0 K | S=0.49
+    Mg2RhH6 (cryo-quench 0 GPa, iso-ME)      | P=  0.0 GPa | Tc= 48.5 K | S=1.24
+
+ALL ASSERTIONS PASSED in 1.19 s.

@@ -1,0 +1,74 @@
+==============================================================================
+PILLAR 1: KBM BALLOONING-TEARING PARITY-MIXING FLUTTER CLOSURE
+==============================================================================
+[1A] Poisson-bracket parity test: ||odd||/||even|| = 9.44e-15, ||S(2*s)||/||S(s)|| = 2.000000
+[1B] Najlaoui (2025) TGLF-SAT2 baseline (N=13): Qe_tot=64.74%, Qe(phi)=31.34%, Qe(Apar)=100.39%
+
+  --- P1-cond: (c1+c2*(gE/s)^2)*es^2/(R/LTe) ---
+    GKW-es               | ALL 13        : c1=0.2081, c2=0.1346 (kE=0.65) | IN tot=11.95% flt=21.35% | LOO tot=14.16% flt=25.30%
+    GKW-es               | 12 no-C12     : c1=0.2081, c2=0.1070 (kE=0.51) | IN tot=15.93% flt=31.66% | LOO tot=21.21% flt=42.16%
+    GKW-es               | 12 Fig11-Apar : c1=0.2081, c2=0.1463 (kE=0.70) | IN tot= 7.08% flt=12.56% | LOO tot= 9.05% flt=16.06%
+    GKW-es               | 11 no-C12,C13 : c1=0.2081, c2=0.1354 (kE=0.65) | IN tot= 9.75% flt=19.12% | LOO tot=16.27% flt=31.91%
+    TGLF-es (standalone) | ALL 13        : c1=0.1594, c2=0.3482 (kE=2.18) | IN tot=32.63% flt=40.52% | LOO tot=39.48% flt=53.18%
+    TGLF-es (standalone) | 12 no-C12     : c1=0.1594, c2=0.2158 (kE=1.35) | IN tot=32.51% flt=43.32% | LOO tot=39.41% flt=59.60%
+    TGLF-es (standalone) | 12 Fig11-Apar : c1=0.1594, c2=0.4211 (kE=2.64) | IN tot=24.58% flt=23.61% | LOO tot=29.99% flt=34.92%
+    TGLF-es (standalone) | 11 no-C12,C13 : c1=0.1594, c2=0.3100 (kE=1.95) | IN tot=23.93% flt=17.99% | LOO tot=25.76% flt=25.16%
+
+  --- P1-quad: (c1+c2*(gE/s)^2)*es^2 ---
+    GKW-es               | ALL 13        : c1=0.0994, c2=0.0532 (kE=0.53) | IN tot=11.99% flt=21.42% | LOO tot=15.80% flt=28.24%
+    GKW-es               | 12 no-C12     : c1=0.0994, c2=0.0770 (kE=0.77) | IN tot=15.31% flt=30.44% | LOO tot=18.97% flt=37.72%
+    GKW-es               | 12 Fig11-Apar : c1=0.0994, c2=0.0573 (kE=0.58) | IN tot= 8.44% flt=14.98% | LOO tot=17.80% flt=31.60%
+    GKW-es               | 11 no-C12,C13 : c1=0.0994, c2=0.0974 (kE=0.98) | IN tot= 5.36% flt=10.51% | LOO tot= 5.87% flt=11.51%
+    TGLF-es (standalone) | ALL 13        : c1=0.0765, c2=0.1706 (kE=2.23) | IN tot=28.95% flt=33.86% | LOO tot=34.41% flt=43.13%
+    TGLF-es (standalone) | 12 no-C12     : c1=0.0765, c2=0.1219 (kE=1.59) | IN tot=33.82% flt=45.47% | LOO tot=41.89% flt=64.11%
+    TGLF-es (standalone) | 12 Fig11-Apar : c1=0.0765, c2=0.2018 (kE=2.64) | IN tot=19.99% flt=11.57% | LOO tot=21.57% flt=14.35%
+    TGLF-es (standalone) | 11 no-C12,C13 : c1=0.0765, c2=0.1830 (kE=2.39) | IN tot=24.33% flt=15.86% | LOO tot=24.87% flt=17.23%
+
+[1C] Zero-retuning transfer to 5 GKW-QL runs (gE=0): base=50.50% -> P1-cond=28.78%, P1-quad=27.88%
+[1D] Independent Kumar (2021) JET #75225 validation:
+     beta 3.17%->3.80% (shat=0.05): GKW=1.3505 MW/m^2 | quad pred=1.5577 (15.3% err) vs lin pred=0.8015 (40.7% err)
+     shat 0.05->0.10 (beta=3.17%):  (Qe_em/Qe_es^2) increases 1.78x (0.4868 -> 0.8688)
+     beta=2.42% (near KBM onset):   (Qe_em/Qe_es^2)=0.0753 (6.5x below full KBM)
+
+==============================================================================
+PILLAR 2: HYBRID-KBM STREAMER-SHEARING CLOSURE (STEP & ZHANG 2026)
+==============================================================================
+[2A] Giacomin (2025) baseline (2p):  Q0=26.24, alpha=2.456 | IN R2=0.828 RMSE=0.424 dex | LOO R2=0.791 RMSE=0.468 dex
+[2B] Regime split — sheared (N=5):   Q0=15.62, alpha=2.082 (within 4.1% of alpha=2!)
+     Regime split — unsheared (N=15):Q0=28.92, alpha=2.416 (Maxwell-stress streamer growth)
+[2C] Fixed alpha=2 + Streamer (2p):  Q0_sh=14.74, A_str^2=2.22 (A_str=1.49) | IN R2=0.821 RMSE=0.433 dex | LOO R2=0.782 RMSE=0.478 dex
+[2D] Zhang et al. (2026) non-zonal parameter q^2*beta_e: STEP(Psi_n=0.49)=1.103 >> C_nl(CBC)=0.014, C_nl(ST40)=0.049
+
+==============================================================================
+PILLAR 3: MTM SATURATION MECHANISMS & CURRENT-SHEET FLUTTER CLOSURE
+==============================================================================
+[3A] Hamed et al. (2025) JET #82585 pedestal 3-channel rate algebra (Gamma = Q^(-1/2)):
+     G0(nopZAP)=0.3424, dG_ZA=+0.1137, dG_NZ=+0.1642 MW^(-1/2)
+     ZERO-PARAM pred for noZF: 2.599 MW vs GENE 2.457 MW (5.79% err!)
+     Direct ZF damping (noZFZA->noZAP): dG_ZF=+0.0280 MW^(-1/2) (-10.2% flux)
+     Surviving ZAP damping with ZF (noZAP->ref): dG_ZA_eff=+0.0200 MW^(-1/2) => 82.4% ZF quenching of ZAP!
+     Net ZF effect with ZAP present (noZF->ref): dG_net=-0.0834 MW^(-1/2) (explains paradoxical +32.3% flux rise!)
+
+[3B] Xie et al. (2020) Doerk core MTM (N=18 runs, single scalar ref-point norm):
+     nu_c scan (N=6): Pi_MTM=12.58% | Xie C(ky) QL=15.67% | lin ML=19.12%
+     w_Te scan (N=8): Pi_MTM=15.44% | Xie C(ky) QL=16.30% | lin ML=38.69%
+     beta scan (N=4): Pi_MTM=13.64% | Xie 3pi QL  =18.41% | Xie 13pi=11.15% | lin ML=21.30%
+       beta=0.6%->0.8% turnover: NL 5.90->4.61, Pi_MTM 5.90->5.45, Xie3pi 5.89->6.16
+
+[3C] Cross-tokamak universality test (4 tokamaks, 5 decades in Q_NL/Q_gB):
+     Doerk/Xie Fig5 (GENE, s=1.0)        | Q_NL=10.30800 | Pi_1=5.256e-03 | Q/Pi_1= 1961.2 | Q/Pi_2=  7844.6
+     Doerk/Xie Fig6 (GENE, s=1.0)        | Q_NL= 6.48400 | Pi_1=5.285e-03 | Q/Pi_1= 1227.0 | Q/Pi_2=  4907.9
+     MAST r/a=0.5 s=0.34 nu=0.82         | Q_NL= 0.00112 | Pi_1=7.572e-07 | Q/Pi_1= 1479.2 | Q/Pi_2=  4877.0
+     MAST r/a=0.5 s=0.34 nu=0.42         | Q_NL= 0.01810 | Pi_1=5.396e-06 | Q/Pi_1= 3354.5 | Q/Pi_2= 11059.7
+     MAST r/a=0.5 s=0.70 nu=0.42         | Q_NL= 0.40000 | Pi_1=2.189e-04 | Q/Pi_1= 1827.2 | Q/Pi_2=  6024.4
+     MAST r/a=0.6 s=1.10 nu=1.20         | Q_NL= 0.20000 | Pi_1=7.640e-04 | Q/Pi_1=  261.8 | Q/Pi_2=   904.2
+     NSTX r/a=0.6 s=1.70 (Bunit=0.025)   | Q_NL=34.00000 | Pi_1=1.148e-02 | Q/Pi_1= 2961.2 | Q/Pi_2= 12368.6
+     JET #82585 ped ref (R/LTe=52.9)     | Q_NL=85.00000 | Pi_1=5.106e-01 | Q/Pi_1=  166.5 | Q/Pi_2=  8803.0
+     JET #82585 ped nopZAP (pure EM)     | Q_NL=223.00000 | Pi_1=5.106e-01 | Q/Pi_1=  436.7 | Q/Pi_2= 23094.9
+
+[3D] Patel (2024) NSTX theta_0-averaged ExB quench: gE_c=0.01033 c_s/a -> pred(gE=0.18)=1.84 Q_gB vs CGYRO 2.10+/-0.40 (-0.64 sigma)
+[3E] Ajay (2023) Doerk zonal-dTe corrugation suppression: 28.1/7.9 = 3.56x
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 0.014 s.
+==============================================================================

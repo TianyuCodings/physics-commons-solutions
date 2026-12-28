@@ -1,0 +1,158 @@
+==============================================================================
+0. EXACT 40K87Rb + 87Rb VAN DER WAALS & THERMAL SCALES (T = 480 nK)
+==============================================================================
+mu = 51.577895 u (94020.75 m_e), M_tot = 213.7824 u
+beta = 202.883 a0, abar = 96.976 a0 (51.317 A)
+E_beta/kB = 40.798 uK, E_bar/kB = 178.566 uK (3.7207 MHz)
+k2_univ = 7.9403e-11 cm^3/s | k_ma / k2_univ = 0.8564 +/- 0.0882
+k_th*abar = 0.051847, <k*abar>_MB = 0.058503
+lambda_th = 350.871 nm, lambda_th^3 = 4.3196e-14 cm^3
+K_eq^Nichols = k_ma*tau_c = 2.6520e-14 cm^3 = 0.6139 * lambda_th^3
+Single-resonance E_r matching K_eq^Nichols: E_r = 0.4878 kBT = 234.2 nK = 4.879 kHz
+Baselines: tau_Kendrick = 6.810 ns (rho=141.9 K^-1), tau_Croft = 4.854 ns (rho=101.1 K^-1)
+
+==============================================================================
+1. SHORT-RANGE RESIDENCE VS LONG-RANGE SCATTERING DELAY
+==============================================================================
+1A. Vertical UV Photoionization Cutoff (alpha_Rb = 319.8 a0^3):
+  h*nu(354.85 nm) = 3.4940 eV, h*nu(394.81 nm) = 3.1404 eV
+  IP(KRb) calc = 3.9902 eV (310.72 nm), exp lower bound = 3.8709 eV (320.3 nm)
+  IP(KRb2 gs) = 3.2835 eV, IP(KRb2* thresh) = 3.0841 eV (402.01 nm)
+  394.81 nm vs calc 310.72 nm  : deficit = 0.8499 eV | R_ind_max =  8.46 a0 | rem@25a0 = 0.8397 eV, @50a0 = 0.8492 eV
+  394.81 nm vs exp low 320.3 nm: deficit = 0.7305 eV | R_ind_max =  8.78 a0 | rem@25a0 = 0.7204 eV, @50a0 = 0.7298 eV
+  354.85 nm vs calc 310.72 nm  : deficit = 0.4962 eV | R_ind_max =  9.68 a0 | rem@25a0 = 0.4861 eV, @50a0 = 0.4956 eV
+  354.85 nm vs exp low 320.3 nm: deficit = 0.3769 eV | R_ind_max = 10.37 a0 | rem@25a0 = 0.3668 eV, @50a0 = 0.3762 eV
+
+1B. 1064 nm Photoexcitation Rate Test against Croft, Kendrick & Hutson (2026) Table I:
+  Long-range top-bin states P_short(R<20 a0) = [0.0028, 0.0053, 0.0109] (vs chaotic short-range 0.119-0.229)
+  Suppression factor P_short(LR) / P_short(SR_mean=0.170) = [0.0164, 0.0311, 0.064]
+  If beta1 scales with P_short, long-range states yield beta1_LR <= 0.027 us^-1/(kW/cm^2) vs Nichols 0.50(3)
+  Even relative to P_short=1: beta1_LR/beta1_SR <= 0.0109 (suppressed >= 92x)
+
+1C. Exact Radial -C6/R^6 + C12/R^12 Schrodinger Solution at E = kB * 480 nK (Re = 8.967 a0):
+  Smith identity check (scale=1.0, a_s=9.93 a0): Q_fd = -94.9600 ns, Q_id = -94.9383 ns, rel_err = 2.28e-04
+  Located zero-energy s-wave pole at scale_C12 = 0.95724271
+      a_s(a0)  a_s/abar  Q_Smith(us)  tau_D(<20a0)(ns)  tau_D(<50a0)(ns)  tau_D(<200a0)(ns)   tau20/|Q|
+        108.4      1.12      -0.9250            0.0002            0.0101             1.0051   2.545e-07
+        282.9      2.92      -2.3822            0.0011            0.0392             7.1499   4.538e-07
+       1108.9     11.43      -7.5041            0.0190            0.6497           221.4229   2.533e-06
+       5257.9     54.22      -7.0721            0.0742            2.5251           933.7576   1.049e-05
+     169311.8   1745.92      -2.5644            0.0865            2.9441          1107.6666   3.374e-05
+    -251486.9  -2593.30      -2.2749            0.0867            2.9498          1110.7826   3.811e-05
+     -72057.5   -743.05      -1.9835            0.0868            2.9534          1113.1468   4.376e-05
+      -4861.9    -50.14       3.1661            0.0785            2.6691          1022.6063   2.479e-05
+       -908.3     -9.37       5.6912            0.0204            0.6929           281.9383   3.578e-06
+        -90.3     -0.93       0.7371            0.0011            0.0385            17.3080   1.465e-06
+  Ceiling across ALL scattering lengths: max tau_D(R<20 a0) = 0.0868 ns (4.49e+06x below 0.39 ms)
+  Peak positive Smith delay Q_Smith = +5.69 us occurs while tau_D(R<20 a0) <= 0.087 ns (ratio <= 1e-4)
+
+==============================================================================
+2. THEOREM A: EXACT MULTICHANNEL S-MATRIX UNITARITY & LOSSY-QDT BOUND
+==============================================================================
+Woodbury & spectral identity max rel error (200 random realizations): 7.238e-13
+Unitarity inequality max violation (1 - |S|^2 - 4 C^-2 Im K_tilde):   3.770e-16
+
+Theorem A Exact Lower Bounds on Effective Short-Range DOS (all a_bg):
+  vdW threshold law (Gamma_el ~ k):  tau_RRKM >= 78.16 us (1-sigma lo: 59.33 us; overlapping denom: 87.13 us)
+    -> rho_eff >= 1.629e+06 K^-1, d_eff/h <= 12.79 kHz (11477x Kendrick, 16101x Croft)
+  E-independent worst-case width:    tau_RRKM >= 61.39 us (1-sigma lo: 46.59 us)
+    -> rho_eff >= 1.279e+06 K^-1, d_eff/h <= 16.29 kHz
+
+Quantum Zeno Bound at I_CW = 11.3 kW/cm^2 (arbitrary fixed resonance energies):
+  Linear beta1 only: gamma_l = 5.650 us^-1 (Gamma_l/kB = 43.16 uK = 89.9 kBT, Gamma_l/h = 0.899 MHz)
+    -> 1 resonance max k2(I_CW)/k2_univ <= 0.00776 (110.4x below Nichols) | M_min >= 110.4
+  Full beta1+beta2:  gamma_l = 273.80 us^-1 (Gamma_l/kB = 2091.3 uK = 4357 kBT, Gamma_l/h = 43.58 MHz)
+    -> 1 resonance max k2(I_CW)/k2_univ <= 1.601e-04 (5350x below Nichols) | M_min >= 5350
+
+Direct Numerical Multichannel S-Matrix Verification at I_CW (linear beta1):
+  tau_RRKM =   0.007 us | k2/k2_univ (a=abar): 0.00774, (a=10abar): 0.00774 | Theorem A bound: 0.00007
+  tau_RRKM =   2.000 us | k2/k2_univ (a=abar): 0.02154, (a=10abar): 0.02154 | Theorem A bound: 0.02191
+  tau_RRKM =  17.100 us | k2/k2_univ (a=abar): 0.17940, (a=10abar): 0.17940 | Theorem A bound: 0.18737
+  tau_RRKM =  78.200 us | k2/k2_univ (a=abar): 0.76229, (a=10abar): 0.76229 | Theorem A bound: 0.85685
+  tau_RRKM = 390.000 us | k2/k2_univ (a=abar): 2.73906, (a=10abar): 2.73906 | Theorem A bound: 4.27331
+
+==============================================================================
+3. THEOREM B: ISOLATED RESONANCE THERMAL QUANTUM ZENO & STEP-DOWN DYNAMICS
+==============================================================================
+E_r/kBT  E_r(nK)  K_eq(0)/lam3   B1_fit    B2_Zeno  beta2_eff   RMS_rel  k2(CW,b2=0)/ku  k2(CW,b2=2.1)/ku
+  0.100     48.0        0.8446   0.2643   0.000781      2.003  1.93e-02         0.02754         5.712e-04
+  0.250    120.0        0.7471   0.2171   0.001352      3.466  2.78e-02         0.01744         3.612e-04
+  0.488    234.2        0.5975   0.1965   0.001155      2.962  1.51e-03         0.01250         2.586e-04
+  0.750    360.0        0.4634   0.1924   0.000885      2.270  1.04e-02         0.01009         2.086e-04
+  1.000    480.0        0.3626   0.1917   0.000683      1.752  1.16e-02         0.00874         1.806e-04
+  1.500    720.0        0.2214   0.1916   0.000394      1.010  9.42e-03         0.00714         1.475e-04
+
+Exact Time-Domain Step-Down Growth (Nichols Fig. 4 protocol, dense 44k-point grid):
+  Flat-continuum Markovian check    : R_fit/R_ex = [0.9913, 0.9904, 0.9861, 0.9803] | tau_app = 0.382 ms, beta1_app = 488.7
+  Thermal 480 nK (E_r = 0.488 kBT)  : R_fit/R_ex = [0.7347, 0.7343, 0.6735, 0.6119] | tau_app = 0.364 ms, beta1_app = 289.4
+
+==============================================================================
+4. BEYOND-RRKM MECHANISM BOUNDS (ION BUDGET, SZ, DOORWAY, PT, QUANTUM REFL.)
+==============================================================================
+4A. Calibrated 355 nm Ion-Count Budget (Liu 2020 -> Nichols 2022):
+  Liu (2020) calibration: P_ion = 0.366, (P_ion*eta_det)[KRb2+] = 0.1080 (ceiling P_ion=1: 0.295)
+  Modulated trap: R_dark = 5069.1 s^-1, p_loss_dark = 0.6779, sampling_fac = 0.2718, Nm_avg = 2806
+  Required f_long for 48.0 ions/cycle at n_a=4.1e11 cm^-3:
+    Absolute ceiling (P_ion=1, Nm0=5000, no ramp): f_long >= 0.0455
+    Liu-2020 calibrated (Nm0=5000 / 2806 / +30ms): f_long = 0.1406 / 0.2981 / 0.3671 (n_a,1/2 = 0.80e11 cm^-3)
+
+4B. Exact Sokolov-Zelevinsky Rank-1 Resonance Trapping Bound (N_o = 1):
+  GOE x =   10.0: tau_trap/tau_RRKM =    2.13, T = 0.33058, T*tau_trap/tau_RRKM = 0.7044 (< 1.000 exact PF ceiling)
+  GOE x =  100.0: tau_trap/tau_RRKM =   21.39, T = 0.03921, T*tau_trap/tau_RRKM = 0.8389 (< 1.000 exact PF ceiling)
+  GOE x = 1000.0: tau_trap/tau_RRKM =  213.95, T = 0.00399, T*tau_trap/tau_RRKM = 0.8541 (< 1.000 exact PF ceiling)
+  Upper bound f_trap <= tau_RRKM / tau_c: 1.75e-05 (Kendrick, 2608x below f_abs), 0.0051 (288-spin, 8.9x below f_abs)
+
+4C. Doorway + Single Trapped State Model & Electric-Field Stark Detuning:
+  KRb(N=0) Stark shifts: E=17 V/cm -> -3.610 kHz (-0.36 kBT); E=343 V/cm -> -1469.74 kHz (-146.95 kBT)
+  Differential shift (17 -> 343 V/cm): 1.4661 MHz = 146.6 kBT
+  2x2 Doorway (tau_D=6.82 ns) + Trapped (tau_T=0.39 ms, beta2=0):
+    K_eq^T(0)/lam^3 = 0.6177, k2(I_CW)/k2_univ = 0.8650, Fig.3b B1=0.1644, B2_Zeno=0.000671 (beta2_eff=1.72)
+    Stark detuning (+/- 146.6 kBT) suppression: 1.19e-06 (+), 1.19e-06 (-)
+
+4D. Porter-Thomas N_o = 1 Algebraic Decay under Nichols Protocol:
+  Kendrick (6.81 ns)      : tau_eff(I_dark) =  1.82 us (108.3x short) | d(ln n)/d(ln I) = -0.506, B2_fit = -1.64e-04 (<0!) | Fig.4b slope = 2.15x beta1
+  Full 288-spin (2.0 us)  : tau_eff(I_dark) = 29.42 us (  6.7x short) | d(ln n)/d(ln I) = -0.597, B2_fit = -1.71e-04 (<0!) | Fig.4b slope = 1.73x beta1
+
+4E. Exact s-Wave vdW Quantum-Reflection Ceiling (C^-2(E, a_bg) >= k*abar):
+  Max enhancement = 1/<k*abar>_MB = 17.09x -> tau_QR <= 116.4 ns (Kendrick), 83.0 ns (Croft), 34.2 us (288-spin)
+
+==============================================================================
+5. FIELD MIXING, OPEN CHANNELS, LIU (2025) JOINT BOUND & TABLE 1 AUDIT
+==============================================================================
+5A. Man-Groenenboom-Karman (2022) Eq. (S18) Electric-Field Mixing Threshold E_{Omega=1}:
+  Kendrick (6.81 ns)      : E_(Omega=1) =  6790.4 - 20856.5 V/cm (S_d = 0.50 - 0.053 D^2 ps) | Omega(17 V/cm) = 0.0008 - 0.0025
+  Croft (4.85 ns)         : E_(Omega=1) =  8042.8 - 24703.2 V/cm (S_d = 0.50 - 0.053 D^2 ps) | Omega(17 V/cm) = 0.0007 - 0.0021
+  Full 288-spin (2.0 us)  : E_(Omega=1) =   396.2 -  1217.0 V/cm (S_d = 0.50 - 0.053 D^2 ps) | Omega(17 V/cm) = 0.0140 - 0.0429
+
+5B. Spin Counting & Exothermic d-Wave Channel Suppression:
+  Spin states: total = 288, M_F=-5/2 subspace = 28 (Rb-sym I12=1,3: 17; Rb-asym I12=0,2: 11)
+  Centrifugal barriers: V(L=1) = 44.41 uK, V(L=2) = 230.79 uK
+  B =  30.0 G: dE(-4,1/2->-4,3/2) =  41.95 kHz ( 2.01 uK) -> WKB L=2 tunnel P = 8.307e-06
+  B = 300.0 G: dE(-4,1/2->-4,3/2) = 419.52 kHz (20.13 uK) -> WKB L=2 tunnel P = 2.343e-03
+  B = 542.0 G: dE(-4,1/2->-4,3/2) = 757.93 kHz (36.38 uK) -> WKB L=2 tunnel P = 1.001e-02
+
+5C. Joint Centrifugal-Barrier Constraint from Liu et al. (2025) |2,2> -> |1,1> (B = 30 G):
+  Exact Breit-Rabi release: 6.897921 GHz (331.05 mK)
+  N = 0: KER = 331.048 mK -> L_max = 27 (V(L_max)=326.41 mK, V(L_max+1)=363.34 mK)
+  N = 1: KER = 224.126 mK -> L_max = 23 (V(L_max)=203.65 mK, V(L_max+1)=230.79 mK)
+  N = 2: KER =  10.283 mK -> L_max =  8 (V(L_max)=9.59 mK, V(L_max+1)=13.41 mK)
+  J_r,max  rho_rel  N_open  P(N=2)  P(N=1)  P(N=0)  tau_22(ns)  tau_11(us)
+        0        1       3   0.333   0.333   0.333        2.27       0.007
+        6       25      29   0.517   0.345   0.138        5.87       0.170
+        8       41      37   0.514   0.351   0.135        7.55       0.279
+       10       61      43   0.488   0.372   0.140        9.66       0.415
+       15      128      52   0.404   0.442   0.154       16.76       0.872
+       20      221      63   0.333   0.492   0.175       23.89       1.505
+       30      481      71   0.296   0.507   0.197       46.14       3.276
+       50     1301      71   0.296   0.507   0.197      124.79       8.860
+
+5D. Nichols SM Table 1 Audit (I_tot = 31.7 W/cm^2) & Kinematics / 3BR Bounds:
+  17 V/cm, 30 G   : beta1*I = 0.0158 (88.1% of R=0.018), tau_c^-1 = 0.0021+/-0.0022 us^-1 -> 2-sigma tau_c >= 152 us
+  343 V/cm, 30 G  : beta1*I = 0.0158 (88.1% of R=0.018), tau_c^-1 = 0.0021+/-0.0022 us^-1 -> 2-sigma tau_c >= 152 us
+  343 V/cm, 300 G : beta1*I = 0.0158 (93.2% of R=0.017), tau_c^-1 = 0.0012+/-0.0022 us^-1 -> 2-sigma tau_c >= 179 us
+  Kinematics over 0.39 ms: drift = 1.69 um, grav sag = 0.75 um (UV waist 175x280 um)
+  3BR scale: (hbar/mu)*abar^4 = 8.54e-31 cm^6/s -> ratio (K3_vdw*n_a)/k_ma at 4.1e11 cm^-3 = 5.15e-09
+
+==============================================================================
+ALL ASSERTIONS PASSED. Total runtime: 0.82 s
+==============================================================================

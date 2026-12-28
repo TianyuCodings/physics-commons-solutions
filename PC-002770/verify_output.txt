@@ -1,0 +1,151 @@
+============================================================================================
+PC-002770 (PC-2770) VERIFICATION SUITE: REAL WMAP9 + PLANCK PR3 + PR4 (NPIPE)
+============================================================================================
+
+[0] MATHEMATICAL FOUNDATION, PARSEVAL, m=0 vs m>0 & BENCHMARK CHECKS
+  Real Y_lm vs scipy sph_harm_y (l<=50): max_err = 2.00e-15
+  Parseval err: exact 32-pt S^2 = 1.78e-15, Nside=64 rel = 4.38e-06
+  Batched vs scalar Majorana+STF (100 skies): max|dw2|=2.98e-15, max|dw3|=2.38e-15, fallbacks=0
+  Copi+15 Table 3 KQ check: a20=1.463, a21=0.278-2.641i, a22=-1.159-0.247i uK
+  Jones+23 Table 1 S_QO check (Cmdr/NILC/SMICA): 0.7629/0.8203/0.8047 (pub: 0.7630/0.8203/0.8048)
+  Masks f_sky: PR3_COMMON=0.7515, TMASKINP=0.9801, WMAP_KQ85=0.6961
+  Exact Inpainting Covariance Theorem rel err: COM=8.13e-12, INP=6.19e-15, KQ85=3.67e-12
+
+[1] PILLAR 1: 1,000,000 ISOTROPIC SKIES, RAO-BLACKWELLIZED SO(3) HAAR & WESTFALL-YOUNG LEE
+  Generated 1,000,000 isotropic skies in 17.40s (fallbacks=0)
+  m=0 vs m>0 real-mode variances: min=0.9973, max=1.0034, a20=1.0009, a30=1.0006
+  Complex-basis check: Var(a20)=1.0009, Var(Re a21)=0.4994, E[|a21|^2]=1.0010
+  Dennis & Land (2007 Eq. 23) E[|v1.v2|] unit test: MC=0.33946 vs exact=0.33975 (diff=2.89e-04)
+  PR3_SMICA_inp_full | S_QO=0.8083 (p=7.90e-04) minS=0.1575 S_NEP=0.1635 lats=[ 0.5  1.9  8.8 31.3]
+    Haar|W4: Dip=5.25%, NEP=0.167%, Eqx=4.87%, NGP=13.05%, D&N=0.0255%, D&N&E=0.0225%
+    RB Joint: P(QO&D)=5.49e-05 (6.95%), P(QO&D&N)=2.35e-05 (42.7%), P(all4)=1.96e-05+/-7.4e-07 (83.5%) | Redund=4.91e+06x
+    PR3_SMICA_inp marginals: T_QO=0.9627 (3.57e-04), D_QO=0.8976 (1.06e-02), n2n3=0.9903 (9.56e-03), S_O=0.5993 (9.45e-02), plan_O=0.4382 (2.61e-01), |w2|=0.9939 (1.91e-01)
+    PR3_SMICA_inp ext marg:  S_Dip=0.8167 (7.26e-04), S_NEP=0.1635 (1.09e-02), S_Eqx=0.8201 (6.38e-04), S_NGP=0.7514 (6.74e-03)
+    WY Haar Ext LEE [3 axes (Dip,NEP,NGP)]: min_p_2t=0.00375 -> p_LEE=0.01094 (N_eff=2.92)
+    WY Haar Ext LEE [5 axes (+Eqx,SGP)   ]: min_p_2t=0.00375 -> p_LEE=0.01832 (N_eff=4.89)
+    WY Haar Ext LEE [8 axes (+NCP,GC,Apx)]: min_p_2t=0.00375 -> p_LEE=0.02926 (N_eff=7.80)
+    WY Global LEE  [Int 4 Q-O (1t)      ]: min_p=0.00036 -> p_LEE=0.00107 (N_eff=3.00)
+    WY Global LEE  [Int 7 MV  (1t)      ]: min_p=0.00036 -> p_LEE=0.00177 (N_eff=4.94)
+    WY Global LEE  [Int 7 MV  (2t)      ]: min_p=0.00071 -> p_LEE=0.00328 (N_eff=4.59)
+    WY Global LEE  [Comb 4i(1t)+3e(2t)  ]: min_p=0.00036 -> p_LEE=0.00203 (N_eff=5.69)
+    WY Global LEE  [Comb 7i(1t)+5e(2t)  ]: min_p=0.00036 -> p_LEE=0.00326 (N_eff=9.12)
+    WY Global LEE  [Comb 7i(1t)+8e(2t)  ]: min_p=0.00036 -> p_LEE=0.00414 (N_eff=11.60)
+    WY Global LEE  [Comb 7i(2t)+8e(2t)  ]: min_p=0.00071 -> p_LEE=0.00801 (N_eff=11.22)
+  PR3_NILC_inp_full  | S_QO=0.8208 (p=3.74e-04) minS=0.1585 S_NEP=0.1706 lats=[ 1.3  3.4  8.4 30.8]
+    Haar|W4: Dip=5.55%, NEP=0.777%, Eqx=4.69%, NGP=12.05%, D&N=0.1345%, D&N&E=0.1110%
+    RB Joint: P(QO&D)=2.71e-05 (7.24%), P(QO&D&N)=1.29e-05 (47.6%), P(all4)=1.05e-05+/-5.6e-07 (81.6%) | Redund=7.14e+06x
+  PR3_Cmdr_inp_full  | S_QO=0.7652 (p=4.15e-03) minS=0.1531 S_NEP=0.1995 lats=[ 3.2  5.7  9.6 32.7]
+    Haar|W4: Dip=4.53%, NEP=2.102%, Eqx=4.95%, NGP=14.83%, D&N=0.2245%, D&N&E=0.1835%
+    RB Joint: P(QO&D)=2.54e-04 (6.13%), P(QO&D&N)=1.21e-04 (47.7%), P(all4)=1.02e-04+/-1.8e-06 (84.3%) | Redund=9.48e+05x
+  PR3_SEVEM_inp_full | S_QO=0.8073 (p=8.31e-04) minS=0.1484 S_NEP=0.1779 lats=[ 0.1  4.9 12.3 28.7]
+    Haar|W4: Dip=5.25%, NEP=3.668%, Eqx=4.20%, NGP=11.72%, D&N=0.5255%, D&N&E=0.3995%
+    RB Joint: P(QO&D)=5.96e-05 (7.18%), P(QO&D&N)=2.82e-05 (47.3%), P(all4)=2.27e-05+/-8.2e-07 (80.4%) | Redund=4.40e+06x
+  PR4_Cmdr_full      | S_QO=0.7902 (p=1.76e-03) minS=0.1468 S_NEP=0.1664 lats=[ 0.3  1.7 10.9 30. ]
+    Haar|W4: Dip=4.59%, NEP=0.641%, Eqx=4.14%, NGP=13.04%, D&N=0.0570%, D&N&E=0.0440%
+    RB Joint: P(QO&D)=1.10e-04 (6.27%), P(QO&D&N)=4.43e-05 (40.1%), P(all4)=3.63e-05+/-9.6e-07 (82.0%) | Redund=3.85e+06x
+  WMAP9_ILC_KQ_full  | S_QO=0.7914 (p=1.68e-03) minS=0.1782 S_NEP=0.1930 lats=[ 3.3  3.5  9.  34.1]
+    Haar|W4: Dip=6.00%, NEP=1.341%, Eqx=5.54%, NGP=12.81%, D&N=0.2350%, D&N&E=0.1955%
+    RB Joint: P(QO&D)=1.36e-04 (8.06%), P(QO&D&N)=6.64e-05 (48.9%), P(all4)=5.57e-05+/-1.4e-06 (83.9%) | Redund=1.09e+06x
+  PR3_SMICA_COM_WF   | S_QO=0.8145 (p=5.42e-04) minS=0.1402 S_NEP=0.1783 lats=[ 1.6  6.1 10.5 28. ]
+    Haar|W4: Dip=5.10%, NEP=4.963%, Eqx=4.19%, NGP=12.05%, D&N=0.7045%, D&N&E=0.5435%
+    RB Joint: P(QO&D)=3.52e-05 (6.49%), P(QO&D&N)=1.72e-05 (48.8%), P(all4)=1.36e-05+/-6.0e-07 (79.2%) | Redund=9.47e+06x
+  PR4_SEVEM_COM_WF   | S_QO=0.8146 (p=5.41e-04) minS=0.1412 S_NEP=0.1754 lats=[ 1.5  5.8 10.3 27.4]
+    Haar|W4: Dip=4.99%, NEP=4.523%, Eqx=4.02%, NGP=11.92%, D&N=0.6295%, D&N&E=0.4825%
+    RB Joint: P(QO&D)=3.45e-05 (6.38%), P(QO&D&N)=1.66e-05 (48.0%), P(all4)=1.30e-05+/-5.8e-07 (78.7%) | Redund=1.14e+07x
+
+[2] PILLAR 2: MATCHED-MASKING & PROCESSING TRANSFER (PR3_COMMON, TMASKINP, WMAP_KQ85)
+  PR3_COMMON mode var / C_l^th: Pseudo l=2 [0.497 0.823 0.879 0.366 0.385] (mean 0.590), l=3 [0.795 0.445 0.534 0.769 0.826 0.33  0.342] (mean 0.577)
+                                WF     l=2 [0.98  0.996 0.998 0.966 0.974] (mean 0.983), l=3 [0.992 0.947 0.973 0.991 0.995 0.93  0.938] (mean 0.966)
+  Pipeline         |        RawFull |    PS_COM (raw/mch) |   WF_COM (mch p) |  CGR_COM med (medp/mnp) |  CGR_INP med (p)
+  WMAP9_ILC (KQ-)  | 0.7914 (0.17%) | 0.6175 ( 7.1%/ 8.4%) | 0.8065 (0.089%) | 0.7828 (0.23%/0.51%) | 0.7833 (0.23%)
+  PR3_Commander    | 0.7629 (0.44%) | 0.6141 ( 7.4%/ 8.7%) | 0.8020 (0.113%) | 0.7774 (0.27%/0.62%) | 0.7312 (1.00%)
+  PR3_NILC         | 0.8203 (0.04%) | 0.5985 ( 9.1%/10.6%) | 0.8182 (0.049%) | 0.7889 (0.18%/0.61%) | 0.8164 (0.05%)
+  PR3_SEVEM        | 0.7176 (1.35%) | 0.6163 ( 7.2%/ 8.5%) | 0.8138 (0.065%) | 0.7837 (0.22%/0.63%) | 0.8039 (0.10%)
+  PR3_SMICA        | 0.8047 (0.09%) | 0.6141 ( 7.4%/ 8.7%) | 0.8145 (0.060%) | 0.7870 (0.20%/0.47%) | 0.7973 (0.13%)
+  PR3_SMICA_noSZ   | 0.7661 (0.40%) | 0.6391 ( 5.2%/ 6.3%) | 0.8052 (0.093%) | 0.7819 (0.24%/0.55%) | 0.7641 (0.43%)
+  PR4_Commander    | 0.7902 (0.18%) | 0.6360 ( 5.5%/ 6.5%) | 0.8029 (0.108%) | 0.7814 (0.24%/0.55%) | 0.7476 (0.67%)
+  PR4_SEVEM        | 0.7346 (0.92%) | 0.6180 ( 7.0%/ 8.3%) | 0.8146 (0.060%) | 0.7876 (0.19%/0.46%) | 0.7968 (0.14%)
+  WMAP_KQ85 (f_sky=0.6961) cross-check (30x50 WF matched null / CGR median):
+    WMAP9_ILC (KQ-) : WF S_QO=0.7946 (mch p=0.153%), CGR med S_QO=0.7712 (med p=0.34%)
+    PR3_SMICA       : WF S_QO=0.7834 (mch p=0.226%), CGR med S_QO=0.7588 (med p=0.50%)
+    PR4_Commander   : WF S_QO=0.7288 (mch p=1.034%), CGR med S_QO=0.7126 (med p=1.50%)
+    PR4_SEVEM       : WF S_QO=0.7723 (mch p=0.323%), CGR med S_QO=0.7493 (med p=0.64%)
+  Raw full-sky l=2 outlier projection onto Galactic (PR4 353-143 dust, 30-70 synch) subspace:
+    PR3_SEVEM_raw      - PR3_SMICA_raw: ||da||=15.80 uK, R^2_Gal=0.8881, resid=5.29 uK
+    PR4_SEVEM          - PR3_SMICA_raw: ||da||=13.77 uK, R^2_Gal=0.9139, resid=4.04 uK
+    PR3_Commander_raw  - PR3_SMICA_raw: ||da||= 4.41 uK, R^2_Gal=0.8570, resid=1.67 uK
+
+[3] PILLAR 3: FINITE-BANDPASS KQ, MULTI-FREQ (41-217 GHz), PARITY, STATIC ZODI & SPLITS
+  Finite-bandpass KQ-tSZ linearity: max|Q_i^bp - (2+0.5*g_i^bp)|=2.22e-16; 1000 tSZ-nulled mixes max|Q_eff-2|=3.11e-15
+  Direct KQ & multi-frequency audit on PR3_COMMON (30x50 WF):
+    WMAP9_Q            ( 40.7 GHz): q_meas=+1.442 (cosKQ=+0.75, cosDu=-0.24) | S_QO=0.8211 S_Dip=0.8193 | rms2=2.64 rms3=1.74 uK
+    WMAP9_V            ( 60.8 GHz): q_meas=+1.164 (cosKQ=+0.96, cosDu=-0.20) | S_QO=0.8160 S_Dip=0.8181 | rms2=0.69 rms3=0.99 uK
+    WMAP9_W            ( 93.5 GHz): q_meas=+1.603 (cosKQ=+0.95, cosDu=-0.34) | S_QO=0.7981 S_Dip=0.8183 | rms2=1.25 rms3=1.57 uK
+    WMAP9_ILC          ( 61.0 GHz): q_meas=+1.209 (cosKQ=+0.88, cosDu=-0.44) | S_QO=0.8065 S_Dip=0.8149 | rms2=1.29 rms3=1.03 uK
+    PR3_SMICA_noSZ_raw (143.0 GHz): q_meas=+0.391 (cosKQ=+0.52, cosDu=-0.33) | S_QO=0.8052 S_Dip=0.8158 | rms2=1.48 rms3=1.18 uK
+    PR4_Commander      (143.0 GHz): q_meas=+0.540 (cosKQ=+0.60, cosDu=-0.69) | S_QO=0.8029 S_Dip=0.8190 | rms2=1.75 rms3=0.68 uK
+    PR4_SEVEM          (143.0 GHz): q_meas=+0.075 (cosKQ=+0.49, cosDu=-0.33) | S_QO=0.8146 S_Dip=0.8242 | rms2=0.30 rms3=0.43 uK
+    PR3_SEVEM_070      ( 70.4 GHz): q_meas=+1.010 (cosKQ=+0.56, cosDu=-0.45) | S_QO=0.7895 S_Dip=0.8063 | rms2=3.52 rms3=1.82 uK
+    PR3_SEVEM_100      (100.0 GHz): q_meas=+1.062 (cosKQ=+0.38, cosDu=-0.99) | S_QO=0.6993 S_Dip=0.8023 | rms2=5.51 rms3=1.00 uK
+    PR3_SEVEM_143      (143.0 GHz): q_meas=+0.037 (cosKQ=+0.05, cosDu=+0.87) | S_QO=0.8172 S_Dip=0.8237 | rms2=1.34 rms3=0.58 uK
+    PR3_SEVEM_217      (217.0 GHz): q_meas=+0.972 (cosKQ=+0.34, cosDu=-0.96) | S_QO=0.6834 S_Dip=0.7919 | rms2=5.58 rms3=2.26 uK
+    PR4_070_clean      ( 70.4 GHz): q_meas=+0.551 (cosKQ=+0.27, cosDu=+0.36) | S_QO=0.7797 S_Dip=0.7834 | rms2=4.04 rms3=5.23 uK
+    PR4_100_clean      (100.0 GHz): q_meas=+0.358 (cosKQ=+0.22, cosDu=+0.62) | S_QO=0.7872 S_Dip=0.7901 | rms2=3.19 rms3=5.21 uK
+    PR4_143_clean      (143.0 GHz): q_meas=+0.672 (cosKQ=+0.34, cosDu=+0.54) | S_QO=0.7813 S_Dip=0.7849 | rms2=3.91 rms3=5.39 uK
+    PR4_217_clean      (217.0 GHz): q_meas=+0.736 (cosKQ=+0.37, cosDu=+0.55) | S_QO=0.7857 S_Dip=0.7848 | rms2=3.91 rms3=5.43 uK
+  Achromaticity 61-143 GHz: dlnA/dln(nu) l=2 = -0.039, l=3 = -0.017
+  KQ trajectory (PR3_SMICA_inp + dq * KQ1):
+    dq=-1.0: S_QO=0.8056 (p=0.089%), S_Dip=0.8128, S_NEP=0.1664, D2=201.6 uK^2
+    dq=+0.0: S_QO=0.8083 (p=0.079%), S_Dip=0.8167, S_NEP=0.1635, D2=198.1 uK^2
+    dq=+1.0: S_QO=0.7718 (p=0.332%), S_Dip=0.8070, S_NEP=0.1656, D2=202.0 uK^2
+    dq=+1.5: S_QO=0.7369 (p=0.873%), S_Dip=0.7964, S_NEP=0.1689, D2=206.7 uK^2
+    dq=+2.0: S_QO=0.6889 (p=2.349%), S_Dip=0.7812, S_NEP=0.1742, D2=213.2 uK^2
+    dq=+3.0: S_QO=0.5460 (p=16.688%), S_Dip=0.7337, S_NEP=0.1954, D2=231.8 uK^2
+  Instrumental splits (0.5*(A-B)) & PR4-PR3 static zodiacal ceiling (30x50 WF on PR3_COMMON):
+    PR3 SMICA hm1-hm2 : D2=0.0061 uK^2 (rms=0.080 uK), D3=0.0090 uK^2 (rms=0.069 uK)
+    PR3 SEVEM hm1-hm2 : D2=0.0036 uK^2 (rms=0.062 uK), D3=0.0073 uK^2 (rms=0.062 uK)
+    PR4 100 ds1-ds2   : D2=0.0121 uK^2 (rms=0.112 uK), D3=0.0150 uK^2 (rms=0.089 uK)
+    PR4 143 ds1-ds2   : D2=0.0378 uK^2 (rms=0.199 uK), D3=0.0228 uK^2 (rms=0.109 uK)
+    PR4-PR3 Commander : D2=3.3847 uK^2 (rms=1.883 uK), D3=0.2732 uK^2 (rms=0.378 uK)
+    PR4-PR3 SEVEM     : D2=1.5948 uK^2 (rms=1.292 uK), D3=0.5349 uK^2 (rms=0.529 uK)
+
+[4A] PILLAR 4A: EXACT 12-MODE SCALE-INVARIANT ACG BAYES FACTORS (ln B)
+  PR3_SMICA_inp_full: plan_free=+2.14 (lf=+3.68, dlnLmax=9.63) | Dip=+2.63 Eqx=+2.61 NEP=-0.99 NGP=+1.03
+    ACW=+0.039 (|g*|<=0.02:+0.0000) | DipMod(0.07/0.15)=+0.0040/+0.0174 | Zodi(20/50/obs20)=-0.20/-0.62/-0.85 | EclOdd=+0.53 (f2=62.3%, f3=72.9%, a20e=+16.0 uK)
+  PR3_NILC_inp_full : plan_free=+2.61 (lf=+4.32, dlnLmax=10.79) | Dip=+2.65 Eqx=+2.91 NEP=-1.01 NGP=+1.13
+    ACW=+0.040 (|g*|<=0.02:+0.0000) | DipMod(0.07/0.15)=+0.0043/+0.0191 | Zodi(20/50/obs20)=-0.21/-0.65/-0.89 | EclOdd=+0.49 (f2=60.9%, f3=72.5%, a20e=+17.4 uK)
+  PR4_Cmdr_full     : plan_free=+1.71 (lf=+3.00, dlnLmax=8.35) | Dip=+2.69 Eqx=+2.68 NEP=-0.96 NGP=+0.99
+    ACW=+0.037 (|g*|<=0.02:+0.0000) | DipMod(0.07/0.15)=+0.0046/+0.0204 | Zodi(20/50/obs20)=-0.20/-0.61/-0.79 | EclOdd=+0.36 (f2=63.9%, f3=66.7%, a20e=+15.3 uK)
+  WMAP9_ILC_KQ_full : plan_free=+1.72 (lf=+3.04, dlnLmax=8.95) | Dip=+2.16 Eqx=+2.21 NEP=-0.98 NGP=+1.14
+    ACW=+0.036 (|g*|<=0.02:+0.0000) | DipMod(0.07/0.15)=+0.0046/+0.0203 | Zodi(20/50/obs20)=-0.20/-0.62/-0.73 | EclOdd=+0.73 (f2=65.0%, f3=76.6%, a20e=+15.6 uK)
+  PR3_SMICA_COM_WF  : plan_free=+2.47 (lf=+4.10, dlnLmax=10.95) | Dip=+2.62 Eqx=+2.84 NEP=-1.03 NGP=+1.07
+    ACW=+0.040 (|g*|<=0.02:+0.0000) | DipMod(0.07/0.15)=+0.0050/+0.0219 | Zodi(20/50/obs20)=-0.15/-0.52/-0.62 | EclOdd=+1.11 (f2=85.4%, f3=70.5%, a20e=+10.2 uK)
+  PR4_SEVEM_COM_WF  : plan_free=+2.45 (lf=+4.08, dlnLmax=10.86) | Dip=+2.62 Eqx=+2.93 NEP=-1.03 NGP=+1.11
+    ACW=+0.040 (|g*|<=0.02:+0.0000) | DipMod(0.07/0.15)=+0.0052/+0.0231 | Zodi(20/50/obs20)=-0.15/-0.52/-0.59 | EclOdd=+1.12 (f2=86.4%, f3=69.7%, a20e=+9.8 uK)
+
+[4B] PILLAR 4B: EXACT SELECTION-CONDITIONED ISW REGRESSION-TO-THE-MEAN PROOF
+  PR3_SMICA_inp: S_QO=0.8083, theta_23=8.00 deg, D2/D2_th=0.195
+  f_ISW=0.05: med S_QO=0.7162 (P(p>10%)=15.6%, P(S_QO<0.65)=26.3%), med th23=19.0 deg (P(>41deg)=7.6%)
+  f_ISW=0.10: med S_QO=0.6330 (P(p>10%)=39.4%, P(S_QO<0.65)=54.9%), med th23=27.7 deg (P(>41deg)=25.8%)
+  f_ISW=0.15: med S_QO=0.5678 (P(p>10%)=55.3%, P(S_QO<0.65)=69.9%), med th23=34.3 deg (P(>41deg)=38.9%)
+  f_ISW=0.20: med S_QO=0.5180 (P(p>10%)=65.7%, P(S_QO<0.65)=78.9%), med th23=40.3 deg (P(>41deg)=48.9%)
+
+[4C] PILLAR 4C: INDEPENDENT NON-POLARIZATION TESTS (CMB LENSING T-phi & REMOTE-Q pSZ)
+  l=2: D_PP_lin=4.939e-08 vs CAMB=5.014e-08 (ratio=0.985) -> r^{T phi}_2 = +0.4059
+  l=3: D_PP_lin=5.986e-08 vs CAMB=6.099e-08 (ratio=0.981) -> r^{T phi}_3 = +0.3726
+  12-mode T-phi lensing CV-limited SNR (H_0 vs H_loc): obs T = 1.12 sigma (typical LCDM = 1.45 sigma)
+  Remote Quadrupole (pSZ) local-remote correlation r_rem(z_c):
+    z=0.1 (chi=  434 Mpc): r_rem=0.9544 | 1-shell pSZ SNR(H_0 vs H_loc): obs T=3.16s (typ=7.15s)
+    z=0.2 (chi=  847 Mpc): r_rem=0.8805 | 1-shell pSZ SNR(H_0 vs H_loc): obs T=1.83s (typ=4.15s)
+    z=0.5 (chi= 1952 Mpc): r_rem=0.6988 | 1-shell pSZ SNR(H_0 vs H_loc): obs T=0.96s (typ=2.18s)
+    z=1.0 (chi= 3403 Mpc): r_rem=0.5115 | 1-shell pSZ SNR(H_0 vs H_loc): obs T=0.59s (typ=1.33s)
+    z=2.0 (chi= 5314 Mpc): r_rem=0.3168 | 1-shell pSZ SNR(H_0 vs H_loc): obs T=0.33s (typ=0.75s)
+    z=3.0 (chi= 6508 Mpc): r_rem=0.2634 | 1-shell pSZ SNR(H_0 vs H_loc): obs T=0.27s (typ=0.61s)
+  Multi-volume high-z (z~2-3) pSZ remote-quadrupole KL divergence (H_plan^prim vs H_0 fluke):
+    eps=0.05: KL(H_plan||H_0)=1.831 nats/vol (lnB>5 in  3 vols), KL(H_0||H_plan)=1.511 nats/vol (rule out in  4 vols)
+    eps=0.10: KL(H_plan||H_0)=1.120 nats/vol (lnB>5 in  5 vols), KL(H_0||H_plan)=0.961 nats/vol (rule out in  6 vols)
+    eps=0.20: KL(H_plan||H_0)=0.559 nats/vol (lnB>5 in  9 vols), KL(H_0||H_plan)=0.501 nats/vol (rule out in 10 vols)
+
+============================================================================================
+ALL ASSERTIONS PASSED & VERIFICATION COMPLETE IN 80.98s!
+============================================================================================

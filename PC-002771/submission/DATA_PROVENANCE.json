@@ -1,0 +1,173 @@
+{
+  "bundle_file": "pc2771_data.npz",
+  "bundle_size_bytes": 18314236,
+  "bundle_sha256": "8fe1b9ab9d58cd8945bdbef42b6a1776add18622d4003975475df89c2adf6f57",
+  "description": "Compact offline bundle of strictly raw/preprocessed public CMB observations (Planck 2018 theory spectrum, PR3/WMAP-9 masks, masked l<=384 T a_lm, full-sky l<=256 T a_lm, raw unnormalized 30-arcmin LVE disc variances + PR3 SMICA 30-arcmin Nside=256 map, and raw Nside=64 Planck PR3 HM1/HM2 + PR4 NPIPE 30/100AB/143AB/353AB Stokes I/Q/U maps). Zero fitted parameters or derived outputs are stored.",
+  "raw_public_sources": {
+    "pr3_mask_int": {
+      "file": "mask_int_2048.fits",
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_Mask_CMB-common-Mask-Int_2048_R3.00.fits",
+      "sha256": "23f49a3479073408b83a7f1bb2cca490d9be7f934b2e0e891524b6a1d06a5fc4"
+    },
+    "pr3_mask_pol": {
+      "file": "mask_pol_2048.fits",
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_Mask_CMB-common-Mask-Pol_2048_R3.00.fits",
+      "sha256": "c967e45449596c561c940d7ca0d494f1a26d947e6b5a9ef44185fdbf93b036d4"
+    },
+    "wmap_kq85": {
+      "file": "wmap_temperature_kq85_analysis_mask_r9_9yr_v5.fits",
+      "url": "https://lambda.gsfc.nasa.gov/data/map/dr5/ancillary/masks/wmap_temperature_kq85_analysis_mask_r9_9yr_v5.fits",
+      "sha256": "30608930b5a3a2154ff0e4d95b32dd3dcb8fda2151133153a1d59feb97ab8d63"
+    },
+    "pr3_commander_hm1": {
+      "file": "COM_CMB_IQU-commander_2048_R3.00_hm1.fits",
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-commander_2048_R3.00_hm1.fits",
+      "sha256": "060dac34ff3afaf8914096af5f460db5a69cbbee6fe76d375f1b397ff4fca7b2"
+    },
+    "pr3_commander_hm2": {
+      "file": "COM_CMB_IQU-commander_2048_R3.00_hm2.fits",
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-commander_2048_R3.00_hm2.fits",
+      "sha256": "712022ff9b484130cdbf146f4071f2c5bb6cfdf8eb24e681fecb8dcf94ab7648"
+    },
+    "pr3_sevem_hm1": {
+      "file": "COM_CMB_IQU-sevem_2048_R3.00_hm1.fits",
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-sevem_2048_R3.00_hm1.fits",
+      "sha256": "bc7e92ae66e9c08bee16270eed5235d77f875e7175765577c8059d19cd37eda6"
+    },
+    "pr3_sevem_hm2": {
+      "file": "COM_CMB_IQU-sevem_2048_R3.00_hm2.fits",
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-sevem_2048_R3.00_hm2.fits",
+      "sha256": "f37122bbe2fa68939105bce302291b256e847d1c7efceff98804292bf7e7f545"
+    },
+    "pr3_smica_hm1": {
+      "file": "COM_CMB_IQU-smica_2048_R3.00_hm1.fits",
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-smica_2048_R3.00_hm1.fits",
+      "sha256": "736338208cf0b494c3b6c13c444f116262c8052dcb4a7842dc738bf6a4a426b0"
+    },
+    "pr3_smica_hm2": {
+      "file": "COM_CMB_IQU-smica_2048_R3.00_hm2.fits",
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-smica_2048_R3.00_hm2.fits",
+      "sha256": "0a4dc860a6f7bbdb5980cd7ac1d187ba9139a383c9c47f159e069281c3d5f3a5"
+    },
+    "pr3_nilc_hm1": {
+      "file": "COM_CMB_IQU-nilc_2048_R3.00_hm1.fits",
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-nilc_2048_R3.00_hm1.fits",
+      "sha256": "795f03c1d0e3eadb9809885fd11b54d4d45680c62f472a4ca3888e35badb5dd7"
+    },
+    "pr3_nilc_hm2": {
+      "file": "COM_CMB_IQU-nilc_2048_R3.00_hm2.fits",
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-nilc_2048_R3.00_hm2.fits",
+      "sha256": "29b928ef547262708363592de5d15b7f7a5591754778db4a8364b3d0816551ca"
+    },
+    "pr3_smica_nosz_hm1": {
+      "file": "COM_CMB_IQU-smica-nosz_2048_R3.00_hm1.fits",
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-smica-nosz_2048_R3.00_hm1.fits",
+      "sha256": "6c9a35bea3e60d517b78bf5e472bece7e0f15ce229d8f47029a1728e3864e7c6"
+    },
+    "pr3_smica_nosz_hm2": {
+      "file": "COM_CMB_IQU-smica-nosz_2048_R3.00_hm2.fits",
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-smica-nosz_2048_R3.00_hm2.fits",
+      "sha256": "4e9f6825fb135959b8500ad478885c6d53c813ec19fc1fdbbf229705b22a6198"
+    },
+    "pr3_sevem_100": {
+      "file": "sevem_100_2048_full.fits",
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-100-fgsub-sevem_2048_R3.00_full.fits",
+      "sha256": "6a48249dbaca6e1bfc2e3de4e421712a9ca22cb78fe14b657e7fcd9fffec13d1"
+    },
+    "pr3_sevem_143": {
+      "file": "sevem_143_2048_full.fits",
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-143-fgsub-sevem_2048_R3.00_full.fits",
+      "sha256": "3f47fabb633a16213ae54249e1ea8e6742ed40fb036a13ae00635d6e6bcdfa60"
+    },
+    "pr3_sevem_217": {
+      "file": "sevem_217_2048_full.fits",
+      "url": "https://pla.esac.esa.int/pla/aio/product-action?MAP.MAP_ID=COM_CMB_IQU-217-fgsub-sevem_2048_R3.00_full.fits",
+      "sha256": "b5bf2310bdfe957b7ae1504835e7a205704bbe598af2eda8afd275993981eeb4"
+    },
+    "pr4_030": {
+      "file": "pr4_030_1024_full.fits",
+      "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Light_maps/LFI_SkyMap_030-field-IQU_1024_R4.00_full.fits",
+      "sha256": "8be5294ee8b02465a0bfd2673c5f6f8c334b41c3902411853cf6967b713a6377"
+    },
+    "pr4_070": {
+      "file": "pr4_070_1024_full.fits",
+      "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Light_maps/LFI_SkyMap_070-field-IQU_1024_R4.00_full.fits",
+      "sha256": "6ef0b601aa36aceeee794260d47692dcf3cb6ce639c25228a495dae58574fc50"
+    },
+    "pr4_100": {
+      "file": "pr4_100_2048_full.fits",
+      "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Light_maps/HFI_SkyMap_100-field-IQU_2048_R4.00_full.fits",
+      "sha256": "e664c7755affeb42f79435e93b08cc5785a3143dbd663c2d57207398424f1810"
+    },
+    "pr4_143": {
+      "file": "pr4_143_2048_full.fits",
+      "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Light_maps/HFI_SkyMap_143-field-IQU_2048_R4.00_full.fits",
+      "sha256": "507842381b1a852c77e63cf9c206812af541947d2ab6165ae56cd583dc3e361c"
+    },
+    "pr4_217": {
+      "file": "pr4_217_2048_full.fits",
+      "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Light_maps/HFI_SkyMap_217-field-IQU_2048_R4.00_full.fits",
+      "sha256": "aa6089c76895932d12e9458f66e9a91e057e6a2def3121decc670a1a7921cc25"
+    },
+    "pr4_353": {
+      "file": "pr4_353_2048_full.fits",
+      "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Light_maps/HFI_SkyMap_353-field-IQU_2048_R4.00_full.fits",
+      "sha256": "e68ace88455eaf2be2ea039e5830f8f54cb4f5a3aca50b3959bdb9c72321f72b"
+    },
+    "wmap9_ilc": {
+      "file": "wmap_ilc_9yr_v5.fits",
+      "url": "https://lambda.gsfc.nasa.gov/data/map/dr5/dfp/ilc/wmap_ilc_9yr_v5.fits",
+      "sha256": "4501090f824f9140e916339f9e8e490333f6ffe4257a6ee6a02526c8640099a9"
+    },
+    "wmap9_Q": {
+      "file": "wmap_band_forered_imap_r9_9yr_Q_v5.fits",
+      "url": "https://lambda.gsfc.nasa.gov/data/map/dr5/skymaps/9yr/forered/wmap_band_forered_imap_r9_9yr_Q_v5.fits",
+      "sha256": "53461c88c9e3014be9adbe0265b5a339c5e2c3c291f98690303e552cde538880"
+    },
+    "wmap9_V": {
+      "file": "wmap_band_forered_imap_r9_9yr_V_v5.fits",
+      "url": "https://lambda.gsfc.nasa.gov/data/map/dr5/skymaps/9yr/forered/wmap_band_forered_imap_r9_9yr_V_v5.fits",
+      "sha256": "619231a58e3e2ba5dac9a348daf3ebd8ec72e93a72e2fda2e11706021b9cf29b"
+    },
+    "wmap9_W": {
+      "file": "wmap_band_forered_imap_r9_9yr_W_v5.fits",
+      "url": "https://lambda.gsfc.nasa.gov/data/map/dr5/skymaps/9yr/forered/wmap_band_forered_imap_r9_9yr_W_v5.fits",
+      "sha256": "ba495f3b0df6e994193ff292408c38b51148ab2a9f65e58ac5b89a51bd152843"
+    },
+    "planck2018_theory_cl": {
+      "url": "https://pla.esac.esa.int/pla-sl/data-action?COSMOLOGY.FILE_ID=COM_PowerSpect_CMB-base-plikHM-TTTEEE-lowl-lowE-lensing-minimum-theory_R3.01.txt",
+      "size_bytes": 205647,
+      "sha256": "50eecd4422e22026070bdacf9fa8a7e7ef3badf4fa50fffea040df669715cf51"
+    },
+    "pr4_100A": {
+      "file": "HFI_SkyMap_100-1-4_2048_R4.00_full.fits",
+      "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Multi-detector/HFI_SkyMap_100-1-4_2048_R4.00_full.fits",
+      "sha256": "41270c37c0f9a6575fc95d124ded25b95d1a75d6bccbb14eb64478841faa4ce1"
+    },
+    "pr4_100B": {
+      "file": "HFI_SkyMap_100-2-3_2048_R4.00_full.fits",
+      "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Multi-detector/HFI_SkyMap_100-2-3_2048_R4.00_full.fits",
+      "sha256": "e07c79999ba13872573a1ead8f97b3ab08d548852280fe062fba20d8b662c5d0"
+    },
+    "pr4_143A": {
+      "file": "HFI_SkyMap_143-1-3-5-7_2048_R4.00_full.fits",
+      "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Multi-detector/HFI_SkyMap_143-1-3-5-7_2048_R4.00_full.fits",
+      "sha256": "41ea9f9ad5b3fb8ff65241199681357e6c53f2c3acb376b1d5aeabc97247d8a3"
+    },
+    "pr4_143B": {
+      "file": "HFI_SkyMap_143-2-4-6_2048_R4.00_full.fits",
+      "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Multi-detector/HFI_SkyMap_143-2-4-6_2048_R4.00_full.fits",
+      "sha256": "b929bb68cd2714d354fb0b858d77f844d499543fc1ad2f44c28633e5f2afe349"
+    },
+    "pr4_353A": {
+      "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Multi-detector/HFI_SkyMap_353-1-3-5-7_2048_R4.00_full.fits",
+      "size_bytes": 2013275520,
+      "sha256": "1900297a18385ed936178f4792634d4cb383706130119f3ceeedde0755a959eb"
+    },
+    "pr4_353B": {
+      "url": "https://portal.nersc.gov/cfs/cmb/planck2020/frequency_maps/Multi-detector/HFI_SkyMap_353-2-4-6-8_2048_R4.00_full.fits",
+      "size_bytes": 2013275520,
+      "sha256": "664e6d943945ef2421cfb3cbc41ed58f796ec1c027c1265a6034f94ac01728b4"
+    }
+  }
+}

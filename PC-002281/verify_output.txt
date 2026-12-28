@@ -1,0 +1,215 @@
+====================================================================================
+PC-002281 VERIFICATION SUITE (self-contained, stdlib + numpy + scipy)
+====================================================================================
+
+[SECTION 1] GREENE, STRADER & HO (2020) TABLE 9 AUDIT (RAW vs DEDUP)
+  All, no limits   | RAW(N=123): a=7.85+-0.05, b=4.76+-0.23, eps=0.49+-0.04 | DEDUP(N=120): a=7.84+-0.05, b=4.79+-0.23, eps=0.49+-0.04
+  All, +limits     | RAW(N=137): a=7.84+-0.05, b=4.81+-0.22, eps=0.48+-0.04 | DEDUP(N=134): a=7.84+-0.05, b=4.85+-0.22, eps=0.49+-0.04
+  Early, +limits   | RAW(N= 87): a=8.01+-0.06, b=4.46+-0.23, eps=0.41+-0.04 | DEDUP(N= 86): a=8.01+-0.06, b=4.48+-0.23, eps=0.41+-0.04
+  Late, no limits  | RAW(N= 38): a=7.45+-0.10, b=3.29+-0.64, eps=0.48+-0.06 | DEDUP(N= 36): a=7.41+-0.10, b=3.26+-0.63, eps=0.47+-0.07
+  Late, +limits    | RAW(N= 50): a=7.47+-0.09, b=3.70+-0.48, eps=0.47+-0.06 | DEDUP(N= 48): a=7.43+-0.09, b=3.65+-0.48, eps=0.46+-0.06
+
+[SECTION 2] AUDITED 2026 INTACT CATALOG (N=140: 126 det + 14 lim): POOLED vs MORPH-STRATIFIED
+
+  --- NWmax_unity ---
+    Pooled M0 (k=3):  a=7.834+-0.051, b=4.785+-0.210, eps=0.530 | lnL=-112.19, BIC=239.20
+      Spurious Pooled M2(Het@100):  dlnL=+9.18 (eps_hi=0.42, eps_lo=1.30)
+      Spurious Pooled M3(Brk@100):  dlnL=+6.30 (b_hi=5.60, b_lo=3.26)
+      Spurious Pooled M4(Plume1e5): dlnL=-2.05
+    Morph M1  (k=6):  Early(a=8.054+-0.053, b=4.257+-0.213, eps=0.396+-0.037)
+                      Late (a=7.416+-0.112, b=4.103+-0.467, eps=0.581+-0.074)
+                      lnL=-94.36, dlnL(vs Pooled)=+17.83, BIC=218.37 (dBIC=-20.83)
+    sig= 50: M2 Het r=1.77+-0.58 (dlnL=+1.58, p=0.076) | M3 Shift db=-0.46+-1.90 (bE_lo=3.84, bS_lo=3.77, dlnL=+0.03) | Pacucci(b_lo=7): dlnL_M1=-1.69, vs_M3=-1.72 (1.9sig)
+    sig= 65: M2 Het r=1.65+-0.53 (dlnL=+1.21, p=0.119) | M3 Shift db=-1.04+-1.13 (bE_lo=3.38, bS_lo=3.48, dlnL=+0.41) | Pacucci(b_lo=7): dlnL_M1=-6.43, vs_M3=-6.84 (3.7sig)
+    sig=100: M2 Het r=1.86+-0.55 (dlnL=+2.32, p=0.031) | M3 Shift db=-1.31+-0.73 (bE_lo=3.38, bS_lo=3.62, dlnL=+1.54) | Pacucci(b_lo=7): dlnL_M1=-19.52, vs_M3=-21.05 (6.5sig)
+
+  --- NWmax_zou25 ---
+    Pooled M0 (k=3):  a=7.845+-0.051, b=4.669+-0.223, eps=0.525 | lnL=-116.77, BIC=248.37
+      Spurious Pooled M2(Het@100):  dlnL=+8.03 (eps_hi=0.42, eps_lo=1.31)
+      Spurious Pooled M3(Brk@100):  dlnL=+11.80 (b_hi=5.70, b_lo=2.44)
+      Spurious Pooled M4(Plume1e5): dlnL=+5.49
+    Morph M1  (k=6):  Early(a=8.054+-0.053, b=4.257+-0.213, eps=0.396+-0.037)
+                      Late (a=7.374+-0.106, b=3.461+-0.489, eps=0.547+-0.068)
+                      lnL=-98.06, dlnL(vs Pooled)=+18.71, BIC=225.76 (dBIC=-22.60)
+    sig= 50: M2 Het r=1.43+-0.79 (dlnL=+0.12, p=0.631) | M3 Shift db=-2.28+-1.62 (bE_lo=2.15, bS_lo=1.78, dlnL=+0.84) | Pacucci(b_lo=7): dlnL_M1=-3.47, vs_M3=-4.30 (2.9sig)
+    sig= 65: M2 Het r=0.74+-0.86 (dlnL=+0.04, p=0.791) | M3 Shift db=-1.89+-1.08 (bE_lo=2.66, bS_lo=2.29, dlnL=+1.42) | Pacucci(b_lo=7): dlnL_M1=-8.47, vs_M3=-9.89 (4.4sig)
+    sig=100: M2 Het r=1.65+-0.61 (dlnL=+0.63, p=0.260) | M3 Shift db=-1.76+-0.72 (bE_lo=3.08, bS_lo=2.76, dlnL=+2.80) | Pacucci(b_lo=7): dlnL_M1=-21.75, vs_M3=-24.55 (7.0sig)
+
+  --- NWbest_unity ---
+    Pooled M0 (k=3):  a=7.814+-0.050, b=4.998+-0.190, eps=0.532 | lnL=-115.69, BIC=246.20
+      Spurious Pooled M2(Het@100):  dlnL=+11.35 (eps_hi=0.42, eps_lo=1.30)
+      Spurious Pooled M3(Brk@100):  dlnL=+1.81 (b_hi=5.47, b_lo=4.33)
+      Spurious Pooled M4(Plume1e5): dlnL=-23.10
+    Morph M1  (k=6):  Early(a=8.054+-0.053, b=4.257+-0.213, eps=0.396+-0.037)
+                      Late (a=7.467+-0.113, b=4.818+-0.390, eps=0.591+-0.079)
+                      lnL=-97.64, dlnL(vs Pooled)=+18.05, BIC=224.93 (dBIC=-21.27)
+    sig= 50: M2 Het r=1.96+-0.61 (dlnL=+2.41, p=0.028) | M3 Shift db=+1.38+-1.64 (bE_lo=5.53, bS_lo=5.72, dlnL=+0.36) | Pacucci(b_lo=7): dlnL_M1=-0.05, vs_M3=-0.41 (0.9sig)
+    sig= 65: M2 Het r=1.84+-0.56 (dlnL=+1.98, p=0.047) | M3 Shift db=-0.10+-1.11 (bE_lo=4.17, bS_lo=4.76, dlnL=+0.00) | Pacucci(b_lo=7): dlnL_M1=-4.19, vs_M3=-4.19 (2.9sig)
+    sig=100: M2 Het r=2.08+-0.57 (dlnL=+3.68, p=0.007) | M3 Shift db=-0.90+-0.74 (bE_lo=3.65, bS_lo=4.55, dlnL=+0.72) | Pacucci(b_lo=7): dlnL_M1=-16.54, vs_M3=-17.26 (5.9sig)
+
+  --- NWbest_zou25 ---
+    Pooled M0 (k=3):  a=7.832+-0.051, b=4.806+-0.219, eps=0.526 | lnL=-119.31, BIC=253.45
+      Spurious Pooled M2(Het@100):  dlnL=+9.57 (eps_hi=0.42, eps_lo=1.31)
+      Spurious Pooled M3(Brk@100):  dlnL=+8.27 (b_hi=5.67, b_lo=2.79)
+      Spurious Pooled M4(Plume1e5): dlnL=+2.72
+    Morph M1  (k=6):  Early(a=8.054+-0.053, b=4.257+-0.213, eps=0.396+-0.037)
+                      Late (a=7.416+-0.112, b=4.129+-0.578, eps=0.563+-0.075)
+                      lnL=-101.61, dlnL(vs Pooled)=+17.70, BIC=232.88 (dBIC=-20.58)
+    sig= 50: M2 Het r=1.86+-0.64 (dlnL=+1.47, p=0.086) | M3 Shift db=-1.44+-2.17 (bE_lo=2.93, bS_lo=2.91, dlnL=+0.17) | Pacucci(b_lo=7): dlnL_M1=-1.35, vs_M3=-1.52 (1.7sig)
+    sig= 65: M2 Het r=1.72+-0.59 (dlnL=+1.08, p=0.142) | M3 Shift db=-1.38+-1.19 (bE_lo=3.09, bS_lo=3.12, dlnL=+0.61) | Pacucci(b_lo=7): dlnL_M1=-5.77, vs_M3=-6.39 (3.6sig)
+    sig=100: M2 Het r=1.97+-0.58 (dlnL=+2.45, p=0.027) | M3 Shift db=-1.45+-0.74 (bE_lo=3.28, bS_lo=3.40, dlnL=+1.77) | Pacucci(b_lo=7): dlnL_M1=-18.42, vs_M3=-20.19 (6.4sig)
+
+  Asymmetric split-normal vs symmetric log(M_BH) error propagation (NWmax, Morph M1 & Plume 1e5):
+    unity SYMM: bE=4.257+-0.213, bS=4.103+-0.467 | dlnL(1e5 brd)=-4.76, (nrw)=-17.47
+    unity ASYM: bE=4.307+-0.214, bS=4.100+-0.469 | dlnL(1e5 brd)=-4.83, (nrw)=-18.08
+    zou25 SYMM: bE=4.257+-0.213, bS=3.461+-0.489 | dlnL(1e5 brd)=+0.60, (nrw)=+0.34
+    zou25 ASYM: bE=4.307+-0.214, bS=3.459+-0.493 | dlnL(1e5 brd)=+0.51, (nrw)=-0.35
+
+[SECTION 3] VOLONTERI (2010) HEAVY-SEED PLUME SENSITIVITY MATRIX (MORPH-STRATIFIED, MULTI-START)
+  Scenario                                         Occ    dlnL(1e5) lnB_prof  95%UL(logMs)
+  Fiducial 2026 Intact (NW max, broad)             f=1        -4.76     -3.18         4.59
+  Fiducial 2026 Intact (NW max, broad)             Zou84%     +0.23     +0.00         5.42
+  Fiducial 2026 Intact (NW max, broad)             Zou50%     +0.60     +0.35         5.53
+  Fiducial 2026 Intact (NW max, broad)             Zou16%     +0.92     +0.68         5.64
+  Fiducial 2026 Intact (NW max, narrow 0.25)       f=1       -17.47    -10.62         3.69
+  Fiducial 2026 Intact (NW max, narrow 0.25)       Zou50%     +0.34     +0.23         5.60
+  2026 Intact (NW best, broad)                     f=1       -18.91    -14.17         2.86
+  2026 Intact (NW best, broad)                     Zou50%     -1.14     -1.00         5.17
+  2026 Intact (NW best, narrow 0.25)               f=1       -40.31    -34.29         2.27
+  2026 Intact (NW best, narrow 0.25)               Zou50%     -1.85     -2.25         4.64
+  With Waters+26 NGC5102 + Nguyen+25 NGC4736       Zou50%     +0.43     +0.19         5.52
+  NGC 205 sig=23.3 (Ho+09, broad)                  Zou50%     -0.07     -0.25         5.45
+  NGC 205 sig=40.0 (G20, broad)                    Zou50%     +1.00     +0.74         5.60
+  NGC 205 as 3sig UL (<1.02e5, broad)              Zou50%     +1.12     +0.92         5.73
+  NGC 4395 RM 1.7e4 (Cho+21, broad)                f=1        -7.70     -5.05         4.26
+  NGC 4395 RM 1.7e4 (Cho+21, broad)                Zou50%     -1.39     -1.14         5.10
+  NGC 4395 RM 9.1e3 sig=18 (Woo+19, broad)         Zou50%     -2.15     -1.62         4.93
+  NGC 4395 excluded (broad)                        Zou50%     -0.53     -0.59         5.38
+  Without M33 (broad)                              f=1        -0.66     -0.60         5.17
+  Without M33 (broad)                              Zou50%     +0.62     +0.37         5.54
+  Without IC 750 (broad)                           Zou50%     +0.27     +0.06         5.52
+  Intact + Stripped (Haberle24 oCen+B023, brd)     f=1        -6.27     -3.80         4.49
+  Intact + Stripped (Haberle24 oCen+B023, brd)     Zou50%     -0.91     -0.84         5.17
+  Intact + Stripped (Haberle24 oCen+B023, nrw)     Zou50%     -3.06     -1.91         4.82
+  Intact + Stripped (Goold26 oCen+B023, brd)       Zou50%     -0.55     -0.54         5.21
+  Intact + Stripped (Goold26 oCen+B023, nrw)       Zou50%     -2.62     -1.49         4.85
+  Intact + oCen+B023+M54(FP<3000, broad)           Zou50%     -0.92     -0.86         5.17
+  Intact + oCen+B023+M54(det 1e4, broad)           Zou50%     -3.51     -2.46         4.75
+  Intact + oCen+B023+M54(det 1e4, narrow)          Zou50%     -8.50     -4.52         4.43
+
+  2025-2026 Update Check (Waters+26 NGC5102 + Nguyen+25 NGC4736, zou25):
+    Early: a=8.052, b=4.267+-0.215, eps=0.395 | Late: a=7.383, b=3.459+-0.487, eps=0.547
+
+  Zou+2025 Posterior-Marginalized Laplace Bayes Factors (7x7 Gauss-Hermite):
+    ln B(Plume 1e5 broad  / PL) = +0.659 (B = 1.93)
+    ln B(Plume 1e5 narrow / PL) = +0.045 (B = 1.05)
+  Joint Dynamical + Zou+2025 Prior Free-f_occ MAP:
+    M1 (PL):           logM0=8.97, theta=0.91, f_occ(9.5)=0.888, bE=4.26, bS=3.59
+    M4 (Plume broad):  logM0=9.06, theta=0.91, dlnP=+0.16
+    M4 (Plume narrow): logM0=9.07, theta=0.91, dlnP=-0.20
+  Two-channel hybrid mixture w_heavy(M_seed=1e5) dlnL(vs M1):
+    NWmax unity  : w=0.00: +0.00 | w=0.25: +1.17 | w=0.50: +1.52 | w=0.75: +0.94 | w=0.90: -0.13 | w=1.00: -4.76
+    NWmax zou25  : w=0.00: +0.00 | w=0.25: +0.21 | w=0.50: +0.51 | w=0.75: +0.72 | w=0.90: +0.69 | w=1.00: +0.60
+    NWbest unity : w=0.00: +0.00 | w=0.25: +2.64 | w=0.50: +1.62 | w=0.75: -1.25 | w=0.90: -4.99 | w=1.00:-18.91
+    NWbest zou25 : w=0.00: +0.00 | w=0.25: +1.59 | w=0.50: +1.53 | w=0.75: +0.55 | w=0.90: -0.39 | w=1.00: -1.14
+
+[SECTION 4] HIGH-f_occ SENSITIVITY SWEEP (ZOU25 / CHO24 / CONST / BURKE25 / f=1) & PHASE BOUNDARY
+  Zou+2025 16th%     | f(9.0)=0.310 f(M33)=0.6110 | bS=3.42+-0.49 | Brd: dlnL= +0.92, UL=5.64 | Nrw: dlnL= +0.69, UL=5.63
+  Zou+2025 50th%     | f(9.0)=0.481 f(M33)=0.7578 | bS=3.46+-0.49 | Brd: dlnL= +0.60, UL=5.53 | Nrw: dlnL= +0.34, UL=5.60
+  Cho & Woo (2024)   | f(9.0)=0.611 f(M33)=0.8424 | bS=3.49+-0.50 | Brd: dlnL= +0.43, UL=5.47 | Nrw: dlnL= +0.14, UL=5.55
+  Zou+2025 84th%     | f(9.0)=0.682 f(M33)=0.8727 | bS=3.51+-0.51 | Brd: dlnL= +0.23, UL=5.42 | Nrw: dlnL= -0.08, UL=5.49
+  Const f_occ=0.75   | f(9.0)=0.750 f(M33)=0.7500 | bS=3.45+-0.49 | Brd: dlnL= +0.12, UL=5.41 | Nrw: dlnL= -0.10, UL=5.48
+  Const f_occ=0.85   | f(9.0)=0.850 f(M33)=0.8500 | bS=3.50+-0.50 | Brd: dlnL= -0.19, UL=5.31 | Nrw: dlnL= -0.45, UL=5.30
+  Const f_occ=0.90   | f(9.0)=0.900 f(M33)=0.9000 | bS=3.53+-0.52 | Brd: dlnL= -0.38, UL=5.25 | Nrw: dlnL= -0.68, UL=5.21
+  Const f_occ=0.95   | f(9.0)=0.950 f(M33)=0.9500 | bS=3.65+-0.62 | Brd: dlnL= -0.66, UL=5.21 | Nrw: dlnL= -1.00, UL=5.13
+  Const f_occ=0.98   | f(9.0)=0.980 f(M33)=0.9800 | bS=3.94+-0.57 | Brd: dlnL= -1.22, UL=5.12 | Nrw: dlnL= -1.59, UL=5.05
+  Burke+2025 95%LB   | f(9.0)=0.992 f(M33)=0.9987 | bS=4.09+-0.47 | Brd: dlnL= -3.28, UL=4.67 | Nrw: dlnL= -3.81, UL=3.74
+  Tobit f_occ=1.00   | f(9.0)=1.000 f(M33)=1.0000 | bS=4.10+-0.47 | Brd: dlnL= -4.76, UL=4.59 | Nrw: dlnL=-17.47, UL=3.69
+  Critical constant f_occ (Broad      ): 2sig (dlnL=-2.0) at f_crit=0.9920, 3sig (dlnL=-4.5) at f_crit=0.9997
+  Critical constant f_occ (Narrow 0.25): 2sig (dlnL=-2.0) at f_crit=0.9876, 3sig (dlnL=-4.5) at f_crit=0.9991
+
+[SECTION 5] FULL 140-OBJECT LEAVE-ONE-OUT (LOO) JACKKNIFE & ANCHOR SENSITIVITY
+  Early (N=88, zou25): bE in [4.149, 4.394] (jack SE=0.251 vs Hess 0.213), epsE in [0.379, 0.399]
+  Late  (N=52, zou25): bS in [3.253, 4.047] (jack SE=0.699 vs Hess 0.489), epsS in [0.452, 0.555]
+  Late  (N=52, unity): bS in [3.497, 4.637] (jack SE=0.883)
+  Plume dlnL(1e5) LOO range (all 140 drops): zou25 in [-0.53, +2.24] (fid +0.60); unity in [-7.13, -0.66] (fid -4.76)
+  Key low-mass anchors (Early):
+    -M32     : bE=4.225 (db=-0.032), epsE=0.397, dlnL_zou=+0.51, dlnL_u=-4.85
+    -NGC205  : bE=4.149 (db=-0.109), epsE=0.392, dlnL_zou=+1.21, dlnL_u=-4.16
+    -NGC404  : bE=4.309 (db=+0.052), epsE=0.398, dlnL_zou=+0.51, dlnL_u=-4.85
+    -NGC5102 : bE=4.341 (db=+0.084), epsE=0.396, dlnL_zou=+0.54, dlnL_u=-4.82
+    -NGC5206 : bE=4.394 (db=+0.136), epsE=0.393, dlnL_zou=+0.13, dlnL_u=-5.24
+    -NGC3593 : bE=4.278 (db=+0.020), epsE=0.398, dlnL_zou=+0.64, dlnL_u=-4.72
+    -Fornax  : bE=4.257 (db=+0.000), epsE=0.396, dlnL_zou=+0.67, dlnL_u=-4.06
+    -LeoI    : bE=4.257 (db=+0.000), epsE=0.396, dlnL_zou=+0.60, dlnL_u=-4.75
+  Key low-mass anchors (Late):
+    -M33     : bS_z=3.443 (db=-0.018), epsS=0.545, bS_u=3.497, dlnL_zou=+0.62, dlnL_u=-0.66
+    -IC750   : bS_z=3.316 (db=-0.145), epsS=0.452, bS_u=4.031, dlnL_zou=+0.27, dlnL_u=-5.58
+    -IC342   : bS_z=3.634 (db=+0.173), epsS=0.553, bS_u=4.387, dlnL_zou=+0.42, dlnL_u=-5.46
+    -NGC4395 : bS_z=4.047 (db=+0.586), epsS=0.537, bS_u=4.637, dlnL_zou=-0.53, dlnL_u=-7.13
+    -NGC300  : bS_z=3.455 (db=-0.006), epsS=0.547, bS_u=4.102, dlnL_zou=+0.95, dlnL_u=-4.07
+    -NGC428  : bS_z=3.348 (db=-0.113), epsS=0.547, bS_u=4.050, dlnL_zou=+1.01, dlnL_u=-3.94
+    -NGC5055 : bS_z=3.458 (db=-0.003), epsS=0.554, bS_u=4.100, dlnL_zou=+0.52, dlnL_u=-4.72
+
+[SECTION 6] ERRORS-IN-VARIABLES (EIV) ATTENUATION & KELLY (2007) HIERARCHICAL EIV
+  Early (N=88, zou25):
+    Naive uncens OLS (no lim, dx=0): b=4.422, eps_rms=0.499
+    Censored MLE (dx=0)            : b=4.272+-0.218, eps=0.416
+    Effective-var EIV (fiducial)   : b=4.257+-0.213, eps=0.396
+    Kelly (2007) hier. EIV         : b=4.285+-0.215, eps=0.397 (mu_x=0.06, tau_x=0.297)
+  Late  (N=52, zou25):
+    Naive uncens OLS (no lim, dx=0): b=3.016, eps_rms=0.609
+    Censored MLE (dx=0)            : b=3.392+-0.473, eps=0.568
+    Effective-var EIV (fiducial)   : b=3.461+-0.489, eps=0.547
+    Kelly (2007) hier. EIV         : b=3.537+-0.496, eps=0.543 (mu_x=-0.27, tau_x=0.334)
+  Late  (N=52, unity):
+    Naive uncens OLS (no lim, dx=0): b=3.016, eps_rms=0.609
+    Censored MLE (dx=0)            : b=4.004+-0.453, eps=0.609
+    Effective-var EIV (fiducial)   : b=4.103+-0.467, eps=0.581
+    Kelly (2007) hier. EIV         : b=4.173+-0.468, eps=0.576 (mu_x=-0.27, tau_x=0.334)
+  Synthetic EIV MC (1x empirical dsig/sig (~9%), true b=3.50, eps=0.55):
+    dx=0 MLE    : b=3.473 (bias=-0.027), eps=0.543
+    Eff-var EIV : b=3.480 (bias=-0.020), eps=0.524
+    Kelly07 EIV : b=3.532 (bias=+0.032), eps=0.523
+  Synthetic EIV MC (2x dwarf dsig/sig (~18%), true b=3.50, eps=0.55):
+    dx=0 MLE    : b=3.271 (bias=-0.229), eps=0.599
+    Eff-var EIV : b=3.292 (bias=-0.208), eps=0.529
+    Kelly07 EIV : b=3.455 (bias=-0.045), eps=0.529
+
+[SECTION 7] ANALYTICAL OCCUPATION-FRACTION BOUND & ELT/MICADO+HARMONI FORECAST
+  f_occ=0.90: floor ln(1-f)=-2.3026 -> N_lim(2sig)>= 1, N_lim(3sig)>= 2
+  f_occ=0.80: floor ln(1-f)=-1.6094 -> N_lim(2sig)>= 2, N_lim(3sig)>= 3
+  f_occ=0.66: floor ln(1-f)=-1.0788 -> N_lim(2sig)>= 2, N_lim(3sig)>= 5
+  f_occ=0.50: floor ln(1-f)=-0.6931 -> N_lim(2sig)>= 3, N_lim(3sig)>= 7
+  f_occ=0.33: floor ln(1-f)=-0.4005 -> N_lim(2sig)>= 5, N_lim(3sig)>=12
+  Monte Carlo Power Forecast (depth U=10^4 M_sun, sigma~U[15,45] km/s, f_occ=0.60, eps=0.45, 500 trials):
+    True=PL      , N_new=10: median dlnL= -3.45, P(>2sig)= 78.0%, P(>3sig)= 32.8%
+    True=PL      , N_new=20: median dlnL= -7.10, P(>2sig)= 92.6%, P(>3sig)= 74.8%
+    True=PL      , N_new=30: median dlnL=-10.40, P(>2sig)= 98.8%, P(>3sig)= 94.8%
+    True=PL      , N_new=50: median dlnL=-17.24, P(>2sig)=100.0%, P(>3sig)= 99.8%
+    True=Plume1e5, N_new=10: median dlnL= +7.18, P(>2sig)= 80.6%, P(>3sig)= 66.8%
+    True=Plume1e5, N_new=20: median dlnL=+14.82, P(>2sig)= 96.4%, P(>3sig)= 91.8%
+    True=Plume1e5, N_new=30: median dlnL=+21.39, P(>2sig)= 99.0%, P(>3sig)= 97.2%
+    True=Plume1e5, N_new=50: median dlnL=+38.51, P(>2sig)=100.0%, P(>3sig)= 99.6%
+
+[SECTION 8A] VOLUME-COMPLETE LOCAL VOLUME TEST (D <= 4.5 Mpc, sigma < 50 km/s) vs PACUCCI+2018 (3%)
+  5/10 observed nucleated (D<=4.5 Mpc, M*>8e8, sig<50)        : f=0.500 (95% CI [0.187,0.813]), p=5.40e-06 (4.4sig)
+  4/10 observed nucleated (excl. NGC 4395 if RM mass)         : f=0.400 (95% CI [0.122,0.738]), p=1.47e-04 (3.6sig)
+  5/12 all D<=4.5 Mpc sig<50 (incl. Fornax & Leo I)           : f=0.417 (95% CI [0.152,0.723]), p=1.61e-05 (4.2sig)
+  4/13 Karachentsev+13 known nucleated (1.5<D<5, 1e9<M*<1e10) : f=0.308 (95% CI [0.091,0.614]), p=4.66e-04 (3.3sig)
+  4/21 full Karachentsev+13 census (1.5<D<5, 1e9<M*<1e10)     : f=0.190 (95% CI [0.054,0.419]), p=3.22e-03 (2.7sig)
+
+[SECTION 8B] BROAD-LINE AGN DOUBLE-TRUNCATION AUDIT (2011-2025, N=85) & MATCHED-ESTIMATOR FORWARD MC
+  Homogenization offset (Reines+13 - Xiao+11): median=+0.149 dex, std=0.014 dex
+  Xiao+2011 GH07 selection mass range: [5.43, 6.40], 95th%=6.28 (cut 6.30)
+  Xiao+2011 empirical broad Halpha 5th% flux floor: F_min = 1.06e-15 erg s^-1 cm^-2
+  Combined 2011-25 AGN (N=85)   : a=6.77+-0.13, b=1.80+-0.30, eps=0.29+-0.05
+  SDSS Xiao11+Bald20 (N=82)     : a=6.71+-0.12, b=1.71+-0.28, eps=0.26+-0.05
+  Xiao11 ONLY (N=71)            : a=6.53+-0.15, b=1.12+-0.37, eps=0.25+-0.05
+  Forward MC Selection Simulation (250 trials; true steep PL -> flux floor + GH07 cut + virial/sigma noise):
+    Late-type Zou25 PL (b=3.46, e=0.55) -> MLE(w/dx): b=1.35+-0.24, e=0.23+-0.05 | OLS: b=1.48+-0.25, e=0.24+-0.05 (fb=0)
+    Late-type Unity PL (b=4.10, e=0.58) -> MLE(w/dx): b=1.48+-0.27, e=0.26+-0.05 | OLS: b=1.65+-0.27, e=0.27+-0.05 (fb=0)
+    Early-type PL      (b=4.26, e=0.40) -> MLE(w/dx): b=1.68+-0.21, e=0.09+-0.07 | OLS: b=1.85+-0.23, e=0.11+-0.07 (fb=0)
+
+[SECTION 9] AUTOMATED ASSERTIONS
+  ALL ASSERTIONS PASSED in 46.8 s.

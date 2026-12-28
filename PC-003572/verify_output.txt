@@ -1,0 +1,84 @@
+=========================================================================
+SECTION 1: EXACT ENGINE CHECKS, THEOREM 1, THEOREM 2, & 2D QM BENCHMARK
+=========================================================================
+[PASS] Analytical grad/Hessian/virial FD checks & Swap-MC exact dE (max_err=5.68e-14)
+
+[Theorem 1] Exact Riemannian Corner-Cutting on polar MEP U(r,th) = (th^2-1)^2 + 2(r-R0)^2:
+  kappa=0.0500: W_MEP=37.712480, W_inst=37.696332, dW_ex=1.614702e-02, dW_Thm1=1.612678e-02, ratio=0.998747
+  kappa=0.1000: W_MEP=18.856240, W_inst=18.824036, dW_ex=3.220345e-02, dW_Thm1=3.204550e-02, ratio=0.995095
+  kappa=0.2000: W_MEP=9.428120, W_inst=9.364387, dW_ex=6.373333e-02, dW_Thm1=6.257504e-02, ratio=0.981826
+  kappa=0.3333: W_MEP=5.656872, W_inst=5.552911, dW_ex=1.039608e-01, dW_Thm1=9.940252e-02, ratio=0.956154
+  kappa=0.5000: W_MEP=3.771248, W_inst=3.620446, dW_ex=1.508022e-01, dW_Thm1=1.385648e-01, ratio=0.918851
+
+[PASS] Theorem 2 closed-form Phi_{phi^4}(z) vs quadrature (max_err=1.76e-13)
+[2D Exact-QM Benchmark (c=0.8, hbar=0.25)]: Exact 2D QM = 2.27719e-03 | 1D MEP = 1.77354e-04 (0.078x, >12x error!) | 2D RPI = 2.67829e-03 (1.176x)
+
+=========================================================================
+SECTION 2: 2D REAL-GLASS INFRARED DIVERGENCE & INSTANTON SOUND-HORIZON CURE
+=========================================================================
+2D N=400 (L=20.0) defect: d_total=2.5992, d_core(r<2.5)=1.5003, V_b=0.27800, gL=9.551, gT=9.535, v_T=2.143, v_L=6.067
+  Continuum 2D Eshelby slope A_2D = 0.69645, sound horizon l_inst = v_T*tau_b = 4.31
+  Real-glass radial tail: d^2(r<2.5)=2.25082 -> d^2(r<9.5)=6.14249 (empirical slope=2.9151)
+  Exact 2D discrete k-lattice sum (thermodynamic limit S_inst(inf) = 0.949818):
+    L=   8 (   68 modes): d2_ph=1.10059, W_MEP=0.910038, S_inst=0.835364, W_MEP/S_inst=1.0894
+    L=  16 (  252 modes): d2_ph=1.55084, W_MEP=0.969244, S_inst=0.868699, W_MEP/S_inst=1.1157
+    L=  32 ( 1032 modes): d2_ph=2.03940, W_MEP=1.029642, S_inst=0.899251, W_MEP/S_inst=1.1450
+    L=  64 ( 4092 modes): d2_ph=2.51866, W_MEP=1.085629, S_inst=0.920578, W_MEP/S_inst=1.1793
+    L= 128 (16404 modes): d2_ph=3.00295, W_MEP=1.139415, S_inst=0.934183, W_MEP/S_inst=1.2197
+    L= 256 (65544 modes): d2_ph=3.48602, W_MEP=1.190646, S_inst=0.941801, W_MEP/S_inst=1.2642
+
+=========================================================================
+SECTION 3: FULL 3D (T_p=0.30, 0.10, 0.060) & 2D (T_p=0.25, 0.09) ENSEMBLE
+=========================================================================
+Completed 56 independent Swap-MC glass samples on 12 workers in 147.2s.
+
+--- 3D T_p = 0.300 (12 glasses, cand=51, single=20, clean=15/20, rho_bist=0.00977/atom) ---
+  Bulk: e_IS=0.34219, G=3.426, K=22.179, v_T=1.848, v_L=5.171
+  Geom: med d=0.521, L/d=1.208, PR=10.7, V_b=0.0319, D_cl=0.0302
+  Actions: med W_str=0.1546, W_mep=0.1117, S_inst=0.1029
+  Corner-cutting S_inst/W_mep: mean=0.9229, med=0.9012, frac(<1)=1.000
+  Transverse det: med logF_tr=+1.537 (adiab=+1.223, nonadiab=+0.466)
+  Saddle ZPE: med dOm_ts_perp=-0.468 (frac<0=0.80) | Asym ZPE: std(dOm_zpe)=5.28, corr(Dcl,dOm_z)=+0.416
+  Phonon bath (Thm 2): med dS_tail/S_inst=0.0544, med dS_full/dS_FC=0.103
+  Theorem 4 Dipoles (STM=0.5*vir): rms gT_cl=1.607 | ZPE coeff rms tot=117.1 (affine=10.6, non-affine=114.1, NA/aff=10.8x)
+  [Metallic glass (NiP/Zr)] surv 1D=0.80->m=0.67 (n_unm=10) | med(D0_m/1D)= 1200.8x | p0_m/1D=0.89 | Pbar_SI: 1D=1.22e+45->m=9.23e+44 | c1=4.05e+00 | C_T: 1D=5.94e-04, m(cl)=4.50e-04, m(tot)=5.99e-04 | Q0^-1=9.42e-04 | kap/T2=7.08e-02
+  [Oxide-like (a-SiO2)    ] surv 1D=0.73->m=0.40 (n_unm= 6) | med(D0_m/1D)= 3195.2x | p0_m/1D=0.55 | Pbar_SI: 1D=1.47e+45->m=4.00e+44 | c1=1.76e+00 | C_T: 1D=1.02e-03, m(cl)=2.75e-04, m(tot)=6.77e-04 | Q0^-1=1.06e-03 | kap/T2=3.27e-02 | p_uncorr=7.39D (tan_d=7.56e-03), p_neut(0.2)=1.48D (tan_d=3.03e-04)
+  [Argon (vdW glass)      ] surv 1D=0.67->m=0.33 (n_unm= 5) | med(D0_m/1D)=   47.1x | p0_m/1D=0.40 | Pbar_SI: 1D=2.44e+46->m=6.59e+45 | c1=2.89e+01 | C_T: 1D=1.70e-03, m(cl)=4.61e-04, m(tot)=2.25e-03 | Q0^-1=3.53e-03 | kap/T2=7.53e-02
+
+--- 3D T_p = 0.100 (12 glasses, cand=46, single=25, clean=15/25, rho_bist=0.00977/atom) ---
+  Bulk: e_IS=0.31384, G=3.262, K=21.284, v_T=1.797, v_L=5.062
+  Geom: med d=0.824, L/d=1.272, PR=17.7, V_b=0.0529, D_cl=0.0485
+  Actions: med W_str=0.2816, W_mep=0.1931, S_inst=0.1774
+  Corner-cutting S_inst/W_mep: mean=0.8990, med=0.9189, frac(<1)=1.000
+  Transverse det: med logF_tr=+2.576 (adiab=+2.392, nonadiab=+0.358)
+  Saddle ZPE: med dOm_ts_perp=-0.381 (frac<0=0.67) | Asym ZPE: std(dOm_zpe)=3.60, corr(Dcl,dOm_z)=+0.388
+  Phonon bath (Thm 2): med dS_tail/S_inst=0.0805, med dS_full/dS_FC=0.121
+  Theorem 4 Dipoles (STM=0.5*vir): rms gT_cl=2.704 | ZPE coeff rms tot=108.9 (affine=15.1, non-affine=107.9, NA/aff=7.1x)
+  [Metallic glass (NiP/Zr)] surv 1D=0.93->m=0.73 (n_unm=11) | med(D0_m/1D)= 3197.6x | p0_m/1D=0.78 | Pbar_SI: 1D=4.33e+44->m=2.52e+44 | c1=1.11e+00 | C_T: 1D=5.49e-04, m(cl)=3.20e-04, m(tot)=4.43e-04 | Q0^-1=6.96e-04 | kap/T2=9.90e-02
+  [Oxide-like (a-SiO2)    ] surv 1D=0.87->m=0.73 (n_unm=11) | med(D0_m/1D)=  421.5x | p0_m/1D=0.68 | Pbar_SI: 1D=5.40e+44->m=3.30e+44 | c1=1.45e+00 | C_T: 1D=9.65e-04, m(cl)=5.90e-04, m(tot)=9.49e-04 | Q0^-1=1.49e-03 | kap/T2=2.43e-02 | p_uncorr=8.23D (tan_d=7.75e-03), p_neut(0.2)=1.65D (tan_d=3.10e-04)
+  [Argon (vdW glass)      ] surv 1D=0.73->m=0.60 (n_unm= 9) | med(D0_m/1D)=  281.1x | p0_m/1D=0.43 | Pbar_SI: 1D=7.81e+45->m=3.24e+45 | c1=1.42e+01 | C_T: 1D=1.46e-03, m(cl)=6.07e-04, m(tot)=1.72e-03 | Q0^-1=2.70e-03 | kap/T2=1.03e-01
+
+--- 3D T_p = 0.060 (20 glasses, cand=36, single=26, clean=16/25, rho_bist=0.00650/atom) ---
+  Bulk: e_IS=0.27046, G=4.092, K=19.844, v_T=2.012, v_L=5.029
+  Geom: med d=0.502, L/d=1.173, PR=8.0, V_b=0.0180, D_cl=0.0210
+  Actions: med W_str=0.1124, W_mep=0.0790, S_inst=0.0715
+  Corner-cutting S_inst/W_mep: mean=0.9191, med=0.9124, frac(<1)=1.000
+  Transverse det: med logF_tr=+5.723 (adiab=+5.320, nonadiab=+0.312)
+  Saddle ZPE: med dOm_ts_perp=-1.736 (frac<0=0.88) | Asym ZPE: std(dOm_zpe)=3.28, corr(Dcl,dOm_z)=+0.551
+  Phonon bath (Thm 2): med dS_tail/S_inst=0.0427, med dS_full/dS_FC=0.119
+  Theorem 4 Dipoles (STM=0.5*vir): rms gT_cl=1.350 | ZPE coeff rms tot=178.9 (affine=10.7, non-affine=179.7, NA/aff=16.7x)
+  [Metallic glass (NiP/Zr)] surv 1D=0.88->m=0.44 (n_unm= 7) | med(D0_m/1D)=38381.6x | p0_m/1D=0.50 | Pbar_SI: 1D=2.36e+45->m=4.74e+44 | c1=2.08e+00 | C_T: 1D=6.30e-04, m(cl)=1.27e-04, m(tot)=1.83e-04 | Q0^-1=2.88e-04 | kap/T2=1.96e-01
+  [Oxide-like (a-SiO2)    ] surv 1D=0.69->m=0.38 (n_unm= 6) | med(D0_m/1D)= 5171.0x | p0_m/1D=0.32 | Pbar_SI: 1D=1.88e+45->m=2.77e+44 | c1=1.21e+00 | C_T: 1D=7.65e-04, m(cl)=1.13e-04, m(tot)=1.56e-04 | Q0^-1=2.45e-04 | kap/T2=1.19e-01 | p_uncorr=5.68D (tan_d=3.09e-03), p_neut(0.2)=1.14D (tan_d=1.24e-04)
+  [Argon (vdW glass)      ] surv 1D=0.62->m=0.25 (n_unm= 4) | med(D0_m/1D)=   23.5x | p0_m/1D=0.19 | Pbar_SI: 1D=2.54e+46->m=1.43e+45 | c1=6.26e+00 | C_T: 1D=1.07e-03, m(cl)=5.99e-05, m(tot)=1.21e-04 | Q0^-1=1.90e-04 | kap/T2=1.20e+00
+
+--- Pooled 3D Clean DWPs (N_clean=46) Unmelted vs Melted ZPE Grüneisen Dipole ---
+  hb=0.0080: UNMELTED (n=28) rms cl=2.396, zpe=0.787, tot=2.553 (tot/cl=1.07) | MELTED (n=18) rms cl=0.968, zpe=1.490
+  hb=0.0150: UNMELTED (n=23) rms cl=2.608, zpe=1.502, tot=3.088 (tot/cl=1.18) | MELTED (n=23) rms cl=0.961, zpe=2.550
+  hb=0.0296: UNMELTED (n=18) rms cl=2.803, zpe=3.107, tot=4.403 (tot/cl=1.57) | MELTED (n=28) rms cl=1.137, zpe=4.671
+
+--- 2D Multi-Stability Summary (N=144, 6 glasses each) ---
+  2D T_p=0.25: e_IS=0.25471, G=3.721, cand=12, single=6, clean=4, rho=0.00694
+    2D Clean RPI: med S_inst/W_mep=0.8986, med logF_tr=+5.299, rms gT_cl=4.285, rms gT_zc=105.8
+  2D T_p=0.09: e_IS=0.21648, G=4.944, cand=1, single=1, clean=0, rho=0.00116
+
+ALL VERIFICATION CHECKS PASSED (exit 0) in 162.6s!

@@ -1,0 +1,270 @@
+================================================================================
+PC-002771 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY)
+================================================================================
+
+[SECTION 0] Bundle SHA-256 Integrity & SHT / Dipole Injection Unit Cross-Checks
+  Bundle SHA-256 verified: 8fe1b9ab9d58cd8945bdbef42b6a1776add18622d4003975475df89c2adf6f57
+  SHT round-trip checks: Spin-0 (Nside=64,lmax=96)=2.50e-07, Spin-2 pure-E=5.21e-04, B-leak=5.08e-04
+  3-axis parity-odd Delta_l=0 EB Wigner-Eckart injection: true=[ 0.08 -0.06  0.05], rec=[ 0.0804 -0.0589  0.0505]
+
+[SECTION 1] Theorem 1 (Exact m=0 Moments & 1506.04405 Fix) & Theorem 2 (Bessel-OU Stopping-Time Theory)
+  l= 2: Var(x,y,z)/Var_th=(0.9941,0.9895,1.0052) | I_l=4.584 | kurt_z MC=1.2776 vs exact=1.2686
+  l= 3: Var(x,y,z)/Var_th=(1.0051,1.0022,1.0121) | I_l=5.771 | kurt_z MC=0.9931 vs exact=0.9286
+  l= 5: Var(x,y,z)/Var_th=(0.9998,0.9990,0.9984) | I_l=8.272 | kurt_z MC=0.5826 vs exact=0.6084
+  l=10: Var(x,y,z)/Var_th=(0.9976,0.9922,0.9892) | I_l=14.786 | kurt_z MC=0.2961 vs exact=0.3286
+  l=15: Var(x,y,z)/Var_th=(1.0077,0.9970,0.9967) | I_l=21.402 | kurt_z MC=0.2410 vs exact=0.2254
+  Max variance rel err = 0.0121, max adjacent-l |corr| = 0.0106
+  Aiola+15 Eq.(19) l=[2,2]: true I=4.0000, Eq.(19) I_z=5.0286 (+25.71%, sigma_z bias -10.81%)
+  Aiola+15 Eq.(19) l=[2,10]: true I=84.0000, Eq.(19) I_z=93.0783 (+10.81%, sigma_z bias -5.00%)
+  Aiola+15 Eq.(19) l=[2,63]: true I=2769.3333, Eq.(19) I_z=2831.4295 (+2.24%, sigma_z bias -1.10%)
+
+  Bessel-OU Scan l_max in [10, 64] (Delta_u=1.8279):
+       r*  p_loc%  ContPDE%   DiscCK%   MC_1D%  MC_2Dg%   lam0_FD  lam0_1F1
+     3.00   2.929    33.185    24.362   24.462   50.810   0.18450   0.18450
+     3.37   0.994    15.420    10.408   10.346   25.186   0.07843   0.07844
+     3.50   0.657    11.251     7.384    7.450   18.696   0.05642   0.05643
+     3.70   0.336     6.625     4.169    4.168   11.128   0.03289   0.03289
+     4.00   0.113     2.713     1.608    1.596    4.718   0.01349   0.01349
+
+  Bessel-OU Scan l_max in [10, 132] (Delta_u=2.5478):
+       r*  p_loc%  ContPDE%   DiscCK%   MC_1D%  MC_2Dg%   lam0_FD  lam0_1F1
+     3.00   2.929    41.497    32.377   32.860   69.200   0.18450   0.18450
+     3.37   0.994    20.066    14.467   14.908   39.076   0.07843   0.07844
+     3.50   0.657    14.786    10.388   10.654   29.856   0.05642   0.05643
+     3.70   0.336     8.811     5.960    6.058   18.490   0.03289   0.03289
+     4.00   0.113     3.654     2.343    2.306    7.872   0.01349   0.01349
+
+  Bessel-OU Scan l_max in [10, 512] (Delta_u=3.9006):
+       r*  p_loc%  ContPDE%   DiscCK%   MC_1D%  MC_2Dg%   lam0_FD  lam0_1F1
+     3.00   2.929    54.419    46.026   46.182   78.632   0.18450   0.18450
+     3.37   0.994    28.113    22.167   21.988   48.176   0.07843   0.07844
+     3.50   0.657    21.048    16.230   16.098   37.688   0.05642   0.05643
+     3.70   0.336    12.779     9.543    9.494   24.042   0.03289   0.03289
+     4.00   0.113     5.396     3.859    3.852   10.594   0.01349   0.01349
+
+  Bessel-OU Scan l_max in [10, 1500] (Delta_u=4.9748):
+       r*  p_loc%  ContPDE%   DiscCK%   MC_1D%  MC_2Dg%   lam0_FD  lam0_1F1
+     3.00   2.929    62.614    55.261   55.414   82.538   0.18450   0.18450
+     3.37   0.994    33.921    28.086   27.812   52.338   0.07843   0.07844
+     3.50   0.657    25.691    20.848   20.560   41.332   0.05642   0.05643
+     3.70   0.336    15.806    12.467   12.452   26.932   0.03289   0.03289
+     4.00   0.113     6.756     5.133    5.126   12.118   0.01349   0.01349
+
+  Full-a_{lm} Quadratic MC (30k skies) vs DiscCK at r*=3.37:
+    [10, 64]: DiscCK=10.408% vs FullAlmMC=11.017% (kurtosis excess +0.61%)
+    [10,132]: DiscCK=14.467% vs FullAlmMC=15.223% (kurtosis excess +0.76%)
+
+[SECTION 2] Real Planck PR3 & WMAP-9 BipoSH Audit (l=2..384) & Ecliptic Variance Decomposition
+  PR3 Int apodized mask: mean(w)=0.7245, fsky_w2=0.6962
+  Diff SMICA - SMICA_noSZ  : RMS(l=2..64) = 2.277 uK (power frac = 1.48e-03)
+  Diff Commander - SMICA   : RMS(l=2..64) = 1.472 uK (power frac = 6.19e-04)
+  Diff SEVEM - SMICA       : RMS(l=2..64) = 1.317 uK (power frac = 4.96e-04)
+  Diff SEVEM100 - SEVEM217 : RMS(l=2..64) = 2.018 uK (power frac = 1.16e-03)
+  Diff WMAP9_V - WMAP9_W   : RMS(l=2..64) = 3.509 uK (power frac = 3.52e-03)
+  Calibrated cut-sky T BipoSH (120 sims, Nside=256, lmax=384) in 21.8s
+  Real-Data Cut-Sky Deconvolved BipoSH Across Frequencies, Pipelines & Multipole Windows:
+  Window l=[  2, 64] (sigma_th=0.0228):
+    PR3_commander  : A=0.0788, (l,b)=(227.6,-17.6), R=3.46, p_loc= 0.75%
+    PR3_smica      : A=0.0802, (l,b)=(227.3,-18.1), R=3.52, p_loc= 0.61%
+    PR3_smica_nosz : A=0.0808, (l,b)=(228.0,-17.2), R=3.55, p_loc= 0.56%
+    PR3_sevem      : A=0.0796, (l,b)=(227.6,-17.0), R=3.50, p_loc= 0.67%
+    PR3_nilc       : A=0.0795, (l,b)=(226.6,-18.2), R=3.49, p_loc= 0.67%
+    PR3_sevem_100  : A=0.0797, (l,b)=(227.5,-19.1), R=3.50, p_loc= 0.66%
+    PR3_sevem_143  : A=0.0796, (l,b)=(228.1,-17.0), R=3.50, p_loc= 0.66%
+    PR3_sevem_217  : A=0.0809, (l,b)=(225.4,-18.0), R=3.56, p_loc= 0.55%
+    WMAP9_ilc      : A=0.0694, (l,b)=(227.5,-17.2), R=3.05, p_loc= 2.57%
+    WMAP9_Q        : A=0.0787, (l,b)=(231.2,-17.2), R=3.46, p_loc= 0.75%
+    WMAP9_V        : A=0.0769, (l,b)=(227.4,-17.5), R=3.38, p_loc= 0.97%
+    WMAP9_W        : A=0.0768, (l,b)=(226.6,-19.2), R=3.37, p_loc= 0.98%
+  Window l=[  2, 67] (sigma_th=0.0217):
+    PR3_commander  : A=0.0803, (l,b)=(226.1,-21.9), R=3.69, p_loc= 0.35%
+    PR3_smica      : A=0.0819, (l,b)=(225.7,-22.4), R=3.76, p_loc= 0.27%
+    PR3_smica_nosz : A=0.0819, (l,b)=(226.5,-21.6), R=3.77, p_loc= 0.27%
+    PR3_sevem      : A=0.0813, (l,b)=(225.9,-21.3), R=3.74, p_loc= 0.29%
+    PR3_nilc       : A=0.0813, (l,b)=(225.1,-22.6), R=3.74, p_loc= 0.30%
+    PR3_sevem_100  : A=0.0819, (l,b)=(226.1,-23.0), R=3.76, p_loc= 0.27%
+    PR3_sevem_143  : A=0.0813, (l,b)=(226.3,-21.3), R=3.74, p_loc= 0.30%
+    PR3_sevem_217  : A=0.0832, (l,b)=(224.4,-21.7), R=3.82, p_loc= 0.22%
+    WMAP9_ilc      : A=0.0695, (l,b)=(224.9,-21.7), R=3.20, p_loc= 1.69%
+    WMAP9_Q        : A=0.0784, (l,b)=(230.1,-21.4), R=3.61, p_loc= 0.46%
+    WMAP9_V        : A=0.0775, (l,b)=(225.9,-21.8), R=3.56, p_loc= 0.53%
+    WMAP9_W        : A=0.0784, (l,b)=(225.1,-23.3), R=3.60, p_loc= 0.47%
+  Window l=[ 65,128] (sigma_th=0.0133):
+    PR3_commander  : A=0.0198, (l,b)=(229.0,-15.7), R=1.49, p_loc=52.80%
+    PR3_smica      : A=0.0207, (l,b)=(228.4,-14.6), R=1.56, p_loc=48.72%
+    PR3_smica_nosz : A=0.0208, (l,b)=(227.9,-13.7), R=1.57, p_loc=48.26%
+    PR3_sevem      : A=0.0205, (l,b)=(228.3,-14.9), R=1.54, p_loc=49.80%
+    PR3_nilc       : A=0.0206, (l,b)=(226.2,-18.6), R=1.55, p_loc=49.22%
+    PR3_sevem_100  : A=0.0210, (l,b)=(233.5,-14.4), R=1.58, p_loc=47.69%
+    PR3_sevem_143  : A=0.0200, (l,b)=(229.6,-14.9), R=1.50, p_loc=52.01%
+    PR3_sevem_217  : A=0.0221, (l,b)=(233.1, -8.7), R=1.66, p_loc=42.93%
+    WMAP9_ilc      : A=0.0094, (l,b)=( 74.1,-59.8), R=0.71, p_loc=91.88%
+    WMAP9_Q        : A=0.0129, (l,b)=(239.5,-27.3), R=0.97, p_loc=81.35%
+    WMAP9_V        : A=0.0132, (l,b)=(223.9,-28.5), R=0.99, p_loc=80.56%
+    WMAP9_W        : A=0.0155, (l,b)=(237.1,-13.0), R=1.17, p_loc=71.34%
+  Window l=[129,256] (sigma_th=0.0066):
+    PR3_commander  : A=0.0160, (l,b)=(194.7, +0.1), R=2.41, p_loc=12.20%
+    PR3_smica      : A=0.0174, (l,b)=(194.0, -0.5), R=2.63, p_loc= 7.45%
+    PR3_smica_nosz : A=0.0183, (l,b)=(195.0, +0.9), R=2.77, p_loc= 5.38%
+    PR3_sevem      : A=0.0169, (l,b)=(193.7, -2.0), R=2.54, p_loc= 9.06%
+    PR3_nilc       : A=0.0172, (l,b)=(192.9, -1.4), R=2.60, p_loc= 7.97%
+    PR3_sevem_100  : A=0.0134, (l,b)=(191.5, -4.8), R=2.02, p_loc=25.19%
+    PR3_sevem_143  : A=0.0149, (l,b)=(194.5, -0.1), R=2.25, p_loc=16.63%
+    PR3_sevem_217  : A=0.0161, (l,b)=(197.9, +3.1), R=2.43, p_loc=11.75%
+  Window l=[257,384] (sigma_th=0.0051):
+    PR3_commander  : A=0.0027, (l,b)=( 72.0,-24.2), R=0.53, p_loc=96.34%
+    PR3_smica      : A=0.0028, (l,b)=(108.7,-33.1), R=0.55, p_loc=96.04%
+    PR3_smica_nosz : A=0.0028, (l,b)=(131.6,-26.6), R=0.55, p_loc=96.06%
+    PR3_sevem      : A=0.0030, (l,b)=(105.3,-34.7), R=0.59, p_loc=95.17%
+    PR3_nilc       : A=0.0035, (l,b)=(100.4,-43.9), R=0.69, p_loc=92.45%
+    PR3_sevem_100  : A=0.0053, (l,b)=( 57.1,-22.8), R=1.03, p_loc=78.43%
+    PR3_sevem_143  : A=0.0037, (l,b)=( 61.0,-16.4), R=0.71, p_loc=91.72%
+    PR3_sevem_217  : A=0.0017, (l,b)=( 91.5, -9.1), R=0.34, p_loc=99.03%
+  Window l=[ 65,384] (sigma_th=0.0039):
+    PR3_commander  : A=0.0062, (l,b)=(187.7, -7.8), R=1.59, p_loc=46.84%
+    PR3_smica      : A=0.0077, (l,b)=(187.7, -8.5), R=1.98, p_loc=27.21%
+    PR3_smica_nosz : A=0.0085, (l,b)=(189.6, -5.4), R=2.19, p_loc=18.79%
+    PR3_sevem      : A=0.0074, (l,b)=(186.6,-10.7), R=1.92, p_loc=29.95%
+    PR3_nilc       : A=0.0076, (l,b)=(184.9,-14.3), R=1.95, p_loc=28.32%
+    PR3_sevem_100  : A=0.0045, (l,b)=(173.8,-22.9), R=1.16, p_loc=71.87%
+    PR3_sevem_143  : A=0.0053, (l,b)=(184.0, -8.7), R=1.36, p_loc=60.55%
+    PR3_sevem_217  : A=0.0068, (l,b)=(195.4, +0.9), R=1.75, p_loc=38.45%
+  Window l=[  2,384] (sigma_th=0.0038):
+    PR3_commander  : A=0.0080, (l,b)=(197.8,-11.0), R=2.09, p_loc=22.52%
+    PR3_smica      : A=0.0094, (l,b)=(196.3,-11.3), R=2.47, p_loc=10.65%
+    PR3_smica_nosz : A=0.0102, (l,b)=(197.3, -8.3), R=2.68, p_loc= 6.63%
+    PR3_sevem      : A=0.0092, (l,b)=(195.8,-12.7), R=2.41, p_loc=12.21%
+    PR3_nilc       : A=0.0093, (l,b)=(194.2,-15.9), R=2.44, p_loc=11.36%
+    PR3_sevem_100  : A=0.0062, (l,b)=(192.0,-23.4), R=1.62, p_loc=45.06%
+    PR3_sevem_143  : A=0.0071, (l,b)=(196.7,-12.0), R=1.85, p_loc=33.09%
+    PR3_sevem_217  : A=0.0087, (l,b)=(202.7, -4.1), R=2.28, p_loc=15.93%
+
+  Northern vs Southern Ecliptic Hemisphere Variance Split (l<=64 vs l=65..256):
+    pr3_smica      : Tot(N=7392.0,S=8227.9,asym=+0.0535) | l<=64(N=2481.7,S=3288.1,asym=+0.1398) | 65..256(N=4913.9,S=4929.7,asym=+0.0016) | low-l share=96.5%
+    pr3_smica_nosz : Tot(N=7421.7,S=8256.5,asym=+0.0532) | l<=64(N=2503.7,S=3307.2,asym=+0.1383) | 65..256(N=4922.6,S=4939.7,asym=+0.0017) | low-l share=96.2%
+    pr3_commander  : Tot(N=7408.9,S=8244.5,asym=+0.0534) | l<=64(N=2486.6,S=3288.4,asym=+0.1388) | 65..256(N=4941.4,S=4962.1,asym=+0.0021) | low-l share=96.0%
+    pr3_sevem      : Tot(N=7399.2,S=8226.5,asym=+0.0529) | l<=64(N=2490.7,S=3279.5,asym=+0.1367) | 65..256(N=4922.3,S=4953.3,asym=+0.0031) | low-l share=95.3%
+    pr3_nilc       : Tot(N=7371.7,S=8205.5,asym=+0.0535) | l<=64(N=2479.9,S=3277.9,asym=+0.1386) | 65..256(N=4896.8,S=4916.5,asym=+0.0020) | low-l share=95.7%
+    wmap9_ilc      : Tot(N=4151.1,S=5029.1,asym=+0.0956) | l<=64(N=2396.4,S=3246.4,asym=+0.1506) | 65..256(N=1760.5,S=1769.9,asym=+0.0027) | low-l share=96.8%
+
+[SECTION 3] Pillar 2: Exact Analytical LVE Kernel K_r(l) & Full-Covariance Audit of 2601.13830
+  Exact Analytical LVE Kernel K_r(l) at FWHM=30':
+    r= 4d (180/r=45.0): var_iso=5389.7, l_med=123, frac(l<=64)=24.55%, A_LV(step64)=0.03433, A_LV(step40)=0.01782
+    r= 6d (180/r=30.0): var_iso=5764.3, l_med=115, frac(l<=64)=29.30%, A_LV(step64)=0.04090, A_LV(step40)=0.02541
+    r= 8d (180/r=22.5): var_iso=6012.2, l_med=109, frac(l<=64)=32.19%, A_LV(step64)=0.04484, A_LV(step40)=0.02991
+    r=10d (180/r=18.0): var_iso=6199.4, l_med=105, frac(l<=64)=34.22%, A_LV(step64)=0.04755, A_LV(step40)=0.03309
+    r=12d (180/r=15.0): var_iso=6350.8, l_med=102, frac(l<=64)=35.79%, A_LV(step64)=0.04955, A_LV(step40)=0.03547
+    r=15d (180/r=12.0): var_iso=6535.0, l_med= 98, frac(l<=64)=37.59%, A_LV(step64)=0.05172, A_LV(step40)=0.03812
+    r=20d (180/r= 9.0): var_iso=6770.2, l_med= 93, frac(l<=64)=39.75%, A_LV(step64)=0.05395, A_LV(step40)=0.04099
+    r=25d (180/r= 7.2): var_iso=6947.8, l_med= 89, frac(l<=64)=41.28%, A_LV(step64)=0.05506, A_LV(step40)=0.04264
+    r=30d (180/r= 6.0): var_iso=7086.2, l_med= 86, frac(l<=64)=42.42%, A_LV(step64)=0.05537, A_LV(step40)=0.04346
+    r=40d (180/r= 4.5): var_iso=7281.7, l_med= 82, frac(l<=64)=43.94%, A_LV(step64)=0.05427, A_LV(step40)=0.04330
+  Induced apparent slope [Constant A=0.07 (all l)  ]: A0_app=0.1352, n_app=-0.0394, max_rel_resid=1.52%
+  Induced apparent slope [Pure STEP A=0.07 (l<=40) ]: A0_app=0.0388, n_app=+0.3250, max_rel_resid=6.94%
+  Induced apparent slope [Pure STEP A=0.07 (l<=64) ]: A0_app=0.0521, n_app=+0.1858, max_rel_resid=3.96%
+  Pixel-by-pixel verification of PR3_SMICA 30'-FWHM LVE disc variances passed (<1e-5)!
+  Pixel-space MC verification of K_r(l) (step A=0.10 on l<=64, 25 paired skies):
+    r= 6d: A_LV MC=0.05934 vs exact K_r=0.05890 (rel diff=+0.75%)
+    r=10d: A_LV MC=0.06933 vs exact K_r=0.06843 (rel diff=+1.32%)
+    r=15d: A_LV MC=0.07525 vs exact K_r=0.07441 (rel diff=+1.13%)
+    r=30d: A_LV MC=0.08069 vs exact K_r=0.07961 (rel diff=+1.35%)
+  LVE covariance sims (200+120) done in 53.3s: N_eff = 2.11 out of 8 radii!
+  Real-Data LVE Diagonal (2601.13830) vs Full-Covariance GLS (Power-Law vs 1-Param Step l<=64 vs Constant):
+    PR3_SMICA      | DIAG: A0=0.0991±0.0103, n=+0.308±0.153 (chi2=0.86) | GLS-iso: A0=0.0976±0.0214, n=+0.306±0.183 (pl=4.70, step64=4.38, const=7.21) | GLS-sig: sigA0=0.0256 (pl=5.11, step64=4.71)
+    PR3_Commander  | DIAG: A0=0.0935±0.0103, n=+0.287±0.162 (chi2=0.91) | GLS-iso: A0=0.0923±0.0215, n=+0.288±0.194 (pl=5.12, step64=4.67, const=7.14) | GLS-sig: sigA0=0.0257 (pl=5.58, step64=5.05)
+    PR3_SEVEM      | DIAG: A0=0.0960±0.0103, n=+0.287±0.157 (chi2=0.89) | GLS-iso: A0=0.0946±0.0215, n=+0.289±0.189 (pl=4.77, step64=4.30, const=6.92) | GLS-sig: sigA0=0.0257 (pl=5.25, step64=4.69)
+    PR3_NILC       | DIAG: A0=0.0995±0.0103, n=+0.312±0.153 (chi2=0.87) | GLS-iso: A0=0.0979±0.0214, n=+0.309±0.183 (pl=4.74, step64=4.44, const=7.31) | GLS-sig: sigA0=0.0256 (pl=5.14, step64=4.76)
+    PR3_SEVEM_100  | DIAG: A0=0.0948±0.0103, n=+0.299±0.160 (chi2=0.84) | GLS-iso: A0=0.0937±0.0214, n=+0.305±0.191 (pl=4.56, step64=4.23, const=6.88) | GLS-sig: sigA0=0.0256 (pl=5.05, step64=4.64)
+    PR3_SEVEM_143  | DIAG: A0=0.0954±0.0103, n=+0.303±0.159 (chi2=0.89) | GLS-iso: A0=0.0939±0.0214, n=+0.301±0.191 (pl=4.78, step64=4.40, const=7.05) | GLS-sig: sigA0=0.0256 (pl=5.22, step64=4.75)
+    PR3_SEVEM_217  | DIAG: A0=0.0955±0.0104, n=+0.273±0.158 (chi2=0.79) | GLS-iso: A0=0.0942±0.0215, n=+0.286±0.190 (pl=4.32, step64=3.86, const=6.41) | GLS-sig: sigA0=0.0257 (pl=4.82, step64=4.30)
+    WMAP9_V        | DIAG: A0=0.0944±0.0102, n=+0.352±0.163 (chi2=0.85) | GLS-iso: A0=0.0928±0.0212, n=+0.347±0.192 (pl=4.17, step64=4.18, const=7.01) | GLS-sig: sigA0=0.0254 (pl=4.46, step64=4.35)
+    WMAP9_W        | DIAG: A0=0.0926±0.0103, n=+0.331±0.165 (chi2=0.76) | GLS-iso: A0=0.0917±0.0213, n=+0.332±0.195 (pl=4.13, step64=4.07, const=6.68) | GLS-sig: sigA0=0.0255 (pl=4.50, step64=4.36)
+
+[SECTION 4] Theorem 3A (Joint TT/TE/EE Covariance) & Theorem 3B (Parity-Odd Delta_l=0 EB Fisher Dominance)
+  l= 2: rho(TT,TE)=+0.6020 (MC +0.6010) | rho(TT,EE)=+0.2219 (MC +0.2265) | rho(TE,EE)=+0.6012 (MC +0.6027)
+  l=15: rho(TT,TE)=+0.7884 (MC +0.7878) | rho(TT,EE)=+0.4508 (MC +0.4501) | rho(TE,EE)=+0.7882 (MC +0.7882)
+  l=25: rho(TT,TE)=+0.6181 (MC +0.6158) | rho(TT,EE)=+0.2365 (MC +0.2330) | rho(TE,EE)=+0.6189 (MC +0.6191)
+  l=39: rho(TT,TE)=+0.3016 (MC +0.3062) | rho(TT,EE)=+0.0476 (MC +0.0520) | rho(TE,EE)=+0.3020 (MC +0.3061)
+  Max 3x3 correlation error (40k skies x 3 axes) = 0.0046
+
+  Exact Fisher Sensitivity (sigma_A on l=2..64): EE (Delta_l=1) vs Parity-Odd EB (Delta_l=0):
+    CV-limited (r=0, lens B) : sig_EE=0.0191 (SNR=3.67) | sig_EB(a=1)=0.0055 | sig_EB(a_re=0.7)=0.0078 (SNR=8.97) | EB(15..64)=0.0533
+    CMB-S4/PICO (1.0 uK-am)  : sig_EE=0.0191 (SNR=3.67) | sig_EB(a=1)=0.0056 | sig_EB(a_re=0.7)=0.0080 (SNR=8.78) | EB(15..64)=0.0545
+    LiteBIRD (2.2 uK-arcmin) : sig_EE=0.0191 (SNR=3.66) | sig_EB(a=1)=0.0061 | sig_EB(a_re=0.7)=0.0086 (SNR=8.14) | EB(15..64)=0.0587
+    SO/AliCPT (10 uK-arcmin) : sig_EE=0.0199 (SNR=3.52) | sig_EB(a=1)=0.0128 | sig_EB(a_re=0.7)=0.0182 (SNR=3.84) | EB(15..64)=0.1262
+    Planck PR4 (45 uK-am)    : sig_EE=0.0328 (SNR=2.13) | sig_EB(a=1)=0.0529 | sig_EB(a_re=0.7)=0.0753 (SNR=0.93) | EB(15..64)=0.6847
+    Planck PR3 (60 uK-am)    : sig_EE=0.0424 (SNR=1.65) | sig_EB(a=1)=0.0707 | sig_EB(a_re=0.7)=0.1007 (SNR=0.70) | EB(15..64)=1.0503
+
+[SECTION 5] Direct Real-Data Audit of 2607.28774 §7.2 (Planck PR3 HM1/HM2 + Zero-Shared-Noise PR4 A/B)
+  Global PR4 353+30 GHz template regression on PR3 (160' FWHM, 78% pol mask):
+    commander : a_353=+0.00055, a_030=-0.00235
+    sevem     : a_353=-0.00146, a_030=+0.01152
+    smica     : a_353=-0.00185, a_030=-0.00497
+    nilc      : a_353=-0.00211, a_030=-0.00136
+
+  5A. Global 78%-Mask MASTER-Deconvolved Cross-Spectra (l=15..40, beam-corrected D_l in uK^2; LCDM EE=0.0209, BB=0.00005):
+    PR3 commander : D_EE(x)=+0.0373, D_BB(x)=+0.0192±0.0033 (+5.7σ) | D_EE(x)-D_BB(x)=+0.0181 | D_BB(n)=0.1085
+    PR3 sevem     : D_EE(x)=+0.0342, D_BB(x)=+0.0153±0.0033 (+4.6σ) | D_EE(x)-D_BB(x)=+0.0190 | D_BB(n)=0.1085
+    PR3 smica     : D_EE(x)=+0.0301, D_BB(x)=+0.0147±0.0033 (+4.4σ) | D_EE(x)-D_BB(x)=+0.0154 | D_BB(n)=0.1075
+    PR3 nilc      : D_EE(x)=+0.0344, D_BB(x)=+0.0217±0.0046 (+4.7σ) | D_EE(x)-D_BB(x)=+0.0127 | D_BB(n)=0.1492
+    PR4_100AxB (353A/B+030)   : D_EE(x)=+0.0178, D_BB(x)=+0.0004±0.0055 (+0.1σ) | D_BB(n)=0.1789
+    PR4_100AxB (353A/B only)  : D_EE(x)=+0.0235, D_BB(x)=+0.0022±0.0055 (+0.4σ) | D_BB(n)=0.1795
+    PR4_143AxB (353A/B+030)   : D_EE(x)=+0.0272, D_BB(x)=+0.0135±0.0041 (+3.3σ) | D_BB(n)=0.1318
+    PR4_143AxB (353A/B only)  : D_EE(x)=+0.0271, D_BB(x)=+0.0127±0.0041 (+3.1σ) | D_BB(n)=0.1322
+  Mask ablation of PR3 Commander D_BB(x) (Galactic vs Ecliptic vs Deprojected vs Raw):
+    PR3_pol_78% (160')        : D_EE(x)=+0.0373, D_BB(x)=+0.0192
+    PR3_pol_78% (353+30 DP)   : D_EE(x)=+0.0362, D_BB(x)=+0.0187
+    PR3_pol_78% (RAW N64)     : D_EE(x)=+0.0375, D_BB(x)=+0.0195
+    HighGal |b|>30 (f=.49)    : D_EE(x)=+0.0285, D_BB(x)=+0.0196
+    Ecl_eq |bE|<30 (f=.39)    : D_EE(x)=+0.0352, D_BB(x)=+0.0228
+    Ecl_pol |bE|>30 (f=.39)   : D_EE(x)=+0.0356, D_BB(x)=+0.0174
+
+  5B. Inter-Pipeline Difference HM1 x HM2 Cross-Spectra (Zero CMB, Zero Independent Noise, l=15..40):
+    commander-smica : D_EE_diff(x)=+0.00622, D_BB_diff(x)=+0.00442 | r(dE,353)=+0.4814, r(dE,030)=+0.1223, r(dB,353)=+0.3523
+    commander-sevem : D_EE_diff(x)=+0.00671, D_BB_diff(x)=+0.00739 | r(dE,353)=+0.3036, r(dE,030)=-0.1880, r(dB,353)=+0.2591
+    commander-nilc  : D_EE_diff(x)=+0.00906, D_BB_diff(x)=+0.00861 | r(dE,353)=+0.4472, r(dE,030)=+0.0618, r(dB,353)=+0.2574
+    sevem-smica     : D_EE_diff(x)=+0.00468, D_BB_diff(x)=+0.00355 | r(dE,353)=+0.1266, r(dE,030)=+0.2958, r(dB,353)=+0.0226
+    smica-nilc      : D_EE_diff(x)=+0.00185, D_BB_diff(x)=+0.00394 | r(dE,353)=+0.0125, r(dE,030)=-0.0577, r(dB,353)=-0.0040
+
+  5C. Fine-Binned Spin-2 MASTER LBE (lmax=96, l=15..40, R=15 deg, Nside=4, 142 patches):
+    Mode flat_Cl: pure-LCDM ee_mean=+1.547e-04, bb_leak=+6.627e-05 (leak/EE=42.84%)
+      commander : CROSS_EE=(215.5,-29.2) [dT= 8.8d], DEPROJ_shift= 1.3d | NOISE-SUB HM1<->HM2=33.2d | BB_x/EE_x=0.88, BB_dir=(209.0, -9.1) [EE<->BB=21.0d]
+      sevem     : CROSS_EE=(224.3,-14.7) [dT= 8.0d], DEPROJ_shift= 6.6d | NOISE-SUB HM1<->HM2=11.6d | BB_x/EE_x=0.96, BB_dir=(189.3, -8.6) [EE<->BB=34.8d]
+      smica     : CROSS_EE=(205.8,-59.4) [dT=38.9d], DEPROJ_shift=14.3d | NOISE-SUB HM1<->HM2=49.4d | BB_x/EE_x=0.82, BB_dir=(191.5,-28.6) [EE<->BB=32.3d]
+      nilc      : CROSS_EE=(302.8,-51.3) [dT=68.0d], DEPROJ_shift=18.9d | NOISE-SUB HM1<->HM2=13.7d | BB_x/EE_x=0.75, BB_dir=(210.4,-40.0) [EE<->BB=61.2d]
+      FG_PR4_353 : ee_mean=+9.634e+00, bb_mean=+6.759e+00, EE_dir=(336.3,-20.4) [dT=103.9d]
+      FG_PR4_030 : ee_mean=+2.454e-01, bb_mean=+1.928e-01, EE_dir=( 17.0,+12.5) [dT=155.3d]
+      PR4_100_AxB: ee_mean=+9.750e-05, bb_mean=+9.815e-05, EE_dir=(236.9, +7.1) [dT= 33.0d]
+      PR4_143_AxB: ee_mean=+1.632e-04, bb_mean=+1.143e-04, EE_dir=(256.5,-19.6) [dT= 33.2d]
+    Mode flat_Dl: pure-LCDM ee_mean=+1.325e-02, bb_leak=+7.277e-04 (leak/EE=5.49%)
+      commander : CROSS_EE=(232.2,-39.2) [dT=19.6d], DEPROJ_shift= 3.3d | NOISE-SUB HM1<->HM2=52.7d | BB_x/EE_x=0.59, BB_dir=(302.1,-66.2) [EE<->BB=46.8d]
+      sevem     : CROSS_EE=(251.8,-21.0) [dT=28.7d], DEPROJ_shift=10.4d | NOISE-SUB HM1<->HM2=55.6d | BB_x/EE_x=0.59, BB_dir=(211.2,-31.8) [EE<->BB=37.7d]
+      smica     : CROSS_EE=(269.1,-56.0) [dT=48.9d], DEPROJ_shift=20.9d | NOISE-SUB HM1<->HM2=37.1d | BB_x/EE_x=0.50, BB_dir=(211.1,-27.7) [EE<->BB=49.6d]
+      nilc      : CROSS_EE=(297.2,-40.7) [dT=65.7d], DEPROJ_shift=17.3d | NOISE-SUB HM1<->HM2=45.4d | BB_x/EE_x=0.52, BB_dir=(195.2,-44.8) [EE<->BB=69.7d]
+      FG_PR4_353 : ee_mean=+4.713e+02, bb_mean=+2.400e+02, EE_dir=(267.4,-53.2) [dT= 46.9d]
+      FG_PR4_030 : ee_mean=+8.444e+00, bb_mean=+3.536e+00, EE_dir=( 23.0,+15.1) [dT=161.6d]
+      PR4_100_AxB: ee_mean=+9.945e-03, bb_mean=+3.035e-04, EE_dir=(210.8,-17.6) [dT= 10.6d]
+      PR4_143_AxB: ee_mean=+1.910e-02, bb_mean=+9.342e-03, EE_dir=(241.5,-14.8) [dT= 20.7d]
+
+  5D. Zero-Mask-Dipole Symmetric Cut (|b|>20..30 deg) T_obs-Conditioned EE/BB/TE/TB & Parity-Odd EB Check:
+    Window [15,40] (E[|A_EE||T]=0.019, E[|A_TE||T]=0.058):
+      PR3_Comm  : EE=0.529 (BB=0.711, p_cond= 3.5%) | TE=0.396 (TB=0.095, p_cond= 2.0%)
+      PR3_SEVEM : EE=0.573 (BB=0.515, p_cond= 2.5%) | TE=0.428 (TB=0.112, p_cond= 0.5%)
+      PR3_SMICA : EE=0.613 (BB=0.548, p_cond= 1.5%) | TE=0.407 (TB=0.097, p_cond= 2.0%)
+      PR4_100AB : EE=0.950 (BB=0.879, p_cond= 0.0%) | TE=0.296 (TB=0.188, p_cond=20.0%)
+      PR4_143AB : EE=0.505 (BB=0.631, p_cond=20.5%) | TE=0.252 (TB=0.245, p_cond=52.5%)
+    Window [ 2,64] (E[|A_EE||T]=0.009, E[|A_TE||T]=0.107):
+      PR3_Comm  : EE=0.146 (BB=0.130, p_cond=12.0%) | TE=0.416 (TB=0.198, p_cond= 0.5%)
+      PR3_SEVEM : EE=0.158 (BB=0.053, p_cond= 8.0%) | TE=0.434 (TB=0.162, p_cond= 0.5%)
+      PR3_SMICA : EE=0.159 (BB=0.070, p_cond=11.0%) | TE=0.529 (TB=0.157, p_cond= 0.0%)
+      PR4_100AB : EE=0.119 (BB=0.199, p_cond=34.0%) | TE=0.360 (TB=0.135, p_cond= 1.5%)
+      PR4_143AB : EE=0.085 (BB=0.136, p_cond=73.5%) | TE=0.256 (TB=0.218, p_cond=18.5%)
+  Real-Data Parity-Odd Delta_l=0 EB Cross-BipoSH (l=2..64, 78% pol mask, Planck noise-limited null check):
+    PR3_Comm  : |A_EB(2..64)| = 0.358 ± 0.324 (SNR=1.10)
+    PR3_SEVEM : |A_EB(2..64)| = 0.955 ± 0.476 (SNR=2.01)
+    PR3_SMICA : |A_EB(2..64)| = 0.820 ± 0.555 (SNR=1.48)
+    PR4_100AB : |A_EB(2..64)| = 0.442 ± 0.226 (SNR=1.95)
+
+================================================================================
+ALL PC-002771 ASSERTIONS & INDEPENDENT CROSS-CHECKS PASSED in 173.9s!
+================================================================================

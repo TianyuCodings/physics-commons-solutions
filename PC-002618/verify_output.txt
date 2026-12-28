@@ -1,0 +1,111 @@
+==============================================================================
+MODULE 1: D_3d SYMMETRY KERNEL THEOREM, DUAL-GAP STRUCTURE & BAND FLATTENING
+==============================================================================
+[OK] G_{L1} = C_{2h} character table verified: L1- couples L1+ ONLY to transverse Se 4p_t^u (zero to p_n^u and p_z^u).
+[OK] Se 4p SOC calibrated: zeta_Se = 270.00 meV (delta_cf=450 meV) -> bare VBM-V2 = 180.00 meV.
+
+Dual-gap exact eigenvalues at Gamma* for Eg0 = 85.0 meV:
+  Delta= 0.0 meV: VBM= -85.00, CBM_pass=0.00, CBM_mid= 0.00, CBM_hyb= 0.00 | Eg_fund= 85.00, Eg_hyb= 85.00 meV | mv*/mv=1.00x
+  Delta=35.0 meV: VBM=-102.86, CBM_pass=-0.00, CBM_mid= 5.98, CBM_hyb=17.86 | Eg_fund=102.86, Eg_hyb=120.73 meV | mv*/mv=1.30x
+  Delta=55.0 meV: VBM=-122.15, CBM_pass=0.00, CBM_mid=14.35, CBM_hyb=37.15 | Eg_fund=122.15, Eg_hyb=159.30 meV | mv*/mv=1.58x
+  Delta=65.0 meV: VBM=-132.74, CBM_pass=0.00, CBM_mid=19.69, CBM_hyb=47.74 | Eg_fund=132.74, Eg_hyb=180.49 meV | mv*/mv=1.71x
+  Delta=75.0 meV: VBM=-143.71, CBM_pass=-0.00, CBM_mid=25.70, CBM_hyb=58.71 | Eg_fund=143.71, Eg_hyb=202.42 meV | mv*/mv=1.83x
+
+[OK] Diagnostic lower bound (Delta0=65 meV, Eg_bare>=0): Eg_fund(Gamma*) >= 79.61 meV, Eg(A->L_pass) >= 64.01 meV.
+     Reaching Watson's <=15 meV at 10 K via A->L_pass requires bare static semimetallic overlap Eg_bare(10K) <= -54.5 meV.
+
+==============================================================================
+MODULE 2: CURIE-WEISS SOFT MODE, PLD ENERGETICS & 300K->160K ARPES PLATEAU
+==============================================================================
+Curie-Weiss slope (Weber 2011): alpha_anh = 0.2926 meV^2/K
+Zero-parameter Landau amplitude-mode check: sqrt(2 alpha_anh Tc) = 10.93 meV vs Raman 3-mode RMS = 11.18 meV (diff 2.30%)
+Di Salvo PLD <M u^2> = 0.3522 amu*A^2/f.u. -> E_cond = 1.32..2.18 meV/f.u. (k_B Tc / E_cond = 8.1..13.3 >> 1)
+
+Fluctuation-averaged 12x12 ARPES spectral peaks (Eg_bare=60 meV, Delta0=65 meV, f_patch=0.075):
+  T=300.0 K: D_st= 0.0, D_fl=40.0, D_rms=40.0 meV | Eg_fund= 80.0 meV, Eg_hyb=114.8 meV | |<G_cv>|_pk= 0.00 at  -92.0 meV
+  T=220.0 K: D_st= 0.0, D_fl=39.2, D_rms=39.2 meV | Eg_fund= 79.0 meV, Eg_hyb=113.3 meV | |<G_cv>|_pk= 0.00 at  -67.0 meV
+  T=204.0 K: D_st= 0.0, D_fl=38.3, D_rms=38.3 meV | Eg_fund= 79.0 meV, Eg_hyb=111.4 meV | |<G_cv>|_pk= 0.00 at  -70.0 meV
+  T=160.0 K: D_st=30.2, D_fl=27.1, D_rms=40.5 meV | Eg_fund= 83.0 meV, Eg_hyb=116.0 meV | |<G_cv>|_pk=11.43 at  -81.0 meV
+  T=100.0 K: D_st=46.4, D_fl=16.3, D_rms=49.2 meV | Eg_fund= 97.0 meV, Eg_hyb=134.6 meV | |<G_cv>|_pk=18.20 at  -94.0 meV
+  T= 10.0 K: D_st=63.4, D_fl= 0.0, D_rms=63.4 meV | Eg_fund=113.0 meV, Eg_hyb=166.5 meV | |<G_cv>|_pk=33.65 at -113.0 meV
+[OK] Fluctuation-condensate plateau verified: |Eg_fund(160K)-Eg_fund(300K)| = 3.0 meV, coherent FVB jumps from 0.00 to 11.43.
+
+==============================================================================
+MODULE 3: 3D GAPPED SUSCEPTIBILITY chi_0(q_L, T) & HARMONIC PAULI-BLOCKING TEST
+==============================================================================
+  Eg= 60.0 meV, Nd=0.0e+00: chi0(204K)=0.3595 eV^-1, eta(300K)=+0.0279, req. harmonic w0= 31.7 meV
+  Eg= 60.0 meV, Nd=3.0e+19: chi0(204K)=0.3586 eV^-1, eta(300K)=+0.0200, req. harmonic w0= 37.5 meV
+  Eg= 60.0 meV, Nd=1.0e+20: chi0(204K)=0.3477 eV^-1, eta(300K)=+0.0031, req. harmonic w0= 95.2 meV
+  Eg= 74.0 meV, Nd=0.0e+00: chi0(204K)=0.3460 eV^-1, eta(300K)=+0.0222, req. harmonic w0= 35.6 meV
+  Eg= 74.0 meV, Nd=3.0e+19: chi0(204K)=0.3442 eV^-1, eta(300K)=+0.0131, req. harmonic w0= 46.3 meV
+  Eg= 74.0 meV, Nd=1.0e+20: chi0(204K)=0.3339 eV^-1, eta(300K)=-0.0000, req. harmonic w0=  inf meV
+  Eg= 85.0 meV, Nd=0.0e+00: chi0(204K)=0.3361 eV^-1, eta(300K)=+0.0183, req. harmonic w0= 39.2 meV
+  Eg= 85.0 meV, Nd=3.0e+19: chi0(204K)=0.3338 eV^-1, eta(300K)=+0.0089, req. harmonic w0= 56.1 meV
+  Eg= 85.0 meV, Nd=1.0e+20: chi0(204K)=0.3241 eV^-1, eta(300K)=-0.0015, req. harmonic w0=  inf meV
+  Eg=100.0 meV, Nd=0.0e+00: chi0(204K)=0.3236 eV^-1, eta(300K)=+0.0140, req. harmonic w0= 44.8 meV
+  Eg=100.0 meV, Nd=3.0e+19: chi0(204K)=0.3209 eV^-1, eta(300K)=+0.0049, req. harmonic w0= 75.8 meV
+  Eg=100.0 meV, Nd=1.0e+20: chi0(204K)=0.3120 eV^-1, eta(300K)=-0.0025, req. harmonic w0=  inf meV
+[OK] Purely harmonic electronic Pauli blocking ruled out: max eta = 0.0279 (< 3%), requiring unphysical w0 > 31.7 meV.
+
+==============================================================================
+MODULE 4: EXACT 3D YUKAWA BETHE-SALPETER EIGENVALUE & MOTT DISSOCIATION AT Tc
+==============================================================================
+[OK] Unscreened Coulomb benchmark (mu=0.3438 m_e, eps=20, Eg=85 meV): a_B=30.79 A
+     Eb=11.690 meV (exact 11.692), lambda_exc=0.37056 (exact 0.37089).
+[OK] Exact 3D Yukawa Mott threshold verified: kappa_c * a_B = 1.1904 (literature 1.1906); Eb(1.0/aB)=0.239 meV, Eb(1.21/aB)=0.
+  Eg= 74.0 meV, eps=15.0, Nd=0e+00: k_TF*aB=2.00 (>1.19 -> Eb=0), lam_BSE=0.270, S_exc=1.37
+  Eg= 74.0 meV, eps=15.0, Nd=5e+19: k_TF*aB=3.98 (>1.19 -> Eb=0), lam_BSE=0.184, S_exc=1.23
+  Eg= 74.0 meV, eps=20.0, Nd=0e+00: k_TF*aB=2.31 (>1.19 -> Eb=0), lam_BSE=0.216, S_exc=1.27
+  Eg= 74.0 meV, eps=20.0, Nd=5e+19: k_TF*aB=4.59 (>1.19 -> Eb=0), lam_BSE=0.150, S_exc=1.18
+  Eg= 74.0 meV, eps=30.0, Nd=0e+00: k_TF*aB=2.83 (>1.19 -> Eb=0), lam_BSE=0.156, S_exc=1.18
+  Eg= 74.0 meV, eps=30.0, Nd=5e+19: k_TF*aB=5.62 (>1.19 -> Eb=0), lam_BSE=0.112, S_exc=1.13
+  Eg= 85.0 meV, eps=15.0, Nd=0e+00: k_TF*aB=1.73 (>1.19 -> Eb=0), lam_BSE=0.277, S_exc=1.38
+  Eg= 85.0 meV, eps=15.0, Nd=5e+19: k_TF*aB=3.96 (>1.19 -> Eb=0), lam_BSE=0.180, S_exc=1.22
+  Eg= 85.0 meV, eps=20.0, Nd=0e+00: k_TF*aB=2.00 (>1.19 -> Eb=0), lam_BSE=0.220, S_exc=1.28
+  Eg= 85.0 meV, eps=20.0, Nd=5e+19: k_TF*aB=4.57 (>1.19 -> Eb=0), lam_BSE=0.146, S_exc=1.17
+  Eg= 85.0 meV, eps=30.0, Nd=0e+00: k_TF*aB=2.45 (>1.19 -> Eb=0), lam_BSE=0.157, S_exc=1.19
+  Eg= 85.0 meV, eps=30.0, Nd=5e+19: k_TF*aB=5.59 (>1.19 -> Eb=0), lam_BSE=0.109, S_exc=1.12
+  Eg=100.0 meV, eps=15.0, Nd=0e+00: k_TF*aB=1.41 (>1.19 -> Eb=0), lam_BSE=0.285, S_exc=1.40
+  Eg=100.0 meV, eps=15.0, Nd=5e+19: k_TF*aB=3.94 (>1.19 -> Eb=0), lam_BSE=0.174, S_exc=1.21
+  Eg=100.0 meV, eps=20.0, Nd=0e+00: k_TF*aB=1.63 (>1.19 -> Eb=0), lam_BSE=0.224, S_exc=1.29
+  Eg=100.0 meV, eps=20.0, Nd=5e+19: k_TF*aB=4.55 (>1.19 -> Eb=0), lam_BSE=0.142, S_exc=1.17
+  Eg=100.0 meV, eps=30.0, Nd=0e+00: k_TF*aB=2.00 (>1.19 -> Eb=0), lam_BSE=0.159, S_exc=1.19
+  Eg=100.0 meV, eps=30.0, Nd=5e+19: k_TF*aB=5.57 (>1.19 -> Eb=0), lam_BSE=0.104, S_exc=1.12
+[OK] Across ALL bulk parameters at Tc=204 K: bound excitons are Mott-dissociated (Eb=0), while lam_BSE in [0.104, 0.285] (Stoner boost 1.12..1.40x).
+
+==============================================================================
+MODULE 5: MULTI-PROBE BOUNDS ON f_exc (PORER, M-EELS, COULOMB ENG., 2pi/3 STM)
+==============================================================================
+[OK] Exact equilibrium theorem verified numerically: Delta_exc / (Delta_exc + Delta_lat) == f_exc identically.
+
+Porer (2014) persisting-PLD upper bound f_exc < alpha_anh*(Tc - T_exp)/(omega_0^2 + alpha_anh*Tc):
+  omega_0 = 10.0 meV -> f_exc < 0.355 (at 10 K), < 0.227 (at 80 K)
+  omega_0 = 12.0 meV -> f_exc < 0.279 (at 10 K), < 0.178 (at 80 K)
+  omega_0 = 14.3 meV -> f_exc < 0.215 (at 10 K), < 0.137 (at 80 K)
+  omega_0 = 16.0 meV -> f_exc < 0.180 (at 10 K), < 0.115 (at 80 K)
+
+[OK] M-EELS discriminator: sub-gap electronic pole at q_L requires f_exc > 0.846 (absent for f_exc <= 0.75).
+     q=0 plasmon interband Landau damping drops 12.0x from 300 K (85.0 meV: 0.3727) to 10 K (177.0 meV: 0.0310), or 10.4x for Module-2 Eg_hyb=166.5 meV (0.0360).
+
+Buchberger (PRX 2025) Coulomb-engineering exact compensation f_exc^comp = (1/r_chi - 1)/(s - 1):
+  Lambda=1.5 eV, r_chi=0.8631, s=V_hBN/V_gr=1.5: f_comp=0.317 | pure-lat I_hBN=0.863 | pure-exc I_hBN=1.295
+  Lambda=1.5 eV, r_chi=0.8631, s=V_hBN/V_gr=2.0: f_comp=0.159 | pure-lat I_hBN=0.863 | pure-exc I_hBN=1.726
+  Lambda=1.5 eV, r_chi=0.8631, s=V_hBN/V_gr=2.5: f_comp=0.106 | pure-lat I_hBN=0.863 | pure-exc I_hBN=2.158
+
+[OK] Zhang (2026) 2pi/3 phase-slip bifurcation verified: r_c1 = 4/9 = 0.4444, r_c2 = 3/4 = 0.7500.
+     Bulk-to-surface dielectric amplification: f_bulk in [0.104, 0.279] -> f_surf in [0.189, 0.436].
+
+==============================================================================
+MODULE 6: GLOBAL MULTI-PROBE CONSISTENCY INTERSECTION FOR f_exc^(bulk)
+==============================================================================
+Full published-uncertainty sweep (216 parameter points across mv, mc, Eg, eps, Nd):
+  All 216 points:  lam_BSE(204K) in [0.083, 0.344], min(k_TF*aB) = 1.15
+  QSGW-matched (Eb0 in [8,15] meV, 60 pts): lam_BSE(204K) in [0.115, 0.250]
+  300K->160K plateau shift across f_patch in [0.06, 0.10]: max |Delta Eg_fund| = 3.03 meV
+Intersection of all 6 independent probes (nominal w0=12 meV, mv=0.5, mc=1.1):
+  f_exc^(bulk) in [0.104, 0.279]  (Stoner-ladder enhancement S_exc = 1.12..1.39x)
+  QSGW-matched full-mass envelope: f_exc^(bulk) in [0.115, 0.250]  (full-grid upper bound <= 0.344)
+  f_lat^(bulk) in [0.721, 0.896]  (lattice electron-phonon dominant, ~72-90%)
+  Pure-lattice (f_exc = 0) and pure-excitonic (f_exc = 1) are BOTH strictly excluded.
+
+ALL ASSERTIONS PASSED in 1.30 s.

@@ -1,0 +1,79 @@
+==============================================================================
+PC-003659 VERIFICATION SUITE — MARKOVIAN DIÓSI-PENROSE COLLAPSE BOUNDS
+==============================================================================
+
+[1] Theoretical Prefactors, Conventions & MeV Regime Validity
+  Diósi radiation prefactor:   3.421053e-65 m^3/s (Larmor match: 1.000000000000)
+  Penrose/Diósi R0 factor:     (8*pi)^(1/3) = 2.929184
+  12C at 12.5 MeV: k*a_K = 558.7, atomic F_1s(k) = 1.64e-10 (< 2e-10)
+  16O at 16.0 MeV: k*a_K = 536.3, atomic F_1s(k) = 1.93e-10 (< 2e-10)
+  12C at 17 MeV: recoil factor = 0.99848, |F_ch|^2 = 0.98502 (HO: 0.98562)
+  16O at 30/80 MeV: |F_HO|^2 = 0.9446/0.6643 (Gauss: 0.9454/0.6709), recoil@88MeV = 0.99412
+
+[2] Published Baseline Validations
+  XENONnT Fig. S1 (R0=4.5e-10 m): dR/dE = 5.41 (5 keV), 3.37 (30 keV), 1.46 (100 keV), 1.26 (140 keV) ev/(t*yr*keV)
+  XENONnT 1.16 t*yr emitted photons: 330.5 (R0=4.9e-10 m, 90% CL), 426.7 (R0=4.5e-10 m, 95% CL); CSL equiv@4.5A = 3.60e-03 s^-1 m^-2
+  Convention unification: Majorana 2023 2.54e-10 m -> 8.671e-11 m (2610.35608: 8.7e-11 m)
+  Convention unification: Gran Sasso 2021 5.4e-11 m -> 1.844e-11 m (unconverted in 2610.35608!)
+  Vinante & Ulbricht 2021 (1e-11 W/kg): R0 > 4.630e-12 m (published: 4.6e-12 m)
+  Borexino 2026 PEP check: FC S90(3, 2.8) = 4.624 (pub: 4.62), S95 = 5.450; tau_gamma >= 1.043e+32 yr (pub: 1.05e32 yr)
+  Figurato 10 um graphite cube (N=1.140e+14, rho=2272.9 kg/m^3):
+    Plateau tau: 7.46e-08 s (Penrose 8pi; pub ~6e-8 s) -> 1.87e-06 s (Diósi)
+    3D continuum cube upper bound: 3.9529e-04 m (Penrose) -> 1.3466e-04 m (Diósi; asymp 1.3499e-04 m)
+    Rescaled Figurato rounded 5e-4 m -> 1.7070e-04 m (Diósi)
+
+[3] TIER 1 (Primary Zero-Assumption Benchmark): Borexino 2026 (2604.08950)
+  Fig4.eps 16.4 MeV gamma kernel: mean=14.672 MeV (ratio 0.8947), std=0.899 MeV, in-window=0.9902
+  Convolved I_bx = 0.07915 (flat-eff check: 0.07884, +-4% E-scale: [0.07902, 0.07928], offset: 0.07112)
+  Zero-bkg + 5.5% sys (Cousins-Highland, 12C only): S90=6.718, S95=7.810
+    -> R0 > 4.6751e-09 m (90% CL, 9.54x XENONnT), 4.4463e-09 m (95% CL, 9.88x XENONnT)
+  Zero-bkg stat-only (12C only): S90=6.681, S95=7.754 -> R0 > 4.6839e-09 m (90%), 4.4570e-09 m (95%)
+  Feldman-Cousins (N=3, b=2.8, 12C only): S90=4.624, S95=5.450
+    -> R0 > 5.2951e-09 m (90% CL, 10.81x XENONnT), 5.0128e-09 m (95% CL, 11.14x XENONnT)
+  Bayesian flat-prior (N=3, b=2.8, 5.5% sys): S90=4.488, S95=5.542 -> R0 > 5.3480e-09 m (90%), 4.9851e-09 m (95%)
+  Systematics checks (zero-bkg 90%): +-4% E-scale -> [4.6778e-09, 4.6727e-09] m; additive offset -> 4.5115e-09 m; incl. 1H -> 4.7313e-09 m
+
+[4] TIER 2 (Uncut-Angle, Zero-Background Bound): Super-Kamiokande I All-theta_C (1111.5031)
+  Water Cherenkov (n=1.333): E_th=0.7728 MeV (T_th=0.2618 MeV)
+  Pair energy shift: threshold-balance total-E dE=0.773 MeV (nominal conservative: 1.30 MeV; extreme: 1.60 MeV)
+  Pair opening angle 4*m_e/E: 5.86 deg (20 MeV), 2.34 deg (50 MeV) << 60 deg cut
+  Kinematic Compton theta>=60 deg ceiling: E_gamma' <= 2*m_e*c^2 = 1.022 MeV (below ring threshold)
+  H2O photon coeffs (NIST XCOM check): 10 MeV mu_tot=0.0218 (f_p=0.216); 20 MeV 0.0177 (0.429); 50 MeV 0.0163 (0.702); 80 MeV 0.0166 (0.800)
+  3D cylindrical FV conversion balance (22.5 kt inside 32.5 kt ID, lam=60.5 cm): 99.96% (> 99.6%)
+  SK-I Fig. 12 total events (ALL theta_C, 16-88 MeV): N_obs = 377 (Low:47, Sig:245, Gap:35, Hi:50)
+  Zero-bkg Cousins-Highland (sig_sys=6.11%): S90=419.29 (stat:403.12), S95=432.13 (stat:410.54)
+  Pair-only (16O, NO theta_C cut):        I=0.7913 -> R0 > 7.3793e-09 m (90%, 15.1x XENONnT), 7.3055e-09 m (95%)
+  Pair + 1st-Compton e- (NO theta_C cut): I=1.1240 -> R0 > 8.2951e-09 m (90%, 16.9x XENONnT), 8.2121e-09 m (95%)
+  Full single-gamma (NO theta_C cut):     I=1.2758 -> R0 > 8.6529e-09 m (90%, 17.7x XENONnT), 8.5664e-09 m (95%)
+  SK-I Pair-only sensitivity checks (90%): dE=0.77 MeV -> 7.4038e-09 m; dE=1.60 MeV -> 7.3655e-09 m; 10% sys -> 7.2637e-09 m; keep 0.95 -> 7.2542e-09 m
+
+[5] TIER 3 (Background-Modeled Spectral Fit): SK-I + SK-II + SK-III (2853 d = 175.8 kt*yr)
+  Baseline validation (LMA DSNB 90% CL interacting ev/yr): SK-I=4.0 (pub 4.2), SK-II=8.9 (pub 11.8), SK-III=12.6 (pub 12.4), Comb=3.9
+  Highland/Moliere MCS + BH pair theta_C physics (X0=36.08 cm, SK-I Fig. 9 base=94.5%):
+    20/55/80 MeV med 3D spread: e+=24.6/15.3/12.7 deg -> BH-pair=29.8/20.1/17.1 deg (R_BH=1.21-1.35x)
+    SK-I Fig. 9 stretched pair acc (DP-weighted): 91.6% (range 90.6-92.3%)
+    3D 3-hit cone estimator [20/35/55/80 MeV]: e+=87.3/96.3/96.7/97.3% (DP-wt 93.1%) | pair=76.7/87.7/92.0/95.0% (DP-wt 85.2%)
+  SK-I-III Pair-only (eps_thetaC = 0.95, NC 100% prior, +sys):
+    Bayesian flat-prior: R0 > 1.4404e-08 m (90% CL, 29.4x XENONnT), 1.3595e-08 m (95% CL)
+    Profile-likelihood:  R0 > 1.5326e-08 m (90% CL), 1.4235e-08 m (95% CL); N_best=13.1, N90_bay=97.6
+  SK-I-III Pair-only (all 4 bkg 100% free): Bayesian R0 > 1.4476e-08 m (90%), 1.3579e-08 m (95%)
+  SK-I-III Full-gamma (eps_thetaC = 0.95, NC 100% prior): Bayesian R0 > 1.9071e-08 m (90%), 1.7980e-08 m (95%)
+  Sensitivity scan over pair-production theta_C in [38,50] deg acceptance (Bayesian 90% / 95% CL):
+    eps_thetaC = 0.50: R0 > 1.1622e-08 m (90% CL), 1.0972e-08 m (95% CL)
+    eps_thetaC = 0.70: R0 > 1.3004e-08 m (90% CL), 1.2275e-08 m (95% CL)
+    eps_thetaC = 0.85: R0 > 1.3877e-08 m (90% CL), 1.3099e-08 m (95% CL)
+    eps_thetaC = 0.95: R0 > 1.4404e-08 m (90% CL), 1.3595e-08 m (95% CL)
+
+[6] TIER 4 (Complementary THz Heating Bound): Lunar Heat Flow (Ocampo et al. 2406.04463)
+  Lunar heat flow 4.9+-0.2 mW/m^2: P/M = 2.532e-12 W/kg (90%: 2.664e-12, 95%: 2.702e-12)
+    -> R0 > 7.1962e-12 m (90% CL), 7.1627e-12 m (95% CL), 7.0431e-12 m (3sigma)
+    -> Improvement over Vinante & Ulbricht (4.6e-12 m): 1.56x in R0 (3.83x in heating rate)
+  Apollo 15/17 conservative upper value (18 mW/m^2, P/M=9.300e-12 W/kg): R0 > 4.7438e-12 m
+
+[7] Summary: Remaining Viable R0 Window (Unified Diósi Convention)
+  Prior nominal window (XENONnT 90% to Figurato 5e-4 m):             6.01 decades in R0 (18.03 in rate)
+  New window (Borexino zero-bkg 90% to Diósi graphite 1.35e-4 m):    4.46 decades in R0 (13.38 in rate) [to 1.71e-4 m: 4.56 dec]
+  New window (SK-I all-thetaC P+C1 90% to Diósi graphite 1.35e-4 m): 4.21 decades in R0 (12.63 in rate)
+  New window (SK-I-III pair-only 90% to Diósi graphite 1.35e-4 m):   3.97 decades in R0 (11.91 in rate)
+
+ALL ASSERTIONS PASSED in 7.38 s.

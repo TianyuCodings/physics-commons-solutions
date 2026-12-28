@@ -1,0 +1,150 @@
+PC-002333 Verification Suite — Exact Analytical Bounds + Ewald VMC/DMC Checks
+CPU count available: 256
+==============================================================================
+MODULE 1: Two-Body Bound-State Threshold C_{h,2}(theta) and Dimer Energies
+==============================================================================
+Pure-dipole exact K_0(2/sqrt(r)) ODE residual: 5.52e-06 (exact a_0/r_0 = e^(2*gamma) = 3.172219)
+
+Two-body bound-state threshold C_{h,2}(theta)/r_0 (cf. Staudinger et al. 2023 Fig. 6 gas-liquid boundary):
+  theta = 1.00 rad ( 57.3 deg): C_{h,2}/r_0 = 0.28933  (Staudinger Fig. 6 ~0.289)
+  theta = 1.04 rad ( 59.6 deg): C_{h,2}/r_0 = 0.33275  (Staudinger Fig. 6 ~0.333)
+  theta = 1.06 rad ( 60.7 deg): C_{h,2}/r_0 = 0.35429  (Staudinger Fig. 6 ~0.354)
+  theta = 1.08 rad ( 61.9 deg): C_{h,2}/r_0 = 0.37556  (Staudinger Fig. 6 ~0.376)
+  theta = 1.11 rad ( 63.6 deg): C_{h,2}/r_0 = 0.40672  (Staudinger Fig. 6 ~0.407)
+
+Dimer ground-state energy E_2 and per-particle energy E_2/2 at C_h = 0.33 r_0 (rmax=1e4):
+  theta = 1.06: E_2 = +4.377686e-08 E_0,  E_2/2 = +2.188843e-08 E_0
+  theta = 1.08: E_2 = -8.032376e-07 E_0,  E_2/2 = -4.016188e-07 E_0
+  theta = 1.10: E_2 = -7.646979e-05 E_0,  E_2/2 = -3.823490e-05 E_0
+  theta = 1.12: E_2 = -8.493402e-04 E_0,  E_2/2 = -4.246701e-04 E_0
+  theta = 1.14: E_2 = -3.857893e-03 E_0,  E_2/2 = -1.928946e-03 E_0
+  theta = 1.16: E_2 = -1.105612e-02 E_0,  E_2/2 = -5.528061e-03 E_0
+  theta = 1.20: E_2 = -4.435607e-02 E_0,  E_2/2 = -2.217804e-02 E_0
+
+==============================================================================
+MODULE 2: Analytic Inter-Stripe Interaction Theorems
+==============================================================================
+Longitudinal Fourier Positivity Theorem V_tilde(k_x, b) > 0 verified vs scipy.quad:
+  Max relative error across 32 (theta, b, k_x) test points: 1.47e-11
+
+Exact staggered periodic-chain repulsion threshold (b/a)_c(theta) (dipolar part > 0 for all b/a > (b/a)_c):
+  theta=0.70 rad: (b/a)_c = 0.25720  |  |m=1|/m=0 at b/a=23.4: 4.49e-61
+  theta=0.90 rad: (b/a)_c = 0.50655  |  |m=1|/m=0 at b/a=23.4: 9.99e-61
+  theta=1.08 rad: (b/a)_c = 0.70140  |  |m=1|/m=0 at b/a=23.4: 2.20e-60
+  theta=1.12 rad: (b/a)_c = 0.74694  |  |m=1|/m=0 at b/a=23.4: 2.68e-60
+  theta=1.20 rad: (b/a)_c = 0.84463  |  |m=1|/m=0 at b/a=23.4: 4.15e-60
+  theta=1.30 rad: (b/a)_c = 0.98837  |  |m=1|/m=0 at b/a=23.4: 8.13e-60
+  theta=1.45 rad: (b/a)_c = 1.32055  |  |m=1|/m=0 at b/a=23.4: 4.25e-59
+
+Exact Luttinger-liquid van der Waals integral I_vdW(theta) = 2/3 + (2/5) sin^4(theta):
+  theta=0.80: quad = 0.772591832336, exact = 0.772591832337 (diff=1.22e-12)
+  theta=1.08: quad = 0.908686650030, exact = 0.908686650031 (diff=1.37e-12)
+  theta=1.12: quad = 0.929223842034, exact = 0.929223842035 (diff=1.26e-12)
+  theta=1.20: quad = 0.968520358946, exact = 0.968520358947 (diff=9.82e-13)
+  theta=1.40: quad = 1.043889428726, exact = 1.043889428726 (diff=2.71e-13)
+
+Hartree (+c_H/d^2) vs Luttinger vdW (-c_vdW/d^6) at theta=1.08, nu=2.0 (c_H = 1.461691):
+  K= 2.0: c_vdW=  0.00949, |vdW|=H at d_x=0.28 r_0, |vdW|/H at d=11.70: 3.465e-07
+  K= 5.0: c_vdW=  0.14829, |vdW|=H at d_x=0.56 r_0, |vdW|/H at d=11.70: 5.414e-06
+  K=10.0: c_vdW=  1.18629, |vdW|=H at d_x=0.95 r_0, |vdW|/H at d=11.70: 4.331e-05
+  K=20.0: c_vdW=  9.49035, |vdW|=H at d_x=1.60 r_0, |vdW|/H at d=11.70: 3.465e-04
+
+Finite-width Hartree expansion (theta=1.08, nu=2.0, sigma_y=3.00 r_0):
+  d=10.0: leading c_H/d^2 = +0.01462 E_0,  with O(d^-4) width corr = +0.01981 E_0
+  d=12.0: leading c_H/d^2 = +0.01015 E_0,  with O(d^-4) width corr = +0.01266 E_0
+  d=16.0: leading c_H/d^2 = +0.00571 E_0,  with O(d^-4) width corr = +0.00650 E_0
+  d=20.0: leading c_H/d^2 = +0.00365 E_0,  with O(d^-4) width corr = +0.00398 E_0
+  d=24.0: leading c_H/d^2 = +0.00254 E_0,  with O(d^-4) width corr = +0.00269 E_0
+
+==============================================================================
+MODULE 3: Ewald Kernel, Local-Energy FD Audit, and 1D Mathieu Benchmark
+==============================================================================
+2D Ewald alpha-independence (alpha=0.25,0.45,0.70): spread = 1.91e-17
+2D (Ly=100) - 1D kernel diff: +2.443564e-05 vs exact Hartree tail +2.436152e-05
+2D Ewald spline interpolation error (Lx=6, Ly=24): 3.23e-08
+N=6 FD audit of eval_ewald: max|grad err| = 4.23e-10, |E_L/N err| = 1.65e-06
+
+1D Mathieu benchmark (d=6.0, N=4 non-interacting bosons in -eps*cos(Qy)):
+  eps=0.25: exact f_perp=0.6949 (Leggett=0.6949, n1(d/2)=0.8373) | DMC f_Leg=0.7227, ZKC f_perp=1.1806
+  eps=1.00: exact f_perp=0.0689 (Leggett=0.0689, n1(d/2)=0.3142) | DMC f_Leg=0.0636, ZKC f_perp=0.1409
+
+Executing 40 deterministic VMC/DMC jobs across 40 workers...
+QMC pool completed in 186.6s
+
+==============================================================================
+MODULE 4: Rigorous Pure VMC Rayleigh-Ritz Upper Bounds (Isolated 1D Stripe, N=24)
+==============================================================================
+  VMC Ch=0.33 th=1.06 (nu=1.4): e_VMC = -0.01405 +/- 0.00184 E_0  (y_rms=2.16 r_0)
+  VMC Ch=0.33 th=1.08 (nu=1.5): e_VMC = -0.04212 +/- 0.00427 E_0  (y_rms=1.77 r_0)
+  VMC Ch=0.33 th=1.10 (nu=1.5): e_VMC = -0.07801 +/- 0.00737 E_0  (y_rms=1.74 r_0)
+  VMC Ch=0.33 th=1.12 (nu=1.8): e_VMC = -0.11045 +/- 0.00899 E_0  (y_rms=1.38 r_0)
+  VMC Ch=0.33 th=1.14 (nu=2.0): e_VMC = -0.16886 +/- 0.01276 E_0  (y_rms=1.27 r_0)
+  VMC Ch=0.29 th=1.06 (nu=1.6): e_VMC = -0.10651 +/- 0.00935 E_0  (y_rms=1.38 r_0)
+  At theta=1.08, Ch=0.33: |e_1str^VMC| / |E_2/2| = 1.0e+05 (> 10^4x deeper than dimer!)
+
+==============================================================================
+MODULE 5: Ewald-DMC Stability — Multi-Stripe Array vs Isolated Stripe vs 2D Bulk
+==============================================================================
+(a) Periodic stripe array e_array(d) vs isolated stripe d=inf (theta=1.08, Ch=0.33, nu=2.0, N=16, Lx=8.0):
+  ARR d= 4.0: e_DMC = +0.01622 +/- 0.00623 E_0 (acc=0.970)
+  ARR d= 6.0: e_DMC = -0.03902 +/- 0.00287 E_0 (acc=0.980)
+  ARR d= 8.0: e_DMC = -0.06765 +/- 0.00422 E_0 (acc=0.985)
+  ARR d=12.0: e_DMC = -0.06356 +/- 0.00260 E_0 (acc=0.988)
+  ARR d=16.0: e_DMC = -0.07542 +/- 0.00312 E_0 (acc=0.986)
+  ARR d=24.0: e_DMC = -0.08338 +/- 0.00359 E_0 (acc=0.989)
+  ARR d= inf (sy=2.0, dt=0.0025): e_DMC = -0.07245 +/- 0.00267 E_0 (y_rms: 2.41 -> 3.20)
+  ARR d= inf (sy=2.0, dt=0.0010): e_DMC = -0.08327 +/- 0.00385 E_0 (y_rms: 2.38 -> 2.65)
+  Two-sided contraction (th=1.12, sy=3.0): e_DMC = -0.22198 +/- 0.00504 E_0 (y_rms: 3.18 -> 2.31)
+
+(b) Isolated 1D stripe vs 2D homogeneous bulk across Staudinger et al. (2023) phase diagram (N=16):
+  Ch0.33 th1.06: 1-str=-0.02976(0278) vs 2D-hom=-0.01068(0249) | Delta=-0.01908+/-0.00373
+  Ch0.33 th1.08: 1-str=-0.08597(0423) vs 2D-hom=-0.07235(0313) | Delta=-0.01362+/-0.00526
+  Ch0.33 th1.12: 1-str=-0.24369(0825) vs 2D-hom=-0.24312(0875) | Delta=-0.00057+/-0.01203
+  Ch0.33 th1.14: 1-str=-0.44887(1258) vs 2D-hom=-0.38403(1301) | Delta=-0.06484+/-0.01810
+  Ch0.33 th1.18: 1-str=-0.82633(2041) vs 2D-hom=-0.75181(3089) | Delta=-0.07451+/-0.03703
+  Ch0.33 th1.24: 1-str=-1.38621(2236) vs 2D-hom=-1.55239(3898) | Delta=+0.16617+/-0.04494
+  Ch0.29 th1.06: 1-str=-0.29102(1151) vs 2D-hom=-0.20189(0509) | Delta=-0.08913+/-0.01259
+
+==============================================================================
+MODULE 6: Unbiased (eta_s=0) Equilibrated Pinned-Frame Leggett, CS-OBDM, IMS (#9964)
+==============================================================================
+(theta=1.08, Ch=0.33, M=2 stripes, N=24, Lx=6.0 -> nu=2.0; ZERO one-body trial bias, tau_th=3.0!)
+  d= 6.0 eps=0.010 [str]: e_unpin=-0.04589 | S_p(Q)= 1.47 <cosQ>=-0.057
+     LAB nmin/n=0.7734 f_Leg=0.9842 | REL nmin/n=0.5908 f_Leg=0.8933 CS_n1(d/2)<=0.9463
+     IMS(#9964, w/d=0.3): B=-0.12106, eta=0.3454, K_cut=0.13150, B-K_cut=-0.25257
+  d= 8.0 eps=0.010 [str]: e_unpin=-0.06270 | S_p(Q)= 2.07 <cosQ>=0.195
+     LAB nmin/n=0.5204 f_Leg=0.8930 | REL nmin/n=0.4826 f_Leg=0.8438 CS_n1(d/2)<=0.9220
+     IMS(#9964, w/d=0.3): B=+0.00441, eta=0.1904, K_cut=0.04079, B-K_cut=-0.03638
+  d=10.0 eps=0.010 [str]: e_unpin=-0.06730 | S_p(Q)= 2.65 <cosQ>=0.237
+     LAB nmin/n=0.3700 f_Leg=0.8422 | REL nmin/n=0.4086 f_Leg=0.7979 CS_n1(d/2)<=0.8942
+     IMS(#9964, w/d=0.3): B=+0.00486, eta=0.1832, K_cut=0.02512, B-K_cut=-0.02026
+  d=12.0 eps=0.010 [str]: e_unpin=-0.08795 | S_p(Q)= 5.24 <cosQ>=0.374
+     LAB nmin/n=0.1486 f_Leg=0.5318 | REL nmin/n=0.1414 f_Leg=0.5503 CS_n1(d/2)<=0.7737
+     IMS(#9964, w/d=0.2): B=+0.01029, eta=0.0491, K_cut=0.01053, B-K_cut=-0.00024
+  d=12.0 eps=0.010 [uni]: e_unpin=-0.06794 | S_p(Q)= 0.80 <cosQ>=-0.013
+     LAB nmin/n=0.7459 f_Leg=0.9797 | REL nmin/n=0.5489 f_Leg=0.9281 CS_n1(d/2)<=0.9696
+     IMS(#9964, w/d=0.2): B=-0.05181, eta=0.2276, K_cut=0.04876, B-K_cut=-0.10057
+  d=12.0 eps=0.003 [str]: e_unpin=-0.07548 | S_p(Q)= 4.47 <cosQ>=0.364
+     LAB nmin/n=0.1305 f_Leg=0.5706 | REL nmin/n=0.2892 f_Leg=0.6742 CS_n1(d/2)<=0.8244
+     IMS(#9964, w/d=0.2): B=+0.01215, eta=0.0524, K_cut=0.01121, B-K_cut=+0.00094
+  d=16.0 eps=0.010 [str]: e_unpin=-0.07571 | S_p(Q)= 7.42 <cosQ>=0.527
+     LAB nmin/n=0.0936 f_Leg=0.3396 | REL nmin/n=0.0702 f_Leg=0.3256 CS_n1(d/2)<=0.6373
+     IMS(#9964, w/d=0.3): B=+0.00659, eta=0.0476, K_cut=0.00255, B-K_cut=+0.00404
+  d=16.0 eps=0.010 [uni]: e_unpin=-0.07210 | S_p(Q)= 1.14 <cosQ>=-0.008
+     LAB nmin/n=0.5742 f_Leg=0.9240 | REL nmin/n=0.5403 f_Leg=0.8915 CS_n1(d/2)<=0.9543
+     IMS(#9964, w/d=0.2): B=-0.01622, eta=0.1998, K_cut=0.02407, B-K_cut=-0.04029
+  d=16.0 eps=0.003 [str]: e_unpin=-0.09161 | S_p(Q)= 9.86 <cosQ>=0.589
+     LAB nmin/n=0.0370 f_Leg=0.2027 | REL nmin/n=0.0404 f_Leg=0.1921 CS_n1(d/2)<=0.5153
+     IMS(#9964, w/d=0.2): B=+0.00643, eta=0.0133, K_cut=0.00161, B-K_cut=+0.00482
+  d=20.0 eps=0.010 [str]: e_unpin=-0.08607 | S_p(Q)=12.67 <cosQ>=0.691
+     LAB nmin/n=0.0033 f_Leg=0.0188 | REL nmin/n=0.0017 f_Leg=0.0172 CS_n1(d/2)<=0.2981
+     IMS(#9964, w/d=0.2): B=+0.00396, eta=0.0012, K_cut=0.00009, B-K_cut=+0.00387
+     Mixed-DMC OBDM bias diagnostic (eta_s=0): mixed n1(d/2)=1.004, mixed n1(d)=0.917 vs CS_n1(d/2)<=0.2981!
+  d=24.0 eps=0.010 [str]: e_unpin=-0.08629 | S_p(Q)=15.48 <cosQ>=0.796
+     LAB nmin/n=0.0000 f_Leg=0.0000 | REL nmin/n=0.0000 f_Leg=0.0000 CS_n1(d/2)<=0.0882
+     IMS(#9964, w/d=0.2): B=+0.00267, eta=0.0009, K_cut=0.00005, B-K_cut=+0.00262
+     Mixed-DMC OBDM bias diagnostic (eta_s=0): mixed n1(d/2)=0.999, mixed n1(d)=0.893 vs CS_n1(d/2)<=0.0882!
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 201.28s
+==============================================================================

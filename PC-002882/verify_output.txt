@@ -1,0 +1,227 @@
+================================================================================
+SECTION 0: EXACT ANALYTIC THEOREMS & CORE ENGINE BENCHMARKS
+================================================================================
+  [PASS] Gibbs-Duhem residual max|P+eps-mu*n| = 2.27e-13 MeV/fm^3
+  [PASS] Komoltsev-Kurkela pQCD benchmark (CET-stiff, X=2): (c_s^2)^min_lim = 0.2993 (published [0.30, 0.32])
+  [PASS] Newtonian n=1 polytrope k_2 = 0.25991 (exact = 0.25991)
+  [PASS] Batched vs exact FOPT star: dM=0.021%, dR=0.272%, dLambda=0.890%
+  [PASS] Theorem 1 (d_c <= 0.2 disk): max c_s^2 = 1/3 + 0.2*sqrt(2) = 0.6162 at Delta=Delta'=-0.1414;
+         exact disk fractions: super-conformal(c_s^2>1/3)=0.500, Delta<0=0.500, sub-conformal=0.375, pQCD-wedge=0.125
+  [PASS] Theorem 2 (p/p_free identity): max rel |d1_num - 9*Delta/(1-3*Delta)| = 3.90e-04;
+         at Delta=0 crossing (c_s^2=0.689): d^2 ln(p/p_free)/d(ln mu)^2 = -6.201 vs exact -6.197 (rel err 0.059%, strict concave max!)
+
+================================================================================
+SECTION 1: EXPLICIT HIC THERMAL + ISOSPIN-ASYMMETRY BRIDGE (MODULE 1)
+================================================================================
+Accepted MC samples: Huth=2652, Full=3000
+
+--- Table 1A: HIC Thermal Pressure Budget (SNM, Au+Au UrQMD T(n)) ---
+ n/n0  T[MeV]   P_cold   eps_th  P_th_tot  P_th/Ptot   sig_th  Gam_th  f_Delta
+  1.0    25.0     0.00     3.39      3.18      1.000     0.23   1.943    0.000
+  1.5    38.0     3.42     8.02      8.08      0.702     0.66   2.010    0.001
+  2.0    54.0    10.79    16.76     16.80      0.609     1.52   2.000    0.008
+  2.5    72.0    22.91    33.05     29.40      0.562     2.45   1.883    0.030
+  3.0    94.0    40.45    67.32     45.95      0.532     2.56   1.675    0.086
+  3.5   114.0    63.95   118.16     60.99      0.488     2.11   1.514    0.163
+  4.0   134.0    93.92   190.84     76.43      0.449     7.08   1.399    0.253
+
+--- Table 1B: Cold Beta-Eq NS Pressure Bands from HIC (MeV/fm^3) ---
+n=1.0 n0 (x_p=0.053, x_mu=0.005):
+  Huth-2022 baseline :   3.17 [  2.63,   3.70] (68%) | [  2.10,   4.19] (95%)
+  Full isospin (Ksym):   3.09 [  2.60,   3.62] (68%) | [  2.15,   4.10] (95%)
+  Full + thermal sys :   3.08 [  2.57,   3.66] (68%) | [  2.00,   4.23] (95%)
+  Variance shares    : SNM= 0.0% | S0,L=83.0% | Ksym,Qsym= 0.0% | Thermal=17.0%
+n=1.5 n0 (x_p=0.078, x_mu=0.020):
+  Huth-2022 baseline :   9.36 [  8.16,  10.67] (68%) | [  7.07,  11.85] (95%)
+  Full isospin (Ksym):   8.46 [  7.06,   9.86] (68%) | [  5.65,  11.05] (95%)
+  Full + thermal sys :   8.49 [  6.93,  10.04] (68%) | [  5.27,  11.46] (95%)
+  Variance shares    : SNM= 4.3% | S0,L=29.9% | Ksym,Qsym=50.8% | Thermal=15.0%
+n=2.0 n0 (x_p=0.093, x_mu=0.029):
+  Huth-2022 baseline :  19.98 [ 17.66,  22.55] (68%) | [ 15.60,  24.74] (95%)
+  Full isospin (Ksym):  18.13 [ 14.11,  21.69] (68%) | [  9.67,  24.56] (95%)
+  Full + thermal sys :  18.09 [ 13.78,  22.00] (68%) | [  9.10,  25.27] (95%)
+  Variance shares    : SNM=10.4% | S0,L=11.6% | Ksym,Qsym=66.4% | Thermal=11.7%
+n=2.5 n0 (x_p=0.102, x_mu=0.036):
+  Huth-2022 baseline :  35.73 [ 31.47,  40.43] (68%) | [ 27.86,  44.26] (95%)
+  Full isospin (Ksym):  33.37 [ 25.23,  39.91] (68%) | [ 15.27,  45.15] (95%)
+  Full + thermal sys :  33.40 [ 24.66,  40.45] (68%) | [ 15.04,  46.26] (95%)
+  Variance shares    : SNM=18.0% | S0,L= 7.2% | Ksym,Qsym=66.4% | Thermal= 8.4%
+n=3.0 n0 (x_p=0.110, x_mu=0.041):
+  Huth-2022 baseline :  57.20 [ 49.90,  64.92] (68%) | [ 44.22,  71.01] (95%)
+  Full isospin (Ksym):  54.95 [ 41.65,  64.85] (68%) | [ 26.24,  72.13] (95%)
+  Full + thermal sys :  54.83 [ 41.28,  65.40] (68%) | [ 25.78,  72.89] (95%)
+  Variance shares    : SNM=26.5% | S0,L= 5.9% | Ksym,Qsym=63.6% | Thermal= 4.0%
+n=3.5 n0 (x_p=0.117, x_mu=0.046):
+  Huth-2022 baseline :  84.94 [ 73.35,  96.99] (68%) | [ 64.54, 106.47] (95%)
+  Full isospin (Ksym):  83.32 [ 64.54,  96.97] (68%) | [ 44.72, 106.09] (95%)
+  Full + thermal sys :  83.38 [ 64.75,  97.43] (68%) | [ 43.31, 106.53] (95%)
+  Variance shares    : SNM=36.7% | S0,L= 5.3% | Ksym,Qsym=56.4% | Thermal= 1.5%
+
+================================================================================
+SECTIONS 2 & 3: EXTREMAL FOPT FRONTIER & 10-ABLATION BAYESIAN INFERENCE
+================================================================================
+
+--- Table 2A: Deterministic Extremal Max Stable FOPT Jump Delta_eps/eps_tr (dn_tr/n0) ---
+n_tr/n0 |      Causal+GW |     +pQCD(c=1) |  Full2026(c=1) |     +HESS(c=1) | Full26(c2=1/3)
+   1.50 |  1.867 (2.50) |  1.867 (2.50) |  0.697 (1.00) |  0.697 (1.00) |  0.000 (0.00)
+   1.80 |  1.367 (2.20) |  1.367 (2.20) |  0.719 (1.20) |  0.719 (1.20) |  0.000 (0.00)
+   2.00 |  1.060 (1.90) |  1.060 (1.90) |  0.453 (0.85) |  0.453 (0.85) |  0.000 (0.00)
+   2.20 |  0.973 (1.90) |  0.973 (1.90) |  0.498 (1.00) |  0.498 (1.00) |  0.000 (0.00)
+   2.50 |  0.752 (1.65) |  0.752 (1.65) |  0.456 (1.00) |  0.456 (1.00) |  0.000 (0.00)
+   2.80 |  0.587 (1.40) |  0.587 (1.40) |  0.419 (1.00) |  0.419 (1.00) |  0.021 (0.05)
+   3.00 |  0.564 (1.40) |  0.564 (1.40) |  0.483 (1.20) |  0.483 (1.20) |  0.081 (0.20)
+   3.30 |  0.443 (1.20) |  0.443 (1.20) |  0.369 (1.00) |  0.369 (1.00) |  0.044 (0.12)
+   3.60 |  0.431 (1.20) |  0.431 (1.20) |  0.239 (0.70) |  0.239 (0.70) |  0.000 (0.00)
+   4.00 |  0.392 (1.20) |  0.392 (1.20) |  0.392 (1.20) |  0.392 (1.20) |  0.392 (1.20)
+   4.50 |  0.351 (1.20) |  0.351 (1.20) |  0.351 (1.20) |  0.351 (1.20) |  0.351 (1.20)
+   5.00 |  0.239 (0.85) |  0.239 (0.85) |  0.239 (0.85) |  0.239 (0.85) |  0.239 (0.85)
+
+Generated 7685 valid EOSs (M_tov >= 1.75 Msun) from 4500 smooth + 4500 FOPT draws.
+--- Table 2B & 3: Bulk EOS, Crossover Audit & FOPT Bayes Factors Across 10 Ablations ---
+
+[1_Pre2024+ChEFT+pQCD8] (ESS_sm=369, ESS_fopt=316)
+  R14=11.94 [11.60,12.17] km | R20=11.93 | dR=+0.01 [-0.31,+0.30] | L14=474 | M_tov=2.22 | nc_tov=5.92 n0
+  P15=8.44, P20=22.7, P30=88.5 MeV/fm^3 | n_peak=3.92 [2.80,5.35] n0 (cs2_max=0.77)
+  CROSSOVER (M_TOV): P(gam<1.75)=94.4% | P(d_c<0.2)=75.7% | P(C_gapped)=33.7% | P(C_strict)=11.1% | 2.0Msun: P(d_c<0.2)=10.8%, P(C_gap)= 6.6%
+    -> Super-conformal FALSE POSITIVE share of d_c<0.2: 74.5% (Delta<0: 69.0%, cs2>1/3: 53.4%) | P(Delta<0)=79.1% (BF=0.87)
+    -> Onset n_cross/n0 (68%): d_c<0.2: 4.56 [3.63,5.72] | C_gapped: 4.46 [3.56,5.38] | C_strict: 4.68 [3.53,5.48]
+  FOPT BFs vs smooth: stable=1.04, destab=1.24, twin=0.0000 | vs no_FOPT: stable=1.22, destab=1.46
+    -> Stable FOPT: n_tr=3.79 [2.60,4.92] n0 (68%) | deps/eps_tr<0.27 (84%), <0.51 (97.5%) | dn/n_tr<0.22 (84%) | Destab n_tr=4.87 [3.78,5.91] n0
+
+[2_Astro2026_XPSI_only] (ESS_sm=377, ESS_fopt=252)
+  R14=11.80 [11.38,12.05] km | R20=11.82 | dR=+0.07 [-0.27,+0.40] | L14=439 | M_tov=2.27 | nc_tov=5.95 n0
+  P15=8.08, P20=20.7, P30=86.8 MeV/fm^3 | n_peak=3.90 [2.84,5.52] n0 (cs2_max=0.83)
+  CROSSOVER (M_TOV): P(gam<1.75)=95.2% | P(d_c<0.2)=57.1% | P(C_gapped)=17.4% | P(C_strict)= 5.4% | 2.0Msun: P(d_c<0.2)= 7.0%, P(C_gap)= 3.9%
+    -> Super-conformal FALSE POSITIVE share of d_c<0.2: 84.3% (Delta<0: 81.0%, cs2>1/3: 65.8%) | P(Delta<0)=90.0% (BF=2.09)
+    -> Onset n_cross/n0 (68%): d_c<0.2: 4.71 [3.85,5.83] | C_gapped: 4.54 [3.64,5.41] | C_strict: 4.83 [3.53,5.48]
+  FOPT BFs vs smooth: stable=0.81, destab=0.64, twin=0.0000 | vs no_FOPT: stable=1.31, destab=1.05
+    -> Stable FOPT: n_tr=3.68 [2.56,4.73] n0 (68%) | deps/eps_tr<0.27 (84%), <0.57 (97.5%) | dn/n_tr<0.22 (84%) | Destab n_tr=5.11 [3.90,6.07] n0
+
+[3_Astro2026+HIC_only] (ESS_sm=366, ESS_fopt=247)
+  R14=11.82 [11.45,12.04] km | R20=11.81 | dR=+0.05 [-0.31,+0.36] | L14=439 | M_tov=2.26 | nc_tov=5.97 n0
+  P15=8.15, P20=20.8, P30=86.3 MeV/fm^3 | n_peak=3.95 [2.85,5.53] n0 (cs2_max=0.83)
+  CROSSOVER (M_TOV): P(gam<1.75)=95.4% | P(d_c<0.2)=57.3% | P(C_gapped)=17.3% | P(C_strict)= 5.3% | 2.0Msun: P(d_c<0.2)= 6.6%, P(C_gap)= 3.7%
+    -> Super-conformal FALSE POSITIVE share of d_c<0.2: 84.4% (Delta<0: 81.4%, cs2>1/3: 65.0%) | P(Delta<0)=90.5% (BF=2.19)
+    -> Onset n_cross/n0 (68%): d_c<0.2: 4.76 [3.92,5.84] | C_gapped: 4.68 [3.72,5.43] | C_strict: 4.91 [3.71,5.48]
+  FOPT BFs vs smooth: stable=0.81, destab=0.67, twin=0.0000 | vs no_FOPT: stable=1.23, destab=1.01
+    -> Stable FOPT: n_tr=3.75 [2.53,4.91] n0 (68%) | deps/eps_tr<0.27 (84%), <0.57 (97.5%) | dn/n_tr<0.22 (84%) | Destab n_tr=5.22 [3.90,6.08] n0
+
+[4_Astro2026+pQCD_only] (ESS_sm=268, ESS_fopt=229)
+  R14=11.77 [11.37,12.03] km | R20=11.68 | dR=-0.01 [-0.36,+0.29] | L14=427 | M_tov=2.20 | nc_tov=6.06 n0
+  P15=8.03, P20=20.7, P30=82.8 MeV/fm^3 | n_peak=3.88 [2.85,5.44] n0 (cs2_max=0.79)
+  CROSSOVER (M_TOV): P(gam<1.75)=94.3% | P(d_c<0.2)=73.8% | P(C_gapped)=29.4% | P(C_strict)= 9.6% | 2.0Msun: P(d_c<0.2)=11.5%, P(C_gap)= 5.9%
+    -> Super-conformal FALSE POSITIVE share of d_c<0.2: 79.0% (Delta<0: 74.3%, cs2>1/3: 57.7%) | P(Delta<0)=82.9% (BF=1.12)
+    -> Onset n_cross/n0 (68%): d_c<0.2: 4.70 [3.75,5.85] | C_gapped: 4.54 [3.64,5.43] | C_strict: 4.83 [3.53,5.48]
+  FOPT BFs vs smooth: stable=1.16, destab=1.10, twin=0.0000 | vs no_FOPT: stable=1.69, destab=1.61
+    -> Stable FOPT: n_tr=3.75 [2.40,4.94] n0 (68%) | deps/eps_tr<0.27 (84%), <0.57 (97.5%) | dn/n_tr<0.26 (84%) | Destab n_tr=5.11 [3.86,6.09] n0
+
+[5_Full2026_XPSI_Headline] (ESS_sm=264, ESS_fopt=223)
+  R14=11.78 [11.41,12.03] km | R20=11.66 | dR=-0.03 [-0.39,+0.25] | L14=426 | M_tov=2.19 | nc_tov=6.10 n0
+  P15=8.12, P20=20.8, P30=82.2 MeV/fm^3 | n_peak=3.95 [2.85,5.46] n0 (cs2_max=0.79)
+  CROSSOVER (M_TOV): P(gam<1.75)=94.4% | P(d_c<0.2)=73.3% | P(C_gapped)=28.8% | P(C_strict)= 9.3% | 2.0Msun: P(d_c<0.2)=10.9%, P(C_gap)= 5.7%
+    -> Super-conformal FALSE POSITIVE share of d_c<0.2: 79.3% (Delta<0: 75.1%, cs2>1/3: 56.9%) | P(Delta<0)=83.9% (BF=1.20)
+    -> Onset n_cross/n0 (68%): d_c<0.2: 4.77 [3.84,5.88] | C_gapped: 4.75 [3.72,5.51] | C_strict: 4.83 [3.70,5.48]
+  FOPT BFs vs smooth: stable=1.15, destab=1.13, twin=0.0000 | vs no_FOPT: stable=1.58, destab=1.54
+    -> Stable FOPT: n_tr=3.75 [2.39,5.00] n0 (68%) | deps/eps_tr<0.27 (84%), <0.57 (97.5%) | dn/n_tr<0.26 (84%) | Destab n_tr=5.22 [3.86,6.18] n0
+
+[6_Full2026_XPSI_pQCD_TOV] (ESS_sm=370, ESS_fopt=248)
+  R14=11.82 [11.46,12.04] km | R20=11.81 | dR=+0.04 [-0.31,+0.35] | L14=439 | M_tov=2.25 | nc_tov=5.98 n0
+  P15=8.16, P20=21.0, P30=85.8 MeV/fm^3 | n_peak=3.95 [2.85,5.52] n0 (cs2_max=0.82)
+  CROSSOVER (M_TOV): P(gam<1.75)=95.2% | P(d_c<0.2)=60.5% | P(C_gapped)=18.2% | P(C_strict)= 5.6% | 2.0Msun: P(d_c<0.2)= 7.0%, P(C_gap)= 3.9%
+    -> Super-conformal FALSE POSITIVE share of d_c<0.2: 84.4% (Delta<0: 81.4%, cs2>1/3: 65.0%) | P(Delta<0)=89.9% (BF=2.06)
+    -> Onset n_cross/n0 (68%): d_c<0.2: 4.76 [3.92,5.84] | C_gapped: 4.68 [3.72,5.43] | C_strict: 4.91 [3.71,5.48]
+  FOPT BFs vs smooth: stable=0.86, destab=0.70, twin=0.0000 | vs no_FOPT: stable=1.30, destab=1.07
+    -> Stable FOPT: n_tr=3.75 [2.53,4.91] n0 (68%) | deps/eps_tr<0.27 (84%), <0.57 (97.5%) | dn/n_tr<0.22 (84%) | Destab n_tr=5.22 [3.90,6.08] n0
+
+[7_Full2026_Maryland] (ESS_sm=343, ESS_fopt=292)
+  R14=11.96 [11.67,12.16] km | R20=11.94 | dR=-0.00 [-0.32,+0.30] | L14=478 | M_tov=2.22 | nc_tov=5.92 n0
+  P15=8.51, P20=22.8, P30=88.5 MeV/fm^3 | n_peak=3.98 [2.83,5.35] n0 (cs2_max=0.77)
+  CROSSOVER (M_TOV): P(gam<1.75)=94.7% | P(d_c<0.2)=75.7% | P(C_gapped)=33.7% | P(C_strict)=11.0% | 2.0Msun: P(d_c<0.2)= 9.9%, P(C_gap)= 6.2%
+    -> Super-conformal FALSE POSITIVE share of d_c<0.2: 74.2% (Delta<0: 69.0%, cs2>1/3: 52.2%) | P(Delta<0)=79.5% (BF=0.89)
+    -> Onset n_cross/n0 (68%): d_c<0.2: 4.58 [3.63,5.72] | C_gapped: 4.49 [3.63,5.39] | C_strict: 4.69 [3.71,5.48]
+  FOPT BFs vs smooth: stable=1.03, destab=1.29, twin=0.0000 | vs no_FOPT: stable=1.13, destab=1.42
+    -> Stable FOPT: n_tr=3.85 [2.62,4.93] n0 (68%) | deps/eps_tr<0.27 (84%), <0.51 (97.5%) | dn/n_tr<0.22 (84%) | Destab n_tr=4.87 [3.77,5.91] n0
+
+[8_Full2026+HESS1731] (ESS_sm=229, ESS_fopt=196)
+  R14=11.73 [11.33,12.00] km | R20=11.64 | dR=-0.02 [-0.37,+0.26] | L14=415 | M_tov=2.19 | nc_tov=6.13 n0
+  P15=7.97, P20=20.2, P30=81.8 MeV/fm^3 | n_peak=3.87 [2.85,5.44] n0 (cs2_max=0.80)
+  CROSSOVER (M_TOV): P(gam<1.75)=94.1% | P(d_c<0.2)=73.4% | P(C_gapped)=28.2% | P(C_strict)= 9.1% | 2.0Msun: P(d_c<0.2)=11.2%, P(C_gap)= 5.8%
+    -> Super-conformal FALSE POSITIVE share of d_c<0.2: 79.9% (Delta<0: 75.8%, cs2>1/3: 57.9%) | P(Delta<0)=84.3% (BF=1.24)
+    -> Onset n_cross/n0 (68%): d_c<0.2: 4.77 [3.84,5.88] | C_gapped: 4.75 [3.72,5.43] | C_strict: 4.84 [3.53,5.49]
+  FOPT BFs vs smooth: stable=1.23, destab=1.09, twin=0.0000 | vs no_FOPT: stable=1.83, destab=1.61
+    -> Stable FOPT: n_tr=3.75 [1.96,4.95] n0 (68%) | deps/eps_tr<0.27 (84%), <0.57 (97.5%) | dn/n_tr<0.26 (84%) | Destab n_tr=5.22 [3.86,6.19] n0
+
+[9_Full2026+BW_J0952] (ESS_sm=191, ESS_fopt=146)
+  R14=11.82 [11.46,12.05] km | R20=11.82 | dR=+0.08 [-0.21,+0.35] | L14=450 | M_tov=2.26 | nc_tov=5.92 n0
+  P15=8.11, P20=20.8, P30=86.7 MeV/fm^3 | n_peak=3.68 [2.78,4.91] n0 (cs2_max=0.81)
+  CROSSOVER (M_TOV): P(gam<1.75)=96.5% | P(d_c<0.2)=75.7% | P(C_gapped)=27.3% | P(C_strict)= 8.5% | 2.0Msun: P(d_c<0.2)= 5.7%, P(C_gap)= 2.6%
+    -> Super-conformal FALSE POSITIVE share of d_c<0.2: 83.7% (Delta<0: 81.3%, cs2>1/3: 58.1%) | P(Delta<0)=88.1% (BF=1.71)
+    -> Onset n_cross/n0 (68%): d_c<0.2: 4.57 [3.71,5.68] | C_gapped: 4.54 [3.73,5.30] | C_strict: 4.84 [3.71,5.48]
+  FOPT BFs vs smooth: stable=1.26, destab=1.26, twin=0.0000 | vs no_FOPT: stable=1.83, destab=1.82
+    -> Stable FOPT: n_tr=3.83 [1.56,4.69] n0 (68%) | deps/eps_tr<0.27 (84%), <0.57 (97.5%) | dn/n_tr<0.26 (84%) | Destab n_tr=4.92 [3.85,5.91] n0
+
+[10_Full2026_HuthHIC] (ESS_sm=326, ESS_fopt=273)
+  R14=11.86 [11.53,12.07] km | R20=11.73 | dR=-0.08 [-0.42,+0.20] | L14=449 | M_tov=2.19 | nc_tov=6.07 n0
+  P15=8.41, P20=22.0, P30=82.8 MeV/fm^3 | n_peak=4.08 [3.05,5.52] n0 (cs2_max=0.78)
+  CROSSOVER (M_TOV): P(gam<1.75)=94.9% | P(d_c<0.2)=73.0% | P(C_gapped)=29.5% | P(C_strict)= 8.9% | 2.0Msun: P(d_c<0.2)=10.1%, P(C_gap)= 5.7%
+    -> Super-conformal FALSE POSITIVE share of d_c<0.2: 78.5% (Delta<0: 73.9%, cs2>1/3: 56.2%) | P(Delta<0)=83.9% (BF=1.20)
+    -> Onset n_cross/n0 (68%): d_c<0.2: 4.87 [3.92,5.89] | C_gapped: 4.75 [3.73,5.57] | C_strict: 4.91 [3.77,5.49]
+  FOPT BFs vs smooth: stable=1.01, destab=1.19, twin=0.0000 | vs no_FOPT: stable=1.16, destab=1.36
+    -> Stable FOPT: n_tr=3.90 [2.47,5.14] n0 (68%) | deps/eps_tr<0.31 (84%), <0.57 (97.5%) | dn/n_tr<0.26 (84%) | Destab n_tr=5.23 [3.90,6.19] n0
+
+================================================================================
+SECTION 4: MATCHED-BAROTROPE DISCRIMINATORS & RELATIVISTIC ASTEROSEISMOLOGY
+================================================================================
+
+--- Benchmark A: Incompressible Cowling C -> 0 Convergence ---
+  C=0.010: wbar_f=1.4061 (exact Cowling sqrt(2)=1.4142), Q_f=0.6781 (exact sqrt(3/2pi)=0.6910)
+  C=0.001: wbar_f=1.4134 (exact Cowling sqrt(2)=1.4142), Q_f=0.6897 (exact sqrt(3/2pi)=0.6910)
+
+--- Benchmark B: Delta_eps -> 0 Scaling of Discontinuity g-mode ---
+  dn=0.05 n0 (deps/eps_tr=0.023): nu_g= 264.9 Hz | nu_g/sqrt(df)=1729.5 Hz | ZL-Eq.34= 259.4 Hz | Q_g=0.00005
+  dn=0.15 n0 (deps/eps_tr=0.070): nu_g= 461.7 Hz | nu_g/sqrt(df)=1739.9 Hz | ZL-Eq.34= 453.9 Hz | Q_g=0.00003
+  dn=0.35 n0 (deps/eps_tr=0.164): nu_g= 713.9 Hz | nu_g/sqrt(df)=1761.3 Hz | ZL-Eq.34= 705.9 Hz | Q_g=0.00028
+  dn=0.60 n0 (deps/eps_tr=0.282): nu_g= 950.1 Hz | nu_g/sqrt(df)=1790.4 Hz | ZL-Eq.34= 941.4 Hz | Q_g=0.00147
+
+--- Table 4: Four Viable Matched-Barotrope Pairs (All Passing 2026 Constraints) ---
+
+[Pair0_EarlyFOPT]
+  EOS A (n_tr=1.85n0, deps/eps_tr=0.416): M_TOV=2.181, R14=11.352 km, R20=11.449 km, dR=+0.097 km, L14=309.1, P(pQCD)=1.00
+  EOS B (Hadronic)  : M_TOV=2.141, R14=11.317 km, R20=11.295 km, dR=-0.022 km, L14=304.0, P(pQCD)=1.00
+  Barotrope match   : RMS(dP/P)=11.37% | max|dR(1.2-2.0)|=0.154 km | max|dLam/Lam|=15.93% | Bauswein f_peak=3.365 kHz
+  At M=1.40 Msun (R_A=11.366, R_B=11.329 km; L_A=295.6, L_B=289.1; full-GR f-mode diff=-9.1 Hz):
+    HYB Slow-conv g-mode (r_tr/R=0.693): nu_g=1048.7 Hz (ZL-Eq.34=860.9 Hz), Q_g=0.00943 (cancel=96.8%), dPhi_g=-0.06279 rad/star (2*dPhi=-0.12557 rad BNS)
+    HYB Rapid-conv check: 0 g-modes in [80, 1400] Hz [PASS]
+    HAD Barotropic g-mode = 0 Hz | HAD npeu Composition g_1-mode: nu_g1=182.5 Hz, Q_g1=0.00089, dPhi_g1=-0.01822 rad/star
+
+[Pair1_MidFOPT]
+  EOS A (n_tr=2.75n0, deps/eps_tr=0.236): M_TOV=2.170, R14=11.984 km, R20=11.692 km, dR=-0.292 km, L14=500.9, P(pQCD)=1.00
+  EOS B (Hadronic)  : M_TOV=2.174, R14=12.022 km, R20=11.653 km, dR=-0.369 km, L14=496.9, P(pQCD)=1.00
+  Barotrope match   : RMS(dP/P)=6.00% | max|dR(1.2-2.0)|=0.039 km | max|dLam/Lam|=4.69% | Bauswein f_peak=2.994 kHz
+  At M=1.85 Msun (R_A=11.945, R_B=11.916 km; L_A=65.9, L_B=64.4; full-GR f-mode diff=-7.8 Hz):
+    HYB Slow-conv g-mode (r_tr/R=0.470): nu_g=892.9 Hz (ZL-Eq.34=892.1 Hz), Q_g=0.00079 (cancel=99.2%), dPhi_g=-0.00022 rad/star (2*dPhi=-0.00044 rad BNS)
+    HYB Rapid-conv check: 0 g-modes in [80, 1400] Hz [PASS]
+    HAD Barotropic g-mode = 0 Hz | HAD npeu Composition g_1-mode: nu_g1=157.2 Hz, Q_g1=0.00080, dPhi_g1=-0.00720 rad/star
+
+[Pair2_HighFOPT]
+  EOS A (n_tr=3.00n0, deps/eps_tr=0.212): M_TOV=2.239, R14=11.982 km, R20=12.084 km, dR=+0.101 km, L14=477.3, P(pQCD)=1.00
+  EOS B (Hadronic)  : M_TOV=2.290, R14=11.980 km, R20=12.260 km, dR=+0.281 km, L14=504.7, P(pQCD)=1.00
+  Barotrope match   : RMS(dP/P)=12.70% | max|dR(1.2-2.0)|=0.177 km | max|dLam/Lam|=14.33% | Bauswein f_peak=2.988 kHz
+  At M=2.00 Msun (R_A=12.103, R_B=12.280 km; L_A=42.4, L_B=49.6; full-GR f-mode diff=+51.3 Hz):
+    HYB Slow-conv g-mode (r_tr/R=0.389): nu_g=825.6 Hz (ZL-Eq.34=897.2 Hz), Q_g=0.00010 (cancel=99.8%), dPhi_g=-0.00000 rad/star (2*dPhi=-0.00001 rad BNS)
+    HYB Rapid-conv check: 0 g-modes in [80, 1400] Hz [PASS]
+    HAD Barotropic g-mode = 0 Hz | HAD npeu Composition g_1-mode: nu_g1=148.7 Hz, Q_g1=0.00080, dPhi_g1=-0.00627 rad/star
+
+[Pair3_Crossover]
+  EOS A (smooth crossover): M_TOV=2.265, R14=11.863 km, R20=12.215 km, dR=+0.352 km, L14=470.1, P(pQCD)=1.00
+  EOS B (Hadronic)  : M_TOV=2.338, R14=11.856 km, R20=12.141 km, dR=+0.285 km, L14=442.3, P(pQCD)=1.00
+  Barotrope match   : RMS(dP/P)=6.94% | max|dR(1.2-2.0)|=0.073 km | max|dLam/Lam|=8.12% | Bauswein f_peak=3.037 kHz
+  At M=2.00 Msun (R_A=12.232, R_B=12.159 km; L_A=49.3, L_B=46.4; full-GR f-mode diff=-19.5 Hz):
+    TOV core (n_c=5.25n0 vs 5.58n0): XOV(Delta=+0.041, cs2=0.290, d_c=0.041 -> C_strict!) vs HAD(Delta=-0.074, cs2=0.543, d_c=0.155 -> d_c<0.2 FALSE POSITIVE!)
+    Thermal post-merger discriminator (T=50 MeV, eps_th=40 MeV/fm^3): Gamma_th(HAD)=1.85 vs Gamma_th(QM)=1.33 -> Delta P_th = -20.7 MeV/fm^3 -> Delta f_peak ~ +150 to +250 Hz
+    HAD Barotropic g-mode = 0 Hz | HAD npeu Composition g_1-mode: nu_g1=151.5 Hz, Q_g1=0.00065, dPhi_g1=-0.00398 rad/star
+
+================================================================================
+TIMING: Sec0=0.1s | Sec1=5.4s | Sec2+3=28.2s | Sec4=10.5s | TOTAL=44.1s
+ALL PC-002882 CHECKS AND ASSERTIONS PASSED IN 44.1s.
+================================================================================

@@ -1,0 +1,162 @@
+================================================================================
+PC-003226 (PC-3226) MULTI-MESSENGER VERIFICATION SUITE
+================================================================================
+
+[SECTION 0] Analytic Microphysics Benchmarks
+  Sync G(x) rel err = 2.72e-11; lookup err = 7.24e-10; IC Thomson ratio = 1.00025
+  Vernetto+16 CMB benchmark: K_gg(2.2 PeV) = 0.1415 kpc^-1 (pub 0.141 kpc^-1)
+  Hadronic 100 PeV energy frac: f_gam(Pythia8)=0.1587, f_gam(Kelner-SIBYLL)=0.1600
+  GALPROP ISRF U_tot(z=2,5,10 kpc) = (2.064, 0.954, 0.520) eV cm^-3
+  Ackermann+14 + Haze IC reproduction: n_e=2.159 (pub 2.17+/-0.05), E_e,cut=1.231 TeV (pub 1.25+/-0.13), W_e=1.014e+52 erg (pub 1.0e52), B=8.48 uG (pub 8.4+/-0.2), chi2=65.51
+  gamma-gamma tau(d=10 kpc) at [10, 40, 100, 200, 500, 1000] TeV = [0.0019 0.0129 0.0312 0.0573 0.5144 1.1287]
+
+[SECTION 1] Pillar 1: Multi-Messenger Pincer Test of Keshet & Gurwich (2026)
+  Footprint: Omega(b>10)=0.409 sr, Omega(b>30)=0.194 sr, Omega_HAWC=0.387 sr, overlap=1.0000, Table 2 events in HAWC FOV=7/7, E>200 TeV=0/7
+  Keshet+26 Eq.(1) L_nu(100 TeV..10 PeV) = 8.135e+35 erg/s (pub 8.1e35 erg/s); f_b30=0.517, f_NE=0.187
+  IceCube 2-bin null deviance (obs=7,0; bkg=0.72,0.43): D_null = 20.14 (4.49 sigma)
+    Model |  p_p |   Ecut | R_unif |  R_b30 |  R_NE | r_hi/lo(c/r) | mu>200(N=6) |  D_j_u | D_j_b30 | f_had(10) |       U_i(pp/ISM)
+  Pythia8 |  1.8 |    1PV |   4.19 |   2.16 |  0.78 |  0.22/ 0.29  | 1.53 (1.79) |  12.19 |    8.48 |    0.0896 | 3.36e+55/1.87e+55
+  Pythia8 |  1.8 |    3PV |   1.86 |   0.96 |  0.35 |  0.39/ 0.53  | 2.11 (2.50) |   9.08 |    6.68 |    0.0245 | 1.16e+55/6.47e+54
+  Pythia8 |  1.8 |   10PV |   1.08 |   0.56 |  0.20 |  0.59/ 0.85  | 2.66 (3.18) |   8.52 |    7.22 |    0.0099 | 6.06e+54/3.37e+54
+  Pythia8 |  1.8 |  100PV |   0.58 |   0.30 |  0.11 |  0.98/ 1.54  | 3.40 (4.07) |   9.67 |    9.20 |    0.0040 | 3.98e+54/2.21e+54
+  Pythia8 |  1.9 |    1PV |   4.91 |   2.54 |  0.92 |  0.21/ 0.28  | 1.49 (1.75) |  13.05 |    9.25 |    0.2029 | 5.48e+55/3.04e+55
+  Pythia8 |  1.9 |    3PV |   2.07 |   1.07 |  0.39 |  0.37/ 0.50  | 2.05 (2.44) |   9.42 |    6.82 |    0.0587 | 1.84e+55/1.02e+55
+  Pythia8 |  1.9 |   10PV |   1.22 |   0.63 |  0.23 |  0.56/ 0.80  | 2.58 (3.09) |   8.67 |    7.15 |    0.0251 | 9.23e+54/5.13e+54
+  Pythia8 |  1.9 |  100PV |   0.69 |   0.36 |  0.13 |  0.90/ 1.40  | 3.27 (3.93) |   9.47 |    8.82 |    0.0112 | 5.50e+54/3.06e+54
+  Pythia8 |  2.0 |    1PV |   5.79 |   2.99 |  1.08 |  0.21/ 0.27  | 1.46 (1.70) |  13.93 |   10.10 |    0.4686 | 1.01e+56/5.61e+55
+  Pythia8 |  2.0 |    3PV |   2.30 |   1.19 |  0.43 |  0.35/ 0.48  | 1.99 (2.37) |   9.83 |    7.02 |    0.1429 | 3.35e+55/1.86e+55
+  Pythia8 |  2.0 |   10PV |   1.39 |   0.72 |  0.26 |  0.53/ 0.75  | 2.50 (2.99) |   8.88 |    7.12 |    0.0645 | 1.65e+55/9.17e+54
+  Pythia8 |  2.0 |  100PV |   0.83 |   0.43 |  0.15 |  0.82/ 1.27  | 3.14 (3.78) |   9.34 |    8.49 |    0.0314 | 9.29e+54/5.16e+54
+  Pythia8 |  2.1 |    1PV |   6.86 |   3.54 |  1.28 |  0.20/ 0.26  | 1.42 (1.66) |  14.79 |   11.01 |    1.1003 | 2.12e+56/1.18e+56
+  Pythia8 |  2.1 |    3PV |   2.80 |   1.45 |  0.52 |  0.34/ 0.45  | 1.94 (2.30) |  10.72 |    7.58 |    0.3531 | 7.10e+55/3.94e+55
+  Pythia8 |  2.1 |   10PV |   1.58 |   0.82 |  0.30 |  0.50/ 0.70  | 2.42 (2.90) |   9.16 |    7.14 |    0.1680 | 3.51e+55/1.95e+55
+  Pythia8 |  2.1 |  100PV |   0.99 |   0.51 |  0.18 |  0.75/ 1.14  | 3.01 (3.63) |   9.32 |    8.20 |    0.0883 | 1.96e+55/1.09e+55
+  Pythia8 |  2.2 |    1PV |   8.16 |   4.21 |  1.52 |  0.19/ 0.25  | 1.38 (1.62) |  15.63 |   11.97 |    2.6200 | 5.01e+56/2.79e+56
+  Pythia8 |  2.2 |    3PV |   3.42 |   1.77 |  0.64 |  0.32/ 0.43  | 1.88 (2.23) |  11.70 |    8.29 |    0.8835 | 1.72e+56/9.57e+55
+  Pythia8 |  2.2 |   10PV |   1.91 |   0.99 |  0.36 |  0.47/ 0.65  | 2.34 (2.80) |   9.74 |    7.35 |    0.4414 | 8.75e+55/4.86e+55
+  Pythia8 |  2.2 |  100PV |   1.18 |   0.61 |  0.22 |  0.69/ 1.03  | 2.87 (3.48) |   9.41 |    7.99 |    0.2487 | 5.04e+55/2.80e+55
+  Kel-SIB |  2.0 |    1PV |   6.21 |   3.21 |  1.16 |  0.21/ 0.27  | 1.46 (1.70) |  14.31 |   10.50 |    0.4902 | 1.01e+56/5.61e+55
+  Kel-SIB |  2.0 |    3PV |   2.57 |   1.33 |  0.48 |  0.35/ 0.48  | 1.99 (2.37) |  10.40 |    7.40 |    0.1495 | 3.35e+55/1.86e+55
+  Kel-SIB |  2.0 |   10PV |   1.56 |   0.81 |  0.29 |  0.53/ 0.75  | 2.50 (2.99) |   9.33 |    7.34 |    0.0675 | 1.65e+55/9.17e+54
+  Kel-SIB |  2.0 |  100PV |   0.98 |   0.51 |  0.18 |  0.82/ 1.27  | 3.14 (3.78) |   9.72 |    8.64 |    0.0328 | 9.29e+54/5.16e+54
+  Kaf-SIB |  2.0 |    1PV |   8.22 |   4.25 |  1.53 |  0.21/ 0.27  | 1.46 (1.70) |  15.76 |   12.14 |    0.4938 | 1.01e+56/5.61e+55
+  Kaf-SIB |  2.0 |    3PV |   3.44 |   1.78 |  0.64 |  0.35/ 0.48  | 1.99 (2.37) |  11.97 |    8.59 |    0.1506 | 3.35e+55/1.86e+55
+  Kaf-SIB |  2.0 |   10PV |   2.05 |   1.06 |  0.38 |  0.53/ 0.75  | 2.50 (2.99) |  10.50 |    8.02 |    0.0680 | 1.65e+55/9.17e+54
+  Kaf-SIB |  2.0 |  100PV |   1.21 |   0.62 |  0.23 |  0.82/ 1.27  | 3.14 (3.78) |  10.28 |    8.88 |    0.0330 | 9.29e+54/5.16e+54
+
+[SECTION 2] Pillar 2: High-Latitude (|b|>10 deg) Hybrid Decomposition (Branch A vs Branch B)
+  --- Branch A (stat+syst, ISM eps_M=1.8, steady-state secondaries) ---
+  f_had |    chi2 |   ne | Ece[GeV] |  B[uG] | beta_H | P_B[e-12] | Pcr(8.8e-4) | W_p(8.8e-4) |  W_p(2e-3)
+   0.00 |   12.49 | 2.16 |   1265.0 |   8.40 |  -2.59 |      2.81 |        0.00 |    0.00e+00 |   0.00e+00
+   0.10 |   11.85 | 2.09 |   1329.4 |  10.66 |  -2.57 |      4.52 |        0.94 |    3.08e+55 |   1.35e+55
+   0.20 |   11.77 | 2.08 |   1374.6 |  11.88 |  -2.58 |      5.61 |        1.57 |    5.13e+55 |   2.26e+55
+   0.30 |   11.89 | 2.06 |   1392.9 |  13.40 |  -2.59 |      7.15 |        2.20 |    7.18e+55 |   3.16e+55
+   0.50 |   12.84 | 2.00 |   1176.8 |  16.36 |  -2.62 |     10.64 |        3.36 |    1.09e+56 |   4.82e+55
+   0.70 |   14.69 | 2.00 |   1000.0 |  19.29 |  -2.67 |     14.80 |        4.45 |    1.45e+56 |   6.39e+55
+   0.80 |   16.53 | 2.00 |   1263.4 |  27.90 |  -2.70 |     30.98 |        5.20 |    1.70e+56 |   7.47e+55
+   0.90 |   18.68 | 2.00 |   1119.9 |  38.57 |  -2.74 |     59.20 |        5.76 |    1.88e+56 |   8.26e+55
+   1.00 |  376.47 | 2.29 |  16539.7 | 199.53 |  -3.08 |   1584.02 |        7.64 |    2.49e+56 |   1.10e+56
+  --- Branch B (stat+syst, ISM eps_M=1.8, steady-state secondaries) ---
+  f_had |    chi2 |   ne | Ece[GeV] |  B[uG] | beta_H | P_B[e-12] | Pcr(8.8e-4) | W_p(8.8e-4) |  W_p(2e-3)
+   0.00 |   12.49 | 2.16 |   1265.0 |   8.40 |  -2.59 |      2.81 |        0.00 |    0.00e+00 |   0.00e+00
+   0.10 |   11.85 | 2.09 |   1329.4 |  10.66 |  -2.57 |      4.52 |        0.94 |    3.08e+55 |   1.35e+55
+   0.20 |   11.77 | 2.08 |   1374.6 |  11.88 |  -2.58 |      5.61 |        1.57 |    5.13e+55 |   2.26e+55
+   0.30 |   11.89 | 2.06 |   1392.9 |  13.40 |  -2.59 |      7.15 |        2.20 |    7.18e+55 |   3.16e+55
+   0.50 |   10.52 | 1.82 |    434.8 |  10.78 |  -2.56 |      4.63 |        2.22 |    7.25e+55 |   3.19e+55
+   0.70 |   10.54 | 1.70 |    301.5 |  12.20 |  -2.57 |      5.92 |        3.33 |    1.09e+56 |   4.78e+55
+   0.80 |   10.86 | 1.60 |    229.5 |  13.72 |  -2.57 |      7.49 |        4.07 |    1.33e+56 |   5.84e+55
+   0.90 |   11.35 | 1.50 |    121.1 |  13.99 |  -2.60 |      7.78 |        5.15 |    1.68e+56 |   7.39e+55
+   1.00 |  376.47 | 2.16 |    557.6 | 199.53 |  -3.08 |   1584.02 |        7.64 |    2.49e+56 |   1.10e+56
+  Pure hadronic (f_had=1.0) exclusion (unconstrained F10s=1.56): dchi2(stat+syst)=364.0 (19.1 sigma), dchi2(stat-only)=816.3 (28.6 sigma), dchi2(t=5 Myr, stat+syst)=364.0
+
+[SECTION 3] Pillar 3: Latitude-Resolved Transition (|b|<2 to 60 deg) & N-S Symmetry
+  Zone                           | B[uG] | t_IC(1TeV) | t_tot(1TeV) | t_tot(5TeV) | v_min(5TeV)
+  Base |b|<2 (z=0.2, Porter08)   |  30.0 |   0.262Myr |    0.013Myr |   0.0027Myr |    72104km/s
+  Base |b|<2 (z=0.2, Popescu17)  |  30.0 |   0.215Myr |    0.013Myr |   0.0027Myr |    72540km/s
+  Base 2<|b|<6 (z=0.6)           |  15.0 |   0.471Myr |    0.050Myr |   0.0104Myr |    56492km/s
+  Low-b 10-20 (z=2.2)            |  10.0 |   0.704Myr |    0.106Myr |   0.0222Myr |    96811km/s
+  Mid-b 20-40 (z=5.0)            |   8.4 |   0.936Myr |    0.149Myr |   0.0308Myr |   158885km/s
+  Cap   40-60 (z=8.5)            |   3.0 |   1.096Myr |    0.613Myr |   0.1319Myr |    63023km/s
+
+  North-South gamma-ray intensity ratio (Ackermann+14 Fig. 33a/b, 1-100 GeV):
+    [10-20 deg] (10 bins): I_South / I_North = 1.011 +/- 0.113
+    [20-40 deg] (13 bins): I_South / I_North = 0.928 +/- 0.033
+    [40-60 deg] (12 bins): I_South / I_North = 0.890 +/- 0.048
+
+  Latitude-resolved hadronic pressure bounds f_had^max(P_CRp <= P_th, eps_M=1.8, DSA ne>=2.0):
+  Zone                  |  Gam |    Ecut | n_H[cm-3] | P_th[e-12] |   P_CRp100 | f_max(P=Pth) | B_hz[uG]
+  Base |b|<2 (W)        | 2.06 |  1505GeV|   2.0e-01 |    461.427 |      1.728 |        1.000 |      nan
+  Base 2<|b|<6 (W)      | 2.22 |  2420GeV|   5.0e-02 |     76.904 |      1.924 |        1.000 |      nan
+  N 10-20 (n=2.0e-03)   | 1.88 | 31620GeV|   2.0e-03 |      1.846 |      4.439 |        0.416 |     8.58
+  S 10-20 (n=2.0e-03)   | 1.98 |   718GeV|   2.0e-03 |      1.846 |      4.850 |        0.381 |     9.49
+  N 20-40 (n=8.8e-04)   | 1.96 |   125GeV|   8.8e-04 |      0.812 |      6.925 |        0.117 |     7.93
+  S 20-40 (n=8.8e-04)   | 1.87 |   118GeV|   8.8e-04 |      0.812 |      6.443 |        0.126 |     6.25
+  N 40-60 (n=8.8e-04)   | 1.90 |    56GeV|   8.8e-04 |      0.812 |      8.291 |        0.098 |     3.13
+  S 40-60 (n=8.8e-04)   | 1.82 |   122GeV|   8.8e-04 |      0.812 |      7.782 |        0.104 |     3.55
+  N 20-40 (shell 2e-3)  | 1.96 |   125GeV|   2.0e-03 |      1.846 |      3.047 |        0.606 |     7.93
+  South sub-GeV spectral preference (chi2_pi0 - chi2_IC):
+    Stat-only:        20-40 deg = 86.8, 40-60 deg = 39.9
+    Stat + IEM syst:  20-40 deg = 5.4,  40-60 deg = 6.2 (combined = 11.6)
+
+[SECTION 4] Pillar 4: Hydrodynamic + Radiative Outflow-History Discrimination
+  Ambient CGM: kT=0.16 keV, c_s=206.3 km/s
+  Density-independent eROSITA age (r_s=12-15 kpc, M=1.3-3.0): BlastWave=10.8-31.2 Myr, Wind=16.2-46.9 Myr
+  Churazov+26 SE shock check (v_s=700 km/s, r_s=10-12 kpc, n_e=3e-4): M=3.39, post-shock n=9.52e-04 cm^-3, t_BW=8.0-9.6 Myr
+  DSA Mach discriminant: eROSITA M_N=1.85 -> p_DSA=3.65 (matches S-PASS 3.0-3.4, NOT FB 2.15); M=4.5 -> p_DSA=2.21
+  Spitzer e-i equilibration at r=10 kpc (n_pre=4.1e-4, zero collisionless heating):
+    M=5 (3 Myr): kT_e=1.14 keV (cosmic He: 1.17, T_eq=1.39); M=8 (2.5 Myr): 1.88 keV; M=10 (2 Myr): 2.20 keV >> 0.60 keV!
+  Pure-advection CRe cooling no-go at z=5 kpc (E_e=1.25 TeV, starting 30 TeV):
+    B= 0.0 uG: t_cool(1.25 TeV)=0.768 Myr | E_max(2.6 Myr)=356.2 GeV | E_max(5.0 Myr)=168.7 GeV
+    B= 3.0 uG: t_cool(1.25 TeV)=0.454 Myr | E_max(2.6 Myr)=203.9 GeV | E_max(5.0 Myr)= 99.2 GeV
+    B= 5.0 uG: t_cool(1.25 TeV)=0.263 Myr | E_max(2.6 Myr)=117.7 GeV | E_max(5.0 Myr)= 58.3 GeV
+    B= 8.4 uG: t_cool(1.25 TeV)=0.120 Myr | E_max(2.6 Myr)= 54.1 GeV | E_max(5.0 Myr)= 27.3 GeV
+    Advection v= 1000 km/s (E0=30 TeV @ 0.2 kpc): E_max(z=2,5,10 kpc) = (0.018, 0.012, 0.010) TeV
+    Advection v= 5000 km/s (E0=30 TeV @ 0.2 kpc): E_max(z=2,5,10 kpc) = (0.112, 0.072, 0.058) TeV
+    Advection v=20000 km/s (E0=30 TeV @ 0.2 kpc): E_max(z=2,5,10 kpc) = (0.488, 0.316, 0.254) TeV
+  Ostriker-McKee benchmark (t=10 Myr, cosmic He+H): BW r=6.15 kpc, v=344 km/s (Sarkar 2024: 6.1 kpc, 344 km/s); Wind r=3.06 kpc, v=256 km/s (pub: 3.2 kpc, 273 km/s)
+
+  Ostriker-McKee energetics (r_eRO=12 kpc, f_Omega=0.35 bipolar vs spherical):
+    Ep.1 BlastWave (20 Myr, M=1.62, kT=0.26 keV): E_sph=2.59e+56 erg, E_bip(0.35)=9.07e+55 erg
+    Continuous Wind (25 Myr, M=1.95, kT=0.32 keV): L_sph=7.67e+41 erg/s, L_bip(0.35)=2.68e+41 erg/s
+  Two-Episode Cavity Shock (Episode 2 -> r_FB=9 kpc inside pre-shocked eROSITA cavity):
+    dn=0.10, kT_cav=0.30 keV, t2=3.5 Myr: E2_bip=1.08e+56 erg, v_s2=1437 km/s, M2=5.09, p_DSA=2.16, t_acc(eta=100)=0.0145 Myr, EM_FB/EM_eRO=0.0246
+    dn=0.10, kT_cav=0.30 keV, t2=5.0 Myr: E2_bip=5.30e+55 erg, v_s2=1006 km/s, M2=3.56, p_DSA=2.34, t_acc(eta=100)=0.0286 Myr, EM_FB/EM_eRO=0.0200
+    dn=0.20, kT_cav=0.30 keV, t2=3.5 Myr: E2_bip=2.16e+56 erg, v_s2=1437 km/s, M2=5.09, p_DSA=2.16, t_acc(eta=100)=0.0145 Myr, EM_FB/EM_eRO=0.0984
+    dn=0.20, kT_cav=0.50 keV, t2=3.5 Myr: E2_bip=2.16e+56 erg, v_s2=1437 km/s, M2=3.94, p_DSA=2.28, t_acc(eta=100)=0.0142 Myr, EM_FB/EM_eRO=0.0860
+
+[SECTION 5] Comprehensive Systematic Uncertainty Propagation & Invariance Audit
+  (5A/5B/5D) Pillar 2 Hybrid Bounds under Correlated IEM, ISRF (+/-30-50%), and Hadronic Generator Shifts:
+  Systematic Case                    |  B(0/0.3/0.5)[uG] |   BrB80 c2/B |     dchi2(f=1) | W_p(f=1)[erg]
+  Baseline (IEM=base, lam=1.0, Py8)  |  8.40/13.40/16.36 |  10.9/ 13.7 |  364.0 (19.1s) |      2.49e+56
+  IEM lower env (F_min, LAT+Haze)    | 13.59/15.58/20.41 |  48.9/ 32.7 |  763.2 (27.6s) |      1.68e+56
+  IEM upper env (F_max, LAT+Haze)    |  5.40/ 5.85/ 5.51 |  61.3/  5.7 |  831.6 (28.8s) |      3.13e+56
+  ISRF -50% (lam_Gal=0.5, CMB fix)   |  7.55/13.97/18.20 |  10.7/ 12.8 |  363.9 (19.1s) |      2.49e+56
+  ISRF -30% (lam_Gal=0.7, CMB fix)   |  7.92/13.83/17.86 |  10.8/ 13.3 |  364.3 (19.1s) |      2.44e+56
+  ISRF +30% (lam_Gal=1.3, CMB fix)   |  8.79/12.76/14.37 |  10.9/ 14.4 |  363.9 (19.1s) |      2.49e+56
+  ISRF +50% (lam_Gal=1.5, CMB fix)   |  8.98/11.30/15.06 |  11.0/ 14.8 |  363.8 (19.1s) |      2.49e+56
+  Hadronic SIBYLL 2.1 (Kafexhiu)     |  8.40/12.91/14.39 |  11.6/ 15.2 |  430.7 (20.8s) |      2.49e+56
+
+  (5B) Pure-Advection CRe No-Go Sensitivity to Galactic ISRF (+/-50%, CMB fixed):
+    lam_Gal=0.5: t_cool(1.25 TeV, 8.4 uG)=0.122 Myr | E_max(z=5 kpc, v=20000 km/s)=0.329 TeV
+    lam_Gal=1.0: t_cool(1.25 TeV, 8.4 uG)=0.120 Myr | E_max(z=5 kpc, v=20000 km/s)=0.316 TeV
+    lam_Gal=1.5: t_cool(1.25 TeV, 8.4 uG)=0.118 Myr | E_max(z=5 kpc, v=20000 km/s)=0.303 TeV
+
+  (5C) Latitude-Resolved f_had^max(b) under Clumping C_eff in [1, 3], IEM Envelope, & SIBYLL 2.1:
+  Zone (kT, n_H)                 |    C=1 |    C=2 |    C=3 | C_min(f=1) | IEM[min,max](C=1)
+  Base |b|<2 (0.75 keV, 0.20)    |  1.000 |  1.000 |  1.000 |      0.004 | [1.000, 1.000]
+  N 10-20 (0.30 keV, 2.0e-3)     |  0.416 |  0.832 |  1.000 |      2.405 | [0.318, 0.463]
+  N 20-40 (0.30 keV, 8.8e-4)     |  0.117 |  0.235 |  0.352 |      8.527 | [0.090, 0.131]
+  N 20-40 (0.60 keV, 8.8e-4)     |  0.235 |  0.469 |  0.704 |      4.264 | [0.179, 0.261]
+  N 20-40 (0.30 keV, SIBYLL)     |  0.127 |  0.254 |  0.381 |      7.884 | [0.097, 0.141]
+  N 20-40 (0.30 keV, shell 2e-3) |  0.606 |  1.000 |  1.000 |      1.651 | [0.463, 0.675]
+  N 40-60 (0.30 keV, 8.8e-4)     |  0.098 |  0.196 |  0.294 |     10.209 | [0.075, 0.109]
+  N 40-60 (0.60 keV, 8.8e-4)     |  0.196 |  0.392 |  0.588 |      5.105 | [0.150, 0.218]
+
+  (5D) Pillar 1 IceCube-HAWC Pincer Generator Spread (p_p=2.0):
+    Ecut=  3.0 PeV: R_b30 = 1.19 (Py8) | 1.33 (Kel-SIB) | 1.78 (Kaf-SIB); f_had(10) = 0.1429..0.1506
+    Ecut= 10.0 PeV: R_b30 = 0.72 (Py8) | 0.81 (Kel-SIB) | 1.06 (Kaf-SIB); f_had(10) = 0.0645..0.0680
+    Ecut=100.0 PeV: R_b30 = 0.43 (Py8) | 0.51 (Kel-SIB) | 0.62 (Kaf-SIB); f_had(10) = 0.0314..0.0330
+
+================================================================================
+ALL BENCHMARKS, MULTI-MESSENGER ASSERTIONS, & SYSTEMATIC AUDITS PASSED in 16.6 s!
+================================================================================

@@ -1,0 +1,157 @@
+==============================================================================
+SECTION 1: HORIZON-FLUX INVERSION & SPIN PARADOX (2025-2026 CATALOGS)
+==============================================================================
+1A. PG Quasar Horizon-Flux Inversion (Gulati+25 2510.02736, N=84; a=0.95):
+  RL (all, N=16)                     : med eta_j=4.19e-03 | phi_t(P18,thin)=0.0616 [P18 sys 0.0195-0.1232; W99 0.1077, max 0.2314]
+  RQ (all, N=68)                     : med eta_j=1.52e-05 | phi_t(P18,thin)=0.0037 [P18 sys 0.0012-0.0074; W99 0.0065, max 0.0139]
+  RQ AGN-dom (qIR<1.8, N=20)         : med eta_j=3.07e-05 | phi_t(P18,thin)=0.0053 [P18 sys 0.0017-0.0105; W99 0.0092, max 0.0198]
+  RQ SF-contam (qIR>=1.8, N=39, UL)  : med eta_j=1.34e-05 | phi_t(P18,thin)=0.0035 [P18 sys 0.0011-0.0070; W99 0.0061, max 0.0131]
+  RQ flat-core (alphaR>-0.5, N=6)    : med eta_j=2.18e-05 | phi_t(P18,thin)=0.0043 [P18 sys 0.0014-0.0085; W99 0.0075, max 0.0161]
+  --> RL / RQ median jet-efficiency contrast = 275.4x; horizon-flux contrast = 16.59x (MW U p=2.99e-10)
+
+1B. Eight Direct High-Spin PG Cross-Matches (Sisk-Reynes+26 x Gulati+25):
+  PG0003+199 (Mrk 335            ) [RQ, AGN-dom] a>0.91 logM=7.52 lam=0.21 Q=  1.8e41 size=  2.6kpc | phi_t(NT,thin)=0.0060 [sys 0.0015-0.0094]
+  PG0007+106 (III Zw 2 / Mrk 1501) [RL, AGN-dom] a>=0.98 logM=8.87 lam=0.05 Q= 89.8e41 size=135.3kpc | phi_t(NT,thin)=0.0190 [sys 0.0039-0.0249]
+  PG0804+761 (PG 0804+761        ) [RQ, AGN-dom] a>0.97 logM=8.55 lam=0.20 Q=  6.2e41 size= 49.0kpc | phi_t(NT,thin)=0.0035 [sys 0.0008-0.0048]
+  PG0921+525 (Mrk 110            ) [RQ, AGN-dom] a>0.89 logM=7.45 lam=0.16 Q=  3.9e41 size= 12.1kpc | phi_t(NT,thin)=0.0110 [sys 0.0028-0.0179]
+  PG1229+204 (PG 1229+204        ) [RQ, UL(SF) ] a=0.93 logM=8.26 lam=0.08 Q=  2.4e41 size=  6.0kpc | phi_t(NT,thin)=0.0047 [sys 0.0011-0.0072]
+  PG1426+015 (PG 1426+015        ) [RQ, UL(SF) ] a>0.70 logM=9.15 lam=0.04 Q=  4.2e41 size=  7.6kpc | phi_t(NT,thin)=0.0043 [sys 0.0013-0.0084]
+  PG1535+547 (PG 1535+547        ) [RQ, UL(SF) ] a>0.99 logM=7.30 lam=0.17 Q=  0.7e41 size= 13.3kpc | phi_t(NT,thin)=0.0058 [sys 0.0011-0.0071]
+  PG2112+059 (PG 2112+059        ) [RQ, AGN-dom] a>0.83 logM=9.18 lam=0.53 Q=121.4e41 size= 30.1kpc | phi_t(NT,thin)=0.0049 [sys 0.0014-0.0086]
+
+1C. Direct VLBI Core-Shift Horizon Flux (Zdziarski+15 Table 1 & Chamani+21):
+  3C 120   : logM=7.78 L/LE=2.4e-01 B_1pc=0.1500 G | Phi_jet/Phi_MAD = 0.363
+  3C 390.3 : logM=8.46 L/LE=4.1e-03 B_1pc=0.1100 G | Phi_jet/Phi_MAD = 0.672
+  Cyg A    : logM=9.40 L/LE=9.4e-04 B_1pc=0.0880 G | Phi_jet/Phi_MAD = 0.270
+  M87      : logM=9.81 L/LE=7.3e-08 B_1pc=0.0140 G | Phi_jet/Phi_MAD = 0.311
+  Cen A    : logM=7.74 L/LE=5.9e-05 B_1pc=0.0200 G | Phi_jet/Phi_MAD = 0.855
+  NGC 1052 : logM=8.19 L/LE=7.6e-06 B_1pc=0.0180 G | Phi_jet/Phi_MAD = 0.775
+  M81      : logM=7.85 L/LE=6.4e-07 B_1pc=0.0079 G | Phi_jet/Phi_MAD = 0.933
+  W Comae  : logM=8.50 L/LE=2.5e-04 B_1pc=0.0970 G | Phi_jet/Phi_MAD = 1.409
+  --> Median Phi_jet/Phi_MAD across 8 Zdziarski+15 radio galaxies = 0.723 (range 0.27-1.41)
+  --> Twin-object contrast (3C 120 vs PG 1229+204, M~6e7 Msun, a~0.93-0.95): phi_t = 0.363 vs <=0.0033 (thick) / <=0.0047 (thin) -> >=109x flux, >=11797x BZ power
+  --> III Zw 2 (RIQ, a>=0.98): VLBI eq UL phi_t <= 0.120-0.174, SSA UL <= 0.044-0.064
+
+1D. PG Population Demographics & 51-SMBH Spin Catalog:
+  PG logM_BH: RL med=9.43 vs RQ med=8.30 (MW greater p=4.16e-08)
+  PG lam_Edd: RL med=0.065 vs RQ med=0.175 (MW less p=0.0124)
+    RL fraction logM in [6.5, 8.0):  0/17 =   0.0%
+    RL fraction logM in [8.0, 8.5):  1/23 =   4.3%
+    RL fraction logM in [8.5, 9.0):  2/22 =   9.1%
+    RL fraction logM in [9.0, 10.5): 13/22 =  59.1%
+  51-SMBH catalog (2605.13949): 21/48 RQ AGN have a*>=0.90;
+    1.7e6<=M<3e7: 13/15 (86.7%) a*>=0.88 vs M>=1e8: 4/13 (30.8%) a*>=0.88 (Fisher p=0.0037)
+
+==============================================================================
+SECTION 2: VYAS & PE'ER (2026) BENCHMARK & UNIVERSAL STOKES SMBH NO-GO
+==============================================================================
+Exact Stokes flux-rate constant 2*pi*m_p*c^3/e = 5.8953e+17 G cm^2 s^-1 (M_BH-independent)
+2A. 10 Msun Benchmark (Vyas & Pe'er 2602.01097, t_visc=1 s, eta=0, lc=1):
+    Peak |Br|=1.79e+03 G, |Bz|=2.51e+03 G (pub ~1e3-1e4 G); |Bphi|=2.61e+07 G (pub ~1e7-1e8 G)
+2B. Stokes Identity Verification (z=0.5 r_s, r in [3,10] r_s): rel_err = 2.780e-03
+    Peak |dPhi_pol/dt| (lc=1) = 2.369e+17 G cm^2 s^-1  (C_geom = 0.4019)
+    Direct M=10^8 vs M=10 Msun invariance of dPhi_pol/dt: rel_diff = 9.11e-16
+
+2C. SMBH Poloidal-Flux Deficit Table (lc=1, mdot=0.1, eps=0.1, phi_MAD=50):
+  M_BH [Msun] | Phi(t_visc)/MAD | Phi(t_diff,Pm5)/MAD | Phi(eta=0,1e8yr)/MAD | t_MAD(eta=0) [yr] | tRAD/tMRI boost
+     1.00e+01 |       1.567e-05 |           4.068e-04 |            4.945e+10 |         2.022e-03 |            1.0x
+     1.00e+06 |       4.956e-08 |           1.287e-06 |            1.564e+03 |         6.394e+04 |           17.8x
+     1.00e+07 |       1.567e-08 |           4.068e-07 |            4.945e+01 |         2.022e+06 |           31.6x
+     1.00e+08 |       4.956e-09 |           1.287e-07 |            1.564e+00 |         6.394e+07 |           56.2x
+     1.00e+09 |       1.567e-09 |           4.068e-08 |            4.945e-02 |         2.022e+09 |          100.0x
+     2.70e+09 |       9.537e-10 |           2.476e-08 |            1.115e-02 |         8.971e+09 |          128.2x
+     1.00e+10 |       4.956e-10 |           1.287e-08 |            1.564e-03 |         6.394e+10 |          177.8x
+
+==============================================================================
+SECTION 3: IN-SITU MRI DYNAMO ON SS73 AGN DISKS & COHERENCE BOUNDS
+==============================================================================
+3A. Shakura-Sunyaev AGN Disk Thickness (h/r) & Toomre Q=1 Self-Gravity Radius R_SG:
+  M=1e+07 lam=0.02: r(h>=0.1)=   0 r_g | h(100 r_g)=0.0026 | R_SG= 21363 r_g (h@R_SG=0.0030)
+  M=1e+07 lam=0.10: r(h>=0.1)=   7 r_g | h(100 r_g)=0.0129 | R_SG= 13287 r_g (h@R_SG=0.0041)
+  M=1e+07 lam=0.30: r(h>=0.1)=  34 r_g | h(100 r_g)=0.0386 | R_SG=  9586 r_g (h@R_SG=0.0050)
+  M=1e+08 lam=0.02: r(h>=0.1)=   0 r_g | h(100 r_g)=0.0026 | R_SG=  2345 r_g (h@R_SG=0.0021)
+  M=1e+08 lam=0.10: r(h>=0.1)=   7 r_g | h(100 r_g)=0.0129 | R_SG=  1459 r_g (h@R_SG=0.0029)
+  M=1e+08 lam=0.30: r(h>=0.1)=  34 r_g | h(100 r_g)=0.0386 | R_SG=  1165 r_g (h@R_SG=0.0037)
+  M=1e+09 lam=0.02: r(h>=0.1)=   0 r_g | h(100 r_g)=0.0026 | R_SG=   260 r_g (h@R_SG=0.0015)
+  M=1e+09 lam=0.10: r(h>=0.1)=   7 r_g | h(100 r_g)=0.0129 | R_SG=   423 r_g (h@R_SG=0.0033)
+  M=1e+09 lam=0.30: r(h>=0.1)=  34 r_g | h(100 r_g)=0.0386 | R_SG=   695 r_g (h@R_SG=0.0061)
+
+3B. Extrapolation-Free Topological Zero-Net-Flux Coherence Bound (Jacquemin-Ide+26 2610.37758):
+    (Directly at simulated h/r = 0.3, 0.2, 0.1; NO extrapolation below h/r=0.1)
+  h/r=0.3 M=1e+07 (R_SG=13287 r_g): t_MAD=6.00e-02 yr | tau_coh(R_SG)<=7.97e+01 yr (7.97e-06 x 10^7 yr) | l_phi~h @100rg: 1.56e-02 yr
+  h/r=0.3 M=1e+08 (R_SG= 1459 r_g): t_MAD=6.00e-01 yr | tau_coh(R_SG)<=2.90e+01 yr (2.90e-06 x 10^7 yr) | l_phi~h @100rg: 1.56e-01 yr
+  h/r=0.3 M=1e+09 (R_SG=  423 r_g): t_MAD=6.00e+00 yr | tau_coh(R_SG)<=4.52e+01 yr (4.52e-06 x 10^7 yr) | l_phi~h @100rg: 1.56e+00 yr
+  h/r=0.2 M=1e+07 (R_SG=13287 r_g): t_MAD=1.29e+00 yr | tau_coh(R_SG)<=1.20e+03 yr (1.20e-04 x 10^7 yr) | l_phi~h @100rg: 1.56e-01 yr
+  h/r=0.2 M=1e+08 (R_SG= 1459 r_g): t_MAD=1.29e+01 yr | tau_coh(R_SG)<=4.35e+02 yr (4.35e-05 x 10^7 yr) | l_phi~h @100rg: 1.56e+00 yr
+  h/r=0.2 M=1e+09 (R_SG=  423 r_g): t_MAD=1.29e+02 yr | tau_coh(R_SG)<=6.79e+02 yr (6.79e-05 x 10^7 yr) | l_phi~h @100rg: 1.56e+01 yr
+  h/r=0.1 M=1e+07 (R_SG=13287 r_g): t_MAD=1.62e+02 yr | tau_coh(R_SG)<=5.98e+03 yr (5.98e-04 x 10^7 yr) | l_phi~h @100rg: 3.90e-01 yr
+  h/r=0.1 M=1e+08 (R_SG= 1459 r_g): t_MAD=1.62e+03 yr | tau_coh(R_SG)<=2.17e+03 yr (2.17e-04 x 10^7 yr) | l_phi~h @100rg: 3.90e+00 yr
+  h/r=0.1 M=1e+09 (R_SG=  423 r_g): t_MAD=1.62e+04 yr | tau_coh(R_SG)<=3.39e+03 yr (3.39e-04 x 10^7 yr) | l_phi~h @100rg: 3.90e+01 yr
+
+3C. Inner-Disk Dynamo Scaling Below h/r=0.1 (Caveat: Extrapolation of 2610.37758 Eqs. 55-56):
+  h/r=0.100: beta_p^-1=2.00e-05, alpha_nu=8.00e-03 -> local single-loop phi_tilde_dyn=0.0261, eta_EM=7.55e-04
+  h/r=0.050: beta_p^-1=8.84e-07, alpha_nu=1.41e-03 -> local single-loop phi_tilde_dyn=0.0185, eta_EM=3.78e-04
+  h/r=0.030: beta_p^-1=8.87e-08, alpha_nu=3.94e-04 -> local single-loop phi_tilde_dyn=0.0143, eta_EM=2.27e-04
+  h/r=0.015: beta_p^-1=3.92e-09, alpha_nu=6.97e-05 -> local single-loop phi_tilde_dyn=0.0101, eta_EM=1.13e-04
+
+==============================================================================
+SECTION 4: GUILET & OGILVIE VERTICAL BVP + BIOT-SAVART AGN EQUILIBRIA
+==============================================================================
+4A. Benchmarks: Legendre B_rs/B_z(b=-1.25) = 1.428125 (pub 1.428); SS73 Zone B (b=-1.275) = 1.483461
+    Protoplanetary benchmark (h=0.05, Pm=1, D_H=1, D_nuS=0, b=-1.25): beta_eq = 2.805e+05 (pub ~2e5)
+4B. Global Biot-Savart Q_ij kernel accuracy (b=-1.25): interior B_rs/B_z = 1.4278 (rel err = 2.00e-04)
+    Global BS steady-state (h=0.05, Pm=1, beta_ext=1e5): beta0(r=3)=2.23e+05, Brs/Bz(r=10)=1.397 (rel=9.8e-05)
+    Global BS steady-state (AGN h=0.02, Pm=3, beta_ext=1e5): beta0(r=3)=2.49e+06, Brs/Bz(r=10)=1.157 (rel=9.2e-05)
+
+4C. Stratified Turbulence Check (Guilet+13 Eq. 32, zeta_c=2.0 vs Uniform, Pm=3.0):
+    beta0=1.0e+01: Uniform (alpha0=2.648) ratio= 10.55 | Stratified (alpha0=1.310) ratio= 10.85 (1.03x)
+    beta0=1.0e+04: Uniform (alpha0=1.499) ratio= 28.61 | Stratified (alpha0=0.239) ratio= 24.13 (0.84x)
+    beta0=1.0e+08: Uniform (alpha0=0.943) ratio=103.76 | Stratified (alpha0=0.128) ratio= 88.87 (0.86x)
+
+4D. Self-Regulated AGN Equilibrium beta_eq(H/r, Pm) & Horizon Flux phi_tilde_eq (SS73 Zone B):
+     H/r |  Pm=1: beta_eq (phi_t) |  Pm=2: beta_eq (phi_t) |  Pm=3: beta_eq (phi_t) |  Pm=5: beta_eq (phi_t)
+   0.005 |       >1e11 (<5.5e-05) |       >1e11 (<5.5e-05) |       >1e11 (<5.5e-05) |       >1e11 (<5.5e-05)
+   0.010 |       >1e11 (<3.9e-05) |    1.65e+10 (0.0001)  |    3.14e+09 (0.0002)  |    5.57e+08 (0.0005) 
+   0.020 |    2.82e+08 (0.0005)  |    1.96e+07 (0.0019)  |    5.86e+06 (0.0036)  |    1.25e+06 (0.0077) 
+   0.030 |    7.26e+06 (0.0026)  |    9.04e+05 (0.0074)  |    3.08e+05 (0.0109)  |    6.01e+04 (0.0160) 
+   0.050 |    1.90e+05 (0.0095)  |    3.57e+04 (0.0140)  |    1.20e+04 (0.0181)  |    1.22e+03 (0.0310) 
+   0.100 |    4.30e+03 (0.0163)  |    7.78e+02 (0.0253)  |    1.21e+02 (0.0641)  |    4.48e+00 (0.3328) 
+   0.150 |    6.66e+02 (0.0223)  |    6.71e+01 (0.0702)  |    6.91e+00 (0.2188)  |   <=3 (MAD) ( 1.000) 
+   0.200 |    1.71e+02 (0.0381)  |    1.08e+01 (0.1514)  |   <=3 (MAD) ( 1.000)  |   <=3 (MAD) ( 1.000) 
+   0.300 |    2.45e+01 (0.0822)  |   <=3 (MAD) ( 1.000)  |   <=3 (MAD) ( 1.000)  |   <=3 (MAD) ( 1.000) 
+
+4E. Critical MAD Advection Threshold (H/r)_crit^MAD (where beta_eq <= 5):
+    Pm=1.0: (H/r)_crit^MAD = 0.414
+    Pm=2.0: (H/r)_crit^MAD = 0.230
+    Pm=3.0: (H/r)_crit^MAD = 0.159
+    Pm=5.0: (H/r)_crit^MAD = 0.098
+
+==============================================================================
+SECTION 5: FLUX RETENTION, BONDI BUDGET & COUPLED GRMHD SPIN-DOWN
+==============================================================================
+5A. Outward Turbulent Diffusive Escape Time t_esc in Passive Thin Disk (alpha=0.03, Pm=3, H/r=0.01):
+    M=1e+08 r_m= 10 r_g: t_esc =     4.9 yr (4.94e-07 x 10^7 yr)
+    M=1e+08 r_m=100 r_g: t_esc =   156.1 yr (1.56e-05 x 10^7 yr)
+    M=1e+09 r_m= 10 r_g: t_esc =    49.4 yr (4.94e-06 x 10^7 yr)
+    M=1e+09 r_m=100 r_g: t_esc =  1560.8 yr (1.56e-04 x 10^7 yr)
+
+5B. Hot-Halo Bondi Pre-Phase Flux Budget (T_X=0.7 keV, n_e=0.1 cm^-3, cold lam_c=0.065):
+    M=1e+07: f_B=4.05e-06 -> phi_t(Bondi)=0.008 | f_Cho=1.81e-08 -> phi_t(Cho+26)=0.0005
+    M=1e+08: f_B=4.05e-05 -> phi_t(Bondi)=0.025 | f_Cho=1.81e-07 -> phi_t(Cho+26)=0.0017
+    M=1e+09: f_B=4.05e-04 -> phi_t(Bondi)=0.079 | f_Cho=1.81e-06 -> phi_t(Cho+26)=0.0053
+    M=3e+09: f_B=1.21e-03 -> phi_t(Bondi)=0.137 | f_Cho=5.44e-06 -> phi_t(Cho+26)=0.0091
+    Near-mdot_crit hot pre-phase (mdot_h=0.01-0.03 -> lam_c=0.065): phi_t_trap = 0.39-0.68
+
+5C. Lowell+25 Thin-MAD Spin-Down ODE (2502.17559 Eqs. 30-32):
+    a_eq_thin = 0.296 (pub ~0.30); dM/M0 (0.998->0.50) = 0.230 (pub 0.25)
+    Spin-down lifetime (a: 1->0.5, eps=0.10): 159.4 Myr (lam=0.065), 103.6 Myr (lam=0.10), 34.5 Myr (lam=0.30)
+5D. Issa+26 Continuous Flux-Spin Evolution (2610.38673 Table 2):
+    phi_t=0.005: a_eq(Eq.4)=0.999 | a(0.95->dM=0.25)=0.981 | a(0.20->dM=1.5)=0.984 | dM(0.95->0.5)=  inf (  inf Myr @ lam=0.1)
+    phi_t=0.050: a_eq(Eq.4)=0.985 | a(0.95->dM=0.25)=0.972 | a(0.20->dM=1.5)=0.971 | dM(0.95->0.5)=  inf (  inf Myr @ lam=0.1)
+    phi_t=0.200: a_eq(Eq.4)=0.864 | a(0.95->dM=0.25)=0.906 | a(0.20->dM=1.5)=0.858 | dM(0.95->0.5)=  inf (  inf Myr @ lam=0.1)
+    phi_t=0.500: a_eq(Eq.4)=0.489 | a(0.95->dM=0.25)=0.618 | a(0.20->dM=1.5)=0.478 | dM(0.95->0.5)=0.750 (337.9 Myr @ lam=0.1)
+    phi_t=1.000: a_eq(Eq.4)=0.120 | a(0.95->dM=0.25)=0.179 | a(0.20->dM=1.5)=0.121 | dM(0.95->0.5)=0.070 ( 31.5 Myr @ lam=0.1)
+
+==============================================================================
+ALL PC-003212 VERIFICATION ASSERTIONS PASSED in 7.40 s.
+==============================================================================

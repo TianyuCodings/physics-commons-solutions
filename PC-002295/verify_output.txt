@@ -1,0 +1,232 @@
+====================================================================================
+MODULE 1: INTERIOR GR CRUSTAL MODES, BREAKING STRAIN, ENERGY & SUPERCONDUCTING CORE
+====================================================================================
+
+S1 (Fiducial SLy4/DH, 1.4 Msun, 11.7 km):
+  M/R = 0.1767, R_cc = 10.810 km, Delta_r = 0.890 km, Delta_solid = 0.765 km
+  M_crust = 0.0163 M_sun, rho_cc = 1.2845e+14 g/cm^3, mu_cc = 2.3488e+30 erg/cm^3, c_s = 1.3522e+08 cm/s
+
+S2 (Thick-crust SLy4/DH, 1.4 Msun, 13.3 km):
+  M/R = 0.1554, R_cc = 12.092 km, Delta_r = 1.208 km, Delta_solid = 1.037 km
+  M_crust = 0.0277 M_sun, rho_cc = 1.2845e+14 g/cm^3, mu_cc = 2.3488e+30 erg/cm^3, c_s = 1.3522e+08 cm/s
+
+--- 1D GR Radial Overtones (ell=2) on S1 (11.7 km) ---
+  B_r = 0.0e+00 G:
+    n=0: f=   25.2 Hz | xi_str=584.7m (0.0500R, E=1.04e+45) | xi(1e44)=181.0m (0.0155R) | Sig_eff=2.66e+18 | @0.006R: E=1.50e+43, eps=0.012
+    n=1: f=  823.7 Hz | xi_str= 48.9m (0.0042R, E=2.06e+44) | xi(1e44)= 34.1m (0.0029R) | Sig_eff=7.01e+16 | @0.006R: E=4.24e+44, eps=0.144
+    n=2: f= 1365.0 Hz | xi_str= 41.7m (0.0036R, E=4.98e+43) | xi(1e44)= 59.1m (0.0051R) | Sig_eff=8.48e+15 | @0.006R: E=1.41e+44, eps=0.168
+    n=3: f= 1798.5 Hz | xi_str= 25.8m (0.0022R, E=4.97e+42) | xi(1e44)=115.8m (0.0099R) | Sig_eff=1.27e+15 | @0.006R: E=3.68e+43, eps=0.272
+  B_r = 8.0e+14 G:
+    n=0: f=   25.2 Hz | xi_str=584.9m (0.0500R, E=1.04e+45) | xi(1e44)=181.1m (0.0155R) | Sig_eff=2.66e+18 | @0.006R: E=1.50e+43, eps=0.012
+    n=1: f=  902.5 Hz | xi_str= 33.1m (0.0028R, E=3.16e+44) | xi(1e44)= 18.6m (0.0016R) | Sig_eff=1.96e+17 | @0.006R: E=1.42e+45, eps=0.212
+    n=2: f= 1586.5 Hz | xi_str= 19.7m (0.0017R, E=1.73e+44) | xi(1e44)= 15.0m (0.0013R) | Sig_eff=9.78e+16 | @0.006R: E=2.20e+45, eps=0.356
+    n=3: f= 2284.5 Hz | xi_str= 16.2m (0.0014R, E=1.45e+44) | xi(1e44)= 13.5m (0.0012R) | Sig_eff=5.83e+16 | @0.006R: E=2.72e+45, eps=0.433
+  B_r = 1.5e+15 G:
+    n=0: f=   25.2 Hz | xi_str=585.0m (0.0500R, E=1.04e+45) | xi(1e44)=181.1m (0.0155R) | Sig_eff=2.66e+18 | @0.006R: E=1.50e+43, eps=0.012
+    n=1: f= 1035.8 Hz | xi_str= 29.3m (0.0025R, E=4.90e+44) | xi(1e44)= 13.2m (0.0011R) | Sig_eff=2.94e+17 | @0.006R: E=2.82e+45, eps=0.240
+    n=2: f= 1880.7 Hz | xi_str= 17.5m (0.0015R, E=3.48e+44) | xi(1e44)=  9.4m (0.0008R) | Sig_eff=1.77e+17 | @0.006R: E=5.60e+45, eps=0.401
+    n=3: f= 2741.0 Hz | xi_str= 14.1m (0.0012R, E=3.38e+44) | xi(1e44)=  7.7m (0.0007R) | Sig_eff=1.25e+17 | @0.006R: E=8.35e+45, eps=0.497
+  B_r = 2.0e+15 G:
+    n=0: f=   25.2 Hz | xi_str=585.0m (0.0500R, E=1.04e+45) | xi(1e44)=181.1m (0.0155R) | Sig_eff=2.66e+18 | @0.006R: E=1.50e+43, eps=0.012
+    n=1: f= 1147.6 Hz | xi_str= 27.4m (0.0023R, E=6.33e+44) | xi(1e44)= 10.9m (0.0009R) | Sig_eff=3.55e+17 | @0.006R: E=4.17e+45, eps=0.257
+    n=2: f= 2111.4 Hz | xi_str= 16.9m (0.0014R, E=5.17e+44) | xi(1e44)=  7.4m (0.0006R) | Sig_eff=2.25e+17 | @0.006R: E=8.93e+45, eps=0.416
+    n=3: f= 3088.4 Hz | xi_str= 13.7m (0.0012R, E=5.32e+44) | xi(1e44)=  5.9m (0.0005R) | Sig_eff=1.64e+17 | @0.006R: E=1.40e+46, eps=0.513
+
+--- 1D GR Radial Overtones (ell=2) on S2 (13.3 km) ---
+  B_r = 0.0e+00 G:
+    n=0: f=   23.2 Hz | xi_str=664.6m (0.0500R, E=1.76e+45) | xi(1e44)=158.2m (0.0119R) | Sig_eff=3.18e+18 | @0.006R: E=2.54e+43, eps=0.012
+    n=1: f=  649.2 Hz | xi_str= 65.0m (0.0049R, E=3.48e+44) | xi(1e44)= 34.8m (0.0026R) | Sig_eff=8.35e+16 | @0.006R: E=5.24e+44, eps=0.123
+    n=2: f= 1075.3 Hz | xi_str= 54.3m (0.0041R, E=7.82e+43) | xi(1e44)= 61.4m (0.0046R) | Sig_eff=9.81e+15 | @0.006R: E=1.69e+44, eps=0.147
+    n=3: f= 1411.2 Hz | xi_str= 33.8m (0.0025R, E=8.10e+42) | xi(1e44)=118.8m (0.0089R) | Sig_eff=1.52e+15 | @0.006R: E=4.51e+43, eps=0.236
+  B_r = 8.0e+14 G:
+    n=0: f=   23.2 Hz | xi_str=664.9m (0.0500R, E=1.76e+45) | xi(1e44)=158.3m (0.0119R) | Sig_eff=3.18e+18 | @0.006R: E=2.54e+43, eps=0.012
+    n=1: f=  711.9 Hz | xi_str= 43.7m (0.0033R, E=5.36e+44) | xi(1e44)= 18.9m (0.0014R) | Sig_eff=2.37e+17 | @0.006R: E=1.79e+45, eps=0.183
+    n=2: f= 1252.5 Hz | xi_str= 26.1m (0.0020R, E=2.96e+44) | xi(1e44)= 15.2m (0.0011R) | Sig_eff=1.19e+17 | @0.006R: E=2.77e+45, eps=0.306
+    n=3: f= 1803.8 Hz | xi_str= 21.5m (0.0016R, E=2.48e+44) | xi(1e44)= 13.6m (0.0010R) | Sig_eff=7.05e+16 | @0.006R: E=3.42e+45, eps=0.371
+  B_r = 1.5e+15 G:
+    n=0: f=   23.2 Hz | xi_str=665.0m (0.0500R, E=1.76e+45) | xi(1e44)=158.3m (0.0119R) | Sig_eff=3.18e+18 | @0.006R: E=2.54e+43, eps=0.012
+    n=1: f=  817.5 Hz | xi_str= 38.6m (0.0029R, E=8.31e+44) | xi(1e44)= 13.4m (0.0010R) | Sig_eff=3.56e+17 | @0.006R: E=3.55e+45, eps=0.207
+    n=2: f= 1485.8 Hz | xi_str= 23.1m (0.0017R, E=5.94e+44) | xi(1e44)=  9.5m (0.0007R) | Sig_eff=2.15e+17 | @0.006R: E=7.09e+45, eps=0.345
+    n=3: f= 2165.9 Hz | xi_str= 18.7m (0.0014R, E=5.78e+44) | xi(1e44)=  7.8m (0.0006R) | Sig_eff=1.51e+17 | @0.006R: E=1.06e+46, eps=0.427
+
+--- Global Crust-Core Damping (WKB Impedance: Normal vs Type-II SC, H_c1=1e15 G) ---
+  S1 solid-crust bounce time T_bounce = 2.023 ms (1/T_bounce = 494.3 Hz)
+  B_pole=3.0e+14 G: tau_norm= 73.2 ms | tau_SC= 36.2 ms | SC/norm=0.49
+  B_pole=5.0e+14 G: tau_norm= 44.0 ms | tau_SC= 28.1 ms | SC/norm=0.64
+  B_pole=8.0e+14 G: tau_norm= 27.6 ms | tau_SC= 22.3 ms | SC/norm=0.81
+  B_pole=1.0e+15 G: tau_norm= 22.2 ms | tau_SC= 20.0 ms | SC/norm=0.90
+  B_pole=1.5e+15 G: tau_norm= 15.0 ms | tau_SC= 16.6 ms | SC/norm=1.10
+  B_pole=2.0e+15 G: tau_norm= 11.5 ms | tau_SC= 14.7 ms | SC/norm=1.27
+
+--- 2D Axisymmetric GR FEM: Mesh Convergence (S1, odd n=1, B_pole=1.5e15 G, Normal) ---
+  Grid 20x16: f=838.44 Hz, tau=89.61 ms, th_pk=90.0 deg, a_foot(19deg)=7.92e-10, xi_str= 37.9 m
+  Grid 28x22: f=837.15 Hz, tau=91.16 ms, th_pk=90.0 deg, a_foot(19deg)=7.69e-10, xi_str= 37.8 m
+  Grid 36x28: f=836.59 Hz, tau=91.93 ms, th_pk=90.0 deg, a_foot(19deg)=5.65e-07, xi_str= 37.9 m
+  Mesh convergence (28x22 -> 36x28): df/f = 0.07%, dtau/tau = 0.83%
+
+--- 2D Axisymmetric GR FEM: Normal vs Type-II SC Core & Equatorial Decoupling (S1 & S2) ---
+  S1 B=8.0e+14 G (odd n=1 eq-waveguide): f= 830.1 Hz | tau_norm=145.9 ms, tau_SC= 51.0 ms (SC/norm=0.35) | th_pk=90.0 deg, a_foot(19deg)=1.06e-10
+  S1 B=1.5e+15 G (odd n=1 eq-waveguide): f= 837.5 Hz | tau_norm= 90.8 ms, tau_SC= 39.8 ms (SC/norm=0.44) | th_pk=90.0 deg, a_foot(19deg)=3.31e-10
+  S1 B=2.0e+15 G (odd n=1 eq-waveguide): f= 844.2 Hz | tau_norm= 70.7 ms, tau_SC= 34.9 ms (SC/norm=0.49) | th_pk=90.0 deg, a_foot(19deg)=6.55e-10
+  S2 B=8.0e+14 G (odd n=1 eq-waveguide): f= 655.0 Hz | tau_norm=163.7 ms, tau_SC= 60.8 ms (SC/norm=0.37) | th_pk=90.0 deg, a_foot(19deg)=2.52e-09
+  S2 B=1.5e+15 G (odd n=1 eq-waveguide): f= 662.1 Hz | tau_norm=100.9 ms, tau_SC= 47.2 ms (SC/norm=0.47) | th_pk=90.0 deg, a_foot(19deg)=9.16e-09
+
+====================================================================================
+MODULE 2: EXTERIOR DIPOLAR ALFVEN CONTINUUM RESONANT ABSORPTION THEOREM & Q_ext
+====================================================================================
+Benchmark 1 (Static limit ell=2, tilde_J = 8 (xi/R) tilde_psi): max rel err = 1.59e-11
+Benchmark 2 (Shell energy conservation dP_in = 2*omega*dE_elec/Q): rel err = 3.23e-04
+
+--- Resonant Absorption Theorem Verification (B_pole=1.5e+15 G, xi/R=1.0e-03) ---
+  f= 625.0 Hz (ell3): P_exact(<10R*)=5.509e+43 | P(<15R*)=5.509e+43 | P(<35R*)=5.976e+43 | P(<100R*)=6.157e+43 erg/s
+     Resonant shells: n=1@R=9.28R*(5.51e+43), n=3@R=23.29R*(4.66e+42), n=5@R=37.97R*(1.15e+42)
+     BVP (<32R*, P_ex=5.976e+43): Q=10: 6.853e+43 (+14.68%, dB/B=0.020) | Q=30: 6.271e+43 (+4.94%, dB/B=0.059) | Q=100: 6.066e+43 (+1.50%, dB/B=0.196) | Q=300: 6.008e+43 (+0.54%, dB/B=0.587)
+  f= 625.0 Hz (ell2): P_exact(<10R*)=0.000e+00 | P(<15R*)=0.000e+00 | P(<35R*)=9.017e+42 | P(<100R*)=9.579e+42 erg/s
+     Resonant shells: n=2@R=15.61R*(7.93e+42), n=4@R=30.53R*(1.09e+42), n=6@R=45.35R*(3.38e+41)
+     BVP (<35R*, P_ex=9.017e+42): Q=10: 1.343e+43 (+48.95%, dB/B=0.030) | Q=30: 1.049e+43 (+16.39%, dB/B=0.043) | Q=100: 9.464e+42 (+4.96%, dB/B=0.046) | Q=300: 9.171e+42 (+1.70%, dB/B=0.046)
+  f=1840.0 Hz (ell2): P_exact(<10R*)=3.825e+44 | P(<15R*)=4.477e+44 | P(<35R*)=4.847e+44 | P(<100R*)=4.847e+44 erg/s
+     Resonant shells: n=2@R=5.80R*(3.82e+44), n=4@R=10.85R*(6.53e+43), n=6@R=15.88R*(2.18e+43)
+     BVP (<20R*, P_ex=4.696e+44): Q=10: 5.473e+44 (+16.56%, dB/B=0.040) | Q=30: 4.960e+44 (+5.63%, dB/B=0.120) | Q=100: 4.777e+44 (+1.73%, dB/B=0.402) | Q=300: 4.725e+44 (+0.63%, dB/B=1.207)
+  f=1840.0 Hz (ell3): P_exact(<10R*)=1.711e+45 | P(<15R*)=1.778e+45 | P(<35R*)=1.819e+45 | P(<100R*)=1.819e+45 erg/s
+     Resonant shells: n=1@R=3.60R*(1.48e+45), n=3@R=8.39R*(2.31e+44), n=5@R=13.38R*(6.69e+43)
+     BVP (<20R*, P_ex=1.805e+45): Q=10: 1.817e+45 (+0.63%, dB/B=0.048) | Q=30: 1.809e+45 (+0.18%, dB/B=0.147) | Q=100: 1.807e+45 (+0.08%, dB/B=0.490) | Q=300: 1.806e+45 (+0.06%, dB/B=1.470)
+  f=  92.5 Hz (ell3): P_exact(<10R*)=0.000e+00 | P(<15R*)=0.000e+00 | P(<35R*)=0.000e+00 | P(<100R*)=4.206e+40 erg/s
+     Resonant shells: n=1@R=58.94R*(4.21e+40)
+  f=  30.0 Hz (ell2): P_exact(<10R*)=0.000e+00 | P(<15R*)=0.000e+00 | P(<35R*)=0.000e+00 | P(<100R*)=0.000e+00 erg/s
+
+--- Consequence 1: Intrinsic Exterior Magnetospheric Damping Ceiling (even for f_core = 0!) ---
+  (a) Closed-dipole continuum tau_mag,ext = 2 E_crust(f_obs) / P_abs,mag(<35R*) & Luminosity ceiling (P<=1e42 erg/s):
+  B=8.0e+14 G: tau_mag,ext(625 l=3)=2.23s (l=2:14.76s) | tau_mag,ext(1840 l=2)=0.71s (l=3:0.19s) | tau_mag,ext(92.5Hz,<100R*)=942s
+     Global luminosity ceiling (P_abs<=1e42): xi/R(625 l=3)<=2.43e-04 (2.84m), xi/R(1840 l=2)<=8.52e-05 (1.00m)
+  B=1.5e+15 G: tau_mag,ext(625 l=3)=0.95s (l=2: 6.32s) | tau_mag,ext(1840 l=2)=0.43s (l=3:0.11s) | tau_mag,ext(92.5Hz,<100R*)=268s
+     Global luminosity ceiling (P_abs<=1e42): xi/R(625 l=3)<=1.29e-04 (1.51m), xi/R(1840 l=2)<=4.54e-05 (0.53m)
+  B=2.0e+15 G: tau_mag,ext(625 l=3)=0.65s (l=2: 4.28s) | tau_mag,ext(1840 l=2)=0.32s (l=3:0.09s) | tau_mag,ext(92.5Hz,<100R*)=151s
+     Global luminosity ceiling (P_abs<=1e42): xi/R(625 l=3)<=9.70e-05 (1.14m), xi/R(1840 l=2)<=3.41e-05 (0.40m)
+  (b) Open polar flux-tube radiation damping tau_open,ext = 8 pi c Sigma_eff / B_pole^2 (cap-area independent!):
+  B=8.0e+14 G: n=1 Sig_eff=1.96e+17 -> tau_open,ext=0.230 s | n=3 Sig_eff=5.83e+16 -> tau_open,ext=0.069 s
+  B=1.5e+15 G: n=1 Sig_eff=2.94e+17 -> tau_open,ext=0.099 s | n=3 Sig_eff=1.25e+17 -> tau_open,ext=0.042 s
+  B=2.0e+15 G: n=1 Sig_eff=3.55e+17 -> tau_open,ext=0.067 s | n=3 Sig_eff=1.64e+17 -> tau_open,ext=0.031 s
+
+--- Physical Q_ext Budget: Q_foot (Crust+Ocean+Core ODE) & Q_drag (Giant Flare Drag) ---
+  f= 625 Hz (R=9.28R*, m=1), B=8.0e+14 G: Norm T_foot=0.0003 (Q_foot=9241.4) | SC T_foot=0.0003 (Q_foot=9045.6)
+  f= 625 Hz (R=9.28R*, m=1), B=1.5e+15 G: Norm T_foot=0.0011 (Q_foot=2934.4) | SC T_foot=0.0008 (Q_foot=3928.1)
+  f= 625 Hz (R=9.28R*, m=1), B=2.0e+15 G: Norm T_foot=0.0018 (Q_foot=1750.1) | SC T_foot=0.0012 (Q_foot=2696.3)
+  f=1840 Hz (R=5.80R*, m=2), B=8.0e+14 G: Norm T_foot=0.0019 (Q_foot=3311.9) | SC T_foot=0.0020 (Q_foot=3181.8)
+  f=1840 Hz (R=5.80R*, m=2), B=1.5e+15 G: Norm T_foot=0.0310 (Q_foot= 199.7) | SC T_foot=0.0245 (Q_foot= 253.7)
+  f=1840 Hz (R=5.80R*, m=2), B=2.0e+15 G: Norm T_foot=0.0061 (Q_foot=1035.3) | SC T_foot=0.0040 (Q_foot=1570.4)
+  Radiation drag (exact identity e B / F_rad = (4/pi) B^2 r^2 c / L_X, B_pole=1.5e15 G):
+    f= 625 Hz (R=9.28R*, B_eq=9.38e+11G), L_X=1e+41: tau_relax=2.40e-12 s, eB/F_rad=3.96e+07, Q_drag=5.64e+05
+    f= 625 Hz (R=9.28R*, B_eq=9.38e+11G), L_X=1e+42: tau_relax=2.40e-13 s, eB/F_rad=3.96e+06, Q_drag=5.64e+04
+    f=1840 Hz (R=5.80R*, B_eq=3.84e+12G), L_X=1e+41: tau_relax=3.84e-12 s, eB/F_rad=2.60e+08, Q_drag=6.80e+06
+    f=1840 Hz (R=5.80R*, B_eq=3.84e+12G), L_X=1e+42: tau_relax=3.84e-13 s, eB/F_rad=2.60e+07, Q_drag=6.80e+05
+
+====================================================================================
+MODULE 3: EXACT FOURIER-RECTIFICATION THEOREM & GLOBAL CURRENT-DRIVEN RCS BOUND
+====================================================================================
+--- Analytic Fourier Rectification Theorem for |1 + eta cos(phi)| ---
+  eta=  0.5: a0= 1.000, a1=0.5000 (<=4/pi=1.2732), a2= 0.000 | rms1=35.36%, rms2= 0.00%, a2/a1= 0.00 (err=1.5e-16)
+  eta=  1.0: a0= 1.000, a1=1.0000 (<=4/pi=1.2732), a2= 0.000 | rms1=70.71%, rms2= 0.00%, a2/a1= 0.00 (err=2.2e-16)
+  eta=  2.0: a0= 1.436, a1=1.2180 (<=4/pi=1.2732), a2= 0.551 | rms1=59.98%, rms2=27.15%, a2/a1= 0.45 (err=1.1e-09)
+  eta=  5.0: a0= 3.247, a1=1.2647 (<=4/pi=1.2732), a2= 1.996 | rms1=27.54%, rms2=43.47%, a2/a1= 1.58 (err=6.5e-09)
+  eta= 15.0: a0= 9.571, a1=1.2723 (<=4/pi=1.2732), a2= 6.324 | rms1= 9.40%, rms2=46.72%, a2/a1= 4.97 (err=3.7e-08)
+  eta=100.0: a0=63.665, a1=1.2732 (<=4/pi=1.2732), a2=42.435 | rms1= 1.41%, rms2=47.13%, a2/a1=33.33 (err=8.7e-08)
+
+--- Global Upper Bound on Pure Current-Driven RCS (beta_e=0.72, B=2e15 G, max over theta_v in 15..85 deg) ---
+  f= 625 Hz (ell3), xi/R=3.0e-04, kT= 5.0 keV:
+    Q=  3: [2-45]= 0.17%(2f=0.00%@55d) | [25-100]= 0.81%(2f=0.00%@60d) | [100-200]= 2.06%(2f=0.00%@30d)
+    Q= 10: [2-45]= 0.36%(2f=0.00%@55d) | [25-100]= 1.88%(2f=0.00%@60d) | [100-200]= 7.81%(2f=0.03%@25d)
+    Q= 30: [2-45]= 0.81%(2f=0.02%@60d) | [25-100]= 3.15%(2f=0.14%@60d) | [100-200]= 9.75%(2f=0.04%@25d)
+    Q=100: [2-45]= 1.86%(2f=0.03%@60d) | [25-100]= 6.81%(2f=0.65%@65d) | [100-200]=15.96%(2f=1.00%@55d)
+  f= 625 Hz (ell3), xi/R=3.0e-04, kT=11.0 keV:
+    Q=  3: [2-45]= 0.35%(2f=0.00%@50d) | [25-100]= 0.44%(2f=0.00%@55d) | [100-200]= 1.51%(2f=0.00%@50d)
+    Q= 10: [2-45]= 1.18%(2f=0.02%@50d) | [25-100]= 1.24%(2f=0.01%@55d) | [100-200]= 4.77%(2f=0.01%@25d)
+    Q= 30: [2-45]= 2.06%(2f=0.46%@50d) | [25-100]= 1.46%(2f=0.35%@50d) | [100-200]= 8.46%(2f=1.16%@30d)
+    Q=100: [2-45]= 3.63%(2f=0.17%@55d) | [25-100]= 2.98%(2f=0.25%@50d) | [100-200]=13.16%(2f=0.71%@55d)
+  f= 625 Hz (ell3), xi/R=1.0e-03, kT=11.0 keV:
+    Q=  3: [2-45]= 1.16%(2f=0.01%@50d) | [25-100]= 1.47%(2f=0.01%@55d) | [100-200]= 5.05%(2f=0.02%@50d)
+    Q= 10: [2-45]= 3.42%(2f=0.40%@50d) | [25-100]= 3.45%(2f=0.30%@55d) | [100-200]=15.24%(2f=0.23%@25d)
+    Q= 30: [2-45]= 5.05%(2f=1.11%@55d) | [25-100]= 3.82%(2f=1.03%@50d) | [100-200]=18.42%(2f=3.60%@30d)
+    Q=100: [2-45]= 5.92%(2f=1.67%@55d) | [25-100]= 4.41%(2f=1.69%@50d) | [100-200]=18.77%(2f=6.50%@30d)
+  f= 625 Hz (ell3), xi/R=6.0e-03, kT=11.0 keV:
+    Q=  3: [2-45]= 6.80%(2f=0.28%@50d) | [25-100]= 8.80%(2f=0.26%@55d) | [100-200]=30.32%(2f=0.07%@55d)
+    Q= 10: [2-45]= 8.15%(2f=2.36%@50d) | [25-100]= 7.70%(2f=2.32%@55d) | [100-200]=39.98%(2f=15.02%@25d)
+    Q= 30: [2-45]= 8.45%(2f=2.77%@55d) | [25-100]= 4.58%(2f=0.74%@70d) | [100-200]=39.21%(2f=23.79%@25d)
+    Q=100: [2-45]= 8.64%(2f=6.46%@55d) | [25-100]= 4.92%(2f=1.27%@70d) | [100-200]=39.33%(2f=22.78%@25d)
+  f=1840 Hz (ell2), xi/R=3.0e-04, kT= 7.5 keV:
+    Q=  3: [2-45]= 0.21%(2f=0.00%@85d) | [25-100]= 0.53%(2f=0.00%@55d) | [100-200]= 1.94%(2f=0.00%@25d)
+    Q= 10: [2-45]= 0.40%(2f=0.00%@70d) | [25-100]= 1.65%(2f=0.02%@50d) | [100-200]= 4.74%(2f=0.02%@85d)
+    Q= 30: [2-45]= 1.50%(2f=0.14%@45d) | [25-100]= 3.28%(2f=0.64%@35d) | [100-200]=18.52%(2f=3.52%@25d)
+    Q=100: [2-45]= 3.31%(2f=0.21%@40d) | [25-100]= 5.28%(2f=0.52%@55d) | [100-200]=26.04%(2f=12.27%@25d)
+
+====================================================================================
+MODULE 4: 3D TIME-RETARDED RADIATION-DRAG-LOCKED MAGNETIC-TILT RCS (Q_ext=1)
+====================================================================================
+Control 1 (Zero wave xi/R=0): Edge 1f = [0. 0. 0.]%
+
+--- Quadrature Convergence Check (625 Hz, xi/R=1.5e-3, B=1.5e15 G, T_eff=5 keV) ---
+  Grid 12x16x 80 (15360 rays): Edge(phi=330d, F=0.47) [2-45]=7.67% [25-100]=7.66% [100-200]=9.02%
+  Grid 16x24x100 (38400 rays): Edge(phi= 60d, F=0.51) [2-45]=7.97% [25-100]=9.75% [100-200]=14.41%
+  Grid 24x32x120 (92160 rays): Edge(phi= 60d, F=0.51) [2-45]=7.93% [25-100]=9.62% [100-200]=14.80%
+
+--- Closed Mid-Latitude Resonant BVP Shells (fb=65 deg) vs Polar Outgoing Alfven Waves (Q_ext=1) ---
+  Closed BVP 625Hz (Q=10, xi=1e-3)    : <r>=10.8R* rms(dB/B)=0.0077 | Edge(F=0.58): [2-45]=0.60% [25-100]=0.76% [100-200]=1.99%
+  Closed BVP 625Hz (Q=30, xi=1e-3)    : <r>=10.8R* rms(dB/B)=0.0130 | Edge(F=0.58): [2-45]=0.64% [25-100]=0.80% [100-200]=2.34%
+  Closed BVP 1840Hz (Q=30, xi=3e-4)   : <r>=11.7R* rms(dB/B)=0.0057 | Edge(F=0.56): [2-45]=0.30% [25-100]=0.44% [100-200]=0.68%
+
+--- Polar Outgoing Alfven Waves (Q_ext=1, zero free beta_e): Phase-Consistent Multi-Band & Full Budget ---
+  f= 625Hz B=8.0e+14 T= 5.0 LT1 | xi=17.6m eps=0.053 th90= 9.9d rms(dB/B)=0.019(sat=0.0%)
+     Budget: E_cap=5.98e+41 E_glob=4.26e+43 P_A=5.13e+42 E_0.5s=2.56e+42 ( 2.6% E_tail) tau_cap=0.233s
+     Edge(phi= 60d, F=0.49): [2-45]= 6.28%(2f=0.15%) [25-100]= 8.25% [100-200]=13.78% | Top(F=1): [2-45]=0.82% [100-200]=0.33%
+  f= 625Hz B=1.5e+15 T= 5.0 LT1 | xi=17.6m eps=0.060 th90= 9.0d rms(dB/B)=0.026(sat=0.0%)
+     Budget: E_cap=7.44e+41 E_glob=6.42e+43 P_A=1.49e+43 E_0.5s=7.46e+42 ( 7.5% E_tail) tau_cap=0.100s
+     Edge(phi= 60d, F=0.51): [2-45]= 7.97%(2f=0.31%) [25-100]= 9.75% [100-200]=14.41% | Top(F=1): [2-45]=1.16% [100-200]=0.41%
+  f= 625Hz B=1.5e+15 T= 5.0 mov | xi=17.6m eps=0.060 th90= 9.0d rms(dB/B)=0.026(sat=0.0%)
+     Budget: E_cap=7.44e+41 E_glob=6.42e+43 P_A=1.49e+43 E_0.5s=7.47e+42 ( 7.5% E_tail) tau_cap=0.100s
+     Edge(phi= 60d, F=0.51): [2-45]= 8.11%(2f=0.35%) [25-100]= 9.98% [100-200]=15.66% | Top(F=1): [2-45]=1.08% [100-200]=0.35%
+  f= 625Hz B=2.0e+15 T= 5.0 LT1 | xi=17.6m eps=0.064 th90= 8.6d rms(dB/B)=0.030(sat=0.0%)
+     Budget: E_cap=8.20e+41 E_glob=7.72e+43 P_A=2.43e+43 E_0.5s=1.22e+43 (12.2% E_tail) tau_cap=0.067s
+     Edge(phi= 60d, F=0.52): [2-45]= 8.91%(2f=0.43%) [25-100]=10.63% [100-200]=14.97% | Top(F=1): [2-45]=1.38% [100-200]=0.50%
+  f= 625Hz B=2.0e+15 T= 5.0 LT0 | xi=17.6m eps=0.064 th90= 8.6d rms(dB/B)=0.030(sat=0.0%)
+     Budget: E_cap=8.20e+41 E_glob=7.72e+43 P_A=2.43e+43 E_0.5s=1.22e+43 (12.2% E_tail) tau_cap=0.067s
+     Edge(phi= 60d, F=0.52): [2-45]= 5.17%(2f=0.05%) [25-100]=10.30% [100-200]=14.95% | Top(F=1): [2-45]=1.07% [100-200]=0.48%
+  f= 625Hz B=1.5e+15 T=11.0 LT1 | xi=17.6m eps=0.060 th90=10.1d rms(dB/B)=0.020(sat=0.0%)
+     Budget: E_cap=9.35e+41 E_glob=6.42e+43 P_A=1.87e+43 E_0.5s=9.36e+42 ( 9.4% E_tail) tau_cap=0.100s
+     Edge(phi= 60d, F=0.54): [2-45]= 5.66%(2f=0.19%) [25-100]= 6.68% [100-200]= 9.44% | Top(F=1): [2-45]=1.08% [100-200]=0.21%
+  f=1840Hz B=8.0e+14 T= 5.0 LT1 | xi= 9.4m eps=0.058 th90= 9.9d rms(dB/B)=0.030(sat=0.0%)
+     Budget: E_cap=4.40e+41 E_glob=3.13e+43 P_A=1.26e+43 E_0.5s=6.32e+42 ( 6.3% E_tail) tau_cap=0.070s
+     Edge(phi= 60d, F=0.49): [2-45]= 9.15%(2f=0.63%) [25-100]=12.84% [100-200]=21.80% | Top(F=1): [2-45]=2.35% [100-200]=0.58%
+  f=1840Hz B=1.5e+15 T= 5.0 LT1 | xi= 9.4m eps=0.066 th90= 9.0d rms(dB/B)=0.040(sat=0.0%)
+     Budget: E_cap=7.76e+41 E_glob=6.69e+43 P_A=3.68e+43 E_0.5s=1.84e+43 (18.4% E_tail) tau_cap=0.042s
+     Edge(phi=330d, F=0.47): [2-45]=11.38%(2f=0.47%) [25-100]=11.16% [100-200]=14.16% | Top(F=1): [2-45]=3.74% [100-200]=0.83%
+  f=1840Hz B=1.5e+15 T= 5.0 mov | xi= 9.4m eps=0.066 th90= 9.0d rms(dB/B)=0.040(sat=0.0%)
+     Budget: E_cap=7.77e+41 E_glob=6.69e+43 P_A=3.68e+43 E_0.5s=1.84e+43 (18.4% E_tail) tau_cap=0.042s
+     Edge(phi= 60d, F=0.50): [2-45]=11.37%(2f=1.10%) [25-100]=15.50% [100-200]=24.53% | Top(F=1): [2-45]=3.64% [100-200]=0.75%
+  f=1840Hz B=2.0e+15 T= 5.0 LT1 | xi= 9.4m eps=0.068 th90= 8.6d rms(dB/B)=0.047(sat=0.0%)
+     Budget: E_cap=9.37e+41 E_glob=8.82e+43 P_A=5.99e+43 E_0.5s=3.00e+43 (30.0% E_tail) tau_cap=0.031s
+     Edge(phi=330d, F=0.48): [2-45]=12.94%(2f=0.60%) [25-100]=12.56% [100-200]=15.85% | Top(F=1): [2-45]=4.64% [100-200]=1.00%
+  f=1840Hz B=2.0e+15 T= 5.0 LT0 | xi= 9.4m eps=0.068 th90= 8.6d rms(dB/B)=0.047(sat=0.0%)
+     Budget: E_cap=9.37e+41 E_glob=8.82e+43 P_A=5.99e+43 E_0.5s=3.00e+43 (30.0% E_tail) tau_cap=0.031s
+     Edge(phi=330d, F=0.48): [2-45]= 1.78%(2f=0.14%) [25-100]=10.11% [100-200]=15.61% | Top(F=1): [2-45]=0.46% [100-200]=0.78%
+
+  Phase-velocity surfing boost (LT=ON / LT=OFF in 2-45 keV, B=2e15 G): 625 Hz = 1.72x, 1840 Hz = 7.27x
+  Moving r_res(t) vs static r_res difference in 2-45 keV (B=1.5e15 G): 625 Hz = 0.14 pp, 1840 Hz = 0.01 pp
+
+--- Sensitivity Sweeps (625 Hz, B=1.5e15 G, T_eff=5 keV, Grid 12x18x80) ---
+  (a) Background magnetospheric twist psi_0 (xi/R=1.5e-3):
+    psi_0=0.0: Edge(phi=315d, F=0.45) [2-45]=10.38%(2f=0.18%) [25-100]=12.04% [100-200]=19.53%
+    psi_0=0.2: Edge(phi=330d, F=0.66) [2-45]= 5.93%(2f=0.07%) [25-100]= 5.20% [100-200]= 7.36%
+    psi_0=0.4: Edge(phi= 60d, F=0.51) [2-45]= 8.13%(2f=0.31%) [25-100]=10.15% [100-200]=16.16%
+    psi_0=0.6: Edge(phi= 75d, F=0.35) [2-45]= 9.20%(2f=0.16%) [25-100]=13.85% [100-200]=28.84%
+  (b) Fireball colatitude theta_fb (xi/R=1.5e-3, psi_0=0.4):
+    theta_fb=20.0d (th90= 7.8d): Edge(F=0.33) [2-45]=14.55% [25-100]=22.80% [100-200]=47.49%
+    theta_fb=25.0d (th90= 9.0d): Edge(F=0.51) [2-45]= 8.13% [25-100]=10.15% [100-200]=16.16%
+    theta_fb=30.0d (th90=10.3d): Edge(F=0.36) [2-45]= 8.84% [25-100]=12.63% [100-200]=23.02%
+  (c) Required polar wave amplitude dB/B_0 to reach 18-22% single-cycle RXTE bursts (625 Hz):
+    dB/B_0=0.03: Edge(phi= 60d, F=0.51) [2-45]=10.33%(2f=0.44%, 2f/1f=0.04) [25-100]=22.38% [100-200]=56.06%
+    dB/B_0=0.05: Edge(phi= 60d, F=0.50) [2-45]=16.98%(2f=1.17%, 2f/1f=0.07) [25-100]=36.08% [100-200]=78.12%
+    dB/B_0=0.06: Edge(phi= 60d, F=0.50) [2-45]=20.19%(2f=1.62%, 2f/1f=0.08) [25-100]=42.36% [100-200]=84.90%
+    dB/B_0=0.08: Edge(phi= 60d, F=0.50) [2-45]=26.28%(2f=2.66%, 2f/1f=0.10) [25-100]=53.37% [100-200]=93.08%
+
+====================================================================================
+ALL ASSERTIONS PASSED CLEANLY. Total runtime: 42.62 s
+====================================================================================

@@ -1,0 +1,55 @@
+========================================================================
+THEOREM 1: Pure-SU(3) & U(3) Topological Sign Obstruction
+========================================================================
+  [PASS] Exact SU(3) Weyl integral int Tr(W)Tr(W^2) = -1.000000000000000 (exact -1)
+  [PASS] Exact U(3) Weyl integral int (Tr W^2)^2 (Tr W^dag)^4 = -1.000000000000000 (exact -1)
+  [PASS] SU(2) Haar MC int (Tr W)^0 Tr(W^2) = -1.00409 +/- 0.00497 (exact -1)
+  [PASS] SU(3) Haar MC int (Tr W)^1 Tr(W^2) = -1.00336 +/- 0.00353 (exact -1)
+  [PASS] SU(4) Haar MC int (Tr W)^2 Tr(W^2) = -0.99882 +/- 0.00705 (exact -1)
+  [PASS] SU(5) Haar MC int (Tr W)^3 Tr(W^2) = -1.01935 +/- 0.01454 (exact -1)
+  [PASS] Abstract 3-link SU(3) MC = -0.111602 +/- 0.002520 (exact -1/9 = -0.111111)
+  [PASS] Periodic 2^4 (19 plaquettes): exact G = -1/10460353203 = -3^-21 (|W|=4)
+  [PASS] Open 3x3x2x2 (25 plaquettes): exact G = -1/94143178827 = -3^-23 (|W|=4)
+  [PASS] d=2 orientable character multiplicities c_lambda(n, nbar) in Z_{>=0} verified.
+
+========================================================================
+THEOREM 2: Worst-Case #P-Hardness of Contracted 4D Pure-SU(3) Weights
+========================================================================
+  [PASS] Raw W_22 merge/cylinder/pants errors: 7.77e-16, 5.56e-16, 1.33e-15
+  [PASS] Exact Fraction W_22 punctured cube (alpha=1365/4096, beta=1/4096) & G(K2) = 16785411/16777216
+  [PASS] Exact SU(3) seam matrix A = [[1, 1], [1, 3]] verified to 1e-13.
+  [PASS] 4D embed K2   (r=1): C=30, |Sigma|=63 plaqs, |E|=124 links
+  [PASS] 4D embed P3   (r=1): C=38, |Sigma|=118 plaqs, |E|=232 links
+  [PASS] 4D embed K3   (r=2): C=154, |Sigma|=462 plaqs, |E|=912 links
+  [PASS] 4D embed C4   (r=2): C=202, |Sigma|=808 plaqs, |E|=1600 links
+  [PASS] 4D embed K4   (r=2): C=306, |Sigma|=1220 plaqs, |E|=2416 links
+  [PASS] 4D embed K5   (r=2): C=506, |Sigma|=2520 plaqs, |E|=5000 links
+  [PASS] 4D embed K3,3 (r=2): C=522, |Sigma|=3126 plaqs, |E|=6216 links
+  [PASS] Single-call decode K4  : r=5, C=762, |Sigma|=3026 plaqs, #IS=5, exact N_{k,q} match!
+  [PASS] Single-call decode K3,3: r=7, C=1822, |Sigma|=10881 plaqs, #IS=15, exact N_{k,q} match!
+
+========================================================================
+THEOREM 3: Sharp O(beta^2) Positive Resummation vs O(beta^3) Obstruction
+========================================================================
+  [PASS] 5 exact 1-link SU(3) operators O_{d,b}: exact Weyl err = 2.01e-15, generic 6x6 MC z = 1.86 sigma
+  [PASS] Type I (1 plaquette, all orders in beta): all 138 (M,F,B) configs have Schur coeffs in Z_{>=0}.
+  [PASS] Type II-planar    : 32/all +1 1-color terms, 5-op exact(m=0.5)=689/3 (1770 pos, 0 neg), ext-baryon configs=2906 (0 sign flips)
+  [PASS] Type II-L (3D)    : 32/all +1 1-color terms, 5-op exact(m=0.5)=356/3 (1212 pos, 0 neg), ext-baryon configs=2906 (0 sign flips)
+  [PASS] Type III (4D)     : 45/all +1 1-color terms, 5-op exact(m=0.5)=216 (2160 pos, 0 neg), ext-baryon configs=7008 (0 sign flips)
+  [PASS] Raw 18x18 non-commuting SU(3)^2 MC = 221.870 +/- 32.074 vs exact 689/3 = 229.667 (z=0.24)
+  [PASS] Type II-planar chiral-condensate estimator <n_M/(2m)> verified vs complex-step: rel err = 3.08e-14
+  [PASS] O(beta^3) 3-cube corner raw 21x21 Dirac det: G_ferm(I) = -6, max diff on 5 random SU(3)^9 = 6.77e-15
+  [PASS] O(beta^3) 9-link SU(3) Haar MC = -0.228517 +/- 0.003694 (exact -2/9 = -0.222222)
+
+========================================================================
+THEOREM 4: Exact Finite-mu_B Baryon-Bag Positivity Boundary (beta=0)
+========================================================================
+  [PASS] 45 random 4D spatial cylinders (Nt=2,4,6, M>=0, mu_B!=0): max rel err = 3.333e-14, min det/4^|S| = 8.927; n_B estimator err = 5.56e-11
+  [PASS] Negative bag B_6 (Nt=4, M=0): det == 2 - 2 cosh(4*mu_B) < 0 verified.
+  [PASS] Negative bag B_8 (Nt=6, M=0): det == 2 - 2 cosh(6*mu_B) < 0 verified.
+  [PASS] Negative bag B_10 (Nt=8, M=0): det == 2 - 2 cosh(8*mu_B) < 0 verified.
+  [PASS] Minimal 6-site bag B_6 (Nt=4) exact polynomial (2M)^6+6(2M)^4+9(2M)^2+2-2cosh(4*mu_B) verified.
+
+========================================================================
+ALL VERIFICATIONS PASSED in 3.56s (exit 0).
+========================================================================

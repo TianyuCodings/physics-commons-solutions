@@ -1,0 +1,83 @@
+=== PC-002749 VERIFICATION SUITE (workers=8) ===
+[Init] Isolated 2x-padded 3D dipolar kernels built in 0.62 s
+
+--- MODULE 0: EXACT ANALYTICAL & NUMERICAL BENCHMARKS ---
+  polylog_32 max rel err vs quad : 5.46e-11 (< 1e-9 PASS)
+  dE_th/dn = H_th max rel err    : 2.74e-09 (< 1e-8 PASS)
+  Oblate Gaussian f(kappa=2)     : num=-0.58160 vs exact=-0.58160 (rel=0.0000 PASS)
+  HO-SPGPE Rayleigh-Jeans (1390m): 1.0280 (exact 1.0000 PASS) [0.8s]
+
+--- MODULE 1: PILLAR 1 (ISOLATED-TRAP 3D TeGPE, a_s/H_th SENSITIVITY, HYSTERESIS & L_3) ---
+  [Sohmen Fig. 4 key points at SB23 eps_dd=1.460 (isolated 72x28x28)]:
+    # 5 (t=0.10s, Nc= 5997, T=122.7nK): M_exp=0.1018(0.0085) | M_eq=0.0075 M_p30=0.0064 km=1.92
+    # 6 (t=0.12s, Nc= 7522, T=116.5nK): M_exp=0.1199(0.0072) | M_eq=0.0127 M_p30=0.0110 km=1.79
+    # 7 (t=0.15s, Nc= 8873, T=117.9nK): M_exp=0.2150(0.0116) | M_eq=0.3300 M_p30=0.2809 km=1.92
+    # 9 (t=0.20s, Nc=11121, T=112.0nK): M_exp=0.3563(0.0143) | M_eq=0.3974 M_p30=0.3378 km=1.92
+    #15 (t=0.60s, Nc=17018, T= 96.9nK): M_exp=0.4294(0.0229) | M_eq=0.4986 M_p30=0.4191 km=2.01
+    #20 (t=1.50s, Nc=14423, T= 81.7nK): M_exp=0.2514(0.0163) | M_eq=0.4091 M_p30=0.3418 km=2.01
+    #21 (t=2.00s, Nc=13392, T= 76.6nK): M_exp=0.1876(0.0145) | M_eq=0.2846 M_p30=0.2403 km=1.96
+    #22 (t=3.00s, Nc=12164, T= 69.6nK): M_exp=0.0028(0.0084) | M_eq=0.0171 M_p30=0.0154 km=1.53
+    #23 (t=4.00s, Nc=11218, T= 68.5nK): M_exp=0.0000(0.0000) | M_eq=0.0151 M_p30=0.0136 km=1.53
+  Matched Nc~1.12e4 contrast difference (#9 - #23): T=0 -> -0.0000 | TeGPE -> +0.3823 (PSF30 +0.3242, exp +0.3563)
+  [a_s pinning (a_dd=130.78 a0) & H_th prescription sensitivity at #9 vs #23]:
+    a_s=85.00 a0 (eps=1.5383): #9=0.8348 #23=0.7849 dM=+0.0499 (PSF30 +0.0491)
+    a_s=88.00 a0 (eps=1.4859): #9=0.6305 #23=0.3910 dM=+0.2396 (PSF30 +0.2000)
+    a_s=89.58 a0 (eps=1.4597): #9=0.3844 #23=0.0152 dM=+0.3692 (PSF30 +0.3128)
+    a_s=90.50 a0 (eps=1.4448): #9=0.2098 #23=0.0146 dM=+0.1952 (PSF30 +0.1642)
+    a_s=91.50 a0 (eps=1.4290): #9=0.0192 #23=0.0146 dM=+0.0046 (PSF30 +0.0040)
+    a_s=89.58 (kck_extrap ): #9=0.4259 #23=0.0177 dM=+0.4082 (PSF30 +0.3454)
+    a_s=89.58 (aybar_exact): #9=0.4765 #23=0.0184 dM=+0.4581 (PSF30 +0.3817)
+  [Equilibrium hysteresis (M_out - M_in)]:
+    T=112.0nK: Nc=7500:-0.0000, Nc=9500:-0.0001, Nc=11121:-0.0000, Nc=13500:-0.0000, Nc=15500:-0.0000
+    T= 68.5nK: Nc=9500:-0.0000, Nc=11218:+0.0000, Nc=13000:+0.1702, Nc=14500:-0.0000, Nc=15500:+0.0000, Nc=16500:+0.0000
+  [Live 3-body loss regression t_h>=1.0s]: Gamma_1=0.0668 s^-1, L_3=8.974e-43 m^6/s, R^2=0.9791 [30.8s]
+
+--- MODULE 2: PILLAR 2 (SELF-CONSISTENT 3D HFB + MACROSCOPIC THERMAL CLOUD) ---
+  Birth #9 | tegpe_kck          : M_c=0.4380 M_p30=0.3719 M_raw=0.1967 M_sub=0.3022 | Nth= 54293 Nth75=17758 | gnth=4.04 Pdd=+0.00 nK
+  Birth #9 | tegpe_trapped      : M_c=0.3557 M_p30=0.3032 M_raw=0.1878 M_sub=0.2836 | Nth= 47543 Nth75=13982 | gnth=4.11 Pdd=+2.56 nK
+  Birth #9 | full_hfb_contact   : M_c=0.4603 M_p30=0.3961 M_raw=0.2207 M_sub=0.3388 | Nth= 51884 Nth75=16163 | gnth=4.01 Pdd=+0.00 nK
+  Birth #9 | full_hfb           : M_c=0.5105 M_p30=0.4348 M_raw=0.2380 M_sub=0.3789 | Nth= 52531 Nth75=16175 | gnth=3.99 Pdd=+4.50 nK
+  Birth #9 | full_hfb (Nth=80k) : M_c=0.6478 M_p30=0.5458 M_raw=0.2405 M_sub=0.4459 | Nth= 80000 Nth75=22702 | gnth=5.75 Pdd=+5.58 nK
+  Death #23| full_hfb           : M_c=0.0199 M_p30=0.0177 M_raw=0.0038 M_sub=0.0119 | Nth= 15139 Nth75= 6957 | gnth=2.23 Pdd=+1.54 nK
+  Decay #21| full_hfb           : M_c=0.3608 M_p30=0.3071 M_raw=0.2389 M_sub=0.3041 | Nth= 20098 Nth75= 8545 | gnth=2.15 Pdd=+2.56 nK
+  Decay #22| full_hfb           : M_c=0.0404 M_p30=0.0359 M_raw=0.0169 M_sub=0.0292 | Nth= 15977 Nth75= 7233 | gnth=2.24 Pdd=+1.62 nK
+  HFB ideal-gas limit err = 8.75e-05 (< 1e-4 PASS) [27.2s]
+
+--- MODULE 3: PILLAR 3 (3D TRAPPED HO-GALERKIN BdG & THERMAL ROTONS) ---
+  Kohn BEC (11.2k, T=0, as=95)   : Kohn=36.20 w_e= 91.9 w_o=100.4Hz | S_rot=   1.1 M_coh=0.0039 M_flc30=0.0068 | se=0.007 so=0.007 DW=0.000 | fsum=100.8% NBog=   0
+  Nc=11.1k, T=0 (BEC)            : Kohn=36.21 w_e= 80.5 w_o= 83.4Hz | S_rot=   1.4 M_coh=0.0123 M_flc30=0.0078 | se=0.008 so=0.008 DW=0.000 | fsum=100.9% NBog=   0
+  Death #23 (11.2k, 68.5nK, BEC) : Kohn=36.25 w_e= 66.2 w_o= 69.2Hz | S_rot=  61.2 M_coh=0.0150 M_flc30=0.0538 | se=0.052 so=0.052 DW=0.000 | fsum=101.0% NBog= 594
+  Nc=11.1k, T=85nK (near soft)   : Kohn=36.25 w_e= 57.7 w_o= 57.3Hz | S_rot= 109.7 M_coh=0.0192 M_flc30=0.0718 | se=0.069 so=0.069 DW=0.000 | fsum=101.0% NBog= 729
+  Birth #9 (11.1k, 112nK, SS)    : Kohn=  --- w_e= 38.8 w_o= 14.7Hz | S_rot= 987.2 M_coh=0.4478 M_flc30=0.2171 | se=0.048 so=0.290 DW=0.810 | fsum=100.4% NBog=1530
+  Birth #5 (6.0k, 122.7nK, BEC)  : Kohn=36.07 w_e= 54.1 w_o= 53.8Hz | S_rot= 146.4 M_coh=0.0075 M_flc30=0.1164 | se=0.110 so=0.110 DW=0.000 | fsum=100.5% NBog= 781
+  Birth #6 (7.5k, 116.5nK, BEC)  : Kohn=36.10 w_e= 47.9 w_o= 47.5Hz | S_rot= 194.8 M_coh=0.0127 M_flc30=0.1181 | se=0.113 so=0.114 DW=0.000 | fsum=100.5% NBog= 864
+  Decay #21 (13.4k, 76.6nK, SS)  : Kohn=  --- w_e= 45.5 w_o= 19.3Hz | S_rot= 388.3 M_coh=0.2752 M_flc30=0.1231 | se=0.043 so=0.162 DW=0.842 | fsum=100.6% NBog= 881
+  Kohn, f-sum, roton softening & Goldstone/Higgs split verified [24.4s]
+
+--- MODULE 4: PILLAR 4 (REAL-TIME 3D LOSSY DECAY & 3D HO-SPGPE MECHANISM) ---
+  [Loss]  Conservative check (L3=0, 50ms)   : Nc= 14500 | M_dyn=0.4125 M_eq=0.4124 dM=+0.0000
+  [Loss]  Undamped exact Sohmen L3 (75ms)   : Nc= 14306 | M_dyn=0.4090 M_eq=0.4089 dM=+0.0001
+  [Loss]  Undamped 14x bound L3 (75ms)      : Nc= 13002 | M_dyn=0.3676 M_eq=0.2946 dM=+0.0730
+  [SPGPE] Bare88.8 HO-SPGPE T=112nK         : N_C= 15291 | M=0.0565 +/- 0.0176
+  [SPGPE] Bare88.8 HO-SPGPE T=68.5nK        : N_C= 12765 | M=0.0486 +/- 0.0209
+  [SPGPE] STeGPE88.8 HO-SPGPE T=112nK       : N_C= 15639 | M=0.1336 +/- 0.0388
+  [SPGPE] STeGPE88.8 HO-SPGPE T=68.5nK      : N_C= 13336 | M=0.0575 +/- 0.0202
+  Loss adiabaticity & SPGPE C/I-region checks passed [40.6s]
+
+--- MODULE 5: PILLAR 5 (SELF-CONSISTENT 3D HF BALLISTIC TOF N_c BIAS) ---
+  Birth #9 (11.1k, 112nK, 26ms, R=30, y)    : mu=44.6nK N_id= 34202 N_HF= 52078 N_chk= 52078 N_fit= 50673 | dNc_HF= +1405 T_fit=103.1nK
+  Birth #9 (11.1k, 112nK, 35ms, R=40, z)    : mu=44.6nK N_id= 34202 N_HF= 52078 N_chk= 52078 N_fit= 50673 | dNc_HF= +1406 T_fit=102.9nK
+  Death #23 (11.2k, 68.5nK, 26ms, R=30, y)  : mu=39.2nK N_id=  7825 N_HF= 14037 N_chk= 14037 N_fit= 13578 | dNc_HF=  +459 T_fit= 62.7nK
+  Decay #21 (13.4k, 76.6nK, 26ms, R=30, y)  : mu=42.3nK N_id= 10942 N_HF= 19438 N_chk= 19438 N_fit= 18713 | dNc_HF=  +725 T_fit= 69.6nK
+  Bench #1 (0, 148nK, sat HF, 26ms)         : mu=27.8nK N_id= 78920 N_HF= 93976 N_chk= 93976 N_fit= 93230 | dNc_HF=  +746 T_fit=144.1nK
+  Unsaturated z=0.65 (148nK, N=60k) fit z=1 : dNc_inferred = -1259 (matches negative sign at t_h=1ms!) [15.7s]
+
+=== ALL PC-002749 VERIFICATION CHECKS PASSED ===
+  Sohmen exp Delta M (#9 - #23)      : +0.3563 +/- 0.0143
+  T=0 3D eGPE Delta M                : -0.0000 (fails completely)
+  Equilibrium 3D TeGPE Delta M       : +0.3823 raw / +0.3242 PSF30
+  Full 3D HFB Delta M (M_c / M_sub)  : +0.4906 / +0.3670
+  Pre-transition BdG M_fluc30 (#5/#6): 0.1164 / 0.1181 (exp 0.1018 / 0.1199)
+  3-body loss undamped |dM| (1x/14x) : +0.0001 / +0.0730
+  Differential TOF bias dNc_HF(#9-#23): +946 atoms (true N0 LOWER at Birth #9 -> opposes dM > 0)
+Total runtime: 140.16 s

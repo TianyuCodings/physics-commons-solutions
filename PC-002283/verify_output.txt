@@ -1,0 +1,200 @@
+==============================================================================
+MODULE 1: EXACT GAMMA-RAY ESCAPE IDENTITY, RADIAL PROFILES & ENERGETICS BOUND
+==============================================================================
+Kernel vs ray-tracing diff: 7.77e-16
+Analytic benchmarks: C_geom(unif, f=1)=0.67497 (exact 0.675), C_geom(exp, f=1)=0.99967 (exact 1.000), C_geom(exp, f->0)=2.9972 (exact 3.000)
+Exponential ejecta max-concentration C_geom(f_Ni): f=0.10:2.333, f=0.25:1.948, f=0.40:1.680, f=0.55:1.470, f=0.70:1.294, f=0.85:1.140, f=1.00:1.000
+
+Exact integration of 12 published Wygoda+19a radial profiles (kappa_eff=0.025 cm^2/g):
+  Model     M_ej   M_Ni  E_K51  q_nuc   v_rms    v_Ni  C_geom   t0(d)
+  WD0.8    0.800  0.055  0.721  0.901    9522    4910   1.184   33.29
+  WD0.9    0.900  0.269  0.964  1.071   10378    5727   1.159   32.04
+  WD1.0    1.000  0.547  1.190  1.190   10941    7358   1.066   30.73
+  WD1.1    1.100  0.825  1.368  1.243   11181    8764   0.972   30.11
+  DDC25    1.399  0.104  1.181  0.845    9217    3903   1.748   55.24
+  DDC22    1.451  0.184  1.334  0.919    9615    5272   1.478   49.59
+  DDC20    1.450  0.268  1.438  0.991    9984    6012   1.305   44.87
+  DDC17    1.432  0.367  1.454  1.015   10105    6559   1.195   42.15
+  DDC15    1.403  0.455  1.460  1.041   10231    6885   1.162   40.64
+  DDC10    1.423  0.555  1.514  1.064   10346    7219   1.110   39.54
+  DDC6     1.425  0.644  1.523  1.069   10371    7489   1.068   38.71
+  DDC0     1.418  0.762  1.570  1.107   10553    7979   1.034   37.36
+
+Log-decomposition WD0.8->1.1:  dln(M)=+0.3185, dln(q_nuc)=+0.3213 (M/q ratio cancels to -0.28%), dln(C_geom)=-0.1976 -> dln(t0)=-0.1002
+Log-decomposition DDC25->DDC0: dln(M)=+0.0137, dln(q_nuc)=+0.2708, dln(C_geom)=-0.5250 -> dln(t0)=-0.3910
+
+Newtonian Chandrasekhar EOS (mu_e=2) WD structure & binding energies:
+  M=0.700 Msun: R=  7987 km, rho_c=5.45e+06 g/cm3, |E_bind|=0.063 foe
+  M=0.800 Msun: R=  7201 km, rho_c=9.22e+06 g/cm3, |E_bind|=0.090 foe
+  M=0.850 Msun: R=  6824 km, rho_c=1.21e+07 g/cm3, |E_bind|=0.105 foe
+  M=0.900 Msun: R=  6453 km, rho_c=1.58e+07 g/cm3, |E_bind|=0.123 foe
+  M=1.000 Msun: R=  5717 km, rho_c=2.83e+07 g/cm3, |E_bind|=0.164 foe
+  M=1.050 Msun: R=  5346 km, rho_c=3.87e+07 g/cm3, |E_bind|=0.188 foe
+  M=1.100 Msun: R=  4967 km, rho_c=5.41e+07 g/cm3, |E_bind|=0.216 foe
+  M=1.150 Msun: R=  4576 km, rho_c=7.82e+07 g/cm3, |E_bind|=0.247 foe
+  M=1.380 Msun: R=  2296 km, rho_c=1.32e+09 g/cm3, |E_bind|=0.474 foe
+  M=1.400 Msun: R=  1987 km, rho_c=2.28e+09 g/cm3, |E_bind|=0.508 foe
+
+Exact nuclear Q-values: 50/50 C/O -> Ni56=1.563, Si28=1.189 foe/Msun; 30/70 C/O -> Ni56=1.449, Si28=1.075 foe/Msun
+
+Nuclear-energetics prediction vs Kushnir+20 / Shen+21a (Z=0.01 Shen+18 burning yields):
+  C/O=50/50 M=0.80: M_IGE=0.040, M_IME=0.567, E_K=0.647 foe -> t0=35.12 d (zero-IME ceiling: nan d)
+  C/O=50/50 M=0.85: M_IGE=0.153, M_IME=0.553, E_K=0.792 foe -> t0=33.57 d (zero-IME ceiling: 95.94 d)
+  C/O=50/50 M=0.90: M_IGE=0.308, M_IME=0.488, E_K=0.939 foe -> t0=32.46 d (zero-IME ceiling: 56.64 d)
+  C/O=50/50 M=1.00: M_IGE=0.604, M_IME=0.346, E_K=1.192 foe -> t0=30.71 d (zero-IME ceiling: 39.99 d)
+  C/O=50/50 M=1.10: M_IGE=0.868, M_IME=0.212, E_K=1.393 foe -> t0=29.82 d (zero-IME ceiling: 34.57 d)
+  C/O=30/70 M=0.80: M_IGE=0.030, M_IME=0.407, E_K=0.391 foe -> t0=45.18 d (zero-IME ceiling: nan d)
+  C/O=30/70 M=0.85: M_IGE=0.096, M_IME=0.509, E_K=0.582 foe -> t0=39.15 d (zero-IME ceiling: 390.35 d)
+  C/O=30/70 M=0.90: M_IGE=0.253, M_IME=0.478, E_K=0.758 foe -> t0=36.12 d (zero-IME ceiling: 70.27 d)
+  C/O=30/70 M=1.00: M_IGE=0.566, M_IME=0.358, E_K=1.041 foe -> t0=32.86 d (zero-IME ceiling: 43.73 d)
+  C/O=30/70 M=1.10: M_IGE=0.844, M_IME=0.227, E_K=1.251 foe -> t0=31.47 d (zero-IME ceiling: 36.84 d)
+
+Exact velocity-mass identity M_ej = (2*pi / (kappa * C_geom)) * v_rms^2 * t_0^2:
+  Faint obs mean (t0=32.31d, v=10000, Cg=1.18)      -> M_ej = 0.835 Msun
+  Bright obs mean (t0=40.07d, v=10500, Cg=1.05)     -> M_ej = 1.591 Msun
+  Bright obs mean (t0=40.07d, v=11000, Cg=1.05)     -> M_ej = 1.746 Msun
+  Upper bright (t0=43.25d, v=10500, Cg=1.05)        -> M_ej = 1.853 Msun
+  t0=40.07 d at C_geom=1.05, M_ej=1.05 Msun requires v_rms=8531 km/s (E_K=0.76 foe)
+  t0=40.07 d at C_geom=1.05, M_ej=1.10 Msun requires v_rms=8732 km/s (E_K=0.83 foe)
+  t0=40.07 d at C_geom=1.05, M_ej=1.41 Msun requires v_rms=9886 km/s (E_K=1.37 foe)
+  t0=40.07 d at C_geom=1.05, M_ej=1.75 Msun requires v_rms=11013 km/s (E_K=2.11 foe)
+
+Two-star quadruple-detonation energetics check (Boos+24 Table 3, C_geom=1.00-1.15):
+  0.85+0.80 Msun (M_ej=1.65, M_Ni=0.340): E_K~1.88 foe -> t0=39.1-41.9 d
+  1.00+0.70 Msun (M_ej=1.70, M_Ni=0.571): E_K~1.98 foe -> t0=39.2-42.0 d
+  1.00+0.90 Msun (M_ej=1.90, M_Ni=0.940): E_K~2.35 foe -> t0=40.3-43.2 d
+
+==============================================================================
+MODULE 2: SHARON+24 BOLOMETRIC SLOPES, REGIME EXCLUSIONS & MIXTURE MODELS
+==============================================================================
+Observed t0 vs M_Ni (N=27):   slope = +16.54 +/- 1.38 (scaled 2.07) d/Msun, r=+0.828, p=9.84e-08
+Observed L30/Lp vs Lp (N=47): slope = +0.170 +/- 0.007 (scaled 0.014) /1e43, r=+0.808, p=6.46e-12
+  Model Chandra   (N= 8): d(t0)/dM_Ni = -23.83 +/- 4.12 (r=-0.921) | d(L30/Lp)/dLp = -0.126 +/- 0.006 (r=-0.993)
+  Model subCh_1D  (N= 5): d(t0)/dM_Ni =  -6.08 +/- 0.64 (r=-0.984) | d(L30/Lp)/dLp = +0.018 +/- 0.041 (r=+0.250)
+  Model subCh_2D  (N=24): d(t0)/dM_Ni =  -5.71 +/- 0.52 (r=-0.920) | d(L30/Lp)/dLp = +0.039 +/- 0.017 (r=+0.440)
+  Model Collision (N=23): d(t0)/dM_Ni =  -0.05 +/- 1.32 (r=-0.008) | d(L30/Lp)/dLp = +0.063 +/- 0.016 (r=+0.663)
+
+Conditional regime exclusions (Sharon+24 Table 1 vs Table 2):
+  t0, M_Ni in [0.00,0.35) (N= 6, mean=32.31 d): obs-subCh_max=-3.33+/-0.55 d (-6.0sig, >2sig:0/6, >3sig:0/6) | obs-DDC=-20.04+/-0.55 d (-36.2sig, <-2sig:6/6)
+  t0, M_Ni in [0.35,0.52) (N= 8, mean=34.10 d): obs-subCh_max=+2.14+/-0.53 d (+4.1sig, >2sig:2/8, >3sig:1/8) | obs-DDC=-6.72+/-0.53 d (-12.7sig, <-2sig:7/8)
+  t0, M_Ni in [0.52,1.00) (N=13, mean=40.07 d): obs-subCh_max=+9.56+/-0.50 d (+19.1sig, >2sig:12/13, >3sig:10/13) | obs-DDC=+2.20+/-0.50 d (+4.4sig, <-2sig:0/13)
+  L30/Lp, Lp>=1.25 (N=28): obs-subCh_max=+0.130+/-0.006 (+21.9sig, >2sig:21/28) | obs-DDC=+0.044+/-0.006 (+7.3sig, >2sig:13/28)
+
+Direct mixture-model comparison (log-likelihood, AIC, BIC; fixed published tracks, sig_mod=1.5d / 0.03):
+  [t0, N=27]     M1: Pure near-MCh DDC              : lnL= -349.59, AIC=  699.17, BIC=  699.17
+  [t0, N=27]     M2: Pure single-WD sub-MCh         : lnL= -164.58, AIC=  329.16, BIC=  329.16
+  [t0, N=27]     M3: 2-ch (sub-MCh + DDC)           : lnL=  -72.56, AIC=  149.11, BIC=  151.70
+  [t0, N=27]     M4: 3-ch (sub-MCh + DDC + Two-WD)  : lnL=  -66.02, AIC=  138.05, BIC=  141.94
+  [L30/Lp, N=47] M1: Pure near-MCh DDC              : lnL= -200.92, AIC=  401.84, BIC=  401.84
+  [L30/Lp, N=47] M2: Pure single-WD sub-MCh         : lnL= -114.42, AIC=  228.85, BIC=  228.85
+  [L30/Lp, N=47] M3: 2-ch (sub-MCh + DDC)           : lnL=   39.87, AIC=  -75.75, BIC=  -72.05
+  [L30/Lp, N=47] M4: 3-ch (sub-MCh + DDC + Two-WD)  : lnL=   73.10, AIC= -140.20, BIC= -134.65
+
+==============================================================================
+MODULE 3: RT WLR CEILINGS, BROKEN-ALPHA & FIXED-M_Ch SECONDARY-PARAMETER BUDGET
+==============================================================================
+RT ceilings: Blondin+17 PDDEL<=1.28, DDC<=1.38, SCH<=1.64; GK18 M_ej=1.40 -> dm15(B)<=1.48 (1.55 with profile leeway)
+
+Volume-limited ZTF DR2 fractions exceeding fixed-M_Ch dm15(B) ceilings:
+  ZTF vol-lim ALL (r=0.59)  : >1.28=0.242, >1.38 (DDC)=0.133, >1.55 (GK18)=0.028
+  ZTF blue/young  (r=0.98)  : >1.28=0.021, >1.38 (DDC)=0.008, >1.55 (GK18)=0.001
+  ZTF red/old     (r=0.19)  : >1.28=0.535, >1.38 (DDC)=0.291, >1.55 (GK18)=0.051
+
+ZTF DR2 break x1^0 = -0.48 +/- 0.08: alpha_lo/alpha_hi = 3.27 +/- 0.38
+  Scalzo+14a (N=15): log10(M_Ni) = (-0.281+/-0.026) + (0.126+/-0.028)*x1 (rms=0.096 dex)
+  At x1^0=-0.48 -> M_Ni = 0.456 Msun, M_ej(14a) = 1.194 Msun, M_ej(14b) = 1.233 Msun
+  1D NLTE RT WLR slopes vs ZTF DR2 (alpha_lo=0.271, alpha_hi=0.083, beta=3.05):
+    Blondin+17 DDC high-x1 (N=4): alpha_raw=+0.228, alpha(beta=3.05)=+0.203, (B-V)_0=[0.02,0.04]
+    Blondin+17 DDC low-x1  (N=2): alpha_raw=+0.897, alpha(beta=3.05)=-0.443, (B-V)_0=[0.04,0.28]
+    Blondin+17 SCH high-x1 (N=6): alpha_raw=+0.244, alpha(beta=3.05)=+0.222, (B-V)_0=[0.05,0.07]
+    Blondin+17 SCH low-x1  (N=5): alpha_raw=+0.812, alpha(beta=3.05)=+0.001, (B-V)_0=[0.11,0.67]
+    Shen+21a CMFGEN [0.85->0.90 Msun]: alpha_raw=+1.211, alpha(beta=3.05)=-0.020
+    Shen+21a CMFGEN [0.90->1.00 Msun]: alpha_raw=+0.284, alpha(beta=3.05)=+0.160
+    Shen+21a CMFGEN [1.00->1.10 Msun]: alpha_raw=+0.294, alpha(beta=3.05)=+0.294
+
+Secondary-parameter host-variation budget vs ZTF DR2:
+  Target 1 (Global mass drift): K_M = -0.30 +/- 0.03 dex^-1 -> Delta x1 = -0.60 +/- 0.06 over Delta log M* = 2.0 dex
+  Target 2 (Local age bimodality): Delta(x1_high - x1_low) = 1.57 +/- 0.08 (r: 0.98 -> 0.19)
+  Timmes+03 fixed-MCh (0.35->1.41 Zsun, MZR 2 dex)    : dNi/Ni= -6.0%, dMB=+0.068 mag, dx1=-0.21
+  Timmes+03 fixed-MCh (0.25->2.00 Zsun, wide MZR)     : dNi/Ni=-10.0%, dMB=+0.114 mag, dx1=-0.36
+  Miles+16 DDT-high (0.5->2.0 Zsun)                   : dNi/Ni= -6.7%, dMB=+0.076 mag, dx1=-0.24
+  Miles+16 DDT-high (0.1->4.0 Zsun, extreme)          : dNi/Ni=-17.1%, dMB=+0.204 mag, dx1=-0.65
+  Bravo+22 URCA MCh (Z: 0.245->40e-3, extreme)        : dNi/Ni=-15.7%, dMB=+0.185 mag, dx1=-0.59
+  Bravo+22 URCA MCh (Mdot: 1->9e-7 Msun/yr)           : dNi/Ni= -3.9%, dMB=+0.043 mag, dx1=-0.14
+  Seitenzahl+11 3D DDT N200 (rho_c: 1->5.5e9)         : dNi/Ni= +0.0%, dMB=-0.000 mag, dx1=+0.00
+  Seitenzahl+11 3D DDT N1600 (rho_c: 1.5->5.5e9)      : dNi/Ni=-23.6%, dMB=+0.292 mag, dx1=-0.93
+  Krueger+12 2D DDT rec (rho_c: 1->5e9, capped<=26%)  : dNi/Ni=-33.8%, dMB=+0.448 mag, dx1=-1.42
+  Shen+18 sub-MCh 1.00 Msun (Z: 0->0.02)              : dNi/Ni= -7.9%, dMB=+0.089 mag, dx1=-0.28
+  Shen+18 sub-MCh 0.90 Msun (Z: 0->0.02)              : dNi/Ni=-11.0%, dMB=+0.127 mag, dx1=-0.40
+  Shen+18 sub-MCh 1.00 Msun (Z:0->.02 + C/O 50->30)   : dNi/Ni=-13.8%, dMB=+0.161 mag, dx1=-0.51
+
+==============================================================================
+MODULE 4: BIAS-CORRECTED CONDITIONAL FOLDING & 3-CHANNEL POLYTOPE (f1, f2, f3)
+==============================================================================
+Sharon+24 Lp-M_Ni calibration (N=27): log10(Lp_43) = 0.335 + 0.882*log10(M_Ni) (r=0.994, rms=0.032 dex)
+
+Bias-corrected volume-limited f_high_Mej = f2 + f3:
+  t0 [hard2sig] Map-A all : f2+f3 = 0.503 +/- 0.099 (95% lo = 0.352)
+  t0 [hard2sig] Map-A blue: f2+f3 = 0.635 +/- 0.105 (95% lo = 0.446)
+  t0 [hard2sig] Map-A red : f2+f3 = 0.275 +/- 0.104 (95% lo = 0.144)
+  t0 [hard2sig] Map-B all : f2+f3 = 0.463 +/- 0.134 (95% lo = 0.241)
+  t0 [hard2sig] Map-B blue: f2+f3 = 0.563 +/- 0.147 (95% lo = 0.318)
+  t0 [hard2sig] Map-B red : f2+f3 = 0.313 +/- 0.120 (95% lo = 0.125)
+  t0 [mle_mix ] Map-A all : f2+f3 = 0.492 +/- 0.089 (95% lo = 0.352)
+  t0 [mle_mix ] Map-A blue: f2+f3 = 0.636 +/- 0.093 (95% lo = 0.482)
+  t0 [mle_mix ] Map-A red : f2+f3 = 0.241 +/- 0.091 (95% lo = 0.138)
+  t0 [mle_mix ] Map-B all : f2+f3 = 0.445 +/- 0.130 (95% lo = 0.244)
+
+Direct L30/Lp (N=47) folding with 2D viewing-angle tests:
+  L30/Lp [avg  , hard2sig] all : f2+f3 = 0.346 +/- 0.068 (95% lo = 0.240)
+  L30/Lp [avg  , hard2sig] blue: f2+f3 = 0.450 +/- 0.078 (95% lo = 0.322)
+  L30/Lp [avg  , hard2sig] red : f2+f3 = 0.140 +/- 0.051 (95% lo = 0.077)
+  L30/Lp [avg  , mle_mix ] all : f2+f3 = 0.358 +/- 0.070 (95% lo = 0.251)
+  L30/Lp [avg  , mle_mix ] blue: f2+f3 = 0.465 +/- 0.080 (95% lo = 0.332)
+  L30/Lp [avg  , mle_mix ] red : f2+f3 = 0.147 +/- 0.053 (95% lo = 0.081)
+  L30/Lp [iso20, hard2sig] all : f2+f3 = 0.300 +/- 0.064 (95% lo = 0.202)
+  L30/Lp [iso20, mle_mix ] all : f2+f3 = 0.369 +/- 0.073 (95% lo = 0.256)
+  L30/Lp [adv10, hard2sig] all : f2+f3 = 0.300 +/- 0.064 (95% lo = 0.202)
+  L30/Lp [adv20, hard2sig] all : f2+f3 = 0.264 +/- 0.061 (95% lo = 0.172)
+
+Three-channel feasibility polytope (Map-A volume-limited ALL hosts):
+  vs Flors+20 (nebular [Ni II]/[Fe II], N=58)   (f2<=0.11): hard>2sig f3>=0.393 (P[f3>0]=100.0%) | MLE-mix f3>=0.382 (P[f3>0]=100.0%)
+  vs Bravo+22 (54Cr/50Ti, all SNe Ia)           (f2<=0.20): hard>2sig f3>=0.303 (P[f3>0]=100.0%) | MLE-mix f3>=0.292 (P[f3>0]=100.0%)
+  vs Eitner+20 (NLTE Galactic [Mn/Fe])          (f2<=0.25): hard>2sig f3>=0.253 (P[f3>0]= 99.8%) | MLE-mix f3>=0.242 (P[f3>0]=100.0%)
+  vs Bravo+22 (54Cr/50Ti, normal SNe Ia)        (f2<=0.26): hard>2sig f3>=0.243 (P[f3>0]= 99.8%) | MLE-mix f3>=0.232 (P[f3>0]=100.0%)
+
+Systematic-offset sweep Delta t0_sys (Map-A, volume-limited ALL hosts):
+  dt0_sys=+0.0 d: hard>2sig=0.503+/-0.096 (95% lo=0.341) | MLE-mix=0.493+/-0.090 (95% lo=0.350)
+  dt0_sys=+1.0 d: hard>2sig=0.503+/-0.096 (95% lo=0.341) | MLE-mix=0.470+/-0.085 (95% lo=0.340)
+  dt0_sys=+2.0 d: hard>2sig=0.371+/-0.084 (95% lo=0.237) | MLE-mix=0.448+/-0.082 (95% lo=0.318)
+  dt0_sys=+3.0 d: hard>2sig=0.289+/-0.076 (95% lo=0.171) | MLE-mix=0.426+/-0.081 (95% lo=0.290)
+  dt0_sys=+4.0 d: hard>2sig=0.233+/-0.073 (95% lo=0.124) | MLE-mix=0.400+/-0.081 (95% lo=0.259)
+  dt0_sys=+5.0 d: hard>2sig=0.199+/-0.070 (95% lo=0.080) | MLE-mix=0.371+/-0.082 (95% lo=0.223)
+  dt0_sys=+6.0 d: hard>2sig=0.169+/-0.067 (95% lo=0.053) | MLE-mix=0.442+/-0.163 (95% lo=0.026)
+  Exact threshold Delta t0_sys^* where 2-channel (f3=0) point-estimate simplex opens:
+    f2_max=0.11 (Flors+20 (nebular [N): dt0_sys^*(hard>2sig) = inf d, dt0_sys^*(MLE-mix) = inf d
+    f2_max=0.20 (Bravo+22 (54Cr/50Ti,): dt0_sys^*(hard>2sig) = 4.98 d, dt0_sys^*(MLE-mix) = inf d
+    f2_max=0.25 (Eitner+20 (NLTE Gala): dt0_sys^*(hard>2sig) = 3.70 d, dt0_sys^*(MLE-mix) = inf d
+    f2_max=0.26 (Bravo+22 (54Cr/50Ti,): dt0_sys^*(hard>2sig) = 3.52 d, dt0_sys^*(MLE-mix) = inf d
+
+Two-sided kappa_eff pinch (0.025 -> 0.030 cm^2/g):
+  kappa=0.025 (x1.000): bright f2+f3=0.499 (MLE-mix 0.487) | faint obs-subCh1D = -2.61+/-0.55 d (-4.7sig)
+  kappa=0.027 (x1.039): bright f2+f3=0.400 (MLE-mix 0.459) | faint obs-subCh1D = -3.95+/-0.55 d (-7.1sig)
+  kappa=0.029 (x1.077): bright f2+f3=0.305 (MLE-mix 0.434) | faint obs-subCh1D = -5.24+/-0.55 d (-9.5sig)
+  kappa=0.030 (x1.095): bright f2+f3=0.288 (MLE-mix 0.421) | faint obs-subCh1D = -5.87+/-0.55 d (-10.6sig)
+
+==============================================================================
+MODULE 5: CROSS-CATALOG EJECTA-MASS CONSISTENCY (SCALZO+14b/19, ZTF, SARIN+26)
+==============================================================================
+  Scalzo+14b x ZTF vol-lim ALL (r=0.59): <1.2=0.349, [1.2,1.5]=0.520, >1.5=0.131, >=1.2=0.651
+  Scalzo+14b x ZTF blue/young  (r=0.98): <1.2=0.113, [1.2,1.5]=0.742, >1.5=0.145, >=1.2=0.887
+  Scalzo+14b x ZTF red/old     (r=0.19): <1.2=0.688, [1.2,1.5]=0.283, >1.5=0.029, >=1.2=0.312
+  Scalzo+19 [runF] (N=30): <1.2=0.567, [1.2,1.5]=0.267, >1.5=0.167, >=1.2=0.433 | dMej/dMNi=0.879 (r=0.713)
+  Scalzo+19 [B17 ] (N=30): <1.2=0.567, [1.2,1.5]=0.233, >1.5=0.200, >=1.2=0.433 | dMej/dMNi=0.736 (r=0.599)
+  Scalzo+19 [HK96] (N=30): <1.2=0.467, [1.2,1.5]=0.267, >1.5=0.267, >=1.2=0.533 | dMej/dMNi=0.828 (r=0.743)
+  Sarin+26 (2602.02677, ZTF DR2 N=902):  <1.2=0.43+/-0.02, [1.2,1.5]=0.34+/-0.01, >1.5=0.24+/-0.02, >=1.2=0.58+/-0.02
+  Ginolin+25 (2405.20965, ZTF DR2 N=945): low-x1 mode=0.41+/-0.07, high-x1 mode=0.59+/-0.07
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 42.42 s.
+==============================================================================

@@ -1,0 +1,58 @@
+==============================================================================
+[PART 1] Exact SL(3,C) Gauge Covariance, Global Invertibility & Frechet Div
+==============================================================================
+  1.1 Ad(g) in SO(8,C) on 50 non-unitary SL(3,C) (max N_U=5855.3): ||Ad^T Ad - I||=3.33e-14, |det Ad - 1|=5.90e-14
+  1.2 Exact SU(3) identity sum_{b,c} d^{abc} t^c t^b = (5/6) t^a: err=5.55e-17
+  1.3 4D SL(3,C) gauge covariance: H err=4.44e-15, K err=1.17e-14, divK err=4.13e-15, |(L_K P)[U^g]-(L_K P)[U]|=1.33e-15
+      Global invertibility: |det exp(A_X) - 1|=1.33e-15, min|det H_X|=2.1544 > 0
+  1.4 Closed-form Frechet divK vs central finite difference: err=2.28e-10
+  1.5 Pure complex-noise SO(8,C) boost H=exp(i alpha_f f^{abc} Q^c): ||H H^T - I_8||=6.90e-16, ||Im H||_F=1.977
+  1.6 Exact holomorphic determinant pole cancellation (adjugate): err=3.97e-15
+
+==============================================================================
+[PART 2] Non-Abelian Lie-Group Weak-Order-2.0 Curvature Theorem & GL-SRK2
+==============================================================================
+  2.1 [fund] Exact defects: 4th-order err=1.69e-16, 3rd(F*K) err=2.37e-16, 3rd(K*DK) err=6.09e-16
+  2.1 [adj ] Exact defects: 4th-order err=1.26e-15, 3rd(F*K) err=9.28e-16, 3rd(K*DK) err=3.25e-15
+      Jacobi cancellation: ||C_K - C_K^T||=3.4630 > 0 yet ||F_c4||=2.63e-16 == 0; ||M2_sym||=5.6173, ||V1_tot||=1.2372 > 0
+      K=I_8 Ukawa-Fukugita limits: C_K=-I/4 err=1.67e-16, F_3F=-F/2 err=3.51e-16; scalar V_1=-(C_A/12)D(k^2) err=4.97e-16
+  2.2 [EM       ] local errs: eps=0.04->1.867e-01, 0.02->4.430e-02, 0.01->1.069e-02 => global weak order = 1.05
+  2.2 [naive_RK2] local errs: eps=0.04->8.252e-02, 0.02->1.301e-02, 0.01->2.092e-03 => global weak order = 1.64
+  2.2 [GL_SRK2  ] local errs: eps=0.04->6.245e-02, 0.02->7.520e-03, 0.01->8.973e-04 => global weak order = 2.07
+
+==============================================================================
+[PART 3] Kernel-Zero Ergodicity Obstruction & MSS25 L^p Diagnostics (1-link SU(3))
+==============================================================================
+  3.1 Exact 1-link SU(3) (beta=i, Scherzer et al. 1910.09427): <Tr U>=-0.66492+0.79277j (ref: -0.6649+0.7928i)
+  3.2 Determinant-zero obstruction (detp kernel, anti-start): <P>=-0.3240 vs exact +0.4371; N_U_max=4.90e-08, |<L_K P>|=0.0008 (spurious SD!), |<L_I P>|=1.35 (CAUGHT!)
+  3.3 MSS25 L^2 bound (Scherzer beta=i, phi=-0.20): |<P^3>_CL|=1294618.772 > C^(2)||P^3||_2=0.231 [VIOLATION DETECTED!]
+
+==============================================================================
+[PART 4] Matched-Control 4D SU(3) Lattice QCD Benchmarks (Staggered & Cold HDQCD)
+==============================================================================
+
+  --- STAG Exact RW (<e^iθ>=0.9535, MSS25 C^(1)=1.0488): P=0.51750(0.00336), pbp=0.18585(0.00297), nq=0.52562(0.00822) ---
+  Kernel      St   P (SE)           pbp (SE)         nq (SE)          NU w1->w6         B1_K (SE)       B1_I (SE)       MSS25 
+  none        cold 0.5289(0.0127)   0.2609(0.0172)   0.8417(0.0212)   0.0023->0.0046  -0.0471(0.0690) -0.0471(0.0690) PASS
+  none        hot  0.4560(0.0155)   0.2580(0.0353)   0.5389(0.0308)   0.0721->0.1267  +0.0715(0.0490) +0.0715(0.0490) PASS
+  sp1.8       cold 0.4995(0.0255)   0.2124(0.0302)   0.5877(0.0192)   0.0055->0.0431  +0.0312(0.0876) -0.0002(0.0327) PASS
+  sp1.8       hot  0.5128(0.0089)   0.1883(0.0093)   0.5204(0.0150)   0.3162->0.0362  -0.0730(0.0879) -0.0160(0.0325) PASS
+  sp1.8_dexp  cold 0.4811(0.0147)   0.2718(0.0117)   0.7817(0.0289)   0.0007->0.0228  +0.0561(0.1189) +0.0227(0.0461) PASS
+  sp1.8_dexp  hot  0.4445(0.0195)   0.2563(0.0289)   0.7123(0.0449)   0.0174->0.0412  +0.2883(0.2148) +0.0947(0.0634) PASS
+  sp0.5_rev   cold 0.5544(0.0054)   0.3084(0.0118)   1.1140(0.0162)   0.0003->0.0037  +0.0115(0.0345) -0.0017(0.0624) PASS
+
+  --- HDQCD Exact RW (<e^iθ>=0.9861, MSS25 C^(1)=1.0141): P=0.56931(0.00341), Poly=0.47433(0.01119), nq=2.32086(0.00821) ---
+  Kernel      St   P (SE)           Poly (SE)        nq (SE)          NU w1->w6         B1_K (SE)       B1_I (SE)       MSS25 
+  none        cold 0.5825(0.0073)   0.4281(0.0373)   2.2805(0.0323)   0.0001->0.0004  -0.0537(0.0404) -0.0537(0.0404) PASS
+  none        hot  0.4770(0.0265)   0.2898(0.0212)   2.1392(0.0290)   0.0065->0.0454  +0.0501(0.0197) +0.0501(0.0197) PASS
+  sp1.8       cold 0.5611(0.0043)   0.4274(0.0263)   2.2789(0.0238)   0.0001->0.0007  -0.0805(0.0545) -0.0115(0.0221) PASS
+  sp1.8       hot  0.5344(0.0139)   0.2406(0.0379)   2.1479(0.0503)   0.0505->0.3691  +0.0380(0.0701) +0.0003(0.0286) PASS
+  sp1.8_dexp  cold 0.6011(0.0062)   0.5093(0.0445)   2.3413(0.0296)   0.0000->0.0001  -0.0667(0.0921) -0.0752(0.0357) PASS
+  sp1.8_dexp  hot  0.4360(0.0290)   0.2237(0.0374)   2.0322(0.0680)   0.0069->0.0345  +0.1067(0.1108) +0.0654(0.0517) PASS
+
+  HDQCD cold-hot plaquette spread at tau_0=4.0: none=0.1056 vs sp1.8=0.0266; hot N_U(w6): none=0.04537, sp1.8=0.36908, sp1.8_dexp=0.03452
+  STAG pooled sp1.8 P=0.50616(0.01350) vs Exact RW 0.51750(0.00336) (|z|=0.82 sigma); hot N_U(w6): none=0.1267 vs sp1.8=0.0362; reverse-aniso sp0.5_rev pbp=0.3084 vs Exact 0.1859
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED in 62.1s!
+==============================================================================

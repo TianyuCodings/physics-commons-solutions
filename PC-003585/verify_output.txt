@@ -1,0 +1,103 @@
+=== 0. Material and Fundamental Constants ===
+R = 8.314463 J/(mol K), R ln 2 = 5.763146 J/(mol K)
+V_cell = 1650.10 A^3, V_fu = 825.05 A^3, V_mol = 496.86 cm^3/mol
+M_mol = 974.45 g/mol, rho = 1961.24 kg/m^3, d_perp = 14.54 A, a_tri = 8.09 A
+g*muB/kB = 1.34497 K/T -> h(8 T) = 10.7598 K
+C_curie = 0.37601 emu K/mol, chi/gamma(R_W=1) = 1.37464e-05 emu K^2/mJ
+
+=== 1. Bulk 2D Gapped Triplons at B = 0 and B = 8 T ===
+  Delta0=12.0 K: Par(1K) 0T= 0.052 8T=34.943 (1.5K,8T=41.672) | Cos(1K) 0T= 0.022 8T=14.530 (1.5K,8T=17.385) | Rel(1K) 0T= 0.005 8T= 3.872 (1.5K,8T= 4.971) mJ/(mol K^2)
+  Delta0=15.0 K: Par(1K) 0T= 0.004 8T= 6.898 (1.5K,8T=16.190) | Cos(1K) 0T= 0.002 8T= 2.865 (1.5K,8T= 6.743) | Rel(1K) 0T= 0.001 8T= 0.907 (1.5K,8T= 2.248) mJ/(mol K^2)
+  Delta0=20.0 K: Par(1K) 0T= 0.000 8T= 0.171 (1.5K,8T= 1.844) | Cos(1K) 0T= 0.000 8T= 0.071 (1.5K,8T= 0.767) | Rel(1K) 0T= 0.000 8T= 0.029 (1.5K,8T= 0.324) mJ/(mol K^2)
+  Delta0=25.0 K: Par(1K) 0T= 0.000 8T= 0.003 (1.5K,8T= 0.140) | Cos(1K) 0T= 0.000 8T= 0.001 (1.5K,8T= 0.058) | Rel(1K) 0T= 0.000 8T= 0.001 (1.5K,8T= 0.030) mJ/(mol K^2)
+  Delta0=30.0 K: Par(1K) 0T= 0.000 8T= 0.000 (1.5K,8T= 0.009) | Cos(1K) 0T= 0.000 8T= 0.000 (1.5K,8T= 0.004) | Rel(1K) 0T= 0.000 8T= 0.000 (1.5K,8T= 0.002) mJ/(mol K^2)
+
+=== 2. Model-Independent Entropy Sum Rule ===
+  Window [0.3, 1.5] K: n_def >= 0.262% (gamma=12.6), >= 0.312% (gamma=15.0)
+  Window [0, 1.5] K  : n_def >= 0.328% (gamma=12.6), >= 0.390% (gamma=15.0)
+  Window [0, 2.0] K  : n_def >= 0.437% (gamma=12.6), >= 0.521% (gamma=15.0)
+  Window [0, 4.0] K  : n_def >= 0.875% (gamma=12.6), >= 1.041% (gamma=15.0)
+
+=== 3. Exact Random-Singlet Wilson Ratio Theorems ===
+I0 = 3.878750841533, -2 Li_2(-3) = 3.878750841533, diff = 8.88e-16
+K0 = 4/3 ln 2 = 0.924196240747, IB = pi^2/3 = 3.289868133696, IB/I0 = 0.848177
+R_W^RS(s=0) = 3.135529 -> chi_RS(gamma=12.6) = 5.431e-4 emu/mol
+                           -> chi_RS(gamma=15.0) = 6.465e-4 emu/mol
+Power-law / Mellin R_W^RS(alpha):
+  alpha=-0.5: M_C=7.18741, M_chi=0.99204, R_W=1.8163
+  alpha=+0.0: M_C=3.87875, M_chi=0.92420, R_W=3.1355
+  alpha=+0.2: M_C=3.08400, M_chi=0.97959, R_W=4.1799
+  alpha=+0.4: M_C=2.47892, M_chi=1.12701, R_W=5.9828
+  alpha=+0.5: M_C=2.23208, M_chi=1.26559, R_W=7.4614
+  alpha=+0.6: M_C=2.01591, M_chi=1.48860, R_W=9.7173
+  alpha=+0.7: M_C=1.82643, M_chi=1.87903, R_W=13.5385
+Pointwise kernel bound: lambda=2.0 -> R_W^min=1.5964 (x*=3.7864), optimal lambda*=2.2199 -> R_W^min=1.6203 (x*=3.5598)
+4-point analytical witness: sum(w) = 3.68700e-05 emu K^2/mJ -> R_W^wit = 2.6822
+  Analytical global Lipschitz constant L_ana = 32.1181 K^-1 (dJ = 2.0e-05 K)
+  max(LHS/RHS) on [0, 30 K] = 0.999503 at J = 1.32880 K (proved Lipschitz bound = 0.999824 < 1)
+  Analytical tail bound for ALL J >= 30 K: <= 0.2700 (strictly decreasing for J > 12 K)
+  Forces chi_RS(2 K) >= 4.646e-4 (gamma=12.6), >= 5.530e-4 emu/mol (gamma=15.0)
+  Inverted bound: if chi_def(2 K) <= 2.0e-4 (all SQUID) -> gamma_RS <= 5.42 mJ/(mol K^2)
+                  if chi_def(2 K) <= 1.0e-4 (ESR bound) -> gamma_RS <= 2.71 mJ/(mol K^2)
+                  if chi_def(2 K) <= 0.5e-4 (low-def)   -> gamma_RS <= 1.36 mJ/(mol K^2)
+
+=== 4. Multi-Field Exact LP over ALL rho(J) >= 0 ===
+  B=0 only, tol=± 5%: min chi(2K)=4.426e-4 emu/mol, min n_spin=0.556%, C(8T)/C(0T) on [0.3,1.5]K in [0.003, 0.584]
+  B=0 only, tol=±15%: min chi(2K)=3.960e-4 emu/mol, min n_spin=0.469%, C(8T)/C(0T) on [0.3,1.5]K in [0.003, 0.584]
+  Multi-field B=0..8T, tol=±10%: min chi(2K)=4.309e-4 (chi(6K)=4.554e-4) emu/mol, min n_spin=1.261%
+  Multi-field B=0..8T, tol=±20%: min chi(2K)=3.830e-4 (chi(6K)=4.055e-4) emu/mol, min n_spin=1.114%
+  Multi-field B=0..8T, tol=±30%: min chi(2K)=3.352e-4 (chi(6K)=3.548e-4) emu/mol, min n_spin=0.971%
+
+=== 5. Robustness Against Higher Spin, Exchange Anisotropy, and DM Interaction ===
+  Singlet -> Spin-1 flat distribution: R_W = 3.1355
+  Singlet -> Spin-2 flat distribution: R_W = 8.5763
+  Singlet -> Spin-3 flat distribution: R_W = 16.0959
+  Heisenberg (D/J=0)    : R_W(powder) = 3.1354, R_W(zz) = 3.1354
+  Heis + DM (D/J=0.10)  : R_W(powder) = 3.1654, R_W(zz) = 3.1390
+  Heis + DM (D/J=0.20)  : R_W(powder) = 3.2537, R_W(zz) = 3.1496
+  XXZ (Jxy/Jz=0.50)     : R_W(powder) = 3.0557, R_W(zz) = 2.5207
+  XY (Jz=0)             : R_W(powder) = 2.9581, R_W(zz) = 4.0001
+
+=== 6. 1D Spin-1/2 Heisenberg VBS Domain Walls ===
+Exact 1D AFH Wilson ratio R_W^1D = 2.000000
+Forced Pauli chi_1D = 3.464e-4 (gamma=12.6), 4.124e-4 emu/mol (gamma=15.0)
+  J_dw=250.00 K: f_dw=56.83%, xi/a=  3.5, h(8T)/h_sat=0.02, kappa_dw/T = 0.00214 * (l_dw/a) mW/(K^2 cm)
+  J_dw=100.00 K: f_dw=22.73%, xi/a=  8.8, h(8T)/h_sat=0.05, kappa_dw/T = 0.00085 * (l_dw/a) mW/(K^2 cm)
+  J_dw= 50.00 K: f_dw=11.37%, xi/a= 17.6, h(8T)/h_sat=0.11, kappa_dw/T = 0.00043 * (l_dw/a) mW/(K^2 cm)
+  J_dw= 25.00 K: f_dw= 5.68%, xi/a= 35.2, h(8T)/h_sat=0.22, kappa_dw/T = 0.00021 * (l_dw/a) mW/(K^2 cm)
+  J_dw= 12.00 K: f_dw= 2.73%, xi/a= 73.3, h(8T)/h_sat=0.45, kappa_dw/T = 0.00010 * (l_dw/a) mW/(K^2 cm)
+  J_dw=  5.38 K: f_dw= 1.22%, xi/a=163.5, h(8T)/h_sat=1.00, kappa_dw/T = 0.00005 * (l_dw/a) mW/(K^2 cm)
+
+=== 7. Non-Magnetic (S = 0) TLS Density, Sound Velocity & Phonon Scattering ===
+c_vol = 25.36 J/(m^3 K^2), c_mass = 12.93 uJ/(g K^2)
+P_bar = 8.088e+46 J^-1 m^-3 = 9.2127e-04 TLS/(f.u. * K)
+Active S=0 TLS fraction f_S0 = P_bar_fu_K * W_S0: 0.55% (W=6 K), 1.11% (W=12 K), 2.76% (W=30 K)
+At beta=14 mJ/(mol K^4): v_s = 1631 m/s, rho*v_s^2 = 5.22 GPa, Theta_D(1/fu)=51.8 K, Theta_D(60 atoms/fu)=202.7 K
+Exact STM phonon integral = 9.86960440 (pi^2 = 9.86960440)
+  gamma_el=0.02 eV: C_TLS=1.59e-04, l_ph/lambda_ph= 332.9, kappa_TLS/T(0.1K)=0.1451, (1K)=1.4510 mW/(K^2 cm)
+  gamma_el=0.03 eV: C_TLS=3.58e-04, l_ph/lambda_ph= 148.0, kappa_TLS/T(0.1K)=0.0645, (1K)=0.6449 mW/(K^2 cm)
+  gamma_el=0.05 eV: C_TLS=9.95e-04, l_ph/lambda_ph=  53.3, kappa_TLS/T(0.1K)=0.0232, (1K)=0.2322 mW/(K^2 cm)
+  gamma_el=0.10 eV: C_TLS=3.98e-03, l_ph/lambda_ph=  13.3, kappa_TLS/T(0.1K)=0.0058, (1K)=0.0580 mW/(K^2 cm)
+  gamma_el=0.50 eV: C_TLS=9.95e-02, l_ph/lambda_ph=   0.5, kappa_TLS/T(0.1K)=0.0002, (1K)=0.0023 mW/(K^2 cm)
+  gamma_el=1.00 eV: C_TLS=3.98e-01, l_ph/lambda_ph=   0.1, kappa_TLS/T(0.1K)=0.0001, (1K)=0.0006 mW/(K^2 cm)
+STM broad-distribution sensitivity (Lambda_cal = n0_SH / P_bar):
+  Lambda_cal= 5.0: P_bar=1.618e+46 J^-1 m^-3, glassy window gamma_el in [0.035, 0.112] eV, at 1.0 eV: C_TLS=7.956e-02 (l/lam=0.67)
+  Lambda_cal=10.0: P_bar=8.088e+45 J^-1 m^-3, glassy window gamma_el in [0.050, 0.159] eV, at 1.0 eV: C_TLS=3.978e-02 (l/lam=1.33)
+
+=== 8. Gapped S=0 Hiding Test on [0.075, 1.5] K ===
+  E_min=0.46 K (fixed beta=14.0): max rel err =  0.25%, A_fit=0.254, f_TLS=0.821%
+  E_min=0.70 K (fixed beta=14.0): max rel err =  1.43%, A_fit=0.259, f_TLS=0.847%
+  E_min=1.00 K (fixed beta=14.0): max rel err =  4.84%, A_fit=0.268, f_TLS=0.542%
+  E_min=1.20 K (fixed beta=14.0): max rel err =  7.92%, A_fit=0.276, f_TLS=0.828%
+  E_min=1.50 K (fixed beta=14.0): max rel err = 13.35%, A_fit=0.289, f_TLS=0.620%
+
+=== 9. Nuclear Schottky (h8-ET vs d8-ET) & Defect-Spin Sub-0.3 K Upturn ===
+Pure 63/65Cu NQR (40.7 MHz): A_NQR = 0.01516 mJ K/mol -> C_NQR/T(0.3 K) = 0.561 mJ/(mol K^2)
+  B=0 T: h8 A_tot=0.0152 mJ K/mol (T_cross=106.3 mK) | d8 A_tot=0.0152 mJ K/mol (T_cross=106.3 mK) | reduction=1.00x
+  B=4 T: h8 A_tot=2.3448 mJ K/mol (T_cross=570.9 mK) | d8 A_tot=0.2626 mJ K/mol (T_cross=275.2 mK) | reduction=8.93x
+  B=8 T: h8 A_tot=9.3338 mJ K/mol (T_cross=904.8 mK) | d8 A_tot=1.0048 mJ K/mol (T_cross=430.4 mK) | reduction=9.29x
+  n_def=0.0176% (J_eff=0.20 K): B=0 C/T(0.1,0.2,0.3 K)=(6.01, 0.91, 0.26) | B=8T C/T peak@3.32K=0.17 (at C-peak 4.49K: 0.14) mJ/(mol K^2)
+  n_def=0.1000% (J_eff=0.20 K): B=0 C/T(0.1,0.2,0.3 K)=(34.15, 5.18, 1.47) | B=8T C/T peak@3.32K=0.95 (at C-peak 4.49K: 0.81) mJ/(mol K^2)
+  n_def=0.2400% (J_eff=0.20 K): B=0 C/T(0.1,0.2,0.3 K)=(81.97, 12.44, 3.53) | B=8T C/T peak@3.32K=2.29 (at C-peak 4.49K: 1.95) mJ/(mol K^2)
+
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY!

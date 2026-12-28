@@ -1,0 +1,122 @@
+=========================================================================================================
+PC-003186 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO NETWORK CALLS)
+=========================================================================================================
+
+[SECTION 1] Data Integrity & Exact Standardization Identities
+  DES-Dovekie (N=1820): MU - mB = 19.3105 + 0.1686*x1 - 3.1440*c - 1.0000*biasCor_mu + 0.0331*(M>=10), resid std = 0.00017 mag
+  Pantheon+ (N=1701): std(mB - (-2.5 log10(x0) + 10.635001)) = 0.000030 mag (PROVES mB is pure raw SALT2 with ZERO biasCor_m_b!)
+  Pantheon+ (N=1701): m_b_corr - mB = -0.0524 + 0.1475*x1 - 3.0922*c - 1.0000*biasCor_m_b, resid std = 0.000042 mag
+
+[SECTION 2] PILLAR 1: Direct 'Evolution-Free' Coeval Young-Host Cosmology Test
+  --- 2A. DES-Dovekie Published BBC (Full STAT+SYS Sub-Covariance) ---
+    Full DES-Dovekie                   (N=1820) | Om_SN=0.3303±0.0153 | SN wCDM q0=-0.423[-0.076,+0.070] (11.6s acc) | Joint IS(ESS=1242): w0=-0.819 q0=-0.344±0.062 P(q0>0)=0.0000
+    SF (sSFR>-10.5, P>0.99)            (N=1227) | Om_SN=0.3284±0.0173 | SN wCDM q0=-0.374[-0.085,+0.078] (10.3s acc) | Joint IS(ESS=1224): w0=-0.804 q0=-0.328±0.068 P(q0>0)=0.0000
+    Strong SF (sSFR>-10.0)             (N= 992) | Om_SN=0.3257±0.0196 | SN wCDM q0=-0.306[-0.073,+0.033] (9.1s acc) | Joint IS(ESS=1204): w0=-0.780 q0=-0.301±0.077 P(q0>0)=0.0001
+    Ultra-young (sSFR>-9.5)            (N= 514) | Om_SN=0.3283±0.0304 | SN wCDM q0=-0.349[-0.176,+0.106] (5.6s acc) | Joint IS(ESS=1012): w0=-0.749 q0=-0.265±0.109 P(q0>0)=0.0093
+    Blue host (u-r<1.0)                (N= 813) | Om_SN=0.3538±0.0223 | SN wCDM q0=-0.321[-0.121,+0.090] (7.1s acc) | Joint IS(ESS=1203): w0=-0.733 q0=-0.247±0.080 P(q0>0)=0.0016
+    Dust-free blue SF (c<0, sSFR>-10)  (N= 522) | Om_SN=0.3489±0.0275 | SN wCDM q0=-0.268[-0.081,+0.045] (5.9s acc) | Joint IS(ESS=1143): w0=-0.696 q0=-0.206±0.093 P(q0>0)=0.0147
+    Quiescent (sSFR<=-10.5)            (N= 392) | Om_SN=0.3609±0.0293 | SN wCDM q0=-0.329[-0.140,+0.109] (5.4s acc) | Joint IS(ESS=1133): w0=-0.709 q0=-0.220±0.093 P(q0>0)=0.0105
+  --- 2B. DES-Dovekie Mass-Step-Removed BBC & RAW SALT3 (No BBC, No Mass Step, No R_V) ---
+    Full DES-Dovekie                   | NoMassBBC: Om=0.3284 q0=-0.347±0.064 | RAW SALT3: Om=0.4058±0.0168 q0=-0.207
+    SF (sSFR>-10.5, P>0.99)            | NoMassBBC: Om=0.3289 q0=-0.322±0.071 | RAW SALT3: Om=0.3795±0.0185 q0=-0.246
+    Ultra-young (sSFR>-9.5)            | NoMassBBC: Om=0.3233 q0=-0.279±0.115 | RAW SALT3: Om=0.3621±0.0319 q0=-0.226
+    Dust-free blue SF (c<0, sSFR>-10)  | NoMassBBC: Om=0.3415 q0=-0.222±0.098 | RAW SALT3: Om=0.3578±0.0278 q0=-0.241
+    Quiescent (sSFR<=-10.5)            | NoMassBBC: Om=0.3505 q0=-0.255±0.098 | RAW SALT3: Om=0.4379±0.0321 q0=-0.082
+  --- 2C. Pantheon+ (zHD > 0.01, N=1590) Coeval Proxies (BBC & RAW SALT2) ---
+    Full Pantheon+ (zHD>0.01)      (N=1590) | BBC: Om=0.3316±0.0182 w0=-0.854 q0=-0.383±0.063 | RAW SALT2: Om=0.3313 q0=-0.359
+    Low-mass (7.01<logM<10)        (N= 605) | BBC: Om=0.3398±0.0268 w0=-0.777 q0=-0.295±0.088 | RAW SALT2: Om=0.3398 q0=-0.272
+    High-mass (logM>=10)           (N= 864) | BBC: Om=0.3104±0.0225 w0=-0.909 q0=-0.447±0.074 | RAW SALT2: Om=0.3158 q0=-0.405
+    Low-mass + high-x1 (youngest)  (N= 415) | BBC: Om=0.3445±0.0304 w0=-0.761 q0=-0.276±0.098 | RAW SALT2: Om=0.3317 q0=-0.288
+    Dust-free blue + low-mass      (N= 407) | BBC: Om=0.3426±0.0296 w0=-0.736 q0=-0.249±0.096 | RAW SALT2: Om=0.3265 q0=-0.248
+
+[SECTION 3] PILLAR 2: Simultaneous Non-Linear Standardization (ZTF DR2, DES-Dovekie, Pantheon+)
+  --- 3A. ZTF SN Ia DR2 Volume-Limited (z <= 0.06, N=883, Zero Malmquist Bias) ---
+    Joint Linear-a + b(M_*) + gmass + lgz      | N=883 | sint=0.1653 | b=3.10/3.00 | g_gmass=+0.0933±0.0195(+4.8s) | g_lgz=+0.0906±0.0189(+4.8s)
+    Joint Broken-a + b(M_*) + gmass + lgz      | N=883 | sint=0.1621 | da=-0.126±0.024 | b=3.12/3.00 | g_gmass=+0.0842±0.0193(+4.4s) | g_lgz=+0.0946±0.0186(+5.1s)
+    Joint Broken-a + b(M_*) + gM + lM + lgz    | N=883 | sint=0.1611 | da=-0.122±0.024 | b=3.15/3.02 | g_gmass=+0.0800±0.0193(+4.1s) | g_lmass=+0.0365±0.0177(+2.1s) | g_lgz=+0.0777±0.0203(+3.8s)
+    Dust-free BLUE (c<0) Broken-a + gM + lgz   | N=354 | sint=0.0963 | da=-0.104±0.028 | b=1.97±0.18 | g_gmass=+0.0721±0.0201(+3.6s) | g_lgz=+0.0844±0.0215(+3.9s)
+    Dustless OUTSKIRTS (dDLR>1.5) Broken-a     | N=123 | sint=0.1340 | da=-0.011±0.062 | b=2.70±0.18 | g_gmass=+0.0684±0.0409(+1.7s) | g_lgz=+0.1001±0.0592(+1.7s)
+    BLUE + OUTSKIRTS (c<0, dDLR>1.0) Brk-a     | N=127 | sint=0.0828 | da=-0.134±0.046 | b=1.77±0.28 | g_gmass=+0.1129±0.0279(+4.0s) | g_lgz=+0.0824±0.0383(+2.2s)
+    High-M BLUE (M>=10, c<0) Broken-a + lgz    | N=167 | sint=0.0866 | da=-0.125±0.038 | b=1.92±0.22 | g_lgz=+0.1003±0.0247(+4.1s)
+    High-x1 BLUE (x1>-0.5, c<0) Lin-a+gM+lgz   | N=230 | sint=0.0901 | b=1.96±0.22 | g_gmass=+0.0563±0.0229(+2.5s) | g_lgz=+0.0767±0.0252(+3.0s)
+  --- 3B. DES-Dovekie (P_Ia>0.99, N=1619) & Pantheon+ (N=1590/1469) Simultaneous Standardization ---
+    DES BBC Baseline (Lin-a, single-b, M_*)   | chi2=1465.98 | w0=-0.822 wa=-0.641 q0=-0.347
+    DES BBC Broken-a + b(M_*) + M_* + sSFR    | chi2=1450.42 (dchi2=-15.57) | da=-0.003±0.013 | gSF=+0.0312±0.0093 | w0=-0.828 q0=-0.355
+    DES BBC Broken-a + b(M_*) + M_* + lowx1Q  | chi2=1443.83 (dchi2=-22.15) | glQ=-0.0535±0.0126 | w0=-0.830 q0=-0.357
+    DES RAW SALT3 Full (Brk-a + b(M_*)+M+sSFR)   (N=1619) | Om=0.3742 | da=+0.014±0.012 | db=-0.57±0.09 | gM=+0.0519±0.0094 | gSF=+0.0509±0.0103 | sint=0.1175
+    DES RAW SALT3 BLUE (c<0, P>0.99)             (N= 932) | Om=0.3146 | da=-0.037±0.014 | b=1.57±0.10 | gM=+0.0302±0.0107 | gSF=+0.0486±0.0113 | sint=0.0998
+    DES RAW SALT3 BLUE+OUTSKIRTS (c<0, dDLR>1)   (N= 279) | Om=0.2948 | da=-0.106±0.029 | b=1.66±0.18 | gM=-0.0039±0.0185 | gSF=+0.0308±0.0237 | sint=0.0931
+    Pantheon+ RAW SALT2 (N=1469): Linear->Brk-a+b(M_*) d(-2lnL)=-31.8 | da=-0.057±0.014 | db=-0.38±0.09 | gM=+0.0627±0.0084
+    Pantheon+ BBC (N=1590) Broken-a shift: da=-0.037±0.014, dw0=-0.010, dwa=+0.029, dq0=-0.011
+  --- 3C. Cosmological Propagation via Nicolas+21 Prompt Fraction (Delta f_young(z=1) = +0.354) ---
+    DES-Dovekie + DES sim BBC sSFR            (g=+0.0312, dmu(1)=+0.0110): dw0=+0.0260, dwa=-0.0633, q0=-0.3170±0.0637 (5.0s acc)
+    DES-Dovekie + ZTF blue local (g-z)        (g=+0.0844, dmu(1)=+0.0299): dw0=+0.0708, dwa=-0.1731, q0=-0.2656±0.0637 (4.2s acc)
+    DES-Dovekie + ZTF high-M blue local (g-z) (g=+0.1003, dmu(1)=+0.0355): dw0=+0.0844, dwa=-0.2064, q0=-0.2501±0.0637 (3.9s acc)
+    Pantheon+   + DES sim BBC sSFR            (g=+0.0312, dmu(1)=+0.0110): dw0=+0.0240, dwa=-0.0587, q0=-0.3549±0.0626 (5.7s acc)
+    Pantheon+   + ZTF blue local (g-z)        (g=+0.0844, dmu(1)=+0.0299): dw0=+0.0652, dwa=-0.1603, q0=-0.3072±0.0627 (4.9s acc)
+    Pantheon+   + ZTF high-M blue local (g-z) (g=+0.1003, dmu(1)=+0.0355): dw0=+0.0777, dwa=-0.1912, q0=-0.2928±0.0627 (4.7s acc)
+
+[SECTION 4] PILLAR 3: Forensic Audit of Sah, Rameez & Sarkar (2026, arXiv:2606.09650)
+  --- 4A. Analysis C1 (Appendix A, Table 2) Exact Reproduction Across All 4 Frames ---
+    zHEL (N=1563): Sah+26(REVB=T) qm=-0.3693 -> +Son25=-0.0139 | Std BBC(REVB=F)=-0.3884 -> +Emp=-0.3480
+    zLG  (N=1563): Sah+26(REVB=T) qm=-0.4115 -> +Son25=-0.0548 | Std BBC(REVB=F)=-0.4298 -> +Emp=-0.3893
+    zCMB (N=1563): Sah+26(REVB=T) qm=-0.3924 -> +Son25=-0.0342 | Std BBC(REVB=F)=-0.4124 -> +Emp=-0.3717
+    zHD  (N=1563): Sah+26(REVB=T) qm=-0.4888 -> +Son25=-0.1255 | Std BBC(REVB=F)=-0.5088 -> +Emp=-0.4674
+  --- 4B. Analysis C2 (Main Text Table 1) Exact Rank-14+CID Woodbury Audit & Sign-Bug Waterfall ---
+    Frame zHD (0.00937 < z_hel < 0.8, N=1547):
+  [ASSERT PASS] C2 exact analytical vs central-FD gradient max rel err = 1.36e-05
+  [ASSERT PASS] C2 exact analytical vs central-FD gradient max rel err = 2.07e-06
+      1. Sah+26 BUG (mB+biasCor) base    : qm=-0.1361[-0.084/+0.083] qd=+11.34 S=0.0104 sM=0.156 m2ll= -200.0
+      2. Sah+26 BUG (mB+biasCor) + Son25 : qm=+0.2170[-0.080/+0.080] qd=+11.35 S=0.0104 sM=0.156 m2ll= -200.1
+      3. FIXED RAW  (true mB)    base    : qm=-0.3780[-0.079/+0.078] sM=0.121 m2ll= -514.8 (d[-2lnL]=-314.8)
+      5. FIXED RAW  + z-evol + HM base   : qm=-0.4453 sM=0.117 gM=-0.0528 m2ll= -619.0 (d[-2lnL]=-419.1)
+      6. FIXED RAW  + z-evol + HM + Emp  : qm=-0.4039 m2ll= -619.1
+      8. BBC-CORR (mB-biasCor)+z-evol    : qm=-0.6288 sM=0.099 m2ll= -631.8 (d[-2lnL]=-431.8)
+      9. BBC-CORR + z-evol + Emp         : qm=-0.5865[-0.080/+0.079] (7.4s acc)
+     10. BBC-CORR + z-evol + Son25       : qm=-0.2546 (STILL accelerating even w/ Son+25!)
+    Frame zCMB (0.00937 < z_hel < 0.8, N=1547):
+      1. Sah+26 BUG (mB+biasCor) base    : qm=-0.0275[-0.083/+0.083] qd=+21.07 S=0.0111 sM=0.157 m2ll= -188.3
+      2. Sah+26 BUG (mB+biasCor) + Son25 : qm=+0.3204[-0.080/+0.079] qd=+21.27 S=0.0111 sM=0.157 m2ll= -188.2
+      3. FIXED RAW  (true mB)    base    : qm=-0.2672[-0.078/+0.078] sM=0.122 m2ll= -499.4 (d[-2lnL]=-311.1)
+      5. FIXED RAW  + z-evol + HM base   : qm=-0.3333 sM=0.117 gM=-0.0537 m2ll= -604.7 (d[-2lnL]=-416.4)
+      6. FIXED RAW  + z-evol + HM + Emp  : qm=-0.2925 m2ll= -604.7
+      8. BBC-CORR (mB-biasCor)+z-evol    : qm=-0.5137 sM=0.100 m2ll= -614.0 (d[-2lnL]=-425.6)
+      9. BBC-CORR + z-evol + Emp         : qm=-0.4719[-0.079/+0.079] (6.0s acc)
+     10. BBC-CORR + z-evol + Son25       : qm=-0.1449 (STILL accelerating even w/ Son+25!)
+    Frame zHEL (0.00937 < z_hel < 0.8, N=1547):
+      1. Sah+26 BUG (mB+biasCor) base    : qm=+0.0095[-0.083/+0.082] qd=-31.77 S=0.0094 sM=0.157 m2ll= -184.9
+      2. Sah+26 BUG (mB+biasCor) + Son25 : qm=+0.3540[-0.079/+0.079] qd=-32.13 S=0.0094 sM=0.157 m2ll= -184.7
+      3. FIXED RAW  (true mB)    base    : qm=-0.2271[-0.078/+0.077] sM=0.122 m2ll= -494.7 (d[-2lnL]=-309.8)
+      5. FIXED RAW  + z-evol + HM base   : qm=-0.2948 sM=0.118 gM=-0.0534 m2ll= -600.2 (d[-2lnL]=-415.2)
+      6. FIXED RAW  + z-evol + HM + Emp  : qm=-0.2544 m2ll= -600.2
+      8. BBC-CORR (mB-biasCor)+z-evol    : qm=-0.4733 sM=0.100 m2ll= -609.7 (d[-2lnL]=-424.8)
+      9. BBC-CORR + z-evol + Emp         : qm=-0.4320[-0.079/+0.078] (5.5s acc)
+     10. BBC-CORR + z-evol + Son25       : qm=-0.1084 (STILL accelerating even w/ Son+25!)
+    Frame zLG (0.00937 < z_hel < 0.8, N=1547):
+      1. Sah+26 BUG (mB+biasCor) base    : qm=-0.0378[-0.083/+0.082] qd=-61.42 S=0.0099 sM=0.157 m2ll= -187.2
+      2. Sah+26 BUG (mB+biasCor) + Son25 : qm=+0.3074[-0.079/+0.079] qd=-61.99 S=0.0099 sM=0.157 m2ll= -187.2
+      3. FIXED RAW  (true mB)    base    : qm=-0.2774[-0.078/+0.078] sM=0.122 m2ll= -495.9 (d[-2lnL]=-308.7)
+      5. FIXED RAW  + z-evol + HM base   : qm=-0.3445 sM=0.118 gM=-0.0529 m2ll= -601.1 (d[-2lnL]=-413.9)
+      6. FIXED RAW  + z-evol + HM + Emp  : qm=-0.3040 m2ll= -601.1
+      8. BBC-CORR (mB-biasCor)+z-evol    : qm=-0.5230 sM=0.101 m2ll= -608.9 (d[-2lnL]=-421.7)
+      9. BBC-CORR + z-evol + Emp         : qm=-0.4816[-0.079/+0.079] (6.1s acc)
+     10. BBC-CORR + z-evol + Son25       : qm=-0.1572 (STILL accelerating even w/ Son+25!)
+  --- 4C. Cosmographic Truncation (taylor3 vs y3 vs flat LCDM, C2 zHD monopole, BBC+z-evol) ---
+    C2 monopole taylor3 : qm=-0.6272[-0.081/+0.080], j0/Om=+2.0788, m2ll=-621.28
+    C2 monopole y3      : qm=-0.1372[-0.177/+0.176], j0/Om=-10.8583, m2ll=-621.32
+    C2 monopole lcdm    : qm=-0.4707[-0.034/+0.036], j0/Om=+0.3528, m2ll=-614.03
+
+[SECTION 5] PILLAR 4: Analytical & Empirical Audit of Chung+26 Fig. 1 & Chung+25/Park+26 HR_young(z)
+  Pantheon+ x (Gupta+11 + Rose+19) unique match: N=200 (G11=165, R19=35), narrow-z [0.06,0.20] N=101
+  sigma_int-stripping weight distortion: N_eff 164.0 -> 130.3, max/min 16.7x -> 46.1x, corr(w_strip, z) = -0.825
+  EXACT Pitchfork Bifurcation Threshold (narrow-z N=101): sigma_crit = 0.0965 mag < sigma_int,true = 0.1100 mag!
+    Panel 1 (BBC+mass, full-z, full sig): EIV=-0.0016±0.0076, EIV|M,z=+0.0056±0.0119
+    Panel 4 (RAW, narrow-z, STRIPPED sig): fixed s_int=0 -> -0.0337±0.0046 (-7.27s) | free s_int=0.1100 -> -0.0179±0.0082 (-2.17s) | free|M,z -> -0.0021±0.0125 (-0.16s)
+    Control 4d (BBC+mass, narrow-z, STRIPPED): fixed s_int=0 -> -0.0201±0.0053 (-3.79s SPURIOUS!) | free s_int=0.1034 -> -0.0069±0.0079 (-0.87s)
+  200-draw Null MC (b_true=0, sigma_int=0.11): fixed s_int=0 -> P(|b|>0.02)=82.5%, med|b|=0.0305 | free s_int -> P(|b|>0.02)=2.5%, med|b|=0.0062
+  Chung+25/Park+26 HR_young(z) audit (G11 N=165): corr(z,Age)=-0.1522, K_trans=-Cov(z,A)/Var(A)=+0.00453 z/Gyr
+  1000-draw Pure-Mass-Step Null MC (0.08 mag step, s_age=0): FPR(|t|>2)=51.2%, FPR(|t|>3)=16.6%
+
+=========================================================================================================
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 92.2s
+=========================================================================================================

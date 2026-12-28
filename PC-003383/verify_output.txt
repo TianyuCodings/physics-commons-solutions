@@ -1,0 +1,238 @@
+==============================================================================
+PART 1: UPDATED m_ee BOUNDS, meV FRONTIER & gCP BOUNDS (DEC 2026 JUNO-207d)
+==============================================================================
+[Audit of 2511.15391 Eq. (3.1b)] JUNO 59.1d + NuFIT 6.0 IO m_ee_min(0):
+  Correct formula (m1 on c12^2, m2 on s12^2): 18.082 meV
+  Swapped Eq. (3.1b) (m2 on c12^2, m1 on s12^2): 18.824 meV (shift = +0.741 meV)
+[Baseline check 2603.06787] IO global 3s min = 15.829 meV (published: 15.8 meV)
+
+--- 3sigma Profile (Delta chi^2 <= 9) & 3sigma Box Bounds (Dec 2026 Fits) ---
+
+[NuFIT7_ATMtbl]
+  IO m_ee_min(0): bf=18.728, 3s-prof=(17.019, 20.326) [w=3.307, -35.4% vs 2511.15391, exp_ratio=2.03], 3s-box=[16.742, 20.571]
+  IO global min:  bf=18.696 meV (at m3*=2.850 meV), 3s-box=16.702 meV (at m3*=3.300 meV); bf_max(0)=48.417
+  NO m_ee_min(0): bf=1.444, 3s-prof=(1.277, 1.619) [w=0.342, -31.1% vs 2511.15391]
+  NO m_ee_max(0): bf=3.683, 3s-prof=(3.519, 3.852) [w=0.333, -30.6% vs 2511.15391]
+  NO funnel m=0:  bf=[2.245, 6.329], 3s-outer=[1.762, 7.206], 3s-always=[2.802, 5.581] meV
+  NO 1 meV front: guaranteed >1 if m1<0.254 or >9.462 meV (Sum>73.7 meV); always <1 in [1.127, 7.489] meV
+  NO 5 meV front: guaranteed >5 if m1>19.696 meV (Sum>95.5 meV); always <5 for m1<16.025 meV
+
+[NuFIT7_IC23]
+  IO m_ee_min(0): bf=18.811, 3s-prof=(17.098, 20.404) [w=3.306, -35.4% vs 2511.15391, exp_ratio=2.03], 3s-box=[16.840, 20.641]
+  IO global min:  bf=18.779 meV (at m3*=2.864 meV), 3s-box=16.801 meV (at m3*=3.320 meV); bf_max(0)=48.623
+  NO m_ee_min(0): bf=1.441, 3s-prof=(1.275, 1.617) [w=0.342, -31.0% vs 2511.15391]
+  NO m_ee_max(0): bf=3.688, 3s-prof=(3.523, 3.857) [w=0.334, -30.5% vs 2511.15391]
+  NO funnel m=0:  bf=[2.241, 6.339], 3s-outer=[1.758, 7.222], 3s-always=[2.800, 5.591] meV
+  NO 1 meV front: guaranteed >1 if m1<0.250 or >9.481 meV (Sum>73.9 meV); always <1 in [1.125, 7.500] meV
+  NO 5 meV front: guaranteed >5 if m1>19.728 meV (Sum>95.6 meV); always <5 for m1<16.041 meV
+
+[Bari2026]
+  IO m_ee_min(0): bf=18.763, 3s-prof=(17.077, 20.335) [w=3.258, -36.4% vs 2511.15391, exp_ratio=2.01], 3s-box=[16.856, 20.578]
+  IO global min:  bf=18.731 meV (at m3*=2.840 meV), 3s-box=16.817 meV (at m3*=3.305 meV); bf_max(0)=48.553
+  NO m_ee_min(0): bf=1.463, 3s-prof=(1.298, 1.637) [w=0.339, -31.7% vs 2511.15391]
+  NO m_ee_max(0): bf=3.685, 3s-prof=(3.524, 3.854) [w=0.330, -31.3% vs 2511.15391]
+  NO funnel m=0:  bf=[2.280, 6.345], 3s-outer=[1.794, 7.226], 3s-always=[2.834, 5.609] meV
+  NO 1 meV front: guaranteed >1 if m1<0.281 or >9.488 meV (Sum>73.8 meV); always <1 in [1.155, 7.526] meV
+  NO 5 meV front: guaranteed >5 if m1>19.756 meV (Sum>95.6 meV); always <5 for m1<16.113 meV
+
+[Valencia2026]
+  IO m_ee_min(0): bf=18.778, 3s-prof=(17.061, 20.414) [w=3.354, -34.5% vs 2511.15391, exp_ratio=2.05], 3s-box=[16.821, 20.631]
+  IO global min:  bf=18.746 meV (at m3*=2.838 meV), 3s-box=16.781 meV (at m3*=3.291 meV); bf_max(0)=48.515
+  NO m_ee_min(0): bf=1.447, 3s-prof=(1.279, 1.623) [w=0.344, -30.6% vs 2511.15391]
+  NO m_ee_max(0): bf=3.662, 3s-prof=(3.497, 3.833) [w=0.336, -30.0% vs 2511.15391]
+  NO funnel m=0:  bf=[2.249, 6.278], 3s-outer=[1.761, 7.165], 3s-always=[2.805, 5.536] meV
+  NO 1 meV front: guaranteed >1 if m1<0.255 or >9.416 meV (Sum>73.7 meV); always <1 in [1.131, 7.436] meV
+  NO 5 meV front: guaranteed >5 if m1>19.632 meV (Sum>95.3 meV); always <5 for m1<15.936 meV
+
+--- Updated gCP-Compatible Phase Pair 3sigma Lower Bounds on m_ee^NO (meV) ---
+[NuFIT7_ATMtbl]
+  (0.0pi, 0.0pi): min = 3.419 meV
+  (0.0pi, 0.5pi): min = 2.605 meV
+  (0.0pi, 1.0pi): min = 1.175 meV
+  (0.5pi, 0.0pi): min = 2.605 meV
+  (0.5pi, 0.5pi): min = 3.419 meV
+  (0.5pi, 1.0pi): min = 2.425 meV
+  (1.0pi, 0.0pi): min = 0.000 meV (>1 meV if m1 not in [0.26, 4.63] meV)
+  (1.0pi, 0.5pi): min = 1.028 meV
+  (1.0pi, 1.0pi): min = 0.000 meV (>1 meV if m1 not in [3.80, 9.46] meV)
+  (1.5pi, 0.5pi): min = 1.175 meV
+[Bari2026]
+  (0.0pi, 0.0pi): min = 3.425 meV
+  (0.0pi, 0.5pi): min = 2.613 meV
+  (0.0pi, 1.0pi): min = 1.194 meV
+  (0.5pi, 0.0pi): min = 2.613 meV
+  (0.5pi, 0.5pi): min = 3.425 meV
+  (0.5pi, 1.0pi): min = 2.437 meV
+  (1.0pi, 0.0pi): min = 0.000 meV (>1 meV if m1 not in [0.29, 4.67] meV)
+  (1.0pi, 0.5pi): min = 1.021 meV
+  (1.0pi, 1.0pi): min = 0.000 meV (>1 meV if m1 not in [3.82, 9.48] meV)
+  (1.5pi, 0.5pi): min = 1.194 meV
+
+--- Experimental 0vbb Limits, NME Uncertainty Ratios F, and Current Phase-Space Exclusion ---
+  76Ge  (T1/2>1.9e+26 yr): all-NME=[2.09,9.02] (F=4.32) -> m_ee<52.4-226.2 meV | VS-IMSRG=[2.09,3.09] (F=1.48) -> m_ee<153.0-226.2 meV
+  100Mo (T1/2>1.8e+24 yr): all-NME=[1.80,9.40] (F=5.22) -> m_ee<199.1-1039.8 meV | VS-IMSRG=[1.80,3.96] (F=2.20) -> m_ee<472.6-1039.8 meV
+  130Te (T1/2>3.5e+25 yr): all-NME=[1.52,6.94] (F=4.57) -> m_ee<64.7-295.5 meV | VS-IMSRG=[1.52,2.40] (F=1.58) -> m_ee<187.1-295.5 meV
+  136Xe (T1/2>3.8e+26 yr): all-NME=[1.08,5.06] (F=4.69) -> m_ee<26.6-124.8 meV | VS-IMSRG=[1.08,1.90] (F=1.76) -> m_ee<70.9-124.8 meV
+  76Ge IMSRG(UQ) 68% interval: [1.32, 4.02] -> F_68 = 3.05
+  m_ee <  28.0 meV (KamLAND-Zen phenom min (28 meV)): m1^NO <  87.5 meV, m3^IO <  70.1 meV
+  m_ee <  30.0 meV (Global phenom 2606.09288 (30-76 meV): 30): m1^NO <  93.5 meV, m3^IO <  77.5 meV
+  m_ee <  76.0 meV (Global phenom 2606.09288 (30-76 meV): 76): m1^NO < 234.1 meV, m3^IO < 228.0 meV
+  m_ee <  77.0 meV (Global VS-IMSRG 2606.09288 (77-132 meV): 77): m1^NO < 237.2 meV, m3^IO < 231.1 meV
+  m_ee < 132.0 meV (Global VS-IMSRG 2606.09288 (77-132 meV): 132): m1^NO < 405.9 meV, m3^IO < 402.2 meV
+  m_ee < 138.0 meV (KamLAND-Zen SR max (138 meV)): m1^NO < 424.4 meV, m3^IO < 420.8 meV
+  m_ee <  13.1 meV (Next-gen global VS-IMSRG max (13.1 meV)): m1^NO <  42.8 meV, m3^IO <   0.0 meV
+
+--- Excluded T^2 Phase Space Fraction & Allowed alpha_21 Interval (NuFIT 7.0 bf) ---
+  [IO IH (m3=0 meV)] a=(33.57, 14.84, 0.00) meV:
+    m_ee <  28.0 meV: excluded T^2 =  69.13%, allowed a21 in [124.4, 235.6] deg
+    m_ee <  30.0 meV: excluded T^2 =  64.82%, allowed a21 in [116.7, 243.3] deg
+    m_ee <  55.0 meV: excluded T^2 =   0.00%, allowed a21 in [  0.0, 360.0] deg
+    m_ee <  77.0 meV: excluded T^2 =   0.00%, allowed a21 in [  0.0, 360.0] deg
+    m_ee < 132.0 meV: excluded T^2 =   0.00%, allowed a21 in [  0.0, 360.0] deg
+  [IO partial (m3=30 meV, w0waCDM)] a=(39.30, 17.31, 0.67) meV:
+    m_ee <  28.0 meV: excluded T^2 =  78.46%, allowed a21 in [138.7, 221.3] deg
+    m_ee <  30.0 meV: excluded T^2 =  74.43%, allowed a21 in [131.6, 228.4] deg
+    m_ee <  55.0 meV: excluded T^2 =  16.35%, allowed a21 in [ 22.6, 337.4] deg
+    m_ee <  77.0 meV: excluded T^2 =   0.00%, allowed a21 in [  0.0, 360.0] deg
+    m_ee < 132.0 meV: excluded T^2 =   0.00%, allowed a21 in [  0.0, 360.0] deg
+  [QD (m0=200 meV, KATRIN-allowed)] a=(136.13, 59.40, 4.47) meV:
+    m_ee <  28.0 meV: excluded T^2 = 100.00%, allowed a21 in [180.0, 180.0] deg
+    m_ee <  30.0 meV: excluded T^2 = 100.00%, allowed a21 in [180.0, 180.0] deg
+    m_ee <  55.0 meV: excluded T^2 = 100.00%, allowed a21 in [180.0, 180.0] deg
+    m_ee <  77.0 meV: excluded T^2 =  96.25%, allowed a21 in [162.5, 197.5] deg
+    m_ee < 132.0 meV: excluded T^2 =  59.27%, allowed a21 in [102.3, 257.7] deg
+
+==============================================================================
+PART 2: EXACT MORSE CRITICAL VALUES, CPC EXCLUSION CEILINGS & CHI^2 THRESHOLDS
+==============================================================================
+Exact NO critical masses (NuFIT 7.0 ATM-tables):
+  m1^(a) [a1=a3] = 1.6462 meV
+  m1^-   [funnel]= 2.2445 meV
+  m1^*   [a1=a2] = 4.1857 meV (closed form: 4.1857 meV)
+  m1^+   [funnel]= 6.3286 meV
+Morse-index theorem verified on T^2: outside funnel {0,1,1,2} (chi=0); inside funnel CPC {1,1,1,2} + 2 zeros {0,0} (chi=2-3+1=0).
+
+--- Exact Zero-Error NME Ceilings F_max^(2) = v3/v2 (Full CPC) ---
+  IO IH (m3=0):      F_max^(2) = 2.5852 (v2=18.728, v3=48.417 meV)
+  QD limit (NO bf):  F_max^(2) = 2.3529 (vs naive theta13=0: 2.5484, -7.67%)
+  NO NH (m1=0):      F_max^(2) = 2.5515 (v2=1.444, v3=3.683 meV)
+  NO peak (m1*):     F_max^(2) = 4.0704 (v1=v2=1.124, v3=4.574 meV; G0=[0,1.124) has F_max=inf)
+  NO dip above fun.: F_max^(2) = 2.2608 at m1 = 19.34 meV
+
+--- Majorana-Only CPC (alpha_21, alpha_31 in {0,pi}) vs delta_CP ---
+  delta=  0.0 deg: NO(m1*) F_max^(2)=4.0704 [v3=4.574], QD F_max^(2)=2.3529
+  delta= 45.0 deg: NO(m1*) F_max^(2)=5.1681 [v3=5.808], QD F_max^(2)=2.5448
+  delta=180.0 deg: NO(m1*) F_max^(2)=4.0704 [v3=4.574], QD F_max^(2)=2.3529
+  delta=211.0 deg: NO(m1*) F_max^(2)=4.6849 [v3=5.265], QD F_max^(2)=2.4513
+  delta=225.0 deg: NO(m1*) F_max^(2)=5.1681 [v3=5.808], QD F_max^(2)=2.5448
+  delta=277.0 deg: NO(m1*) F_max^(2)=4.1072 [v3=4.615], QD F_max^(2)=2.3582
+
+--- Fixed-m_min Finite-Precision NME Ceilings F_max (incl. NuFIT 7.0 osc errors) ---
+  IO IH (m3=0)        : 2s(0%/5%/10%)=2.422/2.084/1.712 | 3s(5%/10%)=1.872/1.379
+  IO QD (m3=100 meV)  : 2s(0%/5%/10%)=2.246/1.919/1.574 | 3s(5%/10%)=1.724/1.269
+  NO NH (m1=0)        : 2s(0%/5%/10%)=2.296/2.028/1.677 | 3s(5%/10%)=1.810/1.347
+  NO peak (m1*)       : 2s(0%/5%/10%)=3.800/3.288/2.697 | 3s(5%/10%)=2.954/2.173
+  NO (m1=15 meV)      : 2s(0%/5%/10%)=2.139/1.835/1.506 | 3s(5%/10%)=1.648/1.214
+
+--- Full Joint (m_ee, Sigma) chi^2 CPV Exclusion (NuFIT 7.0) ---
+  IH (30+/-3 meV, S=99.4+/-20 meV)         -> F=1.00:3.30s, F=1.25:2.62s, F=1.50:2.04s, F=1.75:1.52s, F=2.00:1.04s, F=2.50:0.12s
+  IH (30+/-1.5 meV, S=99.4+/-20 meV)       -> F=1.00:4.47s, F=1.25:3.48s, F=1.50:2.68s, F=1.75:2.00s, F=2.00:1.40s, F=2.50:0.20s
+  IH (30+/-3 meV, S=99.4+/-40 meV)         -> F=1.00:2.29s, F=1.25:1.78s, F=1.50:1.37s, F=1.75:1.03s, F=2.00:0.72s, F=2.50:0.11s
+  QD (65+/-6.5 meV, S=300+/-30 meV)        -> F=1.00:2.99s, F=1.25:2.27s, F=1.50:1.65s, F=1.75:1.10s, F=2.00:0.60s, F=2.50:0.00s
+  NO G0 (0+/-0.2 meV, S=64.1+/-1.0 meV)    -> F=1.00:2.55s, F=1.25:2.50s, F=1.50:2.45s, F=1.75:2.40s, F=2.00:2.36s, F=2.50:2.28s
+  NO G2 (2.3+/-0.23 meV, S=64.1+/-5 meV)   -> F=1.00:0.59s, F=1.25:0.48s, F=1.50:0.40s, F=1.75:0.34s, F=2.00:0.27s, F=2.50:0.17s
+  Exact 2sigma IH F_crit (S=99.4+/-20 meV): 10% m_ee err -> F <= 1.519; 5% m_ee err -> F <= 1.752
+  Exact 2sigma NO sigma_Sigma_crit (m1*): G0(sig=0.2,F=2.0) <= 1.256 meV, G0(F=4.0) <= 1.037 meV, G2(10%,F=1.5) <= 0.841 meV
+
+==============================================================================
+PART 3: NO CANCELLATION FUNNEL MEASURE, ASYMPTOTIC LAWS, DESI DR2 & PHASE BUDGET
+==============================================================================
+[Asymptotic check 1] Interior Heron law at m1*=4.1857 meV (Delta_H=1.5693 meV^2), eps=1e-3 meV: exact/asymp = 1.0000001
+[Asymptotic check 2] Boundary 3/2 law at m1-=2.2445 meV (C_3/2=0.05881 meV^-3/2), eps=1e-4 meV: exact/asymp = 1.0000080
+[Asymptotic check 2] Boundary 3/2 law at m1+=6.3286 meV (C_3/2=0.03186 meV^-3/2), eps=1e-4 meV: exact/asymp = 1.0000066
+
+--- Peak Conditional Funnel Probability & DESI DR2 Truncation ---
+NuFIT 7.0 minimum Sum(m_nu): NO = 58.691 meV, IO = 99.351 meV
+  DESI DR2 LCDM (95%)          (Sum <  64.2 meV) -> NO m1 <  4.309 meV
+  DESI DR2+Pantheon+ (95%)     (Sum <  70.4 meV) -> NO m1 <  7.966 meV
+  DESI DR1 (2511.15391)        (Sum <  82.0 meV) -> NO m1 < 13.798 meV
+  Planck+BAO (2018)            (Sum < 120.0 meV) -> NO m1 < 30.171 meV
+  DESI DR2 w0waCDM (95%)       (Sum < 163.0 meV) -> NO m1 < 46.831 meV
+
+  eps = 1.0 meV: peak P = 7.159% at m1 = 3.145 meV (at m1-: 6.489%, at m1*: 5.851%)
+    DESI DR2 LCDM (95%)         : flat[0,m_max]=4.762%, log[0.1,m_max]=2.309%
+    DESI DR2+Pantheon+ (95%)    : flat[0,m_max]=4.266%, log[0.1,m_max]=2.543%
+    DESI DR1 (2511.15391)       : flat[0,m_max]=2.473%, log[0.1,m_max]=2.263%
+    Planck+BAO (2018)           : flat[0,m_max]=1.131%, log[0.1,m_max]=1.953%
+    DESI DR2 w0waCDM (95%)      : flat[0,m_max]=0.729%, log[0.1,m_max]=1.813%
+
+  eps = 0.5 meV: peak P = 2.519% at m1 = 2.717 meV (at m1-: 2.173%, at m1*: 1.302%)
+    DESI DR2 LCDM (95%)         : flat[0,m_max]=1.141%, log[0.1,m_max]=0.481%
+    DESI DR2+Pantheon+ (95%)    : flat[0,m_max]=1.048%, log[0.1,m_max]=0.557%
+    DESI DR1 (2511.15391)       : flat[0,m_max]=0.605%, log[0.1,m_max]=0.495%
+    Planck+BAO (2018)           : flat[0,m_max]=0.277%, log[0.1,m_max]=0.427%
+    DESI DR2 w0waCDM (95%)      : flat[0,m_max]=0.178%, log[0.1,m_max]=0.396%
+
+  eps = 0.1 meV: peak P = 0.231% at m1 = 2.349 meV (at m1-: 0.187%, at m1*: 0.051%)
+    DESI DR2 LCDM (95%)         : flat[0,m_max]=0.045%, log[0.1,m_max]=0.018%
+    DESI DR2+Pantheon+ (95%)    : flat[0,m_max]=0.042%, log[0.1,m_max]=0.022%
+    DESI DR1 (2511.15391)       : flat[0,m_max]=0.024%, log[0.1,m_max]=0.019%
+    Planck+BAO (2018)           : flat[0,m_max]=0.011%, log[0.1,m_max]=0.016%
+    DESI DR2 w0waCDM (95%)      : flat[0,m_max]=0.007%, log[0.1,m_max]=0.015%
+
+--- Simultaneous Phase Extraction Budget inside NO Funnel (m_ee=0 + finite eps, dm1) ---
+  m1 = 3.000 meV:
+    NuFIT 6.0 (2410.05380)  : a21=159.54+/-3.37 deg, a31'=299.91+/-11.32 deg | eps=0.3meV:( 9.8,24.2) | dm1=1meV:( 8.6,43.3)
+    JUNO 59.1d (2511.15391) : a21=159.92+/-2.69 deg, a31'=301.19+/-8.77 deg | eps=0.3meV:( 9.9,24.7) | dm1=1meV:( 9.1,44.2)
+    NuFIT 7.0 (Dec 2026)    : a21=158.00+/-1.62 deg, a31'=295.01+/-5.13 deg | eps=0.3meV:( 9.3,22.5) | dm1=1meV:( 6.7,40.0)
+    Bari 2026 (Dec 2026)    : a21=158.56+/-1.67 deg, a31'=296.51+/-5.29 deg | eps=0.3meV:( 9.4,23.1) | dm1=1meV:( 7.3,41.2)
+  m1 = 4.186 meV:
+    NuFIT 6.0 (2410.05380)  : a21=157.60+/-0.76 deg, a31'=261.98+/-8.21 deg | eps=0.3meV:( 6.1,15.9) | dm1=1meV:( 2.6,26.3)
+    JUNO 59.1d (2511.15391) : a21=157.65+/-0.72 deg, a31'=262.91+/-6.21 deg | eps=0.3meV:( 6.1,16.0) | dm1=1meV:( 2.4,26.3)
+    NuFIT 7.0 (Dec 2026)    : a21=157.25+/-0.61 deg, a31'=258.63+/-3.82 deg | eps=0.3meV:( 6.2,15.6) | dm1=1meV:( 3.2,25.9)
+    Bari 2026 (Dec 2026)    : a21=157.47+/-0.61 deg, a31'=259.47+/-3.87 deg | eps=0.3meV:( 6.1,15.8) | dm1=1meV:( 3.1,26.2)
+  m1 = 5.000 meV:
+    NuFIT 6.0 (2410.05380)  : a21=161.03+/-1.07 deg, a31'=241.26+/-8.76 deg | eps=0.3meV:( 5.8,15.6) | dm1=1meV:( 5.7,25.5)
+    JUNO 59.1d (2511.15391) : a21=160.94+/-0.86 deg, a31'=242.24+/-6.58 deg | eps=0.3meV:( 5.8,15.6) | dm1=1meV:( 5.6,25.3)
+    NuFIT 7.0 (Dec 2026)    : a21=161.23+/-0.78 deg, a31'=237.89+/-4.19 deg | eps=0.3meV:( 6.0,15.7) | dm1=1meV:( 6.5,25.9)
+    Bari 2026 (Dec 2026)    : a21=161.31+/-0.77 deg, a31'=238.59+/-4.22 deg | eps=0.3meV:( 5.9,15.8) | dm1=1meV:( 6.3,26.0)
+  m1 = 6.000 meV:
+    NuFIT 6.0 (2410.05380)  : a21=169.14+/-3.91 deg, a31'=212.31+/-14.08 deg | eps=0.3meV:( 7.9,22.5) | dm1=1meV:(11.7,36.8)
+    JUNO 59.1d (2511.15391) : a21=168.73+/-2.81 deg, a31'=213.83+/-10.30 deg | eps=0.3meV:( 7.6,21.7) | dm1=1meV:(11.1,35.3)
+    NuFIT 7.0 (Dec 2026)    : a21=170.54+/-2.47 deg, a31'=207.07+/-7.84 deg | eps=0.3meV:( 9.2,25.6) | dm1=1meV:(14.4,42.6)
+    Bari 2026 (Dec 2026)    : a21=170.39+/-2.39 deg, a31'=207.87+/-7.74 deg | eps=0.3meV:( 9.0,25.2) | dm1=1meV:(13.9,41.9)
+
+==============================================================================
+PART 4: EXACT 2-ZERO THEOREM (REVISION OF 2406.18647), SUM RULES & IDENTIFIABILITY
+==============================================================================
+--- Exact Simultaneous Zeros m_ee = m_mue = 0 and m_ee = m_taue = 0 (Dec 2026 Central Values) ---
+
+[NuFIT7_ATMtbl NO] s23^2=0.4800 | crit(mue)=0.50726, crit(taue)=0.49274 (sum=1.000000)
+  m_ee=m_mue=0  EXACT ZERO: delta=137.31/222.69 deg, m1=5.7937 meV, (a21,a31)=(167.93,129.56) deg, |m_taue|=m_beta=10.571 meV, |m_mumu|=27.159 meV
+  m_ee=m_taue=0 IMPOSSIBLE at central values (s23^2 < 0.49274)
+
+[NuFIT7_IC23 NO] s23^2=0.4800 | crit(mue)=0.50668, crit(taue)=0.49332 (sum=1.000000)
+  m_ee=m_mue=0  EXACT ZERO: delta=137.86/222.14 deg, m1=5.8152 meV, (a21,a31)=(168.06,130.19) deg, |m_taue|=m_beta=10.596 meV, |m_mumu|=27.212 meV
+  m_ee=m_taue=0 IMPOSSIBLE at central values (s23^2 < 0.49332)
+
+[Bari2026 NO] s23^2=0.4908 | crit(mue)=0.51056, crit(taue)=0.48944 (sum=1.000000)
+  m_ee=m_mue=0  EXACT ZERO: delta=143.75/216.25 deg, m1=5.9545 meV, (a21,a31)=(169.78,137.23) deg, |m_taue|=m_beta=10.646 meV, |m_mumu|=27.806 meV
+  m_ee=m_taue=0 EXACT ZERO: delta=9.39/350.61 deg, m1=6.3175 meV
+
+[Valencia2026 NO] s23^2=0.5460 | crit(mue)=0.50728, crit(taue)=0.49272 (sum=1.000000)
+  m_ee=m_mue=0  IMPOSSIBLE at central values (s23^2 > 0.50728)
+  m_ee=m_taue=0 EXACT ZERO: delta=61.46/298.54 deg, m1=5.2462 meV
+
+--- Unconditional 3sigma Lower Bound on m_ee + m_mumu (All m1 >= 0, All Phases, All delta) ---
+  [NuFIT7_ATMtbl] 3sigma separate-phase lower bound min(m_ee + m_mumu) >= 15.677 meV (at m1=7.20 meV, s23^2=0.442, delta=180 deg)
+  [Bari2026     ] 3sigma separate-phase lower bound min(m_ee + m_mumu) >= 15.811 meV (at m1=7.20 meV, s23^2=0.4439, delta=180 deg)
+  [Valencia2026 ] 3sigma separate-phase lower bound min(m_ee + m_mumu) >= 15.584 meV (at m1=7.10 meV, s23^2=0.44, delta=180 deg)
+
+--- Exact Jacobian Identity & Global Preimage Multiplicity of (m_ee, m_mue[, m_mumu]) ---
+  Analytic Jacobian verified against finite diff (rel err < 1e-7); det J_mue + det J_taue = 2.07e-25
+  [NO m1=15 meV, delta=211 deg (CPV)] (m_ee, m_mue)={2: 21, 4: 78, 6: 1} | (m_ee, m_mue, m_mumu)={1: 100}
+  [NO m1=15 meV, delta=180 deg (CPC)] (m_ee, m_mue)={4: 100} | (m_ee, m_mue, m_mumu)={2: 100}
+  [IO m3=15 meV, delta=277 deg (CPV)] (m_ee, m_mue)={2: 89, 4: 11} | (m_ee, m_mue, m_mumu)={1: 100}
+  [IO m3=15 meV, delta=180 deg (CPC)] (m_ee, m_mue)={4: 100} | (m_ee, m_mue, m_mumu)={2: 100}
+
+ALL VERIFICATION CHECKS PASSED in 3.01 s.

@@ -1,0 +1,126 @@
+=============================================================================
+PC-002477 VERIFICATION SUITE (120-DIGIT 4D N=1 SUGRA + EP/CLOCKS + DP)
+=============================================================================
+Polytope #1206: chi=-188, xi = 0.455526, F52_Lee2020_ref = 0.6102
+
+[CHECK 1] 120-digit 4-field SUGRA vs analytic LVS at Vol=1e5: rel_diff = 1.037e-06 (PASS)
+
+--- 2. EXPLICIT 4-MODULUS POLYTOPE #1206 BENCHMARKS (alpha_up=4/3, kappa_S=2) ---
+
+[1a_DD_ext_pub] res=4.7e-15 | gs=0.10000 (ds/s0=-4.79e-21) | Vol=5.920e+20 | tau1=7.790, tau7=5.427, tau2=-2.363, Kcone=-10.152
+  eps_a'=1.22e-20, |V_sub|/V_a'3=1.23e-02, M_s=1.59e+07 GeV, m3/2=2.76e+06 eV, pos_def=True
+  Mode 0: m=3.245e-05 eV (lam=6.08e-03 m) | dlns=-4.50e-22, dlnt1=-1.94e-03, dlnt7=+1.09e+00, dlnV=-9.57e-02
+  Mode 1: m=1.056e-04 eV (lam=1.87e-03 m) | dlns=+5.85e-21, dlnt1=+2.47e-02, dlnt7=+9.04e-01, dlnV=+1.22e+00
+  Mode 2: m=2.484e+07 eV (lam=7.94e-15 m) | dlns=+1.41e+00, dlnt1=-1.31e-02, dlnt7=+2.36e-19, dlnV=-4.39e-20
+  Mode 3: m=2.667e+08 eV (lam=7.40e-16 m) | dlns=+1.77e-12, dlnt1=+1.04e+10, dlnt7=-2.12e-07, dlnV=+9.29e-11
+    D2     : eta_MIC=+nan | eta_EW=+nan | Cas=0.00e+00 | F52=0.00e+00 | aN0=nan, aN1=nan
+    D7     : eta_MIC=+0.00e+00 | eta_EW=+1.62e-80 | Cas=0.00e+00 | F52=4.66e+02 | aN0=4.66e+02, aN1=3.47e+02
+    D3_fixv: eta_MIC=+0.00e+00 | eta_EW=+8.23e-86 | Cas=0.00e+00 | F52=3.79e-01 | aN0=2.33e-03, aN1=3.79e-01
+    D3_scv : eta_MIC=+0.00e+00 | eta_EW=+0.00e+00 | Cas=0.00e+00 | F52=7.45e-01 | aN0=4.58e-03, aN1=7.45e-01
+
+[1b_DD_ext_rep] res=1.2e-15 | gs=0.10000 (ds/s0=-3.84e-21) | Vol=7.375e+20 | tau1=7.824, tau7=24.220, tau2=+16.396, Kcone=+8.571
+  eps_a'=9.77e-21, |V_sub|/V_a'3=5.68e-03, M_s=1.42e+07 GeV, m3/2=2.22e+06 eV, pos_def=True
+  Mode 0: m=1.481e-05 eV (lam=1.33e-02 m) | dlns=-1.37e-22, dlnt1=-7.41e-04, dlnt7=+1.13e+00, dlnV=-3.68e-02
+  Mode 1: m=7.474e-05 eV (lam=2.64e-03 m) | dlns=+4.70e-21, dlnt1=+2.46e-02, dlnt7=+8.51e-01, dlnV=+1.22e+00
+  Mode 2: m=1.994e+07 eV (lam=9.90e-15 m) | dlns=+1.41e+00, dlnt1=-1.30e-02, dlnt7=+2.41e-19, dlnV=-3.52e-20
+  Mode 3: m=2.150e+08 eV (lam=9.18e-16 m) | dlns=+1.59e-12, dlnt1=+1.16e+10, dlnt7=-2.35e-07, dlnV=+8.35e-11
+    D2     : eta_MIC=+0.00e+00 | eta_EW=+5.39e-41 | Cas=0.00e+00 | F52=1.09e+03 | aN0=1.09e+03, aN1=6.38e+02
+    D7     : eta_MIC=+0.00e+00 | eta_EW=+2.47e-41 | Cas=0.00e+00 | F52=4.99e+02 | aN0=4.99e+02, aN1=3.05e+02
+    D3_fixv: eta_MIC=+0.00e+00 | eta_EW=+1.73e-47 | Cas=0.00e+00 | F52=3.81e-01 | aN0=3.44e-04, aN1=3.81e-01
+    D3_scv : eta_MIC=+0.00e+00 | eta_EW=+0.00e+00 | Cas=0.00e+00 | F52=7.49e-01 | aN0=6.77e-04, aN1=7.49e-01
+
+[2_DD_int_rep] res=3.2e-14 | gs=0.08000 (ds/s0=-8.29e-27) | Vol=4.773e+26 | tau1=9.691, tau7=24.840, tau2=+15.149, Kcone=+5.458
+  eps_a'=2.11e-26, |V_sub|/V_a'3=1.57e-02, M_s=1.67e+04 GeV, m3/2=1.43e+01 eV, pos_def=True
+  Mode 0: m=2.149e-13 eV (lam=9.18e+05 m) | dlns=-9.45e-28, dlnt1=-1.91e-03, dlnt7=+1.07e+00, dlnV=-1.17e-01
+  Mode 1: m=6.496e-13 eV (lam=3.04e+05 m) | dlns=+1.01e-26, dlnt1=+1.99e-02, dlnt7=+9.23e-01, dlnV=+1.22e+00
+  Mode 2: m=1.286e+02 eV (lam=1.53e-09 m) | dlns=+1.41e+00, dlnt1=-1.07e-02, dlnt7=+2.17e-19, dlnV=-7.61e-26
+  Mode 3: m=1.722e+03 eV (lam=1.15e-10 m) | dlns=+1.90e-15, dlnt1=+7.96e+12, dlnt7=-1.61e-04, dlnV=+1.23e-13
+    D2     : eta_MIC=+1.43e-01 | eta_EW=+8.86e-01 | Cas=0.00e+00 | F52=5.19e+02 | aN0=5.19e+02, aN1=4.05e+02
+    D7     : eta_MIC=+5.30e-02 | eta_EW=+3.32e-01 | Cas=0.00e+00 | F52=1.92e+02 | aN0=1.92e+02, aN1=1.59e+02
+    D3_fixv: eta_MIC=+8.32e-06 | eta_EW=+1.77e-04 | Cas=0.00e+00 | F52=3.78e-01 | aN0=3.49e-03, aN1=3.78e-01
+    D3_scv : eta_MIC=+0.00e+00 | eta_EW=+0.00e+00 | Cas=0.00e+00 | F52=7.43e-01 | aN0=6.87e-03, aN1=7.43e-01
+
+[3_ADD_rep] res=5.4e-14 | gs=0.07000 (ds/s0=-2.52e-30) | Vol=1.921e+30 | tau1=10.931, tau7=27.919, tau2=+16.989, Kcone=+6.058
+  eps_a'=6.40e-30, |V_sub|/V_a'3=3.34e-02, M_s=2.55e+02 GeV, m3/2=5.22e-03 eV, pos_def=True
+  Mode 0: m=1.872e-18 eV (lam=1.05e+11 m) | dlns=-1.10e-30, dlnt1=-4.19e-03, dlnt7=+9.29e-01, dlnV=-2.90e-01
+  Mode 1: m=4.100e-18 eV (lam=4.81e+10 m) | dlns=+4.61e-30, dlnt1=+1.72e-02, dlnt7=+1.07e+00, dlnV=+1.19e+00
+  Mode 2: m=4.695e-02 eV (lam=4.20e-06 m) | dlns=+1.41e+00, dlnt1=-9.58e-03, dlnt7=+1.94e-19, dlnV=-2.45e-29
+  Mode 3: m=7.100e-01 eV (lam=2.78e-07 m) | dlns=+2.94e-17, dlnt1=+4.61e+14, dlnt7=-9.36e-03, dlnV=+2.12e-15
+    D2     : eta_MIC=+1.20e+00 | eta_EW=+3.25e+00 | Cas=8.56e+02 | F52=2.52e+02 | aN0=1.76e+02, aN1=2.52e+02
+    D7     : eta_MIC=+4.59e-01 | eta_EW=+1.24e+00 | Cas=3.26e+02 | F52=9.91e+01 | aN0=6.40e+01, aN1=9.91e+01
+    D3_fixv: eta_MIC=+1.19e-03 | eta_EW=+3.00e-03 | Cas=7.63e-01 | F52=3.60e-01 | aN0=2.13e-02, aN1=3.60e-01
+    D3_scv : eta_MIC=+0.00e+00 | eta_EW=+0.00e+00 | Cas=1.50e+00 | F52=7.08e-01 | aN0=4.20e-02, aN1=7.08e-01
+
+[4_VIABLE_BBN] res=3.6e-15 | gs=0.23000 (ds/s0=-1.79e-09) | Vol=4.610e+08 | tau1=3.421, tau7=21.950, tau2=+18.529, Kcone=+15.108
+  eps_a'=4.48e-09, |V_sub|/V_a'3=2.16e-02, M_s=2.22e+13 GeV, m3/2=5.37e+18 eV, pos_def=True
+  Mode 0: m=5.046e+13 eV (lam=3.91e-21 m) | dlns=-1.23e-10, dlnt1=-3.29e-03, dlnt7=+1.10e+00, dlnV=-7.24e-02
+  Mode 1: m=1.865e+14 eV (lam=1.06e-21 m) | dlns=+2.19e-09, dlnt1=+5.55e-02, dlnt7=+8.83e-01, dlnV=+1.22e+00
+  Mode 2: m=4.837e+19 eV (lam=4.08e-27 m) | dlns=+1.41e+00, dlnt1=-2.63e-02, dlnt7=-1.10e-08, dlnV=-1.62e-08
+  Mode 3: m=2.243e+20 eV (lam=8.80e-28 m) | dlns=+2.18e-06, dlnt1=+1.71e+04, dlnt7=+1.15e-04, dlnV=+5.46e-05
+    D2     : eta_MIC=+0.00e+00 | eta_EW=+0.00e+00 | Cas=0.00e+00 | F52=0.00e+00 | aN0=2.00e+03, aN1=1.30e+03
+    D7     : eta_MIC=+0.00e+00 | eta_EW=+0.00e+00 | Cas=0.00e+00 | F52=0.00e+00 | aN0=1.42e+03, aN1=9.49e+02
+    D3_fixv: eta_MIC=+0.00e+00 | eta_EW=+0.00e+00 | Cas=0.00e+00 | F52=0.00e+00 | aN0=1.33e-03, aN1=3.80e-01
+    D3_scv : eta_MIC=+0.00e+00 | eta_EW=+0.00e+00 | Cas=0.00e+00 | F52=0.00e+00 | aN0=2.62e-03, aN1=7.47e-01
+
+[5_VIABLE_Weak] res=6.8e-15 | gs=0.18000 (ds/s0=-6.07e-12) | Vol=1.950e+11 | tau1=4.363, tau7=21.183, tau2=+16.820, Kcone=+12.457
+  eps_a'=1.53e-11, |V_sub|/V_a'3=1.51e-02, M_s=1.01e+12 GeV, m3/2=1.12e+16 eV, pos_def=True
+  Mode 0: m=5.093e+09 eV (lam=3.87e-17 m) | dlns=-3.60e-13, dlnt1=-2.22e-03, dlnt7=+1.11e+00, dlnV=-6.21e-02
+  Mode 1: m=2.017e+10 eV (lam=9.78e-18 m) | dlns=+7.43e-12, dlnt1=+4.38e-02, dlnt7=+8.74e-01, dlnV=+1.22e+00
+  Mode 2: m=1.011e+17 eV (lam=1.95e-24 m) | dlns=+1.41e+00, dlnt1=-2.16e-02, dlnt7=-3.72e-11, dlnV=-5.53e-11
+  Mode 3: m=6.021e+17 eV (lam=3.28e-25 m) | dlns=+1.04e-07, dlnt1=+2.93e+05, dlnt7=+6.71e-06, dlnV=+3.23e-06
+    D2     : eta_MIC=+0.00e+00 | eta_EW=+0.00e+00 | Cas=0.00e+00 | F52=0.00e+00 | aN0=1.89e+03, aN1=1.19e+03
+    D7     : eta_MIC=+0.00e+00 | eta_EW=+0.00e+00 | Cas=0.00e+00 | F52=0.00e+00 | aN0=1.19e+03, aN1=7.71e+02
+    D3_fixv: eta_MIC=+0.00e+00 | eta_EW=+0.00e+00 | Cas=0.00e+00 | F52=0.00e+00 | aN0=9.82e-04, aN1=3.80e-01
+    D3_scv : eta_MIC=+0.00e+00 | eta_EW=+0.00e+00 | Cas=0.00e+00 | F52=0.00e+00 | aN0=1.93e-03, aN1=7.48e-01
+
+[ADD ULDM Clock Check] m0=1.872e-18 eV, |d_e^(0)(D2)|=2.163, phi_DM=3.845e-13 => (da/a)_amp(f_DM=1)=8.319e-13
+
+--- 3. UPLIFT ROBUSTNESS ON K-CONE-REPAIRED DD_EXTREME ---
+  anti-D3 (4/3) : res=1.2e-15 | Vol=7.375e+20 | m0=1.481e-05 eV (lam0=13.32 mm) | m1=7.474e-05 eV (lam1=2.64 mm)
+  F-term (2)    : res=8.2e-15 | Vol=1.104e+21 | m0=8.010e-06 eV (lam0=24.64 mm) | m1=3.185e-05 eV (lam1=6.19 mm)
+  T-brane (8/3) : res=1.1e-14 | Vol=8.568e+21 | m0=2.591e-07 eV (lam0=761.52 mm) | m1=1.052e-06 eV (lam1=187.53 mm)
+
+--- 4. EXACT VIABILITY BOUNDARIES V_crit ON POLYTOPE #1206 (W0=10, tau7~20-25) ---
+  [Eot-Wash Lee2020 D2    ] gs_c=0.11034 | V_crit=1.351e+19 | m0=38.343 meV (lam0=5.15 um) | m1=106.349 meV (lam1=1.86 um)
+  [Eot-Wash Lee2020 D7    ] gs_c=0.11017 | V_crit=1.451e+19 | m0=34.369 meV (lam0=5.74 um) | m1=95.429 meV (lam1=2.07 um)
+  [Eot-Wash Lee2020 D3_scv] gs_c=0.10476 | V_crit=1.481e+20 | m0=0.998 meV (lam0=197.67 um) | m1=2.882 meV (lam1=68.46 um)
+  [MICROSCOPE-2022 D2     ] gs_c=0.08341 | V_crit=2.644e+25 | m0=8.015e-12 eV (lam0=24.62 km) | eta_MIC=+5.527e-15
+  [MICROSCOPE-2022 D7     ] gs_c=0.08337 | V_crit=2.726e+25 | m0=7.644e-12 eV (lam0=25.82 km) | eta_MIC=+5.526e-15
+  [MICROSCOPE-2022 D3_fixv] gs_c=0.08288 | V_crit=3.866e+25 | m0=4.428e-12 eV (lam0=44.57 km) | eta_MIC=+5.524e-15
+
+--- 5. KKLT CANDIDATE dS VACUA AUDIT (arXiv:2406.13751, Examples 1-5) ---
+  Ex 1 (8,150): gs=0.0657, V0/Lambda_obs=2.65e+101 | m_min=5.332e+09 GeV | lam_max=3.701e-26 m | 52um/lam_max=1.41e+21
+  Ex 2 (8,150): gs=0.0571, V0/Lambda_obs=2.32e+100 | m_min=2.681e+09 GeV | lam_max=7.361e-26 m | 52um/lam_max=7.06e+20
+  Ex 3 (8,150): gs=0.0442, V0/Lambda_obs=6.83e+101 | m_min=1.591e+10 GeV | lam_max=1.240e-26 m | 52um/lam_max=4.19e+21
+  Ex 4 (5,93): gs=0.0404, V0/Lambda_obs=3.21e+105 | m_min=1.779e+12 GeV | lam_max=1.109e-28 m | 52um/lam_max=4.69e+23
+  Ex 5 (5,93): gs=0.0466, V0/Lambda_obs=2.89e+105 | m_min=6.165e+11 GeV | lam_max=3.201e-28 m | 52um/lam_max=1.62e+23
+
+--- 5A. Massless Damour-Polyakov: Pure Matter+Lambda Era (no rad thresholds) ---
+  kappa= 0.1: dphi0/dphi_i=+3.481e-04 | eta_MIC(DD)=4.644e-09 | |da/a|=9.23e-19 yr^-1
+  kappa= 1.0: dphi0/dphi_i=+7.197e-05 | eta_MIC(DD)=1.986e-08 | |da/a|=6.08e-19 yr^-1
+  kappa= 5.0: dphi0/dphi_i=+1.715e-05 | eta_MIC(DD)=2.818e-08 | |da/a|=2.12e-18 yr^-1
+
+--- 5B. Massless Damour-Polyakov: Full SM Radiation + Matter + Lambda (Phase-Averaged RMS) ---
+  kappa= 0.1: RMS|dphi0|=6.272e-07, RMS_dc=6.272e-08 | eta_MIC(DD)=1.51e-14, eta_MIC(EM)=3.05e-16 | |gamma-1|=1.04e-11 | |da/a|=5.68e-24 yr^-1
+  kappa= 0.5: RMS|dphi0|=5.164e-08, RMS_dc=2.582e-08 | eta_MIC(DD)=2.56e-15, eta_MIC(EM)=5.17e-17 | |gamma-1|=1.76e-12 | |da/a|=4.74e-25 yr^-1
+  kappa= 1.0: RMS|dphi0|=1.660e-07, RMS_dc=1.660e-07 | eta_MIC(DD)=1.06e-13, eta_MIC(EM)=2.14e-15 | |gamma-1|=7.26e-11 | |da/a|=8.33e-24 yr^-1
+  kappa= 2.0: RMS|dphi0|=2.447e-08, RMS_dc=4.893e-08 | eta_MIC(DD)=9.18e-15, eta_MIC(EM)=1.86e-16 | |gamma-1|=6.30e-12 | |da/a|=4.87e-25 yr^-1
+  kappa= 5.0: RMS|dphi0|=1.455e-08, RMS_dc=7.275e-08 | eta_MIC(DD)=2.03e-14, eta_MIC(EM)=4.11e-16 | |gamma-1|=1.39e-11 | |da/a|=7.32e-25 yr^-1
+  kappa=10.0: RMS|dphi0|=6.328e-09, RMS_dc=6.328e-08 | eta_MIC(DD)=1.54e-14, eta_MIC(EM)=3.11e-16 | |gamma-1|=1.05e-11 | |da/a|=5.05e-25 yr^-1
+  kappa=20.0: RMS|dphi0|=3.944e-09, RMS_dc=7.889e-08 | eta_MIC(DD)=2.39e-14, eta_MIC(EM)=4.83e-16 | |gamma-1|=1.64e-11 | |da/a|=4.53e-25 yr^-1
+
+--- 5C. Geometric-Attractor Competition (kappa=1.0, delta_star=0.5) ---
+  m= 1.0e-36 eV | x_eq/d*= 2.56e-08 | x_num/d*= 1.61e-08 | eta_MIC= 2.50e-16 | F52um= 8.58e-14 | ALLOWED
+  m= 1.0e-35 eV | x_eq/d*= 2.56e-06 | x_num/d*= 1.61e-06 | eta_MIC= 2.50e-12 | F52um= 8.58e-10 | EXCLUDED(MIC)
+  m= 1.0e-33 eV | x_eq/d*= 2.50e-02 | x_num/d*= 1.60e-02 | eta_MIC= 2.45e-04 | F52um= 8.42e-02 | EXCLUDED(MIC)
+  m= 1.0e-31 eV | x_eq/d*= 9.96e-01 | x_num/d*= 9.96e-01 | eta_MIC= 9.51e-01 | F52um= 3.26e+02 | EXCLUDED(MIC)
+  m= 1.0e-25 eV | x_eq/d*= 1.00e+00 | x_num/d*= 1.00e+00 | eta_MIC= 9.58e-01 | F52um= 3.29e+02 | EXCLUDED(MIC)
+  m= 1.0e-18 eV | x_eq/d*= 1.00e+00 | x_num/d*= 1.00e+00 | eta_MIC= 9.58e-01 | F52um= 3.29e+02 | EXCLUDED(MIC)
+  m= 1.0e-10 eV | x_eq/d*= 1.00e+00 | x_num/d*= 1.00e+00 | eta_MIC=2.19e-160 | F52um= 3.29e+02 | EXCLUDED(EW)
+  m= 1.0e-05 eV | x_eq/d*= 1.00e+00 | x_num/d*= 1.00e+00 | eta_MIC= 0.00e+00 | F52um= 3.29e+02 | EXCLUDED(EW)
+  m= 1.0e-02 eV | x_eq/d*= 1.00e+00 | x_num/d*= 1.00e+00 | eta_MIC= 0.00e+00 | F52um= 8.58e+01 | EXCLUDED(EW)
+  m= 1.0e-01 eV | x_eq/d*= 1.00e+00 | x_num/d*= 1.00e+00 | eta_MIC= 0.00e+00 | F52um= 3.23e-08 | ALLOWED
+
+=============================================================================
+ALL PC-002477 ASSERTIONS AND PRECISION CHECKS PASSED (EXIT 0).
+=============================================================================
