@@ -1,0 +1,91 @@
+============================================================================================
+SUITE 1: Reduced-Action Sign Audit, Daas-Laporte-Saueressig T_H Check, and Exact NNLO C^2
+============================================================================================
+  R + (32*eta9)*R^3   [Calmet-Kuipers 2108.06824]: |dS/dN| = 2.60e-10,  |dS/df| = 5.66e-10
+  R + (32*eta9)*C^3   [Weyl^3, eta58 = -2*eta9]  : |dS/dN| = 4.86e-10,  |dS/df| = 1.88e-09
+  R + gam1*C^2 (gam1>0) [Cano 2110.11378/Posit.] : |dS/dN| = 5.64e-11,  |dS/df| = 4.96e-10
+  R + gam1*C^2 with Cardoso +eps1 sign [WRONG]   : |dS/dN| = 2.55e-07,  |dS/df| = 1.93e-07
+  DLS Weyl^3 (lam=0.0001): (T_exact-T0)/T0 = 1.25057812e-05 (lam/8=1.25000000e-05), f'/(4pi) only = 5.00104692e-05 (lam/2=5.00000000e-05)
+  Exact NNLO C^2 (gam1>0): r_H/(2M) = 1 -5/8*g -16019/1088*g^2  (-14.723346)
+                           T_H/T_0  = 1 +1/2*g +3367/1088*g^2 (+3.094669)
+                           S_W/S_0  = 1 +1/4*g +619/1088*g^2 (+0.568934)
+  [PASS] Suite 1 verified.
+
+============================================================================================
+SUITE 2: Conformal Weyl Theorem, Exact Geometric Optics, and Das-Gibbons-Mathur IR Limit
+============================================================================================
+  Conformal photon-sphere identity: dA_d58(3M) = 0 (exact zero!)
+  Dim-6 R^3/C^3 GO: d(ln sigma_geo) = -640/729 (-0.877915), d(ln L_GO)/d(pi c6) = 5192/729 (+7.122085)  [Niehof SB: -2.0]
+  Dim-8 C^2     GO: d(ln sigma_geo) = -1664/19683 (-0.084540), d(ln L_GO)/d(gam1)  = 37702/19683 (+1.915460)
+  IR s=0(xi=0,l=0,w=0.002) d(ln G)/d(eta9 ) = -19.995722  (exact dA_H/A_H = -20.000000)
+  IR s=0(xi=0,l=0,w=0.002) d(ln G)/d(eta58) = -5.998614  (exact dA_H/A_H = -6.000000)
+  IR s=0(xi=0,l=0,w=0.002) d(ln G)/d(gam1 ) = -1.249647  (exact dA_H/A_H = -1.250000)
+  IR s=0(xi=1/6,l=0,w=0.002) d(ln G)/d(eta58) = -2.890e-06  (exact conformal = 0)
+  [PASS] Suite 2 verified.
+
+============================================================================================
+SUITE 3: 4D Spin-Resolved Greybody Factors & Linear-Response Page Coefficients
+============================================================================================
+  Channel              |       P0*M^2 |      c_T |    K6[R3] |    K6_pot | d/d(eta58) |    K8[C2] |   K8_pot |  K8[Ct2]
+  ---------------------------------------------------------------------------------------------------------------------
+  Scalar s=0 (xi=0)    | 7.438687e-05 |  3.95085 |  +5.05965 |  -2.84205 |  -1.41e+00 |  +1.71117 | -0.26425 | +0.00000
+  Scalar s=0 (xi=1/6)  | 7.438687e-05 |  3.95085 |  +5.79768 |  -2.10402 |  +6.26e-07 |  +1.53357 | -0.44185 | +0.00000
+  Fermion s=1/2 (+)    | 4.091653e-05 |  4.87653 |  +7.21328 |  -2.53978 |  +1.17e-07 |  +1.93208 | -0.50619 | +0.00000
+  Fermion s=1/2 (-)    | 4.091653e-05 |  4.87653 |  +7.21328 |  -2.53978 |  +4.61e-07 |  +1.93208 | -0.50619 | +0.00000
+  Vector s=1           | 1.681927e-05 |  6.30756 |  +8.92347 |  -3.69164 |  +2.02e-07 |  +2.40505 | -0.74873 | +0.00000
+  Graviton s=2 (odd)   | 1.918370e-06 |  9.11564 | -39.73493 | -57.96621 |  +1.02e-07 |  +4.53607 | -0.02175 | +7.31357
+  Graviton s=2 (even)  | 1.918370e-06 |  9.11564 | +50.08895 | +31.85767 |  +1.78e-07 | +11.41613 | +6.85830 | +0.00000
+
+  Graviton (2 pol): Dim-6 tot = +5.17701, even-odd asym = +44.91194 (* pi c6 / M^4)
+                    Dim-8 C^2 tot = +7.97610, even-odd asym = +3.44003 (* gam1 / M^6)
+                    Dim-8 Ct^2 tot = +3.65679, odd-even asym = +3.65679 (* gam2 / M^6)
+
+  Standard Model + Graviton Aggregated Evaporation Coefficients:
+  Regime                         |     alpha_0 |  c_T^eff |    K6[R3] |    K6[C3] |   rho_eff |   K8[C2] |   K8[Ct2]
+  -------------------------------------------------------------------------------------------------------------
+  Pure Gravity (g only)          | 3.836740e-06 |  9.11564 |  +5.17701 |  +5.17701 |  -2.58850 | +7.97610 | +3.656785
+  IR massless (gamma+g)          | 3.747529e-05 |  6.59505 |  +8.53990 |  +8.53990 |  -4.26995 | +2.97542 | +0.374384
+  IR massless (3nu+gamma+g)      | 2.829744e-04 |  5.10412 |  +7.38897 |  +7.38897 |  -3.69448 | +2.07025 | +0.049581
+  MeV regime (3nu+e+gamma+g)     | 4.466406e-04 |  5.02072 |  +7.32459 |  +7.32459 |  -3.66229 | +2.01962 | +0.031413
+  Full UV SM + g (xi=0 Higgs)    | 4.387534e-03 |  4.94912 |  +7.22279 |  +7.31811 |  -3.61139 | +1.96589 | +0.003198
+  Full UV SM + g (xi=1/6 Higgs)  | 4.387534e-03 |  4.94912 |  +7.27284 |  +7.27284 |  -3.63642 | +1.95385 | +0.003198
+  [PASS] Suite 3 verified.
+
+============================================================================================
+SUITE 4: Independent Full-Spectrum Spin-2 Cross-Check vs Cano et al. (2110.11378)
+============================================================================================
+  Graviton (odd ) Dim-6 pot: deRham = -57.966213, Cano = -57.966218, rel_diff = 8.50e-08
+  Graviton (odd ) Dim-8 pot: Cardos =  -0.021750, Cano =  -0.021750, rel_diff = 4.29e-06
+  Graviton (even) Dim-6 pot: deRham = +31.857672, Cano = +31.857661, rel_diff = 3.34e-07
+  Graviton (even) Dim-8 pot: Cardos =  +6.858305, Cano =  +6.858305, rel_diff = 3.85e-09
+  [PASS] Suite 4 verified.
+
+============================================================================================
+SUITE 5: Spin-Ordered Perturbative Breakdown Thresholds (Dimension-6 & Dimension-8)
+============================================================================================
+  Dimension-6 Breakdown Hierarchy M_brk / (|c_6|^{1/4} M_P):
+    Even graviton (|dP/P|=1)    : 3.54179  (2.237 x M_crit)
+    Odd graviton  (|dP/P|=1)    : 3.34257  (2.111 x M_crit)
+    Temp. maximum M_T^- (c6<0)  : 2.36749  (1.495 x M_crit)
+    Vector s=1    (|dP/P|=1)    : 2.30102  (1.453 x M_crit)
+    Full UV SM+g  (|dP/P|=1)    : 2.18255  (1.379 x M_crit)
+    Fermion s=1/2 (|dP/P|=1)    : 2.18183  (1.378 x M_crit)
+    Scalar s=0    (|dP/P|=1)    : 1.99672  (1.261 x M_crit)
+    Niehof M_crit (T_H=0)       : 1.58323  (1.000 x M_crit)
+
+  Dimension-8 Breakdown Hierarchy M_brk / gamma1^{1/6}  (gamma1 = eps1 * l^6 > 0):
+    NNLO r_H  (|r2/r1| g = 1)   : gam1_hat_brk = 0.04245,  M_brk/gamma1^(1/6) = 1.69312
+    Even graviton  (|dP/P|=1)   : gam1_hat_brk = 0.08760,  M_brk/gamma1^(1/6) = 1.50056
+    Graviton tot   (|dP/P|=1)   : gam1_hat_brk = 0.12537,  M_brk/gamma1^(1/6) = 1.41351
+    NNLO T_H  (|t2/t1| g = 1)   : gam1_hat_brk = 0.16157,  M_brk/gamma1^(1/6) = 1.35500
+    Odd graviton   (|dP/P|=1)   : gam1_hat_brk = 0.22046,  M_brk/gamma1^(1/6) = 1.28661
+    Vector s=1     (|dP/P|=1)   : gam1_hat_brk = 0.41579,  M_brk/gamma1^(1/6) = 1.15750
+    Full UV SM+g   (|dP/P|=1)   : gam1_hat_brk = 0.50867,  M_brk/gamma1^(1/6) = 1.11925
+    Fermion s=1/2  (|dP/P|=1)   : gam1_hat_brk = 0.51758,  M_brk/gamma1^(1/6) = 1.11602
+    Scalar s=0     (|dP/P|=1)   : gam1_hat_brk = 0.58439,  M_brk/gamma1^(1/6) = 1.09366
+    Naive |dT_H/T_H| = 1        : gam1_hat_brk = 2.00000,  M_brk/gamma1^(1/6) = 0.89090
+  [PASS] Suite 5 verified.
+
+============================================================================================
+ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 66.21 s.
+============================================================================================
