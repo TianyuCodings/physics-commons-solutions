@@ -1,0 +1,56 @@
+====================================================================================
+PC-005721 FIRST-PRINCIPLES VERIFICATION SUITE (164Dy 3D Finite-T TeGPE)
+====================================================================================
+
+[1] Microscopic Thermal Potential Eq. (7) & Exact Helmholtz Free Energy f_T(n)
+    T= 60.0 nK, a_s=131 a0: H_T(n->0)=0.542287 hbar*wz0 (analytic=0.542287, rel_err=6.36e-07; H_T(1e-4)=0.5414)
+    T=100.0 nK, a_s=131 a0: H_T(n->0)=1.166815 hbar*wz0 (analytic=1.166816, rel_err=3.81e-07; H_T(1e-4)=1.1653)
+    Helmholtz identity max|df_T/dn - H_T(n)| = 5.457e-10  [PASS]
+
+[2] Exact Slab-Truncated Dipolar Kernel (Z_c = L_z/2) vs Numerical Quadrature
+    alpha= 0.0 deg: U_slab=-0.18729095, quad=-0.18729095, err=1.11e-16
+    alpha=30.0 deg: U_slab=+0.27986223, quad=+0.27986223, err=1.67e-16
+    alpha=60.0 deg: U_slab=+0.11932710, quad=+0.11932710, err=1.94e-16
+    alpha=80.0 deg: U_slab=-0.28248642, quad=-0.28248642, err=1.67e-16
+    alpha=90.0 deg: U_slab=-0.50836121, quad=-0.50836121, err=0.00e+00
+    alpha=90 deg flat-spectrum theorem max|U_slab(0,ky,kz) + g_dd| = 0.00e+00  [PASS]
+
+[3] Exact Planar Bulk Landau Theory: Critical Density, Tricriticality & Ensemble Splitting
+    alpha=0 deg, T=  0.0 nK: n_crit= 2325.6 um^-2 (n*a_dd^2=0.1118), a_crit=97.762 a0
+    alpha=0 deg, T= 60.0 nK: n_crit= 2108.8 um^-2 (n*a_dd^2=0.1013), a_crit=98.131 a0
+    alpha=0 deg, T=100.0 nK: n_crit= 1737.1 um^-2 (n*a_dd^2=0.0835), a_crit=99.050 a0
+    n2D= 782.0, T=  0.0 nK: alpha_TCP^can=76.090 deg, alpha_TCP^GC=75.615 deg (split=+0.475 deg), alpha_inv= 68.61 deg
+    n2D= 782.0, T= 60.0 nK: alpha_TCP^can=75.534 deg, alpha_TCP^GC=75.013 deg (split=+0.521 deg), alpha_inv= 66.92 deg
+    n2D= 782.0, T=100.0 nK: alpha_TCP^can=74.429 deg, alpha_TCP^GC=73.751 deg (split=+0.678 deg), alpha_inv= 63.33 deg
+    n2D=1040.0, T= 60.0 nK: alpha_TCP^can=74.472 deg, alpha_TCP^GC=73.896 deg (split=+0.576 deg), alpha_inv= 62.28 deg
+    Apparent-continuity triangular points (arXiv:2610.28621 Fig. 5) -> strictly c3_tri != 0:
+      T=100 nK, alpha=20 deg    : a_rot=96.127 a0, c3_tri=-1.48474e-02 (!= 0 => 1st-order)
+      N=4e5 (~1100), alpha=15   : a_rot=96.021 a0, c3_tri=-1.31777e-02 (!= 0 => 1st-order)
+      nu_z=100 Hz, alpha=0 deg  : a_rot=98.109 a0, c3_tri=-1.26717e-02 (!= 0 => 1st-order)
+
+[4] Direct Nonlinear 2D Periodic Stripe Verification (t=4.1s)
+    alpha=60 deg (n2D=965, a_rot-a_s=0.01 a0): dF_num=-2.790394e-04, dF_Landau=-2.763388e-04, ratio=1.00977 (99%+ exact!)
+    alpha=80 deg bulk stripes (n2D=1040, L_y=12.5 um, T=60 nK): a_rot=97.188, a_eq=98.451, a_spin^SS>=98.60 a0 (Delta_a_bulk >= 1.41 a0)
+
+[5] Exact alpha=90 deg Finite-L_x End-Charge Roton Theorem & WKB Slopes (t=5.1s)
+    Lx=  8.0 um: ky*=1.4290 um^-1, lambda_st=  4.40 um (lam/sqrt(Lx)=1.555)
+    Lx= 16.0 um: ky*=0.6842 um^-1, lambda_st=  9.18 um (lam/sqrt(Lx)=2.296)
+    Lx= 36.0 um: ky*=0.1896 um^-1, lambda_st= 33.15 um (lam/sqrt(Lx)=5.525)
+    Lx=  inf um: ky*=0.0000 um^-1, lambda_st=   inf um (lam/sqrt(Lx)=nan)
+    WKB/Airy slope alpha= 0.0 deg (n2D=782.0): s_WKB = 0.02028 a0/Hz (D_y=3.174, D_x=0.000, dl/da=0.0745)
+    WKB/Airy slope alpha=60.0 deg (n2D=965.0): s_WKB = 0.01145 a0/Hz (D_y=2.878, D_x=1.376, dl/da=0.1331)
+
+[6] Matched-Density 2D Stripe-Channel Comparison (Box vs Harmonic vs Bulk, t=5.3s)
+    alpha=60 deg box L_y=42 um (n2D=965.0): C_core(99.0)=0.132, C_core(98.4)=0.489, max|C_out-C_in|=0.0001 (2nd-order, 0 hyst!)
+    alpha=80 deg box L_y=42 um (n2D=1040.0): a_eq_box=97.991 a0 (bulk=98.451 a0), dC(98.4)=+0.890 [re-entrant 1st-order!]
+
+[7] Full 3D Trapped TeGPE: arXiv:2610.28621 Baseline, 3D Hessian & Box Dichotomy (t=7.1s)
+    Surfboard ref (40,20,150) Hz, N=2e5, a=0, T=60 nK: n2D(0)=786.3 um^-2
+    3D Hessian FD error = 1.12e-05; lam_min(93.0)=+0.08770, lam_min(92.2)=+0.02511 => a_spin^SF = 91.879 a0
+    Surfboard ref 3D free-energy crossing: dF(92.4)=-1.516e-03, dF(92.85)=+1.488e-04 => a_eq = 92.810 a0 (arXiv:2610.28621 Fig. 4b: ~92.7 a0)
+    3D Box rim pile-up at a_s=95.4 a0 (alpha=0, L=22 um): steep tanh (w=0.6 um) max/ctr = 9.121 vs quartic box (p=4) max/ctr = 1.422
+    3D Flat-bottom box alpha=80 deg (24x24 um): dF(95.8)=-3.610e-03, dF(97.0)=+3.450e-06 => a_eq = 96.999 a0 [re-entrant 1st-order survives even steep walls!]
+
+====================================================================================
+ALL PC-005721 FIRST-PRINCIPLES VERIFICATION CHECKS PASSED (56.25 s)
+====================================================================================

@@ -1,0 +1,91 @@
+==============================================================================
+SECTION 1: UNIVERSAL SCALING CONSTANTS & IMPROVED ORDER PARAMETER M = M_l - H*chi_l
+==============================================================================
+  Z2: beta=0.32580, delta=4.8050, 1/Delta=0.6388, z_p=1.9777, z_t=0.8966, z_tM=0.7009, z_p/z_t=2.2059
+  O2: beta=0.34864, delta=4.7798, 1/Delta=0.6001, z_p=1.6685, z_t=0.7989, z_tM=0.6284, z_p/z_t=2.0884
+  O4: beta=0.38000, delta=4.8240, 1/Delta=0.5455, z_p=1.3472, z_t=0.7322, z_tM=0.5834, z_p/z_t=1.8399
+
+  Unmixed 3D Z(2) diagnostic table for f_G(z) - lambda*f_chi(z) [lambda = H/(H-H_c)]:
+    H_c/H=0.00 (lam=1.000): z_tM=0.7010, z_zero=   nan, min(fG-lam*fchi)=+0.00002, neg/pos lobe(chi^M_t)=+0.00001
+    H_c/H=0.10 (lam=1.111): z_tM=0.6940, z_zero= 3.605, min(fG-lam*fchi)=-0.01510, neg/pos lobe(chi^M_t)=-0.00395
+    H_c/H=0.20 (lam=1.250): z_tM=0.6865, z_zero= 2.679, min(fG-lam*fchi)=-0.04499, neg/pos lobe(chi^M_t)=-0.01396
+    H_c/H=0.30 (lam=1.429): z_tM=0.6785, z_zero= 2.142, min(fG-lam*fchi)=-0.09118, neg/pos lobe(chi^M_t)=-0.03033
+    H_c/H=0.50 (lam=2.000): z_tM=0.6604, z_zero= 1.355, min(fG-lam*fchi)=-0.26428, neg/pos lobe(chi^M_t)=-0.08767
+    H_c/H=0.70 (lam=3.333): z_tM=0.6389, z_zero= 0.538, min(fG-lam*fchi)=-0.71631, neg/pos lobe(chi^M_t)=-0.19641
+
+==============================================================================
+SECTION 2: EXACT MIXED-Z(2) EOS (FINITE CLAUSIUS-CLAPEYRON SLOPE s_c > 0)
+==============================================================================
+  Benchmark mixed Z(2) scan (TE=142.0 MeV, H_c=1/320, s_c=3.0, a_eff=10, a_T=1, C0=15, ME=10):
+    H=1/ 27: TW=156.45, Tm=163.12, Tt=146.85, TM=147.37 | M(TW)=  +6.51, min/max(chi^M_t)=+0.096
+    H=1/ 80: TW=145.99, Tm=146.59, Tt=145.09, TM=144.72 | M(TW)=  +4.20, min/max(chi^M_t)=-0.030
+    H=1/160: TW=143.33, Tm=143.41, Tt=143.26, TM=143.11 | M(TW)=  -1.32, min/max(chi^M_t)=-0.270
+    H=1/240: TW=142.44, Tm=142.44, Tt=142.44, TM=142.37 | M(TW)= -19.47, min/max(chi^M_t)=-0.567
+
+==============================================================================
+SECTION 3A: HotQCD N_tau=8 INFINITE-VOLUME M(T,H,inf) (arXiv:2602.23118 Table 1)
+==============================================================================
+  O(2) H_c=0 (3 params, 6 dof):      chi2= 30.58, Tc=142.858, z0=1.305, A=41.38
+  O(2)+H^3 H_c=0 (4 params, 5 dof):  chi2=  4.66, Tc=144.059, z0=1.459, A=38.47, c3=14177
+  O(4)+H^3 H_c=0 (4 params, 5 dof):  chi2=  1.77, Tc=143.899, z0=1.527, A=38.42, c3=14056
+  Unmixed Z(2)+H^3 (M_E>=0, T_E<=145.85, 5 params, 4 dof): chi2(H_c=0)=8.43
+    Profile vs Z(2) H_c=0: 95% CL H_c < 0.00136 (1/734, m_pi,c < 25.9 MeV); 3sigma H_c < 0.00235 (1/425, m_pi,c < 34.0 MeV)
+    Profile vs O(2) H_c=0: 3sigma H_c < 0.00176 (1/568, m_pi,c < 29.4 MeV)
+  Exact Mixed Z(2)+H^3 (6 params, 3 dof; M_E>=0, T_E<=145.85) across finite Clausius-Clapeyron slopes s_c:
+    s_c= 1.0: chi2(H_c=1/320)=321.18, chi2(H_c=1/240)=389.94
+    s_c= 3.0: chi2(H_c=1/320)=112.78, chi2(H_c=1/240)=137.32
+    s_c=10.0: chi2(H_c=1/320)= 68.07, chi2(H_c=1/240)= 96.91
+    s_c=30.0: chi2(H_c=1/320)= 33.58, chi2(H_c=1/240)= 50.85
+
+==============================================================================
+SECTION 3B: HotQCD N_tau=8 MULTI-OBSERVABLE T_pc(H) (arXiv:2403.09390 Table II, 23 pts)
+==============================================================================
+  Direct (T_t - T_M) scaling (H<=1/27, 4 pts): p = 0.619 +/- 0.043 (chi2=0.04/2 dof)
+    vs Mixed Z(2) Widom exponent Delta_I=1.5655: chi2=278.61/2 dof (rejected at >16 sigma)
+  Joint 23-pt (10 params, 13 dof, vol-corr +0.25 MeV at H=1/160):
+    O(2) H_c=0:      chi2/dof =  16.75/13 (1.29), Tc=141.49 MeV
+    O(4) H_c=0:      chi2/dof =  15.92/13 (1.22), Tc=140.55 MeV
+    U(2)xU(2) H_c=0: chi2/dof =  16.13/13 (1.24), Tc=140.67 MeV
+    Mixed Z(2) Widom (10 params, 13 dof) H_c=0.00000: chi2/dof = 169.18/13 (13.01), TE=145.66
+    Mixed Z(2) Widom (10 params, 13 dof) H_c=0.00200: chi2/dof = 198.86/13 (15.30), TE=146.64
+    Mixed Z(2) Widom (10 params, 13 dof) H_c=0.00417: chi2/dof = 266.28/13 (20.48), TE=147.35
+
+==============================================================================
+SECTION 3C: N_f=2+1+1 WILSON TWISTED MASS (arXiv:2105.09842 Table 3) AUDIT
+==============================================================================
+  O(4) H_c=0 (4 params, 8 dof): chi2/dof = 15.34/8 (1.92), T0 = 136.07 MeV
+  m_c=  0.0 MeV: Unmixed Z(2) chi2/dof=18.15/8 (T0=140.7) | Mixed Z(2) Widom chi2/dof= 32.83/8 (TE=149.0)
+  m_c= 50.0 MeV: Unmixed Z(2) chi2/dof=18.50/8 (T0=142.1) | Mixed Z(2) Widom chi2/dof= 33.27/8 (TE=149.8)
+  m_c= 80.0 MeV: Unmixed Z(2) chi2/dof=19.26/8 (T0=144.4) | Mixed Z(2) Widom chi2/dof= 33.95/8 (TE=151.0)
+  m_c=100.0 MeV: Unmixed Z(2) chi2/dof=20.35/8 (T0=146.5) | Mixed Z(2) Widom chi2/dof= 34.53/8 (TE=152.1)
+
+==============================================================================
+SECTION 4: FINITE-VOLUME SLOPE SIGN-REVERSAL & ROUNDING DISCRIMINATION
+==============================================================================
+  2602.23118 Table 1 finite-volume slope a_c < 0 (opposite to Widom-line Z(2) a_c > 0):
+    Individual significances (H=1/27, 1/40, 1/80): [11.88  7.    5.75] sigma; combined = 14.94 sigma
+  3D O(2) universal FSS fractional shift dM/M_inf at z=0 (zL = 0.39*zLb, arXiv:2609.36010 Table 1):
+    H=1/ 27, L= 6.50, zL=0.2265: dM/M_inf = -0.157% (sign < 0 -> approaches M_inf from BELOW)
+    H=1/ 40, L= 6.50, zL=0.2654: dM/M_inf = -0.269% (sign < 0 -> approaches M_inf from BELOW)
+    H=1/ 80, L= 7.00, zL=0.3259: dM/M_inf = -0.607% (sign < 0 -> approaches M_inf from BELOW)
+    H=1/160, L=10.00, zL=0.3016: dM/M_inf = -0.439% (sign < 0 -> approaches M_inf from BELOW)
+    H=1/240, L=11.50, zL=0.3088: dM/M_inf = -0.484% (sign < 0 -> approaches M_inf from BELOW)
+
+==============================================================================
+SECTION 5: STAGGERED O(a^2) + RG MASS-RUNNING AUDIT (2107.12739 & 2512.15418)
+==============================================================================
+
+  --- mu=0 (arXiv:2107.12739) ---
+    Nf=5.0: F1=-0.0429(0.0017) [chi2=314.30; F1>=0 chi2=916.59] | Nt=6,8 lin(1/Nt^2)->-0.0907(0.0032) | 3-pt O(a^4)->c0=-0.1277(0.0051)
+    Nf=6.0: F1=+0.0862(0.0034) [chi2= 13.89; F1>=0 chi2= 13.89] | Nt=6,8 lin(1/Nt^2)->-0.0824(0.0454) | 3-pt O(a^4)->c0=-0.1391(0.0605)
+    Nf=7.0: F1=+0.1561(0.0038) [chi2= 32.24; F1>=0 chi2= 32.24] | Nt=6,8 lin(1/Nt^2)->-0.0981(0.0449) | 3-pt O(a^4)->c0=-0.1837(0.0600)
+
+  --- mu_i=0.81*pi*T/3 (arXiv:2512.15418) ---
+    Nf=4.0: F1=-0.0651(0.0029) [chi2=  8.02; F1>=0 chi2=523.30] | Nt=6,8 lin(1/Nt^2)->-0.0525(0.0053) | 3-pt O(a^4)->c0=-0.0450(0.0077)
+    Nf=4.5: F1=-0.0648(0.0024) [chi2=  1.64; F1>=0 chi2=724.43] | Nt=6,8 lin(1/Nt^2)->-0.0599(0.0045) | 3-pt O(a^4)->c0=-0.0561(0.0072)
+    Nf=5.0: F1=-0.0633(0.0023) [chi2=  4.64; F1>=0 chi2=747.08] | Nt=6,8 lin(1/Nt^2)->-0.0693(0.0036) | 3-pt O(a^4)->c0=-0.0740(0.0055)
+    Nf=6.0: F1=-0.0563(0.0026) [chi2= 62.64; F1>=0 chi2=548.41] | Nt=6,8 lin(1/Nt^2)->-0.0865(0.0046) | 3-pt O(a^4)->c0=-0.1101(0.0073)
+
+==============================================================================
+ALL ASSERTIONS PASSED in 4.36s.
+==============================================================================

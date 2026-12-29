@@ -1,0 +1,134 @@
+==============================================================================
+MODULE 1: EXACT N=2 ANOMALOUS DIMENSIONS, 3-LOOP OMES, K_iQ & RGE AUDIT
+==============================================================================
+[PASS] MVV 1/2/3-loop N=2 anomalous dimensions satisfy EXACT rational+z3 momentum conservation.
+[PASS] On-Shell OMEs: mom-sum max err=7.82e-14; 3-loop RGE errs O(a^1..3)=['4.44e-16', '6.22e-15', '1.71e-13']
+[PASS] MS-bar   OMEs: mom-sum max err=4.26e-14; 3-loop RGE errs O(a^1..3)=['4.44e-16', '4.44e-15', '1.71e-13']
+[PASS] K_QQ^(1)(2,L)=(32/9)L-136/27=-K_gQ^(1) and 2-loop RGE logs K_iQ^(2) (OS & MS-bar) verified to <1e-13.
+
+==============================================================================
+MODULE 2: COUPLED N=2 VFNS TRANSFER MATRIX T(mu), STABILITY & COMPENSATION
+==============================================================================
+Pole (1.51, 4.92): as^(5)(mb)=0.21389, as^(4)(mc)=0.34812, ratio=0.61441, sq=0.37750
+MS   (1.27, 4.18): as^(5)(mb)=0.22434, as^(4)(mc)=0.38332, ratio=0.58525, sq=0.34252
+MS running masses: mc(mb)=0.9277 GeV, mc(MZ)=0.6360 GeV, mb(MZ)=2.8654 GeV
+Mass ratios^2: MS self=0.09231, MS common=0.04926 (at MZ: 0.04926), NNPDF pole=0.09419, Ablinger OS=0.11065, Lyonnet=0.08346
+
+--- Transfer matrix T(mu) in Pole (1.51, 4.92) & MS-bar (1.27, 4.18) ---
+  LO   (no KQQ)    :
+    mu=   4.92: Tcc=0.85102, Tbb=1.00000, Tbb/Tcc=1.17507, Tbc=+0.000000, Tcb=+0.000000, Tbc/Tcc=+0.00000
+    mu=  10.00: Tcc=0.79161, Tbb=0.92800, Tbb/Tcc=1.17228, Tbc=+0.002294, Tcb=+0.000493, Tbc/Tcc=+0.00290
+    mu=  91.19: Tcc=0.67021, Tbb=0.78123, Tbb/Tcc=1.16565, Tbc=+0.009376, Tcb=+0.004705, Tbc/Tcc=+0.01399
+    mu=1000.00: Tcc=0.59178, Tbb=0.68670, Tbb/Tcc=1.16041, Tbc=+0.015773, Tcb=+0.009863, Tbc/Tcc=+0.02665
+  NLO  (no KQQ)    :
+    mu=   4.92: Tcc=0.80983, Tbb=1.00000, Tbb/Tcc=1.23482, Tbc=+0.000000, Tcb=+0.000000, Tbc/Tcc=+0.00000
+    mu=  10.00: Tcc=0.74460, Tbb=0.91602, Tbb/Tcc=1.23022, Tbc=+0.003821, Tcb=+0.001293, Tbc/Tcc=+0.00513
+    mu=  91.19: Tcc=0.62053, Tbb=0.75698, Tbb/Tcc=1.21988, Tbc=+0.013363, Tcb=+0.007231, Tbc/Tcc=+0.02153
+    mu=1000.00: Tcc=0.54506, Tbb=0.66068, Tbb/Tcc=1.21212, Tbc=+0.020743, Tcb=+0.013241, Tbc/Tcc=+0.03806
+  NLO  (+KQQ^1)    :
+    mu=   4.92: Tcc=0.70333, Tbb=0.91452, Tbb/Tcc=1.30027, Tbc=+0.000000, Tcb=+0.000000, Tbc/Tcc=+0.00000
+    mu=  10.00: Tcc=0.64854, Tbb=0.83906, Tbb/Tcc=1.29377, Tbc=+0.005191, Tcb=+0.002533, Tbc/Tcc=+0.00800
+    mu=  91.19: Tcc=0.54400, Tbb=0.69589, Tbb/Tcc=1.27921, Tbc=+0.016685, Tcb=+0.010240, Tbc/Tcc=+0.03067
+    mu=1000.00: Tcc=0.48017, Tbb=0.60901, Tbb/Tcc=1.26833, Tbc=+0.024806, Tcb=+0.016922, Tbc/Tcc=+0.05166
+  NNLO (no KQQ)    :
+    mu=   4.92: Tcc=0.80277, Tbb=1.00000, Tbb/Tcc=1.24569, Tbc=-0.000125, Tcb=+0.000000, Tbc/Tcc=-0.00016
+    mu=  10.00: Tcc=0.73762, Tbb=0.91532, Tbb/Tcc=1.24091, Tbc=+0.003983, Tcb=+0.001579, Tbc/Tcc=+0.00540
+    mu=  91.19: Tcc=0.61436, Tbb=0.75574, Tbb/Tcc=1.23012, Tbc=+0.013793, Tcb=+0.007737, Tbc/Tcc=+0.02245
+    mu=1000.00: Tcc=0.53963, Tbb=0.65943, Tbb/Tcc=1.22200, Tbc=+0.021211, Tcb=+0.013744, Tbc/Tcc=+0.03931
+  NNLO (+KQQ^1)    :
+    mu=   4.92: Tcc=0.69560, Tbb=0.91427, Tbb/Tcc=1.31435, Tbc=+0.000224, Tcb=+0.000000, Tbc/Tcc=+0.00032
+    mu=  10.00: Tcc=0.64104, Tbb=0.83819, Tbb/Tcc=1.30755, Tbc=+0.005647, Tcb=+0.002793, Tbc/Tcc=+0.00881
+    mu=  91.19: Tcc=0.53748, Tbb=0.69457, Tbb/Tcc=1.29227, Tbc=+0.017339, Tcb=+0.010702, Tbc/Tcc=+0.03226
+    mu=1000.00: Tcc=0.47447, Tbb=0.60771, Tbb/Tcc=1.28084, Tbc=+0.025468, Tcb=+0.017383, Tbc/Tcc=+0.05368
+  N3LO_m (+KQQ^1)  :
+    mu=   4.92: Tcc=0.69548, Tbb=0.91427, Tbb/Tcc=1.31458, Tbc=+0.000730, Tcb=+0.000000, Tbc/Tcc=+0.00105
+    mu=  10.00: Tcc=0.64092, Tbb=0.83819, Tbb/Tcc=1.30779, Tbc=+0.006103, Tcb=+0.002793, Tbc/Tcc=+0.00952
+    mu=  91.19: Tcc=0.53737, Tbb=0.69457, Tbb/Tcc=1.29253, Tbc=+0.017703, Tcb=+0.010702, Tbc/Tcc=+0.03294
+    mu=1000.00: Tcc=0.47437, Tbb=0.60771, Tbb/Tcc=1.28110, Tbc=+0.025778, Tcb=+0.017383, Tbc/Tcc=+0.05434
+  NNLO MS(no KQQ)  :
+    mu=   4.18: Tcc=0.78560, Tbb=1.00000, Tbb/Tcc=1.27292, Tbc=-0.000515, Tcb=+0.000000, Tbc/Tcc=-0.00066
+    mu=  10.00: Tcc=0.70652, Tbb=0.89453, Tbb/Tcc=1.26611, Tbc=+0.005048, Tcb=+0.002197, Tbc/Tcc=+0.00715
+    mu=  91.19: Tcc=0.58953, Tbb=0.73922, Tbb/Tcc=1.25391, Tbc=+0.015295, Tcb=+0.008743, Tbc/Tcc=+0.02594
+    mu=1000.00: Tcc=0.51854, Tbb=0.64545, Tbb/Tcc=1.24473, Tbc=+0.022853, Tcb=+0.014886, Tbc/Tcc=+0.04407
+  NNLO MS(+KQQ1+dM):
+    mu=   4.18: Tcc=0.69705, Tbb=0.92216, Tbb/Tcc=1.32295, Tbc=-0.000378, Tcb=+0.000000, Tbc/Tcc=-0.00054
+    mu=  10.00: Tcc=0.62885, Tbb=0.82642, Tbb/Tcc=1.31417, Tbc=+0.006513, Tcb=+0.003540, Tbc/Tcc=+0.01036
+    mu=  91.19: Tcc=0.52766, Tbb=0.68517, Tbb/Tcc=1.29851, Tbc=+0.018205, Tcb=+0.011553, Tbc/Tcc=+0.03450
+    mu=1000.00: Tcc=0.46607, Tbb=0.59973, Tbb/Tcc=1.28677, Tbc=+0.026303, Tcb=+0.018249, Tbc/Tcc=+0.05643
+
+--- Matching-scale stability at mu = M_Z (Pole 1.51, 4.92) ---
+  no KQQ       : Tcc spread=20.99%, Tbb spread=18.38%, Tbb/Tcc in [1.0190, 1.4422] (spread=35.09%)
+  +KQQ^1       : Tcc spread= 9.49%, Tbb spread= 4.17%, Tbb/Tcc in [1.2151, 1.3647] (spread=11.69%)
+  +KQQ^1+K2logs: Tcc spread= 2.07%, Tbb spread= 0.32%, Tbb/Tcc in [1.2687, 1.2993] (spread= 2.38%)
+  Unknown c2_QQ MHOU (|c2| <= (136/27)^2 = 25.37) at M_Z: Tbb/Tcc = 1.2923 [1.2766, 1.3086]
+
+--- Momentum-sum-rule compensation at mu = mb, 10 GeV, M_Z, 1 TeV (Pole, r0 = mc^2/mb^2) ---
+  mu=   4.92: Single-proton Tbb/Tcc=1.3144, Tbc/Tcc=+0.0003 -> R/r0=1.318
+             Gluon (a=0)   : Tbb'/Tcc'=1.3923, Tbc'/Tcc'=-0.0033 -> R/r0=1.366
+             Prop (a=0.58) : Tbb'/Tcc'=1.3518, Tbc'/Tcc'=-0.0010 -> R/r0=1.345
+             Light (a=1)   : Tbb'/Tcc'=1.3240, Tbc'/Tcc'=+0.0005 -> R/r0=1.330
+  mu=  10.00: Single-proton Tbb/Tcc=1.3075, Tbc/Tcc=+0.0088 -> R/r0=1.400
+             Gluon (a=0)   : Tbb'/Tcc'=1.3932, Tbc'/Tcc'=-0.0172 -> R/r0=1.220
+             Prop (a=0.58) : Tbb'/Tcc'=1.3490, Tbc'/Tcc'=-0.0054 -> R/r0=1.296
+             Light (a=1)   : Tbb'/Tcc'=1.3192, Tbc'/Tcc'=+0.0025 -> R/r0=1.347
+  mu=  91.19: Single-proton Tbb/Tcc=1.2923, Tbc/Tcc=+0.0323 -> R/r0=1.632
+             Gluon (a=0)   : Tbb'/Tcc'=1.3952, Tbc'/Tcc'=-0.0461 -> R/r0=0.916
+             Prop (a=0.58) : Tbb'/Tcc'=1.3435, Tbc'/Tcc'=-0.0143 -> R/r0=1.198
+             Light (a=1)   : Tbb'/Tcc'=1.3096, Tbc'/Tcc'=+0.0066 -> R/r0=1.381
+  mu=1000.00: Single-proton Tbb/Tcc=1.2808, Tbc/Tcc=+0.0537 -> R/r0=1.844
+             Gluon (a=0)   : Tbb'/Tcc'=1.3966, Tbc'/Tcc'=-0.0653 -> R/r0=0.713
+             Prop (a=0.58) : Tbb'/Tcc'=1.3399, Tbc'/Tcc'=-0.0199 -> R/r0=1.135
+             Light (a=1)   : Tbb'/Tcc'=1.3036, Tbc'/Tcc'=+0.0092 -> R/r0=1.403
+
+--- Benchmark against NNPDF4.0 Nature 2022 Table S1 (Q=1.65 GeV, mc=1.51 GeV) ---
+  KQQ=False, O(a^2): I_c_pert(1.65)=0.396%, dI_c4/dI_c3(g-comp)=0.9665
+  KQQ=False, O(a^3): I_c_pert(1.65)=0.730%, dI_c4/dI_c3(g-comp)=0.9590
+  KQQ=True , O(a^2): I_c_pert(1.65)=0.396%, dI_c4/dI_c3(g-comp)=0.8306
+  KQQ=True , O(a^3): I_c_pert(1.65)=0.730%, dI_c4/dI_c3(g-comp)=0.8231
+[PASS] x-shape independence numerical check (LO NS mb->MZ, exact=0.776526): Sea=0.776474, BHPS=0.776476, Hard=0.776504
+
+==============================================================================
+MODULE 3: FIRST-PRINCIPLES AUDIT OF O(1/m_Q^2) HEAVY-QUARK DECOUPLING OPE
+==============================================================================
+[PASS] 4D polynomial-jet + 600-cell 1-loop OPE (1.95s):
+       d=4 UV-log vs exact QCD (+2/3 a_s ln(mu^2/m^2) M_2^G): rel diff = 6.999e-16
+       d=6 O(1/m_Q^2) vs (-i)*FPG Eq.(1030-1066)            : rel diff = 2.618e-15
+[PASS] N=8 SU(3) torus forward-ME reduction (0.24s):
+       Bianchi+IBP identity rel diff : 6.736e-17
+       8-term -> 3-operator rel diff : 5.460e-16
+[PASS] All 3 Minkowski OPE operators purely real & trace-reduced to <1e-14; color-singlet diquark T_i.T_j = -0.6667 -> (-1/15)*(-2/3) = +0.04444 > 0.
+
+--- Combined OPE + VFNS predictions for R(mu) = I_b^int(mu)/I_c^int(mu) (Single-Proton Split) ---
+  MS-bar (1.27, 4.18): (mc/mb)^2 = 0.09231, as(mb)/as(mc) = 0.5853, sq = 0.3425
+    O_G3  (as^0) [r0=0.0923]: mu=4.18:0.1216(1.32x) | mu=10.00:0.1316(1.43x) | mu=91.19:0.1541(1.67x) | mu=1000.00:0.1746(1.89x)
+    O_qGq (as^1) [r0=0.0540]: mu=4.18:0.0709(0.77x) | mu=10.00:0.0813(0.88x) | mu=91.19:0.1045(1.13x) | mu=1000.00:0.1257(1.36x)
+    O_4q  (as^2) [r0=0.0316]: mu=4.18:0.0413(0.45x) | mu=10.00:0.0519(0.56x) | mu=91.19:0.0755(0.82x) | mu=1000.00:0.0970(1.05x)
+  Pole   (1.51, 4.92): (mc/mb)^2 = 0.09419, as(mb)/as(mc) = 0.6144, sq = 0.3775
+    O_G3  (as^0) [r0=0.0942]: mu=4.92:0.1241(1.32x) | mu=10.00:0.1319(1.40x) | mu=91.19:0.1537(1.63x) | mu=1000.00:0.1737(1.84x)
+    O_qGq (as^1) [r0=0.0579]: mu=4.92:0.0764(0.81x) | mu=10.00:0.0845(0.90x) | mu=91.19:0.1069(1.14x) | mu=1000.00:0.1275(1.35x)
+    O_4q  (as^2) [r0=0.0356]: mu=4.92:0.0471(0.50x) | mu=10.00:0.0553(0.59x) | mu=91.19:0.0782(0.83x) | mu=1000.00:0.0991(1.05x)
+
+==============================================================================
+MODULE 4: HERA COMBINED BEAUTY DIS (arXiv:1804.01019) x-SHAPE BOUND ANALYSIS
+==============================================================================
+Threshold factor K_bb(m_b=4.92) = 0.91427; NNPDF4.0 reference I_c^(3) = 0.62%
+  Sea-like x^-0.2(1-x)^7 (<x>=0.09):
+    [5FNS    ] I_b^(5)(mb): 1pt-tot<=  1.71%, 1pt-exc<=  0.35%, chi2<=  0.22% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=   0.39
+    [ACOT-chi] I_b^(5)(mb): 1pt-tot<=  2.21%, 1pt-exc<=  0.49%, chi2<=  0.29% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=   0.50
+  Flat-sea (1-x)^5       (<x>=0.14):
+    [5FNS    ] I_b^(5)(mb): 1pt-tot<=  2.42%, 1pt-exc<=  0.71%, chi2<=  0.37% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=   0.66
+    [ACOT-chi] I_b^(5)(mb): 1pt-tot<=  2.54%, 1pt-exc<=  0.79%, chi2<=  0.44% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=   0.77
+  Soft-val x^0.5(1-x)^4  (<x>=0.23):
+    [5FNS    ] I_b^(5)(mb): 1pt-tot<=  4.06%, 1pt-exc<=  1.54%, chi2<=  1.04% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=   1.83
+    [ACOT-chi] I_b^(5)(mb): 1pt-tot<=  4.14%, 1pt-exc<=  1.60%, chi2<=  1.07% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=   1.89
+  BHPS 5-quark valence   (<x>=0.29):
+    [5FNS    ] I_b^(5)(mb): 1pt-tot<= 30.88%, 1pt-exc<= 16.51%, chi2<= 13.48% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=  23.77
+    [ACOT-chi] I_b^(5)(mb): 1pt-tot<= 29.60%, 1pt-exc<= 15.82%, chi2<= 12.45% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <=  21.96
+  Hard-val x^3(1-x)^2    (<x>=0.57):
+    [5FNS    ] I_b^(5)(mb): 1pt-tot<=158.70%, 1pt-exc<= 84.84%, chi2<= 68.04% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <= 120.03
+    [ACOT-chi] I_b^(5)(mb): 1pt-tot<=153.62%, 1pt-exc<= 82.12%, chi2<= 64.21% | I_b^(4)/I_c^(3) (chi2, Ic=0.62%) <= 113.27
+[PASS] BHPS DGLAP shift: x=0.032 (Q^2=650) 0.04106->0.13990 (3.41x); x=0.050 (Q^2=2000) 0.12698->0.32565 (2.56x).
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 4.34s!
+==============================================================================

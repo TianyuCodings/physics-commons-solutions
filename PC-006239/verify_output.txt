@@ -1,0 +1,68 @@
+==============================================================================
+PC-006239 VERIFICATION: Two-Loop 4-Graviton UV Finiteness of 6D N=(2,0) (n_T=21)
+==============================================================================
+
+==============================================================================
+SUITE 1: 6D Little-Group Double Copy, Gravitational Anomaly I_8 & 1-Loop Check
+==============================================================================
+  [PASS] V_(1,0) x V_(0,1) = H_(1,1) (0 extra vectors); Phi_(1,0) x Phi_(0,1) = V_(1,1) => w = n_V = Ds - 6
+  [PASS] V_(1,0) x V_(1,0) = H_(2,0) + 1*T_(2,0);       Phi_(1,0) x Phi_(1,0) = T_(2,0) => w = n_T - 1
+  [PASS] Type II on K3 points: (1,1) n_V=20 and (2,0) n_T=21 BOTH correspond to hyper-loop weight w = 20
+  [PASS] 6D gravitational anomaly polynomial: I_8(n_T) = ((21 - n_T)/192) * (p_1^2 - 4 p_2) = 0 iff n_T = 21
+  [PASS] 1-loop 4-matter UV = (w - 20)/2 = (n_T - 21)/2 = (n_V - 20)/2 (0 at w=20)
+  [PASS] 1-loop 2H2T chiral spinor contraction |[3_(a|g_mu|4_(b][3_c)|g^mu|4_d)]| = 8.57e-14 == 0 for ALL n_T
+
+==============================================================================
+SUITE 2: 1706.09381 Numerator Integrity, N=4/Jacobi Checks & D=5-2e Benchmark
+==============================================================================
+  [PASS] Embedded verbatim numerator SHA-256 verified (solMHV1=6a6fc04b6481, solMHV2=64c7d57b58fb)
+  [PASS] solMHV1: N=4 SYM BoxBox & BoxBoxNP matching (exact mod 4D Schouten) + Jacobi n11 verified
+  [PASS] solMHV2: exact kinematic Jacobi identity n11 = n1(1234) - n1(1243) verified
+  [PASS] D=5-2e solMHV1 matches ALL 5 diagrams of 1706.09381 Eqs. (5.29a)-(5.29e) exactly; S_4 sum = 0
+  [PASS] D=5-2e solMHV2 (distinct individual diagrams) S_4 sum = [0, 0, 0] for all D_s
+
+==============================================================================
+SUITE 3: Equal-Mass Vacuum IBP Numerical Check & Tarasov Master V_bar^{6-2e}(1,1,1)
+==============================================================================
+  [PASS] Davydychev-Tausk VacuumIBP verified vs 2D dblquad at D=2.3 (9 topologies, max rel err = 5.23e-13)
+  [PASS] Tarasov shift D=2-2e -> 4-2e: V_bar^{4-2e}(1,1,1) = -3/(2 e^2) - 9/(2 e) + O(e^0)
+  [PASS] Tarasov shift D=4-2e -> 6-2e: V_bar^{6-2e}(1,1,1) = -5/(8 e^2) - 113/(48 e) + O(e^0) (matches 1305.4876 Table 1)
+
+==============================================================================
+SUITES 4, 5 & 6: Exact D=6-2e Two-Loop 4-Graviton UV Divergences ((1,1) & (2,0))
+==============================================================================
+  [PASS] solMHV1 (s=2,t=3): ln(m^2)/eps=0; (1,1) CDR matches 1209.2472; (2,0) CDR=(21-n_T)(n_T+19)/576, HV=(21-n_T)(n_T+39)/1152
+  [PASS] solMHV1 (s=5,t=7): ln(m^2)/eps=0; (1,1) CDR matches 1209.2472; (2,0) CDR=(21-n_T)(n_T+19)/576, HV=(21-n_T)(n_T+39)/1152
+  [PASS] solMHV2 (s=2,t=3): ln(m^2)/eps=0; (1,1) CDR matches 1209.2472; (2,0) CDR=(21-n_T)(n_T+19)/576, HV=(21-n_T)(n_T+39)/1152
+  [PASS] Direct un-split build_double_copy_component(theory='20', scheme='A') matches decomposed result identically
+  [PASS] solMHV1 and solMHV2 have distinct individual BoxBox/BoxBoxNP values yet identical totals & identical C_Gamma
+    Diagram breakdown [solMHV1 (2,0) CDR] (1/eps coeff in w^0, w^1, w^2):
+      BoxBox    : 1/e^2=[0,0,0], 1/e=[Fraction(59, 90), Fraction(1, 40), Fraction(0, 1)]
+      PentaTri  : 1/e^2=[0,0,0], 1/e=[Fraction(0, 1), Fraction(0, 1), Fraction(0, 1)]
+      BoxBoxNP  : 1/e^2=[0,0,0], 1/e=[Fraction(1, 15), Fraction(-1, 90), Fraction(0, 1)]
+      TriTri    : 1/e^2=[0,0,0], 1/e=[Fraction(-1, 36), Fraction(-1, 72), Fraction(-1, 576)]
+      HexBub    : 1/e^2=[0,0,0], 1/e=[Fraction(0, 1), Fraction(0, 1), Fraction(0, 1)]
+    Diagram breakdown [solMHV2 (2,0) CDR] (1/eps coeff in w^0, w^1, w^2):
+      BoxBox    : 1/e^2=[0,0,0], 1/e=[Fraction(137, 270), Fraction(17, 1080), Fraction(0, 1)]
+      PentaTri  : 1/e^2=[0,0,0], 1/e=[Fraction(0, 1), Fraction(0, 1), Fraction(0, 1)]
+      BoxBoxNP  : 1/e^2=[0,0,0], 1/e=[Fraction(29, 135), Fraction(-1, 540), Fraction(0, 1)]
+      TriTri    : 1/e^2=[0,0,0], 1/e=[Fraction(-1, 36), Fraction(-1, 72), Fraction(-1, 576)]
+      HexBub    : 1/e^2=[0,0,0], 1/e=[Fraction(0, 1), Fraction(0, 1), Fraction(0, 1)]
+  [PASS] K3 comparison (w=20): 6D (1,1) n_V=20 gives +5/(18 eps) != 0; 6D (2,0) n_T=21 gives EXACT 0 in BOTH CDR & HV!
+  [PASS] Evanescent audit: m11*m22*C^2 -> -w(20-w)/(576 e^2) [11/(18 e) at w=20]; m12^2*C^2 -> -w(20-w)/(1152 e^2) [17/(36 e) at w=20]
+  [PASS] Arbitrary (alpha,beta) deformation shift = -(2*alpha-beta)(n_T-1)(21-n_T)/(1152 e) == 0 at n_T=21; 5/18 - 2*(5/36) = 0!
+  [PASS] 6D (2,0) all-chiral sector: every nonzero (n_Gamma)^2 has pure SO(2)_45 charge +4 != 0 => identically 0 for all n_T!
+  [PASS] 6D (1,1) all-chiral matches BOTH 1209.2472 operators (3*O_1 - 3/2*O_2): 1/e^2=[Fraction(0, 1), Fraction(-5, 48), Fraction(1, 192)], 1/e=[Fraction(35, 72), Fraction(5, 288), Fraction(0, 1)]
+
+==============================================================================
+SUITE 7: Exact 6D N=(2,0) 4-Graviton Supervertex Classification (SU*(4) Theory)
+==============================================================================
+  [PASS] Dim 8  (R^4):    unique S_4-symmetric 6D (2,0) supervertex T_0 = [1,2,3,4]^2 (||T_0|| = 3856.90)
+  [PASS] Dim 10 (D^2 R^4): unsymmetrized SU*(4) rank = 2 (T_u=-t T_0-T_s, T_t=-u T_0+T_s, err=3.64e-15)
+  [PASS] Dim 10 (D^2 R^4): EXACT S_4-symmetric subspace dimension = 0 (max rel norm = 4.18e-15; matches 1508.07305 Table 1)
+  [PASS] 4D MHV obstruction det([T_0, T_s, (s,u,t)]) = -(s^2+t^2+u^2) = -781.293-140.124j != 0
+  [PASS] Dim 12 (D^4 R^4) & Dim 14 (D^6 R^4, 3-loop in 6D): (s^2+t^2+u^2) T_0 and (s*t*u) T_0 are nonzero S_4 invariants
+
+==============================================================================
+ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in 114.6s (exit code 0).
+==============================================================================

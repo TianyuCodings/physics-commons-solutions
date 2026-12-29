@@ -1,0 +1,52 @@
+==========================================================================================
+PC-5805 (PC-005805) INDEPENDENT VERIFICATION SUITE (stdlib + numpy + scipy ONLY)
+==========================================================================================
+[PASS 1] 21 cm flux-to-Sigma constant = 8846.29 Msun/pc^2 / (Jy/beam km/s / arcsec^2)
+[PASS 2] 3D self-adjoint Gaussian beam-smearing gradient rel error = 3.28e-09 (< 1e-7)
+[PASS 3] Iorio+17 asymmetric-drift solver max rel error (exp disc) = 6.40e-04 (< 1e-3)
+[PASS 4] Equilibrium null-disc control (i=45 deg): 3D+ADC inner med|dV/V| = 1.91% (2D Mom-1 = -4.9%, sig3D = 8.41 vs true 8.00 km/s)
+[PASS 4] Equilibrium null-disc control (i=65 deg): 3D+ADC inner med|dV/V| = 1.80% (2D Mom-1 = -4.7%, sig3D = 8.51 vs true 8.00 km/s)
+[PASS 5] 2-snap (dv_r/dt) vs 1-snap (steady Euler) on 5 m11 dwarfs: 71.6% vs 70.9% (inner: 79.0% vs 79.8%)
+[PASS 6] VL-11 Census: 190 clean halos -> 112 HI>=5e5 (58.9%), 93 HI>=1e7, 51 HI>=1e8; med star center offset=0.091 kpc; mean f_mass(|eps|>0.2)=75.9% (inner 79.5%)
+[PASS 7] Real THINGS VLA cubes (N=14): T1=8/14, T2=6/14, T3=5/14; SPARC RC agreement: DDO154=3.5%, IC2574=4.6%, NGC2976=4.5%, NGC7793=6.4%
+
+--- [PASS 8] VL-11 Contamination Curves f_contam(eps) (Primary R_inner, 3D+ADC) ---
+  S1_LV T1_Standard (N=435 cubes, 91 gals, 34.4% det; med|dV/V| bl=32.2%, ti=34.3%):
+    eps= 5%: opt_bl= 99.3% [98.4-100.0] (core 62.8% / cusp 31.0%) | opt_ti= 98.4% | ti_vs_vcmid= 97.9%
+    eps=10%: opt_bl= 92.4% [88.9-95.3] (core 57.2% / cusp 27.1%) | opt_ti= 92.2% | ti_vs_vcmid= 91.7%
+    eps=15%: opt_bl= 82.1% [76.8-86.7] (core 51.3% / cusp 24.1%) | opt_ti= 84.8% | ti_vs_vcmid= 80.5%
+    eps=20%: opt_bl= 71.3% [64.3-77.5] (core 45.7% / cusp 20.5%) | opt_ti= 75.4% | ti_vs_vcmid= 71.5%
+    eps=25%: opt_bl= 61.6% [54.0-69.1] (core 40.2% / cusp 16.8%) | opt_ti= 65.5% | ti_vs_vcmid= 63.7%
+    eps=30%: opt_bl= 53.8% [46.0-61.5] (core 35.2% / cusp 14.5%) | opt_ti= 56.1% | ti_vs_vcmid= 57.0%
+    eps=40%: opt_bl= 39.3% [32.2-46.7] (core 26.0% / cusp 10.8%) | opt_ti= 41.4% | ti_vs_vcmid= 41.1%
+    eps=50%: opt_bl= 26.2% [20.2-32.6] (core 17.5% / cusp  7.1%) | opt_ti= 26.7% | ti_vs_vcmid= 27.8%
+  Tier summary (S1_LV, eps=20%): T0=77.7% (N=1124), T1=71.3% (N=435), T2=73.1% [62.7-82.4] (N=78), T3=68.2% [43.8-84.2] (N=22)
+  Survey & Range (T1, eps=20%): S1_4Mpc=69.0% (N=216), S2_WALLABY=64.6% (N=82), 21cm_kin_blind=67.5% (N=231)
+    [0.5-2.0 kpc]=69.7%, r=R_fid=62.2%, r=2.0kpc=56.6%, outer_35%=44.8% (med|dV/V|=17.5%), raw3D=77.9%, 2D_Mom1=78.6%
+
+[PASS 9] Error budget (S1_LV T1): asph=5.9%, 3D_vphi=32.6%, 3D_vADC=18.5%, opt_ti_ADC=34.3%, opt_bl_ADC=32.2%, outer=17.5%
+  Causal correlation (T0, N_gal=106): Spearman rho(med|eps|_in, ti_bias) = +0.700 (p=6.61e-17)
+  Causal correlation (T1, N_gal=91): Spearman rho(med|eps|_in, ti_bias) = +0.569 (p=3.87e-09)
+  Causal correlation (T2, N_gal=40): Spearman rho(med|eps|_in, ti_bias) = +0.693 (p=7.02e-07)
+  Diseq bin low (<0.35)     : N=103 (21 gals) | f(>20%) bl=53.4%, ti=54.4%
+  Diseq bin mod (0.35-0.75) : N=159 (32 gals) | f(>20%) bl=68.6%, ti=71.7%
+  Diseq bin high (>=0.75)   : N=173 (38 gals) | f(>20%) bl=84.4%, ti=91.3%
+
+--- [PASS 10] Mock-vs-Observed Cube-Statistics Realism Tests (Galaxy-Averaged, S1_4Mpc T1) ---
+  sigma_LOS [km/s] : mock=10.32 | THINGS-13= 9.82 (KS D=0.22, p=0.616; AD p=0.250) | THINGS-T1=10.02 (KS p=0.782)
+  V_rot/sigma_LOS  : mock= 3.30 | THINGS-13= 4.84 (KS D=0.42, p=0.028; AD p=0.001) | THINGS-T1= 5.28 (KS p=0.000)
+  A_kin            : mock= 0.14 | THINGS-13= 0.07 (KS D=0.49, p=0.007; AD p=0.001) | THINGS-T1= 0.05 (KS p=0.001)
+  A_morph          : mock= 0.31 | THINGS-13= 0.26 (KS D=0.44, p=0.022; AD p=0.021) | THINGS-T1= 0.26 (KS p=0.014)
+  A_NCM/V_rot      : mock= 0.20 | THINGS-13= 0.21 (KS D=0.31, p=0.210; AD p=0.092) | THINGS-T1= 0.11 (KS p=0.014)
+  sigma_res/V_rot  : mock= 0.17 | THINGS-13= 0.17 (KS D=0.42, p=0.028; AD p=0.017) | THINGS-T1= 0.11 (KS p=0.000)
+  vs Iorio+17 (17) : sig3D=9.56 vs 8.00 (KS p=1.25e-04); V/sig=3.30 vs 4.58 (KS p=5.37e-03)
+  HI Size-Mass (M>=3e7): mock resid=-0.010 dex vs SPARC=-0.003 dex (KS D=0.17, p=0.224)
+
+[PASS 11] Cube-stats-matched (4D KDE to THINGS-T1, N_eff=94.8): opt_bl f(>20%)=71.9% [60.4-81.2], opt_ti f(>20%)=82.5%
+
+Provenance SHA-256 checksums:
+  sparc_mrt_sha256: 5aa0501f6b0d881fa579030e315e7b5b6ef561a5bd3a07472f9929c7e5728243
+  things_ddo154_fits_sha256: cad83d02a09134ec668adb8d84092282ecbcea26fc9a29288367b35cd4c1662f
+  mock_v2_catalog_sha256: 58a92fd2a1108b1e347090d4dd236aa9455ed14487315be20b3994c13e850074
+
+ALL 11 VERIFICATION CHECKS PASSED in 3.09s!

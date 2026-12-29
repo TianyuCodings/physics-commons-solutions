@@ -1,0 +1,46 @@
+==========================================================================
+PC-005736 VERIFICATION: Exact 1-Loop QED Polarization Tensor in Sauter Slab
+==========================================================================
+
+[TEST 1] Dirac traces, 3-way Green's function (2F1 / Magnus / FD), commutator
+  Gamma_-^2 = 2.24e-17, max trace err = 1.78e-15
+  2F1 vs Magnus rel = 2.21e-11, FD601 vs 2F1 rel = 1.02e-04, commutator rel = 1.92e-04  [PASS]
+
+[TEST 2] Probe Ward identities (Left & Right), Hermiticity, Selection Rule, Furry
+  Normal forward    : max|Pi|=1.021062e-02, wL=3.47e-05, wR=3.47e-05 (OO:6.01e-06, OS:4.07e-05, SS:1.76e-16, OO00_L-R:0.00e+00) [7.9s]
+  Off-shell off-fwd : max|Pi|=7.404938e-03, wL=8.51e-05, wR=4.35e-05 (OO:6.63e-05, OS:1.51e-04, SS:2.01e-16, OO00_L-R:2.12e-05) [7.9s]
+  On-shell reflect  : max|Pi|=7.218704e-03, wL=9.42e-05, wR=9.42e-05 (OO:3.21e-05, OS:1.26e-04, SS:1.84e-16, OO00_L-R:0.00e+00) [7.9s]
+  Hermiticity=4.72e-07, Oblique M12/M22=6.20e-16, Furry(-E0/+E0)=1.26e-05  [PASS]
+
+[TEST 3] Forward Vacuum Birefringence vs 2411.08162 LCFA (chi0=0.15, k^2=0)
+  LCFA/lam: Pi11=-8.534394e-04, Pi22=-1.493989e-03, ratio=1.75055
+  m*lam=0.25: Pi11/lam=-3.162620e-04 (-62.94%), Pi22/lam=-5.506335e-04 (-63.14%), Pi22/Pi11=1.74107, dPi_ex/dPi_LCFA=0.3659
+  m*lam=0.50: Pi11/lam=-5.138604e-04 (-39.79%), Pi22/lam=-8.869281e-04 (-40.63%), Pi22/Pi11=1.72601, dPi_ex/dPi_LCFA=0.5824
+  m*lam=1.00: Pi11/lam=-6.911356e-04 (-19.02%), Pi22/lam=-1.201395e-03 (-19.58%), Pi22/Pi11=1.73829, dPi_ex/dPi_LCFA=0.7966
+  m*lam=2.00: Pi11/lam=-7.958975e-04 (-6.74%), Pi22/lam=-1.389776e-03 (-6.98%), Pi22/Pi11=1.74617, dPi_ex/dPi_LCFA=0.9271
+  m*lam=5.00: Pi11/lam=-8.427664e-04 (-1.25%), Pi22/lam=-1.474338e-03 (-1.32%), Pi22/Pi11=1.74940, dPi_ex/dPi_LCFA=0.9860
+  Strong non-local suppression at m*lam=0.25 (-63%) & LCFA convergence at m*lam=5.0 (-1.3%)  [PASS]
+
+[TEST 4] Exact On-Shell Quantum Reflection vs LCFA (lam=1.0, kp_p=0.8, ky=0, eE0=0.25)
+  kx=0.15: M11=-2.4048e-03 (LCFA=-3.0387e-03, ex/LCFA=0.791), M22=-4.1917e-03 (LCFA=-5.3249e-03, ex/LCFA=0.787), R2/R2_LCFA=0.620
+  kx=0.50: M11=-1.8737e-03 (LCFA=-2.6353e-03, ex/LCFA=0.711), M22=-3.3450e-03 (LCFA=-4.6186e-03, ex/LCFA=0.724), R2/R2_LCFA=0.525
+  kx=0.90: M11=-1.0818e-03 (LCFA=-1.8860e-03, ex/LCFA=0.574), M22=-2.0439e-03 (LCFA=-3.3064e-03, ex/LCFA=0.618), R2/R2_LCFA=0.382
+  Monotonic non-local suppression of quantum reflectivity vs LCFA verified  [PASS]
+
+[TEST 5] Exact Above-Threshold Pair Creation Im Pi^{11,22} across chi0*m*lam = 1
+  chi0=0.5 (threshold m*lam_c=2.00) | LCFA Im/lam=(-2.43705e-04, -4.67267e-04), ratio=1.9173
+    m*lam= 1.90 (below thr): Im11/lam=+0.00000e+00, Im22/lam=+0.00000e+00  [EXACT ZERO]
+    m*lam= 2.05 (chi0*m*lam=1.02): Im11/lam=-4.53313e-08 (-99.98%), Im22/lam=-9.35747e-08 (-99.98%), ratio=2.0642
+    m*lam= 2.50 (chi0*m*lam=1.25): Im11/lam=-1.59563e-05 (-93.45%), Im22/lam=-3.20609e-05 (-93.14%), ratio=2.0093
+    m*lam= 5.00 (chi0*m*lam=2.50): Im11/lam=-1.57513e-04 (-35.37%), Im22/lam=-3.05203e-04 (-34.68%), ratio=1.9376
+    m*lam=12.00 (chi0*m*lam=6.00): Im11/lam=-2.27275e-04 (-6.74%), Im22/lam=-4.36618e-04 (-6.56%), ratio=1.9211
+  chi0=2.0 (threshold m*lam_c=0.50) | LCFA Im/lam=(-8.02173e-02, -1.45811e-01), ratio=1.8177
+    m*lam= 0.40 (below thr): Im11/lam=+0.00000e+00, Im22/lam=+0.00000e+00  [EXACT ZERO]
+    m*lam= 0.55 (chi0*m*lam=1.10): Im11/lam=-9.10153e-04 (-98.87%), Im22/lam=-1.89879e-03 (-98.70%), ratio=2.0862
+    m*lam= 1.00 (chi0*m*lam=2.00): Im11/lam=-5.10365e-02 (-36.38%), Im22/lam=-9.72713e-02 (-33.29%), ratio=1.9059
+    m*lam= 4.00 (chi0*m*lam=8.00): Im11/lam=-7.90183e-02 (-1.49%), Im22/lam=-1.43880e-01 (-1.32%), ratio=1.8208
+  Exact threshold vanishing, optical theorem, super-2.0 threshold ratio, & LCFA limit  [PASS]
+
+==========================================================================
+ALL VERIFICATION CHECKS PASSED (total wall time: 103.50s)
+==========================================================================

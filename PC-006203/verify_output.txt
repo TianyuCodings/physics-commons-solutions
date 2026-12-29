@@ -1,0 +1,82 @@
+====================================================================================
+PART 1: PUBLISHED OUTER-CRUST BENCHMARKS (SC26, SK23, BCR25)
+====================================================================================
+  UNEDF1+AME20 (polarized): B=0.1e18 -> drip=(40, 92) n=3.1193e-04 P=1.1084e-03; B=1.0e18 -> surf=(28, 32) drip=(50, 82) n=1.0481e-03 P=1.7298e-03 (SC26: 1.0507e-3, 1.7390e-3)
+  PC1+AME20 (polarized): B=0.1e18 -> drip=(38, 82) n=3.0172e-04 P=1.1339e-03; B=1.0e18 -> surf=(28, 32) drip=(50, 82) n=1.0481e-03 P=1.7298e-03 (SC26: 1.0507e-3, 1.7390e-3)
+  56Fe vacuum surface-drip field: B_max = 1.5567e18 G (B* = 35266.4, SC26: 35259)
+  HFB-27 (unpol, B*=1e5): first SHN onset P=5.4001e-02 MeV/fm^3, n=1.4700e-02 fm^-3 (SK23: 5.34e-2, 1.45e-2)
+
+====================================================================================
+PART 2: EXACT MODEL-INDEPENDENT SHN THRESHOLDS (B = 1..10e18 G)
+====================================================================================
+  UNEDF1 | B=4.414: Abs(P=0)=19.14, Unif(all)=25.67, Unif(260)=  nan MeV/A | B=10: Abs=52.40, Unif(260)=59.68
+  SLY4   | B=4.414: Abs(P=0)=19.53, Unif(all)=27.60, Unif(260)=27.60 MeV/A | B=10: Abs=52.81, Unif(260)=60.60
+  D1M    | B=4.414: Abs(P=0)=19.17, Unif(all)=26.41, Unif(260)=26.86 MeV/A | B=10: Abs=52.44, Unif(260)=60.03
+  BCPM   | B=4.414: Abs(P=0)=19.17, Unif(all)=26.55, Unif(260)=26.55 MeV/A | B=10: Abs=52.44, Unif(260)=59.28
+  LDM    | B=4.414: Abs(P=0)=18.61, Unif(all)=23.75, Unif(260)=24.57 MeV/A | B=10: Abs=51.64, Unif(260)=54.76
+  Exact Neutron-Drip-Line Theorem identity verified: |LHS - RHS| = 0.00e+00 MeV
+
+====================================================================================
+PART 3: EXACT MAGNETIZED NUCLEAR MATTER (7 EOSs, QUADRATURE, G0' PHASE BOUNDARY)
+====================================================================================
+  Relativistic magnetized neutron quadrature check: relerr = 8.78e-16
+  EOS        |   rho0      E0 | M(0.5,4.4) M(0.3,4.4)  M(0.3,10)  M(0.3,15)
+  NL3*       | 0.1499 -16.308 |      +9.62      +2.76      +2.57      +1.77
+  DD-ME2     | 0.1520 -16.142 |      +9.74      +2.37      +2.08      +1.26
+  DD-PC1     | 0.1519 -16.061 |      +8.82      +1.72      +1.69      +0.86
+  NL3*+LM    | 0.1499 -16.308 |      +2.43      -2.72      -3.40      -4.12
+  DD-PC1+LM  | 0.1519 -16.061 |      +1.38      -4.61      -4.72      -5.44
+  SLy4       | 0.1595 -15.974 |      +0.79      -4.44      -5.35      -6.25
+  SGII       | 0.1583 -15.596 |      +1.19      -4.70      -4.79      -5.69
+  Exact Dirac high-B asymptotic bulk margin slope per proton: -0.3789 MeV / (1e18 G) (< 0)
+  Landau-Migdal G0' phase boundary (NL3*, G0=0, y=0.50, B=10e18 G):
+    G0'=0.00: M_bulk(y=0.50, B=10e18 G) = +15.58 MeV/A  (rebounds)
+    G0'=0.60: M_bulk(y=0.50, B=10e18 G) =  +8.68 MeV/A  (rebounds)
+    G0'=0.90: M_bulk(y=0.50, B=10e18 G) =  +5.86 MeV/A  (crust vanishes <2e18 G)
+    G0'=1.20: M_bulk(y=0.50, B=10e18 G) =  +3.45 MeV/A  (crust vanishes <2e18 G)
+
+====================================================================================
+PART 4: MULTI-MODEL EXCLUSION MARGINS (36 TABLE COMBOS + 7 DROPLETS + FINITE SIZE)
+====================================================================================
+  9 BMEX tables + NL3*    : maxZ=50, min Delta_g_excl(260-290): allB>=0.84, B=4.414>=1.80, B=10>=5.00 MeV/A
+  9 BMEX tables + DD-PC1  : maxZ=50, min Delta_g_excl(260-290): allB>=0.89, B=4.414>=2.67, B=10>=5.99 MeV/A
+  9 BMEX tables + NL3*+LM : maxZ=50, min Delta_g_excl(260-290): allB>=0.96, B=4.414>=6.25, B=10>=6.52 MeV/A
+  9 BMEX tables + SLy4    : maxZ=50, min Delta_g_excl(260-290): allB>=1.01, B=4.414>=8.15, B=10>=8.57 MeV/A
+  Unrestricted Compressible Droplets (Z<=220, N<=500):
+    NL3*     : B= 1.0:Y(Z<= 46,m260=1.10)  B= 2.0:Y(Z<= 42,m260=1.33)  B= 4.4:Y(Z<= 84,m260=0.44)  B=10.0:Y(Z<=174,m260=0.86)
+    DD-ME2   : B= 1.0:Y(Z<= 42,m260=0.99)  B= 2.0:Y(Z<= 42,m260=1.43)  B= 4.4:Y(Z<= 86,m260=0.42)  B=10.0:Y(Z<=174,m260=1.01)
+    DD-PC1   : B= 1.0:Y(Z<= 42,m260=0.99)  B= 2.0:Y(Z<= 42,m260=1.44)  B= 4.4:Y(Z<= 74,m260=0.63)  B=10.0:Y(Z<=174,m260=1.06)
+    NL3*+LM  : B= 1.0:Y(Z<= 38,m260=1.26)  B= 2.0:N(Z<=  0,m260=2.50)  B= 4.4:N(Z<=  0,m260=4.02)  B=10.0:N(Z<=  0,m260=3.37)
+    DD-PC1+LM: B= 1.0:Y(Z<= 40,m260=1.14)  B= 2.0:N(Z<=  0,m260=2.62)  B= 4.4:N(Z<=  0,m260=5.80)  B=10.0:N(Z<=  0,m260=4.34)
+    SLy4     : B= 1.0:Y(Z<= 40,m260=1.16)  B= 2.0:N(Z<=  0,m260=3.05)  B= 4.4:N(Z<=  0,m260=5.40)  B=10.0:N(Z<=  0,m260=5.47)
+    SGII     : B= 1.0:Y(Z<= 46,m260=0.98)  B= 2.0:N(Z<=  0,m260=2.92)  B= 4.4:N(Z<=  0,m260=4.88)  B=10.0:N(Z<=  0,m260=5.15)
+  Finite nuclear size (+u/2): u_c = 0.1267 -> 0.2438 (+92.4%, penalty +0.460 MeV/A on 388_120)
+  LLL Thomas-Fermi screening (B=4.414e18 G, Z=120, n=0.015): Delta e_pol = -0.313 MeV/A
+  Unrestricted NL3* + finite-size(+u/2) at B=10e18 G: drip=(88,74), n_drip=0.0191 fm^-3, u=0.1475 (Z<104 even at 10^19 G!)
+
+====================================================================================
+PART 5: SELF-CONSISTENT AXIALLY SYMMETRIC RELATIVISTIC CDFT (NL3* & DD-ME2)
+====================================================================================
+  Completed 30 self-consistent CDFT solves in 122.2s:
+  Mav26 Benchmark [NL3* ]: 64Ge dBE=97.83 (97.85), Rm0=3.857 (3.857); 130Cd dBE=167.75 (168.9), E_cur=-2.10 (-2.08)
+  Mav26 Benchmark [DDME2]: 64Ge dBE=98.47 (97.70), Rm0=3.856 (3.857); 130Cd dBE=163.80 (164.4), E_cur=-2.50 (-2.47)
+    56Fe@1.0    : BE/A=10.266, ef_n=-14.16 vs cont= -6.03 (Sn_gap= +8.14, n_unb=  0), E_dia/A= 0.510
+    56Fe@4.4    : BE/A=31.276, ef_n=-27.17 vs cont=-26.60 (Sn_gap= +0.57, n_unb=  0), E_dia/A=14.015
+    372_114@1.0 : BE/A= 7.457, ef_n= -2.51 vs cont= -6.03 (Sn_gap= -3.52, n_unb= 52), E_dia/A= 1.071
+    372_114@4.4 : BE/A=23.161, ef_n=-17.24 vs cont=-26.60 (Sn_gap= -9.36, n_unb=119), E_dia/A=16.850
+    388_120@1.0 : BE/A= 7.418, ef_n= -2.84 vs cont= -6.03 (Sn_gap= -3.18, n_unb= 53), E_dia/A= 1.157
+    388_120@2.0 : BE/A=11.388, ef_n= -6.33 vs cont=-12.05 (Sn_gap= -5.72, n_unb= 87), E_dia/A= 5.984
+    388_120@4.4 : BE/A=22.791, ef_n=-17.20 vs cont=-26.60 (Sn_gap= -9.40, n_unb=124), E_dia/A=16.905
+    404_122@1.0 : BE/A= 7.251, ef_n= -1.14 vs cont= -6.03 (Sn_gap= -4.89, n_unb= 62), E_dia/A= 1.130
+    404_122@4.4 : BE/A=22.458, ef_n=-16.41 vs cont=-26.60 (Sn_gap=-10.19, n_unb=137), E_dia/A=17.025
+  Verified Z=120 Magnetized Neutron Drip Line Brackets (DD-ME2 & NL3*, N_F=16):
+    DDME2 B=0.5e18 G: 228 <= N_drip < 240  [Sn(228)=+0.94, Sn(240)=-1.54]
+    DDME2 B=1.0e18 G: 200 <= N_drip < 208  [Sn(200)=+0.42, Sn(208)=-0.64]
+    DDME2 B=2.0e18 G: 168 <= N_drip < 176  [Sn(168)=+0.18, Sn(176)=-1.03]
+    DDME2 B=4.4e18 G: 128 <= N_drip < 136  [Sn(128)=+0.36, Sn(136)=-0.51]
+    NL3*  B=1.0e18 G: 200 <= N_drip < 208  [Sn(200)=+0.75, Sn(208)=-0.77]
+    NL3*  B=4.4e18 G: 128 <= N_drip < 144  [Sn(128)=+0.70, Sn(144)=-0.81]
+
+====================================================================================
+ALL VERIFICATIONS PASSED! Total runtime: 257.5s
+====================================================================================

@@ -1,0 +1,92 @@
+==============================================================================
+CHECK 1: Frame Dictionary, No-Scale Cancellation & Thin-Wall Identities
+==============================================================================
+  alpha = -0.612372, beta = 0.204124, lam_5brane = 1.224745
+  No-scale cancellation 1/4 - lam_T^2/6 = 2.78e-17 (EXACT)
+  Universal LVS uplift destabilization: x_crit = 1.8221, delta_max = 0.2066
+  Universal LVS barrier (delta=0): x_min = 1.3056, x_bar = 3.1158, V_bar/|V_ads| = 0.1078
+  [PASS] Check 1 passed.
+
+==============================================================================
+CHECK 2: Coupled Einstein-Modulus ODEs (Theorem 1 Quenching & Theorem 2 Bdy)
+==============================================================================
+  [2A] LVS Positive-Tension BoS Barrier Floor (gs=0.1, W0=10, xi=0.5, n=6):
+    V_inf/|V_ads|=0.100: V_bar/V_inf=  1.39, T_flux/T0_crit=   9.5, max_kap=0.20, min|S_ex|/S_dS=0.26432, min|S_ex|/S_dS(V_bar)=0.3668
+    V_inf/|V_ads|=0.030: V_bar/V_inf=  3.73, T_flux/T0_crit=   4.2, max_kap=0.20, min|S_ex|/S_dS=0.10428, min|S_ex|/S_dS(V_bar)=0.3886
+    V_inf/|V_ads|=0.010: V_bar/V_inf= 10.52, T_flux/T0_crit=   2.8, max_kap=0.25, min|S_ex|/S_dS=0.03475, min|S_ex|/S_dS(V_bar)=0.3657
+    V_inf/|V_ads|=0.003: V_bar/V_inf= 34.34, T_flux/T0_crit=   2.0, max_kap=0.25, min|S_ex|/S_dS=0.01071, min|S_ex|/S_dS(V_bar)=0.3678
+  [2B] KKLT Quenching (W0=1e-10, n=6): T_flux/T0_crit = 3.152e+09 >> 1, max(res) = -3.69e-04 < 0
+  [2C] LVS Negative-Tension Boundary Proposal (V_inf/|V_ads|=0.05, lam=sqrt(3/2)):
+    3D loop (1e-4*2H) (|tau0|=1.00e-04): dphi_eq=-1.54e-02, dphi_b=-0.0154, |S_ex|/|S_thin|=1.00967, |S_ex|/S_dS=0.00010
+    KK loop (1e-2*2H) (|tau0|=1.00e-02): dphi_eq=-1.54e-02, dphi_b=-0.0155, |S_ex|/|S_thin|=1.00972, |S_ex|/S_dS=0.01010
+    Hubble  (1.0*2H)  (|tau0|=1.00e+00): dphi_eq=-5.57e-06, dphi_b=-0.1726, |S_ex|/|S_thin|=1.05270, |S_ex|/S_dS=0.74437
+    AdS (0.5*T_ads)   (|tau0|=2.24e+00): dphi_eq=-3.10e-08, dphi_b=-0.3361, |S_ex|/|S_thin|=1.03019, |S_ex|/S_dS=0.94043
+    Bare O5- (k=1)    (|tau0|=5.95e+00): dphi_eq=-4.91e-10, dphi_b=-0.6789, |S_ex|/|S_thin|=1.00772, |S_ex|/S_dS=0.99378
+    Bare O5- (k=10)   (|tau0|=5.95e+01): dphi_eq=-2.42e-12, dphi_b=-0.6176, |S_ex|/|S_thin|=0.99985, |S_ex|/S_dS=0.99971
+  [PASS] Check 2 passed.
+
+==============================================================================
+CHECK 3: Exact Discrete Flux-Lattice Verification of Clean O5/D5 Availability
+==============================================================================
+  [3A] Rigid CY3 (Lmax=500): N_bulk = 205883, N_clean = 1606, analytic f_clean*g_s = 2/(pi*Lmax) = 0.001273
+    gs in [0.01, 0.02]: N_bulk=  1999, N_clean=166, f_clean*(dg/d ln g)=0.001198 (ratio to analytic=0.9409)
+    gs in [0.02, 0.04]: N_bulk=  3999, N_clean=175, f_clean*(dg/d ln g)=0.001263 (ratio to analytic=0.9917)
+    gs in [0.04, 0.08]: N_bulk=  7852, N_clean=172, f_clean*(dg/d ln g)=0.001264 (ratio to analytic=0.9928)
+    gs in [0.08, 0.16]: N_bulk= 15759, N_clean=172, f_clean*(dg/d ln g)=0.001260 (ratio to analytic=0.9894)
+    gs in [0.16, 0.32]: N_bulk= 31502, N_clean=174, f_clean*(dg/d ln g)=0.001275 (ratio to analytic=1.0014)
+    gs in [0.32, 0.64]: N_bulk= 62947, N_clean=174, f_clean*(dg/d ln g)=0.001276 (ratio to analytic=1.0023)
+  [3B] 2-Modulus T^6/(Z2xZ2) Clean O5/D5 (Lmax=200):
+    |W_hat| < 0.20: N_clean =   2672, N_clean/w =   13360.0
+    |W_hat| < 0.40: N_clean =   6265, N_clean/w =   15662.5
+    |W_hat| < 0.80: N_clean =  13316, N_clean/w =   16645.0
+    |W_hat| < 1.60: N_clean =  27280, N_clean/w =   17050.0
+    |W_hat| < 3.20: N_clean =  53563, N_clean/w =   16738.4
+    Fitted cumulative exponent: 1.0773 (analytic: 1.0000 vs bulk 2.0000)
+  [PASS] Check 3 passed.
+
+==============================================================================
+CHECK 4: Landscape Correlations & Linde-Vilenkin Scale Weighting
+==============================================================================
+  --- FIBRE (n=6, xi=0.5, Lmax=500): N_ctrl=32120, log10(V_inf/M_P^4) in [-120.00, -15.85] ---
+    Channel     | gamma_T  | -alpha_S | min|S|    | max|S|    | log10 V* (LV peak)
+    NB_S4       |     --   |  -1.0000 |  1.69e+18 | 2.36e+122 |   -16.51
+    CY_bdy      |  +0.2987 |  -1.0000 |  1.69e+18 | 2.36e+122 |   -16.51
+    bareO5_bdy  |  +0.3032 |  -1.0000 |  1.68e+18 | 2.36e+122 |   -16.51
+    clean_BoS   |  +0.4509 |  -0.9053 |  6.19e+17 | 6.11e+112 |   -16.51
+    clean_ap3   |  +0.7027 |  -0.7973 |  9.23e+14 |  9.88e+97 |   -16.51
+    clean_KKlp  |  +0.8067 |  -0.6933 |  1.28e+10 |  1.94e+82 |   -16.51
+    clean_3Dlp  |  +0.9113 |  -0.5887 |  9.78e+08 |  1.97e+70 |   -16.51
+    clean_seqS  |  +1.3670 |  -0.1330 |  8.10e-05 |  1.41e+15 |   -19.15
+    clean_seqG  |  +1.8226 |  +0.3226 |  1.90e-48 |  4.18e-07 |   -19.15
+    Availability enhancement low-V vs high-V: f_clean(-112.6)/f_clean(-23.3) = 6.00x
+  --- KMI (n=6, xi=0.5, Lmax=500): N_ctrl=47813, log10(V_inf/M_P^4) in [-119.99, -7.97] ---
+    Channel     | gamma_T  | -alpha_S | min|S|    | max|S|    | log10 V* (LV peak)
+    NB_S4       |     --   |  -1.0000 |  2.19e+10 | 2.32e+122 |    -8.67
+    CY_bdy      |  +0.3315 |  -1.0000 |  2.19e+10 | 2.32e+122 |    -8.67
+    bareO5_bdy  |  +0.3380 |  -1.0001 |  2.13e+10 | 2.32e+122 |    -8.67
+    clean_BoS   |  +0.5009 |  -1.0009 |  3.84e+09 | 5.08e+121 |    -8.67
+    clean_ap3   |  +0.7808 |  -0.7192 |  2.76e+09 |  2.41e+90 |    -8.67
+    clean_KKlp  |  +0.8977 |  -0.6023 |  3.86e+05 |  1.80e+73 |    -8.67
+    clean_3Dlp  |  +1.0151 |  -0.4849 |  8.21e+04 |  1.11e+60 |    -8.67
+    clean_seqS  |  +1.5227 |  +0.0227 |  5.49e-06 |  2.83e+02 |   -63.98
+    clean_seqG  |  +2.0302 |  +0.5302 |  3.96e-67 |  4.35e-02 |   -10.09
+    Availability enhancement low-V vs high-V: f_clean(-112.0)/f_clean(-16.0) = 13.77x
+  --- KKLT (n=6, gamma_inf=0.1, Lmax=500): N_ctrl=45000, log10(V_inf/M_P^4) in [-49.65, -8.88] ---
+    Channel     | gamma_T  | -alpha_S | min|S|    | max|S|    | log10 V* (LV peak)
+    NB_S4       |     --   |  -1.0000 |  1.80e+11 |  1.05e+52 |    -9.14
+    CY_bdy      |  +0.0600 |  -1.0000 |  1.80e+11 |  1.05e+52 |    -9.14
+    bareO5_bdy  |  +0.1897 |  -1.0000 |  1.80e+11 |  1.05e+52 |    -9.14
+    clean_ap3   |  +0.9586 |  -0.5414 |  1.22e+09 |  2.30e+30 |    -9.14
+    clean_KKlp  |  +1.0414 |  -0.4586 |  1.73e+04 |  5.41e+23 |    -9.14
+    clean_3Dlp  |  +1.5000 |  -0.0000 |  2.48e+01 |  2.48e+01 |   -10.69
+    KKLT 3D-loop exact flat action: |S_b| = pi/(4*gamma^(3/2)) = 24.8365 (verified to 1e-4)
+    KKLT availability scaling: f_clean(V_inf) ~ V_inf^(-0.4648) (analytic: -0.5000)
+
+  --- COBE-Normalized Benchmark Comparison: Fibre Inflation vs Blow-up KMI ---
+    Fibre COBE (r=0.005, VE=2.5e3): V_inf=1.55e-10, S_dS=1.52e+12, |S_KKlp|=6.93e+05, |S_3Dlp|=2.10e+05, |S_seqS|=2.09e+00 (avail penalty ln(1/f)=378)
+    KMI COBE   (r=1.6e-12, VE=1e6): V_inf=4.97e-20, S_dS=4.76e+21, |S_KKlp|=2.48e+12, |S_3Dlp|=4.29e+10, |S_seqS|=1.47e+01 (avail penalty ln(1/f)=378)
+  [PASS] Check 4 passed.
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 8.58s!
+==============================================================================

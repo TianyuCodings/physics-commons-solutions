@@ -1,0 +1,88 @@
+==============================================================================
+1. SPECTROSCOPIC BASIS TRANSFORMATION & TRITON TABLE 1 CROSS-CHECK (2607.26958)
+==============================================================================
+  max |M @ Minv_AppC - I|          = 1.250e-15  [PASS]
+  max |<V_S>_3H - Table 1 (2607)|  = 0.0013 MeV (3-decimal table rounding)  [PASS]
+
+==============================================================================
+2. FIRST-PRINCIPLES ARBITRARY-ALPHA ANM EOS & SYMMETRY ENERGY IN S_{1..13}
+==============================================================================
+  Exact ANM EOS coefficients (A_3, A_p, A_n), C_SNM, C_PNM, E_sym,2, E_sym,4 VERIFIED to <1e-12! [PASS]
+  Exact identity C_PNM = S_12 + 2 S_13 (all 11 T=1/2 LECs vanish identically) [PASS]
+  Exact vanishing of off-diagonal LECs (S_3, S_4, S_7, S_10) for ALL alpha in [0,1] [PASS]
+
+==============================================================================
+3. GKV/KAISER VS BOCHUM/WGS CONVENTION AUDIT & CORRECTED 2608.06610 RESULTS
+==============================================================================
+  Prefactors at rho_0=0.16 fm^-3: SNM=0.9410 MeV, PNM=1.9917 MeV, Sym=0.3137 MeV
+  Leading c_E=0.13 SNM E/A(0.16): -0.7220 MeV (2608.06610 Table EvA: -0.7219 MeV) [PASS]
+  WGS22 in 2608.06610 (wrong sign): SNM=+41.311 MeV, PNM=+81.024 MeV
+  WGS22 TRUE Bochum sign:           SNM=-41.311 MeV, PNM=-81.024 MeV
+  2607.26958 Tab.5 (s2=s12=s13=0) TRUE sign:
+    SNM E/A(0.16)     = +0.1829 ± 0.5125 MeV (1sig quad; linear bound ±1.0765 MeV)
+    PNM E/N(0.16)     = -2.1e-15 MeV (IDENTICALLY ZERO!)
+    E_sym,2(0.16)     = -0.4359 ± 0.3950 MeV  =>  L = -3.49 ± 3.16 MeV
+
+==============================================================================
+4. SPECIES-RESOLVED IN-MEDIUM 2N PARTIAL WAVES V_med(rho_p, rho_n) IN S_{1..13}
+==============================================================================
+  Exact GKV/Kaiser <-> Bochum/WGS dictionary (E_i^GKV=-E_i^B; E_{7,8}^GKV=+2 E_{7,8}^B) VERIFIED! [PASS]
+  Exact species-resolved partial-wave tables (nn-p, nn-n/PNM, np T=0) VERIFIED to <1e-12! [PASS]
+  Exact HF sum rules (P=0 partial waves + P^2 recoil = exact A_3 & C_SNM) VERIFIED to <1e-12! [PASS]
+  PNM P=0 partial-wave fraction = 5/6 exact (remaining 1/6 from P^2 Galilean-breaking recoil) [PASS]
+  In-medium spin-orbit W_2N^eff(rho_0) [unit = 14.7106 MeV fm^5]:
+    SNM T=1/2 (2607.26958 Tab.5): +18.21 ± 4.71 MeV fm^5 (3.87 sigma attractive!)
+    T=3/2 blind-spot 1sig (s12,s13 ~ N(0,1)): SNM ±13.87 MeV fm^5, PNM ±20.80 MeV fm^5
+
+==============================================================================
+5. FREE-SPACE A<=3 BLIND-SPOT OBSTRUCTION & COESTER-SLOPE NO-GO BOUND (EMN N3LO)
+==============================================================================
+  RMS of the 9 fitted s_i in 2607.26958 Table 5 = 2.535 (so sigma_nat=1 is conservative by 2.53x!)
+  Irreducible A<=3 blind-spot 1sig uncertainties at rho_0=0.16 fm^-3 (s_2, s_12, s_13 ~ N(0,1)):
+    sigma_blind(E_SNM/A) = ±1.480 MeV   (sigma_blind(K_inf) = ±59.2 MeV)
+    sigma_blind(E_PNM/N) = ±4.454 MeV
+    sigma_blind(E_sym,2) = ±2.875 MeV  (sigma_blind(L) = ±23.00 MeV, sigma_blind(K_sym) = ±115.0 MeV)
+  EMN 450 N3LO: unpert (n0=0.1709, E0=-14.712, K=295.9 MeV, slope -K/(24n0)=-72.2 MeV fm^3)
+    +-1sig blind span: n0 in [0.1504, 0.2024] (width 0.0520 fm^-3), E0 in [-16.910, -13.227] (width 3.684 MeV)
+    Point no-go bound:    min D^2=25.54, max p(SetA t9)=0.00235 at eps=-0.54 MeV
+    GP-B cov no-go bound: min D^2_mm=12.00, max p_mm=0.00247 at eps=-0.21 MeV
+  EMN 500 N3LO: unpert (n0=0.1675, E0=-14.128, K=250.9 MeV, slope -K/(24n0)=-62.4 MeV fm^3)
+    +-1sig blind span: n0 in [0.1458, 0.2046] (width 0.0588 fm^-3), E0 in [-16.290, -12.742] (width 3.548 MeV)
+    Point no-go bound:    min D^2=39.42, max p(SetA t9)=0.00051 at eps=-0.85 MeV
+    GP-B cov no-go bound: min D^2_mm=16.68, max p_mm=0.00024 at eps=-0.57 MeV
+
+==============================================================================
+6. UNIFIED BAYESIAN EMPIRICAL SATURATION & CALCIUM CHAIN AUDIT (2015-2026)
+==============================================================================
+  --- Point-estimate saturation vs Drischler et al. 2024 ---
+    DeltaNNLO(450) CCD(T)      [Hold-out (A<=4)   ] (0.1827, -17.18): pA=0.0000 (CR 100.0%), pB=0.0000, pSkyr=0.0000
+    1.8/2.0 (EM) MBPT3         [SRG-inc (A<=4)    ] (0.1910, -17.20): pA=0.0000 (CR 100.0%), pB=0.0000, pSkyr=0.0000
+    N2LO EMN 450 MBPT3         [Non-HO (SNM-fit)  ] (0.1670, -15.80): pA=0.1837 (CR  81.6%), pB=0.2480, pSkyr=0.1652
+    N2LO EMN 500 MBPT3         [Non-HO (SNM-fit)  ] (0.1650, -14.50): pA=0.0000 (CR 100.0%), pB=0.0001, pSkyr=0.0000
+    1.8/2.0 (EM7.5) MBPT3      [SRG-inc (16O-fit) ] (0.1710, -17.60): pA=0.0000 (CR 100.0%), pB=0.0000, pSkyr=0.0000
+    1.8/2.0 (sim7.5) MBPT3     [SRG-inc (16O-fit) ] (0.1720, -17.50): pA=0.0000 (CR 100.0%), pB=0.0000, pSkyr=0.0000
+    DeltaNLO_GO(450) MBPT3     [Non-HO (SNM,badNN)] (0.1760, -17.40): pA=0.0000 (CR 100.0%), pB=0.0000, pSkyr=0.0000
+    DeltaNNLO_GO(450) MBPT3    [Non-HO (SNM,badNN)] (0.1740, -18.00): pA=0.0000 (CR 100.0%), pB=0.0000, pSkyr=0.0000
+    DeltaNNLO_GO(394) MBPT3    [Non-HO (SNM,badNN)] (0.1650, -16.90): pA=0.0004 (CR 100.0%), pB=0.0006, pSkyr=0.0000
+    DeltaNNLO_GO(394) CCD(T)   [Non-HO (SNM,badNN)] (0.1680, -16.91): pA=0.0002 (CR 100.0%), pB=0.0004, pSkyr=0.0000
+    NNLO_sat CCD(T)            [Non-HO (O/C,badNN)] (0.1748, -16.71): pA=0.0003 (CR 100.0%), pB=0.0004, pSkyr=0.0000
+    N3LO_Texas Lam-CCD(T)      [Non-HO (16O+Ca)   ] (0.1580, -16.46): pA=0.0356 (CR  96.4%), pB=0.0558, pSkyr=0.0214
+  --- Full-covariance PPD saturation vs Drischler et al. 2024 ---
+    GP-B EMN 500 N3LO (2004.07805)   (rho=-0.918): SetA p_HPD=0.0011 (d2_mm=17.00), SetB p_HPD=0.0020, Skyr p_HPD=0.0002
+    GP-B EMN 450 N3LO (2004.07805)   (rho=-0.923): SetA p_HPD=0.0065 (d2_mm=11.61), SetB p_HPD=0.0104, Skyr p_HPD=0.0022
+    DeltaNNLO(394) PPD_many (2212)   (rho=-0.705): SetA p_HPD=0.3426 (d2_mm=2.18), SetB p_HPD=0.3512, Skyr p_HPD=0.3373
+  --- Universal Calcium delta<R_ch^2>^{48,52} deficit (Exp = 0.530 ± 0.005 fm^2) ---
+    1.8/2.0 (EM) IMSRG(2) [2411.16014 Tab.1]      : 0.2656 fm^2  (deficit -0.2644 fm^2, -49.9%)
+    1.8/2.0 (EM) IMSRG(3)-N7 [2411.16014 Tab.1]   : 0.2603 fm^2  (deficit -0.2697 fm^2, -50.9%)
+    Idaho local+local [2601.08199 Zenodo fig3]    : 0.1820 fm^2  (deficit -0.3480 fm^2, -65.7%)
+    Idaho local+lnl [2601.08199 Zenodo fig3]      : 0.2433 fm^2  (deficit -0.2867 fm^2, -54.1%)
+    EMN N2LO+F2 16O-refit [2512.20454 Zenodo]     : 0.3017 fm^2  (deficit -0.2283 fm^2, -43.1%)
+    EMN N3LO+F2 16O-refit [2512.20454 Zenodo]     : 0.3466 fm^2  (deficit -0.1834 fm^2, -34.6%)
+    N3LO_Texas SR-IMSRG(3f2) [2512.11723 Zenodo]  : 0.3469 fm^2  (deficit -0.1831 fm^2, -34.5%)
+  Vernik (2512.20454) E(48Ca) vs delta<R_ch^2>^48,52: Pearson r=+0.7414, Spearman rho=+0.9429 (strictly monotonic at N2LO & N3LO!) [PASS]
+  Scalesi (2601.20942) mid-shell 41-47Ca Delta^(3) underprediction: z in [4.56, 6.95] sigma [PASS]
+  Plies (2509.24671) 1.8/2.0(EM) 48Ca R_ch SVD-EFT (E2): 3.288(+0.058/-0.048) vs 3.477 fm => 3.26 sigma [PASS]
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 21.87 s!
+==============================================================================

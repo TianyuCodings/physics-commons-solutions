@@ -1,0 +1,61 @@
+==============================================================================
+PC-005837 (PC-5837) Independent Numerical & Symbolic Identity Verification
+==============================================================================
+
+[CHECK 1] 4D Lovelock Identity & Exact [V_{2ab} + tilde_V1 g_{ab}] Identity
+  4D Lovelock identity max error            : 3.730e-17
+  Trace errors |tr(I)+6BoxR|, |tr(J)+2BoxR|, |tr(B)|: 0.000e+00, 3.107e-11, 6.214e-11
+  [V2 + tilde_V1 g]_(m=0,xi=1/6) == B/240   : 1.301e-18
+  General (m, xi) formula max error         : 5.551e-17
+  -> PASS
+
+[CHECK 2] Gaussian-Normal Jet Extraction Operators L_xi & M_xi (Orders 4 & 5)
+  xi=+0.0000: err_S4=5.94e-13, err_M4=1.24e-12, err_S5=5.30e-10, inv_err=7.19e-11
+  xi=+0.1667: err_S4=2.19e-13, err_M4=1.32e-13, err_S5=1.59e-10, trace_kernel=(|L(h)|=3.57e-14, |M(h)|=6.60e-14, |dS00|=1.32e-13)
+  xi=+0.5000: err_S4=9.50e-13, err_M4=2.87e-12, err_S5=9.57e-10, inv_err=9.62e-11
+  xi=-0.3000: err_S4=1.42e-12, err_M4=3.70e-12, err_S5=1.42e-09, inv_err=1.31e-10
+  -> PASS
+
+[CHECK 3] Complete 4D Lorentzian Segre Classification of Q_{ab}(A) = 0
+  Class (ii) timelike / spacelike max|Q|    : 3.553e-15, 1.776e-15
+  Class (iii) null rank-1 max|Q|            : 6.059e-16
+  Ruled-out (2,2) / [2,11](lam!=0) / [3,1]  : 1.333e+00, 2.500e-01, 1.000e+00
+  Ruled-out Type IV min|Q| (beta>=0.1)      : 1.000e-02
+  -> PASS
+
+[CHECK 4] Exact 1+1 Planar Inhomogeneous Cauchy Developments & Finite-Time Caustic
+  Exact caustic time t_*                    : 2.500000 (grid min 2.500000)
+  Independent 4D FD max|E_ab| (10 comps)    : 1.697e-09
+  Scalar curvature formula max|R - R_exact| : 6.185e-08
+  Scalar curvature range across sample pts  : [-4.8000, 8.6152] (non-constant)
+  Near caustic t=2.499, z=0                 : phi=0.9010 > 0, R=-5394.0 -> -inf
+  -> PASS
+
+[CHECK 5] Exact 3+1 Zero-Symmetry Developments on M = D_eta(B_0.5(0))
+  [5A Real-Analytic Twisted Cubic]
+    Bounds on D_eta(B_0.5)   : F(-0.5)<=-1.5817, F(+0.5)>=1.5817, min F'>=3.2190, min phi>=3.5000
+    Sample s range / R range : s in [-0.0405, 0.0410], R in [9.6986, 10.0100]
+    Analytic max|E_ab|       : 3.053e-16
+    Independent FD max|E_ab| : 1.498e-10, |nabla^a H^(3)_ab|=1.480e-11 (at s=0.0267)
+    Killing SVD (15 params)  : sv_max=2.078e+01, sv_min(15th)=5.545e-08, rank=15/15
+  [5B C^infty Non-Analytic Curve]
+    Bounds on D_eta(B_0.5)   : F(-0.5)<=-0.5817, F(+0.5)>=0.5816, min F'>=1.2190, min phi>=3.5000
+    Sample s range / R range : s in [-0.0870, 0.0799], R in [6.8845, 8.1951]
+    Non-analytic bump value  : b(s_min<=0)=0, b(s_max=0.0799)=5.7146e-04 (genuinely nonzero)
+    Analytic max|E_ab|       : 1.943e-16
+    Independent FD max|E_ab| : 1.945e-10, |nabla^a H^(3)_ab|=1.355e-09 (at s=0.0533)
+    Killing SVD (15 params)  : sv_max=2.078e+01, sv_min(15th)=1.119e-06, rank=15/15
+  [Baseline: exact de Sitter] Killing SVD: rank=5/15 (10 zero sv <= 4.933e-16)
+  -> PASS
+
+[CHECK 6] Closed FLRW (C = S^3) Second-Order Non-Uniqueness & C^1 Spontaneous Branching
+  At t=0 (S^3): |g1^(0)-g2^(0)|=0.00e+00, |g1^(1)-g2^(1)|=0.00e+00, |g1^(2)-g2^(2)|=6.0229
+  Einstein static (a=1/Hc): max|E_ab|=4.299e-10, R=10.140000 (exact 6 Hc^2=10.140000)
+  Global de Sitter        : max|E_ab|=2.132e-14, R=20.280000 (exact 12 Hc^2=20.280000)
+  C^1 branch (t0=0.7)    : max|E_L|=4.448e-10, max|E_R|=2.665e-14, R_L=10.1400, R_R=20.2800
+  At t=t0: |da|=6.50e-13, |da_dot|=6.50e-07, d(a_ddot)=1.299849 (exact Hc=1.300000)
+  -> PASS
+
+==============================================================================
+ALL 6 VERIFICATION CHECKS PASSED (elapsed: 0.52 s)
+==============================================================================

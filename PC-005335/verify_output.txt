@@ -1,0 +1,113 @@
+============================================================================
+CHECK 1: 3D RG EXPONENTS, STABILITY FLIP y_w, AND CROSSOVER RAY IDENTITIES
+============================================================================
+  3D Ising Z(2): nu=0.629971, alpha=0.110087, alpha/nu=0.174749
+  3D O(2):       nu=0.67170, alpha=-0.01510, 1/Delta=0.60008, nu_c=0.40307
+  3D O(4):       nu=0.7477, alpha=-0.2431, beta=0.3873, delta=4.7915, 1/delta-1=-0.79130, nu_c=0.40290
+  Stability flip: y_w[O(2)+Z(2)] = +0.07613 (UNSTABLE -> BFP)
+                  y_w[O(4)+Z(2)] = -0.07519 (STABLE in LGW; EK14 set: -0.05706)
+  Scenario A (T_RW < T_chi): theta_eps=1/3, theta_p=1/2, theta_X = 2.8612
+  Scenario B (T_RW > T_chi): theta_X = 11.4450
+  Scenario C (DFP O(4)+Z(2)): T_RW-Tc ~ H^0.6698, A_RW ~ H^-0.6603, xi_chi ~ H^-0.4029, L_X ~ H^-0.7496
+    Identity check |LHS - RHS| = 4.16e-17 (PASS)
+  Scenario D (BFP O(2)+Z(2)): T_RW-Tc ~ H^0.7083, A_RW ~ H^-0.7205, L_X ~ xi_bi ~ H^-0.4030
+    BFP spin-2 thermal specific-heat exponent 2*phi_bi/nu_bi - 3 = +0.5152
+    Identity check |exp1 - exp2| = 0.00e+00 (PASS)
+  Taste-breaking crossover (Y_2^(O(4))=1.813):
+    Critical T=Tc: a << H^0.3652 (a^2 << H^0.7305), at H=0: a << L^-0.9065
+    Broken T<Tc:   a << H^0.5000 (a^2 << H^1.0000)
+
+============================================================================
+CHECK 2: 3D POISSON SUMMATION & LEUTWYLER-SMILGA SU(2) EPSILON-REGIME
+============================================================================
+  3D Poisson sum (m=1.73, L=2.41): spherical k-sum+tail=0.02613588, Poisson=0.02613577, rel_err=4.08e-06 (PASS)
+  Leutwyler-Smilga SU(2): |sum_nu Z_nu - 2*I1(u1+u2)/(u1+u2)| = 4.44e-16 (PASS)
+  Small-u limits: d2(ln Z)/du1du2|_0 = 0.250000 (exact 1/4), chi_con_eps = 0.00e+00 (exact 0)
+  Topology origin: Z_0 - 1 = (u1^2+u2^2)/8 (0 mixed term); Z_+1 + Z_-1 = u1*u2/4 (100% of chi_dis(L, H->0)) (PASS)
+
+============================================================================
+CHECK 3: ROOTED STAGGERED sChPT WEIGHTS & LOW-T HISQ DATA (T = 178.29 MeV)
+============================================================================
+  sChPT bubble weights (n_r=1/4): Continuum (W_con=0, W_dis=3); Finite-a taste xi_5 (W_con=0.125, W_dis=0.125)
+  Suppression factor W_dis^cont / W_dis^stag = 24x; finite-a split chi_dis/chi_tot = 0.50
+
+  Direct check of finite-a 50%/50% split on Ns=32 HISQ data (H in [1/320, 1/160]):
+    T=178.29 MeV: dDelta/dH=226.6, mid chi_dis=118.5 -> ratio=0.52 (sChPT: 0.50)
+    T=187.79 MeV: dDelta/dH=353.0, mid chi_dis=160.3 -> ratio=0.45 (sChPT: 0.50)
+    T=192.75 MeV: dDelta/dH=427.5, mid chi_dis=238.9 -> ratio=0.56 (sChPT: 0.50)
+
+  Parameter-free W_dis from finite-volume zero-mode jump at T=178.29 MeV:
+    m160 Ns=16->32: obs_diff=137.14+/-9.62 -> W_dis_eff = 0.1139 +/- 0.0080
+    m320 Ns=24->32: obs_diff=145.61+/-4.43 -> W_dis_eff = 0.1545 +/- 0.0047
+    m27  Ns=16->32: obs_diff=  6.35+/-1.19 -> W_dis_eff = 0.1854 +/- 0.0347
+    m160 Ns=24->32: obs_diff= 13.91+/-4.19 -> W_dis_eff = 0.0590 +/- 0.0178
+
+  Simultaneous 14-point fit (Delta_ls + chi_dis) at T=178.29 MeV (10 dof):
+    Rooted sChPT (W_tot=1/4, W_dis=1/8)   : D0=12.18, f_pi_s= 35.93 MeV, chi2=    74.1
+    Unrooted O(2)/2 (W_tot=1, W_dis=1/2)  : D0= 0.50, f_pi_s=  7.84 MeV, chi2=  3854.9
+    Pure O(2) (W_tot=1, W_dis=1)          : D0= 0.50, f_pi_s=  7.98 MeV, chi2=  5865.0
+    Continuum O(4) (W_tot=3, W_dis=3)     : D0= 0.50, f_pi_s= 16.39 MeV, chi2=  7720.8
+
+  Direct u_eff = u_tot / W_tot = 4 * u_tot check on m160 Ns=16:
+    T=178.29 MeV: Delta(16)/Delta(32)=0.7534 -> u_O2=2.40, u_naive=0.838, ratio=2.86 (sChPT: 4.00)
+    T=183.00 MeV: Delta(16)/Delta(32)=0.6930 -> u_O2=1.97, u_naive=0.711, ratio=2.77 (sChPT: 4.00)
+
+  Pure 1-loop p-regime chi_dis fit (6 pts, NO Bessel regulator, D0=12.18, 4 dof):
+    Rooted sChPT (W_dis=1/8)      : f_pi_s=  32.21 MeV, bg=  -4.61, chi2_stat=     162.9
+    Unrooted O(2)/2 (W_dis=1/2)   : f_pi_s= 185.79 MeV, bg=  -0.13, chi2_stat=   35669.9
+    Pure O(2) (W_dis=1)           : f_pi_s= 194.57 MeV, bg= -45.66, chi2_stat=  224902.1
+    Continuum O(4) (W_dis=3)      : f_pi_s= 198.87 MeV, bg=-227.85, chi2_stat= 2613051.5
+
+  HISQ taste-splitting threshold N_tau^* at T_RW ~ 200 MeV (from HotQCD 1903.04801):
+    H=1/27  (m_pi=135 MeV): N_tau^* =  9.7 (a^2) /  9.9 (a^1.5) / 10.2 (a^1)
+    H=1/160 (m_pi= 55 MeV): N_tau^* = 15.2 (a^2) / 18.0 (a^1.5) / 25.0 (a^1)
+    H=1/320 (m_pi= 40 MeV): N_tau^* = 17.9 (a^2) / 22.2 (a^1.5) / 34.3 (a^1)
+
+============================================================================
+CHECK 4: PEAK REGION — T_RW(H), CLAUSIUS-CLAPEYRON, TSFU & BOTH PUZZLES
+============================================================================
+  3D Ising f_{chi,L}(z_f) peak: z_f(chi_M) = -0.4595
+  Ns=32 chi_dis peaks in Table II+III: z_f(1/27) = -1.619, z_f(1/160) = -1.618, z_f(1/320) = +0.646
+
+  Fits T_RW(H) = T_0 + a * H^p to Table II (1 dof):
+    O(4) 1/Delta = 0.539             : T0=194.203, a=  48.36, chi2=  0.32 | dT/dH=[119.1 270.7 372.7]
+    BFP 1/Delta_bi = 0.567           : T0=194.412, a=  51.67, chi2=  0.11 | dT/dH=[122.1 264.1 356.7]
+    O(2) 1/Delta_O2 = 0.600          : T0=194.635, a=  56.10, chi2=  0.00 | dT/dH=[125.8 256.3 338.2]
+    Z(2) 1/Delta_Z2 = 0.639          : T0=194.863, a=  61.95, chi2=  0.06 | dT/dH=[130.1 247.3 317.6]
+    DFP O(4)+Z(2) (1-a4)/D4 = 0.670  : T0=195.022, a=  67.14, chi2=  0.23 | dT/dH=[133.5 240.3 302.1]
+    BFP O(2)+Z(2) phi/D = 0.708      : T0=195.198, a=  74.43, chi2=  0.58 | dT/dH=[137.9 231.7 283.6]
+    MF tricritical 4/5 = 0.800       : T0=195.541, a=  95.97, chi2=  1.93 | dT/dH=[148.4 211.9 243.4]
+    Linear H^1 (T_RW < T_chi)        : T0=196.033, a= 172.37, chi2=  6.57 | dT/dH=[172.4 172.4 172.4]
+    Quadratic H^2 (T_RW > T_chi)     : T0=196.745, a=4128.69, chi2= 30.36 | dT/dH=[305.8  51.6  25.8]
+
+  Clausius-Clapeyron check: chi_dis^peak / max(-dDelta_ls/dT) [MeV] vs dT_RW/dH:
+    m27  Ns=16: chi_pk=  90.5, -dD/dT=0.633+/-0.040 -> raw=143.1, bg-sub=113.9 MeV
+    m27  Ns=24: chi_pk= 143.7, -dD/dT=1.015+/-0.085 -> raw=141.6, bg-sub=126.2 MeV
+    m27  Ns=32: chi_pk= 178.5, -dD/dT=1.207+/-0.138 -> raw=147.8, bg-sub=136.6 MeV
+    m160 Ns=16: chi_pk= 231.3, -dD/dT=0.531+/-0.097 -> raw=435.9, bg-sub= 53.8 MeV
+    m160 Ns=24: chi_pk= 279.3, -dD/dT=1.016+/-0.123 -> raw=274.9, bg-sub=219.1 MeV
+    m160 Ns=32: chi_pk= 355.6, -dD/dT=1.434+/-0.262 -> raw=248.0, bg-sub=217.6 MeV
+    m320 Ns=24: chi_pk= 402.7, -dD/dT=0.766+/-0.142 -> raw=526.0, bg-sub=203.0 MeV
+    m320 Ns=32: chi_pk= 454.8, -dD/dT=1.645+/-0.168 -> raw=276.4, bg-sub=209.1 MeV
+
+  Zero-parameter 3D Ising TSFU amplitude: Q_C^univ = 0.2399, -Phi_I''(0) = 0.3556
+  Observed jump at T_RW (Ns=24->32): [19.  52.3 89.6]
+    O(2) 0.600: A_RW(T_RW)=[149.4 470.5 739. ] -> TSFU jump=[13.4 42.3 66.4] | c_RW = (0.645, 0.651)
+    DFP 0.670 : A_RW(T_RW)=[168.4 413.6 589.7] -> TSFU jump=[15.1 37.2 53. ] | c_RW = (0.505, 0.512)
+    BFP 0.708 : A_RW(T_RW)=[179.5 384.5 519.7] -> TSFU jump=[16.1 34.5 46.7] | c_RW = (0.428, 0.435)
+
+  Puzzle #1 (H=1/27 peaks): C_bg + A*Ns^(alpha/nu) fit -> C_bg=-617.01, A=435.90, C_bg/A=-1.415, L0=7.30 a (1.83/T), chi2(1 dof)=0.388
+    Observed peaks: [ 90.54 143.71 178.51], Predicted: [ 90.62 142.57 181.74]
+    Effective volume exponent gamma_eff(Ns) = d ln(chi_peak) / d ln(Ns):
+      Ns=   16 (LT=   4.0): chi_peak=   90.6, gamma_eff=1.365 (7.81x alpha/nu)
+      Ns=   24 (LT=   6.0): chi_peak=  142.6, gamma_eff=0.931 (5.33x alpha/nu)
+      Ns=   32 (LT=   8.0): chi_peak=  181.7, gamma_eff=0.768 (4.40x alpha/nu)
+      Ns=   64 (LT=  16.0): chi_peak=  284.6, gamma_eff=0.554 (3.17x alpha/nu)
+      Ns=  256 (LT=  64.0): chi_peak=  531.7, gamma_eff=0.378 (2.16x alpha/nu)
+      Ns= 1024 (LT= 256.0): chi_peak=  846.6, gamma_eff=0.302 (1.73x alpha/nu)
+      Ns=16384 (LT=4096.0): chi_peak= 1759.0, gamma_eff=0.236 (1.35x alpha/nu)
+
+  Puzzle #2 (Ns=32 peak mass exponent): obs data pts c = (0.387, 0.355); paper spline c = (0.40, 0.22)
+    Pure Table-II RW prediction (BFP p=0.708): c_RW = 0.428 (already < 1/2 before FV rounding!)
+
+ALL CHECKS PASSED SUCCESSFULLY.

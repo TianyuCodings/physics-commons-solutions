@@ -1,0 +1,77 @@
+====================================================================================
+PC-6120 INDEPENDENT VERIFICATION SUITE (ZERO NETWORK, STDLIB + NUMPY + SCIPY)
+====================================================================================
+[PASS 1] Universal algebraic drift identity verified on 25 random trials: max_err = 6.59e-16
+[PASS 2] Exact reproduction of Yang et al. (2026) 2020 CONUS baseline (to <1e-5 & exact cell counts)
+
+--- PART 1: LONGITUDINAL TRAJECTORIES & REGIME STABILITY (rho > 1) ---
+  GHSL built_s_tot  (75->25): 0.7329 -> 0.7529 (d=+0.0200, rng=0.0361) | max<1: True
+  GHSL built_s_res  (75->25): 0.7170 -> 0.7396 (d=+0.0226, rng=0.0376) | max<1: True
+  GHSL built_s_nres (75->25): 0.4073 -> 0.3505 (d=-0.0568, rng=0.0568) | max<1: True
+  GHSL built_v_tot  (75->25): 0.8318 -> 0.8432 (d=+0.0113, rng=0.0324) | max<1: True
+  GHSL built_v_res  (75->25): 0.8142 -> 0.8283 (d=+0.0141, rng=0.0341) | max<1: True
+  GHSL built_v_nres (75->25): 0.5874 -> 0.5231 (d=-0.0644, rng=0.0644) | max<1: True
+  NLCD Imp PureCensus (10->20): 0.5926 -> 0.6039 (d=+0.0114) | HousingUnits: 0.9392 -> 0.9410 (d=+0.0018)
+  NLCD Imp GHSL-POP   (85->24): 0.5463 -> 0.5893(2005) -> 0.5941(2024) (d=+0.0478)
+  Vulcan tot  Census (10/19/20/22): 0.7260 / 0.7244 / 0.7274 / 0.7293 (d10-20=+0.0014, rng=0.0049)
+  Vulcan res  Census (10/19/20/22): 0.7912 / 0.7054 / 0.7401 / 0.7445 (d10-20=-0.0511, rng=0.0858)
+  Vulcan com  Census (10/19/20/22): 0.6646 / 0.5938 / 0.5812 / 0.5911 (d10-20=-0.0834, rng=0.0834)
+  Vulcan ind  Census (10/19/20/22): 0.3971 / 0.3383 / 0.3083 / 0.3123 (d10-20=-0.0888, rng=0.0888)
+  Vulcan onr  Census (10/19/20/22): 0.6791 / 0.6745 / 0.6626 / 0.6685 (d10-20=-0.0165, rng=0.0165)
+  Vulcan nrd  Census (10/19/20/22): 0.2561 / 0.2514 / 0.2463 / 0.2509 (d10-20=-0.0098, rng=0.0098)
+[PASS 3] Regime audit verified: 0/39 continuum crossings (rho>1,5,10), 10/104 high-density filter crossings (rho>=50)
+
+--- PART 2: METHODOLOGICAL SPREAD HIERARCHY & 100-KM BLOCK BOOTSTRAP ---
+  100-km Block Boot ghsl_built_s_tot   (nb=900): db=+0.0201 +/- 0.0032  95%CI=[+0.0137, +0.0262]
+  100-km Block Boot ghsl_built_s_nres  (nb=884): db=-0.0568 +/- 0.0041  95%CI=[-0.0642, -0.0487]
+  100-km Block Boot ghsl_built_v_tot   (nb=900): db=+0.0114 +/- 0.0034  95%CI=[+0.0045, +0.0180]
+  100-km Block Boot ghsl_built_v_nres  (nb=884): db=-0.0645 +/- 0.0043  95%CI=[-0.0725, -0.0558]
+  100-km Block Boot nlcd_census        (nb=887): db=+0.0115 +/- 0.0010  95%CI=[+0.0094, +0.0135]
+  100-km Block Boot vulcan_tot         (nb=891): db=+0.0015 +/- 0.0015  95%CI=[-0.0014, +0.0043]
+  100-km Block Boot vulcan_res         (nb=885): db=-0.0508 +/- 0.0040  95%CI=[-0.0587, -0.0438]
+  100-km Block Boot vulcan_com         (nb=879): db=-0.0832 +/- 0.0041  95%CI=[-0.0908, -0.0752]
+  100-km Block Boot vulcan_ind         (nb=871): db=-0.0888 +/- 0.0057  95%CI=[-0.0998, -0.0763]
+  100-km Block Boot vulcan_onr         (nb=889): db=-0.0165 +/- 0.0011  95%CI=[-0.0187, -0.0145]
+  100-km Block Boot vulcan_nrd         (nb=803): db=-0.0098 +/- 0.0017  95%CI=[-0.0130, -0.0065]
+[PASS 4a] All 8 estimators independently re-solved across 12 indicators (max non-LAD diff = 0.0062, all spreads within <0.015)
+  100-shift GHSL 100m spread (rho>1): built_s=0.00048, built_v=0.00066
+  16-shift PureCensus+NLCD 250m spread: 2020=0.00051 | paired d(10->20) rho>1=+0.01132+/-0.00022, rho>10=-0.01309+/-0.00019
+  3-projection spread (Mollweide/Albers/LCC, Census HU 2020, rho>1): 0.00035
+[PASS 4b] Uncertainty hierarchy verified: ALL |dBeta_time|/dBeta_method in [0.010, 0.218] (<0.22), while |dBeta_time|/dBeta_shift > 49x
+
+--- ZERO-CIRCULARITY AUDIT (PURE CENSUS vs GHS-POP, MOLLWEIDE 2010->2020) ---
+  built_s_tot  (rho>10): Census 0.8716->0.8635 (-0.0081) | GHSPOP 0.7771->0.7697 (-0.0075) | level_bias=-0.0938, drift_diff=0.0006
+  built_s_res  (rho>10): Census 0.8494->0.8414 (-0.0080) | GHSPOP 0.7561->0.7491 (-0.0070) | level_bias=-0.0923, drift_diff=0.0010
+  built_s_nres (rho>10): Census 0.4435->0.4242 (-0.0192) | GHSPOP 0.4347->0.4157 (-0.0190) | level_bias=-0.0085, drift_diff=0.0002
+  built_v_tot  (rho>10): Census 1.0532->1.0389 (-0.0143) | GHSPOP 0.9580->0.9467 (-0.0112) | level_bias=-0.0922, drift_diff=0.0031
+  built_v_res  (rho>10): Census 1.0287->1.0144 (-0.0143) | GHSPOP 0.9347->0.9240 (-0.0107) | level_bias=-0.0905, drift_diff=0.0036
+  built_v_nres (rho>10): Census 0.6782->0.6529 (-0.0253) | GHSPOP 0.6685->0.6455 (-0.0230) | level_bias=-0.0075, drift_diff=0.0023
+[PASS 5] Zero-circularity audit verified: GHS-POP level bias -0.09 (tot/res at rho>10), but 10-yr drift agrees to <0.004; ALL 6 negative in 2010-2020!
+
+--- PART 3: EXACT DECOMPOSITIONS & 48-STATE EXPANSION-VS-INFILL TESTS ---
+  GHSL built_s_tot  75->25 (r>1): dTot=+0.0200 = Ent(+0.0007)+Ext(-0.0004)+Inf(+0.0576)+Pop(-0.0584)+Srt(+0.0205) err=0.0e+00
+  GHSL built_s_nres 75->25 (r>1): dTot=-0.0568 = Ent(-0.0141)+Ext(+0.0010)+Inf(-0.0463)+Pop(-0.0161)+Srt(+0.0188) err=1.4e-17
+  GHSL built_v_tot  75->25 (r>1): dTot=+0.0113 = Ent(-0.0051)+Ext(+0.0006)+Inf(+0.0572)+Pop(-0.0664)+Srt(+0.0250) err=1.4e-17
+  GHSL built_v_nres 75->25 (r>1): dTot=-0.0644 = Ent(-0.0263)+Ext(+0.0016)+Inf(-0.0472)+Pop(-0.0233)+Srt(+0.0307) err=4.2e-17
+  NLCD GHSPOP  85->05 (r>10)    : dTot=+0.0418 = Ent(+0.0009)+Ext(+0.0008)+Inf(+0.0747)+Pop(-0.0337)+Srt(-0.0009) err=1.4e-17
+  NLCD GHSPOP  05->24 (r>10)    : dTot=-0.0248 = Ent(+0.0043)+Ext(+0.0017)+Inf(-0.0089)+Pop(-0.0236)+Srt(+0.0016) err=4.5e-17
+  NLCD Census  10->20 (r>1)     : dTot=+0.0114 = Ent(-0.0064)+Ext(+0.0174)+Inf(+0.0060)+Pop(-0.0327)+Srt(+0.0270) err=3.1e-17
+  NLCD Census  10->20 (r>10)    : dTot=-0.0130 = Ent(+0.0007)+Ext(+0.0020)+Inf(-0.0015)+Pop(-0.0425)+Srt(+0.0282) err=7.3e-17
+  Vulcan TOT   10->20 (r>1)     : dTot=+0.0014 = Ent(-0.0083)+Ext(+0.0066)+Inf(+0.0108)+Pop(-0.0411)+Srt(+0.0336) err=3.5e-17
+  Vulcan RES   10->20 (r>1)     : dTot=-0.0511 = Ent(-0.0282)+Ext(+0.0190)+Inf(-0.0020)+Pop(-0.0463)+Srt(+0.0065) err=1.4e-17
+  Vulcan COM   10->20 (r>1)     : dTot=-0.0834 = Ent(-0.0464)+Ext(+0.0505)+Inf(-0.0805)+Pop(-0.0273)+Srt(+0.0204) err=2.8e-17
+  Vulcan IND   10->20 (r>1)     : dTot=-0.0888 = Ent(+0.0136)+Ext(+0.0179)+Inf(-0.1231)+Pop(-0.0121)+Srt(+0.0149) err=1.4e-17
+  Vulcan ONR   10->20 (r>1)     : dTot=-0.0165 = Ent(-0.0124)+Ext(+0.0084)+Inf(-0.0091)+Pop(-0.0375)+Srt(+0.0341) err=2.1e-17
+  Vulcan NRD   10->20 (r>1)     : dTot=-0.0098 = Ent(-0.0060)+Ext(-0.0003)+Inf(-0.0073)+Pop(-0.0142)+Srt(+0.0180) err=2.8e-17
+
+  48-State Cross-Sectional Expansion-vs-Infill Tests:
+    ghsl_built_v_tot  : rho(ext)=+0.042 (p=0.779) | rho(infill)=-0.295 (p=0.0418) | rho(entry_pop)=+0.357 (p=0.0127)
+    ghsl_built_s_tot  : rho(ext)=+0.272 (p=0.061) | rho(infill)=-0.184 (p=0.21) | rho(entry_pop)=+0.274 (p=0.0599)
+    nlcd_census       : rho(ext)=+0.172 (p=0.243) | rho(infill)=-0.458 (p=0.00108)
+    vulcan_com        : rho(ext)=+0.487 (p=0.000454) | rho(infill)=-0.700 (p=3.09e-08)
+    vulcan_ind        : rho(ext)=+0.458 (p=0.00108) | rho(infill)=-0.656 (p=4.09e-07)
+    vulcan_onr        : rho(ext)=+0.154 (p=0.297) | rho(infill)=-0.177 (p=0.228)
+[PASS 6] Exact drift decompositions (max_err=7.29e-17), 14/14 negative pop-infill pull, NLCD epoch sign reversal, and 48-state tests verified!
+
+Provenance SHA-256 digests recorded for 11 source manifests/rasters.
+ALL VERIFICATION CHECKS PASSED in 0.24s! (exit 0)

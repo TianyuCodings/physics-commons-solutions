@@ -1,0 +1,99 @@
+
+==============================================================================
+MODULE 1: Free Dirac stress tensor & Breit-frame spin-3/2 averaging
+==============================================================================
+  Free Dirac T^{ij}(p=0, q) max abs = 0.00e+00  (D_free = 0)
+  max|(T_Dirac - p^i p^j/m)*m| at m=10^2, 10^3, 10^4: 2.058e-05, 2.058e-07, 2.058e-09  (pure O(1/m^3), no Bohm term)
+  Spin-3/2 quadrupole spin-average max|(1/4) Tr Q^{kl}| = 5.55e-17
+
+==============================================================================
+MODULE 2: Exact LO 2-body (n, l) Coulomb theorem & Fourier-space check
+==============================================================================
+  1S Fourier check: c_zz=-0.04999999 (-1/20), c_xx=-0.09999997 (-1/10), c_ii=-0.24999994 (-1/4)
+  Traceless kin coeff 4(c_zz-c_xx) = 0.19999993 (1/5); Trace kin coeff -2 c_ii = 0.49999987 (1/2)
+  Verified exact 2-body (n,l) theorem D_{nl}^{(0)} = ((2n^2+1)/3)(M/mu) - (1 + (2/3)l(l+1)) >= +3 for n=1..4.
+  Equal-mass 1S: D_kin = 1/5 = 0.2, D_Coul = 14/5 = 2.8, D_tot = +3.0.
+
+==============================================================================
+MODULE 3: 3-body Omega_QQQ singlet ECG solver (LO D_mono & WF response)
+==============================================================================
+  ECG basis: 192 S3-symmetrized (81 linearly independent)
+  E0 = -1.0717751177  (units m=1, (2/3)alpha_s=1; Jia 2006 1-param = -1.040718)
+  Virial -V/(2T) = 0.9999970430,  von Laue bar_c(0) = +7.043e-07
+  <sum r_ab> = 5.98238377,  <sum r_ab^2> = 15.30341606
+  Formula I:  D_kin = 0.59477204,  D_coul = 8.39697007,  D_I  = 8.99174211
+  Formula II: Tr_kin= 2.33730163,  Tr_coul= 6.65504842,  D_II = 8.99235005
+  |D_I - D_II| = 6.079e-04
+
+==============================================================================
+MODULE 4: Gauge-invariant 1-diagram pNRQCD ultrasoft dipole loop
+==============================================================================
+  Exact D-dim DR conservation |q_i T_us^{ij} q_j| = 7.105e-15  (IDENTICALLY ZERO)
+  Exact MSbar 1-diagram dipole loop: (-1.000000000)/eps + (+0.886294366)
+  Exact ln(4) - 1/2 = +0.886294361  (matches Ji & Liu 2208.05029 Sec. IV.D to 4.88e-09!)
+  After adding 1-loop hard matching (+1/eps + 1/4): finite const = +1/4 - 1/2 = -1/4 (Sec. IV.D total).
+
+==============================================================================
+MODULE 5: Exact SU(3) Gell-Mann commutators, 2-body Bethe log & polarizability
+==============================================================================
+  Exact SU(3) double commutator Q Qbar (9x9):  err = 1.78e-15
+  Exact SU(3) double commutator QQQ (27x27):   err = 5.33e-15
+  QED H atom:   S=1.0000000000 (1), L_d=-0.263869, L_c=+0.457833, (L-1/4)/2=-0.028018 (JYL -0.028), 2*S_-1=4.50000000 (9/2)
+  Large-Nc QQb: S=2.0000000000 (2), S_-1=1.1666666667 (exact 7/6 = 1.1666666667)
+  QCD Nc=3 QQb: S=2.1250000000 (exact 17/8 = 2.125), L_tot=+3.6741646885, Delta_bar=1.186921 mu(CF*as)^2
+  QCD Nc=3 polarizability: C_F * S_-1 = 1.4682352941 (exact 1872/1275 = 1.4682352941, err=0.00e+00)
+
+==============================================================================
+MODULE 6: Exact 3-body Omega_QQQ coupled {O^A, O^S} octet Bethe log & beta_E
+==============================================================================
+  Derived 2x2 SU(3) octet pair color matrices directly from 27x27 Gell-Mann matrices:
+    C_12 = diag(+1.0000, -0.5000),  off-diag C_13 = -0.649519 (exact +-3*sqrt(3)/8 = 0.649519)
+  Coupled {O^A, O^S} L=1^- ECG basis: 268 (62 kept)
+  Lowest octet energy E_{o,0} = -0.199817  (gap Delta_min = 0.871958 > 0)
+  0th sum rule: sum W_M         = 3.400587 vs exact 3.400759 (err 0.005%)
+  1st SU(3) SR: sum 2*Delta*W_M = 9.983966 vs exact 9.982384 (err 0.016%)
+  Exact 3-body Bethe log L_tot  = +23.071957  (Delta_bar = 1.58773 m_Q((2/3)as)^2)
+  Exact 3-body polarizability:    sum W_M/Delta_M = 2.596674  => beta_E = 0.649168 / [m_Q^3 ((2/3)as)^4]
+
+==============================================================================
+MODULE 7: Soft 1-loop QCD (gluon IR pole, quark triangle, 2- & 3-body NLO)
+==============================================================================
+  Coulomb-gauge 1-loop Pi^{00}_g: (-3.66666667)/eps + (-3.44444444)  [exact: -11/3/eps - 31/9]
+  Soft gluon IR log: <T_ii> = -5.88e-11, <T_zz> = -0.0888888889 (exact -4/45)
+  Matching soft IR pole coeff = -5*<T_zz> = +0.4444444443 (exact +4/9 matching ultrasoft C_A pole!)
+  1-loop quark triangle: |q.dV|/q^3 = 7.95e-08, c1 = +0.166666542 (+1/6), c2 = -0.055556304 (-1/18)
+  Verified exact 2-body closed-form soft NLO across mass ratios (|I - II| < 1e-9):
+    Pure WI+WF running = +(13/18) beta_0 (M/mu) alpha_s/(4pi)  [a_1 & ln(mu a_0) cancel identically!]
+    Complete light-quark (n_f) soft = +(5/27) (M/mu) n_f alpha_s/pi
+  3-body soft running WI+WF (coeff of beta_0 alpha_s/(4pi)): I = +7.850068, II = +7.854648 (|I-II| = 4.58e-03)
+  3-body complete light-quark (n_f alpha_s/pi): +2.347556  (Formula II: +2.346793)
+  3-body gluon WI+WF (C_A alpha_s/pi):          +7.195896
+
+==============================================================================
+MODULE 8: Physical 6f/5f pure-QCD & asymptotic phenomenology + error budget
+==============================================================================
+  Omega_ttt++ (6f pure QCD, J^P=3/2^+, strictly stable by >= 2.41 GeV):
+    p_B = 18.010 GeV, alpha_s(p_B) = 0.15655, |E_B^LO| = 2.0145 GeV (Lambda/E_B = 0.149)
+    D_LO    = +8.9917
+    NLO: CF_log=-3.7032, CA_log=-3.3903, Bethe=+2.2994, nf=+0.5849, WI=+1.0757
+    dD_NLO  = -3.1335  (LO+NLO = +5.8583)
+    NP:  dM_<G^2>=0.0631 MeV, glueball=-0.0680, 2pi+sig=-0.0339, IR=-0.2549 (dD_NP=-0.3568)
+    Naive Cornell string check (sigma=0.18 GeV^2 all the way to r=0): -0.0919
+    CENTRAL D_mono(Omega_ttt++) = +5.501 +/- 2.638  (scale pm0.051, c_soft pm2.385, NP pm0.256, NNLO pm1.092, rel pm0.098)
+    EXTREME simultaneous worst case = +1.403 > 0; critical c_tilde_soft to reach D=0 = -9.23
+
+  Comparison table across physical & asymptotic pure-QCD hadrons:
+  Hadron                       | p_B(GeV) | as(pB) | E_B(GeV) | Lam/EB |    D_LO |  dD_NLO |    dD_NP |    D_tot
+  -----------------------------------------------------------------------------------------------------------
+  Omega_ttt++ (6f, 3/2+)       |    18.01 | 0.1565 |    2.015 |  0.149 |  +8.992 |  -3.133 |   -0.357 |   +5.501
+  T_b+ (6f, t bbar, 0-)        |     1.90 | 0.3057 |    0.386 |  0.776 | +37.130 |  -2.235 |  -10.366 |  +24.530
+  Omega_bbb- (5f, 3/2+)        |     1.24 | 0.3896 |    0.346 |  0.868 |  +8.992 |  -1.765 |   -7.160 |   +0.066
+  B_c+ (5f, c bbar, 0-)        |     0.83 | 0.5450 |    0.327 |  0.918 |  +4.212 |  +1.472 |   -2.567 |   +3.117
+  Asymp Omega_QQQ (1 TeV)      |    80.22 | 0.1203 |    6.897 |  0.043 |  +8.992 |  -2.882 |   -0.066 |   +6.044
+  Asymp Omega_QQQ (1 PeV)      | 42791.14 | 0.0642 | 1962.508 |  0.000 |  +8.992 |  -2.256 |   -0.000 |   +6.736
+  Asymp Q1Q2bar (1,1.01 TeV)   |    80.56 | 0.1202 |    6.458 |  0.046 |  +3.000 |  -0.984 |   -0.017 |   +1.999
+  Asymp Q1Q2bar (1,1.01 PeV)   | 42989.54 | 0.0642 | 1838.952 |  0.000 |  +3.000 |  -0.810 |   -0.000 |   +2.190
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 4.79 s!
+==============================================================================

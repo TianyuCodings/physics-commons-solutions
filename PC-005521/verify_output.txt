@@ -1,0 +1,171 @@
+====================================================================================
+PC-005521 VERIFICATION SUITE — COMPACTION TAILS, SM HAWKING EVOLUTION & ASTEROID WINDOW
+====================================================================================
+
+[SUITE 1] SM HAWKING EVOLUTION & 2606.13788 CONTINUITY JACOBIAN
+  M_evp = 5.18581e+14 g, T_BH(M_evp) = 20.388 MeV
+  eps_SM(1e18 g) = 2.84660e-04, eps_SM(M_evp) = 5.04172e-04, eps_SM(1e11 g) = 4.33008e-03, max ratio = 8.588
+  Universal-tail ratio psi_exact / psi_no_eps at m = (1e11, 1e13, 1e14, 3e14, 5e14) g:
+    0.1164, 0.1562, 0.6400, 0.8238, 0.9353
+  2606.13788 Fermi-LAT universal-tail calibration: S_surv=0.9655, U_evp_max = 1.1949e-09
+
+[SUITE 2] ASYMPTOTIC TAIL THEOREMS (THEOREM 1 LOW-MASS & THEOREM 2 HIGH-MASS)
+  Theorem 1 verification: psi_num / (C_low_exact * M^(1/gamma)) at M = 1e-6 * m_p:
+    LN D=0.3  : ratio = 1.000000, slope_lo = 2.7778 (exact 1/g = 2.7778), C_low*m_p^(1+1/g) = 2.9867e+00
+    LN D=2.0  : ratio = 1.000000, slope_lo = 2.7778 (exact 1/g = 2.7778), C_low*m_p^(1+1/g) = 7.6092e+00
+    LN D=5.0  : ratio = 1.000000, slope_lo = 2.7607 (exact 1/g = 2.7778), C_low*m_p^(1+1/g) = 4.7423e+02
+    BPL(4,1)  : ratio = 1.000000, slope_lo = 2.7778 (exact 1/g = 2.7778), C_low*m_p^(1+1/g) = 3.2666e+00
+    Plat W=8  : ratio = 1.000000, slope_lo = 2.7778 (exact 1/g = 2.7778), C_low*m_p^(1+1/g) = 1.6666e+00
+  Theorem 2 verification (variance scaling, LN sub-horizon leakage & plateau -3/2 power law):
+    LN(D=0.3) large-r sub-horizon leakage: d ln(sc2)/d ln(r) = -3.994 (exact theory -4.000 => exp(-c M^2))
+    BPL(ng=4, nd=4): d ln(sc2)/d ln(r) small-r = +3.891 (th +4.0), large-r = -3.886 (th -4.0)
+    BPL(ng=4, nd=1): d ln(sc2)/d ln(r) small-r = +1.000 (th +1.0), large-r = -3.882 (th -4.0)
+    BPL(ng=2, nd=2): d ln(sc2)/d ln(r) small-r = +2.000 (th +2.0), large-r = -2.000 (th -2.0)
+    Plateau W= 6.0: high-mass slope d ln(psi)/d ln(M) = -1.5741 (exact theory -1.5000)
+    Plateau W= 8.0: high-mass slope d ln(psi)/d ln(M) = -1.5031 (exact theory -1.5000)
+    Plateau W=10.0: high-mass slope d ln(psi)/d ln(M) = -1.4995 (exact theory -1.5000)
+    Plateau W=12.0: high-mass slope d ln(psi)/d ln(M) = -1.4994 (exact theory -1.5000)
+
+[SUITE 3] EXACT CLOSED-FORM P_USR, SUPER-HORIZON POLE PATHOLOGY & STOCHASTIC BROADENING
+  Closed-form P_USR(C_l|r) vs direct quadrature (12 cases, beta=0.404..3.0): max rel_err = 1.49e-14
+  Exact coordinate-radius USR UV-pole threshold beta_crit(Delta):
+    Delta=0.3: sc2_p=0.9097, sr2_p=0.1223 => beta_crit = 2.005
+    Delta=1.0: sc2_p=0.3943, sr2_p=0.2978 => beta_crit = 1.553
+    Delta=2.0: sc2_p=0.2075, sr2_p=0.3822 => beta_crit = 1.155
+    Delta=5.0: sc2_p=0.0844, sr2_p=0.4500 => beta_crit = 0.720
+  Unregulated coord-radius USR (D=2.0, beta=0.8): slope_lo(psi)=-0.563 (spurious ~ -0.5!), 2025 max_f=3.064e-02
+  Resolved Local-USR (W_loc = W_s(kr) - W_s(5kr)) vs Physical Areal-Radius USR (Delta_N = 3.0):
+    D=0.3 beta=0.000 | Local: A=7.656e-03, std=0.397, f_II=5.13e-42, 2025=[8.30e+17,8.96e+21]
+    D=0.3 beta=0.404 | Local: A=6.521e-03, std=0.400, f_II=1.26e-33, 2025=[8.33e+17,8.93e+21] | Areal: A=6.374e-03, std=0.384, 2025=[8.59e+17,9.53e+21]
+    D=0.3 beta=1.000 | Local: A=4.992e-03, std=0.416, f_II=5.82e-17, 2025=[8.44e+17,8.69e+21] | Areal: A=4.871e-03, std=0.386, 2025=[8.03e+17,8.87e+21]
+    D=0.3 beta=2.000 | Local: A=2.592e-03, std=0.415, f_II=4.68e-05, 2025=[8.29e+17,8.65e+21] | Areal: A=2.486e-03, std=0.426, 2025=[7.69e+17,7.88e+21]
+    D=0.3 beta=3.000 | Local: A=1.361e-03, std=0.399, f_II=2.30e-03, 2025=[8.37e+17,8.96e+21] | Areal: A=1.310e-03, std=0.442, 2025=[8.94e+17,8.85e+21]
+    D=2.0 beta=0.000 | Local: A=3.192e-02, std=0.775, f_II=3.69e-44, 2025=[1.05e+18,3.86e+21]
+    D=2.0 beta=0.404 | Local: A=2.367e-02, std=0.778, f_II=7.07e-29, 2025=[1.05e+18,3.83e+21] | Areal: A=2.296e-02, std=0.751, 2025=[9.84e+17,3.95e+21]
+    D=2.0 beta=1.000 | Local: A=1.481e-02, std=0.778, f_II=6.86e-16, 2025=[1.05e+18,3.83e+21] | Areal: A=1.435e-02, std=0.751, 2025=[1.07e+18,4.32e+21]
+    D=2.0 beta=2.000 | Local: A=7.387e-03, std=0.772, f_II=3.17e-08, 2025=[1.05e+18,3.90e+21] | Areal: A=7.173e-03, std=0.754, 2025=[1.08e+18,4.29e+21]
+    D=2.0 beta=3.000 | Local: A=4.252e-03, std=0.768, f_II=1.78e-05, 2025=[1.04e+18,3.94e+21] | Areal: A=4.140e-03, std=0.759, 2025=[1.11e+18,4.33e+21]
+  Stochastic exponential-tail broadening (kappa = 2.0 Gaussian, 1.0 Exp, 0.7 Stretched):
+    LN(D=1.0, kappa=2.0): A=1.714e-02, std=0.516 (ratio/G=1.000) | 2025=[8.61e+17,7.11e+21](6.5e+09) | Fut=[1.07e+18,1.36e+21](1.6e+09)
+    LN(D=1.0, kappa=1.0): A=1.748e-03, std=0.616 (ratio/G=1.194) | 2025=[9.20e+17,5.75e+21](5e+08) | Fut=[1.13e+18,8.72e+20](6.7e+07)
+    LN(D=1.0, kappa=0.7): A=3.405e-04, std=0.685 (ratio/G=1.329) | 2025=[9.74e+17,4.89e+21](7e+07) | Fut=[1.19e+18,6.40e+20](1.1e+07)
+    LN(D=2.0, kappa=2.0): A=3.192e-02, std=0.775 (ratio/G=1.000) | 2025=[1.05e+18,3.86e+21](9.6e+06) | Fut=[1.26e+18,4.25e+20](1.2e+06)
+    LN(D=2.0, kappa=1.0): A=3.192e-03, std=1.001 (ratio/G=1.290) | 2025=[1.30e+18,1.93e+21](1.6e+05) | Fut=[1.49e+18,1.47e+20](8.3e+03)
+    LN(D=2.0, kappa=0.7): A=6.116e-04, std=1.148 (ratio/G=1.481) | 2025=[1.49e+18,1.12e+21](1.7e+04) | Fut=[1.67e+18,7.06e+19](7.3e+02)
+    LN(D=3.0, kappa=2.0): A=4.675e-02, std=1.070 (ratio/G=1.000) | 2025=[1.38e+18,1.50e+21](4.6e+04) | Fut=[1.56e+18,1.04e+20](2.5e+03)
+    LN(D=3.0, kappa=1.0): A=4.608e-03, std=1.415 (ratio/G=1.322) | 2025=[1.84e+18,3.63e+20](5.2e+02) | Fut=[1.97e+18,1.73e+19](19)
+    LN(D=3.0, kappa=0.7): A=8.711e-04, std=1.636 (ratio/G=1.529) | 2025=[2.12e+18,1.25e+20](72) | Fut=[2.24e+18,4.99e+18](2.1)
+    LN(D=5.0, kappa=2.0): A=7.596e-02, std=1.679 (ratio/G=1.000) | 2025=[2.13e+18,1.01e+20](45) | Fut=[2.24e+18,3.91e+18](1.7)
+    LN(D=5.0, kappa=1.0): A=7.290e-03, std=2.241 (ratio/G=1.335) | 2025=[2.54e+18,4.23e+18](1.4) | Fut=[nan,nan](0.098)
+    LN(D=5.0, kappa=0.7): A=1.341e-03, std=2.593 (ratio/G=1.544) | 2025=[nan,nan](0.32) | Fut=[nan,nan](0.04)
+
+[SUITE 4] CONFRONTATION WITH GORTON & GREEN (2403.03839) & GERMANI-SHETH PEAK THEORY
+  A) Stellar (30 M_sun) vs Asteroid (1e19 g) rarity-narrowing effect:
+    Delta=0.3: Stellar(nu=5.46, std=0.423) -> Asteroid(nu=7.99, std=0.397) [-6.0%]
+    Delta=1.0: Stellar(nu=5.63, std=0.624) -> Asteroid(nu=8.11, std=0.516) [-17.3%]
+    Delta=2.0: Stellar(nu=5.75, std=1.012) -> Asteroid(nu=8.19, std=0.775) [-23.3%]
+    Delta=5.0: Stellar(nu=5.97, std=2.209) -> Asteroid(nu=8.33, std=1.679) [-24.0%]
+  B) Compaction-Threshold & Germani-Sheth Peaks vs Gow-SLN / Gow-GCC (2403.03839):
+    GS-Peak Delta=0.5: A=1.159e-02, std(ln M)=0.393, slope_lo=2.778
+    GS-Peak Delta=2.0: A=2.610e-02, std(ln M)=0.806, slope_lo=2.777
+    GS-Peak Delta=5.0: A=5.436e-02, std(ln M)=1.683, slope_lo=2.028
+    D=0.3 [GG24-like   ] CT=[1.50e+17,8.96e+21](1.3e+14) | SLN=[1.44e+17,8.63e+21](5.9e+46) | GCC=[1.48e+17,8.74e+21](1.1e+16)
+    D=0.3 [Current-2025] CT=[8.30e+17,8.96e+21](4.4e+11) | SLN=[4.86e+17,8.63e+21](6e+40) | GCC=[7.03e+17,8.74e+21](2.4e+13)
+    D=0.3 [Future-GG24 ] CT=[1.03e+18,2.44e+21](1.9e+11) | SLN=[7.72e+17,2.18e+21](1.3e+33) | GCC=[9.34e+17,2.31e+21](6.2e+12)
+    D=0.3 [Future-2025 ] CT=[1.03e+18,2.44e+21](1.9e+11) | SLN=[7.72e+17,2.18e+21](1.3e+33) | GCC=[9.34e+17,2.31e+21](6.2e+12)
+    D=1.0 [GG24-like   ] CT=[1.47e+17,7.11e+21](1.9e+12) | SLN=[1.44e+17,6.55e+21](2e+20) | GCC=[1.45e+17,6.55e+21](4e+16)
+    D=1.0 [Current-2025] CT=[8.61e+17,7.11e+21](6.5e+09) | SLN=[6.25e+17,6.55e+21](1.9e+18) | GCC=[6.77e+17,6.55e+21](2.3e+14)
+    D=1.0 [Future-GG24 ] CT=[1.07e+18,1.36e+21](1.6e+09) | SLN=[9.02e+17,1.13e+21](1.2e+15) | GCC=[9.37e+17,1.16e+21](6.3e+12)
+    D=1.0 [Future-2025 ] CT=[1.07e+18,1.36e+21](1.6e+09) | SLN=[9.02e+17,1.13e+21](1.2e+15) | GCC=[9.37e+17,1.16e+21](6.3e+12)
+    D=2.0 [GG24-like   ] CT=[1.63e+17,3.86e+21](9.4e+08) | SLN=[1.42e+17,2.92e+21](1.2e+09) | GCC=[1.42e+17,2.95e+21](1.4e+09) | GS=[1.60e+17,3.50e+21](4.9e+08)
+    D=2.0 [Current-2025] CT=[1.05e+18,3.86e+21](9.6e+06) | SLN=[1.00e+18,2.92e+21](6e+07) | GCC=[9.97e+17,2.95e+21](4.8e+07) | GS=[1.03e+18,3.50e+21](5.4e+06)
+    D=2.0 [Future-GG24 ] CT=[1.26e+18,4.25e+20](1.2e+06) | SLN=[1.24e+18,2.63e+20](5.7e+05) | GCC=[1.23e+18,2.70e+20](6.5e+05) | GS=[1.24e+18,3.56e+20](6.8e+05)
+    D=2.0 [Future-2025 ] CT=[1.26e+18,4.25e+20](1.2e+06) | SLN=[1.24e+18,2.63e+20](5.7e+05) | GCC=[1.23e+18,2.70e+20](6.5e+05) | GS=[1.24e+18,3.56e+20](6.8e+05)
+    D=5.0 [GG24-like   ] CT=[3.93e+17,1.01e+20](5.2e+02) | SLN=[5.12e+17,1.07e+19](12) | GCC=[8.61e+17,4.66e+19](51) | GS=[4.13e+17,9.37e+19](3e+02)
+    D=5.0 [Current-2025] CT=[2.13e+18,1.01e+20](45) | SLN=[2.44e+18,1.07e+19](2.8) | GCC=[3.61e+18,4.66e+19](8.9) | GS=[2.21e+18,9.37e+19](37)
+    D=5.0 [Future-GG24 ] CT=[2.24e+18,3.91e+18](1.7) | SLN=[nan,nan](0.2) | GCC=[nan,nan](0.42) | GS=[2.32e+18,3.58e+18](1.4)
+    D=5.0 [Future-2025 ] CT=[2.24e+18,3.91e+18](1.7) | SLN=[nan,nan](0.2) | GCC=[nan,nan](0.42) | GS=[2.32e+18,3.58e+18](1.4)
+
+[SUITE 5] PHASE DIAGRAMS: CRITICAL CLOSURE WIDTHS, BPL & PLATEAU RESONANCE
+  A) Log-normal critical closure scan (Gaussian kappa=2 vs Stochastic kappa=1):
+    kap=2.0 D=0.3 (std=0.397): Cons=[2.35e+17,8.96e+21](5e+13) | 2025=[8.30e+17,8.96e+21](4.4e+11) | EDGES=[8.30e+17,8.96e+21](4.4e+11) | Fut=[1.03e+18,2.44e+21](1.9e+11)
+    kap=2.0 D=2.0 (std=0.775): Cons=[2.88e+17,3.86e+21](3.3e+08) | 2025=[1.05e+18,3.86e+21](9.6e+06) | EDGES=[1.05e+18,3.86e+21](9.6e+06) | Fut=[1.26e+18,4.25e+20](1.2e+06)
+    kap=2.0 D=4.0 (std=1.374): Cons=[4.74e+17,4.37e+20](7.4e+03) | 2025=[1.77e+18,4.37e+20](8.6e+02) | EDGES=[1.97e+18,4.37e+20](8.6e+02) | Fut=[1.90e+18,2.15e+19](26)
+    kap=2.0 D=5.0 (std=1.679): Cons=[5.84e+17,1.01e+20](2.7e+02) | 2025=[2.13e+18,1.01e+20](45) | EDGES=[2.82e+18,1.01e+20](45) | Fut=[2.24e+18,3.91e+18](1.7)
+    kap=2.0 D=5.5 (std=1.830): Cons=[6.32e+17,4.55e+19](63) | 2025=[2.27e+18,4.55e+19](16) | EDGES=[3.36e+18,4.55e+19](13) | Fut=[nan,nan](0.63)
+    kap=2.0 D=6.0 (std=1.980): Cons=[6.70e+17,1.98e+19](20) | 2025=[2.39e+18,1.98e+19](6.1) | EDGES=[3.98e+18,1.98e+19](4.3) | Fut=[nan,nan](0.29)
+    kap=2.0 D=7.0 (std=2.277): Cons=[7.16e+17,3.46e+18](3.4) | 2025=[2.55e+18,3.46e+18](1.2) | EDGES=[nan,nan](0.62) | Fut=[nan,nan](0.09)
+    kap=2.0 D=8.0 (std=2.568): Cons=[nan,nan](0.77) | 2025=[nan,nan](0.34) | EDGES=[nan,nan](0.16) | Fut=[nan,nan](0.044)
+    -> Critical closure (kap=2.0): Fut(D_max=5.27, std_c=1.76) | EDGES(D_max=6.76, std_c=2.20) | 2025(D_max=7.14, std_c=2.32) | Cons(D_max=7.83, std_c=2.52)
+    kap=1.0 D=3.0 (std=1.415): Cons=[4.94e+17,3.63e+20](3.6e+03) | 2025=[1.84e+18,3.63e+20](5.2e+02) | EDGES=[2.09e+18,3.63e+20](5.2e+02) | Fut=[1.97e+18,1.73e+19](19)
+    kap=1.0 D=4.0 (std=1.832): Cons=[6.41e+17,4.50e+19](59) | 2025=[2.31e+18,4.50e+19](16) | EDGES=[3.45e+18,4.50e+19](13) | Fut=[nan,nan](0.62)
+    kap=1.0 D=4.5 (std=2.038): Cons=[6.93e+17,1.42e+19](15) | 2025=[2.46e+18,1.42e+19](4.1) | EDGES=[4.38e+18,1.42e+19](2.7) | Fut=[nan,nan](0.2)
+    kap=1.0 D=5.0 (std=2.241): Cons=[7.20e+17,4.23e+18](3.8) | 2025=[2.54e+18,4.23e+18](1.4) | EDGES=[nan,nan](0.77) | Fut=[nan,nan](0.098)
+    kap=1.0 D=5.5 (std=2.443): Cons=[7.24e+17,1.22e+18](1.4) | 2025=[nan,nan](0.57) | EDGES=[nan,nan](0.28) | Fut=[nan,nan](0.057)
+    kap=1.0 D=6.0 (std=2.641): Cons=[nan,nan](0.56) | 2025=[nan,nan](0.26) | EDGES=[nan,nan](0.11) | Fut=[nan,nan](0.036)
+    -> Critical closure (kap=1.0): Fut(D_max=3.86, std_c=1.77) | EDGES(D_max=4.89, std_c=2.20) | 2025(D_max=5.19, std_c=2.32) | Cons(D_max=5.69, std_c=2.52)
+  B) Broken Power-Law (USR) Gaussian windows:
+    BPL(ng=4, nd=4.0): A=1.048e-02, std=0.399 | 2025=[8.31e+17(511keV24), 8.93e+21(HSC20)] | Fut=[1.03e+18,2.42e+21](1.9e+11)
+    BPL(ng=4, nd=2.0): A=8.923e-03, std=0.415 | 2025=[8.34e+17(511keV24), 8.66e+21(HSC20)] | Fut=[1.04e+18,2.23e+21](1e+11)
+    BPL(ng=4, nd=1.0): A=7.880e-03, std=0.444 | 2025=[8.49e+17(511keV24), 8.25e+21(HSC20)] | Fut=[1.05e+18,1.97e+21](3e+10)
+    BPL(ng=4, nd=0.5): A=7.205e-03, std=0.498 | 2025=[9.01e+17(511keV24), 7.53e+21(HSC20)] | Fut=[1.11e+18,1.60e+21](7.6e+09)
+    BPL(ng=2, nd=2.0): A=7.867e-03, std=0.432 | 2025=[8.36e+17(511keV24), 8.38e+21(HSC20)] | Fut=[1.04e+18,2.04e+21](3.2e+10)
+    BPL(ng=2, nd=1.0): A=7.219e-03, std=0.473 | 2025=[8.55e+17(511keV24), 7.77e+21(HSC20)] | Fut=[1.06e+18,1.70e+21](9.2e+09)
+  C) Broad Plateau (W, tilt n_t) windows & critical tilt resonance n_t^crit ~ -1/S_0:
+    Plateau(W= 2.0, nt=+0.00): A=7.051e-03, std=0.505 | 2025=[8.42e+17,7.20e+21](1.3e+10) | Fut=[1.04e+18,1.41e+21](3.1e+09)
+    Plateau(W= 4.0, nt=+0.00): A=6.151e-03, std=1.039 | 2025=[7.67e+17,1.61e+21](1.7e+06) | Fut=[9.38e+17,1.20e+20](2.3e+05)
+    Plateau(W= 6.0, nt=+0.00): A=5.936e-03, std=1.671 | 2025=[7.13e+17,1.51e+20](5.3e+02) | Fut=[8.70e+17,4.86e+18](16)
+    Plateau(W= 7.0, nt=+0.00): A=5.852e-03, std=1.867 | 2025=[7.09e+17,4.95e+19](65) | Fut=[8.72e+17,1.17e+18](1.3)
+    Plateau(W= 7.5, nt=+0.00): A=5.812e-03, std=1.935 | 2025=[7.04e+17,2.99e+19](34) | Fut=[nan,nan](0.71)
+    Plateau(W= 8.0, nt=+0.00): A=5.774e-03, std=1.988 | 2025=[7.05e+17,1.92e+19](17) | Fut=[nan,nan](0.57)
+    Plateau(W=10.0, nt=+0.00): A=5.624e-03, std=2.094 | 2025=[7.03e+17,7.34e+18](3.3) | Fut=[nan,nan](0.48)
+    Plateau(W=12.0, nt=+0.00): A=5.483e-03, std=2.121 | 2025=[7.04e+17,6.72e+18](2.6) | Fut=[nan,nan](0.48)
+    Plateau(W= 8.0, nt=+0.05): A=5.146e-03, std=0.931 | 2025=[7.87e+17,2.06e+21](4.8e+03) | Fut=[9.69e+17,9.08e+19](1.3e+02)
+    Plateau(W= 8.0, nt=-0.05): A=5.843e-03, std=2.251 | 2025=[3.01e+17,6.56e+17](2.1) | Fut=[nan,nan](0.063)
+    Plateau(W= 8.0, nt=-0.10): A=5.260e-03, std=1.068 | 2025=[2.86e+19,1.89e+21](1.7e+02) | Fut=[2.96e+19,2.35e+20](31)
+    Plateau(W=10.0, nt=-0.05): A=5.722e-03, std=2.472 | 2025=[nan,nan](0.1) | Fut=[nan,nan](0.075)
+    -> Scale-invariant plateau Future closure: W_crit^fut = 7.21
+
+[SUITE 6] SYSTEMATIC UNCERTAINTY BUDGET & CONVERGENCE CHECKS
+  D=0.3 Baseline (g=0.36,Cc=0.50,K=3.3) : std=0.397 | 2025=[8.30e+17,8.96e+21] | Fut=[1.03e+18,2.44e+21](1.9e+11)
+  D=0.3 gamma=0.34                      : std=0.382 | 2025=[7.53e+17,9.05e+21] | Fut=[9.61e+17,2.51e+21](7.7e+11)
+  D=0.3 gamma=0.38                      : std=0.413 | 2025=[9.21e+17,8.92e+21] | Fut=[1.12e+18,2.38e+21](5.1e+10)
+  D=0.3 Cc=0.45                         : std=0.398 | 2025=[8.29e+17,8.94e+21] | Fut=[1.03e+18,2.43e+21](1.9e+11)
+  D=0.3 Cc=0.55                         : std=0.396 | 2025=[8.32e+17,9.00e+21] | Fut=[1.04e+18,2.45e+21](1.9e+11)
+  D=0.3 K=6.0                           : std=0.397 | 2025=[8.32e+17,8.99e+21] | Fut=[1.03e+18,2.44e+21](1.9e+11)
+  D=5.0 Baseline (g=0.36,Cc=0.50,K=3.3) : std=1.679 | 2025=[2.13e+18,1.01e+20] | Fut=[2.24e+18,3.91e+18](1.7)
+  D=5.0 gamma=0.34                      : std=1.673 | 2025=[2.08e+18,1.04e+20] | Fut=[2.19e+18,4.04e+18](1.8)
+  D=5.0 gamma=0.38                      : std=1.684 | 2025=[2.18e+18,9.81e+19] | Fut=[2.29e+18,3.78e+18](1.6)
+  D=5.0 Cc=0.45                         : std=1.682 | 2025=[2.13e+18,9.96e+19] | Fut=[2.24e+18,3.84e+18](1.6)
+  D=5.0 Cc=0.55                         : std=1.677 | 2025=[2.13e+18,1.02e+20] | Fut=[2.24e+18,3.95e+18](1.7)
+  D=5.0 K=6.0                           : std=1.667 | 2025=[2.13e+18,1.07e+20] | Fut=[2.24e+18,4.18e+18](1.9)
+  Local-quad D=0.3 f_NL=-1.0: A=1.162e-02, std=0.391 | 2025=[8.30e+17,9.06e+21]
+  Local-quad D=0.3 f_NL=+1.0: A=5.139e-03, std=0.404 | 2025=[8.35e+17,8.88e+21]
+  Local-quad D=2.0 f_NL=-1.0: A=4.130e-02, std=0.780 | 2025=[1.05e+18,3.81e+21]
+  Local-quad D=2.0 f_NL=+1.0: A=1.698e-02, std=0.777 | 2025=[1.05e+18,3.85e+21]
+  Hawking evolution & extrapolation sensitivity at Delta=5, m_p=2e+18 g (511keV24 & CMB_AK20):
+    mode=exact       : 1-S_surv=1.074e-10 | f511(bolo=8.3648e-01, pl=8.3670e-01, none=8.3690e-01) | fCMB_AK20=1.512e+03
+    mode=no_eps_ratio: 1-S_surv=9.940e-11 | f511(bolo=8.3601e-01, pl=8.3656e-01, none=8.3684e-01) | fCMB_AK20=1.512e+03
+    mode=const_Mstar : 1-S_surv=1.284e-10 | f511(bolo=8.3601e-01, pl=8.3657e-01, none=8.3685e-01) | fCMB_AK20=1.512e+03
+    mode=unevolved   : 1-S_surv=0.000e+00 | f511(bolo=8.3537e-01, pl=8.3641e-01, none=8.3677e-01) | fCMB_AK20=1.512e+03
+  Hawking evolution & extrapolation sensitivity at Delta=5, m_p=1e+16 g (511keV24 & CMB_AK20):
+    mode=exact       : 1-S_surv=3.576e-04 | f511(bolo=6.2596e-06, pl=6.7433e-06, none=7.2553e-06) | fCMB_AK20=1.460e-04
+    mode=no_eps_ratio: 1-S_surv=3.384e-04 | f511(bolo=5.4251e-06, pl=6.4653e-06, none=7.1399e-06) | fCMB_AK20=1.460e-04
+    mode=const_Mstar : 1-S_surv=3.586e-04 | f511(bolo=5.3608e-06, pl=6.4498e-06, none=7.1568e-06) | fCMB_AK20=1.460e-04
+    mode=unevolved   : 1-S_surv=0.000e+00 | f511(bolo=1.2656e-06, pl=4.1319e-06, none=6.2294e-06) | fCMB_AK20=1.461e-04
+  Fermi-LAT 2606.13788 universal-tail bound at Delta=5, m_p=2e18 g: f_PBH <= 89.14
+  Quadrature refinement check (2x grid): rel diff std(ln M) = 1.63e-04 (D=0.3), 4.71e-06 (D=5.0)
+
+[SUITE 7] DIRECT QUANTITATIVE AUDIT OF PRIOR SUBMISSION #12036 ON REAL PBHBOUNDS
+  #12036 (T=3e+17, s=0.4): claimed=       1 | REAL Cons=       1, REAL 2025=  0.0151 (511keV24=0.0151, HSC20=1.83e+125)
+  #12036 (T=3e+17, s=1.4): claimed=0.000868 | REAL Cons=0.000737, REAL 2025= 5.6e-05 (511keV24=5.6e-05, HSC20=6.55e+11)
+  #12036 (T=3e+17, s=2.1): claimed= 1.9e-05 | REAL Cons=1.07e-05, REAL 2025=1.81e-06 (511keV24=2.11e-06, HSC20=6.02e+05)
+  #12036 (T=1e+19, s=0.4): claimed=       1 | REAL Cons=       1, REAL 2025=       1 (511keV24=8.43e+03, HSC20=2.25e+51)
+  #12036 (T=1e+19, s=1.4): claimed=       1 | REAL Cons=       1, REAL 2025=   0.202 (511keV24=0.202, HSC20=2.8e+05)
+  #12036 (T=1e+19, s=2.1): claimed= 0.00654 | REAL Cons= 0.00455, REAL 2025=0.000571 (511keV24=0.000571, HSC20=405)
+  #12036 (T=5e+21, s=0.4): claimed=       1 | REAL Cons=       1, REAL 2025=       1 (511keV24=1.32e+14, HSC20=2.83)
+  #12036 (T=5e+21, s=1.4): claimed=       1 | REAL Cons=   0.427, REAL 2025=   0.427 (511keV24=3.5e+08, HSC20=0.427)
+  #12036 (T=5e+21, s=2.1): claimed=   0.638 | REAL Cons=   0.128, REAL 2025=   0.128 (511keV24=666, HSC20=0.128)
+  Summary: 3/5 cases claimed f_PBH=1 in #12036 are EXCLUDED by real 2025 bounds.
+
+ALL 7 VERIFICATION SUITES PASSED (exit 0) in 64.8 s.

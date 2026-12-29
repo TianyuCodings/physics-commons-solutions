@@ -1,0 +1,98 @@
+==============================================================================================
+PC-005723 VERIFICATION SUITE: DIRECT ONE-LOOP BOUND-STATE QED FOR H2Se2, H2Te2, H2Po2
+==============================================================================================
+
+[1] ONE-LOOP SELF-ENERGY BENCHMARK: U^{91+} 1s1/2 (Z=92) vs 2501.10027 Tables 3 & 4
+    Delta E^(0)_R : F = -2.155559  (2501.10027 ref: -2.15555, diff=-8.74e-06)
+    Delta E^(1)_R : F = +1.983971  (2501.10027 ref: +1.98401, diff=-3.94e-05)
+    Delta E^mp_-1 : F = +1.512426  (2501.10027 ref: +1.51132, diff=+1.11e-03)
+    Delta E^mp_+1 : F = +0.123583  (2501.10027 ref: +0.12089, diff=+2.69e-03)  [0.7s]
+
+[2] ALL-11-DIAGRAM PNC QED BENCHMARK: H-like 2s-2p1/2 (Z=55) vs hep-ph/0302202 Table II
+    Term   |  Computed   SPVC Ref       Diff
+    QV1    |    -1.4059     -1.411    +0.0051
+    QV2    |    -7.5630     -7.609    +0.0460
+    QV3    |    -2.2012     -2.201    -0.0002
+    QSL1   |    -1.6368     -1.637    +0.0002
+    QSL2   |    +0.7682     +0.768    +0.0002
+    QSL3   |    +3.9103     +3.911    -0.0007
+    QSL4   |    +0.0118     +0.012    -0.0002
+    QSR1   |    -0.5295     -0.530    +0.0005
+    QSR2   |    +0.6732     +0.673    +0.0002
+    QSR3   |    +3.9878     +3.989    -0.0012
+    QSR4   |    +0.0284     +0.028    +0.0004
+    R(Za)  |    -3.9467     -4.007    +0.0603  (bind=-0.8006%, ref -0.815%, tail=+0.0100)
+
+[3] NEUTRAL AOC-DHF + QED BENCHMARK (2207.14101 Table I) & Se/Te/Po ATOMIC DISSECTION
+    Cs 6s: E_DC=-3.4895 (ref -3.490) eV | VP=-2.9889e-04 (-0.00%) | SE_FG=2.3041e-03 (+0.01%)
+    Au 6s: E_DC=-7.9363 (ref -7.923) eV | VP=-4.6389e-03 (+0.08%) | SE_FG=2.3762e-02 (+0.09%)
+    Fr 7s: E_DC=-3.6112 (ref -3.611) eV | VP=-1.4380e-03 (-0.00%) | SE_FG=6.3332e-03 (+0.00%)
+    --- Neutral Se (Z=34, A=80, R_rms=4.172 fm): valence <4s|g5 rho|4p1/2> ---
+      Uehling : frozen= +0.1819%  relaxed= +0.1823%  (dEs=-0.0528, dEp1=+0.0084, dEp3=+0.0089 mEh)
+      WK_FG   : frozen= -0.0006%  relaxed= -0.0006%  (dEs=+0.0005, dEp1=-0.0001, dEp3=-0.0001 mEh)
+      PZ      : frozen= -0.3191%  relaxed= -0.3232%  (dEs=+0.6248, dEp1=-0.0986, dEp3=-0.1054 mEh)
+      FG_HF   : frozen= -1.5829%  relaxed= -1.5861%  (dEs=+0.4695, dEp1=-0.0750, dEp3=-0.0792 mEh)
+      FG_MAG  : frozen= +0.0011%  relaxed= +0.0023%  (dEs=+0.0857, dEp1=-0.0382, dEp3=+0.0047 mEh)
+      U+PZ    : frozen= -0.1379%  relaxed= -0.1416%  (dEs=+0.5722, dEp1=-0.0902, dEp3=-0.0965 mEh)
+      U+FG    : frozen= -1.4145%  relaxed= -1.4158%  (dEs=+0.5160, dEp1=-0.1014, dEp3=-0.0637 mEh)
+    --- Neutral Te (Z=52, A=130, R_rms=4.805 fm): valence <5s|g5 rho|5p1/2> ---
+      Uehling : frozen= +0.3852%  relaxed= +0.3876%  (dEs=-0.1146, dEp1=+0.0160, dEp3=+0.0193 mEh)
+      WK_FG   : frozen= -0.0030%  relaxed= -0.0031%  (dEs=+0.0025, dEp1=-0.0003, dEp3=-0.0004 mEh)
+      PZ      : frozen= -0.6426%  relaxed= -0.6619%  (dEs=+0.9614, dEp1=-0.1317, dEp3=-0.1631 mEh)
+      FG_HF   : frozen= -2.3632%  relaxed= -2.3773%  (dEs=+0.7038, dEp1=-0.0991, dEp3=-0.1187 mEh)
+      FG_MAG  : frozen= +0.0073%  relaxed= +0.0089%  (dEs=+0.1562, dEp1=-0.0781, dEp3=+0.0121 mEh)
+      U+PZ    : frozen= -0.2604%  relaxed= -0.2774%  (dEs=+0.8476, dEp1=-0.1158, dEp3=-0.1438 mEh)
+      U+FG    : frozen= -2.0121%  relaxed= -2.0222%  (dEs=+0.7831, dEp1=-0.1471, dEp3=-0.0832 mEh)
+    --- Neutral Po (Z=84, A=209, R_rms=5.531 fm): valence <6s|g5 rho|6p1/2> ---
+      Uehling : frozen= +1.0305%  relaxed= +1.0449%  (dEs=-0.5172, dEp1=+0.0222, dEp3=+0.0772 mEh)
+      WK_FG   : frozen= -0.0197%  relaxed= -0.0203%  (dEs=+0.0233, dEp1=-0.0006, dEp3=-0.0036 mEh)
+      PZ      : frozen= -1.4784%  relaxed= -1.5458%  (dEs=+2.4484, dEp1=-0.0896, dEp3=-0.3731 mEh)
+      FG_HF   : frozen= -3.3177%  relaxed= -3.3603%  (dEs=+1.6232, dEp1=-0.0904, dEp3=-0.2403 mEh)
+      FG_MAG  : frozen= +0.0357%  relaxed= +0.0410%  (dEs=+0.4367, dEp1=-0.2550, dEp3=+0.0419 mEh)
+      U+PZ    : frozen= -0.4658%  relaxed= -0.5197%  (dEs=+1.9385, dEp1=-0.0676, dEp3=-0.2966 mEh)
+      U+FG    : frozen= -2.4235%  relaxed= -2.4496%  (dEs=+1.7524, dEp1=-0.1945, dEp3=-0.1222 mEh)
+    Section [3] elapsed: 47.2s
+
+[4] DIRECT ALL-ORDERS FINITE-GAUSSIAN-NUCLEUS ONE-LOOP SE+V (10 parallel BS-QED runs: 38.8s)
+    Se (Z=34, A= 80, R_rms=4.172 fm): n56=-0.4096%, n74=-0.4187%, Richardson bind=-0.4309% (tot=-0.5471%, R_tot=-2.3552, q0_err=9.9e-06)
+    Te (Z=52, A=130, R_rms=4.805 fm): n56=-0.7102%, n74=-0.7147%, Richardson bind=-0.7208% (tot=-0.8369%, R_tot=-3.6031, q0_err=7.4e-06)
+    Po (Z=84, A=209, R_rms=5.531 fm): n56=-1.4144%, n74=-1.4151%, Richardson bind=-1.4160% (tot=-1.5322%, R_tot=-6.5961, q0_err=1.8e-05)
+    Po FNS check (R_V=0.20*R_rms -> 1.00*R_rms): R_tot = -7.2131 (-1.5593%) -> -6.5961 (-1.4160%), FNS shift = +0.1433%
+    Cs (Z=55) Finite-V SE+V = -0.7658% -> +VP(+0.406%)+EnE1(+0.10%) = -0.260% (Shabaev 2005 ref: -0.27(3)%)
+    Fr (Z=87) Finite-V SE+V = -1.4951% -> +VP(+1.009%)+EnE1(+0.19%) = -0.296% (Shabaev 2005 ref: -0.28(5)%)
+
+[5] ANALYTICAL KUCHIEV-FLAMBAUM MOMENT PROOF: delta_KF = -2 int V(r) [a_eff + (2/3)kr] dr
+    Se (Z=34, ln(1/Za+0.5)=1.51): KF(FG_HF)=-1.473% (a-term -1.041%), KF(PZ)=-0.309% (a-term -0.079%), KF(Ueh)=+0.164% | Direct SE+V=-0.431%
+    Te (Z=52, ln(1/Za+0.5)=1.14): KF(FG_HF)=-2.242% (a-term -1.689%), KF(PZ)=-0.658% (a-term -0.260%), KF(Ueh)=+0.349% | Direct SE+V=-0.721%
+    Po (Z=84, ln(1/Za+0.5)=0.76): KF(FG_HF)=-3.378% (a-term -2.549%), KF(PZ)=-1.817% (a-term -0.874%), KF(Ueh)=+1.004% | Direct SE+V=-1.416%
+
+[6] 4-COMPONENT RELATIVISTIC MOLECULAR PROPAGATION (4c-Harris-LDA, exact Laerdahl 45 deg geometries)
+    Chirality check H2Se2: E(+45)=-5.2163e-15, E(-45)=+5.2163e-15 (sum=+3.8e-27), E(0)=-5.0e-29 E_h
+    --- H2Se2 (Z=34, phi=+45 deg): E_PV(4c-Harris-LDA) = -5.2163e-15 E_h ---
+      Uehling : Mol_Tot= +0.1763% | Atom_M= +0.1817% | Mol-At= -0.0054% | Pure_Cmol= -0.0043%
+      FG_MAG  : Mol_Tot= +0.2886% | Atom_M= +0.0031% | Mol-At= +0.2855% | Pure_Cmol= +0.2830%
+      U+PZ    : Mol_Tot= -0.0838% | Atom_M= -0.1351% | Mol-At= +0.0513% | Pure_Cmol= +0.0396%
+      U+FG    : Mol_Tot= -1.0940% | Atom_M= -1.4101% | Mol-At= +0.3161% | Pure_Cmol= +0.3094%
+    --- H2Te2 (Z=52, phi=+45 deg): E_PV(4c-Harris-LDA) = -6.4090e-14 E_h ---
+      Uehling : Mol_Tot= +0.3724% | Atom_M= +0.3847% | Mol-At= -0.0123% | Pure_Cmol= -0.0097%
+      FG_MAG  : Mol_Tot= +0.3111% | Atom_M= +0.0118% | Mol-At= +0.2993% | Pure_Cmol= +0.2928%
+      U+PZ    : Mol_Tot= -0.1756% | Atom_M= -0.2552% | Mol-At= +0.0796% | Pure_Cmol= +0.0611%
+      U+FG    : Mol_Tot= -1.6673% | Atom_M= -2.0024% | Mol-At= +0.3351% | Pure_Cmol= +0.3223%
+    --- H2Po2 (Z=84, phi=+45 deg): E_PV(4c-Harris-LDA) = -2.7863e-12 E_h ---
+      Uehling : Mol_Tot= +1.0081% | Atom_M= +1.0269% | Mol-At= -0.0187% | Pure_Cmol= -0.0127%
+      FG_MAG  : Mol_Tot= +0.2612% | Atom_M= +0.0479% | Mol-At= +0.2132% | Pure_Cmol= +0.1919%
+      U+PZ    : Mol_Tot= -0.3926% | Atom_M= -0.4501% | Mol-At= +0.0575% | Pure_Cmol= +0.0371%
+      U+FG    : Mol_Tot= -2.1799% | Atom_M= -2.3913% | Mol-At= +0.2114% | Pure_Cmol= +0.1883%
+    Section [6] elapsed: 12.2s
+
+==============================================================================================
+[7] MASTER BENCHMARK TABLE: DIRECT ONE-LOOP BOUND-STATE QED vs U+PZ AND U+FG
+==============================================================================================
+    (dC_mol extracted from DIRAC X2Cmmf-HF U+FG [Fabbro 2026 Table S15] minus AOC-DHF U+FG;
+     VP = relaxed AOC-DHF Uehling + WK_FG; SE+V_b = Richardson finite-Gaussian 2s-2p1/2)
+    Mol    |   VP(%)  SE+V_b(%)  dC_mol(%) |  Direct_Bind(%)  Direct_Tot(%) |  U+PZ(SS)   err_PZ(b/t) |  U+FG(SS/F)   err_FG(b/t)
+    H2Se2 |  +0.182     -0.431     +0.245 |   -0.005+/-0.05  -0.121+/-0.05 |     -0.19  -0.19/ -0.07 | -1.18/-1.14  -1.18/ -1.06
+    H2Te2 |  +0.384     -0.721     +0.130 |   -0.206+/-0.06  -0.322+/-0.06 |     -0.33  -0.12/ -0.01 | -1.89/-1.83  -1.68/ -1.57
+    H2Po2 |  +1.025     -1.416     +0.034 |   -0.358+/-0.08  -0.474+/-0.08 |     -0.51  -0.15/ -0.04 | -2.38/-2.33  -2.02/ -1.91
+
+ALL VERIFICATION BENCHMARKS AND ASSERTIONS PASSED! Total elapsed: 98.9s

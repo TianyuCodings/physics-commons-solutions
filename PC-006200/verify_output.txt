@@ -1,0 +1,166 @@
+========================================================================================
+PILLAR 1: EXACT ENTRANCE-CHANNEL PROJECTION, HAAR INVARIANCE & DECOHERENCE CRITERION
+========================================================================================
+  [1.1] Haar invariance & harmonic survival: max err = 2.22e-16 (PASS)
+
+  [1.2] Asymmetric Harmonic Variance Law vs Exact Discrete BCS Overlap Kernel:
+    Symmetric open-shell (G_A=G_B=0.65): sigA=3.104, sigB=3.104 -> sig_rel=2.195, dphi_coh(GOA)=0.911 rad, exact=0.900 rad (diff 1.2%)
+    Asymmetric open-shell (G_A=0.45, G_B=0.75): sigA=2.762, sigB=3.148 -> sig_rel=2.076, dphi_coh(GOA)=0.963 rad, exact=0.954 rad (diff 1.0%)
+    Closed-shell bottleneck (G_A=0.0, G_B=0.75): sigA=0.000, sigB=3.186 -> dphi_coh=inf, max|N_0(dphi)/N_0(0)-1|=2.22e-16 (FLAT -> gauge angle strictly unobservable)
+
+  [1.3] Collective-Wavepacket Decoherence Scales Across Key Reactions:
+    Reaction               | S | sigma_R (fm) | sigma_P (MeV/c) | |ov|(dR=0.1) | |ov|(dR=1.0) | |ov|(dR=2.0)
+    48Ca + 96Zr            | 0 |       0.2508 |           393.4 |       0.9803 |   1.3712e-01 |   3.5347e-04
+    60Ni + 116Sn           | 1 |       0.2339 |           421.9 |       0.9774 |   1.0173e-01 |   1.0710e-04
+    96Zr + 96Zr            | 2 |       0.2205 |           447.4 |       0.9746 |   7.6498e-02 |   3.4246e-05
+    50Ti + 244Pu           | 1 |       0.2250 |           438.5 |       0.9756 |   8.4620e-02 |   5.1274e-05
+    54Cr + 248Cm           | 2 |       0.2204 |           447.6 |       0.9746 |   7.6367e-02 |   3.4012e-05
+
+========================================================================================
+PILLAR 2: ASYMMETRIC 1n & 2n TRANSFER (PUBLISHED HAMILTONIANS & BENCHMARKS)
+========================================================================================
+  [2.0] Unit tests: Normal Exact-vs-TDHFB=8.27e-15, Det-vs-Thouless=1.11e-15, |dN_tot|=6.32e-05, |dE_HFB(static)|=2.13e-05 MeV (PASS)
+
+  [2A] Exact Regnier-Lacroix (1711.09812 Case III / 1902.06491) Benchmark (Omega=6, N_A=4, N_B=8, v0/g=0.02, tau0=0):
+       BCS: Delta_A=2.4146g, Delta_B=2.4146g, dmu=-2.6194g
+       Method                       |    <dN_A> |  Var(N_A) |     P_+2n |     P_-2n
+       Exact (dim 924)              |   0.01247 |   0.02820 |   0.00662 |   0.00041
+       MC-TDHFB_I (variational)     |   0.01133 |   0.02871 |   0.00630 |   0.00072
+       Static-weight coherent proj  |  -0.07150 |   0.21980 |   0.00961 |   0.04491
+       PSC (incoherent, alpha=1)    |   0.00774 |   0.00917 |   0.00308 |  -0.00079
+       Diag Haar avg of proj(dphi)  | (spurious init width) |   0.19351 |   0.24334
+
+  [2B] Regnier-Lacroix Asymmetric Pairing + 1-Body Tunneling (Omega=4, eps_k=k*g, N_A=2, N_B=6, v0=0.05g, tau_c=0.28 hbar/g):
+       tau0/g |   Ex P1n   Ex P2n P2/P1^2  <dN>_ex |  <dN>_sc    Var_sc    Var_ex Var_sc/ex | <P1n>_td
+         0.00 |  0.00000  0.01253     inf  0.02362 |  0.00941  0.006670  0.050350     13.2% | -0.00000
+         0.05 |  0.00743  0.01289  233.65  0.03137 |  0.01754  0.006871  0.059101     11.6% |  0.00881
+         0.15 |  0.06184  0.01763    4.61  0.09197 |  0.08103  0.008526  0.127469      6.7% |  0.07364
+         0.30 |  0.19024  0.05357    1.48  0.27926 |  0.27567  0.014261  0.336879      4.2% |  0.23102
+
+  [2C] Physical Sub-Barrier Benchmark Calibrated to 48Ca+96Zr (2512.01808) & 60Ni+116Sn (2010.06102):
+       Calibrated g_B = 0.8801 MeV -> Delta_B = 1.3800 MeV, tau_c = 100 fm/c, tau0 = 0.16 MeV, v0 = 0.05 MeV
+       [2C-i] Opening projectile pairing Delta_A (fixed dmu = 0.80 MeV):
+       gA/gB   DelA |   Ex P1n   Ex P2n P2/P1^2  K=0 fr | Seq(v0=0) P2/P1^2 | TDHFB P2mod%   Var_sc
+        0.00  0.000 |  0.09244  0.02629    3.08   86.9% |              0.82 |        0.00%  0.00000
+        0.50  0.000 |  0.06740  0.05455   12.01   94.8% |              1.81 |        0.00%  0.00000
+        0.75  0.847 |  0.04867  0.06555   27.68   96.5% |              3.25 |       50.14%  0.06938
+        1.00  1.380 |  0.03213  0.07071   68.49   97.5% |              6.23 |       45.54%  0.09635
+
+       [2C-ii] Chemical-potential asymmetry scan (Delta_A = Delta_B = 1.38 MeV, sum = 2.76 MeV):
+         dmu  Om_J chiPB |   Ex P1n   Ex P2n P2/P1^2  <dN>_ex |    |c1|    Var_sc e^-OmJ^2/2
+        0.00  0.00  0.00 |  0.02900  0.06552   77.88 -0.00000 |  0.4992  0.125336 1.0000e+00
+        0.65  0.66  0.24 |  0.03101  0.06954   72.32  0.09936 |  0.4582  0.105473 8.0492e-01
+        1.20  1.22  0.43 |  0.03672  0.07120   52.81  0.15008 |  0.3700  0.068636 4.7729e-01
+        2.00  2.03  0.72 |  0.05437  0.05505   18.62  0.15925 |  0.2128  0.022663 1.2815e-01
+        3.00  3.04  1.09 |  0.08950  0.02496    3.12  0.14014 |  0.0754  0.002840 9.8258e-03
+        4.00  4.05  1.45 |  0.12059  0.00950    0.65  0.14011 |  0.0207  0.000214 2.6970e-04
+
+========================================================================================
+PILLAR 3: TWO-SPECIES BARRIER PDF, SCAMPS BENCHMARK, ADLER ODE & PARTIAL-WAVE CAPTURE
+========================================================================================
+  [3.1] Exact 2-species elliptic PDF (dBn=4.0, dBp=1.0 MeV):
+        norm=1.000000, mean=2.500000 (exact 2.500000), std=1.457738 (exact 1.457738)
+        Proton contribution (dBp/dBn=0.25): +25.0% to mean shift, +3.08% to barrier width
+
+  [3.2] Scamps (1801.01250 Table I, 15 reactions) quadrature excess sigma_pair = sqrt(sig_exp^2 - sig_Siw^2):
+        S=1 (7 rxns): median sigma_ex = 2.89 MeV (range 2.33-3.73)
+        S=2 (8 rxns): median sigma_ex = 3.40 MeV (range 2.20-3.87)
+        After subtracting Scamps's ~0.5-1.0 MeV empirical baseline bias -> realistic sigma_pair ~ 0.9-2.1 MeV (dB_eff ~ 2.5-6.0 MeV),
+        directly bracketing SkM* (6 MeV, 2111.05135) and SLy4 (5 MeV, 1911.03284) TDSLDA benchmarks.
+
+  [3.3] Asymmetric Adler Phase-Locking ODE (dphi/ds = Om_J - gam*exp(-s^2)*sin(phi)):
+         Om_J | gam=0: mean      std  analytic | gam=2.5: mean      std
+          0.0 |     0.50000  0.35355   0.35355 |       0.15462  0.19613
+          1.0 |     0.50000  0.27535   0.27535 |       0.20071  0.18849
+          2.0 |     0.50000  0.13007   0.13007 |       0.32681  0.16306
+          3.0 |     0.50000  0.03726   0.03726 |       0.45608  0.09481
+          4.0 |     0.50000  0.00648   0.00648 |       0.49590  0.03029
+
+  [3.4] Partial-Wave l-Resolved Capture: 54Cr + 248Cm -> 302_120 (V_b=243.3 MeV, R_b=12.6 fm, hw=4.2 MeV, dBn=4.0, dBp=1.0 MeV):
+        E_cm = 243.3 MeV (E_cm - V_b = +0.0 MeV):
+          l= 0 (B_l0=243.30, <B_l>=245.80): T0=0.5000, T(<B>)=0.0232, <T_l>=0.0933 | <T>/T0=0.187, <T>/T(<B>)=4.022
+          l=15 (B_l0=244.01, <B_l>=246.51): T0=0.2562, T(<B>)=0.0081, <T_l>=0.0394 | <T>/T0=0.154, <T>/T(<B>)=4.856
+          l=25 (B_l0=245.23, <B_l>=247.73): T0=0.0528, T(<B>)=0.0013, <T_l>=0.0072 | <T>/T0=0.136, <T>/T(<B>)=5.420
+          l=35 (B_l0=247.04, <B_l>=249.54): T0=0.0037, T(<B>)=0.0001, <T_l>=0.0005 | <T>/T0=0.132, <T>/T(<B>)=5.543
+          l=45 (B_l0=249.45, <B_l>=251.95): T0=0.0001, T(<B>)=0.0000, <T_l>=0.0000 | <T>/T0=0.132, <T>/T(<B>)=5.551
+        E_cm = 246.0 MeV (E_cm - V_b = +2.7 MeV):
+          l= 0 (B_l0=243.30, <B_l>=245.80): T0=0.9827, T(<B>)=0.5742, <T_l>=0.5362 | <T>/T0=0.546, <T>/T(<B>)=0.934
+          l=15 (B_l0=244.01, <B_l>=246.51): T0=0.9514, T(<B>)=0.3172, <T_l>=0.4071 | <T>/T0=0.428, <T>/T(<B>)=1.283
+          l=25 (B_l0=245.23, <B_l>=247.73): T0=0.7599, T(<B>)=0.0699, <T_l>=0.1944 | <T>/T0=0.256, <T>/T(<B>)=2.780
+          l=35 (B_l0=247.04, <B_l>=249.54): T0=0.1741, T(<B>)=0.0050, <T_l>=0.0254 | <T>/T0=0.146, <T>/T(<B>)=5.095
+          l=45 (B_l0=249.45, <B_l>=251.95): T0=0.0057, T(<B>)=0.0001, <T_l>=0.0008 | <T>/T0=0.132, <T>/T(<B>)=5.538
+        E_cm = 250.0 MeV (E_cm - V_b = +6.7 MeV):
+          l= 0 (B_l0=243.30, <B_l>=245.80): T0=1.0000, T(<B>)=0.9981, <T_l>=0.9900 | <T>/T0=0.990, <T>/T(<B>)=0.992
+          l=15 (B_l0=244.01, <B_l>=246.51): T0=0.9999, T(<B>)=0.9946, <T_l>=0.9727 | <T>/T0=0.973, <T>/T(<B>)=0.978
+          l=25 (B_l0=245.23, <B_l>=247.73): T0=0.9992, T(<B>)=0.9676, <T_l>=0.8811 | <T>/T0=0.882, <T>/T(<B>)=0.911
+          l=35 (B_l0=247.04, <B_l>=249.54): T0=0.9882, T(<B>)=0.6653, <T_l>=0.5833 | <T>/T0=0.590, <T>/T(<B>)=0.877
+          l=45 (B_l0=249.45, <B_l>=251.95): T0=0.6963, T(<B>)=0.0516, <T_l>=0.1620 | <T>/T0=0.233, <T>/T(<B>)=3.136
+
+========================================================================================
+PILLAR 4: ENERGY PARTITION & 4-REGIME FISSION SURVIVAL (JKS 2021 + HAGINO 2018 FBD)
+========================================================================================
+  [4.0] Sekizawa-Hagino (1903.06386 Table I) benchmark on 302_120 (JKS 2021 tables):
+        E*=29.0 MeV: W_sur = 1.203e-07 (3n=1.20e-07) [pub 1.76e-7 with Kowal 2012]
+        E*=33.2 MeV: W_sur = 4.206e-09 (3n=4.13e-09, 4n=7.28e-11) [pub 1.31e-9 with Kowal 2012]
+
+  [4.A] Equilibrated CN at fixed (E_cm, l): Exact Energy-Conservation Null Theorem
+        Since E_tot = E_cm + M_A + M_B is strictly dphi-independent and soliton decays in tau_sol ~ 5-7 zs,
+        E*_CN,eq = E_cm + Q_fus - E_rot(l) and W_sur^eq(E*_CN,eq, l) have identically ZERO dphi variation.
+
+  [4.B] Transient Pre-Equilibrium Soliton Cooling (tau_sol = 2000 fm/c = 6.7 zs) & P_CN Suppression:
+        (Note sign reversal: because S_n > B_f for 302_120 [6.92 > 4.71 MeV] & 294_Lv [6.79 > 6.37 MeV],
+         temporarily cooling only the 1st chance REDUCES Gamma_n/Gamma_f!)
+        302_120 (E*=33.2, E_sol=4 MeV, BW f_K=1.0)       : tau_CN=   2320 fm/c, P_n1^eq=8.7624e-03, P_n1^tr=8.0033e-03, rel=-8.66%
+        302_120 (E*=33.2, E_sol=4 MeV, Kramers f_K=0.2)  : tau_CN=  11208 fm/c, P_n1^eq=4.2329e-02, P_n1^tr=4.1193e-02, rel=-2.68%
+        302_120 (E*=40.0, E_sol=4 MeV, BW f_K=1.0)       : tau_CN=   1493 fm/c, P_n1^eq=1.2904e-02, P_n1^tr=1.1456e-02, rel=-11.22%
+        294_Lv  (E*=34.0, E_sol=2 MeV, BW f_K=1.0)       : tau_CN=   5701 fm/c, P_n1^eq=3.8365e-02, P_n1^tr=3.7985e-02, rel=-0.99%
+
+        FBD P_CN suppression at injection (54Cr+248Cm, E*=33.2 MeV, anchor P_CN(0)=1.891e-04):
+          dBn=3.0, dBp=0.75 (<E_sol>=1.88 MeV): T_inj cool only <P_CN>/P_CN(0)=0.9043; cool+dH=0.5*E_sol -> 0.4076
+          dBn=4.0, dBp=1.00 (<E_sol>=2.50 MeV): T_inj cool only <P_CN>/P_CN(0)=0.8732; cool+dH=0.5*E_sol -> 0.3253
+          dBn=5.0, dBp=1.25 (<E_sol>=3.12 MeV): T_inj cool only <P_CN>/P_CN(0)=0.8426; cool+dH=0.5*E_sol -> 0.2674
+
+  [4.C] Barrier-Compensated Survival Suppression (E* -> E* + <dB>) & Channel Structure:
+        302_120 (l=0) E*=29.0 MeV: W_tot=1.203e-07 (3n=1.20e-07, 4n=0.00e+00, 5n=0.00e+00)
+        302_120 (l=0) E*=31.0 MeV: W_tot=5.971e-08 (3n=5.97e-08, 4n=0.00e+00, 5n=0.00e+00)
+        302_120 (l=0) E*=33.2 MeV: W_tot=4.206e-09 (3n=4.13e-09, 4n=7.28e-11, 5n=0.00e+00)
+        302_120 (l=0) E*=35.0 MeV: W_tot=1.337e-09 (3n=4.48e-10, 4n=8.89e-10, 5n=0.00e+00)
+        302_120 (l=0) E*=36.3 MeV: W_tot=1.891e-09 (3n=9.43e-11, 4n=1.80e-09, 5n=0.00e+00)
+        302_120 (l=0) E*=38.0 MeV: W_tot=3.266e-09 (3n=1.32e-11, 4n=3.25e-09, 5n=0.00e+00)
+        302_120 (l=0) E*=40.0 MeV: W_tot=1.531e-09 (3n=1.45e-12, 4n=1.53e-09, 5n=0.00e+00)
+        302_120 (l=0) E*=42.0 MeV: W_tot=1.562e-10 (3n=1.76e-13, 4n=1.53e-10, 5n=2.76e-12)
+        54Cr+248Cm -> 302_120 (S=2), baseline E*=33.2 MeV:
+          l= 0: W0=4.206e-09 | +1.00MeV: 0.388x (2.6x drop) | +1.88MeV: 0.320x (3.1x drop) | +2.50MeV: 0.368x (2.7x drop) | +3.12MeV: 0.454x (2.2x drop)
+          l=10: W0=5.266e-09 | +1.00MeV: 0.333x (3.0x drop) | +1.88MeV: 0.213x (4.7x drop) | +2.50MeV: 0.223x (4.5x drop) | +3.12MeV: 0.268x (3.7x drop)
+          l=20: W0=1.010e-08 | +1.00MeV: 0.295x (3.4x drop) | +1.88MeV: 0.113x (8.9x drop) | +2.50MeV: 0.073x (13.7x drop) | +3.12MeV: 0.066x (15.2x drop)
+        50Ti+244Pu -> 294_Lv  (S=1), baseline E*=34.0 MeV:
+          l= 0: W0=1.679e-06 | +0.50MeV: 0.854x (1.2x drop) | +1.00MeV: 0.795x (1.3x drop) | +1.50MeV: 0.774x (1.3x drop)
+          l=10: W0=1.615e-06 | +0.50MeV: 0.769x (1.3x drop) | +1.00MeV: 0.674x (1.5x drop) | +1.50MeV: 0.639x (1.6x drop)
+          l=20: W0=2.389e-06 | +0.50MeV: 0.558x (1.8x drop) | +1.00MeV: 0.355x (2.8x drop) | +1.50MeV: 0.266x (3.8x drop)
+
+        Full l-summed ER cross-section suppression sigma_ER(E_cm) for 54Cr+248Cm -> 302_120 (dBn=4.0, dBp=1.0 MeV):
+         E_cm    E* | sig_0 (fb) | cap-only rat | +T_inj rat | +dH=0.5E rat
+        239.1  29.0 |     0.0312 |        0.132 |      0.125 |        0.090
+        241.1  31.0 |     1.3468 |        0.133 |      0.127 |        0.092
+        243.3  33.2 |     6.1974 |        0.160 |      0.153 |        0.109
+        245.6  35.5 |    10.3756 |        0.364 |      0.344 |        0.205
+        248.1  38.0 |    58.1926 |        0.799 |      0.739 |        0.320
+
+  [4.D] Non-Fusing MNT / Quasifission Primary Heavy-Fragment Survival (Fixed E_cm, l):
+        Exact Bessel-Jensen identity check (exponential W_sur): rel err = 2.12e-16 (PASS)
+        302_120 heavy frag (S=2, dEn=6.0, dEp=1.5 MeV):
+          W(E0=38)=3.266e-09, W(<E*>=34.25)=1.586e-09, <W>=1.259e-08
+          Total <W>/W(E0) =   3.85x [1-slope Bessel:  8.67x], Pure Jensen <W>/W(<E*>) =  7.93x [I0: 1.57x]
+        302_120 heavy frag (S=2, dEn=8.0, dEp=2.0 MeV):
+          W(E0=38)=3.266e-09, W(<E*>=33.00)=5.341e-09, <W>=4.361e-08
+          Total <W>/W(E0) =  13.35x [1-slope Bessel:  7.95x], Pure Jensen <W>/W(<E*>) =  8.16x [I0: 1.53x]
+        294_Lv  heavy frag (S=1, dEn=0.0, dEp=3.0 MeV):
+          W(E0=38)=1.289e-06, W(<E*>=36.50)=1.284e-06, <W>=1.296e-06
+          Total <W>/W(E0) =   1.01x [1-slope Bessel:  1.02x], Pure Jensen <W>/W(<E*>) =  1.01x [I0: 1.00x]
+        294_Lv  heavy frag (S=2, dEn=6.0, dEp=1.5 MeV):
+          W(E0=38)=1.289e-06, W(<E*>=34.25)=1.529e-06, <W>=8.152e-06
+          Total <W>/W(E0) =   6.33x [1-slope Bessel: 10.03x], Pure Jensen <W>/W(<E*>) =  5.33x [I0: 1.65x]
+
+========================================================================================
+ALL PC-006200 VERIFICATION CHECKS PASSED (exit 0) in 108.17 s.
+========================================================================================

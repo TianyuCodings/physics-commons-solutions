@@ -1,0 +1,144 @@
+==============================================================================
+SUITE 1: Exact rational verification of all 10 proof inequalities
+==============================================================================
+
+--- eps = 0 (unperturbed CH^n limit) ---
+  alpha_hol       = 0.999900  (9999/10000)
+  beta_flat       = 1.333200
+  gamma_flat      = 0.606606,  gamma_poro+ = 0.727927  =>  gamma_0+ = 0.606606
+  gamma_poro-     = 0.465000,  s_cut       = 0.454954  =>  gamma_0- = 0.454954
+  FUP sum         = 1.061560  (overlap = +0.061560)
+  I1_exotic_Av (1/2 - delta_-)                : +0.035000
+  I2_NZ09_parametrix (1 - tau)                : +0.020000
+  I3_tube_in_cluster                          : +0.034951
+  I4_faror_IBP (1/2 - sigma/alpha_hol)        : +0.044954
+  I5a_poro_plus_time (N1 - N1_poro)           : +0.126036
+  I5b_poro_plus_cs (r_k - (1+eps)*N1_poro)    : +0.090991
+  I5c_poro_plus_ss (2r_k - (2+eps)*N1_poro)   : +0.181982
+  I6a_ay_calculus (1/2 - alpha_y)             : +0.035000
+  I6b_poro_minus_cu                           : +0.222454
+  I6c_poro_minus_uu_quad                      : +0.444909
+  I7_FUP_overlap (gamma_0^- + gamma_0^+ - 1)  : +0.061560
+  I8_controlled_Garding (1/2 - rho_sh_eff)    : +0.304925
+
+--- eps = 1/100 = 0.01 ---
+  alpha_hol       = 0.980000  (1969799/2010000)
+  beta_flat       = 1.296866
+  gamma_flat      = 0.590074,  gamma_poro+ = 0.709872  =>  gamma_0+ = 0.590074
+  gamma_poro-     = 0.460373,  s_cut       = 0.445900  =>  gamma_0- = 0.445900
+  FUP sum         = 1.035974  (overlap = +0.035974)
+  I1_exotic_Av (1/2 - delta_-)                : +0.035000
+  I2_NZ09_parametrix (1 - tau)                : +0.020000
+  I3_tube_in_cluster                          : +0.018033
+  I4_faror_IBP (1/2 - sigma/alpha_hol)        : +0.035714
+  I5a_poro_plus_time (N1 - N1_poro)           : +0.130842
+  I5b_poro_plus_cs (r_k - (1+eps)*N1_poro)    : +0.085613
+  I5c_poro_plus_ss (2r_k - (2+eps)*N1_poro)   : +0.174793
+  I6a_ay_calculus (1/2 - alpha_y)             : +0.035000
+  I6b_poro_minus_cu                           : +0.212243
+  I6c_poro_minus_uu_quad                      : +0.426800
+  I7_FUP_overlap (gamma_0^- + gamma_0^+ - 1)  : +0.035974
+  I8_controlled_Garding (1/2 - rho_sh_eff)    : +0.305177
+
+--- eps = 1/60 ~= 0.01667 (certified threshold eps_*) ---
+  alpha_hol       = 0.966842  (1169879/1210000)
+  beta_flat       = 1.273009
+  gamma_flat      = 0.579219,  gamma_poro+ = 0.697996  =>  gamma_0+ = 0.579219
+  gamma_poro-     = 0.457314,  s_cut       = 0.439913  =>  gamma_0- = 0.439913
+  FUP sum         = 1.019132  (overlap = +0.019132)
+  I1_exotic_Av (1/2 - delta_-)                : +0.035000
+  I2_NZ09_parametrix (1 - tau)                : +0.020000
+  I3_tube_in_cluster                          : +0.007007
+  I4_faror_IBP (1/2 - sigma/alpha_hol)        : +0.029396
+  I5a_poro_plus_time (N1 - N1_poro)           : +0.134020
+  I5b_poro_plus_cs (r_k - (1+eps)*N1_poro)    : +0.082117
+  I5c_poro_plus_ss (2r_k - (2+eps)*N1_poro)   : +0.170100
+  I6a_ay_calculus (1/2 - alpha_y)             : +0.035000
+  I6b_poro_minus_cu                           : +0.205492
+  I6c_poro_minus_uu_quad                      : +0.414826
+  I7_FUP_overlap (gamma_0^- + gamma_0^+ - 1)  : +0.019132
+  I8_controlled_Garding (1/2 - rho_sh_eff)    : +0.305343
+
+[PASS] Suite 1: All 12 exact rational margins > 0 on ALL eps in [0, 1/60] (worst margin = +0.007007).
+
+==============================================================================
+SUITE 2: 4D non-locally-symmetric symplectic Anosov verification (Theorem 1)
+==============================================================================
+  Symplecticity error ||J^T Omega J - Omega|| = 2.120e-15
+  Non-constancy ||DT(x0) - DT(x1)||           = 7.6589e-01 (variable cocycle)
+  Lagrangian check |omega(E^u,E^u)|=0.00e+00, |omega(E^s,E^s)|=8.67e-19
+  Invariance err: E^cu=1.14e-16, E^cs(exact orbit)=7.12e-16 (indep T^-1: 2.11e-10)
+  Symplectic orthogonality |omega(E^uu,E^cs)|=2.89e-18, |omega(E^cu,E^ss)|=1.38e-17
+  W^u convergence min dist at K=10: 8.375e-06, cocycle c_scale = 0.9837469782
+  Pure slow |hat_F1(0, z2)|       : values=['5.32e-06', '6.90e-07', '4.93e-08', '5.22e-09', '4.53e-10'], fitted exp = 2.0528 (theory ~ 2.0)
+  Pure fast |hat_F1(z1, 0) - z1|  : values=['4.47e-05', '2.14e-05', '4.95e-06', '7.80e-07', '9.26e-08'], fitted exp = 1.5632 (theory >= 4/3 = 1.333)
+  Mixed     |hat_F1(z, z) - z|    : values=['1.02e-04', '2.95e-05', '5.85e-06', '8.62e-07', '9.76e-08'], fitted exp = 1.6385 (theory >= 4/3 = 1.333)
+  Holonomy  ||Z_y(z1,0) - q0||    : fitted Holder exp = 0.9997 (theory ~ 1 - O(eps))
+[PASS] Suite 2: 4D symplectic Anosov model confirms Theorem 1 & holonomy regularity.
+
+==============================================================================
+SUITE 3: Explicit 4D perturbed CH^2 metric g_eta (nabla Rm != 0, K < 0)
+==============================================================================
+  Unperturbed CH^2 (eta=0) at x=[ 0.14  0.09 -0.07  0.05]:
+    Jacobi op R(.,v)v eigs = [-4. -1. -1.  0.]  (exact: [-4, -1, -1, 0])
+    ||nabla Rm||_g         = 3.733e-09  (exact: 0, locally symmetric)
+
+  Perturbed CH^2 (eta=2.0e-04, r0=0.45) at x=[ 0.14  0.09 -0.07  0.05]:
+    ||nabla Rm||_g         = 1.553219e-02  (STRICTLY > 0 => non-locally-symmetric!)
+    Sampled sectional curvature range : K in [-4.002619, -0.997853] < 0
+    Fast sqrt(-K_fast) range          : [1.999379, 2.000655] (dev=0.00065)
+    Slow sqrt(-K_slow) range          : [0.998926, 1.001485] (dev=0.00148)
+    Effective Lyapunov spread eps     = 0.001485  << eps_* = 1/60 = 0.016667
+    n=2 (d= 4, n+1=3 prime): AKN09 bound >= 0.9933 (unpert=1.0); cannot exclude open holes (e.g. closed CH^1 has h_top=2 > 0.99)
+    n=4 (d= 8, n+1=5 prime): AKN09 bound >= 0.9844 (unpert=1.0); cannot exclude open holes (e.g. closed CH^1 has h_top=2 > 0.98)
+    n=6 (d=12, n+1=7 prime): AKN09 bound >= 0.9755 (unpert=1.0); cannot exclude open holes (e.g. closed CH^1 has h_top=2 > 0.98)
+[PASS] Suite 3: Explicit 4D non-locally-symmetric metric g_eta verified.
+
+==============================================================================
+SUITE 4: Direct 1D Bourgain-Dyatlov FUP decay & Prop. l:fup-2 rescaling
+==============================================================================
+  r=2 (h_tilde = 3^-2 = 0.111111, |C_r|=  4/   9): ||1_C F_{h_tilde} 1_C|| = 0.886645
+  r=3 (h_tilde = 3^-3 = 0.037037, |C_r|=  8/  27): ||1_C F_{h_tilde} 1_C|| = 0.812040
+  r=4 (h_tilde = 3^-4 = 0.012346, |C_r|= 16/  81): ||1_C F_{h_tilde} 1_C|| = 0.737060
+  r=5 (h_tilde = 3^-5 = 0.004115, |C_r|= 32/ 243): ||1_C F_{h_tilde} 1_C|| = 0.670444
+  r=6 (h_tilde = 3^-6 = 0.001372, |C_r|= 64/ 729): ||1_C F_{h_tilde} 1_C|| = 0.609422
+  r=7 (h_tilde = 3^-7 = 0.000457, |C_r|=128/2187): ||1_C F_{h_tilde} 1_C|| = 0.554030
+  Fitted FUP exponent beta_0 = 0.08600 > 0 (effective theorem exponent at eps_*=1/60: gamma*beta_0 = 0.00165)
+  Fixed h = 3^-7, gamma_- = 3/7 (0.429): subcrit(sum=6/7)=1.00000, crit(sum=1)=1.00000, super(sum=9/7)=0.88445, super(sum=10/7)=0.81003
+[PASS] Suite 4: 1D Bourgain-Dyatlov FUP decay & supercritical/subcritical transition confirmed.
+
+==============================================================================
+SUITE 5: Block-by-block anisotropic Fourier localization (Lemma 4.1)
+==============================================================================
+  h = 1/  64: h^0.58 = 0.08962, h^0.44 = 0.16043, ||1_{|eta1|>3 h^0.58}(hD_y1) u||_L2 = 5.719e-05
+  h = 1/ 256: h^0.58 = 0.04011, h^0.44 = 0.08717, ||1_{|eta1|>3 h^0.58}(hD_y1) u||_L2 = 2.977e-06
+  h = 1/1024: h^0.58 = 0.01795, h^0.44 = 0.04737, ||1_{|eta1|>3 h^0.58}(hD_y1) u||_L2 = 9.099e-08
+  h = 1/4096: h^0.58 = 0.00803, h^0.44 = 0.02574, ||1_{|eta1|>3 h^0.58}(hD_y1) u||_L2 = 1.071e-09
+  Local decay orders (h^p): p = 2.13 -> 2.52 -> 3.20 (accelerating => O(h^infty))
+[PASS] Suite 5: Anisotropic 1D partial-FT localization achieves rapid super-polynomial decay.
+
+==============================================================================
+SUITE 6: Non-stationary phase decay for cluster separation h^{sigma_sep} < h^{1/2}
+==============================================================================
+  -- sigma_sep = 0.35 (1 - 2*sigma_sep = +0.30) --
+    h = 1/  64: h^0.35 = 0.23326, ||Op_h(1-chi_q) u||_L2 = 6.358e-05
+    h = 1/ 256: h^0.35 = 0.14359, ||Op_h(1-chi_q) u||_L2 = 6.872e-06
+    h = 1/1024: h^0.35 = 0.08839, ||Op_h(1-chi_q) u||_L2 = 4.899e-07
+    h = 1/4096: h^0.35 = 0.05441, ||Op_h(1-chi_q) u||_L2 = 1.791e-08
+  -- sigma_sep = 0.40 (1 - 2*sigma_sep = +0.20) --
+    h = 1/  64: h^0.40 = 0.18946, ||Op_h(1-chi_q) u||_L2 = 4.707e-04
+    h = 1/ 256: h^0.40 = 0.10882, ||Op_h(1-chi_q) u||_L2 = 1.478e-04
+    h = 1/1024: h^0.40 = 0.06250, ||Op_h(1-chi_q) u||_L2 = 3.993e-05
+    h = 1/4096: h^0.40 = 0.03590, ||Op_h(1-chi_q) u||_L2 = 8.396e-06
+  -- sigma_sep = 0.55 (1 - 2*sigma_sep = -0.10) --
+    h = 1/  64: h^0.55 = 0.10153, ||Op_h(1-chi_q) u||_L2 = 1.738e-02
+    h = 1/ 256: h^0.55 = 0.04737, ||Op_h(1-chi_q) u||_L2 = 2.767e-02
+    h = 1/1024: h^0.55 = 0.02210, ||Op_h(1-chi_q) u||_L2 = 5.053e-02
+    h = 1/4096: h^0.55 = 0.01031, ||Op_h(1-chi_q) u||_L2 = 8.020e-02
+  sigma_sep = 0.35: local decay orders p = 1.60 -> 1.91 -> 2.39 (accelerating)
+  sigma_sep = 0.40: local decay orders p = 0.84 -> 0.94 -> 1.12 (accelerating)
+[PASS] Suite 6: Sharp sigma_sep < 1/2 threshold for l:faror non-stationary phase confirmed.
+
+==============================================================================
+ALL 6 VERIFICATION SUITES PASSED in 11.25s (exit code 0).
+==============================================================================

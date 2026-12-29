@@ -1,0 +1,101 @@
+=== PC-5623 Standalone Verification Suite (workers=8) ===
+
+[BLOCK 1] Analytic Lower Bound, Ultra-Relativistic EC Limit & Self-Checks
+  Fermi-Dirac spline max relative error: 4.57e-16 (< 1e-12 PASS)
+  Ewald Madelung constants: alpha_bcc=0.895929256, alpha_fcc=0.895873615 (PASS)
+  Asymptotic coefficients: c_x=0.207324, c_mad=0.009111, c1_bcc=0.198213, c_rel=7.00478e-05
+  Analytic lower bound (sphere): 2.729%; (bcc): 2.648% at rs*=0.08908 a0 (rho*=7911 g/cc)
+  23Na->23Ne EC limit: x_F=9.5108, rho_EC=1.751e+09 g/cc, P_RTF=9.493e+13 TPa
+    At rho_EC: Px_rel/P_RTF=+0.00131, dP_mad/P_RTF=+0.00011, P_zpe/P_RTF=+0.00040, d_rnuc(2x)=+2.85e-04
+
+[BLOCK 2] Published Reference Benchmarks (Polsin 2022, FPEOS 193-pt, Li 2015)
+  Polsin 2022 R-3m: P_exp=315+-11 GPa, P_TF=591.3 GPa, (P-P_TF)/P=-0.8773+-0.1708, (P-P_TFD)/P=+0.0987
+  Polsin 2022 hP4 : P_exp=409+-15 GPa, P_TF=831.8 GPa, (P-P_TF)/P=-1.0338+-0.1834, (P-P_TFD)/P=-0.0439
+  FPEOS Na interpolated to T = 3000 K:
+    rho= 1.9333 g/cc: P_3000=  17.84+-0.23 GPa | P_TF=  53.90 (-2.0212, +ion:-2.1388) | TFD:+0.3670
+    rho= 2.8999 g/cc: P_3000=  55.52+-0.19 GPa | P_TF= 140.91 (-1.5382, +ion:-1.5949) | TFD:+0.1768
+    rho= 3.8665 g/cc: P_3000= 120.16+-0.69 GPa | P_TF= 275.31 (-1.2912, +ion:-1.3261) | TFD:+0.0836
+    rho= 4.8331 g/cc: P_3000= 214.79+-1.47 GPa | P_TF= 459.56 (-1.1396, +ion:-1.1640) | TFD:+0.0278
+    rho= 5.7998 g/cc: P_3000= 345.51+-2.53 GPa | P_TF= 695.25 (-1.0122, +ion:-1.0304) | TFD:+0.0020
+    rho= 6.7664 g/cc: P_3000= 497.61+-3.02 GPa | P_TF= 983.43 (-0.9763, +ion:-0.9911) | TFD:-0.0456
+    rho= 7.7330 g/cc: P_3000= 680.13+-4.80 GPa | P_TF=1324.85 (-0.9479, +ion:-0.9603) | TFD:-0.0834
+    rho= 9.6663 g/cc: P_3000=1132.78+-4.02 GPa | P_TF=2169.22 (-0.9150, +ion:-0.9242) | TFD:-0.1461
+    rho=11.5995 g/cc: P_3000=1752.34+-3.34 GPa | P_TF=3230.78 (-0.8437, +ion:-0.8509) | TFD:-0.1621
+  FPEOS hot isotherms (T >= 2e5 K) across all 9 isochores:
+    T=    202095 K (P=  0.48-   4.76 TPa): TF_el=[-0.1086,-0.0074] | TF+ion=[-0.3280,-0.2867] | P_rad/P=[ 0.00%,  0.00%] | <=1%: False
+    T=    252619 K (P=  0.66-   5.81 TPa): TF_el=[-0.0643,+0.0219] | TF+ion=[-0.2647,-0.2426] | P_rad/P=[ 0.00%,  0.00%] | <=1%: False
+    T=    505239 K (P=  1.84-  12.57 TPa): TF_el=[+0.0644,+0.0944] | TF+ion=[-0.1139,-0.0922] | P_rad/P=[ 0.00%,  0.00%] | <=1%: False
+    T=    673653 K (P=  2.82-  17.98 TPa): TF_el=[+0.0985,+0.1124] | TF+ion=[-0.0670,-0.0548] | P_rad/P=[ 0.00%,  0.00%] | <=1%: False
+    T=    842066 K (P=  3.89-  23.68 TPa): TF_el=[+0.1131,+0.1217] | TF+ion=[-0.0388,-0.0310] | P_rad/P=[ 0.00%,  0.00%] | <=1%: False
+    T=   1010479 K (P=  5.02-  29.72 TPa): TF_el=[+0.1204,+0.1231] | TF+ion=[-0.0242,-0.0182] | P_rad/P=[ 0.00%,  0.01%] | <=1%: False
+    T=   2020958 K (P= 12.17-  70.31 TPa): TF_el=[+0.0747,+0.1137] | TF+ion=[-0.0414,-0.0069] | P_rad/P=[ 0.01%,  0.03%] | <=1%: False
+    T=   4041916 K (P= 29.48- 159.65 TPa): TF_el=[+0.0669,+0.0945] | TF+ion=[-0.0338,-0.0014] | P_rad/P=[ 0.04%,  0.23%] | <=1%: False
+    T=   8083831 K (P= 64.92- 372.99 TPa): TF_el=[+0.1016,+0.1121] | TF+ion=[+0.0132,+0.0238] | P_rad/P=[ 0.29%,  1.66%] | <=1%: False
+    T=  16167663 K (P=133.31- 790.33 TPa): TF_el=[+0.0919,+0.1003] | TF+ion=[+0.0072,+0.0145] | P_rad/P=[ 2.18%, 12.93%] | <=1%: False
+    T=  32335325 K (P=269.84-1608.15 TPa): TF_el=[+0.0880,+0.0917] | TF+ion=[+0.0040,+0.0074] | P_rad/P=[17.14%,102.17%] | <=1%: True
+    T=  64670651 K (P=541.10-3236.36 TPa): TF_el=[+0.0858,+0.0873] | TF+ion=[+0.0021,+0.0037] | P_rad/P=[136.30%,815.24%] | <=1%: True
+    T= 129341301 K (P=1083.11-6493.50 TPa): TF_el=[+0.0836,+0.0854] | TF+ion=[+0.0001,+0.0020] | P_rad/P=[1086.93%,6516.38%] | <=1%: True
+  Li et al. (2015) cold DFT-PBE electride phases:
+    oP8  (1.75 TPa) (rho=11.792 g/cc): TF=-0.9129, TFD=-0.2113, TFQ=+0.0052
+    oP8  (2.00 TPa) (rho=12.505 g/cc): TF=-0.9012, TFD=-0.2222, TFQ=-0.0151
+    cI24 (16.0 TPa) (rho=30.166 g/cc): TF=-0.5292, TFD=-0.1647, TFQ=-0.0675
+    cI24 (20.0 TPa) (rho=33.254 g/cc): TF=-0.4953, TFD=-0.1545, TFQ=-0.0647
+    bcc  (20.0 TPa) (rho=32.490 g/cc): TF=-0.4255, TFD=-0.0972, TFQ=-0.0103
+
+[BLOCK 3] Non-Relativistic All-Electron AA-KS & AvIon Core-Shell Spectrum
+  AA-KS hP4_6.28  (rho=   6.28): P_vir=   0.3348 TPa, d_vir=-1.48485 | 1s:-36.924(1.00), 2s:-1.327(0.99), 2p:-0.334(0.97)
+  AA-KS 2p_in     (rho=  12.50): P_vir=    1.975 TPa, d_vir=-0.92355 | 1s:-36.436(1.00), 2s:-0.964(0.96), 2p:-0.007(0.75)
+  AA-KS 2p_out    (rho=  12.70): P_vir=    2.055 TPa, d_vir=-0.91385 | 1s:-36.421(1.00), 2s:-0.953(0.96)
+  AA-KS Li_20TPa  (rho=  33.25): P_vir=    20.22 TPa, d_vir=-0.47874 | 1s:-35.040(1.00), 2s:-0.230(0.64)
+  AA-KS 2s_in     (rho=  54.00): P_vir=    59.35 TPa, d_vir=-0.34814 | 1s:-33.883(1.00), 2s:-0.001(0.04)
+  AA-KS 2s_out    (rho=  57.00): P_vir=    66.85 TPa, d_vir=-0.33366 | 1s:-33.724(1.00)
+  AA-KS 1s_in     (rho=7500.00): P_vir=6.788e+05 TPa, d_vir=-0.02520 | 1s:-0.015(0.05)
+  AA-KS 1s_out    (rho=8000.00): P_vir=7.595e+05 TPa, d_vir=-0.02462 | 
+  AA-KS 65k_0     (rho=65000.00): P_vir=2.789e+07 TPa, d_vir=-0.00975 | 
+  AA-KS -dU/dV at rho=  50000: P=1.7821e+07 TPa, (P-P_TF)/P=-0.01156
+  AA-KS -dU/dV at rho=  65000: P=2.7867e+07 TPa, (P-P_TF)/P=-0.01041
+  AA-KS -dU/dV at rho=  80000: P=3.9672e+07 TPa, (P-P_TF)/P=-0.00958
+  AA-KS -dU/dV at rho= 100000: P=5.7952e+07 TPa, (P-P_TF)/P=-0.00878
+  => AA-KS (-dU/dV) NR 1% onset: rho=71826 g/cc, P=3.303e+07 TPa (33.03 EPa)
+  Sensitivity at 65k g/cc: PW92-PZ81=+4.16e-07, Dirac-PZ81=+2.98e-05, PBE-LDA=-8.99e-06, T(300..30kK)=+3.78e-05
+  AvIon Wigner-Seitz core band widths (Ha):
+    rho=    6.28 g/cc (mu=  +1.14): 1s:w=0.00    2s:w=0.09    2p:w=0.17   
+    rho=   11.60 g/cc (mu=  +1.89): 1s:w=0.00    2s:w=0.37    2p:w=0.46   
+    rho=   33.25 g/cc (mu=  +3.89): 1s:w=0.00    2s:w=2.14    2p:w=1.95   
+    rho=  200.00 g/cc (mu= +14.60): 1s:w=0.07    2s:w=15.75   2p:w=11.49  
+    rho= 1000.00 g/cc (mu= +48.45): 1s:w=6.20    2s:w=58.08   2p:w=40.65  
+    rho= 2000.00 g/cc (mu= +85.46): 1s:w=18.13   2s:w=93.39   2p:w=67.89  
+    rho= 5000.00 g/cc (mu=+164.01): 1s:w=50.26   2s:w=172.91  2p:w=131.05 
+    rho=10000.00 g/cc (mu=+397.52): 1s:w=95.06                2p:w=213.66 
+
+[BLOCK 4] 3D Periodic Bare-Coulomb PW-DFT (bcc & fcc, 3D Interstitial ELF/Laplacian)
+  Scale-invariant nk=6 free-gas k-mesh error: bcc=+0.000175, fcc=-0.000298
+  3D bcc 65k virial identity: P_vir=2.786607e+07 vs -dF/dV=2.786612e+07 TPa (diff=-1.77e-06)
+  3D bcc_10k : P=1.1170e+06 TPa, d_st=-0.02477, d_+ZPE=-0.02429 | n_oct/n=0.8905, n_tet/n=0.8968, lap_oct=+1.42e+04, ELF_oct=0.4870, ELF_max=0.5097
+  3D bcc_40k : P=1.2170e+07 TPa, d_st=-0.01312, d_+ZPE=-0.01277 | n_oct/n=0.9244, n_tet/n=0.9320, lap_oct=+1.08e+05, ELF_oct=0.4875, ELF_max=0.5012
+  3D bcc_65k : P=2.7861e+07 TPa, d_st=-0.01065, d_+ZPE=-0.01033 | n_oct/n=0.9334, n_tet/n=0.9406, lap_oct=+2.22e+05, ELF_oct=0.4879, ELF_max=0.4997
+  3D bcc_70k : P=3.1606e+07 TPa, d_st=-0.01032, d_+ZPE=-0.01001 | n_oct/n=0.9347, n_tet/n=0.9418, lap_oct=+2.48e+05, ELF_oct=0.4880, ELF_max=0.5022
+  3D bcc_80k : P=3.9665e+07 TPa, d_st=-0.00975, d_+ZPE=-0.00945 | n_oct/n=0.9369, n_tet/n=0.9438, lap_oct=+3.02e+05, ELF_oct=0.4881, ELF_max=0.5053
+  3D bcc_100k: P=5.7946e+07 TPa, d_st=-0.00888, d_+ZPE=-0.00860 | n_oct/n=0.9404, n_tet/n=0.9471, lap_oct=+4.21e+05, ELF_oct=0.4884, ELF_max=0.5078
+  3D 65k comparison (k-corr): bcc=-0.01065, fcc=-0.01061 (diff=+0.00004), pure Hartree=-0.00050
+  => 3D bcc NR 1% onset (k-corr static): rho=75391 g/cc, P=3.586e+07 TPa (35.86 EPa)
+  => 3D bcc NR 1% onset (k-corr + ZPE) : rho=70168 g/cc, P=3.175e+07 TPa (31.75 EPa)
+  => FT-TFD 1% onset: rho=66493 g/cc (28.97 EPa) | Kirzhnits TFQ: rho=116319 g/cc (74.76 EPa)
+
+[BLOCK 5] Relativistic 4-Component Dirac AA-KS (T = 3000 K)
+  Dirac d_6k     (rho=     6000, xF=0.1374): P_vir=4.5633e+05 TPa | vs NR-TF=-0.03514 | vs Rel-TF=-0.02492
+  Dirac d_12k_0  (rho=    12000, xF=0.1747): P_vir=1.5182e+06 TPa | vs NR-TF=-0.03270 | vs Rel-TF=-0.01786
+  Dirac d_14k_0  (rho=    14000, xF=0.1842): P_vir=1.9796e+06 TPa | vs NR-TF=-0.03274 | vs Rel-TF=-0.01658
+  Dirac d_35k    (rho=    35000, xF=0.2521): P_vir=9.4600e+06 TPa | vs NR-TF=-0.03798 | vs Rel-TF=-0.01051
+  Dirac d_42k_0  (rho=    42000, xF=0.2682): P_vir=1.2881e+07 TPa | vs NR-TF=-0.04015 | vs Rel-TF=-0.00953
+  Dirac d_45k_0  (rho=    45000, xF=0.2746): P_vir=1.4473e+07 TPa | vs NR-TF=-0.04111 | vs Rel-TF=-0.00921
+  Dirac d_100k   (rho=   100000, xF=0.3600): P_vir=5.5282e+07 TPa | vs NR-TF=-0.05751 | vs Rel-TF=-0.00583
+  Dirac d_1M     (rho=  1000000, xF=0.7817): P_vir=2.3459e+09 TPa | vs NR-TF=-0.20758 | vs Rel-TF=-0.00007
+  Dirac -dU/dV at rho=  12000: P=1.5160e+06 TPa | vs NR-TF=-0.03420 | vs Rel-TF=-0.01935
+  Dirac -dU/dV at rho=  14000: P=1.9772e+06 TPa | vs NR-TF=-0.03397 | vs Rel-TF=-0.01778
+  Dirac -dU/dV at rho=  42000: P=1.2871e+07 TPa | vs NR-TF=-0.04095 | vs Rel-TF=-0.01031
+  Dirac -dU/dV at rho=  45000: P=1.4463e+07 TPa | vs NR-TF=-0.04185 | vs Rel-TF=-0.00992
+  => Dirac (-dU/dV) vs Rel-TF 1% onset: rho=44339 g/cc, P=1.411e+07 TPa (14.11 EPa)
+  => Dirac (P_vir)  vs Rel-TF 1% onset: rho=38400 g/cc, P=1.107e+07 TPa (11.07 EPa)
+
+ALL VERIFICATION CHECKS PASSED in 26.4s!

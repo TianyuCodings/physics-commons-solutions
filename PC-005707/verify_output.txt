@@ -1,0 +1,62 @@
+====================================================================================
+SECTION 1: MICROSCOPIC 2D BEC GPE QUARTIC COUPLINGS & UNIVERSAL BOUNDS
+====================================================================================
+  2D GPE check (beta=0.35, theta=pi/2): c_self=1.042553 (num 1.042556), c_cross=1.037037 (num 1.037082)
+  2D GPE check (beta=1.00, theta=pi/2): c_self=1.250000 (num 1.250000), c_cross=2.000000 (num 2.000000)
+  2D GPE check (beta=2.00, theta=pi/2): c_self=1.437500 (num 1.437503), c_cross=2.666667 (num 2.666720)
+  Exact droplet threshold : beta_drop   = 0.250000  (c_cross(0.25, 0) = 0.0e+00)
+  Exact stripe threshold  : beta_stripe = 0.460582  (rho = 1)
+  Global F_BEC maximum    : beta_opt    = 1.518817, F_max = 0.449076, rho = 1.7580
+  [PASS] Section 1 verified.
+
+====================================================================================
+SECTION 2: EXPERIMENTAL CAVITY BENCHMARKS, NON-PARAXIAL SHIFT & FOX-LI SOLVER
+====================================================================================
+  EPFL 2505.10733: FSR=7.576 GHz (pub 7.581), eps=499.78 MHz (pub 500.1), w0=14.82 um (pub 14.82), FWHM=322.4 kHz (pub 323), astig(20-02)=32.5 MHz (pub 32.8)
+  CQT  1806.03038: g=-0.999962 (pub -0.999962), w0=2.43 um (pub 2.4), eps=37.63 MHz (pub ~40), FWHM=21.73 MHz (pub 21.7)
+  Exact spherical-Bessel non-paraxial shift j_ell(kR)=0 verified (NEGATIVE sign, rel err < 1e-4): dnu_NP(m) = -(c*lam/(8*pi^2*R^2))*m*(m+1)
+  Fox-Li FFT-Arnoldi vs GL (n=400) at CQT NF=57.13: max loss err = 3.096e-04
+  2D circular/1D strip loss ratio (ell=6..16): [0.4, 0.366, 0.393, 0.417, 0.362] (circular ~0.36-0.42x strip)
+  Vainshtein underdamped-tail trap (EPFL d=1.0um, m_cut=10, d0=1.0GHz): m*=22 (|dnu|/k_diff=80.9), W*/W_Gauss=18.7x, BEC(50um) overlap=0.9903
+  [PASS] Section 2 verified.
+
+====================================================================================
+SECTION 3: MODE-RESOLVED MATRIX RG & BRAZOVSKII BENCHMARKS
+====================================================================================
+  B1 Single-mode Ising (N=1, classical & quantum): strictly continuous [PASS]
+  B2 Ideal classical Brazovskii (HS 1995): tau0_c/sc = -2.02374 (HS N=200: -2.02403), r_c/sc = 0.20013, R_A/sc = 1.05559 [PASS]
+  B3 Ideal quantum Brazovskii (GLG 2010): first-order, tau0_c = -0.76681, A_c = 0.51406 [PASS]
+  B4 Exact N_crit(beta) = 1 + 3*c_self/c_cross verified across beta=0.35, 0.60, 1.0, inf [PASS]
+  B5 Lifted-degeneracy tricritical step (N=40): analytic=0.00435 (0.094*sc); 0.8x -> first-order (A_c=0.514), 1.2x -> continuous [PASS]
+  [PASS] Section 3 verified.
+
+====================================================================================
+SECTION 4: REALIZED CAVITIES, DESIGN WINDOW & ASTIGMATISM ORIENTATION
+====================================================================================
+  (a) Realized & pushed cavities (beta=1.5, n0*lam^2=15, T_BEC=50 nK):
+    EPFL 2505.10733 (d=214um, Li7)     | m_cut=179, G1=0.98, Ne=1.0 | Qu:B=8.8e-06 Th:B=2.3e-07 2B2:B=2.4e-07 Lbr:B=0.00 -> ALL 2nd
+    EPFL 2505.10733 (d=214um, Rb87)    | m_cut=152, G1=0.98, Ne=1.0 | Qu:B=9.5e-06 Th:B=4.2e-06 2B2:B=4.2e-06 Lbr:B=0.01 -> ALL 2nd
+    EPFL ast-lim fav (d=7.5um, Rb87)   | m_cut=  6, G1=0.52, Ne=4.8 | Qu:B=1.4e-04 Th:B=7.0e-05 2B2:B=9.3e-05 Lbr:B=0.11 -> ALL 2nd
+    EPFL dR=0 pushed (d=1.0um, Rb87)   | m_cut=  8, G1=0.76, Ne=3.1 | Qu:B=1.3e-04 Th:B=5.7e-05 2B2:B=6.6e-05 Lbr:B=0.67 -> ALL 2nd
+    EPFL dR=0 lam/2 (d=0.39um, Rb87)   | m_cut=  5, G1=0.75, Ne=3.0 | Qu:B=1.2e-04 Th:B=5.3e-05 2B2:B=5.9e-05 Lbr:B=0.55 -> ALL 2nd
+    CQT 2312.04888 (d=7.8um, a_exp)    | m_cut=  8, G1=0.76, Ne=2.2 | Qu:B=2.3e-05 Th:B=1.0e-05 2B2:B=2.0e-05 Lbr:B=0.40 -> ALL 2nd
+    CQT 1806.03038 (d=0.207um, a_exp)  | m_cut=  4, G1=0.42, Ne=1.9 | Qu:B=5.9e-05 Th:B=3.9e-05 2B2:B=8.1e-04 Lbr:B=1.14 -> ALL 2nd
+    CQT 1806.03038 (d=0.207um, a_nom)  | m_cut= 23, G1=0.48, Ne=3.1 | Qu:B=5.6e-04 Th:B=3.0e-04 2B2:B=4.5e-03 Lbr:B=1.32 -> ALL 2nd
+
+  (b) Realizable perturbative first-order window (R=25 & 50 mm, NA=0.37, d=50 nm, F0=50, Rb87):
+    Macro25 (R=25mm): k0/eps=15.71, G1=0.0020, Ne=17.8, xi_real=8.9um
+      Thermal 50nK : continuous  (B=0.07)
+      T/Er = 20    : first-order (B=4.85, dn=0.407, tau0_c=-0.068, <phi^2>_oth=0.058)
+      2-Bath(1e-2) : first-order (B=23.15, dn=0.969, tau0_c=-0.248, <phi^2>_oth=0.218)
+    Macro50 (R=50mm): k0/eps=22.21, G1=0.0010, Ne=23.5, xi_real=12.5um
+      Thermal 50nK : continuous  (B=0.10)
+      T/Er = 20    : first-order (B=7.36, dn=0.373, tau0_c=-0.055, <phi^2>_oth=0.047)
+      2-Bath(1e-2) : first-order (B=34.71, dn=0.857, tau0_c=-0.192, <phi^2>_oth=0.169)
+
+  (c) Astigmatism orientation dichotomy at Macro25 (R=25mm, NA=0.37, F0=50, T/Er=20, xi_real):
+    dR=  0.0nm | FAV(eps_y=1.91MHz, xi_r= 8.9um): first-order(B= 4.85,dn=0.407) | UNF(eps_y=1.91MHz, G1=0.0020): first-order(B= 4.85,dn=0.407)
+    dR= 50.0nm | FAV(eps_y=1.91MHz, xi_r=15.5um): continuous (B= 2.77,dn=0.000) | UNF(eps_y=3.31MHz, G1=0.0058): continuous (B= 0.72,dn=0.000)
+    dR=200.0nm | FAV(eps_y=1.91MHz, xi_r=27.9um): continuous (B= 1.54,dn=0.000) | UNF(eps_y=5.73MHz, G1=0.0154): continuous (B= 0.15,dn=0.000)
+  [PASS] Section 4 verified.
+
+ALL VERIFICATION CHECKS PASSED CLEANLY in 45.9s.

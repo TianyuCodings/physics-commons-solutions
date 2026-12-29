@@ -1,0 +1,39 @@
+==========================================================================
+ PC-005842 Independent Verification Suite (Theorems 1-4)
+==========================================================================
+
+=== SUITE 1 (Theorem 1): Conormal Fourier Asymptotics & n=4 Criticality ===
+  [PASS] n=2 (exp=-1.0): |FT(100)|=0.06284, ratio=1.000100
+  [PASS] n=3 (exp=-0.5): |FT(100)|=0.35450, ratio=1.000038
+  [PASS] n=4 (exp=+0.0): |FT(100)|=6.28319, ratio=1.000000
+  [PASS] n=5 (exp=+0.5): |FT(100)|=70.89727, ratio=0.999987
+  [PASS] n=6 (exp=+1.0): |FT(100)|=628.31853, ratio=1.000000
+  [PASS] n=3 L^1/L^2 sharpness: ||s^(-1/2)||_L1(0,1)=2.000000, ||s^(-1/2)||_L2(eps,1)^2=ln(1/eps) diverges
+
+=== SUITE 2 (Theorem 2): 4D RNdS & RN Scattering, IR Regularity & L^p_loc vs V^{-2} ===
+  [PASS] HWZ RNdS IR regularity: n_0(w)/w -> +1.50928e-02 (finite => Delta W in L^inf_loc)
+  [PASS] HWZ RNdS (r_-=1.95,r_+=2,r_c=100): C_tilde(l=0)=+1.5310e-12 > 0, werr=3.4e-10, |w*n_2|=4.6e-14
+  [PASS] 4D RN Q/M=0.80: C_tilde=+2.60651e-02 (werr=8.1e-07)
+  [PASS] 4D RN Q/M=0.96: C_tilde=+4.12099e-06 (werr=9.4e-07)
+  [PASS] 4D RN Q/M=0.97: C_tilde=-2.01049e-06 (werr=9.4e-07)
+  [PASS] 4D RN Q/M=0.99: C_tilde=-5.54782e-07 (werr=9.1e-07)
+  [PASS] 4D RN sign transition bracketed at Q/M ~= 0.9667 (ZLO 1906.11303: 0.9650)
+  [PASS] Bounded F(ln(V1/V2)) gives d_V1 d_V2 F|_{V1=V2} = 2.0000e+06 (ref 2/V^2 = 2.0000e+06)
+
+=== SUITE 3 (Theorem 3): 4D Covariant Jets & 3-Regime Backreaction Dichotomy ===
+  [PASS] Generic 4D spherical metric: all 9 covariant identities hold to 7.11e-15
+  [PASS] RNdS background EFE (<1.3e-15) and curvature invariants (R,Ric2,Weyl2,K <1e-11)
+  [PASS] Regime IIa (alpha=1, beta=0.25): |V^2 H_vv + C|=2.60e-07, R(-1e-5)=0.2000, V*R_vv=-1.78e-04
+  [PASS] Regime IIb (Bach beta=-alpha/3): |V^2 H_vv + C|=2.00e-07, R(-1e-5)=0.2000, V*R_vv=-1.78e-04
+  [PASS] Regime III (pure R^2 alpha=0, beta=1): |V^2 H_vv + C|=1.04e-07, R(-1e-5)=0.1474, V*R_vv=+1.67e-09
+  [PASS] 4-component polyhomogeneous consistency: UV/tt log-drift reduced 1.10e+03->9.64e+00, 1.26e+03->2.01e+00
+  [PASS] Nonlinear Regime I 2D double-null PDE: control stable, C>0 crashes (err=1.6e-04), C<0 bounces (err=1.7e-04)
+  [PASS] Tipler Jacobi dichotomy: Reg I (0.144 / 4.99), Reg II (1.01003), Reg III (0.99595, x'=-0.1188)
+
+=== SUITE 4 (Theorem 4): Coupled 4D Branched-Cover Solutions & Causality Dichotomy ===
+  [PASS] Coupled 4D ESU (R x S^3_a, omega^(inf)) satisfies full 4th-order SEFE to <1e-12
+  [PASS] Dynamical bouncing closed FLRW (2612.37425): a(0)=0.02 -> a(1.55)=0.3803, E-constraint<3.1e-09
+  [PASS] Odd-dipole CS obstruction: causal ratio grows as 0.602*ln(n) (ref 0.624), pushforward <= 2.836e-02
+==========================================================================
+ ALL VERIFICATION CHECKS PASSED (exit 0) in 16.00s
+==========================================================================

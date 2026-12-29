@@ -1,0 +1,78 @@
+==============================================================================
+PART 1: EXACT ANALYTICAL THEOREMS (WIENER-HOPF, SPITZER-BAXTER, LEGENDRE)
+==============================================================================
+
+[1a & 1b] Wiener-Hopf Overshoot Theorem (R_WH = 2) & Spitzer-Baxter G'(0+):
+  Exponential | R_WH = 2.00001 (exact 2.00000) | int(G1)=0.50003 (sig^2/4=0.50000) | G(0)=0.99964 (exact 1.00000) | -G'(0+)=0.99715 (exact 1.00000)
+  Gaussian    | R_WH = 2.00000 (exact 2.00000) | int(G1)=0.25002 (sig^2/4=0.25000) | G(0)=0.70709 (exact 0.70711) | -G'(0+)=0.73596 (exact 0.73694)
+  Uniform     | R_WH = 2.00096 (exact 2.00000) | int(G1)=0.08335 (sig^2/4=0.08333) | G(0)=0.40846 (exact 0.40825) | -G'(0+)=0.64456 (exact 0.65392)
+  Arcsine J0  | d[-g'(0+)]/d(ln T) over T=200..2000 = 0.025332 (exact 1/(4*pi^2) = 0.025330)
+
+[1c] Exact Legendre Identity, 16*pi/3 Intermediate Tail & Chandrasekhar 1-Pass Drag:
+  v0=1.4142 | Legendre int = 0.471404520791 (exact 4/(3 v0^3) = 0.471404520791, err=9.4e-16) | ln(b_max) cancel = +1.8e-16
+  v0=2.0000 | Legendre int = 0.166666666667 (exact 4/(3 v0^3) = 0.166666666667, err=6.9e-16) | ln(b_max) cancel = -1.8e-15
+  v0=5.0000 | Legendre int = 0.010666666667 (exact 4/(3 v0^3) = 0.010666666667, err=1.7e-18) | ln(b_max) cancel = -1.5e-18
+  2D Melnikov tail: 4*I_qi = 8.3775804096 (8*pi/3), coeff of 1/vt^2 = 16.7551608191 (exact 16*pi/3 = 16.7551608191, err=2.9e-13)
+  1-pass hard drag (v->0): exact = 12.387952*q, direct quad = 12.387952*q (err=3.6e-15)
+  1-pass hard drag (v->inf) * v^2/q = 16.755170 (exact 16*pi/3 = 16.755161, half of Gould's 32*pi/3)
+
+[1d] Kinematic single-pass capture ceiling (q->0): v_max = sqrt(4+4*sqrt(2))*V_bin = 3.10755 V_bin
+  Adiabatic Melnikov max|u(Q)| for Q=[2.0, 2.5, 3.0, 3.5]: ['2.714e-01', '4.203e-02', '6.561e-03', '1.334e-03']
+  Effective exponent -d(ln u_max)/d(Q^(3/2)) = 1.4291 (bracketed by m=1: 0.9428, m=2: 1.8856)
+Part 1 PASSED in 0.52s.
+
+==============================================================================
+PART 2: PURE-NUMPY EXACT q->0 MELNIKOV-WIENER-HOPF (MWH) VERIFICATION
+==============================================================================
+  Exact Melnikov antisymmetry max|u(w,O) + u(-w,-O)| = 9.99e-16
+  Median |<u(Omega)>| across strata = ['2.0e-05', '1.3e-04', '1.6e-10', '1.2e-16', '2.4e-17']
+  H_MWH(0)       = 21.541 +/- 0.880  (full high-res MWH: 21.81 +/- 0.37)
+  H_Spitzer(0)   = 21.528 +/- 0.906  (exact lower bound <= H_MWH(0))
+  H_2pos(0)/2    = 10.096 +/- 0.250  (direct-escape component, full MWH: 10.145 +/- 0.082)
+    v_tilde=0.00 | H_MWH= 21.541 +/- 0.880 | H/H0=1.0000 | H*vt^2=  0.00
+    v_tilde=0.50 | H_MWH= 18.953 +/- 0.933 | H/H0=0.8799 | H*vt^2=  4.74
+    v_tilde=0.85 | H_MWH= 15.305 +/- 0.776 | H/H0=0.7105 | H*vt^2= 11.06
+    v_tilde=0.90 | H_MWH= 14.751 +/- 0.731 | H/H0=0.6848 | H*vt^2= 11.95
+    v_tilde=0.95 | H_MWH= 13.811 +/- 0.611 | H/H0=0.6412 | H*vt^2= 12.46
+    v_tilde=1.75 | H_MWH=  6.142 +/- 0.392 | H/H0=0.2852 | H*vt^2= 18.81
+    v_tilde=4.00 | H_MWH=  1.054 +/- 0.159 | H/H0=0.0489 | H*vt^2= 16.86
+  Pure-NumPy MWH v_{1/sqrt(2)} / sqrt(Gm2/a) = 0.8566 (full high-res MWH: 0.9026 +/- 0.0125)
+Part 2 PASSED in 2.73s.
+
+==============================================================================
+PART 3: DIRECT FROM-SCRATCH PURE-NUMPY DOPRI5 R3BP SCATTERING VERIFICATION
+==============================================================================
+  q=1 plateau        | H= 17.863+/-0.557 (ref  18.11, z=-0.44s) | H_dir=11.00 H_1p= 1.53 H_hard=0.00 | med|dJc|=6.8e-08 ab=7.4e-03 (16.9s)
+  q=1 crossover lo   | H= 13.499+/-0.477 (ref  13.66, z=-0.33s) | H_dir=10.91 H_1p= 2.72 H_hard=0.00 | med|dJc|=3.7e-08 ab=2.3e-04 (6.6s)
+  q=1 crossover hi   | H= 11.908+/-0.512 (ref  12.02, z=-0.21s) | H_dir= 9.92 H_1p= 1.97 H_hard=0.00 | med|dJc|=4.2e-08 ab=2.3e-04 (6.2s)
+  q=1 dip v=2 V_bin  | H=  1.438+/-0.256 (ref   1.25, z=+0.65s) | H_dir= 1.39 H_1p= 1.44 H_hard=0.00 | med|dJc|=2.6e-08 ab=0.0e+00 (0.5s)
+  q=1/4 plateau      | H= 20.432+/-0.686 (ref  20.24, z=+0.28s) | H_dir=10.99 H_1p= 0.29 H_hard=0.00 | med|dJc|=1.3e-07 ab=9.4e-03 (16.2s)
+  q=1/4 crossover    | H= 14.414+/-0.579 (ref  14.31, z=+0.18s) | H_dir= 9.88 H_1p= 2.12 H_hard=0.00 | med|dJc|=8.3e-08 ab=2.5e-04 (7.8s)
+  q=1/16 plateau     | H= 23.076+/-1.151 (ref  22.15, z=+0.80s) | H_dir=10.73 H_1p= 1.76 H_hard=1.85 | med|dJc|=2.0e-06 ab=1.3e-02 (24.4s)
+  q=1/64 crossover   | H= 17.398+/-1.855 (ref  16.65, z=+0.40s) | H_dir= 8.93 H_1p= 1.30 H_hard=3.24 | med|dJc|=6.1e-08 ab=6.5e-03 (44.6s)
+  Fresh pure-NumPy q=1 bracket: v_{1/sqrt(2)}/v2 = 0.832 +/- 0.060 (ref 0.815); q=1/4 at vt=0.91: H=14.41 vs H0/rt2=14.45 (z=-0.04s)
+  Fresh pure-NumPy q=1 high-v dip at v=2 V_bin: H*v^2 = 5.753 +/- 1.025 (Gould 8*pi/3 = 8.378)
+  Fresh pure-NumPy q=1/64 (vt=0.873) split: H=17.40, H_dir=8.93, H_1pass=1.30+/-0.64 (<< H), H_cap_hard=3.24 (> 1)
+Part 3 PASSED in 123.14s.
+
+==============================================================================
+PART 4: AUDIT OF FULL 8-MASS-RATIO BENCHMARK & DERIVED MASS-RATIO LAWS
+==============================================================================
+  H0(q) law: (24.437+/-0.132) - (9.126+/-0.259) * sqrt(m2/M12), chi2=14.84/6
+  Constant fit (0.8748): chi2 = 86.44/7  |  Quinlan 0.85: chi2 = 122.04/8  (both rejected at > 8 sigma!)
+  Exact-MWH-anchored 1-param law: v_{1/sqrt(2)}/v2 = sqrt(16*pi/(3*H0(q))) * [1.0298 - 0.7195*(m2/M12)^2]
+    chi2 = 23.91/7 (reduces chi2 by 5.1x vs Quinlan 0.85!)
+        q |     H0 |      v_rt2/v2 |   pred |    v_rt2/v_mu |    v_rt2/Vbin |    res
+        1 |  18.11 | 0.8150+/-0.0084 | 0.8204 | 1.1526+/-0.0119 | 0.5763+/-0.0059 | -0.64s
+      1/2 |  19.03 | 0.9063+/-0.0099 | 0.8880 | 1.1100+/-0.0121 | 0.5233+/-0.0057 | +1.84s
+      1/4 |  20.24 | 0.9134+/-0.0106 | 0.9082 | 1.0212+/-0.0119 | 0.4085+/-0.0047 | +0.49s
+      1/8 |  21.43 | 0.8756+/-0.0106 | 0.9034 | 0.9287+/-0.0112 | 0.2919+/-0.0035 | -2.63s
+     1/16 |  22.15 | 0.8908+/-0.0126 | 0.8920 | 0.9182+/-0.0130 | 0.2161+/-0.0031 | -0.09s
+     1/64 |  23.66 | 0.8729+/-0.0113 | 0.8730 | 0.8797+/-0.0114 | 0.1083+/-0.0014 | -0.01s
+    1/256 |  22.88 | 0.9630+/-0.0284 | 0.8628 | 0.9649+/-0.0285 | 0.0601+/-0.0018 | +3.53s
+   1/1024 |  23.11 | 0.8214+/-0.0514 | 0.8577 | 0.8218+/-0.0514 | 0.0257+/-0.0016 | -0.71s
+Part 4 PASSED.
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED (exit 0) in 126.40s.
+==============================================================================

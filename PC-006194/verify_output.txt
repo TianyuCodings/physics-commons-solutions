@@ -1,0 +1,91 @@
+==============================================================================
+[CHECK 1] Exact N_f=2 & N_f=2+1 (m_s > 0) Anomalous Ward & Spectral Identities
+==============================================================================
+  O(4) invariants |V(th)|^2, |W(th)|^2, V.W max error : 3.47e-18
+  SU(2)_L x SU(2)_R invariance of (|V|^2,|W|^2,V.W)   : 3.47e-18
+  Anomalous Ward id |lnZ(M,th)-lnZ(e^(ith/2)M,0)| N_f=2   : 0.00e+00
+  Anomalous Ward id |lnZ(M,th)-lnZ(e^(ith/2)M,0)| N_f=2+1 : 0.00e+00
+  Ward id chi_pi == Sigma_l/m (rel err)               : 1.89e-11
+  Ward id 4*chi_t/m^2 == chi_pi - chi_eta (rel err)   : 3.44e-09
+  Full zero-mode-exact chi_disc decomposition error   : 1.78e-15
+  Q=0 exact id 16 m^2 I^(2)[f,f] == chi_disc-2*Delta  : 7.77e-16
+  [PASS] Check 1 verified.
+
+==============================================================================
+[CHECK 2] Theorem 1: Exact O(4) Scaling of chi_t and Cumulants b_2, b_4, b_6
+==============================================================================
+  Hasenbusch (2112.03783) 3D O(4): nu=0.74817, eta=0.03624, delta=4.79016(0.00045)
+    beta=0.38764, gamma=1.46923, beta*delta=1.85687, alpha=-0.24451
+  Exact rational b2, b4, b6 formulas verified; Cauchy contour err = 1.20e-15
+  Exact O(4) at T=T_c (z=0, xi=1):
+    b2(0;1) = -0.0338809 +/- 0.0000012  (vs DIGA/U(2) -1/12 = -0.0833333, ratio = 2.460x)
+    b4(0;1) = +0.00028710 +/- 0.00000002 (vs DIGA/U(2) +1/360 = +0.0027778, ratio = 9.675x)
+    b6(0;1) = -0.000008162               (vs DIGA/U(2) -1/20160 = -0.0000496, ratio = 6.077x)
+  Pseudocritical peak (EK 1105.0584): z_p = 1.373318, r2(z_p) = 0.645271
+    b2(z_p;1) = -0.061163, b4(z_p;1) = +0.0005220 (exact rel diff = 1.08e-19)
+  Physical m_u/m_d=0.48 (xi=0.87655): b4(0)=-0.000031 -> 0 at z=0.1939 -> b4(z_p)=+0.000645
+  Universal O(4) curves (EK 1105.0584):
+       z   |   r2(z)  |  b2(z;1)  |  b4(z;1)   | b2(z;phys) | b4(z;phys)
+   -5.000  |  0.02963 | -0.022685 | +0.0002124 |  -0.030172 | -0.0002871
+   -2.000  |  0.06430 | -0.024852 | +0.0002586 |  -0.032071 | -0.0002125
+    0.000  |  0.20730 | -0.033789 | +0.0002855 |  -0.039905 | -0.0000306
+    0.500  |  0.32211 | -0.040965 | +0.0002365 |  -0.046195 | +0.0000611
+    1.373* |  0.64527 | -0.061163 | +0.0005220 |  -0.063900 | +0.0006447
+    2.500  |  0.92094 | -0.078392 | +0.0019919 |  -0.079002 | +0.0020848
+    4.000  |  0.98532 | -0.082416 | +0.0026260 |  -0.082529 | +0.0026447
+    8.000  |  0.99884 | -0.083261 | +0.0027657 |  -0.083270 | +0.0027672
+  [PASS] Check 2 verified.
+
+==============================================================================
+[CHECK 3] Theorem 2: U(2)xU(2) <-> O(4)xO(2) Dictionary & phi_A > 1 Dichotomy
+==============================================================================
+  All 6 algebraic U(2)xU(2) <-> O(4)xO(2) identities max err : 4.44e-16
+  Sym^2(4x2) exact irrep decomposition : {'SS': 1, 'ST': 2, 'TS': 9, 'TT': 18, 'AA': 6} (sum=36)
+  (Re det Phi, Im det Phi) in ST error : 1.11e-16
+  Nakayama-Ohtsuki kink: nu=0.685(0.028), gamma=1.293(0.053), phi_A=1.486(0.064) > 1
+  Regime II/III threshold gamma + phi_A = 2.779(0.084)
+  Analytic p=1 wing intersection t* = 0.057804 (exact diff = 4.04e-14)
+  [PASS] Check 3 verified.
+
+==============================================================================
+[CHECK 4] Theorem 3a: 1PI Disordered-Phase Hessians & QCD Positivity Wedge
+==============================================================================
+  Exact 8x8 1PI Hessian match (max err)                : 2.00e-10
+  Universal ratio s* = -1/2 chi_disc/Delta_pd          : meas=-0.450819, exact=-0.450820
+  Borel param rho* = (chi_p-chi_s)/(2chi_p-chi_s-chi_d): meas=0.089554, exact=0.089552
+  T<T_c cubic vertex d^3U/(d delta_a d eta d pi_a)     : 0.30500000 (exact v*s0/4=0.30500000)
+  [PASS] Check 4 verified.
+
+==============================================================================
+[CHECK 5] Theorem 3b: 6-10 Loop MZM (2610.39307) & 5-Loop MSbar (1309.5446) Audit
+==============================================================================
+  [5a] Exact reproduction of Ribeca (2610.39307) selected u2u2pv FPs & complex eigenvalues:
+    L=6 (b=10.5, a=5.0): u*=-3.187622, v*=5.148448, rho=-0.31283, R_disc=1.2383, omega=1.72612 +/- 0.39613i
+    L=7 (b=10.0, a=2.5): u*=-3.487547, v*=5.440619, rho=-0.39284, R_disc=1.2820, omega=1.74161 +/- 0.40069i
+    L=8 (b=10.5, a=0.0): u*=-3.773054, v*=5.707670, rho=-0.47514, R_disc=1.3221, omega=1.72515 +/- 0.41128i
+  [5b] Full 169-point (b, alpha) grid scan across L = 6..10 (Ribeca window):
+    L= 6: found=128/169 ( 75.7%), q2<0=128/128 (100.0%), complex_focus=73/128 (57.0%), mean_rho=-0.3834, med_|Im(w)|=0.5877
+    L= 7: found=101/169 ( 59.8%), q2<0=101/101 (100.0%), complex_focus=38/101 (37.6%), mean_rho=-0.5653, med_|Im(w)|=0.5103
+    L= 8: found= 76/169 ( 45.0%), q2<0= 76/ 76 (100.0%), complex_focus=16/ 76 (21.1%), mean_rho=-1.0160, med_|Im(w)|=0.4500
+    L= 9: found= 20/169 ( 11.8%), q2<0= 16/ 20 ( 80.0%), complex_focus= 4/ 20 (20.0%), mean_rho=-0.5206, med_|Im(w)|=1.7008
+    L=10: found=  2/169 (  1.2%), q2<0=  2/  2 (100.0%), complex_focus= 0/  2 ( 0.0%), mean_rho=-1.0603, med_|Im(w)|=0.0000
+  [5c] 5-loop 3D MSbar (16 grid pts): rho in [-0.1750, +0.0929], nu in [0.6461, 1.2114], complex_focus=1/16
+  [PASS] Check 5 verified.
+
+==============================================================================
+[CHECK 6] Theorem 4: Critical Dirac Spectral Inversion, 50% Cap & Localization No-Go
+==============================================================================
+  Exact GW kernel ratio f_tilde/f == (x~^2-1)/(x~^2+1) max err : 3.33e-16
+  Pure power-law rho ~ lam^(1/delta): chi_delta/chi_pi = 0.208761 (exact 1/delta, rules out O(4))
+  Flat critical plateau rho ~ (B_c/2pi) m^(1/delta): chi_delta/chi_pi = 5.73e-17
+  Exact inversion sum rule int_0^inf == int_1^inf [rho(x)-rho(1/x)] err : 1.79e-12
+  Peak + lam^(1/delta) O(4) unique lock: p_IR = 1/(1+delta_O4) = 17.2707%
+  50% ultra-IR peak cap p_IR <= (1 - c_delta)/2 <= 0.5 verified on 1000 random measures
+  Critical localization no-go 16 m^2 I^(2)[f,f] / chi_pi:
+    O(4) assumption-free bound   <= -0.79124  (Gaussian CLT: -1.42786, exp gap = 1.2088)
+    U(2)xU(2) worst-case bound   <= -1.54501  (exp gap = 1.2275)
+  [PASS] Check 6 verified.
+
+==============================================================================
+ALL 6 VERIFICATION SUITES PASSED CLEANLY in 4.32 s.
+==============================================================================
