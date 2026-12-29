@@ -1,0 +1,47 @@
+========================================================================
+SUITE 1: Theorem 1 — Tree-Level IR-Finite Partial-Wave Obstruction
+========================================================================
+  [OK] EH delta a_l^{++} = 2(2l+3)/((l+1)(l+2)) G s verified for l=0..10 (err < 1e-13)
+       Unitarity thresholds (M_Pl units): l=0 -> 4.093307, l=4 -> 8.279121
+  [OK] EH delta a_l^{+-} exact rationals verified for l=4..8 (l=4: 5/8, l=5: 7/24, l=6: 77/360)
+       Unitarity threshold (+- l=4, M_Pl units): 6.341324
+  [OK] Full multi-particle Theorem 1 identity verified for l=4,6,8 (max rel_err = 2.83e-12)
+       (All s-channel spin-0/2, g3, massless scalar, and D_Q=2 contact terms vanish identically!)
+
+========================================================================
+SUITE 2: Theorem 2 — Exact IR-Finite D=4 Non-Linear Unitarity Ceiling
+========================================================================
+  [OK] Exact Frullani identity I_grav(lam) = log(lam) verified (max err = 3.11e-15)
+  [OK] Exact finite-sigma scaling K_hat(sig; w_lam) = K_hat(lam^2 sig; w_1) verified (err = 8.67e-19)
+  [OK] Sonine scaling limit (m=12): Phi_+(inf)=2.00066537, Phi_-(inf)=0.00066537, diff=2.00000000
+  [OK] Exact completeness Phi_+(sig) - Phi_-(sig) == 2 verified across sig in [1, 500] (err < 1e-9)
+       sig=1.0: Phi_- = 0.00e+00; sig=500: Phi_- = 0.0006619 -> uniform ceiling U_+(lam) <= 2.001331
+  [OK] Analytic Sturm-Liouville constants verified: A_{12,2} = 110.4623, B_{12,2} = 105.3428
+  Direct exact U_+(lambda; m=12):
+       lam= 2.0: U_+ = 1.008419 (scaling=0.978975) -> G M^2 <= 0.463090 * eps_UV
+       lam= 5.0: U_+ = 1.720511 (scaling=1.712025) -> G M^2 <= 0.340278 * eps_UV
+       lam=10.0: U_+ = 1.910477 (scaling=1.909125) -> G M^2 <= 0.264105 * eps_UV
+       lam=20.0: U_+ = 1.973797 (scaling=1.974630) -> G M^2 <= 0.209725 * eps_UV
+  [OK] 1-loop N=8 arc correction (lam=2, m_IR/M=0.10): c_arc = -0.6980 (at M=M_Pl: -0.0278, at M=2 M_Pl: -0.1111)
+  [OK] 1-loop N=8 arc correction (lam=10, m_IR/M=0.01): c_arc = -2.5793 (at M=M_Pl: -0.1026, at M=2 M_Pl: -0.4105)
+  [OK] Hard-scale M=3 M_Pl bound (lam=2, m_IR/M=0.10): delta_arc=-0.2499 -> eps_UV(3 M_Pl) >= 0.5800
+  [OK] 4D Eikonal check (M/M_Pl=1.0): UV=0.240392 <= 1.9105, IR/tot=0.1017, sum rel_err=1.60e-13
+  [OK] 4D Eikonal check (M/M_Pl=2.0): UV=0.649176 <= 1.9105, IR/tot=0.3935, sum rel_err=4.74e-12
+
+========================================================================
+SUITE 3: Theorem 3 — Exact 1-Loop Partial Waves & Spin-Tail Necessity
+========================================================================
+  [OK] Exact closed-form R_J^{(j)} == 2408.06440 Sec. 3.4 verified for ALL j in {0,1/2,1,3/2}, J=4..18
+       J=4 exact values: j=0: 1/560, j=1/2: 8/1575, j=1: 1/63, j=3/2: 8/49
+       J=5 exact values: j=0: 0, j=1/2: 1/8400, j=1: 1/588, j=3/2: 81/1568
+  [OK] Exact rational N=8 1-loop unitarity identity C_J - K_J^2 == 70 R_0 + 56 R_{1/2} + 28 R_1 + 8 R_{3/2}
+       verified with EXACT ZERO RESIDUAL for ALL J = 4..12!
+  [OK] Bernstein-Szego bound max sqrt(J sin theta)|d_{4,4}^J| = 1.077026 < 1.10 (J=4..120)
+  [OK] j=0   (R_J ~ 72/J^8, checked at J=200: 70.613): sum (2J+1) M^4 G_J^cap = 5.050438e-05 < inf
+  [OK] j=1/2 (R_J ~ 4/J^6, checked at J=200: 3.945): sum (2J+1) M^4 G_J^cap = 1.432755e-04 < inf
+  [OK] j=1   (R_J ~ 1/J^4, checked at J=200: 0.991): sum (2J+1) M^4 G_J^cap = 5.550190e-04 < inf
+  [OK] j=3/2 (R_J ~ 1/J^2, checked at J=200: 0.995): p^2 * O(log^2(1/(GMp))) -> 0 (3.05e-01 -> 1.55e-06)
+
+========================================================================
+ALL VERIFICATION SUITES PASSED SUCCESSFULLY in 3.78s (exit 0).
+========================================================================

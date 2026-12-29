@@ -1,0 +1,108 @@
+================================================================================================
+SECTION 1: EXACT RJL HARMONIC-TUBE HOPPING LAW p_RJL^2(f) = 1/[3f(f-1)] & ARM-COLLAPSE CRITERION
+================================================================================================
+  f=3: exact 3D step = 0.16667 a^2 (MC 0.16658) | exact 1D p_RJL^2 = 1/18 = 0.05556 (MC 0.05553)
+  f=4: exact 3D step = 0.08333 a^2 (MC 0.08323) | exact 1D p_RJL^2 = 1/36 = 0.02778 (MC 0.02774)
+  f=5: exact 3D step = 0.05000 a^2 (MC 0.05015) | exact 1D p_RJL^2 = 1/60 = 0.01667 (MC 0.01672)
+  Holler (2017) MD f*g0_inf: [60.3, 57.2, 62.0] sigma^2 -> implied a0^2 = 59.83 sigma^2 (a0 = 7.74 sigma)
+  Star-arm retraction criterion C(tau(1)) vs asymptotic E1(1)/(2*nu) [E1(1)=0.219384]:
+    nu= 4.0: C(tau(1))=0.0292 (E1(1)/2nu=0.0274, ratio=1.065) | C(0.5*tau(1))=0.0770
+    nu= 6.0: C(tau(1))=0.0190 (E1(1)/2nu=0.0183, ratio=1.041) | C(0.5*tau(1))=0.0495
+    nu= 8.0: C(tau(1))=0.0141 (E1(1)/2nu=0.0137, ratio=1.030) | C(0.5*tau(1))=0.0365
+    nu=12.0: C(tau(1))=0.0093 (E1(1)/2nu=0.0091, ratio=1.019) | C(0.5*tau(1))=0.0240
+
+================================================================================================
+SECTION 2: ROUSE-LADDER INVARIANCE, RIGID-ROD MARTINGALE UPPER BOUND, & BOTTLEBRUSH CROWDING
+================================================================================================
+  2A. Rouse-ladder stochastic verification (q=10, true 1/p^2 = 18.0, arbitrary Z_s):
+      Z_s=0.05 (k_s= 60.00): Euler-Maruyama coupled-ladder 1/p^2 = 18.23 (exact 18.00)
+      Z_s=0.20 (k_s= 15.00): Euler-Maruyama coupled-ladder 1/p^2 = 17.69 (exact 18.00)
+      Z_s=1.00 (k_s=  3.00): Euler-Maruyama coupled-ladder 1/p^2 = 17.59 (exact 18.00)
+      Z_s=5.00 (k_s=  0.60): Euler-Maruyama coupled-ladder 1/p^2 = 18.07 (exact 18.00)
+  2B. Rigid-rod martingale upper bound (q=10, k_s->inf): exact p_max^2 = 0.37037 (1-step MC 0.37006, lag-20 MC 0.37762, autocorr=-0.0033; q->inf: 1/3)
+  2C. Bottlebrush crowding criterion C_crowd = Z_a / (19.3 * Z_s) across all 12 experimental combs:
+      PS642        : Za=2.94, Zs=0.573, C_crowd=0.266 (comb)
+      PS290-30-44  : Za=2.80, Zs=0.609, C_crowd=0.238 (comb)
+      PS290-60-44  : Za=2.87, Zs=0.310, C_crowd=0.480 (comb)
+      PS290-120-44 : Za=2.87, Zs=0.156, C_crowd=0.951 <-- BOTTLEBRUSH (>=~1)
+
+================================================================================================
+SECTION 3: BACOVA ET AL. (2014) MD STATISTICAL AUDIT (alpha=4/3 vs 1) & 2-BEAD DUMBBELL 'comb'
+================================================================================================
+  alpha=1.0: q=1 (6 sys) 1/p^2 = 14.41 +/- 3.79 (CV=26.3%), chi2(dof=5)=6.00, d(ln 1/p2)/d(ln Phi)=+0.717
+  alpha=4/3: q=1 (6 sys) 1/p^2 = 21.69 +/- 1.28 (CV=5.9%), chi2(dof=5)=0.36, d(ln 1/p2)/d(ln Phi)=+0.000
+  Continuous fit: alpha*(6 q=1) = 1.371 (chi2=0.31) | alpha*(4 pure stars) = 1.321
+  2-bead dumbbell 'comb' (alpha=4/3, true 1/p^2=21.69): tau_int=1.27e+07 tau0
+    CM-only <r^2>/t^0.5 = 0.0291 (3.5 sigma low) | 2-bead pred = 0.0372 vs MD 0.0360+/-0.0020 (0.6 sigma)
+    Apparent 1/p^2: pred 12.52 vs MD 13.48 | Corrected 'comb' true 1/p^2 = 23.54
+    ALL 7 MD systems collapsed: 1/p^2 = 21.95 +/- 1.35 (within 22.0% of zero-param RJL 18.0)
+
+================================================================================================
+SECTION 4: EXACT Me-ALPHA DUALITY THEOREM & CODE-LEVEL BoB2.5 RECONCILIATION (BACOVA FN. 1)
+================================================================================================
+  Exact Duality Factor R(phi) = (5/4)*phi^(1/3) = 1 at phi* = (4/5)^3 = 0.5120
+    PS732        (phi_b=0.563): R=1.032, R^2 (tau_d ratio)=1.065
+    PI254        (phi_b=0.474): R=0.975, R^2 (tau_d ratio)=0.950
+    PS742        (phi_b=0.387): R=0.911, R^2 (tau_d ratio)=0.830
+    PS642        (phi_b=0.168): R=0.690, R^2 (tau_d ratio)=0.476
+    PS290-60-44  (phi_b=0.099): R=0.578, R^2 (tau_d ratio)=0.334
+
+  Exact code-level BoB2.5 vs RJL(1/18, Ferry) decomposition (reproducing Bacova 2014 footnote 1):
+    PI254        phib=0.474 | f1/f2=0.24 | C_ST= 1.02x | ST_trig=False | p_BoB(sameMe)=1/148.3 | p_BoB(vs FerRJL)=1/43.1 (Bacova fn1: 1/40)
+    PS642        phib=0.168 | f1/f2=0.29 | C_ST=13.19x | ST_trig=True  | p_BoB(sameMe)=1/  8.8 | p_BoB(vs FerRJL)=1/ 3.5 (Bacova fn1: 1/10)
+    PS732        phib=0.563 | f1/f2=0.68 | C_ST= 1.63x | ST_trig=False | p_BoB(sameMe)=1/ 32.5 | p_BoB(vs FerRJL)=1/13.5 (Bacova fn1: 1/12)
+    PS742        phib=0.387 | f1/f2=0.52 | C_ST= 1.50x | ST_trig=False | p_BoB(sameMe)=1/ 46.4 | p_BoB(vs FerRJL)=1/15.9 (Bacova fn1: 1/12)
+    PS290-30-44  phib=0.184 | f1/f2=0.24 | C_ST=11.03x | ST_trig=True  | p_BoB(sameMe)=1/ 12.9 | p_BoB(vs FerRJL)=1/ 4.7 (Bacova fn1: --)
+    PS290-60-44  phib=0.099 | f1/f2=0.37 | C_ST=39.08x | ST_trig=True  | p_BoB(sameMe)=1/  2.2 | p_BoB(vs FerRJL)=1/ 0.8 (Bacova fn1: --)
+
+================================================================================================
+SECTION 5: ZERO-FREE-PARAMETER COMB BENCHMARK (12 EXP COMBS + DANIELS SAOS + LENTZAKIS TABLE I)
+================================================================================================
+  Sample        td_exp   | BoB2.5 def (1/40,Fet,a=1) | RJL P2 (1/18,Fer,a=1)     | RJL P2 (1/18,Fet,a=4/3)  
+  ---------------------------------------------------------------------------------------------------------
+  PI254           655.00 |    327.1 (-0.30 dec)     |    324.8 (-0.30 dec)     |    310.1 (-0.32 dec)    
+  PS642            88.50 |    740.9 (+0.92 dec)     |     71.6 (-0.09 dec)     |     27.5 (-0.51 dec)    
+  PS732          3550.00 |   5925.3 (+0.22 dec)     |   1889.3 (-0.27 dec)     |   2051.0 (-0.24 dec)    
+  PS742         10350.00 |  25136.8 (+0.39 dec)     |   9522.9 (-0.04 dec)     |   8054.1 (-0.11 dec)    
+  PS290-3-44       66.30 |    168.0 (+0.40 dec)     |     88.2 (+0.12 dec)     |    125.4 (+0.28 dec)    
+  PS290-14-44      88.10 |    117.5 (+0.12 dec)     |     84.7 (-0.02 dec)     |     66.0 (-0.13 dec)    
+  PS290-30-44      54.60 |    318.2 (+0.77 dec)     |     43.6 (-0.10 dec)     |     22.1 (-0.39 dec)    
+  PS290-60-44      59.60 |   1024.0 (+1.24 dec)     |     19.2 (-0.49 dec)     |      5.3 (-1.05 dec)    
+  PS290-120-44    396.00 |   2888.4 (+0.86 dec)     |      4.7 (-1.93 dec)     |      4.9 (-1.91 dec)    
+  C9_PBd          498.00 |    889.6 (+0.25 dec)     |    672.3 (+0.13 dec)     |    606.5 (+0.09 dec)    
+  C10_PBd          15.80 |     16.3 (+0.01 dec)     |     17.6 (+0.05 dec)     |     14.7 (-0.03 dec)    
+  C11_PBd           2.17 |      2.2 (+0.01 dec)     |      0.9 (-0.40 dec)     |      1.1 (-0.28 dec)    
+
+  SUMMARY RMS log10(td_pred / td_exp) [decades]:
+    BoB2.5 def (1/40,Fet,a=1)  : 11 pure combs RMS=0.564 (bias=+0.367) | ALL 12 RMS=0.594
+    RJL P2 (1/18,Fer,a=1)      : 11 pure combs RMS=0.238 (bias=-0.129) | ALL 12 RMS=0.602
+    RJL P2 (1/18,Fet,a=4/3)    : 11 pure combs RMS=0.411 (bias=-0.245) | ALL 12 RMS=0.677
+
+  Daniels (2001) PBd SAOS G'(w), G''(w) RMS [decades] (29 log-spaced pts/curve, w < 1e5 rad/s):
+    BoB2.5 def (1/40,Fet,a=1)   (G0=1.15 MPa): Mean RMS=0.232 | C9_=0.169(eta_r=2.50) | C10=0.189(eta_r=1.96) | C11=0.337(eta_r=3.02)
+    RJL P2 (1/18,Fer,a=1)       (G0=1.15 MPa): Mean RMS=0.310 | C9_=0.310(eta_r=4.51) | C10=0.345(eta_r=4.04) | C11=0.275(eta_r=2.25)
+    RJL P2 (1/18,Fet,a=4/3)     (G0=1.44 MPa): Mean RMS=0.272 | C9_=0.241(eta_r=3.24) | C10=0.249(eta_r=2.70) | C11=0.327(eta_r=2.96)
+    RJL P2+DR (1/18,Fer,a=1)    (G0=1.15 MPa): Mean RMS=0.240 | C9_=0.243(eta_r=2.47) | C10=0.233(eta_r=2.30) | C11=0.245(eta_r=1.58)
+
+  Lentzakis et al. (2014) Table I tau_seg,0 audit (Eq. 13 reproduced to <8% on all 9 combs):
+    All 9 combs:       Eq.13 (1/40) RMS=0.312 (bias=+0.158) | RJL (1/18)+bb RMS=0.326 (bias=-0.174)
+    4 entangled combs: Eq.13 (1/40) RMS=0.360 (bias=+0.214) | RJL (1/18)+bb RMS=0.318 (bias=-0.131)
+
+================================================================================================
+SECTION 6: UNENTANGLED-ARM SKINNY-TUBE DRAG (WAGNER 2026) & PE MD DILATION (WIJESINGHE 2018)
+================================================================================================
+  Wagner et al. (2026) unentangled-arm PS combs (Zb=17.26, Ma=6k, Za=0.36):
+    PS290k       (phi_b=1.00): GN exp=230.0 vs a=1 pred=230.0 kPa | tv exp=  696 s | no-drag=  696 | drag(a=1)=  696 | drag(a=4/3)=  696
+    290k-50-6k   (phi_b=0.49): GN exp= 52.0 vs a=1 pred= 55.2 kPa | tv exp=  750 s | no-drag=  459 | drag(a=1)=  936 | drag(a=4/3)=  791
+    290k-100-6k  (phi_b=0.33): GN exp= 28.0 vs a=1 pred= 25.0 kPa | tv exp=  786 s | no-drag=  346 | drag(a=1)= 1048 | drag(a=4/3)=  816
+
+  Wijesinghe et al. (2018) PE comb MD (n=480, nb=4, ne=80, dT0=4.9 nm, te0=41 ns):
+    ns=  0 (phi_b=1.000): dT exp=4.9 nm | a=1 pred=4.90 | a=4/3 pred=4.90 | te exp= 41.0 ns | te0/phi_b= 41.0 ns
+    ns= 40 (phi_b=0.750): dT exp=5.7 nm | a=1 pred=5.66 | a=4/3 pred=5.94 | te exp= 57.0 ns | te0/phi_b= 54.7 ns
+    ns= 80 (phi_b=0.600): dT exp=6.7 nm | a=1 pred=6.33 | a=4/3 pred=6.89 | te exp= 75.0 ns | te0/phi_b= 68.3 ns
+    ns=160 (phi_b=0.429): dT exp=8.4 nm | a=1 pred=7.48 | a=4/3 pred=8.62 | te exp=112.0 ns | te0/phi_b= 95.7 ns
+    dT RMS error: alpha=1 -> 0.49 nm | alpha=4/3 -> 0.19 nm
+
+================================================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 38.3 s.
+================================================================================================

@@ -1,0 +1,37 @@
+=== PILLAR 1: EXPERIMENTAL THERMODYNAMIC PARENT-LIQUID INVERSION ===
+IAPWS-06 Table 6 verified (<1e-11); Holten 2014 triple-point dH_fus = 6.0071 kJ/mol
+Exp uncompressed MDA: dH(MDA->Isd) = 1.754 +/- 0.252 kJ/mol (+ 0.012 Isd->Ih = 1.765 kJ/mol)
+  Nominal (K=11, a=0.8e-4, dCp=0)    | amb273=5.992 | amb_min100=4.836 | wide=3.295 (+ 6.1s @ P=200.1,T=181.0) | tight=3.618 (+ 7.4s @ P=170.1,T=194.2)
+  Soft    (K=8,  a=0.8e-4, dCp=0)    | amb273=5.992 | amb_min100=4.836 | wide=3.284 (+ 6.0s @ P=200.1,T=181.0) | tight=3.500 (+ 6.9s @ P=180.1,T=189.8)
+  Stiff   (K=15, a=0.8e-4, dCp=0)    | amb273=5.992 | amb_min100=4.836 | wide=3.303 (+ 6.1s @ P=200.1,T=181.0) | tight=3.679 (+ 7.6s @ P=165.1,T=196.4)
+  dCp=+5  (K=11, a=0.8e-4, dCp=5)    | amb273=5.378 | amb_min100=4.358 | wide=3.140 (+ 5.5s @ P=200.1,T=181.0) | tight=3.397 (+ 6.5s @ P=170.1,T=194.2)
+  dCp=+10 (K=11, a=0.8e-4, dCp=10)   | amb273=4.765 | amb_min100=3.881 | wide=2.985 (+ 4.8s @ P=200.1,T=181.0) | tight=3.176 (+ 5.6s @ P=170.1,T=194.2)
+  a=0     (K=11, a=0.0,    dCp=0)    | amb273=5.992 | amb_min100=  nan | wide=3.248 (+ 5.9s @ P=200.1,T=181.0) | tight=3.409 (+ 6.5s @ P=185.1,T=187.6)
+  a=1.5e-4(K=11, a=1.5e-4, dCp=0)    | amb273=5.992 | amb_min100=4.458 | wide=3.336 (+ 6.2s @ P=200.1,T=181.0) | tight=3.821 (+ 8.2s @ P=155.1,T=200.8)
+  LDA-HDA tie-line: H_tie(1.06)=1.744, H_tie(1.07)=1.773 kJ/mol (exp MDA=1.754); reg-soln dH_mix(Tc=200K)=+0.766 -> H_sc>=2.538 kJ/mol
+
+=== PILLAR 2: FIRST-LAW & ELASTIC AUDIT OF COMPRESSED-MDA CALORIMETRY ===
+  0->0.5 GPa jump: bulk = +2.81 +/- 0.21 kJ/mol | pure MDA = +4.07 +/- 0.42 kJ/mol
+  1.0 GPa total pure MDA exotherm: 6.04 +/- 0.50 kJ/mol (vs dH_fus = 6.007 kJ/mol)
+  Elastic bounds at 0.5 GPa: u_el = 0.170-0.232 kJ/mol (shear 0.158); required uniform stress = 1.74-2.50 GPa (> 1.0-1.1 GPa collapse!)
+  First-Law min dV_irr at P<=0.5 GPa: 5.62 cm^3/mol (31.8% of Vm; 4.08 cm^3/mol with +0.77 kJ/mol T*dS; compare Ih->HDA = 4.12 cm^3/mol)
+  Grain-boundary fracture limit: d <= 2.45 nm (gamma_GB=0.065 J/m^2) to 4.15 nm (0.11 J/m^2)
+
+=== PILLAR 3: ATOMISTIC CONVEX-MIXTURE & 4-WAY IDENTIFIABILITY ===
+  Primary extxyz SHA-256 prefixes (MDA 5 runs): {'mda_run1_final.extxyz': '772381d6390c1c9e', 'mda_run2_final.extxyz': 'f43dc242a017416e', 'mda_run3_final.extxyz': '6dcb378626888c8b', 'mda_run4_final.extxyz': '4a40d121f69d572b', 'mda_run5_final.extxyz': '28efee48a3308a19'}
+  Ambient LDA(rho=0.9488) + HDA(rho=1.2581) + Ih convex fits to MDA(rho=0.9705):
+    q_tet   : w=(LDA=0.401, HDA=0.598, Ih=0.000) | TV=0.0806 (vs pure LDA=0.2823, Liq=0.4721, P=0.70GPa=0.0799)
+    d5/d4   : w=(LDA=0.725, HDA=0.275, Ih=0.000) | TV=0.2129 (vs pure LDA=0.3494, Liq=0.5877, P=0.70GPa=0.0695)
+    P(theta): w=(LDA=0.451, HDA=0.549, Ih=0.000) | TV=0.0281 (vs pure LDA=0.1219, Liq=0.1932, P=0.70GPa=0.0387)
+    g_OO    : w=(LDA=0.670, HDA=0.330, Ih=0.000) | RMSE=0.0951 (rel=9.96%; vs LDA=0.2015, Liq=0.6643, P=0.70GPa=0.1230)
+    30D BOO : w=(LDA=0.671, HDA=0.329, Ih=0.000) | orth_dist=0.888 (16.4% of chord 5.419) | P=0.70GPa dist=0.651
+    Compression-state TV(d5/d4) improvement over best LDA+HDA convex mixture: 3.06x!
+    Exact Ih weights across all 5 observables: q_tet=0.00035, d5/d4=0.00000, P(theta)=0.00000, g_OO=0.00000, 30D_BOO=0.00000
+  4-class standardized 30D BOO centroid distances from MDA: LDA=1.81, Liquid=1.96, HDA=4.23, ice_Ih=30.22
+
+=== PILLAR 4: CROSS-MODEL PUBLISHED TABLE AUDIT (PNAS 2024 & JCP 2026) ===
+  PNAS 2024 Table 2 IS depth (MDA - HQG): ML-BOP = -0.80 +/- 0.10 kJ/mol (-8.0s); TIP4P/Ice = -1.05 +/- 0.28 kJ/mol (-3.7s)
+  PNAS 2024 Table 3 exp H_MDA - H_HDA: -0.256 +/- 0.293 kJ/mol (matches TIP4P/Ice decompressed -0.2 to -0.3 kJ/mol)
+  JCP 2026 (2606.01401) Table 2 PCA collinearity (dHM+dLM)/dHL: M3(O)=1.0091, M3(O,H)=1.0002 (dLM/dHL=0.418)
+
+ALL ASSERTIONS PASSED in 0.87 s.

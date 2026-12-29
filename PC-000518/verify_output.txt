@@ -1,0 +1,144 @@
+==============================================================================
+MODULE 1: Exact Nonlinear Circuit-Transduction Theorem (Theorem 1)
+==============================================================================
+V(V)  | R_SB/R_tot | w_SB(Thm1) | nu_bulk(V) | nu_SB(V) | nu_V(num) | |err_V|  | nu_I(num) | |err_I|
+0.005 |     0.5372 |     0.5298 |    0.10000 |  0.20571 |   0.15601 | 3.84e-11 |   0.15355 | 1.33e-10
+0.050 |     0.4943 |     0.4665 |    0.09999 |  0.20961 |   0.15113 | 6.93e-12 |   0.14327 | 4.24e-11
+0.100 |     0.4799 |     0.4718 |    0.09998 |  0.21330 |   0.15343 | 1.11e-11 |   0.15102 | 4.41e-11
+0.200 |     0.4874 |     0.5113 |    0.09991 |  0.22008 |   0.16135 | 1.38e-11 |   0.16902 | 8.12e-12
+0.400 |     0.4905 |     0.4630 |    0.09964 |  0.23083 |   0.16037 | 6.77e-12 |   0.15147 | 6.41e-12
+0.600 |     0.4711 |     0.4045 |    0.09913 |  0.23838 |   0.15544 | 1.47e-11 |   0.13654 | 1.18e-11
+PASS: Theorem 1 verified: max |err_V|=3.84e-11, max |err_I|=1.33e-10, shunt |err|=6.96e-12 (eta_am=0.5556).
+      TD subthreshold amplification at 0.2 V (Nt=7.2e19): R_SB/R_tot=0.4874 -> w_SB=0.5113; opposite voltage slopes confirmed (bulk: 0.10000->0.09913, SB: 0.20571->0.23838).
+      Pure-TE (aged Nt=4.1e19, V=0.20 V): R_SB/R_tot=0.6724 -> w_SB=0.7679 (+9.6 pp), rd_tot/R_tot=1.411 (>1 => nu^(I) > nu^(V)).
+
+Parallel Photo-Shunting Check (Khan et al. 2020 at 150 K):
+  Fig. 7 (two-cell 22/33 GOhm)  : eta_dark = 0.6667 => nu_light(shunt, nu_ph=0) = 0.0613 (obs: 0.049)
+  Fig. 8c mid (80/175 GOhm)     : eta_dark = 0.4571 => nu_light(shunt, nu_ph=0) = 0.0421 (obs: 0.049)
+  Fig. 8e (same-cell 80/210)    : eta_dark = 0.3810 => nu_light(shunt, nu_ph=0) = 0.0350 (obs: 0.049)
+
+==============================================================================
+MODULE 2: Bulk Structural Budget (Wimmer 2014 + Rutten 2015 + Le Gallo 2015 + DFT 2026)
+==============================================================================
+Wimmer (2014) Table 2 decomposition at T_A = 353.15 K (kB*T_A = 30.432 meV):
+  GST : nu_EA=0.0864+/-0.0049, nu_pre=0.0052+/-0.0048, nu_cal=0.0916 (rep 0.0910, exp 0.100) => f_EA= 94.3%+/- 5.0%, f_pre=  5.7%
+  AIST: nu_EA=0.0150+/-0.0012, nu_pre=0.0383+/-0.0013, nu_cal=0.0533 (rep 0.0514, exp 0.055) => f_EA= 28.2%+/- 1.7%, f_pre= 71.8%
+  GeTe: nu_EA=0.0785+/-0.0066, nu_pre=0.0495+/-0.0070, nu_cal=0.1280 (rep 0.1284, exp 0.124) => f_EA= 61.3%+/- 3.9%, f_pre= 38.7%
+
+Rutten (2015) Table 1 Varshni optical gap & apparent gap E_g^app = E_g - T dE_g/dT at 353.15 K:
+  GST : Eg= 787.0-> 807.0 meV (+19.9 meV), Eg_app= 978.3->1006.2 meV (+2.85%), c=E1/Eg_app=0.363, dlnR*_Varshni=-0.095
+  GeTe: Eg= 872.0-> 906.5 meV (+34.5 meV), Eg_app=1042.7->1077.2 meV (+3.31%), c=E1/Eg_app=0.323, dlnR*_Varshni=+0.000
+  AIST: Eg= 548.1-> 569.7 meV (+21.5 meV), Eg_app= 721.7-> 740.7 meV (+2.62%), c=E1/Eg_app=0.402, dlnR*_Varshni=+0.034
+  AIST-vs-GST E_A/E_g decoupling factor = 4.32x (Rutten 2015: >4x smaller)
+
+Le Gallo (2015) Table 1 d-GST mushroom cell (2 min -> 15 h at 300 K, u_a = 9.5 nm):
+  V(V) | F(MV/m) | R(2m,MOhm) | R(15h,MOhm) | nu_fixA | nu_Ea | dnu_field | nu_fitA(r=20->22)
+  0.001 |    0.11 |      4.985 |      13.111 |  0.1583 | 0.1583 |   -0.0000 |  0.1271
+  0.100 |   10.53 |      4.908 |      12.701 |  0.1556 | 0.1583 |   -0.0027 |  0.1244
+  0.200 |   21.05 |      4.680 |      11.589 |  0.1484 | 0.1583 |   -0.0098 |  0.1172
+  0.400 |   42.11 |      3.857 |       8.402 |  0.1275 | 0.1583 |   -0.0308 |  0.0963
+  0.600 |   63.16 |      2.844 |       5.443 |  0.1062 | 0.1583 |   -0.0520 |  0.0750
+  0.800 |   84.21 |      1.949 |       3.344 |  0.0884 | 0.1583 |   -0.0699 |  0.0572
+  1.000 |  105.26 |      1.281 |       2.012 |  0.0739 | 0.1583 |   -0.0844 |  0.0427
+
+DFT-to-Transport Bridge (Abou El Kheir 2026 vs Le Gallo 2015):
+  DFT total in-gap DOS = 4.72e+20 cm^-3 (deep = 1.80e+20 cm^-3)
+  Metadynamics NN-7: 4 states / 9611.7 A^3 => dN_gap = 4.16e+20 cm^-3, dEg = 50 meV, dU = 0.60 eV
+  Occupied Coulomb-center fraction f_occ = s^-3/N_DFT: 0.228-0.400 (deep), 0.087-0.153 (total)
+  Gap sensitivity dEg/dN: DFT=1.20e-22 eV cm^3 vs exp(per occupied s^-3)=2.02e-21 eV cm^3 (ratio 16.8x ~ 1/f_occ)
+
+==============================================================================
+MODULE 3: Exact SRH Equilibration Ceiling (Theorem 2) vs Collective Structural Onset
+==============================================================================
+Kaes & Salinga (2016) attempt frequencies: nu_p,s=9.750e+09, nu_p,d=1.170e+11, nu_n,d=5.850e+09, 2*sqrt(nu_pd*nu_nd)=5.232e+10 s^-1
+
+  T(K) | Eg(eV) | tau0_Gibbs  | tau0_CR(s)  | tau0_CR+MN  | tau_ps(s)   | tau_pd(s)   | tau_SRH_max | nu_Gbs | nu_CR  | nu_CR+MN | nu_Tal
+  60.0 | 0.9366 |   7.515e+05 |   1.898e+07 |   3.313e+04 |   4.545e+10 |   1.382e+21 |   4.142e+28 | 0.0000 | 0.0000 |   0.0002 | 0.0017
+  80.0 | 0.9281 |   3.282e+02 |   2.591e+03 |   3.220e+01 |   2.265e+05 |   7.391e+12 |   3.273e+18 | 0.0170 | 0.0034 |   0.0327 | 0.0288
+  90.0 | 0.9236 |   2.490e+01 |   1.364e+02 |   3.277e+00 |   3.837e+03 |   1.276e+10 |   1.382e+15 | 0.0523 | 0.0276 |   0.0558 | 0.0378
+ 100.0 | 0.9190 |   3.163e+00 |   1.308e+01 |   5.344e-01 |   1.464e+02 |   7.811e+07 |   2.741e+12 | 0.0817 | 0.0619 |   0.0683 | 0.0450
+ 125.0 | 0.9069 |   7.717e-02 |   1.987e-01 |   2.136e-02 |   4.050e-01 |   7.986e+03 |   3.669e+07 | 0.1038 | 0.1020 |   0.0758 | 0.0580
+ 150.0 | 0.8945 |   6.491e-03 |   1.261e-02 |   2.620e-03 |   7.914e-03 |   1.722e+01 |   2.034e+04 | 0.1049 | 0.1048 |   0.0791 | 0.0667
+ 175.0 | 0.8818 |   1.107e-03 |   1.802e-03 |   6.073e-04 |   4.735e-04 |   2.129e-01 |   9.509e+01 | 0.1050 | 0.1050 |   0.0826 | 0.0729
+ 200.0 | 0.8688 |   2.940e-04 |   4.263e-04 |   2.091e-04 |   5.710e-05 |   7.852e-03 |   1.690e+00 | 0.1050 | 0.1050 |   0.0862 | 0.0775
+ 250.0 | 0.8425 |   4.592e-05 |   5.876e-05 |   5.034e-05 |   2.938e-06 |   7.672e-05 |   5.929e-03 | 0.1050 | 0.1050 |   0.0947 | 0.0840
+ 295.0 | 0.8184 |   1.479e-05 |   1.806e-05 |   2.253e-05 |   4.791e-07 |   4.530e-06 |   1.872e-04 | 0.1050 | 0.1050 |   0.1039 | 0.0880
+ 300.0 | 0.8157 |   1.332e-05 |   1.621e-05 |   2.099e-05 |   4.049e-07 |   3.485e-06 |   1.359e-04 | 0.1050 | 0.1050 |   0.1050 | 0.0883
+ 353.1 | 0.7870 |   5.246e-06 |   6.315e-06 |   1.166e-05 |   9.093e-08 |   3.390e-07 |   7.893e-06 | 0.1050 | 0.1050 |   0.1187 | 0.0916
+
+Crossover Temperatures in Amorphous Range (T <= 420 K; tau_max^SRH(T)=t and tau_0^struct(T)=t):
+  t = 1 us  : T_SRH = 405.2 K | T_Gibbs =  >420 K | T_CR =  >420 K | T_CR+MN =  >420 K
+  t = 10 us : T_SRH = 348.0 K | T_Gibbs = 314.6 K | T_CR = 324.9 K | T_CR+MN = 372.5 K
+  t = 1 ms  : T_SRH = 271.3 K | T_Gibbs = 176.7 K | T_CR = 184.4 K | T_CR+MN = 165.5 K
+  t = 1 s   : T_SRH = 203.8 K | T_Gibbs = 106.6 K | T_CR = 114.0 K | T_CR+MN =  96.3 K
+  t = 600 s : T_SRH = 165.5 K | T_Gibbs =  78.0 K | T_CR =  84.7 K | T_CR+MN =  70.1 K
+  t = 1e4 s : T_SRH = 152.9 K | T_Gibbs =  69.7 K | T_CR =  76.1 K | T_CR+MN =  62.7 K
+  t = 1e5 s : T_SRH = 143.9 K | T_Gibbs =  64.2 K | T_CR =  70.3 K | T_CR+MN =  57.7 K
+
+Bandgap Violation Bound (nu_eff = 1e10 s^-1):
+  300 K, t=8e6 s (Gorbenko 2019): E_req = 1.006 eV > Eg(300K) = 0.816 eV > Eg/2 = 0.408 eV
+  353 K, t=1e5 s (Rutten 2015):   E_req = 1.051 eV > Eg(353K) = 0.787 eV > Eg/2 = 0.394 eV
+  Kersting V_th check (CR   , t=10 s): dV_th(300K)=0.414 V, dV_th(100K)=5.9 mV (ratio 70.4x)
+  Kersting V_th check (CR_MN, t=10 s): dV_th(300K)=0.430 V, dV_th(100K)=22.8 mV (ratio 18.9x)
+
+Cross-prediction of Kersting CR to Nir-Harwood Delta Phi_B (80-295 K, [10 ms, 1000 s] & [1 ms, 1e4 s]):
+  [1e-02, 1e+03] s | CR    | dE(80K)= 0.22 meV | dE(295K)=29.26 meV
+  [1e-02, 1e+03] s | CR_MN | dE(80K)= 1.63 meV | dE(295K)=29.26 meV
+  [1e-03, 1e+04] s | CR    | dE(80K)= 1.09 meV | dE(295K)=40.93 meV
+  [1e-03, 1e+04] s | CR_MN | dE(80K)= 2.71 meV | dE(295K)=40.92 meV
+
+80 K (1-600 s) attribution vs Talukder fit nu=0.0288: F_struct in [0.12, 1.00], F_elec in [0.00, 0.88]
+
+==============================================================================
+MODULE 4: Nir-Harwood (2024) Quantitative Audit, gamma_a^TD & TFE Resolution
+==============================================================================
+Confined cell (d=150 nm, A=1.767e-10 cm^2, L=50 nm): R0 = 100-350 kOhm
+  TLM rho_Ca = 3.3 mOhm.cm2 => single-contact R_c = 18.67 MOhm (53.4x - 186.7x ABOVE confined cell R0!)
+  Pure TE (m*=1.00, Phi_B=200 meV): rho_Ca=  6.35 uOhm.cm2, R_c= 35.91 kOhm (TLM/TE = 520x)
+  Pure TE (m*=1.00, Phi_B=240 meV): rho_Ca= 30.61 uOhm.cm2, R_c=173.23 kOhm (TLM/TE = 108x)
+  Pure TE (m*=2.16, Phi_B=200 meV): rho_Ca=  2.94 uOhm.cm2, R_c= 16.63 kOhm (TLM/TE = 1123x)
+  Pure TE (m*=2.16, Phi_B=240 meV): rho_Ca= 14.17 uOhm.cm2, R_c= 80.20 kOhm (TLM/TE = 233x)
+
+Parameter-free Thermionic-Diffusion Crossover Length gamma_a^TD (V_BI = 130 meV UPS, T = 295 K):
+  Aged d-GST (Le Gallo 4.1e19)  : E_int=106.5 MV/m, l_th=0.239 nm, gamma_1=39.7 nm, 2*gamma=79.4 nm => w_SB(50nm)=0.614, w_SB(500nm)=0.137
+  Fresh d-GST (Le Gallo 7.2e19) : E_int=141.2 MV/m, l_th=0.180 nm, gamma_1=30.0 nm, 2*gamma=59.9 nm => w_SB(50nm)=0.545, w_SB(500nm)=0.107
+
+Implied V_BI and Phi_B for all 4 TLM Table 1 rows (Nt = 7.2e19 cm^-3):
+  Nir-Harwood (2024) TiN (ion-impl) : gamma= 1.50 um (rep  1.57) | Ea_bulk=149.1 meV, V_BI=237.1 meV, Phi_B=386.2 meV
+  Roy (2010) TiW (as-dep)           : gamma= 1.18 um (rep  1.18) | Ea_bulk=240.6 meV, V_BI=230.7 meV, Phi_B=471.3 meV
+  Huang (2014) TiN (as-dep)         : gamma=11.74 um (rep 11.74) | Ea_bulk=172.2 meV, V_BI=292.1 meV, Phi_B=464.2 meV
+  Shindo (2016) W (as-dep)          : gamma= 0.15 um (rep  0.15) | Ea_bulk=266.2 meV, V_BI=173.9 meV, Phi_B=440.0 meV
+
+Amorphous-Semiconductor Screening Cross-Check (Abou El Kheir 2026 deep DOS vs Le Gallo 2015 N_T):
+  dE_deep=0.40 eV => g_deep=4.50e+20 cm^-3 eV^-1, N_sc=g*qV_BI=5.85e+19 cm^-3 (Le Gallo: 4.1-7.2e19), L_D=1.44 nm, E_int=90.0 MV/m
+  dE_deep=0.45 eV => g_deep=4.00e+20 cm^-3 eV^-1, N_sc=g*qV_BI=5.20e+19 cm^-3 (Le Gallo: 4.1-7.2e19), L_D=1.53 nm, E_int=84.8 MV/m
+
+Padovani-Stratton TFE Analysis (m_v* = 2.16 m_e [Abou El Kheir 2026], eps_s = 17 [Rutten 2015]):
+  Aged 4.1e19 cm^-3     : W_dep=2.44 nm, E00=19.62 meV (T_TFE=227.7 K), E0(295K)=30.28 meV => Phi_app(295K)=201.5 meV (obs 190-210!), E0/kT(80K)=2.87x
+  Fresh 7.2e19 cm^-3    : W_dep=1.84 nm, E00=26.00 meV (T_TFE=301.7 K), E0(295K)=33.72 meV => Phi_app(295K)=180.9 meV (obs 190-210!), E0/kT(80K)=3.78x
+  DFT deep 1.8e20 cm^-3 : W_dep=1.16 nm, E00=41.11 meV (T_TFE=477.0 K), E0(295K)=44.48 meV => Phi_app(295K)=137.2 meV (obs 190-210!), E0/kT(80K)=5.96x
+  Bulk N_T relaxation (7.2->4.1e19) at fixed bare Phi_B0: dPhi_app(TFE) = +20.6 meV, dPhi_eff(IFL, V=0) = +14.4 meV
+
+==============================================================================
+MODULE 5: Length-Invariance Constraint & Master 6-Regime Attribution Table
+==============================================================================
+Room/Elevated-T Length-Invariance Test (Theorem 1 constraint on |nu_SB - nu_bulk|):
+  Wimmer (2014) 4-pt VdP sputtered film    | L=3500000.0 nm | w_SB~0.00 | nu=0.099+/-0.003 | nu-nu_bulk=+0.000
+  Khan(2020)/Talukder(2024) 400nm line     | L=    400.0 nm | w_SB~0.14 | nu=0.099+/-0.011 | nu-nu_bulk=+0.000
+  Terebenec (2022) 50 nm wall cell         | L=     50.0 nm | w_SB~0.77 | nu=0.097+/-0.025 | nu-nu_bulk=-0.002
+  Le Gallo (2015) d-GST mushroom (0.4V)    | L=      9.5 nm | w_SB~0.89 | nu=0.096+/-0.015 | nu-nu_bulk=-0.003
+  Observed spread across 5 decades in L: max |nu - nu_bulk| = 0.003 (< 0.015 => |F_int| <= 15.2%)
+  Terebenec (2022) wall cells (GST 50nm -> annealed ML 8nm dome): nu 0.097 -> 0.059 (-39.2%, consistent with w_ser ~ 39% dilution)
+
+MASTER TWO-TIER FRACTIONAL ATTRIBUTION TABLE (Tier 1: Transduction; Tier 2: Causal Origin):
+Regime                                     |  w_bulk   |   w_SB    |  F_struct  |   F_elec   |   |F_int|
+---------------------------------------------------------------------------------------------------------
+1. 4-pt sputtered film (353K, 1-1e5s)      | 1.00      | 0.00      | 0.95-1.00  | 0.00       | 0.00
+2. 2-um line cell (250-300K, >=1s)         | 0.93-0.97 | 0.03-0.07 | 0.95-1.00  | <0.01      | <0.01
+3. 50nm cell RT/elev-T (295-375K, >=1s)    | 0.03-0.45 | 0.55-0.97 | 0.85-1.00  | 0.00       | <=0.15
+4. 50nm cell ultrashort (300K, 30ns-1us)   | 0.25-0.45 | 0.55-0.75 | <0.06      | 0.94-1.00* | negl.
+5. 400nm line cell (150K dark, 25-1e4s)    | 0.80-0.90 | 0.10-0.20 | 0.85-1.00  | 0.00-0.15  | <=0.03
+6. 50-400nm cell cryo (80K, 1-600s)        | 0.30-0.90 | 0.10-0.70 | 0.12-1.00  | 0.00-0.88  | <=0.11
+  [Check Regime 4] At T=300 K, t=1 us: t/(t+tau0_CR) = 0.0581 (< 0.06); *includes thermal cooling tail + SRH detrapping (tau_ps=0.405 us, tau_pd=3.49 us).
+
+ALL VERIFICATION CHECKS PASSED (exit 0).

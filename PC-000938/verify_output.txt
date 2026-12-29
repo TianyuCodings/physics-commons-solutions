@@ -1,0 +1,17 @@
+Running PC-938 rigorous verification suite...
+  [PASS] Suite 1A: Key Lemma 1 exact complexity lower bound (300 multi-layer trials)
+  [PASS] Suite 1B/1C: Top-Down Forest Extraction, Case 4 O-atom ov-segment disjointness, & inductive constant bounds (350+ trials, d=2..5, m=1..149)
+  [PASS] Suite 1D: Two-stage macro/single-layer Case 3 exact cancellation (300 trials)
+  [PASS] Suite 1E: Proposition 4 DHM Option-1 quadratic adversary verified (L=2..8, L=8 ratio <= 1.111e-19)
+  [PASS] Suite 2A/2B: Exact Young 4/3 optimization & Split-4/3-Weight binary-tree bound (ZERO L^(n/2) loss; C0=2.000, C1=4.793)
+  [PASS] Suite 2C: Adaptive dispersive nonuniform time-layering grid (gamma=1, 1.5, 2, 3)
+  [PASS] Suite 3: Complete coupled parameter closure for Theorems 1, 2, 3 & hydrodynamic limits:
+         d=2: kappa(d)=1.218e-04, c2_disp(gamma=d)=4.222e-05, rate_C13=2046.4, rate_C*=5.99
+         d=3: kappa(d)=7.330e-05, c2_disp(gamma=d)=4.027e-05, rate_C13=3403.7, rate_C*=6.80
+         d=4: kappa(d)=5.024e-05, c2_disp(gamma=d)=3.482e-05, rate_C13=4969.2, rate_C*=7.38
+         d=5: kappa(d)=3.708e-05, c2_disp(gamma=d)=2.984e-05, rate_C13=6734.8, rate_C*=7.82
+  [PASS] Suite 4: Direct 2D/3D hard-sphere elastic-collision Loschmidt activity check:
+         d=2: eps=1e-02 -> 1e-03: ||E_2||=1.00e-01 -> 3.16e-02, ||Delta f_1||=2.00e+01 -> 6.32e+01 (diverges as eps^-0.5)
+         d=3: eps=1e-02 -> 1e-03: ||E_2||=1.00e-02 -> 1.00e-03, ||Delta f_1||=2.00e+02 -> 2.00e+03 (diverges as eps^-1.0)
+
+ALL VERIFICATION CHECKS PASSED in 0.63s.

@@ -1,0 +1,83 @@
+Running PC-000533 verification suite (workers=24)...
+
+=== MODULE 1: Exact 1-Loop RFIM Integral & LPA-FRG Mapping (d_u = 7/2) ===
+  1-sector I3 (d=2, kappa=1.0, r=1e-04): num=9.947184e+03, exact=9.947184e+03, ratio=1.000000
+  1-sector I3 (d=2, kappa=0.5, r=1e-04): num=1.406744e+04, exact=1.406744e+04, ratio=1.000000
+  1-sector I3 (d=3, kappa=1.0, r=1e-04): num=4.973592e-01, exact=4.973592e-01, ratio=1.000000
+  1-sector I3 (d=3, kappa=0.5, r=1e-04): num=7.033721e-01, exact=7.033721e-01, ratio=1.000000
+  Full 2-sector I3 (d=2, r=1e-4) / (2*I3_1sec) = 1.000050
+  Full 2-sector I3 (d=3, r=1e-4) / (2*I3_1sec) = 1.003220
+  LPA-FRG mapping d=2 -> D_eff=3: I_n^(esh)/I_n^(iso) for n=3,4,5 = [1.0, 1.0, 1.0]
+  LPA-FRG mapping d=3 -> D_eff=5: I_n^(esh)/I_n^(iso) for n=3,4,5 = [3.141593, 3.141593, 3.141593]
+
+=== MODULE 2: Exact Lenticular vs Rectangular & |q_par|^1 Wall Energies ===
+  2D L=1024 Ly=20 Lx= 80 | E_rect/Ly^2=3.4888 (2*ln=2.7726) | E_lent/Ly^2=3.0961 vs exact=3.1583 (ratio=0.9803)
+  2D L=1024 Ly=20 Lx=160 | E_rect/Ly^2=4.6661 (2*ln=4.1589) | E_lent/Ly^2=3.8275 vs exact=3.8991 (ratio=0.9816)
+  2D L=1024 Ly=20 Lx=240 | E_rect/Ly^2=5.2893 (2*ln=4.9698) | E_lent/Ly^2=4.0789 vs exact=4.2048 (ratio=0.9701)
+  2D |q_par|^1 domain-wall E_wall/(L A^2 q0 / I2) for k=1..4: [0.962, 0.9631, 0.9442, 0.925]
+  3D L=64 penny (Ly=6, Lpar=32): E_lat=2810.57, E_cont=2961.71, ratio=0.9490
+
+=== MODULE 3: Exact Slab-Field Theorem (Strain vs Stress Control) ===
+  d=2 (L=64, w=10): max_err interior=8.88e-16, boundary=1.33e-15, exterior=9.99e-16
+  d=3 (L=24, w=6): max_err interior=8.88e-16, boundary=4.44e-16, exterior=8.88e-16
+
+=== MODULE 4: Sharp c=0 vs c>0 Dichotomy (d_l=3/2 vs d_l^band=3) ===
+  2D c=0 L= 16: R_c(L)=0.414, R_c/(ln(L)/sqrt(L))=0.597
+  2D c=0 L= 32: R_c(L)=0.286, R_c/(ln(L)/sqrt(L))=0.467
+  2D c=0 L= 64: R_c(L)=0.258, R_c/(ln(L)/sqrt(L))=0.496
+  2D c=0 L=128: R_c(L)=0.218, R_c/(ln(L)/sqrt(L))=0.507
+  2D c>0 L= 32 R=0.70: <dmb>=0.858, chi_b= 2.26, w_ratio=L<dm>/<dmb>=5.69
+  2D c>0 L= 64 R=0.70: <dmb>=0.907, chi_b= 4.76, w_ratio=L<dm>/<dmb>=7.87
+  2D c>0 L=128 R=0.70: <dmb>=0.883, chi_b=12.18, w_ratio=L<dm>/<dmb>=12.86
+  2D c>0 band-width scaling exponent (L=32..128): w ~ L^0.588 (sublinear < 0.75)
+  3D c=0 L=12: <dmb>@R=0.30=1.728 (ordered!), chi_b@R=0.40= 16.76
+  3D c=0 L=16: <dmb>@R=0.30=1.823 (ordered!), chi_b@R=0.40= 34.63
+  3D c=0 L=20: <dmb>@R=0.30=1.866 (ordered!), chi_b@R=0.40= 53.52
+
+=== MODULE 5: Anisotropic Critical Structure Factor S_ava(q_perp, q_par) ===
+  2D strain L=128 R=0.92 | ny=12 q_perp=0.5890 S(q_perp,0)=  1.017 dq_int=0.1309 dq_int/q_perp^2=0.377
+  2D strain L=128 R=0.92 | ny=16 q_perp=0.7854 S(q_perp,0)=  0.435 dq_int=0.2223 dq_int/q_perp^2=0.360
+  2D strain L=128 R=0.92 | ny=20 q_perp=0.9817 S(q_perp,0)=  0.219 dq_int=0.3534 dq_int/q_perp^2=0.367
+  2D strain L=128 R=0.92 | ny=24 q_perp=1.1781 S(q_perp,0)=  0.132 dq_int=0.4815 dq_int/q_perp^2=0.347
+  2D strain L=128 R=0.92 | ny=28 q_perp=1.3744 S(q_perp,0)=  0.092 dq_int=0.5580 dq_int/q_perp^2=0.295
+  2D strain RESOLVED FIT (ny=12..28): zeta(int)=1.760, zeta(HWHM)=2.579 (theory 1.74-2.0, iso=1.0), S~q_perp^(-2.855)
+  2D strain G_ava(r=64): G_par=+0.2204 vs G_perp=-0.0250
+  3D stress L=24 R=1.48 | ny=4 q_y=1.0472 dqx=0.1796 dqz=0.4003 dqz/dqx=2.229 (theory 2.000)
+  3D stress L=24 R=1.48 | ny=5 q_y=1.3090 dqx=0.2422 dqz=0.4871 dqz/dqx=2.011 (theory 2.000)
+  3D stress L=24 R=1.48 | ny=6 q_y=1.5708 dqx=0.4226 dqz=1.0554 dqz/dqx=2.497 (theory 2.000)
+  3D stress G_ava(r=12): G_x=+0.1233, G_z=+0.1358, G_y=-0.0733
+
+=== MODULE 6: 3D Overshoot R_o, Stress R_c^stress, and lambda-Scaling Collapse ===
+  3D strain L=20 R=1.25: overshoot=0.11690
+  3D strain L=20 R=1.35: overshoot=0.07091
+  3D strain L=20 R=1.40: overshoot=0.03666
+  3D strain L=20 R=1.45: overshoot=0.00029
+  3D strain L=20 R=1.50: overshoot=0.00000
+  3D strain L=20 R=1.60: overshoot=0.00000
+  3D stress (lam=0) L=12: <dm>@1.30=1.339, chi_m@1.40= 169.8, chi_m@1.48= 123.4, <dm>@1.65=0.354
+  3D stress (lam=0) L=16: <dm>@1.30=1.487, chi_m@1.40= 390.5, chi_m@1.48= 191.7, <dm>@1.65=0.274
+  3D stress (lam=0) L=20: <dm>@1.30=1.485, chi_m@1.40= 656.3, chi_m@1.48= 357.0, <dm>@1.65=0.209
+  3D lam-scaling L=12 lam=0.5000 (L/lam= 24.0): R_c(pk)=0.900, R(<dmb>=0.7)=1.042
+  3D lam-scaling L=12 lam=0.2500 (L/lam= 48.0): R_c(pk)=1.056, R(<dmb>=0.7)=1.188
+  3D lam-scaling L=12 lam=0.1250 (L/lam= 96.0): R_c(pk)=1.173, R(<dmb>=0.7)=1.272
+  3D lam-scaling L=12 lam=0.0625 (L/lam=192.0): R_c(pk)=1.304, R(<dmb>=0.7)=1.366
+  3D lam-scaling L=16 lam=0.5000 (L/lam= 32.0): R_c(pk)=1.046, R(<dmb>=0.7)=1.083
+  3D lam-scaling L=16 lam=0.2500 (L/lam= 64.0): R_c(pk)=1.169, R(<dmb>=0.7)=1.217
+  3D lam-scaling L=16 lam=0.1250 (L/lam=128.0): R_c(pk)=1.243, R(<dmb>=0.7)=1.311
+  3D lam-scaling L=20 lam=0.5000 (L/lam= 40.0): R_c(pk)=1.073, R(<dmb>=0.7)=1.140
+  3D lam-scaling L=20 lam=0.2500 (L/lam= 80.0): R_c(pk)=1.218, R(<dmb>=0.7)=1.239
+  3D lam-scaling L=20 lam=0.1250 (L/lam=160.0): R_c(pk)=1.304, R(<dmb>=0.7)=1.330
+  3D lambda-scaling FIT (R_o=1.455):
+    from chi_b peak : slope=-0.6036 => nu_eff=1.657 (theory gamma+nu_perp=1.844), R^2=0.9435
+    from <dmb>=0.70 : slope=-0.6963 => nu_eff=1.436, R^2=0.9735
+  Rossi et al. 3D Fig.S9b anchored to R_o=1.44: slope=-0.4535 (nu_eff=2.205), R^2=0.9994
+
+=== MODULE 7: 2D Lattice EPM (Rossi PRL 2022, c=0): Multi-Yield vs Single-Yield & lambda-Scaling ===
+  2D EPM c=0 L=32: Multi-yield <dnb>@(0.10,0.15,0.20)=(0.951,0.838,0.661) | Single-yield=(0.920,0.743,0.580)
+  2D EPM c=0 L=64: Multi-yield <dnb>@(0.10,0.15,0.20)=(0.948,0.801,0.580) | Single-yield=(0.896,0.670,0.364)
+  2D EPM L=32 lam=1.000: R_c=0.200, <dnb>@R=0.32=0.386
+  2D EPM L=32 lam=0.500: R_c=0.313, <dnb>@R=0.32=0.509
+  2D EPM L=32 lam=0.250: R_c=0.309, <dnb>@R=0.32=0.546
+  2D EPM L=32 lam=0.125: R_c=0.288, <dnb>@R=0.32=0.626
+
+ALL PC-000533 VERIFICATION ASSERTIONS PASSED in 98.1s!

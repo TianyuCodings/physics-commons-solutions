@@ -1,0 +1,88 @@
+==============================================================================
+SECTION 1: 1-LOOP KERNEL CALCULUS, SELF-ENERGY SHIFT & DP BENCHMARK
+==============================================================================
+  4D Hessian finite-difference max error: 3.27e-08 (PASS)
+  Shifted vs unshifted 1-loop self-energy max diff: 5.55e-17 (PASS)
+  1-loop DP recovery (eps=0.01): g*=0.003333, z-2=-0.000833 (-eps/12), nu_perp-0.5=+0.000626 (+eps/16), beta-1=-0.001670 (-eps/6) (PASS)
+
+==============================================================================
+SECTION 2: EXACT CLOSED-FORM INTEGRALS, INSTABILITY & CAUCHY-SCHWARZ NO-GO
+==============================================================================
+  All 5 closed-form 4D integrals verified over s in [0.01, 10]: max rel err = 6.09e-13 (PASS)
+  Exact identities: I0*I2 - I1^2 = 1/[s(s+1)^4] > 0; J_par - s^2*J_perp = -16*s^2/[3*(s+1)^3] < 0 (PASS)
+  DP fixed-point eigenvalues for all s > 0: y_g = -eps, y_w = +eps/3 (PASS)
+  Shift invariance under K -> K + c (c in {-0.5, 0, 0.5, 1}): y_w = +eps/3 & det invariant (PASS)
+  Constant-kernel K=c redundancy check: G = g + c*w recovers exact DP beta function (PASS)
+  Symmetric (2,2) at d=4 and physical 2D (1,1) massive CS: det > 0 and ds/dl < 0 verified (PASS)
+
+==============================================================================
+SECTION 3: 1-LOOP IR RG FLOW TRAJECTORIES & FINITE-SCALE RUNAWAY (eps=1)
+==============================================================================
+  Near DP (g0=1/3, w0=0.01, s0=1):
+    g=0 crossing at l_cross = 11.3250 (w=0.4176, s=0.9478, g+w=+0.4176 > 0)
+    blowup at l_* = 15.8316, s_* = 0.6245 (< s0=1.0), -3g(l_*-l)/s = 1.00000, w/(-g)^(2/3) = 3.0419 (PASS)
+  Moderate dipolar (g0=0.2, w0=0.1, s0=1):
+    g=0 crossing at l_cross = 3.9820 (w=0.4202, s=0.9616, g+w=+0.4202 > 0)
+    blowup at l_* = 8.5215, s_* = 0.6330 (< s0=1.0), -3g(l_*-l)/s = 1.00000, w/(-g)^(2/3) = 3.0669 (PASS)
+  Strong dipolar (g0=0.1, w0=0.5, s0=1):
+    g=0 crossing at l_cross = 0.5025 (w=0.5293, s=0.9893, g+w=+0.5293 > 0)
+    blowup at l_* = 4.8910, s_* = 0.6502 (< s0=1.0), -3g(l_*-l)/s = 1.00000, w/(-g)^(2/3) = 3.1200 (PASS)
+
+==============================================================================
+SECTION 4: QUANTITATIVE HYDRODYNAMIC PARAMETER AUDIT (PRIMARY SOURCES)
+==============================================================================
+  Depth-averaged parabolic advection speed: c_adv = 0.8000 U_cl (= 4/5)
+  Viscous-Darcy crossover length: ell_visc = 2*pi/sqrt(3) h = 3.63 h
+  pPf Re= 700 (Shimizu & Manneville (2019) ): gamma0=0.00429, tau_D=233.3 h/U_cl, ell_Darcy=  0.0 h
+  pPf Re= 700 (Tao, Eckhardt & Xiong (2018)): gamma0=0.00429, tau_D=233.3 h/U_cl, ell_Darcy= 52.8 h
+  pPf Re= 655 (Xu & Song (2022)            ): gamma0=0.00458, tau_D=218.3 h/U_cl, ell_Darcy= 64.5 h
+  pPf Re= 700 (Zhang & Tao (2023)          ): gamma0=0.00429, tau_D=233.3 h/U_cl, ell_Darcy= 97.8 h
+  Shimizu & Manneville (2019) C_f plateau = 0.010552; at Re=1200 (Re_b=1012): C_f_lam=0.008893, excess=+18.6%
+  Wu & Song (2026) Re=650: tau=5896.4 h/U_cl, |d ln tau / d ln Re| = 88.86
+  Wu & Song (2026) Re=670: tau=90789.6 h/U_cl, |d ln tau / d ln Re| = 91.60
+  Pipe isolated crossing (Lemoult 2024 SI): Re_x = 2038.40, tau_x = 2.510e+07 D/U
+  Pipe isolated crossing (Avila 2011/2023): Re_x = 2036.67, tau_x = 1.830e+07 D/U
+  Pipe 0.05% DP critical window above Re_c=2040.22: delta_Re = 1.02
+
+==============================================================================
+SECTION 5: NON-PERTURBATIVE (2+1)D SPDE VERIFICATION (D=0.25, u4=0.05)
+==============================================================================
+
+  [5a] Deterministic (sigma=0) control: neutral_dip (lam=6, u1=0.1, L=64)
+    a=-0.20, dt=0.050 | <rho>=0.000019 (MF=0.000000, err=1.87e-05) | spatial_std=4.47e-07
+    a=+1.00, dt=0.050 | <rho>=0.316856 (MF=0.320920, err=4.06e-03) | spatial_std=2.11e-03
+    a=+2.00, dt=0.005 | <rho>=0.636983 (MF=0.638584, err=1.60e-03) | spatial_std=2.31e-03
+
+  [5b] Controls (sigma=1.5, L=64, dt=0.05): pure_dp vs quad_pcf
+    pure_dp   a=2.15 | hi=0.0000 (Px/Pz=0.00) | lo=0.0000 (Px/Pz=0.00)
+    pure_dp   a=2.35 | hi=0.0004 (Px/Pz=1.18) | lo=0.0000 (Px/Pz=0.00)
+    pure_dp   a=2.55 | hi=0.0632 (Px/Pz=0.86) | lo=0.0398 (Px/Pz=2.23)
+    pure_dp   a=2.75 | hi=0.2204 (Px/Pz=0.84) | lo=0.2248 (Px/Pz=0.76)
+    quad_pcf  a=2.50 | hi=0.0000 (Px/Pz=0.00) | lo=0.0000 (Px/Pz=0.00)
+    quad_pcf  a=2.90 | hi=0.0671 (Px/Pz=0.92) | lo=0.0645 (Px/Pz=0.55)
+    quad_pcf  a=3.30 | hi=0.4076 (Px/Pz=1.26) | lo=0.4021 (Px/Pz=1.17)
+
+  [5c] Neutral Dipolar LSF (K(0)=0.5, lam=6, u1=0.1, sigma=1.5): hysteresis, dt & L scaling
+    L= 64, dt=0.050, a=1.75 | hi=0.0000+/-0.0000 (Px/Pz=    0.0) | lo=0.0000+/-0.0000 (Px/Pz=    0.0)
+    L= 64, dt=0.050, a=1.95 | hi=0.2963+/-0.0085 (Px/Pz= 3988.0) | lo=0.0000+/-0.0000 (Px/Pz=    0.0)
+    L= 64, dt=0.050, a=2.05 | hi=0.3277+/-0.0071 (Px/Pz= 4825.6) | lo=0.0000+/-0.0000 (Px/Pz=    0.0)
+      Real-space band snapshot (L=64, a=2.05): active_frac=0.1924, std_x=0.7089 (min=0.0000, max=2.4609), std_z=0.0210, std_x/std_z=33.7
+    L= 64, dt=0.025, a=1.95 | hi=0.3048+/-0.0076 (Px/Pz= 4604.9) | lo=0.0000+/-0.0000 (Px/Pz=    0.0)
+    L=128, dt=0.050, a=1.95 | hi=0.2806+/-0.0061 (Px/Pz=19260.3) | lo=0.0000+/-0.0000 (Px/Pz=    0.0)
+    L=128, dt=0.050, a=2.15 | hi=0.3522+/-0.0033 (Px/Pz=23782.0) | lo=0.3471+/-0.0037 (Px/Pz=25361.0)
+
+  [5d] CPG Dipolar LSF (K(0)=1.0, lam=6, u1=0.1, sigma=1.5): L=64 & L=128
+    L= 64, a=2.05 | hi=0.0002+/-0.0005 (Px/Pz=    1.2) | lo=0.0000+/-0.0000 (Px/Pz=    0.0)
+    L= 64, a=2.25 | hi=0.1917+/-0.0065 (Px/Pz= 2496.6) | lo=0.0539+/-0.0273 (Px/Pz=   18.5)
+    L=128, a=2.05 | hi=0.0393+/-0.0122 (Px/Pz=   12.6) | lo=0.0007+/-0.0006 (Px/Pz=    1.2)
+    L=128, a=2.25 | hi=0.1760+/-0.0105 (Px/Pz= 6676.1) | lo=0.1858+/-0.0059 (Px/Pz=13412.2)
+
+  [5e] Crossover scan in lambda at fixed mean-field u_eff = u1 + 0.5*lam = 3.1 (L=64, a=2.35)
+    lam=0.0, u1=3.1 | hi=0.0027 (Px/Pz=   0.4) | lo=0.0023 (Px/Pz=   0.8)
+    lam=2.0, u1=2.1 | hi=0.0030 (Px/Pz=   0.7) | lo=0.0000 (Px/Pz=   0.0)
+    lam=4.0, u1=1.1 | hi=0.0723 (Px/Pz=  20.3) | lo=0.0042 (Px/Pz=   1.1)
+    lam=6.0, u1=0.1 | hi=0.4162 (Px/Pz=5923.9) | lo=0.4142 (Px/Pz=5328.5)
+
+==============================================================================
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 32.25s
+==============================================================================

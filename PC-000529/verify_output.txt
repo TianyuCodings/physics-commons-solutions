@@ -1,0 +1,93 @@
+================================================================================
+PART 1: IAPWS R10-06(2009) ICE Ih, IAPWS G12-15, TIP4P/2005 TSEOS & HESS'S LAW
+================================================================================
+[PASS] IAPWS R10-06(2009) Ice Ih verified vs Table 6 (3 states): max rel err = 6.80e-10
+  Ice Ih (135 K, 0.1 MPa): u = -554.792 J/g, cp = 1.1249, cv = 1.1194 J/(g K), w = 3317.7 m/s
+  Ice Ih (210 K, 0.1 MPa): u = -451.324 J/g, cp = 1.6389, cv = 1.6066 J/(g K), w = 3206.9 m/s
+  Ice Ih (135->204.6 K) secant C_bar_v = 1.3609 J/(g K), Δu = 94.70 J/g
+  Ice Ih (135->273.15 K) heating Δu = 221.33 J/g; + fusion = 554.79 J/g (u^L(Tt)=0)
+  Exact frozen Ice Ih isochoric thermoelastic ΔP(135->210 K) = +68.70 MPa (+687 bar)
+[PASS] IAPWS G12-15 (Holten et al. 2014) verified vs Table VI (5 states): max rel err = 7.01e-07
+  Triple point consistency check: |g^L - g^Ih| = 0.0000 J/kg, u^L(Tt) = -0.0000 J/kg, s^L(Tt) = -0.00000 J/(kg K)
+
+  Exact First-Law Upper Bound: Δu_max = u_liq(T, P) - u_Ih(135 K, 0.1 MPa) [ZERO free parameters]:
+    LDL-rich eq. (210 K, 0.1 MPa)      : Δu_max= 181.5 J/g (C̄_V_max=2.42 J/gK), Δh_max= 181.5 J/g (C̄_P_max=2.42 J/gK), cV=2.46, ρ=917.0
+    HDL eq. (210 K, 100 MPa)           : Δu_max= 318.2 J/g (C̄_V_max=4.24 J/gK), Δh_max= 414.5 J/g (C̄_P_max=5.53 J/gK), cV=3.37, ρ=1036.8
+    HDL eq. (210 K, 150 MPa)           : Δu_max= 325.6 J/g (C̄_V_max=4.34 J/gK), Δh_max= 464.7 J/g (C̄_P_max=6.20 J/gK), cV=3.29, ρ=1077.9
+    HDL eq. (210 K, 200 MPa)           : Δu_max= 327.1 J/g (C̄_V_max=4.36 J/gK), Δh_max= 507.9 J/g (C̄_P_max=6.77 J/gK), cV=3.24, ρ=1105.4
+    Supercooled (235.15 K, 0.1 MPa)    : Δu_max= 381.3 J/g (C̄_V_max=3.81 J/gK), Δh_max= 381.3 J/g (C̄_P_max=3.81 J/gK), cV=4.16, ρ=968.1
+    Normal liquid (273.15 K, 0.1 MPa)  : Δu_max= 554.8 J/g (C̄_V_max=4.02 J/gK), Δh_max= 554.7 J/g (C̄_P_max=4.02 J/gK), cV=4.22, ρ=999.8
+  Acoustic transit time d_eff=37.57 um: frozen Ice Ih 11.71 ns (w=3207 m/s), supercooled water 33.11 ns (w=1135 m/s)
+  TIP4P/2005 LDA isochore (ρ=940 kg/m³): P(185 K)=42.1 MPa, P(210 K)=-14.4 MPa, P(260 K)=-107.3 MPa (Pc=170 MPa)
+
+================================================================================
+PART 2: 3D-ISING INTEGRABILITY, TWO-SCALE-FACTOR UNIVERSALITY & LINEAR MODEL
+================================================================================
+  3D Ising exponents (Kos et al. 2016): α=0.110087, β=0.326419, γ=1.237075, δ=4.78984, ν=0.629971
+  Critical isobar divergence exponent 1 - 1/δ = 0.791225 < 1 (strictly integrable; NOT γ=1.2371)
+  Two-scale-factor universal invariants (Pelissetto & Vicari 2002): Q^+=0.01880 (R_ξ^+=0.26590), A^+/A^-=0.532
+
+  Two-Scale-Factor Universality Bounds on Isochoric C_V (ρ_c=1010 kg/m³, T_c=208 K, T_0=135 K):
+    ξ_0=0.13 nm: A_C^+=1.063, A_C^-=1.997 J/(gK) | ΔC_V^diff(1K)=+0.85/+1.60 | ΔC̄_V^sec(135→208K)=+0.277/+0.521 J/(gK)
+    ξ_0=0.15 nm: A_C^+=0.692, A_C^-=1.300 J/(gK) | ΔC_V^diff(1K)=+0.55/+1.04 | ΔC̄_V^sec(135→208K)=+0.181/+0.339 J/(gK)
+    ξ_0=0.20 nm: A_C^+=0.292, A_C^-=0.549 J/(gK) | ΔC_V^diff(1K)=+0.23/+0.44 | ΔC̄_V^sec(135→208K)=+0.076/+0.143 J/(gK)
+    ξ_0=0.30 nm: A_C^+=0.086, A_C^-=0.163 J/(gK) | ΔC_V^diff(1K)=+0.07/+0.13 | ΔC̄_V^sec(135→208K)=+0.023/+0.042 J/(gK)
+
+[PASS] Schofield 3D-Ising Linear Model verified numerically:
+    Widom line (h=0):        chi ~ r^(-1.23708) [exact γ=1.23708], C_V^sing ~ r^(-0.11009) [exact α=0.11009]
+    Critical isobar (P=Pc):  C_P^sing ~ |t|^(-0.79146) [exact 1-1/δ=0.79122]
+    Critical isobar integrated singular ΔH^sing(135→208 K, ξ_0=0.20 nm): 81.94 J/g -> ΔC̄_P^sing = +1.122 J/(g K) (FINITE!)
+    Tail convergence ratio [1e-12,1e-8]/[1e-8,1e-4] = 0.14758 [exact 10^(-4/δ) = 0.14618]
+
+================================================================================
+PART 3: EXACT TNM SECANT-CEILING THEOREM & AUDIT OF arXiv:2609.26442
+================================================================================
+  You et al. (2026) Pt 3 (204.59 K): C̄_V=3.582 J/(gK), Δu=249.3 J/g, I0=5.14 J/cm²
+  You et al. (2026) Pt 7 (210.08 K): C̄_V=10.037 J/(gK), Δu=753.6 J/g, I0=15.54 J/cm²
+  Observed jump (Pt 3 → Pt 7): ΔC̄_V = +6.455 J/(gK), scale-invariant ratios I0(7)/I0(3)=3.023, C̄_V(7)/C̄_V(3)=2.802
+  Implied finite-difference C_V^diff(204.6→210.1 K) = 91.8 J/(gK) (rescaled to Ice Ih baseline f_cal=0.380: 34.9 J/(gK))
+  Nominal Pt 7 energy 753.6 J/g exceeds 210 K/100 MPa Ice-Ih→HDL ceiling (318.2 J/g) by 2.37x
+  and exceeds 273.15 K liquid ceiling (554.8 J/g) -> would heat Ice Ih(135 K) to T_eq ≈ 320.7 K (+47.5 °C)!
+  Even after linear rescaling (f_cal=0.380), Δu_rescaled(Pt 7)=286.3 J/g (step +191.6 J/g over 5.5 K -> C_V^diff=34.9 J/(gK)),
+  which already consumes 90.0% of the Ice-Ih→HDL ceiling (violated for any LDA excess energy Δu_LDA-Ih > 31.9 J/g = 0.57 kJ/mol)!
+
+  VFT fit to arXiv:2609.26442 Fig. 3 inset: τ0=8.161e-14 s, D=587.58 K, T0=166.36 K -> Tg=183.27 K, τ(210 K)=57.4 ns
+
+[PASS] Exact TNM Secant-Ceiling Theorem verified over 48 parameter combinations:
+    Max |U_num - U_exact_analytical| = 1.25e-12 J/g
+    Max (C̄_V^TNM - C_V^liq) across ALL runs = -1.2800 J/(gK) <= 0 (STRICT ZERO-OVERSHOOT CEILING!)
+  TNM [Classical DNN@MB-pol baseline, Cg=4.56, Cliq=7.28 J/(gK)]:
+    q= 4.16 K/ns: diff peak=8.60 J/(gK) at 233.5 K | secant at peak=4.96, at 300 K=5.96 J/(gK) (max rise +1.40)
+    q=13.00 K/ns: diff peak=8.98 J/(gK) at 241.0 K | secant at peak=5.07, at 300 K=5.96 J/(gK) (max rise +1.40)
+  TNM [Real quantum water baseline, Cg=1.40, Cliq=4.13 J/(gK)]:
+    q= 4.16 K/ns: diff peak=5.46 J/(gK) at 233.5 K | secant at peak=1.80, at 300 K=2.80 J/(gK) (max rise +1.40)
+    q=13.00 K/ns: diff peak=5.83 J/(gK) at 241.0 K | secant at peak=1.91, at 300 K=2.80 J/(gK) (max rise +1.40)
+  Direct secant integration of Pabst-Hassanali MD 4 K/ns curve:
+    Differential peak = 8.813 J/(gK) at 230.6 K -> SECANT at 230.6 K = 4.907 J/(gK) (rise +0.363 J/(gK))
+    SECANT at 300.0 K = 6.014 J/(gK) (max rise +1.470 J/(gK))
+    Ratio of You et al. secant jump (+6.46) to MD 4 K/ns secant rise at peak (+0.36): 17.8x
+
+================================================================================
+PART 4: DYNAMICAL ACCESSIBILITY, MODEL H/A SLOWING DOWN & CRITICAL EXCLUSION ZONE
+================================================================================
+  Experimental viscosity pressure-acceleration (Mussa et al. 2023):
+    η(210 K, 0.1 MPa) = 470.1 mPa·s (Tg=178.1 K) vs η(210 K, 100 MPa) = 65.2 mPa·s (Tg=155.5 K) -> 7.21x faster!
+    η(210 K, 200 MPa) = 44.7 mPa·s -> 10.52x faster than 0.1 MPa!
+
+  Critical Slowing Down & Metastability Bounds (Model H: z_H=3.065, R_D=1.05, ξ_0=0.20 nm, Λ=5):
+  Candidate                   Tc    Pc  η(mPas) log10J  ξ_12.6ns    τ_KJMA   ξ_bulk   ξ_fund   R_opt     t_opt    ΔT_W
+  Holten-Anisimov (2012)   227.4  13.5     20.2  22.63    0.47nm    4.31us   3.15nm  32.47nm 100.7nm    5.51ms  0.070K
+  Caupin-Anisimov (2019)   218.1  71.9     29.2  22.09    0.41nm    7.50us   3.30nm  37.16nm 115.2nm   12.53ms  0.055K
+  You et al. (2026)        208.0 100.2     81.9  24.10    0.29nm    4.93us   2.02nm  14.52nm  45.0nm    2.07ms  0.231K
+  Mishima-Sumita (2023)    207.0 105.0     87.6  23.87    0.28nm    5.92us   2.10nm  15.67nm  48.6nm    2.81ms  0.204K
+  Shi-Tanaka (2020)        184.0 173.0   3437.7  21.80    0.08nm  299.91us   2.19nm  18.38nm  57.0nm  202.33ms  0.141K
+
+  Sensitivity & Physical Checks at You et al. (208 K, 100.2 MPa):
+    Model H relaxation time for ξ = 1.0 nm: τ_ξ^(H)(1 nm) = 568.1 ns (>> 12.6 ns probe!)
+    Model H max ξ in 12.6 ns: 0.29 nm (10x higher η: 0.14 nm); Model A (τ_D=0.76 ns): 0.80 nm
+    Fundamental ceiling ξ_fund: 14.52 nm (CNT J=1.27e+24), 47.13 nm (Koop-Murray cap J=1e21), 9.93 nm (10x higher η)
+    Optimal droplet radius R_opt = 45.0 nm -> Laplace ΔP = 3.55 MPa (<< Pc=100.2 MPa), t_opt/τ_D = 2.72e+06 (zero glass arrest!)
+
+================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 0.41 s.
+================================================================================

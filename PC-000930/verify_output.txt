@@ -1,0 +1,60 @@
+=== SUITE 1: Exact kappa=3 pole-canceling kernel, phi(Z) Ito bounds & exponents ===
+  1a. dP_t, dQ_t exact kappa=3 cancellation: max_err_P=1.069e-14, max_err_Q=5.776e-15
+  1b. phi(Z) Ito bounds: drift_0/w <= 7.000000 (<=7), drift_b/(R*w) <= 2.000000 (<=2), Young/w <= 24.000000 (<=24)
+  1c. Lemma 2.4 at lam=97/48: alpha=2.09763, beta=-1.65002, r_exp=-0.77850>-1, th_exp=-0.81651>-1, t_exp=-0.22381>-1, 2*(1+2*eta)=2.020833<=lam
+
+=== SUITE 2: Rotated Fredholm operator T_tilde & Green reciprocity Gamma^* = -sqrt(3)*c_t*s'(0) ===
+  [Smooth asymmetric density]
+    m=+0.6, 16x16: c_t=0.36338, Gamma^*=-0.051097, -sqrt(3)c s'(0)=-0.050229, rel_err=1.73e-02
+    m=+0.6, 24x24: c_t=0.36448, Gamma^*=-0.052006, -sqrt(3)c s'(0)=-0.051681, rel_err=6.28e-03
+    m=+0.6, 32x32: c_t=0.36508, Gamma^*=-0.052364, -sqrt(3)c s'(0)=-0.052194, rel_err=3.27e-03
+    m=-0.6, 16x16: c_t=4.38134, Gamma^*=+1.546809, -sqrt(3)c s'(0)=+1.567983, rel_err=1.35e-02
+    m=-0.6, 24x24: c_t=4.11094, Gamma^*=+1.365578, -sqrt(3)c s'(0)=+1.378607, rel_err=9.45e-03
+    m=-0.6, 32x32: c_t=4.01830, Gamma^*=+1.303710, -sqrt(3)c s'(0)=+1.311847, rel_err=6.20e-03
+  [Full-mass singular density mu~|u|^0.45 (mu/|u|^2 in L^1 \ L^{4/3})]
+    m=+0.6, 16x16: c_t=0.23126, Gamma^*=-0.164682, -sqrt(3)c s'(0)=-0.163969, rel_err=4.35e-03
+    m=+0.6, 24x24: c_t=0.23342, Gamma^*=-0.166701, -sqrt(3)c s'(0)=-0.166481, rel_err=1.33e-03
+    m=+0.6, 32x32: c_t=0.23404, Gamma^*=-0.167697, -sqrt(3)c s'(0)=-0.167608, rel_err=5.33e-04
+    m=-0.6, 16x16: c_t=9.20989, Gamma^*=+16.745200, -sqrt(3)c s'(0)=+16.911725, rel_err=9.85e-03
+    m=-0.6, 24x24: c_t=8.27182, Gamma^*=+14.115918, -sqrt(3)c s'(0)=+14.248749, rel_err=9.32e-03
+    m=-0.6, 32x32: c_t=7.95623, Gamma^*=+13.274030, -sqrt(3)c s'(0)=+13.356474, rel_err=6.17e-03
+
+=== SUITE 3: Exact finite-lattice Dobrushin slit-square Ising enumeration ===
+  m=-0.5: mart_err=2.22e-16, inc_err=1.33e-15, max|Hc|_bdry=1.33e-15, min_Hc=0.00e+00, max(Hb/Hc)=19.5321 (<= 23.5881)
+  m=+0.0: mart_err=8.88e-16, inc_err=2.08e-16, max|Hc|_bdry=2.78e-16, min_Hc=-4.86e-17, max(Hb/Hc)=6.8307 (<= 9.0000)
+  m=+0.5: mart_err=2.22e-16, inc_err=3.89e-16, max|Hc|_bdry=3.33e-16, min_Hc=-1.67e-16, max(Hb/Hc)=2.6089 (<= 3.6443)
+
+=== SUITE 4: Local vertex inequalities, H^(1/2) superharmonicity, 1D massive exp & harmonic measure ===
+  4a. m=-1.0: exact q_min=0.11485327, MC min(qmax)=0.12776572, sharp ratio 1+1/q_min=9.7068
+  4a. m=+0.0: exact q_min=0.12500000, MC min(qmax)=0.13651064, sharp ratio 1+1/q_min=9.0000
+  4a. m=+1.0: exact q_min=0.13609761, MC min(qmax)=0.15493128, sharp ratio 1+1/q_min=8.3477
+  4b. m=-0.5: max [Delta^circ(H^1/2) / (m^2 H^1/2)] = 14.5668 (continuum = 16.0)
+  4b. m=-1.0: max [Delta^circ(H^1/2) / (m^2 H^1/2)] = 15.3934 (continuum = 16.0)
+  4b. m=-2.0: max [Delta^circ(H^1/2) / (m^2 H^1/2)] = 15.3024 (continuum = 16.0)
+  4c. m=+1.0, n_bdry=0: min [Delta_mod((H+C0)^2) / (m^2 (H+C0)^2)] = -30.6887
+  4c. m=+1.0, n_bdry=1: min [Delta_mod((H+C0)^2) / (m^2 (H+C0)^2)] = -34.9441
+  4c. m=+1.0, n_bdry=2: min [Delta_mod((H+C0)^2) / (m^2 (H+C0)^2)] = +0.2118
+  4c. m=+1.0, n_bdry=3: min [Delta_mod((H+C0)^2) / (m^2 (H+C0)^2)] = +1.9205
+  4d. 1D massive exp m=+1.0: row_ratio=1.04110944, exp(+4m*d)=1.04081077, diff=2.99e-04, CIM_Lem3.5_err=1.06e-18
+  4d. 1D massive exp m=+0.0: row_ratio=1.00000000, exp(+4m*d)=1.00000000, diff=2.22e-16, CIM_Lem3.5_err=4.75e-19
+  4d. 1D massive exp m=-1.0: row_ratio=0.96105745, exp(+4m*d)=0.96078944, diff=2.68e-04, CIM_Lem3.5_err=1.08e-19
+  4e. Discrete harmonic measure of height-delta barrier K (N=30): omega(center; K) = 0.225218 (O(1)!)
+  4e. Discrete harmonic measure of height-delta barrier K (N=60): omega(center; K) = 0.205441 (O(1)!)
+
+=== SUITE 5: Self-contained Cranston-McConnell constant & fjord-domain verification ===
+  5a. max_{1/2<=|w|<1} [G_D(0,w)*P(w,1)] = 0.661907 (<= 8/pi = 2.546479), exact C_CM = (10+4ln2)/pi = 4.065641 (<= 5)
+  5b. Slit-square conditioned lifetime (across slit to tiny arc K, omega=1.721e-06): E_c^h[tau_D]=0.23673 <= 3.79375 (C_CM * Area)
+
+=== SUITE 6: Direct discrete-to-continuum convergence on hooked-slit Dobrushin squares ===
+  [Hooked-slit Dobrushin square, m = +0.8]
+    N=12: F(1/4,3/4)=+0.27519+0.37855i, H=0.08631, max(Hb/Hc)=2.821<=5.49, dbar_res=3.03e-01, lapH_res=3.90e-01
+    N=24: F(1/4,3/4)=+0.25165+0.42130i, H=0.07539, max(Hb/Hc)=3.126<=7.01, dbar_res=1.29e-01, lapH_res=1.63e-01
+    N=36: F(1/4,3/4)=+0.24447+0.43361i, H=0.07160, max(Hb/Hc)=3.327<=7.62, dbar_res=8.31e-02, lapH_res=1.03e-01
+    Cauchy convergence |F_24 - F_12|=7.0540e-02 -> |F_36 - F_24|=2.1140e-02
+  [Hooked-slit Dobrushin square, m = -0.8]
+    N=12: F(1/4,3/4)=+0.57596+1.05909i, H=0.06602, max(Hb/Hc)=9.604<=14.98, dbar_res=5.02e-01, lapH_res=4.33e-01, max Delta(H^1/2)/(m^2 H^1/2)=9.51
+    N=24: F(1/4,3/4)=+0.54974+1.04088i, H=0.07828, max(Hb/Hc)=6.016<=11.59, dbar_res=2.35e-01, lapH_res=2.55e-01, max Delta(H^1/2)/(m^2 H^1/2)=10.85
+    N=36: F(1/4,3/4)=+0.53910+1.02707i, H=0.08162, max(Hb/Hc)=5.191<=10.65, dbar_res=1.53e-01, lapH_res=1.79e-01, max Delta(H^1/2)/(m^2 H^1/2)=11.31
+    Cauchy convergence |F_24 - F_12|=9.5795e-01 -> |F_36 - F_24|=2.9488e-01
+
+ALL 6 VERIFICATION SUITES PASSED in 4.31s.

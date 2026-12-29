@@ -1,0 +1,99 @@
+==============================================================================
+PILLAR 1: Theorem 1 (6-Term Bregman No-Go) & Corollary 1a (Transverse Curl)
+==============================================================================
+  2D Q1-FEM scale=1x: F_thermo=+0.27076097, F_Bregman=+0.26982524, rel=3.47e-03, res=9.4e-16
+    6 Bregman terms [ion, E_el, W_sat, kl, E_sub, line_reg] = [0.12708, 0.04799, 0.00209, 0.08856, 0.00020, 0.00389]
+  2D Q1-FEM scale=2x: F_thermo=+0.27139808, F_Bregman=+0.27108490, rel=1.16e-03, res=9.7e-16
+    6 Bregman terms [ion, E_el, W_sat, kl, E_sub, line_reg] = [0.12762, 0.04833, 0.00209, 0.08894, 0.00020, 0.00390]
+  2D Q1-FEM scale=3x: F_thermo=+0.27153231, F_Bregman=+0.27132548, rel=7.62e-04, res=1.2e-15
+    6 Bregman terms [ion, E_el, W_sat, kl, E_sub, line_reg] = [0.12773, 0.04840, 0.00209, 0.08901, 0.00020, 0.00390]
+  Control [cationic sig_c=+0.8 (reg, gam=0.5) ]: F_th=+0.158067, F_Br=+0.157332, rel=4.67e-03
+  Control [anionic  sig_c=-0.8 (no reg, gam=0)]: F_th=+0.280265, F_Br=+0.279865, rel=1.43e-03
+  Corollary 1a (Becker TIP4P/eps transverse curl): lambda_t = 0.99398 A
+    For |P_par0|=0.10 e/nm^2: Pi_perp(0)=-0.19073 MPa, Pi_perp(3A)=-0.03390 MPa (FD err=5.5e-12), Pi_perp(10A)=-3.260e-05 MPa (atten=5851x)
+
+==============================================================================
+PILLAR 2: Exterior Decay Bounds, Nonlinear Screening Shortening & Quartz Wall
+==============================================================================
+  [2a] 3D spherical multipole kap_eff/kap and planar-DA upper bound (R=2.4 um, lam_D=96 nm):
+    x= 500 nm (r=5300 nm): l=[0,1,2,5,10] -> 1.000000, 1.000322, 1.000966, 1.004823, 1.017577 | DA max lam_2 = 97.77 nm
+    x=1000 nm (r=5800 nm): l=[0,1,2,5,10] -> 1.000000, 1.000269, 1.000808, 1.004035, 1.014719 | DA max lam_2 = 97.62 nm
+    x=2000 nm (r=6800 nm): l=[0,1,2,5,10] -> 1.000000, 1.000197, 1.000589, 1.002944, 1.010754 | DA max lam_2 = 97.37 nm
+    x=4000 nm (r=8800 nm): l=[0,1,2,5,10] -> 1.000000, 1.000118, 1.000353, 1.001764, 1.006455 | DA max lam_2 = 97.06 nm
+  [2b] Pointwise 3D spherical nonlinear screening-shortening (phi_0=4, kap=1):
+    linear_pb: R= 0.2: min=1.00000000, at_R=1.3436 | R= 1.0: min=1.00000000, at_R=1.6326 | R=10.0: min=1.00000000, at_R=1.7904
+    becker   : R= 0.2: min=1.00000000, at_R=7.2130 | R= 1.0: min=1.00000000, at_R=4.9441 | R=10.0: min=1.00000000, at_R=4.5422
+    langevin : R= 0.2: min=1.00000000, at_R=8.5593 | R= 1.0: min=1.00000000, at_R=6.0847 | R=10.0: min=1.00000000, at_R=5.5302
+  [2c] Quartz-substrate (eps_sub=3.8) bound at x=1.0 um (R=2.4 um, rho_SiO2=1960 kg/m^3, |psi_s|=2):
+    F_grav=0.5470 pN, F_el(0)=565.54 pN => equilibrium levitation h_lev=666.3 nm
+    h_w= 50.0 nm: U_loc=5.584e-02 kBT (asymp=5.207e-02, ratio=1.0723), U_NL(0.5nm)=5.584e-02, U_NL(10nm)=5.448e-02
+    h_w=100.0 nm: U_loc=1.973e-02 kBT (asymp=1.838e-02, ratio=1.0739), U_NL(0.5nm)=1.973e-02, U_NL(10nm)=1.935e-02
+    h_w=200.0 nm: U_loc=2.464e-03 kBT (asymp=2.288e-03, ratio=1.0771), U_NL(0.5nm)=2.464e-03, U_NL(10nm)=2.442e-03
+    h_w=666.3 nm: U_loc=1.508e-07 kBT (asymp=1.381e-07, ratio=1.0923), U_NL(0.5nm)=1.508e-07, U_NL(10nm)=1.570e-07
+
+==============================================================================
+PILLAR 3: Becker PRL 2025 Overscreening Failure Anatomy & Real-Water MGRFT
+==============================================================================
+  [3A] Overscreening band: q in (0.246088, 4.255127) A^-1, q_0=3.013857 A^-1 (lam_0=2.0848 A)
+       EXACT mode-switching radius: a_* = 1.089620 A (q_low=0.75716 <-> q_high=2.92441 A^-1, c_cryst(1:1)=0.69843 M)
+       Bulk overscreening MGRFT crystallization c_cryst & thermodynamic spinodal c_spin:
+         a=1.5A (q_c=0.6032, G_os(0)=-96.820<0): 1:1 c_spin=0.03711M < c_cryst=0.8113M | 2:1 c_spin=0.00611M < c_cryst=0.2704M | 3:1 c_spin=0.00199M < c_cryst=0.1352M
+         a=2.0A (q_c=0.5158, G_os(0)=-26.094<0): 1:1 c_spin=0.12136M < c_cryst=0.9623M | 2:1 c_spin=0.02082M < c_cryst=0.3208M | 3:1 c_spin=0.00678M < c_cryst=0.1604M
+         a=2.5A (q_c=0.4636, G_os(0)=-10.774<0): 1:1 c_spin=0.26609M < c_cryst=1.1406M | 2:1 c_spin=0.04899M < c_cryst=0.3802M | 3:1 c_spin=0.01630M < c_cryst=0.1901M
+  [3B] Confined Becker PRL 2025 water (h=10A, 1mM, sig=-0.02, sig_p=-0.05, P0=0.5):
+       Pi_thermo=-0.87721085 MPa, Pi_OB=-0.87721084 MPa, rel=7.40e-09, res=1.0e-10
+       Interfacial crystallization (h=20A, 1mM, sig_p=0): sig=-0.010:cmax=0.0101M,Pi=+0.0350 | sig=-0.020:cmax=0.0251M,Pi=+0.0674 | sig=-0.030:cmax=0.0476M,Pi=+0.0799
+                                                         sig=-0.040:cmax=0.0880M,Pi=+0.0410 | sig=-0.045:cmax=0.1335M,Pi=-0.0068 | sig=-0.050:cmax=0.2062M,Pi=-0.0775
+       Neutral polarized plates (sig=0, sig_p=-0.05, 1mM): dOmega(5.2A - 30A) = -0.00409 kBT/nm^2
+  [3C] Stabilized Real-Water (eps_w=77, T=300K) Becker Dielectric-Decrement MGRFT (dK_c=0.0028 M^-1):
+       Bulk stability check: ALL (1:1, 2:1 at a>=1.5A; 3:1 at a=2.0A) strictly spinodal-free up to 2.0 M at eps_w=77!
+       Agrawal-Wang Fig2a benchmark (eps=78.5): 1:1(8A)=+12.804, 2:1(10A)=-0.948, 3:1(7A)=-4.556 MPa
+       Controls: P(sig=0,20A)=+0.00036 MPa | Grid conv (2:1,6A): (10,64)=-3.6820 vs (14,96)=-3.7572 MPa
+       --- Real-Water 1:1 (eps_w=77, a=2.0A, sig=-0.15 C/m^2, c_b=0.1M) ---
+         h= 6.0A | const-77:  +36.856 MPa | Becker-dec:  +21.821 MPa (eps_min=22.5, err=9e-11)
+         h= 7.0A | const-77:  +19.884 MPa | Becker-dec:  +15.057 MPa (eps_min=26.3, err=1e-10)
+         h= 8.0A | const-77:  +12.782 MPa | Becker-dec:  +11.279 MPa (eps_min=29.2, err=1e-10)
+         h=10.0A | const-77:   +6.739 MPa | Becker-dec:   +7.026 MPa (eps_min=33.3, err=1e-10)
+         h=12.0A | const-77:   +4.201 MPa | Becker-dec:   +4.718 MPa (eps_min=36.0, err=1e-10)
+       --- Real-Water 2:1 (eps_w=77, a=2.0A, sig=-0.15 C/m^2, c_b=0.1M) ---
+         h= 6.0A | const-77:   +7.124 MPa | Becker-dec:   -3.753 MPa (eps_min=41.4, err=6e-10)
+         h= 7.0A | const-77:   +0.795 MPa | Becker-dec:   -1.204 MPa (eps_min=46.1, err=8e-10)
+         h= 8.0A | const-77:   -0.930 MPa | Becker-dec:   -0.477 MPa (eps_min=47.5, err=1e-10)
+         h=10.0A | const-77:   -0.997 MPa | Becker-dec:   -0.106 MPa (eps_min=47.7, err=1e-09)
+         h=12.0A | const-77:   -0.509 MPa | Becker-dec:   -0.044 MPa (eps_min=47.4, err=1e-10)
+       --- Real-Water 3:1 (eps_w=77, a=2.0A, sig=-0.15 C/m^2, c_b=0.1M) ---
+         h= 6.0A | const-77:   -0.308 MPa | Becker-dec:  -14.821 MPa (eps_min=36.9, err=1e-09)
+         h= 7.0A | const-77:   -4.594 MPa | Becker-dec:   -8.428 MPa (eps_min=48.6, err=6e-10)
+         h= 8.0A | const-77:   -4.434 MPa | Becker-dec:   +3.376 MPa (eps_min=45.2, err=1e-09)
+         h=10.0A | const-77:   -0.674 MPa | Becker-dec:   +1.842 MPa (eps_min=38.9, err=9e-10)
+         h=12.0A | const-77:   +0.627 MPa | Becker-dec:   +1.162 MPa (eps_min=37.7, err=8e-10)
+
+==============================================================================
+PILLAR 4: Microscopic Incompressible Bent 3-Site SPC/E Water + Mobile Ions DFT
+==============================================================================
+  [4a] Neutral-wall potential drop (phi_wall - phi_mid) at H=12 A, sig=0 (ZERO ad-hoc wall potential):
+    incompressible=False: c=0.0001M:+29.572 mV | c=0.0100M:+29.339 mV | c=0.1000M:+27.489 mV
+    incompressible=True : c=0.0001M:-21.549 mV | c=0.0100M:-21.001 mV | c=0.1000M:-17.133 mV
+  [4b] Grid convergence & thermodynamic vs Irving-Kirkwood stress check (H=3.0A, sig=-0.10, c=0.1M):
+    (nw=20,nm=40,Nth=12): Pi_th=+0.1011, Pi_IK=+0.1001 MPa, diff=9.54e-04, res=8.8e-15
+    (nw=32,nm=64,Nth=16): Pi_th=+0.4234, Pi_IK=+0.4410 MPa, diff=1.76e-02, res=5.7e-15
+    (nw=48,nm=96,Nth=20): Pi_th=+0.4309, Pi_IK=+0.4259 MPa, diff=4.95e-03, res=3.9e-15
+  [4c] Alcohol-inverted dipole control (H=2.5A, c=0.1M):
+    Water:    Pi(-0.10)=-0.4556 MPa, Pi(+0.10)=+0.7464 MPa
+    Inverted: Pi(+0.10)=-0.4556 MPa, Pi(-0.10)=+0.7464 MPa | antisym err=0.00e+00
+  [4d] Separation scan Pi_IK(H) [MPa] & dOmega(H) [kBT/nm^2 vs H=12A] at c_b=0.1M (incompressible SPC/E):
+    sig=+0.00:  2.1A: -3.40(-0.016) |  2.2A: -2.78(-0.005) |  2.5A: -0.74(+0.005) |  2.8A: +0.25(+0.006) |  3.0A: +0.20(+0.005)
+               3.5A: +0.17(+0.002) |  4.0A: +0.01(+0.002) |  5.0A: +0.01(+0.001) |  7.0A: +0.01(+0.000) | 10.0A: +0.01(-0.001)
+    sig=-0.10:  2.1A: -2.29(+0.023) |  2.2A: -1.98(+0.031) |  2.5A: -0.40(+0.037) |  2.8A: +0.50(+0.037) |  3.0A: +0.47(+0.034)
+               3.5A: +0.45(+0.028) |  4.0A: +0.27(+0.024) |  5.0A: +0.22(+0.018) |  7.0A: +0.15(+0.009) | 10.0A: +0.08(+0.001)
+    sig=+0.10:  2.1A: -1.18(+0.132) |  2.2A: -0.97(+0.135) |  2.5A: +0.81(+0.136) |  2.8A: +1.68(+0.128) |  3.0A: +1.59(+0.118)
+               3.5A: +1.37(+0.100) |  4.0A: +1.04(+0.086) |  5.0A: +0.77(+0.064) |  7.0A: +0.47(+0.034) | 10.0A: +0.24(+0.009)
+    sig=-0.30:  2.1A: +0.96(+0.191) |  2.2A: +0.63(+0.189) |  2.5A: +1.20(+0.182) |  2.8A: +1.89(+0.173) |  3.0A: +1.86(+0.162)
+               3.5A: +1.69(+0.140) |  4.0A: +1.37(+0.122) |  5.0A: +1.09(+0.092) |  7.0A: +0.71(+0.050) | 10.0A: +0.38(+0.012)
+    sig=+0.30:  2.1A: +4.46(+0.422) |  2.2A: +3.24(+0.408) |  2.5A: +3.87(+0.387) |  2.8A: +4.41(+0.362) |  3.0A: +4.28(+0.336)
+               3.5A: +3.67(+0.288) |  4.0A: +3.05(+0.248) |  5.0A: +2.24(+0.184) |  7.0A: +1.34(+0.099) | 10.0A: +0.68(+0.029)
+    Peak barrier ratio (+0.10 vs -0.10 e/nm^2): 0.1357 / 0.0375 = 3.62x
+
+==============================================================================
+ALL PC-000546 VERIFICATION CHECKS & ASSERTIONS PASSED in 57.65 s
+==============================================================================

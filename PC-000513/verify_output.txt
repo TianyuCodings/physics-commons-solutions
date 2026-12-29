@@ -1,0 +1,92 @@
+==============================================================================
+VERIFICATION SUITE FOR PC-000513: POLAR Pca21 PHASE SELECTION IN HAFNIA FILMS
+==============================================================================
+
+[CHECK 1] Theorem 1: Surface-Energy Convex-Hull Exclusion & GB Commensurability
+  Bulk R_F = dF_fm/dF_tm [PBE 0K (Manna 2026)          ]: 0.4835
+  Bulk R_F = dF_fm/dF_tm [PBE 0K (Zhu 2024 / Ma 2023)  ]: 0.5072
+  Bulk R_F = dF_fm/dF_tm [LDA 0K HfO2 (Materlik 2015)  ]: 0.6739
+  Bulk R_F = dF_fm/dF_tm [LDA 300K HfO2 (Materlik 2015)]: 0.7564
+  Bulk R_F = dF_fm/dF_tm [LDA 300K HZO (Materlik 2015) ]: 0.8276
+  Bulk R_F = dF_fm/dF_tm [LDA 300K ZrO2 (Materlik 2015)]: 0.9189
+  Fixed-volume         | Wu 2020   : mean R_gamma = -2.9383; max valid facet (001) R_gamma = 0.3824 < 0.4835 [EXCLUDED]
+  Fixed-volume         | Batra 2016: mean R_gamma = -1.5217; max valid facet (001) R_gamma = 0.3333 < 0.4835 [EXCLUDED]
+  Mass-conserving PBE  | Wu 2020   : mean R_gamma = -1.8930; max valid facet (001) R_gamma = 0.4314 < 0.4835 [EXCLUDED]
+  Mass-conserving PBE  | Batra 2016: mean R_gamma = -1.1241; max valid facet (001) R_gamma = 0.3989 < 0.4835 [EXCLUDED]
+  Mass-conserving LDA  | Wu 2020   : mean R_gamma = -1.7781; max valid facet (001) R_gamma = 0.4237 < 0.4835 [EXCLUDED]
+  Mass-conserving LDA  | Batra 2016: mean R_gamma = -1.0834; max valid facet (001) R_gamma = 0.3897 < 0.4835 [EXCLUDED]
+  Materlik 2015 phenom [HfO2]: R_gamma = 0.8333 vs R_F(300K) = 0.7564 -> window = True
+  Materlik 2015 phenom [HZO ]: R_gamma = 0.8929 vs R_F(300K) = 0.8276 -> window = True
+  Materlik 2015 phenom [ZrO2]: R_gamma = 0.9091 vs R_F(300K) = 0.9189 -> window = False
+  Shi 2026 top-surface T-invasion depth (HZO, 300 K): unassisted dz* = 5.59 nm
+    60 deg commensurate (Sigma3): dgamma_GB=0.258 J/m^2 | dz*(D=10nm)=2.70 nm | dz*(w=1.5nm)=1.23 nm | Exp top O=0.95
+    38 deg intermediate (Sigma7): dgamma_GB=0.119 J/m^2 | dz*(D=10nm)=3.75 nm | dz*(w=1.5nm)=2.12 nm | Exp top O=None
+    30 deg phi=0 (poorly comm.) : dgamma_GB=0.013 J/m^2 | dz*(D=10nm)=5.31 nm | dz*(w=1.5nm)=4.75 nm | Exp top O=0.52
+    30 deg phi=15 (incomm.)     : dgamma_GB=0.000 J/m^2 | dz*(D=10nm)=5.59 nm | dz*(w=1.5nm)=5.59 nm | Exp top O=0.08
+  [PASS] Theorem 1 & GB commensurability verified.
+
+[CHECK 2] Theorem 2: 13-Component Anisotropic Elasticity, DME Breakdown & Eshelby Clamping
+  Born & Hill check [M   ]: min_eig= 81.1 GPa | B_H=211.0 (ref 211.0), G_H=101.2 (ref 101.2) GPa
+  Born & Hill check [F   ]: min_eig= 88.2 GPa | B_H=224.3 (ref 224.3), G_H=113.5 (ref 113.5) GPa
+  Born & Hill check [Pbca]: min_eig= 77.6 GPa | B_H=228.0 (ref 228.0), G_H=105.1 (ref 105.1) GPa
+  Born & Hill check [T   ]: min_eig= 18.1 GPa | B_H=190.9 (ref 190.9), G_H= 63.6 (ref 63.6) GPa
+  YSZ LME {001}: M_best=(001)    E=  1.8 (gam_dev= 1.02%) | F_best=(010)    E=102.1 (gam_dev=3.55%) | dE(F-M)=+100.3 meV/f.u.
+  YSZ LME {110}: M_best=(110)    E=144.2 (gam_dev=12.20%) | F_best=(110)    E= 92.4 (gam_dev=1.57%) | dE(F-M)= -51.8 meV/f.u.
+  YSZ LME {111}: M_best=(111)_p3 E=152.0 (gam_dev=10.98%) | F_best=(111)_p1 E= 92.8 (gam_dev=2.62%) | dE(F-M)= -59.2 meV/f.u.
+  {110} LME a_s window=[5.036, 5.231] A, |dtheta_s|<1.39 deg
+  {110} DME uniform f_rel*: 0K=21.5% (c||z 23.7%), HZO-300K=40.4%, 1200K-QSCP=54.5%
+  {110} pure dev-relax f_dev*(0K)=22.0% | pure areal clamp dE(0K)=+82.9, dE(1200K)=+27.5 meV/f.u.
+  {111} LME a_s window=[4.914, 5.218] A, |dtheta_s|<2.75 deg
+  {111} DME uniform f_rel*: 0K=23.5% (c||z 26.1%), HZO-300K=42.0%, 1200K-QSCP=55.7%
+  {111} pure dev-relax f_dev*(0K)=48.0% | pure areal clamp dE(0K)=+38.9, dE(1200K)=-16.5 meV/f.u.
+  Eshelby [DFT m-HfO2 Hill]: W_dil(T->M)=18.75 meV/f.u. (27.0x W_dil(T->F)=0.69); W_sh(h/D=0.25..2)=95.9..171.4 meV/f.u.
+  Eshelby [Exp Dole 1977  ]: W_dil(T->M)=20.46 meV/f.u. (27.0x W_dil(T->F)=0.76); W_sh(h/D=0.25..2)=103.8..185.0 meV/f.u.
+  Eshelby [DFT t-HfO2 Hill]: W_dil(T->M)=13.38 meV/f.u. (27.0x W_dil(T->F)=0.49); W_sh(h/D=0.25..2)=63.0..110.0 meV/f.u.
+  [PASS] Theorem 2 (anisotropic LME->DME & Eshelby shape-invariance) verified.
+
+[CHECK 3] Theorem 3: V_O^{2+} Convex-Hull Exclusion & Interfacial-Hole Ceiling
+  Ma & Liu 2023 Table S2: s(PO_c-3)=-15.71, s(T_a)=-42.91 meV/f.u./% => R_Vo2=0.3661 < R_E=0.5072
+  Crossings: T_a < PO_c-3 at 3.01%; T_a < M_a-3 at 3.87% BEFORE PO_c-3 < M_a-3 at 5.37% (4-fold artifact: 2.89%)
+  He 2021 Table S1 cross-check: dE_P(PO-3)/dE_P(T) = 0.4988 < 0.5072; Pbca (1.105 eV) > PO-4 (1.077 eV)
+  Li 2025 hole window: 4.76e+21-7.73e+21 cm^-3 (16-26 cat% acceptors) | h_c^hole = 0.81 / 1.62 / 3.23 nm
+  [PASS] Theorem 3 verified.
+
+[CHECK 4] Two-Stage Thickness Benchmark (All 22 Observed Rows of Materlik Table VI)
+  Window [HfO2, 900K->300K]: h_min(avg GB)= 3.3 nm | h_max(uncapped)=  5.6 nm | h_max(TiN-capped)=  8.7 nm
+  Window [HZO , 900K->300K]: h_min(avg GB)= 6.3 nm | h_max(uncapped)=  8.5 nm | h_max(TiN-capped)= 18.9 nm
+  Window [ZrO2, 900K->300K]: h_min(avg GB)=21.1 nm | h_max(uncapped)= 20.6 nm | h_max(TiN-capped)=  inf nm
+  Uniform parameter-free score on Materlik Table VI: 21/22 matches (with ZERO per-sample flags).
+    Outlier (sub-3nm hole/Laplace/commensurate-GB regime): HfO2 300K 2.0/1.0nm (Bohra2007): pred=t, obs=o (h=2.0 nm < h_c^hole=3.23 nm)
+  Dopant Stage-II O->T cutoff slope |alpha_tm - alpha_fm| (window width ~ 1/|diff|) vs Park (2017) Fig. 6:
+    Si: alpha_tm=-17.10, alpha_fm=-5.10 | |alpha_tm-alpha_fm|=12.00 meV/f.u./% (amp=1.42x) | Exp: 3.7-4.0 (width 0.3 CR%, narrowest)
+    Al: alpha_tm=-11.20, alpha_fm=-3.20 | |alpha_tm-alpha_fm|= 8.00 meV/f.u./% (amp=1.40x) | Exp: 3.0-4.3 (width 1.3 CR%, moderate)
+    Gd: alpha_tm=-15.00, alpha_fm=-7.50 | |alpha_tm-alpha_fm|= 7.50 meV/f.u./% (amp=2.00x) | Exp: 3.6-6.7 (width 3.1 CR%, wide)
+    Zr: alpha_tm= -0.41, alpha_fm=-0.25 | |alpha_tm-alpha_fm|= 0.16 meV/f.u./% (amp=2.56x) | Exp: ~30-70 cat% (ultra-wide, HZO peak 50%)
+  [PASS] Stage I + IIa thickness benchmark & dopant-window ordering verified.
+
+[CHECK 5] Stage IIb: Monoclinic Danger Window, Kinetic Window Ratio W_O & Stiff ODEs
+  Bulk [HfO2]: dS_tm=0.0433 meV/f.u./K | T_tm=  2100 K, T_tf= 843 K | T_tm/T_tf=2.49 | dil-clamp shift=-433 K
+  Bulk [HZO ]: dS_tm=0.0400 meV/f.u./K | T_tm=  1750 K, T_tf= 573 K | T_tm/T_tf=3.06 | dil-clamp shift=-469 K
+  Bulk [ZrO2]: dS_tm=0.0383 meV/f.u./K | T_tm=  1265 K, T_tf= 390 K | T_tm/T_tf=3.24 | dil-clamp shift=-489 K
+  10-yr retention at 300 K: N_eff >= 22.6 f.u. (V_O2+) | >= 15.1 f.u. (pristine)
+  N_eff bracket [RTA HZO clamped (PBE, 50 K/s)     ]: [42.3,  59.6] f.u. (d_nuc = 1.12-1.26 nm)
+  N_eff bracket [RTA HZO clamped (SCAN, 50 K/s)    ]: [36.9,  57.4] f.u. (d_nuc = 1.07-1.24 nm)
+  N_eff bracket [PLD DME 60degGB (PBE, 0.167 K/s)  ]: [48.0, 100.0] f.u. (d_nuc = 1.17-1.50 nm)
+  N_eff bracket [PLD DME 60degGB (SCAN, 0.167 K/s) ]: [42.9,  96.4] f.u. (d_nuc = 1.13-1.48 nm)
+  Universal overlap across RTA & PLD (PBE+SCAN): N_eff in [48.0, 57.4] f.u. (d_nuc = 1.17-1.24 nm)
+  Kinetic freeze-out check at 250 K (N_eff=52): k_(T->O) = 7.00e-13 s^-1 << 10^-10 s^-1 [FROZEN]
+
+  Coupled 3-State ODE & Kinetic Window Ratio W_O (N_eff = 52 f.u., d_nuc = 1.20 nm):
+  Regime                                 | ThiM/Ttf | EbM/EbO | log10(W_O) |      (T, O, M) @ r_exp | |SDIRK2-Radau|
+  1. Pristine bulk HfO2 (1 K/s)          |    2.459 |   2.000 |      -0.59 | (0.000, 0.000, 1.000) |   grid 1.1e-41
+  2. Neutral V_O^0 HZO (50 K/s)          |    1.873 |   1.000 |      -1.73 | (0.000, 0.000, 1.000) |   grid 2.1e-42
+  3. V_O2+ unclamped bulk HZO (50 K/s)   |    3.054 |   2.246 |      -3.51 | (0.000, 0.000, 1.000) |       7.97e-12
+  4. RTA HZO clamped PBE (50 K/s)        |    1.571 |   2.246 |      +4.67 | (0.037, 0.942, 0.021) |       1.76e-07
+  5. RTA HZO clamped SCAN (50 K/s)       |    1.571 |   2.482 |      +6.60 | (0.082, 0.917, 0.000) |       2.70e-07
+  6. PLD DME 60degGB PBE (0.167 K/s)     |    1.075 |   2.246 |      +8.83 | (0.000, 0.775, 0.225) |       1.82e-08
+  7. PLD DME 60degGB SCAN (0.167 K/s)    |    1.075 |   2.482 |     +10.55 | (0.000, 0.948, 0.052) |       4.74e-08
+  8. Pure ZrO2 capped PBE (50 K/s)       |    2.751 |   2.246 |      -3.49 | (0.649, 0.013, 0.338) |       5.84e-07
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 6.01 s.
+==============================================================================

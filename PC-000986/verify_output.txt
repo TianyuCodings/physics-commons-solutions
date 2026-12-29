@@ -1,0 +1,80 @@
+
+==============================================================================
+CHECK 1: SL(2,R) Chiral Factorization, Penner Horocycles, Ideal Triangle & Ptolemy
+==============================================================================
+  Penner exact horocycle distance max error: 0.00e+00
+  Ideal-triangle bound (eps=1e-02): meas(E_alpha \ E_ref)=6.849946e-03 <= Len(h)=1.370000e-02
+  Ideal-triangle bound (eps=1e-03): meas(E_alpha \ E_ref)=6.849999e-04 <= Len(h)=1.370000e-03
+  Ideal-triangle bound (eps=1e-04): meas(E_alpha \ E_ref)=6.850000e-05 <= Len(h)=1.370000e-04
+  Ptolemy achronality (50 random pairs): min(-<X,Y>)=1.331307 > 1, max |val - cosh((dL+dR)/2)|=1.14e-13
+
+==============================================================================
+CHECK 2: Global AdS_3 'Small Triangle' (2502.09894 Sec. 4.3) - 31-Vertex Graph Model
+==============================================================================
+  Reidemeister-III flip confirmed: H2_L (c=0.0452 < b=0.9548) vs H2_R (b=0.1302 < c=0.8698)
+  eps=1e-03: |V|=31, |E|=45, max|S_G - S_HRT| over all 31 subsets = 8.099e-04
+  eps=1e-04: |V|=31, |E|=45, max|S_G - S_HRT| over all 31 subsets = 8.116e-06
+  Convergence ratio err(1e-3)/err(1e-4) = 99.80 (expected ~100 for O(eps^2))
+  [Small Triangle N=5] SA min=+0.000000, MMI min=+0.000000
+  [Small Triangle N=5] I5_cyclic  min over 120 S_5 perms = +2.249379 >= 0
+  [Small Triangle N=5] Q5_2       min over 120 S_5 perms = +2.031155 >= 0
+  [Small Triangle N=5] Q5_3       min over 120 S_5 perms = +3.952030 >= 0
+  [Small Triangle N=5] Q5_4       min over 120 S_5 perms = +1.097704 >= 0
+  [Small Triangle N=5] Q5_5       min over 120 S_5 perms = +3.293111 >= 0
+
+==============================================================================
+CHECK 3: Rotating (4,0) 4-Boundary Wormhole (pi_1 = F_3) - Exact Zero-Error Graph Model
+==============================================================================
+  phi_inf Gamma-equivariance max |sin(d_theta)| over 90 tests: 3.33e-16
+  Horizons: h1=6.4134, h2=6.5598, h3=6.1761, h4=5.9872
+  Crossing internal geodesics (ALL dominate): h12=8.6117, h23=8.4871, h13=9.5026
+  Certified shortest geodesics across 498 separating words (len<=5) in F_3.
+  Folded nu_R(h12) quadrature convergence: err(N=1000)=5.54e-05 -> err(N=2000)=1.39e-05
+  Boundary collar face (p1,p3,p6) -> B1: perim_M=6.761101 > h_M=6.413365 (margin=+0.347737)
+  Boundary collar face (p1,p4,p5) -> B4: perim_M=6.376742 > h_M=5.987159 (margin=+0.389583)
+  Boundary collar face (p2,p3,p5) -> B3: perim_M=6.558146 > h_M=6.176080 (margin=+0.382066)
+  Boundary collar face (p2,p4,p6) -> B2: perim_M=6.905326 > h_M=6.559833 (margin=+0.345493)
+  S(A  ): exact HRT = 6.41336475, graph min-cut = 6.41336475, |diff| = 0.00e+00
+  S(B  ): exact HRT = 6.55983298, graph min-cut = 6.55983298, |diff| = 0.00e+00
+  S(C  ): exact HRT = 6.17607980, graph min-cut = 6.17607980, |diff| = 0.00e+00
+  S(AB ): exact HRT = 8.61167472, graph min-cut = 8.61166778, |diff| = 6.94e-06
+  S(BC ): exact HRT = 8.48707924, graph min-cut = 8.48707282, |diff| = 6.41e-06
+  S(AC ): exact HRT = 9.50258335, graph min-cut = 9.50257491, |diff| = 8.44e-06
+  S(ABC): exact HRT = 5.98715861, graph min-cut = 5.98715861, |diff| = 0.00e+00
+  Rotating (4,0) MMI = +1.464901 >= 0; MAX |S_G - S_HRT| = 8.44e-06
+
+==============================================================================
+CHECK 4: Rotating (1,1) Torus Wormhole (pi_1 = F_2, Genus 1 Behind Horizon)
+==============================================================================
+  phi_inf Gamma-equivariance max |sin(d_theta)| over 60 tests: 7.22e-16
+  handle a [g1]   : L_L=3.688024, L_R=3.716612, folded_nu_R=3.716611, |err|=1.12e-06
+  handle b [g2]   : L_L=3.515485, L_R=3.678406, folded_nu_R=3.678405, |err|=1.05e-06
+  horizon [g1,g2] : L_L=11.277223, L_R=11.548072, folded_nu_R=11.548039, |err|=3.37e-05
+  Ptolemy achronality (handle [g1] vs arc): min(-<X,Y>)=1.34784324 > 1, |val - cosh((dL+dR)/2)|=0.00e+00
+
+==============================================================================
+CHECK 5: Rotating (6,0) 6-Boundary Wormhole (pi_1 = F_5, N=5 Whole Boundaries)
+==============================================================================
+  Rank-5 folded nu_R(h12 [g1 g2]): L_R=11.589941, folded_nu_R=11.589890, |err|=5.10e-05
+  Rank-5 folded nu_R(h123 [g1 g3 g2]): L_R=12.749396, folded_nu_R=12.749328, |err|=6.81e-05
+  6 boundary horizons h1..h6: [8.1401, 6.0896, 6.2611, 6.1361, 8.1577, 7.0031]
+  All 31 shortest separating geodesics verified simple on Sigma_L.
+  Connected internal-geodesic phases among 20 2/3-party subsets: 15/20
+  [Rotating (6,0) N=5] SA min=+0.000000, MMI min=+0.414537
+  [Rotating (6,0) N=5] I5_cyclic  min over 120 S_5 perms = +0.713865 >= 0
+  [Rotating (6,0) N=5] Q5_2       min over 120 S_5 perms = +1.923199 >= 0
+  [Rotating (6,0) N=5] Q5_3       min over 120 S_5 perms = +2.796523 >= 0
+  [Rotating (6,0) N=5] Q5_4       min over 120 S_5 perms = +2.831629 >= 0
+  [Rotating (6,0) N=5] Q5_5       min over 120 S_5 perms = +4.654735 >= 0
+
+==============================================================================
+CHECK 6: Non-Orientable RP^2 Geon (Orientation Double Cover M = BTZ -> M' = M/Z_2)
+==============================================================================
+  Verified exact RP^2 geon involution tau(M) = B(pi r_+) sigma_z M^T sigma_z B(pi r_+):
+    tau(r,t,phi)_R = (r,t,phi+pi)_L, tau^2(M) = g_BTZ M g_BTZ^T, C = B(pi r_+) sigma_z swaps L <-> R (det C = -1).
+  Boosted 2-interval phases: disconn=38.39342, comp=43.03595, CROSS-CAP=36.11697 (dominates!)
+  Double-cover identity over all BTZ phases: S_BTZ(A_tilde) = 72.23393368 vs 2*S_geon(A) = 72.23393368, |diff|=0.00e+00
+
+==============================================================================
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 4.20s!
+==============================================================================

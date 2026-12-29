@@ -1,0 +1,128 @@
+[CHECK 1] TRV15 vs TRV18 Lodders 2009 GCE normalization max |diff| = 0.0053
+[CHECK 2] Empirical GCE secondary transfer eta_sec = 0.468, IQR = [0.406, 0.554]
+[CHECK 3] S20 O-C shell merger odd-Z K/Cl/Sc co-production factors P(i/16O):
+   35Cl: P_nonm=0.677, P_S20=14.332 (boost 21.17x) | f_OC=0.15 -> 2.73x(prim)/1.58x(sec) | f_OC=0.50 -> 7.50x(prim)/3.70x(sec)
+   39K : P_nonm=0.506, P_S20=13.018 (boost 25.73x) | f_OC=0.15 -> 2.38x(prim)/1.34x(sec) | f_OC=0.50 -> 6.76x(prim)/3.30x(sec)
+   41K : P_nonm=0.450, P_S20=7.552 (boost 16.79x) | f_OC=0.15 -> 1.52x(prim)/0.91x(sec) | f_OC=0.50 -> 4.00x(prim)/1.99x(sec)
+   45Sc: P_nonm=0.577, P_S20=6.166 (boost 10.69x) | f_OC=0.15 -> 1.42x(prim)/0.92x(sec) | f_OC=0.50 -> 3.37x(prim)/1.73x(sec)
+
+[THEOREM 1] Exact 16O-Conserving Minimax R* Across Scenarios
+  Baseline CCSN+AGB only                          | ALL35=20.183 | P29=20.183 | >=102a=16.534 | >=102p=12.256 | >=136p=12.256 (158Dy)
+  Uncapped TRV15 SD-Ia (f_SD<=0.70)               | ALL35=10.492 | P29= 9.827 | >=102a=10.492 | >=102p=3.775 | >=136p=3.775 (158Dy)
+  2025 Crisis (f_SD<=0.06) NOMINAL                | ALL35= 9.581 | P29= 9.581 | >=102a= 9.100 | >=102p=6.408 | >=136p=6.372 (136Ce)
+  2025 Crisis (f_SD<=0.06) MC2016                 | ALL35= 8.807 | P29= 8.807 | >=102a= 5.094 | >=102p=5.094 | >=136p=5.041 (136Ce)
+  2025 Crisis (f_SD<=0.06) BFMC2026               | ALL35= 7.687 | P29= 7.273 | >=102a= 7.687 | >=102p=2.898 | >=136p=2.882 (136Ce)
+  2025 Crisis (f_SD<=0.06) UNION                  | ALL35= 6.759 | P29= 6.759 | >=102a= 2.866 | >=102p=2.303 | >=136p=2.279 (136Ce)
+  2025 Crisis K/Sc-strict (f_OC<=0.15) BFMC2026   | ALL35= 7.999 | P29= 7.371 | >=102a= 7.999 | >=102p=3.352 | >=136p=3.352 (190Pt)
+  2025 Crisis K/Sc-strict (f_OC<=0.15) UNION      | ALL35= 6.850 | P29= 6.850 | >=102a= 3.019 | >=102p=2.628 | >=136p=2.628 (158Dy)
+  2025 Crisis + taggart19 (k=23.2) NOMINAL        | ALL35= 4.153 | P29= 4.133 | >=102a= 4.019 | >=102p=3.877 | >=136p=3.597 (156Dy)
+  2025 Crisis + taggart19 (k=23.2) BFMC2026       | ALL35= 3.286 | P29= 2.278 | >=102a= 2.711 | >=102p=1.711 | >=136p=1.684 (136Ce)
+  2025 Crisis + Issa 3D (mu=4.47) BFMC2026        | ALL35= 4.531 | P29= 4.531 | >=102a= 4.259 | >=102p=2.367 | >=136p=2.367 (136Ce)
+  2025 Crisis + NuGrid CCSN BFMC2026              | ALL35= 8.436 | P29= 7.842 | >=102a= 8.436 | >=102p=3.285 | >=136p=3.280 (136Ce)
+  2025 Crisis + NuGrid CCSN UNION                 | ALL35= 7.292 | P29= 7.292 | >=102a= 3.241 | >=102p=2.625 | >=136p=2.619 (136Ce)
+
+[FARKAS DUALS] Machine-Precision Infeasibility Certificates (2025 Crisis f_SD<=0.06, f_OC<=0.50, f_rot<=0.20)
+  [nominal  | A>=102(all)  | R=2.0] t*=0.3901, lam^T b=-0.3901, min(lam^T A)=0.0e+00 | LOW=[('115Sn', 1.0)] | Caps[O16,OC,rot,SD]=[0.054 0.011 0.039 0.002]
+  [nominal  | A>=102(pure) | R=2.0] t*=0.3458, lam^T b=-0.3458, min(lam^T A)=-1.4e-17 | LOW=[('136Ce', 0.944), ('190Pt', 0.037)] | Caps[O16,OC,rot,SD]=[0.065 0.    0.    0.669]
+  [nominal  | A>=136(pure) | R=2.0] t*=0.3458, lam^T b=-0.3458, min(lam^T A)=-1.4e-17 | LOW=[('136Ce', 0.944), ('190Pt', 0.037)] | Caps[O16,OC,rot,SD]=[0.065 0.    0.    0.669]
+  [bfmc2026 | A>=102(all)  | R=2.0] t*=0.3699, lam^T b=-0.3699, min(lam^T A)=0.0e+00 | LOW=[('115Sn', 1.0)] | Caps[O16,OC,rot,SD]=[0.071 0.014 0.047 0.01 ]
+  [bfmc2026 | A>=102(pure) | R=2.0] t*=0.1549, lam^T b=-0.1549, min(lam^T A)=-2.8e-17 | LOW=[('120Te', 0.037), ('136Ce', 0.958), ('190Pt', 0.004)] | Caps[O16,OC,rot,SD]=[0.249 0.    0.    1.594]
+  [bfmc2026 | A>=136(pure) | R=2.0] t*=0.1530, lam^T b=-0.1530, min(lam^T A)=-5.6e-17 | LOW=[('136Ce', 0.997), ('190Pt', 0.003)] | Caps[O16,OC,rot,SD]=[0.252 0.    0.    1.588]
+  [union    | A>=102(all)  | R=2.0] t*=0.1510, lam^T b=-0.1510, min(lam^T A)=0.0e+00 | LOW=[('115Sn', 1.0)] | Caps[O16,OC,rot,SD]=[0.248 0.051 0.163 0.014]
+  [union    | A>=102(pure) | R=2.0] t*=0.0658, lam^T b=-0.0658, min(lam^T A)=-3.3e-16 | LOW=[('120Te', 0.043), ('136Ce', 0.953), ('190Pt', 0.004)] | Caps[O16,OC,rot,SD]=[0.334 0.    0.    1.669]
+  [union    | A>=136(pure) | R=2.0] t*=0.0613, lam^T b=-0.0613, min(lam^T A)=0.0e+00 | LOW=[('136Ce', 0.997), ('190Pt', 0.003)] | Caps[O16,OC,rot,SD]=[0.339 0.    0.    1.66 ]
+
+[THEOREM 2] Exact Critical f_SD Phase Boundary (A>=136 pure, f_rot<=0.20 <V>best13)
+  nominal  | f_OC<=0.00 | R<=2: f_SD>=INFEAS | R<=3: f_SD>=INFEAS
+  nominal  | f_OC<=0.15 | R<=2: f_SD>=INFEAS | R<=3: f_SD>=0.456 
+  nominal  | f_OC<=0.50 | R<=2: f_SD>=INFEAS | R<=3: f_SD>=0.306 
+  mc2016   | f_OC<=0.00 | R<=2: f_SD>=INFEAS | R<=3: f_SD>=INFEAS
+  mc2016   | f_OC<=0.15 | R<=2: f_SD>=INFEAS | R<=3: f_SD>=0.269 
+  mc2016   | f_OC<=0.50 | R<=2: f_SD>=INFEAS | R<=3: f_SD>=0.240 
+  bfmc2026 | f_OC<=0.00 | R<=2: f_SD>=INFEAS | R<=3: f_SD>=0.536 
+  bfmc2026 | f_OC<=0.15 | R<=2: f_SD>=0.515  | R<=3: f_SD>=0.100 
+  bfmc2026 | f_OC<=0.50 | R<=2: f_SD>=0.163  | R<=3: f_SD>=0.051 
+  union    | f_OC<=0.00 | R<=2: f_SD>=INFEAS | R<=3: f_SD>=0.403 
+  union    | f_OC<=0.15 | R<=2: f_SD>=0.302  | R<=3: f_SD>=0.007 
+  union    | f_OC<=0.50 | R<=2: f_SD>=0.097  | R<=3: f_SD>=0.000 
+
+[ROBUSTNESS] Generous f_SD_ref=0.70 (0.0857), +20% O16, & Explodability Variants
+  BFMC2026 A>=136(pure): f_SD_ref=0.70 -> R*=2.579 | +20% O16 -> 2.517
+  UNION    A>=136(pure): f_SD_ref=0.70 -> R*=2.077 | +20% O16 (OC<=0.50/0.15) -> 1.974/2.456 | xi25 -> 2.482 | ertl -> 2.503
+  S20/nonm O-C merger boost ratios P_S20/P_nonm (explaining 136Ce no-man's-land):
+    130Ba: P_nonm=0.662, P_S20=0.452 (boost 0.68x), M25z01S4_rot=0.692
+    132Ba: P_nonm=0.544, P_S20=1.853 (boost 3.41x), M25z01S4_rot=0.565
+    136Ce: P_nonm=0.255, P_S20=0.242 (boost 0.95x), M25z01S4_rot=0.065
+    138Ce: P_nonm=0.283, P_S20=0.870 (boost 3.07x), M25z01S4_rot=0.065
+    144Sm: P_nonm=0.579, P_S20=1.501 (boost 2.59x), M25z01S4_rot=0.043
+    156Dy: P_nonm=0.207, P_S20=1.734 (boost 8.40x), M25z01S4_rot=0.040
+    158Dy: P_nonm=0.174, P_S20=2.063 (boost 11.88x), M25z01S4_rot=0.077
+    168Yb: P_nonm=0.458, P_S20=5.515 (boost 12.05x), M25z01S4_rot=0.266
+    190Pt: P_nonm=0.149, P_S20=0.858 (boost 5.77x), M25z01S4_rot=0.208
+    196Hg: P_nonm=1.347, P_S20=6.149 (boost 4.56x), M25z01S4_rot=0.187
+
+[ROBUSTNESS] Homogeneous July 2026 TALYS BFMC 3-Site Unconstrained Shape Test (2607.09208 Table 2)
+  33+AGB     | mid : R* = 4.462
+  33+AGB     | bfmc: R* = 3.500
+  28pure     | mid : R* = 3.469
+  28pure     | bfmc: R* = 2.219
+  21_A>=102  | mid : R* = 1.930
+  21_A>=102  | bfmc: R* = 1.359
+
+[THEOREM 3] April 2026 146Sm/144Sm Chronometer (Soos et al. 2604.00719)
+  R02 P(146Sm/144Sm) number ratios: S15=0.1641, S21=0.1677, S25=0.2036 -> IMF nonm=0.1732; S20(OC)=0.0332
+  Tang25 (tau=103.5 Ma): P_req(K=2.3,dt=0)=0.296, P_req(K=5.7,dt=0)=0.119
+  Chiera24 (tau=132.7 Ma): P_req(K=2.3,dt=0)=0.231 | Marks14 (tau=148.6 Ma): P_req(K=2.3,dt=0)=0.206
+  Max O-C 144Sm share at K=2.3 (Tang25): vs SD-Ia(RATH)=0.164, vs CCSN(2.41x boost)=0.360, vs SD-Ia(R13)=0.714
+  TRV15 SD-Ia (f_SD=0.70)          : phi_OC=0.00, P_eff=0.328 | ISM(K=2.3)=9.19e-3 (K=5.7:22.78e-3, 2.41x/2.3:22.12e-3, 2.41x/5.7:54.81e-3, M14/2.3:13.20e-3)
+  2025 Crisis (f_SD=0.06,OC=0.50)  : phi_OC=0.70, P_eff=0.110 | ISM(K=2.3)=3.07e-3 (K=5.7:7.61e-3, 2.41x/2.3:7.39e-3, 2.41x/5.7:18.32e-3, M14/2.3:4.41e-3)
+  2025 Crisis + Issa 3D (4.47x)    : phi_OC=0.91, P_eff=0.056 | ISM(K=2.3)=1.55e-3 (K=5.7:3.85e-3, 2.41x/2.3:3.74e-3, 2.41x/5.7:9.27e-3, M14/2.3:2.23e-3)
+
+[THEOREM 4] Anti-Correlated (g,n) Driver Pairs (2607.09208)
+  92Mo/94Mo via 94Mo(g,n) [W7]        : ratio swing=2.76x | indep-box overestimate of min=1.14x
+  92Mo/94Mo via 94Mo(g,n) [M25z01S4]  : ratio swing=2.38x | indep-box overestimate of min=1.18x
+  96Ru/98Ru via 98Ru(g,n) [W7]        : ratio swing=5.06x | indep-box overestimate of min=1.43x
+  96Ru/98Ru via 98Ru(g,n) [M25z01S4]  : ratio swing=3.60x | indep-box overestimate of min=1.34x
+  112Sn/114Sn via 114Sn(g,n) [W7]     : ratio swing=3.29x | indep-box overestimate of min=1.13x
+
+[THEOREM 5] Complete 35-Nuclide Solar-Normalized Budget (2025 Crisis: f_SD<=0.06, f_OC<=0.50, f_rot<=0.20)
+  Iso      CCSN OC_S20  Rot_m  SDIa*   AGB | MaxNom MaxBFMC MaxUni | Class
+  74Se    0.456  0.552  1.046  0.024 0.000 |  0.646   1.056  1.433 | CLOSED
+  78Kr    0.192  0.221  0.699  0.014 0.000 |  0.322   0.653  1.303 | NUC_BFMC
+  84Sr    0.426  0.482  2.329  0.116 0.000 |  0.950   1.394  1.852 | CLOSED
+  92Mo    0.050  0.037  0.240  0.022 0.000 |  0.110   0.155  0.265 | OBS_R3
+  94Mo    0.051  0.055  0.247  0.004 0.010 |  0.106   0.137  0.148 | OBS_R3
+  96Ru    0.051  0.033  0.169  0.033 0.000 |  0.108   0.252  0.394 | OBS_R2
+  98Ru    0.059  0.055  0.885  0.043 0.000 |  0.267   0.456  0.619 | NUC_UNION
+  102Pd   0.089  0.076  1.985  0.111 0.000 |  0.578   1.550  2.810 | CLOSED
+  106Cd   0.089  0.062  1.371  0.121 0.000 |  0.466   1.015  1.289 | MARGINAL
+  108Cd   0.102  0.117  1.514  0.044 0.011 |  0.447   0.951  1.236 | MARGINAL
+  113In   0.060  0.050  1.392  0.003 0.000 |  0.330   0.418  1.098 | NUC_UNION
+  112Sn   0.099  0.065  0.593  0.081 0.000 |  0.279   0.770  0.885 | NUC_BFMC
+  114Sn   0.094  0.168  1.381  0.041 0.001 |  0.431   0.966  1.155 | MARGINAL
+  115Sn   0.054  0.065  0.094  0.000 0.042 |  0.110   0.130  0.349 | OBS_R2
+  120Te   0.087  0.080  1.406  0.046 0.000 |  0.397   0.849  0.972 | MARGINAL
+  124Xe   0.148  0.101  0.556  0.085 0.000 |  0.314   0.726  0.879 | NUC_BFMC
+  126Xe   0.141  0.304  0.685  0.124 0.000 |  0.455   0.907  1.151 | MARGINAL
+  130Ba   0.273  0.212  0.692  0.110 0.000 |  0.467   1.196  1.346 | MARGINAL
+  132Ba   0.221  0.868  0.565  0.084 0.000 |  0.697   1.700  2.030 | CLOSED
+  138La   0.231  0.332  0.000  0.002 0.000 |  0.284   1.359  1.486 | NUC_BFMC
+  136Ce   0.114  0.113  0.065  0.043 0.000 |  0.157   0.348  0.439 | OBS_R2
+  138Ce   0.105  0.407  0.065  0.057 0.000 |  0.313   0.699  0.832 | NUC_BFMC
+  144Sm   0.141  0.703  0.043  0.100 0.000 |  0.522   0.748  0.822 | CLOSED
+  152Gd   0.101  0.073  0.197  0.002 0.866 |  0.988   1.862  2.201 | CLOSED
+  156Dy   0.097  0.812  0.040  0.039 0.000 |  0.494   0.758  1.530 | MARGINAL
+  158Dy   0.082  0.966  0.077  0.016 0.000 |  0.540   0.766  0.886 | CLOSED
+  162Er   0.126  1.762  0.135  0.047 0.000 |  0.992   1.218  1.844 | CLOSED
+  164Er   0.060  0.146  0.005  0.012 0.834 |  0.949   0.993  1.116 | CLOSED
+  168Yb   0.153  2.584  0.266  0.165 0.000 |  1.556   2.122  6.897 | CLOSED
+  174Hf   0.173  1.334  0.149  0.118 0.000 |  0.871   1.317  3.995 | CLOSED
+  180Ta   0.216  0.159  0.034  0.011 0.820 |  1.047   1.069  1.126 | CLOSED
+  180W    0.237  0.592  0.220  0.269 0.045 |  0.728   1.057  1.743 | CLOSED
+  184Os   0.335  0.840  0.110  0.085 0.000 |  0.673   0.912  1.035 | CLOSED
+  190Pt   0.083  0.402  0.208  0.038 0.000 |  0.306   0.448  0.655 | NUC_UNION
+  196Hg   2.319  2.880  0.187  0.099 0.000 |  2.699   3.605  4.446 | CLOSED
+  Taxonomy Counts (f_SD<=0.06): {'CLOSED': 15, 'MARGINAL': 7, 'NUC_BFMC': 5, 'NUC_UNION': 3, 'OBS_R2': 3, 'OBS_R3': 2} (sum=35)
+  Astrophysically Obstructed (max Union < 0.50): [('92Mo', 0.11, 0.155, 0.265), ('94Mo', 0.106, 0.137, 0.148), ('96Ru', 0.108, 0.252, 0.394), ('115Sn', 0.11, 0.13, 0.349), ('136Ce', 0.157, 0.348, 0.439)]
+
+ALL VERIFICATIONS PASSED in 14.49 s.

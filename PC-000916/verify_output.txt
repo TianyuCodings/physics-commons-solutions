@@ -1,0 +1,126 @@
+==============================================================================
+PART 1: THEOREM 1 — ESHELBY NON-MONOTONICITY & MIDDLETON OBSTRUCTION
+==============================================================================
+
+[1A] 2D Periodic Eshelby (exact |G(0)|=0.57079633, C_2D=2/pi=0.63661977):
+  L=  16: |G(0)|=0.564610, G_+=1.863419, G_-=1.298809, G_-/|G(0)|=2.3004, max|rowsum|=9.7e-17
+  L=  32: |G(0)|=0.569249, G_+=2.316126, G_-=1.746877, G_-/|G(0)|=3.0687, max|rowsum|=1.4e-16
+  L=  64: |G(0)|=0.570410, G_+=2.756418, G_-=2.186008, G_-/|G(0)|=3.8323, max|rowsum|=1.4e-16
+  L= 128: |G(0)|=0.570700, G_+=3.198571, G_-=2.627872, G_-/|G(0)|=4.6046, max|rowsum|=5.6e-17
+  L= 256: |G(0)|=0.570772, G_+=3.639927, G_-=3.069155, G_-/|G(0)|=5.3772, max|rowsum|=2.9e-16
+  L= 512: |G(0)|=0.570790, G_+=4.081184, G_-=3.510393, G_-/|G(0)|=6.1501, max|rowsum|=6.9e-17
+  Fitted dG_-/d(ln L) [L>=64] = 0.636869 vs 2/pi = 0.636620 (rel err = 3.91e-04)
+
+[1B] 3D Periodic Eshelby (exact C_3D = 0.683051974596, quad err = 7.6e-16, int Omega_3D = 1.0e-17):
+  L=  8: |G(0)|=0.634231, G_+=1.709304, G_-=1.075074, G_-/|G(0)|=1.6951, max|planesum|=1.7e-16
+  L= 16: |G(0)|=0.638513, G_+=2.195557, G_-=1.557043, G_-/|G(0)|=2.4385, max|planesum|=1.1e-16
+  L= 32: |G(0)|=0.639302, G_+=2.675915, G_-=2.036613, G_-/|G(0)|=3.1857, max|planesum|=1.1e-16
+  L= 64: |G(0)|=0.639463, G_+=3.154326, G_-=2.514863, G_-/|G(0)|=3.9328, max|planesum|=1.2e-16
+  Fitted dG_-/d(ln L) [L=16..64] = 0.690921 vs exact C_3D = 0.683052 (rel err = 1.15e-02)
+  Point-by-point UV-regularized 3D FFT vs exact Omega_3D(n) [L=96]:
+    r=(10, 0, 0): r^3*G_UV=+0.22476, Omega_3D=+0.23873, diff=-0.01397
+    r=( 0, 0,12): r^3*G_UV=+0.01768, Omega_3D=+0.00000, diff=+0.01768
+    r=( 8, 8, 0): r^3*G_UV=-0.33826, Omega_3D=-0.35810, diff=+0.01984
+    r=( 8, 0, 8): r^3*G_UV=+0.11593, Omega_3D=+0.11937, diff=-0.00344
+    r=( 6, 6, 6): r^3*G_UV=-0.09755, Omega_3D=-0.10610, diff=+0.00855
+    r=(10, 5, 0): r^3*G_UV=-0.13507, Omega_3D=-0.14324, diff=+0.00817
+
+[1C] Explicit L=8 2D Eshelby Counterexample to Middleton No-Passing & Abelianity:
+  G8(0,0)=-0.546075, G8(1,0)=+0.096189 (>0), G8(1,1)=-0.086567 (<0)
+  Order-crossing rate d(e^(2)-e^(1))/dt|_(1,1) = -0.086567 < 0
+  Non-Abelian arrest (sA=sB=1.05): A first => sB=0.9591 < 1; B first => sA=0.9591 < 1
+  SR-Picard (G00=-1, NN=+0.5, NNN=-0.25): G_-/|G(0)| = 1.0000 = O(1) vs 2D Eshelby L=512: 6.150
+
+==============================================================================
+PART 2: THEOREM 2 — (d_eff, alpha_k)-INDEPENDENT DEPINNING INVARIANTS
+==============================================================================
+  Depinning bounds (all d_eff > 0, all alpha_k in (0,2]):
+    I_STS = (2 - tau)*d_f - 1/nu = zeta >= 0  (purely static, rule-independent)
+    I_dyn = beta / (nu * z) = 1 - zeta/z <= 1,  theta = 0,  beta <= 1
+
+  System                               |    I_STS (+-err) | z(STS<0) |   I_dyn (+-err) | z(dyn>1)
+  ----------------------------------------------------------------------------------------------
+  1D SR Depinning (Wiese 2022)         | +1.2500+-0.0000 |     [ok] |    0.125+-0.000 |     [ok]
+  2D SR Depinning (Wiese 2022)         | +0.7530+-0.0044 |     [ok] |    0.512+-0.025 |     [ok]
+  3D SR Depinning (Wiese 2022)         | +0.3550+-0.0141 |     [ok] |    0.790+-0.070 |     [ok]
+  4D+ SR Depinning MF (Wiese 2022)     | +0.0000+-0.0000 |     [ok] |    1.000+-0.000 |     [ok]
+  1D LR Depinning a_k=1 (Wiese 2022)   | +0.3880+-0.0027 |     [ok] |    0.497+-0.005 |     [ok]
+  2D+ LR Depinning MF (Wiese 2022)     | +0.0000+-0.0000 |     [ok] |    1.000+-0.000 |     [ok]
+  2D Yielding (Lin et al. 2014)        | -0.1581+-0.0513 |    -3.1s |    2.299+-0.163 |    +8.0s
+  2D Yielding unif (FJ19 + K21 nu)     | -0.1564+-0.0554 |    -2.8s |    2.263+-0.216 |    +5.8s
+  2D Yielding prog (FJ19 + K21 nu)     | -0.1564+-0.0554 |    -2.8s |    3.790+-0.456 |    +6.1s
+  2D Yielding (Korchinski 2021)        | -0.2815+-0.0844 |    -3.3s |       ---       |      ---
+  3D Yielding (Lin et al. 2014)        | -0.5639+-0.1111 |    -5.1s |    2.949+-0.287 |    +6.8s
+
+==============================================================================
+PART 3: LEMMA 1 & THEOREMS 3–4 — NONLOCAL LEVY-HEBRAUD-LEQUEUX THEORY
+==============================================================================
+
+[3A] Exact Fractional Eigenvalue Identity J_mu(a) vs Direct Adaptive Quadrature:
+  Verified across 15 (mu, a) pairs including roots a=mu/2, mu/2-1 and mu=1 limit: max |err| = 2.22e-12
+
+[3B-i] Killer Test at mu=1.0, A=0.30 (Refuting Lin & Wyart PRE 2018 Sec. VII):
+  Critical: v_c=1.107931, sigma_c=0.187341, theta_hom=0.22437 (num=0.22067), eta_c(1)=0.22437
+  mu=1.0, eta=0.00: beta=1.0560 (th=1.0000) | D_- exp=1.0000 (th=1.0000) | dsig/(gdot|ln gdot|)=0.3201..0.3231
+  mu=1.0, eta=0.10: beta=1.1329 (th=1.1000) | D_- exp=0.9919 (th=1.0000) | dsig/gdot^(1/1.10)=3.5626..3.1927
+  mu=1.0, eta=0.50: beta=1.5270 (th=1.5000) | D_- exp=0.8098 (th=0.8162) | dsig/gdot^(1/1.50)=1.7689..1.6845
+  mu=1.0, eta=1.00: beta=2.0355 (th=2.0000) | D_- exp=0.6100 (th=0.6122) | dsig/gdot^(1/2.00)=1.4225..1.3720
+
+[3B-ii] Nonlocal Regimes mu=0.6 (theta=0), mu=1.3 (theta=0.65), mu=1.5 (theta=0.75):
+  mu=0.6, eta=0.00: beta=1.0070 (th=1.0000) | D_- exp=0.9928 (th=1.0000)
+  mu=0.6, eta=0.15: beta=1.1446 (th=1.1500) | D_- exp=0.8734 (th=0.8696)
+  mu=0.6, eta=0.50: beta=1.4979 (th=1.5000) | D_- exp=0.6680 (th=0.6667)
+  mu=0.6, eta=1.00: beta=1.9982 (th=2.0000) | D_- exp=0.5016 (th=0.5000)
+  mu=1.3, eta=0.00: beta=1.3093 (th=1.3000) | D_- exp=1.0000 (th=1.0000)
+  mu=1.3, eta=0.15: beta=1.4603 (th=1.4500) | D_- exp=0.9916 (th=1.0000)
+  mu=1.3, eta=0.50: beta=1.8145 (th=1.8000) | D_- exp=0.8797 (th=0.9167)
+  mu=1.3, eta=1.00: beta=2.3220 (th=2.3000) | D_- exp=0.6929 (th=0.7174)
+  mu=1.5, eta=0.00: beta=1.5083 (th=1.5000) | D_- exp=1.0000 (th=1.0000)
+  mu=1.5, eta=0.15: beta=1.6594 (th=1.6500) | D_- exp=0.9822 (th=1.0000)
+  mu=1.5, eta=0.50: beta=2.0122 (th=2.0000) | D_- exp=0.8596 (th=0.8750)
+  mu=1.5, eta=1.00: beta=2.5174 (th=2.5000) | D_- exp=0.6912 (th=0.7000)
+
+[3B-iii] Universal Boundary-Layer Collapse ell^{-theta} P(ell * tx) at mu=1.5, eta=0.5:
+  gdot=1e-08, ell=1.00e-04: Phi([-3.  -1.  -0.3 -0.1]) = [0.18047 1.0228  2.36011 2.99574]
+  gdot=1e-09, ell=3.16e-05: Phi([-3.  -1.  -0.3 -0.1]) = [0.18489 1.03282 2.3827  3.02375]
+  gdot=1e-10, ell=1.00e-05: Phi([-3.  -1.  -0.3 -0.1]) = [0.18807 1.04409 2.40291 3.04405]
+  Max relative difference (gdot=1e-9 vs 1e-10): 1.6888e-02 (< 2%)
+
+[3B-iv] Gaussian HL (mu=2, D=0.20):
+  mu=2.0, eta=0.00: beta=1.9986 (th=2.0000) | D_- exp=1.0000 (th=1.0000)
+  mu=2.0, eta=0.25: beta=2.2488 (th=2.2500) | D_- exp=0.8888 (th=0.8889)
+  mu=2.0, eta=0.50: beta=2.4981 (th=2.5000) | D_- exp=0.7998 (th=0.8000)
+  mu=2.0, eta=1.00: beta=2.9952 (th=3.0000) | D_- exp=0.6659 (th=0.6667)
+
+[3C] Theorem 4 — Threshold-Disorder Universality Boundary k_c(mu):
+  Case mu=1.3 (exact k_c = 1 - mu/2 = 0.3500):
+    k=0.15: theta=0.4559(th=0.4500) | eta=0.0: beta=1.5640(th=1.6250) | eta=0.5: beta=2.1939(th=2.2500)
+    k=0.25: theta=0.5423(th=0.5500) | eta=0.0: beta=1.4422(th=1.4444) | eta=0.5: beta=2.0134(th=2.0000)
+    k=0.50: theta=0.6360(th=0.6500) | eta=0.0: beta=1.3201(th=1.3000) | eta=0.5: beta=1.8358(th=1.8000)
+    k=1.00: theta=0.6423(th=0.6500) | eta=0.0: beta=1.3098(th=1.3000) | eta=0.5: beta=1.8141(th=1.8000)
+  Case mu=1.0, A=0.30 (exact k_c = theta_hom):
+    k=0.12 (k_c=0.2912): theta=0.1417(th=0.1200) | eta=0.0: beta=1.1617(th=1.2065) | eta=0.5: beta=1.7582(th=1.8098)
+    k=0.18 (k_c=0.2862): theta=0.1859(th=0.1800) | eta=0.0: beta=1.1213(th=1.1188) | eta=0.5: beta=1.6766(th=1.6782)
+    k=0.35 (k_c=0.2748): theta=0.2522(th=0.2748) | eta=0.0: beta=1.0675(th=1.0000) | eta=0.5: beta=1.5571(th=1.5000)
+    k=1.00 (k_c=0.2537): theta=0.2494(th=0.2537) | eta=0.0: beta=1.0552(th=1.0000) | eta=0.5: beta=1.5277(th=1.5000)
+
+==============================================================================
+PART 4: 2D SPATIAL ESHELBY LIN-EPM — STATIC INVARIANCE & ANOMALOUS D_-(gdot)
+==============================================================================
+
+[4A] 2D Eshelby AQS Static Exponents (L=16, 32, 64; zero-mode balanced):
+  eta=0.0: Sigma_c(64)=0.52227, alpha_trig=1.354 (vartheta=0.477), d_f=1.038, I_STS=-0.316 < 0
+  eta=0.5: Sigma_c(64)=0.52393, alpha_trig=1.343 (vartheta=0.490), d_f=1.048, I_STS=-0.295 < 0
+  eta=1.0: Sigma_c(64)=0.52458, alpha_trig=1.382 (vartheta=0.447), d_f=1.015, I_STS=-0.368 < 0
+
+[4B] 2D Eshelby Finite-gdot Flow Curves & Anomalous D_-(gdot) at L=64:
+  eta=0.0: beta(AQS)=1.588, beta(3p)=1.725 | D_- exp=0.9922 (LHL~1.000) | <ov> exp=0.1346
+           dsig=[0.0024 0.0037 0.0061 0.009  0.0139], D_-=[0.000946 0.001916 0.003794 0.007495 0.014903], <ov>=[0.0494 0.0526 0.0565 0.0625 0.0723]
+  eta=0.5: beta(AQS)=1.802, beta(3p)=1.613 | D_- exp=0.8290 (LHL~0.835) | <ov> exp=0.2696
+           dsig=[0.0065 0.009  0.0137 0.0199 0.03  ], D_-=[0.003162 0.005716 0.01019  0.017978 0.031539], <ov>=[0.0326 0.038  0.0454 0.0553 0.0688]
+  eta=1.0: beta(AQS)=2.212, beta(3p)=2.141 | D_- exp=0.6517 (LHL~0.668) | <ov> exp=0.3259
+           dsig=[0.0177 0.0239 0.0331 0.0448 0.0619], D_-=[0.012339 0.020076 0.031213 0.049351 0.075313], <ov>=[0.0373 0.0458 0.0576 0.0719 0.0921]
+
+==============================================================================
+ALL ASSERTIONS PASSED CLEANLY IN 78.59 s.
+==============================================================================

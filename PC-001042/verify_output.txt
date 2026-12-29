@@ -1,0 +1,80 @@
+==============================================================================
+PC-001042 VERIFICATION SUITE (EXACT GR TOV + DISCONTINUOUS TIDAL + BODMER-WITTEN)
+==============================================================================
+
+[SUITE 1] Precision Benchmarks
+  Alcock+86 MIT bag (B=57 MeV/fm^3): M_max = 2.0147 Msun (pub: 2.00 Msun)
+  Uniform incompressible (C=0.000067): yR=-1.000010, k2=0.749715 (exact C->0: 0.750000)
+  Crust-invariance at M=0.77: dR=+0.610 km, |dLam|/Lam=9.08e-06, k2 scaling err=1.23e-05
+  Crust-invariance at M=1.40: dR=+0.372 km, |dLam|/Lam=8.05e-06, k2 scaling err=1.34e-05
+
+[SUITE 2] Exact Causal Gravitationally-Bound Floors & Sensitivity (n_match, M_req)
+  M_req=2.01 (dE_max=455.95): R_min(0.77)=7.919 km (Lam= 1194.8), R_min(1.21)=8.514 km, R_min(1.40)=8.720 km (Lam=60.8)
+  M_req=2.08 (dE_max=414.83): R_min(0.77)=8.145 km (Lam= 1391.5), R_min(1.21)=8.754 km, R_min(1.40)=8.969 km (Lam=74.1)
+  M_req=2.14 (dE_max=382.77): R_min(0.77)=8.337 km (Lam= 1578.0), R_min(1.21)=8.957 km, R_min(1.40)=9.180 km (Lam=87.0)
+  M_req=2.24 (dE_max=334.93): R_min(0.77)=8.654 km (Lam= 1928.0), R_min(1.21)=9.292 km, R_min(1.40)=9.527 km (Lam=111.8)
+  Full M-table for M_req = 2.01 Msun (soft chiEFT 1.1 n0):
+    M=0.20: R_min= 8.148 km, Lam_min= 311198.15, C=0.0362, k2=0.02920, f_K,max=  657 Hz
+    M=0.30: R_min= 7.522 km, Lam_min=  58913.32, C=0.0589, k2=0.06259, f_K,max=  907 Hz
+    M=0.40: R_min= 7.462 km, Lam_min=  18594.27, C=0.0792, k2=0.08664, f_K,max= 1060 Hz
+    M=0.50: R_min= 7.543 km, Lam_min=   7506.33, C=0.0979, k2=0.10113, f_K,max= 1166 Hz
+    M=0.60: R_min= 7.672 km, Lam_min=   3514.71, C=0.1155, k2=0.10828, f_K,max= 1245 Hz
+    M=0.77: R_min= 7.919 km, Lam_min=   1194.85, C=0.1436, k2=0.10934, f_K,max= 1345 Hz
+    M=1.00: R_min= 8.247 km, Lam_min=    357.02, C=0.1790, k2=0.09855, f_K,max= 1442 Hz
+    M=1.21: R_min= 8.514 km, Lam_min=    136.56, C=0.2099, k2=0.08337, f_K,max= 1512 Hz
+    M=1.40: R_min= 8.720 km, Lam_min=     60.76, C=0.2371, k2=0.06826, f_K,max= 1569 Hz
+    M=1.60: R_min= 8.889 km, Lam_min=     26.28, C=0.2658, k2=0.05230, f_K,max= 1630 Hz
+    M=1.80: R_min= 8.980 km, Lam_min=     10.76, C=0.2960, k2=0.03668, f_K,max= 1703 Hz
+    M=2.00: R_min= 8.780 km, Lam_min=      2.88, C=0.3364, k2=0.01862, f_K,max= 1857 Hz
+  Anchor 0.5 n0 crust-only  (dE_max=546.0): R(0.30)=6.497, R(0.50)=6.942, R(0.77)=7.525 (Lam=1175.0), R(1.40)=8.520
+  Anchor 1.1 n0 stiff       (dE_max=457.0): R(0.30)=8.781, R(0.50)=8.170, R(0.77)=8.303 (Lam=1238.9), R(1.40)=8.903
+
+[SUITE 3] Exact Komoltsev-Kurkela pQCD Audit of Delayed-FOPT Twin Stars
+  Causality-only twin (p_t=40, dE=3500): M_max=2.22, R_twin(0.77)=5.187 km, p_t+dp_min=7555 MeV/fm^3 >> P_H_max=4284 (FORBIDDEN by pQCD!), Lam_1.4^had=1575 >> 580
+  Exact Komoltsev-Kurkela pQCD cap at p_t=40 MeV/fm^3 (mu_t=1161.3 MeV): dE_max^pQCD = 1869.8 MeV/fm^3
+  Smallest pQCD-valid delayed-FOPT radius at M=0.77 Msun: R = 12.985 km (> direct-causal floor 7.919 km!)
+
+[SUITE 4] Bodmer-Witten Interacting/CFL SQM & General Causal Self-Bound Envelopes
+  Absolute causal self-bound (cs2=1, M_TOV=2.01): eps_s_max = 621.38 MeV/fm^3
+    R_min^SB(0.50)=5.916 km, R_min^SB(0.77)=6.791 km, R_min^SB(1.21)=7.792 km (> XTE J1814-338 7.0+/-0.4 km by 1.98 sigma!)
+  Bodmer-Witten SQM grid: 26 valid (M_TOV>=2.01), 4 also GW170817-compatible (Lam_1.4<=580)
+    M=0.20: R_min^grav= 8.148 | BW_GW bare=[ 5.85, 6.27], crust=[ 7.11, 7.74] | BW_all bare=[ 5.85, 7.47]
+    M=0.30: R_min^grav= 7.522 | BW_GW bare=[ 6.68, 7.14], crust=[ 7.67, 8.31] | BW_all bare=[ 6.68, 8.53]
+    M=0.40: R_min^grav= 7.462 | BW_GW bare=[ 7.32, 7.83], crust=[ 8.16, 8.82] | BW_all bare=[ 7.32, 9.37]
+    M=0.50: R_min^grav= 7.543 | BW_GW bare=[ 7.86, 8.40], crust=[ 8.60, 9.26] | BW_all bare=[ 7.86,10.07]
+    M=0.77: R_min^grav= 7.919 | BW_GW bare=[ 8.98, 9.59], crust=[ 9.54,10.24] | BW_all bare=[ 8.98,11.55]
+    M=1.21: R_min^grav= 8.514 | BW_GW bare=[10.23,10.90], crust=[10.62,11.36] | BW_all bare=[10.23,13.27]
+    M=1.40: R_min^grav= 8.720 | BW_GW bare=[10.61,11.30], crust=[10.95,11.70] | BW_all bare=[10.61,13.86]
+
+[SUITE 5] Two-Star Causal Radius-Ratio Theorem & Single-Star Love-Number k2(M,C) Theorem
+  Soft chiEFT ceiling: R(1.40) <= 1.0976*R(0.77) + (+0.0212) km [rms=0.0155 km, max R2/R1=1.1026]
+  Soft chiEFT ceiling: R(2.00) <= 1.2620*R(0.77) + (-0.9832) km [rms=0.0748 km, max R2/R1=1.1848]
+  Soft chiEFT ceiling: R(1.40) <= 1.1071*R(0.50) + (+0.3420) km [rms=0.0385 km, max R2/R1=1.1560]
+  Soft chiEFT ceiling: R(2.00) <= 1.2734*R(0.50) + (-0.6181) km [rms=0.0697 km, max R2/R1=1.2280]
+  Soft chiEFT ceiling: R(2.00) <= 1.1497*R(1.40) + (-1.0059) km [rms=0.0797 km, max R2/R1=1.0745]
+  Verified over 82 causal grav-bound EOSs (incl. 50 random) vs 41 bare & 41 max-crust SB EOSs:
+    R(1.40)/R(0.77): Grav_max=1.1026 < SB_maxcrust_min=1.1332 < SB_bare_min=1.1728 [ZERO OVERLAP!]
+    R(1.40)/R(0.50): Grav_max=1.1560 < SB_maxcrust_min=1.2469 < SB_bare_min=1.3367 [ZERO OVERLAP!]
+    R(2.00)/R(0.50): Grav_max=1.2280 < SB_maxcrust_min=1.2434 < SB_bare_min=1.3566 [ZERO OVERLAP!]
+  Single-star tidal Love number k2 separation (Grav_max vs BW_crust_min vs BW_bare_min):
+    M=0.50 Msun: Grav_max=0.1028 < BW_crust_min=0.2497 (gap +143%), BW_bare_min=0.3980 (+287%), Causal_SB_bare_min=0.3273
+    M=0.77 Msun: Grav_max=0.1368 < BW_crust_min=0.2277 (gap +66%), BW_bare_min=0.3077 (+125%), Causal_SB_bare_min=0.2321
+    M=1.00 Msun: Grav_max=0.1457 < BW_crust_min=0.1958 (gap +34%), BW_bare_min=0.2468 (+69%), Causal_SB_bare_min=0.1724
+  Matched-compactness k2 separation at M = 1.40 Msun:
+    C in [0.140,0.154]: Grav_max=0.1401 < BW_crust_min=0.1820 (+30%) < BW_bare_min=0.2460 (+76%)
+    C in [0.154,0.168]: Grav_max=0.1225 < BW_crust_min=0.1613 (+32%) < BW_bare_min=0.2098 (+71%)
+    C in [0.168,0.182]: Grav_max=0.1101 < BW_crust_min=0.1439 (+31%) < BW_bare_min=0.1782 (+62%)
+    C in [0.182,0.195]: Grav_max=0.1002 < BW_crust_min=0.1392 (+39%) < BW_bare_min=0.1629 (+63%)
+  Pure-GW two-star tidal overlap for Lam(1.4) in [250,580]:
+    Lam(0.50): Grav=[24820,67222] CONTAINS BW=[36264,52465]
+    Lam(0.77): Grav=[4215,9244] CONTAINS BW=[6311,9211]
+
+[SUITE 6] Prior-Independent Posterior Audit: HESS J1731-347 & NICER Pulsars
+  HESS J1731-347 single-star P(R < R_min^grav): 0.128% (M_TOV>=2.01), 1.806% (M_TOV>=2.24)
+  Two-star causal survival fractions:
+    HESS + J0437-4715: 48.93% | HESS + J0614-3329: 79.38% | HESS + J0030+0451: 13.27%
+    HESS + J0740 (R<16): 33.57% | HESS + J0740 (full): 30.16% | Joint triple:  9.10%
+
+==============================================================================
+ALL 6 VERIFICATION SUITES PASSED (0 failures) in 124.0 s
+==============================================================================

@@ -1,0 +1,113 @@
+Loaded embedded dataset: N=1093 bulk points, N_holdout=395 Mishima kappa_T (checksum=ad51757e451f77be)
+
+=== BLOCK 1: IAPWS-G12-15 (HOLTEN 2014) BENCHMARK & EXACT SCHUR IDENTITY ===
+  Table IV match verified; max Schur-complement identity error = 2.05e-14 J/(mol K)
+  Holten2014 chi2 = 286.3 (red=0.262), holdout Mishima = 0.357
+  Holten2014 negative-background artifact: kT_bg(250K)=-0.60e-4, kT_bg(228.25K)=-3.27e-4 /MPa -> Cv drops to 59.21 J/(mol K)
+  Analytical derivatives of nested expW EoS verified by finite differences: max err = 9.19e-08
+
+=== BLOCK 2: PILLAR 1 — COOPERATIVITY BOUNDS, SHAPE THEOREM & LOG-CONVEXITY ===
+  Verified exact theorems: I(0)=0.88137, K_max(1.5)=0.50000, K_max(2)=1.50000, R(5;0)=0.00059 vs R(5;2-)=0.15347
+  Ideal SF (N=1, w=0, dS<=22.0) hard ceiling: dCp_max <= 14.55 J/(mol K) (Cp_max <= 89.55)
+  Classical Angell (236.01 K): Cp = 102.20 J/(mol K) -> violates ideal SF ceiling by 1.87x
+  Pathak (228.9 K, 218+/-10): N_eff >= 10.17 (central bg=70), >= 8.46 (-2sig, bg=75)
+  Peak-width-to-tail shape test (matching 228.9 K & 236.01 K exactly):
+    Cp_bg=65.0: r_obs/r_w0(250K)= 69.7x -> wt_min=1.9586; r_obs/r_w0(260K)=  2372x -> wt_min=1.9966
+    Cp_bg=68.0: r_obs/r_w0(250K)= 71.5x -> wt_min=1.8851; r_obs/r_w0(260K)=  2536x -> wt_min=1.9257
+    Cp_bg=70.0: r_obs/r_w0(250K)= 71.3x -> wt_min=1.8290; r_obs/r_w0(260K)=  2560x -> wt_min=1.8700
+    Cp_bg=72.0: r_obs/r_w0(250K)= 69.5x -> wt_min=1.7639; r_obs/r_w0(260K)=  2441x -> wt_min=1.8020
+    Cp_bg=74.0: r_obs/r_w0(250K)= 64.8x -> wt_min=1.6840; r_obs/r_w0(260K)=  2059x -> wt_min=1.7089
+  Classical-data-only log-convexity theorem (Angell 1982, 236-260 K, ZERO Pathak):
+    Cp_bg=65.0: K_quad(244K) = 0.93 +/- 0.23 -> wt_min(0.1 MPa) >= 1.8279
+    Cp_bg=68.0: K_quad(244K) = 0.72 +/- 0.22 -> wt_min(0.1 MPa) >= 1.6938
+    Cp_bg=70.0: K_quad(244K) = 0.58 +/- 0.21 -> wt_min(0.1 MPa) >= 1.5722
+    Cp_bg=72.0: K_quad(244K) = 0.41 +/- 0.21 -> wt_min(0.1 MPa) >= 1.4091
+
+=== BLOCK 3: PILLAR 2 — MATCHED-COMPLEXITY NESTED EoS DISCRIMINATION (D=5, K_bg=19) ===
+  M0_poly            (k=19): chi2=30754.4 (red=28.635)
+  M1_ideal_SF_phys   (k=23): chi2=18456.7 (red=17.249) | w=10168.8 cp=283.0 | Mish=2.50
+  M2a_cluster_SF_phys(k=24): chi2=  717.1 (red=0.671) | w= 370.0 cp= 47.9 | Mish=0.81
+  M2b_constW_SF      (k=24): chi2=  935.0 (red=0.875) | w= 611.0 cp= 46.9 | Mish=0.64
+  M6a_spinodal       (k=24): chi2=  934.2 (red=0.874) | w= 636.0 cp= 14.8 | Mish=0.65
+  M6b_weakcryst      (k=24): chi2=  827.1 (red=0.774) | w= 538.5 cp= 13.8 | Mish=0.62
+
+  Strictly nested profile scan [EQUILIBRIUM ONLY (N=1093)] (k=25):
+  W_inf  | Type | chi2    | w_c2   | cp_c2 | Mish | W(0)  | Pc(MPa) | Cp_max@Tmax   | min_kbg
+   0.001 | SF   | 14810.2 | 7726.9 | 245.3 | 1.64 | 0.000 |    SF   |  117.4@218.0K |   12.71
+   1.000 | SF   |  1481.4 |  790.9 | 106.1 | 1.42 | 0.998 |    SF   |  100.7@228.1K |   -2.50
+   1.500 | SF   |   631.8 |  201.2 |  75.3 | 0.57 | 1.405 |    SF   |  102.7@228.4K |   -0.96
+   1.700 | SF   |   369.1 |   48.1 |  51.4 | 0.45 | 1.568 |    SF   |  102.8@230.0K |    0.48
+   1.800 | SF   |   306.0 |   28.0 |  33.2 | 0.43 | 1.631 |    SF   |  105.9@229.9K |    0.86
+   1.900 | SF   |   285.6 |   28.5 |  20.3 | 0.42 | 1.673 |    SF   |  117.9@227.9K |    0.72
+   1.950 | SF   |   282.6 |   28.7 |  18.0 | 0.42 | 1.691 |    SF   |  127.8@226.8K |    0.58
+   1.990 | SF   |   281.3 |   28.7 |  17.1 | 0.42 | 1.706 |    SF   |  137.1@226.1K |    0.49
+   2.050 | LLCP |   280.4 |   28.8 |  16.4 | 0.42 | 1.729 |   405.2 |  153.2@225.4K |    0.39
+   2.200 | LLCP |   280.2 |   29.9 |  15.8 | 0.41 | 1.791 |   162.5 |  210.5@224.7K |    0.26
+   2.500 | LLCP |   284.1 |   34.2 |  16.2 | 0.41 | 1.919 |    36.2 |  590.2@225.6K |    0.21
+   3.000 | LLCP |   366.6 |   95.8 |  17.1 | 0.45 | 1.995 |     1.4 | 5207.1@225.4K |   -0.15
+
+  Strictly nested profile scan [EQUILIBRIUM + PATHAK 2021 (N=1095)] (k=25):
+  W_inf  | Type | chi2    | w_c2   | cp_c2 | Mish | W(0)  | Pc(MPa) | Cp_max@Tmax   | min_kbg
+   0.001 | SF   | 22357.3 | 11697.1 | 446.0 | 1.69 | 0.000 |    SF   |  117.2@218.0K |    9.91
+   1.000 | SF   |  1645.4 |  793.6 | 267.9 | 1.38 | 0.998 |    SF   |  102.2@227.3K |   -2.53
+   1.500 | SF   |   788.0 |  209.4 | 225.4 | 0.57 | 1.399 |    SF   |  105.2@227.3K |   -1.08
+   1.700 | SF   |   521.0 |   57.2 | 192.4 | 0.45 | 1.555 |    SF   |  107.7@228.0K |    0.14
+   1.800 | SF   |   444.6 |   33.5 | 161.9 | 0.43 | 1.616 |    SF   |  113.6@227.5K |    0.42
+   1.900 | SF   |   396.5 |   29.2 | 127.7 | 0.42 | 1.667 |    SF   |  125.3@226.5K |    0.50
+   1.950 | SF   |   378.4 |   29.8 | 111.4 | 0.42 | 1.692 |    SF   |  133.6@226.1K |    0.53
+   1.990 | SF   |   365.6 |   30.9 |  98.7 | 0.42 | 1.712 |    SF   |  141.4@225.9K |    0.55
+   2.050 | LLCP |   348.4 |   33.3 |  80.2 | 0.42 | 1.742 |   392.9 |  155.7@225.8K |    0.58
+   2.200 | LLCP |   314.0 |   38.7 |  40.8 | 0.41 | 1.815 |   147.9 |  213.0@225.9K |    0.62
+   2.500 | LLCP |   297.0 |   34.5 |  29.0 | 0.41 | 1.921 |    35.2 |  600.5@225.7K |    0.25
+   3.000 | LLCP |   380.4 |   97.0 |  30.6 | 0.46 | 1.995 |     1.4 | 3415.0@225.7K |   -0.11
+  --> Pathak (2021) SF (W_inf<=1.99) vs LLCP (W_inf=2.50): Delta chi2 = +68.5 (8.28 sigma)
+
+  Robustness checks (free cluster size N_cl>=1 and Archer-Carter 2000 Cp):
+    Free-N + Pathak: W_inf=1.99 (SF) chi2=365.4 (N=1.06) vs W_inf=2.50 (LLCP) chi2=297.0 (Delta chi2=+68.4)
+    Archer-Carter eq only: SF(1.99)=272.7 vs LLCP(2.20)=274.0 (Delta=-1.3)
+    Archer-Carter +Pathak: SF(1.99)=370.2 vs LLCP(2.50)=297.9 (Delta=+72.3)
+
+  Exact Indistinguishability Map (SF W_inf=1.95 vs LLCP W_inf=2.20 [162 MPa] & 2.50 [36 MPa]):
+    SF(1.95) vs LLCP(W_inf=2.20, Pc=162.5 MPa) [Delta chi2=+2.37]:
+      rho   : RMS=0.004% (0.03s), MAX=0.031% (0.24s)
+      kappa : RMS=0.030% (0.02s), MAX=0.141% (0.07s)
+      alpha : RMS=0.004e-4/K (0.03s), MAX=0.016e-4/K (0.11s)
+      cp    : RMS=0.206% (0.14s), MAX=1.264% (0.84s)
+      w     : RMS=0.017% (0.11s), MAX=0.159% (0.41s)
+    SF(1.95) vs LLCP(W_inf=2.50, Pc=36.2 MPa) [Delta chi2=-1.53]:
+      rho   : RMS=0.007% (0.05s), MAX=0.052% (0.39s)
+      kappa : RMS=0.047% (0.03s), MAX=0.186% (0.12s)
+      alpha : RMS=0.006e-4/K (0.05s), MAX=0.028e-4/K (0.19s)
+      cp    : RMS=0.335% (0.23s), MAX=2.060% (1.37s)
+      w     : RMS=0.023% (0.20s), MAX=0.213% (0.76s)
+
+  Deep-supercooling & pressurized divergence probes (SF_195 vs LLCP_162 vs LLCP_36):
+    Ambient edge      (236.0K,  0.1MPa): Cp=(100.8, 102.1, 103.0) kT=(10.4, 10.8, 11.1)e-4 Cv=(77.2, 76.5, 76.1)
+    Ambient mid-gap   (232.0K,  0.1MPa): Cp=(113.8, 122.1, 128.2) kT=(12.1, 13.8, 14.9)e-4 Cv=(76.4, 75.7, 75.2)
+    Ambient Widom     (228.9K,  0.1MPa): Cp=(124.5, 153.2, 186.1) kT=(12.9, 17.6, 22.4)e-4 Cv=(75.1, 74.0, 72.9)
+    Ambient deep      (226.0K,  0.1MPa): Cp=(127.2, 199.7, 521.0) kT=(12.0, 21.3, 54.2)e-4 Cv=(72.9, 69.8, 61.0)
+    100 MPa 2026 win  (212.0K,100.0MPa): Cp=( 71.7,  69.1,  67.4) kT=(10.5, 10.4, 10.3)e-4 Cv=(65.6, 63.4, 61.9)
+    200 MPa Tmin      (200.0K,200.0MPa): Cp=( 58.0,  55.1,  53.2) kT=( 5.4,  5.4,  5.3)e-4 Cv=(57.1, 54.2, 52.3)
+
+=== BLOCK 4: PILLAR 3 — EMPIRICAL Pi_ex & EQUILIBRIUM MF + 3D ISING C_V BUDGETS ===
+  Direct empirical 0.1 MPa Cv: 75.80 (277K) -> 78.71 J/(mol K) (242K) while Cp rises 75.82 -> 89.50
+  T=242K: Pi_Delta(TMD)=0.833; Pi_ex(HDL bg)=0.960 (m1=-3.42, m2=-3.28 MPa/K)
+  T=245K: Pi_Delta(TMD)=0.788; Pi_ex(HDL bg)=0.978 (m1=-3.37, m2=-3.30 MPa/K)
+
+  Equilibrium MF/SF Schur-complement C_V ceiling at (208 K, 100 MPa, rho=1030 kg/m^3):
+    kT_bg=3.0e-4, m=-2.0, gamV=0.6 -> dCv_MF_ceil= 7.38 J/(mol K) (Cv_ceil[bg=62]= 69.38)
+    kT_bg=3.5e-4, m=-2.5, gamV=0.8 -> dCv_MF_ceil=13.87 J/(mol K) (Cv_ceil[bg=62]= 75.87)
+    kT_bg=4.0e-4, m=-3.5, gamV=1.0 -> dCv_MF_ceil=29.47 J/(mol K) (Cv_ceil[bg=62]= 91.47)
+    kT_bg=4.5e-4, m=-5.0, gamV=1.2 -> dCv_MF_ceil=62.93 J/(mol K) (Cv_ceil[bg=62]=124.93)
+
+  Field-mixing-invariant 3D Ising two-scale-factor C_V budget at (208 K, 100 MPa):
+    xi_0=0.80 A: A_Cv=80.61 -> dCv(2K)=134.36, dCv(0.5K)=156.49, Jump(10K->0.5K)=+43.93 J/(mol K)
+    xi_0=1.00 A: A_Cv=41.27 -> dCv(2K)= 68.79, dCv(0.5K)= 80.12, Jump(10K->0.5K)=+22.49 J/(mol K)
+    xi_0=1.15 A: A_Cv=27.14 -> dCv(2K)= 45.23, dCv(0.5K)= 52.68, Jump(10K->0.5K)=+14.79 J/(mol K)
+    xi_0=1.30 A: A_Cv=18.79 -> dCv(2K)= 31.31, dCv(0.5K)= 36.47, Jump(10K->0.5K)=+10.24 J/(mol K)
+    xi_0=1.50 A: A_Cv=12.23 -> dCv(2K)= 20.38, dCv(0.5K)= 23.74, Jump(10K->0.5K)=+6.66 J/(mol K)
+    Holten2012 M150: implied xi_0 = 0.876 A, dCv_RLM(dT=0.23K) = 136.7 J/(mol K)
+    Holten2012 M400: implied xi_0 = 1.183 A, dCv_RLM(dT=0.23K) = 57.0 J/(mol K)
+  Widom-line 3D Ising bridge (229 K, 0.1 MPa): N_eff^Ising = 3.017 * rho_n * xi^3 -> at xi=4.0 A: N_eff^Ising = 6.23
+
+ALL VERIFICATION CHECKS PASSED! Total runtime: 25.2s

@@ -1,0 +1,123 @@
+==============================================================================
+PILLAR 1: EXACT MODEL-INDEPENDENT STILLINGER-LOVETT + POSITIVITY BOUNDS
+==============================================================================
+[1.1] 2x2 Sherman-Morrison ionic SL2 check (25 random A0,A2,B2,C2 trials, k=1e-6):
+      max rel err chi_tot/k^2 vs eps0      = 7.332e-09
+      max rel err chi_11/k^2  vs eps0 + C2 = 3.735e-07
+
+[1.2] Theorem 1 Sharpness Witness (lam_D=0.0602 nm, lam_s=8.0 nm, M4=a^4, a=0.38 nm):
+      w_max = 9.567285e-05, k_* = 0.22828 nm^-1 (k_* a = 0.0867)
+      algebraic identity max|S_ext - S_closed| = 8.882e-15
+      min S_ext(k) = 7.523e-14 at k = 0.22829 nm^-1; for 1.001*w_max: min = -2.460e-07 < 0
+      Dumbbell-pair + free-ion RPA exact saturation verified: w_s = (lam_D/lam_eff)^2 / tilde_eps <= (lam_D/lam_eff)^2.
+
+[1.3] Exact Waisman-Lebowitz MSA & Converged 3D OZ+HNC Remainder M_4 (k <= 1/a):
+      MSA: x=a/lamD    SL2_err       c4/a^4  M4(k<=1/a)/a^4
+               0.50   3.61e-08  -1.4428e+01      0.0000e+00
+               1.00   6.61e-09  -6.6068e-01      0.0000e+00
+               2.00   3.18e-10   7.9576e-03      7.9576e-03
+               3.00   1.39e-09   1.5432e-02      1.5501e-02
+               5.00   1.74e-09   6.9689e-03      7.6609e-03
+               8.00   1.71e-09   2.6699e-03      2.9727e-03
+              10.00   1.65e-09   1.6513e-03      1.8356e-03
+      HNC: State               a/lamD    SL2_err   c4_HNC/a^4  M4(k<=1/a)/a^4  S_peak
+           1M NaCl-like         0.978   4.43e-04  -7.6643e-01      0.0000e+00    1.06
+           3M NaCl-like         1.942   1.27e-06  -1.8200e-03      0.0000e+00    1.14
+           5M NaCl-like         2.923   2.18e-06   1.2900e-02      1.2887e-02    1.25
+           IL-like (x=5.0)      4.998   7.39e-07   5.5498e-03      5.9852e-03    1.50
+           Dense IL (x=6.5)     6.498   1.30e-06   3.2630e-03      3.5550e-03    1.70
+
+[1.4] Corollaries 1a-1c (Conservative M4 = a^4; MSA/HNC give M4 <= 0.0155 a^4):
+      System                 lamD  lamS a/lamD   SL2_viol  w_max(a4) alpha_max  |du|(kBT)    u_Lee     A_s(A) w_max(100a4)
+      2.0 M NaCl (aq)       0.185  1.10   1.51       36.4  5.423e-02     1.920    0.02382   0.3501  1.481e-02    6.659e-01
+      3.0 M NaCl (aq)       0.143  1.70   1.96      143.2  1.237e-02     1.749    0.00392   0.2722  9.426e-04    1.263e-01
+      4.9 M NaCl (aq)       0.101  3.20   2.79     1017.1  1.526e-03     1.547    0.00032   0.1917  2.010e-05    1.166e-02
+      7.0 M LiCl (aq)       0.077  6.20   3.39     6527.1  2.000e-04     1.304    0.00003   0.1239  4.910e-07    8.981e-04
+      1.0 M LaCl3 (aq)      0.109  5.50   3.32     2571.3  5.772e-04     1.481    0.00005   0.0797  2.101e-06    3.917e-03
+      Neat [C2mim][NTf2]    0.060  8.00   6.31    17663.3  9.574e-05     1.689    0.00003   0.2787  2.534e-07    9.055e-04
+      Neat [C4mim][PF6]     0.053  4.00   6.61     5735.4  4.362e-04     2.493    0.00027   0.5651  3.752e-06    8.062e-03
+
+[1.5] Corollary 1d (Bulk Conductivity / Free-Ion Double Dilemma):
+      3.0 M NaCl: alpha_free_req = 7.0705e-03 vs Avni et al. (2022) exp kappa/kappa_0 ~ 0.51 (72.1x discrepancy)
+      Neat IL:    alpha_free_req = 5.6676e-05 vs Feng et al. (2019) >= 0.15 (2647x discrepancy; 15% free -> lam=0.156 nm)
+      1.0 M LaCl3 (Tilger App. C): I_free/I = 0.003/6.0 = 5.00e-4 (0.05%) vs Avni (2022) Lambda/Lambda_0 ~ 0.63 at 0.07 M.
+
+==============================================================================
+PILLAR 2: FORENSIC REANALYSIS OF CROSS ET AL. (PNAS 2026) RAW ZENODO DATA
+==============================================================================
+Zenodo DOI: 10.5281/zenodo.18391727 | Fig1 xlsx SHA-256: 76eb540563c2da33...
+
+[2A.1] Audit of Cross et al. Fig. 2 Deposited Fits & Hydrodynamic Baselines:
+       Deposited fits: 3.0 nm/s -> lam=3.9848 nm (text: 4.0+/-0.5); 0.6 nm/s -> lam=1.8668 nm (text: 2.5+/-0.5!); 0.015 nm/s -> lam=0.4500 nm (text: 0.50+/-0.05)
+       Analytical scaling ratio sqrt(v1/v2) = 2.2361 vs deposited lam_3/lam_0.6 = 2.1345 (4.54% diff!)
+
+[2A.2] Hydrodynamic Inversion — 3.0 nm/s:
+       b_dep = 8.000000 nm, C_dep = 9.765955; peak band [11.9,17.3] nm (N=5): b_eff = 8.1725 +/- 0.0226 nm
+       Exact local decay length of delta_b=+0.172 nm mismatch at D_mid=14.53 nm: lam_alg = 3.852 nm
+       Window [11.5,40.0] nm (N=19): orig >0.03 mN/m: 6/19 (max=+0.1960, RMS=0.0706)
+       With b=8.1725 nm (db=+0.1725 nm): >0.03 mN/m: 0/19 (max=+0.0186, RMS=0.0200)
+       Far-field [25.0,100.0] nm RMS: orig=0.0219 -> shifted=0.0203 mN/m
+       Rigid-Reynolds negative cliff at D=8.14 nm: FR-st = -49.96 mN/m
+
+[2A.2] Hydrodynamic Inversion — 0.6 nm/s:
+       b_dep = 6.266960 nm, C_dep = 9.765955; peak band [8.2,12.0] nm (N=16): b_eff = 6.4958 +/- 0.0489 nm
+       Exact local decay length of delta_b=+0.233 nm mismatch at D_mid=10.01 nm: lam_alg = 2.126 nm
+       Window [8.0,23.0] nm (N=50): orig >0.03 mN/m: 22/50 (max=+0.2406, RMS=0.0748)
+       With b=6.5000 nm (db=+0.2330 nm): >0.03 mN/m: 2/50 (max=+0.0420, RMS=0.0476)
+       Far-field [25.0,100.0] nm RMS: orig=0.0319 -> shifted=0.0334 mN/m
+       Rigid-Reynolds negative cliff at D=6.34 nm: FR-st = -20.98 mN/m
+
+[2A.3] Full Time-Dependent Axisymmetric Boussinesq-Reynolds EHD (with eq. 0.015 nm/s force):
+       Rigid-Stokes (Cross b_dep): 3.0(D>=9) RMS=0.3064, D=8.14: 13.17 vs 63.13 (err=-49.96) | 0.6(D>=7) RMS=0.0845, D=6.69: 4.06 vs 5.97
+       DC EHD E*=33.3 GPa (b=8.20/6.50): 3.0(D>=9) RMS=0.3524, D=8.14: 13.17 vs 20.47 (err=-7.30) | 0.6(D>=7) RMS=0.1961, D=6.69: 4.06 vs 6.73
+       DC EHD E*=15.0 GPa (b=8.20/6.50): 3.0(D>=9) RMS=0.0820, D=8.14: 13.17 vs 14.86 (err=-1.69) | 0.6(D>=7) RMS=0.1135, D=6.69: 4.06 vs 5.34
+       DC EHD E*=10.0 GPa (b=8.20/6.50): 3.0(D>=9) RMS=0.1085, D=8.14: 13.17 vs 12.68 (err=+0.49) | 0.6(D>=7) RMS=0.0663, D=6.69: 4.06 vs 4.71
+       SI/FIGS2AB_elastoHydro.txt vs measured 50 Hz R_on_alpha_3 (D in [10,100] nm): rel RMS = 1.67%
+
+[2B] Even-Odd (Approach/Retraction) Decomposition — Cross et al. Fig. 1 ([C2mim][NTf2]):
+       high  (~0.27 nm/s): W_in=2.5478 (PCHIP 2.5479), W_out=2.8316 (PCHIP 2.8303), W_out/W_in=1.1114 | F_sym(20)=+0.1067, F_anti(20)=-0.0088 | bl_in=+0.0073, bl_out=+0.0107
+         in  (N= 36): lam_log=10.50 nm (R2=0.9929), lam_nls= 9.37 nm, A0=0.853 mN/m | dAIC(1/(D-b))= +18.8, dAIC(lin)= +93.2
+         out (N= 40): lam_log=10.85 nm (R2=0.9929), lam_nls= 9.62 nm, A0=0.900 mN/m | dAIC(1/(D-b))= +26.6, dAIC(lin)=+105.5
+       fast  (~0.15 nm/s): W_in=2.8030 (PCHIP 2.8022), W_out=2.5479 (PCHIP 2.5472), W_out/W_in=0.9090 | F_sym(20)=+0.1066, F_anti(20)=-0.0018 | bl_in=+0.0058, bl_out=+0.0057
+         in  (N= 39): lam_log= 8.80 nm (R2=0.9929), lam_nls= 7.90 nm, A0=1.330 mN/m | dAIC(1/(D-b))= +35.1, dAIC(lin)=+103.6
+         out (N=101): lam_log= 8.81 nm (R2=0.9939), lam_nls= 9.36 nm, A0=0.894 mN/m | dAIC(1/(D-b))=+155.1, dAIC(lin)=+228.1
+       mod   (~0.10 nm/s): W_in=1.9892 (PCHIP 1.9823), W_out=1.8993 (PCHIP 1.8944), W_out/W_in=0.9548 | F_sym(20)=+0.0784, F_anti(20)=+0.0015 | bl_in=-0.0025, bl_out=-0.0182
+         in  (N= 17): lam_log= 8.91 nm (R2=0.9919), lam_nls= 8.03 nm, A0=0.919 mN/m | dAIC(1/(D-b))=  +4.0, dAIC(lin)= +34.4
+         out (N= 16): lam_log= 7.43 nm (R2=0.9954), lam_nls= 7.43 nm, A0=1.141 mN/m | dAIC(1/(D-b))= +35.5, dAIC(lin)= +50.5
+       vslow (0.011 nm/s): W_in=0.0145 (PCHIP 0.0139), W_out=0.0300 (PCHIP 0.0305), W_out/W_in=2.0712 | F_sym(20)=-0.0054, F_anti(20)=+0.0019 | bl_in=-0.0035, bl_out=-0.0005
+         vslow_out adhesive jump-out: D=8.721->10.612 nm, F/R=-0.0593->-0.0040 mN/m => K/R=2.922e+04 N/m^2 (K@15mm=438.2 N/m)
+
+       Newtonian squeeze-film drag benchmark at D=20 nm (R=15 mm, eta=37 mPa.s, v=0.27 nm/s):
+         b=0 nm -> F_hyd/R = +/-0.1412 mN/m; b=4.2 nm -> F_hyd/R = +/-0.1788 mN/m
+         Measured high-speed F_anti(20 nm) = -0.0088 mN/m (OPPOSITE sign and >16x smaller!)
+       Reconciliation with Lhermerout & Perkin (2018): 2*pi*A = 1.382 mN/m, lam = 8.0+/-0.5 nm vs Cross Fig. 1 fast_in (A0=1.330 mN/m, lam_nls=7.90 nm) — agreement within 4%!
+
+==============================================================================
+PILLAR 3: EXACT SPHERE-PLANE CURVATURE SCALING & LATERAL CONFINEMENT BOUNDS
+==============================================================================
+[3.1] Exact Surface-Element Integration (SEI) & Pairwise Yukawa Sphere-Plane Forces (lam=5.5 nm):
+      Kumar et al. 2022 (R=250 nm)      : lam/R=2.20000e-02 | SEI F/(2piRW)=0.978000 | Yukawa=1.00000000
+      Tilger et al. 2026 (R1=2.1 um)    : lam/R=2.61905e-03 | SEI F/(2piRW)=0.997381 | Yukawa=1.00000000
+      Tilger et al. 2026 (R2=8.5 um)    : lam/R=6.47059e-04 | SEI F/(2piRW)=0.999353 | Yukawa=1.00000000
+      Cross et al. 2026 dSFA (R=3.3 mm) : lam/R=1.66667e-06 | SEI F/(2piRW)=0.999998 | Yukawa=1.00000000
+      SFA/SFB mica (R=10 mm)            : lam/R=5.50000e-07 | SEI F/(2piRW)=0.999999 | Yukawa=1.00000000
+      Tilger R1=2.1 um vs R2=8.5 um max bulk SEI difference in F/R: 0.1973% (< 0.20%!)
+      Kumar R=250 nm bulk SEI retention: 98.72% (lam=3.2 nm, 5M NaCl), 99.48% (lam=1.3 nm)
+
+[3.2] Lateral Confinement Threshold Bounds r_eff = sqrt(2 R h):
+      At h=5 nm : Kumar=50.0 nm | Tilger R1=144.9 nm (NO) < r_crit < Tilger R2=291.5 nm (YES)
+      At h=10 nm: Kumar=70.7 nm | Tilger R1=204.9 nm (NO) < r_crit < Tilger R2=412.3 nm (YES) | Cross dSFA=8.12 um | Lhermerout=13.3 um | Cross SFA=17.3 um
+
+[3.3] Squeeze-Film Hydrodynamic Force & Peak Wall Shear Rate gamma_dot_max = (9*sqrt(3)/16)*(v/D)*sqrt(2R/D):
+      Kumar 2022 (5M NaCl, 60 nm/s)     : F_hyd(10nm)/R= 0.00004 mN/m | gdot_max(10nm)=   41.3 s^-1 | gdot_max(5nm)=  116.9 s^-1
+      Tilger 2026 (R1=2.1um, 30 nm/s)   : F_hyd(10nm)/R= 0.00019 mN/m | gdot_max(10nm)=   59.9 s^-1 | gdot_max(5nm)=  169.4 s^-1
+      Tilger 2026 (R2=8.5um, 30 nm/s)   : F_hyd(10nm)/R= 0.00077 mN/m | gdot_max(10nm)=  120.5 s^-1 | gdot_max(5nm)=  340.9 s^-1
+      Tilger 2026 (R2=8.5um, 200 nm/s)  : F_hyd(10nm)/R= 0.00513 mN/m | gdot_max(10nm)=  803.4 s^-1 | gdot_max(5nm)= 2272.4 s^-1
+      Cross Fig 2 (dSFA, 3.0 nm/s)      : F_hyd(10nm)/R= 2.92979 mN/m | gdot_max(10nm)=  237.5 s^-1 | gdot_max(5nm)=  671.6 s^-1
+      Cross Fig 2 (dSFA, 0.6 nm/s)      : F_hyd(10nm)/R= 0.58596 mN/m | gdot_max(10nm)=   47.5 s^-1 | gdot_max(5nm)=  134.3 s^-1
+      Cross Fig 1 (SFA, 0.27 nm/s)      : F_hyd(10nm)/R= 0.28246 mN/m | gdot_max(10nm)=   45.6 s^-1 | gdot_max(5nm)=  128.9 s^-1
+      Lhermerout 2018 (SFB, 0.24 nm/s)  : F_hyd(10nm)/R= 0.14813 mN/m | gdot_max(10nm)=   31.1 s^-1 | gdot_max(5nm)=   88.0 s^-1
+
+==============================================================================
+ALL ASSERTIONS PASSED! Total runtime: 0.82 s
+==============================================================================

@@ -1,0 +1,90 @@
+==============================================================================
+PART 1: THEOREM 1a & 1b (THERMODYNAMIC INDISTINGUISHABILITY & CROSSOVER)
+==============================================================================
+
+--- Theorem 1a: Constructive C^infty T_K=0 completions matching S & H(0) ---
+  EB (Beasley 2019)    : eps1=1.7004e-03, eps2=3.4233e+00, |dS|=6.94e-18, |dH|=8.88e-16, M_dim=1240.96 >= LB=22.29
+  EB (Ramos 2011)      : eps1=5.1530e-03, eps2=3.3690e+00, |dS|=0.00e+00, |dH|=4.44e-16, M_dim=723.99 >= LB=12.96
+  TL (Leon-Gut. 2016)  : eps1=2.9535e-03, eps2=3.3997e+00, |dS|=3.12e-17, |dH|=3.55e-15, M_dim=947.14 >= LB=17.00
+  TNB (Royall Table 1) : eps1=5.9096e-02, eps2=3.0999e+00, |dS|=1.11e-16, |dH|=0.00e+00, M_dim=229.28 >= LB= 4.10
+  IMC (Royall Table 1) : eps1=1.2307e-01, eps2=2.9560e+00, |dS|=1.11e-16, |dH|=1.42e-14, M_dim=165.53 >= LB= 2.96
+  ECH (Royall Table 1) : eps1=1.8908e-01, eps2=2.8547e+00, |dS|=5.55e-17, |dH|=3.55e-15, M_dim=137.76 >= LB= 2.47
+
+--- Theorem 1b: Variational Crossover Scale T_x & Slope Lower Bound ---
+Material                 Tg    TK   Tmin   thK thK_SW sc/scg r=sc/cp  Tx_RA   dTx  M_dim dT_rmp
+EB (Beasley 2019)     115.7 101.0 103.30 0.844  0.534  0.175  0.0228 100.97  2.33  22.29   4.63
+EB (Ramos 2011)       116.0 101.0 105.00 0.733  0.535  0.295  0.0396 100.92  4.08  12.96   8.10
+TL (Leon-Gut. 2016)   117.0 108.0 111.24 0.640  0.520  0.379  0.0300 107.95  3.29  17.00   6.54
+TNB (Royall Table 1)  345.0 270.0 306.00 0.520  0.561  0.541  0.1333 267.80 38.20   4.10  74.66
+IMC (Royall Table 1)  315.0 240.0 286.00 0.387  0.568  0.676  0.1917 236.12 49.88   2.96  96.48
+ECH (Royall Table 1)  101.0  76.0  94.00 0.280  0.571  0.774  0.2368  74.18 19.82   2.47  38.02
+
+  EB gap Tmin-TK = 2.30 K vs Beasley 90-116 K 2.5% Cp shift (-0.7 K);
+  extending 2.5% shift to 50 K (30 K) scales log-integral by 3.32x (5.33x) -> -2.32 K (-3.73 K).
+  IMC Debye stiffening (1407.6371 Table 1): c_D(USG-2)/c_D(conv) = 36.9/49.4 = 0.7470 (-25.3%).
+
+==============================================================================
+PART 2: THEOREM 2 (AM-GM DOMINANCE & SUBSURFACE-PTS PVD HORIZON)
+==============================================================================
+  Verified exact AM-GM dominance tau_A(z,T) >= tau_B(z,T) across all (z/lambda_s, tau_b/tau_s).
+
+--- PVD Equilibration Horizon across 6 Glass Formers (theta=3/2, r_xi=1.0) ---
+Mat     Tg    TK   Exp  SW08 | B(0.02) B(1e-3) B(1e-5) | A(0.02) A(1e-5) | Surf(1e-5) log10_tb(TK)
+EB   115.7 101.0 103.3 107.9 |  101.65  101.39  101.23 |  115.53  111.90 |      72.70         47.5
+TL   117.0 108.0 111.2 112.3 |  108.30  108.20  108.12 |  116.87  113.84 |      73.56         17.6
+TNB  345.0 270.0 306.0 302.9 |  284.10  276.88  272.63 |  343.53  330.35 |     239.12        251.5
+IMC  315.0 240.0 286.0 272.4 |  274.36  265.67  254.31 |  313.51  300.23 |     247.06        232.5
+ECH  101.0  76.0  94.0  86.7 |   79.66   77.71   76.70 |  100.74   95.00 |      63.46         53.9
+OTP  246.0 225.0 230.0 235.0 |  225.69  225.46  225.28 |  245.46  239.09 |     154.09         20.2
+
+--- EB Detailed Horizon & Exact Analytical Asymptotic Check ---
+  EB B-prof th=1.5 r_xi=0.5: gd=2->101.95K, 0.02->101.24K, 1e-5->101.08K (GAG0.6:101.08K) | asymp=101.08K
+  EB B-prof th=1.5 r_xi=1.0: gd=2->103.18K, 0.02->101.65K, 1e-5->101.23K (GAG0.6:101.23K) | asymp=101.23K
+  EB B-prof th=2.0 r_xi=0.5: gd=2->103.01K, 0.02->101.87K, 1e-5->101.43K (GAG0.6:101.43K) | asymp=101.44K
+  EB B-prof th=2.0 r_xi=1.0: gd=2->104.51K, 0.02->102.69K, 1e-5->101.86K (GAG0.6:101.86K) | asymp=101.87K
+
+==============================================================================
+PART 3: AUDIT FINDING 4 (JUNG ET AL. PNAS 2026 ZENODO 21774618 FIG. 2b)
+==============================================================================
+  conf_entropy_N704.py line-67 typo: +(2/11)*ln(11/3) = +0.236233
+  + s_mix Stirling shift (+0.009520) + Z_id Stirling shift (+0.005962) = +0.251716 TOTAL
+  conf_entropy_N176.py Z_id Stirling shift = +0.019913
+  At T=0.256: N=176 pub=0.75031 -> exact=0.73040 | N=704 pub=0.98996 -> exact=0.73824
+  Apparent N=704 vs N=176 jump at T=0.256 collapses from +0.23965 (+31.9%) to +0.00784 (+1.07%)!
+  N=704 quad fit intercept at T=0: published_buggy=0.3535 -> corrected=0.1018
+
+==============================================================================
+PART 4: THEOREM 3 -- EXACT THERMODYNAMIC SAMPLE-COMPLEXITY CEILING
+==============================================================================
+
+--- 4A. Direct Validation on Jung et al. PNAS 2026 Zenodo Dataset (2D KA) ---
+  N=44 (T0=0.122, Ns=2.0e+04): d_PA(s_c)=0.05563 (N*d= 2.45, Ns*P= 1730.0) | d_gs(beta-int)=0.04130 vs direct=0.04054 (N*d= 1.82, Ns*P_gs=3248.9) | d_svib=+0.0447
+  N=77 (T0=0.111, Ns=7.8e+05): d_PA(s_c)=0.08869 (N*d= 6.83, Ns*P=  843.6) | d_gs(beta-int)=0.14154 vs direct=0.14007 (N*d=10.90, Ns*P_gs=  14.4) | d_svib=+0.0993
+  N=176 (T0=0.116, s_c_exact=0.4501): shape_77=0.3121 -> d_PA~0.1405, N*d_PA=  24.7, req N_ind(M=10)=10^11.7 (FAILS!)
+  N=704 (T0=0.125, s_c_exact=0.5211): shape_77=0.3121 -> d_PA~0.1627, N*d_PA= 114.5, req N_ind(M=10)=10^50.7 (FAILS!)
+
+--- 4B. Exact 3D Sample-Complexity Ceiling & Constructive Target T0* ---
+  HS3D  (Tg=0.0300, TK=0.0251, g_npt=0.1926):
+    Swap T0=0.02660 (+ 5.96%>TK): d_PA=0.00607 -> Nmax(M=100)=1516.5, log10_Nind(N=1000)=  4.6
+    Tg   Tg=0.02996 (+19.36%>TK): d_PA=0.05075 -> Nmax(M=100)= 181.5
+    MD Tmct=0.04260 (+69.72%>TK): d_PA=0.31909 -> Nmax(M=100)=  28.9, log10_Nind(N=1000)=140.6
+    Target T0*(N=1000, M=100, Nind=1e6): 0.02697 (+7.44%>TK) | 0.5x FP: 0.02782 (+10.84%)
+  SSV3D (Tg=0.0671, TK=0.0386, g_npt=0.0000):
+    Swap T0=0.05550 (+43.78%>TK): d_PA=0.07657 -> Nmax(M=100)= 120.3, log10_Nind(N=1000)= 35.3
+    Tg   Tg=0.06714 (+73.94%>TK): d_PA=0.15603 -> Nmax(M=100)=  59.0
+    MD Tmct=0.10400 (+169.43%>TK): d_PA=0.37003 -> Nmax(M=100)=  24.9, log10_Nind(N=1000)=162.7
+    Target T0*(N=1000, M=100, Nind=1e6): 0.04333 (+12.25%>TK) | 0.5x FP: 0.04559 (+18.10%)
+  SSP3D (Tg=0.4208, TK=0.2902, g_npt=0.0000):
+    Swap T0=0.37000 (+27.50%>TK): d_PA=0.05006 -> Nmax(M=100)= 184.0, log10_Nind(N=1000)= 23.7
+    Tg   Tg=0.42083 (+45.01%>TK): d_PA=0.10472 -> Nmax(M=100)=  88.0
+    MD Tmct=0.55600 (+91.59%>TK): d_PA=0.24824 -> Nmax(M=100)=  37.1, log10_Nind(N=1000)=109.8
+    Target T0*(N=1000, M=100, Nind=1e6): 0.32007 (+10.29%>TK) | 0.5x FP: 0.33418 (+15.16%)
+  HS3D ZK=45 sensitivity (1704.08257): d_PA^NPT=0.03212 -> Nmax(M=100)=286.7 (< 350)
+
+--- 4C. Molecular Ethylbenzene Bead-Scale Ceiling (s_c(Tg) = 0.82 k_B/bead) ---
+  Beasley PVD 103.3 K     : d_PA/s_c(Tg)=0.00197, d_PA=0.00161, N_bead_max(1e6, M=100)= 5714.4
+  Ramos PVD 105.0 K       : d_PA/s_c(Tg)=0.00579, d_PA=0.00474, N_bead_max(1e6, M=100)= 1941.5
+  T_g 115.7 K             : d_PA/s_c(Tg)=0.06640, d_PA=0.05445, N_bead_max(1e6, M=100)=  169.2
+  T_mct ~ 1.2 Tg 138.8 K  : d_PA/s_c(Tg)=0.32270, d_PA=0.26461, N_bead_max(1e6, M=100)=   34.8
+
+ALL ASSERTIONS PASSED in 2.00 s.

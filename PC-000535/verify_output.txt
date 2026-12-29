@@ -1,0 +1,34 @@
+==============================================================================
+PC-000535 STANDALONE VERIFICATION SUITE
+==============================================================================
+
+--- SECTION 1: Pillar 1 Exact Arbitrary-Concentration Enskog-Darcy Theory ---
+  [PASS #01] Non-singular 3-susceptibility decomposition identity exact to 0.00e+00
+  [PASS #02] Exact x1->0 reduction to Garzo (2008/2012) tracer formula (max diff = 7.36e-06)
+  [PASS #03] Monodisperse invariance Lambda = -6.12e-12 (with g*=-2, Pi_g*=-3)
+  [PASS #04] Exact dilute undriven reduction to Brey et al. (PRL 2005) cubic & sign (max diff = 1.89e-09)
+  [PASS #05] Gas-fluidized (Psi_g=-1) crossover exact at rho_1/rho_2 = kappa1*phi (k1=1: +3350/-3312; k1=3/2: +4116/-4047)
+
+--- SECTION 2: Pillar 1 Benchmarks on HQL (2001) & Schroter (2006) ---
+  [PASS #06] HQL (2001) MD phase diagram (phi=0.45): Arbitrary-Conc Enskog = 25/25 (2D), 8/8 (3D) = 33/33 (100.0%) vs Tracer Garzo = 23/25, 7/8 = 30/33 (90.9%)
+  [PASS #07] Schroter (2006) Table II T_L/T_S: pred=[1.49, 2.56, 8.72] vs MD=[1.3+/-0.1, 2.9+/-0.6, 8.9+/-3.8]
+  [PASS #08] Schroter Fig 8 zero-param test: finite-x1 suppresses |G_baro| by 13.6x at phi=0.52 (-0.0312 vs tracer -0.4248), expanding BNE window |g*_c| from 7.30 (tracer) to 18.39 (arb-conc; at g*=-10: +0.26 BNE vs -1.15 RBNE); Fig 8: 80 Hz=+1.16/dL (BNE), 15 Hz=-6.66/dL (RBNE)
+  [PASS #09] Schroter Fig 11 periodic-BC: G_baro<0 for all w=1.5,2,3 (phi=0.10: [-0.653, -1.056, -1.105]; phi=0.20: [-0.441, -0.643, -0.526], non-monotonic weakening at w=3 matching p_per=0.268,0.271,0.382)
+  [PASS #10] Schroter Fig 13 V_L/V_S trend: |G_baro| decreases monotonically with V_L/V_S: [-0.877, -0.553, -0.42, -0.346, -0.312]
+
+--- SECTION 3: Pillar 2 Compressible Darcy-Knudsen-Boyle PDE (Mobius 2004) ---
+  [PASS #11] Zero-param 101 kPa PDE kinematics: t_flight=76.00 ms (obs ~70 ms), dPb_min=-2034.4 Pa => a_light=-2.77g (Mobius Fig 4a obs: -2.85g)
+  [PASS #12] Analytical peak-sinking pressure P_peak = sqrt(P_w * P_II) = 2.42 kPa (P_w=1.147 kPa, tau_II=27.45 ms, P_II=5.12 kPa; Mobius obs peak: 2.7 kPa)
+  [PASS #13] Compressible Part-II impulse attenuation at hs=5.5 cm: 13.7% at 27 kPa, 84.1% at 2.7 kPa
+  [PASS #14] Non-monotonic smooth-cell sinking peak at P=2.7 kPa: hc(0.049)/D = 101:0.95 < 27:1.05 < 2.7:1.20 > 0.67:0.60 > 0.13:0.15
+  [PASS #15] Mobius Fig 3 54-pt MAE: Compressible PDE=0.134D (smooth 0.160D, rough 0.067D) < Incompressible Darcy=0.227D < Dry/Stokes-only=0.378D
+  [PASS #16] Mobius 594-state phase classification: Compressible PDE=558/594 (93.9%) > Incompressible=535/594 (90.1%) > Dry=492/594 (82.8%)
+
+--- SECTION 4: Pillar 3 Cross-Experiment Dimensionless Regime Boundaries ---
+  [PASS #17] Zero-parameter Air-vs-Dry boundary Pi_air = min(Pi_w, Psi_0) >= 0.5 separates 9/9 (100%) landmark experiments
+  [PASS #18] Schroter 15 Hz A=3.25 d_L zero-param inelastic flight height = 11.15 d_L (gran_temp.ps MD: 10.9-13.8 d_L)
+  [PASS #19] Schroter Fig 11/12 convective-to-Enskog ratio dv/|G_baro| increases monotonically w=1.5,2,3: [1.21, 3.7, 4.36] (explaining rigid-wall RBNE->BNE flip at w=3 while periodic stays RBNE)
+
+==============================================================================
+ALL 19/19 VERIFICATION ASSERTIONS PASSED in 0.52 s!
+==============================================================================

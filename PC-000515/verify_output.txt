@@ -1,0 +1,65 @@
+==============================================================================
+SECTION 1: Sc-Zn & Yb-Cd CONVEX HULL, CALPHAD REASSESSMENT, AND PRESSURE
+==============================================================================
+Tie-line weights at Sc12Zn88: w(ScZn6) = 0.65333, w(ScZn12) = 0.34667
+Baek (2025) hull margin: dE_hull = -22.09 meV/at (vs ScZn6+Zn: -22.92 meV/at)
+Case A (unshifted Table 3): dE_hull = -10.48 +/- 10 meV/at; ScZn12 above iQC+Zn = +3.31 meV/at (+3.74 meV/at from kJ/mol)
+Cross-code shift on identical ScZn12 (QE 2026 - DFT-FE 2025) = -9.0 meV/at
+Case B (-9 meV shifted iQC = -231 meV/at): dE_hull = -19.48 +/- 10 meV/at; ScZn12 above iQC+Zn = +9.08 meV/at
+Baek Table S5 reproduction at Tp=778 K: G_qc - G_tan = +2.28 J/mol
+Baek Table S5 anomaly: S(iQC)-S(ScZn6) = -1.8437 J/(mol*K) (-0.2217 kB/at)
+                       S(iQC)-S_tie    = -2.3192 J/(mol*K) (-0.2789 kB/at)
+Revised ScZn6 (monocl, -24.14 kJ/mol, Tm=1093.15 K): S_rev(ScZn6) = -7.0565 J/(mol*K)
+  Case A (H_iQC=-222 meV/at): S(iQC)-S(ScZn6) = +0.2470 J/(mol*K) (+0.0297 kB/at)
+    ScZn12 vs iQC+Zn: dH=+3.74 meV/at, dS=+0.8585 J/(mol*K) (+0.1033 kB/at), T_eut=420.0 K, omega_bar ratio=0.9662
+  Case B (H_iQC=-231 meV/at): S(iQC)-S(ScZn6) = -0.7199 J/(mol*K) (-0.0866 kB/at)
+    ScZn12 vs iQC+Zn: dH=+9.51 meV/at, dS=+1.5736 J/(mol*K) (+0.1893 kB/at), T_eut=582.9 K, omega_bar ratio=0.9389
+Yb-Cd Table S4 dE_hull = -7.62 meV/at; Table S6 dH = -270.4 J/mol (-2.80 meV/at), dS = -0.1485 J/(mol*K) (-0.0179 kB/at)
+  Pinning congruent Tm=909 K: if dE_hull=+2.0 meV/at -> dS_req=+0.0434 kB/at, T_eut=534.2 K; if +5.0 meV/at -> dS_req=+0.0817 kB/at, T_eut=709.8 K
+Pressure derivatives d(dH)/dP = dV:
+  i-ScZn vs ScZn6+ScZn12:    dV = -0.0787 A^3/at -> -0.491 meV/(at*GPa)
+  ScZn12 vs i-ScZn+Zn:       dV = -0.2404 A^3/at -> -1.500 meV/(at*GPa), P_c(T=0) = 2.49 GPa
+  i-YbCd5.7 vs Yb14Cd51+YbCd6: dV = -0.6049 A^3/at -> -3.776 meV/(at*GPa) (vs 2/1 AC: -3.456 meV/(at*GPa))
+
+==============================================================================
+SECTION 2: EXACT TWO-SUBLATTICE SOLVUS & ENTROPY BOUND FOR i-ScZn
+==============================================================================
+Yamada (2016) site fractions: f_ICO = 0.11622, f_d(R1) = 0.02147, f_d(R2) = 0.02120 (1.3% agreement)
+Ideal chemical entropy S_chem(R2) = 0.08127 kB/at (0.6758 J/(mol*K))
+Internal antisite splitting: eps_ICO - eps_DFP2 = 73.08 meV/defect
+Exact solvus sign bound (dx_eq/dT < 0): dS_12^tie < 0.07053 kB/at (0.5865 J/(mol*K))
+  => Max T=0 hull height of ScZn12: 3.48 meV/at (stable at 300 C), 4.73 meV/at (stable at 505 C)
+  => Critical i-ScZn enthalpy H_crit = -218.58 meV/at (within Baek -222 +/- 10 meV/at)
+  Solvus T=550 C (823.1 K): x_Sc^eq = 11.99 at.%, ScZn12 precip from Sc12Zn88 =  0.0%
+  Solvus T=505 C (778.1 K): x_Sc^eq = 12.10 at.%, ScZn12 precip from Sc12Zn88 =  2.3%
+  Solvus T=400 C (673.1 K): x_Sc^eq = 12.39 at.%, ScZn12 precip from Sc12Zn88 =  8.3%
+  Solvus T=300 C (573.1 K): x_Sc^eq = 12.70 at.%, ScZn12 precip from Sc12Zn88 = 13.9%
+  Solvus T=200 C (473.1 K): x_Sc^eq = 13.04 at.%, ScZn12 precip from Sc12Zn88 = 19.4%
+  Excess Zn-on-Sc antisite energies above ScZn6-ScZn12 tie-line: DFP2 = +74.7 meV, ICO = +147.8 meV
+
+==============================================================================
+SECTION 3: ICOSAHEDRAL PHASON IRREPS & FIBONACCI APPROXIMANT SCALING
+==============================================================================
+Verified exact identity M_{F_{n+1}/F_n} = (-1)^(n+1) * tau^(-(2n+1)) for n=1..6 to < 1e-15.
+Exact cubic strain E = M_n * I_3 lies 100% in Gamma_4 (|E_4|^2=3 M_n^2, |E_5|^2=0).
+Gamma_4 stiffness factor 1 + (5/3)(K2/K1): i-ScZn = 0.1167 (8.6x soft), i-AlPdMn = 0.1333 (7.5x soft)
+i-AlPdMn hydrodynamic penalty at 1000 K: 1/1=0.0960, 2/1=0.0140, 3/2=0.00204, 5/3=0.00030 meV/at
+i-AlCuFe fixed-comp scaling ratio (2/1-5/3)/(3/2-5/3): DFT H=2.897 (alpha=0.665), EOPP=5.889 (alpha=1.649)
+  vs theory: locked cusp |M_n|^1 -> 3.618; smooth elastic M_n^2 -> 7.854
+  Extrapolated dE_hull^inf(Al65Cu22.5Fe12.5):
+    Locked cusp |M_n|^1:  endpoint = +2.55, 3-pt OLS = +2.92 meV/at
+    Quadratic   M_n^2:    endpoint = +3.82, 3-pt OLS = +4.82 meV/at
+
+==============================================================================
+SECTION 4: CROSS-FAMILY ENTROPY-CHANNEL BUDGET & STABILIZATION CRITERIA
+==============================================================================
+Electronic pseudogap F_e(D=0.2): 300 K -> -0.220 meV/at, 1200 K -> -3.518 meV/at
+  Pseudogap destabilization at 1000 K for dD = -0.3..-0.5: +3.66..+6.11 meV/at
+Tsai tetrahedron entropy: 1/1 AC (1/84) = 0.00825 (W=2) .. 0.02133 (W=6) kB/at
+  Difference iQC - 1/1 AC above Tc (103.3 vs 84 at/cluster): -0.00154 .. -0.00398 kB/at
+d-AlCoCu Q8: S_phason(bowtie) = 0.08196 kB/at (7.06 meV/at at 1000 K),
+  dS_vib(700 K) = 0.04973 kB/at, dS_tot(590 K) = 0.05901 kB/at, S_ideal = 0.8900 kB/at
+i-AlCuFe (T_stab=600 K): dS_tot required = 0.0493..0.0774 kB/at
+i-TiZrNi (W <-> i at 843 K): dS(W-i) = 0.01376 kB/at per meV/at of H(W)-H(i)
+
+ALL ASSERTIONS PASSED (exit code 0).

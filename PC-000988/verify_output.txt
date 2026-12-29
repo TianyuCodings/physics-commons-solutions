@@ -1,0 +1,70 @@
+PC-000988 VERIFICATION SUITE: 6D N=(1,0) Supergravity 5D Kähler Moduli Space Boundaries
+
+============================================================================
+SUITE 1: Cominuscule Coweights & Fractional-Instanton Numbers (All Simple Lie Algebras)
+============================================================================
+  [PASS] A_{N-1} = SU(N) (N=2..8, all 28 non-trivial center elements): all cominuscule, alpha(omega_k^v) = k(N-k)/(2N)
+  [PASS] B_n = Spin(2n+1) (n=2..6, Z_2): omega_1^v cominuscule, alpha = 1/2
+  [PASS] C_n = Sp(n) (n=1..6, Z_2): omega_n^v cominuscule, alpha = n/4
+  [PASS] D_n = Spin(2n) (n=3..7, all 3 center elements V, S, C): all cominuscule, alpha_V = 1/2, alpha_{S,C} = n/8
+  [PASS] E_6 (72 roots, 27 weights, lam=6, Z_3): cominuscule, alpha = 2/3
+  [PASS] E_7 (126 roots, 56 weights, lam=12, Z_2): cominuscule, alpha = 3/4
+
+============================================================================
+SUITE 2: Universal Multi-Cartan 6*F and c_2 Decoupling (Exact Rational Algebra)
+============================================================================
+  [PASS] Exact KK-flop polynomial identities verified for k = 0..12 (cubic 6*F & linear c_2)
+         Notice k=1 (cominuscule roots) saturates ALL 7 identities with ZERO remainder!
+  [PASS] Exact decoupling of 6*F = (9-T)d^3 u1^3 + 3d(tt_perp^2)u1 + Fbar AND c2 = (2T-6)d u1 + c2bar
+         verified across T=0 (P^2), T=1 (F_0, dP_1), T=2 (dP_2), T=8 (dP_8) and d=1,2,3,5!
+  [PASS] Exact corank-1 metric degeneration at P* verified across T=0,1,2,8 with r=2 gauge fields:
+         lambda_0 = 0 (<1e-12), null vector v = (0, d*a, 1, 0), ALL r+T+1 transverse evals strictly > 0!
+
+============================================================================
+SUITE 3: Weight-by-Weight Verification on Explicit Complex, Product & Half-Hyper Models
+============================================================================
+  [PASS] T=0 SU(3) b=12, 27*(8)+4*(10) [complex rep, non-orthogonal K]: 6*F = 243*u1^3 + Fbar, c2 = -18*u1 + c2bar
+  [PASS] T=0 SU(2)xSU(2) diagonal Z_2 (b1=1, b2=11, 45*(1,3)+11*(2,2)): 6*F = 72*u1^3 + Fbar, c2 = -12*u1 + c2bar
+  [PASS] F_0 (T=1) SU(6) Z_3-invariant (b=(3,3), 4*(35)+6*(20)): 6*F = 216*u1^3 + Fbar, c2 = -12*u1 + c2bar
+
+============================================================================
+SUITE 4: Exact Rank-1 5D SCFT Exclusion (0 <= T <= 8) & T=0 Arithmetic Integrality
+============================================================================
+  [PASS] For ALL 0 <= T <= 8 and ALL integers m >= 1:
+         ((9-T)*m^3, (2T-6)*m) in Rank-1 5D SCFTs  <=>  m = 1.
+         Special edge case T=8, m=2: C_SCFT = 8 <= 9, ruled out by c_2 = +20 != -4 (c_2 + 2C = 36 not in {0,12})!
+  [PASS] T=0 Arithmetic Integrality Lemma: k^4 - k^2 == 0 (mod 12) for all integers k =>
+         2*d^2 | b_eff (equivalently alpha(v) in Z) holds AUTOMATICALLY for EVERY T=0 anomaly-free spectrum!
+
+============================================================================
+SUITE 5: Anomaly-Free 6D Model Catalog (T=0, F_0, dP_1) & Swampland Boundary Certificates
+============================================================================
+  [PASS] T=0 SU(3) triality-0: 19 anomaly-free models (e.g. b=9: 28*(8); b=12: 27*(8)+4*(10));
+         ALL 19 satisfy 3 | b (alpha in Z), pass c_L <= 28, and MUST gauge Z_3 (PSU(3))!
+  [PASS] T=0 SU(2)xSU(2) diagonal Z_2: 9 models (b1+b2 in {12,16,20,24}, all div by 4);
+         ALL 9 MUST gauge diagonal Z_2 ((SU(2)xSU(2))/Z_2)!
+  [PASS] T=0 higher-rank benchmarks verified (local + c_L <= 28):
+         SU(4) b=8 (15*(15)+2*(20'), H0=23) -> MUST be PSU(4);
+         Sp(3) b=4 (3*(21)+14*(14), H0=35)  -> MUST be Sp(3)/Z_2;
+         Spin(8) b=6 (10*(28), H0=21)       -> MUST be PSO(8) = Spin(8)/(Z_2 x Z_2)!
+  [PASS] F_0  SU(2) integer-spin (ALL pass local + pi_6 + c_L unitarity): {'INTEGRAL': 30, 'TWISTED_ONLY': 26, 'UNCONDITIONAL_SWAMPLAND': 26}
+  [PASS] dP_1 SU(2) integer-spin (ALL pass local + pi_6 + c_L unitarity): {'INTEGRAL': 53, 'TWISTED_ONLY': 21, 'UNCONDITIONAL_SWAMPLAND': 48}
+  [PASS] Infinite F_0 U(1) Swampland families verified (54 N=54 odd-d cases + N=75 d=2 cases):
+         N=54, b=(6d^2 S, 3d^2 S) [H0=83, c_U1=1<=20] UNCONDITIONALLY KILLED for all odd d >= 1 (C_SCFT=64*d^3 >= 64)!
+         N=75, b=(40k^2 S, 10k^2 S) [H0=20, c_U1=1<=20] UNCONDITIONALLY KILLED for all odd k (d=2k, C_SCFT=512*k^3 >= 512)!
+  [PASS] F_0  SU(3) triality-0: all={'INTEGRAL': 19, 'TWISTED_ONLY': 21}, passing c_L={'INTEGRAL': 19, 'TWISTED_ONLY': 21}
+  [PASS] dP_1 SU(3) triality-0: all={'INTEGRAL': 30, 'TWISTED_ONLY': 39}, passing c_L={'INTEGRAL': 30, 'TWISTED_ONLY': 39}
+
+============================================================================
+SUITE 6: Sugawara Unitarity Pinch & BPS Worldsheet Primary Predictions
+============================================================================
+  [PASS] GKO Sugawara bound h_Lambda >= (w,w)/(2k) verified across SU(2)_k (k=1..30) & SU(3)_k (k=1..12);
+         saturated ONLY by the vacuum and the exact simple currents (0,0), (k,0), (0,k)!
+  [PASS] Exact Sugawara pinch M_string >= Q*(t1_tilde - E(t0, phi_perp)) & exact saturation M(m*,-l*) = Q*t1_tilde
+         verified across 500 random 3-Cartan positive-definite gauge kinetic matrices!
+  [PASS] All 9 F-theory / Landscape saturation benchmarks match (C, c_2) = (9-T, 2T-6)
+         with integral worldsheet simple-current primary weights (m*, l*) = (Q.b_eff/(2d^2), Q.b_eff/d) in Z^2!
+
+============================================================================
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 0.49s (ZERO ERRORS, ZERO WARNINGS)
+============================================================================

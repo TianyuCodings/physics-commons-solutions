@@ -1,0 +1,190 @@
+==============================================================================
+SECTION 0: VERIFICATION OF EXACT MATHEMATICAL IDENTITIES (THEOREMS 1 & 2)
+==============================================================================
+  [Thm 1] Tolman tau(delta_T=-0.46, rho_s=1.08) = 1.5216
+  [Thm 1] Envelope-theorem bulk leverage check:  rel_err = 1.08e-11
+  [Thm 1] Envelope-theorem gamma leverage check: rel_err = 2.10e-09
+  [Thm 1] Finite-amplitude cubic law (delta_T=0): abs_err = 2.49e-14
+  [Thm 2] Integrated JMAK domain identity n_dom(t)=n_prim+X_s/L_dom^3: rel_err = 1.29e-16
+  [Thm 2] Impingement suppression vs WS Eq.(8): at t* = 0.35092 (-0.4548 dec);
+          global peak (t/t*=0.9199, X_s=0.5276) = 0.36775 (-0.4344 dec);
+          time-avg [0,t*] = 0.15496 (-0.8098 dec)
+
+==============================================================================
+PILLAR I: KÜRTEN ET AL. (2026) PRECRITICAL-TO-CRITICAL LEVERAGE & AUDIT
+==============================================================================
+
+1. Polydispersity Mapping (4% Gaussian HS -> Monodisperse Effective phi_eff):
+   dJ25 ratescomp.pdf: eta_F(0%)=0.49176, eta_F(4%)=0.50032 => phi_eff/phi_4% = 0.98289
+   Kürten Fig.1 stars: [(0.5189, -21.26), (0.5287, -10.87), (0.5356, -6.74)] vs phi_4%=[0.53, 0.54, 0.547]
+   => Kürten Fig.1 implicit ratio phi_eff/phi_4% = [0.97906, 0.97907, 0.97916] (mean 0.97910)
+     phi_4%=0.490 -> phi_eff(dJ25)=0.4816, phi_eff(Kürten Fig.1)=0.4798
+     phi_4%=0.495 -> phi_eff(dJ25)=0.4865, phi_eff(Kürten Fig.1)=0.4847
+     phi_4%=0.500 -> phi_eff(dJ25)=0.4914, phi_eff(Kürten Fig.1)=0.4895
+     phi_4%=0.505 -> phi_eff(dJ25)=0.4964, phi_eff(Kürten Fig.1)=0.4944
+     phi_4%=0.520 -> phi_eff(dJ25)=0.5111, phi_eff(Kürten Fig.1)=0.5091
+     phi_4%=0.530 -> phi_eff(dJ25)=0.5209, phi_eff(Kürten Fig.1)=0.5189
+     phi_4%=0.535 -> phi_eff(dJ25)=0.5258, phi_eff(Kürten Fig.1)=0.5238
+     phi_4%=0.540 -> phi_eff(dJ25)=0.5308, phi_eff(Kürten Fig.1)=0.5287
+
+2. 4%-Polydisperse Bare US Barriers (figBarriers.pdf Panel b) & ACNT/Tolman Fits:
+   phi_4%=0.540: curve max 25.63 kBT at n=175
+     ACNT (n>=30):   c0=-5.482, alpha_s=3.0541, dmu=0.3710, RMSE=0.550 => n*=165.3, dG*=25.18
+     Tolman (n>=30): c0=-11.462, alpha_0=2.3601, dmu=0.3277, RMSE=0.608 => n*=163.6, dG*=25.16
+   phi_4%=0.530: curve max 46.66 kBT at n=387
+     ACNT (n>=30):   c0=-1.922, alpha_s=2.5199, dmu=0.2198, RMSE=0.325 => n*=446.7, dG*=47.16
+     Tolman (n>=30): c0=-6.922, alpha_0=1.9517, dmu=0.1846, RMSE=0.366 => n*=463.9, dG*=47.39
+   phi_4%=0.520: curve max 79.64 kBT at n=406
+     ACNT (n>=30):   c0=-0.476, alpha_s=2.4053, dmu=0.1272, RMSE=0.319 => n*=2004.3, dG*=126.98
+     Tolman (n>=30): c0=-5.302, alpha_0=1.8670, dmu=0.0942, RMSE=0.357 => n*=2705.1, dG*=141.91
+
+3. Statistical Audit of Kürten et al. sFigIndividualBarriers.pdf (8 state points):
+   phi=0.490: bins= 5, neg= 5/ 5 | n_max=  8.0: diff=-0.51+/-0.97 (z=-0.52) | norm-inv inc=-0.43+/-0.97 (z=-0.44) | inset dVar=+8.69e-6
+   phi=0.495: bins= 5, neg= 4/ 5 | n_max=  6.0: diff=+0.31+/-0.59 (z=+0.54) | norm-inv inc=+0.32+/-0.59 (z=+0.55) | inset dVar=+5.60e-6
+   phi=0.500: bins= 7, neg= 6/ 7 | n_max=  8.5: diff=-1.73+/-0.44 (z=-3.93) | norm-inv inc=-1.72+/-0.44 (z=-3.89) | inset dVar=+0.79e-6
+   phi=0.505: bins= 6, neg= 6/ 6 | n_max=  8.5: diff=-0.78+/-0.39 (z=-2.01) | norm-inv inc=-0.71+/-0.39 (z=-1.82) | inset dVar=+8.34e-6
+   phi=0.520: bins= 6, neg= 5/ 6 | n_max=  9.0: diff=-0.69+/-0.32 (z=-2.17) | norm-inv inc=-0.65+/-0.32 (z=-2.02) | inset dVar=-2.43e-6
+   phi=0.530: bins= 9, neg= 9/ 9 | n_max= 17.0: diff=-1.75+/-0.51 (z=-3.39) | norm-inv inc=-1.67+/-0.52 (z=-3.24) | inset dVar=-3.18e-6
+   phi=0.535: bins=10, neg=10/10 | n_max= 21.0: diff=-1.74+/-0.46 (z=-3.77) | norm-inv inc=-1.63+/-0.46 (z=-3.54) | inset dVar=-2.85e-6
+   phi=0.540: bins=11, neg=11/11 | n_max= 27.5: diff=-1.18+/-0.42 (z=-2.80) | norm-inv inc=-1.10+/-0.42 (z=-2.61) | inset dVar=-1.25e-6
+   TOTAL: 56/59 binned points negative (exp < sim_err); 8/8 negative at n=1,2; 7/8 negative at n_max.
+   Strictly independent n_max-only chi2 = 58.35/8 (p = 9.81e-10); all-bin chi2 = 568.2/59 (p = 2.33e-84).
+   Equilibrium-fluid control phi_4%=0.490 (< eta_F=0.5003): strongest bin at n=3.5 has diff=-0.54+/-0.13 kBT (z=-4.02)
+
+4. Quantitative Discrimination of Hypotheses H1–H4:
+   [H1] Apparent uniform shift dphi_app = (dG_exp - dG_sim) / (d(dG_sim)/dphi) at small n<=2 vs large n>=7:
+     phi=0.490: dphi(n<=2)=+0.0042, dphi(n>=7)=+0.0033, ratio=0.80x
+     phi=0.500: dphi(n<=2)=+0.0019, dphi(n>=7)=+0.0159, ratio=8.51x
+     phi=0.505: dphi(n<=2)=+0.0047, dphi(n>=7)=+0.0100, ratio=2.15x
+     phi=0.520: dphi(n<=2)=+0.0033, dphi(n>=7)=+0.0102, ratio=3.06x
+     phi=0.530: dphi(n<=2)=+0.0039, dphi(n>=7)=+0.0127, ratio=3.24x
+     phi=0.535: dphi(n<=2)=+0.0054, dphi(n>=7)=+0.0087, ratio=1.61x
+     phi=0.540: dphi(n<=2)=+0.0033, dphi(n>=7)=+0.0054, ratio=1.65x
+   [H2] Inset phi^counted variance & Jensen shift for phi_4% >= 0.520:
+     phi=0.520 (n= 9.0): dmean=+0.00001, std_exp=0.00229 < std_sim=0.00277, dVar=-2.43e-6, slope=-67.9 => Jensen shift = +0.006 kBT (WRONG SIGN!)
+     phi=0.530 (n=17.0): dmean=+0.00001, std_exp=0.00186 < std_sim=0.00258, dVar=-3.18e-6, slope=-117.7 => Jensen shift = +0.022 kBT (WRONG SIGN!)
+     phi=0.535 (n=21.0): dmean=-0.00003, std_exp=0.00200 < std_sim=0.00262, dVar=-2.85e-6, slope=-242.9 => Jensen shift = +0.084 kBT (WRONG SIGN!)
+     phi=0.540 (n=21.5): dmean=-0.00005, std_exp=0.00254 < std_sim=0.00278, dVar=-1.25e-6, slope=-254.0 => Jensen shift = +0.040 kBT (WRONG SIGN!)
+
+5. Empirical Tracking-Error Contraction Map (Panel a sim_err vs Panel b bare) & Leverage Bounds:
+   phi_4%=0.520: at n_max=9.0 -> n_eq=11.53 (p_sim=0.780) | bare=12.46 < exp=12.82 < sim_err=13.52 (tracking shift sim_err-bare = +1.06 kBT)
+   phi_4%=0.530: at n_max=17.0 -> n_eq=26.94 (p_sim=0.631) | bare=13.49 < exp=14.40 < sim_err=16.15 (tracking shift sim_err-bare = +2.66 kBT)
+   phi_4%=0.540: at n_max=27.5 -> n_eq=38.93 (p_sim=0.706) | bare=14.10 < exp=15.31 < sim_err=16.49 (tracking shift sim_err-bare = +2.39 kBT)
+   phi_4%=0.540 at n_obs=17.0: tracking shift sim_err-bare = +2.54 kBT
+
+6. Exact Two-Sided Identifiability Bounds at phi_4%=0.530 (phi_eff=0.519-0.521, n*=387, dG*=46.66):
+   At n_obs=17.0 (n_eq=26.94, n*=387):
+     L_gamma(ACNT)   = (n*/n_eq)^(2/3) = 5.91
+     L_gamma(Tolman) = 4.74
+     L_mu (exact)    = n*/n_eq = 14.37
+   Extrapolated critical barrier shift from observed phi_4%=0.530 deficit:
+     ACNT 1p surface:   -4.75 +/- 0.57 kBT (+2.06 dec)
+     ACNT 2p surface:   -7.44 +/- 1.26 kBT (+3.23 dec)
+     Tolman 1p/2p surf: -2.71 / -5.92 kBT (+1.18 / +2.57 dec)
+     Bulk dmu 1p:       -21.19 +/- 2.42 kBT (+9.20 +/- 1.05 dec)
+
+   Exact Nonlinear Uniform-gamma Test at phi_4%=0.530, n_obs=17.0 (n_eq=26.94):
+   Observed: exp - sim_err = -1.75 +/- 0.51 kBT; exp - bare = +0.92 +/- 0.40 kBT
+     + 3.0 dec (ddG*= -6.91): ACNT eps_g= -4.93% -> prec=-1.12 kBT (z_sim=+1.22, z_bare=-5.11) | Tolman eps_g= -5.16% -> prec=-1.36 kBT (z_sim=+0.74, z_bare=-5.73)
+     + 5.0 dec (ddG*=-11.51): ACNT eps_g= -8.52% -> prec=-1.93 kBT (z_sim=-0.36, z_bare=-7.16) | Tolman eps_g= -8.87% -> prec=-2.35 kBT (z_sim=-1.16, z_bare=-8.20)
+     +10.0 dec (ddG*=-23.03): ACNT eps_g=-19.03% -> prec=-4.31 kBT (z_sim=-4.97, z_bare=-13.14) | Tolman eps_g=-19.48% -> prec=-5.15 kBT (z_sim=-6.61, z_bare=-15.25)
+
+7. State-Point Calibration Uncertainty |dphi|=0.0025 -> Rate Uncertainty (4%-polydisperse dJ25 fit):
+   phi_4%=0.540 (phi_eff=0.5308): log10J= -10.48, +0.0025 -> +1.52 dec, -0.0025 -> -1.84 dec (half-width 1.68 dec)
+   phi_4%=0.530 (phi_eff=0.5209): log10J= -20.90, +0.0025 -> +3.53 dec, -0.0025 -> -4.55 dec (half-width 4.04 dec)
+   phi_4%=0.520 (phi_eff=0.5111): log10J= -51.06, +0.0025 -> +11.45 dec, -0.0025 -> -16.80 dec (half-width 14.13 dec)
+
+8. Confocal Sample-Size Requirement at phi_4%=0.520 (phi_eff=0.5111) to bound log10(J) to +/-1 dec:
+   phi_4%=0.520 US fits: Tolman (n>=30) n*=2705, dG*=141.9; ACNT (n>=80) n*=1514, dG*=113.2
+   GD24 floor (n*=1000)  , sigma_prec=0.3 kBT: n_req= 32.4, dG_bare=20.59 kBT => N_tot >= 9.75e+09 particle-obs
+   GD24 floor (n*=1000)  , sigma_prec=0.5 kBT: n_req= 79.4, dG_bare=33.40 kBT => N_tot >= 1.28e+15 particle-obs
+   ACNT (n*=1514)        , sigma_prec=0.3 kBT: n_req= 71.2, dG_bare=31.22 kBT => N_tot >= 4.00e+14 particle-obs
+   ACNT (n*=1514)        , sigma_prec=0.5 kBT: n_req=153.2, dG_bare=48.91 kBT => N_tot >= 6.99e+21 particle-obs
+   Tolman (n*=2705)      , sigma_prec=0.3 kBT: n_req= 96.7, dG_bare=37.79 kBT => N_tot >= 2.86e+17 particle-obs
+   Tolman (n*=2705)      , sigma_prec=0.5 kBT: n_req=229.2, dG_bare=60.71 kBT => N_tot >= 9.31e+26 particle-obs
+
+==============================================================================
+PILLAR II: ZERO-GRAVITY JMAK CLOSURE ON WÖHLER & SCHILLING (2022)
+==============================================================================
+
+1. Exact Inversion of WS (2022) nuc0 -> nuc3: Growth Rate c_WS(u) & Implied Domain Size L_dom(u):
+   u=0.5148 (phi_WS=0.5203) Sim_AuerMono_2001     : logk0=-18.00 -> logk3= -6.94 | c_WS=0.1089 sig/tauL | L_dom= 6.02 sig
+   u=0.6817 (phi_WS=0.5288) Sim_AuerMono_2001     : logk0=-12.39 -> logk3= -5.67 | c_WS=0.3923 sig/tauL | L_dom= 9.22 sig
+   u=0.7255 (phi_WS=0.5310) ThisWorkMono_2021     : logk0= -9.11 -> logk3= -4.88 | c_WS=0.5029 sig/tauL | L_dom=10.02 sig
+   u=0.7372 (phi_WS=0.5316) Sim_FilionMono_2010   : logk0= -8.26 -> logk3= -4.67 | c_WS=0.5327 sig/tauL | L_dom=10.21 sig
+   u=0.7451 (phi_WS=0.5320) ThisWorkMono_2021     : logk0= -8.61 -> logk3= -4.77 | c_WS=0.5538 sig/tauL | L_dom=10.35 sig
+   u=0.7647 (phi_WS=0.5330) ThisWorkMono_2021     : logk0= -8.07 -> logk3= -4.64 | c_WS=0.6083 sig/tauL | L_dom=10.68 sig
+   u=0.7843 (phi_WS=0.5340) ThisWorkMono_2021     : logk0= -7.56 -> logk3= -4.52 | c_WS=0.6669 sig/tauL | L_dom=11.01 sig
+   u=0.7997 (phi_WS=0.5348) Sim_FilionMono_2010   : logk0= -6.42 -> logk3= -4.24 | c_WS=0.7160 sig/tauL | L_dom=11.27 sig
+   u=0.8035 (phi_WS=0.5350) Sim_AuerMono_2001     : logk0= -7.93 -> logk3= -4.63 | c_WS=0.7286 sig/tauL | L_dom=11.34 sig
+   u=0.8234 (phi_WS=0.5360) Sim_SchillingMono_2011: logk0= -6.91 -> logk3= -4.38 | c_WS=0.7831 sig/tauL | L_dom=11.61 sig
+   u=0.8565 (phi_WS=0.5377) Sim_SchillingMono_2011: logk0= -6.50 -> logk3= -4.29 | c_WS=0.8844 sig/tauL | L_dom=12.09 sig
+   u=0.8646 (phi_WS=0.5381) Sim_FilionMono_2010   : logk0= -5.27 -> logk3= -3.96 | c_WS=0.9113 sig/tauL | L_dom=12.22 sig
+   u=0.8889 (phi_WS=0.5393) Sim_SchillingMono_2011: logk0= -6.15 -> logk3= -4.21 | c_WS=0.9986 sig/tauL | L_dom=12.59 sig
+   u=0.9287 (phi_WS=0.5414) Sim_FilionMono_2010   : logk0= -4.37 -> logk3= -3.68 | c_WS=1.1243 sig/tauL | L_dom=13.10 sig
+   u=1.0538 (phi_WS=0.5477) Sim_FilionMono_2010   : logk0= -3.53 -> logk3= -3.27 | c_WS=1.6325 sig/tauL | L_dom=14.84 sig
+   u=1.2383 (phi_WS=0.5572) Sim_FilionMono_2010   : logk0= -2.61 -> logk3= -2.55 | c_WS=2.8247 sig/tauL | L_dom=17.81 sig
+
+2. Structural Contradictions in WS (2022) nuc3:
+   FilionMono u=0.7372 (phi_WS=0.5316): nuc0=-8.26 -> nuc3=-4.67 (+3.58 dec); overshoots He215 (-7.63) by +2.96 dec, Franke (-6.78) by +2.10 dec, Harland (-8.44) by +3.77 dec
+   FilionMono u=0.7997 (phi_WS=0.5348): nuc0=-6.42 -> nuc3=-4.24 (+2.18 dec); overshoots He215 (-7.63) by +3.39 dec, Franke (-6.34) by +2.10 dec, Harland (-8.29) by +4.05 dec
+   Size-invariance failure at u=0.55 (phi_WS=0.5221): He495=-7.64 vs He215=-10.27 => split = +2.63 dec
+
+3. Zero-Gravity, Infinite-Cell-Valid Finite-Time Bounds at phi = 0.520 (c = 0.1089 sig/tauL):
+   sigma=400 nm (eta_sol=1.5 mPa s): tau_L = 13.35 s
+     t_obs=   1 d ( 6470.3 tau_L): k_hom >= 4.45e-14 (log10=-13.35) | log10(B_max): L=6.02sig -> 6.83 dec, L=10sig -> 6.17 dec
+     t_obs=   7 d (45291.8 tau_L): k_hom >= 1.85e-17 (log10=-16.73) | log10(B_max): L=6.02sig -> 9.36 dec, L=10sig -> 8.70 dec
+     t_obs=  30 d (194107.6 tau_L): k_hom >= 5.49e-20 (log10=-19.26) | log10(B_max): L=6.02sig -> 11.26 dec, L=10sig -> 10.60 dec
+   sigma=900 nm (eta_sol=1.5 mPa s): tau_L = 152.10 s
+     t_obs=   1 d (  568.0 tau_L): k_hom >= 7.49e-10 (log10= -9.13) | log10(B_max): L=6.02sig -> 3.66 dec, L=10sig -> 3.00 dec
+     t_obs=   7 d ( 3976.2 tau_L): k_hom >= 3.12e-13 (log10=-12.51) | log10(B_max): L=6.02sig -> 6.19 dec, L=10sig -> 5.53 dec
+     t_obs=  30 d (17041.0 tau_L): k_hom >= 9.25e-16 (log10=-15.03) | log10(B_max): L=6.02sig -> 8.09 dec, L=10sig -> 7.43 dec
+
+4. Low-phi Crystallization Times t*, Radii R* & Impingement-Corrected Shortfalls (WS Lowest Exp Points):
+   Exp_He495_1996   u=0.4491 (phi_WS=0.5169) exp= -8.00 [GD24(Tolman)]: logk_hom=-25.03, t*=9.52e+06 tauL (4.03e+01 yr), R*=1.04e+06 sig | logk_imp= -9.15, shortfall=+1.15 dec (WS uncorr=+0.70)
+   Exp_He495_1996   u=0.4491 (phi_WS=0.5169) exp= -8.00 [dJ25(0%)    ]: logk_hom=-26.22, t*=1.90e+07 tauL (8.02e+01 yr), R*=2.07e+06 sig | logk_imp= -9.45, shortfall=+1.45 dec (WS uncorr=+0.99)
+   Exp_Franke_2014  u=0.4023 (phi_WS=0.5145) exp= -9.50 [GD24(Tolman)]: logk_hom=-30.61, t*=2.38e+08 tauL (8.01e+01 yr), R*=2.59e+07 sig | logk_imp=-10.55, shortfall=+1.04 dec (WS uncorr=+0.59)
+   Exp_Franke_2014  u=0.4023 (phi_WS=0.5145) exp= -9.50 [dJ25(0%)    ]: logk_hom=-32.58, t*=7.36e+08 tauL (2.48e+02 yr), R*=8.02e+07 sig | logk_imp=-11.04, shortfall=+1.53 dec (WS uncorr=+1.08)
+   Exp_Schoepe_2006 u=0.3143 (phi_WS=0.5100) exp= -9.43 [GD24(Tolman)]: logk_hom=-46.53, t*=2.26e+12 tauL (6.42e+05 yr), R*=2.46e+11 sig | logk_imp=-14.53, shortfall=+5.10 dec (WS uncorr=+4.64)
+   Exp_Schoepe_2006 u=0.3143 (phi_WS=0.5100) exp= -9.43 [dJ25(0%)    ]: logk_hom=-51.96, t*=5.16e+13 tauL (1.46e+07 yr), R*=5.62e+12 sig | logk_imp=-15.88, shortfall=+6.46 dec (WS uncorr=+6.00)
+
+==============================================================================
+PILLAR III: INVERSE CALIBRATION PROFILE dphi_req(phi) & MECHANISM BUDGET
+==============================================================================
+
+1. Compilation A — WS (2022) nuc0 (phi_nom = 0.494 + 0.051*u, fit range phi_nom <= 0.555):
+   Dataset              |  N |     dphi_min..max | slope(dJ25-0%) | slope(GD24) | slope(dJ25-5%) | maxRes(add/mul)
+   Exp_Schaetzl_1993    |  4 | +0.0147 .. +0.0009 |         -0.504 |        +nan |         -0.515 |   1.84 /   1.90
+   Exp_He495_1996       |  6 | +0.0164 .. +0.0031 |         -0.465 |      -0.454 |         -0.478 |   1.89 /   1.96
+   Exp_Sinn_2001        | 12 | +0.0139 .. -0.0040 |         -0.427 |      -0.202 |         -0.444 |   1.90 /   1.96
+   Exp_He215_1996       | 11 | +0.0088 .. -0.0029 |         -0.467 |      -0.382 |         -0.467 |   2.57 /   2.61
+   Exp_Harland_1995     |  3 | -0.0013 .. -0.0122 |         -0.566 |        +nan |         -0.569 |   1.95 /   1.92
+   Exp_Schoepe_2006     |  5 | +0.0207 .. -0.0129 |         -0.819 |      -0.770 |         -0.819 |   5.23 /   5.34
+   Exp_Franke_2014      |  8 | +0.0161 .. -0.0098 |         -0.672 |      -0.488 |         -0.675 |   3.44 /   3.51
+   Summary WS nuc0: ALL 7/7 datasets strongly negative slope: dJ25-0% in [-0.82, -0.43]
+
+2. Compilation B — Kürten et al. (2026) figRatesRendered.pdf (direct phi-axis, phi <= 0.555):
+   Dataset                  |  N |     dphi_min..max | slope(dJ25-0%) | slope(GD24) | maxRes(add/mul)
+   Exp_Schaetzel_1993       |  4 | +0.0148 .. +0.0007 |         -0.515 |        +nan |   1.93 /   1.99
+   Exp_He_large_1996        |  6 | +0.0165 .. +0.0032 |         -0.466 |      -0.464 |   1.89 /   1.97
+   Exp_Sinn_2001            | 11 | +0.0141 .. -0.0045 |         -0.446 |      -0.216 |   2.00 /   2.05
+   Exp_Harland_1995         |  4 | +0.0025 .. -0.0104 |         -0.541 |        +nan |   2.07 /   2.07
+   Exp_He_small_1996        |  9 | +0.0063 .. -0.0068 |         -0.532 |      -0.468 |   2.92 /   2.94
+   Exp_Iacopini_2009        |  7 | +0.0003 .. -0.0127 |         -0.666 |      -0.520 |   2.02 /   2.00
+   Exp_Franke_2014          |  6 | +0.0049 .. -0.0094 |         -0.640 |      -0.433 |   2.68 /   2.68
+   Summary Kürten figRates: ALL 7/7 datasets strongly negative slope: dJ25-0% in [-0.67, -0.45]
+
+3. Density-Dependent Effective-Diameter / Coexistence-Width Narrowing Contradiction:
+   Required d(phi_eff)/d(phi_nom) = 1 + s in [0.18, 0.57] (WS nuc0)
+   => Required d(ln sigma_eff)/d(ln phi) = s/3 in [-0.273, -0.142]
+   => Required coexistence-width narrowing = |s| in [43%, 82%]
+   Published de Jager & Filion (2022, Table S1): HS width = 0.051;
+     Yukawa (1/kappa*sigma=0.04) narrows width by 24.5% (while RAISING bDG* from 19.1 to 25.3-25.9, +6.2 to +6.8 kBT!);
+     Experimental PMMA (Pusey & van Megen) narrows width by only 17.6%.
+
+4. Wrong-Sign Polydispersity Check at eta_eff = 0.535 (de Jager et al. 2025):
+   log10(J*sigma^3*tau_D): 0% = -7.17, 4% = -8.01 (-0.84 dec), 6% = -9.68 (-2.51 dec)
+
+==============================================================================
+ALL IDENTITIES, BOUNDS, STATISTICAL AUDITS & ASSERTIONS PASSED (EXIT 0).
+==============================================================================

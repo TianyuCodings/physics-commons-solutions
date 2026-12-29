@@ -1,0 +1,89 @@
+==============================================================================
+SECTION 1: FIRST-PRINCIPLES U(3) ChPT VERTICES, GBET & WARD IDENTITIES
+==============================================================================
+K+ pi- pi0 X contact A = g_T3^V - g_T3^A  : max_err = 9.80e-06 (corrects 2602.19479 Eq. A.21 -g_T3^A/3)
+K+ pi- pi0 X contact B = +g_{Kpi+pi0}^X  : max_err = 5.80e-06
+K_L pi0 pi0 X contact  = -g_{Kpi0pi0}^X  : max_err = 2.78e-06
+K_L pi+ pi- X contact  = +2 g_{Kpipm}^X  : max_err = 7.63e-06
+GBET vs Feynman (K_L -> pi0 pi0 X, constructive contact + K_S pole): exact match (diff < 1e-15)
+Exact EM Ward identity k_X . M(K+ -> pi+ pi0 A', m_pi+ != m_pi0)   : -1.04e-17
+
+==============================================================================
+SECTION 2: EXACT GAUGE-INVARIANT DALITZ FORMS & 6D ALGEBRAIC RANK THEOREM
+==============================================================================
+[m_X = 17.0 MeV] K_L->pi0pi0X: pref=49.2575, ratios=(0.21752, +0.75667, 1.00000)
+                 Pure vector BR = 70.5718 * (g_U3^V)^2 => 90% CL |g_d^V - g_s^V| < 9.671e-06
+[m_X = 17.0 MeV] K+ ->pi+pi0X: a(g_T3A^2)=1.11454, b((g_Kpp0-g_T3V)^2)=0.12687, cross=-0.02526
+[m_X = 17.0 MeV] K_L->pi+pi-X: pref=92.2240, ratios=(0.19972, -0.73255, 1.00000)
+                 Pure vector BR = 130.6080 * (g_U3^V)^2  (vs 2*K_L->pi0pi0X = 141.1436)
+[m_X = 17.0 MeV] K+ ->pi+ X  : BR = 358.0630 * (g_Kpi+)^2 => 90% CL |g_Kpi+| < 1.671e-04
+[m_X = 17.0 MeV] K+ ->pi+gamX (m_gX>260 MeV, exact M1+M2): BR = 0.14527 * (g_Kpi+)^2 => |g_Kpi+| < 2.862e-04
+Dark photon check (m_X = 17 MeV): BR(KL00)=2.42e-32, BR(K+pi+pi0)=1.418e-05 [2602.19479: 2.24], BR(KLpi+pi-)=-4.29e-32 [2602.19479: 283.75], BR(K+pi+)=-9.41e-32
+Exact 6D algebraic rank hierarchy (isospin limit): 3 K->pipiX = 3/6 | +NA48/2 = 4/6 | +K+->pi+X = 5/6 | +SINDRUM-I = 6/6
+Exact null ray v_A0 = (0,0,0, 1, 1, -2.4079); g_{Kpi+}(v_A0) = 8r/(1+r) = 0.59210
+
+==============================================================================
+SECTION 3: EXACT PRIMAL-DUAL QCQP BOUNDS & BATRA ET AL. (2604.22278) AUDIT
+==============================================================================
+  3 K->pipiX (LO):      |g_u^A - g_d^A|: primal=1.2999e-04, dual=1.2999e-04, rel_gap=2.34e-08
+  3 K->pipiX (±40%NLO): |g_u^A - g_d^A|: primal=2.1665e-04, dual=2.1665e-04, rel_gap=9.18e-06
+  4 Kaons (LO):         |g_u^A - g_d^A|: primal=6.2208e-05, dual=6.2208e-05, rel_gap=1.99e-07
+  3 K->pipiX (LO, gsA=0): |a_p + a_n|  : primal=3.2421e-05, dual=3.2421e-05, rel_gap=3.37e-09
+  3 K->pipiX (NLO,gsA=0): |a_p + a_n|  : primal=5.4035e-05, dual=5.4035e-05, rel_gap=1.79e-08
+  => R_{C,A} max (3 K->pipiX ONLY, LO)  = 5.963e-10 (6037x below ATOMKI 12C)
+  => R_{C,A} max (3 K->pipiX, ±40% NLO) = 1.656e-09 (2173x below ATOMKI 12C)
+  => R_{He,A} max (g_s^A=0, LO)         = 3.908e-03 (51x below ATOMKI 4He)
+  => R_{He,A} max (g_s^A=0, ±40% NLO)   = 1.086e-02 (18x below ATOMKI 4He)
+  [8D Hard 90% CL: LO ChPT, +K+->pi+X, +gm2 (2sig env)]
+    max |g_p^V-g_n^V|=5.448e-04 => max R_C,V=9.605e-07 | max |g_n^V|=7.946e-04 (eps_n=2.624e-03) => max R_Be18,V=1.239e-07, max R_He,V=0.0178
+  [8D Hard 90% CL: LO ChPT, NO K+->pi+X (UV-immune), +gm2]
+    max |g_p^V-g_n^V|=6.121e-04 => max R_C,V=1.213e-06 | max |g_n^V|=8.620e-04 (eps_n=2.847e-03) => max R_Be18,V=1.239e-07, max R_He,V=0.0202
+  [8D Hard 90% CL: ±40% ChPT NLO, NO K+->pi+X, NO gm2]
+    max |g_p^V-g_n^V|=8.611e-04 => max R_C,V=2.400e-06 | max |g_n^V|=1.111e-03 (eps_n=3.669e-03) => max R_Be18,V=2.224e-07, max R_He,V=0.0303
+
+  Batra et al. (2604.22278, PRD 114, 015042) Main Model (m_X = 17 MeV):
+    X_nu g_x in [5e-3, 1e-2]: K_L->pi0pi0X = [4.39e+04, 1.76e+05]x UL | K_L->pi+pi-X = [2.48e+04, 9.93e+04]x UL
+    Max allowed |X_nu g_x| = 2.386e-05 => max |a_p|=|a_n| = 3.102e-07 (rate suppressed by 9.62e-06)
+
+==============================================================================
+SECTION 4: FULL 8D NUISANCE-PROFILED GLOBAL CHI^2 ANALYSIS (m_X = 16.88 MeV)
+==============================================================================
+  B1. Pure Vector (WITH 12C, LO ChPT)                             : chi2_min = 141.97  (R_C=2.02e-06, |ge|=(5.17e-04,-1.09e-11))
+  B2. Pure Axial  (WITH 12C, LO ChPT, +K+->pi+X)                  : chi2_min = 152.97  (R_C=1.12e-11, |ge|=(-2.33e-05,-3.05e-06))
+  B3. Full 8D Chiral (WITH 12C, LO, +K+->pi+X, ±50% ME)           : chi2_min =  79.98  (R_C=1.98e-06, |ge|=(4.97e-04,-4.29e-11))
+  B4. Full 8D Chiral (WITH 12C, LO, NO K+->pi+X [UV-immune])      : chi2_min =  78.41  (R_C=2.00e-06, |ge|=(4.96e-04,-4.46e-11))
+  B4b. Full 8D Chiral (WITH 12C, Kozaczuk, xi=0, NO K+->pi+X)     : chi2_min =  78.61  (R_C=2.00e-06, |ge|=(4.96e-04,-4.46e-11))
+  B5. Full 8D Chiral (WITH 12C, ±40%NLO, NO K+->pi+X, ±100%ME, 5xC): chi2_min =  57.24  (R_C=3.03e-06, |ge|=(-3.48e-04,7.92e-06))
+  B6. Full 8D Chiral (WITH 12C, LO, NO gm2, NO K+->pi+X)          : chi2_min =  23.48  (R_C=3.37e-06, |ge|=(-9.58e-04,3.96e-12))
+  G1. Fieg-like (gsA=0, free gsV, NO 12C, LO, +K+->pi+X, NA64)    : chi2_min =  32.19  (R_C=1.55e-07, |ge|=(2.17e-04,-1.52e-12))
+  G2. Fieg-like (gsA=0, free gsV, NO 12C, LO, NO K+->pi+X, any ge): chi2_min =  29.61  (R_C=1.66e-07, |ge|=(2.16e-04,3.04e-11))
+  G3. Fieg-like (gsA=0, free gsV, NO 12C, ±40%NLO, NO K+->pi+X)   : chi2_min =  18.65  (R_C=1.18e-07, |ge|=(5.60e-06,-1.54e-04))
+  G4. Fieg-like (gsA=0, free gsV, NO 12C, LO, PADME excess)       : chi2_min =  42.70  (R_C=5.33e-07, |ge|=(-4.05e-04,8.32e-13))
+  B7. Full 8D Fine-Tuned gsA (NO 12C, LO, +K+->pi+X, NA64 high)   : chi2_min =   8.07  (R_C=1.19e-07, |ge|=(2.10e-04,1.51e-12))
+  B8. Full 8D Fine-Tuned gsA (NO 12C, LO, +K+->pi+X, PADME excess): chi2_min =  18.88  (R_C=4.81e-07, |ge|=(4.03e-04,-1.12e-13))
+  B10. Full 8D Fine-Tuned gsA (NO 12C, LO, NO K+->pi+X, any ge)   : chi2_min =   7.19  (R_C=1.12e-07, |ge|=(-2.09e-04,-2.33e-12))
+  B12. Full 8D Fine-Tuned gsA (NO 12C, LO, Dec 2026 tau=4.9ps)    : chi2_min =   8.92  (R_C=1.15e-11, |ge|=(-1.73e-05,2.25e-09))
+
+==============================================================================
+SECTION 5: DEC 2026 ATOMKI LIFETIME vs FASER / NA64 / PADME / ORSAY
+==============================================================================
+  At m_X = 16.88 MeV, tau = 4.9 ps => |g_e^V| = 1.732e-05 (eps_e = 5.720e-05), |g_e^A| = 1.737e-05
+  Lifetime at NA64 high edge (2.1e-4) = 0.0333 ps (147x shorter than 4.9 ps)
+  Lifetime at PADME excess   (5.1e-4) = 0.0057 ps (867x shorter than 4.9 ps)
+  Lifetime at FASER high edge (eps=3e-4) = 0.1781 ps; 4.9 ps lies inside FASER [2e-8, 3e-4] and below Orsay 6.5e-5!
+
+==============================================================================
+SECTION 6: COMPLETE CLOSURE OF BARDUCCI ET AL. (2501.05507) SCALAR 0+ LOOPHOLE
+==============================================================================
+  RG-invariant B_0/(B_u - B_d) = 2676.87 MeV (B_0=2655.8 MeV, B_u-B_d=0.9921)
+  3x3 mixing: theta = -18.36 deg, eps_{pi eta} = -0.02339
+  a_{S pi0 eta} = +2119.38 z_u -2152.36 z_d +32.99 z_s -0.58 (G_tilde/GeV^-1) [MeV]
+  Pure (z_u - z_d) matching 12C(17.23) at m_S = 16.88 MeV: |z_p - z_n| = 9.0484e-03
+    => Gamma(eta -> pi^0 S) = 12.93 keV = 9.87x PDG total width (1.31 keV)!
+  4D Min WITH K+->pi+S + eta'->eta S            : min Gamma(eta->pi0 S) = 9.877 keV (7.54x total width)
+  4D Min WITHOUT K+->pi+S (eta'->eta S only)    : min Gamma(eta->pi0 S) = 9.049 keV (6.91x total width)
+  Extreme simultaneous 2sig/3sig hadronic+exp edge: Gamma(eta->pi0 S) = 3.22 keV (2.46x total width)
+
+==============================================================================
+ALL VERIFICATIONS AND ASSERTIONS PASSED in 60.8 s (exit 0).
+==============================================================================

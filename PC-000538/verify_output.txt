@@ -1,0 +1,86 @@
+==============================================================================
+MODULE 1: Exact Continuum & Discrete Lattice Operator/Fokker-Planck Identities
+==============================================================================
+  [1A] Continuum O_Theta - O_M vs stress-tensor form : rel_err = 3.355e-16
+  [1A] Continuum O_Theta - O_M vs AMB+ O_J form      : rel_err = 4.473e-16
+  [1A] Chiral odd mobility vs eps_ij T_jk^(0) form   : rel_err = 8.333e-16
+  [1A] Chiral odd mobility vs -kappa{lap phi, phi}  : rel_err = 8.333e-16
+  [1B] Lattice bond-symmetric Itô drift |d_e D_e|    : 0.000e+00
+  [1B] Lattice |L_M^dag P_eq / P_eq| (zero static)   : 2.585e-13
+  [1B] Lattice rel diff |L_Theta^dag - L_Act^dag|Peq : 4.198e-15
+
+==============================================================================
+MODULE 3: Non-Perturbative Functional LPA'+A FRG (d=3 Benchmark & New d=2)
+==============================================================================
+  [d=3 Benchmark, reg=E] eta=0.0431317, w0=-0.3021043, g4=17.770113 | y_ch=-0.896018 (Zdybel: -0.896019, diff=6.2e-07) | eq_leak=-5.3e-11
+    d=2.50 (reg=E): eta=0.110053, w0=-0.528770, g4=9.966508 | y_ch=-1.026900 | y_J(ex)=-0.305027 | M_NE12=-2.904795 | leak=-1.9e-10
+    d=2.20 (reg=E): eta=0.163428, w0=-0.689501, g4=5.117736 | y_ch=-1.157013 | y_J(ex)=-0.181714 | M_NE12=-5.306075 | leak=-3.9e-11
+    d=2.00 (reg=E): eta=0.199472, w0=-0.814732, g4=2.386471 | y_ch=-1.255571 | y_J(ex)=-0.099736 | M_NE12=-9.811224 | leak=-3.6e-11
+  [d=3 Benchmark, reg=G] eta=0.0417119, w0=-0.2375580, g4=15.932142 | y_ch=-0.892964 (Zdybel: -0.892963, diff=5.2e-07) | eq_leak=3.2e-11
+    d=2.50 (reg=G): eta=0.109081, w0=-0.426983, g4=8.954993 | y_ch=-1.040005 | y_J(ex)=-0.304541 | M_NE12=-2.514427 | leak=-2.8e-11
+    d=2.20 (reg=G): eta=0.165460, w0=-0.569354, g4=4.897351 | y_ch=-1.229928 | y_J(ex)=-0.182730 | M_NE12=-4.077974 | leak=-3.7e-11
+    d=2.00 (reg=G): eta=0.206820, w0=-0.686935, g4=2.638683 | y_ch=-1.477785 | y_J(ex)=-0.103410 | M_NE12=-6.242814 | leak=-1.4e-10
+  [d=2 Convergence check, reg=E (N=65,rm=0.68 vs N=70,rm=0.72)]: |dy_ch| = 1.54e-06
+  ==> 2D non-perturbative LPA'+A result: y_ch^(2D) = -1.3667 +/- 0.1111 (strongly irrelevant!)
+
+==============================================================================
+MODULE 2: Exact 2x2 Dynamic MSRJD Wetterich Ward-Triangle Proof (Theorem 2)
+==============================================================================
+  [2A] Dynamic 2x2 MSRJD / static KMS reduction (bubble)    : ratio = 1.000000000000
+  [2A] Dynamic 2x2 MSRJD / static KMS reduction (triangle)  : ratio = 1.000000000000
+  [2B] 2D AMB+ triangle (reg_full): d_ell zeta_J / eta_long = +1.0000000019
+  [2B] 2D AMB+ triangle (bare    ): d_ell zeta_J / eta_long = +0.9081548785
+  [2B] 2D Chiral triangle (reg_full): d_ell zeta_perp/eta_long= +1.0000000001
+
+==============================================================================
+MODULE 4: Universal QS AOUP Hydrodynamic Theorem 4 & 2D Triangular-Lattice RTPs
+==============================================================================
+  [4A] Gnan & Maggi (2022) Lorentzian (tau=1.3, D=0.8, g2=0.15):
+    D_T=0.00: rho_c=1.73205, Dv_c=8.00000 | zeta_J num=+4.524091e-11, exact=+0.000000e+00 (err=4.52e-11)
+      At D_T=0: exact lambda_AMB = -g2/(2 rho_c^2) = -0.025000 < 0, zeta_J = 0, theta_1 = 0
+    D_T=0.05: rho_c=1.72435, Dv_c=8.16405 | zeta_J num=+2.200702e-02, exact=+2.200702e-02 (err=1.49e-07)
+    D_T=0.25: rho_c=1.69871, Dv_c=8.77488 | zeta_J num=+1.159425e-01, exact=+1.159425e-01 (err=6.29e-08)
+    D_T=1.00: rho_c=1.64127, Dv_c=10.64861 | zeta_J num=+5.226100e-01, exact=+5.226100e-01 (err=9.14e-08)
+  [4A] Exponential QS v=Dv*exp(-r)+1 (tau=1.3, D=0.8, g2=0.15):
+    D_T=0.00: rho_c=2.00000, Dv_c=7.38906 | zeta_J num=+2.187943e-10, exact=+0.000000e+00 (err=2.19e-10)
+      At D_T=0: exact lambda_AMB = -g2/(2 rho_c^2) = -0.018750 < 0, zeta_J = 0, theta_1 = 0
+    D_T=0.05: rho_c=1.98507, Dv_c=7.61561 | zeta_J num=+1.674156e-02, exact=+1.674156e-02 (err=1.22e-07)
+    D_T=0.25: rho_c=1.93649, Dv_c=8.44778 | zeta_J num=+9.217072e-02, exact=+9.217072e-02 (err=6.10e-08)
+    D_T=1.00: rho_c=1.83409, Dv_c=10.92200 | zeta_J num=+4.505718e-01, exact=+4.505719e-01 (err=8.24e-08)
+  [4B] 2D triangular-lattice RTPs at Pe_c=4: kappa=0.333333, lambda=-0.666667, zeta=4.000000, chi=lam/zeta=-0.166667
+       ROR onset (lambda>0) only deep in coexistence at Pe* = 4*sqrt(3) = 6.9282 > Pe_c = 4
+
+==============================================================================
+MODULE 5: Nonlinear 2D AMB+ Separatrix (Exact y_J=-1/8 vs 1-Loop eta=0)
+==============================================================================
+  d=2: ROR wedge chi in (-0.0000, 2.0000), peak N(1.0)=1.000000 | bar_zeta_sep,min: exact y_J=-Delta_phi => 0.723601 vs 1-loop (eta=0) => 0.000000
+  d=3: ROR wedge chi in (-0.1125, 3.1125), peak N(1.5)=1.733333 | bar_zeta_sep,min: exact y_J=-Delta_phi => 1.983378 vs 1-loop (eta=0) => 1.948333
+
+==============================================================================
+MODULE 6: Exhaustive 2D Ising CFT M(4,3) Virasoro Character Operator Check
+==============================================================================
+  Identity (h=0)   level 0..6 states: [1, 0, 1, 1, 2, 2, 3], quasi-primaries: [1, -1, 1, 0, 1, 0, 1]
+  Energy   (h=1/2) level 0..6 states: [1, 1, 1, 1, 2, 2, 3], quasi-primaries: [1, 0, 0, 0, 1, 0, 1]
+  Spin     (h=1/16)level 0..6 states: [1, 1, 1, 2, 2, 3, 4], quasi-primaries: [1, 0, 0, 1, 0, 1, 1]
+  ==> Confirmed: {1, sigma (1/8), eps (1), T_ij (2)} exhaust all scalar & spin-2 quasi-primaries with Delta <= 2.
+
+==============================================================================
+MODULE 7: Quantitative 2D vs 3D FSS Crossover Audit of Published Simulations
+==============================================================================
+  2D: y_J = y_Theta1 = -0.1250 (Zdybel formula: -0.3750, factor 3.0x error!)
+      omega_NE,even^(2D) = 0.2500 vs omega_eq^(2D) = 2.00 (8.0x slower!)
+  3D: y_J = y_Theta1 = -0.518149 (Zdybel formula: -0.554447, 7.01% error)
+      omega_NE,even^(3D) = 1.036298 vs omega_eq^(3D) = 0.82968 (FASTER than equilibrium!)
+
+  Fit of chi_l = A * l^(7/4) * (1 + c_chi * l^(-1/4)) over l in {12,18,24,30,36,42}:
+    Model I  (sq., Dittrich 2021) : c_chi=0.613 | R^2=0.9999986 (max_dev=0.11%) | 2b'/nu pred=0.305 (pub 0.327) | L_1%(2D)=   4399 vs L_1%(3D)=28.1
+    Model I  (hex., Dittrich 2021): c_chi=0.880 | R^2=0.9999980 (max_dev=0.13%) | 2b'/nu pred=0.322 (pub 0.334) | L_1%(2D)=  18644 vs L_1%(3D)=39.8
+    Model II (sq., Dittrich 2021) : c_chi=1.475 | R^2=0.9999972 (max_dev=0.15%) | 2b'/nu pred=0.351 (pub 0.391) | L_1%(2D)= 147502 vs L_1%(3D)=65.6
+    Order-parameter shift at tau=0.05, a_m=0.5: beta_eff = 0.1728 (vs Ising 0.1250)
+    Order-parameter shift at tau=0.05, a_m=1.5: beta_eff = 0.2287 (vs Ising 0.1250)
+    Siebert et al. (2018) gamma/nu=1.47 < 1.50 = 7/4 - 1/4: exceeds single-term l^(-1/4) shift,
+      diagnosing additional non-asymptotic / Pe_c / hexatic-velocity correlation effects at small L.
+
+==============================================================================
+ALL 7 VERIFICATION MODULES PASSED! Total runtime: 4.35 s
+==============================================================================

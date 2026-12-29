@@ -1,0 +1,119 @@
+==============================================================================
+PART 1: LABORATORY ATOMIC-CLOCK SECULAR DRIFT & ANNUAL-LPI REANALYSIS
+==============================================================================
+[Audit Uzan Eq. 2616] Claimed: (0.42 +- 0.13)e-16 yr^-1 (3.23 sigma)
+  GLS of Uzan's 5 cited rows (even assuming independence): (0.3862 +- 0.1967)e-16 yr^-1 (1.96 sigma, chi2/dof=1.26/4)
+  Uncertainty ratio GLS/claimed = 1.513x
+
+[De-duplicated Clean Set A: Schwarz 2020 + Lange 2021 + Tamm 2014 + Fortier 2007 + Fischer 2004]
+  rho_PTB=0.0: g_Cs*barmu=(+3.44+-2.35)e-17 (1.47sig) | barmu=(+2.34+-2.42)e-17 (0.97sig) | Xe=(+2.88+-1.36)e-16 (2.13sig) | LamQCD=(+3.75+-2.39)e-17
+  rho_PTB=0.3: g_Cs*barmu=(+3.42+-2.67)e-17 (1.28sig) | barmu=(+2.31+-2.73)e-17 (0.85sig) | Xe=(+2.88+-1.36)e-16 (2.11sig) | LamQCD=(+3.77+-2.69)e-17
+  rho_PTB=0.5: g_Cs*barmu=(+3.40+-2.86)e-17 (1.19sig) | barmu=(+2.30+-2.92)e-17 (0.79sig) | Xe=(+2.88+-1.37)e-16 (2.11sig) | LamQCD=(+3.79+-2.87)e-17
+  rho_PTB=0.7: g_Cs*barmu=(+3.40+-3.04)e-17 (1.12sig) | barmu=(+2.30+-3.09)e-17 (0.74sig) | Xe=(+2.88+-1.37)e-16 (2.10sig) | LamQCD=(+3.82+-3.04)e-17
+  rho_PTB=0.9: g_Cs*barmu=(+3.50+-3.20)e-17 (1.09sig) | barmu=(+2.40+-3.25)e-17 (0.74sig) | Xe=(+2.89+-1.37)e-16 (2.10sig) | LamQCD=(+3.95+-3.19)e-17
+[De-duplicated Clean Set B (McGrew instead of Schwarz, rho_PTB=0.0)]: g_Cs*barmu=(+3.71+-2.45)e-17 (1.51sig), barmu=(+2.60+-2.52)e-17 (1.03sig)
+[Flambaum-Mansour 2025 benchmark check]: single-clock Yb+E3/Cs = (3.23 +- 3.54)e-17 yr^-1 -> multi-clock gain = 1.48x (rho=0) to 1.23x (rho=0.5)
+
+[Nuclear-sensitivity model spread for secular drift (Clean Set A, rho_PTB=0.5)]:
+  Flambaum-Tedesco/Dinh 2009 (Uzan baseline)  : Xq=(+5.52+-2.90)e-15 | barmu=(+2.30+-2.92)e-17 (+0.79sig) | Xe=(+2.88+-1.37)e-16
+  Flambaum-Tedesco 2006 (no radius corr.)     : Xq=(+4.64+-2.44)e-15 | barmu=(-0.77+-3.61)e-17 (-0.21sig) | Xe=(+2.15+-0.99)e-16
+  Valence-nucleon ChPT (Flambaum et al. 2004) : Xq=(+0.58+-0.30)e-15 | barmu=(-3.92+-4.80)e-17 (-0.82sig) | Xe=(-0.12+-0.37)e-16
+  Shell model (Uzan Eq. 1990 / Martins 2025)  : Xq=(+0.58+-0.30)e-15 | barmu=(-3.93+-4.80)e-17 (-0.82sig) | Xe=(-0.11+-0.37)e-16
+
+------------------------------------------------------------------------------
+PART 1B: ANNUAL SOLAR-POTENTIAL LPI GLOBAL GLS FIT & UZAN 2025 AUDIT
+------------------------------------------------------------------------------
+[Audit Uzan Eq. 6313 & Table tab-beta L6353]: McGrew App.D A=(0.1+-1.5)e-16 / (1.65e-10) = (+0.61 +- 9.09)e-7 (Uzan Eq. 6313 divided by peak-to-peak 3.3e-10 -> 0.3+-4.5 e-7; Table misprinted as 1e-6!)
+[Audit Uzan Eq. 6323 & Table tab-beta L6362]: Filzinger 2023 k_alpha=(-2.4+-3.0)e-9 => beta_E3,E2 = -6.95*k_alpha = (+1.67 +- 2.08)e-8 (Uzan conflated beta_E3,E2 with k_alpha).
+  LPI GLS (rho_PTB=0.0, chi2/dof=9.43/9): k_a=(-2.46+-3.00)e-9 | k_barmu=(+0.58+-3.14)e-7 | k_q=(-2.21+-2.27)e-6 | k_e=(-0.49+-3.31)e-7
+  LPI GLS (rho_PTB=0.5, chi2/dof=9.43/9): k_a=(-2.47+-3.00)e-9 | k_barmu=(+0.42+-3.71)e-7 | k_q=(-2.21+-2.27)e-6 | k_e=(-0.65+-3.85)e-7
+  LPI GLS (rho_PTB=0.7, chi2/dof=9.43/9): k_a=(-2.48+-2.99)e-9 | k_barmu=(+0.33+-3.88)e-7 | k_q=(-2.21+-2.27)e-6 | k_e=(-0.73+-4.01)e-7
+
+==============================================================================
+PART 2: 4-CHARGE DAMOUR-DONOGHUE WEP + LPI + SECULAR-CLOCK EFT CLOSURE
+==============================================================================
+[Theorem 1] F_A=1 4x4 composition map rank = 3 (det = 0.00e+00)
+  Null vector v_flat = [0, 0, 0.987167, 0.159689] (D_dm = (11/68)*D_me = 0.161765*D_me)
+
+[Reproduce Ali 2026 arXiv:2610.35947]: D_mhat=(-6.06+-34.91)e-12, D_e=(+8.80+-46.46)e-12, rho=-0.99958, chi2=0.177
+[2-charge Full-5 Earth WEP (natural alloys)]: D_mhat=(+7.18+-23.13)e-12, D_e=(-8.98+-31.46)e-12, axes=(0.841, 39.03)e-12, chi2=0.967
+[3-charge Earth WEP (D_mhat, D_e, D_iso)]: sig(D_mhat)=136.8e-12, sig(D_e)=465.8e-12 (10.03x Ali26!), sig(D_iso)=2829.8e-12
+
+[4-charge full-F_A Earth WEP SVD]: sv = [0.013, 0.001338, 7.176e-05, 1.461e-08], cond = 890223.3, |v_min . v_flat| = 0.99999990
+  4-charge WEP-only (Earth 5 rows):    sig(D_mhat)=2.26e-08, sig(D_e)=4.39e-08, sig(D_me)=1.51e-04, sig(D_dm)=2.44e-05
+  4-charge WEP-only (Earth+Sun 8 rows):sig(D_mhat)=1.74e-09, sig(D_e)=3.27e-09, sig(D_me)=1.21e-05, sig(D_dm)=1.96e-06
+
+[4-charge Earth WEP (5) + Annual LPI (12) (rho_SE=1, rho_PTB=0.5, chi2/dof=11.69/13)]:
+  D_mhat  = (-7.127e-11 +- 1.454e-10)   [gain vs Earth WEP-only = 155.5x]
+  D_e     = (+2.641e-10 +- 4.713e-10)   [gain vs Earth WEP-only = 93.2x]
+  D_me    = (-1.331e-08 +- 3.697e-07)   [gain vs Earth WEP-only = 408.2x]
+  D_dm    = (-3.841e-09 +- 6.000e-08)   [gain vs Earth WEP-only = 407.5x]
+  [Sensitivity rho_SE=0.5, chi2/dof=13.77/16]: sig(D_mhat)=1.643e-10, sig(D_e)=4.694e-10, sig(D_me)=7.389e-07, sig(D_dm)=1.198e-07
+
+[4-charge FULL JOINT WEP(Earth+Sun, 8) + Annual LPI (12) (rho_SE=1, rho_PTB=0.5, chi2/dof=13.28/16)]:
+  D_mhat  = (-7.758e-11 +- 1.123e-10)   [gain: 201.4x vs 5-Earth, 15.5x vs 8-E+S]
+  D_e     = (+3.047e-10 +- 3.533e-10)   [gain: 124.3x vs 5-Earth, 9.2x vs 8-E+S]
+  D_me    = (-1.223e-08 +- 3.696e-07)   [gain: 408.3x vs 5-Earth, 32.7x vs 8-E+S]
+  D_dm    = (-3.988e-09 +- 5.999e-08)   [gain: 407.5x vs 5-Earth, 32.7x vs 8-E+S]
+  1-sigma principal axes: [8.392e-13, 3.611e-11, 2.081e-09, 3.744e-07]
+  [Sensitivity rho_SE=2.0, chi2/dof=12.58/16]: sig(D_mhat)=6.873e-11, sig(D_e)=2.248e-10, sig(D_me)=1.849e-07, sig(D_dm)=3.004e-08
+
+[Clock-WEP Equal-Information Threshold zeta_th (Ali benchmark: zeta=7e-8*(xi/alpha_0) yr^-1)]:
+  Ali 2026 (2-ch 3-row + Lange21)         : zeta_th = 2.368e-08 yr^-1 (xi/a0 = 0.33824, 1.00x below Ali)
+  2-ch 3-row + Filzinger23                : zeta_th = 5.381e-09 yr^-1 (xi/a0 = 0.07687, 4.40x below Ali)
+  2-ch Full-5 Earth + Filzinger23         : zeta_th = 7.948e-09 yr^-1 (xi/a0 = 0.11354, 2.98x below Ali)
+  4-ch Earth WEP+LPI + Filzinger23        : zeta_th = 5.304e-10 yr^-1 (xi/a0 = 0.00758, 44.64x below Ali)
+  4-ch Earth+Sun WEP+LPI + Filzinger23    : zeta_th = 7.076e-10 yr^-1 (xi/a0 = 0.01011, 33.46x below Ali)
+
+[4-charge FULL WEP + LPI + Multi-Clock Secular at zeta=7e-8 yr^-1 (xi/a0=1), chi2/dof=17.69/19]:
+  D_mhat  = (+9.219e-12 +- 1.322e-11)  (+0.70 sigma)
+  D_e     = (+2.605e-12 +- 3.571e-12)  (+0.73 sigma)
+  D_me    = (+4.865e-10 +- 4.088e-10)  (+1.19 sigma)
+  D_dm    = (-6.496e-11 +- 1.933e-10)  (-0.34 sigma)
+
+[Theorem 2: Earth-Scalar-Neutral Blind Spot Closure (alpha_Earth = 0)]:
+  d_mhat-d_g: Delta Q(Sun-Earth)=-3.4009e-02 | 95% |d|< 6.218e-05 (Solar WEP), < 1.399e-02 (Solar LPI)
+  d_e       : Delta Q(Sun-Earth)=-1.2935e-03 | 95% |d|< 6.679e-04 (Solar WEP), < 2.539e-03 (Solar LPI)
+  d_me-d_g  : Delta Q(Sun-Earth)=+1.9578e-04 | 95% |d|< 1.571e-02 (Solar WEP), < 6.472e-02 (Solar LPI)
+  d_dm-d_g  : Delta Q(Sun-Earth)=-1.2211e-03 | 95% |d|< 2.545e-03 (Solar WEP), < inf (Solar LPI)
+
+==============================================================================
+PART 3: UPDATED MULTI-CONSTANT COSMOGRAPHY (MARTINS 2025 + MULLER DEC 2025)
+==============================================================================
+[Audit Muller Dec 2025 Table 2 (PKS1830-211 NE, 18 epochs)]:
+  Weighted mean = -0.0467 +- 0.0289 km/s (published: -0.048 +- 0.028 km/s)
+  Inter-epoch chi2/dof = 74.62/17 (chi2_red=4.389, p=3.41e-09, Birge=2.095)
+  Birge-inflated delta_v = -0.0467 +- 0.0606 km/s (-0.77 sigma)
+  Revised 3sig |Delta alpha/alpha| (PKS1830 NE): 0.477 ppm (const mu), 0.75 ppm (with |Delta mu/mu|<0.54 ppm; vs 0.55 ppm raw)
+
+[6-param Baseline (no Muller 2025), chi2/dof=166.95/75]:
+  a1=(-2.52+-3.49) ppb, a2=(-3.81+-3.05) ppm
+  m1=(+0.21+-0.58) ppm, m2=(-2.87+-2.64) ppm
+  g1=(+0.78+-0.43) ppm, g2=(+0.04+-7.59) ppm
+
+[6-param + Muller Dec 2025 (Birge-inflated NE+B0218) + Part 1 clean m1, chi2/dof=168.59/77]:
+  a1=(-2.51+-3.49) ppb, a2=(-0.563+-1.072) ppm [gain vs Martins 2.8 ppm = 2.61x, vs baseline = 2.85x]
+  m1=(+0.211+-0.399) ppm, m2=(-2.822+-1.873) ppm
+  g1=(+0.777+-0.429) ppm, g2=(-6.451+-4.923) ppm (g2 gain=1.54x)
+  [Sign-flip check]: a2=(+1.395+-1.072) ppm (+1.30 sigma)
+
+[6-param + Muller Dec 2025 (Raw published NE+B0218) + Part 1 clean m1, chi2/dof=168.86/77]:
+  a1=(-2.51+-3.49) ppb, a2=(-0.102+-0.612) ppm [gain vs Martins 2.8 ppm = 4.58x, vs baseline = 4.99x]
+  m1=(+0.211+-0.399) ppm, m2=(-2.812+-1.873) ppm
+  g1=(+0.777+-0.429) ppm, g2=(-7.369+-4.600) ppm (g2 gain=1.65x)
+  [Sign-flip check]: a2=(+1.748+-0.612) ppm (+2.86 sigma)
+
+[4-param (alpha,mu) comparison (clean chi2/dof ~ 1)]:
+  No Muller (Martins 2025 baseline):         a2 = (-0.792 +- 3.624) ppm (chi2/dof=44.03/43)
+  + Muller NE+B0218 (Birge-inflated, clean): a2 = (-0.216 +- 1.088) ppm (gain=3.33x, chi2/dof=44.42/45)
+  + Muller NE+SW+B0218 (Birge+SW, clean):    a2 = (+0.348 +- 0.837) ppm (gain=4.33x, chi2/dof=45.08/46)
+  + Muller NE+B0218 (raw uninflated, clean): a2 = (-0.025 +- 0.613) ppm (gain=5.91x, chi2/dof=44.46/45)
+
+[GUT (R,S) benchmarks (27 alpha + 18 mu + 33 comb + 2 Birge Muller + clocks)]:
+  Unification  (R= 36.0, S=160.0): a1=(-2.80+-3.44) ppb, a2=(+0.1090+-0.0360) ppm [Martins25 sig(a2)=0.04, chi2/dof=173.9/81]
+  Dilaton      (R=109.4, S= 0.0): a1=(-0.55+-2.76) ppb, a2=(-0.0194+-0.0140) ppm [Martins25 sig(a2)=0.02, chi2/dof=174.3/81]
+  UV cutoff    (R=-183.0, S=22.5): a1=(-1.87+-2.07) ppb, a2=(+0.0205+-0.0099) ppm [Martins25 sig(a2)=0.01, chi2/dof=173.6/81]
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED (EXIT 0).
+==============================================================================

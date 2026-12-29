@@ -1,0 +1,45 @@
+=== Test 1: Exact Horizon-Regularization, Phase-Cancellation & Phi^{[-1]} Identities ===
+  max |L_R2(P_tilde f)/P_tilde - L_reg f| = 3.845e-12
+  max relative |h_rho(l)/P_tilde - |d|^(s-1/2+2ia)| = 1.101e-13
+  max |Phi^{[-1]} global identity residual| = 7.944e-15
+  Lucietti-Reall s=-1, m=0, ell=1 horizon coeff q0 = 0.000e+00
+  [PASS] Test 1 passed.
+
+=== Test 2: Exact Ingoing Kerr-Star Frame & Middle-Component Sphere Identity ===
+  max frame orthonormality error (down to r=M) = 5.759e-15
+  max sphere-tangent decomposition error       = 4.441e-16
+  max F(d_th, d_ph) pullback residual          = 1.776e-15
+  max (-*F)(d_th, d_ph) pullback residual      = 4.441e-16
+  max |<W> - 1| across r in [M, 11M]           = 0.000e+00
+  horizon average I_{M,M}/(4pi) = 0.57079633 (exact pi/2-1 = 0.57079633, err=0.00e+00)
+  [PASS] Test 2 passed.
+
+=== Test 3: Spin-Asymmetric Left-Arm Transfer, |d|^(s-1/2) & x-Independent d_alpha ===
+  s=+1: max |f_+(0)/(|d|^(1/2) A_L) - 1|       = 0.0000 (across m=0..32, |d|=1e-5..1e-1)
+  s=-1: max |f_-(0)/(sqrt(C)|d|^(-3/2) A_L)-1/4| = 0.0000 (across m=0..32, |d|=1e-5..1e-1)
+  Phi^{[-1]}: max |Phi(0)/(sqrt(C)|d|^(-1/2) A_L)-1/2| = 0.0000
+  x-independence of |d_alpha R_reg| / (x0^(1/2) * 2T/|d0|) as x -> 0:
+    x = x0/ 2.0: ratio = 1.004663
+    x = x0/ 4.0: ratio = 1.006618
+    x = x0/ 8.0: ratio = 1.007595
+    x = x0/16.0: ratio = 1.008083
+  [PASS] Test 3 passed.
+
+=== Test 4: Zero-Frequency Regularity Lemma (m != 0, alpha -> 0^+/-, NO |alpha|^{-j} blowup) ===
+  (m=1, ell=1, s=+1): |K(3e-4)|=0.39920, |K(+3e-4)-K(-3e-4)|=2.360e-03, |dK/da(2e-3)|=3.8664, |dK/da(5e-4)|=3.9160, |d1(+5e-4)-d1(-5e-4)|=4.919e-02, |d2K/da2(2e-3)|=48.192, |d2K/da2(5e-4)|=48.980
+  (m=1, ell=1, s=-1): |K(3e-4)|=0.07233, |K(+3e-4)-K(-3e-4)|=1.226e-04, |dK/da(2e-3)|=0.2013, |dK/da(5e-4)|=0.2035, |d1(+5e-4)-d1(-5e-4)|=1.479e-03, |d2K/da2(2e-3)|=1.466, |d2K/da2(5e-4)|=1.476
+  (m=2, ell=2, s=+1): |K(3e-4)|=0.18064, |K(+3e-4)-K(-3e-4)|=8.641e-04, |dK/da(2e-3)|=1.4218, |dK/da(5e-4)|=1.4356, |d1(+5e-4)-d1(-5e-4)|=1.374e-02, |d2K/da2(2e-3)|=13.529, |d2K/da2(5e-4)|=13.762
+  (m=4, ell=4, s=+1): |K(3e-4)|=0.05697, |K(+3e-4)-K(-3e-4)|=2.393e-04, |dK/da(2e-3)|=0.3948, |dK/da(5e-4)|=0.3979, |d1(+5e-4)-d1(-5e-4)|=3.152e-03, |d2K/da2(2e-3)|=3.122, |d2K/da2(5e-4)|=3.245
+  Verified forbidden-interval lower bound lambda - k_r^2 > (4/3)^2 => 2g = 8/3 > 2.
+  [PASS] Test 4 passed.
+
+=== Test 5: Generalized Cutout Fourier Decay Rates, 2-Row Det & W_37 Arithmetic ===
+  t^(3/2) |I_plus(t)|  at t=[50.0, 200.0, 800.0, 3200.0]: [1.10743, 0.89937, 0.88336, 0.88599] (exact sqrt(pi)/2 = 0.88623)
+  t^(1/2) |I_minus(t)| at t=[50.0, 200.0, 800.0, 3200.0]: [1.78575, 1.77289, 1.77246, 1.77245] (exact sqrt(pi)   = 1.77245)
+  t^(1/2)/(1+log t)^3 |I_log(t)| at t=[50.0, 200.0, 800.0, 3200.0]: [6.90114, 5.15667, 4.24761, 3.70291] (decreasing toward sqrt(pi)=1.77245)
+  Verified horizon-source radial integrals J_core <= 5 u^{-3/2} log(2+u), J_arm <= 2 u^{-2} log(2+u).
+  2-row determinant min |D_*| = 1.363137 > 0, max relative identity error = 3.66e-16
+  Verified exact B-exponent and W_37(f) derivative count arithmetic.
+  [PASS] Test 5 passed.
+
+ALL 5 VERIFICATION SUITES PASSED in 25.69s.

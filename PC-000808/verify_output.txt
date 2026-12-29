@@ -1,0 +1,102 @@
+================================================================================
+PART 1: EXACT IR-INTENSITY <-> HUANG-RHYS IDENTITY & BROOKES (2007) CHECK
+================================================================================
+  IR unit conversion: 1 (D/A)^2/amu = 42.2561 km/mol (PASS)
+  Brookes Eq.(2) == S_from_IR: S = 0.01036468, A_equiv = 4.74 km/mol, rel_err = 1.23e-09 (PASS)
+  Harmonic H->D scaling: S_CD / S_CH = 1.362770 == sqrt(13/7) = 1.362770 (PASS)
+  At Brookes G_ref (eps=2): S_CH(1-bond) = 0.00346, S_CD(1-bond) = 0.00471
+
+================================================================================
+PART 2: STRUCTURAL & ELECTROSTATIC AUDIT OF ALL 8 HUMAN OR CRYO-EM STRUCTURES
+================================================================================
+  Cofactor audit across all 8 cryo-EM PDBs (8F76,8HTI,8UXY,8UY0,8UYQ,8UXV,8J46,8W77): ZERO metals/redox cofactors (PASS)
+  8F76 (hOR51E2 (Class I, native) + Propionate, 3.10A):
+    Nearest TRP: W85 @ d_COM=29.11A (d_ee=28.20A) | LIG->Galpha=29.38A | W/Y/C max-step=8.05A
+    Hopping path: LIG(7.4A) -> TYR279(7.6A) -> TYR251(8.0A) -> TYR291(7.3A) -> G-alpha
+    Bridging W/Y/C (COM) : TYR197-TYR279 R1=7.81 R2=9.79 Ree=13.39A G/Gref=0.0157 S_Br(e=2)=4.06e-05
+    Bridging W/Y/C (atom): TYR197-TYR279 @C3    R1=6.80 R2=9.73 Ree=13.39A G/Gref=0.0255 S_Br(e=2)=6.62e-05 S_CD(e=2)=1.20e-04
+    All W/Y/C/M/H/F(atom): HIS180-MET206 @O1    G/Gref=0.2485 S_Br(e=1)=2.58e-03 S_Br(e=2)=6.44e-04
+  8HTI (hOR52cs (Class I, cons.) + Octanoate, 2.97A):
+    Nearest TRP: W88 @ d_COM=28.67A (d_ee=27.86A) | LIG->Galpha=24.30A | W/Y/C max-step=9.30A
+    Hopping path: LIG(7.3A) -> TYR254(9.3A) -> TYR220(6.2A) -> G-alpha
+    Bridging W/Y/C (COM) : TYR200-TYR282 R1=9.53 R2=9.31 Ree=16.08A G/Gref=0.0128 S_Br(e=2)=3.32e-05
+    Bridging W/Y/C (atom): TYR200-TYR282 @C4-C5 R1=9.53 R2=9.25 Ree=16.08A G/Gref=0.0130 S_Br(e=2)=3.38e-05 S_CD(e=2)=6.14e-05
+    All W/Y/C/M/H/F(atom): PHE161-PHE261 @C2    G/Gref=0.2337 S_Br(e=1)=2.42e-03 S_Br(e=2)=6.06e-04
+  8UXY (consOR1 (Class II, cons.) + L-menthol, 3.30A):
+    Nearest TRP: W149 @ d_COM=17.77A (d_ee=13.65A) | LIG->Galpha=24.56A | W/Y/C max-step=7.94A
+    Hopping path: LIG(7.9A) -> TYR252(7.8A) -> TYR289(5.0A) -> TYR218(6.8A) -> G-alpha
+    Bridging W/Y/C (COM) : TYR252-TYR259 R1=10.41 R2=5.22 Ree=10.32A G/Gref=0.0411 S_Br(e=2)=1.07e-04
+    Bridging W/Y/C (atom): TYR102-TYR259 @C33   R1=12.78 R2=3.96 Ree=13.34A G/Gref=0.1176 S_Br(e=2)=3.05e-04 S_CD(e=2)=5.54e-04
+    All W/Y/C/M/H/F(atom): HIS155-TYR259 @C33   G/Gref=0.1732 S_Br(e=1)=1.80e-03 S_Br(e=2)=4.49e-04
+  8UY0 (consOR2 (Class II, cons.) + S-carvone, 3.20A):
+    Nearest TRP: W148 @ d_COM=14.67A (d_ee=12.92A) | LIG->Galpha=23.15A | W/Y/C max-step=7.55A
+    Hopping path: LIG(3.9A) -> CYS111(4.7A) -> TYR251(7.6A) -> TYR289(5.2A) -> TYR217(6.6A) -> G-alpha
+    Bridging W/Y/C (COM) : CYS111-TYR258 R1=5.19 R2=5.35 Ree= 9.03A G/Gref=0.1166 S_Br(e=2)=3.02e-04
+    Bridging W/Y/C (atom): CYS201-TYR258 @C7    R1=3.61 R2=5.44 Ree= 8.32A G/Gref=0.2783 S_Br(e=2)=7.21e-04 S_CD(e=2)=1.31e-03
+    All W/Y/C/M/H/F(atom): CYS201-CYS202 @C7    G/Gref=0.3038 S_Br(e=1)=3.15e-03 S_Br(e=2)=7.87e-04
+  8UYQ (consOR4 (Class II, cons.) + 2-methylthiazoline, 3.50A):
+    Nearest TRP: W148 @ d_COM=14.31A (d_ee=12.11A) | LIG->Galpha=26.22A | W/Y/C max-step=12.52A
+    Hopping path: LIG(3.5A) -> TYR72(12.5A) -> TYR286(10.0A) -> G-alpha
+    Bridging W/Y/C (COM) : TYR257-TYR72  R1=5.24 R2=6.44 Ree= 6.95A G/Gref=0.0742 S_Br(e=2)=1.92e-04
+    Bridging W/Y/C (atom): TYR257-TYR72  @CAA   R1=5.32 R2=5.11 Ree= 6.95A G/Gref=0.1357 S_Br(e=2)=3.52e-04 S_CD(e=2)=6.39e-04
+    All W/Y/C/M/H/F(atom): HIS104-MET111 @CAE   G/Gref=0.2375 S_Br(e=1)=2.46e-03 S_Br(e=2)=6.16e-04
+
+================================================================================
+PART 3: THEOREM 1 — EXACT SINGLE-MODE RATE-CONSTRAINED SNR CEILING
+================================================================================
+  Brookes (2007) T=310K benchmark: tau_T0=87.37 ns, tau_T1=1.41 ns, SNR=62.14; at lam=50meV SNR=0.422 < 1 (PASS)
+  Exact closed-form identity SNR_max(lambda_crit^(inv)) == 1 verified to < 1e-12 & numerical grid match (PASS)
+  Cryo-EM bridging W/Y/C Theorem 1 bounds (C-D stretch hw=265.7 meV, k_min=10 s^-1, T=310 K):
+    8F76 (TYR197-TYR279, Ree=13.39A): lam_crit(Br,res/opt)=28.0/38.9 meV | lam_crit(CD,opt/inv)= 73.2/ 292.8 meV | k1_pk=1.61e+03 s^-1 | SNR_max(0.5eV)=0.080
+    8HTI (TYR200-TYR282, Ree=16.08A): lam_crit(Br,res/opt)=26.7/36.4 meV | lam_crit(CD,opt/inv)= 68.1/ 115.3 meV | k1_pk=1.99e+01 s^-1 | SNR_max(0.5eV)=0.002
+    8UXY (TYR102-TYR259, Ree=13.34A): lam_crit(Br,res/opt)=31.6/46.2 meV | lam_crit(CD,opt/inv)= 88.1/ 473.8 meV | k1_pk=7.97e+03 s^-1 | SNR_max(0.5eV)=0.790
+    8UY0 (CYS201-TYR258, Ree= 8.32A): lam_crit(Br,res/opt)=34.1/51.7 meV | lam_crit(CD,opt/inv)= 99.5/1057.7 meV | k1_pk=1.93e+07 s^-1 | SNR_max(0.5eV)=30.839
+    8UYQ (TYR257-TYR72 , Ree= 6.95A): lam_crit(Br,res/opt)=32.0/47.1 meV | lam_crit(CD,opt/inv)= 89.8/ 935.3 meV | k1_pk=6.27e+07 s^-1 | SNR_max(0.5eV)=21.323
+
+================================================================================
+PART 4: THEOREM 2 — MULTI-MODE JORTNER-BIXON & QUANTUM OHMIC DROWNING
+================================================================================
+  Closed-form quantum Ohmic g(tau) vs. direct frequency quadrature: rel_err < 1e-10 (PASS)
+  Discrete Bessel multiphonon sum vs. quantum Ohmic (hwc->0) Fourier quadrature: max rel_err = 2.34e-06 (PASS)
+
+  Collective cyclopentadecanone-h28 vs -d28 contrast [8F76 native hOR51E2, eps_eff=2]:
+    H28 S=(CH:0.00082, bend:0.00088, CO:0.00070) | D28 S=(CD:0.00112, bend:0.00120, CO:0.00070)
+    lam_out lam_in    hwc | C_max(0..0.6) R_max(0..0.6) | C_max(0..1.0) R_max(0..1.0)
+       0.03   0.00  class |       0.98296      116.3860 |       0.99629      537.4477
+       0.03   0.00  30meV |       0.85101       12.4238 |       0.98250      113.2824
+       0.03   0.18  30meV |       0.00983        1.0198 |       0.01573        1.0320
+       0.10   0.18  30meV |       0.00058        1.0012 |       0.00316        1.0063
+       0.30   0.18  class |       0.00027        1.0005 |       0.00059        1.0012
+       0.30   0.18  25meV |       0.00027        1.0005 |       0.00052        1.0010
+       0.30   0.18  50meV |       0.00027        1.0005 |       0.00040        1.0008
+       0.50   0.18  25meV |       0.00026        1.0005 |       0.00026        1.0005
+       0.70   0.18  25meV |       0.00025        1.0005 |       0.00025        1.0005
+
+  Collective cyclopentadecanone-h28 vs -d28 contrast [8UY0 consOR2 bridging (worst-case), eps_eff=2]:
+    H28 S=(CH:0.00898, bend:0.00958, CO:0.00760) | D28 S=(CD:0.01224, bend:0.01305, CO:0.00760)
+    lam_out lam_in    hwc | C_max(0..0.6) R_max(0..0.6) | C_max(0..1.0) R_max(0..1.0)
+       0.03   0.00  class |       0.91090       21.4471 |       0.96681       59.2644
+       0.03   0.00  30meV |       0.78513        8.3080 |       0.94403       34.7347
+       0.03   0.18  30meV |       0.09212        1.2029 |       0.12751        1.2923
+       0.10   0.18  30meV |       0.00613        1.0123 |       0.02980        1.0614
+       0.30   0.18  class |       0.00291        1.0058 |       0.00556        1.0112
+       0.30   0.18  25meV |       0.00293        1.0059 |       0.00493        1.0099
+       0.30   0.18  50meV |       0.00297        1.0060 |       0.00379        1.0076
+       0.50   0.18  25meV |       0.00282        1.0057 |       0.00282        1.0057
+       0.70   0.18  25meV |       0.00276        1.0055 |       0.00276        1.0055
+  Inner-sphere hw_in sensitivity (8UY0, lam_out=0.30, lam_in=0.18, hwc=30meV): 140meV:(0.00292/0.00770), 160meV:(0.00293/0.00594), 180meV:(0.00294/0.00471), 200meV:(0.00294/0.00379) (PASS)
+
+================================================================================
+PART 5: GANE (2013) STATISTICAL AUDIT, EQUILIBRIUM BIE & IMPURITY BOUNDS
+================================================================================
+  Gane Table 1 (acetophenone-d8): 626/1229 (50.94%), two-sided p = 0.5303 (null; all 5 reported p = exact PMF)
+  Gane Table 2 (cyclopentadecanone-d28): 119/132 (90.15%), PMF = 5.917e-23 (pub: 5.9e-23), true 1-sided tail = 6.628e-23
+  Gane Table 2 excluding coauthor LT: 107/120 (89.17%), true 1-sided tail = 7.479e-20
+  Equilibrium dispersion BIE [Acetophenone-d8                        , N_D= 8.00]: ddG = 113.6 J/mol, K_H/K_D = 1.0451 (4.51% shift)
+  Equilibrium dispersion BIE [Cyclopentadecanone (91.3% D, Gane NMR) , N_D=25.56]: ddG = 363.0 J/mol, K_H/K_D = 1.1512 (15.12% shift)
+  Equilibrium dispersion BIE [Cyclopentadecanone-d28 (100% D)        , N_D=28.00]: ddG = 397.6 J/mol, K_H/K_D = 1.1668 (16.68% shift)
+  Trace-impurity ceiling (2-AP air threshold 0.02 ng/L vs 200 ng/L musk vapor): x_imp^min = 1.0e-04 (100 ppm) vs 200MHz NMR limit ~5.0e-03 (PASS)
+
+================================================================================
+ALL PC-000808 VERIFICATION CHECKS PASSED CLEANLY IN 6.96 s.
+================================================================================

@@ -1,0 +1,110 @@
+==============================================================================
+PART 1: EXACT REFUTATION OF MONTANARI & SEMERJIAN SEC. 6, EQ. (39)
+==============================================================================
+
+--- 1A. 2-Spin Ising (r=0, U={1}, U^c={2}): Closed-Form & 8-State Exact ---
+  J=0.5, t=2.0: C_true=0.263761393479, C_MS=0.214973416276, gap=+0.048787977203 (exact to <1e-14)
+  J=0.8, t=2.0: C_true=0.430955719892, C_MS=0.353829782758, gap=+0.077125937134 (exact to <1e-14)
+  J=1.2, t=2.0: C_true=0.659482373156, C_MS=0.587518027658, gap=+0.071964345498 (exact to <1e-14)
+  J=1.5, t=2.0: C_true=0.789023565503, C_MS=0.736738320770, gap=+0.052285244733 (exact to <1e-14)
+
+--- 1B. 3-Spin Ising Chain (r=1, B_1(1)={1,2}, U^c={3}): 32-State Exact ---
+  J=1.2, r=1, t=1.0: C_true=0.79676526 > C_MS=0.78971286, gap=+0.00705240 (0.89% deficit)
+  J=1.2, r=1, t=3.0: C_true=0.61598310 > C_MS=0.56236042, gap=+0.05362268 (8.71% deficit)
+  J=1.2, r=1, t=6.0: C_true=0.45857124 > C_MS=0.36717529, gap=+0.09139595 (19.93% deficit)
+  [PASS] Part 1 verified: MS Eq. (39) fails strictly in the unsafe direction for r=0 and r=1.
+
+==============================================================================
+PART 2: THEOREM 1 (RESOLVENT TYPICAL-CAVITY BOUND: LATTICE & CONTINUUM)
+==============================================================================
+
+--- 2A. 1D Ising Ring (N=10 Exact Diag): Theorem 1 vs Montanari-Semerjian ---
+  J=0.5, r=2 (|U|=5): tau_alpha=2.0490 <= Thm1_UB=8.2773 (G_PTS=0.02016, tau_bar=2.8782) << MS_UB=9.824e+05 (sharpening 1.19e+05x)
+  J=0.5, r=3 (|U|=7): tau_alpha=2.0490 <= Thm1_UB=9.2521 (G_PTS=0.00504, tau_bar=3.3571) << MS_UB=1.730e+08 (sharpening 1.87e+07x)
+  J=0.8, r=3 (|U|=7): tau_alpha=5.9304 <= Thm1_UB=22.8216 (G_PTS=0.10326, tau_bar=6.0391) << MS_UB=4.186e+11 (sharpening 1.83e+10x)
+
+--- 2B. 1D Soft East Model (N=8, beta=1.5, G_PTS=0): Corollary 1.2 ---
+  delta=0.100: G_PTS(0)=0, tau_int=  6.8405 <= E[tau_cav]=  8.3582 (ratio 1.222x)
+  delta=0.010: G_PTS(0)=0, tau_int= 43.7433 <= E[tau_cav]= 81.9399 (ratio 1.873x)
+  delta=0.001: G_PTS(0)=0, tau_int=183.9457 <= E[tau_cav]=817.7569 (ratio 4.446x)
+
+--- 2C. Kinetically-Gated 1D Ising (N=8, J=0.8): Invariant G_PTS, Tunable tau_cav ---
+  delta=1.00: G_PTS(2)=0.219276, tau_alpha=  6.613, tau_int=  8.205, tau_bar=  3.869, Thm1_UB=  26.033
+  delta=0.20: G_PTS(2)=0.219276, tau_alpha= 19.875, tau_int= 24.683, tau_bar= 12.061, Thm1_UB=  81.160
+  delta=0.05: G_PTS(2)=0.219276, tau_alpha= 42.122, tau_int= 52.019, tau_bar= 26.595, Thm1_UB= 178.965
+  delta=0.01: G_PTS(2)=0.219276, tau_alpha= 69.965, tau_int= 86.679, tau_bar= 57.749, Thm1_UB= 388.610
+
+--- 2D. Continuum Overdamped Brownian 2-Particle Double-Well (M=21, 31, 41) ---
+  M=21 (t=1.0): C_f(1)=0.175301 <= G_PTS(0.121349) + tau_bar(0.204658)/1 = 0.326007 (ratio 1.8597x)
+  M=31 (t=1.0): C_f(1)=0.174665 <= G_PTS(0.121349) + tau_bar(0.203705)/1 = 0.325054 (ratio 1.8610x)
+  M=41 (t=1.0): C_f(1)=0.174445 <= G_PTS(0.121349) + tau_bar(0.203376)/1 = 0.324725 (ratio 1.8615x)
+  [PASS] Part 2 verified: Theorem 1 holds across lattice Glauber, KCM, gated Ising, and continuum Brownian.
+
+==============================================================================
+PART 3: THEOREM 2 (STATIC-DYNAMIC SEPARATION ACROSS LOCAL EQUILIBRIUM MODELS)
+==============================================================================
+
+--- 3A. 2D TPM: Exact F_2 Sierpinski Parity Theorem (k=1..5) ---
+  k=1: |S_k| = 3^1 =   3, boundary vertices = [(0, 0), (0, 2), (2, 0)], min graph dist = 2 > r = 1
+  k=2: |S_k| = 3^2 =   9, boundary vertices = [(0, 0), (0, 4), (4, 0)], min graph dist = 4 > r = 3
+  k=3: |S_k| = 3^3 =  27, boundary vertices = [(0, 0), (0, 8), (8, 0)], min graph dist = 8 > r = 7
+  k=4: |S_k| = 3^4 =  81, boundary vertices = [(0, 0), (0, 16), (16, 0)], min graph dist = 16 > r = 15
+  k=5: |S_k| = 3^5 = 243, boundary vertices = [(0, 0), (0, 32), (32, 0)], min graph dist = 32 > r = 31
+
+--- 3B. 2D TPM Exact-Equilibrium 4-Color Heat-Bath Glauber MC (L=64, N_ens=160) ---
+  beta=0.6: c=0.2315, tau_a=   2.0, chi4*= 1.81 (chi4*c=0.418), xi4_OZ=0.58, xi_PTS^lb=0.87, chi4*/(xi_PTS^lb)^2=2.380
+  beta=0.9: c=0.1419, tau_a=   7.8, chi4*= 2.81 (chi4*c=0.399), xi4_OZ=0.13, xi_PTS^lb=1.29, chi4*/(xi_PTS^lb)^2=1.690
+  beta=1.1: c=0.0998, tau_a=  25.3, chi4*= 3.78 (chi4*c=0.377), xi4_OZ=0.96, xi_PTS^lb=1.67, chi4*/(xi_PTS^lb)^2=1.361
+  beta=1.3: c=0.0691, tau_a=  98.2, chi4*= 6.83 (chi4*c=0.472), xi4_OZ=1.97, xi_PTS^lb=2.15, chi4*/(xi_PTS^lb)^2=1.479
+  beta=1.5: c=0.0474, tau_a= 493.0, chi4*= 9.73 (chi4*c=0.461), xi4_OZ=2.62, xi_PTS^lb=2.77, chi4*/(xi_PTS^lb)^2=1.271
+
+--- 3C. 1D Pair-Flip (Dual Ising) KMC (L=256, N_ens=300): xi_PTS = 0, chi4^pers* ~ 1/c ---
+  betaJ=0.5: xi_PTS=0, kappa_0=0.11920, 1/c= 3.72, chi4^pers*= 0.52 (at t=1), chi4*c=0.141
+  betaJ=1.0: xi_PTS=0, kappa_0=0.01799, 1/c= 8.39, chi4^pers*= 0.80 (at t=5), chi4*c=0.095
+  betaJ=1.5: xi_PTS=0, kappa_0=0.00247, 1/c=21.09, chi4^pers*= 1.87 (at t=30), chi4*c=0.089
+  betaJ=2.0: xi_PTS=0, kappa_0=0.00034, 1/c=55.60, chi4^pers*= 4.13 (at t=180), chi4*c=0.074
+
+--- 3D. 2D SPM Analytic Check: xi_4 / xi_PTS ~ c^{-1/2} -> infinity ---
+  betaJ=1.0: xi_PTS~  2.90, xi_4~    8.39, xi_4/xi_PTS~  2.90
+  betaJ=2.0: xi_PTS~  7.46, xi_4~   55.60, xi_4/xi_PTS~  7.46
+  betaJ=3.0: xi_PTS~ 20.11, xi_4~  404.43, xi_4/xi_PTS~ 20.11
+  [PASS] Part 3 verified: All 3 incompatible regimes (xi_PTS=0 & chi4->inf; xi4/xi_PTS->inf; chi4/xi_PTS^d->0) confirmed.
+
+==============================================================================
+PART 4: THEOREM 3 (TIME-SYMMETRIZED TWO-ENDPOINT CHI_4 LOWER BOUND)
+==============================================================================
+  J=0.6, t= 1.0: C_e=0.4386, chi4=0.7478, chi4_iso=0.1462, 1pt=0.1423, 2pt=0.1978 (gain 1.390x) [> chi4_iso!]
+  J=0.6, t= 3.0: C_e=0.1416, chi4=1.4041, chi4_iso=0.2053, 1pt=0.1766, 2pt=0.3094 (gain 1.752x) [> chi4_iso!]
+  J=0.6, t=10.0: C_e=0.0054, chi4=1.8546, chi4_iso=0.0369, 1pt=0.0248, 2pt=0.0493 (gain 1.989x) [> chi4_iso!]
+  J=1.0, t= 1.0: C_e=0.7039, chi4=0.4285, chi4_iso=0.1778, 1pt=0.1751, 2pt=0.2056 (gain 1.174x) [> chi4_iso!]
+  J=1.0, t= 3.0: C_e=0.4301, chi4=1.1107, chi4_iso=0.4619, 1pt=0.4316, 2pt=0.6035 (gain 1.398x) [> chi4_iso!]
+  J=1.0, t=10.0: C_e=0.0923, chi4=2.4585, chi4_iso=0.5241, 1pt=0.4555, 2pt=0.8341 (gain 1.831x) [> chi4_iso!]
+  [PASS] Part 4 verified: Theorem 3 holds to machine precision, strictly sharpens 1-endpoint bound, and exceeds chi4_iso.
+
+==============================================================================
+PART 5: QUANTITATIVE AUDIT OF PUBLISHED SWAP-MC BENCHMARKS REACHING T_g
+==============================================================================
+
+--- 5A. Exact 3D Table I Audit (HS3D, SSV3D, SSP3D): Affine vs Zero-Intercept RFOT ---
+  HS3D : Tg=0.02996, T3=0.04061, m=45.76 (pub 45.5)
+    Affine fit: alpha_aff=0.213 (pub 0.24), c0=-12.95 dec -> log10(tau_eff)=-9.07
+    Zero-int  : alpha_prop=1.199 (at 10^-2*tau_o: 0.886) | psi(th=1.35)=1.979, psi(th=1.84)=1.391
+    Thm 1 B_cav^min(Tg)/B_cav^min(T3)=3.670 vs s_c(T3)/s_c(Tg)=2.045 -> alpha=1 RFOT deficit at Tg = -4.99 decades
+  SSV3D: Tg=0.06714, T3=0.10722, m=32.10 (pub 32.0)
+    Affine fit: alpha_aff=0.733 (pub 0.72), c0=-5.57 dec -> log10(tau_eff)=-2.55
+    Zero-int  : alpha_prop=2.156 (at 10^-2*tau_o: 1.464) | psi(th=1.50)=3.234, psi(th=2.00)=2.156
+    Thm 1 B_cav^min(Tg)/B_cav^min(T3)=3.115 vs s_c(T3)/s_c(Tg)=1.425 -> alpha=1 RFOT deficit at Tg = -6.11 decades
+  SSP3D: Tg=0.42083, T3=0.58533, m=42.70 (pub 42.4)
+    Affine fit: alpha_aff=0.505 (pub 0.49), c0=-11.44 dec -> log10(tau_eff)=-11.03
+    Zero-int  : alpha_prop=2.595 (at 10^-2*tau_o: 1.894) | psi(th=1.50)=3.892, psi(th=2.00)=2.595
+    Thm 1 B_cav^min(Tg)/B_cav^min(T3)=3.576 vs s_c(T3)/s_c(Tg)=1.374 -> alpha=1 RFOT deficit at Tg = -6.94 decades
+
+--- 5B. SSV2D Table I Consistency Check & 2D Exponential xi_d / xi_PTS Decoupling ---
+  SSV2D Table I audit: printed (To=1.006, C=0.25) gives Tg=0.08738, m=26.28 (vs printed 31.2), 1/(Tg*sc)=81.0 (vs ~19.3 in Fig. 5g)
+  2D SSV2D [xi_d(T)/xi_d(To)] / [xi_PTS(T)/xi_PTS(To)]:
+    T_o=0.20: 1.000 | T_mct=0.12: 1.238 | T_g=0.07: 1.985 | T=0.026 (swap eq.): 22.36 (exponential divergence ~ T e^{0.13/T})
+  [PASS] Part 5 verified: Swap-MC 3D RFOT barrier deficit and 2D exponential decoupling confirmed.
+
+==============================================================================
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 32.04 s.
+==============================================================================
