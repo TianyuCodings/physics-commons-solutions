@@ -4,7 +4,7 @@ Self-contained offline verification script for Physics Commons PC-000794:
 "Mechanistic origin of basal metabolic scaling and its curvature in endotherms"
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY (no network, no external paths).
-Reproduces and asserts every theorem, bound, and empirical statistic in SOLUTION.md.
+Reproduces and asserts every theorem, bound, counterexample, and empirical statistic in SOLUTION.md.
 """
 
 import csv
@@ -20,8 +20,10 @@ from scipy.linalg import cho_factor, cho_solve
 from scipy.optimize import brentq, minimize, minimize_scalar
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
+LN2 = math.log(2.0)
 LN10 = math.log(10.0)
 B2_FACTOR = LN10 / 2.0  # beta2_eff = (ln 10 / 2) * kappa
+NC_SHREW = float(2 ** 25)  # 33,554,432 capillaries (Savage, Deeds & Fontana 2008: N_S = 25, n = 2)
 
 
 # ============================================================================
@@ -241,12 +243,13 @@ def load_csv(name):
 
 
 # ============================================================================
-# SECTION 1: Theorem 1 — Universal Physical-Capillary Curvature Ceiling (WBE)
+# SECTION 1: Theorem 1 — Physical-Capillary Curvature Ceiling (Proved Classes)
+#            & Sharp Concave-Transition Boundary Counterexample
 # ============================================================================
 
 def verify_theorem1(mcnab_rows):
     print("=" * 88)
-    print("SECTION 1: THEOREM 1 — PHYSICAL-CAPILLARY CURVATURE CEILING FOR ALL WBE VARIANTS")
+    print("SECTION 1: THEOREM 1 — CURVATURE CEILING (STANDARD & AFFINE/CONVEX RULES) & COUNTEREXAMPLE")
     print("=" * 88)
 
     # 1A. Verify Canonical / RG Fixed-Nbar exact phase-space identity (strictly concave)
@@ -259,7 +262,7 @@ def verify_theorem1(mcnab_rows):
                     continue
                 A = (n ** (q * (1.0 - nbar))) / (n ** q - 1.0)
                 B0 = nbar - 1.0 / (n ** q - 1.0)
-                for Nc in [1e6, 3.355e7, 1e11]:
+                for Nc in [1e6, NC_SHREW, 1e11]:
                     y = math.log(Nc)
                     S = A * math.exp(q * y) + B0
                     Sp = A * q * math.exp(q * y)
@@ -274,9 +277,11 @@ def verify_theorem1(mcnab_rows):
     print(f"[1A] Canonical/RG Fixed-Nbar exact phase-space identity max error: {max_id_err:.2e} (all kappa < 0)")
     assert max_id_err < 1e-14
 
-    # 1B. Exhaustive verification of Theorem 1 universal bound across ALL PT, Small-Nbar, FH, & Asymmetric WBE
-    print("\n[1B] Universal Physical-Capillary Bound: kappa < min(alpha^3/y^2, alpha(1-alpha)^2) <= y/(y+1)^3")
-    for Nc in [1e6, 1e7, 3.355e7, 1e8]:
+    # 1B. Exhaustive verification of Theorem 1A across the three standard transition rules
+    # (fixed distal count Nbar >= 0, fixed proximal count kbar >= 0, proportional transition kbar = gamma*N)
+    # for all 0 <= q2 <= q1 (symmetric and asymmetric WBE networks)
+    print("\n[1B] Theorem 1A Ceiling (Fixed-Nbar, FH, PT; 0 <= q2 <= q1): kappa <= min(a^3/y^2, a(1-a)^2) <= y/(y+1)^3 (strict on a^3/y^2 & y/(y+1)^3)")
+    for Nc in [1e6, 1e7, NC_SHREW, 1e8]:
         y = math.log(Nc)
         bound_uncond = y / ((y + 1.0) ** 3)
         bound_a75 = (0.75 ** 3) / (y ** 2)
@@ -284,7 +289,6 @@ def verify_theorem1(mcnab_rows):
         max_k_pt_a85 = -1.0
         max_k_pt_a75 = -1.0
         max_y2nphip = 0.0
-        # Sweep General Asymmetric Two-Regime PT (0 <= q_lam <= q_pul, n >= 2, gamma in [0, 1])
         for n in [2.0, 3.0, 4.0]:
             lnn = math.log(n)
             for q2 in [0.0, 1e-5, 0.05, 0.2, 0.5]:
@@ -331,7 +335,7 @@ def verify_theorem1(mcnab_rows):
                         if alpha <= 0.75 and kappa > max_k_pt_a75:
                             max_k_pt_a75 = kappa
 
-        # Also check Small-Nbar (Nbar >= 0, 0 <= q2 <= q1) & FH (kbar >= 0, 0 <= q2 <= q1)
+        # Also check Small-Nbar (Nbar >= 0) & FH (kbar >= 0)
         for n in [2.0, 3.0]:
             lnn = math.log(n)
             for q1 in np.geomspace(1e-4, 2.0, 25):
@@ -357,31 +361,94 @@ def verify_theorem1(mcnab_rows):
                     assert kappa_fh < bound_uncond
 
         print(
-            f"  Nc={Nc:8.2e} (y={y:6.3f}): thm ceiling={bound_uncond:.6f} (b2_eff={bound_uncond*B2_FACTOR:.6f}) | "
+            f"  Nc={Nc:10.3e} (y={y:6.3f}): thm ceiling={bound_uncond:.6f} (b2_eff={bound_uncond*B2_FACTOR:.6f}) | "
             f"grid max={max_k_pt:.6f} | a<=0.85 max={max_k_pt_a85:.6f} | "
             f"a<=0.75 thm={bound_a75:.6f} (grid={max_k_pt_a75:.6f})"
         )
         assert max_y2nphip < 1.0
-        if abs(Nc - 3.355e7) < 1e4:
+        if abs(Nc - NC_SHREW) < 1.0:
             assert abs(bound_uncond - 0.002814) < 1e-5
             assert max_k_pt < 0.00265
             assert max_k_pt_a75 < 0.00012
 
+    # 1B-ext. Verify Theorem 1B: Exact curvature decomposition for general C^2 kbar(N) at q2 = 0
+    # and strict extension of Theorem 1 ceiling to ALL affine or convex kbar(N) (kbar''(N) >= 0)
+    print("\n[1B-ext] Theorem 1B Extension (q2=0, general C^2 affine/convex kbar(N), kbar''(N) >= 0):")
+    min_d0 = float("inf")
+    min_d1 = float("inf")
+    max_R_aff = 0.0
+    for v in np.geomspace(1e-5, 20.0, 60):
+        ex = math.expm1(v)
+        D0 = 1.0 / ex
+        for K in [0.0, 0.05, 0.5, 2.0, 10.0, 25.0]:
+            if v * (K + 1.0) > 150.0:
+                continue
+            X = math.exp(v * (K + 1.0)) / ex
+            M0 = math.expm1(v * (K + 1.0)) / ex
+            assert v * X - 1.0 > 0.0
+            d0 = M0 * (2.0 * v * X - 1.0 - v * v * X * D0) - (K * K) * (v * v * X)
+            d1 = (2.0 * v * X - 1.0) + v * v * X * (M0 - D0 - 2.0 * K)
+            min_d0 = min(min_d0, d0)
+            min_d1 = min(min_d1, d1)
+            assert d0 > 0.0 and d1 > 0.0
+            for L in [0.0, 0.5, 5.0, 25.0, 100.0]:
+                N_val = K + L
+                if N_val == 0.0:
+                    continue
+                S = M0 + L
+                W = 2.0 * v * X - 1.0 + v * v * X * (L - D0)
+                assert W > 0.0
+                g_star = (v * X - 1.0) / W
+                assert 0.0 < g_star < 1.0
+                R_star = (N_val * N_val * v * v * X) / (S * W)
+                max_R_aff = max(max_R_aff, R_star)
+                assert R_star < 1.0
+    # Spot-check explicit strictly convex nonlinear rules (kbar''(N) > 0), including positive-kappa regimes
+    max_conv_ratio = -1e9
+    saw_pos_conv = False
+    for q1, a2 in [(1.0 / 3.0, 0.01), (2.0 / 3.0, 0.01), (0.05, 0.0005), (0.2, 0.0002)]:
+        v = q1 * LN2
+        ex = math.expm1(v)
+        D0 = 1.0 / ex
+        for N_val in np.linspace(25.0, 45.0, 41):
+            y = N_val * LN2
+            K = a2 * ((N_val - 25.0) ** 2)
+            g = 2.0 * a2 * (N_val - 25.0)
+            kpp = 2.0 * a2
+            assert 0.0 <= K <= N_val and 0.0 <= g <= 1.0
+            X = math.exp(v * (K + 1.0)) / ex
+            S = (X - D0) + (N_val - K)
+            Sp = (v * g / LN2) * X + (1.0 - g) / LN2
+            Spp_aff = ((v * g / LN2) ** 2) * X
+            Spp = Spp_aff + (kpp / (LN2 ** 2)) * (v * X - 1.0)
+            phi = Sp / S
+            alpha = 1.0 / (1.0 + phi)
+            kappa = ((Sp * Sp - Spp * S) / (S * S)) * (alpha ** 3)
+            cu = y / ((y + 1.0) ** 3)
+            assert kappa < cu
+            if kappa > 0.0:
+                saw_pos_conv = True
+            max_conv_ratio = max(max_conv_ratio, kappa / cu)
+    assert saw_pos_conv
+    print(
+        f"  Exact affine discriminant positivity: min Delta_0={min_d0:.2e} > 0, min Delta_1={min_d1:.2e} > 0 | "
+        f"max Q(gamma_*)/S^2 = {max_R_aff:.6f} < 1 | convex-rule max kappa/ceiling = {max_conv_ratio:.4f}"
+    )
+
     # 1C. Self-consistent Womersley fluid transition (W = 1, omega ~ Nc / Vb = 1 / S(y))
     print("\n[1C] Self-Consistent Womersley Transition (n=2, q=1/3, Nbar = 1.5*log2(S) + N0):")
-    ln2 = math.log(2.0)
     q = 1.0 / 3.0
-    y_shrew = math.log(3.355e7)
+    y_shrew = math.log(NC_SHREW)
     for nbar0 in [10.0, 15.0, 20.0, 24.0]:
-        N_s = y_shrew / ln2
+        N_s = y_shrew / LN2
         S_s = (2.0 ** (q * (N_s - nbar0 + 1.0)) - 1.0) / (2.0 ** q - 1.0) + nbar0
-        N0 = nbar0 - 1.5 * math.log(S_s) / ln2
+        N0 = nbar0 - 1.5 * math.log(S_s) / LN2
 
         def solve_logS(yy):
-            N = yy / ln2
+            N = yy / LN2
             def f(nb):
                 S = (2.0 ** (q * (N - nb + 1.0)) - 1.0) / (2.0 ** q - 1.0) + nb
-                return nb - (1.5 * math.log(S) / ln2 + N0)
+                return nb - (1.5 * math.log(S) / LN2 + N0)
             nb = brentq(f, -20.0, N + 20.0)
             S = (2.0 ** (q * (N - nb + 1.0)) - 1.0) / (2.0 ** q - 1.0) + nb
             return math.log(S)
@@ -403,20 +470,20 @@ def verify_theorem1(mcnab_rows):
             f"kappa={[round(p[1],6) for p in res_pts]}"
         )
 
-    # 1D. Replication of Kolokotrones et al. (2010) Unconstrained vs. Physically-Constrained PT Fit on McNab (N=636)
-    print("\n[1D] Kolokotrones et al. (2010) Unconstrained vs. Physically-Constrained PT Fit (McNab N=636):")
+    # 1D. Replication of Kolokotrones et al. (2010) Unconstrained vs. Physically-Constrained PT/Affine Fit on McNab
+    print("\n[1D] Kolokotrones et al. (2010) Unconstrained vs. Physically-Constrained PT/Affine Fit (McNab N=636):")
     M = np.array([float(r["mass_g"]) for r in mcnab_rows])
     B = np.array([float(r["bmr_w"]) for r in mcnab_rows])
     x10, y10 = np.log10(M), np.log10(B)
-    N = len(M)
-    lin_res = ols_fit(np.column_stack([np.ones(N), x10]), y10)
-    quad_res = ols_fit(np.column_stack([np.ones(N), x10, x10 ** 2]), y10)
+    N_sp = len(M)
+    lin_res = ols_fit(np.column_stack([np.ones(N_sp), x10]), y10)
+    quad_res = ols_fit(np.column_stack([np.ones(N_sp), x10, x10 ** 2]), y10)
 
     def rss_unconstrained_c1_zero(params):
         c0, log_c2, log_pm1 = params
         c2 = math.exp(log_c2)
         p = 1.0 + math.exp(log_pm1)
-        lnB = (np.column_stack([np.ones(N), x10, x10 ** 2]) @ quad_res["beta"]) * LN10
+        lnB = (np.column_stack([np.ones(N_sp), x10, x10 ** 2]) @ quad_res["beta"]) * LN10
         for _ in range(40):
             Bc = np.exp(np.clip(lnB, -30, 30))
             val = c0 * Bc + c2 * (Bc ** p) - M
@@ -441,7 +508,6 @@ def verify_theorem1(mcnab_rows):
     q_fit = p_fit - 1.0
     nbar_upper_koko = 1.0 / (2.0 ** q_fit - 1.0)
 
-    # Exact implied Nc(M_min) upper bound for ANY Nbar >= 0
     M_min = float(M.min())
     idx_min = int(np.argmin(M))
     lnB_min = math.log(B[idx_min])
@@ -452,9 +518,8 @@ def verify_theorem1(mcnab_rows):
     R_fit = abs(c0) * (B_hat_min ** (-q_fit)) / c2
     nNc_upper = R_fit ** (-1.0 / q_fit)
     Nc_min_upper = nNc_upper / 2.0  # for n >= 2
-    violation_factor = 3.355e7 / Nc_min_upper
+    violation_factor = NC_SHREW / Nc_min_upper
 
-    # Also implied Nc at M_max = 407 kg (Camelus dromedarius)
     M_max = float(M.max())
     idx_max = int(np.argmax(M))
     lnB_max = math.log(B[idx_max])
@@ -464,17 +529,18 @@ def verify_theorem1(mcnab_rows):
     B_hat_max = math.exp(lnB_max)
     Nc_max_upper = Nc_min_upper * (B_hat_max / B_hat_min)
 
-    # Physically constrained PT fit (Nc(M_min) >= 3.355e7, n >= 2, gamma in [0,1], q > 0)
-    def rss_phys_pt_boundary(log_q, Nc_floor=3.355e7):
+    # Physically constrained fit across PT / fixed-Nbar / FH / general affine q2=0 (Nc(M_min) >= 2^25)
+    logM_ratio = np.log(M / M_min)
+
+    def rss_phys_pt_boundary(log_q, Nc_floor=NC_SHREW):
         qv = math.exp(log_q)
-        ln2 = math.log(2.0)
         y_min = math.log(Nc_floor)
-        v = qv * ln2
+        v = qv * LN2
         C = math.exp(v) / math.expm1(v)
         D = 1.0 / math.expm1(v)
         F0 = y_min + math.log(C * math.exp(qv * y_min) - D)
-        F_target = F0 + np.log(M / M_min)
-        y_arr = y_min + (1.0 / (1.0 + qv)) * np.log(M / M_min)
+        F_target = F0 + logM_ratio
+        y_arr = y_min + (1.0 / (1.0 + qv)) * logM_ratio
         for _ in range(30):
             ea = np.exp(qv * y_arr)
             S = C * ea - D
@@ -487,22 +553,165 @@ def verify_theorem1(mcnab_rows):
     res_phys = minimize_scalar(rss_phys_pt_boundary, bounds=(-4.0, 2.0), method="bounded", options={"xatol": 1e-10})
     rss_phys = float(res_phys.fun)
     q_phys = math.exp(res_phys.x)
+
+    # Also check general affine (gamma in [0,1], k0 in [0,25], q1 > 0, q2 = 0) grid to verify boundary is global optimum
+    best_aff_rss = rss_phys
+    y_min_25 = math.log(NC_SHREW)
+    for gamma in [0.0, 0.25, 0.5, 0.75, 0.9, 1.0]:
+        for k0 in [0.0, 12.5, 25.0]:
+            delta = k0 - gamma * 25.0
+            for q1 in [0.2, 0.39247, 0.6, 1.0]:
+                v = q1 * LN2
+                if v * (k0 + 1.0 + gamma * 20.0) > 200.0:
+                    continue
+                ex = math.expm1(v)
+                D0 = 1.0 / ex
+                X0 = math.exp(v * (k0 + 1.0)) / ex
+                F0 = y_min_25 + math.log((X0 - D0) + (25.0 - k0))
+                F_target = F0 + logM_ratio
+                y_arr = y_min_25 + 0.72 * logM_ratio
+                for _ in range(30):
+                    Nv = y_arr / LN2
+                    kb = gamma * Nv + delta
+                    X = np.exp(v * (kb + 1.0)) / ex
+                    S = (X - D0) + (Nv - kb)
+                    Sp = (v * gamma / LN2) * X + (1.0 - gamma) / LN2
+                    step = (y_arr + np.log(S) - F_target) / (1.0 + Sp / S)
+                    y_arr -= step
+                    if np.max(np.abs(step)) < 1e-12:
+                        break
+                sh = y_arr / LN10
+                r_aff = float(np.sum((y10 - (float(np.mean(y10 - sh)) + sh)) ** 2))
+                best_aff_rss = min(best_aff_rss, r_aff)
+
     dRSS_quad = lin_res["rss"] - quad_res["rss"]
     dRSS_phys = lin_res["rss"] - rss_phys
-    dAIC_phys_quad = N * math.log(rss_phys / quad_res["rss"])  # lower bound (ignoring extra WBE params)
+    dAIC_phys_quad = N_sp * math.log(rss_phys / quad_res["rss"])  # lower bound (ignoring extra WBE params)
 
     print(f"  Linear OLS RSS = {lin_res['rss']:.6f} | Quadratic OLS RSS = {quad_res['rss']:.6f} (Delta RSS = {dRSS_quad:.6f})")
     print(f"  Unconstrained PT (c1=0): c0={c0:.4f}, c2={c2:.4f}, p={p_fit:.5f} (q={q_fit:.5f}, 1/(2^q-1)={nbar_upper_koko:.3f}), RSS={r_opt.fun:.6f}")
     print(f"  Smallest mammal ({mcnab_rows[idx_min]['species']}, M_min={M_min:.2f} g): B_hat={B_hat_min:.5f} W, |c0|B/(c2 B^p)={R_fit:.6f}")
     print(f"  Implied UPPER BOUND: n*Nc(M_min) <= {nNc_upper:.4f} => Nc(M_min) <= {Nc_min_upper:.4f} capillaries (for n>=2)")
     print(f"  Implied UPPER BOUND at M_max={M_max/1000:.1f} kg ({mcnab_rows[idx_max]['species']}): Nc(M_max) <= {Nc_max_upper:.1f} capillaries")
-    print(f"  Physical violation factor vs shrew Nc=3.355e7: {violation_factor:.2e}x!")
-    print(f"  Physically constrained PT (Nc_min>=3.355e7): q={q_phys:.5f}, RSS={rss_phys:.6f}, Delta RSS vs Lin={dRSS_phys:.6f} ({100*dRSS_phys/dRSS_quad:.3f}% of quad gain), Delta AIC vs Quad >= {dAIC_phys_quad:+.2f}")
+    print(f"  Physical violation factor vs shrew Nc=2^25 ({NC_SHREW:.3e}): {violation_factor:.2e}x!")
+    print(
+        f"  Physically constrained PT/affine (Nc_min>=2^25): q={q_phys:.5f}, RSS={rss_phys:.6f} (affine grid min={best_aff_rss:.6f}), "
+        f"Delta RSS vs Lin={dRSS_phys:.6f} ({100*dRSS_phys/dRSS_quad:.3f}% of quad gain), Delta AIC vs Quad >= {dAIC_phys_quad:+.2f}"
+    )
 
     assert abs(nbar_upper_koko - 6.181) < 0.05
     assert Nc_min_upper < 1.15
     assert violation_factor > 3.0e7
+    assert abs(best_aff_rss - rss_phys) < 1e-6
     assert dAIC_phys_quad > 47.0
+
+    # 1E. Sharpness / Nonlinear Concave Transition Counterexample (Theorem 1C)
+    # kbar(N) = 13.17 - 2.21 * ln(1 + exp(-(N - 32.14)/2.21)), n=2, q2=0, q1=2/3 (and q1=1/3 analog), Nc(M_min) = 2^25
+    print("\n[1E] Theorem 1C Sharpness — Concave Transition Rule Counterexample (kbar''(N) < 0, Nc(M_min) = 2^25):")
+
+    def kbar_ce(N_arr):
+        arg = -(N_arr - 32.14) / 2.21
+        sp = np.where(arg > 30.0, arg, np.log1p(np.exp(np.clip(arg, -100.0, 30.0))))
+        return 13.17 - 2.21 * sp
+
+    def dkbar_ce(N_arr):
+        arg = (N_arr - 32.14) / 2.21
+        return 1.0 / (1.0 + np.exp(np.clip(arg, -100.0, 100.0)))
+
+    def d2kbar_ce(N_arr):
+        p = dkbar_ce(N_arr)
+        return -p * (1.0 - p) / 2.21
+
+    def eval_ce(N_arr, q1_val):
+        y_arr = N_arr * LN2
+        v = q1_val * LN2
+        ex = math.expm1(v)
+        D0 = 1.0 / ex
+        kb = kbar_ce(N_arr)
+        g = dkbar_ce(N_arr)
+        kpp = d2kbar_ce(N_arr)
+        X = np.exp(v * (kb + 1.0)) / ex
+        S = (X - D0) + (N_arr - kb)
+        Sp = (v * g / LN2) * X + (1.0 - g) / LN2
+        Spp_aff = ((v * g / LN2) ** 2) * X
+        Spp = Spp_aff + (kpp / (LN2 ** 2)) * (v * X - 1.0)
+        phi = Sp / S
+        alpha = 1.0 / (1.0 + phi)
+        kappa = ((Sp * Sp - Spp * S) / (S * S)) * (alpha ** 3)
+        kappa_aff = ((Sp * Sp - Spp_aff * S) / (S * S)) * (alpha ** 3)
+        kappa_nl = (alpha ** 3) * (-kpp / (LN2 ** 2)) * ((v * X - 1.0) / S)
+        assert np.max(np.abs(kappa - (kappa_aff + kappa_nl))) < 1e-14
+        # Cross-check analytic curvature against central finite differences of ln S(y)
+        h = 1e-4
+        def logS_only(yy):
+            Nv = yy / LN2
+            k = kbar_ce(Nv)
+            return np.log(np.expm1(v * (k + 1.0)) / ex + (Nv - k))
+        lp, l0, lm = logS_only(y_arr + h), logS_only(y_arr), logS_only(y_arr - h)
+        al_fd = 1.0 / (1.0 + (lp - lm) / (2.0 * h))
+        ka_fd = -((lp - 2.0 * l0 + lm) / (h * h)) * (al_fd ** 3)
+        assert np.max(np.abs(alpha - al_fd)) < 1e-7
+        assert np.max(np.abs(kappa - ka_fd)) < 1e-6
+        return alpha, kappa, kappa_aff, kappa_nl, S
+
+    def fit_ce_mcnab(q1_val):
+        v = q1_val * LN2
+        ex = math.expm1(v)
+        D0 = 1.0 / ex
+        def F_and_dF(yy):
+            Nv = yy / LN2
+            kb = kbar_ce(Nv)
+            g = dkbar_ce(Nv)
+            X = np.exp(v * (kb + 1.0)) / ex
+            S = (X - D0) + (Nv - kb)
+            Sp = (v * g / LN2) * X + (1.0 - g) / LN2
+            return yy + np.log(S), 1.0 + Sp / S
+        F_min, _ = F_and_dF(np.array([y_min_25]))
+        F_target = float(F_min[0]) + logM_ratio
+        y_sol = y_min_25 + 0.75 * logM_ratio
+        for _ in range(30):
+            Fv, dFv = F_and_dF(y_sol)
+            step = (Fv - F_target) / dFv
+            y_sol -= step
+            if np.max(np.abs(step)) < 1e-12:
+                break
+        F_chk, _ = F_and_dF(y_sol)
+        assert np.max(np.abs(F_chk - F_target)) < 1e-11
+        sh = y_sol / LN10
+        intercept = float(np.mean(y10 - sh))
+        rss_val = float(np.sum((y10 - (intercept + sh)) ** 2))
+        return rss_val, y_sol / LN2
+
+    for q1_lbl, q1_val in [("q1=2/3 (non-canonical beta_< = 2^(-2/3))", 2.0 / 3.0),
+                           ("q1=1/3 (canonical area-preserving beta_< = 2^(-1/2))", 1.0 / 3.0)]:
+        rss_ce, N_mcnab = fit_ce_mcnab(q1_val)
+        Ns = np.linspace(float(N_mcnab.min()), float(N_mcnab.max()), 1500)
+        ys = Ns * LN2
+        g_vals = dkbar_ce(Ns)
+        kpp_vals = d2kbar_ce(Ns)
+        assert np.all((g_vals > 0.0) & (g_vals < 1.0))
+        assert np.all(kpp_vals < 0.0)
+        al, ka, ka_aff, ka_nl, _ = eval_ce(Ns, q1_val)
+        cu = ys / ((ys + 1.0) ** 3)
+        cs = np.minimum((al ** 3) / (ys ** 2), al * ((1.0 - al) ** 2))
+        ip = int(np.argmax(ka))
+        ir = int(np.argmax(ka / cs))
+        print(
+            f"  {q1_lbl}:\n"
+            f"    McNab N in [{N_mcnab.min():.3f}, {N_mcnab.max():.3f}], kbar in [{kbar_ce(N_mcnab.min()):.3f}, {kbar_ce(N_mcnab.max()):.3f}], "
+            f"alpha in [{al.min():.4f}, {al.max():.4f}]\n"
+            f"    Peak kappa = {ka[ip]:.5f} (b2_eff={ka[ip]*B2_FACTOR:.5f}) at N={Ns[ip]:.2f}, alpha={al[ip]:.4f} "
+            f"[kappa_aff={ka_aff[ip]:+.5f}, kappa_nonlin={ka_nl[ip]:+.5f}]\n"
+            f"    Exceeds ceiling by {ka[ip]/cu[ip]:.2f}x (uncond) and {ka[ip]/cs[ip]:.2f}x (slope-cond at peak; max {ka[ir]/cs[ir]:.2f}x at N={Ns[ir]:.2f})\n"
+            f"    McNab RSS (Nc(M_min)=2^25) = {rss_ce:.6f} vs Quadratic OLS RSS = {quad_res['rss']:.6f}"
+        )
+        if abs(q1_val - 2.0 / 3.0) < 1e-9:
+            assert abs(rss_ce - 16.0580) < 1e-3
+            assert rss_ce < quad_res["rss"]
+            assert ka[ip] / cs[ip] > 49.0
+        else:
+            assert ka[ip] / cs[ip] > 20.0
+            assert al.min() > 0.82
 
 
 # ============================================================================
@@ -520,25 +729,28 @@ def verify_theorem2(mcnab_rows):
     kbar_max = (Delta / L_mcnab) * math.tanh(Delta * L_mcnab / 4.0)
     b2_eff_max = kbar_max * B2_FACTOR
     k_pop = (Delta ** 2) / 4.0  # 1/36
-    # Verify numerically via 2-term sum centered at geometric mean of [2.2 g, 407 kg]
     M_mid = math.sqrt(2.2 * 407000.0)
     x1, x2 = math.log(2.2), math.log(407000.0)
     a_bal = M_mid ** (-Delta)
+
     def alpha_2term(x):
         r = a_bal * math.exp(Delta * x)
         return (2.0 / 3.0) + Delta * (r / (1.0 + r))
+
     kbar_num = (alpha_2term(x2) - alpha_2term(x1)) / (x2 - x1)
     assert abs(kbar_num - kbar_max) < 1e-14
-    print(f"[2A] Ballesteros [2/3, 1] exact bounds:")
+    print("[2A] Ballesteros [2/3, 1] exact bounds:")
     print(f"  Pointwise Popoviciu ceiling: kappa <= 1/36 = {k_pop:.5f} (beta2_eff <= {k_pop*B2_FACTOR:.5f}, at alpha=5/6)")
     print(f"  Window-averaged ceiling on [2.2g, 407kg] (L={L_mcnab:.3f}): kbar <= {kbar_max:.5f} (beta2_eff <= {b2_eff_max:.5f})")
 
-    # 2B. Organ-composition + cellular specific-rate model (ZERO free fitted parameters)
-    # Anchored at 70 kg human shares from Antol & Kozlowski (2020) p. 156 citing Gallagher et al. (1998):
-    # liver 21.6%, brain 20.2%, heart 8.7%, kidneys 8.2%, skeletal muscle 22.0%, adipose+residual 19.3%
-    # Mammal PGLS organ mass slopes (Antol & Kozlowski 2020 Fig. 1): [0.89, 0.71, 0.92, 0.84, 1.00, 0.99]
-    # Visceral mass-specific MR slopes (Wang et al. 2001 / Karbowski 2007 cited in Antol & Kozlowski p. 156): [-0.27, -0.14, -0.12, -0.08]
-    print("\n[2B] Zero-Free-Parameter Organ-Composition + Cellular Model Predictions:")
+    # 2B. Literature-parameterized organ-composition + cellular specific-rate model
+    # Choices/assumptions explicitly enumerated:
+    #  - Reference shares at M0=70 kg human (Gallagher et al. 1998 via Antol & Kozlowski 2020 p. 156):
+    #    liver 21.6%, brain 20.2%, heart 8.7%, kidneys 8.2%, skeletal muscle 22.0%, lumped adipose(15%)+residual(4.3%) 19.3%
+    #  - Mammalian PGLS organ-mass slopes vs fat-free mass (Antol & Kozlowski 2020 Fig. 1): [0.89, 0.71, 0.92, 0.84, 1.00, 0.99]
+    #  - Visceral mass-specific MR slopes (Wang et al. 2001 / Karbowski 2007 via Antol & Kozlowski p. 156): [-0.27, -0.14, -0.12, -0.08]
+    #  - Free swept assumption: common cellular slope gamma_m in [-0.20, 0.00] for skeletal muscle and adipose+residual
+    print("\n[2B] Literature-Parameterized Organ-Composition + Cellular Model (Swept gamma_m in [-0.20, 0.00]):")
     w_hum = np.array([0.216, 0.202, 0.087, 0.082, 0.220, 0.193])
     M0 = 70000.0
     M_unif = np.geomspace(2.2, 4.0e6, 500)
@@ -553,7 +765,6 @@ def verify_theorem2(mcnab_rows):
         p = terms / B[:, None]
         al = (p * alphas[None, :]).sum(axis=1)
         ka = (p * (alphas[None, :] - al[:, None]) ** 2).sum(axis=1)
-        # Verify Bhatia-Davis bound pointwise!
         bd = (alphas.max() - al) * (al - alphas.min())
         assert np.all(ka <= bd + 1e-14) and np.all(ka >= -1e-15)
         x10, y10 = np.log10(M_arr), np.log10(B)
@@ -561,27 +772,34 @@ def verify_theorem2(mcnab_rows):
         b_q = np.linalg.lstsq(np.column_stack([np.ones(len(x10)), x10, x10 ** 2]), y10, rcond=None)[0]
         return al, ka, float(b_lin[1]), float(b_q[1]), float(b_q[2])
 
-    # Mass-only baselines (mammals & birds)
     _, _, sl_mm, _, b2_mm = eval_org(w_hum, [0.89, 0.71, 0.92, 0.84, 1.00, 0.99], M_unif)
     w_bird = np.array([0.25, 0.08, 0.12, 0.10, 0.30, 0.15])
     _, _, sl_bm, _, b2_bm = eval_org(w_bird, [1.02, 0.69, 0.97, 0.99, 0.96, 0.95], M_unif)
-    print(f"  Mammal organ-mass ONLY (PGLS, uniform 2.2g-4t): lin={sl_mm:.4f}, b2={b2_mm:+.4f} (far too steep!)")
-    print(f"  Bird   organ-mass ONLY (PGLS, uniform 2.2g-4t): lin={sl_bm:.4f}, b2={b2_bm:+.4f} (far too steep!)")
+    print(f"  Mammal organ-mass ONLY (PGLS, uniform 2.2g-4t): lin={sl_mm:.4f}, b2={b2_mm:+.4f} (far too steep)")
+    print(f"  Bird   organ-mass ONLY (PGLS, uniform 2.2g-4t): lin={sl_bm:.4f}, b2={b2_bm:+.4f} (far too steep)")
     assert sl_mm > 0.84 and sl_bm > 0.90
 
-    # Full mammalian organ-mass (PGLS) + visceral cellular decline, sweeping muscle/adipose cellular slope gamma_m
-    print("  Mammal PGLS organ mass + visceral cellular decline (evaluated on exact McNab N=636 mass distribution):")
-    b2_preds = []
-    for gm in [0.00, -0.05, -0.10, -0.15, -0.20]:
+    print("  Mammal PGLS organ mass + visceral cellular decline (McNab N=636 masses & local slope at 1 kg):")
+    b2_preds, lin_preds, al1kg_exact_list, al1kg_quad_list = [], [], [], []
+    for gm in [0.00, -0.05, -0.10, -0.11, -0.15, -0.20]:
         alphas = [0.62, 0.57, 0.80, 0.76, 1.00 + gm, 0.99 + gm]
-        al_u, ka_u, sl_u, _, b2_u = eval_org(w_hum, alphas, M_unif)
+        al_u, _, sl_u, _, b2_u = eval_org(w_hum, alphas, M_unif)
         _, _, sl_m, b1_m, b2_m = eval_org(w_hum, alphas, M_mcnab)
+        al_1kg_arr, _, _, _, _ = eval_org(w_hum, alphas, np.array([1000.0, 2000.0]))
+        al_1kg_exact = float(al_1kg_arr[0])
+        al_1kg_quad = b1_m + 6.0 * b2_m  # local slope at log10(1000 g) = 3
         b2_preds.append(b2_m)
+        lin_preds.append(sl_m)
+        al1kg_exact_list.append(al_1kg_exact)
+        al1kg_quad_list.append(al_1kg_quad)
         print(
-            f"    gamma_m={gm:+.2f}: alpha(2.2g)={al_u[0]:.4f}, alpha(4t)={al_u[-1]:.4f} | "
-            f"unif(lin={sl_u:.4f}, b2={b2_u:+.4f}) | McNab-dist(lin={sl_m:.4f}, b1={b1_m:.4f}, b2={b2_m:+.4f})"
+            f"    gamma_m={gm:+.2f}: alpha(2.2g)={al_u[0]:.4f}, alpha(1kg)={al_1kg_exact:.4f} (quad:{al_1kg_quad:.4f}), "
+            f"alpha(4t)={al_u[-1]:.4f} | McNab-dist(lin={sl_m:.4f}, b1={b1_m:.4f}, b2={b2_m:+.4f})"
         )
+    # Assert curvature range AND explicit baseline-slope mismatch (Point 3)
     assert 0.010 < min(b2_preds) < max(b2_preds) < 0.025
+    assert 0.663 < min(lin_preds) and max(lin_preds) < 0.672  # well below McNab 0.7181
+    assert 0.667 < min(al1kg_exact_list) and max(al1kg_quad_list) < 0.683  # well below terrestrial PGLS 0.711-0.741
 
 
 # ============================================================================
@@ -592,12 +810,11 @@ def verify_theorem3():
     print("\n" + "=" * 88)
     print("SECTION 3: THEOREM 3B — WHITE ET AL. (2022) EXACT GAUGE & SCALE INVARIANCE")
     print("=" * 88)
-    # Exact published parameters from White et al. (2022) Zenodo Optimality model v1.R
     rho0 = 0.01
     rhomat = 0.61 ** 3
     b_repro = 1.137
-    eta = float(np.mean([0.5, 0.48, 0.45, 0.29, 0.42, 0.46]))  # 1 - 1/f = 0.433333...
-    Lambda_ref = eta * 120.0 / 100.0  # L0=120, Minf=100
+    eta = float(np.mean([0.5, 0.48, 0.45, 0.29, 0.42, 0.46]))
+    Lambda_ref = eta * 120.0 / 100.0
     k_surv = math.log(1000.0)
 
     def repro_dimless(b, Lambda=Lambda_ref):
@@ -685,9 +902,9 @@ def verify_empirical_and_fwl(datasets):
             f"dAIC(Bal-Lin)={dAIC_bal_lin:+.2f}, dAIC(Bal-Quad)={dAIC_bal_quad:+.2f}, dAIC(Quad-Lin)={dAIC_quad_lin:+.2f}"
         )
 
-        # Assert exact published reproductions for Kolokotrones Table 1 & SI §1.2
         if "McNab" in label:
             assert n == 636
+            assert abs(lin["beta"][1] - 0.7181) < 2e-4
             assert abs(quad["beta"][0] - (-1.5078)) < 2e-4
             assert abs(quad["beta"][1] - 0.5400) < 2e-4
             assert abs(quad["beta"][2] - 0.0322) < 2e-4
@@ -731,16 +948,20 @@ def verify_empirical_and_fwl(datasets):
                 assert abs(r_wT["beta"][2] - 0.0279) < 2e-4
                 assert r_wT["beta"][2] > r_noT["beta"][2]
 
-    # Section 5: FWL Clade-Mixture Decomposition, Marine Audit, Carnivora, & Marsupialia
+    # Section 5: Separate reporting of (a) exact full-dataset FWL clade intercept-shift terms,
+    # (b) marine-removal-only drops, and (c) combined marine-removal + clade-FE drops (Reviewer Point 2)
     print("\n" + "=" * 88)
-    print("SECTION 5: THEOREM 4 — EXACT FWL CLADE-MIXTURE DECOMPOSITION & MARINE/CLADE AUDIT")
+    print("SECTION 5: THEOREM 4 — SEPARATED FWL CLADE INTERCEPT-SHIFT vs. MARINE+FE CURVATURE REDUCTION")
     print("=" * 88)
 
-    for label, rows, b_col, g_col in [
-        ("McNab (N=636)", datasets["mcnab"], "bmr_w", "order"),
-        ("Sieg (N=695)", datasets["sieg"], "bmr_mlo2_h", "order"),
-        ("Genoud (N=817)", datasets["genoud"], "bmr_mlo2_h", "taxon"),
-        ("Clarke (N=634)", datasets["clarke"], "bmr_w", "ord_id"),
+    expected_fwl = {"McNab": 39.4, "Sieg": 23.7, "Genoud": 44.8, "Clarke": 42.9}
+    expected_tot = {"McNab": 59.1, "Sieg": 49.0, "Genoud": 71.6, "Clarke": 56.0}
+
+    for key, label, rows, b_col, g_col in [
+        ("McNab", "McNab (N=636)", datasets["mcnab"], "bmr_w", "order"),
+        ("Sieg", "Sieg (N=695)", datasets["sieg"], "bmr_mlo2_h", "order"),
+        ("Genoud", "Genoud (N=817)", datasets["genoud"], "bmr_mlo2_h", "taxon"),
+        ("Clarke", "Clarke (N=634)", datasets["clarke"], "bmr_w", "ord_id"),
     ]:
         x = np.log10(np.array([float(r["mass_g"]) for r in rows]))
         y = np.log10(np.array([float(r[b_col]) for r in rows]))
@@ -752,17 +973,23 @@ def verify_empirical_and_fwl(datasets):
         yt = np.log10(np.array([float(r[b_col]) for r in terr_rows]))
         qt = ols_fit(np.column_stack([np.ones(len(xt)), xt, xt ** 2]), yt)
         dec_t = simpson_fwl_decomp(xt, yt, [r[g_col] for r in terr_rows])
-        total_red = 1.0 - dec_t["b2_fe"] / dec["b2_pool"]
+
+        pct_fwl = 100.0 * dec["frac_grade"]
+        pct_mar_only = 100.0 * (1.0 - float(qt["beta"][2]) / dec["b2_pool"])
+        pct_tot = 100.0 * (1.0 - dec_t["b2_fe"] / dec["b2_pool"])
 
         print(f"\n--- {label} ({len(set(grps))} groups, {len(rows)-len(terr_rows)} marine) ---")
         print(
-            f"  Pooled b2 = {dec['b2_pool']:+.4f} -> FE-int b2 = {dec['b2_fe']:+.4f} +/- {dec['se_b2_fe']:.4f} (t={dec['t_b2_fe']:.2f}) | "
-            f"Grade-Shift = {dec['delta_grade']:+.4f} ({100*dec['frac_grade']:.1f}%)"
+            f"  [Full-dataset exact FWL] Pooled b2 = {dec['b2_pool']:+.4f} -> Full FE-int b2 = {dec['b2_fe']:+.4f} +/- {dec['se_b2_fe']:.4f} (t={dec['t_b2_fe']:.2f}) | "
+            f"Exact clade intercept-shift = {dec['delta_grade']:+.4f} ({pct_fwl:.1f}%)"
         )
         print(
-            f"  Terrestrial (N={len(terr_rows)}): pooled b2 = {qt['beta'][2]:+.4f} (t={qt['t'][2]:.2f}) -> "
-            f"FE-int b2 = {dec_t['b2_fe']:+.4f} +/- {dec_t['se_b2_fe']:.4f} (t={dec_t['t_b2_fe']:.2f}) "
-            f"[Total reduction vs pooled: {100*total_red:.1f}%]"
+            f"  [Marine removal only]    Terrestrial pooled (N={len(terr_rows)}) b2 = {qt['beta'][2]:+.4f} (t={qt['t'][2]:.2f}) "
+            f"[Marine-only drop: {pct_mar_only:.1f}%]"
+        )
+        print(
+            f"  [Marine + Clade FE-int]  Terrestrial FE-int b2 = {dec_t['b2_fe']:+.4f} +/- {dec_t['se_b2_fe']:.4f} (t={dec_t['t_b2_fe']:.2f}) "
+            f"[Combined drop vs full pooled: {pct_tot:.1f}%; within-terr FWL: {100*dec_t['frac_grade']:.1f}%]"
         )
         if "Clarke" not in label:
             top = sorted(dec["contribs"].items(), key=lambda kv: -abs(kv[1]))[:6]
@@ -771,8 +998,9 @@ def verify_empirical_and_fwl(datasets):
                     f"    FWL {g:20s} (n={dec['counts'][g]:3d}, mean_x={dec['mean_x'][g]:.2f}, "
                     f"zt={dec['mean_zt'][g]:+.2f}, a={dec['a_hat'][g]:+.3f}): {c:+.5f}"
                 )
-        assert 0.45 < total_red < 0.80, f"Unexpected reduction {total_red}"
-        if "Genoud" in label:
+        assert abs(pct_fwl - expected_fwl[key]) < 0.15
+        assert abs(pct_tot - expected_tot[key]) < 0.15
+        if key == "Genoud":
             assert abs(dec_t["b2_fe"] - 0.0060) < 5e-4
             assert abs(dec_t["t_b2_fe"]) < 1.3
 
@@ -857,7 +1085,6 @@ def verify_pgls(datasets):
     print("SECTION 6: EXACT PAGEL-LAMBDA REML PGLS ON MAMMALS (FritzTree) & BIRDS (bird.tre)")
     print("=" * 88)
 
-    # 6A. Mammalian PGLS on FritzTree.tre
     fp, fl, fn, fc = parse_newick_file(DATA_DIR / "FritzTree.tre")
     ftips = {nm for idx, nm in enumerate(fn) if nm and len(fc[idx]) == 0}
 
@@ -884,9 +1111,8 @@ def verify_pgls(datasets):
     r_mc_tT = pagel_pgls(np.column_stack([np.ones(mtt.sum()), xm[mtt], xm[mtt] ** 2, 1.0 / (tbm[mtt] + 273.15)]), ym[mtt], C_mc[np.ix_(mtt, mtt)])
     print(f"McNab/Fritz ALL no Tb  (N={r_mc_all['n']}): lam={r_mc_all['lam']:.4f}, b1={r_mc_all['beta'][1]:.4f}, b2={r_mc_all['beta'][2]:+.4f}+/-{r_mc_all['se'][2]:.4f} (t={r_mc_all['t'][2]:.2f}, p={r_mc_all['p'][2]:.3e})")
     print(f"McNab/Fritz ALL w/ Tb  (N={r_mc_wT['n']}): lam={r_mc_wT['lam']:.4f}, b1={r_mc_wT['beta'][1]:.4f}, b2={r_mc_wT['beta'][2]:+.4f}+/-{r_mc_wT['se'][2]:.4f} (t={r_mc_wT['t'][2]:.2f}, p={r_mc_wT['p'][2]:.3e})")
-    print(f"McNab/Fritz TERR no Tb (N={r_mc_terr['n']}): lam={r_mc_terr['lam']:.4f}, b1={r_mc_terr['beta'][1]:.4f}, b2={r_mc_terr['beta'][2]:+.4f}+/-{r_mc_terr['se'][2]:.4f} (t={r_mc_terr['t'][2]:.2f}, p={r_mc_terr['p'][2]:.3e})")
-    print(f"McNab/Fritz TERR w/ Tb (N={r_mc_tT['n']}): lam={r_mc_tT['lam']:.4f}, b1={r_mc_tT['beta'][1]:.4f}, b2={r_mc_tT['beta'][2]:+.4f}+/-{r_mc_tT['se'][2]:.4f} (t={r_mc_tT['t'][2]:.2f}, p={r_mc_tT['p'][2]:.3e})")
-    # Exact check against Kolokotrones SI §2.2.4 (+0.0126 +/- 0.0050; with Tb +0.0218 +/- 0.0058)
+    print(f"McNab/Fritz TERR no Tb (N={r_mc_terr['n']}): lam={r_mc_terr['lam']:.4f}, b1={r_mc_terr['beta'][1]:.4f}, b2={r_mc_terr['beta'][2]:+.4f}+/-{r_mc_terr['se'][2]:.4f} (t={r_mc_terr['t'][2]:.2f}, p={r_mc_terr['p'][2]:.3e}) | alpha(1kg)={r_mc_terr['beta'][1]+6*r_mc_terr['beta'][2]:.4f}")
+    print(f"McNab/Fritz TERR w/ Tb (N={r_mc_tT['n']}): lam={r_mc_tT['lam']:.4f}, b1={r_mc_tT['beta'][1]:.4f}, b2={r_mc_tT['beta'][2]:+.4f}+/-{r_mc_tT['se'][2]:.4f} (t={r_mc_tT['t'][2]:.2f}, p={r_mc_tT['p'][2]:.3e}) | alpha(1kg)={r_mc_tT['beta'][1]+6*r_mc_tT['beta'][2]:.4f}")
     assert abs(r_mc_all["beta"][2] - 0.0126) < 2e-4
     assert abs(r_mc_wT["beta"][2] - 0.0216) < 3e-4
 
@@ -909,8 +1135,8 @@ def verify_pgls(datasets):
     mtts = mts & ts
     r_sg_tT = pagel_pgls(np.column_stack([np.ones(mtts.sum()), xs[mtts], xs[mtts] ** 2, 1.0 / (tbs[mtts] + 273.15)]), ys[mtts], C_sg[np.ix_(mtts, mtts)])
     print(f"Sieg/Fritz  ALL no Tb  (N={r_sg_all['n']}): lam={r_sg_all['lam']:.4f}, b1={r_sg_all['beta'][1]:.4f}, b2={r_sg_all['beta'][2]:+.4f}+/-{r_sg_all['se'][2]:.4f} (t={r_sg_all['t'][2]:.2f}, p={r_sg_all['p'][2]:.3e})")
-    print(f"Sieg/Fritz  TERR no Tb (N={r_sg_terr['n']}): lam={r_sg_terr['lam']:.4f}, b1={r_sg_terr['beta'][1]:.4f}, b2={r_sg_terr['beta'][2]:+.4f}+/-{r_sg_terr['se'][2]:.4f} (t={r_sg_terr['t'][2]:.2f}, p={r_sg_terr['p'][2]:.3e})")
-    print(f"Sieg/Fritz  TERR w/ Tb (N={r_sg_tT['n']}): lam={r_sg_tT['lam']:.4f}, b1={r_sg_tT['beta'][1]:.4f}, b2={r_sg_tT['beta'][2]:+.4f}+/-{r_sg_tT['se'][2]:.4f} (t={r_sg_tT['t'][2]:.2f}, p={r_sg_tT['p'][2]:.3e})")
+    print(f"Sieg/Fritz  TERR no Tb (N={r_sg_terr['n']}): lam={r_sg_terr['lam']:.4f}, b1={r_sg_terr['beta'][1]:.4f}, b2={r_sg_terr['beta'][2]:+.4f}+/-{r_sg_terr['se'][2]:.4f} (t={r_sg_terr['t'][2]:.2f}, p={r_sg_terr['p'][2]:.3e}) | alpha(1kg)={r_sg_terr['beta'][1]+6*r_sg_terr['beta'][2]:.4f}")
+    print(f"Sieg/Fritz  TERR w/ Tb (N={r_sg_tT['n']}): lam={r_sg_tT['lam']:.4f}, b1={r_sg_tT['beta'][1]:.4f}, b2={r_sg_tT['beta'][2]:+.4f}+/-{r_sg_tT['se'][2]:.4f} (t={r_sg_tT['t'][2]:.2f}, p={r_sg_tT['p'][2]:.3e}) | alpha(1kg)={r_sg_tT['beta'][1]+6*r_sg_tT['beta'][2]:.4f}")
 
     # Genoud on FritzTree
     seen = set(); gn_u = []
@@ -932,13 +1158,19 @@ def verify_pgls(datasets):
     r_gn_euth = pagel_pgls(np.column_stack([np.ones(geuth.sum()), xg[geuth], xg[geuth] ** 2]), yg[geuth], C_gn[np.ix_(geuth, geuth)])
     print(f"Genoud/Fritz LIN ALL   (N={r_gn_lin['n']}): lam={r_gn_lin['lam']:.4f}, slope={r_gn_lin['beta'][1]:.4f}+/-{r_gn_lin['se'][1]:.4f}")
     print(f"Genoud/Fritz QUAD ALL  (N={r_gn_all['n']}): lam={r_gn_all['lam']:.4f}, b1={r_gn_all['beta'][1]:.4f}, b2={r_gn_all['beta'][2]:+.4f}+/-{r_gn_all['se'][2]:.4f} (t={r_gn_all['t'][2]:.2f}, p={r_gn_all['p'][2]:.3e})")
-    print(f"Genoud/Fritz QUAD TERR (N={r_gn_terr['n']}): lam={r_gn_terr['lam']:.4f}, b1={r_gn_terr['beta'][1]:.4f}, b2={r_gn_terr['beta'][2]:+.4f}+/-{r_gn_terr['se'][2]:.4f} (t={r_gn_terr['t'][2]:.2f}, p={r_gn_terr['p'][2]:.3e})")
+    print(f"Genoud/Fritz QUAD TERR (N={r_gn_terr['n']}): lam={r_gn_terr['lam']:.4f}, b1={r_gn_terr['beta'][1]:.4f}, b2={r_gn_terr['beta'][2]:+.4f}+/-{r_gn_terr['se'][2]:.4f} (t={r_gn_terr['t'][2]:.2f}, p={r_gn_terr['p'][2]:.3e}) | alpha(1kg)={r_gn_terr['beta'][1]+6*r_gn_terr['beta'][2]:.4f}")
     print(f"Genoud/Fritz QUAD MARS (N={r_gn_mars['n']}): lam={r_gn_mars['lam']:.4f}, b1={r_gn_mars['beta'][1]:.4f}, b2={r_gn_mars['beta'][2]:+.4f}+/-{r_gn_mars['se'][2]:.4f} (t={r_gn_mars['t'][2]:.2f}, p={r_gn_mars['p'][2]:.3e})")
-    print(f"Genoud/Fritz QUAD EUTH (N={r_gn_euth['n']}): lam={r_gn_euth['lam']:.4f}, b1={r_gn_euth['beta'][1]:.4f}, b2={r_gn_euth['beta'][2]:+.4f}+/-{r_gn_euth['se'][2]:.4f} (t={r_gn_euth['t'][2]:.2f}, p={r_gn_euth['p'][2]:.3e})")
+    print(f"Genoud/Fritz QUAD EUTH (N={r_gn_euth['n']}): lam={r_gn_euth['lam']:.4f}, b1={r_gn_euth['beta'][1]:.4f}, b2={r_gn_euth['beta'][2]:+.4f}+/-{r_gn_euth['se'][2]:.4f} (t={r_gn_euth['t'][2]:.2f}, p={r_gn_euth['p'][2]:.3e}) | alpha(1kg)={r_gn_euth['beta'][1]+6*r_gn_euth['beta'][2]:.4f}")
     assert abs(r_gn_mars["t"][2]) < 0.5
     assert 0.009 < r_mc_terr["beta"][2] < 0.012
     assert 0.010 < r_gn_terr["beta"][2] < 0.013
     assert 0.013 < r_sg_terr["beta"][2] < 0.016
+    # Assert terrestrial PGLS local slopes at 1 kg all lie in [0.71, 0.745] (Point 3 slope-mismatch comparison)
+    terr_1kg_slopes = [
+        float(r["beta"][1] + 6.0 * r["beta"][2])
+        for r in (r_mc_terr, r_mc_tT, r_sg_terr, r_sg_tT, r_gn_terr, r_gn_euth)
+    ]
+    assert min(terr_1kg_slopes) > 0.710 and max(terr_1kg_slopes) < 0.745
 
     # 6B. Avian PGLS & phylogenetic clade extraction on bird.tre
     bp, bl, bn, bc = parse_newick_file(DATA_DIR / "bird.tre")
@@ -961,7 +1193,6 @@ def verify_pgls(datasets):
                 stk.extend(bc[u])
         return out
 
-    # Extract exact monophyletic clades: Palaeognathae, Trochilidae, Passeriformes
     order_nodes = []
     stk = [0]
     while stk:
@@ -972,7 +1203,6 @@ def verify_pgls(datasets):
     pal_root = [v for v in bc[0] if tip_cnt[v] < 200][0]
     pal_clade = get_desc(pal_root)
 
-    # Trochilidae via MRCA of four hummingbird species spanning Phaethornithinae + Trochilinae
     h_anc = get_anc(btip_to_node["Phaethornis_hispidus"])
     for sp in ["Ocreatus_underwoodii", "Colibri_thalassinus", "Sephanoides_sephaniodes"]:
         a2 = get_anc(btip_to_node[sp])
@@ -982,7 +1212,6 @@ def verify_pgls(datasets):
         h_anc = h_anc[:k]
     troch_clade = get_desc(h_anc[-1])
 
-    # Passeriformes via pure Fristoe clade (max Passeriformes tips with 0 Non-Passeriformes)
     fr_rows = datasets["fristoe"]
     pass_set = {r["species"].replace(" ", "_") for r in fr_rows if r["order"].lower() == "passeriformes"}
     nonp_set = {r["species"].replace(" ", "_") for r in fr_rows if r["order"].lower() != "passeriformes"}
@@ -1000,7 +1229,6 @@ def verify_pgls(datasets):
     print(f"\nbird.tre monophyletic clades: Passeriformes={len(pass_clade)}, Trochilidae={len(troch_clade)}, Palaeognathae={len(pal_clade)}")
     assert len(pass_clade) == 5966 and len(troch_clade) == 334 and len(pal_clade) == 58
 
-    # Fristoe (2015) birds PGLS (BMR, Cmin, Tb-Tlc)
     C_fr = build_vcv(bp, bl, bn, bc, [r["species"].replace(" ", "_") for r in fr_rows])
     xf = np.log10(np.array([float(r["mass_g"]) for r in fr_rows]))
     for lbl, vec in [
@@ -1021,7 +1249,6 @@ def verify_pgls(datasets):
         if lbl == "Cmin":
             assert abs(rl["beta"][1] - 0.5102) < 5e-4
 
-    # Londoño (2015) birds PGLS
     seen = set(); ln_u = []
     for r in datasets["londono"]:
         tip = r["species"].replace(" ", "_")
@@ -1042,7 +1269,6 @@ def verify_pgls(datasets):
     mk_npt = is_nonp & (~is_troch)
     rl_npt = pagel_pgls(np.column_stack([np.ones(mk_npt.sum()), xl[mk_npt], xl[mk_npt] ** 2]), yl[mk_npt], C_ln[np.ix_(mk_npt, mk_npt)])
     rl_lit = pagel_pgls(np.column_stack([np.ones(is_lit.sum()), xl[is_lit], xl[is_lit] ** 2]), yl[is_lit], C_ln[np.ix_(is_lit, is_lit)])
-    # Also Londoño "This Study" OLS check (shallow slope, slightly concave)
     this_rows = [r for r in datasets["londono"] if r["source"] == "This Study"]
     xth = np.log10(np.array([float(r["mass_g"]) for r in this_rows]))
     yth = np.log10(np.array([float(r["bmr_w"]) for r in this_rows]))
@@ -1076,7 +1302,7 @@ def main():
     verify_pgls(datasets)
     elapsed = time.time() - t0
     print("\n" + "=" * 88)
-    print(f"ALL THEOREMS, BOUNDS, AND MULTI-DATASET ASSERTIONS PASSED in {elapsed:.2f}s.")
+    print(f"ALL THEOREMS, BOUNDS, COUNTEREXAMPLES, AND MULTI-DATASET ASSERTIONS PASSED in {elapsed:.2f}s.")
     print("=" * 88)
 
 

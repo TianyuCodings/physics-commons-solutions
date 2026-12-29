@@ -7,10 +7,11 @@ Dependencies: Python 3 standard library + numpy + scipy ONLY (zero network calls
 Data directory: Path(__file__).resolve().parent / "data" (all staged offline datasets).
 Usage: cd /tmp && python3 /workspace/submission/PC-003186/verify.py
 
-Reproduces and asserts every numerical result in SOLUTION.md across four independent pillars:
-  1. Direct "evolution-free" coeval young-host cosmology test (DES-Dovekie + Pantheon+,
-     BBC / mass-step-removed BBC / raw SALT3 & SALT2; SN-only wCDM profile-chi2(q0) +
-     DESI DR2 BAO + Planck 2018 CMB flat w0waCDM with Student-t importance sampling).
+Reproduces and asserts every numerical result in SOLUTION.md and CHANGES.md across four pillars:
+  1. Redshift-binned age-matched young-host cosmology, cosmology-free Quiescent-vs-Coeval
+     differential test, direct comparison with Son et al. (2025, Sec. 5 & Fig. 10), and
+     full model-family breakdown (SN-only LCDM / wCDM / w0waCDM [wa>=-3 & free wa],
+     Joint SN+BAO, and Joint SN+BAO+CMB flat w0waCDM with Student-t importance sampling).
   2. Simultaneous non-linear EIV standardization (broken-alpha + beta(M_*) + global/local
      mass & age) across volume-limited ZTF SN Ia DR2 (z <= 0.06, N=883, dust-free c<0 &
      outskirts dDLR>1), DES-Dovekie (P_Ia>0.99, N=1,619), and Pantheon+ (N=1,590 / 1,469),
@@ -30,8 +31,7 @@ import os
 import time
 from pathlib import Path
 
-# Prevent OpenBLAS/OMP 64-thread oversubscription on small-matrix Woodbury & Cholesky calls
-# (100% bit-for-bit identical numerical outputs; cuts wall-clock runtime ~2.6x and CPU time ~17x).
+# Prevent OpenBLAS/OMP thread oversubscription on small-matrix Woodbury & Cholesky calls
 for _blas_var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ.setdefault(_blas_var, "1")
 
@@ -42,9 +42,10 @@ from scipy.interpolate import CubicSpline
 DATA_DIR = Path(__file__).resolve().parent / "data"
 C_KMS = 299792.458
 H0_FID = 70.0
+H0_GYR = 70.0 / 977.79222168  # Gyr^-1
 
 # ---------------------------------------------------------------------------
-# Cosmology & DESI DR2 BAO + Planck 2018 compressed CMB likelihood
+# Cosmology, Cosmic Age, SFH+DTD Age Models, & DESI DR2 BAO + Planck 2018 CMB
 # ---------------------------------------------------------------------------
 GL_X, GL_W = np.polynomial.legendre.leggauss(48)
 
@@ -79,6 +80,113 @@ _CMB_CORR = np.array([
 CMB_ICOV = linalg.inv(np.outer(_CMB_ERR, _CMB_ERR) * _CMB_CORR)
 
 
+def t_univ_gyr(z, Om=0.315):
+    """Exact flat-LCDM cosmic age in Gyr (H0=70 km/s/Mpc, Om=0.315)."""
+    z = np.asarray(z, dtype=np.float64)
+    a = 1.0 / (1.0 + z)
+    Ol = 1.0 - Om
+    return (2.0 / (3.0 * H0_GYR * np.sqrt(Ol))) * np.arcsinh(np.sqrt((Ol / Om) * (a ** 3)))
+
+
+# SFH inversion lookup grids (Chabrier return fraction R=0.40)
+_R_RET = 0.40
+_X_GRID = np.geomspace(1e-3, 80.0, 2000)
+_EX = np.exp(-_X_GRID)
+_SSFR_T_DEL = (_X_GRID ** 2 * _EX) / (1.0 - (1.0 + _X_GRID) * _EX)  # delayed-tau: 2 -> 0
+_SSFR_T_EXP = (_X_GRID * _EX) / (1.0 - _EX)                          # exp-tau: 1 -> 0
+
+
+def sfh_ages_from_ssfr(z_arr, log_ssfr_arr, sfh_type="delayed_tau", t_form=0.5, dtd_type="C14"):
+    """
+    Invert a parametric SFH (delayed-tau psi(t)=t*exp(-t/tau) or exponential-tau psi(t)=exp(-t/tau))
+    starting at t_form=0.5 Gyr (or younger burst duration T_eff < T_max when sSFR exceeds the rising
+    limit) to estimate mass-weighted host age t_host and DTD-convolved SN Ia progenitor ages.
+    DTD choices:
+      - 'C14': Childress+14 / Son+25 smooth power-law peaking near tp=0.3 Gyr, slope -1
+      - 'W26': Wiseman+26 / Maoz+14 prompt power-law dt^-1.13 for dt >= 0.04 Gyr
+    """
+    z_arr = np.asarray(z_arr, dtype=np.float64)
+    ssfr_gyr = (10.0 ** np.clip(np.asarray(log_ssfr_arr, dtype=np.float64), -25.0, -7.0)) * 1e9
+    T_max = np.maximum(t_univ_gyr(z_arr) - t_form, 0.5)
+    N = len(z_arr)
+    t_host = np.empty(N, dtype=np.float64)
+    t_prog_mean = np.empty(N, dtype=np.float64)
+    t_prog_med = np.empty(N, dtype=np.float64)
+
+    u = np.linspace(1e-4, 1.0 - 1e-4, 300)
+    du = u[1] - u[0]
+    lut = _SSFR_T_DEL if sfh_type == "delayed_tau" else _SSFR_T_EXP
+
+    for i in range(N):
+        Tm = T_max[i]
+        s = ssfr_gyr[i]
+        dim_val = s * Tm * (1.0 - _R_RET)
+        if dim_val >= lut[0]:
+            if sfh_type == "delayed_tau":
+                T_eff = float(np.clip(2.0 / ((1.0 - _R_RET) * s), 0.10, Tm))
+                psi = 1.0 - u
+            else:
+                T_eff = float(np.clip(1.0 / ((1.0 - _R_RET) * s), 0.10, Tm))
+                psi = np.ones_like(u)
+            dt = u * T_eff
+        else:
+            T_eff = Tm
+            x = _X_GRID[-1] if dim_val <= lut[-1] else float(np.interp(dim_val, lut[::-1], _X_GRID[::-1]))
+            dt = u * T_eff
+            psi = (1.0 - u) * np.exp(-x * (1.0 - u)) if sfh_type == "delayed_tau" else np.exp(-x * (1.0 - u))
+
+        t_host[i] = float(np.sum(dt * psi) / np.sum(psi))
+
+        if dtd_type == "C14":
+            r = dt / 0.3
+            phi = np.where(
+                dt >= 0.04,
+                np.where(r > 2.0, (1.0 / r) / (1.0 + r ** (-11.0)), (r ** 10) / (r ** 11 + 1.0)),
+                0.0,
+            )
+        elif dtd_type == "W26":
+            phi = np.where(dt >= 0.04, dt ** (-1.13), 0.0)
+        else:
+            raise ValueError(dtd_type)
+
+        w_p = psi * phi * du
+        sw = float(np.sum(w_p))
+        if sw <= 0.0:
+            t_prog_mean[i] = 0.04
+            t_prog_med[i] = 0.04
+        else:
+            w_p /= sw
+            t_prog_mean[i] = float(np.sum(dt * w_p))
+            t_prog_med[i] = float(np.interp(0.5, np.cumsum(w_p), dt))
+
+    return t_host, t_prog_mean, t_prog_med
+
+
+def select_age_matched(z, age, base_mask, target_age, half_width, zbins, tol=0.15):
+    """
+    Deterministic redshift-binned age matching strictly blind to SN brightness/MU/HR.
+    Within each redshift bin, starts from |age - target_age| <= half_width and iteratively trims
+    the extreme age outlier on the biased side until |mean(age) - target_age| <= tol (or N <= 10).
+    """
+    sel = np.zeros(len(z), dtype=bool)
+    for zlo, zhi in zbins:
+        in_bin = np.where(
+            base_mask & (z >= zlo) & (z < zhi)
+            & (age >= target_age - half_width) & (age <= target_age + half_width)
+        )[0]
+        if len(in_bin) == 0:
+            continue
+        cur = list(in_bin)
+        while len(cur) > 10:
+            m = float(np.mean(age[cur]))
+            if abs(m - target_age) <= tol:
+                break
+            j = int(np.argmax(age[cur])) if m > target_age else int(np.argmin(age[cur]))
+            cur.pop(j)
+        sel[cur] = True
+    return sel
+
+
 def E_w0wa(z, Om, w0, wa, Or=0.0):
     zp1 = 1.0 + z
     Ode = 1.0 - Om - Or
@@ -100,6 +208,24 @@ def mu_theory_w0wa(zHD, zHEL, Om, w0, wa):
     return 5.0 * np.log10(np.maximum(dL_Mpc, 1e-30)) + 25.0
 
 
+def chi2_desi_bao_only(Om, w0, wa):
+    """Exact DESI DR2 BAO chi2 analytically profiling the single scale factor c/(100*h*r_d)."""
+    dm = dM_dimless(DESI_DR2_Z, Om, w0, wa, Or=0.0)
+    ez = E_w0wa(DESI_DR2_Z, Om, w0, wa, Or=0.0)
+    vec = np.empty(len(DESI_DR2_Z), dtype=np.float64)
+    for i, tp in enumerate(DESI_DR2_TYPE):
+        if tp == "DM":
+            vec[i] = dm[i]
+        elif tp == "DH":
+            vec[i] = 1.0 / ez[i]
+        else:
+            vec[i] = (DESI_DR2_Z[i] * dm[i] * dm[i] / ez[i]) ** (1.0 / 3.0)
+    Iv = BAO_ICOV @ vec
+    a_hat = float(np.dot(Iv, DESI_DR2_OBS) / np.dot(vec, Iv))
+    r = a_hat * vec - DESI_DR2_OBS
+    return float(r @ BAO_ICOV @ r)
+
+
 def chi2_desi_planck(Om, h, obh2, w0, wa):
     if not (0.05 < Om < 0.85 and 0.40 < h < 1.00 and 0.015 < obh2 < 0.030):
         return 1e12
@@ -108,7 +234,6 @@ def chi2_desi_planck(Om, h, obh2, w0, wa):
     theta_cmb = Tcmb / 2.7
     Or_h2 = 2.469e-5 * (1.0 + 0.2271 * 3.046) * (Tcmb / 2.725) ** 4
     Or = Or_h2 / (h * h)
-    # Aubourg et al. (2015) / DESI rd approximation + Hu & Sugiyama (1996) z_*
     rd = 55.154 * np.exp(-72.3 * (0.0006 + 0.06 / 93.14) ** 2) / (omh2 ** 0.25351 * obh2 ** 0.12807)
     c_H0 = C_KMS / (100.0 * h)
 
@@ -218,7 +343,6 @@ def load_pantheon_all():
     ]:
         d[k] = np.array([float(r[cols[k]]) for r in rows], dtype=np.float64)
 
-    # Local Group redshift exactly as in Sah+26 (Aniso_C2_qm_qd_profile.py L84-87, L119-120)
     ra_lg, dec_lg, v_lg = 333.53277784, 49.33111122, 299.0
     ca = cos_angle_deg(ra_lg, dec_lg, d["RA"], d["DEC"])
     beta_v = v_lg * ca / C_KMS
@@ -320,7 +444,7 @@ def cos_angle_deg(ra1, dec1, ra2, dec2):
 
 
 # ---------------------------------------------------------------------------
-# PILLAR 1: Coeval Young-Host Cosmology Test
+# PILLAR 1: Coeval / Age-Matched Cosmology, Model-Family Audit & Son+25 Comparison
 # ---------------------------------------------------------------------------
 class ExactSubsetSN:
     def __init__(self, zHD, zHEL, mu_obs, cov_sub):
@@ -381,6 +505,47 @@ def fit_joint_w0wa_laplace(sn_like):
     }
 
 
+def profile_joint_q0(sn_like, q0_target):
+    """Profile chi2 of Joint SN + DESI DR2 BAO + Planck 2018 CMB at fixed q0_target in flat w0waCDM."""
+    def tot(p):
+        Om, h, obh2, wa = p
+        if not (0.10 < Om < 0.65 and 0.50 < h < 0.90 and 0.018 < obh2 < 0.027 and -4.0 < wa < 2.0):
+            return 1e12
+        w0 = (2.0 * q0_target - 1.0) / (3.0 * (1.0 - Om))
+        if not (-2.5 < w0 < 0.5):
+            return 1e12
+        return sn_like.chi2(Om, w0, wa) + chi2_desi_planck(Om, h, obh2, w0, wa)
+
+    r = optimize.minimize(tot, [0.35, 0.65, 0.02237, -1.5], method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5, "maxiter": 4000})
+    r = optimize.minimize(tot, r.x, method="BFGS", options={"gtol": 1e-5})
+    return float(r.fun)
+
+
+def fit_joint_bao_only(sn_like):
+    """Joint SN + DESI DR2 BAO (without CMB) in flat w0waCDM (wa in [-3, 2])."""
+    def tot(p):
+        Om, w0, wa = p
+        if not (0.10 < Om < 0.65 and -2.5 < w0 < 0.5 and -3.0 <= wa <= 2.0):
+            return 1e12
+        return sn_like.chi2(Om, w0, wa) + chi2_desi_bao_only(Om, w0, wa)
+
+    r = optimize.minimize(tot, [0.32, -0.80, -0.60], method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5, "maxiter": 4000})
+    Om, w0, wa = r.x
+    q0 = 0.5 + 1.5 * (1.0 - Om) * w0
+
+    def tot0(p):
+        Om_, wa_ = p
+        if not (0.10 < Om_ < 0.65 and -3.0 <= wa_ <= 2.0):
+            return 1e12
+        w0_ = -1.0 / (3.0 * (1.0 - Om_))
+        if not (-2.5 < w0_ < 0.5):
+            return 1e12
+        return sn_like.chi2(Om_, w0_, wa_) + chi2_desi_bao_only(Om_, w0_, wa_)
+
+    r0 = optimize.minimize(tot0, [0.36, -1.7], method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5, "maxiter": 4000})
+    return float(q0), max(0.0, float(r0.fun - r.fun))
+
+
 def profile_sn_only_wcdm_q0(sn_like):
     def chi2_at_q0(q0):
         def f(Om):
@@ -406,7 +571,71 @@ def profile_sn_only_wcdm_q0(sn_like):
     return q_best, q_lo - q_best, q_hi - q_best, c_zero - c_best, float(np.sqrt(max(0.0, c_zero - c_best))), om_best
 
 
-def importance_sample_joint(sn_like, lap, n_draws=2500, seed=3186):
+def sn_only_model_family_q0_audit(sn_like):
+    """
+    Fast, globally accurate SN-only q0=0 / q0>=0 chi2 penalties across:
+      1. Flat LCDM (w0=-1, wa=0; q0=0 <=> Om=2/3)
+      2. Flat wCDM (wa=0, constant w)
+      3. Flat w0waCDM with DESI prior wa in [-3, 2]
+      4. Flat w0waCDM with unconstrained wa in [-25, 2]
+    """
+    r_l = optimize.minimize_scalar(lambda om: sn_like.chi2(om, -1.0, 0.0), bounds=(0.05, 0.85), method="bounded")
+    dc_lcdm = max(0.0, sn_like.chi2(2.0 / 3.0, -1.0, 0.0) - float(r_l.fun))
+    q_w, dq_lo, dq_hi, dc_wcdm, sig_wcdm, _ = profile_sn_only_wcdm_q0(sn_like)
+
+    def solve_w0wa(wa_min):
+        # 2D coarse scan for q0=0 (w0 = -1/(3*(1-Om))), refine top 3 via L-BFGS-B
+        oms0 = np.linspace(0.10, 0.62, 7)
+        was0 = np.linspace(wa_min, 1.0, 7) if wa_min > -5.0 else np.array([wa_min, -15.0, -8.0, -5.0, -3.0, -1.0, 0.5])
+        cand0 = []
+        for om in oms0:
+            w0 = -1.0 / (3.0 * (1.0 - om))
+            if not (-3.0 <= w0 <= 1.0):
+                continue
+            for wa in was0:
+                cand0.append((sn_like.chi2(om, w0, wa), om, wa))
+        cand0.sort(key=lambda t: t[0])
+        bnds0 = [(0.05, 0.66), (wa_min, 2.0)]
+        best0 = (1e12, None)
+        for _, om, wa in cand0[:2]:
+            r = optimize.minimize(lambda p: sn_like.chi2(p[0], -1.0 / (3.0 * (1.0 - p[0])), p[1]),
+                                  [om, wa], method="L-BFGS-B", bounds=bnds0, options={"ftol": 1e-9, "gtol": 1e-4})
+            if r.fun < best0[0]:
+                best0 = (float(r.fun), r.x.copy())
+
+        # 3D coarse scan for unconstrained minimum, refine top 2 + best0 seed via L-BFGS-B
+        candf = []
+        for om in (0.20, 0.35, 0.48):
+            for w0 in (-1.1, -0.7, -0.3, 0.2):
+                for wa in (was0[0], was0[len(was0) // 2], -1.0, 0.5):
+                    candf.append((sn_like.chi2(om, w0, wa), om, w0, wa))
+        candf.sort(key=lambda t: t[0])
+        om0, wa0 = best0[1]
+        w00 = -1.0 / (3.0 * (1.0 - om0))
+        seeds = [(om, w0, wa) for _, om, w0, wa in candf[:2]] + [(om0, w00, wa0)]
+        bndsf = [(0.05, 0.85), (-3.0, 1.0), (wa_min, 2.0)]
+        bestf = (1e12, None)
+        for s in seeds:
+            r = optimize.minimize(lambda p: sn_like.chi2(p[0], p[1], p[2]), s, method="L-BFGS-B", bounds=bndsf, options={"ftol": 1e-9, "gtol": 1e-4})
+            if r.fun < bestf[0]:
+                bestf = (float(r.fun), r.x.copy())
+        Omf, w0f, waf = bestf[1]
+        qf = 0.5 + 1.5 * (1.0 - Omf) * w0f
+        dc_eq0 = max(0.0, best0[0] - bestf[0])
+        dc_ge0 = 0.0 if qf >= 0.0 else dc_eq0
+        return dc_eq0, dc_ge0, float(qf), bestf[1], best0[1]
+
+    dc3_eq0, dc3_ge0, qf3, _, x0_3 = solve_w0wa(-3.0)
+    dcf_eq0, dcf_ge0, qff, _, x0_f = solve_w0wa(-25.0)
+    return {
+        "dc_lcdm": dc_lcdm, "q_wcdm": q_w, "dq_lo": dq_lo, "dq_hi": dq_hi,
+        "dc_wcdm": dc_wcdm, "sig_wcdm": sig_wcdm,
+        "dc_wa3_eq0": dc3_eq0, "dc_wa3_ge0": dc3_ge0, "qf3": qf3,
+        "dc_waf_eq0": dcf_eq0, "dc_waf_ge0": dcf_ge0, "qff": qff,
+    }
+
+
+def importance_sample_joint(sn_like, lap, n_draws=2000, seed=3186):
     """Exact non-Gaussian Student-t(df=6) importance sampling around Laplace MAP."""
     rng = np.random.default_rng(seed)
     df = 6.0
@@ -418,7 +647,6 @@ def importance_sample_joint(sn_like, lap, n_draws=2500, seed=3186):
     u_chi = rng.chisquare(df, size=n_draws)
     draws = p_map[None, :] + (z_g @ L.T) * np.sqrt(df / u_chi)[:, None]
     quad_prop = np.sum(z_g ** 2, axis=1) * (df / u_chi)
-    # log q(p) up to constant
     log_q = -0.5 * (df + 5.0) * np.log(1.0 + quad_prop / df) - 0.5 * logdet_C
 
     log_w = np.full(n_draws, -np.inf)
@@ -486,7 +714,6 @@ def fit_ztf_simultaneous(d, mask=None, broken_alpha=False, split_beta_mass=False
     mu_fid = d["mu_fid"][sel]; svp = d["sig_vpec"][sel]
     N = len(mB)
 
-    # EIV-smoothed step probabilities p_i = P(env > cut)
     env_p = {}
     for tr in tracers:
         if tr == "gmass":
@@ -535,8 +762,6 @@ def fit_ztf_simultaneous(d, mask=None, broken_alpha=False, split_beta_mass=False
         step = np.zeros(N)
         for tr in tracers:
             g = p[idx]; idx += 1
-            # Convention: g > 0 means old/red/high-mass hosts are BRIGHTER (negative HR),
-            # so subtracting g*(0.5 - p_i) adds +g*p_i to mu_obs = mB + sterm - b_i*c - M0 + g*(p_i - 0.5)
             step += g * (env_p[tr] - 0.5)
         sint = np.exp(p[idx])
         if sint > 1.0 or sint < 1e-4:
@@ -579,12 +804,10 @@ def fit_ztf_simultaneous(d, mask=None, broken_alpha=False, split_beta_mass=False
 
 def fit_raw_salt_eiv_psd(zHD, zHEL, mB, mBerr, x1, x1err, c, cerr, cov_x1_c, cov_x1_x0, cov_c_x0, x0,
                          hm_flag, ssfr_flag=None, broken_alpha=False, split_beta=False, x1_cut=-0.5):
-    """Exact covariance-propagated raw SALT2/SALT3 EIV fit with PSD repair for non-PSD 3x3 entries."""
     N = len(zHD)
     fac = -2.5 / (np.log(10.0) * x0)
     cm1 = fac * cov_x1_x0
     cmc = fac * cov_c_x0
-    # Build PSD-repaired 3x3 measurement covariance per SN (4 DES SNe have raw corr>1)
     C3 = np.zeros((N, 3, 3), dtype=np.float64)
     C3[:, 0, 0] = mBerr ** 2; C3[:, 1, 1] = x1err ** 2; C3[:, 2, 2] = cerr ** 2
     C3[:, 0, 1] = C3[:, 1, 0] = cm1
@@ -649,7 +872,6 @@ def fit_raw_salt_eiv_psd(zHD, zHEL, mB, mBerr, x1, x1err, c, cerr, cov_x1_c, cov
             return 1e12
         mu_obs = mB + st - b_i * c - M0 + step
         res = mu_obs - mu_theory_w0wa(zHD, zHEL, Om, -1.0, 0.0)
-        # v_i = [1, a_i, -b_i]^T C3_i [1, a_i, -b_i] + v_len + sint^2
         v_meas = (
             C3[:, 0, 0] + a_i ** 2 * C3[:, 1, 1] + b_i ** 2 * C3[:, 2, 2]
             + 2.0 * a_i * C3[:, 0, 1] - 2.0 * b_i * C3[:, 0, 2] - 2.0 * a_i * b_i * C3[:, 1, 2]
@@ -687,11 +909,8 @@ def fit_raw_salt_eiv_psd(zHD, zHEL, mB, mBerr, x1, x1err, c, cerr, cov_x1_c, cov
 
 def fit_bbc_nonlinear_joint(zHD, zHEL, mu_bbc, x1, c, hm_flag, cov_sub, ssfr_flag=None,
                             broken_alpha=False, split_beta=False, lowx1q_flag=None, x1_cut=-0.5):
-    """Joint simultaneous non-linear standardization on top of full-cov BBC + DESI DR2 + Planck."""
     N = len(zHD)
     cf = linalg.cho_factor(cov_sub, lower=True, check_finite=False)
-    # Convention: mu_std = mu_bbc + da_lo*min(x1-x0,0) + da_hi*max(x1-x0,0) - db*c + gM*(hm-0.5) - gSF*(sf-0.5) - glQ*lowx1q - dM0
-    # Since r = (mu_bbc - mu_th) - U @ th, U @ th = -(correction terms):
     cols = [np.ones(N)]
     names = ["dM0"]
     if broken_alpha:
@@ -762,8 +981,6 @@ def dL_taylor3(z_use, z_hel, q0, j0):
 
 
 def dL_y3(z_use, z_hel, q0, j0):
-    # Exact 3rd-order y-redshift (y = z/(1+z)) cosmographic luminosity distance:
-    # dL(y) = (c/H0)*y*(1 + (3-q0)/2 y + (11 - 5q0 + 3q0^2 - j0)/6 y^2) * (1+z_hel)/(1+z_use)
     y = z_use / (1.0 + z_use)
     return (C_KMS / H0_FID) * y * (
         1.0 + 0.5 * (3.0 - q0) * y + (1.0 / 6.0) * (11.0 - 5.0 * q0 + 3.0 * q0 ** 2 - j0) * y ** 2
@@ -779,7 +996,6 @@ def mu_from_dL(dL):
 
 
 def fit_c1_spectral(pp, cov_pp, frame="zHD", revb=True, age_corr=None, model="taylor3", with_dipole=True):
-    """Exact O(N) eigendecomposition solver for Sah+26 Analysis C1 (Appendix A Table 2)."""
     mb = pp["m_b_corr"].copy()
     if revb:
         mb = mb + pp["biasCor_m_b"]
@@ -1010,7 +1226,7 @@ def fit_c2_woodbury(pp, decomp, idx_lane, frame="zHD", bias_mode="revb_bug", age
     B0 = 3.18 if bias_mode == "revb_bug" else (3.85 if bias_mode == "raw" else 4.40)
     sM0 = 0.156 if bias_mode == "revb_bug" else (0.121 if bias_mode == "raw" else 0.100)
     qd0 = -61.0 if frame == "zLG" else (-31.5 if frame == "zHEL" else (21.1 if frame == "zCMB" else 11.4))
-    S_min = float(z_use[0])  # Exact match to Aniso_C2_qm_qd_profile.py L159 & L251
+    S_min = float(z_use[0])
 
     if with_dipole:
         if fixed_qm is None:
@@ -1158,7 +1374,7 @@ def load_vizier_matched(pp):
                     continue
                 if cols is None:
                     cols = [c.strip() for c in line.rstrip("\n").split("\t")]
-                    next(f); next(f)  # skip units and dashes lines
+                    next(f); next(f)
                     continue
                 parts = [p.strip() for p in line.rstrip("\n").split("\t")]
                 if len(parts) < len(cols):
@@ -1206,13 +1422,12 @@ def load_vizier_matched(pp):
     sig_full = pp["MU_SH0ES_ERR_DIAG"][idxs]
     sig_strip = np.hypot(pp["m_b_corr_err_RAW"][idxs], pp["m_b_corr_err_VPEC"][idxs])
     return {
-        "src": src, "z": z, "age": age, "age_err": age_err, "logM": logM,
+        "idxs": idxs, "src": src, "z": z, "age": age, "age_err": age_err, "logM": logM,
         "hr_bbc": hr_bbc, "hr_raw": hr_raw, "sig_full": sig_full, "sig_strip": sig_strip,
     }
 
 
 def eiv_fit_1d(x, sx, y, sy, free_sint=True, controls=None):
-    """Exact joint marginal Gaussian EIV (Kelly 2007 / LINMIX marginal likelihood with optional covariates)."""
     N = len(x)
     X_z = np.ones((N, 1)) if controls is None else np.column_stack([np.ones(N)] + [np.asarray(c) for c in controls])
     kz = X_z.shape[1]
@@ -1286,9 +1501,9 @@ def eiv_fit_1d(x, sx, y, sy, free_sint=True, controls=None):
 # ---------------------------------------------------------------------------
 def main():
     t_start = time.time()
-    print("=" * 105)
+    print("=" * 112)
     print("PC-003186 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO NETWORK CALLS)")
-    print("=" * 105)
+    print("=" * 112)
 
     # =========================================================================
     # SECTION 1: Data Integrity & Exact Tripp / Sign Identities
@@ -1298,6 +1513,7 @@ def main():
     pp, cov_pp = load_pantheon_all()
     ztf = load_ztf_dr2()
     cs_son25 = load_son25_spline()
+    vz = load_vizier_matched(pp)
     decomp_npz = np.load(DATA_DIR / "sah26/cov_final_exact_decomp.npz")
     decomp = {k: decomp_npz[k] for k in ["U_sys", "block_rows", "block_offsets", "block_data"]}
     idx_lane = decomp_npz["index_sorted_lane"]
@@ -1306,7 +1522,6 @@ def main():
     assert len(pp["zHD"]) == 1701 and cov_pp.shape == (1701, 1701)
     assert len(ztf["z"]) == 883
 
-    # Verify DES-Dovekie Tripp identity
     des_hm = (des["HOST_LOGMASS"] >= 10.0).astype(float)
     X_des = np.column_stack([np.ones(1820), des["x1"], -des["c"], -des["biasCor_mu"], des_hm])
     c_des, *_ = linalg.lstsq(X_des, des["MU"] - des["mB"])
@@ -1314,68 +1529,236 @@ def main():
     print(f"  DES-Dovekie (N=1820): MU - mB = {c_des[0]:.4f} + {c_des[1]:.4f}*x1 - {c_des[2]:.4f}*c - {c_des[3]:.4f}*biasCor_mu + {c_des[4]:.4f}*(M>=10), resid std = {std_des:.5f} mag")
     assert std_des < 5e-4 and abs(c_des[3] - 1.0) < 0.01
 
-    # Verify Pantheon+ raw mB vs x0 identity AND m_b_corr biasCor_m_b MINUS sign!
     mB_from_x0 = -2.5 * np.log10(pp["x0"]) + 10.635001
     std_mB_x0 = float(np.std(pp["mB"] - mB_from_x0))
     X_pp = np.column_stack([np.ones(1701), pp["x1"], -pp["c"], -pp["biasCor_m_b"]])
     c_pp, *_ = linalg.lstsq(X_pp, pp["m_b_corr"] - pp["mB"])
     std_pp_corr = float(np.std((pp["m_b_corr"] - pp["mB"]) - X_pp @ c_pp))
-    print(f"  Pantheon+ (N=1701): std(mB - (-2.5 log10(x0) + 10.635001)) = {std_mB_x0:.6f} mag (PROVES mB is pure raw SALT2 with ZERO biasCor_m_b!)")
+    print(f"  Pantheon+ (N=1701): std(mB - (-2.5 log10(x0) + 10.635001)) = {std_mB_x0:.6f} mag (raw SALT2, ZERO biasCor_m_b)")
     print(f"  Pantheon+ (N=1701): m_b_corr - mB = {c_pp[0]:+.4f} + {c_pp[1]:.4f}*x1 - {c_pp[2]:.4f}*c - {c_pp[3]:.4f}*biasCor_m_b, resid std = {std_pp_corr:.6f} mag")
     assert std_mB_x0 < 1e-4 and std_pp_corr < 1e-4 and abs(c_pp[3] - 1.0) < 1e-3
 
     # =========================================================================
-    # SECTION 2: PILLAR 1 — Direct "Evolution-Free" Coeval Young-Host Cosmology
+    # SECTION 2: PILLAR 1 — Redshift-Binned Age-Matched Cosmology, Model-Family
+    #            Audit, Differential Quiescent Test, & Son+25 Sec. 5 / Fig. 10
     # =========================================================================
-    print("\n[SECTION 2] PILLAR 1: Direct 'Evolution-Free' Coeval Young-Host Cosmology Test")
-    print("  --- 2A. DES-Dovekie Published BBC (Full STAT+SYS Sub-Covariance) ---")
+    print("\n[SECTION 2] PILLAR 1: Coevality Audit, Redshift-Binned Age Matching, Son+25 Fig. 10 & Model-Family Breakdown")
     p99 = des["PROBIA_BEAMS"] > 0.99
+    p99_v = p99 & (des["HOST_LOGsSFR"] > -25.0) & (des["HOST_LOGMASS"] > 5.0)
+    z_d = des["zHD"]; ssfr_d = des["HOST_LOGsSFR"]
+    th_del, tpm_c14, tpd_c14 = sfh_ages_from_ssfr(z_d, ssfr_d, sfh_type="delayed_tau", dtd_type="C14")
+    _, tpm_w26, tpd_w26 = sfh_ages_from_ssfr(z_d, ssfr_d, sfh_type="delayed_tau", dtd_type="W26")
+    th_exp, tpm_exp, _ = sfh_ages_from_ssfr(z_d, ssfr_d, sfh_type="exp_tau", dtd_type="C14")
+
+    r_ur_th = float(np.corrcoef(des["HOST_COLOR"][p99_v], th_del[p99_v])[0, 1])
+    r_m_th = float(np.corrcoef(des["HOST_LOGMASS"][p99_v], th_del[p99_v])[0, 1])
+    r_ur_ssfr = float(np.corrcoef(des["HOST_COLOR"][p99_v], ssfr_d[p99_v])[0, 1])
+    print(f"  --- 2A. SFH+DTD Host/Progenitor Age Calibration & Fixed-sSFR Drift Audit (DES P>0.99, N={int(np.sum(p99_v))}) ---")
+    print(f"    Delayed-tau t_host validation: corr(u-r, t_host) = {r_ur_th:+.3f} (vs corr(u-r, sSFR) = {r_ur_ssfr:+.3f}), corr(logM, t_host) = {r_m_th:+.3f}")
+    assert r_ur_th > 0.80
+
+    zbins = [(0.02, 0.15), (0.15, 0.30), (0.30, 0.45), (0.45, 0.60), (0.60, 0.80), (0.80, 1.15)]
+    m_th_match = select_age_matched(z_d, th_del, p99_v, target_age=2.8, half_width=1.8, zbins=zbins)
+    m_th_young = select_age_matched(z_d, th_del, p99_v, target_age=1.5, half_width=1.4, zbins=zbins)
+    m_c14_match = select_age_matched(z_d, tpm_c14, p99_v, target_age=1.8, half_width=1.5, zbins=zbins)
+    m_w26_match = select_age_matched(z_d, tpm_w26, p99_v, target_age=1.0, half_width=1.0, zbins=zbins)
+    m_exp_match = select_age_matched(z_d, th_exp, p99_v, target_age=2.5, half_width=1.6, zbins=zbins)
+    m_quiesc = p99 & (ssfr_d <= -10.5)
+
+    for nm, mk in [
+        ("Full P>0.99", p99),
+        ("Fixed SF (sSFR>-10.5)", p99 & (ssfr_d > -10.5)),
+        ("Fixed Strong SF (sSFR>-10.0)", p99 & (ssfr_d > -10.0)),
+        ("Fixed Starburst (sSFR>-9.5)", p99 & (ssfr_d > -9.5)),
+        ("Quiescent (sSFR<=-10.5)", m_quiesc),
+        ("z-bin Matched t_host~2.9 Gyr", m_th_match),
+        ("z-bin Matched young t_host~1.5", m_th_young),
+        ("z-bin Matched C14 t_prog~1.8", m_c14_match),
+        ("z-bin Matched W26 t_prog~1.0", m_w26_match),
+        ("z-bin Matched Exp-tau t_host~2.5", m_exp_match),
+    ]:
+        lo = mk & (z_d >= 0.02) & (z_d < 0.15)
+        hi = mk & (z_d >= 0.80) & (z_d < 1.15)
+        sl_h = float(np.polyfit(z_d[mk], th_del[mk], 1)[0])
+        sl_c = float(np.polyfit(z_d[mk], tpm_c14[mk], 1)[0])
+        sl_w = float(np.polyfit(z_d[mk], tpm_w26[mk], 1)[0])
+        print(
+            f"    {nm:33s} (N={int(np.sum(mk)):4d}) | lo->hi t_host: {np.mean(th_del[lo]):.2f}->{np.mean(th_del[hi]):.2f} "
+            f"(d={np.mean(th_del[hi])-np.mean(th_del[lo]):+.2f}, sl={sl_h:+.2f}) | "
+            f"tp_C14: {np.mean(tpm_c14[lo]):.2f}->{np.mean(tpm_c14[hi]):.2f} (sl={sl_c:+.2f}) | "
+            f"tp_W26: {np.mean(tpm_w26[lo]):.2f}->{np.mean(tpm_w26[hi]):.2f} (sl={sl_w:+.2f})"
+        )
+
+    print("    Detailed 6-bin profile for z-bin Matched t_host ~ 2.9 Gyr (N=459):")
+    for zlo, zhi in zbins:
+        bm = m_th_match & (z_d >= zlo) & (z_d < zhi)
+        print(f"      [{zlo:.2f},{zhi:.2f}) N={int(np.sum(bm)):3d} <z>={np.mean(z_d[bm]):.3f} <sSFR>={np.mean(ssfr_d[bm]):+.2f} <t_host>={np.mean(th_del[bm]):.2f} <tp_C14>={np.mean(tpm_c14[bm]):.2f} <tp_W26>={np.mean(tpm_w26[bm]):.2f}")
+        assert abs(float(np.mean(th_del[bm])) - 2.93) < 0.05
+
+    print("  --- 2B. DES-Dovekie Full Model-Family Audit (SN-only LCDM/wCDM/w0waCDM vs Joint SN+BAO & SN+BAO+CMB) ---")
     des_subs = [
-        ("Full DES-Dovekie", np.ones(1820, dtype=bool), True),
-        ("SF (sSFR>-10.5, P>0.99)", p99 & (des["HOST_LOGsSFR"] > -10.5), True),
-        ("Strong SF (sSFR>-10.0)", p99 & (des["HOST_LOGsSFR"] > -10.0), True),
-        ("Ultra-young (sSFR>-9.5)", p99 & (des["HOST_LOGsSFR"] > -9.5), True),
-        ("Blue host (u-r<1.0)", p99 & (des["HOST_COLOR"] < 1.0), True),
-        ("Dust-free blue SF (c<0, sSFR>-10)", p99 & (des["c"] < 0) & (des["HOST_LOGsSFR"] > -10.0), True),
-        ("Quiescent (sSFR<=-10.5)", p99 & (des["HOST_LOGsSFR"] <= -10.5), True),
+        ("Full DES-Dovekie", np.ones(1820, dtype=bool)),
+        ("SF (sSFR>-10.5, P>0.99)", p99 & (ssfr_d > -10.5)),
+        ("Strong SF (sSFR>-10.0)", p99 & (ssfr_d > -10.0)),
+        ("Starburst (sSFR>-9.5)", p99 & (ssfr_d > -9.5)),
+        ("Blue host (u-r<1.0)", p99 & (des["HOST_COLOR"] < 1.0)),
+        ("Dust-free blue SF (c<0,>-10)", p99 & (des["c"] < 0) & (ssfr_d > -10.0)),
+        ("Matched t_host ~ 2.9 Gyr", m_th_match),
+        ("Matched young t_host ~ 1.5", m_th_young),
+        ("Matched C14 t_prog ~ 1.8", m_c14_match),
+        ("Matched W26 t_prog ~ 1.0", m_w26_match),
+        ("Matched Exp-tau t_host ~ 2.5", m_exp_match),
+        ("Quiescent (sSFR<=-10.5)", m_quiesc),
     ]
-    des_p1_res = {}
-    for name, mask, do_is in des_subs:
+    des_p1 = {}
+    for name, mask in des_subs:
         idx = np.where(mask)[0]
         sn = ExactSubsetSN(des["zHD"][idx], des["zHEL"][idx], des["MU"][idx], cov_des[np.ix_(idx, idx)])
         lap = fit_joint_w0wa_laplace(sn)
-        q_sn, dq_lo, dq_hi, dchi2_0, sig_acc, _ = profile_sn_only_wcdm_q0(sn)
-        is_r = importance_sample_joint(sn, lap, n_draws=2000, seed=3186) if do_is else None
-        des_p1_res[name] = (lap, q_sn, sig_acc, is_r)
+        aud = sn_only_model_family_q0_audit(sn)
+        q_bao, dc_bao = fit_joint_bao_only(sn)
+        dc_j0 = max(0.0, profile_joint_q0(sn, 0.0) - lap["chi2_map"])
+        dc_j178 = max(0.0, profile_joint_q0(sn, 0.178) - lap["chi2_map"])
+        is_r = importance_sample_joint(sn, lap, n_draws=2000, seed=3186)
+        des_p1[name] = (lap, aud, q_bao, dc_bao, dc_j0, dc_j178, is_r)
         print(
-            f"    {name:34s} (N={len(idx):4d}) | Om_SN={lap['Om_sn']:.4f}±{lap['sig_Om_sn']:.4f} | "
-            f"SN wCDM q0={q_sn:+.3f}[{dq_lo:+.3f},{dq_hi:+.3f}] ({sig_acc:.1f}s acc) | "
-            f"Joint IS(ESS={is_r['ess']:.0f}): w0={is_r['w0']:+.3f} q0={is_r['q0']:+.3f}±{is_r['sig_q0']:.3f} P(q0>0)={is_r['P_q0_pos']:.4f}"
+            f"    {name:28s} (N={len(idx):4d}) | Om_SN={lap['Om_sn']:.4f}±{lap['sig_Om_sn']:.4f} | "
+            f"SN dc(q0=0): LCDM={aud['dc_lcdm']:5.1f} wCDM={aud['dc_wcdm']:5.1f}({aud['sig_wcdm']:4.1f}s) "
+            f"w0wa3={aud['dc_wa3_eq0']:4.2f}[1s:{aud['dc_wa3_ge0']:4.2f}] w0waF={aud['dc_waf_eq0']:4.2f}[1s:{aud['dc_waf_ge0']:4.2f}] | "
+            f"SN+BAO q0={q_bao:+.3f}(dc0={dc_bao:4.2f}) | "
+            f"SN+BAO+CMB q0={lap['q0']:+.3f}±{lap['sig_q0']:.3f} dc0={dc_j0:5.2f}({np.sqrt(dc_j0):3.1f}s) dc178={dc_j178:5.2f}({np.sqrt(dc_j178):3.1f}s) "
+            f"IS[ESS={is_r['ess']:.0f}]: q0={is_r['q0']:+.3f}±{is_r['sig_q0']:.3f} P(>0)={is_r['P_q0_pos']:.4f}"
         )
-        assert sig_acc > 5.0 and is_r["P_q0_pos"] < 0.025
 
-    # Mass-step-removed BBC & RAW SALT3 on key DES subsamples
-    print("  --- 2B. DES-Dovekie Mass-Step-Removed BBC & RAW SALT3 (No BBC, No Mass Step, No R_V) ---")
+    # Assert exact Reviewer Request 3 reproduction on DES SF: wCDM ~106, w0wa(wa>=-3) ~2.8, w0wa(free) <0.1!
+    sf_aud = des_p1["SF (sSFR>-10.5, P>0.99)"][1]
+    assert 104.0 < sf_aud["dc_wcdm"] < 109.0 and 2.5 < sf_aud["dc_wa3_eq0"] < 3.1 and sf_aud["dc_waf_eq0"] < 0.10
+    # Assert age-matched subsamples strongly reject Son+25 q0=+0.178 and favor q0<0 in Joint SN+BAO+CMB w0waCDM
+    for k_chk in ("Matched t_host ~ 2.9 Gyr", "Matched C14 t_prog ~ 1.8", "Matched W26 t_prog ~ 1.0", "Matched Exp-tau t_host ~ 2.5"):
+        assert des_p1[k_chk][4] > 9.0 and des_p1[k_chk][5] > 20.0 and des_p1[k_chk][6]["P_q0_pos"] < 0.005
+
+    print("  --- 2C. Cosmology-Free Full-Covariance Differential Test: Quiescent vs Age-Matched Coeval ---")
+    mu_ref = mu_theory_w0wa(des["zHD"], des["zHEL"], 0.330, -1.0, 0.0)
+    for cname, cmask in [
+        ("Matched t_host ~ 2.9 Gyr", m_th_match),
+        ("Matched C14 t_prog ~ 1.8", m_c14_match),
+        ("Starburst (sSFR > -9.5)", p99 & (ssfr_d > -9.5)),
+    ]:
+        m_c = cmask & (~m_quiesc)
+        u = np.where(m_c | m_quiesc)[0]
+        qf = m_quiesc[u].astype(np.float64)
+        zu = des["zHD"][u]
+        cf = linalg.cho_factor(cov_des[np.ix_(u, u)], lower=True)
+        # BBC GLS: HR = a0 + a1*z + b0*Q + b1*(z*Q)
+        X_bbc = np.column_stack([np.ones(len(u)), zu, qf, zu * qf])
+        CiX_bbc = linalg.cho_solve(cf, X_bbc)
+        cov_b_bbc = linalg.inv(X_bbc.T @ CiX_bbc)
+        b_bbc = cov_b_bbc @ (CiX_bbc.T @ (des["MU"][u] - mu_ref[u]))
+        se_bbc = float(np.sqrt(cov_b_bbc[3, 3]))
+        # RAW SALT3 free-(alpha, beta) GLS: mB - mu_ref = a0 + a1*z + b0*Q + b1*(z*Q) - alpha*x1 + beta*c
+        X_raw = np.column_stack([np.ones(len(u)), zu, qf, zu * qf, -des["x1"][u], des["c"][u]])
+        CiX_raw = linalg.cho_solve(cf, X_raw)
+        cov_b_raw = linalg.inv(X_raw.T @ CiX_raw)
+        b_raw = cov_b_raw @ (CiX_raw.T @ (des["mB"][u] - mu_ref[u]))
+        se_raw = float(np.sqrt(cov_b_raw[3, 3]))
+
+        d_sth = float(np.polyfit(zu[qf == 1], th_del[u][qf == 1], 1)[0] - np.polyfit(zu[qf == 0], th_del[u][qf == 0], 1)[0])
+        d_stp = float(np.polyfit(zu[qf == 1], tpm_c14[u][qf == 1], 1)[0] - np.polyfit(zu[qf == 0], tpm_c14[u][qf == 0], 1)[0])
+        pred_h = -0.030 * d_sth
+        pred_p = -0.030 * d_stp
+        s_imp = float(b_bbc[3] / d_sth)
+        se_imp = float(se_bbc / abs(d_sth))
+        print(
+            f"    Q vs {cname:24s} (N_c={int(np.sum(qf==0)):3d},N_q={int(np.sum(qf==1)):3d}) | "
+            f"d(dAge/dz)={d_sth:+.2f}(host)/{d_stp:+.2f}(C14) | Son25 pred b1={pred_h:+.4f}/{pred_p:+.4f} mag/z | "
+            f"OBS BBC b1={b_bbc[3]:+.4f}±{se_bbc:.4f} ({(b_bbc[3]-pred_h)/se_bbc:+.1f}s/{(b_bbc[3]-pred_p)/se_bbc:+.1f}s, s_imp={s_imp:+.4f}±{se_imp:.4f}) | "
+            f"RAW free-(a,b) b1={b_raw[3]:+.4f}±{se_raw:.4f} ({(b_raw[3]-pred_h)/se_raw:+.1f}s)"
+        )
+        assert (b_bbc[3] - pred_h) / se_bbc < -3.9 and (b_raw[3] - pred_h) / se_raw < -3.5
+
+    print("  --- 2D. Direct Comparison with Son et al. (2025, Sec. 5 & Fig. 10): 0.05<z<0.40 Young + 0.60<=z<=0.80 All ---")
+    # 1. Exact Pantheon+ x (G11+R19) young (<4.5 Gyr) at 0.05<z<0.40 + all Pantheon+ at 0.60<=z<=0.80
+    lo_vz_m = (vz["z"] > 0.05) & (vz["z"] < 0.40) & (vz["age"] < 4.5)
+    lo_pp_idx = vz["idxs"][lo_vz_m]
+    hi_pp_idx = np.where((pp["zHD"] >= 0.60) & (pp["zHD"] <= 0.80))[0]
+    comb_pp = np.concatenate([lo_pp_idx, hi_pp_idx])
+    print(f"    Pantheon+ x (G11+R19) window: low-z young (<4.5 Gyr) N={len(lo_pp_idx)} (mean Age={np.mean(vz['age'][lo_vz_m]):.2f} Gyr) + high-z all N={len(hi_pp_idx)} (total N={len(comb_pp)})")
+    hf = pp["zHD"] > 0.01
+    mu_l_pp = mu_theory_w0wa(pp["zHD"], pp["zHEL"], 0.30, -1.0, 0.0)
+    mu_w_pp = mu_theory_w0wa(pp["zHD"], pp["zHEL"], 0.35, -0.42, -1.75)
+    cf_hf_pp = linalg.cho_factor(cov_pp[np.ix_(hf, hf)], lower=True)
+    o_hf_pp = np.ones(int(np.sum(hf)))
+    s11_hf_pp = float(np.dot(o_hf_pp, linalg.cho_solve(cf_hf_pp, o_hf_pp)))
+    C_cpp = cov_pp[np.ix_(comb_pp, comb_pp)]
+    cf_cpp = linalg.cho_factor(C_cpp, lower=True)
+    for tag, mu_v in [
+        ("Pantheon+ BBC", pp["MU_SH0ES"]),
+        ("Pantheon+ RAW SALT2 (no mass step)", pp["mB"] + 0.1475 * pp["x1"] - 3.0922 * pp["c"] + 19.30),
+    ]:
+        M0_f = float(np.dot(o_hf_pp, linalg.cho_solve(cf_hf_pp, mu_v[hf] - mu_l_pp[hf])) / s11_hf_pp)
+        off_lo = float(np.mean(mu_v[lo_pp_idx] - mu_l_pp[lo_pp_idx]) - M0_f)
+        sn_c = ExactSubsetSN(pp["zHD"][comb_pp], pp["zHEL"][comb_pp], mu_v[comb_pp], C_cpp)
+        dc_marg = sn_c.chi2(0.35, -0.42, -1.75) - sn_c.chi2(0.30, -1.0, 0.0)
+        rl_fix = (mu_v[comb_pp] - M0_f - 0.146) - mu_l_pp[comb_pp]
+        rw_fix = (mu_v[comb_pp] - M0_f - 0.146) - mu_w_pp[comb_pp]
+        dc_fix = float(rw_fix @ linalg.cho_solve(cf_cpp, rw_fix) - rl_fix @ linalg.cho_solve(cf_cpp, rl_fix))
+        lap_c = fit_joint_w0wa_laplace(sn_c)
+        print(f"      {tag:34s} | actual low-z offset={off_lo:+.4f} mag | M0-marg dchi2[w0wa-LCDM]={dc_marg:+.2f} (Om_SN={lap_c['Om_sn']:.4f}±{lap_c['sig_Om_sn']:.4f}, Joint q0={lap_c['q0']:+.3f}±{lap_c['sig_q0']:.3f}) | FIXED -0.146 offset dchi2={dc_fix:+.2f}")
+
+    # 2. Exact DES-Dovekie reproduction of Son+25 Fig. 10 window (low-z 0.05<z<0.40 matched to high-z 0.60<=z<=0.80 mean age 3.19 Gyr)
+    des_hi_all = np.where(p99_v & (z_d >= 0.60) & (z_d <= 0.80))[0]
+    t_hi_des = float(np.mean(th_del[des_hi_all]))
+    des_lo_cand = list(np.where(p99_v & (z_d > 0.05) & (z_d < 0.40) & (th_del < 5.5))[0])
+    while len(des_lo_cand) > 20 and abs(float(np.mean(th_del[des_lo_cand])) - t_hi_des) > 0.02:
+        if float(np.mean(th_del[des_lo_cand])) < t_hi_des:
+            des_lo_cand.pop(int(np.argmin(th_del[des_lo_cand])))
+        else:
+            des_lo_cand.pop(int(np.argmax(th_del[des_lo_cand])))
+    des_lo_ex = np.array(des_lo_cand, dtype=np.int64)
+    comb_des = np.concatenate([des_lo_ex, des_hi_all])
+    C_cdes = cov_des[np.ix_(comb_des, comb_des)]
+    cf_cdes = linalg.cho_factor(C_cdes, lower=True)
+    mu_l_des = mu_theory_w0wa(des["zHD"], des["zHEL"], 0.30, -1.0, 0.0)
+    mu_w_des = mu_theory_w0wa(des["zHD"], des["zHEL"], 0.35, -0.42, -1.75)
+    mu_raw_des = des["mB"] + float(c_des[1]) * des["x1"] - float(c_des[2]) * des["c"] + float(c_des[0])
+    cf_des_all = linalg.cho_factor(cov_des, lower=True)
+    o_des_all = np.ones(1820)
+    s11_des_all = float(np.dot(o_des_all, linalg.cho_solve(cf_des_all, o_des_all)))
+    print(f"    DES-Dovekie exact Son+25 window: low-z matched N={len(des_lo_ex)} (mean t_host={np.mean(th_del[des_lo_ex]):.3f} Gyr) + high-z all N={len(des_hi_all)} (mean t_host={t_hi_des:.3f} Gyr, total N={len(comb_des)})")
+    for tag, mu_v in [("DES-Dovekie BBC", des["MU"]), ("DES-Dovekie RAW SALT3", mu_raw_des)]:
+        M0_f = float(np.dot(o_des_all, linalg.cho_solve(cf_des_all, mu_v - mu_l_des)) / s11_des_all)
+        off_lo = float(np.mean(mu_v[des_lo_ex] - mu_l_des[des_lo_ex]) - M0_f)
+        sn_c = ExactSubsetSN(des["zHD"][comb_des], des["zHEL"][comb_des], mu_v[comb_des], C_cdes)
+        dc_marg = sn_c.chi2(0.35, -0.42, -1.75) - sn_c.chi2(0.30, -1.0, 0.0)
+        rl_fix = (mu_v[comb_des] - M0_f - 0.146) - mu_l_des[comb_des]
+        rw_fix = (mu_v[comb_des] - M0_f - 0.146) - mu_w_des[comb_des]
+        dc_fix = float(rw_fix @ linalg.cho_solve(cf_cdes, rw_fix) - rl_fix @ linalg.cho_solve(cf_cdes, rl_fix))
+        lap_c = fit_joint_w0wa_laplace(sn_c)
+        print(f"      {tag:34s} | actual low-z offset={off_lo:+.4f} mag | M0-marg dchi2[w0wa-LCDM]={dc_marg:+.2f} (Om_SN={lap_c['Om_sn']:.4f}±{lap_c['sig_Om_sn']:.4f}, Joint q0={lap_c['q0']:+.3f}±{lap_c['sig_q0']:.3f}) | FIXED -0.146 offset dchi2={dc_fix:+.2f}")
+        if tag == "DES-Dovekie BBC":
+            assert dc_marg > 20.0 and dc_fix < -300.0
+
+    print("  --- 2E. DES-Dovekie Mass-Step-Removed BBC & RAW SALT3 (No BBC, No Mass Step, No R_V) ---")
     mu_nomass = des["MU"] + float(c_des[4]) * (des_hm - 0.5)
     for name, mask in [
         ("Full DES-Dovekie", np.ones(1820, dtype=bool)),
-        ("SF (sSFR>-10.5, P>0.99)", p99 & (des["HOST_LOGsSFR"] > -10.5)),
-        ("Ultra-young (sSFR>-9.5)", p99 & (des["HOST_LOGsSFR"] > -9.5)),
-        ("Dust-free blue SF (c<0, sSFR>-10)", p99 & (des["c"] < 0) & (des["HOST_LOGsSFR"] > -10.0)),
-        ("Quiescent (sSFR<=-10.5)", p99 & (des["HOST_LOGsSFR"] <= -10.5)),
+        ("SF (sSFR>-10.5, P>0.99)", p99 & (ssfr_d > -10.5)),
+        ("Starburst (sSFR>-9.5)", p99 & (ssfr_d > -9.5)),
+        ("Matched t_host ~ 2.9 Gyr", m_th_match),
+        ("Matched C14 t_prog ~ 1.8", m_c14_match),
+        ("Dust-free blue SF (c<0,>-10)", p99 & (des["c"] < 0) & (ssfr_d > -10.0)),
+        ("Quiescent (sSFR<=-10.5)", m_quiesc),
     ]:
         idx = np.where(mask)[0]
         c_sub = cov_des[np.ix_(idx, idx)]
         nm = fit_joint_w0wa_laplace(ExactSubsetSN(des["zHD"][idx], des["zHEL"][idx], mu_nomass[idx], c_sub))
         rw = fit_raw_tripp_subset(des["zHD"][idx], des["zHEL"][idx], des["mB"][idx], des["x1"][idx], des["c"][idx], c_sub)
         print(
-            f"    {name:34s} | NoMassBBC: Om={nm['Om_sn']:.4f} q0={nm['q0']:+.3f}±{nm['sig_q0']:.3f} | "
+            f"    {name:28s} | NoMassBBC: Om={nm['Om_sn']:.4f} q0={nm['q0']:+.3f}±{nm['sig_q0']:.3f} | "
             f"RAW SALT3: Om={rw['Om_sn']:.4f}±{rw['sig_Om_sn']:.4f} q0={rw['q0']:+.3f}"
         )
 
-    # Pantheon+ Hubble-flow coeval proxies (BBC & RAW SALT2)
-    print("  --- 2C. Pantheon+ (zHD > 0.01, N=1590) Coeval Proxies (BBC & RAW SALT2) ---")
-    hf = pp["zHD"] > 0.01
+    print("  --- 2F. Pantheon+ (zHD > 0.01, N=1590) Coeval Proxies (Full Model-Family + RAW SALT2) ---")
     pp_hf = {k: v[hf] for k, v in pp.items()}
     cov_hf = cov_pp[np.ix_(hf, hf)]
     pp_subs = [
@@ -1388,10 +1771,17 @@ def main():
     for name, mask in pp_subs:
         idx = np.where(mask)[0]
         c_sub = cov_hf[np.ix_(idx, idx)]
-        b_r = fit_joint_w0wa_laplace(ExactSubsetSN(pp_hf["zHD"][idx], pp_hf["zHEL"][idx], pp_hf["MU_SH0ES"][idx], c_sub))
+        sn = ExactSubsetSN(pp_hf["zHD"][idx], pp_hf["zHEL"][idx], pp_hf["MU_SH0ES"][idx], c_sub)
+        b_r = fit_joint_w0wa_laplace(sn)
+        aud = sn_only_model_family_q0_audit(sn)
+        q_bao, dc_bao = fit_joint_bao_only(sn)
+        dc_j0 = max(0.0, profile_joint_q0(sn, 0.0) - b_r["chi2_map"])
         r_r = fit_raw_tripp_subset(pp_hf["zHD"][idx], pp_hf["zHEL"][idx], pp_hf["mB"][idx], pp_hf["x1"][idx], pp_hf["c"][idx], c_sub)
         print(
-            f"    {name:30s} (N={len(idx):4d}) | BBC: Om={b_r['Om_sn']:.4f}±{b_r['sig_Om_sn']:.4f} w0={b_r['w0']:+.3f} q0={b_r['q0']:+.3f}±{b_r['sig_q0']:.3f} | "
+            f"    {name:30s} (N={len(idx):4d}) | BBC Om={b_r['Om_sn']:.4f}±{b_r['sig_Om_sn']:.4f} | "
+            f"SN dc(q0=0): LCDM={aud['dc_lcdm']:5.1f} wCDM={aud['dc_wcdm']:5.1f}({aud['sig_wcdm']:4.1f}s) "
+            f"w0wa3={aud['dc_wa3_eq0']:5.2f}[1s:{aud['dc_wa3_ge0']:5.2f}] w0waF={aud['dc_waf_eq0']:4.2f}[1s:{aud['dc_waf_ge0']:4.2f}] | "
+            f"SN+BAO q0={q_bao:+.3f}(dc0={dc_bao:5.2f}) | SN+BAO+CMB w0={b_r['w0']:+.3f} q0={b_r['q0']:+.3f}±{b_r['sig_q0']:.3f}(dc0={dc_j0:5.2f}) | "
             f"RAW SALT2: Om={r_r['Om_sn']:.4f} q0={r_r['q0']:+.3f}"
         )
         assert b_r["q0"] < -0.15
@@ -1424,7 +1814,6 @@ def main():
             parts.append(f"g_{tr}={v['g_'+tr]:+.4f}±{e['g_'+tr]:.4f}({v['g_'+tr]/e['g_'+tr]:+.1f}s)")
         print(f"    {lbl:42s} | " + " | ".join(parts))
 
-    # Assert key ZTF dust-free local-age discoveries
     assert ztf_res["Joint Broken-a + b(M_*) + gmass + lgz"]["val"]["g_lgz"] > 0.08
     assert ztf_res["Dust-free BLUE (c<0) Broken-a + gM + lgz"]["val"]["g_lgz"] > 0.07
     assert ztf_res["High-M BLUE (M>=10, c<0) Broken-a + lgz"]["val"]["g_lgz"] > 0.08
@@ -1443,7 +1832,6 @@ def main():
     print(f"    DES BBC Broken-a + b(M_*) + M_* + sSFR    | chi2={r_des_full['chi2_sn']:.2f} (dchi2={r_des_full['chi2_sn']-r_des_base['chi2_sn']:+.2f}) | da={r_des_full['da_diff']:+.3f}±{r_des_full['se_da_diff']:.3f} | gSF={r_des_full['th']['gSF']:+.4f}±{r_des_full['se']['gSF']:.4f} | w0={r_des_full['w0']:+.3f} q0={r_des_full['q0']:+.3f}")
     print(f"    DES BBC Broken-a + b(M_*) + M_* + lowx1Q  | chi2={r_des_lxq['chi2_sn']:.2f} (dchi2={r_des_lxq['chi2_sn']-r_des_base['chi2_sn']:+.2f}) | glQ={r_des_lxq['th']['glQ']:+.4f}±{r_des_lxq['se']['glQ']:.4f} | w0={r_des_lxq['w0']:+.3f} q0={r_des_lxq['q0']:+.3f}")
 
-    # PSD-clean exact covariance-propagated RAW SALT3 (DES) & RAW SALT2 (Pantheon+)
     for lbl, sub_m, ba, sb in [
         ("DES RAW SALT3 Full (Brk-a + b(M_*)+M+sSFR)", p99, True, True),
         ("DES RAW SALT3 BLUE (c<0, P>0.99)", p99 & (des["c"] < 0), True, False),
@@ -1480,7 +1868,6 @@ def main():
     r_pp_bbc_brk = fit_bbc_nonlinear_joint(pp_hf["zHD"], pp_hf["zHEL"], pp_hf["MU_SH0ES"], pp_hf["x1"], pp_hf["c"], pp_hf["HOST_LOGMASS"] >= 10.0, cov_hf, broken_alpha=True)
     print(f"    Pantheon+ BBC (N=1590) Broken-a shift: da={r_pp_bbc_brk['da_diff']:+.3f}±{r_pp_bbc_brk['se_da_diff']:.3f}, dw0={r_pp_bbc_brk['w0']-r_pp_bbc_lin['w0']:+.3f}, dwa={r_pp_bbc_brk['wa']-r_pp_bbc_lin['wa']:+.3f}, dq0={r_pp_bbc_brk['q0']-r_pp_bbc_lin['q0']:+.3f}")
 
-    # Cosmological propagation of newly measured DES simultaneous & ZTF dust-free local-age steps
     print("  --- 3C. Cosmological Propagation via Nicolas+21 Prompt Fraction (Delta f_young(z=1) = +0.354) ---")
     f_nic = lambda z: 1.0 / (1.0 + 0.87 * (1.0 + z) ** (-2.8))
     df1 = f_nic(1.0) - f_nic(0.0)
@@ -1519,12 +1906,7 @@ def main():
         assert c_emp["qm"] < -0.30
 
     print("  --- 4B. Analysis C2 (Main Text Table 1) Exact Rank-14+CID Woodbury Audit & Sign-Bug Waterfall ---")
-    c2_table1_targets = {
-        "zHD":  (-0.14, +0.21),
-        "zCMB": (-0.03, +0.32),
-        "zHEL": (+0.01, +0.35),
-        "zLG":  (-0.04, +0.31),
-    }
+    c2_table1_targets = {"zHD": (-0.14, +0.21), "zCMB": (-0.03, +0.32), "zHEL": (+0.01, +0.35), "zLG": (-0.04, +0.31)}
     for fr in ["zHD", "zCMB", "zHEL", "zLG"]:
         print(f"    Frame {fr} (0.00937 < z_hel < 0.8, N=1547):")
         r1 = fit_c2_woodbury(pp, decomp, idx_lane, frame=fr, bias_mode="revb_bug", age_corr=None, verify_grad=(fr == "zHD"))
@@ -1565,14 +1947,12 @@ def main():
     # SECTION 5: PILLAR 4 — Pitchfork Bifurcation Theorem (Chung+26) & HR_young(z)
     # =========================================================================
     print("\n[SECTION 5] PILLAR 4: Analytical & Empirical Audit of Chung+26 Fig. 1 & Chung+25/Park+26 HR_young(z)")
-    vz = load_vizier_matched(pp)
     N_tot = len(vz["z"])
     narrow = (vz["z"] >= 0.06) & (vz["z"] <= 0.20)
     N_nar = int(np.sum(narrow))
     print(f"  Pantheon+ x (Gupta+11 + Rose+19) unique match: N={N_tot} (G11={np.sum(vz['src']=='G11')}, R19={np.sum(vz['src']=='R19')}), narrow-z [0.06,0.20] N={N_nar}")
     assert N_tot == 200 and N_nar == 101
 
-    # Weight/leverage distortion from stripping sigma_int
     w_full = 1.0 / (vz["sig_full"] ** 2); w_full /= np.sum(w_full)
     w_strip = 1.0 / (vz["sig_strip"] ** 2); w_strip /= np.sum(w_strip)
     neff_full = 1.0 / np.sum(w_full ** 2)
@@ -1580,7 +1960,6 @@ def main():
     r_wz = float(np.corrcoef(w_strip, vz["z"])[0, 1])
     print(f"  sigma_int-stripping weight distortion: N_eff {neff_full:.1f} -> {neff_strip:.1f}, max/min {w_full.max()/w_full.min():.1f}x -> {w_strip.max()/w_strip.min():.1f}x, corr(w_strip, z) = {r_wz:+.3f}")
 
-    # Exact closed-form Pitchfork Bifurcation Threshold sigma_crit at the null (b=0) x-marginal MLE on narrow-z (N=101)
     x_n, sx_n, sy_n = vz["age"][narrow], vz["age_err"][narrow], vz["sig_strip"][narrow]
     def nll_x0(p):
         mx0, ltx0 = p[0], p[1]
@@ -1592,7 +1971,6 @@ def main():
     m_post_0 = (tx0_2 / vx0) * x_n + (sx_n ** 2 / vx0) * mx0_hat
     v_post_0 = (tx0_2 * sx_n ** 2) / vx0
     sy2_n = sy_n ** 2
-    # Weighted mean m_bar minimizing sum((m_post_0 - m_bar)^2 / sy2_n)
     m_bar_0 = float(np.sum(m_post_0 / sy2_n) / np.sum(1.0 / sy2_n))
     sigma_crit = float(np.sqrt(np.sum(((m_post_0 - m_bar_0) ** 2) / sy2_n) / np.sum(v_post_0 / (sy2_n ** 2))))
 
@@ -1610,13 +1988,10 @@ def main():
     print(f"    Control 4d (BBC+mass, narrow-z, STRIPPED): fixed s_int=0 -> {b_c4d_0:+.4f}±{se_c4d_0:.4f} ({b_c4d_0/se_c4d_0:+.2f}s SPURIOUS!) | free s_int={si_c4d_f:.4f} -> {b_c4d_f:+.4f}±{se_c4d_f:.4f} ({b_c4d_f/se_c4d_f:+.2f}s)")
     assert sigma_crit < si_p4_f and b_p4_0 < -0.030 and abs(b_p4_c / se_p4_c) < 1.0 and (b_c4d_0 / se_c4d_0) < -3.0
 
-    # Deterministic 200-draw null MC proving pitchfork instability under b_true=0, sigma_int=0.11
     rng = np.random.default_rng(3186)
     n_mc = 200
     b_null_fixed = np.empty(n_mc)
     b_null_free = np.empty(n_mc)
-    x_n, sx_n, sy_n = vz["age"][narrow], vz["age_err"][narrow], vz["sig_strip"][narrow]
-    # Fast exact marginal EIV MLE for 1D null MC (fixing x-hyperparams to MLE of x_n alone)
     def fast_eiv_b(y_v, free_si):
         sx2 = sx_n ** 2; sy2 = sy_n ** 2
         tx2 = max(float(np.var(x_n) - np.mean(sx2)), 0.25)
@@ -1649,14 +2024,12 @@ def main():
     print(f"  200-draw Null MC (b_true=0, sigma_int=0.11): fixed s_int=0 -> P(|b|>0.02)={100*frac_gt02_fix:.1f}%, med|b|={med_abs_fix:.4f} | free s_int -> P(|b|>0.02)={100*frac_gt02_free:.1f}%, med|b|={med_abs_free:.4f}")
     assert frac_gt02_fix > 0.70 and frac_gt02_free < 0.05
 
-    # Exact error-transfer & pure-mass-step confounding for Chung+25 / Park+26 HR_young(z) subtraction (G11 N=165)
     g11_m = vz["src"] == "G11"
     z_g, a_g, m_g = vz["z"][g11_m], vz["age"][g11_m], vz["logM"][g11_m]
     cov_za = float(np.cov(z_g, a_g, ddof=0)[0, 1])
     var_a = float(np.var(a_g, ddof=0))
     K_trans = -cov_za / var_a
     print(f"  Chung+25/Park+26 HR_young(z) audit (G11 N={len(z_g)}): corr(z,Age)={np.corrcoef(z_g,a_g)[0,1]:+.4f}, K_trans=-Cov(z,A)/Var(A)={K_trans:+.5f} z/Gyr")
-    # 1000-draw MC under pure 0.08 mag host-mass step with ZERO intrinsic age slope
     n_mc2 = 1000
     t_vals = np.empty(n_mc2)
     young_g = a_g <= 4.0
@@ -1665,7 +2038,6 @@ def main():
     XtX_inv = linalg.inv(X_a.T @ X_a)
     for k in range(n_mc2):
         y_sim = -0.08 * hm_g + rng.normal(0.0, 0.14, size=len(a_g))
-        # Fit HR_young(z) linear slope and subtract
         zy = z_g[young_g]; yy = y_sim[young_g]
         bz = np.cov(zy, yy, ddof=0)[0, 1] / np.var(zy, ddof=0)
         y_corr = y_sim - bz * (z_g - np.mean(z_g))
@@ -1679,9 +2051,9 @@ def main():
     print(f"  1000-draw Pure-Mass-Step Null MC (0.08 mag step, s_age=0): FPR(|t|>2)={100*fpr2:.1f}%, FPR(|t|>3)={100*fpr3:.1f}%")
     assert fpr2 > 0.40
 
-    print("\n" + "=" * 105)
+    print("\n" + "=" * 112)
     print(f"ALL VERIFICATION ASSERTIONS PASSED! Total runtime: {time.time() - t_start:.1f}s")
-    print("=" * 105)
+    print("=" * 112)
 
 
 if __name__ == "__main__":

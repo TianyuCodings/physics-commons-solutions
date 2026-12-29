@@ -1,103 +1,110 @@
 
-============================================================================
-SUITE 1: 4d N=2 Hypermultiplet Nilmanifolds (arXiv:2311.01536 App. B)
-============================================================================
-[1A] SU(2,1)/(SU(2)xU(1)) Universal Hypermultiplet (p1=0.1, p2=-0.05, p3=0.02):
-     Unit-speed conservation max err      = 1.072e-13
-     Heisenberg Casimir (p1^2+p2^2) err   = 1.150e-15
-     Analytical bounce phi_min            = -1.6731192052
-     Numerical  bounce phi_min            = -1.6731192052 (err = 1.665e-14)
-     phi(s=12) after bounce               = +4.253763 (escaped back to strong coupling!)
-     Weak-coupling ray (p=0): lam_osc     = 0.7071067812 vs 1/sqrt(2) = 0.7071067812
-[1B] Type IIA/IIB Quintic CY3 6-axion fibration H_5 x| R_b (arXiv:2311.01536 eq. B.21, kappa=5.0):
-     Exact b-invariance & diagonalization of period metric: max_err = 3.048e-14
-     Maurer-Cartan constancy across random q:               max_err = 4.063e-09
-     Nonzero structure constants: 10, upper-central-series violation = 0.000e+00
-     Verified nilpotency class r = 5 (z_1={varrho} < z_2={..,tz0} < z_3={..,tz1} < z_4={..,z1} < z_5=all)
+==============================================================================
+SUITE 1: Multi-Step Nested Submersion, Backward Lift & ADM Splitting (Thm 1a, Lem 1b, Thm 1c)
+==============================================================================
+[1A] 2-step curved nested submersion M_5 -> B_1 -> B_tot (expanding + mixed + eps->0):
+     Max B1 geodesic acceleration ||nabla_{dot bar_gamma_1} dot bar_gamma_1|| = 1.4237e-01 (NOT a B1 geodesic!)
+     Composite backward lift G0-isometry max err = 9.215e-15
+     Integrated backward lift L_G(hat_gamma_s)   = 9.304448 vs L_{g_B}(bar_gamma) = 9.343092
+     Fiber diam at s=0 (backward): 9.394 vs at s=10 (forward): 185.052
+     Cesaro(sin^2 theta_0) = 1.2051e-01 <= backward bound 1.9696e+00
+[1B] Exact 3-factor ADM Product Splitting Identity on non-geodesic ADM curve (R^2 x S^1 x S^1, S=600):
+     ADM defect delta(S) = 7.1061e-03, factor_defects = 5.5610e-03, speed_var = 1.5451e-03
+     Exact identity residual |(factor_defects + speed_var) - delta(S)| = 1.769e-16
+     Sublinear factors Cesaro(v_2^2 + v_3^2) = 5.1848e-03, R^2 factor ADM: 1 - d1/L1 = 9.5557e-04 <= 7.1571e-03
 
-============================================================================
-SUITE 2: O'Neill-Clairaut (Thm 1b) & Mixed Expanding-Brane + Nilmanifold (Thm 1c, Cor 1c')
-============================================================================
-[2A] Exact O'Neill-Clairaut identity (nonzero F_12 & y-dep A_a):
-     max |d/ds ||V||^2 + (L_{H_tilde} h)(V,V)| = 2.168e-15
-[2B] Mixed expanding brane (beta_+=0.5) + shrinking Heisenberg nilmanifold (beta_-=0.4):
-     Initial brane sin(theta_0) = 0.6000, final sin(theta(15)) = 3.687e-04
-     Max |p_ax(s)| along ray    = 0.000e+00 (identically zero)
-     Exact decay |sin(th) - sin(th0) e^(-b+ x)|: abs_err=1.390e-13, rel_err=3.570e-10
-     Total brane displacement |y(15) - y(0)| = 0.611872 (converges to finite limit!)
-     Nonzero axion p=(0.05,-0.03,0.05): x_max = 3.3474, x(15) = -0.3058 (bounced!)
-[2C] Doubly-exponential instanton perturbation (eps=0.3, c0=0.25, gamma=0.5):
-     s=0  (x= 1.56): ||v_ax|| = 5.557e-02, sin(theta_brane) = 9.978e-01
-     s=3  (x= 3.11): ||v_ax|| = 6.296e-02, sin(theta_brane) = 4.612e-01
-     s=6  (x= 5.99): ||v_ax|| = 2.249e-03, sin(theta_brane) = 1.092e-01
-     s=9  (x= 8.97): ||v_ax|| = 6.846e-11, sin(theta_brane) = 2.468e-02
-     s=12 (x=12.00): ||v_ax|| = 0.000e+00, sin(theta_brane) = 5.418e-03
+==============================================================================
+SUITE 2: Moving-phi_D Brane Metrics & Mixed-Scaling Fibers (Request 2, Thm 1a)
+==============================================================================
+[2A] Exact moving-phi_D brane kinetic scalings verified:
+     9d D8 (2+q-n=+1): W_D8 = g_10 R_s (expands / const / shrinks depending on ray in weak-coupling cone!)
+     8d D7 on T^2 (R1>>R2): W_1 = g_10 R1/R2 (expands) & W_2 = g_10 R2/R1 (shrinks) simultaneously!
+     4d NS5 on 2-cyc (2+q-n=-2): W_NS5 = g_10^{-1/2} R_10^{-2} = R_s^{-2}; 4d D3: W_D3 = g_10 R_s^{-4}.
+[2B] Magnetic S^1-bundle over R^2 (F_12=0.5), backward vs forward horizontal-lift shortcut:
+  shrinking  (1+r)^(-0.5)     : back s_cut= 5.80 (s=25: L_back= 10.28 < 25.00; L_fwd= 9.64e+00; spd_err=1.3e-11)
+  constant   (1+r)^(0.0)      : back s_cut=12.10 (s=25: L_back= 19.32 < 25.00; L_fwd= 1.93e+01; spd_err=3.2e-12)
+  sublinear  (1+r)^(+0.5)     : back s_cut=13.80 (s=25: L_back= 16.50 < 25.00; L_fwd= 2.04e+01; spd_err=4.3e-12)
+  expanding  exp(+0.25 r)     : back s_cut=14.60 (s=25: L_back= 18.02 < 25.00; L_fwd= 1.03e+02; spd_err=4.4e-12)
+[2C] Coupled mixed expanding+const+shrinking fiber (bp=0.4, b0=0, bm=0.3, theta=0.5):
+     Backward lift beats curve at s_cut = 83.08 (s=120: L_back=115.47 < 120.00; L_fwd=7.05e+18)
+     Bi-Lipschitz backward Cesaro bound at s=10^4: Cesaro(rho)=1.869e-04, bound=2.601e-03
 
-============================================================================
-SUITE 3: Horizontal-Lift Shortcut Inequality on Curved Magnetic Submersion (Thm 1a)
-============================================================================
-  shrinking (alpha=-0.5): sin(th_0)=0.389, shortcut beats geodesic at s_cut= 4.20 (s=25: d_B+diam= 9.64 < 25.00, L_proj+diam=14.03, r(25)=9.82)
-  constant  (alpha= 0.0): sin(th_0)=0.389, shortcut beats geodesic at s_cut=12.10 (s=25: d_B+diam=19.32 < 25.00, L_proj+diam=24.60, r(25)=18.12)
-  sublinear (alpha=+0.5): sin(th_0)=0.389, shortcut beats geodesic at s_cut=20.30 (s=25: d_B+diam=20.40 < 25.00, L_proj+diam=30.67, r(25)=14.17)
-  Bi-Lipschitz asymptotic bound at s=10^4 (alpha=0.5, eps=0.2/(1+u)):
-     Cesaro(rho) = 1.869e-04, upper bound on (1/s) int sin^2(th_0) = 3.179e-02
+==============================================================================
+SUITE 3: Pointwise Dynamical Refinements — Dual-Sign O'Neill & Nilmanifold (Prop 1d)
+==============================================================================
+[3A] Exact O'Neill-Clairaut identity (F_12 != 0 & y-dep A_a): max err = 2.168e-15
+[3B] Reverse-sign O'Neill-Clairaut on curved shrinking fiber (ZERO Killing vectors, V0=0.05):
+     Exact law |V(s) - V0 e^(+bm x)| max err = 3.107e-12, bounce x_max = 7.489329 vs 7.489331, x(25) = -6.557
+[3C] Mixed expanding brane + shrinking Heisenberg nilmanifold (bp=0.5, bm=0.4):
+     Exact shift-sym ray: max|p_ax|=0.000e+00, |sin(th)-sin(th0)e^(-bp x)|=1.390e-13, bounce x(15)=-0.3058
+     Doubly-exp instanton: ||v_ax|| at s=(0,6,9,12) = (5.557e-02, 2.249e-03, 6.846e-11, 0.000e+00), sin(th_br)(12)=5.418e-03
 
-============================================================================
-SUITE 4: Stringy-Phase Perturbative Cone Theorem 2a & Worldsheet Normalization
-============================================================================
-[4A] Exact universal normalization G^(D)|_CFT = (1/4) g^OW verified on S^1, T^2,
-     Quintic CY3 (2405.00674 eq. 2.21), and non-toroidal K3-fibered CY3 (V=t1^2 t2).
-[4B] Theorem 2a Perturbative Cone verification across D=4..10, 1 <= N <= 26-D:
-      D | 1/sqrt(D-2) | N_max | min_excess (pert) | min_boundary - lam_KK,N
-     --------------------------------------------------------------------
-      4 |    0.707107 |    22 |        +0.000e+00 |              +0.000e+00
-      5 |    0.577350 |    21 |        +0.000e+00 |              +0.000e+00
-      6 |    0.500000 |    20 |        +0.000e+00 |              -1.110e-16
-      7 |    0.447214 |    19 |        +0.000e+00 |              +0.000e+00
-      8 |    0.408248 |    18 |        +0.000e+00 |              +0.000e+00
-      9 |    0.377964 |    17 |        +0.000e+00 |              +0.000e+00
-     10 |    0.353553 |    16 |        +0.000e+00 |              -1.110e-16
-[4C] Necessity of perturbative cone (D=4, N=6 isotropic quintic CY3):
-     theta_pert = pi/6 = 0.523599: lam_KK(theta_pert) = 0.816497 = sqrt(2/3) > 1/sqrt(2) = 0.707107
-     Outside cone (theta=pi/2, g_10->inf): lam_KK(pi/2) = 0.408248 < 1/sqrt(2) (strong coupling!)
+==============================================================================
+SUITE 4: 4d N=2 Hypermultiplet Nilmanifolds (arXiv:2311.01536 App. B)
+==============================================================================
+[4A] SU(2,1)/(SU(2)xU(1)): spd_err=1.072e-13, Casimir_err=1.150e-15, bounce phi_min=-1.6731192052 (err=1.665e-14), p=0 lam_osc=0.7071067812
+[4B] Quintic CY3 5-step nilmanifold H_5 x| R_b (kappa=5.0): b-inv err=3.048e-14, MC const err=4.063e-09, upper-central viol=0.000e+00
 
-============================================================================
-SUITE 5: Strong-Coupling Dual Completion Across All Five 10d Superstrings (Thm 2b)
-============================================================================
-[5A] M-theory / D0-brane lift (Type IIA, Het E8xE8), D=4..10, N=1..12, theta in [0,pi/2]:
-     min(max(lam_CFT, lam_D0) - 1/sqrt(D-2)) = +0.000e+00 (strict > 0 for all theta > 0)
-[5B] 10d S-duality completion (Type IIB, Type I, Het SO(32)), N = 10 - D:
-     D=4, N=6: algebraic gap >= +7.05e-03; global min on [0.05,pi/2] = 0.70710699 vs 1/sqrt(2) = 0.70710678 (exact S-dual angle arccos((6-D)/4) = 1.04720 rad)
-     D=5, N=5: algebraic gap >= +4.12e-03; global min on [0.05,pi/2] = 0.57735027 vs 1/sqrt(3) = 0.57735027 (exact S-dual angle arccos((6-D)/4) = 1.31812 rad)
-     D=6, N=4: algebraic gap >= +1.96e-03; global min on [0.05,pi/2] = 0.50000000 vs 1/sqrt(4) = 0.50000000 (exact S-dual angle arccos((6-D)/4) = 1.57080 rad)
-     D=7, N=3: N <= D-2 => lam_KK(theta) >= 1/sqrt(5) = 0.44721360 on ALL [0,pi/2] (algebraic gap >= +3.11e-06)
-     D=8, N=2: N <= D-2 => lam_KK(theta) >= 1/sqrt(6) = 0.40824829 on ALL [0,pi/2] (algebraic gap >= -1.78e-15)
-     D=9, N=1: N <= D-2 => lam_KK(theta) >= 1/sqrt(7) = 0.37796447 on ALL [0,pi/2] (algebraic gap >= +0.00e+00)
+==============================================================================
+SUITE 5: Stringy-Phase Perturbative Cone & Species Compatibility (Thm 2a)
+==============================================================================
+[5A] Exact normalization G^(D)|_CFT = (1/4) g^OW verified on S^1, T^2, Quintic CY3, K3-fibered CY3.
+[5B] Theorem 2a Perturbative Cone & Species-Compatibility check (D=4..10, 1 <= N <= 26-D):
+      D | 1/sqrt(D-2) | min(lam_CFT-bD) | min(bdy-lam_KK,N) | min(lam_osc-z_D)
+     ------------------------------------------------------------------------
+      4 |    0.707107 |      +0.000e+00 |        +0.000e+00 |       -1.110e-16
+      5 |    0.577350 |      +0.000e+00 |        +0.000e+00 |       +0.000e+00
+      6 |    0.500000 |      +0.000e+00 |        -1.110e-16 |       -5.551e-17
+      7 |    0.447214 |      +0.000e+00 |        +0.000e+00 |       -5.551e-17
+      8 |    0.408248 |      +0.000e+00 |        +0.000e+00 |       +0.000e+00
+      9 |    0.377964 |      +0.000e+00 |        +0.000e+00 |       -8.327e-17
+     10 |    0.353553 |      +0.000e+00 |        -1.110e-16 |       -5.551e-17
+[5C] Perturbative cone boundary (D=4, N=6 isotropic): th_pert=pi/6, lam(pi/6)=0.816497=sqrt(2/3), lam(pi/2)=0.408248 < 1/sqrt(2)
 
-============================================================================
-SUITE 6: Theorem 3 (Inductive Closure, Sherman-Morrison, Pattern Cor. 3b & Comparison)
-============================================================================
-[6A] Rank-k decompactification chains & extended pericenter / Sherman-Morrison checks:
-  4d -> 5d -> 11d (M-theory Planckian)          | inv_err=2.5e-17 | |z_pc|=0.801784 | pat_bnd=0.801784 | min_lmax=0.801787 >= 0.707107
-  4d -> 6d -> 10d (IIA stringy, pure)           | inv_err=0.0e+00 | |z_pc|=0.707107 | pat_bnd=0.707107 | min_lmax=0.714938 >= 0.707107
-  4d -> 6d -> 8d (stringy + N=2 CFT degen)      | inv_err=0.0e+00 | |z_pc|=0.816497 | pat_bnd=0.816497 | min_lmax=0.827615 >= 0.707107
-  4d -> 5d -> 6d -> 8d -> 10d (rank-4 stringy)  | inv_err=0.0e+00 | |z_pc|=0.707107 | pat_bnd=0.707107 | min_lmax=0.736027 >= 0.707107
-  5d -> 7d -> 10d (stringy + anisotropic N=3)   | inv_err=1.1e-16 | |z_pc|=0.697982 | pat_bnd=0.697982 | min_lmax=0.703565 >= 0.577350
+==============================================================================
+SUITE 6: Five-Superstring Completion & Explicit Dual-Frame Atlas (Thm 2b, Cor 2c)
+==============================================================================
+[6A] M-theory / D0-brane lift (D=4..10, N=1..12): min(max(lam_CFT, lam_D0) - bD) = +0.000e+00
+[6B] 10d S-duality completion & exact factorization (Type IIB, Type I, Het SO(32)):
+     D=4, N=6: alg_gap>=+1.31e-02, global min=0.70710699 vs 1/sqrt(2)=0.70710678 (th0=1.04720)
+     D=5, N=5: alg_gap>=+5.90e-03, global min=0.57735027 vs 1/sqrt(3)=0.57735027 (th0=1.31812)
+     D=6, N=4: alg_gap>=+2.18e-04, global min=0.50000000 vs 1/sqrt(4)=0.50000000 (th0=1.57080)
+     D=7, N=3: N <= D-2 => lam_KK >= 1/sqrt(5)=0.44721360 on [0,pi/2] (alg_gap>=+4.84e-06)
+     D=8, N=2: N <= D-2 => lam_KK >= 1/sqrt(6)=0.40824829 on [0,pi/2] (alg_gap>=-1.78e-15)
+     D=9, N=1: N <= D-2 => lam_KK >= 1/sqrt(7)=0.37796447 on [0,pi/2] (alg_gap>=+0.00e+00)
+[6C] Dual-frame perturbative atlas on Type IIB / T^{10-D} (Cor 2c):
+     Isotropic D=4 th= 0 deg: log(g10^2)=-1.414, log(Rs')=+0.354, log(g10''^2)=-2.828 -> ['F1-pert']
+     Isotropic D=4 th=30 deg: log(g10^2)=-0.000, log(Rs')=+0.204, log(g10''^2)=-2.449 -> ['F1-pert', 'D1-pert']
+     Isotropic D=4 th=60 deg: log(g10^2)=+1.414, log(Rs')=+0.000, log(g10''^2)=-1.414 -> ['D1-pert', '(S+T^6)-pert']
+     Isotropic D=4 th=90 deg: log(g10^2)=+2.449, log(Rs')=-0.204, log(g10''^2)=-0.000 -> ['(S+T^6)-pert']
+     Anisotropic D=4 (3000 rays): {'IIA-pert': 795, 'IIB-pert': 2012, 'M-Planck': 193}, max_steps=2, iso_err=9.99e-16, min_lam=0.707252 >= 0.707107
+     Anisotropic D=5 (3000 rays): {'IIB-pert': 2223, 'IIA-pert': 676, 'M-Planck': 101}, max_steps=2, iso_err=6.66e-16, min_lam=0.578183 >= 0.577350
+     Anisotropic D=6 (3000 rays): {'IIB-pert': 2487, 'IIA-pert': 492, 'M-Planck': 21}, max_steps=1, iso_err=6.66e-16, min_lam=0.500328 >= 0.500000
 
-[6B] Quantitative Comparison of Lower Bounds on b(D) Across Dimensions D = 4..11:
-   D | CEB/Cobordism (2306.16450) | Taxonomy (2405.20332) | Closed ESC+CFT (Here) | Gain vs CEB | Warped gamma_c (2603.11163)
-  ------------------------------------------------------------------------------------------------------------------------
-   4 |                   0.408248 |      cos(th)*0.707107 |              0.707107 |     1.7321x |                    1.154701
-   5 |                   0.288675 |      cos(th)*0.577350 |              0.577350 |     2.0000x |                    1.000000
-   6 |                   0.223607 |      cos(th)*0.500000 |              0.500000 |     2.2361x |                    0.894427
-   7 |                   0.182574 |      cos(th)*0.447214 |              0.447214 |     2.4495x |                    0.816497
-   8 |                   0.154303 |      cos(th)*0.408248 |              0.408248 |     2.6458x |                    0.755929
-   9 |                   0.133631 |      cos(th)*0.377964 |              0.377964 |     2.8284x |                    0.707107
-  10 |                   0.117851 |      cos(th)*0.353553 |              0.353553 |     3.0000x |                    0.666667
-  11 |                   0.105409 |      cos(th)*0.333333 |              0.333333 |     3.1623x |                    0.632456
+==============================================================================
+SUITE 7: Theorem 3 Closure, Extended Pericenter, Pattern Cor. 3b & Comparison Table
+==============================================================================
+[7A] Rank-k decompactification chains & extended pericenter / Sherman-Morrison checks:
+  4d -> 5d -> 11d (M-theory Planckian)          | inv_err=2.5e-17 | |z_pc|=0.801784 | pat_bnd=0.801784 | min_lmax=0.801787
+  4d -> 6d -> 10d (IIA stringy, pure)           | inv_err=0.0e+00 | |z_pc|=0.707107 | pat_bnd=0.707107 | min_lmax=0.714938
+  4d -> 6d -> 8d (stringy + N=2 CFT degen)      | inv_err=0.0e+00 | |z_pc|=0.816497 | pat_bnd=0.816497 | min_lmax=0.827615
+  4d -> 5d -> 6d -> 8d -> 10d (rank-4 stringy)  | inv_err=0.0e+00 | |z_pc|=0.707107 | pat_bnd=0.707107 | min_lmax=0.736027
+  5d -> 7d -> 10d (stringy + anisotropic N=3)   | inv_err=1.1e-16 | |z_pc|=0.697982 | pat_bnd=0.697982 | min_lmax=0.703565
+
+[7B] Quantitative Comparison of Lower Bounds on b(D) Across Dimensions D = 4..11:
+    D | CEB/Cobordism (2306.16450) | Taxonomy (2405.20332) | Closed ESC+CFT (Here) | Gain vs CEB | Warped gamma_c (2603.11163)
+  -------------------------------------------------------------------------------------------------------------------------
+    4 |                   0.408248 |      cos(th)*0.707107 |              0.707107 |     1.7321x |                    1.154701
+    5 |                   0.288675 |      cos(th)*0.577350 |              0.577350 |     2.0000x |                    1.000000
+    6 |                   0.223607 |      cos(th)*0.500000 |              0.500000 |     2.2361x |                    0.894427
+    7 |                   0.182574 |      cos(th)*0.447214 |              0.447214 |     2.4495x |                    0.816497
+    8 |                   0.154303 |      cos(th)*0.408248 |              0.408248 |     2.6458x |                    0.755929
+    9 |                   0.133631 |      cos(th)*0.377964 |              0.377964 |     2.8284x |                    0.707107
+   10 |                   0.117851 |      cos(th)*0.353553 |              0.353553 |     3.0000x |                    0.666667
+   11 |                   0.105409 |      cos(th)*0.333333 |              0.333333 |     3.1623x |                    0.632456
 
   Warped Type I' benchmark check (d=9, gamma=5/sqrt(2)): lam_KK = 0.944911 = 5/sqrt(28) > 1/sqrt(7) = 0.377964
 
-============================================================================
-ALL 6 VERIFICATION SUITES PASSED (runtime: 11.43 s)
-============================================================================
+==============================================================================
+ALL 7 VERIFICATION SUITES PASSED (runtime: 9.45 s)
+==============================================================================

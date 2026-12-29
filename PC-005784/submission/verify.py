@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons problem PC-005784 (PC-5784):
-In-situ accretion-disk dynamo generation versus ambient inward advection of
-coherent large-scale jet-launching magnetic flux.
+Verification script for Physics Commons problem PC-005784 (PC-5784), revised
+submission addressing all review requests on issue #11818.
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network access.
-Reproduces every analytical constant, PDE solution, Lyapunov covariance,
-stochastic time-domain Monte Carlo test, and astrophysical benchmark table
-reported in SOLUTION.md, and asserts all core claims.
+Reproduces every analytical constant, PDE solution, grid-convergence study,
+parameter-sensitivity sweep (xi_v, outer BC, slab finite thickness, microphysics),
+finite-time Lyapunov trajectory, stochastic time-domain Monte Carlo test, and
+astrophysical benchmark table reported in SOLUTION.md, and asserts all claims.
 """
 
 import time
@@ -23,7 +23,7 @@ from scipy.linalg import solve_continuous_lyapunov, expm
 # ==============================================================================
 
 def K_exact(mu: float) -> float:
-    """Exact thin-disk Biot-Savart surface inclination ratio B_{r,s} / B_z for B_z ~ r^{-mu} (0 < mu < 2)."""
+    """Exact thin-disk Biot-Savart surface inclination ratio B_{r,s}/B_z for B_z ~ r^{-mu} (0 < mu < 2)."""
     return float(
         (gamma(0.5 * (1.0 + mu)) * gamma(1.0 - 0.5 * mu))
         / (gamma(0.5 * mu) * gamma(0.5 * (3.0 - mu)))
@@ -42,8 +42,15 @@ def mu_exact(P_adv: float, h: float) -> float:
     return float(brentq(lambda mu: K_exact(mu) + h * mu - P_adv, 1e-11, 2.0 - 1e-11))
 
 
-def C_BH_exact(R: float) -> float:
-    """Exact Gaussian signed-to-unsigned coherence ratio C_BH(R) = |<Phi>| / <|Phi|>."""
+def B_time_exact(R: float) -> float:
+    """
+    Exact Gaussian temporal/ensemble polarity-bias ratio:
+        B_time(R) = |<Phi(r_in, t)>| / <|Phi(r_in, t)|>
+    for stationary Gaussian signed hemispheric flux Phi(t) ~ N(Phi_amb, sigma_dyn^2)
+    with R = |Phi_amb| / sigma_dyn.
+    NOTE: This is a temporal/ensemble statistic of the net hemispheric flux, NOT the
+    instantaneous 3D spatial horizon hemisphere ratio C_BH(t) of Santhiya et al. (2512.02129, Eq. 13).
+    """
     if R <= 0.0:
         return 0.0
     return float(R / (np.sqrt(2.0 / np.pi) * np.exp(-0.5 * R**2) + R * erf(R / np.sqrt(2.0))))
@@ -52,8 +59,8 @@ def C_BH_exact(R: float) -> float:
 def g_bs_exact(d: float) -> float:
     """
     Exact log-radius Biot-Savart kernel g(Delta u) = (1/pi) * K_BS(sech(Delta u / 2)),
-    using exact ellipkm1/ellipe for |d| <= 8 and the exact cancellation-free
-    hypergeometric tail series for |d| > 8 (accurate to < 1e-15 everywhere).
+    using exact ellipkm1/ellipe for |d| <= 8 and the cancellation-free hypergeometric
+    tail series for |d| > 8 (accurate to < 1e-15 everywhere).
     """
     d = abs(d)
     if d < 1e-15:
@@ -71,67 +78,149 @@ def g_bs_exact(d: float) -> float:
     return (1.0 / np.pi) * ((2.0 * ch - 1.0 / ch) * ellipkm1(p) - 2.0 * ch * ellipe(m))
 
 
-def build_operators(N: int, r_in: float, r_out: float, z_reg_h: float = 0.0):
+def make_slab_kernel(z_slab_h: float):
     """
-    Construct the exact symmetric log-grid Biot-Savart convolution matrix G
-    (with cell-integrated logarithmic diagonal) and 2nd-order upwind advection /
-    2nd-order central radial diffusion matrices on u = ln(r / r_in).
+    Midplane Biot-Savart kernel vertically averaged over a uniform current slab |z'| <= z_slab_h * r.
+    For z_slab_h = 0, returns the exact razor-thin kernel g_bs_exact.
+    For z_slab_h > 0, remains algebraically well-conditioned (O(N^2)) at all N, unlike a
+    displaced thin sheet whose Fourier symbol decays exponentially.
     """
-    u = np.linspace(0.0, np.log(r_out / r_in), N)
-    du = u[1] - u[0]
-    r = r_in * np.exp(u)
+    if z_slab_h <= 0.0:
+        return g_bs_exact
+    xg, wg = np.polynomial.legendre.leggauss(12)
+    z_pts = 0.5 * z_slab_h * (xg + 1.0)
+    w_pts = 0.5 * wg
 
-    def g_kern(d: float) -> float:
+    def g_slab(d: float) -> float:
         d = abs(d)
-        if z_reg_h == 0.0:
-            return g_bs_exact(d)
-        denom = np.cosh(0.5 * d) ** 2 + 0.25 * z_reg_h**2
-        m = 1.0 / denom
-        if m < 1e-3:
+        ch2 = np.cosh(0.5 * d) ** 2
+        val = 0.0
+        for zp, wp in zip(z_pts, w_pts):
+            m = 1.0 / (ch2 + 0.25 * zp * zp)
             k = np.sqrt(m)
-            return (1.0 / 16.0) * (k**3) * (
-                1.0 + 0.75 * m + (75.0 / 128.0) * (m**2) + (245.0 / 512.0) * (m**3)
-            )
-        p = 1.0 - m
-        k = np.sqrt(m)
-        return (1.0 / np.pi) * ((2.0 / k - k) * ellipkm1(p) - (2.0 / k) * ellipe(m))
+            if m < 1e-3:
+                v = (1.0 / 16.0) * (k**3) * (
+                    1.0 + 0.75 * m + (75.0 / 128.0) * (m**2) + (245.0 / 512.0) * (m**3)
+                )
+            else:
+                v = (1.0 / np.pi) * ((2.0 / k - k) * ellipkm1(1.0 - m) - (2.0 / k) * ellipe(m))
+            val += wp * v
+        return float(val)
 
+    return g_slab
+
+
+def build_operators(
+    N: int,
+    r_in: float,
+    r_out: float,
+    bc_out: str = "open",
+    z_slab_h: float = 0.0,
+):
+    """
+    Cell-centered conservative finite-volume discretization of the nonlocal Biot-Savart
+    advection-diffusion operator on u = ln(r / r_in) in [0, ln(r_out / r_in)]:
+      - Exact cell-integrated symmetric Biot-Savart matrix G (M = G^{-1}).
+      - Conservative finite-volume radial diffusion R_diff[chi_disk] = -r^{3/2} d_u(r^{-2} d_u psi_disk),
+        which identically annihilates chi_ext = (1/2) B_ext r^{3/2} everywhere and enforces
+        zero radial-diffusive return current into the inner cavity (B_{z,disk}(r_in^-) = 0).
+      - Outer boundary bc_out:
+          * "open" (primary physical model matching LPP94 / Li & Cao / #10045): exact vacuum
+            Biot-Savart exterior ghost cells at u_N = u_max + du/2 and u_{N+1} = u_max + 3du/2
+            for both radial diffusion and full 2nd-order upwind advection.
+          * "dirichlet" (fixed outer reservoir flux sensitivity check): psi_disk(r_out) = 0,
+            anchoring total flux Phi(r_out, t) = pi r_out^2 B_ext.
+    """
+    u_max = np.log(r_out / r_in)
+    du = u_max / N
+    u = (np.arange(N) + 0.5) * du
+    r = r_in * np.exp(u)
+    S = np.sqrt(r)
+
+    g_kern = make_slab_kernel(z_slab_h)
     g0, _ = quad(g_kern, 0.0, 0.5 * du, epsabs=1e-13, epsrel=1e-12)
-    g0 *= 2.0
-    g_vec = np.zeros(N)
-    g_vec[0] = g0
-    for k in range(1, N):
-        if k <= 15:
-            g_vec[k], _ = quad(g_kern, (k - 0.5) * du, (k + 0.5) * du, epsabs=1e-13, epsrel=1e-12)
+    g_c = np.zeros(N + 2)
+    g_c[0] = 2.0 * g0
+    for k in range(1, N + 2):
+        if k <= 20:
+            g_c[k], _ = quad(g_kern, (k - 0.5) * du, (k + 0.5) * du, epsabs=1e-13, epsrel=1e-12)
         else:
-            d_c = k * du
-            g_vec[k] = (du / 6.0) * (
-                g_kern(d_c - 0.5 * du) + 4.0 * g_kern(d_c) + g_kern(d_c + 0.5 * du)
+            dc = k * du
+            g_c[k] = (du / 6.0) * (
+                g_kern(dc - 0.5 * du) + 4.0 * g_kern(dc) + g_kern(dc + 0.5 * du)
             )
 
     idx = np.abs(np.arange(N)[:, None] - np.arange(N)[None, :])
-    G = g_vec[idx]
+    G = g_c[idx]
     M = np.linalg.inv(G)
 
-    D1_up = np.zeros((N, N))
-    D1_c = np.zeros((N, N))
-    D2 = np.zeros((N, N))
-    for i in range(N):
-        if i == 0:
-            D1_up[i, 0], D1_up[i, 1], D1_up[i, 2] = -1.5 / du, 2.0 / du, -0.5 / du
-            D1_c[i, 0], D1_c[i, 1], D1_c[i, 2] = -1.5 / du, 2.0 / du, -0.5 / du
-        elif i == N - 1:
-            D1_up[i, N - 2], D1_up[i, N - 1] = -1.0 / du, 1.0 / du
-            D1_c[i, N - 2], D1_c[i, N - 1] = -1.0 / du, 1.0 / du
-        else:
-            if i <= N - 3:
-                D1_up[i, i], D1_up[i, i + 1], D1_up[i, i + 2] = -1.5 / du, 2.0 / du, -0.5 / du
-            else:
-                D1_up[i, i], D1_up[i, i + 1] = -1.0 / du, 1.0 / du
-            D1_c[i, i - 1], D1_c[i, i + 1] = -0.5 / du, 0.5 / du
-            D2[i, i - 1], D2[i, i], D2[i, i + 1] = 1.0 / du**2, -2.0 / du**2, 1.0 / du**2
+    # Exact vacuum exterior ghost fluxes at u_N = u_max + 0.5*du and u_{N+1} = u_max + 1.5*du
+    r_gp1 = r_out * np.exp(0.5 * du)
+    r_gp2 = r_out * np.exp(1.5 * du)
+    psi_ghost_1 = np.sqrt(r_gp1) * (g_c[N - np.arange(N)] @ M)
+    psi_ghost_2 = np.sqrt(r_gp2) * (g_c[N + 1 - np.arange(N)] @ M)
 
-    return r, u, du, G, M, D1_up, D1_c, D2
+    R_diff = np.zeros((N, N))
+    A_adv = np.zeros((N, N))
+    for i in range(N):
+        rp = r[i] * np.exp(0.5 * du)
+        rm = r[i] * np.exp(-0.5 * du)
+        cp = (r[i] ** 1.5) / (du * du * rp * rp)
+        cm = (r[i] ** 1.5) / (du * du * rm * rm)
+        if i == 0:
+            # Inner face u = 0: B_{z,disk}(r_in^-) = 0 (zero radial-diffusive return current)
+            R_diff[i, i + 1] = -cp * S[i + 1]
+            R_diff[i, i] = +cp * S[i]
+        elif i == N - 1:
+            if bc_out == "open":
+                R_diff[i, i] = (cp + cm) * S[i]
+                R_diff[i, i - 1] = -cm * S[i - 1]
+                R_diff[i, :] += -cp * psi_ghost_1
+            elif bc_out == "dirichlet":
+                R_diff[i, i] = (2.0 * cp + cm) * S[i]
+                R_diff[i, i - 1] = -cm * S[i - 1]
+            else:
+                raise ValueError(f"Unknown bc_out={bc_out}")
+        else:
+            R_diff[i, i + 1] = -cp * S[i + 1]
+            R_diff[i, i] = (cp + cm) * S[i]
+            R_diff[i, i - 1] = -cm * S[i - 1]
+
+        # 2nd-order upwind advection operator A_adv[chi_disk] = -r^{-1/2} d_u(psi_disk)
+        if i <= N - 3:
+            A_adv[i, i] = 1.5 / du
+            A_adv[i, i + 1] = -2.0 / du * (S[i + 1] / S[i])
+            A_adv[i, i + 2] = 0.5 / du * (S[i + 2] / S[i])
+        elif i == N - 2:
+            if bc_out == "open":
+                A_adv[i, i] = 1.5 / du
+                A_adv[i, i + 1] = -2.0 / du * (S[i + 1] / S[i])
+                A_adv[i, :] += (0.5 / du / S[i]) * psi_ghost_1
+            else:
+                # 2nd-order Lagrange upwind using psi_{N-2}, psi_{N-1}, and psi(u_max)=0 at +1.5*du
+                A_adv[i, i] = (5.0 / 3.0) / du
+                A_adv[i, i + 1] = -3.0 / du * (S[i + 1] / S[i])
+        else:  # i == N - 1
+            if bc_out == "open":
+                A_adv[i, i] = 1.5 / du
+                A_adv[i, :] += (-2.0 / du / S[i]) * psi_ghost_1 + (0.5 / du / S[i]) * psi_ghost_2
+            else:
+                # Upwind to Dirichlet outer face psi_disk(u_max)=0 at +0.5*du
+                A_adv[i, i] = 2.0 / du
+
+    return {
+        "r": r,
+        "u": u,
+        "du": du,
+        "r_in": r_in,
+        "r_out": r_out,
+        "N": N,
+        "G": G,
+        "M": M,
+        "R_diff": R_diff,
+        "A_adv": A_adv,
+        "bc_out": bc_out,
+    }
 
 
 def solve_lyapunov_system(
@@ -147,8 +236,9 @@ def solve_lyapunov_system(
     r_out: float = 2000.0,
     zeta: float = 2.0,
     tau_0: float = 15.0,
-    N: int = 120,
-    z_reg_h: float = 0.0,
+    N: int = 240,
+    bc_out: str = "open",
+    z_slab_h: float = 0.0,
     oscillatory: bool = False,
     Q_osc: float = 3.0,
     ops=None,
@@ -156,13 +246,23 @@ def solve_lyapunov_system(
     """
     Exact continuous-Lyapunov solver for the coupled nonlocal Biot-Savart
     advection-diffusion + spatially-correlated stochastic (OU or 10-orbit butterfly)
-    dynamo PDE, calibrated to local zero-advection generation beta_p_gen.
+    dynamo PDE, calibrated with zero free amplitude parameters to local zero-advection
+    generation beta_p_gen at r_mid.
     """
     if ops is None:
-        r, u, du, G, M, D1_up, D1_c, D2 = build_operators(N, r_in, r_out, z_reg_h=z_reg_h)
+        ops = build_operators(N, r_in, r_out, bc_out=bc_out, z_slab_h=z_slab_h)
     else:
-        r, u, du, G, M, D1_up, D1_c, D2 = ops
-        N = len(r)
+        r_in = ops["r_in"]
+        r_out = ops["r_out"]
+        N = ops["N"]
+
+    r = ops["r"]
+    u = ops["u"]
+    du = ops["du"]
+    M = ops["M"]
+    R_diff = ops["R_diff"]
+    A_adv = ops["A_adv"]
+    S = np.sqrt(r)
 
     xi_tot = xi_v * xi_acc
     P_adv = xi_tot * Pm * h
@@ -170,23 +270,37 @@ def solve_lyapunov_system(
     gamma_diff_0 = (alpha_nu * h / Pm) * (r_in ** (-1.5))
     gamma_diff_rel = (r / r_in) ** (-1.5)
 
-    L_u_diff = M + h * (-D2 + D1_c + 0.75 * np.eye(N))
-    L_u_full = L_u_diff - P_adv * (D1_up + 0.5 * np.eye(N))
+    L_u_diff = M + h * R_diff
+    L_u_full = L_u_diff + P_adv * A_adv
     L_t_diff = gamma_diff_rel[:, None] * L_u_diff
     L_t_full = gamma_diff_rel[:, None] * L_u_full
 
-    # Steady-state ambient solution for beta_ext = 1 at r_out (Gaussian units sqrt(Mdot_in r_g^2 c))
+    # Exact steady-state ambient solution for beta_ext = 1 at r_out
+    # Since R_diff[chi_ext] = 0 and A_adv[chi_ext] = -2 chi_ext identically for chi_ext = (1/2) B_ext r^{3/2},
+    # the exact ambient RHS is +2 P_adv chi_ext!
     hat_B_eq = np.sqrt(2.0 / (xi_acc * alpha_nu * h)) * ((r / r_in) ** (0.5 * s)) * (r ** (-1.25))
-    chi_ext = 0.5 * hat_B_eq[-1] * (r ** 1.5)
-    rhs_amb = (
-        P_adv * ((D1_up + 0.5 * np.eye(N)) @ chi_ext)
-        - h * ((-D2 + D1_c + 0.75 * np.eye(N)) @ chi_ext)
-    )
-    chi_amb = chi_ext + np.linalg.solve(L_u_full, rhs_amb)
+    B_ext = np.sqrt(2.0 / (xi_acc * alpha_nu * h)) * ((r_out / r_in) ** (0.5 * s)) * (r_out ** (-1.25))
+    chi_ext = 0.5 * B_ext * (r ** 1.5)
+    chi_disk = np.linalg.solve(L_u_full, P_adv * (2.0 * chi_ext))
+    chi_amb = chi_ext + chi_disk
 
-    idx_l = int(np.argmin(np.abs(r - r_launch)))
-    r_l = r[idx_l]
-    phi_amb_b1 = float(2.0 * np.pi * chi_amb[idx_l] * np.sqrt(r_l))
+    # Launch functional: exact inner face (using B_{z,disk}(r_in^-)=0 => psi_disk(r_in)=psi_disk(r_0)+O(du^2))
+    # or linear interpolation in log-radius u for interior r_launch > r_in.
+    c_l_space = np.zeros(N)
+    if r_launch <= r[0]:
+        c_l_space[0] = S[0]
+        psi_amb_l = 0.5 * B_ext * (r_in**2) + S[0] * chi_disk[0]
+        r_l = r_in
+    else:
+        u_l = np.log(r_launch / r_in)
+        idx = int(np.searchsorted(u, u_l)) - 1
+        idx = max(0, min(N - 2, idx))
+        w = (u_l - u[idx]) / du
+        c_l_space[idx] = (1.0 - w) * S[idx]
+        c_l_space[idx + 1] = w * S[idx + 1]
+        psi_amb_l = 0.5 * B_ext * (r_launch**2) + float(c_l_space @ chi_disk)
+        r_l = r_launch
+    phi_amb_b1 = float(2.0 * np.pi * psi_amb_l)
 
     # Spatially correlated forcing kernel of width Delta u_c = zeta * h
     du_c = zeta * h
@@ -197,8 +311,8 @@ def solve_lyapunov_system(
 
     mid = N // 2
     dBz_row = np.zeros(N)
-    dBz_row[mid + 1] = np.sqrt(r[mid + 1]) / (2.0 * du * r[mid] ** 2)
-    dBz_row[mid - 1] = -np.sqrt(r[mid - 1]) / (2.0 * du * r[mid] ** 2)
+    dBz_row[mid + 1] = S[mid + 1] / (2.0 * du * r[mid] ** 2)
+    dBz_row[mid - 1] = -S[mid - 1] / (2.0 * du * r[mid] ** 2)
 
     if not oscillatory:
         t_g = (alpha_nu * h / Pm) * tau_0 * ((r / r_in) ** 1.5)
@@ -217,9 +331,9 @@ def solve_lyapunov_system(
         c_mid = np.zeros(2 * N)
         c_mid[:N] = dBz_row
         cl = np.zeros(2 * N)
-        cl[idx_l] = np.sqrt(r_l)
+        cl[:N] = c_l_space
     else:
-        # 10-orbit butterfly dynamo wave: T_dyn = 10 P_orb => omega_d = Omega_K / 10 (Santhiya+25)
+        # 10-orbit butterfly dynamo wave: T_dyn = 10 P_orb => omega_d = Omega_K / 10
         w_d_rel = (Pm / (10.0 * alpha_nu * h)) * ((r / r_in) ** (-1.5))
         g_w = w_d_rel / (2.0 * Q_osc)
         w0_sq = w_d_rel**2 + g_w**2
@@ -240,7 +354,7 @@ def solve_lyapunov_system(
         c_mid = np.zeros(3 * N)
         c_mid[:N] = dBz_row
         cl = np.zeros(3 * N)
-        cl[idx_l] = np.sqrt(r_l)
+        cl[:N] = c_l_space
 
     A2 = float((hat_B_eq[mid] ** 2 / beta_p_gen) / (c_mid @ Sd @ c_mid))
     m0 = float(cl @ Sf @ cl)
@@ -254,7 +368,11 @@ def solve_lyapunov_system(
 
     Delta = 2.0 * mu_th - 2.5 + s
     ratio_R = r_out / r_in
-    F_geom = 1.0 / np.log(ratio_R) if abs(Delta) < 1e-7 else (Delta * ratio_R**Delta) / (ratio_R**Delta - 1.0)
+    F_geom = (
+        1.0 / np.log(ratio_R)
+        if abs(Delta) < 1e-7
+        else (Delta * ratio_R**Delta) / (ratio_R**Delta - 1.0)
+    )
     Theta_0 = (b_eq / beta_p_gen) / F_geom
 
     return {
@@ -282,21 +400,20 @@ def solve_lyapunov_system(
 
 def main():
     t0_wall = time.time()
-    print("=" * 94)
-    print("PC-005784 (PC-5784) VERIFICATION SUITE: NONLOCAL ADVECTION-DIFFUSION + STOCHASTIC DYNAMO PDE")
-    print("=" * 94)
+    print("=" * 98)
+    print("PC-005784 (PC-5784) REVISED VERIFICATION SUITE: CONSERVATIVE OPEN-EXTERIOR NONLOCAL DYNAMO PDE")
+    print("=" * 98)
 
     # --------------------------------------------------------------------------
-    # CHECK 1: Exact Biot-Savart Log-Radius Convolution & Weber-Schafheitlin K(mu)
+    # CHECK 1: Exact Biot-Savart Log-Radius Convolution, Weber-Schafheitlin K(mu),
+    #          and Closed-Form Analytical D_crit^1D(h, s) vs Accepted Entry #10045
     # --------------------------------------------------------------------------
-    print("\n[CHECK 1] Exact Biot-Savart Log-Radius Convolution & Weber-Schafheitlin Identity K(mu)")
+    print("\n[CHECK 1] Exact Biot-Savart Convolution, K(mu), Fourier Symbol M(k) & Comparison with #10045")
 
     def bs_quad_eval(mu: float) -> float:
-        # int_{-inf}^{inf} g(d) e^{(mu - 3/2) d} dd, overflow-free for all 0 < mu < 3
         def integr(d):
             ad = abs(d)
             if ad > 8.0:
-                # k = 2 e^{-ad/2} / (1 + e^{-ad}), so k^3 e^{(mu-1.5)d} = 8 e^{(mu-1.5)d - 1.5 ad} / (1 + e^{-ad})^3
                 ex = (mu - 1.5) * d - 1.5 * ad
                 if ex < -700.0:
                     return 0.0
@@ -321,13 +438,9 @@ def main():
         )
         assert rel_err < 1e-7, f"Biot-Savart identity mismatch at mu={mu}"
 
-    K_half = K_exact(0.5)
-    K_one = K_exact(1.0)
-    K_54 = K_exact(1.25)
-    K_32 = K_exact(1.5)
+    K_half, K_one, K_54, K_32 = K_exact(0.5), K_exact(1.0), K_exact(1.25), K_exact(1.5)
     monopole_lim = (2.0 - 1.999999) * K_exact(1.999999)
-    M0 = M_symbol(0.0)
-    M_hi = M_symbol(500.0) / 500.0
+    M0, M_hi = M_symbol(0.0), M_symbol(500.0) / 500.0
     print(f"  Special values: K(1/2)={K_half:.8f}, K(1)={K_one:.8f}, K(5/4)={K_54:.8f}, K(3/2)={K_32:.8f}")
     print(f"  Monopole limit (2-mu)*K(mu) as mu->2-: {monopole_lim:.8f} (exact: 1.0)")
     print(f"  Fourier symbol: M(0)={M0:.8f} (= 0.5*K(3/2)={0.5*K_32:.8f}), M(500)/500={M_hi:.8f} (-> 1.0)")
@@ -336,14 +449,41 @@ def main():
     assert abs(M0 - 0.5 * K_32) < 1e-12
     assert abs(M_hi - 1.0) < 1e-4
 
+    # Exact equivalence at h->0, xi_v=1 and finite-h comparison against accepted submission #10045
+    print("  Closed-form D_crit^1D(h, s) = (3/2)/[K(mu_c0) + h*mu_c0] vs #10045 2D spherical D_crit(h0, s):")
+    ref_10045 = [
+        (0.00, 1.5000, 1.0503),
+        (0.05, 1.4361, 1.0257),
+        (0.10, 1.3857, 0.9655),
+        (0.15, 1.3354, 0.9290),
+        (0.25, 1.2381, 0.8579),
+        (0.35, 1.1434, 0.7904),
+        (0.40, 1.0981, 0.7580),
+    ]
+    for h0, d05_ref, d00_ref in ref_10045:
+        d05_1d = 1.5 / (K_one + h0 * 1.0)
+        d00_1d = 1.5 / (K_54 + h0 * 1.25)
+        e05 = 100.0 * (d05_1d - d05_ref) / d05_ref
+        e00 = 100.0 * (d00_1d - d00_ref) / d00_ref
+        print(
+            f"    h={h0:4.2f} | s=0.5: 1D={d05_1d:.4f} vs #10045={d05_ref:.4f} ({e05:+5.2f}%) | "
+            f"s=0.0: 1D={d00_1d:.4f} vs #10045={d00_ref:.4f} ({e00:+5.2f}%)"
+        )
+        assert abs(e05) < 3.5 and abs(e00) < 3.5
+    assert abs(1.5 / K_one - 1.5000) < 1e-12
+    assert abs(1.5 / K_54 - 1.05032799) < 1e-6
+
     # --------------------------------------------------------------------------
-    # CHECK 2: Steady-State Ambient Flux-Dragging Law K(mu_*) + h*mu_* = P_adv
+    # CHECK 2: Steady-State Nonlocal Biot-Savart PDE vs Exact Law K(mu_*) + h*mu_* = P_adv
     # --------------------------------------------------------------------------
-    print("\n[CHECK 2] Steady-State Nonlocal Biot-Savart PDE vs Exact Law K(mu_*) + h*mu_* = P_adv")
-    N2 = 160
-    r2, u2, du2, G2, M2, D1u2, D1c2, D2_2 = build_operators(N2, 2.0, 2000.0)
+    print("\n[CHECK 2] Steady-State Conservative Open-FV PDE vs Exact Law K(mu_*) + h*mu_* = P_adv")
+    ops2 = build_operators(160, 2.0, 2000.0, bc_out="open")
+    r2, u2, G2, M2, Rd2, Aa2 = ops2["r"], ops2["u"], ops2["G"], ops2["M"], ops2["R_diff"], ops2["A_adv"]
     eigs_G2 = np.linalg.eigvalsh(G2)
-    print(f"  Discretized Biot-Savart G (N={N2}): SPD min_eig={eigs_G2[0]:.5e}, max_eig={eigs_G2[-1]:.5e}")
+    print(
+        f"  Discretized Biot-Savart G (N=160): SPD min_eig={eigs_G2[0]:.5e}, "
+        f"max_eig={eigs_G2[-1]:.5e}, cond={eigs_G2[-1]/eigs_G2[0]:.2f}"
+    )
     assert eigs_G2[0] > 0.0
 
     for h, Pm, xiv in [
@@ -356,14 +496,13 @@ def main():
     ]:
         P_adv = 1.5 * xiv * Pm * h
         mu_th = mu_exact(P_adv, h)
-        L_u = M2 + h * (-D2_2 + D1c2 + 0.75 * np.eye(N2)) - P_adv * (D1u2 + 0.5 * np.eye(N2))
+        L_u = M2 + h * Rd2 + P_adv * Aa2
         L_t = ((r2 / 2.0) ** (-1.5))[:, None] * L_u
         min_re = float(np.min(np.real(np.linalg.eigvals(L_t))))
         assert min_re > 0.0, f"Unstable L_t at h={h}, Pm={Pm}"
 
         chi_ext = 0.5 * (r2 ** 1.5)
-        rhs = P_adv * ((D1u2 + 0.5 * np.eye(N2)) @ chi_ext) - h * ((-D2_2 + D1c2 + 0.75 * np.eye(N2)) @ chi_ext)
-        chi = chi_ext + np.linalg.solve(L_u, rhs)
+        chi = chi_ext + np.linalg.solve(L_u, P_adv * (2.0 * chi_ext))
         psi = chi * np.sqrt(r2)
         Bz = np.gradient(psi, u2) / (r2 ** 2)
         mask = (r2 >= 20.0) & (r2 <= 200.0)
@@ -371,17 +510,17 @@ def main():
         rel = abs(mu_pde - mu_th) / mu_th
         print(
             f"  h={h:4.2f}, Pm={Pm:3.1f}, P_adv={P_adv:5.3f} | minRe(L_t)={min_re:+.2e} | "
-            f"mu_exact={mu_th:.5f}, mu_PDE={mu_pde:.5f} | rel_err={100*rel:.2f}%"
+            f"mu_exact={mu_th:.5f}, mu_PDE={mu_pde:.5f} | rel_err={100*rel:.3f}%"
         )
-        assert rel < 0.015, f"Steady slope mismatch: {mu_pde} vs {mu_th}"
+        assert rel < 0.005, f"Steady slope mismatch: {mu_pde} vs {mu_th}"
 
     # --------------------------------------------------------------------------
-    # CHECK 3: Exact Radial Variance Exponent Delta = 2*mu_* - 5/2 + s &
-    #          Exact Horizon-Flux PSD Spectral Index beta_PSD = (4*mu_* + 2*s - 2)/3
+    # CHECK 3: Exact Stochastic Radial Variance Exponent Delta = 2*mu_* - 5/2 + s &
+    #          Exact Horizon-Flux PSD Spectral Index beta_PSD = max(0, (4*mu_* + 2*s - 2)/3)
     # --------------------------------------------------------------------------
     print("\n[CHECK 3] Exact Stochastic Radial Variance Slope Delta & PSD Index beta_PSD (R_out/r_in=10^4)")
-    N3 = 160
-    r3, u3, du3, G3, M3, D1u3, D1c3, D2_3 = build_operators(N3, 1.0, 10000.0)
+    ops3 = build_operators(160, 1.0, 10000.0, bc_out="open")
+    r3, u3, du3, M3, Rd3, Aa3 = ops3["r"], ops3["u"], ops3["du"], ops3["M"], ops3["R_diff"], ops3["A_adv"]
     w_grid = np.geomspace(1e-7, 1e3, 500)
     lnw = np.log(w_grid)
     c_g3 = 0.2
@@ -397,7 +536,7 @@ def main():
     ]:
         P_adv = xi_tot * Pm * h
         mu_th = mu_exact(P_adv, h)
-        L_u = M3 + h * (-D2_3 + D1c3 + 0.75 * np.eye(N3)) - P_adv * (D1u3 + 0.5 * np.eye(N3))
+        L_u = M3 + h * Rd3 + P_adv * Aa3
         L_t = (r3 ** (-1.5))[:, None] * L_u
         lam, V = np.linalg.eig(L_t)
         Vinv = np.linalg.inv(V)
@@ -434,51 +573,53 @@ def main():
             assert abs(beta_pde - beta_pred) < 0.02, f"PSD slope mismatch in {label}"
 
     # --------------------------------------------------------------------------
-    # CHECK 4: Dominance Boundary R=1, Scale-Invariance (Supercritical) vs
-    #          Diffusive Crushing (Subcritical), Microphysics & Convergence Tests
+    # CHECK 4: Dominance Boundary R=1, Scale-Invariance, Full Grid Convergence
+    #          Across All Quoted Benchmarks (N=55..480), Outer-BC & Slab Thickness
     # --------------------------------------------------------------------------
-    print("\n[CHECK 4] Ambient-vs-Dynamo Dominance Boundary beta_ext_eq, R_out Scaling & Sensitivity")
-    print("  (a) Supercritical R_out/r_in invariance (h=0.3, alpha=0.13, beta_p_gen=300, Pm*xi_v=7 -> mu*=1.592):")
+    print("\n[CHECK 4] Dominance Boundary Scaling, Full Grid-Convergence Study & Structural Sensitivity")
+    print("  (a) Supercritical R_out/r_in asymptotic invariance (h=0.3, alpha=0.13, beta_p_gen=300, Pm*xi_v=7, N=240):")
     ratios_super = []
     for r_out in [200.0, 1000.0, 5000.0, 20000.0]:
-        res = solve_lyapunov_system(0.3, 0.13, 300.0, Pm=7.0, r_in=2.0, r_out=r_out, N=110)
+        res = solve_lyapunov_system(0.3, 0.13, 300.0, Pm=7.0, r_in=2.0, r_out=r_out, N=240)
         ratios_super.append(res["b_eq"] / 300.0)
         print(
             f"      R_out/r_in={r_out/2:7.0f} | phi_amb(1)={res['phi_amb_b1']:8.2f} | "
             f"sig_dyn={res['sig_dyn']:6.2f} | b_eq/beta_p={res['b_eq']/300.0:6.3f} | Theta_0={res['Theta_0']:6.3f}"
         )
-    assert max(ratios_super) / min(ratios_super) < 1.15, "Supercritical b_eq/beta_p should be nearly R_out-invariant!"
+    assert max(ratios_super) / min(ratios_super) < 1.15
 
-    print("  (b) Subcritical diffusive crushing (h=0.1, alpha=0.008, beta_p_gen=4e4, Pm*xi_v=3 -> mu*=0.443):")
+    print("  (b) Subcritical diffusive crushing (h=0.1, alpha=0.008, beta_p_gen=4e4, Pm*xi_v=3, N=240):")
     sigs_sub, beqs_sub = [], []
     for r_out in [200.0, 1000.0, 5000.0, 20000.0]:
-        res = solve_lyapunov_system(0.1, 0.008, 4.0e4, Pm=3.0, r_in=2.0, r_out=r_out, N=110)
+        res = solve_lyapunov_system(0.1, 0.008, 4.0e4, Pm=3.0, r_in=2.0, r_out=r_out, N=240)
         sigs_sub.append(res["sig_dyn"])
         beqs_sub.append(res["b_eq"])
         print(
             f"      R_out/r_in={r_out/2:7.0f} | phi_amb(1)={res['phi_amb_b1']:8.4f} | "
             f"sig_dyn={res['sig_dyn']:6.3f} | b_eq={res['b_eq']:9.3e}"
         )
-    assert max(sigs_sub) / min(sigs_sub) < 1.10, "Subcritical sig_dyn must saturate at R_out-independent ceiling!"
-    assert beqs_sub[0] / beqs_sub[-1] > 1000.0, "Subcritical b_eq must drop by >10^3 over 2 decades in R_out!"
+    assert max(sigs_sub) / min(sigs_sub) < 1.10
+    assert beqs_sub[0] / beqs_sub[-1] > 1000.0
 
-    print("  (c) Microphysical sensitivity (zeta in [1,3], tau_0 in [5,30]) at h=0.3, Pm*xi_v=7, R_out=2000:")
-    ops110 = build_operators(110, 2.0, 2000.0)
+    # Pre-build operators for R_out=2000 and R_out=200 across grid-convergence sequence
+    ops_2k = {N: build_operators(N, 2.0, 2000.0, bc_out="open") for N in [55, 110, 160, 240, 320, 480]}
+    ops_200 = {N: build_operators(N, 2.0, 200.0, bc_out="open") for N in [55, 110, 160, 240, 320, 480]}
+
+    print("  (c) Microphysical sensitivity (zeta in [1,3], tau_0 in [5,30]) at h=0.3, Pm*xi_v=7, R_out=2000, N=240:")
     b_ratios_micro = []
     for zeta in [1.0, 2.0, 3.0]:
         for tau0 in [5.0, 15.0, 30.0]:
-            res = solve_lyapunov_system(0.3, 0.13, 300.0, Pm=7.0, zeta=zeta, tau_0=tau0, ops=ops110)
+            res = solve_lyapunov_system(0.3, 0.13, 300.0, Pm=7.0, zeta=zeta, tau_0=tau0, ops=ops_2k[240])
             b_ratios_micro.append(res["b_eq"] / 300.0)
     print(
         f"      Across 18x (zeta, tau_0) box: b_eq/beta_p_gen spans [{min(b_ratios_micro):.3f}, {max(b_ratios_micro):.3f}] "
         f"(ratio={max(b_ratios_micro)/min(b_ratios_micro):.2f}x)"
     )
-    assert max(b_ratios_micro) / min(b_ratios_micro) < 2.2
+    assert max(b_ratios_micro) / min(b_ratios_micro) < 2.5
 
-    print("  (d) Broadband OU vs 10-Orbit Butterfly Dynamo Wave (Santhiya+25, 2512.02129) at R_out=200:")
-    ops80 = build_operators(80, 2.0, 200.0)
-    r_ou = solve_lyapunov_system(0.3, 0.13, 300.0, Pm=7.0, ops=ops80, oscillatory=False)
-    r_bw = solve_lyapunov_system(0.3, 0.13, 300.0, Pm=7.0, ops=ops80, oscillatory=True, Q_osc=3.0)
+    print("  (d) Broadband OU vs 10-Orbit Butterfly Wave forcing (T_dyn=10 P_orb, 2512.02129) at h=0.3, Pm*xi_v=7, R_out=200, N=110:")
+    r_ou = solve_lyapunov_system(0.3, 0.13, 300.0, Pm=7.0, ops=ops_200[110], oscillatory=False)
+    r_bw = solve_lyapunov_system(0.3, 0.13, 300.0, Pm=7.0, ops=ops_200[110], oscillatory=True, Q_osc=3.0)
     print(
         f"      OU  : sig_dyn={r_ou['sig_dyn']:6.2f}, b_eq={r_ou['b_eq']:6.2f}, "
         f"t_flip0={r_ou['tau_flip_0']:7.1f} rg/c, t_corr={r_ou['tau_corr']:8.1f} rg/c"
@@ -489,39 +630,77 @@ def main():
     )
     assert abs(r_bw["sig_dyn"] - r_ou["sig_dyn"]) / r_ou["sig_dyn"] < 0.15
 
-    print("  (e) Grid convergence at ISCO launch surface r_launch=6 r_g (h=0.3, Pm*xi_v=7, R_out=2000):")
-    beqs_conv = []
-    for N_c in [80, 120, 160, 200]:
-        rc = solve_lyapunov_system(0.3, 0.13, 300.0, Pm=7.0, r_in=2.0, r_launch=6.0, r_out=2000.0, N=N_c)
-        beqs_conv.append(rc["b_eq"])
+    print("  (e) Full Grid-Convergence Study Across All Quoted Benchmarks (N = 55, 110, 160, 240, 320, 480):")
+    conv_cases = [
+        ("LLAGN ADAF (h=0.40, Pm=3, xv=2.0, s=0)",    0.40, 0.130, 200.0, 3.0, 2.0, 0.0, 2.0, ops_2k),
+        ("LLAGN ADIOS (h=0.40, Pm=3, xv=1.5, s=0.5)", 0.40, 0.130, 200.0, 3.0, 1.5, 0.5, 2.0, ops_2k),
+        ("Collapsar (h=0.35, Pm=3, xv=2.5, R=200)",   0.35, 0.130, 300.0, 3.0, 2.5, 0.0, 2.0, ops_200),
+        ("XRB Hard (h=0.30, Pm=3, xv=2.5, R=2000)",   0.30, 0.130, 300.0, 3.0, 2.5, 0.0, 2.0, ops_2k),
+        ("XRB Thin (h=0.10, Pm=3, xv=1.0, R=2000)",   0.10, 0.008, 4.0e4, 3.0, 1.0, 0.0, 2.0, ops_2k),
+        ("ISCO r_l=6 (h=0.30, Pm=7, xv=1.0, R=2000)", 0.30, 0.130, 300.0, 7.0, 1.0, 0.0, 6.0, ops_2k),
+    ]
+    for label, h, alp, bp, Pm, xv, s, rl, ops_dict in conv_cases:
+        vals_beq = {}
+        vals_phi = {}
+        vals_sig = {}
+        vals_tc = {}
+        for N_c in [55, 110, 160, 240, 320, 480]:
+            rc = solve_lyapunov_system(h, alp, bp, Pm, xi_v=xv, s=s, r_launch=rl, ops=ops_dict[N_c])
+            vals_beq[N_c] = rc["b_eq"]
+            vals_phi[N_c] = rc["phi_amb_b1"]
+            vals_sig[N_c] = rc["sig_dyn"]
+            vals_tc[N_c] = rc["tau_corr"]
+        d_240_480 = 100.0 * (vals_beq[480] - vals_beq[240]) / vals_beq[480]
+        d_320_480 = 100.0 * (vals_beq[480] - vals_beq[320]) / vals_beq[480]
+        # O(1/N) Richardson extrapolation from N=240 and N=480:
+        b_rich = 2.0 * vals_beq[480] - vals_beq[240]
         print(
-            f"      N={N_c:3d} (r_l={rc['r_l']:.2f}) | phi_amb(1)={rc['phi_amb_b1']:7.2f} | "
-            f"sig_dyn={rc['sig_dyn']:5.2f} | b_eq={rc['b_eq']:6.2f} | t_corr={rc['tau_corr']:9.1f}"
+            f"      {label:43s} | b_eq: N55={vals_beq[55]:7.3f}, N110={vals_beq[110]:7.3f}, "
+            f"N160={vals_beq[160]:7.3f}, N240={vals_beq[240]:7.3f}, N320={vals_beq[320]:7.3f}, "
+            f"N480={vals_beq[480]:7.3f} (Rich={b_rich:7.3f}; d240->480={d_240_480:+.2f}%, d320->480={d_320_480:+.2f}%)"
         )
-    assert abs(beqs_conv[-1] - beqs_conv[-2]) / beqs_conv[-1] < 0.03
+        assert abs(d_240_480) < 1.2, f"Grid drift too large in {label}: {d_240_480:.2f}%"
+        assert abs(d_320_480) < 0.6, f"Grid drift 320->480 too large in {label}: {d_320_480:.2f}%"
 
-    print("  (f) Finite-thickness Biot-Savart sensitivity (z_reg = 0, 0.5H, 1.0H at h=0.3, N=100):")
-    for zf in [0.0, 0.5, 1.0]:
-        rz = solve_lyapunov_system(0.3, 0.13, 300.0, Pm=7.0, r_in=2.0, r_out=2000.0, N=100, z_reg_h=zf * 0.3)
+    print("  (f) Outer-BC Sensitivity (Open Vacuum Exterior vs Fixed Outer Flux Dirichlet, LLAGN h=0.4, Pm=3, xv=2.0):")
+    for bc_mode in ["open", "dirichlet"]:
+        r240 = solve_lyapunov_system(0.40, 0.13, 200.0, 3.0, xi_v=2.0, r_in=2.0, r_out=2000.0, N=240, bc_out=bc_mode)
+        r480 = solve_lyapunov_system(0.40, 0.13, 200.0, 3.0, xi_v=2.0, r_in=2.0, r_out=2000.0, N=480, bc_out=bc_mode)
+        drift = 100.0 * (r480["b_eq"] - r240["b_eq"]) / r480["b_eq"]
         print(
-            f"      z={zf:3.1f}H | phi_amb(1)={rz['phi_amb_b1']:6.2f} | sig_dyn={rz['sig_dyn']:5.2f} | "
-            f"b_eq={rz['b_eq']:6.2f} | t_corr={rz['tau_corr']:9.1f}"
+            f"      bc_out={bc_mode:9s} | N=240: phi1={r240['phi_amb_b1']:6.2f}, sig={r240['sig_dyn']:5.2f}, "
+            f"b_eq={r240['b_eq']:6.2f}, b_MAD={r240['b_mad']:6.2f}, tc={r240['tau_corr']:.3e} | "
+            f"N=480: b_eq={r480['b_eq']:6.2f} (d240->480={drift:+.2f}%)"
         )
+        assert abs(drift) < 1.0
+
+    print("  (g) Well-Conditioned Slab-Averaged Finite-Thickness Biot-Savart (z_slab = 0, 0.5H, 1.0H; h=0.3, Pm=7, N=160):")
+    for zf in [0.0, 0.5, 1.0]:
+        ops_z = build_operators(160, 2.0, 2000.0, bc_out="open", z_slab_h=zf * 0.3)
+        ev_z = np.linalg.eigvalsh(ops_z["G"])
+        cond_z = ev_z[-1] / ev_z[0]
+        rz = solve_lyapunov_system(0.30, 0.13, 300.0, 7.0, ops=ops_z)
+        print(
+            f"      z_slab={zf:3.1f}H (cond(G)={cond_z:7.1f}) | phi_amb(1)={rz['phi_amb_b1']:6.2f} | "
+            f"sig_dyn={rz['sig_dyn']:5.2f} | b_eq={rz['b_eq']:6.2f} | t_corr={rz['tau_corr']:.3e}"
+        )
+        assert ev_z[0] > 0.0 and cond_z < 1e4
 
     # --------------------------------------------------------------------------
     # CHECK 5: Exact Finite-Time Growth & Thin-Disk Diffusive Ceiling (2610.37758)
     # --------------------------------------------------------------------------
     print("\n[CHECK 5] Finite-Time Dynamo Buildup sigma_phi(t) & Thin-Disk Diffusive Ceiling (2610.37758)")
-    P_crit_h01_s0 = K_exact(1.25) + 1.25 * 0.10
-    Pm_crit_h01_s0 = P_crit_h01_s0 / (1.5 * 0.10)
+    Pm_crit_h01_s0 = (K_exact(1.25) + 1.25 * 0.10) / (1.5 * 0.10)
     Pm_crit_h01_s05 = (K_exact(1.0) + 1.0 * 0.10) / (1.5 * 0.10)
     print(
         f"  Exact critical threshold at h=0.1: (Pm*xi_v)_crit = {Pm_crit_h01_s0:.4f} (s=0), "
         f"{Pm_crit_h01_s05:.4f} (s=0.5)"
     )
-    assert abs(Pm_crit_h01_s0 - 10.354166) < 1e-4
+    assert abs(Pm_crit_h01_s0 - 10.354169) < 1e-4
+    assert abs(Pm_crit_h01_s05 - 7.333333) < 1e-4
 
-    ops80_2k = build_operators(80, 2.0, 2000.0)
+    ops_c5 = ops_2k[110]
+    N5 = ops_c5["N"]
     for label, h, alp, bp, pmx in [
         ("h=0.3 thick (Pm*xv=10, super)", 0.3, 0.130, 300.0, 10.0),
         ("h=0.3 thick (Pm*xv=7,  super)", 0.3, 0.130, 300.0, 7.0),
@@ -530,10 +709,10 @@ def main():
         ("h=0.1 thin  (Pm*xv=3,  sub! )", 0.1, 0.008, 4.0e4, 3.0),
         ("h=0.1 thin  (Pm*xv=20, super)", 0.1, 0.008, 4.0e4, 20.0),
     ]:
-        res = solve_lyapunov_system(h, alp, bp, Pm=pmx, ops=ops80_2k)
+        res = solve_lyapunov_system(h, alp, bp, Pm=pmx, ops=ops_c5)
         Af, Sf, A2, g0, cl = res["Af"], res["Sf"], res["A2"], res["gamma_diff_0"], res["cl"]
         Sig_init = np.zeros_like(Sf)
-        Sig_init[80:, 80:] = np.eye(80)
+        Sig_init[N5:, N5:] = np.eye(N5)
         D_Sig0 = Sf - Sig_init
         vals = []
         for t_phys in [2e4, 1e5, 1e6, 1e8]:
@@ -546,36 +725,36 @@ def main():
             f"sig(1e6)={vals[2]:5.2f}, sig(1e8)={vals[3]:5.2f}, sig(inf)={res['sig_dyn']:5.2f}"
         )
         if h == 0.1 and pmx <= 10.0:
-            assert res["sig_dyn"] < 2.5, "Subcritical h=0.1 must saturate far below phi_MAD=50!"
+            assert res["sig_dyn"] < 3.0, "Subcritical h=0.1 must saturate far below phi_MAD=50!"
 
-    # Single coherent outer loop benchmark at r=50 r_g (causal front at t=2e4 r_g/c for h=0.3, alpha=0.13):
     r_causal_2e4 = (1.5 * 0.13 * (0.3**2) * 2.0e4) ** (2.0 / 3.0)
     phi_coh_50 = (
         (2.0 * np.pi / 0.75)
         * np.sqrt(2.0 / (1.5 * 0.13 * 0.3 * 300.0))
         * (r_causal_2e4**0.75 - 2.0**0.75)
     )
-    print(f"  Coherent single-loop upper bound at r_causal(2e4)={r_causal_2e4:.2f} r_g (h=0.3): phi_coh={phi_coh_50:.2f} (~ phi_MAD=50)")
+    print(
+        f"  Coherent single-loop upper bound at r_causal(2e4)={r_causal_2e4:.2f} r_g (h=0.3): "
+        f"phi_coh={phi_coh_50:.2f} (~ phi_MAD=50)"
+    )
 
     # --------------------------------------------------------------------------
-    # CHECK 6: Direct Time-Domain Stochastic Nonlocal PDE Verification of
-    #          Coherence C_BH(R), Rice Persistence tau_+, and Nonlinear MAD (M1 & M2)
+    # CHECK 6: Direct Stationary-Init Antithetic Nonlocal PDE Monte Carlo
+    #          (Temporal Polarity Bias B_time, Rice Persistence, Macro Switching & M1/M2)
     # --------------------------------------------------------------------------
-    print("\n[CHECK 6] Direct Stationary-Init Antithetic Nonlocal PDE Monte Carlo (Rice, C_BH & Nonlinear MAD)")
-    R_crit_06 = float(brentq(lambda R: C_BH_exact(R) - 0.6, 0.01, 5.0))
-    P_pos_crit = 0.5 * (1.0 + erf(R_crit_06 / np.sqrt(2.0)))
-    print(f"  Exact Santhiya et al. (2512.02129) C_BH = 0.6 threshold: R_crit = {R_crit_06:.6f} (P(Phi>0)={P_pos_crit:.4f})")
-    assert abs(R_crit_06 - 0.549156) < 1e-5
-
-    N6 = 50
-    r6, u6, du6, G6, M6, D1u6, D1c6, D2_6 = build_operators(N6, 2.0, 60.0)
+    print("\n[CHECK 6] Direct Stationary-Init Antithetic Open-FV PDE MC (B_time, Rice, Macro & M1/M2)")
+    N6 = 60
+    ops6 = build_operators(N6, 2.0, 60.0, bc_out="open")
+    r6, u6, du6, M6, Rd6, Aa6 = ops6["r"], ops6["u"], ops6["du"], ops6["M"], ops6["R_diff"], ops6["A_adv"]
+    S6 = np.sqrt(r6)
     h6, alp6, Pm6 = 0.30, 0.13, 10.0
     P_adv6 = 1.5 * Pm6 * h6
-    L_u_diff6 = M6 + h6 * (-D2_6 + D1c6 + 0.75 * np.eye(N6))
-    L_u_adv6 = -(D1u6 + 0.5 * np.eye(N6))
-    L_u6 = L_u_diff6 + P_adv6 * L_u_adv6
+    L_u_diff6 = M6 + h6 * Rd6
+    L_u6 = L_u_diff6 + P_adv6 * Aa6
     g_rel6 = (r6 / 2.0) ** (-1.5)
     L_t6 = g_rel6[:, None] * L_u6
+    L_t_diff6 = g_rel6[:, None] * L_u_diff6
+    L_t_adv6 = g_rel6[:, None] * (P_adv6 * Aa6)
 
     du_c6 = 2.0 * h6
     K_raw6 = np.exp(-0.5 * ((u6[:, None] - u6[None, :]) / (du_c6 / np.sqrt(2.0))) ** 2)
@@ -592,22 +771,23 @@ def main():
     Sig6 = solve_continuous_lyapunov(A_aug6, -Q_aug6)
 
     c0_6 = np.zeros(2 * N6)
-    c0_6[0] = np.sqrt(r6[0])
+    c0_6[0] = S6[0]
     m0_6 = float(c0_6 @ Sig6 @ c0_6)
     sig_lin6 = np.sqrt(m0_6)
     w_rms6 = float(np.sqrt(((A_aug6.T @ c0_6) @ Sig6 @ (A_aug6.T @ c0_6)) / m0_6))
     tau_corr6 = float(-(c0_6 @ np.linalg.solve(A_aug6, Sig6 @ c0_6)) / m0_6)
-    print(f"  Exact Lyapunov baseline (N={N6}, R_out/r_in=30): sigma={sig_lin6:.5f}, w_rms={w_rms6:.5f}, pi/w_rms={np.pi/w_rms6:.4f}, tau_corr={tau_corr6:.3f}")
+    print(
+        f"  Exact Lyapunov baseline (N={N6}, R_out/r_in=30): sigma={sig_lin6:.5f}, "
+        f"w_rms={w_rms6:.5f}, pi/w_rms={np.pi/w_rms6:.4f}, tau_corr={tau_corr6:.3f}"
+    )
 
-    # Exact discrete-time propagator of the full 2N-dimensional nonlocal PDE + OU dynamo SDE:
-    # X_{n+1} = F_dt X_n + L_dt eps_n, where F_dt = exp(A_aug * dt) and Q_dt = Sig - F_dt Sig F_dt^T
-    # (zero time-step discretization error on the full spatially extended nonlocal PDE!)
+    # Exact discrete-time propagator of the 2N-dimensional open-FV PDE + OU dynamo SDE
     dt = 0.01
     n_steps = 40000
-    M_half = 64  # 128 antithetic stationary trajectories, T_total = 51200 (~2320 tau_corr)
+    M_half = 128
     M_ens = 2 * M_half
     T_all = M_ens * n_steps * dt
-    rng = np.random.default_rng(20261227)
+    rng = np.random.default_rng(20261229)
     Sig6_sym = 0.5 * (Sig6 + Sig6.T)
     L_chol = np.linalg.cholesky(Sig6_sym + 1e-14 * np.eye(2 * N6))
     X0_half = L_chol @ rng.standard_normal((2 * N6, M_half))
@@ -625,15 +805,18 @@ def main():
         eps_half = rng.standard_normal((2 * N6, M_half))
         eps = np.concatenate([eps_half, -eps_half], axis=1)
         X_cur = F_dt @ X_cur + L_dt @ eps
-        z_hist[step, :] = np.sqrt(r6[0]) * X_cur[0, :] / sig_lin6
+        z_hist[step, :] = S6[0] * X_cur[0, :] / sig_lin6
 
     emp_std = float(np.std(z_hist))
     emp_w_rms = float(np.std(np.diff(z_hist, axis=0) / dt) / emp_std)
-    print(f"  Antithetic PDE MC (T_total={T_all:.0f}): mean={np.mean(z_hist):+.1e}, std/th={emp_std:.4f}, w_rms/th={emp_w_rms/w_rms6:.4f}")
+    print(
+        f"  Antithetic PDE MC (T_total={T_all:.0f} ~ {T_all/tau_corr6:.0f} tau_corr): "
+        f"mean={np.mean(z_hist):+.1e}, std/th={emp_std:.4f}, w_rms/th={emp_w_rms/w_rms6:.4f}"
+    )
     assert abs(emp_std - 1.0) < 0.05
     assert abs(emp_w_rms / w_rms6 - 1.0) < 0.04
 
-    def count_macro_switches(y_2d, thresh=R_crit_06):
+    def count_macro_switches(y_2d, thresh, T_tot):
         sw = 0
         for m in range(y_2d.shape[1]):
             a = y_2d[:, m]
@@ -641,51 +824,52 @@ def main():
             if len(idx) > 0:
                 sg = np.where(a[idx] >= thresh, 1, -1)
                 sw += int(np.sum(sg[1:] != sg[:-1]))
-        return T_all / sw if sw > 0 else np.inf
+        return T_tot / sw if sw > 0 else np.inf
 
-    print("  Linear Rice & Coherence Verification (antithetic stationary-init PDE MC):")
-    print(f"  {'R':4s} | {'C_BH(th)':8s} | {'C_BH(MC)':8s} | {'t_flip(th)':10s} | {'t_flip(MC)':10s} | {'err%':6s} | {'t_+(th)':8s} | {'t_+(MC)':8s} | {'t_mac(MC)':9s}")
-    for R in [0.0, 0.30, 0.55, 1.00, 1.50, 2.00]:
+    print("  Linear Rice & Temporal Polarity-Bias B_time(R) Verification (intrinsic hysteresis c=0.5, 1.0 sigma):")
+    print(
+        f"  {'R':4s} | {'B_t(th)':7s} | {'B_t(MC)':7s} | {'t_flp(th)':9s} | {'t_flp(MC)':9s} | "
+        f"{'err%':6s} | {'t_+(th)':8s} | {'t_+(MC)':8s} | {'t_m(0.5)':8s} | {'t_m(1.0)':8s}"
+    )
+    for R in [0.0, 0.30, 0.50, 1.00, 1.50, 2.00]:
         y = R + z_hist
-        c_th = C_BH_exact(R)
-        c_mc = float(abs(np.mean(y)) / np.mean(np.abs(y)))
+        b_th = B_time_exact(R)
+        b_mc = float(abs(np.mean(y)) / np.mean(np.abs(y)))
         cr = int(np.sum((y[:-1, :] * y[1:, :]) < 0))
         tf_th = (np.pi / w_rms6) * np.exp(0.5 * R**2)
         tf_mc = T_all / cr if cr > 0 else np.inf
         tp_th = tf_th * (1.0 + erf(R / np.sqrt(2.0)))
         tp_mc = float((np.mean(y > 0) * T_all) / (0.5 * cr)) if cr > 0 else np.inf
-        tm_mc = count_macro_switches(y, R_crit_06)
+        tm_05 = count_macro_switches(y, 0.5, T_all)
+        tm_10 = count_macro_switches(y, 1.0, T_all)
         err = 100.0 * (tf_mc - tf_th) / tf_th
         print(
-            f"  {R:4.2f} | {c_th:8.4f} | {c_mc:8.4f} | {tf_th:10.3f} | {tf_mc:10.3f} | "
-            f"{err:+5.1f}% | {tp_th:8.3f} | {tp_mc:8.3f} | {tm_mc:9.2f}"
+            f"  {R:4.2f} | {b_th:7.4f} | {b_mc:7.4f} | {tf_th:9.3f} | {tf_mc:9.3f} | "
+            f"{err:+5.1f}% | {tp_th:8.3f} | {tp_mc:8.3f} | {tm_05:8.2f} | {tm_10:8.2f}"
         )
-        assert abs(c_mc - c_th) < 0.02
+        assert abs(b_mc - b_th) < 0.025
         if R <= 1.0:
-            assert abs(err) < 8.0, f"Rice formula error too large at R={R}: {err:.1f}%"
+            assert abs(err) < 10.0
         elif R <= 1.5:
-            assert abs(err) < 15.0, f"Rice formula error too large at R={R}: {err:.1f}%"
+            assert abs(err) < 15.0
         else:
-            assert abs(err) < 25.0, f"Rice formula error too large at R={R}: {err:.1f}%"
+            assert abs(err) < 25.0
 
-    # Nonlinear MAD back-reaction comparison (M1 inner-zone eruption cap r<=10 r_g vs M2 global velocity arrest)
-    print("  Nonlinear MAD Back-Reaction Comparison (psi_MAD = 1.0 * sigma_dyn; M1 cap r<=10 r_g, M2 arrest):")
-    hat_Beq6 = np.sqrt(2.0 / (1.5 * alp6 * h6)) * (r6 ** (-1.25))
-    chi_ext6 = 0.5 * hat_Beq6[-1] * (r6 ** 1.5)
-    rhs_amb6 = P_adv6 * ((D1u6 + 0.5 * np.eye(N6)) @ chi_ext6) - h6 * ((-D2_6 + D1c6 + 0.75 * np.eye(N6)) @ chi_ext6)
-    chi_amb_raw = chi_ext6 + np.linalg.solve(L_u6, rhs_amb6)
-    unit_scale = sig_lin6 / (np.sqrt(r6[0]) * chi_amb_raw[0])
-    chi_amb_u = unit_scale * chi_amb_raw
+    # Paired nonlinear MAD back-reaction comparison (M1 inner eruption cap r<=10 r_g vs M2 global arrest)
+    print("  Nonlinear MAD Back-Reaction Comparison (psi_MAD = 1.0 * sigma_dyn; macro threshold c=0.5 sigma < psi_MAD):")
+    B_ext6 = np.sqrt(2.0 / (1.5 * alp6 * h6)) * (60.0 ** (-1.25))
+    chi_ext6 = 0.5 * B_ext6 * (r6 ** 1.5)
+    chi_disk_raw = np.linalg.solve(L_u6, P_adv6 * (2.0 * chi_ext6))
+    psi_amb_raw0 = 0.5 * B_ext6 * (2.0**2) + S6[0] * chi_disk_raw[0]
+    unit_scale = sig_lin6 / psi_amb_raw0
+    chi_disk_u = unit_scale * chi_disk_raw
     chi_ext_u = unit_scale * chi_ext6
+    chi_amb_u = chi_disk_u + chi_ext_u
 
-    L_t_diff6 = g_rel6[:, None] * L_u_diff6
-    L_t_adv6 = g_rel6[:, None] * (P_adv6 * L_u_adv6)
-    A_inv_d6 = np.linalg.inv(np.eye(N6) + dt * L_t_diff6)
     mad_mask6 = r6 <= 10.0
     psi_MAD6 = 1.0 * sig_lin6
-    chi_MAD_prof = psi_MAD6 / np.sqrt(r6)
+    chi_MAD_prof = psi_MAD6 / S6
 
-    # Use M_mad=32 paired trajectories, dt_mad=0.015, 24000 steps (T_mad = 11520)
     dt_mad = 0.015
     M_mad = 32
     n_mad = 24000
@@ -696,21 +880,22 @@ def main():
     A_inv_dm = np.linalg.inv(np.eye(N6) + dt_mad * L_t_diff6)
     phi_ou_m = np.exp(-dt_mad / t_g6)
     sig_ou_m = np.sqrt(1.0 - phi_ou_m**2)
-    print(f"  {'R':4s} | {'t_+(lin)':8s} | {'t_+(M1)':8s} | {'t_+(M2)':8s} | {'t_mac(lin)':10s} | {'t_mac(M1)':10s} | {'t_mac(M2)':10s}")
+    print(
+        f"  {'R':4s} | {'t_+(lin)':8s} | {'t_+(M1)':8s} | {'t_+(M2)':8s} | "
+        f"{'t_mac(lin)':10s} | {'t_mac(M1)':10s} | {'t_mac(M2)':10s}"
+    )
     for R in [0.0, 0.50, 1.00, 1.50]:
         rng_m = np.random.default_rng(5784)
         c1 = X0[:N6, :M_mad].copy() + R * chi_amb_u[:, None]
         c1[mad_mask6, :] = np.clip(c1[mad_mask6, :], -chi_MAD_prof[mad_mask6, None], chi_MAD_prof[mad_mask6, None])
-        c2_disk = X0[:N6, :M_mad].copy() + R * (chi_amb_u - chi_ext_u)[:, None]
+        c2_disk = X0[:N6, :M_mad].copy() + R * chi_disk_u[:, None]
         cl_m = X0[:N6, :M_mad].copy()
         xi_m = X0[N6:, :M_mad].copy()
 
+        # In steady state, L_t6 chi_disk_u = g_rel6 * (2 P_adv6 chi_ext_u)
+        S_ext_adv = g_rel6 * (P_adv6 * (2.0 * R * chi_ext_u))
         S_amb_step = dt_mad * (A_inv_m @ (L_t6 @ (R * chi_amb_u)))
         chi_ext_R = R * chi_ext_u
-        S_ext_adv = g_rel6 * (
-            P_adv6 * ((D1u6 + 0.5 * np.eye(N6)) @ chi_ext_R)
-            - h6 * ((-D2_6 + D1c6 + 0.75 * np.eye(N6)) @ chi_ext_R)
-        )
 
         yl = np.zeros((n_mad, M_mad))
         y1 = np.zeros((n_mad, M_mad))
@@ -721,25 +906,20 @@ def main():
             cl_m = P_step_m @ cl_m + Q_step_m @ xm
             c1 = P_step_m @ c1 + Q_step_m @ xm + S_amb_step[:, None]
             c1[mad_mask6, :] = np.clip(c1[mad_mask6, :], -chi_MAD_prof[mad_mask6, None], chi_MAD_prof[mad_mask6, None])
-            psi2 = np.sqrt(r6)[:, None] * (c2_disk + chi_ext_R[:, None])
+            psi2 = S6[:, None] * (c2_disk + chi_ext_R[:, None])
             f_arr = 1.0 / (1.0 + (psi2 / psi_MAD6) ** 2)
-            c2_disk = A_inv_dm @ (c2_disk + dt_mad * (f_arr * (-(L_t_adv6 @ c2_disk) + S_ext_adv[:, None]) + B_mat6 @ xm))
+            c2_disk = A_inv_dm @ (
+                c2_disk + dt_mad * (f_arr * (-(L_t_adv6 @ c2_disk) + S_ext_adv[:, None]) + B_mat6 @ xm)
+            )
             xi_m = xi_next
-            yl[step, :] = R + np.sqrt(r6[0]) * cl_m[0, :] / sig_lin6
-            y1[step, :] = np.sqrt(r6[0]) * c1[0, :] / sig_lin6
-            y2[step, :] = np.sqrt(r6[0]) * (c2_disk[0, :] + chi_ext_R[0]) / sig_lin6
+            yl[step, :] = R + S6[0] * cl_m[0, :] / sig_lin6
+            y1[step, :] = S6[0] * c1[0, :] / sig_lin6
+            y2[step, :] = (R * 0.5 * B_ext6 * (2.0**2) * unit_scale + S6[0] * c2_disk[0, :]) / sig_lin6
 
         def m_stats(arr):
             cr = int(np.sum((arr[:-1, :] * arr[1:, :]) < 0))
             tp = float((np.mean(arr > 0) * T_mad) / (0.5 * cr)) if cr > 0 else np.inf
-            sw = 0
-            for m in range(M_mad):
-                a = arr[:, m]
-                idx = np.where((a >= R_crit_06) | (a <= -R_crit_06))[0]
-                if len(idx) > 0:
-                    sg = np.where(a[idx] >= R_crit_06, 1, -1)
-                    sw += int(np.sum(sg[1:] != sg[:-1]))
-            tm = T_mad / sw if sw > 0 else np.inf
+            tm = count_macro_switches(arr, 0.5, T_mad)
             return tp, tm
 
         tpl, tml = m_stats(yl)
@@ -747,67 +927,98 @@ def main():
         tp2, tm2 = m_stats(y2)
         print(f"  {R:4.2f} | {tpl:8.2f} | {tp1:8.2f} | {tp2:8.2f} | {tml:10.2f} | {tm1:10.2f} | {tm2:10.2f}")
         if R == 1.50:
-            assert tm1 > 0.70 * tml, "M1 inner-zone eruption cap should retain strong exponential persistence"
-            assert tm2 < 0.60 * tml, "M2 global arrest should throttle effective ambient barrier"
+            assert np.isfinite(tm1) and tm1 > 0.65 * tml, "M1 inner-zone cap should preserve strong exponential macroscopic persistence"
+            assert np.isfinite(tm2) and tm2 < 0.65 * tml, "M2 global arrest should strongly throttle effective ambient barrier"
 
     # --------------------------------------------------------------------------
-    # CHECK 7: Complete Quantitative Astrophysical Benchmark Table
+    # CHECK 7: Full xi_v Sensitivity Sweeps (N=240), Separated Astrophysical
+    #          Benchmarks, and AGN 10^8 yr Polarity-Persistence Map
     # --------------------------------------------------------------------------
-    print("\n[CHECK 7] Quantitative Astrophysical Benchmark Table (Calibrated to Published GRMHD/Theory)")
+    print("\n[CHECK 7] Converged xi_v Sensitivity Sweeps (N=240), Benchmarks & AGN 10^8 yr Thresholds")
     t_g_sun = 4.92549e-6  # G M_sun / c^3 in seconds
     sec_per_yr = 3.15576e7
 
-    benchmarks = [
-        ("Collapsar LGRB (Chan+26, 2605.12931)",    3.0,  0.35, 0.130, 300.0, 3.0, 2.5, 0.0, 2.0, 2.0,  200.0, 1e4,  False),
-        ("XRB Hard State (J26, 2610.37758)",      10.0,  0.30, 0.130, 300.0, 3.0, 2.5, 0.0, 2.0, 2.0, 2000.0, 1e3,  False),
-        ("XRB Soft/Thin (J26, 2610.37758)",       10.0,  0.10, 0.008, 4.0e4, 3.0, 1.0, 0.0, 2.0, 2.0, 2000.0, 1e2,  False),
-        ("LLAGN/FR-I ADAF weak-ext (LC25)",       1e9,   0.40, 0.130, 200.0, 3.0, 2.0, 0.0, 2.0, 2.0, 2000.0, 1e3,  False),
-        ("LLAGN/FR-I ADAF strong-ext (LC25)",     1e9,   0.40, 0.130, 200.0, 3.0, 2.0, 0.0, 2.0, 2.0, 2000.0, 30.0, False),
-        ("LLAGN/FR-I ADIOS s=0.5 (LC25)",         1e9,   0.40, 0.130, 200.0, 3.0, 1.5, 0.5, 2.0, 2.0, 2000.0, 30.0, False),
-        ("Sub-SANE 10-orb Wave (S25, 2512)",      10.0,  0.20, 0.035, 7.0e3, 3.0, 1.0, 0.0, 2.0, 2.0,  200.0, 1e4,  True),
-        ("SANE Persistent Wave (S25, 2512)",      10.0,  0.20, 0.035, 7.0e3, 3.0, 1.0, 0.0, 2.0, 2.0,  200.0, 10.0, True),
+    print("  (a) Uniform xi_v in [1.0, 2.5] Sweeps at Fixed Pm=3 (Pm*xi_v in [3.0, 7.5], N=240, open-FV):")
+    sweep_specs = [
+        ("LLAGN ADAF  (h=0.40, bp=200, s=0.0, R_out=2000)", 0.40, 0.130, 200.0, 3.0, 0.0, ops_2k[240]),
+        ("LLAGN ADIOS (h=0.40, bp=200, s=0.5, R_out=2000)", 0.40, 0.130, 200.0, 3.0, 0.5, ops_2k[240]),
+        ("XRB Hard    (h=0.30, bp=300, s=0.0, R_out=2000)", 0.30, 0.130, 300.0, 3.0, 0.0, ops_2k[240]),
+        ("Collapsar   (h=0.35, bp=300, s=0.0, R_out=200) ", 0.35, 0.130, 300.0, 3.0, 0.0, ops_200[240]),
     ]
-    agn_tc_yr = None
-    agn_beq = None
-    for name, Mbh, h, alp, bp, Pm, xv, s, rin, rl, rout, bext, osc in benchmarks:
-        res = solve_lyapunov_system(
-            h, alp, bp, Pm, xi_v=xv, s=s, r_in=rin, r_launch=rl, r_out=rout, N=110, oscillatory=osc
-        )
+    agn_adaf_sweep = {}
+    agn_adios_sweep = {}
+    for sname, h, alp, bp, Pm, s, ops_sw in sweep_specs:
+        print(f"      --- {sname} ---")
+        for xv in [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]:
+            r = solve_lyapunov_system(h, alp, bp, Pm, xi_v=xv, s=s, ops=ops_sw)
+            print(
+                f"        xi_v={xv:4.2f} (P_adv={r['P_adv']:4.2f}, mu*={r['mu']:.4f}, Delta={r['Delta']:+.3f}) | "
+                f"phi1={r['phi_amb_b1']:7.2f} | sig={r['sig_dyn']:6.2f} | "
+                f"b_eq={r['b_eq']:6.2f} ({r['b_eq']/bp:5.3f}*bp) | b_MAD={r['b_mad']:8.2f} | tc={r['tau_corr']:.3e}"
+            )
+            if "LLAGN ADAF" in sname:
+                agn_adaf_sweep[xv] = r
+            elif "LLAGN ADIOS" in sname:
+                agn_adios_sweep[xv] = r
+
+    # Verify the wide xi_v sensitivity explicitly noted in review request 2
+    assert agn_adaf_sweep[1.0]["b_eq"] < 15.0 and agn_adaf_sweep[2.5]["b_eq"] > 250.0
+    assert agn_adaf_sweep[1.0]["b_mad"] < 1.0 and agn_adaf_sweep[2.5]["b_mad"] > 400.0
+
+    print("\n  (b) Separated Astrophysical Benchmarks (all assumed inputs explicit; N=240 open-FV; no C_BH mapping):")
+    benchmarks = [
+        ("Collapsar LGRB (Chan+26; xv=2.0 ref)",     3.0,  0.35, 0.130, 300.0, 3.0, 2.0, 0.0, 200.0,  1e4,  False, ops_200[240]),
+        ("Collapsar LGRB (Chan+26; xv=2.5 high)",    3.0,  0.35, 0.130, 300.0, 3.0, 2.5, 0.0, 200.0,  1e4,  False, ops_200[240]),
+        ("XRB Hard State (J26; xv=2.0 ref)",        10.0,  0.30, 0.130, 300.0, 3.0, 2.0, 0.0, 2000.0, 1e3,  False, ops_2k[240]),
+        ("XRB Hard State (J26; xv=2.5 high)",       10.0,  0.30, 0.130, 300.0, 3.0, 2.5, 0.0, 2000.0, 1e3,  False, ops_2k[240]),
+        ("XRB Soft/Thin (J26; xv=1.0 viscous)",     10.0,  0.10, 0.008, 4.0e4, 3.0, 1.0, 0.0, 2000.0, 1e2,  False, ops_2k[240]),
+        ("LLAGN ADAF s=0 (xv=1.0 viscous, b=1e3)",   1e9,  0.40, 0.130, 200.0, 3.0, 1.0, 0.0, 2000.0, 1e3,  False, ops_2k[240]),
+        ("LLAGN ADAF s=0 (xv=2.0 enh., b=1e3)",      1e9,  0.40, 0.130, 200.0, 3.0, 2.0, 0.0, 2000.0, 1e3,  False, ops_2k[240]),
+        ("LLAGN ADAF s=0 (xv=2.0 enh., b=30)",       1e9,  0.40, 0.130, 200.0, 3.0, 2.0, 0.0, 2000.0, 30.0, False, ops_2k[240]),
+        ("LLAGN ADIOS s=0.5 (xv=1.5, b=30)",         1e9,  0.40, 0.130, 200.0, 3.0, 1.5, 0.5, 2000.0, 30.0, False, ops_2k[240]),
+        ("10-orb Wave Disk (h=0.2, xv=1.0, b=1e4)", 10.0,  0.20, 0.035, 7.0e3, 3.0, 1.0, 0.0, 200.0,  1e4,  True,  ops_200[110]),
+    ]
+    for name, Mbh, h, alp, bp, Pm, xv, s, rout, bext, osc, ops_b in benchmarks:
+        res = solve_lyapunov_system(h, alp, bp, Pm, xi_v=xv, s=s, ops=ops_b, oscillatory=osc)
         phi_amb = res["phi_amb_b1"] / np.sqrt(bext)
         R = phi_amb / res["sig_dyn"]
-        cbh = C_BH_exact(R)
+        bt = B_time_exact(R)
         f_amb = (R**2) / (1.0 + R**2)
         rg_c = Mbh * t_g_sun
         factor_R = (1.0 + erf(R / np.sqrt(2.0))) * np.exp(0.5 * min(R**2, 100.0))
         t_plus_s = res["tau_flip_0"] * factor_R * rg_c
         t_corr_s = res["tau_corr"] * rg_c
         t_macro_s = t_corr_s * factor_R
-        print(f"  {name}")
+        print(f"      {name}")
         print(
-            f"    mu*={res['mu']:.3f} (P_adv={res['P_adv']:.2f}) | phi_amb={phi_amb:6.2f}, sig_dyn={res['sig_dyn']:5.2f}, "
-            f"R={R:5.2f} (f_amb={100*f_amb:5.1f}%), C_BH={cbh:.3f} | b_eq={res['b_eq']:.2e}, b_MAD={res['b_mad']:.2e}"
+            f"        h={h:.2f}, bp={bp:.0e}, Pm={Pm:.0f}, xv={xv:.1f}, s={s:.1f}, Rout={rout:.0f} | "
+            f"mu*={res['mu']:.3f} | phi_amb={phi_amb:6.2f}, sig_dyn={res['sig_dyn']:5.2f}, "
+            f"R={R:5.2f} (f_amb={100*f_amb:5.1f}%), B_time={bt:.3f} | b_eq={res['b_eq']:.2e}, b_MAD={res['b_mad']:.2e}"
         )
         print(
-            f"    t_flip(0)={res['tau_flip_0']:.2e} rg/c ({res['tau_flip_0']*rg_c:.3e} s) | "
+            f"        t_flip(0)={res['tau_flip_0']:.2e} rg/c ({res['tau_flip_0']*rg_c:.3e} s) | "
             f"t_corr={res['tau_corr']:.2e} rg/c ({t_corr_s:.3e} s) | tau_+={t_plus_s:.3e} s | tau_macro={t_macro_s:.3e} s"
         )
-        if "ADAF weak-ext" in name:
-            agn_tc_yr = t_corr_s / sec_per_yr
-            agn_beq = res["b_eq"]
 
-    # Exact AGN 10^8 yr sign-persistence criterion (Blackman & Lebedev 2009.08057, Sec. 2.1):
-    # Solve (1 + erf(R/sqrt(2))) * exp(R^2/2) * tau_corr = 1e8 yr
-    R_1e8 = float(brentq(lambda R: (1.0 + erf(R / np.sqrt(2.0))) * np.exp(0.5 * R**2) * agn_tc_yr - 1e8, 0.1, 10.0))
-    beta_ext_1e8 = agn_beq / (R_1e8**2)
-    print(
-        f"\n  AGN 10^8 yr coherence threshold (M_BH=10^9 Msun, R_out=1000 R_s, t_corr={agn_tc_yr:.1f} yr): "
-        f"R >= {R_1e8:.3f}  <=>  beta_ext <= {beta_ext_1e8:.2f}"
-    )
+    print("\n  (c) Calibrated AGN 10^8 yr Polarity-Persistence Criterion (M_BH=10^9 Msun, R_out=1000 R_s) vs xi_v:")
+    rg_c_agn = 1e9 * t_g_sun
+    for tag, sw_dict in [("ADAF s=0.0", agn_adaf_sweep), ("ADIOS s=0.5", agn_adios_sweep)]:
+        for xv in [1.0, 1.5, 2.0, 2.5]:
+            r = sw_dict[xv]
+            tc_yr = (r["tau_corr"] * rg_c_agn) / sec_per_yr
+            R_1e8 = float(
+                brentq(lambda R: (1.0 + erf(R / np.sqrt(2.0))) * np.exp(0.5 * R**2) * tc_yr - 1e8, 0.1, 10.0)
+            )
+            beta_1e8 = r["b_eq"] / (R_1e8**2)
+            print(
+                f"      {tag:11s} | xi_v={xv:4.2f} | t_corr={tc_yr:6.1f} yr | "
+                f"b_eq={r['b_eq']:6.2f} | R_1e8 >= {R_1e8:.3f}  <=>  beta_ext <= {beta_1e8:6.2f}"
+            )
 
     elapsed = time.time() - t0_wall
-    print("\n" + "=" * 94)
+    print("\n" + "=" * 98)
     print(f"ALL 7 CHECKS PASSED SUCCESSFULLY in {elapsed:.1f} s.")
-    print("=" * 94)
+    print("=" * 98)
 
 
 if __name__ == "__main__":

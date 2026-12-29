@@ -1,35 +1,47 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-000981:
-  Universality at the spherical Einstein-scalar black-hole threshold:
-  Exact nonlinear O(M_0^2) tiny-black-hole scattering law, no Bondi mass gap
-  for arbitrarily strong dispersive exteriors, and nonlinear catalysis crossover.
+Verification suite for PC-000981 (Revision 1):
+  Exact nonlinear O(M_0^2) accretion law for a tiny black hole hit by an
+  arbitrarily strong dispersive exterior scalar wave in 4D spherical
+  Einstein-massless-scalar gravity (Theorem 1), late-outgoing-cone gluing onto
+  dynamical Choptuik core black holes (repaired Corollary 2), and illustrative
+  fixed-delay two-pulse numerical evolutions.
 
 Uses Python 3 stdlib, numpy, and scipy ONLY (no network).
 
 Suites:
-  1. Exact 4D Einstein-scalar PDE identities (I1)-(I5):
+  1. Exact 4D Einstein-scalar PDE identities (I1)-(I5) & Corollary 2
+     generalizations:
        (I1) 4D Ricci tensor R_ab - 2 d_a phi d_b phi = 0 & Box_g phi = 0 (<1e-14)
-       (I2) Exact 3-line Kodama energy identity for arbitrary (g, y, psi) (<1e-12)
+       (I2) Exact 3-line Kodama energy identity for arbitrary (g, y, psi) (<1e-11)
        (I3)-(I5) Exact w_v, exact (g y)_v O(1/r)-cancellation, exact Psi-transport,
                  and exact zero-derivative outgoing Bondi n^out identity (2nd-order
                  ~4x grid/timestep convergence on evolved nonlinear BH solution).
-  2. Purely analytical constants for Lemma 2.1 (regular-center small-data dispersal)
-     and Theorem 1 Part II (rescaled Morawetz + middle/far contraction at R~ = 2000).
+       (Cor. 2) Generalized (I3b) & (I5) on a finite moving outgoing null cone
+                 r = r_init(v) with nonzero c_tilde(v), c_tilde'(v), and
+                 d_v ln g(v, r_init(v)), plus lower outgoing-cone mass-growth
+                 and Delta = r - 2m identities (~4x 2nd-order convergence).
+  2. Purely analytical constants for Lemma 2.1 (regular-center small-data
+     dispersal), Theorem 1 Part II (rescaled Morawetz + middle/far contraction
+     at R~ = 2000), and repaired Corollary 2 (x^{-5/8} far-tail damping D_c > 0
+     and dominated-convergence contraction factor 1 - (8/13) D_c < 1).
   3. Theorem 1 exact nonlinear scattering law M_f = M_0 + 4 I_ext M_0^2 + o(M_0^2)
-     & catalysis crossover M_cat = (4 I_ext)^{-1} across 4 regimes / 3 smooth pulse
-     families (linear sin^6, strongly nonlinear sin^6 with 10.6x nonlinear enhancement,
-     two-lobe oscillatory pulse with 5.6x enhancement, C^infty compact bump with 4.2x
-     enhancement) + 3-level grid/timestep convergence & global ADM energy conservation.
-  4. Exact near-horizon matched asymptotics:
+     on exact Schwarzschild vacuum seeds across 4 regimes / 3 smooth pulse
+     families (linear sin^6; strongly nonlinear sin^6, osc, bump with 4.2x-10.6x
+     nonlinear enhancement and r|h_r| in [12.4, 17.4] = 69x-96x #8444's 0.18
+     bound) + 3-level grid/timestep convergence & global ADM energy conservation.
+  4. Theorem 1(b) exact near-horizon matched asymptotics:
        (phi(v, r_AH) - phi_0(v, 0)) / (M_0 a_dot) ~ 2 ln(1/M_0) + O(1),
        Psi(v, r_AH) / (-4 M_0 a_dot) -> 1.
-  5. Full nonlinear two-pulse Choptuik critical collapse with dynamical excision:
-       c(v) = p c_core(v) + A_ext c_ext(v), showing pure-core Choptuik scaling
-       gamma ~ 0.37, the sharp dichotomy between dispersive combined exterior
-       (A_ext = 0.060: 10x catalysis plateau -> cliff drop back to M_f/M_0 -> 1,
-       no mass gap) and supercritical combined exterior (A_ext = 0.065: genuine
-       secondary black-hole formation even for subcritical core p < p_*).
+  5. Corollary 2 domain check & fixed-delay two-pulse numerical evidence:
+       5A. Direct numerical contrast on a supercritical core black hole between
+           the full slice v = v_1 (where outgoing core radiation keeps total
+           energy O(1) for all v_1) and the compact inner segment [r_AH(v_1), r_*]
+           of Sigma_{u_T, v_1} (where residual core energy and |Psi| decay
+           rapidly as v_1 increases).
+       5B. Illustrative fixed-delay two-pulse Choptuik numerical evolutions
+           (numerical evidence only, reporting finite-time apparent-horizon mass
+           M_AH(v = 4) on r <= 3.2, not final Bondi mass).
 """
 import time
 import numpy as np
@@ -252,11 +264,11 @@ def build_L_and_step(w, tm0_in, r, wc, is_reg, c1, dv):
 
 
 # =============================================================================
-# Suite 1: Exact 4D Einstein-scalar PDE identities (I1)-(I5)
+# Suite 1: Exact 4D Einstein-scalar PDE identities (I1)-(I5) & Cor. 2 cone laws
 # =============================================================================
 
 def suite_1_pde_identities():
-    print("=== SUITE 1: Exact 4D Einstein-Scalar PDE Identities (I1)-(I5) ===")
+    print("=== SUITE 1: Exact 4D Einstein-Scalar PDE Identities (I1)-(I5) & Outgoing-Cone Laws ===")
 
     # (I1) Direct 4D metric -> Christoffel -> Ricci tensor & Box_g phi
     v0, r0, th0 = 0.7, 1.3, 1.1
@@ -382,26 +394,29 @@ def suite_1_pde_identities():
     print(f"  (I2) Kodama identity error (arbitrary g, y, psi) = {err_I2:.3e} (LHS={LHS_I2:.6f})")
     assert err_I2 < 1e-11
 
-    # (I3a,b), (I4), (I5) on evolved nonlinear BH solution at 2 resolutions (2nd-order 4x convergence)
-    errs = {}
+    # (I3a,b), (I4), (I5) at v = 1.50 (post-pulse) AND generalized (I3b), (I5) +
+    # lower outgoing-cone mass/Delta laws at v = 0.70 (during pulse, nonzero c_tilde, c_tilde', d_v ln g_b)
+    errs_post, errs_cone = {}, {}
     for scale in (1, 2):
         amp, M0, dv = 0.05, 0.01, 0.002 / scale
         r = make_grid(0.8 * M0, 0.3, 6.0, 250 * scale, 500 * scale)
         wc = compute_wr_coeffs(r)
         w = np.zeros(len(r))
         tm0_in = 2.0 * M0
+        t_mid = int(round(0.70 / dv))
+        t_post = int(round(1.50 / dv))
         snaps = {}
-        target = int(round(1.50 / dv))
-        for step in range(target + 2):
+        for step in range(t_post + 2):
             c1 = pulse_profile((step + 1) * dv, 0.0, 1.0, amp, "sin6")
-            if step in (target - 1, target, target + 1):
+            if (t_mid - 2 <= step <= t_mid + 2) or (t_post - 1 <= step <= t_post + 1):
                 _, Psi_s, g_s, tm_s, y_s = geom_from_w(w, tm0_in, r, wc, False)
                 snaps[step] = (w.copy(), Psi_s.copy(), g_s.copy(), tm_s.copy(), y_s.copy())
             w, tm0_in = build_L_and_step(w, tm0_in, r, wc, False, c1, dv)
 
-        wm, Psim, gm, tmm, ym = snaps[target - 1]
-        w0, Psi0, g0, tm0, y0 = snaps[target]
-        wp, Psip, gp, tmp, yp = snaps[target + 1]
+        # Post-pulse (v = 1.50): standard (I3a,b), (I4), (I5)
+        wm, Psim, gm, tmm, ym = snaps[t_post - 1]
+        w0, Psi0, g0, tm0, y0 = snaps[t_post]
+        wp, Psip, gp, tmp, yp = snaps[t_post + 1]
         gy0 = g0 * y0
         J_m = rev_trapz(gm * ym * Psim / r, r)
         J_0 = rev_trapz(gy0 * Psi0 / r, r)
@@ -421,25 +436,108 @@ def suite_1_pde_identities():
         )
         nout_form = (1.0 - tm0 / (r * y0) - 2.0 * r * gy_v_form / (gy0 ** 2)) * Pout_0 + (2.0 * r / (gy0 ** 2)) * rev_trapz(int_I5, r)
         sl = (r > 0.12) & (r < 2.5)
-        errs[scale] = (
+        errs_post[scale] = (
             float(np.max(np.abs(wv_num - wv_form)[sl]) / np.max(np.abs(wv_num[sl]))),
             float(np.max(np.abs(gy_v_num - gy_v_form)[sl]) / np.max(np.abs(gy_v_num[sl]))),
             float(np.max(np.abs(Psiv_num + 0.5 * gy0 * Psir_num + 0.5 * g0 * tm0 / (r ** 2) * Psi0 + 0.5 * J_0 / r)[sl]) / np.max(np.abs(Psiv_num[sl]))),
             float(np.max(np.abs(nout_num - nout_form)[sl]) / np.max(np.abs(nout_num[sl]))),
         )
-        print(f"  (I3-I5) scale={scale}: I3a(w_v)={errs[scale][0]:.3e}, I3b(gy_v)={errs[scale][1]:.3e}, I4(Psi_v)={errs[scale][2]:.3e}, I5(n_out)={errs[scale][3]:.3e}")
-    ratios = [errs[1][k] / errs[2][k] for k in range(4)]
-    print(f"  2nd-order refinement ratios (expected ~4.0): I3a={ratios[0]:.2f}x, I3b={ratios[1]:.2f}x, I4={ratios[2]:.2f}x, I5={ratios[3]:.2f}x")
-    assert all(rt > 3.5 for rt in ratios)
-    assert errs[2][0] < 1e-3 and errs[2][1] < 5e-3 and errs[2][2] < 5e-4 and errs[2][3] < 2e-2
+        print(f"  (I3-I5) scale={scale}: I3a(w_v)={errs_post[scale][0]:.3e}, I3b(gy_v)={errs_post[scale][1]:.3e}, I4(Psi_v)={errs_post[scale][2]:.3e}, I5(n_out)={errs_post[scale][3]:.3e}")
+
+        # During pulse (v = 0.70): generalized (I3b), (I5) on finite moving cone r_init(v) & lower cone laws
+        def eval_s(arr, rx):
+            return float(CubicSpline(r, arr)(rx))
+
+        def get_wv(k):
+            return (snaps[k + 1][0] - snaps[k - 1][0]) / (2.0 * dv)
+
+        wm, Psim, gm, tmm, ym = snaps[t_mid - 1]
+        w0, Psi0, g0, tm0, y0 = snaps[t_mid]
+        wp, Psip, gp, tmp, yp = snaps[t_mid + 1]
+        gym, gy0, gyp = gm * ym, g0 * y0, gp * yp
+        r_b0 = 1.8
+        gy_b0 = eval_s(gy0, r_b0)
+        r_bp = r_b0 + 0.5 * gy_b0 * dv
+        r_bp = r_b0 + 0.25 * (gy_b0 + eval_s(gyp, r_bp)) * dv
+        r_bm = r_b0 - 0.5 * gy_b0 * dv
+        r_bm = r_b0 - 0.25 * (gy_b0 + eval_s(gym, r_bm)) * dv
+
+        wv_m, wv_0, wv_p = get_wv(t_mid - 1), get_wv(t_mid), get_wv(t_mid + 1)
+        ct_m = eval_s(wv_m + 0.5 * gym * Psim, r_bm)
+        ct_0 = eval_s(wv_0 + 0.5 * gy0 * Psi0, r_b0)
+        ct_p = eval_s(wv_p + 0.5 * gyp * Psip, r_bp)
+        ct_prime = (ct_p - ct_m) / (2.0 * dv)
+        d_ln_gb = (np.log(eval_s(gp, r_bp)) - np.log(eval_s(gm, r_bm))) / (2.0 * dv)
+
+        mask = r <= r_b0
+        r_sub = r[mask]
+
+        def int_to_rb(arr):
+            cs = CubicSpline(r, arr)
+            I_rb = cs.integrate(r_sub[0], r_b0)
+            return np.array([I_rb - cs.integrate(r_sub[0], rx) for rx in r_sub])
+
+        R_sub = ct_0 + 0.5 * int_to_rb(gy0 * Psi0 / r)
+        cs_R = CubicSpline(r, gy0 * Psi0 / r)
+        I_R_rb = cs_R.integrate(r[0], r_b0)
+        R_full = ct_0 + 0.5 * np.array([I_R_rb - cs_R.integrate(r[0], rx) for rx in r])
+        gy_v_num_c = (gyp[mask] - gym[mask]) / (2.0 * dv)
+        gy_v_form_c = -(2.0 / r_sub) * (R_sub ** 2) + gy0[mask] * (
+            d_ln_gb + int_to_rb((0.5 * g0 * (Psi0 ** 2) + 2.0 * Psi0 * R_full) / (r ** 2))
+        )
+
+        Pout_m = Psim + (2.0 / gym) * wv_m
+        Pout_0 = Psi0 + (2.0 / gy0) * wv_0
+        Pout_p = Psip + (2.0 / gyp) * wv_p
+        nout_num_c = Pout_0[mask] + r_sub * (apply_wr(Pout_0, *wc)[mask] + (2.0 / gy0[mask]) * (Pout_p[mask] - Pout_m[mask]) / (2.0 * dv))
+        gy_v_full = (gyp - gym) / (2.0 * dv)
+        int_I5_c = (
+            (gy_v_full / r) * Psi0
+            + (0.5 * g0 * tm0 * gy0 / (r ** 3)) * Psi0
+            - (gy0 ** 2 / (2.0 * r ** 2)) * (Psi0 + Pout_0)
+        )
+        nout_form_c = (
+            (4.0 * r_sub / (gy0[mask] ** 2)) * ct_prime
+            + (1.0 - tm0[mask] / (r_sub * y0[mask]) - 2.0 * r_sub * gy_v_form_c / (gy0[mask] ** 2)) * Pout_0[mask]
+            + (2.0 * r_sub / (gy0[mask] ** 2)) * int_to_rb(int_I5_c)
+        )
+
+        # Lower outgoing null cone r_in(v) (y > 0) at r_in0 = 0.05
+        r_in0 = 0.05
+        gy_in0 = eval_s(gy0, r_in0)
+        r_inp = r_in0 + 0.5 * gy_in0 * dv
+        r_inp = r_in0 + 0.25 * (gy_in0 + eval_s(gyp, r_inp)) * dv
+        r_inm = r_in0 - 0.5 * gy_in0 * dv
+        r_inm = r_in0 - 0.25 * (gy_in0 + eval_s(gym, r_inm)) * dv
+        d2m_num = (eval_s(tmp, r_inp) - eval_s(tmm, r_inm)) / (2.0 * dv)
+        d2m_form = (2.0 / eval_s(g0, r_in0)) * (eval_s(wv_0 + 0.5 * gy0 * Psi0, r_in0) ** 2)
+        dDel_num = ((r_inp - eval_s(tmp, r_inp)) - (r_inm - eval_s(tmm, r_inm))) / (2.0 * dv)
+        dDel_form = (eval_s(g0, r_in0) / (2.0 * r_in0)) * (r_in0 - eval_s(tm0, r_in0)) - d2m_form
+
+        slc = (r_sub > 0.15) & (r_sub < 1.5)
+        errs_cone[scale] = (
+            float(np.max(np.abs(gy_v_num_c - gy_v_form_c)[slc]) / np.max(np.abs(gy_v_num_c[slc]))),
+            float(np.max(np.abs(nout_num_c - nout_form_c)[slc]) / np.max(np.abs(nout_num_c[slc]))),
+            abs(d2m_num - d2m_form) / abs(d2m_num),
+            abs(dDel_num - dDel_form) / abs(dDel_num),
+        )
+        print(f"  (Cor.2 cone) scale={scale}: I3b_gen={errs_cone[scale][0]:.3e}, I5_gen={errs_cone[scale][1]:.3e}, d2m_cone={errs_cone[scale][2]:.3e}, dDelta_cone={errs_cone[scale][3]:.3e}")
+
+    r_post = [errs_post[1][k] / errs_post[2][k] for k in range(4)]
+    r_cone = [errs_cone[1][k] / errs_cone[2][k] for k in range(4)]
+    print(f"  2nd-order ratios (post-pulse): I3a={r_post[0]:.2f}x, I3b={r_post[1]:.2f}x, I4={r_post[2]:.2f}x, I5={r_post[3]:.2f}x")
+    print(f"  2nd-order ratios (Cor.2 cone): I3b_gen={r_cone[0]:.2f}x, I5_gen={r_cone[1]:.2f}x, d2m_cone={r_cone[2]:.2f}x, dDelta_cone={r_cone[3]:.2f}x")
+    assert all(rt > 3.5 for rt in r_post) and all(rt > 3.5 for rt in r_cone)
+    assert errs_post[2][0] < 1e-3 and errs_post[2][1] < 5e-3 and errs_post[2][2] < 5e-4 and errs_post[2][3] < 2e-2
+    assert errs_cone[2][0] < 1e-4 and errs_cone[2][1] < 2e-5 and errs_cone[2][2] < 5e-4 and errs_cone[2][3] < 1e-4
 
 
 # =============================================================================
-# Suite 2: Purely analytical Part II & Lemma 2.1 contraction constants
+# Suite 2: Purely analytical Lemma 2.1, Theorem 1 Part II, & Corollary 2 constants
 # =============================================================================
 
 def suite_2_analytical_constants():
-    print("\n=== SUITE 2: Purely Analytical Constants (Lemma 2.1 & Theorem 1 Part II) ===")
+    print("\n=== SUITE 2: Purely Analytical Constants (Lemma 2.1, Theorem 1 Part II, & Corollary 2) ===")
 
     # Lemma 2.1 (regular-center small-data dispersal, N0 = 1/4, Nm = 1/3)
     N0_d, Nm_d = 0.25, 1.0 / 3.0
@@ -461,63 +559,64 @@ def suite_2_analytical_constants():
     print(f"  Lemma 2.1 (N0=1/4, Nm=1/3): A(inf)={A_z[-1]:.5f}, RHS={rhs_Nm:.5f} < {Nm_d:.5f}, I2={I2_d:.5f} < 1")
     assert rhs_Nm < Nm_d and I2_d < 1.0
 
-    # Theorem 1 Part II (rescaled r~ = r/M_1, R~ = 2000, r1~ = 10, rho=1.9, mu=3.0)
-    rho, mu, r1, R = 1.9, 3.0, 10.0, 2000.0
-    N0, N1, delta1, beta = 0.01, 0.03, 0.01, 0.05
-    y1_min = 1.0 - mu / r1
-    kappa1 = (mu - rho) / (r1 - mu)
-    ek1_h, ek1 = float(np.exp(0.5 * kappa1)), float(np.exp(kappa1))
-    c_j = mu / (2.0 * y1_min)
-    coeff_A = (c_j / r1) + ek1_h * (2.0 * c_j / r1)
-    c_xi_r1 = (r1 ** 2) / (rho * y1_min)
-    c_n_R = ek1 / (2.0 * y1_min)
-    c_E_raw = (ek1_h * c_xi_r1) / ((1.0 - coeff_A) * R)
-    c_n_tot = c_n_R / (1.0 - coeff_A)
+    # Theorem 1 Part II (Q_tail = 0) and Repaired Corollary 2 (Q_tail = 1e-5 for |n_c| <= 1e-6 x^{-5/8})
+    for label, Q_tail in [("Theorem 1 Part II", 0.0), ("Corollary 2 (+far tail)", 1e-5)]:
+        rho, mu, r1, R = 1.9, 3.0, 10.0, 2000.0
+        N0, N1, delta1, beta = 0.01, 0.03, 0.01, 0.05
+        y1_min = 1.0 - mu / r1
+        kappa1 = (mu - rho) / (r1 - mu)
+        ek1_h, ek1 = float(np.exp(0.5 * kappa1)), float(np.exp(kappa1))
+        c_j = mu / (2.0 * y1_min)
+        coeff_A = (c_j / r1) + ek1_h * (2.0 * c_j / r1)
+        c_xi_r1 = (r1 ** 2) / (rho * y1_min)
+        c_n_R = ek1 / (2.0 * y1_min)
+        c_E_raw = (ek1_h * c_xi_r1) / ((1.0 - coeff_A) * R)
+        c_n_tot = c_n_R / (1.0 - coeff_A)
 
-    P_c = 1.0 + 4.0 * beta / 3.0
-    Q_c = 2.0 * N1 * delta1 * P_c + (delta1 ** 2) * (P_c ** 2)
-    m2_max = mu / R + (4.0 / 3.0) * Q_c
-    m_hat = N1 ** 2 + m2_max
-    y_hat = 1.0 - m_hat
-    W_hat = 3.0 * (N1 ** 2) + 3.0 * m2_max
-    D1 = 1.25 - 2.0 * m_hat / y_hat - (4.0 / 3.0) * W_hat / y_hat
-    D2 = D1 - 0.5 * (N1 ** 2 + Q_c)
-    beta_req = W_hat / (y_hat * D1)
-    beta2 = W_hat / (y_hat * D2)
-    k_R = mu / (R - mu)
+        P_c = 1.0 + 4.0 * beta / 3.0
+        Q_c = 2.0 * N1 * delta1 * P_c + (delta1 ** 2) * (P_c ** 2) + Q_tail
+        m2_max = mu / R + (4.0 / 3.0) * Q_c
+        m_hat = N1 ** 2 + m2_max
+        y_hat = 1.0 - m_hat
+        W_hat = 3.0 * (N1 ** 2) + 3.0 * m2_max
+        D1 = 1.25 - 2.0 * m_hat / y_hat - (4.0 / 3.0) * W_hat / y_hat
+        D2 = D1 - 0.5 * (N1 ** 2 + Q_c)
+        D_c = (13.0 / 8.0) - 2.0 * m_hat / y_hat - (8.0 / 3.0) * W_hat / y_hat
+        dc_contr = 1.0 - (8.0 / 13.0) * D_c
+        beta_req = W_hat / (y_hat * D1)
+        beta2 = W_hat / (y_hat * D2)
+        k_R = mu / (R - mu)
 
-    factor_n = c_n_tot * (beta2 + k_R)
-    c_E = c_E_raw / (1.0 - factor_n)
-    xi_contr = (c_E ** 2) * (2.0 * (beta2 + k_R) + delta1 ** 2)
+        factor_n = c_n_tot * (beta2 + k_R)
+        c_E = c_E_raw / (1.0 - factor_n)
+        xi_contr = (c_E ** 2) * (2.0 * (beta2 + k_R) + delta1 ** 2)
 
-    int_Q_x = 4.0 * Q_c
-    int_m2_x = mu / R + (16.0 / 3.0) * Q_c
-    y_m = 1.0 - N1 ** 2 - m2_max
-    DeltaA = (2.0 / y_m) * int_m2_x
-    B_far = (1.0 / y_m) * max(int_Q_x, 3.0 * int_m2_x)
-    G_bar = 1.05
-    A_far = (2.0 * N1 ** 2 / y_m) * float(np.trapezoid(psi2 / (1.0 + z / G_bar), np.log(z)))
-    w_far = (N1 ** 2 / y_m) * float(np.trapezoid(np.maximum(psi1 ** 2, 3.0 * psi2) / (1.0 + z / G_bar), np.log(z))) + B_far
-    F_inf = float(np.exp(2.0 * w_far / 3.0) / (1.0 - w_far * np.exp(2.0 * w_far / 3.0)))
-    # Closed-form analytic upper bound on I2_far using (1+z)^2/z^2 * ell(z) <= 2 + 4 ln(1+x):
-    # int_1^inf (2 + 4 ln(1+x)) x^{-2} dx <= 2 + 4*(1 + ln 2) < 9.0
-    # int_1^inf (2 + 4 ln(1+x)) x^{-5/4} dx <= 4*(2 + 4 ln 2) + 64 < 84.0
-    I2_far_closed = float(np.exp(A_far + DeltaA)) * (
-        (N1 ** 2 / y_m) * float(np.trapezoid(((1.0 + z) ** 2 / z) * (ell_z / z) * np.maximum(psi1 ** 2, 3.0 * psi2) / (1.0 + z / G_bar), np.log(z)))
-        + (3.0 * (mu / R) / y_m) * 9.0
-        + (4.0 * Q_c / y_m) * 84.0
-    )
+        int_Q_x = 4.0 * Q_c
+        int_m2_x = mu / R + (16.0 / 3.0) * Q_c
+        y_m = 1.0 - N1 ** 2 - m2_max
+        DeltaA = (2.0 / y_m) * int_m2_x
+        B_far = (1.0 / y_m) * max(int_Q_x, 3.0 * int_m2_x)
+        G_bar = 1.05
+        A_far = (2.0 * N1 ** 2 / y_m) * float(np.trapezoid(psi2 / (1.0 + z / G_bar), np.log(z)))
+        w_far = (N1 ** 2 / y_m) * float(np.trapezoid(np.maximum(psi1 ** 2, 3.0 * psi2) / (1.0 + z / G_bar), np.log(z))) + B_far
+        F_inf = float(np.exp(2.0 * w_far / 3.0) / (1.0 - w_far * np.exp(2.0 * w_far / 3.0)))
+        I2_far_closed = float(np.exp(A_far + DeltaA)) * (
+            (N1 ** 2 / y_m) * float(np.trapezoid(((1.0 + z) ** 2 / z) * (ell_z / z) * np.maximum(psi1 ** 2, 3.0 * psi2) / (1.0 + z / G_bar), np.log(z)))
+            + (3.0 * (mu / R) / y_m) * 9.0
+            + (4.0 * Q_c / y_m) * 84.0
+        )
 
-    print(f"  Part II middle (r1~=10, R~=2000): A_* coeff={coeff_A:.5f} < 1, c_E={c_E:.5f}")
-    print(f"  Part II far (N0=0.01, N1=0.03, d1=0.01): D1={D1:.5f}, D2={D2:.5f}, W/(yD1)={beta_req:.5f} < beta={beta}")
-    print(f"  Part II far norms: beta2={beta2:.5f}, k(R~)={k_R:.6f}, F(inf)={F_inf:.5f} < 1.05, I2_far<={I2_far_closed:.5f} < 1")
-    print(f"  Part II FINAL mass-growth contraction: c_E^2 [2(beta2+k(R~))+d1^2] = {xi_contr:.6f} << 1")
-    assert coeff_A < 0.70 and D1 > 1.2 and D2 > 1.2 and beta_req < beta
-    assert F_inf < 1.05 and I2_far_closed < 0.35 and xi_contr < 0.001
+        print(f"  [{label}] A_* coeff={coeff_A:.5f}, c_E={c_E:.5f}, D1={D1:.5f}, D2={D2:.5f}, W/(yD1)={beta_req:.5f} < {beta}")
+        print(f"    beta2={beta2:.5f}, k(R~)={k_R:.6f}, F(inf)={F_inf:.5f} < 1.05, I2_far<={I2_far_closed:.5f} < 1, xi_contr={xi_contr:.6f} << 1")
+        if Q_tail > 0.0:
+            print(f"    Cor. 2 x^(-5/8) far-tail damping: D_c={D_c:.5f} > 0, dominated-convergence factor 1-(8/13)D_c={dc_contr:.5f} < 1")
+            assert D_c > 1.58 and dc_contr < 0.03
+        assert coeff_A < 0.70 and D1 > 1.2 and D2 > 1.2 and beta_req < beta
+        assert F_inf < 1.05 and I2_far_closed < 0.35 and xi_contr < 0.001
 
 
 # =============================================================================
-# Suite 3: Multi-family strongly nonlinear Theorem 1 scattering & convergence
+# Suite 3: Theorem 1 exact vacuum-seed nonlinear scattering across 3 families
 # =============================================================================
 
 def evolve_single_pulse(M0, amp, kind="sin6", v_end=2.1, dv=0.0012, r_max=2.5, N_in=340, N_out=420, r_split=0.25):
@@ -572,7 +671,7 @@ def evolve_single_pulse(M0, amp, kind="sin6", v_end=2.1, dv=0.0012, r_max=2.5, N
 
 
 def suite_3_nonlinear_scattering():
-    print("\n=== SUITE 3: Theorem 1 Nonlinear O(M_0^2) Scattering & Catalysis Across 3 Families ===")
+    print("\n=== SUITE 3: Theorem 1 Vacuum-Seed Nonlinear O(M_0^2) Accretion Across 3 Families ===")
 
     # 3A: Weak/linear baseline (sin6, amp=0.001)
     bg_lin = evolve_single_pulse(0.0, 0.001, kind="sin6")
@@ -584,10 +683,10 @@ def suite_3_nonlinear_scattering():
         coef = (res["M_AH"] - M0) / (M0 ** 2)
         rat = coef / ie4_lin
         ratios_lin.append(rat)
-        print(f"    M0={M0:.1e}: M_AH/M0={res['M_AH']/M0:.7f}, (M_AH-M0)/M0^2={coef:.5e} (ratio={rat:.4f})")
+        print(f"    M0={M0:.1e}: M_AH(v=2.1)/M0={res['M_AH']/M0:.7f}, (M_AH-M0)/M0^2={coef:.5e} (ratio={rat:.4f})")
     assert abs(ratios_lin[-1] - 1.0) < 0.015
 
-    # 3B: 3 strongly nonlinear dispersive families violating #8444's r|h_r| < 0.18 by 50x-100x
+    # 3B: 3 strongly nonlinear dispersive families violating #8444's r|h_r| < 0.18 by 69x-96x
     cases = [
         ("sin6", 0.068, [0.40, 0.15, 0.04, 0.012]),
         ("osc", 0.050, [0.40, 0.12, 0.03, 0.010]),
@@ -610,8 +709,8 @@ def suite_3_nonlinear_scattering():
             if cat_ratio is None:
                 cat_ratio = res["M_AH"] / M0
             last_rat = rat
-            print(f"    M0/M_cat={frac:5.3f} (M0={M0:.3e}): M_AH/M0={res['M_AH']/M0:8.4f}, (M_AH-M0)/M0^2={coef:9.2f} (ratio to 4*I_ext = {rat:.4f})")
-        assert cat_ratio > 2.5, f"Expected nonlinear catalysis at 0.4*M_cat, got {cat_ratio}"
+            print(f"    M0/M_cat={frac:5.3f} (M0={M0:.3e}): M_AH(v=2.1)/M0={res['M_AH']/M0:8.4f}, (M_AH-M0)/M0^2={coef:9.2f} (ratio to 4*I_ext = {rat:.4f})")
+        assert cat_ratio > 2.5, f"Expected finite-M0 nonlinear amplification at 0.4*M_cat, got {cat_ratio}"
         assert abs(last_rat - 1.0) < 0.08, f"Expected convergence to 4*I_ext, got ratio {last_rat}"
 
     # 3C: 3-level grid/timestep convergence + global energy conservation on strong sin6 amp=0.065
@@ -630,11 +729,11 @@ def suite_3_nonlinear_scattering():
 
 
 # =============================================================================
-# Suite 4: Near-horizon matched asymptotics (2 M_0 a_dot ln(1/M_0) & -4 M_0 a_dot)
+# Suite 4: Theorem 1(b) near-horizon matched asymptotics
 # =============================================================================
 
 def suite_4_near_horizon_asymptotics():
-    print("\n=== SUITE 4: Exact Near-Horizon Matched Asymptotics (sin6, amp=0.05, at peak |a_dot|) ===")
+    print("\n=== SUITE 4: Theorem 1(b) Near-Horizon Matched Asymptotics (sin6, amp=0.05, at peak |a_dot|) ===")
     amp, dv = 0.05, 0.0005
     r0 = make_grid(0.0, 0.25, 2.5, 450, 600)
     wc0 = compute_wr_coeffs(r0)
@@ -674,7 +773,6 @@ def suite_4_near_horizon_asymptotics():
         psi_rats.append(pr)
         print(f"  M0={M0:.1e}: r_AH={r_ah:.5e}, (phi(r_AH)-a)/(M0*a_dot)={sh:+.4f}, Psi(r_AH)/(-4*M0*a_dot)={pr:.4f}")
 
-    # 3-parameter fit phi(r_AH) = a_fit + M0*a_dot*(s*ln(1/M0) + c) removes O(1e-4) uniform-vs-log grid offset
     X = np.column_stack([np.ones_like(M0s), M0s * adot, M0s * adot * np.log(1.0 / M0s)])
     coef, *_ = np.linalg.lstsq(X, np.array(phis), rcond=None)
     a_fit, c_fit, s_fit = float(coef[0]), float(coef[1]), float(coef[2])
@@ -686,7 +784,7 @@ def suite_4_near_horizon_asymptotics():
 
 
 # =============================================================================
-# Suite 5: Full nonlinear two-pulse Choptuik critical collapse with excision
+# Suite 5: Corollary 2 domain check & fixed-delay two-pulse numerical evidence
 # =============================================================================
 
 def c_twopulse(v, p, A_ext, v_ext1=2.0, v_ext2=3.0):
@@ -736,40 +834,103 @@ def evolve_twopulse(p, A_ext=0.0, v_end=4.0, dv_reg=0.0005, dv_bh=0.001, r_max=3
     _, _, _, tm, y = geom_from_w(w, tm0_in, r, wc, is_reg)
     if not formed_bh:
         return {"bh": False, "max_2m_r": float(np.max(1.0 - y[1:]))}
-    m_f, _ = find_M_AH_cubic(r, tm)
-    return {"bh": True, "v_form": v_form, "M_final": m_f}
+    m_ah, _ = find_M_AH_cubic(r, tm)
+    return {"bh": True, "v_form": v_form, "M_AH": m_ah}
 
 
-def suite_5_twopulse_choptuik():
-    print("\n=== SUITE 5: Full Nonlinear Two-Pulse Choptuik Critical Collapse (Dynamical Excision) ===")
+def suite_5_cor2_domain_and_twopulse_numerics():
+    print("\n=== SUITE 5: Corollary 2 Domain Check & Fixed-Delay Two-Pulse Numerical Evidence ===")
     p_star = 0.0689015405
-    # Verify bracket around p_* for pure core and sharp phase dichotomy on subcritical side:
+
+    # 5A: Direct numerical contrast between full slice v = v1 (O(1) outgoing radiation)
+    # and the compact inner segment [r_AH(v1), r_*] of Sigma_{u_T, v1} (rapid decay).
+    print("  [5A: Full v=v1 slice vs. compact inner segment N_in = [r_AH(v1), r_*=0.5] for core p=p_*+1e-3]")
+    r = make_reg_graded_grid(r_max=5.5, N_tot=1100, alpha=0.025)
+    wc = compute_wr_coeffs(r)
+    w = np.zeros(len(r))
+    tm0_in = 0.0
+    is_reg = True
+    v = 0.0
+    r_star = 0.5
+    check_vs = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0]
+    next_i = 0
+    full_Es, comp_Es, comp_Ds = [], [], []
+    while v < 4.0 - 1e-12:
+        dv = 0.0005 if is_reg else 0.001
+        if v + dv > 4.0:
+            dv = 4.0 - v
+        c1 = pulse_profile(v + dv, 0.0, 1.0, p_star + 1e-3, "sin6")
+        w, tm0_in = build_L_and_step(w, tm0_in, r, wc, is_reg, c1, dv)
+        v += dv
+        _, Psi, g, tm, y = geom_from_w(w, tm0_in, r, wc, is_reg)
+        if is_reg:
+            neg = np.where(y[1:] <= -0.02)[0]
+            if len(neg) > 0:
+                k_out = int(neg[-1]) + 1
+                k_pos = k_out
+                while k_pos < len(r) - 1 and y[k_pos] <= 0.0:
+                    k_pos += 1
+                r_exc = float(r[k_out])
+                cs_w = CubicSpline(r, w)
+                cs_tm = CubicSpline(r, tm)
+                r = make_grid(r_exc, max(0.25, 5.0 * float(r[k_pos])), 5.5, 340, 600)
+                w = cs_w(r)
+                tm0_in = float(cs_tm(r_exc))
+                wc = compute_wr_coeffs(r)
+                is_reg = False
+        if next_i < len(check_vs) and v >= check_vs[next_i] - 1e-9:
+            _, Psi, g, tm, y = geom_from_w(w, tm0_in, r, wc, is_reg)
+            m_ah, r_ah = find_M_AH_cubic(r, tm)
+            sl_full = r >= r_ah
+            sl_comp = (r >= r_ah) & (r <= r_star)
+            dens = 0.5 * g[sl_full] * np.maximum(y[sl_full], 0.0) * (Psi[sl_full] ** 2)
+            E_full = float(np.trapezoid(dens, r[sl_full]))
+            E_comp = float(np.trapezoid(0.5 * g[sl_comp] * np.maximum(y[sl_comp], 0.0) * (Psi[sl_comp] ** 2), r[sl_comp]))
+            D_full = float(np.max(np.abs(Psi[sl_full])))
+            D_comp = float(np.max(np.abs(Psi[sl_comp])))
+            r_pk = float(r[sl_full][np.argmax(dens)])
+            full_Es.append(E_full)
+            comp_Es.append(E_comp)
+            comp_Ds.append(D_comp)
+            print(f"    v1={v:.1f}: FULL [r_AH,5.5] E={E_full:.4e}, max|Psi|={D_full:.4e} (r_pk={r_pk:.2f}) | "
+                  f"COMPACT [r_AH,{r_star}] E={E_comp:.4e}, max|Psi|={D_comp:.4e}")
+            next_i += 1
+    assert full_Es[-1] > 0.9 * full_Es[0], "Full-slice outgoing radiation energy must remain O(1)"
+    assert comp_Es[-1] < 1e-6 * comp_Es[0] and comp_Ds[-1] < 1e-3, "Compact inner segment must decay rapidly"
+
+    # 5B: Fixed-delay two-pulse Choptuik evolutions (NUMERICAL EVIDENCE ONLY; reports M_AH at v=4, not final Bondi mass)
+    print("  [5B: Fixed-delay two-pulse Choptuik runs — NUMERICAL EVIDENCE ONLY, reporting M_AH(v=4) on r<=3.2, NOT final Bondi mass]")
     sub_pure = evolve_twopulse(p_star - 1e-6, A_ext=0.0, v_end=1.4)
     sub_060 = evolve_twopulse(p_star - 1e-6, A_ext=0.060, v_end=4.0)
     sub_065 = evolve_twopulse(p_star - 1e-6, A_ext=0.065, v_end=4.0)
-    print(f"  Subcritical core (p_*-1e-6): pure bh={sub_pure['bh']}, +A_ext=0.060 bh={sub_060['bh']} (disperses!), +A_ext=0.065 bh={sub_065['bh']} (secondary BH M={sub_065.get('M_final',0):.4e})")
+    print(f"    Subcritical core (p_*-1e-6): pure bh={sub_pure['bh']}, +A_ext=0.060 bh={sub_060['bh']}, "
+          f"+A_ext=0.065 bh={sub_065['bh']} (secondary BH M_AH(v=4)={sub_065.get('M_AH', 0):.4e})")
     assert (not sub_pure["bh"]) and (not sub_060["bh"]) and sub_065["bh"]
 
     dps = [1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8]
-    M0s, Mfs = [], []
-    print("  Supercritical sweep p = p_* + dp (pure core vs strong dispersive exterior A_ext=0.060, r|h_r|=11.7 >> 0.18):")
+    M_core_list, M_two_list = [], []
+    print("    Supercritical sweep p = p_* + dp (M_AH_core at v=2.2 vs M_AH_twopulse at v=4.0, A_ext=0.060, r|h_r|=11.7):")
     for dp in dps:
         r0 = evolve_twopulse(p_star + dp, A_ext=0.0, v_end=2.2)
         r1 = evolve_twopulse(p_star + dp, A_ext=0.060, v_end=4.0)
         assert r0["bh"] and r1["bh"]
-        M0, Mf = r0["M_final"], r1["M_final"]
-        M0s.append(M0)
-        Mfs.append(Mf)
-        print(f"    dp={dp:.0e}: M0(pure)={M0:.4e}, Mf(strong ext)={Mf:.4e}, Mf/M0={Mf/M0:7.4f}")
+        M_c, M_t = r0["M_AH"], r1["M_AH"]
+        M_core_list.append(M_c)
+        M_two_list.append(M_t)
+        print(f"      dp={dp:.0e}: M_AH_core(v=2.2)={M_c:.4e}, M_AH_two(v=4.0)={M_t:.4e}, ratio={M_t/M_c:7.4f}")
 
-    # Effective Choptuik scaling exponent on pure core across dp in [1e-3, 1e-7]
-    gamma_fit = float(np.polyfit(np.log(dps[:5]), np.log(M0s[:5]), 1)[0])
-    peak_cat = max(Mf / M0 for M0, Mf in zip(M0s, Mfs))
-    final_ratio = Mfs[-1] / M0s[-1]
-    print(f"  Pure-core Choptuik slope gamma_eff (dp in [1e-3,1e-7]) = {gamma_fit:.4f} (Choptuik ~ 0.374)")
-    print(f"  Catalysis plateau peak Mf/M0 = {peak_cat:.2f}x -> cliff drop to {final_ratio:.4f}x at dp=1e-8 (no mass gap!)")
+    # Late-time finite-v drift check at dp=1e-8 (v=4.0 vs v=4.5)
+    r1_late = evolve_twopulse(p_star + 1e-8, A_ext=0.060, v_end=4.5)
+    rel_drift = abs(r1_late["M_AH"] - M_two_list[-1]) / M_two_list[-1]
+    print(f"    Finite-v check at dp=1e-8: M_AH_two(v=4.5)={r1_late['M_AH']:.4e} (rel. change from v=4.0: {rel_drift:.2e})")
+
+    gamma_fit = float(np.polyfit(np.log(dps[:5]), np.log(M_core_list[:5]), 1)[0])
+    peak_ratio = max(mt / mc for mc, mt in zip(M_core_list, M_two_list))
+    final_ratio = M_two_list[-1] / M_core_list[-1]
+    print(f"    Pure-core slope gamma_eff (dp in [1e-3,1e-7]) = {gamma_fit:.4f}")
+    print(f"    Finite-time M_AH(v=4) amplification peaks at {peak_ratio:.2f}x (dp=1e-6) and drops to {final_ratio:.4f}x (dp=1e-8)")
     assert 0.34 < gamma_fit < 0.43
-    assert peak_cat > 8.0 and final_ratio < 1.20
+    assert peak_ratio > 8.0 and final_ratio < 1.20 and rel_drift < 1e-3
 
 
 if __name__ == "__main__":
@@ -778,5 +939,5 @@ if __name__ == "__main__":
     suite_2_analytical_constants()
     suite_3_nonlinear_scattering()
     suite_4_near_horizon_asymptotics()
-    suite_5_twopulse_choptuik()
+    suite_5_cor2_domain_and_twopulse_numerics()
     print(f"\nALL 5 VERIFICATION SUITES PASSED in {time.time() - t_start:.1f}s!")

@@ -203,36 +203,69 @@ NuFIT 7.0 minimum Sum(m_nu): NO = 58.691 meV, IO = 99.351 meV
     Bari 2026 (Dec 2026)    : a21=170.39+/-2.39 deg, a31'=207.87+/-7.74 deg | eps=0.3meV:( 9.0,25.2) | dm1=1meV:(13.9,41.9)
 
 ==============================================================================
-PART 4: EXACT 2-ZERO THEOREM (REVISION OF 2406.18647), SUM RULES & IDENTIFIABILITY
+PART 4: TWO-ZERO TEXTURES A1/A2, SUM RULES, BKK/BIRATIONALITY & EXCEPTIONAL LOCI
 ==============================================================================
---- Exact Simultaneous Zeros m_ee = m_mue = 0 and m_ee = m_taue = 0 (Dec 2026 Central Values) ---
+--- Two-Zero Textures A1 (M_ee=M_emu=0) & A2 (M_ee=M_etau=0): Dec 2026 & PDG24 Update ---
+Exact equivalence with 1108.4534 Eq.(26) verified (<1e-15); NLO Eq.(32) on NuFIT 7.0 gives s23^2_crit=0.52237, delta=125.60/234.40 deg
+[2406.18647 PDG24 1s check] min s23^2=0.54879, max crit(A1)=0.54279 -> texture A1 allowed: False
+[2406.18647 PDG24 2s check] min s23^2=0.52617, max crit(A1)=0.57920 -> texture A1 allowed: True
+[2406.18647 PDG24 central] s23^2=0.57131 (theta23=49.1 deg) > crit(A1)=0.50689 -> A1 excluded at central & 1s, allowed at 2s
 
-[NuFIT7_ATMtbl NO] s23^2=0.4800 | crit(mue)=0.50726, crit(taue)=0.49274 (sum=1.000000)
-  m_ee=m_mue=0  EXACT ZERO: delta=137.31/222.69 deg, m1=5.7937 meV, (a21,a31)=(167.93,129.56) deg, |m_taue|=m_beta=10.571 meV, |m_mumu|=27.159 meV
-  m_ee=m_taue=0 IMPOSSIBLE at central values (s23^2 < 0.49274)
+[NuFIT7_ATMtbl NO] s23^2=0.4800 | crit(A1)=0.50726, crit(A2)=0.49274 (sum=1.000000)
+  Texture A1 (M_ee=M_emu=0)  EXACT: delta=137.31/222.69 deg, m1=5.7937 meV, (a21,a31)=(167.93,129.56) deg [at d<180], |m_taue|=m_beta=10.571 meV, |m_mumu|=27.159 meV
+  Texture A2 (M_ee=M_etau=0) EXCLUDED at central values (s23^2 < 0.49274)
 
-[NuFIT7_IC23 NO] s23^2=0.4800 | crit(mue)=0.50668, crit(taue)=0.49332 (sum=1.000000)
-  m_ee=m_mue=0  EXACT ZERO: delta=137.86/222.14 deg, m1=5.8152 meV, (a21,a31)=(168.06,130.19) deg, |m_taue|=m_beta=10.596 meV, |m_mumu|=27.212 meV
-  m_ee=m_taue=0 IMPOSSIBLE at central values (s23^2 < 0.49332)
+[NuFIT7_IC23 NO] s23^2=0.4800 | crit(A1)=0.50668, crit(A2)=0.49332 (sum=1.000000)
+  Texture A1 (M_ee=M_emu=0)  EXACT: delta=137.86/222.14 deg, m1=5.8152 meV, (a21,a31)=(168.06,130.19) deg [at d<180], |m_taue|=m_beta=10.596 meV, |m_mumu|=27.212 meV
+  Texture A2 (M_ee=M_etau=0) EXCLUDED at central values (s23^2 < 0.49332)
 
-[Bari2026 NO] s23^2=0.4908 | crit(mue)=0.51056, crit(taue)=0.48944 (sum=1.000000)
-  m_ee=m_mue=0  EXACT ZERO: delta=143.75/216.25 deg, m1=5.9545 meV, (a21,a31)=(169.78,137.23) deg, |m_taue|=m_beta=10.646 meV, |m_mumu|=27.806 meV
-  m_ee=m_taue=0 EXACT ZERO: delta=9.39/350.61 deg, m1=6.3175 meV
+[Bari2026 NO] s23^2=0.4908 | crit(A1)=0.51056, crit(A2)=0.48944 (sum=1.000000)
+  Texture A1 (M_ee=M_emu=0)  EXACT: delta=143.75/216.25 deg, m1=5.9545 meV, (a21,a31)=(169.78,137.23) deg [at d<180], |m_taue|=m_beta=10.646 meV, |m_mumu|=27.806 meV
+  Texture A2 (M_ee=M_etau=0) EXACT: delta=9.39/350.61 deg, m1=6.3175 meV
 
-[Valencia2026 NO] s23^2=0.5460 | crit(mue)=0.50728, crit(taue)=0.49272 (sum=1.000000)
-  m_ee=m_mue=0  IMPOSSIBLE at central values (s23^2 > 0.50728)
-  m_ee=m_taue=0 EXACT ZERO: delta=61.46/298.54 deg, m1=5.2462 meV
+[Valencia2026 NO] s23^2=0.5460 | crit(A1)=0.50728, crit(A2)=0.49272 (sum=1.000000)
+  Texture A1 (M_ee=M_emu=0)  EXCLUDED at central values (s23^2 > 0.50728)
+  Texture A2 (M_ee=M_etau=0) EXACT: delta=61.46/298.54 deg, m1=5.2462 meV
 
 --- Unconditional 3sigma Lower Bound on m_ee + m_mumu (All m1 >= 0, All Phases, All delta) ---
   [NuFIT7_ATMtbl] 3sigma separate-phase lower bound min(m_ee + m_mumu) >= 15.677 meV (at m1=7.20 meV, s23^2=0.442, delta=180 deg)
   [Bari2026     ] 3sigma separate-phase lower bound min(m_ee + m_mumu) >= 15.811 meV (at m1=7.20 meV, s23^2=0.4439, delta=180 deg)
   [Valencia2026 ] 3sigma separate-phase lower bound min(m_ee + m_mumu) >= 15.584 meV (at m1=7.10 meV, s23^2=0.44, delta=180 deg)
 
---- Exact Jacobian Identity & Global Preimage Multiplicity of (m_ee, m_mue[, m_mumu]) ---
-  Analytic Jacobian verified against finite diff (rel err < 1e-7); det J_mue + det J_taue = 2.07e-25
+--- Exact Jacobian, Vandermonde det(A_cos), BKK Birationality & Exceptional Locus D ---
+  Analytic Jacobian verified (rel err < 1e-7); det J_mue + det J_taue = 2.07e-25
+  Exact det(A_cos) at delta=  0.0 deg: -2.371212e-12 eV^6 (formula -8(m1m2m3)^2 prod(U_ai) rel_err=2.38e-15)
+  Exact det(A_cos) at delta=180.0 deg: 2.424543e-12 eV^6 (formula -8(m1m2m3)^2 prod(U_ai) rel_err=3.33e-15)
+
+--- Exact BKK (Degree-6 Sylvester Resultant) Birationality Check ---
+  [NO m1=15 meV, delta=211 deg (CPV)       ] BKK roots=6/6, deg(Phi_C)=1 (next |dm_mumu^2|=52.39 meV^2)
+  [NO m1=15 meV, delta=270 deg (CPV)       ] BKK roots=6/6, deg(Phi_C)=1 (next |dm_mumu^2|=24.05 meV^2)
+  [NO m1=4.186 meV, delta=211 deg (funnel) ] BKK roots=6/6, deg(Phi_C)=1 (next |dm_mumu^2|=88.94 meV^2)
+  [IO m3=15 meV, delta=277 deg (CPV)       ] BKK roots=6/6, deg(Phi_C)=1 (next |dm_mumu^2|=85.29 meV^2)
+  [NO m1=15 meV, delta=180 deg (CPC)       ] BKK roots=6/6, deg(Phi_C)=2 (next |dm_mumu^2|=277.94 meV^2)
+
+--- Exceptional Self-Intersection Locus D (NuFIT 7.0 ATM-tables, m1=15 meV, delta=211 deg) ---
+  Exact twin pair (reviewer benchmark):
+    p1 = (67.80412, 99.75141) deg  [rounds to (67.804, 99.751) deg]
+    p2 = (329.48740, 283.70007) deg  [rounds to (329.487, 283.700) deg]
+    All 6 moduli = (14.1753, 4.1079, 9.2395, 30.7601, 21.6683, 31.0621) meV  [max diff = 7.11e-15 meV]
+    Rephasing-invariant phase arg(M_ee M_mumu M_mue*^2): p1 = +151.88 deg vs p2 = -162.22 deg
+  Whitney-umbrella pinch points found: 10 (all sv_min < 1e-10, Whitney nondegeneracy in [0.0634, 0.7174])
+  1D double-point arc through reviewer pair terminates at pinch points P1=(24.951, 13.989) deg and P5=(188.063, 186.308) deg
+  All 5 smooth 1D double-point arcs verified pairing all 10 pinch points: [(0, 4), (1, 5), (2, 9), (3, 8), (6, 7)]
+  Exact isolated triple points (multiplicity 3) at NO m1=15 meV, delta=211 deg:
+    Triple #1 (mult=3, diff=7.11e-15 meV): (m_ee,m_mue,m_mumu)=(14.834,4.811,31.590) meV at (57.693,80.268), (308.134,0.492), (344.672,305.162) deg
+    Triple #2 (mult=3, diff=7.11e-15 meV): (m_ee,m_mue,m_mumu)=(5.615,5.680,30.228) meV at (215.480,198.595), (161.162,174.337), (211.539,259.875) deg
+    Triple #3 (mult=3, diff=7.11e-15 meV): (m_ee,m_mue,m_mumu)=(7.351,14.507,19.060) meV at (130.480,329.429), (211.296,75.951), (209.164,17.678) deg
+  [NO m1=15 meV, delta=270 deg (max CPV)   ] 10 nondegenerate Whitney umbrellas (-> >= 5 1D double-point arcs)
+  [NO m1*=4.186 meV, delta=211 deg (funnel)]  8 nondegenerate Whitney umbrellas (-> >= 4 1D double-point arcs)
+  [IO m3=15 meV, delta=277 deg (CPV)       ]  4 nondegenerate Whitney umbrellas (-> >= 2 1D double-point arcs)
+    Funnel triple point (mult=3): (m_ee,m_mue,m_mumu)=(2.883,8.811,20.296) meV at (217.800,19.425), (91.849,301.522), (241.669,105.850) deg
+
+--- Generic-Phase Preimage Multiplicity Check (400 Random Trials on Full-Measure T^2 \ D) ---
   [NO m1=15 meV, delta=211 deg (CPV)] (m_ee, m_mue)={2: 21, 4: 78, 6: 1} | (m_ee, m_mue, m_mumu)={1: 100}
   [NO m1=15 meV, delta=180 deg (CPC)] (m_ee, m_mue)={4: 100} | (m_ee, m_mue, m_mumu)={2: 100}
   [IO m3=15 meV, delta=277 deg (CPV)] (m_ee, m_mue)={2: 89, 4: 11} | (m_ee, m_mue, m_mumu)={1: 100}
   [IO m3=15 meV, delta=180 deg (CPC)] (m_ee, m_mue)={4: 100} | (m_ee, m_mue, m_mumu)={2: 100}
 
-ALL VERIFICATION CHECKS PASSED in 3.01 s.
+ALL VERIFICATION CHECKS PASSED in 3.81 s.

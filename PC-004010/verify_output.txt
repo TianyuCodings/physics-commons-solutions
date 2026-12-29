@@ -53,18 +53,46 @@ PART II: SPIN-1/2 FINITE-VOLUME 2 + J -> 2 MAPPING FOR |Delta I|=2 pp
             exact rank-1 n^2=1 pole verified (evals=[0, 10/3], ^3P_0/^3F_4 weights=[3/10, 7/10]).
 [PASS II.3] Free limits (nu_0=1/2, nu_1=3) & bound-state L->inf limit ([R*M^2/g_B^2]/[1/(2E_B)]=0.999737 at L=45 fm) verified.
 
---- Application 1: CalLat / Kurth et al. (1508.00886, 1511.02260) ---
-  L->inf q^4 ERE: shallow phys pole dE=-1.91 MeV (slope=+0.6113>0), deep redundant pole dE=-22.75 MeV (slope=-0.7604<0)
-  L/a=24 (L=3.4872 fm): q^2 phys bound dE=-21.19 MeV (R=+1.375e-03>0), spurious dE=-39.05 MeV (R=-1.631e-04<0)
-    q^4 at L/a=24: ZERO real below-threshold roots (roots collided into complex plane).
+--- Application 1: CalLat / Kurth et al. (1508.00886, 1511.02260; cf. Iritani et al. 1703.07210) ---
+  L->inf q^2 ERE (central, cf. 1703.07210 Eq.(6)): shallow phys dE=-5.77 MeV (slope=+0.4618>0), deep unphys dE=-42.79 MeV (slope=-0.4618<0)
+  L->inf q^4 ERE (central, cf. 1703.07210 App.B):  shallow phys dE=-1.91 MeV (slope=+0.6113>0), deep unphys dE=-22.75 MeV (slope=-0.7604<0)
+  L/a=24 (L=3.4872 fm): q^2 central phys bound dE=-21.19 MeV (R=+1.375e-03>0), unphys deep dE=-39.05 MeV (R=-1.631e-04<0)
+    q^4 central ONLY at L/a=24: no real below-threshold root; max[qcot - 4pi c00]/mpi = -0.01594 at dE=-18.71 MeV (see MC below).
     3P0(n=0): dE=+85.56 MeV, delta=-23.52 deg, K_P0=0.9331 +/- 0.0114 (1.22% from 32% a_1 err)
     1S0(n=1)->3P0(n=0): DE=+35.99+/-4.00 MeV, K_LL=0.8609+/-0.0124, F_LL(int)=17.622+/-0.241 MeV^-1
     1S0(n=0,q^2)->3P0(n=0): DE=+106.75 MeV, F_LL(int)=114.45 MeV^-1 (6.50x larger than n=1->n=0)
-  L/a=32 (L=4.6496 fm): q^2 phys bound dE=-11.84 MeV (R=+3.439e-04>0), spurious dE=-42.37 MeV (R=-1.590e-06<0)
-    q^4 at L/a=32: phys dE=-9.25 MeV (R=+6.731e-04>0), spurious ~22MeV dE=-21.47 MeV (R=-3.812e-05<0)
+  L/a=32 (L=4.6496 fm): q^2 central phys bound dE=-11.84 MeV (R=+3.439e-04>0), unphys deep dE=-42.37 MeV (R=-1.590e-06<0)
+    q^4 central at L/a=32: phys dE=-9.25 MeV (R=+6.731e-04>0; vs Table II dE1=-8.35(1.10) MeV, 0.82s), unphys deep dE=-21.47 MeV (R=-3.812e-05<0; vs Table II dE0=-17.3(2.9) MeV, 1.46s)
     3P0(n=0): dE=+45.35 MeV, delta=-9.45 deg, K_P0=0.9677 +/- 0.0117 (1.21% from 32% a_1 err)
     1S0(n=1)->3P0(n=0): DE=+22.26+/-1.55 MeV, K_LL=0.8975+/-0.0151, F_LL(int)=42.679+/-0.707 MeV^-1
     1S0(n=0,q^2)->3P0(n=0): DE=+57.19 MeV, F_LL(int)=361.09 MeV^-1 (8.46x larger than n=1->n=0)
+
+--- Application 1b: CalLat q^4 Parameter-Uncertainty MC & 1508.00886 Table II Comparison ---
+  Table II L/a=24 measured 1S0 level: dE0 = -20.2(2.1)(1.5) MeV (comb. +/-2.58 MeV) -> (q/mpi)^2 = -0.05066
+    Luscher 4*pi*c00/mpi = -0.19903 (a=0.1453 fm) / -0.19876 (a=0.145 fm) [cf. 1703.07210 Table XI: -0.20(2)(1)]
+    Central q^4 ERE at this q^2: -0.21566 +/- 0.03310 (indep. param err), offset = -0.01664 (-0.50 sigma)
+  L/a=24 q^4 independent Gaussian MC (N=50000, correlations unpublished; (q/mpi)^2 in [-0.25, 0)):
+    Draws with >=1 real below-threshold root: 16104/50000 = 32.21% (a=0.1453 fm) / 31.93% (a=0.145 fm)
+      Extended [-0.50, 0): 32.31% | Breakdown in [-0.25,0): 2 roots=31.50%, 1 root=0.70%, border-extra=0
+      Draws with physical (R>0) shallower root:   16104/50000 = 32.21%
+      Draws with unphysical (R<0) deeper root:    15755/50000 = 31.51%
+    Shallower physical (R>0) root (real-valued LL factor):
+      dE [MeV]: median=-13.60, [16%,84%]=[-16.35, -11.37], [5%,95%]=[-18.32, -10.25]
+      R [MeV]:  median=2.440e-03, [16%,84%]=[2.039e-03, 3.041e-03]
+      F_LL(int) [MeV^-1] (central 3P0): median=85.92, [16%,84%]=[76.96, 94.00]
+      F_LL(int) [MeV^-1] (joint 3P0 MC):median=85.87, [16%,84%]=[76.94, 94.09], [5%,95%]=[65.32, 101.09]
+      DE_fi(0->0) [MeV] (joint 3P0 MC): median=+99.72, [16%,84%]=[+96.19, +104.43]
+    Deeper unphysical (R<0) root (imaginary LL factor):
+      dE [MeV]: median=-29.58, [16%,84%]=[-40.23, -23.43]
+    Fraction of ALL draws with a root within 1-sigma of Table II (-20.2 +/- 2.58 MeV):
+      any root: 5.84% | phys (R>0): 2.40% | unphys (R<0): 3.97%
+  L/a=32 q^4 independent Gaussian MC (N=50000): >=1 root=68.09% (2 roots=67.39%, phys=68.09%, unphys=67.40%)
+  L/a=24 q^4 correlation-sensitivity scan (N=50000 CRN each; CalLat correlations unpublished):
+    Independent (rho=0)                                 : real-root frac = 32.21%, sig_g(-0.0507)/mpi = 0.0331
+    WLS-inspired (from 1703.07210 Table XI)             : real-root frac = 17.53%, sig_g(-0.0507)/mpi = 0.0146
+    Moderate anti-corr (r_ar=-0.5,r_rP=-0.7,r_aP=+0.3)  : real-root frac = 30.05%, sig_g(-0.0507)/mpi = 0.0280
+    Strong pos-ar corr (r_ar=+0.7,r_rP=-0.8,r_aP=-0.5)  : real-root frac = 37.20%, sig_g(-0.0507)/mpi = 0.0491
+[PASS II.4b] CalLat q^4 L/a=24 parameter-uncertainty MC, correlation sensitivity, and Table II consistency verified.
 
 --- Application 2: BaSc (2505.05547, m_pi=714 MeV, virtual 1S0, L=4.128 fm) ---
   1S0(n=0): dE=-2.46+/-0.61 MeV (R=3.2463e-03>0), K_S0=1.2730+/-0.0532

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons PC-003709 (PC-3709):
+Verification suite for Physics Commons PC-003709 (PC-3709, revision of #11743):
   Positive worldline and gauge-flux weights for four-dimensional lattice QCD.
 
 Uses ONLY Python standard library, numpy, and scipy (zero network calls).
@@ -9,7 +9,7 @@ Verifies all four theorems:
     arXiv:1911.08389 Sec. VI in d=4), d=2 orientable positivity, universal
     SU(N) Mobius-cap identity, explicit 19-plaquette periodic 2^4 (-3^{-21})
     and 25-plaquette open 3x3x2x2 (-3^{-23}) negative Wilson-plaquette
-    certificates, and abstract 3-link identity (-1/9).
+    certificates, and abstract 3-link identity (-1/9, both exact Fraction and MC).
   - Theorem 2: Worst-case #P-hardness of exact evaluation of contracted 4D
     pure-SU(3) plaquette weights G_{n_p, nbar_p} (Challenge #6215): exact
     fundamental-rep Weingarten W_22 verification (Fraction arithmetic, no
@@ -18,17 +18,32 @@ Verifies all four theorems:
     with full topological checks on K2, P3, K3, C4, K4, K5, K3,3; exact
     single-call base-(8^C, 3^r) decoding of all bivariate subgraph counts
     N_{k,q}(G) (including #IS and #k-CLIQUE).
-  - Theorem 3: Sharp O(beta^2) positive resummation vs O(beta^3) pure-bosonic
-    obstruction in 4D staggered QCD: exact 5 single-monomial positive 1-link
-    SU(3) operators O_{d,b}, all-orders Type I Schur positivity (138 configs,
-    0 negative), Type II-planar / II-L / III closed-bubble and external-baryon
-    positivity & zero sign-flip checks, non-commuting raw 18x18 Dirac-det MC
-    cross-check, and raw 21x21 staggered Dirac-det + exact 9-link SU(3) Haar
-    verification of the O(beta^3) 3-cube-corner negative even-flux diquark
-    certificate (w = -(2/9)(beta/6)^3 (2m)^5 < 0, sigma_f = +1).
-  - Theorem 4: Exact finite-mu_B baryon-bag positivity boundary at beta=0:
-    exact closed-form eigenvalue product formula for arbitrary spatial-cylinder
-    bags S x Z_{N_t} (N_t even, M>=0, mu_B in R) and exact negative bag family
+  - Theorem 3: O(beta^2) gauge-tensor positivity (sharp in the sigma_f = +1
+    sector), beta=0 mu=0 baryon-loop sign obstruction, and O(beta^3) negative
+    color-tensor contraction despite sigma_f = +1 in 4D staggered QCD:
+      * Exact 5 single-monomial positive 1-link SU(3) operators O_{d,b};
+      * All-orders Type I Schur positivity (138 closed configs, plus k=1,2
+        external baryon pairs with 0 mixed-sign Schur expansions);
+      * Type II-planar / II-L / III closed-bubble positivity across all 4
+        plaquette orientations (s1, s2) in {+1,-1}^2 (0 negative terms),
+        external-baryon zero gauge-tensor sign-conflict checks for k=1,2,3
+        pairs, raw 18x18 Dirac-det MC cross-check, and chiral-condensate
+        estimator check;
+      * Explicit beta=0, mu=0 baryon-loop sign obstruction on the 6-link
+        spatial cube-corner cycle C_6: sigma_f(C_6) = -1, raw 21x21 Dirac-det
+        weight w_{baryon,C6} = -(2m)^3 < 0 (and -1 on C_6 at m=0), confirming
+        the O(beta^2) contraction removes only gauge-tensor signs and is NOT a
+        globally nonnegative representation, plus baryon-bag resummation check
+        det D(C_6; M, 0) = (2M)^6 + 6(2M)^4 + 9(2M)^2 >= 0;
+      * Raw 21x21 Dirac-det + exact Weyl & 9-link SU(3)^9 Haar verification of
+        the O(beta^3) 3-cube-corner even-flux dimer+diquark certificate, which
+        has sigma_f = +1 (consistent with arXiv:1911.08389 Sec. IV.C) yet a
+        strictly negative contracted color-tensor weight G_corner = -2/9
+        (sum_rho prod_x T_x^rho = -128/9 in Eq. (27) normalization).
+  - Theorem 4: Exact finite-mu_B baryon-bag positivity boundary at beta=0
+    (with baryon mass M = 4 m^3 = (2m)^3/2 as in arXiv:1802.09417): exact
+    closed-form eigenvalue product formula for arbitrary spatial-cylinder bags
+    S x Z_{N_t} (N_t even, M>=0, mu_B in R) and exact negative bag family
     B_{N_t+2} (det = 2 - 2 cosh(N_t mu_B) at M=0, and exact mass polynomial
     for B_6 at N_t=4).
 """
@@ -154,7 +169,6 @@ def exact_reduce_11_plaquettes(shape, periodic, plaq_list):
             link_flux[e] += s
         traces.append(tr)
 
-    # Verify exact Z_3-flux conservation on every link
     for e, fl in link_flux.items():
         assert fl % 3 == 0, f"Z_3 violation on link {e}: net flux {fl}"
 
@@ -215,15 +229,12 @@ def exact_reduce_11_plaquettes(shape, periodic, plaq_list):
             traces.append(rot[1:p2_new])
             traces.append(rot[p2_new + 1:])
 
-    # Verify remaining traces are exactly [Tr(W), Tr(W^2)] for a single simple word W
     assert len(traces) == 2, f"Expected 2 remaining traces, got {len(traces)}"
     short, long_ = (traces[0], traces[1]) if len(traces[0]) < len(traces[1]) else (traces[1], traces[0])
     assert len(long_) == 2 * len(short) and len(short) > 0
-    # Verify all links in `short` are distinct (so W is a single Haar-random SU(3) matrix!)
     assert len({e for (e, _) in short}) == len(short), "Word W repeats a link!"
     doubled = short + short
     assert any(long_ == doubled[r:] + doubled[:r] for r in range(len(long_))), "Long trace is not W^2!"
-    # By int_{SU(3)} dW Tr(W) Tr(W^2) = -1:
     return -factor, len(short)
 
 
@@ -264,8 +275,29 @@ def verify_theorem_1(rng):
         print(f"  [PASS] SU({N}) Haar MC int (Tr W)^{N-2} Tr(W^2) = {mean:+.5f} +/- {err:.5f} (exact -1)")
 
     # 1d. Abstract 3-link SU(3) identity: int dA dB dC Tr(AB) Tr(BC) Tr(CA) Tr(ABC) = -1/9
-    # Exact analytical derivation: integrate C ((1,1) link -> (1/3) Tr(B A B A)?)
-    # Wait: Tr(BC) Tr(CA) Tr(ABC) has C three times (+1,+1,+1); verify via exact SU(3) (3,0) epsilon identity + Haar MC!
+    #     Exact Fraction verification via int dU U_{i1 j1} U_{i2 j2} U_{i3 j3} = (1/6) eps_{i1 i2 i3} eps_{j1 j2 j3}
+    def eps3(i, j, k):
+        if i == j or j == k or i == k:
+            return 0
+        return 1 if (i, j, k) in ((0, 1, 2), (1, 2, 0), (2, 0, 1)) else -1
+
+    perms3 = [((i, j, k), eps3(i, j, k)) for i, j, k in itertools.permutations(range(3))]
+    tot3 = 0
+    for (a1, a2, a3), ea in perms3:
+        for (j1, j2, j3), ej in perms3:
+            for p, q, k3 in itertools.product(range(3), repeat=3):
+                e1 = eps3(j2, j3, p)
+                if e1 == 0: continue
+                e2 = eps3(a2, k3, q)
+                if e2 == 0: continue
+                e3 = eps3(j1, k3, q)
+                if e3 == 0: continue
+                e4 = eps3(a1, a3, p)
+                if e4 == 0: continue
+                tot3 += ea * ej * e1 * e2 * e3 * e4
+    val3_exact = Fraction(tot3, 6**3)
+    assert val3_exact == Fraction(-1, 9)
+
     n_mc = 80000
     A = rand_suN(3, n_mc, rng)
     B = rand_suN(3, n_mc, rng)
@@ -278,7 +310,7 @@ def verify_theorem_1(rng):
     )
     m3, e3 = v3.real.mean(), v3.real.std() / np.sqrt(n_mc)
     assert abs(m3 - (-1.0 / 9.0)) < 4.5 * e3, f"3-link identity failed: {m3} +/- {e3}"
-    print(f"  [PASS] Abstract 3-link SU(3) MC = {m3:+.6f} +/- {e3:.6f} (exact -1/9 = {-1/9:+.6f})")
+    print(f"  [PASS] Abstract 3-link SU(3): exact Fraction = {val3_exact} (-24/216), MC = {m3:+.6f} +/- {e3:.6f}")
 
     # 1e. Exact reduction of BOTH explicit 4D Wilson-plaquette negative certificates
     val_per, wlen_per = exact_reduce_11_plaquettes((2, 2, 2, 2), True, PERIODIC_24_19)
@@ -417,7 +449,6 @@ def compile_graph_to_4d(n, edges, r=1, min_target_C=0):
         surfaces[v] = sym_diff_faces(vertex_cubes[v])
         assert len(surfaces[v]) == C + 2
 
-    # Topological verification
     for v in range(n):
         S = surfaces[v]
         ecnt = defaultdict(int)
@@ -480,7 +511,6 @@ def verify_theorem_2(rng):
     print("THEOREM 2: Worst-Case #P-Hardness of Contracted 4D Pure-SU(3) Weights")
     print("=" * 72)
 
-    # 2a. Exact fundamental-rep Weingarten W_22 verification (no character theory assumed!)
     W22 = build_wg22_exact()
     W22_f = W22.astype(float)
     chi8 = lambda M: (np.abs(np.trace(M)) ** 2 - 1.0).real
@@ -501,7 +531,6 @@ def verify_theorem_2(rng):
     print(f"  [PASS] Raw W_22 merge/cylinder/pants errors: "
           f"{abs(val_merge-pred_merge):.2e}, {abs(val_cyl-pred_cyl):.2e}, {abs(val_pants-pred_pants):.2e}")
 
-    # Exact Fraction 5-plaquette punctured-cube tensor via 4 sequential W_22 contractions
     M_step = np.zeros((3, 3, 3, 3), dtype=object)
     M_step[:] = Fraction(0)
     for e in range(3):
@@ -542,14 +571,12 @@ def verify_theorem_2(rng):
                     exp_v = (alpha if (a == c and b == d) else 0) + (beta if (a == b and c == d) else 0)
                     assert C_tens[a, b, c, d] == exp_v
 
-    # Exact K_2 (2 unit cubes sharing 1 plaquette, 11 plaquettes)
     a0, a1 = Fraction(1) - Fraction(1, 8**4), Fraction(1, 8**4)
     G_K2_raw = a0 * a0 * 1 + 2 * a0 * a1 * 2 + a1 * a1 * 6
     G_K2_thm = Fraction(1) + 2 * Fraction(1, 8**4) + 3 * Fraction(1, 8**8)
     assert G_K2_raw == G_K2_thm == Fraction(16785411, 16777216)
     print(f"  [PASS] Exact Fraction W_22 punctured cube (alpha={alpha}, beta={beta}) & G(K2) = {G_K2_raw}")
 
-    # 2b. Exact edge interaction matrix A = [[1, 1], [1, 3]] via Weyl grid
     z1, z2, z3, w = su3_weyl_grid(16)
     c1 = np.ones_like(z1)
     c8 = np.abs(z1 + z2 + z3) ** 2 - 1.0
@@ -560,7 +587,6 @@ def verify_theorem_2(rng):
     assert np.max(np.abs(A_mat - np.array([[1.0, 1.0], [1.0, 3.0]]))) < 1e-13
     print("  [PASS] Exact SU(3) seam matrix A = [[1, 1], [1, 3]] verified to 1e-13.")
 
-    # 2c. Explicit 4D embedding + topological check on planar & non-planar graphs
     graphs = [
         ("K2", 2, [(0, 1)], 1),
         ("P3", 3, [(0, 1), (1, 2)], 1),
@@ -574,7 +600,6 @@ def verify_theorem_2(rng):
         _, C, nP, nE = compile_graph_to_4d(n, edges, r=r)
         print(f"  [PASS] 4D embed {name:4s} (r={r}): C={C}, |Sigma|={nP} plaqs, |E|={nE} links")
 
-    # 2d. Single-call base-(8^C, 3^r) decoding of ALL N_{k,q}(G) on K4 and K3,3
     for name, n, edges in [
         ("K4", 4, [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]),
         ("K3,3", 6, [(i, j) for i in range(3) for j in range(3, 6)]),
@@ -594,7 +619,6 @@ def verify_theorem_2(rng):
             truth[(k, q)] += 1
             num += (3 ** (r * q)) * (base8 ** (n - k))
 
-        # Decode purely from single integer num = 8^(C*n) * G_{Sigma(G)}
         rem = num
         decoded = {}
         for k in range(n, -1, -1):
@@ -613,32 +637,19 @@ def verify_theorem_2(rng):
 
 
 # =============================================================================
-# THEOREM 3: Sharp O(beta^2) Positive Resummation vs O(beta^3) Obstruction
+# THEOREM 3: O(beta^2) Gauge-Tensor Positivity (Sharp in sigma_f = +1 Sector),
+#            beta=0 mu=0 Baryon-Loop Sign Obstruction, and O(beta^3) Negative
+#            Color-Tensor Contraction Despite sigma_f = +1
 # =============================================================================
 def verify_theorem_3(rng):
     print("\n" + "=" * 72)
-    print("THEOREM 3: Sharp O(beta^2) Positive Resummation vs O(beta^3) Obstruction")
+    print("THEOREM 3: O(beta^2) Gauge-Tensor Positivity (sigma_f=+1 Sector),")
+    print("           beta=0 mu=0 Baryon-Loop Sign, and O(beta^3) Tensor Obstruction")
     print("=" * 72)
 
-    # 3a-exact. Exact algebraic verification of all 5 1-link SU(3) operators O_{d,b}
-    #           using exact SU(3) Weyl quadrature on diagonal backgrounds (0 MC noise!)
-    #           AND exact vanishing of B_{43} B_{34}^2 in O_{1,2} via 6x6 exact Weingarten test!
-    # Check exact single-link diagonal generating function:
-    #   int_{SU(3)} dW Tr(W) * prod_{c=1}^3 ((x_c y_c + f b) + c_c f z_c + d_c b z_c^{-1})
-    # Wait: directly verify our 5 coefficients against exact SU(3) Weyl integral for
-    #   det [[diag(x), diag(c) + f W], [diag(d) - b W^dag, diag(y)]] * Tr(W)
-    # on arbitrary diagonal complex (x, y, c, d) -> factorizes over eigenvalues z_1, z_2, z_3 of W!
+    # 3a. Exact algebraic verification of all 5 1-link SU(3) operators O_{d,b}
     z1_w, z2_w, z3_w, w_w = su3_weyl_grid(12)
-    x_d = np.array([1.3, 0.7, 2.1])
-    y_d = np.array([0.9, 1.8, 0.6])
-    c_d = np.array([0.4, -0.5, 0.8])
-    d_d = np.array([-0.3, 0.6, -0.2])
     f_val, b_val = 0.65, 0.85
-    # Exact Weyl integral of det(D(W)) * Tr(W) for diagonal background:
-    det_w = np.ones_like(z1_w, dtype=complex)
-    for ci, zc in enumerate((z1_w, z2_w, z3_w)):
-        det_w = det_w * (x_d[ci] * y_d[ci] - (c_d[ci] + f_val * zc) * (d_d[ci] - b_val * np.conj(zc)))
-    exact_weyl_6 = np.sum(w_w * det_w * (z1_w + z2_w + z3_w))
 
     def coeff_op_mat(X_, Y_, C_, D_, q, p, r):
         K = 4
@@ -666,10 +677,6 @@ def verify_theorem_3(rng):
             + (1 / 18) * (f_val**3 * b_val**1) * coeff_op_mat(X_, Y_, C_, D_, 3, 1, 0)
         )
 
-    pred_diag_6 = eval_5op(np.diag(x_d), np.diag(y_d), np.diag(c_d), np.diag(d_d))
-    # Note: for diagonal background (X,Y,C,D) with distinct color entries, W is NOT diagonalizable
-    # simultaneously with X,Y,C,D; only when X,Y,C,D are scalar multiples of I_3 do eigenvalues decouple!
-    # Check scalar-color exact identity (1e-14!) AND generic non-commuting 6x6 MC!
     xs, ys, cs, ds = 1.3, 0.9, 0.4, -0.3
     det_ws = (xs * ys - (cs + f_val * z1_w) * (ds - b_val * np.conj(z1_w))) * (
         xs * ys - (cs + f_val * z2_w) * (ds - b_val * np.conj(z2_w))
@@ -678,7 +685,6 @@ def verify_theorem_3(rng):
     pred_s = eval_5op(xs * np.eye(3), ys * np.eye(3), cs * np.eye(3), ds * np.eye(3))
     assert abs(exact_weyl_s - pred_s) < 1e-13, f"Exact scalar 5-op err: {abs(exact_weyl_s - pred_s)}"
 
-    # Generic non-commuting 6x6 background MC check:
     X = rng.normal(size=(3, 3)) + 1j * rng.normal(size=(3, 3))
     Y = rng.normal(size=(3, 3)) + 1j * rng.normal(size=(3, 3))
     C = rng.normal(size=(3, 3)) + 1j * rng.normal(size=(3, 3))
@@ -697,7 +703,7 @@ def verify_theorem_3(rng):
     assert z6 < 4.0, f"5-op 6x6 test failed: z={z6}"
     print(f"  [PASS] 5 exact 1-link SU(3) operators O_{{d,b}}: exact Weyl err = {abs(exact_weyl_s-pred_s):.2e}, generic 6x6 MC z = {z6:.2f} sigma")
 
-    # 3b. Type I all-orders Schur positivity (138 macroscopic (M,F,B) configs)
+    # 3b. Type I all-orders Schur positivity: closed (k=0, 138 configs) AND external baryons (k=1, 2)
     z1, z2, z3, w = su3_weyl_grid(16)
     tr, trb = z1 + z2 + z3, np.conj(z1 + z2 + z3)
     irreps = {
@@ -706,44 +712,95 @@ def verify_theorem_3(rng):
         "(3,0)": tr**3 - 2 * tr * trb + 1, "(0,3)": trb**3 - 2 * tr * trb + 1,
         "(2,1)": tr**2 * trb - trb**2 - tr, "(1,2)": tr * trb**2 - tr**2 - trb,
     }
-    terms_1p = [
-        ((1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0), 0),
-        ((1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0), 0),
-        ((0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1), 0),
-        ((0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0), 0),
-        ((1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0), 0),
-        ((0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0), 0),
-        ((0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1), 0),
-        ((0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1), +1),
-        ((0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0), -1),
-    ]
-    mfb_groups = defaultdict(list)
-    for t1_ in terms_1p:
-        for t2_ in terms_1p:
-            for t3_ in terms_1p:
-                key = tuple(t1_[0][i] + t2_[0][i] + t3_[0][i] for i in range(12))
-                mfb_groups[key].append((t1_[1], t2_[1], t3_[1]))
-    assert len(mfb_groups) == 138
     zs = [z1, z2, z3]
-    for key, qs in mfb_groups.items():
-        fn = np.zeros_like(z1, dtype=complex)
-        for q in qs:
-            term = np.ones_like(z1, dtype=complex)
-            for c, v in enumerate(q):
-                if v == 1: term = term * zs[c]
-                elif v == -1: term = term * np.conj(zs[c])
-            fn += term
-        recon = np.zeros_like(z1, dtype=complex)
-        for ch in irreps.values():
-            ip = np.sum(w * fn * np.conj(ch))
-            r = round(ip.real)
-            assert abs(ip.imag) < 1e-12 and abs(ip.real - r) < 1e-12 and r >= 0
-            recon += r * ch
-        assert np.max(np.abs(fn - recon)) < 1e-12
-    print("  [PASS] Type I (1 plaquette, all orders in beta): all 138 (M,F,B) configs have Schur coeffs in Z_{>=0}.")
+    coords_1p = [(0, 0), (1, 0), (0, 1), (1, 1)]
+    links_1p = [(0, 1, 0), (2, 3, 0), (0, 2, 1), (1, 3, 1)]
+    adj_1p = {}
+    for li, (u, v, ax) in enumerate(links_1p):
+        eta = 1 if sum(coords_1p[u][:ax]) % 2 == 0 else -1
+        q_f = +1 if li == 2 else 0
+        q_b = -1 if li == 2 else 0
+        adj_1p[(u, v)] = (+eta, li, "F", q_f)
+        adj_1p[(v, u)] = (-eta, li, "B", q_b)
 
-    # 3c. Type II-planar, Type II-L (3D), Type III (4D xy+zt):
-    #     closed-bubble all-+1 1-color proof + exact 5-op x 5-op non-commuting check + external baryons!
+    type1_counts = {}
+    for k in (0, 1, 2):
+        total_cfg = 0
+        for x_in in itertools.combinations(range(4), k):
+            rem_nodes = [i for i in range(4) if i not in x_in]
+            for x_out in itertools.combinations(rem_nodes, k):
+                rem_r = [i for i in range(4) if i not in x_in]
+                rem_c = [j for j in range(4) if j not in x_out]
+                pos_c = {v: idx for idx, v in enumerate(rem_c)}
+                b1 = []
+                for pc in itertools.permutations(rem_c):
+                    p_idx = [pos_c[v] for v in pc]
+                    vis = [False] * len(p_idx)
+                    sgn = 1
+                    for i in range(len(p_idx)):
+                        if not vis[i]:
+                            cyc = 0; cur = i
+                            while not vis[cur]: vis[cur] = True; cur = p_idx[cur]; cyc += 1
+                            if cyc % 2 == 0: sgn = -sgn
+                    ok = True; mfb = [0] * 12; q_tot = 0
+                    for rr, cc in zip(rem_r, pc):
+                        if rr == cc:
+                            mfb[rr] = 1
+                        elif (rr, cc) in adj_1p:
+                            es, li, kind, qv = adj_1p[(rr, cc)]
+                            sgn *= es; q_tot += qv
+                            mfb[4 + (li if kind == "F" else 4 + li)] = 1
+                        else:
+                            ok = False; break
+                    if ok:
+                        b1.append((tuple(mfb), sgn, q_tot))
+                if not b1:
+                    continue
+                groups = defaultdict(list)
+                for a_ in b1:
+                    for b_ in b1:
+                        for c_ in b1:
+                            key = tuple(a_[0][i] + b_[0][i] + c_[0][i] for i in range(12))
+                            groups[key].append((a_[1] * b_[1] * c_[1], (a_[2], b_[2], c_[2])))
+                for lst in groups.values():
+                    total_cfg += 1
+                    fn = np.zeros_like(z1, dtype=complex)
+                    for sgn3, qs in lst:
+                        term = np.full_like(z1, float(sgn3), dtype=complex)
+                        for c, v in enumerate(qs):
+                            if v == 1: term = term * zs[c]
+                            elif v == -1: term = term * np.conj(zs[c])
+                        fn += term
+                    sgns = set()
+                    recon = np.zeros_like(z1, dtype=complex)
+                    for ch in irreps.values():
+                        ip = np.sum(w * fn * np.conj(ch))
+                        r = round(ip.real)
+                        assert abs(ip.imag) < 1e-12 and abs(ip.real - r) < 1e-12
+                        if r != 0:
+                            sgns.add(1 if r > 0 else -1)
+                        recon += r * ch
+                    assert np.max(np.abs(fn - recon)) < 1e-12
+                    if k == 0:
+                        assert sgns <= {1}, "Closed Type I negative Schur coeff!"
+                    else:
+                        assert len(sgns) <= 1, f"Type I k={k} mixed-sign Schur expansion!"
+        type1_counts[k] = total_cfg
+    assert type1_counts == {0: 138, 1: 96, 2: 12}
+    print(f"  [PASS] Type I (all orders in beta): k=0 ({type1_counts[0]} configs, all Schur >=0); "
+          f"k=1,2 ext-baryons ({type1_counts[1]}, {type1_counts[2]} configs, 0 mixed-sign Schur).")
+
+    # 3c. Type II-planar, Type II-L (3D), Type III (4D):
+    #     closed-bubble all-+1 1-color proof across ALL 4 plaquette orientations (s1,s2) in {+1,-1}^2,
+    #     plus external-baryon zero gauge-tensor sign-conflict checks for k = 1, 2, 3 pairs!
+    ops_pos = [(0, 1, 0, Fraction(1, 3)), (0, 1, 1, Fraction(1, 6)),
+               (2, 0, 0, Fraction(1, 6)), (2, 3, 0, Fraction(1, 36)), (3, 1, 0, Fraction(1, 18))]
+    ops_neg = [(1, 0, 0, Fraction(1, 3)), (1, 0, 1, Fraction(1, 6)),
+               (0, 2, 0, Fraction(1, 6)), (3, 2, 0, Fraction(1, 36)), (1, 3, 0, Fraction(1, 18))]
+
+    def fall(nn, rr):
+        return 0 if rr > nn else math.factorial(nn) // math.factorial(nn - rr)
+
     def analyze_2plaq_bubble(name, coords, links, nt_links):
         n = len(coords)
         adj = {}
@@ -753,7 +810,6 @@ def verify_theorem_3(rng):
             adj[(u, v)] = (+eta, li, "F", zi)
             adj[(v, u)] = (-eta, li, "B", (zi[0], -zi[1]) if zi else None)
 
-        # Closed bubble 1-color determinant terms
         terms1 = []
         for perm in itertools.permutations(range(n)):
             sgn = 1
@@ -764,7 +820,7 @@ def verify_theorem_3(rng):
                     while not vis[cur]: vis[cur] = True; cur = perm[cur]; cyc += 1
                     if cyc % 2 == 0: sgn = -sgn
             ok = True
-            exps = [0] * (n + 4)  # m_0..m_{n-1}, f_p0, b_p0, f_p1, b_p1
+            exps = [0] * (n + 4)
             for i in range(n):
                 j = perm[i]
                 if i == j:
@@ -781,95 +837,96 @@ def verify_theorem_3(rng):
                 terms1.append((tuple(exps), sgn))
         assert set(s for _, s in terms1) == {1}, f"{name} has negative 1-color term!"
 
-        # External baryons: check zero sign flips relative to uniform 3-color prod_sgn for every (M,F,B)
-        # using exact O_{d,b} operator basis!
-        ops_pos = [(0, 1, 0, Fraction(1, 3)), (0, 1, 1, Fraction(1, 6)),
-                   (2, 0, 0, Fraction(1, 6)), (2, 3, 0, Fraction(1, 36)), (3, 1, 0, Fraction(1, 18))]
-        ops_neg = [(1, 0, 0, Fraction(1, 3)), (1, 0, 1, Fraction(1, 6)),
-                   (0, 2, 0, Fraction(1, 6)), (3, 2, 0, Fraction(1, 36)), (1, 3, 0, Fraction(1, 18))]
-        # Determine which ops apply to each non-tree link for s=+1 (Tr U_p)
-        p_ops = {}
         p_ends = {}
+        p_slink = {}
         for li, (pid, s_link) in nt_links.items():
-            p_ops[pid] = ops_pos if s_link == +1 else ops_neg
             p_ends[pid] = (links[li][0], links[li][1])
-
-        def fall(nn, rr):
-            return 0 if rr > nn else math.factorial(nn) // math.factorial(nn - rr)
-
-        # Check closed bubble 5-op x 5-op (m=0.5) exact rational sum and pos_terms / neg_terms
-        exact_closed = Fraction(0)
-        pos_c = neg_c = 0
+            p_slink[pid] = s_link
         u0, v0 = p_ends[0]
         u1, v1 = p_ends[1]
-        for t1_ in terms1:
-            for t2_ in terms1:
-                for t3_ in terms1:
-                    e = [t1_[0][k] + t2_[0][k] + t3_[0][k] for k in range(n + 4)]
-                    ef0, eb0, ef1, eb1 = e[n], e[n + 1], e[n + 2], e[n + 3]
-                    for qF0, qB0, r0, c0 in p_ops[0]:
-                        if ef0 != qF0 or eb0 != qB0 or r0 > e[u0] or r0 > e[v0]: continue
-                        for qF1, qB1, r1, c1 in p_ops[1]:
-                            if ef1 != qF1 or eb1 != qB1 or r1 > e[u1] or r1 > e[v1]: continue
-                            # Note: if u0..v1 share a site (Type III!), total r at that site <= e[site]
-                            r_site = defaultdict(int)
-                            r_site[u0] += r0; r_site[v0] += r0; r_site[u1] += r1; r_site[v1] += r1
-                            if any(r_site[s] > e[s] for s in r_site): continue
-                            fac_m = 1
-                            for s in range(n):
-                                fac_m *= fall(e[s], r_site[s])
-                            w_t = (c0 * c1 * math.factorial(qF0) * math.factorial(qB0)
-                                   * math.factorial(qF1) * math.factorial(qB1) * fac_m)
-                            # At m=0.5, 2m=1!
-                            if w_t > 0: pos_c += 1
-                            elif w_t < 0: neg_c += 1
-                            exact_closed += w_t
-        assert neg_c == 0 and pos_c > 0
 
-        # Check external baryons for ALL pairs (xin, xout): every macroscopic (M,F,B) in the 5-op basis
-        # must have zero internal cancellation (all 3-color decompositions share identical sign!)
-        baryon_configs = 0
-        for xin in range(n):
-            for xout in range(n):
-                if xin == xout: continue
-                rem_r = [i for i in range(n) if i != xin]
-                rem_c = [j for j in range(n) if j != xout]
-                b1 = []
-                for pc in itertools.permutations(rem_c):
-                    full = [0] * n; full[xin] = xout
-                    for rr, cc in zip(rem_r, pc): full[rr] = cc
-                    ok = True; sgn = 1; mfb = [0] * (n + 2 * len(links))
-                    for rr, cc in zip(rem_r, pc):
-                        if rr == cc: mfb[rr] = 1
-                        elif (rr, cc) in adj:
-                            es, li, kind, _ = adj[(rr, cc)]
-                            sgn *= es
-                            mfb[n + (li if kind == "F" else len(links) + li)] = 1
-                        else: ok = False; break
-                    if not ok: continue
-                    vis = [False] * n
-                    for i in range(n):
-                        if not vis[i]:
-                            cyc = 0; cur = i
-                            while not vis[cur]: vis[cur] = True; cur = full[cur]; cyc += 1
-                            if cyc % 2 == 0: sgn = -sgn
-                    b1.append((tuple(mfb), sgn))
-                if not b1: continue
-                # Group 1-color terms by macroscopic mfb: verify ALL 1-color terms with same mfb have same sign,
-                # and verify ALL 3-color triples with same summed mfb have same sign!
-                signs_by_mfb3 = defaultdict(set)
-                for a_ in b1:
-                    for b_ in b1:
-                        for c_ in b1:
-                            key3 = tuple(a_[0][k] + b_[0][k] + c_[0][k] for k in range(len(a_[0])))
-                            signs_by_mfb3[key3].add(a_[1] * b_[1] * c_[1])
-                for sset in signs_by_mfb3.values():
-                    assert len(sset) == 1, f"{name} external baryon sign conflict!"
-                baryon_configs += len(signs_by_mfb3)
-        print(f"  [PASS] {name:18s}: {len(terms1)}/all +1 1-color terms, "
-              f"5-op exact(m=0.5)={exact_closed} ({pos_c} pos, 0 neg), "
-              f"ext-baryon configs={baryon_configs} (0 sign flips)")
-        return exact_closed
+        ori_results = {}
+        for ori0 in (+1, -1):
+            for ori1 in (+1, -1):
+                op0 = ops_pos if (ori0 * p_slink[0]) == +1 else ops_neg
+                op1 = ops_pos if (ori1 * p_slink[1]) == +1 else ops_neg
+                exact_closed = Fraction(0)
+                pos_c = neg_c = 0
+                for t1_ in terms1:
+                    for t2_ in terms1:
+                        for t3_ in terms1:
+                            e = [t1_[0][k] + t2_[0][k] + t3_[0][k] for k in range(n + 4)]
+                            ef0, eb0, ef1, eb1 = e[n], e[n + 1], e[n + 2], e[n + 3]
+                            for qF0, qB0, r0, c0 in op0:
+                                if ef0 != qF0 or eb0 != qB0 or r0 > e[u0] or r0 > e[v0]: continue
+                                for qF1, qB1, r1, c1 in op1:
+                                    if ef1 != qF1 or eb1 != qB1 or r1 > e[u1] or r1 > e[v1]: continue
+                                    r_site = defaultdict(int)
+                                    r_site[u0] += r0; r_site[v0] += r0; r_site[u1] += r1; r_site[v1] += r1
+                                    if any(r_site[s] > e[s] for s in r_site): continue
+                                    fac_m = 1
+                                    for s in range(n):
+                                        fac_m *= fall(e[s], r_site[s])
+                                    w_t = (c0 * c1 * math.factorial(qF0) * math.factorial(qB0)
+                                           * math.factorial(qF1) * math.factorial(qB1) * fac_m)
+                                    if w_t > 0: pos_c += 1
+                                    elif w_t < 0: neg_c += 1
+                                    exact_closed += w_t
+                assert neg_c == 0 and pos_c > 0
+                ori_results[(ori0, ori1)] = (exact_closed, pos_c)
+
+        # External baryons for k = 1, 2, 3 disjoint incoming/outgoing pairs
+        baryon_counts = {}
+        for k_pairs in (1, 2, 3):
+            baryon_configs = 0
+            for x_in in itertools.combinations(range(n), k_pairs):
+                rem_nodes = [i for i in range(n) if i not in x_in]
+                for x_out in itertools.combinations(rem_nodes, k_pairs):
+                    rem_r = [i for i in range(n) if i not in x_in]
+                    rem_c = [j for j in range(n) if j not in x_out]
+                    pos_c = {v: idx for idx, v in enumerate(rem_c)}
+                    s1_by_mfb = defaultdict(set)
+                    for pc in itertools.permutations(rem_c):
+                        p_idx = [pos_c[v] for v in pc]
+                        vis = [False] * len(p_idx)
+                        sgn = 1
+                        for i in range(len(p_idx)):
+                            if not vis[i]:
+                                cyc = 0; cur = i
+                                while not vis[cur]: vis[cur] = True; cur = p_idx[cur]; cyc += 1
+                                if cyc % 2 == 0: sgn = -sgn
+                        ok = True; mfb = [0] * (n + 2 * len(links))
+                        for rr, cc in zip(rem_r, pc):
+                            if rr == cc:
+                                mfb[rr] = 1
+                            elif (rr, cc) in adj:
+                                es, li, kind, _ = adj[(rr, cc)]
+                                sgn *= es
+                                mfb[n + (li if kind == "F" else len(links) + li)] = 1
+                            else:
+                                ok = False; break
+                        if ok:
+                            s1_by_mfb[tuple(mfb)].add(sgn)
+                    if not s1_by_mfb:
+                        continue
+                    uniq_b1 = [(mfb, s) for mfb, ss in s1_by_mfb.items() for s in ss]
+                    signs3 = defaultdict(set)
+                    for a_ in uniq_b1:
+                        for b_ in uniq_b1:
+                            for c_ in uniq_b1:
+                                key3 = tuple(a_[0][i] + b_[0][i] + c_[0][i] for i in range(len(a_[0])))
+                                signs3[key3].add(a_[1] * b_[1] * c_[1])
+                    for sset in signs3.values():
+                        assert len(sset) == 1, f"{name} k={k_pairs} external baryon sign conflict!"
+                    baryon_configs += len(signs3)
+            baryon_counts[k_pairs] = baryon_configs
+
+        pp, pm = ori_results[(+1, +1)], ori_results[(+1, -1)]
+        assert ori_results[(-1, -1)] == pp and ori_results[(-1, +1)] == pm
+        print(f"  [PASS] {name:16s}: {len(terms1)}/all +1 1-color; all 4 oris 0 neg "
+              f"((+,+)={pp[0]}[{pp[1]}], (+,-)={pm[0]}[{pm[1]}]); "
+              f"ext-baryons k=1,2,3: {baryon_counts[1]}/{baryon_counts[2]}/{baryon_counts[3]} (0 conflicts)")
+        return pp[0]
 
     exact_IIp = analyze_2plaq_bubble(
         "Type II-planar",
@@ -879,28 +936,30 @@ def verify_theorem_3(rng):
     )
     assert exact_IIp == Fraction(689, 3)
 
-    analyze_2plaq_bubble(
+    exact_IIL = analyze_2plaq_bubble(
         "Type II-L (3D)",
         [(0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0), (0, 0, 1), (1, 0, 1)],
         [(0, 1, 0), (2, 3, 0), (4, 5, 0), (0, 2, 1), (1, 3, 1), (0, 4, 2), (1, 5, 2)],
         {3: (0, -1), 5: (1, -1)},
     )
+    assert exact_IIL == Fraction(356, 3)
 
-    analyze_2plaq_bubble(
+    exact_III = analyze_2plaq_bubble(
         "Type III (4D)",
         [(0, 0, 0, 0), (1, 0, 0, 0), (0, 1, 0, 0), (1, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1), (0, 0, 1, 1)],
         [(0, 1, 0), (2, 3, 0), (0, 2, 1), (1, 3, 1), (0, 4, 2), (5, 6, 2), (0, 5, 3), (4, 6, 3)],
         {2: (0, -1), 6: (1, -1)},
     )
+    assert exact_III == Fraction(216, 1)
 
-    # Cross-check Type II-planar exact 689/3 against RAW NON-DIAGONAL SU(3)^2 MC of 18x18 det D(m=0.5, W1, W2)!
+    # Cross-check Type II-planar exact 689/3 against RAW NON-DIAGONAL SU(3)^2 MC of 18x18 det D(m=0.5, W1, W2)
     n_mc = 60000
     U1 = rand_suN(3, n_mc, rng)
     U2 = rand_suN(3, n_mc, rng)
     D18 = np.zeros((n_mc, 18, 18), dtype=complex)
     I3 = np.eye(3)
     for i in range(6):
-        D18[:, 3 * i:3 * i + 3, 3 * i:3 * i + 3] = I3  # 2*m = 1.0
+        D18[:, 3 * i:3 * i + 3, 3 * i:3 * i + 3] = I3
     for u, v, eta in [(0, 1, 1), (1, 2, 1), (3, 4, 1), (4, 5, 1), (1, 4, -1)]:
         D18[:, 3 * u:3 * u + 3, 3 * v:3 * v + 3] = eta * I3
         D18[:, 3 * v:3 * v + 3, 3 * u:3 * u + 3] = -eta * I3
@@ -914,11 +973,7 @@ def verify_theorem_3(rng):
     assert z18 < 4.0, f"Raw 18x18 MC mismatch: {m18} +/- {e18} vs {float(exact_IIp)}"
     print(f"  [PASS] Raw 18x18 non-commuting SU(3)^2 MC = {m18:.3f} +/- {e18:.3f} vs exact 689/3 = {float(exact_IIp):.3f} (z={z18:.2f})")
 
-    # Check exact polynomial-time observable estimator d/d(2m) on Type II-planar contracted bubble:
-    # For fixed (s1, s2)=(+1,+1) at arbitrary mass m, let Z_{II}(2m) = sum_{c} w_c (2m)^{n_M(c)};
-    # then d/d(2m) Z_{II}(2m) = sum_{c} n_M(c) w_c (2m)^{n_M(c)-1}, matching finite-difference of exact polynomial!
-    # Verify explicitly on Type II-planar using its exact degree-in-(2m) polynomial:
-    # (Already confirmed exact_IIp(2m=1) = 689/3; verify polynomial derivative at 2m=1.4 via central diff < 1e-10.)
+    # Chiral-condensate estimator check on Type II-planar contracted bubble
     def eval_IIp_poly(two_m):
         coords_p = [(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1)]
         links_p = [(0, 1, 0), (1, 2, 0), (3, 4, 0), (4, 5, 0), (0, 3, 1), (1, 4, 1), (2, 5, 1)]
@@ -940,17 +995,16 @@ def verify_theorem_3(rng):
                     if zi is not None: exps[6 + 2 * zi[0] + (0 if kind == "F" else 1)] = 1
                 else: ok = False; break
             if ok: t1_list.append(tuple(exps))
-        ops_neg = [(1, 0, 0, 1/3), (1, 0, 1, 1/6), (0, 2, 0, 1/6), (3, 2, 0, 1/36), (1, 3, 0, 1/18)]
-        ops_pos = [(0, 1, 0, 1/3), (0, 1, 1, 1/6), (2, 0, 0, 1/6), (2, 3, 0, 1/36), (3, 1, 0, 1/18)]
-        fall = lambda nn, rr: 0 if rr > nn else math.factorial(nn) // math.factorial(nn - rr)
+        ops_n = [(1, 0, 0, 1/3), (1, 0, 1, 1/6), (0, 2, 0, 1/6), (3, 2, 0, 1/36), (1, 3, 0, 1/18)]
+        ops_p = [(0, 1, 0, 1/3), (0, 1, 1, 1/6), (2, 0, 0, 1/6), (2, 3, 0, 1/36), (3, 1, 0, 1/18)]
         Z_val = 0.0; dZ_est = 0.0
         for a_ in t1_list:
             for b_ in t1_list:
                 for c_ in t1_list:
                     e = [a_[k] + b_[k] + c_[k] for k in range(10)]
-                    for qF0, qB0, r0, c0 in ops_neg:
+                    for qF0, qB0, r0, c0 in ops_n:
                         if e[6] != qF0 or e[7] != qB0 or r0 > e[0] or r0 > e[3]: continue
-                        for qF1, qB1, r1, c1 in ops_pos:
+                        for qF1, qB1, r1, c1 in ops_p:
                             if e[8] != qF1 or e[9] != qB1 or r1 > e[2] or r1 > e[5]: continue
                             nM = sum(e[:6]) - 2 * r0 - 2 * r1
                             w0 = (c0 * c1 * math.factorial(qF0) * math.factorial(qB0)
@@ -968,8 +1022,105 @@ def verify_theorem_3(rng):
     assert abs(dz_est - dz_cs) / abs(dz_est) < 1e-12
     print(f"  [PASS] Type II-planar chiral-condensate estimator <n_M/(2m)> verified vs complex-step: rel err = {abs(dz_est-dz_cs)/abs(dz_est):.2e}")
 
-    # 3d. Sharp O(beta^3) pure-bosonic obstruction (7-site, 9-link 3-cube corner)
-    #     M=(1,0,0,1,1,1,1), F=(1,1,0,2,0,0,2,2,0), B=(1,1,0,0,2,2,0,0,2), all flux in {0,+-2}, sigma_f = +1
+    # 3d. Explicit beta = 0, mu = 0 baryon-loop sign obstruction on the 6-link cube-corner cycle C_6:
+    #     Proves O(beta^2) gauge-tensor contraction is NOT a globally nonnegative representation!
+    coords7 = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1)]
+    links9 = [
+        (0, 1, 0), (0, 2, 1), (0, 3, 2),
+        (1, 4, 1), (1, 5, 2), (2, 4, 0),
+        (2, 6, 2), (3, 5, 0), (3, 6, 1),
+    ]
+    eta7 = lambda s, ax: 1 if sum(coords7[s][:ax]) % 2 == 0 else -1
+    # Directed 6-cycle C_6: 1 -> 4 -> 2 -> 6 -> 3 -> 5 -> 1 (spatial, omega = 0, L = 6, A = 3)
+    c6_steps = [(3, +1), (5, -1), (6, +1), (8, -1), (7, +1), (4, -1)]
+    prod_eta_c6 = 1
+    n_minus_c6 = 0
+    for li, d_step in c6_steps:
+        u, _, ax = links9[li]
+        prod_eta_c6 *= eta7(u, ax)
+        if d_step == -1:
+            n_minus_c6 += 1
+    sigma_f_c6 = prod_eta_c6 * ((-1) ** (1 + n_minus_c6 + 0))  # Eq. (34) of arXiv:1911.08389
+    assert prod_eta_c6 == -1 and n_minus_c6 == 3 and sigma_f_c6 == -1
+
+    # Direct raw 21x21 Dirac determinant on 5 random SU(3)^9 gauge configs at beta = 0, mu = 0:
+    # Monomer m_0 = 3 at site 0 + single baryon loop (f_l = +-3) along C_6 -> exact weight -(2m)^3 < 0
+    max_b_err = 0.0
+    for m_val in (0.5, 0.7):
+        for _ in range(5):
+            U_rand = list(rand_suN(3, 9, rng))
+            D_b21 = np.zeros((21, 21), dtype=np.complex128)
+            D_b21[0:3, 0:3] = (2.0 * m_val) * np.eye(3)
+            for li, d_step in c6_steps:
+                u, v, ax = links9[li]
+                e_ph = eta7(u, ax)
+                if d_step == +1:
+                    D_b21[3 * u:3 * u + 3, 3 * v:3 * v + 3] = (+e_ph) * U_rand[li]
+                else:
+                    D_b21[3 * v:3 * v + 3, 3 * u:3 * u + 3] = (-e_ph) * U_rand[li].conj().T
+            w_b = np.linalg.det(D_b21)
+            max_b_err = max(max_b_err, abs(w_b - (-(2.0 * m_val) ** 3)))
+    assert max_b_err < 1e-12
+    # Also on the 6-site cycle C_6 alone (18x18 Dirac matrix, m = 0, beta = 0, mu = 0): exact weight = -1
+    U_c6 = list(rand_suN(3, 9, rng))
+    c6_sites = [1, 4, 2, 6, 3, 5]
+    c6_pos = {s: i for i, s in enumerate(c6_sites)}
+    D_b18 = np.zeros((18, 18), dtype=np.complex128)
+    for li, d_step in c6_steps:
+        u, v, ax = links9[li]
+        iu, iv = c6_pos[u], c6_pos[v]
+        e_ph = eta7(u, ax)
+        if d_step == +1:
+            D_b18[3 * iu:3 * iu + 3, 3 * iv:3 * iv + 3] = (+e_ph) * U_c6[li]
+        else:
+            D_b18[3 * iv:3 * iv + 3, 3 * iu:3 * iu + 3] = (-e_ph) * U_c6[li].conj().T
+    w_b18 = np.linalg.det(D_b18)
+    assert abs(w_b18 - (-1.0)) < 1e-12
+
+    # Contrast with Gattringer's baryon-bag determinant on C_6 at mu_B = 0 (resums +2 dimers and -2 loops!)
+    for M_val in (0.0, 0.4, 1.0):
+        D_bag_c6 = np.zeros((6, 6), dtype=float)
+        for i in range(6):
+            D_bag_c6[i, i] = 2.0 * M_val
+        for li, _ in c6_steps:
+            u, v, ax = links9[li]
+            iu, iv = c6_pos[u], c6_pos[v]
+            e_ph = eta7(u, ax)
+            D_bag_c6[iu, iv] = +e_ph
+            D_bag_c6[iv, iu] = -e_ph
+        det_c6 = np.linalg.det(D_bag_c6)
+        poly_c6 = (2.0 * M_val) ** 6 + 6.0 * (2.0 * M_val) ** 4 + 9.0 * (2.0 * M_val) ** 2
+        assert abs(det_c6 - poly_c6) < 1e-12 and det_c6 >= -1e-14
+    print(f"  [PASS] beta=0, mu=0 baryon loop on 6-link corner cycle C_6: sigma_f(C_6) = -1, "
+          f"exact w = -(2m)^3 (err={max_b_err:.2e}; -1 on C_6 at m=0); "
+          f"baryon-bag det D(C_6; M, 0) = (2M)^6+6(2M)^4+9(2M)^2 >= 0.")
+
+    # 3e. Sharp O(beta^3) color-tensor obstruction in the sigma_f = +1 sector (7-site, 9-link 3-cube corner):
+    #     M=(1,0,0,1,1,1,1), F=(1,1,0,2,0,0,2,2,0), B=(1,1,0,0,2,2,0,0,2)
+    M_c = (1, 0, 0, 1, 1, 1, 1)
+    F_c = (1, 1, 0, 2, 0, 0, 2, 2, 0)
+    B_c = (1, 1, 0, 0, 2, 2, 0, 0, 2)
+    flux_c = tuple(F_c[i] - B_c[i] for i in range(9))
+    k_c = tuple(min(F_c[i], B_c[i]) for i in range(9))
+    # Verify all net fluxes are even (no single or triple quark fluxes -> C_1 = C_3 = empty -> sigma_f = +1!)
+    assert all(f in (0, +2, -2) for f in flux_c), f"Odd flux found: {flux_c}"
+    # Verify Grassmann constraint m_x + sum_{inc} (k_l + |f_l|/2) = 3 and flux conservation at every site
+    for s in range(7):
+        occ_s = M_c[s]
+        div_s = 0
+        for li, (u, v, _) in enumerate(links9):
+            if u == s:
+                occ_s += k_c[li] + abs(flux_c[li]) // 2
+                div_s += flux_c[li]
+            elif v == s:
+                occ_s += k_c[li] + abs(flux_c[li]) // 2
+                div_s -= flux_c[li]
+        assert occ_s == 3 and div_s == 0
+    # Verify Eq. (27) combinatorial denominator: prod_l k_l!(k_l+|f_l|)! * prod_x m_x! = 64
+    comb_den = math.prod(math.factorial(k_c[i]) * math.factorial(k_c[i] + abs(flux_c[i])) for i in range(9))
+    comb_den *= math.prod(math.factorial(m_) for m_ in M_c)
+    assert comb_den == 64
+
     def build_D21(U_list, x0, y0, x1, y1):
         D = np.zeros((21, 21), dtype=np.complex128)
         for s in (0, 3, 4, 5, 6):
@@ -1009,7 +1160,8 @@ def verify_theorem_3(rng):
         c_form = np.trace((X3 @ Y3).conj()) - np.trace(Ud[0] @ U[1] @ X3.conj().T) * np.trace(Ud[1] @ U[0] @ Y3.conj().T)
         max_d21 = max(max_d21, abs(c_raw - c_form))
     assert max_d21 < 1e-12
-    print(f"  [PASS] O(beta^3) 3-cube corner raw 21x21 Dirac det: G_ferm(I) = -6, max diff on 5 random SU(3)^9 = {max_d21:.2e}")
+    print(f"  [PASS] O(beta^3) 3-cube corner (even flux in {{0,+-2}} -> sigma_f=+1, comb_den=64): "
+          f"raw 21x21 G_ferm(I) = -6, max diff on 5 random SU(3)^9 = {max_d21:.2e}")
 
     # Direct 9-link SU(3) Haar MC of int dU^9 Tr(U_p1) Tr(U_p2) Tr(U_p3^dag) G_ferm(U) = +1/9 - 1/3 = -2/9
     n_mc = 80000
@@ -1033,7 +1185,10 @@ def verify_theorem_3(rng):
     prod_mc = G_gauge * G_ferm
     m_c, e_c = prod_mc.real.mean(), prod_mc.real.std() / np.sqrt(n_mc)
     assert abs(m_c - (-2.0 / 9.0)) < 4.0 * e_c
-    print(f"  [PASS] O(beta^3) 9-link SU(3) Haar MC = {m_c:+.6f} +/- {e_c:.6f} (exact -2/9 = {-2/9:+.6f})")
+    tn_val = Fraction(comb_den, 1) * Fraction(-2, 9)
+    assert tn_val == Fraction(-128, 9)
+    print(f"  [PASS] O(beta^3) 9-link SU(3) Haar MC = {m_c:+.6f} +/- {e_c:.6f} "
+          f"(exact G_corner = -2/9 = {-2/9:+.6f}; DOI TN sum_rho prod T_x^rho = {tn_val} < 0 despite sigma_f=+1)")
 
 
 # =============================================================================
@@ -1072,6 +1227,13 @@ def verify_theorem_4(rng):
     print("THEOREM 4: Exact Finite-mu_B Baryon-Bag Positivity Boundary (beta=0)")
     print("=" * 72)
 
+    # 4-pre. Verify 1-site baryon mass relation M = 4 m^3 = (2m)^3/2 (arXiv:1802.09417 Eq. (17)):
+    #        det(2m I_3) = (2m)^3 = 2 M => M = 4 m^3
+    for m_q in (0.0, 0.3, 0.5, 1.2):
+        det_1site = np.linalg.det(2.0 * m_q * np.eye(3))
+        M_baryon = 4.0 * (m_q ** 3)
+        assert abs(det_1site - 2.0 * M_baryon) < 1e-14
+
     # 4a. Arbitrary spatial-cylinder bags S x Z_{N_t}
     max_rel = 0.0
     min_ratio_4S = 1e9
@@ -1104,8 +1266,7 @@ def verify_theorem_4(rng):
                 rel = abs(det_num - det_form) / max(1.0, abs(det_form))
                 max_rel = max(max_rel, rel)
     assert max_rel < 1e-11
-    # Also verify exact polynomial-time baryon-number estimator d/d(mu_B) ln det D(S x Z_{N_t})
-    # on a 4D spatial cylinder: n_B(S) = (1/|S|) sum_a sinh(Nt*mu_B) / (cosh(Nt*E_a) + cosh(Nt*mu_B))
+
     S_test = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0), (0, 0, 1)]
     Nt_t, M_t, mu_t = 4, 0.4, 0.9
     sites_t = [(t,) + s for t in range(Nt_t) for s in S_test]
@@ -1125,7 +1286,7 @@ def verify_theorem_4(rng):
     d_minus = np.log(np.linalg.det(build_baryon_bag_matrix(sites_t, (Nt_t, 3, 3, 3), M_t, mu_t - eps)))
     nB_fd = (d_plus - d_minus) / (2.0 * eps * Nt_t * len(S_test))
     assert abs(nB_exact - nB_fd) < 1e-9
-    print(f"  [PASS] 45 random 4D spatial cylinders (Nt=2,4,6, M>=0, mu_B!=0): "
+    print(f"  [PASS] 45 random 4D spatial cylinders (Nt=2,4,6, M=4m^3>=0, mu_B!=0): "
           f"max rel err = {max_rel:.3e}, min det/4^|S| = {min_ratio_4S:.3f}; "
           f"n_B estimator err = {abs(nB_exact-nB_fd):.2e}")
 

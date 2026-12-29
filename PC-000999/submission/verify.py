@@ -4,22 +4,34 @@ Self-Contained Verification Script for Physics Commons Problem PC-000999 (PC-999
 "The iron-opacity discrepancy at the base of the solar convection zone"
 
 Reproduces and asserts every quantitative result in SOLUTION.md across four parts:
-  Part 1: Fock-space Slater-determinant multi-configuration CI (0p0h+1p1h+2p2h) &
-          Dyson-orbital direct photoionization audit of open-L-shell Fe16+ across 3 orbital
-          bases (10e ground, 9e Fe17+ core, 9e relaxed excited), n<=3 vs n<=4 expansion,
-          final-ion H^(7) CI closure check, even+odd thermal LTE average at 180 eV,
-          and Fe15+ vs Fe16+/Fe17+ orbital-contraction diagnostic (refuting Zhou+26 Sec. III).
-  Part 2: Hartree-Fock, Stobbe, 3D HNC_ASD plasma-screened, and Saha-Boltzmann LTE
-          audit of Mg K-shell opacity (Mg9+/10+/11+/12+ and cold neutral Mg0), proving an
-          absolute K-shell ceiling that refutes Zhou+26 Supplemental Eqs. S1-S6 / Fig. S2 and
-          bounds Mg-subtraction systematics in Bailey+15 shot Z2624 (eta = 0.658).
-  Part 3: Direct vector-data, full-L-shell ceiling, high-energy slope, and optical-depth audit
-          of published Z-machine Cr, Fe, and Ni spectra (Bailey+15, Nagayama+19, OP, Zhou+26
-          Figs. 4c & 5a-c), proving above-threshold screening transfer in Fig. 4c and +37.2%
-          Ni integrated-absorption overprediction in Fig. 5c.
+  Part 1: Non-relativistic direct-photoionization CI audit of open-L-shell Fe16+
+          (2s^2 2p^5 3p ^1S_0) and closed-shell control (2s^2 2p^6 ^1S_0):
+          (1A) Exact 1-orbital bound-vs-continuum completeness theorem demonstrating
+               length-gauge bound-only overshoot (+8.1% at n<=8, eps=5 Ha) vs
+               velocity-gauge monotonic convergence;
+          (1B) 4-basis balanced initial (H^(8)) + final (H^(7)) singles CI across
+               n<=3, 4, 6 (and n<=8 check) in both Length and Velocity gauges, showing
+               length-gauge divergence vs velocity-gauge convergence across all 4 bases;
+          (1C) Exact Roothaan-Hall HF closed-shell Brillouin control (BasisA_HF) and
+               balanced singles+doubles (2p2h, with 3d) CI at n<=4 across 3 bases;
+          (1D) Balanced initial+final CI even+odd thermal LTE average at T_e=180 eV
+               across 3 bases;
+          (1E) Fe15+ vs Fe16+/Fe17+ 2p-orbital contraction, non-orthogonal spectator
+               overlap, and radial grid convergence.
+          Scope explicitly restricted to non-relativistic direct photoionization
+          (relativistic Dirac-Coulomb FAC n<=8 doubles and bound-bound/autoionization
+          CI are not tested here and remain open).
+  Part 2: Hartree-Fock, Stobbe, 3D HNC_ASD plasma-screened, Saha-Boltzmann LTE, and
+          H-like Mg11+ Lyman-wing audit of Mg K-shell opacity, restricting the rigorous
+          K-shell continuum ceiling strictly to E >= 1800 eV (above the 1744.6 eV
+          Mg11+ Ly-beta line wing; the earlier bound-free-only 1760 eV bound is withdrawn).
+  Part 3: Direct vector-data, full-L-shell ceiling, high-energy slope, and optical-depth
+          audit of published Z-machine Cr, Fe, and Ni spectra (Bailey+15, Nagayama+19,
+          OP, Zhou+26 Figs. 4c & 5a-c), quantifying above-threshold screening propagation
+          in Fig. 4c and +37.2% Ni integrated-absorption overprediction in Fig. 5c.
   Part 4: Relativistic Dirac Pauli-blocking 1s->2p oscillator strength across Fe16+..Fe20+
-          (correcting prior submission #10083), calibrated to Buldgen+25 (arXiv:2504.06891) &
-          Krief+16 (arXiv:1601.01930 Table 1), two-multiplier convex KKT Pareto frontier
+          (correcting prior submission #10083), calibrated to Buldgen+25 (arXiv:2504.06891)
+          & Krief+16 (arXiv:1601.01930 Table 1), two-multiplier convex KKT Pareto frontier
           (Pauli-TRK + cold-Fe ceiling + Hoarty+23 NIF burn-through, verified via primal-dual
           gap < 1e-9), and direct substitution of digitized Bailey+15 Fe spectra into solar BCZ.
 
@@ -34,6 +46,7 @@ from math import factorial
 import numpy as np
 from scipy.fft import dst
 from scipy.integrate import simpson
+from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq
 from scipy.special import erfcx
 
@@ -263,28 +276,36 @@ PUBLISHED_SPECTRA_B64 = (
     "UNThpixNxWL0lcs4rqfG9/OFbWY33XPaFq/qfRTIZMi9//v/AE1NQlc="
 )
 
-# 2. Published Zhou et al. (2026, arXiv:2607.21238) Fig. 3(b) vector ratios CI/SC
-#    for Fe16+ 2s^2 2p^5 3p (^1S_0) direct photoionization:
-ZHOU_FIG3B_CI_OVER_SC = {1350: 1.1793, 1460: 1.1551, 1600: 1.1203, 1800: 1.0981, 2000: 1.0826}
+# 2. Published Zhou et al. (2026, arXiv:2607.21238) Fig. 3(a) & 3(b) vector direct PI
+#    cross sections (numeric ordinate values; note Fig. 3 prints 10^-18 cm^2 on y-axis
+#    though physical values match 10^-19 cm^2 and Fig. 4b's ~3500 cm^2/g):
+ZHOU_FIG3A_2P6 = {
+    'SC': {1280: 3.6751, 1460: 3.2598, 1600: 2.5333, 1800: 1.8470, 2000: 1.4182},
+    'CI': {1280: 3.6145, 1460: 3.3153, 1600: 2.5649, 1800: 1.8652, 2000: 1.4311},
+}
+ZHOU_FIG3B_2P53P = {
+    'SC': {1350: 3.1073, 1460: 3.2559, 1600: 2.5132, 1800: 1.8268, 2000: 1.3788},
+    'CI': {1350: 3.6643, 1460: 3.7608, 1600: 2.8154, 1800: 2.0060, 2000: 1.4927},
+}
 
-# 3. Pixel-traced Mg continuum opacities [cm^2/g] from Zhou et al. (2026) Supplemental Fig. S2
-#    (mg_opacity_comparison.png, T_e=182 eV, n_e=3.1e22 cm^-3):
+# 3. Exact tick-calibrated pixel trace (linear tick-fit max residual <= 0.4 px ~ 4 cm^2/g)
+#    from Zhou et al. (2026) Supplemental Fig. S2 (mg_opacity_comparison.png,
+#    T_e=182 eV, n_e=3.1e22 cm^-3):
 ZHOU_FIGS2_MG = {
-    'This_work': {1506: 241.0, 1620: 610.0, 1680: 1146.0, 1760: 3774.0, 1800: 3387.0, 1850: 3189.0, 1895: 3033.0},
-    'Linear_ramp': {1680: 943.0, 1760: 1368.0, 1800: 1557.0},
-    'PrismSPECT': {1506: 193.0, 1620: 524.0, 1680: 1726.0, 1760: 2415.0},
+    'This_work':   {1620: 635.0, 1680: 1126.0, 1745: 5106.0, 1760: 3765.0,
+                    1800: 3392.0, 1820: 3298.0, 1850: 3184.0, 1870: 3061.0, 1895: 3019.0},
+    'Te3_ne_m25':  {1620: 474.0, 1680:  993.0, 1745: 5639.0, 1760: 3349.0,
+                    1800: 2986.0, 1820: 2920.0, 1850: 2873.0, 1870: 2721.0, 1895: 2740.0},
+    'Linear_ramp': {1680: 937.0, 1760: 1381.0, 1800: 1569.0, 1850: 1824.0, 1895: 2013.0},
+    'PrismSPECT':  {1620: 521.0, 1680: 1711.0, 1745: 4043.0, 1760: 2419.0},
 }
 # Independent CEA SCO-RCG Mg continuum (Pain, Gilleron & Comet 2017, arXiv:1706.01761 Fig. 14):
-PAIN17_SCORCG_MG = {1760: 2450.0, 1800: 2350.0, 1900: 2100.0}
+PAIN17_SCORCG_MG = {1800: 2350.0, 1900: 2100.0}
 
-# 4. Buldgen et al. (2025, Nat. Commun. 16, 693, arXiv:2504.06891) vector EPS solar-BCZ opacities [cm^2/g]
-#    at r/R_sun = 0.708-0.709 (Fig. 3) and r/R_sun = 0.70 (Fig. 4):
+# 4. Buldgen et al. (2025, Nat. Commun. 16, 693, arXiv:2504.06891) vector EPS solar-BCZ opacities [cm^2/g]:
 BULDGEN25_BCZ = {
     'AGSS09': {'OPAS21_Ref': 17.03, 'OPAS15_Ref': 17.24, 'Seismic': 18.26},
     'AAG21':  {'OPAL_Ref': 17.13, 'Seismic': 18.79, 'SCORCG_Ref': 22.97, 'SCORCG_Seismic': 23.26},
-    'Fig4_AAG21_r070': {'O_OP': 4.20, 'O_OPLIB': 4.02, 'O_SCORCG': 5.74,
-                        'Fe_OP': 3.57, 'Fe_OPLIB': 3.26, 'Fe_SCORCG': 4.56,
-                        'Ne_OP': 2.44, 'Ne_OPLIB': 2.45, 'Ne_SCORCG': 3.37},
 }
 # Krief, Feigel & Gazit (2016, ApJ 821, 45, arXiv:1601.01930) Table 1 AGSS09 BCZ opacity fractions:
 KRIEF16_OPAC_FRAC = {'O': 0.318, 'Fe': 0.249, 'Ne': 0.184, 'Mg': 0.0731, 'H': 0.0402, 'Si': 0.0238}
@@ -345,23 +366,27 @@ def solve_bound_schr(V, l, n_nodes, E_lo, E_hi, x, dx, r, sr, Z):
         m = tp[-1]
         if m < 20: return -1, 1.0, None
         if m > N - 20: return 999, -1.0, None
-        c1 = 1.0 - dx**2 * q / 12.0
-        c0 = 2.0 + 10.0 * dx**2 * q / 12.0
-        u = np.zeros(N)
-        u[0] = r[0]**(l + 0.5) * (1.0 - Z * r[0] / (l + 1))
-        u[1] = r[1]**(l + 0.5) * (1.0 - Z * r[1] / (l + 1))
+        c1 = (1.0 - dx**2 * q / 12.0).tolist()
+        c0 = (2.0 + 10.0 * dx**2 * q / 12.0).tolist()
+        u = [0.0] * N
+        u[0] = float(r[0]**(l + 0.5) * (1.0 - Z * r[0] / (l + 1)))
+        u[1] = float(r[1]**(l + 0.5) * (1.0 - Z * r[1] / (l + 1)))
         nodes = 0
         for i in range(1, m + 1):
-            u[i + 1] = (c0[i] * u[i] - c1[i - 1] * u[i - 1]) / c1[i + 1]
-            if u[i + 1] * u[i] < 0: nodes += 1
+            ui1 = (c0[i] * u[i] - c1[i - 1] * u[i - 1]) / c1[i + 1]
+            u[i + 1] = ui1
+            if ui1 * u[i] < 0.0: nodes += 1
         d_out = (u[m + 1] - u[m - 1]) / (2.0 * dx * u[m])
-        ui = np.zeros(N); ui[N - 1] = 1e-30
-        ui[N - 2] = 1e-30 * np.exp(np.sqrt(max(q[N - 1], 1e-12)) * dx)
+        ui = [0.0] * N; ui[N - 1] = 1e-30
+        ui[N - 2] = float(1e-30 * np.exp(np.sqrt(max(q[N - 1], 1e-12)) * dx))
         for i in range(N - 2, m - 1, -1):
-            ui[i - 1] = (c0[i] * ui[i] - c1[i + 1] * ui[i + 1]) / c1[i - 1]
-            if abs(ui[i - 1]) > 1e80: ui[i - 1:] *= 1e-80
+            um1 = (c0[i] * ui[i] - c1[i + 1] * ui[i + 1]) / c1[i - 1]
+            ui[i - 1] = um1
+            if abs(um1) > 1e80:
+                for kk in range(i - 1, N): ui[kk] *= 1e-80
         d_in = (ui[m + 1] - ui[m - 1]) / (2.0 * dx * ui[m])
-        u[m:] = ui[m:] * (u[m] / ui[m])
+        u = np.array(u, dtype=float)
+        u[m:] = np.array(ui[m:], dtype=float) * (u[m] / ui[m])
         P = u * sr
         P /= np.sqrt(simpson(P**2 * r, x=x))
         if P[5] < 0: P = -P
@@ -382,16 +407,16 @@ def solve_bound_schr(V, l, n_nodes, E_lo, E_hi, x, dx, r, sr, Z):
 def solve_cont_schr(V, l, eps_Ha, x, dx, r, sr, Z):
     N = len(r)
     q = (l + 0.5)**2 + 2.0 * r**2 * (V - eps_Ha)
-    c1 = 1.0 - dx**2 * q / 12.0; c0 = 2.0 + 10.0 * dx**2 * q / 12.0
-    u = np.zeros(N)
-    u[0] = r[0]**(l + 0.5) * (1.0 - Z * r[0] / (l + 1))
-    u[1] = r[1]**(l + 0.5) * (1.0 - Z * r[1] / (l + 1))
+    c1 = (1.0 - dx**2 * q / 12.0).tolist(); c0 = (2.0 + 10.0 * dx**2 * q / 12.0).tolist()
     k_loc = np.sqrt(np.maximum(0.0, 2.0 * (eps_Ha - V) - l * (l + 1) / r**2))
     bad = np.where(k_loc * r * dx > 0.22)[0]
-    ie = bad[0] - 8 if len(bad) > 0 else N - 2
+    ie = int(bad[0] - 8) if len(bad) > 0 else N - 2
+    u = [0.0] * (ie + 1)
+    u[0] = float(r[0]**(l + 0.5) * (1.0 - Z * r[0] / (l + 1)))
+    u[1] = float(r[1]**(l + 0.5) * (1.0 - Z * r[1] / (l + 1)))
     for i in range(1, ie):
         u[i + 1] = (c0[i] * u[i] - c1[i - 1] * u[i - 1]) / c1[i + 1]
-    P = u[:ie + 1] * sr[:ie + 1]
+    P = np.array(u, dtype=float) * sr[:ie + 1]
     dPdx = np.zeros_like(P)
     dPdx[2:-2] = (-P[4:] + 8 * P[3:-1] - 8 * P[1:-3] + P[:-4]) / (12.0 * dx)
     dPdr = dPdx / r[:ie + 1]
@@ -445,58 +470,66 @@ def solve_dirac_bound(V, kappa, n_nodes, E_lo, E_hi, x, dx, r, Z):
     """Radial Dirac RK4 shooting solver on logarithmic mesh x = ln r."""
     N = len(r)
     gam = np.sqrt(kappa**2 - (Z / C_AU)**2)
+    r_l = r.tolist(); V_l = V.tolist()
+    rm_l = [float(np.sqrt(r_l[i] * r_l[i + 1])) for i in range(N - 1)]
+    vm_l = [0.5 * (V_l[i] + V_l[i + 1]) for i in range(N - 1)]
+    inv_c = 1.0 / C_AU; two_c2 = 2.0 * C_AU**2; dx_h = 0.5 * dx; dx_6 = dx / 6.0
     def shoot(E):
         idx_allow = np.where(V < E)[0]
         if len(idx_allow) == 0: return -1, 1.0, None, None
-        m = min(idx_allow[-1], N - 40)
+        m = min(int(idx_allow[-1]), N - 40)
         if m < 30: return -1, 1.0, None, None
-        P = np.zeros(N); Q = np.zeros(N)
-        P[0] = r[0]**gam
-        Q[0] = P[0] * (gam + kappa) / (Z / C_AU) if kappa < 0 else P[0] * (-(Z / C_AU) / (gam - kappa))
+        P = [0.0] * N; Q = [0.0] * N
+        P[0] = float(r_l[0]**gam)
+        Q[0] = P[0] * (gam + kappa) / (Z * inv_c) if kappa < 0 else P[0] * (-(Z * inv_c) / (gam - kappa))
         nodes = 0
         for i in range(m):
-            r0, v0 = r[i], V[i]; r1, v1 = r[i + 1], V[i + 1]
-            rm = np.sqrt(r0 * r1); vm = 0.5 * (v0 + v1)
-            k1p = -kappa * P[i] + (r0 / C_AU) * (2 * C_AU**2 + E - v0) * Q[i]
-            k1q =  kappa * Q[i] - (r0 / C_AU) * (E - v0) * P[i]
-            p2 = P[i] + 0.5 * dx * k1p; q2 = Q[i] + 0.5 * dx * k1q
-            k2p = -kappa * p2 + (rm / C_AU) * (2 * C_AU**2 + E - vm) * q2
-            k2q =  kappa * q2 - (rm / C_AU) * (E - vm) * p2
-            p3 = P[i] + 0.5 * dx * k2p; q3 = Q[i] + 0.5 * dx * k2q
-            k3p = -kappa * p3 + (rm / C_AU) * (2 * C_AU**2 + E - vm) * q3
-            k3q =  kappa * q3 - (rm / C_AU) * (E - vm) * p3
-            p4 = P[i] + dx * k3p; q4 = Q[i] + dx * k3q
-            k4p = -kappa * p4 + (r1 / C_AU) * (2 * C_AU**2 + E - v1) * q4
-            k4q =  kappa * q4 - (r1 / C_AU) * (E - v1) * p4
-            P[i + 1] = P[i] + (dx / 6.0) * (k1p + 2 * k2p + 2 * k3p + k4p)
-            Q[i + 1] = Q[i] + (dx / 6.0) * (k1q + 2 * k2q + 2 * k3q + k4q)
-            if P[i + 1] * P[i] < 0: nodes += 1
+            r0 = r_l[i]; v0 = V_l[i]; r1 = r_l[i + 1]; v1 = V_l[i + 1]; rm = rm_l[i]; vm = vm_l[i]
+            pi = P[i]; qi = Q[i]
+            k1p = -kappa * pi + (r0 * inv_c) * (two_c2 + E - v0) * qi
+            k1q =  kappa * qi - (r0 * inv_c) * (E - v0) * pi
+            p2 = pi + dx_h * k1p; q2 = qi + dx_h * k1q
+            k2p = -kappa * p2 + (rm * inv_c) * (two_c2 + E - vm) * q2
+            k2q =  kappa * q2 - (rm * inv_c) * (E - vm) * p2
+            p3 = pi + dx_h * k2p; q3 = qi + dx_h * k2q
+            k3p = -kappa * p3 + (rm * inv_c) * (two_c2 + E - vm) * q3
+            k3q =  kappa * q3 - (rm * inv_c) * (E - vm) * p3
+            p4 = pi + dx * k3p; q4 = qi + dx * k3q
+            k4p = -kappa * p4 + (r1 * inv_c) * (two_c2 + E - v1) * q4
+            k4q =  kappa * q4 - (r1 * inv_c) * (E - v1) * p4
+            pn = pi + dx_6 * (k1p + 2.0 * k2p + 2.0 * k3p + k4p)
+            P[i + 1] = pn
+            Q[i + 1] = qi + dx_6 * (k1q + 2.0 * k2q + 2.0 * k3q + k4q)
+            if pn * pi < 0.0: nodes += 1
         r_out = Q[m] / P[m]
-        Pi = np.zeros(N); Qi = np.zeros(N)
-        lam_inf = np.sqrt(max(-2.0 * E - (E / C_AU)**2, 1e-12))
-        Pi[N - 1] = 1e-30; Qi[N - 1] = -Pi[N - 1] * (lam_inf / (2.0 * C_AU))
-        h = -dx
+        Pi = [0.0] * N; Qi = [0.0] * N
+        lam_inf = float(np.sqrt(max(-2.0 * E - (E * inv_c)**2, 1e-12)))
+        Pi[N - 1] = 1e-30; Qi[N - 1] = -Pi[N - 1] * (lam_inf * 0.5 * inv_c)
+        h = -dx; hh = -dx_h; h6 = -dx_6
         for i in range(N - 1, m, -1):
-            r0, v0 = r[i], V[i]; r1, v1 = r[i - 1], V[i - 1]
-            rm = np.sqrt(r0 * r1); vm = 0.5 * (v0 + v1)
-            k1p = -kappa * Pi[i] + (r0 / C_AU) * (2 * C_AU**2 + E - v0) * Qi[i]
-            k1q =  kappa * Qi[i] - (r0 / C_AU) * (E - v0) * Pi[i]
-            p2 = Pi[i] + 0.5 * h * k1p; q2 = Qi[i] + 0.5 * h * k1q
-            k2p = -kappa * p2 + (rm / C_AU) * (2 * C_AU**2 + E - vm) * q2
-            k2q =  kappa * q2 - (rm / C_AU) * (E - vm) * p2
-            p3 = Pi[i] + 0.5 * h * k2p; q3 = Qi[i] + 0.5 * h * k2q
-            k3p = -kappa * p3 + (rm / C_AU) * (2 * C_AU**2 + E - vm) * q3
-            k3q =  kappa * q3 - (rm / C_AU) * (E - vm) * p3
-            p4 = Pi[i] + h * k3p; q4 = Qi[i] + h * k3q
-            k4p = -kappa * p4 + (r1 / C_AU) * (2 * C_AU**2 + E - v1) * q4
-            k4q =  kappa * q4 - (r1 / C_AU) * (E - v1) * p4
-            Pi[i - 1] = Pi[i] + (h / 6.0) * (k1p + 2 * k2p + 2 * k3p + k4p)
-            Qi[i - 1] = Qi[i] + (h / 6.0) * (k1q + 2 * k2q + 2 * k3q + k4q)
-            if abs(Pi[i - 1]) > 1e80:
-                Pi[i - 1:] *= 1e-80; Qi[i - 1:] *= 1e-80
+            r0 = r_l[i]; v0 = V_l[i]; r1 = r_l[i - 1]; v1 = V_l[i - 1]; rm = rm_l[i - 1]; vm = vm_l[i - 1]
+            pi = Pi[i]; qi = Qi[i]
+            k1p = -kappa * pi + (r0 * inv_c) * (two_c2 + E - v0) * qi
+            k1q =  kappa * qi - (r0 * inv_c) * (E - v0) * pi
+            p2 = pi + hh * k1p; q2 = qi + hh * k1q
+            k2p = -kappa * p2 + (rm * inv_c) * (two_c2 + E - vm) * q2
+            k2q =  kappa * q2 - (rm * inv_c) * (E - vm) * p2
+            p3 = pi + hh * k2p; q3 = qi + hh * k2q
+            k3p = -kappa * p3 + (rm * inv_c) * (two_c2 + E - vm) * q3
+            k3q =  kappa * q3 - (rm * inv_c) * (E - vm) * p3
+            p4 = pi + h * k3p; q4 = qi + h * k3q
+            k4p = -kappa * p4 + (r1 * inv_c) * (two_c2 + E - v1) * q4
+            k4q =  kappa * q4 - (r1 * inv_c) * (E - v1) * p4
+            pm1 = pi + h6 * (k1p + 2.0 * k2p + 2.0 * k3p + k4p)
+            qm1 = qi + h6 * (k1q + 2.0 * k2q + 2.0 * k3q + k4q)
+            Pi[i - 1] = pm1; Qi[i - 1] = qm1
+            if abs(pm1) > 1e80:
+                for kk in range(i - 1, N):
+                    Pi[kk] *= 1e-80; Qi[kk] *= 1e-80
         r_in = Qi[m] / Pi[m]
         scale = P[m] / Pi[m]
-        P[m:] = Pi[m:] * scale; Q[m:] = Qi[m:] * scale
+        P = np.array(P, dtype=float); Q = np.array(Q, dtype=float)
+        P[m:] = np.array(Pi[m:], dtype=float) * scale; Q[m:] = np.array(Qi[m:], dtype=float) * scale
         norm = np.sqrt(simpson((P**2 + Q**2) * r, x=x))
         P /= norm; Q /= norm
         if P[5] < 0: P = -P; Q = -Q
@@ -516,7 +549,7 @@ def solve_dirac_bound(V, kappa, n_nodes, E_lo, E_hi, x, dx, r, Z):
 
 
 # ==============================================================================
-# PART 1: EXACT FOCK-SPACE CI & DYSON-ORBITAL DIRECT PHOTOIONIZATION (Fe16+)
+# PART 1: NON-RELATIVISTIC DIRECT-PI CI AUDIT & BOUND-CONTINUUM GAUGE THEOREM
 # ==============================================================================
 def w3j(j1, j2, j3, m1, m2, m3):
     if m1 + m2 + m3 != 0 or abs(m1) > j1 or abs(m2) > j2 or abs(m3) > j3 or j3 < abs(j1 - j2) or j3 > j1 + j2:
@@ -530,8 +563,12 @@ def w3j(j1, j2, j3, m1, m2, m3):
     return ((-1)**(j1 - j2 - m3)) * pref * s
 
 
+_CK_CACHE = {}
 def ck_gaunt(l1, m1, l2, m2, k):
-    return ((-1)**m1) * np.sqrt((2 * l1 + 1) * (2 * l2 + 1)) * w3j(l1, k, l2, 0, 0, 0) * w3j(l1, k, l2, -m1, m1 - m2, m2)
+    key = (l1, m1, l2, m2, k)
+    if key not in _CK_CACHE:
+        _CK_CACHE[key] = ((-1)**m1) * np.sqrt((2 * l1 + 1) * (2 * l2 + 1)) * w3j(l1, k, l2, 0, 0, 0) * w3j(l1, k, l2, -m1, m1 - m2, m2)
+    return _CK_CACHE[key]
 
 
 def build_scf_potential(occ_tuple, tail_charge, x, dx, r, sr, Z=26.0):
@@ -553,231 +590,430 @@ def build_scf_potential(occ_tuple, tail_charge, x, dx, r, sr, Z=26.0):
     return V
 
 
-def run_fe16_ci_fast(V_basis, V_cont, x, dx, r, sr, include_n4=False, parity=0, diag_final=False):
-    """Bitmask-accelerated exact Fock-space Slater-determinant CI for Fe16+ (1s^2 core + 8 valence e-)."""
-    Z = 26.0
-    _, P1s = solve_bound_schr(V_basis, 0, 0, -400, -200, x, dx, r, sr, Z)
-    orb_specs = [('2s', 0, 1, -100, -30), ('2p', 1, 0, -100, -30),
-                 ('3s', 0, 2, -45, -8), ('3p', 1, 1, -45, -8), ('3d', 2, 0, -45, -8)]
-    if include_n4:
-        orb_specs += [('4s', 0, 3, -20, -2), ('4p', 1, 2, -20, -2), ('4d', 2, 1, -20, -2)]
-    orbs = {on: (l,) + solve_bound_schr(V_basis, l, nn, elo, ehi, x, dx, r, sr, Z) for on, l, nn, elo, ehi in orb_specs}
+def precompute_cont_waves(Vc, l_list, eps_grid, x, dx, r, sr, Z=26.0):
+    """Precompute continuum radial waves (Pc, ie) once per continuum potential."""
+    cache = {}
+    for lf in l_list:
+        cache[lf] = [solve_cont_schr(Vc, lf, ep, x, dx, r, sr, Z) for ep in eps_grid]
+    return cache
 
-    V_1s_J = 2.0 * hartree_pot(P1s**2, r, dx)
-    def h1(na, nb):
-        la, Ea, Pa = orbs[na]; lb, Eb, Pb = orbs[nb]
+
+class Fe16BasisModel:
+    """Reusable orbital & integral engine for balanced initial (N=8) + final (N=7) CI."""
+    def __init__(self, Vb, x, dx, r, sr, n_max=6, include_d_max=0, fock_rot_2p6=False, Z=26.0):
+        self.Vb = Vb; self.x = x; self.dx = dx; self.r = r; self.sr = sr; self.Z = Z
+        self.n_max = n_max; self.include_d_max = include_d_max
+        _, self.P1s = solve_bound_schr(Vb, 0, 0, -400, -200, x, dx, r, sr, Z)
+        orb_specs = [('2s', 0, 1, -100, -30), ('2p', 1, 0, -100, -30)]
+        for n in range(3, n_max + 1):
+            e_lo = -(21.5**2) / (2.0 * n**2)
+            e_hi = -(14.5**2) / (2.0 * n**2)
+            orb_specs.append((f'{n}s', 0, n - 1, e_lo, e_hi))
+            orb_specs.append((f'{n}p', 1, n - 2, e_lo, e_hi))
+            if n <= include_d_max:
+                orb_specs.append((f'{n}d', 2, n - 3, e_lo, e_hi))
+        self.orb_specs = orb_specs
+        self.orb_names = [s[0] for s in orb_specs]
+        self.orbs = {on: (l,) + solve_bound_schr(Vb, l, nn, elo, ehi, x, dx, r, sr, Z)
+                     for on, l, nn, elo, ehi in orb_specs}
+        self.h1_rot = None
+        self.V_1s_J = 2.0 * hartree_pot(self.P1s**2, r, dx)
+
+        if fock_rot_2p6:
+            # Exact Roothaan-Hall closed-shell HF rotation of s and p orbitals within 2..n_max
+            # so Brillouin's theorem <2s^2 2p^6 | H | 1p1h> = 0 holds to machine precision!
+            h1_blocks = {}
+            for l_val, pfx in [(0, 's'), (1, 'p')]:
+                nms = [f'{n}{pfx}' for n in range(2, n_max + 1)]
+                m = len(nms)
+                Ps = [self.orbs[nm][2].copy() for nm in nms]
+                Es = [self.orbs[nm][1] for nm in nms]
+                hm = np.zeros((m, m))
+                for a in range(m):
+                    for b in range(a, m):
+                        val = (Es[b] if a == b else 0.0) + simpson(Ps[a] * Ps[b] * (-Z / r + self.V_1s_J - Vb) * r, x=x)
+                        val -= Rk(Ps[a], self.P1s, self.P1s, Ps[b], l_val, x, r, dx) / (2.0 * l_val + 1.0)
+                        hm[a, b] = hm[b, a] = val
+                h1_blocks[pfx] = (nms, Ps, hm)
+            nms_s, Ps_s, h1_s = h1_blocks['s']
+            nms_p, Ps_p, h1_p = h1_blocks['p']
+            C_s = np.eye(len(nms_s)); C_p = np.eye(len(nms_p))
+            for _ in range(16):
+                P2s_c = sum(C_s[i, 0] * Ps_s[i] for i in range(len(nms_s)))
+                P2p_c = sum(C_p[i, 0] * Ps_p[i] for i in range(len(nms_p)))
+                V_J = 2.0 * hartree_pot(P2s_c**2, r, dx) + 6.0 * hartree_pot(P2p_c**2, r, dx)
+                Fs = h1_s.copy()
+                for a in range(len(nms_s)):
+                    for b in range(a, len(nms_s)):
+                        val = (simpson(Ps_s[a] * Ps_s[b] * V_J * r, x=x)
+                               - Rk(Ps_s[a], P2s_c, P2s_c, Ps_s[b], 0, x, r, dx)
+                               - Rk(Ps_s[a], P2p_c, P2p_c, Ps_s[b], 1, x, r, dx))
+                        Fs[a, b] += val
+                        if a != b: Fs[b, a] += val
+                Fp = h1_p.copy()
+                for a in range(len(nms_p)):
+                    for b in range(a, len(nms_p)):
+                        val = (simpson(Ps_p[a] * Ps_p[b] * V_J * r, x=x)
+                               - (1.0 / 3.0) * Rk(Ps_p[a], P2s_c, P2s_c, Ps_p[b], 1, x, r, dx)
+                               - Rk(Ps_p[a], P2p_c, P2p_c, Ps_p[b], 0, x, r, dx)
+                               - (2.0 / 5.0) * Rk(Ps_p[a], P2p_c, P2p_c, Ps_p[b], 2, x, r, dx))
+                        Fp[a, b] += val
+                        if a != b: Fp[b, a] += val
+                es, C_s = np.linalg.eigh(Fs); ep, C_p = np.linalg.eigh(Fp)
+            self.h1_rot = {}
+            for l_val, nms, Ps, hm, evals, C in [(0, nms_s, Ps_s, h1_s, es, C_s), (1, nms_p, Ps_p, h1_p, ep, C_p)]:
+                sgns = np.ones(len(nms))
+                for j, nm in enumerate(nms):
+                    Pj = sum(C[i, j] * Ps[i] for i in range(len(nms)))
+                    if Pj[5] < 0: Pj = -Pj; sgns[j] = -1.0
+                    self.orbs[nm] = (l_val, evals[j], Pj)
+                H1_new = sgns[:, None] * (C.T @ hm @ C) * sgns[None, :]
+                for a, na in enumerate(nms):
+                    for b, nb in enumerate(nms):
+                        self.h1_rot[(na, nb)] = H1_new[a, b]
+
+        self.spin_orbs = [(on, self.orbs[on][0], m, s)
+                          for on in self.orb_names
+                          for m in range(-self.orbs[on][0], self.orbs[on][0] + 1)
+                          for s in (-1, 1)]
+        self.M_so = len(self.spin_orbs)
+        self.idx_by_orb = {}
+        for i, so in enumerate(self.spin_orbs):
+            self.idx_by_orb.setdefault(so[0], []).append(i)
+
+        self.h_mat = np.zeros((self.M_so, self.M_so))
+        for p in range(self.M_so):
+            for q in range(self.M_so):
+                if self.spin_orbs[p][1:] == self.spin_orbs[q][1:]:
+                    self.h_mat[p, q] = self._h1(self.spin_orbs[p][0], self.spin_orbs[q][0])
+        self.rk_c = {}
+        self.g_cache = {}
+        self.hpair_cache = {}
+
+    def _h1(self, na, nb):
+        if self.h1_rot is not None and (na, nb) in self.h1_rot:
+            return self.h1_rot[(na, nb)]
+        la, Ea, Pa = self.orbs[na]; lb, Eb, Pb = self.orbs[nb]
         if la != lb: return 0.0
-        val = (Eb if na == nb else 0.0) + simpson(Pa * Pb * (-Z / r + V_1s_J - V_basis) * r, x=x)
-        val -= Rk(Pa, P1s, P1s, Pb, la, x, r, dx) / (2.0 * la + 1.0)
+        val = (Eb if na == nb else 0.0) + simpson(Pa * Pb * (-self.Z / self.r + self.V_1s_J - self.Vb) * self.r, x=self.x)
+        val -= Rk(Pa, self.P1s, self.P1s, Pb, la, self.x, self.r, self.dx) / (2.0 * la + 1.0)
         return val
 
-    orb_names = [s[0] for s in orb_specs]
-    spin_orbs = [(on, orbs[on][0], m, s) for on in orb_names for m in range(-orbs[on][0], orbs[on][0] + 1) for s in (-1, 1)]
-    M_so = len(spin_orbs)
-
-    h_mat = np.zeros((M_so, M_so))
-    for p in range(M_so):
-        for q in range(M_so):
-            if spin_orbs[p][1:] == spin_orbs[q][1:]:
-                h_mat[p, q] = h1(spin_orbs[p][0], spin_orbs[q][0])
-
-    rk_c = {}
-    def get_Rk(na, nb, nc, nd, k):
+    def _get_Rk(self, na, nb, nc, nd, k):
         key = (na, nb, nc, nd, k)
-        if key not in rk_c:
-            rk_c[key] = Rk(orbs[na][2], orbs[nb][2], orbs[nc][2], orbs[nd][2], k, x, r, dx)
-        return rk_c[key]
+        if key not in self.rk_c:
+            self.rk_c[key] = Rk(self.orbs[na][2], self.orbs[nb][2], self.orbs[nc][2], self.orbs[nd][2], k, self.x, self.r, self.dx)
+        return self.rk_c[key]
 
-    # Precompute antisymmetrized 2-electron integral cache on demand
-    g_cache = {}
-    def g_anti(p, q, ri, si):
+    def g_anti(self, p, q, ri, si):
         key = (p, q, ri, si)
-        if key in g_cache: return g_cache[key]
+        if key in self.g_cache: return self.g_cache[key]
         def gd(a, b, c, d):
-            na, la, ma, sa = spin_orbs[a]; nb, lb, mb, sb = spin_orbs[b]
-            nc, lc, mc, sc = spin_orbs[c]; nd, ld, md, sd = spin_orbs[d]
+            na, la, ma, sa = self.spin_orbs[a]; nb, lb, mb, sb = self.spin_orbs[b]
+            nc, lc, mc, sc = self.spin_orbs[c]; nd, ld, md, sd = self.spin_orbs[d]
             if sa != sc or sb != sd or (ma + mb) != (mc + md): return 0.0
             val = 0.0
             for k in range(max(abs(la - lc), abs(lb - ld)), min(la + lc, lb + ld) + 1):
                 if (la + lc + k) % 2 or (lb + ld + k) % 2: continue
                 c1 = ck_gaunt(la, ma, lc, mc, k); c2 = ck_gaunt(ld, md, lb, mb, k)
-                if c1 and c2: val += c1 * c2 * get_Rk(na, nb, nc, nd, k)
+                if c1 and c2: val += c1 * c2 * self._get_Rk(na, nb, nc, nd, k)
             return val
-        v = gd(p, q, ri, si) - gd(p, q, si, ri)
-        g_cache[key] = v
-        return v
+        val = gd(p, q, ri, si) - gd(p, q, si, ri)
+        self.g_cache[key] = val
+        return val
 
-    def bit_list(mask):
+    @staticmethod
+    def _bit_list(mask):
         res = []
         while mask:
-            lsb = mask & -mask
-            res.append(lsb.bit_length() - 1)
-            mask ^= lsb
+            lsb = mask & -mask; res.append(lsb.bit_length() - 1); mask ^= lsb
         return res
 
-    def slater_H_mask(m1, d1, m2, d2):
-        xor = m1 ^ m2
-        nb = xor.bit_count()
+    def slater_H(self, m1, d1, m2, d2):
+        xor = m1 ^ m2; nb = xor.bit_count()
         if nb > 4: return 0.0
         if nb == 0:
-            e = sum(h_mat[i, i] for i in d1)
-            n = len(d1)
-            for ia in range(n):
-                a = d1[ia]
-                for ib in range(ia + 1, n):
-                    e += g_anti(a, d1[ib], a, d1[ib])
+            e = sum(self.h_mat[i, i] for i in d1)
+            for ia in range(len(d1)):
+                for ib in range(ia + 1, len(d1)): e += self.g_anti(d1[ia], d1[ib], d1[ia], d1[ib])
             return e
         if nb == 2:
-            a = (m1 & xor).bit_length() - 1
-            b = (m2 & xor).bit_length() - 1
+            a = (m1 & xor).bit_length() - 1; b = (m2 & xor).bit_length() - 1
             sign = -1.0 if ((d1.index(a) + d2.index(b)) & 1) else 1.0
-            common = m1 & m2
-            val = h_mat[a, b]
-            for c in bit_list(common):
-                val += g_anti(a, c, b, c)
-            return sign * val
-        # nb == 4: two differing orbitals
-        d1_diff = bit_list(m1 & xor); d2_diff = bit_list(m2 & xor)
-        a, b = d1_diff[0], d1_diff[1]; c, d = d2_diff[0], d2_diff[1]
-        pa = d1.index(a); pb = d1.index(b) - 1  # since a < b, removing a shifts b left by 1
-        pc = d2.index(c); pd = d2.index(d) - 1
-        sign = -1.0 if ((pa + pb + pc + pd) & 1) else 1.0
-        return sign * g_anti(a, b, c, d)
+            return sign * (self.h_mat[a, b] + sum(self.g_anti(a, c, b, c) for c in self._bit_list(m1 & m2)))
+        d1_d = self._bit_list(m1 & xor); d2_d = self._bit_list(m2 & xor)
+        a, b = d1_d; c, d = d2_d
+        sign = -1.0 if ((d1.index(a) + d1.index(b) - 1 + d2.index(c) + d2.index(d) - 1) & 1) else 1.0
+        return sign * self.g_anti(a, b, c, d)
 
-    L_shell = list(range(8))
-    M3 = [i for i, so in enumerate(spin_orbs) if so[0].startswith('3')]
-    M4 = [i for i, so in enumerate(spin_orbs) if so[0].startswith('4')]
-    virt = M3 + M4
+    def build_H(self, dets_list):
+        n = len(dets_list)
+        ms = [sum(1 << i for i in d) for d in dets_list]
+        H = np.zeros((n, n))
+        hc = self.hpair_cache
+        for i in range(n):
+            mi = ms[i]; di = dets_list[i]
+            k0 = (mi, mi)
+            v0 = hc.get(k0)
+            if v0 is None:
+                v0 = self.slater_H(mi, di, mi, di)
+                hc[k0] = v0
+            H[i, i] = v0
+            for j in range(i + 1, n):
+                mj = ms[j]
+                if (mi ^ mj).bit_count() <= 4:
+                    kp = (mi, mj) if mi < mj else (mj, mi)
+                    vp = hc.get(kp)
+                    if vp is None:
+                        vp = self.slater_H(mi, di, mj, dets_list[j])
+                        hc[kp] = vp
+                    H[i, j] = H[j, i] = vp
+        return H
 
-    dets, masks, labels = [], [], []
-    def add_det(occ, lbl):
-        occ = tuple(sorted(occ))
-        if sum(spin_orbs[i][2] for i in occ) == 0 and sum(spin_orbs[i][3] for i in occ) == 0 and sum(spin_orbs[i][1] for i in occ) % 2 == parity:
-            dets.append(occ)
-            m = 0
-            for i in occ: m |= (1 << i)
-            masks.append(m); labels.append(lbl)
-
-    if parity == 0:
-        add_det(L_shell, '2s2 2p6')
-    for h in L_shell:
-        for p in virt:
-            add_det([i for i in L_shell if i != h] + [p], f'{spin_orbs[h][0]}-1 {spin_orbs[p][0]}')
-    for h1_, h2_ in combinations(L_shell, 2):
-        for p1_, p2_ in combinations(M3, 2):
-            add_det([i for i in L_shell if i not in (h1_, h2_)] + [p1_, p2_], '2p2h_33')
-    if include_n4:
-        M4_sp = [i for i in M4 if spin_orbs[i][0] in ('4s', '4p')]
-        for h1_, h2_ in combinations(L_shell, 2):
-            for p1_ in M3:
-                for p2_ in M4_sp:
-                    add_det([i for i in L_shell if i not in (h1_, h2_)] + [p1_, p2_], '2p2h_34')
-
-    n_det = len(dets)
-    H_ci = np.zeros((n_det, n_det))
-    for i in range(n_det):
-        mi, di = masks[i], dets[i]
-        H_ci[i, i] = slater_H_mask(mi, di, mi, di)
-        for j in range(i + 1, n_det):
-            if (mi ^ masks[j]).bit_count() <= 4:
-                v = slater_H_mask(mi, di, masks[j], dets[j])
-                H_ci[i, j] = H_ci[j, i] = v
-    H_sc = np.where(np.array([[labels[i] == labels[j] for j in range(n_det)] for i in range(n_det)]), H_ci, 0.0)
-    ev_ci, U_ci = np.linalg.eigh(H_ci)
-    ev_sc, U_sc = np.linalg.eigh(H_sc)
-
-    eps_grid = np.geomspace(0.05, 85.0, 36)
-    M_tab = {}
-    for on in orb_names:
-        la = orbs[on][0]; Pb = orbs[on][2]
-        for lf in [la - 1, la + 1]:
-            if lf < 0: continue
-            vals = []
-            for ep in eps_grid:
-                Pc, ie = solve_cont_schr(V_cont, lf, ep, x, dx, r, sr, Z)
-                vals.append(simpson(Pb[:ie + 1] * Pc * r[:ie + 1]**2, x=x[:ie + 1]))
-            M_tab[(on, lf)] = np.array(vals)
-
-    df_E_c = {}
-    def get_Ef(df):
-        if df not in df_E_c:
-            mf = 0
-            for i in df: mf |= (1 << i)
-            df_E_c[df] = slater_H_mask(mf, df, mf, df)
-        return df_E_c[df]
-
-    def dyson_pi(vec, Ei, hw_eV):
-        dyson = {}
-        for I, c in enumerate(vec):
-            if abs(c) < 1e-7: continue
-            d = dets[I]
-            for pos, so in enumerate(d):
-                df = d[:pos] + d[pos + 1:]
-                on, la, ma, sa = spin_orbs[so]
-                dyson.setdefault((df, la, ma, sa), {})
-                dyson[(df, la, ma, sa)][on] = dyson[(df, la, ma, sa)].get(on, 0.0) + c * ((-1)**pos)
-        pref = (4.0 * np.pi**2 / 3.0) * ALPHA * A0_CM**2 * (hw_eV / HA_EV) * 1e19
-        sig = 0.0
-        for (df, la, ma, sa), amps in dyson.items():
-            eps = hw_eV / HA_EV - (get_Ef(df) - Ei)
-            if eps <= 0: continue
+    def dipole_tables(self, cont_cache, eps_grid, active_orbs=None, cont_grid=None):
+        ML_tab, PV_tab = {}, {}
+        names = active_orbs if active_orbs is not None else self.orb_names
+        xc, dxc, rc = cont_grid if cont_grid is not None else (self.x, self.dx, self.r)
+        for on in names:
+            la, _, Pb = self.orbs[on]
+            Pb_c = CubicSpline(self.x, Pb)(xc) if cont_grid is not None else Pb
             for lf in [la - 1, la + 1]:
-                if lf < 0: continue
-                w = max(la, lf) / (2.0 * la + 1.0)
-                amp_t = sum(c * np.interp(eps, eps_grid, M_tab[(on, lf)]) for on, c in amps.items())
-                sig += pref * w * amp_t**2
-        return sig
+                if lf < 0 or lf not in cont_cache: continue
+                ml_v, pv_v = [], []
+                for Pc, ie in cont_cache[lf]:
+                    ml, mv1 = dipole_LV(Pb_c, la, Pc, lf, 1.0, ie, xc, dxc, rc)
+                    ml_v.append(ml); pv_v.append(mv1)
+                ML_tab[(on, lf)] = np.array(ml_v)
+                PV_tab[(on, lf)] = np.array(pv_v)
+        return ML_tab, PV_tab
 
-    final_ci = None
-    if diag_final and parity == 0:
-        vec6 = U_ci[:, 6]; Ei6 = ev_ci[6]
-        chan_map = {}
-        for I, c in enumerate(vec6):
-            if abs(c) < 1e-6: continue
-            d = dets[I]
+    def solve_1S0_sector(self, n_cap, include_doubles_n3=False):
+        """Build & diagonalize balanced initial (N=8) + final (N=7) CI for 2s^2 2p^6 and 2p^5 3p (^1S_0)."""
+        allowed_so = [i for i, so in enumerate(self.spin_orbs)
+                      if int(so[0][0]) <= n_cap and (so[0][1] in ('s', 'p') or (include_doubles_n3 and so[0] == '3d'))]
+        L_shell = self.idx_by_orb['2s'] + self.idx_by_orb['2p']
+        init_set = {}
+        def add_i(occ, lbl):
+            occ = tuple(sorted(occ))
+            if len(occ) != 8 or len(set(occ)) != 8: return
+            if (sum(self.spin_orbs[i][2] for i in occ) == 0 and
+                sum(self.spin_orbs[i][3] for i in occ) == 0 and
+                sum(self.spin_orbs[i][1] for i in occ) % 2 == 0):
+                if occ not in init_set: init_set[occ] = lbl
+        ref_init = []
+        add_i(L_shell, '2s2_2p6'); ref_init.append(tuple(sorted(L_shell)))
+        for h in self.idx_by_orb['2p']:
+            for p in self.idx_by_orb['3p']:
+                occ = tuple(sorted([i for i in L_shell if i != h] + [p]))
+                if sum(self.spin_orbs[i][2] for i in occ) == 0 and sum(self.spin_orbs[i][3] for i in occ) == 0:
+                    add_i(occ, '2p5_3p'); ref_init.append(occ)
+        for h in self.idx_by_orb['2s']:
+            for p in self.idx_by_orb['3s']:
+                occ = tuple(sorted([i for i in L_shell if i != h] + [p]))
+                if sum(self.spin_orbs[i][2] for i in occ) == 0 and sum(self.spin_orbs[i][3] for i in occ) == 0:
+                    add_i(occ, '2s1_3s'); ref_init.append(occ)
+        for d in list(ref_init):
+            dset = set(d)
+            for h in d:
+                for p in allowed_so:
+                    if (p not in dset and self.spin_orbs[h][2] == self.spin_orbs[p][2] and
+                        self.spin_orbs[h][3] == self.spin_orbs[p][3] and
+                        (self.spin_orbs[h][1] - self.spin_orbs[p][1]) % 2 == 0):
+                        add_i(tuple(sorted([i for i in d if i != h] + [p])), 'singles')
+        if include_doubles_n3:
+            M3 = self.idx_by_orb['3s'] + self.idx_by_orb['3p'] + self.idx_by_orb['3d']
+            for h1_, h2_ in combinations(L_shell, 2):
+                for p1_, p2_ in combinations(M3, 2):
+                    add_i([i for i in L_shell if i not in (h1_, h2_)] + [p1_, p2_], '2p2h_33')
+
+        dets_i = list(init_set.keys()); lbls_i = [init_set[d] for d in dets_i]
+        H_i = self.build_H(dets_i)
+        idx0 = lbls_i.index('2s2_2p6')
+        max_brill = max(abs(H_i[idx0, j]) for j in range(len(dets_i))
+                        if (sum(1 << k for k in dets_i[idx0]) ^ sum(1 << k for k in dets_i[j])).bit_count() == 2)
+        H_i_sc = np.where(np.array([[lbls_i[a] == lbls_i[b] for b in range(len(dets_i))] for a in range(len(dets_i))]), H_i, 0.0)
+        ev_ci, U_ci = np.linalg.eigh(H_i); ev_sc, U_sc = np.linalg.eigh(H_i_sc)
+        idx_2p6 = [i for i, l in enumerate(lbls_i) if l == '2s2_2p6']
+        k_2p6_sc = max(range(len(dets_i)), key=lambda k: sum(U_sc[i, k]**2 for i in idx_2p6))
+        idx_2p53p = [i for i, l in enumerate(lbls_i) if l == '2p5_3p']
+        k_1S0_sc = max([k for k in range(len(dets_i)) if sum(U_sc[i, k]**2 for i in idx_2p53p) > 0.9], key=lambda k: ev_sc[k])
+        v2p6_sc, v1S0_sc = U_sc[:, k_2p6_sc], U_sc[:, k_1S0_sc]
+        k_2p6_ci = max(range(len(dets_i)), key=lambda k: (U_ci[:, k] @ v2p6_sc)**2)
+        k_1S0_ci = max(range(len(dets_i)), key=lambda k: (U_ci[:, k] @ v1S0_sc)**2)
+
+        # Balanced final-ion N=7 spaces (1e removals from ref_init + all singles + 1e removals from dets_i)
+        ref_7, all_7 = {}, {}
+        for d in ref_init:
             for pos, so in enumerate(d):
                 df = d[:pos] + d[pos + 1:]
-                on, la, ma, sa = spin_orbs[so]
-                chan_map.setdefault((la, ma, sa), {}).setdefault(df, {})
-                chan_map[(la, ma, sa)][df][on] = chan_map[(la, ma, sa)][df].get(on, 0.0) + c * ((-1)**pos)
-        hw_test = [1460.0, 1600.0, 1800.0, 2000.0]
-        sig_fci = {hw: 0.0 for hw in hw_test}
-        for (la, ma, sa), df_dict in chan_map.items():
-            dfs = list(df_dict.keys()); nf = len(dfs)
-            mfs = [sum(1 << i for i in df) for df in dfs]
-            Hf = np.zeros((nf, nf))
-            for i in range(nf):
-                Hf[i, i] = slater_H_mask(mfs[i], dfs[i], mfs[i], dfs[i])
-                for j in range(i + 1, nf):
-                    if (mfs[i] ^ mfs[j]).bit_count() <= 4:
-                        Hf[i, j] = Hf[j, i] = slater_H_mask(mfs[i], dfs[i], mfs[j], dfs[j])
-            evf, Uf = np.linalg.eigh(Hf)
-            ons = sorted({on for d_ in df_dict.values() for on in d_})
-            A = np.zeros((nf, len(ons)))
-            for i, df in enumerate(dfs):
-                for j, on in enumerate(ons): A[i, j] = df_dict[df].get(on, 0.0)
-            A_ci = Uf.T @ A
-            for hw in hw_test:
-                pref = (4.0 * np.pi**2 / 3.0) * ALPHA * A0_CM**2 * (hw / HA_EV) * 1e19
-                for f_idx in range(nf):
-                    eps = hw / HA_EV - (evf[f_idx] - Ei6)
-                    if eps <= 0: continue
-                    for lf in [la - 1, la + 1]:
-                        if lf < 0: continue
-                        w = max(la, lf) / (2.0 * la + 1.0)
-                        amp_t = sum(A_ci[f_idx, j] * np.interp(eps, eps_grid, M_tab[(ons[j], lf)]) for j in range(len(ons)))
-                        sig_fci[hw] += pref * w * amp_t**2
-        final_ci = sig_fci
+                key = (sum(self.spin_orbs[i][1] for i in df) % 2, sum(self.spin_orbs[i][2] for i in df), sum(self.spin_orbs[i][3] for i in df))
+                ref_7.setdefault(key, set()).add(df); all_7.setdefault(key, set()).add(df)
+        for key, rset in ref_7.items():
+            for df in list(rset):
+                dfset = set(df)
+                for h in df:
+                    for p in allowed_so:
+                        if (p not in dfset and self.spin_orbs[h][2] == self.spin_orbs[p][2] and
+                            self.spin_orbs[h][3] == self.spin_orbs[p][3] and
+                            (self.spin_orbs[h][1] - self.spin_orbs[p][1]) % 2 == 0):
+                            all_7[key].add(tuple(sorted([i for i in df if i != h] + [p])))
+        for d in dets_i:
+            for pos, so in enumerate(d):
+                df = d[:pos] + d[pos + 1:]
+                key = (sum(self.spin_orbs[i][1] for i in df) % 2, sum(self.spin_orbs[i][2] for i in df), sum(self.spin_orbs[i][3] for i in df))
+                all_7.setdefault(key, set()).add(df)
 
-    return {'n_det': n_det, 'ev_ci': ev_ci, 'ev_sc': ev_sc, 'U_ci': U_ci, 'U_sc': U_sc,
-            'dyson_pi': dyson_pi, 'final_ci': final_ci}
+        fblocks = {}
+        for key, fset in all_7.items():
+            fd = sorted(fset)
+            fcfg = [tuple(sorted(self.spin_orbs[i][0] for i in df)) for df in fd]
+            Hf = self.build_H(fd)
+            Hf_sc = np.where(np.array([[fcfg[a] == fcfg[b] for b in range(len(fd))] for a in range(len(fd))]), Hf, 0.0)
+            ef_ci, Uf_ci = np.linalg.eigh(Hf); ef_sc, Uf_sc = np.linalg.eigh(Hf_sc)
+            fblocks[key] = (fd, {df: idx for idx, df in enumerate(fd)}, ef_sc, Uf_sc, ef_ci, Uf_ci)
+
+        return {'dets_i': dets_i, 'fblocks': fblocks, 'max_brill': max_brill,
+                'v2p6_sc': v2p6_sc, 'e2p6_sc': ev_sc[k_2p6_sc], 'v2p6_ci': U_ci[:, k_2p6_ci], 'e2p6_ci': ev_ci[k_2p6_ci],
+                'v1S0_sc': v1S0_sc, 'e1S0_sc': ev_sc[k_1S0_sc], 'v1S0_ci': U_ci[:, k_1S0_ci], 'e1S0_ci': ev_ci[k_1S0_ci]}
+
+    def eval_pi_LV(self, dets_i, fblocks, vec_i, Ei, use_fci, hws, ML_tab, PV_tab, eps_grid):
+        chan_A = {}
+        for I, c in enumerate(vec_i):
+            if abs(c) < 1e-8: continue
+            d = dets_i[I]
+            for pos, so in enumerate(d):
+                df = d[:pos] + d[pos + 1:]
+                on, la, ma, sa = self.spin_orbs[so]
+                fkey = (sum(self.spin_orbs[i][1] for i in df) % 2, sum(self.spin_orbs[i][2] for i in df), sum(self.spin_orbs[i][3] for i in df))
+                if fkey not in fblocks: continue
+                chan_A.setdefault((la, ma, sa, fkey), {}).setdefault(df, {})
+                chan_A[(la, ma, sa, fkey)][df][on] = chan_A[(la, ma, sa, fkey)][df].get(on, 0.0) + c * ((-1)**pos)
+        outL = {hw: 0.0 for hw in hws}; outV = {hw: 0.0 for hw in hws}
+        for (la, ma, sa, fkey), df_dict in chan_A.items():
+            fd, fmap, ef_sc, Uf_sc, ef_ci, Uf_ci = fblocks[fkey]
+            ef, Uf = (ef_ci, Uf_ci) if use_fci else (ef_sc, Uf_sc)
+            ons = sorted({on for dd in df_dict.values() for on in dd})
+            A = np.zeros((len(fd), len(ons)))
+            for df, dd in df_dict.items():
+                row = fmap[df]
+                for j, on in enumerate(ons): A[row, j] = dd.get(on, 0.0)
+            A_eig = Uf.T @ A
+            active = np.where(np.sum(A_eig**2, axis=1) > 1e-12)[0]
+            for hw in hws:
+                hw_Ha = hw / HA_EV
+                pref = (4.0 * np.pi**2 / 3.0) * ALPHA * A0_CM**2 * hw_Ha * 1e19
+                for lf in [la - 1, la + 1]:
+                    if lf < 0 or (ons[0], lf) not in ML_tab: continue
+                    w = max(la, lf) / (2.0 * la + 1.0)
+                    for fi in active:
+                        eps = hw_Ha - (ef[fi] - Ei)
+                        if eps <= 0: continue
+                        ampL = sum(A_eig[fi, j] * np.interp(eps, eps_grid, ML_tab[(ons[j], lf)]) for j in range(len(ons)))
+                        ampV = sum(A_eig[fi, j] * np.interp(eps, eps_grid, PV_tab[(ons[j], lf)]) for j in range(len(ons))) / hw_Ha
+                        outL[hw] += pref * w * ampL**2
+                        outV[hw] += pref * w * ampV**2
+        return outL, outV
+
+    def run_thermal_lte(self, n_cap, hws, ML_tab, PV_tab, eps_grid, T_eV=180.0):
+        """Even + odd 2^8 + 2^7 3^1 thermal LTE average with balanced initial+final radial CI."""
+        allowed_so = [i for i, so in enumerate(self.spin_orbs) if int(so[0][0]) <= n_cap]
+        L_shell = self.idx_by_orb['2s'] + self.idx_by_orb['2p']
+        M3 = self.idx_by_orb['3s'] + self.idx_by_orb['3p'] + self.idx_by_orb['3d']
+        par_data = {}
+        for par in [0, 1]:
+            ref_i, init_set = [], {}
+            def add_i(occ, lbl):
+                occ = tuple(sorted(occ))
+                if len(occ) != 8 or len(set(occ)) != 8: return
+                if (sum(self.spin_orbs[i][2] for i in occ) == 0 and
+                    sum(self.spin_orbs[i][3] for i in occ) == 0 and
+                    sum(self.spin_orbs[i][1] for i in occ) % 2 == par):
+                    if occ not in init_set: init_set[occ] = lbl
+            if par == 0:
+                add_i(L_shell, '2s2_2p6'); ref_i.append(tuple(sorted(L_shell)))
+            for h in L_shell:
+                for p in M3:
+                    occ = tuple(sorted([i for i in L_shell if i != h] + [p]))
+                    if (sum(self.spin_orbs[i][2] for i in occ) == 0 and
+                        sum(self.spin_orbs[i][3] for i in occ) == 0 and
+                        sum(self.spin_orbs[i][1] for i in occ) % 2 == par):
+                        add_i(occ, f'{self.spin_orbs[h][0]}-1_{self.spin_orbs[p][0]}'); ref_i.append(occ)
+            for d in ref_i:
+                dset = set(d)
+                for h in d:
+                    for p in allowed_so:
+                        if (p not in dset and self.spin_orbs[h][1] == self.spin_orbs[p][1] and
+                            self.spin_orbs[h][2] == self.spin_orbs[p][2] and
+                            self.spin_orbs[h][3] == self.spin_orbs[p][3]):
+                            add_i(tuple(sorted([i for i in d if i != h] + [p])), 'singles')
+            dets_i = list(init_set.keys()); lbls_i = [init_set[d] for d in dets_i]
+            H_i = self.build_H(dets_i)
+            H_i_sc = np.where(np.array([[lbls_i[a] == lbls_i[b] for b in range(len(dets_i))] for a in range(len(dets_i))]), H_i, 0.0)
+            ev_ci, U_ci = np.linalg.eigh(H_i); ev_sc, U_sc = np.linalg.eigh(H_i_sc)
+            ref_7, all_7 = {}, {}
+            for d in ref_i:
+                for pos, so in enumerate(d):
+                    df = d[:pos] + d[pos + 1:]
+                    key = (sum(self.spin_orbs[i][1] for i in df) % 2, sum(self.spin_orbs[i][2] for i in df), sum(self.spin_orbs[i][3] for i in df))
+                    ref_7.setdefault(key, set()).add(df); all_7.setdefault(key, set()).add(df)
+            for key, rset in ref_7.items():
+                for df in list(rset):
+                    dfset = set(df)
+                    for h in df:
+                        for p in allowed_so:
+                            if (p not in dfset and self.spin_orbs[h][1] == self.spin_orbs[p][1] and
+                                self.spin_orbs[h][2] == self.spin_orbs[p][2] and
+                                self.spin_orbs[h][3] == self.spin_orbs[p][3]):
+                                all_7[key].add(tuple(sorted([i for i in df if i != h] + [p])))
+            for d in dets_i:
+                for pos, so in enumerate(d):
+                    df = d[:pos] + d[pos + 1:]
+                    key = (sum(self.spin_orbs[i][1] for i in df) % 2, sum(self.spin_orbs[i][2] for i in df), sum(self.spin_orbs[i][3] for i in df))
+                    if key in all_7: all_7[key].add(df)
+            fblocks = {}
+            for key, fset in all_7.items():
+                fd = sorted(fset)
+                fcfg = [tuple(sorted(self.spin_orbs[i][0] for i in df)) for df in fd]
+                Hf = self.build_H(fd)
+                Hf_sc = np.where(np.array([[fcfg[a] == fcfg[b] for b in range(len(fd))] for a in range(len(fd))]), Hf, 0.0)
+                ef_ci, Uf_ci = np.linalg.eigh(Hf); ef_sc, Uf_sc = np.linalg.eigh(Hf_sc)
+                fblocks[key] = (fd, {df: idx for idx, df in enumerate(fd)}, ef_sc, Uf_sc, ef_ci, Uf_ci)
+            par_data[par] = (dets_i, lbls_i, ev_sc, U_sc, ev_ci, U_ci, fblocks)
+
+        T_Ha = T_eV / HA_EV
+        E0s, E0c = par_data[0][2][0], par_data[0][4][0]
+        cfg_g = {'2s2_2p6': (1, 1), '2p-1_3p': (36, 6), '2s-1_3s': (4, 2), '2s-1_3d': (20, 2),
+                 '2p-1_3s': (12, 2), '2p-1_3d': (60, 10), '2s-1_3p': (12, 2)}
+        num_scL = {h: 0.0 for h in hws}; num_scV = {h: 0.0 for h in hws}; den_sc = 0.0
+        num_ciL = {h: 0.0 for h in hws}; num_ciV = {h: 0.0 for h in hws}; den_ci = 0.0
+        for par in [0, 1]:
+            dets_i, lbls_i, ev_sc, U_sc, ev_ci, U_ci, fblocks = par_data[par]
+            for k in range(len(dets_i)):
+                w_cfg = {}
+                for I, lbl in enumerate(lbls_i): w_cfg[lbl] = w_cfg.get(lbl, 0.0) + U_sc[I, k]**2
+                dom_cfg, dom_w = max(w_cfg.items(), key=lambda kv: kv[1])
+                if dom_cfg not in cfg_g or dom_w < 0.9: continue
+                g_tot, n_ml0 = cfg_g[dom_cfg]
+                g_w = g_tot / n_ml0
+                vec_s = U_sc[:, k]
+                k_c = max(range(len(dets_i)), key=lambda j: (U_ci[:, j] @ vec_s)**2)
+                ws = g_w * np.exp(-(ev_sc[k] - E0s) / T_Ha)
+                wc = g_w * np.exp(-(ev_ci[k_c] - E0c) / T_Ha)
+                sL, sV = self.eval_pi_LV(dets_i, fblocks, vec_s, ev_sc[k], False, hws, ML_tab, PV_tab, eps_grid)
+                cL, cV = self.eval_pi_LV(dets_i, fblocks, U_ci[:, k_c], ev_ci[k_c], True, hws, ML_tab, PV_tab, eps_grid)
+                den_sc += ws; den_ci += wc
+                for h in hws:
+                    num_scL[h] += ws * sL[h]; num_scV[h] += ws * sV[h]
+                    num_ciL[h] += wc * cL[h]; num_ciV[h] += wc * cV[h]
+        return ({h: num_scL[h] / den_sc for h in hws}, {h: num_ciL[h] / den_ci for h in hws},
+                {h: num_scV[h] / den_sc for h in hws}, {h: num_ciV[h] / den_ci for h in hws})
 
 
 def run_part1():
     print("=" * 78)
-    print("PART 1: OPEN-L-SHELL CONFIGURATION INTERACTION AUDIT (Fe16+, Fe15+, Fe17+)")
+    print("PART 1: NON-RELATIVISTIC DIRECT-PI CI AUDIT & BOUND-CONTINUUM GAUGE THEOREM")
     print("=" * 78)
-    x, dx, r, sr = make_grid(N=1600, r_min=1e-5, r_max=20.0)
+    x, dx, r, sr = make_grid(N=2400, r_min=1e-5, r_max=45.0)
     Z = 26.0
 
     # Analytic H-like Z=26 2p benchmark
@@ -799,86 +1035,207 @@ def run_part1():
     assert abs(E2p_H * HA_EV - E2p_exact) < 1e-5
     assert max(stob_errs) < 2e-4 and max(gauge_errs) < 2e-4
 
-    V_A = build_scf_potential((2, 2, 6, 0, 0), 17.0, x, dx, r, sr, Z)
-    V_B = build_scf_potential((2, 2, 5, 0, 0), 17.0, x, dx, r, sr, Z)
-    V_C = build_scf_potential((2, 2, 4, 0, 1), 17.0, x, dx, r, sr, Z)
+    # Zhou+26 Fig. 3 vector data check (shows closed-shell shifts +0.9..+1.7% above 1460 eV, -1.65% at 1280 eV)
+    print("\n[Zhou+26 Fig. 3 Vector Direct-PI Reference (arXiv:2607.21238 figure3.pdf)]:")
+    print("  2s2_2p6   CI/SC: " + " | ".join(
+        f"@{e}: {ZHOU_FIG3A_2P6['SC'][e]:.3f}->{ZHOU_FIG3A_2P6['CI'][e]:.3f} ({ZHOU_FIG3A_2P6['CI'][e]/ZHOU_FIG3A_2P6['SC'][e]:.4f})"
+        for e in [1280, 1460, 1600, 1800, 2000]))
+    print("  2p5_3p    CI/SC: " + " | ".join(
+        f"@{e}: {ZHOU_FIG3B_2P53P['SC'][e]:.3f}->{ZHOU_FIG3B_2P53P['CI'][e]:.3f} ({ZHOU_FIG3B_2P53P['CI'][e]/ZHOU_FIG3B_2P53P['SC'][e]:.4f})"
+        for e in [1460, 1600, 1800, 2000]))
+    print(f"  Note: Zhou+26 2p5_3p CI exceeds 2s2_2p6 CI by +{(ZHOU_FIG3B_2P53P['CI'][1460]/ZHOU_FIG3A_2P6['CI'][1460]-1)*100:.1f}% at 1460 eV!")
+
+    # Four distinct SCF potentials spanning under-relaxed to over-relaxed 2p shells
+    V_A = build_scf_potential((2, 2, 6, 0, 0), 17.0, x, dx, r, sr, Z)  # 10e ground 2s^2 2p^6
+    V_B = build_scf_potential((2, 2, 5, 0, 0), 17.0, x, dx, r, sr, Z)  # 9e Fe17+ ion core
+    V_C = build_scf_potential((2, 2, 5, 0, 1), 17.0, x, dx, r, sr, Z)  # 10e relaxed excited 2p^5 3p
+    V_D = build_scf_potential((2, 2, 4, 0, 1), 17.0, x, dx, r, sr, Z)  # 9e final-ion 2p^4 3p (prev Basis C)
+
+    # ------------------------------------------------------------------
+    # 1A: Exact One-Orbital Bound-vs-Continuum Completeness Theorem (fine grid N=7200, r_max=25 so r_cut>=14.6 a0 >> r_tp(8p)=7.5 a0)
+    # ------------------------------------------------------------------
+    print("\n[1A: Exact One-Orbital Bound-vs-Continuum Completeness (P_2p^(B) expanded in V_A np, n=2..8)]:")
+    x1, dx1, r1, sr1 = make_grid(N=7200, r_min=1e-5, r_max=25.0)
+    V_A1 = CubicSpline(x, V_A)(x1)
+    V_B1 = CubicSpline(x, V_B)(x1)
+    V_C1 = CubicSpline(x, V_C)(x1)
+    E2p_B, P2p_B = solve_bound_schr(V_B1, 1, 0, -100, -30, x1, dx1, r1, sr1, Z)
+    np_A = {}
+    for n in range(2, 9):
+        e_lo = -(22.0**2) / (2.0 * n**2); e_hi = -(14.0**2) / (2.0 * n**2)
+        En, Pn = solve_bound_schr(V_A1, 1, n - 2, e_lo, e_hi, x1, dx1, r1, sr1, Z)
+        np_A[n] = (En, Pn, simpson(Pn * P2p_B * r1, x=x1))
+    P_cont = P2p_B - sum(np_A[n][2] * np_A[n][1] for n in range(2, 9))
+    cont_norm2 = simpson(P_cont**2 * r1, x=x1)
+    print(f"  Bound norm^2 (n<=8) = {1.0 - cont_norm2:.6f} | Omitted continuum norm^2 = {cont_norm2:.3e} ({cont_norm2*100:.4f}%)")
+    for eps_Ha in [5.0, 10.0, 25.0]:
+        hw_Ha = eps_Ha - E2p_B
+        Pc_d, ie = solve_cont_schr(V_B1, 2, eps_Ha, x1, dx1, r1, sr1, Z)
+        ML_ex, MV_ex = dipole_LV(P2p_B, 1, Pc_d, 2, hw_Ha, ie, x1, dx1, r1)
+        sL = sV = 0.0
+        pts = {}
+        for n in range(2, 9):
+            ML_n, MV_n = dipole_LV(np_A[n][1], 1, Pc_d, 2, hw_Ha, ie, x1, dx1, r1)
+            sL += np_A[n][2] * ML_n; sV += np_A[n][2] * MV_n
+            if n in (2, 3, 4, 6, 8):
+                pts[n] = ((sL / ML_ex)**2, (sV / MV_ex)**2)
+        ML_rem, MV_rem = dipole_LV(P_cont, 1, Pc_d, 2, hw_Ha, ie, x1, dx1, r1)
+        cl_L = (sL + ML_rem) / ML_ex; cl_V = (sV + MV_rem) / MV_ex
+        print(f"  eps={eps_Ha:4.1f} Ha (hw={hw_Ha*HA_EV:4.0f} eV, r_cut={r1[ie]:.2f} a0): "
+              + " | ".join(f"n<={n}: L={pts[n][0]:.4f},V={pts[n][1]:.4f}" for n in (2, 4, 6, 8)))
+        print(f"    Continuum remainder: dML/ML={ML_rem/ML_ex*100:+.2f}%, dMV/MV={MV_rem/MV_ex*100:+.2f}% | Closure L={cl_L:.6f}, V={cl_V:.6f}")
+        assert abs(cl_L - 1.0) < 1e-6 and abs(cl_V - 1.0) < 1e-6 and r1[ie] > 14.0
+        if eps_Ha == 5.0:
+            assert pts[8][0] > 1.075 and 0.985 < pts[8][1] < 1.000
+            assert ML_rem / ML_ex < -0.035 and abs(MV_rem / MV_ex) < 0.01
+
+    # Precompute common Fe17+ continuum waves on V_B on fine grid (N=7200, r_max=25 a0 so r_cut>=14.1 a0 through 2000 eV)!
+    eps_grid = np.geomspace(0.05, 85.0, 34)
+    cgrid = (x1, dx1, r1)
+    cont_B = precompute_cont_waves(V_B1, [0, 1, 2, 3], eps_grid, x1, dx1, r1, sr1, Z)
     hws = [1460.0, 1600.0, 1800.0, 2000.0]
 
-    print("\n[3-Basis Fock-Space Dyson-Orbital CI (n<=3, 195 dets, common V_cont=V_B)]:")
-    ratios_3b = {}
-    res_B_saved = None
-    for bname, Vb, dfci in [('BasisA_10e_2p6', V_A, False), ('BasisB_9e_2p5', V_B, True), ('BasisC_9e_2p43p', V_C, False)]:
-        res = run_fe16_ci_fast(Vb, V_B, x, dx, r, sr, include_n4=False, parity=0, diag_final=dfci)
-        if bname == 'BasisB_9e_2p5': res_B_saved = res
-        dE6 = (res['ev_ci'][6] - res['ev_ci'][0]) * HA_EV
-        print(f"  {bname:16s} (dE[2p5 3p ^1S0]={dE6:.2f} eV, NIST=787.7 eV):")
-        for k, st in [(0, '2s2_2p6_1S0'), (6, '2p5_3p_1S0')]:
-            vals = [(hw, res['dyson_pi'](res['U_sc'][:, k], res['ev_sc'][k], hw),
-                     res['dyson_pi'](res['U_ci'][:, k], res['ev_ci'][k], hw)) for hw in hws]
-            if k == 6:
-                ratios_3b[bname] = {int(hw): c / s for hw, s, c in vals}
-            print(f"    {st:12s}: " + " | ".join(f"@{int(hw)}: {s:.3f}->{c:.3f} ({c/s:.4f})" for hw, s, c in vals))
-        if dfci:
-            fci = res['final_ci']
-            s6_ci = {hw: res['dyson_pi'](res['U_ci'][:, 6], res['ev_ci'][6], hw) for hw in hws}
-            print("    [Final-Ion H^(7) CI Closure Check]: " +
-                  " | ".join(f"@{int(hw)}: {fci[hw]:.3f} ({(fci[hw]/s6_ci[hw]-1)*100:+.2f}%)" for hw in hws))
-            assert all(abs(fci[hw] / s6_ci[hw] - 1.0) < 0.04 for hw in hws)
+    # Build reusable basis engines (n<=6 with 3d, 4d for thermal & doubles; plus n<=8 for A & C!)
+    models = {
+        'BasisA_2p6':   Fe16BasisModel(V_A, x, dx, r, sr, n_max=8, include_d_max=4, Z=Z),
+        'BasisB_2p5':   Fe16BasisModel(V_B, x, dx, r, sr, n_max=6, include_d_max=4, Z=Z),
+        'BasisC_2p53p': Fe16BasisModel(V_C, x, dx, r, sr, n_max=8, include_d_max=4, Z=Z),
+        'BasisD_2p43p': Fe16BasisModel(V_D, x, dx, r, sr, n_max=6, include_d_max=0, Z=Z),
+    }
+    dip_B = {bn: m.dipole_tables(cont_B, eps_grid, cont_grid=cgrid) for bn, m in models.items()}
 
-    # Assert core discovery: Basis A gives +7-13% jump, Basis B & C give NO enhancement (<1.0)!
-    assert ratios_3b['BasisA_10e_2p6'][1460] > 1.12
-    assert ratios_3b['BasisB_9e_2p5'][1460] < 1.00 and ratios_3b['BasisC_9e_2p43p'][1460] < 0.95
+    # ------------------------------------------------------------------
+    # 1B: 4-Basis Balanced Initial (H^8) + Final (H^7) Singles CI (n<=3, 4, 6; plus n<=8 for A, C)
+    # ------------------------------------------------------------------
+    sol6_saved = {}
+    for n_cap in [3, 4, 6]:
+        print(f"\n[1B: 4-Basis Balanced Initial+Final Singles CI (n<={n_cap}, common V_cont=V_B)]:")
+        v2p6_1460, v1S0_1460, l1S0_1460 = [], [], []
+        v1S0_1600 = []
+        for bn in ['BasisA_2p6', 'BasisB_2p5', 'BasisC_2p53p', 'BasisD_2p43p']:
+            m = models[bn]; ML_t, PV_t = dip_B[bn]
+            sol = m.solve_1S0_sector(n_cap, include_doubles_n3=False)
+            if n_cap == 6: sol6_saved[bn] = sol
+            dE = (sol['e1S0_ci'] - sol['e2p6_ci']) * HA_EV
+            s0L_s, s0V_s = m.eval_pi_LV(sol['dets_i'], sol['fblocks'], sol['v2p6_sc'], sol['e2p6_sc'], False, hws, ML_t, PV_t, eps_grid)
+            s0L_c, s0V_c = m.eval_pi_LV(sol['dets_i'], sol['fblocks'], sol['v2p6_ci'], sol['e2p6_ci'], True,  hws, ML_t, PV_t, eps_grid)
+            s6L_s, s6V_s = m.eval_pi_LV(sol['dets_i'], sol['fblocks'], sol['v1S0_sc'], sol['e1S0_sc'], False, hws, ML_t, PV_t, eps_grid)
+            s6L_c, s6V_c = m.eval_pi_LV(sol['dets_i'], sol['fblocks'], sol['v1S0_ci'], sol['e1S0_ci'], True,  hws, ML_t, PV_t, eps_grid)
+            v2p6_1460.append(s0V_c[1460.0]); v1S0_1460.append(s6V_c[1460.0]); l1S0_1460.append(s6L_c[1460.0])
+            v1S0_1600.append(s6V_c[1600.0])
+            print(f"  {bn:13s} (ni={len(sol['dets_i']):3d}, dE={dE:.2f} eV):")
+            print("    2p6  [LEN]: " + " | ".join(f"@{int(h)}: {s0L_s[h]:.3f}->{s0L_c[h]:.3f} ({s0L_c[h]/s0L_s[h]:.4f})" for h in hws))
+            print("    2p6  [VEL]: " + " | ".join(f"@{int(h)}: {s0V_s[h]:.3f}->{s0V_c[h]:.3f} ({s0V_c[h]/s0V_s[h]:.4f})" for h in hws))
+            print("    2p53p[LEN]: " + " | ".join(f"@{int(h)}: {s6L_s[h]:.3f}->{s6L_c[h]:.3f} ({s6L_c[h]/s6L_s[h]:.4f})" for h in hws))
+            print("    2p53p[VEL]: " + " | ".join(f"@{int(h)}: {s6V_s[h]:.3f}->{s6V_c[h]:.3f} ({s6V_c[h]/s6V_s[h]:.4f})" for h in hws))
+            if n_cap == 6 and bn == 'BasisC_2p53p':
+                assert all(0.980 < s6L_c[h] / s6L_s[h] < 1.005 for h in hws)
+                assert all(0.990 < s6V_c[h] / s6V_s[h] < 1.005 for h in hws)
+        sp_L = (max(l1S0_1460) / min(l1S0_1460) - 1.0) * 100.0
+        sp_V = (max(v1S0_1460) / min(v1S0_1460) - 1.0) * 100.0
+        sp_V0 = (max(v2p6_1460) / min(v2p6_1460) - 1.0) * 100.0
+        sp_V16 = (max(v1S0_1600) / min(v1S0_1600) - 1.0) * 100.0
+        print(f"  --> 4-Basis Spread @1460 eV: 2p53p [LEN]={sp_L:.2f}% vs [VEL]={sp_V:.2f}% (@1600: {sp_V16:.2f}%) | 2p6 [VEL]={sp_V0:.2f}%")
+        if n_cap == 6:
+            assert sp_L > 20.0 and sp_V < 1.0 and sp_V0 < 1.0 and sp_V16 < 1.5
 
-    print("\n[CI-Space Expansion Convergence (n<=4, 389 dets)]:")
-    for bname, Vb in [('BasisA_10e_2p6', V_A), ('BasisB_9e_2p5', V_B)]:
-        res4 = run_fe16_ci_fast(Vb, V_B, x, dx, r, sr, include_n4=True, parity=0, diag_final=False)
-        dE6 = (res4['ev_ci'][6] - res4['ev_ci'][0]) * HA_EV
-        vals = [(hw, res4['dyson_pi'](res4['U_sc'][:, 6], res4['ev_sc'][6], hw),
-                 res4['dyson_pi'](res4['U_ci'][:, 6], res4['ev_ci'][6], hw)) for hw in hws]
-        print(f"  {bname:16s} (n_det={res4['n_det']}, dE={dE6:.2f} eV): " +
-              " | ".join(f"@{int(hw)}: {s:.3f}->{c:.3f} ({c/s:.4f})" for hw, s, c in vals))
-        if bname == 'BasisA_10e_2p6':
-            # Reproduces Zhou+26 Fig. 3b (1.155, 1.120, 1.098, 1.083) to within 1%!
-            for hw, s, c in vals:
-                assert abs((c / s) - ZHOU_FIG3B_CI_OVER_SC[int(hw)]) < 0.012
-        else:
-            for hw, s, c in vals:
-                assert (c / s) < 1.00
+    # n<=8 check for BasisA vs BasisC (matching Zhou+26 Fig. 3 n<=8 cutoff for singles)
+    print("\n[1B-ext: n<=8 Balanced Singles CI (BasisA_2p6 vs BasisC_2p53p) & FAC-like V_cont=V_basis (n<=6)]:")
+    v8_vals = {}
+    sol8_saved = {}
+    for bn in ['BasisA_2p6', 'BasisC_2p53p']:
+        m = models[bn]; ML_t, PV_t = dip_B[bn]
+        sol8 = m.solve_1S0_sector(8, include_doubles_n3=False)
+        sol8_saved[bn] = sol8
+        s6L_s, s6V_s = m.eval_pi_LV(sol8['dets_i'], sol8['fblocks'], sol8['v1S0_sc'], sol8['e1S0_sc'], False, hws, ML_t, PV_t, eps_grid)
+        s6L_c, s6V_c = m.eval_pi_LV(sol8['dets_i'], sol8['fblocks'], sol8['v1S0_ci'], sol8['e1S0_ci'], True,  hws, ML_t, PV_t, eps_grid)
+        v8_vals[bn] = (s6L_c[1460.0], s6V_c[1460.0])
+        print(f"  {bn:13s} (n<=8, ni={len(sol8['dets_i'])}):")
+        print("    2p53p[LEN]: " + " | ".join(f"@{int(h)}: {s6L_s[h]:.3f}->{s6L_c[h]:.3f} ({s6L_c[h]/s6L_s[h]:.4f})" for h in hws))
+        print("    2p53p[VEL]: " + " | ".join(f"@{int(h)}: {s6V_s[h]:.3f}->{s6V_c[h]:.3f} ({s6V_c[h]/s6V_s[h]:.4f})" for h in hws))
+    assert v8_vals['BasisA_2p6'][0] / v8_vals['BasisC_2p53p'][0] > 1.13
+    assert abs(v8_vals['BasisA_2p6'][1] / v8_vals['BasisC_2p53p'][1] - 1.0) < 0.01
 
-    # Even + odd thermal LTE average at T_e = 180 eV (Basis B; reuse exact parity=0 Basis B solution)
-    print("\n[Thermal LTE Average at T_e = 180 eV (Basis B, even + odd 2^8 + 2^7 3^1)]:")
-    res_e = res_B_saved
-    res_o = run_fe16_ci_fast(V_B, V_B, x, dx, r, sr, include_n4=False, parity=1)
-    T_Ha = 180.0 / HA_EV
-    E0s, E0c = res_e['ev_sc'][0], res_e['ev_ci'][0]
-    em = [1.0] + [36.0 / 6.0] * 6 + [4.0 / 2.0] * 2 + [20.0 / 2.0] * 2
-    om = [12.0 / 2.0] * 2 + [60.0 / 10.0] * 10 + [12.0 / 2.0] * 2
-    for hw in hws:
-        ns = ds = nc = dc = 0.0
-        for k, g in enumerate(em):
-            ws = g * np.exp(-(res_e['ev_sc'][k] - E0s) / T_Ha)
-            wc = g * np.exp(-(res_e['ev_ci'][k] - E0c) / T_Ha)
-            ns += ws * res_e['dyson_pi'](res_e['U_sc'][:, k], res_e['ev_sc'][k], hw); ds += ws
-            nc += wc * res_e['dyson_pi'](res_e['U_ci'][:, k], res_e['ev_ci'][k], hw); dc += wc
-        for k, g in enumerate(om):
-            ws = g * np.exp(-(res_o['ev_sc'][k] - E0s) / T_Ha)
-            wc = g * np.exp(-(res_o['ev_ci'][k] - E0c) / T_Ha)
-            ns += ws * res_o['dyson_pi'](res_o['U_sc'][:, k], res_o['ev_sc'][k], hw); ds += ws
-            nc += wc * res_o['dyson_pi'](res_o['U_ci'][:, k], res_o['ev_ci'][k], hw); dc += wc
-        rat = (nc / dc) / (ns / ds)
-        print(f"  E={int(hw):4d} eV: Thermal SC={ns/ds:.4f}, CI={nc/dc:.4f}, CI/SC={rat:.4f} ({(rat-1)*100:+.2f}%)")
-        assert rat < 1.00
+    # FAC-like self-potential V_cont = V_basis at n<=6 (reusing exact sol6 from 1B, fine continuum grid!)
+    for bn, Vc1 in [('BasisA_2p6', V_A1), ('BasisC_2p53p', V_C1)]:
+        m = models[bn]
+        cont_self = precompute_cont_waves(Vc1, [0, 1, 2], eps_grid, x1, dx1, r1, sr1, Z)
+        ML_s, PV_s = m.dipole_tables(cont_self, eps_grid, [on for on in m.orb_names if int(on[0]) <= 6 and on[1] in ('s', 'p')], cont_grid=cgrid)
+        sol6 = sol6_saved[bn]
+        s0L_s, s0V_s = m.eval_pi_LV(sol6['dets_i'], sol6['fblocks'], sol6['v2p6_sc'], sol6['e2p6_sc'], False, hws, ML_s, PV_s, eps_grid)
+        s0L_c, s0V_c = m.eval_pi_LV(sol6['dets_i'], sol6['fblocks'], sol6['v2p6_ci'], sol6['e2p6_ci'], True,  hws, ML_s, PV_s, eps_grid)
+        s6L_s, s6V_s = m.eval_pi_LV(sol6['dets_i'], sol6['fblocks'], sol6['v1S0_sc'], sol6['e1S0_sc'], False, hws, ML_s, PV_s, eps_grid)
+        s6L_c, s6V_c = m.eval_pi_LV(sol6['dets_i'], sol6['fblocks'], sol6['v1S0_ci'], sol6['e1S0_ci'], True,  hws, ML_s, PV_s, eps_grid)
+        print(f"  FAC-like {bn:13s} (V_cont=V_basis, n<=6):")
+        print("    2p6  [LEN]: " + " | ".join(f"@{int(h)}: {s0L_s[h]:.3f}->{s0L_c[h]:.3f} ({s0L_c[h]/s0L_s[h]:.4f})" for h in hws))
+        print("    2p6  [VEL]: " + " | ".join(f"@{int(h)}: {s0V_s[h]:.3f}->{s0V_c[h]:.3f} ({s0V_c[h]/s0V_s[h]:.4f})" for h in hws))
+        print("    2p53p[LEN]: " + " | ".join(f"@{int(h)}: {s6L_s[h]:.3f}->{s6L_c[h]:.3f} ({s6L_c[h]/s6L_s[h]:.4f})" for h in hws))
+        print("    2p53p[VEL]: " + " | ".join(f"@{int(h)}: {s6V_s[h]:.3f}->{s6V_c[h]:.3f} ({s6V_c[h]/s6V_s[h]:.4f})" for h in hws))
+        if bn == 'BasisA_2p6':
+            assert s6L_c[1460.0] > s0L_c[1460.0] * 1.07  # Reproduces Zhou+26's spurious 2p53p > 2p6 length overshoot!
+            assert s6V_c[1460.0] < s0V_c[1460.0]          # Velocity gauge restores physical ordering 2p53p < 2p6!
 
-    # Closed-L-shell Fe15+ vs Open-L-shell Fe16+ / Fe17+ contraction diagnostic
-    print("\n[Closed-L-Shell Fe15+ vs Open-L-Shell Fe16+ / Fe17+ 2p-Orbital Contraction]:")
+    # ------------------------------------------------------------------
+    # 1C: Exact Roothaan-Hall HF Brillouin Control (BasisA_HF) & Balanced Singles+Doubles (2p2h, n<=4)
+    # ------------------------------------------------------------------
+    print("\n[1C: Exact Roothaan-Hall HF Control (BasisA_HF) & Balanced Singles+Doubles (2p2h, 3d, n<=4)]:")
+    m_Ahf = Fe16BasisModel(V_A, x, dx, r, sr, n_max=6, include_d_max=3, fock_rot_2p6=True, Z=Z)
+    dip_Ahf = m_Ahf.dipole_tables(cont_B, eps_grid, cont_grid=cgrid)
+    sol_Ahf6 = m_Ahf.solve_1S0_sector(6, include_doubles_n3=False)
+    print(f"  [Brillouin Check BasisA_HF (n<=6)]: max |<2s^2 2p^6 | H | 1p1h>| = {sol_Ahf6['max_brill']:.2e} Ha")
+    assert sol_Ahf6['max_brill'] < 1e-10
+    s0L_s, s0V_s = m_Ahf.eval_pi_LV(sol_Ahf6['dets_i'], sol_Ahf6['fblocks'], sol_Ahf6['v2p6_sc'], sol_Ahf6['e2p6_sc'], False, hws, *dip_Ahf, eps_grid)
+    s0L_c, s0V_c = m_Ahf.eval_pi_LV(sol_Ahf6['dets_i'], sol_Ahf6['fblocks'], sol_Ahf6['v2p6_ci'], sol_Ahf6['e2p6_ci'], True,  hws, *dip_Ahf, eps_grid)
+    print("  BasisA_HF (n<=6 singles) 2p6 [LEN]: " + " | ".join(f"@{int(h)}: {s0L_s[h]:.3f}->{s0L_c[h]:.3f} ({s0L_c[h]/s0L_s[h]:.4f})" for h in hws))
+    print("  BasisA_HF (n<=6 singles) 2p6 [VEL]: " + " | ".join(f"@{int(h)}: {s0V_s[h]:.3f}->{s0V_c[h]:.3f} ({s0V_c[h]/s0V_s[h]:.4f})" for h in hws))
+    assert all(abs(s0V_c[h] / s0V_s[h] - 1.0) < 0.008 and abs(s0L_c[h] / s0L_s[h] - 1.0) < 0.012 for h in hws)
+
+    v2p2h_1460 = []
+    for bn, m, dip in [('BasisA_HF', m_Ahf, dip_Ahf), ('BasisB_2p5', models['BasisB_2p5'], dip_B['BasisB_2p5']), ('BasisC_2p53p', models['BasisC_2p53p'], dip_B['BasisC_2p53p'])]:
+        sol4d = m.solve_1S0_sector(4, include_doubles_n3=True)
+        s0L_s, s0V_s = m.eval_pi_LV(sol4d['dets_i'], sol4d['fblocks'], sol4d['v2p6_sc'], sol4d['e2p6_sc'], False, hws, *dip, eps_grid)
+        s0L_c, s0V_c = m.eval_pi_LV(sol4d['dets_i'], sol4d['fblocks'], sol4d['v2p6_ci'], sol4d['e2p6_ci'], True,  hws, *dip, eps_grid)
+        s6L_s, s6V_s = m.eval_pi_LV(sol4d['dets_i'], sol4d['fblocks'], sol4d['v1S0_sc'], sol4d['e1S0_sc'], False, hws, *dip, eps_grid)
+        s6L_c, s6V_c = m.eval_pi_LV(sol4d['dets_i'], sol4d['fblocks'], sol4d['v1S0_ci'], sol4d['e1S0_ci'], True,  hws, *dip, eps_grid)
+        v2p2h_1460.append(s6V_c[1460.0])
+        print(f"  {bn:13s} (n<=4 + 2p2h doubles, ni={len(sol4d['dets_i'])}):")
+        print("    2p6  [VEL]: " + " | ".join(f"@{int(h)}: {s0V_s[h]:.3f}->{s0V_c[h]:.3f} ({s0V_c[h]/s0V_s[h]:.4f})" for h in hws))
+        print("    2p53p[LEN]: " + " | ".join(f"@{int(h)}: {s6L_s[h]:.3f}->{s6L_c[h]:.3f} ({s6L_c[h]/s6L_s[h]:.4f})" for h in hws))
+        print("    2p53p[VEL]: " + " | ".join(f"@{int(h)}: {s6V_s[h]:.3f}->{s6V_c[h]:.3f} ({s6V_c[h]/s6V_s[h]:.4f})" for h in hws))
+        if bn == 'BasisC_2p53p':
+            assert all(0.985 < s6L_c[h] / s6L_s[h] < 1.005 and 0.990 < s6V_c[h] / s6V_s[h] < 1.005 for h in hws)
+    sp_2p2h = (max(v2p2h_1460) / min(v2p2h_1460) - 1.0) * 100.0
+    print(f"  --> 3-Basis (n<=4 + 2p2h) Spread @1460 eV [VEL] = {sp_2p2h:.2f}%")
+    assert sp_2p2h < 1.2
+
+    # ------------------------------------------------------------------
+    # 1D: Balanced Initial+Final CI Even+Odd Thermal LTE Average at T_e = 180 eV
+    # ------------------------------------------------------------------
+    print("\n[1D: Thermal LTE Average at T_e=180 eV (even+odd 2^8+2^7 3^1, n<=4, BALANCED i+f CI, V_cont=V_B)]:")
+    th_V1460 = []
+    for bn in ['BasisA_2p6', 'BasisB_2p5', 'BasisC_2p53p']:
+        m = models[bn]
+        sL, cL, sV, cV = m.run_thermal_lte(4, hws, *dip_B[bn], eps_grid, T_eV=180.0)
+        th_V1460.append(cV[1460.0])
+        print(f"  {bn:13s} [LEN]: " + " | ".join(f"@{int(h)}: {sL[h]:.3f}->{cL[h]:.3f} ({cL[h]/sL[h]:.4f})" for h in hws))
+        print(f"  {bn:13s} [VEL]: " + " | ".join(f"@{int(h)}: {sV[h]:.3f}->{cV[h]:.3f} ({cV[h]/sV[h]:.4f})" for h in hws))
+        if bn in ('BasisB_2p5', 'BasisC_2p53p'):
+            assert all(cV[h] / sV[h] < 1.00 and cL[h] / sL[h] < 1.00 for h in hws)
+    th_sp = (max(th_V1460) / min(th_V1460) - 1.0) * 100.0
+    print(f"  --> 3-Basis Thermal LTE Spread @1460 eV [VEL] = {th_sp:.2f}%")
+    assert th_sp < 1.2
+
+    # ------------------------------------------------------------------
+    # 1E: Closed-L Fe15+ vs Open-L Fe16+/Fe17+ Contraction, Sudden Overlap, & Grid Convergence
+    # ------------------------------------------------------------------
+    print("\n[1E: Closed-L Fe15+ vs Open-L Fe16+/Fe17+ 2p-Orbital Contraction & Sudden Overlap]:")
     V_15g = build_scf_potential((2, 2, 6, 1, 0), 16.0, x, dx, r, sr, Z)
     V_15e = build_scf_potential((2, 2, 6, 0, 1), 16.0, x, dx, r, sr, Z)
-    V_16e = build_scf_potential((2, 2, 5, 0, 1), 17.0, x, dx, r, sr, Z)
     V_17g = build_scf_potential((2, 2, 5, 0, 0), 18.0, x, dx, r, sr, Z)
     V_17e = build_scf_potential((2, 2, 4, 0, 1), 18.0, x, dx, r, sr, Z)
     ovs = []
     for ion, Vg, Ve in [('Fe15+ (closed 2p^6: 3s->3p)', V_15g, V_15e),
-                        ('Fe16+ (open 2p^5 3p vs 2p^6)', V_A, V_16e),
+                        ('Fe16+ (open 2p^5 3p vs 2p^6)', V_A, V_C),
                         ('Fe17+ (open 2p^4 3p vs 2p^5)', V_17g, V_17e)]:
         eg, pg = solve_bound_schr(Vg, 1, 0, -100, -30, x, dx, r, sr, Z)
         ee, pe = solve_bound_schr(Ve, 1, 0, -100, -30, x, dx, r, sr, Z)
@@ -888,28 +1245,54 @@ def run_part1():
         drp = (simpson(pe**2 * r**2, x=x) / simpson(pg**2 * r**2, x=x) - 1.0) * 100.0
         ovs.append(ov)
         print(f"  {ion:30s}: dI_2p={dI:+6.2f} eV | |<3p_g|2p_exc>|={ov:.5f} | d<r>_2p={drp:+.3f}%")
-    assert ovs[1] / ovs[0] > 30.0  # >30x stronger contraction in open-L-shell Fe16+ than closed-L Fe15+!
+    assert ovs[1] / ovs[0] > 30.0
 
-    # Radial grid convergence check (N=1200, 1600, 2000)
-    print("\n[Radial Grid Convergence Check (Basis B, 2p5 3p ^1S0 @1600 eV)]:")
-    ratios_grid = []
-    for Ng in [1200, 1600, 2000]:
-        if Ng == 1600:
-            rg_res = res_B_saved
+    # Non-orthogonal spectator overlap |det S|^2 between relaxed initial 2p^5 3p (V_C) and relaxed final 2p^4 3p (V_D)
+    S_spec2 = (simpson(models['BasisC_2p53p'].P1s * models['BasisD_2p43p'].P1s * r, x=x)**4 *
+               simpson(models['BasisC_2p53p'].orbs['2s'][2] * models['BasisD_2p43p'].orbs['2s'][2] * r, x=x)**4 *
+               simpson(models['BasisC_2p53p'].orbs['2p'][2] * models['BasisD_2p43p'].orbs['2p'][2] * r, x=x)**8 *
+               simpson(models['BasisC_2p53p'].orbs['3p'][2] * models['BasisD_2p43p'].orbs['3p'][2] * r, x=x)**2)
+    print(f"  Non-orthogonal sudden overlap |det S_spec|^2 (2p^5 3p -> 2p^4 3p) = {S_spec2:.5f} (shakeup={(1-S_spec2)*100:.2f}%)")
+    assert 0.985 < S_spec2 < 0.998
+
+    print("\n[Radial & Continuum-Cutoff Grid Convergence Check]:")
+    print("  BasisC_2p53p (n<=4 balanced i+f CI, 2p5 3p ^1S0 @1600 eV, bound grid N=1800..3000):")
+    g_rats = []
+    for Ng in [1800, 2400, 3000]:
+        if Ng == 2400:
+            mg, dipg = models['BasisC_2p53p'], dip_B['BasisC_2p53p']
         else:
-            xg, dxg, rg, srg = make_grid(N=Ng, r_min=1e-5, r_max=20.0)
+            xg, dxg, rg, srg = make_grid(N=Ng, r_min=1e-5, r_max=45.0)
             VBg = build_scf_potential((2, 2, 5, 0, 0), 17.0, xg, dxg, rg, srg, Z)
-            rg_res = run_fe16_ci_fast(VBg, VBg, xg, dxg, rg, srg, include_n4=False, parity=0)
-        s_sc = rg_res['dyson_pi'](rg_res['U_sc'][:, 6], rg_res['ev_sc'][6], 1600.0)
-        s_ci = rg_res['dyson_pi'](rg_res['U_ci'][:, 6], rg_res['ev_ci'][6], 1600.0)
-        dEg = (rg_res['ev_ci'][6] - rg_res['ev_ci'][0]) * HA_EV
-        ratios_grid.append(s_ci / s_sc)
-        print(f"  N={Ng:4d}: dE={dEg:.4f} eV | SC@1600={s_sc:.5f} | CI@1600={s_ci:.5f} | CI/SC={s_ci/s_sc:.5f}")
-    assert abs(ratios_grid[2] - ratios_grid[1]) < 5e-4
+            VCg = build_scf_potential((2, 2, 5, 0, 1), 17.0, xg, dxg, rg, srg, Z)
+            mg = Fe16BasisModel(VCg, xg, dxg, rg, srg, n_max=4, include_d_max=0, Z=Z)
+            cg = precompute_cont_waves(CubicSpline(xg, VBg)(x1), [0, 1, 2], eps_grid, x1, dx1, r1, sr1, Z)
+            dipg = mg.dipole_tables(cg, eps_grid, cont_grid=cgrid)
+        solg = mg.solve_1S0_sector(4, include_doubles_n3=False)
+        sL_s, sV_s = mg.eval_pi_LV(solg['dets_i'], solg['fblocks'], solg['v1S0_sc'], solg['e1S0_sc'], False, [1600.0], *dipg, eps_grid)
+        sL_c, sV_c = mg.eval_pi_LV(solg['dets_i'], solg['fblocks'], solg['v1S0_ci'], solg['e1S0_ci'], True,  [1600.0], *dipg, eps_grid)
+        g_rats.append(sV_c[1600.0] / sV_s[1600.0])
+        print(f"    N={Ng:4d}: [LEN]={sL_c[1600.0]:.5f} (CI/SC={sL_c[1600.0]/sL_s[1600.0]:.5f}) | [VEL]={sV_c[1600.0]:.5f} (CI/SC={sV_c[1600.0]/sV_s[1600.0]:.5f})")
+    assert abs(g_rats[2] - g_rats[1]) < 5e-4
+    print("  BasisA_2p6 (n<=8 balanced i+f CI, 2p5 3p ^1S0 @1600 & @2000 eV, continuum grid N_c=5400..9600, r_max=25 a0):")
+    mA = models['BasisA_2p6']; sA8 = sol8_saved['BasisA_2p6']
+    c_chk = []
+    for Nc in [5400, 7200, 9600]:
+        if Nc == 7200:
+            dip_c = dip_B['BasisA_2p6']
+        else:
+            xc_, dxc_, rc_, src_ = make_grid(N=Nc, r_min=1e-5, r_max=25.0)
+            cc_ = precompute_cont_waves(CubicSpline(x, V_B)(xc_), [0, 1, 2], eps_grid, xc_, dxc_, rc_, src_, Z)
+            dip_c = mA.dipole_tables(cc_, eps_grid, [on for on in mA.orb_names if on[1] in ('s', 'p')], cont_grid=(xc_, dxc_, rc_))
+        sL_s, sV_s = mA.eval_pi_LV(sA8['dets_i'], sA8['fblocks'], sA8['v1S0_sc'], sA8['e1S0_sc'], False, [1600.0, 2000.0], *dip_c, eps_grid)
+        sL_c, sV_c = mA.eval_pi_LV(sA8['dets_i'], sA8['fblocks'], sA8['v1S0_ci'], sA8['e1S0_ci'], True,  [1600.0, 2000.0], *dip_c, eps_grid)
+        c_chk.append((sL_c[1600.0], sL_c[2000.0], sV_c[1600.0], sV_c[2000.0]))
+        print(f"    N_c={Nc:4d}: @1600 [LEN]={sL_c[1600.0]:.5f} ({sL_c[1600.0]/sL_s[1600.0]:.5f}), [VEL]={sV_c[1600.0]:.5f} | @2000 [LEN]={sL_c[2000.0]:.5f} ({sL_c[2000.0]/sL_s[2000.0]:.5f}), [VEL]={sV_c[2000.0]:.5f}")
+    assert abs(c_chk[2][0] - c_chk[1][0]) / c_chk[2][0] < 1e-3 and abs(c_chk[2][1] - c_chk[1][1]) / c_chk[2][1] < 1e-3
 
 
 # ==============================================================================
-# PART 2: MAGNESIUM K-SHELL QUANTUM CEILING & Z2624 SUBTRACTION AUDIT
+# PART 2: MAGNESIUM K-SHELL CONTINUUM CEILING (E >= 1800 eV) & LYMAN-WING AUDIT
 # ==============================================================================
 def solve_hnc_asd_mg(Z_star, Z_ion_tail, T_eV, ne_cm3, r):
     T_Ha = T_eV / HA_EV; ne_au = ne_cm3 * A0_CM**3; ni_au = ne_au / Z_star
@@ -980,12 +1363,12 @@ def saha_mg(T_eV, ne_cm3, ipd_mode='SP'):
 
 def run_part2():
     print("\n" + "=" * 78)
-    print("PART 2: MAGNESIUM K-SHELL QUANTUM CEILING & SHOT Z2624 SUBTRACTION AUDIT")
+    print("PART 2: MAGNESIUM K-SHELL CONTINUUM CEILING (E >= 1800 eV) & LYMAN-WING AUDIT")
     print("=" * 78)
     x, dx, r, sr = make_grid(N=2000, r_min=1e-5, r_max=60.0)
     Z = 12.0; A_MG = MASSES['Mg']
 
-    # 1. Exact H-like Mg11+ benchmark & K-shell TRK
+    # 1. Exact H-like Mg11+ benchmark, K-shell TRK, and exact Lyman series oscillator strengths
     V_H = -Z / r
     E_H, P_H = solve_bound_schr(V_H, 0, 0, -80.0, -55.0, x, dx, r, sr, Z)
     E_H_ex = -72.0 * HA_EV
@@ -996,9 +1379,14 @@ def run_part2():
         sig = (4.0 * np.pi**2 / 3.0) * ALPHA * A0_CM**2 * (hw / HA_EV) * ML**2
         s_errs.append(abs(sig / stobbe_1s(hw, Z) - 1.0)); g_errs.append(abs(ML / MV - 1.0))
     f_bb = 0.0
+    lyman_lines = []
+    I_H_nist = 1962.665
     for n in range(2, 16):
         Enp, Pnp = solve_bound_schr(V_H, 1, n - 2, -72.0 / n**2 * 1.15, -72.0 / n**2 * 0.85, x, dx, r, sr, Z)
-        f_bb += (2.0 / 3.0) * (Enp - E_H) * simpson(P_H * Pnp * r**2, x=x)**2
+        fn = (2.0 / 3.0) * (Enp - E_H) * simpson(P_H * Pnp * r**2, x=x)**2
+        f_bb += fn
+        if n in (3, 4, 5):  # Ly-beta (1744.6 eV), Ly-gamma (1840.0 eV), Ly-delta (1884.2 eV)
+            lyman_lines.append((n, I_H_nist * (1.0 - 1.0 / n**2), fn))
     eps_bf = np.geomspace(1e-3, 1500.0, 110)
     df_bf = []
     for ep in eps_bf:
@@ -1007,6 +1395,7 @@ def run_part2():
     f_bf = simpson(np.array(df_bf), x=eps_bf)
     print(f"[Benchmark] Mg11+ 1s: E={E_H*HA_EV:.6f} eV (err={abs(E_H*HA_EV-E_H_ex):.2e}) | Stobbe err={max(s_errs):.2e} | L/V gauge={max(g_errs):.2e}")
     print(f"[Benchmark] Mg11+ K-shell TRK: F_BB(n<=15)={f_bb:.5f} + F_BF={f_bf:.5f} = {f_bb+f_bf:.5f} (exact 1.00000)")
+    print("[Mg11+ Lyman Lines Above 1700 eV]: " + " | ".join(f"1s->{n}p: {E0:.2f} eV (f={fn:.5f})" for n, E0, fn in lyman_lines))
     assert abs(E_H * HA_EV - E_H_ex) < 1e-5 and max(s_errs) < 2e-5 and max(g_errs) < 1e-8 and abs(f_bb + f_bf - 0.9946) < 0.005
 
     # 2. Exact HF Mg10+ (1s^2), Mg9+ (1s^2 2s), and Cold Neutral Mg0 (1s^2 2s^2 2p^6 3s^2)
@@ -1025,8 +1414,6 @@ def run_part2():
     V_Li_2sc = -Z / r + hartree_pot(2.0 * P1s_Li**2, r, dx)
     E2s_ion, P2s_ion = solve_bound_schr(V_Li_2sc, 0, 1, -20.0, -8.0, x, dx, r, sr, Z)
 
-    # Cold neutral Mg0 (1s^2 2s^2 2p^6 3s^2) on fine continuum grid (N=4000, r_max=20) so diffuse 2s/2p
-    # continuum waves are untruncated (r_ie > 5 a0), with self-interaction-corrected 1s hole potential:
     xc0, dxc0, rc0, src0 = make_grid(N=1600, r_min=1e-5, r_max=20.0)
     Vn0 = -Z / rc0
     for _ in range(28):
@@ -1038,8 +1425,7 @@ def run_part2():
         Vn0 = 0.5 * Vn0 + 0.5 * np.minimum(-Z / rc0 + hartree_pot(rhn0, rc0, dxc0) - 0.72 * 1.5 * ((3 / np.pi) * rhn0 / (4 * np.pi * rc0**2))**(1 / 3), -1.0 / rc0)
     V_sic0 = -Z / rc0 + hartree_pot(1 * p1n0**2 + 2 * p2sn0**2 + 6 * p2pn0**2 + 2 * p3sn0**2, rc0, dxc0)
     xf, dxf, rf, srf = make_grid(N=4000, r_min=1e-5, r_max=20.0)
-    V_neu = np.interp(xf, xc0, Vn0)
-    V_neu_sic = np.interp(xf, xc0, V_sic0)
+    V_neu = np.interp(xf, xc0, Vn0); V_neu_sic = np.interp(xf, xc0, V_sic0)
     e1n, p1n = solve_bound_schr(V_neu_sic, 0, 0, -70, -35, xf, dxf, rf, srf, Z)
     e2sn, p2sn = solve_bound_schr(V_neu, 0, 1, -15, -1, xf, dxf, rf, srf, Z)
     e2pn, p2pn = solve_bound_schr(V_neu, 1, 0, -15, -0.5, xf, dxf, rf, srf, Z)
@@ -1071,17 +1457,28 @@ def run_part2():
     for pname in ['Isolated', 'DH_elec', 'IS', 'HNC_ASD']:
         _, _, _, ipd, k18, ke = scr_k[pname]
         print(f"  {pname:8s}: IPD={ipd:5.2f} eV | fixed-eps(40eV)={ke/ke40_iso:.4f} | fixed-hw(1800)={k18:.1f} ({k18/k1800_iso:.5f})")
-        assert abs(k18 / k1800_iso - 1.0) < 0.001  # <0.1% at fixed photon energy!
+        assert abs(k18 / k1800_iso - 1.0) < 0.001
 
-    # 4. Compare Zhou+26 Fig. S2 against 100%-ion ceilings (He-like, Li-like, Cold Neutral) & Saha-Boltzmann LTE
-    print("\n[Direct Falsification of Zhou+26 Fig. S2 Mg Continuum vs Absolute Ceilings & Saha-Boltzmann LTE]:")
+    # 4. Audit of 1745-1760 eV Ly-beta line wing (withdrawing pure-BF bound at 1760 eV) &
+    #    Rigorous K-shell Continuum Ceiling strictly at E >= 1800 eV (1800, 1820, 1850, 1870, 1895 eV)
     fr_nom, fHe_exc, Zbar = saha_mg(T_z, ne_z, 'SP')
-    fr_cd, fHe_cd, Zbar_cd = saha_mg(T_z * 0.96, ne_z * 1.25, 'SP')
-    fr_hs, fHe_hs, Zbar_hs = saha_mg(T_z * 1.04, ne_z * 0.75, 'SP')
+    fr_cd, fHe_cd, _ = saha_mg(T_z * 0.96, ne_z * 1.25, 'SP')
+    fr_hs, fHe_hs, _ = saha_mg(T_z * 1.04, ne_z * 0.75, 'SP')
     Eb_h, Pb_h, Vp_h = scr_k['HNC_ASD'][:3]
     eta_Z2624 = (24.30 * 1.40) / (55.85 * 0.926)
-    ceil_1760 = lte_cd_1760 = lte_hs_1760 = 0.0
-    for hw in [1760.0, 1800.0, 1850.0, 1895.0]:
+
+    def lyman_wing(hw, fH, gam_eV):
+        return sum(fH * fn * K_PER_F['Mg'] * (gam_eV / np.pi) / ((hw - E0)**2 + gam_eV**2)
+                   for _, E0, fn in lyman_lines)
+
+    print(f"\n[1745-1760 eV Mg11+ Ly-beta Line Wing Check (f_H nom={fr_nom['H']:.3f}, hot/low-ne={fr_hs['H']:.3f})]:")
+    print(f"  Fig. S2 @1745 eV (Ly-beta peak): PrismSPECT={ZHOU_FIGS2_MG['PrismSPECT'][1745]:.0f} | Zhou+26={ZHOU_FIGS2_MG['This_work'][1745]:.0f} cm^2/g")
+    print(f"  Lorentzian Ly-b/g/d wing @1760 eV (15.4 eV from Ly-b): nom(gam=6eV)=+{lyman_wing(1760, fr_nom['H'], 6.0):.1f}, hot(gam=10eV)=+{lyman_wing(1760, fr_hs['H'], 10.0):.1f} cm^2/g")
+    print("  --> Earlier bound-free-only 1760 eV ceiling (2615 cm^2/g) & +131.8 cm^2/g Z2624 bound WITHDRAWN; rigorous ceiling restricted to E >= 1800 eV.")
+
+    print("\n[Rigorous Mg K-Shell Continuum Ceiling at E >= 1800 eV (Above 1744.6 eV Ly-beta Line)]:")
+    ceil_1800 = cold_1800 = lte_cd_1800 = lte_hs_1800 = wing_1800_hot = 0.0
+    for hw in [1800.0, 1820.0, 1850.0, 1870.0, 1895.0]:
         pref = (4 * np.pi**2 / 3) * ALPHA * A0_CM**2 * (hw / HA_EV) * (N_A / A_MG)
         Pc_he, ie_he = solve_cont_schr(Vp_h, 1, hw / HA_EV + Eb_h, x, dx, r, sr, Z)
         k_he = 2.0 * pref * simpson(Pb_h[:ie_he + 1] * Pc_he * r[:ie_he + 1]**2, x=x[:ie_he + 1])**2
@@ -1089,7 +1486,6 @@ def run_part2():
         Pc_l2, ie_l2 = solve_cont_schr(V_Li_2sc, 1, hw / HA_EV + E2s_ion, x, dx, r, sr, Z)
         k_li = pref * (2.0 * simpson(P1s_Li[:ie_l1 + 1] * Pc_l1 * r[:ie_l1 + 1]**2, x=x[:ie_l1 + 1])**2
                        + simpson(P2s_ion[:ie_l2 + 1] * Pc_l2 * r[:ie_l2 + 1]**2, x=x[:ie_l2 + 1])**2)
-        # Cold neutral Mg0 (converged N=4000 fine grid; matches NIST XCOM 4001.5 @1.5 keV, 1929.9 @2.0 keV to ~1%)
         Pc_n1, ie_n1 = solve_cont_schr(V_neu_sic, 1, hw / HA_EV + e1n, xf, dxf, rf, srf, Z)
         Pc_n2, ie_n2 = solve_cont_schr(V_neu, 1, hw / HA_EV + e2sn, xf, dxf, rf, srf, Z)
         k_neu = pref * (2.0 * simpson(p1n[:ie_n1 + 1] * Pc_n1 * rf[:ie_n1 + 1]**2, x=xf[:ie_n1 + 1])**2
@@ -1097,29 +1493,36 @@ def run_part2():
         for lf, w in [(0, 1.0 / 3.0), (2, 2.0 / 3.0)]:
             Pc_np, ie_np = solve_cont_schr(V_neu, lf, hw / HA_EV + e2pn, xf, dxf, rf, srf, Z)
             k_neu += 6.0 * w * pref * simpson(p2pn[:ie_np + 1] * Pc_np * rf[:ie_np + 1]**2, x=xf[:ie_np + 1])**2
-        # Free-free + Thomson scattering
         T_K = T_z * EV_ERG / KB_CGS; nu = hw * EV_ERG / H_CGS
         k_ffsc = 3.692e8 * (T_K**(-0.5)) * (Zbar**2) * ne_z * (N_A / A_MG) * (nu**(-3)) * 1.15 * (1 - np.exp(-hw / T_z)) + SIGMA_T * Zbar * (N_A / A_MG)
         k_ceil_hot = max(k_he, k_li) + k_ffsc
         k_ceil_cold = k_neu + k_ffsc
         k_lte = (fr_nom['Be'] + fr_nom['Li']) * k_li + fr_nom['He'] * (1.0 - 0.5 * fHe_exc) * k_he + k_ffsc
-        if hw == 1760.0:
-            ceil_1760 = k_ceil_hot
-            cold_1760 = k_ceil_cold
-            lte_cd_1760 = (fr_cd['Be'] + fr_cd['Li']) * k_li + fr_cd['He'] * (1.0 - 0.5 * fHe_cd) * k_he + k_ffsc
-            lte_hs_1760 = (fr_hs['Be'] + fr_hs['Li']) * k_li + fr_hs['He'] * (1.0 - 0.5 * fHe_hs) * k_he + k_ffsc
+        kw_nom = lyman_wing(hw, fr_nom['H'], 10.0)
+        kw_hot = lyman_wing(hw, fr_hs['H'], 10.0)
+        k_ceil_wing = k_ceil_hot + kw_hot  # Conservative hot-K + hot-corner Ly-b/g/d Lorentzian wing (HWHM=10 eV)
         kz = ZHOU_FIGS2_MG['This_work'][int(hw)]
-        print(f"  E={int(hw):4d} eV: Zhou+26={kz:5.0f} | Hot-K Ceil(He/Li)={k_ceil_hot:6.1f} (+{(kz/k_ceil_hot-1)*100:4.1f}%) | Cold Mg0+ff={k_ceil_cold:6.1f} (+{(kz/k_ceil_cold-1)*100:4.1f}%) | LTE={k_lte:6.1f} (+{(kz/k_lte-1)*100:4.1f}%)")
-        assert kz / k_ceil_hot > 1.35 and kz / k_ceil_cold > 1.34  # Zhou+26 exceeds BOTH hot-K AND cold Mg0 ceilings by >34%!
+        kb = ZHOU_FIGS2_MG['Te3_ne_m25'][int(hw)]
+        if hw == 1800.0:
+            ceil_1800, cold_1800, wing_1800_hot = k_ceil_hot, k_ceil_cold, kw_hot
+            lte_cd_1800 = (fr_cd['Be'] + fr_cd['Li']) * k_li + fr_cd['He'] * (1.0 - 0.5 * fHe_cd) * k_he + k_ffsc
+            lte_hs_1800 = (fr_hs['Be'] + fr_hs['Li']) * k_li + fr_hs['He'] * (1.0 - 0.5 * fHe_hs) * k_he + k_ffsc
+        print(f"  E={int(hw):4d} eV: Zhou={kz:4.0f} (low-ne={kb:4.0f}) | Hot-K={k_ceil_hot:6.1f} (+{(kz/k_ceil_hot-1)*100:4.1f}%) | +Wing(hot,10eV)={k_ceil_wing:6.1f} (+{(kz/k_ceil_wing-1)*100:4.1f}%) | ColdMg0={k_ceil_cold:6.1f} (+{(kz/k_ceil_cold-1)*100:4.1f}%) | LTE={k_lte:6.1f}")
+        min_wing_rat = 1.29 if hw == 1850.0 else 1.32  # 1850 eV sits 10 eV above Ly-gamma (1840 eV); valleys exceed >32%
+        assert kz / k_ceil_hot > 1.36 and kz / k_ceil_wing > min_wing_rat and kz / k_ceil_cold > 1.34 and kb / k_ceil_hot > 1.20
 
-    max_pos_fe = eta_Z2624 * (ceil_1760 - ZHOU_FIGS2_MG['PrismSPECT'][1760])
-    max_cold_fe = eta_Z2624 * (cold_1760 - ZHOU_FIGS2_MG['PrismSPECT'][1760])
-    max_box_fe = eta_Z2624 * max(abs(lte_cd_1760 - 2415.0), abs(lte_hs_1760 - 2415.0))
-    print(f"[Shot Z2624 Mg-Subtraction Bound (eta={eta_Z2624:.4f})]:")
-    print(f"  PrismSPECT@1760=2415 | Pain+17 SCO-RCG@1760=2450 | LTE_box=[{lte_hs_1760:.1f}, {lte_cd_1760:.1f}] | Hot-K Ceil={ceil_1760:.1f} | Cold Mg0={cold_1760:.1f} cm^2/g")
-    print(f"  Max positive Fe shift: Hot-K Ceil <= +{max_pos_fe:.1f} cm^2/g (Cold Mg0 <= +{max_cold_fe:.1f}; diagnostic-box |dk_Fe| <= {max_box_fe:.1f} cm^2/g)")
-    print(f"  Zhou+26 Fig. S2 linear ramp @1680 eV = +{ZHOU_FIGS2_MG['Linear_ramp'][1680]:.0f} cm^2/g EVEN THOUGH Zhou+26 (1146) < PrismSPECT (1726)!")
-    assert max_pos_fe < 140.0 and max_cold_fe < 170.0 and ZHOU_FIGS2_MG['This_work'][1680] < ZHOU_FIGS2_MG['PrismSPECT'][1680]
+    # Continuum Mg-subtraction bound at 1800 eV (above the 1744.6 eV Ly-beta line)
+    k_sco_1800 = PAIN17_SCORCG_MG[1800]
+    max_fe_bf_1800 = eta_Z2624 * (ceil_1800 - k_sco_1800)
+    max_fe_wing_1800 = eta_Z2624 * (ceil_1800 + wing_1800_hot - k_sco_1800)
+    max_fe_cold_1800 = eta_Z2624 * (cold_1800 - k_sco_1800)
+    max_fe_lte_1800 = eta_Z2624 * max(abs(lte_cd_1800 - k_sco_1800), abs(lte_hs_1800 - k_sco_1800))
+    zhou_fe_1800 = eta_Z2624 * ZHOU_FIGS2_MG['Linear_ramp'][1800]
+    print(f"[Continuum Mg-Subtraction Bound at E=1800 eV (eta={eta_Z2624:.4f}, Above Ly-beta Line)]:")
+    print(f"  Pain+17 SCO-RCG@1800={k_sco_1800:.0f} | LTE_box=[{lte_hs_1800:.1f}, {lte_cd_1800:.1f}] | Hot-K={ceil_1800:.1f} (+hot-wing={ceil_1800+wing_1800_hot:.1f}) | ColdMg0={cold_1800:.1f} cm^2/g")
+    print(f"  Max positive Fe shift vs SCO-RCG@1800: Hot-K <= +{max_fe_bf_1800:.1f} (+Ly-wing <= +{max_fe_wing_1800:.1f}; ColdMg0 <= +{max_fe_cold_1800:.1f}; LTE-box |dk_Fe| <= {max_fe_lte_1800:.1f}) vs Zhou ramp +{zhou_fe_1800:.1f} cm^2/g")
+    print(f"  Zhou+26 Fig. S2 Eq.(S3) ramp @1680 eV = +{ZHOU_FIGS2_MG['Linear_ramp'][1680]:.0f} cm^2/g EVEN THOUGH Zhou+26 ({ZHOU_FIGS2_MG['This_work'][1680]:.0f}) < PrismSPECT ({ZHOU_FIGS2_MG['PrismSPECT'][1680]:.0f})!")
+    assert max_fe_wing_1800 < 120.0 and ZHOU_FIGS2_MG['This_work'][1680] < ZHOU_FIGS2_MG['PrismSPECT'][1680]
 
 
 # ==============================================================================
@@ -1169,7 +1572,6 @@ def run_part3(spec):
     print("=" * 78)
     x, dx, r, sr = make_grid(N=1600, r_min=1e-5, r_max=20.0)
 
-    # 3A. Zhou+26 Fig. 4c above-threshold screening transfer & artifact stripping
     E_sc, k_sc = spec['fig4c_SC']; E_scr, k_scr = spec['fig4c_SC_Scr']; E_cis, k_cis = spec['fig4c_CI_Scr']
     E_fe_ex, k_fe_ex = spec['Fe_Expt']; E_fe_zMg, k_fe_zMg = spec['Fe_Zhou_Mg']; E_fe_zNo, k_fe_zNo = spec['Fe_Zhou_noMg']
     E_fe_op, k_fe_op = spec['Fe_OP']
@@ -1178,7 +1580,7 @@ def run_part3(spec):
     full_L = {el: ion_L_opacity_fast(Z, MASSES[el], 2, 6, e_pts, x, dx, r, sr)
               for el, Z in [('Cr', 24.0), ('Fe', 26.0), ('Ni', 28.0)]}
 
-    print("[Audit 3A: Zhou+26 Fig. 4c Above-Threshold Screening Ratio & Triple-Artifact Stripping]:")
+    print("[Audit 3A: Zhou+26 Fig. 4c Above-Threshold Screening Ratio & Sequential Decomposition]:")
     for ev in [1500, 1600, 1750, 1780]:
         v_sc = float(np.interp(ev, E_sc, k_sc)); v_scr = float(np.interp(ev, E_scr, k_scr)); v_cis = float(np.interp(ev, E_cis, k_cis))
         r_scr = v_scr / v_sc; r_ci = v_cis / v_scr
@@ -1186,15 +1588,14 @@ def run_part3(spec):
             kex = float(np.interp(ev, E_fe_ex, k_fe_ex))
             kzM = float(np.interp(ev, E_fe_zMg, k_fe_zMg))
             kzN = float(np.interp(ev, E_fe_zNo, k_fe_zNo))
-            k_noMgScr = kzN / r_scr; k_allstrip = k_noMgScr / r_ci
-            print(f"  E={ev} eV: (SC+Scr)/SC={r_scr:.4f} (CI/Scr={r_ci:.4f}) | Expt={kex:4.0f} | Zhou(+Mg)={kzM:4.0f} | noMg={kzN:4.0f} | noMg/Scr={k_noMgScr:4.0f} ({k_noMgScr/kex*100:.1f}%) | all-strip={k_allstrip:4.0f} ({k_allstrip/kex*100:.1f}%) | Full-L(8e)={full_L['Fe'][ev]:.0f}")
+            k_noMgScr = kzN / r_scr; k_cond_noCI = k_noMgScr / r_ci
+            print(f"  E={ev} eV: (SC+Scr)/SC={r_scr:.4f} (CI/Scr={r_ci:.4f}) | Expt={kex:4.0f} | Zhou(+Mg)={kzM:4.0f} | noMg={kzN:4.0f} | noMg/Scr={k_noMgScr:4.0f} ({k_noMgScr/kex*100:.1f}%) | cond_noCI={k_cond_noCI:4.0f} ({k_cond_noCI/kex*100:.1f}%) | Full-L(8e)={full_L['Fe'][ev]:.0f}")
             if ev == 1750:
                 assert r_scr > 1.15 and kzM - kzN > 750.0 and k_noMgScr / kex < 0.51 and kex / full_L['Fe'][1750] > 1.80
         else:
             print(f"  E={ev} eV: (SC+Scr)/SC={r_scr:.4f} (CI/Scr={r_ci:.4f}) [200-520 eV above all Fe16+..Fe19+ edges!]")
             assert r_scr > 1.15
 
-    # 3B. Exact endpoint-interpolated integrated oscillator strengths f_win across Cr, Fe, Ni
     print("\n[Audit 3B: Cross-Elemental Integrated Oscillator Strengths f_win (Endpoint-Exact)]:")
     for el, E1, E2, keys in [
         ('Cr', 900.0, 1750.0, ['Cr_OP', 'Cr_Zhou', 'Cr_Expt']),
@@ -1212,7 +1613,6 @@ def run_part3(spec):
         if el == 'Fe':
             assert (vals['Fe_Expt'] / vals['Fe_OP'] - 1.0) > 0.35
 
-    # 3C & 3D. High-energy slopes & optical-depth residuals
     p_cr_ex = fit_slope(*spec['Cr_Expt'], 1480, 1750); p_cr_op = fit_slope(*spec['Cr_OP'], 1480, 1750)
     p_fe_ex = fit_slope(*spec['Fe_Expt'], 1480, 1750); p_fe_op = fit_slope(*spec['Fe_OP'], 1480, 1650)
     p_fe_fl = float(-np.polyfit(np.log(e_pts), np.log([full_L['Fe'][e] for e in e_pts]), 1)[0])
@@ -1328,7 +1728,6 @@ def solve_joint_bcz_nif_kkt(u, k0, k_fe_bg, X_Fe, S_budget, k_max, kR_fe_min):
     while solve_mu(mu_hi)[1] < kR_fe_min and mu_hi < 1e12: mu_hi *= 4.0
     mu_star = brentq(lambda m: solve_mu(m)[1] - kR_fe_min, 0.0, mu_hi, xtol=1e-8, rtol=1e-6)
     kR_bcz, kR_fe, kf, lam_star = solve_mu(mu_star)
-    # Exact primal-dual optimality gap certificate
     primal = simpson(w / (k0 + X_Fe * s * kf), x=u)
     dual = primal + lam_star * (simpson(kf, x=u) - S_budget) + mu_star * (simpson(w / (k_fe_bg + s * kf), x=u) - w_norm / kR_fe_min)
     pd_gap = abs(primal - dual) / primal
@@ -1367,7 +1766,6 @@ def build_bcz_mixture(u, T_eV, rho, abund, k_target, fe_share_goal, spec, p_fe_o
         k_met += Xm * (N_A / Am) * (k_bf + k_bb) * s_u
     k_ffsc = k_sc + k_ff
 
-    # Baseline Fe spectrum anchored to digitized OP in [980, 1765 eV] + E^-p_fe_op tail above 1650 eV
     E_op, k_op = spec['Fe_OP']
     k_op_1650 = float(np.interp(1650.0, E_op, k_op))
     kf_hi = np.zeros_like(u)
@@ -1380,7 +1778,6 @@ def build_bcz_mixture(u, T_eV, rho, abund, k_target, fe_share_goal, spec, p_fe_o
     f_lo = S_base_f - f_hi
 
     if fe_share_goal is not None:
-        # Match exact Buldgen+25 k_R AND Krief+16 Fe share (24.9%)
         alpha_bg = brentq(lambda a: rosseland_mean(u, k_ffsc + a * k_met) - (1.0 - fe_share_goal) * k_target, 0.2, 5.0)
         k_bg = k_ffsc + alpha_bg * k_met
         def mk_sub(cm):
@@ -1392,7 +1789,6 @@ def build_bcz_mixture(u, T_eV, rho, abund, k_target, fe_share_goal, spec, p_fe_o
         cm_s = brentq(lambda cm: rosseland_mean(u, k_bg + X_Fe * s_u * mk_sub(cm)) - k_target, 0.001, 50.0)
         kf_base = mk_sub(cm_s)
     else:
-        # Broader-UTA baseline (sensitivity bracket ~32.8% Fe share, matching #10083 regime)
         uta = (18000*np.exp(-0.5*((Es-826)/18)**2) + 24000*np.exp(-0.5*((Es-870)/22)**2)
                + 16000*np.exp(-0.5*((Es-918)/22)**2) + 7000*np.exp(-0.5*((Es-740)/20)**2) + 6000*np.exp(-0.5*((Es-785)/20)**2)
                + 2200*np.exp(-0.5*((Es-450)/160)**2) + 850*(300/np.maximum(Es,80))**2.2)
@@ -1438,9 +1834,6 @@ def run_part4(spec, p_fe_op):
     print(f"\n[Benchmark] int W_R du={simpson(w, x=u):.8f} | BD03={I_BD:.8f} | Water-filling BD-stim err={bd_err:.2e}")
     assert bd_err < 1e-6
 
-    # Cold neutral Fe high-energy ceiling for E >= 1400 eV (Henke curve in Pain+17 arXiv:1706.01761 Fig. 23:
-    # ~4250 cm^2/g at 9 A [1378 eV], ~3150 at 8 A [1550 eV], ~2250 at 7 A [1771 eV]; conservative upper
-    # envelope sitting ~2-5% above ab-initio full-L-shell Ne-like Fe16+ photoionization from Part 3):
     k_cold_fe = np.where(E_eV >= 1400.0, 3450.0 * (1500.0 / np.maximum(E_eV, 1400.0))**2.55, 1e12)
     E_fe_ex, k_fe_ex = spec['Fe_Expt']; E_fe_zN, k_fe_zN = spec['Fe_Zhou_noMg']
     in_b = (E_eV >= 980.0) & (E_eV <= 1765.0); sub_b = E_eV < 980.0
@@ -1466,7 +1859,6 @@ def run_part4(spec, p_fe_op):
                 print(f"    Joint    {lbl:22s}: +Cold=+{(kRc/kR0-1)*100:5.2f}% | +NIF(-10%)=+{(kRj10/kR0-1)*100:5.2f}% (PD={pd10:.2e}) | +NIF(-5%)=+{(kRj05/kR0-1)*100:5.2f}% (PD={pd05:.2e})")
                 assert pd10 < 1e-8 and pd05 < 1e-8 and kRj05 <= kRj10 <= kRc
 
-            # Direct Bailey+15 & Zhou+26 substitution
             kf_b15 = kf_base.copy(); kf_b15[in_b] = np.interp(E_eV[in_b], E_fe_ex, k_fe_ex) / s_u[in_b]
             f_ex = (simpson(kf_b15, x=u) - simpson(kf_base, x=u)) / S_pf
             f_sub = simpson(kf_base[sub_b], x=u[sub_b]) / S_pf
@@ -1484,7 +1876,6 @@ def run_part4(spec, p_fe_op):
                 if snm == 'Zhou+26 noMg Pauli-TRK':
                     assert d_bcz < 1.5
 
-    # u-grid convergence check (AAG21, 24.9% Fe share, Pain+25 Pauli-corrected)
     print("\n[Frequency-Grid Convergence Check (AAG21, 24.9% Fe-share, Pain+25 Pauli-TRK)]:")
     gvals = []
     for Nu in [1200, 2400, 4800]:

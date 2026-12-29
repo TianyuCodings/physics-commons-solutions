@@ -2,77 +2,104 @@
 
 ## Result
 
-We present the first joint three-coupling $(g_V/G,\, H/G,\, K'/K)$ Bayesian inference and analytical sensitivity analysis for cold, charge-neutral, $\beta$-equilibrated neutron-star matter in the three-flavor Hatsuda–Kunihiro (HK) Nambu–Jona-Lasinio (NJL) quark model smoothly matched to a $\beta$-equilibrated nuclear meta-model family across four distinct hadron–quark continuity prescriptions:
+We present a joint three-coupling $(g_V/G,\, H/G,\, K'/K)$ Bayesian inference and analytical sensitivity analysis for cold, charge-neutral, $\beta$-equilibrated neutron-star matter in the three-flavor Hatsuda–Kunihiro (HK) Nambu–Jona-Lasinio (NJL) quark model matched onto a $\beta$-equilibrated nuclear meta-model family across four distinct hadron–quark continuity prescriptions, uniformly evaluated on the **true three-phase thermodynamic quark ground state** $P_Q(\mu_B) = \max\{0,\, P_{\rm NQ}(\mu_B),\, P_{\rm 2SC}(\mu_B),\, P_{\rm CFL}(\mu_B)\}$:
 
-- **`P1`**: Fixed-window QHC21 $C^2$ fifth-order polynomial $P(\mu_B)$ (`Poly5`) on $(n_L, n_U) = (1.5, 3.5)\,n_0$ enforcing the true global color-flavor-locked (CFL) ground state at $n_U$ (plus diagnostic **`P1m`** permitting metastable CFL at $n_U = 3.5\,n_0$ to separate smooth EOS shifts from the 2SC$\to$CFL phase boundary);
-- **`P2`**: Variable-window `Poly5` on $n_L \in [1.3, 2.0]\,n_0$, $n_U \in [3.5, 5.5]\,n_0$ enforcing the true CFL ground state at $n_U$;
+- **`P1`**: Fixed-window QHC21 $C^2$ fifth-order polynomial $P(\mu_B)$ (`Poly5`) on $(n_L, n_U) = (1.5, 3.5)\,n_0$ matched to the true thermodynamic quark ground state at $n_U$ (2SC, CFL, or unpaired NQ) and following any subsequent first-order phase transition (notably 2SC$\to$CFL) above $n_U$ (supplemented by diagnostic **`P1_CFL`**, which forces CFL at $n_U = 3.5\,n_0$, to isolate the phase-matching mechanism);
+- **`P2`**: Variable-window `Poly5` on $n_L \in [1.3, 2.0]\,n_0$, $n_U \in [3.5, 5.5]\,n_0$ matched to the true quark ground state at $n_U$ and following any phase transition above $n_U$;
 - **`P3`**: Boundary-free Masuda energy-density crossover $\varepsilon_I(n_B) = [1-w(n_B)]\varepsilon_H + w(n_B)\varepsilon_Q$ with asymmetric exponential weight $w(n_B)=\exp[-(\bar{n}/n_B)^\Gamma]$ ($\bar{n}\in[2.0,6.5]\,n_0$, $\Gamma\in[2.0,8.0]$);
-- **`P4`**: Smooth hyperbolic-tangent pressure switching $P_I(\varepsilon) = P_H(\varepsilon)f_-(\varepsilon) + P_Q(\varepsilon)f_+(\varepsilon)$ ($\bar{\varepsilon}\in[350,900]\text{ MeV/fm}^3$, $\Gamma_\varepsilon\in[50,350]\text{ MeV/fm}^3$), generalizing Grundler & Li (`2602.06696`) from a phenomenological quark meta-model to the microscopic HK-NJL model.
+- **`P4`**: Smooth hyperbolic-tangent pressure switching $P_I(\varepsilon) = P_H(\varepsilon)f_-(\varepsilon) + P_Q(\varepsilon)f_+(\varepsilon)$ ($\bar{\varepsilon}\in[350,900]\text{ MeV/fm}^3$, $\Gamma_\varepsilon\in[50,350]\text{ MeV/fm}^3$), extending Grundler & Li (`2602.06696`) from a phenomenological trace-anomaly quark meta-model to the microscopic HK-NJL model.
 
-Using direct two-zone RK4 Tolman–Oppenheimer–Volkoff (TOV) and Hinderer tidal-deformability integration—without EOS surrogates or an extra ad hoc bag constant ($B=0$)—against PSR J0348+0432, the four 2024–2025 NICER bivariate $(M,R)$ measurements (PSR J0740+6620, J0030+0451, J0437$-$4715, J0614$-$3329), and GW170817 ($\tilde{\Lambda}$), together with explicit dataset (`Filter`, `NICER2`, `+pQCD`) and nuclear-EOS ($L, K_{\rm sym}, J_0$) sensitivity checks, we establish five quantitative results:
+Using direct two-zone RK4 Tolman–Oppenheimer–Volkoff (TOV) and Hinderer tidal-deformability integration—incorporating the Damour–Nagar / Postnikov–Prakash–Lattimer tidal jump across first-order quark phase transitions and without EOS surrogates or an extra ad hoc bag constant ($B=0$)—against PSR J0348+0432, the four 2024–2025 NICER bivariate $(M,R)$ measurements (PSR J0740+6620, J0030+0451, J0437$-$4715, J0614$-$3329), and GW170817 ($\tilde{\Lambda}$), together with explicit dataset (`Filter`, `NICER2`, `+pQCD`) and nuclear-EOS ($L, K_{\rm sym}, J_0$) sensitivity checks, we establish five quantitative findings:
 
-### 1. Non-Absorbability Law and Local Sensitivity Jacobian of $K'$
-Contrary to the qualitative assumption in Baym et al. (`1903.08963`) that $K'$ can be absorbed into $(g_V, H)$ as far as the EOS is concerned, local $(\mu_B, P)$-preserving inversion in the CFL phase around $(g_V, H, K') = (1.10G, 1.55G, 0.60K)$ yields a **strictly negative, strongly density-dependent** sensitivity Jacobian:
+### 1. Non-Absorbability and Local Sensitivity Jacobians of $K'$ in Both CFL and 2SC Phases
+Contrary to the qualitative assumption in Baym et al. (`1903.08963`) that $K'$ can be absorbed into constant shifts of $(g_V, H)$ as far as the EOS is concerned, local $(\mu_B, P)$-preserving inversion yields **strongly phase- and density-dependent** sensitivity Jacobians:
 
-| Baryon density $n_B$ | $\left(\frac{\partial (g_V/G)}{\partial (K'/K)}\right)_{\mu_B, P}$ | $\left(\frac{\partial (H/G)}{\partial (K'/K)}\right)_{\mu_B, P}$ | Residual $\delta c_s^2$ | Residual $\delta M_s$ (MeV) | Residual $\delta(\Delta_{ud}-\Delta_{ds})$ (MeV) |
-|---|---:|---:|---:|---:|---:|
-| $3.8\,n_0$ | $-0.0731$ | $-0.0593$ | $-0.0272$ | $+15.7$ | $+7.7$ |
-| $5.0\,n_0$ | $-0.0418$ | $-0.0476$ | $-0.0221$ | $+16.0$ | $+8.1$ |
-| $7.0\,n_0$ | $-0.0187$ | $-0.0346$ | $-0.0153$ | $+15.1$ | $+6.8$ |
+| Phase & density $n_B$ | Reference $(g_V/G, H/G, K'/K)$ | $\left(\frac{\partial (g_V/G)}{\partial (K'/K)}\right)_{\mu_B, P}$ | $\left(\frac{\partial (H/G)}{\partial (K'/K)}\right)_{\mu_B, P}$ | Residual $\delta c_s^2$ | Residual $\delta M_s$ (MeV) | Residual $\delta(\Delta_{ud}-\Delta_{ds})$ (MeV) |
+|---|---|---:|---:|---:|---:|---:|
+| CFL, $3.8\,n_0$ | $(1.10, 1.55, 0.60)$ | $-0.0731$ | $-0.0593$ | $-0.0269$ | $+15.7$ | $+7.7$ |
+| CFL, $5.0\,n_0$ | $(1.10, 1.55, 0.60)$ | $-0.0418$ | $-0.0476$ | $-0.0219$ | $+16.0$ | $+8.1$ |
+| CFL, $7.0\,n_0$ | $(1.10, 1.55, 0.60)$ | $-0.0187$ | $-0.0346$ | $-0.0155$ | $+15.1$ | $+6.8$ |
+| 2SC, $3.0\,n_0$ | $(0.65, 1.28, 1.00)$ | $+0.0015$ | $-0.0900$ | $-0.0003$ | $+11.0$ | — |
+| 2SC, $3.5\,n_0$ | $(0.65, 1.28, 1.00)$ | $-0.0005$ | $-0.0910$ | $+0.0086$ | $+12.2$ | — |
+| 2SC, $4.0\,n_0$ | $(0.65, 1.28, 1.00)$ | $-0.0088$ | $-0.0953$ | $+0.0383$ | $+14.9$ | — |
 
-Because $|\sigma_s(n_B)|$ decays with baryon density, the $g_V$ slope shrinks by $3.9\times$ and the $H$ slope by $1.7\times$ across $[3.8, 7.0]\,n_0$, making constant-$(g_V, H)$ absorption mathematically impossible. Fitting $(1.10G, 1.50G, K')$ over $[4, 8]\,n_0$ by optimal $K'=0$ couplings gives the global compensation shift
+In the CFL phase, $|\sigma_s(n_B)|$ decays with density so the $g_V$ slope shrinks by $3.9\times$ and the $H$ slope by $1.7\times$ across $[3.8, 7.0]\,n_0$. Globally fitting $(1.10G, 1.50G, K')$ over $[4, 8]\,n_0$ by optimal $K'=0$ couplings yields the downward compensation shifts
 $$
 (\Delta g_V/G,\, \Delta H/G) \approx (-0.0256,\, -0.0508)\quad (K'=K), \qquad (-0.0509,\, -0.1048)\quad (K'=2K),
 $$
-leaving an irreducible density-tilted pressure residual ($-2.81\%$ at $4n_0$ to $+1.68\%$ at $8n_0$ for $K'=K$; $-5.24\%$ to $+3.31\%$ for $K'=2K$), a sound-speed shift $\max|\Delta c_s^2| = 0.0208$ ($K'=K$) and $0.0423$ ($K'=2K$), and large non-absorbable microscopic shifts at $5n_0$: $\Delta M_s = +15.7\text{ MeV}$ ($+32.4\text{ MeV}$ at $2K$) and flavor gap splitting $\Delta(\Delta_{ud}-\Delta_{ds}) = +8.1\text{ MeV}$ ($+15.6\text{ MeV}$ at $2K$). This resolves the nuance in Baym et al. (`1707.04966` Sec. VI): at *fixed* $H$, $K'>0$ lowers $\mu_B(P)$ and raises the permissible $g_V$, whereas under *joint* $(g_V, H)$ inference both the optimal bare $H/G$ and the high-density $g_V/G$ range shift **downward**.
+with an irreducible density-tilted pressure residual ($-2.81\%$ at $4n_0$ to $+1.68\%$ at $8n_0$ for $K'=K$; $-5.24\%$ to $+3.31\%$ for $K'=2K$), a sound-speed shift $\max|\Delta c_s^2| = 0.0209$ ($K'=K$) and $0.0424$ ($K'=2K$), and non-absorbable microscopic shifts at $5n_0$: $\Delta M_s = +15.7\text{ MeV}$ ($+32.4\text{ MeV}$ at $2K$) and $\Delta(\Delta_{ud}-\Delta_{ds}) = +8.1\text{ MeV}$ ($+15.6\text{ MeV}$ at $2K$).
 
-### 2. Joint Credible Regions and Bayes Factors Across Prescriptions and $K'$ Modes
-All reported medians, 68% (`[q16, q84]`) and 90% (`[q05, q95]`) credible intervals, correlations, and log evidences $\ln\mathcal{Z}$ under the baseline `J0348 + 4 NICER + GW170817` likelihood are reproduced by `verify.py`:
+Crucially, in the **2SC** phase at $3.5\,n_0$, the strange quark remains heavy ($M_s \approx 479.9\text{ MeV}$), so $|\sigma_s|$ is nearly twice its CFL magnitude and the effective $ud$-diquark coupling $H_{\rm eff}^{\rm 2SC} = H - \frac{K'}{4}\sigma_s$ yields $\partial(H/G)/\partial(K'/K)|_{\mu_B, P} = -0.0910$—nearly double the $5\,n_0$ CFL slope. Simultaneously, because $|\sigma_s^{\rm 2SC}| > |\sigma_s^{\rm CFL}|$, $K' > 0$ stabilizes 2SC relative to CFL via $-\frac{K'}{2}\sigma_s|d_3|^2$ and pushes the first-order 2SC$\to$CFL transition density monotonically upward: at $(g_V, H) = (1.1G, 1.52G)$, the density jump shifts from $2.78 \to 3.34\,n_0$ ($K'=0$) to $2.95 \to 3.53\,n_0$ ($0.5K$), $3.12 \to 3.74\,n_0$ ($1.0K$), $3.30 \to 3.95\,n_0$ ($1.5K$), and $3.49 \to 4.18\,n_0$ ($2.0K$).
 
-| Model | $\ln\mathcal{Z}$ | $g_V/G$ med [68%] | $g_V/G$ [90%] | $H/G$ med [68%] | $H/G$ [90%] | $K'/K$ med [68%] | $r(g_V,H)$ | $r(H,K')$ | $\bar{\Delta}_{\rm CFL}(5n_0)$ (MeV) |
-|---|---:|---|---|---|---|---|---:|---:|---:|
-| `P1_Kp0` | $-17.406 \pm 0.085$ | $1.104\,[0.953,1.304]$ | $[0.884,1.464]$ | $1.542\,[1.513,1.576]$ | $[1.502,1.600]$ | $0$ (fixed) | $+0.91$ | — | $221.4\,[214.3,229.8]$ |
-| `P1_Kp1` | $-22.753 \pm 0.313$ | $1.526\,[1.501,1.589]$ | $[1.482,1.641]$ | $1.560\,[1.558,1.571]$ | $[1.557,1.572]$ | $1$ (fixed) | $+0.65$ | — | $232.4\,[231.9,235.0]$ |
-| `P1_KpFree` | $-19.184 \pm 0.137$ | $1.224\,[1.096,1.364]$ | $[1.050,1.486]$ | $1.547\,[1.525,1.578]$ | $[1.515,1.590]$ | $0.26\,[0.04,0.39]$ | $+0.80$ | $-0.06$ | $223.3\,[218.7,231.8]$ |
-| `P1m_Kp0` | $-17.273 \pm 0.072$ | $1.069\,[0.884,1.292]$ | $[0.812,1.418]$ | $1.537\,[1.497,1.573]$ | $[1.478,1.596]$ | $0$ (fixed) | $+0.92$ | — | $220.0\,[210.4,228.8]$ |
-| `P1m_Kp1` | $-18.321 \pm 0.092$ | $1.165\,[1.048,1.312]$ | $[1.003,1.419]$ | $1.502\,[1.486,1.525]$ | $[1.482,1.540]$ | $1$ (fixed) | $+0.87$ | — | $218.4\,[214.5,223.9]$ |
-| `P1m_KpFree` | $-18.133 \pm 0.082$ | $1.100\,[0.932,1.288]$ | $[0.837,1.410]$ | $1.512\,[1.485,1.547]$ | $[1.474,1.571]$ | $0.43\,[0.12,0.95]$ | $+0.76$ | $-0.24$ | $217.7\,[211.5,225.6]$ |
-| `P2_Kp0` | $-16.548 \pm 0.053$ | $1.023\,[0.872,1.260]$ | $[0.785,1.418]$ | $1.537\,[1.481,1.591]$ | $[1.426,1.626]$ | $0$ (fixed) | $+0.82$ | — | $220.1\,[206.6,233.4]$ |
-| `P2_Kp1` | $-16.626 \pm 0.056$ | $1.026\,[0.850,1.234]$ | $[0.752,1.363]$ | $1.500\,[1.433,1.556]$ | $[1.371,1.578]$ | $1$ (fixed) | $+0.81$ | — | $217.9\,[202.0,231.3]$ |
-| `P2_KpFree` | $-16.714 \pm 0.041$ | $1.041\,[0.862,1.241]$ | $[0.773,1.391]$ | $1.506\,[1.438,1.566]$ | $[1.390,1.596]$ | $0.87\,[0.28,1.57]$ | $+0.77$ | $-0.35$ | $219.0\,[203.8,232.4]$ |
-| `P3_Kp0` | $-15.180 \pm 0.075$ | $0.897\,[0.536,1.309]$ | $[0.260,1.530]$ | $1.487\,[1.101,1.685]$ | $[0.809,1.777]$ | $0$ (fixed) | $+0.62$ | — | $208.1\,[78.1,257.1]$ |
-| `P3_Kp1` | $-15.032 \pm 0.077$ | $0.903\,[0.484,1.291]$ | $[0.185,1.475]$ | $1.424\,[1.108,1.620]$ | $[0.686,1.725]$ | $1$ (fixed) | $+0.68$ | — | $199.9\,[83.1,247.0]$ |
-| `P3_KpFree` | $-14.957 \pm 0.052$ | $0.864\,[0.475,1.274]$ | $[0.261,1.483]$ | $1.418\,[1.081,1.642]$ | $[0.774,1.753]$ | $1.03\,[0.41,1.70]$ | $+0.67$ | $-0.06$ | $197.8\,[71.9,254.0]$ |
-| `P4_Kp0` | $-14.394 \pm 0.043$ | $1.157\,[0.630,1.565]$ | $[0.304,1.697]$ | $1.208\,[0.782,1.600]$ | $[0.660,1.701]$ | $0$ (fixed) | $-0.41$ | — | $145.3\,[0.0,235.7]$ |
-| `P4_Kp1` | $-14.385 \pm 0.043$ | $1.088\,[0.546,1.547]$ | $[0.205,1.679]$ | $1.125\,[0.782,1.557]$ | $[0.654,1.673]$ | $1$ (fixed) | $-0.39$ | — | $69.1\,[0.0,231.5]$ |
-| `P4_KpFree` | $-14.411 \pm 0.031$ | $1.100\,[0.547,1.537]$ | $[0.260,1.669]$ | $1.142\,[0.782,1.542]$ | $[0.660,1.666]$ | $0.98\,[0.34,1.67]$ | $-0.38$ | $-0.10$ | $71.8\,[0.0,229.4]$ |
+### 2. Joint Credible Regions, Phase Composition, and Factorized Evidences ($\ln\mathcal{Z}_{\rm data}$ vs. $f_{\rm acc}$)
+Because each continuity prescription filters a different fraction $f_{\rm acc} = N_{\rm acc}/N_{\rm prior}$ of the uniform raw prior box $\pi_{\rm box}(\theta)$ via mechanical stability, causality, and construction conditions, the unconditional prior-box evidence factorizes identically as
+$$
+\mathcal{Z}_{\rm raw} \equiv \int \mathcal{L}_{\rm data}(\theta)\,\mathbb{I}_{\rm acc}(\theta)\,\pi_{\rm box}(\theta)\,d\theta = f_{\rm acc}\,\mathcal{Z}_{\rm data},
+\qquad
+\mathcal{Z}_{\rm data} \equiv \int \mathcal{L}_{\rm data}(\theta)\,\pi_{\rm acc}(\theta)\,d\theta = \langle \mathcal{L}_{\rm data} \rangle_{\rm acc},
+$$
+where $\pi_{\rm acc}(\theta) = \mathbb{I}_{\rm acc}(\theta)\pi_{\rm box}(\theta)/f_{\rm acc}$ is the normalized prior over physically admissible (causal, mechanically stable) EOSs. Below we report **both** the astronomical data evidence $\ln\mathcal{Z}_{\rm data}$ and the construction-filter acceptance fraction $f_{\rm acc}$ (along with $\ln\mathcal{Z}_{\rm raw} = \ln f_{\rm acc} + \ln\mathcal{Z}_{\rm data}$) for all 12 ground-state models and the 3 `P1_CFL` diagnostic runs under the baseline `J0348 + 4 NICER + GW170817` likelihood:
 
-### 3. 2SC$\to$CFL Phase-Boundary Breakdown of Fixed-Window QHC21 (`P1`) under $K'>0$
-Because $|\sigma_s|$ is substantially larger in the 2SC phase than in the CFL phase, $K'>0$ preferentially stabilizes 2SC via $-\frac{K'}{2}\sigma_s|d_3|^2$ and shifts the first-order 2SC$\to$CFL transition density $n_{\rm CFL}^{\rm tr}$ monotonically upward. At $(g_V, H)=(1.1G, 1.52G)$, $n_{\rm CFL}^{\rm tr}$ rises from $2.77 \to 3.36\,n_0$ ($K'=0$) to $2.94 \to 3.55\,n_0$ ($0.5K$), $3.12 \to 3.77\,n_0$ ($1.0K$), $3.28 \to 3.95\,n_0$ ($1.5K$), and $3.48 \to 4.19\,n_0$ ($2.0K$), crossing QHC21's fixed upper matching density $n_U = 3.5\,n_0$ near $K' \approx 0.4K$. Consequently:
-- Strict true-CFL matching at fixed $n_U=3.5\,n_0$ (`P1`) suffers an evidence collapse at $K'=K$ ($\Delta\ln\mathcal{Z} = -5.35 \pm 0.32$), pushing survivors into an extreme high-stiffness corner ($g_V/G=1.526$, $M_{\max}=2.51\,M_\odot$, $c_{s,\max}^2=0.99$, pQCD compatibility $0.00$) and artificially restricting $K'/K = 0.26\,[0.04, 0.39]$ when $K'$ is free.
-- Allowing $n_U \in [3.5, 5.5]\,n_0$ (`P2`) eliminates this boundary artifact completely ($\Delta\ln\mathcal{Z}(\text{P2 vs P1 at } K'=K) = +6.13 \pm 0.32$), shifting $n_U$ upward to $4.91\,[4.29, 5.34]\,n_0$.
+| Model | $f_{\rm acc}$ | $\ln\mathcal{Z}_{\rm data}$ (acc. prior) | $\ln\mathcal{Z}_{\rm raw}$ (raw box) | $g_V/G$ med [68%] | $H/G$ med [68%] | $K'/K$ med [68%] | $r(g_V,H)$ | $r(H,K')$ | $@n_U$ 2SC/CFL | $\bar{\Delta}_{\rm CFL}(5n_0)$ (MeV) | pQCD |
+|---|---:|---:|---:|---|---|---|---:|---:|---|---:|---:|
+| `P1_Kp0` | $4.4\%$ | $-14.252\pm 0.079$ | $-17.385$ | $1.098\,[0.940,1.303]$ | $1.542\,[1.510,1.574]$ | $0$ (fixed) | $+0.84$ | — | $1.6\% / 98.4\%$ | $221.4$ (100% CFL) | $0.26$ |
+| `P1_Kp1` | $5.1\%$ | $-14.566\pm 0.063$ | $-17.541$ | $0.632\,[0.517,0.805]$ | $1.282\,[1.228,1.327]$ | $1$ (fixed) | $+0.87$ | — | $99.3\% / 0.7\%$ | $173.1$ (60% CFL) | $0.99$ |
+| `P1_KpFree` | $5.0\%$ | $-14.413\pm 0.069$ | $-17.402$ | $0.664\,[0.473,1.098]$ | $1.261\,[1.170,1.531]$ | $1.27\,[0.31,1.76]$ | $+0.94$ | $-0.86$ | $79.0\% / 21.0\%$ | $186.9$ (43% CFL) | $0.84$ |
+| `P2_Kp0` | $6.3\%$ | $-13.776\pm 0.066$ | $-16.547$ | $1.025\,[0.873,1.254]$ | $1.536\,[1.482,1.590]$ | $0$ (fixed) | $+0.80$ | — | $0.0\% / 100.0\%$ | $219.9$ (100% CFL) | $0.38$ |
+| `P2_Kp1` | $7.0\%$ | $-13.878\pm 0.066$ | $-16.540$ | $0.987\,[0.760,1.204]$ | $1.485\,[1.375,1.553]$ | $1$ (fixed) | $+0.89$ | — | $10.4\% / 89.6\%$ | $216.9$ (92% CFL) | $0.50$ |
+| `P2_KpFree` | $6.8\%$ | $-13.874\pm 0.044$ | $-16.560$ | $0.951\,[0.610,1.202]$ | $1.480\,[1.208,1.542]$ | $0.86\,[0.29,1.67]$ | $+0.90$ | $-0.62$ | $22.5\% / 77.5\%$ | $215.8$ (78% CFL) | $0.59$ |
+| `P3_Kp0` | $21.1\%$ | $-13.660\pm 0.070$ | $-15.217$ | $0.900\,[0.536,1.311]$ | $1.487\,[1.134,1.687]$ | $0$ (fixed) | $+0.62$ | — | — | $219.8$ (81% CFL) | $0.55$ |
+| `P3_Kp1` | $20.7\%$ | $-13.519\pm 0.073$ | $-15.095$ | $0.903\,[0.518,1.294]$ | $1.425\,[1.098,1.621]$ | $1$ (fixed) | $+0.59$ | — | — | $216.1$ (74% CFL) | $0.59$ |
+| `P3_KpFree` | $21.1\%$ | $-13.479\pm 0.069$ | $-15.035$ | $0.914\,[0.504,1.300]$ | $1.439\,[1.083,1.645]$ | $0.97\,[0.41,1.70]$ | $+0.63$ | $-0.07$ | — | $224.4$ (73% CFL) | $0.53$ |
+| `P4_Kp0` | $38.6\%$ | $-13.593\pm 0.061$ | $-14.545$ | $1.161\,[0.615,1.565]$ | $1.186\,[0.785,1.623]$ | $0$ (fixed) | $-0.47$ | — | — | $221.6$ (50% CFL) | $0.52$ |
+| `P4_Kp1` | $35.3\%$ | $-13.542\pm 0.060$ | $-14.584$ | $1.110\,[0.566,1.573]$ | $1.052\,[0.743,1.575]$ | $1$ (fixed) | $-0.34$ | — | — | $229.7$ (41% CFL) | $0.55$ |
+| `P4_KpFree` | $36.0\%$ | $-13.551\pm 0.043$ | $-14.573$ | $1.088\,[0.520,1.552]$ | $1.099\,[0.758,1.565]$ | $0.94\,[0.31,1.66]$ | $-0.41$ | $-0.11$ | — | $225.5$ (42% CFL) | $0.57$ |
+| *`P1_CFL_Kp0`* | *$1.6\%$* | *$-13.183\pm 0.101$* | *$-17.338$* | *$1.096\,[0.972,1.325]$* | *$1.544\,[1.515,1.575]$* | *$0$ (diag.)* | *$+0.90$* | — | *$0\% / 100\%$* | *$221.9$ (100% CFL)* | *$0.23$* |
+| *`P1_CFL_Kp1`* | *$0.03\%$* | *$-15.011\pm 0.327$* | *$-23.183$* | *$1.577\,[1.481,1.618]$* | *$1.563\,[1.559,1.574]$* | *$1$ (diag.)* | *$+0.79$* | — | *$0\% / 100\%$* | *$233.1$ (100% CFL)* | *$0.00$* |
+| *`P1_CFL_KpFree`* | *$0.29\%$* | *$-13.445\pm 0.154$* | *$-19.289$* | *$1.194\,[1.040,1.354]$* | *$1.540\,[1.516,1.568]$* | *$0.17\,[0.07,0.48]$* | *$+0.83$* | *$+0.24$* | *$0\% / 100\%$* | *$222.6$ (100% CFL)* | *$0.24$* |
 
-### 4. How Admitting $K'$ vs. Varying the Crossover Prescription Shifts $(g_V, H)$
-- **Effect of admitting $K' \in [0, 2K]$ across flexible crossovers (`P2`–`P4`)**: Bare $H/G$ shifts systematically **downward** by $\Delta H/G = -0.037$ (`P2`), $-0.063$ (`P3`), and $-0.083$ (`P4`) at $K'=K$ (and $-0.031$, $-0.069$, $-0.066$ when marginalized over $K'\in[0,2K]$), while $g_V/G$ shifts downward slightly in the flexible boundary-free models ($\Delta g_V/G = -0.033$ in `P3`, $-0.057$ in `P4`) and its 90% upper bound drops across all three (`P2`: $1.418\to 1.391$; `P3`: $1.530\to 1.483$; `P4`: $1.697\to 1.669$). Current neutron-star observations do **not** constrain $K'/K$ once the matching density is free ($|\Delta\ln\mathcal{Z}(K'\text{ free vs }0)| \le 0.22$, posterior medians $0.87$–$1.03$). Crucially, in `P2`, the physical CFL gap $\bar{\Delta}_{\rm CFL}(5n_0)$ remains nearly invariant ($220.1 \to 219.0\text{ MeV}$): **admitting $K'$ does not cure `Poly5`'s excessive gap ($>200\text{ MeV}$)**, while non-absorbable microscopic splitting $\Delta_{ud}-\Delta_{ds}(5n_0)$ jumps $+47\%$ ($17.9 \to 26.4\text{ MeV}$ at $K'=K$) and $M_s(5n_0)$ rises $+15.1\text{ MeV}$ ($303.1 \to 318.2\text{ MeV}$).
-- **Dominance of crossover prescription & sign reversal of $r(g_V, H)$**: Varying the crossover prescription overwhelms both $K'$ and low-density nuclear-EOS uncertainties. At $K'=0$, the 68% CI width of $H/G$ expands **$13.0\times$** from `P1` ($0.063$) $\to$ `P2` ($0.110$) $\to$ `P3` ($0.584$) $\to$ `P4` ($0.818$), and the 68% CI width of $g_V/G$ expands **$2.7\times$** ($0.351 \to 0.388 \to 0.773 \to 0.935$). Simultaneously, the posterior correlation $r(g_V, H)$ **reverses sign** from strongly positive in `Poly5` (`+0.91` in `P1`, `+0.82` in `P2`) and Masuda (`+0.62` in `P3`) to **moderately negative (`-0.41` to `-0.38`) in $\tanh$ $P(\varepsilon)$ (`P4`)**. Smooth boundary-free crossovers are strongly favored over `Poly5` by the direct multi-messenger evidence ($\Delta\ln\mathcal{Z}(\text{P4 vs P2}) = +2.15 \pm 0.07$ at $K'=0$ and $+2.30 \pm 0.05$ with $K'$ free; $\Delta\ln\mathcal{Z}(\text{P4 vs P1}) = +3.01 \pm 0.10$ at $K'=0$ and $+4.77 \pm 0.14$ with $K'$ free).
+*(In the $\bar{\Delta}_{\rm CFL}(5n_0)$ column, the median is evaluated strictly over posterior draws that are in the CFL phase at $5n_0$, with the CFL posterior fraction at $5n_0$ in parentheses; the remaining draws at $5n_0$ are in 2SC or unpaired NQ with $\Delta_{ds}=\Delta_{su}=0$. Full 90% intervals, $\bar{\Delta}_{\rm CFL}(7n_0)$, flavor splitting $\Delta_{ud}-\Delta_{ds}(5n_0)$, and $M_s(5n_0)$ are given in Verification below.)*
 
-### 5. Dataset, Nuclear-EOS, and Perturbative-QCD (`+pQCD`) Robustness
-Across `P2`–`P4`, macroscopic observables and nuclear symmetry parameters are stable ($M_{\max}\approx 2.20\text{--}2.30\,M_\odot$, $R_{1.4}\approx 11.99\text{--}12.05\text{ km}$, $\Lambda_{1.4}\approx 371\text{--}394$, $L\approx 43.8\text{--}44.6\text{ MeV}$, $K_{\rm sym}\approx -122\text{ to }-135\text{ MeV}$), and stratifying soft ($L<48\text{ MeV}$) vs. stiff ($L>56\text{ MeV}$) nuclear EOSs shifts $(g_V/G, H/G)$ by $|\Delta H/G|\le 0.07$, $|\Delta g_V/G|\le 0.16$. Adding the Komoltsev–Kurkela pQCD likelihood at $\mu_H=2.6\text{ GeV}$ (`+pQCD`) caps $g_V/G$ cleanly below $\sim 1.07$ (`P2`), $\sim 0.97$ (`P3`), and $\sim 1.21$ (`P4`), preserves the downward $K'$-induced $H/G$ shift (`P2`: $1.490\to 1.451$; `P3`: $1.401\to 1.332$; `P4`: $1.252\to 1.183$), and slightly improves pQCD survival when $K'>0$ (`0.40 -> 0.45` in `P2`, `0.55 -> 0.57` in `P3`, `0.55 -> 0.58` in `P4`).
+### 3. Phase-Regime Switch in Fixed-Window (`P1`) and Variable-Window (`P2`) Continuity under $K'>0$
+Matching `Poly5` to the **true quark ground state** at $n_U$ overturns the CFL-only artifact (`P1_CFL`) and reveals a genuine, large-amplitude phase-regime switch driven by $K'$:
+
+- **No evidence collapse in `P1`**: On the true quark ground state, turning on $K'=K$ incurs essentially no Bayes-factor penalty in fixed-window QHC21 (`P1`): $\Delta\ln\mathcal{Z}_{\rm raw}(K'=K \text{ vs } 0) = -0.156 \pm 0.108$ and $\Delta\ln\mathcal{Z}_{\rm data}(K'=K \text{ vs } 0) = -0.314 \pm 0.101$ (and for $K'$ free vs. $K'=0$: $\Delta\ln\mathcal{Z}_{\rm raw} = -0.017$, $\Delta\ln\mathcal{Z}_{\rm data} = -0.161$). By contrast, artificially forbidding 2SC matching (`P1_CFL`) produces $\Delta\ln\mathcal{Z}_{\rm raw} = -5.845$ and pushes survivors to $(g_V/G, H/G) = (1.577, 1.563)$ with $0\%$ pQCD compatibility.
+- **Physical mechanism of the CFL$\to$2SC switch in `P1`**:
+  - At $K'=0$, the causal 2SC-at-$3.5n_0$ subpopulation ($2.82\%$ of raw draws, prior median $M_{\max}=1.84\,M_\odot$, only $25.6\%$ reaching $M_{\max}\ge 2.0\,M_\odot$, $\ln\langle\mathcal{L}\rangle_{\rm sub}=-17.933$) is far softer than the CFL-at-$3.5n_0$ corridor ($1.54\%$ of draws, $100\%$ reaching $\ge 2.0\,M_\odot$, $\ln\langle\mathcal{L}\rangle_{\rm sub}=-13.227$), so the `P1_Kp0` posterior is **$98.4\%$ CFL-matched** with $(g_V/G, H/G) = (1.098, 1.542)$.
+  - At $K'=K$, two anomaly effects act in tandem: (i) the 2SC$\to$CFL coexistence density gap shifts across $n_U = 3.5\,n_0$ over nearly the entire high-$H$ QHC21 corridor (collapsing the CFL-at-$3.5n_0$ acceptance fraction from $1.54\%$ to $0.04\%$), while (ii) the large strange condensate in 2SC ($M_s \approx 480\text{ MeV}$) enhances $H_{\rm eff}^{\rm 2SC} = H - \frac{K'}{4}\sigma_s$, expanding causal 2SC-at-$3.5n_0$ acceptance to $5.07\%$, lifting its prior median $M_{\max}$ to $2.08\,M_\odot$ ($61.1\%$ reaching $\ge 2.0\,M_\odot$), and increasing $\ln\langle\mathcal{L}\rangle_{\rm sub}$ by $+3.37$ log units to $-14.565$.
+  - Consequently, **`P1_Kp1` switches to $99.3\%$ 2SC-matched at $n_U = 3.5\,n_0$**, followed by a stable first-order 2SC$\to$CFL phase transition inside $98.9\%$ of maximum-mass neutron stars (median density jump $3.90 \to 4.93\,n_0$, with zero Gerlach–Seidov instability). This shifts the inferred couplings dramatically downward by **$\Delta g_V/G = -0.466$ ($1.098 \to 0.632$)** and **$\Delta H/G = -0.260$ ($1.542 \to 1.282$)**, lowers the high-density CFL gap from $221.4 \to 173.1\text{ MeV}$ at $5n_0$ ($237.0 \to 181.3\text{ MeV}$ at $7n_0$), and raises Komoltsev–Kurkela pQCD compatibility from **$0.26 \to 0.99$** (making `P1_Kp1` favored over `P1_Kp0` by $\Delta\ln\mathcal{Z}_{{\rm data},+{\rm pQCD}} = +1.042$ once pQCD is included).
+  - With $K' \in [0, 2K]$ free (`P1_KpFree`), the posterior spans both regimes ($79.0\%$ 2SC, $21.0\%$ CFL), shifting the median $K'/K$ to **$1.27\,[0.31, 1.76]$** (strongly anticorrelated with bare $H/G$, $r(H, K') = -0.86$), moving $(g_V/G, H/G)$ to $(0.664\,[0.473, 1.098],\, 1.261\,[1.170, 1.531])$, and expanding the 68% CI width of $H/G$ by **$5.6\times$** ($0.064 \to 0.361$).
+- **2SC-matched tail in variable-window `P2`**: Allowing ground-state matching in `P2` also opens a significant 2SC-at-$n_U$ branch at $K'>0$ ($0.0\%$ at $K'=0$, rising to $10.4\%$ at $K'=K$ and **$22.5\%$ with $K'$ free**), inducing $r(H, K') = -0.62$, expanding the 68% CI width of $H/G$ by **$3.1\times$** ($0.108 \to 0.334$) toward lower couplings ($H/G$ 16th percentile drops $1.482 \to 1.208$; $g_V/G$ 16th percentile drops $0.873 \to 0.610$), and lifting pQCD compatibility from $0.38 \to 0.59$.
+
+### 4. Astronomical Data Evidence vs. Construction-Filter Prior Volume (`P1`–`P4` Model Comparison)
+Separating the accepted-prior astronomical data evidence $\ln\mathcal{Z}_{\rm data}$ from the construction-filter acceptance fraction $f_{\rm acc}$ resolves the model-comparison interpretation:
+
+- **Astronomical data alone do not strongly favor smooth boundary-free crossovers over `Poly5`**: Normalized over the physically admissible prior $\pi_{\rm acc}$, the multi-messenger data evidences across `P2`, `P3`, and `P4` are statistically close:
+  - At $K'=0$: $\Delta\ln\mathcal{Z}_{\rm data}(\text{P4 vs P2}) = +0.183 \pm 0.090$, $\Delta\ln\mathcal{Z}_{\rm data}(\text{P3 vs P2}) = +0.116 \pm 0.096$, $\Delta\ln\mathcal{Z}_{\rm data}(\text{P4 vs P1}) = +0.658 \pm 0.100$.
+  - With $K'$ free: `P3` ($-13.479$) and `P4` ($-13.551$) reverse order within $1\sigma$, and $\Delta\ln\mathcal{Z}_{\rm data}(\text{P4 vs P2}) = +0.323 \pm 0.062$, $\Delta\ln\mathcal{Z}_{\rm data}(\text{P3 vs P2}) = +0.395 \pm 0.082$, $\Delta\ln\mathcal{Z}_{\rm data}(\text{P4 vs P1}) = +0.862 \pm 0.081$.
+  - Even with `+pQCD` included at $K'$ free, $\Delta\ln\mathcal{Z}_{{\rm data},+{\rm pQCD}}(\text{P4 vs P2}) = +0.289$ and $(\text{P4 vs P1}) = +0.484$ (whereas at $K'=0$, `+pQCD` gives $+1.374$ for `P4` over `P1` solely because `P1_Kp0` is stuck in the stiff CFL corner).
+  - Furthermore, under the diagnostic `P1_CFL_Kp0` filter (which removes the softer 2SC-at-$3.5n_0$ region from $\pi_{\rm acc}$), $\ln\mathcal{Z}_{\rm data}(\text{P1\_CFL\_Kp0}) = -13.183 \pm 0.101$ actually exceeds `P4_Kp0` ($-13.593$) by $+0.410$!
+- **Raw-box evidence differences reflect construction filters and prior-box volume**: The large raw-box differences $\Delta\ln\mathcal{Z}_{\rm raw}(\text{P4 vs P2}) = +2.002$ ($K'=0$) and $+1.986$ ($K'$ free) are $84\text{--}91\%$ accounted for by $\Delta\ln f_{\rm acc} = +1.819$ ($K'=0$) and $+1.663$ ($K'$ free), reflecting that `Poly5`'s Quartic Density Decomposition filter accepts only $4.4\text{--}7.0\%$ of the uniform box $[0.05, 1.75]\times[0.60, 1.85]$, versus $21\%$ for `P3` and $35\text{--}39\%$ for `P4`. Restricting the prior box to the sub-region $g_V/G \in [0.40, 1.40], H/G \in [1.15, 1.65]$ raises `P2`'s $f_{\rm acc}$ from $6.3\% \to 20.2\%$ ($K'=0$) and immediately cuts $\Delta\ln\mathcal{Z}_{\rm raw}(\text{P4 vs P2})$ from $+2.002 \to +0.695$ (and $+1.986 \to +0.779$ with $K'$ free), while $\Delta\ln\mathcal{Z}_{\rm data}$ stays near zero ($+0.069$ and $+0.133$).
+
+### 5. Joint Impact of Admitting $K'$ vs. Varying the Crossover Prescription (and Dataset/Nuclear Robustness)
+- **Effect of admitting $K'$ across prescriptions**: Across all four prescriptions, admitting $K'=K$ shifts bare $H/G$ **downward**—dramatically in fixed-window `P1` ($\Delta H/G = -0.260$, $\Delta g_V/G = -0.466$ via the CFL$\to$2SC phase switch), moderately in `P2` ($\Delta H/G = -0.051$ median, $-0.107$ at the 16th percentile; $-0.274$ at the 16th percentile when $K'$ is free), and mildly in boundary-free `P3` ($\Delta H/G = -0.062$) and `P4` ($\Delta H/G = -0.134$). In `P2`–`P4`, current neutron-star data do not constrain $K'/K$ ($|\Delta\ln\mathcal{Z}_{\rm data}| \le 0.18$, medians $0.86\text{--}0.97$), whereas in `P1` the 2SC branch tilts $K'/K$ upward to $1.27\,[0.31, 1.76]$ without a statistically significant Bayes-factor preference ($|\Delta\ln\mathcal{Z}| \le 0.16$). In the CFL phase (`P2`–`P4`), $K'=K$ drives non-absorbable increases in flavor gap splitting $\Delta_{ud}-\Delta_{ds}(5n_0)$ by $+8.3$ to $+9.5\text{ MeV}$ ($+46\text{--}52\%$) and strange quark mass $M_s(5n_0)$ by $+15\text{ MeV}$.
+- **Dominance of crossover prescription & $r(g_V, H)$ sign reversal**: Varying the crossover prescription still dominates the inferred $(g_V, H)$ credible region. At $K'=0$, the 68% CI width of $H/G$ expands **$13.1\times$** from `P1` ($0.064$) $\to$ `P2` ($0.108$) $\to$ `P3` ($0.553$) $\to$ `P4` ($0.838$), and the 68% CI width of $g_V/G$ expands **$2.6\times$** ($0.363 \to 0.381 \to 0.775 \to 0.950$). Even with $K'$ free (which broadens `P1` to $0.361$ and `P2` to $0.334$ via the 2SC branch), the $H/G$ width still spans $2.4\times$ to `P4` ($0.807$), and the posterior correlation $r(g_V, H)$ **reverses sign** from strongly positive in `Poly5` (`+0.84` to `+0.94` in `P1`; `+0.80` to `+0.90` in `P2`) and Masuda (`+0.59` to `+0.63` in `P3`) to **negative (`-0.47` to `-0.34`) in $\tanh$ $P(\varepsilon)$ (`P4`)**.
+- **Dataset, nuclear-EOS, and `+pQCD` robustness**: Macroscopic observables and nuclear symmetry parameters are stable across all four prescriptions ($M_{\max}\approx 2.16\text{--}2.30\,M_\odot$, $R_{1.4}\approx 11.97\text{--}12.19\text{ km}$, $\Lambda_{1.4}\approx 376\text{--}425$, $L\approx 43.0\text{--}45.2\text{ MeV}$, $K_{\rm sym}\approx -114\text{ to }-137\text{ MeV}$). Stratifying soft ($L<48\text{ MeV}$) vs. stiff ($L>56\text{ MeV}$) nuclear EOSs shifts couplings by $|\Delta H/G|\le 0.082$, $|\Delta g_V/G|\le 0.132$. Adding `+pQCD` caps $g_V/G$ below $\sim 0.85$ (`P1` free), $\sim 1.03$ (`P2` free), $\sim 0.96$ (`P3` free), and $\sim 1.16$ (`P4` free), while preserving the downward $H/G$ shift under $K'>0$ across all four prescriptions (`P1`: $1.518\to 1.248$; `P2`: $1.491\to 1.417$; `P3`: $1.400\to 1.335$; `P4`: $1.343\to 1.135$).
 
 ## Claim
 
 `improvement of the published record`
 
-*Scope qualification*: This result quantitatively resolves the joint $(g_V, H, K')$ inference and crossover model-dependence question for the standard vacuum-calibrated three-flavor HK-NJL model with constant dense-regime couplings $(g_V, H, K')$, a $\beta$-equilibrated nuclear meta-model family ($E_0, K_0, J_0, E_{\rm sym,0}, L, K_{\rm sym}, J_{\rm sym}$), four continuity prescriptions, and 2024–2025 pulsar/NICER/GW170817 (+pQCD) likelihoods. Alternative vacuum NJL calibrations (RHK/LKW), density-dependent effective couplings, explicit hyperon/$\Delta$-isobar hadronic sectors, and spatially inhomogeneous or non-BCS pairing phases remain outside the present scope.
+*Scope qualification*: This result quantitatively resolves the joint $(g_V, H, K')$ inference, three-phase ground-state matching, and crossover model-dependence problem for the standard vacuum-calibrated three-flavor HK-NJL model with constant dense-regime couplings $(g_V, H, K')$, a $\beta$-equilibrated nuclear meta-model family ($E_0, K_0, J_0, E_{\rm sym,0}, L, K_{\rm sym}, J_{\rm sym}$), four continuity prescriptions, and 2024–2025 pulsar/NICER/GW170817 (+pQCD) likelihoods. Alternative vacuum NJL parameterizations (RHK/LKW), density-dependent couplings, explicit hyperon/$\Delta$-isobar hadronic sectors, and spatially inhomogeneous or non-BCS pairing phases remain outside the present scope.
 
 ## Which open part
 
 This work directly addresses the open questions posed and restated across all four listed problem sources:
 
-1. **Baym et al. (`1707.04966`, Sec. VI & Sec. VIII)**: Fixed $K'=0$ in QHC18 while qualitatively noting that $K'>0$ stiffens quark matter and permits larger $g_V$, and explicitly listed as open an exhaustive determination of quark-interaction parameter ranges consistent with hadron–quark continuity and astrophysical data, including the axial-anomaly-induced Kobayashi–Maskawa–'t Hooft (KMT) chiral–diquark coupling $K'$.
-2. **Kojo, Baym & Hatsuda (`2111.11919`, QHC21, Sec. IV & App. B)**: Fixed $K'=0$ and $(n_L, n_U)=(1.5, 3.5)\,n_0$ without Bayesian inference, checking only four discrete $(n_L, n_U)$ corners in Appendix B. We turn the deterministic QHC21 scan into a full multi-messenger Bayesian analysis, add $K'\in[0,2K]$, and uncover the 2SC$\to$CFL phase-boundary breakdown of fixed-$n_U=3.5\,n_0$ continuity for $K'\gtrsim 0.5K$.
-3. **Grundler & Li (`2602.06696`, Sec. IV)**: Performed a multi-messenger Bayesian analysis using the smooth $\tanh$ $P(\varepsilon)$ crossover and 2024–2025 NICER likelihoods, but replaced microscopic quark interactions with a two-parameter phenomenological trace-anomaly parameterization and restated the microscopic quark-coupling constraints as open. We replace their phenomenological quark sector with the full three-flavor HK-NJL model (`P4`) on the same 2024–2025 NICER dataset and compare directly against `P1`–`P3`.
-4. **Huang & Gao (`2609.22450`, App. A & App. C)**: Compared `Poly5` and boundary-free Masuda crossovers in HK-NJL against a 10D PCA-KDE EOS surrogate, but fixed $K'\equiv 0$ throughout. We extend this comparison to $K'\neq 0$, evaluate direct TOV+tidal multi-messenger likelihoods without surrogates, include `P4`, and prove quantitatively that admitting $K'>0$ shifts bare $H/G$ downward without eliminating `Poly5`'s high-gap pathology.
+1. **Baym et al. (`1707.04966`, Sec. VI & Sec. VIII)**: Fixed $K'=0$ in QHC18 while qualitatively noting that $K'>0$ stiffens quark matter and permits larger $g_V$ at fixed $H$, and explicitly posed as open an exhaustive determination of quark-interaction ranges consistent with hadron–quark continuity and astrophysical data, including the axial-anomaly-induced KMT chiral–diquark coupling $K'$.
+2. **Kojo, Baym & Hatsuda (`2111.11919`, QHC21, Sec. IV & App. B)**: Fixed $K'=0$ and $(n_L, n_U)=(1.5, 3.5)\,n_0$ deterministically without Bayesian inference, sampling only four discrete $(n_L, n_U)$ corners in Appendix B. We convert QHC21 into a full multi-messenger Bayesian analysis on the true three-phase quark ground state, add $K'\in[0,2K]$, and uncover the $K'$-induced CFL$\to$2SC phase-regime switch at $n_U=3.5\,n_0$ (shifting $g_V/G$ from $1.10\to 0.63$, $H/G$ from $1.54\to 1.28$, and pQCD compatibility from $0.26\to 0.99$).
+3. **Grundler & Li (`2602.06696`, Sec. IV)**: Conducted a multi-messenger Bayesian inference with the smooth $\tanh$ $P(\varepsilon)$ crossover and 2024–2025 NICER data using a phenomenological trace-anomaly quark meta-model, restating microscopic quark-coupling inference as open. We replace their phenomenological quark sector with the full three-flavor HK-NJL model (`P4`) on the same 2024–2025 NICER dataset and compare directly against `P1`–`P3`.
+4. **Huang & Gao (`2609.22450`, App. A & App. C)**: Compared `Poly5` and boundary-free Masuda crossovers in HK-NJL against a 10D PCA-KDE EOS surrogate trained with pQCD, fixing $K'\equiv 0$. We extend the comparison to $K'\neq 0$, evaluate direct TOV+tidal multi-messenger likelihoods without surrogates, include `P4`, separate accepted-prior astronomical evidence ($\ln\mathcal{Z}_{\rm data}$) from construction-filter volume ($\ln f_{\rm acc}$), and quantify how true ground-state 2SC matching alters `Poly5` coupling bounds and pairing gaps.
 
 ## Derivation
 
@@ -89,24 +116,16 @@ $$
 $$
 where $\phi_{ij} = (\bar{q}_R)^j_a (q_L)^i_a$ and $(d_{L,R})_{ia} = \epsilon_{ijk}\epsilon_{abc}(q_{L,R})^T_{jb} C (q_{L,R})_{kc}$. Vacuum chiral parameters are fixed to the Hatsuda–Kunihiro (HK) set (`1707.04966`, Table 1): $\Lambda = 631.4\text{ MeV}$, $m_{u,d}=5.5\text{ MeV}$, $m_s=135.7\text{ MeV}$, $G\Lambda^2=1.835$, $K\Lambda^5=9.29$. Tree-level Fierz transformation of the instanton vertex yields $K'/K=1$, with $K'>0$ favoring positive-parity pairing ($\langle d_L\rangle = -\langle d_R\rangle$).
 
-In the mean-field approximation with chiral condensates $\sigma_i = \langle\bar{q}_i q_i\rangle$ ($i=1,2,3\leftrightarrow u,d,s$; $\sigma_i<0$), diquark condensates $d_i = \langle q^T C i\gamma_5 R_i q\rangle$ with $(R_1, R_2, R_3)=(\tau_7\lambda_7, \tau_5\lambda_5, \tau_2\lambda_2)$ for $(ds, su, ud)$ pairing, and total quark number density $n_q = \sum_{i=u,d,s}\langle q_i^\dagger q_i\rangle$, the constituent quark masses and pairing gaps are
+In mean-field theory with chiral condensates $\sigma_i = \langle\bar{q}_i q_i\rangle$ ($i=1,2,3\leftrightarrow u,d,s$; $\sigma_i<0$), diquark condensates $d_i = \langle q^T C i\gamma_5 R_i q\rangle$ with $(R_1, R_2, R_3)=(\tau_7\lambda_7, \tau_5\lambda_5, \tau_2\lambda_2)$ for $(ds, su, ud)$ pairing, and total quark number density $n_q = \sum_{i=u,d,s}\langle q_i^\dagger q_i\rangle$, the constituent quark masses and pairing gaps are
 $$
 M_i = m_i - 4G\sigma_i + 2K\prod_{j\neq i}\sigma_j + \frac{K'}{4}|d_i|^2,
 \qquad
 \Delta_i = -2d_i\!\left(H - \frac{K'}{4}\sigma_i\right)
 \qquad (i=1,2,3).
 $$
-Note the essential flavor-asymmetric feedback: $\Delta_3 = \Delta_{ud}$ receives an enhancement proportional to the large strange condensate $-\frac{K'}{4}\sigma_s > 0$, while $M_s$ receives positive mass feedback $+\frac{K'}{4}|d_3|^2$.
+In the 2SC phase ($d_1=d_2=0, d_3\neq 0$), the unpaired strange quark remains heavy ($M_s \approx 480\text{ MeV}$, $\sigma_s \approx -0.072\,\Lambda^3$), producing an effective $ud$ diquark coupling $H_{\rm eff}^{\rm 2SC} = H - \frac{K'}{4}\sigma_s \approx H + 0.091\,(K'/K)\,G$. In the CFL phase, partial restoration of chiral symmetry reduces $|\sigma_s|$, making the $K'$ sensitivity smaller and strongly density-dependent while generating flavor gap splitting $\Delta_{ud} - \Delta_{ds}$ and positive strange-mass feedback $+\frac{K'}{4}|d_3|^2$.
 
-The effective chemical potential matrix in color-flavor space is
-$$
-\hat{\mu} = \mu_q^*\,\mathbb{I} + \mu_3\lambda_3 + \mu_8\lambda_8 + \mu_Q Q,
-\qquad
-\mu_q^* \equiv \mu_q - 2g_V n_q,
-\qquad
-Q = \mathrm{diag}\!\left(\tfrac{2}{3}, -\tfrac{1}{3}, -\tfrac{1}{3}\right),
-$$
-where $\mu_q = \mu_B/3$ and $\beta$-equilibrium sets $\mu_e = \mu_\mu = -\mu_Q$. Regularizing the single-quark Dirac-sea and Bogoliubov spectrum with a sharp three-momentum cutoff $|\mathbf{p}| \le \Lambda$, the vacuum-subtracted thermodynamic potential (including free relativistic electrons and muons, $\Omega_l$) is
+With effective chemical potential matrix $\hat{\mu} = \mu_q^*\,\mathbb{I} + \mu_3\lambda_3 + \mu_8\lambda_8 + \mu_Q Q$ ($\mu_q^* \equiv \mu_q - 2g_V n_q$, $\mu_q = \mu_B/3$, $\mu_e = \mu_\mu = -\mu_Q$) and sharp three-momentum cutoff $|\mathbf{p}| \le \Lambda$, the vacuum-subtracted grand potential (including free relativistic electrons and muons, $\Omega_l$) is
 $$
 \Omega(\mu_q) = \Omega_{\rm single}(M_i, \Delta_i, \mu_q^*, \mu_3, \mu_8, \mu_Q) + \Omega_{\rm cond} - \Omega_{\rm vac} + \sum_{l=e,\mu}\Omega_l(\mu_Q),
 $$
@@ -115,34 +134,10 @@ $$
 \Omega_{\rm cond} = \sum_{i=1}^3\!\left[2G\sigma_i^2 + \left(H - \frac{K'}{2}\sigma_i\right)|d_i|^2\right] - 4K\sigma_u\sigma_d\sigma_s - g_V n_q^2.
 $$
 
-#### Exact $72\times 72$ Block Reduction and Hellmann–Feynman Stationarity
-In the $72\times 72$ Nambu–Gorkov basis ($9\text{ color-flavor} \times 4\text{ Dirac} \times 2\text{ Nambu}$), the Bogoliubov–de Gennes Hamiltonian commutes with helicity along $\hat{\mathbf{p}}$ and decomposes **exactly** into two identical $36\times 36$ spin sectors; each $36\times 36$ real symmetric matrix block-diagonalizes identically into:
-- three $4\times 4$ blocks for the paired off-diagonal color-flavor doublets $(rd, gu)$ (gap $\Delta_3$), $(rs, bu)$ (gap $\Delta_2$), and $(gs, bd)$ (gap $\Delta_1$), and
-- one $12\times 12$ block coupling the three color-flavor diagonal states $(ru, gd, bs)$ with off-diagonal gaps $(\Delta_3, \Delta_2, \Delta_1)$.
+#### Block Reduction, Hellmann–Feynman Stationarity, and $g_V$-Decoupling
+In the $72\times 72$ Nambu–Gorkov basis, helicity conservation decomposes the Bogoliubov–de Gennes Hamiltonian identically into two degenerate $36\times 36$ real symmetric sectors, each block-diagonalizing into three $4\times 4$ blocks for $(rd, gu)$, $(rs, bu)$, $(gs, bd)$ and one $12\times 12$ block for $(ru, gd, bs)$. Using a small smoothing temperature $T = 0.2\text{ MeV}$ in $\Omega_{\rm single} = -\int_0^\Lambda \frac{p^2\,dp}{2\pi^2}\sum_{k=1}^{36}[\frac{|\epsilon_k|}{2} + T\ln(1+e^{-|\epsilon_k|/T})]$, the Hellmann–Feynman theorem gives all 10 analytical derivatives $\partial\Omega_{\rm single}/\partial(M_i, \Delta_i, \mu_q^*, \mu_3, \mu_8, \mu_Q)$ directly from the eigenvectors, and the chain rule cancels all $(G, H, K, K')$ factors identically so stationarity is equivalent to $\sigma_i = \partial\Omega_{\rm single}/\partial M_i$, $d_i = \partial\Omega_{\rm single}/\partial\Delta_i$, and neutrality $n_3 = n_8 = n_Q^{\rm tot} = 0$.
 
-For each eigenvalue $\epsilon_k(p)$ ($k=1,\dots,36$, with spin degeneracy 2), the single-particle potential at small smoothing temperature $T=0.2\text{ MeV}$ (agreeing with the $T=0$ limit to $<10^{-4}\text{ MeV/fm}^3$) is
-$$
-\Omega_{\rm single} = -\int_0^\Lambda \frac{p^2\,dp}{2\pi^2} \sum_{k=1}^{36}\!\left[\frac{|\epsilon_k(p)|}{2} + T\ln\!\left(1 + e^{-|\epsilon_k(p)|/T}\right)\right].
-$$
-By the Hellmann–Feynman theorem, all 10 partial derivatives $\partial\Omega_{\rm single}/\partial(M_i, \Delta_i, \mu_q^*, \mu_3, \mu_8, \mu_Q)$ are evaluated analytically from the eigenvectors without finite differencing, yielding the stationarity and neutrality equations:
-$$
-\sigma_i = \frac{\partial\Omega_{\rm single}}{\partial M_i}, \quad
-d_i = \frac{\partial\Omega_{\rm single}}{\partial \Delta_i}, \quad
-n_q = -\frac{\partial\Omega_{\rm single}}{\partial \mu_q^*}, \quad
-n_3 = -\frac{\partial\Omega_{\rm single}}{\partial \mu_3} = 0, \quad
-n_8 = -\frac{\partial\Omega_{\rm single}}{\partial \mu_8} = 0, \quad
-n_Q = -\frac{\partial\Omega_{\rm single}}{\partial \mu_Q} + n_{Q,e} + n_{Q,\mu} = 0.
-$$
-Because $\partial\Omega_{\rm cond}/\partial\sigma_i = 4G\sigma_i - 2K\prod_{j\neq i}\sigma_j - \frac{K'}{2}|d_i|^2$ and $\partial M_i/\partial\sigma_i = -4G$, $\partial M_j/\partial\sigma_i = 2K\sigma_k$ ($k\neq i,j$), $\partial\Delta_i/\partial\sigma_i = \frac{K'}{2}d_i$, the chain rule cancels all coupling factors identically:
-$$
-\frac{\partial\Omega}{\partial\sigma_i} = 0,\;\frac{\partial\Omega}{\partial d_i} = 0
-\;\Longleftrightarrow\;
-\sigma_i = \frac{\partial\Omega_{\rm single}}{\partial M_i},\; d_i = \frac{\partial\Omega_{\rm single}}{\partial \Delta_i},
-$$
-valid for all $(G, H, K, K')$ provided the Jacobian matrix $\partial(M,\Delta)/\partial(\sigma,d)$ is nonsingular.
-
-#### Exact $g_V$-Decoupling Theorem for Arbitrary $K'$
-Since $g_V$ enters $\Omega_{\rm single}$, the gap equations, and the color/electric neutrality equations exclusively through $\mu_q^* = \mu_q - 2g_V n_q$, any stationary solution of the $g_V=0$ system at $(\mu_q^*, H, K')$ with pressure $P_0(\mu_q^*)$ and quark density $n_q(\mu_q^*)$ maps **bijectively** to an exact stationary solution at any $g_V \ge 0$ via
+Because $g_V$ enters $\Omega_{\rm single}$, the gap equations, and the neutrality equations solely through $\mu_q^* = \mu_q - 2g_V n_q$, any $g_V=0$ stationary solution $(\mu_q^*, P_0, n_q)$ at $(H, K')$ maps bijectively to any $g_V \ge 0$ via
 $$
 \mu_B = 3\!\left[\mu_q^* + 2g_V n_q(\mu_q^*)\right],
 \qquad
@@ -150,21 +145,30 @@ P_Q(\mu_B) = P_0(\mu_q^*) + g_V n_q(\mu_q^*)^2,
 \qquad
 \varepsilon_Q(\mu_B) = \mu_B n_B - P_Q(\mu_B) = \varepsilon_0(\mu_q^*) + g_V n_q(\mu_q^*)^2,
 $$
-preserving the thermodynamic identity $dP_Q/d\mu_B = n_B = n_q/3$. Solving all three competing quark phases—unpaired normal quark (NQ, analytic $T=0$), two-flavor superconducting (2SC, analytic unpaired + $4\times 4$ paired), and three-flavor CFL (5D symmetric solver with full 9D residual verification and fallback)—on a 2D $(H/G, K'/K)$ grid at $g_V=0$, re-indexing onto a common baryon-density grid $\xi = n_B/n_0 \in [1.5, 11.5]$ (preventing threshold clipping under interpolation), and taking the global upper envelope $P_Q(\mu_B) = \max\{0, P_{\rm NQ}(\mu_B), P_{\rm 2SC}(\mu_B), P_{\rm CFL}(\mu_B)\}$ yields the three-phase ground-state EOS for all continuous $(g_V/G, H/G, K'/K)$ (verified to $\le 0.111\%$ in $P$ and $\le 0.004\%$ in $n_B$ against direct off-grid 10D solves).
+preserving $dP_Q/d\mu_B = n_B = n_q/3$. All three competing quark phases—unpaired normal quark (NQ, analytic $T=0$), 2SC (analytic unpaired + $4\times 4$ paired, traced from dual mid- and high-$\mu_q^*$ seeds to prevent chiral-restoration gaps at low $H$), and CFL (5D symmetric solver with full 9D residual verification and fallback)—are tabulated on a refined $18\times 5$ $(H/G, K'/K)$ grid at $g_V=0$ and re-indexed onto a common baryon-density mesh $\xi = n_B/n_0 \in [1.5, 11.5]$ with step $0.05\,n_0$. Because bilinear interpolation is performed at fixed $n_B$, linear combinations of $(P_0(n_B), \mu_q^*(n_B))$ preserve $\partial P_0/\partial n_B = 3 n_B\,\partial\mu_q^*/\partial n_B$ identically across grid cells (verified off-grid to $\le 0.064\%$ in $P$ for CFL and $\le 0.118\%$ in $P$ for 2SC against direct 10D/7D solves).
+
+#### Three-Phase Thermodynamic Ground State and Convex-Envelope Uniqueness
+At any $(g_V, H, K')$, the thermodynamic quark ground state is the convex upper envelope
+$$
+P_Q(\mu_B) = \max\!\big\{0,\, P_{\rm NQ}(\mu_B),\, P_{\rm 2SC}(\mu_B),\, P_{\rm CFL}(\mu_B)\big\}.
+$$
+Every crossing $\mu_{\rm tr}$ where two pure-phase pressures intersect ($P_a(\mu_{\rm tr}) = P_b(\mu_{\rm tr})$) is located by bisection to $<10^{-5}\text{ MeV}$, yielding a first-order Maxwell transition with constant pressure $P_{\rm tr}$, density jump $n_- \to n_+$, and energy-density jump $\Delta\varepsilon = \mu_{\rm tr}(n_+ - n_-)$.
+
+By strict convexity of each pure-phase branch ($d^2 P_b/d\mu_B^2 = \chi_b > 0$), a pure phase $b \in \{\text{NQ}, \text{2SC}, \text{CFL}\}$ is the unique global thermodynamic ground state at baryon density $n_U$ if and only if, at the chemical potential $\mu_U^{(b)}$ solving $n_b(\mu_U^{(b)}) = n_U$, one has $P_b(\mu_U^{(b)}) > 0$ and $P_b(\mu_U^{(b)}) \ge P_{b'}(\mu_U^{(b)})$ for all other phases $b' \neq b$. If $n_U$ lies strictly inside a first-order coexistence density jump $[n_-, n_+]$ (where $c_s^2 = 0$, $\chi_B = \infty$), no pure phase dominates at its $\mu_U^{(b)}$ and $C^2$ `Poly5` matching at $n_U$ is rejected.
 
 ### 2. Low-Density Nuclear EOS Family and Four Crossover Prescriptions
 
 #### Nuclear Meta-Model and Crust
-Following Grundler & Li (`2602.06696`, Sec. II.A), uniform $\beta$-equilibrated $npe\mu$ nuclear matter is described by the third-order Taylor meta-model in $x = (n_B - n_0)/(3n_0)$ ($n_0 = 0.16\text{ fm}^{-3}$):
+Following Grundler & Li (`2602.06696`, Sec. II.A), uniform $\beta$-equilibrated $npe\mu$ nuclear matter is modeled by the third-order Taylor meta-model in $x = (n_B - n_0)/(3n_0)$ ($n_0 = 0.16\text{ fm}^{-3}$):
 $$
 E(n_B, \delta) = E_{\rm SNM}(n_B) + E_{\rm sym}(n_B)\delta^2, \qquad
 E_{\rm SNM} = E_0 + \tfrac{1}{2}K_0 x^2 + \tfrac{1}{6}J_0 x^3, \qquad
 E_{\rm sym} = E_{\rm sym,0} + L x + \tfrac{1}{2}K_{\rm sym}x^2 + \tfrac{1}{6}J_{\rm sym}x^3,
 $$
-with $(E_0, K_0, E_{\rm sym,0}, J_{\rm sym}) = (-16.0, 240.0, 31.7, 200.0)\text{ MeV}$ and uniform priors spanning chiral EFT and variational nuclear predictions: $L \in [38, 68]\text{ MeV}$, $K_{\rm sym} \in [-180, -20]\text{ MeV}$, $J_0 \in [-150, 250]\text{ MeV}$. At every density $n_B$, $\beta$-equilibrium $\mu_e = 4E_{\rm sym}(n_B)\delta$ and charge neutrality $n_B(1-\delta)/2 = n_e(\mu_e)+n_\mu(\mu_e)$ are solved to $<10^{-11}$ via Brent root-finding. Because $(\partial\varepsilon_{\rm tot}/\partial\delta)_{n_B} = 0$ identically in $\beta$-equilibrium, $P_H = n_B^2[\partial E_{\rm SNM}/\partial n_B + (\partial E_{\rm sym}/\partial n_B)\delta^2] + P_e + P_\mu$ and $\mu_B = (\varepsilon_H + P_H)/n_B$ satisfy the Gibbs–Duhem identity to machine precision. Below $0.5\,n_0$, the four-segment analytic Togashi crust parameterization from Baym et al. (`1707.04966`, Table 2) is joined via a monotone cubic Hermite bridge in $P(\mu_B)$ (with monotone log-linear fallback if needed so $dP/dn_B > 0$ across all 128 nuclear bank members).
+with $(E_0, K_0, E_{\rm sym,0}, J_{\rm sym}) = (-16.0, 240.0, 31.7, 200.0)\text{ MeV}$ and uniform priors $L \in [38, 68]\text{ MeV}$, $K_{\rm sym} \in [-180, -20]\text{ MeV}$, $J_0 \in [-150, 250]\text{ MeV}$. At every density $n_B$, $\beta$-equilibrium $\mu_e = 4E_{\rm sym}(n_B)\delta$ and charge neutrality $n_B(1-\delta)/2 = n_e(\mu_e)+n_\mu(\mu_e)$ are solved to $<10^{-11}$ via Brent root-finding. Below $0.5\,n_0$, the four-segment analytic Togashi crust parameterization (`1707.04966`, Table 2) is joined via a monotone cubic Hermite bridge in $P(\mu_B)$ (with monotone log-linear fallback if needed so $dP/dn_B > 0$ across all 128 nuclear bank members).
 
-#### Continuity Prescriptions `P1` (`P1m`), `P2`, `P3`, and `P4`
-1. **`P1` / `P1m` / `P2` ($C^2$ `Poly5` in $P(\mu_B)$)**: Matching $(P, n_B, \chi_B = dn_B/d\mu_B)$ at $(\mu_L, \mu_U)$ corresponding to $(n_L, n_U)$ gives a unique fifth-order polynomial governed by the **Quartic Density Decomposition Identity** (`2609.22450`, App. B.2):
+#### Continuity Prescriptions `P1`, `P2`, `P3`, and `P4`
+1. **`P1` and `P2` ($C^2$ `Poly5` in $P(\mu_B)$ on the true quark ground state)**: Matching $(P, n_B, \chi_B = dn_B/d\mu_B)$ at $(\mu_L, \mu_U)$ corresponding to $(n_L, n_U)$ yields a unique fifth-order polynomial governed by the Quartic Density Decomposition Identity (`2609.22450`, App. B.2):
    $$
    n_I(x) = n_{\rm cubic}(x) + 30\,\Delta\langle n\rangle\,x^2(1-x)^2,
    \qquad
@@ -172,148 +176,215 @@ with $(E_0, K_0, E_{\rm sym,0}, J_{\rm sym}) = (-16.0, 240.0, 31.7, 200.0)\text{
    \qquad
    \Delta\langle n\rangle \equiv \frac{P_U - P_L}{\Delta\mu} - \!\left[\frac{n_L + n_U}{2} + \frac{\Delta\mu}{12}(\chi_L - \chi_U)\right].
    $$
-   In `P1` and `P1m`, $(n_L, n_U) = (1.5, 3.5)\,n_0$ (QHC21); in `P2`, $(n_L, n_U)$ carry uniform priors $[1.3, 2.0]\,n_0 \times [3.5, 5.5]\,n_0$. `P1` and `P2` enforce that CFL is the true global ground state at $\mu_U$ ($P_{\rm CFL}(\mu_U) \ge \max(P_{\rm 2SC}, P_{\rm NQ})$), while `P1m` drops only that phase-dominance test to isolate smooth EOS shifts.
-2. **`P3` (Boundary-free Masuda energy-density crossover, `2609.22450`)**: For $n_B \ge 0.5\,n_0$,
-   $$
-   \varepsilon_I(n_B) = [1 - w(n_B)]\varepsilon_H(n_B) + w(n_B)\varepsilon_Q(n_B),
-   \qquad
-   w(n_B) = \exp\!\left[-(\bar{n}/n_B)^\Gamma\right],
-   $$
-   whose exact Euler derivatives are $\mu_I = (1-w)\mu_H + w\mu_Q + w'(n_B)(\varepsilon_Q - \varepsilon_H)$ and $P_I = (1-w)P_H + wP_Q + n_B w'(n_B)(\varepsilon_Q - \varepsilon_H)$, satisfying $P_I + \varepsilon_I = \mu_I n_B$ identically, with nuclear-saturation preservation $w(n_0) \le 0.02$ and uniform priors $\bar{n}\in[2.0, 6.5]\,n_0$, $\Gamma\in[2.0, 8.0]$.
-3. **`P4` (Smooth $\tanh$ $P(\varepsilon)$ crossover, `2602.06696`)**: For $\varepsilon \ge \varepsilon_H(0.5\,n_0)$,
-   $$
-   P_I(\varepsilon) = P_H(\varepsilon)f_-(\varepsilon) + P_Q(\varepsilon)f_+(\varepsilon),
-   \qquad
-   f_\pm(\varepsilon) = \frac{1}{2}\!\left[1 \pm \tanh\!\left(\frac{\varepsilon - \bar{\varepsilon}}{\Gamma_\varepsilon}\right)\right],
-   $$
-   with $n_B(\varepsilon) = 0.5\,n_0\exp\!\int_{\varepsilon_{\rm start}}^{\varepsilon} d\varepsilon'/[\varepsilon' + P_I(\varepsilon')]$ and $\mu_B = (\varepsilon + P_I)/n_B$, enforcing $\bar{\varepsilon} - 2\Gamma_\varepsilon \ge \varepsilon_H(n_0)$, $P_H > 0$ across $[\bar{\varepsilon}-2\Gamma_\varepsilon, \bar{\varepsilon}+2\Gamma_\varepsilon]$, and uniform priors $\bar{\varepsilon}\in[350, 900]\text{ MeV/fm}^3$, $\Gamma_\varepsilon\in[50, 350]\text{ MeV/fm}^3$.
+   In `P1`, $(n_L, n_U) = (1.5, 3.5)\,n_0$; in `P2`, $(n_L, n_U)$ carry uniform priors $[1.3, 2.0]\,n_0 \times [3.5, 5.5]\,n_0$. At $n_U$, $(\mu_U, P_U, \chi_U)$ are taken on the unique pure ground-state quark phase (2SC, CFL, or NQ). Above $\mu_U$, the EOS follows the true thermodynamic ground-state segment chain $P_Q(\mu_B)$, including any subsequent first-order Maxwell transition (e.g., 2SC$\to$CFL). Diagnostic `P1_CFL` restricts the match at $n_U=3.5\,n_0$ strictly to CFL.
+2. **`P3` (Boundary-free Masuda energy-density crossover, `2609.22450`)**: For $n_B \ge 0.5\,n_0$, $\varepsilon_I(n_B) = [1 - w(n_B)]\varepsilon_H(n_B) + w(n_B)\varepsilon_Q(n_B)$ with $w(n_B) = \exp[-(\bar{n}/n_B)^\Gamma]$, using lever-rule interpolation of the three-phase ground state $\varepsilon_Q(n_B), P_Q(n_B)$ across any Maxwell coexistence plateau, Euler derivatives $\mu_I = (1-w)\mu_H + w\mu_Q + w'(\varepsilon_Q - \varepsilon_H)$ and $P_I = (1-w)P_H + wP_Q + n_B w'(\varepsilon_Q - \varepsilon_H)$, nuclear-saturation preservation $w(n_0) \le 0.02$, and uniform priors $\bar{n}\in[2.0, 6.5]\,n_0$, $\Gamma\in[2.0, 8.0]$.
+3. **`P4` (Smooth $\tanh$ $P(\varepsilon)$ crossover, `2602.06696`)**: For $\varepsilon \ge \varepsilon_H(0.5\,n_0)$, $P_I(\varepsilon) = P_H(\varepsilon)f_-(\varepsilon) + P_Q(\varepsilon)f_+(\varepsilon)$ with $f_\pm(\varepsilon) = \frac{1}{2}[1 \pm \tanh((\varepsilon - \bar{\varepsilon})/\Gamma_\varepsilon)]$ using the three-phase ground-state $P_Q(\varepsilon)$, $n_B(\varepsilon) = 0.5\,n_0\exp\int d\varepsilon'/(\varepsilon' + P_I)$, $\mu_B = (\varepsilon + P_I)/n_B$, enforcing $\bar{\varepsilon} - 2\Gamma_\varepsilon \ge \varepsilon_H(n_0)$, $P_H > 0$ across $[\bar{\varepsilon}-2\Gamma_\varepsilon, \bar{\varepsilon}+2\Gamma_\varepsilon]$, and uniform priors $\bar{\varepsilon}\in[350, 900]\text{ MeV/fm}^3$, $\Gamma_\varepsilon\in[50, 350]\text{ MeV/fm}^3$.
 
-Every accepted barotrope across `P1`–`P4` is required to satisfy strict mechanical stability ($dP/dn_B > 0$), causality ($0 < c_s^2 = dP/d\varepsilon \le 1$) everywhere along the constructed EOS up to central densities beyond $M_{\max}$, and Gibbs–Duhem consistency ($|P+\varepsilon-\mu_B n_B|/\max(\varepsilon,1) < 10^{-11}$).
+Every accepted barotrope across `P1`–`P4` satisfies mechanical stability ($dP/dn_B > 0$ on every pure-phase segment, non-decreasing $P$ across any Maxwell plateau), causality ($0 < c_s^2 \le 1$ on every pure-phase segment and $c_s^2 = 0 \le 1$ across any Maxwell plateau) up to central densities beyond $M_{\max}$, and Gibbs–Duhem consistency ($|P+\varepsilon-\mu_B n_B|/\max(\varepsilon,1) < 10^{-11}$).
 
-### 3. TOV + Hinderer Tidal Integration, Priors, Likelihoods, and Evidence Estimation
+### 3. TOV + Hinderer Tidal Integration with First-Order Jump, Likelihoods, and Evidence Factorization
 
-For each accepted EOS, the coupled TOV and Hinderer quadrupole tidal perturbation ($y(r) = r H'(r)/H(r)$) ODEs are integrated simultaneously across 20–24 log-spaced central pressures via a vectorized two-zone RK4 solver ($h=0.025\text{ km}$ near the center and in the crust $P \le 0.2\text{ MeV/fm}^3$, $h=0.10\text{ km}$ in the core), yielding $(M(P_c), R(P_c), k_2(P_c), \Lambda(P_c))$ on the stable branch ($dM/dP_c > 0$).
-
-Shared uniform quark-coupling priors are $g_V/G \in [0.05, 1.75]$, $H/G \in [0.60, 1.85]$, and $K'/K \in [0.00, 2.00]$ (or fixed $K'/K = 0$ / $1$). The total multi-messenger log-likelihood is
+For each accepted EOS, the coupled TOV and Hinderer quadrupole tidal perturbation ($y(r) = r H'(r)/H(r)$) ODEs are integrated simultaneously across 18–22 log-spaced central pressures via a vectorized two-zone RK4 solver ($h=0.025\text{ km}$ for $r<0.15\text{ km}$ and crust $P \le 0.2\text{ MeV/fm}^3$, $h=0.10\text{ km}$ in the core). Whenever an integration step crosses a first-order quark phase transition at pressure $P_{\rm tr}$ with energy-density discontinuity $\Delta\varepsilon = \varepsilon_+ - \varepsilon_- > 0$, the solver applies the Damour–Nagar / Postnikov–Prakash–Lattimer jump condition
 $$
-\ln\mathcal{L}(\theta) = \ln\mathcal{L}_{\rm J0348}(M_{\max}) + \sum_{k=1}^{4}\ln\mathcal{L}_{{\rm NICER},k}(M,R) + \ln\mathcal{L}_{\rm GW170817}(M,\Lambda),
+\Delta y = y(r_d^+) - y(r_d^-) = -\frac{4\pi r_d^3 \Delta\varepsilon}{m(r_d) + 4\pi r_d^3 P_{\rm tr}}
 $$
-where:
-- **PSR J0348+0432**: $\mathcal{L}_{\rm J0348} = \Phi\!\left(\frac{M_{\max}-2.01}{0.04}\right) - \Phi\!\left(\frac{1.00-2.01}{0.04}\right)$ (marginalized mass survival probability).
-- **2024–2025 NICER (verbatim from `2602.06696`, Table 2)**: For each pulsar $k$ with $(\mu_M, \sigma_M, \mu_R, \sigma_R, \rho_{MR})$—PSR J0740+6620 $(2.073, 0.069, 12.49, 1.080, 0.272)$, PSR J0030+0451 $(1.400, 0.125, 11.71, 0.855, 0.878)$, PSR J0437$-$4715 $(1.418, 0.037, 11.36, 0.790, 0.261)$, and PSR J0614$-$3329 $(1.440, 0.065, 10.29, 0.935, 0.376)$—the normalized bivariate normal density is marginalized analytically along the EOS curve $R(M)$ over $M \in [1.0\,M_\odot, M_{\max}]$.
-- **GW170817**: Asymmetric Gaussian density for $\tilde{\Lambda} = 300^{+420}_{-230}$ (90% credible interval, $\mathcal{M}_c = 1.186\,M_\odot$) marginalized uniformly over mass ratio $q = M_2/M_1 \in [0.73, 1.00]$.
-- **Perturbative-QCD sensitivity (`+pQCD`)**: Komoltsev–Kurkela thermodynamic-causality integral consistency check $\Delta P_{\min} \le P_{\rm pQCD}(\mu_H, X) - P_L \le \Delta P_{\max}$ at $\mu_H = 2.6\text{ GeV}$ (three-flavor N$^2$LO pQCD plus CFL pairing contribution $\Delta_{\rm rms}^2\mu_H^2/(3\pi^2)$) averaged over log-uniform renormalization scale $X \in [1/2, 2]$ (`2604.08841`).
+at the interpolated transition radius $r_d$, verified to $<0.001\,M_\odot$, $<0.002\text{ km}$, and $1.31\%$ in $\Lambda$ against an $h=0.005\text{ km}$ split two-domain reference integrator. The stable branch ($dM/dP_c > 0$) terminates at the first turning point $M_{\max}$.
 
-Posterior integrals and Bayesian evidences $\mathcal{Z} = \int \mathcal{L}(\theta)\,\mathbb{I}_{\rm phys}(\theta)\,\pi(\theta)\,d\theta$ are computed by scrambled quasi-Monte Carlo Sobol importance sampling (ensuring consistent prior-volume normalization across fixed- vs. free-$K'$ and across all crossover prescriptions).
+Shared uniform quark-coupling priors are $g_V/G \in [0.05, 1.75]$, $H/G \in [0.60, 1.85]$, and $K'/K \in [0.00, 2.00]$ (or fixed $K'/K = 0, 1$). The multi-messenger log-likelihood is
+$$
+\ln\mathcal{L}_{\rm data}(\theta) = \ln\mathcal{L}_{\rm J0348}(M_{\max}) + \sum_{k=1}^{4}\ln\mathcal{L}_{{\rm NICER},k}(M,R) + \ln\mathcal{L}_{\rm GW170817}(M,\Lambda),
+$$
+with:
+- **PSR J0348+0432**: $\mathcal{L}_{\rm J0348} = \Phi((M_{\max}-2.01)/0.04) - \Phi((1.00-2.01)/0.04)$.
+- **2024–2025 NICER (`2602.06696`, Table 2)**: Bivariate normal densities for PSR J0740+6620 $(2.073, 0.069, 12.49, 1.080, 0.272)$, J0030+0451 $(1.400, 0.125, 11.71, 0.855, 0.878)$, J0437$-$4715 $(1.418, 0.037, 11.36, 0.790, 0.261)$, and J0614$-$3329 $(1.440, 0.065, 10.29, 0.935, 0.376)$, marginalized along $R(M)$ over $[1.0\,M_\odot, M_{\max}]$.
+- **GW170817**: Asymmetric Gaussian density for $\tilde{\Lambda} = 300^{+420}_{-230}$ ($\mathcal{M}_c = 1.186\,M_\odot$) marginalized uniformly over $q = M_2/M_1 \in [0.73, 1.00]$.
+- **Perturbative-QCD sensitivity (`+pQCD`)**: Komoltsev–Kurkela thermodynamic-causality check at $\mu_H = 2.6\text{ GeV}$ (three-flavor N$^2$LO pQCD plus CFL pairing contribution $\Delta_{\rm rms}^2\mu_H^2/(3\pi^2)$) averaged over log-uniform $X \in [1/2, 2]$ (`2604.08841`).
 
-### 4. Analytic Origin of the $r(g_V, H)$ Sign Reversal
-In `Poly5` (`P1`, `P2`), the Quartic Density Decomposition Identity requires a sufficiently large quark endpoint pressure $P_Q(\mu_U)$ at fixed $n_U$ to prevent $\Delta\langle n\rangle$ from driving $\chi_I \le 0$ or $c_s^2 > 1$. Increasing $g_V$ raises $\mu_B = 3(\mu_q^* + 2g_V n_q)$ rapidly, so maintaining a viable `Poly5` bridge requires increasing $H$ simultaneously to lower $\mu_q^*$ and raise $P_0(n_U)$—locking $(g_V, H)$ along a narrow positively correlated ridge ($r = +0.91$ in `P1`, $+0.82$ in `P2`). In `P4`, by contrast, the crossover mixes $P_H(\varepsilon)$ and $P_Q(\varepsilon)$ directly at fixed energy density without matching $\mu_B$ or $\chi_B$ endpoints: raising either $g_V$ or $H$ stiffens $P_Q(\varepsilon)$ to support $M_{\max} \gtrsim 2.1\,M_\odot$ while obeying the NICER/GW170817 radius upper limit, so $g_V$ and $H$ act as **substitutes**, reversing the correlation to $r(g_V, H) = -0.41$ ($K'=0$) and $-0.38$ ($K'$ free).
+Using scrambled Sobol quasi-Monte Carlo sampling of size $N_{\rm prior}$ yielding $N_{\rm acc}$ physically admissible EOSs (including any admissible EOS whose astrophysical likelihood vanishes because $M_{\max}$ is too small), we compute both the **accepted-prior data evidence** $\hat{\mathcal{Z}}_{\rm data} = \frac{1}{N_{\rm acc}}\sum_{i=1}^{N_{\rm acc}}\mathcal{L}_{{\rm data},i}$ and the **filter acceptance fraction** $\hat{f}_{\rm acc} = N_{\rm acc}/N_{\rm prior}$, yielding $\ln\hat{\mathcal{Z}}_{\rm raw} = \ln\hat{f}_{\rm acc} + \ln\hat{\mathcal{Z}}_{\rm data}$ identically.
+
+### 4. Analytic Origin of the $r(g_V, H)$ Sign Reversal and $r(H, K')$ Correlation
+In `Poly5` (`P1`, `P2`), the Quartic Density Decomposition Identity requires sufficiently high quark pressure $P_Q(\mu_U)$ at fixed $n_U$ to avoid $\chi_I \le 0$ or $c_s^2 > 1$. Because raising $g_V$ shifts $\mu_U$ upward, maintaining a viable bridge requires raising the effective diquark coupling $H_{\rm eff}$ simultaneously—locking $(g_V, H)$ onto a positively correlated ridge ($r(g_V, H) = +0.80$ to $+0.94$) and locking bare $H$ against $K'$ via $H_{\rm eff}^{\rm 2SC} = H - \frac{K'}{4}\sigma_s$ ($r(H, K') = -0.86$ in `P1`, $-0.62$ in `P2`). In `P4`, by contrast, $P_I(\varepsilon)$ blends $P_H(\varepsilon)$ and $P_Q(\varepsilon)$ directly at fixed energy density without chemical-potential endpoint matching: raising either $g_V$ or $H$ stiffens $P_Q(\varepsilon)$ to support $M_{\max} \gtrsim 2.1\,M_\odot$ while satisfying NICER/GW170817 radius bounds, so $g_V$ and $H$ act as substitutes and $r(g_V, H)$ reverses sign to $-0.47$ to $-0.34$.
 
 ## Verification
 
-All mathematical identities, vacuum calibrations, literature benchmarks, $K'$ sensitivity Jacobians, likelihood normalizations, and all 15 multi-messenger Bayesian inference scenarios are reproduced from scratch (including building the 3-phase HK-NJL table from first equations) by `/workspace/submission/PC-003732/verify.py` using Python 3 standard library, `numpy`, and `scipy` only (no `numba`, no network).
+All identities, vacuum calibrations, off-grid CFL and 2SC table accuracy checks, the two-domain TOV + Damour–Nagar tidal jump benchmark, literature benchmarks, CFL and 2SC $K'$ sensitivity Jacobians, likelihood normalizations, all 15 multi-messenger Bayesian runs, Bayes-factor factorizations, prior-box sensitivity tests, and dataset/nuclear-EOS checks are reproduced from scratch by `/workspace/submission/PC-003732/verify.py` using Python 3 standard library, `numpy`, and `scipy` only (no `numba`, no network).
 
-Command executed:
+Commands executed (verified bit-for-bit identical across all non-timing lines, exit code `0`, well under 5 minutes in both runs):
 ```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 /workspace/submission/PC-003732/verify.py
 python3 /workspace/submission/PC-003732/verify.py
 ```
 
-Actual output (exit code `0`, total runtime `148.5 s`):
+Actual output (`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1`, exit code `0`, runtime `159.2 s`; `73.9 s` unloaded; default threads `270.9 s` under shared-host contention, `71 s` unloaded):
 ```text
-====================================================================================
-PC-003732 VERIFICATION SUITE (workers=10)
-====================================================================================
+================================================================================================
+PC-003732 REVISED VERIFICATION SUITE (workers=10)
+================================================================================================
 [PASS] 72x72 Nambu-Gorkov block reduction diff = 3.64e-12
 [PASS] HK Vacuum: M_u,d=335.51 MeV, M_s=528.07 MeV, B_NJL=295.48 MeV/fm^3 = (218.28 MeV)^4
 [PASS] Vacuum diquark stability (d_i=0 at mu=0) verified up to H/G=1.85, K'/K=2.0
 [PASS] Hellmann-Feynman gradients vs central FD (h=0.002) max rel err = 3.02e-09
 [PASS] g_V decoupling (gV=G, H=1.5G, K'=K) vs direct 10D solve: |dP|=3.64e-12, |deps|=3.35e-09, |dnB|=1.48e-12
 [PASS] Analytic T=0 2SC vs 72x72 GL192: P0=145.0952 vs 145.0932 (diff=2.02e-03)
-[PASS] Built 3-phase HK-NJL table (16x5=80 pts) from scratch in 15.8 s
-[PASS] Off-grid table accuracy vs direct 10D solves: max |dP/P|=0.111%, max |dn/n|=0.004%
+[PASS] Built refined 3-phase HK-NJL table (18x5=90 pts, 0.05 n0 mesh) in 10.0 s
+[PASS] Off-grid table accuracy: CFL max |dP/P|=0.064%, |dn/n|=0.004% | 2SC max |dP/P|=0.118%, |dn/n|=0.005%
+[PASS] 2SC->CFL 2-domain TOV+tidal jump benchmark (gV=0.61, H=1.28, K'=K, P_tr=210.7, d_eps=240.0 MeV/fm^3):
+       Pc=320 MeV/fm^3 (CFL core): M=2.13163 (ref 2.13213), R=11.6876 (ref 11.6858), Lam=15.89 (ref 16.10, err=1.31%)
 
 --- Published Literature Benchmarks ---
 [PASS] QHC18 Table IV (1707.04966, K'=0, xi=5,7,9): max |dP/P| = 0.99%
 [PASS] Kojo et al. (1412.1108) Figs. 6-7 (H=1.5G): eps=1.0->P=0.3537(K'=0) vs 0.3793(K'=K); eps=1.4->P=0.6061 vs 0.6312 GeV/fm^3 (dP=+0.0251)
-  QHC21 A_chi (1.0,1.50): Mmax=2.182 (pub 2.19), R14=12.46 (pub 12.4), R208=12.04 (pub 12.0), gd_err=4.3e-16
-  QHC21 B_chi (1.1,1.52): Mmax=2.245 (pub 2.25), R14=12.47 (pub 12.4), R208=12.30 (pub 12.2), gd_err=4.3e-16
-  QHC21 C_chi (1.2,1.54): Mmax=2.304 (pub 2.31), R14=12.47 (pub 12.4), R208=12.44 (pub 12.4), gd_err=4.3e-16
-  QHC21 D_chi (1.3,1.56): Mmax=2.360 (pub 2.37), R14=12.47 (pub 12.3), R208=12.54 (pub 12.5), gd_err=4.3e-16
-[PASS] QHC21 Table I benchmark (all 4 sets A_chi..D_chi) verified!
+  QHC21 A_chi (1.0,1.50): Mmax=2.182 (pub 2.19), R14=12.46 (pub 12.4), R208=12.04 (pub 12.0), @3.5n0=CFL, gd_err=4.3e-16
+  QHC21 B_chi (1.1,1.52): Mmax=2.245 (pub 2.25), R14=12.47 (pub 12.4), R208=12.30 (pub 12.2), @3.5n0=CFL, gd_err=4.3e-16
+  QHC21 C_chi (1.2,1.54): Mmax=2.304 (pub 2.31), R14=12.47 (pub 12.4), R208=12.44 (pub 12.4), @3.5n0=CFL, gd_err=4.3e-16
+  QHC21 D_chi (1.3,1.56): Mmax=2.360 (pub 2.37), R14=12.47 (pub 12.3), R208=12.54 (pub 12.5), @3.5n0=CFL, gd_err=4.3e-16
+[PASS] QHC21 Table I benchmark (all 4 sets A_chi..D_chi on true ground state) verified!
 
---- K' Sensitivity Jacobian & Absorption-Residual Analysis ---
-  nB=3.8n0: (dgV, dH)/d(K'/K)|_(mu,P) = (-0.0731, -0.0593) | residuals: d(cs2)=-0.0272, d(Ms)=+15.7 MeV, d(D_ud-D_ds)=+7.7 MeV
-  nB=5.0n0: (dgV, dH)/d(K'/K)|_(mu,P) = (-0.0418, -0.0476) | residuals: d(cs2)=-0.0221, d(Ms)=+16.0 MeV, d(D_ud-D_ds)=+8.1 MeV
-  nB=7.0n0: (dgV, dH)/d(K'/K)|_(mu,P) = (-0.0187, -0.0346) | residuals: d(cs2)=-0.0153, d(Ms)=+15.1 MeV, d(D_ud-D_ds)=+6.8 MeV
-  Global [4,8]n0 fit (1.10,1.50,K'=1K) <-> K'=0 (1.1256,1.5508): shift=(dgV=-0.0256, dH=-0.0508) | tilt dP/P: 4n0=-2.81% to 8n0=+1.68%, max|dcs2|=0.0208 | @5n0: dMs=+15.7, d(Dud-Dds)=+8.1, dDcfl=-5.7 MeV
-  Global [4,8]n0 fit (1.10,1.50,K'=2K) <-> K'=0 (1.1509,1.6048): shift=(dgV=-0.0509, dH=-0.1048) | tilt dP/P: 4n0=-5.24% to 8n0=+3.31%, max|dcs2|=0.0423 | @5n0: dMs=+32.4, d(Dud-Dds)=+15.6, dDcfl=-11.3 MeV
+--- K' Sensitivity Jacobians (CFL & 2SC) & Absorption-Residual Analysis ---
+  CFL nB=3.8n0: (dgV, dH)/d(K'/K)|_(mu,P) = (-0.0731, -0.0593) | residuals: d(cs2)=-0.0269, d(Ms)=+15.7 MeV, d(D_ud-D_ds)=+7.7 MeV
+  CFL nB=5.0n0: (dgV, dH)/d(K'/K)|_(mu,P) = (-0.0418, -0.0476) | residuals: d(cs2)=-0.0219, d(Ms)=+16.0 MeV, d(D_ud-D_ds)=+8.1 MeV
+  CFL nB=7.0n0: (dgV, dH)/d(K'/K)|_(mu,P) = (-0.0187, -0.0346) | residuals: d(cs2)=-0.0155, d(Ms)=+15.1 MeV, d(D_ud-D_ds)=+6.8 MeV
+  2SC nB=3.0n0: (dgV, dH)/d(K'/K)|_(mu,P) = (+0.0015, -0.0900) | residuals: d(cs2)=-0.0003, d(Ms)=+11.0 MeV (Ms=479.5 MeV)
+  2SC nB=3.5n0: (dgV, dH)/d(K'/K)|_(mu,P) = (-0.0005, -0.0910) | residuals: d(cs2)=+0.0086, d(Ms)=+12.2 MeV (Ms=479.9 MeV)
+  2SC nB=4.0n0: (dgV, dH)/d(K'/K)|_(mu,P) = (-0.0088, -0.0953) | residuals: d(cs2)=+0.0383, d(Ms)=+14.9 MeV (Ms=477.9 MeV)
+  Global [4,8]n0 fit (1.10,1.50,K'=1K) <-> K'=0 (1.1256,1.5508): shift=(dgV=-0.0256, dH=-0.0508) | tilt dP/P: 4n0=-2.81% to 8n0=+1.68%, max|dcs2|=0.0209 | @5n0: dMs=+15.7, d(Dud-Dds)=+8.1, dDcfl=-5.7 MeV
+  Global [4,8]n0 fit (1.10,1.50,K'=2K) <-> K'=0 (1.1509,1.6048): shift=(dgV=-0.0509, dH=-0.1048) | tilt dP/P: 4n0=-5.24% to 8n0=+3.31%, max|dcs2|=0.0424 | @5n0: dMs=+32.4, d(Dud-Dds)=+15.6, dDcfl=-11.3 MeV
   2SC->CFL transition density n_CFL^tr (gV=1.1G, H=1.52G):
-    K'/K=0.0: mu_B=1310.0 MeV, nB jumps 2.77 -> 3.36 n0
-    K'/K=0.5: mu_B=1348.0 MeV, nB jumps 2.94 -> 3.55 n0
-    K'/K=1.0: mu_B=1392.4 MeV, nB jumps 3.12 -> 3.77 n0
-    K'/K=1.5: mu_B=1430.5 MeV, nB jumps 3.28 -> 3.95 n0
-    K'/K=2.0: mu_B=1481.2 MeV, nB jumps 3.48 -> 4.19 n0
+    K'/K=0.0: mu_B=1306.4 MeV, nB jumps 2.78 -> 3.34 n0
+    K'/K=0.5: mu_B=1344.5 MeV, nB jumps 2.95 -> 3.53 n0
+    K'/K=1.0: mu_B=1386.2 MeV, nB jumps 3.12 -> 3.74 n0
+    K'/K=1.5: mu_B=1430.7 MeV, nB jumps 3.30 -> 3.95 n0
+    K'/K=2.0: mu_B=1477.6 MeV, nB jumps 3.49 -> 4.18 n0
 
 [PASS] Likelihood normalizations: GW170817 int=1.00000000, NICER J0740 marginal int=0.999999
 
---- Full Multi-Messenger Bayesian Inference (J0348 + 4 NICER + GW170817) ---
-[P1_Kp0    ]  4.1s | c= 501( 1.5%) | ESS= 137 | lnZ=-17.406+/-0.085 | gV=1.104[0.953,1.304] | H=1.542[1.513,1.576] | Kp=0.00 | Dc5=221.4 Dc7=237.0 | r(gV,H)=+0.91 r(H,Kp)=+0.00
-[P1_Kp1    ]  2.8s | c=  43( 0.0%) | ESS=  10 | lnZ=-22.753+/-0.313 | gV=1.526[1.501,1.589] | H=1.560[1.558,1.571] | Kp=1.00 | Dc5=232.4 Dc7=245.9 | r(gV,H)=+0.65 r(H,Kp)=+0.00
-[P1_KpFree ]  2.5s | c= 202( 0.3%) | ESS=  53 | lnZ=-19.184+/-0.137 | gV=1.224[1.096,1.364] | H=1.547[1.525,1.578] | Kp=0.26 | Dc5=223.3 Dc7=238.8 | r(gV,H)=+0.80 r(H,Kp)=-0.06
-[P1m_Kp0   ]  6.2s | c= 795( 2.4%) | ESS= 193 | lnZ=-17.273+/-0.072 | gV=1.069[0.884,1.292] | H=1.537[1.497,1.573] | Kp=0.00 | Dc5=220.0 Dc7=235.7 | r(gV,H)=+0.92 r(H,Kp)=+0.00
-[P1m_Kp1   ]  4.4s | c= 476( 0.7%) | ESS= 117 | lnZ=-18.321+/-0.092 | gV=1.165[1.048,1.312] | H=1.502[1.486,1.525] | Kp=1.00 | Dc5=218.4 Dc7=232.0 | r(gV,H)=+0.87 r(H,Kp)=+0.00
-[P1m_KpFree]  5.2s | c= 583( 0.9%) | ESS= 149 | lnZ=-18.133+/-0.082 | gV=1.100[0.932,1.288] | H=1.512[1.485,1.547] | Kp=0.43 | Dc5=217.7 Dc7=232.2 | r(gV,H)=+0.76 r(H,Kp)=-0.24
-[P2_Kp0    ] 13.7s | c=1869( 5.7%) | ESS= 358 | lnZ=-16.548+/-0.053 | gV=1.023[0.872,1.260] | H=1.537[1.481,1.591] | Kp=0.00 | Dc5=220.1 Dc7=235.8 | r(gV,H)=+0.82 r(H,Kp)=+0.00
-[P2_Kp1    ]  9.4s | c=1349( 4.1%) | ESS= 315 | lnZ=-16.626+/-0.056 | gV=1.026[0.850,1.234] | H=1.500[1.433,1.556] | Kp=1.00 | Dc5=217.9 Dc7=231.5 | r(gV,H)=+0.81 r(H,Kp)=+0.00
-[P2_KpFree ] 16.6s | c=2642( 4.0%) | ESS= 585 | lnZ=-16.714+/-0.041 | gV=1.041[0.862,1.241] | H=1.506[1.438,1.566] | Kp=0.87 | Dc5=219.0 Dc7=232.9 | r(gV,H)=+0.77 r(H,Kp)=-0.35
-[P3_Kp0    ]  7.9s | c= 935(22.8%) | ESS= 170 | lnZ=-15.180+/-0.075 | gV=0.897[0.536,1.309] | H=1.487[1.101,1.685] | Kp=0.00 | Dc5=208.1 Dc7=223.8 | r(gV,H)=+0.62 r(H,Kp)=+0.00
-[P3_Kp1    ]  7.4s | c= 912(22.3%) | ESS= 161 | lnZ=-15.032+/-0.077 | gV=0.903[0.484,1.291] | H=1.424[1.108,1.620] | Kp=1.00 | Dc5=199.9 Dc7=213.5 | r(gV,H)=+0.68 r(H,Kp)=+0.00
-[P3_KpFree ] 15.5s | c=1870(22.8%) | ESS= 360 | lnZ=-14.957+/-0.052 | gV=0.864[0.475,1.274] | H=1.418[1.081,1.642] | Kp=1.03 | Dc5=197.8 Dc7=211.9 | r(gV,H)=+0.67 r(H,Kp)=-0.06
-[P4_Kp0    ]  7.0s | c=1791(43.7%) | ESS= 473 | lnZ=-14.394+/-0.043 | gV=1.157[0.630,1.565] | H=1.208[0.782,1.600] | Kp=0.00 | Dc5=145.3 Dc7=160.7 | r(gV,H)=-0.41 r(H,Kp)=+0.00
-[P4_Kp1    ]  7.4s | c=1748(42.7%) | ESS= 476 | lnZ=-14.385+/-0.043 | gV=1.088[0.546,1.547] | H=1.125[0.782,1.557] | Kp=1.00 | Dc5= 69.1 Dc7=147.3 | r(gV,H)=-0.39 r(H,Kp)=+0.00
-[P4_KpFree ] 17.6s | c=3449(42.1%) | ESS= 904 | lnZ=-14.411+/-0.031 | gV=1.100[0.547,1.537] | H=1.142[0.782,1.542] | Kp=0.98 | Dc5= 71.8 Dc7=151.3 | r(gV,H)=-0.38 r(H,Kp)=-0.10
+--- Full Multi-Messenger Bayesian Inference (Exact 3-Phase Ground State; J0348 + 4 NICER + GW170817) ---
+[P1_Kp0       ]  4.8s | acc=1428( 4.4%) ESS= 142 | lnZ_data=-14.252+/-0.079 lnZ_raw=-17.385 | gV=1.098[0.940,1.303] H=1.542[1.510,1.574] Kp=0.00 r(gV,H)=+0.84 r(H,Kp)=+0.00
+[P1_Kp1       ]  5.4s | acc=1673( 5.1%) ESS= 216 | lnZ_data=-14.566+/-0.063 lnZ_raw=-17.541 | gV=0.632[0.517,0.805] H=1.282[1.228,1.327] Kp=1.00 r(gV,H)=+0.87 r(H,Kp)=+0.00
+[P1_KpFree    ]  5.4s | acc=1650( 5.0%) ESS= 188 | lnZ_data=-14.413+/-0.069 lnZ_raw=-17.402 | gV=0.664[0.473,1.098] H=1.261[1.170,1.531] Kp=1.27 r(gV,H)=+0.94 r(H,Kp)=-0.86
+[P1_CFL_Kp0   ]  1.0s | acc= 257( 1.6%) ESS=  71 | lnZ_data=-13.183+/-0.101 lnZ_raw=-17.338 | gV=1.096[0.972,1.325] H=1.544[1.515,1.575] Kp=0.00 r(gV,H)=+0.90 r(H,Kp)=+0.00
+[P1_CFL_Kp1   ]  2.0s | acc=  37( 0.0%) ESS=   7 | lnZ_data=-15.011+/-0.327 lnZ_raw=-23.183 | gV=1.577[1.481,1.618] H=1.563[1.559,1.574] Kp=1.00 r(gV,H)=+0.79 r(H,Kp)=+0.00
+[P1_CFL_KpFree]  0.8s | acc=  95( 0.3%) ESS=  29 | lnZ_data=-13.445+/-0.154 lnZ_raw=-19.289 | gV=1.194[1.040,1.354] H=1.540[1.516,1.568] Kp=0.17 r(gV,H)=+0.83 r(H,Kp)=+0.24
+[P2_Kp0       ]  3.3s | acc=1026( 6.3%) ESS= 188 | lnZ_data=-13.776+/-0.066 lnZ_raw=-16.547 | gV=1.025[0.873,1.254] H=1.536[1.482,1.590] Kp=0.00 r(gV,H)=+0.80 r(H,Kp)=+0.00
+[P2_Kp1       ] 15.2s | acc=1144( 7.0%) ESS= 189 | lnZ_data=-13.878+/-0.066 lnZ_raw=-16.540 | gV=0.987[0.760,1.204] H=1.485[1.375,1.553] Kp=1.00 r(gV,H)=+0.89 r(H,Kp)=+0.00
+[P2_KpFree    ] 14.7s | acc=2235( 6.8%) ESS= 425 | lnZ_data=-13.874+/-0.044 lnZ_raw=-16.560 | gV=0.951[0.610,1.202] H=1.480[1.208,1.542] Kp=0.86 r(gV,H)=+0.90 r(H,Kp)=-0.62
+[P3_Kp0       ] 10.1s | acc= 863(21.1%) ESS= 163 | lnZ_data=-13.660+/-0.070 lnZ_raw=-15.217 | gV=0.900[0.536,1.311] H=1.487[1.134,1.687] Kp=0.00 r(gV,H)=+0.62 r(H,Kp)=+0.00
+[P3_Kp1       ] 16.5s | acc= 847(20.7%) ESS= 153 | lnZ_data=-13.519+/-0.073 lnZ_raw=-15.095 | gV=0.903[0.518,1.294] H=1.425[1.098,1.621] Kp=1.00 r(gV,H)=+0.59 r(H,Kp)=+0.00
+[P3_KpFree    ] 16.5s | acc= 864(21.1%) ESS= 171 | lnZ_data=-13.479+/-0.069 lnZ_raw=-15.035 | gV=0.914[0.504,1.300] H=1.439[1.083,1.645] Kp=0.97 r(gV,H)=+0.63 r(H,Kp)=-0.07
+[P4_Kp0       ] 11.3s | acc= 791(38.6%) ESS= 203 | lnZ_data=-13.593+/-0.061 lnZ_raw=-14.545 | gV=1.161[0.615,1.565] H=1.186[0.785,1.623] Kp=0.00 r(gV,H)=-0.47 r(H,Kp)=+0.00
+[P4_Kp1       ] 11.8s | acc= 722(35.3%) ESS= 199 | lnZ_data=-13.542+/-0.060 lnZ_raw=-14.584 | gV=1.110[0.566,1.573] H=1.052[0.743,1.575] Kp=1.00 r(gV,H)=-0.34 r(H,Kp)=+0.00
+[P4_KpFree    ] 24.9s | acc=1474(36.0%) ESS= 390 | lnZ_data=-13.551+/-0.043 lnZ_raw=-14.573 | gV=1.088[0.520,1.552] H=1.099[0.758,1.565] Kp=0.94 r(gV,H)=-0.41 r(H,Kp)=-0.11
 
---- 90% Credible Intervals, Observables, & Microscopic Diagnostics ---
-  P1_Kp0     | gV 90%:[0.884,1.464] | H 90%:[1.502,1.600] | Kp 68%:[0.00,0.00] | Mmax=2.25[2.15,2.37] R14=12.04[11.76,12.30] R208=11.94 L14=384[326,457] cs2max=0.78@3.1n0 Dc5=221.4[214.3,229.8] Dspl5=18.1[17.4,18.9] Ms5=302.9[301.2,304.2] pQCD=0.28
-  P1_Kp1     | gV 90%:[1.482,1.641] | H 90%:[1.557,1.572] | Kp 68%:[1.00,1.00] | Mmax=2.51[2.49,2.53] R14=12.35[12.19,12.56] R208=12.54 L14=502[392,523] cs2max=0.99@2.8n0 Dc5=232.4[231.9,235.0] Dspl5=27.9[27.9,28.2] Ms5=316.2[315.8,316.3] pQCD=0.00
-  P1_KpFree  | gV 90%:[1.050,1.486] | H 90%:[1.515,1.590] | Kp 68%:[0.04,0.39] | Mmax=2.33[2.25,2.42] R14=12.13[11.87,12.35] R208=12.18 L14=402[365,477] cs2max=0.84@2.9n0 Dc5=223.3[218.7,231.8] Dspl5=20.8[19.0,22.2] Ms5=305.7[303.5,309.1] pQCD=0.22
-  P1m_Kp0    | gV 90%:[0.812,1.418] | H 90%:[1.478,1.596] | Kp 68%:[0.00,0.00] | Mmax=2.22[2.11,2.35] R14=12.03[11.80,12.30] R208=11.92 L14=385[334,465] cs2max=0.75@3.2n0 Dc5=220.0[210.4,228.8] Dspl5=17.9[16.9,18.8] Ms5=303.1[301.4,304.9] pQCD=0.37
-  P1m_Kp1    | gV 90%:[1.003,1.419] | H 90%:[1.482,1.540] | Kp 68%:[1.00,1.00] | Mmax=2.32[2.24,2.41] R14=12.11[11.83,12.35] R208=12.15 L14=397[354,474] cs2max=0.84@2.9n0 Dc5=218.4[214.5,223.9] Dspl5=26.4[26.0,27.0] Ms5=318.1[317.4,318.6] pQCD=0.29
-  P1m_KpFree | gV 90%:[0.837,1.410] | H 90%:[1.474,1.571] | Kp 68%:[0.12,0.95] | Mmax=2.27[2.15,2.38] R14=12.06[11.78,12.31] R208=12.02 L14=385[348,466] cs2max=0.78@3.0n0 Dc5=217.7[211.5,225.6] Dspl5=21.4[18.8,26.2] Ms5=310.3[305.0,316.9] pQCD=0.41
-  P2_Kp0     | gV 90%:[0.785,1.418] | H 90%:[1.426,1.626] | Kp 68%:[0.00,0.00] | Mmax=2.21[2.11,2.33] R14=12.02[11.68,12.29] R208=11.75 L14=372[314,456] cs2max=0.76@3.6n0 Dc5=220.1[206.6,233.4] Dspl5=17.9[16.5,19.3] Ms5=303.1[300.5,305.6] pQCD=0.40
-  P2_Kp1     | gV 90%:[0.752,1.363] | H 90%:[1.371,1.578] | Kp 68%:[1.00,1.00] | Mmax=2.22[2.12,2.33] R14=12.00[11.72,12.26] R208=11.75 L14=374[318,446] cs2max=0.79@3.6n0 Dc5=217.9[202.0,231.3] Dspl5=26.4[24.6,27.8] Ms5=318.2[316.4,320.1] pQCD=0.45
-  P2_KpFree  | gV 90%:[0.773,1.391] | H 90%:[1.390,1.596] | Kp 68%:[0.28,1.57] | Mmax=2.23[2.13,2.33] R14=12.00[11.71,12.28] R208=11.76 L14=371[315,453] cs2max=0.81@3.6n0 Dc5=219.0[203.8,232.4] Dspl5=25.3[20.2,30.9] Ms5=316.4[307.0,326.5] pQCD=0.42
-  P3_Kp0     | gV 90%:[0.260,1.530] | H 90%:[0.809,1.777] | Kp 68%:[0.00,0.00] | Mmax=2.30[2.13,2.43] R14=12.02[11.62,12.29] R208=11.85 L14=383[313,464] cs2max=0.82@4.0n0 Dc5=208.1[ 78.1,257.1] Dspl5=18.3[13.0,23.9] Ms5=305.4[295.4,397.2] pQCD=0.55
-  P3_Kp1     | gV 90%:[0.185,1.475] | H 90%:[0.686,1.725] | Kp 68%:[1.00,1.00] | Mmax=2.29[2.14,2.42] R14=11.99[11.63,12.27] R208=11.86 L14=371[308,450] cs2max=0.81@3.7n0 Dc5=199.9[ 83.1,247.0] Dspl5=26.9[22.5,55.9] Ms5=320.3[314.0,427.1] pQCD=0.57
-  P3_KpFree  | gV 90%:[0.261,1.483] | H 90%:[0.774,1.753] | Kp 68%:[0.41,1.70] | Mmax=2.29[2.16,2.43] R14=11.99[11.66,12.27] R208=11.83 L14=373[313,451] cs2max=0.84@3.9n0 Dc5=197.8[ 71.9,254.0] Dspl5=28.3[19.5,111.5] Ms5=323.6[309.5,426.4] pQCD=0.56
-  P4_Kp0     | gV 90%:[0.304,1.697] | H 90%:[0.660,1.701] | Kp 68%:[0.00,0.00] | Mmax=2.20[2.12,2.32] R14=12.05[11.83,12.31] R208=11.81 L14=394[335,459] cs2max=0.71@3.9n0 Dc5=145.3[  0.0,235.7] Dspl5=17.6[ 0.0,147.2] Ms5=314.6[300.0,450.5] pQCD=0.55
-  P4_Kp1     | gV 90%:[0.205,1.679] | H 90%:[0.654,1.673] | Kp 68%:[1.00,1.00] | Mmax=2.20[2.12,2.33] R14=12.05[11.84,12.30] R208=11.80 L14=390[333,458] cs2max=0.74@3.9n0 Dc5= 69.1[  0.0,231.5] Dspl5=27.4[ 0.0,174.9] Ms5=430.4[316.4,450.5] pQCD=0.57
-  P4_KpFree  | gV 90%:[0.260,1.669] | H 90%:[0.660,1.666] | Kp 68%:[0.34,1.67] | Mmax=2.21[2.11,2.33] R14=12.05[11.80,12.31] R208=11.80 L14=390[333,459] cs2max=0.73@3.8n0 Dc5= 71.8[  0.0,229.4] Dspl5=26.4[ 0.0,177.7] Ms5=421.1[314.0,450.5] pQCD=0.58
+--- 90% Credible Intervals, Phase Diagnostics, & Observables ---
+  P1_Kp0        | gV 90%:[0.875,1.462] H 90%:[1.499,1.599] Kp 68%:[0.00,0.00] | Mmax=2.24[2.15,2.37] R14=12.05[11.76,12.31] R208=11.94 L14=399[317,454] cs2max=0.78@3.1n0 pQCD=0.26
+                | @nU:2SC=  1.6% CFL= 98.4% tr_star=  1.0% (tr=3.56->4.62n0) CFL@5n0=100.0% CFL@7n0=100.0% | Dc5(CFL)=221.4[213.7,229.3] Dc7(CFL)=237.0 Dspl5(CFL)=18.1[17.3,18.9] Ms5=302.9[301.3,304.3]
+  P1_Kp1        | gV 90%:[0.469,0.892] H 90%:[1.188,1.356] Kp 68%:[1.00,1.00] | Mmax=2.16[2.10,2.31] R14=12.19[11.91,12.38] R208=12.27 L14=425[372,495] cs2max=0.79@2.8n0 pQCD=0.99
+                | @nU:2SC= 99.3% CFL=  0.7% tr_star= 98.9% (tr=3.90->4.93n0) CFL@5n0= 59.6% CFL@7n0=100.0% | Dc5(CFL)=173.1[167.9,180.5] Dc7(CFL)=181.3 Dspl5(CFL)=21.6[21.0,22.3] Ms5=322.5[319.3,323.2]
+  P1_KpFree     | gV 90%:[0.398,1.312] H 90%:[1.130,1.569] Kp 68%:[0.31,1.76] | Mmax=2.23[2.09,2.35] R14=12.13[11.86,12.37] R208=12.18 L14=410[367,482] cs2max=0.79@2.9n0 pQCD=0.84
+                | @nU:2SC= 79.0% CFL= 21.0% tr_star= 68.3% (tr=4.16->5.23n0) CFL@5n0= 43.3% CFL@7n0= 99.8% | Dc5(CFL)=186.9[172.7,226.1] Dc7(CFL)=178.4 Dspl5(CFL)=20.8[18.4,23.7] Ms5=318.6[306.5,324.8]
+  P1_CFL_Kp0    | gV 90%:[0.893,1.448] H 90%:[1.503,1.600] Kp 68%:[0.00,0.00] | Mmax=2.25[2.17,2.37] R14=11.98[11.73,12.28] R208=11.90 L14=392[314,441] cs2max=0.78@3.1n0 pQCD=0.23
+                | @nU:2SC=  0.0% CFL=100.0% tr_star=  0.0% (tr=none) CFL@5n0=100.0% CFL@7n0=100.0% | Dc5(CFL)=221.9[214.7,229.5] Dc7(CFL)=237.5 Dspl5(CFL)=18.1[17.4,18.9] Ms5=302.8[301.3,304.1]
+  P1_CFL_Kp1    | gV 90%:[1.479,1.645] H 90%:[1.558,1.575] Kp 68%:[1.00,1.00] | Mmax=2.53[2.48,2.55] R14=12.40[12.24,12.54] R208=12.58 L14=517[406,561] cs2max=0.98@2.9n0 pQCD=0.00
+                | @nU:2SC=  0.0% CFL=100.0% tr_star=  0.0% (tr=none) CFL@5n0=100.0% CFL@7n0=100.0% | Dc5(CFL)=233.1[232.0,235.7] Dc7(CFL)=246.6 Dspl5(CFL)=28.0[27.9,28.3] Ms5=316.1[315.7,316.3]
+  P1_CFL_KpFree | gV 90%:[0.980,1.472] H 90%:[1.508,1.579] Kp 68%:[0.07,0.48] | Mmax=2.29[2.22,2.39] R14=12.14[11.95,12.31] R208=12.10 L14=409[391,451] cs2max=0.82@2.9n0 pQCD=0.24
+                | @nU:2SC=  0.0% CFL=100.0% tr_star=  0.0% (tr=none) CFL@5n0=100.0% CFL@7n0=100.0% | Dc5(CFL)=222.6[216.4,229.6] Dc7(CFL)=237.2 Dspl5(CFL)=20.2[18.4,22.9] Ms5=305.7[304.0,309.4]
+  P2_Kp0        | gV 90%:[0.796,1.401] H 90%:[1.432,1.627] Kp 68%:[0.00,0.00] | Mmax=2.21[2.11,2.32] R14=12.03[11.68,12.28] R208=11.75 L14=394[317,443] cs2max=0.76@3.6n0 pQCD=0.38
+                | @nU:2SC=  0.0% CFL=100.0% tr_star=  0.0% (tr=4.43->5.80n0) CFL@5n0=100.0% CFL@7n0=100.0% | Dc5(CFL)=219.9[207.0,233.3] Dc7(CFL)=235.5 Dspl5(CFL)=17.9[16.6,19.3] Ms5=303.2[300.5,305.6]
+  P2_Kp1        | gV 90%:[0.489,1.324] H 90%:[1.206,1.570] Kp 68%:[1.00,1.00] | Mmax=2.21[2.10,2.32] R14=12.01[11.74,12.27] R208=11.76 L14=384[318,446] cs2max=0.78@3.6n0 pQCD=0.50
+                | @nU:2SC= 10.4% CFL= 89.6% tr_star=  8.6% (tr=4.09->5.23n0) CFL@5n0= 92.1% CFL@7n0= 98.7% | Dc5(CFL)=216.9[198.8,231.1] Dc7(CFL)=228.2 Dspl5(CFL)=26.3[24.3,27.8] Ms5=318.3[316.3,320.6]
+  P2_KpFree     | gV 90%:[0.377,1.379] H 90%:[1.048,1.585] Kp 68%:[0.29,1.67] | Mmax=2.21[2.11,2.33] R14=12.08[11.83,12.31] R208=12.01 L14=400[332,464] cs2max=0.78@3.3n0 pQCD=0.59
+                | @nU:2SC= 22.5% CFL= 77.5% tr_star= 12.8% (tr=4.48->5.68n0) CFL@5n0= 78.4% CFL@7n0= 94.7% | Dc5(CFL)=215.8[200.1,232.1] Dc7(CFL)=226.2 Dspl5(CFL)=23.3[19.3,28.7] Ms5=315.3[307.4,326.4]
+  P3_Kp0        | gV 90%:[0.260,1.530] H 90%:[0.843,1.777] Kp 68%:[0.00,0.00] | Mmax=2.29[2.13,2.43] R14=12.03[11.62,12.29] R208=11.82 L14=390[307,456] cs2max=0.82@4.0n0 pQCD=0.55
+                | @nU:2SC=  0.0% CFL=  0.0% tr_star=  0.0% (tr=none) CFL@5n0= 81.3% CFL@7n0= 93.9% | Dc5(CFL)=219.8[177.2,264.1] Dc7(CFL)=227.7 Dspl5(CFL)=17.9[13.4,22.0] Ms5=304.6[295.2,313.3]
+  P3_Kp1        | gV 90%:[0.268,1.476] H 90%:[0.834,1.732] Kp 68%:[1.00,1.00] | Mmax=2.29[2.14,2.42] R14=11.99[11.63,12.27] R208=11.83 L14=376[312,444] cs2max=0.81@3.8n0 pQCD=0.59
+                | @nU:2SC=  0.0% CFL=  0.0% tr_star=  0.0% (tr=none) CFL@5n0= 73.5% CFL@7n0= 87.2% | Dc5(CFL)=216.1[185.0,255.9] Dc7(CFL)=221.0 Dspl5(CFL)=26.2[22.8,30.3] Ms5=319.4[312.6,323.4]
+  P3_KpFree     | gV 90%:[0.322,1.481] H 90%:[0.816,1.734] Kp 68%:[0.41,1.70] | Mmax=2.30[2.16,2.41] R14=11.97[11.67,12.27] R208=11.75 L14=379[308,443] cs2max=0.84@4.0n0 pQCD=0.53
+                | @nU:2SC=  0.0% CFL=  0.0% tr_star=  0.0% (tr=none) CFL@5n0= 73.3% CFL@7n0= 85.3% | Dc5(CFL)=224.4[189.3,260.7] Dc7(CFL)=229.6 Dspl5(CFL)=26.9[20.8,33.8] Ms5=319.6[307.3,333.5]
+  P4_Kp0        | gV 90%:[0.255,1.720] H 90%:[0.657,1.718] Kp 68%:[0.00,0.00] | Mmax=2.19[2.11,2.32] R14=12.04[11.82,12.32] R208=11.78 L14=395[340,463] cs2max=0.69@3.9n0 pQCD=0.52
+                | @nU:2SC=  0.0% CFL=  0.0% tr_star=  0.0% (tr=none) CFL@5n0= 49.5% CFL@7n0= 72.2% | Dc5(CFL)=221.6[176.7,260.8] Dc7(CFL)=209.5 Dspl5(CFL)=18.1[13.4,21.8] Ms5=313.4[298.7,450.5]
+  P4_Kp1        | gV 90%:[0.170,1.677] H 90%:[0.654,1.670] Kp 68%:[1.00,1.00] | Mmax=2.20[2.12,2.33] R14=12.05[11.80,12.30] R208=11.81 L14=392[339,461] cs2max=0.72@3.8n0 pQCD=0.55
+                | @nU:2SC=  0.0% CFL=  0.0% tr_star=  0.0% (tr=none) CFL@5n0= 40.5% CFL@7n0= 50.4% | Dc5(CFL)=229.7[197.3,255.5] Dc7(CFL)=234.1 Dspl5(CFL)=27.6[24.1,30.2] Ms5=424.7[315.4,450.5]
+  P4_KpFree     | gV 90%:[0.252,1.681] H 90%:[0.651,1.687] Kp 68%:[0.31,1.66] | Mmax=2.20[2.11,2.33] R14=12.04[11.83,12.31] R208=11.78 L14=389[343,462] cs2max=0.71@3.9n0 pQCD=0.57
+                | @nU:2SC=  0.0% CFL=  0.0% tr_star=  0.0% (tr=none) CFL@5n0= 41.6% CFL@7n0= 53.5% | Dc5(CFL)=225.5[192.5,259.3] Dc7(CFL)=227.2 Dspl5(CFL)=25.6[19.9,32.5] Ms5=415.4[311.6,450.5]
+
+--- P1 Subpopulation Diagnostic (2SC vs CFL at n_U = 3.5 n0) ---
+  P1_Kp0    @nU=2SC: n_acc= 924 (2.82%), prior Mmax med=1.84 (>=2.0Msun:  25.6%), prior (gV,H)=(0.28,1.20), ln<L>_sub=-17.933
+  P1_Kp0    @nU=CFL: n_acc= 504 (1.54%), prior Mmax med=2.33 (>=2.0Msun: 100.0%), prior (gV,H)=(1.23,1.54), ln<L>_sub=-13.227
+  P1_Kp1    @nU=2SC: n_acc=1660 (5.07%), prior Mmax med=2.08 (>=2.0Msun:  61.1%), prior (gV,H)=(0.44,1.18), ln<L>_sub=-14.565
+  P1_Kp1    @nU=CFL: n_acc=  13 (0.04%), prior Mmax med=2.52 (>=2.0Msun: 100.0%), prior (gV,H)=(1.57,1.56), ln<L>_sub=-14.655
+  P1_KpFree @nU=2SC: n_acc=1543 (4.71%), prior Mmax med=2.06 (>=2.0Msun:  59.0%), prior (gV,H)=(0.42,1.17), ln<L>_sub=-14.582
+  P1_KpFree @nU=CFL: n_acc= 107 (0.33%), prior Mmax med=2.38 (>=2.0Msun: 100.0%), prior (gV,H)=(1.33,1.55), ln<L>_sub=-13.238
+
+--- Bayes Factor Factorization: lnZ_raw = ln(f_acc) + lnZ_data ---
+  Mode Kp0:
+    P1    : f_acc= 4.36% (ln f_acc=-3.133) | lnZ_data=-14.252+/-0.079 | lnZ_data(+pQCD)=-15.617 | lnZ_raw=-17.385+/-0.084
+    P2    : f_acc= 6.26% (ln f_acc=-2.771) | lnZ_data=-13.776+/-0.066 | lnZ_data(+pQCD)=-14.734 | lnZ_raw=-16.547+/-0.072
+    P3    : f_acc=21.07% (ln f_acc=-1.557) | lnZ_data=-13.660+/-0.070 | lnZ_data(+pQCD)=-14.250 | lnZ_raw=-15.217+/-0.077
+    P4    : f_acc=38.62% (ln f_acc=-0.951) | lnZ_data=-13.593+/-0.061 | lnZ_data(+pQCD)=-14.243 | lnZ_raw=-14.545+/-0.067
+    P1_CFL: f_acc= 1.57% (ln f_acc=-4.155) | lnZ_data=-13.183+/-0.101 | lnZ_data(+pQCD)=-14.655 | lnZ_raw=-17.338+/-0.119
+    Deltas (P4-P2): dlnZ_data=+0.183, dln_f=+1.819, dlnZ_raw=+2.002, dlnZ_pq=+0.491
+    Deltas (P3-P2): dlnZ_data=+0.116, dln_f=+1.213, dlnZ_raw=+1.329, dlnZ_pq=+0.483
+    Deltas (P4-P1): dlnZ_data=+0.658, dln_f=+2.182, dlnZ_raw=+2.840, dlnZ_pq=+1.374
+  Mode Kp1:
+    P1    : f_acc= 5.11% (ln f_acc=-2.975) | lnZ_data=-14.566+/-0.063 | lnZ_data(+pQCD)=-14.575 | lnZ_raw=-17.541+/-0.068
+    P2    : f_acc= 6.98% (ln f_acc=-2.662) | lnZ_data=-13.878+/-0.066 | lnZ_data(+pQCD)=-14.568 | lnZ_raw=-16.540+/-0.072
+    P3    : f_acc=20.68% (ln f_acc=-1.576) | lnZ_data=-13.519+/-0.073 | lnZ_data(+pQCD)=-14.046 | lnZ_raw=-15.095+/-0.079
+    P4    : f_acc=35.25% (ln f_acc=-1.043) | lnZ_data=-13.542+/-0.060 | lnZ_data(+pQCD)=-14.139 | lnZ_raw=-14.584+/-0.067
+    P1_CFL: f_acc= 0.03% (ln f_acc=-8.173) | lnZ_data=-15.011+/-0.327 | lnZ_data(+pQCD)=   -inf | lnZ_raw=-23.183+/-0.366
+    Deltas (P4-P2): dlnZ_data=+0.337, dln_f=+1.619, dlnZ_raw=+1.956, dlnZ_pq=+0.430
+    Deltas (P3-P2): dlnZ_data=+0.359, dln_f=+1.086, dlnZ_raw=+1.445, dlnZ_pq=+0.523
+    Deltas (P4-P1): dlnZ_data=+1.024, dln_f=+1.932, dlnZ_raw=+2.956, dlnZ_pq=+0.437
+  Mode KpFree:
+    P1    : f_acc= 5.04% (ln f_acc=-2.989) | lnZ_data=-14.413+/-0.069 | lnZ_data(+pQCD)=-14.593 | lnZ_raw=-17.402+/-0.073
+    P2    : f_acc= 6.82% (ln f_acc=-2.685) | lnZ_data=-13.874+/-0.044 | lnZ_data(+pQCD)=-14.398 | lnZ_raw=-16.560+/-0.048
+    P3    : f_acc=21.09% (ln f_acc=-1.556) | lnZ_data=-13.479+/-0.069 | lnZ_data(+pQCD)=-14.108 | lnZ_raw=-15.035+/-0.075
+    P4    : f_acc=35.99% (ln f_acc=-1.022) | lnZ_data=-13.551+/-0.043 | lnZ_data(+pQCD)=-14.108 | lnZ_raw=-14.573+/-0.048
+    P1_CFL: f_acc= 0.29% (ln f_acc=-5.843) | lnZ_data=-13.445+/-0.154 | lnZ_data(+pQCD)=-14.855 | lnZ_raw=-19.289+/-0.185
+    Deltas (P4-P2): dlnZ_data=+0.323, dln_f=+1.663, dlnZ_raw=+1.986, dlnZ_pq=+0.289
+    Deltas (P3-P2): dlnZ_data=+0.395, dln_f=+1.129, dlnZ_raw=+1.524, dlnZ_pq=+0.289
+    Deltas (P4-P1): dlnZ_data=+0.862, dln_f=+1.967, dlnZ_raw=+2.828, dlnZ_pq=+0.484
+
+--- Within-Prescription K' Evidence Comparison (Kp1 - Kp0, KpFree - Kp0) ---
+  P1    : Kp1-Kp0: dlnZ_data=-0.314, dlnZ_raw=-0.156, dlnZ_pq=+1.042 | Free-Kp0: dlnZ_data=-0.161, dlnZ_raw=-0.017
+  P1_CFL: Kp1-Kp0: dlnZ_data=-1.828, dlnZ_raw=-5.845, dlnZ_pq=-inf | Free-Kp0: dlnZ_data=-0.262, dlnZ_raw=-1.951
+  P2    : Kp1-Kp0: dlnZ_data=-0.102, dlnZ_raw=+0.007, dlnZ_pq=+0.166 | Free-Kp0: dlnZ_data=-0.098, dlnZ_raw=-0.013
+  P3    : Kp1-Kp0: dlnZ_data=+0.141, dlnZ_raw=+0.122, dlnZ_pq=+0.205 | Free-Kp0: dlnZ_data=+0.181, dlnZ_raw=+0.182
+  P4    : Kp1-Kp0: dlnZ_data=+0.052, dlnZ_raw=-0.040, dlnZ_pq=+0.104 | Free-Kp0: dlnZ_data=+0.042, dlnZ_raw=-0.028
+
+--- Prior-Box Sensitivity Test (Sub-box gV in [0.40, 1.40], H in [1.15, 1.65]) ---
+  Sub-box Kp0    | f_acc: P1= 8.2%, P2=20.2%, P3=35.4%, P4=37.8% | P4-P2: dlnZ_raw=+0.695 (full: +2.002), dlnZ_data=+0.069
+  Sub-box KpFree | f_acc: P1= 9.7%, P2=16.6%, P3=32.5%, P4=31.7% | P4-P2: dlnZ_raw=+0.779 (full: +1.986), dlnZ_data=+0.133
 
 --- Dataset & Nuclear-EOS Sensitivity Summary ---
-  P2_Kp0     | Filter: gV=0.879 H=1.468 | NICER2: gV=1.107 H=1.532 | +pQCD: gV=0.921[0.808,1.061] H=1.490[1.441,1.528] | L<48 vs L>56: dH=+0.005, dgV=-0.006
-  P2_KpFree  | Filter: gV=0.926 H=1.447 | NICER2: gV=1.094 H=1.498 | +pQCD: gV=0.926[0.793,1.071] H=1.451[1.401,1.503] | L<48 vs L>56: dH=+0.011, dgV=-0.000
-  P3_Kp0     | Filter: gV=0.843 H=1.330 | NICER2: gV=0.912 H=1.427 | +pQCD: gV=0.774[0.529,0.969] H=1.401[1.076,1.539] | L<48 vs L>56: dH=+0.071, dgV=+0.135
-  P3_KpFree  | Filter: gV=0.797 H=1.267 | NICER2: gV=0.858 H=1.369 | +pQCD: gV=0.727[0.476,0.961] H=1.332[1.094,1.480] | L<48 vs L>56: dH=+0.067, dgV=+0.155
-  P4_Kp0     | Filter: gV=1.005 H=1.193 | NICER2: gV=1.127 H=1.239 | +pQCD: gV=0.882[0.455,1.206] H=1.252[0.832,1.652] | L<48 vs L>56: dH=+0.003, dgV=-0.013
-  P4_KpFree  | Filter: gV=0.960 H=1.135 | NICER2: gV=1.080 H=1.158 | +pQCD: gV=0.856[0.405,1.177] H=1.183[0.813,1.586] | L<48 vs L>56: dH=-0.037, dgV=+0.087
+  P1_Kp0     | Filter: gV=0.427 H=1.249 | NICER2: gV=1.172 H=1.541 | +pQCD: gV=1.034[0.887,1.158] H=1.518[1.500,1.545] | L<48 vs L>56: dH=-0.006, dgV=-0.024
+  P1_Kp1     | Filter: gV=0.447 H=1.177 | NICER2: gV=0.672 H=1.272 | +pQCD: gV=0.630[0.517,0.803] H=1.282[1.228,1.325] | L<48 vs L>56: dH=-0.003, dgV=+0.034
+  P1_KpFree  | Filter: gV=0.447 H=1.176 | NICER2: gV=0.691 H=1.259 | +pQCD: gV=0.626[0.471,0.847] H=1.248[1.164,1.321] | L<48 vs L>56: dH=+0.004, dgV=+0.002
+  P2_Kp0     | Filter: gV=0.838 H=1.456 | NICER2: gV=1.106 H=1.533 | +pQCD: gV=0.922[0.808,1.078] H=1.491[1.445,1.532] | L<48 vs L>56: dH=+0.005, dgV=-0.012
+  P2_KpFree  | Filter: gV=0.610 H=1.329 | NICER2: gV=0.957 H=1.451 | +pQCD: gV=0.826[0.515,1.030] H=1.417[1.161,1.494] | L<48 vs L>56: dH=+0.031, dgV=+0.128
+  P3_Kp0     | Filter: gV=0.856 H=1.353 | NICER2: gV=0.922 H=1.442 | +pQCD: gV=0.774[0.515,0.971] H=1.400[1.075,1.539] | L<48 vs L>56: dH=+0.070, dgV=+0.132
+  P3_KpFree  | Filter: gV=0.808 H=1.280 | NICER2: gV=0.875 H=1.395 | +pQCD: gV=0.757[0.461,0.956] H=1.335[1.040,1.494] | L<48 vs L>56: dH=+0.082, dgV=+0.108
+  P4_Kp0     | Filter: gV=1.021 H=1.189 | NICER2: gV=1.137 H=1.251 | +pQCD: gV=0.880[0.423,1.188] H=1.343[0.797,1.675] | L<48 vs L>56: dH=-0.082, dgV=+0.013
+  P4_KpFree  | Filter: gV=0.960 H=1.054 | NICER2: gV=1.077 H=1.099 | +pQCD: gV=0.831[0.403,1.155] H=1.135[0.797,1.611] | L<48 vs L>56: dH=-0.055, dgV=+0.059
 
 --- Crossover & Nuclear Posteriors ---
-  P2_Kp0    : psi1=1.64[1.40,1.87], psi2=4.82[4.08,5.28], L=44.6[39.7,54.2], Ksym=-124[-164,-62]
-  P2_KpFree : psi1=1.57[1.38,1.85], psi2=4.91[4.29,5.34], L=44.6[39.7,53.7], Ksym=-122[-161,-62]
-  P3_Kp0    : psi1=4.67[3.41,5.83], psi2=2.97[2.27,4.78], L=44.2[39.7,52.6], Ksym=-127[-166,-62]
-  P3_KpFree : psi1=4.43[3.20,5.87], psi2=3.02[2.30,4.74], L=44.6[40.0,52.8], Ksym=-127[-169,-62]
-  P4_Kp0    : psi1=726.77[565.46,851.23], psi2=152.90[84.78,239.94], L=43.8[39.5,51.2], Ksym=-135[-166,-78]
-  P4_KpFree : psi1=731.69[563.48,848.68], psi2=151.17[88.61,240.89], L=43.8[39.5,51.2], Ksym=-135[-169,-74]
+  P1_Kp0    : psi1=1.50[1.50,1.50], psi2=3.50[3.50,3.50], L=44.1[40.1,52.2], Ksym=-124[-166,-57]
+  P1_Kp1    : psi1=1.50[1.50,1.50], psi2=3.50[3.50,3.50], L=44.1[40.0,52.6], Ksym=-114[-161,-55]
+  P1_KpFree : psi1=1.50[1.50,1.50], psi2=3.50[3.50,3.50], L=43.0[39.4,52.5], Ksym=-118[-164,-57]
+  P2_Kp0    : psi1=1.64[1.40,1.87], psi2=4.83[4.17,5.28], L=44.6[39.7,54.1], Ksym=-124[-164,-61]
+  P2_KpFree : psi1=1.58[1.39,1.85], psi2=4.74[3.97,5.31], L=44.6[39.7,53.7], Ksym=-118[-161,-57]
+  P3_Kp0    : psi1=4.67[3.44,5.84], psi2=2.97[2.27,4.73], L=44.2[39.7,53.2], Ksym=-129[-166,-62]
+  P3_KpFree : psi1=4.70[3.46,5.93], psi2=2.90[2.30,4.47], L=45.2[39.7,52.8], Ksym=-127[-165,-64]
+  P4_Kp0    : psi1=731.84[563.43,853.74], psi2=151.81[83.06,245.95], L=43.9[39.7,51.3], Ksym=-137[-166,-81]
+  P4_KpFree : psi1=743.16[573.56,849.92], psi2=151.60[89.30,243.32], L=43.8[39.5,51.2], Ksym=-135[-166,-76]
 
-====================================================================================
-ALL VERIFICATION CHECKS PASSED! Total runtime: 148.5 s
-====================================================================================
+================================================================================================
+ALL VERIFICATION CHECKS PASSED! Total runtime: 159.2 s
+================================================================================================
 ```
 
 ## Sources
 
-Only primary sources directly downloaded and inspected in full (LaTeX source and/or PDF figures) are listed:
+Only primary sources directly downloaded and inspected in full (LaTeX source and/or PDF) are listed:
 
 1. G. Baym, T. Hatsuda, T. Kojo, P. D. Powell, Y. Song, and T. Takatsuka, *From hadrons to quarks in neutron stars: a review*, Rep. Prog. Phys. **81**, 056902 (2018), https://arxiv.org/abs/1707.04966, DOI: `10.1088/1361-6633/aaae14`.
 2. T. Kojo, G. Baym, and T. Hatsuda, *Implications of NICER for neutron star matter: the QHC21 equation of state*, Astrophys. J. **934**, 46 (2022), https://arxiv.org/abs/2111.11919, DOI: `10.3847/1538-4357/ac7876`.
@@ -327,19 +398,19 @@ Only primary sources directly downloaded and inspected in full (LaTeX source and
 
 ## Comparison with known results
 
-**Earlier submissions:** None (as of 2026-12-27, no prior submissions exist for `PC-3732` / `PC-003732` in `OpenRSI-Foundation/physics-commons`).
+**Earlier submissions in `OpenRSI-Foundation/physics-commons`:** One earlier submission exists for `PC-3732` / `PC-003732`: **Issue #11750** (https://github.com/OpenRSI-Foundation/physics-commons/issues/11750), which is the prior version revised here. In response to review on #11750, this revision (i) separates accepted-prior astronomical evidence ($\ln\mathcal{Z}_{\rm data}$) from construction-filter volume ($\ln f_{\rm acc}$), retracting the claim of a strong astronomical preference for smooth crossovers over `Poly5`, and (ii) replaces CFL-forced matching in `P1` and `P2` with true three-phase thermodynamic ground-state matching (2SC/CFL/NQ) including first-order phase transitions above $n_U$, replacing the artificial `P1` collapse with the physical CFL$\to$2SC phase-regime switch.
 
-| Study | Quark EOS & $K'$ | Nuclear EOS & Crossover | Inference Method & Data | Inferred $g_V/G$ | Inferred $H/G$ | Inferred $K'/K$ & New Advance Here |
+| Study | Quark EOS & $K'$ | Nuclear EOS & Crossover | Inference Method & Data | Inferred $g_V/G$ | Inferred $H/G$ | Inferred $K'/K$ & Key Comparison |
 |---|---|---|---|---|---|---|
-| **Kojo et al. (`1412.1108`)** | HK-NJL, $K'=0$ & $K'=K$ (Figs. 6–7) | APR, fixed Poly5 $(2, 5)\,n_0$ | Deterministic illustrative curves | $g_V^{(1707)}=1.0$ ($g_V^{(1412)}=2.0$) | $1.5$ | Noted $K'=K$ raises $P(\varepsilon)$; reproduced to $<0.1\%$ here |
+| **Kojo et al. (`1412.1108`)** | HK-NJL, $K'=0, K$ (Figs. 6–7) | APR, fixed Poly5 $(2, 5)\,n_0$ | Deterministic curves | $g_V^{(1707)}=1.0$ | $1.5$ | Noted $K'=K$ raises $P(\varepsilon)$ and 2SC$\to$CFL occurs below $4n_0$; Figs. 6–7 reproduced to $<0.1\%$ |
 | **QHC18 (`1707.04966`)** | HK-NJL, $K'\equiv 0$ | Togashi+APR, fixed Poly5 $(2, 5)\,n_0$ | Deterministic ($M_{\max}\ge 2\,M_\odot$) | $\gtrsim 0.7$–$0.8$ | $\sim 1.4$–$1.6$ | Table 4 quark $P(\xi)$ reproduced to $\le 0.99\%$; posed $K'$ & exhaustive bounds as open |
-| **QHC19 (`1903.08963`)** | HK-NJL, $K'\equiv 0$ | Togashi, fixed Poly5 $(2, 5)\,n_0$ | Deterministic causality + $M_{\max}$ | $[0.60, 1.30]$ | $1.25 + 0.30\,g_V/G$ | Claimed $K'$ absorbable into $(g_V, H)$; **disproved quantitatively** by our density-dependent Jacobian & $\pm 3\text{--}5\%$ residual tilt |
-| **QHC21 (`2111.11919`)** | HK-NJL, $K'\equiv 0$ | $\chi$EFT/Togashi, fixed Poly5 $(1.5, 3.5)\,n_0$ | Deterministic ($M_{\max}\ge 2.08\,M_\odot$) | $[0.84, 1.42]$ | $[1.45, 1.59]$ | All 4 sets $A_\chi$–$D_\chi$ reproduced within $0.01\,M_\odot$; we add Bayesian likelihoods & uncover the **$K'>0$ 2SC$\to$CFL collapse ($\Delta\ln\mathcal{Z}=-5.35$)** at fixed $n_U=3.5\,n_0$ |
-| **Grundler & Li (`2602.06696`)** | Trace-anomaly meta-model (no NJL) | 6-param nuclear meta-model, $\tanh$ $P(\varepsilon)$ | MCMC vs. 2024–2025 NICER + GW170817 | N/A | N/A | Same NICER data & $\tanh$ crossover in our `P4` reproduce $\bar{\varepsilon}\approx 730\text{ MeV/fm}^3$, $L\approx 44\text{ MeV}$ and now yield microscopic $(g_V, H, K')$ posteriors with $r(g_V,H)=-0.41$ |
-| **Geng et al. (`2604.08841`)** | HK-NJL, $K'\equiv 0$ | 3 RMF sets, fixed Poly5 $(2, 5)\,n_0$ | Deterministic + Komoltsev–Kurkela pQCD | $[0.68, 1.10]$ | $\simeq 1.5$ | Our `P2+pQCD` ($K'=0$) matches closely: $g_V/G = 0.921\,[0.808, 1.061]$, $H/G = 1.490\,[1.441, 1.528]$; we extend to $K'>0$ ($H/G\to 1.451$) & boundary-free crossovers |
-| **Huang & Gao (`2609.22450`)** | HK-NJL, $K'\equiv 0$ ($B\neq 0$ & $B=0$) | PDM, Poly5 vs. Masuda BF | Nested sampling vs. 10D pQCD-trained EOS surrogate | Poly5: $\approx 0.43$; BF ($B=0$): $0.21^{+0.13}_{-0.11}$ | Poly5 ($B=0$): $1.44$; BF ($B=0$): $0.76^{+0.30}_{-0.25}$ | Same evidence preference (BF $>$ Poly5) confirmed directly without surrogates (`P4 > P3 > P2 > P1`); our larger $g_V/G$ reflects direct astro likelihoods (adding `+pQCD` lowers $g_V/G$ toward theirs); **we prove $K'>0$ does NOT cure Poly5's $\bar{\Delta}_{\rm CFL} > 200\text{ MeV}$ tension** |
-| **This work (`PC-003732`)** | **HK-NJL, $K'=0, K, [0,2K]$** | **Nuclear meta-model + `P1`, `P1m`, `P2`, `P3`, `P4`** | **Direct TOV+tidal Sobol Bayesian (J0348 + 4 NICER + GW170817 + pQCD)** | **`P2`: $1.041\,[0.862,1.241]$; `P3`: $0.864\,[0.475,1.274]$; `P4`: $1.100\,[0.547,1.537]$ ($K'$ free)** | **`P2`: $1.506\,[1.438,1.566]$; `P3`: $1.418\,[1.081,1.642]$; `P4`: $1.142\,[0.782,1.542]$ ($K'$ free)** | **First joint $(g_V, H, K')$ inference: proves $K'$ shifts bare $H/G$ downward by $-0.03$ to $-0.08$, leaves $K'/K$ unconstrained in flexible crossovers, triggers a `P1` 2SC$\to$CFL collapse, and is subdominant to the $13\times$ broadening and $r(g_V,H)$ sign flip from crossover choice** |
+| **QHC19 (`1903.08963`)** | HK-NJL, $K'\equiv 0$ | Togashi, fixed Poly5 $(2, 5)\,n_0$ | Deterministic causality + $M_{\max}$ | $[0.60, 1.30]$ | $1.25 + 0.30\,g_V/G$ | Claimed $K'$ absorbable into $(g_V, H)$; refuted by our density-dependent Jacobians, $\pm 3\text{--}5\%$ residual tilt, and 2SC phase switch |
+| **QHC21 (`2111.11919`)** | HK-NJL, $K'\equiv 0$ | $\chi$EFT/Togashi, fixed Poly5 $(1.5, 3.5)\,n_0$ | Deterministic ($M_{\max}\ge 2.08\,M_\odot$) | $[0.84, 1.42]$ | $[1.45, 1.59]$ | All 4 sets $A_\chi$–$D_\chi$ reproduced within $0.01\,M_\odot$; admitting $K'=K$ on the true ground state switches `P1` to 2SC at $3.5n_0$, shifting $(g_V, H)/G \to (0.632, 1.282)$ with $99\%$ pQCD survival |
+| **Grundler & Li (`2602.06696`)** | Trace-anomaly meta-model (no NJL) | 6-param nuclear meta-model, $\tanh$ $P(\varepsilon)$ | MCMC vs. 2024–2025 NICER + GW170817 | N/A | N/A | Our `P4` reproduces $\bar{\varepsilon}\approx 730\text{--}743\text{ MeV/fm}^3$, $L\approx 44\text{ MeV}$ and yields microscopic $(g_V, H, K')$ posteriors with $r(g_V,H)\approx -0.41$ |
+| **Geng et al. (`2604.08841`)** | HK-NJL, $K'\equiv 0$ | 3 RMF sets, fixed Poly5 $(2, 5)\,n_0$ | Deterministic + Komoltsev–Kurkela pQCD | $[0.68, 1.10]$ | $\simeq 1.5$ | Our `P2+pQCD` ($K'=0$) matches closely ($g_V/G = 0.922\,[0.808, 1.078]$, $H/G = 1.491\,[1.445, 1.532]$); we extend to $K'>0$ & ground-state 2SC matching |
+| **Huang & Gao (`2609.22450`)** | HK-NJL, $K'\equiv 0$ ($B\neq 0$ & $B=0$) | PDM, Poly5 vs. Masuda BF | Nested sampling vs. 10D pQCD-trained EOS surrogate | Poly5: $\approx 0.43$; BF ($B=0$): $0.21^{+0.13}_{-0.11}$ | Poly5 ($B=0$): $1.44$; BF ($B=0$): $0.76^{+0.30}_{-0.25}$ | Their strong BF $>$ Poly5 preference ($\Delta\ln\mathcal{Z}=+3.93$ at $B=0$) uses a pQCD-trained EOS surrogate up to $8.75n_0$ at $K'=0$; direct astro data alone show $|\Delta\ln\mathcal{Z}_{\rm data}|\le 0.40$ between `P2`–`P4` |
+| **This work (`PC-003732`, revised)** | **HK-NJL, $K'=0, K, [0,2K]$ (3-phase ground state)** | **Nuclear meta-model + `P1`–`P4`** | **Direct TOV+tidal Sobol Bayesian (J0348 + 4 NICER + GW170817 + pQCD)** | **`P1`: $0.664\,[0.473,1.098]$; `P2`: $0.951\,[0.610,1.202]$; `P3`: $0.914\,[0.504,1.300]$; `P4`: $1.088\,[0.520,1.552]$ ($K'$ free)** | **`P1`: $1.261\,[1.170,1.531]$; `P2`: $1.480\,[1.208,1.542]$; `P3`: $1.439\,[1.083,1.645]$; `P4`: $1.099\,[0.758,1.565]$ ($K'$ free)** | **Quantifies $K'$-driven CFL$\to$2SC phase switch in `P1` (and 2SC tail in `P2`), downward $H/G$ shifts across `P1`–`P4`, $r(g_V,H)$ sign flip, and separation of $\ln\mathcal{Z}_{\rm data}$ from filter volume $\ln f_{\rm acc}$** |
 
 Two methodological comparisons merit explicit explanation:
-1. **Why our `P3` $g_V/G$ ($0.897$, or $0.774$ with `+pQCD`) is larger than Huang & Gao (`2609.22450`, $0.21$)**: First, `2609.22450` uses the Parity Doublet Model (PDM) nuclear EOS with large chiral invariant mass $M_0 \approx 828\text{ MeV}$, which remains stiffer at $2$–$4\,n_0$ than our nuclear meta-model ($L\approx 44\text{ MeV}, K_{\rm sym}\approx -127\text{ MeV}$), reducing the vector repulsion needed to reach $M_{\max} > 2.1\,M_\odot$. Second, `2609.22450`'s non-parametric EOS surrogate incorporates pQCD constraints across $n_B \le 8.75\,n_0$, pulling $c_s^2$ down toward $1/3$ at high density and suppressing $g_V/G$; adding our explicit `+pQCD` factor immediately shifts our `P3` median $g_V/G$ downward from $0.897 \to 0.774$ ($K'=0$) and $0.864 \to 0.727$ ($K'$ free).
-2. **Comparison with Gao et al. (`2207.05970`)**: Gao et al. studied the *six-quark chiral* anomaly $K$ (fixing $H=0$, $K'=0$), finding that increasing $K$ enlarges the vacuum bag constant and softens $P(\varepsilon)$. By contrast, the *chiral–diquark* anomaly $K'$ does not alter the $d_i=0$ chiral vacuum at all ($\Omega_{\rm vac}$ is strictly independent of $K'$) and instead enters exclusively at finite density inside paired phases, stiffening $P(\varepsilon)$ at fixed $(g_V, H)$, shifting bare $H/G$ downward under Bayesian inference, and raising the 2SC$\to$CFL transition density.
+1. **Why Huang & Gao (`2609.22450`) obtain strong $\Delta\ln\mathcal{Z}_{\rm BF - Poly5} = +3.93$ ($B=0$) and smaller `P3` $g_V/G$ ($0.21$) than our direct astrophysical inference ($|\Delta\ln\mathcal{Z}_{\rm data}| \le 0.40$, `P3` $g_V/G = 0.900$ or $0.774$ with `+pQCD`)**: First, `2609.22450` confronts models against a 10D PCA-KDE surrogate of a non-parametric EOS posterior that already embeds pQCD softening up to $8.75\,n_0$ (at fixed $K'=0$), which penalizes stiff $K'=0$ `Poly5` branches across $5\text{--}8.75\,n_0$; our direct pulsar/NICER/GW170817 likelihood probes only neutron-star masses, radii, and tidal deformabilities, where `P2`, `P3`, and `P4` fit the data comparably well once conditioned on causal EOSs. Second, `2609.22450` uses the stiffer Parity Doublet Model ($M_0 \approx 828\text{ MeV}$) hadronic sector at $2$–$4\,n_0$, reducing the vector repulsion needed to reach $M_{\max} > 2.1\,M_\odot$.
+2. **Comparison with Gao et al. (`2207.05970`)**: Gao et al. varied the six-quark *chiral* anomaly $K$ (at $H=0, K'=0$), which enlarges the vacuum bag constant and softens $P(\varepsilon)$. By contrast, the finite-density *chiral–diquark* anomaly $K'$ leaves the $d_i=0$ chiral vacuum strictly unchanged ($\Omega_{\rm vac}$ is independent of $K'$) and acts solely inside paired quark phases—boosting 2SC pairing much more strongly than CFL, triggering the CFL$\to$2SC matching switch in fixed-window continuity, shifting bare $H/G$ downward across all four prescriptions, and inducing non-absorbable increases in $M_s$ and $\Delta_{ud}-\Delta_{ds}$.

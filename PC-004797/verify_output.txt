@@ -3,118 +3,171 @@ SECTION 1: Klein-Nishina Cooling & BG70 IC Emissivity Sum-Rule Verification
 ==============================================================================
 Thomson limit check S_KN(gamma=10, CMB) = 0.99999989
 S_KN(100 TeV): CMB=0.3310, FIR(20K)=0.0548, NIR(5000K)=0.000012
-u_B: 1.5 uG -> 0.0559 eV/cm^3, 3.0 uG -> 0.2235 eV/cm^3
-  B=1.0 uG: t_c(1, 10, 20, 100 TeV) = [571.74, 86.39, 54.82, 24.43] kyr
-  B=1.5 uG: t_c(1, 10, 20, 100 TeV) = [540.88, 79.53, 49.41, 19.64] kyr
-  B=3.0 uG: t_c(1, 10, 20, 100 TeV) = [418.81, 55.67, 32.24, 9.54] kyr
+S_KN(160 TeV): CMB=0.2354, FIR(20K)=0.0316, NIR(5000K)=0.000005
+u_B: 1.0 uG -> 0.0248, 1.5 uG -> 0.0559, 3.0 uG -> 0.2235 eV/cm^3
+  B=1.0 uG: t_c(1, 10, 20, 100, 160 TeV) = [571.74, 86.39, 54.82, 24.43, 20.36] kyr
+  B=1.5 uG: t_c(1, 10, 20, 100, 160 TeV) = [540.88, 79.53, 49.41, 19.64, 15.36] kyr
+  B=3.0 uG: t_c(1, 10, 20, 100, 160 TeV) = [418.81, 55.67, 32.24, 9.54, 6.61] kyr
   BG70 sum rule E_e=  1.0 TeV: ratio = 1.001314
   BG70 sum rule E_e= 20.0 TeV: ratio = 1.001186
   BG70 sum rule E_e=100.0 TeV: ratio = 1.001369
 
 ==============================================================================
-SECTION 2: Isotropic Causal Transport Bounds (Juttner & Random-Flight MC)
+SECTION 2: Flux-Fixed Isotropic Causal Transport Bounds (Juttner & Random-Flight)
 ==============================================================================
-Generalized Juttner normalization verified to <1e-10 across kappa = 71 to 3.15e4.
+Generalized Juttner normalization verified to <1e-10 across kappa = 71 to 6.50e4.
 Ballistic aperture limit check: num=122.08 yr vs exact (pi/2)r_ap/c=122.95 yr
-Microscopic 3D constant-speed random-flight vs Juttner cross-check (r_ap=24 pc, t_c=19.65 kyr):
-  D=4.50e+27: Random-Flight=0.54913, Juttner=0.55295, ratio=0.9931
-  D=1.00e+30: Random-Flight=0.01623, Juttner=0.01604, ratio=1.0120
-  D=1.79e+30: Random-Flight=0.01187, Juttner=0.01161, ratio=1.0219
+Microscopic 3D constant-speed random-flight vs Juttner cross-check (r_ap=24 pc, t_c=19.64 kyr):
+  D=2.18e+27: Random-Flight=0.72433, Juttner=0.72537, ratio=0.9986
+  D=1.00e+30: Random-Flight=0.01650, Juttner=0.01604, ratio=1.0286
+  D=1.79e+30: Random-Flight=0.01203, Juttner=0.01161, ratio=1.0362
 
-Isotropic causal suppression lower bounds (eta <= 100%, E_e = 100 TeV):
-  B = 1.0 uG:
-    Geminga (5.5 deg) : amp=36.68x, eta(D_ISM)=242.1%, D_max=4.11e+29, S_min= 4.36
-    Monogem (4.8 deg) : amp=38.75x, eta(D_ISM)=197.6%, D_max=5.60e+29, S_min= 3.19
-    J0621   (0.40 deg): amp=50.03x, eta(D_ISM)=500.3%, D_max=1.20e+29, S_min=14.88
-  B = 1.5 uG:
-    Geminga (5.5 deg) : amp=32.29x, eta(D_ISM)=213.1%, D_max=4.82e+29, S_min= 3.71
-    Monogem (4.8 deg) : amp=33.71x, eta(D_ISM)=171.9%, D_max=6.76e+29, S_min= 2.65
-    J0621   (0.40 deg): amp=46.21x, eta(D_ISM)=462.1%, D_max=1.29e+29, S_min=13.84
-  B = 3.0 uG:
-    Geminga (5.5 deg) : amp=19.84x, eta(D_ISM)=131.0%, D_max=1.01e+30, S_min= 1.78
-    Monogem (4.8 deg) : amp=20.20x, eta(D_ISM)=103.0%, D_max=1.67e+30, S_min= 1.07
-    J0621   (0.40 deg): amp=33.55x, eta(D_ISM)=335.5%, D_max=1.77e+29, S_min=10.13
+2A. Reviewer reconciliation (previous inputs, flux fixed to B_ref = 3.0 uG, B = 1.5 uG):
+  Geminga (old: a=1.8, tau0=10, D=4.5e27)   : unref_flux=1.77x | flux-fixed eta(D_ISM)=120.4%, S_min=1.46
+  Monogem (old: a=1.8, tau0=10, D=4.5e27)   : unref_flux=1.83x | flux-fixed eta(D_ISM)= 94.1%, S_min=none
+  J0621   (old: th=0.40, 100TeV, eta=10%)   : unref_flux=1.44x | flux-fixed eta(D_ISM)=320.0%, S_min=8.38
+
+2B. Corrected flux-fixed isotropic causal bounds (exact HAWC 2024 & LHAASO 2021 inputs; B_ref = 3.0 uG):
+  Geminga (HAWC24 Tab1: a=0.95, tau0=12) [E_e=100 TeV, D_ISM=1.79e+30, f_ap(3uG)=0.8839]:
+    B=3.0 uG: D_halo=4.97e+27, eta_halo= 6.6% (unref=1.00x) | amp=25.06x, eta(D_ISM)=165.4%, S_min= 2.57 (D_max=6.96e+29)
+    B=1.5 uG: D_halo=2.18e+27, eta_halo= 3.1% (unref=1.67x) | amp=48.98x, eta(D_ISM)=153.3%, S_min= 2.15 (D_max=8.33e+29)
+    B=1.0 uG: D_halo=1.65e+27, eta_halo= 2.5% (unref=1.91x) | amp=60.58x, eta(D_ISM)=150.3%, S_min= 2.05 (D_max=8.72e+29)
+  Monogem (HAWC24 Tab1: a=1.06, tau0=12) [E_e=100 TeV, D_ISM=1.79e+30, f_ap(3uG)=0.8249]:
+    B=3.0 uG: D_halo=6.82e+27, eta_halo= 5.1% (unref=1.00x) | amp=22.97x, eta(D_ISM)=117.2%, S_min= 1.40 (D_max=1.28e+30)
+    B=1.5 uG: D_halo=2.93e+27, eta_halo= 2.3% (unref=1.66x) | amp=46.76x, eta(D_ISM)=107.6%, S_min= 1.16 (D_max=1.54e+30)
+    B=1.0 uG: D_halo=2.19e+27, eta_halo= 1.8% (unref=1.89x) | amp=59.34x, eta(D_ISM)=105.1%, S_min= 1.10 (D_max=1.62e+30)
+  J0621 (LHAASO21 2z: 160TeV, th=0.91, 40%) [E_e=160 TeV, D_ISM=2.09e+30, f_ap(3uG)=0.8960]:
+    B=3.0 uG: D_halo=8.90e+27, eta_halo=40.0% (unref=1.00x) | amp=14.63x, eta(D_ISM)=585.0%, S_min=23.44 (D_max=8.93e+28)
+    B=1.5 uG: D_halo=3.47e+27, eta_halo=16.7% (unref=1.85x) | amp=31.73x, eta(D_ISM)=530.6%, S_min=14.92 (D_max=1.40e+29)
+    B=1.0 uG: D_halo=2.45e+27, eta_halo=12.4% (unref=2.20x) | amp=41.58x, eta(D_ISM)=514.8%, S_min=13.41 (D_max=1.56e+29)
+  J0621 (LHAASO21 low: 160TeV, th=0.91, 20%) [E_e=160 TeV, D_ISM=2.09e+30, f_ap(3uG)=0.8960]:
+    B=3.0 uG: D_halo=8.90e+27, eta_halo=20.0% (unref=1.00x) | amp=14.63x, eta(D_ISM)=292.5%, S_min= 7.49 (D_max=2.80e+29)
+    B=1.5 uG: D_halo=3.47e+27, eta_halo= 8.4% (unref=1.85x) | amp=31.73x, eta(D_ISM)=265.3%, S_min= 5.45 (D_max=3.84e+29)
+    B=1.0 uG: D_halo=2.45e+27, eta_halo= 6.2% (unref=2.20x) | amp=41.58x, eta(D_ISM)=257.4%, S_min= 5.02 (D_max=4.17e+29)
+
+J0621+3755 two-zone (R_0=50 pc Dirichlet) / one-zone 160 TeV aperture ratio at 3 uG: 0.9984
+
+2C. Full Blumenthal-Gould (1970) gamma-ray band flux-fixed cross-check:
+  Geminga (8-40 TeV, 5.5 deg)     : eta(D_ISM) at B=[3.0, 1.5, 1.0] uG = [224.7%, 209.0%, 204.9%]
+  Monogem (8-40 TeV, 4.8 deg)     : eta(D_ISM) at B=[3.0, 1.5, 1.0] uG = [160.7%, 147.5%, 143.6%]
+  J0621 (25-160 TeV, 0.91, 40%)   : eta(D_ISM) at B=[3.0, 1.5, 1.0] uG = [699.2%, 634.2%, 615.8%]
 
 ==============================================================================
 SECTION 3: 3D Anisotropic Projection, Alignment Probability & Finite-L_c Bounds
 ==============================================================================
 Geminga-Monogem separation: angular = 7.155 deg, 3D Euclidean = 50.65 pc
-At D_par = D_ISM (100 TeV, B=1.5 uG): z_c = sqrt(4 D_par t_c) = 682.8 pc, lam_par = 58.1 pc
+At D_par = D_ISM (100 TeV, B=3.0 uG): z_c = 475.8 pc, lam_par = 58.1 pc
+At D_par = D_ISM (100 TeV, B=1.5 uG): z_c = 682.8 pc, lam_par = 58.1 pc
 2D anisotropic projection identity verified to <1e-10 for phi = 0, 5, 15, 45 deg.
-  Single-cell (S_par=1, R_max=2): phi_max=2.42 deg, P_1=8.908e-04, P_3=7.069e-10, P_4=6.297e-13
-  Single-cell (S_par=1, R_max=4): phi_max=3.52 deg, P_1=1.890e-03, P_3=6.747e-09, P_4=1.275e-11
-  Single-cell (S_par=1, R_max=9): phi_max=4.70 deg, P_1=3.360e-03, P_3=3.795e-08, P_4=1.275e-10
+  Single-cell alignment (S_par=1, B=3.0 uG, D_halo=4.97e+27):
+    R_max=2: phi_max=2.54 deg, P_1=9.841e-04, P_3=9.530e-10, P_4=9.378e-13
+    R_max=4: phi_max=3.70 deg, P_1=2.087e-03, P_3=9.096e-09, P_4=1.899e-11
+    R_max=9: phi_max=4.94 deg, P_1=3.712e-03, P_3=5.116e-08, P_4=1.899e-10
+  Single-cell alignment (S_par=1, B=1.5 uG, D_halo=2.18e+27):
+    R_max=2: phi_max=1.68 deg, P_1=4.314e-04, P_3=8.027e-11, P_4=3.463e-14
+    R_max=4: phi_max=2.45 deg, P_1=9.151e-04, P_3=7.663e-10, P_4=7.012e-13
+    R_max=9: phi_max=3.27 deg, P_1=1.627e-03, P_3=4.307e-09, P_4=7.008e-12
 
-Continuous div-free random-B parallel suppression scan (Geminga 100 TeV, phi_LOS = 0 deg):
-  Isotropic slow-diffusion ref (D=4.5e27): f_ap=0.5687, th50=4.57 deg, th68=6.53 deg
-  L_c = 50 pc:
-    S_par=   1 (M_A=0.232): f_ap=0.1522, amp=3.74x, eta=24.7%, th50=6.57, th68=9.51 deg
-    S_par=   5 (M_A=0.335): f_ap=0.2287, amp=2.49x, eta=16.4%, th50=6.02, th68=8.87 deg
-    S_par=  20 (M_A=0.474): f_ap=0.3555, amp=1.60x, eta=10.6%, th50=5.57, th68=8.18 deg
-    S_par=  40 (M_A=0.563): f_ap=0.4200, amp=1.35x, eta= 8.9%, th50=5.30, th68=7.72 deg
-    S_par=  80 (M_A=0.670): f_ap=0.4765, amp=1.19x, eta= 7.9%, th50=5.05, th68=7.32 deg
-  L_c = 100 pc:
-    S_par=   1 (M_A=0.224): f_ap=0.2182, amp=2.61x, eta=17.2%, th50=5.58, th68=8.13 deg
-    S_par=   5 (M_A=0.335): f_ap=0.2929, amp=1.94x, eta=12.8%, th50=5.47, th68=7.91 deg
-    S_par=  20 (M_A=0.474): f_ap=0.4218, amp=1.35x, eta= 8.9%, th50=5.12, th68=7.39 deg
-    S_par=  40 (M_A=0.563): f_ap=0.4774, amp=1.19x, eta= 7.9%, th50=4.94, th68=7.13 deg
-    S_par=  80 (M_A=0.670): f_ap=0.5194, amp=1.09x, eta= 7.2%, th50=4.80, th68=6.89 deg
-  Multi-energy coherence-escape check (L_c=100 pc, M_A=0.2, phi=5 deg, S_par=1): amp(1 TeV)=7.68x vs amp(100 TeV)=3.77x
+Continuous div-free random-B parallel suppression scan (Geminga 100 TeV, phi_LOS = 0 deg, self-consistent D_halo(B) & eta_halo(B)):
+  B = 3.0 uG (t_c=9.54 kyr, D_halo=4.97e+27, eta_halo=6.6%): iso ref f_ap=0.7204, th50=3.48, th68=5.02 deg
+    L_c = 50 pc:
+      S_par=  1 (M_A=0.238): f_ap=0.1821, amp=3.96x, eta=26.1%, th50=5.94, th68=9.07 deg
+      S_par= 10 (M_A=0.408): f_ap=0.4261, amp=1.69x, eta=11.2%, th50=4.81, th68=7.34 deg
+      S_par= 20 (M_A=0.485): f_ap=0.5087, amp=1.42x, eta= 9.3%, th50=4.43, th68=6.69 deg
+      S_par= 40 (M_A=0.577): f_ap=0.5839, amp=1.23x, eta= 8.1%, th50=4.12, th68=6.14 deg
+      S_par= 80 (M_A=0.687): f_ap=0.6448, amp=1.12x, eta= 7.4%, th50=3.85, th68=5.66 deg
+    L_c = 100 pc:
+      S_par=  1 (M_A=0.230): f_ap=0.2474, amp=2.91x, eta=19.2%, th50=4.88, th68=7.45 deg
+      S_par= 10 (M_A=0.408): f_ap=0.5068, amp=1.42x, eta= 9.4%, th50=4.31, th68=6.40 deg
+      S_par= 20 (M_A=0.485): f_ap=0.5846, amp=1.23x, eta= 8.1%, th50=4.03, th68=5.95 deg
+      S_par= 40 (M_A=0.577): f_ap=0.6446, amp=1.12x, eta= 7.4%, th50=3.80, th68=5.58 deg
+      S_par= 80 (M_A=0.687): f_ap=0.6848, amp=1.05x, eta= 6.9%, th50=3.64, th68=5.30 deg
+  B = 1.5 uG (t_c=19.64 kyr, D_halo=2.18e+27, eta_halo=3.1%): iso ref f_ap=0.7447, th50=3.31, th68=4.78 deg
+    L_c = 50 pc:
+      S_par=  1 (M_A=0.194): f_ap=0.1716, amp=4.34x, eta=13.6%, th50=6.10, th68=9.13 deg
+      S_par= 10 (M_A=0.332): f_ap=0.3438, amp=2.17x, eta= 6.8%, th50=5.01, th68=7.76 deg
+      S_par= 20 (M_A=0.395): f_ap=0.4316, amp=1.73x, eta= 5.4%, th50=4.71, th68=7.24 deg
+      S_par= 40 (M_A=0.470): f_ap=0.5183, amp=1.44x, eta= 4.5%, th50=4.32, th68=6.57 deg
+      S_par= 80 (M_A=0.559): f_ap=0.5977, amp=1.25x, eta= 3.9%, th50=3.98, th68=5.98 deg
+    L_c = 100 pc:
+      S_par=  1 (M_A=0.187): f_ap=0.2547, amp=2.92x, eta= 9.1%, th50=4.91, th68=7.47 deg
+      S_par= 10 (M_A=0.332): f_ap=0.4288, amp=1.74x, eta= 5.4%, th50=4.46, th68=6.71 deg
+      S_par= 20 (M_A=0.395): f_ap=0.5177, amp=1.44x, eta= 4.5%, th50=4.16, th68=6.24 deg
+      S_par= 40 (M_A=0.470): f_ap=0.5968, amp=1.25x, eta= 3.9%, th50=3.91, th68=5.81 deg
+      S_par= 80 (M_A=0.559): f_ap=0.6622, amp=1.12x, eta= 3.5%, th50=3.66, th68=5.39 deg
+  Multi-energy coherence-escape check (B=1.5 uG, L_c=100 pc, M_A=0.187, phi=5 deg, S_par=1): amp(1 TeV)=11.75x vs amp(100 TeV)=4.72x
 
 ==============================================================================
-SECTION 4: Bohm-X-Ray Magnetic Field Vise for 3D Isotropic Kolmogorov Turbulence
+SECTION 4: Self-Consistent Bohm-X-Ray Magnetic Field Vise (3D Isotropic Kolmogorov)
 ==============================================================================
-D_B(100 TeV, 1 uG) = 3.3333e+27 cm^2/s
+D_B(100 TeV, 1 uG) = 3.3333e+27 cm^2/s | D_B(160 TeV, 1 uG) = 5.3333e+27 cm^2/s
 HMR14 unconditional min: D/D_B >= 2.3130 at x_* = 0.14130 (L_c/r_g = 7.077, analytical delta_eff = 1.000000)
 HMR14 with delta_eff <= 0.60: D/D_B >= 3.151 at L_c/r_g >= 27.73
 HMR14 with delta_eff <= 0.50: D/D_B >= 4.320 at L_c/r_g >= 55.54
-  Tibet ASg (2026) Geminga : B_Bohm=0.87, W(B_X)=0.545 | B_min(uncond)=2.02, B_min(d<=0.6)=2.75, B_min(d<=0.5)=3.77 uG (vs B_X<=1.6 uG; 2.36x B, 5.6x synch)
-  HAWC (2017) Geminga      : B_Bohm=0.74, W(B_X)=0.463 | B_min(uncond)=1.71, B_min(d<=0.6)=2.33, B_min(d<=0.5)=3.20 uG (vs B_X<=1.6 uG; 2.00x B, 4.0x synch)
-  HAWC (2024) Joint        : B_Bohm=0.68, W(B_X)=0.427 | B_min(uncond)=1.58, B_min(d<=0.6)=2.16, B_min(d<=0.5)=2.95 uG (vs B_X<=1.6 uG; 1.85x B, 3.4x synch)
-  H.E.S.S. (2023) Geminga  : B_Bohm=0.44, W(B_X)=0.274 | B_min(uncond)=1.01, B_min(d<=0.6)=1.38, B_min(d<=0.5)=1.89 uG (vs B_X<=1.6 uG; 1.18x B, 1.4x synch)
-  LHAASO J0621+3755        : B_Bohm=0.74, W(B_X)=0.741 | B_min(uncond)=1.71, B_min(d<=0.6)=2.33, B_min(d<=0.5)=3.20 uG (vs B_X<=1.0 uG; 3.20x B, 10.2x synch)
+  HAWC (2017) Geminga            (B_fit=3.0, B_X<=1.4): D(B_X)=2.09e+27, W(B_X)=1.141 | B_min: Bohm=1.51, uncond=2.34, d<=0.6=2.69, d<=0.5=3.08 uG (2.20x B_X, 4.8x synch)
+  HAWC (2024) Geminga Tab1       (B_fit=3.0, B_X<=1.4): D(B_X)=2.30e+27, W(B_X)=1.033 | B_min: Bohm=1.43, uncond=2.23, d<=0.6=2.58, d<=0.5=2.96 uG (2.11x B_X, 4.5x synch)
+  HAWC (2024) Geminga Tab5       (B_fit=3.0, B_X<=1.4): D(B_X)=2.04e+27, W(B_X)=1.167 | B_min: Bohm=1.53, uncond=2.37, d<=0.6=2.72, d<=0.5=3.11 uG (2.22x B_X, 4.9x synch)
+  HAWC (2024) Joint              (B_fit=3.0, B_X<=1.4): D(B_X)=2.26e+27, W(B_X)=1.054 | B_min: Bohm=1.44, uncond=2.25, d<=0.6=2.60, d<=0.5=2.98 uG (2.13x B_X, 4.5x synch)
+  HAWC (2024) Monogem Tab1       (B_fit=3.0, B_X<=4.0): D(B_X)=1.05e+28, W(B_X)=0.080 | B_min: Bohm=1.17, uncond=1.91, d<=0.6=2.23, d<=0.5=2.58 uG (0.64x B_X, 0.4x synch)
+  H.E.S.S. (2023) Geminga d=0.3  (B_fit=1.0, B_X<=1.4): D(B_X)=5.46e+27, W(B_X)=0.436 | B_min: Bohm=0.78, uncond=1.41, d<=0.6=1.68, d<=0.5=1.99 uG (1.42x B_X, 2.0x synch)
+  H.E.S.S. (2023) Geminga d=1.0  (B_fit=1.0, B_X<=1.4): D(B_X)=9.02e+27, W(B_X)=0.264 | B_min: Bohm=0.51, uncond=1.01, d<=0.6=1.25, d<=0.5=1.51 uG (1.08x B_X, 1.2x synch)
+  Tibet ASg (2026) Geminga       (B_fit=3.0, B_X<=1.4): D(B_X)=5.84e+27, W(B_X)=0.408 | B_min: Bohm=0.74, uncond=1.35, d<=0.6=1.62, d<=0.5=1.92 uG (1.37x B_X, 1.9x synch)
+  LHAASO (2021) J0621 (160TeV)   (B_fit=3.0, B_X<=1.0): D(B_X)=2.89e+27, W(B_X)=1.846 | B_min: Bohm=1.44, uncond=2.17, d<=0.6=2.48, d<=0.5=2.83 uG (2.83x B_X, 8.0x synch)
 
 ==============================================================================
 SECTION 5: Turbulence Maintenance, Relic Bounds, k-Space PDE & SNR Proper Motion
 ==============================================================================
-Sustained 3D NLLD power deficit at 100 TeV (t_res=6.98 kyr, B-invariant!): D_NLLD(eta=2%) = 3.96e+04, D_NLLD(eta=100%) = 7.91e+02
-Sustained 3D deficits at 100 TeV (B=1.5 uG, eta=2%): NLD=7.52e+03, FG(M=1)=5.53e+03, FG(M=0.3)=4.97e+02
+Exact B-invariance of D_NLLD at fixed D_obs=4.97e27 verified to <1e-12: D_NLLD(eta=2%) = 3.58e+04
+Self-consistent sustained 3D power deficits at 100 TeV (eta_lnE = 2%, n_i = 0.05 cm^-3):
+  B=3.0 uG (D_halo=4.97e+27, t_res= 6.32 kyr, W=0.224): NLLD=3.58e+04 (eta=100%: 7.16e+02), NLD=2.02e+04, FG(1)=1.56e+04, FG(0.3)=1.41e+03
+  B=1.5 uG (D_halo=2.18e+27, t_res=14.41 kyr, W=1.019): NLLD=8.16e+04 (eta=100%: 1.63e+03), NLD=1.08e+04, FG(1)=5.53e+03, FG(0.3)=4.97e+02
 
-Initial-condition-independent relic turbulence lower bounds:
-  Geminga         (342.0 kyr): D_NLLD>=6.14e+28 (13.6x D100, 63.3x D1) | D_NLD(100,1 TeV)>=[7.58e+27, 7.58e+29] | M_A,crit(100,1)=[0.603, 0.348]
-  PSR J0622+3749  (207.8 kyr): D_NLLD>=3.73e+28 ( 8.3x D100, 38.5x D1) | D_NLD(100,1 TeV)>=[2.80e+27, 2.80e+29] | M_A,crit(100,1)=[0.774, 0.446]
-  Monogem         (111.0 kyr): D_NLLD>=1.99e+28 ( 4.4x D100, 20.6x D1) | D_NLD(100,1 TeV)>=[7.98e+26, 7.98e+28] | M_A,crit(100,1)=[1.058, 0.610]
-  PSR J0248+6021  ( 62.4 kyr): D_NLLD>=1.12e+28 ( 2.5x D100, 11.6x D1) | D_NLD(100,1 TeV)>=[2.52e+26, 2.52e+28] | M_A,crit(100,1)=[1.412, 0.814]
+Initial-condition-independent relic turbulence lower bounds (B = 1.5 uG, n_i = 0.05 cm^-3):
+  Geminga         (342.0 kyr): D_NLLD>=6.14e+28 (12.4x D3uG, 28.1x D1.5uG) | D_NLD(100,1 TeV)>=[7.58e+27, 7.58e+29] | M_A,crit(100,1)=[0.603, 0.400]
+  PSR J0622+3749  (207.8 kyr): D_NLLD>=3.73e+28 ( 4.9x D3uG, 12.6x D1.5uG) | D_NLD(100,1 TeV)>=[2.80e+27, 2.80e+29] | M_A,crit(100,1)=[0.774, 0.539]
+  Monogem         (110.0 kyr): D_NLLD>=1.98e+28 ( 2.9x D3uG,  6.7x D1.5uG) | D_NLD(100,1 TeV)>=[7.84e+26, 7.84e+28] | M_A,crit(100,1)=[1.063, 0.739]
+  PSR J0248+6021  ( 62.4 kyr): D_NLLD>=1.12e+28 ( 0.7x D3uG,  1.5x D1.5uG) | D_NLD(100,1 TeV)>=[2.52e+26, 2.52e+28] | M_A,crit(100,1)=[1.855, 1.108]
 
-Conservative k-space cascade PDE evolution to t = 342 kyr (Geminga, B = 1.5 uG):
-  3D pairs ONLY (eta=100%, NO NLLD/FG)        : D(1, 10, 100 TeV)=[1.62e+29, 5.46e+29, 1.72e+30], delta=+0.512
-  1D pairs ONLY (eta=10%, NO NLLD/FG)         : D(1, 10, 100 TeV)=[1.14e+29, 4.31e+29, 1.67e+30], delta=+0.584
-  ML22: 1D + PeV SNR protons (NO NLLD/FG)     : D(1, 10, 100 TeV)=[7.13e+27, 2.13e+28, 2.65e+29], delta=+0.785
-  ML22 + NLLD ON                              : D(1, 10, 100 TeV)=[2.70e+28, 5.30e+28, 3.16e+29], delta=+0.534
-  3D + PeV SNR protons (NO NLLD/FG)           : D(1, 10, 100 TeV)=[7.57e+28, 3.02e+29, 1.54e+30], delta=+0.655
+Conservative k-space cascade PDE evolution to t = 342 kyr (Geminga, HAWC24 a=0.95, tau0=12 kyr, B=1.5 uG):
+  3D pairs ONLY (eta=100%, NO NLLD/FG)        : D(1, 10, 100 TeV)=[2.52e+29, 5.62e+29, 1.52e+30], delta=+0.391
+  1D pairs ONLY (eta=10%, NO NLLD/FG)         : D(1, 10, 100 TeV)=[1.91e+29, 4.37e+29, 1.37e+30], delta=+0.428
+  ML22: 1D + PeV SNR protons (NO NLLD/FG)     : D(1, 10, 100 TeV)=[6.83e+27, 1.99e+28, 2.35e+29], delta=+0.769
+  ML22 + NLLD ON                              : D(1, 10, 100 TeV)=[2.73e+28, 5.14e+28, 2.85e+29], delta=+0.510
+  3D + PeV SNR protons (NO NLLD/FG)           : D(1, 10, 100 TeV)=[7.64e+28, 3.02e+29, 1.53e+30], delta=+0.650
   SNR top-down cascade (L_max=3.5 pc, noNLLD) : D(1, 10, 100 TeV)=[3.14e+27, 6.76e+27, 1.46e+28], delta=+0.333
   SNR top-down cascade (L_max=3.5 pc, +NLLD)  : D(1, 10, 100 TeV)=[2.90e+28, 4.71e+28, 6.69e+28], delta=+0.181
 
 Proper-motion displacement vs radiative SNR radius (Cioffi et al. 1988, E51=1):
   Geminga        : disp= 73.8 pc | R_SNR(n0=0.01,0.05,0.1,1.0)=[126.5, 85.9, 72.3, 40.3] pc | n0_max=0.092 cm^-3
-  Monogem        : disp=  6.8 pc | R_SNR(n0=0.01,0.05,0.1,1.0)=[82.2, 59.0, 50.3, 28.6] pc | n0_max=273.547 cm^-3
+  Monogem        : disp=  6.7 pc | R_SNR(n0=0.01,0.05,0.1,1.0)=[81.9, 58.8, 50.2, 28.5] pc | n0_max=280.371 cm^-3
   PSR J0248+6021 : disp= 31.9 pc | R_SNR(n0=0.01,0.05,0.1,1.0)=[65.3, 47.3, 41.0, 23.9] pc | n0_max=0.303 cm^-3
 
-Surviving Hybrid Sub-Alfvenic SNR-Cavity Benchmarks (n_i = 0.05 cm^-3):
-  B0=2.0 uG, M_A=0.50, L_max=10.0 pc: S_par=18.8, D_par=9.54e+28, D_perp=5.96e+27, k_res/k_min=29.4, W_res=0.0175, lam_par=3.09 pc, tau_hydro=1002 kyr, B_syn(15deg)=0.88 uG, phi_max(R<=4)=26.6 deg (P1 gain=55.9x)
-  B0=2.0 uG, M_A=0.45, L_max=15.0 pc: S_par=11.6, D_par=1.54e+29, D_perp=6.33e+27, k_res/k_min=44.2, W_res=0.0108, lam_par=5.00 pc, tau_hydro=1671 kyr, B_syn(15deg)=0.82 uG, phi_max(R<=4)=21.0 deg (P1 gain=35.1x)
-  B0=1.5 uG, M_A=0.48, L_max=12.0 pc: S_par=13.9, D_par=1.29e+29, D_perp=6.83e+27, k_res/k_min=26.5, W_res=0.0173, lam_par=4.17 pc, tau_hydro=1671 kyr, B_syn(15deg)=0.64 uG, phi_max(R<=4)=24.2 deg (P1 gain=46.5x)
+Surviving Hybrid Sub-Alfvenic SNR-Cavity Benchmarks (n_i = 0.05 cm^-3, compared to B=1.5 uG single-cell P_1):
+  B0=1.5 uG, M_A=0.34, L_max= 8.0 pc: S_par= 9.2, D_par=1.96e+29, D_perp=2.61e+27, k_res/k_min=17.7, W_res=0.0114, lam_par=6.34 pc, tau_hydro=1572 kyr, B_syn(15deg)=0.53 uG, phi_max(R<=4)=11.6 deg (P1 gain=22.4x)
+  B0=1.5 uG, M_A=0.38, L_max=10.0 pc: S_par= 9.9, D_par=1.82e+29, D_perp=3.79e+27, k_res/k_min=22.1, W_res=0.0122, lam_par=5.89 pc, tau_hydro=1759 kyr, B_syn(15deg)=0.56 uG, phi_max(R<=4)=14.6 deg (P1 gain=35.5x)
+  B0=1.5 uG, M_A=0.42, L_max=12.0 pc: S_par=10.7, D_par=1.68e+29, D_perp=5.23e+27, k_res/k_min=26.5, W_res=0.0132, lam_par=5.45 pc, tau_hydro=1909 kyr, B_syn(15deg)=0.59 uG, phi_max(R<=4)=18.1 deg (P1 gain=54.0x)
+  B0=2.0 uG, M_A=0.40, L_max=12.0 pc: S_par=10.6, D_par=1.68e+29, D_perp=4.31e+27, k_res/k_min=35.3, W_res=0.0099, lam_par=5.46 pc, tau_hydro=1504 kyr, B_syn(15deg)=0.77 uG, phi_max(R<=4)=16.3 deg (P1 gain=43.9x)
 
 ==============================================================================
-SECTION 6: Klein-Nishina Energy-Resolved Gamma-Ray Morphology (Geminga, 0.02-100 TeV)
+SECTION 6: Self-Consistent Klein-Nishina Gamma-Ray Morphology (Geminga, 0.02-100 TeV)
 ==============================================================================
-  M1a: 1-Zone Kolmogorov (D100=4.5e27, d=1/3)   : th68(0.1,1,20,100 TeV)=[11.42,  9.19,  5.23,  3.65] deg | C1/3(20)=0.237 | slopes [1-20]=-0.188, [5-50]=-0.180
-  M1b: 2-Zone SNR Cavity (R_SNR=50 pc, d=1/3)   : th68(0.1,1,20,100 TeV)=[ 6.18,  5.50,  4.59,  3.57] deg | C1/3(20)=0.239 | slopes [1-20]=-0.061, [5-50]=-0.098
-  M2:  Isotropic Causal Juttner (D_ISM, d=1/3)  : th68(0.1,1,20,100 TeV)=[12.25, 11.81, 11.42, 11.00] deg | C1/3(20)=0.250 | slopes [1-20]=-0.011, [5-50]=-0.015
-  M3a: Relic NLLD Ceiling (D=6.14e28, d=0)      : th68(0.1,1,20,100 TeV)=[12.23, 11.48, 10.40,  8.98] deg | C1/3(20)=0.167 | slopes [1-20]=-0.033, [5-50]=-0.052
-  M3b: Relic Local NLD (D100=7.58e27, d=-1)     : th68(0.1,1,20,100 TeV)=[12.16, 11.22,  7.43,  3.04] deg | C1/3(20)=0.206 | slopes [1-20]=-0.137, [5-50]=-0.318
-  M4:  Aniso Single-Cell + YL08 FLRW (L_c=100)  : th68(0.1,1,20,100 TeV)=[10.92,  8.40,  4.22,  2.92] deg | C1/3(20)=0.261 | slopes [1-20]=-0.230, [5-50]=-0.194
+
+  B = 1.5 uG (self-consistent D_halo=2.18e+27, HAWC24 alpha_e=0.95, tau_0=12 kyr):
+    M1a: 1-Zone Kolm (D100=2.18e+27, d=1/3)      : th68(0.1,1,20,100)=[10.70,  7.59,  4.14,  2.75] deg | C1/3(20)=0.257 | s[1-20]=-0.203, s[5-50]=-0.220
+    M1b: 2-Zone SNR Cavity (R_SNR=50 pc, d=1/3)  : th68(0.1,1,20,100)=[ 6.47,  5.57,  3.99,  2.75] deg | C1/3(20)=0.257 | s[1-20]=-0.111, s[5-50]=-0.167
+    M2:  Isotropic Causal Juttner (D_ISM, d=1/3) : th68(0.1,1,20,100)=[12.27, 11.89, 11.49, 11.07] deg | C1/3(20)=0.249 | s[1-20]=-0.011, s[5-50]=-0.015
+    M3a: Relic NLLD Ceiling (D=6.14e28, d=0)     : th68(0.1,1,20,100)=[12.25, 11.65, 10.63,  9.24] deg | C1/3(20)=0.163 | s[1-20]=-0.030, s[5-50]=-0.050
+    M3b: Relic Local NLD (d=-1)                  : th68(0.1,1,20,100)=[12.17, 11.30,  7.49,  3.13] deg | C1/3(20)=0.202 | s[1-20]=-0.137, s[5-50]=-0.311
+    M4:  Aniso Single-Cell + YL08 (L_c=50 pc)    : th68(0.1,1,20,100)=[10.93,  7.95,  4.17,  2.43] deg | C1/3(20)=0.254 | s[1-20]=-0.215, s[5-50]=-0.266
+
+  B = 3.0 uG (self-consistent D_halo=4.97e+27, HAWC24 alpha_e=0.95, tau_0=12 kyr):
+    M1a: 1-Zone Kolm (D100=4.97e+27, d=1/3)      : th68(0.1,1,20,100)=[11.37,  8.22,  4.44,  2.63] deg | C1/3(20)=0.247 | s[1-20]=-0.206, s[5-50]=-0.257
+    M1b: 2-Zone SNR Cavity (R_SNR=50 pc, d=1/3)  : th68(0.1,1,20,100)=[ 6.06,  5.64,  4.20,  2.63] deg | C1/3(20)=0.247 | s[1-20]=-0.099, s[5-50]=-0.184
+    M2:  Isotropic Causal Juttner (D_ISM, d=1/3) : th68(0.1,1,20,100)=[12.20, 11.83, 11.35, 10.73] deg | C1/3(20)=0.257 | s[1-20]=-0.014, s[5-50]=-0.022
+    M3a: Relic NLLD Ceiling (D=6.14e28, d=0)     : th68(0.1,1,20,100)=[12.15, 11.47,  9.96,  7.40] deg | C1/3(20)=0.171 | s[1-20]=-0.047, s[5-50]=-0.093
+    M3b: Relic Local NLD (d=-1)                  : th68(0.1,1,20,100)=[12.09, 11.71,  9.97,  5.58] deg | C1/3(20)=0.172 | s[1-20]=-0.054, s[5-50]=-0.143
+    M4:  Aniso Single-Cell + YL08 (L_c=50 pc)    : th68(0.1,1,20,100)=[11.48,  8.54,  4.51,  2.33] deg | C1/3(20)=0.245 | s[1-20]=-0.214, s[5-50]=-0.302
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 45.9 s.
+ALL VERIFICATION ASSERTIONS PASSED in 77.7 s.
 ==============================================================================

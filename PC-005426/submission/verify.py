@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-005426:
+Verification script for PC-005426 (Revision 1):
 Experimental detection of single-particle Einstein-Hopf thermal radiation drag in vacuum.
 
 Reproduces all analytic bounds, exact relativistic Mie calculations, corrections to
 Guo et al. (PRD 106, 016008 / arXiv:2204.10886), universal conductance-drag and
-NESS-thermometry theorems, and experimental feasibility budgets reported in SOLUTION.md.
+NESS-thermometry theorems (crediting Guo et al. Eq. (35) / arXiv Eq. (2.35) for the
+isotropic resonance limit and proving the general-spectrum and X / Y,Z extensions),
+and an explicit Maxwell-consistent diamagnetic trap audit comparing a vertical
+axisymmetric solenoid against a horizontal Ioffe-Pritchard magnetic bottle.
 Uses only Python stdlib + numpy + scipy, no network access.
 """
 
@@ -17,18 +20,19 @@ from scipy import integrate, optimize, special
 # =============================================================================
 # Physical constants (CODATA 2018 / SI exact definitions)
 # =============================================================================
-hbar = 1.054571817e-34        # J s
-c = 2.99792458e8              # m / s
-kB = 1.380649e-23             # J / K
-eps0 = 8.8541878128e-12       # F / m
-e_charge = 1.602176634e-19    # C
-m_e = 9.1093837015e-31        # kg
-u_amu = 1.66053906660e-27     # kg
-eV = e_charge                 # J
-Hartree_J = 4.3597447222071e-18  # J
-cm_inv = 2.0 * np.pi * c * 100.0 # rad/s per cm^-1
+hbar = 1.054571817e-34            # J s
+c = 2.99792458e8                  # m / s
+kB = 1.380649e-23                 # J / K
+eps0 = 8.8541878128e-12           # F / m
+mu0 = 4.0 * np.pi * 1e-7          # H / m
+e_charge = 1.602176634e-19        # C
+m_e = 9.1093837015e-31            # kg
+u_amu = 1.66053906660e-27         # kg
+eV = e_charge                     # J
+Hartree_J = 4.3597447222071e-18   # J
+cm_inv = 2.0 * np.pi * c * 100.0  # rad/s per cm^-1
 sigma_SB = np.pi**2 * kB**4 / (60.0 * hbar**3 * c**2)
-g_grav = 9.80665              # m / s^2
+g_grav = 9.80665                  # m / s^2
 
 
 # =============================================================================
@@ -42,7 +46,8 @@ def li2(z):
 def J_exact(x, v):
     """
     Exact relativistic velocity kernel J(x, v) = (gamma v)^-2 int_{y_-}^{y_+} (y-gamma)/(e^{2xy}-1) dy
-    from Guo et al., PRD 106, 016008 / arXiv:2204.10886 (2022), Eqs. (3.6)-(3.9). Here v is v/c in (0, 1).
+    from Guo et al., PRD 106, 016008 / arXiv:2204.10886 (2022), Eqs. (47)-(50) [arXiv Eqs. (3.6)-(3.9)].
+    Here v is beta_v = v/c in (0, 1).
     """
     x = np.asarray(x, dtype=float)
     gamma = 1.0 / np.sqrt(1.0 - v**2)
@@ -214,7 +219,7 @@ def run_module_1():
     print("=" * 78)
 
     # 1A. Universal ED Unitarity bound & connection to quantum of thermal conductance g_0
-    g0_300 = np.pi * kB**2 * 300.0 / (6.0 * hbar)  # pi^2 kB^2 T / (3 h)
+    g0_300 = np.pi * kB**2 * 300.0 / (6.0 * hbar)
     G_rad_ED_max_300 = 3.0 * g0_300
     Gamma_ED_tot_300 = (2.0 * np.pi / 3.0) * (kB * 300.0)**2 / (hbar * c**2)
     Gamma_ED_abs_300 = (np.pi / 6.0) * (kB * 300.0)**2 / (hbar * c**2)
@@ -246,7 +251,6 @@ def run_module_1():
     print(f"\nExact ED+MD radiation-pressure unitarity factor = {max_edmd:.10f} (exact 9/8 = 1.125)")
 
     # 1C. Purcell-Sohl-Gustafsson-Kristensson all-multipole extinction sum rule check
-    # (2 c / pi) int_0^inf C_ext(w)/w^2 dw = alpha_E^HL(0) + alpha_M^HL(0)
     a_chk = 100e-9
     wp_Au = 9.00 * eV / hbar
     nu_Au = 0.0350 * eV / hbar
@@ -256,11 +260,10 @@ def run_module_1():
         np.linspace(0.5, 10.0, 800),
         np.geomspace(10.0, 120.0, 800),
     ]))
-    # Add fine refinement near Au plasmon ka = w1*a/c = 2.633
     x_res = w1_Au * a_chk / c
     x_grid = np.unique(np.concatenate([x_grid, np.linspace(x_res - 0.15, x_res + 0.15, 300)]))
     om_chk = x_grid * c / a_chk
-    tail = (1.0 / np.pi) / x_grid[-1]  # geometric optics Q_ext -> 2 => int_{x_max}^inf 2/(2pi x^2) dx
+    tail = (1.0 / np.pi) / x_grid[-1]
 
     for label, eps_fn, is_pec, expected in [
         ("Dielectric eps=4", lambda w: 4.0 + 0j, False, 0.5),
@@ -287,7 +290,6 @@ def run_module_1():
     print(f"  All-multipole Purcell-KK / Blackbody ratio = {kk_to_bb_coeff:.4f} * (a kB T / (hbar c))")
     print(f"TRK f-sum constant:  x4* = {x4_star:.8f}, g4(x4*) = {g4_max:.8f}")
 
-    # Relativistic KK bound: sup_{x>0} [x^5 |J(x, v)|]
     print("  Relativistic KK spectral maximum M_KK(v) = sup_x [x^5 |J(x, v)|]:")
     for v in [0.01, 0.1, 0.5, 0.9, 0.99]:
         gamma = 1.0 / np.sqrt(1.0 - v**2)
@@ -333,33 +335,26 @@ def run_module_1():
         print(f"    Lambda_KK={Lkk:7.1e}: Joint/Unit={f_joint:.6f}, min(1,KK)/Unit={f_naive:.6f}, "
               f"band=[{xa:.4f}, {xb:.4f}], tightening={f_naive / f_joint:.3f}x")
 
-    # 1F. TRK atomic slowdown floor & exact reproduction of Lach-DeKieviet-Jentschura (2012) He(2^3S_1)
-    # Table III of arXiv:1205.0316 (length gauge & velocity gauge)
+    # 1F. TRK atomic slowdown floor & reproduction of Lach-DeKieviet-Jentschura (2012) He(2^3S_1)
     he_trip_table = [
-        # (omega_0n [a.u.], f_0n [a.u.], Gamma_n [a.u.])
         (0.042065187, 0.5390861, 2.4623e-10),
         (0.117148294, 0.0644612, 2.4635e-10),
         (0.142905024, 0.0257689, 1.6923e-10),
         (0.154678191, 0.0124906, 1.0716e-10),
     ]
-    T_W = 3695.0  # tungsten melting point used in arXiv:1205.0316
+    T_W = 3695.0
     m_He = 4.002602 * u_amu
-    # 1-electron TRK slowdown time floor:
     Gamma_TRK_1e_TW = (2.0 / (3.0 * np.pi)) * g4_max * (e_charge**2 / (eps0 * m_e)) * (kB * T_W)**3 / (hbar**2 * c**5)
     tau_TRK_H_300 = (1.00784 * u_amu) / (
         (2.0 / (3.0 * np.pi)) * g4_max * (e_charge**2 / (eps0 * m_e)) * (kB * 300.0)**3 / (hbar**2 * c**5)
     )
     tau_TRK_He_1e_TW = m_He / Gamma_TRK_1e_TW
 
-    # Evaluate exact length-gauge & Dirac-delta slowdown time for He(2^3S_1) at 3695 K
-    # Note: in Table III, alpha_SI(w) = (e^2 / m_e) sum_n f_0n / (w_0n^2 - w^2 - i w_0n Gamma_n(w))
-    # => Im alpha_HL(w) = (e^2 / (eps0 m_e)) sum_n f_0n w_0n Gamma_n(w) / ((w^2 - w_0n^2)^2 + w_0n^2 Gamma_n(w)^2)
     w_au = Hartree_J / hbar
     Gamma_he_delta = 0.0
-    for w0_au, f0, gam_au in he_trip_table:
+    for w0_au, f0, _ in he_trip_table:
         w0 = w0_au * w_au
         x0 = 0.5 * hbar * w0 / (kB * T_W)
-        # Delta limit: int w^5 Im_alpha_HL / sinh^2(x) dw = (pi/2)*(f0 e^2 / (eps0 m_e)) * w0^4 / sinh^2(x0)
         Gamma_he_delta += (hbar**2 / (12.0 * np.pi**2 * c**5 * kB * T_W)) * (
             0.5 * np.pi * f0 * (e_charge**2 / (eps0 * m_e)) * w0**4 / np.sinh(x0)**2
         )
@@ -376,11 +371,10 @@ def run_module_1():
     print(f"  Ratio tau[He(2^3S_1)] / tau_TRK(1e)           = {ratio_to_TRK:.3f}x")
     print(f"  1-electron TRK SNR_F ceiling (v=1km/s, tau=1s): T=300K -> {snr_1e_300_1kms_1s:.3e}, T=3695K -> {snr_1e_3695_1kms_1s:.3e}")
     print(f"  1-electron TRK SNR_F ceiling (v=1km/s, L=1m):   T=3695K -> {snr_1e_3695_1kms_1m:.3e}")
-    assert abs(tau_he_3695 - 3016.0) / 3016.0 < 0.01  # agrees with 3016 s within 1%
+    assert abs(tau_he_3695 - 3016.0) / 3016.0 < 0.01
     assert tau_he_3695 > tau_TRK_He_1e_TW
 
-    # Verify dressed 1-electron oscillator obeys TRK bound across 6 orders of damping
-    # Split narrow Lorentzian core (in theta) from smooth wings (in omega) for machine-precision quadrature
+    # Dressed 1-electron oscillator TRK compliance check across 6 decades of damping
     tau_e = e_charge**2 / (6.0 * np.pi * eps0 * m_e * c**3)
     T_chk = 300.0
     w0_opt = 2.0 * x4_star * kB * T_chk / hbar
@@ -449,7 +443,6 @@ def run_module_2():
     print(f"Guo et al. force prefactor               = {pref_Guo:.4e} N (paper: 2.57e-10 N)")
     assert viol_ratio > 1800.0
 
-    # Resonance-refined omega grid
     om_grid = np.unique(np.concatenate([
         np.geomspace(1e11, 0.80 * w1, 600),
         np.linspace(0.80 * w1, 0.96 * w1, 200),
@@ -508,11 +501,9 @@ def run_module_2():
             f_u = F_unitarity_ED(v, T)
             print(f"{T:7.0f} {v:5.2f} | {f_qs:10.3e} | {f_de:10.3e} | {f_med:10.3e} | "
                   f"{f_mie:10.3e} | {f_u:10.3e} | {f_mie / f_qs:8.3f}")
-            # Dressed-ED and Mie-ED MUST strictly obey the ED unitarity bound!
             assert f_de <= f_u
             assert f_med <= f_u
             if T >= 10000.0:
-                # Guo(QS) violates the ED unitarity bound at T >= 10,000 K!
                 assert f_qs > f_u
 
     print("\n--- Constant-Damping (CD) Au Nanosphere NESS Ratio r_tilde = T_tilde / T at v=0.50c ---")
@@ -523,7 +514,6 @@ def run_module_2():
         r_mie = solve_ness_r(C_Mie_abs, T, 0.50)
         r_cd_results[T] = (r_qs, r_de, r_mie)
         print(f"  T={T:6.0f} K | Guo(QS)={r_qs:.4f} | Dressed-ED-abs={r_de:.4f} | Exact-Mie-abs={r_mie:.4f}")
-    # Key assertions: Guo's 36% peak at 2650 K collapses to ~14%, and sign flips at 30,000 K
     assert abs(r_cd_results[2650.0][0] - 1.361) < 0.005
     assert r_cd_results[2650.0][2] < 1.15
     assert r_cd_results[30000.0][0] < 1.0 and r_cd_results[30000.0][2] > 1.0
@@ -540,7 +530,6 @@ def run_module_2():
     assert abs(nu_BG(300.0) * hbar / eV - 0.0350) < 1e-4
 
     print("\n--- Bloch-Gruneisen (BG) Au Nanosphere at v=0.50c ---")
-    # Use a compact refined grid for BG root-finding
     om_bg = np.unique(np.concatenate([
         np.geomspace(1e11, 0.85 * w1, 350),
         np.linspace(0.85 * w1, 1.15 * w1, 250),
@@ -585,16 +574,16 @@ def run_module_2():
 
 
 # =============================================================================
-# MODULE 3: Universal NESS Lower Bound, Conductance-Drag Identity, SNR & Gas Heating
+# MODULE 3: Universal NESS Lower Bounds, Conductance-Drag, SNR & Gas Heating
 # =============================================================================
 def run_module_3(om_grid, log_om, C_Mie_pr, C_Mie_abs):
     print("\n" + "=" * 78)
     print("MODULE 3: UNIVERSAL NESS THERMOMETRY vs DIRECT DRAG THEOREMS")
     print("=" * 78)
 
-    # 3A. Sharper universal NESS lower bound via Jensen's inequality on s = 1/y
-    print("--- 3A. Sharper Universal NESS Lower Bound T_tilde / T > E_f[1/y] > 1/gamma ---")
-    # Verify strict convexity f_u''(s) > 0 across wide (u, s) grid
+    # 3A. General-spectrum & polarized (X, Y,Z) extensions of Guo et al. Eq. (35) [arXiv Eq. (2.35)]
+    print("--- 3A. General-Spectrum & Anisotropic (X, Y,Z) Extensions of Guo et al. Eq. (35) ---")
+    # Verify strict convexity h_u''(s) > 0 across wide (u, s) grid
     for u in [1e-3, 0.1, 1.0, 10.0, 50.0]:
         for s in [0.05, 0.5, 1.0, 5.0]:
             z = u / s
@@ -602,15 +591,56 @@ def run_module_3(om_grid, log_om, C_Mie_pr, C_Mie_abs):
                 fpp = (z**3 / (2.0 * u**2 * np.sinh(0.5 * z)**2)) * (0.5 * z / np.tanh(0.5 * z) - 1.0)
                 assert fpp > 0.0
 
+    def f_P(y, v, P):
+        gamma = 1.0 / np.sqrt(1.0 - v**2)
+        yp = gamma * (1.0 + v)
+        ym = gamma * (1.0 - v)
+        if P == "ISO":
+            return np.ones_like(y)
+        fx = 1.5 / (gamma * v)**2 * (yp - y) * (y - ym)
+        return fx if P == "X" else 0.5 * (3.0 - fx)
+
+    def solve_res_P(x0, v, P):
+        gamma = 1.0 / np.sqrt(1.0 - v**2)
+        yp = gamma * (1.0 + v)
+        ym = gamma * (1.0 - v)
+        rhs, _ = integrate.quad(lambda y: f_P(y, v, P) / np.expm1(2.0 * x0 * y), ym, yp, epsrel=1e-13)
+        rhs /= (2.0 * gamma * v)
+        return 2.0 * x0 / np.log1p(1.0 / rhs)
+
     for v in [0.01, 0.1, 0.5, 0.9, 0.99, 0.9999]:
         gamma = 1.0 / np.sqrt(1.0 - v**2)
-        r_guo = 1.0 / gamma
+        yp = gamma * (1.0 + v)
+        r_guo30 = 1.0 / gamma
+        r_guo35 = np.log(yp) / (gamma * v)
         r_iso = np.arctanh(v) / (gamma * v)
+        assert abs(r_guo35 - r_iso) < 1e-13  # exact identity ln(y_+)/(gamma v) = artanh(v)/(gamma v)
         r_X = 3.0 * (gamma**2 * v - np.arctanh(v)) / (2.0 * gamma**3 * v**3)
         r_Y = 0.5 * (3.0 * r_iso - r_X)
-        assert r_Y > r_iso > r_X > r_guo
-        print(f"  v={v:6.4f} (gamma={gamma:6.2f}): 1/g={r_guo:.6f} < X={r_X:.6f} < "
-              f"ISO={r_iso:.6f} < Y,Z={r_Y:.6f} (ISO/Guo={r_iso/r_guo:.3f}x)")
+        assert r_Y > r_iso > r_X > r_guo30
+        print(f"  v={v:6.4f} (gamma={gamma:6.2f}): Eq.(30) 1/g={r_guo30:.6f} < X={r_X:.6f} < "
+              f"Eq.(35) ISO={r_iso:.6f} < Y,Z={r_Y:.6f}")
+
+    # Verify sharpness of X, ISO, Y,Z bounds in the Rayleigh-Jeans limit (x0 -> 0) and strict inequality
+    # for broadband/multi-peak spectra (general passive sigma_abs >= 0)
+    for v in [0.5, 0.9]:
+        gamma = 1.0 / np.sqrt(1.0 - v**2)
+        b_iso = np.arctanh(v) / (gamma * v)
+        b_X = 3.0 * (gamma**2 * v - np.arctanh(v)) / (2.0 * gamma**3 * v**3)
+        b_YZ = 0.5 * (3.0 * b_iso - b_X)
+        for P, bnd in [("X", b_X), ("ISO", b_iso), ("YZ", b_YZ)]:
+            r_rj = solve_res_P(1e-4, v, P)
+            assert r_rj > bnd and abs(r_rj - bnd) < 1e-7
+        # Broadband two-band spectrum at x in [0.05, 0.2] U [1.0, 2.0] + full Mie Au at T=30,000 K
+        x_au = 0.5 * hbar * om_grid / (kB * 30000.0)
+        rhs_au = np.trapezoid(om_grid**4 * C_Mie_abs * P_kernel(x_au, v), log_om)
+        r_au = optimize.brentq(
+            lambda r: np.trapezoid(om_grid**4 * C_Mie_abs * bose_n(2.0 * x_au / r), log_om) - rhs_au,
+            0.2, 5.0, xtol=1e-10
+        )
+        assert r_au > b_iso
+    print("  Verified exact identity ln(y_+)/(gamma v) = artanh(v)/(gamma v) [Guo Eq. (35)],")
+    print("  sharpness of X / ISO / Y,Z bounds at x0=1e-4 (<1e-7), and general-spectrum Mie Au compliance.")
 
     # 3B. Exact Conductance-Drag Identity G_rad = (3 c^2 / T) Gamma_EH^abs and O(v^2/c^2) kappa_T
     print("\n--- 3B. Exact Conductance-Drag Identity & O(v^2/c^2) NESS Shift (Exact Mie Au) ---")
@@ -718,14 +748,72 @@ def run_module_3(om_grid, log_om, C_Mie_pr, C_Mie_abs):
 
 
 # =============================================================================
-# MODULE 4: Experimental Feasibility Atlas & Super-Planckian Mie Window
+# Vectorized Exact Biot-Savart Engine for Static Vacuum Magnetic Traps
+# =============================================================================
+def B_loops_yaxis_batch(xs, ys, zs, Rs, y0s, Is):
+    """
+    Exact Biot-Savart field (Bx, By, Bz) for a batch of M evaluation points (xs, ys, zs)
+    from N coaxial circular current loops centered on the y-axis with radii Rs, positions y0s, currents Is.
+    Satisfies div B = 0 and curl B = 0 identically everywhere outside the wire filaments.
+    """
+    xs = np.asarray(xs, dtype=float)[:, None]
+    ys = np.asarray(ys, dtype=float)[:, None]
+    zs = np.asarray(zs, dtype=float)[:, None]
+    dy = ys - y0s[None, :]
+    r = np.hypot(xs, zs)
+    r_safe = np.where(r < 1e-12, 1e-12, r)
+    alpha2 = Rs[None, :]**2 + r_safe**2 + dy**2 - 2.0 * Rs[None, :] * r_safe
+    beta2 = Rs[None, :]**2 + r_safe**2 + dy**2 + 2.0 * Rs[None, :] * r_safe
+    beta = np.sqrt(beta2)
+    m = 4.0 * Rs[None, :] * r_safe / beta2
+    K = special.ellipk(m)
+    E = special.ellipe(m)
+    C = (mu0 / np.pi) * Is[None, :]
+    By_off = (C / (2.0 * beta)) * (K + ((Rs[None, :]**2 - r_safe**2 - dy**2) / alpha2) * E)
+    Br_off = (C * dy / (2.0 * r_safe * beta)) * (-K + ((Rs[None, :]**2 + r_safe**2 + dy**2) / alpha2) * E)
+    By_ax = 0.5 * mu0 * Is[None, :] * Rs[None, :]**2 / (Rs[None, :]**2 + dy**2)**1.5
+    on_ax = r < 1e-12
+    By = np.sum(np.where(on_ax, By_ax, By_off), axis=1)
+    Br = np.sum(np.where(on_ax, 0.0, Br_off), axis=1)
+    r1 = r[:, 0]
+    rs1 = r_safe[:, 0]
+    Bx = np.where(r1 < 1e-12, 0.0, Br * xs[:, 0] / rs1)
+    Bz = np.where(r1 < 1e-12, 0.0, Br * zs[:, 0] / rs1)
+    return Bx, By, Bz
+
+
+def B_cos2theta_finite_quad(x, y, z, Rq, Lq, G_target, N=32):
+    """Exact Biot-Savart of a finite-length cos(2 theta) quadrupole sheet of N straight wires on y in [-Lq, Lq]."""
+    ths = np.linspace(0.0, 2.0 * np.pi, N, endpoint=False)
+    x0s = Rq * np.cos(ths)
+    z0s = Rq * np.sin(ths)
+    I_unit = np.sin(2.0 * ths)
+
+    def eval_u(px, py, pz):
+        dx = px - x0s
+        dz = pz - z0s
+        rho2 = dx**2 + dz**2
+        s1 = (py + Lq) / np.sqrt(rho2 + (py + Lq)**2)
+        s2 = (py - Lq) / np.sqrt(rho2 + (py - Lq)**2)
+        fac = (mu0 * I_unit / (4.0 * np.pi * rho2)) * (s1 - s2)
+        return float(np.sum(fac * dz)), 0.0, float(np.sum(-fac * dx))
+
+    h = 1e-4
+    G_u = (eval_u(h, 0.0, 0.0)[0] - eval_u(-h, 0.0, 0.0)[0]) / (2.0 * h)
+    scale = G_target / G_u
+    bx, by, bz = eval_u(x, y, z)
+    return scale * bx, scale * by, scale * bz
+
+
+# =============================================================================
+# MODULE 4: Experimental Feasibility Atlas & Maxwell-Consistent Diamagnetic Traps
 # =============================================================================
 def run_module_4():
     print("\n" + "=" * 78)
-    print("MODULE 4: EXPERIMENTAL FEASIBILITY ATLAS & OPTIMAL MIE WINDOW")
+    print("MODULE 4: EXPERIMENTAL FEASIBILITY ATLAS & EXPLICIT DIAMAGNETIC TRAP AUDIT")
     print("=" * 78)
 
-    # SiC dielectric function: Spitzer, Kleinman & Walsh, Phys. Rev. 113, 127 (1959)
+    # 4A. Full Mie Feasibility Atlas (SiC, Au, Diamond, Blackbody)
     w_TO = 793.0 * cm_inv
     w_LO = 969.0 * cm_inv
     gam_SiC = 4.76 * cm_inv
@@ -736,7 +824,6 @@ def run_module_4():
     def eps_SiC(om):
         return eps_inf_SiC * (om**2 - w_LO**2 + 1j * gam_SiC * om) / (om**2 - w_TO**2 + 1j * gam_SiC * om)
 
-    # Dense grid covering thermal range + fine sampling across Reststrahlen & Mie resonances
     def eval_mie_sphere(name, a_rad, rho_mat, eps_fn, T, v_ms=1.0, res_w=()):
         beta_hbar = hbar / (kB * T)
         om_lo = 1e-3 * (2.0 / beta_hbar)
@@ -746,7 +833,6 @@ def run_module_4():
             if om_lo < wr < om_hi:
                 parts.append(np.linspace(max(om_lo, 0.85 * wr), min(om_hi, 1.15 * wr), 600))
                 parts.append(np.linspace(max(om_lo, 0.98 * wr), min(om_hi, 1.02 * wr), 400))
-        # Also refine optical/Mie resonance band ka in [0.4, 12]
         om_m1 = max(om_lo, 0.4 * c / a_rad)
         om_m2 = min(om_hi, 12.0 * c / a_rad)
         if om_m2 > om_m1:
@@ -776,7 +862,6 @@ def run_module_4():
         Q_pr_eff = Gamma_tot / Gamma_BB
         Q_abs_eff = Gamma_abs / Gamma_BB
 
-        # Residual H2 gas drag (diffuse, alpha_M = 1)
         m_H2 = 2.0 * u_amu
         Gamma_gas_1Pa = (1.0 + np.pi / 8.0) * (4.0 / 3.0) * np.pi * a_rad**2 * np.sqrt(8.0 * m_H2 / (np.pi * kB * T))
         p_crit_drag = Gamma_tot / Gamma_gas_1Pa
@@ -784,7 +869,6 @@ def run_module_4():
             6.0 * abs(kappa_T) * (1.0 + np.pi / 8.0) * (Gamma_abs / Gamma_gas_1Pa) if has_abs else 0.0
         )
 
-        # Photon-noise SNRs at speed v_ms in tau = 1 s
         SNR_F_1s = np.sqrt(Gamma_tot * v_ms**2 / (2.0 * kB * T))
         if has_abs:
             dT = T * kappa_T * (v_ms / c)**2
@@ -805,7 +889,7 @@ def run_module_4():
             p_drag=p_crit_drag, p_ng=p_crit_ness_gas, SNR_F=SNR_F_1s, SNR_T=SNR_T_1s, m_p=m_p
         )
 
-    print("Evaluation at v = 1 m/s, tau = 1 s (H2 residual gas, alpha_M = alpha_E = 1):")
+    print("--- 4A. Mie Feasibility Atlas (v = 1 m/s, tau = 1 s, H2 gas alpha_M = alpha_E = 1) ---")
     sic_res = {}
     for T in [300.0, 1000.0]:
         for a_um in [0.1, 0.5, 1.0, 2.0, 5.0]:
@@ -814,7 +898,6 @@ def run_module_4():
                 res_w=[w_TO, w_SPhP, w_LO]
             )
 
-    # Also Au (a=100nm) and Diamond (eps=5.7, a=1,2,5um from arXiv:2602.21518)
     wp_Au = 9.00 * eV / hbar
     nu_Au = 0.0350 * eV / hbar
     eval_mie_sphere("Au  a= 0.1um", 0.1e-6, 19300.0, lambda w: 1.0 - wp_Au**2 / (w**2 + 1j * w * nu_Au), 300.0, v_ms=1.0)
@@ -827,7 +910,6 @@ def run_module_4():
                 lambda w: np.full_like(w, 5.7 + 0j, dtype=complex), T, v_ms=1.0
             )
 
-    # Macroscopic blackbody a=10um, rho=2000 kg/m^3 at T=300, 1000, 2500 K
     print("\nMacroscopic blackbody sphere (a=10 um, rho=2000 kg/m^3, v=1 m/s, tau=1 s):")
     for T in [300.0, 1000.0, 2500.0]:
         a_bb = 10e-6
@@ -844,14 +926,12 @@ def run_module_4():
         print(f"  BB a=10um T={T:4.0f}K | g_EH={Gamma_bb/m_bb:.3e}/s | p_drag={p_drag:.2e}Pa | "
               f"p_NG={p_ng:.2e}Pa | SNR_F={snr_f:.2e} | SNR_T={snr_t:.2e}")
 
-    # Key assertions on super-Planckian Mie windows and sign flip of kappa_T
     assert sic_res[(300.0, 2.0)]["Q_pr"] > 2.1
     assert sic_res[(1000.0, 1.0)]["Q_pr"] > 2.1
     assert diam_res[(1000.0, 1.0)]["Q_pr"] > 2.1
     assert sic_res[(300.0, 0.1)]["kappa_T"] > 0.2
     assert sic_res[(1000.0, 0.1)]["kappa_T"] < -0.1
 
-    # Temperature scaling between 300 K and 1000 K (distinguishing EH drag from residual gas)
     r_sic1 = sic_res[(1000.0, 1.0)]["gamma_EH"] / sic_res[(300.0, 1.0)]["gamma_EH"]
     exp_sic1 = np.log(r_sic1) / np.log(1000.0 / 300.0)
     r_diam5 = diam_res[(1000.0, 5.0)]["gamma_EH"] / diam_res[(300.0, 5.0)]["gamma_EH"]
@@ -860,7 +940,6 @@ def run_module_4():
     print(f"  SiC  a=1.0um: {r_sic1:.1f}x increase (effective T^{exp_sic1:.2f})")
     print(f"  Diam a=5.0um: {r_diam5:.1f}x increase (effective T^{exp_diam5:.2f})")
 
-    # SiC kappa_T sign-flip temperature (heating -> cooling within single-phonon model)
     def kT_SiC(T_val):
         bh = hbar / (kB * T_val)
         om = np.unique(np.concatenate([
@@ -877,50 +956,297 @@ def run_module_4():
     print(f"  SiC (a=0.1um) single-phonon NESS sign flip kappa_T = 0 at T_flip = {T_flip_SiC:.1f} K")
     assert 500.0 < T_flip_SiC < 550.0
 
-    # Benchmark A: Diamagnetically levitated Diamond microsphere (a=5.0 um, T=1000 K, B_0=10 T bore)
-    mu0 = 4.0 * np.pi * 1e-7
-    chi_v_diam = -2.2e-5  # arXiv:2602.21518
+    # =========================================================================
+    # 4B. Audit of Vertical Axisymmetric Solenoid (Confirming Reviewer Point 1)
+    # =========================================================================
+    print("\n--- 4B. Axisymmetric Vertical Solenoid Audit (Diamond a=5.0 um, T=1000 K) ---")
+    chi_v_diam = -2.2e-5
     rho_diam = 3510.0
-    BgradB_diam = mu0 * rho_diam * g_grav / abs(chi_v_diam)
-    v_max_diam_10T = 10.0 * np.sqrt(abs(chi_v_diam) / (mu0 * rho_diam))
-    v_rms_diam = 0.5 * v_max_diam_10T  # comfortably confined in 10 T magnetic potential
+    a_d = 5.0e-6
+    kappa_d = abs(chi_v_diam) / (mu0 * rho_diam)
+    BgradB_diam = g_grav / kappa_d
+    gradB_10T = BgradB_diam / 10.0
     dd = diam_res[(1000.0, 5.0)]
     m_d = dd["m_p"]
     Gamma_d = dd["Gamma_tot"]
-    snr_d_1s = dd["SNR_F"] * v_rms_diam
-    tau_d_1 = 1.0 / snr_d_1s**2
-    tau_d_5 = 25.0 / snr_d_1s**2
+    snr_d_1ms_1s = dd["SNR_F"]
+
+    # Exact vacuum-Maxwell axisymmetric sum rule: omega_z^2 + 2 omega_r^2 = (3/2) kappa_m (B'_0)^2
+    wz_max_axi = np.sqrt(1.5 * kappa_d) * gradB_10T
+    wr_max_axi = np.sqrt(0.75 * kappa_d) * gradB_10T
+    w_iso_axi = np.sqrt(0.5 * kappa_d) * gradB_10T
+    v_old_naive = 0.5 * 10.0 * np.sqrt(kappa_d)  # 0.3531 m/s from previous submission
+    A_req_old = np.sqrt(2.0) * v_old_naive / wz_max_axi
+    v_iso_5mm = w_iso_axi * 0.005 / np.sqrt(2.0)
+    tau5_iso_5mm_hr = (25.0 / (snr_d_1ms_1s * v_iso_5mm)**2) / 3600.0
+    assert abs(wz_max_axi - 17.006) < 0.01
+    assert A_req_old > 0.029
+    print(f"  Levitation criterion B|B'| = {BgradB_diam:.2f} T^2/m -> |B'_0| = {gradB_10T:.2f} T/m at B_0=10 T")
+    print(f"  Exact axisymmetric Maxwell ceiling: wz_max={wz_max_axi:.3f} rad/s, wr_max={wr_max_axi:.3f} rad/s, w_iso={w_iso_axi:.3f} rad/s")
+    print(f"  Previous naive v_rms={v_old_naive:.4f} m/s requires A >= {A_req_old*100:.2f} cm (> 1 cm cavity radius!)")
+    print(f"  Isotropic axisymmetric trap (A=5 mm): v_rms={v_iso_5mm:.4f} m/s -> tau5={tau5_iso_5mm_hr:.1f} hr ({tau5_iso_5mm_hr/24:.1f} days)")
+
+    # Explicit thick vertical Biot-Savart solenoid: R_in=3cm, R_out=8cm, L=16cm
+    r_1d = 0.03 + (np.arange(6) + 0.5) * 0.05 / 6
+    z_1d = -0.08 + (np.arange(12) + 0.5) * 0.16 / 12
+    RR_s, ZZ_s = np.meshgrid(r_1d, z_1d, indexing="ij")
+    Rs_s, z0s_s = RR_s.ravel(), ZZ_s.ravel()
+    _, B0_su, _ = B_loops_yaxis_batch([0.0], [0.0], [0.0], Rs_s, z0s_s, np.ones_like(Rs_s))
+    # Verify B_c = 10 T cannot even levitate diamond
+    Is_10 = np.full_like(Rs_s, 10.0 / B0_su[0])
+    zs_scan = np.linspace(0.01, 0.15, 200)
+    _, bzs_10, _ = B_loops_yaxis_batch(np.zeros_like(zs_scan), zs_scan, np.zeros_like(zs_scan), Rs_s, z0s_s, Is_10)
+    max_BBp_10 = float(np.max(-bzs_10 * np.gradient(bzs_10, zs_scan)))
+    assert max_BBp_10 < BgradB_diam
+    print(f"  Explicit vertical solenoid (R=[3,8]cm, L=16cm) at B_c=10 T: max B|B'|={max_BBp_10:.1f} T^2/m < {BgradB_diam:.1f} (NO levitation!)")
+
+    # Optimal 3D-stable point B_c = 17.5 T of the explicit vertical solenoid
+    Is_175 = np.full_like(Rs_s, 17.5 / B0_su[0])
+
+    def B_sol_ax(zval):
+        return float(B_loops_yaxis_batch([0.0], [zval], [0.0], Rs_s, z0s_s, Is_175)[1][0])
+
+    _, bzs_175, _ = B_loops_yaxis_batch(np.zeros_like(zs_scan), zs_scan, np.zeros_like(zs_scan), Rs_s, z0s_s, Is_175)
+    fz_175 = -kappa_d * bzs_175 * np.gradient(bzs_175, zs_scan) - g_grav
+    sol_roots = []
+    for k in range(len(zs_scan) - 1):
+        if fz_175[k] * fz_175[k + 1] < 0:
+            rt = optimize.brentq(
+                lambda zz: -kappa_d * B_sol_ax(zz) * ((B_sol_ax(zz + 1e-5) - B_sol_ax(zz - 1e-5)) / 2e-5) - g_grav,
+                zs_scan[k], zs_scan[k + 1]
+            )
+            sol_roots.append(rt)
+    z_lo_s, z_eq_s = sol_roots[0], sol_roots[1]
+    h_s = 1e-5
+    b0_s = B_sol_ax(z_eq_s)
+    bp_s = (B_sol_ax(z_eq_s + h_s) - B_sol_ax(z_eq_s - h_s)) / (2.0 * h_s)
+    bpp_s = (B_sol_ax(z_eq_s + h_s) - 2.0 * b0_s + B_sol_ax(z_eq_s - h_s)) / h_s**2
+    wz_s = np.sqrt(kappa_d * (bp_s**2 + b0_s * bpp_s))
+    wr_s = np.sqrt(kappa_d * (0.25 * bp_s**2 - 0.5 * b0_s * bpp_s))
+    u_eq_s = 0.5 * kappa_d * b0_s**2 + g_grav * z_eq_s
+    rs_chk = np.linspace(0.0, 0.02, 80)
+    bx_rs, by_rs, bz_rs = B_loops_yaxis_batch(rs_chk, np.full_like(rs_chk, z_eq_s), np.zeros_like(rs_chk), Rs_s, z0s_s, Is_175)
+    dU_rad_s = float(np.max(0.5 * kappa_d * (bx_rs**2 + by_rs**2 + bz_rs**2) + g_grav * z_eq_s) - u_eq_s)
+    dU_ax_s = 0.5 * kappa_d * B_sol_ax(z_lo_s)**2 + g_grav * z_lo_s - u_eq_s
+    v_esc_s = np.sqrt(2.0 * min(dU_rad_s, dU_ax_s))
+    v_rms_sol = wz_s * 0.005 / np.sqrt(2.0)
+    tau5_sol_hr = (25.0 / (snr_d_1ms_1s * v_rms_sol)**2) / 3600.0
+    assert tau5_sol_hr > 200.0
+    print(f"  Optimal 3D-stable vertical solenoid (B_c=17.5 T): z_eq={z_eq_s*100:.2f} cm, B_eq={b0_s:.2f} T, B'={bp_s:.1f} T/m")
+    print(f"    wz={wz_s:.2f} rad/s, wr={wr_s:.2f} rad/s, v_esc={v_esc_s:.4f} m/s; at A=5 mm: v_rms={v_rms_sol:.4f} m/s, tau5={tau5_sol_hr:.1f} hr ({tau5_sol_hr/24:.1f} days)")
+
+    # =========================================================================
+    # 4C. Explicit Maxwell-Consistent Horizontal Ioffe-Pritchard Magnetic Bottle
+    # =========================================================================
+    print("\n--- 4C. Explicit Horizontal Ioffe-Pritchard Magnetic Bottle (Diamond a=5.0 um, T=1000 K) ---")
+    G = 400.0
+    R_mi, R_mo, y_in, y_out, B_end = 0.055, 0.105, 0.11, 0.17, 7.0
+    R_qi, R_cav = 0.030, 0.010
+    nr, ny = 4, 4
+    r_m = R_mi + (np.arange(nr) + 0.5) * (R_mo - R_mi) / nr
+    y_m = y_in + (np.arange(ny) + 0.5) * (y_out - y_in) / ny
+    RR_m, YY_m = np.meshgrid(r_m, y_m, indexing="ij")
+    Rs_m = np.concatenate([RR_m.ravel(), RR_m.ravel()])
+    y0s_m = np.concatenate([YY_m.ravel(), -YY_m.ravel()])
+    signs_m = np.concatenate([np.ones(RR_m.size), -np.ones(RR_m.size)])
+    y_mid = 0.5 * (y_in + y_out)
+    _, by_mu, _ = B_loops_yaxis_batch([0.0], [y_mid], [0.0], Rs_m, y0s_m, signs_m)
+    I_loop = B_end / by_mu[0]
+    Is_m = signs_m * I_loop
+    J_eng_m = I_loop / (((R_mo - R_mi) / nr) * ((y_out - y_in) / ny))
+
+    def B_ip_batch(pts):
+        bx, by, bz = B_loops_yaxis_batch(pts[:, 0], pts[:, 1], pts[:, 2], Rs_m, y0s_m, Is_m)
+        return bx + G * pts[:, 0], by, bz - G * pts[:, 2]
+
+    def u_ip_batch(pts):
+        bx, by, bz = B_ip_batch(pts)
+        return 0.5 * kappa_d * (bx**2 + by**2 + bz**2) + g_grav * pts[:, 2]
+
+    h_g = 1e-6
+    shifts = np.array([
+        [h_g, 0.0, 0.0], [-h_g, 0.0, 0.0],
+        [0.0, h_g, 0.0], [0.0, -h_g, 0.0],
+        [0.0, 0.0, h_g], [0.0, 0.0, -h_g],
+    ])
+
+    def grad_u_ip(pos):
+        us = u_ip_batch(pos[None, :] + shifts)
+        return np.array([(us[0] - us[1]) / (2.0 * h_g),
+                         (us[2] - us[3]) / (2.0 * h_g),
+                         (us[4] - us[5]) / (2.0 * h_g)])
+
+    def B_jac_ip(pos):
+        bx, by, bz = B_ip_batch(pos[None, :] + shifts)
+        B = np.column_stack([bx, by, bz])
+        return np.column_stack([
+            (B[0] - B[1]) / (2.0 * h_g),
+            (B[2] - B[3]) / (2.0 * h_g),
+            (B[4] - B[5]) / (2.0 * h_g),
+        ])
+
+    # 1. Equilibrium, Hessian, and longitudinal valley stability
+    res_eq = optimize.minimize(
+        lambda p: float(u_ip_batch(np.atleast_2d(p))[0]),
+        [0.0, 0.0, -g_grav / (kappa_d * G**2)],
+        method="BFGS", options={"gtol": 1e-13}
+    )
+    xeq, yeq, zeq = res_eq.x
+    u_eq = res_eq.fun
+    Beq = float(np.linalg.norm(np.array(B_ip_batch(res_eq.x[None, :])).ravel()))
+
+    h_H = 1e-5
+    H_ip = np.zeros((3, 3))
+    for i in range(3):
+        ei = np.zeros(3); ei[i] = h_H
+        u_pm = u_ip_batch(np.vstack([res_eq.x + ei, res_eq.x - ei]))
+        H_ip[i, i] = (u_pm[0] - 2.0 * u_eq + u_pm[1]) / h_H**2
+        for j in range(i + 1, 3):
+            ej = np.zeros(3); ej[j] = h_H
+            u4 = u_ip_batch(np.vstack([res_eq.x + ei + ej, res_eq.x + ei - ej,
+                                       res_eq.x - ei + ej, res_eq.x - ei - ej]))
+            H_ip[i, j] = H_ip[j, i] = (u4[0] - u4[1] - u4[2] + u4[3]) / (4.0 * h_H**2)
+    eigs_ip = np.linalg.eigvalsh(H_ip)
+    assert np.all(eigs_ip > 0.0)
+    freqs_ip = np.sqrt(eigs_ip)
+
+    # Transverse equilibrium & stability across entire mirror-to-mirror valley y in [0, y_mid]
+    ys_val = np.linspace(0.0, y_mid, 15)
+    z_valley = []
+    u_valley = []
+    z_cur = zeq
+    for yy in ys_val:
+        r2 = optimize.minimize(lambda xz: float(u_ip_batch(np.array([[xz[0], yy, xz[1]]]))[0]),
+                               [0.0, z_cur], method="BFGS", options={"gtol": 1e-12})
+        z_cur = r2.x[1]
+        z_valley.append(z_cur)
+        u_valley.append(r2.fun)
+        p_v = np.array([r2.x[0], yy, z_cur])
+        H_xz = np.zeros((2, 2))
+        for a_i, idx_a in enumerate([0, 2]):
+            ea = np.zeros(3); ea[idx_a] = h_H
+            upm = u_ip_batch(np.vstack([p_v + ea, p_v - ea]))
+            H_xz[a_i, a_i] = (upm[0] - 2.0 * r2.fun + upm[1]) / h_H**2
+        e0 = np.array([h_H, 0.0, 0.0]); e2 = np.array([0.0, 0.0, h_H])
+        u4 = u_ip_batch(np.vstack([p_v + e0 + e2, p_v + e0 - e2, p_v - e0 + e2, p_v - e0 - e2]))
+        H_xz[0, 1] = H_xz[1, 0] = (u4[0] - u4[1] - u4[2] + u4[3]) / (4.0 * h_H**2)
+        assert np.all(np.linalg.eigvalsh(H_xz) > 0.0)
+    z_end = z_valley[-1]
+    z_mid = 0.5 * (min(z_valley) + max(z_valley))
+    dU_bar = max(u_valley) - u_eq
+    v_esc = np.sqrt(2.0 * dU_bar)
+    rad_gap = R_qi - (abs(z_mid) + R_cav)
+    assert rad_gap > 0.008
+
+    # 2. Maxwell div B = 0 and curl B = 0 across 3D grid inside cylindrical cavity (radius R_cav around z_mid)
+    max_div = 0.0
+    max_curl = 0.0
+    for yy in np.linspace(-0.12, 0.12, 9):
+        for rr in [0.0, 0.005, 0.009]:
+            for th in [0.0, 1.1, 2.5]:
+                pt = np.array([rr * np.cos(th), yy, z_mid + rr * np.sin(th)])
+                J = B_jac_ip(pt)
+                max_div = max(max_div, abs(float(np.trace(J))))
+                curl = np.array([J[2, 1] - J[1, 2], J[0, 2] - J[2, 0], J[1, 0] - J[0, 1]])
+                max_curl = max(max_curl, float(np.linalg.norm(curl)))
+    assert max_div < 1e-7 and max_curl < 1e-7
+
+    # 3. Finite-length cos(2 theta) quadrupole check (Lq = 25 cm, Rq = 3.0 cm)
+    max_fin_err = 0.0
+    for yy in [0.0, 0.05, 0.09, 0.11]:
+        bxf, _, bzf = B_cos2theta_finite_quad(0.005, yy, -0.012, R_qi, 0.25, G, N=32)
+        bxi, bzi = G * 0.005, -G * (-0.012)
+        max_fin_err = max(max_fin_err, np.hypot(bxf - bxi, bzf - bzi) / np.hypot(bxi, bzi))
+    assert max_fin_err < 5e-4
+
+    # 4. Peak fields on mirror and quadrupole inner windings
+    y_w = np.linspace(y_in, y_out, 7)
+    bxm, bym, bzm = B_loops_yaxis_batch(np.full_like(y_w, R_mi - 1e-3), y_w, np.zeros_like(y_w), Rs_m, y0s_m, Is_m)
+    B_mw_peak = float(np.max(np.sqrt(bxm**2 + bym**2 + bzm**2)))
+    q_pts = np.array([[R_qi * np.cos(th), yy, R_qi * np.sin(th)]
+                      for yy in np.linspace(0.0, y_out, 9) for th in [0.0, np.pi / 4.0, np.pi / 2.0]])
+    bxq, byq, bzq = B_ip_batch(q_pts)
+    B_qw_peak = float(np.max(np.sqrt(bxq**2 + byq**2 + bzq**2)))
+
+    print(f"  Geometry: 2D quad G={G:.0f} T/m (bore R_q={R_qi*100:.1f} cm) + opposing thick mirrors R=[5.5,10.5] cm, y=+/-[11,17] cm, B_end={B_end:.1f} T")
+    print(f"  Coil loads: J_mirror={J_eng_m/1e6:.1f} A/mm^2, B_mirror_wind={B_mw_peak:.2f} T, B_quad_wind={B_qw_peak:.2f} T; finite 50cm quad err={max_fin_err:.2e}")
+    print(f"  Cavity liner: R_cav={R_cav*1e3:.1f} mm centered at z_mid={z_mid*1e3:.2f} mm (radial shield gap={rad_gap*1e3:.2f} mm to R_q)")
+    print(f"  Maxwell 3D grid check: max |div B|={max_div:.2e} T/m, max |curl B|={max_curl:.2e} T/m")
+    print(f"  3D equilibrium: (0, 0, {zeq*1e3:.3f} mm), |B_eq|={Beq:.3f} T; valley z in [{min(z_valley)*1e3:.2f}, {max(z_valley)*1e3:.2f}] mm")
+    print(f"  3D trap frequencies: (wy, wx, wz) = ({freqs_ip[0]:.3f}, {freqs_ip[1]:.3f}, {freqs_ip[2]:.3f}) rad/s; v_esc={v_esc:.4f} m/s")
+
+    # 5. Perturbed 3D nonlinear orbit integration (120 s ~ 155 half-bounces) at 65% and 80% v_esc
     S_FF_BBR_d = 2.0 * kB * 1000.0 * Gamma_d
-    # Wall magnetic Johnson-Nyquist force noise (d_wall = 1 cm, conducting wall sigma_w = 1e6 S/m):
-    d_wall = 1.0e-2
-    sigma_w = 1.0e6
-    S_BB_wall = mu0**2 * sigma_w * kB * 1000.0 / (8.0 * np.pi * d_wall)
-    mu_ind = abs(chi_v_diam) * ((4.0 / 3.0) * np.pi * (5.0e-6)**3) / mu0
-    S_FF_JN_d = mu_ind**2 * (10.0**2 * (S_BB_wall / d_wall**2))
-    # Eddy damping for diamond (wide-bandgap insulator, conservative upper bound sigma_DC <= 1e-6 S/m at 1000 K)
-    gradB_lev = BgradB_diam / 10.0
-    gamma_eddy_diam = 0.1 * (1e-6 / rho_diam) * (5.0e-6)**2 * gradB_lev**2
-    dp_sig_d = Gamma_d * v_rms_diam * tau_d_5
-    dp_sql_d = np.sqrt(4.0 * hbar * m_d / tau_d_5)
+    chiV_mu0 = abs(chi_v_diam) * ((4.0 / 3.0) * np.pi * a_d**3) / mu0
+    for label, frac in [("Conservative (65% v_esc)", 0.65), ("High-amp    (80% v_esc)", 0.80)]:
+        vy0 = frac * v_esc
+        y0_state = np.array([0.5e-3, 0.0, zeq + 0.5e-3, 3.0e-3, vy0, -3.0e-3])
+        sol = integrate.solve_ivp(
+            lambda t, st: np.concatenate([st[3:], -grad_u_ip(st[:3])]),
+            [0.0, 120.0], y0_state, method="DOP853", rtol=1e-8, atol=1e-10, max_step=0.04
+        )
+        r_cav_traj = np.hypot(sol.y[0], sol.y[2] - z_mid)
+        rmax = float(np.max(r_cav_traj))
+        d_min = R_cav - rmax
+        ymax = float(np.max(np.abs(sol.y[1])))
+        n_half = int(np.sum(sol.y[1, :-1] * sol.y[1, 1:] < 0))
+        v2 = sol.y[3]**2 + sol.y[4]**2 + sol.y[5]**2
+        v_rms = float(np.sqrt(np.trapezoid(v2, sol.t) / sol.t[-1]))
+        E0 = float(u_ip_batch(y0_state[:3][None, :])[0]) + 0.5 * float(np.sum(y0_state[3:]**2))
+        E1 = float(u_ip_batch(sol.y[:3, -1][None, :])[0]) + 0.5 * float(np.sum(sol.y[3:, -1]**2))
+        rel_dE = abs(E1 - E0) / abs(E0)
 
-    print("\n--- Direct-Detection Benchmark A: Diamagnetic Diamond a=5.0 um, T=1000 K, B_0=10 T ---")
-    print(f"  Levitation criterion B|grad B|          = {BgradB_diam:.1f} T^2/m (grad B = {gradB_lev:.1f} T/m at 10 T)")
-    print(f"  Diamagnetic trap velocity ceiling v_max = {v_max_diam_10T:.3f} m/s (eval at v_rms = {v_rms_diam:.3f} m/s)")
-    print(f"  gamma_EH                                = {dd['gamma_EH']:.4e} s^-1 (Q_pr = {dd['Q_pr']:.3f})")
-    print(f"  F_EH (v_rms)                            = {Gamma_d * v_rms_diam:.4e} N")
-    print(f"  sqrt(S_FF_BBR)                          = {np.sqrt(S_FF_BBR_d):.4e} N/sqrt(Hz)")
-    print(f"  Integration time for SNR_BBR = 1        = {tau_d_1:.1f} s ({tau_d_1/60:.1f} min)")
-    print(f"  Integration time for SNR_BBR = 5        = {tau_d_5:.1f} s ({tau_d_5/3600:.2f} hr)")
-    print(f"  Fractional decay in tau(SNR=5)          = {dd['gamma_EH']*tau_d_5:.3e}")
-    print(f"  Signal / SQL momentum ratio (tau=tau_5) = {dp_sig_d / dp_sql_d:.3e}")
-    print(f"  Gas crossover pressure p_crit (H2)      = {dd['p_drag']:.3e} Pa ({dd['p_drag']*1e-2:.2e} mbar)")
-    print(f"  Wall Johnson-Nyquist sqrt(S_FF_JN)      = {np.sqrt(S_FF_JN_d):.3e} N/sqrt(Hz) ({np.sqrt(S_FF_JN_d/S_FF_BBR_d):.2e}x BBR)")
-    print(f"  Diamagnetic eddy damping (sigma=1e-6)   = {gamma_eddy_diam:.3e} s^-1 ({gamma_eddy_diam/dd['gamma_EH']:.2e}x gamma_EH)")
-    assert np.sqrt(S_FF_JN_d / S_FF_BBR_d) < 1e-2
-    assert gamma_eddy_diam < 1e-6 * dd["gamma_EH"]
-    assert dp_sig_d > 1e6 * dp_sql_d
+        tau1_s = 1.0 / (snr_d_1ms_1s * v_rms)**2
+        tau5_s = 25.0 * tau1_s
+        dp_sig = Gamma_d * v_rms * tau5_s
+        dp_sql = np.sqrt(4.0 * hbar * m_d / tau5_s)
 
-    # Benchmark B: Peak-Q_pr SiC microsphere (a=1.0 um, T=1000 K, v_rms = 1 m/s reference)
+        # Vectorized orbit-averaged eddy-current damping & two-term wall magnetic Johnson-Nyquist noise
+        idxs = np.linspace(0, len(sol.t) - 1, 600, dtype=int)
+        t_s = sol.t[idxs]
+        pos_s = sol.y[:3, idxs].T   # (M, 3)
+        vel_s = sol.y[3:, idxs].T   # (M, 3)
+        bx0, by0, bz0 = B_ip_batch(pos_s)
+        B2_arr = bx0**2 + by0**2 + bz0**2
+        # Evaluate all 6 finite-difference shifts for all M points in one batch: shape (6*M, 3)
+        M_s = len(idxs)
+        pts_6 = (pos_s[:, None, :] + shifts[None, :, :]).reshape(6 * M_s, 3)
+        bxs, bys, bzs = B_ip_batch(pts_6)
+        B_6 = np.column_stack([bxs, bys, bzs]).reshape(M_s, 6, 3)
+        dB_dx = (B_6[:, 0, :] - B_6[:, 1, :]) / (2.0 * h_g)
+        dB_dy = (B_6[:, 2, :] - B_6[:, 3, :]) / (2.0 * h_g)
+        dB_dz = (B_6[:, 4, :] - B_6[:, 5, :]) / (2.0 * h_g)
+        Bdot_arr = (vel_s[:, 0:1] * dB_dx + vel_s[:, 1:2] * dB_dy + vel_s[:, 2:3] * dB_dz)
+        Bdot2_arr = np.sum(Bdot_arr**2, axis=1)
+        dBy2_arr = np.sum(dB_dy**2, axis=1)
+        v2_arr = np.sum(vel_s**2, axis=1)
+        T_s = t_s[-1] - t_s[0]
+        mean_Bdot2 = float(np.trapezoid(Bdot2_arr, t_s) / T_s)
+        mean_v2 = float(np.trapezoid(v2_arr, t_s) / T_s)
+        mean_B2 = float(np.trapezoid(B2_arr, t_s) / T_s)
+        mean_dBy2 = float(np.trapezoid(dBy2_arr, t_s) / T_s)
+        eff_gradB = np.sqrt(mean_Bdot2 / mean_v2)
+        gamma_eddy = 0.1 * (1e-6 / rho_diam) * a_d**2 * (mean_Bdot2 / mean_v2)
+        sigma_w = 1e6
+        S_BB_w = mu0**2 * sigma_w * kB * 1000.0 / (8.0 * np.pi * d_min)
+        S_dB_w = 1.5 * S_BB_w / d_min**2
+        S_FF_JN = chiV_mu0**2 * (mean_B2 * S_dB_w + mean_dBy2 * S_BB_w)
+
+        assert rel_dE < 1e-6
+        assert d_min > 0.008  # > 8 mm wall clearance (> 3400 thermal wavelengths)
+        assert gamma_eddy < 1e-7 * dd["gamma_EH"]
+        assert np.sqrt(S_FF_JN / S_FF_BBR_d) < 1e-2
+        assert dp_sig > 1e6 * dp_sql
+
+        print(f"  [{label}] vy0={vy0:.3f} m/s ({n_half} half-bounces/120s, dE/E={rel_dE:.1e}):")
+        print(f"    ymax={ymax*100:.2f} cm, rmax={rmax*1e3:.2f} mm (wall clearance d_min={d_min*1e3:.2f} mm = {d_min/(hbar*c/(kB*1000.0)):.0f} bar_lambda_T)")
+        print(f"    v_rms={v_rms:.4f} m/s, F_EH={Gamma_d*v_rms:.4e} N, tau(SNR=1)={tau1_s/60:.1f} min, tau(SNR=5)={tau5_s/3600:.2f} hr")
+        print(f"    dE_EH/E={2.0*dd['gamma_EH']*tau5_s:.2e}, dp_sig/dp_SQL={dp_sig/dp_sql:.2e}, p_crit(H2)={dd['p_drag']:.3e} Pa")
+        print(f"    eff_gradB={eff_gradB:.1f} T/m, gamma_eddy={gamma_eddy:.2e}/s ({gamma_eddy/dd['gamma_EH']:.2e}x g_EH), sqrt(S_JN/S_BBR)={np.sqrt(S_FF_JN/S_FF_BBR_d):.2e}")
+
+    # =========================================================================
+    # 4D. Benchmark B: Optical Gravity-Support Recoil & Doppler Contrast (SiC 1 um)
+    # =========================================================================
     d = sic_res[(1000.0, 1.0)]
     m_s = d["m_p"]
     Gamma_s = d["Gamma_tot"]
@@ -929,24 +1255,17 @@ def run_module_4():
     w_L = 2.0 * np.pi * c / 1064e-9
     S_FF_opt_min = (2.0 / 3.0) * (hbar * w_L / c) * (m_s * g_grav)
     gamma_opt_g = g_grav / c
-    gamma_eddy_1000K = 0.1 * (1e-2 / rho_SiC) * (1e-6)**2 * 300.0**2
     dp_sig = Gamma_s * 1.0 * tau_snr5
     dp_sql = np.sqrt(4.0 * hbar * m_s / tau_snr5)
 
-    print("\n--- Direct-Detection Benchmark B: SiC a=1.0 um, T=1000 K, v_rms=1 m/s (Optical vs Diamagnetic Contrast) ---")
+    print("\n--- 4D. Optical Levitation No-Go Contrast (SiC a=1.0 um, T=1000 K, v_rms=1 m/s ref) ---")
     print(f"  gamma_EH            = {d['gamma_EH']:.4e} s^-1 (Q_pr = {d['Q_pr']:.3f})")
-    print(f"  F_EH (v=1 m/s)      = {Gamma_s:.4e} N")
     print(f"  sqrt(S_FF_BBR)      = {np.sqrt(S_FF_BBR):.4e} N/sqrt(Hz)")
-    print(f"  Integration time for SNR_BBR = 1: {(1.0/d['SNR_F'])**2:.1f} s ({(1.0/d['SNR_F'])**2/60:.1f} min)")
-    print(f"  Integration time for SNR_BBR = 5: {tau_snr5:.1f} s ({tau_snr5/3600:.2f} hr)")
-    print(f"  Fractional velocity decay in tau(SNR=5): dv/v = {d['gamma_EH']*tau_snr5:.3e}")
-    print(f"  Signal / SQL momentum ratio (tau=tau_5): {dp_sig / dp_sql:.3e}")
-    print(f"  Gas crossover pressure p_crit (H2):      {d['p_drag']:.3e} Pa ({d['p_drag']*1e-2:.2e} mbar)")
     print(f"  Optical gravity-support sqrt(S_FF_opt):  {np.sqrt(S_FF_opt_min):.3e} N/sqrt(Hz) ({np.sqrt(S_FF_opt_min/S_FF_BBR):.1f}x BBR)")
     print(f"  Optical gravity-support Doppler rate g/c:{gamma_opt_g:.3e} s^-1 ({gamma_opt_g/d['gamma_EH']:.1f}x gamma_EH)")
-    print(f"  Diamagnetic eddy damping (sigma=0.01S/m):{gamma_eddy_1000K:.3e} s^-1 ({gamma_eddy_1000K/d['gamma_EH']:.2e}x gamma_EH)")
-    assert gamma_eddy_1000K < 1e-4 * d["gamma_EH"]
-    assert dp_sig > 1e5 * dp_sql
+    print(f"  Reference v=1 m/s: tau(SNR=5)={tau_snr5/3600:.2f} hr, p_crit(H2)={d['p_drag']:.3e} Pa, dp_sig/dp_SQL={dp_sig/dp_sql:.2e}")
+    assert np.sqrt(S_FF_opt_min / S_FF_BBR) > 9.0
+    assert gamma_opt_g / d["gamma_EH"] > 19.0
 
 
 def main():

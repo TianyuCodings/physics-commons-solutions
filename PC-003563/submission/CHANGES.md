@@ -1,0 +1,49 @@
+# Changes in Response to Review on Issue #11914 (PC-003563)
+
+This revision addresses all three reviewer requests completely across [`SOLUTION.md`](file:///workspace/submission/PC-003563/SOLUTION.md) and [`verify.py`](file:///workspace/submission/PC-003563/verify.py).
+
+---
+
+## Request 1: Withdraw confounded "fixed-composition thickness ladder" and fix `arXiv:2410.00144` stoichiometry, $c$, STEM thickness, and $\rho_0$
+
+- **What was changed:**
+  1. **Complete withdrawal of the "fixed-composition thickness ladder" and the claim that a 1.5 nm film refutes any need for 3D thickness:** Removed from `## Result`, `## Derivation` (Sec. 2A), `## Comparison with known results`, and `verify.py`. We now state explicitly (Sec. 2A) that comparing `SCSE0.12` (9 nm/LSAT), `SECNO-S4` (4.5 nm/NGO), and `2410.00144` mixed substrates, laboratories, disorder levels, and $T_c$ criteria. We also note the single-paper thickness pair in `arXiv:2508.16290` at matched composition $\mathrm{Sm}_{0.53}\mathrm{Eu}_{0.40}\mathrm{Ca}_{0.07}\mathrm{NiO}_2$/NGO, where thicker S3 ($6.5\text{ nm}, T_{c,50\%}=16.8\text{ K}, \rho_0=0.220\text{ m}\Omega\cdot\text{cm}$) has a *higher* $T_c$ than thinner S2 ($4.5\text{ nm}, T_{c,50\%}=11.7\text{ K}, \rho_0=0.034\text{ m}\Omega\cdot\text{cm}$).
+  2. **Corrected `arXiv:2410.00144` film attribution:** In `arXiv:2410.00144`, the XRD $c \approx 3.29\text{ Å}$ (Fig. S3) and cross-sectional STEM thickness (~2 nm infinite-layer phase above ~4 u.c. interfacial layer, Fig. 1b / Figs. S4–S5) were measured on $\mathrm{Sm}_{0.74}\mathrm{Eu}_{0.06}\mathrm{Ca}_{0.01}\mathrm{Sr}_{0.19}\mathrm{NiO}_2$, **not** on the Fig. 3 $\mathrm{Sm}_{0.79}\mathrm{Eu}_{0.12}\mathrm{Ca}_{0.04}\mathrm{Sr}_{0.05}\mathrm{NiO}_2$ film ($T_{c,\rm on}\approx 37\text{ K}, T_{c,0}=27.1\text{ K}$). The row `SECS-Fig3 (Chow24)` now sets `c = None`, `d = None`, and `rho0 = 0.155 mOhm*cm` (read directly from Fig. 3 just above $T_c$).
+  3. **Origin of the previously entered `0.050 mΩ·cm`:** In the previous submission, `0.050 mΩ·cm` was mistakenly entered for the `2410.00144` row by rough conflation with lower-resistivity NGO SECNO curves (order $0.01\text{–}0.05\text{ m}\Omega\cdot\text{cm}$ mentioned in the later review `arXiv:2509.08386` and later NGO samples such as `2508.16290` S5 at $0.041\text{ m}\Omega\cdot\text{cm}$), rather than directly reading the `2410.00144` Fig. 3 curve ($\approx 0.15\text{–}0.16\text{ m}\Omega\cdot\text{cm}$ just above $T_c$). It has been replaced with `0.155 mOhm*cm` (Sec. 1 & `verify.py`).
+
+---
+
+## Request 2: Restate headline "No" as "Inconclusive", add statistical power/MDE analysis, separate $c$-axis spacing from dimensionality, and replace circular fixed-$\gamma$ Lawrence-Doniach test
+
+- **What was changed:**
+  1. **Headline restated from "No" to `Inconclusive`:** `## Result`, `## Claim`, and `## Comparison with known results` now state plainly that the headline question is **inconclusive**—published data neither establish that smaller-cation doping raises $T_c$ through superconducting dimensionality (because `arXiv:2503.18346`'s $\beta'(9\text{ T})$ is confounded by doping, disorder, variance, unequal $t_{9\text{ T}}$, and $\mathrm{Eu}^{2+}$ Jaccarino-Peter fitting bias) nor have the statistical power or direct orbital anisotropy measurements needed to rule out an intrinsic dimensionality contribution.
+  2. **Exact statistical power & minimum detectable effect (MDE) analysis added (Sec. 4B & `verify.py` Module 4E):** For every direct dimensionality test ($N = 4\text{--}8$), we now report 95% confidence intervals, critical $|r|$ at $\alpha=0.05$, and 80%-power MDE $|\rho|_{80\%}$:
+     - $N = 4$ bivariate ($\text{df}=2$, low-$T$ $\beta_{\rm 3D}$ or `Yang26` 4 films): $r_{\rm crit} = 0.950$, MDE $|\rho|_{80\%} \ge 0.975$ (95% CI $[-0.94, +0.98]$ and $[-0.78, +0.99]$).
+     - $N = 4$ partial $\beta' \mid \sigma^2$ ($\text{df}=1$): $r_{\rm crit} = 0.997$, MDE $|\rho|_{80\%} \approx 1.000$ (95% CI $[-1.00, +1.00]$).
+     - $N = 7\text{--}8$ direct dimensionality tests ($\text{df}=3\text{--}6$): $r_{\rm crit} = 0.707\text{–}0.878$, MDE $|\rho|_{80\%} \ge 0.825\text{–}0.940$.
+     - Structural regressions: $N=20$ measured-$c$ ($\text{df}=14$, MDE $|\rho|_{80\%} \ge 0.635$); $N=32$ $c$-free ($\text{df}=27$, MDE $|\rho|_{80\%} \ge 0.495$).
+  3. **Explicit separation of $c$-axis spacing from superconducting dimensionality:** `## Result`, `## Claim`, and Sec. 4A explicitly state that lattice constant $c$ is not a measurement of superconducting dimensionality ($\gamma_{\rm orb}$, $\xi_c/c$, or angular $H_{c2}(\theta)$).
+  4. **Circular fixed-$\gamma$ ($\gamma = 2$ or $4$) Lawrence-Doniach test withdrawn and replaced by non-circular anisotropy inversion (Sec. 2A & `verify.py` Module 2A):**
+     - Replaced fixed-$\gamma$ $r_{\rm LD}$ columns ($49.79 \to 13.49$ at $\gamma=2$, $12.45 \to 3.37$ at $\gamma=4$) with the exact 2D-threshold anisotropy $\gamma_{\rm LD} = \sqrt{2}\,\xi_{ab}(0)/c$: `SSNO` $14.11$ (measured $\gamma = 1.31\text{–}2.14 \implies r_{\rm LD} = 116.1\text{–}43.5$), `SCSE0.06` $12.01$, `SCSE0.12` $9.11$, `SCE0.2` $7.35$.
+     - Derived the non-circular anisotropy-ratio threshold: $r_{\rm LD}(\text{SCE0.2}) \ge r_{\rm LD}(\text{SSNO})$ requires $\gamma_{\rm orb}(\text{SSNO})/\gamma_{\rm orb}(\text{SCE0.2}) \ge 1.92$ (i.e., $\gamma_{\rm orb}(\text{SCE0.2}) \le 1.11$ from $2.14$, or $\le 0.68$ from $1.31$). Because $\gamma_{\rm orb}$ is unmeasured on `SCSE0.06`, `SCSE0.12`, and `SCE0.2`, LD inversion explicitly shows that an anisotropy change cannot be detected or excluded.
+     - Replaced fixed-$\gamma$ thin-film $\xi_c(t_{9\text{ T}})$ with the non-circular crossover threshold $\gamma_{\rm film}(t_{9\text{ T}}) = 1.84\,\xi_{ab}(0)/(d\sqrt{1-t_{9\text{ T}}})$: `SSNO` is 3D slab for any $\gamma_{\rm orb} > 1.10$ (matching its measured $1.31\text{–}2.14$), and `SCSE0.06` is 2D slab for any $\gamma_{\rm orb} < 2.68$.
+
+---
+
+## Request 3: Source `SECS-S5/OP` from a single film and revise robustness claims for strain and disorder
+
+- **What was changed:**
+  1. **Eliminated ALL cross-paper spliced rows across the entire dataset (`verify.py` enforces `"+" not in row["src"]`):**
+     - Split the previous chimeric `SECS-S5/OP` row (`2508.16290+2507.18373+2509.08386`, $T_{c,\rm on}=39.0\text{ K}, T_{c,50\%}=31.7\text{ K}, c=3.270\text{ Å}, \rho_0=0.015\text{ m}\Omega\cdot\text{cm}$) into strictly single-source rows:
+       - `SECNO-S5 (Rubi26)` (`2508.16290` Table 1 & ED Fig. 5): $T_{c,50\%}=31.7\text{ K}$, $T_{c,\rm on}\approx 35.0\text{ K}$, $T_{c,0}\approx 30.0\text{ K}$, $d=4.5\text{ nm}$, $\rho_0 \approx 0.041\text{ m}\Omega\cdot\text{cm}$, $c = \text{None}$ (XRD was measured only on S3). Added single-source `S1`–`S4` from `2508.16290` as well (`c=3.270` on S3 only).
+       - `SECS-OP (Yan25)` (`2507.18373` Fig. 1a & Methods): $T_{c,\rm on} \approx 35.0\text{ K}$ (corrected from $39\text{ K}$), $T_{c,50\%} \approx 31.5\text{ K}$, $T_{c,0} \approx 30.0\text{ K}$, $d=6.0\text{ nm}$, $\rho_0 \approx 0.190\text{ m}\Omega\cdot\text{cm}$, $c = \text{None}$ (since $c=3.27\text{ Å}$ in `2507.18373` is cited from Chow et al. rather than measured on that film; sensitivity with cited $c$ restored is also reported).
+       - Removed `arXiv:2509.08386` as a numeric resistivity input (cited only as a review stating the qualitative open problem).
+     - Un-spliced all other multi-paper rows from the prior dataset (`Osada20`, `Zeng22`, `Osada21`, `Sun23` `2204.13264`, `Wei23` `2304.14196`, `Chow23` `2301.07606`, `Wang21` `2012.06560`, and `YangNat26` `2508.14666` with `c = None`).
+  2. **Explicit reproduction of previous-table fragility (`verify.py` Module 4A & Sec. 4A):**
+     - Previous $N=23$ full model: $p(a) = 0.0357$, $p(\log_{10}\rho_0) = 0.0381$.
+     - Dropping the 4 `Nd-Eu` films (`N=19`): $p(a)$ rises from **$0.0357 \to 0.3016$**.
+     - Dropping the single chimeric `SECS-S5/OP` row (`N=22`): $p(\log_{10}\rho_0)$ rises from **$0.0381 \to 0.2499$**.
+  3. **Revised statistical conclusions on the rebuilt single-source dataset (Sec. 4A & `verify.py` Modules 4B–4D):**
+     - **Measured-$c$ complete-case model (Model A1, $N=20$, $\text{df}=14$, $R^2=0.451$):** Withdrew the claim that $a$, $|p_{\rm eff}-0.17|$, and $\log_{10}\rho_0$ are robust here; **no predictor reaches $p < 0.05$** ($a$: $r=-0.444, p=0.0850$, rising to $0.2174$ without `Nd-Eu`; $c$: $r=-0.079, p=0.7703$; $|p-0.17|$: $r=-0.396, p=0.1284$, LOO max $p=0.9307$; $\log_{10}\rho_0$: $r=-0.134, p=0.6220$). Same conclusion if `Yan25` cited $c$ is restored ($N=21$: $p(a)=0.0680$, $p(c)=0.4823$, $p(\log_{10}\rho_0)=0.6939$) or on $T_{c,\rm onset}$ ($N=23$: all $p \ge 0.066$).
+     - **Expanded $c$-free single-source model (Model B1, $N=32$, $\text{df}=27$, $R^2=0.630$, $\text{LOO-}R^2=0.402$):** Dropping $c$ lets all single-source films without XRD $c$ enter cleanly. Here **in-plane $a$** is strongly negative ($r=-0.611, p=0.0004$, perm-$p=0.0012$, worst LOO $p=0.0012$) and survives dropping the 4 `Nd-Eu` films ($r=-0.584, p=0.0022$), `Rubi26` ($p=0.0019$), or `YangNat26` ($p=0.0012$). Doping distance $|p_{\rm eff}-0.17|$ ($r=-0.531, p=0.0031$) is sensitive to `La0.77Ca0.23` (`Zeng22`, LOO $p=0.1084$), and cross-family $\log_{10}\rho_0$ is non-significant ($r=-0.212, p=0.2688$).
+     - **Counterfactual decomposition updated (Sec. 4C):** Old spliced $N=23$ predictions (`SSNO -> SCE0.2`: $+9.43\text{ K}$, resid $+3.26\text{ K}$; `SECS-S5/OP`: $+12.74\text{ K}$, resid $+9.18\text{ K}$) are replaced by the single-source Model B1 ($N=32$: `SCE0.2` $+9.00\text{ K}$, resid $+3.69\text{ K}$; `SECNO-S5` $+9.54\text{ K}$, resid $+12.38\text{ K}$; `SECS-OP` $+7.25\text{ K}$, resid $+14.47\text{ K}$; `Nd0.70Eu0.30` $+5.77\text{ K}$, resid $+12.45\text{ K}$) and Model A1 ($N=20$: `SCE0.2` $+5.78\text{ K}$, resid $+6.91\text{ K}$; `Nd0.70Eu0.30` $+3.39\text{ K}$, resid $+14.83\text{ K}$).

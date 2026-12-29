@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-000446 (PC-446):
+Self-contained verification script for Physics Commons PC-000446 (PC-446), Revision 1:
 "Microscopic pairing in iron-based superconductors with only electron or only hole pockets."
 
-Dependencies: Python 3 stdlib + numpy + scipy ONLY (zero network, zero external files).
-Reproduces all quantitative claims, algebraic identities, phase boundaries, convergence
-checks, orbital-fluctuation audits, and dynamical spectroscopic diagnostics in SOLUTION.md.
+Dependencies: Python 3 stdlib + numpy ONLY (zero network, zero external files).
+Reproduces every quantitative result, algebraic identity, phase boundary, convergence
+check, channel-resolved orbital-fluctuation audit, and actual-eigenvector dynamical
+spectroscopic diagnostic reported in SOLUTION.md and CHANGES.md.
 """
 import math
+import os
 import time
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("MKL_NUM_THREADS", "4")
+
 import numpy as np
 
 
@@ -85,7 +92,9 @@ def H_fese_wannier_2d(kx, ky, mu=0.0):
 
 
 def H_graser_ba122(kx, ky, kz=0.0, mu=0.0):
-    """Exact 5-orbital 3D DFT BaFe2As2/KFe2As2 model: Graser et al., PRB 81, 214503 (2010) [1003.0133].
+    """5-orbital 3D DFT tight-binding Hamiltonian for BaFe2As2: Graser et al.,
+    PRB 81, 214503 (2010) [arXiv:1003.0133], Appendix A, Tables I-II.
+    Applied to hole-only KFe2As2 via rigid chemical-potential shift mu (at kz=0).
     Basis: [0:xz, 1:yz, 2:x^2-y^2, 3:xy, 4:z^2]."""
     kx, ky, kz = np.broadcast_arrays(np.asarray(kx, float), np.asarray(ky, float), np.asarray(kz, float))
     H = np.zeros(kx.shape + (5, 5), dtype=np.complex128)
@@ -139,7 +148,7 @@ def H_graser_ba122(kx, ky, kz=0.0, mu=0.0):
 
 
 def H_eschrig_fese_5orb(kx, ky, mu=0.0):
-    """Exact 1-Fe unfolded bare DFT FeSe model: Eschrig & Koepernik, PRB 80, 104503 (2009) [0905.4844].
+    """Unfolded 1-Fe bare-DFT FeSe model: Eschrig & Koepernik, PRB 80, 104503 (2009) [arXiv:0905.4844].
     Rotated to real basis [0:xy, 1:x^2-y^2, 2:xz, 3:yz, 4:z^2]."""
     kx, ky = np.broadcast_arrays(np.asarray(kx, float), np.asarray(ky, float))
     k1, k2 = kx + ky, -kx + ky
@@ -220,7 +229,7 @@ def H10_kramers_plus(H5_fn, kx, ky, lam_soc=0.0, basis="fese"):
 
 
 # =============================================================================
-# CORE MULTIORBITAL RPA, FERMI SURFACE, AND SPECTROSCOPY ENGINES
+# CORE MULTIORBITAL RPA, FERMI SURFACE, AND DYNAMICAL SPECTROSCOPY ENGINES
 # =============================================================================
 def build_Us_Uc(U, J):
     Up, Jp = U - 2.0 * J, J
@@ -271,8 +280,8 @@ def compute_chi0_full(H5_fn, Nk=36, T=0.010):
             -0.5 * (np.roll(np.roll(df, -iqx, axis=0), -iqy, axis=1)[:, :, :, None] + df[:, :, None, :]),
             -(f_q[:, :, :, None] - f[:, :, None, :]) / np.where(small, 1.0, dE),
         )
-        LP = np.einsum("ijmn,ijnb->ijmb", L, Pc, optimize=True)
-        M = np.tensordot(P_q, LP, axes=([0, 1, 2], [0, 1, 2])) * invN2
+        LP = (L @ Pc).reshape(-1, 25)
+        M = (P_q.reshape(-1, 25).T @ LP) * invN2
         chi0_half[idx] = M.reshape(5, 5, 5, 5).transpose(0, 2, 1, 3).reshape(25, 25)
 
     chi0_full = np.zeros((Nk, Nk, 25, 25), dtype=np.complex128)
@@ -426,7 +435,6 @@ def compute_rpa_vertices(chi0_full, sqZ, U=None, alpha_target=0.90, J_over_U=0.1
     Nk = chi0_full.shape[0]
     sqZ2 = np.outer(sqZ, sqZ).reshape(25)
     chi0_Z = chi0_full * np.outer(sqZ2, sqZ2)[None, None, :, :]
-    # Fast matrix solve exploiting exact C2x/C2y quadrant symmetry for Stoner eigenvalues
     qmax = Nk // 2 + 1
     if U is None:
         Us1, _ = build_Us_Uc(1.0, J_over_U)
@@ -441,9 +449,12 @@ def compute_rpa_vertices(chi0_full, sqZ, U=None, alpha_target=0.90, J_over_U=0.1
     Uc_c0 = Uc_eff @ chi0_Z
     if aS is None:
         aS = float(np.max(np.linalg.eigvals(Us_c0[:qmax, :qmax]).real))
-    aC = float(np.max(np.linalg.eigvals(-Uc_c0[:qmax, :qmax]).real))
+    aC_grid = np.max(np.linalg.eigvals(-Uc_c0[:qmax, :qmax]).real, axis=-1)
+    qcx, qcy = np.unravel_index(np.argmax(aC_grid), aC_grid.shape)
+    aC = float(aC_grid[qcx, qcy])
+    q_peak_c = (round(float(qcx) * 2.0 / Nk, 2), round(float(qcy) * 2.0 / Nk, 2))
     if aS >= 0.998 or aC >= 0.998:
-        return {"unstable": True, "U": U, "alpha_S": aS, "alpha_C": aC}
+        return {"unstable": True, "U": U, "alpha_S": aS, "alpha_C": aC, "q_peak_c": q_peak_c}
     I25 = np.eye(25)[None, None, :, :]
     chi_s = np.swapaxes(np.linalg.solve(I25 - np.swapaxes(Us_c0, -1, -2), np.swapaxes(chi0_Z, -1, -2)), -1, -2)
     chi_c = np.swapaxes(np.linalg.solve(I25 + np.swapaxes(Uc_c0, -1, -2), np.swapaxes(chi0_Z, -1, -2)), -1, -2)
@@ -456,39 +467,31 @@ def compute_rpa_vertices(chi0_full, sqZ, U=None, alpha_target=0.90, J_over_U=0.1
     Gam_s = 1.5 * Us_cs_Us - 0.5 * Uc_cc_Uc + 0.5 * (Us + Uc_eff)[None, None, :, :]
     Gam_t = -0.5 * Us_cs_Us - 0.5 * Uc_cc_Uc + 0.5 * (Uc_eff - Us)[None, None, :, :]
     return {
-        "unstable": False, "U": U, "alpha_S": aS, "alpha_C": aC, "q_peak": q_peak,
+        "unstable": False, "U": U, "alpha_S": aS, "alpha_C": aC, "q_peak": q_peak, "q_peak_c": q_peak_c,
+        "chi_s_peak": float(chi_phys[qx_i, qy_i]),
         "Gam_s_pp": Gam_s.reshape(Nk, Nk, 5, 5, 5, 5).transpose(0, 1, 2, 5, 3, 4).reshape(Nk, Nk, 25, 25),
         "Gam_t_pp": Gam_t.reshape(Nk, Nk, 5, 5, 5, 5).transpose(0, 1, 2, 5, 3, 4).reshape(Nk, Nk, 25, 25),
     }
 
 
-def solve_kfe2as2(chi0_full, fk, fb, fw, fv, fvm, Z_xy=1.0, J_over_U=0.25, alpha_target=0.90,
-                  include_eps=True, eps_dos_boost=1.0, g_orb=0.0, G_cache=None):
+def solve_kfe2as2(chi0_full, fk, fb, fw, fv, fvm, Z_xy=1.0, Z_x2y2=1.0, J_over_U=0.25, alpha_target=0.90,
+                  include_eps=True, eps_dos_boost=1.0, fw_override=None, Uc_delta=None, G_cache=None):
     Nk = chi0_full.shape[0]
     rG = np.hypot(fk[:, 0], fk[:, 1])
     rM = np.hypot(((fk[:, 0] - np.pi + np.pi) % (2 * np.pi)) - np.pi, ((fk[:, 1] - np.pi + np.pi) % (2 * np.pi)) - np.pi)
     pockets = np.where(rG < 1.45, "Gamma", np.where(rM < 1.35, "gamma_M", "eps_XY"))
-    sqZ = np.array([1.0, 1.0, 1.0, np.sqrt(Z_xy), 1.0])
+    sqZ = np.array([1.0, 1.0, np.sqrt(Z_x2y2), np.sqrt(Z_xy), 1.0])
 
     sel = np.ones(len(fk), bool) if include_eps else (pockets != "eps_XY")
-    fk_s, fb_s, fw_s, p_s = fk[sel], fb[sel], fw[sel].copy(), pockets[sel]
-    if include_eps and eps_dos_boost != 1.0:
+    fk_s, fb_s, p_s = fk[sel], fb[sel], pockets[sel]
+    fw_s = (fw if fw_override is None else fw_override)[sel].copy()
+    if include_eps and fw_override is None and eps_dos_boost != 1.0:
         fw_s[p_s == "eps_XY"] *= eps_dos_boost
     Nfs = len(fk_s)
 
     if G_cache is not None:
         G, rpa = G_cache
     else:
-        Uc_delta = None
-        if g_orb != 0.0:
-            Uc_delta = np.zeros((25, 25))
-            q1 = np.zeros(25); q1[0 * 5 + 0] = 1.0; q1[1 * 5 + 1] = -1.0
-            q2 = np.zeros(25); q2[0 * 5 + 1] = 1.0; q2[1 * 5 + 0] = 1.0
-            q3 = np.zeros(25); q3[0 * 5 + 3] = 1.0; q3[3 * 5 + 0] = 1.0
-            q4 = np.zeros(25); q4[1 * 5 + 3] = 1.0; q4[3 * 5 + 1] = 1.0
-            for q in (q1, q2, q3, q4):
-                Uc_delta -= 2.0 * g_orb * np.outer(q, q)
-
         rpa = compute_rpa_vertices(chi0_full, sqZ, alpha_target=alpha_target, J_over_U=J_over_U, Uc_delta=Uc_delta)
         if rpa["unstable"]:
             return rpa
@@ -498,7 +501,6 @@ def solve_kfe2as2(chi0_full, fk, fb, fw, fv, fvm, Z_xy=1.0, J_over_U=0.25, alpha
         Vin_m = (vmZ[:, :, None] * vZ[:, None, :]).reshape(Nfs, 25)
         Vout = np.conj(Vin_p)
         G = np.zeros((Nfs, Nfs))
-        # Pre-contract Vout[i] @ Gam_pp -> (Nk, Nk, 25), then bilinear-interpolate (algebraically exact, ~50x faster)
         for i in range(Nfs):
             vG = Vout[i] @ Gam_pp
             gm = interp_3d_grid(vG, fk_s[i, 0] - fk_s[:, 0], fk_s[i, 1] - fk_s[:, 1], Nk)
@@ -506,6 +508,8 @@ def solve_kfe2as2(chi0_full, fk, fb, fw, fv, fvm, Z_xy=1.0, J_over_U=0.25, alpha
             G[i] = 0.5 * np.real(np.sum(gm * Vin_p, axis=1) + np.sum(gp * Vin_m, axis=1))
     sw = np.sqrt(fw_s)
     M = -(sw[:, None] * G * sw[None, :]); M = 0.5 * (M + M.T)
+    u_spp = sw / np.linalg.norm(sw)
+    rq_spp = float(u_spp @ M @ u_spp)
     ev, vc = np.linalg.eigh(M); ord_e = np.argsort(ev)[::-1]; ev, vc = ev[ord_e], vc[:, ord_e]
 
     c4_s, my_s, inv_s = np.zeros(Nfs, int), np.zeros(Nfs, int), np.zeros(Nfs, int)
@@ -530,7 +534,7 @@ def solve_kfe2as2(chi0_full, fk, fb, fw, fv, fvm, Z_xy=1.0, J_over_U=0.25, alpha
         g = vc[:, n] / sw
         if np.any(ma) and np.mean(g[ma]) < -1e-3:
             g = -g
-        g /= np.max(np.abs(g))
+        g = g / np.max(np.abs(g))
         rp, rm = np.sum(fw_s * (g - g[c4_s]) ** 2), np.sum(fw_s * (g + g[c4_s]) ** 2)
         c4 = (rm - rp) / (rm + rp + 1e-15)
         mp, mm = np.sum(fw_s * (g - g[my_s]) ** 2), np.sum(fw_s * (g + g[my_s]) ** 2)
@@ -559,8 +563,14 @@ def solve_kfe2as2(chi0_full, fk, fb, fw, fv, fvm, Z_xy=1.0, J_over_U=0.25, alpha
             ir = "A2g(g)"
         else:
             ir = f"mix({c4:.1f},{my:.1f})"
-        top.append({"lam": float(ev[n]), "irrep": ir, "par": float(par), "tar": tar, "a": sa, "b": sb, "g": sg, "e": se})
-    return {"unstable": False, "U": rpa["U"], "alpha_S": rpa["alpha_S"], "alpha_C": rpa["alpha_C"], "q_peak": rpa["q_peak"], "top": top, "G_cache": (G, rpa)}
+        top.append({
+            "lam": float(ev[n]), "irrep": ir, "par": float(par), "tar": tar,
+            "a": sa, "b": sb, "g": sg, "e": se, "vec": g,
+        })
+    return {
+        "unstable": False, "U": rpa["U"], "alpha_S": rpa["alpha_S"], "alpha_C": rpa["alpha_C"],
+        "q_peak": rpa["q_peak"], "rq_spp": rq_spp, "top": top, "G_cache": (G, rpa),
+    }
 
 
 def solve_fese_2fe_soc(H5_fn, chi0_full, sqZ, lam_soc=0.0, U=None, alpha_target=0.90, J_over_U=0.10,
@@ -626,7 +636,6 @@ def solve_fese_2fe_soc(H5_fn, chi0_full, sqZ, lam_soc=0.0, U=None, alpha_target=
     do_trip = include_triplet and (lam_soc > 1e-8)
     M00_c, M11_c, M01_c, M10_c = np.conj(M00), np.conj(M11), np.conj(M01), np.conj(M10)
     G_tot = np.zeros((N_tot, N_tot))
-    # Pre-contract left vector with Gam_s/Gam_t -> (Nk, Nk, 25), then bilinear-interpolate (exact, ~50x faster)
     for i in range(N_tot):
         dxm, dym = K_all[i, 0] - K_all[:, 0], K_all[i, 1] - K_all[:, 1]
         dxp, dyp = K_all[i, 0] + K_all[:, 0], K_all[i, 1] + K_all[:, 1]
@@ -692,6 +701,7 @@ def solve_fese_2fe_soc(H5_fn, chi0_full, sqZ, lam_soc=0.0, U=None, alpha_target=
         else:
             m_inc = 0.0
         tar = float(np.abs(np.sum(fw * g_fs)) / np.sum(fw * np.abs(g_fs)))
+        rms = float(np.sqrt(np.sum(fw * g_fs ** 2) / np.sum(fw)))
         if c4 > 0.5 and my > 0.5:
             ir = "ba_s_pm" if m_e1 * m_e2 < 0 else ("s_++" if np.min(g_fs) * np.max(g_fs) > 0 else "A1g(nod)")
         elif c4 < -0.5 and my > 0.5:
@@ -703,20 +713,72 @@ def solve_fese_2fe_soc(H5_fn, chi0_full, sqZ, lam_soc=0.0, U=None, alpha_target=
         else:
             ir = f"mix({c4:.1f},{my:.1f})"
         top.append({
-            "lam": float(ev[n]), "irrep": ir, "par": float(par), "tar": tar,
+            "lam": float(ev[n]), "irrep": ir, "par": float(par), "tar": tar, "rms": rms,
             "m_e1": m_e1, "m_e2": m_e2, "m_inc": m_inc,
             "e1_range": (float(np.min(g_e1)), float(np.max(g_e1))),
             "e2_range": (float(np.min(g_e2)), float(np.max(g_e2))),
+            "vec_fs": g_fs.copy(),
         })
-    return {"U": rpa["U"], "E_h_top": E_h_top, "N_inc": N_inc, "trip_fs": trip_fs, "g_cross": g_cross, "top": top}
+    return {
+        "U": rpa["U"], "E_h_top": E_h_top, "N_inc": N_inc, "trip_fs": trip_fs, "g_cross": g_cross,
+        "fk": fk, "fb": fb, "fw": fw, "phi": phi, "bands_fs": bands_u, "top": top,
+    }
 
 
-def prepare_fine_q_shell(H_fn, Nk, q_frac, E_win, T_bg=0.005):
+def compute_matsubara_hwhm(H5_fn, sqZ, alpha_target=0.90, J_over_U=0.10, Nk=40, T=0.010):
     k1 = np.linspace(-np.pi, np.pi, Nk, endpoint=False)
     KX, KY = np.meshgrid(k1, k1, indexing="ij")
-    E, V = np.linalg.eigh(H_fn(KX, KY))
+    E, Vm = np.linalg.eigh(H5_fn(KX, KY))
+    f = 1.0 / (np.exp(np.clip(E / T, -100.0, 100.0)) + 1.0)
+    df = -f * (1.0 - f) / T
+    P = (Vm[:, :, :, None, :] * np.conj(Vm[:, :, None, :, :])).transpose(0, 1, 4, 2, 3).reshape(Nk, Nk, 5, 25)
+    Pc = np.conj(P)
+    invN2 = 1.0 / (Nk * Nk)
+    sqZ2 = np.outer(sqZ, sqZ).reshape(25)
+    Z_fac = np.outer(sqZ2, sqZ2)
+
+    def chi0_mats(iqx, iqy, Omegas):
+        Eq = np.roll(np.roll(E, -iqx, axis=0), -iqy, axis=1)
+        fq = np.roll(np.roll(f, -iqx, axis=0), -iqy, axis=1)
+        Pq = np.roll(np.roll(P, -iqx, axis=0), -iqy, axis=1)
+        dfq = np.roll(np.roll(df, -iqx, axis=0), -iqy, axis=1)
+        dE = Eq[:, :, :, None] - E[:, :, None, :]
+        small = np.abs(dE) < 1e-7
+        out = np.zeros((len(Omegas), 25, 25), dtype=np.complex128)
+        for io, Om in enumerate(Omegas):
+            if Om < 1e-12:
+                L = np.where(small, -0.5 * (dfq[:, :, :, None] + df[:, :, None, :]),
+                             -(fq[:, :, :, None] - f[:, :, None, :]) / np.where(small, 1.0, dE))
+            else:
+                L = -(fq[:, :, :, None] - f[:, :, None, :]) / (dE - 1j * Om)
+            LP = (L @ Pc).reshape(-1, 25)
+            M = (Pq.reshape(-1, 25).T @ LP) * invN2
+            out[io] = M.reshape(5, 5, 5, 5).transpose(0, 2, 1, 3).reshape(25, 25) * Z_fac
+        return out
+
+    Oms = np.linspace(0.0, 0.30, 61)
+    c0_pipi = chi0_mats(Nk // 2, Nk // 2, Oms)
+    c0_pi0 = chi0_mats(Nk // 2, 0, Oms)
+    Us1, _ = build_Us_Uc(1.0, J_over_U)
+    U_t = alpha_target / float(np.max(np.linalg.eigvals(Us1 @ c0_pipi[0]).real))
+    Us_t, _ = build_Us_Uc(U_t, J_over_U * U_t)
+    res = {}
+    for lbl, c0_arr in [("(pi,pi)", c0_pipi), ("(pi,0)", c0_pi0)]:
+        chi_p, _ = rpa_spin_spectrum(c0_arr, Us_t)
+        vals = chi_p.real
+        half = 0.5 * vals[0]
+        idx = int(np.where(vals <= half)[0][0])
+        hwhm = Oms[idx - 1] + (Oms[idx] - Oms[idx - 1]) * (vals[idx - 1] - half) / (vals[idx - 1] - vals[idx])
+        res[lbl] = (float(vals[0]), float(hwhm * 1000.0))
+    return res
+
+
+def prepare_fine_q_shell_5x5(H_fn, Nk, q_frac, E_win, T_bg=0.005):
+    k1 = np.linspace(-np.pi, np.pi, Nk, endpoint=False)
+    KX, KY = np.meshgrid(k1, k1, indexing="ij")
+    E, Vmat = np.linalg.eigh(H_fn(KX, KY))
     iqx, iqy = int(round(q_frac[0] * Nk / 2.0)) % Nk, int(round(q_frac[1] * Nk / 2.0)) % Nk
-    E1, V1 = np.roll(np.roll(E, -iqx, axis=0), -iqy, axis=1), np.roll(np.roll(V, -iqx, axis=0), -iqy, axis=1)
+    E1, V1 = np.roll(np.roll(E, -iqx, axis=0), -iqy, axis=1), np.roll(np.roll(Vmat, -iqx, axis=0), -iqy, axis=1)
     invN2 = 1.0 / (Nk * Nk)
     in_shell = (np.abs(E1[:, :, :, None]) <= E_win) & (np.abs(E[:, :, None, :]) <= E_win)
     f1 = 1.0 / (np.exp(np.clip(E1 / T_bg, -100.0, 100.0)) + 1.0)
@@ -728,23 +790,24 @@ def prepare_fine_q_shell(H_fn, Nk, q_frac, E_win, T_bg=0.005):
     for ix0 in range(0, Nk, 50):
         ix1 = min(ix0 + 50, Nk)
         P1 = (V1[ix0:ix1, :, :, None, :] * np.conj(V1[ix0:ix1, :, None, :, :])).transpose(0, 1, 4, 2, 3).reshape(-1, 5, 25)
-        P2c = np.conj((V[ix0:ix1, :, :, None, :] * np.conj(V[ix0:ix1, :, None, :, :])).transpose(0, 1, 4, 2, 3).reshape(-1, 5, 25))
-        LP = np.einsum("pmn,pnb->pmb", L_bg[ix0:ix1].reshape(-1, 5, 5), P2c)
-        M = np.tensordot(P1, LP, axes=([0, 1], [0, 1])) * invN2
+        P2c = np.conj((Vmat[ix0:ix1, :, :, None, :] * np.conj(Vmat[ix0:ix1, :, None, :, :])).transpose(0, 1, 4, 2, 3).reshape(-1, 5, 25))
+        LP = (L_bg[ix0:ix1].reshape(-1, 5, 5) @ P2c).reshape(-1, 25)
+        M = (P1.reshape(-1, 25).T @ LP) * invN2
         chi0_bg += M.reshape(5, 5, 5, 5).transpose(0, 2, 1, 3).reshape(25, 25)
     ix_s, iy_s, mu_s, nu_s = np.where(in_shell)
-    v1_s, v2_s = V1[ix_s, iy_s, :, mu_s], V[ix_s, iy_s, :, nu_s]
+    v1_s, v2_s = V1[ix_s, iy_s, :, mu_s], Vmat[ix_s, iy_s, :, nu_s]
     return {
         "invN2": invN2, "chi0_bg": chi0_bg, "Ns": len(ix_s),
         "k1x": KX[(ix_s + iqx) % Nk, (iy_s + iqy) % Nk], "k1y": KY[(ix_s + iqx) % Nk, (iy_s + iqy) % Nk],
         "k2x": KX[ix_s, iy_s], "k2y": KY[ix_s, iy_s],
+        "b1": mu_s, "b2": nu_s,
         "xi1": E1[ix_s, iy_s, mu_s], "xi2": E[ix_s, iy_s, nu_s],
         "P1": (v1_s[:, :, None] * np.conj(v1_s)[:, None, :]).reshape(-1, 25),
         "P2c": np.conj((v2_s[:, :, None] * np.conj(v2_s)[:, None, :]).reshape(-1, 25)),
     }
 
 
-def eval_bcs_chi0_shell(sh, D1, D2, omegas, T, eta, sqZ):
+def eval_bcs_chi0_shell_5x5(sh, D1, D2, omegas, T, eta, sqZ):
     xi1, xi2 = sh["xi1"], sh["xi2"]
     Eq1, Eq2 = np.sqrt(xi1 ** 2 + D1 ** 2), np.sqrt(xi2 ** 2 + D2 ** 2)
     Eq1_s, Eq2_s = np.maximum(Eq1, 1e-12), np.maximum(Eq2, 1e-12)
@@ -764,6 +827,116 @@ def eval_bcs_chi0_shell(sh, D1, D2, omegas, T, eta, sqZ):
         M = (P1.T * B[None, :]) @ P2c * invN2
         out[iw] = (bg + M.reshape(5, 5, 5, 5).transpose(0, 2, 1, 3).reshape(25, 25)) * Z_fac
     return out
+
+
+def prepare_fine_qpi_shell_10x10(H5_fn, lam_soc, Nk, E_win, T_bg=0.005):
+    """Exact 10x10 Kramers-block BCS-RPA shell at Q=(pi,pi) for spin-z susceptibility."""
+    k1 = np.linspace(-np.pi, np.pi, Nk, endpoint=False)
+    KX, KY = np.meshgrid(k1, k1, indexing="ij")
+    E, V10 = np.linalg.eigh(H10_kramers_plus(H5_fn, KX, KY, lam_soc=lam_soc, basis="fese"))
+    iq = Nk // 2
+    E1, V1 = np.roll(np.roll(E, -iq, axis=0), -iq, axis=1), np.roll(np.roll(V10, -iq, axis=0), -iq, axis=1)
+    invN2 = 1.0 / (2.0 * Nk * Nk)
+    in_shell = (np.abs(E1[:, :, :, None]) <= E_win) & (np.abs(E[:, :, None, :]) <= E_win)
+    f1 = 1.0 / (np.exp(np.clip(E1 / T_bg, -100.0, 100.0)) + 1.0)
+    f2 = 1.0 / (np.exp(np.clip(E / T_bg, -100.0, 100.0)) + 1.0)
+    dE = E1[:, :, :, None] - E[:, :, None, :]
+    small = np.abs(dE) < 1e-7
+    L_bg = np.where(in_shell, 0.0, np.where(small, 0.0, (f2[:, :, None, :] - f1[:, :, :, None]) / np.where(small, 1.0, dE)))
+    u0, u1 = V10[:, :, :5, :], V10[:, :, 5:, :]
+    u0q, u1q = V1[:, :, :5, :], V1[:, :, 5:, :]
+    chi0_bg = np.zeros((25, 25), dtype=np.complex128)
+    for ix in range(Nk):
+        O = (u0q[ix, :, :, None, :, None] * np.conj(u0[ix, :, None, :, None, :])
+             - u1q[ix, :, :, None, :, None] * np.conj(u1[ix, :, None, :, None, :])).transpose(0, 3, 4, 1, 2).reshape(-1, 25)
+        wL = L_bg[ix].ravel()
+        nz = wL != 0.0
+        if np.any(nz):
+            On = O[nz]
+            chi0_bg += ((On.T * wL[nz][None, :]) @ np.conj(On)) * invN2
+    ix_s, iy_s, mu_s, nu_s = np.where(in_shell)
+    u0_s, u1_s = u0[ix_s, iy_s, :, nu_s], u1[ix_s, iy_s, :, nu_s]
+    u0q_s, u1q_s = u0q[ix_s, iy_s, :, mu_s], u1q[ix_s, iy_s, :, mu_s]
+    O_s = (u0q_s[:, :, None] * np.conj(u0_s)[:, None, :] - u1q_s[:, :, None] * np.conj(u1_s)[:, None, :]).reshape(-1, 25)
+    return {
+        "invN2": invN2, "chi0_bg": chi0_bg, "Ns": len(ix_s),
+        "k1x": KX[(ix_s + iq) % Nk, (iy_s + iq) % Nk], "k1y": KY[(ix_s + iq) % Nk, (iy_s + iq) % Nk],
+        "k2x": KX[ix_s, iy_s], "k2y": KY[ix_s, iy_s],
+        "b1": mu_s, "b2": nu_s,
+        "xi1": E1[ix_s, iy_s, mu_s], "xi2": E[ix_s, iy_s, nu_s],
+        "O_s": O_s, "u0_s": u0_s, "u1_s": u1_s, "u0q_s": u0q_s, "u1q_s": u1q_s,
+    }
+
+
+def eval_bcs_chi0_shell_10x10(sh, D1, D2, omegas, T, eta, sqZ):
+    xi1, xi2 = sh["xi1"], sh["xi2"]
+    Eq1, Eq2 = np.sqrt(xi1 ** 2 + D1 ** 2), np.sqrt(xi2 ** 2 + D2 ** 2)
+    Eq1_s, Eq2_s = np.maximum(Eq1, 1e-12), np.maximum(Eq2, 1e-12)
+    fermi = lambda x: 1.0 / (np.exp(np.clip(x / T, -100.0, 100.0)) + 1.0)
+    fp1, fm1, fp2, fm2 = fermi(Eq1), fermi(-Eq1), fermi(Eq2), fermi(-Eq2)
+    ratio = (xi1 * xi2 + D1 * D2) / (Eq1_s * Eq2_s)
+    C_same, C_opp = 0.25 * (1.0 + ratio), 0.25 * (1.0 - ratio)
+    dE_mm, dE_pp = Eq1 - Eq2, Eq1 + Eq2
+    df_pp, df_mm, df_mp, df_pm = fp2 - fp1, fm2 - fm1, fm2 - fp1, fp2 - fm1
+    sqZ2 = np.outer(sqZ, sqZ).reshape(25)
+    Z_fac = np.outer(sqZ2, sqZ2)
+    O_s, invN2, bg = sh["O_s"], sh["invN2"], sh["chi0_bg"]
+    O_c = np.conj(O_s)
+    out = np.zeros((len(omegas), 25, 25), dtype=np.complex128)
+    for iw, w in enumerate(omegas):
+        z = w + 1j * eta
+        B = C_same * (df_pp / (dE_mm - z) + df_mm / (-dE_mm - z)) + C_opp * (df_mp / (dE_pp - z) + df_pm / (-dE_pp - z))
+        out[iw] = (bg + (O_s.T * B[None, :]) @ O_c * invN2) * Z_fac
+    return out
+
+
+def map_1fe_gap_by_band(kx, ky, b_arr, fk, fb, g_fs, D0):
+    out = np.zeros(len(kx))
+    for b in np.unique(b_arr):
+        m_sh = (b_arr == b)
+        m_fs = (fb == b)
+        if not np.any(m_fs):
+            continue
+        dx = ((kx[m_sh, None] - fk[None, m_fs, 0] + np.pi) % (2 * np.pi)) - np.pi
+        dy = ((ky[m_sh, None] - fk[None, m_fs, 1] + np.pi) % (2 * np.pi)) - np.pi
+        d2 = dx ** 2 + dy ** 2
+        idx2 = np.argpartition(d2, 2, axis=1)[:, :2]
+        w = 1.0 / np.maximum(np.sqrt(np.take_along_axis(d2, idx2, axis=1)), 1e-8)
+        out[m_sh] = D0 * np.sum(w * g_fs[m_fs][idx2], axis=1) / np.sum(w, axis=1)
+    return out
+
+
+def map_2fe_gap_periodic(kx, ky, b_arr, phi_fs, fb_fs, g_fs, D0):
+    """Map 2-Fe BZ gap eigenvector (periodic under k -> k + (pi,pi)) onto shell momenta."""
+    dxX = ((kx - np.pi + np.pi) % (2 * np.pi)) - np.pi
+    dyX = ((ky + np.pi) % (2 * np.pi)) - np.pi
+    dxY = ((kx + np.pi) % (2 * np.pi)) - np.pi
+    dyY = ((ky - np.pi + np.pi) % (2 * np.pi)) - np.pi
+    near_Y = (dxY ** 2 + dyY ** 2) < (dxX ** 2 + dyX ** 2)
+    phi_q = np.arctan2(np.where(near_Y, dyY, dyX), np.where(near_Y, dxY, dxX))
+    out = np.zeros(len(kx))
+    for b in np.unique(b_arr):
+        m_sh = (b_arr == b)
+        m_fs = (fb_fs == b)
+        if not np.any(m_fs):
+            continue
+        pf = phi_fs[m_fs]
+        gf = g_fs[m_fs]
+        ord_p = np.argsort(pf)
+        pf, gf = pf[ord_p], gf[ord_p]
+        out[m_sh] = D0 * np.interp(
+            phi_q[m_sh],
+            np.concatenate([pf - 2 * np.pi, pf, pf + 2 * np.pi]),
+            np.concatenate([gf, gf, gf]),
+        )
+    return out
+
+
+def compute_anisotropic_bcs_dos(fw_fs, g_fs, D0, w_dos, eta_dos=0.0008):
+    D_fs = D0 * g_fs
+    w_norm = fw_fs / np.sum(fw_fs)
+    z = w_dos[:, None] + 1j * eta_dos
+    return np.sum(w_norm[None, :] * np.real(np.abs(z) / np.sqrt(z ** 2 - D_fs[None, :] ** 2 + 0j)), axis=1)
 
 
 def rpa_spin_spectrum(chi0_w, Us):
@@ -803,16 +976,16 @@ def hlobil_inelastic_sts(V_grid, dos_w, w_dos, chi_im_w, w_chi, T_sts, c_inel=10
 # =============================================================================
 def main():
     t0 = time.time()
-    print("=" * 78)
-    print("PC-000446 (PC-446) VERIFICATION SUITE")
-    print("=" * 78)
+    print("=" * 80)
+    print("PC-000446 (PC-446) REVISION 1 VERIFICATION SUITE")
+    print("=" * 80)
 
     # -------------------------------------------------------------------------
-    # MODULE 1: EXACT HAMILTONIAN, SOC ALGEBRA, AND LIFSHITZ TRANSITION CHECKS
+    # MODULE 1: EXACT HAMILTONIANS, SOC ALGEBRA, 10x10 BCS IDENTITY, & LIFSHITZ
     # -------------------------------------------------------------------------
-    print("\n[Module 1] Exact Hamiltonian, l=2 SOC Algebra, 10x10 Kramers Block, & Lifshitz Transition")
+    print("\n[Module 1] Exact Hamiltonians, l=2 SOC Algebra, 10x10 Identities, & Lifshitz Transition")
     for name, fn, basis in [
-        ("Graser2010(mu=-0.28)", lambda x, y: H_graser_ba122(x, y, 0.0, -0.28), "graser"),
+        ("Graser2010_Ba122(mu=-0.28)", lambda x, y: H_graser_ba122(x, y, 0.0, -0.28), "graser"),
         ("FeSe_W90(mu=+0.06)", lambda x, y: H_fese_wannier_2d(x, y, 0.06), "fese"),
         ("FeSe_EK09(mu=+0.28)", lambda x, y: H_eschrig_fese_5orb(x, y, 0.28), "fese"),
     ]:
@@ -825,16 +998,37 @@ def main():
         tr_err = float(np.max(np.abs(fn(-0.37, -0.81).conj() - fn(0.37, 0.81))))
         assert tr_err < 1e-14
         Uinv = np.block([[Pz, np.zeros((5, 5))], [np.zeros((5, 5)), -Pz]])
+        Uq = np.block([[np.zeros((5, 5)), Pz], [Pz, np.zeros((5, 5))]])
         Hp = H10_kramers_plus(fn, 0.37, 0.81, 0.04, basis)
         Hm = H10_kramers_plus(fn, -0.37, -0.81, 0.04, basis)
+        Hq = H10_kramers_plus(fn, 0.37 + np.pi, 0.81 + np.pi, 0.04, basis)
         uinv_err = float(np.max(np.abs(Uinv @ Hm @ Uinv - Hp)))
+        uq_err = float(np.max(np.abs(Uq @ Hp.conj() @ Uq.T - Hq)))
         ev0 = np.linalg.eigvalsh(Hp)
         c4_err = float(np.max(np.abs(ev0 - np.linalg.eigvalsh(H10_kramers_plus(fn, -0.81, 0.37, 0.04, basis)))))
         c2_err = float(np.max(np.abs(ev0 - np.linalg.eigvalsh(H10_kramers_plus(fn, 0.37, -0.81, 0.04, basis)))))
-        assert uinv_err < 1e-14 and c4_err < 1e-14 and c2_err < 1e-14
-        print(f"  {name:22s}: TR={tr_err:.1e}, Uinv={uinv_err:.1e}, C4={c4_err:.1e}, C2x={c2_err:.1e} [PASS]")
+        assert uinv_err < 1e-14 and uq_err < 1e-14 and c4_err < 1e-14 and c2_err < 1e-14
+        print(f"  {name:26s}: TR={tr_err:.1e}, Uinv={uinv_err:.1e}, Uq={uq_err:.1e}, C4={c4_err:.1e}, C2x={c2_err:.1e} [PASS]")
 
-    # Verify exact Lifshitz transition in Graser 2010 BaFe2As2/KFe2As2
+    # Verify exact 10x10 vs 5x5 BCS chi0 equivalence at lam_soc=0 for d(B1g)
+    H_fe60 = lambda x, y: H_fese_wannier_2d(x, y, mu=0.060)
+    sqZ_kr = np.array([0.4273, 0.8000, 0.9826, 0.9826, 0.7000])
+    sh5_t = prepare_fine_q_shell_5x5(H_fe60, Nk=60, q_frac=(1.0, 1.0), E_win=0.14)
+    sh10_t = prepare_fine_qpi_shell_10x10(H_fe60, lam_soc=0.0, Nk=60, E_win=0.14)
+    w_t = np.array([0.010, 0.025, 0.035])
+    D1_5t = 0.014 * 0.5 * (np.cos(sh5_t["k1x"]) - np.cos(sh5_t["k1y"]))
+    D2_5t = 0.014 * 0.5 * (np.cos(sh5_t["k2x"]) - np.cos(sh5_t["k2y"]))
+    wt1 = np.sum(np.abs(sh10_t["u0q_s"]) ** 2, axis=1) - np.sum(np.abs(sh10_t["u1q_s"]) ** 2, axis=1)
+    wt2 = np.sum(np.abs(sh10_t["u0_s"]) ** 2, axis=1) - np.sum(np.abs(sh10_t["u1_s"]) ** 2, axis=1)
+    D1_10t = 0.014 * 0.5 * (np.cos(sh10_t["k1x"]) - np.cos(sh10_t["k1y"])) * wt1
+    D2_10t = 0.014 * 0.5 * (np.cos(sh10_t["k2x"]) - np.cos(sh10_t["k2y"])) * wt2
+    c5_t = eval_bcs_chi0_shell_5x5(sh5_t, D1_5t, D2_5t, w_t, 0.001, 0.0012, sqZ_kr)
+    c10_t = eval_bcs_chi0_shell_10x10(sh10_t, D1_10t, D2_10t, w_t, 0.001, 0.0012, sqZ_kr)
+    bcs_err = float(np.max(np.abs(c10_t - c5_t)))
+    assert bcs_err < 1e-13
+    print(f"  10x10 vs 5x5 BCS chi0(Q_M, w) at lam_soc=0 for d(B1g): max_err={bcs_err:.2e} [PASS]")
+
+    # Verify Graser (2010) BaFe2As2 Lifshitz transition under rigid chemical-potential shift
     ts = np.linspace(0, 0.8, 81)
     b2_m26 = float(np.max(np.linalg.eigvalsh(H_graser_ba122(np.pi - ts, 0 * ts, 0.0, -0.26))[:, 2])) * 1000
     b2_m27 = float(np.max(np.linalg.eigvalsh(H_graser_ba122(np.pi - ts, 0 * ts, 0.0, -0.27))[:, 2])) * 1000
@@ -842,242 +1036,532 @@ def main():
     b3_m26 = float(np.min(np.linalg.eigvalsh(H_graser_ba122(np.pi - ts, 0 * ts, 0.0, -0.26))[:, 3])) * 1000
     b3_m27 = float(np.min(np.linalg.eigvalsh(H_graser_ba122(np.pi - ts, 0 * ts, 0.0, -0.27))[:, 3])) * 1000
     assert b3_m26 < 0 < b3_m27 and b2_m26 < 0 < b2_m27 and b2_m28 > 10.0
-    print(f"  Graser2010 Lifshitz: mu=-0.26 (e_min={b3_m26:+.1f} meV, eps_max={b2_m26:+.1f} meV) -> "
+    print(f"  Graser2010 BaFe2As2 rigid-shift Lifshitz: mu=-0.26 (e_min={b3_m26:+.1f} meV, eps_max={b2_m26:+.1f} meV) -> "
           f"mu=-0.27 (e_min={b3_m27:+.1f}, eps_max={b2_m27:+.1f}) -> mu=-0.28 (eps_max={b2_m28:+.1f} meV) [PASS]")
 
     # -------------------------------------------------------------------------
-    # MODULE 2: HOLE-ONLY KFe2As2 (Graser 2010, mu=-0.28 eV strictly hole-only)
+    # MODULE 2: HOLE-ONLY KFe2As2 MODEL (Rigid-Shifted Graser 2010 BaFe2As2)
     # -------------------------------------------------------------------------
-    print("\n[Module 2] Hole-Only KFe2As2 (Graser 2010 mu=-0.28 eV): Three-Phase Diagram & Orbital Fluctuations")
+    print("\n[Module 2] Hole-Only KFe2As2 Model (Graser 2010 BaFe2As2, rigid shift mu=-0.28 eV, kz=0)")
     H_k28 = lambda x, y: H_graser_ba122(x, y, 0.0, mu=-0.28)
     chi0_k40 = compute_chi0_full(H_k28, Nk=40, T=0.015)
+    chi0_k48 = compute_chi0_full(H_k28, Nk=48, T=0.015)
     fk_k, fb_k, fw_k, fv_k, fvm_k = extract_1fe_fs(H_k28, Nk=160)
 
-    # 2a. Baseline omitting epsilon lobes (reproduces Thomale 2011 / Maiti 2012 B2g d_xy dominance)
+    rG_k = np.hypot(fk_k[:, 0], fk_k[:, 1])
+    rM_k = np.hypot(((fk_k[:, 0] - np.pi + np.pi) % (2 * np.pi)) - np.pi, ((fk_k[:, 1] - np.pi + np.pi) % (2 * np.pi)) - np.pi)
+    pock_k_lbl = np.where(rG_k < 1.45, "Gamma", np.where(rM_k < 1.35, "gamma_M", "eps_XY"))
+    ma_k = (pock_k_lbl == "Gamma") & (fb_k == 1)
+    mb_k = (pock_k_lbl == "Gamma") & (fb_k == 2)
+    mg_k = pock_k_lbl == "gamma_M"
+    me_k = pock_k_lbl == "eps_XY"
+    wtot_k = float(np.sum(fw_k))
+    print(f"  Bare FS DOS fractions (total={wtot_k:.4f}): "
+          f"alpha={100*np.sum(fw_k[ma_k])/wtot_k:.1f}%, beta={100*np.sum(fw_k[mb_k])/wtot_k:.1f}%, "
+          f"gamma={100*np.sum(fw_k[mg_k])/wtot_k:.1f}%, eps={100*np.sum(fw_k[me_k])/wtot_k:.1f}%")
+    for plbl, pmsk in [("alpha", ma_k), ("beta", mb_k), ("gamma", mg_k), ("eps", me_k)]:
+        ow = np.sum(fw_k[pmsk, None] * np.abs(fv_k[pmsk]) ** 2, axis=0) / np.sum(fw_k[pmsk])
+        print(f"    {plbl:5s} orbital weight: xz+yz={100*(ow[0]+ow[1]):4.1f}%, x2-y2={100*ow[2]:4.1f}%, xy={100*ow[3]:4.1f}%, z2={100*ow[4]:4.1f}%")
+
+    # 2a. Baseline omitting epsilon lobes (reproduces Thomale 2011 / Maiti 2012 B2g d_xy)
     r_noeps_1 = solve_kfe2as2(chi0_k40, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=1.0, J_over_U=0.25, include_eps=False)
     assert r_noeps_1["top"][0]["irrep"] == "B2g(dxy)" and r_noeps_1["top"][0]["par"] > 0.99
-    print(f"  No-eps baseline (Z_xy=1.0): #1={r_noeps_1['top'][0]['irrep']}({r_noeps_1['top'][0]['lam']:.4f}) "
+    print(f"  2a. No-eps baseline (Z_xy=1.0): #1={r_noeps_1['top'][0]['irrep']}({r_noeps_1['top'][0]['lam']:.4f}) "
           f"#2={r_noeps_1['top'][1]['irrep']}({r_noeps_1['top'][1]['lam']:.4f}) Q={r_noeps_1['q_peak']}")
 
-    # 2b. Full FS with epsilon lobes: B2g(dxy) -> B1g(dx2-y2) -> A1g s_pm(Gamma-eps)
-    g_caches = {}
-    for Z_xy in [1.0, 0.60, 0.40]:
-        r_tmp = solve_kfe2as2(chi0_k40, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=Z_xy, J_over_U=0.25,
-                              include_eps=True, eps_dos_boost=1.0)
-        g_caches[Z_xy] = r_tmp["G_cache"]
-    for boost in [1.0, 2.0, 4.0]:
-        for Z_xy in [1.0, 0.60, 0.40]:
-            r = solve_kfe2as2(chi0_k40, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=Z_xy, J_over_U=0.25,
-                              include_eps=True, eps_dos_boost=boost, G_cache=g_caches[Z_xy])
-            t0_, t1_ = r["top"][0], r["top"][1]
-            assert t0_["par"] > 0.99
-            print(f"  boost={boost:.1f} Z_xy={Z_xy:.2f}: #1={t0_['irrep']:11s}({t0_['lam']:.4f}, TAR={t0_['tar']:.2f}, "
-                  f"a={t0_['a']:+.2f}, b={t0_['b']:+.2f}, g={t0_['g']:+.2f}, e={t0_['e']:+.2f}) "
+    # 2b. Fine Z_xy scan with ZERO eps boost (boost=1.0) on BOTH Nk=40 and Nk=48 (Reviewer Point 3!)
+    print("  2b. Bare (boost=1.0) fine Z_xy scan (J/U=0.25, alpha_S=0.90) on Nk=40 and Nk=48:")
+    g_caches_40 = {}
+    k_saved_modes = {}
+    for Z_xy in [1.00, 0.96, 0.94, 0.92, 0.90, 0.88, 0.85, 0.82, 0.80, 0.70, 0.60, 0.50, 0.40, 0.20]:
+        r40 = solve_kfe2as2(chi0_k40, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=Z_xy, J_over_U=0.25, alpha_target=0.90)
+        t0_, t1_, t2_ = r40["top"][0], r40["top"][1], r40["top"][2]
+        assert t0_["par"] > 0.99
+        if Z_xy in (1.00, 0.90, 0.80, 0.60, 0.40):
+            g_caches_40[Z_xy] = r40["G_cache"]
+        if Z_xy == 0.90:
+            k_saved_modes["Z90_bare"] = (r40, np.array([1.0, 1.0, 1.0, np.sqrt(0.90), 1.0]))
+            assert t0_["irrep"] == "s_pm(GM)" and t1_["irrep"] == "B1g(dx2-y2)" and t0_["lam"] > t1_["lam"]
+        if Z_xy == 1.00:
+            assert t0_["irrep"] == "B2g(dxy)"
+        if Z_xy == 0.60:
+            assert t0_["irrep"] == "B1g(dx2-y2)" and t1_["irrep"] == "s_pm(GM)"
+        print(f"    Nk=40 Z_xy={Z_xy:.2f} (Q={str(r40['q_peak']):12s}): "
+              f"#1={t0_['irrep']:11s}({t0_['lam']:.4f}, TAR={t0_['tar']:.2f}, a={t0_['a']:+.2f}, b={t0_['b']:+.2f}, g={t0_['g']:+.2f}, e={t0_['e']:+.2f}) "
+              f"#2={t1_['irrep']:11s}({t1_['lam']:.4f}) #3={t2_['irrep']:11s}({t2_['lam']:.4f})")
+
+    for Z_xy in [1.00, 0.94, 0.92, 0.90, 0.88, 0.85, 0.80, 0.60, 0.40]:
+        r48 = solve_kfe2as2(chi0_k48, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=Z_xy, J_over_U=0.25, alpha_target=0.90)
+        t0_, t1_ = r48["top"][0], r48["top"][1]
+        if Z_xy == 0.90:
+            assert t0_["irrep"] == "s_pm(GM)" and t1_["irrep"] == "B1g(dx2-y2)" and t0_["lam"] > t1_["lam"]
+        if Z_xy == 0.60:
+            assert t0_["irrep"] == "B1g(dx2-y2)"
+        print(f"    Nk=48 Z_xy={Z_xy:.2f} (Q={str(r48['q_peak']):12s}): "
+              f"#1={t0_['irrep']:11s}({t0_['lam']:.4f}) #2={t1_['irrep']:11s}({t1_['lam']:.4f})")
+
+    # 2c. Consistent 5-orbital OS-RPA varying (Z_xy, Z_x2y2) in BOTH chi0 and vertex (ZERO FS-only boost)
+    print("  2c. Consistent 5-orbital OS-RPA (Z_xy, Z_x2y2) in chi0 & vertex (zero FS-only boost):")
+    for Nk_lbl, c0_use in [("Nk=40", chi0_k40), ("Nk=48", chi0_k48)]:
+        for Z_xy, Z_x2y2 in [(0.70, 0.60), (0.55, 0.60), (0.40, 0.60)]:
+            r_c = solve_kfe2as2(c0_use, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=Z_xy, Z_x2y2=Z_x2y2,
+                                J_over_U=0.25, alpha_target=0.90)
+            t0_, t1_ = r_c["top"][0], r_c["top"][1]
+            assert t0_["irrep"] == "s_pm(GM)" and t1_["irrep"] == "B1g(dx2-y2)"
+            if Nk_lbl == "Nk=40" and Z_xy == 0.55:
+                k_saved_modes["Z55_Zx260_bare"] = (r_c, np.array([1.0, 1.0, np.sqrt(0.60), np.sqrt(0.55), 1.0]))
+            print(f"    {Nk_lbl} Z_xy={Z_xy:.2f}, Z_x2y2={Z_x2y2:.2f}: "
+                  f"#1={t0_['irrep']:11s}({t0_['lam']:.4f}, TAR={t0_['tar']:.2f}, a={t0_['a']:+.2f}, b={t0_['b']:+.2f}, g={t0_['g']:+.2f}, e={t0_['e']:+.2f}) "
                   f"#2={t1_['irrep']:11s}({t1_['lam']:.4f})")
-            if boost == 1.0 and Z_xy == 1.0:
-                assert t0_["irrep"] == "B2g(dxy)"
-            if boost == 1.0 and Z_xy == 0.60:
-                assert t0_["irrep"] == "B1g(dx2-y2)" and t1_["irrep"] == "s_pm(GM)"
+
+    # 2d. Phenomenological FS-only weight sensitivity tests (explicitly labeled as FS-only assumptions)
+    print("  2d. Phenomenological FS-only DOS assumptions (chi0 & vertex unchanged):")
+    for boost in [2.0, 4.0]:
+        for Z_xy in [1.00, 0.60, 0.40]:
+            r_b = solve_kfe2as2(chi0_k40, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=Z_xy, J_over_U=0.25,
+                                eps_dos_boost=boost, G_cache=g_caches_40[Z_xy])
+            t0_, t1_ = r_b["top"][0], r_b["top"][1]
             if boost == 4.0 and Z_xy == 0.60:
+                k_saved_modes["Z60_b4"] = (r_b, np.array([1.0, 1.0, 1.0, np.sqrt(0.60), 1.0]))
                 assert t0_["irrep"] == "s_pm(GM)" and t0_["a"] * t0_["e"] < 0 and abs(t0_["g"]) < 0.05
+            print(f"    eps-only boost={boost:.1f} Z_xy={Z_xy:.2f}: "
+                  f"#1={t0_['irrep']:11s}({t0_['lam']:.4f}, TAR={t0_['tar']:.2f}, a={t0_['a']:+.2f}, b={t0_['b']:+.2f}, g={t0_['g']:+.2f}, e={t0_['e']:+.2f}) "
+                  f"#2={t1_['irrep']:11s}({t1_['lam']:.4f})")
 
-    # 2c. Convergence check at Nk=32 vs Nk=40
+    # All-band Wu et al. (2024) Table S1 experimental Sommerfeld fractions (a:7.9%, b:15.0%, g:31.8%, e:45.3%)
+    # and relative m*/m_b factors (a:1.00, b:1.05, g:1.87, e:2.04)
+    fw_wu_exp = fw_k.copy()
+    for msk, frac in [(ma_k, 8.7 / 109.6), (mb_k, 16.4 / 109.6), (mg_k, 34.9 / 109.6), (me_k, 49.6 / 109.6)]:
+        fw_wu_exp[msk] *= (frac * wtot_k) / np.sum(fw_k[msk])
+    fw_wu_rel = fw_k.copy()
+    for msk, mult in [(ma_k, 1.0), (mb_k, 1.05), (mg_k, 1.87), (me_k, 2.04)]:
+        fw_wu_rel[msk] *= mult
+    fw_wu_rel *= wtot_k / np.sum(fw_wu_rel)
+    for lbl_w, fw_u in [("Wu-all-Sommerfeld", fw_wu_exp), ("Wu-all-rel-m*", fw_wu_rel)]:
+        for Z_xy in [1.00, 0.80, 0.60, 0.40]:
+            r_w = solve_kfe2as2(chi0_k40, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=Z_xy, J_over_U=0.25,
+                                fw_override=fw_u, G_cache=g_caches_40[Z_xy])
+            t0_, t1_ = r_w["top"][0], r_w["top"][1]
+            print(f"    {lbl_w:17s} Z_xy={Z_xy:.2f}: "
+                  f"#1={t0_['irrep']:11s}({t0_['lam']:.4f}, a={t0_['a']:+.2f}, b={t0_['b']:+.2f}, g={t0_['g']:+.2f}, e={t0_['e']:+.2f}) "
+                  f"#2={t1_['irrep']:11s}({t1_['lam']:.4f})")
+
+    # Grid convergence check Nk=32 vs Nk=40 vs Nk=48 at Z_xy=0.60, boost=4.0
     chi0_k32 = compute_chi0_full(H_k28, Nk=32, T=0.015)
-    r32 = solve_kfe2as2(chi0_k32, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=0.60, J_over_U=0.25, eps_dos_boost=4.0)
-    r40 = solve_kfe2as2(chi0_k40, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=0.60, J_over_U=0.25, eps_dos_boost=4.0, G_cache=g_caches[0.60])
-    conv_err = abs(r32["top"][0]["lam"] - r40["top"][0]["lam"]) / r40["top"][0]["lam"]
-    assert conv_err < 0.02
-    print(f"  KFe2As2 Nk=32 vs Nk=40 convergence: {r32['top'][0]['lam']:.4f} vs {r40['top'][0]['lam']:.4f} (diff={conv_err*100:.2f}%) [PASS]")
+    r_k32 = solve_kfe2as2(chi0_k32, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=0.60, J_over_U=0.25, eps_dos_boost=4.0)
+    r_k40_b4 = k_saved_modes["Z60_b4"][0]
+    r_k48_b4 = solve_kfe2as2(chi0_k48, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=0.60, J_over_U=0.25, eps_dos_boost=4.0)
+    conv_32_40 = abs(r_k32["top"][0]["lam"] - r_k40_b4["top"][0]["lam"]) / r_k40_b4["top"][0]["lam"]
+    conv_40_48 = abs(r_k48_b4["top"][0]["lam"] - r_k40_b4["top"][0]["lam"]) / r_k48_b4["top"][0]["lam"]
+    assert conv_32_40 < 0.02 and conv_40_48 < 0.01
+    print(f"    Nk convergence (Z_xy=0.60, boost=4.0): Nk=32 ({r_k32['top'][0]['lam']:.4f}) vs "
+          f"Nk=40 ({r_k40_b4['top'][0]['lam']:.4f}, diff={conv_32_40*100:.2f}%) vs "
+          f"Nk=48 ({r_k48_b4['top'][0]['lam']:.4f}, diff={conv_40_48*100:.2f}%) [PASS]")
 
-    # 2d. KFe2As2 orbital fluctuations (B1g+B2g+Eg quadrupole) up to alpha_C = 0.974
-    r_g0 = solve_kfe2as2(chi0_k40, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=0.50, J_over_U=0.25, alpha_target=0.88, g_orb=0.0)
-    r_g48 = solve_kfe2as2(chi0_k40, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=0.50, J_over_U=0.25, alpha_target=0.88, g_orb=0.48)
-    assert r_g48["alpha_C"] > 0.96 and r_g48["top"][0]["irrep"] == "B1g(dx2-y2)" and r_g48["top"][1]["irrep"] == "s_pm(GM)"
-    assert r_g48["top"][0]["lam"] > 1.8 * r_g0["top"][0]["lam"]
-    print(f"  KFe2As2 quadrupole scan (Z_xy=0.50, aS=0.88): g=0 (aC={r_g0['alpha_C']:.3f}) -> "
-          f"g=0.48 (aC={r_g48['alpha_C']:.3f}): B1g {r_g0['top'][0]['lam']:.4f}->{r_g48['top'][0]['lam']:.4f}, "
-          f"s_pm {r_g0['top'][1]['lam']:.4f}->{r_g48['top'][1]['lam']:.4f} (no s_++!) [PASS]")
+    # 2e. KFe2As2 channel-resolved quadrupole fluctuations (Z_xy=0.50, alpha_S=0.88)
+    print("  2e. KFe2As2 quadrupole fluctuations (Z_xy=0.50, aS=0.88, bare boost=1.0):")
+    q1 = np.zeros(25); q1[0 * 5 + 0] = 1.0; q1[1 * 5 + 1] = -1.0  # B1g
+    q2 = np.zeros(25); q2[0 * 5 + 1] = 1.0; q2[1 * 5 + 0] = 1.0   # B2g
+    q3 = np.zeros(25); q3[0 * 5 + 3] = 1.0; q3[3 * 5 + 0] = 1.0   # Eg1
+    q4 = np.zeros(25); q4[1 * 5 + 3] = 1.0; q4[3 * 5 + 1] = 1.0   # Eg2
+    P_k_all = np.outer(q1, q1) + np.outer(q2, q2) + np.outer(q3, q3) + np.outer(q4, q4)
+    for lbl_q, Uc_d in [
+        ("bare g=0", None),
+        ("B1g g=0.45", -2.0 * 0.45 * np.outer(q1, q1)),
+        ("B2g g=0.45", -2.0 * 0.45 * np.outer(q2, q2)),
+        ("Eg  g=0.65", -2.0 * 0.65 * (np.outer(q3, q3) + np.outer(q4, q4))),
+        ("ALL g=0.48", -2.0 * 0.48 * P_k_all),
+    ]:
+        rq = solve_kfe2as2(chi0_k40, fk_k, fb_k, fw_k, fv_k, fvm_k, Z_xy=0.50, J_over_U=0.25,
+                           alpha_target=0.88, Uc_delta=Uc_d)
+        t0_, t1_ = rq["top"][0], rq["top"][1]
+        assert t0_["irrep"] == "B1g(dx2-y2)" and t1_["irrep"] == "s_pm(GM)" and rq["rq_spp"] < 0
+        print(f"    {lbl_q:10s}: aC={rq['alpha_C']:.3f} | #1={t0_['irrep']}({t0_['lam']:.4f}) "
+              f"#2={t1_['irrep']}({t1_['lam']:.4f}) | RQ(s++)={rq['rq_spp']:+.4f}")
 
     # -------------------------------------------------------------------------
-    # MODULE 3: ELECTRON-ONLY FeSe (Wannier90 mu=+60 meV & Bare DFT EK09)
+    # MODULE 3: ELECTRON-ONLY FeSe (Wannier90 & EK09) + CORRECTED ORBITAL AUDIT
     # -------------------------------------------------------------------------
-    print("\n[Module 3] Electron-Only FeSe: Kreisel Benchmark, SOC No-Go, Three-Way Synergy, & Orbital/Phonon Audit")
-    H_fe60 = lambda x, y: H_fese_wannier_2d(x, y, mu=0.060)
+    print("\n[Module 3] Electron-Only FeSe: Benchmark, HWHM, Synergy, & Corrected Orbital-Fluctuation Audit")
     chi0_fe40 = compute_chi0_full(H_fe60, Nk=40, T=0.010)
     sqZ_uni = np.ones(5)
-    sqZ_kr = np.array([0.4273, 0.8000, 0.9826, 0.9826, 0.7000])
 
-    # 3a. Exact Kreisel 2017 benchmark (chi_RPA(pi,pi) ~ 18.6, d(B1g) dominance) & Matsubara HWHM
+    # 3a. Kreisel 2017 benchmark & direct Matsubara spin-fluctuation HWHM
     rpa_kr = compute_rpa_vertices(chi0_fe40, sqZ_kr, alpha_target=0.90, J_over_U=0.10)
     diag5 = [a * 5 + a for a in range(5)]
     sqZ2_k = np.outer(sqZ_kr, sqZ_kr).reshape(25)
     chi0_pi = float(0.5 * np.sum((chi0_fe40[20, 20] * np.outer(sqZ2_k, sqZ2_k))[np.ix_(diag5, diag5)]).real)
-    assert 1.8 < chi0_pi < 2.1
-    print(f"  Kreisel 2017 benchmark (W90 mu=+60 meV, KreiselZ): chi0_tilde(pi,pi)={chi0_pi:.3f}, U(aS=0.90)={rpa_kr['U']:.3f} eV [PASS]")
+    hwhm = compute_matsubara_hwhm(H_fe60, sqZ_kr, alpha_target=0.90, J_over_U=0.10, Nk=40, T=0.010)
+    assert 1.8 < chi0_pi < 2.1 and 115.0 < hwhm["(pi,pi)"][1] < 135.0 and 160.0 < hwhm["(pi,0)"][1] < 180.0
+    print(f"  3a. Kreisel 2017 benchmark (W90 mu=+60 meV, KreiselZ): chi0_tilde(pi,pi)={chi0_pi:.3f}, "
+          f"chi_RPA(pi,pi)={hwhm['(pi,pi)'][0]:.2f}, U(aS=0.90)={rpa_kr['U']:.4f} eV")
+    print(f"      Matsubara spin-fluctuation HWHM: Q=(pi,pi)={hwhm['(pi,pi)'][1]:.1f} meV, "
+          f"Q=(pi,0)={hwhm['(pi,0)'][1]:.1f} meV (anchors Lambda_sf=150 meV) [PASS]")
 
-    # 3b. Pure 2-Fe SOC alone (FS-only, NO incipient band): d(B1g) stays leading across lam=0..30 meV!
+    # 3b. Pure 2-Fe SOC alone (FS-only, no incipient band): W90 & bare DFT EK09
     r_fs_0 = solve_fese_2fe_soc(H_fe60, chi0_fe40, sqZ_kr, lam_soc=0.0, alpha_target=0.90, J_over_U=0.10, include_inc=False)
     r_fs_20 = solve_fese_2fe_soc(H_fe60, chi0_fe40, sqZ_kr, lam_soc=0.020, alpha_target=0.90, J_over_U=0.10, include_inc=False)
     assert r_fs_0["g_cross"] == [] and r_fs_20["g_cross"] == []
     assert r_fs_0["top"][0]["irrep"] == "d(B1g)" and r_fs_20["top"][0]["irrep"] == "d(B1g)"
     assert r_fs_20["top"][0]["par"] > 0.99 and r_fs_20["top"][0]["lam"] > 1.5 * r_fs_20["top"][1]["lam"]
-    print(f"  FS-only + SOC (KreiselZ, G_cross=[]): lam=0 d={r_fs_0['top'][0]['lam']:.4f} | "
+    print(f"  3b. FS-only + SOC (W90 KreiselZ, G_cross=[]): lam=0 d={r_fs_0['top'][0]['lam']:.4f} | "
           f"lam=20 meV #1={r_fs_20['top'][0]['irrep']}({r_fs_20['top'][0]['lam']:.4f}) vs #2={r_fs_20['top'][1]['irrep']}({r_fs_20['top'][1]['lam']:.4f}) [PASS]")
 
-    # 3c. Bare DFT EK09 (mu=+0.28 eV, Eh=-66 meV, Z=1): pure SOC up to 80 meV STILL fails to beat d(B1g)!
     H_ek28 = lambda x, y: H_eschrig_fese_5orb(x, y, mu=0.28)
+    ek_e0 = np.linalg.eigvalsh(H10_kramers_plus(H_ek28, 0.0, 0.0, lam_soc=0.0, basis="fese"))
+    ek_e80 = np.linalg.eigvalsh(H10_kramers_plus(H_ek28, 0.0, 0.0, lam_soc=0.080, basis="fese"))
+    eh_ek0 = float(np.max(ek_e0[ek_e0 < 0])) * 1000.0
+    eh_ek80 = float(np.max(ek_e80[ek_e80 < 0])) * 1000.0
     chi0_ek32 = compute_chi0_full(H_ek28, Nk=32, T=0.015)
     r_ek0 = solve_fese_2fe_soc(H_ek28, chi0_ek32, sqZ_uni, lam_soc=0.0, alpha_target=0.90, J_over_U=0.25, include_inc=False)
     r_ek80 = solve_fese_2fe_soc(H_ek28, chi0_ek32, sqZ_uni, lam_soc=0.080, alpha_target=0.90, J_over_U=0.25, include_inc=False)
     assert r_ek80["g_cross"] == [] and r_ek80["top"][0]["irrep"] == "d(B1g)" and r_ek80["trip_fs"] > 0.20
-    print(f"  Bare DFT EK09 (mu=+280 meV, Z=1, G_cross=[]): lam=0 d={r_ek0['top'][0]['lam']:.4f} -> "
-          f"lam=80 meV d={r_ek80['top'][0]['lam']:.4f} (suppressed {(1-r_ek80['top'][0]['lam']/r_ek0['top'][0]['lam'])*100:.1f}%, trip={r_ek80['trip_fs']:.3f}) [PASS]")
+    print(f"      Bare DFT EK09 (mu=+280 meV, Eh_Gamma={eh_ek0:+.1f}->{eh_ek80:+.1f} meV, Z=1, G_cross=[]): lam=0 d={r_ek0['top'][0]['lam']:.4f} -> "
+          f"lam=80 meV d={r_ek80['top'][0]['lam']:.4f} (suppressed {(1 - r_ek80['top'][0]['lam']/r_ek0['top'][0]['lam'])*100:.1f}%, "
+          f"trip={r_ek80['trip_fs']:.3f}) [PASS]")
 
-    # 3d. THREE-WAY SYNERGY on W90 FeSe (mu=+60 meV, strictly electron-only G_cross=[]):
-    #     Verify ALL 3 ingredients are individually necessary and jointly sufficient!
+    # 3c. Three-way synergy ablation, SOC threshold, cutoff/triplet/J/U/grid checks
     r_z1_inc = solve_fese_2fe_soc(H_fe60, chi0_fe40, sqZ_uni, lam_soc=0.020, alpha_target=0.90, J_over_U=0.10, include_inc=True, Nk_inc=20)
     r_kr_0 = solve_fese_2fe_soc(H_fe60, chi0_fe40, sqZ_kr, lam_soc=0.0, alpha_target=0.90, J_over_U=0.10, include_inc=True, Nk_inc=20)
+    r_kr_8 = solve_fese_2fe_soc(H_fe60, chi0_fe40, sqZ_kr, lam_soc=0.008, alpha_target=0.90, J_over_U=0.10, include_inc=True, Nk_inc=20)
     r_kr_20 = solve_fese_2fe_soc(H_fe60, chi0_fe40, sqZ_kr, lam_soc=0.020, alpha_target=0.90, J_over_U=0.10, include_inc=True, Nk_inc=20)
+    r_kr_20_notrip = solve_fese_2fe_soc(H_fe60, chi0_fe40, sqZ_kr, lam_soc=0.020, alpha_target=0.90, J_over_U=0.10, include_inc=True, Nk_inc=20, include_triplet=False)
     r_kr_20_ph = solve_fese_2fe_soc(H_fe60, chi0_fe40, sqZ_kr, lam_soc=0.020, alpha_target=0.90, J_over_U=0.10, include_inc=True, Nk_inc=20, g_ph_fwd=0.6)
+    r_kr_20_j14 = solve_fese_2fe_soc(H_fe60, chi0_fe40, sqZ_kr, lam_soc=0.020, alpha_target=0.90, J_over_U=0.14, include_inc=True, Nk_inc=20)
+    r_kr_20_j18 = solve_fese_2fe_soc(H_fe60, chi0_fe40, sqZ_kr, lam_soc=0.020, alpha_target=0.90, J_over_U=0.18, include_inc=True, Nk_inc=20)
     r_kr_20_j25 = solve_fese_2fe_soc(H_fe60, chi0_fe40, sqZ_kr, lam_soc=0.020, alpha_target=0.90, J_over_U=0.25, include_inc=True, Nk_inc=20)
 
     assert r_z1_inc["top"][0]["irrep"] == "d(B1g)" and r_z1_inc["top"][0]["lam"] > 5.0 * r_z1_inc["top"][1]["lam"]
     assert r_kr_0["top"][0]["irrep"] == "d(B1g)" and r_kr_0["top"][1]["irrep"] == "ba_s_pm"
+    assert r_kr_8["top"][0]["irrep"] == "ba_s_pm" and r_kr_20["top"][0]["irrep"] == "ba_s_pm"
     assert r_kr_20["g_cross"] == [] and r_kr_20["E_h_top"] < -0.040
-    assert r_kr_20["top"][0]["irrep"] == "ba_s_pm" and r_kr_20["top"][1]["irrep"] == "d(B1g)"
-    assert r_kr_20["top"][0]["lam"] > 1.10 * r_kr_20["top"][1]["lam"]
-    assert r_kr_20["top"][0]["e2_range"][1] < -0.25  # outer pocket e2 strictly nodeless!
+    assert r_kr_20["top"][0]["lam"] > 1.10 * r_kr_20["top"][1]["lam"] and r_kr_20["top"][0]["e2_range"][1] < -0.25
     assert r_kr_20_ph["top"][0]["irrep"] == "ba_s_pm" and r_kr_20_ph["top"][0]["lam"] > r_kr_20["top"][0]["lam"]
-    assert r_kr_20_j25["top"][0]["irrep"] == "d(B1g)"
-    print(f"  Synergy ablation (W90 mu=+60 meV, Lsf=0.15 eV, G_cross=[]):")
-    print(f"    (i)   Z=1 + SOC(20) + inc : #1={r_z1_inc['top'][0]['irrep']}({r_z1_inc['top'][0]['lam']:.4f}) vs #2={r_z1_inc['top'][1]['irrep']}({r_z1_inc['top'][1]['lam']:.4f})")
-    print(f"    (ii)  KrZ + SOC(0)  + inc : #1={r_kr_0['top'][0]['irrep']}({r_kr_0['top'][0]['lam']:.4f}) vs #2={r_kr_0['top'][1]['irrep']}({r_kr_0['top'][1]['lam']:.4f})")
-    print(f"    (iii) KrZ + SOC(20) + inc : #1={r_kr_20['top'][0]['irrep']}({r_kr_20['top'][0]['lam']:.4f}, e1={r_kr_20['top'][0]['m_e1']:+.2f}, e2={r_kr_20['top'][0]['m_e2']:+.2f}, inc={r_kr_20['top'][0]['m_inc']:+.2f}, e2_rng={tuple(round(x,2) for x in r_kr_20['top'][0]['e2_range'])}, TAR={r_kr_20['top'][0]['tar']:.2f}) vs #2={r_kr_20['top'][1]['irrep']}({r_kr_20['top'][1]['lam']:.4f}) [PASS]")
-    print(f"    (iv)  + fwd phonon (0.6)  : #1={r_kr_20_ph['top'][0]['irrep']}({r_kr_20_ph['top'][0]['lam']:.4f}) vs #2={r_kr_20_ph['top'][1]['irrep']}({r_kr_20_ph['top'][1]['lam']:.4f}) [PASS]")
-    print(f"    (v)   High Hund J/U=0.25  : #1={r_kr_20_j25['top'][0]['irrep']}({r_kr_20_j25['top'][0]['lam']:.4f}) vs #2={r_kr_20_j25['top'][1]['irrep']}({r_kr_20_j25['top'][1]['lam']:.4f}) [PASS]")
+    assert r_kr_20_j14["top"][0]["irrep"] == "ba_s_pm" and r_kr_20_j18["top"][0]["irrep"] == "d(B1g)" and r_kr_20_j25["top"][0]["irrep"] == "d(B1g)"
+    print(f"  3c. Three-way synergy ablation (W90 mu=+60 meV, Lsf=0.15 eV, G_cross=[]):")
+    print(f"      (i)   Z=1 + SOC(20) + inc : #1={r_z1_inc['top'][0]['irrep']}({r_z1_inc['top'][0]['lam']:.4f}) vs #2={r_z1_inc['top'][1]['irrep']}({r_z1_inc['top'][1]['lam']:.4f})")
+    print(f"      (ii)  KrZ + SOC(0)  + inc : #1={r_kr_0['top'][0]['irrep']}({r_kr_0['top'][0]['lam']:.4f}, Eh={r_kr_0['E_h_top']*1000:.1f} meV) vs #2={r_kr_0['top'][1]['irrep']}({r_kr_0['top'][1]['lam']:.4f})")
+    print(f"      (iii) KrZ + SOC(8)  + inc : #1={r_kr_8['top'][0]['irrep']}({r_kr_8['top'][0]['lam']:.4f}, Eh={r_kr_8['E_h_top']*1000:.1f} meV) vs #2={r_kr_8['top'][1]['irrep']}({r_kr_8['top'][1]['lam']:.4f})")
+    t_ba, t_d = r_kr_20["top"][0], r_kr_20["top"][1]
+    print(f"      (iv)  KrZ + SOC(20) + inc : #1={t_ba['irrep']}({t_ba['lam']:.4f}, Eh={r_kr_20['E_h_top']*1000:.1f} meV, "
+          f"e1={t_ba['m_e1']:+.2f} {tuple(round(x,2) for x in t_ba['e1_range'])}, "
+          f"e2={t_ba['m_e2']:+.2f} {tuple(round(x,2) for x in t_ba['e2_range'])}, inc={t_ba['m_inc']:+.2f}, TAR={t_ba['tar']:.2f}, RMS={t_ba['rms']:.3f}) "
+          f"vs #2={t_d['irrep']}({t_d['lam']:.4f}, RMS={t_d['rms']:.3f})")
+    print(f"      (v)   No triplet (SOC=20) : #1={r_kr_20_notrip['top'][0]['irrep']}({r_kr_20_notrip['top'][0]['lam']:.4f}) vs #2={r_kr_20_notrip['top'][1]['irrep']}({r_kr_20_notrip['top'][1]['lam']:.4f})")
+    print(f"      (vi)  + fwd phonon (0.6)  : #1={r_kr_20_ph['top'][0]['irrep']}({r_kr_20_ph['top'][0]['lam']:.4f}) vs #2={r_kr_20_ph['top'][1]['irrep']}({r_kr_20_ph['top'][1]['lam']:.4f})")
+    print(f"      (vii) J/U scan (SOC=20)   : J/U=0.14 {r_kr_20_j14['top'][0]['irrep']}({r_kr_20_j14['top'][0]['lam']:.4f} vs {r_kr_20_j14['top'][1]['lam']:.4f}) | "
+          f"J/U=0.18 {r_kr_20_j18['top'][0]['irrep']}({r_kr_20_j18['top'][0]['lam']:.4f} vs {r_kr_20_j18['top'][1]['lam']:.4f}) | "
+          f"J/U=0.25 {r_kr_20_j25['top'][0]['irrep']}({r_kr_20_j25['top'][0]['lam']:.4f} vs {r_kr_20_j25['top'][1]['lam']:.4f})")
 
-    # 3e. Channel-resolved orbital fluctuation no-go on W90 FeSe (B1g & Eg amplify d(B1g), never yield s_++)
-    v_b1g = np.zeros(25); v_b1g[2 * 5 + 2] = 1.0; v_b1g[3 * 5 + 3] = -1.0
+    # Cutoff robustness & Nk grid convergence (directly verified inside verify.py!)
+    cut_strs = []
+    for Lsf in [0.10, 0.12, 0.15, 0.18]:
+        rc = r_kr_20 if Lsf == 0.15 else solve_fese_2fe_soc(H_fe60, chi0_fe40, sqZ_kr, lam_soc=0.020, alpha_target=0.90, J_over_U=0.10, include_inc=True, Lambda_sf=Lsf, Nk_inc=20)
+        assert rc["top"][0]["irrep"] == "ba_s_pm"
+        cut_strs.append(f"Lsf={Lsf:.2f}: {rc['top'][0]['lam']:.4f} vs {rc['top'][1]['lam']:.4f}")
+    print("      Cutoff check: " + " | ".join(cut_strs))
+    chi0_fe48 = compute_chi0_full(H_fe60, Nk=48, T=0.010)
+    r_fe48 = solve_fese_2fe_soc(H_fe60, chi0_fe48, sqZ_kr, lam_soc=0.020, alpha_target=0.90, J_over_U=0.10, include_inc=True, Nk_inc=24)
+    assert r_fe48["top"][0]["irrep"] == "ba_s_pm"
+    rat40 = r_kr_20["top"][0]["lam"] / r_kr_20["top"][1]["lam"]
+    rat48 = r_fe48["top"][0]["lam"] / r_fe48["top"][1]["lam"]
+    print(f"      Grid convergence (Nk_chi,Nk_inc): (40,20) {r_kr_20['top'][0]['lam']:.4f} vs {r_kr_20['top'][1]['lam']:.4f} (ratio={rat40:.3f}) | "
+          f"(48,24) {r_fe48['top'][0]['lam']:.4f} vs {r_fe48['top'][1]['lam']:.4f} (ratio={rat48:.3f}) [PASS]")
+
+    # 3d. CORRECTED channel-resolved orbital-fluctuation audit on W90 FeSe (Reviewer Point 1!)
+    print("  3d. Corrected channel-resolved orbital-fluctuation audit on W90 FeSe (Z=1, aS=0.88, J/U=0.10):")
+    v_b1g = np.zeros(25); v_b1g[2 * 5 + 2] = 1.0; v_b1g[3 * 5 + 3] = -1.0  # n_xz - n_yz (orbital-diagonal!)
+    v_b2g = np.zeros(25); v_b2g[2 * 5 + 3] = 1.0; v_b2g[3 * 5 + 2] = 1.0   # d_xz^+ d_yz + h.c. (orbital-off-diagonal!)
     P_eg = np.zeros((25, 25))
     for o in (2, 3):
         ve = np.zeros(25); ve[0 * 5 + o] = 1 / np.sqrt(2); ve[o * 5 + 0] = 1 / np.sqrt(2)
         P_eg += np.outer(ve, ve)
+    P_fe_all = np.outer(v_b1g, v_b1g) + np.outer(v_b2g, v_b2g) + P_eg
+
     fk_f, fb_f, fw_f, fv_f, fvm_f = extract_1fe_fs(H_fe60, Nk=160)
+    Nfs_f = len(fk_f)
     dx_f = ((fk_f[:, 0] - np.pi + np.pi) % (2 * np.pi)) - np.pi
     isX_f = (dx_f ** 2 + fk_f[:, 1] ** 2) < (fk_f[:, 0] ** 2 + (((fk_f[:, 1] - np.pi + np.pi) % (2 * np.pi)) - np.pi) ** 2)
-    Vin_fp = (fv_f[:, :, None] * fvm_f[:, None, :]).reshape(len(fk_f), 25)
-    Vin_fm = (fvm_f[:, :, None] * fv_f[:, None, :]).reshape(len(fk_f), 25)
+    c4_f, my_f = np.zeros(Nfs_f, int), np.zeros(Nfs_f, int)
+    for i in range(Nfs_f):
+        dx = ((fk_f[:, 0] + fk_f[i, 1] + np.pi) % (2 * np.pi)) - np.pi
+        dy = ((fk_f[:, 1] - fk_f[i, 0] + np.pi) % (2 * np.pi)) - np.pi
+        c4_f[i] = int(np.argmin(dx ** 2 + dy ** 2))
+        dx2 = ((fk_f[:, 0] - fk_f[i, 0] + np.pi) % (2 * np.pi)) - np.pi
+        dy2 = ((fk_f[:, 1] + fk_f[i, 1] + np.pi) % (2 * np.pi)) - np.pi
+        my_f[i] = int(np.argmin(dx2 ** 2 + dy2 ** 2))
+    Vin_fp = (fv_f[:, :, None] * fvm_f[:, None, :]).reshape(Nfs_f, 25)
+    Vin_fm = (fvm_f[:, :, None] * fv_f[:, None, :]).reshape(Nfs_f, 25)
     Vout_f = np.conj(Vin_fp)
-    def eval_fe_1fe_chan(Uc_d):
+    sw_f = np.sqrt(fw_f)
+    u_spp_f = sw_f / np.linalg.norm(sw_f)
+    u_d_f = (np.where(isX_f, 1.0, -1.0) * sw_f) / np.linalg.norm(sw_f)
+
+    def eval_fe_orb(label, Uc_d, Gpp_ref=None):
         rpa = compute_rpa_vertices(chi0_fe40, sqZ_uni, alpha_target=0.88, J_over_U=0.10, Uc_delta=Uc_d)
         Gpp = rpa["Gam_s_pp"]
-        G = np.zeros((len(fk_f), len(fk_f)))
-        for i in range(len(fk_f)):
+        G = np.zeros((Nfs_f, Nfs_f))
+        for i in range(Nfs_f):
             vG = Vout_f[i] @ Gpp
             gm = interp_3d_grid(vG, fk_f[i, 0] - fk_f[:, 0], fk_f[i, 1] - fk_f[:, 1], 40)
             gp = interp_3d_grid(vG, fk_f[i, 0] + fk_f[:, 0], fk_f[i, 1] + fk_f[:, 1], 40)
             G[i] = 0.5 * np.real(np.sum(gm * Vin_fp, axis=1) + np.sum(gp * Vin_fm, axis=1))
-        sw = np.sqrt(fw_f); M = -(sw[:, None] * G * sw[None, :]); M = 0.5 * (M + M.T)
-        ev, vc = np.linalg.eigh(M); idx = np.argmax(ev)
-        g = vc[:, idx] / sw; mX, mY = np.mean(g[isX_f]), np.mean(g[~isX_f])
-        return float(ev[idx]), ("d(B1g)" if mX * mY < 0 else "s_++"), rpa["alpha_C"]
-    l0, ir0, aC0 = eval_fe_1fe_chan(None)
-    lb, irb, aCb = eval_fe_1fe_chan(-2.0 * 0.15 * np.outer(v_b1g, v_b1g))
-    le, ire, aCe = eval_fe_1fe_chan(-2.0 * 0.20 * P_eg)
-    assert ir0 == "d(B1g)" and irb == "d(B1g)" and ire == "d(B1g)" and lb > l0 and le > 3.5 * l0 and aCb > 0.96 and aCe > 0.93
-    print(f"  FeSe orbital-fluctuation no-go (Z=1, aS=0.88): bare d={l0:.4f}(aC={aC0:.3f}) -> "
-          f"B1g(g=0.15,aC={aCb:.3f}): {irb}={lb:.4f} | Eg(g=0.20,aC={aCe:.3f}): {ire}={le:.4f} (3.8x boost, no s_++!) [PASS]")
+        M = -(sw_f[:, None] * G * sw_f[None, :]); M = 0.5 * (M + M.T)
+        rq_spp = float(u_spp_f @ M @ u_spp_f)
+        rq_d = float(u_d_f @ M @ u_d_f)
+        ev, vc = np.linalg.eigh(M); ord_e = np.argsort(ev)[::-1]; ev, vc = ev[ord_e], vc[:, ord_e]
+        best = {}
+        for m in range(len(ev)):
+            g = vc[:, m] / sw_f; g /= np.max(np.abs(g))
+            rp, rm = np.sum(fw_f * (g - g[c4_f]) ** 2), np.sum(fw_f * (g + g[c4_f]) ** 2)
+            c4 = (rm - rp) / (rm + rp + 1e-15)
+            mp, mm = np.sum(fw_f * (g - g[my_f]) ** 2), np.sum(fw_f * (g + g[my_f]) ** 2)
+            my = (mm - mp) / (mm + mp + 1e-15)
+            ir = "A1g" if (c4 > 0.5 and my > 0.5) else ("B1g" if (c4 < -0.5 and my > 0.5) else "other")
+            if ir not in best:
+                if np.mean(g[isX_f]) < 0:
+                    g = -g
+                best[ir] = (float(ev[m]), float(np.min(g)), float(np.max(g)))
+        vinfo = ""
+        d_inter_pair = 0.0
+        if Gpp_ref is not None:
+            diff = (Gpp - Gpp_ref).real
+            # Composite pp indices in fese basis [0:xy, 1:x2-y2, 2:xz, 3:yz, 4:z2]:
+            # (xz,xz)=12, (yz,yz)=18, (xz,yz)=13
+            d_intra = float(np.max(np.abs(diff[:, :, 12, 12])))
+            d_inter_pair = float(np.max(np.abs(diff[:, :, 12, 18])))
+            d_inter_orb = float(np.max(np.abs(diff[:, :, 13, 13])))
+            qpi_pair = float(diff[20, 20, 12, 18])
+            q0_intra = float(diff[0, 0, 12, 12])
+            q0_iorb = float(diff[0, 0, 13, 13])
+            vinfo = (f" | max|dG|: intra={d_intra:.3f}(q0={q0_intra:+.3f}), "
+                     f"(xz,xz;yz,yz)={d_inter_pair:.2e}(qpi={qpi_pair:+.2f}), "
+                     f"(xz,yz;xz,yz)={d_inter_orb:.3f}(q0={q0_iorb:+.3f})")
+        lead_ir = "B1g" if best["B1g"][0] >= best["A1g"][0] else "A1g"
+        print(f"    {label:14s}: aC={rpa['alpha_C']:.3f} qC={str(rpa['q_peak_c']):12s} | "
+              f"lead={lead_ir} | B1g={best['B1g'][0]:+.4f} A1g={best['A1g'][0]:+.4f} "
+              f"(A1g_rng=[{best['A1g'][1]:+.2f},{best['A1g'][2]:+.2f}]) | "
+              f"RQ(s++)={rq_spp:+.4f} RQ(d)={rq_d:+.4f}{vinfo}")
+        return {"Gpp": Gpp, "aC": rpa["alpha_C"], "B1g": best["B1g"][0], "A1g": best["A1g"][0],
+                "A1g_rng": (best["A1g"][1], best["A1g"][2]), "rq_spp": rq_spp, "rq_d": rq_d,
+                "d_inter_pair": d_inter_pair}
+
+    o0 = eval_fe_orb("bare g=0", None)
+    ob10 = eval_fe_orb("B1g g=0.10", -2.0 * 0.10 * np.outer(v_b1g, v_b1g), o0["Gpp"])
+    ob15 = eval_fe_orb("B1g g=0.15", -2.0 * 0.15 * np.outer(v_b1g, v_b1g), o0["Gpp"])
+    ob155 = eval_fe_orb("B1g g=0.155", -2.0 * 0.155 * np.outer(v_b1g, v_b1g), o0["Gpp"])
+    oe20 = eval_fe_orb("Eg  g=0.20", -2.0 * 0.20 * P_eg, o0["Gpp"])
+    oe21 = eval_fe_orb("Eg  g=0.21", -2.0 * 0.21 * P_eg, o0["Gpp"])
+    ob2g14 = eval_fe_orb("B2g g=0.14", -2.0 * 0.14 * np.outer(v_b2g, v_b2g), o0["Gpp"])
+    ob2g15 = eval_fe_orb("B2g g=0.15", -2.0 * 0.15 * np.outer(v_b2g, v_b2g), o0["Gpp"])
+    oall14 = eval_fe_orb("ALL g=0.14", -2.0 * 0.14 * P_fe_all, o0["Gpp"])
+    oall15 = eval_fe_orb("ALL g=0.15", -2.0 * 0.15 * P_fe_all, o0["Gpp"])
+
+    # Assertions verifying Reviewer Point 1 corrections:
+    assert ob15["d_inter_pair"] < 4e-6  # (yz,yz)->(xz,xz) unchanged by orbital-diagonal n_xz - n_yz!
+    assert ob15["rq_spp"] > o0["rq_spp"] + 0.10  # RQ(s++) goes UP (-0.366 -> -0.257), more than RQ(d)!
+    assert (ob15["rq_spp"] - o0["rq_spp"]) > (ob15["rq_d"] - o0["rq_d"])
+    assert ob15["B1g"] > ob15["A1g"] and ob155["B1g"] > ob155["A1g"]  # d still leads up to aC=0.996
+    assert oe20["B1g"] > 3.5 * o0["B1g"] and oe21["A1g_rng"][0] > 0.5  # Eg boosts d & raises nodeless s++
+    assert ob2g15["A1g"] > ob2g15["B1g"] and oall15["A1g"] > oall15["B1g"]  # Off-diagonal B2g flips to A1g!
+    print("    Orbital-fluctuation index selection rule & Rayleigh quotient assertions [PASS]")
 
     # -------------------------------------------------------------------------
-    # MODULE 4: DYNAMICAL BCS-RPA SPIN RESONANCE & HLOBIL INELASTIC STS
+    # MODULE 4: RECOMPUTED INS & HLOBIL STS USING ACTUAL GAP EIGENVECTORS
     # -------------------------------------------------------------------------
-    print("\n[Module 4] Dynamical BCS-RPA Spin Resonance (INS) & Hlobil Inelastic STS (1603.05288)")
-    # 4a. Electron-only FeSe at Q_M=(pi,pi), Nk=200, alpha_S=0.95, 2*Delta=28 meV
+    print("\n[Module 4] Dynamical BCS-RPA INS & Hlobil Inelastic STS Using ACTUAL Computed Eigenvectors")
+
+    # 4a & 4b. Electron-only FeSe: Exact 10x10 SOC(20) BCS-RPA INS & actual-DOS Hlobil STS
     D0_fe, T_fe, eta_fe = 0.014, 0.0010, 0.0012
     w_fe = np.linspace(0.002, 0.048, 47)
-    sh_fe = prepare_fine_q_shell(H_fe60, Nk=200, q_frac=(1.0, 1.0), E_win=0.14)
-    Z0_fe = np.zeros(sh_fe["Ns"])
-    c0_fe0 = eval_bcs_chi0_shell(sh_fe, Z0_fe, Z0_fe, [0.0], 0.010, 1e-4, sqZ_kr)[0]
-    Us1_f, _ = build_Us_Uc(1.0, 0.10)
-    U_f95 = 0.95 / float(np.max(np.linalg.eigvals(Us1_f @ c0_fe0).real))
-    Us_f95, _ = build_Us_Uc(U_f95, 0.10 * U_f95)
-    chi_feN, _ = rpa_spin_spectrum(eval_bcs_chi0_shell(sh_fe, Z0_fe, Z0_fe, w_fe, T_fe, eta_fe, sqZ_kr), Us_f95)
-
-    def fe_gap_ba(kx, ky):
-        dxX = ((kx - np.pi + np.pi) % (2 * np.pi)) - np.pi
-        dyY = ((ky - np.pi + np.pi) % (2 * np.pi)) - np.pi
-        return D0_fe * np.tanh((np.minimum(np.hypot(dxX, ky), np.hypot(kx, dyY)) - 0.54) / 0.03)
-
-    fe_spec = {}
     sub_fe = w_fe < 2 * D0_fe
-    for nm, fn, eu in [
-        ("d(B1g)", lambda x, y: D0_fe * 0.5 * (np.cos(x) - np.cos(y)), eta_fe),
-        ("ba_s_pm", fe_gap_ba, eta_fe),
-        ("plain_inc_s_pm", lambda x, y: -D0_fe * np.cos(x) * np.cos(y), eta_fe),
-        ("s_++", lambda x, y: np.full_like(x, D0_fe), eta_fe),
-        ("s_++(0.25eta)", lambda x, y: np.full_like(x, D0_fe), 0.25 * eta_fe),
-    ]:
-        chi_sc, st = rpa_spin_spectrum(eval_bcs_chi0_shell(sh_fe, fn(sh_fe["k1x"], sh_fe["k1y"]), fn(sh_fe["k2x"], sh_fe["k2y"]), w_fe, T_fe, eu, sqZ_kr), Us_f95)
-        im_sc, im_N = chi_sc.imag, chi_feN.imag
-        ipk, ipks = int(np.argmax(im_sc)), int(np.argmax(im_sc[sub_fe]))
-        wt = float(np.sum(im_sc[sub_fe]) / np.sum(im_N[sub_fe]))
-        fe_spec[nm] = (im_sc, im_N, float(w_fe[ipk] * 1000), float(im_sc[ipks] / im_N[ipks]), wt)
-        print(f"  FeSe INS {nm:15s}: global_E={w_fe[ipk]*1000:4.1f} meV (E/2D={w_fe[ipk]/(2*D0_fe):.2f}), "
-              f"sub-2D peak={im_sc[ipks]/im_N[ipks]:5.2f}x @ {w_fe[ipks]*1000:4.1f} meV, sub_wt={wt:.3f}")
-    assert fe_spec["d(B1g)"][2] < 28.0 and fe_spec["d(B1g)"][3] > 2.0
-    assert fe_spec["ba_s_pm"][4] > 20.0 * fe_spec["s_++"][4]
-    assert fe_spec["plain_inc_s_pm"][4] < 0.08 and fe_spec["s_++(0.25eta)"][4] < 0.01
-
-    # 4b. Hlobil et al. (PRL 2017 [1603.05288]) inelastic STS
-    w_dos = np.linspace(-0.080, 0.080, 321)
-    dos_sc = np.real(np.abs(w_dos + 0.0008j) / np.sqrt((w_dos + 0.0008j) ** 2 - D0_fe ** 2 + 0j))
+    w_dos_fe = np.linspace(-0.080, 0.080, 321)
     V_g = np.linspace(0.0, 0.056, 113)
-    scale = 1.0 / float(np.max(chi_feN.imag))
     sub3 = (V_g >= 0.020) & (V_g <= 0.041)
-    sts_slopes = {}
-    for nm in ["d(B1g)", "ba_s_pm", "plain_inc_s_pm", "s_++"]:
-        _, si = hlobil_inelastic_sts(V_g, dos_sc, w_dos, fe_spec[nm][0] * scale, w_fe, 0.0005, c_inel=10.0)
-        d1 = np.gradient(si, V_g)
-        sts_slopes[nm] = float(np.max(d1[sub3]))
-        print(f"  Hlobil STS {nm:15s}: max sub-3D d(sig_i)/dV = {sts_slopes[nm]:6.2f} @ eV={V_g[sub3][int(np.argmax(d1[sub3]))]*1000:4.1f} meV")
-    assert sts_slopes["d(B1g)"] > 25.0 * sts_slopes["s_++"] and sts_slopes["ba_s_pm"] > 5.0 * sts_slopes["s_++"]
 
-    # 4c. Hole-only KFe2As2 at exact Gamma-eps nesting Q=(0.58pi, 0), Nk=400, Z_xy=0.20, aS=0.94, 2D=2.0 meV
-    D0_k, T_k, eta_k = 0.0010, 0.00008, 0.00010
+    g_ba_act = r_kr_20["top"][0]["vec_fs"]
+    g_d_act = r_kr_20["top"][1]["vec_fs"]
+    rms_ba = r_kr_20["top"][0]["rms"]
+    rms_d = r_kr_20["top"][1]["rms"]
+    g_spp_fe = np.ones_like(g_ba_act)
+    phi_fe, fb_fe, fw_fe = r_kr_20["phi"], r_kr_20["fb"], r_kr_20["fw"]
+
+    print("  4a-4b. Electron-only FeSe exact 10x10 SOC(20) INS at Q_M=(pi,pi) & actual-DOS Hlobil STS:")
+    fe_subwt_check = {}
+    for Nk_fe in [160, 240]:
+        sh10 = prepare_fine_qpi_shell_10x10(H_fe60, lam_soc=0.020, Nk=Nk_fe, E_win=0.14)
+        Z0 = np.zeros(sh10["Ns"])
+        c0_0 = eval_bcs_chi0_shell_10x10(sh10, Z0, Z0, [0.0], 0.010, 1e-4, sqZ_kr)[0]
+        Us1_f, _ = build_Us_Uc(1.0, 0.10)
+        e0_fe = float(np.max(np.linalg.eigvals(Us1_f @ c0_0).real))
+        U_cons_fe = r_kr_20["U"]
+        aS_loc_fe = U_cons_fe * e0_fe
+        U_95_fe = 0.95 / e0_fe
+
+        # Precompute chi0_w for actual eigenvectors & assumed uniform s_++
+        c_N_fe = eval_bcs_chi0_shell_10x10(sh10, Z0, Z0, w_fe, T_fe, eta_fe, sqZ_kr)
+        cases_fe = [
+            ("ba_s_pm (actual #1)", g_ba_act, 1.0, eta_fe),
+            ("d(B1g)  (actual #2)", g_d_act, 1.0, eta_fe),
+            ("s_++ / plain_inc   ", g_spp_fe, 1.0, eta_fe),
+            ("s_++ (0.25eta)     ", g_spp_fe, 1.0, 0.25 * eta_fe),
+        ]
+        if Nk_fe == 160:
+            cases_fe.insert(1, ("ba_s_pm (RMS=D0)   ", g_ba_act, 1.0 / rms_ba, eta_fe))
+            cases_fe.insert(3, ("d(B1g)  (RMS=D0)   ", g_d_act, 1.0 / rms_d, eta_fe))
+        c_fe_map = {}
+        for nm, gv, sfac, eu in cases_fe:
+            D1 = map_2fe_gap_periodic(sh10["k1x"], sh10["k1y"], sh10["b1"], phi_fe, fb_fe, gv, D0_fe * sfac)
+            D2 = map_2fe_gap_periodic(sh10["k2x"], sh10["k2y"], sh10["b2"], phi_fe, fb_fe, gv, D0_fe * sfac)
+            c_fe_map[nm] = eval_bcs_chi0_shell_10x10(sh10, D1, D2, w_fe, T_fe, eu, sqZ_kr)
+
+        print(f"    --- Nk={Nk_fe} (Ns={sh10['Ns']}, consistent U={U_cons_fe:.4f} -> aS_loc={aS_loc_fe:.4f}) ---")
+        for ulbl, U_u in [("consistent aS=0.90", U_cons_fe), ("comparison aS=0.95", U_95_fe)]:
+            Us_u, _ = build_Us_Uc(U_u, 0.10 * U_u)
+            chi_N, _ = rpa_spin_spectrum(c_N_fe, Us_u)
+            scale_sts = 1.0 / float(np.max(chi_N.imag))
+            print(f"      [{ulbl}] U={U_u:.4f} eV:")
+            sts_res = {}
+            for nm, gv, sfac, eu in cases_fe:
+                chi_sc, st = rpa_spin_spectrum(c_fe_map[nm], Us_u)
+                im_sc, im_N = chi_sc.imag, chi_N.imag
+                ipk, ipks = int(np.argmax(im_sc)), int(np.argmax(im_sc[sub_fe]))
+                wt = float(np.sum(im_sc[sub_fe]) / np.sum(im_N[sub_fe]))
+                print(f"        INS {nm}: glob={w_fe[ipk]*1000:4.1f}meV ({im_sc[ipk]/im_N[ipk]:5.2f}x), "
+                      f"sub2D_pk={im_sc[ipks]/im_N[ipks]:4.2f}x @ {w_fe[ipks]*1000:4.1f}meV, "
+                      f"maxSt_sub={np.max(st[sub_fe]):.3f}, sub_wt={wt:.3f}")
+                if Nk_fe == 240 and ulbl == "consistent aS=0.90":
+                    fe_subwt_check[nm.strip()] = wt
+                if Nk_fe == 240 and "0.25eta" not in nm:
+                    dos_sc = compute_anisotropic_bcs_dos(fw_fe, gv * sfac, D0_fe, w_dos_fe)
+                    _, si = hlobil_inelastic_sts(V_g, dos_sc, w_dos_fe, im_sc * scale_sts, w_fe, 0.0005, c_inel=10.0)
+                    d1 = np.gradient(si, V_g)
+                    pk_s = float(np.max(d1[sub3]))
+                    pk_v = float(V_g[sub3][int(np.argmax(d1[sub3]))] * 1000.0)
+                    sts_res[nm.strip()] = pk_s
+                    print(f"        STS {nm}: max sub-3D d(sig_i)/dV = {pk_s:6.2f} @ {pk_v:4.1f} meV")
+            if Nk_fe == 240 and ulbl == "consistent aS=0.90":
+                assert sts_res["ba_s_pm (actual #1)"] > 8.0 * sts_res["s_++ / plain_inc"]
+                assert sts_res["d(B1g)  (actual #2)"] > 10.0 * sts_res["s_++ / plain_inc"]
+    assert fe_subwt_check["ba_s_pm (actual #1)"] > 25.0 * fe_subwt_check["s_++ / plain_inc"]
+    assert fe_subwt_check["d(B1g)  (actual #2)"] > 30.0 * fe_subwt_check["s_++ / plain_inc"]
+    assert fe_subwt_check["s_++ (0.25eta)"] < 0.01
+
+    # Also verify 1-Fe (lam_soc=0) actual d(B1g) vs hand-written cos(kx)-cos(ky) at Nk=200
+    print("  4b-check. 1-Fe (lam_soc=0) FeSe actual d(B1g) vs hand-written cos(kx)-cos(ky) at Q_M=(pi,pi), Nk=200:")
+    sh_fe1 = prepare_fine_q_shell_5x5(H_fe60, Nk=200, q_frac=(1.0, 1.0), E_win=0.14)
+    # Solve 1-Fe FeSe at KreiselZ, aS=0.90
+    vZ_f, vmZ_f = fv_f * sqZ_kr[None, :], fvm_f * sqZ_kr[None, :]
+    Vin_f1p = (vZ_f[:, :, None] * vmZ_f[:, None, :]).reshape(Nfs_f, 25)
+    Vin_f1m = (vmZ_f[:, :, None] * vZ_f[:, None, :]).reshape(Nfs_f, 25)
+    Vout_f1 = np.conj(Vin_f1p)
+    G_f1 = np.zeros((Nfs_f, Nfs_f))
+    for i in range(Nfs_f):
+        vG = Vout_f1[i] @ rpa_kr["Gam_s_pp"]
+        gm = interp_3d_grid(vG, fk_f[i, 0] - fk_f[:, 0], fk_f[i, 1] - fk_f[:, 1], 40)
+        gp = interp_3d_grid(vG, fk_f[i, 0] + fk_f[:, 0], fk_f[i, 1] + fk_f[:, 1], 40)
+        G_f1[i] = 0.5 * np.real(np.sum(gm * Vin_f1p, axis=1) + np.sum(gp * Vin_f1m, axis=1))
+    M_f1 = -(sw_f[:, None] * G_f1 * sw_f[None, :]); M_f1 = 0.5 * (M_f1 + M_f1.T)
+    ev_f1, vc_f1 = np.linalg.eigh(M_f1); i0_f1 = int(np.argmax(ev_f1))
+    g_d1fe = vc_f1[:, i0_f1] / sw_f; g_d1fe /= np.max(np.abs(g_d1fe))
+    rms_d1fe = float(np.sqrt(np.sum(fw_f * g_d1fe ** 2) / np.sum(fw_f)))
+    Z0_f1 = np.zeros(sh_fe1["Ns"])
+    c0_f10 = eval_bcs_chi0_shell_5x5(sh_fe1, Z0_f1, Z0_f1, [0.0], 0.010, 1e-4, sqZ_kr)[0]
+    Us1_f, _ = build_Us_Uc(1.0, 0.10)
+    U_f1_95 = 0.95 / float(np.max(np.linalg.eigvals(Us1_f @ c0_f10).real))
+    D1_1fe = map_1fe_gap_by_band(sh_fe1["k1x"], sh_fe1["k1y"], sh_fe1["b1"], fk_f, fb_f, g_d1fe, D0_fe)
+    D2_1fe = map_1fe_gap_by_band(sh_fe1["k2x"], sh_fe1["k2y"], sh_fe1["b2"], fk_f, fb_f, g_d1fe, D0_fe)
+    D1_hd = D0_fe * 0.5 * (np.cos(sh_fe1["k1x"]) - np.cos(sh_fe1["k1y"]))
+    D2_hd = D0_fe * 0.5 * (np.cos(sh_fe1["k2x"]) - np.cos(sh_fe1["k2y"]))
+    cN_f1 = eval_bcs_chi0_shell_5x5(sh_fe1, Z0_f1, Z0_f1, w_fe, T_fe, eta_fe, sqZ_kr)
+    cAct_f1 = eval_bcs_chi0_shell_5x5(sh_fe1, D1_1fe, D2_1fe, w_fe, T_fe, eta_fe, sqZ_kr)
+    cRms_f1 = eval_bcs_chi0_shell_5x5(sh_fe1, D1_1fe / rms_d1fe, D2_1fe / rms_d1fe, w_fe, T_fe, eta_fe, sqZ_kr)
+    cHd_f1 = eval_bcs_chi0_shell_5x5(sh_fe1, D1_hd, D2_hd, w_fe, T_fe, eta_fe, sqZ_kr)
+    for ulbl, U_u in [("aS=0.90", rpa_kr["U"]), ("aS=0.95", U_f1_95)]:
+        Us_u, _ = build_Us_Uc(U_u, 0.10 * U_u)
+        chi_N, _ = rpa_spin_spectrum(cN_f1, Us_u)
+        for nm, ca in [("1Fe actual d(max=D0)", cAct_f1), ("1Fe actual d(RMS=D0)", cRms_f1), ("1Fe model cosx-cosy ", cHd_f1)]:
+            chi_sc, _ = rpa_spin_spectrum(ca, Us_u)
+            im_sc, im_N = chi_sc.imag, chi_N.imag
+            ipk, ipks = int(np.argmax(im_sc)), int(np.argmax(im_sc[sub_fe]))
+            wt = float(np.sum(im_sc[sub_fe]) / np.sum(im_N[sub_fe]))
+            print(f"    [{ulbl}] {nm}: glob={w_fe[ipk]*1000:4.1f}meV, sub2D_pk={im_sc[ipks]/im_N[ipks]:4.2f}x @ {w_fe[ipks]*1000:4.1f}meV, sub_wt={wt:.3f}")
+
+    # 4c. Hole-only KFe2As2 model INS at Q=(0.58pi, 0):
+    #     (i) Expose discrete-mesh artifact of previous bare-bandwidth Nk=400 vs Nk=800
+    print("  4c(i). Mesh-artifact audit of previous bare-bandwidth KFe2As2 INS (Z_xy=0.20, aS_loc=0.94, hand-written gaps):")
+    D0_k, T_k, eta_k_old = 0.0010, 0.00008, 0.00010
     w_k = np.linspace(0.0001, 0.0036, 36)
-    sh_k = prepare_fine_q_shell(H_k28, Nk=400, q_frac=(0.58, 0.0), E_win=0.015)
-    sqZ_k20 = np.array([1.0, 1.0, 1.0, np.sqrt(0.20), 1.0])
-    Z0_k = np.zeros(sh_k["Ns"])
-    c0_k0 = eval_bcs_chi0_shell(sh_k, Z0_k, Z0_k, [0.0], 0.015, 1e-4, sqZ_k20)[0]
-    Us1_k, _ = build_Us_Uc(1.0, 0.25)
-    U_k94 = 0.94 / float(np.max(np.linalg.eigvals(Us1_k @ c0_k0).real))
-    Us_k94, _ = build_Us_Uc(U_k94, 0.25 * U_k94)
-    chi_kN, _ = rpa_spin_spectrum(eval_bcs_chi0_shell(sh_k, Z0_k, Z0_k, w_k, T_k, eta_k, sqZ_k20), Us_k94)
-    def pock_k(kx, ky):
-        rG = np.hypot(kx, ky)
-        rM = np.hypot(((kx - np.pi + np.pi) % (2 * np.pi)) - np.pi, ((ky - np.pi + np.pi) % (2 * np.pi)) - np.pi)
-        return np.where(rG < 1.45, 0, np.where(rM < 1.35, 1, 2))
     sub_k = w_k < 2 * D0_k
-    k_res = {}
-    for nm, fn, eu in [
-        ("s_pm(GM)", lambda x, y: np.where(pock_k(x, y) == 0, +D0_k, np.where(pock_k(x, y) == 1, 0.0, -0.85 * D0_k)), eta_k),
-        ("B1g(dx2-y2)", lambda x, y: D0_k * 0.5 * (np.cos(x) - np.cos(y)), eta_k),
-        ("B2g(dxy)", lambda x, y: D0_k * np.sin(x) * np.sin(y), eta_k),
-        ("s_++", lambda x, y: np.full_like(x, D0_k), eta_k),
-        ("s_++(0.25eta)", lambda x, y: np.full_like(x, D0_k), 0.25 * eta_k),
-    ]:
-        chi_sc, _ = rpa_spin_spectrum(eval_bcs_chi0_shell(sh_k, fn(sh_k["k1x"], sh_k["k1y"]), fn(sh_k["k2x"], sh_k["k2y"]), w_k, T_k, eu, sqZ_k20), Us_k94)
-        im_sc, im_N = chi_sc.imag, chi_kN.imag
-        ipks = int(np.argmax(im_sc[sub_k]))
-        wt = float(np.sum(im_sc[sub_k]) / np.sum(im_N[sub_k]))
-        k_res[nm] = (float(w_k[ipks] * 1000), float(im_sc[ipks] / im_N[ipks]), wt)
-        print(f"  KFe2As2 INS {nm:14s}: sub-2D peak={im_sc[ipks]/im_N[ipks]:6.2f}x @ {w_k[ipks]*1000:4.2f} meV, sub_wt={wt:.3f}")
-    assert k_res["s_pm(GM)"][1] > 8.0 and k_res["B1g(dx2-y2)"][1] > 10.0
-    assert k_res["B2g(dxy)"][1] < 1.2 and k_res["s_++"][2] < 0.05 and k_res["s_++(0.25eta)"][2] < 0.02
+    sqZ_k20 = np.array([1.0, 1.0, 1.0, np.sqrt(0.20), 1.0])
+    def pock_k_id(kx, ky):
+        rg = np.hypot(kx, ky)
+        rm = np.hypot(((kx - np.pi + np.pi) % (2 * np.pi)) - np.pi, ((ky - np.pi + np.pi) % (2 * np.pi)) - np.pi)
+        return np.where(rg < 1.45, 0, np.where(rm < 1.35, 1, 2))
+    old_audit = {}
+    for Nk_aud in [400, 800]:
+        sh_a = prepare_fine_q_shell_5x5(H_k28, Nk=Nk_aud, q_frac=(0.58, 0.0), E_win=0.015)
+        Z0_a = np.zeros(sh_a["Ns"])
+        c0_a0 = eval_bcs_chi0_shell_5x5(sh_a, Z0_a, Z0_a, [0.0], 0.015, 1e-4, sqZ_k20)[0]
+        Us1_k, _ = build_Us_Uc(1.0, 0.25)
+        U94_a = 0.94 / float(np.max(np.linalg.eigvals(Us1_k @ c0_a0).real))
+        Us94_a, _ = build_Us_Uc(U94_a, 0.25 * U94_a)
+        chi_Na, _ = rpa_spin_spectrum(eval_bcs_chi0_shell_5x5(sh_a, Z0_a, Z0_a, w_k, T_k, eta_k_old, sqZ_k20), Us94_a)
+        fn_spm = lambda x, y: np.where(pock_k_id(x, y) == 0, +D0_k, np.where(pock_k_id(x, y) == 1, 0.0, -0.85 * D0_k))
+        fn_b2g = lambda x, y: D0_k * np.sin(x) * np.sin(y)
+        for nm_a, fn_a in [("hand s_pm", fn_spm), ("hand B2g ", fn_b2g)]:
+            chi_sa, _ = rpa_spin_spectrum(eval_bcs_chi0_shell_5x5(sh_a, fn_a(sh_a["k1x"], sh_a["k1y"]), fn_a(sh_a["k2x"], sh_a["k2y"]), w_k, T_k, eta_k_old, sqZ_k20), Us94_a)
+            ipks = int(np.argmax(chi_sa.imag[sub_k]))
+            rat_a = float(chi_sa.imag[ipks] / chi_Na.imag[ipks])
+            old_audit[(Nk_aud, nm_a.strip())] = (float(chi_sa.imag[ipks]), rat_a)
+            print(f"    Nk={Nk_aud} {nm_a}: im_pk={chi_sa.imag[ipks]:.4f} ({rat_a:5.2f}x) @ {w_k[ipks]*1000:.2f} meV")
+    assert old_audit[(400, "hand s_pm")][1] > 8.0 and old_audit[(800, "hand s_pm")][1] < 1.5
+    assert old_audit[(400, "hand B2g")][1] < 1.2 and old_audit[(800, "hand B2g")][1] > 10.0
 
-    print("\n" + "=" * 78)
-    print(f"ALL PC-000446 VERIFICATION CHECKS PASSED in {time.time() - t0:.2f}s (exit 0)")
-    print("=" * 78)
+    #     (ii) Continuum-converged (z_m=8, D0=1.0 meV, eta=0.25 meV) INS with ACTUAL computed eigenvectors
+    print("  4c(ii). Continuum-converged KFe2As2 INS (z_m=8, D0=1.0 meV, eta=0.25 meV, Q=(0.58pi,0)) with ACTUAL eigenvectors:")
+    z_m = 8.0
+    D0_kb, T_kb, eta_kb = 0.0010 * z_m, 0.00008 * z_m, 0.00025 * z_m
+    w_kb = w_k * z_m
+    k_conv_wt = {}
+    for Nk_kc in [400, 600]:
+        sh_k = prepare_fine_q_shell_5x5(H_k28, Nk=Nk_kc, q_frac=(0.58, 0.0), E_win=0.060)
+        Z0_k = np.zeros(sh_k["Ns"])
+        print(f"    --- Nk={Nk_kc} (Ns={sh_k['Ns']}) ---")
+        for lbl_m, key_m in [
+            ("Z_xy=0.90 bare (aS=0.90)", "Z90_bare"),
+            ("Z_xy=0.55,Zx2=0.60 bare ", "Z55_Zx260_bare"),
+            ("Z_xy=0.60, boost=4.0    ", "Z60_b4"),
+        ]:
+            rm, sqZ_m = k_saved_modes[key_m]
+            Us_m, _ = build_Us_Uc(rm["U"], 0.25 * rm["U"])
+            chi_N, _ = rpa_spin_spectrum(eval_bcs_chi0_shell_5x5(sh_k, Z0_k, Z0_k, w_kb, T_kb, eta_kb, sqZ_m), Us_m)
+            print(f"      [{lbl_m}] consistent U={rm['U']:.4f} eV:")
+            for imode in range(3):
+                tm = rm["top"][imode]
+                D1 = map_1fe_gap_by_band(sh_k["k1x"], sh_k["k1y"], sh_k["b1"], fk_k, fb_k, tm["vec"], D0_kb)
+                D2 = map_1fe_gap_by_band(sh_k["k2x"], sh_k["k2y"], sh_k["b2"], fk_k, fb_k, tm["vec"], D0_kb)
+                chi_sc, _ = rpa_spin_spectrum(eval_bcs_chi0_shell_5x5(sh_k, D1, D2, w_kb, T_kb, eta_kb, sqZ_m), Us_m)
+                ipks = int(np.argmax(chi_sc.imag[sub_k]))
+                wt = float(np.sum(chi_sc.imag[sub_k]) / np.sum(chi_N.imag[sub_k]))
+                print(f"        #{imode+1} {tm['irrep']:11s} (lam={tm['lam']:.4f}): "
+                      f"sub2D_pk={chi_sc.imag[ipks]/chi_N.imag[ipks]:4.2f}x @ {w_k[ipks]*1000:4.2f} meV, sub_wt={wt:.3f}")
+                if imode == 0:
+                    k_conv_wt[(Nk_kc, key_m)] = wt
+            for nm_s, eu_s in [("s_++ (uniform)", eta_kb), ("s_++ (0.25eta)", 0.25 * eta_kb)]:
+                Ds = np.full(sh_k["Ns"], D0_kb)
+                chi_s, _ = rpa_spin_spectrum(eval_bcs_chi0_shell_5x5(sh_k, Ds, Ds, w_kb, T_kb, eu_s, sqZ_m), Us_m)
+                ipks = int(np.argmax(chi_s.imag[sub_k]))
+                wt = float(np.sum(chi_s.imag[sub_k]) / np.sum(chi_N.imag[sub_k]))
+                print(f"        ref {nm_s:14s}: sub2D_pk={chi_s.imag[ipks]/chi_N.imag[ipks]:4.2f}x @ {w_k[ipks]*1000:4.2f} meV, sub_wt={wt:.3f}")
+                if Nk_kc == 600 and "0.25" in nm_s:
+                    assert wt < 0.10
+    for key_m in ["Z90_bare", "Z55_Zx260_bare", "Z60_b4"]:
+        assert abs(k_conv_wt[(400, key_m)] - k_conv_wt[(600, key_m)]) < 0.02
+
+    print("\n" + "=" * 80)
+    print(f"ALL PC-000446 REVISION 1 VERIFICATION CHECKS PASSED in {time.time() - t0:.2f}s (exit 0)")
+    print("=" * 80)
 
 
 if __name__ == "__main__":

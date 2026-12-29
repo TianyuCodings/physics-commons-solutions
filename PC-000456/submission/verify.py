@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-000456 (PC-456):
+Verification script for Physics Commons PC-000456 (PC-456), Revision 1:
   Intermediate plaquette order and the approach to antiferromagnetism in pressurized SrCu2(BO3)2.
 
 Uses only Python standard library + numpy + scipy (no network access).
-Reproduces every quantitative result, analytical identity, and bound in SOLUTION.md across:
-  Part I   : Group theory, DFT+U magnetoelastic calibration (Badrtdinov 2020), thermodynamic-limit
-             self-consistent FP vs EP energy balance (Boos 2019, Xi 2023), and N=16/N=20 ED checks.
-  Part II  : Exact O(1/S) interacting spin-wave theory (ISWT) of the 3D Shastry-Sutherland AFM,
+Reproduces every quantitative result, analytical identity, and bound in SOLUTION.md and CHANGES.md:
+  Part I   : Group theory (p4g/D2d), Theorem 1 (exact DS B2-insensitivity), DFT+U magnetoelastic
+             calibration & digitized pantograph stiffening (Badrtdinov 2020 Fig. 9 & 11),
+             thermodynamic-limit self-consistent B2 thresholds evaluated at the couplings belonging
+             to 1.8 and 2.65 GPa (alpha = 0.6667--0.6749 and 0.6961--0.7003 from Guo 2020/2025 and
+             Shi 2022) using exact vector data from Boos (2019) Fig. 2(a) (iPEPS DS-EPP, DS-FPP,
+             EPP-FPP & SE), Fig. S1 (w->0 extrapolated iPEPS at alpha=0.700 with 1-sigma error bars),
+             Fig. 1(b,c) (corrected c2 = +0.035), and Fig. S2, plus model-independent operator lower
+             bounds, sensitivity checks, and N=16/N=20 Lanczos ED at 1.8 and 2.65 GPa couplings.
+  Part II  : Complete O(1/S) interacting spin-wave theory (ISWT) of the 3D Shastry-Sutherland AFM,
              benchmark cross-checks (Oguchi 1960, Fogh 2024, Chen 2025, Corboz 2026), bare coupling
-             re-extraction at 4.2 GPa (Cederholm 2026) & 5.5 GPa (Fogh 2024) with uncertainty
+             re-extraction at 4.2 GPa (Cederholm 2026) & 5.5 GPa (Fogh 2024) with Jacobian uncertainty
              propagation, O(1/S) spin stiffness & calibrated quasi-2D T_N, and 3D interlayer RG/RPA
              destabilization of the 2D algebraic QSL window.
   Part III : Quantitative audit of Guo (2026, arXiv:2602.18229) & Song (2026, arXiv:2602.11589)
@@ -36,11 +42,11 @@ MEV_TO_K = 11.60451812   # K / meV
 
 
 # ==============================================================================
-# PART I: PLAQUETTE SYMMETRY & SPONTANEOUS B2 SPIN-LATTICE ANALYSIS
+# PART I: PLAQUETTE SYMMETRY & SELF-CONSISTENT B2 SPIN-LATTICE ANALYSIS
 # ==============================================================================
 def run_part_I():
     print("=" * 78)
-    print("PART I: PLAQUETTE SYMMETRY & SELF-CONSISTENT B2 SPIN-LATTICE TEST")
+    print("PART I: PLAQUETTE SYMMETRY & SELF-CONSISTENT B2 SPIN-LATTICE ANALYSIS")
     print("=" * 78)
 
     # 1. Exact p4g / D2d character verification on the 2D SSM unit cell
@@ -79,62 +85,232 @@ def run_part_I():
     print("[OK] Exact p4g/D2d irreps verified: O_FP ~ B2 (couples linearly to eps_xy & delta_B2);")
     print("     O_EP ~ A2 (zero linear coupling to A1, B1, B2 strains & delta_B2).")
 
-    # 2. DFT+U magnetoelastic coupling extraction (Badrtdinov 2020) & pressure evolution
+    # 2. Published linear J(P), J_D(P) formulas at P = 1.8 and 2.65 GPa
+    #    Shi et al. (2022, Nat. Commun. 13, 2301, PMC9050886):
+    #      J_D(P) = 81.5 - 5.13 P (K), J(P) = 51.345 - 1.43 P (K) [J(0)/J_D(0) = 0.63]
+    #    Guo et al. (2020, PRL 124, 206602; 2025, Commun. Phys. 8, 75; 2026, Sci. Bull. 71, 5421):
+    #      J_D(P) = 75.0 - 8.3 P (K),  J(P) = 46.7 - 3.7 P (K)
+    def shi_J(P):
+        return 51.345 - 1.43 * P, 81.5 - 5.13 * P
+
+    def guo_J(P):
+        return 46.7 - 3.7 * P, 75.0 - 8.3 * P
+
+    J_shi_18, JD_shi_18 = shi_J(1.8)
+    J_shi_265, JD_shi_265 = shi_J(2.65)
+    a_shi_18, a_shi_265 = J_shi_18 / JD_shi_18, J_shi_265 / JD_shi_265
+    JD_rat_shi = JD_shi_18 / JD_shi_265
+    P_shi_775 = optimize.brentq(lambda P: shi_J(P)[0] / shi_J(P)[1] - 0.775, 0.0, 7.0)
+
+    J_guo_18, JD_guo_18 = guo_J(1.8)
+    J_guo_265, JD_guo_265 = guo_J(2.65)
+    a_guo_18, a_guo_265 = J_guo_18 / JD_guo_18, J_guo_265 / JD_guo_265
+    JD_rat_guo = JD_guo_18 / JD_guo_265
+    P_guo_775 = optimize.brentq(lambda P: guo_J(P)[0] / guo_J(P)[1] - 0.775, 0.0, 7.0)
+
+    print("\nPublished linear J(P), J_D(P) couplings at P = 1.8 and 2.65 GPa:")
+    print(f"  Shi 2022 : P=1.8 -> J={J_shi_18:.3f} K, J_D={JD_shi_18:.3f} K, alpha={a_shi_18:.4f} | "
+          f"P=2.65 -> J={J_shi_265:.3f} K, J_D={JD_shi_265:.3f} K, alpha={a_shi_265:.4f} | "
+          f"J_D(1.8)/J_D(2.65)={JD_rat_shi:.4f} | P(alpha=0.775)={P_shi_775:.2f} GPa")
+    print(f"  Guo 2020 : P=1.8 -> J={J_guo_18:.3f} K, J_D={JD_guo_18:.3f} K, alpha={a_guo_18:.4f} | "
+          f"P=2.65 -> J={J_guo_265:.3f} K, J_D={JD_guo_265:.3f} K, alpha={a_guo_265:.4f} | "
+          f"J_D(1.8)/J_D(2.65)={JD_rat_guo:.4f} | P(alpha=0.775)={P_guo_775:.2f} GPa")
+    assert 0.666 < a_guo_18 < 0.667 and 0.674 < a_shi_18 < 0.676
+    assert 0.695 < a_guo_265 < 0.697 and 0.700 < a_shi_265 < 0.701
+    assert P_guo_775 > 4.0 and P_shi_775 > 4.5
+
+    # 3. DFT+U magnetoelastic calibration & digitized pantograph stiffening (Badrtdinov 2020)
     lam_bulk_0 = 2.0 * (83.8 - 75.6) / (0.5 * (83.8 + 75.6))  # 0.2058
     lam_a_0 = 4.0 * (1.0 - 0.90) / (1.0 + 0.90)               # 0.2105 (FPP a, Cm)
     lam_b_0 = 4.0 * (1.0 - 0.93) / (1.0 + 0.93)               # 0.1451 (FPP b, P2)
-    K_ratio_18_265 = (202.3 / 201.2) ** 2                     # 1.0110 (Raman Fig. 9)
-    K_ratio_0_18 = (201.2 / 199.5) ** 2
-    K_ratio_0_265 = (202.3 / 199.5) ** 2
 
-    print(f"\nDFT+U dimensionless B2 magnetoelastic couplings (Badrtdinov 2020):")
-    print(f"  Bulk Dimer-FM: lambda_B2(0) = {lam_bulk_0:.4f} | FPP(a,Cm): {lam_a_0:.4f} | FPP(b,P2): {lam_b_0:.4f}")
-    print(f"  Phonon stiffening 1.8->2.65 GPa: K(2.65)/K(1.8) = {K_ratio_18_265:.4f} (+{100*(K_ratio_18_265-1):.2f}%)")
+    # Digitized pantograph frequencies from Badrtdinov (2020) Fig. 9:
+    #   DFT+U FPP(a): 199.60 (0 GPa extrap), 201.20 (1.8 GPa), 202.06 (2.65 GPa extrap) cm^-1
+    #   DFT+U FPP(b): 199.43 (0 GPa extrap), 201.06 (1.8 GPa), 201.90 (2.65 GPa extrap) cm^-1
+    #   Exp Raman (Bettler 2020, orange curve in Fig. 9, upper bound incl. magnetic jump):
+    #     200.45 (1.8 GPa) -> 203.04 (2.65 GPa) cm^-1
+    K_dft_a = (202.06 / 201.20) ** 2   # 1.0086 (+0.86%)
+    K_dft_b = (201.90 / 201.06) ** 2   # 1.0084 (+0.84%)
+    K_exp_ub = (203.04 / 200.45) ** 2  # 1.0260 (+2.60%)
+    K0_18_a, K0_265_a = (201.20 / 199.60) ** 2, (202.06 / 199.60) ** 2
+    K0_18_b, K0_265_b = (201.06 / 199.43) ** 2, (201.90 / 199.43) ** 2
 
+    print("\nDFT+U dimensionless B2 magnetoelastic couplings & phonon stiffening (Badrtdinov 2020):")
+    print(f"  Ambient P=0: Bulk Dimer-FM={lam_bulk_0:.4f} | FPP(a,Cm)={lam_a_0:.4f} | FPP(b,P2)={lam_b_0:.4f}")
+    print(f"  Pantograph stiffening 1.8->2.65 GPa (Fig. 9): DFT+U K(2.65)/K(1.8) = {K_dft_b:.4f}--{K_dft_a:.4f} "
+          f"(+{100*(K_dft_b-1):.2f}%--+{100*(K_dft_a-1):.2f}%); Exp Raman upper bound = {K_exp_ub:.4f} (+{100*(K_exp_ub-1):.2f}%)")
+
+    lam_max_window = 0.0
     for name, jd0, jd18, jd265 in [
-        ("Shi 2022 J_D(P)", 81.5, 81.5 - 5.13 * 1.8, 81.5 - 5.13 * 2.65),
-        ("Guo 2020 J_D(P)", 75.0, 75.0 - 8.30 * 1.8, 75.0 - 8.30 * 2.65),
+        ("Shi 2022 J_D(P)", 81.5, JD_shi_18, JD_shi_265),
+        ("Guo 2020 J_D(P)", 75.0, JD_guo_18, JD_guo_265),
     ]:
-        lb18, lb265 = lam_b_0 * (jd0 / jd18) / K_ratio_0_18, lam_b_0 * (jd0 / jd265) / K_ratio_0_265
-        la18, la265 = lam_a_0 * (jd0 / jd18) / K_ratio_0_18, lam_a_0 * (jd0 / jd265) / K_ratio_0_265
-        assert lb265 > lb18 and la265 > la18
-        print(f"  [{name}] FPP(b): {lb18:.4f}->{lb265:.4f} ({100*(lb265/lb18-1):+.1f}%) | "
-              f"FPP(a): {la18:.4f}->{la265:.4f} ({100*(la265/la18-1):+.1f}%)")
+        lb18, lb265 = lam_b_0 * (jd0 / jd18) / K0_18_b, lam_b_0 * (jd0 / jd265) / K0_265_b
+        la18, la265 = lam_a_0 * (jd0 / jd18) / K0_18_a, lam_a_0 * (jd0 / jd265) / K0_265_a
+        lam_max_window = max(lam_max_window, la265)
+        rat_dft = (jd18 / jd265) / K_dft_a
+        rat_exp = (jd18 / jd265) / K_exp_ub
+        assert lb265 > lb18 and la265 > la18 and rat_exp > 1.03
+        print(f"  [{name}] FPP(b): {lb18:.4f}->{lb265:.4f} ({100*(lb265/lb18-1):+.2f}%) | "
+              f"FPP(a): {la18:.4f}->{la265:.4f} ({100*(la265/la18-1):+.2f}%) | "
+              f"lam(2.65)/lam(1.8) = {rat_dft:.4f} (DFT K), {rat_exp:.4f} (Raman ub)")
 
-    # 3. Thermodynamic-limit self-consistent FP vs EP threshold (Boos 2019 + Xi 2023 iPEPS)
-    boos_pts = [
-        (0.665, 0.930, 0.215),
-        (0.700, 0.955, 0.205),
-        (0.750, 0.975, 0.190),
-        (0.770, 0.985, 0.184),
+    # 4. Thermodynamic-limit free-energy reconstruction from Boos et al. (2019) exact vector data
+    #    (a) iPEPS DS-EPP boundary (6 points from Fig. 2a): (J'/J2, r = J1/J2)
+    ds_epp_pts = [
+        (0.5945, 0.7756),  # Triple point (DS, EPP, FPP)
+        (0.6000, 0.7894),
+        (0.6200, 0.8410),
+        (0.6400, 0.8942),
+        (0.6600, 0.9505),
+        (0.6768, 1.0000),  # Undistorted D=10 iPEPS DS-EPP transition
     ]
-    print("\nThermodynamic-limit self-consistent B2 threshold lambda_B2^crit(alpha) (Boos 2019 Fig. 2a):")
-    print(f"  {'alpha_bar':>9s} | {'r_c':>5s} | {'delta_c':>7s} | {'Delta_c':>7s} | {'Delta_e0_HF':>11s} | {'lam_crit':>8s}")
-    lam_crits = []
-    for j_jd2, rc, dc in boos_pts:
-        alpha_bar = j_jd2 / (0.5 * (1.0 + rc))
-        delta_c = (1.0 - rc) / (1.0 + rc)
-        de0_hf = 0.25 * dc * delta_c
-        lam_crit = 4.0 * delta_c / dc
-        lam_crits.append(lam_crit)
-        print(f"  {alpha_bar:9.4f} | {rc:5.3f} | {delta_c:7.4f} | {dc:7.3f} | {de0_hf:11.2e} | {lam_crit:8.4f}")
+    d_ep = np.array([(1.0 - r) / (1.0 + r) for _, r in ds_epp_pts])
+    a_ep = np.array([x / (0.5 * (1.0 + r)) for x, r in ds_epp_pts])
+    (ac1_ep, b_ep), *_ = np.linalg.lstsq(np.column_stack([np.ones_like(d_ep), -d_ep ** 2]), a_ep, rcond=None)
+    res_ep_max = float(np.max(np.abs(a_ep - (ac1_ep - b_ep * d_ep ** 2))))
+    assert res_ep_max < 3e-4
 
-    # Monotonic decrease of lambda_crit with alpha
-    assert all(lam_crits[i] > lam_crits[i + 1] for i in range(len(lam_crits) - 1))
-    ratio_boos = lam_crits[0] / lam_crits[-1]  # 4.11
-    lam_crit_boos70 = 16.0 * 1.1e-3 / (0.205 ** 2)   # 0.4188 (Boos Fig. S1)
-    lam_crit_xi77 = 16.0 * 1.0e-4 / (0.184 ** 2)     # 0.0473 (Xi Fig. 3a upper bound)
-    ratio_direct = lam_crit_boos70 / lam_crit_xi77   # 8.86
-    K_req_min_shi = ratio_boos * ((81.5 - 5.13 * 1.8) / (81.5 - 5.13 * 2.65))
-    K_req_max_guo = ratio_direct * ((75.0 - 8.3 * 1.8) / (75.0 - 8.3 * 2.65))
-    print(f"  Direct energy thresholds: lam_crit(0.70, Boos S1) = {lam_crit_boos70:.4f}, "
-          f"lam_crit(0.77, Xi 3a) < {lam_crit_xi77:.4f} (ratio > {ratio_direct:.2f}x)")
-    print(f"  Boos Fig. 2a ratio lam_crit(0.689)/lam_crit(0.776) = {ratio_boos:.2f}x")
-    print(f"  Required stiffening K(2.65)/K(1.8) for FP->EP: > {K_req_min_shi:.2f}x (Boos+Shi) "
-          f"to > {K_req_max_guo:.2f}x (Xi+Guo) vs observed {K_ratio_18_265:.4f}x.")
-    assert K_req_min_shi > 4.0 and K_req_max_guo > 9.5
+    #    (b) Combined DS-FPP boundary (3 iPEPS + 4 SE points from Fig. 2a; Fig. S5 verifies iPEPS & SE
+    #        agree to <1e-5 on E_FPP, and E_DS = -3/8 is exact by Theorem 1)
+    ds_fp_pts = [
+        (0.5635, 0.7000),  # iPEPS
+        (0.5800, 0.7399),  # iPEPS (directly at alpha_bar = 0.6667 = Guo 1.8 GPa!)
+        (0.5945, 0.7756),  # iPEPS triple point
+        (0.5626, 0.7000),  # SE
+        (0.6000, 0.7910),  # SE
+        (0.6300, 0.8675),  # SE
+        (0.6450, 0.9050),  # SE triple point
+    ]
+    d_fp = np.array([(1.0 - r) / (1.0 + r) for _, r in ds_fp_pts])
+    a_fp = np.array([x / (0.5 * (1.0 + r)) for x, r in ds_fp_pts])
+    (ac1_fp, a1_fp, a2_fp), *_ = np.linalg.lstsq(
+        np.column_stack([np.ones_like(d_fp), -d_fp, -d_fp ** 2]), a_fp, rcond=None
+    )
+    res_fp_max = float(np.max(np.abs(a_fp - (ac1_fp - a1_fp * d_fp - a2_fp * d_fp ** 2))))
+    assert res_fp_max < 1e-3
 
-    # 4. Exact Diagonalization (N=16 and N=20) checks: DS exact insensitivity + chi_B2 magnitude
+    #    (c) Boos Fig. S1 exact w->0 extrapolated iPEPS energies at alpha = 0.700, delta = 0:
+    e_fp_70, sig_fp_70 = -0.387068, 0.000246
+    e_ep_70, sig_ep_70 = -0.388220, 0.000152
+    de0_70 = e_fp_70 - e_ep_70                                    # 1.152e-3
+    sig_de0_70 = float(np.hypot(sig_fp_70, sig_ep_70))            # 0.289e-3 (quadrature 1-sigma)
+
+    s_ep = (-e_ep_70 - 0.375) / (0.700 - ac1_ep)                  # 0.5746 (vs 2*|c_NN^EP|=0.5870 in Fig 1b)
+    s_fp = (-e_fp_70 - 0.375) / (0.700 - ac1_fp)                  # 0.6068 (vs 2*|c_NN^FP|=0.6170 in Fig 1c)
+    chi_ep = 2.0 * s_ep * b_ep                                    # 0.5280
+    Dc0_fp = 4.0 * s_fp * a1_fp                                   # 0.1242 (vs Fig 1c 0.149-0.035=0.114)
+    chi0_fp = 2.0 * s_fp * a2_fp                                  # 0.3329
+    lam_ep_instab = 1.0 / (2.0 * chi_ep)                          # 0.9470 >> lam_B2(P)
+
+    print("\nThermodynamic-limit free-energy parameters extracted from Boos (2019) Fig. 2(a) & Fig. S1:")
+    print(f"  iPEPS DS-EPP fit: alpha_DS-EP(delta) = {ac1_ep:.5f} - {b_ep:.5f}*delta^2 (max res {res_ep_max:.1e})")
+    print(f"    |de_EP/dalpha| = {s_ep:.4f} (Fig 1b 2*|c_NN|=0.5870), chi_B2^EP = {chi_ep:.4f} => EP undistorted for lam < {lam_ep_instab:.3f}")
+    print(f"  DS-FPP fit (3 iPEPS + 4 SE): alpha_DS-FP(delta) = {ac1_fp:.5f} - {a1_fp:.5f}*delta - {a2_fp:.5f}*delta^2 (max res {res_fp_max:.1e})")
+    print(f"    |de_FP/dalpha| = {s_fp:.4f} (Fig 1c 2*|c_NN|=0.6170), Delta_c_FP(0) = {Dc0_fp:.4f} (Fig 1c 0.149-0.035=0.114), chi_B2^FP(0) = {chi0_fp:.4f}")
+    print(f"  Boos Fig. S1 (alpha=0.700, w->0): E_FP={e_fp_70:.6f}({int(round(sig_fp_70*1e6))}), "
+          f"E_EP={e_ep_70:.6f}({int(round(sig_ep_70*1e6))}) => Delta_e0(0.700) = {de0_70*1e3:.3f}+-{sig_de0_70*1e3:.3f} x 10^-3 J_D")
+
+    # Model-independent rigorous lower bound directly at Guo 1.8 GPa (alpha = 0.6667):
+    #   Boos Fig. 2a iPEPS point (J'/J2 = 0.5800, r_c = 0.7399) sits directly at alpha_bar = 0.6667, delta_c = 0.1495!
+    dc_guo18_ipeps = (1.0 - 0.7399) / (1.0 + 0.7399)  # 0.1495
+    lam_lb_abs = 4.0 * dc_guo18_ipeps / 1.0           # 0.598 (absolute operator bound Delta_c <= 1)
+    lam_lb_s2 = 4.0 * dc_guo18_ipeps / 0.3661         # 1.633 (Boos Fig. S2 t=1, delta=0.333: Delta_c = 0.3661)
+    print(f"  Model-independent DS-FP lower bound at alpha=0.6667 (Boos Fig 2a iPEPS delta_c={dc_guo18_ipeps:.4f}):")
+    print(f"    Absolute operator ceiling (Delta_c<=1): lam_crit >= {lam_lb_abs:.3f} | Boos Fig. S2 bound (Delta_c<=0.366): lam_crit >= {lam_lb_s2:.3f}")
+    assert lam_lb_abs > 2.0 * lam_max_window
+
+    # Self-consistent thresholds lambda_B2^crit(alpha) across 1.8 -> 2.65 GPa:
+    def de0_model(alpha, ac1_e=ac1_ep, efp70=e_fp_70, eep70=e_ep_70):
+        sf = (-efp70 - 0.375) / (0.700 - ac1_fp)
+        se = (-eep70 - 0.375) / (0.700 - ac1_e)
+        efp = -0.375 - sf * (alpha - ac1_fp)
+        eep = -0.375 - se * (alpha - ac1_e)
+        return float(efp - min(-0.375, eep))
+
+    def lam_crit_sat(de0_val, Dc0=Dc0_fp, chi0=chi0_fp, Dc_max=0.38):
+        A = Dc_max - Dc0
+        k = 4.0 * chi0 / A
+        def gain(d):
+            return 0.25 * (Dc0 * d + (A / k) * np.log(np.cosh(k * d)))
+        d_c = optimize.brentq(lambda d: gain(d) - de0_val, 1e-6, 0.99)
+        res = optimize.minimize_scalar(lambda d: (d ** 2) / (4.0 * (gain(d) - de0_val)),
+                                       bounds=(d_c + 1e-6, 0.99), method='bounded')
+        return float(res.fun), float(res.x), float(d_c)
+
+    def lam_crit_quad(de0_val, Dc0, chi):
+        return float(1.0 / (Dc0 ** 2 / (16.0 * de0_val) + 2.0 * chi))
+
+    # Direct Boos Fig. 2(a) iPEPS & SE static-boundary curves
+    ipeps_pts = [
+        (0.5635, 0.7000), (0.5800, 0.7399), (0.5945, 0.7756),
+        (0.6200, 0.8084), (0.6600, 0.8624), (0.7000, 0.9072),
+        (0.7400, 0.9458), (0.7800, 0.9774), (0.7839, 0.9784),
+    ]
+    se_pts = [
+        (0.5626, 0.7000), (0.6000, 0.7910), (0.6300, 0.8675), (0.6450, 0.9050),
+        (0.6500, 0.9100), (0.6700, 0.9300), (0.7000, 0.9540), (0.7500, 0.9870),
+        (0.7600, 0.9930), (0.7675, 0.9973),
+    ]
+    ab_ip = np.array([x / (0.5 * (1.0 + r)) for x, r in ipeps_pts])
+    dc_ip = np.array([(1.0 - r) / (1.0 + r) for _, r in ipeps_pts])
+    ab_se = np.array([x / (0.5 * (1.0 + r)) for x, r in se_pts])
+    dc_se = np.array([(1.0 - r) / (1.0 + r) for _, r in se_pts])
+
+    print("\nSelf-consistent B2 thresholds lambda_B2^crit(alpha) at 1.8 and 2.65 GPa couplings:")
+    comparisons = [
+        ("Guo 2020 (1.8->2.65 GPa)", a_guo_18, a_guo_265, JD_rat_guo),
+        ("Shi 2022 (1.8->2.65 GPa)", a_shi_18, a_shi_265, JD_rat_shi),
+        ("EP onset -> Shi 2.65 GPa", ac1_ep,   a_shi_265, JD_rat_shi),
+    ]
+    for lbl, a_lo, a_hi, jd_rat in comparisons:
+        de_lo, de_hi = de0_model(a_lo), de0_model(a_hi)
+        ls_lo, ds_lo, _ = lam_crit_sat(de_lo)
+        ls_hi, ds_hi, _ = lam_crit_sat(de_hi)
+        # Sensitivity: large-contrast upper-bound Dc=0.205, N=20 ED chi=0.132
+        lq_lo = lam_crit_quad(de_lo, 0.205, 0.132)
+        lq_hi = lam_crit_quad(de_hi, 0.205, 0.132)
+        # Direct iPEPS Fig. 2(a) static delta_c ratio
+        dip_lo, dip_hi = float(np.interp(a_lo, ab_ip, dc_ip)), float(np.interp(a_hi, ab_ip, dc_ip))
+        dse_lo, dse_hi = float(np.interp(a_lo, ab_se, dc_se)), float(np.interp(a_hi, ab_se, dc_se))
+        # Verify DFT+U couplings lie strictly below FP thresholds at BOTH pressures
+        assert ls_hi > lam_max_window and lq_hi > lam_max_window
+        assert ls_lo > ls_hi and dip_lo > dip_hi
+        print(f"  [{lbl}: alpha = {a_lo:.4f} -> {a_hi:.4f}, J_D ratio = {jd_rat:.4f}]")
+        print(f"    Delta_e0 / J_D : {de_lo*1e3:.3f} -> {de_hi*1e3:.3f} x 10^-3 ({de_lo/de_hi:.2f}x)")
+        print(f"    Sat DS-FP+S1/S2: lam_crit = {ls_lo:.3f} -> {ls_hi:.3f} (ratio {ls_lo/ls_hi:.2f}x, K_req > {(ls_lo/ls_hi)*jd_rat:.2f}x)")
+        print(f"    Dc=.205,chi=.13: lam_crit = {lq_lo:.3f} -> {lq_hi:.3f} (ratio {lq_lo/lq_hi:.2f}x, K_req > {(lq_lo/lq_hi)*jd_rat:.2f}x)")
+        print(f"    iPEPS Fig 2a dc: delta_c  = {dip_lo:.4f} -> {dip_hi:.4f} (ratio {dip_lo/dip_hi:.2f}x, K_req > {(dip_lo/dip_hi)*jd_rat:.2f}x)")
+        print(f"    SE    Fig 2a dc: delta_c  = {dse_lo:.4f} -> {dse_hi:.4f} (ratio {dse_lo/dse_hi:.2f}x, K_req > {(dse_lo/dse_hi)*jd_rat:.2f}x)")
+
+    # Uncertainty checks: Fig. S1 +-1sigma quadrature (de0(0.700) = 1.152 +- 0.289 x 10^-3) and Dc_max in [0.35, 1.00]
+    de_hi_m1 = de0_model(a_shi_265, efp70=e_fp_70 - 0.5 * sig_de0_70, eep70=e_ep_70 + 0.5 * sig_de0_70)
+    de_hi_p1 = de0_model(a_shi_265, efp70=e_fp_70 + 0.5 * sig_de0_70, eep70=e_ep_70 - 0.5 * sig_de0_70)
+    de_ep_m1 = de0_model(ac1_ep,    efp70=e_fp_70 - 0.5 * sig_de0_70, eep70=e_ep_70 + 0.5 * sig_de0_70)
+    de_ep_p1 = de0_model(ac1_ep,    efp70=e_fp_70 + 0.5 * sig_de0_70, eep70=e_ep_70 - 0.5 * sig_de0_70)
+    ls_hi_m1, _, _ = lam_crit_sat(de_hi_m1)
+    ls_hi_p1, _, _ = lam_crit_sat(de_hi_p1)
+    ls_ep_m1, _, _ = lam_crit_sat(de_ep_m1)
+    ls_ep_p1, _, _ = lam_crit_sat(de_ep_p1)
+    lq_hi_m1 = lam_crit_quad(de_hi_m1, 0.205, 0.132)
+    ls_hi_dc1, _, _ = lam_crit_sat(de0_model(a_shi_265), Dc_max=1.00)
+    ls_ep_dc1, _, _ = lam_crit_sat(de0_model(ac1_ep), Dc_max=1.00)
+    assert ls_hi_m1 > lam_max_window and lq_hi_m1 > lam_max_window
+    assert (ls_ep_p1 / ls_hi_p1) * JD_rat_shi > 1.20
+    print("\nRobustness / uncertainty checks (Boos Fig. S1 +-1sigma quadrature & Dc_max ceiling):")
+    print(f"  Fig. S1 -1sigma (de0(0.700)=0.863e-3): lam_crit(2.65) = {ls_hi_m1:.3f} (sat), {lq_hi_m1:.3f} (Dc=.205) > max DFT+U {lam_max_window:.3f}!")
+    print(f"    EP-only ratio (-1sigma) = {ls_ep_m1/ls_hi_m1:.2f}x, K_req > {(ls_ep_m1/ls_hi_m1)*JD_rat_shi:.2f}x")
+    print(f"  Fig. S1 +1sigma (de0(0.700)=1.441e-3): lam_crit(2.65) = {ls_hi_p1:.3f} (sat), EP-only ratio = {ls_ep_p1/ls_hi_p1:.2f}x, K_req > {(ls_ep_p1/ls_hi_p1)*JD_rat_shi:.2f}x (vs obs 1.0086x--1.0260x)")
+    print(f"  Absolute ceiling Dc_max=1.00: EP-only lam_crit = {ls_ep_dc1:.3f}->{ls_hi_dc1:.3f} (ratio {ls_ep_dc1/ls_hi_dc1:.2f}x, K_req > {(ls_ep_dc1/ls_hi_dc1)*JD_rat_shi:.2f}x)")
+
+    # Secondary sensitivity note: what if nonlinear J_D softening carried alpha(2.65) to 3D alpha_c2 ~ 0.745?
+    dip_745 = float(np.interp(0.745, ab_ip, dc_ip))
+    dip_s18 = float(np.interp(a_shi_18, ab_ip, dc_ip))
+    dip_ep = float(np.interp(ac1_ep, ab_ip, dc_ip))
+    print(f"  Secondary note (if nonlinear J_D softening pushed 2.65 GPa to 3D alpha_c2~0.745):")
+    print(f"    Boos iPEPS delta_c(0.745)={dip_745:.4f} => delta_c ratio = {dip_ep/dip_745:.2f}x (from EP onset) to {dip_s18/dip_745:.2f}x (from 0.6749)")
+
+    # 5. Exact Diagonalization (N=16 and N=20) checks: Theorem 1 + chi_B2 at 1.8 & 2.65 GPa couplings
     nn16, d1_16, d2_16 = build_ssm_16_bonds()
     print("\nN=16 ED verification of exact DS B2-insensitivity (Theorem 1):")
     for delta in [0.0, 0.05, 0.10]:
@@ -142,29 +318,18 @@ def run_part_I():
         assert abs(e0 + 0.375) < 1e-11 and abs(c1 + 0.75) < 1e-10 and abs(c2 + 0.75) < 1e-10
         print(f"  N=16 DS (alpha=0.60, delta={delta:.2f}): e0={e0:.12f}, c1={c1:.8f}, c2={c2:.8f}")
 
-    print("N=16 & N=20 ED smooth B2 susceptibility chi_B2(alpha) (verifying O(delta^2) correction is small):")
-    for alpha in [0.70, 0.77]:
-        e0_16, _, _ = solve_gs_sparse(16, nn16, d1_16, d2_16, alpha=alpha, delta=0.0)
-        e1_16, c1_16, c2_16 = solve_gs_sparse(16, nn16, d1_16, d2_16, alpha=alpha, delta=0.05)
-        chi16 = -2.0 * (e1_16 - e0_16) / (0.05 ** 2)
-        print(f"  N=16 alpha={alpha:.2f}: e(0)={e0_16:.6f}, chi_B2={chi16:.4f}")
     nn20, d1_20, d2_20 = build_ssm_20_bonds()
+    print("N=20 ED checks at the 1.8 & 2.65 GPa couplings:")
     chi20_vals = {}
-    for alpha in [0.65, 0.70, 0.77]:
+    for alpha in [0.6667, 0.6749, 0.6961, 0.7003]:
         e0_20, c1_0, c2_0 = solve_gs_sparse(20, nn20, d1_20, d2_20, alpha=alpha, delta=0.0)
-        e1_20, _, _ = solve_gs_sparse(20, nn20, d1_20, d2_20, alpha=alpha, delta=0.05)
+        e1_20, c1_1, c2_1 = solve_gs_sparse(20, nn20, d1_20, d2_20, alpha=alpha, delta=0.05)
         chi20 = -2.0 * (e1_20 - e0_20) / (0.05 ** 2)
         chi20_vals[alpha] = chi20
-        if alpha == 0.65:
+        if alpha <= 0.675:
             assert abs(e0_20 + 0.375) < 1e-10 and abs(chi20) < 1e-8
-        print(f"  N=20 alpha={alpha:.2f}: e(0)={e0_20:.6f}, chi_B2={chi20:.4f}")
-
-    # Verify chi_B2 inclusion preserves >8x ratio:
-    lam_crit_70_chi = 1.0 / (1.0 / lam_crit_boos70 + 2.0 * chi20_vals[0.70])
-    lam_crit_77_chi = 1.0 / (1.0 / lam_crit_xi77 + 2.0 * chi20_vals[0.77])
-    print(f"  Including N=20 chi_B2 feedback: lam_crit(0.70)={lam_crit_70_chi:.4f}, "
-          f"lam_crit(0.77)<{lam_crit_77_chi:.4f} (ratio > {lam_crit_70_chi/lam_crit_77_chi:.1f}x).")
-    assert lam_crit_70_chi / lam_crit_77_chi > 7.5
+        print(f"  N=20 alpha={alpha:.4f}: e(0)={e0_20:.6f}, c1(0)={c1_0:+.4f}, chi_B2={chi20:.4f}, Delta_c(0.05)={c1_1-c2_1:+.4f}")
+    assert abs(chi20_vals[0.7003] - 0.1317) < 0.002
 
 
 def build_ssm_16_bonds():
@@ -262,7 +427,7 @@ def solve_gs_sparse(N, nn, d1, d2, alpha, delta):
 
 
 # ==============================================================================
-# PART II: EXACT O(1/S) 3D SSM ISWT, BARE COUPLINGS, T_N & 3D QSL INSTABILITY
+# PART II: COMPLETE O(1/S) 3D SSM ISWT, BARE COUPLINGS, T_N & 3D QSL INSTABILITY
 # ==============================================================================
 def build_bdg_matrices(kx, ky, kz, J, J_D, J_c, S=0.5):
     shape = np.broadcast_shapes(np.shape(kx), np.shape(ky), np.shape(kz))
@@ -350,8 +515,6 @@ def compute_iswt(J, J_D, J_c, S=0.5, Nk_xy=48, Nk_z=16):
     ex, ey = np.exp(0.5j * kx), np.exp(0.5j * ky)
     pair_02 = np.sum(T[..., 0, 0:2] * np.conj(T[..., 2, 0:2]), axis=-1)
     pair_03 = np.sum(T[..., 0, 0:2] * np.conj(T[..., 3, 0:2]), axis=-1)
-    pair_12 = np.sum(T[..., 1, 0:2] * np.conj(T[..., 2, 0:2]), axis=-1)
-    pair_13 = np.sum(T[..., 1, 0:2] * np.conj(T[..., 3, 0:2]), axis=-1)
 
     DJ_02 = np.mean(cx * pair_02)
     DJ_03 = np.mean(cy * pair_03)
@@ -431,14 +594,13 @@ def compute_2d_rho_s_1overS(J, J_D, S=0.5, Nk=32):
     _, e_zp0_b = compute_2d_twisted_lsw_energy(0.0, 0.0, J, J_D, S=S, Nk=2 * Nk)
     _, e_zp1_b = compute_2d_twisted_lsw_energy(th, phi, J, J_D, S=S, Nk=2 * Nk)
     rho_zp_b = 2.0 * (e_zp1_b - e_zp0_b) / th ** 2
-    # Richardson extrapolation eliminates the O(1/Nk) 2D Goldstone tail identically
     rho_zp = 2.0 * rho_zp_b - rho_zp_a
     return rho_cl, rho_zp, rho_cl + rho_zp
 
 
 def run_part_II():
     print("\n" + "=" * 78)
-    print("PART II: EXACT O(1/S) 3D SSM ISWT, BARE COUPLINGS, T_N & 3D QSL INSTABILITY")
+    print("PART II: COMPLETE O(1/S) 3D SSM ISWT, BARE COUPLINGS, T_N & 3D QSL INSTABILITY")
     print("=" * 78)
 
     # 1. Benchmarks
@@ -465,9 +627,9 @@ def run_part_II():
     # Goldstone preservation under bond-selective (Z_J, Z_D, Z_c)
     w_110_ren = mode_energies_at(1.0, 1.0, 0.0, fogh["Z_J"] * 4.28, fogh["Z_D"] * 2.36, fogh["Z_c"] * 0.053)
     assert w_110_ren[0] < 1e-5
-    print(f"[OK] Exact Goldstone theorem preserved under O(1/S) ISWT: w_ISWT(1,1,0)={w_110_ren[0]:.2e} meV.")
+    print(f"[OK] Goldstone theorem preserved under O(1/S) ISWT: w_ISWT(1,1,0)={w_110_ren[0]:.2e} meV.")
 
-    # Chen 2025 Eq. B10 + iPEPS alpha=1.1 cross-check
+    # Chen 2025 (alpha=1.1, 2D) iPEPS cross-check
     r11 = compute_iswt(1.1, 1.0, 0.0, Nk_xy=64, Nk_z=1)
     wX_lsw = mode_energies_at(0.5, 0.0, 0.0, 1.1, 1.0, 0.0)
     wX_iswt = mode_energies_at(0.5, 0.0, 0.0, r11["Z_J"] * 1.1, r11["Z_D"] * 1.0, 0.0)
@@ -507,7 +669,6 @@ def run_part_II():
         Jccol = (inv_sc(J_m, JD_m, Jc_m + 1e-4) - inv_sc(J_m, JD_m, Jc_m - 1e-4)) / (2e-4)
         sig = np.sqrt((Jcol * dJ) ** 2 + (JDcol * dJD) ** 2 + (Jccol * dJc) ** 2)
 
-        # Strict perturbative O(1/S) inversion
         def res_pt(x):
             rb = compute_iswt(x[0], x[1], x[2], Nk_xy=32, Nk_z=12)
             return np.array([rb["Z_J"] * x[0] - J_m, rb["Z_D"] * x[1] - JD_m, rb["Z_c"] * x[2] - Jc_m])
@@ -534,8 +695,7 @@ def run_part_II():
     sc42, pt42 = reextract_with_errors(4.30, 0.10, 2.50, 0.20, 0.049, 0.006, "Cederholm 2026 (4.2 GPa)")
     sc55, pt55 = reextract_with_errors(4.28, 0.14, 2.36, 0.26, 0.053, 0.003, "Fogh 2024 (5.5 GPa)")
 
-    # Verify Shi 2022 linear J(P) matches re-extracted J_bare at 5.5 GPa to <1.2%!
-    J_shi_55 = 51.35 - 1.43 * 5.5
+    J_shi_55 = 51.345 - 1.43 * 5.5
     assert abs(sc55[0] * MEV_TO_K - J_shi_55) / J_shi_55 < 0.015
     print(f"[OK] Bare J(5.5 GPa) = {sc55[0]*MEV_TO_K:.2f} K matches Shi 2022 linear J(5.5) = {J_shi_55:.2f} K to "
           f"{100*abs(sc55[0]*MEV_TO_K - J_shi_55)/J_shi_55:.2f}%!")
@@ -769,7 +929,6 @@ def run_part_III():
     B_xtrg_16 = 1.6 * J_D_268 / ZEEMAN_K_PER_T
     B_xtrg_22 = 2.2 * J_D_268 / ZEEMAN_K_PER_T
     h_exp_15 = ZEEMAN_K_PER_T * 1.5 / J_D_268
-    h_exp_30 = ZEEMAN_K_PER_T * 3.0 / J_D_268
     h_exp_70 = ZEEMAN_K_PER_T * 7.0 / J_D_275
     B_afaf_xtrg = 2.0 * J_D_320 / ZEEMAN_K_PER_T  # 63.3 T at J_D(3.2 GPa) vs exp 2.0 T
     CT_xtrg_SI = 1.7 * (2.0 * R_GAS / J_D_268)    # 0.5358 J K^-2 mol-f.u.^-1
@@ -795,7 +954,6 @@ def run_part_III():
     print(f"  At 2.68 GPa, B=3.0 T (E_F={EF_3p0:.3f} K): Phi(1.7K)/Phi(0.4K) = {rise_3p0:.2f}x (Phi(1.7K)={phi_dirac_exact(1.7/EF_3p0):.3f})")
     assert rise_1p5 > 3.2 and rise_3p0 > 2.3
 
-    # Wilson-ratio / Stoner squeeze bounds (raw 1.1--1.2 and addenda-subtracted 0.85)
     EF_star_min = 1.5 / u_20
     R_W_min = EF_star_min / EF_1p5
     for lbl, gam in [("raw 1.1", 1.1), ("raw 1.2", 1.2), ("addenda-sub 0.85", 0.85)]:
@@ -806,10 +964,9 @@ def run_part_III():
               f"Squeezed 1.5 T (R_W>={R_W_min:.2f}): M/M_sat>={100*M15_sq:.2f}% (NMR bound <2% to 15 T!)")
         assert M7_dir > 0.04 and M15_sq > 0.038
 
-    # Velocity & pi-flux lattice verification
     c_NN_268 = 0.84 * J_D_268  # 44.315 K (Chen 2025 Fig. 4f)
     gam_dir_3T = (np.pi / 6.0) * 4.0 * R_GAS * (ZEEMAN_K_PER_T * 3.0) / (c_NN_268 ** 2)
-    c_lat_1K, m_lat_1K = lattice_piflux_thermo(c_NN_268 / 2.0, 1.0, EF_3p0, Nk=400)
+    c_lat_1K, _ = lattice_piflux_thermo(c_NN_268 / 2.0, 1.0, EF_3p0, Nk=400)
     c_cont_1K = gam_dir_3T * phi_dirac_exact(1.0 / EF_3p0)
     assert abs(c_lat_1K - c_cont_1K) / c_cont_1K < 0.02
     print(f"  Velocity check (c_NN=0.84 J_D={c_NN_268:.1f} K, N_f=4, B=3 T): gamma_Dirac={gam_dir_3T:.4f} J/K^2/mol "

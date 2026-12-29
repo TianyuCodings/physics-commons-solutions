@@ -1,33 +1,70 @@
-=========================================================================================================
+================================================================================================================
 PC-003186 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO NETWORK CALLS)
-=========================================================================================================
+================================================================================================================
 
 [SECTION 1] Data Integrity & Exact Standardization Identities
   DES-Dovekie (N=1820): MU - mB = 19.3105 + 0.1686*x1 - 3.1440*c - 1.0000*biasCor_mu + 0.0331*(M>=10), resid std = 0.00017 mag
-  Pantheon+ (N=1701): std(mB - (-2.5 log10(x0) + 10.635001)) = 0.000030 mag (PROVES mB is pure raw SALT2 with ZERO biasCor_m_b!)
+  Pantheon+ (N=1701): std(mB - (-2.5 log10(x0) + 10.635001)) = 0.000030 mag (raw SALT2, ZERO biasCor_m_b)
   Pantheon+ (N=1701): m_b_corr - mB = -0.0524 + 0.1475*x1 - 3.0922*c - 1.0000*biasCor_m_b, resid std = 0.000042 mag
 
-[SECTION 2] PILLAR 1: Direct 'Evolution-Free' Coeval Young-Host Cosmology Test
-  --- 2A. DES-Dovekie Published BBC (Full STAT+SYS Sub-Covariance) ---
-    Full DES-Dovekie                   (N=1820) | Om_SN=0.3303±0.0153 | SN wCDM q0=-0.423[-0.076,+0.070] (11.6s acc) | Joint IS(ESS=1242): w0=-0.819 q0=-0.344±0.062 P(q0>0)=0.0000
-    SF (sSFR>-10.5, P>0.99)            (N=1227) | Om_SN=0.3284±0.0173 | SN wCDM q0=-0.374[-0.085,+0.078] (10.3s acc) | Joint IS(ESS=1224): w0=-0.804 q0=-0.328±0.068 P(q0>0)=0.0000
-    Strong SF (sSFR>-10.0)             (N= 992) | Om_SN=0.3257±0.0196 | SN wCDM q0=-0.306[-0.073,+0.033] (9.1s acc) | Joint IS(ESS=1204): w0=-0.780 q0=-0.301±0.077 P(q0>0)=0.0001
-    Ultra-young (sSFR>-9.5)            (N= 514) | Om_SN=0.3283±0.0304 | SN wCDM q0=-0.349[-0.176,+0.106] (5.6s acc) | Joint IS(ESS=1012): w0=-0.749 q0=-0.265±0.109 P(q0>0)=0.0093
-    Blue host (u-r<1.0)                (N= 813) | Om_SN=0.3538±0.0223 | SN wCDM q0=-0.321[-0.121,+0.090] (7.1s acc) | Joint IS(ESS=1203): w0=-0.733 q0=-0.247±0.080 P(q0>0)=0.0016
-    Dust-free blue SF (c<0, sSFR>-10)  (N= 522) | Om_SN=0.3489±0.0275 | SN wCDM q0=-0.268[-0.081,+0.045] (5.9s acc) | Joint IS(ESS=1143): w0=-0.696 q0=-0.206±0.093 P(q0>0)=0.0147
-    Quiescent (sSFR<=-10.5)            (N= 392) | Om_SN=0.3609±0.0293 | SN wCDM q0=-0.329[-0.140,+0.109] (5.4s acc) | Joint IS(ESS=1133): w0=-0.709 q0=-0.220±0.093 P(q0>0)=0.0105
-  --- 2B. DES-Dovekie Mass-Step-Removed BBC & RAW SALT3 (No BBC, No Mass Step, No R_V) ---
-    Full DES-Dovekie                   | NoMassBBC: Om=0.3284 q0=-0.347±0.064 | RAW SALT3: Om=0.4058±0.0168 q0=-0.207
-    SF (sSFR>-10.5, P>0.99)            | NoMassBBC: Om=0.3289 q0=-0.322±0.071 | RAW SALT3: Om=0.3795±0.0185 q0=-0.246
-    Ultra-young (sSFR>-9.5)            | NoMassBBC: Om=0.3233 q0=-0.279±0.115 | RAW SALT3: Om=0.3621±0.0319 q0=-0.226
-    Dust-free blue SF (c<0, sSFR>-10)  | NoMassBBC: Om=0.3415 q0=-0.222±0.098 | RAW SALT3: Om=0.3578±0.0278 q0=-0.241
-    Quiescent (sSFR<=-10.5)            | NoMassBBC: Om=0.3505 q0=-0.255±0.098 | RAW SALT3: Om=0.4379±0.0321 q0=-0.082
-  --- 2C. Pantheon+ (zHD > 0.01, N=1590) Coeval Proxies (BBC & RAW SALT2) ---
-    Full Pantheon+ (zHD>0.01)      (N=1590) | BBC: Om=0.3316±0.0182 w0=-0.854 q0=-0.383±0.063 | RAW SALT2: Om=0.3313 q0=-0.359
-    Low-mass (7.01<logM<10)        (N= 605) | BBC: Om=0.3398±0.0268 w0=-0.777 q0=-0.295±0.088 | RAW SALT2: Om=0.3398 q0=-0.272
-    High-mass (logM>=10)           (N= 864) | BBC: Om=0.3104±0.0225 w0=-0.909 q0=-0.447±0.074 | RAW SALT2: Om=0.3158 q0=-0.405
-    Low-mass + high-x1 (youngest)  (N= 415) | BBC: Om=0.3445±0.0304 w0=-0.761 q0=-0.276±0.098 | RAW SALT2: Om=0.3317 q0=-0.288
-    Dust-free blue + low-mass      (N= 407) | BBC: Om=0.3426±0.0296 w0=-0.736 q0=-0.249±0.096 | RAW SALT2: Om=0.3265 q0=-0.248
+[SECTION 2] PILLAR 1: Coevality Audit, Redshift-Binned Age Matching, Son+25 Fig. 10 & Model-Family Breakdown
+  --- 2A. SFH+DTD Host/Progenitor Age Calibration & Fixed-sSFR Drift Audit (DES P>0.99, N=1619) ---
+    Delayed-tau t_host validation: corr(u-r, t_host) = +0.827 (vs corr(u-r, sSFR) = -0.653), corr(logM, t_host) = +0.545
+    Full P>0.99                       (N=1619) | lo->hi t_host: 6.40->2.97 (d=-3.43, sl=-3.44) | tp_C14: 4.75->2.49 (sl=-2.12) | tp_W26: 3.57->1.98 (sl=-1.38)
+    Fixed SF (sSFR>-10.5)             (N=1227) | lo->hi t_host: 4.97->2.31 (d=-2.66, sl=-2.74) | tp_C14: 2.97->1.76 (sl=-1.25) | tp_W26: 1.56->1.12 (sl=-0.52)
+    Fixed Strong SF (sSFR>-10.0)      (N= 992) | lo->hi t_host: 3.98->1.92 (d=-2.06, sl=-1.79) | tp_C14: 2.23->1.43 (sl=-0.65) | tp_W26: 1.04->0.81 (sl=-0.20)
+    Fixed Starburst (sSFR>-9.5)       (N= 514) | lo->hi t_host: 2.03->0.73 (d=-1.29, sl=-0.83) | tp_C14: 1.29->0.68 (sl=-0.41) | tp_W26: 0.61->0.29 (sl=-0.21)
+    Quiescent (sSFR<=-10.5)           (N= 392) | lo->hi t_host: 9.59->4.42 (d=-5.16, sl=-6.17) | tp_C14: 8.74->4.11 (sl=-5.37) | tp_W26: 8.06->3.88 (sl=-4.72)
+    z-bin Matched t_host~2.9 Gyr      (N= 459) | lo->hi t_host: 2.91->2.95 (d=+0.03, sl=+0.08) | tp_C14: 1.69->2.18 (sl=+0.60) | tp_W26: 0.81->1.44 (sl=+0.69)
+    z-bin Matched young t_host~1.5    (N= 322) | lo->hi t_host: 1.62->1.35 (d=-0.27, sl=-0.10) | tp_C14: 1.12->1.06 (sl=-0.00) | tp_W26: 0.51->0.54 (sl=+0.06)
+    z-bin Matched C14 t_prog~1.8      (N= 970) | lo->hi t_host: 3.47->2.47 (d=-1.00, sl=-0.84) | tp_C14: 1.94->1.89 (sl=+0.03) | tp_W26: 0.89->1.25 (sl=+0.34)
+    z-bin Matched W26 t_prog~1.0      (N= 997) | lo->hi t_host: 4.25->2.14 (d=-2.11, sl=-2.09) | tp_C14: 2.41->1.61 (sl=-0.76) | tp_W26: 1.15->0.97 (sl=-0.20)
+    z-bin Matched Exp-tau t_host~2.5  (N= 304) | lo->hi t_host: 3.34->2.47 (d=-0.88, sl=-0.88) | tp_C14: 1.87->1.70 (sl=-0.13) | tp_W26: 0.87->0.94 (sl=+0.04)
+    Detailed 6-bin profile for z-bin Matched t_host ~ 2.9 Gyr (N=459):
+      [0.02,0.15) N= 32 <z>=0.059 <sSFR>=-9.40 <t_host>=2.91 <tp_C14>=1.69 <tp_W26>=0.81
+      [0.15,0.30) N= 43 <z>=0.244 <sSFR>=-9.44 <t_host>=2.93 <tp_C14>=1.76 <tp_W26>=0.89
+      [0.30,0.45) N=103 <z>=0.374 <sSFR>=-9.48 <t_host>=2.94 <tp_C14>=1.82 <tp_W26>=0.94
+      [0.45,0.60) N= 89 <z>=0.544 <sSFR>=-9.54 <t_host>=2.95 <tp_C14>=1.86 <tp_W26>=0.95
+      [0.60,0.80) N=140 <z>=0.683 <sSFR>=-9.64 <t_host>=2.95 <tp_C14>=1.98 <tp_W26>=1.07
+      [0.80,1.15) N= 52 <z>=0.901 <sSFR>=-9.89 <t_host>=2.95 <tp_C14>=2.18 <tp_W26>=1.44
+  --- 2B. DES-Dovekie Full Model-Family Audit (SN-only LCDM/wCDM/w0waCDM vs Joint SN+BAO & SN+BAO+CMB) ---
+    Full DES-Dovekie             (N=1820) | Om_SN=0.3303±0.0153 | SN dc(q0=0): LCDM=318.8 wCDM=134.8(11.6s) w0wa3=6.94[1s:6.94] w0waF=0.07[1s:0.00] | SN+BAO q0=-0.367(dc0=18.64) | SN+BAO+CMB q0=-0.347±0.064 dc0=27.50(5.2s) dc178=60.34(7.8s) IS[ESS=1242]: q0=-0.344±0.062 P(>0)=0.0000
+    SF (sSFR>-10.5, P>0.99)      (N=1227) | Om_SN=0.3284±0.0173 | SN dc(q0=0): LCDM=251.3 wCDM=106.5(10.3s) w0wa3=2.79[1s:2.79] w0waF=0.06[1s:0.00] | SN+BAO q0=-0.344(dc0=13.74) | SN+BAO+CMB q0=-0.331±0.070 dc0=20.82(4.6s) dc178=47.43(6.9s) IS[ESS=1224]: q0=-0.328±0.068 P(>0)=0.0000
+    Strong SF (sSFR>-10.0)       (N= 992) | Om_SN=0.3257±0.0196 | SN dc(q0=0): LCDM=196.8 wCDM= 83.5( 9.1s) w0wa3=0.21[1s:0.21] w0waF=0.00[1s:0.00] | SN+BAO q0=-0.307(dc0=8.75) | SN+BAO+CMB q0=-0.305±0.079 dc0=14.06(3.7s) dc178=34.20(5.8s) IS[ESS=1204]: q0=-0.301±0.077 P(>0)=0.0001
+    Starburst (sSFR>-9.5)        (N= 514) | Om_SN=0.3283±0.0304 | SN dc(q0=0): LCDM= 79.4 wCDM= 31.2( 5.6s) w0wa3=0.46[1s:0.46] w0waF=0.11[1s:0.11] | SN+BAO q0=-0.300(dc0=4.03) | SN+BAO+CMB q0=-0.268±0.115 dc0= 5.42(2.3s) dc178=14.72(3.8s) IS[ESS=1012]: q0=-0.265±0.109 P(>0)=0.0093
+    Blue host (u-r<1.0)          (N= 813) | Om_SN=0.3538±0.0223 | SN dc(q0=0): LCDM=135.0 wCDM= 51.0( 7.1s) w0wa3=1.14[1s:1.14] w0waF=0.60[1s:0.60] | SN+BAO q0=-0.270(dc0=6.33) | SN+BAO+CMB q0=-0.250±0.084 dc0= 8.76(3.0s) dc178=24.97(5.0s) IS[ESS=1203]: q0=-0.247±0.080 P(>0)=0.0016
+    Dust-free blue SF (c<0,>-10) (N= 522) | Om_SN=0.3489±0.0275 | SN dc(q0=0): LCDM= 90.8 wCDM= 35.3( 5.9s) w0wa3=0.00[1s:0.00] w0waF=0.17[1s:0.00] | SN+BAO q0=-0.202(dc0=2.77) | SN+BAO+CMB q0=-0.209±0.098 dc0= 4.57(2.1s) dc178=15.38(3.9s) IS[ESS=1143]: q0=-0.206±0.093 P(>0)=0.0147
+    Matched t_host ~ 2.9 Gyr     (N= 459) | Om_SN=0.3094±0.0253 | SN dc(q0=0): LCDM=120.5 wCDM= 54.0( 7.3s) w0wa3=7.72[1s:7.72] w0waF=1.22[1s:0.00] | SN+BAO q0=-0.497(dc0=12.20) | SN+BAO+CMB q0=-0.400±0.106 dc0=13.96(3.7s) dc178=28.50(5.3s) IS[ESS=1084]: q0=-0.396±0.100 P(>0)=0.0001
+    Matched young t_host ~ 1.5   (N= 322) | Om_SN=0.3113±0.0321 | SN dc(q0=0): LCDM= 75.0 wCDM= 30.4( 5.5s) w0wa3=0.02[1s:0.02] w0waF=0.02[1s:0.02] | SN+BAO q0=-0.268(dc0=2.63) | SN+BAO+CMB q0=-0.255±0.127 dc0= 4.05(2.0s) dc178=11.48(3.4s) IS[ESS=900]: q0=-0.252±0.120 P(>0)=0.0140
+    Matched C14 t_prog ~ 1.8     (N= 970) | Om_SN=0.3327±0.0202 | SN dc(q0=0): LCDM=176.3 wCDM= 68.1( 8.3s) w0wa3=1.35[1s:1.35] w0waF=1.77[1s:0.00] | SN+BAO q0=-0.299(dc0=7.38) | SN+BAO+CMB q0=-0.290±0.084 dc0=11.45(3.4s) dc178=28.96(5.4s) IS[ESS=1200]: q0=-0.286±0.081 P(>0)=0.0003
+    Matched W26 t_prog ~ 1.0     (N= 997) | Om_SN=0.3259±0.0187 | SN dc(q0=0): LCDM=216.9 wCDM= 91.9( 9.6s) w0wa3=1.75[1s:1.75] w0waF=0.02[1s:0.00] | SN+BAO q0=-0.348(dc0=12.13) | SN+BAO+CMB q0=-0.331±0.076 dc0=18.06(4.2s) dc178=41.28(6.4s) IS[ESS=1211]: q0=-0.328±0.073 P(>0)=0.0000
+    Matched Exp-tau t_host ~ 2.5 (N= 304) | Om_SN=0.3054±0.0277 | SN dc(q0=0): LCDM=108.2 wCDM= 50.3( 7.1s) w0wa3=0.03[1s:0.03] w0waF=0.03[1s:0.03] | SN+BAO q0=-0.341(dc0=6.52) | SN+BAO+CMB q0=-0.322±0.104 dc0= 9.46(3.1s) dc178=22.35(4.7s) IS[ESS=1090]: q0=-0.319±0.099 P(>0)=0.0018
+    Quiescent (sSFR<=-10.5)      (N= 392) | Om_SN=0.3609±0.0293 | SN dc(q0=0): LCDM= 76.2 wCDM= 29.3( 5.4s) w0wa3=0.71[1s:0.71] w0waF=0.16[1s:0.00] | SN+BAO q0=-0.237(dc0=3.82) | SN+BAO+CMB q0=-0.223±0.098 dc0= 5.19(2.3s) dc178=16.52(4.1s) IS[ESS=1133]: q0=-0.220±0.093 P(>0)=0.0105
+  --- 2C. Cosmology-Free Full-Covariance Differential Test: Quiescent vs Age-Matched Coeval ---
+    Q vs Matched t_host ~ 2.9 Gyr (N_c=457,N_q=392) | d(dAge/dz)=-6.23(host)/-5.94(C14) | Son25 pred b1=+0.1869/+0.1782 mag/z | OBS BBC b1=-0.0599±0.0412 (-6.0s/-5.8s, s_imp=+0.0096±0.0066) | RAW free-(a,b) b1=-0.0733±0.0413 (-6.3s)
+    Q vs Matched C14 t_prog ~ 1.8 (N_c=966,N_q=392) | d(dAge/dz)=-5.27(host)/-5.34(C14) | Son25 pred b1=+0.1580/+0.1602 mag/z | OBS BBC b1=-0.0142±0.0359 (-4.8s/-4.9s, s_imp=+0.0027±0.0068) | RAW free-(a,b) b1=-0.0514±0.0360 (-5.8s)
+    Q vs Starburst (sSFR > -9.5)  (N_c=514,N_q=392) | d(dAge/dz)=-5.34(host)/-4.95(C14) | Son25 pred b1=+0.1602/+0.1486 mag/z | OBS BBC b1=-0.0399±0.0488 (-4.1s/-3.9s, s_imp=+0.0075±0.0091) | RAW free-(a,b) b1=-0.0817±0.0489 (-4.9s)
+  --- 2D. Direct Comparison with Son et al. (2025, Sec. 5 & Fig. 10): 0.05<z<0.40 Young + 0.60<=z<=0.80 All ---
+    Pantheon+ x (G11+R19) window: low-z young (<4.5 Gyr) N=87 (mean Age=3.12 Gyr) + high-z all N=99 (total N=186)
+      Pantheon+ BBC                      | actual low-z offset=+0.0165 mag | M0-marg dchi2[w0wa-LCDM]=-2.41 (Om_SN=0.3805±0.0449, Joint q0=-0.069±0.158) | FIXED -0.146 offset dchi2=-92.16
+      Pantheon+ RAW SALT2 (no mass step) | actual low-z offset=+0.0097 mag | M0-marg dchi2[w0wa-LCDM]=+1.89 (Om_SN=0.3415±0.0424, Joint q0=-0.150±0.157) | FIXED -0.146 offset dchi2=-72.25
+    DES-Dovekie exact Son+25 window: low-z matched N=265 (mean t_host=3.180 Gyr) + high-z all N=369 (mean t_host=3.197 Gyr, total N=634)
+      DES-Dovekie BBC                    | actual low-z offset=+0.0093 mag | M0-marg dchi2[w0wa-LCDM]=+24.23 (Om_SN=0.3028±0.0231, Joint q0=-0.350±0.103) | FIXED -0.146 offset dchi2=-421.20
+      DES-Dovekie RAW SALT3              | actual low-z offset=+0.0341 mag | M0-marg dchi2[w0wa-LCDM]=+0.72 (Om_SN=0.3578±0.0252, Joint q0=-0.176±0.104) | FIXED -0.146 offset dchi2=-438.83
+  --- 2E. DES-Dovekie Mass-Step-Removed BBC & RAW SALT3 (No BBC, No Mass Step, No R_V) ---
+    Full DES-Dovekie             | NoMassBBC: Om=0.3284 q0=-0.347±0.064 | RAW SALT3: Om=0.4058±0.0168 q0=-0.207
+    SF (sSFR>-10.5, P>0.99)      | NoMassBBC: Om=0.3289 q0=-0.322±0.071 | RAW SALT3: Om=0.3795±0.0185 q0=-0.246
+    Starburst (sSFR>-9.5)        | NoMassBBC: Om=0.3233 q0=-0.279±0.115 | RAW SALT3: Om=0.3621±0.0319 q0=-0.226
+    Matched t_host ~ 2.9 Gyr     | NoMassBBC: Om=0.3002 q0=-0.427±0.106 | RAW SALT3: Om=0.3698±0.0280 q0=-0.235
+    Matched C14 t_prog ~ 1.8     | NoMassBBC: Om=0.3280 q0=-0.302±0.084 | RAW SALT3: Om=0.3834±0.0217 q0=-0.183
+    Dust-free blue SF (c<0,>-10) | NoMassBBC: Om=0.3415 q0=-0.222±0.098 | RAW SALT3: Om=0.3578±0.0278 q0=-0.241
+    Quiescent (sSFR<=-10.5)      | NoMassBBC: Om=0.3505 q0=-0.255±0.098 | RAW SALT3: Om=0.4379±0.0321 q0=-0.082
+  --- 2F. Pantheon+ (zHD > 0.01, N=1590) Coeval Proxies (Full Model-Family + RAW SALT2) ---
+    Full Pantheon+ (zHD>0.01)      (N=1590) | BBC Om=0.3316±0.0182 | SN dc(q0=0): LCDM=232.2 wCDM=109.4(10.5s) w0wa3=15.44[1s:15.44] w0waF=5.88[1s:5.88] | SN+BAO q0=-0.427(dc0=29.48) | SN+BAO+CMB w0=-0.854 q0=-0.383±0.063(dc0=35.66) | RAW SALT2: Om=0.3313 q0=-0.359
+    Low-mass (7.01<logM<10)        (N= 605) | BBC Om=0.3398±0.0268 | SN dc(q0=0): LCDM=102.9 wCDM= 45.3( 6.7s) w0wa3= 3.54[1s: 3.54] w0waF=3.32[1s:3.32] | SN+BAO q0=-0.325(dc0= 9.11) | SN+BAO+CMB w0=-0.777 q0=-0.295±0.088(dc0=11.20) | RAW SALT2: Om=0.3398 q0=-0.272
+    High-mass (logM>=10)           (N= 864) | BBC Om=0.3104±0.0225 | SN dc(q0=0): LCDM=167.3 wCDM= 88.6( 9.4s) w0wa3=15.97[1s:15.97] w0waF=2.50[1s:2.50] | SN+BAO q0=-0.511(dc0=30.91) | SN+BAO+CMB w0=-0.909 q0=-0.447±0.074(dc0=35.30) | RAW SALT2: Om=0.3158 q0=-0.405
+    Low-mass + high-x1 (youngest)  (N= 415) | BBC Om=0.3445±0.0304 | SN dc(q0=0): LCDM= 77.9 wCDM= 33.3( 5.8s) w0wa3= 2.89[1s: 2.89] w0waF=2.67[1s:2.67] | SN+BAO q0=-0.311(dc0= 6.59) | SN+BAO+CMB w0=-0.761 q0=-0.276±0.098(dc0= 7.88) | RAW SALT2: Om=0.3317 q0=-0.288
+    Dust-free blue + low-mass      (N= 407) | BBC Om=0.3426±0.0296 | SN dc(q0=0): LCDM= 82.8 wCDM= 36.0( 6.0s) w0wa3= 1.73[1s: 1.73] w0waF=1.73[1s:1.73] | SN+BAO q0=-0.262(dc0= 5.10) | SN+BAO+CMB w0=-0.736 q0=-0.249±0.096(dc0= 6.81) | RAW SALT2: Om=0.3265 q0=-0.248
 
 [SECTION 3] PILLAR 2: Simultaneous Non-Linear Standardization (ZTF DR2, DES-Dovekie, Pantheon+)
   --- 3A. ZTF SN Ia DR2 Volume-Limited (z <= 0.06, N=883, Zero Malmquist Bias) ---
@@ -117,6 +154,6 @@ PC-003186 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO NETWORK 
   Chung+25/Park+26 HR_young(z) audit (G11 N=165): corr(z,Age)=-0.1522, K_trans=-Cov(z,A)/Var(A)=+0.00453 z/Gyr
   1000-draw Pure-Mass-Step Null MC (0.08 mag step, s_age=0): FPR(|t|>2)=51.2%, FPR(|t|>3)=16.6%
 
-=========================================================================================================
-ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 92.2s
-=========================================================================================================
+================================================================================================================
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 144.5s
+================================================================================================================

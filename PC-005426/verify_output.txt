@@ -85,13 +85,15 @@ Guo et al. force prefactor               = 2.5483e-10 N (paper: 2.57e-10 N)
 ==============================================================================
 MODULE 3: UNIVERSAL NESS THERMOMETRY vs DIRECT DRAG THEOREMS
 ==============================================================================
---- 3A. Sharper Universal NESS Lower Bound T_tilde / T > E_f[1/y] > 1/gamma ---
-  v=0.0100 (gamma=  1.00): 1/g=0.999950 < X=0.999970 < ISO=0.999983 < Y,Z=0.999990 (ISO/Guo=1.000x)
-  v=0.1000 (gamma=  1.01): 1/g=0.994987 < X=0.996986 < ISO=0.998324 < Y,Z=0.998993 (ISO/Guo=1.003x)
-  v=0.5000 (gamma=  1.15): 1/g=0.866025 < X=0.914735 < ISO=0.951426 < Y,Z=0.969772 (ISO/Guo=1.099x)
-  v=0.9000 (gamma=  2.29): 1/g=0.435890 < X=0.556323 < ISO=0.713028 < Y,Z=0.791381 (ISO/Guo=1.636x)
-  v=0.9900 (gamma=  7.09): 1/g=0.141067 < X=0.204412 < ISO=0.377128 < Y,Z=0.463486 (ISO/Guo=2.673x)
-  v=0.9999 (gamma= 70.71): 1/g=0.014142 < X=0.021196 < ISO=0.070033 < Y,Z=0.094452 (ISO/Guo=4.952x)
+--- 3A. General-Spectrum & Anisotropic (X, Y,Z) Extensions of Guo et al. Eq. (35) ---
+  v=0.0100 (gamma=  1.00): Eq.(30) 1/g=0.999950 < X=0.999970 < Eq.(35) ISO=0.999983 < Y,Z=0.999990
+  v=0.1000 (gamma=  1.01): Eq.(30) 1/g=0.994987 < X=0.996986 < Eq.(35) ISO=0.998324 < Y,Z=0.998993
+  v=0.5000 (gamma=  1.15): Eq.(30) 1/g=0.866025 < X=0.914735 < Eq.(35) ISO=0.951426 < Y,Z=0.969772
+  v=0.9000 (gamma=  2.29): Eq.(30) 1/g=0.435890 < X=0.556323 < Eq.(35) ISO=0.713028 < Y,Z=0.791381
+  v=0.9900 (gamma=  7.09): Eq.(30) 1/g=0.141067 < X=0.204412 < Eq.(35) ISO=0.377128 < Y,Z=0.463486
+  v=0.9999 (gamma= 70.71): Eq.(30) 1/g=0.014142 < X=0.021196 < Eq.(35) ISO=0.070033 < Y,Z=0.094452
+  Verified exact identity ln(y_+)/(gamma v) = artanh(v)/(gamma v) [Guo Eq. (35)],
+  sharpness of X / ISO / Y,Z bounds at x0=1e-4 (<1e-7), and general-spectrum Mie Au compliance.
 
 --- 3B. Exact Conductance-Drag Identity & O(v^2/c^2) NESS Shift (Exact Mie Au) ---
   Mie Au T=  300 K: G_rad/(3c^2 Gamma_abs/T) = 1.000000000000, Gamma_tot/Gamma_abs = 1.025, kappa_T = 0.346654 (num 0.346649)
@@ -112,9 +114,9 @@ MODULE 3: UNIVERSAL NESS THERMOMETRY vs DIRECT DRAG THEOREMS
   Exact cancellation factor (alpha_M=1, alpha_E=1): p_NESS_gas / p_drag_abs = 6*(1+pi/8)*|kappa_T| = 8.3562*|kappa_T|
 
 ==============================================================================
-MODULE 4: EXPERIMENTAL FEASIBILITY ATLAS & OPTIMAL MIE WINDOW
+MODULE 4: EXPERIMENTAL FEASIBILITY ATLAS & EXPLICIT DIAMAGNETIC TRAP AUDIT
 ==============================================================================
-Evaluation at v = 1 m/s, tau = 1 s (H2 residual gas, alpha_M = alpha_E = 1):
+--- 4A. Mie Feasibility Atlas (v = 1 m/s, tau = 1 s, H2 gas alpha_M = alpha_E = 1) ---
 SiC a= 0.1um      T= 300K | g_EH=1.792e-12/s | Q_pr=0.028 | Q_abs=0.028 | k_T=+0.262 | p_drag=2.89e-13Pa | p_NG=6.31e-13Pa | SNR_F=5.39e-05 | SNR_T=8.15e-14
 SiC a= 0.5um      T= 300K | g_EH=2.393e-12/s | Q_pr=0.188 | Q_abs=0.121 | k_T=+0.254 | p_drag=1.93e-12Pa | p_NG=2.64e-12Pa | SNR_F=6.97e-04 | SNR_T=8.21e-13
 SiC a= 1.0um      T= 300K | g_EH=5.226e-12/s | Q_pr=0.821 | Q_abs=0.146 | k_T=+0.219 | p_drag=8.43e-12Pa | p_NG=2.76e-12Pa | SNR_F=2.91e-03 | SNR_T=1.56e-12
@@ -144,33 +146,40 @@ Temperature scaling (300 K -> 1000 K):
   Diam a=5.0um: 76.1x increase (effective T^3.60)
   SiC (a=0.1um) single-phonon NESS sign flip kappa_T = 0 at T_flip = 522.5 K
 
---- Direct-Detection Benchmark A: Diamagnetic Diamond a=5.0 um, T=1000 K, B_0=10 T ---
-  Levitation criterion B|grad B|          = 1966.1 T^2/m (grad B = 196.6 T/m at 10 T)
-  Diamagnetic trap velocity ceiling v_max = 0.706 m/s (eval at v_rms = 0.353 m/s)
-  gamma_EH                                = 1.6700e-10 s^-1 (Q_pr = 1.161)
-  F_EH (v_rms)                            = 1.0838e-22 N
-  sqrt(S_FF_BBR)                          = 2.9112e-21 N/sqrt(Hz)
-  Integration time for SNR_BBR = 1        = 721.5 s (12.0 min)
-  Integration time for SNR_BBR = 5        = 18037.9 s (5.01 hr)
-  Fractional decay in tau(SNR=5)          = 3.012e-06
-  Signal / SQL momentum ratio (tau=tau_5) = 9.430e+06
-  Gas crossover pressure p_crit (H2)      = 2.689e-09 Pa (2.69e-11 mbar)
-  Wall Johnson-Nyquist sqrt(S_FF_JN)      = 2.700e-24 N/sqrt(Hz) (9.27e-04x BBR)
-  Diamagnetic eddy damping (sigma=1e-6)   = 2.753e-17 s^-1 (1.65e-07x gamma_EH)
+--- 4B. Axisymmetric Vertical Solenoid Audit (Diamond a=5.0 um, T=1000 K) ---
+  Levitation criterion B|B'| = 1966.14 T^2/m -> |B'_0| = 196.61 T/m at B_0=10 T
+  Exact axisymmetric Maxwell ceiling: wz_max=17.006 rad/s, wr_max=12.025 rad/s, w_iso=9.819 rad/s
+  Previous naive v_rms=0.3531 m/s requires A >= 2.94 cm (> 1 cm cavity radius!)
+  Isotropic axisymmetric trap (A=5 mm): v_rms=0.0347 m/s -> tau5=518.5 hr (21.6 days)
+  Explicit vertical solenoid (R=[3,8]cm, L=16cm) at B_c=10 T: max B|B'|=733.5 T^2/m < 1966.1 (NO levitation!)
+  Optimal 3D-stable vertical solenoid (B_c=17.5 T): z_eq=8.16 cm, B_eq=9.68 T, B'=-203.0 T/m
+    wz=15.03 rad/s, wr=6.42 rad/s, v_esc=0.1354 m/s; at A=5 mm: v_rms=0.0531 m/s, tau5=221.2 hr (9.2 days)
 
---- Direct-Detection Benchmark B: SiC a=1.0 um, T=1000 K, v_rms=1 m/s (Optical vs Diamagnetic Contrast) ---
+--- 4C. Explicit Horizontal Ioffe-Pritchard Magnetic Bottle (Diamond a=5.0 um, T=1000 K) ---
+  Geometry: 2D quad G=400 T/m (bore R_q=3.0 cm) + opposing thick mirrors R=[5.5,10.5] cm, y=+/-[11,17] cm, B_end=7.0 T
+  Coil loads: J_mirror=316.3 A/mm^2, B_mirror_wind=9.64 T, B_quad_wind=14.63 T; finite 50cm quad err=2.93e-04
+  Cavity liner: R_cav=10.0 mm centered at z_mid=-10.82 mm (radial shield gap=9.18 mm to R_q)
+  Maxwell 3D grid check: max |div B|=2.52e-08 T/m, max |curl B|=7.78e-09 T/m
+  3D equilibrium: (0, 0, -11.420 mm), |B_eq|=4.740 T; valley z in [-11.50, -10.15] mm
+  3D trap frequencies: (wy, wx, wz) = (2.486, 27.180, 29.274) rad/s; v_esc=0.4934 m/s
+  [Conservative (65% v_esc)] vy0=0.321 m/s (151 half-bounces/120s, dE/E=2.2e-07):
+    ymax=8.98 cm, rmax=1.23 mm (wall clearance d_min=8.77 mm = 3830 bar_lambda_T)
+    v_rms=0.2468 m/s, F_EH=7.5751e-23 N, tau(SNR=1)=24.6 min, tau(SNR=5)=10.26 hr
+    dE_EH/E=1.23e-05, dp_sig/dp_SQL=1.93e+07, p_crit(H2)=2.689e-09 Pa
+    eff_gradB=52.0 T/m, gamma_eddy=1.93e-18/s (1.15e-08x g_EH), sqrt(S_JN/S_BBR)=7.43e-04
+  [High-amp    (80% v_esc)] vy0=0.395 m/s (159 half-bounces/120s, dE/E=3.9e-08):
+    ymax=10.39 cm, rmax=1.33 mm (wall clearance d_min=8.67 mm = 3788 bar_lambda_T)
+    v_rms=0.3018 m/s, F_EH=9.2636e-23 N, tau(SNR=1)=16.5 min, tau(SNR=5)=6.86 hr
+    dE_EH/E=8.25e-06, dp_sig/dp_SQL=1.29e+07, p_crit(H2)=2.689e-09 Pa
+    eff_gradB=54.5 T/m, gamma_eddy=2.12e-18/s (1.27e-08x g_EH), sqrt(S_JN/S_BBR)=8.08e-04
+
+--- 4D. Optical Levitation No-Go Contrast (SiC a=1.0 um, T=1000 K, v_rms=1 m/s ref) ---
   gamma_EH            = 1.6875e-09 s^-1 (Q_pr = 2.146)
-  F_EH (v=1 m/s)      = 2.2690e-23 N
   sqrt(S_FF_BBR)      = 7.9154e-22 N/sqrt(Hz)
-  Integration time for SNR_BBR = 1: 1217.0 s (20.3 min)
-  Integration time for SNR_BBR = 5: 30424.3 s (8.45 hr)
-  Fractional velocity decay in tau(SNR=5): dv/v = 5.134e-05
-  Signal / SQL momentum ratio (tau=tau_5): 5.056e+07
-  Gas crossover pressure p_crit (H2):      4.970e-09 Pa (4.97e-11 mbar)
   Optical gravity-support sqrt(S_FF_opt):  7.399e-21 N/sqrt(Hz) (9.3x BBR)
   Optical gravity-support Doppler rate g/c:3.271e-08 s^-1 (19.4x gamma_EH)
-  Diamagnetic eddy damping (sigma=0.01S/m):2.804e-14 s^-1 (1.66e-05x gamma_EH)
+  Reference v=1 m/s: tau(SNR=5)=8.45 hr, p_crit(H2)=4.970e-09 Pa, dp_sig/dp_SQL=5.06e+07
 
 ==============================================================================
-ALL ASSERTIONS PASSED in 19.43 s.
+ALL ASSERTIONS PASSED in 31.87 s.
 ==============================================================================

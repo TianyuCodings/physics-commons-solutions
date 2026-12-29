@@ -1,8 +1,16 @@
-================================================================================
-PC-005519 OFFLINE VERIFICATION SUITE (Direct uJy GHz + FIR + PG + Beaming)
-================================================================================
+====================================================================================
+PC-005519 OFFLINE VERIFICATION SUITE (Revised: Tiered Audit + Calibrated Power Grid)
+====================================================================================
 
-[Pillar 1] Direct microjansky rest-frame ~5 GHz census (zero 144 MHz extrapolation)
+[Dataset Audit] Explicit Tiered Sample Sizes, Frequencies, and Sensitivities
+  Tier 1 (Deep uJy GHz, 2.3-6.2 uJy): K16 6GHz N=178 (faint med err=6.15 uJy, overall med=11.45 uJy); COSMOS 3GHz N=803 (med rms=2.44 uJy); XMM-MIGHTEE 1.31GHz N=814 (med rms=6.20 uJy); White+25 Ks-subset 1.3GHz N=103 (med err=2.29 uJy)
+    -> Tier 1 subtotals: 1795 optically selected + 103 Ks-selected subset = 1898 deep uJy GHz rows
+  Tier 2 (Moderate-depth GHz): DESI x VLA Stripe 82 1.4GHz N=13188 (med rms=65.0 uJy, det=664 = 5.0%)
+  Tier 3 (Deep 144 MHz, alpha=-0.7 extrapolated to 5 GHz): DESI x LoTSS Deep Bootes N=2586 (S_lim=208.1 uJy, 1sig=41.6 uJy, det=574 = 22.2%)
+    -> Total non-PG survey rows: 17672 (15086 GHz-band + 2586 144 MHz extrapolated)
+  Separate Benchmarks (NOT pooled into unimodal total): PG/BQS 5GHz N=84 (strong gap!), SDSS DR7Q Uni==1 FIRST N=5653 (bright-band subset N=1458)
+
+[Pillar 1] Tier 1 Deep uJy GHz census (K16, COSMOS-3GHz, MIGHTEE XMM-LSS) + Tiers 2-3
   K16 total_SED_a-0.7       : N=178 dBIC(M1-M2)=+49.1 dBIC(skt-M2)=-2.32 mu1=-0.418 s1=0.509 M2_2dLL=0.02 NP_2dObj=0.20 (dip=0.804)
   K16 total_SED_a0.0        : N=178 dBIC(M1-M2)=+47.9 dBIC(skt-M2)=-2.17 mu1=-0.543 s1=0.509 M2_2dLL=0.02 NP_2dObj=0.20 (dip=0.803)
   K16 total_specL5100_a-0.7 : N=178 dBIC(M1-M2)=+48.0 dBIC(skt-M2)=-2.35 mu1=-0.344 s1=0.496 M2_2dLL=0.00 NP_2dObj=0.30 (dip=0.760)
@@ -30,23 +38,92 @@ PC-005519 OFFLINE VERIFICATION SUITE (Direct uJy GHz + FIR + PG + Beaming)
   XMM-MIGHTEE Bluest50_gz         : N=394 det=147 (37.3%) dBIC(skt-M2)= -7.8 skt_mu=-0.63 peak=-0.45 M2_2dLL=0.00 NP_2dObj=0.00
   XMM-MIGHTEE Reddest25_gz        : N=197 det= 96 (48.7%) dBIC(skt-M2)= -4.8 skt_mu=-0.26 peak=+0.43 M2_2dLL=0.00 NP_2dObj=0.00
   XMM-MIGHTEE Reddest25_rW1       : N=197 det= 94 (47.7%) dBIC(skt-M2)= +0.1 skt_mu=-0.23 peak=+0.45 M2_2dLL=0.41 NP_2dObj=0.00
-  POOLED Direct uJy GHz complete tail (N_comp=1196, N>=0.5=201): G2=0.09, p=0.9078, counts=[67, 49, 26, 14, 12, 11, 8, 5, 6, 2, 1, 0]
-    GHz Inj-Rec D=0.25 (xmin=+1.62): P(G2>obs)=0.997, 95%-det-power=0.699
-    GHz Inj-Rec D=0.40 (xmin=+1.58): P(G2>obs)=0.990, 95%-det-power=0.428
-    GHz Inj-Rec D=0.55 (xmin=+1.58): P(G2>obs)=0.964, 95%-det-power=0.207
-    GHz Inj-Rec D=0.70 (xmin=+1.58): P(G2>obs)=0.915, 95%-det-power=0.088
-  Stripe82 z002_020_lowz                   : N= 102 det= 31 (30.4%) NP_2dObj=0.08 PAV(comp=  82) G2=5.11 p=0.077
-  Stripe82 z020_080_M44_lt_-22.5           : N= 348 det= 56 (16.1%) NP_2dObj=0.01 PAV(comp= 262) G2=0.14 p=0.964
-  Stripe82 z080_140_M44_lt_-23.5           : N= 787 det= 87 (11.1%) NP_2dObj=0.28 PAV(comp= 681) G2=2.29 p=0.525
-  Stripe82 z140_220_M44_lt_-24_rest4GHz    : N=1650 det=110 ( 6.7%) NP_2dObj=0.25 PAV(comp=1087) G2=4.86 p=0.352
-  Stripe82 z220_340_M44_lt_-24.5_rest5GHz  : N=1234 det= 62 ( 5.0%) NP_2dObj=0.74 PAV(comp= 532) G2=4.12 p=0.396
-  Stripe82 z340_600_highz                  : N= 280 det= 16 ( 5.7%) NP_2dObj=0.00 PAV(comp= 190) G2=1.05 p=0.535
-  Bootes-Deep ALL_z02_34          : N=2509 det=544 (21.7%) skt_mu=-0.03 peak=+0.20 NP_2dObj=0.18
-  Bootes-Deep Faint_M44_-23_-20.5 : N=1202 det=215 (17.9%) skt_mu=-0.17 peak=+0.20 NP_2dObj=0.00
-  Bootes-Deep Bluest50_gz         : N=1255 det=208 (16.6%) skt_mu=-0.15 peak=-1.55 NP_2dObj=0.39
-  Bootes-Deep Reddest25_gz        : N= 628 det=208 (33.1%) skt_mu=+0.29 peak=+0.23 NP_2dObj=0.00
-  Bootes-Deep Lowz_lt_0.20        : N=  31 det= 16 (51.6%) skt_mu=+0.15 peak=-0.02 NP_2dObj=0.00
-  Bootes-Deep Highz_ge_3.40       : N=  46 det= 14 (30.4%) skt_mu=+0.62 peak=+0.23 NP_2dObj=0.14
+  POOLED Tier-1 Direct uJy GHz unbinned (N=1746): dBIC(M1-M2)=+55.8 dBIC(skt-M2)=-8.87 M2_2dLL=0.00 NP_2dObj=0.00 peak=-0.45
+  Shape-flexible unpenalized bimodal log-spline profile on Tier-1 K_pool (ll_uni=-2515.40):
+    valley x_v=+0.88, D<=0.10 (best x2=+1.10, D_act=0.10): 2dLL(uni-bi)=+61.89
+    valley x_v=+0.88, D<=0.25 (best x2=+1.10, D_act=0.26): 2dLL(uni-bi)=+31.38
+    valley x_v=+0.88, D<=0.40 (best x2=+1.10, D_act=0.41): 2dLL(uni-bi)=+19.29
+    valley x_v=+0.88, D<=0.55 (best x2=+1.10, D_act=0.56): 2dLL(uni-bi)=+12.74
+    valley x_v=+1.10, D<=0.10 (best x2=+1.32, D_act=0.10): 2dLL(uni-bi)=+25.95
+    valley x_v=+1.10, D<=0.25 (best x2=+1.32, D_act=0.26): 2dLL(uni-bi)=+10.62
+    valley x_v=+1.10, D<=0.40 (best x2=+1.32, D_act=0.41): 2dLL(uni-bi)= +5.22
+    valley x_v=+1.10, D<=0.55 (best x2=+1.32, D_act=0.56): 2dLL(uni-bi)= +2.65
+    valley x_v=+1.32, D<=0.10 (best x2=+1.54, D_act=0.11): 2dLL(uni-bi)=+22.72
+    valley x_v=+1.32, D<=0.25 (best x2=+1.54, D_act=0.27): 2dLL(uni-bi)= +9.99
+    valley x_v=+1.32, D<=0.40 (best x2=+1.54, D_act=0.42): 2dLL(uni-bi)= +5.23
+    valley x_v=+1.32, D<=0.55 (best x2=+1.54, D_act=0.57): 2dLL(uni-bi)= +2.82
+    valley x_v=+1.54, D<=0.10 (best x2=+1.76, D_act=0.11): 2dLL(uni-bi)=+18.72
+    valley x_v=+1.54, D<=0.25 (best x2=+1.76, D_act=0.27): 2dLL(uni-bi)= +8.27
+    valley x_v=+1.54, D<=0.40 (best x2=+1.76, D_act=0.43): 2dLL(uni-bi)= +4.42
+    valley x_v=+1.54, D<=0.55 (best x2=+1.76, D_act=0.58): 2dLL(uni-bi)= +2.48
+
+[Pillar 1b] Calibrated 2D PAV Non-Detection & Power Grids (noise + empirical sigma_alpha=0.28)
+  Tier-1 Deep uJy GHz (K16+COSMOS+XMM): N_comp=1196 (N[0.5,3.5)=201, N>=0.5=202, N>=1.0=86), G2=0.09, p=0.9051, G2_q95=5.89, CL_b=0.101, counts=[67, 49, 26, 14, 12, 11, 8, 5, 6, 2, 1, 0]
+    Family A (minor shoulder w=0.032, mu1=-0.35, s1=0.77):
+      mu2=1.50 D=0.40 (xmin=+1.25): noiseless[P>obs=0.844, pwr5%=0.074] | noise+a[P>obs=0.853, pwr5%=0.096, CLs=1.460]
+      mu2=1.50 D=0.55 (xmin=+1.23): noiseless[P>obs=0.795, pwr5%=0.054] | noise+a[P>obs=0.782, pwr5%=0.053, CLs=2.159]
+      mu2=1.75 D=0.25 (xmin=+1.48): noiseless[P>obs=0.985, pwr5%=0.407] | noise+a[P>obs=0.983, pwr5%=0.402, CLs=0.171]
+      mu2=1.75 D=0.40 (xmin=+1.43): noiseless[P>obs=0.966, pwr5%=0.264] | noise+a[P>obs=0.955, pwr5%=0.233, CLs=0.448]
+      mu2=1.75 D=0.55 (xmin=+1.40): noiseless[P>obs=0.925, pwr5%=0.141] | noise+a[P>obs=0.903, pwr5%=0.101, CLs=0.964]
+      mu2=2.00 D=0.25 (xmin=+1.62): noiseless[P>obs=0.999, pwr5%=0.718] | noise+a[P>obs=0.999, pwr5%=0.637, CLs=0.008]
+      mu2=2.00 D=0.40 (xmin=+1.58): noiseless[P>obs=0.990, pwr5%=0.420] | noise+a[P>obs=0.986, pwr5%=0.364, CLs=0.143]
+      mu2=2.00 D=0.55 (xmin=+1.58): noiseless[P>obs=0.965, pwr5%=0.211] | noise+a[P>obs=0.946, pwr5%=0.160, CLs=0.532]
+      mu2=2.50 D=0.25 (xmin=+1.88): noiseless[P>obs=1.000, pwr5%=0.844] | noise+a[P>obs=1.000, pwr5%=0.806, CLs=0.000]
+      mu2=2.50 D=0.40 (xmin=+1.85): noiseless[P>obs=0.998, pwr5%=0.572] | noise+a[P>obs=1.000, pwr5%=0.545, CLs=0.000]
+      mu2=2.50 D=0.55 (xmin=+1.85): noiseless[P>obs=0.996, pwr5%=0.374] | noise+a[P>obs=0.995, pwr5%=0.338, CLs=0.048]
+    Family B (classical 7.5% RL mode w=0.075, mu1=-0.35, s1=0.58; valleys near logR=1.0):
+      mu2=1.50 D=0.10 (xmin=+1.15): noise+a[P>obs=1.000, pwr5%=1.000, CLs=0.000]
+      mu2=1.50 D=0.25 (xmin=+1.08): noise+a[P>obs=1.000, pwr5%=0.943, CLs=0.000]
+      mu2=1.50 D=0.40 (xmin=+1.03): noise+a[P>obs=0.997, pwr5%=0.630, CLs=0.032]
+      mu2=1.50 D=0.55 (xmin=+1.03): noise+a[P>obs=0.978, pwr5%=0.268, CLs=0.218]
+      mu2=1.75 D=0.10 (xmin=+1.28): noise+a[P>obs=1.000, pwr5%=1.000, CLs=0.000]
+      mu2=1.75 D=0.25 (xmin=+1.18): noise+a[P>obs=1.000, pwr5%=0.970, CLs=0.000]
+      mu2=1.75 D=0.40 (xmin=+1.15): noise+a[P>obs=0.999, pwr5%=0.718, CLs=0.012]
+      mu2=1.75 D=0.55 (xmin=+1.15): noise+a[P>obs=0.994, pwr5%=0.385, CLs=0.056]
+      mu2=2.00 D=0.10 (xmin=+1.35): noise+a[P>obs=1.000, pwr5%=1.000, CLs=0.000]
+      mu2=2.00 D=0.25 (xmin=+1.28): noise+a[P>obs=1.000, pwr5%=0.976, CLs=0.000]
+      mu2=2.00 D=0.40 (xmin=+1.28): noise+a[P>obs=1.000, pwr5%=0.798, CLs=0.004]
+      mu2=2.00 D=0.55 (xmin=+1.28): noise+a[P>obs=0.999, pwr5%=0.514, CLs=0.008]
+  All Direct GHz (Tier-1 + Stripe82 1.4GHz): N_comp=2191 (N[0.5,3.5)=315, N>=0.5=316, N>=1.0=145), G2=0.00, p=1.0000, G2_q95=4.35, CL_b=0.174, counts=[93, 78, 47, 29, 23, 18, 12, 6, 6, 2, 1, 0]
+    Family A (minor shoulder w=0.028, mu1=-0.58, s1=0.90):
+      mu2=1.50 D=0.40 (xmin=+1.25): noiseless[P>obs=0.966, pwr5%=0.276] | noise+a[P>obs=0.972, pwr5%=0.342, CLs=0.158]
+      mu2=1.50 D=0.55 (xmin=+1.23): noiseless[P>obs=0.946, pwr5%=0.216] | noise+a[P>obs=0.932, pwr5%=0.227, CLs=0.390]
+      mu2=1.75 D=0.25 (xmin=+1.50): noiseless[P>obs=1.000, pwr5%=0.780] | noise+a[P>obs=0.998, pwr5%=0.754, CLs=0.011]
+      mu2=1.75 D=0.40 (xmin=+1.43): noiseless[P>obs=0.997, pwr5%=0.619] | noise+a[P>obs=0.988, pwr5%=0.543, CLs=0.069]
+      mu2=1.75 D=0.55 (xmin=+1.40): noiseless[P>obs=0.983, pwr5%=0.390] | noise+a[P>obs=0.976, pwr5%=0.314, CLs=0.140]
+      mu2=2.00 D=0.25 (xmin=+1.65): noiseless[P>obs=1.000, pwr5%=0.954] | noise+a[P>obs=1.000, pwr5%=0.906, CLs=0.002]
+      mu2=2.00 D=0.40 (xmin=+1.60): noiseless[P>obs=0.999, pwr5%=0.765] | noise+a[P>obs=0.998, pwr5%=0.642, CLs=0.014]
+      mu2=2.00 D=0.55 (xmin=+1.58): noiseless[P>obs=0.992, pwr5%=0.460] | noise+a[P>obs=0.988, pwr5%=0.356, CLs=0.071]
+      mu2=2.50 D=0.25 (xmin=+1.92): noiseless[P>obs=1.000, pwr5%=0.986] | noise+a[P>obs=1.000, pwr5%=0.970, CLs=0.000]
+      mu2=2.50 D=0.40 (xmin=+1.88): noiseless[P>obs=1.000, pwr5%=0.837] | noise+a[P>obs=1.000, pwr5%=0.794, CLs=0.000]
+      mu2=2.50 D=0.55 (xmin=+1.88): noiseless[P>obs=0.999, pwr5%=0.585] | noise+a[P>obs=0.999, pwr5%=0.524, CLs=0.007]
+    Family B (classical 7.5% RL mode w=0.075, mu1=-0.35, s1=0.58; valleys near logR=1.0):
+      mu2=1.50 D=0.10 (xmin=+1.15): noise+a[P>obs=1.000, pwr5%=1.000, CLs=0.000]
+      mu2=1.50 D=0.25 (xmin=+1.08): noise+a[P>obs=1.000, pwr5%=0.999, CLs=0.000]
+      mu2=1.50 D=0.40 (xmin=+1.03): noise+a[P>obs=1.000, pwr5%=0.906, CLs=0.000]
+      mu2=1.50 D=0.55 (xmin=+1.03): noise+a[P>obs=0.998, pwr5%=0.563, CLs=0.014]
+      mu2=1.75 D=0.10 (xmin=+1.28): noise+a[P>obs=1.000, pwr5%=1.000, CLs=0.000]
+      mu2=1.75 D=0.25 (xmin=+1.18): noise+a[P>obs=1.000, pwr5%=1.000, CLs=0.000]
+      mu2=1.75 D=0.40 (xmin=+1.15): noise+a[P>obs=1.000, pwr5%=0.956, CLs=0.000]
+      mu2=1.75 D=0.55 (xmin=+1.15): noise+a[P>obs=0.999, pwr5%=0.710, CLs=0.005]
+      mu2=2.00 D=0.10 (xmin=+1.35): noise+a[P>obs=1.000, pwr5%=1.000, CLs=0.000]
+      mu2=2.00 D=0.25 (xmin=+1.28): noise+a[P>obs=1.000, pwr5%=1.000, CLs=0.000]
+      mu2=2.00 D=0.40 (xmin=+1.28): noise+a[P>obs=1.000, pwr5%=0.973, CLs=0.000]
+      mu2=2.00 D=0.55 (xmin=+1.28): noise+a[P>obs=1.000, pwr5%=0.786, CLs=0.000]
+
+[Pillar 1c] Tier 2 (Stripe 82 1.4 GHz, med rms=65 uJy) & Tier 3 (Bootes 144 MHz extrapolated)
+  Stripe82 z002_020_lowz                   : N= 102 det= 31 (30.4%) NP_2dObj=0.08 PAV(comp=  82) G2=5.11 p=0.076
+  Stripe82 z020_080_M44_lt_-22.5           : N= 348 det= 56 (16.1%) NP_2dObj=0.01 PAV(comp= 262) G2=0.14 p=0.970
+  Stripe82 z080_140_M44_lt_-23.5           : N= 787 det= 87 (11.1%) NP_2dObj=0.28 PAV(comp= 681) G2=2.29 p=0.529
+  Stripe82 z140_220_M44_lt_-24_rest4GHz    : N=1650 det=110 ( 6.7%) NP_2dObj=0.25 PAV(comp=1087) G2=4.86 p=0.351
+  Stripe82 z220_340_M44_lt_-24.5_rest5GHz  : N=1234 det= 62 ( 5.0%) NP_2dObj=0.74 PAV(comp= 532) G2=4.12 p=0.407
+  Stripe82 z340_600_highz                  : N= 280 det= 16 ( 5.7%) NP_2dObj=0.00 PAV(comp= 190) G2=1.05 p=0.538
+  Bootes-144MHz ALL_z02_34          : N=2509 det=544 (21.7%) skt_mu=-0.03 peak=+0.20 NP_2dObj=0.18
+  Bootes-144MHz Faint_M44_-23_-20.5 : N=1202 det=215 (17.9%) skt_mu=-0.17 peak=+0.20 NP_2dObj=0.00
+  Bootes-144MHz Bluest50_gz         : N=1255 det=208 (16.6%) skt_mu=-0.15 peak=-1.55 NP_2dObj=0.39
+  Bootes-144MHz Reddest25_gz        : N= 628 det=208 (33.1%) skt_mu=+0.29 peak=+0.23 NP_2dObj=0.00
+  Bootes-144MHz Lowz_lt_0.20        : N=  31 det= 16 (51.6%) skt_mu=+0.15 peak=-0.02 NP_2dObj=0.00
+  Bootes-144MHz Highz_ge_3.40       : N=  46 det= 14 (30.4%) skt_mu=+0.62 peak=+0.23 NP_2dObj=0.14
 
 [Pillar 2] Direct uJy dual-band spectral-index audit (VLA-COSMOS 1.4+3.0 GHz & Heywood+16)
   Matched-res VLA 1.4-3.0 GHz ALL (N=80): med=-0.806, mean=-0.720, IQR/1.35=0.281
@@ -64,19 +141,22 @@ PC-005519 OFFLINE VERIFICATION SUITE (Direct uJy GHz + FIR + PG + Beaming)
   HurdleAGN_Kennicutt_Delvecchio sq=0.25: f<=0=0.54 pi0=0.53 2dLL_h=+3.41 mu1=-0.51 s1=1.13 dBIC(H1-H2)=-6.42 dBIC(Hskt-H2)=-2.51 NP_m=1 NP_pk=-0.02 NP_2dObj=0.000
   HurdleAGN_MAGPHYS_Delhaize     sq=0.25: f<=0=0.64 pi0=0.67 2dLL_h=+5.09 mu1=-0.46 s1=1.24 dBIC(H1-H2)=-4.13 dBIC(Hskt-H2)=-1.70 NP_m=1 NP_pk=+0.00 NP_2dObj=0.000
   HurdleAGN_Starburst_Delvecchio sq=0.25: f<=0=0.73 pi0=0.70 2dLL_h=+7.60 mu1=-0.36 s1=1.23 dBIC(H1-H2)=-7.83 dBIC(Hskt-H2)=-2.28 NP_m=1 NP_pk=+0.00 NP_2dObj=0.000
-  White+25 FIR-excess (N=99): med=-0.028 dex, >2xSF=0.263, PAV G2=2.77 p=0.5542
+  White+25 FIR-excess (N=99): med=-0.028 dex, >2xSF=0.263, PAV G2=2.77 p=0.5598
   COSMOS-3GHz FIR-excess (N=185): med=+0.243 dex, >2xSF=0.443, PAV G2=0.45 p=0.9316
 
-[Pillar 4] Quantitative resolution of the Palomar-Green (PG/BQS) bimodality paradox
+[Pillar 4] Palomar-Green (PG/BQS) vs. complete low-z SDSS/K16 samples (gap remains unresolved)
   PG/BQS (N=84): PAV G2=36.99 p=0.00000 | z<0.20: 4/60 (6.7%) | 0.2<=z<0.5: 12/24 (50.0%)
-  Fisher PG vs K16 6GHz total: [3,180) p=8.480e-06 | [10,180) p=1.611e-03
+  Fisher PG vs K16 6GHz total: [3,180) 23/31 p=8.480e-06 | [10,180) 11/19 p=1.611e-03
   Fisher PG(0/12) vs SDSS Uni==1 M_i<-24.5 (35/47): p=2.416e-06 (2x lobe boost: 31/49, p=4.965e-05)
   Fisher PG(12/24) vs SDSS logBH>=9 (23/72=31.9%): RLF p=0.143
-  Fisher PG vs SDSS B<16.2 & UVX(u-g<0.35) (N=16, RL=5=31.2%, [10,180)=2, >=180=3): RLF p=0.332, gap p=0.074
+  SDSS B<16.2 & UVX(u-g<0.35): N=16, RL=5 (31.2%), mid[10,180)=2, hi>=180=3 | Fisher RLF p=0.332, gap p=0.074
+  Exact multinomial (N=24 from B<16.2+UVX): P(RL>=12)=0.0426, P(gap=0|RL=12)=0.00218, P(joint RL>=12 & gap=0)=7.499e-05
   Uniform SDSS (g-i)_0: RQ=+0.298 (N=1307), Mid[10,180)=+0.447 (N=118), Hi>=180=+0.288 (N=33), MWU p=1.033e-04
-  PG 10k MC (K16_6GHz_total        ): P(RL>=12/24)=0.0000, P(gap=0|RL>=5)=0.0136, P(joint)=0.00000
+  PG 10k MC (K16_6GHz_total        ): P(RL>=12/24)=0.0000, P(gap=0|RL>=5)=0.0127, P(joint)=0.00000
   PG 10k MC (SDSS_Uni1_Mi_lt_-24.5 ): P(RL>=12/24)=0.0000, P(gap=0|RL>=5)=0.0000, P(joint)=0.00000
-  PG 10k MC (SDSS_Uni1_B16.2_UVX   ): P(RL>=12/24)=0.0426, P(gap=0|RL>=5)=0.0254, P(joint)=0.00000
+  PG 10k MC (SDSS_Uni1_B16.2_UVX   ): P(RL>=12/24)=0.0406, P(gap=0|RL>=5)=0.0294, P(joint)=0.00010
+  SDSS B<16.5 & UVX: N=33, RL=5 (15.2%), mid=2, hi=3, exact P(joint)=1.33e-07
+  SDSS B<17.0 & UVX: N=98, RL=15 (15.3%), mid=10, hi=5, exact P(joint)=1.21e-10
 
 [Pillar 5] High-res 0.75" morphology + MOJAVE p(Gamma) & coupled optical synchrotron beaming
   VLA-COSMOS 0.75" resolved [-1.0,+0.0): 17/53 (32.1%)
@@ -104,9 +184,9 @@ PC-005519 OFFLINE VERIFICATION SUITE (Direct uJy GHz + FIR + PG + Beaming)
   Beam Compact_Core   Gmax=30.0 OptSyn_1e-3_brightQLF_BLQcut: boost=1.05x | Uni(m=1,D=1.000,R>=2=0.005) | Bi(m=2,D=0.882)
 
 [Verification] Independent Monte Carlo CDF, quadrature convergence, and grid convergence
-  500k importance-MC beaming CDF max_err=5.08e-03, boost rel_err=1.16e-03
+  1M importance-MC beaming CDF max_err=3.28e-03, boost rel_err=2.59e-03
   Beaming quad conv (32x112->48x160)=1.63e-06, Gamma->1 identity err=0.0e+00, b_id=1.000000
   K16 grid conv (141/281/561): mu1=[-0.4183, -0.4178, -0.4177], NP_2dObj=[0.1993, 0.1991, 0.1996]
   PAV self-test: mono G2=0.0e+00, bimodal G2=34.75
 
-ALL CHECKS PASSED in 36.27 s.
+ALL CHECKS PASSED in 90.06 s.

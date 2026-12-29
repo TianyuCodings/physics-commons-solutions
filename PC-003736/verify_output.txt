@@ -3,8 +3,10 @@ PILLAR 1: MASSIVE N_f = 2 CHIRAL EFFECTIVE ACTION MATCHING & ALL-MASS b_2
 ==============================================================================
 [PASS 1A] SO(4) Cayley-Hamilton max err = 6.66e-16; Mass-Reduced Decoupling (300 pts) = 2.84e-14
 [PASS 1B] Vertices, Adler zero & pi pi->eta eta exact shift verified.
-          s-wave eta eta unitarity (msig=400 MeV, l3b=0): chi2 <= 10.91 (b <= 0.281, g_see=5.58 GeV)
-          s-wave eta eta unitarity (msig=500 MeV, l3b=0): chi2 <= 12.14 (b <= 0.312, g_see=7.01 GeV)
+          Perturbative-validity diagnostic (2 m_eta = 1.6621 GeV > EFT scale 0.8-1.2 GeV):
+          Contact-only |Re a0|<=1/2 thresholds (l3b=0): m_sigma <= 403.91 MeV (eta eta), m_sigma <= 324.31 MeV (I=0 pi pi, chi2-indep.)
+          msig=400 MeV (l3b=0): a0_ee(s->inf)=-0.4892, a0_I0_pipi(1 GeV)=-0.6805 (inf:-0.8153); at b=0.5: g_see=8.75 GeV, max Re a0_ee=+1.445
+          msig=500 MeV (l3b=0): a0_ee(s->inf)=-0.7997, a0_I0_pipi(1 GeV)=-1.1236 (inf:-1.3328); at b=0.5: g_see=9.72 GeV, max Re a0_ee=+1.200
 [PASS 1C] Stability (msig=400 MeV, l3b=0): BFB chi2 > -9.25, chiral CP spinodal b > 0.8810, chiral CP global b <= 1.0000; physical m_pi global CP chi2 <= 40.85 (b <= 1.0510)
 [PASS 1C] Stability (msig=500 MeV, l3b=0): BFB chi2 > -14.45, chiral CP spinodal b > 0.8141, chiral CP global b <= 1.0000; physical m_pi global CP chi2 <= 40.89 (b <= 1.0518)
 [PASS 1D] NLO SU(2) ChPT resonance matching: l7=6.43e-3, l3=-17.30e-3, l4=h1-h3=34.60e-3 (chi2, l3b decouple at O(p^4))
@@ -18,51 +20,74 @@ PILLAR 1: MASSIVE N_f = 2 CHIRAL EFFECTIVE ACTION MATCHING & ALL-MASS b_2
 [PASS 1E] Universal all-mass b_2(m_pi) theorem verified across ALL models (max rel err = 1.46e-10; chiral & heavy limits exact)
 
 ==============================================================================
-PILLAR 2: LOW-T MESONIC (1-LOOP + MULTI-HARMONIC 4D FRG) & FINITE-MU_Q
+PILLAR 2: FOURIER-HARMONIC LOW-T (1-LOOP + 4D FRG) & FINITE-MU_Q NUCLEON
 ==============================================================================
 [PASS 2A] 2x2 orbit block err = 4.44e-16; U(1)_A orbit invariance = 1.69e-21; naive broken-phase (XY-Z)^2 artifact at chi1=chi2=0 = -134.46
 [PASS 2B] 1-loop T=80 MeV (chi2=0         ): Taylor dchi2=+1.74245 (pion 99.63%, 3-way err<2.8e-09) | Fourier dchi2=+0.18533 (Litim match 0.0e+00)
 [PASS 2B] 1-loop T=80 MeV (DIGA chi2=1.852): Taylor dchi2=+2.41697 (pion 99.73%, 3-way err<5.2e-09) | Fourier dchi2=+0.16303 (Litim match 1.7e-16)
 
-  Multi-Harmonic (N_h = 6) 4D LPA Finite-T FRG (Lambda = 1.0 GeV, m_sigma = 500 MeV):
+  Multi-Harmonic (N_h = 6) 4D LPA FRG Conditional UV Scan (Lambda = 1.0 GeV, m_sigma = 500 MeV):
+    chi2_UV= 0.000 (chi1_UV=0.2737): chi1(0)=0.31119, chi2(0)= 2.0956, dchi2(80)=+0.1668, dchi2(120)=+0.7815 | f1=0.9256, f2=0.0539, f>=3=0.0205, f>=2=0.0744
+    chi2_UV= 1.852 (chi1_UV=0.2518): chi1(0)=0.29259, chi2(0)= 3.7211, dchi2(80)=+0.1658, dchi2(120)=+0.8101 | f1=0.8703, f2=0.0957, f>=3=0.0340, f>=2=0.1297
+    chi2_UV= 5.000 (chi1_UV=0.2172): chi1(0)=0.26120, chi2(0)= 6.4598, dchi2(80)=+0.1653, dchi2(120)=+0.8440 | f1=0.7769, f2=0.1662, f>=3=0.0569, f>=2=0.2231
+    chi2_UV=10.000 (chi1_UV=0.1686): chi1(0)=0.21310, chi2(0)=10.6517, dchi2(80)=+0.1593, dchi2(120)=+0.8453 | f1=0.6339, f2=0.2740, f>=3=0.0921, f>=2=0.3661
+    chi2_UV=15.000 (chi1_UV=0.1272): chi1(0)=0.16831, chi2(0)=14.5520, dchi2(80)=+0.1382, dchi2(120)=+0.7637 | f1=0.5006, f2=0.3744, f>=3=0.1250, f>=2=0.4994
+    chi2_UV=20.000 (chi1_UV=0.0922): chi1(0)=0.12756, chi2(0)=18.0631, dchi2(80)=+0.0809, dchi2(120)=+0.5630 | f1=0.3794, f2=0.4647, f>=3=0.1559, f>=2=0.6206
+    chi2_UV=23.000 (chi1_UV=0.0741): chi1(0)=0.10536, chi2(0)=19.9234, dchi2(80)=+0.0065, dchi2(120)=+0.3654 | f1=0.3134, f2=0.5125, f>=3=0.1741, f>=2=0.6866
+  Detailed finite-T evolution (Lambda = 1.0 GeV, m_sigma = 500 MeV):
     UV chi2(Lambda) = 0.000 (s_UV=160.8 MeV, chi1_UV=0.2737 GeV^2):
       T=  0 MeV: sig=93.00, meta0=820.00, chi1=0.31119, chi2=2.0956 (dchi2=+0.0000), f1=0.9256, f2=0.0539, f>=3=0.0205
-      T= 40 MeV: sig=92.89, meta0=820.19, chi1=0.31120, chi2=2.0998 (dchi2=+0.0042), f1=0.9252, f2=0.0539, f>=3=0.0209
-      T= 60 MeV: sig=92.32, meta0=821.38, chi1=0.31133, chi2=2.1394 (dchi2=+0.0438), f1=0.9229, f2=0.0541, f>=3=0.0230
       T= 80 MeV: sig=90.97, meta0=824.17, chi1=0.31184, chi2=2.2624 (dchi2=+0.1668), f1=0.9182, f2=0.0551, f>=3=0.0267
-      T=100 MeV: sig=88.60, meta0=828.66, chi1=0.31303, chi2=2.5007 (dchi2=+0.4051), f1=0.9117, f2=0.0572, f>=3=0.0311
       T=120 MeV: sig=85.05, meta0=834.67, chi1=0.31520, chi2=2.8771 (dchi2=+0.7815), f1=0.9049, f2=0.0597, f>=3=0.0354
     UV chi2(Lambda) = 1.852 (s_UV=161.0 MeV, chi1_UV=0.2518 GeV^2):
       T=  0 MeV: sig=93.00, meta0=820.00, chi1=0.29259, chi2=3.7211 (dchi2=+0.0000), f1=0.8703, f2=0.0957, f>=3=0.0340
-      T= 40 MeV: sig=92.89, meta0=820.14, chi1=0.29260, chi2=3.7251 (dchi2=+0.0040), f1=0.8700, f2=0.0956, f>=3=0.0344
-      T= 60 MeV: sig=92.32, meta0=821.18, chi1=0.29274, chi2=3.7636 (dchi2=+0.0425), f1=0.8682, f2=0.0951, f>=3=0.0366
       T= 80 MeV: sig=90.95, meta0=823.68, chi1=0.29326, chi2=3.8869 (dchi2=+0.1658), f1=0.8645, f2=0.0948, f>=3=0.0407
-      T=100 MeV: sig=88.55, meta0=827.68, chi1=0.29451, chi2=4.1325 (dchi2=+0.4114), f1=0.8598, f2=0.0946, f>=3=0.0456
       T=120 MeV: sig=84.93, meta0=832.95, chi1=0.29681, chi2=4.5312 (dchi2=+0.8101), f1=0.8556, f2=0.0942, f>=3=0.0502
     UV chi2(Lambda) = 5.000 (s_UV=161.3 MeV, chi1_UV=0.2172 GeV^2):
       T=  0 MeV: sig=93.00, meta0=820.00, chi1=0.26120, chi2=6.4598 (dchi2=+0.0000), f1=0.7769, f2=0.1662, f>=3=0.0569
-      T= 40 MeV: sig=92.89, meta0=820.05, chi1=0.26121, chi2=6.4636 (dchi2=+0.0038), f1=0.7769, f2=0.1659, f>=3=0.0573
-      T= 60 MeV: sig=92.31, meta0=820.73, chi1=0.26134, chi2=6.5013 (dchi2=+0.0415), f1=0.7760, f2=0.1645, f>=3=0.0596
       T= 80 MeV: sig=90.92, meta0=822.54, chi1=0.26187, chi2=6.6251 (dchi2=+0.1653), f1=0.7741, f2=0.1619, f>=3=0.0640
-      T=100 MeV: sig=88.47, meta0=825.38, chi1=0.26318, chi2=6.8791 (dchi2=+0.4193), f1=0.7726, f2=0.1581, f>=3=0.0693
       T=120 MeV: sig=84.73, meta0=828.87, chi1=0.26560, chi2=7.3038 (dchi2=+0.8440), f1=0.7732, f2=0.1526, f>=3=0.0742
-  Cutoff sensitivity (m_sigma = 400 MeV, N_h = 6, chi2_UV = 0 and 1.852):
-    Lam=0.8 GeV, chi2_UV=0.000: chi2(0)=1.5731, dchi2(80)=+0.1647, dchi2(120)=+0.7313, f_|Q|>=2=0.0586
-    Lam=0.8 GeV, chi2_UV=1.852: chi2(0)=3.4613, dchi2(80)=+0.1615, dchi2(120)=+0.7551, f_|Q|>=2=0.1182
-    Lam=1.0 GeV, chi2_UV=0.000: chi2(0)=1.8039, dchi2(80)=+0.1650, dchi2(120)=+0.7626, f_|Q|>=2=0.0661
-    Lam=1.0 GeV, chi2_UV=1.852: chi2(0)=3.6818, dchi2(80)=+0.1629, dchi2(120)=+0.7960, f_|Q|>=2=0.1268
-    Lam=1.2 GeV, chi2_UV=0.000: chi2(0)=1.9302, dchi2(80)=+0.1648, dchi2(120)=+0.7741, f_|Q|>=2=0.0703
-    Lam=1.2 GeV, chi2_UV=1.852: chi2(0)=3.7659, dchi2(80)=+0.1633, dchi2(120)=+0.8112, f_|Q|>=2=0.1302
-[PASS 2C] Multi-harmonic 4D LPA FRG verified (U(1)_A exact, Nh=6->8 diff=8.97e-04)
+    UV chi2(Lambda) = 15.000 (s_UV=161.2 MeV, chi1_UV=0.1272 GeV^2):
+      T=  0 MeV: sig=93.00, meta0=820.00, chi1=0.16831, chi2=14.5520 (dchi2=+0.0000), f1=0.5006, f2=0.3744, f>=3=0.1250
+      T= 80 MeV: sig=90.83, meta0=817.03, chi1=0.16895, chi2=14.6902 (dchi2=+0.1382), f1=0.5062, f2=0.3631, f>=3=0.1307
+      T=120 MeV: sig=84.05, meta0=807.57, chi1=0.17272, chi2=15.3157 (dchi2=+0.7637), f1=0.5297, f2=0.3318, f>=3=0.1385
+  Cutoff & UV sensitivity (m_sigma = 400 MeV, N_h = 6):
+    Lam=0.8 GeV, chi2_UV= 0.000: chi2(0)= 1.5731, dchi2(80)=+0.1647, dchi2(120)=+0.7313, f_|Q|>=2=0.0586
+    Lam=0.8 GeV, chi2_UV= 1.852: chi2(0)= 3.4613, dchi2(80)=+0.1615, dchi2(120)=+0.7551, f_|Q|>=2=0.1182
+    Lam=1.0 GeV, chi2_UV= 0.000: chi2(0)= 1.8039, dchi2(80)=+0.1650, dchi2(120)=+0.7626, f_|Q|>=2=0.0661
+    Lam=1.0 GeV, chi2_UV= 1.852: chi2(0)= 3.6818, dchi2(80)=+0.1629, dchi2(120)=+0.7960, f_|Q|>=2=0.1268
+    Lam=1.0 GeV, chi2_UV=15.000: chi2(0)=15.4251, dchi2(80)=+0.1232, dchi2(120)=+0.7300, f_|Q|>=2=0.5053
+    Lam=1.0 GeV, chi2_UV=20.000: chi2(0)=18.8611, dchi2(80)=+0.0458, dchi2(120)=+0.5046, f_|Q|>=2=0.6191
+    Lam=1.2 GeV, chi2_UV= 0.000: chi2(0)= 1.9302, dchi2(80)=+0.1648, dchi2(120)=+0.7741, f_|Q|>=2=0.0703
+    Lam=1.2 GeV, chi2_UV= 1.852: chi2(0)= 3.7659, dchi2(80)=+0.1633, dchi2(120)=+0.8112, f_|Q|>=2=0.1302
+[PASS 2C] Multi-harmonic 4D LPA FRG verified (U(1)_A exact, Nh=6->8 diff=8.97e-04 at DIGA, 4.17e-03 at chi2_UV=15)
 
-  Finite-mu_q nucleon 1-loop (kF(n0)=263.0 MeV, mu_q(n0)=325.0 MeV):
-    r_eta=1.0 (g2=0, U(1)_A sym): dchi1=-0.0e+00, dchi2=0.0e+00 [EXACT ZERO]
-    r_eta=0.5 (g1=7.57, g2=2.52): dchi1=-0.40316 GeV^2, dchi2=+40.9570, d(meta0^2)=-0.09784 GeV^2 (err=3.9e-08)
-    r_eta=0.3 (g1=6.56, g2=3.53): dchi1=-0.58086 GeV^2, dchi2=+60.2960, d(meta0^2)=-0.11871 GeV^2 (err=3.2e-08)
-    Sub-onset T= 50, mu_q=100 MeV: dchi2_mu=+1.7555e-04 (Boltzmann K_0=+1.7555e-04, ratio=1.0000)
-    Sub-onset T= 80, mu_q=200 MeV: dchi2_mu=+1.1273e+00 (Boltzmann K_0=+1.1389e+00, ratio=0.9898)
-    Sub-onset T=100, mu_q=200 MeV: dchi2_mu=+2.8837e+00 (Boltzmann K_0=+2.9530e+00, ratio=0.9765)
-[PASS 2D] Nucleon eigenvalues (2.13e-14), Silver Blaze, g2=0 U(1)_A symmetry, Boltzmann & Fermi-sea verified!
+  Finite-mu_q nucleon 1-loop (CONSISTENT Fourier harmonic; kF(n0)=263.0 MeV, mu_q(n0)=325.0 MeV):
+    r_eta=1.0 (g2=0, U(1)_A sym): dchi1=1.4e-19, dchi2=1.4e-16 [EXACT ZERO]
+    r_eta=0.5 (M_N,min=469.5 MeV, mu_q,orb=156.5 MeV) at n0: dchi1_F=-0.81587 GeV^2, dchi2_F=+115.5141 (quad/FFT err=2.5e-16), exact d(m_eta0^2)=-0.09784 GeV^2
+    r_eta=0.3 (M_N,min=281.7 MeV, mu_q,orb=93.9 MeV) at n0: dchi1_F=-1.31839 GeV^2, dchi2_F=+195.7780 (quad/FFT err=5.8e-16), exact d(m_eta0^2)=-0.11871 GeV^2
+  T = 0 sub-onset Fourier shifts for r_eta = 0.3 (mu_q,orb = 93.9 MeV < mu_q < 313.0 MeV):
+    mu_q= 90 MeV (phi_c=3.142): dchi1_F=-0.00000 GeV^2, dchi2_F=-0.00000
+    mu_q=100 MeV (phi_c=2.911): dchi1_F=-0.00001 GeV^2, dchi2_F=+0.00406
+    mu_q=150 MeV (phi_c=2.337): dchi1_F=-0.00962 GeV^2, dchi2_F=+3.95276
+    mu_q=200 MeV (phi_c=1.876): dchi1_F=-0.08492 GeV^2, dchi2_F=+29.52961
+    mu_q=250 MeV (phi_c=1.365): dchi1_F=-0.33324 GeV^2, dchi2_F=+90.32346
+    mu_q=300 MeV (phi_c=0.607): dchi1_F=-0.89179 GeV^2, dchi2_F=+166.85046
+  Finite-(T, mu_q) nucleon Fourier shifts dchi2_F(T, mu_q) - dchi2_F(T, 0):
+    r_eta=0.3, T= 30, mu_q= 50 MeV: dchi2_F=+1.53662e-03 (BoltzInt=+1.53883e-03, ratio=0.9986, dchi1_F=-3.6262e-06)
+    r_eta=0.3, T= 50, mu_q= 50 MeV: dchi2_F=+4.01832e-02 (BoltzInt=+4.05400e-02, ratio=0.9912, dchi1_F=-1.0375e-04)
+    r_eta=0.3, T= 50, mu_q= 80 MeV: dchi2_F=+2.55189e-01 (BoltzInt=+2.67174e-01, ratio=0.9551, dchi1_F=-6.6138e-04)
+    r_eta=0.3, T= 50, mu_q=100 MeV: dchi2_F=+7.88732e-01 (BoltzInt=+8.97366e-01, ratio=0.8789, dchi1_F=-2.0613e-03)
+    r_eta=0.3, T= 80, mu_q=100 MeV: dchi2_F=+2.75500e+00 (BoltzInt=+3.12842e+00, ratio=0.8806, dchi1_F=-8.7062e-03)
+    r_eta=0.3, T= 80, mu_q=200 MeV: dchi2_F=+4.29008e+01 (BoltzInt=+1.39354e+02, ratio=0.3079, dchi1_F=-1.6746e-01)
+    r_eta=0.3, T=100, mu_q=200 MeV: dchi2_F=+4.77187e+01 (BoltzInt=+1.18002e+02, ratio=0.4044, dchi1_F=-2.1352e-01)
+    r_eta=0.5, T= 30, mu_q= 50 MeV: dchi2_F=+7.29961e-06 (BoltzInt=+7.29964e-06, ratio=1.0000, dchi1_F=-1.8538e-08)
+    r_eta=0.5, T= 50, mu_q= 50 MeV: dchi2_F=+2.04171e-03 (BoltzInt=+2.04222e-03, ratio=0.9997, dchi1_F=-6.0020e-06)
+    r_eta=0.5, T= 50, mu_q=100 MeV: dchi2_F=+4.50000e-02 (BoltzInt=+4.52052e-02, ratio=0.9955, dchi1_F=-1.3238e-04)
+    r_eta=0.5, T= 80, mu_q=100 MeV: dchi2_F=+5.17936e-01 (BoltzInt=+5.27943e-01, ratio=0.9810, dchi1_F=-1.9688e-03)
+    r_eta=0.5, T= 80, mu_q=200 MeV: dchi2_F=+1.50770e+01 (BoltzInt=+2.35170e+01, ratio=0.6411, dchi1_F=-6.4407e-02)
+    r_eta=0.5, T=100, mu_q=200 MeV: dchi2_F=+1.90539e+01 (BoltzInt=+2.84419e+01, ratio=0.6699, dchi1_F=-9.7245e-02)
+[PASS 2D] Nucleon eigenvalues (2.13e-14), orbit-min Silver Blaze, cubic onset (ratio=1.00200), phi=0 harmonic cancellation (V0=4.8e-14), Boltzmann & Laplace saddle (1.0396) verified!
 
 ==============================================================================
 PILLAR 3: CLOSED-VOLUME vs. OPEN-SUBVOLUME COARSE-GRAINED P_{V_chi}(Q)
@@ -94,5 +119,5 @@ PILLAR 3: CLOSED-VOLUME vs. OPEN-SUBVOLUME COARSE-GRAINED P_{V_chi}(Q)
    5.00 3084.251 |  78.04817 272.34122  77.73%  283.45594 |  18.19432   1.88657  18.90%
 
 ==============================================================================
-ALL PC-003736 VERIFICATION CHECKS PASSED SUCCESSFULLY in 10.22s.
+ALL PC-003736 VERIFICATION CHECKS PASSED SUCCESSFULLY in 12.86s.
 ==============================================================================

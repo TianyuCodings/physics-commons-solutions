@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
 verify.py — Self-contained, deterministic offline verification of all analytical
-theorems, empirical analyses, multi-model decompositions, and #9890 forensic audits
-for Physics Commons problem PC-001156 (Mechanism of precise gap-gene scaling in
-early Drosophila embryos).
+theorems, empirical analyses, multi-model fixed-background/counterfactual
+decompositions, order-dependent and symmetric (Shapley + interaction) attributions,
+complete 7-mutant Lyapunov audits, and #9890 forensic audits for Physics Commons
+problem PC-001156 (Mechanism of precise gap-gene scaling in early Drosophila embryos).
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY (no C compiler, no network).
-Runtime: ~50-65 s on a single CPU core.
+Runtime: ~2-2.5 minutes on a single CPU core.
 """
+from itertools import permutations
 import json
 import os
 import time
@@ -20,7 +22,7 @@ from scipy.integrate import solve_ivp
 from scipy.optimize import fsolve
 from scipy.spatial import cKDTree
 from scipy.special import digamma
-from scipy.stats import f_oneway, levene, linregress, norm, rankdata
+from scipy.stats import kendalltau, levene, linregress, norm, rankdata, spearmanr
 
 t_start = time.time()
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -162,12 +164,33 @@ def ksg_profile(X, L, k=10):
     return float(np.mean(vals))
 
 
+def factorial_2x2(v00, v10, v01, v11):
+    """Exact 2x2 order-dependent, baseline-factorial+interaction, and Shapley log-attribution."""
+    fA_0 = v10 / v00          # factor A with B=0
+    fA_1 = v11 / v01          # factor A with B=1
+    fB_0 = v01 / v00          # factor B with A=0
+    fB_1 = v11 / v10          # factor B with A=1
+    tot = v11 / v00
+    inter = (v11 * v00) / (v10 * v01)
+    phi_A = 0.5 * (np.log(fA_0) + np.log(fA_1))
+    phi_B = 0.5 * (np.log(fB_0) + np.log(fB_1))
+    dln_tot = np.log(tot)
+    assert abs((phi_A + phi_B) - dln_tot) < 1e-13
+    assert abs((fA_0 * fB_0 * inter) - tot) < 1e-13
+    return dict(
+        tot=tot, fA_0=fA_0, fA_1=fA_1, fB_0=fB_0, fB_1=fB_1,
+        inter=inter, shap_A=float(np.exp(phi_A)), shap_B=float(np.exp(phi_B)),
+        share_A=float(100.0 * phi_A / dln_tot), share_B=float(100.0 * phi_B / dln_tot),
+        share_int=float(100.0 * np.log(inter) / dln_tot),
+    )
+
+
 # =============================================================================
 # SECTION 1: EXACT THEOREMS 1, COROLLARY 1B, AND THEOREM 4 (VAKULENKO KINKS)
 # =============================================================================
-print("=" * 72)
+print("=" * 76)
 print("SECTION 1: EXACT ANALYTICAL THEOREMS (THEOREM 1, COR 1B, THEOREM 4)")
-print("=" * 72)
+print("=" * 76)
 
 rng_th = np.random.default_rng(2026)
 d = 4
@@ -218,7 +241,7 @@ for cv, r_val in [(0.27, 2.5), (0.35, 3.0), (0.40, 3.2)]:
     dI_m_raw = (sig_lnL_ref**2 / (2.0 * np.log(2.0))) * (r_val**2 / (np.exp(s0sq) - 1.0))
     dI_v_raw = (sig_lnL_ref**2 / (4.0 * np.log(2.0))) * (2.0 * r_val) ** 2
     assert abs(dI_v_raw / dI_m_raw - 2.0 * cv**2) < 1e-14
-print(f"  Cor 1B verified to <1e-14: dI_var^raw / dI_mean^raw == 2*CV^2 (exact)")
+print("  Cor 1B verified to <1e-14: dI_var^raw / dI_mean^raw == 2*CV^2 (exact)")
 
 # Theorem 4: Closed-Form Stochastic Vakulenko Alternating-Cushions Law
 print("  Thm 4 (Stochastic Vakulenko Alternating Cushions at S_rho=0):")
@@ -242,7 +265,6 @@ for rho_a, L_t in vak_checks:
     assert abs(S_fd) < 1e-8 and abs(q_ex - q_fd) < 1e-9
     print(f"    rho_a={rho_a:.2f}, L_tilde={L_t:.1f}, rho*={rho_s:.4f}: S_fd={S_fd:+.2e}, "
           f"q_exact={q_ex:+.6f}, err={abs(q_ex-q_fd):.2e}, dI_var={dI_v_vak:.6f} bits")
-# Exact simultaneous mean+var scaling critical point at rho_alpha=0.30 (q_rho=0 => L_tilde*rho*(1-rho)=1)
 L_crit = float(fsolve(lambda Lt: 2.0 * (Lt * float(fsolve(lambda r: (1-r)*0.30*np.exp(-Lt*(1-r)) - r*np.exp(-Lt*r), 0.7)[0])
                                         * (1.0 - float(fsolve(lambda r: (1-r)*0.30*np.exp(-Lt*(1-r)) - r*np.exp(-Lt*r), 0.7)[0])) - 1.0), 5.1)[0])
 rho_crit = float(fsolve(lambda r: (1-r)*0.30*np.exp(-L_crit*(1-r)) - r*np.exp(-L_crit*r), 0.7)[0])
@@ -251,11 +273,11 @@ assert abs(L_crit * rho_crit * (1 - rho_crit) - 1.0) < 1e-8
 
 
 # =============================================================================
-# SECTION 2: FOUR NEW EMPIRICAL ANALYSES (NIKOLIC 2024 + PETKOVA 2019)
+# SECTION 2: FOUR EMPIRICAL ANALYSES (NIKOLIC 2024 + PETKOVA 2019)
 # =============================================================================
-print("\n" + "=" * 72)
+print("\n" + "=" * 76)
 print("SECTION 2: EMPIRICAL ANALYSES ON PRIMARY DROSOPHILA DATASETS")
-print("=" * 72)
+print("=" * 76)
 
 nik = np.load(os.path.join(DATA_DIR, "nikolic_2024_empirical.npz"))
 pet = np.load(os.path.join(DATA_DIR, "petkova_2019_cube.npz"))
@@ -484,7 +506,6 @@ for gname in ["Eve", "Prd", "Run"]:
         SE_vec.append(float(se[2]))
         if si in (1, 2):
             pool_23.append((float(beta[2]), float(se[2])))
-    # Age-warped full profile Delta I
     v_grid = np.interp(xs1000, mean_p, v_str)
     P_warp = np.zeros((len(am), 60, 1))
     for e in range(len(am)):
@@ -513,7 +534,9 @@ mut_keys = [
 ]
 emp_cube_ratios = {"wt": 1.00}
 emp_cube_gnorms = {"wt": 1.00}
+emp_cube_nums = {"wt": 1.00}
 wt_sd_list = []
+
 
 def shift_sd_gain_clean(Gn, ag):
     Xp = Gn[:, m_tr, :]
@@ -535,7 +558,9 @@ def shift_sd_gain_clean(Gn, ag):
     u_sh = dmu.ravel() / (gnorm + 1e-12)
     dx_e = (Xf_c @ dmu.ravel()) / (gnorm**2 + 1e-12)
     ev = np.linalg.eigvalsh(Cf)[::-1]
-    return float(np.std(dx_e, ddof=2)), dx_e, float(100.0 * (u_sh @ Cf @ u_sh) / ev.sum()), gnorm
+    proj_sd = float(np.sqrt(max(u_sh @ Cf @ u_sh, 0.0)))
+    return float(np.std(dx_e, ddof=2)), dx_e, float(100.0 * (u_sh @ Cf @ u_sh) / ev.sum()), gnorm, proj_sd
+
 
 for mk, code in mut_keys:
     G_all = pet[f"{mk}_G"].astype(np.float64)
@@ -547,17 +572,25 @@ for mk, code in mut_keys:
     wrng = np.array([G1[:, m10, g].mean(0).max() - wmin[g] for g in range(4)])
     G1n = (G1 - wmin[None, None, :]) / wrng[None, None, :]
     G2n = (G2 - wmin[None, None, :]) / wrng[None, None, :]
-    sd1, dx1, v1, gn1 = shift_sd_gain_clean(G1n, a1)
-    sd2, dx2, v2, gn2 = shift_sd_gain_clean(G2n, a2)
+    sd1, dx1, v1, gn1, num1 = shift_sd_gain_clean(G1n, a1)
+    sd2, dx2, v2, gn2, num2 = shift_sd_gain_clean(G2n, a2)
     _, p_lev = levene(dx1, dx2)
     wt_sd_list.append(sd1)
     emp_cube_ratios[mk] = sd2 / sd1
     emp_cube_gnorms[mk] = gn2 / gn1
+    emp_cube_nums[mk] = num2 / num1
     print(f"  {mk:12s} ({code}) WT(n={len(a1):2d})={100*sd1:.2f}%EL vs MUT(n={len(a2):2d})={100*sd2:.2f}%EL "
-          f"| ratio={sd2/sd1:.2f}x (p={p_lev:.2e}) | var(g')={v2:4.1f}% | |g'|/WT={gn2/gn1:.2f}x")
+          f"| ratio={sd2/sd1:.2f}x (p={p_lev:.2e}) | var(g')={v2:4.1f}% | |g'|/WT={gn2/gn1:.2f}x | num/WT={num2/num1:.2f}x")
+    if mk == "bcd_osk":
+        mu2 = G2n.mean(0)
+        sym_vals = [float(np.corrcoef(mu2[m10, gi], mu2[m10, gi][::-1])[0, 1]) for gi in range(4)]
+        rms_sd_ratio = float(np.sqrt(np.mean(G2n[:, m_tr, :].var(0))) / np.sqrt(np.mean(G1n[:, m_tr, :].var(0))))
+        print(f"    bcd_osk bilateral symmetry r(x,1-x) on [0.10,0.90]: Hb={sym_vals[0]:+.3f}, Gt={sym_vals[1]:+.3f}, "
+              f"Kni={sym_vals[2]:+.3f} (max={mu2[m10,2].max():.3f}), Kr={sym_vals[3]:+.3f} (peak={xs100[m10][np.argmax(mu2[m10,3])]:.3f}) | trunk rms_SD/WT={rms_sd_ratio:.3f}")
+        assert sym_vals[0] > 0.99 and sym_vals[1] > 0.98 and sym_vals[3] > 0.99
 assert emp_cube_ratios["bcd_tsl"] > 3.0 and emp_cube_gnorms["bcd_nos_tsl"] < 0.08
 
-# Gain-invariant single-boundary jitter ratio in etsl and bcd_only (pole pinning test)
+
 def bdry_sd_det(Gn, am, gi, x0, x1, dr):
     vals = np.array([find_b(Gn[i, :, gi], xs100, x0, x1, dr) for i in range(len(am))])
     ok = np.isfinite(vals)
@@ -565,6 +598,7 @@ def bdry_sd_det(Gn, am, gi, x0, x1, dr):
     Xa = np.column_stack([np.ones(len(a)), a - a.mean()])
     res = v - Xa @ np.linalg.lstsq(Xa, v, rcond=None)[0]
     return float(v.mean()), float(res.std(ddof=2))
+
 
 for mk, b_test in [
     ("etsl", [("Hb_ap", 0, 0.35, 0.65, "down"), ("Kni_p", 2, 0.62, 0.92, "down")]),
@@ -582,11 +616,12 @@ for mk, b_test in [
 
 
 # =============================================================================
-# SECTION 3: EXACT 2x2 DYSON OPERATOR DECOMPOSITION (THEOREM 2; CRITIQUE #1)
+# SECTION 3: FIXED-BACKGROUND DYSON SPLIT, BACKGROUND COUPLING SWEEP (kappa),
+#            AND 2^3 ORDER-DEPENDENCE / SYMMETRIC SHAPLEY ATTRIBUTION (THEOREM 2)
 # =============================================================================
-print("\n" + "=" * 72)
-print("SECTION 3: EXACT 2x2 NON-CONFOUNDED DYSON DECOMPOSITION (THEOREM 2)")
-print("=" * 72)
+print("\n" + "=" * 76)
+print("SECTION 3: FIXED-BACKGROUND DYSON SPLIT, BACKGROUND kappa SWEEP & 2^3 SHAPLEY")
+print("=" * 76)
 
 cb = json.load(open(os.path.join(DATA_DIR, "circuits_and_flyex.json")))
 A_fly = np.array(cb["A_fly"], dtype=np.float64)
@@ -597,10 +632,13 @@ xs_58 = np.linspace(0.35, 0.92, 58)
 Nx = 58
 Lap = np.zeros((Nx, Nx))
 for i in range(Nx):
-    if i > 0: Lap[i, i - 1] = 1.0; Lap[i, i] -= 1.0
-    if i < Nx - 1: Lap[i, i + 1] = 1.0; Lap[i, i] -= 1.0
+    if i > 0:
+        Lap[i, i - 1] = 1.0
+        Lap[i, i] -= 1.0
+    if i < Nx - 1:
+        Lap[i, i + 1] = 1.0
+        Lap[i, i] -= 1.0
 
-# Map empirical live Bcd onto FlyEx 58-nucleus scale
 bcd_on58 = np.array([np.interp(xs_58, xs_b, P_b[e]) for e in range(len(L_b))])
 mb_m = xs_58 <= 0.85
 coef_b = np.linalg.lstsq(np.vstack([bcd_on58.mean(0)[mb_m], np.ones(mb_m.sum())]).T, A_fly[4, 0, mb_m], rcond=None)[0]
@@ -626,8 +664,10 @@ def d_warp(prof, xs, mode="scaled"):
 
 
 def interp_mat(arr, t):
-    if t <= 0: return arr[0]
-    if t >= tt_fly[-1]: return arr[-1]
+    if t <= 0:
+        return arr[0]
+    if t >= tt_fly[-1]:
+        return arr[-1]
     k = np.searchsorted(tt_fly, t) - 1
     w = (t - tt_fly[k]) / (tt_fly[k + 1] - tt_fly[k])
     return (1.0 - w) * arr[k] + w * arr[k + 1]
@@ -653,8 +693,9 @@ M_full = np.ones((4, 4))
 M_diag = np.eye(4)
 
 
-def solve_nl_rk4(c, V0=None, bcd=None, cad9=None, tll9=None, diff_scale=1.0):
+def solve_nl_rk4(c, V0=None, bcd=None, cad9=None, tll9=None, diff_scale=1.0, off_scale=1.0):
     R, T, mb, Ec, Et, h, D, lam = gp(c)
+    T_bg = np.diag(np.diag(T)) + off_scale * (T - np.diag(np.diag(T)))
     V = (A_fly[:4, 0] if V0 is None else V0).copy()
     bv = A_fly[4, 0] if bcd is None else bcd
     cg = cad_g if cad9 is None else np.array([interp_mat(cad9, t) for t in t_grid])
@@ -668,7 +709,7 @@ def solve_nl_rk4(c, V0=None, bcd=None, cad9=None, tll9=None, diff_scale=1.0):
     Ds = D * diff_scale
 
     def rhs(Y, cv, tv):
-        u = T @ Y + mb_b + np.outer(Ec, cv) + np.outer(Et, tv) + h[:, None]
+        u = T_bg @ Y + mb_b + np.outer(Ec, cv) + np.outer(Et, tv) + h[:, None]
         return R[:, None] * (0.5 * (u / np.sqrt(u * u + 1.0) + 1.0)) + Ds[:, None] * (Y @ Lap.T) - lam[:, None] * Y
 
     for k in range(nsteps_rk):
@@ -682,19 +723,22 @@ def solve_nl_rk4(c, V0=None, bcd=None, cad9=None, tll9=None, diff_scale=1.0):
     return Vg, Vm
 
 
-def solve_tan_rk4(c, Vg, Vm, M_mask, S0, dbcd=None, dcg=None, dcm=None, dtg=None, dtm=None, d_diff=0.0):
+def solve_tan_rk4(c, Vg, Vm, M_mask, S0, dbcd=None, dcg=None, dcm=None, dtg=None, dtm=None, d_diff=0.0, bg_off_scale=1.0):
     R, T, mb, Ec, Et, h, D, lam = gp(c)
+    T_bg = np.diag(np.diag(T)) + bg_off_scale * (T - np.diag(np.diag(T)))
     TM = T * M_mask
     S = S0.copy()
     mb_b = np.outer(mb, A_fly[4, 0])
     f_b = np.outer(mb, dbcd) if dbcd is not None else np.zeros((4, Nx))
 
     def rhs(Yb, Sc, cv, tv, dcv, dtv):
-        u = T @ Yb + mb_b + np.outer(Ec, cv) + np.outer(Et, tv) + h[:, None]
+        u = T_bg @ Yb + mb_b + np.outer(Ec, cv) + np.outer(Et, tv) + h[:, None]
         gp1 = 0.5 / (u * u + 1.0) ** 1.5
         du = TM @ Sc + f_b
-        if dcv is not None: du = du + np.outer(Ec, dcv)
-        if dtv is not None: du = du + np.outer(Et, dtv)
+        if dcv is not None:
+            du = du + np.outer(Ec, dcv)
+        if dtv is not None:
+            du = du + np.outer(Et, dtv)
         out = R[:, None] * gp1 * du + D[:, None] * (Sc @ Lap.T) - lam[:, None] * Sc
         if d_diff != 0.0:
             out = out + (d_diff * D)[:, None] * (Yb @ Lap.T)
@@ -719,12 +763,27 @@ def rms(x):
     return float(np.sqrt(np.mean(x**2)))
 
 
+names3 = ["Mat", "Diff", "Cross"]
 for flbl, fam in [("POL23 (23 WT-only Manu)", pol23), ("Scaled_R1b (5 #9890)", scR1b)]:
     stats = []
+    raw_mc_list = []
+    corners_all = []
     for cid, c in sorted(fam.items()):
-        Vg, Vm = solve_nl_rk4(c)
+        Vg, Vm = solve_nl_rk4(c, off_scale=1.0)
         R_c, T_c, mb_c, Ec_c, Et_c, h_c, _, _ = gp(c)
-        # Pre-network instantaneous (Bcd, Cad, Tll) forcing cancellation (no mHb IC, no network propagation)
+        # Strictly T-independent unweighted input forcing du_mat(B+C+T)
+        ufb2 = ufc2 = uft2 = ufs2 = 0.0
+        for kk in range(nsteps_rk + 1):
+            fb = np.outer(mb_c, dbcd_emp)
+            fc = np.outer(Ec_c, dcad_g[kk])
+            ft = np.outer(Et_c, dtll_g[kk])
+            ufb2 += float(np.sum(fb**2))
+            ufc2 += float(np.sum(fc**2))
+            uft2 += float(np.sum(ft**2))
+            ufs2 += float(np.sum((fb + fc + ft) ** 2))
+        raw_mc_list.append(100.0 * (1.0 - np.sqrt(ufs2) / (np.sqrt(ufb2) + np.sqrt(ufc2) + np.sqrt(uft2))))
+
+        # Gain-weighted pre-network instantaneous (Bcd, Cad, Tll) forcing along fitted WT trajectory (kappa=1)
         fb2 = fc2 = ft2 = fsum2 = 0.0
         for kk in range(0, nsteps_rk + 1, 5):
             u_k = T_c @ Vg[kk] + np.outer(mb_c, A_fly[4, 0]) + np.outer(Ec_c, cad_g[kk]) + np.outer(Et_c, tll_g[kk]) + h_c[:, None]
@@ -732,9 +791,12 @@ for flbl, fam in [("POL23 (23 WT-only Manu)", pol23), ("Scaled_R1b (5 #9890)", s
             fb_k = w_k * np.outer(mb_c, dbcd_emp)
             fc_k = w_k * np.outer(Ec_c, dcad_g[kk])
             ft_k = w_k * np.outer(Et_c, dtll_g[kk])
-            fb2 += float(np.sum(fb_k**2)); fc2 += float(np.sum(fc_k**2))
-            ft2 += float(np.sum(ft_k**2)); fsum2 += float(np.sum((fb_k + fc_k + ft_k) ** 2))
+            fb2 += float(np.sum(fb_k**2))
+            fc2 += float(np.sum(fc_k**2))
+            ft2 += float(np.sum(ft_k**2))
+            fsum2 += float(np.sum((fb_k + fc_k + ft_k) ** 2))
         mc_prenet = 100.0 * (1.0 - np.sqrt(fsum2) / (np.sqrt(fb2) + np.sqrt(fc2) + np.sqrt(ft2)))
+
         s0_b = solve_tan_rk4(c, Vg, Vm, M_diag, Z0, dbcd=dbcd_emp)
         s0_c = solve_tan_rk4(c, Vg, Vm, M_diag, Z0, dcg=dcad_g, dcm=dcad_m)
         s0_t = solve_tan_rk4(c, Vg, Vm, M_diag, Z0, dtg=dtll_g, dtm=dtll_m)
@@ -753,23 +815,110 @@ for flbl, fam in [("POL23 (23 WT-only Manu)", pol23), ("Scaled_R1b (5 #9890)", s
         ds_dif = sf_dif - s0_dif
         err_cl = float(np.max(np.abs(sf_tot - (s0_mat + s0_dif + ds_mat + ds_dif))))
         assert err_cl < 1e-10
-        mc_pure = 100.0 * (1.0 - rms(s0_mat) / (rms(s0_b) + rms(s0_c) + rms(s0_t) + rms(s0_m)))
-        mc_conf = 100.0 * (1.0 - rms(sf_mat) / (rms(sf_b) + rms(sf_c) + rms(sf_t) + rms(sf_m)))
+        mc_phi0 = 100.0 * (1.0 - rms(s0_mat) / (rms(s0_b) + rms(s0_c) + rms(s0_t) + rms(s0_m)))
+        mc_full = 100.0 * (1.0 - rms(sf_mat) / (rms(sf_b) + rms(sf_c) + rms(sf_t) + rms(sf_m)))
         cos_md = float(np.sum(sf_mat * sf_dif) / (np.linalg.norm(sf_mat) * np.linalg.norm(sf_dif)))
         cos_mc = float(np.sum(s0_mat * ds_mat) / (np.linalg.norm(s0_mat) * np.linalg.norm(ds_mat)))
-        stats.append((err_cl, mc_pure, mc_conf, rms(s0_b), rms(s0_mat), rms(s0_dif), rms(s0_tot),
-                      rms(sf_mat), rms(sf_dif), rms(sf_tot), cos_md, cos_mc,
-                      rms(s0_mat) / rms(s0_b), rms(s0_tot) / rms(s0_mat), rms(sf_tot) / rms(s0_tot), mc_prenet))
+        stats.append((err_cl, mc_phi0, mc_full, rms(s0_b), rms(s0_mat), rms(s0_dif), rms(s0_tot),
+                      rms(sf_mat), rms(sf_dif), rms(sf_tot), cos_md, cos_mc, mc_prenet))
+        corners_all.append({
+            (0, 0, 0): rms(s0_b), (1, 0, 0): rms(s0_mat),
+            (0, 1, 0): rms(s0_b + s0_dif), (1, 1, 0): rms(s0_tot),
+            (0, 0, 1): rms(sf_b), (1, 0, 1): rms(sf_mat),
+            (0, 1, 1): rms(sf_b + sf_dif), (1, 1, 1): rms(sf_tot),
+        })
     arr_s = np.array(stats)
     med = np.median(arr_s, axis=0)
     med_D = np.median([c["D"] for c in fam.values()], axis=0)
-    print(f"  [{flbl}] max_closure={arr_s[:,0].max():.2e} | PreNet(B+C+T)={med[15]:.1f}% | PureMatCancel(Phi0)={med[1]:.1f}% (vs confounded M_full={med[2]:.1f}%)")
+    print(f"\n  [{flbl}] Fixed fitted-WT background (kappa=1.0), max_closure={arr_s[:,0].max():.2e}")
+    print(f"    Strictly T-independent unweighted du_mat(B+C+T) cancel = {np.median(raw_mc_list):.1f}% (range {np.min(raw_mc_list):.1f}%..{np.max(raw_mc_list):.1f}%)")
+    print(f"    WT-bg Gain-weighted PreNet(B+C+T)={med[12]:.1f}% | Phi0_MatCancel(kappa=1)={med[1]:.1f}% (vs Phi_full={med[2]:.1f}%)")
     print(f"    median D [Hb,Kr,Gt,Kni]={np.round(med_D, 4).tolist()}")
-    print(f"    s0_bcd={med[3]:.2f} -> s0_mat={med[4]:.2f} | s0_diff={med[5]:.2f} | s0_tot={med[6]:.2f}")
-    print(f"    sf_mat={med[7]:.2f} | sf_diff={med[8]:.2f} (cos={med[10]:+.3f}) | sf_tot={med[9]:.2f} | cos(s0_mat,ds_mat)={med[11]:+.3f}")
-    print(f"    Multiplicative cascade: x{med[12]:.3f} (mat) * x{med[13]:.3f} (+D/L^2) * x{med[14]:.3f} (cross) = x{med[9]/med[3]:.3f}")
+    print(f"    s0_bcd={med[3]:.2f}, s0_mat={med[4]:.2f}, s0_diff={med[5]:.2f}, s0_tot={med[6]:.2f} | "
+          f"sf_mat={med[7]:.2f}, sf_diff={med[8]:.2f} (cos={med[10]:+.3f}), sf_tot={med[9]:.2f}")
 
-# Independent published Verd 2017 (dynamic decaying Bcd, D=0) & Crombach dm_hkgn53_sss
+    # Background off-diagonal coupling sweep kappa in {1.0, 0.5, 0.0} (Point 1 audit)
+    kappa_meds = {}
+    for kappa in [1.0, 0.5, 0.0]:
+        mcs_k, wtrms_k, s0m_k, s0b_k, s0t_k = [], [], [], [], []
+        for cid, c in sorted(fam.items()):
+            Vgk, Vmk = solve_nl_rk4(c, off_scale=kappa)
+            wtrms_k.append(rms(Vgk[-1] - A_fly[:4, -1]))
+            sb_k = solve_tan_rk4(c, Vgk, Vmk, M_diag, Z0, dbcd=dbcd_emp, bg_off_scale=kappa)
+            sc_k = solve_tan_rk4(c, Vgk, Vmk, M_diag, Z0, dcg=dcad_g, dcm=dcad_m, bg_off_scale=kappa)
+            st_k = solve_tan_rk4(c, Vgk, Vmk, M_diag, Z0, dtg=dtll_g, dtm=dtll_m, bg_off_scale=kappa)
+            sm_k = solve_tan_rk4(c, Vgk, Vmk, M_diag, S0_mhb, bg_off_scale=kappa)
+            smat_k = sb_k + sc_k + st_k + sm_k
+            sdif_k = solve_tan_rk4(c, Vgk, Vmk, M_diag, Z0, d_diff=-2.0, bg_off_scale=kappa)
+            mcs_k.append(100.0 * (1.0 - rms(smat_k) / (rms(sb_k) + rms(sc_k) + rms(st_k) + rms(sm_k))))
+            s0b_k.append(rms(sb_k))
+            s0m_k.append(rms(smat_k))
+            s0t_k.append(rms(smat_k + sdif_k))
+        kappa_meds[kappa] = float(np.median(mcs_k))
+        print(f"    Background sweep kappa={kappa:.1f} (WT_T8_RMS={np.median(wtrms_k):5.1f}): "
+              f"Phi0_MatCancel={kappa_meds[kappa]:.1f}% (range {np.min(mcs_k):.1f}%..{np.max(mcs_k):.1f}%) | "
+              f"s0_b={np.median(s0b_k):.2f}, s0_mat={np.median(s0m_k):.2f}, s0_tot={np.median(s0t_k):.2f}")
+    if flbl.startswith("Scaled"):
+        assert abs(kappa_meds[1.0] - 57.7) < 0.2 and abs(kappa_meds[0.5] - 69.2) < 0.2 and abs(kappa_meds[0.0] - 54.5) < 0.2
+
+    # 2^3 Order-dependence & Symmetric Shapley + Interaction attribution (Point 3)
+    order_factors = {perm: [] for perm in permutations(range(3))}
+    shap_logs, shap_shares, anova3, tot_ratios = [], [], [], []
+    d1_mat_nc, d1_mat_fc, d1_cr_b, d1_cr_m, d1_int = [], [], [], [], []
+    for v in corners_all:
+        lv = {k: np.log(val) for k, val in v.items()}
+        dln_tot = lv[(1, 1, 1)] - lv[(0, 0, 0)]
+        tot_ratios.append(v[(1, 1, 1)] / v[(0, 0, 0)])
+        for perm in permutations(range(3)):
+            st = [0, 0, 0]
+            facs = []
+            for idx in perm:
+                prev = tuple(st)
+                st[idx] = 1
+                facs.append(v[tuple(st)] / v[prev])
+            assert abs(np.prod(facs) - v[(1, 1, 1)] / v[(0, 0, 0)]) < 1e-12
+            order_factors[perm].append(facs)
+        phi = np.zeros(3)
+        for perm in permutations(range(3)):
+            st = [0, 0, 0]
+            for idx in perm:
+                prev = tuple(st)
+                st[idx] = 1
+                phi[idx] += (lv[tuple(st)] - lv[prev]) / 6.0
+        assert abs(phi.sum() - dln_tot) < 1e-12
+        shap_logs.append(phi)
+        shap_shares.append(100.0 * phi / dln_tot)
+        dM = lv[(1, 0, 0)] - lv[(0, 0, 0)]
+        dD = lv[(0, 1, 0)] - lv[(0, 0, 0)]
+        dC = lv[(0, 0, 1)] - lv[(0, 0, 0)]
+        iMD = lv[(1, 1, 0)] - lv[(1, 0, 0)] - lv[(0, 1, 0)] + lv[(0, 0, 0)]
+        iMC = lv[(1, 0, 1)] - lv[(1, 0, 0)] - lv[(0, 0, 1)] + lv[(0, 0, 0)]
+        iDC = lv[(0, 1, 1)] - lv[(0, 1, 0)] - lv[(0, 0, 1)] + lv[(0, 0, 0)]
+        iMDC = lv[(1, 1, 1)] - lv[(1, 1, 0)] - lv[(1, 0, 1)] - lv[(0, 1, 1)] + lv[(1, 0, 0)] + lv[(0, 1, 0)] + lv[(0, 0, 1)] - lv[(0, 0, 0)]
+        assert abs((dM + dD + dC + iMD + iMC + iDC + iMDC) - dln_tot) < 1e-12
+        anova3.append((dM, dD, dC, iMD, iMC, iDC, iMDC, iMD + iMC + iDC + iMDC))
+        d1_mat_nc.append(v[(1, 1, 0)] / v[(0, 1, 0)])
+        d1_mat_fc.append(v[(1, 1, 1)] / v[(0, 1, 1)])
+        d1_cr_b.append(v[(0, 1, 1)] / v[(0, 1, 0)])
+        d1_cr_m.append(v[(1, 1, 1)] / v[(1, 1, 0)])
+        d1_int.append((v[(1, 1, 1)] * v[(0, 1, 0)]) / (v[(1, 1, 0)] * v[(0, 1, 1)]))
+    print(f"    2^3 Switching Orderings (median per-step factors; median exact total = x{np.median(tot_ratios):.3f}):")
+    for perm, lst in order_factors.items():
+        mf = np.median(lst, axis=0)
+        lbl = " -> ".join(names3[i] for i in perm)
+        print(f"      {lbl:22s}: x{mf[0]:.3f} * x{mf[1]:.3f} * x{mf[2]:.3f}")
+    msh = np.median(shap_logs, axis=0)
+    msh_pct = np.median(shap_shares, axis=0)
+    man = np.median(anova3, axis=0)
+    int_share_med = float(np.median([100.0 * r[7] / (r[0] + r[1] + r[2] + r[7]) for r in anova3]))
+    print(f"    Symmetric 3-factor Shapley (median): Mat=x{np.exp(msh[0]):.3f} ({msh_pct[0]:.1f}%), "
+          f"Diff=x{np.exp(msh[1]):.3f} ({msh_pct[1]:.1f}%), Cross=x{np.exp(msh[2]):.3f} ({msh_pct[2]:.1f}%)")
+    print(f"    Baseline-referenced factorial: Main(Mat=x{np.exp(man[0]):.3f}, Diff=x{np.exp(man[1]):.3f}, Cross=x{np.exp(man[2]):.3f}) | "
+          f"Int(MD=x{np.exp(man[3]):.3f}, MC=x{np.exp(man[4]):.3f}, DC=x{np.exp(man[5]):.3f}, MDC=x{np.exp(man[6]):.3f}, total_int=x{np.exp(man[7]):.3f}, {int_share_med:.1f}% of log change)")
+    print(f"    Fixed Diff=ON 2x2 (Mat x Cross): Mat|NC=x{np.median(d1_mat_nc):.3f} vs Mat|FC=x{np.median(d1_mat_fc):.3f} | "
+          f"Cross|Bcd=x{np.median(d1_cr_b):.3f} vs Cross|Mat=x{np.median(d1_cr_m):.3f} | Int=x{np.median(d1_int):.3f}")
+
+# Independent published Verd 2017 (dynamic decaying Bcd, D=0) & Crombach dm_hkgn53_sss (incl. kappa sweep)
 dm = cb["dm_hkgn53"]
 vd = cb["verd2017"]
 t_ext_53 = np.array(dm["t_ext"])
@@ -779,13 +928,17 @@ fac_53 = np.array(dm["fac"])
 xs_53 = np.linspace(0.35, 0.87, 53)
 
 
-def run_53(R_, T_, E_, h_, D_, lam_, ratio=1.0, mode="R1a", M=M_full, Vref=None, d_diff_on=True):
+def run_53(R_, T_, E_, h_, D_, lam_, ratio=1.0, mode="R1a", M=M_full, Vref=None, d_diff_on=True, off_scale=1.0):
+    T_bg = np.diag(np.diag(T_)) + off_scale * (T_ - np.diag(np.diag(T_)))
+
     def w53(p, m):
         xq = xs_53 * ratio if m == "ant" else (1.0 - (1.0 - xs_53) * ratio if m == "post" else xs_53)
         y = np.interp(xq, xs_53, p)
         l, r = xq < xs_53[0], xq > xs_53[-1]
-        if np.any(l): y[l] = np.maximum(0.0, p[0] + (p[1] - p[0]) / (xs_53[1] - xs_53[0]) * (xq[l] - xs_53[0]))
-        if np.any(r): y[r] = np.maximum(0.0, p[-1] + (p[-1] - p[-2]) / (xs_53[-1] - xs_53[-2]) * (xq[r] - xs_53[-1]))
+        if np.any(l):
+            y[l] = np.maximum(0.0, p[0] + (p[1] - p[0]) / (xs_53[1] - xs_53[0]) * (xq[l] - xs_53[0]))
+        if np.any(r):
+            y[r] = np.maximum(0.0, p[-1] + (p[-1] - p[-2]) / (xs_53[-1] - xs_53[-2]) * (xq[r] - xs_53[-1]))
         return y
 
     def gex(t):
@@ -793,10 +946,14 @@ def run_53(R_, T_, E_, h_, D_, lam_, ratio=1.0, mode="R1a", M=M_full, Vref=None,
         w = np.clip((t - t_ext_53[i]) / (t_ext_53[i + 1] - t_ext_53[i]), 0, 1)
         ex = ((1 - w) * ext_53[i] + w * ext_53[i + 1]).copy()
         if ratio != 1.0:
-            if mode in ("R1a", "R3a", "BcdOnly"): ex[:, 0] = w53(ex[:, 0], "ant")
-            if mode in ("R1a", "CadOnly"): ex[:, 1] = w53(ex[:, 1], "ant")
-            if mode in ("R1a", "TllOnly"): ex[:, 2] = w53(ex[:, 2], "post")
-            if mode in ("R1a", "HkbOnly"): ex[:, 3] = w53(ex[:, 3], "post")
+            if mode in ("R1a", "R3a", "BcdOnly"):
+                ex[:, 0] = w53(ex[:, 0], "ant")
+            if mode in ("R1a", "CadOnly"):
+                ex[:, 1] = w53(ex[:, 1], "ant")
+            if mode in ("R1a", "TllOnly"):
+                ex[:, 2] = w53(ex[:, 2], "post")
+            if mode in ("R1a", "HkbOnly"):
+                ex[:, 3] = w53(ex[:, 3], "post")
         return ex
 
     V0d = fac_53[0].T.copy()
@@ -809,9 +966,9 @@ def run_53(R_, T_, E_, h_, D_, lam_, ratio=1.0, mode="R1a", M=M_full, Vref=None,
         ex = gex(t)
         if Vref is not None:
             Vr = Vref(t).reshape(4, 53)
-            u = (T_ * M) @ V + (T_ * (1.0 - M)) @ Vr + E_ @ ex.T + h_[:, None]
+            u = (T_bg * M) @ V + (T_bg * (1.0 - M)) @ Vr + E_ @ ex.T + h_[:, None]
         else:
-            u = T_ @ V + E_ @ ex.T + h_[:, None]
+            u = T_bg @ V + E_ @ ex.T + h_[:, None]
         g = 0.5 * (u / np.sqrt(u * u + 1.0) + 1.0)
         lap = np.zeros_like(V)
         if np.any(D_ != 0):
@@ -823,43 +980,49 @@ def run_53(R_, T_, E_, h_, D_, lam_, ratio=1.0, mode="R1a", M=M_full, Vref=None,
     return solve_ivp(rhs, [t_fac_53[0], t_fac_53[-1]], V0d.ravel(), dense_output=True, rtol=1e-7, atol=1e-9)
 
 
+print("\n  Independent WT-only published circuits (kappa=1.0, 0.5, 0.0):")
 for mname, md in [("Verd 2017 (dynamic Bcd, D=0)", vd), ("Crombach dm_hkgn53_sss (D>0)", dm)]:
     args53 = (np.array(md["R"]), np.array(md["T"]), np.array(md["E"]), np.array(md["h"]),
               np.array(md["D"]), np.log(2.0) / np.array(md["t_half"]))
-    sol0 = run_53(*args53, ratio=1.0)
-    eps = 1e-3
+    mc_k = {}
+    for kappa in [1.0, 0.5, 0.0]:
+        sol0 = run_53(*args53, ratio=1.0, off_scale=kappa)
+        eps = 1e-3
 
-    def fd53(mode, Mm, vr, dd=True):
-        return (run_53(*args53, np.exp(eps), mode, Mm, vr, dd).sol(t_fac_53[-1]) -
-                run_53(*args53, np.exp(-eps), mode, Mm, vr, dd).sol(t_fac_53[-1])) / (2 * eps)
+        def fd53(mode, Mm, vr, dd=True):
+            return (run_53(*args53, np.exp(eps), mode, Mm, vr, dd, kappa).sol(t_fac_53[-1]) -
+                    run_53(*args53, np.exp(-eps), mode, Mm, vr, dd, kappa).sol(t_fac_53[-1])) / (2 * eps)
 
-    s0_b = fd53("BcdOnly", M_diag, sol0.sol, False)
-    s0_c = fd53("CadOnly", M_diag, sol0.sol, False)
-    s0_t = fd53("TllOnly", M_diag, sol0.sol, False)
-    s0_h = fd53("HkbOnly", M_diag, sol0.sol, False)
-    s0_m = fd53("mHbOnly", M_diag, sol0.sol, False)
-    s0_mat = fd53("R1a", M_diag, sol0.sol, False)
-    s0_tot = fd53("R1a", M_diag, sol0.sol, True)
-    sf_tot = fd53("R1a", M_full, None, True)
-    mc53 = 100.0 * (1.0 - rms(s0_mat) / (rms(s0_b) + rms(s0_c) + rms(s0_t) + rms(s0_h) + rms(s0_m)))
-    att53 = 100.0 * (1.0 - rms(sf_tot) / rms(s0_tot))
-    print(f"  [{mname}] PureMatCancel(Phi0)={mc53:.1f}% | s0_tot={rms(s0_tot):.2f} -> sf_tot={rms(sf_tot):.2f} | CrossAtten={att53:+.1f}%")
-    assert att53 < 0.0, "WT-only published circuit amplification check failed"
+        s0_b = fd53("BcdOnly", M_diag, sol0.sol, False)
+        s0_c = fd53("CadOnly", M_diag, sol0.sol, False)
+        s0_t = fd53("TllOnly", M_diag, sol0.sol, False)
+        s0_h = fd53("HkbOnly", M_diag, sol0.sol, False)
+        s0_m = fd53("mHbOnly", M_diag, sol0.sol, False)
+        s0_mat = fd53("R1a", M_diag, sol0.sol, False)
+        mc_k[kappa] = 100.0 * (1.0 - rms(s0_mat) / (rms(s0_b) + rms(s0_c) + rms(s0_t) + rms(s0_h) + rms(s0_m)))
+        if kappa == 1.0:
+            s0_tot = fd53("R1a", M_diag, sol0.sol, True)
+            sf_tot = fd53("R1a", M_full, None, True)
+            att53 = 100.0 * (1.0 - rms(sf_tot) / rms(s0_tot))
+            assert att53 < 0.0
+    print(f"  [{mname}] Phi0_MatCancel(kappa=1.0/0.5/0.0)={mc_k[1.0]:.1f}%/{mc_k[0.5]:.1f}%/{mc_k[0.0]:.1f}% | "
+          f"kappa=1: s0_tot={rms(s0_tot):.2f} -> sf_tot={rms(sf_tot):.2f} (CrossAtten={att53:+.1f}%)")
 
 
 # =============================================================================
-# SECTION 4: DETERMINISTIC LYAPUNOV PDE (THEOREM 3) + FRESH GP-BCD MC (CRITIQUE #2)
+# SECTION 4: DETERMINISTIC LYAPUNOV PDE (THEOREM 3), ORDER/SYMMETRIC 2x2
+#            ATTRIBUTION (POINT 3) & FRESH GP-BCD MONTE CARLO (CRITIQUE #2)
 # =============================================================================
-print("\n" + "=" * 72)
-print("SECTION 4: EXACT LYAPUNOV PDE (THEOREM 3) & FRESH NON-DUPLICATED GP-BCD MC")
-print("=" * 72)
+print("\n" + "=" * 76)
+print("SECTION 4: LYAPUNOV PDE (THEOREM 3), SYMMETRIC 2x2 ATTRIBUTION & GP-BCD MC")
+print("=" * 76)
 
 
-def lyapunov_analytic(c, sig_int=2.5, dt=0.5, include_joint_mat=True, M_mask=M_full):
+def lyapunov_analytic(c, sig_int=2.5, dt=0.5, include_joint_mat=True, M_mask=M_full, compute_Q=True):
+    """Fixed fitted-WT background (kappa=1.0) coupled Lyapunov PDE for S, Sigma, and Q."""
     R, T, mb, Ec, Et, h, D, lam = gp(c)
     TM = T * M_mask
     ns = int(round(46.875 / dt))
-    # Trajectory on dt grid via sub-stepped RK4
     V = A_fly[:4, 0].copy()
     traj = np.empty((ns + 1, 4, Nx))
     traj[0] = V
@@ -882,11 +1045,12 @@ def lyapunov_analytic(c, sig_int=2.5, dt=0.5, include_joint_mat=True, M_mask=M_f
     N = 4 * Nx
     S = S0_mhb.copy() if include_joint_mat else np.zeros((4, Nx))
     W = np.zeros((N, Nx))
-    dWV, dWM, dWD = np.zeros((N, Nx)), np.zeros((N, Nx)), np.zeros((N, Nx))
     Sig_i = np.zeros((N, N))
-    QiV, QiM, QiD = np.zeros((N, N)), np.zeros((N, N)), np.zeros((N, N))
     I_n = (sig_int**2) * np.eye(N)
     idx = np.arange(Nx)
+    if compute_Q:
+        dWV, dWM, dWD = np.zeros((N, Nx)), np.zeros((N, Nx)), np.zeros((N, Nx))
+        QiV, QiM, QiD = np.zeros((N, N)), np.zeros((N, N)), np.zeros((N, N))
 
     def eval_op(Yc, tc, Sc):
         cv, tv = interp_mat(A_fly[5], tc), interp_mat(A_fly[6], tc)
@@ -895,189 +1059,296 @@ def lyapunov_analytic(c, sig_int=2.5, dt=0.5, include_joint_mat=True, M_mask=M_f
         u = T @ Yc + mb_b + np.outer(Ec, cv) + np.outer(Et, tv) + h[:, None]
         s_u = np.sqrt(u * u + 1.0)
         gp1 = 0.5 / s_u**3
-        gp2 = -1.5 * u / s_u**5
-        duV = TM @ Sc
         duM = np.outer(mb, dbcd_emp) + np.outer(Ec, dcv) + np.outer(Et, dtv)
-        J = np.zeros((N, N)); dJV = np.zeros((N, N)); dJM = np.zeros((N, N)); dJD = np.zeros((N, N))
-        B = np.zeros((N, Nx)); dBV = np.zeros((N, Nx)); dBM = np.zeros((N, Nx))
+        J = np.zeros((N, N))
+        B = np.zeros((N, Nx))
+        if compute_Q:
+            gp2 = -1.5 * u / s_u**5
+            duV = TM @ Sc
+            dJV, dJM, dJD = np.zeros((N, N)), np.zeros((N, N)), np.zeros((N, N))
+            dBV, dBM = np.zeros((N, Nx)), np.zeros((N, Nx))
         for a in range(4):
             sl = slice(a * Nx, (a + 1) * Nx)
             J[sl, sl] = D[a] * Lap - lam[a] * np.eye(Nx)
-            dJD[sl, sl] = (-2.0 * D[a]) * Lap
             w1 = R[a] * gp1[a]
-            w2V = R[a] * gp2[a] * duV[a]
-            w2M = R[a] * gp2[a] * duM[a]
             B[a * Nx + idx, idx] = w1 * mb[a]
-            dBV[a * Nx + idx, idx] = w2V * mb[a]
-            dBM[a * Nx + idx, idx] = w2M * mb[a]
+            if compute_Q:
+                dJD[sl, sl] = (-2.0 * D[a]) * Lap
+                w2V = R[a] * gp2[a] * duV[a]
+                w2M = R[a] * gp2[a] * duM[a]
+                dBV[a * Nx + idx, idx] = w2V * mb[a]
+                dBM[a * Nx + idx, idx] = w2M * mb[a]
             for b in range(4):
                 if TM[a, b] != 0.0:
                     J[a * Nx + idx, b * Nx + idx] += w1 * TM[a, b]
-                    dJV[a * Nx + idx, b * Nx + idx] += w2V * TM[a, b]
-                    dJM[a * Nx + idx, b * Nx + idx] += w2M * TM[a, b]
+                    if compute_Q:
+                        dJV[a * Nx + idx, b * Nx + idx] += w2V * TM[a, b]
+                        dJM[a * Nx + idx, b * Nx + idx] += w2M * TM[a, b]
         fS = (R[:, None] * gp1 * duM - 2.0 * D[:, None] * (Yc @ Lap.T)).ravel()
-        return J, dJV, dJM, dJD, B, dBV, dBM, fS
+        if compute_Q:
+            return J, dJV, dJM, dJD, B, dBV, dBM, fS
+        return J, B, fS
 
     for k in range(ns):
-        J1, dJV1, dJM1, dJD1, B1, dBV1, dBM1, fS1 = eval_op(traj[k], k * dt, S)
-        k1S = (J1 @ S.ravel() + fS1).reshape(4, Nx)
-        k1W = J1 @ W + B1
-        k1dWV = J1 @ dWV + dJV1 @ W + dBV1
-        k1dWM = J1 @ dWM + dJM1 @ W + dBM1
-        k1dWD = J1 @ dWD + dJD1 @ W
-        k1Si = J1 @ Sig_i + Sig_i @ J1.T + I_n
-        k1QV = J1 @ QiV + QiV @ J1.T + dJV1 @ Sig_i + Sig_i @ dJV1.T
-        k1QM = J1 @ QiM + QiM @ J1.T + dJM1 @ Sig_i + Sig_i @ dJM1.T
-        k1QD = J1 @ QiD + QiD @ J1.T + dJD1 @ Sig_i + Sig_i @ dJD1.T
+        if compute_Q:
+            J1, dJV1, dJM1, dJD1, B1, dBV1, dBM1, fS1 = eval_op(traj[k], k * dt, S)
+            k1S = (J1 @ S.ravel() + fS1).reshape(4, Nx)
+            k1W = J1 @ W + B1
+            k1dWV = J1 @ dWV + dJV1 @ W + dBV1
+            k1dWM = J1 @ dWM + dJM1 @ W + dBM1
+            k1dWD = J1 @ dWD + dJD1 @ W
+            k1Si = J1 @ Sig_i + Sig_i @ J1.T + I_n
+            k1QV = J1 @ QiV + QiV @ J1.T + dJV1 @ Sig_i + Sig_i @ dJV1.T
+            k1QM = J1 @ QiM + QiM @ J1.T + dJM1 @ Sig_i + Sig_i @ dJM1.T
+            k1QD = J1 @ QiD + QiD @ J1.T + dJD1 @ Sig_i + Sig_i @ dJD1.T
 
-        J2, dJV2, dJM2, dJD2, B2, dBV2, dBM2, fS2 = eval_op(traj[k + 1], (k + 1) * dt, S + dt * k1S)
-        Sp, Wp, Sip = S + dt * k1S, W + dt * k1W, Sig_i + dt * k1Si
-        k2S = (J2 @ Sp.ravel() + fS2).reshape(4, Nx)
-        k2W = J2 @ Wp + B2
-        k2dWV = J2 @ (dWV + dt * k1dWV) + dJV2 @ Wp + dBV2
-        k2dWM = J2 @ (dWM + dt * k1dWM) + dJM2 @ Wp + dBM2
-        k2dWD = J2 @ (dWD + dt * k1dWD) + dJD2 @ Wp
-        k2Si = J2 @ Sip + Sip @ J2.T + I_n
-        k2QV = J2 @ (QiV + dt * k1QV) + (QiV + dt * k1QV) @ J2.T + dJV2 @ Sip + Sip @ dJV2.T
-        k2QM = J2 @ (QiM + dt * k1QM) + (QiM + dt * k1QM) @ J2.T + dJM2 @ Sip + Sip @ dJM2.T
-        k2QD = J2 @ (QiD + dt * k1QD) + (QiD + dt * k1QD) @ J2.T + dJD2 @ Sip + Sip @ dJD2.T
+            J2, dJV2, dJM2, dJD2, B2, dBV2, dBM2, fS2 = eval_op(traj[k + 1], (k + 1) * dt, S + dt * k1S)
+            Sp, Wp, Sip = S + dt * k1S, W + dt * k1W, Sig_i + dt * k1Si
+            k2S = (J2 @ Sp.ravel() + fS2).reshape(4, Nx)
+            k2W = J2 @ Wp + B2
+            k2dWV = J2 @ (dWV + dt * k1dWV) + dJV2 @ Wp + dBV2
+            k2dWM = J2 @ (dWM + dt * k1dWM) + dJM2 @ Wp + dBM2
+            k2dWD = J2 @ (dWD + dt * k1dWD) + dJD2 @ Wp
+            k2Si = J2 @ Sip + Sip @ J2.T + I_n
+            k2QV = J2 @ (QiV + dt * k1QV) + (QiV + dt * k1QV) @ J2.T + dJV2 @ Sip + Sip @ dJV2.T
+            k2QM = J2 @ (QiM + dt * k1QM) + (QiM + dt * k1QM) @ J2.T + dJM2 @ Sip + Sip @ dJM2.T
+            k2QD = J2 @ (QiD + dt * k1QD) + (QiD + dt * k1QD) @ J2.T + dJD2 @ Sip + Sip @ dJD2.T
 
-        S += 0.5 * dt * (k1S + k2S)
-        W += 0.5 * dt * (k1W + k2W)
-        dWV += 0.5 * dt * (k1dWV + k2dWV)
-        dWM += 0.5 * dt * (k1dWM + k2dWM)
-        dWD += 0.5 * dt * (k1dWD + k2dWD)
-        Sig_i += 0.5 * dt * (k1Si + k2Si)
-        QiV += 0.5 * dt * (k1QV + k2QV)
-        QiM += 0.5 * dt * (k1QM + k2QM)
-        QiD += 0.5 * dt * (k1QD + k2QD)
+            S += 0.5 * dt * (k1S + k2S)
+            W += 0.5 * dt * (k1W + k2W)
+            dWV += 0.5 * dt * (k1dWV + k2dWV)
+            dWM += 0.5 * dt * (k1dWM + k2dWM)
+            dWD += 0.5 * dt * (k1dWD + k2dWD)
+            Sig_i += 0.5 * dt * (k1Si + k2Si)
+            QiV += 0.5 * dt * (k1QV + k2QV)
+            QiM += 0.5 * dt * (k1QM + k2QM)
+            QiD += 0.5 * dt * (k1QD + k2QD)
+        else:
+            J1, B1, fS1 = eval_op(traj[k], k * dt, S)
+            k1S = (J1 @ S.ravel() + fS1).reshape(4, Nx)
+            k1W = J1 @ W + B1
+            k1Si = J1 @ Sig_i + Sig_i @ J1.T + I_n
+            J2, B2, fS2 = eval_op(traj[k + 1], (k + 1) * dt, S + dt * k1S)
+            Sp, Wp, Sip = S + dt * k1S, W + dt * k1W, Sig_i + dt * k1Si
+            k2S = (J2 @ Sp.ravel() + fS2).reshape(4, Nx)
+            k2W = J2 @ Wp + B2
+            k2Si = J2 @ Sip + Sip @ J2.T + I_n
+            S += 0.5 * dt * (k1S + k2S)
+            W += 0.5 * dt * (k1W + k2W)
+            Sig_i += 0.5 * dt * (k1Si + k2Si)
 
     Sig_ext = W @ Sigma_bcd0 @ W.T
     Sig_tot = Sig_ext + Sig_i
-    sym = lambda A: A + A.T
-    QV = sym(dWV @ Sigma_bcd0 @ W.T) + QiV
-    QM = sym(dWM @ Sigma_bcd0 @ W.T) + QiM
-    QD = sym(dWD @ Sigma_bcd0 @ W.T) + QiD
-    QB = W @ Q_bcd @ W.T
-    Qt = QV + QM + QD + QB
     pref = sig_lnL_b**2 / (2.0 * np.log(2.0))
-    Fm = np.zeros(Nx); Fv = np.zeros(Nx)
-    Fch = {k: np.zeros(Nx) for k in ("V", "M", "D", "Bvar")}
+    Fm = np.zeros(Nx)
     for i in range(Nx):
         ii = [a * Nx + i for a in range(4)]
         Sinv = np.linalg.inv(Sig_tot[np.ix_(ii, ii)])
         Fm[i] = float(S[:, i] @ Sinv @ S[:, i])
-        At = Sinv @ Qt[np.ix_(ii, ii)]
-        Fv[i] = 0.5 * float(np.trace(At @ At))
-        for k, Qm in [("V", QV), ("M", QM), ("D", QD), ("Bvar", QB)]:
-            Ak = Sinv @ Qm[np.ix_(ii, ii)]
-            Fch[k][i] = 0.5 * float(np.trace(Ak @ Ak))
-    return dict(
+    out = dict(
         rms_s=rms(S),
         tr_tot=float(np.trace(Sig_tot) / (255.0**2 * Nx)),
         tr_ext=float(np.trace(Sig_ext) / (255.0**2 * Nx)),
         tr_int=float(np.trace(Sig_i) / (255.0**2 * Nx)),
         dI_mean=float(pref * np.mean(Fm)),
-        dI_var=float(pref * np.mean(Fv)),
-        ch={k: float(pref * np.mean(v)) for k, v in Fch.items()},
         S=S, Sig_tot=Sig_tot,
     )
+    if compute_Q:
+        sym = lambda A: A + A.T
+        QV = sym(dWV @ Sigma_bcd0 @ W.T) + QiV
+        QM = sym(dWM @ Sigma_bcd0 @ W.T) + QiM
+        QD = sym(dWD @ Sigma_bcd0 @ W.T) + QiD
+        QB = W @ Q_bcd @ W.T
+        Qt = QV + QM + QD + QB
+        Fv = np.zeros(Nx)
+        Fch = {k: np.zeros(Nx) for k in ("V", "M", "D", "Bvar")}
+        for i in range(Nx):
+            ii = [a * Nx + i for a in range(4)]
+            Sinv = np.linalg.inv(Sig_tot[np.ix_(ii, ii)])
+            At = Sinv @ Qt[np.ix_(ii, ii)]
+            Fv[i] = 0.5 * float(np.trace(At @ At))
+            for k, Qm in [("V", QV), ("M", QM), ("D", QD), ("Bvar", QB)]:
+                Ak = Sinv @ Qm[np.ix_(ii, ii)]
+                Fch[k][i] = 0.5 * float(np.trace(Ak @ Ak))
+        out["dI_var"] = float(pref * np.mean(Fv))
+        out["ch"] = {k: float(pref * np.mean(v)) for k, v in Fch.items()}
+    return out
 
 
 c07 = scR1b["007"]
 lyap_res = {}
 for jm, jlbl in [(False, "BcdOnly"), (True, "JointMat")]:
     for cr, clbl in [(False, "NoCross"), (True, "FullCross")]:
-        r = lyapunov_analytic(c07, sig_int=2.5, dt=0.5, include_joint_mat=jm, M_mask=(M_full if cr else M_diag))
+        r = lyapunov_analytic(c07, sig_int=2.5, dt=0.5, include_joint_mat=jm, M_mask=(M_full if cr else M_diag), compute_Q=True)
         lyap_res[(jlbl, clbl)] = r
         cs = ", ".join(f"{k}={v:.5f}" for k, v in r["ch"].items())
-        print(f"  Lyapunov {jlbl:8s}+{clbl:9s}: rms|s|={r['rms_s']:6.2f}, tr(C)={r['tr_tot']:.4f} "
+        print(f"  Lyapunov ScR1b_007 {jlbl:8s}+{clbl:9s}: rms|s|={r['rms_s']:6.2f}, tr(C)={r['tr_tot']:.4f} "
               f"(ext={r['tr_ext']:.4f}, int={r['tr_int']:.4f}) | SB M={r['dI_mean']:.5f}, V={r['dI_var']:.5f} | [{cs}]")
 
-# Zero-mode noise-masking factorization (Corollary 1A)
-r_nc = lyap_res[("JointMat", "NoCross")]
-r_fc = lyap_res[("JointMat", "FullCross")]
+# Order-dependent & symmetric Shapley + interaction attribution on ScR1b_007 2x2 table (Diff=ON)
+print("\n  ScR1b_007 2x2 Factorial (Mat x Cross, fixed WT background, D/L^2 active):")
+for mlbl, key in [("rms|s|", "rms_s"), ("SB dI_mean", "dI_mean"), ("SB dI_var", "dI_var")]:
+    f2 = factorial_2x2(
+        lyap_res[("BcdOnly", "NoCross")][key],
+        lyap_res[("JointMat", "NoCross")][key],
+        lyap_res[("BcdOnly", "FullCross")][key],
+        lyap_res[("JointMat", "FullCross")][key],
+    )
+    print(f"    {mlbl:10s}: total=x{f2['tot']:.3f} | Order(Mat->Cross): Mat=x{f2['fA_0']:.3f}, Cross=x{f2['fB_1']:.3f} | "
+          f"Order(Cross->Mat): Cross=x{f2['fB_0']:.3f}, Mat=x{f2['fA_1']:.3f}")
+    print(f"                Symmetric Shapley: Mat=x{f2['shap_A']:.3f} ({f2['share_A']:.1f}%), Cross=x{f2['shap_B']:.3f} ({f2['share_B']:.1f}%) | "
+          f"Interaction I_(Mat x Cross)=x{f2['inter']:.3f} ({1/f2['inter']:.2f}x synergy, {f2['share_int']:.1f}% of log drop)")
+
+# Corollary 1A: Both orderings + Symmetric Shapley + Interaction on ScR1b_007 and all 5 Scaled_R1b circuits
 pref_b = sig_lnL_b**2 / (2.0 * np.log(2.0))
 
 
 def sb_m(Su, Sigu):
-    return float(pref_b * np.mean([Su[:, i] @ np.linalg.inv(Sigu[np.ix_([a*Nx+i for a in range(4)], [a*Nx+i for a in range(4)])]) @ Su[:, i] for i in range(Nx)]))
+    return float(pref_b * np.mean([Su[:, i] @ np.linalg.inv(Sigu[np.ix_([a * Nx + i for a in range(4)], [a * Nx + i for a in range(4)])]) @ Su[:, i] for i in range(Nx)]))
 
 
-m_nc = sb_m(r_nc["S"], r_nc["Sig_tot"])
-m_fc = sb_m(r_fc["S"], r_fc["Sig_tot"])
-m_Sfc_Signc = sb_m(r_fc["S"], r_nc["Sig_tot"])
-m_Snc_Sigfc = sb_m(r_nc["S"], r_fc["Sig_tot"])
-print(f"  Cor 1A Noise-Masking Factorization: NoCross={m_nc:.5f} -> FullCross={m_fc:.5f} (-{100*(1-m_fc/m_nc):.1f}%)")
-print(f"    Pure mean-shift reduction (S_fc, Sig_nc) = {m_Sfc_Signc:.5f} | Pure noise masking (S_nc, Sig_fc) = {m_Snc_Sigfc:.5f} | Residual alignment extra drop = {m_Sfc_Signc/m_fc:.2f}x")
-assert m_Sfc_Signc / m_fc > 2.0
+print("\n  Cor 1A Zero-Mode Noise-Masking Attribution (Both Orderings + Symmetric Shapley + Alignment Interaction):")
+cor1a_rows = []
+mat_im_rows = []
+for cid, c in sorted(scR1b.items()):
+    if cid == "007":
+        r_bn, r_mn = lyap_res[("BcdOnly", "NoCross")], lyap_res[("JointMat", "NoCross")]
+        r_bf, r_mf = lyap_res[("BcdOnly", "FullCross")], lyap_res[("JointMat", "FullCross")]
+    else:
+        r_bn = lyapunov_analytic(c, 2.5, 0.5, False, M_diag, compute_Q=False)
+        r_mn = lyapunov_analytic(c, 2.5, 0.5, True, M_diag, compute_Q=False)
+        r_bf = lyapunov_analytic(c, 2.5, 0.5, False, M_full, compute_Q=False)
+        r_mf = lyapunov_analytic(c, 2.5, 0.5, True, M_full, compute_Q=False)
+    m00 = sb_m(r_mn["S"], r_mn["Sig_tot"])
+    m10 = sb_m(r_mf["S"], r_mn["Sig_tot"])
+    m01 = sb_m(r_mn["S"], r_mf["Sig_tot"])
+    m11 = sb_m(r_mf["S"], r_mf["Sig_tot"])
+    fc1 = factorial_2x2(m00, m10, m01, m11)
+    cor1a_rows.append((1.0 / fc1["fA_0"], 1.0 / fc1["fB_1"], 1.0 / fc1["fB_0"], 1.0 / fc1["fA_1"],
+                       1.0 / fc1["shap_A"], 1.0 / fc1["shap_B"], 1.0 / fc1["inter"], fc1["share_A"], fc1["share_B"], fc1["share_int"]))
+    f_im = factorial_2x2(r_bn["dI_mean"], r_mn["dI_mean"], r_bf["dI_mean"], r_mf["dI_mean"])
+    mat_im_rows.append((f_im["fA_0"], f_im["fA_1"], f_im["fB_0"], f_im["fB_1"], f_im["inter"], f_im["shap_A"], f_im["shap_B"]))
+    if cid == "007":
+        print(f"    ScR1b_007: NC={m00:.5f}, (S_fc,Sig_nc)={m10:.5f}, (S_nc,Sig_fc)={m01:.5f}, FC={m11:.5f} (-{100*(1-m11/m00):.1f}%)")
+        print(f"      Order A (s->Sig): s={1/fc1['fA_0']:.2f}x drop (x{fc1['fA_0']:.3f}), Sig={1/fc1['fB_1']:.2f}x drop (x{fc1['fB_1']:.3f})")
+        print(f"      Order B (Sig->s): Sig={1/fc1['fB_0']:.2f}x drop (x{fc1['fB_0']:.3f}), s={1/fc1['fA_1']:.2f}x drop (x{fc1['fA_1']:.3f})")
+        print(f"      Symmetric Shapley: s={1/fc1['shap_A']:.2f}x (x{fc1['shap_A']:.3f}, {fc1['share_A']:.1f}%), "
+              f"Sig={1/fc1['shap_B']:.2f}x (x{fc1['shap_B']:.3f}, {fc1['share_B']:.1f}%) | "
+              f"Alignment synergy 1/I_(s x Sig)={1/fc1['inter']:.2f}x (I=x{fc1['inter']:.3f}, {fc1['share_int']:.1f}% of log drop)")
+        assert abs(1 / fc1["fB_1"] - 2.58) < 0.02 and abs(1 / fc1["fB_0"] - 1.19) < 0.02
+c1_arr = np.array(cor1a_rows)
+c1_med = np.median(c1_arr, axis=0)
+print(f"    5-circuit Scaled_R1b Cor 1A median: Order A Sig={c1_med[1]:.2f}x (range {c1_arr[:,1].min():.2f}x..{c1_arr[:,1].max():.2f}x), "
+      f"Order B Sig={c1_med[2]:.2f}x (range {c1_arr[:,2].min():.2f}x..{c1_arr[:,2].max():.2f}x) | "
+      f"Shapley s={c1_med[4]:.2f}x ({c1_med[7]:.1f}%), Sig={c1_med[5]:.2f}x ({c1_med[8]:.1f}%) | "
+      f"Synergy={c1_med[6]:.2f}x (range {c1_arr[:,6].min():.2f}x..{c1_arr[:,6].max():.2f}x)")
+im_med = np.median(mat_im_rows, axis=0)
+print(f"    5-circuit Scaled_R1b dI_mean 2x2 median (Diff ON): Mat|NC=x{im_med[0]:.3f} vs Mat|FC=x{im_med[1]:.3f} | "
+      f"Cross|Bcd=x{im_med[2]:.3f} vs Cross|Mat=x{im_med[3]:.3f} | Int=x{im_med[4]:.3f} | Shapley Mat=x{im_med[5]:.3f}, Cross=x{im_med[6]:.3f}")
+
 
 # Exact central-FD cross-check of analytical Lyapunov PDE (Sigma & Q=dSigma/dlnL) on ScR1b_007
 def lyap_fd_check(c, ratio=1.0, M_mask=M_full, dt=0.5):
     R, T, mb, Ec, Et, h, D, lam = gp(c)
-    TM = T * M_mask; ns = int(round(46.875 / dt)); dln = np.log(ratio)
+    TM = T * M_mask
+    ns = int(round(46.875 / dt))
+    dln = np.log(ratio)
+
     def w58(p, md):
         xq = xs_58 * ratio if md == "ant" else 1.0 - (1.0 - xs_58) * ratio
         y = np.interp(xq, xs_58, p)
         l, rr = xq < xs_58[0], xq > xs_58[-1]
-        if np.any(l): y[l] = np.maximum(0.0, p[0] + (p[1] - p[0]) / (xs_58[1] - xs_58[0]) * (xq[l] - xs_58[0]))
-        if np.any(rr): y[rr] = np.maximum(0.0, p[-1] + (p[-1] - p[-2]) / (xs_58[-1] - xs_58[-2]) * (xq[rr] - xs_58[-1]))
+        if np.any(l):
+            y[l] = np.maximum(0.0, p[0] + (p[1] - p[0]) / (xs_58[1] - xs_58[0]) * (xq[l] - xs_58[0]))
+        if np.any(rr):
+            y[rr] = np.maximum(0.0, p[-1] + (p[-1] - p[-2]) / (xs_58[-1] - xs_58[-2]) * (xq[rr] - xs_58[-1]))
         return y
+
     bv = A_fly[4, 0] + dln * dbcd_emp
     V0 = A_fly[:4, 0].copy()
-    if ratio != 1.0: V0[0] = w58(A_fly[0, 0], "post")
+    if ratio != 1.0:
+        V0[0] = w58(A_fly[0, 0], "post")
     c9 = np.array([w58(A_fly[5, ti], "ant") for ti in range(9)]) if ratio != 1.0 else A_fly[5]
     t9 = np.array([w58(A_fly[6, ti], "post") for ti in range(9)]) if ratio != 1.0 else A_fly[6]
-    Vr = A_fly[:4, 0].copy(); V = V0.copy(); N = 4 * Nx
-    W = np.zeros((N, Nx)); Si = np.zeros((N, N)); I_n = (2.5**2) * np.eye(N); ds = ratio ** (-2.0); idx = np.arange(Nx)
+    Vr = A_fly[:4, 0].copy()
+    V = V0.copy()
+    N = 4 * Nx
+    W = np.zeros((N, Nx))
+    Si = np.zeros((N, N))
+    I_n = (2.5**2) * np.eye(N)
+    ds = ratio ** (-2.0)
+    idx = np.arange(Nx)
     J_base = np.zeros((N, N))
     for a in range(4):
-        sl = slice(a * Nx, (a + 1) * Nx); J_base[sl, sl] = (D[a] * ds) * Lap - lam[a] * np.eye(Nx)
+        sl = slice(a * Nx, (a + 1) * Nx)
+        J_base[sl, sl] = (D[a] * ds) * Lap - lam[a] * np.eye(Nx)
+
     def rhs(Y, Yref, t, pert):
         if pert:
             cv, tv = interp_mat(c9, t), interp_mat(t9, t)
             u = (T @ Y if np.all(M_mask == 1.0) else TM @ Y + (T - TM) @ Yref) + np.outer(mb, bv) + np.outer(Ec, cv) + np.outer(Et, tv) + h[:, None]
-            return R[:, None]*(0.5*(u/np.sqrt(u*u+1)+1)) + (D*ds)[:, None]*(Y @ Lap.T) - lam[:, None]*Y
+            return R[:, None] * (0.5 * (u / np.sqrt(u * u + 1) + 1)) + (D * ds)[:, None] * (Y @ Lap.T) - lam[:, None] * Y
         cv, tv = interp_mat(A_fly[5], t), interp_mat(A_fly[6], t)
         u = T @ Y + np.outer(mb, A_fly[4, 0]) + np.outer(Ec, cv) + np.outer(Et, tv) + h[:, None]
-        return R[:, None]*(0.5*(u/np.sqrt(u*u+1)+1)) + D[:, None]*(Y @ Lap.T) - lam[:, None]*Y
+        return R[:, None] * (0.5 * (u / np.sqrt(u * u + 1) + 1)) + D[:, None] * (Y @ Lap.T) - lam[:, None] * Y
+
     def jb(Y, Yref, t):
         cv, tv = interp_mat(c9, t), interp_mat(t9, t)
         u = (T @ Y if np.all(M_mask == 1.0) else TM @ Y + (T - TM) @ Yref) + np.outer(mb, bv) + np.outer(Ec, cv) + np.outer(Et, tv) + h[:, None]
         gp1 = 0.5 / (u * u + 1.0) ** 1.5
-        J = J_base.copy(); B = np.zeros((N, Nx))
+        J = J_base.copy()
+        B = np.zeros((N, Nx))
         for a in range(4):
-            w1 = R[a] * gp1[a]; B[a * Nx + idx, idx] = w1 * mb[a]
+            w1 = R[a] * gp1[a]
+            B[a * Nx + idx, idx] = w1 * mb[a]
             for b in range(4):
-                if TM[a, b] != 0.0: J[a * Nx + idx, b * Nx + idx] += w1 * TM[a, b]
+                if TM[a, b] != 0.0:
+                    J[a * Nx + idx, b * Nx + idx] += w1 * TM[a, b]
         return J, B
+
     for k in range(ns):
         t0k, t1k = k * dt, (k + 1) * dt
-        k1r = rhs(Vr, Vr, t0k, False); k1v = rhs(V, Vr, t0k, True); J1, B1 = jb(V, Vr, t0k)
-        k1w = J1 @ W + B1; k1s = J1 @ Si + Si @ J1.T + I_n
-        Vrp, Vp, Wp, Sp = Vr + dt*k1r, V + dt*k1v, W + dt*k1w, Si + dt*k1s
-        k2r = rhs(Vrp, Vrp, t1k, False); k2v = rhs(Vp, Vrp, t1k, True); J2, B2 = jb(Vp, Vrp, t1k)
-        k2w = J2 @ Wp + B2; k2s = J2 @ Sp + Sp @ J2.T + I_n
-        Vr += 0.5*dt*(k1r+k2r); V += 0.5*dt*(k1v+k2v); W += 0.5*dt*(k1w+k2w); Si += 0.5*dt*(k1s+k2s)
+        k1r = rhs(Vr, Vr, t0k, False)
+        k1v = rhs(V, Vr, t0k, True)
+        J1, B1 = jb(V, Vr, t0k)
+        k1w = J1 @ W + B1
+        k1s = J1 @ Si + Si @ J1.T + I_n
+        Vrp, Vp, Wp, Sp = Vr + dt * k1r, V + dt * k1v, W + dt * k1w, Si + dt * k1s
+        k2r = rhs(Vrp, Vrp, t1k, False)
+        k2v = rhs(Vp, Vrp, t1k, True)
+        J2, B2 = jb(Vp, Vrp, t1k)
+        k2w = J2 @ Wp + B2
+        k2s = J2 @ Sp + Sp @ J2.T + I_n
+        Vr += 0.5 * dt * (k1r + k2r)
+        V += 0.5 * dt * (k1v + k2v)
+        W += 0.5 * dt * (k1w + k2w)
+        Si += 0.5 * dt * (k1s + k2s)
     return V, W @ (Sigma_bcd0 + dln * Q_bcd) @ W.T + Si
 
+
+r_fc = lyap_res[("JointMat", "FullCross")]
 eps_l = 1e-3
 V0l, S0l = lyap_fd_check(c07, 1.0, M_full, 0.5)
 Vpl, Spl = lyap_fd_check(c07, np.exp(eps_l), M_full, 0.5)
 Vml, Sml = lyap_fd_check(c07, np.exp(-eps_l), M_full, 0.5)
-s_lfd = (Vpl - Vml) / (2 * eps_l); Q_lfd = (Spl - Sml) / (2 * eps_l)
-dIm_fd = float(pref_b * np.mean([s_lfd[:, i] @ np.linalg.inv(S0l[np.ix_([a*Nx+i for a in range(4)], [a*Nx+i for a in range(4)])]) @ s_lfd[:, i] for i in range(Nx)]))
+s_lfd = (Vpl - Vml) / (2 * eps_l)
+Q_lfd = (Spl - Sml) / (2 * eps_l)
+dIm_fd = float(pref_b * np.mean([s_lfd[:, i] @ np.linalg.inv(S0l[np.ix_([a * Nx + i for a in range(4)], [a * Nx + i for a in range(4)])]) @ s_lfd[:, i] for i in range(Nx)]))
+
+
 def _trA2(i):
     ii = [a * Nx + i for a in range(4)]
     A = np.linalg.inv(S0l[np.ix_(ii, ii)]) @ Q_lfd[np.ix_(ii, ii)]
     return 0.5 * float(np.trace(A @ A))
+
+
 dIv_fd = float(pref_b * np.mean([_trA2(i) for i in range(Nx)]))
 rel_m_l = abs(dIm_fd - r_fc["dI_mean"]) / r_fc["dI_mean"]
 rel_v_l = abs(dIv_fd - r_fc["dI_var"]) / r_fc["dI_var"]
-print(f"  Lyapunov Analytic vs Central-FD check (ScR1b_007 FullCross): dI_m={r_fc['dI_mean']:.5f} vs FD={dIm_fd:.5f} (rel={rel_m_l:.2e}) | dI_v={r_fc['dI_var']:.5f} vs FD={dIv_fd:.5f} (rel={rel_v_l:.2e})")
+print(f"\n  Lyapunov Analytic vs Central-FD check (ScR1b_007 FullCross): dI_m={r_fc['dI_mean']:.5f} vs FD={dIm_fd:.5f} (rel={rel_m_l:.2e}) | dI_v={r_fc['dI_var']:.5f} vs FD={dIv_fd:.5f} (rel={rel_v_l:.2e})")
 assert rel_m_l < 0.01 and rel_v_l < 0.02
 
-# Fresh non-duplicated GP-Bcd Monte Carlo (N=5000 on ScR1b_007, LogNorm-GP vs Add-GP, plus 5-circuit check at N=2000)
+# Fresh non-duplicated GP-Bcd Monte Carlo (N=5000 on ScR1b_007, LogNorm-GP vs Add-GP, plus 5-circuit check at N=3000)
 log_bcd_emp = np.log(np.maximum(bcd_emp_fly, 1e-3))
 mu_lb = log_bcd_emp.mean(0)
 dlb = (dlnL_b @ (log_bcd_emp - mu_lb[None, :])) / (dlnL_b @ dlnL_b)
@@ -1103,8 +1374,10 @@ def warp58_batch(prof, ratios, mode):
         xq = xs_58 * r if mode == "ant" else 1.0 - (1.0 - xs_58) * r
         y = np.interp(xq, xs_58, prof)
         l, rr = xq < xs_58[0], xq > xs_58[-1]
-        if np.any(l): y[l] = np.maximum(0.0, prof[0] + (prof[1] - prof[0]) / (xs_58[1] - xs_58[0]) * (xq[l] - xs_58[0]))
-        if np.any(rr): y[rr] = np.maximum(0.0, prof[-1] + (prof[-1] - prof[-2]) / (xs_58[-1] - xs_58[-2]) * (xq[rr] - xs_58[-1]))
+        if np.any(l):
+            y[l] = np.maximum(0.0, prof[0] + (prof[1] - prof[0]) / (xs_58[1] - xs_58[0]) * (xq[l] - xs_58[0]))
+        if np.any(rr):
+            y[rr] = np.maximum(0.0, prof[-1] + (prof[-1] - prof[-2]) / (xs_58[-1] - xs_58[-2]) * (xq[rr] - xs_58[-1]))
         out[e] = y
     return out
 
@@ -1115,14 +1388,6 @@ cad9_em = np.array([warp58_batch(A_fly[5, ti], L_sim, "ant") for ti in range(9)]
 tll9_em = np.array([warp58_batch(A_fly[6, ti], L_sim, "post") for ti in range(9)]).transpose(1, 0, 2)
 
 
-def lap1d_b(V):
-    out = np.empty_like(V)
-    out[:, :, 1:-1] = V[:, :, :-2] - 2.0 * V[:, :, 1:-1] + V[:, :, 2:]
-    out[:, :, 0] = V[:, :, 1] - V[:, :, 0]
-    out[:, :, -1] = V[:, :, -2] - V[:, :, -1]
-    return out
-
-
 def sim_sde_batch(c, L_rat, b_em, V0e, c9e, t9e, Mm, Vref_tr=None, sig_int=2.5, dt_u=0.25, clip_z=True, seed=777):
     rng = np.random.default_rng(seed)
     R, T, mb, Ec, Et, h, D, lam = gp(c)
@@ -1131,14 +1396,16 @@ def sim_sde_batch(c, L_rat, b_em, V0e, c9e, t9e, Mm, Vref_tr=None, sig_int=2.5, 
     ns = int(round(46.875 / dt_u))
     tg = np.linspace(0, 46.875, ns + 1)
     E = len(L_rat)
-    # Transpose layout to (4, E, Nx) so TM @ V uses fast BLAS dgemm!
     V = np.ascontiguousarray(V0e.transpose(1, 0, 2), dtype=np.float64)
     ds = (D[:, None] * (L_rat ** (-2.0))[None, :])[:, :, None]
     mb_b = mb[:, None, None] * b_em[None, :, :]
     sqdt = sig_int * np.sqrt(dt_u)
     has_off = (Vref_tr is not None) and np.any(Toff != 0.0)
-    R3 = R[:, None, None]; lam3 = lam[:, None, None]; h3 = h[:, None, None]
-    Ec3 = Ec[:, None, None]; Et3 = Et[:, None, None]
+    R3 = R[:, None, None]
+    lam3 = lam[:, None, None]
+    h3 = h[:, None, None]
+    Ec3 = Ec[:, None, None]
+    Et3 = Et[:, None, None]
     lap = np.empty_like(V)
     for k in range(ns):
         t = tg[k]
@@ -1189,7 +1456,6 @@ assert mc_store[("Add-GP (unclip)", "FullCross", 5000)][1]["var"] > mc_store[("A
 assert mc_store[("LogNorm-GP (clip)", "FullCross", 5000)][1]["var"] < mc_store[("LogNorm-GP (clip)", "NoCross", 5000)][1]["var"]
 assert mc_store[("LogNorm-GP (clip)", "FullCross", 5000)][0]["var"] > mc_store[("LogNorm-GP (clip)", "NoCross", 5000)][0]["var"]
 
-# All 5 Scaled_R1b circuits at N=3000 (fresh LogNorm-GP Bcd, zero duplication)
 print("  All 5 Scaled_R1b circuits (fresh LogNorm-GP Bcd, N=3000):")
 n_5c = 3000
 cop_drops, raw_rises, mean_drops = [], [], []
@@ -1201,23 +1467,25 @@ for cid, c in sorted(scR1b.items()):
     r_fc5, c_fc5 = wbc_decomp(Vfc, L_sim[:n_5c], 5, False), wbc_decomp(Vfc, L_sim[:n_5c], 5, True)
     pct_c = 100.0 * (c_fc5["var"] - c_nc5["var"]) / c_nc5["var"]
     pct_m = 100.0 * (c_fc5["mean"] - c_nc5["mean"]) / c_nc5["mean"]
-    cop_drops.append(pct_c); raw_rises.append(r_fc5["var"] - r_nc5["var"]); mean_drops.append(pct_m)
+    cop_drops.append(pct_c)
+    raw_rises.append(r_fc5["var"] - r_nc5["var"])
+    mean_drops.append(pct_m)
     print(f"    ScR1b_{cid}: Cop M {c_nc5['mean']:.4f}->{c_fc5['mean']:.4f} ({pct_m:+.1f}%), Cop V {c_nc5['var']:.4f}->{c_fc5['var']:.4f} ({pct_c:+.1f}%), Raw V {r_nc5['var']:.4f}->{r_fc5['var']:.4f}")
 assert all(m < -35.0 for m in mean_drops) and all(r > 0.0 for r in raw_rises) and np.median(cop_drops) > -20.0
 print(f"    5-circuit median: Cop M {np.median(mean_drops):+.1f}% (5/5 drop), Cop V {np.median(cop_drops):+.1f}% (near-neutral; 5/5 rise Raw V)")
 
 
 # =============================================================================
-# SECTION 5: PETKOVA MUTANT AUDIT (#9890 BUG) + OUT-OF-SAMPLE LYAPUNOV + WU/XU AFFINE LAW
+# SECTION 5: PETKOVA MUTANT AUDIT (#9890 BUG) + COMPLETE 7-MUTANT LYAPUNOV
+#            VARIABILITY AUDIT (POINT 2) + NIKOLIC vs WU/XU AFFINE LAW
 # =============================================================================
-print("\n" + "=" * 72)
-print("SECTION 5: PURE PETKOVA AUDIT, LYAPUNOV VARIABILITY & NIKOLIC vs WU/XU LAW")
-print("=" * 72)
+print("\n" + "=" * 76)
+print("SECTION 5: PURE PETKOVA AUDIT, ALL-7 MUTANT LYAPUNOV & NIKOLIC vs WU/XU LAW")
+print("=" * 76)
 
-# 5A. Pure genotype==2 vs Mixed (gt==1+2) Petkova mutant validation (exposing #9890's bug!)
 cad_u = np.repeat(A_fly[5].max(axis=1, keepdims=True), Nx, axis=1)
 mhb_u = np.full(Nx, A_fly[0, 0, 0])
-pet_order_manu = [0, 3, 1, 2] # pet is [Hb, Gt, Kni, Kr] -> Manu is [Hb, Kr, Gt, Kni]
+pet_order_manu = [0, 3, 1, 2]  # pet is [Hb, Gt, Kni, Kr] -> Manu is [Hb, Kr, Gt, Kni]
 
 pet_eval_list = ["wt", "etsl", "osk", "bcdE1", "bcd_tsl", "bcd_osk", "bcd_only", "bcd_nos_tsl"]
 pet_targets_pure, pet_targets_mix = {}, {}
@@ -1231,7 +1499,6 @@ for mn in pet_eval_list:
     pet_targets_pure[mn] = (len(sub_p), arr_p)
     pet_targets_mix[mn] = (len(G_all), arr_m)
 
-# Verify mixing contamination in bcdE1 (r(mixed, WT) vs r(mixed, pure mut))
 wt_arr = pet_targets_pure["wt"][1]
 r_mix_wt = float(np.mean([np.corrcoef(pet_targets_mix["bcdE1"][1][g], wt_arr[g])[0, 1] for g in range(4)]))
 r_mix_mut = float(np.mean([np.corrcoef(pet_targets_mix["bcdE1"][1][g], pet_targets_pure["bcdE1"][1][g])[0, 1] for g in range(4)]))
@@ -1245,82 +1512,136 @@ for flbl, fam in [("POL23", pol23), ("Scaled_R1b", scR1b)]:
         Vs = []
         for cid, c in sorted(fam.items()):
             V0m, bm, cm, tm = A_fly[:4, 0].copy(), A_fly[4, 0].copy(), A_fly[5].copy(), A_fly[6].copy()
-            if mn == "etsl": tm[:] = 0
-            elif mn == "osk": V0m[0] = mhb_u
-            elif mn == "bcdE1": bm[:] = 0; cm[:] = cad_u; V0m[0] *= 0.5
-            elif mn == "bcd_tsl": bm[:] = 0; cm[:] = cad_u; tm[:] = 0; V0m[0] *= 0.5
-            elif mn == "bcd_osk": bm[:] = 0; cm[:] = cad_u; V0m[0] = mhb_u * 0.5
-            elif mn == "bcd_only": tm[:] = 0; V0m[0] = mhb_u
-            elif mn == "bcd_nos_tsl": bm[:] = 0; cm[:] = cad_u; tm[:] = 0; V0m[0] = mhb_u * 0.5
+            if mn == "etsl":
+                tm[:] = 0
+            elif mn == "osk":
+                V0m[0] = mhb_u
+            elif mn == "bcdE1":
+                bm[:] = 0; cm[:] = cad_u; V0m[0] *= 0.5
+            elif mn == "bcd_tsl":
+                bm[:] = 0; cm[:] = cad_u; tm[:] = 0; V0m[0] *= 0.5
+            elif mn == "bcd_osk":
+                bm[:] = 0; cm[:] = cad_u; V0m[0] = mhb_u * 0.5
+            elif mn == "bcd_only":
+                tm[:] = 0; V0m[0] = mhb_u
+            elif mn == "bcd_nos_tsl":
+                bm[:] = 0; cm[:] = cad_u; tm[:] = 0; V0m[0] = mhb_u * 0.5
             Vs.append(solve_nl_rk4(c, V0m, bm, cm, tm)[0][-1])
         Vm = np.median(Vs, axis=0)
         rp = float(np.nanmean([np.corrcoef(pet_targets_pure[mn][1][g], Vm[g])[0, 1] for g in range(4)]))
         rm = float(np.nanmean([np.corrcoef(pet_targets_mix[mn][1][g], Vm[g])[0, 1] for g in range(4)]))
         if mn != "bcd_nos_tsl":
-            r_p7.append(rp); r_m7.append(rm)
+            r_p7.append(rp)
+            r_m7.append(rm)
         row_str.append(f"{mn}={rp:+.3f}(mix:{rm:+.3f})")
     print(f"  {flbl:10s} 7-gen mean_r: PURE={np.mean(r_p7):.3f} (vs MIXED={np.mean(r_m7):.3f}) | " + ", ".join(row_str[:4]))
-    print(f"             " + ", ".join(row_str[4:]))
+    print("             " + ", ".join(row_str[4:]))
 
-# 5B. Out-of-sample Lyapunov prediction of Petkova 2^3 shift-mode SD ratio
+
+# 5B. Complete ALL-7 Mutant Out-of-Sample Lyapunov Prediction (explicitly including bcd_osk!)
 def lyap_mut_sd(c, V0m, bm, cm, tm, use_bcd_n=True, dt=0.5):
     R, T, mb, Ec, Et, h, D, lam = gp(c)
     ns = int(round(46.875 / dt))
-    V = V0m.copy(); N = 4 * Nx
-    W = np.zeros((N, Nx)); Si = np.zeros((N, N))
-    I_n = (2.5**2) * np.eye(N); idx = np.arange(Nx)
+    V = V0m.copy()
+    N = 4 * Nx
+    W = np.zeros((N, Nx))
+    Si = np.zeros((N, N))
+    I_n = (2.5**2) * np.eye(N)
+    idx = np.arange(Nx)
     mb_b = np.outer(mb, bm)
     J_base = np.zeros((N, N))
     for a in range(4):
-        sl = slice(a * Nx, (a + 1) * Nx); J_base[sl, sl] = D[a] * Lap - lam[a] * np.eye(Nx)
+        sl = slice(a * Nx, (a + 1) * Nx)
+        J_base[sl, sl] = D[a] * Lap - lam[a] * np.eye(Nx)
+
     def rhs(Y, t):
         u = T @ Y + mb_b + np.outer(Ec, interp_mat(cm, t)) + np.outer(Et, interp_mat(tm, t)) + h[:, None]
-        return R[:, None]*(0.5*(u/np.sqrt(u*u+1)+1)) + D[:, None]*(Y @ Lap.T) - lam[:, None]*Y
+        return R[:, None] * (0.5 * (u / np.sqrt(u * u + 1) + 1)) + D[:, None] * (Y @ Lap.T) - lam[:, None] * Y
+
     def jb(Y, t):
         u = T @ Y + mb_b + np.outer(Ec, interp_mat(cm, t)) + np.outer(Et, interp_mat(tm, t)) + h[:, None]
-        gp1 = 0.5 / (u*u + 1.0)**1.5
-        J = J_base.copy(); B = np.zeros((N, Nx))
+        gp1 = 0.5 / (u * u + 1.0) ** 1.5
+        J = J_base.copy()
+        B = np.zeros((N, Nx))
         for a in range(4):
-            w1 = R[a]*gp1[a]
-            B[a*Nx+idx, idx] = w1*mb[a]
-            for b in range(4): J[a*Nx+idx, b*Nx+idx] += w1*T[a, b]
+            w1 = R[a] * gp1[a]
+            B[a * Nx + idx, idx] = w1 * mb[a]
+            for b in range(4):
+                J[a * Nx + idx, b * Nx + idx] += w1 * T[a, b]
         return J, B
+
     for k in range(ns):
-        t0k, t1k = k*dt, (k+1)*dt
-        k1v = rhs(V, t0k); J1, B1 = jb(V, t0k)
-        k1w = J1 @ W + B1; k1s = J1 @ Si + Si @ J1.T + I_n
-        Vp, Wp, Sp = V + dt*k1v, W + dt*k1w, Si + dt*k1s
-        k2v = rhs(Vp, t1k); J2, B2 = jb(Vp, t1k)
-        k2w = J2 @ Wp + B2; k2s = J2 @ Sp + Sp @ J2.T + I_n
-        V += 0.5*dt*(k1v+k2v); W += 0.5*dt*(k1w+k2w); Si += 0.5*dt*(k1s+k2s)
+        t0k, t1k = k * dt, (k + 1) * dt
+        k1v = rhs(V, t0k)
+        J1, B1 = jb(V, t0k)
+        k1w = J1 @ W + B1
+        k1s = J1 @ Si + Si @ J1.T + I_n
+        Vp, Wp, Sp = V + dt * k1v, W + dt * k1w, Si + dt * k1s
+        k2v = rhs(Vp, t1k)
+        J2, B2 = jb(Vp, t1k)
+        k2w = J2 @ Wp + B2
+        k2s = J2 @ Sp + Sp @ J2.T + I_n
+        V += 0.5 * dt * (k1v + k2v)
+        W += 0.5 * dt * (k1w + k2w)
+        Si += 0.5 * dt * (k1s + k2s)
     Stot = (W @ Sigma_bcd0 @ W.T if use_bcd_n else 0.0) + Si
     gv = np.gradient(V, xs_58, axis=1).ravel()
     gn = float(np.linalg.norm(gv))
-    return float(np.sqrt(max(gv @ Stot @ gv, 0.0)) / (gn**2 + 1e-12)), gn
+    u_sh = gv / (gn + 1e-12)
+    proj_sd = float(np.sqrt(max(u_sh @ Stot @ u_sh, 0.0)))
+    return proj_sd / (gn + 1e-12), gn, proj_sd
 
-print("\n  [5B] Out-of-Sample Lyapunov Shift-Mode SD/WT Hierarchy vs Pure Petkova Data:")
+
+mnames7 = [m for m, _ in mut_keys]
+print("\n  [5B] Complete ALL-7 Mutant Out-of-Sample Lyapunov Shift-Mode SD/WT vs Pure Petkova Data:")
 for flbl, cids in [("POL23 (matched 5)", [pol23[k] for k in sorted(scR1b.keys())]),
                    ("Scaled_R1b (5)", [scR1b[k] for k in sorted(scR1b.keys())])]:
-    out_r = {mn: [] for mn in pet_eval_list}
-    out_g = {mn: [] for mn in pet_eval_list}
+    out_r = {mn: [] for mn in mnames7}
+    out_g = {mn: [] for mn in mnames7}
+    out_num = {mn: [] for mn in mnames7}
     wt_s = []
     for c in cids:
-        sd0, gn0 = lyap_mut_sd(c, A_fly[:4,0], A_fly[4,0], A_fly[5], A_fly[6], True)
+        sd0, gn0, num0 = lyap_mut_sd(c, A_fly[:4, 0], A_fly[4, 0], A_fly[5], A_fly[6], True)
         wt_s.append(sd0)
-        for mn in pet_eval_list:
-            V0m, bm, cm, tm = A_fly[:4,0].copy(), A_fly[4,0].copy(), A_fly[5].copy(), A_fly[6].copy()
+        for mn in mnames7:
+            V0m, bm, cm, tm = A_fly[:4, 0].copy(), A_fly[4, 0].copy(), A_fly[5].copy(), A_fly[6].copy()
             no_b = mn in ("bcdE1", "bcd_tsl", "bcd_osk", "bcd_nos_tsl")
-            if mn == "etsl": tm[:] = 0
-            elif mn == "osk": V0m[0] = mhb_u
-            elif mn == "bcdE1": bm[:] = 0; cm[:] = cad_u; V0m[0] *= 0.5
-            elif mn == "bcd_tsl": bm[:] = 0; cm[:] = cad_u; tm[:] = 0; V0m[0] *= 0.5
-            elif mn == "bcd_osk": bm[:] = 0; cm[:] = cad_u; V0m[0] = mhb_u * 0.5
-            elif mn == "bcd_only": tm[:] = 0; V0m[0] = mhb_u
-            elif mn == "bcd_nos_tsl": bm[:] = 0; cm[:] = cad_u; tm[:] = 0; V0m[0] = mhb_u * 0.5
-            sdm, gnm = lyap_mut_sd(c, V0m, bm, cm, tm, not no_b)
-            out_r[mn].append(sdm / sd0); out_g[mn].append(gnm / gn0)
-    print(f"    {flbl:18s} (WT SD_sh={100*np.median(wt_s):.2f}%EL): " +
-          ", ".join(f"{mn}={np.median(out_r[mn]):.2f}x(|g'|={np.median(out_g[mn]):.2f})" for mn in ["etsl", "osk", "bcd_only", "bcdE1", "bcd_tsl", "bcd_nos_tsl"]))
+            if mn == "etsl":
+                tm[:] = 0
+            elif mn == "osk":
+                V0m[0] = mhb_u
+            elif mn == "bcdE1":
+                bm[:] = 0; cm[:] = cad_u; V0m[0] *= 0.5
+            elif mn == "bcd_tsl":
+                bm[:] = 0; cm[:] = cad_u; tm[:] = 0; V0m[0] *= 0.5
+            elif mn == "bcd_osk":
+                bm[:] = 0; cm[:] = cad_u; V0m[0] = mhb_u * 0.5
+            elif mn == "bcd_only":
+                tm[:] = 0; V0m[0] = mhb_u
+            elif mn == "bcd_nos_tsl":
+                bm[:] = 0; cm[:] = cad_u; tm[:] = 0; V0m[0] = mhb_u * 0.5
+            sdm, gnm, numm = lyap_mut_sd(c, V0m, bm, cm, tm, not no_b)
+            out_r[mn].append(sdm / sd0)
+            out_g[mn].append(gnm / gn0)
+            out_num[mn].append(numm / num0)
+    print(f"    {flbl:18s} (WT SD_sh={100*np.median(wt_s):.2f}%EL):")
+    for mn in mnames7:
+        print(f"      {mn:12s}: Emp={emp_cube_ratios[mn]:.2f}x (|g'|={emp_cube_gnorms[mn]:.2f}x, num={emp_cube_nums[mn]:.2f}x) | "
+              f"Mod={np.median(out_r[mn]):.2f}x (|g'|={np.median(out_g[mn]):.2f}x, num={np.median(out_num[mn]):.2f}x)")
+    emp7 = [emp_cube_ratios[m] for m in mnames7]
+    mod7 = [float(np.median(out_r[m])) for m in mnames7]
+    rho7, p7 = spearmanr(emp7, mod7)
+    tau7, _ = kendalltau(emp7, mod7)
+    m6p = [m for m in mnames7 if m != "bcd_nos_tsl"]
+    rho6p, p6p = spearmanr([emp_cube_ratios[m] for m in m6p], [float(np.median(out_r[m])) for m in m6p])
+    m6_no_bo = [m for m in mnames7 if m != "bcd_osk"]
+    rho6_nb, p6_nb = spearmanr([emp_cube_ratios[m] for m in m6_no_bo], [float(np.median(out_r[m])) for m in m6_no_bo])
+    print(f"      Rank correlation: All 7 Spearman rho={rho7:+.3f} (p={p7:.3f}, tau={tau7:+.3f}) | "
+          f"6 patterned (incl bcd_osk) rho={rho6p:+.3f} (p={p6p:.3f}) | 6 excl bcd_osk rho={rho6_nb:+.3f} (p={p6_nb:.3f})")
+    if flbl.startswith("Scaled"):
+        assert abs(np.median(out_r["bcd_osk"]) - 2.36) < 0.03 and p7 > 0.05
+    else:
+        assert abs(np.median(out_r["bcd_osk"]) - 3.85) < 0.03 and p7 > 0.05
 
 # 5C. Exact Affine Bcd-Dosage Law & Nikolic vs Wu/Xu P_A / P_lambda Test (+20% L)
 B_SPECS = [
@@ -1349,14 +1670,15 @@ def warp_ab(prof, ratio, mode, alpha=0.0, beta_l=0.0):
     xq = xs_58 * (ratio ** (1.0 - beta_l)) if mode == "ant" else (1.0 - (1.0 - xs_58) * (ratio ** (1.0 - beta_l)) if mode == "post" else xs_58)
     y = np.interp(xq, xs_58, prof)
     l, r = xq < xs_58[0], xq > xs_58[-1]
-    if np.any(l): y[l] = np.maximum(0.0, prof[0] + (prof[1] - prof[0]) / (xs_58[1] - xs_58[0]) * (xq[l] - xs_58[0]))
-    if np.any(r): y[r] = np.maximum(0.0, prof[-1] + (prof[-1] - prof[-2]) / (xs_58[-1] - xs_58[-2]) * (xq[r] - xs_58[-1]))
+    if np.any(l):
+        y[l] = np.maximum(0.0, prof[0] + (prof[1] - prof[0]) / (xs_58[1] - xs_58[0]) * (xq[l] - xs_58[0]))
+    if np.any(r):
+        y[r] = np.maximum(0.0, prof[-1] + (prof[-1] - prof[-2]) / (xs_58[-1] - xs_58[-2]) * (xq[r] - xs_58[-1]))
     return y * (ratio**alpha) if alpha != 0.0 else y
 
 
 print("\n  [5C] Nikolic Inbred vs Wu/Xu P_A & P_lambda (+20% L) & Exact Bcd-Dosage Sensitivity:")
 for flbl, fam in [("POL23", pol23), ("Scaled_R1b", scR1b)]:
-    # Bcd dosage derivative d(xi)/d(ln A_Bcd)
     dxi = {b[0]: [] for b in B_SPECS}
     for cid, c in sorted(fam.items()):
         Vh = solve_nl_rk4(c, bcd=A_fly[4, 0] * np.exp(0.05))[0][-1]
@@ -1367,12 +1689,13 @@ for flbl, fam in [("POL23", pol23), ("Scaled_R1b", scR1b)]:
                 dxi[bn].append((bh - bl) / 0.10)
     print(f"    {flbl:10s} d(xi)/dlnA_Bcd: Hb_ap={np.median(dxi['Hb_ap']):+.3f}, Kr_p={np.median(dxi['Kr_p']):+.3f}, "
           f"Kni_p={np.median(dxi['Kni_p']):+.3f}, Gt_pp={np.median(dxi['Gt_pp']):+.3f}")
-    # +20% L across Nikolic (a=0.82,b=0), Wu P_A (a=2.5,b=0), Xu P_lambda (a=-0.2,b=1)
     for rlbl, ab, bl in [("Nikolic(a=+0.82,b=0)", 0.82, 0.0), ("Wu_PA(a=+2.50,b=0)", 2.50, 0.0), ("Xu_Plam(a=-0.20,b=1)", -0.20, 1.0)]:
-        S_k = {b[0]: [] for b in B_SPECS}; rmsS = []
+        S_k = {b[0]: [] for b in B_SPECS}
+        rmsS = []
         for cid, c in sorted(fam.items()):
             V0 = solve_nl_rk4(c)[0][-1]
-            V0w = A_fly[:4, 0].copy(); V0w[0] = warp_ab(A_fly[0, 0], 1.2, "post")
+            V0w = A_fly[:4, 0].copy()
+            V0w[0] = warp_ab(A_fly[0, 0], 1.2, "post")
             bw = warp_ab(A_fly[4, 0], 1.2, "ant", ab, bl)
             cw = np.array([warp_ab(A_fly[5, ti], 1.2, "ant", 0.0, bl) for ti in range(9)])
             tw = np.array([warp_ab(A_fly[6, ti], 1.2, "post") for ti in range(9)])
@@ -1381,7 +1704,9 @@ for flbl, fam in [("POL23", pol23), ("Scaled_R1b", scR1b)]:
             for bn, gi, x0, x1, dr in B_SPECS:
                 b0, b1 = ext_b(V0[gi], xs_58, x0, x1, dr), ext_b(V1[gi], xs_58, x0, x1, dr)
                 if np.isfinite(b0) and np.isfinite(b1):
-                    sv = (b1 - b0) / np.log(1.2); S_k[bn].append(sv); ss.append(sv)
+                    sv = (b1 - b0) / np.log(1.2)
+                    S_k[bn].append(sv)
+                    ss.append(sv)
             rmsS.append(np.sqrt(np.mean(np.array(ss) ** 2)))
         print(f"      {rlbl:22s}: rms|S|={np.median(rmsS):.4f} | Hb_ap={np.median(S_k['Hb_ap']):+.3f}, "
               f"Kr_p={np.median(S_k['Kr_p']):+.3f}, Kni_p={np.median(S_k['Kni_p']):+.3f}")

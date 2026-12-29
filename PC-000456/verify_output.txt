@@ -1,43 +1,72 @@
 ==============================================================================
-PART I: PLAQUETTE SYMMETRY & SELF-CONSISTENT B2 SPIN-LATTICE TEST
+PART I: PLAQUETTE SYMMETRY & SELF-CONSISTENT B2 SPIN-LATTICE ANALYSIS
 ==============================================================================
 [OK] Exact p4g/D2d irreps verified: O_FP ~ B2 (couples linearly to eps_xy & delta_B2);
      O_EP ~ A2 (zero linear coupling to A1, B1, B2 strains & delta_B2).
 
-DFT+U dimensionless B2 magnetoelastic couplings (Badrtdinov 2020):
-  Bulk Dimer-FM: lambda_B2(0) = 0.2058 | FPP(a,Cm): 0.2105 | FPP(b,P2): 0.1451
-  Phonon stiffening 1.8->2.65 GPa: K(2.65)/K(1.8) = 1.0110 (+1.10%)
-  [Shi 2022 J_D(P)] FPP(b): 0.1609->0.1693 (+5.3%) | FPP(a): 0.2334->0.2457 (+5.3%)
-  [Guo 2020 J_D(P)] FPP(b): 0.1781->0.1996 (+12.1%) | FPP(a): 0.2585->0.2897 (+12.1%)
+Published linear J(P), J_D(P) couplings at P = 1.8 and 2.65 GPa:
+  Shi 2022 : P=1.8 -> J=48.771 K, J_D=72.266 K, alpha=0.6749 | P=2.65 -> J=47.556 K, J_D=67.906 K, alpha=0.7003 | J_D(1.8)/J_D(2.65)=1.0642 | P(alpha=0.775)=4.64 GPa
+  Guo 2020 : P=1.8 -> J=40.040 K, J_D=60.060 K, alpha=0.6667 | P=2.65 -> J=36.895 K, J_D=53.005 K, alpha=0.6961 | J_D(1.8)/J_D(2.65)=1.1331 | P(alpha=0.775)=4.18 GPa
 
-Thermodynamic-limit self-consistent B2 threshold lambda_B2^crit(alpha) (Boos 2019 Fig. 2a):
-  alpha_bar |   r_c | delta_c | Delta_c | Delta_e0_HF | lam_crit
-     0.6891 | 0.930 |  0.0363 |   0.215 |    1.95e-03 |   0.6748
-     0.7161 | 0.955 |  0.0230 |   0.205 |    1.18e-03 |   0.4491
-     0.7595 | 0.975 |  0.0127 |   0.190 |    6.01e-04 |   0.2665
-     0.7758 | 0.985 |  0.0076 |   0.184 |    3.48e-04 |   0.1643
-  Direct energy thresholds: lam_crit(0.70, Boos S1) = 0.4188, lam_crit(0.77, Xi 3a) < 0.0473 (ratio > 8.86x)
-  Boos Fig. 2a ratio lam_crit(0.689)/lam_crit(0.776) = 4.11x
-  Required stiffening K(2.65)/K(1.8) for FP->EP: > 4.37x (Boos+Shi) to > 10.04x (Xi+Guo) vs observed 1.0110x.
+DFT+U dimensionless B2 magnetoelastic couplings & phonon stiffening (Badrtdinov 2020):
+  Ambient P=0: Bulk Dimer-FM=0.2058 | FPP(a,Cm)=0.2105 | FPP(b,P2)=0.1451
+  Pantograph stiffening 1.8->2.65 GPa (Fig. 9): DFT+U K(2.65)/K(1.8) = 1.0084--1.0086 (+0.84%--+0.86%); Exp Raman upper bound = 1.0260 (+2.60%)
+  [Shi 2022 J_D(P)] FPP(b): 0.1610->0.1699 (+5.54%) | FPP(a): 0.2337->0.2466 (+5.52%) | lam(2.65)/lam(1.8) = 1.0552 (DFT K), 1.0372 (Raman ub)
+  [Guo 2020 J_D(P)] FPP(b): 0.1782->0.2003 (+12.37%) | FPP(a): 0.2587->0.2907 (+12.35%) | lam(2.65)/lam(1.8) = 1.1235 (DFT K), 1.1044 (Raman ub)
+
+Thermodynamic-limit free-energy parameters extracted from Boos (2019) Fig. 2(a) & Fig. S1:
+  iPEPS DS-EPP fit: alpha_DS-EP(delta) = 0.67699 - 0.45947*delta^2 (max res 1.9e-04)
+    |de_EP/dalpha| = 0.5746 (Fig 1b 2*|c_NN|=0.5870), chi_B2^EP = 0.5280 => EP undistorted for lam < 0.947
+  DS-FPP fit (3 iPEPS + 4 SE): alpha_DS-FP(delta) = 0.68011 - 0.05119*delta - 0.27428*delta^2 (max res 6.5e-04)
+    |de_FP/dalpha| = 0.6068 (Fig 1c 2*|c_NN|=0.6170), Delta_c_FP(0) = 0.1242 (Fig 1c 0.149-0.035=0.114), chi_B2^FP(0) = 0.3329
+  Boos Fig. S1 (alpha=0.700, w->0): E_FP=-0.387068(246), E_EP=-0.388220(152) => Delta_e0(0.700) = 1.152+-0.289 x 10^-3 J_D
+  Model-independent DS-FP lower bound at alpha=0.6667 (Boos Fig 2a iPEPS delta_c=0.1495):
+    Absolute operator ceiling (Delta_c<=1): lam_crit >= 0.598 | Boos Fig. S2 bound (Delta_c<=0.366): lam_crit >= 1.633
+
+Self-consistent B2 thresholds lambda_B2^crit(alpha) at 1.8 and 2.65 GPa couplings:
+  [Guo 2020 (1.8->2.65 GPa): alpha = 0.6667 -> 0.6961, J_D ratio = 1.1331]
+    Delta_e0 / J_D : 8.158 -> 1.279 x 10^-3 (6.38x)
+    Sat DS-FP+S1/S2: lam_crit = 1.807 -> 0.714 (ratio 2.53x, K_req > 2.87x)
+    Dc=.205,chi=.13: lam_crit = 1.707 -> 0.431 (ratio 3.96x, K_req > 4.48x)
+    iPEPS Fig 2a dc: delta_c  = 0.1498 -> 0.0915 (ratio 1.64x, K_req > 1.85x)
+    SE    Fig 2a dc: delta_c  = 0.1413 -> 0.0353 (ratio 4.01x, K_req > 4.54x)
+  [Shi 2022 (1.8->2.65 GPa): alpha = 0.6749 -> 0.7003, J_D ratio = 1.0642]
+    Delta_e0 / J_D : 3.173 -> 1.142 x 10^-3 (2.78x)
+    Sat DS-FP+S1/S2: lam_crit = 1.129 -> 0.669 (ratio 1.69x, K_req > 1.80x)
+    Dc=.205,chi=.13: lam_crit = 0.916 -> 0.390 (ratio 2.35x, K_req > 2.50x)
+    iPEPS Fig 2a dc: delta_c  = 0.1197 -> 0.0856 (ratio 1.40x, K_req > 1.49x)
+    SE    Fig 2a dc: delta_c  = 0.0694 -> 0.0328 (ratio 2.11x, K_req > 2.25x)
+  [EP onset -> Shi 2.65 GPa: alpha = 0.6770 -> 0.7003, J_D ratio = 1.0642]
+    Delta_e0 / J_D : 1.893 -> 1.142 x 10^-3 (1.66x)
+    Sat DS-FP+S1/S2: lam_crit = 0.879 -> 0.669 (ratio 1.31x, K_req > 1.40x)
+    Dc=.205,chi=.13: lam_crit = 0.605 -> 0.390 (ratio 1.55x, K_req > 1.65x)
+    iPEPS Fig 2a dc: delta_c  = 0.1170 -> 0.0856 (ratio 1.37x, K_req > 1.45x)
+    SE    Fig 2a dc: delta_c  = 0.0514 -> 0.0328 (ratio 1.56x, K_req > 1.67x)
+
+Robustness / uncertainty checks (Boos Fig. S1 +-1sigma quadrature & Dc_max ceiling):
+  Fig. S1 -1sigma (de0(0.700)=0.863e-3): lam_crit(2.65) = 0.557 (sat), 0.298 (Dc=.205) > max DFT+U 0.291!
+    EP-only ratio (-1sigma) = 1.59x, K_req > 1.69x
+  Fig. S1 +1sigma (de0(0.700)=1.441e-3): lam_crit(2.65) = 0.761 (sat), EP-only ratio = 1.15x, K_req > 1.22x (vs obs 1.0086x--1.0260x)
+  Absolute ceiling Dc_max=1.00: EP-only lam_crit = 0.853->0.663 (ratio 1.29x, K_req > 1.37x)
+  Secondary note (if nonlinear J_D softening pushed 2.65 GPa to 3D alpha_c2~0.745):
+    Boos iPEPS delta_c(0.745)=0.0401 => delta_c ratio = 2.92x (from EP onset) to 2.99x (from 0.6749)
 
 N=16 ED verification of exact DS B2-insensitivity (Theorem 1):
   N=16 DS (alpha=0.60, delta=0.00): e0=-0.375000000000, c1=-0.75000000, c2=-0.75000000
   N=16 DS (alpha=0.60, delta=0.05): e0=-0.375000000000, c1=-0.75000000, c2=-0.75000000
   N=16 DS (alpha=0.60, delta=0.10): e0=-0.375000000000, c1=-0.75000000, c2=-0.75000000
-N=16 & N=20 ED smooth B2 susceptibility chi_B2(alpha) (verifying O(delta^2) correction is small):
-  N=16 alpha=0.70: e(0)=-0.396891, chi_B2=0.1891
-  N=16 alpha=0.77: e(0)=-0.443768, chi_B2=0.1168
-  N=20 alpha=0.65: e(0)=-0.375000, chi_B2=0.0000
-  N=20 alpha=0.70: e(0)=-0.386719, chi_B2=0.1322
-  N=20 alpha=0.77: e(0)=-0.432912, chi_B2=0.0777
-  Including N=20 chi_B2 feedback: lam_crit(0.70)=0.3770, lam_crit(0.77)<0.0469 (ratio > 8.0x).
+N=20 ED checks at the 1.8 & 2.65 GPa couplings:
+  N=20 alpha=0.6667: e(0)=-0.375000, c1(0)=-0.7500, chi_B2=0.0000, Delta_c(0.05)=+0.0000
+  N=20 alpha=0.6749: e(0)=-0.375000, c1(0)=-0.7500, chi_B2=0.0000, Delta_c(0.05)=+0.0000
+  N=20 alpha=0.6961: e(0)=-0.384255, c1(0)=+0.1054, chi_B2=0.1391, Delta_c(0.05)=+0.0280
+  N=20 alpha=0.7003: e(0)=-0.386909, c1(0)=+0.1170, chi_B2=0.1317, Delta_c(0.05)=+0.0265
 
 ==============================================================================
-PART II: EXACT O(1/S) 3D SSM ISWT, BARE COUPLINGS, T_N & 3D QSL INSTABILITY
+PART II: COMPLETE O(1/S) 3D SSM ISWT, BARE COUPLINGS, T_N & 3D QSL INSTABILITY
 ==============================================================================
 [OK] 2D square-lattice benchmark: m_s=0.303398 (exact 0.303398), Z_J=1.157947 (Oguchi 1.157947), e_ISWT=-0.670421, rho_s^(1/S)=0.19117 J (Igarashi/Hamer 0.19118 J).
 [OK] Fogh 2024 5.5 GPa LSW benchmark: w(1,1,0)=4.16e-06 meV (Goldstone), Delta(0,1,0)=1.90511 meV, m_s=59.75% (Fogh Fig. S10: 59.7%).
-[OK] Exact Goldstone theorem preserved under O(1/S) ISWT: w_ISWT(1,1,0)=4.46e-06 meV.
+[OK] Goldstone theorem preserved under O(1/S) ISWT: w_ISWT(1,1,0)=4.46e-06 meV.
 [OK] Chen 2025 (alpha=1.1, 2D) iPEPS cross-check: Z_J=1.1296, Z_D=0.7123;
      w(X): LSW=0.796 -> ISWT=1.373 (opt 2.085) [iPEPS Fig. 2c: ~1.4, ~2.1];
      w(Sigma): LSW=[0.609,1.200] -> ISWT=[1.150,1.664] (split 0.514).
@@ -60,7 +89,7 @@ Re-extracted bare couplings — Fogh 2024 (5.5 GPa):
   SC-ISWT:    J_bare=3.708+-0.120 meV (43.04 K), J_D_bare=2.787+-0.338 meV (32.34 K), J_c_bare=0.0837+-0.0046 meV (0.971 K)
               alpha_bare=1.331+-0.167, J_c/J_D_bare=0.0300+-0.0034
   Pert 1/S:   J_bare=3.725 meV (43.23 K), J_D_bare=2.895 meV (33.60 K), J_c_bare=0.0846 meV (0.982 K) | alpha_bare=1.287 [Z_J=1.1489, Z_D=0.8152, Z_c=0.6262]
-[OK] Bare J(5.5 GPa) = 43.04 K matches Shi 2022 linear J(5.5) = 43.48 K to 1.03%!
+[OK] Bare J(5.5 GPa) = 43.04 K matches Shi 2022 linear J(5.5) = 43.48 K to 1.02%!
 
 Quasi-2D T_N predictions (calibrated to Yasuda 2005 QMC, z_perp = 4 interlayer bonds/spin):
   4.2 GPa (SC-ISWT bare)    : rho_s=0.525 meV (1.67*rho_cl), T_N(HN+RPA)=10.98 K, T_N(Yasuda)=13.86 K
@@ -99,7 +128,7 @@ Exact parameter-free 2D magnetized Dirac spinon bounds:
   Velocity check (c_NN=0.84 J_D=44.3 K, N_f=4, B=3 T): gamma_Dirac=0.0407 J/K^2/mol (27x below exp 1.1);
   Lattice pi-flux cross-check at T=1.0 K, B=3 T: C/T=0.06290 vs continuum=0.06234 J/K^2/mol.
 
-N=16 exact full-spectrum thermodynamics (all 65536 states, solved in 38.5 s) at g=0.70:
+N=16 exact full-spectrum thermodynamics (all 65536 states, solved in 40.1 s) at g=0.70:
    h/J_D | B_Guo(T) | M/Msat(.02) | C/T(.015) | C/T(.020) | C/T(.030)
    0.000 |     0.00 |     0.00000 |    0.0013 |    0.0186 |    0.1912
    0.044 |     1.52 |     0.00000 |    0.0013 |    0.0186 |    0.1914
@@ -112,5 +141,5 @@ N=16 exact full-spectrum thermodynamics (all 65536 states, solved in 38.5 s) at 
      vs XTRG h=1.60 (55 T) M/M_sat=0.4996 & C/T(.02)=0.8108 (43.6x larger).
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED (exit 0) in 78.71 s.
+ALL VERIFICATION CHECKS PASSED (exit 0) in 114.69 s.
 ==============================================================================

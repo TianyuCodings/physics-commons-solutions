@@ -1,24 +1,31 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-004258 (PC-4258):
+Verification suite for PC-004258 (PC-4258, revised):
 Superuniversality of integer and Abelian fractional quantum Hall transitions
 with short-range interactions in the gauged Dirac composite-fermion NLSM.
 
 Uses Python 3 stdlib, numpy, and scipy only (no network).
 Verifies:
   1. Exact RPA gauge & diffuson propagators, U(1) Ward identities, xi-gauge
-     independence, exact EM dictionary, and exact u=1 propagator factorization.
+     independence, exact EM dictionary, covariant S_top^{cov}[Q,a] Hessian M0^{-1},
+     and exact u=1 propagator factorization (including D_TT(m) < D_TT(1) for m >= 2).
   2. Exact 1-loop functional determinant Tr log M for Pi^{xx}(0, Om_E) and
      Pi^{xy}(0, Om_E): tree-level signs, xi-gauge invariance across 10 orders
-     of magnitude, block decomposition, Burmistrov f(gamma_s) benchmark,
-     exact complex master equation dz_cf/dy, EM Hall cancellation, and
-     1/r Coulomb IR convergence.
+     of magnitude, finite-N term-by-term match to P4_d, Burmistrov f(gamma_s)
+     benchmark, covariant beta_1loop quadrature, complex master equation dz_cf/dy,
+     exact EM-plane flow & L(r_D^cov) Hall cancellation, discrete Matsubara sums,
+     and 1/r Coulomb IR convergence.
   3. Exact 1-loop static limits (beta_{chi_m} = beta_{lam_m} = 0) and
      finite-p_x 1PI locality of the generated Pruisken topological Hall term.
-  4. Exact 1-loop frequency renormalization d ln(z_F)/dy via 2-replica
-     functional determinant + bosonic-cutoff continuum integrals.
-  5. RG flows, r_D^cov=1 manifold table, large-N_f scaling factors, and 1-loop +
-     Pruisken-Burmistrov 1-instanton fixed points vs m.
+  4. Exact 1-loop frequency renormalization d ln(z_F)/dy via bosonic-cutoff
+     continuum integrals, 2-replica unitary-rotation functional determinant,
+     large-N seagull convergence, and exact asymptotic limits.
+  5. Exact coupled 1-loop RG runaway analysis (du/dy > 0 everywhere at m=1 and
+     on sxy=0 for all m >= 1; numerical ODE trajectories from u_0 = 0.01..10
+     showing u -> 22.443 at sigma = 0.25 from u_0 = 1, sigma_0 = 1.5; large-u
+     scaling u ~ sigma^{-3/2}, z_F ~ sigma^{1/2}), r_D^cov = 1 zero-locus table,
+     quantitative failure diagnosis of the 1-instanton truncation (gamma_1-inst(1)
+     ~ 0.183 vs ~2.3), and transverse-gauge propagator comparison m=1 vs m>=2.
 """
 
 import os
@@ -28,7 +35,7 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import time
 import numpy as np
-from scipy import integrate, optimize
+from scipy import integrate
 
 t_start = time.time()
 
@@ -73,16 +80,6 @@ def test_1_rpa_and_dictionary():
     q = 0.73
     Om = 0.61
 
-    # 1a) Check exact 3x3 gauge inverse propagator K^{mu nu}(q, Om) in general xi-gauge
-    # Basis: (a_tau, a_L, a_T) with q along x so L=x, T=y, b = i*q*a_T, div(a) = i*q*a_L.
-    # Full gauge-invariant CS action: (i*lam/2)(a d a)_E
-    #   = lam * [ -a_tau^* q a_T + q a_T^* a_tau + Om (a_T^* a_L - a_L^* a_T) ] ... check signs:
-    # With q=(q,0): curl = q*ay, so b = i*q*ay; in Fourier space (a_tau, ax=a_L, ay=a_T):
-    #   Pi^{tautau} = sigma*q^2 / (D*q^2 + Om)
-    #   Pi^{tau L}  = -sigma*q*Om / (D*q^2 + Om)  (so -Om*Pi^{tau tau} + q*(-Pi^{tau L}) = 0? Wait:
-    #   Check exact Euclidean Ward identity q_mu Pi^{mu nu} = 0 with q_mu = (-Om, q, 0):
-    #   -Om * (sigma q^2/(Dq^2+Om)) + q * (sigma q Om/(Dq^2+Om)) = 0!
-    #   And Pi^{LL} = sigma*Om^2 / (D*q^2 + Om), Pi^{TT} = sigma*Om.
     max_ward_err = 0.0
     max_xi_err = 0.0
     max_prop_err = 0.0
@@ -95,29 +92,16 @@ def test_1_rpa_and_dictionary():
         chi_t = chi_m + lm**2 / zF
         D_t = chi_t / sig_t
 
-        # Exact polarization tensor Pi (3x3 in (tau, L, T))
         denom = D * q**2 + Om
         Pi = np.array([
             [sigma * q**2 / denom,      sigma * q * Om / denom, 0.0],
             [sigma * q * Om / denom,    sigma * Om**2 / denom,  0.0],
             [0.0,                       0.0,                    sigma * Om],
         ], dtype=complex)
-        # Note: in S_a, a_tau^2 enters with +zF - Pi_Q = +sigma*q^2/(Dq^2+Om), and
-        # Fourier convention a(tau) ~ e^{-i Om tau}, a(r) ~ e^{+i q x} gives d_tau -> -i Om, d_x -> +i q.
-        # Gauge transformation a_tau -> a_tau - i Om phi, a_L -> a_L + i q phi => v_gauge = (-Om, +q, 0)!
         v_g = np.array([-Om, q, 0.0], dtype=complex)
-        # Check Pi_matter @ v_g = 0 when Pi^{tau L} has sign +sigma*q*Om/denom:
-        #   Row 0: (-Om)*(sigma q^2) + q*(sigma q Om) = 0!
-        #   Row 1: (-Om)*(sigma q Om) + q*(sigma Om^2) = 0!
         ward_err = np.linalg.norm(Pi @ v_g)
         max_ward_err = max(max_ward_err, ward_err)
 
-        # Full gauge-invariant CS kernel:
-        # S_CS = +(i*lm/2) int (a_tau b - a_x d_tau a_y + ...)
-        # Wait: check K_CS @ v_g = 0 with v_g = (-Om, q, 0):
-        #   Row 0 (tau): 0*(-Om) + 0*q + (-lm*q)*0 = 0
-        #   Row 1 (L)  : 0*(-Om) + 0*q + (-lm*Om)*0 = 0
-        #   Row 2 (T)  : (+lm*q)*(-Om) + (+lm*Om)*(q) = -lm*q*Om + lm*q*Om = 0!!
         K_CS = np.array([
             [0.0,    0.0,     -lm * q],
             [0.0,    0.0,     -lm * Om],
@@ -128,14 +112,13 @@ def test_1_rpa_and_dictionary():
 
         K_mag = np.diag([0.0, 0.0, chi_m * q**2]).astype(complex)
 
-        # Compare D_TT across xi = 1e-12 .. 1e2 (must be strictly xi-independent!)
         D_TT_ref = 1.0 / (sig_t * Om + chi_t * q**2)
         for xi in [1e-12, 1e-6, 1e-2, 1.0, 100.0]:
             K_gf = np.diag([0.0, q**2 / xi, 0.0]).astype(complex)
             G_inv = Pi + K_CS + K_mag + K_gf
             G = np.linalg.inv(G_inv)
             max_xi_err = max(max_xi_err, abs(G[2, 2] - D_TT_ref))
-        # Exact Coulomb-gauge 2x2 (a_tau, a_T) submatrix inversion (exact xi -> 0):
+
         G_coul = np.linalg.inv((Pi + K_CS + K_mag)[np.ix_([0, 2], [0, 2])])
         D_tt_anal = ((D * q**2 + Om) / (sigma * q**2)) * (
             (sigma * Om + chi_m * q**2) / (sig_t * Om + chi_t * q**2)
@@ -165,7 +148,7 @@ def test_1_rpa_and_dictionary():
             R_sc = 0.5 / (2 * m - 1)
             assert abs(abs(zem_sc - R_sc) - R_sc) < 1e-15
 
-    # 1b) Check exact u = 1 propagator factorization for all m, q, Om:
+    # 1b) Check exact u = 1 propagator factorization & strict suppression D_TT(m) < D_TT(1) for m >= 2:
     chi_u1 = sigma**2 / zF
     D_TT_1 = 1.0 / (sigma * Om + chi_u1 * q**2)
     D_tt_1 = (D * q**2 + Om) / (sigma * q**2)
@@ -184,6 +167,8 @@ def test_1_rpa_and_dictionary():
             abs(D_tt_m - D_tt_1 / (1.0 + th**2)),
             abs(D_tT_m - (-1j * th / (1.0 + th**2)) / (sigma * q)),
         )
+        if m >= 2:
+            assert D_TT_m < D_TT_1  # CS term suppresses D_TT at fixed u = 1
 
     # 1c) Exact covariant S_top^{cov}[Q,a] RPA kernel & M0^{-1} verification at sigma_xy^{Dirac} != 0
     sxy_test = 0.19
@@ -199,10 +184,8 @@ def test_1_rpa_and_dictionary():
         K_tt = sigma * q**2 / den
         K_tT = -lm * q + sxy_test * q * Om / den
         K_TT = sigma * Om + chi_m * q**2 + (sxy_test**2 * q**2 * Om) / (zF * den)
-        # Schur complement D_TT^{-1} = K_TT + K_tT^2 / K_tt (since K_{T tau} = -K_{tau T}):
         D_TT_inv_schur = K_TT + (K_tT**2) / K_tt
         D_TT_inv_exact = sigma * (1.0 + th_e_v**2) * Om + (sigma**2 / zF) * (u_v + th_m_v**2) * q**2
-        # Check exact EM diffusion identity D^EM = D * rD_cov with static chi_e^{-1}(m) untouched:
         sxx_EM_cov = (1.0 / (4.0 * np.pi * m)**2) * (sigma / (sigma**2 + (lm - sxy_test)**2))
         chi_e_inv = (m - 1.0)**2 / zF + (4.0 * np.pi * m)**2 * chi_dia + U0
         D_EM_cov = sxx_EM_cov * chi_e_inv
@@ -245,7 +228,7 @@ def test_1_rpa_and_dictionary():
     zero_QaT_err = abs(M0i_eq[half_c - 1, n_Qc + 2 * P_c + N_c])
 
     print(f"  Max U(1) Ward-identity error            : {max_ward_err:.2e}")
-    print(f"  Max xi-gauge error in D_TT (1e-8..1e2)  : {max_xi_err:.2e}")
+    print(f"  Max xi-gauge error in D_TT (1e-12..1e2) : {max_xi_err:.2e}")
     print(f"  Max Coulomb-gauge propagator error      : {max_prop_err:.2e}")
     print(f"  Max |D^EM - D_tilde_m| error (m=1..5)   : {max_diff_err:.2e}")
     print(f"  Max u=1 propagator factorization error  : {max_fact_err:.2e}")
@@ -449,19 +432,15 @@ def compute_1loop_Pi_uniform_xi_scan(q_val, xi_list, zF=1.7, D=2.3, chi=0.8, lam
 
     results = [np.zeros(2, dtype=complex) for _ in xi_list]
     for qx, qy in [(q_val, 0.0), (0.0, q_val)]:
-        # Pure-Q for THIS direction (qx, qy) — must be averaged per direction!
         M0q = build_1loop_M_uniform(qx, qy, Z0, Z0, zF, D, chi, lam, beta, N, 1.0, False)
         M0qi = np.linalg.inv(M0q)
         Mp_q = build_1loop_M_uniform(qx, qy, IE_p, Z0, zF, D, chi, lam, beta, N, 1.0, False)
         Mm_q = build_1loop_M_uniform(qx, qy, IE_m, Z0, zF, D, chi, lam, beta, N, 1.0, False)
-        # Note M(A) = M0 + M1(A) + M2(A,A); for IE_p alone, M2(IE_p, IE_p) has freq +2E != 0 -> only M0, M1, M2(p,m) enter!
-        # Use exact +/- for M1 (just 2 calls instead of 4 for M1+M2 combined):
         M1q_xp = 0.5 * (Mp_q - build_1loop_M_uniform(qx, qy, -IE_p, Z0, zF, D, chi, lam, beta, N, 1.0, False))
         M1q_xm = 0.5 * (Mm_q - build_1loop_M_uniform(qx, qy, -IE_m, Z0, zF, D, chi, lam, beta, N, 1.0, False))
         M2q_xx = build_1loop_M_uniform(qx, qy, IE_p + IE_m, Z0, zF, D, chi, lam, beta, N, 1.0, False) - Mp_q - Mm_q + M0q
         pure_xx = 0.5 * (np.trace(M0qi @ M2q_xx) - np.trace(M0qi @ M1q_xp @ M0qi @ M1q_xm))
 
-        # Full (Q + gauge) with M0_base (xi=inf) + K_gf/xi:
         M0_base = build_1loop_M_uniform(qx, qy, Z0, Z0, zF, D, chi, lam, beta, N, np.inf, True)
         K_gf = np.zeros_like(M0_base)
         idx_x = np.arange(n_Q + P, n_Q + 2 * P)
@@ -515,7 +494,7 @@ def test_2_1loop_conductivity_and_hall():
     assert abs(tree_xx - 1.0) < 1e-14
     assert abs(tree_top + 1.0) < 1e-14
 
-    # 2b) 1-loop functional determinant at N=12 and N=16 (lam=0.45) across xi in [1e-8, 1e-4, 1e-2, 1.0, 100.0]
+    # 2b) 1-loop functional determinant at N=12 and N=16 (lam=0.45) across xi in [1e-8..1e2]
     Om_E = 2.0 * np.pi / 30.0
     xi_list = [1e-8, 1e-4, 1e-2, 1.0, 100.0]
     vals12 = [v / Om_E for v in compute_1loop_Pi_uniform_xi_scan(0.9, xi_list, lam=0.45, beta=30.0, N=12)]
@@ -528,18 +507,16 @@ def test_2_1loop_conductivity_and_hall():
     print(f"  1-loop functional det (N=16, lam=0.45, xi=1e-8): Pixx/Om_E={ref16[0].real:+.6f}, Pixy/Om_E={ref16[1].real:+.6f}")
     print(f"  Near-Coulomb xi in [1e-8..1e-2] diff (N=16): dPixx={near_xi_diff_xx:.2e}, dPixy={near_xi_diff_xy:.2e}")
     print(f"  Full xi in [1e-8..1e2] finite-N Hall drift shrinks with N: N=12 -> {span_xy_12:.4f}, N=16 -> {span_xy_16:.4f}")
-    assert ref16[0].real < -1.0  # negative (insulating) AA + MW correction
-    assert ref16[1].real < -0.15  # strictly non-zero CS Hall term (delta sigma_xy^{Dirac} > 0)
+    assert ref16[0].real < -1.0
+    assert ref16[1].real < -0.15
     assert near_xi_diff_xx < 1e-2 and near_xi_diff_xy < 1e-3
-    assert span_xy_16 < span_xy_12  # finite-N UV-edge gauge artifact vanishes as N -> inf
+    assert span_xy_16 < span_xy_12
 
-    # Check lam = 0 gives exact zero Hall term
     val0 = compute_1loop_Pi_uniform_xi_scan(0.9, [1e-8], lam=0.0, beta=30.0, N=12)[0] / Om_E
     print(f"  1-loop functional det (N=12, lam=0.00): Pixx/Om_E={val0[0].real:+.6f}, Pixy/Om_E={val0[1].real:+.2e}")
     assert abs(val0[1]) < 1e-14
 
-    # 2b-ii) Non-tautological exact finite-N match: Tr log M Hall contribution vs analytical P4_d
-    #        term-by-term across all physical bulk bosonic frequencies 1 <= |p| < N/2 (N=12, q=0.9)
+    # 2b-ii) Exact finite-N term-by-term match: Tr log M Hall contribution vs analytical P4_d
     N_m, beta_m, q_m = 12, 30.0, 0.9
     half_m = N_m // 2
     n_Qm = 2 * half_m * half_m
@@ -552,8 +529,10 @@ def test_2_1loop_conductivity_and_hall():
     IE_pm = np.zeros((N_m, N_m), dtype=complex)
     IE_mm = np.zeros((N_m, N_m), dtype=complex)
     for k in range(N_m):
-        if 0 <= k - 1 < N_m: IE_pm[k, k - 1] = 1.0
-        if 0 <= k + 1 < N_m: IE_mm[k, k + 1] = 1.0
+        if 0 <= k - 1 < N_m:
+            IE_pm[k, k - 1] = 1.0
+        if 0 <= k + 1 < N_m:
+            IE_mm[k, k + 1] = 1.0
     M0_m = build_1loop_M_uniform(q_m, 0.0, Z0_m, Z0_m, zF_m, D_m, chi_m_v, lam_m_v, beta_m, N_m, 1e-12, True)
     M0i_m = np.linalg.inv(M0_m)
     M1_xpm = 0.5 * (
@@ -582,7 +561,7 @@ def test_2_1loop_conductivity_and_hall():
     print(f"  Exact finite-N Tr log M vs analytical P4_d (1<=|p|<N/2, N=12): max_err={max_p4_trlogm_err:.2e}")
     assert max_p4_trlogm_err < 1e-10
 
-    # 2c) Exact Burmistrov FNLSM benchmark f(gamma_s) = 1 - ((1+gamma_s)/gamma_s)*ln(1+gamma_s)
+    # 2c) Exact Burmistrov FNLSM benchmark f(gamma_s)
     max_burm_err = 0.0
     for gs in [-0.2, -0.5, -0.8, -0.99]:
         f_burm = 1.0 - ((1.0 + gs) / gs) * np.log(1.0 + gs)
@@ -591,9 +570,10 @@ def test_2_1loop_conductivity_and_hall():
     print(f"  Max Burmistrov f(gamma_s) quadrature error: {max_burm_err:.2e}")
     assert max_burm_err < 1e-14
 
-    # 2d) Exact quadrature check of covariant beta_1loop (AA, MW, Hall) + complex master identity + EM Hall cancellation
+    # 2d) Quadrature check of covariant beta_1loop + complex master identity + exact EM flow
     max_quad_err = 0.0
     max_em_cancel_err = 0.0
+    max_em_flow_err = 0.0
     for m in [1, 2, 3, 5]:
         for sigma, sxy, u in [(0.6, 0.0, 0.35), (0.3, -0.02, 1.0), (1.2, 0.01, 2.5), (0.4, -0.05, 1.2)]:
             th_m = lam_m(m) / sigma
@@ -609,21 +589,26 @@ def test_2_1loop_conductivity_and_hall():
                 abs(bsig_MW - (-I_MW / np.pi**2)),
                 abs(bsxy - (2.0 * th_eff * I_MW / np.pi**2)),
             )
-            # Check complex master identity: dz_cf/dy = -(i/pi^2)*[1 - (w/w^*)*L(rD_cov)]
             w_c = (sxy - lam_m(m)) + 1j * sigma
             dz_cf = -(1j / np.pi**2) * (1.0 - (w_c / w_c.conjugate()) * L_func(rD_cov))
             assert abs(dz_cf.real - bsxy) < 1e-15
             assert abs(dz_cf.imag - bsig) < 1e-15
-            # Check EM Hall cancellation of the L(rD_cov) piece in dz_EM/dy = dz_cf/dy / ((4 pi m)^2 w_c^2)
             dz_EM_L = (-(1j / np.pi**2) * (-(w_c / w_c.conjugate()) * L_func(rD_cov))) / ((4.0 * np.pi * m)**2 * w_c**2)
             max_em_cancel_err = max(max_em_cancel_err, abs(dz_EM_L.real))
+            dz_EM = dz_cf / ((4.0 * np.pi * m)**2 * w_c**2)
+            dsxy_EM_anal = +(2.0 * th_eff) / (np.pi**2 * (4.0 * np.pi * m)**2 * sigma**2 * (1.0 + th_eff**2)**2)
+            dsxx_EM_anal = (1.0 / (np.pi**2 * (4.0 * np.pi * m)**2 * sigma**2 * (1.0 + th_eff**2))) * (
+                L_func(rD_cov) + (1.0 - th_eff**2) / (1.0 + th_eff**2)
+            )
+            max_em_flow_err = max(max_em_flow_err, abs(dz_EM.real - dsxy_EM_anal), abs(dz_EM.imag - dsxx_EM_anal))
 
     print(f"  Max 1-loop beta-function quadrature error : {max_quad_err:.2e}")
-    print(f"  Max EM Hall cancellation error (L piece)  : {max_em_cancel_err:.2e}")
+    print(f"  Max EM Hall cancellation error (L piece)  : {max_em_cancel_err:.2e}  (full EM flow err: {max_em_flow_err:.2e})")
     assert max_quad_err < 1e-13
     assert max_em_cancel_err < 1e-15
+    assert max_em_flow_err < 1e-15
 
-    # 2e) Large-N Matsubara discrete sum check for P3a (MW) and P4 (Hall) at lam = 0.45 and 1.5
+    # 2e) Large-N Matsubara discrete sum check for P3a (MW) and P4 (Hall)
     zF, D, chi, q = 1.7, 2.3, 0.8, 1.0
     sigma = zF * D
     beta_d, N_d = 4000.0, 2000000
@@ -643,7 +628,6 @@ def test_2_1loop_conductivity_and_hall():
         D_TT = 1.0 / (sig_t * (Om_sr - Om_Ed) + chi_t * q**2)
         P3a_d = -(np.pi * sigma / beta_d)**2 * 4.0 * np.sum(G_bare * D_TT) / Om_Ed
         P3a_a = -(2.0 / np.pi) * (sigma / sig_t) * L / q**2
-        # P4:
         c_arr = np.arange(1, half_d)
         Om_ab = w_d[half_d] - w_d[c_arr - 1]
         Om_bc = w_d[half_d] - w_d[c_arr]
@@ -657,9 +641,7 @@ def test_2_1loop_conductivity_and_hall():
         assert rel3 < 3e-3 and rel4 < 3e-3
         assert abs(P4_d / P3a_d - 2.0 * th) < 1e-10
 
-    # 2f) 1/r Coulomb IR convergence check: U(q) = 2*pi*e^2 / q => chi_m(q) = e^2/(8*pi*m^2*q)
-    # Show momentum integral int_0^Lambda (q dq / 2pi) of P3a(q) and P4(q) is finite (no ln L divergence),
-    # while AA approaches -1/pi^2 independent of m!
+    # 2f) 1/r Coulomb IR convergence check
     e2, Lam_UV = 2.0, 1.0
     for m in [1, 2, 3]:
         lm = lam_m(m)
@@ -670,11 +652,9 @@ def test_2_1loop_conductivity_and_hall():
             qq = np.exp(-t)
             u_q = zF * (c_m / qq) / sigma**2
             rD_q = (u_q + th**2) / (1.0 + th**2)
-            # q = e^{-t}, dq = -q dt => int (dq / q) * (...) = int dt * (...)
             return (1.0 / np.pi**2) * (1.0 / (1.0 + th**2)) * L_func(rD_q)
 
         val_mw_ir, _ = integrate.quad(mw_integrand_t, -np.log(Lam_UV), 40.0)
-        # AA at q -> 0 (rD_q -> inf): L(rD_q) -> 0 so AA -> -1/pi^2!
         u_tiny = zF * (c_m / 1e-9) / sigma**2
         rD_tiny = (u_tiny + th**2) / (1.0 + th**2)
         aa_ir = -(1.0 / np.pi**2) * (1.0 - (th**2 / (1.0 + th**2)) * L_func(rD_tiny))
@@ -889,7 +869,7 @@ def test_3_static_limits_and_locality():
     r_b = sum(compute_1loop_finite_p(pt, 0.150, N=10, E=1) for pt in pts) / 4.0
     rel_xy = abs(r_b[3] - r_a[3]) / abs(r_a[3])
     print(f"  Dynamic 1PI Pi_xy/Om_E: p_x=0.001 -> {(r_a[3]/Om1).real:+.6f}, p_x=0.150 (Dp^2/Om_E=0.25) -> {(r_b[3]/Om1).real:+.6f} (rel shift {rel_xy:.4f})")
-    assert rel_xy < 0.01  # purely local O(p_x^2/q^2) shift, not Om_E/(Dp^2+Om_E)
+    assert rel_xy < 0.01
     print("  [PASS] Test 3 passed.\n")
 
 
@@ -905,7 +885,6 @@ def test_4_zF_renormalization():
     sigma = zF * D
 
     # 4a) Exact T=0 bosonic-cutoff continuum integral for singlet delta z_F vs -(zF/sigma)*R_cov(0)
-    #     for both sxy=0 and covariant S_top^{cov} sxy != 0
     max_sing_err = 0.0
     u_4a = zF * chi / sigma**2
     for lam, sxy_v in [(0.0, 0.0), (0.45, 0.0), (1.5, 0.0), (3.0, 0.0), (8.0, 0.0), (0.45, 0.19), (1.5, -0.35)]:
@@ -1046,10 +1025,7 @@ def test_4_zF_renormalization():
     m1_aa_val = (-fac * np.trace(M0i @ M1_aa @ M0i @ M1_aa)).real
     chi_t_45 = chi + 0.45**2 / zF
     sea_anal = sigma / chi_t_45
-    # Note: in the full finite-N matrix build_2rep, the hard fermionic frequency cutoff N cancels the
-    # IR singlet strip against the UV boundary edge (singlet sum = 0 at lam=0); hence Test 4a evaluates
-    # the singlet under the gauge-invariant symmetric bosonic cutoff |Omega_p| <= Omega_UV while Test 4b
-    # isolates the transverse-gauge seagull M2_aa and verifies vanishing cross-bubble M1_aa_aa.
+
     M0_0 = build_2rep(0.0, 0.0, True)
     Mp_0 = build_2rep(+eps, 0.0, True)
     Mm_0 = build_2rep(-eps, 0.0, True)
@@ -1071,41 +1047,117 @@ def test_4_zF_renormalization():
     print(f"  2-replica hard-fermionic-cutoff singlet cancellation (lam=0): {hard_cutoff_singlet:+.2e} (motivates 4a bosonic cutoff)")
     assert abs(m1_aa_val) < 1e-10
     assert abs(hard_cutoff_singlet) < 1e-6
-    assert abs(sea_num - sea_anal) / sea_anal < 0.05  # small finite-N truncation
+    assert abs(sea_num - sea_anal) / sea_anal < 0.05
 
-    # 4c) Check combined covariant formula d ln(zF)/dy = (1/(2 pi^2 sigma)) * (1 - rD_cov)/rD_cov
+    # 4c) Combined covariant formula d ln(z_F)/dy limits & zero locus r_D^cov = 1
     for m in [1, 2, 3, 5]:
         th_m = lam_m(m) / sigma
-        # u -> inf limit (Burmistrov gamma_s = -1), for both sxy=0 and sxy!=0:
         for sxy_c in [0.0, -0.05]:
             _, _, blnz_inf, _, _, _ = beta_1loop(sigma, sxy_c, 1e10, m)
             assert abs(blnz_inf - (-1.0 / (2.0 * np.pi**2 * sigma))) < 1e-9
-            # True fixed manifold rD_cov = 1 => u_* = 1 + th_eff^2 - th_m^2 (z = 2):
             th_eff_c = (lam_m(m) - sxy_c) / sigma
             u_star_c = 1.0 + th_eff_c**2 - th_m**2
             _, _, blnz_1, _, _, _ = beta_1loop(sigma, sxy_c, u_star_c, m)
             assert abs(blnz_1) < 1e-15
-        # u -> 0+ limit at sxy=0 (Ludwig-Gornyi-Mirlin-Wolfle seagull):
         u_s = 1e-8
         _, _, blnz_0, _, _, _ = beta_1loop(sigma, 0.0, u_s, m)
         chi_s = u_s * sigma**2 / zF
         sea_lim = sigma / (2.0 * np.pi**2 * zF * (chi_s + lam_m(m)**2 / zF))
         assert abs(blnz_0 - sea_lim) / sea_lim < 1e-6
-    print("  Combined covariant d ln(z_F)/dy matches u->inf (Burmistrov), u->0 (LGMW), and r_D^cov=1 (z=2) exactly.")
+    print("  Combined covariant d ln(z_F)/dy matches u->inf (Burmistrov), u->0 (LGMW), and r_D^cov=1 zero locus exactly.")
     print("  [PASS] Test 4 passed.\n")
 
 
 # =============================================================================
-# TEST 5: Summary tables (u=1 manifold, large-N_f, 1-instanton, ODE flows)
+# TEST 5: Coupled 1-loop runaway (Point 1), r_D=1 locus & 1-instanton diagnosis
+#         (Point 2), and transverse-gauge propagator comparison (Point 3)
 # =============================================================================
-def test_5_rg_tables_and_flows():
+def test_5_rg_flows_and_diagnostics():
     print("=" * 78)
-    print("TEST 5: u=1 manifold, large-N_f factors, 1-instanton FPs & ODE flows")
+    print("TEST 5: Coupled 1-loop RG runaway, r_D=1 locus, 1-instanton & D_TT checks")
     print("=" * 78)
 
-    # 5a) Exact critical-line table on r_D^cov = u = 1 at sigma = 1/(4*pi), sxy = 0
+    # 5a) Exact 1-loop identity du/dy = (1 + 3u + 4u L(u))/(2 pi^2 sigma) > 0 at m = 1,
+    #     plus global positivity of (-beta_sigma) and beta_u on sxy = 0 for all m >= 1
+    max_du_m1_err = 0.0
+    for sig_t in [0.1, 0.5, 1.5, 10.0]:
+        for u_t in [1e-4, 0.01, 0.1, 0.5, 1.0, 2.0, 10.0, 1e3]:
+            bsig, bsxy, blnz, bu, _, _ = beta_1loop(sig_t, 0.0, u_t, 1)
+            bu_exact = (1.0 + 3.0 * u_t + 4.0 * u_t * L_func(u_t)) / (2.0 * np.pi**2 * sig_t)
+            max_du_m1_err = max(max_du_m1_err, abs(bu - bu_exact) / abs(bu_exact))
+            assert bsig < 0.0 and bu > 0.0 and abs(bsxy) < 1e-16
+
+    # Check global positivity on sxy = 0 across wide grid of theta_m and u (all m >= 1)
+    min_neg_bsig = np.inf
+    min_scaled_bu = np.inf
+    for th in np.concatenate([[0.0], np.logspace(-3, 2, 40)]):
+        for u_t in np.logspace(-4, 3, 60):
+            rD = (u_t + th**2) / (1.0 + th**2)
+            L = L_func(rD)
+            neg_bsig = 1.0 + ((1.0 - th**2) / (1.0 + th**2)) * L
+            scaled_bu = u_t * ((1.0 - rD) / rD + 4.0 * neg_bsig)
+            min_neg_bsig = min(min_neg_bsig, neg_bsig)
+            min_scaled_bu = min(min_scaled_bu, scaled_bu)
+    assert min_neg_bsig > 0.0 and min_scaled_bu > 0.0
+    print(f"  Exact m=1 du/dy identity max rel err     : {max_du_m1_err:.2e}")
+    print(f"  Global sxy=0 positivity (th<=100, u>0)   : min(-pi^2*bsig)={min_neg_bsig:.3e} > 0, min(2*pi^2*sig*bu)={min_scaled_bu:.3e} > 0")
+
+    # 5b) Coupled 1-loop ODE integration from (sigma_0=1.5, sxy_0=0, u_0) down to sigma = 0.25
+    def stop_sig(y, st):
+        return st[0] - 0.25
+    stop_sig.terminal = True
+    stop_sig.direction = -1
+
+    print("\n  TABLE 1: Coupled 1-loop RG flows from (sigma_0=1.5, sxy_0=0, u_0) to sigma=0.25 (runaway to large u)")
+    print(f"  {'u_0':>6s} {'m':>3s} {'y(0.25)':>9s} {'sxy_Dirac':>11s} {'u(0.25)':>10s} {'rD_cov':>10s} {'z_eff(0)':>9s} {'z_eff(f)':>9s}")
+    u_ref_m1_u1 = None
+    u_ref_m1_u001 = None
+    for u0 in [0.01, 0.1, 1.0, 10.0]:
+        for m in [1, 2, 3, 5]:
+            def ode_full(y, st):
+                bs, bxy, _, bu, _, _ = beta_1loop(st[0], st[1], st[2], m)
+                return [bs, bxy, bu]
+
+            sol = integrate.solve_ivp(ode_full, [0.0, 100.0], [1.5, 0.0, u0], events=stop_sig, rtol=1e-12, atol=1e-14, max_step=0.05)
+            assert sol.t_events[0].size == 1
+            yf = sol.t[-1]
+            sf, xyf, uf = sol.y[0, -1], sol.y[1, -1], sol.y[2, -1]
+            assert abs(sf - 0.25) < 1e-12
+            # Verify du/dy > 0 and d(sigma)/dy < 0 at every step along the trajectory
+            for s_k, xy_k, u_k in zip(sol.y[0], sol.y[1], sol.y[2]):
+                bs_k, _, _, bu_k, _, _ = beta_1loop(s_k, xy_k, u_k, m)
+                assert bs_k < 0.0 and bu_k > 0.0
+            th_mf = lam_m(m) / sf
+            th_ef = (lam_m(m) - xyf) / sf
+            rDf = (uf + th_mf**2) / (1.0 + th_ef**2)
+            zeff0 = 2.0 + beta_1loop(1.5, 0.0, u0, m)[2]
+            zefff = 2.0 + beta_1loop(sf, xyf, uf, m)[2]
+            print(f"  {u0:6.2f} {m:3d} {yf:9.5f} {xyf:+11.6f} {uf:10.5f} {rDf:10.5f} {zeff0:9.4f} {zefff:9.4f}")
+            if m == 1 and u0 == 1.0:
+                u_ref_m1_u1 = uf
+            if m == 1 and u0 == 0.01:
+                u_ref_m1_u001 = uf
+            if m == 1:
+                assert abs(xyf) < 1e-15
+            else:
+                assert xyf > 0.01
+
+    assert abs(u_ref_m1_u1 - 22.44344) < 1e-4
+    assert abs(u_ref_m1_u001 - 2.16380) < 1e-4
+
+    # Verify large-u asymptotic scaling u ~ sigma^{-3/2}, z_F ~ sigma^{1/2} at m = 1
+    sol_big = integrate.solve_ivp(
+        lambda y, st: [beta_1loop(st[0], st[1], st[2], 1)[i] for i in (0, 1, 3)],
+        [0.0, 100.0], [1.5, 0.0, 100.0], events=stop_sig, rtol=1e-12, atol=1e-14,
+    )
+    u_big_pred = 100.0 * (0.25 / 1.5)**(-1.5)
+    print(f"\n  Large-u asymptotic check (m=1, u_0=100, sig: 1.5->0.25): u={sol_big.y[2,-1]:.4f} vs u_0*(sig/sig_0)^(-3/2)={u_big_pred:.4f} (ratio {sol_big.y[2,-1]/u_big_pred:.5f})")
+    assert abs(sol_big.y[2, -1] / u_big_pred - 1.0) < 0.03
+
+    # 5c) Exact 1-loop ratios & RPA propagator suppression on the beta_{z_F}^{1-loop} = 0 locus (r_D^cov = 1)
+    #     evaluated at the strong-coupling scale sigma = 1/(4*pi), sxy = 0, u = 1 (diagnostic, NOT a 1-loop FP!)
     sig_sd = 1.0 / (4.0 * np.pi)
-    print("\n  TABLE 1: Exact 1-loop RG ratios on r_D^cov = u = 1 at sigma = 1/(4*pi), sxy = 0")
+    print("\n  TABLE 2: Exact 1-loop beta ratios & u=1 RPA propagator factor f1(m) = D_TT(m)/D_TT(1) at sigma = 1/(4*pi), sxy = 0, u = 1")
     print(f"  {'m':>4s} {'nu':>6s} {'th_m':>7s} {'bsig/b1':>9s} {'bsxy/|b1|':>10s} {'f1(m)':>9s} {'f2(rD=1)':>9s} {'f2(u=1)':>9s}")
     bsig1 = beta_1loop(sig_sd, 0.0, 1.0, 1)[0]
     for m in [1, 2, 3, 4, 5, 10, np.inf]:
@@ -1119,6 +1171,10 @@ def test_5_rg_tables_and_flows():
         if not np.isinf(m):
             bsig_c, bsxy_c, blnz, _, _, _ = beta_1loop(sig_sd, 0.0, 1.0, m)
             assert abs(bsig - bsig_c) < 1e-15 and abs(bsxy - bsxy_c) < 1e-15 and abs(blnz) < 1e-15
+            # Check fixed-sigma partial derivative d(u*blnz)/du at r_D^cov = 1:
+            du = 1e-7
+            du_blnz = ((1.0 + du) * beta_1loop(sig_sd, 0.0, 1.0 + du, m)[2] - (1.0 - du) * beta_1loop(sig_sd, 0.0, 1.0 - du, m)[2]) / (2.0 * du)
+            assert abs(du_blnz - (-1.0 / (2.0 * np.pi**2 * sig_sd * (1.0 + th**2)))) < 1e-9
             # Verify fixed-u=1 covariant Hall derivative vs r_D^cov=1 derivative:
             ds = 1e-7
             d_u1 = (beta_1loop(sig_sd, +ds, 1.0, m)[1] - beta_1loop(sig_sd, -ds, 1.0, m)[1]) / (2.0 * ds)
@@ -1131,7 +1187,7 @@ def test_5_rg_tables_and_flows():
         nu_s = "->0" if np.isinf(m) else f"1/{2*int(m)-1}"
         print(f"  {m_s:>4s} {nu_s:>6s} {th:7.4f} {bsig/bsig1:9.5f} {bsxy/abs(bsig1):10.5f} {f1:9.5f} {f2_rD1:9.5f} {f2_u1:9.5f}")
 
-    # 5b) Verify exact r_D^cov = 1 first integral d(th_eff)/dy = 0 along 1-loop ODE!
+    # Verify exact r_D^cov = 1 first integral d(th_eff)/dy = 0 along restricted ODE
     for m in [2, 3, 5]:
         def ode_rD1(y, st):
             s, sxy = st
@@ -1146,68 +1202,59 @@ def test_5_rg_tables_and_flows():
         th_0 = (lam_m(m) - sol.y[1, 0]) / sol.y[0, 0]
         th_f = (lam_m(m) - sol.y[1, -1]) / sol.y[0, -1]
         assert abs(th_f - th_0) < 1e-11
-    print("\n  Exact r_D^cov = 1 first integral d(theta_eff)/dy = 0 (with blnz = 0) verified along ODE to < 1e-11.")
+    print("\n  Exact r_D^cov = 1 restricted first integral d(theta_eff)/dy = 0 verified to < 1e-11.")
 
-    # 5c) 1-loop + Pruisken-Burmistrov 1-instanton fixed points on r_D^cov = 1 (u_* = 1 + th_eff_*^2 - th_m_*^2)
-    print("\n  TABLE 2: 1-loop + 1-instanton fixed points on r_D^cov = 1 (sB_*(1) = 0.50, 0.70, 1.00)")
+    # 5d) Quantitative failure diagnosis of the 1-loop + 1-instanton truncation at m = 1 (Point 2)
+    print("\n  1-loop + 1-instanton truncation failure diagnosis at m = 1 (vs physical gamma ~ 2.3-2.6):")
     for sB1 in [0.50, 0.70, 1.00]:
         D0 = (4.0 / np.pi) / (sB1**2 * np.exp(-2.0 * np.pi * sB1))
-        print(f"\n    [Calibration sB_*(m=1) = {sB1:.2f}, D0 = {D0:.4f}]")
-        print(f"    {'m':>4s} {'sB_*':>8s} {'dB_*':>9s} {'th_*':>8s} {'u_*':>8s} {'y1=1/gam':>9s} {'gam/gam1':>9s} {'y2(irr)':>9s} {'2pi*sxxEM':>10s} {'2pi*sxyEM':>10s}")
-        gam1 = None
-        for m in [1, 2, 3, 4, 5, 10, np.inf]:
-            lB = 0.5 if np.isinf(m) else (m - 1.0) / (2.0 * m)
 
-            def rhs(vec):
-                sB, dB = vec
-                th = (lB - dB) / sB
-                I = D0 * (sB**2) * np.exp(-2.0 * np.pi * sB)
-                return np.array([
-                    -(4.0 / np.pi) / (1.0 + th**2) + I * np.cos(2.0 * np.pi * dB),
-                    +(4.0 / np.pi) * th / (1.0 + th**2) + I * np.sin(2.0 * np.pi * dB),
-                ])
+        def rhs_m1(vec):
+            sB, dB = vec
+            th = -dB / sB
+            I_inst = D0 * (sB**2) * np.exp(-2.0 * np.pi * sB)
+            return np.array([
+                -(4.0 / np.pi) / (1.0 + th**2) + I_inst * np.cos(2.0 * np.pi * dB),
+                +(4.0 / np.pi) * th / (1.0 + th**2) + I_inst * np.sin(2.0 * np.pi * dB),
+            ])
 
-            sol = optimize.root(rhs, [sB1, -0.05 if m > 1 else 0.0], tol=1e-13)
-            assert sol.success
-            sB, dB = sol.x
-            th = (lB - dB) / sB
-            th_m_fp = lB / sB
-            u_star = 1.0 + th**2 - th_m_fp**2
-            # Verify exact D0-independent relation tan(2*pi*dB_*) = -th_*!
-            assert abs(np.tan(2.0 * np.pi * dB) + th) < 1e-12
-            eps = 1e-7
-            J = np.zeros((2, 2))
-            for j in range(2):
-                dv = np.zeros(2); dv[j] = eps
-                J[:, j] = (rhs(sol.x + dv) - rhs(sol.x - dv)) / (2.0 * eps)
-            y2, y1 = np.sort(np.linalg.eigvals(J).real)
-            gam = 1.0 / y1
-            if m == 1:
-                gam1 = gam
-            zcf = dB + 1j * sB
-            zem = 0j if np.isinf(m) else (zcf - 0.5) / (2.0 * m * zcf - (m - 1.0))
-            m_s = "inf" if np.isinf(m) else f"{int(m)}"
-            print(f"    {m_s:>4s} {sB:8.5f} {dB:+9.5f} {th:8.5f} {u_star:8.5f} {y1:9.5f} {gam/gam1:9.5f} {y2:+9.5f} {zem.imag:10.6f} {zem.real:10.6f}")
+        assert np.linalg.norm(rhs_m1([sB1, 0.0])) < 1e-14
+        eps_j = 1e-7
+        J_m1 = np.zeros((2, 2))
+        for j in range(2):
+            dv = np.zeros(2); dv[j] = eps_j
+            J_m1[:, j] = (rhs_m1(np.array([sB1, 0.0]) + dv) - rhs_m1(np.array([sB1, 0.0]) - dv)) / (2.0 * eps_j)
+        y2_num, y1_num = np.sort(np.linalg.eigvals(J_m1).real)
+        y1 = 8.0 - 4.0 / (np.pi * sB1)
+        y2 = (4.0 / np.pi) * (2.0 / sB1 - 2.0 * np.pi)
+        assert abs(y1_num - y1) < 1e-8 and abs(y2_num - y2) < 1e-8
+        gam1 = 1.0 / y1
+        print(f"    sB_*(1)={sB1:.2f} (D0={D0:7.3f}): y1 = 1/gamma = {y1:.5f} => gamma_1-inst(1) = {gam1:.5f} (y2 = {y2:+.5f})")
+        assert gam1 < 0.20  # >10x too small compared to empirical gamma ~ 2.3-2.6
 
-    # 5d) Coupled 1-loop RG flow trajectories (covariant S_top^{cov}, transient z_eff crossover & sxy generation)
-    print("\n  TABLE 3: Coupled 1-loop RG trajectories from (sigma_0=1.5, sxy_0=0, u_0=0.01) to y=1.5")
-    for m in [1, 2, 3, 5]:
-        def ode3(y, st):
-            bs, bxy, _, bu, _, _ = beta_1loop(st[0], st[1], st[2], m)
-            return [bs, bxy, bu]
-
-        sol = integrate.solve_ivp(ode3, [0.0, 1.5], [1.5, 0.0, 0.01], rtol=1e-11, atol=1e-13)
-        sf, xyf, uf = sol.y[0, -1], sol.y[1, -1], sol.y[2, -1]
-        th_mf = lam_m(m) / sf
-        th_ef = (lam_m(m) - xyf) / sf
-        rDf = (uf + th_mf**2) / (1.0 + th_ef**2)
-        zeff0 = 2.0 + beta_1loop(1.5, 0.0, 0.01, m)[2]
-        zefff = 2.0 + beta_1loop(sf, xyf, uf, m)[2]
-        print(f"    m={m}: sigma(1.5)={sf:.5f}, sxy_Dirac(1.5)={xyf:+.6f}, u(1.5)={uf:.5f}, rD_cov(1.5)={rDf:.5f}, z_eff(0)={zeff0:.4f} -> z_eff(1.5)={zefff:.4f}")
-        if m == 1:
-            assert abs(xyf) < 1e-15
-        else:
-            assert xyf > 0.01
+    # 5e) Direct transverse-gauge propagator check for Point 3:
+    #     D_TT(q, Om; m) = 1 / (sig_t * Om + chi_t * q^2) exists at m = 1 with the SAME diffusive form,
+    #     and at fixed (sigma, z_F, chi) or fixed u = 1 it is strictly WEAKER for m >= 2!
+    zF_p, D_p = 1.7, 2.3
+    sig_p = zF_p * D_p
+    chi_p = sig_p**2 / zF_p  # u = 1
+    q_p, Om_p = 0.4, 0.25
+    D_TT_m1 = 1.0 / (sig_p * Om_p + chi_p * q_p**2)
+    ratios_DTT = []
+    for m in [2, 3, 5, 10]:
+        lm = lam_m(m)
+        th_p = lm / sig_p
+        D_TT_m = 1.0 / ((sig_p + lm**2 / sig_p) * Om_p + (chi_p + lm**2 / zF_p) * q_p**2)
+        rat = D_TT_m / D_TT_m1
+        assert abs(rat - 1.0 / (1.0 + th_p**2)) < 1e-15
+        assert 0.0 < rat < 1.0
+        ratios_DTT.append((m, rat))
+    print("\n  Point 3 check: D_TT(m)/D_TT(1) at u=1 (sigma=3.91) is strictly < 1 for all m >= 2:",
+          ", ".join(f"m={m}: {r:.6f}" for m, r in ratios_DTT))
+    # Also at sigma = 1/(4*pi), u = 1:
+    sig_c = 1.0 / (4.0 * np.pi)
+    print("  At sigma = 1/(4*pi), u=1: D_TT(m)/D_TT(1) = f1(m) =",
+          ", ".join(f"m={m}: {1.0/(1.0 + ((m-1.0)/m)**2):.5f}" for m in [1, 2, 3, 5, 10]))
 
     print("\n  [PASS] Test 5 passed.\n")
 
@@ -1217,7 +1264,7 @@ if __name__ == "__main__":
     test_2_1loop_conductivity_and_hall()
     test_3_static_limits_and_locality()
     test_4_zF_renormalization()
-    test_5_rg_tables_and_flows()
+    test_5_rg_flows_and_diagnostics()
     print("=" * 78)
     print(f"ALL 5 VERIFICATION SUITES PASSED in {time.time() - t_start:.1f}s.")
     print("=" * 78)

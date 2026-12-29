@@ -4,7 +4,7 @@ SUITE 1: MUT/TOPT IRREDUCIBILITY, A_DC, KGE18 UT CANCELLATION & KGE13 EQ. (4.6) 
   [1a] 6-vertex Okubo TOPT (5 random pts): max|A_DC err|=1.84e-18, max|A_DD err|=8.67e-19, max|J_even err|=3.23e-15
   [1b] KGE18 UT cancellation of A_DC: ratio = -1.000000000000 (independent of free alpha_29, alpha_11!) [PASS]
   [1c] KGE13 Eq. (4.6) identity check: |lap(U2^s) - [(1+s^2)U2^s - 2 U1^s]| = 5.55e-17; dropping -2 U1^s causes 512.2% local error [PASS]
-  Suite 1 completed in 0.01s.
+  Suite 1 completed in 0.02s.
 
 ====================================================================================================
 SUITE 2: ALL SIX N3LO (eps^4) DELTA-FULL RING 3NFs (EXACT FINITE-DELTA)
@@ -14,113 +14,240 @@ SUITE 2: ALL SIX N3LO (eps^4) DELTA-FULL RING 3NFs (EXACT FINITE-DELTA)
        Exact orthogonality |cos(DD_N_even, 1Delta)| = 3.47e-17
   [2b] KGE13 basis rank: equilateral=20/22 (G1..G20=20/20), scalene=22/22 | Delta_tot proj rel resid=1.01e-13
 
-  --- Equilateral Ring 3NFs [MeV]: hA=1.40, Fpi=92.2 MeV (2402.14032 Table 1) (N4LO RS LECs) ---
-  r(fm) | ||2D||/||1D|| ||3D||/||1D||  1D/1Ds  3D/3Ds |   3H(dl4)   3H(df3) |  3n12(dl4)  3n12(df3)
-    1.0 |         1.217         0.235   2.126   0.492 |  +109.125  -115.081 |   -143.392   -471.899
-    1.5 |         1.068         0.183   1.710   0.629 |    +3.490    -1.966 |     -4.768    -10.085
-    2.0 |         0.948         0.144   1.515   0.719 |    +0.261    -0.078 |     -0.369     -0.582
-    3.0 |         0.766         0.094   1.332   0.822 |    +0.005    -0.000 |     -0.007     -0.007
+  --- Equilateral Ring 3NFs [MeV]: hA=1.40, Fpi=92.2 MeV (2402.14032 Table 1) ---
+  r(fm) | ||2D||/||1D|| ||3D||/||1D||  1D/1Ds  3D/3Ds |  3H(dl3)  3H(dl4)  3H(df3) | 3n12(dl4) 3n12(df3)
+    1.0 |         1.217         0.235   2.126   0.492 |   -0.900 +109.125 -115.081 |  -143.392  -471.899
+    1.5 |         1.068         0.183   1.710   0.629 |   +0.072   +3.490   -1.966 |    -4.768   -10.085
+    2.0 |         0.948         0.144   1.515   0.719 |   +0.014   +0.261   -0.078 |    -0.369    -0.582
+    3.0 |         0.766         0.094   1.332   0.822 |   +0.001   +0.005   -0.000 |    -0.007    -0.007
 
-  --- Equilateral Ring 3NFs [MeV]: hA=1.34, Fpi=92.4 MeV (1803.09613) (N4LO RS LECs) ---
-  r(fm) | ||2D||/||1D|| ||3D||/||1D||  1D/1Ds  3D/3Ds |   3H(dl4)   3H(df3) |  3n12(dl4)  3n12(df3)
-    1.0 |         1.115         0.198   2.126   0.492 |  +107.716   -82.611 |   -141.540   -402.988
-    1.5 |         0.978         0.153   1.710   0.629 |    +3.445    -1.343 |     -4.706     -8.676
-    2.0 |         0.868         0.121   1.515   0.719 |    +0.258    -0.046 |     -0.364     -0.505
-    3.0 |         0.702         0.079   1.332   0.822 |    +0.004    +0.000 |     -0.007     -0.007
-  Suite 2 completed in 19.40s.
+  --- Equilateral Ring 3NFs [MeV]: hA=1.34, Fpi=92.4 MeV (1803.09613) ---
+  r(fm) | ||2D||/||1D|| ||3D||/||1D||  1D/1Ds  3D/3Ds |  3H(dl3)  3H(dl4)  3H(df3) | 3n12(dl4) 3n12(df3)
+    1.0 |         1.115         0.198   2.126   0.492 |   -0.889 +107.716  -82.611 |  -141.540  -402.988
+    1.5 |         0.978         0.153   1.710   0.629 |   +0.071   +3.445   -1.343 |    -4.706    -8.676
+    2.0 |         0.868         0.121   1.515   0.719 |   +0.014   +0.258   -0.046 |    -0.364    -0.505
+    3.0 |         0.702         0.079   1.332   0.822 |   +0.001   +0.004   +0.000 |    -0.007    -0.007
+  Suite 2 completed in 20.60s.
 
 ====================================================================================================
-SUITE 3: EXACT 6-AMPLITUDE NNLO SFR 1/Lambda_tilde THEOREM & CONSISTENT 2PE 3NF COMPARISON
+SUITE 3: EXACT 6-AMPLITUDE NNLO SFR 1/Lt THEOREM & EXACT N3LO 2PE 3NF VALIDATION (KGE18)
 ====================================================================================================
   [3a] Exact NNLO 1/Lambda_tilde residual coefficients (q^4/Lt for V_C,W_C; q^2/Lt for V_T,W_T):
        V_C: dl=+2480.76, df=+4493.65 GeV^-5 (ratio=1.811x)
        W_C: dl=+0.00, df=+502.63 GeV^-5 | V_T: dl=+0.00, df=+376.98 GeV^-3
-       W_T: dl=+279.46, df=+359.99 GeV^-3 (ratio=1.288x) [ALL MATCH TO < 1e-5]
+       W_T: dl=+279.46, df=+359.99 GeV^-3 (ratio=1.288x) [ALL MATCH < 1e-5]
   [3b] Realistic unabsorbed SFR spreads |dV(q=250 MeV; Lt in [0.6, 1.0] GeV)| ratio df/dl:
-       NNLO: V_C=1.534x, W_C=2.257x, V_T=1.755x, W_T=1.145x
-       N3LO: V_C=0.872x, W_C=1.675x, V_T=1.725x, W_T=0.775x
+       NNLO (complete): V_C=1.534x, W_C=2.257x, V_T=1.755x, W_T=1.145x
+       N3LO (df incomplete: pub. 2PE only): V_C=0.872x, W_C=1.199x, V_T=1.561x, W_T=0.775x
   [3c] KGE18 2PE 3NF (q2=200 MeV, RS): A_N3LO dl=-615.63 vs df=-567.09 GeV^-3 (7.9%) | B_N3LO dl=+5878 vs df=+5801 GeV^-5 (1.3%) [PASS]
-  Suite 3 completed in 0.01s.
+  [3d] Exact coordinate-space N3LO 2PE 3NF in 1411.3612 20-op basis (r=1.0 fm, KGE18 Figs. 4-5):
+       Projection rel_resid: dl_N3LO=2.04e-15, df_N3LO=1.91e-15; nonzero ops=[4, 6, 15, 16, 17, 18, 19, 20]
+       F4: dl3=-7.26, dl4=-6.25, df4=-7.71 | F6: dl3=+9.41, dl4=-1.27, df4=-3.00 | F15: dl3=+40.34, dl4=+21.90, df4=+13.76 | F16: dl3=-32.96, dl4=+6.38, df4=+44.95
+       F17: dl3=-40.34, dl4=-13.33, df4=+6.00 | F18: dl3=-0.00, dl4=+1.23, df4=+1.58 | F19: dl3=-16.71, dl4=+5.98, df4=+10.12 | F20: dl3=-27.46, dl4=+0.44, df4=+4.64
+  Suite 3 completed in 0.17s.
 
 ====================================================================================================
-SUITE 4: 2107.06452 VALIDATION + 46 LO-N3LO NN FITS + CUTOFF/SFR SPREADS + BUQEYE Lambda_b
+SUITE 4: 2107.06452 VALIDATION + CONVERGED RKE18 NN FITS + MULTI-START STABILITY + LECS + BUQEYE
 ====================================================================================================
   [4a] 2107.06452 benchmark (ALL 4 potentials): max|dB_d|=3.0 eV, max|d(phase)|=0.0050 deg [PASS]
   [4b] Subtracted N3LO football dispersion integral sign check: rel_err = 2.27e-05 [PASS]
-  [4c] ALL 46 consistent-regulator LO-N3LO NN fits audited clean [PASS]
+  [4c] ALL 48 RKE18 minimal-basis models converged cleanly (status > 0 on EVERY channel, nb_1S0=0, nb_3SD1=1) [PASS]
 
-  --- Table 4.1: Phase-Shift RMS (deg) & Deuteron (Lam=500, Lam_t=700 MeV) ---
-  Model        | S+P(<=200)  D(<=200) F+G(<=250)  All(250) |    A_S    eta  r_str      Q  P_D%
-  dless_LO     |     12.129     2.223      0.529    13.973 | 0.8531 0.0303  1.913  0.311  7.33
-  dless_NLO    |      3.091     2.471      0.496     7.447 | 0.8741 0.0268  1.953  0.276  3.69
-  dless_NNLO   |      1.266     1.277      0.527     4.084 | 0.8794 0.0265  1.960  0.277  3.85
-  dless_N3LO   |      0.392     0.460      0.732     3.345 | 0.8855 0.0257  1.968  0.276  5.09
-  dfull_LO     |     12.129     2.223      0.529    13.973 | 0.8531 0.0303  1.913  0.311  7.33
-  dfull_NLO    |      1.888     1.537      0.510     5.266 | 0.8784 0.0266  1.959  0.276  3.70
-  dfull_NNLO   |      2.112     1.153      0.570     6.370 | 0.8807 0.0266  1.962  0.278  3.86
-  dfull_N3LO   |      0.386     0.415      0.709     3.219 | 0.8848 0.0258  1.971  0.263  2.75
-  Unpublished 2-loop bracket spread (eta_sat in [0, 1.3]): S+P=0.0158 deg, D=0.0262 deg [PASS]
+  --- Table 4.0: Multi-Start Stability Audit on ALL 6 N3LO RKE18 Models (5 starts per channel, no ridge) ---
+  Model            | 1S0 ok (max_rel, sec/best) |   3SD1 ok (max_rel, nfev, cost) |   3PF2 ok (max_rel) |   W_min(1S,3S)
+  dless_N3LO(450)  | 5/5 (6.78e-07,  none)       | 5/5 (1.67e-07,  27,  1.447)    | 5/5 (1.09e-08)     | (-0.16,-0.41)
+  dless_N3LO(500)  | 5/5 (1.04e-06,  none)       | 4/5 (1.15e-06,  19,  1.472)    | 4/5 (3.49e-08)     | (-0.51,-0.52)
+  dless_N3LO(550)  | 4/5 (9.69e-07,  9.5x)       | 5/5 (3.45e-06,  35,  2.125)    | 4/5 (1.75e-08)     | (-1.50,-0.79)
+  dfull_N3LO(450)  | 4/5 (1.74e-06, 216.6x)       | 5/5 (4.29e-06,  24,  3.689)    | 5/5 (2.75e-08)     | (-0.12,-0.42)
+  dfull_N3LO(500)  | 5/5 (1.26e-06,  none)       | 5/5 (1.13e-06,  15,  2.415)    | 5/5 (4.21e-08)     | (-0.29,-0.49)
+  dfull_N3LO(550)  | 5/5 (8.66e-06,  none)       | 5/5 (2.04e-04,  26,  2.216)    | 4/5 (2.59e-08)     | (-0.69,-0.57)
 
-  --- Table 4.2 (ALL 18 WAVES, 100-200 MeV): dLam/EKM & dLt/EKM ---
-    dless_NLO  : RMS(EKM)=6.642, dLam/EKM=0.207, dLt/EKM=0.077
-    dless_NNLO : RMS(EKM)=3.204, dLam/EKM=0.411, dLt/EKM=1.013
-    dless_N3LO : RMS(EKM)=1.591, dLam/EKM=0.172, dLt/EKM=0.376
-    dfull_NLO  : RMS(EKM)=6.021, dLam/EKM=0.220, dLt/EKM=0.406
-    dfull_NNLO : RMS(EKM)=2.828, dLam/EKM=0.491, dLt/EKM=1.060
-    dfull_N3LO : RMS(EKM)=1.620, dLam/EKM=0.173, dLt/EKM=0.305
+  --- Table 4.1: Fitted S- and P/D-Wave Contact LECs (GeV^-2n, RKE18 canonical minimal basis, Lam_t=700 MeV) ---
+  [LO-NNLO S- & P-wave LECs x 1e-4]:
+  Model            |   Ct_1S0    C_1S0 |   Ct_3S1    C_3S1   C_3SD1 |    C_1P1    C_3P0    C_3P1    C_3P2
+  dless_LO(450)    |  -0.1162      --- |  -0.1014      ---      --- |      ---      ---      ---      ---
+  dless_LO(500)    |  -0.1113      --- |  -0.0823      ---      --- |      ---      ---      ---      ---
+  dless_LO(550)    |  -0.1073      --- |  -0.0643      ---      --- |      ---      ---      ---      ---
+  dless_NLO(450)   |  -0.1531  +1.4820 |  -0.1729  -0.5045  +0.0932 |  +0.3294  +1.2400  -0.4119  -0.2251
+  dless_NLO(500)   |  -0.1508  +1.5282 |  -0.1640  -0.5133  +0.0902 |  +0.3276  +1.2664  -0.4159  -0.1955
+  dless_NLO(550)   |  -0.1427  +1.6065 |  -0.1552  -0.4981  +0.0931 |  +0.3320  +1.3032  -0.4155  -0.1720
+  dless_NNLO(450)  |  -0.1535  +2.3728 |  -0.1753  +0.4717  +0.3454 |  +0.2354  +0.9552  -0.9087  -0.7147
+  dless_NNLO(500)  |  -0.1531  +2.3855 |  -0.1661  +0.4509  +0.3425 |  +0.2405  +1.0007  -0.8803  -0.6951
+  dless_NNLO(550)  |  -0.1527  +2.3919 |  -0.1580  +0.4272  +0.3387 |  +0.2620  +1.0770  -0.8206  -0.6824
+  dfull_LO(450)    |  -0.1162      --- |  -0.1014      ---      --- |      ---      ---      ---      ---
+  dfull_LO(500)    |  -0.1113      --- |  -0.0823      ---      --- |      ---      ---      ---      ---
+  dfull_LO(550)    |  -0.1073      --- |  -0.0643      ---      --- |      ---      ---      ---      ---
+  dfull_NLO(450)   |  -0.3113  +2.3647 |  -0.2125  +0.6448  +0.3481 |  +0.0862  +0.7718  -0.9114  -0.8127
+  dfull_NLO(500)   |  -0.3109  +2.3777 |  -0.2034  +0.6205  +0.3424 |  +0.1011  +0.8237  -0.8647  -0.7970
+  dfull_NLO(550)   |  -0.3106  +2.3845 |  -0.1956  +0.5985  +0.3385 |  +0.1304  +0.9105  -0.7820  -0.7865
+  dfull_NNLO(450)  |  -0.3382  +2.4425 |  -0.2376  +0.7093  +0.3342 |  +0.0683  +0.7011  -0.9448  -0.8784
+  dfull_NNLO(500)  |  -0.3383  +2.4636 |  -0.2284  +0.6889  +0.3311 |  +0.0814  +0.7592  -0.8814  -0.8624
+  dfull_NNLO(550)  |  -0.3384  +2.4787 |  -0.2203  +0.6647  +0.3268 |  +0.1161  +0.8615  -0.7544  -0.8518
 
-  --- Table 4.2 (D+F+G WAVES, 100-200 MeV): dLam/EKM & dLt/EKM ---
-    dless_NLO  : RMS(EKM)=0.651, dLam/EKM=1.967, dLt/EKM=0.465
-    dless_NNLO : RMS(EKM)=0.660, dLam/EKM=2.372, dLt/EKM=1.975
-    dless_N3LO : RMS(EKM)=0.588, dLam/EKM=0.547, dLt/EKM=0.843
-    dfull_NLO  : RMS(EKM)=0.860, dLam/EKM=1.773, dLt/EKM=1.633
-    dfull_NNLO : RMS(EKM)=0.450, dLam/EKM=3.706, dLt/EKM=4.523
-    dfull_N3LO : RMS(EKM)=0.536, dLam/EKM=0.612, dLt/EKM=0.770
+  [N3LO RKE18 Canonical 21-Contact LECs x 1e-4 (Dh_1S0 = Dh_3S1 = Dh_3SD1 = 0 identically)]:
+  Model            |   Ct_1S0    C_1S0    D_1S0 |   Ct_3S1    C_3S1   C_3SD1    D_3S1   D_3SD1    D_3D1
+  dless_N3LO(450)  |  -0.1521  +2.7348  -10.369 |  -0.1934  +1.3435  +0.5559  -10.107   -0.347   +0.225
+  dless_N3LO(500)  |  -0.1412  +2.7357   -9.837 |  -0.1772  +1.2715  +0.5375   -9.106   -0.185   -0.187
+  dless_N3LO(550)  |  -0.1141  +2.7796   -8.632 |  -0.1548  +1.2069  +0.5186   -8.236   -0.133   -0.409
+  dfull_N3LO(450)  |  -0.2060  +0.7850   +8.744 |  -0.1218  -0.3008  +0.4241   +3.166   -0.317   +1.350
+  dfull_N3LO(500)  |  -0.2006  +0.7386   +9.421 |  -0.1067  -0.3813  +0.4072   +4.210   -0.121   +0.887
+  dfull_N3LO(550)  |  -0.1882  +0.5970  +11.242 |  -0.0899  -0.4730  +0.3954   +5.126   -0.002   +0.603
+  Model            |   C_1P1   D_1P1   C_3P0   D_3P0   C_3P1   D_3P1   C_3P2   D_3P2  D_3PF2   D_1D2   D_3D2   D_3D3
+  dless_N3LO(450)  |  +0.080  +2.488  +0.896  +0.999  -1.087  +1.986  -0.939  +2.134  +0.078  -1.463  -1.849  -1.169
+  dless_N3LO(500)  |  +0.092  +2.149  +0.904  +1.018  -1.076  +1.681  -0.952  +2.457  +0.007  -1.332  -1.351  -1.046
+  dless_N3LO(550)  |  +0.097  +1.989  +0.905  +1.117  -1.071  +1.608  -0.961  +2.677  -0.031  -1.256  -1.088  -0.956
+  dfull_N3LO(450)  |  +0.864  -0.408  +1.681  -2.756  +0.065  -2.329  +0.068  -1.975  +0.157  +0.364  -0.618  +0.110
+  dfull_N3LO(500)  |  +0.876  -0.744  +1.690  -2.746  +0.076  -2.639  +0.055  -1.659  +0.085  +0.494  -0.117  +0.238
+  dfull_N3LO(550)  |  +0.881  -0.896  +1.692  -2.664  +0.081  -2.722  +0.047  -1.448  +0.047  +0.570  +0.148  +0.331
 
-  --- Table 4.3: BUQEYE Bayesian Breakdown Scale Lambda_b (MeV) & c_bar (Lam=500 MeV) ---
-    ALL 18 NNLO(2,3)   | dless= 550[ 524, 577] (c=3.64) | dfull= 714[ 675, 755] (c=2.30)
-    ALL 18 N3LO(2,3,4) | dless= 499[ 482, 517] (c=8.42) | dfull= 521[ 504, 539] (c=6.77)
-    S+P+D  NNLO(2,3)   | dless= 486[ 458, 517] (c=4.36) | dfull= 587[ 547, 630] (c=2.76)
-    S+P+D  N3LO(2,3,4) | dless= 500[ 479, 522] (c=9.95) | dfull= 498[ 478, 519] (c=8.07)
-    F+G    NNLO(2,3)   | dless= 633[ 589, 680] (c=1.34) | dfull= 871[ 807, 940] (c=0.82)
-    F+G    N3LO(2,3,4) | dless= 497[ 471, 524] (c=3.85) | dfull= 579[ 546, 615] (c=2.65)
-  Suite 4 completed in 11.00s.
+  --- Table 4.2: Phase-Shift RMS (deg) & Deuteron (Lam=500, Lam_t=700 MeV; dfull_N3LO* = incomplete 2NF) ---
+  Model         | S+P(<=200)  D(<=200) F+G(<=250)  All(250) |    A_S    eta  r_str      Q  P_D%
+  dless_LO      |     12.129     2.223      0.529    13.973 | 0.8531 0.0303  1.913  0.311  7.33
+  dless_NLO     |      3.091     2.471      0.496     7.447 | 0.8741 0.0268  1.953  0.276  3.69
+  dless_NNLO    |      1.266     1.277      0.527     4.084 | 0.8794 0.0265  1.960  0.277  3.85
+  dless_N3LO    |      0.400     0.460      0.732     3.372 | 0.8856 0.0257  1.973  0.270  3.45
+  dfull_LO      |     12.129     2.223      0.529    13.973 | 0.8531 0.0303  1.913  0.311  7.33
+  dfull_NLO     |      1.888     1.537      0.510     5.266 | 0.8784 0.0266  1.959  0.276  3.70
+  dfull_NNLO    |      2.112     1.153      0.570     6.370 | 0.8807 0.0266  1.962  0.278  3.86
+  dfull_N3LO*   |      0.379     0.436      0.718     3.210 | 0.8851 0.0258  1.967  0.271  3.74
+  Nucleonic 2-loop d_i sensitivity (d_i^df vs d_i^dl ONLY; NOT a bound on missing finite-Delta loops):
+    S+P RMS: 0.3786 vs 0.3899 deg | D RMS: 0.4358 vs 0.4153 deg | P_D: 3.74% vs 3.83%
+
+  --- Diagnostic: Old Redundant 8-Param 3S1-3D1 Basis (max_nfev=160 vs max_nfev=2000) ---
+    dless: 160-eval statuses=[0, 0, 0] (nfev=[160, 160, 160]), P_D%=[5.46, 5.09, 3.37] | 2000-eval statuses=[3, 4, 2], P_D%=[7.49, 7.63, 2.94]
+    dfull: 160-eval statuses=[0, 0, 0] (nfev=[160, 160, 160]), P_D%=[2.14, 2.54, 3.09] | 2000-eval statuses=[3, 2, 2], P_D%=[2.13, 2.41, 2.97]
+
+  --- Table 4.3 (ALL 18 WAVES, 100-200 MeV): dLam/EKM & dLt/EKM (dfull_N3LO* incomplete) ---
+    dless_NLO   : RMS(EKM)=6.642, dLam/EKM=0.207, dLt/EKM=0.077
+    dless_NNLO  : RMS(EKM)=3.204, dLam/EKM=0.411, dLt/EKM=1.013
+    dless_N3LO  : RMS(EKM)=1.591, dLam/EKM=0.178, dLt/EKM=0.854
+    dfull_NLO   : RMS(EKM)=6.021, dLam/EKM=0.220, dLt/EKM=0.406
+    dfull_NNLO  : RMS(EKM)=2.828, dLam/EKM=0.491, dLt/EKM=1.060
+    dfull_N3LO* : RMS(EKM)=1.616, dLam/EKM=0.174, dLt/EKM=0.321
+
+  --- Table 4.3 (D+F+G WAVES, 100-200 MeV): dLam/EKM & dLt/EKM (dfull_N3LO* incomplete) ---
+    dless_NLO   : RMS(EKM)=0.651, dLam/EKM=1.967, dLt/EKM=0.465
+    dless_NNLO  : RMS(EKM)=0.660, dLam/EKM=2.372, dLt/EKM=1.975
+    dless_N3LO  : RMS(EKM)=0.588, dLam/EKM=0.547, dLt/EKM=0.843
+    dfull_NLO   : RMS(EKM)=0.860, dLam/EKM=1.773, dLt/EKM=1.633
+    dfull_NNLO  : RMS(EKM)=0.450, dLam/EKM=3.706, dLt/EKM=4.523
+    dfull_N3LO* : RMS(EKM)=0.526, dLam/EKM=0.616, dLt/EKM=0.800
+
+  --- Table 4.4: BUQEYE Bayesian Breakdown Scale Lambda_b (MeV) & c_bar (Lam=500; N3LO dfull* incomplete) ---
+    ALL 18 NNLO(2,3)    | dless= 550[ 524, 577] (c=3.64) | dfull= 713[ 675, 755] (c=2.28)
+    ALL 18 N3LO*(2,3,4) | dless= 499[ 482, 517] (c=8.42) | dfull= 520[ 503, 537] (c=6.96)
+    S+P+D  NNLO(2,3)    | dless= 486[ 458, 517] (c=4.36) | dfull= 587[ 547, 630] (c=2.74)
+    S+P+D  N3LO*(2,3,4) | dless= 500[ 479, 522] (c=9.95) | dfull= 497[ 477, 518] (c=8.32)
+    F+G    NNLO(2,3)    | dless= 633[ 589, 680] (c=1.34) | dfull= 871[ 807, 939] (c=0.83)
+    F+G    N3LO*(2,3,4) | dless= 497[ 471, 524] (c=3.85) | dfull= 572[ 540, 607] (c=2.60)
+  Suite 4 completed in 20.80s.
 
 ====================================================================================================
-SUITE 5: VALIDATED 5-CHANNEL FADDEEV 3H BENCHMARKS + N3LO 2PE & MULTI-DELTA RING 3NFs IN 3H
+SUITE 5: 5-CHANNEL FADDEEV 3H BENCHMARKS + EXACT N3LO 2PE 3NF + REVISED EQUAL-ORDER RING ANALYSIS
 ====================================================================================================
   [5a] Malfliet-Tjon I-III benchmark: B_d=2.2299 (pub 2.2307) | B_t=8.5337 (pub 8.536), <H>+B_t=+0.00046 MeV [PASS]
 
-  --- Table 5.1: 5-Channel Faddeev 2NF-Only B(3H) [MeV] (all 24 consistent-regulator models) ---
-  Model        |   Lam=450   Lam=500   Lam=550 |    dLam | <H>+B_t(500)
-  dless_LO     |   10.2258    9.2381    8.1478 |  2.0780 |     +0.00160
-  dless_NLO    |    8.8134    8.6312    8.3649 |  0.4484 |     +0.00035
-  dless_NNLO   |    8.7051    8.5602    8.4350 |  0.2701 |     +0.00102
-  dless_N3LO   |    7.6844    7.8342    8.5757 |  0.8913 |     +0.00152
-  dfull_LO     |   10.2258    9.2381    8.1478 |  2.0780 |     +0.00160
-  dfull_NLO    |    8.7577    8.6235    8.5030 |  0.2547 |     +0.00096
-  dfull_NNLO   |    8.5685    8.4044    8.2587 |  0.3098 |     +0.00119
-  dfull_N3LO   |    8.8872    8.8717    8.7563 |  0.1309 |     +0.00080
+  --- Table 5.1: 5-Channel Faddeev 2NF-Only B(3H) [MeV] (Converged RKE18 Canonical Basis, dfull_N3LO* incomplete) ---
+  Model          |   Lam=450   Lam=500   Lam=550 |    dLam | <H>+B_t(500)
+  dless_LO       |   10.2258    9.2381    8.1478 |  2.0780 |     +0.00160
+  dless_NLO      |    8.8134    8.6312    8.3649 |  0.4484 |     +0.00035
+  dless_NNLO     |    8.7051    8.5602    8.4350 |  0.2701 |     +0.00102
+  dless_N3LO     |    8.5656    8.3418    7.9922 |  0.5735 |     +0.00033
+  dfull_LO       |   10.2258    9.2381    8.1478 |  2.0780 |     +0.00160
+  dfull_NLO      |    8.7577    8.6235    8.5030 |  0.2547 |     +0.00096
+  dfull_NNLO     |    8.5685    8.4044    8.2587 |  0.3098 |     +0.00119
+  dfull_N3LO*    |    8.8306    8.5884    8.2796 |  0.5510 |     +0.00154
 
-  --- Table 5.2: Exact 5-Channel <Psi_3H | f_loc(R_0) V_3N | Psi_3H> [MeV] (dfull_N3LO(500), Parseval relDiff=1.72e-02) ---
-  3NF Component                      |  R0=0.9fm  R0=1.0fm  R0=1.1fm  R0=1.2fm |   Spread
-  2PE: Delta-full NLO (FM)           |   -0.7684   -0.6115   -0.4999   -0.4030 |   0.3655
-  2PE: Delta-less NNLO (RS)          |   -1.0670   -0.8518   -0.6968   -0.5617 |   0.5054
-  2PE: Delta-full NNLO (RS)          |   -1.0701   -0.8543   -0.6988   -0.5633 |   0.5068
-  2PE: Delta-less N3LO (RS)          |   -0.9915   -0.7914   -0.6473   -0.5217 |   0.4699
-  2PE: Delta-full N3LO (RS)          |   -0.9691   -0.7735   -0.6327   -0.5099 |   0.4592
-  Ring: Delta-less N3LO (Q^4)        |   +0.0542   +0.0363   +0.0250   +0.0174 |   0.0368
-  Ring: Delta-less N4LO (Q4+Q5)      |   +1.0162   +0.5739   +0.3522   +0.2311 |   0.7851
-  Ring: Delta-full 1Delta            |   +1.1094   +0.5812   +0.3306   +0.2038 |   0.9056
-  Ring: Delta-full 2Delta            |   -1.7109   -0.8892   -0.5010   -0.3059 |   1.4050
-    -> DD_N_even (pi-enhanced)       |   -2.0664   -1.0666   -0.5964   -0.3618 |   1.7046
-  Ring: Delta-full 3Delta            |   -0.3693   -0.1852   -0.1002   -0.0590 |   0.3103
-  Ring: TOTAL Delta-full N3LO        |   -0.9166   -0.4569   -0.2456   -0.1438 |   0.7728
-  NET SHIFT dfull(N3)-dless(N4)      |   -1.9328   -1.0308   -0.5977   -0.3748 |   1.5579
-  Ring: TOTAL dfull N3LO (hA=1.34)   |   -0.6493   -0.3199   -0.1696   -0.0980 |   0.5513
-  [5c] Wave-function robustness check on dless_N3LO(500) at R0=1.0 fm: Ring_dl4=+0.5117, Ring_df3=-0.5550, NET SHIFT=-1.0667 MeV (vs -1.0308 MeV, diff=3.5%) [PASS]
-  Suite 5 completed in 119.36s.
+  --- Table 5.1b: N3LO Off-Shell Basis & Convergence Diagnostics for 2NF-Only B(3H) [MeV] ---
+  Basis / Run                  |   Lam=450   Lam=500   Lam=550 |    dLam
+  RKE18_alt dless_N3LO         |    8.7037    8.5172    8.3410 |  0.3627
+  Old 8-param (160 evals) dless |    7.6844    7.8342    8.5613 |  0.8770
+  Old 8-param (2000 evals) dless |    6.7521    6.5644    8.6898 |  2.1254
+  RKE18_alt dfull_N3LO         |    8.6366    8.4766    8.2816 |  0.3550
+  Old 8-param (160 evals) dfull |    8.8194    8.8007    8.7607 |  0.0587
+  Old 8-param (2000 evals) dfull |    8.6314    8.5507    8.1834 |  0.4481
+
+  --- Table 5.1c: Explicit EKM Order-by-Order 2NF-Only B(3H) Truncation Errors (Lam=500 MeV) ---
+  Formula: dB^(N3LO) = max(Q^5*|B_LO|, Q^3*|B_NLO-B_LO|, Q^2*|B_NNLO-B_NLO|, Q*|B_N3LO-B_NNLO|), Q = M_pi_eff / Lambda_b
+    dless (y0=9.238, d2=0.607, d3=0.071, d4=0.218 MeV):
+      Q=138/600=0.230: dB(NNLO)=0.032, dB(N3LO)=0.050 MeV
+      Q=200/600=0.333: dB(NNLO)=0.114, dB(N3LO)=0.073 MeV
+      Q=200/500=0.400: dB(NNLO)=0.236, dB(N3LO)=0.095 MeV
+    dfull (y0=9.238, d2=0.615, d3=0.219, d4=0.184 MeV):
+      Q=138/600=0.230: dB(NNLO)=0.050, dB(N3LO)=0.042 MeV
+      Q=200/600=0.333: dB(NNLO)=0.114, dB(N3LO)=0.061 MeV
+      Q=200/500=0.400: dB(NNLO)=0.236, dB(N3LO)=0.095 MeV
+
+  --- Table 5.2 (dfull_N3LO*(500), Bt=8.5884 MeV, 10x10x5 on [0.15,6.5] fm, norm_in/np5=0.9789, shared 61.7s) ---
+  3NF Component (1st-order, exp4 reg.)   |  R0=0.9fm  R0=1.0fm  R0=1.1fm  R0=1.2fm |   Spread
+  2PE: Delta-full NLO (FM)               |   -1.1922   -0.8677   -0.6177   -0.4436 |   0.7487
+  2PE: Delta-less NNLO (RS)              |   -1.6619   -1.2132   -0.8672   -0.6254 |   1.0365
+  2PE: Delta-full NNLO (RS)              |   -1.6667   -1.2167   -0.8697   -0.6272 |   1.0395
+  2PE: Delta-less N3LO tree (RS c_i)     |   -2.4373   -1.7791   -1.2716   -0.9170 |   1.5203
+  2PE: Delta-less N3LO Q^4 loop (EXACT)  |   +1.0472   +0.6821   +0.4455   +0.3066 |   0.7406
+  2PE: Delta-less N3LO TOTAL (EXACT)     |   -1.3901   -1.0969   -0.8261   -0.6104 |   0.7798
+  2PE: Delta-less N3LO OLD fixed-LEC     |   -1.5495   -1.1303   -0.8073   -0.5819 |   0.9676
+  2PE: Delta-full N3LO tree (FM+RS c_i)  |   -2.3204   -1.6926   -1.2091   -0.8716 |   1.4488
+  2PE: Delta-full N3LO eps^4 loop (EXACT) |   -0.0305   -0.1014   -0.1133   -0.0952 |   0.0828
+  2PE: Delta-full N3LO TOTAL (EXACT)     |   -1.3037   -1.1119   -0.8769   -0.6602 |   0.6436
+  2PE: Delta-full N3LO OLD fixed-LEC     |   -1.5127   -1.1037   -0.7885   -0.5684 |   0.9443
+  Ring: Delta-less N3LO (Q^4)            |   +0.0467   +0.0297   +0.0194   +0.0128 |   0.0339
+  Ring: Delta-less N4LO (Q^4+Q^5_RS)     |   +1.1374   +0.6969   +0.4247   +0.2575 |   0.8799
+  Ring: Delta-full 1Delta (hA=1.40)      |   +1.2921   +0.7432   +0.4307   +0.2495 |   1.0426
+  Ring: Delta-full 2Delta (hA=1.40)      |   -2.0412   -1.1722   -0.6783   -0.3918 |   1.6494
+    -> DD_N_even (pi-enhanced)           |   -2.4600   -1.4042   -0.8084   -0.4648 |   1.9952
+  Ring: Delta-full 3Delta (hA=1.40)      |   -0.4492   -0.2508   -0.1417   -0.0800 |   0.3692
+  Ring: TOTAL Delta-full N3LO (hA=1.40)  |   -1.1515   -0.6501   -0.3699   -0.2094 |   0.9421
+  Ring: TOTAL Delta-full N3LO (hA=1.34)  |   -0.8280   -0.4661   -0.2643   -0.1489 |   0.6792
+  EQUAL-ORDER DIFF df(N3LO) - dl(N3LO)   |   -1.1983   -0.6798   -0.3892   -0.2222 |   0.9760
+  EQUAL-ORDER DIFF (hA=1.34)             |   -0.8748   -0.4958   -0.2836   -0.1617 |   0.7130
+  CROSS-ORDER DIFF df(N3LO) - dl(N4LO)   |   -2.2890   -1.3470   -0.7946   -0.4669 |   1.8221
+  [LENPIC SCS6 regulator (1-exp(-(r/R0)^2))^6 cross-check on dfull_N3LO*(500)]:
+    2PE: dl N3LO TOTAL (EXACT)         | R0=0.8: -0.4500 | R0=0.9: -0.2613 | R0=1.0: -0.1556
+    2PE: df N3LO TOTAL (EXACT)         | R0=0.8: -0.5127 | R0=0.9: -0.2924 | R0=1.0: -0.1711
+    Ring: EQUAL-ORDER dfN3-dlN3        | R0=0.8: -0.0983 | R0=0.9: -0.0376 | R0=1.0: -0.0147
+    Ring: CROSS-ORDER dfN3-dlN4        | R0=0.8: -0.2221 | R0=0.9: -0.0906 | R0=1.0: -0.0383
+
+  --- Table 5.2 (dless_N3LO(500), Bt=8.3418 MeV, 10x10x5 on [0.15,6.5] fm, norm_in/np5=0.9781, shared 61.7s) ---
+  3NF Component (1st-order, exp4 reg.)   |  R0=0.9fm  R0=1.0fm  R0=1.1fm  R0=1.2fm |   Spread
+  2PE: Delta-full NLO (FM)               |   -0.7503   -0.6050   -0.4723   -0.3677 |   0.3826
+  2PE: Delta-less NNLO (RS)              |   -1.0511   -0.8487   -0.6641   -0.5182 |   0.5329
+  2PE: Delta-full NNLO (RS)              |   -1.0541   -0.8512   -0.6660   -0.5197 |   0.5345
+  2PE: Delta-less N3LO tree (RS c_i)     |   -1.5412   -1.2444   -0.9737   -0.7597 |   0.7815
+  2PE: Delta-less N3LO Q^4 loop (EXACT)  |   +0.5369   +0.3845   +0.2807   +0.2153 |   0.3216
+  2PE: Delta-less N3LO TOTAL (EXACT)     |   -1.0043   -0.8599   -0.6930   -0.5444 |   0.4599
+  2PE: Delta-less N3LO OLD fixed-LEC     |   -0.9772   -0.7887   -0.6169   -0.4812 |   0.4961
+  2PE: Delta-full N3LO tree (FM+RS c_i)  |   -1.4624   -1.1803   -0.9232   -0.7201 |   0.7423
+  2PE: Delta-full N3LO eps^4 loop (EXACT) |   -0.1544   -0.1706   -0.1518   -0.1205 |   0.0501
+  2PE: Delta-full N3LO TOTAL (EXACT)     |   -1.0799   -0.9664   -0.7943   -0.6253 |   0.4546
+  2PE: Delta-full N3LO OLD fixed-LEC     |   -0.9549   -0.7708   -0.6030   -0.4703 |   0.4846
+  Ring: Delta-less N3LO (Q^4)            |   +0.0300   +0.0213   +0.0151   +0.0108 |   0.0192
+  Ring: Delta-less N4LO (Q^4+Q^5_RS)     |   +0.5429   +0.3890   +0.2675   +0.1795 |   0.3633
+  Ring: Delta-full 1Delta (hA=1.40)      |   +0.5472   +0.3760   +0.2491   +0.1609 |   0.3862
+  Ring: Delta-full 2Delta (hA=1.40)      |   -0.8745   -0.5986   -0.3950   -0.2538 |   0.6207
+    -> DD_N_even (pi-enhanced)           |   -1.0388   -0.7083   -0.4657   -0.2981 |   0.7406
+  Ring: Delta-full 3Delta (hA=1.40)      |   -0.1809   -0.1213   -0.0785   -0.0494 |   0.1314
+  Ring: TOTAL Delta-full N3LO (hA=1.40)  |   -0.4782   -0.3226   -0.2092   -0.1315 |   0.3467
+  Ring: TOTAL Delta-full N3LO (hA=1.34)  |   -0.3417   -0.2299   -0.1485   -0.0927 |   0.2490
+  EQUAL-ORDER DIFF df(N3LO) - dl(N3LO)   |   -0.5082   -0.3439   -0.2244   -0.1423 |   0.3659
+  EQUAL-ORDER DIFF (hA=1.34)             |   -0.3717   -0.2512   -0.1637   -0.1036 |   0.2682
+  CROSS-ORDER DIFF df(N3LO) - dl(N4LO)   |   -1.0210   -0.7116   -0.4768   -0.3110 |   0.7100
+  [LENPIC SCS6 regulator (1-exp(-(r/R0)^2))^6 cross-check on dless_N3LO(500)]:
+    2PE: dl N3LO TOTAL (EXACT)         | R0=0.8: -0.4158 | R0=0.9: -0.2594 | R0=1.0: -0.1628
+    2PE: df N3LO TOTAL (EXACT)         | R0=0.8: -0.4869 | R0=0.9: -0.2981 | R0=1.0: -0.1843
+    Ring: EQUAL-ORDER dfN3-dlN3        | R0=0.8: -0.0794 | R0=0.9: -0.0340 | R0=1.0: -0.0149
+    Ring: CROSS-ORDER dfN3-dlN4        | R0=0.8: -0.1824 | R0=0.9: -0.0832 | R0=1.0: -0.0392
+
+  [5d] 3H spatial quadrature check (8x8x4 vs 10x10x5 on [0.15,6.5] fm) on dfull_N3LO*(500) at R0=1.0 fm:
+       2PE_Q4_loop  : 8x8x4=+0.6762, 10x10x5=+0.6821, diff=+0.0059 MeV
+       2PE_e4_loop  : 8x8x4=-0.0497, 10x10x5=-0.1014, diff=-0.0516 MeV
+       Q4_dless     : 8x8x4=+0.0292, 10x10x5=+0.0297, diff=+0.0005 MeV
+       Q5_dless     : 8x8x4=+0.6719, 10x10x5=+0.6672, diff=-0.0048 MeV
+       1Delta       : 8x8x4=+0.7908, 10x10x5=+0.7432, diff=-0.0476 MeV
+       2Delta       : 8x8x4=-1.2473, 10x10x5=-1.1722, diff=+0.0750 MeV
+       3Delta       : 8x8x4=-0.2739, 10x10x5=-0.2508, diff=+0.0231 MeV
+  Suite 5 completed in 140.07s.
 
 ====================================================================================================
-ALL FIVE VERIFICATION SUITES PASSED SUCCESSFULLY! Total wall time: 149.8s
+ALL FIVE VERIFICATION SUITES PASSED SUCCESSFULLY! Total wall time: 181.7s
 ====================================================================================================

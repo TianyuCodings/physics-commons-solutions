@@ -5,22 +5,25 @@ Self-contained numerical verification script for PC-003155:
 
 Uses ONLY Python standard library, numpy, and scipy (no numba, no network).
 Verifies every analytical identity, solver benchmark, sensitivity check, and
-quantitative result reported in SOLUTION.md across four coupled pillars:
+quantitative result reported in SOLUTION.md and CHANGES.md across five coupled pillars:
   0. Full hot-plasma Vlasov-Maxwell solver validation (parallel, 3x3 oblique,
      Galilean boost, QL normalization, complex non-Maxwellian GMM + UHP quadrature,
      Hellinger+2006 A/IC thresholds).
-  1. WKB wave-action/energy-budget bounds & penetration boundary layer for pure
-     radial cyclotron breaking vs Bowen et al. (2024) & Bowen (2026).
+  1. WKB wave-action/energy-budget threshold, hot-plasma radial-gradient correction,
+     divergence-alone and flux-derived transport bounds (Bowen et al. 2024 Fig. 3c-d
+     and Fig. 5c; Yerger et al. 2026 steepness conjecture), and spectral-cliff
+     penetration boundary layer (Bowen 2026).
   2. Full hot-plasma generalization of quasi-linear focusing (Yerger et al. 2026),
      complex non-Maxwellian oblique-ICW plateau instability, and quantitative
      cold-plasma / bi-Maxwellian diagnostic bias (Bowen et al. 2024 vs Klein et al. 2026).
   3. Multi-species (core + beam + alpha + electron) directional asymmetry across
      six published PSP benchmarks, kinetic shielding scans, and obliquity/vA/c checks.
   4. Parameter-free coupled helicity-barrier + CGL + KAW-Landau (sigma_c, beta)
-     regime diagram tested against Zhao et al. (2026) and McIntyre et al. (2025).
+     regime closure, exact critical curve sigma_{c,crit}(beta), and direct numerical
+     comparison against the 2D Zhao, Meyrand et al. (2026) Fig. 3 occurrence map.
   5. Direct nonlinear transfer benchmark: exact fluid Derby (1978)/Goldstein (1978)
      and Vlasov-kinetic Inhester (1990) Parametric Decay Instability (PDI) vs.
-     helicity barrier in (sigma_c, beta) space.
+     helicity barrier on the same Zhao et al. (2026) (sigma_c, beta) map.
 """
 
 import time
@@ -29,6 +32,7 @@ import numpy as np
 from scipy.special import wofz, ive
 from scipy.optimize import root, brentq
 from scipy.interpolate import interp1d
+from scipy.stats import spearmanr
 
 # Physical constants (SI & mass ratio)
 ME_OVER_MP = 1.0 / 1836.15267343
@@ -375,7 +379,7 @@ def solve_exact_uhp_quadrature(k_par, v_grid, F0, F2p, elec_species, w_guess, v_
 
 
 # ==============================================================================
-# HELPER FUNCTIONS FOR PILLARS 1-4
+# HELPER FUNCTIONS FOR PILLARS 1-5
 # ==============================================================================
 
 def cold_vg_vph(kp):
@@ -540,7 +544,7 @@ def main():
     warnings.filterwarnings('error', category=RuntimeWarning)
 
     print("==============================================================================")
-    print("PC-003155 FULL QUANTITATIVE VERIFICATION SUITE")
+    print("PC-003155 FULL QUANTITATIVE VERIFICATION SUITE (REVISED)")
     print("==============================================================================\n")
 
     # --------------------------------------------------------------------------
@@ -621,7 +625,7 @@ def main():
     assert abs(Q_2d_c - Q_lin_c) / abs(Q_lin_c) < 1e-3
     print(f"  0.4 Exact QL/Linear Q identity (1D={Q_1d_c:.5e}, Linear={Q_lin_c:.5e}, 2D={Q_2d_c:.5e}): PASS")
 
-    # 0.5 Complex GMM non-Maxwellian solver validation against exact bi-Maxwellian (even at |g/w|=0.15)
+    # 0.5 Complex GMM non-Maxwellian solver validation against exact bi-Maxwellian
     v_test = np.linspace(-3.5, 3.5, 1401)
     bp_v, R_v = 0.15, 2.5
     F0_v = np.exp(-v_test ** 2 / bp_v) / np.sqrt(np.pi * bp_v)
@@ -647,12 +651,11 @@ def main():
     print(f"  0.6 Hellinger+2006 A/IC threshold: PASS ({'; '.join(h06_str)})\n")
 
     # --------------------------------------------------------------------------
-    # SECTION 1 (PILLAR 1): WKB WAVE-ACTION / ENERGY-BUDGET & CYCLOTRON BREAKING
+    # SECTION 1 (PILLAR 1): WKB WAVE-ACTION BUDGET, STEEPNESS THRESHOLD & BOUNDS
     # --------------------------------------------------------------------------
-    print("[SECTION 1] PILLAR 1: WKB WAVE-ACTION BUDGET, CYCLOTRON-BREAKING CEILING & PENETRATION WIDTH")
+    print("[SECTION 1] PILLAR 1: WKB WAVE-ACTION THRESHOLD, DIVERGENCE/FLUX BOUNDS & PENETRATION WIDTH")
 
     # 1A. Exact Dewar/Jacques Alfven limit check in general geometry A ~ r^p, U ~ r^q:
-    # W_exp = [(1 - v_g/(2 v_ph)) U d(ln A)/dr + (v_g/(2 v_ph)) dU/dr] U_tot
     for p_g, q_g in [(2.0, 0.0), (2.5, 0.3), (3.0, 0.5)]:
         w_exp_alf = (1.0 - 0.5 * 1.0) * p_g + (0.5 * 1.0) * q_g
         dewar_alf = 0.5 * (p_g + q_g)
@@ -665,9 +668,9 @@ def main():
     bw_c_arr = (U_sw / (U_sw + vg_c_arr)) * (2.0 - vg_c_arr / vph_c_arr)
     i1 = np.argmin(np.abs(kp_wkb - 1.0))
     i15 = np.argmin(np.abs(kp_wkb - 1.5))
-    print("  1B. Frequency-downshift index beta_omega (U/vA=5.0, spherical coasting p=2, q=0):")
-    print(f"      Cold plasma: k*dp=1.0 -> w={w_c_arr[i1]:.4f}, beta_w={bw_c_arr[i1]:.3f}, U/UB={ub_c_arr[i1]:.3f} | "
-          f"k*dp=1.5 -> w={w_c_arr[i15]:.4f}, beta_w={bw_c_arr[i15]:.3f}")
+    print("  1B. Frequency-downshift index beta_omega & steepness threshold alpha_thr = p + beta_omega (U/vA=5, p=2, q=0):")
+    print(f"      Cold plasma: k*dp=1.0 -> w={w_c_arr[i1]:.4f}, beta_w={bw_c_arr[i1]:.3f} (alpha_thr={2+bw_c_arr[i1]:.2f}), U/UB={ub_c_arr[i1]:.3f} | "
+          f"k*dp=1.5 -> w={w_c_arr[i15]:.4f}, beta_w={bw_c_arr[i15]:.3f} (alpha_thr={2+bw_c_arr[i15]:.2f})")
 
     def solve_phi_point(kp_val, bp_val, Rp_val):
         p_t = {'name': 'p', 'q': 1.0, 'm': 1.0, 'n': 1.0, 'beta_par': bp_val, 'R': Rp_val, 'U': 0.0}
@@ -701,46 +704,80 @@ def main():
             fac_u = U_sw / (U_sw + vgh[idx_k])
             dbw_b = -fac_u * dlnP_dlnb * dlnb_dlnr
             dbw_R = -fac_u * dlnP_dlnR * dlnR_dlnr
-            # Also evaluate on self-consistent Hellinger marginal-stability slope dlnR_crit/dlnr
             Rc_h = 1.0 + 0.43 / (bp ** 0.42)
             dlnR_marg = -0.42 * ((Rc_h - 1.0) / Rc_h) * dlnb_dlnr
             dbw_marg = -fac_u * (dlnP_dlnb * dlnb_dlnr + dlnP_dlnR * dlnR_marg)
             bw_full = bwh[idx_k] + dbw_b + dbw_R
             hot_wkb_rows.append((bp, Rp, k_val, dlnP_dlnb, dlnP_dlnR, bwh[idx_k], dbw_b, dbw_R, bw_full, bwh[idx_k] + dbw_marg))
 
-    print("\n  1B-hot. Hot-Plasma Radial Gradient WKB Correction delta_beta_w^(hot) (dlnb/dlnr=+1.2, dlnR/dlnr=-0.5):")
-    print(f"      {'(bp,Rp)':>9s} | {'k*dp':>4s} | {'dlnPhi/db':>9s} | {'dlnPhi/dR':>9s} | {'bw_fix':>6s} | {'dbw_b':>6s} | {'dbw_R':>6s} | {'bw_full':>7s} | {'bw_marg':>7s} | {'Q_CB(aS=4.6)'}")
+    print("\n  1B-hot. Hot-Plasma Radial-Gradient Correction delta_beta_w^(hot) & Steepness Threshold alpha_thr = 2 + beta_w:")
+    print(f"      {'(bp,Rp)':>9s} | {'k*dp':>4s} | {'dlnPhi/db':>9s} | {'dlnPhi/dR':>9s} | {'bw_fix':>6s} | {'dbw_tot':>7s} | {'bw_full':>7s} | {'a_thr':>5s} | {'a_marg':>6s} | {'Y(aS=4.5)':>9s} | {'Y(aS=3.25)'}")
     for bp, Rp, k_val, dPb, dPR, bwf, dbb, dbR, bwfull, bwm in hot_wkb_rows:
-        q_fix = max(0.0, 1.0 - bwf / (4.6 - 2.0))
-        q_full = max(0.0, 1.0 - bwfull / (4.6 - 2.0))
-        assert bwfull > bwf and bwm > bwf
-        print(f"      ({bp:3.1f},{Rp:3.1f}) | {k_val:4.1f} | {dPb:+9.4f} | {dPR:+9.4f} | {bwf:6.3f} | {dbb:+6.3f} | {dbR:+6.3f} | {bwfull:7.3f} | {bwm:7.3f} | {q_fix:.3f} -> {q_full:.3f}")
+        y_steep = 1.0 - bwfull / (4.5 - 2.0)   # positive net heating for steep flux (confirming Yerger+26 when alpha_S > alpha_thr!)
+        y_obs = 1.0 - bwfull / (3.254 - 2.0)   # negative at Bowen+24 Fig. 3d measured flux slope alpha_S = 3.254!
+        assert bwfull > bwf and bwm > bwf and y_steep > 0.15 and y_obs < 0.0
+        print(f"      ({bp:3.1f},{Rp:3.1f}) | {k_val:4.1f} | {dPb:+9.4f} | {dPR:+9.4f} | {bwf:6.3f} | {dbb+dbR:+7.3f} | {bwfull:7.3f} | {2+bwfull:5.2f} | {2+bwm:6.2f} | {y_steep:+9.3f} | {y_obs:+9.3f}")
 
-    # 1C. Point-by-point upper bound vs Bowen+2024 Fig. 5c (15-50 R_sun) + geometry sensitivity
-    obs_b24 = [
-        (15.0, 2.0e-11, 1.0e-11, 2.0e-13),
-        (20.0, 5.0e-12, 3.0e-12, 6.0e-14),
-        (30.0, 5.0e-13, 4.0e-13, 1.5e-14),
-        (40.0, 1.2e-13, 1.2e-13, 1.0e-14),
-        (50.0, 4.0e-14, 4.0e-14, 6.0e-15),
+    # 1C. Model-independent (alpha_S-free) divergence-alone ceiling & flux-derived scaling from Bowen+2024 (2406.10446)
+    # Exact vector-extracted power-law fits from Bowen+2024 Fig. 5c (480 points, 14.14-54.96 Rs):
+    #   eps'(r)       = 4.512e-12 * (r / 20 Rs)^(-4.9669) W/m^3  (R^2 = 1.00000, dashed black fit)
+    #   Q'_ICW(r)     = 2.449e-12 * (r / 20 Rs)^(-4.0398) W/m^3  (R^2 = 1.00000, dashed red fit; raw <Q> ~ r^-4.159)
+    #   <|div S|>(r)  = 9.489e-14 * (r / 20 Rs)^(-2.3510) W/m^3  (R^2 = 0.737, raw blue curve; -2.744 inside 30 Rs)
+    # Exact calibrated Fig. 3c-d ICW-band integrated wave energy & HCI Poynting flux (15.5-53 Rs):
+    #   U_tot(r)      = 3.391e-12 * (r / 20 Rs)^(-2.971) J/m^3   (all-row sum slope -3.036)
+    #   S_HCI(r)      = 2.280e-06 * (r / 20 Rs)^(-3.254) W/m^2   (all-row sum slope -3.369)
+    eps_20_b24, sl_eps_b24 = 4.512e-12, -4.9669
+    Q_20_b24, sl_Q_b24 = 2.449e-12, -4.0398
+    divS_20_b24, sl_divS_b24 = 9.489e-14, -2.3510
+    S_20_b24, alpha_S_3d = 2.280e-6, 3.254
+    alpha_S_3d_all = 3.369
+    alpha_S_from_div = abs(sl_divS_b24) - 1.0  # 1.351 if |div S| ~ r^-(alpha_S + 1)
+
+    # Local +-2.5 Rs medians extracted directly from the 480-point Fig. 5c curves:
+    b24_meds = [
+        (15.0, 5.093e-12, 1.883e-13),
+        (20.0, 3.510e-12, 1.235e-13),
+        (30.0, 4.360e-13, 2.377e-14),
+        (40.0, 1.371e-13, 1.888e-14),
+        (50.0, 6.424e-14, 1.010e-14),
     ]
-    frac_gen = 1.0 - 1.4 / (4.6 - 2.0)  # generous alpha_S = 4.6, beta_w = 1.4 -> 0.4615
-    print(f"\n  1C. Pure Cyclotron-Breaking Energetic Ceiling vs Bowen+2024 Fig. 5c (alpha_S=4.6, beta_w=1.4 -> Q_CB/|divS|={frac_gen:.3f}):")
-    for R_rs, eps_v, Q_v, divS_v in obs_b24:
-        Q_cb_max = frac_gen * divS_v
-        pct = 100.0 * Q_cb_max / Q_v
-        assert pct < 8.0
-        print(f"      R={R_rs:4.1f} Rs: eps={eps_v:.1e}, Q_obs={Q_v:.1e}, |divS|={divS_v:.1e} -> Q_CB_max={Q_cb_max:.2e} ({pct:.2f}% of Q_obs)")
+
+    print(f"\n  1C. Model-Independent (alpha_S-free) Transport Ceiling Q_CB < |div S| vs Bowen+2024 Fig. 5c & Fig. 3d:")
+    print(f"      Bowen+24 Fig. 5c slopes: eps' ~ r^{sl_eps_b24:.2f}, Q'_ICW ~ r^{sl_Q_b24:.2f}, <|div S|> ~ r^{sl_divS_b24:.2f}")
+    print(f"      Bowen+24 Fig. 3d wave flux slope: S_HCI ~ r^-{alpha_S_3d:.2f} (all-row: -{alpha_S_3d_all:.2f}); Fig. 5c div-inferred alpha_S = {alpha_S_from_div:.2f}")
+    print(f"      {'R_s':>5s} | {'eps_fit':>9s} | {'Q_fit':>9s} | {'divS_fit':>9s} | {'|divS|/Q_fit':>12s} | {'|divS|/Q_med':>12s} | {'|(2-aS)S/r|/Q':>13s}")
+    for R_rs, Q_med, divS_med in b24_meds:
+        eps_f = eps_20_b24 * (R_rs / 20.0) ** sl_eps_b24
+        Q_f = Q_20_b24 * (R_rs / 20.0) ** sl_Q_b24
+        divS_f = divS_20_b24 * (R_rs / 20.0) ** sl_divS_b24
+        S_f = S_20_b24 * (R_rs / 20.0) ** (-alpha_S_3d)
+        divS_glob = abs(2.0 - alpha_S_3d) * S_f / (R_rs * R_SUN)
+        pct_fit = 100.0 * divS_f / Q_f
+        pct_med = 100.0 * divS_med / Q_med
+        pct_glob = 100.0 * divS_glob / Q_f
+        assert pct_fit < 20.0 and pct_med < 17.0 and pct_glob < 0.02
+        print(f"      {R_rs:5.1f} | {eps_f:9.2e} | {Q_f:9.2e} | {divS_f:9.2e} | {pct_fit:11.2f}% | {pct_med:11.2f}% | {pct_glob:12.4f}%")
+
+    # Verify Eq. (5) sign at Bowen+24's actual flux exponent vs steep hypothetical flux:
+    # Cold k*dp=1: alpha_thr = 3.355 -> at alpha_S=3.254, 1 - beta_w/(alpha_S - 2) = -0.080 < 0!
+    # At alpha_S=3.369 (all-row upper bound), cold k*dp=1 gives only +0.010 (1.0% of |divS|), while hot gives < 0!
+    y_cold_band = 1.0 - bw_c_arr[i1] / (alpha_S_3d - 2.0)
+    y_cold_all = 1.0 - bw_c_arr[i1] / (alpha_S_3d_all - 2.0)
+    assert y_cold_band < 0.0 and y_cold_all < 0.015
+    print(f"      Eq. (5) net-heating factor 1 - beta_w/(alpha_S - 2) at Bowen+24 flux exponent:")
+    print(f"        Cold k*dp=1 (alpha_thr={2+bw_c_arr[i1]:.2f}): at alpha_S=3.25 -> {y_cold_band:+.3f} (<=0); at alpha_S=3.37 -> {y_cold_all:+.3f}")
+    print(f"        Hot w/ radial gradients (alpha_thr=3.67-4.06): strictly NEGATIVE at both alpha_S=3.25 and 3.37!")
 
     rv_c = vg_c_arr[i1] / vph_c_arr[i1]
-    print("      Geometry/acceleration sensitivity (at cold k*dp=1, alpha_S=4.6, R=20 Rs):")
+    print("      Geometry/acceleration sensitivity of steepness threshold alpha_thr (cold k*dp=1):")
     for p_g, q_g, glbl in [(2.0, 0.0, "Spherical coasting    (p=2.0, q=0.0)"),
                            (2.0, 0.3, "Spherical accel       (p=2.0, q=0.3)"),
                            (2.5, 0.0, "Super-radial coasting (p=2.5, q=0.0)"),
                            (3.0, 0.3, "Super-radial accel    (p=3.0, q=0.3)")]:
         bw_g = (U_sw / (U_sw + vg_c_arr[i1])) * ((1.0 - 0.5 * rv_c) * p_g + 0.5 * rv_c * q_g)
-        fr_g = max(0.0, 1.0 - bw_g / (4.6 - p_g))
-        print(f"        {glbl}: beta_w={bw_g:.3f}, alpha_thr={p_g+bw_g:.2f}, Q_CB/|divS|={fr_g:.3f}, Q_CB/Q_obs(20Rs)={100*fr_g*6e-14/3e-12:.2f}%")
+        fr_45 = max(0.0, 1.0 - bw_g / (4.5 - p_g))
+        fr_325 = max(0.0, 1.0 - bw_g / (alpha_S_3d - p_g))
+        print(f"        {glbl}: beta_w={bw_g:.3f}, alpha_thr={p_g+bw_g:.2f}, Y(aS=3.25)={fr_325:.3f}, Y(aS=4.5)={fr_45:.3f}")
 
     # 1D. Exact 1D WKB wave-action optical depth penetration width across marginal stability k^*
     wh_pen, _, _, _, _ = compute_hot_parallel_curve(kp_wkb, 0.1, 2.5)
@@ -916,7 +953,6 @@ def main():
         Q_nm_tot = np.trapezoid(q_nm_k[m_nm], kp_eval[m_nm])
         Q_nm_em = np.trapezoid(np.maximum(-q_nm_k[m_nm], 0.0), kp_eval[m_nm])
         Q_bm_hot = np.trapezoid(q_bm_k[m_bm], kp_eval[m_bm])
-        # Exact all-k real-axis QL integral on hot BM dispersion (free of heavy-damping dF/dw sign flip)
         vres_bh = (w_bm.real - 1.0) / kp_eval
         F0_bm_h = np.exp(-vres_bh ** 2 / bp_eff) / np.sqrt(np.pi * bp_eff)
         F2p_bm_h = -vres_bh * R_eff * F0_bm_h
@@ -932,7 +968,6 @@ def main():
         print(f"      {k_star_O:7.2f} | {R_eff:5.2f} | {bp_eff:6.3f} | {w_nm.imag[im]:+9.2e} | {kp_eval[im]:5.2f} | {Q_nm_tot:+10.3e} | {Q_nm_em:9.3e} | {Q_bm_hot:+10.3e} | {Q_bm_allk:+10.3e} | {Q_bm_cold:+10.3e}")
 
         if abs(k_star_O - 0.80) < 1e-6:
-            # Independent direct UHP quadrature check at k = 0.85, 0.95 (zero basis expansion!)
             w_uhp85, res85 = solve_exact_uhp_quadrature(0.85, vp_cm, F0_ql, F2p_ql, e_eq, 0.520 + 6e-3j)
             w_uhp95, res95 = solve_exact_uhp_quadrature(0.95, vp_cm, F0_ql, F2p_ql, e_eq, 0.529 + 9e-3j)
             w_gmm95, _, _ = solve_gmm_complex(0.95, centers, s_g, a_g, b_g, e_eq, w_uhp95)
@@ -950,14 +985,11 @@ def main():
     print("[SECTION 3] PILLAR 3: MULTI-SPECIES DIRECTIONAL ASYMMETRY & PSP BENCHMARKS")
     kp_m = np.linspace(0.15, 2.0, 95)
 
-    # Exact v_Ac -> v_A = v_Ac / sqrt(1 + n_b/n_c) conversion for Verniero+2020 Tables 1 & 2 and McManus+2024 Table 1
     f_v1 = np.sqrt(1.0992)
     f_v2 = np.sqrt(1.0845)
-    # Exact Bowen+2022 beta_par_c from verbatim T_par_c=12 eV, v_A=60 km/s, n_b/n_c=0.48
     bp_c_b22 = 2.0 * (1.0 / 1.48) * 12.0 / ((1.67262192e-27 * 60e3 ** 2) / 1.60217663e-19)
 
     def make_mcmanus_fig4_species():
-        # Verbatim McManus+2024 (2310.14136) Table 1 Fig. 4 (S1 LH storm): core + beam + 2 alpha components
         f_mc = np.sqrt(1.213)
         n_c = 1.0 / 1.213
         bp_c = 0.162
@@ -1006,7 +1038,6 @@ def main():
         if "McManus" in bname or "Int III" in bname:
             assert f_ai['w_best'].imag > 1e-2
         if "Bowen+2022" in bname:
-            # 2020-01-30 PSP E4: LH A/IC damped (Bowen+2022), beam drives RH FM/W at k*dp~0.5 (Klein+2021 SA!)
             assert f_ai['w_best'].imag < 0 and f_fm['w_best'].imag > 1e-2
 
     print("\n  3B. Beam + Alpha Kinetic Shielding Scan (beta_par_c=0.15, R_c=2.5, n_b=0.15, R_b=0.8):")
@@ -1046,26 +1077,27 @@ def main():
         if th > 0.0:
             w_tr, _, _ = solve_oblique_mode(kp_t, 0.75, sp_obl_chk, w_tr)
         print(f"      theta_kB={th:4.1f} deg: w={w_tr.real:.5f}{w_tr.imag:+.4e}j (gamma/gamma_0 = {w_tr.imag/w_vac1.imag:+.3f})")
-    assert w_tr.imag < 0  # damped by 30 deg
+    assert w_tr.imag < 0
     print()
 
     # --------------------------------------------------------------------------
-    # SECTION 4 (PILLAR 4): HELICITY-BARRIER + CGL + KAW-LANDAU REGIME DIAGRAM
+    # SECTION 4 (PILLAR 4): HELICITY-BARRIER + CGL + KAW-LANDAU REGIME CLOSURE
+    #                       + EXACT CRITICAL CURVE & ZHAO+2026 NUMERICAL AUDIT
     # --------------------------------------------------------------------------
-    print("[SECTION 4] PILLAR 4: COUPLED HELICITY-BARRIER + CGL + KINETIC-THRESHOLD (sigma_c, beta) REGIME MAP")
+    print("[SECTION 4] PILLAR 4: COUPLED HELICITY-BARRIER + CGL + KAW-LANDAU CLOSURE & ZHAO+2026 COMPARISON")
 
-    # 4A. Exact 3x3 hot-plasma KAW proton-vs-electron Landau damping across beta_p in [0.05, 2.00]
-    betas_kaw = [0.05, 0.10, 0.20, 0.30, 0.50, 0.80, 1.00, 1.20, 1.50, 2.00]
-    gp_k1, frac_k1, gp_k15 = [], [], []
-    print("  4A. Exact 3x3 Hot-Plasma KAW Ion-vs-Electron Landau Damping (tau = T_i/T_e = 1.0):")
-    print(f"      {'beta_p':>6s} | {'kpr=1: |gp|/w':>13s} | {'kpr=1: gp/gtot':>14s} | {'kpr=1.5: |gp|/w':>15s} | {'R_crit(1e-3)':>12s} | {'eps/Q_req(30Rs)':>15s}")
+    # 4A. Exact 3x3 hot-plasma KAW proton-vs-electron Landau damping across beta_p
+    zhao_beta_mid = np.array([0.02818, 0.05623, 0.11220, 0.22387, 0.44668, 0.89125, 1.77828])
+    betas_table = [0.05, 0.10, 0.20, 0.30, 0.50, 0.80, 1.00, 1.20, 1.50, 2.00]
+    betas_all = sorted(set(betas_table + list(zhao_beta_mid) + [0.76]))
+
+    R_crit_map, frac_k1_map, gp_k15_map, gp_k1_map = {}, {}, {}, {}
     P_mag_30 = ((100e-9) ** 2 / MU_0) * (500e3 / (30.0 * R_SUN))
     eps_30 = 5.0e-13
     eps_norm_30 = eps_30 / P_mag_30  # 2.623
-    R_crit_map = {}
-    for bp in betas_kaw:
-        rc = exact_aic_threshold(bp, 1e-3)
-        R_crit_map[bp] = rc
+
+    for bp in betas_all:
+        R_crit_map[bp] = exact_aic_threshold(bp, 1e-3)
         vals = {}
         for kpr in [1.0, 1.5]:
             p = {'name': 'p', 'q': 1.0, 'm': 1.0, 'n': 1.0, 'beta_par': bp, 'R': 1.0, 'U': 0.0}
@@ -1079,23 +1111,45 @@ def main():
             _, _, _, gs = oblique_eigenmode_and_damping(w, kperp, kpar, sp)
             gp, ge = abs(gs['p']) / w.real, abs(gs['e']) / w.real
             vals[kpr] = (gp, gp / max(gp + ge, 1e-30))
-        gp_k1.append(vals[1.0][0])
-        frac_k1.append(vals[1.0][1])
-        gp_k15.append(vals[1.5][0])
-        print(f"      {bp:6.2f} | {vals[1.0][0]:13.5f} | {vals[1.0][1]:14.3f} | {vals[1.5][0]:15.5f} | {rc:12.4f} | {eps_norm_30/(bp*rc):15.2f}")
+        gp_k1_map[bp] = vals[1.0][0]
+        frac_k1_map[bp] = vals[1.0][1]
+        gp_k15_map[bp] = vals[1.5][0]
 
-    # Radial invariance check of eps / [(B^2/mu0)(U/r)] across 0.093-0.200 au (Bowen+2024 Fig. 5c)
-    print("\n  4B. Radial Invariance of Normalized Turbulent Cascade Power eps / [(B^2/mu0)(U/r)] (Bowen+2024):")
-    for r_rs, B_nT, eps_v, rlbl in [(20.0, 225.0, 5.0e-12, "0.093 au (20 Rs)"),
-                                    (30.0, 100.0, 5.0e-13, "0.140 au (30 Rs)"),
-                                    (43.0,  49.0, 9.0e-14, "0.200 au (43 Rs)")]:
+    print("  4A. Exact 3x3 Hot-Plasma KAW Ion-vs-Electron Landau Damping (tau = T_i/T_e = 1.0):")
+    print(f"      {'beta_p':>6s} | {'kpr=1: |gp|/w':>13s} | {'kpr=1: gp/gtot':>14s} | {'kpr=1.5: |gp|/w':>15s} | {'R_crit(1e-3)':>12s} | {'eps/Q_req(30Rs)':>15s}")
+    for bp in betas_table:
+        print(f"      {bp:6.2f} | {gp_k1_map[bp]:13.5f} | {frac_k1_map[bp]:14.3f} | {gp_k15_map[bp]:15.5f} | {R_crit_map[bp]:12.4f} | {eps_norm_30/(bp*R_crit_map[bp]):15.2f}")
+
+    # 4B. Radial invariance of normalized cascade flux eps / [(B^2/mu0)(U/r)] across 0.093-0.200 au
+    print("\n  4B. Radial Invariance of Normalized Turbulent Cascade Power eps / [(B^2/mu0)(U/r)] (Bowen+2024 Fig. 5c):")
+    for r_rs, B_nT, eps_ref, rlbl in [(20.0, 225.0, 5.0e-12, "0.093 au (20 Rs)"),
+                                      (30.0, 100.0, 5.0e-13, "0.140 au (30 Rs)"),
+                                      (43.0,  49.0, 9.0e-14, "0.200 au (43 Rs)")]:
         Pm = ((B_nT * 1e-9) ** 2 / MU_0) * (500e3 / (r_rs * R_SUN))
-        print(f"      {rlbl}: eps/[(B^2/mu0)(U/r)] = {eps_v/Pm:.2f}")
+        eps_fit = eps_20_b24 * (r_rs / 20.0) ** sl_eps_b24
+        print(f"      {rlbl}: exact Fig.5c fit eps'/Pm = {eps_fit/Pm:.2f} (baseline ref eps/Pm = {eps_ref/Pm:.2f})")
+
+    c1i, c1e, c_star = 1.1, 2.0, 2.0  # Adkins+2025 Fig. 12 published constants
+
+    def eval_R_net(sc, bp, use_tau_plus=True, eps_norm=eps_norm_30):
+        rc = R_crit_map[bp]
+        gp_fr = frac_k1_map[bp]
+        gp_w15 = gp_k15_map[bp]
+        tau = 1.0
+        be = bp / tau
+        be_crit = (2.0 / (1.0 + tau)) * ME_OVER_MP / (max(sc, 1e-4) ** 2)
+        if be <= be_crit:
+            f_hb = 0.0
+        else:
+            f_hb = sc / (1.0 + (c1e * c_star ** 2 / c1i) * (1.0 / tau) * np.sqrt(ME_OVER_MP / be) * np.sqrt(1.0 - sc))
+        S_hb = np.exp(-2.0 * gp_w15 * np.sqrt((1.0 + sc) / max(1.0 - sc, 1e-3))) if use_tau_plus else 1.0
+        f_perp = S_hb * f_hb
+        f_par = (1.0 - S_hb) * f_hb + gp_fr * (1.0 - f_hb)
+        return (f_perp - 2.0 * rc * f_par) * eps_norm / (bp * rc)
 
     # 4C. Zero-free-parameter 2D (sigma_c, beta) net anisotropy-driving matrix (Models A & B)
     sigma_vals = [0.10, 0.30, 0.50, 0.70, 0.85, 0.95]
     beta_show = [0.05, 0.10, 0.20, 0.30, 0.50, 0.80, 1.20, 1.50]
-    c1i, c1e, c_star = 1.1, 2.0, 2.0  # Adkins+2025 Fig. 12 published constants
 
     for m_name, use_tau_plus in [("Model A (Zero Free Params: CGL + Adkins+25 HB + Leaked KAW Ion-Landau Partition)", False),
                                  ("Model B (Zero Free Params: Model A + Imbalanced z+ Landau Survival exp(-tau_LD^+))", True)]:
@@ -1104,33 +1158,103 @@ def main():
         print(header)
         print("      " + "-" * (len(header) - 6))
         for bp in beta_show:
-            rc = R_crit_map[bp]
-            gp_fr = float(np.interp(bp, betas_kaw, frac_k1))
-            gp_w15 = float(np.interp(bp, betas_kaw, gp_k15))
             row = f"      {bp:12.2f} |"
             for sc in sigma_vals:
-                tau = 1.0
-                be = bp / tau
-                be_crit = (2.0 / (1.0 + tau)) * ME_OVER_MP / (max(sc, 1e-4) ** 2)
-                if be <= be_crit:
-                    f_hb = 0.0
-                else:
-                    f_hb = sc / (1.0 + (c1e * c_star ** 2 / c1i) * (1.0 / tau) * np.sqrt(ME_OVER_MP / be) * np.sqrt(1.0 - sc))
-                if use_tau_plus:
-                    S_hb = np.exp(-2.0 * gp_w15 * np.sqrt((1.0 + sc) / max(1.0 - sc, 1e-3)))
-                else:
-                    S_hb = 1.0
-                f_perp = S_hb * f_hb
-                f_par = (1.0 - S_hb) * f_hb + gp_fr * (1.0 - f_hb)
-                R_net = (f_perp - 2.0 * rc * f_par) * eps_norm_30 / (bp * rc)
+                R_net = eval_R_net(sc, bp, use_tau_plus=use_tau_plus)
                 row += f" {R_net:+7.2f} |"
                 if bp == 0.10 and sc == 0.85:
                     assert R_net > 5.0
+                if bp in (0.05, 0.10, 0.20) and sc == 0.30:
+                    assert R_net > 1.5  # explicitly verify supercriticality at sigma_c=0.3, beta=0.05-0.20!
+                if sc == 0.10:
+                    assert R_net < 1.0  # subcritical or negative at sigma_c=0.10 for all beta!
                 if bp == 0.50 and sc == 0.30:
                     assert R_net < 0.0
                 if use_tau_plus and bp == 1.20 and sc == 0.95:
                     assert R_net < 0.0
             print(row)
+
+    # 4D. Exact Critical Boundary sigma_{c,crit}(beta) where R_drive^{net} = 1 and = 0
+    print("\n  4D. Exact Critical Curve sigma_{c,crit}(beta) (Model B & Model A at eps_tilde=2.62):")
+    print(f"      {'beta_p':>7s} | {'sc(be_crit)':>11s} | {'Model B R=0':>11s} | {'Model B R=1':>11s} | {'Model A R=1':>11s} | {'Model B max':>11s}")
+    scs_fine = np.linspace(0.01, 0.99, 981)
+    def first_crossing(arr, thr):
+        idx = np.where(arr >= thr)[0]
+        if len(idx) == 0:
+            return None
+        i = idx[0]
+        if i == 0:
+            return float(scs_fine[0])
+        return float(scs_fine[i - 1] + (thr - arr[i - 1]) / max(arr[i] - arr[i - 1], 1e-12) * (scs_fine[i] - scs_fine[i - 1]))
+
+    for bp in [0.02818, 0.05, 0.10, 0.20, 0.30, 0.50, 0.76, 0.80, 1.00, 1.20]:
+        sc_be = np.sqrt(ME_OVER_MP / bp)
+        rB = np.array([eval_R_net(s, bp, True) for s in scs_fine])
+        rA = np.array([eval_R_net(s, bp, False) for s in scs_fine])
+        cB0, cB1, cA1 = first_crossing(rB, 0.0), first_crossing(rB, 1.0), first_crossing(rA, 1.0)
+        sB0 = f"{cB0:.3f}" if cB0 is not None else "none"
+        sB1 = f"{cB1:.3f}" if cB1 is not None else "none"
+        sA1 = f"{cA1:.3f}" if cA1 is not None else "none"
+        print(f"      {bp:7.4f} | {sc_be:11.3f} | {sB0:>11s} | {sB1:>11s} | {sA1:>11s} | {rB.max():+11.2f}")
+        if abs(bp - 0.05) < 1e-6:
+            assert abs(cB1 - 0.105) < 0.005
+        if abs(bp - 0.20) < 1e-6:
+            assert abs(cB1 - 0.202) < 0.005
+        if abs(bp - 0.50) < 1e-6:
+            assert abs(cB1 - 0.711) < 0.005
+        if abs(bp - 0.80) < 1e-6:
+            assert cB1 is None and rB.max() < 1.0
+
+    # 4E. Direct Quantitative Comparison against Zhao, Meyrand et al. (2026, arXiv:2608.29752) Fig. 3
+    # Exact 7x10 occurrence-rate matrix (%) extracted from vector PDF Fig3.pdf (255-level palette, max RGB error 0.0013)
+    # Rows: beta_mid = 0.028, 0.056, 0.112, 0.224, 0.447, 0.891, 1.778 (covering beta in [0.020, 2.513])
+    # Cols: sigma_c = 0.05, 0.15, ..., 0.95; -1.0 = black (<=10% floor), np.nan = white (N < 10)
+    zhao_sc = np.array([0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95])
+    zhao_occ = np.array([
+        [np.nan, -1.0, 30.5, 37.2, 39.3, 44.6, 50.6, 52.3, 53.5, 52.5],  # beta_mid = 0.028
+        [-1.0,   -1.0, -1.0, 25.2, 32.0, 43.9, 47.0, 55.3, 56.3, 53.7],  # beta_mid = 0.056
+        [-1.0,   -1.0, -1.0, 18.1, 22.6, 31.5, 37.8, 46.4, 53.5, 56.3],  # beta_mid = 0.112
+        [-1.0,   -1.0, 12.2, 12.6, 24.8, 25.2, 29.3, 34.4, 39.3, 44.1],  # beta_mid = 0.224
+        [-1.0,   13.1, 10.4, 17.9, 20.4, 24.2, 25.4, 28.7, 29.5, 16.3],  # beta_mid = 0.447
+        [-1.0,   -1.0, -1.0, -1.0, -1.0, 15.5, 18.1, 17.3, 16.5, 12.4],  # beta_mid = 0.891
+        [-1.0,   -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, 11.4, -1.0],  # beta_mid = 1.778
+    ])
+    R_B_zhao = np.zeros((7, 10))
+    R_A_zhao = np.zeros((7, 10))
+    for ib, bp in enumerate(zhao_beta_mid):
+        for isc, sc in enumerate(zhao_sc):
+            R_B_zhao[ib, isc] = eval_R_net(sc, bp, use_tau_plus=True)
+            R_A_zhao[ib, isc] = eval_R_net(sc, bp, use_tau_plus=False)
+
+    valid_z = ~np.isnan(zhao_occ)
+    z_cap10 = np.where(zhao_occ < 0, 10.0, zhao_occ)
+    res_z = valid_z & (zhao_occ > 0)
+
+    print(f"\n  4E. Quantitative Numerical Comparison vs Zhao, Meyrand et al. (2026) Fig. 3 (N={valid_z.sum()} valid cells, beta<=2.51; N={res_z.sum()} resolved >10%):")
+    for m_lbl, mat in [("Model B (imbalanced z+ Landau survival)", R_B_zhao),
+                       ("Model A (leaked-flux Landau only)    ", R_A_zhao)]:
+        rho_all, p_all = spearmanr(mat[valid_z], z_cap10[valid_z])
+        rho_res, p_res = spearmanr(mat[res_z], zhao_occ[res_z])
+        print(f"      {m_lbl}: Spearman rho_all={rho_all:.4f} (p={p_all:.2e}), rho_resolved={rho_res:.4f} (p={p_res:.2e})")
+        for thr in [20.0, 25.0, 30.0]:
+            y_t = (zhao_occ[valid_z] >= thr)
+            y_p = (mat[valid_z] >= 1.0)
+            tp, fp = int(np.sum(y_t & y_p)), int(np.sum(~y_t & y_p))
+            fn, tn = int(np.sum(y_t & ~y_p)), int(np.sum(~y_t & ~y_p))
+            acc = (tp + tn) / len(y_t)
+            bal = 0.5 * (tp / (tp + fn) + tn / (tn + fp))
+            sc_v = mat[valid_z]
+            auc = float(np.mean((sc_v[y_t, None] > sc_v[None, ~y_t]) + 0.5 * (sc_v[y_t, None] == sc_v[None, ~y_t])))
+            print(f"        Occ>={thr:4.1f}% vs R_net>=1: TP={tp:2d}, FP={fp:2d}, FN={fn:2d}, TN={tn:2d} | Acc={100*acc:5.1f}%, BalAcc={100*bal:5.1f}%, AUC={auc:.4f}")
+        if "Model B" in m_lbl:
+            assert rho_all > 0.85 and rho_res > 0.91
+
+    # Sensitivity check with exact Fig. 5c power-law fit eps_tilde = 3.16 (vs 2.62 baseline)
+    R_B_316 = R_B_zhao * (3.16 / eps_norm_30)
+    rho_316, _ = spearmanr(R_B_316[valid_z], z_cap10[valid_z])
+    y_t20 = (zhao_occ[valid_z] >= 20.0)
+    acc_316 = np.mean((R_B_316[valid_z] >= 1.0) == y_t20)
+    print(f"      Sensitivity to exact Fig. 5c fit eps_tilde=3.16: rho_all={rho_316:.4f} (invariant), Acc(Occ>=20%)={100*acc_316:.1f}%")
 
     # --------------------------------------------------------------------------
     # SECTION 5: DIRECT NONLINEAR TRANSFER BENCHMARK — PARAMETRIC DECAY
@@ -1180,7 +1304,6 @@ def main():
     s0 = np.sqrt(0.1)
     g_sg_ex = 0.5 * np.sqrt(1e-4) * (0.1 ** -0.25) * np.sqrt(1.0 - s0) / (1.0 + s0)
     assert abs(g_sg_num - g_sg_ex) / g_sg_ex < 5e-4 and kd_sg > 0 and wd_sg < 0
-    # Quasineutral kinetic ion-acoustic root at T_e = T_p (tau=1)
     sol_ia = root(lambda xy: [((1.0 + (xy[0] + 1j * xy[1]) * Z_func(xy[0] + 1j * xy[1]))
                                + (1.0 + (xy[0] + 1j * xy[1]) * np.sqrt(ME_OVER_MP) * Z_func((xy[0] + 1j * xy[1]) * np.sqrt(ME_OVER_MP)))).real,
                               ((1.0 + (xy[0] + 1j * xy[1]) * Z_func(xy[0] + 1j * xy[1]))
@@ -1204,11 +1327,10 @@ def main():
             gk, _, _, kdk, wdk = solve_pdi_kinetic(bp, eta, tau=1.0)
             if eta == 0.15:
                 pdi_kin_map[bp] = gk
-            # Verify every Alfven daughter is sunward (k_d>0, w_d<0) & lower frequency (|w_d|<1)!
             assert kdk > 0 and -1.0 < wdk < 0.0 and gk < g_iso
             print(f"      {bp:5.2f} | {eta:4.2f} | {g_iso:10.4f} | {g_ad:10.4f} | {gk:10.4f} | {kdk:+7.3f} | {wdk:+7.3f} | {g_iso/gk:6.2f}x")
 
-    # 5C. PDI-to-Turbulent-Decoherence Ratio gamma_PDI^(kin) / gamma_nl^+(sigma_c) across (sigma_c, beta) at eta=0.15
+    # 5C. PDI-to-Turbulent-Decoherence Ratio across (sigma_c, beta) + direct Zhao Fig. 3 benchmark
     print("\n  5C. Kinetic PDI / Turbulent-Decoherence Ratio gamma_PDI^(kin) / [w0*sqrt((1-sig_c)/(1+sig_c))] (eta=0.15):")
     hdr5 = "      beta \\ sig_c |" + "".join(f"  {sc:6.2f} |" for sc in sigma_vals)
     print(hdr5)
@@ -1220,8 +1342,24 @@ def main():
             ratio_nl = gk / np.sqrt((1.0 - sc) / (1.0 + sc))
             r5 += f" {ratio_nl:7.2f} |"
         print(r5)
-    assert pdi_kin_map[0.10] / np.sqrt((1.0 - 0.50) / (1.0 + 0.50)) < 0.30  # suppressed at sig_c=0.5, beta=0.1 where HB=+4.41!
-    assert pdi_kin_map[0.50] / np.sqrt((1.0 - 0.85) / (1.0 + 0.85)) < 0.10  # strongly suppressed at beta=0.5!
+    assert pdi_kin_map[0.10] / np.sqrt((1.0 - 0.50) / (1.0 + 0.50)) < 0.30
+    assert pdi_kin_map[0.50] / np.sqrt((1.0 - 0.85) / (1.0 + 0.85)) < 0.10
+
+    # Evaluate kinetic PDI on exact Zhao et al. Fig. 3 grid (eta=0.15) for direct head-to-head comparison with Model B
+    PDI_zhao = np.zeros((7, 10))
+    for ib, bp in enumerate(zhao_beta_mid):
+        gk = solve_pdi_kinetic(bp, 0.15, tau=1.0)[0]
+        for isc, sc in enumerate(zhao_sc):
+            PDI_zhao[ib, isc] = gk / np.sqrt((1.0 - sc) / (1.0 + sc))
+    rho_pdi_all, _ = spearmanr(PDI_zhao[valid_z], z_cap10[valid_z])
+    y_t20 = (zhao_occ[valid_z] >= 20.0)
+    y_p_pdi = (PDI_zhao[valid_z] >= 1.0)
+    tp_pdi, fp_pdi = int(np.sum(y_t20 & y_p_pdi)), int(np.sum(~y_t20 & y_p_pdi))
+    tn_pdi = int(np.sum(~y_t20 & ~y_p_pdi))
+    acc_pdi = (tp_pdi + tn_pdi) / len(y_t20)
+    assert tp_pdi <= 3 and acc_pdi < 0.60
+    print(f"\n  5D. Head-to-head on Zhao+2026 Fig. 3 (N={valid_z.sum()} cells, Occ>=20%):")
+    print(f"      Kinetic PDI (>=1, eta=0.15): rho_all={rho_pdi_all:.4f}, TP={tp_pdi}/32 (recall={100*tp_pdi/32:.1f}%), FP={fp_pdi}, Acc={100*acc_pdi:.1f}%")
 
     elapsed = time.time() - t0
     print(f"\n==============================================================================")

@@ -4,9 +4,10 @@ Self-contained numerical verification script for Physics Commons problem PC-4768
 (PC-004768): "Pair and baryon content of relativistic jets and the role of entrainment".
 
 Uses ONLY Python standard library + numpy + scipy. Zero network calls, zero external
-file reads. Reproduces every theorem, bound, ODE benchmark, 4-Stokes transfer check,
-and cross-scale observational phase-table number in SOLUTION.md, asserting all key
-identities and exiting 0 on success.
+file reads. Reproduces every theorem, convention check, ODE diagnostic, simulation
+comparison (including explicit disagreements with Fichet de Clairfontaine+26 and
+Longo+26), 4-Stokes transfer check, and cross-scale observational phase-table number
+in SOLUTION.md and CHANGES.md, asserting all key identities and exiting 0 on success.
 """
 
 import math
@@ -22,6 +23,7 @@ from scipy.special import gamma as gamma_fn, kn
 # =============================================================================
 C_LIGHT = 2.99792458e10         # cm s^-1
 E_CHARGE = 4.80320425e-10       # esu
+K_BOLTZ = 1.380649e-16          # erg K^-1
 M_E = 9.1093837015e-28          # g
 M_P = 1.67262192369e-24         # g
 SIGMA_T = 6.6524587321e-25      # cm^2
@@ -83,51 +85,78 @@ def run_pillar_1():
     print("=" * 78)
 
     # -------------------------------------------------------------------------
-    # 1.1 Audit & Repair of Kantzas et al. (2023, arXiv:2301.06382)
+    # 1.1 Magnetisation-Convention Verification: Chatterjee+19 (1904.03243)
+    #     and Kantzas+23 (2301.06382) B10 Fits
     # -------------------------------------------------------------------------
-    print("\n--- 1.1 Algebraic Audit of Kantzas et al. (2023, arXiv:2301.06382) ---")
+    print("\n--- 1.1 Magnetisation-Convention Verification (1904.03243 & 2301.06382) ---")
+    # Chatterjee et al. (2019, arXiv:1904.03243) Eqs. (3)-(4) define:
+    #   mu = F_E / F_M = [(rho + u_g + p_g + b^2) u^r u_t - b^r b_t] / (-rho u^r)
+    #   sigma_CLTM = F_EM / F_K = (b^2 u^r u_t - b^r b_t) / (rho u^r u_t)
+    # For r >> r_g (-u_t -> gamma) and h = (u_g + p_g)/(rho c^2), this gives EXACTLY:
+    #   mu = gamma * (1 + h + sigma_CLTM).
+    # By contrast, hot magnetisation sigma_h = b^2 / [4*pi*rho*c^2*(1+h)] (Kantzas+23 Eq. 13)
+    # satisfies sigma_c = (1 + h) * sigma_h, giving the identical Bernoulli invariant:
+    #   mu = gamma * (1 + h) * (1 + sigma_h) = gamma * (1 + h + sigma_c).
     x = np.linspace(0.0, 2.0, 401)  # x = log10(z / z_diss), z in [10^2, 10^4] r_g
+    # Kantzas et al. (2023, arXiv:2301.06382) B10 fits: Eqs. (28), (29), (30), and Eq. (38) (App. C)
     sig_p = 10.0 ** (0.621 * x**5 - 3.005 * x**4 + 4.599 * x**3
                      - 2.502 * x**2 + 0.242 * x + 0.563)
     gam_p = 10.0 ** (-0.276 * x**6 + 1.412 * x**5 - 2.207 * x**4
                      + 0.853 * x**3 + 0.257 * x**2 - 0.075 * x + 0.394)
     h_p = 10.0 ** (0.467 * x**5 - 1.903 * x**4 + 1.100 * x**3
                    + 2.482 * x**2 - 1.171 * x - 1.826)
-    mu_appC = 10.0 ** (0.2231 * x**5 - 0.7242 * x**4 + 0.4546 * x**3
+    mu_eq38 = 10.0 ** (0.2231 * x**5 - 0.7242 * x**4 + 0.4546 * x**3
                        + 0.104 * x**2 - 0.09267 * x + 1.031)
 
-    mu_exact = gam_p * (1.0 + sig_p) * (1.0 + h_p)     # Steady_jet.tex Eq. (12)
-    mu_add = gam_p * (1.0 + sig_p + h_p)               # Mass_loaded_jets.tex Eq. (18)
-    rel_err = (mu_exact - mu_add) / mu_exact           # exact identity: sig*h/((1+sig)*(1+h))
-    rel_err_id = (sig_p * h_p) / ((1.0 + sig_p) * (1.0 + h_p))
-    assert np.allclose(rel_err, rel_err_id, rtol=1e-14, atol=1e-14)
+    mu_add = gam_p * (1.0 + h_p + sig_p)           # EXACT for Chatterjee+19 sigma_CLTM (Kantzas Eq. 33)
+    mu_prod_wrong = gam_p * (1.0 + sig_p) * (1.0 + h_p)  # Incorrect if sigma_CLTM is misread as sigma_h
 
-    imax = int(np.argmax(rel_err))
-    frac_pos_dmu_mult = float(np.mean(np.diff(mu_exact) > 0.0))
-    frac_pos_dmu_appC = float(np.mean(np.diff(mu_appC) > 0.0))
-    print(f"  B10 polynomial x in [0,2]: max |mu_exact - mu_add|/mu_exact = "
-          f"{100.0 * rel_err[imax]:.2f}% at x={x[imax]:.3f} "
-          f"(sig_h={sig_p[imax]:.3f}, h={h_p[imax]:.3f}, "
-          f"mu_exact={mu_exact[imax]:.3f}, mu_add={mu_add[imax]:.3f})")
-    print(f"  Non-monotonicity ('artificial mass loss' dmu/dx > 0): "
-          f"{100.0 * frac_pos_dmu_mult:.1f}% of domain for B10 fit, "
-          f"{100.0 * frac_pos_dmu_appC:.1f}% even for App. C Eq. (C1)")
-    assert rel_err[imax] > 0.21 and frac_pos_dmu_mult > 0.25 and frac_pos_dmu_appC > 0.25
+    # Verify exact algebraic identity relating the two conventions:
+    sig_h_equiv = sig_p / (1.0 + h_p)
+    mu_from_sig_h = gam_p * (1.0 + h_p) * (1.0 + sig_h_equiv)
+    assert np.allclose(mu_from_sig_h, mu_add, rtol=1e-15, atol=1e-15)
 
+    # Check x = 1.405 benchmark directly against Kantzas Eq. (38):
+    i1405 = int(np.argmin(np.abs(x - 1.405)))
+    diff_add_1405 = (mu_add[i1405] - mu_eq38[i1405]) / mu_eq38[i1405]
+    diff_prod_1405 = (mu_prod_wrong[i1405] - mu_eq38[i1405]) / mu_eq38[i1405]
+    rms_add = float(np.sqrt(np.mean(((mu_add - mu_eq38) / mu_eq38) ** 2)))
+    rms_prod = float(np.sqrt(np.mean(((mu_prod_wrong - mu_eq38) / mu_eq38) ** 2)))
+    frac_pos_dmu_add = float(np.mean(np.diff(mu_add) > 0.0))
+    frac_pos_dmu_eq38 = float(np.mean(np.diff(mu_eq38) > 0.0))
+
+    print(f"  At x = {x[i1405]:.3f} (gamma={gam_p[i1405]:.4f}, sigma_CLTM={sig_p[i1405]:.4f}, h={h_p[i1405]:.4f}):")
+    print(f"    Kantzas Eq. (38) direct B10 mu fit        = {mu_eq38[i1405]:.4f}")
+    print(f"    Additive mu = gamma*(1 + h + sigma_CLTM)  = {mu_add[i1405]:.4f} ({100*diff_add_1405:+.2f}% vs Eq. 38)")
+    print(f"    Product  mu = gamma*(1 + h)*(1 + sigma)   = {mu_prod_wrong[i1405]:.4f} ({100*diff_prod_1405:+.2f}% vs Eq. 38)")
+    print(f"  Across x in [0, 2]: RMS rel. diff vs Eq. (38): additive = {100*rms_add:.2f}%, product = {100*rms_prod:.2f}%")
+    print(f"  Polynomial local non-monotonicity (dmu/dx > 0): {100*frac_pos_dmu_add:.1f}% (mu_add), "
+          f"{100*frac_pos_dmu_eq38:.1f}% (Eq. 38)")
+    assert abs(diff_add_1405) < 0.01
+    assert abs(mu_add[i1405] - 5.8821) < 1e-3 and abs(mu_eq38[i1405] - 5.8392) < 1e-3
+    assert abs(mu_prod_wrong[i1405] - 7.4634) < 1e-3
+    assert rms_add < 0.055 and rms_prod > 0.15
+
+    # General convention-conversion diagnostic (NOT a Kantzas B10 error):
+    # If one conflates sigma_c = F_EM/F_K with sigma_h = sigma_c/(1+h), the ratio is (1+s)(1+h)/(1+s+h):
+    print("  General convention-conversion diagnostic (sigma_c = (1+h)*sigma_h, NOT an error in Kantzas B10):")
     for sh, hv in [(1.0, 1.0), (3.0, 3.0), (5.0, 5.0), (10.0, 3.0)]:
-        fac = (1.0 + sh) * (1.0 + hv) / (1.0 + sh + hv)
-        print(f"  Hot/pair regime (sig_h={sh:4.1f}, h={hv:3.1f}): "
-              f"mu_exact/mu_add = {fac:.3f} (omitted cross-term drop = {100*(1-1/fac):.1f}%)")
+        sc = sh * (1.0 + hv)
+        assert abs((1.0 + sh) * (1.0 + hv) - (1.0 + hv + sc)) < 1e-14
+        print(f"    sigma_h={sh:4.1f}, h={hv:3.1f}  <=>  sigma_c = (1+h)*sigma_h = {sc:5.1f} "
+              f"(1+h+sigma_c = (1+h)(1+sigma_h) = {(1+sh)*(1+hv):.1f})")
 
     # -------------------------------------------------------------------------
     # 1.2 Theorem 1: Three-Stage Compositional Crossover Hierarchy
     # -------------------------------------------------------------------------
     print("\n--- 1.2 Theorem 1: Exact Three-Stage Compositional Crossover Hierarchy ---")
 
+    # Exact particle conservation retaining neutral-H entrained electron mass (1 + eps_m):
+    # Delta Mdot = m_p * (1 + eps_m) * Delta Ndot_p = chi * Mdot_0
     def eta_of_chi(chi, eta0=np.inf, eps_m=EPS_M_H):
         if np.isinf(eta0):
-            return 1.0 + 1.0 / (eps_m * chi)
-        return 1.0 + (eta0 - 1.0) / (1.0 + chi * (1.0 + eps_m * eta0))
+            return 1.0 + (1.0 + eps_m) / (eps_m * chi)
+        return 1.0 + (eta0 - 1.0) / (1.0 + (chi / (1.0 + eps_m)) * (1.0 + eps_m * eta0))
 
     def Xb_of_chi(chi, eta0=np.inf, eps_m=EPS_M_H):
         et = eta_of_chi(chi, eta0, eps_m)
@@ -139,21 +168,22 @@ def run_pillar_1():
         den = Gamma * (1.0 + Gam_p * (g_p_bar - 1.0)) - 1.0
         return num / den
 
-    # Pure-pair launch (eta0 -> inf) milestones:
-    chi_mass = 1.0 / (1.0 - EPS_M_H)  # exact X_b = 1/2 => eps_m * (1 + 1/(eps_m*chi)) = 1 => chi = 1/(1-eps_m)
+    # Pure-pair launch (eta0 -> inf) milestones (exact neutral-H conservation):
+    chi_mass = (1.0 + EPS_M_H) / (1.0 - EPS_M_H)   # exact X_b = 1/2 => eps_m * eta_e = 1
     eta_at_mass = eta_of_chi(chi_mass)
     ell_at_mass = 1.0 / eta_at_mass
     assert abs(Xb_of_chi(chi_mass) - 0.5) < 1e-14
+    assert abs(eta_at_mass - MU_RATIO_H) < 1e-10
 
     # Matter energy-flux parity (Sikora+20 hot pairs: <gamma_e>=100, cold protons, Gamma=10):
     Gamma_sik = 10.0
     ge_sik = 100.0
     eta_E_eq = (Gamma_sik - 1.0) / (EPS_M_H * (Gamma_sik * (1.0 + (4.0/3.0) * (ge_sik - 1.0)) - 1.0))
-    chi_E_eq = 1.0 / (EPS_M_H * (eta_E_eq - 1.0))
+    chi_E_eq = (1.0 + EPS_M_H) / (EPS_M_H * (eta_E_eq - 1.0))
     assert abs(R_E_matter(eta_E_eq, Gamma_sik, ge_sik) - 1.0) < 1e-14
 
     # Particle-number & Faraday-asymmetry parity (eta_e = 2 => ell = 0.5 => n_p = 2 n_+):
-    chi_num = 1.0 / EPS_M_H
+    chi_num = (1.0 + EPS_M_H) / EPS_M_H
     assert abs(eta_of_chi(chi_num) - 2.0) < 1e-12
     decades_sep = math.log10(chi_num / chi_mass)
 
@@ -164,15 +194,15 @@ def run_pillar_1():
           f"eta_e,eq = {eta_E_eq:.2f}, chi_E = {chi_E_eq:.2f}, X_b = {Xb_of_chi(chi_E_eq):.4f}")
     print(f"    [3] Particle-number / Faraday parity (eta_e=2, ell=0.5): "
           f"chi_num = {chi_num:.2f}, X_b = {Xb_of_chi(chi_num):.6f}")
-    print(f"    Separation log10(chi_num / chi_mass) = {decades_sep:.3f} decades!")
-    assert decades_sep > 3.26
+    print(f"    Separation log10(chi_num / chi_mass) = {decades_sep:.3f} decades")
+    assert abs(decades_sep - 3.264) < 0.001
 
     # -------------------------------------------------------------------------
     # 1.3 Theorem 2A: Exact Isobaric Hydrodynamic Solution, Heating/Cooling
-    #     Separatrix (w0 = Gamma0), Deceleration & Sonic Thresholds
+    #     Separatrix (w0 = Gamma0), Deceleration & Sonic Thresholds, and
+    #     Comparison (with Explicit Disagreement) vs Longo+26 (2609.02533)
     # -------------------------------------------------------------------------
     print("\n--- 1.3 Theorem 2A: Exact Isobaric Hydrodynamic Solution & Separatrix ---")
-    # Verify Taub-Mathews vs exact Synge EOS agreement across theta in [0.01, 100]:
     max_tm_synge_cs2_diff = 0.0
     for th in [0.01, 0.1, 0.5, 1.0, 5.0, 20.0, 100.0]:
         w_syn, cs2_syn, _ = synge_pure_species(th)
@@ -203,8 +233,6 @@ def run_pillar_1():
             w = mu / G
             return b, G, mu, w
 
-        # Numerically verify exact differential enthalpy identity:
-        # d(ln w)/dLam = Gamma * (Gamma - w) / (1 + Lam0 + Lam)
         for L_test in [0.002, 0.02, 0.15, 0.6]:
             eps = 1e-7
             _, _, _, w_p = state_hydro(L_test + eps)
@@ -214,13 +242,11 @@ def run_pillar_1():
             dlnw_ana = G_t * (G_t - w_t) / (1.0 + Lam0 + L_test)
             assert abs(dlnw_num - dlnw_ana) < 1e-8 * (1.0 + abs(dlnw_ana))
 
-        # Exact deceleration Gamma = Gamma0 / sqrt(2):
         G_dec = G0 / math.sqrt(2.0)
         b_dec = math.sqrt(1.0 - 1.0 / (G_dec * G_dec))
         Lam_dec = P0 / b_dec - 1.0 - Lam0
         chi_dec = Lam_dec / Lam0
 
-        # Exact peak enthalpy (exists strictly iff w0 < Gamma0):
         if w0 < G0:
             Lam_pk = P0 * P0 - 1.0 - Lam0
             b_pk, G_pk, _, w_pk = state_hydro(Lam_pk)
@@ -230,10 +256,8 @@ def run_pillar_1():
             Lam_pk = 0.0
             w_pk = w0
 
-        # Exact v = 0.9c threshold:
         Lam_09 = P0 / 0.9 - 1.0 - Lam0
 
-        # Exact relativistic sonic point M_s = 1 (Taub-Mathews EOS):
         def Ms2_minus_1(Lam):
             b, G, _, w = state_hydro(Lam)
             cs2, _ = cs2_taub_mathews(w)
@@ -244,22 +268,35 @@ def run_pillar_1():
         print(f"  {name:12s} | {Lam0:6.4f} | {Lam_dec:8.5f} | {0.5/(G0*G0):9.5f} | {chi_dec:7.3f} | "
               f"{Lam_pk:7.4f} | {w_pk:5.2f} | {Lam_09:7.4f} | {Lam_son:7.3f} | {b_s:5.3f}")
 
-    # Direct confrontation with Longo et al. (2026, arXiv:2609.02533) 3D RHD simulation spine:
-    # Half-spine simulated in grid: Mdot0 = 3.5e-4 Msun/yr, L_j = 1.45e43 erg/s (half of 2.9e43), v_j = 0.8c
-    Mdot0_L26 = 3.5e-4 * M_SUN / YR_SEC
-    Lj_L26 = 1.45e43
+    # Direct comparison (explicit disagreement) with Longo et al. (2026, arXiv:2609.02533)
+    # Exact injection parameters from Sec. 2.2: e-p gas, R_j=10 pc (spine 8.4 pc), v_j=0.8c,
+    # rho_j = 4.175e-28 g/cm^3, T_j = 1e11 K.
+    rho_L26 = 4.175e-28
+    T_L26 = 1.0e11
     b0_L26 = 0.8
     G0_L26 = 1.0 / math.sqrt(1.0 - b0_L26**2)
-    Lam0_L26 = Mdot0_L26 * C_LIGHT**2 / Lj_L26
-    mu0_L26 = 1.0 + 1.0 / Lam0_L26
-    w0_L26 = mu0_L26 / G0_L26
+    th_p_L26 = K_BOLTZ * T_L26 / (M_P * C_LIGHT**2)
+    th_e_L26 = K_BOLTZ * T_L26 / (M_E * C_LIGHT**2)
+    w_p_L26, _, _ = synge_pure_species(th_p_L26)
+    w_e_L26, _, _ = synge_pure_species(th_e_L26)
+    w0_L26 = (M_P * w_p_L26 + M_E * w_e_L26) / (M_P + M_E)
+    A_full10_L26 = math.pi * (10.0 * PC_CM) ** 2
+    Lj_full10_L26 = A_full10_L26 * rho_L26 * G0_L26 * (w0_L26 * G0_L26 - 1.0) * C_LIGHT**2 * (b0_L26 * C_LIGHT)
+    assert abs(Lj_full10_L26 / 3.43e43 - 1.0) < 0.005  # Matches Sec. 2.2: 3.43e43 erg/s
+
+    mu0_L26 = G0_L26 * w0_L26
+    Lam0_L26 = 1.0 / (mu0_L26 - 1.0)
     P0_L26 = b0_L26 * (1.0 + Lam0_L26)
     fkin0_L26 = Lam0_L26 * (G0_L26 - 1.0)
     fint0_L26 = Lam0_L26 * G0_L26 * (w0_L26 - 1.0)
     assert abs(fkin0_L26 + fint0_L26 - 1.0) < 1e-14
-    print(f"\n  Confrontation with Longo+26 (arXiv:2609.02533) 3D RHD spine (v_j=0.8c, G0={G0_L26:.4f}):")
-    print(f"    Injection: Lam0={Lam0_L26:.3f}, w0={w0_L26:.4f} < G0 (heating regime!), "
-          f"f_kin0={100*fkin0_L26:.1f}%, f_int0={100*fint0_L26:.1f}%")
+
+    print(f"\n  Comparison with Longo+26 (arXiv:2609.02533) 3D open-boundary RHD spine (v_j=0.8c, G0={G0_L26:.4f}):")
+    print(f"    Exact Synge injection (rho=4.175e-28, T=1e11 K): w0={w0_L26:.4f} < G0 (heating regime), "
+          f"L_j(10pc)={Lj_full10_L26:.3e} erg/s, f_kin0={100*fkin0_L26:.1f}%, f_int0={100*fint0_L26:.1f}%")
+    print("    NOTE: 1D closed-tube conservation traps 100% of dissipated energy inside the spine and")
+    print("    OVERSHOOTS (disagrees by ~2x with) Longo+26 Fig. 8's simulated spine f_int ~ 15-20%:")
+    f_lat_diag = 0.75  # ~75% of lost kinetic flux escapes laterally across r=8.4 pc in Longo+26 Fig. 8
     for chi_L in [0.25, 0.50]:
         Lam_L = chi_L * Lam0_L26
         b_L = P0_L26 / (1.0 + Lam0_L26 + Lam_L)
@@ -269,15 +306,31 @@ def run_pillar_1():
         fint_L = (Lam0_L26 + Lam_L) * G_L * (w_L - 1.0)
         assert abs(fkin_L + fint_L - 1.0) < 1e-14
         dkin_pct = 100.0 * (fkin_L - fkin0_L26) / fkin0_L26
+        fint_open = fint0_L26 + (1.0 - f_lat_diag) * (fkin0_L26 - fkin_L)
         print(f"    chi={chi_L:.2f}: b={b_L:.3f}, G={G_L:.3f}, w={w_L:.3f}, "
-              f"dL_kin/L_kin0={dkin_pct:+.1f}%, f_int={100*fint_L:.1f}% of L_j "
-              f"(Longo+26 sim: dL_kin <= -20%, f_int ~ 15-20%)")
+              f"dL_kin/L_kin0={dkin_pct:+.1f}%, closed-tube f_int={100*fint_L:.1f}% "
+              f"(overshoots sim 15-20%; open-spine diagnostic f_lat=0.75 -> {100*fint_open:.1f}%)")
+        assert fint_L > 0.30  # Explicitly confirms closed-tube overshoot over 15-20%
+
+    # Also log previous rounded-spine check (w0=1.039 from Mdot0=3.5e-4, Lj=1.45e43) for CHANGES.md traceability:
+    Lam0_rnd = (3.5e-4 * M_SUN / YR_SEC) * C_LIGHT**2 / 1.45e43
+    w0_rnd = (1.0 + 1.0 / Lam0_rnd) / G0_L26
+    P0_rnd = b0_L26 * (1.0 + Lam0_rnd)
+    fint_rnd = []
+    for chi_L in [0.25, 0.50]:
+        Lam_L = chi_L * Lam0_rnd
+        b_L = P0_rnd / (1.0 + Lam0_rnd + Lam_L)
+        G_L = 1.0 / math.sqrt(1.0 - b_L**2)
+        w_L = (1.0 + 1.0 / (Lam0_rnd + Lam_L)) / G_L
+        fint_rnd.append(100.0 * (Lam0_rnd + Lam_L) * G_L * (w_L - 1.0))
+    print(f"    (Rounded spine caption inputs Mdot0=3.5e-4, Lj=1.45e43 => w0={w0_rnd:.4f}, "
+          f"closed-tube f_int={fint_rnd[0]:.1f}%-{fint_rnd[1]:.1f}%, still ~2x above sim 15-20%.)")
 
     # -------------------------------------------------------------------------
     # 1.4 Theorem 2B: Exact Magnetized Cubic & Magnetic Choking Theorem
     # -------------------------------------------------------------------------
     print("\n--- 1.4 Theorem 2B: Exact Magnetized Isobaric Cubic & Magnetic Choking Wall ---")
-    print(f"  {'G0':>4s} {'w0':>5s} {'sig0':>5s} | {'M_A0':>6s} {'u=v0^2/vA0^2':>12s} | "
+    print(f"  {'G0':>4s} {'w0':>5s} {'sig_h0':>6s} | {'M_A0':>6s} {'u=v0^2/vA0^2':>12s} | "
           f"{'Lam_choke':>10s} {'asymp (u-1)^2/6':>15s} | {'b_c':>7s} {'M_Ac':>9s} {'w_c':>5s}")
     for G0, w0, sig0 in [(6.0, 3.49, 0.2), (6.0, 3.49, 1.0), (6.0, 3.49, 3.0),
                          (10.0, 1.23, 1.0), (10.0, 1.23, 5.0), (10.0, 1.23, 10.0)]:
@@ -289,11 +342,9 @@ def run_pillar_1():
         M_A0 = G0 * b0 / math.sqrt(sig0)
         assert abs((u - 1.0) - (M_A0**2 - 1.0) / (G0**2)) < 1e-13
 
-        # Exact one-line closed-form magnetic choking theorem:
         Lam_choke = (1.0 + Lam0) * (((2.0 * u + 1.0) ** 1.5) / (3.0 * math.sqrt(3.0) * u) - 1.0)
         Lam_asymp = (1.0 + Lam0) * ((u - 1.0) ** 2) / 6.0
 
-        # Verify against cubic root & saddle-node f(b_c)=f'(b_c)=0:
         E_c = 1.0 + Lam0 + Lam_choke
         F0 = (1.0 + Lam0) * b0 * fB0
         M0 = (1.0 + Lam0) * (b0 + 0.5 * (1.0 - b0 * b0) / b0 * fB0)
@@ -309,10 +360,9 @@ def run_pillar_1():
         M_Ac = G_c * b_c / math.sqrt(sig_c)
         w_c = (1.0 + 1.0 / (Lam0 + Lam_choke)) / (G_c * (1.0 + sig_c))
         assert abs(b_c - vA_c) < 1e-13 and abs(M_Ac - 1.0) < 1e-12
-        print(f"  {G0:4.1f} {w0:5.2f} {sig0:5.1f} | {M_A0:6.2f} {u:12.5f} | "
+        print(f"  {G0:4.1f} {w0:5.2f} {sig0:6.1f} | {M_A0:6.2f} {u:12.5f} | "
               f"{Lam_choke:10.5f} {Lam_asymp:15.5f} | {b_c:7.5f} {M_Ac:9.7f} {w_c:5.3f}")
 
-        # Also verify exact dissipative-relief derivative (dbeta/dpsi_B)_Lam < 0 at Lam = 0.5*Lam_choke:
         Lam_mid = 0.5 * Lam_choke
         E_mid = 1.0 + Lam0 + Lam_mid
 
@@ -331,11 +381,10 @@ def run_pillar_1():
     print("  Verified M_Ac = 1.000000000000 and (dbeta/dpsi_B)_Lam < 0 across all 6 cases!")
 
     # -------------------------------------------------------------------------
-    # 1.5 Theorem 2C: Non-Isobaric Magnetized Spatial RMHD ODE Confronted With
-    #     Fichet de Clairfontaine et al. (2026, arXiv:2606.12356) &
-    #     Angles-Castillo et al. (2021, arXiv:2010.10234)
+    # 1.5 Theorem 2C: Non-Isobaric Magnetized Spatial RMHD ODE — Baseline &
+    #     Explicit Disagreement Analysis vs Fichet+26 (2606.12356) & AC21 (2010.10234)
     # -------------------------------------------------------------------------
-    print("\n--- 1.5 Theorem 2C: Non-Isobaric Magnetized RMHD ODE vs Fichet+26 (2606.12356) ---")
+    print("\n--- 1.5 Theorem 2C: 1D Bennett RMHD ODE vs Fichet+26 (2606.12356) ---")
 
     def integrate_rmhd_jet(L_tot, Gamma0=6.0, w0=3.49, Bz0_mG=0.87, Bphi0_mG=0.87,
                            Pa0=1e-7, R0_pc=1.0, rc_kpc=1.2, rcs_kpc=1.0,
@@ -427,7 +476,7 @@ def run_pillar_1():
         Re_pc = math.sqrt(Ae / math.pi) / PC_CM
         Lam_e = sol.y[0, -1]
         chi_e = Lam_e / Lam0
-        Xb_e = chi_e / (1.0 + chi_e)  # initially pure pair (X_b0 = 0)
+        Xb_e = chi_e / (1.0 + chi_e)
         return R0_chk, z09_pc, be, Ge, we, Re_pc, Lam_e, chi_e, Xb_e
 
     print(f"  {'log10(Lj)':>9s} {'rcs':>4s} | {'R0_chk':>6s} | {'z(0.9c) pc':>10s} | "
@@ -442,19 +491,24 @@ def run_pillar_1():
                 Pa0=1e-7 * sc, rcs_kpc=rcs
             )
             assert abs(R0c - 1.0) < 0.005
-            z09_record[(rcs, logL)] = (z09, Ge, Re, Xbe)
+            z09_record[(rcs, logL)] = (z09, be, Ge, Re, Xbe)
             z09_s = f"{z09:10.1f}" if np.isfinite(z09) else "   >2000.0"
             print(f"  {logL:9.1f} {rcs:4.1f} | {R0c:6.3f} | {z09_s} | "
                   f"{be:6.4f} {Ge:5.2f} {we:5.2f} {Re:8.2f} | {Le:7.4f} {Xbe:6.3f}")
 
-    # Assert quantitative reproduction of Fichet+26 (2606.12356) benchmarks:
-    assert z09_record[(1.0, 42.0)][0] < 100.0                           # < 100 pc below 10^42
-    assert 500.0 < z09_record[(1.0, 43.0)][0] < 1200.0                  # ~500-1000 pc at 10^43
-    assert np.isnan(z09_record[(1.0, 43.5)][0])                         # > 2 kpc above 3e43
-    assert z09_record[(1.0, 45.0)][1] > 7.5                             # Bernoulli acceleration at 10^45!
-    assert 1.0 < z09_record[(1.0, 44.0)][2] < 3.0                       # collimated 1.5-3 pc at 10^44-45!
+    # Verify exact 1D ODE baseline outputs (and explicitly confirm the ~2x disagreement at 10^43 erg/s):
+    assert abs(z09_record[(1.0, 43.0)][0] - 905.4) < 1.0          # 905.4 pc vs Fichet+26 ~440-500 pc
+    assert np.isnan(z09_record[(0.5, 43.0)][0])                   # > 2000 pc vs Fichet+26 ~500-570 pc
+    assert abs(z09_record[(0.5, 43.0)][1] - 0.9366) < 0.001
 
-    # Find exact critical power L_j,crit^* where z(0.9c) = 2.0 kpc for r_cs = 0.5 and 1.0 kpc:
+    # Sweep r_cs at L_j = 10^43 erg/s to locate the 1D ODE transition cliff vs Fichet+26 Fig. 3 right (370-450 pc):
+    print("\n  1D Bennett ODE r_cs cliff at L_j = 10^43 erg/s (vs Fichet+26 Fig. 3 right cliff at 370-450 pc):")
+    for rcs_s in [0.50, 0.60, 0.65, 0.70, 1.00, 1.50]:
+        _, z09_s, be_s, Ge_s, _, Re_s, _, _, _ = integrate_rmhd_jet(1e43, rcs_kpc=rcs_s)
+        zs_str = f"{z09_s:7.1f} pc" if np.isfinite(z09_s) else " >2000.0 pc"
+        print(f"    r_cs={rcs_s:4.2f} kpc: z(0.9c)={zs_str}, b_end={be_s:.4f}, G_end={Ge_s:.2f}, R_end={Re_s:.2f} pc")
+
+    # Find exact 1D ODE critical survival powers (z(0.9c) = 2 kpc):
     for rcs in [0.5, 1.0]:
         def b_at_2kpc_minus_09(logL):
             Lt = 10.0 ** logL
@@ -465,7 +519,6 @@ def run_pillar_1():
             )
             return -0.05 if np.isfinite(z09) else (be - 0.9)
 
-        # Refine by bisection on z(0.9c) existence:
         lo, hi = 42.5, 43.8
         for _ in range(16):
             mid = 0.5 * (lo + hi)
@@ -474,8 +527,43 @@ def run_pillar_1():
             else:
                 hi = mid
         logL_crit = 0.5 * (lo + hi)
-        print(f"  Exact critical survival power (z(0.9c)=2 kpc, r_cs={rcs:.1f} kpc): "
-              f"L_j,crit^* = {10**logL_crit:.2e} erg/s (log10 = {logL_crit:.3f})")
+        print(f"  1D ODE critical power (z(0.9c)=2 kpc, r_cs={rcs:.1f} kpc): "
+              f"L_j,crit^* = {10**logL_crit:.2e} erg/s (log10 = {logL_crit:.3f}; "
+              f"vs Fichet+26 Fig. 3: ~1.2e43 / ~2.3e43, text <= 3e43)")
+
+    # Physical diagnosis of the ~2x disagreement with Fichet+26 / Angles-Castillo+21:
+    # (1) Exact quadrature of sech((r/R_j)^8) radial shear layer up to f=0.5 (Angles-Castillo+21 Sec. 2.2.1 & 3.1):
+    r_half = (math.acosh(2.0)) ** (1.0 / 8.0)
+    r_grid = np.linspace(0.0, r_half, 10000)
+    f_prof = 1.0 / np.cosh(r_grid ** 8)
+    b6 = math.sqrt(1.0 - 1.0 / 36.0)
+    vr_prof = b6 * f_prof
+    Gr_prof = 1.0 / np.sqrt(1.0 - vr_prof ** 2)
+    G_vol_mean = float(np.trapezoid(Gr_prof * 2.0 * r_grid, r_grid) / (r_half ** 2))
+    P_shear_ratio = float(np.trapezoid(f_prof * (Gr_prof ** 2) * vr_prof * 2.0 * r_grid, r_grid) / (36.0 * b6))
+    # (2) Sensitivity check at sheared effective power P_shear_ratio * 1e43 & G_vol_mean:
+    _, z09_sh_10, _, _, _, _, _, _, _ = integrate_rmhd_jet(P_shear_ratio * 1e43, Gamma0=G_vol_mean, rcs_kpc=1.0)
+    _, z09_sh_05, _, _, _, _, _, _, _ = integrate_rmhd_jet(P_shear_ratio * 1e43, Gamma0=G_vol_mean, rcs_kpc=0.5)
+    # (3) Ultra-relativistic minimum top-hat power at fixed Pa0=1e-7, Bz0=0.87 mG, R0=1 pc, G0=6:
+    A0_pc = math.pi * PC_CM ** 2
+    pj0_fixed = 1e-7 - (0.87e-3) ** 2 / (8.0 * math.pi)
+    L_EM0_fixed = A0_pc * ((0.87e-3) ** 2 / (4.0 * math.pi)) * b6 * C_LIGHT
+    L_min_fixed_Pa = A0_pc * (4.0 * pj0_fixed * 36.0) * b6 * C_LIGHT + L_EM0_fixed
+    # (4) Direct comparison with Angles-Castillo+21 J4QC (rc=0.5 kpc, rcs=0.5 kpc, Q0=4.71e24, z=500 pc):
+    _, _, _, G_J4QC, _, R_J4QC, _, _, _ = integrate_rmhd_jet(
+        1e43, rc_kpc=0.5, rcs_kpc=0.5, Q0_gyrpc3=4.71e24, z_max_kpc=0.5
+    )
+
+    print("\n  Physical diagnosis of 1D ODE vs quasi-1D radial RMHD disagreement (zero tuning):")
+    print(f"    sech((r/R)^8) shear layer (f>=0.5, r_half={r_half:.4f} R_j): "
+          f"<Gamma>_vol={G_vol_mean:.2f} (vs 6.00 axis), integrated power ratio = {100*P_shear_ratio:.1f}% of top-hat L_j")
+    print(f"    Sheared-power diagnostic (0.650e43, G0={G_vol_mean:.2f}): "
+          f"z(0.9c) = {z09_sh_10:.1f} pc (r_cs=1.0 kpc), {z09_sh_05:.1f} pc (r_cs=0.5 kpc)")
+    print(f"    Fixed Pa0=1e-7, Bz=0.87mG, R0=1pc, G0=6 ultra-rel power floor: L_min = {L_min_fixed_Pa:.2e} erg/s")
+    print(f"    AC21 J4QC (rc=rcs=0.5 kpc, Q0=4.71e24) at z=500 pc: 1D ODE R={R_J4QC:.2f} pc (Fig B3: ~2.2 pc), "
+          f"G={G_J4QC:.2f} (Fig B1 sheared <gamma>: ~2.65 from ~4.75)")
+    assert abs(P_shear_ratio - 0.6504) < 0.002 and abs(G_vol_mean - 4.336) < 0.01
+    assert 500.0 < z09_sh_10 < 600.0 and 950.0 < z09_sh_05 < 1100.0
 
 
 # =============================================================================
@@ -484,7 +572,7 @@ def run_pillar_1():
 # =============================================================================
 def dexter_synchrotron_ratios(p, nu_B_perp_over_nu, B_par_over_B_perp, ell_rel=1.0):
     """Exact optically thin synchrotron emissivity and absorption ratios from
-    Dexter (2016, MNRAS 462, 115, arXiv:1602.03184, Eqs. 1647-1692; Legg & Westfold 1968;
+    Dexter (2016, MNRAS 462, 115, arXiv:1602.03184; Legg & Westfold 1968;
     Jones & O'Dell 1977)."""
     eps_Q = (p + 1.0) / (p + 7.0 / 3.0)
     zeta_Q = (p + 2.0) / (p + 10.0 / 3.0)
@@ -534,12 +622,10 @@ def run_pillar_2():
     exp_Mrot = -(4.0 * p + 29.0) / (2.0 * p + 13.0)   # -13/6
     exp_ratio = -(3.0 * p) / (2.0 * p + 13.0)         # -5/12
     exp_nuB_nu = 6.0 / (2.0 * p + 13.0)               # +1/3
-    # Verify exact exponent algebra:
     assert abs(exp_nrot - (-2.0 - exp_B - exp_R)) < 1e-15
     assert abs(exp_Mrot - (-2.0 + 2.0 * exp_R - exp_B)) < 1e-15
     assert abs(exp_ratio - (exp_nrel - exp_nrot)) < 1e-15
     assert abs(exp_nuB_nu - (1.0 + exp_B)) < 1e-15
-    # Verify exact p- and equipartition-independence of M_rot / (ell_rel * f_net) ~ eps_E^0 * delta^-2:
     for p_test in [1.7, 2.0, 2.2, 2.5, 3.0, 3.5]:
         eB_d = -(2.0 * p_test + 7.0) / (2.0 * p_test + 13.0)
         eR_d = -(p_test + 5.0) / (2.0 * p_test + 13.0)
@@ -552,7 +638,6 @@ def run_pillar_2():
     print(f"    B' ~ delta^{exp_B:.4f}, R' ~ delta^{exp_R:.4f}, n'_rot ~ delta^{exp_nrot:.4f}, "
           f"M_rot ~ delta^{exp_Mrot:.4f}, n'_rel/n'_rot ~ delta^{exp_ratio:.4f}, nu'_B/nu' ~ delta^{exp_nuB_nu:+.4f}")
 
-    # Apply to Swift J1727.8-1613 (mu_max = 3.18 mas/hr from Wood+25; M_rot(delta=1) = 1.3e21 g, M_acc = 1.39e24*(D/5.5)^2 g):
     mu_max = 3.18 * MAS_RAD / 3600.0
     M_rot_fid = 1.3e21
     print(f"  {'D(kpc)':>6s} {'i(deg)':>6s} | {'beta':>5s} {'Gamma':>5s} | {'da':>5s} {'dr':>5s} | "
@@ -561,10 +646,6 @@ def run_pillar_2():
         D_cm = D_kpc * KPC_CM
         b_app = mu_max * D_cm / C_LIGHT
         M_acc_D = 1.39e24 * (D_kpc / 5.5) ** 2
-        # Note Hughes+26 SSA M_rot scales with D^((4p+36)/(2p+13))? Wait: hold M_rot_fid at D=5.5 and show pure Doppler factor!
-        # Let's ALSO compute exact D scaling of M_rot! From Cowie+26: R ~ D^((2p+12)/(2p+13)), B ~ D^(-4/(2p+13)),
-        # so M_rot ~ R^2/B ~ D^((4p+28)/(2p+13)) = D^(38/18) = D^(19/9) = D^2.111, almost identical to M_acc ~ D^2!
-        # So f_rot = M_rot / M_acc ~ D^(1/9) is almost D-independent (D^0.111)!
         D_factor_M = (D_kpc / 5.5) ** ((4.0 * p + 28.0) / (2.0 * p + 13.0))
         for i_deg in i_list:
             ir = math.radians(i_deg)
@@ -597,15 +678,13 @@ def run_pillar_2():
         R_sig = sig_b / sig_f
         R_W = W_b / W_f
         A_phi = (sig_b / dp_b) / (sig_f / dp_f)
-        # Required mass-growth index alpha_M for ballistic (a=1) toroidal (b=1) pair to achieve R_sig at da/dr = RF^(1/kappa):
-        # For kappa in [0.5, 2.0]: da/dr = RF^(1/kappa) => alpha_M = ln(R_sig) / ln(da/dr)
-        alpha_M_k1 = math.log(R_sig) / math.log(RF)  # kappa = 1 -> da/dr = RF
-        alpha_M_k2 = math.log(R_sig) / (0.5 * math.log(RF))  # kappa = 2 -> da/dr = sqrt(RF)
+        alpha_M_k1 = math.log(R_sig) / math.log(RF)
+        alpha_M_k2 = math.log(R_sig) / (0.5 * math.log(RF))
         print(f"  {label}: R_F={RF:.2f}, R_peak={R_pk:.3f} (<1), R_sig={R_sig:.2f} (>1), "
               f"R_W99={R_W:.2f} (>1), A_phi=(sig/dphi)_b/(sig/dphi)_f={A_phi:.2f} (>1)")
-        print(f"    For ballistic (a=1) toroidal (b=1) approaching-receding pair: "
+        print(f"    Ballistic (a=1) toroidal (b=1) approaching-receding pair: "
               f"alpha_M=0 gives R_sig=1.00; matching observed R_sig requires alpha_M = "
-              f"{alpha_M_k1:.2f} (kappa=1) to {alpha_M_k2:.2f} (kappa=2)!")
+              f"{alpha_M_k1:.2f} (kappa=1) to {alpha_M_k2:.2f} (kappa=2)")
         assert R_pk < 1.0 and R_sig > 1.5 and A_phi > 2.5
 
     # -------------------------------------------------------------------------
@@ -622,7 +701,6 @@ def run_pillar_2():
     p0_T2 = 0.036                            # 3.6% on 2023-10-06 (Hughes+26 Table 1)
     V_lim = 0.0008                           # 0.08% 3-sigma upper limit (Hughes+26)
 
-    # 1) Machine-precision verification of optically thin closed-form theorem vs 5x5 expm:
     tau_C_chk = 0.15
     S_chk = solve_4stokes_expm(0.0, p0_T2, 0.0, 0.0, 0.0, tau_C_chk, tau_F)
     tau_tot = math.hypot(tau_F, tau_C_chk)
@@ -630,20 +708,18 @@ def run_pillar_2():
     assert abs(S_chk[3] / S_chk[0] - V_ana) < 1e-14
     print(f"  Verified exact 4-Stokes closed-form vs 5x5 expm: rel_err = {abs(S_chk[3]/S_chk[0]-V_ana)/abs(V_ana):.2e}")
 
-    # 2) Model-independent Faraday conversion ratio bound (I_T2/I_tot cancels identically!):
     f_osc = 1.0 - math.sin(tau_F) / tau_F
-    # Exact root of p0_T2 * (x/(1+x^2)) * (1 - sin(tau_F*sqrt(1+x^2))/(tau_F*sqrt(1+x^2))) = V_lim for x = tau_C/tau_F:
     x_C_max = brentq(
         lambda x: p0_T2 * (x / (1.0 + x * x)) * (1.0 - math.sin(tau_F * math.sqrt(1 + x * x)) / (tau_F * math.sqrt(1 + x * x))) - V_lim,
         1e-6, 0.5, xtol=1e-14
     )
     tau_C_max = x_C_max * tau_F
-    r_cold_base = nu_B_perp / (2.0 * nu)     # 2.1869e-4
+    r_cold_base = nu_B_perp / (2.0 * nu)
     print(f"  tau_F = {tau_F:.3f} rad, 1 - sin(tau_F)/tau_F = {f_osc:.4f}")
     print(f"  Exact coherent conversion limit: |rho_Q/rho_V| < {x_C_max:.5f} (|tau_C| < {tau_C_max:.4f} rad)")
     print(f"  Cold conversion-to-rotation base ratio nu_B_perp/(2*nu) = {r_cold_base:.4e}")
 
-    print(f"  Hidden cold pair upper limits (eta_e,cold = 1 + 2 n_+,cold/n_p_cold, X_b,min = 1/(1+eps_m*eta_max)):")
+    print("  Hidden cold pair upper limits (eta_e,cold = 1 + 2 n_+,cold/n_p_cold, X_b,min = 1/(1+eps_m*eta_max)):")
     for D_dep, th_deg, delta in [(0.01, 45.0, 1.0), (0.05, 45.0, 1.0), (0.10, 45.0, 1.0),
                                  (0.05, 45.0, 2.0), (0.10, 60.0, 1.0), (0.10, 60.0, 2.0)]:
         r_eta = r_cold_base * (delta ** exp_nuB_nu) * math.sqrt(D_dep) * math.tan(math.radians(th_deg))
@@ -653,10 +729,8 @@ def run_pillar_2():
               f"eta_e,cold < {eta_max:6.1f} (n_+,cold/n_p < {0.5*(eta_max-1):5.1f}), X_b > {100*Xb_min:5.1f}%")
         assert eta_max < MU_RATIO_H and Xb_min > 0.65
 
-    # 3) Exact Intrinsic Synchrotron Circular Polarization Paradox (Dexter 2016 Eqs. 1647-1692):
     print("\n  Exact Intrinsic Synchrotron Circular Polarization (Dexter 2016 + 4-Stokes expm):")
     eps_Q, eps_V, zeta_Q, zeta_V, eVp, zVp = dexter_synchrotron_ratios(p, nu_B_perp / nu, B_par_fid / B_perp, ell_rel=1.0)
-    # Match Oct 06 spectral index alpha = -0.3466 via homogeneous slab alpha(tau_I) = 2.5 - ((p+4)/2)*tau_I*exp(-tau_I)/(1-exp(-tau_I)):
     tau_I_oct06 = brentq(lambda t: 2.5 - 0.5 * (p + 4.0) * t * math.exp(-t) / (1.0 - math.exp(-t)) - (-0.3466), 1e-4, 5.0)
     S_thin = solve_4stokes_expm(1e-4, 0.05 * eps_Q, eps_V, 0.05 * zeta_Q, zeta_V, 0.0, tau_F)
     S_oct06 = solve_4stokes_expm(tau_I_oct06, 0.05 * eps_Q, eps_V, 0.05 * zeta_Q, zeta_V, 0.0, tau_F)
@@ -665,28 +739,25 @@ def run_pillar_2():
     Phi_SSA_oct06 = V_oct06 / eps_V
     ratio_paradox_thin = V_thin / V_lim
     ratio_paradox_oct06 = V_oct06 / V_lim
-    M_joint_lower = M_rot_fid * ratio_paradox_oct06  # M_rot / (ell_rel * f_net) > M_joint_lower (at delta=1)
-    Bpar_max_ep_f05 = B_par_fid / (0.5 * ratio_paradox_oct06)  # if ell_rel=1, f_net=0.5
-    ell_max_B30_f05 = 1.0 / (0.5 * ratio_paradox_oct06)        # if B_par=30mG, f_net=0.5
+    M_joint_lower = M_rot_fid * ratio_paradox_oct06
+    Bpar_max_ep_f05 = B_par_fid / (0.5 * ratio_paradox_oct06)
+    ell_max_B30_f05 = 1.0 / (0.5 * ratio_paradox_oct06)
 
     print(f"    p={p:.1f}: eps_V(p)={eVp:.4f}, zeta_V(p)={zVp:.4f}, tau_I(alpha=-0.347)={tau_I_oct06:.3f}, Phi_SSA={Phi_SSA_oct06:.3f}")
-    print(f"    Pure e-p radiating plasma (ell_rel=1, B_perp=200mG, <B_par>=30mG):")
-    print(f"      Optically thin |V_int/I| = {100*V_thin:.3f}% ({ratio_paradox_thin:.2f}x above 0.08% 3-sig limit!)")
-    print(f"      Oct 06 (tau_I={tau_I_oct06:.2f}) |V_int/I| = {100*V_oct06:.3f}% ({ratio_paradox_oct06:.2f}x above 0.08% 3-sig limit!)")
+    print("    Pure e-p radiating plasma (ell_rel=1, B_perp=200mG, <B_par>=30mG):")
+    print(f"      Optically thin |V_int/I| = {100*V_thin:.3f}% ({ratio_paradox_thin:.2f}x above 0.08% 3-sig limit)")
+    print(f"      Oct 06 (tau_I={tau_I_oct06:.2f}) |V_int/I| = {100*V_oct06:.3f}% ({ratio_paradox_oct06:.2f}x above 0.08% 3-sig limit)")
     print(f"    Joint lower bound eliminating <B_par>: M_rot / (ell_rel * f_net) > {M_joint_lower:.2e} g * delta^(-2.00)")
-    print(f"    For f_net >= 0.5: EITHER <B_par> < {1e3*Bpar_max_ep_f05:.1f} mG (raising M_rot > {0.5*M_joint_lower:.2e} g, "
-          f"lowering eps_acc toward PIC!) OR ell_rel < {ell_max_B30_f05:.2f} (eta_e,rel > {1.0/ell_max_B30_f05:.2f})!")
+    print(f"    For f_net >= 0.5: EITHER <B_par> < {1e3*Bpar_max_ep_f05:.1f} mG (raising M_rot > {0.5*M_joint_lower:.2e} g) "
+          f"OR ell_rel < {ell_max_B30_f05:.2f} (eta_e,rel > {1.0/ell_max_B30_f05:.2f})")
     assert ratio_paradox_oct06 > 6.0 and ratio_paradox_thin > 7.0
 
-    # Also check relativistic electron conversion contribution at fiducial n_rel=33, n_rot=50:
     gamma_nu = math.sqrt(nu / nu_B_perp)
     for gmin in [3.0, 10.0, 25.0]:
         fQ_rel = 2.0 * ((p - 1.0) / (p - 2.0)) * gmin * (1.0 - (gmin / gamma_nu) ** (p - 2.0))
         v_rel_D05 = 100.0 * p0_T2 * (33.0 / 50.0) * r_cold_base * math.sqrt(0.05) * fQ_rel * f_osc
         print(f"    Relativistic conversion check (D=0.05, gmin={gmin:4.1f}): fQ={fQ_rel:5.1f}, |V_conv,rel/I|={v_rel_D05:.4f}%")
 
-    # 4) Independent AGN benchmark validation: 3C 279 (Homan et al. 2009, arXiv:0902.0810)
-    # Component 4/5: gamma_l = 8.5-19, ell >= 0.5 (eta_e <= 2.0, >=75% e-), proton kinetically dominated!
     ell_3c279 = 0.5
     eta_3c279 = 1.0 / ell_3c279
     Xb_3c279 = 1.0 / (1.0 + EPS_M_H * eta_3c279)
@@ -702,39 +773,13 @@ def run_pillar_3():
     print("PILLAR 3: UNIFIED CROSS-SCALE COMPOSITION & ENTRAINMENT PHASE TABLE")
     print("=" * 78)
 
-    # All inputs taken verbatim from opened primary sources:
-    # 1. M87* horizon/funnel (Chow+26 2603.10122; 2611.21401):
-    #    sigma_tr > sigma_GJ = 10^10 for 84% (prograde) / 98% (retrograde) of time for 50% EM power
-    # 2. 3C 120 core (Zdziarski+22 2202.11174; Medvedev & Zdziarski 2602.00313):
-    #    2*Ndot_+ = 3.9e49 s^-1 vs Ndot_e = 2.7e49 s^-1; pure-p P_i = 3.1e47 vs P_MAD <= 1e46 a*^2
-    #    => ion power ceiling requires 1 - 2*Ndot_+/Ndot_e <= 1e46/3.1e47 = 0.032 => eta_e >= 31!
-    eta_3c120_min = 3.1e47 / 1.0e46  # 31 (for a*=1, eps=0.1)
-    # 3. Cyg X-1 compact hard-state jet (Zdziarski & Egron 2022, 2207.07864):
-    #    2*Ndot_+ = 3e40 s^-1 vs Ndot_e = 6.4e39 (i=27d) to 1.8e40 (i=45d); P_Be = 2.3e35 vs P_i(ep) = 2.0e37
-    #    Nebula power (1-3)e37 erg/s vs P_Be => if nebula powered by jet, eta_e <= ~2; else pair-dominated!
-    # 4. MAXI J1820+070 compact vs transient (Zdziarski & Heinz 2024 2403.15252; Carotenuto+24 2405.16624):
-    #    Compact: P_Be = 1e37, P_i(ep) = 1e39, P_MAD = 1.0e39, Ndot_+ = 2e40 s^-1, l_max = 4e13 cm
-    #    Transient: E_0 = 2e43 erg, Gamma_0 = 2.6, M_0 = 1.4e22 g (Carotenuto+24 <= 1.5e22 g), l_max = 6e17 cm
-    #    Pair supply deficit for transient ejecta: N_pairs_req / N_pairs_gg = 6e44 / 2e40 = 3e4 => X_b ~ 1!
+    eta_3c120_min = 3.1e47 / 1.0e46
     pair_deficit_1820 = 6.0e44 / 2.0e40
-    # Compute exact swept-up ISM mass & Lam for MAXI J1820+070 transient ejecta vs compact jet:
-    # From Wang+03 / Zdziarski+24 Eq. (165): M_swept(l_1/2) ~ (pi/3)*phi^2*l^3*n*m_p
-    # For transient (E0=2e43, G0=2.6, M0=1.4e22 g): Lambda_0 = M0*c^2 / E0 = 1/(G0-1) = 0.625!
     Lam0_1820_tr = 1.0 / (2.6 - 1.0)
-    # Deceleration to k*G0 = 1.3 (beta=0.64) occurs when swept-up rest-mass Lam_swept = Delta_M*c^2 / E0 ~ O(1)!
-    # Check swept-up mass at l = 4e17 cm, n = 1e-3 cm^-3, phi = 0.05 rad (3 deg):
     M_swept_1820 = (math.pi / 3.0) * (0.05**2) * (4.0e17**3) * 1.0e-3 * M_P
     Lam_swept_1820 = M_swept_1820 * C_LIGHT**2 / 2.0e43
-    # Compare compact pair jet (P_cold_pairs = 4e34 erg/s, Zdziarski+24 line 173) vs transient (P_MAD = 1.5e39):
-    power_ratio_1820 = 1.5e39 / 4.0e34  # 3.75e4!
-    # 5. Swift J1727.8-1613 compact (Zdziarski+25 2504.20962) vs transient flare (Hughes+26 2607.05182 + our Pillar 2):
-    #    Compact: beta=0.35, phi_BH=0.014-0.12 << 50 (sub-MAD)
-    #    Transient (<1 d): M_rot = 1.3e21 g (delta=1) to (1.4-6.4)e22 g (receding), cold eta_e < 295-417 (X_b > 82-86%)
-    # 6. FR II / blazars (Ghisellini 2012 1205.0549; Sikora+20 2004.03606):
-    #    eta_e ~ 20, <gamma_e> ~ 100 => R_E = P_mat,e / P_mat,p = 1.61 (for Gamma=10, cold p)!
+    power_ratio_1820 = 1.5e39 / 4.0e34
     R_E_FRII = (EPS_M_H * 20.0 * (10.0 * (1.0 + (4.0/3.0) * 99.0) - 1.0)) / (10.0 - 1.0)
-    # 7. FR I kpc jets (Laing & Bridle 2014 1311.1015; Angles-Castillo+21 2010.10234; Fichet+26 2606.12356; Longo+26 2609.02533):
-    #    Decelerate v=0.8c -> <=0.4c within 0.7-4 kpc => requires Lambda ~ 0.1 (v=0.9c) to Lambda_sonic ~ 1.2-1.4 (transonic)!
 
     rows = [
         ("M87* horizon/funnel (<100 rg)",  "AGN/MAD",  "sub-GJ spine; sheath mixed",   ">10^3 (spine)",     "Poynting (>90%)",   "0 (spine) -> O(1) sheath", "2603.10122, 2611.21401"),
@@ -754,7 +799,7 @@ def run_pillar_3():
     for sys_name, cls, diag, eta_s, edom, ent, ref in rows:
         print(f"  {sys_name:31s} | {cls:8s} | {eta_s:18s} | {edom:17s} | {ent:25s}")
 
-    print(f"\n  Key quantitative cross-checks:")
+    print("\n  Key quantitative cross-checks:")
     print(f"    3C 120 pure-proton power / MAD ceiling: {eta_3c120_min:.1f}x => eta_e >= {eta_3c120_min:.0f}")
     print(f"    FR II hot-pair ratio (eta_e=20, <g_e>=100, G=10): R_E = P_e/P_p = {R_E_FRII:.2f} "
           f"(leptonic matter share = {100*R_E_FRII/(1+R_E_FRII):.1f}%)")

@@ -1,6 +1,6 @@
-==============================================================================
+====================================================================================
 BLOCK 1: THEOREM 1 (EXACT SLOPE alpha(rho,f)) & THEOREM 2 (LNA vs EXACT ME)
-==============================================================================
+====================================================================================
 Max |alpha_num - alpha_ana| across 20 (rho, f) pairs: 3.62e-11
 Small-rho slope suppression ratio (f=1/2 vs f=0):     3.58870x
 At rho=1.0: alpha(1, 0.5) = -0.5000 vs alpha(1, 0.0) = -0.2000 (2.50x)
@@ -14,22 +14,48 @@ Theorem 2 — Closed-form LNA CV2(Sb) vs Exact Numerical Master Equation:
   Mannik basal+pulse (f=0.39)  | LNA=[0.0203, 0.0207, 0.0207] (slp=+0.0007) | ME=[0.0203, 0.0207, 0.0207] (slp=+0.0006) | maxRelErr=0.07%
   Noise-signature slope amplification (ME): f=0.5 det = 26.8x, f=0.5 binom = 39.8x
 
-==============================================================================
-BLOCK 2: MARGINAL (Sb, Sd) MLE/AIC BENCHMARK ON NIETO ET AL. (2024) Str1..Str7
-==============================================================================
-Dataset        | N    | Deg0(3)  | DegH(3)  | Pow(3)   | Com(4)   | AND4     | ANDc5    | rho0/rhoH  | pH_AND | Best_AIC
-Str1_filt      | 1300 |   656.23 |   656.25 |   656.81 |   656.87 |   661.59 |   661.94 | 0.59/0.18  |  0.951 | AND4
-Str2_filt      | 1326 |   386.58 |   386.61 |   383.96 |   386.38 |   389.35 |   389.46 | 1.14/0.38  |  0.767 | AND4
-Str3_filt      | 1623 |   659.68 |   660.08 |   659.27 |   660.65 |   662.47 |   665.42 | 1.29/0.45  |  0.884 | ANDc5
-Str4_filt      | 1235 |   718.36 |   718.66 |   719.57 |   719.73 |   718.96 |   718.97 | 1.23/0.42  |  0.774 | Pow
-Str5_filt      | 1533 |   964.64 |   964.88 |   966.65 |   966.73 |   966.11 |   966.19 | 0.92/0.30  |  0.829 | Pow
-Str6_filt      | 1356 |   594.75 |   597.06 |   598.49 |   600.98 |   600.59 |   607.78 | 2.22/0.87  |  0.602 | ANDc5
-Str7_filt      | 7701 |  1186.04 |  1195.78 |  1180.03 |  1213.29 |  1200.92 |  1202.40 | 2.48/0.97  |  0.491 | Com
-Str7_RAW       | 8574 |   752.88 |   763.38 |   719.32 |   800.09 |   804.87 |      --- | 1.89/0.70  |  0.570 | AND4 (dAIC_vs_Com=-9.55)
+====================================================================================
+BLOCK 2: MARGINAL (Sb, Sd) MULTI-START MLE/AIC/BIC ON NIETO (2024) Str1..Str7
+====================================================================================
 
-==============================================================================
+Nieto et al. (2024) double-2s/2.5s filtering impact on sample size and slope alpha:
+  Str1: <Sb>_raw=2.824 | N_raw=1464 -> N_filt=1300 (11.2% rem) | alpha_raw=-0.016 -> alpha_filt=-0.119
+  Str2: <Sb>_raw=2.675 | N_raw=1491 -> N_filt=1326 (11.1% rem) | alpha_raw=-0.131 -> alpha_filt=-0.201
+  Str3: <Sb>_raw=2.513 | N_raw=1807 -> N_filt=1623 (10.2% rem) | alpha_raw=-0.154 -> alpha_filt=-0.229
+  Str4: <Sb>_raw=1.897 | N_raw=1432 -> N_filt=1235 (13.8% rem) | alpha_raw=-0.200 -> alpha_filt=-0.247
+  Str5: <Sb>_raw=1.482 | N_raw=1701 -> N_filt=1533 ( 9.9% rem) | alpha_raw=-0.144 -> alpha_filt=-0.184
+  Str6: <Sb>_raw=1.883 | N_raw=1554 -> N_filt=1356 (12.7% rem) | alpha_raw=-0.285 -> alpha_filt=-0.397
+  Str7: <Sb>_raw=0.998 | N_raw=8574 -> N_filt=7701 (10.2% rem) | alpha_raw=-0.378 -> alpha_filt=-0.490
+
+--- Marginal (Sb, Sd) Multi-Start MLEs: FILTERED ---
+Dataset    | N    | Deg0(3)  | DegH(3)  | Pow(3)   | Com(4)   | AND4     | ANDc5    | dAIC(A4-C) | rho0/rhoH | pH_A4  | BestAIC | BestBIC
+Str1_filt  | 1300 |   656.23 |   656.25 |   656.81 |   657.31 |   661.59 |   661.94 |      -8.57 | 0.59/0.18 |  0.951 | AND4   | AND4  
+Str2_filt  | 1326 |   386.58 |   386.61 |   383.96 |   386.38 |   389.35 |   389.46 |      -5.94 | 1.14/0.38 |  0.767 | AND4   | DegH  
+Str3_filt  | 1623 |   659.68 |   660.08 |   659.27 |   660.65 |   662.47 |   665.42 |      -3.65 | 1.29/0.45 |  0.884 | ANDc5  | DegH  
+Str4_filt  | 1235 |   718.36 |   718.66 |   719.57 |   719.96 |   718.96 |   718.97 |      +1.99 | 1.23/0.42 |  0.774 | Pow    | Pow   
+Str5_filt  | 1533 |   964.64 |   964.88 |   966.65 |   966.95 |   966.11 |   966.19 |      +1.68 | 0.92/0.30 |  0.829 | Pow    | Pow   
+Str6_filt  | 1356 |   594.75 |   597.06 |   598.49 |   600.98 |   600.59 |   607.78 |      +0.79 | 2.22/0.87 |  0.602 | ANDc5  | ANDc5 
+Str7_filt  | 7701 |  1186.04 |  1195.78 |  1180.03 |  1213.29 |  1200.92 |  1202.40 |     +24.73 | 2.48/0.97 |  0.491 | Com    | Com   
+
+--- Marginal (Sb, Sd) Multi-Start MLEs: RAW ---
+Dataset    | N    | Deg0(3)  | DegH(3)  | Pow(3)   | Com(4)   | AND4     | ANDc5    | dAIC(A4-C) | rho0/rhoH | pH_A4  | BestAIC | BestBIC
+Str1_RAW   | 1464 |   520.54 |   520.54 |   520.60 |   521.74 |   560.44 |   566.77 |     -77.38 | 0.00/0.00 |  0.931 | ANDc5  | ANDc5 
+Str2_RAW   | 1491 |   192.15 |   192.23 |   185.25 |   194.81 |   267.30 |   267.74 |    -144.97 | 0.83/0.27 |  0.796 | AND4   | AND4  
+Str3_RAW   | 1807 |   466.68 |   467.14 |   457.54 |   472.26 |   542.56 |   542.59 |    -140.60 | 0.96/0.33 |  0.857 | AND4   | AND4  
+Str4_RAW   | 1432 |   668.54 |   668.67 |   667.71 |   669.12 |   679.88 |   681.29 |     -21.52 | 0.96/0.31 |  0.851 | ANDc5  | AND4  
+Str5_RAW   | 1701 |   943.11 |   943.21 |   944.13 |   944.95 |   950.15 |   950.22 |     -10.41 | 0.72/0.23 |  0.880 | AND4   | AND4  
+Str6_RAW   | 1554 |   315.60 |   320.04 |   307.57 |   336.69 |   400.42 |   449.61 |    -127.48 | 1.57/0.64 |  0.584 | ANDc5  | ANDc5 
+Str7_RAW   | 8574 |   752.88 |   763.38 |   719.32 |   800.09 |   804.87 |   809.26 |      -9.55 | 1.89/0.70 |  0.570 | ANDc5  | AND4  
+
+--- Sensitivity Check: Single-pass 3.5-sigma outlier trim on Str4..Str7 ---
+  Str4_3.5s: N=1421/1432 ( 0.8% rem) | Com(4)=  726.63 | AND4=  723.60 | dAIC(AND4-Com)=  +6.06
+  Str5_3.5s: N=1693/1701 ( 0.5% rem) | Com(4)=  998.74 | AND4=  997.63 | dAIC(AND4-Com)=  +2.23
+  Str6_3.5s: N=1539/1554 ( 1.0% rem) | Com(4)=  455.65 | AND4=  484.07 | dAIC(AND4-Com)= -56.85
+  Str7_3.5s: N=8574/8574 ( 0.0% rem) | Com(4)=  800.09 | AND4=  804.87 | dAIC(AND4-Com)=  -9.55
+
+====================================================================================
 BLOCK 3: JOINT CONDITIONAL LIKELIHOOD P(Sd|Sb,si_causal,mu) ACROSS 12 DATASETS
-==============================================================================
+====================================================================================
 Condition                | k | N    | Td    | slp    | r(b,d|i) | r(i,d|b) | Deg3   | AND5   | Uni6   | dLL_cau | dLL_deg | rho  | gam/m  | pH  
 Si19_Str1                | 2 |  701 |  29.4 | -0.094 |   +0.525 |   +0.009 |  340.7 |  343.0 |  343.7 |    +3.2 |    +0.7 | 0.11 | 0.0025 | 0.96
 Si19_Str2                | 1 | 1140 |  74.1 | -0.153 |   +0.526 |   +0.070 |  356.4 |  396.1 |  399.3 |   +42.7 |    +3.2 | 0.20 | 0.0019 | 0.92
@@ -44,13 +70,17 @@ LT21_glucose+U           | 1 |  232 |  59.7 | +0.056 |   +0.657 |   +0.002 |   6
 LT21_glycerol 6aa+U      | 1 |  122 |  77.7 | -0.132 |   +0.539 |   +0.078 |   48.5 |   49.0 |   49.4 |    -5.4 |    +0.4 | 0.22 | 0.0020 | 0.99
 LT21_acetate+U           | 0 |  207 | 152.8 | -0.331 |   +0.351 |   +0.279 |   89.3 |   96.2 |   99.0 |    +7.2 |    +2.8 | 0.62 | 0.0028 | 0.85
 
-Universal 37 C FtsZ turnover collapse across 9 significant conditions:
-  gamma = rho*mu range: [0.0019, 0.0058] min^-1 | median = 0.0035 min^-1 (t_1/2 = 195.4 min)
+Audit of Nieto Fig. 4d (<Sb> < 2.3 um) boundary on Si19_Str4: <Sb>=1.891 um (< 2.3 um), yet k=1 (overlapping), Td=43.0 min, r(si,Sd|Sb,w,mu)=+0.031, dLL_cau=+6.6, pH=0.95
+
+37 C FtsZ turnover collapse across 9 conditions with dLL_deg > 2:
+  Doubling-time span (9 sig. conds): 42.1-184.1 min (4.37-fold; 29.4 min Si19_Str1 excluded, dLL_deg=+0.7)
+  gamma = rho*mu range (9 sig.):     [0.0019, 0.0058] min^-1 | median = 0.0035 min^-1 (t_1/2 = 195.4 min)
+  All 12 conditions sensitivity:     Td = 29.4-184.1 min (6.27-fold) | gamma = [0.0015, 0.0058], median = 0.0030 (t_1/2 = 232.6 min)
   Exact Master-Equation audit on Str6 (M=90): LL_Uni_ME=879.56 vs LL_AND5=859.10 => dLL_deg_ME=+20.46 (p=1.58e-10)
 
-==============================================================================
-BLOCK 4: THEOREM 4 — MANNIK ET AL. (2024) TITRATION & MICHAELIS-MENTEN NO-GO
-==============================================================================
+====================================================================================
+BLOCK 4: THEOREM 4 — MANNIK (2024) SURROGATE, NOISE-WIDTH SWEEP & MM NO-GO
+====================================================================================
 Deterministic constriction scales: G_s=1.2593, Lc_Z(1x)=2.7073 um, Lc_R=2.4722 um
   [FtsZ]=1.00x | Lc_Z=2.707 um | E[Lc]=2.8700 um | pH=0.628 | E_AND=-0.6465
   [FtsZ]=1.05x | Lc_Z=2.578 um | E[Lc]=2.7861 um | pH=0.554 | E_AND=-0.5691
@@ -60,13 +90,26 @@ Deterministic constriction scales: G_s=1.2593, Lc_Z(1x)=2.7073 um, Lc_R=2.4722 u
   [FtsZ]=1.70x | Lc_Z=1.593 um | E[Lc]=2.4811 um | pH=0.040 | E_AND=-0.0360
   [FtsZ]=1.96x | Lc_Z=1.381 um | E[Lc]=2.4741 um | pH=0.011 | E_AND=-0.0089
   [FtsZ]=2.50x | Lc_Z=1.083 um | E[Lc]=2.4723 um | pH=0.001 | E_AND=-0.0004
-  Required threshold |d(ln|E_AND|)/d(ln c)|_(c=1) = 2.3761
-  Exact universal Michaelis-Menten supremum:       < 1.0000 (grid max = 0.8940)
-  No-go margin (required / MM supremum):           2.38x (requires cooperativity n_H > 2.38)
 
-==============================================================================
+Noise-width sensitivity of surrogate log-slope |d(ln|E_AND|)/d(ln c)|_(c=1):
+  sZ=sR=0.10 (sigma=0.1414) | E[Lc]=2.7648 um | pH=0.740 | E_AND=-0.7463 | log-slope=3.1242
+  sZ=sR=0.15 (sigma=0.2121) | E[Lc]=2.8282 um | pH=0.666 | E_AND=-0.6734 | log-slope=2.6444
+  sZ=sR=0.20 (sigma=0.2828) | E[Lc]=2.8958 um | pH=0.626 | E_AND=-0.6340 | log-slope=2.2347
+  sZ=sR=0.25 (sigma=0.3536) | E[Lc]=2.9649 um | pH=0.601 | E_AND=-0.6097 | log-slope=1.9284
+  sZ=sR=0.30 (sigma=0.4243) | E[Lc]=3.0346 um | pH=0.585 | E_AND=-0.5933 | log-slope=1.6978
+  sZ=sR=0.35 (sigma=0.4950) | E[Lc]=3.1043 um | pH=0.573 | E_AND=-0.5815 | log-slope=1.5200
+  sZ=sR=0.40 (sigma=0.5657) | E[Lc]=3.1737 um | pH=0.564 | E_AND=-0.5726 | log-slope=1.3796
+
+  Baseline surrogate (sZ=0.20, sR=0.16, sigma=0.2561): log-slope = 2.3761
+  Full [0.10, 0.40]^2 noise-width sweep:                   log-slope = [1.3796, 3.1242]
+  WT-matched pairs (E[Lc]=2.862+/-0.02, pH in [0.60,0.72]): log-slope = [2.3076, 2.5423]
+  Combined noise sigma where log-slope falls to 1.0:       sigma_crit = 0.8840
+  Exact universal Michaelis-Menten (n_H=1) supremum:       < 1.0000 (grid max = 0.8940)
+  Genuine Hill proteolysis at n_H=1.5 (sup = n_H = 1.500): grid max u*d(ln E_c)/du = 1.4831 (> Lambda_AND(0.5657) = 1.3796)
+
+====================================================================================
 BLOCK 5: CALIBRATED Str6 LINEAGE REPRODUCTION & clpX KNOCKDOWN COUNTERFACTUALS
-==============================================================================
+====================================================================================
 Empirical Str6 (N=1451): <Sd>/<Sb>=1.954 | alpha=-0.353 | r(b,d|i,mu)=+0.328 | r(i,d|b,mu)=+0.486 | slp(CV2)=+0.0512
 Theorem 3 pure-replication regression-dilution formula (pH=0): sig_i=0.115, sig_R=0.064, sig_r=0.056 => alpha_rep = -0.352
   WT Str6 (calibrated Unified)       | <Sd>=1.951 | alpha=-0.406 | pH=0.527 | r(b,d|i,mu)=+0.219 | r(i,d|b,mu)=+0.603 | r_md=0.340 | slp(CV2)=+0.0254
@@ -76,6 +119,6 @@ Theorem 3 pure-replication regression-dilution formula (pH=0): sig_i=0.115, sig_
   FtsZ 2.0x OE in WT Str6            | <Sd>=1.828 | alpha=-0.343 | pH=0.003 | r(b,d|i,mu)=+0.005 | r(i,d|b,mu)=+0.854 | r_md=0.388 | slp(CV2)=+0.0647
   Pure FtsZ Deg (no rep gate)        | <Sd>=1.798 | alpha=-0.428 | pH=1.000 | r(b,d|i,mu)=+0.326 | r(i,d|b,mu)=+0.003 | r_md=0.287 | slp(CV2)=+0.0060
 
-==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 54.58 s.
-==============================================================================
+====================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 59.00 s.
+====================================================================================

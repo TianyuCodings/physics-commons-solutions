@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-4256:
+Verification script for PC-4256 (Revision 1):
 Doping endpoint of static charge-stripe order in La_{2-x}Sr_xCuO_4.
 
 Uses only Python 3 standard library + numpy + scipy (no network access).
 Reproduces every quantitative result, statistical test, resolution-convolved
-deconvolution, cross-experiment harmonization, and analytical bias formula
-reported in SOLUTION.md.
+deconvolution, background-sensitivity audit, (Gamma, alpha_el) matrix-element
+degeneracy curve, lineshape-resolution diagnostic, cross-experiment
+harmonization, and analytical bias formula reported in SOLUTION.md and
+CHANGES.md.
 
 All primary experimental coordinates embedded below were extracted directly
 from the published arXiv vector PDFs (axis-tick calibration error <= 2.6e-4
-relative across all figures; verified in Section 0).
+relative across all 12 calibrated axes; verified in Section 0).
 """
 
 import json
@@ -32,7 +34,7 @@ HBAR_meV_ps = 0.6582119569  # meV * ps
 # ============================================================================
 BUNDLE = json.loads(r"""{"ok_x0.19_QE":[[0.11,0.95693,0.0239],[0.13,0.84604,0.02237],[0.15,0.90259,0.024],[0.17,0.98629,0.02378],[0.18,1.05654,0.02204],[0.19,1.08918,0.03094],[0.2,1.09159,0.02885],[0.21,1.01354,0.04233],[0.22,1.12377,0.04063],[0.23,1.1266,0.03621],[0.24,1.04799,0.04511],[0.25,1.09296,0.04345],[0.26,1.08794,0.04916],[0.27,0.95623,0.04919],[0.28,0.97692,0.04836],[0.29,0.99451,0.05123],[0.295,0.97298,0.07259]],"ok_x0.19_LA":[[0.11,0.05085,0.00716],[0.13,0.07971,0.00634],[0.15,0.09447,0.00671],[0.17,0.1024,0.00663],[0.18,0.10416,0.00615],[0.19,0.07354,0.00965],[0.2,0.11902,0.00794],[0.21,0.15048,0.01099],[0.22,0.12856,0.01095],[0.23,0.14032,0.00969],[0.24,0.16607,0.01144],[0.25,0.14774,0.01139],[0.26,0.15257,0.01281],[0.27,0.16065,0.01219],[0.28,0.16042,0.01198],[0.29,0.15061,0.01291],[0.295,0.17817,0.01744]],"ok_x0.19_B1g":[[0.11,0.29305,0.01823],[0.13,0.27022,0.01431],[0.15,0.28644,0.01429],[0.17,0.33128,0.01401],[0.18,0.38407,0.01314],[0.19,0.39375,0.01749],[0.2,0.38663,0.0159],[0.21,0.36907,0.01899],[0.22,0.45846,0.02229],[0.23,0.40092,0.01804],[0.24,0.41446,0.01873],[0.25,0.43022,0.02107],[0.26,0.41522,0.02262],[0.27,0.41671,0.01969],[0.28,0.44921,0.02006],[0.29,0.45417,0.02321],[0.295,0.44215,0.02597]],"ok_x0.215_QE":[[0.11,0.79093,0.01297],[0.13,0.69573,0.0218],[0.15,0.74446,0.01552],[0.17,0.80266,0.02247],[0.19,0.71247,0.0191],[0.21,0.71549,0.02093],[0.23,0.68599,0.02284],[0.25,0.73489,0.02917],[0.27,0.68801,0.03985],[0.29,0.66239,0.04872]],"ok_x0.215_LA":[[0.11,0.30123,0.014],[0.13,0.45763,0.02136],[0.15,0.32617,0.01631],[0.17,0.3276,0.02394],[0.19,0.38435,0.01929],[0.21,0.40273,0.02096],[0.23,0.39975,0.02265],[0.25,0.45659,0.02842],[0.27,0.52853,0.03626],[0.29,0.57068,0.04254]],"ok_x0.215_B1g":[[0.11,0.18646,0.0087],[0.13,0.18564,0.01171],[0.15,0.21138,0.01008],[0.17,0.21907,0.01475],[0.19,0.23594,0.01119],[0.21,0.23583,0.01183],[0.23,0.22389,0.01247],[0.25,0.27334,0.01516],[0.27,0.28673,0.01676],[0.29,0.27856,0.01734]],"cu_x0.19_qe":[[0.1,1.71183],[0.1,1.72114],[0.11,1.4904],[0.12,1.18808],[0.13,1.04453],[0.14,1.04595],[0.15,0.89356],[0.16,0.89449],[0.17,0.8555],[0.18,0.82904],[0.19,0.75401],[0.2,0.75254],[0.21,0.76683],[0.22,0.72593],[0.23,0.6533],[0.24,0.66198],[0.25,0.70238],[0.26,0.73021],[0.27,0.64701],[0.28,0.62452],[0.29,0.63028],[0.3,0.64885],[0.31,0.56707],[0.32,0.58766],[0.33,0.54576],[0.34,0.55334],[0.35,0.59402],[0.36,0.63785],[0.37,0.63863],[0.38,0.81078]],"cu_x0.19_inel":[[0.1,0.57139],[0.1,0.58281],[0.11,0.63495],[0.12,0.53481],[0.13,0.54005],[0.14,0.5471],[0.15,0.53795],[0.16,0.54637],[0.17,0.56755],[0.18,0.5825],[0.19,0.57792],[0.2,0.63322],[0.21,0.63479],[0.22,0.70123],[0.23,0.72],[0.24,0.73094],[0.25,0.76483],[0.26,0.81683],[0.27,0.8327],[0.28,0.83009],[0.29,0.88702],[0.3,0.8764],[0.31,0.92061],[0.32,0.89961],[0.33,0.89351],[0.34,0.89896],[0.35,0.934],[0.36,0.94092],[0.37,0.90767],[0.38,0.94526]],"cu_x0.215_qe":[[0.1,0.88945],[0.11,0.82915],[0.12,0.81575],[0.13,0.73704],[0.14,0.72151],[0.15,0.69544],[0.16,0.63781],[0.17,0.59684],[0.18,0.64041],[0.19,0.60711],[0.2,0.58442],[0.21,0.6303],[0.22,0.54883],[0.23,0.56378],[0.24,0.57418],[0.25,0.56571],[0.26,0.58529],[0.27,0.60306],[0.28,0.56571],[0.29,0.60048],[0.3,0.57242],[0.31,0.55818],[0.32,0.54841],[0.33,0.55038],[0.34,0.52539],[0.35,0.55087],[0.36,0.58127],[0.37,0.56562],[0.38,0.6672]],"cu_x0.215_inel":[[0.1,0.53346],[0.11,0.54534],[0.12,0.54895],[0.13,0.55556],[0.14,0.5455],[0.15,0.55186],[0.16,0.50451],[0.17,0.53865],[0.18,0.53496],[0.19,0.51928],[0.2,0.53873],[0.21,0.54411],[0.22,0.57755],[0.23,0.5618],[0.24,0.60093],[0.25,0.62369],[0.26,0.67545],[0.27,0.70361],[0.28,0.72973],[0.29,0.78979],[0.3,0.80204],[0.31,0.81774],[0.32,0.82984],[0.33,0.82481],[0.34,0.83194],[0.35,0.86715],[0.36,0.91052],[0.37,0.91897],[0.38,1.02018]],"lin_Tc":{"LSCO12":[[-0.37,22.671,0.3167],[-0.36,22.6597,0.3156],[-0.35,22.5058,0.3006],[-0.34,22.5524,0.3052],[-0.33,22.5593,0.3059],[-0.32,22.5457,0.3045],[-0.31,22.6471,0.3143],[-0.3,22.7021,0.3196],[-0.29,22.9726,0.344],[-0.28,23.142,0.3585],[-0.27,23.5589,0.3919],[-0.26,24.3538,0.4486],[-0.25,25.8931,0.5419],[-0.24,28.8544,0.6865],[-0.23,34.2335,0.8911],[-0.22,32.665,0.8366],[-0.21,27.1113,0.6055],[-0.2,24.6223,0.4662],[-0.19,23.6423,0.3982],[-0.18,23.2616,0.3684],[-0.17,23.0332,0.3493],[-0.16,22.8055,0.3291],[-0.15,22.7912,0.3278],[-0.14,22.9071,0.3383],[-0.13,22.8614,0.3342],[-0.12,23.0286,0.3489],[-0.11,23.1526,0.3594],[-0.1,23.25,0.3674],[-0.09,23.4178,0.3809],[-0.08,23.476,0.3854],[-0.07,23.8038,0.4101],[-0.06,24.0432,0.4273]],"LSCO17":[[-0.37,15.3409,0.2836],[-0.36,15.2723,0.2763],[-0.35,15.1855,0.2667],[-0.34,15.2338,0.2721],[-0.33,15.3071,0.2801],[-0.32,15.266,0.2756],[-0.31,15.4619,0.2962],[-0.3,15.4396,0.2939],[-0.29,15.6047,0.3103],[-0.28,15.8473,0.3329],[-0.27,16.1063,0.3555],[-0.26,16.9925,0.4238],[-0.25,17.9433,0.4864],[-0.24,19.3614,0.5671],[-0.23,19.8154,0.5907],[-0.22,18.8014,0.5367],[-0.21,17.6088,0.4653],[-0.2,16.7818,0.4086],[-0.19,16.2987,0.3714],[-0.18,15.9852,0.3451],[-0.17,15.7883,0.3276],[-0.16,15.8846,0.3362],[-0.15,15.8269,0.3311],[-0.14,15.8417,0.3324],[-0.13,15.951,0.3421],[-0.12,16.1655,0.3605],[-0.11,16.3302,0.3739],[-0.1,16.4788,0.3856],[-0.09,16.6111,0.3958],[-0.08,16.8496,0.4135],[-0.07,17.2452,0.4413],[-0.06,17.7779,0.4761],[-0.05,17.9707,0.4881]],"LSCO21":[[-0.365,8.8977,0.3374],[-0.355,8.7132,0.3206],[-0.345,8.7667,0.3256],[-0.335,8.6487,0.3145],[-0.325,8.6708,0.3166],[-0.315,8.8185,0.3303],[-0.305,8.8301,0.3314],[-0.295,8.8976,0.3374],[-0.285,9.1299,0.3575],[-0.275,9.4686,0.3849],[-0.265,10.0789,0.4298],[-0.255,11.1235,0.4974],[-0.245,13.2811,0.6139],[-0.235,15.8116,0.7271],[-0.225,14.0518,0.6505],[-0.215,11.4954,0.5193],[-0.205,10.1846,0.4371],[-0.195,9.589,0.3941],[-0.185,9.2612,0.3683],[-0.175,9.0406,0.3499],[-0.165,9.0036,0.3467],[-0.155,8.9093,0.3384],[-0.145,8.8207,0.3305],[-0.135,9.0065,0.347],[-0.125,9.0397,0.3499],[-0.115,9.27,0.369],[-0.105,9.2729,0.3693],[-0.095,9.3655,0.3767],[-0.085,9.5261,0.3893],[-0.075,9.6291,0.3972],[-0.065,9.7683,0.4075],[-0.055,9.9481,0.4206]],"LSCO25":[[-0.37,1.6713,0.3167],[-0.36,1.5731,0.3072],[-0.35,1.5384,0.3038],[-0.34,1.5191,0.3019],[-0.33,1.3912,0.2889],[-0.32,1.4976,0.2998],[-0.31,1.5128,0.3013],[-0.3,1.4319,0.2931],[-0.29,1.4379,0.2937],[-0.28,1.5159,0.3016],[-0.27,1.255,0.2744],[-0.26,1.5208,0.3021],[-0.25,1.5275,0.3027],[-0.24,1.4447,0.2944],[-0.23,1.4827,0.2983],[-0.22,1.5906,0.3089],[-0.21,1.6634,0.3159],[-0.2,1.7334,0.3225],[-0.19,1.6538,0.315],[-0.18,1.5998,0.3098],[-0.17,1.569,0.3068],[-0.16,1.5437,0.3043],[-0.15,1.7926,0.3279],[-0.14,1.99,0.3456],[-0.13,1.7898,0.3277],[-0.12,2.1499,0.3592],[-0.11,2.0361,0.3495],[-0.1,2.3043,0.3718],[-0.09,2.4845,0.3861],[-0.08,2.467,0.3847],[-0.07,2.6742,0.4005],[-0.06,2.8201,0.4113],[-0.05,3.1583,0.4353]]},"lin_100K":[[-0.33,1.9679,0.3436],[-0.33,23.0238,0.3484],[-0.32,2.0049,0.3469],[-0.32,23.1007,0.355],[-0.31,1.8659,0.3346],[-0.31,15.617,0.3115],[-0.31,23.1063,0.3555],[-0.30882,8.8166,0.3301],[-0.3,1.9367,0.3409],[-0.3,15.7721,0.3261],[-0.3,23.2193,0.3649],[-0.29823,8.9393,0.3411],[-0.29,2.0985,0.3548],[-0.29,16.0789,0.3532],[-0.29,23.519,0.3887],[-0.28765,9.2108,0.3642],[-0.28,2.0618,0.3517],[-0.28,16.3578,0.3761],[-0.28,23.6623,0.3996],[-0.27706,9.3646,0.3767],[-0.27,2.1156,0.3563],[-0.27,16.4824,0.3859],[-0.27,23.9027,0.4173],[-0.26647,9.7176,0.4038],[-0.26,2.0009,0.3465],[-0.26,16.8359,0.4125],[-0.26,24.3472,0.4481],[-0.25588,10.192,0.4376],[-0.25,2.0775,0.3531],[-0.25,17.3634,0.4492],[-0.25,24.5729,0.463],[-0.24529,10.4628,0.4558],[-0.24,1.9838,0.345],[-0.24,17.6201,0.466],[-0.24,24.9401,0.4862],[-0.23471,10.7883,0.4768],[-0.23,1.956,0.3426],[-0.23,17.5999,0.4647],[-0.23,24.8961,0.4835],[-0.22412,10.8426,0.4801],[-0.22,1.8421,0.3325],[-0.22,17.5408,0.4609],[-0.22,24.8785,0.4824],[-0.21353,10.6303,0.4667],[-0.21,1.7528,0.3243],[-0.21,17.1998,0.4381],[-0.21,24.6786,0.4698],[-0.20294,10.3727,0.4498],[-0.2,1.7026,0.3196],[-0.2,16.8683,0.4148],[-0.2,24.2643,0.4426],[-0.19235,9.9556,0.4211],[-0.19,1.8745,0.3353],[-0.19,16.5279,0.3894],[-0.19,24.0465,0.4275],[-0.18176,9.7862,0.4088],[-0.18,1.8615,0.3342],[-0.18,16.4558,0.3838],[-0.18,24.0434,0.4273],[-0.17118,9.6427,0.3982],[-0.17,1.859,0.334],[-0.17,16.1268,0.3572],[-0.17,23.5717,0.3928],[-0.16059,9.3247,0.3734],[-0.16,1.8397,0.3322],[-0.16,16.0938,0.3544],[-0.16,23.4446,0.383],[-0.15,1.8734,0.3353],[-0.15,9.3284,0.3738],[-0.15,16.1608,0.3601],[-0.15,23.3245,0.3734],[-0.14,16.1082,0.3557]],"miao_s2":{"LSCO12":[[-0.1,32.5782],[-0.09001,32.4688],[-0.08002,33.2395],[-0.07002,32.9309],[-0.06003,33.3277],[-0.05004,33.2836],[-0.04005,34.8037],[-0.03005,35.3556],[-0.02006,37.4947],[-0.01007,45.6066],[6e-05,46.4425],[0.01006,52.4612],[0.02005,49.6626],[0.03004,40.6901],[0.04003,36.9657],[0.05003,33.9219],[0.06002,34.056],[0.07001,32.3807],[0.08,32.8427],[0.09,33.2836],[0.09999,31.0581]],"LSCO17":[[-0.1,35.9076],[-0.09001,34.6062],[-0.08002,35.3556],[-0.07002,35.3115],[-0.06003,35.8847],[-0.05004,35.6642],[-0.04005,36.3255],[-0.03005,38.4188],[-0.02006,42.5629],[-0.01007,48.5375],[6e-05,50.3451],[0.01006,49.1106],[0.02005,43.3141],[0.03004,37.6481],[0.04003,35.2675],[0.05003,35.114],[0.06002,34.6732],[0.07001,32.7986],[0.08,33.6151],[0.09,32.423],[0.09999,33.2395]],"LSCO21":[[-0.1,32.9309],[-0.09339,33.7914],[-0.08662,33.3717],[-0.08002,34.1865],[-0.07341,33.3929],[-0.06664,33.0631],[-0.06003,33.3277],[-0.05327,32.7104],[-0.04665,33.5922],[-0.04005,35.9958],[-0.03329,35.0682],[-0.02667,35.2445],[-0.02006,38.8826],[-0.0133,42.0797],[-0.00668,44.9436],[6e-05,48.273],[0.00668,47.4353],[0.0133,44.7901],[0.02005,39.0148],[0.02667,37.008],[0.03329,36.1492],[0.04003,35.1793],[0.04665,34.5621],[0.05327,33.9449],[0.06002,35.4879],[0.06664,33.4811],[0.0734,32.6223],[0.08,33.7244],[0.08662,32.3577],[0.09338,33.019],[0.09999,33.0861]]},"miao_f2":{"Fig2a_K":[[0.05001,30.2298,0.7675],[0.06006,28.6614,0.7456],[0.07012,30.0105,0.7675],[0.07992,29.4298,0.7566],[0.08995,31.4798,0.7895],[0.10002,30.4386,0.7675],[0.11005,30.6904,0.7781],[0.12013,28.6289,0.7456],[0.1299,31.9509,0.7895],[0.13996,31.4579,0.7895],[0.15001,31.414,0.7895],[0.16006,32.8395,0.8009],[0.17012,30.4711,0.7675],[0.17989,31.9184,0.7895],[0.18997,31.5456,0.7895],[0.2,31.8632,0.7895],[0.21007,33.0807,0.8],[0.22011,37.0175,0.8553],[0.2299,39.4404,0.8772],[0.23996,37.1816,0.8553],[0.25001,32.4447,0.8009],[0.26006,30.0544,0.7675],[0.27012,29.1553,0.757],[0.27992,29.9228,0.7675],[0.28995,29.2754,0.7566],[0.30002,29.6377,0.757],[0.31005,29.857,0.7675],[0.32013,31.2053,0.7785],[0.3299,28.8807,0.7566],[0.33996,30.5588,0.7781],[0.35001,30.986,0.7785]],"Fig2b_H":[[0.05001,26.3666,0.7207],[0.06006,25.6955,0.7111],[0.07012,25.8757,0.7103],[0.07992,26.4659,0.7207],[0.08995,25.2751,0.7007],[0.10002,25.585,0.7107],[0.11005,25.3952,0.7007],[0.12013,25.1446,0.7007],[0.1299,25.2951,0.7007],[0.13996,25.1446,0.7308],[0.15001,24.7946,0.7007],[0.16006,24.5039,0.6907],[0.17012,25.5153,0.7103],[0.17989,25.0749,0.7312],[0.18997,24.7249,0.6907],[0.2,25.4953,0.7007],[0.21007,25.3952,0.7007],[0.22011,28.1477,0.7408],[0.2299,30.2106,0.7708],[0.23996,27.7873,0.7408],[0.25001,23.5637,0.6807],[0.26006,22.8926,0.6711],[0.27012,23.5028,0.6807],[0.27992,22.0718,0.6607],[0.28995,23.4532,0.6807],[0.30002,21.8315,0.6511],[0.31005,23.0928,0.6711],[0.32013,22.0421,0.6607],[0.3299,22.312,0.6607],[0.33996,22.1919,0.6607],[0.35001,20.2595,0.6307]]}}""")
 
-# Tam et al., PRB 113, 174506 (2026) [arXiv:2508.08885]:
+# C. C. Tam et al., PRB 113, 174506 (2026) [arXiv:2508.08885]:
 # Fig. 7 (cdf_energies2.pdf) O-K 4a-CDF peak heights at E = [0, 14.5, 39.0] meV
 TAM_FIG7 = {
     0.110: {"Tc": 24.2, "T_plotted": 31.0,
@@ -66,18 +68,8 @@ TAM_FIG6_OK_NARROW = {0.110: (4.463, 0.667, 52.277, 3.557),
 TAM_FIG6_CU_NARROW = {0.110: (2.339/2, 0.272/2, 45.768, 2.232),
                       0.125: (3.856/2, 0.255/2, 48.296, 1.680),
                       0.160: (1.312/2, 0.339/2, 42.307, 6.170)}
-TAM_FIG6_CU_QE_19 = (0.715/2, 0.074/2, 12.959, 1.017)  # x=0.190 broad QE
+TAM_FIG6_CU_QE_19 = (0.715/2, 0.074/2, 12.959, 1.017)  # x=0.190 broad QE (parabolic BG)
 TAM_FIG6_OK_QE_19 = (0.197, 0.044, 0.216, 0.007)       # x=0.190 broad QE (I, eI, delta, edelta)
-
-# Tam et al. (2026) Fig. 2 (fits.pdf) extracted resolution FWHM (meV) & Lorentzian fraction eta_L
-TAM_RES_FITS = {
-    "O-K":   {0.110: (28.60, 0.504, 27.00), 0.125: (24.80, 0.504, 25.50),
-              0.160: (24.81, 0.504, 25.50), 0.190: (27.00, 0.504, 25.50),
-              0.215: (24.80, 0.504, 25.50)},
-    "Cu-L3": {0.110: (44.05, 0.389), 0.125: (37.77, 0.446),
-              0.160: (38.27, 0.352), 0.190: (32.88, 0.578),
-              0.215: (33.85, 0.442)},
-}
 
 # Huang et al. (2026) [arXiv:2602.11011] Fig. S8 exact fitted (m, Gamma) in meV
 HUANG_2026 = [
@@ -170,6 +162,12 @@ def bayesian_ul95(mu, sigma):
     p0 = norm.cdf(-mu / sigma)
     return float(mu + sigma * norm.ppf(p0 + 0.95 * (1.0 - p0)))
 
+def sample_truncated_pos(mu, sigma, rng, n=200000):
+    """Exact inverse-CDF sampling from N(mu, sigma^2) truncated to A >= 0."""
+    p0 = norm.cdf(-mu / sigma)
+    u = rng.uniform(p0, 1.0 - 1e-12, size=n)
+    return mu + sigma * norm.ppf(u)
+
 def fit_linear_peak(H, I, err, cols):
     """Exact WLS/OLS linear peak fit returning (beta, stderr, chi2_red_or_rms, birge_stderr)."""
     X = np.column_stack(cols)
@@ -212,10 +210,10 @@ TICK_CHECKS = [
 ]
 max_rel_cal = 0.0
 for name, tks, vals in TICK_CHECKS:
-    tks, vals = np.array(tks), np.array(vals)
-    c = np.polyfit(vals, tks, 1)
-    max_pt = float(np.max(np.abs(tks - np.polyval(c, vals))))
-    rel = (max_pt / abs(c[0])) / abs(vals[-1] - vals[0])
+    tks_a, vals_a = np.array(tks), np.array(vals)
+    c = np.polyfit(vals_a, tks_a, 1)
+    max_pt = float(np.max(np.abs(tks_a - np.polyval(c, vals_a))))
+    rel = (max_pt / abs(c[0])) / abs(vals_a[-1] - vals_a[0])
     max_rel_cal = max(max_rel_cal, rel)
     print(f"  {name:28s}: max_pt_err={max_pt:.4f} pt, rel_err={rel:.2e}")
 assert max_rel_cal < 3.0e-4, f"Calibration error too large: {max_rel_cal}"
@@ -277,7 +275,7 @@ configs = [
 ]
 sens_out = {}
 for label, fwhm, eta, mode in configs:
-    g2_list, g3_list, fstat_list, rM_list, m01_list = [], [], [], [], []
+    g2_list, fstat_list, rM_list, m01_list = [], [], [], []
     chi2_3_sum = 0.0
     for x, d in TAM_FIG7.items():
         T = d["Tc"]; I_obs, err = d["I"], d["err"]
@@ -313,7 +311,6 @@ for label, fwhm, eta, mode in configs:
         g0 = gs[int(np.argmin([c2_fn([g]) for g in gs]))]
         res = minimize(c2_fn, [g0], method="Nelder-Mead", options={"xatol": 1e-3, "fatol": 1e-5})
         chi2_3_sum += res.fun
-        g3_list.append(float(res.x[0]))
     pval = float(1.0 - chi2_dist.cdf(chi2_3_sum, df=3))
     sens_out[label] = (np.mean(g2_list), chi2_3_sum, pval, np.mean(fstat_list), np.mean(rM_list))
     print(f"  {label:39s} | G2={np.mean(g2_list):5.2f} ({g2_list[0]:.1f},{g2_list[1]:.1f},{g2_list[2]:.1f}) | "
@@ -330,16 +327,35 @@ R0_R14_pV = float(pV_kernel([0.0], 27.0, 0.504)[0] / pV_kernel([14.5], 27.0, 0.5
 area_pV_over_G = (1.0 - 0.504) + 0.504 * (np.pi / 2.0) / np.sqrt(np.pi / (4.0 * np.log(2.0)))
 print(f"\n  Static-limit resolution ratio R(0)/R(14.5): Gauss(27meV)={R0_R14_gauss:.4f}, pV(0.504,27meV)={R0_R14_pV:.4f}")
 print(f"  Observed O-K peak-height ratios I_QE/I_LA: x=0.11:{1.4220/0.6267:.3f}, x=0.125:{1.5564/0.6530:.3f}, x=0.16:{1.2626/0.5280:.3f}")
+print(f"  Observed O-K peak-height ratios I_QE/I_B1g: x=0.11:{1.4220/0.3665:.2f}, x=0.125:{1.5564/0.3203:.2f}, x=0.16:{1.2626/0.3023:.2f}")
 print(f"  Unit-height integrated area ratio pV(eta=0.504)/Gauss = {area_pV_over_G:.4f}x "
       f"(x=0.11,0.19 FWHM-adjusted: {area_pV_over_G * 27.0/25.5:.4f}x)")
 assert abs(R0_R14_gauss - 2.2247) < 0.001
 assert abs(area_pV_over_G - 1.2397) < 0.001
 
+# 5-peak Eq.(1) basis correlation matrix (quantifying QE-LA overlap anti-correlation)
+w_5p = np.arange(-100.0, 200.5, 0.5)
+s_p5 = 26.5 / (2.0 * np.sqrt(2.0 * np.log(2.0)))
+X5 = np.column_stack([
+    pV_unit_height(w_5p, 27.0, 0.504),
+    np.exp(-0.5 * ((w_5p - 14.5) / s_p5)**2),
+    np.exp(-0.5 * ((w_5p - 39.0) / s_p5)**2),
+    np.exp(-0.5 * ((w_5p - 56.0) / s_p5)**2),
+    np.exp(-0.5 * ((w_5p - 78.0) / s_p5)**2),
+    np.ones_like(w_5p), w_5p / 100.0,
+])
+C5 = np.linalg.inv(X5.T @ X5)
+D5 = np.sqrt(np.diag(C5))
+Corr5 = C5 / np.outer(D5, D5)
+print(f"  Tam 5-peak Eq.(1) correlation: rho(QE, LA) = {Corr5[0,1]:+.3f}, rho(QE, B1g) = {Corr5[0,2]:+.3f}")
+assert abs(Corr5[0, 1] - (-0.641)) < 0.005
+
 # ============================================================================
-# SECTION 2: CU-L3 RAW ENERGY-WINDOW RATIO R_Cu(x) & x=0.19, 0.215 REFITS
+# SECTION 2: CU-L3 & O-K AUDIT AT x=0.190 & 0.215, BACKGROUND SENSITIVITY,
+#            STATIC CEILING CHECK, AND (Gamma, alpha_el) DEGENERACY CURVE
 # ============================================================================
 print("\n" + "=" * 78)
-print("SECTION 2: CU-L3 RAW WINDOW RATIO R_Cu(x) & TAM x=0.190, 0.215 BOUNDS")
+print("SECTION 2: CU-L3 & O-K x=0.190/0.215 AUDIT & (Gamma, alpha_el) DEGENERACY")
 print("=" * 78)
 
 w1_cu = np.linspace(-18.0, 18.0, 145)
@@ -352,52 +368,175 @@ def R_Cu_pred(Sfn, fwhm, eta):
     s2 = float(np.trapezoid(pV_kernel(w2_cu, fwhm, eta), w2_cu))
     return d1 / d2, s1 / s2, (d1, d2, s1, s2)
 
-print("  Model R_Cu = I([-18,18]) / I([18,54]) across resolution kernels (T = 33.5 K):")
-for fwhm, eta, kname in [(37.0, 0.0, "Gauss 37meV"), (37.0, 0.50, "pV(0.5) 37meV"),
+def solve_gamma_upper_bound(R_eff, T, fwhm, eta):
+    """Solve R_Cu(Gamma, T) = R_eff cleanly. Returns None if R_eff >= R_stat (no physical solution!)."""
+    s1 = float(np.trapezoid(pV_kernel(w1_cu, fwhm, eta), w1_cu))
+    s2 = float(np.trapezoid(pV_kernel(w2_cu, fwhm, eta), w2_cu))
+    r_stat = s1 / s2
+    if R_eff >= r_stat:
+        return None, r_stat
+    r_min = R_Cu_pred(lambda w: S_relax(w, 200.0, T), fwhm, eta)[0]
+    if R_eff <= r_min:
+        return np.inf, r_stat
+    # Check small-Gamma bracket safely down to 1e-4 meV without ever returning a floor!
+    r_lo = R_Cu_pred(lambda w: S_relax(w, 1e-3, T), fwhm, eta)[0]
+    if R_eff >= r_lo:
+        return None, r_stat
+    g_sol = float(brentq(lambda g: R_Cu_pred(lambda w: S_relax(w, g, T), fwhm, eta)[0] - R_eff,
+                         1e-3, 200.0, xtol=1e-3))
+    return g_sol, r_stat
+
+print("  2a. Static ceiling R_stat & model R_Cu(Gamma, T=33.5K) across resolution kernels:")
+r11_pV37 = None
+r26_pV37 = None
+rstat_pV37 = None
+rstat_pV329 = None
+for fwhm, eta, kname in [(37.0, 0.0, "Gauss 37meV"), (37.0, 0.50, "pV(0.50) 37meV"),
                          (32.88, 0.578, "pV(0.578) 32.9meV [x=0.19]"),
+                         (32.88, 0.0, "Gauss 32.9meV"),
                          (44.05, 0.389, "pV(0.389) 44.1meV [x=0.11]"),
                          (37.0, 1.0, "Lorentz 37meV")]:
     r11, rstat, _ = R_Cu_pred(lambda w: S_relax(w, 11.3, 33.5), fwhm, eta)
     r26, _, _     = R_Cu_pred(lambda w: S_relax(w, 26.0, 33.5), fwhm, eta)
     r2, _, _      = R_Cu_pred(lambda w: S_relax(w,  2.0, 33.5), fwhm, eta)
-    print(f"    {kname:28s}: STATIC={rstat:5.2f} | G=2:{r2:.3f} | G=11.3:{r11:.3f} | G=26:{r26:.3f}")
+    print(f"    {kname:28s}: R_stat={rstat:5.2f} | G=2:{r2:.3f} | G=11.3:{r11:.3f} | G=26:{r26:.3f}")
     assert 0.77 <= r11 <= 0.81
+    if kname == "pV(0.50) 37meV":
+        r11_pV37, r26_pV37, rstat_pV37 = r11, r26, rstat
+    if kname == "pV(0.578) 32.9meV [x=0.19]":
+        rstat_pV329 = rstat
+assert abs(rstat_pV37 - 4.507) < 0.01
+assert abs(rstat_pV329 - 5.221) < 0.01
 
-print("\n  Observed Tam Cu-L3 broad 4a ratios (height & H-integrated area):")
+print("\n  2b. Observed Tam Cu-L3 broad 4a ratios (x = 0.110, 0.125, 0.160):")
 for x, Tc, I1, e1, xi1, exi1, I2, e2, xi2, exi2 in TAM_FIG6_CU_BROAD:
     Rh = I1 / I2
     eRh = Rh * np.sqrt((e1/I1)**2 + (e2/I2)**2)
     A1, A2 = I1 / xi1, I2 / xi2
     Ra = A1 / A2
     eRa = Ra * np.sqrt((e1/I1)**2 + (exi1/xi1)**2 + (e2/I2)**2 + (exi2/xi2)**2)
-    r_d, r_s, (d1, d2, s1, s2) = R_Cu_pred(lambda w, T=Tc: S_relax(w, 11.3, T), 37.0, 0.50)
-    def f_stat_qe(R):
-        if R <= r_d: return 0.0
-        if R >= r_s: return 1.0
-        wd = (R * d2 - d1) / (s1 - R * s2)
-        return (wd * s1) / (wd * s1 + d1)
-    print(f"    x={x:.3f} (Tc={Tc:.1f}K): R_height={Rh:.2f}+/-{eRh:.2f} (f_stat={f_stat_qe(Rh)*100:4.1f}%) | "
-          f"R_area={Ra:.2f}+/-{eRa:.2f} (f_stat={f_stat_qe(Ra)*100:5.1f}%) [dyn(11.3)={r_d:.2f}]")
+    r_d, _, _ = R_Cu_pred(lambda w, T=Tc: S_relax(w, 11.3, T), 37.0, 0.50)
+    print(f"    x={x:.3f} (Tc={Tc:.1f}K): R_height={Rh:.2f}+/-{eRh:.2f} (alpha_11={Rh/r_d:.2f}x) | "
+          f"R_area={Ra:.2f}+/-{eRa:.2f} (alpha_11={Ra/r_d:.2f}x) [R_dyn(11.3)={r_d:.2f}]")
 
-print("\n  Exact WLS refits of Tam O-K raw H-scans at x=0.190 and x=0.215 (Birge-scaled UL95):")
-ok_19 = {}
+print("\n  2c. Background-sensitivity audit of Tam Cu-L3 x=0.190 ([-18,18] & [18,54] meV):")
+arr_cu19_qe = np.array(BUNDLE["cu_x0.19_qe"])
+H1, I1 = arr_cu19_qe[:, 0], arr_cu19_qe[:, 1]
+G44 = np.exp(-0.5 * ((H1 - 0.240) / 0.044)**2)
+bq, seq, rmsq, _ = fit_linear_peak(H1, I1, None, [G44, np.ones_like(H1), H1-0.24, (H1-0.24)**2])
+bc, sec, rmsc, _ = fit_linear_peak(H1, I1, None, [G44, np.ones_like(H1), H1-0.24, (H1-0.24)**2, (H1-0.24)**3])
+sse_q = float(rmsq**2 * (len(H1) - 4))
+sse_c = float(rmsc**2 * (len(H1) - 5))
+
+# Physical exponential specular + high-H tail background (with and without broad 4a Gaussian)
+def mod_exp_only(H, c0, c1, a_s, L_s, a_h, L_h):
+    return c0 + c1*(H - 0.24) + a_s*np.exp(-(H - 0.10)/L_s) + a_h*np.exp((H - 0.38)/L_h)
+def mod_exp_peak(H, A, c0, c1, a_s, L_s, a_h, L_h):
+    return A*np.exp(-0.5*((H - 0.240)/0.044)**2) + mod_exp_only(H, c0, c1, a_s, L_s, a_h, L_h)
+
+pe0, _ = curve_fit(mod_exp_only, H1, I1, p0=[0.6, -1.0, 1.0, 0.03, 0.2, 0.02],
+                   bounds=([0, -10, 0, 0.005, 0, 0.003], [5, 10, 10, 0.2, 5, 0.2]), maxfev=50000)
+sse_e0 = float(np.sum((I1 - mod_exp_only(H1, *pe0))**2))
+rms_e0 = float(np.sqrt(sse_e0 / (len(H1) - 6)))
+pe1, ce1 = curve_fit(mod_exp_peak, H1, I1, p0=[0.05] + list(pe0),
+                     bounds=([-2, 0, -10, 0, 0.005, 0, 0.003], [2, 5, 10, 10, 0.2, 5, 0.2]), maxfev=50000)
+sse_e1 = float(np.sum((I1 - mod_exp_peak(H1, *pe1))**2))
+rms_e1 = float(np.sqrt(sse_e1 / (len(H1) - 7)))
+se_e1_A = float(np.sqrt(ce1[0, 0]))
+sse_ratio_qe = sse_q / sse_e0
+
+# Restricted specular-free window H in [0.15, 0.35]
+m_mid = (H1 >= 0.15) & (H1 <= 0.35)
+Hm, Im = H1[m_mid], I1[m_mid]
+G44m = np.exp(-0.5 * ((Hm - 0.240) / 0.044)**2)
+bm_l, sem_l, rmsm_l, _ = fit_linear_peak(Hm, Im, None, [G44m, np.ones_like(Hm), Hm - 0.24])
+bm_q, sem_q, rmsm_q, _ = fit_linear_peak(Hm, Im, None, [G44m, np.ones_like(Hm), Hm - 0.24, (Hm - 0.24)**2])
+
+print(f"    [-18,18] x=0.190 Quad BG + G(0.044) : A={bq[0]:+.4f}+/-{seq[0]:.4f}, SSE={sse_q:.4f}, rms={rmsq:.4f} (Tam Fig.6: 0.3575+/-0.0370)")
+print(f"    [-18,18] x=0.190 Cubic BG + G(0.044): A={bc[0]:+.4f}+/-{sec[0]:.4f}, SSE={sse_c:.4f}, rms={rmsc:.4f}")
+print(f"    [-18,18] x=0.190 Exp-tails ONLY     : A= 0 (fixed),        SSE={sse_e0:.4f}, rms={rms_e0:.4f} ({sse_ratio_qe:.1f}x lower SSE than Quad+peak!)")
+print(f"    [-18,18] x=0.190 Exp-tails + G(0.044): A={pe1[0]:+.4f}+/-{se_e1_A:.4f}, SSE={sse_e1:.4f}, rms={rms_e1:.4f}")
+print(f"    [-18,18] x=0.190 H in [0.15,0.35]   : LinBG A={bm_l[0]:+.4f}+/-{sem_l[0]:.4f} (rms={rmsm_l:.4f}) | QuadBG A={bm_q[0]:+.4f}+/-{sem_q[0]:.4f} (rms={rmsm_q:.4f})")
+assert sse_ratio_qe > 5.5 and abs(pe1[0]) < 0.01
+
+bn19, sen19, _, _ = fit_linear_peak(H1, I1, None, [np.exp(-0.5*((H1-0.238)/0.012)**2), G44,
+                                                   np.ones_like(H1), H1-0.24, (H1-0.24)**2])
+ul_cu19_n = bayesian_ul95(bn19[0], sen19[0])
+print(f"    [-18,18] x=0.190 narrow(0.012)      : {bn19[0]:+.4f}+/-{sen19[0]:.4f} => UL95={ul_cu19_n:.4f} ({ul_cu19_n/TAM_FIG6_CU_NARROW[0.125][0]*100:.2f}% of 1/8)")
+
+# Denominator [18, 54] meV audit (full range and H>=0.12 excluding H=0.10-0.11 anomaly)
+rng = np.random.default_rng(42)
+arr_cu19_in = np.array(BUNDLE["cu_x0.19_inel"])
+H2, I2 = arr_cu19_in[:, 0], arr_cu19_in[:, 1]
+I1_19, e1_19 = TAM_FIG6_CU_QE_19[0], TAM_FIG6_CU_QE_19[1]
+q19_samp = sample_truncated_pos(I1_19, e1_19, rng)
+
+cu19_R_summary = {}
+print("\n    [18,54] x=0.190 denominator fits & explicit static-ceiling check (Tam parabolic numerator 0.3575+/-0.0370):")
+for rtag, mask2 in [("full [0.10,0.38]", np.ones(len(H2), dtype=bool)), ("H>=0.12", H2 >= 0.12)]:
+    Hm2, Im2 = H2[mask2], I2[mask2]
+    for deg, bg_lbl in [(1, "Linear BG"), (2, "Quad BG  ")]:
+        for sp in [0.025, 0.044]:
+            cols = [np.exp(-0.5*((Hm2-0.240)/sp)**2), np.exp(-0.5*((Hm2-0.295)/0.035)**2)] + [(Hm2-0.24)**d for d in range(deg+1)]
+            b2, se2, rms2, _ = fit_linear_peak(Hm2, Im2, None, cols)
+            ul2 = bayesian_ul95(b2[0], se2[0])
+            R_lb = (I1_19 - 1.645 * e1_19) / ul2
+            d_samp = sample_truncated_pos(float(b2[0]), float(se2[0]), rng)
+            R_lb_joint = float(np.quantile(q19_samp / d_samp, 0.05))
+            g37, rs37 = solve_gamma_upper_bound(R_lb, 33.5, 37.0, 0.50)
+            g329, rs329 = solve_gamma_upper_bound(R_lb, 33.5, 32.88, 0.578)
+            g_str = (f"NO SOLUTION (R_lb={R_lb:.2f} > R_stat={rs37:.2f})" if g37 is None
+                     else f"Gamma<{g37:.2f} meV (pV37, alpha=1) / <{g329:.2f} meV (pV32.9)")
+            print(f"      {rtag:16s} {bg_lbl} sig={sp:.3f}: 4a={b2[0]:+.4f}+/-{se2[0]:.4f} (rms={rms2:.4f}), UL95={ul2:.4f} | "
+                  f"R_lb={R_lb:5.2f} (joint={R_lb_joint:5.2f}) => {g_str}")
+            cu19_R_summary[(rtag, deg, sp)] = (R_lb, R_lb_joint, g37, g329)
+
+# Strictly assert linear-BG R_lb exceeds static ceiling (diagnosing the withdrawn 0.05 meV floor bug!)
+assert cu19_R_summary[("full [0.10,0.38]", 1, 0.025)][2] is None
+assert cu19_R_summary[("full [0.10,0.38]", 1, 0.044)][2] is None
+assert cu19_R_summary[("full [0.10,0.38]", 1, 0.025)][0] > rstat_pV37
+assert cu19_R_summary[("full [0.10,0.38]", 1, 0.044)][0] > rstat_pV37
+
+print("\n  2d. Exact (Gamma, alpha_el) matrix-element degeneracy table at Cu-L3 x=0.190 (pV 37 meV, T=33.5K):")
+R_q_lo, R_q_hi = cu19_R_summary[("full [0.10,0.38]", 2, 0.044)][0], cu19_R_summary[("full [0.10,0.38]", 2, 0.025)][0]
+R_j_lo, R_j_hi = cu19_R_summary[("full [0.10,0.38]", 2, 0.044)][1], cu19_R_summary[("full [0.10,0.38]", 2, 0.025)][1]
+alpha_11_lo, alpha_11_hi = R_q_lo / r11_pV37, R_q_hi / r11_pV37
+alpha_26_lo, alpha_26_hi = R_q_lo / r26_pV37, R_q_hi / r26_pV37
+print(f"    Conservative quad-BG R_lb in [{R_q_lo:.2f}, {R_q_hi:.2f}] (joint 95% LB: [{R_j_lo:.2f}, {R_j_hi:.2f}]):")
+print(f"      alpha_el allowing Gamma=11.3 meV: {alpha_11_lo:.2f} - {alpha_11_hi:.2f} (joint: {R_j_lo/r11_pV37:.2f} - {R_j_hi/r11_pV37:.2f})")
+print(f"      alpha_el allowing Gamma=26.0 meV: {alpha_26_lo:.2f} - {alpha_26_hi:.2f} (joint: {R_j_lo/r26_pV37:.2f} - {R_j_hi/r26_pV37:.2f})")
+for alpha in [1.0, 1.5, 2.0, 2.5, 3.0, 3.4, 4.0]:
+    g_lo, _ = solve_gamma_upper_bound(R_q_hi / alpha, 33.5, 37.0, 0.50)
+    g_hi, _ = solve_gamma_upper_bound(R_q_lo / alpha, 33.5, 37.0, 0.50)
+    print(f"      alpha_el = {alpha:3.1f}: Gamma_max = {g_lo:5.2f} - {g_hi:5.2f} meV (tau_min = {HBAR_meV_ps/g_hi:.3f} - {HBAR_meV_ps/g_lo:.3f} ps)")
+assert 2.45 < alpha_11_lo < 2.55 and 3.35 < alpha_11_hi < 3.45
+
+print("\n  2e. O-K x=0.190 audit (QE, LA, B1g; joint 95% LBs) & x=0.190/0.215 narrow-CDW null bounds:")
 for h0 in [0.216, 0.235]:
     res_h = {}
     for ch in ["QE", "LA", "B1g"]:
         arr = np.array(BUNDLE[f"ok_x0.19_{ch}"])
-        H, I, err = arr[:,0], arr[:,1], arr[:,2]
+        H, I, err = arr[:, 0], arr[:, 1], arr[:, 2]
         b, se, c2r, seB = fit_linear_peak(H, I, err, [np.exp(-0.5*((H-h0)/0.040)**2), np.ones_like(H), H-0.20])
         ulB = bayesian_ul95(b[0], seB[0])
-        res_h[ch] = (b[0], se[0], seB[0], ulB, c2r)
+        res_h[ch] = (float(b[0]), float(se[0]), float(seB[0]), ulB, c2r)
         print(f"    O-K x=0.190 H0={h0:.3f} {ch:3s}: broad={b[0]:+.4f}+/-{se[0]:.4f} (Birge +/-{seB[0]:.4f}, UL95_B={ulB:.4f}, chi2r={c2r:.2f})")
-    ratio_lb = res_h["QE"][0] / res_h["LA"][3]
-    print(f"      --> O-K I_QE/I_LA (H0={h0:.3f}): > {ratio_lb:.2f} (95% Birge LB; vs 2.27-2.39 at x<=0.16)")
-    ok_19[h0] = ratio_lb
-assert ok_19[0.216] > 7.2 and ok_19[0.235] > 6.0
+    qs = sample_truncated_pos(res_h["QE"][0], res_h["QE"][2], rng)
+    las = sample_truncated_pos(res_h["LA"][0], res_h["LA"][2], rng)
+    bgs = sample_truncated_pos(res_h["B1g"][0], res_h["B1g"][2], rng)
+    r_la_pt = res_h["QE"][0] / res_h["LA"][3]
+    r_la_joint = float(np.quantile(qs / las, 0.05))
+    r_bg_val = res_h["QE"][0] / res_h["B1g"][0]
+    r_bg_err = r_bg_val * np.sqrt((res_h["QE"][2]/res_h["QE"][0])**2 + (res_h["B1g"][2]/res_h["B1g"][0])**2)
+    r_bg_joint = float(np.quantile(qs / bgs, 0.05))
+    print(f"      --> O-K H0={h0:.3f}: I_QE/I_LA joint 95% LB > {r_la_joint:.2f} (pt/UL95 = {r_la_pt:.2f}); "
+          f"I_QE/I_B1g = {r_bg_val:.2f}+/-{r_bg_err:.2f} (joint 95% LB > {r_bg_joint:.2f}; vs 3.88-4.86 at x<=0.16)")
+    if h0 == 0.216:
+        assert abs(r_bg_val - 4.14) < 0.05
 
 for xtag, xval in [("0.19", 0.190), ("0.215", 0.215)]:
     arr = np.array(BUNDLE[f"ok_x{xtag}_QE"])
-    H, I, err = arr[:,0], arr[:,1], arr[:,2]
+    H, I, err = arr[:, 0], arr[:, 1], arr[:, 2]
     cols_n = [np.exp(-0.5*((H-0.235)/0.013)**2), np.ones_like(H), H-0.20]
     if xtag == "0.19":
         cols_n.insert(1, np.exp(-0.5*((H-0.235)/0.040)**2))
@@ -414,41 +553,8 @@ for xtag, xval in [("0.19", 0.190), ("0.215", 0.215)]:
         print(f"    O-K x=0.215 broad(sig=0.040):  {bb[0]:+.4f}+/-{seb[0]:.4f} (Birge +/-{sebB[0]:.4f}) "
               f"=> UL95={ul_b_raw:.4f} ({ul_b_raw/5.445*100:.2f}% of 1/8 narrow, {ul_b_raw/1.5564*100:.1f}% of 1/8 broad) | Birge UL95={ul_b_bir:.4f}")
 
-print("\n  Exact OLS refits of Tam Cu-L3 raw H-scans on H in [0.10, 0.38]:")
-arr_cu19_qe = np.array(BUNDLE["cu_x0.19_qe"])
-H, I = arr_cu19_qe[:,0], arr_cu19_qe[:,1]
-bq, seq, rmsq, _ = fit_linear_peak(H, I, None, [np.exp(-0.5*((H-0.240)/0.044)**2), np.ones_like(H), H-0.24, (H-0.24)**2])
-bc, sec, rmsc, _ = fit_linear_peak(H, I, None, [np.exp(-0.5*((H-0.240)/0.044)**2), np.ones_like(H), H-0.24, (H-0.24)**2, (H-0.24)**3])
-bn19, sen19, _, _ = fit_linear_peak(H, I, None, [np.exp(-0.5*((H-0.238)/0.012)**2), np.exp(-0.5*((H-0.240)/0.044)**2),
-                                                 np.ones_like(H), H-0.24, (H-0.24)**2])
-ul_cu19_n = bayesian_ul95(bn19[0], sen19[0])
-print(f"    Cu-L3 [-18,18] x=0.190 (N={len(H)}): broad quadBG={bq[0]:.4f}+/-{seq[0]:.4f} ({bq[0]/seq[0]:.1f}sig), "
-      f"cubicBG={bc[0]:.4f}+/-{sec[0]:.4f} ({bc[0]/sec[0]:.1f}sig; Tam Fig.6: 0.3575+/-0.0370)")
-print(f"    Cu-L3 [-18,18] x=0.190 narrow(0.012): {bn19[0]:+.4f}+/-{sen19[0]:.4f} => UL95={ul_cu19_n:.4f} ({ul_cu19_n/TAM_FIG6_CU_NARROW[0.125][0]*100:.2f}% of 1/8)")
-
-arr_cu19_in = np.array(BUNDLE["cu_x0.19_inel"])
-H2, I2 = arr_cu19_in[:,0], arr_cu19_in[:,1]
-I1_19, e1_19 = TAM_FIG6_CU_QE_19[0], TAM_FIG6_CU_QE_19[1]
-cu19_G_bounds = {}
-for deg, bg_lbl in [(1, "Tam linear BG"), (2, "Conservative quad BG")]:
-    for sp in [0.025, 0.044]:
-        cols = [np.exp(-0.5*((H2-0.240)/sp)**2), np.exp(-0.5*((H2-0.295)/0.035)**2)] + [(H2-0.24)**d for d in range(deg+1)]
-        b2, se2, rms2, _ = fit_linear_peak(H2, I2, None, cols)
-        ul2 = bayesian_ul95(b2[0], se2[0])
-        R_lb = (I1_19 - 1.645 * e1_19) / ul2
-        G_bounds = {}
-        for kn, (fw, et) in [("pV37", (37.0, 0.50)), ("pV32.9_x19", (32.88, 0.578))]:
-            f_G = lambda g: R_Cu_pred(lambda w, g=g: S_relax(w, g, 33.5), fw, et)[0] - R_lb
-            G_bounds[kn] = 0.05 if f_G(0.05) < 0 else (50.0 if f_G(50.0) > 0 else brentq(f_G, 0.05, 50.0, xtol=1e-2))
-        tau_lb_37 = HBAR_meV_ps / G_bounds["pV37"]
-        print(f"    Cu-L3 [18,54] x=0.190 ({bg_lbl:20s}, sig={sp:.3f}): 4a={b2[0]:+.4f}+/-{se2[0]:.4f}, UL95={ul2:.4f} "
-              f"=> R_Cu(95%LB)>{R_lb:5.2f} => Gamma_eff < {G_bounds['pV37']:.2f} meV (pV37) / {G_bounds['pV32.9_x19']:.2f} meV (pV32.9), tau > {tau_lb_37:.2f} ps")
-        cu19_G_bounds[(deg, sp)] = G_bounds["pV37"]
-assert cu19_G_bounds[(2, 0.044)] < 2.2
-assert cu19_G_bounds[(1, 0.044)] < 0.1
-
 arr_cu21_qe = np.array(BUNDLE["cu_x0.215_qe"])
-H21, I21 = arr_cu21_qe[:,0], arr_cu21_qe[:,1]
+H21, I21 = arr_cu21_qe[:, 0], arr_cu21_qe[:, 1]
 bn21, sen21, _, _ = fit_linear_peak(H21, I21, None, [np.exp(-0.5*((H21-0.238)/0.012)**2), np.ones_like(H21), H21-0.24, (H21-0.24)**2])
 bb21, seb21, _, _ = fit_linear_peak(H21, I21, None, [np.exp(-0.5*((H21-0.240)/0.040)**2), np.ones_like(H21), H21-0.24, (H21-0.24)**2])
 ul_cu21_n = bayesian_ul95(bn21[0], sen21[0])
@@ -457,6 +563,25 @@ tam_cu21_frac = ul_cu21_n / TAM_FIG6_CU_NARROW[0.125][0]
 print(f"    Cu-L3 [-18,18] x=0.215 narrow(0.012): {bn21[0]:+.4f}+/-{sen21[0]:.4f} => UL95={ul_cu21_n:.4f} ({tam_cu21_frac*100:.2f}% of 1/8)")
 print(f"    Cu-L3 [-18,18] x=0.215 broad(0.040)@0.24: {bb21[0]:+.4f}+/-{seb21[0]:.4f} => UL95={ul_cu21_b:.4f}")
 assert tam_cu21_frac < 0.032
+
+print("\n  2f. Direct lineshape-resolution diagnostic (breaking (Gamma, alpha_el) degeneracy at T=33.5K, pV eta=0.50):")
+w_fine = np.linspace(-80.0, 120.0, 1001)
+for dE in [37.0, 27.0, 16.0, 10.0, 5.0]:
+    out_str = []
+    for G in [2.0, 6.0, 11.3]:
+        y = convolve_S(lambda w, G=G: S_relax(w, G, 33.5), w_fine, dE, 0.50, w_max=400.0, dw=0.25)
+        imax = int(np.argmax(y))
+        epk = float(w_fine[imax])
+        half = 0.5 * y[imax]
+        wL = float(w_fine[np.where(y[:imax] <= half)[0][-1]])
+        wR = float(w_fine[imax + np.where(y[imax:] <= half)[0][0]])
+        fwhm_app = wR - wL
+        out_str.append(f"G={G:4.1f}: E_pk={epk:+5.1f}, FWHM={fwhm_app:4.1f} ({fwhm_app/dE:.2f}x)")
+        if dE == 10.0 and G == 11.3:
+            assert fwhm_app / dE > 4.5
+        if dE == 5.0 and G == 2.0:
+            assert fwhm_app / dE > 1.7
+    print(f"    DeltaE={dE:4.1f} meV | " + " | ".join(out_str))
 
 # ============================================================================
 # SECTION 3: HUANG ET AL. (2026) DYNAMIC MODES CONVOLVED INTO TAM'S WINDOWS
@@ -474,8 +599,8 @@ for x, T, m, em, G, eG in HUANG_2026:
 S_h18_33 = lambda w: S_huang(w, 6.16, 25.96, 33.5)
 ok_h18 = convolve_S(S_h18_33, E_ok, 27.0, 0.504)
 rcu_h18, _, _ = R_Cu_pred(S_h18_33, 37.0, 0.50)
-print(f"  --> Huang x=0.182 mode at T=33.5K: O-K S(0)/S(14.5)={ok_h18[0]/ok_h18[1]:.3f} (vs Tam x=0.19 > 6.16-7.31); "
-      f"Cu R_Cu={rcu_h18:.3f} (vs Tam x=0.19 > 1.97-12.57)")
+print(f"  --> Huang x=0.182 mode at T=33.5K: O-K S(0)/S(14.5)={ok_h18[0]/ok_h18[1]:.3f} (ratio to B1g={ok_h18[0]/ok_h18[2]:.3f}); "
+      f"Cu R_Cu(pV37)={rcu_h18:.3f} (needs alpha_el={R_q_lo/rcu_h18:.2f}-{R_q_hi/rcu_h18:.2f} for quad-BG R_lb={R_q_lo:.2f}-{R_q_hi:.2f})")
 assert ok_h18[0] / ok_h18[1] < 0.65 and rcu_h18 < 0.85
 
 # ============================================================================
@@ -494,7 +619,7 @@ def lor_bg2(H, A, H0, hw, c0, c1, c2):
 print("  4a. Lin et al. (2020) Cu-L3 [-20, +20] meV (Diamond I21, DeltaE=55 meV):")
 for name in ["LSCO12", "LSCO17", "LSCO21"]:
     arr = np.array(BUNDLE["lin_Tc"][name])
-    H, I, eI = arr[:,0], arr[:,1], arr[:,2]
+    H, I, eI = arr[:, 0], arr[:, 1], arr[:, 2]
     pg, cg = curve_fit(gauss_bg2, H, I, p0=[I.max()-I.min(), -0.231, 0.015, I.min(), 0, 20], sigma=eI, absolute_sigma=True, maxfev=15000)
     pl, cl = curve_fit(lor_bg2,   H, I, p0=[I.max()-I.min(), -0.231, 0.015, I.min(), 0, 20], sigma=eI, absolute_sigma=True, maxfev=15000)
     print(f"    {name} (T=Tc) | Gauss: A={pg[0]:5.2f}+/-{np.sqrt(cg[0,0]):.2f}, xi_HWHM={a_lin/(2*np.pi*abs(pg[2])):4.1f} A | "
@@ -505,15 +630,15 @@ bands = {"LSCO25": (0, 5), "LSCO21": (5, 13.5), "LSCO17": (13.5, 20.5), "LSCO12"
 lin_diff = {}
 for name in ["LSCO12", "LSCO17", "LSCO21"]:
     lo, hi = bands[name]
-    gsub = garr[(garr[:,1] >= lo) & (garr[:,1] <= hi)]
+    gsub = garr[(garr[:, 1] >= lo) & (garr[:, 1] <= hi)]
     carr = np.array(BUNDLE["lin_Tc"][name])
     dpts = []
     for h, ic, ec in carr:
-        j = int(np.argmin(np.abs(gsub[:,0] - h)))
-        if abs(gsub[j,0] - h) < 0.003:
-            dpts.append((h, ic - gsub[j,1], np.sqrt(ec**2 + gsub[j,2]**2)))
+        j = int(np.argmin(np.abs(gsub[:, 0] - h)))
+        if abs(gsub[j, 0] - h) < 0.003:
+            dpts.append((h, ic - gsub[j, 1], np.sqrt(ec**2 + gsub[j, 2]**2)))
     da = np.array(dpts)
-    H, dI, edI = da[:,0], da[:,1], da[:,2]
+    H, dI, edI = da[:, 0], da[:, 1], da[:, 2]
     fn_g = lambda H, A, H0, hw, c0, c1: A * np.exp(-0.5*((H-H0)/(hw/np.sqrt(2*np.log(2))))**2) + c0 + c1*(H+0.23)
     pg, cg = curve_fit(fn_g, H, dI, p0=[dI.max(), -0.231, 0.015, 0, 0], sigma=edI, absolute_sigma=True, maxfev=15000)
     eg = np.sqrt(np.diag(cg))
@@ -559,7 +684,7 @@ def lor2_2(k, I0, k0, dk, gam, c0, c1, c2):
 miao_Iint = {}
 for name in ["LSCO12", "LSCO17", "LSCO21"]:
     arr = np.array(BUNDLE["miao_s2"][name])
-    K, I = arr[:,0], arr[:,1]
+    K, I = arr[:, 0], arr[:, 1]
     p1, _ = curve_fit(lor2_1, K, I, p0=[I.max()-I.min(), 0, 0.025, I.min(), 0, 0, 0], maxfev=30000)
     g1 = abs(p1[2]); hw1 = g1 / fac_lor2
     xi1 = a_miao / (2*np.pi*hw1)
@@ -579,9 +704,9 @@ assert r17_21 < 2.5
 
 for name in ["Fig2a_K", "Fig2b_H"]:
     arr = np.array(BUNDLE["miao_f2"][name])
-    Q, I, eI = arr[:,0], arr[:,1], arr[:,2]
+    Q, I, eI = arr[:, 0], arr[:, 1], arr[:, 2]
     fn2 = lambda q, I0, q0, g, c0, c1, c2: I0/(1+((q-q0)/g)**2)**2 + c0 + c1*(q-0.23) + c2*(q-0.23)**2
-    p, c = curve_fit(fn2, Q, I, p0=[I.max()-I.min(), 0.235, 0.015, I.min(), 0, 0], sigma=eI, absolute_sigma=True, maxfev=30000)
+    p, _ = curve_fit(fn2, Q, I, p0=[I.max()-I.min(), 0.235, 0.015, I.min(), 0, 0], sigma=eI, absolute_sigma=True, maxfev=30000)
     g = abs(p[2]); hw = g / fac_lor2; xi = a_miao / (2*np.pi*hw)
     print(f"    Miao {name} (LSCO21, 16K, L=12.5): I0={p[0]:.2f}, Q0={p[1]:.4f}, HWHM={hw:.4f} => xi_HWHM={xi:.1f} A (vs Fig.3g ~78 A)")
     assert 40.0 < xi < 60.0
@@ -591,7 +716,7 @@ p_tm = 0.190 + (30.0 - 33.5) / (26.0 - 33.5) * (0.215 - 0.190)
 p_comb = np.array([0.155, 0.160, 0.168, 0.171, 0.188, 0.190, 0.210, 0.215, 0.215])
 T_comb = np.array([38.1,  38.4,  37.7,  37.5,  35.4,  33.5,  25.6,  26.0,  26.0])
 cq = np.polyfit(p_comb - 0.16, T_comb, 2)
-p_q = 0.16 + max(r.real for r in np.roots([cq[0], cq[1], cq[2] - 30.0]) if abs(r.imag)<1e-9 and r.real > 0)
+p_q = 0.16 + max(r.real for r in np.roots([cq[0], cq[1], cq[2] - 30.0]) if abs(r.imag) < 1e-9 and r.real > 0)
 print(f"\n  4d. LSCO21 (Tc=30 K) mapped onto Frachet+Tam Tc(p) dome: p_eff = {p_fr:.4f} (Frachet), {p_tm:.4f} (Tam), {p_q:.4f} (quad)")
 print(f"      Frachet Fig.S2 LTO-HTT transition at p=0.200: T_st ~ 50-78 K (linear 522-2221*p = {522-2221*0.200:.1f} K), vs 6+/-10 K at p=0.210, <8 K at p=0.215")
 

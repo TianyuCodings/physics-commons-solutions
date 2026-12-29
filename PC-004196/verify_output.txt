@@ -1,8 +1,8 @@
 ==========================================================================
-PC-4196 STANDALONE VERIFICATION SUITE (ALL PUBLISHED DATA EMBEDDED)
+PC-4196 STANDALONE VERIFICATION SUITE (REVISED, ALL DATA EMBEDDED)
 ==========================================================================
 
-[BLOCK 1] VP + FSR CONVENTION AUDIT (NSK v2.9 VP + EXACT sQED eta_{2pi})
+[BLOCK 1] VP + FSR CONVENTION AUDIT (NSK v2.9 VP + NLO sQED eta_{2pi})
   KLOE-comb VP+FSR shift [0.60, 0.8832]: pub=361.80, NSK-reundressed=361.86, diff=+0.06 (+0.017%)
   KLOE-comb VP+FSR shift [0.60, 0.90]  : pub=366.93, NSK-reundressed=366.99, diff=+0.06 (+0.016%)
   KLOE-comb max bin VP+FSR diff in [0.60, 0.90]: s=0.615 GeV^2 -> -0.206%
@@ -44,13 +44,22 @@ PC-4196 STANDALONE VERIFICATION SUITE (ALL PUBLISHED DATA EMBEDDED)
   CMD-2      |  29 |  20.7/21   |  48.0% |  108.52d |  782.72  |   1.96 | +10.6d |   367.81 |   499.28
   SND06      |  45 |  39.5/37   |  35.9% |  109.10d |  782.10  |   2.05 |  +7.8d |   368.94 |   501.00
 
-[BLOCK 4] RADIATIVE-CORRECTION & NESTED NUISANCE DECOMPOSITION ([0.60, 0.90] GeV)
-  M0 (baseline common VP+FSR)       : chi2/dof = 776.90/448 = 1.734 (p=4.89e-20)
-  M0 + 2026 NLO FsQED/GVMD shifts   : chi2/dof = 774.35/448 = 1.728 (p=8.44e-20, dchi2=-2.55)
-  M0 + MAX +1.0% NNLO (KLOE&BESIII) : chi2/dof = 714.54/448 = 1.595 (p=1.51e-14, dchi2=-62.36)
-     Residual KLOE-comb scale vs CMD-3 even after +1.0% NNLO: -3.98% ± 0.35%
+[BLOCK 4] BIN-BY-BIN 2024-2026 RADIATIVE-CORRECTION TESTS & M0-M4 LADDER ([0.60, 0.90] GeV)
+  --- 4A: Published Mass-Dependent Radiative-Correction Curve Profiles [0.60..0.90 GeV] ---
+  Curve (E in GeV)     :  0.600  0.650  0.700  0.750  0.775  0.785  0.800  0.850  0.900
+  FsQED_full KLOE_LA   : -0.25% -0.27% -0.28% -0.25% -0.21% -0.19% -0.18% -0.09% -0.02%
+  FsQED_2g   KLOE_LA   : -0.16% -0.16% -0.14% -0.09% -0.03% -0.02% +0.00% +0.11% +0.20%
+  FsQED_full KLOE_SA   : -0.14% -0.16% -0.17% -0.20% -0.21% -0.22% -0.22% -0.23% -0.25%
+  FsQED_full BESIII    : -0.15% -0.17% -0.19% -0.20% -0.21% -0.21% -0.20% -0.21% -0.22%
+  FsQED_full B         : -0.15% -0.17% -0.19% -0.21% -0.22% -0.23% -0.23% -0.24% -0.25%
+  NLOPS_xs   KLOE_LA   : +1.64% +0.75% +0.02% -0.65% -0.93% -1.01% -1.11% -1.42% -1.64%
+  NLOPS_xs   KLOE_SA   : -0.47% -0.40% -0.47% -0.44% -0.41% -0.41% -0.40% -0.31% -0.12%
+  NLOPS_xs   BESIII    : -0.08% -0.05% -0.07% -0.08% -0.09% -0.09% -0.08% -0.06% -0.04%
+  NLOPS_rat  KLOE_SA   : +0.05% +0.08% +0.04% +0.08% +0.09% +0.07% +0.08% +0.06% +0.06%
+  NLOPS_rat  B         : -0.19% -0.14% -0.07% +0.03% +0.05% +0.05% +0.06% +0.13% +0.08%
+  Scan NLOPS CMD-3     : +0.29% +0.39% +0.48% +0.27% +0.10% -1.24% -0.54% -0.62% -0.11%
 
-  --- Nested M0-M4 Ladder: All 7 Datasets (N=456) ---
+  --- 4B: Nested M0-M4 Ladder: Baseline All 7 Datasets (N=456) ---
   M0: Universal F_pi            : chi2/dof=776.90/448 (1.734, p=4.89e-20)
     Per-exp: CMD-3:190.8/120, BaBar-09:154.2/150, KLOE-comb:192.8/45, BESIII:71.8/60, SND20:90.9/32, CMD-2:36.2/24, SND06:40.2/25
   M1: + Scale lambda_e          : chi2/dof=565.57/442 (1.280, p=6.06e-05) (dchi2=-211.3)
@@ -86,32 +95,53 @@ PC-4196 STANDALONE VERIFICATION SUITE (ALL PUBLISHED DATA EMBEDDED)
       CMD-2     : sc= -2.75±0.90%    dE=-0.35±0.20MeV    sl= +7.4±7.7%/GeV
       SND06     : sc= -3.43±1.30%    dE=+0.28±0.17MeV    sl=+10.1±5.4%/GeV
 
-  --- Robustness Check 1: 6 Verbatim-Covariance Datasets (excl. BaBar-09, N=306) ---
-  M0: Universal F_pi            : chi2/dof=620.07/298 (2.081, p=8.99e-25)
-  M1: + Scale lambda_e          : chi2/dof=415.99/293 (1.420, p=2.92e-06) (dchi2=-204.1)
-  M2: + Scale + dE_e            : chi2/dof=377.37/288 (1.310, p=3.09e-04) (dchi2=-38.6)
-  M3: + Scale + dE_e + slope    : chi2/dof=337.91/283 (1.194, p=1.39e-02) (dchi2=-39.5)
-  M4: + Scale + dE_e + sl + om  : chi2/dof=310.56/273 (1.138, p=5.85e-02) (dchi2=-27.4)
+  --- 4C: Bin-by-Bin Mass-Dependent Radiative-Correction Tests (7 Datasets, N=456) ---
+  RC-0  Baseline (NSK VP+sQED)         | M0=776.90/448 (p=4.89e-20) | M3=480.89/430 (p=4.51%)
+     M3 BaBar09: sc=-2.11±0.59%, sl=+6.9±2.9 | KLOE-c: sc=-4.68±0.35%, sl= -1.6±2.7 | BESIII: sc=-4.42±0.97%, sl=+17.8±6.9 | SND20: sc=-3.32±0.71%, sl=+22.1±4.2
+  RC-1  Bin-by-bin VP+FSR re-undr.     | M0=779.38/448 (p=2.87e-20) | M3=482.55/430 (p=4.04%)
+     M3 BaBar09: sc=-2.10±0.59%, sl=+6.9±2.9 | KLOE-c: sc=-4.67±0.35%, sl= -1.8±2.7 | BESIII: sc=-4.23±0.97%, sl=+19.0±6.9 | SND20: sc=-3.32±0.71%, sl=+22.1±4.2
+  RC-2a Bin-by-bin FsQED 2g* (2607)    | M0=776.95/448 (p=4.84e-20) | M3=480.90/430 (p=4.51%)
+     M3 BaBar09: sc=-2.11±0.59%, sl=+6.9±2.9 | KLOE-c: sc=-4.68±0.35%, sl= -1.6±2.7 | BESIII: sc=-4.42±0.97%, sl=+17.8±6.9 | SND20: sc=-3.32±0.71%, sl=+22.1±4.2
+  RC-2b Bin-by-bin FsQED full (2607)   | M0=760.89/448 (p=1.45e-18) | M3=480.82/430 (p=4.54%)
+     M3 BaBar09: sc=-1.90±0.59%, sl=+7.3±2.9 | KLOE-c: sc=-4.49±0.35%, sl= -1.2±2.7 | BESIII: sc=-4.23±0.97%, sl=+18.1±6.9 | SND20: sc=-3.32±0.71%, sl=+22.1±4.2
+  RC-3  Bin-by-bin NLOPS/NLO (2601)    | M0=750.73/448 (p=1.19e-17) | M3=479.29/430 (p=5.02%)
+     M3 BaBar09: sc=-2.11±0.59%, sl=+5.8±2.9 | KLOE-c: sc=-4.30±0.35%, sl= -2.7±2.7 | BESIII: sc=-4.34±0.97%, sl=+17.8±6.9 | SND20: sc=-3.32±0.71%, sl=+22.1±4.2
+  RC-4  Bin-by-bin FsQED+NLOPS         | M0=735.70/448 (p=2.47e-16) | M3=479.21/430 (p=5.04%)
+     M3 BaBar09: sc=-1.90±0.59%, sl=+6.1±2.9 | KLOE-c: sc=-4.11±0.36%, sl= -2.4±2.7 | BESIII: sc=-4.15±0.97%, sl=+18.1±6.9 | SND20: sc=-3.32±0.71%, sl=+22.1±4.2
+  RC-5a Scan NLOPS on pre-CMD3 scans   | M0=828.02/448 (p=5.33e-25) | M3=493.59/430 (p=1.82%)
+     M3 BaBar09: sc=-2.12±0.59%, sl=+7.1±2.9 | KLOE-c: sc=-4.69±0.35%, sl= -1.5±2.7 | BESIII: sc=-4.43±0.97%, sl=+18.0±6.9 | SND20: sc=-3.07±0.72%, sl=+27.3±4.2
+  RC-5b Scan NLOPS on CMD-3 (opp.)     | M0=773.65/448 (p=9.81e-20) | M3=467.98/430 (p=10.00%)
+     M3 BaBar09: sc=-2.08±0.59%, sl=+2.8±3.0 | KLOE-c: sc=-4.65±0.35%, sl= -5.9±2.7 | BESIII: sc=-4.37±0.97%, sl=+14.0±7.0 | SND20: sc=-3.52±0.71%, sl=+17.0±4.3
+  RC-norm (+1.0% const norm-only bench, KLOE&BESIII): M0=710.22/448 (p=3.43e-14) | M1 KLOE-c scale=-3.98±0.35%
 
-  --- Robustness Check 2: 7 Datasets with BaBar-09 Diagonal Stat + 10-Source Table V ---
-  M0: Universal F_pi            : chi2/dof=777.42/448 (1.735, p=4.38e-20)
-  M1: + Scale lambda_e          : chi2/dof=557.92/442 (1.262, p=1.45e-04)
-  M2: + Scale + dE_e            : chi2/dof=516.11/436 (1.184, p=4.87e-03)
-  M3: + Scale + dE_e + slope    : chi2/dof=472.73/430 (1.099, p=7.58e-02)
+  --- 4D: Robustness Checks (6 Verbatim-Cov Datasets N=306 & BaBar-09 Diag Stat) ---
+  [6-ds] M0: Universal F_pi            : chi2/dof=620.07/298 (2.081, p=8.99e-25)
+  [6-ds] M1: + Scale lambda_e          : chi2/dof=415.99/293 (1.420, p=2.92e-06) (dchi2=-204.1)
+  [6-ds] M2: + Scale + dE_e            : chi2/dof=377.37/288 (1.310, p=3.09e-04) (dchi2=-38.6)
+  [6-ds] M3: + Scale + dE_e + slope    : chi2/dof=337.91/283 (1.194, p=1.39e-02) (dchi2=-39.5)
+  [6-ds] M4: + Scale + dE_e + sl + om  : chi2/dof=310.56/273 (1.138, p=5.85e-02) (dchi2=-27.4)
+  [B09-d] M0: Universal F_pi           : chi2/dof=777.42/448 (1.735, p=4.38e-20)
+  [B09-d] M1: + Scale lambda_e         : chi2/dof=557.92/442 (1.262, p=1.45e-04)
+  [B09-d] M2: + Scale + dE_e           : chi2/dof=516.11/436 (1.184, p=4.87e-03)
+  [B09-d] M3: + Scale + dE_e + slope   : chi2/dof=472.73/430 (1.099, p=7.58e-02)
 
-[BLOCK 5] KLOE08+10+12 EXACT 195x195 INTERNAL & GLOBAL AUDIT
-  KLOE08+10+12 internal fit in [0.60, 0.90] GeV (N=135):
+[BLOCK 5] KLOE08+10+12 FULL 195x195 INTERNAL & GLOBAL AUDIT (BASELINE + 2026 BIN-BY-BIN RC)
+  KLOE08+10+12 internal fit in [0.60, 0.90] GeV (Baseline) (N=135):
     K0: Common          : chi2/dof=202.98/127 (1.598, p=2.13e-05)
     K1: +Scale          : chi2/dof=202.29/125 (1.618, p=1.47e-05) | sc10=1.0024±0.0060, sc12=0.9953±0.0077
     K2: +Scale+dE       : chi2/dof=183.88/123 (1.495, p=3.12e-04) | sc10=0.9988±0.0060, sc12=0.9950±0.0077 | dE10=-0.54±0.13, dE12=-0.44±0.23 MeV
     K3: +Scale+dE+Slope : chi2/dof=181.67/121 (1.501, p=3.00e-04) | sc10=0.9997±0.0061, sc12=0.9970±0.0078 | dE10=-0.47±0.16, dE12=-0.24±0.29 MeV | sl10=+4.1±4.6, sl12=+5.7±4.6%/GeV
-  KLOE08+10+12 internal fit in [0.59, 0.975] GeV (N=170):
+  KLOE08+10+12 internal fit in [0.60, 0.90] GeV (2026 FsQED+NLOPS RMCL2) (N=135):
+    K0: Common          : chi2/dof=226.23/127 (1.781, p=1.45e-07)
+    K2: +Scale+dE       : chi2/dof=193.21/123 (1.571, p=5.44e-05) | sc10=1.0011±0.0060, sc12=0.9904±0.0077 | dE10=-0.70±0.13, dE12=-0.46±0.23 MeV
+    K3: +Scale+dE+Slope : chi2/dof=182.72/121 (1.510, p=2.48e-04) | sc10=1.0036±0.0061, sc12=0.9932±0.0078 | dE10=-0.48±0.16, dE12=-0.24±0.29 MeV | sl10=+13.4±4.6, sl12=+7.0±4.6%/GeV
+  KLOE08+10+12 internal fit in [0.59, 0.975] GeV (Baseline) (N=170):
     K0: Common          : chi2/dof=241.47/162 (1.491, p=5.14e-05)
     K1: +Scale          : chi2/dof=241.41/160 (1.509, p=3.37e-05) | sc10=0.9996±0.0057, sc12=0.9987±0.0067
     K2: +Scale+dE       : chi2/dof=216.81/158 (1.372, p=1.33e-03) | sc10=0.9973±0.0058, sc12=0.9990±0.0067 | dE10=-0.54±0.13, dE12=-0.68±0.21 MeV
     K3: +Scale+dE+Slope : chi2/dof=210.02/156 (1.346, p=2.56e-03) | sc10=0.9992±0.0059, sc12=0.9980±0.0068 | dE10=-0.50±0.15, dE12=-0.27±0.27 MeV | sl10=+2.8±4.1, sl12=+6.9±2.7%/GeV
   KLOE08 [0.60, 0.90] top chi2 bins: s=0.495 (dchi2=+15.0), s=0.565 (dchi2=+13.7), s=0.715 (dchi2=+6.9)
-  Global 9-block Split-KLOE Fit (ALL KLOE08+10+12 bins):
+  Global 9-block Split-KLOE Fit (ALL KLOE bins | RC=Baseline):
     M0                  : chi2/dof=890.14/538 (1.655, p=8.35e-20) | KLOE chi2/N=334.8/135
     M1 (+scale)         : chi2/dof=722.19/530 (1.363, p=4.90e-08) | KLOE chi2/N=248.4/135
     M2 (+scale+dE)      : chi2/dof=671.69/522 (1.287, p=9.69e-06) | KLOE chi2/N=222.5/135
@@ -119,7 +149,7 @@ PC-4196 STANDALONE VERIFICATION SUITE (ALL PUBLISHED DATA EMBEDDED)
       KLOE08: scale=0.9449±0.0080 (-5.51%), dE=+0.17±0.09 MeV, slope=-7.0±2.9%/GeV
       KLOE10: scale=0.9428±0.0079 (-5.72%), dE=-0.37±0.13 MeV, slope=-6.3±4.1%/GeV
       KLOE12: scale=0.9434±0.0056 (-5.66%), dE=-0.05±0.29 MeV, slope=-2.5±4.9%/GeV
-  Global 9-block Split-KLOE Fit (DROP 2 KLOE08 outliers (s=0.495,0.565)):
+  Global 9-block Split-KLOE Fit (DROP 2 K08 outliers | RC=Baseline):
     M0                  : chi2/dof=859.71/536 (1.604, p=1.98e-17) | KLOE chi2/N=305.0/133
     M1 (+scale)         : chi2/dof=690.77/528 (1.308, p=2.21e-06) | KLOE chi2/N=217.1/133
     M2 (+scale+dE)      : chi2/dof=646.75/520 (1.244, p=1.21e-04) | KLOE chi2/N=197.2/133
@@ -127,6 +157,30 @@ PC-4196 STANDALONE VERIFICATION SUITE (ALL PUBLISHED DATA EMBEDDED)
       KLOE08: scale=0.9438±0.0080 (-5.62%), dE=+0.14±0.09 MeV, slope=-6.0±2.9%/GeV
       KLOE10: scale=0.9425±0.0078 (-5.75%), dE=-0.38±0.13 MeV, slope=-6.3±4.1%/GeV
       KLOE12: scale=0.9432±0.0056 (-5.68%), dE=-0.04±0.29 MeV, slope=-1.9±4.9%/GeV
+  Global 9-block Split-KLOE Fit (DROP 2 K08 outliers | RC=FsQED_2g):
+    M0                  : chi2/dof=859.66/536 (1.604, p=2.00e-17) | KLOE chi2/N=304.6/133
+    M3 (+scale+dE+slope): chi2/dof=591.08/512 (1.154, p=8.78e-03) | KLOE chi2/N=185.0/133
+      KLOE08: scale=0.9439±0.0080 (-5.61%), dE=+0.14±0.09 MeV, slope=-6.0±2.9%/GeV
+      KLOE10: scale=0.9429±0.0079 (-5.71%), dE=-0.37±0.13 MeV, slope=-7.8±4.1%/GeV
+      KLOE12: scale=0.9432±0.0056 (-5.68%), dE=-0.04±0.29 MeV, slope=-1.9±4.9%/GeV
+  Global 9-block Split-KLOE Fit (DROP 2 K08 outliers | RC=FsQED_full):
+    M0                  : chi2/dof=849.31/536 (1.585, p=1.42e-16) | KLOE chi2/N=298.2/133
+    M3 (+scale+dE+slope): chi2/dof=590.97/512 (1.154, p=8.85e-03) | KLOE chi2/N=185.0/133
+      KLOE08: scale=0.9459±0.0080 (-5.41%), dE=+0.14±0.09 MeV, slope=-5.6±2.9%/GeV
+      KLOE10: scale=0.9446±0.0079 (-5.54%), dE=-0.37±0.13 MeV, slope=-7.4±4.1%/GeV
+      KLOE12: scale=0.9452±0.0056 (-5.48%), dE=-0.04±0.29 MeV, slope=-1.5±4.9%/GeV
+  Global 9-block Split-KLOE Fit (DROP 2 K08 outliers | RC=NLOPS):
+    M0                  : chi2/dof=858.59/536 (1.602, p=2.45e-17) | KLOE chi2/N=309.1/133
+    M3 (+scale+dE+slope): chi2/dof=588.88/512 (1.150, p=1.04e-02) | KLOE chi2/N=183.2/133
+      KLOE08: scale=0.9482±0.0080 (-5.18%), dE=+0.13±0.09 MeV, slope=-7.2±2.9%/GeV
+      KLOE10: scale=0.9506±0.0079 (-4.94%), dE=-0.38±0.13 MeV, slope=+3.7±4.1%/GeV
+      KLOE12: scale=0.9433±0.0056 (-5.67%), dE=-0.04±0.29 MeV, slope=-1.6±4.9%/GeV
+  Global 9-block Split-KLOE Fit (DROP 2 K08 outliers | RC=FsQED+NLOPS):
+    M0                  : chi2/dof=846.49/536 (1.579, p=2.40e-16) | KLOE chi2/N=300.6/133
+    M3 (+scale+dE+slope): chi2/dof=588.99/512 (1.150, p=1.03e-02) | KLOE chi2/N=183.3/133
+      KLOE08: scale=0.9502±0.0080 (-4.98%), dE=+0.13±0.09 MeV, slope=-6.9±2.9%/GeV
+      KLOE10: scale=0.9527±0.0079 (-4.73%), dE=-0.38±0.13 MeV, slope=+2.6±4.1%/GeV
+      KLOE12: scale=0.9453±0.0056 (-5.47%), dE=-0.04±0.29 MeV, slope=-1.2±4.9%/GeV
 
 [BLOCK 6] ENERGY CALIBRATION CONSISTENCY TEST: dE_omega vs dE_rho (CMD-3 F_pi FIXED)
   CMD-3 ref [0.60, 0.90]: chi2/dof=105.44/112 (p=0.656), M_om=782.307 MeV
@@ -141,6 +195,12 @@ PC-4196 STANDALONE VERIFICATION SUITE (ALL PUBLISHED DATA EMBEDDED)
   SND20      |  +0.14 ± 0.06    |  -1.24 ± 0.27    |  -5.00 sig |   +19.4 ±  4.2
   CMD-2      |  -0.14 ± 0.07    |  -1.12 ± 0.42    |  -2.33 sig |   +14.2 ±  6.8
   SND06      |  +0.28 ± 0.08    |  -0.12 ± 0.27    |  -1.40 sig |    +3.6 ±  4.7
+  Flank slope sensitivity to scenario-matched bin-by-bin 2026 FsQED+NLOPS:
+    BaBar-09  : baseline  +4.1±2.7 -> after FsQED+NLOPS  +3.2±2.7 %/GeV
+    KLOE08    : baseline  -7.6±2.1 -> after FsQED+NLOPS  -8.6±2.1 %/GeV
+    KLOE10    : baseline  -1.0±3.5 -> after FsQED+NLOPS  +7.9±3.4 %/GeV
+    KLOE12    : baseline  -4.0±4.0 -> after FsQED+NLOPS  -3.4±4.0 %/GeV
+    BESIII    : baseline +18.0±6.2 -> after FsQED+NLOPS +18.2±6.2 %/GeV
 
 [BLOCK 7] 7x7 PAIRWISE COMPATIBILITY MATRIX (M0, M1, M2) & SUBSET TESTS
   --- M0 (RAW): p-val (chi2/dof) ---
@@ -194,8 +254,8 @@ PC-4196 STANDALONE VERIFICATION SUITE (ALL PUBLISHED DATA EMBEDDED)
   BENCHMARK CMD-3 a_mu^W[<=1 GeV] = 143.91 (Leplumey-Stoffer 2501.09643: 143.8 ± 0.4)
   S1 (Pre-CMD-3 unscaled M0) : chi2/dof=261.33/251 (p=31.4%) | I[60-8832]=369.16±1.48 (inv-var norm err ±1.68) | I[60-90]=374.56±1.50 | a_W=119.18±0.48
   S1 (Pre-CMD-3 unscaled +dE): chi2/dof=235.77/248 (p=70.1%) | I[60-8832]=368.59±1.49 | I[60-90]=373.99±1.51 | a_W=118.99±0.48
-  S2 (5-exp shape-compat M2) : chi2/dof=364.18/363 = 1.003 (p=47.3%) | raw CMD-3 fit I[60-8832]=380.36±0.82 (fit-only shrunk err per WP25 Sec. 2.1.1!)
-  S2 exact dimensionless shape ratios: f_[60-90]=1.014375±0.000045, f_W=0.322571±0.000039
+  S2 (5-exp shape-compat M2) : chi2/dof=364.18/363 = 1.003 (p=47.3%) | raw CMD-3 fit I[60-8832]=380.36±0.82 (fit-only shrunk err per WP25 Sec. 2.1.1)
+  S2 dimensionless shape ratios: f_[60-90]=1.014375±0.000045, f_W=0.322571±0.000039
 
   S2 8-Sub-Window Universal Shape Fractions & Conservatively Anchored Spectra [10^-10]:
   Sub-window   |         f_k (%) |     S2(CMD-3) |  S2(BaBar-26) | S2(BaBar09+26) |   S1(unsc+dE)
@@ -226,35 +286,66 @@ PC-4196 STANDALONE VERIFICATION SUITE (ALL PUBLISHED DATA EMBEDDED)
     S2(BaBar09+26 anchor)  : a_mu[60-90]=379.38±2.64 | a_mu^W=120.64±0.84 (vs KLOE: +4.11, +3.8 sig)
     S2(S1 inv-var anchor)  : a_mu[60-90]=373.89±1.70 | a_mu^W=118.90±0.54 (vs KLOE: +2.36, +2.8 sig)
 
-[BLOCK 9] NOV 2026 BaBar-26 (arXiv:2611.04621) DISPERSIVE & CROSS-FEED AUDIT
-  Table 1 implied correlations ([0.3,0.5] vs [0.5,1.0]): rho_stat=+0.291, rho_syst=+0.873
-  CMD-3    Core=380.62±2.98, Wings=139.74±1.26, corr=0.9367, R_W/C=0.36715±0.00118
-  BaBar-09 Core=371.23, Wings=137.27, Full=508.50, R_W/C=0.36976
-  BaBar-26 Core=376.90±2.90, Wings=143.80, Full=520.70±4.81, R_W/C=0.38153 (+3.92% vs CMD-3, +3.18% vs BaBar-09)
-    rho_CW=+0.00 -> sig_W=3.84 | err(R)=0.01060 | z(R)=+1.35 sig | 2D chi2(2)= 2.29 (p=31.88%)
-    rho_CW=+0.25 -> sig_W=3.18 | err(R)=0.00821 | z(R)=+1.73 sig | 2D chi2(2)= 3.69 (p=15.76%)
-    rho_CW=+0.40 -> sig_W=2.85 | err(R)=0.00693 | z(R)=+2.05 sig | 2D chi2(2)= 5.15 (p= 7.60%)
-    rho_CW=+0.55 -> sig_W=2.56 | err(R)=0.00573 | z(R)=+2.46 sig | 2D chi2(2)= 7.55 (p= 2.30%)
-    rho_CW=+0.70 -> sig_W=2.31 | err(R)=0.00459 | z(R)=+3.04 sig | 2D chi2(2)=11.98 (p= 0.25%)
-    rho_CW=+0.85 -> sig_W=2.10 | err(R)=0.00343 | z(R)=+3.96 sig | 2D chi2(2)=22.48 (p= 0.00%)
-    rho_CW=+1.00 -> sig_W=1.91 | err(R)=0.00213 | z(R)=+5.90 sig | 2D chi2(2)=74.08 (p= 0.00%)
-  Single-experiment dispersive ratios I[0.3,0.5]/Core & I_side/Core:
-    CMD-3     : I[0.3,0.5]/Core=0.15106 | I_side/Core=0.19979 | <r^2>_pi=0.4405 fm^2
-    BaBar-09  : I[0.3,0.5]/Core=0.15313 | I_side/Core=0.20222 | <r^2>_pi=0.4378 fm^2
-    KLOE-comb : I[0.3,0.5]/Core=0.15591 | I_side/Core=0.20262 | <r^2>_pi=0.4323 fm^2
-    BESIII    : I[0.3,0.5]/Core=0.15284 | I_side/Core=0.19960 | <r^2>_pi=0.4184 fm^2
-    CMD-2     : I[0.3,0.5]/Core=0.15442 | I_side/Core=0.20154 | <r^2>_pi=0.4372 fm^2
-    SND06     : I[0.3,0.5]/Core=0.15439 | I_side/Core=0.20203 | <r^2>_pi=0.4385 fm^2
-  Zero-free dispersive corridor (N=1000 valid curves from 14513 draws, <r^2>_pi in [0.41,0.45] fm^2):
-    I[0.3,0.5]/Core: [0.14429, 0.16011] (p99=0.15930, med=0.15203 -> 57.30, max->60.35) vs BaBar-26 OBS 0.16105 (60.7 ± 2.20)
-    I_side/Core    : [0.19179, 0.21453] (med=0.20298 -> 76.50) vs BaBar-26 OBS 0.20616 (77.7)
-  3-window (B26 - B09) fit:
-    Model A (pure scale +2.62%): chi2/dof=3.48/2 (p=0.176)
-    Model B (pure mu->pi +1.60%): chi2/dof=3.38/2 (p=0.185)
-    Model C (scale=+1.69±1.21%, eps=+1.05±0.73%): chi2/dof=1.41/1 (p=0.235)
-  Table MeV100_p0 step (stat-only                      ): lo=-12.01±1.91, hi=-0.56±2.15 -> step=+11.44±2.87 per mil (+3.98 sig)
-  Table MeV100_p0 step (stat+syst uncorr (conservative)): lo=-12.01±2.09, hi=-0.52±2.28 -> step=+11.49±3.09 per mil (+3.72 sig)
+[BLOCK 9] REVISED AUDIT OF NOV 2026 BaBar-26 (arXiv:2611.04621) — INCONCLUSIVE STATUS
+  --- 9A: Wings/Core Comparison (Core [0.60, 0.8832] vs Wings [0.327, 0.60] U [0.8832, 1.199]) ---
+    CMD-3    Core=380.62±2.98, Wings=139.74±1.26, corr=0.9367, R_W/C=0.36715±0.00118
+    BaBar-09 Core=371.23, Wings=137.27, Full=508.50, R_W/C=0.36976
+    BaBar-26 Core=376.90±2.90, Wings=143.80, Full=520.70±4.81, R_W/C=0.38153 (+3.92% vs CMD-3, +3.18% vs BaBar-09)
+    Conditional sensitivity across unknown Core-Wings correlation rho_CW (NOT published in arXiv:2611.04621):
+      rho_CW=-0.25 -> sig_W=4.63 | err(R)=0.01333 | z(R)=+1.08 sig | 2D chi2(2)= 1.53 (p=46.58%)
+      rho_CW=+0.00 -> sig_W=3.84 | err(R)=0.01060 | z(R)=+1.35 sig | 2D chi2(2)= 2.29 (p=31.88%)  <-- uncorrelated baseline (consistent)
+      rho_CW=+0.25 -> sig_W=3.18 | err(R)=0.00821 | z(R)=+1.73 sig | 2D chi2(2)= 3.69 (p=15.76%)
+      rho_CW=+0.40 -> sig_W=2.85 | err(R)=0.00693 | z(R)=+2.05 sig | 2D chi2(2)= 5.15 (p= 7.60%)
+      rho_CW=+0.55 -> sig_W=2.56 | err(R)=0.00573 | z(R)=+2.46 sig | 2D chi2(2)= 7.55 (p= 2.30%)
+      rho_CW=+0.70 -> sig_W=2.31 | err(R)=0.00459 | z(R)=+3.04 sig | 2D chi2(2)=11.98 (p= 0.25%)
+
+  --- 9B: Deterministic Constrained Optimization of I[0.30, 0.50]/I[0.60, 0.8832] (Zero-Free Dispersive Space) ---
+    Single-experiment dispersive ratios I[0.3, 0.5]/Core & I_side/Core:
+      CMD-3     : I[0.3,0.5]/Core=0.15106 | I_side/Core=0.19979 | <r^2>_pi=0.4405 fm^2
+      BaBar-09  : I[0.3,0.5]/Core=0.15313 | I_side/Core=0.20222 | <r^2>_pi=0.4378 fm^2
+      KLOE-comb : I[0.3,0.5]/Core=0.15591 | I_side/Core=0.20262 | <r^2>_pi=0.4323 fm^2
+      BESIII    : I[0.3,0.5]/Core=0.15284 | I_side/Core=0.19960 | <r^2>_pi=0.4184 fm^2
+      CMD-2     : I[0.3,0.5]/Core=0.15442 | I_side/Core=0.20154 | <r^2>_pi=0.4372 fm^2
+      SND06     : I[0.3,0.5]/Core=0.15439 | I_side/Core=0.20203 | <r^2>_pi=0.4385 fm^2
+    BaBar-26 observed: I[0.30, 0.50]=60.70±2.20, Core=376.90±2.90 -> R_obs=0.16105
+    Excess over previous random-sample edge 0.16011 (60.35): (+0.35)/2.20 = +0.16 sig (inconclusive)
+    Deterministic SLSQP max R (Wide I_core in [355.0, 390.0]) vs conformal-box multiplier M:
+      M=1.0 (|c2|<=0.30, |c3|<=0.20, |c4|<=0.15): max R=0.16195 (I_low=61.04, z_B26=-0.15 sig) | Ic=355.0, d08=111.56d, r2=0.4388, min|z_root|=1.327
+      M=2.0 (|c2|<=0.60, |c3|<=0.40, |c4|<=0.30): max R=0.16294 (I_low=61.41, z_B26=-0.32 sig) | Ic=355.0, d08=111.56d, r2=0.4436, min|z_root|=1.101
+      M=3.0 (|c2|<=0.90, |c3|<=0.60, |c4|<=0.45): max R=0.16385 (I_low=61.76, z_B26=-0.48 sig) | Ic=355.0, d08=111.56d, r2=0.4481, min|z_root|=0.920
+    Deterministic SLSQP max R (BaBar-26 +-1sig I_core in [374.0, 379.8]) vs conformal-box multiplier M:
+      M=1.0 (|c2|<=0.30, |c3|<=0.20, |c4|<=0.15): max R=0.15586 (I_low=58.74, z_B26=+0.89 sig) | Ic=374.0, d08=111.56d, r2=0.4471, min|z_root|=1.246
+      M=2.0 (|c2|<=0.60, |c3|<=0.40, |c4|<=0.30): max R=0.15644 (I_low=58.96, z_B26=+0.79 sig) | Ic=374.0, d08=111.56d, r2=0.4500, min|z_root|=1.026
+      M=3.0 (|c2|<=0.90, |c3|<=0.60, |c4|<=0.45): max R=0.15647 (I_low=58.97, z_B26=+0.78 sig) | Ic=374.0, d08=111.56d, r2=0.4500, min|z_root|=0.920
+
+  --- 9C: BaBar-26 Muon/QED Calibration (Full 12-Bin Table MeV100_p0 & Published Full-Cov QED Test) ---
+    Published full-cov QED test [0.21, 1.40] GeV (arXiv:2611.04621 Sec. XIV.E):
+      R_mumu = 0.9920 ± 0.0069 (-1.15 sig from unity), chi2/ndf = 125.35/118 = 1.06 (p=0.304)
+      Published linear lumi fit (Sec. XIV.F.2, unfolded_lumiFit_p1_allErrors.pdf): p1 = +0.0178 ± 0.0114 GeV^-1 (+1.57 sig), chi2/ndf = 215.27/308 = 0.70
+    Direct proof of strong positive bin-to-bin correlations in Table MeV100_p0:
+      Naive 12-bin diagonal global errors: stat=1.36 permil, syst=0.52 permil
+      Published correlated [0.21, 1.40]  : stat=3.00 permil (2.20x larger), syst=1.70 permil (3.29x larger)
+    All-12-bin diagonal fits (INCLUDING previously omitted [1.35, 1.40] = -14.5±4.7±1.6 permil; still ignores bin correlations):
+      Constant [stat-only (12 bins)     ]: avg=-7.60±1.36 permil, chi2/dof=20.99/11 (p=0.033)
+      Linear   [stat-only (12 bins)     ]: slope=+8.33±3.62 permil/GeV (+2.31 sig), chi2/dof=15.68/10 (p=0.109)
+      Constant [stat+syst diag (12 bins)]: avg=-7.45±1.47 permil, chi2/dof=18.48/11 (p=0.071)
+      Linear   [stat+syst diag (12 bins)]: slope=+8.25±3.89 permil/GeV (+2.12 sig), chi2/dof=13.98/10 (p=0.174)
+    Split-point scan across ALL 11 interior splits (all 12 bins, diagonal errors; pre-look-elsewhere & pre-correlation):
+      split k= 1 (E=0.35 GeV): lo= -9.30±3.94, hi= -7.16±1.59 -> step= +2.14±4.25 (+0.51 sig diag; +0.51 sig stat)
+      split k= 2 (E=0.45 GeV): lo=-10.61±2.99, hi= -6.45±1.69 -> step= +4.16±3.44 (+1.21 sig diag; +1.27 sig stat)
+      split k= 3 (E=0.55 GeV): lo=-11.46±2.37, hi= -4.96±1.87 -> step= +6.51±3.02 (+2.15 sig diag; +2.33 sig stat)
+      split k= 4 (E=0.65 GeV): lo=-11.92±2.15, hi= -3.52±2.02 -> step= +8.39±2.95 (+2.85 sig diag; +3.07 sig stat)
+      split k= 5 (E=0.75 GeV): lo=-12.01±2.09, hi= -2.96±2.07 -> step= +9.06±2.94 (+3.08 sig diag; +3.31 sig stat)
+      split k= 6 (E=0.85 GeV): lo=-11.31±1.97, hi= -2.61±2.21 -> step= +8.70±2.96 (+2.94 sig diag; +3.16 sig stat)
+      split k= 7 (E=0.95 GeV): lo=-10.23±1.88, hi= -3.12±2.35 -> step= +7.12±3.01 (+2.36 sig diag; +2.56 sig stat)
+      split k= 8 (E=1.05 GeV): lo= -9.08±1.81, hi= -4.34±2.51 -> step= +4.74±3.10 (+1.53 sig diag; +1.73 sig stat)
+      split k= 9 (E=1.15 GeV): lo= -7.85±1.67, hi= -6.11±3.08 -> step= +1.74±3.50 (+0.50 sig diag; +0.57 sig stat)
+      split k=10 (E=1.25 GeV): lo= -7.54±1.62, hi= -7.06±3.48 -> step= +0.48±3.84 (+0.13 sig diag; +0.19 sig stat)
+      split k=11 (E=1.35 GeV): lo= -6.78±1.54, hi=-14.50±4.96 -> step= -7.72±5.20 (-1.49 sig diag; -1.53 sig stat)
+    3-window (BaBar-26 - BaBar-09) check (diagonal window errors):
+      Pure scale (+2.62%): chi2/dof=3.48/2 (p=0.176) — already acceptable
+      Scale + mu->pi: scale=+1.69±1.21%, eps=+1.05±0.73% (+1.44 sig), chi2/dof=1.41/1 (p=0.235) — inconclusive
 
 ==========================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 106.8 s (exit code 0).
+ALL ASSERTIONS PASSED SUCCESSFULLY in 152.7 s (exit code 0).
 ==========================================================================

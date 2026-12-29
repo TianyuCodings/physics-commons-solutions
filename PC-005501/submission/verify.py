@@ -3,9 +3,26 @@
 Self-contained verification script for Physics Commons problem PC-005501 (PC-5501):
 Residual scale dependence of galaxy-galaxy lensing in BOSS LOWZ and CMASS samples.
 
+Revision addressing Physics Commons Issue #11809 reviewer requests 1, 2, and 3:
+  1. Reports exact chi2, dof, and p-values for every single-mechanism and multi-mechanism
+     template fit (both fixed physical amplitude alpha=1 and free-amplitude conditional
+     tests), explicitly showing that strong baryonic feedback templates (Illustris p=0.404
+     free / p=0.138 fixed; ACT kSZ p=0.134 free) are NOT rejected in goodness-of-fit while
+     compact/weak templates (f_conc p=5.5e-4, TNG p=3.9e-5) are rejected, and that strong
+     baryons and assembly bias are strongly collinear rather than assembly bias being
+     uniquely dominant.
+  2. Explicitly frames all Question 2 template fits (free-amplitude MLEs and prior-
+     marginalized S8 / Bayes factors) as conditional lensing-only template tests holding
+     the clustering-calibrated Planck 2018 baseline fixed (NOT joint clustering+abundance+
+     lensing refits), and supplements them with fixed physical amplitude (alpha=1) and
+     prior-width sensitivity (sigma_alpha in {0.0, 0.3, 0.5, 1.0}) benchmarks.
+  3. Propagates exact DECADE vs SDSS large-scale differences including assumed systematic
+     uncertainties (6% SDSS + 2.5% DECADE -> +2.31 sigma in Legacy, +1.95 sigma Wisconsin,
+     +1.97 sigma Granada; +2.04 sigma Legacy with rho_CV=0.5) and documents the partial-
+     footprint mismatch (DECADE covers NGC outside DES, b>10 deg, Dec <= ~33 deg,
+     5,412 deg^2, not identical full-NGC BOSS LOWZ lenses).
+
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network or external files.
-Reproduces every quantitative table, likelihood test, Bayesian evidence, covariance check,
-and assertion reported in SOLUTION.md.
 """
 import json
 import os
@@ -205,7 +222,101 @@ def eval_templates(R, st, bar_key, ab_key):
     return get_beta_DE(R), fb, fa
 
 
+def run_single_template_suite(label, R_v, y_v, m_v, C_v, st_v):
+    """Evaluate every single baryon and assembly-bias/galaxy-formation template at Planck 2018
+    under (i) fixed physical amplitude alpha=1 (k=0, dof=N), (ii) bounded alpha in [0,1],
+    and (iii) unconstrained conditional free amplitude (k=1, dof=N-1)."""
+    N = len(y_v)
+    Cinv = linalg.inv(C_v)
+    c0 = float((y_v - m_v) @ Cinv @ (y_v - m_v))
+    p0 = float(stats.chi2.sf(c0, N))
+    print(f"\n  Single-mechanism templates at Planck 2018 — {label} (N={N}; H0 chi2={c0:.2f}/{N}, p={p0:.3g}):")
+    print(f"    {'Template':18s} | {'Fixed a=1 (dof=N)':24s} | {'Free a (conditional, dof=N-1)':42s} | {'[0,1] chi2':10s}")
+    specs = [
+        ('bar: f_conc', 'fconc', 'bar'),
+        ('bar: TNG', 'TNG', 'bar'),
+        ('bar: kSZ', 'kSZ', 'bar'),
+        ('bar: Illustris', 'Illustris', 'bar'),
+        ('AB:  AbacusHOD', 'Abacus', 'ab'),
+        ('AB:  BOSS-TNG AB', 'CM23_AB', 'ab'),
+        ('GF:  BOSS-TNG GF', 'CM23_GF', 'ab'),
+    ]
+    res = {}
+    r0 = y_v - m_v
+    for name, key, kind in specs:
+        f = np.zeros(N)
+        for st in set(st_v):
+            mk = np.array([s == st for s in st_v])
+            if kind == 'bar':
+                _, f[mk], _ = eval_templates(R_v[mk], st, key, 'Abacus')
+            else:
+                _, _, f[mk] = eval_templates(R_v[mk], st, 'kSZ', key)
+        r1 = y_v - m_v * (1.0 + f)
+        c1 = float(r1 @ Cinv @ r1)
+        p1 = float(stats.chi2.sf(c1, N))
+        v = m_v * f
+        ah = float((v @ Cinv @ r0) / (v @ Cinv @ v))
+        ae = float(1.0 / np.sqrt(v @ Cinv @ v))
+        rf = y_v - m_v * (1.0 + ah * f)
+        cf = float(rf @ Cinv @ rf)
+        pf = float(stats.chi2.sf(cf, N - 1))
+        bic_f = cf + np.log(N)
+        ab = float(np.clip(ah, 0.0, 1.0))
+        rb = y_v - m_v * (1.0 + ab * f)
+        cb = float(rb @ Cinv @ rb)
+        res[key] = dict(c1=c1, dof1=N, p1=p1, ah=ah, ae=ae, cf=cf, doff=N - 1, pf=pf, bic_f=bic_f, ab=ab, cb=cb)
+        print(f"    {name:18s} | {c1:6.2f}/{N:2d} (p={p1:8.4g}) | a={ah:+5.2f}+/-{ae:4.2f}, chi2={cf:6.2f}/{N-1:2d} (p={pf:8.4g}, BIC={bic_f:5.1f}) | {cb:6.2f}")
+    return res
+
+
+def eval_marg_prior_width(R_v, y_v, m_v, C_v, st_v, bar_key, ab_key, sigma_alpha):
+    """Exact analytic Gaussian marginalization over alpha_bar, alpha_AB ~ N(1, sigma_alpha^2).
+    sigma_alpha=0.0 corresponds to strictly fixed physical amplitude alpha_bar = alpha_AB = 1."""
+    N = len(y_v)
+    beta = np.zeros(N); fb = np.zeros(N); fa = np.zeros(N)
+    for st in set(st_v):
+        mk = np.array([s == st for s in st_v])
+        beta[mk], fb[mk], fa[mk] = eval_templates(R_v[mk], st, bar_key, ab_key)
+
+    def neg2lnL(s8):
+        ms = m_v * ((s8 / S8_PLANCK18) ** beta)
+        mu = ms * (1.0 + fb + fa)
+        if sigma_alpha > 0.0:
+            v_b, v_a = ms * fb, ms * fa
+            Cm = C_v + (sigma_alpha ** 2) * (np.outer(v_b, v_b) + np.outer(v_a, v_a))
+        else:
+            Cm = C_v
+        _, ld = np.linalg.slogdet(Cm)
+        r = y_v - mu
+        return float(r @ linalg.solve(Cm, r, assume_a='pos') + ld)
+
+    def chi2_at(s8):
+        ms = m_v * ((s8 / S8_PLANCK18) ** beta)
+        mu = ms * (1.0 + fb + fa)
+        if sigma_alpha > 0.0:
+            v_b, v_a = ms * fb, ms * fa
+            Cm = C_v + (sigma_alpha ** 2) * (np.outer(v_b, v_b) + np.outer(v_a, v_a))
+        else:
+            Cm = C_v
+        r = y_v - mu
+        return float(r @ linalg.solve(Cm, r, assume_a='pos'))
+
+    rm = optimize.minimize_scalar(neg2lnL, bounds=(0.60, 0.98), method='bounded')
+    s8m = float(rm.x)
+    s8me = float(np.sqrt(2.0 / ((neg2lnL(s8m + 1e-4) - 2.0 * rm.fun + neg2lnL(s8m - 1e-4)) / 1e-8)))
+    d2lm = float(neg2lnL(S8_PLANCK18) - rm.fun)
+    c2m_p18 = chi2_at(S8_PLANCK18)
+    p_p18 = float(stats.chi2.sf(c2m_p18, N))
+    grid = np.linspace(0.65, 0.95, 301)
+    ls = -0.5 * np.array([neg2lnL(g) for g in grid])
+    lnB = float(np.log(np.trapezoid(np.exp(ls - ls.max()), grid) / 0.30) + ls.max() + 0.5 * neg2lnL(S8_PLANCK18))
+    zm = float((s8m - S8_PLANCK18) / np.hypot(s8me, S8_PLANCK18_ERR))
+    return s8m, s8me, zm, d2lm, c2m_p18, p_p18, lnB
+
+
 def run_nested_likelihood(label, R_v, y_v, m_v, C_v, st_v, bar_key, ab_key):
+    """Conditional lensing-only template likelihood test holding the clustering-calibrated
+    Planck 2018 baseline fixed (no simultaneous refitting of w_p or galaxy abundance n_g)."""
     N = len(y_v)
     Cinv = linalg.inv(C_v)
     beta = np.zeros(N); fb = np.zeros(N); fa = np.zeros(N)
@@ -227,38 +338,45 @@ def run_nested_likelihood(label, R_v, y_v, m_v, C_v, st_v, bar_key, ab_key):
 
     out = {}
     c0 = c2(S8_PLANCK18, 0.0, 0.0)
-    out['H0'] = (c0, 0.0, stats.chi2.sf(c0, N), *ic(c0, 0))
+    out['H0'] = (c0, 0.0, float(stats.chi2.sf(c0, N)), *ic(c0, 0))
 
     # H_S8
     r_s8 = optimize.minimize_scalar(lambda s: c2(s, 0.0, 0.0), bounds=(0.55, 1.05), method='bounded')
     s8h = float(r_s8.x)
     s8e = float(np.sqrt(2.0 / ((c2(s8h + 1e-4, 0, 0) - 2 * r_s8.fun + c2(s8h - 1e-4, 0, 0)) / 1e-8)))
-    out['H_S8'] = (r_s8.fun, c0 - r_s8.fun, stats.chi2.sf(r_s8.fun, N - 1), *ic(r_s8.fun, 1), s8h, s8e)
+    out['H_S8'] = (float(r_s8.fun), c0 - float(r_s8.fun), float(stats.chi2.sf(r_s8.fun, N - 1)), *ic(float(r_s8.fun), 1), s8h, s8e)
 
-    # H_bar & H_AB (exact linear GLS at Planck 2018)
+    # Fixed physical amplitude single templates (alpha=1)
+    cb1 = c2(S8_PLANCK18, 1.0, 0.0)
+    out['H_bar_fix1'] = (cb1, c0 - cb1, float(stats.chi2.sf(cb1, N)), *ic(cb1, 0))
+    ca1 = c2(S8_PLANCK18, 0.0, 1.0)
+    out['H_AB_fix1'] = (ca1, c0 - ca1, float(stats.chi2.sf(ca1, N)), *ic(ca1, 0))
+
+    # H_bar & H_AB free amplitude (exact linear GLS at Planck 2018; conditional lensing-only)
     r0 = y_v - m_v
     vb, va = m_v * fb, m_v * fa
     ab_h = float((vb @ Cinv @ r0) / (vb @ Cinv @ vb)); ab_e = float(1.0 / np.sqrt(vb @ Cinv @ vb))
     cb = c2(S8_PLANCK18, ab_h, 0.0)
-    out['H_bar'] = (cb, c0 - cb, stats.chi2.sf(cb, N - 1), *ic(cb, 1), ab_h, ab_e)
+    out['H_bar'] = (cb, c0 - cb, float(stats.chi2.sf(cb, N - 1)), *ic(cb, 1), ab_h, ab_e)
 
     aa_h = float((va @ Cinv @ r0) / (va @ Cinv @ va)); aa_e = float(1.0 / np.sqrt(va @ Cinv @ va))
     ca = c2(S8_PLANCK18, 0.0, aa_h)
-    out['H_AB'] = (ca, c0 - ca, stats.chi2.sf(ca, N - 1), *ic(ca, 1), aa_h, aa_e)
+    out['H_AB'] = (ca, c0 - ca, float(stats.chi2.sf(ca, N - 1)), *ic(ca, 1), aa_h, aa_e)
 
-    # H_fid(1,1)
+    # H_fid(1,1) fixed physical amplitude pair
     c11 = c2(S8_PLANCK18, 1.0, 1.0)
-    out['H_fid11'] = (c11, c0 - c11, stats.chi2.sf(c11, N), *ic(c11, 0))
+    out['H_fid11'] = (c11, c0 - c11, float(stats.chi2.sf(c11, N)), *ic(c11, 0))
 
     # H_bar+AB unconstrained & non-negative at Planck 2018
     X2 = np.column_stack([vb, va])
     cov2 = linalg.inv(X2.T @ Cinv @ X2)
     th2 = cov2 @ (X2.T @ Cinv @ r0)
     c2_ba = c2(S8_PLANCK18, th2[0], th2[1])
-    out['H_barAB'] = (c2_ba, c0 - c2_ba, stats.chi2.sf(c2_ba, N - 2), *ic(c2_ba, 2),
-                      float(th2[0]), float(np.sqrt(cov2[0, 0])), float(th2[1]), float(np.sqrt(cov2[1, 1])))
+    corr_ba_2 = float(cov2[0, 1] / np.sqrt(cov2[0, 0] * cov2[1, 1]))
+    out['H_barAB'] = (c2_ba, c0 - c2_ba, float(stats.chi2.sf(c2_ba, N - 2)), *ic(c2_ba, 2),
+                      float(th2[0]), float(np.sqrt(cov2[0, 0])), float(th2[1]), float(np.sqrt(cov2[1, 1])), corr_ba_2)
     r_nn = optimize.minimize(lambda q: c2(S8_PLANCK18, q[0], q[1]), [max(th2[0], 0.0), max(th2[1], 0.0)], bounds=[(0, 5), (0, 5)])
-    out['H_barAB_nn'] = (r_nn.fun, c0 - r_nn.fun, stats.chi2.sf(r_nn.fun, N - 2), *ic(r_nn.fun, 2), float(r_nn.x[0]), float(r_nn.x[1]))
+    out['H_barAB_nn'] = (float(r_nn.fun), c0 - float(r_nn.fun), float(stats.chi2.sf(r_nn.fun, N - 2)), *ic(float(r_nn.fun), 2), float(r_nn.x[0]), float(r_nn.x[1]))
 
     # H_full (S8 + bar + AB unconstrained) + Fisher correlation matrix
     r3 = optimize.minimize(lambda p: c2(*p), [0.76, 0.5, 0.8], bounds=[(0.55, 1.05), (-3.0, 5.0), (-3.0, 5.0)])
@@ -270,49 +388,29 @@ def run_nested_likelihood(label, R_v, y_v, m_v, C_v, st_v, bar_key, ab_key):
     cov3 = linalg.inv(J.T @ Cinv @ J)
     sd3 = np.sqrt(np.diag(cov3))
     corr3 = cov3 / np.outer(sd3, sd3)
-    out['H_full'] = (r3.fun, c0 - r3.fun, stats.chi2.sf(r3.fun, N - 3), *ic(r3.fun, 3),
+    out['H_full'] = (float(r3.fun), c0 - float(r3.fun), float(stats.chi2.sf(r3.fun, N - 3)), *ic(float(r3.fun), 3),
                      float(p3[0]), float(sd3[0]), float(p3[1]), float(sd3[1]), float(p3[2]), float(sd3[2]),
                      float(c2_ba - r3.fun), float(corr3[0, 1]), float(corr3[0, 2]), float(corr3[1, 2]))
 
-    # Exact analytic Gaussian marginalization over a_bar ~ N(1, 1^2), a_AB ~ N(1, 1^2)
-    def neg2lnL_marg(s8):
-        ms = m_v * ((s8 / S8_PLANCK18) ** beta)
-        mu = ms * (1.0 + fb + fa)
-        v_b, v_a = ms * fb, ms * fa
-        Cm = C_v + np.outer(v_b, v_b) + np.outer(v_a, v_a)
-        _, ld = np.linalg.slogdet(Cm)
-        r = y_v - mu
-        return float(r @ linalg.solve(Cm, r, assume_a='pos') + ld)
+    # Exact analytic Gaussian marginalization: fixed (sigma=0.0) and wide theory prior (sigma=1.0)
+    out['H_fix11_S8'] = eval_marg_prior_width(R_v, y_v, m_v, C_v, st_v, bar_key, ab_key, sigma_alpha=0.0)
+    out['H_marg'] = eval_marg_prior_width(R_v, y_v, m_v, C_v, st_v, bar_key, ab_key, sigma_alpha=1.0)
 
-    def chi2_marg(s8):
-        ms = m_v * ((s8 / S8_PLANCK18) ** beta)
-        mu = ms * (1.0 + fb + fa)
-        v_b, v_a = ms * fb, ms * fa
-        Cm = C_v + np.outer(v_b, v_b) + np.outer(v_a, v_a)
-        r = y_v - mu
-        return float(r @ linalg.solve(Cm, r, assume_a='pos'))
-
-    rm = optimize.minimize_scalar(neg2lnL_marg, bounds=(0.60, 0.98), method='bounded')
-    s8m = float(rm.x)
-    s8me = float(np.sqrt(2.0 / ((neg2lnL_marg(s8m + 1e-4) - 2 * rm.fun + neg2lnL_marg(s8m - 1e-4)) / 1e-8)))
-    d2lm = float(neg2lnL_marg(S8_PLANCK18) - rm.fun)
-    c2m_p18 = chi2_marg(S8_PLANCK18)
-    grid = np.linspace(0.65, 0.95, 301)
-    ls = -0.5 * np.array([neg2lnL_marg(g) for g in grid])
-    lnB = float(np.log(np.trapezoid(np.exp(ls - ls.max()), grid) / 0.30) + ls.max() + 0.5 * neg2lnL_marg(S8_PLANCK18))
-    zm = float((s8m - S8_PLANCK18) / np.hypot(s8me, S8_PLANCK18_ERR))
-    out['H_marg'] = (s8m, s8me, zm, d2lm, c2m_p18, float(stats.chi2.sf(c2m_p18, N)), lnB)
-
-    print(f"\n>>> {label} (N={N}, bar={bar_key}, AB={ab_key}) <<<")
-    print(f"  H0 (Planck vanilla) : chi2={c0:6.2f}/{N} (p={out['H0'][2]:.3g}) AICc={out['H0'][3]:.1f} BIC={out['H0'][4]:.1f}")
-    print(f"  H_S8 (Free S8 only) : chi2={r_s8.fun:6.2f} dchi2={c0-r_s8.fun:5.2f} p={out['H_S8'][2]:.3g} AICc={out['H_S8'][3]:.1f} BIC={out['H_S8'][4]:.1f} | S8={s8h:.3f}+/-{s8e:.3f}")
-    print(f"  H_bar (Bar only P18): chi2={cb:6.2f} dchi2={c0-cb:5.2f} p={out['H_bar'][2]:.3g} AICc={out['H_bar'][3]:.1f} BIC={out['H_bar'][4]:.1f} | a_b={ab_h:.2f}+/-{ab_e:.2f}")
-    print(f"  H_AB (AB only P18)  : chi2={ca:6.2f} dchi2={c0-ca:5.2f} p={out['H_AB'][2]:.3g} AICc={out['H_AB'][3]:.1f} BIC={out['H_AB'][4]:.1f} | a_AB={aa_h:.2f}+/-{aa_e:.2f}")
-    print(f"  H_fid(1,1) (P18)    : chi2={c11:6.2f} dchi2={c0-c11:5.2f} p={out['H_fid11'][2]:.3g} AICc={out['H_fid11'][3]:.1f} BIC={out['H_fid11'][4]:.1f}")
-    print(f"  H_bar+AB (P18 free) : chi2={c2_ba:6.2f} dchi2={c0-c2_ba:5.2f} p={out['H_barAB'][2]:.3g} AICc={out['H_barAB'][3]:.1f} BIC={out['H_barAB'][4]:.1f} | a_b={th2[0]:.2f}, a_AB={th2[1]:.2f}")
-    print(f"  H_bar+AB (>=0 P18)  : chi2={r_nn.fun:6.2f} dchi2={c0-r_nn.fun:5.2f} p={out['H_barAB_nn'][2]:.3g} | a_b={r_nn.x[0]:.2f}, a_AB={r_nn.x[1]:.2f}")
-    print(f"  H_full (S8+bar+AB)  : chi2={r3.fun:6.2f} dchi2={c0-r3.fun:5.2f} p={out['H_full'][2]:.3g} AICc={out['H_full'][3]:.1f} BIC={out['H_full'][4]:.1f} | S8={p3[0]:.3f}+/-{sd3[0]:.3f}, dchi2_S8={c2_ba-r3.fun:.2f}, r(S8,AB)={corr3[0,2]:+.2f}, r(b,AB)={corr3[1,2]:+.2f}")
-    print(f"  H_marg (a~N(1,1))   : S8={s8m:.3f}+/-{s8me:.3f} ({zm:+.2f}s vs P18) | d(-2lnL)={d2lm:.2f} | chi2(P18)={c2m_p18:.1f}/{N} (p={out['H_marg'][5]:.3f}) | lnB(S8/P18)={lnB:+.2f}")
+    s8f, s8fe, zf, d2lf, c2f_p18, pf_p18, lnBf = out['H_fix11_S8']
+    s8m, s8me, zm, d2lm, c2m_p18, pm_p18, lnB = out['H_marg']
+    print(f"\n>>> [CONDITIONAL TEMPLATE TEST] {label} (N={N}, bar={bar_key}, AB={ab_key}) <<<")
+    print(f"  H0 (Planck vanilla)     : chi2={c0:6.2f}/{N} (p={out['H0'][2]:.3g}) AICc={out['H0'][3]:.1f} BIC={out['H0'][4]:.1f}")
+    print(f"  H_S8 (Free S8 only)     : chi2={r_s8.fun:6.2f}/{N-1} dchi2={c0-r_s8.fun:5.2f} p={out['H_S8'][2]:.3g} BIC={out['H_S8'][4]:.1f} | S8={s8h:.3f}+/-{s8e:.3f}")
+    print(f"  H_bar_fix1 (a_b=1 P18)  : chi2={cb1:6.2f}/{N} dchi2={c0-cb1:5.2f} p={out['H_bar_fix1'][2]:.3g} BIC={out['H_bar_fix1'][4]:.1f}")
+    print(f"  H_bar (free a_b P18)    : chi2={cb:6.2f}/{N-1} dchi2={c0-cb:5.2f} p={out['H_bar'][2]:.3g} BIC={out['H_bar'][4]:.1f} | a_b={ab_h:.2f}+/-{ab_e:.2f}")
+    print(f"  H_AB_fix1 (a_AB=1 P18)  : chi2={ca1:6.2f}/{N} dchi2={c0-ca1:5.2f} p={out['H_AB_fix1'][2]:.3g} BIC={out['H_AB_fix1'][4]:.1f}")
+    print(f"  H_AB (free a_AB P18)    : chi2={ca:6.2f}/{N-1} dchi2={c0-ca:5.2f} p={out['H_AB'][2]:.3g} BIC={out['H_AB'][4]:.1f} | a_AB={aa_h:.2f}+/-{aa_e:.2f}")
+    print(f"  H_fid(1,1) (P18)        : chi2={c11:6.2f}/{N} dchi2={c0-c11:5.2f} p={out['H_fid11'][2]:.3g} BIC={out['H_fid11'][4]:.1f}")
+    print(f"  H_bar+AB (P18 free)     : chi2={c2_ba:6.2f}/{N-2} dchi2={c0-c2_ba:5.2f} p={out['H_barAB'][2]:.3g} BIC={out['H_barAB'][4]:.1f} | a_b={th2[0]:.2f}+/-{np.sqrt(cov2[0,0]):.2f}, a_AB={th2[1]:.2f}+/-{np.sqrt(cov2[1,1]):.2f}, r(b,AB)={corr_ba_2:+.2f}")
+    print(f"  H_bar+AB (>=0 P18)      : chi2={r_nn.fun:6.2f}/{N-2} dchi2={c0-r_nn.fun:5.2f} p={out['H_barAB_nn'][2]:.3g} | a_b={r_nn.x[0]:.2f}, a_AB={r_nn.x[1]:.2f}")
+    print(f"  H_full (S8+bar+AB)      : chi2={r3.fun:6.2f}/{N-3} dchi2={c0-r3.fun:5.2f} p={out['H_full'][2]:.3g} BIC={out['H_full'][4]:.1f} | S8={p3[0]:.3f}+/-{sd3[0]:.3f}, dchi2_S8={c2_ba-r3.fun:.2f}, r(S8,AB)={corr3[0,2]:+.2f}, r(b,AB)={corr3[1,2]:+.2f}")
+    print(f"  H_fix(1,1)+S8 (sig=0)   : S8={s8f:.3f}+/-{s8fe:.3f} ({zf:+.2f}s vs P18) | chi2(P18)={c2f_p18:.1f}/{N} (p={pf_p18:.3f}) | lnB(S8/P18)={lnBf:+.2f}")
+    print(f"  H_marg (a~N(1,1^2))     : S8={s8m:.3f}+/-{s8me:.3f} ({zm:+.2f}s vs P18) | d(-2lnL)={d2lm:.2f} | chi2(P18)={c2m_p18:.1f}/{N} (p={pm_p18:.3f}) | lnB(S8/P18)={lnB:+.2f}")
     return out
 
 
@@ -364,23 +462,31 @@ def main():
                   f"LS10-63={r_d['LS[10-63]'][0]:.3f}({r_d['LS[10-63]'][2]:+.1f}s) | "
                   f"LS5-63={r_d['LS[5-63]'][0]:.3f}+/-{r_d['LS[5-63]'][1]:.3f}({r_d['LS[5-63]'][2]:+.2f}s)")
 
-    # Direct DECADE - SDSS scale-dependent test
-    print("\n  Direct DECADE minus SDSS (stat-only & total with 6% SDSS + 2.5% DECADE sys):")
-    for est in ['legacy', 'wisconsin', 'granada']:
-        rp_v, y_d, m_v, _, Cs_d, _, _ = build_lowz_3bin(est, survey='decade', sys_frac=0.025)
-        _, y_s, _, _, Cs_s, _, _ = build_lowz_3bin(est, survey='sdss', sys_frac=0.060)
-        dy = y_d - y_s
-        Cs_diff = Cs_d + Cs_s
-        Ct_diff = Cs_diff + (0.025**2 + 0.060**2) * np.outer(m_v, m_v)
-        parts = []
-        for nm, lo, hi in [('SS', 0.25, 1.0), ('Tr', 1.0, 5.0), ('LS', 5.0, 100.0)]:
-            idx = np.where((rp_v >= lo) & (rp_v < hi))[0]
-            Ci = linalg.inv(Cs_diff[np.ix_(idx, idx)])
-            mm, dd = m_v[idx], dy[idx]
-            dR = (mm @ Ci @ dd) / (mm @ Ci @ mm); de = 1 / np.sqrt(mm @ Ci @ mm)
-            de_t = 1 / np.sqrt(mm @ linalg.inv(Ct_diff[np.ix_(idx, idx)]) @ mm)
-            parts.append(f"{nm}={dR:+.3f}+/-{de:.3f}({dR/de:+.1f}s stat, {dR/de_t:+.1f}s tot)")
-        print(f"  {est:9s}: " + " | ".join(parts))
+    # Partial-footprint DECADE minus SDSS comparison (Reviewer Point 3)
+    print("\n  Partial-footprint DECADE minus SDSS comparison (NOT identical lenses:")
+    print("  DECADE covers 5,412 deg^2 in NGC outside DES, b>10 deg, Dec <= ~33 deg; Anbajagane+25):")
+    dec_sdss_ls = {}
+    for cv in [0.0, 0.5]:
+        print(f"  [inter-mass-bin large-scale CV correlation rho_CV={cv:.1f}; 6% SDSS + 2.5% DECADE assumed sys]:")
+        for est in ['legacy', 'wisconsin', 'granada']:
+            rp_v, y_d, m_v, _, Cs_d, _, _ = build_lowz_3bin(est, survey='decade', sys_frac=0.025, cv_rho_ls=cv)
+            _, y_s, _, _, Cs_s, _, _ = build_lowz_3bin(est, survey='sdss', sys_frac=0.060, cv_rho_ls=cv)
+            dy = y_d - y_s
+            Cs_diff = Cs_d + Cs_s
+            Ct_diff = Cs_diff + (0.025**2 + 0.060**2) * np.outer(m_v, m_v)
+            parts = []
+            for nm, lo, hi in [('SS', 0.25, 1.0), ('Tr', 1.0, 5.0), ('LS', 5.0, 100.0)]:
+                idx = np.where((rp_v >= lo) & (rp_v < hi))[0]
+                Ci_s = linalg.inv(Cs_diff[np.ix_(idx, idx)])
+                Ci_t = linalg.inv(Ct_diff[np.ix_(idx, idx)])
+                mm, dd = m_v[idx], dy[idx]
+                dR_s = float((mm @ Ci_s @ dd) / (mm @ Ci_s @ mm)); de_s = float(1 / np.sqrt(mm @ Ci_s @ mm))
+                dR_t = float((mm @ Ci_t @ dd) / (mm @ Ci_t @ mm)); de_t = float(1 / np.sqrt(mm @ Ci_t @ mm))
+                assert abs(dR_s - dR_t) < 1e-10, "Sherman-Morrison rank-1 invariance check failed"
+                if nm == 'LS':
+                    dec_sdss_ls[(est, cv)] = (dR_t, de_s, dR_s / de_s, de_t, dR_t / de_t)
+                parts.append(f"{nm}={dR_t:+.3f}+/-{de_s:.3f}stat({dR_s/de_s:+.2f}s) / +/-{de_t:.3f}tot({dR_t/de_t:+.2f}s)")
+            print(f"    {est:9s}: " + " | ".join(parts))
 
     # Sensitivity checks on DECADE Legacy 3-bin
     print("\n  DECADE Legacy 3-bin covariance/systematic sensitivity checks:")
@@ -444,8 +550,11 @@ def main():
         fia = 1.0 / (1.0 - 0.20 * aia)
         print(f"    A_IA={aia:4.2f}: R_corr={R_u_m*fia:.3f} | S8_MAP(raw=0.743, beta=1.35)={0.743*(fm*fia)**(1/1.35):.3f}, (beta=1.0)={0.743*fm*fia:.3f}")
 
-    # --- SECTION 3: Common-Likelihood Physical Decomposition ---
-    print("\n--- SECTION 3: COMMON-LIKELIHOOD DECOMPOSITION (Baryons vs AB vs S8) ---")
+    # --- SECTION 3: Conditional Lensing-Only Template Tests (Reviewer Points 1 & 2) ---
+    print("\n--- SECTION 3: CONDITIONAL LENSING-ONLY TEMPLATE TESTS (Baryons vs AB vs S8) ---")
+    print("  NOTE: All Question 2 template fits hold the clustering-calibrated Planck 2018 baseline")
+    print("  fixed and do NOT jointly refit projected clustering w_p(r_p) or galaxy abundance n_g.")
+    print("  Free-amplitude rescalings (alpha != 1) are NOT shown to remain consistent with clustering.")
     rp_L, y_L, m_L, C_L, _, _, _ = build_lowz_3bin('legacy', survey='decade', sys_frac=0.025)
     rp_Ls, y_Ls, m_Ls, C_Ls, _, _, _ = build_lowz_3bin('legacy', survey='sdss', sys_frac=0.060)
     R_C, y_C, m_C, C_C = build_cmass_c2(use_pac=False)
@@ -454,7 +563,16 @@ def main():
     R_J = np.concatenate([rp_L, R_C]); y_J = np.concatenate([y_L, y_C]); m_J = np.concatenate([m_L, m_C])
     C_J = linalg.block_diag(C_L, C_C); st_J = ['LOWZ'] * 36 + ['CMASS'] * 20
 
+    # 3A: Exhaustive single-mechanism comparison (fixed alpha=1 vs free alpha)
+    s1_joint = run_single_template_suite("JOINT LOWZ(DECADE)+CMASS C2(HOD)", R_J, y_J, m_J, C_J, st_J)
+    s1_lowz  = run_single_template_suite("DECADE LOWZ Legacy", rp_L, y_L, m_L, C_L, ['LOWZ'] * 36)
+    s1_c2hod = run_single_template_suite("CMASS C2 (Vanilla HOD)", R_C, y_C, m_C, C_C, ['CMASS'] * 20)
+    s1_c2pac = run_single_template_suite("CMASS C2 (PAC VIII SHAM)", R_Cp, y_Cp, m_Cp, C_Cp, ['CMASS'] * 20)
+    s1_sdss  = run_single_template_suite("SDSS (Lange 2021) LOWZ Legacy", rp_Ls, y_Ls, m_Ls, C_Ls, ['LOWZ'] * 36)
+
+    # 3B: Multi-mechanism nested conditional template fits
     res_lowz_ksz_ab = run_nested_likelihood("DECADE LOWZ Legacy", rp_L, y_L, m_L, C_L, ['LOWZ'] * 36, 'kSZ', 'Abacus')
+    res_lowz_ill_ab = run_nested_likelihood("DECADE LOWZ Legacy", rp_L, y_L, m_L, C_L, ['LOWZ'] * 36, 'Illustris', 'Abacus')
     res_lowz_ksz_cm = run_nested_likelihood("DECADE LOWZ Legacy", rp_L, y_L, m_L, C_L, ['LOWZ'] * 36, 'kSZ', 'CM23_AB')
     res_lowz_fc_gf  = run_nested_likelihood("DECADE LOWZ Legacy", rp_L, y_L, m_L, C_L, ['LOWZ'] * 36, 'fconc', 'CM23_GF')
     res_sdss_ksz_ab = run_nested_likelihood("SDSS (Lange 2021) LOWZ Legacy", rp_Ls, y_Ls, m_Ls, C_Ls, ['LOWZ'] * 36, 'kSZ', 'Abacus')
@@ -462,36 +580,37 @@ def main():
     res_c2_hod_cm   = run_nested_likelihood("CMASS C2 (Vanilla HOD)", R_C, y_C, m_C, C_C, ['CMASS'] * 20, 'kSZ', 'CM23_AB')
     res_c2_pac_ab   = run_nested_likelihood("CMASS C2 (PAC VIII SHAM)", R_Cp, y_Cp, m_Cp, C_Cp, ['CMASS'] * 20, 'kSZ', 'Abacus')
     res_J_fc_ab     = run_nested_likelihood("JOINT LOWZ(DECADE)+CMASS C2(HOD)", R_J, y_J, m_J, C_J, st_J, 'fconc', 'Abacus')
+    res_J_tng_ab    = run_nested_likelihood("JOINT LOWZ(DECADE)+CMASS C2(HOD)", R_J, y_J, m_J, C_J, st_J, 'TNG', 'Abacus')
     res_J_ksz_ab    = run_nested_likelihood("JOINT LOWZ(DECADE)+CMASS C2(HOD)", R_J, y_J, m_J, C_J, st_J, 'kSZ', 'Abacus')
     res_J_ill_ab    = run_nested_likelihood("JOINT LOWZ(DECADE)+CMASS C2(HOD)", R_J, y_J, m_J, C_J, st_J, 'Illustris', 'Abacus')
     res_J_ksz_cm    = run_nested_likelihood("JOINT LOWZ(DECADE)+CMASS C2(HOD)", R_J, y_J, m_J, C_J, st_J, 'kSZ', 'CM23_AB')
+    res_J_ill_cm    = run_nested_likelihood("JOINT LOWZ(DECADE)+CMASS C2(HOD)", R_J, y_J, m_J, C_J, st_J, 'Illustris', 'CM23_AB')
     res_J_fc_gf     = run_nested_likelihood("JOINT LOWZ(DECADE)+CMASS C2(HOD)", R_J, y_J, m_J, C_J, st_J, 'fconc', 'CM23_GF')
     res_J_ksz_gf    = run_nested_likelihood("JOINT LOWZ(DECADE)+CMASS C2(HOD)", R_J, y_J, m_J, C_J, st_J, 'kSZ', 'CM23_GF')
 
+    # 3C: Prior-width sensitivity (sigma_alpha = 0.0 fixed physical amplitude vs 0.3, 0.5, 1.0)
+    print("\n  Prior-width sensitivity on JOINT N=56 [alpha_bar, alpha_AB ~ N(1, sigma_alpha^2)]:")
+    print("  (sigma_alpha=0.0 evaluates strictly fixed alpha=1 with zero unverified amplitude rescaling)")
+    prior_sens = {}
+    for bk, ak in [('fconc', 'Abacus'), ('TNG', 'Abacus'), ('kSZ', 'Abacus'), ('Illustris', 'Abacus'),
+                   ('kSZ', 'CM23_AB'), ('Illustris', 'CM23_AB'), ('fconc', 'CM23_GF'), ('kSZ', 'CM23_GF')]:
+        parts = []
+        for sig in [0.0, 0.3, 0.5, 1.0]:
+            s8m, s8e, zm, _, c2p, pp, lnB = eval_marg_prior_width(R_J, y_J, m_J, C_J, st_J, bk, ak, sig)
+            prior_sens[(bk, ak, sig)] = (s8m, s8e, zm, c2p, pp, lnB)
+            parts.append(f"sig={sig:.1f}: S8={s8m:.3f}+/-{s8e:.3f} (pP18={pp:.3f}, lnB={lnB:+.2f})")
+        print(f"    {bk:9s}+{ak:7s} | " + " | ".join(parts))
+
     # Estimator robustness of Joint marginalized S8 (Wisconsin & Granada)
-    print("\n  DECADE estimator & shared-CV sensitivity of Joint marginalized S8:")
+    print("\n  DECADE estimator & shared-CV sensitivity of Joint conditional marginalized S8 (sigma_alpha=1.0):")
     for est in ['legacy', 'wisconsin', 'granada']:
         for cv in [0.0, 0.5]:
             rp_e, y_e, m_e, C_e, _, _, _ = build_lowz_3bin(est, survey='decade', sys_frac=0.025, cv_rho_ls=cv)
             Rj = np.concatenate([rp_e, R_C]); yj = np.concatenate([y_e, y_C]); mj = np.concatenate([m_e, m_C])
             Cj = linalg.block_diag(C_e, C_C)
-            # Quick exact marginal S8 for kSZ+Abacus and fconc+CM23_GF
             vals = []
             for bk, ak in [('kSZ', 'Abacus'), ('kSZ', 'CM23_AB'), ('fconc', 'CM23_GF')]:
-                beta = get_beta_DE(Rj); fb = np.zeros(56); fa = np.zeros(56)
-                for st, mk in [('LOWZ', np.arange(36)), ('CMASS', np.arange(36, 56))]:
-                    _, fb[mk], fa[mk] = eval_templates(Rj[mk], st, bk, ak)
-                def n2l(s8):
-                    ms = mj * ((s8 / S8_PLANCK18) ** beta)
-                    Cm = Cj + np.outer(ms * fb, ms * fb) + np.outer(ms * fa, ms * fa)
-                    _, ld = np.linalg.slogdet(Cm)
-                    r = yj - ms * (1.0 + fb + fa)
-                    return float(r @ linalg.solve(Cm, r, assume_a='pos') + ld)
-                rm = optimize.minimize_scalar(n2l, bounds=(0.60, 0.98), method='bounded')
-                s8m = rm.x; s8e = np.sqrt(2.0 / ((n2l(s8m + 1e-4) - 2 * rm.fun + n2l(s8m - 1e-4)) / 1e-8))
-                grid = np.linspace(0.65, 0.95, 301)
-                ls = -0.5 * np.array([n2l(g) for g in grid])
-                lnB = np.log(np.trapezoid(np.exp(ls - ls.max()), grid) / 0.30) + ls.max() + 0.5 * n2l(S8_PLANCK18)
+                s8m, s8e, _, _, _, _, lnB = eval_marg_prior_width(Rj, yj, mj, Cj, st_J, bk, ak, sigma_alpha=1.0)
                 vals.append(f"{bk}+{ak}: {s8m:.3f}+/-{s8e:.3f}(lnB={lnB:+.2f})")
             print(f"    {est:9s} cv={cv:.1f} | " + " | ".join(vals))
 
@@ -591,8 +710,8 @@ def main():
         synth[name] = (mu, se, zp, Q, dof, p_hom, I2)
         print(f"    ==> {name}: S8={mu:.3f}+/-{se:.3f} ({zp:+.2f}s vs P18) | Q={Q:.2f}/{dof} (p={p_hom:.3f}, I2={I2:.0f}%)")
 
-    # --- SECTION 5: STRICT ASSERTIONS VERIFYING EVERY HEADLINE CLAIM ---
-    # 1. LOWZ DECADE scale-dependent deficits vs SDSS flat deficit
+    # --- SECTION 5: STRICT ASSERTIONS VERIFYING EVERY REVISED CLAIM ---
+    # 1. LOWZ DECADE scale-dependent deficits vs SDSS flat deficit & partial-footprint ~2.3s tension (Reviewer Point 3)
     assert abs(lowz_res[('decade', 'legacy')]['SS[0.25-1)'][0] - 0.718) < 0.002
     assert abs(lowz_res[('decade', 'legacy')]['Tr[1-5)'][0] - 0.777) < 0.002
     assert abs(lowz_res[('decade', 'legacy')]['LS[5-63]'][0] - 0.885) < 0.002
@@ -600,6 +719,13 @@ def main():
     assert lowz_res[('decade', 'legacy')]['Tr[1-5)'][2] < -5.5
     assert -3.2 < lowz_res[('decade', 'legacy')]['LS[5-63]'][2] < -2.5
     assert abs(lowz_res[('sdss', 'legacy')]['LS[5-63]'][0] - 0.697) < 0.003
+    # Partial-footprint DECADE - SDSS large-scale tension is ~2.3 sigma once assumed systematics are included
+    dR_leg, _, z_stat_leg, de_tot_leg, z_tot_leg = dec_sdss_ls[('legacy', 0.0)]
+    assert abs(dR_leg - 0.184) < 0.002 and abs(de_tot_leg - 0.079) < 0.002
+    assert 3.9 < z_stat_leg < 4.1
+    assert 2.2 < z_tot_leg < 2.4                  # +2.31 sigma total (NOT proof of SDSS systematics)
+    assert dec_sdss_ls[('legacy', 0.5)][4] < 2.15 # +2.04 sigma with inter-mass-bin CV
+    assert dec_sdss_ls[('wisconsin', 0.0)][4] < 2.1 and dec_sdss_ls[('granada', 0.0)][4] < 2.1
 
     # 2. CMASS C2 HOD vs PAC SHAM
     assert abs(c2_res[(False, 'Combined (20)')][0][0] - 0.820) < 0.002
@@ -607,26 +733,40 @@ def main():
     assert abs(c2_res[(True, 'Combined (20)')][3][3] - 14.22) < 0.10
     assert c2_res[(True, 'Combined (20)')][3][5] > 0.80
 
-    # 3. Common-likelihood bifurcation: baryons alone fail; AbacusHOD vs BOSS-TNG AB/GF
-    assert res_J_fc_ab['H_bar'][2] < 0.001         # f_conc baryons alone rejected at p < 1e-3
-    assert res_J_ksz_ab['H_bar'][0] > 65.0         # even kSZ alone leaves high chi2 (~66.7)
-    assert res_J_ksz_ab['H_marg'][6] > 6.0         # strong lnB (+6.7) under short-range AbacusHOD AB
-    assert abs(res_J_ksz_cm['H_marg'][6] - 1.21) < 0.15  # weak lnB (+1.2) under extended BOSS-TNG AB
-    assert res_J_fc_gf['H_marg'][6] < 0.1          # lnB ~ 0 (-0.02) under BOSS-TNG full GF + f_conc
-    assert res_J_ksz_cm['H_full'][13] > 0.85       # Fisher degeneracy r(S8, a_AB) = +0.89
-    assert res_J_ksz_cm['H_full'][14] < -0.85      # Fisher degeneracy r(a_bar, a_AB) = -0.88
+    # 3. Reviewer Point 1: Single-mechanism baryonic feedback vs assembly bias (fixed a=1 and free a)
+    assert s1_joint['fconc']['pf'] < 0.001 and s1_joint['fconc']['p1'] < 1e-4       # f_conc clearly rejected
+    assert s1_joint['TNG']['pf'] < 1e-4 and s1_joint['TNG']['p1'] < 1e-5            # TNG clearly rejected
+    assert abs(s1_joint['kSZ']['cf'] - 66.70) < 0.05 and s1_joint['kSZ']['pf'] > 0.12        # kSZ NOT rejected free (p=0.134)
+    assert abs(s1_joint['Illustris']['cf'] - 56.89) < 0.05 and s1_joint['Illustris']['pf'] > 0.38  # Illustris NOT rejected free (p=0.404)
+    assert abs(s1_joint['Illustris']['c1'] - 67.57) < 0.05 and s1_joint['Illustris']['p1'] > 0.12  # Illustris NOT rejected fixed a=1 (p=0.138)
+    # At fixed physical amplitude alpha=1, Illustris & kSZ baryons both beat AbacusHOD alone!
+    assert s1_joint['Illustris']['c1'] < s1_joint['kSZ']['c1'] < s1_joint['Abacus']['c1']
+    # In Illustris + AbacusHOD two-template conditional fit, both contribute with strong collinearity
+    assert res_J_ill_ab['H_barAB'][5] > 0.5 and res_J_ill_ab['H_barAB'][7] > 1.0
+    assert res_J_ill_ab['H_barAB'][9] < -0.85
 
-    # 4. SDSS vs DECADE contrast on fixed fiducial (1,1) baryons+AB at Planck 2018
-    assert res_sdss_ksz_ab['H_fid11'][1] < 0.0     # worsens SDSS fit (dchi2 = -7.5)
-    assert res_lowz_ksz_ab['H_fid11'][1] > 50.0    # strongly improves DECADE fit (dchi2 = +53.0)
+    # 4. Reviewer Point 2: Conditional lensing-only template tests vs fixed-a=1 benchmarks
+    assert abs(s1_joint['Abacus']['ah'] - 2.45) < 0.02    # large rescaling in joint fit
+    assert abs(s1_lowz['Abacus']['ah'] - 3.15) < 0.02     # large rescaling in LOWZ alone
+    # Bifurcation between short-range AbacusHOD and extended BOSS-TNG holds at both sigma_alpha=0 (fixed a=1) and sigma_alpha=1
+    assert prior_sens[('kSZ', 'Abacus', 0.0)][5] > 4.5 and prior_sens[('kSZ', 'Abacus', 1.0)][5] > 6.0
+    assert prior_sens[('Illustris', 'Abacus', 0.0)][5] > 2.5 and prior_sens[('Illustris', 'Abacus', 1.0)][5] > 5.5
+    assert prior_sens[('kSZ', 'CM23_AB', 0.0)][5] < -1.0 and abs(prior_sens[('kSZ', 'CM23_AB', 1.0)][5] - 1.21) < 0.15
+    assert prior_sens[('fconc', 'CM23_GF', 0.0)][5] < -0.5 and prior_sens[('fconc', 'CM23_GF', 1.0)][5] < 0.1
+    assert res_J_ksz_cm['H_full'][13] > 0.85              # Fisher degeneracy r(S8, a_AB) = +0.89
+    assert res_J_ksz_cm['H_full'][14] < -0.85             # Fisher degeneracy r(a_bar, a_AB) = -0.88
 
-    # 5. Lange+23 39-box Aemulus consistency: wp+ds >= RSD-only & matches published values
+    # 5. SDSS vs DECADE contrast on fixed fiducial (1,1) baryons+AB at Planck 2018
+    assert res_sdss_ksz_ab['H_fid11'][1] < 0.0            # worsens SDSS fit (dchi2 = -7.5)
+    assert res_lowz_ksz_ab['H_fid11'][1] > 50.0           # strongly improves DECADE fit (dchi2 = +53.0)
+
+    # 6. Lange+23 39-box Aemulus consistency: wp+ds >= RSD-only & matches published values
     s8_rsd, e_rsd, _ = aem_results[('Lmax', 'rsd', 'ALL6')]
     s8_wl, e_wl, _ = aem_results[('Lmax', 'wp+ds', 'ALL6')]
     assert abs(s8_rsd - 0.772) < 0.006 and abs(s8_wl - 0.791) < 0.006
-    assert abs(s8_wl - s8_rsd) / np.hypot(e_wl, e_rsd) < 1.0  # wp+ds consistent with RSD-only!
+    assert abs(s8_wl - s8_rsd) / np.hypot(e_wl, e_rsd) < 1.0
 
-    # 6. Disjoint large-scale S8 homogeneity & Planck 2018 consistency
+    # 7. Disjoint large-scale S8 homogeneity & Planck 2018 consistency
     mu_all, se_all, z_all_p, Q_all, _, p_all, _ = synth['Disjoint BOSS-GGL + External (DECADE[cv=0.5]+C2+KiDS-L+DESI)']
     assert abs(mu_all - 0.805) < 0.004 and abs(z_all_p) < 1.6 and p_all > 0.20
 

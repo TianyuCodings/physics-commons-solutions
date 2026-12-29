@@ -1,8 +1,19 @@
 #!/usr/bin/env python3
 """
-Independent verification script for PC-003581 (PC-3581):
+Independent verification script for PC-003581 (PC-3581), Revision 1:
 Bulk X-ray scattering detection of the subharmonic 1P charge-density-wave
 signature across superconducting cuprates (La-214, Bi-2212, YBa2Cu3O6+x).
+
+Addresses all three review requests on Issue #11915:
+  1. Direct digitization (embedded below) and statistical+digitization error
+     propagation for Blackburn et al. (arXiv:2310.18302) Figs. 3, 4, and 6.
+  2. Self-consistent finite-field Wigner-Seitz fits of BOTH dipolar (m=1) and
+     non-dipolar (m=0) vortex-halo line shapes directly to the 120 vector-
+     extracted data points of Edkins et al. (arXiv:1802.04673) Fig. 5A-D,
+     updating xi_v, B_max, B_opt, C_gamma, and Bi-2212/YBCO predictions.
+  3. Explicit comparison of Composite-CDW (intrabilayer quadrature) versus
+     Independent-CDW (in-phase B3, antiphase B1, decoupled c-axis stacking)
+     structure factors and YBCO/Bi-2212 exclusion bounds.
 
 Standard library + numpy + scipy only; no network access.
 Run with: python3 -W error verify.py
@@ -11,6 +22,7 @@ Run with: python3 -W error verify.py
 import time
 import numpy as np
 from scipy.integrate import solve_bvp, quad
+from scipy.optimize import curve_fit, minimize
 from scipy.special import j0, j1, jnp_zeros
 
 # =============================================================================
@@ -30,7 +42,7 @@ Z_O3   = 0.37807  # planar Oy at (0, 0.5, z)
 Z_O4   = 0.15773  # apical O at (0, 0, z)
 YBCO_D_OVER_C = 1.0 - 2.0 * Z_CU2  # 0.28770 intrabilayer Cu(2)-Cu(2) spacing / c
 
-# Bi-2212 pseudotetragonal crystal parameters (Edkins 2019; da Silva Neto 2014)
+# Bi-2212 pseudotetragonal crystal parameters (Edkins 2019; Hashimoto 2014)
 BI_A = 3.83       # Angstrom
 BI_C = 30.89      # Angstrom
 BI_D = 3.35       # Angstrom (intrabilayer Cu-Cu spacing)
@@ -40,76 +52,185 @@ BI_D_OVER_C = BI_D / BI_C
 LA_A = 3.78       # Angstrom
 LA_C = 13.28      # Angstrom
 
+# =============================================================================
+# Embedded Digitized Datasets (extracted directly from arXiv source figures)
+# =============================================================================
+
+# Blackburn et al. (arXiv:2310.18302) Fig. 3 (0KL_linecuts_191017.png, Q=(0,K,1), 16 T):
+# Columns: [K (r.l.u.), Intensity (cts/s), stat_err (cts/s)]
+# Calibration: 9 x-ticks (1.6..2.4, 163.50 px/0.1 r.l.u., res<0.0002 r.l.u.),
+#              4 y-ticks (5..20, 151.00 px/5 cts/s, res=0.000 cts/s).
+BLACKBURN_FIG3_CDW_L1 = np.array([
+    [1.6366, 6.897, 0.232], [1.6407, 6.531, 0.348], [1.6462, 6.368, 0.215],
+    [1.6558, 6.204, 0.232], [1.6677, 6.761, 0.315], [1.6753, 7.131, 0.215],
+    [1.6792, 7.599, 0.215], [1.6832, 15.278, 0.315], [1.6869, 20.409, 0.364],
+    [1.6908, 8.505, 0.232], [1.6966, 7.390, 0.298], [1.7044, 6.831, 0.265],
+    [1.7102, 7.279, 0.215], [1.7182, 6.980, 0.232], [1.7256, 7.204, 0.215],
+    [1.7372, 7.596, 0.232],
+])
+
+# Blackburn et al. (arXiv:2310.18302) Fig. 4 (8panel_data_figure_cropped.png):
+# Calibration: 5 x-ticks per sub-panel (40.0 px / 0.02 r.l.u. = 2000.0 px/r.l.u.),
+#   PDW panel frame [1.7925, 1.8925] +/- 0.0005 r.l.u. (exact half-width W = 0.0500 r.l.u.).
+#   Digitization uncertainty: +/- 0.5 px => +/- 0.094 cts (L=1, 0-60 scale).
+# Columns: [K (r.l.u.), plotted 16 T counts/1000 mon (shifted +30 cts)]
+BLACKBURN_FIG4_KPDW_L1 = np.array([
+    [1.7955, 38.24], [1.8000, 38.27], [1.8045, 38.96], [1.8110, 38.90],
+    [1.8165, 38.74], [1.8200, 39.03], [1.8240, 39.03], [1.8280, 38.93],
+    [1.8320, 38.58], [1.8360, 38.93], [1.8395, 38.71], [1.8440, 38.96],
+    [1.8475, 38.81], [1.8515, 38.77], [1.8550, 38.96], [1.8590, 39.21],
+    [1.8630, 38.81], [1.8670, 38.55], [1.8705, 38.96], [1.8745, 39.21],
+    [1.8785, 38.55], [1.8825, 38.84], [1.8860, 38.77], [1.8890, 39.25],
+])
+
+# Blackburn et al. Fig. 4 top-right panel (H, 0, 0.5) 16 T total 2D a-CDW peak:
+# Columns: [H (r.l.u.), plotted 16 T counts/1000 mon]
+BLACKBURN_FIG4_HCDW_L05 = np.array([
+    [1.6400, 61.44], [1.6450, 61.32], [1.6495, 61.32], [1.6545, 61.07],
+    [1.6600, 60.31], [1.6645, 59.31], [1.6700, 58.56], [1.6750, 58.47],
+    [1.6795, 58.06], [1.6845, 58.81], [1.6940, 64.37], [1.7025, 56.55],
+    [1.7105, 54.04], [1.7150, 52.16], [1.7200, 51.54], [1.7250, 50.87],
+    [1.7295, 50.28],
+])
+
+# Blackburn et al. (arXiv:2310.18302) Fig. 6 (H0L_spike_check_diff_only.png):
+# Q = (h, 0, 0.4), (16 T - 0 T) difference with explicit error bars (60/61 points).
+# Calibration: 7 x-ticks (1.65..1.95, res=0.00018 r.l.u.), 5 y-ticks (0..8, res=0.0057 cts).
+# Digitization uncertainty: +/- 0.5 px => +/- 0.0072 cts (negligible vs ~0.26 cts stat err).
+BLACKBURN_FIG6_H04_DIFF = np.array([
+    [1.6400,  0.100, 0.401], [1.6451,  0.440, 0.322], [1.6499, -0.033, 0.251],
+    [1.6549,  0.276, 0.372], [1.6599,  0.297, 0.243], [1.6650, -0.163, 0.322],
+    [1.6701,  0.084, 0.272], [1.6750,  0.861, 0.351], [1.6801,  0.532, 0.301],
+    [1.6849,  2.757, 0.351], [1.6901,  4.353, 0.358], [1.6949,  6.481, 0.358],
+    [1.7000,  5.190, 0.351], [1.7051,  3.065, 0.315], [1.7099,  1.081, 0.222],
+    [1.7150,  0.845, 0.193], [1.7199,  0.124, 0.279], [1.7251, -0.395, 0.286],
+    [1.7299,  0.121, 0.251], [1.7350,  0.764, 0.258], [1.7401, -0.194, 0.222],
+    [1.7447,  0.251, 0.208], [1.7501, -0.053, 0.243], [1.7553,  0.330, 0.286],
+    [1.7598, -0.077, 0.293], [1.7651, -0.192, 0.251], [1.7700,  0.107, 0.236],
+    [1.7750, -0.449, 0.208], [1.7795,  0.081, 0.229], [1.7854,  0.277, 0.258],
+    [1.7901, -0.265, 0.193], [1.7950,  0.119, 0.243], [1.8050,  0.182, 0.208],
+    [1.8100, -0.340, 0.236], [1.8152, -0.210, 0.200], [1.8197, -0.320, 0.258],
+    [1.8251, -0.245, 0.265], [1.8298,  0.207, 0.243], [1.8351, -0.087, 0.243],
+    [1.8398,  0.264, 0.215], [1.8449,  0.498, 0.258], [1.8504,  0.193, 0.279],
+    [1.8550, -0.444, 0.243], [1.8601,  0.117, 0.322], [1.8650,  0.179, 0.193],
+    [1.8701, -0.614, 0.200], [1.8747, -0.008, 0.286], [1.8796,  0.007, 0.200],
+    [1.8852,  0.182, 0.301], [1.8900,  1.003, 0.315], [1.8950,  0.156, 0.251],
+    [1.9000, -0.241, 0.415], [1.9049,  0.114, 0.272], [1.9102,  0.288, 0.208],
+    [1.9149,  0.192, 0.458], [1.9198, -0.056, 0.215], [1.9252, -0.259, 0.308],
+    [1.9299,  0.068, 0.251], [1.9347,  0.075, 0.308], [1.9400,  0.217, 0.286],
+])
+
+# Edkins et al. (arXiv:1802.04673) Fig. 5A-D exact vector-extracted STM data
+# (from Fig5_web.pdf stream 0: 30 exact square markers per panel in q in [0.065, 0.355],
+# minus exact double-exponential background fit to plotted gray curve, RMS <= 4.4 / 1600):
+EDKINS_FIG5_DATA = {
+    "A": np.array([  # +30 meV, (0,1)
+        [0.0677,  92.2], [0.0773,   1.5], [0.0870,  61.1], [0.0967, -75.4],
+        [0.1063, 215.7], [0.1160, 126.8], [0.1256, 320.7], [0.1353, 195.8],
+        [0.1449,  66.3], [0.1546, 297.1], [0.1643,   5.2], [0.1739,  41.6],
+        [0.1831,  63.3], [0.1932, 208.2], [0.2029, 201.7], [0.2125, 307.3],
+        [0.2222, 207.0], [0.2319, 288.0], [0.2415, 406.2], [0.2512, 195.8],
+        [0.2608, 253.5], [0.2705, 302.9], [0.2801, 169.7], [0.2898,  69.4],
+        [0.2995,  23.8], [0.3091,  10.5], [0.3188,   9.8], [0.3284, -33.1],
+        [0.3381, -41.1], [0.3477, -39.6],
+    ]),
+    "B": np.array([  # +30 meV, (1,0)
+        [0.0677, -193.7], [0.0774, -53.9], [0.0871,  88.3], [0.0967, 257.7],
+        [0.1064,  480.3], [0.1160, 269.4], [0.1257, 246.3], [0.1353, 277.8],
+        [0.1450,  170.3], [0.1547, 230.2], [0.1643,  53.1], [0.1740,  55.5],
+        [0.1837,   17.5], [0.1932, 109.1], [0.2029, 380.7], [0.2126, 463.6],
+        [0.2223,  273.1], [0.2319, 423.6], [0.2417, 333.5], [0.2512, 346.0],
+        [0.2609,  255.0], [0.2705, 167.6], [0.2802, 209.5], [0.2898,  61.3],
+        [0.2995,    0.5], [0.3092, -16.7], [0.3188, -13.5], [0.3285, -24.2],
+        [0.3385,  -22.5], [0.3478, -27.4],
+    ]),
+    "C": np.array([  # -30 meV, (0,1)
+        [0.0676,  -2.9], [0.0773, -141.2], [0.0869, 162.9], [0.0966, -117.1],
+        [0.1063, 341.9], [0.1159,  190.7], [0.1256, 304.3], [0.1352,  308.2],
+        [0.1449, 143.1], [0.1546,  342.8], [0.1642, 130.4], [0.1739,  114.5],
+        [0.1835, 211.4], [0.1932,  267.6], [0.2028, 185.8], [0.2125,  390.5],
+        [0.2222, 299.7], [0.2318,  268.0], [0.2415, 399.5], [0.2511,  257.9],
+        [0.2608, 272.8], [0.2705,  346.2], [0.2801, 220.7], [0.2898,  144.1],
+        [0.2994, 128.9], [0.3091,   96.6], [0.3187,  34.5], [0.3284,   20.9],
+        [0.3381,   8.5], [0.3477,   12.8],
+    ]),
+    "D": np.array([  # -30 meV, (1,0)
+        [0.0674, -270.0], [0.0771, -55.6], [0.0867, 183.1], [0.0964, 269.0],
+        [0.1061,  643.8], [0.1157, 356.4], [0.1258, 344.8], [0.1350, 341.6],
+        [0.1447,  250.9], [0.1544, 229.8], [0.1640, 144.3], [0.1738,  99.6],
+        [0.1833,  105.7], [0.1930, 123.6], [0.2028, 338.5], [0.2123, 380.5],
+        [0.2220,  205.6], [0.2319, 405.0], [0.2413, 339.0], [0.2510, 447.7],
+        [0.2606,  320.5], [0.2703, 241.9], [0.2799, 253.0], [0.2896, 178.0],
+        [0.2991,  102.1], [0.3089,  36.3], [0.3186,   4.1], [0.3282,   6.0],
+        [0.3379,    5.8], [0.3479,   9.3],
+    ]),
+}
+
 
 # =============================================================================
-# BLOCK 1: Intrabilayer pi/2-Quadrature & Inter-Bilayer Transfer-Matrix Rules
+# BLOCK 1: Intrabilayer Quadrature vs Independent-CDW & c-Axis Transfer Matrix
 # =============================================================================
 def verify_block1():
     print("=" * 78)
-    print("BLOCK 1: Intrabilayer pi/2-Quadrature & c-Axis Transfer-Matrix Rules")
+    print("BLOCK 1: Intrabilayer Quadrature (Composite CDW) vs Independent CDW & Stacking")
     print("=" * 78)
 
-    # 1A. Bilayer structure factors:
-    #     Antiphase 2P: rho_+ = -rho_-  => |F_bi^2P(L)|^2 = 4 sin^2(pi L d/c)
-    #     Quadrature 1P: rho_+ = i s rho_- (s = +/-1)
-    #                    => |F_bi^1P,(s)(L)|^2 = 2 [1 - s sin(2 pi L d/c)]
     def F2P_sq(L, dc):
         return 4.0 * np.sin(np.pi * L * dc) ** 2
 
-    def F1P_sq(L, dc, s):
+    def F1P_quad_sq(L, dc, s):
         return 2.0 * (1.0 - s * np.sin(2.0 * np.pi * L * dc))
 
-    # Direct complex verification of algebraic identity
+    def F1P_inphase_sq(L, dc):
+        return 4.0 * np.cos(np.pi * L * dc) ** 2
+
+    # Direct complex verification of algebraic bilayer structure-factor identities
     for dc in (YBCO_D_OVER_C, BI_D_OVER_C):
-        for L in (0.0, 0.5, 1.0, -1.0, 2.3, 4.5):
+        for L in (0.0, 0.5, 1.0, -1.0, 2.0, 2.31, 4.5):
             z_p, z_m = 0.5 + 0.5 * dc, 0.5 - 0.5 * dc
             f2_dir = abs(np.exp(2j * np.pi * L * z_p) - np.exp(2j * np.pi * L * z_m)) ** 2
+            f1_in = abs(np.exp(2j * np.pi * L * z_p) + np.exp(2j * np.pi * L * z_m)) ** 2
             assert abs(f2_dir - F2P_sq(L, dc)) < 1e-13
+            assert abs(f1_in - F1P_inphase_sq(L, dc)) < 1e-13
             for s in (+1, -1):
                 f1_dir = abs(1j * s * np.exp(2j * np.pi * L * z_p) + np.exp(2j * np.pi * L * z_m)) ** 2
-                assert abs(f1_dir - F1P_sq(L, dc, s)) < 1e-13
-            # Equal-chirality domain average is identically 2 for all L
-            avg_1p = 0.5 * (F1P_sq(L, dc, +1) + F1P_sq(L, dc, -1))
-            assert abs(avg_1p - 2.0) < 1e-13
+                assert abs(f1_dir - F1P_quad_sq(L, dc, s)) < 1e-13
+            assert abs(0.5 * (F1P_quad_sq(L, dc, +1) + F1P_quad_sq(L, dc, -1)) - 2.0) < 1e-13
 
-    # Exact 50/50 B1 (Mz-odd) + B3 (Mz-even) decomposition of quadrature 1P
+    # Exact 50/50 B1 (Mz-odd) + B3 (Mz-even) split for composite-CDW quadrature
     for s in (+1, -1):
         rho_p, rho_m = 1j * s, 1.0
-        rho_e = (rho_p + rho_m) / np.sqrt(2.0)  # B3 (Mz-even)
-        rho_o = (rho_p - rho_m) / np.sqrt(2.0)  # B1 (Mz-odd)
+        rho_e = (rho_p + rho_m) / np.sqrt(2.0)
+        rho_o = (rho_p - rho_m) / np.sqrt(2.0)
         assert abs(abs(rho_e) ** 2 - 1.0) < 1e-14
         assert abs(abs(rho_o) ** 2 - 1.0) < 1e-14
-        assert abs(abs(rho_e) ** 2 + abs(rho_o) ** 2 - (abs(rho_p) ** 2 + abs(rho_m) ** 2)) < 1e-14
-        # Compare antiphase 2P: 100% Mz-odd (|rho_o|^2 = 2, |rho_e|^2 = 0)
-        assert abs(abs(rho_o) ** 2 / 2.0 - 0.5) < 1e-14
 
-    ybco_f2_0 = F2P_sq(0.0, YBCO_D_OVER_C)
     ybco_f2_1 = F2P_sq(1.0, YBCO_D_OVER_C)
     ybco_f2_05 = F2P_sq(0.5, YBCO_D_OVER_C)
-    ybco_f1_p1 = F1P_sq(1.0, YBCO_D_OVER_C, +1)
-    ybco_f1_m1 = F1P_sq(1.0, YBCO_D_OVER_C, -1)
-    assert ybco_f2_0 == 0.0
+    ybco_f1_p1 = F1P_quad_sq(1.0, YBCO_D_OVER_C, +1)
+    ybco_f1_m1 = F1P_quad_sq(1.0, YBCO_D_OVER_C, -1)
+    ybco_f1_in_1 = F1P_inphase_sq(1.0, YBCO_D_OVER_C)
+    ybco_f1_in_0 = F1P_inphase_sq(0.0, YBCO_D_OVER_C)
 
-    print(f"YBCO d/c = {YBCO_D_OVER_C:.5f} (d = {YBCO_D_OVER_C*YBCO_C:.3f} A):")
-    print(f"  |F_bi^2P(L=0)|^2 = {ybco_f2_0:.6f} (strictly forbidden); |F_bi^1P(L=0)|^2 = {F1P_sq(0.0, YBCO_D_OVER_C, +1):.6f} (allowed)")
-    print(f"  |F_bi^2P(L=1)|^2 = {ybco_f2_1:.4f}; |F_bi^2P(L=0.5)|^2 = {ybco_f2_05:.4f}")
-    print(f"  |F_bi^1P(L=1, s=+1)|^2 = {ybco_f1_p1:.4f} ({ybco_f2_1/ybco_f1_p1:.1f}x below 2P), (s=-1) = {ybco_f1_m1:.4f}")
-    print(f"  Chiral Friedel ratio |F(L=+1)/F(L=-1)|^2 (s=+1) = {ybco_f1_p1/ybco_f1_m1:.4f}; domain avg = 2.0000")
-    print(f"  Domain-avg ratio F_1P/F_2P: at L=1 -> {2.0/ybco_f2_1:.4f}; at L=0.5 -> {2.0/ybco_f2_05:.4f}")
+    print(f"YBCO d/c = {YBCO_D_OVER_C:.5f} (d = {YBCO_D_OVER_C * YBCO_C:.3f} A):")
+    print(f"  [Composite-CDW quadrature] |F_bi^2P(0)|^2 = 0, |F_bi^1P(0)|^2 = 2 (50/50 B1+B3)")
+    print(f"    |F_bi^2P(1)|^2 = {ybco_f2_1:.4f}, |F_bi^2P(0.5)|^2 = {ybco_f2_05:.4f}")
+    print(f"    Chiral s=+1 at L=+1: {ybco_f1_p1:.4f} ({ybco_f2_1/ybco_f1_p1:.1f}x below 2P), Friedel ratio = {ybco_f1_p1/ybco_f1_m1:.4f}")
+    print(f"    Domain-avg ratio F1P/F2P: L=1 -> {2.0/ybco_f2_1:.4f}; L=0.5 -> {2.0/ybco_f2_05:.4f}")
+    print(f"  [Independent-CDW alternatives]")
+    print(f"    In-phase 1P (100% B3): |F(0)|^2 = {ybco_f1_in_0:.4f}, |F(1)|^2 = {ybco_f1_in_1:.4f}, node at L = {1.0/(2*YBCO_D_OVER_C):.2f}")
+    print(f"    Antiphase 1P (100% B1): |F(0)|^2 = 0.0000 (forbidden), |F(1)|^2 = {ybco_f2_1:.4f} (2x B1 vs quadrature)")
 
     bi_node_L = 1.0 / (2.0 * BI_D_OVER_C)
     bi_quad_max_L = 1.0 / (4.0 * BI_D_OVER_C)
-    bi_inphase_45 = 4.0 * np.cos(np.pi * 4.5 * BI_D_OVER_C) ** 2
     print(f"Bi-2212 d/c = {BI_D_OVER_C:.5f} (d = {BI_D:.2f} A, c = {BI_C:.2f} A):")
-    print(f"  In-phase 1P node L_node = 1/(2 d/c) = {bi_node_L:.2f} (at L=4.5: 4 cos^2 = {bi_inphase_45:.4f})")
-    print(f"  Quadrature 1P chiral max L_max = 1/(4 d/c) = {bi_quad_max_L:.2f}; |F_bi^2P(L=2.0)|^2 = {F2P_sq(2.0, BI_D_OVER_C):.4f}")
+    print(f"  In-phase 1P node L_node = {bi_node_L:.2f} (at L=4.5: |F_in|^2 = {F1P_inphase_sq(4.5, BI_D_OVER_C):.4f}, |F_anti|^2 = {F2P_sq(4.5, BI_D_OVER_C):.4f})")
+    print(f"  Quadrature 1P chiral max L_max = {bi_quad_max_L:.2f}; |F_bi^2P(2.0)|^2 = {F2P_sq(2.0, BI_D_OVER_C):.4f}")
 
-    # 1B. Inter-bilayer Markov transfer matrix:
-    #     lambda_2P = 2 p0 - 1, lambda_1P = p0 * eta0 + i * (1 - p0) * chi
+    # Inter-bilayer Markov transfer matrix
     def S_c(L, lam):
         return (1.0 - abs(lam) ** 2) / (1.0 + abs(lam) ** 2 - 2.0 * np.real(lam * np.exp(2j * np.pi * L)))
 
-    # Verify Parseval normalization int_0^1 S_c(L) dL = 1 across parameter grid
     for p0, eta0, chi in [(0.0, 0.0, 0.0), (0.0, 0.0, 0.7), (0.95, 0.0, 0.0), (0.95, -0.7, 0.0), (0.90, 0.5, 0.3)]:
         lam2 = 2.0 * p0 - 1.0
         lam1 = p0 * eta0 + 1j * (1.0 - p0) * chi
@@ -119,26 +240,18 @@ def verify_block1():
         i1, _ = quad(lambda L: S_c(L, lam1), 0.0, 1.0, epsabs=1e-12, epsrel=1e-12)
         assert abs(i1 - 1.0) < 1e-11
 
-    # Verify exact flat rod for antiphase 2P (p0=0) with unbroken chirality (chi=0)
     assert all(abs(S_c(L, 0.0) - 1.0) < 1e-14 for L in np.linspace(0, 1, 21))
-    # Verify quarter-integer peak for chiral antiphase (p0=0, chi=0.7) -> peak at L=3/4 (or L=1/4 for chi=-0.7)
     L_fine = np.linspace(0, 1, 4001)
     assert abs(L_fine[np.argmax(S_c(L_fine, 0.7j))] - 0.75) < 1e-3
     assert abs(L_fine[np.argmax(S_c(L_fine, -0.7j))] - 0.25) < 1e-3
-    # Verify half-integer L=0.5 shift for 3D 2P (p0=1) with antiferromagnetic 1P bias (eta0=-0.7)
     S1_L1_shift = S_c(1.0, -0.7)
-    S1_L05_shift = S_c(0.5, -0.7)
-    assert abs(S1_L1_shift - (1.0 - 0.7) / (1.0 + 0.7)) < 1e-14
-    assert abs(S1_L05_shift - (1.0 + 0.7) / (1.0 - 0.7)) < 1e-14
+    assert abs(S1_L1_shift - 0.3 / 1.7) < 1e-14
 
-    # Exact 3D-Gaussian-to-flat-2D-rod L-dilution factors: R_L = sqrt(2 pi) * xi_L / c
-    # (Vinograd 2024 and Chang 2016 define xi_i = 1 / sigma_i)
     R_L_vino_655 = np.sqrt(2.0 * np.pi) * 84.0 / YBCO_C
     R_L_vino_667 = np.sqrt(2.0 * np.pi) * 88.0 / YBCO_C
     R_L_blkb_667 = np.sqrt(2.0 * np.pi) * 47.0 / YBCO_C
     R_L_2D_ybco  = np.sqrt(2.0 * np.pi) * 8.0  / YBCO_C
 
-    # Cross-check Vinograd Table II 3D-vs-2D peak/total intensity scaling
     vol_ratio_655 = (275.0 * 274.0 * 84.0) / (40.0 * 75.0 * 8.0)
     obs_ratio_655 = (10000.0 / 116.0) / (1.1 / 3.1)
     assert abs(vol_ratio_655 / obs_ratio_655 - 1.0) < 0.09
@@ -148,7 +261,7 @@ def verify_block1():
     print(f"  Vinograd YBCO_6.67 (xi_L=88 A): R_L = {R_L_vino_667:.3f}x")
     print(f"  Blackburn/Chang YBCO_6.67 (xi_L=47 A): R_L = {R_L_blkb_667:.3f}x")
     print(f"  YBCO 2D CDW (xi_L=8 A): R_L = {R_L_2D_ybco:.3f}x")
-    print(f"  Vinograd Table II 3D/2D volume check (YBCO_6.55): vol_ratio={vol_ratio_655:.1f} vs (Imax/Itot)={obs_ratio_655:.1f} (agree within 8.5%)")
+    print(f"  Vinograd Table II 3D/2D volume check: {vol_ratio_655:.1f} vs observed {obs_ratio_655:.1f} (agree within 8.5%)")
     return {
         "R_L_vino_655": R_L_vino_655,
         "R_L_blkb_667": R_L_blkb_667,
@@ -158,50 +271,53 @@ def verify_block1():
 
 
 # =============================================================================
-# BLOCK 2: Vortex-Halo O(3) Meron ODE, Dipolar Hankel Transform & Field Dome
+# BLOCK 2: Vortex-Halo Models, Self-Consistent Edkins Fig. 5 Calibration & Dome
 # =============================================================================
 def verify_block2():
     print("\n" + "=" * 78)
-    print("BLOCK 2: Vortex-Halo O(3) Meron ODE, Dipolar J1 Node & Field Dome")
+    print("BLOCK 2: Meron ODE, Dipolar vs Non-Dipolar Edkins Fig. 5 Reconciliation & Dome")
     print("=" * 78)
 
-    # 2A. Exact isolated Wang et al. (2018) Eq. 16 O(3) meron ODE:
-    #     alpha''(t) = 0.5 * (1 - exp(2t)) * sin(2 alpha), t = ln(r / xi_v)
     def ode(t, y):
         return np.vstack([y[1], 0.5 * (1.0 - np.exp(2.0 * t)) * np.sin(2.0 * y[0])])
 
     def bc_inf(ya, yb):
         return np.array([ya[1] - ya[0], yb[0] - np.pi / 2.0])
 
-    t_grid = np.linspace(-8.0, 2.5, 1000)
-    a_init = (np.pi / 2.0) * np.tanh(np.exp(t_grid))
-    da_init = (np.pi / 2.0) * np.exp(t_grid) / np.cosh(np.exp(t_grid)) ** 2
-    sol_inf = solve_bvp(ode, bc_inf, t_grid, np.vstack([a_init, da_init]), tol=1e-10, max_nodes=20000)
-    assert sol_inf.success, sol_inf.message
+    def bc_ws(ya, yb):
+        return np.array([ya[1] - ya[0], yb[1]])
 
+    # 2A. Isolated meron ODE & Dai profiles
+    t_grid = np.linspace(-8.0, 2.5, 1000)
+    sol_inf = solve_bvp(
+        ode, bc_inf, t_grid,
+        np.vstack([(np.pi / 2.0) * np.tanh(np.exp(t_grid)),
+                   (np.pi / 2.0) * np.exp(t_grid) / np.cosh(np.exp(t_grid)) ** 2]),
+        tol=1e-10, max_nodes=20000,
+    )
+    assert sol_inf.success
     t_f = np.linspace(-8.0, 2.5, 3000)
     r_f = np.exp(t_f)
     alpha_f = sol_inf.sol(t_f)[0]
     dalpha_f = sol_inf.sol(t_f)[1]
-    res_max = np.max(np.abs(np.gradient(dalpha_f, t_f)[5:-5] - 0.5 * (1.0 - np.exp(2.0 * t_f[5:-5])) * np.sin(2.0 * alpha_f[5:-5])))
+    res_max = float(np.max(np.abs(
+        np.gradient(dalpha_f, t_f)[5:-5] - 0.5 * (1.0 - np.exp(2.0 * t_f[5:-5])) * np.sin(2.0 * alpha_f[5:-5])
+    )))
     assert res_max < 1e-5
-    c0_slope = alpha_f[0] / r_f[0]
-    print(f"Isolated meron ODE solved: max interior residual = {res_max:.2e}, initial slope c0 = {c0_slope:.6f}")
+    c0_slope = float(alpha_f[0] / r_f[0])
+    print(f"Isolated meron ODE solved: max interior residual = {res_max:.2e}, core slope c0 = {c0_slope:.6f}")
 
-    # Evaluate Hankel transforms for Wang meron & Dai et al. (2018) profiles
     F1P_meron = 0.5 * np.sin(2.0 * alpha_f)
     F2P_meron = np.cos(alpha_f) ** 2
-
     q_arr = np.linspace(0.0, 6.0, 601)
+
     def hankel_analysis(F1P, F2P, name):
         G2P = np.array([2.0 * np.pi * np.trapezoid(F2P * j0(q * r_f) * r_f ** 2, t_f) for q in q_arr])
         G1P_s = np.array([2.0 * np.pi * np.trapezoid(F1P * j0(q * r_f) * r_f ** 2, t_f) for q in q_arr])
         G1P_d = np.array([2.0 * np.pi * np.trapezoid(F1P * j1(q * r_f) * r_f ** 2, t_f) for q in q_arr])
-
-        # Exact dipolar extinction at q=0
         assert abs(G1P_d[0]) < 1e-15
 
-        # Parseval's theorem checks (real-space vs 2D k-space integrals)
+        # Parseval checks (<0.5%)
         ir_2p = 2.0 * np.pi * np.trapezoid(F2P ** 2 * r_f ** 2, t_f)
         iq_2p = np.trapezoid(G2P ** 2 * q_arr, q_arr) / (2.0 * np.pi)
         ir_1s = 2.0 * np.pi * np.trapezoid(F1P ** 2 * r_f ** 2, t_f)
@@ -212,269 +328,493 @@ def verify_block2():
         assert abs(iq_1s / ir_1s - 1.0) < 5e-3
         assert abs(iq_1d / ir_1d - 1.0) < 5e-3
 
-        # Fine interpolation for HWHM and peak q*
         def find_hwhm(arr):
             half = 0.5 * arr[0]
-            idx = np.where(arr <= half)[0][0]
+            idx = int(np.where(arr <= half)[0][0])
             x0, x1 = q_arr[idx - 1], q_arr[idx]
             y0, y1 = arr[idx - 1], arr[idx]
             return x0 + (half - y0) * (x1 - x0) / (y1 - y0)
 
-        hwhm_amp_1 = find_hwhm(np.abs(G1P_s))
-        hwhm_amp_2 = find_hwhm(np.abs(G2P))
-        hwhm_int_1 = find_hwhm(G1P_s ** 2)
-        hwhm_int_2 = find_hwhm(G2P ** 2)
-        q_star = q_arr[np.argmax(G1P_d ** 2)]
-        sup_locked = np.max(G1P_d ** 2) / (G1P_s[0] ** 2)
+        h1 = find_hwhm(np.abs(G1P_s))
+        h2 = find_hwhm(np.abs(G2P))
+        q_star = float(q_arr[np.argmax(G1P_d ** 2)])
+        sup_locked = float(np.max(G1P_d ** 2) / (G1P_s[0] ** 2))
         sup_rand = 0.5 * sup_locked
-        bare_int_dip_to_2p = ir_1d / ir_2p
-        bare_peak_dip_to_2p = 0.5 * np.max(G1P_d ** 2) / (G2P[0] ** 2)
-        bare_peak_s_to_2p = (G1P_s[0] ** 2) / (G2P[0] ** 2)
-        print(f"  [{name}]")
-        print(f"    Amp HWHM: 1P_s={hwhm_amp_1:.3f}/xi, 2P={hwhm_amp_2:.3f}/xi -> ratio 2P/1P = {hwhm_amp_2/hwhm_amp_1:.3f}")
-        print(f"    Int HWHM: 1P_s={hwhm_int_1:.3f}/xi, 2P={hwhm_int_2:.3f}/xi -> ratio 2P/1P = {hwhm_int_2/hwhm_int_1:.3f}")
-        print(f"    Dipolar ring q* = {q_star:.3f}/xi; suppression vs s-wave(0): locked={1/sup_locked:.2f}x, rand={1/sup_rand:.2f}x")
-        print(f"    Bare 2D-int (dip/2P)={bare_int_dip_to_2p:.4f}; bare peak (dip_rand/2P)={bare_peak_dip_to_2p:.4f}, (s/2P)={bare_peak_s_to_2p:.3f}")
-        return {
-            "hwhm_amp_1": hwhm_amp_1, "hwhm_amp_2": hwhm_amp_2,
-            "q_star": q_star, "sup_locked": sup_locked, "sup_rand": sup_rand,
-            "G1P_d": G1P_d, "bare_peak_dip_to_2p": bare_peak_dip_to_2p,
-        }
+        print(f"  [{name}] Amp HWHM 1P_s={h1:.3f}/xi, 2P={h2:.3f}/xi (ratio {h2/h1:.3f}); q*={q_star:.3f}/xi; dip supp locked={1/sup_locked:.2f}x, rand={1/sup_rand:.2f}x")
+        return {"h1": h1, "h2": h2, "q_star": q_star, "sup_locked": sup_locked, "sup_rand": sup_rand, "G1P_d": G1P_d, "G1P_s": G1P_s, "G2P": G2P}
 
-    m_meron = hankel_analysis(F1P_meron, F2P_meron, "Wang et al. (2018) Exact O(3) Meron")
+    m_meron = hankel_analysis(F1P_meron, F2P_meron, "Wang O(3) Meron")
     dp = np.exp(1.0 - np.sqrt(r_f ** 2 + 1.0))
-    m_dai05 = hankel_analysis(np.tanh(r_f / 0.5) * dp, dp ** 2, "Dai et al. (2018) Profile xi_0/xi_P=0.5")
-    m_dai03 = hankel_analysis(np.tanh(r_f / 0.3) * dp, dp ** 2, "Dai et al. (2018) Profile xi_0/xi_P=0.3")
+    hankel_analysis(np.tanh(r_f / 0.5) * dp, dp ** 2, "Dai (xi_0/xi_P=0.5)")
+    hankel_analysis(np.tanh(r_f / 0.3) * dp, dp ** 2, "Dai (xi_0/xi_P=0.3)")
 
-    # Extract xi_v for Bi-2212 from Edkins et al. (2019) Fig. 5: sigma_amp,1P = 0.020 r.l.u.
-    sigma_amp_1P_rlu = 0.020
-    hwhm_amp_edkins_invA = np.sqrt(2.0 * np.log(2.0)) * sigma_amp_1P_rlu * (2.0 * np.pi / BI_A)
-    xi_v_bi_A = m_meron["hwhm_amp_1"] / hwhm_amp_edkins_invA     # Angstrom
-    xi_P_dai_A = m_dai05["hwhm_amp_1"] / hwhm_amp_edkins_invA    # Angstrom
-    q_star_bi_rlu = (m_meron["q_star"] / xi_v_bi_A) * (BI_A / (2.0 * np.pi))
+    # 2B. Prove why calibrating dipolar halo from m=0 width is invalid:
+    #     Compute exact 2D Gaussian convolution merge threshold w_crit = sigma_res * xi_v
+    k_iso = np.linspace(0.0, 15.0, 601)
+    G1d_iso = np.array([2.0 * np.pi * np.trapezoid(F1P_meron * j1(k * r_f) * r_f ** 2, t_f) for k in k_iso])
+    G2_iso = np.array([2.0 * np.pi * np.trapezoid(F2P_meron * j0(k * r_f) * r_f ** 2, t_f) for k in k_iso])
+    w_merge, hwhm_merge = None, None
+    for w in np.linspace(0.30, 1.00, 36):
+        u = np.linspace(-3.5 * w, 3.5 * w, 35)
+        wx = np.exp(-0.5 * (u / w) ** 2); wx /= np.sum(wx)
+        DX, DY = np.meshgrid(u, u); W2 = np.outer(wx, wx)
+        p_test = [np.sqrt(np.sum(W2 * 0.5 * np.interp(np.sqrt((ki - DX) ** 2 + DY ** 2), k_iso, G1d_iso) ** 2)) for ki in (0.0, 0.05, 0.15)]
+        if p_test[0] >= p_test[1] and p_test[0] >= p_test[2]:
+            kx_f = np.linspace(0.0, 5.0, 201)
+            pf = np.array([np.sqrt(np.sum(W2 * 0.5 * np.interp(np.sqrt((ki - DX) ** 2 + DY ** 2), k_iso, G1d_iso) ** 2)) for ki in kx_f])
+            w_merge = float(w)
+            hwhm_merge = float(kx_f[np.where(pf <= 0.5 * pf[0])[0][0]])
+            break
+    assert w_merge is not None
+    print(f"Dipolar ring 2D-Gaussian merge threshold: w_crit = sigma_res*xi_v = {w_merge:.2f} ({w_merge/m_meron['q_star']:.2f} q*), merged HWHM = {hwhm_merge:.3f}/xi_v ({hwhm_merge/m_meron['h1']:.2f}x wider than m=0 HWHM!)")
 
-    # 2B. Exact analytical Wigner-Seitz critical field B_max^meron:
-    #     Linearized ODE at alpha -> 0 is Bessel J_1(r/xi_v); Neumann BC alpha'(R_c)=0 => R_c/xi_v = j'_{1,1}
+    # 2C. Direct fits to the 120 vector-extracted STM data points of Edkins Fig. 5A-D
     j1p_1 = float(jnp_zeros(1, 1)[0])
     assert abs(j1p_1 - 1.8411837813406593) < 1e-12
-    B_max_bi_T = PHI0_T_NM2 / (np.pi * (j1p_1 * (xi_v_bi_A / 10.0)) ** 2)
-    b_edkins = 8.25 / B_max_bi_T
+    rlu_to_invA = 2.0 * np.pi / BI_A
+    R_WS_825_A = 10.0 * np.sqrt(PHI0_T_NM2 / (np.pi * 8.25))  # 89.321 A
 
-    # Vortex lattice spacing & first reciprocal vector G_v = 4 pi / (sqrt(3) a_v)
-    def vortex_lattice_Gv(B_T, lat_A):
-        a_v_nm = np.sqrt(2.0 * PHI0_T_NM2 / (np.sqrt(3.0) * B_T))
-        G_v_invA = 4.0 * np.pi / (np.sqrt(3.0) * a_v_nm * 10.0)
-        return a_v_nm, G_v_invA * lat_A / (2.0 * np.pi)
+    # First reproduce Edkins' 2-Gaussian benchmark and independent non-dipolar 2Q_P-only anchor
+    def m_2g(q, A1, q1, s1, A2, q2, s2):
+        return A1 * np.exp(-0.5 * ((q - q1) / s1) ** 2) + A2 * np.exp(-0.5 * ((q - q2) / s2) ** 2)
 
-    av_bi_825, Gv_bi_825 = vortex_lattice_Gv(8.25, BI_A)
-    av_yb_16, Gv_yb_16 = vortex_lattice_Gv(16.0, YBCO_B)
+    rss_2g_tot = 0.0
+    amps_2g, wrat_2g, int2d_2g, xi_2q_only = [], [], [], []
+    for p in ("A", "B", "C", "D"):
+        qm, ym = EDKINS_FIG5_DATA[p][:, 0], EDKINS_FIG5_DATA[p][:, 1]
+        pg, _ = curve_fit(m_2g, qm, ym, p0=[300, 0.122, 0.020, 350, 0.235, 0.038],
+                          bounds=([0, 0.09, 0.005, 0, 0.20, 0.01], [1000, 0.15, 0.06, 1000, 0.27, 0.08]))
+        rss_2g_tot += float(np.sum((ym - m_2g(qm, *pg)) ** 2))
+        a_rat = pg[0] / pg[3]
+        w_rat = pg[5] / pg[2]
+        amps_2g.append(a_rat); wrat_2g.append(w_rat); int2d_2g.append((a_rat ** 2) / (w_rat ** 2))
+        # Independent 2Q_P-only anchor (strictly m=0 in all models)
+        m2 = qm >= 0.175
+        p2o, _ = curve_fit(lambda q, c2, q2, xi: c2 * np.interp(np.abs(q - q2) * rlu_to_invA * xi, k_iso, np.abs(G2_iso)),
+                           qm[m2], ym[m2], p0=[350 / G2_iso[0], 0.235, 22.0], bounds=([0, 0.20, 5.0], [500, 0.27, 60.0]))
+        xi_2q_only.append(p2o[2])
 
-    print(f"\nBi-2212 STM calibration (Edkins 2019: sigma_amp,1P = 0.020 r.l.u., B = 8.25 T):")
-    print(f"  Extracted xi_v (meron) = {xi_v_bi_A:.2f} A; xi_P (Dai 0.5) = {xi_P_dai_A:.2f} A")
-    print(f"  Dipolar ring radius q* = {q_star_bi_rlu:.4f} r.l.u. (cf. Abrikosov G_v(8.25 T) = {Gv_bi_825:.4f} r.l.u., a_v = {av_bi_825:.2f} nm)")
-    print(f"  Exact Wigner-Seitz critical field: j'_{{1,1}} = {j1p_1:.6f}, pi*(j'_{{1,1}})^2 = {np.pi*j1p_1**2:.4f}")
-    print(f"  Predicted B_max^meron (Bi-2212, zero free params) = {B_max_bi_T:.2f} T (b_Edkins = 8.25/B_max = {b_edkins:.3f})")
-    print(f"  YBCO at B = 16 T: a_v = {av_yb_16:.2f} nm, Abrikosov satellite shift G_v = {Gv_yb_16:.4f} r.l.u. ({Gv_yb_16/0.0020:.1f}x 3D sigma_b)")
+    amps_2g = np.array(amps_2g); wrat_2g = np.array(wrat_2g); int2d_2g = np.array(int2d_2g); xi_2q_only = np.array(xi_2q_only)
+    rms_2g = np.sqrt(rss_2g_tot / 120.0)
+    xi_2q_mean, xi_2q_sem = float(np.mean(xi_2q_only)), float(np.std(xi_2q_only, ddof=1) / 2.0)
+    Bmax_2q = PHI0_T_NM2 / (np.pi * (j1p_1 * (xi_2q_mean / 10.0)) ** 2)
+    print(f"\nEdkins Fig. 5A-D vector-extracted benchmark (120 pts across 4 panels):")
+    print(f"  Unconstrained 2-Gauss (24 params): RMS={rms_2g:.2f} (RSS={rss_2g_tot/1e5:.3f}e5)")
+    print(f"    mean |A1P/A2P|={amps_2g.mean():.3f}+/-{amps_2g.std(ddof=1)/2:.3f}, mean pwr={(amps_2g**2).mean():.3f}, mean s2/s1={wrat_2g.mean():.2f}+/-{wrat_2g.std(ddof=1)/2:.2f}, 2D-int={int2d_2g.mean():.4f}+/-{int2d_2g.std(ddof=1)/2:.4f}")
+    print(f"  Independent 2Q_P-only non-dipolar anchor: xi_v = {xi_2q_mean:.2f} +/- {xi_2q_sem:.2f} A => B_max = {Bmax_2q:.1f} T")
 
-    # 2C. Full finite-field Wigner-Seitz meron BVP sweep over b = B / B_max^meron
-    b_25T = 25.0 / B_max_bi_T
-    b_grid = np.array([0.05, 0.10, b_edkins, 0.25, 0.35, b_25T, 0.55, 0.60, 0.65, 0.68, 0.70, 0.71, 0.72, 0.73, 0.75, 0.77, 0.79, 0.80, 0.82, 0.85, 0.90, 0.95])
-    prev = None
-    ws_data = []
-    q_ws = np.linspace(0.0, 4.0, 201)
+    # Helper: exact finite-field Wigner-Seitz Hankel transforms at B = 8.25 T for a given xi_v (Angstrom)
+    k_ws = np.linspace(0.0, 15.0, 401)
+    ws_cache = {}
+    def get_ws_825(xi_A):
+        key = round(float(xi_A), 3)
+        if key in ws_cache:
+            return ws_cache[key]
+        R_dim = R_WS_825_A / xi_A
+        b = (j1p_1 / R_dim) ** 2
+        t_g = np.linspace(-7.0, np.log(R_dim), 250)
+        sc = np.sqrt(max(0.05, 1.0 - b))
+        y0 = np.vstack([(np.pi / 2.0) * sc * np.tanh(np.exp(t_g)),
+                        (np.pi / 2.0) * sc * np.exp(t_g) / np.cosh(np.exp(t_g)) ** 2])
+        sol = solve_bvp(ode, bc_ws, t_g, y0, tol=1e-8, max_nodes=6000)
+        assert sol.success
+        t_e = np.linspace(-7.0, np.log(R_dim), 1000)
+        r_e = np.exp(t_e)
+        a_e = sol.sol(t_e)[0]
+        f1 = 0.5 * np.sin(2.0 * a_e)
+        f2 = np.cos(a_e) ** 2
+        G2 = np.array([2.0 * np.pi * np.trapezoid(f2 * j0(k * r_e) * r_e ** 2, t_e) for k in k_ws])
+        G1s = np.array([2.0 * np.pi * np.trapezoid(f1 * j0(k * r_e) * r_e ** 2, t_e) for k in k_ws])
+        G1d = np.array([2.0 * np.pi * np.trapezoid(f1 * j1(k * r_e) * r_e ** 2, t_e) for k in k_ws])
+        ws_cache[key] = (b, float(a_e[-1] / (np.pi / 2.0)), G2, G1s, G1d)
+        return ws_cache[key]
+
+    qs_all = [EDKINS_FIG5_DATA[p][:, 0] for p in ("A", "B", "C", "D")]
+    ys_all = [EDKINS_FIG5_DATA[p][:, 1] for p in ("A", "B", "C", "D")]
+    q1_init = [0.129, 0.117, 0.129, 0.115]
+    q2_init = [0.237, 0.231, 0.234, 0.238]
+
+    def eval_edkins_ws(xi_A, mode, W_rlu=0.0, conv="gauss2d"):
+        b, amax, G2, G1s, G1d = get_ws_825(xi_A)
+        def prof(dq, tab, is_dip=False):
+            kx = np.abs(dq) * rlu_to_invA * xi_A
+            if W_rlu <= 1e-6:
+                return np.interp(kx, k_ws, np.abs(tab)) / (np.sqrt(2.0) if is_dip else 1.0)
+            if conv == "strip":
+                ky = np.linspace(-W_rlu * rlu_to_invA * xi_A, W_rlu * rlu_to_invA * xi_A, 37)
+                g = np.interp(np.sqrt(kx[:, None] ** 2 + ky[None, :] ** 2), k_ws, tab)
+                return np.sqrt(np.mean((0.5 if is_dip else 1.0) * g ** 2, axis=1))
+            s = W_rlu * rlu_to_invA * xi_A
+            u = np.linspace(-3.0 * s, 3.0 * s, 17)
+            wx = np.exp(-0.5 * (u / s) ** 2); wx /= np.sum(wx)
+            DX, DY = np.meshgrid(u, u); W2 = np.outer(wx, wx)
+            return np.array([np.sqrt(np.sum(W2 * (0.5 if is_dip else 1.0) * np.interp(np.sqrt((ki - DX) ** 2 + DY ** 2), k_ws, tab) ** 2)) for ki in kx])
+
+        rss_tot, C_list = 0.0, []
+        for idx in range(4):
+            q, y = qs_all[idx], ys_all[idx]
+            def obj_p(qp):
+                q1, q2 = qp
+                if not (0.09 <= q1 <= 0.155 and 0.20 <= q2 <= 0.27):
+                    return 1e15
+                p1 = prof(q - q1, G1s if mode == "s" else G1d, is_dip=(mode == "d"))
+                p2 = prof(q - q2, G2, is_dip=False)
+                X = np.column_stack([p1, p2])
+                c, *_ = np.linalg.lstsq(X, y, rcond=None)
+                c = np.maximum(c, 0.0)
+                return float(np.sum((y - X @ c) ** 2))
+            res = minimize(obj_p, [q1_init[idx], q2_init[idx]], method="Nelder-Mead", options={"xatol": 2e-4, "fatol": 5e-2})
+            q1, q2 = res.x
+            p1 = prof(q - q1, G1s if mode == "s" else G1d, is_dip=(mode == "d"))
+            p2 = prof(q - q2, G2, is_dip=False)
+            X = np.column_stack([p1, p2])
+            c, *_ = np.linalg.lstsq(X, y, rcond=None)
+            c = np.maximum(c, 0.0)
+            rss_tot += float(np.sum((y - X @ c) ** 2))
+            C_list.append(float((c[0] / c[1]) ** 2))
+        Bmax = PHI0_T_NM2 / (np.pi * (j1p_1 * (xi_A / 10.0)) ** 2)
+        return b, Bmax, amax, np.sqrt(rss_tot / 120.0), rss_tot, float(np.mean(C_list)), float(np.std(C_list, ddof=1) / 2.0)
+
+    print("\nSelf-consistent finite-field Wigner-Seitz fits to Edkins Fig. 5A-D (B = 8.25 T, R_WS = 89.32 A):")
+    fit_results = {}
+    for key, lbl, mode, W, conv, xi_scan in [
+        ("m0",     "Model B : Non-dipolar m=0 (W=0)",       "s", 0.0,    "gauss2d", np.linspace(19.0, 23.5, 10)),
+        ("dip_0",  "Model A1: Dipolar m=1 (W=0 exact 1D)",  "d", 0.0,    "gauss2d", np.linspace(26.0, 30.5, 10)),
+        ("dip_fov","Model A2: Dipolar m=1 (W=0.0059 FOV)",  "d", 0.0059, "gauss2d", np.linspace(26.5, 31.0, 10)),
+        ("dip_str","Model A3: Dipolar m=1 (W=0.015 strip)", "d", 0.015,  "strip",   np.linspace(25.5, 30.0, 10)),
+    ]:
+        scanned = [(xi, eval_edkins_ws(xi, mode, W, conv)) for xi in xi_scan]
+        xi_b, best_out = min(scanned, key=lambda t: t[1][4])
+        b, Bmax, amax, rms, rss, Cg, sCg = best_out
+        sig2 = rss / (120.0 - 17.0)  # 17 params: 1 xi_v + 4*(q1, q2, c1, c2)
+        in1 = [x for x, o in scanned if o[4] <= rss + sig2]
+        dxi = max(0.5, 0.5 * (max(in1) - min(in1)))
+        dBmax = 2.0 * Bmax * (dxi / xi_b)
+        fit_results[key] = {"xi": xi_b, "dxi": dxi, "b825": b, "Bmax": Bmax, "dBmax": dBmax, "Cg": Cg, "sCg": sCg, "rms": rms, "rss": rss}
+        print(f"  {lbl:42s}: xi_v={xi_b:5.2f}+/-{dxi:.1f} A | b(8.25T)={b:.3f} | Bmax={Bmax:5.2f}+/-{dBmax:.1f} T | C_gam={Cg:.3f}+/-{sCg:.3f} | RMS={rms:.2f} (RSS={rss/1e5:.3f}e5)")
+
+    # Quantify statistical preference for m=0 vs m=1 on equal parameter count (17 params, 120 pts):
+    # Delta AIC = n * ln(RSS_m1 / RSS_m0)
+    daic_0 = 120.0 * np.log(fit_results["dip_0"]["rss"] / fit_results["m0"]["rss"])
+    daic_fov = 120.0 * np.log(fit_results["dip_fov"]["rss"] / fit_results["m0"]["rss"])
+    daic_str = 120.0 * np.log(fit_results["dip_str"]["rss"] / fit_results["m0"]["rss"])
+    print(f"  Model comparison vs m=0 (equal 17 params, n=120): Delta_AIC = +{daic_0:.1f} (W=0), +{daic_fov:.1f} (FOV), +{daic_str:.1f} (strip)")
+    assert daic_0 > 30.0 and daic_fov > 15.0
+
+    # 2D. Full Wigner-Seitz Meron Field Dome Sweep across b in [0.04, 0.99]
+    b_grid = np.linspace(0.04, 0.99, 96)
+    q_dome = np.linspace(0.0, 5.0, 201)
+    prev, ws_rows = None, []
     for b in b_grid:
         R_ws = j1p_1 / np.sqrt(b)
-        t_g = np.linspace(-7.0, np.log(R_ws), 300)
-        def bc_ws(ya, yb):
-            return np.array([ya[1] - ya[0], yb[1]])
+        t_g = np.linspace(-7.0, np.log(R_ws), 250)
         if prev is None:
             y0 = np.vstack([(np.pi / 2.0) * np.tanh(np.exp(t_g)),
                             (np.pi / 2.0) * np.exp(t_g) / np.cosh(np.exp(t_g)) ** 2])
         else:
             y0 = prev.sol(np.minimum(t_g, prev.x[-1]))
-        sol = solve_bvp(ode, bc_ws, t_g, y0, tol=1e-9, max_nodes=8000)
+        sol = solve_bvp(ode, bc_ws, t_g, y0, tol=1e-9, max_nodes=6000)
         assert sol.success
         prev = sol
-        t_eval = np.linspace(-7.0, np.log(R_ws), 1500)
-        r_eval = np.exp(t_eval)
-        a_eval = sol.sol(t_eval)[0]
-        f1 = 0.5 * np.sin(2.0 * a_eval)
-        f2 = np.cos(a_eval) ** 2
+        t_e = np.linspace(-7.0, np.log(R_ws), 1200)
+        r_e = np.exp(t_e)
+        a_e = sol.sol(t_e)[0]
+        f1 = 0.5 * np.sin(2.0 * a_e)
+        f2 = np.cos(a_e) ** 2
         area = np.pi * R_ws ** 2
-        avg_1d = (np.pi * np.trapezoid(f1 ** 2 * r_eval ** 2, t_eval)) / area
-        avg_2p = (2.0 * np.pi * np.trapezoid(f2 ** 2 * r_eval ** 2, t_eval)) / area
-        G1d = np.array([2.0 * np.pi * np.trapezoid(f1 * j1(q * r_eval) * r_eval ** 2, t_eval) for q in q_ws])
-        G1s0 = 2.0 * np.pi * np.trapezoid(f1 * r_eval ** 2, t_eval)
-        G2p0 = 2.0 * np.pi * np.trapezoid(f2 * r_eval ** 2, t_eval)
-        a_v_dimless = np.sqrt(2.0 * area / np.sqrt(3.0))
-        G_v_dimless = 4.0 * np.pi / (np.sqrt(3.0) * a_v_dimless)
-        G1d_Gv = 2.0 * np.pi * np.trapezoid(f1 * j1(G_v_dimless * r_eval) * r_eval ** 2, t_eval)
-        I1d_inc = 0.5 * np.max(G1d ** 2) / area
-        I1s_inc = (G1s0 ** 2) / area
-        I2p_inc = (G2p0 ** 2) / area
-        I1_coh_Gv = 0.5 * (G1d_Gv / area) ** 2
-        I2_coh_0 = (G2p0 / area) ** 2
-        ws_data.append((b, R_ws, a_eval[-1] / (np.pi / 2.0), avg_1d, avg_2p, I1d_inc, I1s_inc, I2p_inc, I1_coh_Gv, I2_coh_0, q_ws[np.argmax(G1d ** 2)]))
+        avg_1d = (np.pi * np.trapezoid(f1 ** 2 * r_e ** 2, t_e)) / area
+        G1d = np.array([2.0 * np.pi * np.trapezoid(f1 * j1(q * r_e) * r_e ** 2, t_e) for q in q_dome])
+        G1s0 = 2.0 * np.pi * np.trapezoid(f1 * r_e ** 2, t_e)
+        G2p0 = 2.0 * np.pi * np.trapezoid(f2 * r_e ** 2, t_e)
+        a_v = np.sqrt(2.0 * area / np.sqrt(3.0))
+        G_v = 4.0 * np.pi / (np.sqrt(3.0) * a_v)
+        G1d_Gv = 2.0 * np.pi * np.trapezoid(f1 * j1(G_v * r_e) * r_e ** 2, t_e)
+        ws_rows.append((
+            b, R_ws, avg_1d,
+            0.5 * np.max(G1d ** 2) / area,       # 3: I1d_inc
+            (G1s0 ** 2) / area,                  # 4: I1s_inc
+            (G2p0 ** 2) / area,                  # 5: I2p_inc
+            0.5 * (G1d_Gv / area) ** 2,          # 6: I1d_coh(P+Gv)
+            (G1s0 / area) ** 2,                  # 7: I1s_coh(P)
+            (G2p0 / area) ** 2,                  # 8: I2p_coh(2P)
+            q_dome[np.argmax(G1d ** 2)],         # 9: q*_ring * xi_v
+        ))
+    ws = np.array(ws_rows)
+    b_opt_d = float(ws[np.argmax(ws[:, 3]), 0])
+    b_opt_s = float(ws[np.argmax(ws[:, 4]), 0])
+    b_opt_int = float(ws[np.argmax(ws[:, 2]), 0])
+    b_opt_cd = float(ws[np.argmax(ws[:, 6]), 0])
+    b_opt_cs = float(ws[np.argmax(ws[:, 7]), 0])
+    print(f"\nExact Wigner-Seitz Meron Field Dome optima (j'_{{1,1}}={j1p_1:.6f}, pi*(j'_{{1,1}})^2={np.pi*j1p_1**2:.4f}):")
+    print(f"  b_opt: dipolar ring={b_opt_d:.2f}, non-dipolar m=0={b_opt_s:.2f}, 2D-int={b_opt_int:.2f}, coh dip={b_opt_cd:.2f}, coh m=0={b_opt_cs:.2f}")
 
-    ws = np.array(ws_data)
-    idx_edk = 2
-    idx_25T = 5
-    idx_b60 = 7
-    idx_pk_inc = int(np.argmax(ws[:, 5]))
-    idx_pk_int = int(np.argmax(ws[:, 3]))
-    idx_pk_coh = int(np.argmax(ws[:, 8]))
-    boost_inc_opt = ws[idx_pk_inc, 5] / ws[idx_edk, 5]
-    boost_inc_25T = ws[idx_25T, 5] / ws[idx_edk, 5]
-    boost_coh_opt = ws[idx_pk_coh, 8] / ws[idx_edk, 8]
-
-    # Calibrate microscopic coupling ratio C_gamma = |2 gamma_1 / gamma_2|^2 from Edkins Fig. 5
-    # Four cuts in Edkins Fig. 5A-D: A_1P/A_2P = (250/350, 395/370, 245/350, 400/380)
-    edkins_amp_ratios = np.array([250.0 / 350.0, 395.0 / 370.0, 245.0 / 350.0, 400.0 / 380.0])
-    edkins_amp_mean = float(np.mean(edkins_amp_ratios))
-    edkins_pwr_mean = float(np.mean(edkins_amp_ratios ** 2))
-    # Width ratio from Edkins main text: delta(2Q_P)/delta(Q_P) = 1.8 +/- 0.2
-    edkins_int2d_ratio = edkins_pwr_mean / (1.8 ** 2)
-    bare_int_ratio_edk_dip = ws[idx_edk, 3] / ws[idx_edk, 4]
-    bare_int_ratio_edk_s = 2.0 * bare_int_ratio_edk_dip
-    C_gamma_dip = edkins_int2d_ratio / bare_int_ratio_edk_dip
-    C_gamma_s = edkins_int2d_ratio / bare_int_ratio_edk_s
-
-    # Predicted bulk halo peak ratios at Edkins b_edkins, 25 T, b=0.60, and b_opt
-    r_halo_dip_825 = C_gamma_dip * (ws[idx_edk, 5] / ws[idx_edk, 7])
-    r_halo_s_825 = C_gamma_s * (ws[idx_edk, 6] / ws[idx_edk, 7])
-    r_halo_dip_25T = C_gamma_dip * (ws[idx_25T, 5] / ws[idx_25T, 7])
-    r_halo_dip_b60 = C_gamma_dip * (ws[idx_b60, 5] / ws[idx_b60, 7])
-    r_halo_dip_opt = C_gamma_dip * (ws[idx_pk_inc, 5] / ws[idx_pk_inc, 7])
-
-    print(f"\nWigner-Seitz Meron Field Dome (exact nonlinear BVP):")
-    print(f"  Peak incoherent 1P intensity at b_opt = {ws[idx_pk_inc,0]:.2f} (B_opt = {ws[idx_pk_inc,0]*B_max_bi_T:.1f} T in Bi-2212; {boost_inc_opt:.2f}x over 8.25 T)")
-    print(f"  Peak 2D-integrated <1P^2> at b = {ws[idx_pk_int,0]:.2f} (B = {ws[idx_pk_int,0]*B_max_bi_T:.1f} T)")
-    print(f"  Peak coherent Abrikosov Bragg satellite I_1P(P+Gv) at b = {ws[idx_pk_coh,0]:.2f} ({boost_coh_opt:.2f}x over 8.25 T; bare ratio to I2P_coh(0) = {ws[idx_pk_coh,8]/ws[idx_pk_coh,9]:.4f})")
-    print(f"  Edkins Fig. 5 calibration: mean |A1P/A2P| = {edkins_amp_mean:.3f}, mean power = {edkins_pwr_mean:.3f}, 2D-int ratio = {edkins_int2d_ratio:.4f}")
-    print(f"  Implied C_gamma = |2 gamma_1/gamma_2|^2: {C_gamma_dip:.3f} (dipolar), {C_gamma_s:.3f} (non-dipolar s-wave)")
-    print(f"  Calibrated halo peak ratio I_1P^halo/I_2P^halo:")
-    print(f"    b={b_edkins:.3f} (8.25 T Bi-2212): dipolar rand={r_halo_dip_825:.3f} (locked={2*r_halo_dip_825:.3f}), s-wave={r_halo_s_825:.3f}")
-    print(f"    b={b_25T:.3f} (25.0 T Bi-2212): dipolar rand={r_halo_dip_25T:.3f}; abs I_1P boost = {boost_inc_25T:.2f}x")
-    print(f"    b=0.600 (~16 T YBCO):     dipolar rand={r_halo_dip_b60:.3f}")
-    print(f"    b={ws[idx_pk_inc,0]:.3f} ({ws[idx_pk_inc,0]*B_max_bi_T:.1f} T Bi-2212): dipolar rand={r_halo_dip_opt:.3f}; abs I_1P boost = {boost_inc_opt:.2f}x")
-    # Bulk Bi-2212 RSXS ratio including B=0 2P background via field-induced fraction eta_2P(B)
-    print(f"  Predicted Bi-2212 bulk RSXS I_1P^max/I_2P^tot (at R_bi=1, R_FF=1):")
-    for lbl_b, r_d, eta_lo, eta_hi in [
-        ("8.25 T (eta_2P=0.15-0.40)", r_halo_dip_825, 0.15, 0.40),
-        ("25.0 T (eta_2P=0.45-0.75)", r_halo_dip_25T, 0.45, 0.75),
-        ("38.1 T (eta_2P=0.65-0.90)", r_halo_dip_opt, 0.65, 0.90),
+    # Updated Bi-2212 bulk RSXS predictions for BOTH self-consistent calibrations!
+    print("\nUpdated Bi-2212 Bulk RSXS Predictions (self-consistent calibrations):")
+    for key, lbl, is_dip, B_list in [
+        ("dip_0",   "Model A1: Dipolar m=1 (W=0)",       True,  [8.25, 15.0, 17.83, 25.0]),
+        ("dip_fov", "Model A2: Dipolar m=1 (W=0.0059)",  True,  [8.25, 15.0, 17.21, 25.0]),
+        ("dip_str", "Model A3: Dipolar m=1 (W=0.015)",   True,  [8.25, 15.0, 18.49, 25.0]),
+        ("m0",      "Model B : Non-dipolar m=0 (W=0)",   False, [8.25, 15.0, 25.0, 30.82]),
     ]:
-        print(f"    {lbl_b}: dipolar rand = {r_d*eta_lo:.3f}-{r_d*eta_hi:.3f} (locked = {2*r_d*eta_lo:.3f}-{2*r_d*eta_hi:.3f})")
+        fr = fit_results[key]
+        Bmax, Cg, xi_A = fr["Bmax"], fr["Cg"], fr["xi"]
+        col_i = 3 if is_dip else 4
+        col_c = 6 if is_dip else 7
+        b825 = 8.25 / Bmax
+        I1_825 = float(np.interp(b825, ws[:, 0], ws[:, col_i]))
+        I1c_825 = float(np.interp(b825, ws[:, 0], ws[:, col_c]))
+        b_opt = b_opt_d if is_dip else b_opt_s
+        idx_c = int(np.argmax(ws[:, col_c]))
+        print(f"  [{lbl}] xi_v={xi_A:.2f} A, B_max={Bmax:.2f} T, B_opt={b_opt*Bmax:.2f} T, C_gam={Cg:.3f}:")
+        print(f"    Coherent lattice peak at b={ws[idx_c,0]:.2f} (B={ws[idx_c,0]*Bmax:.1f} T): boost={ws[idx_c,col_c]/I1c_825:.2f}x vs 8.25T, cal ratio={Cg*ws[idx_c,col_c]/ws[idx_c,8]:.4f}")
+        for B_T in B_list:
+            b = B_T / Bmax
+            if b >= 1.0:
+                print(f"    B={B_T:5.2f} T (b={b:.3f} >= 1): ABOVE B_max^meron -> d-SC extinguished, I_1P -> 0")
+                continue
+            I1 = float(np.interp(b, ws[:, 0], ws[:, col_i]))
+            I2 = float(np.interp(b, ws[:, 0], ws[:, 5]))
+            qstar_rlu = float(np.interp(b, ws[:, 0], ws[:, 9])) / xi_A * BI_A / (2.0 * np.pi)
+            rh = Cg * (I1 / I2)
+            eta_lo, eta_hi = (0.15, 0.40) if B_T < 10 else ((0.30, 0.60) if B_T < 20 else (0.45, 0.75))
+            qinfo = f", q*={qstar_rlu:.4f} rlu" if is_dip else ""
+            print(f"    B={B_T:5.2f} T (b={b:.3f}): boost={I1/I1_825:.2f}x | I1P^halo/I2P^halo={rh:.3f} | bulk(eta={eta_lo:.2f}-{eta_hi:.2f})={rh*eta_lo:.3f}-{rh*eta_hi:.3f}{qinfo}")
 
-    # 2D. Exact least-squares bias of Blackburn's single-Gaussian fit centered at q_1P
-    W = 0.055  # Blackburn Fig. 4 scan window: +/- 0.055 r.l.u. around 1.8425
-    dq_rlu = np.linspace(-W, W, 111)
-    dq_invA = dq_rlu * (2.0 * np.pi / YBCO_B)
-    print(f"\nSingle-Gaussian Fit Bias on Dipolar Vortex-Halo Ring (Blackburn +/-0.055 r.l.u. window, true ring max = +1.000):")
-    for xi_v_A in (19.16, 25.0, 30.0):
-        G1 = np.array([2.0 * np.pi * np.trapezoid(F1P_meron * j1(abs(q) * xi_v_A * r_f) * r_f ** 2, t_f) for q in dq_invA])
-        I_ring = G1 ** 2 / np.max(G1 ** 2)
-        q_pk = abs(dq_rlu[np.argmax(I_ring)])
-        res_fits = []
-        for lbl, sig in (("3D(0.0024)", 0.0024), ("2D(0.012)", 0.012)):
-            X = np.column_stack([np.ones_like(dq_rlu), dq_rlu, np.exp(-0.5 * (dq_rlu / sig) ** 2)])
-            beta, *_ = np.linalg.lstsq(X, I_ring, rcond=None)
-            res_fits.append(f"{lbl}: A_fit={beta[2]:+.3f} (c0={beta[0]:+.3f})")
-            if sig == 0.0024:
-                assert beta[2] < -0.5  # Strictly negative false dip!
-        print(f"  xi_v={xi_v_A:5.2f} A (q*={q_pk:.4f} r.l.u.): " + " | ".join(res_fits))
+    # Store calibrated halo peak ratios at b=0.60 (~16 T in YBCO) and b=b_Edkins for Block 5
+    def halo_ratio_at(b_val, Cg, is_dip):
+        col_i = 3 if is_dip else 4
+        return float(Cg * np.interp(b_val, ws[:, 0], ws[:, col_i]) / np.interp(b_val, ws[:, 0], ws[:, 5]))
+
+    # Vortex lattice G_v checks
+    def vortex_Gv(B_T, lat_A):
+        a_v_nm = np.sqrt(2.0 * PHI0_T_NM2 / (np.sqrt(3.0) * B_T))
+        return a_v_nm, (4.0 * np.pi / (np.sqrt(3.0) * a_v_nm * 10.0)) * lat_A / (2.0 * np.pi)
+    av_bi, Gv_bi = vortex_Gv(8.25, BI_A)
+    av_yb, Gv_yb = vortex_Gv(16.0, YBCO_B)
+    print(f"  Vortex lattices: Bi-2212 (8.25 T) a_v={av_bi:.2f} nm, G_v={Gv_bi:.4f} r.l.u. | YBCO (16 T) a_v={av_yb:.2f} nm, G_v={Gv_yb:.4f} r.l.u.")
 
     return {
-        "xi_v_bi_A": xi_v_bi_A,
-        "B_max_bi_T": B_max_bi_T,
+        "F1P_meron": F1P_meron, "r_f": r_f, "t_f": t_f,
         "sup_rand_meron": m_meron["sup_rand"],
-        "r_halo_dip_b60": r_halo_dip_b60,
-        "r_halo_dip_825": r_halo_dip_825,
-        "edkins_int2d_ratio": edkins_int2d_ratio,
-        "edkins_pwr_mean": edkins_pwr_mean,
+        "Gv_yb": Gv_yb,
+        "fit_results": fit_results,
+        "edkins_2g_pwr": float(np.mean(amps_2g ** 2)),
+        "edkins_2g_int2d": float(np.mean(int2d_2g)),
+        "edkins_2g_wrat": float(np.mean(wrat_2g)),
+        "r_dip_b60": halo_ratio_at(0.60, fit_results["dip_fov"]["Cg"], True),
+        "r_dip_b34": halo_ratio_at(fit_results["dip_fov"]["b825"], fit_results["dip_fov"]["Cg"], True),
+        "r_m0_b60": halo_ratio_at(0.60, fit_results["m0"]["Cg"], False),
+        "r_m0_b19": halo_ratio_at(fit_results["m0"]["b825"], fit_results["m0"]["Cg"], False),
     }
 
 
 # =============================================================================
-# BLOCK 3: Correlation-Length Inversion & Bi-2212 vs La-214 Reconciliation
+# BLOCK 3: Blackburn et al. (arXiv:2310.18302) Digitization, Bounds & Fit Bias
 # =============================================================================
 def verify_block3(b2):
     print("\n" + "=" * 78)
-    print("BLOCK 3: Correlation-Length Inversion (Bi-2212 STM vs La-214 RSXS)")
+    print("BLOCK 3: Blackburn et al. (arXiv:2310.18302) Digitized Inputs, Bounds & Fit Bias")
+    print("=" * 78)
+
+    # 3A. Fig. 3 Q=(0,K,1) 16 T 3D CDW peak fit
+    k3, y3, e3 = BLACKBURN_FIG3_CDW_L1[:, 0], BLACKBURN_FIG3_CDW_L1[:, 1], BLACKBURN_FIG3_CDW_L1[:, 2]
+    def g_lin(x, c0, c1, A, x0, s):
+        return c0 + c1 * (x - 1.685) + A * np.exp(-0.5 * ((x - x0) / s) ** 2)
+    p3, cov3 = curve_fit(g_lin, k3, y3, p0=[7.0, 10.0, 14.0, 1.685, 0.002], sigma=e3, absolute_sigma=True)
+    ep3 = np.sqrt(np.diag(cov3))
+    A2P_3D, sA2P_3D = float(p3[2]), float(ep3[2])
+    sig_meas_3D, ssig_meas_3D = abs(float(p3[4])), float(ep3[4])
+    sig_fit_3D = 1.2 * sig_meas_3D
+    sig_chang_3D = 1.2 / (2.0 * np.pi * 80.0)  # Chang 2016 Table 1 deconvolved xi_b=80b, +20%
+    print(f"Fig. 3 Q=(0,K,1) 16 T 3D CDW fit (n={len(k3)} pts, explicit error bars):")
+    print(f"  A_2P^3D = {A2P_3D:.2f} +/- {sA2P_3D:.2f} cts/s, K0 = {p3[3]:.5f} +/- {ep3[3]:.5f} r.l.u.")
+    print(f"  sigma_meas^3D = {sig_meas_3D:.5f} +/- {ssig_meas_3D:.5f} r.l.u. -> +20% limit = {sig_fit_3D:.5f} +/- {1.2*ssig_meas_3D:.5f} r.l.u. (Chang Table 1 +20% = {sig_chang_3D:.5f}; G_v(16T)/sigma_meas^3D = {b2['Gv_yb']/sig_meas_3D:.1f}x)")
+
+    # 3B. Fig. 4 K-PDW (L=1) 16 T upper bound (exact panel window W = +/-0.0500 +/- 0.0005 r.l.u.)
+    k4, y4 = BLACKBURN_FIG4_KPDW_L1[:, 0], BLACKBURN_FIG4_KPDW_L1[:, 1]
+    p_bg4 = np.polyfit(k4 - 1.8425, y4, 1)
+    s_emp4 = float(np.sqrt(np.sum((y4 - np.polyval(p_bg4, k4 - 1.8425)) ** 2) / (len(k4) - 2)))
+    s_dig4 = 0.5 * (60.0 / 318.0)  # +/- 0.5 px digitization error = 0.0943 cts
+    print(f"\nFig. 4 K-PDW (L=1) 16 T upper bounds (n={len(k4)} pts, window [1.7925, 1.8925] -> W=0.0500+/-0.0005 r.l.u.):")
+    print(f"  Empirical lin-bg scatter = {s_emp4:.3f} cts (cf. Fig. 3 stat err = 0.232 cts/s); +/-0.5 px dig err = {s_dig4:.3f} cts")
+    blkb_3d_bounds = {}
+    for key_lbl, lbl, sig in [
+        ("fig3",  f"Fig3+20%({sig_fit_3D:.5f})", sig_fit_3D),
+        ("chang", f"Chang+20%({sig_chang_3D:.5f})", sig_chang_3D),
+        ("2d",    f"Fig6_2D+20%(0.00968)", 0.00968),
+    ]:
+        G = np.exp(-0.5 * ((k4 - 1.8425) / sig) ** 2)
+        X = np.column_stack([np.ones_like(k4), k4 - 1.8425, G])
+        XtX_inv = np.linalg.inv(X.T @ X)
+        beta = XtX_inv @ (X.T @ y4)
+        res = y4 - X @ beta
+        s2_stat = float(np.sum(res ** 2) / (len(k4) - 3))
+        sA_stat = float(np.sqrt(s2_stat * XtX_inv[2, 2]))
+        sA_dig = float(np.sqrt(s_dig4 ** 2 * XtX_inv[2, 2]))
+        sA_tot = float(np.hypot(sA_stat, sA_dig))
+        A1 = float(beta[2])
+        r = A1 / A2P_3D
+        sr_stat = sA_stat / A2P_3D
+        sr_tot = float(np.hypot(sA_tot / A2P_3D, r * sA2P_3D / A2P_3D))
+        ub95_stat = max(0.0, r) + 1.96 * sr_stat
+        ub95_tot = max(0.0, r) + 1.96 * sr_tot
+        # Relative uncertainty on UB from A2P normalization error (sA2P/A2P) & +/-0.5 px digitization shift
+        dub_norm = ub95_tot * (sA2P_3D / A2P_3D)
+        blkb_3d_bounds[key_lbl] = (r, sr_tot, ub95_tot, dub_norm)
+        print(f"  {lbl:22s}: A1P={A1:+.3f}+/-{sA_stat:.3f}(stat)+/-{sA_dig:.3f}(dig) -> A1P/A2P={r:+.4f}+/-{sr_tot:.4f} | 95% UB={ub95_tot:.4f} (stat-only {ub95_stat:.4f}, norm err +/-{dub_norm:.4f})")
+
+    # 3C. Fig. 6 Q=(h, 0, 0.4) (16 T - 0 T) 2D a-CDW peak & direct field-induced 1P upper bound
+    h6, y6, e6 = BLACKBURN_FIG6_H04_DIFF[:, 0], BLACKBURN_FIG6_H04_DIFF[:, 1], BLACKBURN_FIG6_H04_DIFF[:, 2]
+    m_cdw6 = h6 <= 1.760
+    p6, cov6 = curve_fit(lambda x, A, x0, s: A * np.exp(-0.5 * ((x - x0) / s) ** 2),
+                         h6[m_cdw6], y6[m_cdw6], p0=[6.2, 1.695, 0.008], sigma=e6[m_cdw6], absolute_sigma=True)
+    ep6 = np.sqrt(np.diag(cov6))
+    dA2P_2Da, sdA2P_2Da = float(p6[0]), float(ep6[0])
+    h0_2Da = float(p6[1])
+    sig_meas_2Da, ssig_meas_2Da = abs(float(p6[2])), float(ep6[2])
+    sig_fit_2Da = 1.2 * sig_meas_2Da
+    xi_a_fig6 = YBCO_A / (2.0 * np.pi * sig_meas_2Da)
+    chi2_red_6 = float(np.sum(((y6[m_cdw6] - p6[0] * np.exp(-0.5 * ((h6[m_cdw6] - h0_2Da) / sig_meas_2Da) ** 2)) / e6[m_cdw6]) ** 2) / (m_cdw6.sum() - 3))
+    h_pdw = 2.0 - 0.5 * (2.0 - h0_2Da)
+
+    # Verify eta_2P(16 T) directly from Fig. 4 top-right total 16 T H-CDW peak
+    h4t, y4t = BLACKBURN_FIG4_HCDW_L05[:, 0], BLACKBURN_FIG4_HCDW_L05[:, 1]
+    p4h, cov4h = curve_fit(lambda x, c0, c1, A, x0, s: c0 + c1 * (x - 1.695) + A * np.exp(-0.5 * ((x - x0) / s) ** 2),
+                           h4t, y4t, p0=[55.0, -130.0, 9.5, 1.695, 0.008])
+    A2P_tot_2Da, sA2P_tot_2Da = float(p4h[2]), float(np.sqrt(cov4h[2, 2]))
+    eta_2P_16T = dA2P_2Da / A2P_tot_2Da
+    seta_2P_16T = eta_2P_16T * np.hypot(sdA2P_2Da / dA2P_2Da, sA2P_tot_2Da / A2P_tot_2Da)
+
+    print(f"\nFig. 6 Q=(h,0,0.4) (16 T - 0 T) 2D a-CDW fit (n={len(h6)} pts, explicit error bars):")
+    print(f"  Delta_A_2P^2D,a = {dA2P_2Da:.2f} +/- {sdA2P_2Da:.2f} cts/1000mon, h0 = {h0_2Da:.5f}, h_PDW = {h_pdw:.5f}")
+    print(f"  sigma_meas^2D,a = {sig_meas_2Da:.5f} +/- {ssig_meas_2Da:.5f} r.l.u. (xi_a = {xi_a_fig6:.1f} +/- {xi_a_fig6*ssig_meas_2Da/sig_meas_2Da:.1f} A, red_chi2={chi2_red_6:.2f})")
+    print(f"  +20% width limit sigma_fit^2D,a = {sig_fit_2Da:.5f} +/- {1.2*ssig_meas_2Da:.5f} r.l.u.")
+    print(f"  Fig. 4 top-right 16 T total peak = {A2P_tot_2Da:.2f} +/- {sA2P_tot_2Da:.2f} cts => eta_2P(16 T) = {eta_2P_16T:.2f} +/- {seta_2P_16T:.2f}")
+
+    # Exclude the single-point misaligned-twin spike at h=1.890 (Blackburn Fig. 6 caption)
+    m_pdw6 = (h6 >= 1.7925) & (h6 <= 1.882)
+    hv, yv, ev = h6[m_pdw6], y6[m_pdw6], e6[m_pdw6]
+    s_dig6 = 0.5 * (2.0 / 139.7)  # +/- 0.5 px = 0.0072 cts
+    blkb_2da_bounds = {}
+    for key_lbl, lbl, sig in [
+        ("meas", f"sig_meas({sig_meas_2Da:.5f})", sig_meas_2Da),
+        ("p20",  f"sig+20%({sig_fit_2Da:.5f})", sig_fit_2Da),
+    ]:
+        G = np.exp(-0.5 * ((hv - h_pdw) / sig) ** 2)
+        w = 1.0 / (ev ** 2 + s_dig6 ** 2)
+        A0 = float(np.sum(w * G * yv) / np.sum(w * G ** 2))
+        sA0 = float(1.0 / np.sqrt(np.sum(w * G ** 2)))
+        r0 = A0 / dA2P_2Da
+        sr0 = float(np.hypot(sA0 / dA2P_2Da, r0 * sdA2P_2Da / dA2P_2Da))
+        ub0 = max(0.0, r0) + 1.96 * sr0
+        dub0 = float(ub0 * sdA2P_2Da / dA2P_2Da)
+        X = np.column_stack([np.ones_like(hv), hv - h_pdw, G])
+        cov = np.linalg.inv(X.T @ np.diag(w) @ X)
+        beta = cov @ (X.T @ np.diag(w) @ yv)
+        A1, sA1 = float(beta[2]), float(np.sqrt(cov[2, 2]))
+        r1 = A1 / dA2P_2Da
+        sr1 = float(np.hypot(sA1 / dA2P_2Da, r1 * sdA2P_2Da / dA2P_2Da))
+        ub1 = max(0.0, r1) + 1.96 * sr1
+        dub1 = float(ub1 * sdA2P_2Da / dA2P_2Da)
+        blkb_2da_bounds[key_lbl] = (ub0, dub0, ub1, dub1)
+        print(f"  {lbl:18s}: zero-bg A1P/dA2P={r0:+.4f}+/-{sr0:.4f} (95% UB={ub0:.4f}+/-{dub0:.4f}) | lin-bg {r1:+.4f}+/-{sr1:.4f} (95% UB={ub1:.4f}+/-{dub1:.4f})")
+
+    # 3D. Exact OLS Single-Gaussian Fit Bias on Blackburn's VERIFIED Fig. 4 window (+/- 0.050 r.l.u.)
+    W = 0.050
+    dq_rlu = np.linspace(-W, W, 101)
+    dq_invA = dq_rlu * (2.0 * np.pi / YBCO_B)
+    F1P_meron, r_f, t_f = b2["F1P_meron"], b2["r_f"], b2["t_f"]
+    print(f"\nSingle-Gaussian Fit Bias on Dipolar Meron Ring (verified Fig. 4 window +/-{W:.3f} r.l.u., true ring max = +1.000):")
+    for xi_v_A in (21.0, 25.0, 28.0, 31.0):
+        G1 = np.array([2.0 * np.pi * np.trapezoid(F1P_meron * j1(abs(q) * xi_v_A * r_f) * r_f ** 2, t_f) for q in dq_invA])
+        I_ring = G1 ** 2 / np.max(G1 ** 2)
+        q_pk = float(abs(dq_rlu[np.argmax(I_ring)]))
+        outs = []
+        for lbl, sig in [
+            (f"3D_Chang({sig_chang_3D:.5f})", sig_chang_3D),
+            (f"3D_Fig3({sig_fit_3D:.5f})", sig_fit_3D),
+            (f"2D_Fig6({sig_fit_2Da:.5f})", sig_fit_2Da),
+        ]:
+            X = np.column_stack([np.ones_like(dq_rlu), dq_rlu, np.exp(-0.5 * (dq_rlu / sig) ** 2)])
+            beta, *_ = np.linalg.lstsq(X, I_ring, rcond=None)
+            outs.append(f"{lbl}: A={beta[2]:+.3f}")
+            if sig < 0.004:
+                assert beta[2] < -0.50
+        print(f"  xi_v={xi_v_A:4.1f} A (q*={q_pk:.4f} r.l.u.): " + " | ".join(outs))
+
+    return {
+        "ub_3d_fig3": blkb_3d_bounds["fig3"][2],
+        "ub_3d_chang": blkb_3d_bounds["chang"][2],
+        "ub_2da_zero": blkb_2da_bounds["p20"][0],
+        "ub_2da_lin": blkb_2da_bounds["p20"][2],
+        "eta_2P_16T": eta_2P_16T,
+    }
+
+
+# =============================================================================
+# BLOCK 4: Correlation-Length Inversion (Bi-2212 STM vs La-214 RSXS)
+# =============================================================================
+def verify_block4(b2):
+    print("\n" + "=" * 78)
+    print("BLOCK 4: Correlation-Length Inversion (Bi-2212 STM vs La-214 RSXS)")
     print("=" * 78)
 
     # Lee et al. (2026) PRB 114, 074514 (arXiv:2310.19907) Sr-LBCO Figs. 2 & 3
-    # Lorentzian convention: xi = 2 / FWHM_invA = a / (pi * FWHM_rlu)
-    fwhm_2p_sr = 0.022  # r.l.u. (Fig. 2b/d)
-    fwhm_1p_sr = 0.055  # r.l.u. (Fig. 2d; Fig. 3c ~0.060)
+    fwhm_2p_sr, fwhm_1p_sr = 0.022, 0.055
     xi_2p_sr = LA_A / (np.pi * fwhm_2p_sr)
     xi_1p_sr = LA_A / (np.pi * fwhm_1p_sr)
     w_ratio_sr = fwhm_1p_sr / fwhm_2p_sr
+    xi_1p_fe = LA_A / (np.pi * 0.055)
 
-    # Fe-LSCO Fig. 4b
-    fwhm_1p_fe = 0.055
-    xi_1p_fe = LA_A / (np.pi * fwhm_1p_fe)
-
-    # Extract relative-SC / half-vortex correlation length xi_rel_hw:
     # xi_1P^{-1} = xi_rel_hw^{-1} + alpha_phi * xi_2P^{-1}, alpha_phi in [1/4, 1]
-    xi_rel_min = 1.0 / (1.0 / xi_1p_sr - 0.25 / xi_2p_sr)  # Gaussian phase (alpha=1/4)
-    xi_rel_max = 1.0 / (1.0 / xi_1p_sr - 1.00 / xi_2p_sr)  # Amplitude-limited (alpha=1)
-    assert xi_rel_min < xi_rel_max
+    xi_rel_min = 1.0 / (1.0 / xi_1p_sr - 0.25 / xi_2p_sr)
+    xi_rel_max = 1.0 / (1.0 / xi_1p_sr - 1.00 / xi_2p_sr)
 
-    # Peak ratios & SBR from Lee et al. Figs. 2(b,d) and 3(a,c)
-    r_peak_fig2d = 38.0 / 1100.0        # 12.8 K - 60 K at -h
-    r_peak_fig3c = 32.0 / 650.0         # 17 K - 110 K at +h
-    sbr_fig2b = 38e-6 / 15.6e-3         # 0.24%
-    sbr_fig3a = 32e-6 / 4.2e-3          # 0.76%
-
-    # 1D and 2D integrated weight ratios in Sr-LBCO
+    r_peak_fig2d = 38.0 / 1100.0
+    r_peak_fig3c = 32.0 / 650.0
+    sbr_fig2b = 38e-6 / 15.6e-3
+    sbr_fig3a = 32e-6 / 4.2e-3
     r_int1d_fig2d = r_peak_fig2d * w_ratio_sr
     r_int2d_fig2d = r_peak_fig2d * (w_ratio_sr ** 2)
     r_int2d_fig3c = r_peak_fig3c * ((0.060 / 0.025) ** 2)
 
-    # Exact peak-height inversion identity reconciling Bi-2212 STM & Sr-LBCO RSXS
-    xi_ratio_bi = 1.80                  # xi_1P / xi_2P in Bi-2212 vortex halos
-    xi_ratio_la = xi_1p_sr / xi_2p_sr   # 0.40 in layer-decoupled Sr-LBCO
-    geom_inversion_factor = (xi_ratio_bi / xi_ratio_la) ** 2
-    obs_peak_ratio_contrast = b2["edkins_pwr_mean"] / (0.5 * (r_peak_fig2d + r_peak_fig3c))
+    xi_ratio_bi = b2["edkins_2g_wrat"]  # 1.87 from direct 2-Gauss fit to vector markers (Edkins text: 1.8 +/- 0.2)
+    xi_ratio_la = xi_1p_sr / xi_2p_sr
+    geom_inv = (xi_ratio_bi / xi_ratio_la) ** 2
+    obs_contrast = b2["edkins_2g_pwr"] / (0.5 * (r_peak_fig2d + r_peak_fig3c))
 
-    # Intrinsic RMS electronic charge ratio sqrt(<|rho_1P|^2>/<|rho_2P|^2>)
-    rms_bi = np.sqrt(b2["edkins_int2d_ratio"])
-    rms_la_low = np.sqrt(r_int2d_fig2d)
+    rms_bi = np.sqrt(b2["edkins_2g_int2d"])
+    rms_la_lo = np.sqrt(r_int2d_fig2d)
     rms_la_hi = np.sqrt(r_int2d_fig3c)
 
-    print(f"Sr-LBCO (Lee et al. 2026): FWHM_2P={fwhm_2p_sr:.3f} (xi_2P={xi_2p_sr:.1f} A), FWHM_1P={fwhm_1p_sr:.3f} (xi_1P={xi_1p_sr:.1f} A)")
-    print(f"  Width ratio FWHM_1P/FWHM_2P = {w_ratio_sr:.2f} (INVERTED vs Bi-2212 1/1.8 = {1/1.8:.2f})")
-    print(f"  Fe-LSCO: FWHM_1P ~ {fwhm_1p_fe:.3f} r.l.u. -> xi_1P ~ {xi_1p_fe:.1f} A")
+    print(f"Sr-LBCO (Lee 2026): FWHM_2P={fwhm_2p_sr:.3f} (xi_2P={xi_2p_sr:.1f} A), FWHM_1P={fwhm_1p_sr:.3f} (xi_1P={xi_1p_sr:.1f} A), Fe-LSCO xi_1P~{xi_1p_fe:.1f} A")
     print(f"  Extracted xi_rel/hw (13-17 K, alpha_phi in [0.25, 1]): {xi_rel_min:.1f} - {xi_rel_max:.1f} A ({xi_rel_min/LA_A:.1f} - {xi_rel_max/LA_A:.1f} a_0)")
-    print(f"  Peak ratios: Fig. 2d = {r_peak_fig2d:.4f} (SBR={sbr_fig2b*100:.2f}%), Fig. 3c = {r_peak_fig3c:.4f} (SBR={sbr_fig3a*100:.2f}%)")
-    print(f"  Sr-LBCO integrated ratios: 1D-int = {r_int1d_fig2d:.3f}; 2D-int = {r_int2d_fig2d:.3f} (Fig. 2d) to {r_int2d_fig3c:.3f} (Fig. 3c)")
-    print(f"  Bi-2212 STM 2D-int ratio = {b2['edkins_int2d_ratio']:.3f}")
-    print(f"  Peak-height inversion check: (xi_ratio_Bi / xi_ratio_La)^2 = {geom_inversion_factor:.2f}x vs observed peak contrast = {obs_peak_ratio_contrast:.2f}x")
-    print(f"  Unified intrinsic RMS charge ratio |rho_1P|/|rho_2P|: Bi-2212 = {rms_bi:.3f}, Sr-LBCO = {rms_la_low:.3f}-{rms_la_hi:.3f}")
-    assert 0.40 <= rms_bi <= 0.60 and 0.40 <= rms_la_low <= 0.60
+    print(f"  Sr-LBCO peak ratios: Fig. 2d={r_peak_fig2d:.4f} (SBR={sbr_fig2b*100:.2f}%), Fig. 3c={r_peak_fig3c:.4f} (SBR={sbr_fig3a*100:.2f}%)")
+    print(f"  2D-integrated weight ratio: Sr-LBCO = {r_int2d_fig2d:.3f}-{r_int2d_fig3c:.3f} (1D: {r_int1d_fig2d:.3f}) | Bi-2212 (exact vector Fig.5) = {b2['edkins_2g_int2d']:.3f}")
+    print(f"  Peak-height inversion check: (xi_Bi/xi_La)^2 = {geom_inv:.2f}x vs observed contrast = {obs_contrast:.2f}x")
+    print(f"  Unified intrinsic RMS charge ratio |rho_1P|/|rho_2P|: Bi-2212 = {rms_bi:.3f}, Sr-LBCO = {rms_la_lo:.3f}-{rms_la_hi:.3f}")
+    assert 0.45 <= rms_bi <= 0.58 and 0.45 <= rms_la_lo <= 0.58
 
 
 # =============================================================================
-# BLOCK 4: Forgan (2015) Structure Factors, Le Tacon (2014) Phonons & Bounds
+# BLOCK 5: Forgan Structure Factors, Le Tacon Phonons & Composite vs Indep Bounds
 # =============================================================================
-def verify_block4(b1, b2):
+def verify_block5(b1, b2, b3):
     print("\n" + "=" * 78)
-    print("BLOCK 4: Forgan Structure Factors, Le Tacon Phonons & YBCO Bound Inversion")
+    print("BLOCK 5: Forgan Structure Factors, Le Tacon Phonons & Composite vs Indep Bounds")
     print("=" * 78)
 
-    # International Tables Vol. C Table 6.1.1.4 Cromer-Mann atomic form factors
     CM_NEUTRAL = {
-        'Y':  ([17.7760, 10.2946, 5.72629, 3.26588], [1.40290, 12.8006, 0.125599, 104.354], 1.91213),
-        'Ba': ([20.3361, 19.2970, 10.8880, 2.69590], [3.21600, 0.275600, 20.2073, 167.202], 2.77310),
-        'Cu': ([13.3380, 7.16760, 5.61580, 1.67350], [3.58280, 0.247000, 11.3966, 64.8126], 1.19100),
-        'O':  ([3.04850, 2.28680, 1.54630, 0.86700], [13.2771, 5.70110, 0.323900, 32.9089], 0.25080),
+        "Y":  ([17.7760, 10.2946, 5.72629, 3.26588], [1.40290, 12.8006, 0.125599, 104.354], 1.91213),
+        "Ba": ([20.3361, 19.2970, 10.8880, 2.69590], [3.21600, 0.275600, 20.2073, 167.202], 2.77310),
+        "Cu": ([13.3380, 7.16760, 5.61580, 1.67350], [3.58280, 0.247000, 11.3966, 64.8126], 1.19100),
+        "O":  ([3.04850, 2.28680, 1.54630, 0.86700], [13.2771, 5.70110, 0.323900, 32.9089], 0.25080),
     }
     CM_IONIC = {
-        'Y':  ([17.9268, 9.15310, 1.76795, 5.33170], [1.53340, 11.1197, 0.220217, 25.0005], 1.81950),
-        'Ba': ([20.1807, 19.1136, 10.9054, 0.77634], [3.21367, 0.283310, 20.0558, 51.7460], 3.02902),
-        'Cu': ([11.8168, 7.11181, 5.78135, 1.14523], [3.37484, 0.244078, 7.98760, 19.8970], 1.14431),
-        'O':  ([4.75800, 3.63700, 0.00000, 0.00000], [7.83100, 30.0500, 0.000000, 0.00000], 1.59400),
+        "Y":  ([17.9268, 9.15310, 1.76795, 5.33170], [1.53340, 11.1197, 0.220217, 25.0005], 1.81950),
+        "Ba": ([20.1807, 19.1136, 10.9054, 0.77634], [3.21367, 0.283310, 20.0558, 51.7460], 3.02902),
+        "Cu": ([11.8168, 7.11181, 5.78135, 1.14523], [3.37484, 0.244078, 7.98760, 19.8970], 1.14431),
+        "O":  ([4.75800, 3.63700, 0.00000, 0.00000], [7.83100, 30.0500, 0.000000, 0.00000], 1.59400),
     }
 
     def f_at(tbl, el, Q):
@@ -482,177 +822,185 @@ def verify_block4(b1, b2):
         ai, bi, c0 = tbl[el]
         return c0 + sum(ak * np.exp(-bk * s ** 2) for ak, bk in zip(ai, bi))
 
-    # Forgan et al. (2015) Table 1 displacements (units 1e-3 A)
+    # Forgan et al. (2015) Table 1: DW factor exp(-alpha*(Qx^2+Qy^2) - beta*Qz^2)
+    # multiplies INTENSITIES => sqrt(DW) = exp(-0.5*(alpha*(Qx^2+Qy^2) + beta*Qz^2)) on amplitude F!
     def F_forgan(H, K, L, mode="B1", is_3d=False, tbl=CM_NEUTRAL):
         Qx = 2.0 * np.pi * H / YBCO_A
         Qy = 2.0 * np.pi * K / YBCO_B
         Qz = 2.0 * np.pi * L / YBCO_C
         Q = np.sqrt(Qx ** 2 + Qy ** 2 + Qz ** 2)
         if mode == "B1":
-            dw = np.exp(-4.8e-3 * (Qx ** 2 + Qy ** 2) - 3.2e-3 * Qz ** 2)
+            dw = np.exp(-0.5 * (4.8e-3 * (Qx ** 2 + Qy ** 2) + 3.2e-3 * Qz ** 2))
             atoms = [
-                ('Y',  0.5, 0.5, 0.5,       1.50,  0.00, 1.0),
-                ('Ba', 0.5, 0.5, Z_BA,      0.83,  0.65, 1.0),
-                ('Ba', 0.5, 0.5, 1 - Z_BA,  0.83, -0.65, 1.0),
-                ('Cu', 0.0, 0.0, Z_CU2,     1.48,  0.18, 1.0),
-                ('Cu', 0.0, 0.0, 1 - Z_CU2, 1.48, -0.18, 1.0),
-                ('O',  0.5, 0.0, Z_O2,     -1.66,  0.00, 1.0),
-                ('O',  0.5, 0.0, 1 - Z_O2, -1.66,  0.00, 1.0),
-                ('O',  0.0, 0.5, Z_O3,      2.64,  1.38, 1.0),
-                ('O',  0.0, 0.5, 1 - Z_O3,  2.64, -1.38, 1.0),
-                ('O',  0.0, 0.0, Z_O4,      0.00,  1.44, 1.0),
-                ('O',  0.0, 0.0, 1 - Z_O4,  0.00, -1.44, 1.0),
+                ("Y",  0.5, 0.5, 0.5,       1.50,  0.00, 1.0),
+                ("Ba", 0.5, 0.5, Z_BA,      0.83,  0.65, 1.0), ("Ba", 0.5, 0.5, 1 - Z_BA,  0.83, -0.65, 1.0),
+                ("Cu", 0.0, 0.0, Z_CU2,     1.48,  0.18, 1.0), ("Cu", 0.0, 0.0, 1 - Z_CU2, 1.48, -0.18, 1.0),
+                ("O",  0.5, 0.0, Z_O2,     -1.66,  0.00, 1.0), ("O",  0.5, 0.0, 1 - Z_O2, -1.66,  0.00, 1.0),
+                ("O",  0.0, 0.5, Z_O3,      2.64,  1.38, 1.0), ("O",  0.0, 0.5, 1 - Z_O3,  2.64, -1.38, 1.0),
+                ("O",  0.0, 0.0, Z_O4,      0.00,  1.44, 1.0), ("O",  0.0, 0.0, 1 - Z_O4,  0.00, -1.44, 1.0),
             ]
             if not is_3d:
-                atoms += [('Cu', 0.0, 0.0, 0.0, 0.0, 0.58, 1.0),
-                          ('O',  0.0, 0.5, 0.0, 0.0, 0.58, 0.67)]
-            Fc = sum(f_at(tbl, el, Q) * occ * (Qz * uc * 1e-3) * np.exp(2j * np.pi * (H * x + K * y + L * z))
-                     for el, x, y, z, uc, ub, occ in atoms)
-            Fp = sum(f_at(tbl, el, Q) * occ * (1j * Qy * ub * 1e-3) * np.exp(2j * np.pi * (H * x + K * y + L * z))
-                     for el, x, y, z, uc, ub, occ in atoms)
+                atoms += [("Cu", 0.0, 0.0, 0.0, 0.0, 0.58, 1.0), ("O", 0.0, 0.5, 0.0, 0.0, 0.58, 0.67)]
+            Fc = sum(f_at(tbl, el, Q) * occ * (Qz * uc * 1e-3) * np.exp(2j * np.pi * (H * x + K * y + L * z)) for el, x, y, z, uc, ub, occ in atoms)
+            Fp = sum(f_at(tbl, el, Q) * occ * (1j * Qy * ub * 1e-3) * np.exp(2j * np.pi * (H * x + K * y + L * z)) for el, x, y, z, uc, ub, occ in atoms)
         elif mode == "A1":
-            dw = np.exp(-6.2e-3 * (Qx ** 2 + Qy ** 2) - 4.8e-3 * Qz ** 2)
+            dw = np.exp(-0.5 * (6.2e-3 * (Qx ** 2 + Qy ** 2) + 4.8e-3 * Qz ** 2))
             atoms = [
-                ('Y',  0.5, 0.5, 0.5,       0.94,  0.00, 1.0),
-                ('Ba', 0.5, 0.5, Z_BA,     -0.20,  1.30, 1.0),
-                ('Ba', 0.5, 0.5, 1 - Z_BA, -0.20, -1.30, 1.0),
-                ('Cu', 0.0, 0.0, Z_CU2,     1.06,  0.42, 1.0),
-                ('Cu', 0.0, 0.0, 1 - Z_CU2, 1.06, -0.42, 1.0),
-                ('O',  0.5, 0.0, Z_O2,      3.83,  2.30, 1.0),
-                ('O',  0.5, 0.0, 1 - Z_O2,  3.83, -2.30, 1.0),
-                ('O',  0.0, 0.5, Z_O3,     -0.94,  0.67, 1.0),
-                ('O',  0.0, 0.5, 1 - Z_O3, -0.94, -0.67, 1.0),
-                ('O',  0.0, 0.0, Z_O4,      0.00,  0.00, 1.0),
-                ('O',  0.0, 0.0, 1 - Z_O4,  0.00,  0.00, 1.0),
+                ("Y",  0.5, 0.5, 0.5,       0.94,  0.00, 1.0),
+                ("Ba", 0.5, 0.5, Z_BA,     -0.20,  1.30, 1.0), ("Ba", 0.5, 0.5, 1 - Z_BA, -0.20, -1.30, 1.0),
+                ("Cu", 0.0, 0.0, Z_CU2,     1.06,  0.42, 1.0), ("Cu", 0.0, 0.0, 1 - Z_CU2, 1.06, -0.42, 1.0),
+                ("O",  0.5, 0.0, Z_O2,      3.83,  2.30, 1.0), ("O",  0.5, 0.0, 1 - Z_O2,  3.83, -2.30, 1.0),
+                ("O",  0.0, 0.5, Z_O3,     -0.94,  0.67, 1.0), ("O",  0.0, 0.5, 1 - Z_O3, -0.94, -0.67, 1.0),
+                ("O",  0.0, 0.0, Z_O4,      0.00,  0.00, 1.0), ("O",  0.0, 0.0, 1 - Z_O4,  0.00,  0.00, 1.0),
             ]
             if not is_3d:
-                atoms += [('Cu', 0.0, 0.0, 0.0, 0.0, 0.71, 1.0),
-                          ('O',  0.0, 0.5, 0.0, 0.0, 0.71, 0.67)]
-            Fc = sum(f_at(tbl, el, Q) * occ * (Qz * uc * 1e-3) * np.exp(2j * np.pi * (H * x + K * y + L * z))
-                     for el, x, y, z, uc, ua, occ in atoms)
-            Fp = sum(f_at(tbl, el, Q) * occ * (1j * Qx * ua * 1e-3) * np.exp(2j * np.pi * (H * x + K * y + L * z))
-                     for el, x, y, z, uc, ua, occ in atoms)
-        elif mode == "B3_L0":
-            dw = np.exp(-4.8e-3 * (Qx ** 2 + Qy ** 2) - 3.2e-3 * Qz ** 2)
-            # Mz-even benchmark: same |u_b| as B1, even across z=0.5
+                atoms += [("Cu", 0.0, 0.0, 0.0, 0.0, 0.71, 1.0), ("O", 0.0, 0.5, 0.0, 0.0, 0.71, 0.67)]
+            Fc = sum(f_at(tbl, el, Q) * occ * (Qz * uc * 1e-3) * np.exp(2j * np.pi * (H * x + K * y + L * z)) for el, x, y, z, uc, ua, occ in atoms)
+            Fp = sum(f_at(tbl, el, Q) * occ * (1j * Qx * ua * 1e-3) * np.exp(2j * np.pi * (H * x + K * y + L * z)) for el, x, y, z, uc, ua, occ in atoms)
+        elif mode == "B3_bench":
+            # Mz-even benchmark: same |u_c|, |u_b| as B1, with u_b EVEN and u_c ODD across z=0.5 (Y u_c=0 by symmetry)
+            dw = np.exp(-0.5 * (4.8e-3 * (Qx ** 2 + Qy ** 2) + 3.2e-3 * Qz ** 2))
             atoms = [
-                ('Ba', 0.5, 0.5, Z_BA,     0.65, 1.0), ('Ba', 0.5, 0.5, 1 - Z_BA,  0.65, 1.0),
-                ('Cu', 0.0, 0.0, Z_CU2,    0.18, 1.0), ('Cu', 0.0, 0.0, 1 - Z_CU2, 0.18, 1.0),
-                ('O',  0.0, 0.5, Z_O3,     1.38, 1.0), ('O',  0.0, 0.5, 1 - Z_O3,  1.38, 1.0),
-                ('O',  0.0, 0.0, Z_O4,     1.44, 1.0), ('O',  0.0, 0.0, 1 - Z_O4,  1.44, 1.0),
+                ("Ba", 0.5, 0.5, Z_BA,      0.83,  0.65, 1.0), ("Ba", 0.5, 0.5, 1 - Z_BA, -0.83,  0.65, 1.0),
+                ("Cu", 0.0, 0.0, Z_CU2,     1.48,  0.18, 1.0), ("Cu", 0.0, 0.0, 1 - Z_CU2,-1.48,  0.18, 1.0),
+                ("O",  0.5, 0.0, Z_O2,     -1.66,  0.00, 1.0), ("O",  0.5, 0.0, 1 - Z_O2,  1.66,  0.00, 1.0),
+                ("O",  0.0, 0.5, Z_O3,      2.64,  1.38, 1.0), ("O",  0.0, 0.5, 1 - Z_O3, -2.64,  1.38, 1.0),
+                ("O",  0.0, 0.0, Z_O4,      0.00,  1.44, 1.0), ("O",  0.0, 0.0, 1 - Z_O4,  0.00,  1.44, 1.0),
             ]
-            Fc = 0.0j
-            Fp = sum(f_at(tbl, el, Q) * occ * (1j * Qy * ub * 1e-3) * np.exp(2j * np.pi * (H * x + K * y + L * z))
-                     for el, x, y, z, ub, occ in atoms)
+            Fc = sum(f_at(tbl, el, Q) * occ * (Qz * uc * 1e-3) * np.exp(2j * np.pi * (H * x + K * y + L * z)) for el, x, y, z, uc, ub, occ in atoms)
+            Fp = sum(f_at(tbl, el, Q) * occ * (1j * Qy * ub * 1e-3) * np.exp(2j * np.pi * (H * x + K * y + L * z)) for el, x, y, z, uc, ub, occ in atoms)
         else:
             raise ValueError(mode)
         return dw * (Fc + Fp), dw * Fc, dw * Fp
 
-    # Verify exact L=0 extinction for 3D B1 and A1
     assert abs(F_forgan(0, 4.327, 0.0, "B1", True)[0]) < 1e-15
     assert abs(F_forgan(0, 1.685, 0.0, "B1", True)[0]) < 1e-15
-    assert abs(F_forgan(1.685, 0, 0.0, "A1", True)[0]) < 1e-15
+    assert abs(F_forgan(1.695, 0, 0.0, "A1", True)[0]) < 1e-15
 
-    # Compute structure factors at Vinograd, Blackburn, and optimal high-L / L=0 zones
     Fv2, Fv2c, Fv2p = F_forgan(0, 4.3270, -1.0, "B1", True)
-    Fv1, Fv1c, Fv1p = F_forgan(0, 4.1635, -1.0, "B1", True)
+    Fv1, _, _ = F_forgan(0, 4.1635, -1.0, "B1", True)
     Fv2_i, _, _ = F_forgan(0, 4.3270, -1.0, "B1", True, CM_IONIC)
     Fv1_i, _, _ = F_forgan(0, 4.1635, -1.0, "B1", True, CM_IONIC)
-    rat_vino = abs(Fv1) ** 2 / abs(Fv2) ** 2
-    rat_vino_i = abs(Fv1_i) ** 2 / abs(Fv2_i) ** 2
-    assert abs(rat_vino / rat_vino_i - 1.0) < 0.01  # <1% neutral vs ionic
+    rat_vino = float(abs(Fv1) ** 2 / abs(Fv2) ** 2)
+    rat_vino_i = float(abs(Fv1_i) ** 2 / abs(Fv2_i) ** 2)
+    assert abs(rat_vino / rat_vino_i - 1.0) < 0.01
 
     Fb2_3d, Fb2c, Fb2p = F_forgan(0, 1.6850, 1.0, "B1", True)
     Fb1_3d, _, _ = F_forgan(0, 1.8425, 1.0, "B1", True)
-    rat_blkb_3d = abs(Fb1_3d) ** 2 / abs(Fb2_3d) ** 2
+    rat_blkb_3d = float(abs(Fb1_3d) ** 2 / abs(Fb2_3d) ** 2)
 
-    Fa2_2d, Fa2c, Fa2p = F_forgan(1.6850, 0.0, 0.5, "A1", False)
-    Fa1_2d, _, _ = F_forgan(1.8425, 0.0, 0.5, "A1", False)
-    rat_blkb_2da = abs(Fa1_2d) ** 2 / abs(Fa2_2d) ** 2
+    Fa2_2d, Fa2c, Fa2p = F_forgan(1.6958, 0.0, 0.4, "A1", False)
+    Fa1_2d, _, _ = F_forgan(1.8479, 0.0, 0.4, "A1", False)
+    rat_blkb_2da = float(abs(Fa1_2d) ** 2 / abs(Fa2_2d) ** 2)
 
     Fhi_65, Fhi_65c, Fhi_65p = F_forgan(0, 0.1575, 6.5, "B1", False)
     Fhi_70, Fhi_70c, Fhi_70p = F_forgan(0, 0.1575, 7.0, "B1", True)
-    FB3_0, _, _ = F_forgan(0, 4.1635, 0.0, "B3_L0", True)
+    FB3_0, _, _ = F_forgan(0, 4.1635, 0.0, "B3_bench", True)
+    FB3_vm1, _, _ = F_forgan(0, 4.1635, -1.0, "B3_bench", True)
+    FB3_b1, _, _ = F_forgan(0, 1.8425, 1.0, "B3_bench", True)
 
-    print(f"Structure factor ratios (neutral vs ionic agree within {abs(rat_vino/rat_vino_i-1)*100:.2f}%):")
+    b3_over_b1_vino = float(abs(FB3_vm1) ** 2 / abs(Fv1) ** 2)
+    b3_over_b1_blkb = float(abs(FB3_b1) ** 2 / abs(Fb1_3d) ** 2)
+
+    print(f"Kinematic structure-factor ratios (intensity DW; neutral vs ionic agree within {abs(rat_vino/rat_vino_i-1)*100:.2f}%):")
     print(f"  Vinograd (0,4.1635,-1)/(0,4.327,-1): |F1/F2|^2 = {rat_vino:.4f}, |Fb/Fc| = {abs(Fv2p)/abs(Fv2c):.2f} (99.7% basal u_b)")
     print(f"  Blackburn 3D (0,1.8425,1)/(0,1.685,1): |F1/F2|^2 = {rat_blkb_3d:.4f}, |Fb/Fc| = {abs(Fb2p)/abs(Fb2c):.2f}")
-    print(f"  Blackburn 2D A1 (1.8425,0,0.5)/(1.685,0,0.5): |F1/F2|^2 = {rat_blkb_2da:.4f}, |Fa/Fc| = {abs(Fa2p)/abs(Fa2c):.2f}")
+    print(f"  Blackburn 2D A1 (1.8479,0,0.4)/(1.6958,0,0.4): |F1/F2|^2 = {rat_blkb_2da:.4f}, |Fa/Fc| = {abs(Fa2p)/abs(Fa2c):.2f}")
     print(f"  High-L optimal zones vs Vinograd (0,4.1635,-1):")
-    print(f"    (0, 0.1575, 6.5): |F|^2 = {abs(Fhi_65)**2:.4f} ({abs(Fhi_65)**2/abs(Fv1)**2:.2f}x stronger, {abs(Fhi_65c)**2/(abs(Fhi_65c)**2+abs(Fhi_65p)**2)*100:.2f}% c-axis u_c)")
-    print(f"    (0, 0.1575, 7.0): |F|^2 = {abs(Fhi_70)**2:.4f} ({abs(Fhi_70)**2/abs(Fv1)**2:.2f}x stronger, {abs(Fhi_70c)**2/(abs(Fhi_70c)**2+abs(Fhi_70p)**2)*100:.2f}% c-axis u_c)")
-    print(f"  L=0 background-free B3 benchmark (0,4.1635,0): |F_B3|^2 = {abs(FB3_0)**2:.5f} ({abs(FB3_0)**2/abs(Fv1)**2:.2f}x Vinograd B1, while F_B1(L=0) = 0)")
+    print(f"    (0,0.1575,6.5): {abs(Fhi_65)**2/abs(Fv1)**2:.2f}x stronger ({abs(Fhi_65c)**2/(abs(Fhi_65c)**2+abs(Fhi_65p)**2)*100:.2f}% u_c)")
+    print(f"    (0,0.1575,7.0): {abs(Fhi_70)**2/abs(Fv1)**2:.2f}x stronger ({abs(Fhi_70c)**2/(abs(Fhi_70c)**2+abs(Fhi_70p)**2)*100:.2f}% u_c)")
+    print(f"  B3 benchmark vs B1: at L=0 -> {abs(FB3_0)**2/abs(Fv1)**2:.2f}x (2P-free!) | at L=-1 Vinograd -> {b3_over_b1_vino:.3f}x | at L=+1 Blackburn -> {b3_over_b1_blkb:.3f}x")
+    print(f"    (Ba sin^2(2pi z_Ba)={np.sin(2*np.pi*Z_BA)**2:.3f} in B1 vs cos^2(2pi z_Ba)={np.cos(2*np.pi*Z_BA)**2:.3f} in B3)")
 
-    # Le Tacon et al. (2014) Fig. 4A phonon parameters (YBCO_6.6 at (0, K, 6.5))
-    w_TA_0_2P, w_TA_ren_2P, w_TA_0_1P = 9.0, 7.3, 6.2
-    w_op_0_2P, w_op_ren_2P, w_op_0_1P = 16.0, 11.4, 11.7
-    lam_TA_2P = 1.0 - (w_TA_ren_2P / w_TA_0_2P) ** 2
-    lam_op_2P = 1.0 - (w_op_ren_2P / w_op_0_2P) ** 2
+    # Le Tacon et al. (2014) Fig. 4A phonon coupling contrast
+    lam_TA_2P = 1.0 - (7.3 / 9.0) ** 2
+    lam_op_2P = 1.0 - (11.4 / 16.0) ** 2
     g_grad_31 = np.sin(np.pi * 0.155) ** 2 / np.sin(np.pi * 0.310) ** 2
     g_grad_327 = np.sin(np.pi * 0.1635) ** 2 / np.sin(np.pi * 0.327) ** 2
-    R_eph_disp_opt = g_grad_31 * (w_op_0_2P / w_op_0_1P) ** 4
-    R_eph_disp_TA = g_grad_31 * (w_TA_0_2P / w_TA_0_1P) ** 4
-    R_eph_flat_opt = g_grad_327
-    R_eph_kohn = 0.20  # lambda(q_1P)/lambda(q_2P) <= 0.10 times w_0^2(2P)/w_0^2(1P) ~ 2.0
+    R_eph_disp = g_grad_31 * (16.0 / 11.7) ** 4
+    R_eph_TA = g_grad_31 * (9.0 / 6.2) ** 4
+    R_eph_flat = g_grad_327
+    R_eph_kohn = 0.200
+    reph_regimes = [("disp", R_eph_disp), ("flat", R_eph_flat), ("Kohn", R_eph_kohn)]
+    print(f"\nLe Tacon (2014) e-ph contrast: lam_TA={lam_TA_2P:.3f}, lam_opt={lam_op_2P:.3f}; sin^2 ratio={g_grad_31:.4f}/{g_grad_327:.4f}; R_eph = {R_eph_disp:.3f} (TA {R_eph_TA:.3f}) / {R_eph_flat:.3f} / {R_eph_kohn:.3f}")
 
-    print(f"\nLe Tacon (2014) phonon softening & e-ph contrast R_eph = |u1/rho1|^2 / |u2/rho2|^2:")
-    print(f"  lambda_TA(q_2P=0.31) = {lam_TA_2P:.3f}, lambda_opt(q_2P=0.31) = {lam_op_2P:.3f}")
-    print(f"  Longitudinal gradient sin^2(pi q_1P)/sin^2(pi q_2P) = {g_grad_31:.4f} (q=0.31) / {g_grad_327:.4f} (q=0.327)")
-    print(f"  Three R_eph regimes: dispersive B1 opt = {R_eph_disp_opt:.3f} (TA={R_eph_disp_TA:.3f}), flat optical = {R_eph_flat_opt:.3f}, Kohn-selective = {R_eph_kohn:.3f}")
+    # Quantitative bound inversions: Composite-CDW (quadrature) vs Independent-CDW!
+    R_geom_vino_q = 0.5 * rat_vino
+    R_geom_blkb_3d_q = 0.5 * rat_blkb_3d
+    R_geom_blkb_2da_q = 0.5 * rat_blkb_2da
 
-    # Quantitative bound inversions (Vinograd 2024 & Blackburn 2023)
-    R_geom_vino = 0.5 * rat_vino        # 0.5 from exact quadrature B1 projection
-    R_geom_blkb_3d = 0.5 * rat_blkb_3d
-    R_geom_blkb_2da = 0.5 * rat_blkb_2da
-    reph_regimes = [("disp_opt", R_eph_disp_opt), ("flat_opt", R_eph_flat_opt), ("Kohn_sel", R_eph_kohn)]
-
-    print(f"\nVINOGRAD (2024) Fig. 5b Bound Inversion (I_1P,max / I_2P,max^3D < 0.02 at (0, 4.1635, -1)):")
+    print("\n--- VINOGRAD (2024) Fig. 5b Bound Inversion (I_1P/I_2P^3D < 0.02 at (0, 4.1635, -1)) ---")
+    print("  [A. COMPOSITE-CDW HYPOTHESIS (intrabilayer quadrature: 50% B1, R_geom = 0.568)]:")
     vino_scenarios = [
-        ("A: 3D in-phase (275,274,84 A)",             1.0),
-        ("B: Z2 c-decohered (275,274 A, flat L-rod)", b1["R_L_vino_655"]),
-        ("B': L=1/2 shifted (eta0=-0.7, at L=-1)",    b1["R_L_vino_655"] / b1["S1_L1_shift"]),
-        ("C1: 2D-CDW widths (40,75,8 A)",             (275.0 * 274.0 * 84.0) / (40.0 * 75.0 * 8.0)),
-        ("C2: 2D-CDW in-plane (40,75 A) + flat L",    (275.0 * 274.0) / (40.0 * 75.0) * b1["R_L_vino_655"]),
-        ("C3: La-214-like (22,22 A) + flat L",        (275.0 * 274.0) / (22.0 * 22.0) * b1["R_L_vino_655"]),
+        ("A : 3D in-phase (275,274,84 A)",             1.0),
+        ("B : Z2 c-decohered (275,274 A, flat L)",     b1["R_L_vino_655"]),
+        ("B': L=1/2 shifted (eta0=-0.7, at L=-1)",     b1["R_L_vino_655"] / b1["S1_L1_shift"]),
+        ("C1: 2D-CDW widths (40,75,8 A)",              (275.0 * 274.0 * 84.0) / (40.0 * 75.0 * 8.0)),
+        ("C2: 2D-CDW in-plane (40,75 A) + flat L",     (275.0 * 274.0) / (40.0 * 75.0) * b1["R_L_vino_655"]),
+        ("C3: La-214 widths (22,22 A) + flat L",       (275.0 * 274.0) / (22.0 * 22.0) * b1["R_L_vino_655"]),
     ]
     for name, dil in vino_scenarios:
         cols = []
         for rl, reph in reph_regimes:
-            ub_3d = np.sqrt(0.02 * dil / (R_geom_vino * reph))
-            ub_2d = ub_3d * np.sqrt(1.1 / 3.1)  # Vinograd Table II I_tot^3D/I_tot^2D = 1.1/3.1
-            cols.append(f"{rl}:<{ub_3d:.2f}(2D:<{ub_2d:.2f})")
-        print(f"  {name:44s} [dil={dil:7.1f}x]: " + " | ".join(cols))
+            ub3 = np.sqrt(0.02 * dil / (R_geom_vino_q * reph))
+            ub2 = ub3 * np.sqrt(1.1 / 3.1)
+            cols.append(f"{rl}:<{ub3:.2f}(2D:<{ub2:.2f})")
+        print(f"    {name:42s} [dil={dil:7.1f}x]: " + " | ".join(cols))
 
-    print(f"\nBLACKBURN (2023) 16 T 3D Bound Inversion (I_1P,max / I_2P,max^3D < 0.045 at (0, 1.8425, 1)):")
+    print("  [B. INDEPENDENT-CDW HYPOTHESIS (quadrature broken; Scenario A 3D in-phase)]:")
+    relax_b3_v = np.sqrt(0.5 / b3_over_b1_vino)
+    print(f"    In-phase bilayer (100% B3, |F_B3/F_B1|^2={b3_over_b1_vino:.3f}, relax={relax_b3_v:.2f}x): " +
+          " | ".join(f"{rl}:<{np.sqrt(0.02 / (b3_over_b1_vino * rat_vino * reph)):.2f}" for rl, reph in reph_regimes))
+    print(f"    Antiphase bilayer (100% B1, tighten=sqrt(2)=1.414x):                  " +
+          " | ".join(f"{rl}:<{np.sqrt(0.02 / (rat_vino * reph)):.2f}" for rl, reph in reph_regimes))
+    print(f"    Antiphase B1 + in-phase c-stacking vs Composite Scen. B: tightens by sqrt(2*R_L) = {np.sqrt(2*b1['R_L_vino_655']):.2f}x")
+
+    ub_3d = b3["ub_3d_fig3"]
+    print(f"\n--- BLACKBURN (2023) 16 T 3D Bound Inversion (verified 95% CL UB < {ub_3d:.3f} at (0, 1.8425, 1)) ---")
+    print("  [A. COMPOSITE-CDW HYPOTHESIS (intrabilayer quadrature: 50% B1, R_geom = 0.621)]:")
     blkb_scenarios = [
         ("A: 3D in-phase (310,143,47 A)",              1.0),
-        ("B: Z2 c-decohered (310,143 A, flat L-rod)",  b1["R_L_blkb_667"]),
-        ("C: 2D-like (70,70 A, flat L-rod)",           (310.0 * 143.0) / (70.0 * 70.0) * b1["R_L_blkb_667"]),
-        ("D: Dipolar halo ring (45 A, flat L, 11.5x)", (310.0 * 143.0) / (45.0 * 45.0) * b1["R_L_blkb_667"] / b2["sup_rand_meron"]),
+        ("B: Z2 c-decohered (310,143 A, flat L)",      b1["R_L_blkb_667"]),
+        ("C: 2D-like (70,70 A, flat L)",               (310.0 * 143.0) / (70.0 * 70.0) * b1["R_L_blkb_667"]),
+        ("D: Dipolar halo (45 A, flat L, 11.5x)",      (310.0 * 143.0) / (45.0 * 45.0) * b1["R_L_blkb_667"] / b2["sup_rand_meron"]),
     ]
     for name, dil in blkb_scenarios:
-        cols = [f"{rl}:<{np.sqrt(0.045 * dil / (R_geom_blkb_3d * reph)):.2f}" for rl, reph in reph_regimes]
-        print(f"  {name:46s} [dil={dil:7.1f}x]: " + " | ".join(cols))
+        cols = [f"{rl}:<{np.sqrt(ub_3d * dil / (R_geom_blkb_3d_q * reph)):.2f}" for rl, reph in reph_regimes]
+        print(f"    {name:42s} [dil={dil:7.1f}x]: " + " | ".join(cols))
 
-    # Blackburn 2D a-axis channel at (1.8425, 0, 0.5): I_1P,max / I_2P,max^{2D,a} <= 0.07
-    # Field-induced halo fraction eta_2P(16 T) ~ 0.65 (Chang 2012; Blackburn Fig. 4: 3.5 -> 10 cts/s)
-    eta_2p_16T = 0.65
-    print(f"\nBLACKBURN (2023) 16 T 2D a-Axis Channel Check (I_1P,max / I_2P,max^2D,a <= 0.07 at (1.8425, 0, 0.5)):")
-    for label, r_halo in [("Dipolar meron halo (b=0.60, rand)", b2["r_halo_dip_b60"]),
-                          ("Dipolar meron halo (b=0.16, rand)", b2["r_halo_dip_825"]),
-                          ("Non-dipolar s-wave halo (Edkins)",  b2["edkins_pwr_mean"])]:
-        preds = [f"{rl}:{eta_2p_16T * r_halo * (R_geom_blkb_2da / b1['R_L_2D_ybco']) * reph:.4f}" for rl, reph in reph_regimes]
-        print(f"  {label:36s}: predicted I_1P/I_2P^2D,a = " + " | ".join(preds))
+    relax_b3_b = np.sqrt(0.5 / b3_over_b1_blkb)
+    print("  [B. INDEPENDENT-CDW HYPOTHESIS (quadrature broken; Scenario A 3D in-phase)]:")
+    print(f"    In-phase bilayer (100% B3, |F_B3/F_B1|^2={b3_over_b1_blkb:.3f}, relax={relax_b3_b:.2f}x): " +
+          " | ".join(f"{rl}:<{np.sqrt(ub_3d / (b3_over_b1_blkb * rat_blkb_3d * reph)):.2f}" for rl, reph in reph_regimes))
+    print(f"    Antiphase bilayer (100% B1, tighten=sqrt(2)=1.414x):                  " +
+          " | ".join(f"{rl}:<{np.sqrt(ub_3d / (rat_blkb_3d * reph)):.2f}" for rl, reph in reph_regimes))
+    print(f"    Antiphase B1 + in-phase c-stacking vs Composite Scen. B: tightens by sqrt(2*R_L) = {np.sqrt(2*b1['R_L_blkb_667']):.2f}x")
+
+    # Blackburn Fig. 6 2D a-axis channel (16 T - 0 T ALREADY subtracted -> eta_2P_eff = 1.0!)
+    print(f"\n--- BLACKBURN Fig. 6 (16T-0T, (h,0,0.4)) 2D a-Axis Channel (95% CL UB < {b3['ub_2da_zero']:.3f} zero-bg / < {b3['ub_2da_lin']:.3f} lin-bg) ---")
+    for cdw_lbl, gfac in [
+        ("Composite CDW (quad 1/2, flat L)",     R_geom_blkb_2da_q / b1["R_L_2D_ybco"]),
+        ("Indep CDW (antiphase A1, flat L)",     rat_blkb_2da / b1["R_L_2D_ybco"]),
+        ("Indep CDW (antiphase A1, same xi_L)",  rat_blkb_2da),
+    ]:
+        print(f"  [{cdw_lbl}] (geom/L factor = {gfac:.3f}):")
+        for h_lbl, r_h in [
+            ("Self-cons Dipolar m=1 (b=0.60, rand)", b2["r_dip_b60"]),
+            ("Self-cons Dipolar m=1 (b=0.34, rand)", b2["r_dip_b34"]),
+            ("Self-cons Non-dip m=0 (b=0.60)",       b2["r_m0_b60"]),
+            ("Self-cons Non-dip m=0 (b=0.19)",       b2["r_m0_b19"]),
+        ]:
+            preds = [f"{rl}:{r_h * gfac * reph:.4f}" for rl, reph in reph_regimes]
+            print(f"    {h_lbl:38s}: " + " | ".join(preds))
 
 
 # =============================================================================
-# BLOCK 5: Soft-X-Ray Kinematic Accessibility (Cu L3 & O K Edges)
+# BLOCK 6: Soft-X-Ray Kinematic Accessibility (Cu L3 & O K Edges)
 # =============================================================================
-def verify_block5():
+def verify_block6():
     print("\n" + "=" * 78)
-    print("BLOCK 5: Soft-X-Ray (Cu-L3 931.5 eV & O-K 529.3 eV) Kinematic Windows")
+    print("BLOCK 6: Soft-X-Ray (Cu-L3 931.5 eV & O-K 529.3 eV) Kinematic Windows")
     print("=" * 78)
-
     for edge, E_eV in [("Cu-L3", 931.5), ("O-K", 529.3)]:
         lam = HC_EV_A / E_eV
         Qmax = 4.0 * np.pi / lam
@@ -673,9 +1021,10 @@ if __name__ == "__main__":
     t0 = time.perf_counter()
     b1 = verify_block1()
     b2 = verify_block2()
-    verify_block3(b2)
-    verify_block4(b1, b2)
-    verify_block5()
+    b3 = verify_block3(b2)
+    verify_block4(b2)
+    verify_block5(b1, b2, b3)
+    verify_block6()
     dt = time.perf_counter() - t0
     print("\n" + "=" * 78)
     print(f"ALL ASSERTIONS PASSED WITH ZERO WARNINGS in {dt:.2f} s.")

@@ -1,28 +1,43 @@
 ========================================================================================
-SECTION 1: THEOREM 1 — PHYSICAL-CAPILLARY CURVATURE CEILING FOR ALL WBE VARIANTS
+SECTION 1: THEOREM 1 — CURVATURE CEILING (STANDARD & AFFINE/CONVEX RULES) & COUNTEREXAMPLE
 ========================================================================================
 [1A] Canonical/RG Fixed-Nbar exact phase-space identity max error: 7.72e-17 (all kappa < 0)
 
-[1B] Universal Physical-Capillary Bound: kappa < min(alpha^3/y^2, alpha(1-alpha)^2) <= y/(y+1)^3
-  Nc=1.00e+06 (y=13.816): thm ceiling=0.004248 (b2_eff=0.004891) | grid max=0.003891 | a<=0.85 max=0.001745 | a<=0.75 thm=0.002210 (grid=0.000373)
-  Nc=1.00e+07 (y=16.118): thm ceiling=0.003213 (b2_eff=0.003699) | grid max=0.002976 | a<=0.85 max=0.001126 | a<=0.75 thm=0.001624 (grid=0.000172)
-  Nc=3.36e+07 (y=17.329): thm ceiling=0.002814 (b2_eff=0.003240) | grid max=0.002619 | a<=0.85 max=0.000900 | a<=0.75 thm=0.001405 (grid=0.000115)
-  Nc=1.00e+08 (y=18.421): thm ceiling=0.002515 (b2_eff=0.002895) | grid max=0.002349 | a<=0.85 max=0.000737 | a<=0.75 thm=0.001243 (grid=0.000079)
+[1B] Theorem 1A Ceiling (Fixed-Nbar, FH, PT; 0 <= q2 <= q1): kappa <= min(a^3/y^2, a(1-a)^2) <= y/(y+1)^3 (strict on a^3/y^2 & y/(y+1)^3)
+  Nc= 1.000e+06 (y=13.816): thm ceiling=0.004248 (b2_eff=0.004891) | grid max=0.003891 | a<=0.85 max=0.001745 | a<=0.75 thm=0.002210 (grid=0.000373)
+  Nc= 1.000e+07 (y=16.118): thm ceiling=0.003213 (b2_eff=0.003699) | grid max=0.002976 | a<=0.85 max=0.001126 | a<=0.75 thm=0.001624 (grid=0.000172)
+  Nc= 3.355e+07 (y=17.329): thm ceiling=0.002814 (b2_eff=0.003240) | grid max=0.002619 | a<=0.85 max=0.000900 | a<=0.75 thm=0.001405 (grid=0.000115)
+  Nc= 1.000e+08 (y=18.421): thm ceiling=0.002515 (b2_eff=0.002895) | grid max=0.002349 | a<=0.85 max=0.000737 | a<=0.75 thm=0.001243 (grid=0.000079)
+
+[1B-ext] Theorem 1B Extension (q2=0, general C^2 affine/convex kbar(N), kbar''(N) >= 0):
+  Exact affine discriminant positivity: min Delta_0=1.00e-05 > 0, min Delta_1=2.00e-05 > 0 | max Q(gamma_*)/S^2 = 0.989135 < 1 | convex-rule max kappa/ceiling = 0.9580
 
 [1C] Self-Consistent Womersley Transition (n=2, q=1/3, Nbar = 1.5*log2(S) + N0):
   Nbar(shrew)=10.0: alpha(0,3,6 dec)=[0.8207, 0.8192, 0.8185], kappa=[-0.000215, -0.000127, -4.5e-05]
   Nbar(shrew)=15.0: alpha(0,3,6 dec)=[0.8348, 0.8231, 0.8195], kappa=[-0.002349, -0.000736, -0.000211]
-  Nbar(shrew)=20.0: alpha(0,3,6 dec)=[0.8785, 0.8357, 0.8228], kappa=[-0.008592, -0.002765, -0.000744]
+  Nbar(shrew)=20.0: alpha(0,3,6 dec)=[0.8784, 0.8357, 0.8228], kappa=[-0.008591, -0.002765, -0.000744]
   Nbar(shrew)=24.0: alpha(0,3,6 dec)=[0.9302, 0.857, 0.8285], kappa=[-0.011471, -0.006069, -0.001692]
 
-[1D] Kolokotrones et al. (2010) Unconstrained vs. Physically-Constrained PT Fit (McNab N=636):
+[1D] Kolokotrones et al. (2010) Unconstrained vs. Physically-Constrained PT/Affine Fit (McNab N=636):
   Linear OLS RSS = 17.447646 | Quadratic OLS RSS = 16.189606 (Delta RSS = 1.258039)
   Unconstrained PT (c1=0): c0=-221.8294, c2=491.3687, p=1.21634 (q=0.21634, 1/(2^q-1)=6.181), RSS=16.500426
   Smallest mammal (Suncus etruscus, M_min=2.20 g): B_hat=0.05470 W, |c0|B/(c2 B^p)=0.846514
   Implied UPPER BOUND: n*Nc(M_min) <= 2.1603 => Nc(M_min) <= 1.0801 capillaries (for n>=2)
   Implied UPPER BOUND at M_max=407.0 kg (Camelus dromedarius): Nc(M_max) <= 5568.2 capillaries
-  Physical violation factor vs shrew Nc=3.355e7: 3.11e+07x!
-  Physically constrained PT (Nc_min>=3.355e7): q=0.39247, RSS=17.446764, Delta RSS vs Lin=0.000882 (0.070% of quad gain), Delta AIC vs Quad >= +47.56
+  Physical violation factor vs shrew Nc=2^25 (3.355e+07): 3.11e+07x!
+  Physically constrained PT/affine (Nc_min>=2^25): q=0.39247, RSS=17.446764 (affine grid min=17.446764), Delta RSS vs Lin=0.000882 (0.070% of quad gain), Delta AIC vs Quad >= +47.56
+
+[1E] Theorem 1C Sharpness — Concave Transition Rule Counterexample (kbar''(N) < 0, Nc(M_min) = 2^25):
+  q1=2/3 (non-canonical beta_< = 2^(-2/3)):
+    McNab N in [25.000, 38.238], kbar in [5.944, 13.034], alpha in [0.6573, 0.9615]
+    Peak kappa = 0.05179 (b2_eff=0.05962) at N=33.84, alpha=0.8283 [kappa_aff=-0.00031, kappa_nonlin=+0.05210]
+    Exceeds ceiling by 32.29x (uncond) and 50.13x (slope-cond at peak; max 52.56x at N=32.90)
+    McNab RSS (Nc(M_min)=2^25) = 16.058035 vs Quadratic OLS RSS = 16.189606
+  q1=1/3 (canonical area-preserving beta_< = 2^(-1/2)):
+    McNab N in [25.000, 40.643], kbar in [5.944, 13.123], alpha in [0.8289, 0.9833]
+    Peak kappa = 0.02863 (b2_eff=0.03296) at N=33.26, alpha=0.8992 [kappa_aff=-0.00022, kappa_nonlin=+0.02884]
+    Exceeds ceiling by 17.29x (uncond) and 20.94x (slope-cond at peak; max 20.95x at N=33.16)
+    McNab RSS (Nc(M_min)=2^25) = 35.308629 vs Quadratic OLS RSS = 16.189606
 
 ========================================================================================
 SECTION 2: THEOREM 2 — CUMULANT ENVELOPE, BALLESTEROS [2/3,1], & ORGAN COMPOSITION
@@ -31,15 +46,16 @@ SECTION 2: THEOREM 2 — CUMULANT ENVELOPE, BALLESTEROS [2/3,1], & ORGAN COMPOSI
   Pointwise Popoviciu ceiling: kappa <= 1/36 = 0.02778 (beta2_eff <= 0.03198, at alpha=5/6)
   Window-averaged ceiling on [2.2g, 407kg] (L=12.128): kbar <= 0.02105 (beta2_eff <= 0.02424)
 
-[2B] Zero-Free-Parameter Organ-Composition + Cellular Model Predictions:
-  Mammal organ-mass ONLY (PGLS, uniform 2.2g-4t): lin=0.8548, b2=+0.0143 (far too steep!)
-  Bird   organ-mass ONLY (PGLS, uniform 2.2g-4t): lin=0.9162, b2=+0.0146 (far too steep!)
-  Mammal PGLS organ mass + visceral cellular decline (evaluated on exact McNab N=636 mass distribution):
-    gamma_m=+0.00: alpha(2.2g)=0.6054, alpha(4t)=0.9103 | unif(lin=0.7132, b2=+0.0270) | McNab-dist(lin=0.6707, b1=0.5446, b2=+0.0228)
-    gamma_m=-0.05: alpha(2.2g)=0.6080, alpha(4t)=0.8630 | unif(lin=0.7056, b2=+0.0226) | McNab-dist(lin=0.6706, b1=0.5599, b2=+0.0200)
-    gamma_m=-0.10: alpha(2.2g)=0.6113, alpha(4t)=0.8191 | unif(lin=0.6976, b2=+0.0184) | McNab-dist(lin=0.6697, b1=0.5757, b2=+0.0170)
-    gamma_m=-0.15: alpha(2.2g)=0.6155, alpha(4t)=0.7793 | unif(lin=0.6889, b2=+0.0144) | McNab-dist(lin=0.6675, b1=0.5912, b2=+0.0138)
-    gamma_m=-0.20: alpha(2.2g)=0.6199, alpha(4t)=0.7441 | unif(lin=0.6790, b2=+0.0107) | McNab-dist(lin=0.6634, b1=0.6048, b2=+0.0106)
+[2B] Literature-Parameterized Organ-Composition + Cellular Model (Swept gamma_m in [-0.20, 0.00]):
+  Mammal organ-mass ONLY (PGLS, uniform 2.2g-4t): lin=0.8548, b2=+0.0143 (far too steep)
+  Bird   organ-mass ONLY (PGLS, uniform 2.2g-4t): lin=0.9162, b2=+0.0146 (far too steep)
+  Mammal PGLS organ mass + visceral cellular decline (McNab N=636 masses & local slope at 1 kg):
+    gamma_m=+0.00: alpha(2.2g)=0.6054, alpha(1kg)=0.6713 (quad:0.6815), alpha(4t)=0.9103 | McNab-dist(lin=0.6707, b1=0.5446, b2=+0.0228)
+    gamma_m=-0.05: alpha(2.2g)=0.6080, alpha(1kg)=0.6732 (quad:0.6801), alpha(4t)=0.8630 | McNab-dist(lin=0.6706, b1=0.5599, b2=+0.0200)
+    gamma_m=-0.10: alpha(2.2g)=0.6113, alpha(1kg)=0.6736 (quad:0.6778), alpha(4t)=0.8191 | McNab-dist(lin=0.6697, b1=0.5757, b2=+0.0170)
+    gamma_m=-0.11: alpha(2.2g)=0.6121, alpha(1kg)=0.6734 (quad:0.6771), alpha(4t)=0.8108 | McNab-dist(lin=0.6694, b1=0.5788, b2=+0.0164)
+    gamma_m=-0.15: alpha(2.2g)=0.6155, alpha(1kg)=0.6719 (quad:0.6740), alpha(4t)=0.7793 | McNab-dist(lin=0.6675, b1=0.5912, b2=+0.0138)
+    gamma_m=-0.20: alpha(2.2g)=0.6199, alpha(1kg)=0.6675 (quad:0.6684), alpha(4t)=0.7441 | McNab-dist(lin=0.6634, b1=0.6048, b2=+0.0106)
 
 ========================================================================================
 SECTION 3: THEOREM 3B — WHITE ET AL. (2022) EXACT GAUGE & SCALE INVARIANCE
@@ -91,12 +107,13 @@ Fristoe (2015) Birds (N=211, M=[3.0, 11080.0] g):
   Tb (n=211): Tb(x) c1=-0.028, c2=-0.0019 +/- 0.1296 (t=-0.01) | BMR b2: +0.0057 -> +0.0057 (with 1/T, bT=-2562.9)
 
 ========================================================================================
-SECTION 5: THEOREM 4 — EXACT FWL CLADE-MIXTURE DECOMPOSITION & MARINE/CLADE AUDIT
+SECTION 5: THEOREM 4 — SEPARATED FWL CLADE INTERCEPT-SHIFT vs. MARINE+FE CURVATURE REDUCTION
 ========================================================================================
 
 --- McNab (N=636) (25 groups, 9 marine) ---
-  Pooled b2 = +0.0322 -> FE-int b2 = +0.0195 +/- 0.0047 (t=4.20) | Grade-Shift = +0.0127 (39.4%)
-  Terrestrial (N=627): pooled b2 = +0.0275 (t=5.79) -> FE-int b2 = +0.0132 +/- 0.0049 (t=2.71) [Total reduction vs pooled: 59.1%]
+  [Full-dataset exact FWL] Pooled b2 = +0.0322 -> Full FE-int b2 = +0.0195 +/- 0.0047 (t=4.20) | Exact clade intercept-shift = +0.0127 (39.4%)
+  [Marine removal only]    Terrestrial pooled (N=627) b2 = +0.0275 (t=5.79) [Marine-only drop: 14.5%]
+  [Marine + Clade FE-int]  Terrestrial FE-int b2 = +0.0132 +/- 0.0049 (t=2.71) [Combined drop vs full pooled: 59.1%; within-terr FWL: 52.1%]
     FWL Artiodactyla         (n= 20, mean_x=4.62, zt=+2.48, a=+0.148): +0.00606
     FWL Soricomorpha         (n= 30, mean_x=1.13, zt=+1.46, a=+0.156): +0.00565
     FWL Chiroptera           (n= 84, mean_x=1.44, zt=+0.67, a=-0.069): -0.00321
@@ -105,8 +122,9 @@ SECTION 5: THEOREM 4 — EXACT FWL CLADE-MIXTURE DECOMPOSITION & MARINE/CLADE AU
     FWL Lagomorpha           (n= 10, mean_x=2.94, zt=-0.99, a=+0.201): -0.00165
 
 --- Sieg (N=695) (27 groups, 11 marine) ---
-  Pooled b2 = +0.0340 -> FE-int b2 = +0.0259 +/- 0.0055 (t=4.75) | Grade-Shift = +0.0080 (23.7%)
-  Terrestrial (N=684): pooled b2 = +0.0290 (t=5.92) -> FE-int b2 = +0.0173 +/- 0.0059 (t=2.95) [Total reduction vs pooled: 49.0%]
+  [Full-dataset exact FWL] Pooled b2 = +0.0340 -> Full FE-int b2 = +0.0259 +/- 0.0055 (t=4.75) | Exact clade intercept-shift = +0.0080 (23.7%)
+  [Marine removal only]    Terrestrial pooled (N=684) b2 = +0.0290 (t=5.92) [Marine-only drop: 14.6%]
+  [Marine + Clade FE-int]  Terrestrial FE-int b2 = +0.0173 +/- 0.0059 (t=2.95) [Combined drop vs full pooled: 49.0%; within-terr FWL: 40.4%]
     FWL Soricomorpha         (n= 29, mean_x=1.11, zt=+1.57, a=+0.157): +0.00512
     FWL Artiodactyla         (n= 22, mean_x=4.65, zt=+2.45, a=+0.108): +0.00418
     FWL Chiroptera           (n= 86, mean_x=1.44, zt=+0.70, a=-0.064): -0.00275
@@ -115,8 +133,9 @@ SECTION 5: THEOREM 4 — EXACT FWL CLADE-MIXTURE DECOMPOSITION & MARINE/CLADE AU
     FWL Cetacea              (n=  2, mean_x=4.84, zt=+2.97, a=+0.392): +0.00167
 
 --- Genoud (N=817) (31 groups, 16 marine) ---
-  Pooled b2 = +0.0213 -> FE-int b2 = +0.0118 +/- 0.0045 (t=2.60) | Grade-Shift = +0.0096 (44.8%)
-  Terrestrial (N=801): pooled b2 = +0.0203 (t=4.83) -> FE-int b2 = +0.0060 +/- 0.0050 (t=1.21) [Total reduction vs pooled: 71.6%]
+  [Full-dataset exact FWL] Pooled b2 = +0.0213 -> Full FE-int b2 = +0.0118 +/- 0.0045 (t=2.60) | Exact clade intercept-shift = +0.0096 (44.8%)
+  [Marine removal only]    Terrestrial pooled (N=801) b2 = +0.0203 (t=4.83) [Marine-only drop: 4.7%]
+  [Marine + Clade FE-int]  Terrestrial FE-int b2 = +0.0060 +/- 0.0050 (t=1.21) [Combined drop vs full pooled: 71.6%; within-terr FWL: 70.2%]
     FWL Soricidae            (n= 33, mean_x=1.14, zt=+1.53, a=+0.209): +0.00499
     FWL Chirootera           (n=123, mean_x=1.34, zt=+0.95, a=-0.087): -0.00479
     FWL Cetacea              (n=  4, mean_x=5.53, zt=+6.29, a=+0.248): +0.00296
@@ -125,8 +144,9 @@ SECTION 5: THEOREM 4 — EXACT FWL CLADE-MIXTURE DECOMPOSITION & MARINE/CLADE AU
     FWL Proboscidea          (n=  2, mean_x=6.38, zt=+10.96, a=+0.199): +0.00207
 
 --- Clarke (N=634) (24 groups, 5 marine) ---
-  Pooled b2 = +0.0325 -> FE-int b2 = +0.0185 +/- 0.0056 (t=3.33) | Grade-Shift = +0.0139 (42.9%)
-  Terrestrial (N=629): pooled b2 = +0.0319 (t=6.22) -> FE-int b2 = +0.0143 +/- 0.0057 (t=2.52) [Total reduction vs pooled: 56.0%]
+  [Full-dataset exact FWL] Pooled b2 = +0.0325 -> Full FE-int b2 = +0.0185 +/- 0.0056 (t=3.33) | Exact clade intercept-shift = +0.0139 (42.9%)
+  [Marine removal only]    Terrestrial pooled (N=629) b2 = +0.0319 (t=6.22) [Marine-only drop: 1.7%]
+  [Marine + Clade FE-int]  Terrestrial FE-int b2 = +0.0143 +/- 0.0057 (t=2.52) [Combined drop vs full pooled: 56.0%; within-terr FWL: 55.2%]
 
 --- Marsupialia vs. Terrestrial Eutheria (OLS) ---
   McNab  Marsupialia    (n= 72): lin=0.7332+/-0.0106 | b2=+0.0013+/-0.0109 (t=+0.12, p=9.06e-01)
@@ -159,16 +179,16 @@ SECTION 6: EXACT PAGEL-LAMBDA REML PGLS ON MAMMALS (FritzTree) & BIRDS (bird.tre
 ========================================================================================
 McNab/Fritz ALL no Tb  (N=631): lam=0.8834, b1=0.6601, b2=+0.0126+/-0.0050 (t=2.54, p=1.146e-02)
 McNab/Fritz ALL w/ Tb  (N=442): lam=0.7612, b1=0.6063, b2=+0.0216+/-0.0058 (t=3.72, p=2.231e-04)
-McNab/Fritz TERR no Tb (N=622): lam=0.8643, b1=0.6677, b2=+0.0101+/-0.0051 (t=2.00, p=4.641e-02)
-McNab/Fritz TERR w/ Tb (N=439): lam=0.7448, b1=0.6273, b2=+0.0163+/-0.0058 (t=2.80, p=5.357e-03)
+McNab/Fritz TERR no Tb (N=622): lam=0.8643, b1=0.6677, b2=+0.0101+/-0.0051 (t=2.00, p=4.641e-02) | alpha(1kg)=0.7282
+McNab/Fritz TERR w/ Tb (N=439): lam=0.7448, b1=0.6273, b2=+0.0163+/-0.0058 (t=2.80, p=5.357e-03) | alpha(1kg)=0.7252
 Sieg/Fritz  ALL no Tb  (N=681): lam=0.8243, b1=0.6372, b2=+0.0167+/-0.0057 (t=2.95, p=3.325e-03)
-Sieg/Fritz  TERR no Tb (N=670): lam=0.8051, b1=0.6443, b2=+0.0143+/-0.0059 (t=2.42, p=1.591e-02)
-Sieg/Fritz  TERR w/ Tb (N=521): lam=0.6176, b1=0.6225, b2=+0.0148+/-0.0066 (t=2.25, p=2.479e-02)
+Sieg/Fritz  TERR no Tb (N=670): lam=0.8051, b1=0.6443, b2=+0.0143+/-0.0059 (t=2.42, p=1.591e-02) | alpha(1kg)=0.7304
+Sieg/Fritz  TERR w/ Tb (N=521): lam=0.6176, b1=0.6225, b2=+0.0148+/-0.0066 (t=2.25, p=2.479e-02) | alpha(1kg)=0.7112
 Genoud/Fritz LIN ALL   (N=806): lam=0.8539, slope=0.7386+/-0.0091
 Genoud/Fritz QUAD ALL  (N=806): lam=0.8470, b1=0.6913, b2=+0.0082+/-0.0044 (t=1.87, p=6.187e-02)
-Genoud/Fritz QUAD TERR (N=790): lam=0.8184, b1=0.6758, b2=+0.0109+/-0.0047 (t=2.33, p=2.016e-02)
+Genoud/Fritz QUAD TERR (N=790): lam=0.8184, b1=0.6758, b2=+0.0109+/-0.0047 (t=2.33, p=2.016e-02) | alpha(1kg)=0.7412
 Genoud/Fritz QUAD MARS (N=84): lam=0.5911, b1=0.7235, b2=+0.0043+/-0.0122 (t=0.35, p=7.246e-01)
-Genoud/Fritz QUAD EUTH (N=703): lam=0.8216, b1=0.6684, b2=+0.0116+/-0.0050 (t=2.30, p=2.174e-02)
+Genoud/Fritz QUAD EUTH (N=703): lam=0.8216, b1=0.6684, b2=+0.0116+/-0.0050 (t=2.30, p=2.174e-02) | alpha(1kg)=0.7381
 
 bird.tre monophyletic clades: Passeriformes=5966, Trochilidae=334, Palaeognathae=58
 Fristoe/bird PGLS BMR    (N=211): lin=+0.7098+/-0.0195 (lam=0.757) | b2=+0.0062+/-0.0185 (t=+0.34, p=7.365e-01)
@@ -181,5 +201,5 @@ Londono/bird PGLS Excl This Study (N=211): b2=+0.0153+/-0.0131 (t=+1.17, p=2.437
 Londono OLS  This Study ONLY      (N=252): lin=0.5428+/-0.0177 | b2=-0.0797+/-0.0312 (t=-2.55)
 
 ========================================================================================
-ALL THEOREMS, BOUNDS, AND MULTI-DATASET ASSERTIONS PASSED in 2.89s.
+ALL THEOREMS, BOUNDS, COUNTEREXAMPLES, AND MULTI-DATASET ASSERTIONS PASSED in 3.07s.
 ========================================================================================

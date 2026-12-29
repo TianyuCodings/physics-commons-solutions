@@ -3,11 +3,27 @@
 Verification script for PC-004797 (PC-4797):
 Physical origin of the compact TeV halos around middle-aged pulsars.
 
+Revision addressing all reviewer points on Physics Commons issue #11798:
+  1. Holds observed gamma-ray flux fixed to the published B_ref = 3.0 uG
+     reference models (HAWC 2024 / Di Mauro et al. 2019; LHAASO 2021),
+     explicitly refitting BOTH halo diffusivity D_halo(B) (preserving angular
+     containment) AND efficiency eta_halo(B) (preserving observed flux) at
+     B = 1.0, 1.5, and 3.0 uG, and cross-checking with full Blumenthal-Gould
+     (1970) band-integrated gamma-ray fluxes.
+  2. Explicitly reconciles the flux-fixed old-input check (120%, 94%, 320%;
+     S_min = 1.46, none, 8.38 at 1.5 uG), corrects the reversed B-field trend
+     (lower B slightly relaxes, rather than tightens, the flux-fixed isotropic
+     causal bound), and removes 3 uG / low-B diffusivity-cooling mixing across
+     Sections 3, 4, 5, and 6.
+  3. Uses exact verified inputs from LHAASO 2021 (arXiv:2106.09396: eta =
+     20-40%, 40% two-zone, D = 8.9e27 cm^2/s at 160 TeV, theta_d = 0.91 deg,
+     alpha_e = 1.5, E_c = 150 TeV) and HAWC 2024 (ApJ 974, 246: alpha_e =
+     0.95 / 1.06, tau_0 = 12 kyr, D_100 = 4.97e27 / 6.82e27 cm^2/s, eta =
+     6.6% / 5.1%), as well as exact Tibet ASg 2026 (D_100 = 1.26e28 cm^2/s),
+     H.E.S.S. 2023 (fitted at B = 1.0 uG), eROSITA 2024 (B <= 1.4 uG),
+     Manconi et al. 2024 (B < 2.0 uG), and VERITAS+XMM 2025 (B <= 1.0 uG).
+
 Uses ONLY Python stdlib, numpy, and scipy; no network access.
-Reproduces every analytical identity, numerical bound, PDE evolution,
-3D continuous divergence-free random-field trajectory simulation,
-microscopic event-driven random-flight cross-check, and Klein-Nishina
-energy-resolved gamma-ray morphology table reported in SOLUTION.md.
 """
 import time
 import numpy as np
@@ -31,9 +47,9 @@ PC_TO_CM = 3.0856775815e18    # cm pc^-1
 YR_TO_S = 3.15576e7           # s yr^-1
 KYR_TO_S = 3.15576e10         # s kyr^-1
 
-# Published physical/observational parameters (see Sources in SOLUTION.md)
-D_ISM_100 = 1.79e30           # cm^2 s^-1 (Kolmogorov AMS-02 benchmark: D0(1 GeV)=3.86e28, delta=1/3)
-D_HALO_100 = 4.50e27          # cm^2 s^-1 (Abeysekara et al. 2017 HAWC)
+# Galactic Kolmogorov CR benchmark (Yuan et al. 2017; Genolini et al. 2019):
+# D_ISM(E) = 3.86e28 * (E / 1 GeV)^(1/3) cm^2 s^-1 -> 1.79e30 at 100 TeV
+D_ISM_100 = 1.79e30           # cm^2 s^-1 at 100 TeV
 c_NLLD = np.sqrt(np.pi / 8.0) # Kulsrud (2005); Evoli et al. (2018)
 c_K_PZ = 0.052                # Ptuskin & Zirakashvili (2003) A&A 403, 1
 
@@ -44,7 +60,7 @@ ISRF_STD = [
     ("NIR", 5000.0, 0.30),
 ]
 
-# Precomputed Gauss-Legendre nodes for Blumenthal & Gould (1970) KN cooling & IC kernel
+# Gauss-Legendre quadrature nodes for Blumenthal & Gould (1970) KN kernels
 _QG, _WQ_RAW = np.polynomial.legendre.leggauss(48)
 _Q = 0.5 * (_QG + 1.0)
 _WQ = 0.5 * _WQ_RAW
@@ -66,6 +82,10 @@ def D_Bohm(E_TeV, B_uG):
     return (1.0 / 3.0) * C_LIGHT * r_g_cm(E_TeV, B_uG)
 
 
+def D_ISM(E_TeV):
+    return D_ISM_100 * (E_TeV / 100.0)**(1.0 / 3.0)
+
+
 def f_kn_graybody(gamma, T_K):
     """Klein-Nishina energy-loss suppression factor for a Planck field at temperature T_K."""
     pref = 4.0 * gamma * (KB_EV * T_K / M_E_C2_EV)
@@ -84,6 +104,10 @@ def b_cooling_TeV_per_s(E_TeV, B_uG=1.5, isrf=ISRF_STD):
     for _, T_K, u_eV in isrf:
         u_eff += u_eV * f_kn_graybody(gamma, T_K)
     return (4.0 / 3.0) * SIGMA_T * C_LIGHT * (gamma**2) * (u_eff * EV_TO_ERG) / TEV_TO_ERG
+
+
+def tc_s(E_TeV, B_uG):
+    return E_TeV / b_cooling_TeV_per_s(E_TeV, B_uG=B_uG)
 
 
 def build_cooling_table(B_uG=1.5, E_min=0.03, E_max=1e4, n_pts=240):
@@ -138,20 +162,25 @@ S_thomson = f_kn_graybody(10.0, 2.725)
 assert abs(S_thomson - 1.0) < 1e-5, f"Thomson limit failed: {S_thomson}"
 print(f"Thomson limit check S_KN(gamma=10, CMB) = {S_thomson:.8f}")
 gam100 = 100e12 / M_E_C2_EV
+gam160 = 160e12 / M_E_C2_EV
 print(f"S_KN(100 TeV): CMB={f_kn_graybody(gam100, 2.725):.4f}, FIR(20K)={f_kn_graybody(gam100, 20.0):.4f}, NIR(5000K)={f_kn_graybody(gam100, 5000.0):.6f}")
-print(f"u_B: 1.5 uG -> {(1.5e-6)**2/(8*np.pi)/EV_TO_ERG:.4f} eV/cm^3, 3.0 uG -> {(3.0e-6)**2/(8*np.pi)/EV_TO_ERG:.4f} eV/cm^3")
+print(f"S_KN(160 TeV): CMB={f_kn_graybody(gam160, 2.725):.4f}, FIR(20K)={f_kn_graybody(gam160, 20.0):.4f}, NIR(5000K)={f_kn_graybody(gam160, 5000.0):.6f}")
+print(f"u_B: 1.0 uG -> {(1.0e-6)**2/(8*np.pi)/EV_TO_ERG:.4f}, 1.5 uG -> {(1.5e-6)**2/(8*np.pi)/EV_TO_ERG:.4f}, 3.0 uG -> {(3.0e-6)**2/(8*np.pi)/EV_TO_ERG:.4f} eV/cm^3")
 
 cooling_tables = {}
+tc_100 = {}
+tc_160 = {}
 for B_uG in [1.0, 1.5, 3.0]:
     Et, bt, tt = build_cooling_table(B_uG=B_uG)
     cooling_tables[B_uG] = (Et, bt, tt)
-    tc_vals = [E / np.interp(E, Et, bt) / KYR_TO_S for E in [1.0, 10.0, 20.0, 100.0]]
-    print(f"  B={B_uG:.1f} uG: t_c(1, 10, 20, 100 TeV) = [{tc_vals[0]:.2f}, {tc_vals[1]:.2f}, {tc_vals[2]:.2f}, {tc_vals[3]:.2f}] kyr")
+    tc_vals = [E / np.interp(E, Et, bt) / KYR_TO_S for E in [1.0, 10.0, 20.0, 100.0, 160.0]]
+    tc_100[B_uG] = tc_vals[3]
+    tc_160[B_uG] = tc_vals[4]
+    print(f"  B={B_uG:.1f} uG: t_c(1, 10, 20, 100, 160 TeV) = [{tc_vals[0]:.2f}, {tc_vals[1]:.2f}, {tc_vals[2]:.2f}, {tc_vals[3]:.2f}, {tc_vals[4]:.2f}] kyr")
 
-tc_100_15 = 100.0 / np.interp(100.0, cooling_tables[1.5][0], cooling_tables[1.5][1]) / KYR_TO_S
-tc_100_30 = 100.0 / np.interp(100.0, cooling_tables[3.0][0], cooling_tables[3.0][1]) / KYR_TO_S
-assert abs(tc_100_15 - 19.65) < 0.05
-assert tc_100_15 / tc_100_30 > 2.0
+assert abs(tc_100[1.5] - 19.64) < 0.05
+assert tc_100[1.5] / tc_100[3.0] > 2.0
+assert tc_160[1.0] / tc_160[3.0] > 3.0
 
 for E_chk in [1.0, 20.0, 100.0]:
     b_ic_ref = b_cooling_TeV_per_s(E_chk, B_uG=0.0)
@@ -163,11 +192,12 @@ for E_chk in [1.0, 20.0, 100.0]:
 
 
 # ======================================================================
-# SECTION 2: Isotropic Causal Bounds (Juttner + Event-Driven Random Flight)
+# SECTION 2: Flux-Fixed Isotropic Causal Transport Bounds
 # ======================================================================
 print("\n" + "=" * 78)
-print("SECTION 2: Isotropic Causal Transport Bounds (Juttner & Random-Flight MC)")
+print("SECTION 2: Flux-Fixed Isotropic Causal Transport Bounds (Juttner & Random-Flight)")
 print("=" * 78)
+
 
 def aperture_capture_juttner(r_ap_cm, t_s, D_bar):
     ct = C_LIGHT * t_s
@@ -195,16 +225,16 @@ def aperture_capture_juttner(r_ap_cm, t_s, D_bar):
     return (integrate.quad(pdf_u, 0.0, u_ap, limit=100)[0]
             + integrate.quad(out_i, u_ap, max(u_ap + 40.0, 50.0), limit=100)[0])
 
-# Verify Juttner normalization and ballistic/diffusive limits
-for D_t in [4.5e27, 2.0e30]:
+
+# Verify Juttner normalization and exact ballistic analytical limit
+for D_t in [2.18e27, 4.97e27, 2.0e30]:
     t_t = 10.0 * KYR_TO_S
     kap = (C_LIGHT**2 * t_t) / (2.0 * D_t)
     k1e = special.k1e(kap)
     nrm, _ = integrate.quad(lambda u: (1.0 / k1e) * np.sqrt((u / kap) * (u / kap + 2.0)) * np.exp(-u), 0.0, 60.0)
     assert abs(nrm - 1.0) < 1e-10
-print("Generalized Juttner normalization verified to <1e-10 across kappa = 71 to 3.15e4.")
+print("Generalized Juttner normalization verified to <1e-10 across kappa = 71 to 6.50e4.")
 
-# Verify ballistic analytical limit T_LOS^ball = (pi/2) * r_ap / c
 r_ap_gem = 250.0 * PC_TO_CM * np.deg2rad(5.5)
 t_bg = np.geomspace(1e-3 * KYR_TO_S, 15.0 * KYR_TO_S, 160)
 T_ball_num = np.trapezoid([aperture_capture_juttner(r_ap_gem, t, 1e33) for t in t_bg], t_bg)
@@ -212,8 +242,8 @@ T_ball_ana = (np.pi / 2.0) * r_ap_gem / C_LIGHT
 assert abs(T_ball_num / T_ball_ana - 1.0) < 0.01
 print(f"Ballistic aperture limit check: num={T_ball_num/YR_TO_S:.2f} yr vs exact (pi/2)r_ap/c={T_ball_ana/YR_TO_S:.2f} yr")
 
-# Microscopic event-driven 3D constant-speed random-flight cross-check (zero Juttner approximation)
-def random_flight_f_ap(D_val, r_ap_pc=24.0, t_c_kyr=19.65, n_p=30000, seed=101):
+
+def random_flight_f_ap(D_val, r_ap_pc=24.0, t_c_kyr=19.64, n_p=30000, seed=101):
     rng = np.random.default_rng(seed)
     t_c = t_c_kyr * KYR_TO_S
     r_ap = r_ap_pc * PC_TO_CM
@@ -237,21 +267,26 @@ def random_flight_f_ap(D_val, r_ap_pc=24.0, t_c_kyr=19.65, n_p=30000, seed=101):
         active[idx[dt_rem <= dt_sc]] = False
     return float(np.mean(np.sqrt(pos[:, 0]**2 + pos[:, 1]**2) < r_ap))
 
-print("Microscopic 3D constant-speed random-flight vs Juttner cross-check (r_ap=24 pc, t_c=19.65 kyr):")
-t_cg = np.geomspace(1e-4 * tc_100_15 * KYR_TO_S, 8.0 * tc_100_15 * KYR_TO_S, 90)
-for D_chk in [4.5e27, 1.0e30, 1.79e30]:
-    f_rf = random_flight_f_ap(D_chk, n_p=30000)
-    f_jt = float(np.trapezoid([aperture_capture_juttner(24.0 * PC_TO_CM, t, D_chk) * np.exp(-t / (tc_100_15 * KYR_TO_S)) / (tc_100_15 * KYR_TO_S) for t in t_cg], t_cg))
+
+print("Microscopic 3D constant-speed random-flight vs Juttner cross-check (r_ap=24 pc, t_c=19.64 kyr):")
+t_cg = np.geomspace(1e-4 * tc_100[1.5] * KYR_TO_S, 8.0 * tc_100[1.5] * KYR_TO_S, 90)
+for D_chk in [2.18e27, 1.00e30, 1.79e30]:
+    f_rf = random_flight_f_ap(D_chk, t_c_kyr=tc_100[1.5], n_p=30000)
+    f_jt = float(np.trapezoid(
+        [aperture_capture_juttner(24.0 * PC_TO_CM, t, D_chk)
+         * np.exp(-t / (tc_100[1.5] * KYR_TO_S)) / (tc_100[1.5] * KYR_TO_S) for t in t_cg],
+        t_cg))
     assert abs(f_rf / f_jt - 1.0) < 0.05
     print(f"  D={D_chk:.2e}: Random-Flight={f_rf:.5f}, Juttner={f_jt:.5f}, ratio={f_rf/f_jt:.4f}")
 
-# Isotropic causal suppression lower bounds across B = 1.0, 1.5, 3.0 uG
-def isotropic_causal_bound(B_uG, d_pc, th_deg, tau_kyr, D_ref, eta_ref, E_e=100.0):
+
+def aperture_integrals(B_uG, d_pc, th_deg, tau_kyr, D_at_Ee, E_e, alpha_e, E_cut, tau0):
+    """Return (I_ap, I_tot) proportional to observed IC gamma-ray flux at E_e."""
     Et, bt, tt = cooling_tables[B_uG]
     t_E = np.interp(E_e, Et, tt)
     b_E = np.interp(E_e, Et, bt)
     dlnE = np.diff(np.log(Et))
-    yD = Et * ((Et / 100.0)**(1.0 / 3.0)) / bt
+    yD = Et * ((Et / E_e)**(1.0 / 3.0)) / bt
     I_D_top = np.zeros_like(Et)
     I_D_top[:-1] = np.cumsum((0.5 * (yD[:-1] + yD[1:]) * dlnE)[::-1])[::-1]
     I_D_E = np.interp(E_e, Et, I_D_top)
@@ -260,49 +295,212 @@ def isotropic_causal_bound(B_uG, d_pc, th_deg, tau_kyr, D_ref, eta_ref, E_e=100.
     dt_g = np.geomspace(1e-4 * KYR_TO_S, dt_max * 0.999, 90)
     r_ap = d_pc * PC_TO_CM * np.deg2rad(th_deg)
     w_arr = np.zeros_like(dt_g)
-    Du_arr = np.zeros_like(dt_g)
+    f_arr = np.zeros_like(dt_g)
     for i, dt in enumerate(dt_g):
         E0 = np.interp(t_E - dt, tt[::-1], Et[::-1])
         b0 = np.interp(E0, Et, bt)
         I_D_0 = np.interp(E0, Et, I_D_top)
-        Du_arr[i] = (I_D_E - I_D_0) / dt
+        Du = (I_D_E - I_D_0) / dt
         t_inj = tau_kyr - dt / KYR_TO_S
-        L_rat = ((1.0 + tau_kyr / 10.0) / (1.0 + t_inj / 10.0))**2
-        w_arr[i] = L_rat * (E0 / E_e)**(-1.8) * np.exp(-(E0 - E_e) / 100.0) * (b0 / b_E)
+        L_rat = ((1.0 + tau_kyr / tau0) / (1.0 + t_inj / tau0))**2
+        w_arr[i] = L_rat * (E0 / E_e)**(-alpha_e) * np.exp(-(E0 - E_e) / E_cut) * (b0 / b_E)
+        f_arr[i] = aperture_capture_juttner(r_ap, dt, D_at_Ee * Du)
+    return float(np.trapezoid(w_arr * f_arr, dt_g)), float(np.trapezoid(w_arr, dt_g))
 
-    I_ref = np.trapezoid([w_arr[i] * aperture_capture_juttner(r_ap, dt_g[i], D_ref * Du_arr[i]) for i in range(len(dt_g))], dt_g)
 
-    def amp_fn(D100):
-        I_c = np.trapezoid([w_arr[i] * aperture_capture_juttner(r_ap, dt_g[i], D100 * Du_arr[i]) for i in range(len(dt_g))], dt_g)
-        return I_ref / I_c
+def flux_fixed_bound(d_pc, th_deg, tau_kyr, E_e, D_ref_30, eta_ref_30, alpha_e, E_cut, tau0, B_list=(3.0, 1.5, 1.0)):
+    """
+    Hold observed gamma-ray flux fixed to the B_ref = 3.0 uG reference fit.
+    At each B, refit D_halo(B) (preserving aperture containment fraction f_ap)
+    and eta_halo(B) (preserving observed aperture flux), then compute flux-fixed
+    eta(D_ISM, B) and S_min(B) = D_ISM / D_max(B).
+    """
+    D_ism_E = D_ISM(E_e)
+    I_ap_30, I_tot_30 = aperture_integrals(3.0, d_pc, th_deg, tau_kyr, D_ref_30, E_e, alpha_e, E_cut, tau0)
+    f_ap_30 = I_ap_30 / I_tot_30
+    res = {}
+    for B in B_list:
+        if B == 3.0:
+            D_fit = D_ref_30
+            I_ap_fit = I_ap_30
+        else:
+            def f_obj(lgD):
+                ia, it = aperture_integrals(B, d_pc, th_deg, tau_kyr, 10.0**lgD, E_e, alpha_e, E_cut, tau0)
+                return ia / it - f_ap_30
+            D_fit = 10.0**optimize.brentq(f_obj, np.log10(1e26), np.log10(D_ref_30 * 2.0))
+            I_ap_fit, _ = aperture_integrals(B, d_pc, th_deg, tau_kyr, D_fit, E_e, alpha_e, E_cut, tau0)
+        eta_fit = eta_ref_30 * (I_ap_30 / I_ap_fit)
+        I_unref, _ = aperture_integrals(B, d_pc, th_deg, tau_kyr, D_ref_30, E_e, alpha_e, E_cut, tau0)
+        overpred = I_unref / I_ap_30
+        I_ism, _ = aperture_integrals(B, d_pc, th_deg, tau_kyr, D_ism_E, E_e, alpha_e, E_cut, tau0)
+        amp_ism = I_ap_fit / I_ism
+        eta_ism = eta_ref_30 * (I_ap_30 / I_ism)
+        if eta_ism > 1.0:
+            lgD_max = optimize.brentq(
+                lambda x: eta_ref_30 * I_ap_30 / aperture_integrals(B, d_pc, th_deg, tau_kyr, 10.0**x, E_e, alpha_e, E_cut, tau0)[0] - 1.0,
+                np.log10(D_fit), np.log10(D_ism_E))
+            D_max = 10.0**lgD_max
+            S_min = D_ism_E / D_max
+        else:
+            D_max = None
+            S_min = None
+        res[B] = dict(D_halo=D_fit, eta_halo=eta_fit, overpred=overpred, amp=amp_ism,
+                      eta_ism=eta_ism, D_max=D_max, S_min=S_min, f_ap_ref=f_ap_30)
+    return res
 
-    amp_ism = amp_fn(D_ISM_100)
-    logD_max = optimize.brentq(lambda lgD: eta_ref * amp_fn(10.0**lgD) - 1.0, np.log10(D_ref), np.log10(D_ISM_100))
-    D_max = 10.0**logD_max
-    return amp_ism, eta_ref * amp_ism, D_max, D_ISM_100 / D_max
 
-print("\nIsotropic causal suppression lower bounds (eta <= 100%, E_e = 100 TeV):")
-for B_uG in [1.0, 1.5, 3.0]:
-    print(f"  B = {B_uG:.1f} uG:")
-    for name, d_pc, th_deg, tau_kyr, D_ref, eta_ref in [
-        ("Geminga (5.5 deg)", 250.0, 5.5, 342.0, 4.5e27, 0.066),
-        ("Monogem (4.8 deg)", 288.0, 4.8, 111.0, 4.5e27, 0.051),
-        ("J0621   (0.40 deg)", 1600.0, 0.40, 207.8, 4.5e27, 0.100),
-    ]:
-        amp, eta_ism, D_max, S_min = isotropic_causal_bound(B_uG, d_pc, th_deg, tau_kyr, D_ref, eta_ref)
-        assert eta_ism > 1.0 and S_min > 1.0
-        print(f"    {name:18s}: amp={amp:5.2f}x, eta(D_ISM)={100*eta_ism:5.1f}%, D_max={D_max:.2e}, S_min={S_min:5.2f}")
+# 2A. Reviewer reconciliation (old inputs, flux held fixed to B_ref = 3.0 uG)
+print("\n2A. Reviewer reconciliation (previous inputs, flux fixed to B_ref = 3.0 uG, B = 1.5 uG):")
+for lbl, args, exp_eta, exp_smin in [
+    ("Geminga (old: a=1.8, tau0=10, D=4.5e27)", (250.0, 5.5,  342.0, 100.0, 4.5e27, 0.066, 1.8, 100.0, 10.0), 1.204, 1.46),
+    ("Monogem (old: a=1.8, tau0=10, D=4.5e27)", (288.0, 4.8,  111.0, 100.0, 4.5e27, 0.051, 1.8, 100.0, 10.0), 0.941, None),
+    ("J0621   (old: th=0.40, 100TeV, eta=10%)", (1600.0, 0.40, 207.8, 100.0, 4.5e27, 0.100, 1.8, 100.0, 10.0), 3.200, 8.38),
+]:
+    r = flux_fixed_bound(*args, B_list=(3.0, 1.5))[1.5]
+    assert abs(r["eta_ism"] - exp_eta) < 0.01
+    if exp_smin is None:
+        assert r["S_min"] is None
+    else:
+        assert abs(r["S_min"] - exp_smin) < 0.05
+    s_str = "none" if r["S_min"] is None else f"{r['S_min']:.2f}"
+    print(f"  {lbl:42s}: unref_flux={r['overpred']:.2f}x | flux-fixed eta(D_ISM)={100*r['eta_ism']:5.1f}%, S_min={s_str}")
+
+# 2B. Corrected flux-fixed bounds with exact HAWC 2024 & LHAASO 2021 inputs (B_ref = 3.0 uG)
+print("\n2B. Corrected flux-fixed isotropic causal bounds (exact HAWC 2024 & LHAASO 2021 inputs; B_ref = 3.0 uG):")
+# Primary benchmark set:
+# - Geminga: HAWC 2024 Table 1 (alpha_e=0.95, tau0=12 kyr, E_c=100 TeV, D_0=1.07e26 -> D_100=4.97e27, eta=6.6%, th_d=5.5 deg)
+# - Monogem: HAWC 2024 Table 1 (alpha_e=1.06, tau0=12 kyr, E_c=100 TeV, D_0=1.47e26 -> D_100=6.82e27, eta=5.1%, th_d=4.8 deg)
+# - J0621+3755: LHAASO 2021 (E_e=160 TeV, D_160=8.9e27, th_d=0.91 deg, alpha_e=1.5, E_c=150 TeV, tau0=10 kyr, eta=40% two-zone & 20% lower bound)
+corrected_specs = [
+    ("Geminga (HAWC24 Tab1: a=0.95, tau0=12)",   250.0, 5.5,  342.0, 100.0, 4.97e27, 0.066, 0.95, 100.0, 12.0),
+    ("Monogem (HAWC24 Tab1: a=1.06, tau0=12)",   288.0, 4.8,  110.0, 100.0, 6.82e27, 0.051, 1.06, 100.0, 12.0),
+    ("J0621 (LHAASO21 2z: 160TeV, th=0.91, 40%)", 1600.0, 0.91, 207.8, 160.0, 8.90e27, 0.400, 1.50, 150.0, 10.0),
+    ("J0621 (LHAASO21 low: 160TeV, th=0.91, 20%)", 1600.0, 0.91, 207.8, 160.0, 8.90e27, 0.200, 1.50, 150.0, 10.0),
+]
+
+refit_results = {}
+for name, d_pc, th_deg, tau_kyr, E_e, D_ref, eta_ref, alpha_e, E_cut, tau0 in corrected_specs:
+    res = flux_fixed_bound(d_pc, th_deg, tau_kyr, E_e, D_ref, eta_ref, alpha_e, E_cut, tau0)
+    refit_results[name] = res
+    print(f"  {name} [E_e={E_e:.0f} TeV, D_ISM={D_ISM(E_e):.2e}, f_ap(3uG)={res[3.0]['f_ap_ref']:.4f}]:")
+    for B in [3.0, 1.5, 1.0]:
+        r = res[B]
+        s_str = "none" if r["S_min"] is None else f"{r['S_min']:5.2f} (D_max={r['D_max']:.2e})"
+        print(f"    B={B:.1f} uG: D_halo={r['D_halo']:.2e}, eta_halo={100*r['eta_halo']:4.1f}% (unref={r['overpred']:.2f}x) | "
+              f"amp={r['amp']:5.2f}x, eta(D_ISM)={100*r['eta_ism']:5.1f}%, S_min={s_str}")
+    # Assert key corrected physical behavior: lowering B RELAXES (not tightens) flux-fixed eta(D_ISM) and S_min!
+    assert res[3.0]["eta_ism"] > res[1.5]["eta_ism"] > res[1.0]["eta_ism"] > 1.0
+    assert res[3.0]["S_min"] > res[1.5]["S_min"] > res[1.0]["S_min"] > 1.0
+    # Refitted halo diffusivity and efficiency both drop at lower B
+    assert res[3.0]["D_halo"] > res[1.5]["D_halo"] > res[1.0]["D_halo"]
+    assert res[3.0]["eta_halo"] > res[1.5]["eta_halo"] > res[1.0]["eta_halo"]
+
+# Extract refitted Geminga values for consistent use across Sections 3-6
+GEM_RES = refit_results["Geminga (HAWC24 Tab1: a=0.95, tau0=12)"]
+D_GEM_30, ETA_GEM_30 = GEM_RES[3.0]["D_halo"], GEM_RES[3.0]["eta_halo"]
+D_GEM_15, ETA_GEM_15 = GEM_RES[1.5]["D_halo"], GEM_RES[1.5]["eta_halo"]
+D_GEM_10, ETA_GEM_10 = GEM_RES[1.0]["D_halo"], GEM_RES[1.0]["eta_halo"]
+
+# LHAASO 2021 two-zone (R0 = 50 pc) vs one-zone verification at 160 TeV, B = 3.0 uG
+r_ap_j = 1600.0 * PC_TO_CM * np.deg2rad(0.91)
+R0_j = 50.0 * PC_TO_CM
+Et30, bt30, tt30 = cooling_tables[3.0]
+t_160_30 = np.interp(160.0, Et30, tt30)
+b_160_30 = np.interp(160.0, Et30, bt30)
+dlnE_30 = np.diff(np.log(Et30))
+yD_j = Et30 * ((Et30 / 160.0)**(1.0 / 3.0)) / bt30
+ID_j = np.zeros_like(Et30)
+ID_j[:-1] = np.cumsum((0.5 * (yD_j[:-1] + yD_j[1:]) * dlnE_30)[::-1])[::-1]
+ID_160 = np.interp(160.0, Et30, ID_j)
+dt_jg = np.geomspace(1e-4 * KYR_TO_S, min(t_160_30, 207.8 * KYR_TO_S) * 0.999, 80)
+n_arr_j = np.arange(1, 30)
+n_pi_j = n_arr_j * np.pi
+zg_j, wz_j = np.polynomial.legendre.leggauss(20)
+bg_j, wb_j = np.polynomial.legendre.leggauss(20)
+b_pts = 0.5 * r_ap_j * (bg_j + 1.0)
+wb_pts = 0.5 * r_ap_j * wb_j
+z_max_b = np.sqrt(R0_j**2 - b_pts**2)
+r_pts_j = np.sqrt(b_pts[:, None]**2 + (0.5 * z_max_b[:, None] * (zg_j[None, :] + 1.0))**2)
+v1z, v2z = [], []
+for dt in dt_jg:
+    E0 = np.interp(t_160_30 - dt, tt30[::-1], Et30[::-1])
+    b0 = np.interp(E0, Et30, bt30)
+    lam2 = 4.0 * 8.9e27 * (ID_160 - np.interp(E0, Et30, ID_j))
+    t_inj = 207.8 - dt / KYR_TO_S
+    w = ((1.0 + 207.8 / 10.0) / (1.0 + t_inj / 10.0))**2 * (E0 / 160.0)**(-1.5) * np.exp(-(E0 - 160.0) / 150.0) * (b0 / b_160_30)
+    f1 = 1.0 - np.exp(-r_ap_j**2 / max(lam2, 1e10))
+    if 3.0 * np.sqrt(0.5 * lam2) < R0_j:
+        f2 = f1
+    else:
+        exp_n = np.exp(-0.25 * (n_pi_j**2) * lam2 / (R0_j**2))
+        G_rz = np.sum(n_arr_j[None, None, :] * exp_n[None, None, :] * np.sin(n_pi_j[None, None, :] * r_pts_j[:, :, None] / R0_j), axis=-1) / (2.0 * R0_j**2 * r_pts_j)
+        f2 = float(np.sum(2.0 * np.pi * b_pts * wb_pts * np.maximum(0.0, z_max_b * np.sum(wz_j[None, :] * G_rz, axis=-1))))
+    v1z.append(w * f1)
+    v2z.append(w * f2)
+ratio_2z_1z = float(np.trapezoid(v2z, dt_jg) / np.trapezoid(v1z, dt_jg))
+assert abs(ratio_2z_1z - 1.0) < 0.01
+print(f"\nJ0621+3755 two-zone (R_0=50 pc Dirichlet) / one-zone 160 TeV aperture ratio at 3 uG: {ratio_2z_1z:.4f}")
+
+
+# 2C. Full Blumenthal-Gould (1970) gamma-ray band flux-fixed cross-check
+def gamma_band_flux_ap(B_uG, d_pc, th_deg, tau_kyr, D100, alpha_e, E_cut, tau0, Eg_min, Eg_max):
+    Et, bt, tt = cooling_tables[B_uG]
+    dlnE = np.diff(np.log(Et))
+    yD = Et * ((Et / 100.0)**(1.0 / 3.0)) / bt
+    I_D_top = np.zeros_like(Et)
+    I_D_top[:-1] = np.cumsum((0.5 * (yD[:-1] + yD[1:]) * dlnE)[::-1])[::-1]
+    Ee_g = np.geomspace(Eg_min * 1.1, min(E_cut * 8.0, 1500.0), 24)
+    Eg_g = np.geomspace(Eg_min, Eg_max, 8)
+    r_ap = d_pc * PC_TO_CM * np.deg2rad(th_deg)
+    N_ap = np.zeros_like(Ee_g)
+    for ie, Ee in enumerate(Ee_g):
+        t_E = np.interp(Ee, Et, tt)
+        b_E = np.interp(Ee, Et, bt)
+        I_D_E = np.interp(Ee, Et, I_D_top)
+        dt_max = min(t_E, tau_kyr * KYR_TO_S)
+        dt_g = np.geomspace(1e-4 * KYR_TO_S, dt_max * 0.998, 40)
+        vals = []
+        for dt in dt_g:
+            E0 = np.interp(t_E - dt, tt[::-1], Et[::-1])
+            b0 = np.interp(E0, Et, bt)
+            I_D_0 = np.interp(E0, Et, I_D_top)
+            Du = (I_D_E - I_D_0) / dt
+            t_inj = tau_kyr - dt / KYR_TO_S
+            L_rat = ((1.0 + tau_kyr / tau0) / (1.0 + t_inj / tau0))**2
+            w = L_rat * (E0**(-alpha_e)) * np.exp(-E0 / E_cut) * (b0 / b_E)
+            vals.append(w * aperture_capture_juttner(r_ap, dt, D100 * Du))
+        N_ap[ie] = np.trapezoid(vals, dt_g)
+    Phi_Eg = np.array([
+        np.trapezoid(N_ap * np.array([dN_dt_dEgamma_BG70(Ee, Eg) for Ee in Ee_g]) * Ee_g, np.log(Ee_g))
+        for Eg in Eg_g
+    ])
+    return float(np.trapezoid(Phi_Eg * Eg_g, Eg_g))
+
+
+print("\n2C. Full Blumenthal-Gould (1970) gamma-ray band flux-fixed cross-check:")
+for lbl, d_pc, th_deg, tau_kyr, D100_30, eta_30, alpha_e, E_cut, tau0, Emin, Emax in [
+    ("Geminga (8-40 TeV, 5.5 deg)",   250.0, 5.5,  342.0, 4.97e27, 0.066, 0.95, 100.0, 12.0,  8.0,  40.0),
+    ("Monogem (8-40 TeV, 4.8 deg)",   288.0, 4.8,  110.0, 6.82e27, 0.051, 1.06, 100.0, 12.0,  8.0,  40.0),
+    ("J0621 (25-160 TeV, 0.91, 40%)", 1600.0, 0.91, 207.8, 8.90e27 * (100.0 / 160.0)**(1.0 / 3.0), 0.400, 1.50, 150.0, 10.0, 25.0, 160.0),
+]:
+    F_ref_30 = gamma_band_flux_ap(3.0, d_pc, th_deg, tau_kyr, D100_30, alpha_e, E_cut, tau0, Emin, Emax)
+    etas_band = {}
+    for B in [3.0, 1.5, 1.0]:
+        F_ism = gamma_band_flux_ap(B, d_pc, th_deg, tau_kyr, D_ISM_100, alpha_e, E_cut, tau0, Emin, Emax)
+        etas_band[B] = eta_30 * (F_ref_30 / F_ism)
+    assert etas_band[3.0] > etas_band[1.5] > etas_band[1.0] > 1.0
+    print(f"  {lbl:32s}: eta(D_ISM) at B=[3.0, 1.5, 1.0] uG = [{100*etas_band[3.0]:5.1f}%, {100*etas_band[1.5]:5.1f}%, {100*etas_band[1.0]:5.1f}%]")
 
 
 # ======================================================================
-# SECTION 3: 3D Anisotropic Geometry, Projection Theorem, Geminga-Monogem
-#            3D Separation & Continuous Div-Free Random-B Parallel Bounds
+# SECTION 3: 3D Anisotropic Geometry, Projection Theorem & Finite-L_c
+#            Self-Consistent at B = 3.0 uG AND Refitted B = 1.5 uG
 # ======================================================================
 print("\n" + "=" * 78)
 print("SECTION 3: 3D Anisotropic Projection, Alignment Probability & Finite-L_c Bounds")
 print("=" * 78)
 
-# Geminga & Monogem exact 3D Euclidean separation
+# Exact 3D Euclidean separation of Geminga & Monogem
 ra_g = np.deg2rad(15.0 * (6.0 + 33.0 / 60.0 + 54.153 / 3600.0))
 dec_g = np.deg2rad(17.0 + 46.0 / 60.0 + 12.91 / 3600.0)
 ra_m = np.deg2rad(15.0 * (6.0 + 59.0 / 60.0 + 48.147 / 3600.0))
@@ -314,49 +512,51 @@ dist_gm = np.linalg.norm(250.0 * u_g - 288.0 * u_m)
 assert abs(dist_gm - 50.65) < 0.1
 print(f"Geminga-Monogem separation: angular = {ang_gm:.3f} deg, 3D Euclidean = {dist_gm:.2f} pc")
 
-# Parallel cooling length at 100 TeV, B=1.5 uG
-z_c_100_pc = np.sqrt(4.0 * D_ISM_100 * tc_100_15 * KYR_TO_S) / PC_TO_CM
 lam_par_100_pc = (3.0 * D_ISM_100 / C_LIGHT) / PC_TO_CM
-print(f"At D_par = D_ISM (100 TeV, B=1.5 uG): z_c = sqrt(4 D_par t_c) = {z_c_100_pc:.1f} pc, lam_par = {lam_par_100_pc:.1f} pc")
-assert z_c_100_pc > 650.0
+for B_uG in [3.0, 1.5]:
+    z_c_pc = np.sqrt(4.0 * D_ISM_100 * tc_100[B_uG] * KYR_TO_S) / PC_TO_CM
+    print(f"At D_par = D_ISM (100 TeV, B={B_uG:.1f} uG): z_c = {z_c_pc:.1f} pc, lam_par = {lam_par_100_pc:.1f} pc")
 
-# Verify 2D sky-plane projection covariance theorem numerically (centered at exact LOS peak)
+# Verify 2D anisotropic projection identity to <1e-10
 for phi_deg in [0.0, 5.0, 15.0, 45.0]:
     phi = np.deg2rad(phi_deg)
     t_s = 10.0 * KYR_TO_S
-    D_maj = D_HALO_100 * np.cos(phi)**2 + D_ISM_100 * np.sin(phi)**2
-    D_min = D_HALO_100
+    D_maj = D_GEM_30 * np.cos(phi)**2 + D_ISM_100 * np.sin(phi)**2
+    D_min = D_GEM_30
     u0, v0 = 10.0 * PC_TO_CM, 5.0 * PC_TO_CM
-    # Exact quadratic peak along s: A*s^2 + 2*B*s + C
-    A_q = (np.sin(phi)**2 / D_HALO_100 + np.cos(phi)**2 / D_ISM_100) / (4.0 * t_s)
-    B_q = u0 * np.sin(phi) * np.cos(phi) * (1.0 / D_HALO_100 - 1.0 / D_ISM_100) / (4.0 * t_s)
-    s_pk = -B_q / A_q
-    s_w = 10.0 / np.sqrt(A_q)
+    A_q = (np.sin(phi)**2 / D_GEM_30 + np.cos(phi)**2 / D_ISM_100) / (4.0 * t_s)
+    B_q = u0 * np.sin(phi) * np.cos(phi) * (1.0 / D_GEM_30 - 1.0 / D_ISM_100) / (4.0 * t_s)
+    s_pk_pc = (-B_q / A_q) / PC_TO_CM
+    s_w_pc = (10.0 / np.sqrt(A_q)) / PC_TO_CM
+
     def G3D_los(s_pc):
         s = s_pc * PC_TO_CM
         x = u0 * np.cos(phi) + s * np.sin(phi)
         z = -u0 * np.sin(phi) + s * np.cos(phi)
-        # Scale out 1/(4 pi t D) factor to avoid CGS underflow below quad epsabs!
-        return np.exp(-(x**2 + v0**2) / (4.0 * D_HALO_100 * t_s) - z**2 / (4.0 * D_ISM_100 * t_s))
-    s_pk_pc = s_pk / PC_TO_CM
-    s_w_pc = s_w / PC_TO_CM
+        return np.exp(-(x**2 + v0**2) / (4.0 * D_GEM_30 * t_s) - z**2 / (4.0 * D_ISM_100 * t_s))
+
     num_int_pc, _ = integrate.quad(G3D_los, s_pk_pc - s_w_pc, s_pk_pc + s_w_pc, epsabs=0.0, epsrel=1e-12, limit=150)
-    num_v = (num_int_pc * PC_TO_CM) / ((4.0 * np.pi * t_s)**1.5 * D_HALO_100 * np.sqrt(D_ISM_100))
+    num_v = (num_int_pc * PC_TO_CM) / ((4.0 * np.pi * t_s)**1.5 * D_GEM_30 * np.sqrt(D_ISM_100))
     ana_v = (1.0 / (4.0 * np.pi * t_s * np.sqrt(D_maj * D_min))) * np.exp(-u0**2 / (4.0 * D_maj * t_s) - v0**2 / (4.0 * D_min * t_s))
-    assert abs(num_v / ana_v - 1.0) < 1e-10, f"Projection mismatch at phi={phi_deg}: {num_v/ana_v}"
+    assert abs(num_v / ana_v - 1.0) < 1e-10
 print("2D anisotropic projection identity verified to <1e-10 for phi = 0, 5, 15, 45 deg.")
 
-# Single-cell alignment probability
-for R_max in [2.0, 4.0, 9.0]:
-    D_perp = D_HALO_100 / np.sqrt(R_max)
-    sin2_m = (R_max - 1.0) / (D_ISM_100 / D_perp - 1.0)
-    phi_m = np.rad2deg(np.arcsin(np.sqrt(sin2_m)))
-    P1 = 1.0 - np.cos(np.deg2rad(phi_m))
-    print(f"  Single-cell (S_par=1, R_max={R_max:.0f}): phi_max={phi_m:.2f} deg, P_1={P1:.3e}, P_3={P1**3:.3e}, P_4={P1**4:.3e}")
-    if R_max == 4.0:
-        assert P1**3 < 1e-8
+# Self-consistent single-cell alignment probability at B = 3.0 uG vs refitted B = 1.5 uG
+P1_sc_R4 = {}
+for B_uG, Dh in [(3.0, D_GEM_30), (1.5, D_GEM_15)]:
+    print(f"  Single-cell alignment (S_par=1, B={B_uG:.1f} uG, D_halo={Dh:.2e}):")
+    for R_max in [2.0, 4.0, 9.0]:
+        D_perp = Dh / np.sqrt(R_max)
+        sin2_m = (R_max - 1.0) / (D_ISM_100 / D_perp - 1.0)
+        phi_m = np.rad2deg(np.arcsin(np.sqrt(sin2_m)))
+        P1 = 1.0 - np.cos(np.deg2rad(phi_m))
+        print(f"    R_max={R_max:.0f}: phi_max={phi_m:.2f} deg, P_1={P1:.3e}, P_3={P1**3:.3e}, P_4={P1**4:.3e}")
+        if R_max == 4.0:
+            P1_sc_R4[B_uG] = P1
+            assert P1**3 < 1e-8
+assert P1_sc_R4[1.5] < P1_sc_R4[3.0]
 
-# Continuous divergence-free random magnetic field trajectory scan
+
 def make_smooth_B(L_c_pc, n_modes=18, seed=123, phi_los_deg=0.0):
     rng = np.random.default_rng(seed)
     L_c_cm = L_c_pc * PC_TO_CM
@@ -382,14 +582,16 @@ def make_smooth_B(L_c_pc, n_modes=18, seed=123, phi_los_deg=0.0):
         R = np.eye(3) + vx + (vx @ vx) * ((1.0 - c_v) / (s_v**2))
     return k_vec @ R.T, pol @ R.T, phase, amp
 
+
 def eval_B(pos, k_rot, pol_rot, phase, amp):
     c_arg = np.cos(pos @ k_rot.T + phase[None, :]) * amp[None, :]
     B = c_arg @ pol_rot
     return B / np.maximum(np.linalg.norm(B, axis=-1, keepdims=True), 1e-15)
 
-def sim_smooth_B(D_par, M_A, phi_deg, L_c_pc, n_p=6000, n_real=4, seed=77):
+
+def sim_smooth_B(D_par, M_A, phi_deg, L_c_pc, t_c_kyr, n_p=6000, n_real=4, seed=77):
     rng = np.random.default_rng(seed)
-    t_c = tc_100_15 * KYR_TO_S
+    t_c = t_c_kyr * KYR_TO_S
     L_c_cm = L_c_pc * PC_TO_CM
     lam_par = 3.0 * D_par / C_LIGHT
     D_perp = (M_A**4) * min(D_par, (1.0 / 3.0) * C_LIGHT * L_c_cm)
@@ -453,27 +655,30 @@ def sim_smooth_B(D_par, M_A, phi_deg, L_c_pc, n_p=6000, n_real=4, seed=77):
         th68s.append(np.interp(0.68, cn, edges_deg[1:]))
     return float(np.mean(f_aps)), float(np.mean(th50s)), float(np.mean(th68s))
 
-print("\nContinuous div-free random-B parallel suppression scan (Geminga 100 TeV, phi_LOS = 0 deg):")
-f_ref, t50_r, t68_r = sim_smooth_B(D_HALO_100, 1.0, 0.0, 1e5, n_p=8000, n_real=2, seed=7)
-print(f"  Isotropic slow-diffusion ref (D=4.5e27): f_ap={f_ref:.4f}, th50={t50_r:.2f} deg, th68={t68_r:.2f} deg")
-for L_c in [50.0, 100.0]:
-    print(f"  L_c = {L_c:.0f} pc:")
-    for S_par in [1.0, 5.0, 20.0, 40.0, 80.0]:
-        D_p = D_ISM_100 / S_par
-        D_eff_p = min(D_p, (1.0 / 3.0) * C_LIGHT * L_c * PC_TO_CM)
-        M_A = min(1.0, (D_HALO_100 / D_eff_p)**0.25)
-        f_ap, t50, t68 = sim_smooth_B(D_p, M_A, 0.0, L_c, n_p=6000, n_real=4, seed=77)
-        amp = f_ref / f_ap
-        print(f"    S_par={S_par:4.0f} (M_A={M_A:.3f}): f_ap={f_ap:.4f}, amp={amp:4.2f}x, eta={100*0.066*amp:4.1f}%, th50={t50:.2f}, th68={t68:.2f} deg")
-        if L_c == 100.0 and S_par == 1.0:
-            assert t68 > 8.0 and amp > 2.4
-        if L_c == 50.0 and S_par == 1.0:
-            assert t68 > 9.0 and amp > 3.5
 
-# Quick 1 TeV vs 100 TeV aperture-capture ratio check at L_c = 100 pc, phi = 5 deg, S_par = 1
-def sim_smooth_B_energy(D_par_100, M_A, phi_deg, L_c_pc, E_e_TeV, n_p=4000, n_real=3, seed=55):
-    Et15, bt15, _ = cooling_tables[1.5]
-    t_c = min(E_e_TeV / np.interp(E_e_TeV, Et15, bt15), 342.0 * KYR_TO_S)
+print("\nContinuous div-free random-B parallel suppression scan (Geminga 100 TeV, phi_LOS = 0 deg, self-consistent D_halo(B) & eta_halo(B)):")
+for B_uG, Dh, eh in [(3.0, D_GEM_30, ETA_GEM_30), (1.5, D_GEM_15, ETA_GEM_15)]:
+    tc_k = tc_100[B_uG]
+    f_ref, t50_r, t68_r = sim_smooth_B(Dh, 1.0, 0.0, 1e5, tc_k, n_p=8000, n_real=2, seed=7)
+    print(f"  B = {B_uG:.1f} uG (t_c={tc_k:.2f} kyr, D_halo={Dh:.2e}, eta_halo={100*eh:.1f}%): iso ref f_ap={f_ref:.4f}, th50={t50_r:.2f}, th68={t68_r:.2f} deg")
+    for L_c in [50.0, 100.0]:
+        print(f"    L_c = {L_c:.0f} pc:")
+        for S_par in [1.0, 10.0, 20.0, 40.0, 80.0]:
+            D_p = D_ISM_100 / S_par
+            D_eff_p = min(D_p, (1.0 / 3.0) * C_LIGHT * L_c * PC_TO_CM)
+            M_A = min(1.0, (Dh / D_eff_p)**0.25)
+            f_ap, t50, t68 = sim_smooth_B(D_p, M_A, 0.0, L_c, tc_k, n_p=6000, n_real=4, seed=77)
+            amp = f_ref / f_ap
+            print(f"      S_par={S_par:3.0f} (M_A={M_A:.3f}): f_ap={f_ap:.4f}, amp={amp:4.2f}x, eta={100*eh*amp:4.1f}%, th50={t50:.2f}, th68={t68:.2f} deg")
+            if L_c == 100.0 and S_par == 1.0:
+                assert t68 > 7.3 and amp > 2.8
+            if L_c == 50.0 and S_par == 1.0:
+                assert t68 > 8.8 and amp > 3.8
+
+# Self-consistent multi-energy coherence-escape check (B = 1.5 uG, refitted D_halo = 2.18e27)
+def sim_smooth_B_energy(D_par_100, M_A, phi_deg, L_c_pc, E_e_TeV, B_uG=1.5, n_p=5000, n_real=4, seed=55):
+    Et, bt, _ = cooling_tables[B_uG]
+    t_c = min(E_e_TeV / np.interp(E_e_TeV, Et, bt), 342.0 * KYR_TO_S)
     D_par = D_par_100 * (E_e_TeV / 100.0)**(1.0 / 3.0)
     L_c_cm = L_c_pc * PC_TO_CM
     lam_par = 3.0 * D_par / C_LIGHT
@@ -482,7 +687,7 @@ def sim_smooth_B_energy(D_par_100, M_A, phi_deg, L_c_pc, E_e_TeV, n_p=4000, n_re
     dt_t = min(0.02 * t_c, (0.22 * L_c_cm)**2 / (2.0 * D_par) if L_c_pc < 1e4 else 0.02 * t_c)
     if L_c_pc < 1e4 and lam_par > 0.25 * L_c_cm:
         dt_t = min(dt_t, 0.30 * L_c_cm / C_LIGHT)
-    n_steps = int(np.clip(np.ceil(3.0 * t_c / dt_t), 120, 1800))
+    n_steps = int(np.clip(np.ceil(3.0 * t_c / dt_t), 120, 1600))
     dt = (3.0 * t_c) / n_steps
     p_scatt = 1.0 - np.exp(-nu_scatt * dt)
     diff_mode = (nu_scatt * dt) > 0.5
@@ -527,21 +732,23 @@ def sim_smooth_B_energy(D_par_100, M_A, phi_deg, L_c_pc, E_e_TeV, n_p=4000, n_re
         f_aps.append(ap_w / tot_w)
     return float(np.mean(f_aps))
 
-f_iso_1 = sim_smooth_B_energy(D_HALO_100, 1.0, 0.0, 1e5, 1.0, n_p=6000, n_real=2, seed=55)
-f_ani_1 = sim_smooth_B_energy(D_ISM_100, 0.2, 5.0, 100.0, 1.0, n_p=6000, n_real=6, seed=55)
-f_iso_100 = sim_smooth_B_energy(D_HALO_100, 1.0, 0.0, 1e5, 100.0, n_p=6000, n_real=2, seed=55)
-f_ani_100 = sim_smooth_B_energy(D_ISM_100, 0.2, 5.0, 100.0, 100.0, n_p=6000, n_real=6, seed=55)
+
+M_A_15 = (D_GEM_15 / D_ISM_100)**0.25
+f_iso_1 = sim_smooth_B_energy(D_GEM_15, 1.0, 0.0, 1e5, 1.0, B_uG=1.5, n_p=6000, n_real=2, seed=55)
+f_ani_1 = sim_smooth_B_energy(D_ISM_100, M_A_15, 5.0, 100.0, 1.0, B_uG=1.5, n_p=6000, n_real=6, seed=55)
+f_iso_100 = sim_smooth_B_energy(D_GEM_15, 1.0, 0.0, 1e5, 100.0, B_uG=1.5, n_p=6000, n_real=2, seed=55)
+f_ani_100 = sim_smooth_B_energy(D_ISM_100, M_A_15, 5.0, 100.0, 100.0, B_uG=1.5, n_p=6000, n_real=6, seed=55)
 amp_1 = f_iso_1 / f_ani_1
 amp_100 = f_iso_100 / f_ani_100
 assert amp_1 > amp_100
-print(f"  Multi-energy coherence-escape check (L_c=100 pc, M_A=0.2, phi=5 deg, S_par=1): amp(1 TeV)={amp_1:.2f}x vs amp(100 TeV)={amp_100:.2f}x")
+print(f"  Multi-energy coherence-escape check (B=1.5 uG, L_c=100 pc, M_A={M_A_15:.3f}, phi=5 deg, S_par=1): amp(1 TeV)={amp_1:.2f}x vs amp(100 TeV)={amp_100:.2f}x")
 
 
 # ======================================================================
-# SECTION 4: Bohm-X-Ray Magnetic Field Window & 3D Isotropic Kolmogorov Vise
+# SECTION 4: Self-Consistent Bohm-X-Ray Magnetic Field Vise
 # ======================================================================
 print("\n" + "=" * 78)
-print("SECTION 4: Bohm-X-Ray Magnetic Field Vise for 3D Isotropic Kolmogorov Turbulence")
+print("SECTION 4: Self-Consistent Bohm-X-Ray Magnetic Field Vise (3D Isotropic Kolmogorov)")
 print("=" * 78)
 
 # Exact minimization of Harari, Mollerach & Roulet (2014) 3D isotropic Kolmogorov D/D_B:
@@ -552,93 +759,132 @@ delta_min = (8.0 * x_star + 0.9 + (0.23 / 3.0) * x_star**(-2.0 / 3.0)) / ratio_m
 assert abs(delta_min - 1.0) < 1e-12
 assert abs(ratio_min - 2.3130) < 1e-3
 
-x_d50 = optimize.brentq(lambda x: (8.0*x + 0.9 + (0.23/3.0)*x**(-2.0/3.0))/(4.0*x + 0.9 + 0.23*x**(-2.0/3.0)) - 0.50, 1e-6, x_star)
+x_d50 = optimize.brentq(lambda x: (8.0 * x + 0.9 + (0.23 / 3.0) * x**(-2.0 / 3.0)) / (4.0 * x + 0.9 + 0.23 * x**(-2.0 / 3.0)) - 0.50, 1e-6, x_star)
 ratio_d50 = 4.0 * x_d50 + 0.9 + 0.23 * x_d50**(-2.0 / 3.0)
-x_d60 = optimize.brentq(lambda x: (8.0*x + 0.9 + (0.23/3.0)*x**(-2.0/3.0))/(4.0*x + 0.9 + 0.23*x**(-2.0/3.0)) - 0.60, 1e-6, x_star)
+x_d60 = optimize.brentq(lambda x: (8.0 * x + 0.9 + (0.23 / 3.0) * x**(-2.0 / 3.0)) / (4.0 * x + 0.9 + 0.23 * x**(-2.0 / 3.0)) - 0.60, 1e-6, x_star)
 ratio_d60 = 4.0 * x_d60 + 0.9 + 0.23 * x_d60**(-2.0 / 3.0)
 
-D_B_100_1uG = D_Bohm(100.0, 1.0)
-print(f"D_B(100 TeV, 1 uG) = {D_B_100_1uG:.4e} cm^2/s")
+print(f"D_B(100 TeV, 1 uG) = {D_Bohm(100.0, 1.0):.4e} cm^2/s | D_B(160 TeV, 1 uG) = {D_Bohm(160.0, 1.0):.4e} cm^2/s")
 print(f"HMR14 unconditional min: D/D_B >= {ratio_min:.4f} at x_* = {x_star:.5f} (L_c/r_g = {1/x_star:.3f}, analytical delta_eff = {delta_min:.6f})")
 print(f"HMR14 with delta_eff <= 0.60: D/D_B >= {ratio_d60:.3f} at L_c/r_g >= {1/x_d60:.2f}")
 print(f"HMR14 with delta_eff <= 0.50: D/D_B >= {ratio_d50:.3f} at L_c/r_g >= {1/x_d50:.2f}")
 
-for label, D100_obs, B_xray in [
-    ("Tibet ASg (2026) Geminga", 3.82e27, 1.6),
-    ("HAWC (2017) Geminga",      4.50e27, 1.6),
-    ("HAWC (2024) Joint",        1.05e26 * (1e5)**(1.0 / 3.0), 1.6),
-    ("H.E.S.S. (2023) Geminga",  7.60e27, 1.6),
-    ("LHAASO J0621+3755",        4.50e27, 1.0),
-]:
-    B_bohm = D_B_100_1uG / D100_obs
-    B_unc = ratio_min * B_bohm
-    B_d60 = ratio_d60 * B_bohm
-    B_d50 = ratio_d50 * B_bohm
-    W_xray = D_Bohm(100.0, B_xray) / D100_obs
-    print(f"  {label:25s}: B_Bohm={B_bohm:.2f}, W(B_X)={W_xray:.3f} | B_min(uncond)={B_unc:.2f}, B_min(d<=0.6)={B_d60:.2f}, B_min(d<=0.5)={B_d50:.2f} uG (vs B_X<={B_xray:.1f} uG; {B_d50/B_xray:.2f}x B, {(B_d50/B_xray)**2:.1f}x synch)")
-    assert B_d50 > B_xray
+# Solve self-consistently: r_min * D_B(E, B_rms) = D_obs(B_fit) * t_c(E, B_fit) / t_c(E, B_rms)
+# Uses verified published D_obs and B_fit from each paper (fixing Tibet ASg 2026 -> 1.26e28,
+# LHAASO 2021 -> 8.9e27 at 160 TeV, H.E.S.S. 2023 -> B_fit = 1.0 uG, eROSITA Geminga <= 1.4 uG,
+# VERITAS+XMM 2025 J0621 <= 1.0 uG).
+sec4_datasets = [
+    ("HAWC (2017) Geminga",           100.0, 4.50e27, 3.0, 1.4, True),
+    ("HAWC (2024) Geminga Tab1",      100.0, 4.97e27, 3.0, 1.4, True),
+    ("HAWC (2024) Geminga Tab5",      100.0, 4.40e27, 3.0, 1.4, True),
+    ("HAWC (2024) Joint",             100.0, 1.05e26 * (1e5)**(1.0 / 3.0), 3.0, 1.4, True),
+    ("HAWC (2024) Monogem Tab1",      100.0, 6.82e27, 3.0, 4.0, False),
+    ("H.E.S.S. (2023) Geminga d=0.3", 100.0, 4.60e27, 1.0, 1.4, True),
+    ("H.E.S.S. (2023) Geminga d=1.0", 100.0, 7.60e27, 1.0, 1.4, True),
+    ("Tibet ASg (2026) Geminga",      100.0, 1.26e28, 3.0, 1.4, True),
+    ("LHAASO (2021) J0621 (160TeV)",  160.0, 8.90e27, 3.0, 1.0, True),
+]
+for label, E, D_bf, B_fit, B_X, expect_d50_exceed in sec4_datasets:
+    tc_bf = tc_s(E, B_fit)
+    D_at_BX = D_bf * (tc_bf / tc_s(E, B_X))
+    W_at_BX = D_Bohm(E, B_X) / D_at_BX
+    def solve_Bmin(r_min):
+        return optimize.brentq(lambda B: r_min * D_Bohm(E, B) - D_bf * (tc_bf / tc_s(E, B)), 0.05, 50.0)
+    B_bohm = solve_Bmin(1.0)
+    B_unc = solve_Bmin(ratio_min)
+    B_d60 = solve_Bmin(ratio_d60)
+    B_d50 = solve_Bmin(ratio_d50)
+    print(f"  {label:30s} (B_fit={B_fit:.1f}, B_X<={B_X:.1f}): D(B_X)={D_at_BX:.2e}, W(B_X)={W_at_BX:.3f} | "
+          f"B_min: Bohm={B_bohm:.2f}, uncond={B_unc:.2f}, d<=0.6={B_d60:.2f}, d<=0.5={B_d50:.2f} uG "
+          f"({B_d50/B_X:.2f}x B_X, {(B_d50/B_X)**2:.1f}x synch)")
+    if expect_d50_exceed:
+        assert B_d50 > B_X
+    else:
+        assert B_d50 < B_X
+    if label in ("HAWC (2017) Geminga", "HAWC (2024) Geminga Tab1", "LHAASO (2021) J0621 (160TeV)"):
+        assert W_at_BX > 1.0 and B_bohm > B_X
 
 
 # ======================================================================
-# SECTION 5: Turbulence Maintenance at t >= 10^5 yr (Sustained, Relic, PDE, SNR)
+# SECTION 5: Turbulence Maintenance at t >= 10^5 yr (Self-Consistent)
 # ======================================================================
 print("\n" + "=" * 78)
 print("SECTION 5: Turbulence Maintenance, Relic Bounds, k-Space PDE & SNR Proper Motion")
 print("=" * 78)
 
-# 5A. Exact B-invariant NLLD power deficit check
-V_3d = (4.0 / 3.0) * np.pi * (25.0 * PC_TO_CM)**3
+# 5A. Sustained 3D power deficits: exact algebraic B-invariance at fixed D_obs,
+#     plus self-consistent evaluations at B = 3.0 uG (D_halo = 4.97e27) and B = 1.5 uG (D_halo = 2.18e27)
 R_3d = 25.0 * PC_TO_CM
+V_3d = (4.0 / 3.0) * np.pi * R_3d**3
 Edot_gem = 3.25e34
 v_ti_1e4 = np.sqrt(K_B * 1e4 / M_P)
-t_res_100 = min(tc_100_15 * KYR_TO_S, R_3d**2 / (6.0 * D_HALO_100))
 
-def nlld_deficit(B_uG, eta_lnE=0.02, n_i=0.05):
+
+def sustained_deficits(B_uG, D_obs, eta_lnE=0.02, n_i=0.05):
+    t_res = min(tc_100[B_uG] * KYR_TO_S, R_3d**2 / (6.0 * D_obs))
     v_A = (B_uG * 1e-6) / np.sqrt(4.0 * np.pi * M_P * n_i)
     U_B = (B_uG * 1e-6)**2 / (8.0 * np.pi)
     k = 1.0 / r_g_cm(100.0, B_uG)
-    W = D_Bohm(100.0, B_uG) / D_HALO_100
-    P_nlld = (c_NLLD * k * v_ti_1e4 * W) * (W * U_B * V_3d)
-    P_cr = (v_A * t_res_100 / R_3d) * (eta_lnE * Edot_gem)
-    return P_nlld / P_cr
+    W = D_Bohm(100.0, B_uG) / D_obs
+    E_w = W * U_B * V_3d
+    P_cr = (v_A * t_res / R_3d) * (eta_lnE * Edot_gem)
+    d_nlld = (c_NLLD * k * v_ti_1e4 * W * E_w) / P_cr
+    d_nld = (c_K_PZ * k * v_A * np.sqrt(W) * E_w) / P_cr
+    d_fg1 = (v_A * np.sqrt(k / (100.0 * PC_TO_CM)) * E_w) / P_cr
+    d_fg03 = d_fg1 * 0.09
+    return t_res, W, d_nlld, d_nld, d_fg1, d_fg03
 
-def_15 = nlld_deficit(1.5, 0.02)
-def_30 = nlld_deficit(3.0, 0.02)
-def_closed = (c_NLLD * C_LIGHT**2 * v_ti_1e4 * V_3d * R_3d * np.sqrt(4.0 * np.pi * M_P * 0.05) * (100.0 * TEV_TO_ERG)) / (72.0 * np.pi * E_CHARGE * D_HALO_100**2 * t_res_100 * 0.02 * Edot_gem)
-assert abs(def_15 / def_30 - 1.0) < 1e-12
-assert abs(def_15 / def_closed - 1.0) < 1e-12
-print(f"Sustained 3D NLLD power deficit at 100 TeV (t_res={t_res_100/KYR_TO_S:.2f} kyr, B-invariant!): D_NLLD(eta=2%) = {def_15:.2e}, D_NLLD(eta=100%) = {def_15/50.0:.2e}")
 
-# Also NLD and FG(M_A=1, 0.3) deficits at B=1.5 uG, n_i=0.05
-v_A_15 = (1.5e-6) / np.sqrt(4.0 * np.pi * M_P * 0.05)
-U_B_15 = (1.5e-6)**2 / (8.0 * np.pi)
-k_100 = 1.0 / r_g_cm(100.0, 1.5)
-W_100 = D_Bohm(100.0, 1.5) / D_HALO_100
-E_w_100 = W_100 * U_B_15 * V_3d
-P_cr_02 = (v_A_15 * t_res_100 / R_3d) * (0.02 * Edot_gem)
-def_nld = (c_K_PZ * k_100 * v_A_15 * np.sqrt(W_100) * E_w_100) / P_cr_02
-def_fg1 = (v_A_15 * np.sqrt(k_100 / (100.0 * PC_TO_CM)) * E_w_100) / P_cr_02
-def_fg03 = (v_A_15 * np.sqrt(k_100 / (100.0 * PC_TO_CM)) * 0.09 * E_w_100) / P_cr_02
-print(f"Sustained 3D deficits at 100 TeV (B=1.5 uG, eta=2%): NLD={def_nld:.2e}, FG(M=1)={def_fg1:.2e}, FG(M=0.3)={def_fg03:.2e}")
-assert def_nld > 5e3 and def_fg1 > 5e3 and def_fg03 > 4e2
+# Verify exact algebraic B-invariance of D_NLLD at fixed (D_obs, t_res)
+t_res_fix = R_3d**2 / (6.0 * D_GEM_30)
+_, _, nlld_fix_30, _, _, _ = sustained_deficits(3.0, D_GEM_30, 0.02)
+_, _, nlld_fix_15, _, _, _ = sustained_deficits(1.5, D_GEM_30, 0.02)
+nlld_closed = (c_NLLD * C_LIGHT**2 * v_ti_1e4 * V_3d * R_3d * np.sqrt(4.0 * np.pi * M_P * 0.05) * (100.0 * TEV_TO_ERG)) / (72.0 * np.pi * E_CHARGE * D_GEM_30**2 * t_res_fix * 0.02 * Edot_gem)
+assert abs(nlld_fix_30 / nlld_fix_15 - 1.0) < 1e-12
+assert abs(nlld_fix_30 / nlld_closed - 1.0) < 1e-12
+print(f"Exact B-invariance of D_NLLD at fixed D_obs=4.97e27 verified to <1e-12: D_NLLD(eta=2%) = {nlld_closed:.2e}")
+
+print("Self-consistent sustained 3D power deficits at 100 TeV (eta_lnE = 2%, n_i = 0.05 cm^-3):")
+for B_uG, Dh in [(3.0, D_GEM_30), (1.5, D_GEM_15)]:
+    t_res, W_req, d_nlld, d_nld, d_fg1, d_fg03 = sustained_deficits(B_uG, Dh, 0.02)
+    print(f"  B={B_uG:.1f} uG (D_halo={Dh:.2e}, t_res={t_res/KYR_TO_S:5.2f} kyr, W={W_req:.3f}): "
+          f"NLLD={d_nlld:.2e} (eta=100%: {d_nlld/50:.2e}), NLD={d_nld:.2e}, FG(1)={d_fg1:.2e}, FG(0.3)={d_fg03:.2e}")
+    assert d_nlld > 3e4 and d_nld > 1e4 and d_fg1 > 5e3 and d_fg03 > 4e2
 
 # 5B. Exact initial-condition-independent relic self-generated turbulence bounds
-print("\nInitial-condition-independent relic turbulence lower bounds:")
-for pname, tau_kyr in [("Geminga", 342.0), ("PSR J0622+3749", 207.8), ("Monogem", 111.0), ("PSR J0248+6021", 62.4)]:
+print("\nInitial-condition-independent relic turbulence lower bounds (B = 1.5 uG, n_i = 0.05 cm^-3):")
+v_A_15 = (1.5e-6) / np.sqrt(4.0 * np.pi * M_P * 0.05)
+# Compare against both B=3.0 uG published D(100 TeV) and B=1.5 uG refitted D(100 TeV)
+D_J0621_100_30 = 8.90e27 * (100.0 / 160.0)**(1.0 / 3.0)
+D_J0621_100_15 = refit_results["J0621 (LHAASO21 2z: 160TeV, th=0.91, 40%)"][1.5]["D_halo"] * (100.0 / 160.0)**(1.0 / 3.0)
+D_MONO_100_30 = refit_results["Monogem (HAWC24 Tab1: a=1.06, tau0=12)"][3.0]["D_halo"]
+D_MONO_100_15 = refit_results["Monogem (HAWC24 Tab1: a=1.06, tau0=12)"][1.5]["D_halo"]
+D_J0248_100_30 = 2.0e28 * (100.0 / 160.0)**(1.0 / 3.0)  # LHAASO 2024 (arXiv:2410.04425): 2.0e28 at 160 TeV, 3 uG
+D_J0248_100_15 = D_J0248_100_30 * (tc_160[3.0] / tc_160[1.5])
+
+for pname, tau_kyr, D100_30, D100_15 in [
+    ("Geminga",        342.0, D_GEM_30,       D_GEM_15),
+    ("PSR J0622+3749", 207.8, D_J0621_100_30, D_J0621_100_15),
+    ("Monogem",        110.0, D_MONO_100_30,  D_MONO_100_15),
+    ("PSR J0248+6021",  62.4, D_J0248_100_30, D_J0248_100_15),
+]:
     t_s = tau_kyr * KYR_TO_S
     D_nlld_min = (1.0 / 3.0) * c_NLLD * C_LIGHT * v_ti_1e4 * t_s
     D_nld_100 = (c_K_PZ**2 * C_LIGHT * v_A_15**2 * t_s**2) / (12.0 * r_g_cm(100.0, 1.5))
     D_nld_1 = (c_K_PZ**2 * C_LIGHT * v_A_15**2 * t_s**2) / (12.0 * r_g_cm(1.0, 1.5))
-    M_crit_100 = np.sqrt((np.sqrt(100.0 * PC_TO_CM * r_g_cm(100.0, 1.5)) / (v_A_15 * t_s)) * np.log(2.0))
-    M_crit_1 = np.sqrt((np.sqrt(100.0 * PC_TO_CM * r_g_cm(1.0, 1.5)) / (v_A_15 * t_s)) * np.log(10.0))
-    D_1TeV_ref = D_HALO_100 * (0.01)**(1.0 / 3.0)
-    print(f"  {pname:15s} ({tau_kyr:5.1f} kyr): D_NLLD>={D_nlld_min:.2e} ({D_nlld_min/D_HALO_100:4.1f}x D100, {D_nlld_min/D_1TeV_ref:4.1f}x D1) | D_NLD(100,1 TeV)>=[{D_nld_100:.2e}, {D_nld_1:.2e}] | M_A,crit(100,1)=[{M_crit_100:.3f}, {M_crit_1:.3f}]")
+    W_req_100 = min(1.0, D_Bohm(100.0, 1.5) / D100_15)
+    W_req_1 = min(1.0, D_Bohm(1.0, 1.5) / (D100_15 * (0.01)**(1.0 / 3.0)))
+    M_crit_100 = np.sqrt((np.sqrt(100.0 * PC_TO_CM * r_g_cm(100.0, 1.5)) / (v_A_15 * t_s)) * max(np.log(1.0 / max(W_req_100, 1e-4)), np.log(2.0)))
+    M_crit_1 = np.sqrt((np.sqrt(100.0 * PC_TO_CM * r_g_cm(1.0, 1.5)) / (v_A_15 * t_s)) * np.log(1.0 / W_req_1))
+    print(f"  {pname:15s} ({tau_kyr:5.1f} kyr): D_NLLD>={D_nlld_min:.2e} ({D_nlld_min/D100_30:4.1f}x D3uG, {D_nlld_min/D100_15:4.1f}x D1.5uG) | "
+          f"D_NLD(100,1 TeV)>=[{D_nld_100:.2e}, {D_nld_1:.2e}] | M_A,crit(100,1)=[{M_crit_100:.3f}, {M_crit_1:.3f}]")
     if pname == "Geminga":
         assert D_nlld_min > 6.0e28 and D_nld_1 > 7.0e29
 
-# 5C. Conservative k-space cascade PDE solver (Pair-driven vs ML22 1D+protons vs SNR top-down)
+
+# 5C. Conservative k-space cascade PDE solver (updated to HAWC 2024 alpha_e = 0.95, tau_0 = 12 kyr)
 def solve_kspace_pde(mode="pair", vol="3D", snr_protons=False, nlld=False, fg=False,
-                     eta_pair=0.10, L_max_pc=3.5, W_snr_0=1.0, B_uG=1.5, n_i=0.05):
+                     eta_pair=0.10, alpha_e=0.95, tau0_kyr=12.0, L_max_pc=3.5, W_snr_0=1.0, B_uG=1.5, n_i=0.05):
     v_A = (B_uG * 1e-6) / np.sqrt(4.0 * np.pi * M_P * n_i)
     U_B = (B_uG * 1e-6)**2 / (8.0 * np.pi)
     R_cm = 25.0 * PC_TO_CM
@@ -659,10 +905,10 @@ def solve_kspace_pde(mode="pair", vol="3D", snr_protons=False, nlld=False, fg=Fa
         kolm /= np.sum(kolm * dx)
         W = np.maximum(W_bg, W_snr_0 * kolm)
 
-    L_0 = Edot_gem * (1.0 + 342.0 / 10.0)**2
+    L_0 = Edot_gem * (1.0 + 342.0 / tau0_kyr)**2
     Eg_n = np.geomspace(1e-3, 1e3, 800)
-    norm_e = np.trapezoid((Eg_n**0.2) * np.exp(-Eg_n / 100.0), np.log(Eg_n))
-    eta_lnE = eta_pair * (E_k**0.2) * np.exp(-E_k / 100.0) / norm_e
+    norm_e = np.trapezoid((Eg_n**(2.0 - alpha_e)) * np.exp(-Eg_n / 100.0), np.log(Eg_n))
+    eta_lnE = eta_pair * (E_k**(2.0 - alpha_e)) * np.exp(-E_k / 100.0) / norm_e
 
     Ep_n = np.geomspace(1e-3, 1e4, 800)
     norm_p = np.trapezoid((Ep_n**(-0.2)) * np.exp(-Ep_n / 1000.0), np.log(Ep_n))
@@ -670,8 +916,8 @@ def solve_kspace_pde(mode="pair", vol="3D", snr_protons=False, nlld=False, fg=Fa
     E_p_tot = 0.2 * 1e51
     t_rel_p = 10.0 * KYR_TO_S
 
-    Et15, bt15, _ = cooling_tables[1.5]
-    t_c_k = np.exp(np.interp(np.log(E_k), np.log(Et15), np.log(Et15 / bt15)))
+    Et, bt, _ = cooling_tables[B_uG]
+    t_c_k = np.exp(np.interp(np.log(E_k), np.log(Et), np.log(Et / bt)))
     G_fg = v_A * np.sqrt(k / (100.0 * PC_TO_CM)) * 0.09 if fg else np.zeros_like(k)
 
     t, t_end, it = 0.0, 342.0 * KYR_TO_S, 0
@@ -681,7 +927,7 @@ def solve_kspace_pde(mode="pair", vol="3D", snr_protons=False, nlld=False, fg=Fa
         dt_cfl = 0.35 * dx / max(np.max(1.5 * c_K_PZ * v_A * k * np.sqrt(W)), 1e-30)
         G_tot = (c_NLLD * k * v_ti_1e4 * W if nlld else 0.0) + G_fg
         dt_diss = 0.25 / max(np.max(G_tot), 1e-30)
-        dt = min(dt_cfl, dt_diss, 0.05 * (10.0 * KYR_TO_S + t), t_end - t)
+        dt = min(dt_cfl, dt_diss, 0.05 * (tau0_kyr * KYR_TO_S + t), t_end - t)
 
         Pi_l = np.empty_like(Pi)
         Pi_l[0] = 0.0
@@ -690,7 +936,7 @@ def solve_kspace_pde(mode="pair", vol="3D", snr_protons=False, nlld=False, fg=Fa
 
         S_cr = 0.0
         if mode == "pair":
-            L_t = L_0 / (1.0 + t / (10.0 * KYR_TO_S))**2
+            L_t = L_0 / (1.0 + t / (tau0_kyr * KYR_TO_S))**2
             D_k = D_Bohm(E_k, B_uG) / np.maximum(W, 1e-12)
             t_diff = R_cm**2 / (6.0 * D_k)
             t_res = np.minimum(t_c_k, np.minimum(t_diff, max(t, 1.0 * KYR_TO_S)))
@@ -708,7 +954,8 @@ def solve_kspace_pde(mode="pair", vol="3D", snr_protons=False, nlld=False, fg=Fa
     slp = np.log(Dv[2] / Dv[0]) / np.log(100.0)
     return Dv, slp
 
-print("\nConservative k-space cascade PDE evolution to t = 342 kyr (Geminga, B = 1.5 uG):")
+
+print("\nConservative k-space cascade PDE evolution to t = 342 kyr (Geminga, HAWC24 a=0.95, tau0=12 kyr, B=1.5 uG):")
 for lbl, kw in [
     ("3D pairs ONLY (eta=100%, NO NLLD/FG)",      dict(mode="pair", vol="3D", snr_protons=False, nlld=False, eta_pair=1.00)),
     ("1D pairs ONLY (eta=10%, NO NLLD/FG)",       dict(mode="pair", vol="1D", snr_protons=False, nlld=False, eta_pair=0.10)),
@@ -721,9 +968,10 @@ for lbl, kw in [
     Dv, slp = solve_kspace_pde(**kw)
     print(f"  {lbl:44s}: D(1, 10, 100 TeV)=[{Dv[0]:.2e}, {Dv[1]:.2e}, {Dv[2]:.2e}], delta={slp:+.3f}")
     if "3D pairs ONLY" in lbl:
-        assert Dv[2] > 1.5e30
+        assert Dv[2] > 1.4e30
     if "noNLLD" in lbl:
         assert abs(slp - 1.0 / 3.0) < 0.01
+
 
 # 5D. Proper-motion displacement vs Cioffi, McKee & Bertschinger (1988) SNR radius
 def R_SNR_CMB88(t_kyr, n0):
@@ -733,8 +981,9 @@ def R_SNR_CMB88(t_kyr, n0):
         return R_pds * (t_kyr / t_pds)**0.4
     return R_pds * ((4.0 / 3.0) * (t_kyr / t_pds) - 1.0 / 3.0)**0.3
 
+
 print("\nProper-motion displacement vs radiative SNR radius (Cioffi et al. 1988, E51=1):")
-for pname, tau_kyr, v_T in [("Geminga", 342.0, 211.0), ("Monogem", 111.0, 60.0), ("PSR J0248+6021", 62.4, 500.0)]:
+for pname, tau_kyr, v_T in [("Geminga", 342.0, 211.0), ("Monogem", 110.0, 60.0), ("PSR J0248+6021", 62.4, 500.0)]:
     dx = (v_T * 1e5 * tau_kyr * KYR_TO_S) / PC_TO_CM
     rs = [R_SNR_CMB88(tau_kyr, n0) for n0 in [0.01, 0.05, 0.1, 1.0]]
     n0_crit = optimize.brentq(lambda n: R_SNR_CMB88(tau_kyr, n) - dx, 1e-4, 1e3) if dx > R_SNR_CMB88(tau_kyr, 1e3) else np.inf
@@ -742,10 +991,9 @@ for pname, tau_kyr, v_T in [("Geminga", 342.0, 211.0), ("Monogem", 111.0, 60.0),
     if pname == "Geminga":
         assert dx > rs[2] and dx < rs[1]
 
-# 5E. Surviving Hybrid Sub-Alfvenic SNR-Cavity Benchmark
-P1_sc_R4 = 1.0 - np.cos(np.arcsin(np.sqrt(3.0 / (D_ISM_100 / (D_HALO_100 / 2.0) - 1.0))))
-print("\nSurviving Hybrid Sub-Alfvenic SNR-Cavity Benchmarks (n_i = 0.05 cm^-3):")
-for B0, M_A, L_max in [(2.0, 0.50, 10.0), (2.0, 0.45, 15.0), (1.5, 0.48, 12.0)]:
+# 5E. Surviving Hybrid Sub-Alfvenic SNR-Cavity Benchmarks (spanning refitted low-B HAWC ~2.2e27 to HESS/Tibet ~6e27)
+print("\nSurviving Hybrid Sub-Alfvenic SNR-Cavity Benchmarks (n_i = 0.05 cm^-3, compared to B=1.5 uG single-cell P_1):")
+for B0, M_A, L_max in [(1.5, 0.34, 8.0), (1.5, 0.38, 10.0), (1.5, 0.42, 12.0), (2.0, 0.40, 12.0)]:
     rg = r_g_cm(100.0, B0)
     k_rat = (L_max * PC_TO_CM) / (2.0 * np.pi * rg)
     W_out = (2.0 / 3.0) * M_A**2
@@ -759,34 +1007,34 @@ for B0, M_A, L_max in [(2.0, 0.50, 10.0), (2.0, 0.45, 15.0), (1.5, 0.48, 12.0)]:
     B_syn15 = B0 * np.sqrt(np.sin(np.deg2rad(15.0))**2 + 0.5 * M_A**2)
     phi_m4 = np.rad2deg(np.arcsin(np.sqrt(min(1.0, 3.0 / (D_par / D_perp - 1.0)))))
     P1_hyb = 1.0 - np.cos(np.deg2rad(phi_m4))
-    assert W_res < 0.05 and lam_pc < L_max and tau_h > 342.0 and B_syn15 < 1.6 and 3.5e27 < D_perp < 7.6e27
+    assert W_res < 0.05 and lam_pc < L_max and tau_h > 342.0 and B_syn15 < 1.4 and 2.0e27 < D_perp < 6.5e27
     print(f"  B0={B0:.1f} uG, M_A={M_A:.2f}, L_max={L_max:4.1f} pc: S_par={S_par:4.1f}, D_par={D_par:.2e}, D_perp={D_perp:.2e}, "
           f"k_res/k_min={k_rat:4.1f}, W_res={W_res:.4f}, lam_par={lam_pc:.2f} pc, tau_hydro={tau_h:.0f} kyr, "
-          f"B_syn(15deg)={B_syn15:.2f} uG, phi_max(R<=4)={phi_m4:.1f} deg (P1 gain={P1_hyb/P1_sc_R4:.1f}x)")
+          f"B_syn(15deg)={B_syn15:.2f} uG, phi_max(R<=4)={phi_m4:.1f} deg (P1 gain={P1_hyb/P1_sc_R4[1.5]:.1f}x)")
 
 
 # ======================================================================
-# SECTION 6: Energy-Resolved Klein-Nishina Gamma-Ray Morphology (0.02-100 TeV)
+# SECTION 6: Self-Consistent Klein-Nishina Gamma-Ray Morphology (0.02-100 TeV)
 # ======================================================================
 print("\n" + "=" * 78)
-print("SECTION 6: Klein-Nishina Energy-Resolved Gamma-Ray Morphology (Geminga, 0.02-100 TeV)")
+print("SECTION 6: Self-Consistent Klein-Nishina Gamma-Ray Morphology (Geminga, 0.02-100 TeV)")
 print("=" * 78)
 
-Et15, bt15, tt15 = cooling_tables[1.5]
-dlnE_15 = np.diff(np.log(Et15))
 Ee_grid = np.geomspace(0.05, 600.0, 48)
 Eg_list = [0.02, 0.1, 1.0, 5.0, 20.0, 50.0, 100.0]
-# Precompute BG70 IC emissivity matrix (len(Eg_list), len(Ee_grid))
 IC_MAT = np.array([[dN_dt_dEgamma_BG70(Ee, Eg) for Ee in Ee_grid] for Eg in Eg_list])
 
-def compute_gamma_morphology(D_func, prop_type="diffusive", R_boundary_pc=None):
+
+def compute_gamma_morphology(D_func, B_uG=1.5, alpha_e=0.95, tau0_kyr=12.0, prop_type="diffusive", R_boundary_pc=None):
+    Et, bt, tt = cooling_tables[B_uG]
+    dlnE = np.diff(np.log(Et))
     d_cm = 250.0 * PC_TO_CM
     th_deg = np.geomspace(0.05, 15.0, 50)
     b_cm = d_cm * np.deg2rad(th_deg)
-    D_t = np.array([D_func(E) for E in Et15])
-    yD = Et15 * D_t / bt15
-    I_D_top = np.zeros_like(Et15)
-    I_D_top[:-1] = np.cumsum((0.5 * (yD[:-1] + yD[1:]) * dlnE_15)[::-1])[::-1]
+    D_t = np.array([D_func(E) for E in Et])
+    yD = Et * D_t / bt
+    I_D_top = np.zeros_like(Et)
+    I_D_top[:-1] = np.cumsum((0.5 * (yD[:-1] + yD[1:]) * dlnE)[::-1])[::-1]
 
     N_col = np.zeros((len(Ee_grid), len(b_cm)))
     zg, wz = np.polynomial.legendre.leggauss(12)
@@ -797,20 +1045,20 @@ def compute_gamma_morphology(D_func, prop_type="diffusive", R_boundary_pc=None):
     n_pi = n_arr * np.pi
 
     for ie, Ee in enumerate(Ee_grid):
-        t_E = np.interp(Ee, Et15, tt15)
-        b_E = np.interp(Ee, Et15, bt15)
-        I_D_E = np.interp(Ee, Et15, I_D_top)
+        t_E = np.interp(Ee, Et, tt)
+        b_E = np.interp(Ee, Et, bt)
+        I_D_E = np.interp(Ee, Et, I_D_top)
         dt_max = min(t_E, 342.0 * KYR_TO_S)
         dt_g = np.geomspace(1e-3 * KYR_TO_S, dt_max * 0.998, 42)
         col_sum = np.zeros_like(b_cm)
         for it, dt in enumerate(dt_g):
-            E0 = np.interp(t_E - dt, tt15[::-1], Et15[::-1])
-            b0 = np.interp(E0, Et15, bt15)
-            I_D_0 = np.interp(E0, Et15, I_D_top)
+            E0 = np.interp(t_E - dt, tt[::-1], Et[::-1])
+            b0 = np.interp(E0, Et, bt)
+            I_D_0 = np.interp(E0, Et, I_D_top)
             lam2 = max(4.0 * (I_D_E - I_D_0), 1e10)
             Dbar = lam2 / (4.0 * dt)
             t_inj = 342.0 - dt / KYR_TO_S
-            w_t = ((1.0 + 342.0 / 10.0) / (1.0 + t_inj / 10.0))**2 * (E0**(-1.8)) * np.exp(-E0 / 100.0) * (b0 / b_E)
+            w_t = ((1.0 + 342.0 / tau0_kyr) / (1.0 + t_inj / tau0_kyr))**2 * (E0**(-alpha_e)) * np.exp(-E0 / 100.0) * (b0 / b_E)
             wdt = 0.5 * ((dt_g[1] - dt_g[0]) if it == 0 else ((dt_g[-1] - dt_g[-2]) if it == len(dt_g) - 1 else (dt_g[it + 1] - dt_g[it - 1])))
 
             if prop_type == "diffusive":
@@ -859,36 +1107,47 @@ def compute_gamma_morphology(D_func, prop_type="diffusive", R_boundary_pc=None):
         cn = cum / max(cum[-1], 1e-300)
         th68 = float(np.interp(0.68, cn, th_deg))
         c13 = float(np.interp(1.0, th_deg, cn) / max(np.interp(3.0, th_deg, cn), 1e-12))
-        c155 = float(np.interp(1.0, th_deg, cn) / max(np.interp(5.5, th_deg, cn), 1e-12))
-        out.append((Eg, th68, c13, c155))
+        out.append((Eg, th68, c13))
     return out
 
-morph_models = [
-    ("M1a: 1-Zone Kolmogorov (D100=4.5e27, d=1/3)",  lambda E: 4.5e27 * (E / 100.0)**(1.0 / 3.0), "diffusive", None),
-    ("M1b: 2-Zone SNR Cavity (R_SNR=50 pc, d=1/3)",  lambda E: 4.5e27 * (E / 100.0)**(1.0 / 3.0), "diffusive", 50.0),
-    ("M2:  Isotropic Causal Juttner (D_ISM, d=1/3)", lambda E: D_ISM_100 * (E / 100.0)**(1.0 / 3.0), "juttner", None),
-    ("M3a: Relic NLLD Ceiling (D=6.14e28, d=0)",     lambda E: 6.14e28, "diffusive", None),
-    ("M3b: Relic Local NLD (D100=7.58e27, d=-1)",    lambda E: 7.58e27 * (E / 100.0)**(-1.0), "diffusive", None),
-    ("M4:  Aniso Single-Cell + YL08 FLRW (L_c=100)", lambda E: (0.2**4) * min(D_ISM_100 * (E / 100.0)**(1.0 / 3.0), (1.0 / 3.0) * C_LIGHT * 100.0 * PC_TO_CM), "diffusive", None),
-]
 
-slopes_summary = {}
-for mname, Dfn, ptype, Rb in morph_models:
-    rows = compute_gamma_morphology(Dfn, ptype, Rb)
-    th68_arr = [r[1] for r in rows]
-    c13_20 = rows[4][2]
-    th68_20 = rows[4][1]
-    s_1_20 = np.log(th68_arr[4] / th68_arr[2]) / np.log(20.0)
-    s_5_50 = np.log(th68_arr[5] / th68_arr[3]) / np.log(10.0)
-    slopes_summary[mname[:3]] = (th68_20, c13_20, s_1_20, s_5_50)
-    print(f"  {mname:46s}: th68(0.1,1,20,100 TeV)=[{th68_arr[1]:5.2f}, {th68_arr[2]:5.2f}, {th68_arr[4]:5.2f}, {th68_arr[6]:5.2f}] deg | "
-          f"C1/3(20)={c13_20:.3f} | slopes [1-20]={s_1_20:+.3f}, [5-50]={s_5_50:+.3f}")
+# Evaluate self-consistently at B = 1.5 uG (refitted D_halo = 2.18e27) and B = 3.0 uG (D_halo = 4.97e27)
+# For M4, use L_c = 50 pc (matching Geminga-Monogem 50.65 pc separation), where YL08 FLRW
+# saturation D_par = c L_c / 3 sets in at E_sat = 63.9 TeV; M_A is matched to D_halo at 100 TeV.
+D_sat_50 = (1.0 / 3.0) * C_LIGHT * 50.0 * PC_TO_CM
+for B_uG, Dh in [(1.5, D_GEM_15), (3.0, D_GEM_30)]:
+    print(f"\n  B = {B_uG:.1f} uG (self-consistent D_halo={Dh:.2e}, HAWC24 alpha_e=0.95, tau_0=12 kyr):")
+    M_A_50 = (Dh / D_sat_50)**0.25
+    D_nld_100 = (c_K_PZ**2 * C_LIGHT * ((B_uG * 1e-6) / np.sqrt(4.0 * np.pi * M_P * 0.05))**2 * (342.0 * KYR_TO_S)**2) / (12.0 * r_g_cm(100.0, B_uG))
+    morph_models = [
+        (f"M1a: 1-Zone Kolm (D100={Dh:.2e}, d=1/3)",  lambda E, d=Dh: d * (E / 100.0)**(1.0 / 3.0), "diffusive", None),
+        ("M1b: 2-Zone SNR Cavity (R_SNR=50 pc, d=1/3)", lambda E, d=Dh: d * (E / 100.0)**(1.0 / 3.0), "diffusive", 50.0),
+        ("M2:  Isotropic Causal Juttner (D_ISM, d=1/3)", lambda E: D_ISM_100 * (E / 100.0)**(1.0 / 3.0), "juttner", None),
+        ("M3a: Relic NLLD Ceiling (D=6.14e28, d=0)",    lambda E: 6.14e28, "diffusive", None),
+        ("M3b: Relic Local NLD (d=-1)",                 lambda E, d=D_nld_100: d * (E / 100.0)**(-1.0), "diffusive", None),
+        (f"M4:  Aniso Single-Cell + YL08 (L_c=50 pc)",  lambda E, m=M_A_50: (m**4) * min(D_ISM_100 * (E / 100.0)**(1.0 / 3.0), D_sat_50), "diffusive", None),
+    ]
+    slopes_summary = {}
+    for mname, Dfn, ptype, Rb in morph_models:
+        rows = compute_gamma_morphology(Dfn, B_uG=B_uG, prop_type=ptype, R_boundary_pc=Rb)
+        th68_arr = [r[1] for r in rows]
+        c13_20 = rows[4][2]
+        th68_20 = rows[4][1]
+        s_1_20 = np.log(th68_arr[4] / th68_arr[2]) / np.log(20.0)
+        s_5_50 = np.log(th68_arr[5] / th68_arr[3]) / np.log(10.0)
+        slopes_summary[mname[:3]] = (th68_20, c13_20, s_1_20, s_5_50, th68_arr[6])
+        print(f"    {mname:45s}: th68(0.1,1,20,100)=[{th68_arr[1]:5.2f}, {th68_arr[2]:5.2f}, {th68_arr[4]:5.2f}, {th68_arr[6]:5.2f}] deg | "
+              f"C1/3(20)={c13_20:.3f} | s[1-20]={s_1_20:+.3f}, s[5-50]={s_5_50:+.3f}")
 
-# Assert clean separation of morphological discriminants across all models
-assert slopes_summary["M1a"][2] < -0.15 and slopes_summary["M1b"][2] > -0.08
-assert slopes_summary["M2:"][2] > -0.02 and slopes_summary["M2:"][0] > 10.5
-assert slopes_summary["M3a"][0] > 10.0 and slopes_summary["M3a"][1] < 0.18
-assert slopes_summary["M3b"][3] < -0.28
+    assert slopes_summary["M1a"][2] < -0.18 and slopes_summary["M1b"][2] > -0.12
+    assert slopes_summary["M2:"][2] > -0.02 and slopes_summary["M2:"][0] > 10.5
+    assert slopes_summary["M3a"][0] > 9.5 and slopes_summary["M3a"][1] < 0.18
+    if B_uG == 1.5:
+        assert slopes_summary["M3b"][3] < -0.30
+    else:
+        # D_relic,NLD ~ B^3 / E is 8x larger at 3.0 uG, filling the ROI up to 20 TeV before collapsing at 20-100 TeV
+        assert slopes_summary["M3b"][0] > 9.5 and slopes_summary["M3b"][4] < 6.0
+    assert slopes_summary["M4:"][3] < slopes_summary["M1a"][3]
 
 print("\n" + "=" * 78)
 print(f"ALL VERIFICATION ASSERTIONS PASSED in {time.time() - t0_wall:.1f} s.")

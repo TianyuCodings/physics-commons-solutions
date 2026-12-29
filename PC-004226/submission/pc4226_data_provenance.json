@@ -1,219 +1,195 @@
 {
-  "description": "NASA SPDF CDAWeb HAPI provenance for PC-004226 reduced PSP sub-Alfv\u00e9nic dataset (Encounters E8-E25 + E1 EM benchmark).",
-  "hapi_endpoint": "https://cdaweb.gsfc.nasa.gov/hapi/data",
-  "datasets": [
-    "PSP_FLD_L2_MAG_SC",
-    "PSP_FLD_L2_MAG_RTN_4_SA_PER_CYC",
-    "PSP_FLD_L2_DFB_WF_DVDC",
-    "PSP_FLD_L3_SQTN_RFS_V1V2",
-    "PSP_SWP_SPI_SF00_L3_MOM",
-    "PSP_SWP_SPI_SF00_L2_8DX32EX8A",
-    "PSP_SWP_SPI_SF0A_L3_MOM",
-    "PSP_SWP_SPC_L3I"
-  ],
+  "problem_id": "PC-004226",
+  "data_source": "Official NASA Parker Solar Probe Level-2/3 CDF archives (UC Berkeley SSL FIELDS & Harvard CfA SWEAP SPAN-I)",
+  "reduction_script": "reduce_psp_cdf.py",
+  "raw_manifest_file": "raw_manifest_sha256.json",
+  "raw_manifest_sha256": "55bc69078ab1d107a24e6a58402951aaef280cf897bf9dfc99cfaf13e01d61a5",
+  "raw_cdf_count": 114,
+  "raw_cdf_total_bytes": 34307843049,
   "reduced_dataset_file": "pc4226_psp_reduced_e8_e25.json",
-  "reduced_dataset_sha256": "04aff9116786462bef0aacce7ec9a2235722db568f31e1b7b246242abdb0acd4",
-  "n_intervals": 18,
-  "n_raw_hapi_files": 640,
-  "raw_manifest_sha256": "89736fe791fe5d132fe8eaab4de62163ad9cb4ebd9e1e2fb2f0b67e17cef92a5",
+  "reduced_dataset_sha256": "8ef2234416491e1730b9bd9e79f45278902f02c14cb5124fb0c73441a99600f8",
+  "n_intervals_independent": 17,
+  "n_intervals_nested_benchmarks": 1,
   "intervals": [
     {
       "name": "E8_Bowen25",
       "date": "20210428",
       "start": "10:00",
       "end": "14:00",
-      "R_Rsun": 19.1,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 3,
-      "n_em_blocks_hq": 1,
-      "n_vdf_slices_rbf": 104
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "marginal_fov",
+      "n_src": "SPI_roll10max"
     },
     {
       "name": "E8_Ervin26",
       "date": "20210428",
       "start": "11:00",
       "end": "13:00",
-      "R_Rsun": 19.1,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 2,
-      "n_em_blocks_hq": 0,
-      "n_vdf_slices_rbf": 103
+      "is_nested_subwindow": true,
+      "parent_interval": "E8_Bowen25",
+      "fov_quality": "marginal_fov",
+      "n_src": "SPI_roll10max"
     },
     {
       "name": "E10_IsoQuiet",
       "date": "20211121",
       "start": "21:30",
       "end": "23:30",
-      "R_Rsun": 15.46,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 2,
-      "n_em_blocks_hq": 0,
-      "n_vdf_slices_rbf": 107
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E12_Gautam26",
       "date": "20220601",
       "start": "04:30",
       "end": "04:45",
-      "R_Rsun": 16.71,
-      "n_mag_blocks": 12,
-      "n_em_blocks": 4,
-      "n_em_blocks_hq": 4,
-      "n_vdf_slices_rbf": 207
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "marginal_fov",
+      "n_src": "QTN"
     },
     {
       "name": "E12_LateClean",
       "date": "20220601",
       "start": "21:00",
       "end": "23:00",
-      "R_Rsun": 13.29,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 6,
-      "n_em_blocks_hq": 6,
-      "n_vdf_slices_rbf": 138
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E14_PeriAniso",
       "date": "20221211",
       "start": "11:30",
       "end": "13:30",
-      "R_Rsun": 13.29,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 6,
-      "n_em_blocks_hq": 6,
-      "n_vdf_slices_rbf": 177
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E14_ModAniso",
       "date": "20221211",
       "start": "14:00",
       "end": "17:00",
-      "R_Rsun": 13.34,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 5,
-      "n_em_blocks_hq": 5,
-      "n_vdf_slices_rbf": 155
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E17_HighBeta",
       "date": "20230927",
       "start": "20:30",
       "end": "23:00",
-      "R_Rsun": 11.49,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 6,
-      "n_em_blocks_hq": 5,
-      "n_vdf_slices_rbf": 186
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E21_NearIsoA",
       "date": "20240930",
       "start": "02:30",
       "end": "05:30",
-      "R_Rsun": 11.46,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 3,
-      "n_em_blocks_hq": 1,
-      "n_vdf_slices_rbf": 205
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E21_NearIsoB",
       "date": "20240930",
       "start": "06:00",
       "end": "10:30",
-      "R_Rsun": 11.59,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 6,
-      "n_em_blocks_hq": 5,
-      "n_vdf_slices_rbf": 195
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E22_PeriIso",
       "date": "20241224",
       "start": "06:00",
       "end": "09:30",
-      "R_Rsun": 10.25,
-      "n_mag_blocks": 6,
-      "n_em_blocks": 2,
-      "n_em_blocks_hq": 2,
-      "n_vdf_slices_rbf": 204
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E22_PeriAniso",
       "date": "20241224",
       "start": "12:30",
       "end": "17:30",
-      "R_Rsun": 10.09,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 6,
-      "n_em_blocks_hq": 6,
-      "n_vdf_slices_rbf": 153
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E22_PostIso",
       "date": "20241225",
       "start": "01:00",
       "end": "04:00",
-      "R_Rsun": 13.7,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 3,
-      "n_em_blocks_hq": 2,
-      "n_vdf_slices_rbf": 89
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E23_LowA",
       "date": "20250322",
       "start": "07:30",
       "end": "10:00",
-      "R_Rsun": 13.42,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 6,
-      "n_em_blocks_hq": 6,
-      "n_vdf_slices_rbf": 115
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E23_FastPCH",
       "date": "20250323",
       "start": "02:00",
       "end": "06:00",
-      "R_Rsun": 10.49,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 6,
-      "n_em_blocks_hq": 6,
-      "n_vdf_slices_rbf": 65
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E24_PeriClean",
       "date": "20250619",
       "start": "14:00",
       "end": "19:00",
-      "R_Rsun": 10.92,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 5,
-      "n_em_blocks_hq": 3,
-      "n_vdf_slices_rbf": 184
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E25_FastSub",
       "date": "20250916",
       "start": "00:00",
       "end": "04:00",
-      "R_Rsun": 10.59,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 6,
-      "n_em_blocks_hq": 5,
-      "n_vdf_slices_rbf": 128
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     },
     {
       "name": "E25_LowA",
       "date": "20250916",
       "start": "06:00",
       "end": "10:30",
-      "R_Rsun": 12.62,
-      "n_mag_blocks": 16,
-      "n_em_blocks": 6,
-      "n_em_blocks_hq": 4,
-      "n_vdf_slices_rbf": 143
+      "is_nested_subwindow": false,
+      "parent_interval": null,
+      "fov_quality": "good",
+      "n_src": "QTN"
     }
   ]
 }

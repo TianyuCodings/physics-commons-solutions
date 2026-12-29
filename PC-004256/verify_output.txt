@@ -35,45 +35,77 @@ SECTION 1: AUDIT & KERNEL-SENSITIVITY ANALYSIS OF TAM ET AL. (2026) FIG. 7
 
   Static-limit resolution ratio R(0)/R(14.5): Gauss(27meV)=2.2247, pV(0.504,27meV)=2.1952
   Observed O-K peak-height ratios I_QE/I_LA: x=0.11:2.269, x=0.125:2.383, x=0.16:2.391
+  Observed O-K peak-height ratios I_QE/I_B1g: x=0.11:3.88, x=0.125:4.86, x=0.16:4.18
   Unit-height integrated area ratio pV(eta=0.504)/Gauss = 1.2397x (x=0.11,0.19 FWHM-adjusted: 1.3127x)
+  Tam 5-peak Eq.(1) correlation: rho(QE, LA) = -0.641, rho(QE, B1g) = +0.251
 
 ==============================================================================
-SECTION 2: CU-L3 RAW WINDOW RATIO R_Cu(x) & TAM x=0.190, 0.215 BOUNDS
+SECTION 2: CU-L3 & O-K x=0.190/0.215 AUDIT & (Gamma, alpha_el) DEGENERACY
 ==============================================================================
-  Model R_Cu = I([-18,18]) / I([18,54]) across resolution kernels (T = 33.5 K):
-    Gauss 37meV                 : STATIC= 5.95 | G=2:2.225 | G=11.3:0.777 | G=26:0.459
-    pV(0.5) 37meV               : STATIC= 4.51 | G=2:2.007 | G=11.3:0.787 | G=26:0.499
-    pV(0.578) 32.9meV [x=0.19]  : STATIC= 5.22 | G=2:2.144 | G=11.3:0.791 | G=26:0.491
-    pV(0.389) 44.1meV [x=0.11]  : STATIC= 3.53 | G=2:1.791 | G=11.3:0.781 | G=26:0.516
-    Lorentz 37meV               : STATIC= 3.29 | G=2:1.757 | G=11.3:0.799 | G=26:0.551
+  2a. Static ceiling R_stat & model R_Cu(Gamma, T=33.5K) across resolution kernels:
+    Gauss 37meV                 : R_stat= 5.95 | G=2:2.225 | G=11.3:0.777 | G=26:0.459
+    pV(0.50) 37meV              : R_stat= 4.51 | G=2:2.007 | G=11.3:0.787 | G=26:0.499
+    pV(0.578) 32.9meV [x=0.19]  : R_stat= 5.22 | G=2:2.144 | G=11.3:0.791 | G=26:0.491
+    Gauss 32.9meV               : R_stat= 8.14 | G=2:2.490 | G=11.3:0.783 | G=26:0.443
+    pV(0.389) 44.1meV [x=0.11]  : R_stat= 3.53 | G=2:1.791 | G=11.3:0.781 | G=26:0.516
+    Lorentz 37meV               : R_stat= 3.29 | G=2:1.757 | G=11.3:0.799 | G=26:0.551
 
-  Observed Tam Cu-L3 broad 4a ratios (height & H-integrated area):
-    x=0.110 (Tc=24.2K): R_height=0.90+/-0.18 (f_stat=21.5%) | R_area=1.27+/-0.30 (f_stat= 49.9%) [dyn(11.3)=0.74]
-    x=0.125 (Tc=31.0K): R_height=1.29+/-0.22 (f_stat=48.5%) | R_area=2.54+/-0.51 (f_stat= 83.9%) [dyn(11.3)=0.77]
-    x=0.160 (Tc=38.4K): R_height=2.17+/-0.64 (f_stat=76.3%) | R_area=4.86+/-1.58 (f_stat=100.0%) [dyn(11.3)=0.81]
+  2b. Observed Tam Cu-L3 broad 4a ratios (x = 0.110, 0.125, 0.160):
+    x=0.110 (Tc=24.2K): R_height=0.90+/-0.18 (alpha_11=1.22x) | R_area=1.27+/-0.30 (alpha_11=1.71x) [R_dyn(11.3)=0.74]
+    x=0.125 (Tc=31.0K): R_height=1.29+/-0.22 (alpha_11=1.67x) | R_area=2.54+/-0.51 (alpha_11=3.28x) [R_dyn(11.3)=0.77]
+    x=0.160 (Tc=38.4K): R_height=2.17+/-0.64 (alpha_11=2.67x) | R_area=4.86+/-1.58 (alpha_11=5.96x) [R_dyn(11.3)=0.81]
 
-  Exact WLS refits of Tam O-K raw H-scans at x=0.190 and x=0.215 (Birge-scaled UL95):
+  2c. Background-sensitivity audit of Tam Cu-L3 x=0.190 ([-18,18] & [18,54] meV):
+    [-18,18] x=0.190 Quad BG + G(0.044) : A=+0.3689+/-0.0873, SSE=0.1762, rms=0.0823 (Tam Fig.6: 0.3575+/-0.0370)
+    [-18,18] x=0.190 Cubic BG + G(0.044): A=+0.3438+/-0.0623, SSE=0.0858, rms=0.0586
+    [-18,18] x=0.190 Exp-tails ONLY     : A= 0 (fixed),        SSE=0.0292, rms=0.0349 (6.0x lower SSE than Quad+peak!)
+    [-18,18] x=0.190 Exp-tails + G(0.044): A=-0.0004+/-0.0374, SSE=0.0292, rms=0.0356
+    [-18,18] x=0.190 H in [0.15,0.35]   : LinBG A=-0.0554+/-0.0225 (rms=0.0326) | QuadBG A=+0.0001+/-0.0654 (rms=0.0327)
+    [-18,18] x=0.190 narrow(0.012)      : -0.1815+/-0.0865 => UL95=0.0886 (4.60% of 1/8)
+
+    [18,54] x=0.190 denominator fits & explicit static-ceiling check (Tam parabolic numerator 0.3575+/-0.0370):
+      full [0.10,0.38] Linear BG sig=0.025: 4a=-0.0103+/-0.0228 (rms=0.0399), UL95=0.0384 | R_lb= 7.72 (joint= 9.15) => NO SOLUTION (R_lb=7.72 > R_stat=4.51)
+      full [0.10,0.38] Linear BG sig=0.044: 4a=-0.0351+/-0.0206 (rms=0.0380), UL95=0.0236 | R_lb=12.56 (joint=14.88) => NO SOLUTION (R_lb=12.56 > R_stat=4.51)
+      full [0.10,0.38] Quad BG   sig=0.025: 4a=+0.0816+/-0.0180 (rms=0.0228), UL95=0.1112 | R_lb= 2.67 (joint= 3.05) => Gamma<1.03 meV (pV37, alpha=1) / <1.27 meV (pV32.9)
+      full [0.10,0.38] Quad BG   sig=0.044: 4a=+0.1096+/-0.0249 (rms=0.0231), UL95=0.1506 | R_lb= 1.97 (joint= 2.25) => Gamma<2.08 meV (pV37, alpha=1) / <2.35 meV (pV32.9)
+      H>=0.12          Linear BG sig=0.025: 4a=+0.0139+/-0.0119 (rms=0.0202), UL95=0.0342 | R_lb= 8.67 (joint=10.20) => NO SOLUTION (R_lb=8.67 > R_stat=4.51)
+      H>=0.12          Linear BG sig=0.044: 4a=+0.0018+/-0.0123 (rms=0.0208), UL95=0.0252 | R_lb=11.76 (joint=13.86) => NO SOLUTION (R_lb=11.76 > R_stat=4.51)
+      H>=0.12          Quad BG   sig=0.025: 4a=+0.0558+/-0.0143 (rms=0.0160), UL95=0.0793 | R_lb= 3.74 (joint= 4.29) => Gamma<0.29 meV (pV37, alpha=1) / <0.49 meV (pV32.9)
+      H>=0.12          Quad BG   sig=0.044: 4a=+0.0709+/-0.0234 (rms=0.0174), UL95=0.1095 | R_lb= 2.71 (joint= 3.14) => Gamma<0.98 meV (pV37, alpha=1) / <1.22 meV (pV32.9)
+
+  2d. Exact (Gamma, alpha_el) matrix-element degeneracy table at Cu-L3 x=0.190 (pV 37 meV, T=33.5K):
+    Conservative quad-BG R_lb in [1.97, 2.67] (joint 95% LB: [2.25, 3.05]):
+      alpha_el allowing Gamma=11.3 meV: 2.50 - 3.39 (joint: 2.86 - 3.87)
+      alpha_el allowing Gamma=26.0 meV: 3.95 - 5.34 (joint: 4.51 - 6.10)
+      alpha_el = 1.0: Gamma_max =  1.03 -  2.08 meV (tau_min = 0.317 - 0.641 ps)
+      alpha_el = 1.5: Gamma_max =  2.56 -  4.55 meV (tau_min = 0.145 - 0.257 ps)
+      alpha_el = 2.0: Gamma_max =  4.42 -  7.61 meV (tau_min = 0.086 - 0.149 ps)
+      alpha_el = 2.5: Gamma_max =  6.61 - 11.27 meV (tau_min = 0.058 - 0.100 ps)
+      alpha_el = 3.0: Gamma_max =  9.12 - 15.56 meV (tau_min = 0.042 - 0.072 ps)
+      alpha_el = 3.4: Gamma_max = 11.36 - 19.54 meV (tau_min = 0.034 - 0.058 ps)
+      alpha_el = 4.0: Gamma_max = 15.15 - 26.72 meV (tau_min = 0.025 - 0.043 ps)
+
+  2e. O-K x=0.190 audit (QE, LA, B1g; joint 95% LBs) & x=0.190/0.215 narrow-CDW null bounds:
     O-K x=0.190 H0=0.216 QE : broad=+0.2025+/-0.0281 (Birge +/-0.0411, UL95_B=0.2701, chi2r=2.14)
     O-K x=0.190 H0=0.216 LA : broad=+0.0070+/-0.0075 (Birge +/-0.0115, UL95_B=0.0277, chi2r=2.37)
     O-K x=0.190 H0=0.216 B1g: broad=+0.0489+/-0.0141 (Birge +/-0.0180, UL95_B=0.0785, chi2r=1.62)
-      --> O-K I_QE/I_LA (H0=0.216): > 7.31 (95% Birge LB; vs 2.27-2.39 at x<=0.16)
+      --> O-K H0=0.216: I_QE/I_LA joint 95% LB > 6.65 (pt/UL95 = 7.31); I_QE/I_B1g = 4.14+/-1.74 (joint 95% LB > 2.21; vs 3.88-4.86 at x<=0.16)
     O-K x=0.190 H0=0.235 QE : broad=+0.2562+/-0.0393 (Birge +/-0.0657, UL95_B=0.3643, chi2r=2.80)
     O-K x=0.190 H0=0.235 LA : broad=+0.0151+/-0.0102 (Birge +/-0.0153, UL95_B=0.0416, chi2r=2.27)
     O-K x=0.190 H0=0.235 B1g: broad=+0.0492+/-0.0181 (Birge +/-0.0253, UL95_B=0.0912, chi2r=1.96)
-      --> O-K I_QE/I_LA (H0=0.235): > 6.16 (95% Birge LB; vs 2.27-2.39 at x<=0.16)
+      --> O-K H0=0.235: I_QE/I_LA joint 95% LB > 5.20 (pt/UL95 = 6.16); I_QE/I_B1g = 5.21+/-3.00 (joint 95% LB > 2.27; vs 3.88-4.86 at x<=0.16)
     O-K x=0.190 narrow(sig=0.013): -0.1029+/-0.0449 (Birge +/-0.0726) => UL95=0.0437 (0.80% of 1/8) | Birge UL95=0.0902 (1.66% of 1/8)
     O-K x=0.215 narrow(sig=0.013): -0.0132+/-0.0295 (Birge +/-0.0528) => UL95=0.0499 (0.92% of 1/8) | Birge UL95=0.0951 (1.75% of 1/8)
     O-K x=0.215 broad(sig=0.040):  -0.0032+/-0.0402 (Birge +/-0.0721) => UL95=0.0767 (1.41% of 1/8 narrow, 4.9% of 1/8 broad) | Birge UL95=0.1392
-
-  Exact OLS refits of Tam Cu-L3 raw H-scans on H in [0.10, 0.38]:
-    Cu-L3 [-18,18] x=0.190 (N=30): broad quadBG=0.3689+/-0.0873 (4.2sig), cubicBG=0.3438+/-0.0623 (5.5sig; Tam Fig.6: 0.3575+/-0.0370)
-    Cu-L3 [-18,18] x=0.190 narrow(0.012): -0.1815+/-0.0865 => UL95=0.0886 (4.60% of 1/8)
-    Cu-L3 [18,54] x=0.190 (Tam linear BG       , sig=0.025): 4a=-0.0103+/-0.0228, UL95=0.0384 => R_Cu(95%LB)> 7.72 => Gamma_eff < 0.05 meV (pV37) / 0.05 meV (pV32.9), tau > 13.16 ps
-    Cu-L3 [18,54] x=0.190 (Tam linear BG       , sig=0.044): 4a=-0.0351+/-0.0206, UL95=0.0236 => R_Cu(95%LB)>12.56 => Gamma_eff < 0.05 meV (pV37) / 0.05 meV (pV32.9), tau > 13.16 ps
-    Cu-L3 [18,54] x=0.190 (Conservative quad BG, sig=0.025): 4a=+0.0816+/-0.0180, UL95=0.1112 => R_Cu(95%LB)> 2.67 => Gamma_eff < 1.03 meV (pV37) / 1.27 meV (pV32.9), tau > 0.64 ps
-    Cu-L3 [18,54] x=0.190 (Conservative quad BG, sig=0.044): 4a=+0.1096+/-0.0249, UL95=0.1506 => R_Cu(95%LB)> 1.97 => Gamma_eff < 2.08 meV (pV37) / 2.35 meV (pV32.9), tau > 0.32 ps
     Cu-L3 [-18,18] x=0.215 narrow(0.012): +0.0037+/-0.0284 => UL95=0.0581 (3.01% of 1/8)
     Cu-L3 [-18,18] x=0.215 broad(0.040)@0.24: +0.0667+/-0.0307 => UL95=0.1175
+
+  2f. Direct lineshape-resolution diagnostic (breaking (Gamma, alpha_el) degeneracy at T=33.5K, pV eta=0.50):
+    DeltaE=37.0 meV | G= 2.0: E_pk= +3.8, FWHM=45.2 (1.22x) | G= 6.0: E_pk=+11.4, FWHM=61.8 (1.67x) | G=11.3: E_pk=+19.6, FWHM=81.2 (2.19x)
+    DeltaE=27.0 meV | G= 2.0: E_pk= +3.0, FWHM=33.6 (1.24x) | G= 6.0: E_pk= +9.4, FWHM=49.6 (1.84x) | G=11.3: E_pk=+17.0, FWHM=69.0 (2.56x)
+    DeltaE=16.0 meV | G= 2.0: E_pk= +2.0, FWHM=21.0 (1.31x) | G= 6.0: E_pk= +7.0, FWHM=36.2 (2.26x) | G=11.3: E_pk=+13.8, FWHM=56.2 (3.51x)
+    DeltaE=10.0 meV | G= 2.0: E_pk= +1.4, FWHM=14.2 (1.42x) | G= 6.0: E_pk= +5.4, FWHM=29.2 (2.92x) | G=11.3: E_pk=+12.2, FWHM=50.0 (5.00x)
+    DeltaE= 5.0 meV | G= 2.0: E_pk= +0.8, FWHM= 8.8 (1.76x) | G= 6.0: E_pk= +4.2, FWHM=23.8 (4.76x) | G=11.3: E_pk=+11.0, FWHM=45.4 (9.08x)
 
 ==============================================================================
 SECTION 3: HUANG ET AL. (2026) [arXiv:2602.11011] -> TAM WINDOW PREDICTIONS
@@ -86,7 +118,7 @@ SECTION 3: HUANG ET AL. (2026) [arXiv:2602.11011] -> TAM WINDOW PREDICTIONS
   x=0.166 T=31.0K (m= 9.03, G=29.45): O-K S(0)/S(14.5)=0.539 | Cu R_Cu(G37)=0.654, R_Cu(pV37)=0.680
   x=0.166 T=50.0K (m=10.41, G=29.01): O-K S(0)/S(14.5)=0.605 | Cu R_Cu(G37)=0.729, R_Cu(pV37)=0.749
   x=0.182 T=24.0K (m= 6.16, G=25.96): O-K S(0)/S(14.5)=0.549 | Cu R_Cu(G37)=0.732, R_Cu(pV37)=0.752
-  --> Huang x=0.182 mode at T=33.5K: O-K S(0)/S(14.5)=0.586 (vs Tam x=0.19 > 6.16-7.31); Cu R_Cu=0.792 (vs Tam x=0.19 > 1.97-12.57)
+  --> Huang x=0.182 mode at T=33.5K: O-K S(0)/S(14.5)=0.586 (ratio to B1g=0.832); Cu R_Cu(pV37)=0.792 (needs alpha_el=2.49-3.37 for quad-BG R_lb=1.97-2.67)
 
 ==============================================================================
 SECTION 4: AUDIT OF MIAO (2021) & LIN (2020) LSCO21 vs TAM (2026) x=0.215
@@ -154,5 +186,5 @@ SECTION 6: HARMONIZED CORRELATION LENGTHS xi_HWHM = a / (2*pi*HWHM)
   von Arx 2023 (T<=30K): x=0.120:60.4 A, x=0.138:42.6 A, x=0.145:18.0 A, x=0.160:11.4 A (below lambda_4a=15.1 A!)
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED IN 34.57 s.
+ALL VERIFICATION ASSERTIONS PASSED IN 36.23 s.
 ==============================================================================

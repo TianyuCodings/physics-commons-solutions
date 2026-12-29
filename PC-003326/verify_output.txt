@@ -1,8 +1,8 @@
-==========================================================================
+==============================================================================
 SECTION 1: THEOREM 1 — EXACT AUDIT OF HUANG ET AL. (arXiv:2602.11011)
-==========================================================================
+==============================================================================
 [PASS] Theorem 1 Matsubara identity vs FDT quadrature: max rel err = 1.29e-14
-[PASS] T=0 real-space G_0(r) asymptotic decay rate (m=6.16, G=25.96): kappa_eff = 26.631 vs exact w0 = 26.685 (claimed m = 6.16)
+[PASS] T=0 real-space G_0(r) asymptotic decay rate (m=6.16, G=25.96, c=1): kappa_eff*c = 26.631 vs exact w0 = 26.685 (claimed m = 6.16)
 [PASS] Exact m=0, T->0 limit: c/xi_2 = 45.0333 vs sqrt(3)*G = 45.0333 meV
 
 Table 1A: Complete 14-point diagnostic audit of Huang et al. (2602.11011, Fig. S8)
@@ -22,11 +22,18 @@ Table 1A: Complete 14-point diagnostic audit of Huang et al. (2602.11011, Fig. S
   0.166   80  12.38  29.02  31.55  0.920  17.15  19.73   41.18    54.66   0.01280
   0.182   24   6.16  25.96  26.69  0.973  13.71  15.83   42.68    58.85   0.01248
 
-Table 1B: T = 24 K doping evolution normalized to x = 0.120
-  x=0.120: claimed xi_m=1.000 | xi_stat=1.000 | xi_2(24K)=1.000 | xi_HW(24K)=1.000 | chi(0,0)=1.000 | S_24K(0)=1.000
-  x=0.145: claimed xi_m=1.211 | xi_stat=0.990 | xi_2(24K)=0.984 | xi_HW(24K)=0.959 | chi(0,0)=0.979 | S_24K(0)=0.924
-  x=0.166: claimed xi_m=1.743 | xi_stat=0.632 | xi_2(24K)=0.586 | xi_HW(24K)=0.560 | chi(0,0)=0.399 | S_24K(0)=0.527
-  x=0.182: claimed xi_m=2.381 | xi_stat=0.632 | xi_2(24K)=0.585 | xi_HW(24K)=0.558 | chi(0,0)=0.399 | S_24K(0)=0.523
+Table 1B: T = 24 K velocity-normalized length ratios (xi/c) normalized to x = 0.120
+  (Physical xi ratios equal (xi/c) ratios ONLY under the doping-independent c assumption!)
+  x=0.120: claimed (1/m)=1.000 | (xi_stat/c)=1.000 | (xi_2/c)=1.000 | (xi_HW/c)=1.000 | chi(0,0)=1.000 | S_24K(0)=1.000
+  x=0.145: claimed (1/m)=1.211 | (xi_stat/c)=0.990 | (xi_2/c)=0.984 | (xi_HW/c)=0.959 | chi(0,0)=0.979 | S_24K(0)=0.924
+  x=0.166: claimed (1/m)=1.743 | (xi_stat/c)=0.632 | (xi_2/c)=0.586 | (xi_HW/c)=0.560 | chi(0,0)=0.399 | S_24K(0)=0.527
+  x=0.182: claimed (1/m)=2.381 | (xi_stat/c)=0.632 | (xi_2/c)=0.585 | (xi_HW/c)=0.558 | chi(0,0)=0.399 | S_24K(0)=0.523
+
+Velocity-dependence sensitivity between x=0.120 and x=0.182 (T=24 K):
+  Increase in c/xi (= shrinkage of xi/c, or of xi if c=const): stat=1.582x, xi_2=1.708x, HWHM=1.792x
+  Required c(0.182)/c(0.120) just to keep xi CONSTANT:         stat=1.582x, xi_2=1.708x, HWHM=1.792x
+  Required c(0.182)/c(0.120) to match claimed 2.381x growth: stat=3.767x, xi_2=4.066x, HWHM=4.265x
+  Required c(x -> x_c) for diverging xi at finite Gamma~26 meV: c -> infinity
 
 [PASS] DHO T->0 limit gamma = pi*R*kB/(3*G_low) verified (< 2e-4)
 2D BZ-integrated Huang Eq.(1) (m=0, G=26 meV, hc=390 meV A, N=4):
@@ -36,9 +43,9 @@ Clean (d=2, z=1) O(4) hyperscaling gamma_O(4)(T) [hc = 390 meV A]:
   T= 2.0 K: free = 0.05298, interacting (~0.8x) = 0.04238 mJ/(mol K^2)
   T=10.0 K: free = 0.26490, interacting (~0.8x) = 0.21192 mJ/(mol K^2)
 
-==========================================================================
+==============================================================================
 SECTION 2: RG SCALING & STATISTICAL AUDIT OF arXiv:2602.11011
-==========================================================================
+==============================================================================
 Unweighted ICP-AES reproduction of Huang et al.:
   A=82.22±16.78, xc=0.1954±0.0074, nu=0.744±0.086, B=0.248±0.115
   Published (SI p.4, mislabeled '95% CI'): A=81.68±16.2, xc=0.195±0.007, nu=0.74±0.08, B=0.25±0.11
@@ -71,9 +78,9 @@ Correlated per-crystal Monte Carlo (N=2000 draws, fixed seed=202603326):
   Huang (T^nu) [unw MC] (n_conv=1772): median=0.735, 68% CI=[0.563, 1.057], 95% CI=[0.463, 1.384]
   RG T^1 add   [unw MC] (n_conv=1879): median=0.821, 68% CI=[0.434, 1.839], 95% CI=[0.272, 2.072]
 
-==========================================================================
-SECTION 3: THEOREMS 2A & 2B — EXACT DIGAMMA/TRIGAMMA THERMODYNAMIC BOUNDS
-==========================================================================
+==============================================================================
+SECTION 3: LEMMA 2.1, THEOREM 2A & FIXED- VS T-DEPENDENT PARAMETER TESTS
+==============================================================================
 [PASS] Lemma 2.1 exact trigamma K(y) vs quadrature: max rel err = 6.04e-14
 [PASS] Glaisher-Kinkelin constants verified (< 1e-9):
   C_F(0) = ln(A) = 0.2487544770 (num: 0.2487544770)
@@ -81,11 +88,11 @@ SECTION 3: THEOREMS 2A & 2B — EXACT DIGAMMA/TRIGAMMA THERMODYNAMIC BOUNDS
   Exact UV scale prefactor A^12 * e^(-3/2) / (2*pi) = 0.70270132
 
 [PASS] Zhu et al. (2023) Eq. (12) benchmarks:
-  LSCO p=0.22 (26 K): 16.34 vs published 16.5±3 mJ/(mol K^2); w_c=10 meV frac = 0.926 vs 0.93
-  LSCO p=0.14 (35 K): 4.99 vs published 5±1 mJ/(mol K^2)
-  Fixed-xi (19 A, hG_d=4.6 meV) T-dependence: [19.117, 19.109, 19.08, 18.894, 18.374, 16.337] mJ/(mol K^2)
-    Delta(2->10 K) = 0.706 vs Girod 2.0*ln(5)=3.22 (4.6x too flat!)
-    Delta(0.5->2 K) = 0.0364 vs Eu-LSCO 2.5*ln(4)=3.47 (95x too flat!)
+  LSCO p=0.22 (26 K, B=0): 16.34 vs published 16.5±3 mJ/(mol K^2); w_c=10 meV frac = 0.926 vs 0.93
+  LSCO p=0.14 (35 K, B=0): 4.99 vs published 5±1 mJ/(mol K^2)
+  Fixed-(26 K, B=0) parameter extrapolation (xi=19 A, hG_d=4.6 meV): [19.117, 19.109, 19.08, 18.894, 18.374, 16.337] mJ/(mol K^2)
+    Delta(2->10 K) = 0.706 vs Girod 2.0*ln(5)=3.22 (4.6x too flat)
+    Delta(0.5->2 K) = 0.0364 vs Eu-LSCO 2.5*ln(4)=3.47 (95x too flat)
 
 Theorem 2A exact slope-retention thresholds y_*(f):
   f = 0.90: y_* = 0.03575 => hbar*Gamma_0 / (kB*T_min) <= 0.2246
@@ -121,7 +128,7 @@ Planckian z=2 quantum-critical correlation length xi_QC(p*, T) (alpha=1):
   Eu-LSCO p=0.24 (0.5 K): N=1 -> 23.5a (89 A), N=4 -> 47.1a (178 A), N=12 -> 81.6a (308 A)
   LSCO p=0.22    (2.0 K): N=1 -> 13.2a (50 A), N=4 -> 26.3a (99 A), N=12 -> 45.6a (172 A)
 
-Table 2B: Minimax free-D test (free D > 0, q_max = q_BZ) for N=12 ICAF:
+Table 2B: Minimax free-D test (constant D > 0, constant xi_0, q_max = q_BZ) for N=12 ICAF:
   Eu-LSCO p=0.24 (0.5-10 K, B=2.5):
     xi0= 20 A (  5.3a): rms=0.989 mJ/(mol K^2), opt hD=  622 meV A^2, B_loc(Tmin)=0.10, B_loc(Tmax)=7.72
     xi0= 50 A ( 13.2a): rms=0.691 mJ/(mol K^2), opt hD= 1452 meV A^2, B_loc(Tmin)=0.27, B_loc(Tmax)=5.19
@@ -136,30 +143,125 @@ Table 2B: Minimax free-D test (free D > 0, q_max = q_BZ) for N=12 ICAF:
     xi0=120 A ( 31.8a): rms=0.061 mJ/(mol K^2), opt hD= 3717 meV A^2, B_loc(Tmin)=1.44, B_loc(Tmax)=2.38
     xi0=200 A ( 53.1a): rms=0.028 mJ/(mol K^2), opt hD= 4421 meV A^2, B_loc(Tmin)=1.72, B_loc(Tmax)=2.17
 
-Direct tests of Arpaia et al. (2023) CDF Eq. (2) and clean d=2, z=3 nematic:
+[PASS] Exact BZ DHO DOS rho1_dho vs 2D q-quadrature: 36.377778 vs 36.377778 (rel err 1.88e-12)
+[PASS] Exact 1-real-field BZ sum rule (nQ=1, g=10.0): int_0^inf rho1(w) dw = 1.00000000
+[PASS] Exact 1-real-field BZ sum rule (nQ=4, g=50.0): int_0^inf rho1(w) dw = 1.00000000
+
+Direct tests of Arpaia et al. (2023) CDF Eq. (2) — Fixed parameters:
   YBCO p=0.185 (global fit Fig.2: w0=5, g=1.6) : gamma(0.5..10 K) = [36.475, 36.455, 36.378, 35.922, 34.84] | Delta(0.5->2 K)=0.097, Delta(0.5->10 K)=1.636
   YBCO p=0.185 (HR RIXS p.7: w0=10, g=1.0)     : gamma(0.5..10 K) = [17.962, 17.962, 17.963, 17.973, 18.007] | Delta(0.5->2 K)=-0.002, Delta(0.5->10 K)=-0.045
   Bi2212 p=0.19 (global fit Fig.S2: w0=7, g=1.0): gamma(0.5..10 K) = [18.024, 18.023, 18.019, 17.991, 17.907] | Delta(0.5->2 K)=0.005, Delta(0.5->10 K)=0.117
-  Clean d=2, z=3 (g0 + A*T^-1/3) vs Eu-LSCO ln(1/T) [0.5-10 K]: g0=8.86, A=9.40, max |dev| = 0.61 mJ/(mol K^2) (4.8%)
 
-Theorem 2B: Spectral-Density Mapping P(Gamma) <-> C(T)/T:
-  [PASS] Power-law Griffiths P(G)~G^-0.3: gamma(4K)/gamma(1K) = 0.65975 vs exact 4^-0.3 = 0.65975
-  Published Arrhenius glass P(E0) (per mole of active modes, Nm=1):
-    Campbell LSCO p=0.168 (E0=19.9K, dE/E=0.8): gamma(0.5..10 K) = [8078.4, 3947.7, 1892.5, 678.5, 302.6] (g(0.5)/g(10) = 26.7x ~ 1/T!)
-    Campbell LSCO p=0.188 (E0=13.9K, dE/E=1.2): gamma(0.5..10 K) = [7937.8, 3831.8, 1803.1, 628.6, 280.0] (g(0.5)/g(10) = 28.4x ~ 1/T!)
-    Missiaen Eu-LSCO p=0.21 (E0=70K, dE/E=0.3): gamma(0.5..10 K) = [8313.0, 4155.8, 2077.0, 828.8, 409.6] (g(0.5)/g(10) = 20.3x ~ 1/T!)
-  Flat local P(G)=P_0 (B=2.5): 1/(Nm*P_0) = 300.12 meV (Nm=3 => hG_max/f_act = 900.36 meV):
-    hG_min=0.00 meV: gamma(0.5..10 K)=[23.99, 22.25, 20.52, 18.23, 16.5] | B_eff(0.5-2 K)=2.50, B_eff(2-10 K)=2.50
-    hG_min=0.05 meV: gamma(0.5..10 K)=[22.81, 21.62, 20.19, 18.09, 16.43] | B_eff(0.5-2 K)=1.89, B_eff(2-10 K)=2.34
-    hG_min=0.20 meV: gamma(0.5..10 K)=[20.71, 20.21, 19.35, 17.71, 16.23] | B_eff(0.5-2 K)=0.98, B_eff(2-10 K)=1.94
-    hG_min=1.00 meV: gamma(0.5..10 K)=[16.99, 16.94, 16.78, 16.19, 15.32] | B_eff(0.5-2 K)=0.15, B_eff(2-10 K)=0.91
-    Sum-rule check Eu-LSCO (gamma_0=5 -> T0^fl=213 K): hG_max = 26.1 meV => f_act = 2.9% (Nm=3) / 8.7% (Nm=1)
-    Sum-rule check Eu-LSCO (gamma_0=0 -> T0=1570 K)  : hG_max = 192.5 meV => f_act = 21.4% (Nm=3) / 64.2% (Nm=1)
-    Sum-rule check Bi2201 #3 (gamma_0=0 -> T0=100 K) : hG_max = 12.3 meV => f_act = 1.4% (Nm=3) / 4.1% (Nm=1)
+Direct tests of Arpaia et al. (2023) CDF WITH T-dependent omega_0(T) = w0_0 + c1*T (const gamma):
+  Normal-state linear slope YBCO: c1 = 0.07317 meV/K = 0.849 kB
+  Benchmark curvature ratio Delta(0.5->2)/Delta(2->10): exact log = 0.861, exact linear = 0.188
+  YBCO w0(T)=5.0 + 0.0732 T, g=1.6:
+    -d2F/dT2  (0.5, 2, 10 K) = [36.23, 35.42, 31.08] | D(0.5->2)/D(2->10) = 0.187
+    dS_LW/dT  (0.5, 2, 10 K) = [36.31, 35.73, 32.32] | D(0.5->2)/D(2->10) = 0.169
+    fixed-par (0.5, 2, 10 K) = [36.39, 36.06, 33.64] | D(0.5->2)/D(2->10) = 0.139
+  YBCO w0(T)=4.5 + 0.0732 T, g=1.0:
+    -d2F/dT2  (0.5, 2, 10 K) = [23.38, 22.86, 20.43] | D(0.5->2)/D(2->10) = 0.212
+    dS_LW/dT  (0.5, 2, 10 K) = [23.44, 23.08, 21.32] | D(0.5->2)/D(2->10) = 0.200
+    fixed-par (0.5, 2, 10 K) = [23.49, 23.31, 22.27] | D(0.5->2)/D(2->10) = 0.180
+  Bi2212 w0(T)=7.0 + 0.075 T, g=1.0:
+    -d2F/dT2  (0.5, 2, 10 K) = [17.93, 17.65, 16.27] | D(0.5->2)/D(2->10) = 0.202
+    dS_LW/dT  (0.5, 2, 10 K) = [17.96, 17.77, 16.8] | D(0.5->2)/D(2->10) = 0.194
+    fixed-par (0.5, 2, 10 K) = [17.99, 17.9, 17.35] | D(0.5->2)/D(2->10) = 0.179
+  YBCO QCP w0(T)=0 + 0.0732 T, g=1.6:
+    -d2F/dT2  (0.5, 2, 10 K) = [71.34, 54.9, 36.46] | D(0.5->2)/D(2->10) = 0.891
+    dS_LW/dT  (0.5, 2, 10 K) = [74.78, 58.34, 39.86] | D(0.5->2)/D(2->10) = 0.890
+    fixed-par (0.5, 2, 10 K) = [80.22, 63.77, 45.27] | D(0.5->2)/D(2->10) = 0.889
 
-==========================================================================
-SECTION 4: ELECTRON-DOPED NCCO BENCHMARK (MOTOYAMA ET AL., NATURE 2007)
-==========================================================================
+Clean d=2, z=3 (g0 + A*T^-1/3) vs Eu-LSCO ln(1/T) [0.5-10 K]: g0=8.86, A=9.40, max |dev| = 0.61 mJ/(mol K^2) (4.8%)
+
+==============================================================================
+SECTION 4: THEOREM 2B (T-INDEPENDENT P(Gamma)) & ARRHENIUS TIMESCALE AUDIT
+==============================================================================
+[PASS] Power-law Griffiths P(G)~G^-0.3: gamma(4K)/gamma(1K) = 0.65975 vs exact 4^-0.3 = 0.65975
+Flat T-independent local P(G)=P_0 (B=2.5): 1/(Nm*P_0) = 300.12 meV (Nm=3 => hG_max/f_act = 900.36 meV):
+  hG_min=0.00 meV: gamma(0.5..10 K)=[23.99, 22.25, 20.52, 18.23, 16.5] | B_eff(0.5-2 K)=2.50, B_eff(2-10 K)=2.50
+  hG_min=0.05 meV: gamma(0.5..10 K)=[22.81, 21.62, 20.19, 18.09, 16.43] | B_eff(0.5-2 K)=1.89, B_eff(2-10 K)=2.34
+  hG_min=0.20 meV: gamma(0.5..10 K)=[20.71, 20.21, 19.35, 17.71, 16.23] | B_eff(0.5-2 K)=0.98, B_eff(2-10 K)=1.94
+  hG_min=1.00 meV: gamma(0.5..10 K)=[16.99, 16.94, 16.78, 16.19, 15.32] | B_eff(0.5-2 K)=0.15, B_eff(2-10 K)=0.91
+  Sum-rule check Eu-LSCO (gamma_0=5 -> T0^fl=213 K): hG_max = 26.1 meV => f_act = 2.9% (Nm=3) / 8.7% (Nm=1)
+  Sum-rule check Eu-LSCO (gamma_0=0 -> T0=1570 K)  : hG_max = 192.5 meV => f_act = 21.4% (Nm=3) / 64.2% (Nm=1)
+  Sum-rule check Bi2201 #3 (gamma_0=0 -> T0=100 K) : hG_max = 12.3 meV => f_act = 1.4% (Nm=3) / 4.1% (Nm=1)
+
+Non-equilibrium relaxation-time audit of published Arrhenius spin-glass fits:
+  Michon AC calorimetry f= 0.5 Hz => tau_meas = 1/(2*omega) = 0.1592 s, ln(tau_meas/tau_inf) = 28.10
+  Michon AC calorimetry f=20.0 Hz => tau_meas = 1/(2*omega) = 0.0040 s, ln(tau_meas/tau_inf) = 24.41
+  Missiaen (2025) Eu-LSCO p=0.21 (E0=70 K, dE/E=0.3):
+    T= 0.5 K: median tau = 6.33e+47 s | frozen frac (20Hz/0.5Hz/10s) = 99.7% / 99.7% / 99.5% (E_cut=12.2/14.0/16.1 K)
+    T= 2.0 K: median tau = 1.59e+02 s | frozen frac (20Hz/0.5Hz/10s) = 84.4% / 74.5% / 60.4% (E_cut=48.8/56.2/64.5 K)
+    T= 5.0 K: median tau = 1.20e-07 s | frozen frac (20Hz/0.5Hz/10s) = 0.7% / 0.0% / 0.0% (E_cut=122.0/140.5/161.2 K)
+    T=10.0 K: median tau = 1.10e-10 s | frozen frac (20Hz/0.5Hz/10s) = 0.0% / 0.0% / 0.0% (E_cut=244.1/281.0/322.4 K)
+  Campbell (2025) LSCO p=0.168   (E0=19.9 K, dE/E=0.8):
+    T= 0.5 K: median tau = 1.93e+04 s | frozen frac (20Hz/0.5Hz/10s) = 76.7% / 71.9% / 66.4% (E_cut=12.2/14.0/16.1 K)
+    T= 2.0 K: median tau = 2.10e-09 s | frozen frac (20Hz/0.5Hz/10s) = 3.9% / 1.3% / 0.3% (E_cut=48.8/56.2/64.5 K)
+    T= 5.0 K: median tau = 5.35e-12 s | frozen frac (20Hz/0.5Hz/10s) = 0.0% / 0.0% / 0.0% (E_cut=122.0/140.5/161.2 K)
+    T=10.0 K: median tau = 7.32e-13 s | frozen frac (20Hz/0.5Hz/10s) = 0.0% / 0.0% / 0.0% (E_cut=244.1/281.0/322.4 K)
+  Compare H2 active modes at T=0.5 K (hbar*Gamma ~ kB*T): tau ~ 1.53e-11 s << tau_meas (~10^-2 s) [equilibrated]
+
+==============================================================================
+SECTION 5: THEOREM 2C — GROWING DAMPING gamma(T) AT FINITE xi (HYPOTHESIS H3)
+==============================================================================
+Theorem 2C asymptotic convergence check at p=p_c (Nd-LSCO, nQ=1, K0 = 4.115 mJ/(mol K^2)):
+  T=0.02 K (y0= 8.79): exact -d2F/dT2 = 761.70 vs analytic = 761.97 (rel err = 0.0004)
+  T=0.05 K (y0= 3.79): exact -d2F/dT2 = 697.83 vs analytic = 699.16 (rel err = 0.0019)
+  T=0.10 K (y0= 2.01): exact -d2F/dT2 = 647.51 vs analytic = 651.68 (rel err = 0.0064)
+  T=0.20 K (y0= 1.07): exact -d2F/dT2 = 592.41 vs analytic = 604.25 (rel err = 0.0200)
+  T=0.50 K (y0= 0.47): exact -d2F/dT2 = 505.17 vs analytic = 541.71 (rel err = 0.0723)
+
+[PASS] Caprara printed rho_B sum rule (g=10): no-typo = 2.000000 (1 complex field, q in rad, 4 pockets), with-typo = 0.200000; low-T (0.5-10 K) impact = 0.13% (< 0.2%)
+
+Caprara et al. (2012.11697) Nd-LSCO p=0.24 across all 4 thermodynamic prescriptions (exp C_el/T - gamma_0 ~ 18.3 mJ/(mol K^2) at 0.5 K):
+  [Caprara printed rho_B]:
+    -d2F/dT2  : gamma(0.5, 2, 10 K) = [124.78, 99.41, 64.47] | B_eff(0.5-2)= 18.30, B_eff(2-10)= 21.71 | ratio vs 18.3 =  6.82x
+    dS_LW/dT  : gamma(0.5, 2, 10 K) = [130.03, 104.52, 68.5] | B_eff(0.5-2)= 18.40, B_eff(2-10)= 22.38 | ratio vs 18.3 =  7.11x
+    (du/dT)/T : gamma(0.5, 2, 10 K) = [135.03, 109.68, 73.15] | B_eff(0.5-2)= 18.29, B_eff(2-10)= 22.70 | ratio vs 18.3 =  7.38x
+    fixed-g   : gamma(0.5, 2, 10 K) = [139.93, 114.42, 76.97] | B_eff(0.5-2)= 18.40, B_eff(2-10)= 23.27 | ratio vs 18.3 =  7.65x
+  [Exact 1-real BZ (nQ=1)]:
+    -d2F/dT2  : gamma(0.5, 2, 10 K) = [367.95, 274.48, 143.72] | B_eff(0.5-2)= 67.42, B_eff(2-10)= 81.25 | ratio vs 18.3 = 20.11x
+    dS_LW/dT  : gamma(0.5, 2, 10 K) = [383.33, 288.21, 151.88] | B_eff(0.5-2)= 68.61, B_eff(2-10)= 84.71 | ratio vs 18.3 = 20.95x
+    (du/dT)/T : gamma(0.5, 2, 10 K) = [398.18, 302.9, 163.19] | B_eff(0.5-2)= 68.73, B_eff(2-10)= 86.81 | ratio vs 18.3 = 21.76x
+    fixed-g   : gamma(0.5, 2, 10 K) = [412.51, 315.51, 170.6] | B_eff(0.5-2)= 69.97, B_eff(2-10)= 90.04 | ratio vs 18.3 = 22.54x
+  [Exact 1-real BZ (nQ=4)]:
+    -d2F/dT2  : gamma(0.5, 2, 10 K) = [903.4, 610.85, 242.2] | B_eff(0.5-2)=211.03, B_eff(2-10)=229.06 | ratio vs 18.3 = 49.37x
+    dS_LW/dT  : gamma(0.5, 2, 10 K) = [940.84, 640.12, 253.95] | B_eff(0.5-2)=216.92, B_eff(2-10)=239.95 | ratio vs 18.3 = 51.41x
+    (du/dT)/T : gamma(0.5, 2, 10 K) = [977.69, 674.34, 275.35] | B_eff(0.5-2)=218.82, B_eff(2-10)=247.91 | ratio vs 18.3 = 53.43x
+    fixed-g   : gamma(0.5, 2, 10 K) = [1012.47, 700.75, 285.24] | B_eff(0.5-2)=224.86, B_eff(2-10)=258.17 | ratio vs 18.3 = 55.33x
+
+Theorem 2C unrescaled amplitude vs T_FL = m/gamma(T) tension (m=10 meV, nu=1000 meV):
+  Caprara printed rho_B (q in rad, 1 complex field) [K0=1.374 mJ/(mol K^2)]:
+    Caprara Nd-LSCO (A=0.12): asymp B_diss = 2*K0/A = 22.90 mJ/(mol K^2) (7.2x vs exp B=3.2)
+    Caprara Eu-LSCO (A=0.27): asymp B_diss = 2*K0/A = 10.18 mJ/(mol K^2) (4.1x vs exp B=2.5)
+    Unrescaled Eu-LSCO (B=2.5): max dg/dln(1/T) = 0.9098 => g(0.5K)=3.725 (from g(10K)=1) => w0(0.5K)=m/g=2.68 meV (31.1 K >> 0.5 K)
+    Unrescaled Nd-LSCO (B=3.2): max dg/dln(1/T) = 1.1645 => g(0.5K)=4.488 (from g(10K)=1) => w0(0.5K)=m/g=2.23 meV (25.9 K >> 0.5 K)
+  Exact 1-real BZ (nQ=1, q in rlu) [K0=4.115 mJ/(mol K^2)]:
+    Caprara Nd-LSCO (A=0.12): asymp B_diss = 2*K0/A = 68.58 mJ/(mol K^2) (21.4x vs exp B=3.2)
+    Caprara Eu-LSCO (A=0.27): asymp B_diss = 2*K0/A = 30.48 mJ/(mol K^2) (12.2x vs exp B=2.5)
+    Unrescaled Eu-LSCO (B=2.5): max dg/dln(1/T) = 0.3038 => g(0.5K)=1.910 (from g(10K)=1) => w0(0.5K)=m/g=5.24 meV (60.8 K >> 0.5 K)
+    Unrescaled Nd-LSCO (B=3.2): max dg/dln(1/T) = 0.3888 => g(0.5K)=2.165 (from g(10K)=1) => w0(0.5K)=m/g=4.62 meV (53.6 K >> 0.5 K)
+  Exact 1-real BZ (nQ=4, q in rlu) [K0=10.336 mJ/(mol K^2)]:
+    Caprara Nd-LSCO (A=0.12): asymp B_diss = 2*K0/A = 172.27 mJ/(mol K^2) (53.8x vs exp B=3.2)
+    Caprara Eu-LSCO (A=0.27): asymp B_diss = 2*K0/A = 76.56 mJ/(mol K^2) (30.6x vs exp B=2.5)
+    Unrescaled Eu-LSCO (B=2.5): max dg/dln(1/T) = 0.1209 => g(0.5K)=1.362 (from g(10K)=1) => w0(0.5K)=m/g=7.34 meV (85.2 K >> 0.5 K)
+    Unrescaled Nd-LSCO (B=3.2): max dg/dln(1/T) = 0.1548 => g(0.5K)=1.464 (from g(10K)=1) => w0(0.5K)=m/g=6.83 meV (79.3 K >> 0.5 K)
+
+Zhu et al. (2023) LSCO p=0.22 spin fluctuations with T-dependent Gamma_delta(T) at FIXED xi=19 A (H3):
+  BZ geometric constant <1/(1+xi^2 R(Q))>_BZ = 0.039072 => K_zhu = 87.947 mJ/(mol K^2)*meV
+  Required c_log = d(1/hG_delta)/dln(1/T) for unrescaled B=2.0: 0.02274 meV^-1
+  T= 0.5 K: hG_delta(T) = 3.255 meV | -d2F/dT2 = 24.02, dS_LW/dT = 25.02 mJ/(mol K^2)
+  T= 1.0 K: hG_delta(T) = 3.431 meV | -d2F/dT2 = 22.61, dS_LW/dT = 23.61 mJ/(mol K^2)
+  T= 2.0 K: hG_delta(T) = 3.627 meV | -d2F/dT2 = 21.18, dS_LW/dT = 22.18 mJ/(mol K^2)
+  T= 5.0 K: hG_delta(T) = 3.923 meV | -d2F/dT2 = 19.12, dS_LW/dT = 20.10 mJ/(mol K^2)
+  T=10.0 K: hG_delta(T) = 4.182 meV | -d2F/dT2 = 17.23, dS_LW/dT = 18.17 mJ/(mol K^2)
+  T=26.0 K: hG_delta(T) = 4.600 meV | -d2F/dT2 = 13.82, dS_LW/dT = 14.63 mJ/(mol K^2)
+  Effective log slopes (-d2F/dT2): B_eff(0.5-2 K) = 2.04, B_eff(2-10 K) = 2.46 mJ/(mol K^2) [target B=2.0]
+
+==============================================================================
+SECTION 6: ELECTRON-DOPED NCCO BENCHMARK (MOTOYAMA ET AL., NATURE 2007)
+==============================================================================
 NCCO hbar*vF = 1448.1 meV A => xi_th(T)/a = 1361.0 / T(K)
 Motoyama Eq. (2) [xi*/a = 0.96/(0.171 - x)] + xi* = 2.6*xi_th => T*(x) = 3686 * (0.171 - x) K:
   x=0.038: xi*/a =   7.2 ( 28.4 A), T* =   490 K
@@ -169,6 +271,6 @@ Motoyama Eq. (2) [xi*/a = 0.96/(0.171 - x)] + xi* = 2.6*xi_th => T*(x) = 3686 * 
   x=0.145: xi*/a =  36.9 (145.1 A), T* =    96 K
 Clean (d=2, z=1) AF QCP in NCCO (Nm=3, hc_sw=820 meV A): gamma_AF(T=0.5 K) = 0.00244 mJ/(mol K^2) (vanishes as T^+1!)
 
-==========================================================================
-ALL ASSERTIONS AND VERIFICATION CHECKS PASSED! (elapsed: 44.6 s)
-==========================================================================
+==============================================================================
+ALL ASSERTIONS AND VERIFICATION CHECKS PASSED! (elapsed: 44.1 s)
+==============================================================================

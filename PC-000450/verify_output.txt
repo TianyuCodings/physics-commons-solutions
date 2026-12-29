@@ -15,7 +15,7 @@ MODULE 1: BM Benchmarks & Exact Two-Scale HF Screening Hierarchy (d_CI vs d_H = 
    10.00 |    23.68       1.000 |     30.53 |         10.49
    25.00 |    23.68       1.000 |     34.55 |         15.15
    40.00 |    23.68       1.000 |     35.82 |         16.67
-  [PASS] Module 1 assertions verified.
+  [PASS] Module 1 assertions verified (4.23 s).
 
 ====================================================================================
 MODULE 2: Full 19-G Multiband Matrix RPA + Intervalley K-Phonon on Interpolated HF Bands
@@ -33,47 +33,101 @@ MODULE 2: Full 19-G Multiband Matrix RPA + Intervalley K-Phonon on Interpolated 
   25.00  34.9  0.86 |  -0.000  -0.023   0.00 |  -0.000  -0.196   0.00   1 0.47 |  -0.024 0.01  Y |  -0.037  -0.024
   40.00  36.1  1.03 |  -0.000  -0.021   0.00 |  -0.000  -0.129   0.00   1 0.38 |  -0.021 0.04  Y |  -0.031  -0.021
 
-  Direct Barrier (2412.01577) & Gao STO (2412.01578) in K-phonon + Matrix RPA:
-                    Device  W_HF   DOS |  1x+RPA  Tc1xR |  32+RPA  Tc32R |    RPA0
-          Barrier n=0.0e12  35.1  1.18 |  -0.027   0.00 |  -0.194   0.00 |  -0.027
-          Barrier n=0.5e12  15.3 11.21 |  -0.549   0.55 |  -2.964   9.16 |  -0.089
-          Barrier n=1.0e12  14.0 12.14 |  -0.614   0.79 |  -3.144   9.51 |  -0.088
-          Barrier n=2.5e12  12.5 13.21 |  -0.688   1.04 |  -3.348   9.89 |  -0.086
-    Gao STO (3.5nm,eps=10)  27.6  5.50 |  -0.148   0.00 |  -1.639   5.22 |  -0.086
-  [PASS] Module 2 assertions verified.
+  Direct Barrier (2412.01577) & Gao STO (2412.01578, Voronoi q=0 reg.) in K-phonon + Matrix RPA:
+                        Device  W_HF   DOS |  1x+RPA  Tc1xR |  32+RPA  Tc32R |    RPA0
+              Barrier n=0.0e12  35.1  1.18 |  -0.027   0.00 |  -0.194   0.00 |  -0.027
+              Barrier n=0.5e12  15.3 11.21 |  -0.549   0.55 |  -2.964   9.16 |  -0.089
+              Barrier n=1.0e12  14.0 12.14 |  -0.614   0.79 |  -3.144   9.51 |  -0.088
+              Barrier n=2.5e12  12.5 13.21 |  -0.688   1.04 |  -3.348   9.89 |  -0.086
+      Gao STO D1 eps=5 (noSTO)  36.3  1.07 |  -0.021   0.00 |  -0.147   0.00 |  -0.021
+    Gao STO D1 eps=8000 (k=10)  27.4  4.25 |  -0.107   0.00 |  -1.437   4.59 |  -0.073
+   Gao STO D1 eps=19000 (k=10)  27.4  4.28 |  -0.108   0.00 |  -1.445   4.64 |  -0.073
+  [PASS] Module 2 assertions verified (40.95 s).
 
 ====================================================================================
-MODULE 3: Dynamic Plasmon Eliashberg WITH vs WITHOUT Self-Consistent Band Unflattening
+MODULE 3: Dynamic Plasmon Eliashberg — Mesh Convergence & Fine eta_F in [0, 1] Scan
 ====================================================================================
   [Benchmark] Peng eq (B20): Z0_num=2.50090 vs Z0_ana=2.49285 (rel err=3.23e-03), brute-force 1111-mode eig=0.99761
 
-  3A. Dynamic Plasmon T_c(d) [K] vs Fock weight eta_F (Koshino 1.05 deg, kappa=6.0, nu=2.0):
-  d(nm) |   BM:Tc | eta=0(H) eta=.25 eta=.50 eta=1(HF) | HF+3.2Kph
-   0.35 |  0.0007 |   0.0000  0.0002  0.0000    0.0000 |    1.5804
-   1.00 |  0.3523 |   0.0053  0.0355  0.0553    0.0199 |    0.8572
-   3.00 |  0.9982 |   0.0830  0.8665  0.6850    0.3493 |    1.5464
-   5.00 |  1.2162 |   0.5056  1.8819  1.1807    0.3675 |    1.5311
-  10.00 |  1.3303 |   1.4620  2.5753  0.3815    0.0019 |    0.1292
-  25.00 |  1.0179 |   1.5543  0.6268  0.0005    0.0000 |    0.0000
-  40.00 |  0.7027 |   1.0122  0.0666  0.0000    0.0000 |    0.0000
+  3A. Mesh-Convergence Check & q=0 Artifact Diagnosis (20f_q10[incl q=0] vs 20f_q10/20f_q20/40f_q20[q!=0]):
+    Dual-gate d=3 nm (k=6):
+         Mesh / q=0 handling | eta=0.00 eta=0.15 eta=0.25 eta=0.50
+      20f_q10 (incl q=0,old) |   0.0830   0.1176   0.8665   0.6850
+         20f_q10 (q!=0, reg) |   0.1485   0.1979   1.0254   0.8093
+         20f_q20 (q!=0, reg) |   0.1550   0.2045   1.0243   0.8128
+         40f_q20 (q!=0, reg) |   0.1895   0.2477   1.0511   0.8163
+    Dual-gate d=25 nm (k=6):
+         Mesh / q=0 handling | eta=0.00 eta=0.15 eta=0.25 eta=0.50
+      20f_q10 (incl q=0,old) |   1.5543   1.1647   0.6268   0.0005
+         20f_q10 (q!=0, reg) |   3.1841   2.6624   1.5823   0.0258
+         20f_q20 (q!=0, reg) |   3.4047   2.9518   1.8685   0.0512
+         40f_q20 (q!=0, reg) |   3.5920   3.2393   1.5632   0.0176
+    Dual-gate d=40 nm (k=6):
+         Mesh / q=0 handling | eta=0.00 eta=0.15 eta=0.25 eta=0.50
+      20f_q10 (incl q=0,old) |   1.0122   0.3557   0.0666   0.0000
+         20f_q10 (q!=0, reg) |   3.3413   2.1538   0.8198   0.0001
+         20f_q20 (q!=0, reg) |   3.7056   2.6145   1.1591   0.0011
+         40f_q20 (q!=0, reg) |   3.8969   2.9668   0.8498   0.0012
+    Gao STO 3.5nm (k=10):
+         Mesh / q=0 handling | eta=0.00 eta=0.15 eta=0.25 eta=0.50
+      20f_q10 (incl q=0,old) |   0.0011   0.0027   0.1385   0.0707
+         20f_q10 (q!=0, reg) |   0.7424   0.8017   0.9741   0.7172
+         20f_q20 (q!=0, reg) |   0.7576   0.8161   0.9839   0.7326
+         40f_q20 (q!=0, reg) |   0.7853   0.8392   1.0156   0.7439
+    Barrier n=0.0 (k=10):
+         Mesh / q=0 handling | eta=0.00 eta=0.15 eta=0.25 eta=0.50
+      20f_q10 (incl q=0,old) |   1.0135   0.8836   0.3983   0.0001
+         20f_q10 (q!=0, reg) |   1.9949   1.8429   0.9579   0.0067
+         20f_q20 (q!=0, reg) |   2.1228   2.0244   1.1388   0.0163
+         40f_q20 (q!=0, reg) |   2.1603   2.0426   1.1047   0.0059
+    Barrier n=0.25 (k=10):
+         Mesh / q=0 handling | eta=0.00 eta=0.15 eta=0.25 eta=0.50
+      20f_q10 (incl q=0,old) |   0.1226   0.1527   0.3303   0.2427
+         20f_q10 (q!=0, reg) |   0.9223   0.9753   1.1810   0.8740
+         20f_q20 (q!=0, reg) |   1.0166   1.0718   1.2948   0.9880
+         40f_q20 (q!=0, reg) |   1.0287   1.0851   1.3167   1.0065
 
-  3B. Barrier Double-Layer (l=0.35 nm, kappa=10, alpha=10) & Gao STO (d_hBN=3.5 nm, d_top=30 nm):
-                    Device |   BM:Tc | H(eta=0) eta=.25 HF(eta=1)
-         Barrier n=0.00e12 |  0.8047 |   1.0135  0.3983    0.0000
-         Barrier n=0.25e12 |  0.1896 |   0.1226  0.3303    0.1621
-         Barrier n=0.50e12 |  0.1035 |   0.0427  0.2092    0.0704
-         Barrier n=1.00e12 |  0.0357 |   0.0059  0.0872    0.0204
-         Barrier n=2.50e12 |  0.0017 |   0.0007  0.0046    0.0017
-    Gao STO (3.5nm,kap=10) |  0.2312 |   0.0011  0.1385    0.0013
-  [PASS] Module 3 assertions verified.
+  3B. Matsubara & Frequency-Grid Convergence Check (20f_q20, q!=0, reg):
+    Dual-gate 25nm eta=.25: (45,65,nw48)=1.86847 K | (90,120,nw48)=1.86691 K | (90,120,nw96)=1.89003 K
+    Dual-gate 25nm eta=.50: (45,65,nw48)=0.05123 K | (90,120,nw48)=0.05095 K | (90,120,nw96)=0.05322 K
+    Gao STO 3.5nm  eta=.00: (45,65,nw48)=0.75761 K | (90,120,nw48)=0.75840 K | (90,120,nw96)=0.76643 K
+    Gao STO 3.5nm  eta=.25: (45,65,nw48)=0.98390 K | (90,120,nw48)=0.98497 K | (90,120,nw96)=0.99213 K
+
+  3C. Fine Converged eta_F Scan [K] (20f_q20, q!=0, Voronoi-regularized Fock, Koshino 1.05 deg, nu=2.0):
+  eta_F |  d=0.35   d=3nm   d=5nm  d=25nm  d=40nm  LiuBLG    Bar0  Bar.25  Bar2.5   STO10
+   Bare |  0.0013  1.1065  1.3978  1.9532  2.0178  1.3738  1.4655  0.7891  0.3926  1.0369
+   0.00 |  0.0002  0.1550  0.7784  3.4047  3.7056  0.7343  2.1228  1.0166  0.4351  0.7576
+   0.05 |  0.0003  0.1677  0.7878  2.9878  3.1319  0.7426  1.9515  1.0263  0.4404  0.7518
+   0.10 |  0.0003  0.1806  0.8106  2.7588  2.8142  0.7667  1.7993  1.0413  0.4479  0.7571
+   0.15 |  0.0004  0.2045  0.9123  2.9518  2.6145  0.8617  2.0244  1.0718  0.4602  0.8161
+   0.20 |  0.0004  0.3168  2.5986  3.1563  2.2960  2.5396  1.7841  1.1735  0.4884  1.2126
+   0.25 |  0.0006  1.0243  2.2053  1.8685  1.1591  2.1195  1.1388  1.2948  0.6058  0.9839
+   0.30 |  0.0015  0.8909  2.0563  0.9114  0.6841  1.8764  0.4934  0.9400  0.4138  0.9558
+   0.35 |  0.0022  0.8937  1.9377  0.3863  0.0757  1.8260  0.1944  0.8595  0.2549  0.9201
+   0.40 |  0.0000  0.8709  1.7612  0.1908  0.0104  1.6500  0.0835  0.8545  0.2154  0.8415
+   0.50 |  0.0000  0.8128  1.4434  0.0512  0.0011  1.3238  0.0163  0.9880  0.2146  0.7326
+   0.60 |  0.0000  0.7413  1.4072  0.0109  0.0000  1.2471  0.0010  1.0062  0.2827  0.6107
+   0.75 |  0.0001  0.6145  1.0108  0.0000  0.0000  0.9211  0.0000  0.9375  0.2994  0.4023
+   1.00 |  0.0000  0.4408  0.5251  0.0000  0.0000  0.4580  0.0000  0.8402  0.2492  0.1421
+
+  3D. Gao STO D1 (3.0nm, k=6) eps_STO Sweep, HF+3.2g_K, Uniform kappa & Dynamic LST STO:
+      STO6_8k: eta=0:0.6997 | .15:0.7491 | .25:1.8864 | .50:0.9720 | 1.0:0.1620 K
+     STO6_19k: eta=0:0.6976 | .15:0.7479 | .25:1.8861 | .50:0.9765 | 1.0:0.1685 K
+    HF + 3.2g_K T_c: d=0.35nm=1.5885 K, d=3nm=1.7173 K, d=25nm=0.0000 K, d=40nm=0.0000 K
+    Uniform kappa= 6.0 (d=30nm): eta=0:3.541 K | eta=.15:2.854 K | eta=.25:1.584 K | eta=.50:0.016 K
+    Uniform kappa= 9.0 (d=30nm): eta=0:2.329 K | eta=.15:2.131 K | eta=.25:1.164 K | eta=.50:0.015 K
+    Uniform kappa=12.0 (d=30nm): eta=0:1.813 K | eta=.15:1.869 K | eta=.25:1.110 K | eta=.50:0.017 K
+    Uniform kappa=18.0 (d=30nm): eta=0:1.230 K | eta=.15:1.410 K | eta=.25:0.746 K | eta=.50:0.058 K
+    Dynamic STO soft-TO phonon (LST, eta=0): eps0=8000 (w_TO=1.90meV) -> 3.6145 K vs eps0=19000 (w_TO=1.23meV) -> 3.6163 K (rel diff=4.91e-04)
+  [PASS] Module 3 assertions verified (132.73 s).
 
 ====================================================================================
-MODULE 4: Exact Song-Bernevig THF Projection, Stiffness D_s(d, T), BKT No-Go & Kondo-Ward
+MODULE 4: THF Projection, Gao STO Sweep, Stiffness D_s(d,T), & Actual Wang BdG Gap/T_c
 ====================================================================================
-  [Benchmark] Song-Bernevig THF @ d=5.0 nm (xi=10 nm, eps=6):
+  [Benchmark] Song-Bernevig THF @ d=5.0 nm (xi=10 nm, eps=6, Voronoi-disk q=0):
     U1=59.41 (pub 57.95), U2=2.21 (pub 2.33), V_C=48.33 (pub 48.33), W1=44.03 (pub 44.03), W3=50.20 (pub 50.20), J=16.38 (pub 16.38) meV
 
-  4A. Dual-gate THF Stiffness D_s(d) [Delta_f=0.40 meV, Z=0.45, nu=-2.9] & Kondo-Ward T_K(U_1)/J_A:
+  4A. Dual-gate THF Stiffness D_s(d) [Delta_f=0.40 meV, Z=0.45, nu=-2.9] & U_1(d):
    d(nm) | U1(meV) U1/|g|   S_G  TK/JA | split_fc Ds_s(1e8/H) Intra% Ds_d(1e8/H)
     0.35 |    7.81   0.32  4.82   4.57 |     8.38       1.558   66.1       1.214
     0.50 |   11.06   0.45  6.78   3.50 |    11.40       1.660   70.3       1.376
@@ -81,26 +135,50 @@ MODULE 4: Exact Song-Bernevig THF Projection, Stiffness D_s(d, T), BKT No-Go & K
     2.00 |   36.49   1.47 19.74   0.53 |    25.83       2.429   75.0       2.172
     3.00 |   46.97   1.90 22.80   0.25 |    27.77       2.596   74.9       2.321
     5.00 |   59.41   2.40 24.33   0.10 |    27.99       2.606   74.9       2.330
-   10.00 |   72.13   2.91 24.53   0.04 |    27.00       2.500   75.1       2.237
-   25.00 |   81.27   3.28 24.53   0.02 |    26.15       2.415   75.2       2.162
-   40.00 |   83.76   3.38 24.53   0.02 |    25.91       2.392   75.3       2.142
-  100.00 |   88.27   3.57 24.53   0.01 |    25.48       2.352   75.3       2.105
+   10.00 |   72.12   2.91 24.53   0.04 |    27.00       2.500   75.1       2.237
+   25.00 |   81.18   3.28 24.53   0.02 |    26.16       2.416   75.2       2.163
+   40.00 |   83.43   3.37 24.53   0.02 |    25.94       2.395   75.3       2.144
+  100.00 |   85.59   3.46 24.53   0.02 |    25.74       2.376   75.3       2.127
 
-  4B. Universal U_1/|gamma| and Kondo-Ward T_K(U_1)/J_A across ALL 5 Experimental Screening Platforms:
-               Experimental Platform | U1(meV) U1/|g|  TK/JA | Ds_s(1e8/H)                 Regime
-  Standard dual-gate d=30 nm (eps=6) |   82.35   3.33   0.02 |       2.405      KONDO-FROZEN (SC)
-      Stepanov 2020 d=6.7 nm (eps=6) |   65.46   2.65   0.07 |       2.562      KONDO-FROZEN (SC)
-    Gao STO 2026 (d_hBN=3.5nm,eps=5) |   76.01   3.07   0.03 |       2.846      KONDO-FROZEN (SC)
-    Gao STO 2026 (d_hBN=3.5nm,eps=6) |   63.34   2.56   0.08 |       2.540      KONDO-FROZEN (SC)
-      Liu 2021 BLG (d=3.0nm, n=2e12) |   57.28   2.31   0.12 |       2.582      KONDO-FROZEN (SC)
-         Barrier 2026 kap=6 n=0.0e12 |   82.35   3.33   0.02 |       2.405      KONDO-FROZEN (SC)
-        Barrier 2026 kap=10 n=0.0e12 |   49.41   2.00   0.21 |       1.930      KONDO-FROZEN (SC)
-         Barrier 2026 kap=6 n=0.5e12 |   21.35   0.86   1.59 |       1.939 U(8) WEAK-COUP (NO SC)
-         Barrier 2026 kap=6 n=2.5e12 |   17.42   0.70   2.14 |       1.836 U(8) WEAK-COUP (NO SC)
-        Barrier 2026 kap=10 n=0.5e12 |   15.17   0.61   2.54 |       1.724 U(8) WEAK-COUP (NO SC)
-        Barrier 2026 kap=10 n=2.5e12 |   11.78   0.48   3.31 |       1.647 U(8) WEAK-COUP (NO SC)
+  4B. Gao et al. (2412.01578) Device D1 Exact 4-Layer STO Sweep (d_hBN=3.0 nm, L_STO=500 um, eps_hBN=5):
+     eps_STO |      beta |   U1_raw  U1_cont     S_G  U1/|g|
+         5.0 |  0.000000 |  101.923  100.264  29.442   4.051
+        10.0 |  0.333333 |   92.076   89.799  29.082   3.628
+        30.0 |  0.714286 |   80.711   77.459  28.671   3.130
+       100.0 |  0.904762 |   74.979   71.041  28.465   2.870
+       500.0 |  0.980198 |   72.679   68.416  28.384   2.764
+      1000.0 |  0.990050 |   72.353   68.067  28.373   2.750
+      8000.0 |  0.998751 |   71.728   67.757  28.364   2.738
+     12000.0 |  0.999167 |   71.534   67.742  28.363   2.737
+     19000.0 |  0.999474 |   71.244   67.731  28.363   2.737
+     25000.0 |  0.999600 |   71.031   67.727  28.363   2.736
+  1000000000.0 |  1.000000 |   67.716   67.712  28.362   2.736
 
-  4C. Self-Consistent BKT T_BKT(d) for Weak-Coupling 3.2x K-Phonon + RPA (Delta_0 = 1.764 k_B T_c^MF):
+  4C. Actual Self-Consistent Wang et al. (2402.00869) THF BdG Benchmark (theta=1.08, nu=-2.5, z=0.3, G=8 meV):
+  Vp(meV) | 6x6 TcMF  D0_nem   T_BKT  Win6 | 30x30 TcMF  D0_nem Win30
+     0.50 |    0.974  0.2196   0.740   CHI |      0.953  0.1844   CHI
+     0.60 |    1.295  0.2904   0.965   NEM |      1.369  0.2685   NEM
+     0.70 |    1.667  0.3678   1.218   NEM |      1.817  0.3571   NEM
+     1.00 |    3.026  0.6234   2.074   NEM |      3.268  0.6389   NEM
+     1.50 |    5.611  1.0801   3.544   NEM |      5.832  1.1093   NEM
+     2.00 |    8.281  1.5480   4.947   NEM |      8.452  1.5785   NEM
+
+  4D. Actual THF BdG T_c^MF & T_BKT across All 5 Platforms + Gao STO Sweep (testing T_K(5nm) & interpolation c):
+                        Platform     U1 U1/|g| TK/JA |   c=1 Tc/BKT   c=4 Tc/BKT  c=16 Tc/BKT |  TK2 Tc  TK10 Tc
+        Standard d=30 nm (eps=6)  82.20   3.32  0.02 |  0.42/ 0.34  0.42/ 0.34  0.42/ 0.34 |    0.05     1.68
+       Stepanov d=6.7 nm (eps=6)  65.46   2.64  0.07 |  2.45/ 1.72  2.45/ 1.72  2.44/ 1.72 |    0.52     7.55
+        Gao STO D1 eps=5 (noSTO) 100.26   4.05  0.01 |  0.05/ 0.05  0.05/ 0.05  0.05/ 0.05 |    0.00     0.36
+   Gao STO D1 eps=8000 (3nm,e=5)  67.76   2.74  0.06 |  1.86/ 1.35  1.87/ 1.35  1.87/ 1.35 |    0.40     6.32
+   Gao STO D1 eps=19000(3nm,e=5)  67.73   2.74  0.06 |  1.87/ 1.35  1.87/ 1.35  1.88/ 1.35 |    0.40     6.33
+       Liu BLG d=3.0 nm (n=2e12)  57.44   2.32  0.12 |  5.85/ 3.67  5.82/ 3.65  5.69/ 3.59 |    1.43    13.26
+          Barrier kap=6 n=0.0e12  82.20   3.32  0.02 |  0.42/ 0.34  0.42/ 0.34  0.42/ 0.34 |    0.05     1.68
+         Barrier kap=10 n=0.0e12  49.32   1.99  0.21 | 12.21/ 6.87 11.92/ 6.73 11.02/ 6.30 |    4.43    21.48
+          Barrier kap=6 n=0.5e12  21.37   0.86  1.59 | 68.44/14.12 26.89/12.73  1.04/ 0.79 |   34.87    14.12
+          Barrier kap=6 n=2.5e12  17.44   0.70  2.14 | 66.63/14.10 12.24/ 6.88  0.00/ 0.00 |   26.58     0.00
+         Barrier kap=10 n=0.5e12  15.19   0.61  2.54 | 59.72/14.13  1.01/ 0.77  0.00/ 0.00 |   17.02     0.00
+         Barrier kap=10 n=2.5e12  11.79   0.48  3.30 | 39.21/14.12  0.00/ 0.00  0.00/ 0.00 |    0.00     0.00
+
+  4E. Self-Consistent BKT T_BKT(d) for Weak-Coupling 3.2x K-Phonon + RPA (Delta_0 = 1.764 k_B T_c^MF):
    d(nm) | T_c^MF(K) Del0(meV) | Ds(0,1e8/H)  T_BKT(K)
     0.35 |     12.07     1.835 |       5.122     5.186
     1.00 |      9.50     1.444 |       6.178     5.258
@@ -109,13 +187,13 @@ MODULE 4: Exact Song-Bernevig THF Projection, Stiffness D_s(d, T), BKT No-Go & K
    10.00 |      0.30     0.046 |       0.706     0.244
    25.00 |      0.07     0.011 |       0.507     0.065
 
-  4D. Temperature Scaling delta D_s(T) ~ T^n (nk=48, d=5 nm; Tanaka 2025 obs: n=2..3, Ds~0.8-1.7e8/H):
+  4F. Temperature Scaling delta D_s(T) ~ T^n (nk=48, d=5 nm; Tanaka 2025 obs: n=2..3, Ds~0.8-1.7e8/H):
     s_intra    (Df=0.40 meV): D_s(0)=2.607e8/H | dD/D0[0.1..0.7K]= 0.00%  0.00%  0.00%  0.03%  0.38% | n=7.62
     d_nematic  (Df=0.40 meV): D_s(0)=2.342e8/H | dD/D0[0.1..0.7K]=-0.14% -0.12% -0.04%  0.46%  1.94% | n=4.26
     d_nematic  (Df=0.15 meV): D_s(0)=1.143e8/H | dD/D0[0.1..0.7K]= 0.13%  1.21%  4.54% 17.51% 32.00% | n=2.87
     d_nematic  (Df=0.08 meV): D_s(0)=0.853e8/H | dD/D0[0.1..0.7K]= 1.31% 10.78% 26.29% 51.76% 66.25% | n=2.01
-  [PASS] Module 4 assertions verified.
+  [PASS] Module 4 assertions verified (61.27 s).
 
 ====================================================================================
-ALL MODULES & ASSERTIONS PASSED SUCCESSFULLY in 172.48 s
+ALL MODULES & ASSERTIONS PASSED SUCCESSFULLY in 239.19 s
 ====================================================================================

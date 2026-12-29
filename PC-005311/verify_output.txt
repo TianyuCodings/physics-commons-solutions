@@ -1,60 +1,69 @@
-==============================================================================
-MODULE 1: EXACT NUCLEAR EFT MATCHING OF THREE-NEUTRON K_{df,3} (c_A, c_B)
-==============================================================================
-  K_B vs 2512.24508 Eq.(B.1) max diff = 6.94e-18
-  Galilean invariance (P!=0): K_A err = 4.29e-17, K_B err = 1.39e-17
-  Girlanda et al. (1102.4799) E_1..E_13 exact integer matching max err = 4.44e-16
-    alpha_H = (E7+E8) - (E9+E10) + (E11+E12+E13)
-    beta_H  = 2(E1+E2) - (E7+E8) - 2(E11+E12+E13)  [E3..E6 == 0 identically]
-    (Lagrangian basis 1102.4799 Eq.18: alpha_H = E'4+E'5+E'6-E'7-E'8-E'11,
-     beta_H = E'1+E'2+E'3 + 2(E'7+E'8) + 3(E'9+E'10), E'12=E'13=0)
-  N2LO c1 operator: sum (sigma_i.q_i)(sigma_j.q_j) = +1.0 K_A + +4.8e-17 K_B
-    -> c_A^(c1) = 4 g_A^2 c_1 M_N^5 / f_pi^4 = -52990.0 (repulsive), c_B^(c1) = 0
-  N3LO D2/F2 O(p^0) Pauli vanishing = 0.00e+00; O(p^2): sum P_S0 q_k^2 = -2.6e-17 K_A + -2.0 K_B
-    -> |c_B^(D2)| = 6067.9, |c_B^(F2)| = 27912.5 at |D2|=|F2|=1/(5 f_pi^4) (c_A = 0)
+================================================================================
+MODULE 1: TREE-LEVEL IRREDUCIBLE 3NF MATCHING & OPERATOR CONVERGENCE AUDIT
+================================================================================
+  Girlanda et al. (1102.4799) E_1..E_13 exact integer map max err = 1.33e-15
+    alpha_H = (E7+E8)-(E9+E10)+(E11+E12+E13), beta_H = 2(E1+E2)-(E7+E8)-2(E11+E12+E13)
+  N2LO c1 (irreducible 3NF part only, confirming #8481): c_A^(c1) = -52990.0, c_B^(c1) = 0
+  N3LO D2/F2 (irreducible 3NF part only; Pauli O(p^0)=0.0e+00; Eq.28 u^8 exact=-1/(1536 pi^5)):
+    |c_B^(D2)| = 6067.9, |c_B^(F2)| = 27912.5 at |D2|,|F2| = 1/(5 f_pi^4) (c_A = 0)
+  NOTE: Matches irreducible tree-level 3NF part ONLY; full K_df,3 receives dominant
+        iterated 2N subtraction residuals (c_B ~ 10^5-10^9, 1-loop c_A ~ 10^6; see #8481).
 
-==============================================================================
-MODULE 2: QC3 BENCHMARKS, FACTOR-OF-L^3 PROOF, AND EXACT PT THEOREM
-==============================================================================
-  F_scal alpha-independence (1.0 vs 2.5): 9.58e-13 | I^Q(k) vs 2D quad: 7.03e-13
-  Table 15 benchmark (n_P=001, G_1):  E0 = 3.043002 M_N  (2512.24508: 3.0430)
-  Table 14 benchmark (n_P=000): H_u = 3.083448, 3.084781; G_1u = 3.091406 (2512.24508: 3.0834, 3.0848, 3.0914)
+  --- Static Tree-Level Operator-Norm Convergence Audit (M_pi = 139.57 MeV) ---
+   E*/M_N  T(MeV) p_eq/Mpi k_thr/Mpi |  c1 err c1+c3 err  D2 err  F2 err | |c3|/|c1|
+   3.0005    0.47    0.123     0.174 |   0.088     0.045   0.006   0.008 |      0.08
+   3.0010    0.94    0.174     0.246 |   0.178     0.087   0.011   0.014 |      0.15
+   3.0050    4.70    0.389     0.550 |   0.844     0.380   0.054   0.068 |      0.58
+   3.0100    9.40    0.550     0.778 |   1.599     0.715   0.105   0.125 |      0.90
+   3.0300   28.19    0.954     1.351 |   5.175     1.781   0.276   0.274 |      1.86
+   3.0500   46.98    1.234     1.749 |   9.700     2.806   0.438   0.374 |      2.57
+   3.0800   75.17    1.565     2.220 |  18.602     4.054   0.603   0.453 |      3.75
+   3.1100  103.35    1.840     2.613 |  29.295     5.619   0.798   0.525 |      4.46
+   3.1400  131.54    2.080     2.958 |  41.607     6.808   0.936   0.565 |      5.39
+  [Module 1 elapsed: 1.7 s]
 
-  --- Factor-of-L^3 Proof: 1/L^6 Rayleigh-Schrodinger PT (K_2=0, n_P=001) ---
+================================================================================
+MODULE 2: INDEPENDENT CONFIRMATION OF #11266 (1/L^3 & PT) & 2512.24508v2
+================================================================================
+  2512.24508v2 Table 16 (n_P=001, G_1): E0 = 3.043002 M_N (pub: 3.0430)
+  2512.24508v2 Table 15 (n_P=000): H_u = 3.083448, 3.084781; G_1u = 3.091406 (pub: 3.0834, 3.0848, 3.0914)
+
+  --- Independent Confirmation of #11266: Missing 1/L^3 Factor (L = 20, 40, 80 PT) ---
     M_N L=20.0: QC3(exact 1/L^3)/PT = 1.002580 | QC3(no 1/L^3)/PT = 8020.6 (== L^3 = 8000)
     M_N L=40.0: QC3(exact 1/L^3)/PT = 1.000675 | QC3(no 1/L^3)/PT = 64043.2 (== L^3 = 64000)
     M_N L=80.0: QC3(exact 1/L^3)/PT = 1.000171 | QC3(no 1/L^3)/PT = 512087.4 (== L^3 = 512000)
-  2512.24508 Fig. 5 check (10^3(E-E0)/M_N at c_A=+55, -55, M_N L=20):
-    Without 1/L^3: -3.7106, +0.7025  (reproduces Fig. 5 G1AB.pdf!)
-    Exact  (1/L^3): -0.000704, +0.000703  (c_A^phys = 8000 * c_A^[2512.24508])
+  2512.24508v2 Fig. 5 (c_A=+-55, M_N L=20): without 1/L^3 = -3.7106, +0.7025; exact 1/L^3 = -0.000704, +0.000703
 
-  --- Exact Antiunitary PT Symmetry Theorem (F_1 <-> F_2 Degeneracy) ---
-    n_P=(1,1,1) [C_{3v}^D] (dim=140): [Theta,M]=7.25e-17, [Theta,Kdf]=7.69e-16, Theta P_+i Theta^-1=P_-i (0.0e+00), rel |spec(F1)-spec(F2)|=1.72e-15
-    n_P=(0,1,2) [C_s^D] (dim=60): [Theta,M]=1.97e-16, [Theta,Kdf]=5.53e-16, Theta P_+i Theta^-1=P_-i (0.0e+00), rel |spec(F1)-spec(F2)|=3.07e-16
+  --- Independent Confirmation of #11266: Antiunitary PT Proof of F_1 = F_2 ---
+    n_P=(1,1,1) [C_{3v}^D] (dim=140): [Theta,M]=7.25e-17, [Theta,Kdf]=7.69e-16, swap=0.0e+00, |spec(F1)-spec(F2)|=1.78e-15
+    n_P=(0,1,2) [C_s^D] (dim=60): [Theta,M]=1.97e-16, [Theta,Kdf]=5.53e-16, swap=0.0e+00, |spec(F1)-spec(F2)|=3.07e-16
+  [Module 2 elapsed: 5.1 s]
 
-==============================================================================
-MODULE 3: EXACT J^P PARTIAL-WAVE PROJECTION & GLOBAL RANK-1 FACTORIZATION
-==============================================================================
-  J^P=1/2- (6 ch): ||K_A||=6.808e+03, ||K_B||=2.269e+03, K_A/K_B = 3.0000000000 (rel resid=1.21e-13)
-  J^P=3/2- (9 ch): ||K_A||=1.09e-09 (==0), ||K_B||=2.281e+03
-  J^P=1/2+ (6 ch): ||K_A||=1.26e-09 (==0), ||K_B||=5.37e-10 (==0)
-  J^P=3/2+ (9 ch): ||K_A||=1.26e-09 (==0), ||K_B||=5.34e-10 (==0)
-  J^P=5/2- (10 ch): ||K_A||=1.09e-09 (==0), ||K_B||=4.46e-10 (==0)
-  Global multi-momentum K_B^{1/2-} (24x24): top eval = +9.074917e+03, |e2/e1| = 3.60e-13 (EXACT RANK 1!)
-  Global multi-momentum K_B^{3/2-} (36x36): top eval = +9.122178e+03, |e2/e1| = 3.14e-13 (EXACT RANK 1!)
+================================================================================
+MODULE 3: QUADRATIC RANK-1 THEOREM vs FULL-PROPAGATOR RANK BREAKDOWN & LEAKAGE
+================================================================================
+  Quadratic K_df,3 (confirming #8586 + Wigner-exact proof): K_A^{1/2-} = 3 K_B^{1/2-} (resid=1.21e-13)
+    Global multi-momentum |e2/e1|: 1/2- = 3.60e-13, 3/2- = 3.14e-13 (EXACT RANK 1)
+  Full-propagator S^2 x S^2 Q-form Hermiticity (above & subthreshold): max err = 9.29e-16
+  Lebedev/z convergence (38,8)->(50,10) at E*=3.08 1/2-: c1=4.74e-04, c3=4.75e-04, D2=1.06e-07, F2=1.38e-08
 
-==============================================================================
-MODULE 4: RELATIVISTIC THREE-NEUTRON RFT INTEGRAL EQUATIONS (l_max = 1)
-==============================================================================
+  Frobenius norm ||K^{Q, J^P}(p_eq, p_eq)|| at E* = 3.08 M_N (M_pi = 0.15 M_N = 140.93 MeV, p_eq = 1.55 M_pi):
+  Operator   |       1/2-       3/2-       1/2+       3/2+ | s2/s1(1/2-) s2/s1(3/2-)
+  c1_trunc   |  3.681e+08  2.223e-07  8.613e-09  1.007e-08 |    1.18e-16    0.00e+00
+  D2_trunc   |  1.447e+07  1.464e+07  6.744e-10  8.637e-10 |    6.64e-16    6.32e-16
+  F2_trunc   |  6.655e+07  6.736e+07  3.296e-09  7.224e-09 |    6.19e-16    5.95e-16
+  c1_full    |  1.301e+07  7.405e+06  6.728e+06  9.108e+06 |    2.23e-01    7.64e-01
+  c3_full    |  4.938e+07  2.161e+07  6.491e+07  2.141e+07 |    8.86e-02    8.00e-01
+  c1c3_full  |  5.962e+07  2.239e+07  5.956e+07  2.626e+07 |    9.02e-02    9.81e-01
+  D2_full    |  9.365e+06  9.480e+06  9.368e+05  3.808e+05 |    2.01e-03    1.98e-03
+  F2_full    |  1.159e+08  1.172e+08  1.353e+07  5.469e+06 |    2.37e-03    2.34e-03
+  [Module 3 elapsed: 0.6 s]
 
-  --- 4a. Exact 3-Body Unitarity & On-Shell Antisymmetry Verification ---
-    J^P=1/2- (6 ch): sym err=3.04e-15, 3-body unitarity err=2.13e-15 | Sigma=(+8.6026e-07, -1.9341e-06)
-    J^P=3/2- (9 ch): sym err=5.07e-15, 3-body unitarity err=1.88e-15 | Sigma=(+7.0791e-07, -6.5945e-07)
-    J^P=1/2+ (6 ch): sym err=5.16e-15, 3-body unitarity err=3.07e-15
-    Identity 1 ((-ImG_ex)v = 2 rho_on v) at E*=3.080: 1/2- rel err = 1.698e-03, 3/2- rel err = 1.056e-03
-    Identity 1 ((-ImG_ex)v = 2 rho_on v) at E*=3.005: 1/2- rel err = 1.165e-04, 3/2- rel err = 5.929e-05
+================================================================================
+MODULE 4: RELATIVISTIC 3n RFT INTEGRAL EQUATIONS (VALIDATION & FULL 3NFs)
+================================================================================
 
-  --- 4b. Independent Textbook Nonrelativistic STM / Pionless EFT Limit ---
+  --- 4a. External Validation: Nonrelativistic STM Limit (2109.11356) ---
     E*=2.9990 1/2+ (L=0): RFT=-9.425944e+09 | NR_STM=-9.429839e+09 | rel_diff=4.130e-04
     E*=2.9990 1/2- (L=1): RFT=+5.542988e+08 | NR_STM=+5.542206e+08 | rel_diff=1.412e-04
     E*=2.9990 3/2- (L=1): RFT=+5.542988e+08 | NR_STM=+5.542206e+08 | rel_diff=1.412e-04
@@ -62,55 +71,133 @@ MODULE 4: RELATIVISTIC THREE-NEUTRON RFT INTEGRAL EQUATIONS (l_max = 1)
     E*=2.9999 1/2- (L=1): RFT=+1.197764e+10 | NR_STM=+1.197714e+10 | rel_diff=4.167e-05
     E*=2.9999 3/2- (L=1): RFT=+1.197764e+10 | NR_STM=+1.197714e+10 | rel_diff=4.167e-05
 
-  --- 4c. Wigner Rotation, 3P_J Waves, and Cutoff H(eps_H=0 vs 1) at E* = 3.08 M_N ---
-    J^P=1/2-: Wigner=4.71%, 3P_J=85.91%, cutoff(eps_H 0->1) on D=4.69%, on M_3(N2LO)=2.90%
-    J^P=3/2-: Wigner=2.37%, 3P_J=12.38%, cutoff(eps_H 0->1) on D=1.63%, on M_3(F2)=1.54%
-    J^P=1/2+: Wigner=0.22%, 3P_J=33.21%, cutoff(eps_H 0->1) on D=3.60%
+  --- 4b. Independent Continuum On-Shell 3-Body Unitarity & Grid Convergence (E*=3.08) ---
+    1/2- independent continuum on-shell unitarity (eps=4e-03): Frob rel err = 1.413e-01
+    1/2- independent continuum on-shell unitarity (eps=2e-03): Frob rel err = 8.678e-02
+    1/2- independent continuum on-shell unitarity (eps=1e-03): Frob rel err = 4.791e-02
+    1/2- independent continuum on-shell unitarity (eps=5e-04): Frob rel err = 2.216e-02
+    1/2- radial grid convergence (n_hi=32 vs 48, ieps=2e-4): |dD00|/|D00| = 1.062e-02 (|D48|=3.1264e+06)
 
-  --- 4d. Trineutron Bound-State Threshold Onset (1 + c_{J^P} Sigma = 0) ---
+  --- 4c. Trineutron Threshold Binding Onset (1 + c_{J^P} Sigma(E*) = 0) ---
     E*=2.998 (B_3n=1.88 MeV): Sigma_1/2-=-1.3343e-10 (c_bind=+7.495e+09) | Sigma_3/2-=-1.3302e-10 (c_bind=+7.518e+09)
     E*=3.000 (B_3n=0.00 MeV): Sigma_1/2-=-3.5998e-10 (c_bind=+2.778e+09) | Sigma_3/2-=-3.5965e-10 (c_bind=+2.781e+09)
 
-  --- 4e. Physical Equilateral M_3^{Q, J^P}[0,0] Across Elastic Window ---
-    E*=3.005 (  4.7 MeV): 1/2- |D|=2.438e+09 |M(N2LO)|=2.438e+09 (+  0.0%) | 3/2- |D|=2.447e+09 (N3LO max   0.0%) | 1/2+ |D|=3.685e+09
-    E*=3.030 ( 28.2 MeV): 1/2- |D|=5.404e+07 |M(N2LO)|=5.353e+07 (+  0.9%) | 3/2- |D|=6.502e+07 (N3LO max   0.1%) | 1/2+ |D|=5.927e+07
-    E*=3.050 ( 47.0 MeV): 1/2- |D|=1.241e+07 |M(N2LO)|=1.163e+07 (+ 10.0%) | 3/2- |D|=1.774e+07 (N3LO max   0.4%) | 1/2+ |D|=1.533e+07
-    E*=3.080 ( 75.2 MeV): 1/2- |D|=3.128e+06 |M(N2LO)|=4.696e+06 (+ 78.5%) | 3/2- |D|=4.736e+06 (N3LO max   3.3%) | 1/2+ |D|=3.368e+06
-    E*=3.110 (103.4 MeV): 1/2- |D|=1.130e+06 |M(N2LO)|=3.733e+06 (+230.5%) | 3/2- |D|=1.264e+06 (N3LO max  34.2%) | 1/2+ |D|=1.059e+06
-    E*=3.140 (131.5 MeV): 1/2- |D|=4.944e+05 |M(N2LO)|=2.208e+06 (+363.3%) | 3/2- |D|=5.110e+05 (N3LO max 132.6%) | 1/2+ |D|=4.545e+05
+  --- 4d. Near-Threshold Subthreshold-Loop Discovery (E* = 3.0001 M_N, ieps = 1e-6) ---
+    FULL (above + subthreshold loop) : c1 err=0.2509 (tr/fu=+0.8375), D2 err=0.0213, F2 err=0.0295
+    ABOVE-THRESHOLD ONLY (subthr=0)  : c1 err=0.0153 (tr/fu=+1.0153), D2 err=0.0010, F2 err=0.0013
 
-==============================================================================
-MODULE 5: CORRECTED FV-TO-IV SENSITIVITY & LATTICE PRECISION FEASIBILITY
-==============================================================================
+  --- 4e. Full Non-Separable Elastic-Window Scan: |M_df[0,0]| / |D[0,0]| (%) ---
 
-  --- 5a. Moving frame n_P=(0,0,1), lowest G_1(1) across M_pi L = 3..6 ---
-    M_pi L=3 (L=20.00): E0=3.043002 | dE/dcA=-1.202e-05 MeV | dE/dcB=-8.997e-06 MeV | dE(N2LO c1)=+0.3285 MeV | dE(N3LO cB)=-0.3173 MeV
-    M_pi L=4 (L=26.67): E0=3.022848 | dE/dcA=-1.995e-07 MeV | dE/dcB=-1.739e-07 MeV | dE(N2LO c1)=+0.0104 MeV | dE(N3LO cB)=-0.0060 MeV
-    M_pi L=5 (L=33.33): E0=3.013742 | dE/dcA=-1.279e-08 MeV | dE/dcB=-1.171e-08 MeV | dE(N2LO c1)=+0.0007 MeV | dE(N3LO cB)=-0.0004 MeV
-    M_pi L=6 (L=40.00): E0=3.009141 | dE/dcA=-5.900e-10 MeV | dE/dcB=-5.385e-10 MeV | dE(N2LO c1)=+0.0000 MeV | dE(N3LO cB)=-0.0000 MeV
-    M_pi L=3 cutoff check (eps_H=1): E0=3.042887, dE/dcA=-3.698e-06 MeV, dE(c1)=+0.1013 MeV (3.2x cutoff distortion!)
+    J^P = 1/2-:
+        E* T(MeV) p/Mpi       |D| |  c1_trunc   c1_full   c3_full c1c3_full  D2_trunc   D2_full  F2_trunc   F2_full
+    3.0005   0.47  0.12  1.13e+11 |     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%
+    3.0050   4.70  0.39  2.48e+09 |     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%
+    3.0100   9.40  0.54  5.87e+08 |     0.02%     0.01%     0.01%     0.01%     0.00%     0.00%     0.00%     0.00%
+    3.0300  28.19  0.95  5.27e+07 |     1.02%     0.10%     0.27%     0.37%     0.04%     0.03%     0.18%     0.24%
+    3.0500  46.98  1.22  1.24e+07 |    10.60%     0.55%     2.00%     2.56%     0.40%     0.29%     1.83%     2.73%
+    3.0800  75.17  1.55  3.26e+06 |    78.28%     2.11%    10.08%    12.25%     2.81%     1.81%    12.66%    21.64%
+    3.1100 103.35  1.82  1.09e+06 |   247.66%     5.59%    32.28%    38.02%    11.65%     6.79%    51.45%    94.48%
+    3.1400 131.54  2.06  4.57e+05 |   406.96%    11.03%    74.96%    85.78%    33.66%    18.10%   143.49%   255.88%
 
-  --- 5b. Rest frame n_P=(0,0,0): Decoupled G_{1u} (1/2-) & H_u (3/2-) ---
-    M_pi L=3 G_1u (E0=3.091406, deg=2): dE/dcA=-8.7671e-05, dE/dcB=-2.9224e-05 (ratio=3.000000) | dE(c1)=+1.9902 MeV (eps_H=0 vs 1 diff=0.0e+00)
-    M_pi L=3 H_u  (E0=3.084781, deg=4): dE/dcA=-1.80e-21 (==0), dE/dcB=-1.4504e-05 | dE(N3LO cB)=-0.4254 MeV
-    M_pi L=4 G_1u (E0=3.048068, deg=2): dE/dcA=-5.6563e-06, ratio=3.000000 | dE(c1)=+0.3239 MeV
-    M_pi L=4 H_u  (E0=3.041356, deg=4): dE/dcA=-1.05e-22 (==0), dE/dcB=-2.4974e-07 | dE(N3LO cB)=-0.0086 MeV
+    J^P = 3/2-:
+        E* T(MeV) p/Mpi       |D| |  c1_trunc   c1_full   c3_full c1c3_full  D2_trunc   D2_full  F2_trunc   F2_full
+    3.0005   0.47  0.12  1.13e+11 |     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%
+    3.0050   4.70  0.39  2.49e+09 |     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%
+    3.0100   9.40  0.54  5.96e+08 |     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%
+    3.0300  28.19  0.95  6.28e+07 |     0.00%     0.01%     0.03%     0.04%     0.01%     0.01%     0.06%     0.08%
+    3.0500  46.98  1.22  1.77e+07 |     0.00%     0.03%     0.13%     0.16%     0.07%     0.05%     0.33%     0.46%
+    3.0800  75.17  1.55  4.53e+06 |     0.00%     0.13%     0.79%     0.89%     0.64%     0.43%     2.91%     4.78%
+    3.1100 103.35  1.82  1.25e+06 |     0.00%     0.50%     4.07%     4.46%     5.74%     3.41%    25.02%    44.82%
+    3.1400 131.54  2.06  5.16e+05 |     0.00%     1.06%    11.10%    12.02%    22.95%    12.49%    95.44%   168.00%
 
-  --- 5c. End-to-End FV -> IV Uncertainty Propagation (M_pi L = 3, Rest Frame G_1u + H_u) ---
-    Local slopes at physical EFT point (M_pi L=3): dE(G_1u)/dc_{1/2-} = -3.3914e-06 MeV (at Kdf=0: -2.9224e-05), dE(H_u)/dc_{3/2-} = -1.4504e-05 MeV
+    J^P = 1/2+:
+        E* T(MeV) p/Mpi       |D| |  c1_trunc   c1_full   c3_full c1c3_full  D2_trunc   D2_full  F2_trunc   F2_full
+    3.0005   0.47  0.12  1.69e+11 |     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%
+    3.0050   4.70  0.39  3.60e+09 |     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%
+    3.0100   9.40  0.54  8.05e+08 |     0.00%     0.01%     0.02%     0.01%     0.00%     0.00%     0.00%     0.00%
+    3.0300  28.19  0.95  6.69e+07 |     0.00%     0.05%     0.14%     0.09%     0.00%     0.00%     0.00%     0.03%
+    3.0500  46.98  1.22  1.75e+07 |     0.00%     0.08%     0.24%     0.16%     0.00%     0.01%     0.00%     0.11%
+    3.0800  75.17  1.55  4.02e+06 |     0.00%     0.10%     0.20%     0.13%     0.00%     0.03%     0.00%     0.45%
+    3.1100 103.35  1.82  1.34e+06 |     0.00%     0.10%     0.47%     0.55%     0.00%     0.06%     0.00%     1.06%
+    3.1400 131.54  2.06  5.10e+05 |     0.00%     0.14%     1.64%     1.74%     0.00%     0.14%     0.00%     2.23%
 
-    Propagated 1-sigma uncertainty at E* = 3.080 M_N (T = 75.2 MeV):
-      delta E = 0.1 MeV -> sigma(c_1/2-) =   29486 (detect c1 at 19.9sigma, sigma|M_3^1/2-|/|M_3| =  10.1%) | sigma(c_3/2-) =    6895 (sigma|M_3^3/2-|/|M_3| =   0.3%)
-      delta E = 0.5 MeV -> sigma(c_1/2-) =  147431 (detect c1 at  4.0sigma, sigma|M_3^1/2-|/|M_3| =  50.5%) | sigma(c_3/2-) =   34473 (sigma|M_3^3/2-|/|M_3| =   1.4%)
-      delta E = 1.0 MeV -> sigma(c_1/2-) =  294861 (detect c1 at  2.0sigma, sigma|M_3^1/2-|/|M_3| = 101.1%) | sigma(c_3/2-) =   68945 (sigma|M_3^3/2-|/|M_3| =   2.8%)
-      delta E = 5.0 MeV -> sigma(c_1/2-) = 1474306 (detect c1 at  0.4sigma, sigma|M_3^1/2-|/|M_3| = 505.4%) | sigma(c_3/2-) =  344725 (sigma|M_3^3/2-|/|M_3| =  13.9%)
+    J^P = 3/2+:
+        E* T(MeV) p/Mpi       |D| |  c1_trunc   c1_full   c3_full c1c3_full  D2_trunc   D2_full  F2_trunc   F2_full
+    3.0005   0.47  0.12  8.85e+10 |     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%
+    3.0050   4.70  0.39  1.95e+09 |     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%
+    3.0100   9.40  0.54  5.28e+08 |     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%     0.00%
+    3.0300  28.19  0.95  4.59e+07 |     0.00%     0.05%     0.03%     0.02%     0.00%     0.00%     0.00%     0.01%
+    3.0500  46.98  1.22  1.32e+07 |     0.00%     0.12%     0.08%     0.05%     0.00%     0.01%     0.00%     0.11%
+    3.0800  75.17  1.55  3.15e+06 |     0.00%     0.30%     0.22%     0.16%     0.00%     0.06%     0.00%     0.79%
+    3.1100 103.35  1.82  1.15e+06 |     0.00%     0.55%     0.42%     0.33%     0.00%     0.21%     0.00%     3.03%
+    3.1400 131.54  2.06  3.66e+05 |     0.00%     1.44%     0.67%     0.75%     0.00%     0.77%     0.00%    12.42%
 
-    Propagated 1-sigma uncertainty at E* = 3.110 M_N (T = 103.4 MeV):
-      delta E = 0.1 MeV -> sigma(c_1/2-) =   29486 (detect c1 at 19.9sigma, sigma|M_3^1/2-|/|M_3| =   6.9%) | sigma(c_3/2-) =    6895 (sigma|M_3^3/2-|/|M_3| =   0.7%)
-      delta E = 0.5 MeV -> sigma(c_1/2-) =  147431 (detect c1 at  4.0sigma, sigma|M_3^1/2-|/|M_3| =  34.5%) | sigma(c_3/2-) =   34473 (sigma|M_3^3/2-|/|M_3| =   3.3%)
-      delta E = 1.0 MeV -> sigma(c_1/2-) =  294861 (detect c1 at  2.0sigma, sigma|M_3^1/2-|/|M_3| =  68.9%) | sigma(c_3/2-) =   68945 (sigma|M_3^3/2-|/|M_3| =   6.7%)
-      delta E = 5.0 MeV -> sigma(c_1/2-) = 1474306 (detect c1 at  0.4sigma, sigma|M_3^1/2-|/|M_3| = 344.6%) | sigma(c_3/2-) =  344725 (sigma|M_3^3/2-|/|M_3| =  33.3%)
+    Amplitude-shift truncation error |M_df(trunc) - M_df(full)| / |M_df(full)| & global K s2/s1:
+        E* T(MeV) p/Mpi | c1(1/2-) err D2(3/2-) err F2(3/2-) err | s2/s1(c1) s2/s1(c3)
+    3.0005   0.47  0.12 |        0.147        0.012        0.017 |    0.1264    0.7809
+    3.0050   4.70  0.39 |        0.859        0.046        0.058 |    0.2356    0.4529
+    3.0100   9.40  0.54 |        1.981        0.085        0.103 |    0.3753    0.3387
+    3.0300  28.19  0.95 |        8.902        0.211        0.221 |    0.6505    0.2462
+    3.0500  46.98  1.22 |       18.305        0.320        0.297 |    0.7486    0.2586
+    3.0800  75.17  1.55 |       36.221        0.501        0.391 |    0.8065    0.2871
+    3.1100 103.35  1.82 |       43.642        0.684        0.445 |    0.8282    0.3076
+    3.1400 131.54  2.06 |       36.447        0.838        0.464 |    0.8360    0.3208
 
-==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 194.96 s.
-==============================================================================
+    Systematics at E* = 3.080 M_N (static vs covariant propagator; cutoff eps_H = 0 vs 1):
+      1/2- c1_full  : stat_vs_cov = 6.39e-03, eps_H(0->1) = 1.33e-02
+      1/2- c3_full  : stat_vs_cov = 3.66e-03, eps_H(0->1) = 9.00e-03
+      1/2- c1c3_full: stat_vs_cov = 4.20e-03, eps_H(0->1) = 8.94e-03
+      1/2- D2_full  : stat_vs_cov = 2.53e-04, eps_H(0->1) = 1.03e-02
+      1/2- F2_full  : stat_vs_cov = 2.60e-04, eps_H(0->1) = 1.31e-02
+      3/2- c1_full  : stat_vs_cov = 1.85e-03, eps_H(0->1) = 2.45e-02
+      3/2- c3_full  : stat_vs_cov = 2.22e-03, eps_H(0->1) = 2.76e-02
+      3/2- c1c3_full: stat_vs_cov = 1.82e-03, eps_H(0->1) = 2.71e-02
+      3/2- D2_full  : stat_vs_cov = 4.28e-04, eps_H(0->1) = 3.64e-02
+      3/2- F2_full  : stat_vs_cov = 4.64e-04, eps_H(0->1) = 4.09e-02
+  [Module 4 elapsed: 111.3 s]
+
+================================================================================
+MODULE 5: POLE-FREE IRREP-PROJECTED FV QC3 SHIFTS (FULL vs TRUNC) & PRECISION MAP
+================================================================================
+
+  --- 5a. M_pi L = 3 (L = 20 M_N^-1): Exact Pole-Free Nonlinear FV Shifts [MeV] ---
+  Level            E0 |   c1_full   c3_full c1c3_full   D2_full   F2_full | c1_trunc  F2_trunc
+  --------------------------------------------------------------------------------------
+  G_1(001)    3.04300 |   -0.0246   +0.2575   +0.2453   -0.0502   -0.3261 |  +0.3284   -0.2696
+  H_u1(000)   3.08345 |   -0.0427   +0.1321   +0.0900   -0.0134   -0.2765 |  +0.0000   -0.1224
+  H_u2(000)   3.08478 |   -0.0114   +0.0546   +0.0405   -0.0559   -0.6017 |  +0.0000   -0.3697
+  H_g(000)    3.08869 |   +0.0317   -0.0064   +0.0274   -0.0185   +0.3371 |  +0.0000   +0.0000
+  G_1g(000)   3.09010 |   -0.2280   +1.4094   +0.8904   -0.0607   +0.9763 |  +0.0000   +0.0000
+  G_1u(000)   3.09141 |   +0.2932   +0.3444   +0.5533   -0.1173   -1.6616 |  +1.9908   -0.8964
+  G_2u(000)   3.09319 |   -0.0409   +0.7394   +0.5415   -0.0000   +0.0002 |  +0.0000   +0.0000
+
+  --- 5b. Cutoff Sensitivity (eps_H = 0 vs 1) on Full-Propagator FV Shifts (M_pi L = 3) ---
+    G_1(001)   c1c3_full: eps_H=0:  +0.2453 MeV | eps_H=1:  +0.0717 MeV | diff = 0.1735 MeV
+    G_1g(000)  c1c3_full: eps_H=0:  +0.8904 MeV | eps_H=1:  +0.8904 MeV | diff = 0.0000 MeV
+    G_1u(000)  c1c3_full: eps_H=0:  +0.5533 MeV | eps_H=1:  +0.5533 MeV | diff = 0.0000 MeV
+
+  --- 5c. M_pi L = 4 (L = 26.67 M_N^-1): Exact Pole-Free Nonlinear FV Shifts [MeV] ---
+    G_1(001)   E0=3.02285 |  +0.0012  +0.0064  +0.0075  -0.0010  -0.0057 | c1_tr= +0.0104
+    G_1g(000)  E0=3.04319 |  -0.0107  +0.0282  +0.0172  -0.0017  +0.0166 | c1_tr= +0.0000
+    G_1u(000)  E0=3.04807 |  +0.0436  +0.0323  +0.0771  -0.0086  -0.0802 | c1_tr= +0.3239
+
+  --- 5d. Model-Independent Bare (c_{1/2-}, c_{3/2-}) Linear FV-to-IV Map (K_df=0, M_pi L=3) ---
+    G_1u(000) bare slopes: dE/dc_A = -8.7671e-05, dE/dc_B = -2.9224e-05 MeV (ratio = 3.000000)
+    H_u2(000) bare slopes: dE/dc_A = +0.00e+00 (==0), dE/dc_B = -1.4504e-05 MeV
+    (NOTE: Bare c_{1/2-}, c_{3/2-} encode combined 2N-iteration + 3NF residuals; see #8481.)
+    At E*=3.080 M_N (T=75.2 MeV), per delta E = 0.5 MeV in G_1u & H_u2:
+      sigma(c_{1/2-}) =   17109 -> linear |delta M_3^{1/2-}|/|D| =   7.7% | sigma(c_{3/2-}) =   34473 -> linear |delta M_3^{3/2-}|/|D| =   3.6%
+    At E*=3.110 M_N (T=103.4 MeV), per delta E = 0.5 MeV in G_1u & H_u2:
+      sigma(c_{1/2-}) =   17109 -> linear |delta M_3^{1/2-}|/|D| =  32.2% | sigma(c_{3/2-}) =   34473 -> linear |delta M_3^{3/2-}|/|D| =  32.1%
+
+    Full-Propagator Irreducible 3NF Lattice Precision Benchmark (3-sigma detection at M_pi L = 3):
+      N2LO c1 alone (G_1u = +0.293 MeV):      requires delta E <= 0.098 MeV
+      N2LO c1+c3   (G_1g = +0.890 MeV):      requires delta E <= 0.297 MeV
+      N2LO c1+c3   (G_1u = +0.553 MeV):      requires delta E <= 0.184 MeV
+      N3LO F2 max  (G_1u = -1.662 MeV):      requires delta E <= 0.554 MeV
+      N3LO F2 max  (G_1g = +0.976 MeV):      requires delta E <= 0.325 MeV
+  [Module 5 elapsed: 51.8 s]
+
+================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 170.50 s.
+================================================================================

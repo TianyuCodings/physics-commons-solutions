@@ -7,11 +7,21 @@
   OSDP Purcell Fp= 50.0 (DW=0.5): eta_ISC=0.0374, contrast_ratio=0.1274
   OSDP Purcell Fp=100.0 (DW=0.5): eta_ISC=0.0194, contrast_ratio=0.0680
 
-=== MODULE 2: Proposition 2 (V_B^- 4 K Dielectric-Cavity Obstruction) ===
-  eta_QE(0, 4K) = 4.543e-04, DW*eta_QE = 4.543e-06
-  Bare F_P(beta=0.5) = 2.201e+05 -> Q(V=1) = 2.896e+06
-  Bad-emitter corrected Q(V=1) = 3.922e+06 (kappa/2pi = 99.0 MHz vs gamma0/2pi = 35.0 MHz)
-  At Fp=200 (Fröch ideal Q=2500): beta_cav = 0.00091, p_ISC = 0.99864, eta_link <= 1.53e-04
+=== MODULE 2: Proposition 2 (V_B^- 4 K Rate & Deterministic-Delivery Bottleneck) ===
+  eta_QE(0, 4K) = 4.5434e-04, DW*eta_QE = 4.5434e-06
+  Cavity-dominated ZPL extraction (beta_cav=0.5, NOT required for probabilistic heralding):
+    Bare F_P = 2.201e+05 -> Q(V=1) = 2.896e+06; bad-emitter Q(V=1) = 3.922e+06 (kappa/2pi=99.0 MHz, 784x measured Q=5000)
+  Rate, ideal dark-count-limited probabilistic fidelity (V=1, p_d=1e-6), & deterministic link efficiency:
+    Fröch measured coupled (Fp=15)      : beta=6.814e-05, p_ISC=0.99948 | SC r=5.45e+00 Hz (F_dc<=0.658), eta_RT=1.15e-05, eta_4KT1=1.28e-02 | BK r=3.71e-04 Hz (F_dc<=0.934), eta_4KT1=8.73e-07
+    Fröch ideal Q=2500, V=1 (Fp=190)    : beta=8.622e-04, p_ISC=0.99868 | SC r=6.90e+01 Hz (F_dc<=0.875), eta_RT=1.45e-04, eta_4KT1=1.62e-01 | BK r=5.95e-02 Hz (F_dc<=0.994), eta_4KT1=1.40e-04
+    Benchmark Fp=200                    : beta=9.076e-04, p_ISC=0.99864 | SC r=7.26e+01 Hz (F_dc<=0.876), eta_RT=1.53e-04, eta_4KT1=1.71e-01 | BK r=6.59e-02 Hz (F_dc<=0.995), eta_4KT1=1.55e-04
+    Fröch ideal Q=5000, V=1 (Fp=380)    : beta=1.723e-03, p_ISC=0.99782 | SC r=1.38e+02 Hz (F_dc<=0.887), eta_RT=2.90e-04, eta_4KT1=3.24e-01 | BK r=2.37e-01 Hz (F_dc<=0.997), eta_4KT1=5.58e-04
+    Fröch FDTD Q=5e5, V=1 (Fp=3.80e4)   : beta=1.418e-01, p_ISC=0.85785 | SC r=1.13e+04 Hz (F_dc<=0.900), eta_RT=2.38e-02, eta_4KT1=2.67e+01 | BK r=1.61e+03 Hz (F_dc<=1.000), eta_4KT1=3.78e+00
+  Deterministic delivery (eta_link >= 0.8260 at ideal F0=1, eta_ext=0.40, alpha=0.10):
+    RT T2=4.204us, 1 MHz : beta_req = 4.912 > 1 (impossible even at beta_cav=1)
+    RT T2=4.204us, 10 MHz: beta_req = 0.4912 -> Q_be(V=1) = 3.740e+06 (748x meas Q=5000)
+    4K T1=4.7ms, 1 MHz SC: beta_req = 0.00439 -> Q_be(V=1) = 1.280e+04 (2.6x meas Q=5000)
+    4K T1=4.7ms, 1 MHz BK: beta_req = 0.06629 -> Q_be(V=1) = 2.095e+05 (41.9x meas Q=5000)
 
 === MODULE 3: Theorem 2 (Generalized Pulse-Selectivity Uncertainty Bound) ===
   c_de(Gauss) = 0.36430432, K_Gauss/K_sech = 1.01428, K_sq/K_sech = 1.23370
@@ -37,78 +47,152 @@
   Generalized Humphreys: F0=0.70 -> eta_link^crit=2.6722
   Generalized Humphreys: F0=0.60 -> eta_link^crit=6.6153
 
-=== MODULE 5A: Bright-State Inversion & 7-Level Initialization Bypass (Fp=20, DW=0.5) ===
-  DefJ19 : Lam_z=30.26, Lam_y=0.86 | Bare F=0.9923 (0.49us) | BB F=0.9814 (3.50us) | NB+f_C F=0.9911 (0.78us, speedup=4.51x)
-  Def3981: Lam_z=13.80, Lam_y=0.55 | Bare F=0.8808 (0.24us) | BB F=0.6880 (1.62us) | NB+f_C F=0.8465 (0.34us, speedup=4.72x)
-  Def12  : Lam_z= 8.00, Lam_y=0.32 | Bare F=0.9661 (0.13us) | BB F=0.9226 (0.94us) | NB+f_C F=0.9602 (0.22us, speedup=4.22x)
-  Def15  : Lam_z= 4.21, Lam_y=0.37 | Bare F=0.9879 (0.08us) | BB F=0.9842 (0.50us) | NB+f_C F=0.9873 (0.14us, speedup=3.70x)
-  Def3744: Lam_z= 1.48, Lam_y=0.48 | Bare F=0.6672 (0.03us) | BB F=0.6079 (0.18us) | NB+f_C F=0.6442 (0.06us, speedup=2.99x)
-  Def4   : Lam_z= 1.04, Lam_y=0.54 | Bare F=0.8263 (0.03us) | BB F=0.8242 (0.13us) | NB+f_C F=0.8253 (0.05us, speedup=2.41x)
+=== MODULE 5A: Exact 3-State Bad-Emitter Purcell Check & 7-Level f_C Initialization ===
+  3-state JC check delta= 0.0: ME=8.367501e-04, exact_0.25=8.368201e-04 (rel_err=8.37e-05)
+  3-state JC check delta= 2.0: ME=7.524504e-04, exact_0.25=7.525070e-04 (rel_err=7.53e-05)
+  3-state JC check delta= 5.0: ME=4.921453e-04, exact_0.25=4.921696e-04 (rel_err=4.92e-05)
+  3-state JC check delta= 9.1: ME=2.520807e-04, exact_0.25=2.520871e-04 (rel_err=2.52e-05)
+  Self-consistent 7-level initialization at Fp=20, Q=3e5, Delta_opt=1.45 GHz (DW=0.5):
+    DefJ19 : Lam_z=30.26, Lam_y=0.86 | Bare=0.49us | BB=3.50us | NB+fC(D=1.45) F=0.9873 (1.80us, 1.95x) | Asymp(Fp_x->0) 4.51x
+    Def3981: Lam_z=13.80, Lam_y=0.55 | Bare=0.24us | BB=1.62us | NB+fC(D=1.45) F=0.7642 (0.69us, 2.36x) | Asymp(Fp_x->0) 4.72x
+    Def12  : Lam_z= 8.00, Lam_y=0.32 | Bare=0.13us | BB=0.94us | NB+fC(D=1.45) F=0.9445 (0.48us, 1.96x) | Asymp(Fp_x->0) 4.22x
+    Def15  : Lam_z= 4.21, Lam_y=0.37 | Bare=0.08us | BB=0.50us | NB+fC(D=1.45) F=0.9861 (0.27us, 1.86x) | Asymp(Fp_x->0) 3.70x
+    Def3744: Lam_z= 1.48, Lam_y=0.48 | Bare=0.03us | BB=0.18us | NB+fC(D=1.45) F=0.6260 (0.09us, 1.95x) | Asymp(Fp_x->0) 2.99x
+    Def4   : Lam_z= 1.04, Lam_y=0.54 | Bare=0.03us | BB=0.13us | NB+fC(D=1.45) F=0.8247 (0.08us, 1.67x) | Asymp(Fp_x->0) 2.41x
 
-=== MODULE 5B: DefJ19 Operating Windows [F_P,min, F_P,max] (Exact ODE + 9-Branch Init) ===
-  5K White (1100 MHz), SD=100, Dopt=1.45, BB Q=2500
-    BK: Fmax=0.3440 (S=0.75, V=0.03, Fp*=  1.0, 4g/k=0.02, r=0.05kHz) | F>.5:CLOSED S>2:CLOSED F>.9:CLOSED
-    SC: Fmax=0.2291 (S=0.22, V=0.03, Fp*=  1.0, 4g/k=0.02, r=1.30kHz) | F>.5:CLOSED S>2:CLOSED
-  5K White (1100 MHz), SD=100, Dopt=1.45, NB Q=3e5
-    BK: Fmax=0.3934 (S=1.14, V=0.03, Fp*=  1.0, 4g/k=0.11, r=0.02kHz) | F>.5:CLOSED S>2:CLOSED F>.9:CLOSED
-    SC: Fmax=0.2938 (S=0.29, V=0.03, Fp*=  1.0, 4g/k=0.11, r=0.64kHz) | F>.5:CLOSED S>2:CLOSED
-  1K White (220 MHz),  SD=100, Dopt=1.45, BB Q=2500
-    BK: Fmax=0.4830 (S=1.79, V=0.15, Fp*=  1.0, 4g/k=0.02, r=0.26kHz) | F>.5:CLOSED S>2:CLOSED F>.9:CLOSED
-    SC: Fmax=0.4573 (S=1.16, V=0.20, Fp*=  2.3, 4g/k=0.02, r=3.32kHz) | F>.5:CLOSED S>2:CLOSED
-  1K White (220 MHz),  SD=100, Dopt=1.45, NB Q=3e5
-    BK: Fmax=0.5100 (S=1.70, V=0.38, Fp*=  9.9, 4g/k=0.48, r=3.26kHz) | F>.5:[1.9,18.4] S>2:CLOSED F>.9:CLOSED
-    SC: Fmax=0.5018 (S=1.32, V=0.27, Fp*=  5.3, 4g/k=0.35, r=5.21kHz) | F>.5:[4.3,6.5] S>2:CLOSED
-  0.3K White (66 MHz), SD=100, Dopt=1.45, NB Q=3e5
-    BK: Fmax=0.6459 (S=1.87, V=0.73, Fp*= 15.0, 4g/k=0.65, r=4.88kHz) | F>.5:[1.0,34.4] S>2:CLOSED F>.9:CLOSED
-    SC: Fmax=0.6316 (S=1.62, V=0.60, Fp*=  8.0, 4g/k=0.47, r=6.99kHz) | F>.5:[1.0,22.7] S>2:CLOSED
-  PD=0, SD=950 (B-ctr),Dopt=1.45, BB Q=2500
-    BK: Fmax=0.5490 (S=1.84, V=0.21, Fp*=  6.5, 4g/k=0.04, r=3.58kHz) | F>.5:[1.0,15.0] S>2:CLOSED F>.9:CLOSED
-    SC: Fmax=0.4832 (S=1.47, V=0.14, Fp*=  3.5, 4g/k=0.03, r=5.53kHz) | F>.5:CLOSED S>2:CLOSED
-  PD=0, SD=950 (B-ctr),Dopt=1.45, NB Q=3e5
-    BK: Fmax=0.5988 (S=1.81, V=0.41, Fp*= 18.4, 4g/k=0.75, r=5.25kHz) | F>.5:[1.0,28.0] S>2:CLOSED F>.9:CLOSED
-    SC: Fmax=0.5267 (S=1.43, V=0.32, Fp*= 12.2, 4g/k=0.61, r=7.32kHz) | F>.5:[3.5,18.4] S>2:CLOSED
-  PD=0, SD=100 (Stark),Dopt=1.45, BB Q=2500
-    BK: Fmax=0.7588 (S=2.14, V=0.79, Fp*=  5.3, 4g/k=0.04, r=3.67kHz) | F>.5:[1.0,22.7] S>2:[1.0,8.0] F>.9:CLOSED
-    SC: Fmax=0.6847 (S=1.74, V=0.75, Fp*=  4.3, 4g/k=0.03, r=5.62kHz) | F>.5:[1.0,15.0] S>2:CLOSED
-  PD=0, SD=100 (Stark),Dopt=1.45, NB Q=3e5
-    BK: Fmax=0.8118 (S=2.29, V=0.86, Fp*=  8.0, 4g/k=0.49, r=5.78kHz) | F>.5:[1.0,34.4] S>2:[1.0,18.4] F>.9:CLOSED
-    SC: Fmax=0.7393 (S=1.92, V=0.86, Fp*=  8.0, 4g/k=0.49, r=7.50kHz) | F>.5:[1.0,28.0] S>2:CLOSED
-  PD=0, SD=50  (Stark),Dopt=1.45, NB Q=3e5
-    BK: Fmax=0.8618 (S=2.42, V=0.90, Fp*=  4.3, 4g/k=0.36, r=4.86kHz) | F>.5:[1.0,34.4] S>2:[1.0,18.4] F>.9:CLOSED
-    SC: Fmax=0.7803 (S=2.04, V=0.92, Fp*=  5.3, 4g/k=0.40, r=7.63kHz) | F>.5:[1.0,28.0] S>2:[1.9,8.0]
-  PD=0, SD=100 (Stark),Dopt=3.00, NB Q=3e5
-    BK: Fmax=0.8909 (S=2.52, V=0.92, Fp*= 12.2, 4g/k=0.61, r=7.30kHz) | F>.5:[1.0,97.5] S>2:[1.0,64.3] F>.9:CLOSED
-    SC: Fmax=0.8093 (S=2.14, V=0.94, Fp*= 15.0, 4g/k=0.67, r=8.83kHz) | F>.5:[1.0,79.1] S>2:[4.3,34.4]
-  PD=0, SD=50  (Stark),Dopt=3.00, NB Q=3e5
-    BK: Fmax=0.9222 (S=2.60, V=0.95, Fp*=  8.0, 4g/k=0.49, r=6.77kHz) | F>.5:[1.0,97.5] S>2:[1.0,64.3] F>.9:[3.5,18.4]
-    SC: Fmax=0.8340 (S=2.21, V=0.95, Fp*=  8.0, 4g/k=0.49, r=8.92kHz) | F>.5:[1.0,79.1] S>2:[1.0,34.4]
+=== MODULE 5B: Explicit Delta_opt Sweep [0, 3.0 GHz] (DefJ19, PD=0, SD=100 MHz) ===
+  Delta_opt=0 (Fp in [1,60], Q=3e5): exact_0.25 BK=0.2313, SC=0.1167 | legacy_0.5 BK=0.2339, SC=0.0978
+  Delta_opt=0 (Fp=10, Q=3e5) max SC fidelity over alpha in [0.05,0.50]: 0.2414 (< 0.25)
+  -- Narrowband Q=3e5 (60x measured Q=5000) --
+    Dopt=0.000 GHz | BK Fmax=0.2313 (Smax=0.243, V=0.98, Fp*=29.4) F>.5:CLOSED      S>2:CLOSED      | SC Fmax=0.1167 (Smax=1.224, Fp*= 1.0) F>.5:CLOSED
+    Dopt=0.150 GHz | BK Fmax=0.4789 (Smax=1.115, V=0.52, Fp*= 1.0) F>.5:CLOSED      S>2:CLOSED      | SC Fmax=0.3638 (Smax=1.223, Fp*= 1.0) F>.5:CLOSED
+    Dopt=0.250 GHz | BK Fmax=0.6074 (Smax=1.728, V=0.52, Fp*= 1.0) F>.5:[1.0,3.1]   S>2:CLOSED      | SC Fmax=0.5160 (Smax=1.222, Fp*= 1.0) F>.5:[1.0,1.3]
+    Dopt=0.500 GHz | BK Fmax=0.6995 (Smax=2.040, V=0.69, Fp*= 3.1) F>.5:[1.0,9.5]   S>2:[1.0,2.3]   | SC Fmax=0.6253 (Smax=1.622, Fp*= 2.3) F>.5:[1.0,7.2]
+    Dopt=0.750 GHz | BK Fmax=0.7515 (Smax=2.143, V=0.79, Fp*= 5.4) F>.5:[1.0,16.7]  S>2:[1.0,7.2]   | SC Fmax=0.6817 (Smax=1.762, Fp*= 4.1) F>.5:[1.0,12.6]
+    Dopt=0.955 GHz | BK Fmax=0.7820 (Smax=2.218, V=0.82, Fp*= 6.5) F>.5:[1.0,22.7]  S>2:[1.0,12.2]  | SC Fmax=0.7134 (Smax=1.852, Fp*= 6.5) F>.5:[1.0,18.4]
+    Dopt=1.450 GHz | BK Fmax=0.8330 (Smax=2.356, V=0.89, Fp*= 9.9) F>.5:[1.0,42.4]  S>2:[1.0,28.0]  | SC Fmax=0.7612 (Smax=1.989, Fp*= 9.9) F>.5:[1.0,34.4]
+    Dopt=1.910 GHz | BK Fmax=0.8620 (Smax=2.441, V=0.92, Fp*=12.6) F>.5:[1.0,51.6]  S>2:[1.0,38.9]  | SC Fmax=0.7872 (Smax=2.068, Fp*=12.6) F>.5:[1.0,51.6]
+    Dopt=3.000 GHz | BK Fmax=0.8995 (Smax=2.547, V=0.94, Fp*=15.0) F>.5:[1.0,97.5]  S>2:[1.0,64.3]  | SC Fmax=0.8215 (Smax=2.179, Fp*=18.4) F>.5:[1.0,79.1]
+  -- Measured Record Q=5000 (Fröch et al.) --
+    Dopt=0.000 GHz | BK Fmax=0.2313 (Smax=0.243, V=0.98, Fp*=29.4) F>.5:CLOSED      S>2:CLOSED      | SC Fmax=0.1158 (Smax=1.225, Fp*= 1.0) F>.5:CLOSED
+    Dopt=0.150 GHz | BK Fmax=0.4724 (Smax=1.079, V=0.53, Fp*= 1.0) F>.5:CLOSED      S>2:CLOSED      | SC Fmax=0.3558 (Smax=1.225, Fp*= 1.0) F>.5:CLOSED
+    Dopt=0.250 GHz | BK Fmax=0.6003 (Smax=1.689, V=0.53, Fp*= 1.0) F>.5:[1.0,3.1]   S>2:CLOSED      | SC Fmax=0.5056 (Smax=1.225, Fp*= 1.0) F>.5:[1.0,1.0]
+    Dopt=0.500 GHz | BK Fmax=0.6852 (Smax=2.013, V=0.64, Fp*= 2.3) F>.5:[1.0,7.2]   S>2:[1.0,1.8]   | SC Fmax=0.6096 (Smax=1.569, Fp*= 1.8) F>.5:[1.0,5.4]
+    Dopt=0.750 GHz | BK Fmax=0.7273 (Smax=2.084, V=0.74, Fp*= 4.1) F>.5:[1.0,12.6]  S>2:[1.0,5.4]   | SC Fmax=0.6534 (Smax=1.688, Fp*= 3.1) F>.5:[1.0,9.5]
+    Dopt=0.955 GHz | BK Fmax=0.7499 (Smax=2.134, V=0.79, Fp*= 5.3) F>.5:[1.0,18.4]  S>2:[1.0,8.0]   | SC Fmax=0.6774 (Smax=1.750, Fp*= 4.3) F>.5:[1.0,12.2]
+    Dopt=1.450 GHz | BK Fmax=0.7871 (Smax=2.223, V=0.83, Fp*= 6.5) F>.5:[1.0,28.0]  S>2:[1.0,12.2]  | SC Fmax=0.7136 (Smax=1.852, Fp*= 6.5) F>.5:[1.0,22.7]
+    Dopt=1.910 GHz | BK Fmax=0.8103 (Smax=2.281, V=0.84, Fp*= 7.2) F>.5:[1.0,38.9]  S>2:[1.0,16.7]  | SC Fmax=0.7336 (Smax=1.904, Fp*= 7.2) F>.5:[1.0,29.4]
+    Dopt=3.000 GHz | BK Fmax=0.8441 (Smax=2.375, V=0.89, Fp*= 9.9) F>.5:[1.0,64.3]  S>2:[1.0,28.0]  | SC Fmax=0.7590 (Smax=1.982, Fp*= 9.9) F>.5:[1.0,42.4]
+  Critical minimum optical splittings Delta_opt^min:
+    NB Q=3e5, SD=100, PD=0  -> F_BK > 0.5     : 0.160 GHz
+    NB Q=3e5, SD=100, PD=0  -> F_SC > 0.5     : 0.234 GHz
+    NB Q=3e5, SD=100, PD=0  -> S_BK > 2.0     : 0.407 GHz
+    NB Q=3e5, SD=100, PD=0  -> S_SC > 2.0     : 1.505 GHz
+    NB Q=3e5, SD=50,  PD=0  -> F_BK > 0.9     : 1.900 GHz
+    BB Q=5k,  SD=100, PD=0  -> F_BK > 0.5     : 0.163 GHz
+    BB Q=5k,  SD=100, PD=0  -> S_BK > 2.0     : 0.457 GHz
+    NB Q=3e5, SD=100, PD=256-> F_BK > 0.5     : 1.287 GHz
 
-=== MODULE 5C: All 6 Gilardoni Defects Pareto Frontier (Fp=10, NB Q=3e5, PD=0, SD=100, Dopt=1.45) ===
-  -- eta_ext = 0.40 --
-    DefJ19 : F_init=0.988 (t_init= 9.0us) | SC: F=0.735 (S=1.88), r=  7.46kHz, T2_req=  579.5us | BK: F=0.808 (S=2.27), r=  5.79kHz, T2_req=  527.0us
-    Def3981: F_init=0.788 (t_init= 2.3us) | SC: F=0.455 (S=0.98), r= 43.84kHz, T2_req=    infus | BK: F=0.679 (S=2.03), r= 16.67kHz, T2_req=  370.9us
-    Def12  : F_init=0.949 (t_init= 2.3us) | SC: F=0.657 (S=1.63), r= 31.09kHz, T2_req=  235.1us | BK: F=0.779 (S=2.20), r= 19.37kHz, T2_req=  179.5us
-    Def15  : F_init=0.987 (t_init= 4.1us) | SC: F=0.733 (S=1.89), r= 15.38kHz, T2_req=  284.2us | BK: F=0.810 (S=2.28), r= 11.43kHz, T2_req=  265.6us
-    Def3744: F_init=0.639 (t_init= 1.0us) | SC: F=0.330 (S=0.40), r=119.67kHz, T2_req=    infus | BK: F=0.564 (S=1.76), r= 24.20kHz, T2_req=  981.8us
-    Def4   : F_init=0.825 (t_init=10.2us) | SC: F=0.492 (S=1.11), r=  8.29kHz, T2_req=    infus | BK: F=0.706 (S=2.08), r=  3.10kHz, T2_req= 1654.1us
-  -- eta_ext = 0.05 --
-    DefJ19 : F_init=0.988 (t_init= 9.0us) | SC: F=0.724 (S=1.83), r=  0.95kHz, T2_req= 4852.9us | BK: F=0.801 (S=2.25), r=  0.09kHz, T2_req=34838.7us
-    Def3981: F_init=0.788 (t_init= 2.3us) | SC: F=0.444 (S=0.91), r=  5.63kHz, T2_req=    infus | BK: F=0.675 (S=2.02), r=  0.26kHz, T2_req=24583.3us
-    Def12  : F_init=0.949 (t_init= 2.3us) | SC: F=0.646 (S=1.58), r=  3.96kHz, T2_req= 2026.9us | BK: F=0.772 (S=2.18), r=  0.30kHz, T2_req=11927.7us
-    Def15  : F_init=0.987 (t_init= 4.1us) | SC: F=0.723 (S=1.84), r=  1.95kHz, T2_req= 2378.8us | BK: F=0.803 (S=2.26), r=  0.18kHz, T2_req=17511.4us
-    Def3744: F_init=0.639 (t_init= 1.0us) | SC: F=0.321 (S=0.34), r= 15.44kHz, T2_req=    infus | BK: F=0.558 (S=1.73), r=  0.39kHz, T2_req=69051.6us
-    Def4   : F_init=0.825 (t_init=10.2us) | SC: F=0.482 (S=1.06), r=  1.06kHz, T2_req=    infus | BK: F=0.703 (S=2.07), r=  0.05kHz, T2_req=109058.4us
+=== MODULE 5C: Corrected White et al. (36 + 220 T) MHz Law & Phonon-Dephasing Tolerance ===
+  Legacy_0.5 regression at White 1K (256 MHz, NB Q=3e5): BK Fmax=0.4960 (CLOSED), SC Fmax=0.4834 (CLOSED)
+  5K White (36+220*5=1136 MHz), SD=100, D=1.45, BB Q=5k
+    BK: Fmax=0.3817 (Smax=1.051, V=0.03, Fp*= 1.0, 4g/k=0.02) F>.5:CLOSED      S>2:CLOSED      F>.9:CLOSED | SC: Fmax=0.2783 (Smax=1.147, Fp*= 1.0) F>.5:CLOSED
+  5K White (1136 MHz),          SD=100, D=1.45, NB Q=3e5
+    BK: Fmax=0.4301 (Smax=1.438, V=0.03, Fp*= 1.0, 4g/k=0.10) F>.5:CLOSED      S>2:CLOSED      F>.9:CLOSED | SC: Fmax=0.3457 (Smax=1.096, Fp*= 1.0) F>.5:CLOSED
+  1K White (36+220*1=256 MHz),  SD=100, D=1.45, BB Q=5k
+    BK: Fmax=0.4887 (Smax=1.854, V=0.13, Fp*= 1.0, 4g/k=0.02) F>.5:CLOSED      S>2:CLOSED      F>.9:CLOSED | SC: Fmax=0.4665 (Smax=1.345, Fp*= 2.3) F>.5:CLOSED
+  1K White (256 MHz),           SD=100, D=1.45, NB Q=3e5
+    BK: Fmax=0.5141 (Smax=1.950, V=0.42, Fp*=15.0, 4g/k=0.58) F>.5:[1.0,22.7]  S>2:CLOSED      F>.9:CLOSED | SC: Fmax=0.5099 (Smax=1.508, Fp*= 8.0) F>.5:[3.5,12.2]
+  1K White +1sig (285 MHz),     SD=100, D=1.45, NB Q=3e5
+    BK: Fmax=0.5036 (Smax=1.941, V=0.35, Fp*=12.2, 4g/k=0.52) F>.5:[4.3,15.0]  S>2:CLOSED      F>.9:CLOSED | SC: Fmax=0.4962 (Smax=1.490, Fp*= 6.5) F>.5:CLOSED
+  1K White (256 MHz),           SD=100, D=0.955,NB Q=3e5
+    BK: Fmax=0.4847 (Smax=1.827, V=0.12, Fp*= 1.0, 4g/k=0.15) F>.5:CLOSED      S>2:CLOSED      F>.9:CLOSED | SC: Fmax=0.4558 (Smax=1.301, Fp*= 1.0) F>.5:CLOSED
+  1K lifetime-sub (220 MHz),    SD=100, D=1.45, BB Q=5k
+    BK: Fmax=0.4964 (Smax=1.879, V=0.33, Fp*= 6.5, 4g/k=0.06) F>.5:CLOSED      S>2:CLOSED      F>.9:CLOSED | SC: Fmax=0.4833 (Smax=1.392, Fp*= 3.5) F>.5:CLOSED
+  1K lifetime-sub (220 MHz),    SD=100, D=1.45, NB Q=3e5
+    BK: Fmax=0.5312 (Smax=1.960, V=0.46, Fp*=15.0, 4g/k=0.60) F>.5:[1.0,28.0]  S>2:CLOSED      F>.9:CLOSED | SC: Fmax=0.5287 (Smax=1.530, Fp*= 8.0) F>.5:[1.9,18.4]
+  0.3K White (36+220*.3=102MHz),SD=100, D=1.45, NB Q=3e5
+    BK: Fmax=0.6257 (Smax=1.981, V=0.69, Fp*=18.4, 4g/k=0.70) F>.5:[1.0,34.4]  S>2:CLOSED      F>.9:CLOSED | SC: Fmax=0.6191 (Smax=1.641, Fp*=12.2) F>.5:[1.0,28.0]
+  T->0 White floor (36 MHz),    SD=100, D=1.45, BB Q=5k
+    BK: Fmax=0.6741 (Smax=1.994, V=0.75, Fp*= 9.9, 4g/k=0.07) F>.5:[1.0,28.0]  S>2:CLOSED      F>.9:CLOSED | SC: Fmax=0.6473 (Smax=1.686, Fp*= 6.5) F>.5:[1.0,18.4]
+  T->0 White floor (36 MHz),    SD=100, D=1.45, NB Q=3e5
+    BK: Fmax=0.7254 (Smax=2.099, V=0.81, Fp*=15.0, 4g/k=0.66) F>.5:[1.0,42.4]  S>2:[1.0,18.4]  F>.9:CLOSED | SC: Fmax=0.6995 (Smax=1.827, Fp*=12.2) F>.5:[1.0,28.0]
+  PD=0 (unshown), SD=950(B-ctr),D=1.45, NB Q=3e5
+    BK: Fmax=0.6279 (Smax=1.990, V=0.47, Fp*=22.7, 4g/k=0.83) F>.5:[1.0,34.4]  S>2:CLOSED      F>.9:CLOSED | SC: Fmax=0.5549 (Smax=1.619, Fp*=18.4) F>.5:[3.5,28.0]
+  PD=0 (unshown), SD=100,       D=1.45, BB Q=5k
+    BK: Fmax=0.7871 (Smax=2.223, V=0.83, Fp*= 6.5, 4g/k=0.06) F>.5:[1.0,28.0]  S>2:[1.0,12.2]  F>.9:CLOSED | SC: Fmax=0.7136 (Smax=1.852, Fp*= 6.5) F>.5:[1.0,22.7]
+  PD=0 (unshown), SD=100,       D=1.45, NB Q=3e5
+    BK: Fmax=0.8330 (Smax=2.356, V=0.89, Fp*= 9.9, 4g/k=0.55) F>.5:[1.0,42.4]  S>2:[1.0,28.0]  F>.9:CLOSED | SC: Fmax=0.7612 (Smax=1.989, Fp*= 9.9) F>.5:[1.0,34.4]
+  PD=0 (unshown), SD=50,        D=1.45, NB Q=3e5
+    BK: Fmax=0.8778 (Smax=2.476, V=0.92, Fp*= 5.3, 4g/k=0.40) F>.5:[1.0,42.4]  S>2:[1.0,28.0]  F>.9:CLOSED | SC: Fmax=0.7971 (Smax=2.095, Fp*= 5.3) F>.5:[1.0,34.4]
+  PD=0 (unshown), SD=50,        D=3.00, NB Q=3e5
+    BK: Fmax=0.9274 (Smax=2.624, V=0.95, Fp*= 8.0, 4g/k=0.49) F>.5:[1.0,97.5]  S>2:[1.0,64.3]  F>.9:[3.5,22.7] | SC: Fmax=0.8426 (Smax=2.241, Fp*= 9.9) F>.5:[1.0,79.1]
+  Maximum tolerable pure phonon dephasing dnu_PD^max (SD=100 MHz):
+    NB Q=3e5, D=1.45 -> F_BK > 0.5              : 296.2 MHz
+    NB Q=3e5, D=1.45 -> F_SC > 0.5              : 275.4 MHz
+    NB Q=3e5, D=1.45 -> S_BK > 2.0 (CHSH)       :  66.7 MHz
+    NB Q=3e5, D=1.45 (Tse=228ns) -> S_BK > 2    :  50.5 MHz
+    BB Q=5k,  D=1.45 -> F_BK > 0.5              : 210.5 MHz
+    BB Q=5k,  D=1.45 -> F_SC > 0.5              : 188.0 MHz
+    BB Q=5k,  D=1.45 -> S_BK > 2.0 (CHSH)       :  34.3 MHz
+    NB Q=3e5, D=0.955 -> S_BK > 2.0 (CHSH)      :  31.4 MHz
 
-=== MODULE 5D: Barrett-Kok Intra-Round Hahn-Echo & Single-Click alpha-Amplification ===
-  BK Hahn-echo Ideal                             : F_BK=0.8084 (S=2.268)
-  BK Hahn-echo Nat hBN (T_SE=228ns), t_sep=60ns  : F_BK=0.7550 (S=2.156)
-  BK Hahn-echo Nat hBN (T_SE=228ns), t_sep=25ns  : F_BK=0.7966 (S=2.242)
-  BK Hahn-echo h10B15N (T_SE=488ns), t_sep=60ns  : F_BK=0.7940 (S=2.236)
-  BK Hahn-echo h10B15N (T_SE=488ns), t_sep=25ns  : F_BK=0.8054 (S=2.261)
-  SC alpha=0.03: DefJ19 F=0.6574 (r=2.90kHz) | Def12 F=0.5676 (r=15.30kHz, T2_req=1441.4us)
-  SC alpha=0.05: DefJ19 F=0.7097 (r=4.21kHz) | Def12 F=0.6171 (r=19.81kHz, T2_req=543.5us)
-  SC alpha=0.10: DefJ19 F=0.7355 (r=7.46kHz) | Def12 F=0.6573 (r=31.09kHz, T2_req=235.1us)
-  SC alpha=0.15: DefJ19 F=0.7218 (r=10.67kHz) | Def12 F=0.6561 (r=42.19kHz, T2_req=175.1us)
-  SC alpha=0.20: DefJ19 F=0.6965 (r=14.09kHz) | Def12 F=0.6394 (r=53.62kHz, T2_req=159.7us)
+=== MODULE 5D: Six-Defect Frontier vs Delta_opt, Hardware Gap Ratios, Hahn Echo & alpha ===
+  Hardware cavity-Q gap: Q_NB / Q_meas_max = 3e+05 / 5000 = 60.0x (120x vs coupled Q=2500)
+  -- NB Q=3e5, Dopt=0.000 GHz (Gilardoni equal-ZFS), eta=0.40 (Fp=10, PD=0 [unshown], SD=100 MHz) --
+    DefJ19 : F_init=0.987 (t=10.3us) | SC F=0.098 (S=1.21, r= 42.94kHz, T2=    infus) | BK F=0.230 (S=0.16, r= 21.20kHz, T2=    infus,    infx RT T_DD)
+    Def3981: F_init=0.763 (t= 2.8us) | SC F=0.149 (S=0.81, r=138.24kHz, T2=    infus) | BK F=0.206 (S=0.36, r= 60.30kHz, T2=    infus,    infx RT T_DD)
+    Def12  : F_init=0.944 (t= 2.6us) | SC F=0.120 (S=1.04, r=136.59kHz, T2=    infus) | BK F=0.217 (S=0.26, r= 60.18kHz, T2=    infus,    infx RT T_DD)
+    Def15  : F_init=0.986 (t= 4.3us) | SC F=0.105 (S=1.16, r= 88.13kHz, T2=    infus) | BK F=0.223 (S=0.22, r= 39.92kHz, T2=    infus,    infx RT T_DD)
+    Def3744: F_init=0.635 (t= 1.0us) | SC F=0.162 (S=0.70, r=322.77kHz, T2=    infus) | BK F=0.192 (S=0.47, r=119.70kHz, T2=    infus,    infx RT T_DD)
+    Def4   : F_init=0.825 (t=10.2us) | SC F=0.134 (S=0.93, r= 37.73kHz, T2=    infus) | BK F=0.212 (S=0.30, r= 15.67kHz, T2=    infus,    infx RT T_DD)
+  -- NB Q=3e5, Dopt=0.955 GHz (D_ES=0.5 D_GS),       eta=0.40 (Fp=10, PD=0 [unshown], SD=100 MHz) --
+    DefJ19 : F_init=0.989 (t= 8.7us) | SC F=0.690 (S=1.68, r=  8.16kHz, T2=  700.5us) | BK F=0.773 (S=2.16, r=  5.71kHz, T2=  625.5us,  579.2x RT T_DD)
+    Def3981: F_init=0.794 (t= 2.3us) | SC F=0.451 (S=0.95, r= 45.84kHz, T2=    infus) | BK F=0.661 (S=1.98, r= 16.47kHz, T2=  429.2us,  397.4x RT T_DD)
+    Def12  : F_init=0.951 (t= 2.3us) | SC F=0.621 (S=1.47, r= 33.68kHz, T2=  305.8us) | BK F=0.744 (S=2.08, r= 19.42kHz, T2=  213.0us,  197.2x RT T_DD)
+    Def15  : F_init=0.987 (t= 4.1us) | SC F=0.696 (S=1.73, r= 16.25kHz, T2=  336.5us) | BK F=0.777 (S=2.19, r= 10.81kHz, T2=  324.1us,  300.1x RT T_DD)
+    Def3744: F_init=0.640 (t= 1.0us) | SC F=0.317 (S=0.32, r=126.45kHz, T2=    infus) | BK F=0.515 (S=1.48, r= 26.61kHz, T2= 5740.9us, 5315.7x RT T_DD)
+    Def4   : F_init=0.825 (t=10.2us) | SC F=0.480 (S=1.05, r=  8.49kHz, T2=    infus) | BK F=0.685 (S=2.01, r=  2.94kHz, T2= 2019.0us, 1869.4x RT T_DD)
+  -- NB Q=3e5, Dopt=1.450 GHz (NV/VB- benchmark),    eta=0.40 (Fp=10, PD=0 [unshown], SD=100 MHz) --
+    DefJ19 : F_init=0.990 (t= 8.0us) | SC F=0.761 (S=1.99, r=  8.20kHz, T2=  460.9us) | BK F=0.833 (S=2.35, r=  6.57kHz, T2=  420.9us,  389.7x RT T_DD)
+    Def3981: F_init=0.812 (t= 2.0us) | SC F=0.487 (S=1.10, r= 49.27kHz, T2=    infus) | BK F=0.712 (S=2.11, r= 20.06kHz, T2=  246.4us,  228.2x RT T_DD)
+    Def12  : F_init=0.954 (t= 2.1us) | SC F=0.686 (S=1.75, r= 33.29kHz, T2=  176.9us) | BK F=0.804 (S=2.28, r= 21.90kHz, T2=  141.7us,  131.2x RT T_DD)
+    Def15  : F_init=0.987 (t= 4.0us) | SC F=0.753 (S=1.97, r= 15.80kHz, T2=  248.9us) | BK F=0.831 (S=2.35, r= 11.83kHz, T2=  235.5us,  218.1x RT T_DD)
+    Def3744: F_init=0.643 (t= 1.0us) | SC F=0.338 (S=0.45, r=120.94kHz, T2=    infus) | BK F=0.588 (S=1.90, r= 24.01kHz, T2=  646.8us,  598.9x RT T_DD)
+    Def4   : F_init=0.825 (t=10.2us) | SC F=0.498 (S=1.14, r=  8.49kHz, T2=    infus) | BK F=0.722 (S=2.13, r=  3.17kHz, T2= 1476.5us, 1367.1x RT T_DD)
+  -- NB Q=3e5, Dopt=1.910 GHz (D_ES=0),              eta=0.40 (Fp=10, PD=0 [unshown], SD=100 MHz) --
+    DefJ19 : F_init=0.990 (t= 7.5us) | SC F=0.786 (S=2.07, r=  8.85kHz, T2=  380.4us) | BK F=0.862 (S=2.44, r=  6.98kHz, T2=  355.3us,  329.0x RT T_DD)
+    Def3981: F_init=0.824 (t= 1.8us) | SC F=0.509 (S=1.17, r= 52.34kHz, T2= 5606.8us) | BK F=0.741 (S=2.19, r= 21.98kHz, T2=  190.9us,  176.8x RT T_DD)
+    Def12  : F_init=0.956 (t= 2.0us) | SC F=0.709 (S=1.83, r= 35.88kHz, T2=  140.8us) | BK F=0.835 (S=2.37, r= 23.35kHz, T2=  117.6us,  108.9x RT T_DD)
+    Def15  : F_init=0.987 (t= 4.0us) | SC F=0.774 (S=2.04, r= 16.34kHz, T2=  217.3us) | BK F=0.858 (S=2.43, r= 12.08kHz, T2=  208.7us,  193.3x RT T_DD)
+    Def3744: F_init=0.646 (t= 0.9us) | SC F=0.344 (S=0.48, r=123.54kHz, T2=    infus) | BK F=0.607 (S=1.98, r= 25.25kHz, T2=  479.6us,  444.1x RT T_DD)
+    Def4   : F_init=0.825 (t=10.2us) | SC F=0.505 (S=1.16, r=  8.67kHz, T2=69935.2us) | BK F=0.739 (S=2.18, r=  3.22kHz, T2= 1313.4us, 1216.1x RT T_DD)
+  -- BB Q=5k,  Dopt=1.450 GHz (measured Q=5000),     eta=0.40 (Fp=10, PD=0 [unshown], SD=100 MHz) --
+    DefJ19 : F_init=0.987 (t=10.4us) | SC F=0.692 (S=1.69, r=  6.86kHz, T2=  820.6us) | BK F=0.777 (S=2.17, r=  4.81kHz, T2=  726.9us,  673.1x RT T_DD)
+    Def3981: F_init=0.761 (t= 3.3us) | SC F=0.423 (S=0.84, r= 33.50kHz, T2=    infus) | BK F=0.643 (S=1.95, r= 11.10kHz, T2=  749.5us,  694.0x RT T_DD)
+    Def12  : F_init=0.943 (t= 2.7us) | SC F=0.614 (S=1.45, r= 28.70kHz, T2=  386.2us) | BK F=0.747 (S=2.09, r= 16.32kHz, T2=  249.4us,  231.0x RT T_DD)
+    Def15  : F_init=0.986 (t= 4.3us) | SC F=0.700 (S=1.74, r= 15.47kHz, T2=  345.7us) | BK F=0.782 (S=2.19, r= 10.62kHz, T2=  321.7us,  297.8x RT T_DD)
+    Def3744: F_init=0.633 (t= 1.1us) | SC F=0.317 (S=0.31, r=116.18kHz, T2=    infus) | BK F=0.523 (S=1.52, r= 24.69kHz, T2= 3575.5us, 3310.7x RT T_DD)
+    Def4   : F_init=0.825 (t=10.2us) | SC F=0.482 (S=1.06, r=  8.49kHz, T2=    infus) | BK F=0.688 (S=2.02, r=  2.96kHz, T2= 1963.2us, 1817.7x RT T_DD)
+  -- NB Q=3e5, Dopt=1.450 GHz (remote lossy link),   eta=0.05 (Fp=10, PD=0 [unshown], SD=100 MHz) --
+    DefJ19 : F_init=0.990 (t= 8.0us) | SC F=0.750 (S=1.94, r=  1.04kHz, T2= 3867.4us) | BK F=0.827 (S=2.33, r=  0.10kHz, T2=27430.2us, 25398.4x RT T_DD)
+    Def3981: F_init=0.812 (t= 2.0us) | SC F=0.476 (S=1.03, r=  6.30kHz, T2=    infus) | BK F=0.709 (S=2.10, r=  0.31kHz, T2=16104.0us, 14911.1x RT T_DD)
+    Def12  : F_init=0.954 (t= 2.1us) | SC F=0.674 (S=1.70, r=  4.23kHz, T2= 1509.6us) | BK F=0.799 (S=2.27, r=  0.34kHz, T2= 9239.0us, 8554.6x RT T_DD)
+    Def15  : F_init=0.987 (t= 4.0us) | SC F=0.742 (S=1.92, r=  2.00kHz, T2= 2084.2us) | BK F=0.826 (S=2.33, r=  0.19kHz, T2=15293.3us, 14160.4x RT T_DD)
+    Def3744: F_init=0.643 (t= 1.0us) | SC F=0.329 (S=0.39, r= 15.58kHz, T2=    infus) | BK F=0.585 (S=1.89, r=  0.38kHz, T2=42938.1us, 39757.5x RT T_DD)
+    Def4   : F_init=0.825 (t=10.2us) | SC F=0.488 (S=1.08, r=  1.08kHz, T2=    infus) | BK F=0.719 (S=2.12, r=  0.05kHz, T2=96039.1us, 88925.1x RT T_DD)
+  -- Barrett-Kok Intra-Round Hahn-Echo Decoherence (DefJ19, Fp=10, Q=3e5, Dopt=1.45, PD=0) --
+    Ideal                             : F_BK=0.8329 (S=2.348)
+    Nat hBN (T_SE=228ns), t_sep=60ns  : F_BK=0.7764 (S=2.225)
+    Nat hBN (T_SE=228ns), t_sep=25ns  : F_BK=0.8204 (S=2.320)
+    h10B15N (T_SE=488ns), t_sep=60ns  : F_BK=0.8176 (S=2.314)
+    h10B15N (T_SE=488ns), t_sep=25ns  : F_BK=0.8297 (S=2.340)
+  -- Single-Click Non-Monotonic alpha-Amplification (Fp=10, Q=3e5, Dopt=1.45, PD=0, eta=0.40) --
+    alpha=0.03: DefJ19 F=0.7245 (r=2.94kHz) | Def12 F=0.6166 (r=15.35kHz, T2_req=705.2us, 653.0x RT T_DD)
+    alpha=0.05: DefJ19 F=0.7567 (r=4.43kHz) | Def12 F=0.6581 (r=20.52kHz, T2_req=354.0us, 327.7x RT T_DD)
+    alpha=0.10: DefJ19 F=0.7612 (r=8.20kHz) | Def12 F=0.6856 (r=33.29kHz, T2_req=176.9us, 163.8x RT T_DD)
+    alpha=0.15: DefJ19 F=0.7406 (r=12.15kHz) | Def12 F=0.6779 (r=47.08kHz, T2_req=132.2us, 122.4x RT T_DD)
+    alpha=0.20: DefJ19 F=0.7121 (r=15.98kHz) | Def12 F=0.6579 (r=60.44kHz, T2_req=120.3us, 111.4x RT T_DD)
+    alpha=0.25: DefJ19 F=0.6794 (r=19.74kHz) | Def12 F=0.6316 (r=73.50kHz, T2_req=125.7us, 116.3x RT T_DD)
 
-ALL ASSERTIONS PASSED in 51.37 s.
+ALL ASSERTIONS PASSED in 164.80 s.

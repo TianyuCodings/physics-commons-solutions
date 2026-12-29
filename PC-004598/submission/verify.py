@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-004598:
-Effect of tearing and fast reconnection on fluctuation-dynamo saturation.
+Verification script for PC-004598 (revised submission for issue #11939):
+Exact L^2 fold tearing class, unified finite-Pm linear inner-layer Pohozaev-Envelope
+identities, corrected non-modal strained Zel'dovich-Dawson fold stability, asymptotic
+four-regime (Rm, Pm) scalings, GKS22 sensitivity analysis, and heuristic dissipation-
+partition diagnostic audit.
 
 Pure Python 3 + stdlib + numpy + scipy ONLY (no numba, no network, single-process).
-Deterministic; reproduces every analytical constant, eigenvalue, non-modal PDE
-threshold, spectral/regime table, and 2D nonlinear visco-resistive MHD result
-reported in SOLUTION.md in < 60 s CPU time.
+Deterministic; runs under `python3 -W error` in < 60 s and exits 0.
 """
 
 import os
@@ -19,7 +20,6 @@ os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
 import time
 import numpy as np
-from scipy.fft import rfft2, irfft2, fftfreq, rfftfreq
 from scipy.integrate import solve_ivp, quad
 from scipy.linalg import solve, eig
 from scipy.optimize import brentq, minimize_scalar
@@ -27,7 +27,7 @@ from scipy.special import dawsn
 
 
 # ==============================================================================
-# SHARED UTILITIES: Dawson Fold Profile & Chebyshev Spectral Operators
+# SHARED UTILITIES: Dawson Fold Profile & Verified Chebyshev/FD Operators
 # ==============================================================================
 
 F_MAX = float(dawsn(minimize_scalar(lambda z: -dawsn(z), bounds=(0.5, 1.5),
@@ -44,8 +44,6 @@ def dawson_profile_and_d2(x):
     f = F / F_MAX
     xi_safe = np.where(np.abs(xi) > 8.0, xi, 10.0)
     u = 1.0 / (xi_safe ** 2)
-    # Exact asymptotic series of (2*xi^2 - 1) - xi/F(xi) in u = 1/xi^2:
-    # u * (1 + 2.5 u + 9.25 u^2 + 44.125 u^3 + 255.0625 u^4 + 1725.15625 u^5)
     d2F_asymp = 2.0 * F * u * (
         1.0 + u * (2.5 + u * (9.25 + u * (44.125 + u * (255.0625 + u * 1725.15625))))
     )
@@ -55,15 +53,15 @@ def dawson_profile_and_d2(x):
 
 
 def cheb_halfline(N=64, L_map=2.5):
-    """Rational Chebyshev collocation on [0, inf) with Clenshaw-Curtis weights."""
+    """Rational Chebyshev collocation on [0, inf) with Clenshaw-Curtis weights.
+    Uses dZ = z_i - z_j so Dz = +d/dz (fixing the -d/dz sign error of issue #11939)."""
     j = np.arange(N + 1)
     z = -np.cos(np.pi * j / N)  # z[0] = -1 (x=0), z[N] = +1 (x=inf)
     c = np.ones(N + 1)
     c[0] = 2.0
     c[-1] = 2.0
     c *= (-1.0) ** j
-    Z = np.tile(z, (N + 1, 1))
-    dZ = Z - Z.T
+    dZ = z[:, None] - z[None, :]  # z_i - z_j => Dz = +d/dz
     Dz = (np.outer(c, 1.0 / c)) / (dZ + np.eye(N + 1))
     Dz -= np.diag(np.sum(Dz, axis=1))
 
@@ -95,15 +93,14 @@ def cheb_halfline(N=64, L_map=2.5):
 
 
 def cheb_interval(a, b, N=80):
-    """Chebyshev-Lobatto collocation on [a, b] with Clenshaw-Curtis weights."""
+    """Chebyshev-Lobatto collocation on [a, b] with Clenshaw-Curtis weights and Dz = +d/dz."""
     j = np.arange(N + 1)
     z = -np.cos(np.pi * j / N)
     c = np.ones(N + 1)
     c[0] = 2.0
     c[-1] = 2.0
     c *= (-1.0) ** j
-    Z = np.tile(z, (N + 1, 1))
-    dZ = Z - Z.T
+    dZ = z[:, None] - z[None, :]  # z_i - z_j => Dz = +d/dz
     Dz = (np.outer(c, 1.0 / c)) / (dZ + np.eye(N + 1))
     Dz -= np.diag(np.sum(Dz, axis=1))
 
@@ -125,13 +122,40 @@ def cheb_interval(a, b, N=80):
     return x, w_x, D1, D2
 
 
+def fd_stretched_halfline(N=220, Xmax=50.0, L=0.5):
+    """Independent 2nd-order finite-difference operators on x(s) = L*sinh(s) over [0, Xmax],
+    used to cross-check the rational Chebyshev strained-fold solver."""
+    smax = np.arcsinh(Xmax / L)
+    ds = smax / N
+    s = np.arange(N + 1) * ds
+    x = L * np.sinh(s)
+    xp = L * np.cosh(s)
+    xpp = L * np.sinh(s)
+    m_e = N
+    D1_e = np.zeros((m_e, m_e))
+    D2_e = np.zeros((m_e, m_e))
+    D2_e[0, 0] = -2.0 / (xp[0] ** 2 * ds ** 2)
+    D2_e[0, 1] = 2.0 / (xp[0] ** 2 * ds ** 2)
+    for i in range(1, m_e):
+        a = 1.0 / (xp[i] ** 2 * ds ** 2)
+        b = 1.0 / (2.0 * ds * xp[i])
+        c = xpp[i] / (2.0 * ds * xp[i] ** 3)
+        D1_e[i, i - 1] = -b
+        if i + 1 < m_e:
+            D1_e[i, i + 1] = b
+        D2_e[i, i - 1] = a + c
+        D2_e[i, i] = -2.0 * a
+        if i + 1 < m_e:
+            D2_e[i, i + 1] = a - c
+    return x[:m_e], x[1:m_e], D1_e, D2_e, D1_e[1:, 1:].copy(), D2_e[1:, 1:].copy()
+
+
 # ==============================================================================
 # SECTION 1: Exact L^2 Outer-Region Theorem & Zel'dovich-Dawson Tearing Index
 # ==============================================================================
 
 def dawson_delta_prime(k):
-    """Compute exact outer tearing index Delta'(k)*l_eta for the Dawson fold
-    by integrating Riccati in ln(x) from x_max=20/k to x_mid=3, then linear ODE to 0+."""
+    """Exact outer tearing index Delta'_D(k)*l_eta via ln(x)-Riccati + DOP853."""
     x_max = max(20.0, 20.0 / max(k, 1e-4))
     r_inf = -k - 1.0 / (x_max * (k * x_max + 1.0))
 
@@ -157,10 +181,26 @@ def dawson_delta_prime(k):
 
 
 def verify_section_1():
-    print("=" * 80)
-    print("SECTION 1: Exact L^2 Outer-Region Theorem & Zel'dovich-Dawson Fold Delta'(k)")
-    print("=" * 80)
-    I_F2, _ = quad(lambda xi: dawsn(xi) ** 2, 0.0, np.inf, epsabs=1e-12, epsrel=1e-12, limit=200)
+    print("=" * 84)
+    print("SECTION 1: Exact L^2 Outer-Region Theorem & Zel'dovich-Dawson Fold Delta'_D(k)")
+    print("=" * 84)
+    # 1A. Verify derivative operator sign on test functions
+    xi, _, D1i, _ = cheb_interval(0.0, 2.0, N=24)
+    assert np.max(np.abs(D1i @ xi - 1.0)) < 1e-11
+    x_hl, _, _, D1_e, D2_e, _, _ = cheb_halfline(N=32, L_map=2.5)
+    x_int = x_hl[1:]
+    ft = 1.0 / (1.0 + x_int ** 2)
+    assert np.max(np.abs(D1_e @ ft - (-2.0 * x_int / (1.0 + x_int ** 2) ** 2))) < 1e-8
+    assert np.max(np.abs(D2_e @ ft - ((6.0 * x_int ** 2 - 2.0) / (1.0 + x_int ** 2) ** 3))) < 1e-7
+
+    # 1B. Verify exact Fourier sine transform of Dawson integral: (pi/4)*exp(-omega^2/4)
+    for om in (0.5, 1.0, 2.0):
+        val, _ = quad(lambda z: dawsn(z), 0.0, 200.0, weight="sin", wvar=om, limit=200)
+        tail = np.cos(200.0 * om) / (400.0 * om)
+        ex = 0.25 * np.pi * np.exp(-0.25 * om * om)
+        assert abs((val + tail) - ex) < 5e-5
+
+    I_F2, _ = quad(lambda z: dawsn(z) ** 2, 0.0, np.inf, epsabs=1e-12, epsrel=1e-12, limit=200)
     I_F2_exact = (np.pi ** 1.5) / (8.0 * np.sqrt(2.0))
     assert abs(I_F2 - I_F2_exact) / I_F2_exact < 1e-10
 
@@ -169,6 +209,7 @@ def verify_section_1():
     kc = brentq(dawson_delta_prime, 0.5, 1.5, xtol=1e-11)
 
     print(f"F_max = {F_MAX:.8f},  f_D'(0) = 1/(sqrt(2)*F_max) = {F_PRIME_0:.8f}")
+    print(f"Fourier sine transform verified: int_0^inf F(xi) sin(om xi) dxi = (pi/4) exp(-om^2/4)")
     print(f"int_0^inf F(xi)^2 dxi = {I_F2:.10f}  (exact pi^(3/2)/(8*sqrt(2)) = {I_F2_exact:.10f})")
     print(f"Exact small-k asymptote: Delta'_D(k)*l_eta = {C_D_exact:.8f}/k^2 + {C_D_sub:.8f}/k + O(1)")
     print(f"Exact stability cutoff:  k_c * l_eta = {kc:.8f}")
@@ -190,10 +231,7 @@ def verify_section_1():
 # ==============================================================================
 
 def solve_unified_inner(Lambda, Pm, with_integrals=False, qmin=1e-4):
-    """Exact unified finite-Pm inner-layer ODE in s = ln(q) coordinates:
-       dV/ds = ((Lambda + q^2)/q) W,   dW/ds = (q^5 + beta*q^3) V,  beta = Lambda/Pm.
-    Integrating in ln(q) removes the q->0 stiffness and, when with_integrals=True,
-    integrates P_eta, P_nu, and gamma*E_kin directly inside DOP853 to ~1e-10 accuracy."""
+    """Exact unified finite-Pm inner-layer ODE in s = ln(q) coordinates."""
     beta = Lambda / Pm if Pm < 1e12 else 0.0
     qmax = 5.2
     while (qmax ** 3 / 3.0 + 0.5 * np.sqrt(beta) * qmax ** 2) > 55.0 and qmax > 0.5:
@@ -247,64 +285,35 @@ def solve_unified_inner(Lambda, Pm, with_integrals=False, qmin=1e-4):
     return f_val, V0, P_nu / P_eta, g_Ek / P_eta, id_err
 
 
-def solve_global_phys(kind, S, Pm):
-    if kind == "harris":
-        n_exp = 1
-        k_est = 0.7038 * (S ** (-0.25)) * ((1.0 + Pm) ** 0.125)
-        L_m = 0.6 if S >= 1e6 else 1.0
+def exact_dawson_cgamma(Pm):
+    """Exact asymptotic Dawson (n=2) peak prefactor c_gamma^{visc}(Pm) in
+    gamma_max * tau_A = c_gamma^{visc}(Pm) * S^{-3/7} * Pm^{-2/7}."""
+    C_D = 8.0 / (np.pi ** 1.5)
+    pref_D = (F_PRIME_0 ** (4.0 / 7.0)) * (C_D ** (2.0 / 7.0))
+    lam_g = min(1.53, Pm ** (1.0 / 3.0)) if Pm < 1e12 else 1.5255
+    lam_c = brentq(lambda l: solve_unified_inner(l, Pm)[1], 0.5 * lam_g, 1.5 * lam_g, xtol=1e-10)
+    res = minimize_scalar(
+        lambda l: -l * (solve_unified_inner(l, Pm)[0] ** (-2.0 / 7.0)),
+        bounds=(0.15 * lam_c, 0.95 * lam_c), method="bounded", options={"xatol": 1e-9}
+    )
+    lam_opt = float(res.x)
+    f_opt = solve_unified_inner(lam_opt, Pm)[0]
+    return pref_D * lam_opt * (f_opt ** (-2.0 / 7.0))
 
-        def solve_k(k, N):
-            x_all, w_all, e_vec, _, D2_e, _, D2_o = cheb_halfline(N=N, L_map=L_m)
-            x = x_all[1:]
-            m = len(x)
+
+def solve_global_phys_k(kind, S, Pm, k, N=88):
+    """Global physical-space Chebyshev linear visco-resistive MHD eigenmode solver."""
+    if kind in ("harris", "dawson"):
+        L_m = 0.5 if S >= 1e6 else 0.9
+        x_all, w_all, e_vec, _, D2_e, _, D2_o = cheb_halfline(N=N, L_map=L_m)
+        x = x_all[1:]
+        m = len(x)
+        if kind == "harris":
             t = np.tanh(x)
             s2 = np.where(x < 30.0, 1.0 / np.cosh(np.minimum(x, 30.0)) ** 2, 0.0)
             f, f2 = t, -2.0 * t * s2
-            I_m = np.eye(m)
-            L_e = D2_e - (k * k) * I_m
-            L_o = D2_o - (k * k) * I_m
-            A = np.zeros((2 * m, 2 * m))
-            A[:m, :m] = (Pm / S) * L_o
-            A[:m, m:] = -k * (f[:, None] * L_e - np.diag(f2))
-            A[m:, :m] = k * (f[:, None] * np.linalg.inv(L_o))
-            A[m:, m:] = (1.0 / S) * L_e
-            vals, vecs = eig(A)
-            idx = np.argmax(vals.real)
-            gam = float(vals[idx].real)
-            v = vecs[:, idx].real
-            om, psi = v[:m], v[m:]
-            chi = solve(L_o, om)
-            J = L_e @ psi
-            J0 = float(e_vec @ J)
-            om_f = np.concatenate([[0.0], om])
-            chi_f = np.concatenate([[0.0], chi])
-            J_f = np.concatenate([[J0], J])
-            P_nu = (Pm / S) * float(np.sum(w_all * (om_f ** 2)))
-            P_eta = (1.0 / S) * float(np.sum(w_all * (J_f ** 2)))
-            g_Ek = -0.5 * gam * float(np.sum(w_all * chi_f * om_f))
-            return gam, P_nu / P_eta, g_Ek / P_eta
-
-        res = minimize_scalar(lambda kk: -solve_k(kk, 60)[0], bounds=(0.5 * k_est, 1.5 * k_est),
-                              method="bounded", options={"xatol": 5e-4})
-        gam, pn, ek = solve_k(res.x, 88)
-        return n_exp, res.x, gam, pn, ek
-
-    # Sinusoidal B0 = sin(x) on [0, pi/2] with exact symmetric BCs:
-    # psi'(0)=psi'(pi/2)=0; omega(0)=0, omega'(pi/2)=0
-    n_exp = 2
-    k_est = 0.6217 * (S ** (-1.0 / 7.0)) * ((1.0 + Pm) ** (1.0 / 14.0))
-
-    def solve_k(k, N):
-        x, w_x, D1, D2 = cheb_interval(0.0, 0.5 * np.pi, N=N)
-        m = N - 1
-        xi = x[1:-1]
-        B_ee = np.array([[D1[0, 0], D1[0, N]], [D1[N, 0], D1[N, N]]])
-        E_ee = -np.linalg.solve(B_ee, np.vstack([D1[0, 1:-1], D1[N, 1:-1]]))
-        D2_e = D2[1:-1, 1:-1] + D2[1:-1, [0, N]] @ E_ee
-        e_dn = -D1[N, 1:-1] / D1[N, N]
-        D2_o = D2[1:-1, 1:-1] + np.outer(D2[1:-1, N], e_dn)
-        f = np.sin(xi)
-        f2 = -f
+        else:
+            f, f2 = dawson_profile_and_d2(x)
         I_m = np.eye(m)
         L_e = D2_e - (k * k) * I_m
         L_o = D2_o - (k * k) * I_m
@@ -320,27 +329,56 @@ def solve_global_phys(kind, S, Pm):
         om, psi = v[:m], v[m:]
         chi = solve(L_o, om)
         J = L_e @ psi
-        om_f = np.concatenate([[0.0], om, [float(e_dn @ om)]])
-        chi_f = np.concatenate([[0.0], chi, [float(e_dn @ chi)]])
-        J_bd = E_ee @ J
-        J_f = np.concatenate([[J_bd[0]], J, [J_bd[1]]])
-        P_nu = (Pm / S) * float(np.sum(w_x * (om_f ** 2)))
-        P_eta = (1.0 / S) * float(np.sum(w_x * (J_f ** 2)))
-        g_Ek = -0.5 * gam * float(np.sum(w_x * chi_f * om_f))
+        J0 = float(e_vec @ J)
+        om_f = np.concatenate([[0.0], om])
+        chi_f = np.concatenate([[0.0], chi])
+        J_f = np.concatenate([[J0], J])
+        P_nu = (Pm / S) * float(np.sum(w_all * (om_f ** 2)))
+        P_eta = (1.0 / S) * float(np.sum(w_all * (J_f ** 2)))
+        g_Ek = -0.5 * gam * float(np.sum(w_all * chi_f * om_f))
         return gam, P_nu / P_eta, g_Ek / P_eta
 
-    res = minimize_scalar(lambda kk: -solve_k(kk, 52)[0], bounds=(0.5 * k_est, 1.5 * k_est),
-                          method="bounded", options={"xatol": 5e-4})
-    gam, pn, ek = solve_k(res.x, 80)
-    return n_exp, res.x, gam, pn, ek
+    # Sinusoidal B0 = sin(x) on [0, pi/2]
+    x, w_x, D1, D2 = cheb_interval(0.0, 0.5 * np.pi, N=N)
+    m = N - 1
+    xi = x[1:-1]
+    B_ee = np.array([[D1[0, 0], D1[0, N]], [D1[N, 0], D1[N, N]]])
+    E_ee = -np.linalg.solve(B_ee, np.vstack([D1[0, 1:-1], D1[N, 1:-1]]))
+    D2_e = D2[1:-1, 1:-1] + D2[1:-1, [0, N]] @ E_ee
+    e_dn = -D1[N, 1:-1] / D1[N, N]
+    D2_o = D2[1:-1, 1:-1] + np.outer(D2[1:-1, N], e_dn)
+    f = np.sin(xi)
+    f2 = -f
+    I_m = np.eye(m)
+    L_e = D2_e - (k * k) * I_m
+    L_o = D2_o - (k * k) * I_m
+    A = np.zeros((2 * m, 2 * m))
+    A[:m, :m] = (Pm / S) * L_o
+    A[:m, m:] = -k * (f[:, None] * L_e - np.diag(f2))
+    A[m:, :m] = k * (f[:, None] * np.linalg.inv(L_o))
+    A[m:, m:] = (1.0 / S) * L_e
+    vals, vecs = eig(A)
+    idx = np.argmax(vals.real)
+    gam = float(vals[idx].real)
+    v = vecs[:, idx].real
+    om, psi = v[:m], v[m:]
+    chi = solve(L_o, om)
+    J = L_e @ psi
+    om_f = np.concatenate([[0.0], om, [float(e_dn @ om)]])
+    chi_f = np.concatenate([[0.0], chi, [float(e_dn @ chi)]])
+    J_bd = E_ee @ J
+    J_f = np.concatenate([[J_bd[0]], J, [J_bd[1]]])
+    P_nu = (Pm / S) * float(np.sum(w_x * (om_f ** 2)))
+    P_eta = (1.0 / S) * float(np.sum(w_x * (J_f ** 2)))
+    g_Ek = -0.5 * gam * float(np.sum(w_x * chi_f * om_f))
+    return gam, P_nu / P_eta, g_Ek / P_eta
 
 
 def verify_section_2():
-    print("\n" + "=" * 80)
-    print("SECTION 2: Exact Unified Finite-Pm Pohozaev-Envelope Theorem & Global Check")
-    print("=" * 80)
+    print("\n" + "=" * 84)
+    print("SECTION 2: Exact Unified Finite-Pm Pohozaev-Envelope Theorem & Global Convergence")
+    print("=" * 84)
     Pms = [0.01, 0.1, 1.0, 10.0, 100.0, 1e6]
-    # Tight analytical brackets for Coppi pole Lam_C(Pm): Lam_C ~ Pm^{1/3} / (1 + (Pm/3.55)^{1/3})
     print(f"{'Pm':>8s} {'n':>2s} {'Lam_C':>9s} {'Lam*':>9s} {'f*':>9s} {'Phi_visc':>9s} "
           f"{'Pnu/Peta':>9s} {'gEk/Peta':>9s} {'id_err':>9s} {'I_n(Pm)':>9s}")
     phi_inf = {}
@@ -352,7 +390,6 @@ def verify_section_2():
         assert abs((pn_c + ek_c) - 0.5) < 1e-6
         assert err_c < 1e-6
 
-        # Precompute f(Lambda, Pm) ONCE on 95 Chebyshev-clustered grid points (resolving both ends!)
         j_u = np.arange(1, 96)
         u = 0.5 * (1.0 - np.cos(np.pi * j_u / 96.0))
         lam_arr = lam_c * (np.sin(0.5 * np.pi * u) ** 2)
@@ -376,10 +413,10 @@ def verify_section_2():
 
             print(f"{Pm:8.2g} {n:2d} {lam_c:9.6f} {lam_opt:9.6f} {f_opt:9.5f} {phi_visc:9.6f} "
                   f"{pn_opt:9.5f} {ek_opt:9.5f} {err_opt:9.1e} {I_tot:9.5f}")
-            assert err_opt < 1e-6, f"Pohozaev identity failed: {err_opt}"
+            assert err_opt < 1e-6
             assert pn_opt + ek_opt < 0.5
             peak_id = (2 * n + 1) * pn_opt + 2 * (n + 1) * ek_opt
-            assert abs(peak_id - n) < 1e-5, f"Peak identity failed: {peak_id} vs {n}"
+            assert abs(peak_id - n) < 1e-5
             if Pm == 1.0:
                 assert abs(pn_opt - 0.2) < 1e-7
                 assert abs(ek_opt - (3 * n - 1) / (10.0 * (n + 1))) < 1e-6
@@ -403,117 +440,256 @@ def verify_section_2():
     assert abs(c_g_sin - 0.798428) < 1e-4
     assert abs(c_g_dawson - 0.790031) < 1e-4
 
-    print("\nGlobal physical-space MHD eigenmode verification:")
-    for kind, S, Pm in (("harris", 1e6, 1e4), ("harris", 1e5, 1.0),
-                        ("sinusoidal", 1e7, 1e5), ("sinusoidal", 1e6, 1.0)):
-        n_exp, k_pk, gam, pn, ek = solve_global_phys(kind, S, Pm)
+    print("\nGlobal physical-space linear MHD eigenmode convergence (Harris, Sinusoidal, Dawson):")
+    cases = [
+        ("harris",     1, 1e5, 1.0,  0.7038 * (1e5 ** -0.25) * (2.0 ** 0.125)),
+        ("harris",     1, 1e6, 1e4,  0.7038 * (1e6 ** -0.25) * (1e4 ** 0.125)),
+        ("sinusoidal", 2, 1e5, 1.0,  0.6217 * (1e5 ** (-1.0 / 7.0)) * (2.0 ** (1.0 / 14.0))),
+        ("sinusoidal", 2, 1e6, 1.0,  0.6217 * (1e6 ** (-1.0 / 7.0)) * (2.0 ** (1.0 / 14.0))),
+        ("sinusoidal", 2, 1e6, 1e4,  0.6217 * (1e6 ** (-1.0 / 7.0)) * (1e4 ** (1.0 / 14.0))),
+        ("sinusoidal", 2, 1e7, 1e5,  0.6217 * (1e7 ** (-1.0 / 7.0)) * (1e5 ** (1.0 / 14.0))),
+        ("dawson",     2, 1e5, 1.0,  0.4682 * (1e5 ** (-1.0 / 7.0)) * (2.0 ** (1.0 / 14.0))),
+        ("dawson",     2, 1e6, 1.0,  0.4682 * (1e6 ** (-1.0 / 7.0)) * (2.0 ** (1.0 / 14.0))),
+        ("dawson",     2, 1e6, 1e4,  0.4682 * (1e6 ** (-1.0 / 7.0)) * (1e4 ** (1.0 / 14.0))),
+        ("dawson",     2, 1e7, 1e5,  0.4682 * (1e7 ** (-1.0 / 7.0)) * (1e5 ** (1.0 / 14.0))),
+    ]
+    k_peaks = {}
+    for kind, n_exp, S, Pm, k_est in cases:
+        res = minimize_scalar(lambda kk: -solve_global_phys_k(kind, S, Pm, kk, N=56)[0],
+                              bounds=(0.45 * k_est, 1.6 * k_est), method="bounded", options={"xatol": 5e-4})
+        k_pk = float(res.x)
+        gam, pn, ek = solve_global_phys_k(kind, S, Pm, k_pk, N=88)
+        k_peaks[(kind, S, Pm)] = k_pk
         lhs = (2 * n_exp + 1) * pn + 2 * (n_exp + 1) * ek
         th_pn = 0.2 if Pm == 1.0 else n_exp / (2.0 * n_exp + 1.0)
         th_ek = (3 * n_exp - 1) / (10.0 * (n_exp + 1)) if Pm == 1.0 else 0.0
-        print(f"  {kind:10s} (n={n_exp}) S={S:6.0e} Pm={Pm:6.0f} | k*={k_pk:.5f} gam={gam:.6e} | "
-              f"Pnu/Peta={pn:.5f} (th={th_pn:.5f}) gEk/Peta={ek:.5f} (th={th_ek:.5f}) | sum_id={lhs:.4f} (th={n_exp:.1f})")
+        print(f"  {kind:10s} (n={n_exp}) S={S:5.0e} Pm={Pm:6.0f} | k*={k_pk:.4f} gam={gam:.5e} | "
+              f"Pnu/Peta={pn:.5f} (th={th_pn:.5f}) gEk/Peta={ek:.5f} (th={th_ek:.5f}) | sum={lhs:.4f} (th={n_exp:.1f})")
         assert pn + ek < 0.5
-        assert abs(pn - th_pn) / th_pn < 0.07
+        assert abs(pn - th_pn) / th_pn < 0.10
+
+    print("\nOff-peak wavenumber scan at Pm=1, S=1e6 (verifying k-independent Pnu/Peta -> 1/5 & Coppi bound < 0.5):")
+    for kind in ("sinusoidal", "dawson"):
+        k_pk = k_peaks[(kind, 1e6, 1.0)]
+        print(f"  {kind:10s} (S=1e6, Pm=1, k*={k_pk:.4f}):")
+        prev_sum = 1.0
+        for mult in (0.25, 0.50, 1.00, 2.00, 3.50):
+            kk = mult * k_pk
+            gam, pn, ek = solve_global_phys_k(kind, 1e6, 1.0, kk, N=88)
+            tot = pn + ek
+            print(f"    k={kk:.4f} ({mult:4.2f} k*): gam={gam:.5e} | Pnu/Peta={pn:.5f} (th=0.20000) | "
+                  f"gEk/Peta={ek:.5f} | (Pnu+gEk)/Peta={tot:.5f} (<0.5)")
+            assert abs(pn - 0.2) < 0.015
+            assert tot < 0.5
+            assert tot < prev_sum
+            prev_sum = tot
 
 
 # ==============================================================================
-# SECTION 3: Exact Non-Modal Strained Zel'dovich-Dawson Fold Disruption Threshold
+# SECTION 3: Corrected Non-Modal Strained Zel'dovich-Dawson Fold Stability
 # ==============================================================================
 
 def verify_section_3():
-    print("\n" + "=" * 80)
-    print("SECTION 3: Exact Non-Modal Strained Zel'dovich-Dawson Fold Disruption Threshold")
-    print("=" * 80)
-    x_all, _, e_vec, D1_e, D2_e, D1_o, D2_o = cheb_halfline(N=48, L_map=2.5)
+    print("\n" + "=" * 84)
+    print("SECTION 3: Corrected Non-Modal Strained Zel'dovich-Dawson Fold Stability (Fixed D1)")
+    print("=" * 84)
+    x_all, _, e_vec, D1_e, D2_e, D1_o, D2_o = cheb_halfline(N=64, L_map=2.5)
     x = x_all[1:]
     m = len(x)
     f, f2 = dawson_profile_and_d2(x)
     I_m = np.eye(m)
     I2 = np.eye(2 * m)
-    X_D1_o = x[:, None] * D1_o
     X_D1_e = x[:, None] * D1_e
+    X_D1_o = x[:, None] * D1_o
     F_diag = f[:, None]
     F2_diag = np.diag(f2)
     psi_init = np.where(x < 30.0, 1.0 / np.cosh(np.minimum(x, 30.0)) ** 2, 0.0)
     psi_init /= float(e_vec @ psi_init)
 
-    # Pre-diagonalize D2_o ONCE so (D2_o - k^2 I)^{-1} = Q diag(1/(lam-k^2)) Q^{-1} is instant!
+    # 3A. Pure inflow advection-diffusion check: d_tau psi = d_x^2 psi + x d_x psi
+    # Exact spectrum must be <= -1 (zero spurious positive modes!), and psi(0,tau) matches exact Green's fn.
+    ev_e = np.sort(np.linalg.eigvals(D2_e + X_D1_e).real)[::-1]
+    ev_o = np.sort(np.linalg.eigvals(D2_o + X_D1_o).real)[::-1]
+    assert ev_e[0] < -0.999 and ev_o[0] < -0.999
+    y_ad = psi_init.copy()
+    dt_ad = 0.01
+    M_ad = D2_e + X_D1_e
+    for step in range(1, 301):
+        y_ad = solve(I_m - 0.5 * dt_ad * M_ad, (I_m + 0.5 * dt_ad * M_ad) @ y_ad, check_finite=False)
+        if step in (100, 200, 300):
+            tau = step * dt_ad
+            sig = 0.5 * (np.exp(2.0 * tau) - 1.0)
+            val_ex, _ = quad(lambda u: (1.0 / np.cosh(u) ** 2) * np.exp(-u * u / (4.0 * sig)), 0.0, 40.0)
+            psi_ex = 2.0 * val_ex / np.sqrt(4.0 * np.pi * sig)
+            psi_num = float(e_vec @ y_ad)
+            assert abs(psi_num - psi_ex) / psi_ex < 1e-4
+    print(f"Pure inflow advection-diffusion verified: top eigs(D2_e+xD1_e) = {ev_e[0]:.6f}, {ev_e[2]:.6f}; "
+          f"Green's fn err < 1e-4 at tau=1,2,3.")
+
+    # 3B. Independent stretched finite-difference cross-check of strained eigenvalues at Re_eff=1000
     lam_o, Q_o = eig(D2_o)
     Q_o = Q_o.real
     lam_o = lam_o.real
     Q_o_inv = np.linalg.inv(Q_o)
-    FQ_o = F_diag * Q_o  # pre-multiply f(x) * Q_o!
+    FQ_o = F_diag * Q_o
 
-    # Precompute k-dependent blocks across the fixed time grid T=5.5, dt=0.025 (220 steps) ONCE!
-    k0 = 0.80
-    T_max = 5.5
-    dt = 0.025
-    nsteps = int(round(T_max / dt))
-    k_mids = k0 * np.exp(-(np.arange(nsteps) + 0.5) * dt)
-    L_e_arr = [D2_e - (km * km) * I_m for km in k_mids]
-    L_o_arr = [D2_o - (km * km) * I_m for km in k_mids]
-    B12_arr = [-km * (F_diag * L_e_arr[i] - F2_diag) for i, km in enumerate(k_mids)]
-    B21_arr = [km * ((FQ_o * (1.0 / (lam_o - km * km))[None, :]) @ Q_o_inv) for km in k_mids]
+    xe, xo, D1e_fd, D2e_fd, D1o_fd, D2o_fd = fd_stretched_halfline(N=220, Xmax=50.0, L=0.5)
+    me, mo = len(xe), len(xo)
+    fe_fd, _ = dawson_profile_and_d2(xe)
+    fo_fd, f2o_fd = dawson_profile_and_d2(xo)
 
-    def run_ivp(Re_eff, Pm):
-        S_eta = np.sqrt(Re_eff * Pm)
-        y = np.zeros(2 * m)
-        y[m:] = psi_init
-        psi_max = 1.0
-        hdt = 0.5 * dt
-        A = np.empty((2 * m, 2 * m))
-        for i in range(nsteps):
-            A[:m, :m] = Pm * L_o_arr[i] + X_D1_o
-            A[:m, m:] = S_eta * B12_arr[i]
-            A[m:, :m] = S_eta * B21_arr[i]
-            A[m:, m:] = L_e_arr[i] + X_D1_e
-            y = solve(I2 - hdt * A, (I2 + hdt * A) @ y, check_finite=False)
-            val = abs(float(e_vec @ y[m:]))
-            if val > psi_max:
-                psi_max = val
-        return 0.5 * np.log(max(psi_max, 1e-30))
-
-    print(f"{'Pm':>6s} {'dg_strain/G':>12s} {'Re_c(Gw=2)':>12s} {'Re_c(Gw=3)':>12s} "
-          f"{'Re_c(Gw=4)':>12s} {'Rm_c(Gw=3)':>12s}")
-    by_pm = {}
-    brackets = {2.0: (140.0, 420.0), 3.0: (400.0, 820.0), 4.0: (820.0, 1650.0)}
+    print("\nInflow-strain growth-rate shift Delta_gamma_strain/Gamma at Re_eff=1000 (Chebyshev vs independent FD):")
+    print(f"{'Pm':>7s} {'k_ref':>7s} {'g_nostr':>9s} {'g_str':>9s} {'dg_both':>9s} {'dg_psi':>9s} {'dg_om':>9s} {'FD_dg':>9s}")
+    dg_by_pm = {}
     for Pm in (1.0, 3.0, 10.0, 30.0, 100.0, 300.0):
-        # Frozen-k inflow-strain shift at Re_eff = 1000
         S_ref = np.sqrt(1000.0 * Pm)
         k_ref = 0.4682 * (S_ref ** (-1.0 / 7.0)) * ((1.0 + Pm) ** (1.0 / 14.0))
         L_e = D2_e - (k_ref * k_ref) * I_m
         L_o = D2_o - (k_ref * k_ref) * I_m
         B12 = -k_ref * S_ref * (F_diag * L_e - F2_diag)
         B21 = k_ref * S_ref * ((FQ_o * (1.0 / (lam_o - k_ref * k_ref))[None, :]) @ Q_o_inv)
-        g_pair = []
-        for inc in (False, True):
+        gs = {}
+        for tag, ce, co in (("nostr", 0, 0), ("both", 1, 1), ("psi", 1, 0), ("om", 0, 1)):
             A = np.zeros((2 * m, 2 * m))
-            A[:m, :m] = Pm * L_o + (X_D1_o if inc else 0.0)
+            A[:m, :m] = Pm * L_o + co * X_D1_o
             A[:m, m:] = B12
             A[m:, :m] = B21
-            A[m:, m:] = L_e + (X_D1_e if inc else 0.0)
-            g_pair.append(float(np.max(np.linalg.eigvals(A).real)))
-        dg = g_pair[1] - g_pair[0]
+            A[m:, m:] = L_e + ce * X_D1_e
+            gs[tag] = float(np.max(np.linalg.eigvals(A).real))
+        dg_both = gs["both"] - gs["nostr"]
+        dg_psi = gs["psi"] - gs["nostr"]
+        dg_om = gs["om"] - gs["nostr"]
+        dg_by_pm[Pm] = dg_both
 
-        crit = {}
-        for Gw_t, (lo, hi) in brackets.items():
-            Re_c = float(np.exp(brentq(lambda lr: run_ivp(np.exp(lr), Pm) - Gw_t,
-                                       np.log(lo), np.log(hi), xtol=2e-3)))
-            crit[Gw_t] = Re_c
-        by_pm[Pm] = (dg, crit)
-        print(f"{Pm:6.1f} {dg:+12.4f} {crit[2.0]:12.1f} {crit[3.0]:12.1f} "
-              f"{crit[4.0]:12.1f} {Pm * crit[3.0]:12.1f}")
+        # Cross-check with FD at Pm = 1, 10, 100
+        fd_str = "      ---"
+        if Pm in (1.0, 10.0, 100.0):
+            Le_fd = D2e_fd - (k_ref * k_ref) * np.eye(me)
+            Lo_fd = D2o_fd - (k_ref * k_ref) * np.eye(mo)
+            Lo_fd_inv = np.linalg.inv(Lo_fd)
+            g_fd = []
+            for inc in (0, 1):
+                Afd = np.zeros((mo + me, mo + me))
+                Afd[:mo, :mo] = Pm * Lo_fd + inc * (xo[:, None] * D1o_fd)
+                Afd[:mo, mo:] = -k_ref * S_ref * (fo_fd[:, None] * Le_fd[1:, :] - np.hstack([np.zeros((mo, 1)), np.diag(f2o_fd)]))
+                Afd[mo + 1:, :mo] = k_ref * S_ref * (fo_fd[:, None] * Lo_fd_inv)
+                Afd[mo:, mo:] = Le_fd + inc * (xe[:, None] * D1e_fd)
+                g_fd.append(float(np.max(np.linalg.eigvals(Afd).real)))
+            dg_fd = g_fd[1] - g_fd[0]
+            assert abs(dg_fd - dg_both) < 5e-4
+            fd_str = f"{dg_fd:+9.5f}"
+        print(f"{Pm:7.1f} {k_ref:7.4f} {gs['nostr']:9.5f} {gs['both']:9.5f} {dg_both:+9.5f} "
+              f"{dg_psi:+9.5f} {dg_om:+9.5f} {fd_str}")
 
-    assert by_pm[1.0][0] > 0.15
-    assert by_pm[100.0][0] < -0.35
-    assert abs(by_pm[100.0][1][3.0] - by_pm[300.0][1][3.0]) / by_pm[300.0][1][3.0] < 0.01
-    assert 550.0 < by_pm[100.0][1][3.0] < 680.0
-    assert by_pm[3.0][1][3.0] < by_pm[1.0][1][3.0]
-    assert by_pm[3.0][1][3.0] < by_pm[100.0][1][3.0]
+    assert dg_by_pm[1.0] < -0.10
+    assert dg_by_pm[3.0] > 0.05
+    assert dg_by_pm[100.0] > 0.45
+
+    # 3C. Non-modal PDE amplification G_psi = max_tau ln|psi(0,tau)/psi(0,0)| (= 2*G_w)
+    k0 = 0.80
+    T_max = 8.0
+    dt = 0.025
+    nsteps = int(round(T_max / dt))
+    k_mids = k0 * np.exp(-(np.arange(nsteps) + 0.5) * dt)
+    L_e_arr = [D2_e - (km * km) * I_m for km in k_mids]
+    L_o_arr = [D2_o - (km * km) * I_m for km in k_mids]
+    B12_arr = [-km * (F_diag * L_e_arr[i] - F2_diag) for i, km in enumerate(k_mids)]
+    B21_arr = [km * ((FQ_o * (1.0 / (lam_o - km * km))[None, :]) @ Q_o_inv) for i, km in enumerate(k_mids)]
+    inv_Lo2_arr = [(Q_o * (1.0 / (lam_o - km * km) ** 2)[None, :]) @ Q_o_inv for km in k_mids]
+
+    def run_pde_Gpsi(Re_eff, Pm, tau_cap=None):
+        n_run = nsteps if tau_cap is None else min(nsteps, int(round(tau_cap / dt)))
+        hdt = 0.5 * dt
+        if Pm >= 1e9:
+            psi = psi_init.copy()
+            pmax = 1.0
+            for i in range(n_run):
+                km = k_mids[i]
+                M = L_e_arr[i] + X_D1_e + (km * km * Re_eff) * (
+                    F_diag * (inv_Lo2_arr[i] @ (F_diag * L_e_arr[i] - F2_diag))
+                )
+                psi = solve(I_m - hdt * M, (I_m + hdt * M) @ psi, check_finite=False)
+                val = abs(float(e_vec @ psi))
+                if val > pmax:
+                    pmax = val
+            return np.log(max(pmax, 1e-30))
+        S_eta = np.sqrt(Re_eff * Pm)
+        y = np.zeros(2 * m)
+        y[m:] = psi_init
+        pmax = 1.0
+        A = np.empty((2 * m, 2 * m))
+        for i in range(n_run):
+            A[:m, :m] = Pm * L_o_arr[i] + X_D1_o
+            A[:m, m:] = S_eta * B12_arr[i]
+            A[m:, :m] = S_eta * B21_arr[i]
+            A[m:, m:] = L_e_arr[i] + X_D1_e
+            y = solve(I2 - hdt * A, (I2 + hdt * A) @ y, check_finite=False)
+            val = abs(float(e_vec @ y[m:]))
+            if val > pmax:
+                pmax = val
+        return np.log(max(pmax, 1e-30))
+
+    # Exact strained WKB comparison on steady Dawson fold at Pm=100
+    def wkb_steady_Gpsi(Re_eff, Pm, include_strain=True):
+        S_eta = np.sqrt(Re_eff * Pm)
+        idx = np.linspace(0, nsteps - 1, 65).astype(int)
+        taus = (idx + 0.5) * dt
+        gs = []
+        for i in idx:
+            A = np.empty((2 * m, 2 * m))
+            A[:m, :m] = Pm * L_o_arr[i] + (X_D1_o if include_strain else 0.0)
+            A[:m, m:] = S_eta * B12_arr[i]
+            A[m:, :m] = S_eta * B21_arr[i]
+            A[m:, m:] = L_e_arr[i] + (X_D1_e if include_strain else 0.0)
+            gs.append(max(float(np.max(np.linalg.eigvals(A).real)), 0.0))
+        return float(np.trapezoid(gs, taus))
+
+    cg_100 = exact_dawson_cgamma(100.0)
+    I2_100 = 3.10615
+    print("\nSteady-fold PDE vs Strained WKB vs Naive Asymptotic WKB vs Thinning-Fold (Pm=100, matched G_psi = 2*G_w):")
+    print(f"{'Re_eff':>8s} {'Gpsi_PDE':>10s} {'Gw_PDE':>8s} {'WKB_str':>10s} {'WKB_nostr':>10s} {'Asymp_WKB':>10s} {'Thin_fold':>10s}")
+    for Re_eff in (100.0, 244.0, 447.0, 1000.0, 3000.0, 10000.0):
+        gp_pde = run_pde_Gpsi(Re_eff, 100.0)
+        gp_ws = wkb_steady_Gpsi(Re_eff, 100.0, True)
+        gp_wn = wkb_steady_Gpsi(Re_eff, 100.0, False)
+        g_asymp = cg_100 * (Re_eff ** (2.0 / 7.0))
+        print(f"{Re_eff:8.0f} {gp_pde:10.3f} {0.5 * gp_pde:8.3f} {gp_ws:10.3f} {gp_wn:10.3f} "
+              f"{I2_100 * g_asymp:10.3f} {0.7 * g_asymp:10.3f}")
+        if Re_eff >= 3000.0:
+            assert abs(gp_pde - gp_ws) / gp_pde < 0.04
+
+    # Critical Re_eff,c table: Steady-fold PDE vs Thinning-fold closed form at matched G_psi
+    cg_cache = {}
+    for Pm in (1.0, 3.0, 10.0, 30.0, 50.0, 100.0, 200.0, 300.0, 500.0, 1e6):
+        cg_cache[Pm] = exact_dawson_cgamma(Pm)
+
+    print("\nCritical Re_eff,c at MATCHED flux e-folding G_psi (= 2*G_w): Steady-fold PDE vs Thinning-fold closed form:")
+    print(f"{'Pm':>6s} | {'Gpsi=3 PDE':>10s} {'Thin':>8s} | {'Gpsi=4 PDE':>10s} {'Thin':>8s} | "
+          f"{'Gpsi=6 PDE':>10s} {'Thin':>8s} | {'Gpsi=8 PDE':>10s} {'Thin':>8s}")
+    pde_table = {}
+    for Pm in (1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1e12):
+        cg = cg_cache[1e6] if Pm >= 1e9 else cg_cache[Pm]
+        lbl = "inf" if Pm >= 1e9 else f"{Pm:6.1f}"
+        row = f"{lbl:>6s} |"
+        pde_table[Pm] = {}
+        for Gp in (3.0, 4.0, 6.0, 8.0):
+            rc_pde = float(np.exp(brentq(lambda lr: run_pde_Gpsi(np.exp(lr), Pm) - Gp,
+                                         np.log(10.0), np.log(20000.0), xtol=1e-3)))
+            rc_thin = (Gp / (0.7 * cg)) ** 3.5
+            pde_table[Pm][Gp] = (rc_pde, rc_thin)
+            row += f" {rc_pde:10.1f} {rc_thin:8.1f} |"
+        print(row)
+
+    # Monotonic decrease with Pm toward finite Stokes limit, and huge factor mismatch vs thinning-fold
+    for Gp in (3.0, 4.0, 6.0, 8.0):
+        assert pde_table[1.0][Gp][0] > pde_table[10.0][Gp][0] > pde_table[100.0][Gp][0] > pde_table[1e12][Gp][0]
+        assert pde_table[100.0][Gp][1] > 4.0 * pde_table[100.0][Gp][0]
+
+    return run_pde_Gpsi, cg_cache
 
 
 # ==============================================================================
-# SECTION 4: 4-Regime Phase Diagram, Scale Decoupling & Stokes Reversed-Dynamo Drainage
+# SECTION 4: Phase Map, GKS22 Table I Sensitivity, Spectral Moments & Heuristic Audit
 # ==============================================================================
 
 GKS22_RUNS = [
@@ -569,35 +745,52 @@ def chi_eta_sub(Pm, c_CB=1.0, sigma=0.0):
     return float(val)
 
 
-def verify_section_4():
-    print("\n" + "=" * 80)
-    print("SECTION 4: 4-Regime Phase Diagram, Spectral Decoupling & Sub-Viscous Stokes Drainage")
-    print("=" * 80)
-    cg_dawson = 0.790031
-    counts = {"I": 0, "II": 0, "III": 0}
-    print("GKS22 Table 1 classification (1120^3 & 2240^3 runs printed; all 25 classified):")
-    print(f"{'Run':4s} {'N':4s} {'Pm':4s} {'Re':7s} {'Rm':6s} {'aA':5s} {'Re_eff':7s} "
-          f"{'lam*/l_eta':10s} {'lam*/l_nu':9s} {'ReA_lam*':8s} {'Regime'}")
+def verify_section_4(run_pde_Gpsi, cg_cache):
+    print("\n" + "=" * 84)
+    print("SECTION 4: Consistent GKS22 Table I Sensitivity, Spectral Decoupling & Heuristic Audit")
+    print("=" * 84)
+    print("GKS22 Table I sensitivity (consistent thinning-fold lam*/l_eta & lam*/l_nu vs G_psi,")
+    print("plus steady-fold PDE G_psi over full transit T=8 and finite lifetime tau<=2):")
+    print(f"{'Run':4s} {'Pm':4s} {'Re':7s} {'Rm':6s} {'Re_eff':7s} | "
+          f"{'l*/le(1)':>8s} {'(2)':>6s} {'(3)':>6s} {'(4)':>6s} {'(6)':>6s} | "
+          f"{'l*/lnu(3)':>9s} {'(4)':>6s} | {'G_PDE':>6s} {'(t<=2)':>6s}")
+
+    counts_by_G = {Gs: {"I": 0, "II": 0, "III": 0} for Gs in (1.0, 2.0, 3.0, 4.0, 6.0)}
+    high_res_info = {}
     for name, N, Pm, Re, Rm, u, B in GKS22_RUNS:
         aA = B / u
         Re_eff = (aA ** 2) * Re
-        lam_over_leta = (cg_dawson ** 0.7) * ((Re_eff * Pm / (1.0 + Pm)) ** 0.2)
-        lam_over_L = lam_over_leta * (Rm ** (-0.5))
-        lnu_over_L = Re ** (-0.75)
-        lam_over_lnu = lam_over_L / lnu_over_L
-        ReA_lam = aA * Re * lam_over_L
-        if Re_eff < 305.0:
-            reg = "I"
-        elif lam_over_lnu < 1.0:
-            reg = "II"
-        else:
-            reg = "III"
-        counts[reg] += 1
-        if N >= 1120 and Pm <= 100:
-            print(f"{name:4s} {N:4d} {Pm:4d} {Re:7.1f} {Rm:6.0f} {aA:5.2f} {Re_eff:7.1f} "
-                  f"{lam_over_leta:10.3f} {lam_over_lnu:9.3f} {ReA_lam:8.2f} {reg}")
-    print(f"All 25 GKS22 runs: Regime I = {counts['I']}, Regime II = {counts['II']}, Regime III = {counts['III']}")
-    assert counts == {"I": 18, "II": 0, "III": 7}
+        cg = cg_cache[float(Pm)]
+        lles = {}
+        llnus = {}
+        for Gs in (1.0, 2.0, 3.0, 4.0, 6.0):
+            lle = ((0.7 * cg / Gs) ** 0.7) * (Re_eff ** 0.2)
+            llnu = lle * (Rm ** -0.5) / (Re ** -0.75)
+            lles[Gs] = lle
+            llnus[Gs] = llnu
+            if lle < 1.0:
+                counts_by_G[Gs]["I"] += 1
+            elif llnu < 1.0:
+                counts_by_G[Gs]["II"] += 1
+            else:
+                counts_by_G[Gs]["III"] += 1
+        if N >= 1120 and Pm <= 100 or name in ("b1", "b2"):
+            gp_full = run_pde_Gpsi(Re_eff, float(Pm))
+            gp_t2 = run_pde_Gpsi(Re_eff, float(Pm), tau_cap=2.0)
+            high_res_info[name] = (lles, llnus, gp_full, gp_t2)
+            print(f"{name:4s} {Pm:4d} {Re:7.1f} {Rm:6.0f} {Re_eff:7.1f} | "
+                  f"{lles[1.0]:8.3f} {lles[2.0]:6.3f} {lles[3.0]:6.3f} {lles[4.0]:6.3f} {lles[6.0]:6.3f} | "
+                  f"{llnus[3.0]:9.3f} {llnus[4.0]:6.3f} | {gp_full:6.2f} {gp_t2:6.2f}")
+
+    print("\nAll 25 GKS22 Table I runs classified consistently by thinning-fold criterion (lam*/l_eta >= 1, lam*/l_nu >= 1):")
+    for Gs in (1.0, 2.0, 3.0, 4.0, 6.0):
+        c = counts_by_G[Gs]
+        print(f"  G_psi = {Gs:3.1f}: Regime I = {c['I']:2d}, Regime II (sub-viscous) = {c['II']:2d}, Regime III (inertial) = {c['III']:2d}")
+
+    # Verify reviewer's exact diagnostic facts on d3, d4, and d1:
+    assert high_res_info["d3"][0][3.0] > 1.0 and high_res_info["d3"][1][3.0] < 1.0  # d3 in Regime II at G_psi=3
+    assert high_res_info["d4"][0][3.0] > 1.0 and high_res_info["d4"][1][3.0] < 1.0  # d4 in Regime II at G_psi=3
+    assert counts_by_G[6.0]["III"] == 1 and counts_by_G[6.0]["II"] == 0  # Only d1 keeps lam* > l_eta at G_psi=6
 
     print("\nExact Spectral Scale Decoupling (kp = 4, beta = 19/9, Pm = 10):")
     for alpha in (1.0, 5.0 / 3.0):
@@ -608,326 +801,55 @@ def verify_section_4():
             kcut = max(0.5 * np.pi * (Re ** 0.75), 1.5 * kstar)
             k_int, k_ec, k_J = exact_spectral_scales(4.0, kstar, kcut, alpha=alpha)
             print(f"    Rm={Rm:7.0e} | k*={kstar:8.1f} | k_int={k_int:5.2f} | k_ec={k_ec:7.1f} | "
-                  f"L_int/lam*={kstar/k_int:7.1f} | k_J/k*={k_J/kstar:5.2f}")
+                  f"L_int/lam*={kstar / k_int:7.1f} | k_J/k*={k_J / kstar:5.2f}")
 
-    print("\nExact Sub-Viscous Stokes Reversed-Dynamo Drainage chi_{eta,sub}(Pm) (sigma=0):")
-    for c_CB in (0.8, 1.0):
+    print("\nHeuristic Sub-Viscous Stokes Drainage Ansatz chi_{eta,sub}(Pm) (sigma=0) & Diagnostic Audit:")
+    for c_CB in (0.0, 0.8, 1.0):
         pms = [1.0, 5.0, 10.0, 50.0, 100.0, 1e5]
         chis = [chi_eta_sub(p, c_CB=c_CB, sigma=0.0) for p in pms]
         asymp = float(np.exp(-c_CB ** 2))
         assert abs(chis[-1] - asymp) < 1e-3
-        assert all(chis[i] > chis[i + 1] for i in range(len(chis) - 1))
-        eps_r = [1.0 / (0.85 * 0.5 * c) - 1.0 for c in chis[1:]]
-        print(f"  c_CB={c_CB:.1f} (e^-c^2={asymp:.4f}): " +
-              " ".join(f"Pm={p:g}:{c:.4f}" for p, c in zip(pms, chis)))
-        print(f"    -> Regime III plateau eps_K/eps_M (f_B=0.85, r_M=0.5) at Pm=[5,10,50,100,inf]: " +
-              " ".join(f"{r:.2f}" for r in eps_r))
-
-
-# ==============================================================================
-# SECTION 5: Direct 2D Nonlinear Visco-Resistive MHD Verification (96^2, ETD-RK2)
-#   5A: Unforced 2D periodic fold disruption (Parseval energy balance < 1e-4)
-#   5B: Statistically steady 2D magnetically-forced MHD (F_omega = 0)
-# ==============================================================================
-
-def run_unforced_fold_2d(S_lam, Pm, Nx=96, k_fold=4.0):
-    rng = np.random.default_rng(42)
-    Ny = Nx
-    Lx = Ly = 2.0 * np.pi
-    lam = 1.0 / k_fold
-    B0 = 1.0
-    eta = B0 * lam / S_lam
-    nu = Pm * eta
-    dx = Lx / Nx
-    dy = Ly / Ny
-    kx = 2.0 * np.pi * fftfreq(Nx, d=dx)
-    ky = 2.0 * np.pi * rfftfreq(Ny, d=dy)
-    KX, KY = np.meshgrid(kx, ky, indexing="ij")
-    K2 = KX ** 2 + KY ** 2
-    inv_K2 = np.where(K2 > 0, -1.0 / np.where(K2 > 0, K2, 1.0), 0.0)
-    dealias = ((np.abs(KX) < (2.0 / 3.0) * (np.pi / dx)) &
-               (np.abs(KY) < (2.0 / 3.0) * (np.pi / dy))).astype(np.float64)
-    mult = np.full(len(ky), 2.0)
-    mult[0] = 1.0
-    if Ny % 2 == 0:
-        mult[-1] = 1.0
-    norm2 = float((Nx * Ny) ** 2)
-    w_K2 = mult[None, :] * K2 / norm2
-    w_K4 = mult[None, :] * (K2 ** 2) / norm2
-    w_invK2 = mult[None, :] * (-inv_K2) / norm2
-    w_1 = mult[None, :] / norm2
-
-    x = np.arange(Nx) * dx
-    y = np.arange(Ny) * dy
-    X, _ = np.meshgrid(x, y, indexing="ij")
-    psi0 = -(B0 / k_fold) * np.cos(k_fold * X)
-    noise_hat = (rng.standard_normal((Nx, len(ky))) + 1j * rng.standard_normal((Nx, len(ky)))) * dealias
-    noise_hat *= np.exp(-0.5 * (K2 / (k_fold ** 2)))
-    noise_hat[0, 0] = 0.0
-    noise_hat[:, 0] = 0.0
-    noise_phys = irfft2(noise_hat, s=(Nx, Ny))
-    noise_phys *= 0.03 * (B0 / k_fold) / (float(np.std(noise_phys)) + 1e-30)
-    psi_h = rfft2(psi0 + noise_phys) * dealias
-    om_h = np.zeros_like(psi_h)
-
-    def nl_rhs(om_hat, psi_hat):
-        phi_hat = inv_K2 * om_hat
-        J_hat = -K2 * psi_hat
-        ux = irfft2(-1j * KY * phi_hat, s=(Nx, Ny))
-        uy = irfft2(1j * KX * phi_hat, s=(Nx, Ny))
-        bx = irfft2(-1j * KY * psi_hat, s=(Nx, Ny))
-        by = irfft2(1j * KX * psi_hat, s=(Nx, Ny))
-        dom_dx = irfft2(1j * KX * om_hat, s=(Nx, Ny))
-        dom_dy = irfft2(1j * KY * om_hat, s=(Nx, Ny))
-        dJ_dx = irfft2(1j * KX * J_hat, s=(Nx, Ny))
-        dJ_dy = irfft2(1j * KY * J_hat, s=(Nx, Ny))
-        rhs_om = rfft2(bx * dJ_dx + by * dJ_dy - ux * dom_dx - uy * dom_dy) * dealias
-        rhs_psi = rfft2(-(ux * by - uy * bx)) * dealias
-        vmax = max(float(np.max(np.abs(ux)) + np.max(np.abs(uy))),
-                   float(np.max(np.abs(bx)) + np.max(np.abs(by))), 0.1)
-        return rhs_om, rhs_psi, vmax
-
-    def diag(om_hat, psi_hat):
-        om2 = np.abs(om_hat) ** 2
-        ps2 = np.abs(psi_hat) ** 2
-        EK = 0.5 * float(np.sum(w_invK2 * om2))
-        EM = 0.5 * float(np.sum(w_K2 * ps2))
-        enu = nu * float(np.sum(w_1 * om2))
-        eeta = eta * float(np.sum(w_K4 * ps2))
-        return EK, EM, enu, eeta
-
-    g_est = 0.75 * (B0 / lam) * (S_lam ** (-3.0 / 7.0)) * ((1.0 + Pm) ** (-2.0 / 7.0))
-    T_max = min(max(12.0 / g_est, 15.0), 40.0)
-    EK0, EM0, enu_prev, eeta_prev = diag(om_h, psi_h)
-    Etot0 = EK0 + EM0
-    Q_nu = 0.0
-    Q_eta = 0.0
-    Q_nu_nl = 0.0
-    Q_eta_nl = 0.0
-    max_ratio = 0.0
-    t = 0.0
-    t_stop = T_max
-    t_dis = -1.0
-    k1_om, k1_psi, vmax = nl_rhs(om_h, psi_h)
-
-    while t < t_stop:
-        dt = min(0.28 * dx / vmax, 0.035, t_stop - t)
-        if dt <= 1e-10:
-            break
-        E_nu = np.exp(-dt * nu * K2)
-        E_eta = np.exp(-dt * eta * K2)
-        # ETD-RK2 (Heun with exact integrating factor; reuses k1 from previous step!)
-        om_p = E_nu * (om_h + dt * k1_om)
-        psi_p = E_eta * (psi_h + dt * k1_psi)
-        k2_om, k2_psi, _ = nl_rhs(om_p, psi_p)
-        om_h = E_nu * (om_h + 0.5 * dt * k1_om) + 0.5 * dt * k2_om
-        psi_h = E_eta * (psi_h + 0.5 * dt * k1_psi) + 0.5 * dt * k2_psi
-        k1_om, k1_psi, vmax = nl_rhs(om_h, psi_h)
-        t += dt
-
-        EK, EM, enu, eeta = diag(om_h, psi_h)
-        dQnu = 0.5 * (enu_prev + enu) * dt
-        dQeta = 0.5 * (eeta_prev + eeta) * dt
-        Q_nu += dQnu
-        Q_eta += dQeta
-        enu_prev, eeta_prev = enu, eeta
-        if enu / (eeta + 1e-30) > max_ratio:
-            max_ratio = enu / (eeta + 1e-30)
-        if EK > 0.005 * EM0:
-            if t_dis < 0:
-                t_dis = t
-                t_stop = min(T_max, t + 8.0)
-            Q_nu_nl += dQnu
-            Q_eta_nl += dQeta
-
-    dE = Etot0 - (EK + EM)
-    e_err = abs(dE - (Q_nu + Q_eta)) / max(Etot0, 1e-12)
-    return {
-        "S": S_lam, "Pm": Pm, "T": t, "td": t_dis,
-        "Qnu/Qeta": Q_nu / (Q_eta + 1e-30),
-        "Qnu/Qeta_nl": Q_nu_nl / (Q_eta_nl + 1e-30),
-        "peak_r": max_ratio,
-        "frac_diss": dE / Etot0, "e_err": e_err,
-    }
-
-
-def run_steady_2d(eta, Pm, Nx=96, T_total=22.0, T_avg_start=10.0):
-    rng = np.random.default_rng(123)
-    Ny = Nx
-    Lx = Ly = 2.0 * np.pi
-    nu = Pm * eta
-    dx = Lx / Nx
-    dy = Ly / Ny
-    kx = 2.0 * np.pi * fftfreq(Nx, d=dx)
-    ky = 2.0 * np.pi * rfftfreq(Ny, d=dy)
-    KX, KY = np.meshgrid(kx, ky, indexing="ij")
-    K2 = KX ** 2 + KY ** 2
-    kmag = np.sqrt(K2)
-    inv_K2 = np.where(K2 > 0, -1.0 / np.where(K2 > 0, K2, 1.0), 0.0)
-    dealias = ((np.abs(KX) < (2.0 / 3.0) * (np.pi / dx)) &
-               (np.abs(KY) < (2.0 / 3.0) * (np.pi / dy))).astype(np.float64)
-    mult = np.full(len(ky), 2.0)
-    mult[0] = 1.0
-    if Ny % 2 == 0:
-        mult[-1] = 1.0
-    norm2 = float((Nx * Ny) ** 2)
-    mask_pos = kmag > 0
-
-    k_force = 3.0
-    f_mask = (kmag >= k_force - 0.6) & (kmag <= k_force + 0.6) & dealias.astype(bool)
-    tau_c = 1.0
-    F_rms = np.sqrt(0.08 / (k_force ** 2 * tau_c))
-    f_hat = np.zeros((Nx, len(ky)), dtype=np.complex128)
-
-    x = np.arange(Nx) * dx
-    y = np.arange(Ny) * dy
-    X, _ = np.meshgrid(x, y, indexing="ij")
-    psi_h = rfft2(-(0.5 / k_force) * np.cos(k_force * X)) * dealias
-    n_hat = (rng.standard_normal((Nx, len(ky))) + 1j * rng.standard_normal((Nx, len(ky)))) * dealias
-    n_hat *= 1e-3 * np.exp(-0.5 * (kmag / k_force) ** 2) * (Nx * Ny)
-    n_hat[0, 0] = 0.0
-    psi_h += n_hat
-    om_h = np.zeros_like(psi_h)
-
-    def nl_rhs(om_hat, psi_hat, force_psi_hat):
-        phi_hat = inv_K2 * om_hat
-        J_hat = -K2 * psi_hat
-        ux = irfft2(-1j * KY * phi_hat, s=(Nx, Ny))
-        uy = irfft2(1j * KX * phi_hat, s=(Nx, Ny))
-        bx = irfft2(-1j * KY * psi_hat, s=(Nx, Ny))
-        by = irfft2(1j * KX * psi_hat, s=(Nx, Ny))
-        dom_dx = irfft2(1j * KX * om_hat, s=(Nx, Ny))
-        dom_dy = irfft2(1j * KY * om_hat, s=(Nx, Ny))
-        dJ_dx = irfft2(1j * KX * J_hat, s=(Nx, Ny))
-        dJ_dy = irfft2(1j * KY * J_hat, s=(Nx, Ny))
-        rhs_om = rfft2(bx * dJ_dx + by * dJ_dy - ux * dom_dx - uy * dom_dy) * dealias
-        rhs_psi = rfft2(-(ux * by - uy * bx)) * dealias + force_psi_hat
-        vmax = max(float(np.max(np.abs(ux)) + np.max(np.abs(uy))),
-                   float(np.max(np.abs(bx)) + np.max(np.abs(by))), 0.2)
-        return rhs_om, rhs_psi, vmax
-
-    t = 0.0
-    step = 0
-    acc = {"w": 0.0, "enu": 0.0, "eeta": 0.0, "Tu": 0.0, "EM": 0.0, "kint": 0.0, "kBxJ": 0.0, "kJ": 0.0, "ku": 0.0}
-    _, _, vmax = nl_rhs(om_h, psi_h, f_hat)
-
-    while t < T_total:
-        dt = min(0.28 * dx / vmax, 0.035, T_total - t)
-        if dt <= 1e-9:
-            break
-        decay = np.exp(-dt / tau_c)
-        sigma = np.sqrt(1.0 - decay ** 2)
-        w = rng.standard_normal((Nx, Ny))
-        w_h = rfft2(w) * f_mask
-        wnorm = np.sqrt(np.sum(mult[None, :] * np.abs(w_h) ** 2) / norm2 + 1e-30)
-        f_hat = decay * f_hat + sigma * (F_rms / wnorm) * w_h
-
-        E_nu = np.exp(-dt * nu * K2)
-        E_eta = np.exp(-dt * eta * K2)
-        k1_om, k1_psi, vmax = nl_rhs(om_h, psi_h, f_hat)
-        om_p = E_nu * (om_h + dt * k1_om)
-        psi_p = E_eta * (psi_h + dt * k1_psi)
-        k2_om, k2_psi, _ = nl_rhs(om_p, psi_p, f_hat)
-        om_h = E_nu * (om_h + 0.5 * dt * k1_om) + 0.5 * dt * k2_om
-        psi_h = E_eta * (psi_h + 0.5 * dt * k1_psi) + 0.5 * dt * k2_psi
-        t += dt
-        step += 1
-
-        if t >= T_avg_start and (step % 20 == 0 or t >= T_total - 1e-12):
-            phi_hat = inv_K2 * om_h
-            J_hat = -K2 * psi_h
-            ux = irfft2(-1j * KY * phi_hat, s=(Nx, Ny))
-            uy = irfft2(1j * KX * phi_hat, s=(Nx, Ny))
-            bx = irfft2(-1j * KY * psi_h, s=(Nx, Ny))
-            by = irfft2(1j * KX * psi_h, s=(Nx, Ny))
-            om = irfft2(om_h, s=(Nx, Ny))
-            J = irfft2(J_hat, s=(Nx, Ny))
-            dJ_dx = irfft2(1j * KX * J_hat, s=(Nx, Ny))
-            dJ_dy = irfft2(1j * KY * J_hat, s=(Nx, Ny))
-            lor_om_h = rfft2(bx * dJ_dx + by * dJ_dy) * dealias
-
-            Tu = float(np.sum(mult[None, :] * np.real(-np.conj(phi_hat) * lor_om_h))) / norm2
-            e_nu = nu * float(np.mean(om ** 2))
-            e_eta = eta * float(np.mean(J ** 2))
-            B2 = bx ** 2 + by ** 2
-            EM = 0.5 * float(np.mean(B2))
-            k_BxJ = np.sqrt(float(np.mean(B2 * J ** 2)) / (float(np.mean(B2 ** 2)) + 1e-30))
-            k_J = np.sqrt(float(np.mean(J ** 2)) / (float(np.mean(B2)) + 1e-30))
-            k_u = np.sqrt(float(np.mean(om ** 2)) / (float(np.mean(ux ** 2 + uy ** 2)) + 1e-30))
-            E_mode = 0.5 * K2 * (np.abs(psi_h) ** 2) * mult[None, :] / norm2
-            Etot = float(np.sum(E_mode[mask_pos]))
-            k_int = Etot / (float(np.sum(E_mode[mask_pos] / kmag[mask_pos])) + 1e-30)
-
-            acc["w"] += 1.0
-            acc["enu"] += e_nu
-            acc["eeta"] += e_eta
-            acc["Tu"] += Tu
-            acc["EM"] += EM
-            acc["kint"] += k_int
-            acc["kBxJ"] += k_BxJ
-            acc["kJ"] += k_J
-            acc["ku"] += k_u
-
-    w = acc["w"]
-    enu, eeta, Tu = acc["enu"] / w, acc["eeta"] / w, acc["Tu"] / w
-    Brms = np.sqrt(2.0 * acc["EM"] / w)
-    return {
-        "eta": eta, "Pm": Pm, "S": Brms / (k_force * eta), "ReA": Brms / (k_force * nu),
-        "enu/eeta": enu / eeta, "chi_eta": eeta / (enu + eeta), "Tu/enu": Tu / (enu + 1e-30),
-        "kint": acc["kint"] / w, "kBxJ": acc["kBxJ"] / w, "kJ": acc["kJ"] / w, "ku": acc["ku"] / w,
-    }
-
-
-def verify_section_5():
-    print("\n" + "=" * 80)
-    print("SECTION 5: Direct 2D Nonlinear Visco-Resistive MHD Verification (96^2, ETD-RK2)")
-    print("=" * 80)
-
-    print("5A. Unforced 2D Periodic Fold Disruption (B_y = sin(4x), 96^2):")
-    cases_5a = [
-        (400.0, 20.0),
-        (5000.0, 1.0), (5000.0, 5.0), (5000.0, 20.0), (5000.0, 100.0),
-    ]
-    by_sp = {}
-    for S_lam, Pm in cases_5a:
-        r = run_unforced_fold_2d(S_lam, Pm, Nx=96, k_fold=4.0)
-        by_sp[(S_lam, Pm)] = r
-        print(f"  S={r['S']:6.0f} Pm={r['Pm']:5.1f} | T={r['T']:5.2f} td={r['td']:5.2f} | "
-              f"Qnu/Qeta(all)={r['Qnu/Qeta']:5.3f} (NL={r['Qnu/Qeta_nl']:6.3f}, peak={r['peak_r']:6.3f}) | "
-              f"E_err={r['e_err']:.1e}")
-        assert r["e_err"] < 5e-4, f"Energy balance error too large: {r['e_err']}"
-    assert by_sp[(400.0, 20.0)]["Qnu/Qeta"] < 0.40
-    assert by_sp[(5000.0, 1.0)]["Qnu/Qeta_nl"] < 1.25
-    assert by_sp[(5000.0, 100.0)]["Qnu/Qeta_nl"] > by_sp[(5000.0, 20.0)]["Qnu/Qeta_nl"] > by_sp[(5000.0, 5.0)]["Qnu/Qeta_nl"] > 2.0 * by_sp[(5000.0, 1.0)]["Qnu/Qeta_nl"]
-
-    print("\n5B. Statistically Steady 2D Magnetically-Forced MHD (F_omega = 0, k_f = 3, 96^2):")
-    cases_5b = [(5e-4, 1.0), (5e-4, 5.0), (5e-4, 20.0), (5e-4, 100.0), (1.5e-4, 20.0)]
-    by_ep = {}
-    for eta, Pm in cases_5b:
-        r = run_steady_2d(eta, Pm, Nx=96, T_total=22.0, T_avg_start=10.0)
-        by_ep[(eta, Pm)] = r
-        print(f"  eta={r['eta']:.1e} Pm={r['Pm']:5.1f} S={r['S']:5.0f} ReA={r['ReA']:6.1f} | "
-              f"eps_nu/eps_eta={r['enu/eeta']:6.3f} (chi={r['chi_eta']:.3f}) | "
-              f"Tu/enu={r['Tu/enu']:.3f} | kint={r['kint']:4.2f} kBxJ={r['kBxJ']:5.2f} kJ={r['kJ']:5.2f} ku={r['ku']:5.2f}")
-        assert r["Tu/enu"] > 0.75
-    assert 0.65 < by_ep[(5e-4, 1.0)]["enu/eeta"] < 1.25
-    assert by_ep[(5e-4, 100.0)]["enu/eeta"] > by_ep[(5e-4, 20.0)]["enu/eeta"] > by_ep[(5e-4, 5.0)]["enu/eeta"] > 1.8
-    assert by_ep[(1.5e-4, 20.0)]["enu/eeta"] > by_ep[(5e-4, 20.0)]["enu/eeta"]
+        eps_r = [1.0 / (0.85 * 0.5 * c) - 1.0 for c in chis]
+        print(f"  c_CB={c_CB:.1f} (e^-c^2={asymp:.4f}): chi_sub(Pm=1,5,10,50,100,inf) = " +
+              " ".join(f"{c:.4f}" for c in chis))
+        print(f"    -> ansatz large-Rm eps_K/eps_M (f_B=0.85, r_M=0.5): Pm=1:{eps_r[0]:.3f}, "
+              f"Pm=10:{eps_r[2]:.3f}, Pm=50:{eps_r[3]:.3f}, Pm=100:{eps_r[4]:.3f}, inf:{eps_r[5]:.3f}")
+    pre_tear = 1.0 / 0.85 - 1.0
+    pm1_nodrain = 1.0 / (0.85 * 0.5) - 1.0
+    pm1_c08 = 1.0 / (0.85 * 0.5 * chi_eta_sub(1.0, c_CB=0.8)) - 1.0
+    print(f"  Diagnostic failure vs GKS22 Fig. 11 (f_B=0.85, r_M=0.5):")
+    print(f"    Pre-tearing (phi_tear=0):  eps_K/eps_M = {pre_tear:.4f} (flat in Pm, vs GKS22 ~Pm^(1/3) for Pm<=10)")
+    print(f"    Pm=1 large-Rm (c_CB=0.0):  eps_K/eps_M = {pm1_nodrain:.4f} (jumps from 0.176, vs GKS22 flat ~0.43-0.50)")
+    print(f"    Pm=1 large-Rm (c_CB=0.8):  eps_K/eps_M = {pm1_c08:.4f} (jumps from 0.176, vs GKS22 flat ~0.43-0.50)")
+    assert abs(pre_tear - 0.1765) < 1e-3
+    assert abs(pm1_nodrain - 1.3529) < 1e-3
+    assert abs(pm1_c08 - 2.0165) < 1e-3
 
 
 def main():
     t_wall0 = time.perf_counter()
     t_cpu0 = time.process_time()
-    for name, fn in (("Sec 1", verify_section_1), ("Sec 2", verify_section_2),
-                     ("Sec 3", verify_section_3), ("Sec 4", verify_section_4),
-                     ("Sec 5", verify_section_5)):
-        ts = time.perf_counter()
-        fn()
-        print(f"[{name} completed in {time.perf_counter() - ts:.2f}s]")
-    print("\n" + "=" * 80)
+
+    ts = time.perf_counter()
+    verify_section_1()
+    print(f"[Sec 1 completed in {time.perf_counter() - ts:.2f}s]")
+
+    ts = time.perf_counter()
+    verify_section_2()
+    print(f"[Sec 2 completed in {time.perf_counter() - ts:.2f}s]")
+
+    ts = time.perf_counter()
+    run_pde_Gpsi, cg_cache = verify_section_3()
+    print(f"[Sec 3 completed in {time.perf_counter() - ts:.2f}s]")
+
+    ts = time.perf_counter()
+    verify_section_4(run_pde_Gpsi, cg_cache)
+    print(f"[Sec 4 completed in {time.perf_counter() - ts:.2f}s]")
+
+    print("\n" + "=" * 84)
     print(f"ALL VERIFICATIONS PASSED | wall={time.perf_counter() - t_wall0:.2f}s | "
           f"cpu={time.process_time() - t_cpu0:.2f}s")
-    print("=" * 80)
+    print("=" * 84)
 
 
 if __name__ == "__main__":

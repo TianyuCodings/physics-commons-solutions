@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons problem PC-003736:
+Verification suite for Physics Commons problem PC-003736 (Revision 1):
   Non-perturbative vacuum magnitude of |Q|=2 anomalous couplings and dominant
-  QCD topological fluctuations (massive N_f=2 matching, low-(T, mu_q) hadronic
-  evolution via 1-loop & multi-harmonic 4D LPA FRG + nucleon Fermi sea, and
-  closed-box vs. open-subvolume coarse-grained topological charge distributions).
+  QCD topological fluctuations (massive N_f=2 matching, two-sided perturbative-
+  unitarity diagnostic, global stability, universal all-mass b_2(m_pi),
+  consistent U(1)_A-orbit Fourier-harmonic low-(T, mu_q) evolution via 1-loop,
+  multi-harmonic 4D LPA FRG UV scan, and 1-loop chiral-nucleon-meson sector,
+  plus closed-box vs. open-subvolume coarse-grained topological charge
+  distributions).
 
 Dependencies: Python 3 standard library + numpy + scipy only. No network calls.
 Exit code: 0 if all mathematical identities, theorems, and numerical tables pass.
@@ -116,7 +119,7 @@ def hessian_full_8x8(vec, params):
 
 
 # ==============================================================================
-# PILLAR 1: MASSIVE N_f = 2 MATCHING, DECOUPLING, UNITARITY, STABILITY & b_2(m_pi)
+# PILLAR 1: MASSIVE N_f = 2 MATCHING, DECOUPLING, DIAGNOSTICS, STABILITY & b_2
 # ==============================================================================
 def verify_pillar_1():
     print("=" * 78)
@@ -160,7 +163,6 @@ def verify_pillar_1():
                 phi1 = np.array([v[0], v[1], v[2], v[3]])
                 phi2 = np.array([v[4], -v[5], -v[6], -v[7]])
                 X, Y, Z = np.dot(phi1, phi1), np.dot(phi2, phi2), np.dot(phi1, phi2) ** 2
-                # Verify all five SO(4) operator identities:
                 max_ch_err = max(
                     max_ch_err,
                     abs(np.real(np.trace(PdP)) - 0.5 * (X + Y)),
@@ -169,7 +171,6 @@ def verify_pillar_1():
                     abs(2 * np.real(np.linalg.det(Phi) ** 2) - 0.125 * ((X - Y) ** 2 - 4 * Z)),
                     abs(np.real(np.trace(PdP)) * 2 * np.real(np.linalg.det(Phi)) - 0.25 * (X**2 - Y**2)),
                 )
-                # Verify Mass-Reduced Decoupling Theorem:
                 V_mat = V_lsm_matrix(v, params, 0.0)
                 V_red = V_fixed_reduced(v) + 0.5 * (2 * chi2 - l3b) * Y * (X - FPI**2) - 0.5 * l3b * Y**2
                 max_dec_err = max(max_dec_err, abs(V_mat - V_red))
@@ -182,7 +183,7 @@ def verify_pillar_1():
     assert np.allclose(np.diag(H_vac), [msig**2, MPI**2, MPI**2, MPI**2, META**2, MA0**2, MA0**2, MA0**2], rtol=1e-13)
     assert np.max(np.abs(H_vac - np.diag(np.diag(H_vac)))) < 1e-14
 
-    # --- 1B. Exact Tree-Level Vertices, Scattering Amplitudes & Perturbative Unitarity ---
+    # --- 1B. Exact Tree-Level Vertices, Scattering Amplitudes & Strong-Coupling Diagnostic ---
     def check_vertices(chi2, l3b):
         params = couplings_from_masses(FPI, MPI, msig, META0, MA0, chi2, l3b)
         eps = 2e-3
@@ -228,24 +229,46 @@ def verify_pillar_1():
         dM = M_pipi_etaeta(s_t, -0.2, -0.3, 19.436, 2.5) - M_pipi_etaeta(s_t, -0.2, -0.3, 0.0, 0.0)
         assert np.isclose(dM, -2 * (2 * 19.436 - 2.5) * (s_t - MPI**2) / (s_t - msig**2), rtol=1e-13)
 
-    # Near-threshold Re a0(eta eta -> eta eta) <= 1/2 unitarity bound (l3b = 0):
-    s_grid = np.geomspace(4 * META**2 + 1e-4, 50.0, 1500)
-    unit_res = {}
+    # Two-sided tree-level partial-wave diagnostic (NOT an exclusion bound):
+    # 1. Threshold 2 m_eta = 1.662 GeV strictly exceeds stated EFT matching scale [0.8, 1.2] GeV.
+    assert 2.0 * META > 1.66 and 2.0 * META > 1.20
+    # 2. Both sides of |Re a0(eta eta)| <= 1/2 at l3b = 0:
+    s_grid = np.geomspace(4 * META**2 + 1e-6, 1000.0, 4000)
+    p2_grid = 0.25 * (s_grid - 4 * META**2)
+    beta_grid = np.sqrt(1.0 - 4 * META**2 / s_grid)
+    msig_crit_ee = np.sqrt(MPI**2 + (16.0 * np.pi / 3.0) * FPI**2)
+    msig_crit_pp = np.sqrt(MPI**2 + (16.0 * np.pi / 5.0) * FPI**2)
+    assert abs(msig_crit_ee * 1000.0 - 403.91) < 0.05
+    assert abs(msig_crit_pp * 1000.0 - 324.31) < 0.05
+
+    print(f"[PASS 1B] Vertices, Adler zero & pi pi->eta eta exact shift verified.")
+    print(f"          Perturbative-validity diagnostic (2 m_eta = {2*META:.4f} GeV > EFT scale 0.8-1.2 GeV):")
+    print(f"          Contact-only |Re a0|<=1/2 thresholds (l3b=0): m_sigma <= {msig_crit_ee*1000:.2f} MeV (eta eta), "
+          f"m_sigma <= {msig_crit_pp*1000:.2f} MeV (I=0 pi pi, chi2-indep.)")
     for msig_u in [MSIG_400, MSIG_500]:
         Du = (msig_u**2 - MPI**2) / FPI**2
-        def max_pos_a0(c2):
-            g = (Du + 4 * c2) * FPI
-            p2 = 0.25 * (s_grid - 4 * META**2)
-            beta = np.sqrt(1.0 - 4 * META**2 / s_grid)
-            tu = -(1.0 / (2 * p2)) * np.log(1.0 + 4 * p2 / msig_u**2)
-            M0 = -3 * Du - g**2 * (1.0 / (s_grid - msig_u**2) + tu)
-            return np.max(beta * M0 / (32.0 * np.pi)) - 0.5
-        c2_u = brentq(max_pos_a0, 0.0, 50.0)
-        b_u = 2 * c2_u * FPI**2 / META0**2
-        unit_res[msig_u] = (c2_u, b_u, (Du + 4 * c2_u) * FPI)
-    print(f"[PASS 1B] Vertices, Adler zero & pi pi->eta eta exact shift verified.")
-    for msig_u, (c2_u, b_u, g_u) in unit_res.items():
-        print(f"          s-wave eta eta unitarity (msig={msig_u*1000:.0f} MeV, l3b=0): chi2 <= {c2_u:.2f} (b <= {b_u:.3f}, g_see={g_u:.2f} GeV)")
+        a0_ee_inf = -3.0 * Du / (32.0 * np.pi)
+        a0_pp_inf = -5.0 * Du / (32.0 * np.pi)
+        # I=0 pi pi at sqrt(s) = 1.0 GeV (within EFT scale):
+        s1 = 1.0**2
+        p2_1 = 0.25 * (s1 - 4 * MPI**2)
+        gspp = Du * FPI
+        M0_I0 = -5 * Du - 3 * gspp**2 / (s1 - msig_u**2) + (gspp**2 / p2_1) * np.log(1 + 4 * p2_1 / msig_u**2)
+        a0_pp_1 = np.sqrt(1 - 4 * MPI**2 / s1) * M0_I0 / (32.0 * np.pi)
+        # Check chi2 = 0 and b = 0.5 (chi2 = 19.436):
+        tu = -(1.0 / (2 * p2_grid)) * np.log(1.0 + 4 * p2_grid / msig_u**2)
+        a0_0 = beta_grid * (-3 * Du - (Du * FPI) ** 2 * (1.0 / (s_grid - msig_u**2) + tu)) / (32.0 * np.pi)
+        g_half = (Du + 4 * 19.436) * FPI
+        a0_half = beta_grid * (-3 * Du - g_half**2 * (1.0 / (s_grid - msig_u**2) + tu)) / (32.0 * np.pi)
+        if msig_u == MSIG_500:
+            assert a0_ee_inf < -0.799 and np.min(a0_0) < -0.79
+            assert abs(a0_pp_1 - (-1.1236)) < 1e-3
+        else:
+            assert -0.50 < a0_ee_inf < -0.488
+            assert abs(a0_pp_1 - (-0.6805)) < 1e-3
+        print(f"          msig={msig_u*1000:.0f} MeV (l3b=0): a0_ee(s->inf)={a0_ee_inf:+.4f}, "
+              f"a0_I0_pipi(1 GeV)={a0_pp_1:+.4f} (inf:{a0_pp_inf:+.4f}); "
+              f"at b=0.5: g_see={g_half:.2f} GeV, max Re a0_ee={np.max(a0_half):+.3f}")
 
     # --- 1C. Global Boundedness-From-Below & CP-Stability Phase Boundary ---
     for msig_c in [MSIG_400, MSIG_500]:
@@ -415,13 +438,10 @@ def verify_pillar_1():
         max_b2_rel = max(max_b2_rel, rel_b)
         rows_f.append(f"m_pi={np.sqrt(mpi2_h)*1000:5.1f}: {ba:+.5f}")
     print(f"    {'Fractional (det Phi)^(1/3)':30s} | " + " | ".join(rows_f))
-    # Explicit limit checks: (i) chiral r->0 limit (-1/48 + m_pi^2/(16 m_eta0^2) - m_pi^2/(16 m_sigma^2)),
-    # (ii) heavy-m_pi r->inf limit (b2 -> b2_anom = -1/12 for pure |Q|=1, -1/108 for fractional p=1/3):
     mpi_tiny = 0.002
     _, b2_tiny = chi_b2_ana(FPI, mpi_tiny**2, MSIG_500**2, META0**2, -1.0 / 12.0, 0.5)
     b2_nlo_exp = -1.0 / 48.0 + mpi_tiny**2 / (16.0 * META0**2) - mpi_tiny**2 / (16.0 * MSIG_500**2)
     assert abs((b2_tiny - (-1.0 / 48.0)) - (b2_nlo_exp - (-1.0 / 48.0))) / abs(b2_nlo_exp - (-1.0 / 48.0)) < 1e-4
-    # Heavy-m_pi limit (r = 1e4, m_sigma = sqrt(3) m_pi as in fixed-bare-coupling asymptote):
     _, b2_h1 = chi_b2_ana(1.0, (100.0 * META0) ** 2, 3.0 * (100.0 * META0) ** 2, META0**2, -1.0 / 12.0, 0.0)
     _, b2_hf = chi_b2_ana(1.0, (100.0 * META0) ** 2, 3.0 * (100.0 * META0) ** 2, META0**2, -1.0 / 108.0, -2.0 / 3.0)
     assert abs(b2_h1 - (-1.0 / 12.0)) < 1e-4 and abs(b2_hf - (-1.0 / 108.0)) < 1e-4
@@ -429,7 +449,7 @@ def verify_pillar_1():
 
 
 # ==============================================================================
-# PILLAR 2: LOW-T (1-LOOP + MULTI-HARMONIC 4D LPA FRG) & FINITE-MU_Q NUCLEON
+# PILLAR 2: CONSISTENT FOURIER-HARMONIC LOW-T (1-LOOP + 4D FRG) & FINITE-MU_Q
 # ==============================================================================
 def thermal_JT_derivs(M2, T):
     """Exact (J_T, J_T', J_T'') of T/(2 pi^2) int p^2 ln(1 - exp(-E/T)) dp."""
@@ -481,7 +501,7 @@ def litim_bose_f(M2, k, T, thermal_only=False):
 
 def verify_pillar_2():
     print("\n" + "=" * 78)
-    print("PILLAR 2: LOW-T MESONIC (1-LOOP + MULTI-HARMONIC 4D FRG) & FINITE-MU_Q")
+    print("PILLAR 2: FOURIER-HARMONIC LOW-T (1-LOOP + 4D FRG) & FINITE-MU_Q NUCLEON")
     print("=" * 78)
 
     msig = MSIG_500
@@ -518,16 +538,13 @@ def verify_pillar_2():
             max_blk_err = max(max_blk_err, np.max(np.abs(e8 - e2)))
     assert max_blk_err < 1e-14
 
-    # Verify U(1)_A-invariant (chi1 = chi2 = l3b = 0) test:
     p_sym = (MPI**2 - 0.5 * D * FPI**2, 30.0, 0.5 * (D - 30.0), 0.0, 0.0, 0.0, H_PHYS)
     def VT_8(v, p, T):
         return sum(thermal_JT_derivs(ev, T)[0] for ev in np.linalg.eigvalsh(hessian_full_8x8(v, p)))
     T80 = 0.080
-    # Orbit invariance:
     diff_orb = abs(VT_8([FPI * np.cos(0.4), 0, 0, 0, FPI * np.sin(0.4), 0, 0, 0], p_sym, T80)
                    - VT_8([FPI, 0, 0, 0, 0, 0, 0, 0], p_sym, T80))
     assert diff_orb < 1e-15
-    # Spurious broken-phase (pi1, a01) projection from U(1)_A-invariant (XY - Z)^2:
     eps_p = 5e-3
     def fpa(p1, a1):
         return VT_8([FPI, p1, 0, 0, 0, a1, 0, 0], p_sym, T80)
@@ -540,7 +557,7 @@ def verify_pillar_2():
     print(f"[PASS 2A] 2x2 orbit block err = {max_blk_err:.2e}; U(1)_A orbit invariance = {diff_orb:.2e}; "
           f"naive broken-phase (XY-Z)^2 artifact at chi1=chi2=0 = {spurious_chi2:+.2f}")
 
-    # --- 2B. Exact 3-Way Match of 1-Loop Delta chi_2(T) (Local Taylor & Global Fourier) ---
+    # --- 2B. Exact 3-Way Match of 1-Loop Delta chi_2(T) (Local Contamination vs. Exact Fourier) ---
     def block_phi_derivs(A0, B0, A2, B2, A4, B4, C1, C3, fA, fB):
         _, f1A, f2A = fA
         _, f1B, f2B = fB
@@ -576,31 +593,26 @@ def verify_pillar_2():
         Vpp, Vpppp = 3 * F2v + F2s, 3 * F4v + F4s
         return -(2.0 / (3 * s**4)) * (Vpp + Vpppp), (2.0 / (3 * s**2)) * (4 * Vpp + Vpppp)
 
-    # Verify exact U(1)_A zero at chi1=chi2=l3b=0:
     dc2_z, dc1_z = orbit_taylor_1loop(FPI, p_sym, lambda m2: thermal_JT_derivs(m2, T80))
     assert abs(dc2_z) == 0.0 and abs(dc1_z) == 0.0
 
-    # 3-way check at T = 80 MeV for chi2 = 0 and DIGA 1.852 (both Taylor AND Global Fourier!):
     Nphi_1l = 64
     phis_1l = np.linspace(0, 2 * np.pi, Nphi_1l, endpoint=False)
     for lbl, c2_0 in [("chi2=0", 0.0), ("DIGA chi2=1.852", 1.852)]:
         p = couplings_from_masses(FPI, MPI, msig, META0, MA0, c2_0, 0.0)
         dc2_ana, _ = orbit_taylor_1loop(FPI, p, lambda m2: thermal_JT_derivs(m2, T80))
         dc2_pi, _ = orbit_taylor_1loop(FPI, p, lambda m2: thermal_JT_derivs(m2, T80) if m2 < 0.05 else (0.0, 0.0, 0.0))
-        # Direct 8x8 numerical phi-diff:
         v0 = VT_8([FPI, 0, 0, 0, 0, 0, 0, 0], p, T80)
         dps = np.array([0.02, 0.04, 0.06, 0.08, 0.10])
         dvs = np.array([VT_8([FPI * np.cos(0.5 * dp), 0, 0, 0, FPI * np.sin(0.5 * dp), 0, 0, 0], p, T80) - v0 for dp in dps])
         M = np.vstack([dps**2, dps**4, dps**6, dps**8, dps**10]).T
         a2, a4, _, _, _ = np.linalg.solve(M, dvs)
         dc2_num = -(2.0 / (3 * FPI**4)) * (2 * a2 + 24 * a4)
-        # UV-integrated 1-loop Litim FRG:
         dc2_frg1, _ = quad(lambda k: -orbit_taylor_1loop(FPI, p, lambda m2: litim_bose_f(m2, k, T80, True))[0],
                            0.0, 4.0, epsabs=1e-12, epsrel=1e-10)
         assert abs(dc2_num - dc2_ana) / abs(dc2_ana) < 1e-8
         assert abs(dc2_frg1 - dc2_ana) / abs(dc2_ana) < 1e-9
 
-        # Global Fourier harmonic c_2 (isolating pure |Q|=2 from |Q|>=3!):
         vals_JT = []
         evs_cache = []
         for ph in phis_1l:
@@ -611,21 +623,20 @@ def verify_pillar_2():
                            + thermal_JT_derivs(es[0], T80)[0] + thermal_JT_derivs(es[1], T80)[0])
         c2_JT = (2.0 / Nphi_1l) * np.sum(np.array(vals_JT) * np.cos(2 * phis_1l))
         dc2_F_JT = -8.0 * c2_JT / FPI**4
-        # Match against UV-integrated 1-loop Litim FRG Fourier harmonic!
         def dk_c2_litim(k):
             vals_k = [3 * (litim_bose_f(ev[0], k, T80, True)[0] + litim_bose_f(ev[1], k, T80, True)[0])
                       + litim_bose_f(es[0], k, T80, True)[0] + litim_bose_f(es[1], k, T80, True)[0]
                       for ev, es in evs_cache]
             c2_k = (2.0 / Nphi_1l) * np.sum(np.array(vals_k) * np.cos(2 * phis_1l))
-            return +8.0 * c2_k / FPI**4  # minus sign from int_Lambda^0 -> -int_0^Lambda cancels -8/fpi^4!
+            return +8.0 * c2_k / FPI**4
         dc2_F_frg1, _ = quad(dk_c2_litim, 0.0, 4.0, epsabs=1e-12, epsrel=1e-10)
         err_F = abs(dc2_F_frg1 - dc2_F_JT) / abs(dc2_F_JT)
-        assert err_F < 1e-9, f"Fourier Litim mismatch: JT={dc2_F_JT}, FRG={dc2_F_frg1}, err={err_F}"
+        assert err_F < 1e-9
         print(f"[PASS 2B] 1-loop T=80 MeV ({lbl:15s}): Taylor dchi2={dc2_ana:+.5f} (pion {100*dc2_pi/dc2_ana:.2f}%, "
               f"3-way err<{max(abs(dc2_num-dc2_ana),abs(dc2_frg1-dc2_ana))/dc2_ana:.1e}) | "
               f"Fourier dchi2={dc2_F_JT:+.5f} (Litim match {err_F:.1e})")
 
-    # --- 2C. Full Multi-Harmonic (N_h = 6 & convergence to N_h = 8) 4D LPA Finite-T FRG ---
+    # --- 2C. Full Multi-Harmonic (N_h = 6 & convergence to N_h = 8) 4D LPA FRG + Conditional UV Scan ---
     def make_mh_frg(Nh=6, Nphi=32, msig_v=MSIG_500):
         phis = np.linspace(0.0, 2 * np.pi, Nphi, endpoint=False)
         ns = np.arange(1, Nh + 1, dtype=float)
@@ -731,17 +742,45 @@ def verify_pillar_2():
         return solve_uv
 
     # Verify exact U(1)_A invariance of the multi-harmonic FRG ODE:
-    _, _, run6_check, _ = make_mh_frg(Nh=6, Nphi=32, msig_v=MSIG_500)(1.0, 0.0)
+    solve6_500 = make_mh_frg(Nh=6, Nphi=32, msig_v=MSIG_500)
+    _, _, run6_check, _ = solve6_500(1.0, 0.0)
     y_sym_ir = run6_check(np.array([0.02, 25.0, 30.0, 0, 0, 0, 0, 0, 0]), 1.0, 0.080)
     assert np.max(np.abs(y_sym_ir[3:])) < 1e-15
 
-    print("\n  Multi-Harmonic (N_h = 6) 4D LPA Finite-T FRG (Lambda = 1.0 GeV, m_sigma = 500 MeV):")
-    solve6_500 = make_mh_frg(Nh=6, Nphi=32, msig_v=MSIG_500)
+    # Conditional UV scan across chi2(Lambda) in [0, 23] (showing both |Q|=1 and |Q|>=2 dominated IR regimes):
+    print("\n  Multi-Harmonic (N_h = 6) 4D LPA FRG Conditional UV Scan (Lambda = 1.0 GeV, m_sigma = 500 MeV):")
     xh = None
-    for c2_uv in [0.0, 1.852, 5.0]:
+    uv_cache = {}
+    for c2_uv in [0.0, 1.852, 5.0, 10.0, 15.0, 20.0, 23.0]:
         yuv, xh, run_fn, ns_v = solve6_500(1.0, c2_uv, xh)
-        print(f"    UV chi2(Lambda) = {c2_uv:.3f} (s_UV={np.sqrt(yuv[0])*1000:.1f} MeV, chi1_UV={xh[3]:.4f} GeV^2):")
-        for T_MeV in [0, 40, 60, 80, 100, 120]:
+        uv_cache[c2_uv] = (yuv, xh.copy(), run_fn, ns_v)
+        y0 = run_fn(yuv, 1.0, 0.0)
+        y80 = run_fn(yuv, 1.0, 0.080)
+        y120 = run_fn(yuv, 1.0, 0.120)
+        kir0, air0 = y0[0], y0[3:]
+        chir0 = air0 / (2.0 * (kir0 / 4.0) ** ns_v)
+        c2_80 = y80[4] / (2.0 * (y80[0] / 4.0) ** 2)
+        c2_120 = y120[4] / (2.0 * (y120[0] / 4.0) ** 2)
+        m2t0 = (4.0 / kir0) * (ns_v**2) * air0
+        mtot0 = np.sum(m2t0)
+        f1, f2, fge3 = m2t0[0] / mtot0, m2t0[1] / mtot0, np.sum(m2t0[2:]) / mtot0
+        assert c2_80 > chir0[1] and c2_120 > c2_80
+        print(f"    chi2_UV={c2_uv:6.3f} (chi1_UV={xh[3]:.4f}): chi1(0)={chir0[0]:.5f}, chi2(0)={chir0[1]:7.4f}, "
+              f"dchi2(80)={c2_80-chir0[1]:+.4f}, dchi2(120)={c2_120-chir0[1]:+.4f} | "
+              f"f1={f1:.4f}, f2={f2:.4f}, f>=3={fge3:.4f}, f>=2={1-f1:.4f}")
+        if c2_uv == 0.0:
+            assert 0.06 < (1 - f1) < 0.09
+        if c2_uv == 15.0:
+            assert 0.48 < (1 - f1) < 0.52
+        if c2_uv == 20.0:
+            assert (1 - f1) > 0.60
+
+    # Detailed finite-T table for chi2_UV in {0, 1.852, 5.0, 15.0}:
+    print("  Detailed finite-T evolution (Lambda = 1.0 GeV, m_sigma = 500 MeV):")
+    for c2_uv in [0.0, 1.852, 5.0, 15.0]:
+        yuv, xh_c, run_fn, ns_v = uv_cache[c2_uv]
+        print(f"    UV chi2(Lambda) = {c2_uv:.3f} (s_UV={np.sqrt(yuv[0])*1000:.1f} MeV, chi1_UV={xh_c[3]:.4f} GeV^2):")
+        for T_MeV in [0, 80, 120]:
             yir = run_fn(yuv, 1.0, T_MeV / 1000.0)
             kir, air = yir[0], yir[3:]
             chir = air / (2.0 * (kir / 4.0) ** ns_v)
@@ -753,21 +792,30 @@ def verify_pillar_2():
                   f"chi1={chir[0]:.5f}, chi2={chir[1]:.4f} (dchi2={chir[1]-c2_0_ref:+.4f}), "
                   f"f1={m2t[0]/mtot:.4f}, f2={m2t[1]/mtot:.4f}, f>=3={np.sum(m2t[2:])/mtot:.4f}")
 
-    # Harmonic convergence check N_h = 6 vs N_h = 8 (chi2_UV = 0 & 1.852):
-    yuv8, _, run8, ns8 = make_mh_frg(Nh=8, Nphi=64, msig_v=MSIG_500)(1.0, 1.852)
-    yir8 = run8(yuv8, 1.0, 0.0)
-    c2_8 = yir8[4] / (2.0 * (yir8[0] / 4.0) ** 2)
-    yuv6, _, run6, _ = solve6_500(1.0, 1.852)
-    yir6 = run6(yuv6, 1.0, 0.0)
-    c2_6 = yir6[4] / (2.0 * (yir6[0] / 4.0) ** 2)
-    assert abs(c2_8 - c2_6) / c2_6 < 1.5e-3
+    # Harmonic convergence check N_h = 6 vs N_h = 8 at chi2_UV = 1.852 AND 15.0:
+    solve8_500 = make_mh_frg(Nh=8, Nphi=64, msig_v=MSIG_500)
+    yuv8_d, _, run8_d, _ = solve8_500(1.0, 1.852)
+    c2_8_d = run8_d(yuv8_d, 1.0, 0.0)[4] / (2.0 * (run8_d(yuv8_d, 1.0, 0.0)[0] / 4.0) ** 2)
+    yir6_d = uv_cache[1.852][2](uv_cache[1.852][0], 1.0, 0.0)
+    c2_6_d = yir6_d[4] / (2.0 * (yir6_d[0] / 4.0) ** 2)
+    diff_nh_diga = abs(c2_8_d - c2_6_d) / c2_6_d
+    assert diff_nh_diga < 1.5e-3
 
-    # Cutoff & m_sigma robustness check (msig = 400 MeV, Lambda = 0.8, 1.0, 1.2 GeV):
+    yuv8_15, _, run8_15, ns8 = solve8_500(1.0, 15.0, uv_cache[15.0][1])
+    yir8_15 = run8_15(yuv8_15, 1.0, 0.0)
+    c2_8_15 = yir8_15[4] / (2.0 * (yir8_15[0] / 4.0) ** 2)
+    yir6_15 = uv_cache[15.0][2](uv_cache[15.0][0], 1.0, 0.0)
+    c2_6_15 = yir6_15[4] / (2.0 * (yir6_15[0] / 4.0) ** 2)
+    diff_nh_15 = abs(c2_8_15 - c2_6_15) / c2_6_15
+    assert diff_nh_15 < 5.0e-3
+
+    # Cutoff & m_sigma sensitivity (m_sigma = 400 MeV, Lambda = 0.8, 1.0, 1.2 GeV + UV scan at 1.0 GeV):
     solve6_400 = make_mh_frg(Nh=6, Nphi=32, msig_v=MSIG_400)
-    print("  Cutoff sensitivity (m_sigma = 400 MeV, N_h = 6, chi2_UV = 0 and 1.852):")
+    print("  Cutoff & UV sensitivity (m_sigma = 400 MeV, N_h = 6):")
     for Lam in [0.8, 1.0, 1.2]:
         xh4 = None
-        for c2_uv in [0.0, 1.852]:
+        c2_list_400 = [0.0, 1.852, 15.0, 20.0] if Lam == 1.0 else [0.0, 1.852]
+        for c2_uv in c2_list_400:
             yuv4, xh4, run4, ns4 = solve6_400(Lam, c2_uv, xh4)
             y0 = run4(yuv4, Lam, 0.0)
             y80 = run4(yuv4, Lam, 0.080)
@@ -777,12 +825,12 @@ def verify_pillar_2():
             c2_120 = y120[4] / (2.0 * (y120[0] / 4.0) ** 2)
             m2t0 = (4.0 / y0[0]) * (ns4**2) * y0[3:]
             fge2 = 1.0 - m2t0[0] / np.sum(m2t0)
-            assert c2_80 > c2_0 and c2_120 > c2_80 and fge2 < 0.15
-            print(f"    Lam={Lam:.1f} GeV, chi2_UV={c2_uv:5.3f}: chi2(0)={c2_0:.4f}, "
+            assert c2_80 > c2_0 and c2_120 > c2_80
+            print(f"    Lam={Lam:.1f} GeV, chi2_UV={c2_uv:6.3f}: chi2(0)={c2_0:7.4f}, "
                   f"dchi2(80)={c2_80-c2_0:+.4f}, dchi2(120)={c2_120-c2_0:+.4f}, f_|Q|>=2={fge2:.4f}")
-    print(f"[PASS 2C] Multi-harmonic 4D LPA FRG verified (U(1)_A exact, Nh=6->8 diff={abs(c2_8-c2_6)/c2_6:.2e})")
+    print(f"[PASS 2C] Multi-harmonic 4D LPA FRG verified (U(1)_A exact, Nh=6->8 diff={diff_nh_diga:.2e} at DIGA, {diff_nh_15:.2e} at chi2_UV=15)")
 
-    # --- 2D. Finite-mu_q Sector: Silver Blaze, Nucleon Eigenvalues, Boltzmann & Fermi Sea ---
+    # --- 2D. Finite-(T, mu_q) Nucleon Sector: CONSISTENT SECOND FOURIER HARMONIC ---
     rng = np.random.default_rng(77)
     g1_t, g2_t = 6.5, 3.6
     gp_t, gm_t = g1_t + g2_t, g1_t - g2_t
@@ -802,15 +850,14 @@ def verify_pillar_2():
 
     def F_fermi_T0(M2, muB):
         if abs(muB) ** 2 <= M2:
-            return 0.0, 0.0, 0.0
+            return 0.0, 0.0
         mu = abs(muB)
         M = np.sqrt(M2)
         kF = np.sqrt(mu**2 - M2)
         ash = np.arcsinh(kF / M)
         F0 = -(1.0 / (12 * np.pi**2)) * (mu * kF * (2 * kF**2 - 3 * M2) + 3 * M2**2 * ash)
         F1 = +(1.0 / (2 * np.pi**2)) * (mu * kF - M2 * ash)
-        F2 = -(1.0 / (2 * np.pi**2)) * ash
-        return F0, F1, F2
+        return F0, F1
 
     def F_fermi_T(M2, T, muB):
         M = np.sqrt(M2)
@@ -820,65 +867,172 @@ def verify_pillar_2():
                 return np.log1p(np.exp(-x)) if x >= 0 else -x + np.log1p(np.exp(x))
             return p * p * (l1p((E - muB) / T) + l1p((E + muB) / T))
         pts = [np.sqrt(muB**2 - M2)] if abs(muB) > M else None
-        val, _ = quad(integ, 0.0, max(3.0, abs(muB) + 40 * T), points=pts, epsabs=1e-15, epsrel=1e-12)
+        val, _ = quad(integ, 0.0, max(3.0, abs(muB) + 45 * T), points=pts, epsabs=1e-15, epsrel=1e-12)
         return -(2.0 * T / np.pi**2) * val
 
-    # Exact Silver Blaze below M_N/3:
-    assert F_fermi_T0(MN_VAC**2, 3.0 * 0.300) == (0.0, 0.0, 0.0)
+    def nuc_fourier_T0(g1, g2, muB, Nh=10):
+        """Exact cosine Fourier harmonics c_n = (1/pi) int_0^{2pi} F0(M_N^2(phi)) cos(n phi) dphi."""
+        M2_min = (g1 - g2) ** 2 * FPI**2
+        M2_max = (g1 + g2) ** 2 * FPI**2
+        if abs(muB) ** 2 <= M2_min:
+            return np.zeros(Nh + 1), None
+        if abs(muB) ** 2 >= M2_max:
+            phi_c = 0.0
+        else:
+            phi_c = np.arccos(np.clip((muB**2 / FPI**2 - g1**2 - g2**2) / (2 * g1 * g2), -1.0, 1.0))
+        cs = np.zeros(Nh + 1)
+        for n in range(Nh + 1):
+            pref = (1.0 / np.pi) if n == 0 else (2.0 / np.pi)
+            val, _ = quad(
+                lambda ph: F_fermi_T0((g1**2 + g2**2 + 2 * g1 * g2 * np.cos(ph)) * FPI**2, muB)[0] * np.cos(n * ph),
+                phi_c, np.pi, epsabs=1e-15, epsrel=1e-12, limit=200,
+            )
+            cs[n] = pref * val
+        return cs, phi_c
+
+    def nuc_fourier_T(g1, g2, T, muB, subtract_mu0=True, Nh=4, Nphi=128):
+        """Cosine Fourier harmonics at finite T via periodic trapezoid rule on [0, 2pi)."""
+        phis = np.linspace(0.0, 2 * np.pi, Nphi, endpoint=False)
+        half = Nphi // 2 + 1
+        vals_half = np.zeros(half)
+        for i in range(half):
+            M2 = (g1**2 + g2**2 + 2 * g1 * g2 * np.cos(phis[i])) * FPI**2
+            v = F_fermi_T(M2, T, muB)
+            if subtract_mu0:
+                v -= F_fermi_T(M2, T, 0.0)
+            vals_half[i] = v
+        vals = np.concatenate([vals_half, vals_half[-2:0:-1]])
+        cs = np.zeros(Nh + 1)
+        cs[0] = np.mean(vals)
+        for n in range(1, Nh + 1):
+            cs[n] = (2.0 / Nphi) * np.sum(vals * np.cos(n * phis))
+        return cs
 
     g_piNN = MN_VAC / FPI
     n0_GeV3 = N0_FM3 * HBAR_C**3
     kF0 = (1.5 * np.pi**2 * n0_GeV3) ** (1.0 / 3.0)
     muB0 = np.sqrt(MN_VAC**2 + kF0**2)
-    print(f"\n  Finite-mu_q nucleon 1-loop (kF(n0)={kF0*1000:.1f} MeV, mu_q(n0)={muB0/3*1000:.1f} MeV):")
+    # Cross-check F0, F1 against direct 1D momentum quadrature:
+    F0_chk, F1_chk = F_fermi_T0(MN_VAC**2, muB0)
+    F0_quad = -(2.0 / np.pi**2) * quad(lambda p: p * p * (muB0 - np.sqrt(p * p + MN_VAC**2)), 0.0, kF0, epsabs=1e-15, epsrel=1e-13)[0]
+    F1_quad = +(1.0 / np.pi**2) * quad(lambda p: p * p / np.sqrt(p * p + MN_VAC**2), 0.0, kF0, epsabs=1e-15, epsrel=1e-13)[0]
+    assert abs(F0_chk - F0_quad) / abs(F0_quad) < 1e-13
+    assert abs(F1_chk - F1_quad) / abs(F1_quad) < 1e-13
+
+    print(f"\n  Finite-mu_q nucleon 1-loop (CONSISTENT Fourier harmonic; kF(n0)={kF0*1000:.1f} MeV, mu_q(n0)={muB0/3*1000:.1f} MeV):")
     for r_eta in [1.0, 0.5, 0.3]:
         g1, g2 = 0.5 * (1 + r_eta) * g_piNN, 0.5 * (1 - r_eta) * g_piNN
-        _, F1, F2 = F_fermi_T0(MN_VAC**2, muB0)
-        dc2_a = -8.0 * g1**2 * g2**2 * F2
-        dc1_a = -4.0 * g1 * g2 * F1 + 8.0 * g1**2 * g2**2 * FPI**2 * F2
-        # Verify against direct numerical phi-differentiation of F0(M_N^2(phi)):
-        def Vn(ph):
-            return F_fermi_T0((g1**2 + g2**2 + 2 * g1 * g2 * np.cos(ph)) * FPI**2, muB0)[0]
-        v0 = Vn(0.0)
-        # Verify F0, F1, F2 directly against numerical quadrature & central differences to < 1e-10:
-        F0_chk, F1_chk, F2_chk = F_fermi_T0(MN_VAC**2, muB0)
-        F0_quad = -(2.0 / np.pi**2) * quad(lambda p: p * p * (muB0 - np.sqrt(p * p + MN_VAC**2)), 0.0, kF0, epsabs=1e-15, epsrel=1e-13)[0]
-        F1_quad = +(1.0 / np.pi**2) * quad(lambda p: p * p / np.sqrt(p * p + MN_VAC**2), 0.0, kF0, epsabs=1e-15, epsrel=1e-13)[0]
-        assert abs(F0_chk - F0_quad) / abs(F0_quad) < 1e-13
-        assert abs(F1_chk - F1_quad) / abs(F1_quad) < 1e-13
-        dm2_fd = 1e-6
-        assert abs((F_fermi_T0(MN_VAC**2 + dm2_fd, muB0)[1] - F_fermi_T0(MN_VAC**2 - dm2_fd, muB0)[1]) / (2 * dm2_fd) - F2_chk) / abs(F2_chk) < 1e-9
-
-        dps = np.array([0.02, 0.04, 0.06, 0.08, 0.10])
-        M = np.vstack([dps**2, dps**4, dps**6, dps**8, dps**10]).T
-        a2, a4, _, _, _ = np.linalg.solve(M, [Vn(dp) - v0 for dp in dps])
-        dc2_n = -(2.0 / (3 * FPI**4)) * (2 * a2 + 24 * a4)
-        dc1_n = +(2.0 / (3 * FPI**2)) * (8 * a2 + 24 * a4)
+        Mmin = abs(r_eta) * MN_VAC
+        muq_orb = Mmin / 3.0
+        # 1. Exact T = 0 orbit-minimum Silver Blaze for |mu_q| <= mu_q,orb:
+        cs_sub, pc_sub = nuc_fourier_T0(g1, g2, 0.95 * Mmin, Nh=4)
+        assert pc_sub is None and np.max(np.abs(cs_sub)) == 0.0
+        # 2. Saturation density T = 0 Fourier harmonics (verified 2 ways: adaptive quad vs 2048-pt FFT):
+        cs_sat, _ = nuc_fourier_T0(g1, g2, muB0, Nh=10)
+        Nfft = 2048
+        ph_fft = np.linspace(0, 2 * np.pi, Nfft, endpoint=False)
+        Fv_sat = np.array([F_fermi_T0((g1**2 + g2**2 + 2 * g1 * g2 * np.cos(ph)) * FPI**2, muB0)[0] for ph in ph_fft])
+        c_fft = np.fft.rfft(Fv_sat).real * (2.0 / Nfft)
+        dchi1_sat = -2.0 * cs_sat[1] / FPI**2
+        dchi2_sat = -8.0 * cs_sat[2] / FPI**4
+        dmeta2_exact = -8.0 * g1 * g2 * F1_chk
+        dmeta2_fft = -(4.0 / FPI**2) * np.sum((np.arange(1, 51) ** 2) * c_fft[1:51])
         if r_eta == 1.0:
-            assert dc2_a == 0.0 and abs(dc2_n) < 1e-13 and dc1_a == 0.0
-            print(f"    r_eta=1.0 (g2=0, U(1)_A sym): dchi1={dc1_a:.1e}, dchi2={dc2_a:.1e} [EXACT ZERO]")
+            assert abs(dchi1_sat) < 1e-14 and abs(dchi2_sat) < 1e-14
+            print(f"    r_eta=1.0 (g2=0, U(1)_A sym): dchi1={dchi1_sat:.1e}, dchi2={dchi2_sat:.1e} [EXACT ZERO]")
         else:
-            assert abs(dc2_n - dc2_a) / abs(dc2_a) < 1e-7 and abs(dc1_n - dc1_a) / abs(dc1_a) < 1e-7
-            dm2 = 2 * dc1_a + 2 * dc2_a * FPI**2
-            print(f"    r_eta={r_eta:.1f} (g1={g1:.2f}, g2={g2:.2f}): dchi1={dc1_a:+.5f} GeV^2, "
-                  f"dchi2={dc2_a:+.4f}, d(meta0^2)={dm2:+.5f} GeV^2 (err={abs(dc2_n-dc2_a)/abs(dc2_a):.1e})")
+            err_fft = abs((-8.0 * c_fft[2] / FPI**4) - dchi2_sat) / abs(dchi2_sat)
+            assert err_fft < 1e-10
+            assert abs(dmeta2_fft - dmeta2_exact) / abs(dmeta2_exact) < 1e-10
+            if r_eta == 0.3:
+                assert abs(dchi2_sat - 195.7780) < 0.01 and abs(dchi1_sat - (-1.31839)) < 1e-3
+            if r_eta == 0.5:
+                assert abs(dchi2_sat - 115.5141) < 0.01 and abs(dchi1_sat - (-0.81587)) < 1e-3
+            print(f"    r_eta={r_eta:.1f} (M_N,min={Mmin*1000:.1f} MeV, mu_q,orb={muq_orb*1000:.1f} MeV) at n0: "
+                  f"dchi1_F={dchi1_sat:+.5f} GeV^2, dchi2_F={dchi2_sat:+.4f} (quad/FFT err={err_fft:.1e}), "
+                  f"exact d(m_eta0^2)={dmeta2_exact:+.5f} GeV^2")
 
-    # Sub-onset finite-T Boltzmann suppression check (r_eta = 0.3):
+    # 3. Nonzero T = 0 sub-onset Fourier shift (mu_q,orb < mu_q < M_N/3), cubic threshold law,
+    #    and exact infinite-harmonic cancellation at phi = 0 (physical Silver Blaze reconciliation):
     g1_r, g2_r = 0.65 * g_piNN, 0.35 * g_piNN
-    for T_MeV, muq_MeV in [(50, 100), (50, 200), (80, 100), (80, 200), (100, 100), (100, 200)]:
-        Tv, muBv = T_MeV / 1000.0, 3.0 * muq_MeV / 1000.0
-        def dVn(ph):
-            M2p = (g1_r**2 + g2_r**2 + 2 * g1_r * g2_r * np.cos(ph)) * FPI**2
-            return F_fermi_T(M2p, Tv, muBv) - F_fermi_T(M2p, Tv, 0.0)
-        v0 = dVn(0.0)
-        dps = np.array([0.01, 0.02, 0.03])
-        a2, a4, _ = np.linalg.solve(np.vstack([dps**2, dps**4, dps**6]).T, [dVn(dp) - v0 for dp in dps])
-        dc2_ex = -(2.0 / (3 * FPI**4)) * (2 * a2 + 24 * a4)
-        dc2_bo = +(8.0 / np.pi**2) * g1_r**2 * g2_r**2 * kn(0, MN_VAC / Tv) * (np.cosh(muBv / Tv) - 1.0)
-        assert 0.97 < dc2_ex / dc2_bo <= 1.001
-        if (T_MeV, muq_MeV) in [(50, 100), (80, 200), (100, 200)]:
-            print(f"    Sub-onset T={T_MeV:3d}, mu_q={muq_MeV:3d} MeV: dchi2_mu={dc2_ex:+.4e} (Boltzmann K_0={dc2_bo:+.4e}, ratio={dc2_ex/dc2_bo:.4f})")
-    print(f"[PASS 2D] Nucleon eigenvalues ({max_mn_err:.2e}), Silver Blaze, g2=0 U(1)_A symmetry, Boltzmann & Fermi-sea verified!")
+    Mmin_r = 0.3 * MN_VAC
+    print("  T = 0 sub-onset Fourier shifts for r_eta = 0.3 (mu_q,orb = 93.9 MeV < mu_q < 313.0 MeV):")
+    for muq_MeV in [90, 100, 150, 200, 250, 300]:
+        cs_b, pc_b = nuc_fourier_T0(g1_r, g2_r, 3.0 * muq_MeV / 1000.0, Nh=4)
+        dc1_b, dc2_b = -2.0 * cs_b[1] / FPI**2, -8.0 * cs_b[2] / FPI**4
+        if muq_MeV == 90:
+            assert dc2_b == 0.0
+        else:
+            assert dc2_b > 0.0
+        print(f"    mu_q={muq_MeV:3d} MeV (phi_c={pc_b if pc_b is not None else np.pi:.3f}): "
+              f"dchi1_F={dc1_b:+.5f} GeV^2, dchi2_F={dc2_b:+.5f}")
+
+    # Cubic onset law right above mu_q,orb = M_N,min / 3:
+    dmu_test = 0.001  # 1 MeV above M_N,min
+    cs_cub, _ = nuc_fourier_T0(g1_r, g2_r, Mmin_r + dmu_test, Nh=2)
+    dc2_cub_ex = -8.0 * cs_cub[2] / FPI**4
+    dc2_cub_th = +(8.0 / FPI**4) * (Mmin_r**2 / (3.0 * np.pi**2 * FPI * np.sqrt(g1_r * g2_r))) * (dmu_test**3)
+    assert abs(dc2_cub_ex / dc2_cub_th - 1.0) < 3e-3
+
+    # Exact cancellation of all harmonics at phi = 0 (T = 0, mu_q = 200 MeV < M_N/3):
+    Nphi_sb = 4096
+    ph_sb = np.linspace(0, 2 * np.pi, Nphi_sb, endpoint=False)
+    Fv_sb = np.array([F_fermi_T0((g1_r**2 + g2_r**2 + 2 * g1_r * g2_r * np.cos(ph)) * FPI**2, 0.600)[0] for ph in ph_sb])
+    c_sb = np.fft.rfft(Fv_sb).real * (2.0 / Nphi_sb)
+    c_sb[0] *= 0.5
+    V_phi0_1000 = c_sb[0] + np.sum(c_sb[1:1001])
+    dm2_1000 = -(4.0 / FPI**2) * np.sum((np.arange(1, 1001) ** 2) * c_sb[1:1001])
+    assert abs(V_phi0_1000) < 1e-12 and abs(dm2_1000) < 5e-5
+
+    # 4. Finite-T, finite-mu_q Fourier harmonics + exact Boltzmann Fourier integral & Laplace saddle-point law:
+    print("  Finite-(T, mu_q) nucleon Fourier shifts dchi2_F(T, mu_q) - dchi2_F(T, 0):")
+    for r_eta, pts_Tm in [
+        (0.3, [(30, 50), (50, 50), (50, 80), (50, 100), (80, 100), (80, 200), (100, 200)]),
+        (0.5, [(30, 50), (50, 50), (50, 100), (80, 100), (80, 200), (100, 200)]),
+    ]:
+        g1, g2 = 0.5 * (1 + r_eta) * g_piNN, 0.5 * (1 - r_eta) * g_piNN
+        Mmin = abs(r_eta) * MN_VAC
+        for T_MeV, muq_MeV in pts_Tm:
+            Tv, muBv = T_MeV / 1000.0, 3.0 * muq_MeV / 1000.0
+            cs_T = nuc_fourier_T(g1, g2, Tv, muBv, subtract_mu0=True, Nh=2, Nphi=128)
+            dc1_F = -2.0 * cs_T[1] / FPI**2
+            dc2_F = -8.0 * cs_T[2] / FPI**4
+            # Cross-check with adaptive quadrature at (50, 100) for r_eta = 0.3:
+            if r_eta == 0.3 and (T_MeV, muq_MeV) == (50, 100):
+                val_q, _ = quad(
+                    lambda ph: (F_fermi_T((g1**2 + g2**2 + 2 * g1 * g2 * np.cos(ph)) * FPI**2, Tv, muBv)
+                                - F_fermi_T((g1**2 + g2**2 + 2 * g1 * g2 * np.cos(ph)) * FPI**2, Tv, 0.0)) * np.cos(2 * ph),
+                    0.0, np.pi, points=[np.pi - 0.5, np.pi - 0.1], epsabs=1e-14, epsrel=1e-10,
+                )
+                dc2_q = -8.0 * (2.0 / np.pi * val_q) / FPI**4
+                assert abs(dc2_F - dc2_q) / abs(dc2_q) < 1e-9
+                assert abs(dc2_F - 0.78873) < 1e-3
+            # Boltzmann Fourier integral:
+            val_b, _ = quad(
+                lambda ph: ((g1**2 + g2**2 + 2 * g1 * g2 * np.cos(ph)) * FPI**2)
+                * kn(2, np.sqrt((g1**2 + g2**2 + 2 * g1 * g2 * np.cos(ph)) * FPI**2) / Tv) * np.cos(2 * ph),
+                0.0, np.pi, points=[np.pi - 0.5, np.pi - 0.1], epsabs=1e-25, epsrel=1e-11,
+            )
+            dc2_bi = +(64.0 * Tv**2 / (np.pi**3 * FPI**4)) * (np.cosh(muBv / Tv) - 1.0) * val_b
+            if muBv < Mmin - 2.5 * Tv:
+                assert 0.985 < dc2_F / dc2_bi <= 1.001
+            elif muBv < Mmin - 2.0 * Tv:
+                assert 0.975 < dc2_F / dc2_bi <= 1.001
+            print(f"    r_eta={r_eta:.1f}, T={T_MeV:3d}, mu_q={muq_MeV:3d} MeV: dchi2_F={dc2_F:+.5e} "
+                  f"(BoltzInt={dc2_bi:+.5e}, ratio={dc2_F/dc2_bi:.4f}, dchi1_F={dc1_F:+.4e})")
+
+    # Verify T -> 0 Laplace saddle-point prefactor at T = 5 MeV, mu_q = 20 MeV:
+    Tv_sd, muBv_sd = 0.005, 0.060
+    val_sd, _ = quad(
+        lambda ph: ((g1_r**2 + g2_r**2 + 2 * g1_r * g2_r * np.cos(ph)) * FPI**2)
+        * kn(2, np.sqrt((g1_r**2 + g2_r**2 + 2 * g1_r * g2_r * np.cos(ph)) * FPI**2) / Tv_sd) * np.cos(2 * ph),
+        0.0, np.pi, points=[np.pi - 0.3, np.pi - 0.05], epsabs=1e-35, epsrel=1e-12,
+    )
+    dc2_bi_sd = +(64.0 * Tv_sd**2 / (np.pi**3 * FPI**4)) * (np.cosh(muBv_sd / Tv_sd) - 1.0) * val_sd
+    dc2_lap = +(32.0 * Mmin_r**2 * Tv_sd**3 / (np.pi**2 * FPI**5 * np.sqrt(g1_r * g2_r))) * np.exp(-Mmin_r / Tv_sd) * (np.cosh(muBv_sd / Tv_sd) - 1.0)
+    assert abs(dc2_bi_sd / dc2_lap - 1.0) < 0.045  # O(T / M_N,min) = 5/281.7 ~ 1.8% * 15/8 ~ 3.3%
+    print(f"[PASS 2D] Nucleon eigenvalues ({max_mn_err:.2e}), orbit-min Silver Blaze, cubic onset (ratio={dc2_cub_ex/dc2_cub_th:.5f}), "
+          f"phi=0 harmonic cancellation (V0={V_phi0_1000:.1e}), Boltzmann & Laplace saddle ({dc2_bi_sd/dc2_lap:.4f}) verified!")
 
 
 # ==============================================================================
@@ -901,7 +1055,6 @@ def verify_pillar_3():
         t2 = -M2t**2 * (h13_mu + l3_mu) - (MPI_CHPT**4) * (s**2) * L7_CHPT + (3.0 / (64 * np.pi**2)) * log_t
         return t1 + t2
 
-    # Verify exact renormalization-scale mu independence:
     mu_err = max(
         abs((V_ChPT_NLO_z1(th, 0.5) - V_ChPT_NLO_z1(0.0, 0.5)) - (V_ChPT_NLO_z1(th, 1.2) - V_ChPT_NLO_z1(0.0, 1.2)))
         for th in [0.1, 0.5, 1.5, 2.5, np.pi]
@@ -920,7 +1073,6 @@ def verify_pillar_3():
     print(f"[PASS 3A] NLO SU(2) ChPT (z=1): mu-indep={mu_err:.1e}, chi^(1/4)={chi_nlo**0.25*1000:.2f} MeV, "
           f"b2={b2_nlo:.5f}, b4={b4_nlo:+.6f}")
 
-    # Verify Leutwyler-Smilga exact Bessel determinant against direct Fourier integral (< 1e-11):
     def P_LS(Q, x):
         return (iv(abs(Q), x) ** 2 - iv(abs(Q) - 1, x) * iv(abs(Q) + 1, x)) / (iv(1, 2 * x) / x)
 
@@ -950,7 +1102,6 @@ def verify_pillar_3():
         Pge2_ls = np.sum(Ps_ls[1:])
         fge2_ls = np.sum(Qs[1:] ** 2 * Ps_ls[1:]) / Q2_ls if Q2_ls > 0 else 0.0
 
-        # NLO p-regime Fourier (physically applicable in p-regime L >= 2.5 fm):
         if L_fm >= 2.5:
             Ps_nlo = np.array([2.0 * quad(lambda th: np.exp(-V_GeV4 * (V_ChPT_NLO_z1(th) - V0_nlo)) * np.cos(q * th) / np.pi,
                                           0.0, np.pi, limit=100, epsabs=1e-12, epsrel=1e-10)[0] for q in Qs[:25]])
@@ -993,14 +1144,12 @@ def verify_pillar_3():
         max_w_err = max(max_w_err, err_w)
     assert max_w_err < 1e-12
 
-    # Verify large-R area-law asymptote I_2(a)K_2(a) = (1/(2a))[1 - 15/(8 a^2) + O(a^-4)]:
     for a_v in [10.0, 20.0, 50.0]:
         ex_ik = iv(2, a_v) * kv(2, a_v)
         nlo_ik = (1.0 / (2 * a_v)) * (1.0 - 15.0 / (8 * a_v**2))
         assert abs(ex_ik - nlo_ik) / ex_ik < 3.0 / a_v**4
 
-    # Smooth Wilsonian Gaussian block W_R(x) = exp(-x^2 / (2 R^2)) + chi'_YM slope term:
-    chi_prime_YM = -0.10 * chi_quench / META**2  # Bonanno:2023ple / arXiv:2604.28035: |chi'| m_eta^2 / chi ~ 0.1, chi' < 0
+    chi_prime_YM = -0.10 * chi_quench / META**2  # Bonanno (arXiv:2311.06646) / arXiv:2604.28035: |chi'| m_eta^2 / chi ~ 0.1
     def Q2_gauss_ana(R):
         Veff = np.pi**2 * R**4
         a = META * R
@@ -1019,7 +1168,6 @@ def verify_pillar_3():
         max_g_err = max(max_g_err, abs(q2_n - q2_a) / abs(q2_a))
     assert max_g_err < 1e-12
 
-    # Verify linear UV divergence of -chi'_YM p^2 for sharp 4-ball B_4(R = 1 fm):
     R1 = 1.0 / HBAR_C
     div_vals = []
     for Lam in [1.0, 2.0, 5.0, 10.0]:

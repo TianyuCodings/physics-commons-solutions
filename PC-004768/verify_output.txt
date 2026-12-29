@@ -2,20 +2,25 @@
 PILLAR 1: EXACT RMHD CONSERVATION-LAW THEORY OF ENTRAINMENT & COMPOSITION
 ==============================================================================
 
---- 1.1 Algebraic Audit of Kantzas et al. (2023, arXiv:2301.06382) ---
-  B10 polynomial x in [0,2]: max |mu_exact - mu_add|/mu_exact = 21.19% at x=1.405 (sig_h=2.567, h=0.417, mu_exact=7.463, mu_add=5.882)
-  Non-monotonicity ('artificial mass loss' dmu/dx > 0): 25.8% of domain for B10 fit, 26.5% even for App. C Eq. (C1)
-  Hot/pair regime (sig_h= 1.0, h=1.0): mu_exact/mu_add = 1.333 (omitted cross-term drop = 25.0%)
-  Hot/pair regime (sig_h= 3.0, h=3.0): mu_exact/mu_add = 2.286 (omitted cross-term drop = 56.2%)
-  Hot/pair regime (sig_h= 5.0, h=5.0): mu_exact/mu_add = 3.273 (omitted cross-term drop = 69.4%)
-  Hot/pair regime (sig_h=10.0, h=3.0): mu_exact/mu_add = 3.143 (omitted cross-term drop = 68.2%)
+--- 1.1 Magnetisation-Convention Verification (1904.03243 & 2301.06382) ---
+  At x = 1.405 (gamma=1.4762, sigma_CLTM=2.5674, h=0.4172):
+    Kantzas Eq. (38) direct B10 mu fit        = 5.8392
+    Additive mu = gamma*(1 + h + sigma_CLTM)  = 5.8821 (+0.73% vs Eq. 38)
+    Product  mu = gamma*(1 + h)*(1 + sigma)   = 7.4634 (+27.81% vs Eq. 38)
+  Across x in [0, 2]: RMS rel. diff vs Eq. (38): additive = 4.92%, product = 16.02%
+  Polynomial local non-monotonicity (dmu/dx > 0): 21.5% (mu_add), 26.5% (Eq. 38)
+  General convention-conversion diagnostic (sigma_c = (1+h)*sigma_h, NOT an error in Kantzas B10):
+    sigma_h= 1.0, h=1.0  <=>  sigma_c = (1+h)*sigma_h =   2.0 (1+h+sigma_c = (1+h)(1+sigma_h) = 4.0)
+    sigma_h= 3.0, h=3.0  <=>  sigma_c = (1+h)*sigma_h =  12.0 (1+h+sigma_c = (1+h)(1+sigma_h) = 16.0)
+    sigma_h= 5.0, h=5.0  <=>  sigma_c = (1+h)*sigma_h =  30.0 (1+h+sigma_c = (1+h)(1+sigma_h) = 36.0)
+    sigma_h=10.0, h=3.0  <=>  sigma_c = (1+h)*sigma_h =  40.0 (1+h+sigma_c = (1+h)(1+sigma_h) = 44.0)
 
 --- 1.2 Theorem 1: Exact Three-Stage Compositional Crossover Hierarchy ---
   Pure-pair launch (pure H, eps_m = m_e/m_p = 5.446170e-04):
-    [1] Rest-mass inertia parity (X_b=0.5): chi_mass = 1.000545, eta_e = 1836.15, ell = 5.446e-04
-    [2] Matter energy-flux parity (R_E=1, <g_e>=100, G=10, cold p): eta_e,eq = 12.43, chi_E = 160.58, X_b = 0.9933
-    [3] Particle-number / Faraday parity (eta_e=2, ell=0.5): chi_num = 1836.15, X_b = 0.998912
-    Separation log10(chi_num / chi_mass) = 3.264 decades!
+    [1] Rest-mass inertia parity (X_b=0.5): chi_mass = 1.001090, eta_e = 1836.15, ell = 5.446e-04
+    [2] Matter energy-flux parity (R_E=1, <g_e>=100, G=10, cold p): eta_e,eq = 12.43, chi_E = 160.67, X_b = 0.9933
+    [3] Particle-number / Faraday parity (eta_e=2, ell=0.5): chi_num = 1837.15, X_b = 0.998912
+    Separation log10(chi_num / chi_mass) = 3.264 decades
 
 --- 1.3 Theorem 2A: Exact Isobaric Hydrodynamic Solution & Separatrix ---
   Max |cs^2(Taub-Mathews) - cs^2(exact Synge)| over theta in [0.01,100]: 0.0103
@@ -26,22 +31,25 @@ PILLAR 1: EXACT RMHD CONSERVATION-LAW THEORY OF ENTRAINMENT & COMPOSITION
   Separatrix   | 0.0286 |  0.01502 |   0.01389 |   0.526 |  0.0000 |  6.00 |  0.0983 |   1.185 | 0.458
   Hot J8-like  | 0.0056 |  0.01468 |   0.01389 |   2.628 |  0.0000 | 30.00 |  0.0961 |   1.122 | 0.466
 
-  Confrontation with Longo+26 (arXiv:2609.02533) 3D RHD spine (v_j=0.8c, G0=1.6667):
-    Injection: Lam0=1.367, w0=1.0389 < G0 (heating regime!), f_kin0=91.1%, f_int0=8.9%
-    chi=0.25: b=0.699, G=1.398, w=1.134, dL_kin/L_kin0=-25.3%, f_int=31.9% of L_j (Longo+26 sim: dL_kin <= -20%, f_int ~ 15-20%)
-    chi=0.50: b=0.621, G=1.275, w=1.166, dL_kin/L_kin0=-38.0%, f_int=43.5% of L_j (Longo+26 sim: dL_kin <= -20%, f_int ~ 15-20%)
+  Comparison with Longo+26 (arXiv:2609.02533) 3D open-boundary RHD spine (v_j=0.8c, G0=1.6667):
+    Exact Synge injection (rho=4.175e-28, T=1e11 K): w0=1.0593 < G0 (heating regime), L_j(10pc)=3.434e+43 erg/s, f_kin0=87.1%, f_int0=12.9%
+    NOTE: 1D closed-tube conservation traps 100% of dissipated energy inside the spine and
+    OVERSHOOTS (disagrees by ~2x with) Longo+26 Fig. 8's simulated spine f_int ~ 15-20%:
+    chi=0.25: b=0.701, G=1.402, w=1.150, dL_kin/L_kin0=-24.7%, closed-tube f_int=34.4% (overshoots sim 15-20%; open-spine diagnostic f_lat=0.75 -> 18.3%)
+    chi=0.50: b=0.623, G=1.279, w=1.181, dL_kin/L_kin0=-37.2%, closed-tube f_int=45.3% (overshoots sim 15-20%; open-spine diagnostic f_lat=0.75 -> 21.0%)
+    (Rounded spine caption inputs Mdot0=3.5e-4, Lj=1.45e43 => w0=1.0389, closed-tube f_int=31.9%-43.5%, still ~2x above sim 15-20%.)
 
 --- 1.4 Theorem 2B: Exact Magnetized Isobaric Cubic & Magnetic Choking Wall ---
-    G0    w0  sig0 |   M_A0 u=v0^2/vA0^2 |  Lam_choke asymp (u-1)^2/6 |     b_c      M_Ac   w_c
-   6.0  3.49   0.2 |  13.23      5.83333 |    0.50748         4.05489 | 0.47986 1.0000000 1.906
-   6.0  3.49   1.0 |   5.92      1.94444 |    0.07160         0.15230 | 0.77239 1.0000000 2.924
-   6.0  3.49   3.0 |   3.42      1.29630 |    0.01107         0.01481 | 0.90103 1.0000000 3.606
-  10.0  1.23   1.0 |   9.95      1.98000 |    0.07680         0.16685 | 0.77382 1.0000000 2.387
-  10.0  1.23   5.0 |   4.45      1.18800 |    0.00493         0.00597 | 0.93794 1.0000000 2.276
-  10.0  1.23  10.0 |   3.15      1.08900 |    0.00121         0.00133 | 0.96672 1.0000000 1.951
+    G0    w0 sig_h0 |   M_A0 u=v0^2/vA0^2 |  Lam_choke asymp (u-1)^2/6 |     b_c      M_Ac   w_c
+   6.0  3.49    0.2 |  13.23      5.83333 |    0.50748         4.05489 | 0.47986 1.0000000 1.906
+   6.0  3.49    1.0 |   5.92      1.94444 |    0.07160         0.15230 | 0.77239 1.0000000 2.924
+   6.0  3.49    3.0 |   3.42      1.29630 |    0.01107         0.01481 | 0.90103 1.0000000 3.606
+  10.0  1.23    1.0 |   9.95      1.98000 |    0.07680         0.16685 | 0.77382 1.0000000 2.387
+  10.0  1.23    5.0 |   4.45      1.18800 |    0.00493         0.00597 | 0.93794 1.0000000 2.276
+  10.0  1.23   10.0 |   3.15      1.08900 |    0.00121         0.00133 | 0.96672 1.0000000 1.951
   Verified M_Ac = 1.000000000000 and (dbeta/dpsi_B)_Lam < 0 across all 6 cases!
 
---- 1.5 Theorem 2C: Non-Isobaric Magnetized RMHD ODE vs Fichet+26 (2606.12356) ---
+--- 1.5 Theorem 2C: 1D Bennett RMHD ODE vs Fichet+26 (2606.12356) ---
   log10(Lj)  rcs | R0_chk | z(0.9c) pc |  b_end G_end w_end R_end pc |     Lam    X_b
        41.5  0.5 |  1.000 |       23.4 | 0.9000  2.29  3.44     2.40 |  0.0945  0.655
        42.0  0.5 |  1.000 |       74.6 | 0.9000  2.29  3.43     2.40 |  0.0947  0.655
@@ -59,8 +67,22 @@ PILLAR 1: EXACT RMHD CONSERVATION-LAW THEORY OF ENTRAINMENT & COMPOSITION
        43.5  1.0 |  1.000 |    >2000.0 | 0.9676  3.96  3.17     2.69 |  0.0361  0.420
        44.0  1.0 |  1.000 |    >2000.0 | 0.9871  6.23  2.95     1.76 |  0.0074  0.129
        45.0  1.0 |  1.000 |    >2000.0 | 0.9920  7.94  2.61     1.47 |  0.0006  0.012
-  Exact critical survival power (z(0.9c)=2 kpc, r_cs=0.5 kpc): L_j,crit^* = 7.90e+42 erg/s (log10 = 42.898)
-  Exact critical survival power (z(0.9c)=2 kpc, r_cs=1.0 kpc): L_j,crit^* = 1.60e+43 erg/s (log10 = 43.204)
+
+  1D Bennett ODE r_cs cliff at L_j = 10^43 erg/s (vs Fichet+26 Fig. 3 right cliff at 370-450 pc):
+    r_cs=0.50 kpc: z(0.9c)= >2000.0 pc, b_end=0.9366, G_end=2.85, R_end=3.78 pc
+    r_cs=0.60 kpc: z(0.9c)= >2000.0 pc, b_end=0.9080, G_end=2.39, R_end=4.61 pc
+    r_cs=0.65 kpc: z(0.9c)= 1681.6 pc, b_end=0.9000, G_end=2.29, R_end=4.25 pc
+    r_cs=0.70 kpc: z(0.9c)= 1359.6 pc, b_end=0.9000, G_end=2.29, R_end=3.71 pc
+    r_cs=1.00 kpc: z(0.9c)=  905.4 pc, b_end=0.9000, G_end=2.29, R_end=3.04 pc
+    r_cs=1.50 kpc: z(0.9c)=  787.9 pc, b_end=0.9000, G_end=2.29, R_end=2.90 pc
+  1D ODE critical power (z(0.9c)=2 kpc, r_cs=0.5 kpc): L_j,crit^* = 7.90e+42 erg/s (log10 = 42.898; vs Fichet+26 Fig. 3: ~1.2e43 / ~2.3e43, text <= 3e43)
+  1D ODE critical power (z(0.9c)=2 kpc, r_cs=1.0 kpc): L_j,crit^* = 1.60e+43 erg/s (log10 = 43.204; vs Fichet+26 Fig. 3: ~1.2e43 / ~2.3e43, text <= 3e43)
+
+  Physical diagnosis of 1D ODE vs quasi-1D radial RMHD disagreement (zero tuning):
+    sech((r/R)^8) shear layer (f>=0.5, r_half=1.0350 R_j): <Gamma>_vol=4.34 (vs 6.00 axis), integrated power ratio = 65.0% of top-hat L_j
+    Sheared-power diagnostic (0.650e43, G0=4.34): z(0.9c) = 545.4 pc (r_cs=1.0 kpc), 1029.4 pc (r_cs=0.5 kpc)
+    Fixed Pa0=1e-7, Bz=0.87mG, R0=1pc, G0=6 ultra-rel power floor: L_min = 8.95e+42 erg/s
+    AC21 J4QC (rc=rcs=0.5 kpc, Q0=4.71e24) at z=500 pc: 1D ODE R=2.10 pc (Fig B3: ~2.2 pc), G=3.65 (Fig B1 sheared <gamma>: ~2.65 from ~4.75)
 
 ==============================================================================
 PILLAR 2: RELATIVISTIC DOPPLER BEAMING, FARADAY ASYMMETRY & 4-STOKES PAIR BOUNDS
@@ -81,9 +103,9 @@ PILLAR 2: RELATIVISTIC DOPPLER BEAMING, FARADAY ASYMMETRY & 4-STOKES PAIR BOUNDS
 
 --- 2.2 Approaching-Receding Helical Faraday Asymmetry Test (Hughes+26 Table 1) ---
   2023-10-06 (STT): R_F=6.00, R_peak=0.616 (<1), R_sig=1.62 (>1), R_W99=2.00 (>1), A_phi=(sig/dphi)_b/(sig/dphi)_f=2.64 (>1)
-    For ballistic (a=1) toroidal (b=1) approaching-receding pair: alpha_M=0 gives R_sig=1.00; matching observed R_sig requires alpha_M = 0.27 (kappa=1) to 0.54 (kappa=2)!
+    Ballistic (a=1) toroidal (b=1) approaching-receding pair: alpha_M=0 gives R_sig=1.00; matching observed R_sig requires alpha_M = 0.27 (kappa=1) to 0.54 (kappa=2)
   2023-10-14 (SSTT): R_F=2.38, R_peak=0.875 (<1), R_sig=2.76 (>1), R_W99=1.28 (>1), A_phi=(sig/dphi)_b/(sig/dphi)_f=3.16 (>1)
-    For ballistic (a=1) toroidal (b=1) approaching-receding pair: alpha_M=0 gives R_sig=1.00; matching observed R_sig requires alpha_M = 1.17 (kappa=1) to 2.34 (kappa=2)!
+    Ballistic (a=1) toroidal (b=1) approaching-receding pair: alpha_M=0 gives R_sig=1.00; matching observed R_sig requires alpha_M = 1.17 (kappa=1) to 2.34 (kappa=2)
 
 --- 2.3 Exact 4-Stokes Polarized Transfer & Pair Bounds (Swift J1727.8-1613) ---
   Verified exact 4-Stokes closed-form vs 5x5 expm: rel_err = 6.06e-16
@@ -101,10 +123,10 @@ PILLAR 2: RELATIVISTIC DOPPLER BEAMING, FARADAY ASYMMETRY & 4-STOKES PAIR BOUNDS
   Exact Intrinsic Synchrotron Circular Polarization (Dexter 2016 + 4-Stokes expm):
     p=2.5: eps_V(p)=1.8476, zeta_V(p)=1.7045, tau_I(alpha=-0.347)=0.259, Phi_SSA=0.885
     Pure e-p radiating plasma (ell_rel=1, B_perp=200mG, <B_par>=30mG):
-      Optically thin |V_int/I| = 0.580% (7.24x above 0.08% 3-sig limit!)
-      Oct 06 (tau_I=0.26) |V_int/I| = 0.513% (6.42x above 0.08% 3-sig limit!)
+      Optically thin |V_int/I| = 0.580% (7.24x above 0.08% 3-sig limit)
+      Oct 06 (tau_I=0.26) |V_int/I| = 0.513% (6.42x above 0.08% 3-sig limit)
     Joint lower bound eliminating <B_par>: M_rot / (ell_rel * f_net) > 8.34e+21 g * delta^(-2.00)
-    For f_net >= 0.5: EITHER <B_par> < 9.4 mG (raising M_rot > 4.17e+21 g, lowering eps_acc toward PIC!) OR ell_rel < 0.31 (eta_e,rel > 3.21)!
+    For f_net >= 0.5: EITHER <B_par> < 9.4 mG (raising M_rot > 4.17e+21 g) OR ell_rel < 0.31 (eta_e,rel > 3.21)
     Relativistic conversion check (D=0.05, gmin= 3.0): fQ= 13.5, |V_conv,rel/I|=0.0017%
     Relativistic conversion check (D=0.05, gmin=10.0): fQ= 32.6, |V_conv,rel/I|=0.0041%
     Relativistic conversion check (D=0.05, gmin=25.0): fQ= 41.5, |V_conv,rel/I|=0.0053%
@@ -134,5 +156,5 @@ PILLAR 3: UNIFIED CROSS-SCALE COMPOSITION & ENTRAINMENT PHASE TABLE
     MAXI J1820+070 transient pair-supply deficit: 3.0e+04x; transient/cooled-compact power ratio = 3.75e+04x; swept ISM mass at 4e17 cm (n=1e-3, phi=0.05) = 2.80e+23 g (Lam_swept=12.594)
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 6.41 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 7.20 s.
 ==============================================================================

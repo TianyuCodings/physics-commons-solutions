@@ -2,17 +2,17 @@
 """
 Self-contained verification script for Physics Commons Problem PC-004033 (PC-4033):
 Ubiquity, density structure, and composition of confined circumstellar material
-around core-collapse progenitors.
+around core-collapse progenitors (Revised for Issue #11917).
 
 Dependencies: Python 3 standard library, numpy, scipy only (zero network, zero external files).
 All published catalog tables extracted verbatim from arXiv sources:
   - Hinds et al. (2025), arXiv:2503.19969 (anc/Hinds_ea_25.dat, N=493: 377 II, 81 IIn, 35 IIb)
   - Bruch et al. (2023), arXiv:2212.03313 (Tables 3, 4, 5, 6-8, 10: 127 SN II, 10 SN IIb)
   - Dessart & Jacobson-Galan (2025), arXiv:2510.17676 (Tables 1, 2, 3: 27-model cubic grid)
-  - Jacobson-Galan et al. (2024), arXiv:2403.02382 (39 Gold+Silver flashers + Control spectra)
+  - Jacobson-Galan et al. (2024), arXiv:2403.02382 (39 Gold+Silver flashers, t0 errors, marginal flags, Table 4 models, Control spectra)
   - Mendez-Llorca et al. (2026), arXiv:2610.23852 (spectroscopic classes overlapping Hinds+25)
   - Boian & Groh (2020), arXiv:2001.07651 (Table 2: N=17 CMFGEN abundance fits)
-  - Das et al. (2024), arXiv:2306.04698 (Table 2, Piro+21 & OOM CSM-BO tables: N=17 DP Ibc(BL))
+  - Das et al. (2024), arXiv:2306.04698 (Table 2, Piro+21, Arnett, and OOM CSM-BO tables: N=17 DP Ibc(BL))
   - Ni et al. (2026), arXiv:2607.00453 (Table 3: N=10 Ibn, N=5 Icn CSM fits)
 """
 
@@ -420,168 +420,193 @@ _PAYLOAD_B64 = (
     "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"
-    "5Dzk1QgHGgxIYgiQaP9fbefaG8mOnOm/Yujr6rSTeU/BXn8YeNcDeM4xPIuDBRqNRqlUul9a91YP5r8vnzfIJJlVUkv22YOa"
-    "nm5WVmYyGAzG9Q3FNIA5CDAtfvN0MiMorkNlSk4nkqtxbxEMV39XMnOocKAJTzVOc1Y9xiP9NcAJ8cdB8cJHtwnUrs/6ElV9"
-    "G7oqhWLCgT5NgJK34NQH+uKuVDSikwNWuX0C+KSXbo+NkII6rkEVBbzGCUEH9dKpuaW6bEyhhEYYvUBhk2PotfySvjdZr0kv"
-    "zogXzB+rjht3H5CeCalvpKyysw6KBHL7ehQEUWvYo2bJsapA0k5kyuXM+HjzLRWKgiWa/jNDcob/JH+QrnzebgawzAl/i6hy"
-    "TZEZUY+YRugwsNmboBD2VZI0gClT0mT6a28WubroTdRMtaH1E2EXohC8qzd+rVZ0FjVPL+vMxmnKhIiUn/wHvDCHJ9kmMjSo"
-    "NNhX2IbCnwoFdAwusoGKQiQ+/mNOsHx5n+7Wyb3nspq+ylCORlMuoUFX184ial1o1kMoizrRmmCFP5kMh4dWDWRPeP1wyqyy"
-    "CtypEY+pQK7IPkRNJzEYpXeO6aimAVAPBcTyd30+/D6bZSR7lfXNJC7FdkEBewtArsYgc0n+AYB8ZNd0MdWElnQqeBzBDMh2"
-    "DsBNXtF3TuB4isiBYCRNmuSQaO1i1XVehXC9fCaFufOcJFMLakKXAXBbKUATE6cH+Z+VT8WBq2bMwOQrZiS0F3tjct57b1cR"
-    "9kQCuXZmXvKeqKBRvR2mAglqdFFqiNeNc60chX0kLVqJVc65zzmMIbCu1fwxSVq53TAn1KFXtL31WhxvTkM6uWhrgGqju6hX"
-    "l2DyKeg4NhYy8flixlqjtNkL2fljcdPBCY+EWquRXKQA1sYaAn/vxRyNG+kRFhsPgU5LCiEytI3+eCqVSQejqB+4J0XsyPCg"
-    "ogbvsZVzqGs2EFrU0FVgKOTo5n6LX6Vy8FodiePH5Ih/W5DxyPLDxY05UYeSV7XwZD/71xi76I+iawcdy+mqpfDX3FqCjDsU"
-    "abWTVPV1x4GDhOjAburmvkWNrqLlceDPtLA3ycPqj+cM/Hew+quh/qPeF/0WHwUlzajMLYDgch011qlFWB8UzlBxS4V08abf"
-    "V6kAge3fzp/WSNtZDgnJFiM51AOVBtboHmRWKjsIQ1eA4Zg3EeeWLHMhOsy7RXh34OnT0lo9u/HQ9sKlJLw/ewopDqCDs6Mb"
-    "hqAds7fdpD7I/odZkMGZlgbc+E4tjU5zXo6g/zWGvqKM2oFyzTqkKunpJNeDA656o0Iafj/PisimojHPEHqeTkFRo+beSZcn"
-    "7tPNIAoDDjSaWIM4r37ejtJgwQt2w5S1A2/IOaJiwQ2TrAvUGyECUCEztwOnfsuf9YCX94WZ/bK+T10vvbRv0kcsSItaMH69"
-    "/lIDYD6gjsntj8wF/Yse0X0v77nAfCb5I0EBlHBBpcET0Vo9p7221+ha6jjJlcdCV/5hTW9xIDPbyI8ydIAJVDQqX+GXzbfk"
-    "saJSg84Y4RNiMv1u4JtWOq8nAy2QOqGM1cLNbNAoaHEWzCzq6SjDGAB6GcrUgJfzhHuiptjN/LEYvLonAU06yesG9wdgAnIP"
-    "xoHcDcpvehr3YXFw4URVQuMiPpG/jyqt8fiDRl8LArcWeBs9pWoLIE0qK0cl9rqMU8JRLhNfbq9SOtXg8iKDLsZAVJ/r7wGU"
-    "+UTUeghChvzsEcW2UTPz0HmRRkqYtRNwCFNCB+jULHWgk6Lf19FKcYZy5HfUEFNTvMJW0Z58xFieiqDTy9U6lTRSuJ8h9YRD"
-    "7RUchR6e7QAmAVtVrOdZk2Iqqj8tm9c6qBO9BC8bXNOiV1n9YwbqY+f3uSZjCOdthLoneodDnp2LIj8jnNONlO5jvcIMFCjQ"
-    "CZOOxeTPSyKPJCFMZHH2NL8JcU81YJ9CFqggMDs6rElVBakyBmkBRMOvixQehkLu/fj+PG9mYZ0skFF703Ed6cv0wRn8sQ3O"
-    "7owLID2MFEq/Dfe9XumXdJDXizSiOkVV6cxCAGYk+ag1oEFqr/2WwU6ZYuy8o5MfHRVVU1ZUidU/XuZGsPQYAydpxua20iAK"
-    "mnYJaRreIvU97eiAqXJtZS9RGTf1oaFiTbd7MBtHMpQaVzj4fjx9z1qq06Zi/gT4Nuvs+98kFWlcZIv5yxsaCyJLsXKdNfOh"
-    "pdrs1Zko3wF0aorgN/FlV6s8gw/jcg589er01g3Rv+cA8iUJzxD4EE/U7g1Ks1PtVNjZJAzQrcJLTuJyc8m3Gm479U6khlWK"
-    "v5oxNHKBd3VQd1VUCI68NG+DjEjvu84yTj1FQRazzxAqbAJSGw3JgKxpQbmogpHQGb5uLawWeIBeyg1BJxQTEqUzBCuSuiZh"
-    "dzilJk+dJecDTxSaghARppEZSanouk1J25OEu69+U038BDgSU2ycGg04kgOoUpoxzOip0KhTtxIFQQel6SMe5UZIBnPVVEcR"
-    "CUi39OClcmlqhGsKMG07NbFsVe4hxUnIVnTlu56ezUY3zsUMCiIAQEED4gSjdeMgOBsyPlQTOdGbxZOyd0GYDCrbYpuM/KRE"
-    "s/Z6BF3olD1AG0rq7jqQVLuYwIbHmtw5KvXIUc632Gr1kHCaCfu0bv6EznTj+Ie8rvrSgX6MEHEWWyRg709hMr/JhpvxwRz9"
-    "hulzqH3RLcg7Y5I0pn2kLmZm7LTtznJ66krAJ5VeYR3pGgWxvZYDvI7q5nl9p9rSkV1K+nl+Tq/WV7dzzIHAazOFTxvAqEM6"
-    "Lh51f5wRCxtaVRSbe5XQNC1VAlSGAf8QVhjl8k6xTdpftpXOGvKkFXIdiBgKr9+z8QyVQMVuS+dKVMyydnG1vkioJN6Wy9Gi"
-    "zXYJ+cMKAnj1X10w6c0YvWXkCY/gnHnK1aO1LPCKwuDUO7zK6lBVdufUCNVvc/yu+L1r/CgE+aK62Fn6s+Ywlha0J27C9sAy"
-    "Sjp5kzdJVKivV746x1CMxDqgJHDZ0ZbFCSayRUpRmaGK1MSIHcFVDnzitoh7Vefh0Ve9RB0DdWA+Cm1W+b5DKZPWL0ep7R/n"
-    "R5ECP5IVpnA8HSy9ul8rz9Bsigk1GqhNUFrQVlqrkOUI8rdy2R4X3oijgQyp/Ap2Dr2RlCDkFEopVUfW4R1kQ2Y7vFkd/Uh+"
-    "iUZ+rfljnFbvziIGV7iTBU0zXYJN2rcTphcZbAH6FRy/nloyIOILmOJmtXlO/Q3wJ2X/hfrR3bpD7xVkPHzdKOBJckDJ1lTa"
-    "P50lmxgcpA3TgJ7dAmSVh4Saw02CcROsbjN/QqBBzIRDuhf8BTBiIXzVgQ2JjkB8txP+vrJQaNszAaKTgletSk1R6lFGqA2l"
-    "D7O6MZApHmB8SUcl75u2tn25Podnq1Tu1415s63Ya72xQNuk9r8j7kLDPscEbpXqM8gWHWEPNab3kyFs1WXFFOiwtay5ke4I"
-    "mEQN5UmtwMNmeETBX2BJkvGRR62azeFh4neDKg6f0Gk+5JqQOaGKEAB+Q6ZSpV4P9AkgY4zXkr+4taAEDTKSH9mLVYCw8bvR"
-    "bwDTsaELFjm9noTB52HmPYixE/uqMT0iypLmaI62tgrqqKOPPgEgffxD3pbMZbnjOAcbA1sDp66zmBS5DBGluJFraQD6vWh+"
-    "02xuU7c/iumaIX5Gc2KF4BpvQLs+NYxGT9cJChheA1IBENOxOzcOZ0GJTkRV2i4DC8DTJ4xYunphfxHlBGxMsYnYBpImFWAy"
-    "EfD3JMtRRJrj+xlEzxvFTvga8yeARra7sQaJMdIrrAFJYVRnCE+VTvnpLfm8MTebciRg7zFMqgJPpzm+eZxPYNpvlu44bO+Q"
-    "yaewrBRqevy1HAhIUhwYqilS+m4n8AsrBYdcw5B3CxoImvsfVzFtg6oTMF3lD4plMnRwkOimQdZQvOvLTdb2b8w/Fufto4+J"
-    "iCK1h5xYY2yyQu0KMXW6GtIJg7wzL3/AAKP4k8qJBA9DnyHMKqdeykK38CJ07ATXg4ITlhbIaE81Twph+he75uT0MtGWdhnj"
-    "/AkRsaDfdHSlJMVRxZihgswrVS1ZWpR1R+8y3mOvfU8KJTR5Mao3uYhzEC3qBuFXO9pl0NCsD92IlVAhwDMSC2gtnRP3ZPbL"
-    "VtgqWSAwtPSzPPIac432h+R+VbVlELJdkOdgGoEkDXNQFEfYv6WzZFYwaVpgNamZ6Nhqd5BK6A3rWmnK/ZwT11l6AOhK1uQo"
-    "vezzZQ7k0OQ+elNucJ3s7FDcsTnVXYsmA8qUaayroPxI0TSl/HXULu7ausgca07X31KKG1mUc73mmMPw+z0HDlZHaRpRR2NN"
-    "kEo7kHXB8KV/HZ1DQaUDvxqMhSbrKMqRB0QeWfYmCydhIRLsdv1cWNqqvRxIMV2u3Ddnzz+SZ4ek+tTF0Byd9Fcj/xT4/0YY"
-    "d1497GIbdiclyhH5FXqMqxRMVgoa0AjkgxhjxV0zYW6jkRpYBee8VwPwc/rtNoW8DQUIavBgWin8VKjnu+bq4VsW8q+owg2f"
-    "xgrea+lzwAYq5tmhwFnXC9WI1cS6cV9M4vheuIOTaSVJJQKQphfoA50wyQmnmyeuT5I7YjBYKJ+e2ckOJAUg1zRuN6lmE0TQ"
-    "pGqEerKYMCWgT/Bf1e5aKfEkipFxAUS1G0I4raHfMzaVGhZbhan/t2AvgUAVPIupwjjyULZJQeLte/BUqVhsXfBZWvtW8tGE"
-    "eIvfspD7t98vskS+Pu9raHBFyn6FgTHmatYbkBUDNxtx+tJ6qSMTQgpzq35WpLUD0JvA5in5VAMxcjNMLgGiA64t/cWC1uv8"
-    "nLE+6CPi+txr1dwdphclbbRPHxcyQYN5pb4UgE4OgghqFRHFCiFf1etxht9ouJGyhgfaVg+koqYXBoyT8kG/Q+Eq6hRUkU0W"
-    "xmS9rUNjbSrAUH9BysnDC81d1n6PFuVtVthfpqbRgAkoevaHCjVajm0yiAUCUIfXFbQJCE/4w+tM7IPtq8Z6NRtPNS6ksaPc"
-    "UbEZtCXVHALeCqwvjbqKl32am16DkALgXvjUIQEkAICpomSgdpX2pdGk5dWH2gqPyBERXtKo9HYSlP0xlUGv0xQV65zcXkX5"
-    "PB9zkvTm8R1CggCnSgXcEV2HCsrez8o9pYBcM3+GMTQY0KFcU1okz+Jkuj1NkQhsQJbJ2kqRrs8Zg8dJCT+zai9M0Qq8hVYV"
-    "b/1IO0mSjijlmHufkCA/ckyjLjWF+7J5nPP2eVPO4vlTR+wMzH8MMywgf1K3bRvBypFs3kj0S9X1FgKm9xwBBf8FMmPIerRX"
-    "YheQHORAYJfQo0pyG6VlCvl+pG2Q94nWNox5Ykvz+JTUe3UiSnhVhhPYK3mC0gb6bAJyAji7VZ+NYGZQrDkpnkXmqpcQ7Aqq"
-    "bJQWQNXGRCeizsnTEVIelZ089sKaU0KQq9W/DYWS0oMuRM97sAYAVsYUdEVz5eZpnWW4eME4f0K+VewnVFntM7GyEKGlbZ3a"
-    "2YDC2hgICO0JwLTCD0L1VEq2muBbZy5awX+pmAmnx4CmWQciA/hGFw3AuauiXqd5XiVkLkD8aJykTz/bJRSostPoRavGpEGl"
-    "9qLIAXXVKbnFVE9BgJMcSz6V0uATajv9tcl4o2RIDIxaqVZKFQ287BSeiNWRfqX4eF20P26e1wlJBRU5QwXtQ3Z28L04YdTh"
-    "51fubBALlLTQh7MTbpkTYADl7JOXPzhx024jUjqqLo3MGwGxEE9S8wXcEd1cWUcBu2eVlozmAj6hef6WcKDBYcpSl9sYvDE+"
-    "IB5vraHJqgt1P9Ld8JHioKrkP9IB4oQsT9feDKSmgYdGvGjoE+w2kEq8AFAbk6Bp43OhZkL6nrNWDYkRsvMB6Jaxnj/BR9zg"
-    "0q6lOqicp7X6q85AZkhhEGo12KGBFzzDkB4cvRpJPJDfQ/ofPzLklwpYBi9bDLZk7jhGZxrtTnl3RN0v+3uHd4/r069nZ3sH"
-    "n62M/uzxdk9Nj7r9veubvVhdf3J3rGG/gnsvm/u92D55tQYzwn/RD/n10/VTGs6vv6W5gTJs0tV1peaaIDa35dXq2+bHJ5eP"
-    "u3H9/drMmOIdj47XVpVSXj3dXH3TeNcWr7h5NutibIp3OXp51FlZu+Lmx2fHNjwtCHB4eGOdQvriNlf3Dxou3pG7rxRfH8rh"
-    "+/OnPUNYLB66Bv/cCcWMh/5Leurx0Zm+8VKheJ3HsytZA64kzebkVIpgNy1u9P30Xl+MxYOnswvrvsNyZ8OPNin6zRVPvTyO"
-    "CZsl5Y/A8Bf0UnGbm6NjmfhN8ZLTydWp4biVs3Xj4e29vihe0s/1VLchx6TkjscTa5615IPvest6LFZ2uv9xY8N1eXdOeMBF"
-    "Fhz8eHW2Z80Vi7scXeouXtsp2eb+SqAQdVfc/Me3BxsuZ/T9aaXhkl7jyYPmP46LbXB4spGMqRZ0WelVQFbJh18e9eJTydjT"
-    "5ubUWvgVF58dP9loyaffbm14nMo3uaScGEfagjEecdY1Xmws2FRJYkSpy+GjwxMbLrnx4flC7c6roXiZ5xtd7WV7OU94l+Ln"
-    "kuRnmx+Ga9SVq39/puHlftxYxvRCNhweye9cl/e4BA8Ud3RbPhHECX8wNgWneAm7EnhnVd775ulCYaehXLX108ue+meUVz9e"
-    "PuB1cqXQuTs/2rMMF4bTLn+BgTrhkBR0PddNwGYpluHu4dSwHMsz4PibsFW8ir0gipAfF8L45El1y86VQvfmcKXhesFX13b1"
-    "VL7g7frUip/LHT6tN1eqlmzLF1xf3ipbd7E8Vzd3chY3JdNOT0eXe8JkXkgnctDJPy1X85w0Gm/wlrvn4fBWo4s3Obu+Ejj8"
-    "YiOv8SxNth2ym9zdP2u4X/DP6Y2Gp/KRlxe6ulvutfNnjU+lKB8vWUxBC5Zn7uHjWuPO2xQFWa6QKg7P50Kunj1vBNxSLXbW"
-    "5epK486Vp8XVxZ3GS4a+Oz3RKMAX5bawcW9plVvx6krVFqRIlEfaucabxeGibk9+3KvoC0l8o9xoV5XXX2zuLVlnwdar1f2R"
-    "vuinxQs93gllFYu+mBiwmSohKnfCFftDMZRyHU8vrU8IjWLLQ/9U464ryXl8calx4PoL8mMhqbdFeZ/DoyeNj2PJbcdXyPBK"
-    "fpVCANGSowZMoiT00Q8b92ZIcZ9vF6ca70pueCBDovbCprz6/JSzqjcNMhdkbKua9Mni8tVKJ0ctRKBiVuecNEjVUvQd3V1q"
-    "HCDw4jQgptD0i5OMbXEm9OZ6wYabY89Wbb3Y/n4ViQu3/UIxrqsLJCsdRcvL19ymI927fJ37Yy/OO7+IC+68OvLTHaqFiPaC"
-    "8cnviimbVqazHwal3d/1UFp1N4wLhVhqNQCOxUY+/mHqc7mjpqNnU3EX/LKh1bMXB+Up4aXW85F01n6hfVDjoSbmiwm+CJ6h"
-    "L0bPVxfalNXijNwcH1khQySrn/b95ujq6/313d7B32b9/cDLBb8eUYU+6CgbmDVY/tnvz3ruAb0Y92eT4IBq2f1kxRx4mTft"
-    "zzbAgSP7Yn/W2g/IlBz2k9LPAFs0Wk0H4H60+7P5c1AjzPZn8+mgbrzM2J9NlYPaz3v6e1zPhzZMzG72mWljQQWEuIAt9SW7"
-    "32cth6wys13N8dSNX7KXSBcNAck4ZAx/2Z8Nsvlhgz2s3b9+vLwMF2CbpbuMfbA67f/iXTDUsossaDwO6T5ms80PmqaQkBiw"
-    "+r5kZAm3wZCz+difceoYYukaF3rOj8Ex8iVfIHsa7VFCpNxCf024CBNtviYk4jYhSv0lW/j5kjEgHBTT8iaavc6/yCAzyBFN"
-    "rI0TC/ZaeuuYThTwSdpwFcbb/LQA3D2MAZ88PA9LLntecC6NcYZh6R9tauFxU8QrCUDTXxLTdZHpjKO0QzybFhyEechyFAzB"
-    "3swGjQFAFZkH43LSDUA+6mIBKdHJLjUyAtSAwCqpxuJU8zvZ1PzOzi7E/uSV5B6NjIIZyCsNdfaeWHVcWc7IWzXcsnYCtw+/"
-    "x6Y5+AysCbpwuBTDxb8RER6w2cK1UlT9ME1cxJRhGM3z4DMd2rhxGER/89cOn5Tl61iMo9qvw+e/7f3r3kHlt/reX468Dnog"
-    "39X+3n86Lxm8nPnL1z/99S82SouRvf/8+u2Uy5yk2sPXu7P7DV9zgvz7128bL1oPYJwq+89t/gcy71+/3q2OnH8m8MX591Xn"
-    "L/Dy/Pevm3O+9zq241/ro3v7J7rNX+I/lfnPo0mXOvAK4P7eenPtBe3x6vJ+s793dsM//rb3b5s/++n56fu/8LfP1Sc8a3JA"
-    "/enPfw5f/unPv9t3LE3Dd7/6776GCzwXVPE3v+ZX1hoJA7jKdMlvv8fn+P/5U8UPp6/COyj08uXL3/++/xbl+5zyUh4j4e18"
-    "SIRHcY2E9xzWLmhNov2SulVGXHIFS+JyKAbien32I8StjYCJdoK6/pJTeZhpt6Sy38VbVK6WVO5zKmcDH6KtqwriNl0iLkCS"
-    "BXG7nLi1m/L/+i1ST92S7TO6AwlVEJ5jOSd8O9O9w3p5L927SLodTN3NRPwwubslU3cfY+WdMgTXS5Ig6HCR1iQ9JFp3C9JS"
-    "B7ykZltSs16wcTdmbPwBcsqZ/Qo5jeP2OXEkWpeEza/o0hVv/Pr3xXr89vtC6gRi20j7M2IXYgNwuZnaLfraTG3K6RK1CRgs"
-    "CI7P2Q9NieCUm2YEbznhcoKDjhkJPv5EbvijsCKN40tGeZeGIjnbfCgQppGisFtM+5P1szfNqcnICG+/aRK56wW5Zyr/hLil"
-    "3JCzO1IX/sypO3Y5dVtXnHbNFq3rcUnrcSpojVmT0brmnQKtqTSJxH64e9ymtdOxx3EEPV2YeSI7+RM5w0vLGeJQIOEwk7Ak"
-    "+/xjI3ak8TtJu0tGuKHLZUQhItqMab34gJBtQcixlNBTSVaz0zKZUZUio08c7Nn7bQ7OmCiSkqHWmDMSKLsqkBLHFIcinCrk"
-    "2C2i2m+ajINtpF38JnwlTNokOuqwQ2wnhEULQqSWcGu+vL0YuQyhdWwmQoa0GL08MHExKBpccDV1WCX5m08QeCY/xQcF/ds+"
-    "qXVY4T8TIbU2+v5nh6LhwlTjYrC4fLFk7Pwn89e/27ejPJZbC5Lf6tcd184j/n/+3l53p19CWhIGpihvfr4ZCjHTZ5thpBlp"
-    "2g1O3qv5xPxUvalzgzmwXI6uWA3Oh2w1uu4DMgadMtJjliwEi11XypbFoEkXv5XnsVK+5Fe/V8I4Tvv/li3jCjEjNs7FzOjV"
-    "wlIZAZMoo+UoD0xhsNSJlp/ajxks7SvKyLDLYHnTTvm4SvcKLd9vnRBqTEKimhZcCbJOScpR7q6MlHXJllU9Zbbf8DHzZCjN"
-    "kz5ZLFsk+5m+PPx/I+5HzJM6N7qneocS99Z5OMqwnmkNyvLCFJwyHfq/Qev3krj7uUkyLkk8vp/EHzRJqk+FHKjbLXVDciAj"
-    "6CDuzwjaLZgXcT4zb/MxG69+w8YjZykztxdGiRElGh71go+r8Otx/i5j8YKjx58ZJbvJ/V6jxH0ipp7xc/XWgQbUVsHbCx26"
-    "lxKeOZH60kB0ibf7nyxFIBOHeyeTpDjn+LLbpWh0hQZd79SgIardeZfhUpeGi1ssyc/Ovv+C4TLkGkVbb9F8WhK5L4lclQxf"
-    "9+nccz9TqXl5J9W426VOfKqX9uEuQ6XZSeZdxB0K4r6Tph+1WKq6cCBNS45uC425HpbypNCYaXa+ENDDu50ckg9Bi000HV/1"
-    "dvjxV2y++Ta/xiu3+BRJMUrizO6U3976an4bnRtvUv595gku5twEl/soJ3Zv3F1Yh64pjO5pYZ7USXi76j3mSStmNiV2wc18"
-    "HceSu2PnT2bzpKI2eGs90q/8t6TfFmZKNHiwQcZ8jbrkW/nt97SZumw9oknz9nq801whRSQ/Tdtpa0Fqt/SCDKUXpCkl+DhM"
-    "77dQum2PU484XdgnjJUupyEzLgvC5z8P9GYF3HulyviHWilDW70lW2j6UFLXKeyVyMu/Fy5U12ZWywfCLC4qbqVfdPxS+lJ3"
-    "uKZLd+nHPdIWePkZkT9gvgyFJTj8hMbtm+o2eP45wSst6Cuhlw/Gteolwcctgr8Weql32Dbhtx+kfPdTyn/EtnGJ9NMu26af"
-    "3lL/VC+SUXsipl2GW8aM2NN/ndhLGlfvMm6GP5q7P2zcDEUEoNn2Ubeltu3eIjd14wW1lyHbtslkyfgRy+e1kK0pIuPrIsTU"
-    "5QUju9wzl0wjc5J3C1tSG+Ztcr/fuBnGN61JwGcKCg9LY70dC8dIqZ24scvCh9V7CeyCF3U3getXlem20DPqTFf8fSFVflve"
-    "a9b2wmK8Td8P2C7tmEuMtt3KOujGLZK60lwvaVpnbrvpJ247KRjTdmxl2LYMh4VlmFGzCAMkje2VQJZLsug9WsbHbJdSQAyf"
-    "puVxR73ZlsytCiEwLYRAZg4yvXfz6DK1oKSeBbewXeuYqbFbHDSzx3Q5kGIn9YJJB6PwmwR9n0nSfJqKVI2m38qBaUvXaP+G"
-    "MtErjTDPkRkKWjf1mIVj+/fSmr09lmkcYz70e7xo2BGFjRGn0tyw36AtD3nQ2+I3mTsvGTKz4ZGZImbIvL0O7zRFRil56egb"
-    "m2Ihtt18hGe7KrcUC8OkK2kPAn39McMkBKW6LNrxlpHimu0giq7baa9vx1Ds4pjWlCyXKpfY5UiQKv7v5ydfm0k5wP/xf/6X"
-    "c2e31GyRUoZCs7/3z8o09JPZ90/V//yfX3haZahNuqT12p7KJHv7pxyJzr77pRYWnEhC6tqwOiVlHWQY9B9dg3b82dnN9af7"
-    "gvDdtywae4CKdMkU+2eV2nDQjzsfMP4g7ReQ1H2Z9eH65RS0Op/m9w9IBvonrTH5187bh/o1orL7CviJREN5/1/8BLRSlVxG"
-    "9ggrho0kEu5Rt5tGVrPiVEAxT4Ik1oJIPIQkUvtj7/rmemPPacLI/+RHbfzXP209J9RMOpyb2XJ3cS4urkWciptXW8WucTGs"
-    "tnTXTEL1JSmRaSJb1No5D4rM0jwakgXyeTT6IxVQPpB2Trx+nkjnHzk/prJF7xXTDytSc6DNTwCs/Q1KrQ7Pb+0Jw/wE7Izl"
-    "RJZs62VT9ohueOMRD5fHkXHlXE2Mm1a9emXJa8vyNtaaWtVL7lwQ9/x0ZEteZew7bVFq11PajLHw77w+F/fj3PaIWheH1xq2"
-    "HjLqJWau6tL+8OcFU+p3c5VbbS5sEtO+ArBajGx7VGmP12GSrfIVMoaqujfeX0WErLZgicME3NYEJLqDRfxPcfPNO2P4VFu2"
-    "+845XN2eJjmyY2fsplFT8JN7g5/cw8uzhEgj30sThMiQGMrtoJLKDeYnUGK1tSuUHR3W4fhCCzGKTn3g2WFrIRaTaF3OSNMb"
-    "jFQfH5/YaSH7Oax0Xc7BfZFwJEtwFuddWobukwBS+p3HRehIqfaMTSYEm605LHe2oHrDgeT0hXmAdj6D9oyOgin5y+03ww6O"
-    "3bnt+jSXuoaL6VhhD3KqbLAF4QCvTlT9q0M7iamCcavdjOsPwGxzNPmpwbX8MT9kdfhCTTZSOVsVLfsvdjLpWb/sWJi2ELmu"
-    "fnXpXfu/7RFdolg6msL/vigBrpyIWrI1ddREerU23nnMdofUfutscrMmUpePqLanENCB4qzViiHwVk4pOuMcXv7gCZ1iuc22"
-    "LhJWY+eqD4lQwAS/TijDLBDCU7bmzdY8dh4cbf6U8S2Rvl5dG7WG7OCotxZkuU3a9C8AtATKtVsg3lw/GLH6+dBANC2nYaIg"
-    "HbBSRaKKpL3i6t0PuH26MzrV2hMZ1xYP2GYpYYC4+Eq1QJh2LbgXiKtbUcm8rt1uKu1UoKtMJqpYJq0E+jR/RGlydHVphLJ9"
-    "bozeb3HVciXqXOi24xtC95z+rLUOhXi8ulyIhKUuNwbYAkki1p/UsrrdSSfXHN97dtg39TZSqd2WUgsqCWFApWr2iypb++Uj"
-    "DGyjWazEDkm4WG29eKbcjoKBCtNYrET1nTL8RopgZFn3Do6qUQqSTGft3WtcW13bPCzUWr8q0XfKEFfI9OkVmT6jb+hkmXd3"
-    "IQur1/jWurzFDS7MnrbbvTnOHx7sGd1s+b1vb0wul1LV69Oozw6fbNHHbBrdO4hVGgNAdmRPwWz4JeSJeIP55ObyiMq4yMjJ"
-    "rE3iOLHgbJMm6zGzKBLxk0GWDKdMpiQZnGiZ9MikKyUypK2cdd5OSkIy+G1W92eXT2FWHL3zAZkOsmSaZkZX4tFkxKS9kbT1"
-    "TF9MGnaS+0lAJ9012SuzTZHkX9b2OukkNpP1w91lXJ/Vob13A76ArdhDmNP/Df+/ug2zHDar5/C3k6u7vVgBGNfw4ttN+Ntl"
-    "vOu0ObqJf7sOvzDYIqtuP7/fy4qDQznotzC1ahOJUR3fhvWqzo9vwt+uzq8i1Y4uX+Jfv0Wqre7Dvd3J1Xn821P8yd1ppPPj"
-    "Ov7i8Sbe5Wn1I/zt5XwVmefuNv7tcR3Z6Po6stGPOHbzFBlms7q7PNtQSfm3mT4HUkBEhZcLJYUnShxIVZwrHTk9UjGm+zRk"
-    "ZZjCe5h5jNylosY6lFjDEeR5JC6z0F8kVLqQfWP5DpFgBzo5I9EO6vAEMaNFXCIZCZYlpkwF3qKs5f9G6lqYd96z8xNFtANn"
-    "E7adeOCMNMbDBCv+vr93dfl1fXlv9Awvvbe+9Cv9D3UUACePyzHrKnKAIPvl2H9xOg+ffNs1TH+Cg73LzREQHanEtrhpKLAN"
-    "Y81etqTldbaUYcxlMq4cC8ta3C8UAS+usxXOXs9WubzK1noxplVdTtdWt3yurfGCsFrprV9rxRfP0bJvXanl3yK21n1rVOtf"
-    "3tW4YB4zXvh2urrfRHYIy1xHJrLljdsmLKvffZRln7ghunSr6Qzp8Kdff9tbmG97f/3t3/+xGLdjIR/+66//4Be0Uuup4tLH"
-    "y/vFkLmOi6H6RPKjGLoAA26vvH+zfrSxf/y3TT6ss9W/TjF2t3jFM27bHq5Otm6rU6wc6jcAuOyY4rgGOWnXFxenp1u3seNc"
-    "b+ZF4fXZ17PDaxE80Gt1KQSDVpDK2QvRK1C2KW6V7HbnNOGQ6uylQpO+mNbnMstkww7Z+NXLteE1qzA/++LR8B7QLqd6Hq+r"
-    "w1vdSfj145h98cBR4Mxfkp7g9YtvF4IlVaZP9kW72pzvmaeDLKU4/3U+/+mU1kEWcW/77O3O1wFpwn/XZg9bX+ietfyWU/7F"
-    "vVD3hl6QbumLenUt9JFebieSKP4fz/T8lg=="
+    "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"
 )
 
 DATA = json.loads(zlib.decompress(base64.b64decode(_PAYLOAD_B64)).decode("utf-8"))
 
-# Das et al. (2024) (arXiv:2306.04698) Table 2, Table Piro, Table OOM CSM-BO (verbatim)
+# Jacobson-Galan et al. (2024; arXiv:2403.02382) Table 4 (tab:models): 14 finite-t_IIn models
+# (excludes <0.3 d no-CSM models and m1em0 whose Table 4 log10(Mdot) has a typographical "1.0")
+JG24_MODELS_14 = [
+    # (name, t_IIn_d, log10_Mdot, log10_R_CSM)
+    ("r1w4",   1.4, -3.0, 14.7),
+    ("r1w5h",  0.9, -2.5, 14.5),
+    ("r1w5r",  1.4, -2.3, 14.6),
+    ("r1w6",   3.5, -2.0, 14.7),
+    ("r1w6a",  5.5, -2.0, 14.8),
+    ("r1w6b",  7.0, -2.0, 14.9),
+    ("r1w6c",  9.0, -2.0, 15.0),
+    ("r1w7a", 14.0, -1.5, 15.0),
+    ("r1w7b", 25.0, -1.5, 15.3),
+    ("r1w7c", 35.0, -1.5, 15.6),
+    ("r1w7d", 35.0, -1.5, 15.9),
+    ("m1em3",  1.0, -3.0, 16.0),
+    ("m1em2",  4.0, -2.0, 16.0),
+    ("m1em1", 15.0, -1.0, 16.0),
+]
+
+# Das et al. (2024; arXiv:2306.04698) Tables 2, table_piro, table_oom_csmbo, table_arnett (verbatim)
+# (sn, type, z, M_r1, M_r2, dt_12_d, A_V_tot, is_sce, E_ext_49, R_ext_Rsun, M_ext_1e2Msun, M_csmbo_1e3Msun, R_csmbo_Rsun, t_max1, t_max2, t_exp, tau_m)
 DAS24_SAMPLE = [
-    # (sn, type, z, M_r1, M_r2, dt_12_d, A_V_tot, is_sce, E_ext_49, R_ext_Rsun, M_ext_1e2Msun, M_csmbo_1e3Msun, R_csmbo_Rsun)
-    ("2021gno",  "Ib",    0.006, -14.5, -15.2, 12, 0.10, True,   0.70, 101.19,   4.10, 0.19,  5900),
-    ("2021niq",  "Ib",    0.018, -15.1, -15.8,  9, 0.07, True,   4.71,  36.64,  11.26, 0.11, 19400),
-    ("2020kzs",  "Ib",    0.037, -17.5, -18.7, 26, 1.18, True,  34.24,  76.11,  17.79, 0.13,  3100),
-    ("2021nng",  "Ib",    0.040, -16.5, -18.4, 45, 0.63, True,  93.44,  52.40, 188.21, 0.69, 10800),
-    ("2018ise",  "Ic",    0.055, -16.7, -18.6, 32, 0.11, True,  23.42,  57.76,  15.08, 1.13,  9400),
-    ("2018lqo",  "Ib",    0.033, -15.8, -16.4, 14, 0.02, True,   7.57,  75.29,  21.77, 0.03, 47400),
-    ("2021aabp", "Ic-BL", 0.064, -18.3, -19.1, 19, 0.15, True,  79.40,  96.79,  24.90, 0.40, 25000),
-    ("2021inl",  "Ib",    0.018, -14.8, -14.8, 10, 0.02, True,   3.90,  39.85,  15.94, 0.15,  8900),
-    ("2021qwm",  "Ib/c",  0.070, -17.1, -18.8, 26, 0.07, True,  12.62, 350.65,  21.41, 3.45, 11300),
-    ("2022nwx",  "Ib",    0.020, -15.8, -15.9,  9, 0.41, True,  45.39,   5.16,  13.39, 0.22,  6800),
-    ("2022oqm",  "Ic",    0.011, -16.3, -17.3, 13, 0.05, True,  15.58,  37.81,   7.94, 1.26,  4700),
-    ("2021vz",   "Ic",    0.045, -17.5, -18.4,  9, 0.05, True,  46.36,  77.29,  11.10, 8.12, 22500),
-    ("2019dge",  "Ib",    0.021, -16.3, -15.6,  7, 0.07, True,   5.73, 146.04,  11.05, 0.53, 10800),
-    ("2020bvc",  "Ic-BL", 0.025, -17.0, -19.0, 17, 0.03, True,  67.18, 118.21,  19.55, 7.26,  5000),
-    ("2022hgk",  "Ib",    0.033, -16.8, -18.0, 25, 0.02, False, None,   None,    None,  0.15, 18500),
-    ("2021uvy",  "Ib",    0.094, -20.3, -19.6, 87, 0.18, False, None,   None,    None,  0.31, 143700),
-    ("2019cad",  "Ic",    0.028, -17.9, -19.2, 27, 1.15, False, None,   None,    None,  0.10, 39500),
+    ("2021gno",  "Ib",    0.006, -14.5, -15.2, 12, 0.10, True,   0.70, 101.19,   4.10, 0.19,  5900, 59294, 59306, 59292.29,  8.99),
+    ("2021niq",  "Ib",    0.018, -15.1, -15.8,  9, 0.07, True,   4.71,  36.64,  11.26, 0.11, 19400, 59362, 59371, 59355.80, 12.07),
+    ("2020kzs",  "Ib",    0.037, -17.5, -18.7, 26, 1.18, True,  34.24,  76.11,  17.79, 0.13,  3100, 58983, 59009, 58980.47, 19.59),
+    ("2021nng",  "Ib",    0.040, -16.5, -18.4, 45, 0.63, True,  93.44,  52.40, 188.21, 0.69, 10800, 59336, 59381, 59333.35, 38.76),
+    ("2018ise",  "Ic",    0.055, -16.7, -18.6, 32, 0.11, True,  23.42,  57.76,  15.08, 1.13,  9400, 58423, 58455, 58420.81, 35.83),
+    ("2018lqo",  "Ib",    0.033, -15.8, -16.4, 14, 0.02, True,   7.57,  75.29,  21.77, 0.03, 47400, 58340, 58354, 58336.50, 13.00),
+    ("2021aabp", "Ic-BL", 0.064, -18.3, -19.1, 19, 0.15, True,  79.40,  96.79,  24.90, 0.40, 25000, 59486, 59505, 59484.01, 17.69),
+    ("2021inl",  "Ib",    0.018, -14.8, -14.8, 10, 0.02, True,   3.90,  39.85,  15.94, 0.15,  8900, 59311, 59321, 59308.66,  8.94),
+    ("2021qwm",  "Ib/c",  0.070, -17.1, -18.8, 26, 0.07, True,  12.62, 350.65,  21.41, 3.45, 11300, 59369, 59395, 59366.17, 25.00),
+    ("2022nwx",  "Ib",    0.020, -15.8, -15.9,  9, 0.41, True,  45.39,   5.16,  13.39, 0.22,  6800, 59755, 59764, 59754.55,  9.77),
+    ("2022oqm",  "Ic",    0.011, -16.3, -17.3, 13, 0.05, True,  15.58,  37.81,   7.94, 1.26,  4700, 59772, 59785, 59770.23, 10.73),
+    ("2021vz",   "Ic",    0.045, -17.5, -18.4,  9, 0.05, True,  46.36,  77.29,  11.10, 8.12, 22500, 59223, 59232, 59221.50, 21.07),
+    ("2019dge",  "Ib",    0.021, -16.3, -15.6,  7, 0.07, True,   5.73, 146.04,  11.05, 0.53, 10800, 58584, 58591, 58580.25,  5.41),
+    ("2020bvc",  "Ic-BL", 0.025, -17.0, -19.0, 17, 0.03, True,  67.18, 118.21,  19.55, 7.26,  5000, 58883, 58900, 58881.00, 13.18),
+    ("2022hgk",  "Ib",    0.033, -16.8, -18.0, 25, 0.02, False, None,   None,    None,  0.15, 18500, 59688, 59713, None,     None),
+    ("2021uvy",  "Ib",    0.094, -20.3, -19.6, 87, 0.18, False, None,   None,    None,  0.31,143700, 59449, 59536, None,     None),
+    ("2019cad",  "Ic",    0.028, -17.9, -19.2, 27, 1.15, False, None,   None,    None,  0.10, 39500, 58567, 58594, None,     None),
 ]
 
 # Physical constants (CGS)
@@ -597,16 +622,22 @@ NU_G = C_LIGHT / 4722.7e-8
 NU_R = C_LIGHT / 6339.6e-8
 
 # ===========================================================================
-# PART 1: DESSART & JACOBSON-GALAN (2025) CUBIC GRID SCALINGS & JG+24 INVERSION
+# PART 1: DESSART & JACOBSON-GALAN (2025) GRID SCALINGS, JG+24 INVERSION & NLTE AUDIT
 # ===========================================================================
 print("=" * 78)
-print("PART 1: DESSART & JG (2025) 27-MODEL SCALINGS, JG+24 INVERSION & ASYMMETRY")
+print("PART 1: DESSART & JG (2025) 27-MODEL GRID, JG+24 INVERSION & NLTE LINE AUDIT")
 print("=" * 78)
 
 d25 = DATA["d25"]
 assert len(d25) == 27
 uncens25 = [m for m in d25 if not m["cens"]]
 assert len(uncens25) == 23
+
+for m in d25:
+    m["t_on_HeII"] = m["ions"]["HeII"][0][0]
+    m["t_off_HeII"] = m["ions"]["HeII"][-1][1]
+    all_ends = [b for ivs in m["ions"].values() for _, b in ivs]
+    m["t_last_line"] = max(all_ends) if all_ends else m["t_off_HeII"]
 
 def fit_pl_25(sub, yk, use_rphot=False):
     X = np.column_stack([
@@ -622,66 +653,106 @@ def fit_pl_25(sub, yk, use_rphot=False):
     r2 = 1.0 - np.sum((y - pred) ** 2) / np.sum((y - np.mean(y)) ** 2)
     return beta, rmse, r2
 
-for m in d25:
-    m["t_on_HeII"] = m["ions"]["HeII"][0][0]
-    m["t_off_HeII"] = m["ions"]["HeII"][-1][1]
+def fit_interval_mle_25(models, lo_key, use_rphot=False):
+    """All-27-model interval/right-censored MLE respecting Table 3 <= and >15d inequalities."""
+    X = np.column_stack([
+        np.ones(len(models)),
+        np.log10([m["E"] / 1.2 for m in models]),
+        np.log10([m["Mdot"] / 0.01 for m in models]),
+        np.log10([(m["R_phot"] / 4.14 if use_rphot else m["R14"] / 6.0) for m in models]),
+    ])
+    lo = np.array([math.log10(15.0) if m["cens"] else math.log10(min(m[lo_key], m["t_IIn"] * 0.999)) for m in models])
+    hi = np.array([np.inf if m["cens"] else math.log10(m["t_IIn"]) for m in models])
+    is_cens = np.array([m["cens"] for m in models])
 
-b_ti, rmse_ti, r2_ti = fit_pl_25(uncens25, "t_IIn", use_rphot=False)
-b_rp, rmse_rp, r2_rp = fit_pl_25(uncens25, "t_IIn", use_rphot=True)
+    def nll(p):
+        b = p[:4]
+        sig = math.exp(float(np.clip(p[4], -6.0, 1.0)))
+        mu = X @ b
+        ll = 0.0
+        for i in range(len(models)):
+            if is_cens[i]:
+                ll += stats.norm.logsf(lo[i], loc=mu[i], scale=sig)
+            else:
+                p_iv = stats.norm.cdf(hi[i], loc=mu[i], scale=sig) - stats.norm.cdf(lo[i], loc=mu[i], scale=sig)
+                ll += math.log(max(p_iv, 1e-300))
+        return -ll
+
+    x0 = np.array([0.75, -0.5, 0.2, 1.0, math.log(0.05)])
+    r = optimize.minimize(nll, x0, method="Nelder-Mead", options={"maxiter": 10000})
+    r = optimize.minimize(nll, r.x, method="BFGS")
+    return r.x[:4], math.exp(r.x[4])
+
+b_ti_ub, rmse_ti_ub, r2_ti_ub = fit_pl_25(uncens25, "t_IIn", use_rphot=False)
+b_rp_ub, rmse_rp_ub, r2_rp_ub = fit_pl_25(uncens25, "t_IIn", use_rphot=True)
+b_rp_iv_he, sig_rp_iv_he = fit_interval_mle_25(d25, "t_off_HeII", use_rphot=True)
+b_rp_iv_ll, sig_rp_iv_ll = fit_interval_mle_25(d25, "t_last_line", use_rphot=True)
+b_ti_iv_he, sig_ti_iv_he = fit_interval_mle_25(d25, "t_off_HeII", use_rphot=False)
+b_ti_iv_ll, sig_ti_iv_ll = fit_interval_mle_25(d25, "t_last_line", use_rphot=False)
+
 b_on, rmse_on, r2_on = fit_pl_25(uncens25, "t_on_HeII")
 b_of, rmse_of, r2_of = fit_pl_25(uncens25, "t_off_HeII")
 b_tr, rmse_tr, r2_tr = fit_pl_25(d25, "t_rise")
 b_lp, rmse_lp, r2_lp = fit_pl_25(d25, "L_peak")
-b_er, rmse_er, r2_er = fit_pl_25(uncens25, "E_rad15")
 b_vj, rmse_vj, r2_vj = fit_pl_25(d25, "V_ej15")
 b_mc, rmse_mc, r2_mc = fit_pl_25(uncens25, "M_cds15")
 
-print(f"t_IIn(R_CSM, n=23):   {10**b_ti[0]:.3f} d * (E/1.2)^{b_ti[1]:+.3f} * (Mdot/0.01)^{b_ti[2]:+.3f} * (R/6e14)^{b_ti[3]:+.3f} | RMSE={rmse_ti:.3f} dex, R2={r2_ti:.4f}")
-print(f"t_IIn(R_phot, n=23):  {10**b_rp[0]:.3f} d * (E/1.2)^{b_rp[1]:+.3f} * (Mdot/0.01)^{b_rp[2]:+.3f} * (R_ph/4.14)^{b_rp[3]:+.3f} | RMSE={rmse_rp:.3f} dex, R2={r2_rp:.4f}")
-print(f"t_on_HeII (n=23):     {10**b_on[0]:.3f} d * (E/1.2)^{b_on[1]:+.3f} * (Mdot/0.01)^{b_on[2]:+.3f} * (R/6e14)^{b_on[3]:+.3f} | RMSE={rmse_on:.3f} dex, R2={r2_on:.4f}")
-print(f"t_off_HeII (n=23):    {10**b_of[0]:.3f} d * (E/1.2)^{b_of[1]:+.3f} * (Mdot/0.01)^{b_of[2]:+.3f} * (R/6e14)^{b_of[3]:+.3f} | RMSE={rmse_of:.3f} dex, R2={r2_of:.4f}")
-print(f"t_rise (n=27):        {10**b_tr[0]:.3f} d * (E/1.2)^{b_tr[1]:+.3f} * (Mdot/0.01)^{b_tr[2]:+.3f} * (R/6e14)^{b_tr[3]:+.3f} | RMSE={rmse_tr:.3f} dex, R2={r2_tr:.4f}")
-print(f"L_peak (n=27):        {10**b_lp[0]:.3e} * (E/1.2)^{b_lp[1]:+.3f} * (Mdot/0.01)^{b_lp[2]:+.3f} * (R/6e14)^{b_lp[3]:+.3f} | RMSE={rmse_lp:.3f} dex, R2={r2_lp:.4f}")
-print(f"V_ej15 (n=27):        {10**b_vj[0]:.3f}e3 * (E/1.2)^{b_vj[1]:+.3f} * (Mdot/0.01)^{b_vj[2]:+.3f} * (R/6e14)^{b_vj[3]:+.3f} | RMSE={rmse_vj:.3f} dex, R2={r2_vj:.4f}")
-print(f"M_CDS,15d (n=23):     {10**b_mc[0]:.3f} M * (E/1.2)^{b_mc[1]:+.3f} * (Mdot/0.01)^{b_mc[2]:+.3f} * (R/6e14)^{b_mc[3]:+.3f} | RMSE={rmse_mc:.3f} dex, R2={r2_mc:.4f}")
+print("Note: Table 3 of arXiv:2510.17676 lists all 23 finite IIn-phase durations as upper bounds (<=) and 4 as >15.0 d.")
+print(f"t_IIn^ub(R_phot, n=23 <=):       {10**b_rp_ub[0]:.3f} d * (E/1.2)^{b_rp_ub[1]:+.3f} * (Mdot/0.01)^{b_rp_ub[2]:+.3f} * (R_ph/4.14)^{b_rp_ub[3]:+.3f} | RMSE={rmse_rp_ub:.3f} dex, R2={r2_rp_ub:.4f}")
+print(f"t_IIn IV[HeII_off,ub]+>15 (Rph): {10**b_rp_iv_he[0]:.3f} d * (E/1.2)^{b_rp_iv_he[1]:+.3f} * (Mdot/0.01)^{b_rp_iv_he[2]:+.3f} * (R_ph/4.14)^{b_rp_iv_he[3]:+.3f} | sig={sig_rp_iv_he:.3f} dex")
+print(f"t_IIn IV[last,ub]+>15 (R_phot):  {10**b_rp_iv_ll[0]:.3f} d * (E/1.2)^{b_rp_iv_ll[1]:+.3f} * (Mdot/0.01)^{b_rp_iv_ll[2]:+.3f} * (R_ph/4.14)^{b_rp_iv_ll[3]:+.3f} | sig={sig_rp_iv_ll:.3f} dex")
+print(f"t_IIn^ub(R_CSM, n=23 <=):        {10**b_ti_ub[0]:.3f} d * (E/1.2)^{b_ti_ub[1]:+.3f} * (Mdot/0.01)^{b_ti_ub[2]:+.3f} * (R/6e14)^{b_ti_ub[3]:+.3f} | RMSE={rmse_ti_ub:.3f} dex, R2={r2_ti_ub:.4f}")
+print(f"t_IIn IV[HeII_off,ub]+>15 (Rcsm):{10**b_ti_iv_he[0]:.3f} d * (E/1.2)^{b_ti_iv_he[1]:+.3f} * (Mdot/0.01)^{b_ti_iv_he[2]:+.3f} * (R/6e14)^{b_ti_iv_he[3]:+.3f} | sig={sig_ti_iv_he:.3f} dex")
+print(f"t_IIn IV[last,ub]+>15 (R_CSM):   {10**b_ti_iv_ll[0]:.3f} d * (E/1.2)^{b_ti_iv_ll[1]:+.3f} * (Mdot/0.01)^{b_ti_iv_ll[2]:+.3f} * (R/6e14)^{b_ti_iv_ll[3]:+.3f} | sig={sig_ti_iv_ll:.3f} dex")
+print(f"t_on_HeII (n=23):                {10**b_on[0]:.3f} d * (E/1.2)^{b_on[1]:+.3f} * (Mdot/0.01)^{b_on[2]:+.3f} * (R/6e14)^{b_on[3]:+.3f} | RMSE={rmse_on:.3f} dex, R2={r2_on:.4f}")
+print(f"t_off_HeII (n=23):               {10**b_of[0]:.3f} d * (E/1.2)^{b_of[1]:+.3f} * (Mdot/0.01)^{b_of[2]:+.3f} * (R/6e14)^{b_of[3]:+.3f} | RMSE={rmse_of:.3f} dex, R2={r2_of:.4f}")
+print(f"t_rise (n=27):                   {10**b_tr[0]:.3f} d * (E/1.2)^{b_tr[1]:+.3f} * (Mdot/0.01)^{b_tr[2]:+.3f} * (R/6e14)^{b_tr[3]:+.3f} | RMSE={rmse_tr:.3f} dex, R2={r2_tr:.4f}")
+print(f"L_peak (n=27):                   {10**b_lp[0]:.3e} * (E/1.2)^{b_lp[1]:+.3f} * (Mdot/0.01)^{b_lp[2]:+.3f} * (R/6e14)^{b_lp[3]:+.3f} | RMSE={rmse_lp:.3f} dex, R2={r2_lp:.4f}")
+print(f"V_ej15 (n=27):                   {10**b_vj[0]:.3f}e3 * (E/1.2)^{b_vj[1]:+.3f} * (Mdot/0.01)^{b_vj[2]:+.3f} * (R/6e14)^{b_vj[3]:+.3f} | RMSE={rmse_vj:.3f} dex, R2={r2_vj:.4f}")
+print(f"M_CDS,15d (n=23):                {10**b_mc[0]:.3f} M * (E/1.2)^{b_mc[1]:+.3f} * (Mdot/0.01)^{b_mc[2]:+.3f} * (R/6e14)^{b_mc[3]:+.3f} | RMSE={rmse_mc:.3f} dex, R2={r2_mc:.4f}")
 
-# Check Chevalier (1982) n=10 match and 4/4 censored >15 d out-of-sample predictions
-assert rmse_rp < 0.020 and r2_rp > 0.995
-assert abs(b_rp[1] - (-0.500)) < 0.05 and abs(b_rp[2] - (1.0/7.0)) < 0.02 and abs(b_rp[3] - (8.0/7.0)) < 0.02
-cens_preds_rp = []
+# Check Chevalier (1982) n=10 match and 4/4 censored >15 d predictions
+assert rmse_rp_ub < 0.020 and r2_rp_ub > 0.995
+assert abs(b_rp_iv_he[1] - (-0.500)) < 0.015 and abs(b_rp_iv_he[2] - (1.0/7.0)) < 0.015 and abs(b_rp_iv_he[3] - (8.0/7.0)) < 0.02
+cens_ub, cens_iv = [], []
 for m in d25:
     if m["cens"]:
-        tp_rp = 10.0 ** (b_rp[0] + b_rp[1]*math.log10(m["E"]/1.2) + b_rp[2]*math.log10(m["Mdot"]/0.01) + b_rp[3]*math.log10(m["R_phot"]/4.14))
-        cens_preds_rp.append((m["E"], m["Mdot"], m["R14"], round(float(tp_rp), 2)))
-        assert tp_rp > 15.0, f"Censored model failed R_phot >15d test: {tp_rp}"
-print("Out-of-sample censored >15d models (R_phot law):", cens_preds_rp)
+        tu = 10.0 ** (b_rp_ub[0] + b_rp_ub[1]*math.log10(m["E"]/1.2) + b_rp_ub[2]*math.log10(m["Mdot"]/0.01) + b_rp_ub[3]*math.log10(m["R_phot"]/4.14))
+        ti = 10.0 ** (b_rp_iv_he[0] + b_rp_iv_he[1]*math.log10(m["E"]/1.2) + b_rp_iv_he[2]*math.log10(m["Mdot"]/0.01) + b_rp_iv_he[3]*math.log10(m["R_phot"]/4.14))
+        cens_ub.append((m["E"], m["Mdot"], m["R14"], round(float(tu), 2)))
+        cens_iv.append((m["E"], m["Mdot"], m["R14"], round(float(ti), 2)))
+        assert tu > 15.0 and ti > 15.0
+print("4 censored >15d models (R_phot OLS_ub):", cens_ub)
+print("4 censored >15d models (R_phot IV_27): ", cens_iv)
 
-# JG+24 linear t_IIn = 3.8 * (Mdot/0.01) refutation
-y_ti_obs = np.log10([m["t_IIn"] for m in uncens25])
-y_ti_jg = np.log10([3.8 * (m["Mdot"] / 0.01) for m in uncens25])
-rmse_jg24 = math.sqrt(np.mean((y_ti_obs - y_ti_jg) ** 2))
-max_fac_jg24 = 10.0 ** np.max(np.abs(y_ti_obs - y_ti_jg))
-assert rmse_jg24 > 0.70 and max_fac_jg24 > 15.0
-print(f"JG+24 linear law t_IIn=3.8*(Mdot/0.01): RMSE={rmse_jg24:.3f} dex ({rmse_jg24/rmse_rp:.1f}x worse than R_phot, {rmse_jg24/rmse_ti:.1f}x worse than R_CSM), max error={max_fac_jg24:.1f}x")
+# Cross-grid sensitivity of JG+24 linear relation t_IIn = 3.8*(Mdot/0.01)
+res_jg_own = np.array([math.log10(t) - math.log10(3.8 * (10.0**lm / 0.01)) for _, t, lm, _ in JG24_MODELS_14])
+rmse_jg_own = math.sqrt(float(np.mean(res_jg_own ** 2)))
+y_ti_25 = np.log10([m["t_IIn"] for m in uncens25])
+y_ti_jg_25 = np.log10([3.8 * (m["Mdot"] / 0.01) for m in uncens25])
+rmse_jg_25 = math.sqrt(float(np.mean((y_ti_25 - y_ti_jg_25) ** 2)))
+max_fac_jg_25 = float(10.0 ** np.max(np.abs(y_ti_25 - y_ti_jg_25)))
+assert abs(rmse_jg_own - 0.324) < 0.005 and rmse_jg_25 > 0.70 and max_fac_jg_25 > 15.0
+print(f"Cross-grid sensitivity of JG+24 t_IIn=3.8*(Mdot/0.01): on JG+24 own 14-model fixed-E grid RMSE={rmse_jg_own:.3f} dex; on orthogonal 3D 2510.17676 grid RMSE={rmse_jg_25:.3f} dex (max factor {max_fac_jg_25:.1f}x)")
 
-# Jacobian conditioning
-J4 = np.vstack([b_ti[1:], b_tr[1:], b_lp[1:], b_vj[1:]])
-J3 = J4[:3, :]
-s3 = np.linalg.svd(J3, compute_uv=False)
-s4 = np.linalg.svd(J4, compute_uv=False)
-print(f"Jacobian cond: 3-obs (t_IIn,t_rise,L_peak)={s3[0]/s3[-1]:.2f} (det={np.linalg.det(J3):+.4f}); 4-obs (+V_ej15)={s4[0]/s4[-1]:.2f}")
-assert s4[0] / s4[-1] < 9.0
+# Jacobian conditioning (using primary interval-censored t_IIn(R_CSM) and OLS_ub check)
+J4_iv = np.vstack([b_ti_iv_he[1:], b_tr[1:], b_lp[1:], b_vj[1:]])
+J3_iv = J4_iv[:3, :]
+s3_iv, s4_iv = np.linalg.svd(J3_iv, compute_uv=False), np.linalg.svd(J4_iv, compute_uv=False)
+J4_ub = np.vstack([b_ti_ub[1:], b_tr[1:], b_lp[1:], b_vj[1:]])
+J3_ub = J4_ub[:3, :]
+s3_ub, s4_ub = np.linalg.svd(J3_ub, compute_uv=False), np.linalg.svd(J4_ub, compute_uv=False)
+print(f"Jacobian cond (IV_27):  3-obs={s3_iv[0]/s3_iv[-1]:.2f} (det={np.linalg.det(J3_iv):+.4f}); 4-obs (+V_ej15)={s4_iv[0]/s4_iv[-1]:.2f}")
+print(f"Jacobian cond (OLS_ub): 3-obs={s3_ub[0]/s3_ub[-1]:.2f} (det={np.linalg.det(J3_ub):+.4f}); 4-obs (+V_ej15)={s4_ub[0]/s4_ub[-1]:.2f}")
+assert s4_iv[0] / s4_iv[-1] < 9.0
 
-# Pure s=2 M_CDS / M_CSM ratio
+# Pure s=2 M_CDS / M_CSM ratio and He II shrinkage
 ratios_all = [m["M_cds15"] / m["M_CSM"] for m in d25]
 ratios_ext = [m["M_cds15"] / m["M_CSM"] for m in uncens25 if m["R14"] >= 6]
-print(f"Pure s=2 M_CDS,15d/M_CSM: all 27 med={np.median(ratios_all):.2f} [{min(ratios_all):.2f}-{max(ratios_all):.2f}]; uncens R>=6e14 med={np.median(ratios_ext):.2f} [{min(ratios_ext):.2f}-{max(ratios_ext):.2f}]")
-assert np.median(ratios_ext) > 3.0
-
-# He II visibility window shrinkage
 frac_off = [m["t_off_HeII"] / m["t_IIn"] for m in uncens25]
 frac_r10 = [m["t_off_HeII"] / m["t_IIn"] for m in uncens25 if m["R14"] == 10]
-print(f"He II recombination shrinkage t_off/t_IIn: all 23 med={np.median(frac_off):.3f} [{min(frac_off):.3f}-{max(frac_off):.3f}]; R=10e14 med={np.median(frac_r10):.3f}")
+print(f"Pure s=2 M_CDS,15d/M_CSM: all 27 med={np.median(ratios_all):.2f} [{min(ratios_all):.2f}-{max(ratios_all):.2f}]; uncens R>=6e14 med={np.median(ratios_ext):.2f} [{min(ratios_ext):.2f}-{max(ratios_ext):.2f}]")
+print(f"He II recombination shrinkage t_off/t_IIn^ub: all 23 med={np.median(frac_off):.3f} [{min(frac_off):.3f}-{max(frac_off):.3f}]; R=10e14 med={np.median(frac_r10):.3f}")
 
 # Joint Multi-Observable Bayesian Inversion of JG+24 (N=39)
 E_g = np.linspace(0.4, 2.5, 22)
@@ -690,18 +761,19 @@ lR_g = np.linspace(0.15, 1.30, 24)
 EE, MM, RR = np.meshgrid(E_g, lM_g, lR_g, indexing="ij")
 lE_g, lMd_g, lR14_g = np.log10(EE / 1.2), MM + 2.0, RR - math.log10(6.0)
 def ev_g(b): return b[0] + b[1]*lE_g + b[2]*lMd_g + b[3]*lR14_g
-p_ti, p_tr, p_lp, p_vj, p_mc = ev_g(b_ti), ev_g(b_tr), ev_g(b_lp), ev_g(b_vj), ev_g(b_mc)
-# Exact Table 1 M_CSM fit (max rel err 7.7%)
+
 t1_pts = np.array([[m["Mdot"], m["R14"], m["M_CSM"]] for m in d25[:9]])
-X_t1 = np.column_stack([np.ones(9), t1_pts[:,0], t1_pts[:,0]*(t1_pts[:,1]-0.454)])
-c_mc, _, _, _ = np.linalg.lstsq(X_t1, t1_pts[:,2], rcond=None)
+c_mc = np.linalg.lstsq(np.column_stack([np.ones(9), t1_pts[:,0], t1_pts[:,0]*(t1_pts[:,1]-0.454)]), t1_pts[:,2], rcond=None)[0]
 p_M_CSM = np.maximum(c_mc[0] + c_mc[1]*(10.0**MM) + c_mc[2]*(10.0**MM)*(10.0**RR - 0.454), 1e-4)
 log_prior = -0.5 * ((np.log10(EE / 1.2)) / 0.25) ** 2
 
 jg_39 = DATA["jg_39"]
+jg_t0_err = DATA["jg_t0_err"]
+jg_marginal = DATA["jg_marginal"]
 assert len(jg_39) == 39
 
-def run_jg_inversion(use_vmax=True):
+def run_jg_inversion(b_ti_use, use_vmax=True):
+    p_ti, p_tr, p_lp, p_vj, p_mc = ev_g(b_ti_use), ev_g(b_tr), ev_g(b_lp), ev_g(b_vj), ev_g(b_mc)
     out = []
     for row in jg_39:
         sn, cls, ti_v, ti_e, ti_f, ph_v, ions, vm_v, mc_v, mc_f, lp_v, lp_e, lp_f, tr_v, tr_e, tr_f, ma, mb = row
@@ -739,9 +811,13 @@ def run_jg_inversion(use_vmax=True):
         })
     return out
 
-inv4 = run_jg_inversion(use_vmax=True)
-inv3 = run_jg_inversion(use_vmax=False)
-for tag, res in [("4-obs (+V_max)", inv4), ("3-obs (no V_max)", inv3)]:
+# Primary: interval-censored all-27-model calibration; sensitivity check: OLS_ub
+inv4_iv = run_jg_inversion(b_ti_iv_he, use_vmax=True)
+inv3_iv = run_jg_inversion(b_ti_iv_he, use_vmax=False)
+inv4_ub = run_jg_inversion(b_ti_ub, use_vmax=True)
+inv3_ub = run_jg_inversion(b_ti_ub, use_vmax=False)
+
+for tag, res in [("4-obs IV_27 (primary)", inv4_iv), ("3-obs IV_27 (no V_max)", inv3_iv), ("4-obs OLS_ub (check)", inv4_ub)]:
     print(f"JG+24 Bayesian inversion ({tag}):")
     for c in (1, 2, 3):
         sub = [r for r in res if r["cls"] == c]
@@ -751,43 +827,113 @@ for tag, res in [("4-obs (+V_max)", inv4), ("3-obs (no V_max)", inv3)]:
               f"R={np.median([r['R14'][1] for r in sub]):.2f}e14, M_CSM={np.median([r['M_CSM'][1] for r in sub]):.3f} M, "
               f"M_CDS_1D={np.median([r['M_CDS_1D'][1] for r in sub]):.3f} M")
 
-det_rat = [r["M_CDS_obs"] / r["M_CDS_1D"][1] for r in inv3 if r["M_CDS_flag"] == "="]
-ul_below = sum(1 for r in inv3 if r["M_CDS_flag"] == "<" and r["M_CDS_obs"] < r["M_CDS_1D"][1])
-ul_tot = sum(1 for r in inv3 if r["M_CDS_flag"] == "<")
-zd4 = [r for r in inv4 if r["sn"] == "2018zd"][0]
-print(f"Benchmark SN 2018zd (4-obs): E={zd4['E'][1]:.2f} foe [{zd4['E'][0]:.2f}-{zd4['E'][2]:.2f}], logMdot={zd4['lM'][1]:+.2f}, R={zd4['R14'][1]:.1f}e14 cm, M_CSM={zd4['M_CSM'][1]:.3f} M, M_CDS_1D={zd4['M_CDS_1D'][1]:.3f} M vs JG fixed-E M_CDS={zd4['M_CDS_obs']} M")
-print(f"Circularity-free M_CDS_JG / M_CDS_1D (3-obs): dets (n={len(det_rat)}) med={np.median(det_rat):.2f} (IQR {np.percentile(det_rat,25):.2f}-{np.percentile(det_rat,75):.2f}); ULs below 1D={ul_below}/{ul_tot}")
-assert ul_tot == 6 and ul_below == 6 and zd4["M_CDS_1D"][1] < 0.35
+zd4 = [r for r in inv4_iv if r["sn"] == "2018zd"][0]
+det_rat_iv = [r["M_CDS_obs"] / r["M_CDS_1D"][1] for r in inv3_iv if r["M_CDS_flag"] == "="]
+det_rat_ub = [r["M_CDS_obs"] / r["M_CDS_1D"][1] for r in inv3_ub if r["M_CDS_flag"] == "="]
+ul_below_iv = sum(1 for r in inv3_iv if r["M_CDS_flag"] == "<" and r["M_CDS_obs"] < r["M_CDS_1D"][1])
+ul_tot_iv = sum(1 for r in inv3_iv if r["M_CDS_flag"] == "<")
+print(f"Benchmark SN 2018zd (4-obs IV_27): E={zd4['E'][1]:.2f} foe [{zd4['E'][0]:.2f}-{zd4['E'][2]:.2f}], logMdot={zd4['lM'][1]:+.2f}, R={zd4['R14'][1]:.2f}e14 cm, M_CSM={zd4['M_CSM'][1]:.3f} M, M_CDS_1D={zd4['M_CDS_1D'][1]:.3f} M vs JG fixed-E M_CDS={zd4['M_CDS_obs']} M")
+print(f"Circularity-free M_CDS_JG / M_CDS_1D (3-obs IV_27): dets (n={len(det_rat_iv)}) med={np.median(det_rat_iv):.2f} (IQR {np.percentile(det_rat_iv,25):.2f}-{np.percentile(det_rat_iv,75):.2f}); ULs below 1D={ul_below_iv}/{ul_tot_iv} (OLS_ub med={np.median(det_rat_ub):.2f})")
+assert ul_tot_iv == 6 and ul_below_iv == 6 and zd4["M_CDS_1D"][1] < 0.30
 
-# Non-LTE Composition & Simultaneous Adjacent-Ion Asymmetry Test
-def in_ivs(t, ivs, tol=0.15):
+# Non-LTE Line-Visibility Audit (Object-Consistent Posterior Weighting + Published sigma_t0)
+# First audit JG+24 sample flags and timing uncertainties
+dt0_vals = [jg_t0_err[r[0]] for r in jg_39]
+n_he2_all = sum(1 for r in jg_39 if r[6][2] == 1)
+k_he1_all = sum(1 for r in jg_39 if r[6][1] == 1)
+k_he1_firm = sum(1 for r in jg_39 if r[6][1] == 1 and jg_marginal[r[0]][1] == 0)
+k_he1_c1 = sum(1 for r in jg_39 if r[1] == 1 and r[6][1] == 1)
+k_c34_all = sum(1 for r in jg_39 if r[6][3] == 1 and r[6][4] == 1)
+k_c34_firm = sum(1 for r in jg_39 if r[6][3] == 1 and r[6][4] == 1 and jg_marginal[r[0]][3] == 0 and jg_marginal[r[0]][4] == 0)
+print(f"JG+24 flag audit: HeII=Y in {n_he2_all}/39 (selection); HeI={k_he1_all}/38 (all {k_he1_c1}/9 in Class 1; {k_he1_all-k_he1_firm} marginal Y^c, {k_he1_firm} firm Y); CIII+CIV={k_c34_all}/38 ({k_c34_all-k_c34_firm} marginal Y^c, {k_c34_firm} firm Y+Y [2020pni])")
+print(f"JG+24 published sigma_t0 (N=39): med={np.median(dt0_vals):.2f} d, IQR=[{np.percentile(dt0_vals,25):.2f}, {np.percentile(dt0_vals,75):.2f}] d, range=[{min(dt0_vals):.2f}, {max(dt0_vals):.2f}] d")
+assert n_he2_all == 39 and k_he1_all == 9 and k_he1_firm == 4 and k_he1_c1 == 9 and k_c34_all == 3 and k_c34_firm == 1
+
+def in_ivs(t, ivs, tol):
     return any((a - tol) <= t <= (b + tol) for a, b in ivs)
 
+def poibin_sf(ps, k_obs):
+    dp = np.array([1.0])
+    for p in ps:
+        dp = np.convolve(dp, [1.0 - p, p])
+    return float(np.sum(dp[k_obs:]))
+
+# Document why previous grid-averaged +/-0.15 d asymmetry claim was withdrawn (exact tolerance scan)
 obs_ph = [r[5] for r in jg_39 if r[5] is not None]
-for tag, msub in [("Mdot<=0.01 (18)", [m for m in d25 if m["Mdot"] <= 0.01]), ("All 27", d25)]:
-    nv = 0
-    cnt = {k: 0 for k in ("HeI", "CIII", "CIV", "NIII_CIII", "NIV", "He12", "C34", "N34")}
-    for ph in obs_ph:
-        for m in msub:
-            if not in_ivs(ph, m["ions"]["HeII"]): continue
-            nv += 1
-            for k in ("HeI", "CIII", "CIV", "NIII_CIII", "NIV"):
-                if in_ivs(ph, m["ions"][k]): cnt[k] += 1
-            if in_ivs(ph, m["ions"]["HeI"]): cnt["He12"] += 1
-            if in_ivs(ph, m["ions"]["CIII"]) and in_ivs(ph, m["ions"]["CIV"]): cnt["C34"] += 1
-            if in_ivs(ph, m["ions"]["NIII_CIII"]) and in_ivs(ph, m["ions"]["NIV"]): cnt["N34"] += 1
-    # Observed counts in JG+24 (ions indices: 0=HI,1=HeI,2=HeII,3=CIII,4=CIV,5=NIII,6=NIV)
-    k_he12 = sum(1 for r in jg_39 if r[6][1] == 1 and r[6][2] == 1)
-    n_he12 = sum(1 for r in jg_39 if r[6][1] != -1 and r[6][2] != -1)
-    k_c34  = sum(1 for r in jg_39 if r[6][3] == 1 and r[6][4] == 1)
-    n_c34  = sum(1 for r in jg_39 if r[6][3] != -1 and r[6][4] != -1)
-    p_he12 = stats.binomtest(k_he12, n_he12, max(cnt["He12"]/nv, 1e-9), alternative="greater").pvalue
-    p_c34  = stats.binomtest(k_c34, n_c34, max(cnt["C34"]/nv, 1e-9), alternative="greater").pvalue if cnt["C34"] > 0 else 0.0
-    print(f"Non-LTE 1D ({tag}, nv={nv}): CIII={cnt['CIII']/nv*100:.1f}% (obs 4/38=10.5%), CIV={cnt['CIV']/nv*100:.1f}% (obs 21/39=53.8%), "
-          f"NIII-CIII={cnt['NIII_CIII']/nv*100:.1f}% (obs 20/39=51.3%) | "
-          f"HeI+HeII={cnt['He12']/nv*100:.2f}% vs {k_he12}/{n_he12} ({k_he12/n_he12*100:.1f}%, p={p_he12:.2e}) | "
-          f"CIII+CIV={cnt['C34']/nv*100:.2f}% vs {k_c34}/{n_c34} ({k_c34/n_c34*100:.1f}%, p={p_c34:.2e})")
-    assert p_he12 < 1e-3 and p_c34 < 2e-3
+print("Withdrawn grid-averaged tolerance scan (documenting fragility for CHANGES.md):")
+for tol in (0.15, 0.30, 0.50):
+    parts = []
+    for tag, msub in [("M<=0.01", [m for m in d25 if m["Mdot"] <= 0.01]), ("All27", d25)]:
+        nv = he12 = c34 = 0
+        for ph in obs_ph:
+            for m in msub:
+                if not in_ivs(ph, m["ions"]["HeII"], tol): continue
+                nv += 1
+                if in_ivs(ph, m["ions"]["HeI"], tol): he12 += 1
+                if in_ivs(ph, m["ions"]["CIII"], tol) and in_ivs(ph, m["ions"]["CIV"], tol): c34 += 1
+        p_he = stats.binomtest(9, 38, max(he12/nv, 1e-9), alternative="greater").pvalue
+        p_c  = stats.binomtest(3, 38, max(c34/nv, 1e-9), alternative="greater").pvalue if c34 > 0 else 0.0
+        parts.append(f"{tag}: He p={p_he:.3g}, C34 p={p_c:.3g}")
+    print(f"  grid-avg tol=+/-{tol:.2f}d | " + " | ".join(parts))
+
+# Proper per-object posterior-weighted model matching + Gaussian sigma_t0 marginalization
+print("Object-consistent 27-model posterior-weighted + Gaussian(sigma_t0) NLTE audit:")
+nlte_summary = {}
+for snap_tol in (0.00, 0.15, 0.25, 0.50):
+    exp_cnt = {k: 0.0 for k in ("HeI", "CIII", "CIV", "NIII_CIII", "C34")}
+    n_valid = 0
+    p_he_l, p_c34_l = [], []
+    for r in jg_39:
+        sn, cls, ti_v, ti_e, ti_f, ph, ions, vm_v, mc_v, mc_f, lp_v, lp_e, lp_f, tr_v, tr_e, tr_f, ma, mb = r
+        dt0 = jg_t0_err[sn]
+        ll = np.zeros(27)
+        for k, m in enumerate(d25):
+            so = (ti_e / (ti_v * math.log(10.0))) if ti_e is not None else 0.10
+            st = math.hypot(0.10, so)
+            if m["cens"]: ll[k] += stats.norm.logsf(math.log10(15.0), loc=math.log10(ti_v), scale=st)
+            else:
+                ti_mid = math.sqrt(m["t_off_HeII"] * m["t_IIn"])
+                ll[k] += -0.5 * ((math.log10(ti_mid) - math.log10(ti_v)) / st) ** 2
+            if lp_v is not None:
+                stl = math.hypot(0.25, lp_e if lp_e is not None else 0.15)
+                if lp_f == "=": ll[k] += -0.5 * ((math.log10(m["L_peak"]) - lp_v) / stl) ** 2
+                elif lp_f == ">": ll[k] += stats.norm.logsf(lp_v, loc=math.log10(m["L_peak"]), scale=stl)
+            if tr_v is not None and tr_v > 0:
+                sot = (tr_e / (tr_v * math.log(10.0))) if tr_e is not None else 0.15
+                stt = math.hypot(0.18, sot)
+                if tr_f == "=": ll[k] += -0.5 * ((math.log10(m["t_rise"]) - math.log10(tr_v)) / stt) ** 2
+                elif tr_f == "<": ll[k] += stats.norm.logcdf(math.log10(tr_v), loc=math.log10(m["t_rise"]), scale=stt)
+                elif tr_f == ">": ll[k] += stats.norm.logsf(math.log10(tr_v), loc=math.log10(m["t_rise"]), scale=stt)
+            if vm_v is not None and vm_v > 0:
+                ll[k] += -0.5 * ((math.log10(m["V_ej15"]) - math.log10(vm_v)) / 0.10) ** 2
+        ll -= np.max(ll); mw = np.exp(ll); mw /= mw.sum()
+        ts = np.linspace(max(0.1, ph - 2.5*dt0), ph + 2.5*dt0, 81)
+        ws = stats.norm.pdf(ts, loc=ph, scale=max(dt0, 0.05)); ws /= ws.sum()
+        w_h2 = 0.0
+        wk = {k: 0.0 for k in exp_cnt}
+        for k, m in enumerate(d25):
+            if mw[k] < 1e-6: continue
+            for tv, wv in zip(ts, ws):
+                if in_ivs(tv, m["ions"]["HeII"], snap_tol):
+                    w_h2 += mw[k] * wv
+                    for ion_k in ("HeI", "CIII", "CIV", "NIII_CIII"):
+                        if in_ivs(tv, m["ions"][ion_k], snap_tol): wk[ion_k] += mw[k] * wv
+                    if in_ivs(tv, m["ions"]["CIII"], snap_tol) and in_ivs(tv, m["ions"]["CIV"], snap_tol):
+                        wk["C34"] += mw[k] * wv
+        if w_h2 > 0:
+            n_valid += 1
+            for ion_k in exp_cnt: exp_cnt[ion_k] += wk[ion_k] / w_h2
+            if ions[1] != -1:
+                p_he_l.append(wk["HeI"] / w_h2)
+                p_c34_l.append(wk["C34"] / w_h2)
+    p9, p4 = poibin_sf(p_he_l, 9), poibin_sf(p_he_l, 4)
+    p3, p1 = poibin_sf(p_c34_l, 3), poibin_sf(p_c34_l, 1)
+    nlte_summary[snap_tol] = (p9, p4, p3, p1)
+    print(f"  snap_tol=+/-{snap_tol:.2f}d: CIII={exp_cnt['CIII']/n_valid*100:4.1f}% (obs 10.5%), CIV={exp_cnt['CIV']/n_valid*100:4.1f}% (obs 53.8%), "
+          f"NIII-CIII={exp_cnt['NIII_CIII']/n_valid*100:4.1f}% (obs 51.3%) | "
+          f"E[HeI]={sum(p_he_l):4.2f} (p_all9={p9:.3g}, p_firm4={p4:.3g}) | "
+          f"E[C34]={sum(p_c34_l):4.2f} (p_all3={p3:.3g}, p_firm1={p1:.3g})")
+assert nlte_summary[0.00][1] > 0.15 and nlte_summary[0.25][2] > 0.15 and nlte_summary[0.50][0] > 0.10
 
 # Boian & Groh (2020) Table 2 (N=17)
 bg17 = DATA["bg17"]
@@ -802,10 +948,10 @@ for lab, k in [("Strict CNO (10/17)", n_cno), ("CNO + SOL/CNO (15/17)", n_cno + 
     print(f"Boian & Groh (2020) {lab}: Jeffreys Beta med={q50*100:.1f}%, 68% CI=[{q16*100:.1f}%, {q84*100:.1f}%]")
 
 # ===========================================================================
-# PART 2: HINDS ET AL. (2025) AUDIT & SPECTROSCOPIC FALSIFICATION
+# PART 2: HINDS ET AL. (2025) SYSTEMATIC CATALOG AUDIT & SPECTROSCOPIC CROSS-MATCH
 # ===========================================================================
 print("\n" + "=" * 78)
-print("PART 2: HINDS ET AL. (2025) CATALOG AUDIT & NON-LTE FALSIFICATION")
+print("PART 2: HINDS ET AL. (2025) CATALOG AUDIT & SPECTROSCOPIC CROSS-MATCH")
 print("=" * 78)
 
 h_all = DATA["hinds"]
@@ -814,7 +960,6 @@ assert len(sn2_h) == 377
 t25 = np.array([r[2] for r in sn2_h])
 mg  = np.array([r[3] for r in sn2_h])
 mc  = np.array([r[4] for r in sn2_h])
-mlr = np.array([r[5] for r in sn2_h])
 rc  = np.array([r[6] for r in sn2_h])
 ahg = np.array([r[7] for r in sn2_h])
 wg  = np.array([r[9] for r in sn2_h])
@@ -843,7 +988,7 @@ print(f"Luminosity sign reversal: t<=5d rho={r_le5.statistic:+.4f} (p={r_le5.pva
 h_by_sn = {r[0]: r for r in sn2_h}
 for c1_sn in ("2022prv", "2022pgf", "2018leh"):
     r = h_by_sn[c1_sn]
-    print(f"  Misclassified long-rising flasher {c1_sn}: t25={r[2]:.2f} d (>5d), M_CSM={r[4]:.5f} Msun (<10^-2.5 -> NO CSM)")
+    print(f"  Misclassified long-rising Class 1 flasher {c1_sn}: t25={r[2]:.2f} d (>5d), M_CSM={r[4]:.5f} Msun (<10^-2.5)")
     assert r[2] > 5.0 and r[4] < 0.001
 assert cliff_ratio > 95.0 and u_cliff < 2e-4 and r_le5.statistic < -0.55 and r_gt5.statistic > 0.25
 
@@ -869,7 +1014,7 @@ print(f"Dusty SNe (A_host,g>0): {int(np.sum(dusty))}/377 carry {dusty_sh*100:.2f
 print(f"Weighted CI: HT SE={se_ht*100:.2f}%, 50k bootstrap 68%=[{q16*100:.2f}%, {q84*100:.2f}%], 95%=[{q025*100:.2f}%, {q975*100:.2f}%]")
 assert ess_g < 35.0 and top3_sh > 0.25 and abs(w_18cyg - 0.0830) < 0.002 and (q84 - q16) > 0.13
 
-# Spectroscopic Cross-Match & Non-LTE False-Positive Falsification
+# Spectroscopic Cross-Match (balanced evaluation: rank separation vs threshold FPR & model tension)
 h_map = {r[0]: r for r in sn2_h}
 b_map = {r[0]: (r[1], r[2]) for r in DATA["bruch_ii"]}
 snr_map = DATA["sedm_snr"]
@@ -920,29 +1065,36 @@ for lab, fls, nos in [
     p_mw = stats.mannwhitneyu(mf, mn).pvalue
     auc = stats.mannwhitneyu(mf, mn, alternative="greater").statistic / (len(mf) * len(mn))
     print(f"  {lab:32s}: FL={tp:2d}/{len(fls):2d} ({tp/len(fls)*100:5.1f}%) vs NON={fp:2d}/{len(nos):2d} ({fp/len(nos)*100:5.1f}%) | Fisher p={p_fish:.4f}, MW p={p_mw:.4f}, AUC={auc:.3f}")
-    assert p_fish > 0.15
 
-# Non-LTE radiative-transfer falsification of every false positive (check all flash-free epochs per SN)
+# Odds ratio & Clopper-Pearson FPR CI at 10^-2.5, plus high-mass cut (>0.03686 Msun)
+or_lo_cut = stats.contingency.odds_ratio([[23, 5], [10, 4]])
+or_lo_ci = or_lo_cut.confidence_interval(0.95)
+fpr_lo, fpr_hi = stats.beta.ppf([0.025, 0.975], [10, 11], [5, 4])
+print(f"At 10^-2.5 Msun (A1): OR={or_lo_cut.statistic:.2f} (95% CI [{or_lo_ci.low:.2f}, {or_lo_ci.high:.2f}]); flash-free FPR=10/14=71.4% (95% CP CI [{fpr_lo*100:.1f}%, {fpr_hi*100:.1f}%]); med M_CSM FL={np.median([r['h'][4] for r in fl_A]):.4f} vs NON={np.median([r['h'][4] for r in no_A]):.4f} Msun")
+
+max_no_mcsm = max(r["h"][4] for r in no_A)
+fl_above_max = sum(1 for r in fl_A if r["h"][4] > max_no_mcsm)
+p_hi_cut = stats.fisher_exact([[fl_above_max, len(fl_A)-fl_above_max], [0, len(no_A)]]).pvalue
+m_hi_cat = mc > max_no_mcsm
+m_01_cat = mc >= 0.01
+print(f"High-mass regime (M_CSM > {max_no_mcsm:.5f} Msun): FL={fl_above_max}/{len(fl_A)} ({fl_above_max/len(fl_A)*100:.1f}%) vs NON=0/{len(no_A)} (Fisher p={p_hi_cut:.4f}); full catalog vol={wg_n[m_hi_cat].sum()*100:.2f}% (Weight_g) / {wr_n[m_hi_cat].sum()*100:.2f}% (Weight_r); >=0.01 Msun={wg_n[m_01_cat].sum()*100:.2f}% / {wr_n[m_01_cat].sum()*100:.2f}%")
+assert max_no_mcsm < 0.037 and fl_above_max == 14 and p_hi_cut < 0.002
+
+# Cross-model tension check: evaluate 10 flash-free SNe above 10^-2.5 on 2510.17676 s=2 NLTE scalings
 fp_recs = [r for r in no_A if r["h"][4] >= thresh]
 n_brack = 0
 for r in fp_recs:
     mc_i, r14_i = r["h"][4], r["h"][6]
     mdot50 = mc_i * (50e5 * 3.1557e7) / ((r14_i - 0.454) * 1e14)
-    ti_12 = 10.0 ** (b_ti[0] + b_ti[2]*math.log10(mdot50/0.01) + b_ti[3]*math.log10(r14_i/6.0))
+    ti_12 = 10.0 ** (b_ti_iv_he[0] + b_ti_iv_he[2]*math.log10(mdot50/0.01) + b_ti_iv_he[3]*math.log10(r14_i/6.0))
     on_12 = 10.0 ** (b_on[0] + b_on[2]*math.log10(mdot50/0.01) + b_on[3]*math.log10(r14_i/6.0))
     of_12 = 10.0 ** (b_of[0] + b_of[2]*math.log10(mdot50/0.01) + b_of[3]*math.log10(r14_i/6.0))
     of_18 = 10.0 ** (b_of[0] + b_of[1]*math.log10(1.8/1.2) + b_of[2]*math.log10(mdot50/0.01) + b_of[3]*math.log10(r14_i/6.0))
     ok = any(on_12 <= ts <= of_18 for ts in r["t_specs"])
-    if ok:
-        n_brack += 1
-    print(f"    FP {r['sn']:8s}: t_spec={r['t_specs']} d | H25 M={mc_i:.4f}, R={r14_i:.2f}e14 -> pred t_IIn={ti_12:.2f}d, HeII=[{on_12:.2f}-{of_12:.2f}]d (E1.8 off={of_18:.2f}d) [{'INSIDE' if ok else 'PRE-ONSET/EDGE'}]")
-print(f"Non-LTE falsification of Hinds+25 FPs: {n_brack}/{len(fp_recs)} FPs have a flash-free spectrum strictly inside [t_on^HeII, t_off^HeII(E=1.8 foe)] (10th is 2018iuq at 0.105d)")
+    if ok: n_brack += 1
+    print(f"    FP {r['sn']:8s}: t_spec={r['t_specs']} d | H25 M={mc_i:.4f}, R={r14_i:.2f}e14 -> s=2 pred t_IIn={ti_12:.2f}d, HeII=[{on_12:.2f}-{of_12:.2f}]d (E1.8 off={of_18:.2f}d) [{'INSIDE' if ok else 'PRE-ONSET'}]")
+print(f"Cross-model tension (M23 STELLA vs 2510.17676 s=2 NLTE): {n_brack}/{len(fp_recs)} flash-free SNe above 10^-2.5 have flash-free spectra inside [t_on^HeII, t_off^HeII(1.8 foe)]")
 assert n_brack == 9 and len(fp_recs) == 10
-
-max_no_mcsm = max(r["h"][4] for r in no_A)
-fl_above_max = sum(1 for r in fl_A if r["h"][4] > max_no_mcsm)
-print(f"Continuous threshold check: max clean non-flasher M_CSM={max_no_mcsm:.5f} Msun (0/{len(no_A)} above vs {fl_above_max}/{len(fl_A)}={fl_above_max/len(fl_A)*100:.1f}% of flashers)")
-assert max_no_mcsm < 0.037 and fl_above_max == 14
 
 # ===========================================================================
 # PART 3: UNTARGETED BRUCH+23 (N=127) SURVIVAL & INTERNAL VOLUMETRIC BOUNDS
@@ -951,7 +1103,6 @@ print("\n" + "=" * 78)
 print("PART 3: BRUCH+23 (N=127) SURVIVAL MLE, TWO-SIDED He II WINDOW & VOLUMETRIC")
 print("=" * 78)
 
-# Internal Bruch+23 Table 4 luminosity comparison (17 Golden 2-Day SNe)
 bt4 = DATA["bruch_t4"]
 assert len(bt4) == 17
 for band, idx_b in [("r", 2), ("g", 3)]:
@@ -960,7 +1111,6 @@ for band, idx_b in [("r", 2), ("g", 3)]:
     no_m = np.array([v[idx_b] for v in bt4.values() if v[0] == "no" and v[idx_b] is not None])
     print(f"Bruch+23 Table 4 {band}-band: yes+yes? mean={np.mean(fl_m):.2f} vs no={np.mean(no_m):.2f} (Delta={np.mean(fl_m)-np.mean(no_m):+.2f}, MW p={stats.mannwhitneyu(fl_m, no_m).pvalue:.3f}); strict yes Delta={np.mean(fl_s)-np.mean(no_m):+.2f}")
 
-# Censored survival MLE on Clean (SNR>=15, N=120, 26 flashers) and All 127
 b_clean = [(sn, t1, 1 if fl in ("yes", "yes?") else 0) for sn, t1, fl in DATA["bruch_ii"]
            if not (sn in snr_map and snr_map[sn] < 15.0)]
 assert len(b_clean) == 120 and sum(x[2] for x in b_clean) == 26
@@ -1006,33 +1156,32 @@ for tag, r in [("M1 (c_on=0.00)", r_m1_0), ("M1 (c_on=0.10)", r_m1_1), ("M2 (c_o
           f"F(>=1d)={r['cum'][1.0]*100:.1f}%, F(>=2d)={r['cum'][2.0]*100:.1f}%, F(>=5d)={r['cum'][5.0]*100:.1f}%")
 assert r_m2_0["bic"] < r_m1_0["bic"] and r_m2_1["bic"] < r_m2_0["bic"] and r_m1_1["f"] > 0.98
 
-# Fast warm-started 200x bootstrap for M1 (c_on=0) and M2 (c_on=0)
 rng_b = np.random.default_rng(20261228)
 for tag, mod, r0 in [("M1 (c_on=0.00)", "M1", r_m1_0), ("M2 (c_on=0.00)", "M2", r_m2_0)]:
     bf_l, c1_l, c2_l, c5_l = [], [], [], []
-    for _ in range(200):
+    for _ in range(500):
         idx = rng_b.integers(0, len(b_clean), size=len(b_clean))
         rb = fit_surv([b_clean[i] for i in idx], mod, 0.0, x0_warm=r0["x"])
         bf_l.append(rb["f"]); c1_l.append(rb["cum"][1.0]); c2_l.append(rb["cum"][2.0]); c5_l.append(rb["cum"][5.0])
     def ci_s(a):
         lo, hi = np.percentile(a, [16, 84])
         return f"[{lo*100:4.1f}%, {hi*100:5.1f}%]"
-    print(f"  Bootstrap 68% CI {tag}: f={ci_s(bf_l)}, F>=1d={ci_s(c1_l)}, F>=2d={ci_s(c2_l)}, F>=5d={ci_s(c5_l)}")
+    print(f"  Bootstrap 68% CI (500x) {tag}: f={ci_s(bf_l)}, F>=1d={ci_s(c1_l)}, F>=2d={ci_s(c2_l)}, F>=5d={ci_s(c5_l)}")
 
 def malm(f_obs, dm):
     return f_obs / (f_obs + (1.0 - f_obs) * (10.0 ** (-0.6 * dm)))
 
-print("Volumetric cumulative F_vol(tau_HeII >= T) [M1..M2] across Delta M:")
+print("Volumetric cumulative F_vol(tau_HeII >= T) [M2..M1] across Delta M:")
 for lab, dm in [("0.00 (unbiased)", 0.0), ("-0.31 (Bruch r)", -0.31), ("-0.68 (Bruch g no-cyg)", -0.68), ("-1.00 (high-CSM)", -1.00)]:
     print(f"  {lab:24s}: >=1d [{malm(r_m2_0['cum'][1.0],dm)*100:4.1f}-{malm(r_m1_0['cum'][1.0],dm)*100:4.1f}%], "
           f">=2d [{malm(r_m2_0['cum'][2.0],dm)*100:4.1f}-{malm(r_m1_0['cum'][2.0],dm)*100:4.1f}%], "
           f">=5d [{malm(r_m2_0['cum'][5.0],dm)*100:4.1f}-{malm(r_m1_0['cum'][5.0],dm)*100:4.1f}%], M1 f_vol={malm(r_m1_0['f'],dm)*100:4.1f}%")
 
 # ===========================================================================
-# PART 4: STRIPPED-ENVELOPE CADENCE/DEPTH DEBIASING (PIRO+21 VS KK24) & SYNTHESIS
+# PART 4: STRIPPED-ENVELOPE EMPIRICAL BOUNDS, VALIDATION DIAGNOSIS & BLIND ZONES
 # ===========================================================================
 print("\n" + "=" * 78)
-print("PART 4: STRIPPED-ENVELOPE EMPIRICAL BOUNDS & ZTF DEBIASING (PIRO+21 VS KK24)")
+print("PART 4: STRIPPED-ENVELOPE EMPIRICAL BOUNDS, VALIDATION & ZTF BLIND ZONES")
 print("=" * 78)
 
 def bb_abs_mag(L_bol, R_ph, nu):
@@ -1111,25 +1260,14 @@ def ni_lc(t_d, M_r2, t2=16.0):
     Mr = M_r2 - 2.5 * np.log10(np.maximum((x**2) * np.exp(1.0 - x**2), 1e-12))
     return Mr + 0.25, Mr
 
-sce_das = [x for x in DAS24_SAMPLE if x[7]]
-assert len(sce_das) == 14
-DAS_MUS = np.array([dist_mod(x[2]) for x in sce_das])
-DAS_MR2 = np.array([x[4] for x in sce_das])
-DAS_DT  = np.array([x[5] for x in sce_das])
-DAS_AV  = np.array([x[6] for x in sce_das])
-
-def sim_eff(lc_fn, cad=2.0, m_lim=20.5, n_mc=500, pop="bts_vol", seed=20261228):
+def sim_eff_bts(lc_fn, cad=2.0, m_lim=20.5, n_mc=600, seed=808):
     rng = np.random.default_rng(seed)
-    if pop == "das_empirical":
-        idx = rng.integers(0, len(sce_das), size=n_mc)
-        mu, mr2, t2, av = DAS_MUS[idx], DAS_MR2[idx], np.clip(DAS_DT[idx] + rng.normal(0, 2, n_mc), 8, 35), DAS_AV[idx]
-    else:
-        mr2 = rng.normal(-17.8, 0.75, size=n_mc)
-        dmax = 10.0 ** ((18.5 - mr2 - 25.0) / 5.0)
-        dmpc = np.maximum(np.minimum(dmax, 360.0) * (rng.random(n_mc) ** (1.0/3.0)), 15.0)
-        mu = 5.0 * np.log10(dmpc) + 25.0
-        t2 = np.clip(rng.normal(17.0, 4.0, size=n_mc), 9.0, 30.0)
-        av = np.abs(rng.normal(0.0, 0.25, size=n_mc))
+    mr2 = rng.normal(-17.8, 0.75, size=n_mc)
+    dmax = 10.0 ** ((18.5 - mr2 - 25.0) / 5.0)
+    dmpc = np.maximum(np.minimum(dmax, 360.0) * (rng.random(n_mc) ** (1.0/3.0)), 15.0)
+    mu = 5.0 * np.log10(dmpc) + 25.0
+    t2 = np.clip(rng.normal(17.0, 4.0, size=n_mc), 9.0, 30.0)
+    av = np.abs(rng.normal(0.0, 0.25, size=n_mc))
     tg0 = np.linspace(0.05, 35.0, 600)
     Mg_c, Mr_c = lc_fn(tg0)
     nw, nd = 0, 0
@@ -1164,38 +1302,63 @@ def sim_eff(lc_fn, cad=2.0, m_lim=20.5, n_mc=500, pop="bts_vol", seed=20261228):
         if bump(tgp, mgo) and bump(trp, mro): nd += 1
     return (nd / nw) if nw > 0 else 0.0
 
-# Strictly empirical bounds
+# 1. Strictly empirical bounds
+sce_das = [x for x in DAS24_SAMPLE if x[7]]
+assert len(sce_das) == 14
 f_obs_sce = 14.0 / 192.0
-f_obs_95 = float(stats.beta.ppf(0.975, 15, 192 - 14))
-print(f"Strictly empirical Type Ibc(BL) SCE: 14/192={f_obs_sce*100:.2f}% (95% CI [{stats.beta.ppf(0.025,14,179)*100:.1f}%, {f_obs_95*100:.1f}%]); Type IIb DP: 43/193={43/193*100:.2f}%; Bruch IIb <2d flash: 2/6={2/6*100:.1f}%")
+ci_sce_lo, ci_sce_hi = float(stats.beta.ppf(0.025, 14, 179)), float(stats.beta.ppf(0.975, 15, 178))
+ci_iib_lo, ci_iib_hi = float(stats.beta.ppf(0.025, 43, 151)), float(stats.beta.ppf(0.975, 44, 150))
+ci_fl2b_lo, ci_fl2b_hi = float(stats.beta.ppf(0.025, 2, 5)), float(stats.beta.ppf(0.975, 3, 4))
+print(f"Strictly empirical rates:")
+print(f"  Das+24 Type Ibc(BL) SCE: 14/192={f_obs_sce*100:.2f}% (95% CP CI [{ci_sce_lo*100:.2f}%, {ci_sce_hi*100:.2f}%]); +3 long-1st-peak: 17/192={17/192*100:.2f}%; lower bound 14/475={14/475*100:.2f}%")
+print(f"  ZTF BTS+CLU Type IIb DP: 43/193={43/193*100:.2f}% (95% CP CI [{ci_iib_lo*100:.1f}%, {ci_iib_hi*100:.1f}%]); Bruch+23 <2d IIb flash: 2/6={2/6*100:.1f}% ([{ci_fl2b_lo*100:.1f}%, {ci_fl2b_hi*100:.1f}%])")
 
-# Benchmark efficiency points (BTS flux-limited pop, cad=2.0 vs 3.0 d) comparing Piro+21 vs KK24
-print("ZTF BTS flux-limited efficiency & 95% CL upper limits (m_lim=20.5, cad=2.0 vs 3.0 d):")
-bench_effs = {}
-for lab, fn in [
-    ("Piro21 (0.003M, 1e13cm)", lambda t: piro21_lc(t, 0.003, 1e13)),
-    ("Piro21 (0.010M, 1e13cm)", lambda t: piro21_lc(t, 0.010, 1e13)),
-    ("Piro21 (0.030M, 3e13cm)", lambda t: piro21_lc(t, 0.030, 3e13)),
-    ("Piro21 (0.030M, 1e14cm)", lambda t: piro21_lc(t, 0.030, 1e14)),
-    ("KK24   (0.003M, 3e13cm)", lambda t: kk24_lc(t, 0.003, 3e13)),
-    ("KK24   (0.010M, 3e14cm)", lambda t: kk24_lc(t, 0.010, 3e14)),
-    ("KK24   (0.030M, 1e14cm)", lambda t: kk24_lc(t, 0.030, 1e14)),
-]:
-    e2 = sim_eff(fn, cad=2.0, n_mc=500, pop="bts_vol", seed=808)
-    e3 = sim_eff(fn, cad=3.0, n_mc=500, pop="bts_vol", seed=808)
-    bench_effs[lab] = (e2, e3)
-    print(f"  {lab:25s}: eps(2d)={e2*100:5.1f}% -> 95%UL={min(1.0,f_obs_95/max(e2,1e-4))*100:5.1f}% | eps(3d)={e3*100:5.1f}% -> 95%UL={min(1.0,f_obs_95/max(e3,1e-4))*100:5.1f}%")
-assert bench_effs["Piro21 (0.010M, 1e13cm)"][0] < 0.20 and bench_effs["KK24   (0.003M, 3e13cm)"][0] < 0.15
-assert bench_effs["Piro21 (0.030M, 1e14cm)"][0] < 0.85 and bench_effs["KK24   (0.030M, 1e14cm)"][0] < 0.85
+# 2. Validation diagnosis explaining withdrawal of the previous 15-35% debiased incidence
+# Audit Das+24 heterogeneity & OOM CSM-BO optical depths
+n_faint_clu = sum(1 for x in sce_das if x[4] > -16.5)
+r_m12 = stats.pearsonr([x[3] for x in sce_das], [x[4] for x in sce_das])
+taus_oom = [0.2 * (x[11]*1e-3*M_SUN) / (4.0*math.pi*((x[12]*R_SUN)**2)) for x in sce_das]
+n_thin_oom = sum(1 for t in taus_oom if t < 1.0)
+print(f"Das+24 sample validation audit: {n_faint_clu}/14 faint CLU-like events (M_r2 in [-16.4, -14.8]); M_r1-M_r2 Pearson r={r_m12.statistic:.2f} (p={r_m12.pvalue:.2e}); table_oom_csmbo optically thin (tau0<1) in {n_thin_oom}/14 SNe (min={min(taus_oom):.2e}, med={np.median(taus_oom):.3f}, max={max(taus_oom):.2f})")
+assert n_faint_clu == 6 and n_thin_oom == 13
 
-# Per-SN cadence-debiased incidence on Das+24 detected domain (N=14 SCE, BTS pop)
+# Reproducing exact Horvitz-Thompson failure of the withdrawn uncorrelated-BTS estimator
 for cad in (2.0, 3.0):
-    ep = np.mean([sim_eff(lambda t, m=x[10]*1e-2, r=x[9]*R_SUN, e=x[8]*1e49: piro21_lc(t, m, r, E_e=e), cad=cad, n_mc=350, pop="bts_vol", seed=303) for x in sce_das])
-    ek = np.mean([sim_eff(lambda t, m=x[11]*1e-3, r=x[12]*R_SUN: kk24_lc(t, m, r), cad=cad, n_mc=350, pop="bts_vol", seed=404) for x in sce_das])
-    print(f"Das+24 N=14 SCE debiased incidence (BTS pop, cad={cad:.1f}d): Piro+21 mean_eps={ep*100:.1f}% -> {f_obs_sce/ep*100:.1f}% | KK24 mean_eps={ek*100:.1f}% -> {f_obs_sce/ek*100:.1f}%")
-    assert f_obs_sce / ek > 0.14 and f_obs_sce / ep > 0.22
+    ep_objs = [sim_eff_bts(lambda t, m=x[10]*1e-2, r=x[9]*R_SUN, e=x[8]*1e49: piro21_lc(t, m, r, E_e=e), cad=cad, m_lim=20.5, n_mc=350, seed=303) for x in sce_das]
+    ek_objs = [sim_eff_bts(lambda t, m=x[11]*1e-3, r=x[12]*R_SUN: kk24_lc(t, m, r), cad=cad, m_lim=20.5, n_mc=350, seed=404) for x in sce_das]
+    zeros_p = [sce_das[i][0] for i, e in enumerate(ep_objs) if e == 0.0]
+    naive_p = f_obs_sce / float(np.mean(ep_objs))
+    naive_k = f_obs_sce / float(np.mean(ek_objs))
+    ht_k = sum(1.0 / e for e in ek_objs) / 192.0 if all(e > 0 for e in ek_objs) else float("inf")
+    print(f"Withdrawn estimator check (cad={cad:.1f}d, BTS pop): naive (14/192)/mean(eps) Piro={naive_p*100:.1f}%, KK24={naive_k*100:.1f}% | TRUE HT sum(1/eps)/192: Piro zeros={zeros_p} (diverges, min nonzero={min(e for e in ep_objs if e>0)*100:.1f}%), KK24(oom_csmbo)={ht_k*100:.1f}% (min eps={min(ek_objs)*100:.1f}%)")
+    assert "2021nng" in zeros_p
 
-# BTS volumetric shares (IIn / II, Ibn+Icn / H-poor) & Ni+26 Ibn/Icn medians
+# 3. Illustrative single-point ZTF BTS-like visibility maps (valid model domains only: tau0 > 30 for KK24)
+print("Illustrative single-point ZTF BTS-like visibility eps(M, R) (5-sig 20.5 vs 3-sig forced 21.05):")
+bench_pts = [
+    ("Piro21 (0.003M, 1e13cm)", lambda t: piro21_lc(t, 0.003, 1e13), None),
+    ("Piro21 (0.010M, 1e13cm)", lambda t: piro21_lc(t, 0.010, 1e13), None),
+    ("Piro21 (0.030M, 3e13cm)", lambda t: piro21_lc(t, 0.030, 3e13), None),
+    ("Piro21 (0.030M, 1e14cm)", lambda t: piro21_lc(t, 0.030, 1e14), None),
+    ("KK24   (0.003M, 3e13cm)", lambda t: kk24_lc(t, 0.003, 3e13), 0.2*0.003*M_SUN/(4*math.pi*(3e13)**2)),
+    ("KK24   (0.010M, 1e14cm)", lambda t: kk24_lc(t, 0.010, 1e14), 0.2*0.010*M_SUN/(4*math.pi*(1e14)**2)),
+    ("KK24   (0.030M, 1e14cm)", lambda t: kk24_lc(t, 0.030, 1e14), 0.2*0.030*M_SUN/(4*math.pi*(1e14)**2)),
+    ("KK24   (0.100M, 3e14cm)", lambda t: kk24_lc(t, 0.100, 3e14), 0.2*0.100*M_SUN/(4*math.pi*(3e14)**2)),
+]
+bench_out = {}
+for lab, fn, tau0 in bench_pts:
+    if tau0 is not None:
+        assert tau0 > 30.0
+    e2_5 = sim_eff_bts(fn, cad=2.0, m_lim=20.5, n_mc=600, seed=808)
+    e3_5 = sim_eff_bts(fn, cad=3.0, m_lim=20.5, n_mc=600, seed=808)
+    e2_3 = sim_eff_bts(fn, cad=2.0, m_lim=21.05, n_mc=600, seed=808)
+    e3_3 = sim_eff_bts(fn, cad=3.0, m_lim=21.05, n_mc=600, seed=808)
+    bench_out[lab] = (e2_5, e3_5, e2_3, e3_3)
+    ts = f"tau0={tau0:5.1f}" if tau0 is not None else "   SCE    "
+    print(f"  {lab:25s} [{ts}] | 20.5: 2d={e2_5*100:5.1f}%, 3d={e3_5*100:5.1f}% | 21.05: 2d={e2_3*100:5.1f}%, 3d={e3_3*100:5.1f}%")
+assert bench_out["Piro21 (0.010M, 1e13cm)"][2] < 0.20 and bench_out["KK24   (0.003M, 3e13cm)"][2] < 0.15
+
+# 4. BTS volumetric shares (IIn / II, Ibn+Icn / H-poor) & Ni+26 Ibn/Icn medians
 h_wg_cls = {"II": 0.0, "IIn": 0.0, "IIb": 0.0}
 for r in h_all:
     h_wg_cls[r[1]] += r[9]

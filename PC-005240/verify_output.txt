@@ -1,43 +1,64 @@
-==============================================================================
-MODULE A: PUBLISHED YBCO PARAMETERS & EXACT LONDON COUNTERFLOW BOUNDS
-==============================================================================
-Homann (2309.04531) Table I self-check: J0 = 35.72 K (3.078 meV), lambda_ab = 323.8 nm, Omega_s/2pi = 6.29 THz, t_s/t_ab = 0.0684
+==================================================================================
+MODULE A: BILAYER MAXWELL-LONDON CONSISTENCY AUDIT & BARE-STIFFNESS SENSITIVITY
+==================================================================================
+NOTE: Results below evaluate the homogeneous bilayer London formula and the
+classical XY parameterization J0 = rho_s^exp(0). Because bare local stiffness
+in real YBCO may exceed measured T->0 macroscopic rho_s(0) (e.g., via zero-point
+quantum fluctuations or inhomogeneity), these are model-conditional estimates
+and internal consistency checks of arXiv:2410.12919 / 2505.03358, NOT proven
+model-independent upper bounds on real YBCO.
 
-Sample / Parameter Set                             |  J0(K) |  T_1L | T_2L∞ |    beta0 | |chi_cf0| | ell_J(nm) |   Jp(a) | Jp(20A)
-----------------------------------------------------------------------------------------------------------------------------
-YBCO_6.52 (lam_a=202nm, model 4/12A, a_s=0)        |  91.80 |  82.0 | 163.9 | 2.94e-06 |  9.80e-07 |     2.716 |  0.0100 |  0.2711
-YBCO_6.52 (lam_a=202nm, cryst 3.3/11.7A, a_s=0)    |  89.50 |  79.9 | 159.8 | 2.37e-06 |  6.67e-07 |     2.436 |  0.0125 |  0.3370
-YBCO_6.52 (lam_a=202nm, model 4/12A, a_s=2)        |  91.80 |  82.0 | 163.9 | 2.94e-06 |  9.80e-07 |     6.074 |  0.0020 |  0.0542
-YBCO_6.52 (-1sig lam_a=180nm, model 4/12A, a_s=0)  | 115.61 | 103.2 | 206.4 | 3.70e-06 |  1.23e-06 |     3.048 |  0.0080 |  0.2152
-YBCO_6.52 (-1sig lam_a=180nm, model 4/12A, a_s=2)  | 115.61 | 103.2 | 206.4 | 3.70e-06 |  1.23e-06 |     6.816 |  0.0016 |  0.0430
-YBCO_6.52 (sqrt(ab)=168.2nm, model 4/12A, a_s=0)   | 132.45 | 118.3 | 236.5 | 4.24e-06 |  1.41e-06 |     3.263 |  0.0070 |  0.1879
-YBCO_6.52 (sqrt(ab)=168.2nm, model 4/12A, a_s=2)   | 132.45 | 118.3 | 236.5 | 4.24e-06 |  1.41e-06 |     7.296 |  0.0014 |  0.0376
-YBCO_6.52 (chain lam_b=140nm, model 4/12A, a_s=0)  | 191.11 | 170.6 | 341.3 | 6.12e-06 |  2.04e-06 |     3.919 |  0.0048 |  0.1302
-YBCO_6.45-6.5 (Homann lam=323.8nm, 4/12A, a_s=0)   |  35.72 |  31.9 |  63.8 | 1.14e-06 |  3.81e-07 |     1.694 |  0.0258 |  0.6966
-YBCO_6.77 (lam_a=135nm, model 4/12A, a_s=0)        | 205.52 | 183.5 | 367.0 | 6.58e-06 |  2.19e-06 |     4.064 |  0.0045 |  0.1211
-YBCO_6.995(lam_a=103nm, model 4/12A, a_s=0)        | 353.07 | 315.2 | 630.5 | 1.13e-05 |  3.77e-06 |     5.327 |  0.0026 |  0.0705
+Homann (2309.04531) SM Table I self-check: J0 = 35.72 K (3.078 meV), lambda_ab = 323.8 nm, Omega_s/2pi = 6.29 THz, t_s/t_ab = 0.0684
 
-Finite-Jp* BKT ceiling (Xiao-Deng-Dong Jp*=0.299 => T_BKT^bil/J0 = 1.198):
-  -1sig lam_a=180nm (Jp*<=0.2152<0.299): T_BKT^bil < 138.5 K << 180 K
-  sqrt(ab)=168.2nm  (Jp*<=0.1879<0.299): T_BKT^bil < 158.6 K < 180 K
+Sample / Parameter Set                             |  J0(K) |  T_1L | T_2Linf |    beta0 | |chi_cf0| | ell_J(nm) |   Jp(a) | Jp(20A)
+------------------------------------------------------------------------------------------------------------------------------
+YBCO_6.52 (lam_a=202nm, model 4/12A, a_s=0)        |  91.80 |  82.0 |   163.9 | 2.94e-06 |  9.80e-07 |     2.716 |  0.0100 |  0.2711
+YBCO_6.52 (lam_a=202nm, cryst 3.3/11.7A, a_s=0)    |  89.50 |  79.9 |   159.8 | 2.37e-06 |  6.67e-07 |     2.436 |  0.0125 |  0.3370
+YBCO_6.52 (lam_a=202nm, model 4/12A, a_s=2)        |  91.80 |  82.0 |   163.9 | 2.94e-06 |  9.80e-07 |     6.074 |  0.0020 |  0.0542
+YBCO_6.52 (-1sig lam_a=180nm, model 4/12A, a_s=0)  | 115.61 | 103.2 |   206.4 | 3.70e-06 |  1.23e-06 |     3.048 |  0.0080 |  0.2152
+YBCO_6.52 (-1sig lam_a=180nm, model 4/12A, a_s=2)  | 115.61 | 103.2 |   206.4 | 3.70e-06 |  1.23e-06 |     6.816 |  0.0016 |  0.0430
+YBCO_6.52 (sqrt(ab)=168.2nm, model 4/12A, a_s=0)   | 132.45 | 118.3 |   236.5 | 4.24e-06 |  1.41e-06 |     3.263 |  0.0070 |  0.1879
+YBCO_6.52 (sqrt(ab)=168.2nm, model 4/12A, a_s=2)   | 132.45 | 118.3 |   236.5 | 4.24e-06 |  1.41e-06 |     7.296 |  0.0014 |  0.0376
+YBCO_6.52 (chain lam_b=140nm, model 4/12A, a_s=0)  | 191.11 | 170.6 |   341.3 | 6.12e-06 |  2.04e-06 |     3.919 |  0.0048 |  0.1302
+YBCO_6.45-6.5 (Homann lam=323.8nm, 4/12A, a_s=0)   |  35.72 |  31.9 |    63.8 | 1.14e-06 |  3.81e-07 |     1.694 |  0.0258 |  0.6966
+YBCO_6.77 (lam_a=135nm, model 4/12A, a_s=0)        | 205.52 | 183.5 |   367.0 | 6.58e-06 |  2.19e-06 |     4.064 |  0.0045 |  0.1211
+YBCO_6.995(lam_a=103nm, model 4/12A, a_s=0)        | 353.07 | 315.2 |   630.5 | 1.13e-05 |  3.77e-06 |     5.327 |  0.0026 |  0.0705
 
-Audit of 2410.12919 Methods & Appendix 2 (|chi_d| = 1e-5, beta = 3e-5):
-  Required lambda_ab(0) <= 63.25 nm (d1=4.0A) -> J0 >= 936.4 K (T_BKT^1L >= 836.1 K)
-  Required lambda_ab(0) <= 52.18 nm (d1=3.3A) -> J0 >= 1341.4 K (T_BKT^1L >= 1197.7 K)
-  Violation factor at T=0: 10.2x (YBCO_6.52 model), 15.0x (YBCO_6.52 cryst), 26.2x (Homann YBCO_6.45-6.5)
-  2410.12919 vacuum-c0 beta=3e-5 lambda_s = 18.67 nm (w_J=14.0 THz; 20*lam_s=373 nm) or 18.40 nm (w_p1=14.2 THz) vs true ell_J = 2.72 nm (a_s=0) / 6.07 nm (a_s=2)
+Classical bilayer XY finite-Jp* BKT transition (using Xiao-Deng-Dong Jp*=0.299 => T_BKT^bil/J0 = 1.198):
+  baseline lam_a=202nm (Jp*<=0.2711<0.299): T_BKT^bil < 109.9 K
+  -1sig   lam_a=180nm  (Jp*<=0.2152<0.299): T_BKT^bil < 138.5 K
+  sqrt(ab)=168.2nm     (Jp*<=0.1879<0.299): T_BKT^bil < 158.6 K
 
-==============================================================================
-MODULE B: BILAYER XY MONTE CARLO (PBC WOLFF + OBC + ANISOTROPIC/-1SIGMA)
-==============================================================================
-Xiao-Deng-Dong (2504.01461 Table I) bilayer BKT phase boundary:
-  J_perp/J0 =  0.000  =>  T_BKT^bil / J0 = 0.893  (YBCO_6.52 J0=91.8K: 82.0 K)
-  J_perp/J0 =  0.299  =>  T_BKT^bil / J0 = 1.198  (YBCO_6.52 J0=91.8K: 109.9 K)
-  J_perp/J0 =  0.649  =>  T_BKT^bil / J0 = 1.299  (YBCO_6.52 J0=91.8K: 119.2 K)
-  J_perp/J0 =  1.437  =>  T_BKT^bil / J0 = 1.437  (YBCO_6.52 J0=91.8K: 131.9 K)
-  J_perp/J0 =  3.155  =>  T_BKT^bil / J0 = 1.577  (YBCO_6.52 J0=91.8K: 144.8 K)
-  J_perp/J0 =  4.959  =>  T_BKT^bil / J0 = 1.653  (YBCO_6.52 J0=91.8K: 151.7 K)
-  J_perp/J0 -> inf    =>  T_BKT^(2L,inf)/J0 = 1.786  (YBCO_6.52 J0=91.8K: 163.9 K < 180 K)
+Bare-stiffness renormalization sensitivity for YBCO_6.52 (J0_bare = r * 91.80 K, fixed E_J1 at 14.2 THz):
+  r = 1.0x => J0_bare =  91.80 K (lam_eff=202.0 nm) | Jp*(20A,a_s=0)=0.2711, Jp*(20A,a_s=2)=0.0542 | T_BKT^1L= 82.0 K, T_BKT^bil < 109.9 K | |chi_cf(0)|=9.80e-07
+  r = 1.5x => J0_bare = 137.69 K (lam_eff=164.9 nm) | Jp*(20A,a_s=0)=0.1807, Jp*(20A,a_s=2)=0.0361 | T_BKT^1L=122.9 K, T_BKT^bil < 164.9 K | |chi_cf(0)|=1.47e-06
+  r = 2.0x => J0_bare = 183.59 K (lam_eff=142.8 nm) | Jp*(20A,a_s=0)=0.1355, Jp*(20A,a_s=2)=0.0271 | T_BKT^1L=163.9 K, T_BKT^bil < 219.9 K | |chi_cf(0)|=1.96e-06
+  r = 3.0x => J0_bare = 275.39 K (lam_eff=116.6 nm) | Jp*(20A,a_s=0)=0.0904, Jp*(20A,a_s=2)=0.0181 | T_BKT^1L=245.9 K, T_BKT^bil < 329.8 K | |chi_cf(0)|=2.94e-06
+
+Consistency audit of arXiv:2410.12919 Appendix 2 (|chi_d| = 1e-5, beta = 3e-5):
+  Within bilayer London formula chi_d = -d1^2/(4*lam^2):
+    d1=4.0 A requires lambda_ab(0) <= 63.25 nm -> J0 >= 936.4 K (T_BKT^1L >= 836.1 K)
+    d1=3.3 A requires lambda_ab(0) <= 52.18 nm -> J0 >= 1341.4 K (T_BKT^1L >= 1197.7 K)
+  Discrepancy factor vs measured T->0 lambda: 10.2x (YBCO_6.52 model 4/12A), 15.0x (YBCO_6.52 cryst 3.3/11.7A), 26.2x (Homann YBCO_6.45-6.5)
+  2410.12919 vacuum-c0 beta=3e-5 lambda_s = 18.67 nm (w_J=14.0 THz; 20*lam_s=373 nm) or 18.40 nm (w_p1=14.2 THz) vs London ell_J = 2.72 nm (a_s=0) / 6.07 nm (a_s=2)
+
+==================================================================================
+MODULE B: CLASSICAL BILAYER XY MODEL ESTIMATES (PBC WOLFF + OBC + SENSITIVITY)
+==================================================================================
+Scope of exact identities inside the fixed-lattice classical ferromagnetic XY model:
+  1. Ward identity <cos theta_-> = (Jp/T*) S_{sin theta_-}(0): EXACT.
+  2. Landau-gauge screening kernel K_-*(T) = (Jp^2/(2 J0 T)) sum r^2 C_{sin}(r): EXACT.
+  3. Ginibre inequality: proves monotonicity of <cos theta_-> in (Jx,Jy,Jp) ONLY;
+     it does NOT cover K_-*(T) and does NOT bound real YBCO beyond model assumptions.
+
+Xiao-Deng-Dong (2504.01461 Table I) classical bilayer XY BKT phase boundary:
+  J_perp/J0 =  0.000  =>  T_BKT^bil / J0 = 0.893  (at J0=91.80 K: 82.0 K)
+  J_perp/J0 =  0.299  =>  T_BKT^bil / J0 = 1.198  (at J0=91.80 K: 109.9 K)
+  J_perp/J0 =  0.649  =>  T_BKT^bil / J0 = 1.299  (at J0=91.80 K: 119.2 K)
+  J_perp/J0 =  1.437  =>  T_BKT^bil / J0 = 1.437  (at J0=91.80 K: 131.9 K)
+  J_perp/J0 =  3.155  =>  T_BKT^bil / J0 = 1.577  (at J0=91.80 K: 144.8 K)
+  J_perp/J0 =  4.959  =>  T_BKT^bil / J0 = 1.653  (at J0=91.80 K: 151.7 K)
+  J_perp/J0 -> inf    =>  T_BKT^(2L,inf)/J0 = 1.786  (at J0=91.80 K: 163.9 K)
 
 B1. Finite-size convergence & Ward-identity check at T* = 2.0:
   Jp=0.0200, L=16 | <cos>=0.00642+-0.00145 (Ward=0.00692+-0.00030) | Ksum=2.88e-05+-6.91e-06 | Kpert=4.09e-05
@@ -47,7 +68,7 @@ B1. Finite-size convergence & Ward-identity check at T* = 2.0:
   Jp=0.2711, L=24 | <cos>=0.09911+-0.00066 (Ward=0.09672+-0.00308) | Ksum=6.42e-03+-1.50e-03 | Kpert=7.96e-03
   Jp=0.2711, L=32 | <cos>=0.09671+-0.00064 (Ward=0.09313+-0.00293) | Ksum=6.58e-03+-1.05e-03 | Kpert=7.83e-03
 
-B2. Equilibrium bilayer XY upper bounds (L=24; YBCO_6.52 J0 = 91.80 K, |chi_cf(0)| = 9.80e-07):
+B2. Equilibrium classical bilayer XY estimates (L=24; YBCO_6.52 J0 = 91.80 K, |chi_cf(0)| = 9.80e-07):
    Jp*   T* T_652(K) |  <cos>_best +- se |     <cos>_W +- se |     Up* |   Kpbc* |       Ksum* +- se |   Kpert* |  |chi_cf|
 --------------------------------------------------------------------------------------------------------------------------------
 0.0020  1.5    137.7 |  0.00156+-0.00004 |  0.00156+-0.00004 | -0.0003 | +0.0035 | 2.47e-06+-7.74e-08 | 3.13e-06 |  3.06e-12
@@ -81,7 +102,7 @@ B2. Equilibrium bilayer XY upper bounds (L=24; YBCO_6.52 J0 = 91.80 K, |chi_cf(0
 0.2711  3.0    275.4 |  0.05120+-0.00069 |  0.05166+-0.00134 | +0.0001 | -0.0014 | 9.26e-04+-4.64e-04 | 1.13e-03 |  1.11e-09
 0.2711  4.0    367.2 |  0.03679+-0.00056 |  0.03746+-0.00164 | +0.0086 | +0.0011 | 2.14e-04+-4.35e-04 | 3.99e-04 |  3.91e-10
 
-B3. Direct OBC static screening benchmark matching 2609.16137 Eq. (S15) / Fig. S6(a) (L=24, Jp*=0.02, alpha_B*=0.04):
+B3. Direct OBC static screening benchmark matching 2609.16137 (L=24, Jp*=0.02, alpha_B*=0.04):
   Zero-T analytical finite-L OBC edge factor: 1 - tanh(L/2ell_J)/(L/2ell_J) = 0.5901 (ell_J/a = 5.00)
   T* = 0.8  |  K_-*,OBC = +0.4114 +- 0.0479
   T* = 1.0  |  K_-*,OBC = +0.2441 +- 0.0424
@@ -89,10 +110,10 @@ B3. Direct OBC static screening benchmark matching 2609.16137 Eq. (S15) / Fig. S
   T* = 1.5  |  K_-*,OBC = +0.0222 +- 0.0121
   T* = 2.0  |  K_-*,OBC = +0.0027 +- 0.0146
 
-B4. Hostile-referee robustness scan at T = 180 K and 275 K (L=24):
-    (a) -1sigma lam_a=180nm (J0=115.61 K, |chi_cf(0)|=1.23e-06; T_BKT^bil < 138.5 K)
-    (b) Extreme chains-in-planes sqrt(ab)=168.2nm (J_eff=132.45 K, |chi_cf(0)|=1.41e-06; T_BKT^bil < 158.6 K)
-    (c) Direct anisotropic XY: Jx=91.80 K, Jy=191.11 K (Jy/Jx=2.082, sqrt(Jx*Jy)=132.45 K)
+B4. Parameter sensitivity scan at T = 180 K and 275 K (L=24):
+    (a) -1sigma lam_a=180nm (J0=115.61 K, |chi_cf(0)|=1.23e-06)
+    (b) Chains-in-planes sqrt(ab)=168.2nm (J_eff=132.45 K, Jy/Jx=2.082)
+    (c) Hypothetical 2x bare-stiffness renormalization (J0_bare=183.59 K, fixed E_J1)
 Case                                T(K)     T*    Jp* |  <cos>_best +- se |    Upx*    Upy* |    Ksum6*    Kpert* |  |chi_cf|
 ----------------------------------------------------------------------------------------------------------------------------
 180nm a=3.85A, a_s=0               180.0  1.557 0.0080 |  0.00551+-0.00022 | +0.0063 -0.0141 |  3.51e-05  3.50e-05 |  4.33e-11
@@ -111,91 +132,136 @@ Case                                T(K)     T*    Jp* |  <cos>_best +- se |    
 168nm aniso xi0=20A, a_s=2         275.0  2.076 0.0376 |  0.01446+-0.00021 | -0.0012 -0.0004 |  1.54e-04  1.33e-04 |  2.18e-10
 168nm aniso xi0=20A, a_s=0         180.0  1.359 0.1879 |  0.24617+-0.00435 | +0.0279 +0.0837 |  9.45e-02  2.38e-01 |  3.36e-07
 168nm aniso xi0=20A, a_s=0         275.0  2.076 0.1879 |  0.06531+-0.00095 | -0.0053 +0.0135 |  2.34e-03  3.48e-03 |  4.92e-09
+2xJ0=183.6K xi0=20A, a_s=2         180.0  0.980 0.0271 |  0.41283+-0.00513 | +0.5529 +0.5410 |  3.30e-02  8.01e-02 |  1.08e-06
+2xJ0=183.6K xi0=20A, a_s=2         275.0  1.498 0.0271 |  0.01990+-0.00068 | +0.0412 +0.0074 |  5.06e-04  6.10e-04 |  1.20e-09
+2xJ0=183.6K xi0=20A, a_s=0         180.0  0.980 0.1355 |  0.55828+-0.00227 | +0.6276 +0.6337 |  2.75e-01  2.58e+00 |  1.23e-06
+2xJ0=183.6K xi0=20A, a_s=0         275.0  1.498 0.1355 |  0.10521+-0.00115 | +0.0140 -0.0201 |  1.45e-02  1.76e-02 |  3.45e-08
 
 B4-OBC. Direct open-boundary screening check at T = 180 K (L=24, alpha_B*=0.05):
   180nm xi0=20A, a_s=0 (180K)  | T*=1.557 Jp*=0.2152 edge_f=0.873 | K_OBC=+0.0154+-0.0132 => K_bulk=+0.0177+-0.0151 (|chi_cf|=2.18e-08)
   168nm xi0=20A, a_s=2 (180K)  | T*=1.359 Jp*=0.0376 edge_f=0.697 | K_OBC=-0.0044+-0.0148 => K_bulk=-0.0062+-0.0212 (|chi_cf|=0.00e+00)
   168nm xi0=20A, a_s=0 (180K)  | T*=1.359 Jp*=0.1879 edge_f=0.864 | K_OBC=+0.0919+-0.0158 => K_bulk=+0.1063+-0.0183 (|chi_cf|=1.50e-07)
 
-==============================================================================
-MODULE C: QUANTUM COULOMB PLASMA GAP vs STATIC TOPOLOGICAL VORTICES (0907.4768)
-==============================================================================
-Intra-bilayer plasmon gap: hbar*omega_p1/kB = 681.49 K (for omega_p1/2pi = 14.2 THz)
-Harmonic spin-wave identity: K_{-,SW}^*(T) === 1 at all T (both classical & quantum);
-hence 100% of K_-*(T) collapse is driven by Coulomb-immune static (Omega_m=0) vortices.
+==================================================================================
+MODULE C: QUANTUM HARMONIC SPIN WAVES vs. FACTORIZATION HEURISTIC DIAGNOSTIC
+==================================================================================
+Intra-bilayer plasmon gap: hbar*omega_p1/kB = 681.49 K (omega_p1/2pi = 14.2 THz)
+Exact harmonic spin-wave result: K_{-,SW}^*(T) === 1 at all T (classical & quantum);
+within harmonic+vortex separation (0907.4768), static (Omega_m=0) vortices carry
+zero charge fluctuation and drive the thermal collapse of K_-*(T).
+IMPORTANT: The product <cos>_heur = (<cos>_clXY / SW_cl) * SW_qm,th below is a
+heuristic sensitivity estimate ONLY, NOT a proven bound (it breaks down and
+diverges exponentially as T* -> inf because SW_cl = exp(-c T*) decays exponentially
+while compact XY <cos>_clXY ~ Jp*/(2 T*) decays algebraically!).
 
-Baseline YBCO_6.52 (lam_a = 202 nm, J0 = 91.80 K):
-Config                      T*   T(K) | <cos>_clXY |   SW_cl | R_vortex | SW_qm,th | <cos>_qm-vort
--------------------------------------------------------------------------------------------------
-a=3.85A, alpha_s=0        2.00  183.6 |    0.00360 |  0.3098 |   0.0116 |   0.9921 |       0.01154
-a=3.85A, alpha_s=0        3.00  275.4 |    0.00191 |  0.1725 |   0.0111 |   0.9588 |       0.01065
-a=3.85A, alpha_s=0        4.00  367.2 |    0.00131 |  0.0960 |   0.0137 |   0.8971 |       0.01226
-xi0=20A, alpha_s=2        2.00  183.6 |    0.01913 |  0.4085 |   0.0468 |   0.9921 |       0.04645
-xi0=20A, alpha_s=2        3.00  275.4 |    0.01084 |  0.2611 |   0.0415 |   0.9582 |       0.03980
-xi0=20A, alpha_s=2        4.00  367.2 |    0.00700 |  0.1669 |   0.0420 |   0.8952 |       0.03756
-xi0=20A, alpha_s=0        2.00  183.6 |    0.09650 |  0.5390 |   0.1790 |   0.9917 |       0.17756
-xi0=20A, alpha_s=0        3.00  275.4 |    0.05120 |  0.3957 |   0.1294 |   0.9547 |       0.12352
-xi0=20A, alpha_s=0        4.00  367.2 |    0.03679 |  0.2905 |   0.1266 |   0.8830 |       0.11183
+Baseline YBCO_6.52 (lam_a = 202 nm, J0 = 91.80 K) — heuristic sensitivity table:
+Config                      T*   T(K) | <cos>_clXY |   SW_cl |   R_vort | SW_qm,th | <cos>_heur
+----------------------------------------------------------------------------------------------
+a=3.85A, alpha_s=0        1.50  137.7 |    0.00729 |  0.4153 |   0.0176 |   0.9983 |    0.01753
+a=3.85A, alpha_s=0        2.00  183.6 |    0.00360 |  0.3098 |   0.0116 |   0.9921 |    0.01154
+a=3.85A, alpha_s=0        3.00  275.4 |    0.00191 |  0.1725 |   0.0111 |   0.9588 |    0.01065
+a=3.85A, alpha_s=0        4.00  367.2 |    0.00131 |  0.0960 |   0.0137 |   0.8971 |    0.01226
+xi0=20A, alpha_s=2        1.50  137.7 |    0.04015 |  0.5110 |   0.0786 |   0.9983 |    0.07843
+xi0=20A, alpha_s=2        2.00  183.6 |    0.01913 |  0.4085 |   0.0468 |   0.9921 |    0.04645
+xi0=20A, alpha_s=2        3.00  275.4 |    0.01084 |  0.2611 |   0.0415 |   0.9582 |    0.03980
+xi0=20A, alpha_s=2        4.00  367.2 |    0.00700 |  0.1669 |   0.0420 |   0.8952 |    0.03756
+xi0=20A, alpha_s=0        1.50  137.7 |    0.20310 |  0.6290 |   0.3229 |   0.9982 |    0.32229
+xi0=20A, alpha_s=0        2.00  183.6 |    0.09650 |  0.5390 |   0.1790 |   0.9917 |    0.17756
+xi0=20A, alpha_s=0        3.00  275.4 |    0.05120 |  0.3957 |   0.1294 |   0.9547 |    0.12352
+xi0=20A, alpha_s=0        4.00  367.2 |    0.03679 |  0.2905 |   0.1266 |   0.8830 |    0.11183
 
-Robustness bounds (-1sigma lam_a=180nm & chains-in-planes 168.2nm) at T = 180 K and 275 K:
-Config                          T*   T(K) | <cos>_clXY |   SW_cl | R_vortex | SW_qm,th | <cos>_qm-vort
------------------------------------------------------------------------------------------------------
-180nm a=3.85A, a_s=0         1.557  180.0 |    0.00551 |  0.3904 |   0.0141 |   0.9943 |       0.01402
-180nm a=3.85A, a_s=0         2.379  275.0 |    0.00215 |  0.2377 |   0.0090 |   0.9673 |       0.00874
-180nm xi0=20A, a_s=2         1.557  180.0 |    0.02873 |  0.4835 |   0.0594 |   0.9943 |       0.05909
-180nm xi0=20A, a_s=2         2.379  275.0 |    0.01148 |  0.3294 |   0.0349 |   0.9670 |       0.03370
-180nm xi0=20A, a_s=0         1.557  180.0 |    0.14457 |  0.5987 |   0.2415 |   0.9941 |       0.24006
-180nm xi0=20A, a_s=0         2.379  275.0 |    0.05646 |  0.4567 |   0.1236 |   0.9649 |       0.11929
-168nm iso a=3.85A, a_s=0     1.359  180.0 |    0.00835 |  0.4335 |   0.0193 |   0.9950 |       0.01917
-168nm iso a=3.85A, a_s=0     2.076  275.0 |    0.00229 |  0.2789 |   0.0082 |   0.9714 |       0.00796
-168nm iso xi0=20A, a_s=2     1.359  180.0 |    0.04620 |  0.5222 |   0.0885 |   0.9950 |       0.08803
-168nm iso xi0=20A, a_s=2     2.076  275.0 |    0.01242 |  0.3706 |   0.0335 |   0.9712 |       0.03254
-168nm iso xi0=20A, a_s=0     1.359  180.0 |    0.21289 |  0.6287 |   0.3386 |   0.9949 |       0.33686
-168nm iso xi0=20A, a_s=0     2.076  275.0 |    0.06312 |  0.4922 |   0.1282 |   0.9696 |       0.12435
-168nm aniso xi0=20A, a_s=2   1.359  180.0 |    0.05016 |  0.5260 |   0.0953 |   0.9950 |       0.09487
-168nm aniso xi0=20A, a_s=2   2.076  275.0 |    0.01446 |  0.3748 |   0.0386 |   0.9711 |       0.03746
-168nm aniso xi0=20A, a_s=0   1.359  180.0 |    0.24617 |  0.6333 |   0.3887 |   0.9949 |       0.38673
-168nm aniso xi0=20A, a_s=0   2.076  275.0 |    0.06531 |  0.4976 |   0.1313 |   0.9694 |       0.12724
+Heuristic non-bound diagnostic (a=3.85A, alpha_s=0, Jp*=0.010, I_BZ=1.1717):
+  Unphysical high-T upturn: <cos>_heur rises from 0.01065 (T*=3.0, 275.4 K) to 0.01226 (T*=4.0, 367.2 K)!
+  Even at xi0=20A, alpha_s=2, R_vort turns upward from 0.0415 (T*=3.0) to 0.0420 (T*=4.0).
+  High-T* divergence: at T*=15, asymptotic (Jp*/2T*)/SW_cl = 2.18 > 1 (unphysical!)
 
-==============================================================================
-MODULE D: EQUILIBRIUM TPM OBSERVABLES (van der Marel 0102303 / Dubroka 1009.2925)
-==============================================================================
-T=0 TPM frequency (omega_p1=14.2 THz, d1/D=1/3):
+Heuristic sensitivity for -1sigma (180nm), 168.2nm, and 2xJ0 (183.6K) at T = 180 K and 275 K:
+Config                          T*   T(K) | <cos>_clXY |   SW_cl |   R_vort | SW_qm,th | <cos>_heur
+--------------------------------------------------------------------------------------------------
+180nm a=3.85A, a_s=0         1.557  180.0 |    0.00551 |  0.3904 |   0.0141 |   0.9943 |    0.01402
+180nm a=3.85A, a_s=0         2.379  275.0 |    0.00215 |  0.2377 |   0.0090 |   0.9673 |    0.00874
+180nm xi0=20A, a_s=2         1.557  180.0 |    0.02873 |  0.4835 |   0.0594 |   0.9943 |    0.05909
+180nm xi0=20A, a_s=2         2.379  275.0 |    0.01148 |  0.3294 |   0.0349 |   0.9670 |    0.03370
+180nm xi0=20A, a_s=0         1.557  180.0 |    0.14457 |  0.5987 |   0.2415 |   0.9941 |    0.24006
+180nm xi0=20A, a_s=0         2.379  275.0 |    0.05646 |  0.4567 |   0.1236 |   0.9649 |    0.11929
+168nm iso a=3.85A, a_s=0     1.359  180.0 |    0.00835 |  0.4335 |   0.0193 |   0.9950 |    0.01917
+168nm iso a=3.85A, a_s=0     2.076  275.0 |    0.00229 |  0.2789 |   0.0082 |   0.9714 |    0.00796
+168nm iso xi0=20A, a_s=2     1.359  180.0 |    0.04620 |  0.5222 |   0.0885 |   0.9950 |    0.08803
+168nm iso xi0=20A, a_s=2     2.076  275.0 |    0.01242 |  0.3706 |   0.0335 |   0.9712 |    0.03254
+168nm iso xi0=20A, a_s=0     1.359  180.0 |    0.21289 |  0.6287 |   0.3386 |   0.9949 |    0.33686
+168nm iso xi0=20A, a_s=0     2.076  275.0 |    0.06312 |  0.4922 |   0.1282 |   0.9696 |    0.12435
+168nm aniso xi0=20A, a_s=2   1.359  180.0 |    0.05016 |  0.5260 |   0.0953 |   0.9950 |    0.09487
+168nm aniso xi0=20A, a_s=2   2.076  275.0 |    0.01446 |  0.3748 |   0.0386 |   0.9711 |    0.03746
+168nm aniso xi0=20A, a_s=0   1.359  180.0 |    0.24617 |  0.6333 |   0.3887 |   0.9949 |    0.38673
+168nm aniso xi0=20A, a_s=0   2.076  275.0 |    0.06531 |  0.4976 |   0.1313 |   0.9694 |    0.12724
+2xJ0=183.6K xi0=20A, a_s=2   0.980  180.0 |    0.41283 |  0.6096 |   0.6772 |   0.9964 |    0.67480
+2xJ0=183.6K xi0=20A, a_s=2   1.498  275.0 |    0.01990 |  0.4694 |   0.0424 |   0.9792 |    0.04151
+2xJ0=183.6K xi0=20A, a_s=0   0.980  180.0 |    0.55828 |  0.6958 |   0.8023 |   0.9963 |    0.79938
+2xJ0=183.6K xi0=20A, a_s=0   1.498  275.0 |    0.10521 |  0.5746 |   0.1831 |   0.9784 |    0.17914
+
+==================================================================================
+MODULE D: DIRECT CONFRONTATION WITH DUBROKA ET AL. (arXiv:1009.2925)
+==================================================================================
+T=0 static bilayer TPM formula (omega_p1=14.2 THz, d1/D=1/3, omega_I=0):
   alpha_s = 0: omega_T(0) = 11.59 THz = 386.7 cm^-1
-  alpha_s = 2: omega_T(0) = 13.72 THz = 457.6 cm^-1  (Dubroka 1009.2925 YBCO_6.6: ~450 cm^-1)
+  alpha_s = 2: omega_T(0) = 13.72 THz = 457.6 cm^-1  (Dubroka 1009.2925 Fig. 1 YBCO_6.6: ~450 cm^-1)
 
-YBCO_6.52 (J0=91.80 K) equilibrium TPM upper bounds (holding |Delta(T)|=|Delta(0)|, J0(T)=J0(0)):
-  [a=3.85A, alpha_s=0]
-    T=183.6 K | clXY: SW_T/SW_0 <= 0.0036, w_T <=  23.2 cm^-1 | qm-vort: SW_T/SW_0 <= 0.0115, w_T <=  41.5 cm^-1
-    T=275.4 K | clXY: SW_T/SW_0 <= 0.0019, w_T <=  16.9 cm^-1 | qm-vort: SW_T/SW_0 <= 0.0106, w_T <=  39.9 cm^-1
-    T=367.2 K | clXY: SW_T/SW_0 <= 0.0013, w_T <=  14.0 cm^-1 | qm-vort: SW_T/SW_0 <= 0.0123, w_T <=  42.8 cm^-1
-  [xi0=20A, alpha_s=2]
-    T=183.6 K | clXY: SW_T/SW_0 <= 0.0191, w_T <=  63.3 cm^-1 | qm-vort: SW_T/SW_0 <= 0.0464, w_T <=  98.6 cm^-1
-    T=275.4 K | clXY: SW_T/SW_0 <= 0.0108, w_T <=  47.7 cm^-1 | qm-vort: SW_T/SW_0 <= 0.0398, w_T <=  91.3 cm^-1
-    T=367.2 K | clXY: SW_T/SW_0 <= 0.0070, w_T <=  38.3 cm^-1 | qm-vort: SW_T/SW_0 <= 0.0376, w_T <=  88.7 cm^-1
-  [xi0=20A, alpha_s=0]
-    T=183.6 K | clXY: SW_T/SW_0 <= 0.0965, w_T <= 120.1 cm^-1 | qm-vort: SW_T/SW_0 <= 0.1776, w_T <= 163.0 cm^-1
-    T=275.4 K | clXY: SW_T/SW_0 <= 0.0512, w_T <=  87.5 cm^-1 | qm-vort: SW_T/SW_0 <= 0.1235, w_T <= 135.9 cm^-1
-    T=367.2 K | clXY: SW_T/SW_0 <= 0.0368, w_T <=  74.2 cm^-1 | qm-vort: SW_T/SW_0 <= 0.1118, w_T <= 129.3 cm^-1
+D1. Doping dependence: Dubroka et al. (1009.2925 Fig. 2d) vs. fixed-|Delta| XY scales:
+       p | Tc(K) | T_ons(K) |   T*(K) | Note
+  --------------------------------------------------------------------------
+  0.0566 |   0.0 |    160.0 |     --- | strongly underdoped (Tc=0)
+  0.0601 |   9.0 |    180.0 |     --- | strongly underdoped peak
+  0.0772 |  34.0 |    180.0 |     --- | strongly underdoped peak (Tc=34-35 K)
+  0.0978 |  56.0 |    175.0 |     --- | matches YBCO_6.52 Tc=56 K
+  0.1030 |  58.0 |    160.0 |    >300 | YBCO_6.6 Fig. 1 (T* > 300 K)
+  0.1201 |  63.0 |    130.0 |     310 | intermediate underdoped
+  0.1338 |  75.0 |    120.0 |     280 | matches YBCO_6.77 Tc=75 K (T* = 280 K!)
+  0.1391 |  82.0 |    105.0 |     200 | T_c = 82 K
+  0.1460 |  89.0 |    100.0 |     160 | matches YBCO_6.995 Tc=89 K
+  0.1664 |  90.0 |     90.0 |     --- | optimal doping (T_ons = Tc)
 
-Robustness TPM ceilings at T = 180 K and 275 K (-1sigma lam_a=180nm & 168.2nm):
-  180nm xi0=20A, a_s=2       T=180.0 K | clXY: w_T <=  77.6 cm^-1 | qm-vort: w_T <= 111.2 cm^-1
-  180nm xi0=20A, a_s=2       T=275.0 K | clXY: w_T <=  49.0 cm^-1 | qm-vort: w_T <=  84.0 cm^-1
-  180nm xi0=20A, a_s=0       T=180.0 K | clXY: w_T <= 147.1 cm^-1 | qm-vort: w_T <= 189.5 cm^-1
-  180nm xi0=20A, a_s=0       T=275.0 K | clXY: w_T <=  91.9 cm^-1 | qm-vort: w_T <= 133.6 cm^-1
-  168nm iso xi0=20A, a_s=2   T=180.0 K | clXY: w_T <=  98.4 cm^-1 | qm-vort: w_T <= 135.8 cm^-1
-  168nm iso xi0=20A, a_s=2   T=275.0 K | clXY: w_T <=  51.0 cm^-1 | qm-vort: w_T <=  82.5 cm^-1
-  168nm iso xi0=20A, a_s=0   T=180.0 K | clXY: w_T <= 178.4 cm^-1 | qm-vort: w_T <= 224.5 cm^-1
-  168nm iso xi0=20A, a_s=0   T=275.0 K | clXY: w_T <=  97.2 cm^-1 | qm-vort: w_T <= 136.4 cm^-1
+  Direct comparison at matched Tc (Pereg-Barnea 0311555 vs Dubroka 1009.2925 Fig. 2d):
+    YBCO_6.52  (Tc=56 K): bare XY T_BKT^1L =  82.0 K (T_2Linf = 163.9 K) | Dubroka T_ons = 175 K (160 K at YBCO_6.6, Tc=58 K), T* > 300 K
+    YBCO_6.77  (Tc=75 K): bare XY T_BKT^1L = 183.5 K (T_2Linf = 367.0 K) | Dubroka T_ons = 120 K, T* = 280 K (NOT < 200 K!)
+    YBCO_6.995 (Tc=89 K): bare XY T_BKT^1L = 315.2 K (T_2Linf = 630.5 K) | Dubroka T_ons = 100 K, T* = 160 K
+  CONCLUSION D1: Dubroka's T_ons(p) FALLS monotonically with doping across p=0.06-0.166
+  (180 -> 160 -> 120 -> 100 -> 90 K), whereas the fixed-|Delta| XY phase-coherence
+  scale RISES steeply (82.0 -> 183.5 -> 315.2 K). Moreover, Dubroka measures T* = 280 K
+  at Tc = 75 K (YBCO_6.77), far above 200 K. Hence the fixed-|Delta| bilayer XY model
+  does NOT account for the doping dependence of T_ons(p) in Dubroka et al.
 
-Doping contrast (explaining Dubroka 1009.2925 T^ons(p) dome peaking ~180 K):
-  YBCO_6.52 (p~0.09, J0=91.8 K): T=180 K => T*=1.96 (vortex-proliferated -> T^ons capped ~160-180 K)
-  YBCO_6.77 (p~0.12, J0=205.5 K): T=180 K => T*=0.88 (below T_BKT^bil; instead T*(p) falls below 200 K)
+D2. Static-cosine TPM formula vs. Dubroka's 160 K onset in YBCO_6.6 (Tc=58 K):
+    Evaluating YBCO_6.52 (J0=91.80 K) at T = 137.7 K (T*=1.5, BELOW T_ons~160 K)
+    and at T = 183.6, 275.4, 367.2 K (T*=2.0, 3.0, 4.0):
+  [a=3.85A, alpha_s=0] (w_T(0) = 386.7 cm^-1)
+    T=137.7 K (T*=1.5) | clXY: <cos>=0.0073, w_T= 33.0 cm^-1 | heur: <cos>=0.0175, w_T= 51.2 cm^-1  <-- BELOW Dubroka T_ons~160 K!
+    T=183.6 K (T*=2.0) | clXY: <cos>=0.0036, w_T= 23.2 cm^-1 | heur: <cos>=0.0115, w_T= 41.5 cm^-1
+    T=275.4 K (T*=3.0) | clXY: <cos>=0.0019, w_T= 16.9 cm^-1 | heur: <cos>=0.0106, w_T= 39.9 cm^-1
+    T=367.2 K (T*=4.0) | clXY: <cos>=0.0013, w_T= 14.0 cm^-1 | heur: <cos>=0.0123, w_T= 42.8 cm^-1
+  [xi0=20A, alpha_s=2] (w_T(0) = 457.6 cm^-1)
+    T=137.7 K (T*=1.5) | clXY: <cos>=0.0401, w_T= 91.7 cm^-1 | heur: <cos>=0.0784, w_T=128.2 cm^-1  <-- BELOW Dubroka T_ons~160 K!
+    T=183.6 K (T*=2.0) | clXY: <cos>=0.0191, w_T= 63.3 cm^-1 | heur: <cos>=0.0464, w_T= 98.6 cm^-1
+    T=275.4 K (T*=3.0) | clXY: <cos>=0.0108, w_T= 47.7 cm^-1 | heur: <cos>=0.0398, w_T= 91.3 cm^-1
+    T=367.2 K (T*=4.0) | clXY: <cos>=0.0070, w_T= 38.3 cm^-1 | heur: <cos>=0.0376, w_T= 88.7 cm^-1
+  [xi0=20A, alpha_s=0] (w_T(0) = 386.7 cm^-1)
+    T=137.7 K (T*=1.5) | clXY: <cos>=0.2031, w_T=174.3 cm^-1 | heur: <cos>=0.3223, w_T=219.6 cm^-1  <-- BELOW Dubroka T_ons~160 K!
+    T=183.6 K (T*=2.0) | clXY: <cos>=0.0965, w_T=120.1 cm^-1 | heur: <cos>=0.1776, w_T=163.0 cm^-1
+    T=275.4 K (T*=3.0) | clXY: <cos>=0.0512, w_T= 87.5 cm^-1 | heur: <cos>=0.1235, w_T=135.9 cm^-1
+    T=367.2 K (T*=4.0) | clXY: <cos>=0.0368, w_T= 74.2 cm^-1 | heur: <cos>=0.1118, w_T=129.3 cm^-1
 
-==============================================================================
-MODULE E: 4x4 FLOQUET PARAMETRIC AMPLIFICATION AUDIT (2505.03358v2 Eq. 10)
-==============================================================================
-Gapless lower JPP velocity (omega_p2=0): exact c'/c = sqrt(d2/D) = 0.8165 (2505.03358v2 Sec. II typo sqrt((d2-d1)/D) = 0.5774)
+  CONCLUSION D2 (Discrepancy at T = 137.7 K < T_ons ~ 160 K):
+    Even with the 20 A cutoff, the classical bilayer XY model gives only
+    <cos theta_-> = 0.0401 (alpha_s=2) to 0.2031 (alpha_s=0) at 137.7 K,
+    yielding static-formula w_T = 91.7 to 174.3 cm^-1 vs. Dubroka's
+    ~445-450 cm^-1 TPM peak still visible up to ~160 K. Thus the static classical XY
+    model as parameterized does NOT reproduce Dubroka's 160 K optical signature
+    (which Dubroka Fig. 1e-f attributes to finite-frequency ~13.5 THz Drude-like
+    intra-bilayer conductivity while the static omega=0 SW_bl^SC vanishes at Tc).
+
+==================================================================================
+MODULE E: EXACT 4x4 FLOQUET PARAMETRIC AMPLIFICATION AUDIT (2505.03358 Sec. III)
+==================================================================================
+Gapless lower JPP velocity (omega_p2=0): exact c'/c = sqrt(d2/D) = 0.8165 (2505.03358 Sec. II typo sqrt((d2-d1)/D) = 0.5774)
 Exact hard dispersion cutoff (omega_p2=0, f0=1.5 THz): omega_p1,eff > 1.8371 THz  <=>  (|Delta|/|Delta_0|)^2 <cos theta_-> > 0.01674
 
 E1. Analytic vs numerical 4x4 Floquet growth rate at omega_p1 = 14.2 THz (omega_p2 = 0, undamped):
@@ -237,6 +303,6 @@ E4. Normal-state inter-bilayer c-axis damping from Hu (1308.3204) (eps_inf = 4.5
   sigma_1c = 20.0 S/cm => gamma_2/(2pi) =  7.99 THz (> 2*f0=3.0 THz, overdamped!) => at q*: 0.000-0.2918i THz | max over all q: -0.0705i THz
   sigma_1c = 30.0 S/cm => gamma_2/(2pi) = 11.98 THz (> 2*f0=3.0 THz, overdamped!) => at q*: 0.000-0.1904i THz | max over all q: -0.0468i THz
 
-==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 59.20 s
-==============================================================================
+==================================================================================
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 63.79 s
+==================================================================================

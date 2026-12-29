@@ -5,7 +5,8 @@ Standalone verification script for PC-002889 (PC-2889):
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY. Zero network or external file I/O.
 Reproduces all primary catalog statistics, equations, bounds, sensitivity surfaces,
-convergence checks, and prompt-site feasibility tests reported in SOLUTION.md.
+convergence checks, per-DTD/per-kick halo inferences, C_SFH ranges, and unified
+5-gate prompt-site feasibility tests reported in SOLUTION.md and CHANGES.md.
 Exits 0 if and only if all quantitative assertions pass.
 """
 import time
@@ -18,9 +19,8 @@ T_START = time.time()
 # ==============================================================================
 # EMBEDDED VERBATIM PRIMARY OBSERVATIONAL CATALOGS
 # ==============================================================================
-# Verbatim primary observational catalogs extracted from VizieR & RPA DR4 e-print
-# Battistini & Bensby (2016, J/A+A/586/A49/abundances) crossmatched with Bensby+2014 (J/A+A/562/A71/tablec3)
-# Format: (Fe/H, Eu/Fe, Mg/Fe, Age_Gyr) for N=378 stars
+# Battistini & Bensby (2016, J/A+A/586/A49/abundances) crossmatched with
+# Bensby et al. (2014, J/A+A/562/A71/tablec3). Format: (Fe/H, Eu/Fe, Mg/Fe, Age_Gyr), N=378
 BB16_B14_DATA = [
     (-0.59, 0.37, 0.29, 11.8), (0.18, -0.07, 0.11, 7.7), (0.12, -0.06, -0.01, 6.4), (0.03, -0.04, 0.08, 7.9), (-0.64, 0.32, 0.41, 14.6),
     (-0.54, 0.24, 0.13, 10.2), (-0.3, 0.03, 0.19, 3.6), (0.34, 0.12, 0.02, 1.5), (0.19, -0.06, 0.08, 3.7), (-0.55, 0.36, 0.24, 4.6),
@@ -101,7 +101,7 @@ BB16_B14_DATA = [
 ]
 
 # Deduplicated RPA DR1 (J/ApJ/858/92) + DR3 (J/ApJ/898/150) + DR4 (2007.00749 datafile5.txt) at [Fe/H] < -2.5
-# Format: (Fe/H, is_upper_limit, Eu/Fe) for N=179 stars
+# Format: (Fe/H, is_upper_limit, Eu/Fe), N=179
 RPA_MP_DATA = [
     (-4.12, 1, 0.8), (-4.04, 0, 0.5), (-4.0, 1, 0.31), (-3.75, 1, 0.55), (-3.5, 1, 0.3), (-3.42, 0, 0.4),
     (-3.39, 1, 0.0), (-3.36, 0, 0.12), (-3.31, 1, 0.6), (-3.3, 0, 0.2), (-3.22, 1, 0.8), (-3.21, 1, -0.1),
@@ -136,7 +136,6 @@ RPA_MP_DATA = [
 ]
 
 # Maoz & Nakar (2024, arXiv:2406.08630, Table 1): 18 Galactic rMSP DNS systems
-# Format: (Name, tau_gw_Gyr, tau_c_Gyr, tau_c_is_lower_limit)
 DNS_18 = [
     ("J1946+2052", 0.045, 0.30, False), ("J1757-1854", 0.076, 0.13, False),
     ("J0737-3039", 0.086, 0.20, False), ("B1913+16",   0.30,  0.11, False),
@@ -190,9 +189,9 @@ assert abs(M_R_MW_NOCGM - 2060.6) < 1.0
 # ==============================================================================
 # STEP 0: VERIFY EMBEDDED PRIMARY CATALOG STATISTICS (BB16+B14 & RPA DR1+3+4)
 # ==============================================================================
-print("=" * 78)
+print("=" * 84)
 print("STEP 0: VERBATIM PRIMARY CATALOG VERIFICATION")
-print("=" * 78)
+print("=" * 84)
 bb = np.array(BB16_B14_DATA, dtype=float)
 bb_feh, bb_eufe, bb_mgfe, bb_age = bb[:, 0], bb[:, 1], bb[:, 2], bb[:, 3]
 bb_eumg = bb_eufe - bb_mgfe
@@ -220,7 +219,6 @@ print(f"  SN-Ia-free d[Eu/Mg]/d[Fe/H]={s_eumg:+.4f} (95% CI [{eumg_lo:+.4f}, {eu
 print(f"  SN-Ia-free d[Eu/Mg]/dAge={s_age:+.5f} dex/Gyr (95% CI [{age_lo:+.5f}, {age_hi:+.5f}], N={m_age.sum()}); Thick={med_thick:+.3f}, Thin={med_thin:+.3f}")
 assert s_eumg < -0.08 and eumg_hi < -0.05 and p_eumg_pos < 1e-4
 
-# Exact left-censored Kaplan-Meier estimator on verbatim RPA DR1+DR3+DR4 ([Fe/H] < -2.5)
 rpa_arr = np.array(RPA_MP_DATA, dtype=float)
 rpa_feh, rpa_ul, rpa_eu = rpa_arr[:, 0], rpa_arr[:, 1].astype(bool), rpa_arr[:, 2]
 assert len(rpa_arr) == 179 and int((~rpa_ul).sum()) == 134 and int(rpa_ul.sum()) == 45
@@ -255,9 +253,9 @@ assert abs(rpa_q50 - 0.260) < 0.005 and abs(rpa_iqr - 0.530) < 0.005
 # ==============================================================================
 # MODULE 1: GWTC-6.0 GLOBAL & DIFFERENTIAL-RETENTION HEAVY-r (Z>=56) BUDGET
 # ==============================================================================
-print("\n" + "=" * 78)
-print("MODULE 1: GWTC-6.0 GLOBAL & DIFFERENTIAL-RETENTION HEAVY-r (Z>=56) BUDGET")
-print("=" * 78)
+print("\n" + "=" * 84)
+print("MODULE 1: GWTC-6.0 GLOBAL HEAVY-r (Z>=56) BUDGET OVER JUSTIFIED C_SFH INTERVAL")
+print("=" * 84)
 
 def sample_split_lognorm(q5, q50, q95, size, rng):
     z = rng.standard_normal(size)
@@ -272,10 +270,10 @@ R_bns_def = sample_split_lognorm(3.9, 15.4, 45.5, N_MC, rng1)
 R_bns_pix = sample_split_lognorm(6.0, 33.1, 107.7, N_MC, rng1)
 R_nsbh_def = sample_split_lognorm(5.6, 13.6, 27.0, N_MC, rng1)
 R_nsbh_pix = sample_split_lognorm(5.0, 13.8, 31.8, N_MC, rng1)
-f_em_nsbh = rng1.uniform(0.0, 0.20, N_MC)  # GW230529 <10% disruption -> conservative U(0,0.20)
+f_em_nsbh = rng1.uniform(0.0, 0.20, N_MC)
 R_nsm_def = R_bns_def + f_em_nsbh * R_nsbh_def
 R_nsm_pix = R_bns_pix + f_em_nsbh * R_nsbh_pix
-R_nsm_pix_cap20 = R_bns_pix + 20.0  # Extreme Biscoveanu+23/Kunnumkai+25 upper cap
+R_nsm_pix_cap20 = R_bns_pix + 20.0
 
 M_mw_cgm = np.clip(rng1.normal(M_R_MW_CGM, SIG_M_R_CGM, N_MC), 500.0, None)
 M_mw_nocgm = np.clip(rng1.normal(M_R_MW_NOCGM, SIG_M_R_NOCGM, N_MC), 300.0, None)
@@ -285,7 +283,6 @@ R_cc_mc = sample_split_lognorm(6.6e4, 10.1e4, 15.1e4, N_MC, rng1)
 eta_def = R_bns_def / R_cc_mc
 eta_pix = R_bns_pix / R_cc_mc
 
-# Verify split-lognormal quantile reproduction
 assert abs(np.percentile(R_bns_def, 50) - 15.4) < 0.2
 assert abs(np.percentile(R_bns_def, 95) - 45.5) < 0.5
 assert abs(np.percentile(R_bns_pix, 50) - 33.1) < 0.3
@@ -300,17 +297,26 @@ print(f"Tsujimoto & Baba (2612.11926) A_NSM=1/300 -> R_BNS,0={R_TB26:.1f} Gpc^-3
       f"({R_TB26/15.4:.1f}x Def med, {R_TB26/45.5:.2f}x Def 90% up, {R_TB26/107.7:.2f}x Pix 90% up; P_Def={p_def_tb:.6f}, P_Pix={p_pix_tb:.5f})")
 assert p_def_tb < 1e-4 and p_pix_tb < 2e-3
 
-print(f"\n{'Rate Model':18s} | {'Budget':6s} | {'C':3s} | {'m_ej':5s} | {'f_nonBNS med [90% CI]':22s} | {'P(close)':8s} | {'Pi_req(50/95%)':14s}")
+# Justified C_SFH grid derived in Module 2 below:
+#   1.00 = constant-rate benchmark (reference only)
+#   1.80..3.62 = Madau-Dickinson (2014) SFH convolved with all 7 DTDs (D1b=1.80, D1=2.01, D3=2.20, D4=2.55, D2=2.56, D2b=3.19, D5=3.62)
+#   2.61 = calibrated MW SFH + POSYDON D3; 3.09 = calibrated MW SFH + Khadkikar GP med D2; 4.49 = calibrated MW SFH + Maoz-Nakar D5
+C_GRID_MAIN = [1.00, 1.80, 2.00, 2.56, 2.61, 3.00, 3.09, 3.62, 4.49]
+print(f"\n{'Rate Model':18s} | {'Budget':6s} | {'C_SFH':5s} | {'m_ej':5s} | {'f_nonBNS med [90% CI]':22s} | {'P(close)':8s} | {'Pi_req(50/95%)':14s}")
 m1_results = {}
 for mname, R_arr in [("Default CBC-6", R_bns_def), ("Default+EM_NSBH", R_nsm_def),
                      ("PixelPop", R_bns_pix), ("PixelPop+EM_NSBH", R_nsm_pix),
                      ("PixelPop+20NSBH", R_nsm_pix_cap20)]:
     for bname, M_arr in [("MW+CGM", M_mw_cgm), ("NoCGM", M_mw_nocgm)]:
-        for C_sfh in [1.0, 2.0, 3.0]:
+        for C_sfh in C_GRID_MAIN:
+            if bname == "NoCGM" and C_sfh not in [1.00, 1.80, 2.61, 3.00, 3.62]:
+                continue
+            if "EM_NSBH" in mname and (bname == "NoCGM" or C_sfh not in [1.80, 2.61, 3.62]):
+                continue
+            if mname == "PixelPop+20NSBH" and C_sfh not in [1.80, 2.61, 3.00, 3.62]:
+                continue
             for mej in [0.005, 0.010, 0.020, 0.030]:
-                if mej != 0.010 and not (bname == "MW+CGM" and C_sfh in [1.0, 3.0] and mname in ["Default CBC-6", "PixelPop"]):
-                    continue
-                if mname == "PixelPop+20NSBH" and mej != 0.010:
+                if mej != 0.010 and not (bname == "MW+CGM" and C_sfh in [2.61, 3.00, 3.62] and mname in ["Default CBC-6", "PixelPop"]):
                     continue
                 ratio = MR_PREF * (R_arr / 100.0) * (mej / 0.01) * C_sfh / M_arr
                 f_non = np.clip(1.0 - ratio, 0.0, 1.0)
@@ -318,29 +324,35 @@ for mname, R_arr in [("Default CBC-6", R_bns_def), ("Default+EM_NSBH", R_nsm_def
                 pc = float(np.mean(ratio >= 1.0))
                 pi50, pi05 = np.percentile(M_arr / (MR_PREF * (R_arr / 100.0) * C_sfh), [50, 5])
                 m1_results[(mname, bname, C_sfh, mej)] = (q50, q5, q95, pc, pi50, pi05)
-                print(f"{mname:18s} | {bname:6s} | {C_sfh:3.1f} | {mej:5.3f} | {q50:.3f} [{q5:.3f}, {q95:.3f}]  | {pc:8.4f} | {pi50:5.2f}x / {pi05:4.2f}x")
+                print(f"{mname:18s} | {bname:6s} | {C_sfh:5.2f} | {mej:5.3f} | {q50:.3f} [{q5:.3f}, {q95:.3f}]  | {pc:8.4f} | {pi50:5.2f}x / {pi05:4.2f}x")
 
-# An+2026 nuclear uncertainty sensitivity check
+print("\n--- With An+2026 (+/-0.25 dex) nuclear systematics (MW+CGM, m_ej=0.010) ---")
+m1_an26 = {}
 for mname, R_arr in [("Default+An26", R_bns_def), ("PixelPop+An26", R_bns_pix)]:
-    for C_sfh in [1.0, 2.0, 3.0]:
+    for C_sfh in [1.80, 2.61, 3.00, 3.62]:
         ratio = MR_PREF * (R_arr / 100.0) * C_sfh * nuc_fac / M_mw_cgm
         q5, q50, q95 = np.percentile(np.clip(1.0 - ratio, 0.0, 1.0), [5, 50, 95])
-        print(f"{mname:18s} | {'MW+CGM':6s} | {C_sfh:3.1f} | 0.010 | {q50:.3f} [{q5:.3f}, {q95:.3f}]  | {np.mean(ratio>=1):8.4f} |")
+        pc = float(np.mean(ratio >= 1.0))
+        m1_an26[(mname, C_sfh)] = (q50, q5, q95, pc)
+        print(f"{mname:18s} | MW+CGM | {C_sfh:5.2f} | 0.010 | {q50:.3f} [{q5:.3f}, {q95:.3f}]  | {pc:8.4f} |")
 
-# Key Module 1 assertions
-assert m1_results[("Default CBC-6", "MW+CGM", 1.0, 0.010)][3] < 0.001
-assert m1_results[("Default CBC-6", "MW+CGM", 2.0, 0.010)][3] < 0.002
-assert m1_results[("Default CBC-6", "MW+CGM", 3.0, 0.010)][3] < 0.005
-assert m1_results[("Default CBC-6", "NoCGM", 3.0, 0.010)][3] < 0.05
-assert m1_results[("PixelPop", "MW+CGM", 2.0, 0.010)][3] < 0.03
-assert m1_results[("PixelPop", "MW+CGM", 3.0, 0.010)][3] > 0.05  # Exact rescue boundary opens here
+# Key Module 1 assertions across justified C_SFH interval [1.80, 3.62] and MW POSYDON 2.61
+assert abs(m1_results[("Default CBC-6", "MW+CGM", 2.61, 0.010)][0] - 0.880) < 0.005
+assert abs(m1_results[("Default CBC-6", "MW+CGM", 2.61, 0.010)][1] - 0.612) < 0.008
+assert abs(m1_results[("Default CBC-6", "MW+CGM", 2.61, 0.010)][2] - 0.971) < 0.005
+assert m1_results[("Default CBC-6", "MW+CGM", 1.80, 0.010)][3] < 0.001
+assert m1_results[("Default CBC-6", "MW+CGM", 2.61, 0.010)][3] < 0.003
+assert m1_results[("Default CBC-6", "MW+CGM", 3.62, 0.010)][3] < 0.010
+assert m1_results[("Default CBC-6", "NoCGM", 3.62, 0.010)][3] < 0.055
+assert m1_results[("PixelPop", "MW+CGM", 2.61, 0.010)][3] < 0.05
+assert m1_results[("PixelPop", "MW+CGM", 3.00, 0.010)][3] > 0.05
 
 # ==============================================================================
 # MODULE 2: 5-DTD DISK (378 BB16+B14) + 18-DNS + POSYDON + TB26 RECYCLING
 # ==============================================================================
-print("\n" + "=" * 78)
-print("MODULE 2: 5-DTD DISK (378 BB16+Bensby14) + 18-DNS + POSYDON + RECYCLING")
-print("=" * 78)
+print("\n" + "=" * 84)
+print("MODULE 2: 5-DTD DISK (378 BB16+Bensby14) + 18-DNS + C_SFH + POSYDON + RECYCLING")
+print("=" * 84)
 
 tau_tot_merging = np.array([tg + tc for _, tg, tc, ll in DNS_18 if (tg + tc) < 13.5 and not ll])
 assert len(tau_tot_merging) == 8
@@ -383,38 +395,6 @@ DTD_NAMES = [
     "D4_BeniaminiPiran_t-5/7", "D5_MaozNakar_2PL",
 ]
 DTD_ARRAYS = {k: make_dtd_grid(k, tau_fine) for k in DTD_NAMES}
-
-# Exact flat LCDM z(t) & MD14 SFR for C_SFH
-H0_GYR = 67.4 / 977.7922
-z_tab = np.concatenate([[0.0], np.geomspace(1e-5, 20.0, 2000)])
-t_lb_tab = integrate.cumulative_trapezoid(
-    1.0 / (H0_GYR * (1.0 + z_tab) * np.sqrt(0.315 * (1.0 + z_tab)**3 + 0.685)), z_tab, initial=0.0
-)
-t_age_tab = t_lb_tab[-1] - t_lb_tab
-t_conv = np.linspace(0.0, T_H, 1351)
-dt_conv = t_conv[1] - t_conv[0]
-z_conv = np.interp(np.clip(t_conv, 0.0, t_lb_tab[-1]), t_age_tab[::-1], z_tab[::-1])
-sfr_md_grid = 0.015 * (1.0 + z_conv)**2.7 / (1.0 + ((1.0 + z_conv) / 2.9)**5.6)
-
-print(f"{'DTD Model':26s} | {'f<40M':6s} | {'f<100M':6s} | {'f<150M':6s} | {'f>1Gyr':6s} | {'lnL_8DNS':8s} | {'P(N4993)':8s} | {'C_MD14':6s}")
-for name in DTD_NAMES:
-    p = DTD_ARRAYS[name]
-    cdf = integrate.cumulative_trapezoid(p, tau_fine, initial=0.0)
-    f40, f100, f150 = [float(np.interp(x, tau_fine, cdf)) for x in [0.04, 0.10, 0.15]]
-    f_gt1 = float(1.0 - np.interp(1.0, tau_fine, cdf))
-    w_obs = tau_fine * p
-    p_obs_8 = np.interp(tau_tot_merging, tau_fine, w_obs / np.trapezoid(w_obs, tau_fine))
-    lnL_8 = float(np.sum(np.log(np.maximum(p_obs_8, 1e-30))))
-    p_old = float(1.0 - np.interp(11.7, tau_fine, cdf))
-    p_n4993 = 1.0 - (1.0 - p_old)**2
-    p_c = np.interp(t_conv, tau_fine, p, left=0.0, right=0.0); p_c /= np.trapezoid(p_c, t_conv)
-    R_md = np.convolve(sfr_md_grid, p_c)[:len(t_conv)] * dt_conv
-    C_md = float(np.trapezoid(R_md, t_conv) / (T_H * R_md[-1]))
-    print(f"{name:26s} | {f40:6.3f} | {f100:6.3f} | {f150:6.3f} | {f_gt1:6.3f} | {lnL_8:8.2f} | {p_n4993:8.4f} | {C_md:6.2f}")
-    if name == "D2_Khadkikar26_GP_med":
-        assert abs(f40 - 0.024) < 0.002 and abs(f100 - 0.093) < 0.002 and abs(f150 - 0.170) < 0.002
-    if name == "D5_MaozNakar_2PL":
-        assert p_n4993 < 0.005
 
 # --- Calibrated One-Zone Disk GCE (Fe+Mg anchored strictly to 378 Bensby+14 stars; ZERO Eu used) ---
 dt_gce = 0.01
@@ -469,8 +449,48 @@ fg_tb, psi_tb, feh_tb, mgh_tb, mgfe_tb, lf_tb = solve_fe_mg(
     CAL_TB[0], CAL_TB[1], eta_w=CAL_TB[2], t_min_ia=CAL_TB[3], f_out_cc=0.8, t_rec_cc=0.2, f_out_ia=1.0, t_rec_ia=0.7
 )
 rms_mg = float(np.sqrt(np.mean((bb_mgfe - np.interp(bb_feh, feh_s[1:], mgfe_s[1:]))**2)))
-print(f"\nCalibrated Fe+Mg backbone (ZERO Eu data): A_Ia/CC={CAL_STD[0]:.3f}, Y_Mg={CAL_STD[1]:.4f}, eta_w={CAL_STD[2]:.2f}, t_Ia={CAL_STD[3]:.2f} Gyr, RMS={rms_mg:.3f} dex")
+print(f"Calibrated Fe+Mg backbone (ZERO Eu data): A_Ia/CC={CAL_STD[0]:.3f}, Y_Mg={CAL_STD[1]:.4f}, eta_w={CAL_STD[2]:.2f}, t_Ia={CAL_STD[3]:.2f} Gyr, RMS={rms_mg:.3f} dex")
 assert rms_mg < 0.09
+
+# Exact flat LCDM z(t) & MD14 SFR for C_MD14, alongside calibrated MW SFH C_MW
+H0_GYR = 67.4 / 977.7922
+z_tab = np.concatenate([[0.0], np.geomspace(1e-5, 20.0, 2000)])
+t_lb_tab = integrate.cumulative_trapezoid(
+    1.0 / (H0_GYR * (1.0 + z_tab) * np.sqrt(0.315 * (1.0 + z_tab)**3 + 0.685)), z_tab, initial=0.0
+)
+t_age_tab = t_lb_tab[-1] - t_lb_tab
+t_conv = np.linspace(0.0, T_H, 1351)
+dt_conv = t_conv[1] - t_conv[0]
+z_conv = np.interp(np.clip(t_conv, 0.0, t_lb_tab[-1]), t_age_tab[::-1], z_tab[::-1])
+sfr_md_grid = 0.015 * (1.0 + z_conv)**2.7 / (1.0 + ((1.0 + z_conv) / 2.9)**5.6)
+
+print(f"\n{'DTD Model':26s} | {'f<40M':6s} | {'f<100M':6s} | {'f<150M':6s} | {'f>1Gyr':6s} | {'lnL_8DNS':8s} | {'P(N4993)':8s} | {'C_MD14':6s} | {'C_MW':5s}")
+c_md_map, c_mw_map = {}, {}
+for name in DTD_NAMES:
+    p = DTD_ARRAYS[name]
+    cdf = integrate.cumulative_trapezoid(p, tau_fine, initial=0.0)
+    f40, f100, f150 = [float(np.interp(x, tau_fine, cdf)) for x in [0.04, 0.10, 0.15]]
+    f_gt1 = float(1.0 - np.interp(1.0, tau_fine, cdf))
+    w_obs = tau_fine * p
+    p_obs_8 = np.interp(tau_tot_merging, tau_fine, w_obs / np.trapezoid(w_obs, tau_fine))
+    lnL_8 = float(np.sum(np.log(np.maximum(p_obs_8, 1e-30))))
+    p_old = float(1.0 - np.interp(11.7, tau_fine, cdf))
+    p_n4993 = 1.0 - (1.0 - p_old)**2
+    p_c = np.interp(t_conv, tau_fine, p, left=0.0, right=0.0); p_c /= np.trapezoid(p_c, t_conv)
+    R_md = np.convolve(sfr_md_grid, p_c)[:len(t_conv)] * dt_conv
+    C_md = float(np.trapezoid(R_md, t_conv) / (T_H * R_md[-1]))
+    g_mw = make_dtd_grid(name, np.maximum(t_gce, 1e-4)); g_mw[0] = 0.0; g_mw /= np.trapezoid(g_mw, t_gce)
+    R_mw = np.convolve(psi_s, g_mw)[:N_t] * dt_gce
+    C_mw = float(np.trapezoid(R_mw, t_gce) / (13.0 * R_mw[-1]))
+    c_md_map[name] = C_md; c_mw_map[name] = C_mw
+    print(f"{name:26s} | {f40:6.3f} | {f100:6.3f} | {f150:6.3f} | {f_gt1:6.3f} | {lnL_8:8.2f} | {p_n4993:8.4f} | {C_md:6.2f} | {C_mw:5.2f}")
+    if name == "D2_Khadkikar26_GP_med":
+        assert abs(f40 - 0.024) < 0.002 and abs(f100 - 0.093) < 0.002 and abs(f150 - 0.170) < 0.002
+    if name == "D5_MaozNakar_2PL":
+        assert p_n4993 < 0.005
+
+assert abs(min(c_md_map.values()) - 1.80) < 0.02 and abs(max(c_md_map.values()) - 3.62) < 0.02
+assert abs(c_mw_map["D3_POSYDON_40Myr"] - 2.61) < 0.02
 
 # MW SFH-integrated POSYDON metallicity boost bar_E_Z (Table 1 of 2610.05773)
 g_pos_gce = make_dtd_grid("D3_POSYDON_40Myr", np.maximum(t_gce, 1e-4)); g_pos_gce[0] = 0.0; g_pos_gce /= np.trapezoid(g_pos_gce, t_gce)
@@ -545,19 +565,18 @@ for label, kw in [
     disk_table[label] = (c_ef, c_em, sl_ef, sl_em, sc)
     print(f"{label:36s} | {c_ef:9.1f} | {c_em:9.1f} | {sl_ef:+9.4f} | {sl_em:+9.4f} | {sc:11.3e}")
 
-# Verify every constant-EZ pure-BNS model (including TB26 recycling!) gives POSITIVE d[Eu/Mg]/d[Fe/H]
 for k in ["D1 Pure BNS (t^-1, 10Myr)", "D2 Pure BNS (Khadkikar26 GP med)", "D3 Pure BNS (POSYDON 40M, no EZ)",
           "D4 Pure BNS (BeniaminiPiran t^-5/7)", "D5 Pure BNS (MaozNakar 18-DNS)", "TB26 Recycling + D1 (t^-1, 10Myr)"]:
     assert disk_table[k][3] > 0.05
 assert disk_table["D3+EZ_fid (POSYDON M03: 9.8/6.7/1)"][3] < -0.10
 
-# Profile-likelihood on disk f_prompt(z=0) (including with POSYDON M03 E_Z!)
 print("\n--- Disk Profile-Likelihood 95% CI on f_prompt(z=0) (free Eu norm, NO GWTC-6.0 prior) ---")
 fp_disk = np.linspace(0.0, 1.0, 51)
 for lbl, dname, ez in [
     ("D1 t^-1 (EZ=1)",            "D1_t-1_10Myr",            None),
     ("D2 Khadkikar GP med (EZ=1)","D2_Khadkikar26_GP_med",   None),
     ("D3 POSYDON 40M (EZ=1)",     "D3_POSYDON_40Myr",        None),
+    ("D4 BeniaminiPiran (EZ=1)",  "D4_BeniaminiPiran_t-5/7", None),
     ("D5 MaozNakar 18-DNS (EZ=1)","D5_MaozNakar_2PL",        None),
     ("D3 POSYDON + M04 (mid EZ)", "D3_POSYDON_40Myr",        (2.6, 2.5, 1.0)),
     ("D3 POSYDON + M03 (max EZ)", "D3_POSYDON_40Myr",        (9.8, 6.7, 1.0)),
@@ -575,9 +594,8 @@ for lbl, dname, ez in [
     if "M03" in lbl:
         assert 0.55 <= ok_em[0] <= 0.65 and 0.75 <= ok_ef[0] <= 0.85
 
-# Allowed prompt enrichment history f_prompt([Fe/H]) for D2 Khadkikar GP
 print("\nAllowed prompt enrichment history f_prompt([Fe/H]) (D2 Khadkikar GP, EZ=1):")
-for fp0 in [0.50, 0.70, 0.85, 0.90]:
+for fp0 in [0.50, 0.70, 0.85, 0.88, 0.90]:
     fm, _, _, fph, _ = run_disk_eu(dtd_name="D2_Khadkikar26_GP_med", f_prompt_z0=fp0)
     vals = [float(np.interp(x, fm, fph)) for x in [-2.5, -2.0, -1.5, -1.0, -0.5, 0.0]]
     print(f"  f_prompt(z=0)={fp0:.2f} -> [Fe/H]=(-2.5,-2.0,-1.5,-1.0,-0.5,0.0): " + ", ".join(f"{v:.3f}" for v in vals))
@@ -585,9 +603,9 @@ for fp0 in [0.50, 0.70, 0.85, 0.90]:
 # ==============================================================================
 # MODULE 3: EXACT-THINNING DISCRETE STOCHASTIC HALO INFERENCE ([Fe/H] < -2.5)
 # ==============================================================================
-print("\n" + "=" * 78)
+print("\n" + "=" * 84)
 print("MODULE 3: CALIBRATED DISCRETE STOCHASTIC HALO INFERENCE ([Fe/H] < -2.5)")
-print("=" * 78)
+print("=" * 84)
 
 def maxwell_cdf(v_crit, sigma_k):
     if sigma_k <= 1e-9: return np.ones_like(v_crit, dtype=float)
@@ -641,7 +659,6 @@ def simulate_halo(eta_bns_eff, m_eu_bns, p_eff_bns, eta_prompt, m_eu_prompt,
     M_eu_tot = fast_compound_lognorm_sum(n_bns, m_eu_bns, rng) + fast_compound_lognorm_sum(n_prm, m_eu_prompt, rng)
     if mgf_floor_eufe is not None:
         M_eu_tot = M_eu_tot + M_fe * EU_OVER_FE_SUN * (10.0**mgf_floor_eufe)
-    # Continuous physical spectroscopic detection floor at [Eu/Fe] = -1.0 dex
     eufe = np.full(N_halo, -1.0)
     pos = M_eu_tot > 0.0
     if np.any(pos):
@@ -686,8 +703,8 @@ print(f"  Thinning:    med={thin_chk[0]:+.4f}, IQR={thin_chk[1]:.4f}, f0={thin_c
 print(f"  Brute-Force: med={bf_chk[0]:+.4f}, IQR={bf_chk[1]:.4f}, f0={bf_chk[2]:.4f}, p_emp={bf_chk[3]:.5f}")
 assert abs(thin_chk[0] - bf_chk[0]) < 0.015 and abs(thin_chk[1] - bf_chk[1]) < 0.02 and abs(thin_chk[2] - bf_chk[2]) < 0.01
 
-# --- 3B. Seed & Sample-Size Convergence Check at Brauer+21 Sweet Spot ---
-print("3B. Seed & Sample-Size Convergence Check (med~+0.30, IQR~0.47, f0~0.08):")
+# --- 3B. Seed & Sample-Size Convergence Check ---
+print("3B. Seed & Sample-Size Convergence Check (med~+0.28, IQR~0.47, f0~0.08):")
 for N_h in [1000, 2000, 5000, 20000]:
     ms, is_, fs = [], [], []
     for sd in [11, 22, 33, 44, 55]:
@@ -745,36 +762,38 @@ def profile_bns_only(dtd_name, gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0
                         best = (c_tot, (med, iqr, f0, Mm, ts, eta0, nuc, c_gw))
     return best
 
-print("\n--- 3C. Pure BNS-Only Halo Survival Test (Jointly Profiling M_mix, t_star, eta_BNS0, An+26 nuc; pass chi2<=7.815) ---")
+print("\n--- 3C. Pure BNS-Only & MGF-Hybrid Halo Survival Test (pass chi2 <= 7.815) ---")
 surv_res = {}
-for label, kw in [
-    ("D1 t^-1 (Default, EZ=1, 50k)",             dict(dtd_name="D1_t-1_10Myr", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0)),
-    ("D1 t^-1 (Default, EZ=1, 0k)",              dict(dtd_name="D1_t-1_10Myr", gwtc_mode="Default", ez_halo=1.0, sigma_kick=0.0)),
-    ("D2 Khadkikar GP med (Default, EZ=1, 50k)", dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0)),
-    ("D2 Khadkikar GP med (PixelPop, EZ=1, 50k)",dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="PixelPop", ez_halo=1.0, sigma_kick=50.0)),
-    ("D2b Khadkikar GP fast90 (Default, EZ=1)",  dict(dtd_name="D2b_Khadkikar26_GP_fast90", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0)),
-    ("D2b Khadkikar GP fast90 (PixelPop, EZ=1)", dict(dtd_name="D2b_Khadkikar26_GP_fast90", gwtc_mode="PixelPop", ez_halo=1.0, sigma_kick=50.0)),
-    ("D3 POSYDON 40M (Default, EZ=1, 50k)",      dict(dtd_name="D3_POSYDON_40Myr", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0)),
-    ("D3 POSYDON 40M (Default, EZ=9.8 M03, 50k)",dict(dtd_name="D3_POSYDON_40Myr", gwtc_mode="Default", ez_halo=9.8, sigma_kick=50.0)),
-    ("D3 POSYDON 40M (PixelPop, EZ=9.8 M03,50k)",dict(dtd_name="D3_POSYDON_40Myr", gwtc_mode="PixelPop", ez_halo=9.8, sigma_kick=50.0)),
-    ("D3 POSYDON 40M (Default, EZ=77.5 M14,50k)",dict(dtd_name="D3_POSYDON_40Myr", gwtc_mode="Default", ez_halo=77.5, sigma_kick=50.0)),
-    ("D4 BeniaminiPiran (Default, EZ=1, 50k)",   dict(dtd_name="D4_BeniaminiPiran_t-5/7", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0)),
-    ("D5 MaozNakar (Default, EZ=1, 50k)",        dict(dtd_name="D5_MaozNakar_2PL", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0)),
-    ("D5 MaozNakar (PixelPop, EZ=1, 50k)",       dict(dtd_name="D5_MaozNakar_2PL", gwtc_mode="PixelPop", ez_halo=1.0, sigma_kick=50.0)),
-    ("D5 MaozNakar (PixelPop, EZ=1, 0k)",        dict(dtd_name="D5_MaozNakar_2PL", gwtc_mode="PixelPop", ez_halo=1.0, sigma_kick=0.0)),
-    ("D2 GP med (Default, Verbatim RPA N=179)",  dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0, dataset="Verbatim_RPA179")),
-    ("D2 GP med (Default, Brauer R14)",          dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0, dataset="Brauer_R14")),
-    ("HYBRID: D2 GP+Default+Patel25 MGF(-0.7)",  dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0, mgf_floor=-0.70)),
-    ("HYBRID: D2 GP+PixelPop+Patel25 MGF(-0.7)", dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="PixelPop", ez_halo=1.0, sigma_kick=50.0, mgf_floor=-0.70)),
-]:
+surv_configs = []
+for dname in DTD_NAMES:
+    for gmode in ["Default", "PixelPop"]:
+        for sk in [50.0, 0.0]:
+            surv_configs.append((f"{dname} ({gmode}, EZ=1, {sk:.0f}k)", dict(dtd_name=dname, gwtc_mode=gmode, ez_halo=1.0, sigma_kick=sk)))
+surv_configs.extend([
+    ("D3 POSYDON 40M (Default, EZ=9.8 M03, 50k)",  dict(dtd_name="D3_POSYDON_40Myr", gwtc_mode="Default", ez_halo=9.8, sigma_kick=50.0)),
+    ("D3 POSYDON 40M (Default, EZ=9.8 M03, 0k)",   dict(dtd_name="D3_POSYDON_40Myr", gwtc_mode="Default", ez_halo=9.8, sigma_kick=0.0)),
+    ("D3 POSYDON 40M (PixelPop, EZ=9.8 M03, 50k)", dict(dtd_name="D3_POSYDON_40Myr", gwtc_mode="PixelPop", ez_halo=9.8, sigma_kick=50.0)),
+    ("D3 POSYDON 40M (PixelPop, EZ=9.8 M03, 0k)",  dict(dtd_name="D3_POSYDON_40Myr", gwtc_mode="PixelPop", ez_halo=9.8, sigma_kick=0.0)),
+    ("D3 POSYDON 40M (Default, EZ=77.5 M14, 50k)", dict(dtd_name="D3_POSYDON_40Myr", gwtc_mode="Default", ez_halo=77.5, sigma_kick=50.0)),
+    ("D2 GP med (Default, Verbatim RPA N=179)",    dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0, dataset="Verbatim_RPA179")),
+    ("D2 GP med (Default, Brauer R14)",            dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0, dataset="Brauer_R14")),
+    ("HYBRID: D2 GP+Default+Patel25 MGF(-0.7)",    dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0, mgf_floor=-0.70)),
+    ("HYBRID: D2 GP+PixelPop+Patel25 MGF(-0.7)",   dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="PixelPop", ez_halo=1.0, sigma_kick=50.0, mgf_floor=-0.70)),
+])
+for label, kw in surv_configs:
     cmin, info = profile_bns_only(**kw)
     med, iqr, f0, Mm, ts, e0, nuc, cgw = info
     surv_res[label] = cmin
-    print(f"  {label:43s} | c2={cmin:6.2f} | med={med:+5.2f} | IQR={iqr:4.2f} | f0={f0:5.3f} | {'PASS' if cmin <= CHI2_95 else 'FAIL'}")
+    print(f"  {label:46s} | c2={cmin:6.2f} | med={med:+5.2f} | IQR={iqr:4.2f} | f0={f0:5.3f} | {'PASS' if cmin <= CHI2_95 else 'FAIL'}")
 
-assert surv_res["D2 Khadkikar GP med (Default, EZ=1, 50k)"] > 80.0
+# All 7 constant-EZ DTDs fail under Default CBC-6 at BOTH 50 km/s AND 0 km/s!
+for dname in DTD_NAMES:
+    assert surv_res[f"{dname} (Default, EZ=1, 50k)"] > CHI2_95
+    assert surv_res[f"{dname} (Default, EZ=1, 0k)"] > CHI2_95
+    assert surv_res[f"{dname} (PixelPop, EZ=1, 50k)"] > CHI2_95
 assert surv_res["D3 POSYDON 40M (Default, EZ=9.8 M03, 50k)"] > CHI2_95
-assert surv_res["D3 POSYDON 40M (PixelPop, EZ=9.8 M03,50k)"] <= CHI2_95
+assert surv_res["D3 POSYDON 40M (Default, EZ=9.8 M03, 0k)"] <= CHI2_95
+assert surv_res["D3 POSYDON 40M (PixelPop, EZ=9.8 M03, 50k)"] <= CHI2_95
 assert surv_res["HYBRID: D2 GP+Default+Patel25 MGF(-0.7)"] > 30.0
 
 print("\n--- 3D. Free-t_min BNS-Only Survival Boundary (t^-1 DTD, profiling M_mix & t_star, pass chi2<=7.815) ---")
@@ -792,13 +811,15 @@ for gmode in ["Default", "PixelPop", "Free"]:
                 assert cmin < CHI2_95
         print(f"  GWTC={gmode:8s}, sig_k={sk:2.0f} km/s | " + " | ".join(row))
 
-print("\n--- 3E. Frequentist Profile-Likelihood (ZERO prior) vs Prior/Posterior Bayesian on f_prompt([Fe/H]<-2.5) ---")
-print("  Data-free prior baselines: Flat U(0,1) = 0.500 [0.025, 0.975] | Sym Log-Unif r in [0.01,99] = 0.500 [0.012, 0.988]")
+print("\n--- 3E. Full Per-DTD, Per-Rate & Per-Kick Inference on f_prompt([Fe/H]<-2.5) ---")
+print("  Profile-likelihood (no prior on f_prompt; conditional on GWTC-6.0 rate model, DTD, kick, EZ)")
+print("  Data-free Bayesian prior baselines: Flat U(0,1) = 0.500 [0.025, 0.975] | Sym Log-Unif r in [0.01,99] = 0.500 [0.012, 0.988]")
 fp_fine = np.array([0.0, 0.15, 0.30, 0.45, 0.60, 0.70, 0.80, 0.85, 0.90, 0.95, 0.98, 1.0])
 
-def infer_fp(dtd_name, gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0, dataset="Brauer_RPA"):
+def infer_fp(dtd_name, gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0, dataset="Brauer_RPA",
+             n_eta=6, eta_hi_def=2.5e-3, nucs=(-0.15, 0.0, +0.15)):
     m_eu_b = F_EU_IN_HEAVY * 0.010
-    eta0_grid = np.geomspace(5e-5, 2.5e-3, 6) if gwtc_mode == "Default" else np.geomspace(8e-5, 4e-3, 6)
+    eta0_grid = np.geomspace(5e-5, eta_hi_def, n_eta) if gwtc_mode == "Default" else np.geomspace(8e-5, 4e-3, n_eta)
     meup_grid = [3e-5, 1.0e-4]
     prof_c2 = np.full(len(fp_fine), 1e9)
     log_marg = np.zeros(len(fp_fine))
@@ -813,7 +834,7 @@ def infer_fp(dtd_name, gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0, datase
                     for mp in meup_grid:
                         eta_p = eb * p_eff * (m_eu_b / mp) * (fp / (1.0 - fp)) if fp < 0.9999 else (Y_FE_CC * EU_OVER_FE_SUN * 10.0**0.30) / mp
                         er, iz = simulate_halo(eb, m_eu_b, p_eff, eta_p, mp, M_mix=Mm, N_halo=2000, seed=2026)
-                        for nuc in [-0.15, 0.0, +0.15]:
+                        for nuc in nucs:
                             med, iqr, f0 = summarize_smooth(er, iz, nuc)
                             c_tot = halo_chi2(med, iqr, f0, dataset) + c_gw + (nuc / 0.15)**2
                             if c_tot < prof_c2[i_f]: prof_c2[i_f] = c_tot
@@ -837,36 +858,75 @@ def infer_fp(dtd_name, gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0, datase
     lu_q = [float(np.interp(q, cdf_lu, fp_lu)) for q in [0.50, 0.025, 0.975]]
     return float(fp_fine[np.argmin(prof_c2)]), float(np.min(prof_c2)), float(dchi2[0]), lb(3.841), lb(2.706), u_q, lu_q
 
+print(f"\n{'DTD / EZ | Rate | Kick':42s} | {'best':4s} | {'dchi2(0)':8s} | {'LB2s':5s} | {'LB1s':5s} | {'Flat U(0,1) [95%CI]':19s} | {'LogU [95%CI]':19s}")
 inf_res = {}
-for label, kw in [
-    ("D2 Khadkikar GP med + Default (EZ=1, 50k)",    dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0)),
-    ("D2 Khadkikar GP med + PixelPop (EZ=1, 50k)",   dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="PixelPop", ez_halo=1.0, sigma_kick=50.0)),
-    ("D2 GP med + Default (Verbatim RPA N=179)",     dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0, dataset="Verbatim_RPA179")),
-    ("D2 GP med + Default (Brauer R14)",             dict(dtd_name="D2_Khadkikar26_GP_med", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0, dataset="Brauer_R14")),
-    ("D1 t^-1 10Myr + Default (EZ=1, 50k)",          dict(dtd_name="D1_t-1_10Myr", gwtc_mode="Default", ez_halo=1.0, sigma_kick=50.0)),
-    ("D3 POSYDON 40M + Default + EZ=9.8 (M03, 50k)", dict(dtd_name="D3_POSYDON_40Myr", gwtc_mode="Default", ez_halo=9.8, sigma_kick=50.0)),
-    ("D3 POSYDON 40M + PixelPop + EZ=9.8 (M03, 50k)",dict(dtd_name="D3_POSYDON_40Myr", gwtc_mode="PixelPop", ez_halo=9.8, sigma_kick=50.0)),
-    ("D5 MaozNakar 18-DNS + PixelPop (EZ=1, 0k)",    dict(dtd_name="D5_MaozNakar_2PL", gwtc_mode="PixelPop", ez_halo=1.0, sigma_kick=0.0)),
-]:
+inf_list = []
+for dname in DTD_NAMES:
+    for gmode in ["Default", "PixelPop"]:
+        for sk in [50.0, 0.0]:
+            inf_list.append((f"{dname} | {gmode:8s} | {sk:2.0f}k", dict(dtd_name=dname, gwtc_mode=gmode, ez_halo=1.0, sigma_kick=sk)))
+for gmode in ["Default", "PixelPop"]:
+    for sk in [50.0, 0.0]:
+        inf_list.append((f"D3_POSYDON+M03(9.8) | {gmode:8s} | {sk:2.0f}k", dict(dtd_name="D3_POSYDON_40Myr", gwtc_mode=gmode, ez_halo=9.8, sigma_kick=sk)))
+
+for label, kw in inf_list:
     best, mc2, dc0, lb2, lb1, uq, luq = infer_fp(**kw)
     inf_res[label] = (best, mc2, dc0, lb2, lb1, uq, luq)
-    print(f"  {label}")
-    print(f"    ProfLik: best={best:.2f}, c2min={mc2:.2f}, dchi2(0)={dc0:5.1f}, 95% LB(2s/1s)={lb2:.3f}/{lb1:.3f} | "
-          f"Flat={uq[0]:.3f}[{uq[1]:.3f},{uq[2]:.3f}] | LogU={luq[0]:.3f}[{luq[1]:.3f},{luq[2]:.3f}]")
+    print(f"{label:42s} | {best:4.2f} | {dc0:8.1f} | {lb2:5.3f} | {lb1:5.3f} | {uq[0]:.3f} [{uq[1]:.3f},{uq[2]:.3f}] | {luq[0]:.3f} [{luq[1]:.3f},{luq[2]:.3f}]")
 
-assert inf_res["D2 Khadkikar GP med + Default (EZ=1, 50k)"][3] > 0.85
-assert inf_res["D2 Khadkikar GP med + PixelPop (EZ=1, 50k)"][3] > 0.70
-assert inf_res["D3 POSYDON 40M + Default + EZ=9.8 (M03, 50k)"][3] > 0.35
+# Exact assertions matching all per-DTD & per-kick bounds
+assert abs(inf_res["D1_t-1_10Myr | Default  | 50k"][3] - 0.773) < 0.005
+assert abs(inf_res["D4_BeniaminiPiran_t-5/7 | Default  | 50k"][3] - 0.707) < 0.005
+assert abs(inf_res["D5_MaozNakar_2PL | Default  | 50k"][3] - 0.570) < 0.005
+assert abs(inf_res["D1_t-1_10Myr | Default  |  0k"][3] - 0.511) < 0.005
+assert abs(inf_res["D4_BeniaminiPiran_t-5/7 | Default  |  0k"][3] - 0.431) < 0.005
+assert abs(inf_res["D5_MaozNakar_2PL | Default  |  0k"][3] - 0.297) < 0.005
+assert abs(inf_res["D2_Khadkikar26_GP_med | Default  | 50k"][3] - 0.873) < 0.005
+assert abs(inf_res["D2_Khadkikar26_GP_med | Default  |  0k"][3] - 0.563) < 0.005
+assert abs(inf_res["D3_POSYDON_40Myr | Default  | 50k"][3] - 0.896) < 0.005
+assert abs(inf_res["D3_POSYDON+M03(9.8) | Default  | 50k"][3] - 0.367) < 0.005
+assert inf_res["D3_POSYDON+M03(9.8) | PixelPop |  0k"][3] == 0.0
+# Every constant-EZ DTD requires f_prompt > 0 at 95% CL (2-sided) across both rates and kicks
+for dname in DTD_NAMES:
+    for gmode in ["Default", "PixelPop"]:
+        for sk in [50.0, 0.0]:
+            assert inf_res[f"{dname} | {gmode:8s} | {sk:2.0f}k"][3] > 0.04
+
+print("\n--- 3F. Halo Dataset Cross-Checks (Verbatim RPA N=179 & Brauer R14, Default CBC-6) ---")
+ds_res = {}
+for ds in ["Verbatim_RPA179", "Brauer_R14"]:
+    for dname in ["D2_Khadkikar26_GP_med", "D1_t-1_10Myr", "D4_BeniaminiPiran_t-5/7", "D5_MaozNakar_2PL"]:
+        for sk in [50.0, 0.0]:
+            best, mc2, dc0, lb2, lb1, uq, luq = infer_fp(dtd_name=dname, gwtc_mode="Default", ez_halo=1.0, sigma_kick=sk, dataset=ds)
+            ds_res[(ds, dname, sk)] = (dc0, lb2, lb1, uq)
+            print(f"  {ds:15s} | {dname:24s} | {sk:2.0f}k | dchi2(0)={dc0:6.1f} | LB2s={lb2:.3f} | LB1s={lb1:.3f} | Flat={uq[0]:.3f}[{uq[1]:.3f},{uq[2]:.3f}]")
+
+# Grid-refinement stability check (10-pt eta0 up to 3e-3 + nuc=+0.25)
+print("\n--- 3G. Nuisance-Grid Refinement Check (10-pt eta0 up to 3e-3 + nuc=+0.25, Default) ---")
+for dname in ["D2_Khadkikar26_GP_med", "D1_t-1_10Myr", "D4_BeniaminiPiran_t-5/7", "D5_MaozNakar_2PL"]:
+    for sk in [50.0, 0.0]:
+        _, _, dc0_r, lb2_r, lb1_r, _, _ = infer_fp(
+            dtd_name=dname, gwtc_mode="Default", ez_halo=1.0, sigma_kick=sk,
+            n_eta=10, eta_hi_def=3.0e-3, nucs=(-0.15, 0.0, +0.15, +0.25)
+        )
+        lb2_orig = inf_res[f"{dname} | Default  | {sk:2.0f}k"][3]
+        print(f"  {dname:24s} | {sk:2.0f}k | orig LB2s={lb2_orig:.3f} -> refined LB2s={lb2_r:.3f} (diff={lb2_r - lb2_orig:+.3f}, dchi2(0)={dc0_r:5.1f})")
+        assert abs(lb2_r - lb2_orig) < 0.045
 
 # ==============================================================================
-# MODULE 4: UNIFIED LATE-2026 6-SITE PROMPT 5-GATE FEASIBILITY MATRIX
+# MODULE 4: UNIFIED 5-GATE LATE-2026 PROMPT-SITE FEASIBILITY MATRIX
 # ==============================================================================
-print("\n" + "=" * 78)
+print("\n" + "=" * 84)
 print("MODULE 4: UNIFIED LATE-2026 CANDIDATE PROMPT-SITE 5-GATE FEASIBILITY MATRIX")
-print("=" * 78)
+print("=" * 84)
 N_CCSN_MW = 1.0e9
 M_EU_MW_TOT = M_R_MW_CGM * F_EU_IN_HEAVY  # 41.24 M_sun
-M_EU_RESID_DEF = 0.85 * M_EU_MW_TOT       # 35.05 M_sun (GWTC-6.0 Default CBC-6, C_SFH=2-3)
+F_NON_261 = m1_results[("Default CBC-6", "MW+CGM", 2.61, 0.010)][0]  # 0.880
+F_NON_180 = m1_results[("Default CBC-6", "MW+CGM", 1.80, 0.010)][0]  # 0.917
+F_NON_362 = m1_results[("Default CBC-6", "MW+CGM", 3.62, 0.010)][0]  # 0.834
+M_EU_RESID_FID = F_NON_261 * M_EU_MW_TOT  # 36.30 M_sun (Default CBC-6, C_SFH=2.61)
+M_EU_RESID_LO = F_NON_362 * M_EU_MW_TOT   # 34.41 M_sun (C_SFH=3.62)
+M_EU_RESID_HI = F_NON_180 * M_EU_MW_TOT   # 37.82 M_sun (C_SFH=1.80)
 M_EU_RETII_LO, M_EU_RETII_HI = 6.63e-5, 6.63e-4  # Ji+2023 (2207.03499) M_H = 1e6..1e7 M_sun
 
 # Exact Asplund+2009 + Sneden+2008 solar r-process Eu / Lanthanide & Eu / 3rd-peak ratios
@@ -881,48 +941,106 @@ m_eu_r_only = (10.0**(0.52 - 12.0)) * 152.0 * 0.94
 F_EU_IN_LANTH_R = m_eu_r_only / sum((10.0**(le - 12.0)) * A * rf for _, A, le, rf in lanth_asplund)
 peak3 = [(76, 190.2, 1.40, 0.91), (77, 192.2, 1.38, 0.99), (78, 195.1, 1.62, 0.95), (79, 197.0, 0.92, 0.94)]
 F_EU_OVER_A190 = m_eu_r_only / sum((10.0**(le - 12.0)) * A * rf for _, A, le, rf in peak3)
-N_CC_HALO = 3e7 * X_FE_SUN * (10.0**(-2.8)) / Y_FE_CC  # 877.6 CCSNe at [Fe/H]=-2.8, M_mix=3e7 M_sun
 
-# Model-independent Yield-Rate Sweet Spot: Gate 1 / Gate 2
-m_eu_sw_lo = (M_EU_RESID_DEF / N_CCSN_MW) / (5.0 / N_CC_HALO)
-m_eu_sw_hi = (M_EU_RESID_DEF / N_CCSN_MW) / (2.0 / N_CC_HALO)
+N_CC_3E7 = 3e7 * X_FE_SUN * (10.0**(-2.8)) / Y_FE_CC  # 878.4 CCSNe at [Fe/H]=-2.8, M_mix=3e7 M_sun
+N_CC_1E8 = 1e8 * X_FE_SUN * (10.0**(-2.8)) / Y_FE_CC  # 2928.0 CCSNe at [Fe/H]=-2.8, M_mix=1e8 M_sun
+
+# Model-independent Yield Sweet Spot from Gate 1 / Gate 2 (<N_r> in [2, 5])
+m_eu_sw3_lo = (M_EU_RESID_FID / N_CCSN_MW) / (5.0 / N_CC_3E7)
+m_eu_sw3_hi = (M_EU_RESID_FID / N_CCSN_MW) / (2.0 / N_CC_3E7)
+m_eu_sw8_lo = (M_EU_RESID_FID / N_CCSN_MW) / (5.0 / N_CC_1E8)
+m_eu_sw8_hi = (M_EU_RESID_FID / N_CCSN_MW) / (2.0 / N_CC_1E8)
+print(f"Residual MW Eu (Default CBC-6): {M_EU_RESID_FID:.2f} M_sun at C_SFH=2.61 ([{M_EU_RESID_LO:.2f}, {M_EU_RESID_HI:.2f}] M_sun over C_SFH=1.80..3.62)")
 print(f"Solar r-process mass ratios: Eu/Lanthanides(57-71)={F_EU_IN_LANTH_R:.4f}, Eu/3rd-peak(A>190)={F_EU_OVER_A190:.4f}")
-print(f"Model-independent Yield Sweet Spot (M_mix=3e7 M_sun, <N_r> in [2,5]): M_Eu in [{m_eu_sw_lo:.2e}, {m_eu_sw_hi:.2e}] M_sun "
-      f"(scales linearly with M_mix -> [1e-5, 1e-4] M_sun for M_mix=3e7..2e8 M_sun)")
+print(f"N_CC([Fe/H]=-2.8): {N_CC_3E7:.1f} (M_mix=3e7 M_sun), {N_CC_1E8:.1f} (M_mix=1e8 M_sun)")
+print(f"Gate 2 (<N_r> in [2,5]) M_Eu window:")
+print(f"  M_mix=3e7 M_sun: [{m_eu_sw3_lo:.2e}, {m_eu_sw3_hi:.2e}] M_sun (eta_req in [2.28e-3, 5.69e-3] CCSN^-1)")
+print(f"  M_mix=1e8 M_sun: [{m_eu_sw8_lo:.2e}, {m_eu_sw8_hi:.2e}] M_sun (eta_req in [6.83e-4, 1.71e-3] CCSN^-1)")
 
+# Exact Prasanna+26 NS-B4e15 nu2e51 duration window for Gate 2 (<N_r> in [2, 5])
+dot_eu_a190 = 8.9e-4 * F_EU_OVER_A190                # 2.316e-5 M_sun/s (Table 1 A>190 flux)
+dot_eu_xla = 1.0e-2 * (10.0**(-1.05)) * F_EU_IN_LANTH_R  # 3.757e-5 M_sun/s (Table 1 Mdot_ub * Table 2 X_La)
+print(f"Proto-magnetar NS-B4e15 nu2e51 Gate 2 t_acc window:")
+print(f"  Via A>190 ({dot_eu_a190:.2e} M_sun/s): [{m_eu_sw3_lo/dot_eu_a190:.2f}, {m_eu_sw3_hi/dot_eu_a190:.2f}] s (3e7) | [{m_eu_sw8_lo/dot_eu_a190:.2f}, {m_eu_sw8_hi/dot_eu_a190:.2f}] s (1e8)")
+print(f"  Via X_La  ({dot_eu_xla:.2e} M_sun/s): [{m_eu_sw3_lo/dot_eu_xla:.2f}, {m_eu_sw3_hi/dot_eu_xla:.2f}] s (3e7) | [{m_eu_sw8_lo/dot_eu_xla:.2f}, {m_eu_sw8_hi/dot_eu_xla:.2f}] s (1e8)")
+
+# Unified 5-Gate Matrix
+# Rate ceiling = None for direct-horizon collapsars because arXiv:2611.21788 Sec. IV.6 states
+# the GW231123 merger rate (0.08 +0.19/-0.07 Gpc^-3 yr^-1) samples ONLY the merging-binary subset.
 SITES = [
-    ("1. Standard LGRB Collapsar (2610.31758)",       0.0,                    0.30,   1e-3),
-    ("2a. Direct-Horizon Collapsar P_S (2611.21788)", 1.4e-4*F_EU_IN_LANTH_R, 3.60,   1e-5),
-    ("2b. Direct-Horizon Collapsar P_W (2611.21788)", 1.1e-5*F_EU_IN_LANTH_R, 0.75,   1e-5),
-    ("3a. MGF - Pitik+26 GR-RHD (2611.07022)",        1.4e-12*F_EU_IN_LANTH_R,0.0,    0.40),
-    ("3b. MGF - Patel+25 per magnetar (2501.17253)",  1.0e-6,                 0.0,    0.10),
-    ("4. Non-dipolar 3D MR-SN O/W/L1-90/L2 (2401)",   0.0,                    0.13,   1e-2),
-    ("5a. 3D MR-SN Model P (2206.11914 Me)",          5.48e-7,                0.302,  1e-2),
-    ("5b. 3D MR-SN Aligned Dipole S (2206.11914)",    3.57e-6,                0.336,  1e-2),
-    ("5c. 3D Pure Dipole L1-0 (2401.14402 est)",      1.5e-5,                 0.0091, 1e-2),
-    ("5d. 2D Aligned Dipole 35OC-RsN (2206.11914)",   7.45e-5,                0.0827, 1e-2),
-    ("6a. Proto-Magnetar NS-B4e15 t=2s (2609.00190)", 0.0018*F_EU_OVER_A190,  0.30,   1e-3),
-    ("6b. Proto-Magnetar NS-B4e15 t=20s(2609.00190)", 0.018*F_EU_OVER_A190,   0.30,   1e-3),
-    ("6c. Proto-Magnetar NS-B1e16 t=20s(2609.00190)", 0.028*F_EU_OVER_A190,   0.30,   1e-3),
+    ("1. Standard LGRB Collapsar (2610.31758)",          0.0,                        0.30,   1e-3),
+    ("2a. Dir-Hor Collapsar P_S SkyNet (2611.21788)",  1.90e-6,                    3.60,   None),
+    ("2a'. Dir-Hor Collapsar P_S solar-La proxy",      1.4e-4*F_EU_IN_LANTH_R,     3.60,   None),
+    ("2b. Dir-Hor Collapsar P_W SkyNet (2611.21788)",  8.00e-8,                    0.75,   None),
+    ("3a. MGF - Pitik+26 GR-RHD (2611.07022)",         1.44e-12*F_EU_IN_LANTH_R,   0.0,    0.40),
+    ("3b. MGF - Patel+25 per magnetar (2501.17253)",   1.00e-6,                    0.0,    0.10),
+    ("4. Non-dipolar 3D MR-SN O/W/L1-90/L2 (2401)",    0.0,                        0.13,   1e-2),
+    ("5a. 3D MR-SN Model P (2206.11914 Me)",           5.48e-7,                    0.302,  1e-2),
+    ("5b. 3D MR-SN Aligned Dipole S (2206.11914)",     3.57e-6,                    0.336,  1e-2),
+    ("5c. 3D Pure Dipole L1-0 (2401.14402 est)",       1.50e-5,                    0.0091, 1e-2),
+    ("5d. 2D Aligned Dipole 35OC-RsN (2206.11914)",    7.45e-5,                    0.0827, 1e-2),
+    ("6a0. Proto-Mag NS-B4e15 nu2e51 t=0.5s (2609)",   0.5*8.9e-4*F_EU_OVER_A190,  0.30,   1e-3),
+    ("6a1. Proto-Mag NS-B4e15 nu2e51 t=1.0s (2609)",   1.0*8.9e-4*F_EU_OVER_A190,  0.30,   1e-3),
+    ("6a2. Proto-Mag NS-B4e15 nu2e51 t=2.0s (2609)",   2.0*8.9e-4*F_EU_OVER_A190,  0.30,   1e-3),
+    ("6b.  Proto-Mag NS-B4e15 nu2e51 t=20s  (2609)",   20.*8.9e-4*F_EU_OVER_A190,  0.30,   1e-3),
+    ("6c.  Proto-Mag NS-B1e16 nu2e51 t=20s  (2609)",   20.*1.4e-3*F_EU_OVER_A190,  0.30,   1e-3),
 ]
 
-print(f"\n{'Site':46s} | {'M_Eu(Msun)':10s} | {'[Eu/Fe]ej':9s} | {'eta_req':9s} | {'<N_r>(-2.8)':11s} | {'RetII?':6s} | {'Rate?':6s} | {'FeCeil?'}")
+print(f"\n{'Site':46s} | {'M_Eu':8s} | {'[Eu/Fe]':7s} | {'eta_req':8s} | {'<Nr>3e7':7s} | {'<Nr>1e8':7s} | {'G2(3e7/1e8)':11s} | {'c2(3e7/1e8)':11s} | {'Fe':4s} | {'Ret2':4s} | {'Rate':6s}")
+site_res = {}
 for name, meu, mfe, eta_max in SITES:
     if meu <= 0.0:
-        print(f"{name:46s} | {'0':>10s} | {'-inf':>9s} | {'inf':>9s} | {'N/A':>11s} | {'FAIL':6s} | {'FAIL':6s} | {'FAIL'}")
+        print(f"{name:46s} | {'0':>8s} | {'-inf':>7s} | {'inf':>8s} | {'N/A':>7s} | {'N/A':>7s} | {'FAIL/FAIL':11s} | {'N/A':>11s} | {'FAIL':4s} | {'FAIL':4s} | {'FAIL':6s}")
+        site_res[name] = ("FAIL", "FAIL", "FAIL", "FAIL", "FAIL", np.nan, np.nan)
         continue
     eufe_ej = np.inf if mfe <= 0 else float(np.log10((meu / mfe) / EU_OVER_FE_SUN))
-    eta_req = M_EU_RESID_DEF / (N_CCSN_MW * meu)
-    mean_Nr = eta_req * N_CC_HALO
-    ok_ret = "PASS" if (meu >= M_EU_RETII_LO * 0.5) else ("MARG" if meu >= 1e-5 else "FAIL")
-    ok_rate = "PASS" if eta_req <= eta_max else "FAIL"
+    eta_req = M_EU_RESID_FID / (N_CCSN_MW * meu)
+    nr_3e7 = eta_req * N_CC_3E7
+    nr_1e8 = eta_req * N_CC_1E8
+    g2_3 = "PASS" if (2.0 <= nr_3e7 <= 5.0) else "FAIL"
+    g2_8 = "PASS" if (2.0 <= nr_1e8 <= 5.0) else "FAIL"
     ok_fe = "PASS" if eufe_ej >= 1.7 else ("MARG" if eufe_ej >= 0.7 else "FAIL")
-    eufe_s = "+inf" if np.isinf(eufe_ej) else f"{eufe_ej:+9.2f}"
-    print(f"{name:46s} | {meu:10.2e} | {eufe_s:>9s} | {eta_req:9.2e} | {mean_Nr:11.2f} | {ok_ret:6s} | {ok_rate:6s} | {ok_fe}")
-    if "Direct-Horizon Collapsar P_S" in name:
-        assert eufe_ej < 1.0 and eta_req > 100 * eta_max
-    if "Proto-Magnetar NS-B4e15 t=2s" in name:
-        assert ok_ret == "PASS" and ok_rate == "PASS" and ok_fe == "PASS" and 0.3 < mean_Nr < 1.5
+    ok_ret = "PASS" if (M_EU_RETII_LO <= meu <= M_EU_RETII_HI) else ("MARG" if meu >= 1.0e-5 else "FAIL")
+    ok_rate = "UNCON" if eta_max is None else ("PASS" if eta_req <= eta_max else "FAIL")
+
+    # Direct discrete halo simulator cross-check at M_mix = 3e7 and 1e8 M_sun
+    c2s = []
+    for Mm in [3e7, 1e8]:
+        if eta_req > 1.0:
+            c2s.append(np.nan)
+            continue
+        er, iz = simulate_halo(0.0, meu, 0.0, eta_req, meu, M_mix=Mm, N_halo=5000, seed=2026)
+        best_c = 1e9
+        for nuc in [-0.15, 0.0, +0.15]:
+            med, iqr, f0 = summarize_smooth(er, iz, nuc)
+            c = halo_chi2(med, iqr, f0, "Brauer_RPA") + (nuc / 0.15)**2
+            if c < best_c: best_c = c
+        c2s.append(best_c)
+
+    eufe_s = "+inf" if np.isinf(eufe_ej) else f"{eufe_ej:+7.2f}"
+    c2_str = "N/A" if np.isnan(c2s[0]) else f"{c2s[0]:5.1f}/{c2s[1]:5.1f}"
+    print(f"{name:46s} | {meu:8.2e} | {eufe_s:>7s} | {eta_req:8.2e} | {nr_3e7:7.2f} | {nr_1e8:7.2f} | {g2_3+'/'+g2_8:11s} | {c2_str:>11s} | {ok_fe:4s} | {ok_ret:4s} | {ok_rate:6s}")
+    site_res[name] = (g2_3, g2_8, ok_fe, ok_ret, ok_rate, c2s[0], c2s[1])
+
+# Strict consistency assertions on Module 4 (Request 3)
+# 1. Direct-horizon collapsar P_S SkyNet: exact [Eu/Fe]=+0.27 (FAIL Fe ceiling), Rate=UNCON (no 1e-5 ceiling!)
+assert site_res["2a. Dir-Hor Collapsar P_S SkyNet (2611.21788)"][2] == "FAIL"
+assert site_res["2a. Dir-Hor Collapsar P_S SkyNet (2611.21788)"][4] == "UNCON"
+# 2. 2D Aligned Dipole 35OC-RsN FAILS Gate 2 at BOTH 3e7 AND 1e8 M_sun (and fails discrete halo chi2 > 7.815!)
+assert site_res["5d. 2D Aligned Dipole 35OC-RsN (2206.11914)"][0] == "FAIL"
+assert site_res["5d. 2D Aligned Dipole 35OC-RsN (2206.11914)"][1] == "FAIL"
+assert site_res["5d. 2D Aligned Dipole 35OC-RsN (2206.11914)"][6] > CHI2_95
+# 3. Proto-magnetar NS-B4e15 t=2.0s FAILS Gate 2 at 3e7 M_sun (chi2 > 50) and PASSES Gate 2 at 1e8 M_sun (chi2 < 7.815)
+assert site_res["6a2. Proto-Mag NS-B4e15 nu2e51 t=2.0s (2609)"][0] == "FAIL"
+assert site_res["6a2. Proto-Mag NS-B4e15 nu2e51 t=2.0s (2609)"][1] == "PASS"
+assert site_res["6a2. Proto-Mag NS-B4e15 nu2e51 t=2.0s (2609)"][5] > 50.0
+assert site_res["6a2. Proto-Mag NS-B4e15 nu2e51 t=2.0s (2609)"][6] < CHI2_95
+# 4. 3D Pure Dipole L1-0 PASSES Gate 2 at 3e7 M_sun (chi2 < 7.815)
+assert site_res["5c. 3D Pure Dipole L1-0 (2401.14402 est)"][0] == "PASS"
+assert site_res["5c. 3D Pure Dipole L1-0 (2401.14402 est)"][5] < CHI2_95
+# 5. Proto-magnetar t=20s FAILS Gate 2 at BOTH 3e7 AND 1e8 M_sun
+assert site_res["6b.  Proto-Mag NS-B4e15 nu2e51 t=20s  (2609)"][0] == "FAIL"
+assert site_res["6b.  Proto-Mag NS-B4e15 nu2e51 t=20s  (2609)"][1] == "FAIL"
 
 elapsed = time.time() - T_START
 print(f"\nALL ASSERTIONS PASSED SUCCESSFULLY. Total elapsed: {elapsed:.2f} s")

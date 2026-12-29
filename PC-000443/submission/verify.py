@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000443:
+Verification script for PC-000443 (revised):
 Bulk pair-density-wave order in stripe-ordered La-214 cuprates.
 
 Independently checks all four theorems, closed-form analytical identities,
-numerical PDE/ODE solutions, atomic multiplet tensors, and quantitative bounds
-against published experimental data (2004-2026).
+numerical PDE/ODE solutions, atomic multiplet tensors, conditional bounds,
+and parametric sensitivity tables against verified experimental parameters
+from primary published papers (2004-2026).
 
-Dependencies: Python 3 stdlib, numpy, scipy only (no network).
+Dependencies: Python 3 stdlib, numpy, scipy only (no network calls).
 """
 
 import time
@@ -25,13 +26,14 @@ def header(title):
 
 
 # ==============================================================================
-# THEOREM 1: Exact N_z-Layer LTT Effective Josephson Coupling & Lozano-Yang-Shi
+# THEOREM 1: N_z-Layer LTT Effective Josephson Action, H_parallel Expansion,
+#            and Conditional State II Bounds
 # ==============================================================================
 def verify_theorem_1():
-    header("THEOREM 1: LTT Multi-Layer Effective Josephson Coupling & H_parallel Bounds")
+    header("THEOREM 1: LTT Multi-Layer Effective Action, H_par & Conditional State II")
 
     # Physical constants & published LBCO x=1/8 lattice parameters
-    # a = 3.78 A (Chen et al. 2025, arXiv:2505.08141), d = 6.6 A (Shi et al. 2020, arXiv:1907.11708)
+    # a = 3.78 A (Tranquada et al. 2008; Chen et al. 2025), d = 6.6 A (Tranquada 2008; Shi 2020)
     h = 6.62607015e-34
     e = 1.602176634e-19
     Phi0 = h / (2.0 * e)
@@ -42,13 +44,15 @@ def verify_theorem_1():
     B_single = Phi0 * Q / (2.0 * np.pi * d)
     B_diag = np.sqrt(2.0) * B_single
     u_14T = 14.0 / B_single
+    u_10T = 10.0 / B_single
     print(f"[1.1] LBCO x=1/8 orbital field scales: B_single = {B_single:.2f} T, "
           f"B_diag (Yang [110]) = {B_diag:.2f} T")
     print(f"      At H_par = 14 T: u = q_H/Q = {u_14T:.6e}, u^2 = {u_14T**2:.3e}, u^4 = {u_14T**4:.3e}")
+    print(f"      At H_par = 10 T: u = q_H/Q = {u_10T:.6e}")
     assert abs(B_single - 1036.07) < 0.2
     assert abs(B_diag - 1465.23) < 0.2
 
-    # 1.2 Exact 4-layer periodic LTT stack verification via 2D FFT saddle-point minimization
+    # 1.2 Exact 4-layer periodic LTT stack verification via 2D FFT at H_par = 0
     N = 64
     L = 2.0 * np.pi
     x = np.linspace(0.0, L, N, endpoint=False)
@@ -87,8 +91,7 @@ def verify_theorem_1():
                 + (j1**2 / (4.0 * K0_val)) * np.cos(d_eta2) * np.sin(dphis[(l - 1) % 4]) * np.sin(dphis[l])
                 for l in range(4)
             )
-            err = abs(E_num - E_ana)
-            max_err_4layer = max(max_err_4layer, err)
+            max_err_4layer = max(max_err_4layer, abs(E_num - E_ana))
             if abs(d_eta2 - np.pi / 2.0) < 1e-12 and phis == [0.0, np.pi/2, np.pi, 3*np.pi/2]:
                 E_ferro_LTT = E_num
             if abs(d_eta2 - np.pi / 2.0) < 1e-12 and phis == [0.0, np.pi/2, 0.0, np.pi/2]:
@@ -96,14 +99,14 @@ def verify_theorem_1():
             if abs(d_eta2) < 1e-12 and phis == [0.0, np.pi/2, np.pi, 3*np.pi/2]:
                 E_ferro_2L = E_num
 
-    print(f"[1.2] 4-layer periodic LTT stack exact check: max |E_num - E_ana| = {max_err_4layer:.2e}")
-    print(f"      At LTT d_eta2=pi/2: ferro/antiferro degeneracy |E_ferro - E_af| = {abs(E_ferro_LTT - E_af_LTT):.2e}")
-    print(f"      At 2-layer fault d_eta2=0: ferro-chiral energy = {E_ferro_2L:.2e} (exact cancellation)")
+    print(f"[1.2] 4-layer periodic LTT stack (H_par=0): max |E_num - E_ana| = {max_err_4layer:.2e}")
+    print(f"      LTT d_eta2=pi/2 ferro/antiferro degeneracy: |E_ferro - E_af| = {abs(E_ferro_LTT - E_af_LTT):.2e}")
+    print(f"      2-layer fault d_eta2=0 ferro-chiral energy: E_ferro = {E_ferro_2L:.2e} (exact cancellation)")
     assert max_err_4layer < 1e-15
     assert abs(E_ferro_LTT - E_af_LTT) < 1e-15
     assert abs(E_ferro_2L) < 1e-15
 
-    # 1.3 Exact local J_c2_ind(q_H) check against 2D FFT at nonzero q_H
+    # 1.3 Full 4-layer periodic LTT stack check at nonzero q_H (uniform & antiferro-chiral twists)
     N2 = 128
     x2 = np.linspace(0.0, L, N2, endpoint=False)
     X2, Y2 = np.meshgrid(x2, x2, indexing="ij")
@@ -111,31 +114,37 @@ def verify_theorem_1():
     kx2 = np.fft.fftfreq(N2, d=L / N2) * 2.0 * np.pi
     ky2 = np.fft.fftfreq(N2, d=L / N2) * 2.0 * np.pi
     KX2, KY2 = np.meshgrid(kx2, ky2, indexing="ij")
-    K0_2 = rho_perp * KX2**2 + rho_par * KY2**2; K0_2[0, 0] = np.inf
-    K1_2 = rho_par * KX2**2 + rho_perp * KY2**2; K1_2[0, 0] = np.inf
+    K_e2 = rho_perp * KX2**2 + rho_par * KY2**2; K_e2[0, 0] = np.inf
+    K_o2 = rho_par * KX2**2 + rho_perp * KY2**2; K_o2[0, 0] = np.inf
+    fs_4L = [np.cos(Q2 * X2), np.cos(Q2 * Y2),
+             np.cos(Q2 * X2 + np.pi / 2.0), np.cos(Q2 * Y2 + np.pi / 2.0)]
 
-    max_rel_qh = 0.0
+    max_rel_qh_4L = 0.0
     for qx, qy in [(1.0, 0.0), (1.0, 1.0), (2.0, 1.0)]:
-        phi0 = -(qx * X2 + qy * Y2)
-        g = np.cos(Q2 * X2) * np.cos(Q2 * Y2) * np.sin(phi0)
-        gk = np.fft.fft2(g)
-        dt0 = np.fft.ifft2(j1 * gk / K0_2).real
-        dt1 = np.fft.ifft2(-j1 * gk / K1_2).real
-        e_loc = 0.5 * j1 * g * (dt1 - dt0)
-        Jc2_num = -2.0 * np.mean(e_loc * np.cos(2.0 * phi0))
-        s = sum(
-            1.0 / (rho_perp * (s1 * Q2 - qx)**2 + rho_par * (s2 * Q2 - qy)**2)
-            + 1.0 / (rho_par * (s1 * Q2 - qx)**2 + rho_perp * (s2 * Q2 - qy)**2)
-            for s1 in (-1, 1) for s2 in (-1, 1)
-        )
-        Jc2_ana = -(j1**2 / 64.0) * s
-        max_rel_qh = max(max_rel_qh, abs(Jc2_num - Jc2_ana) / abs(Jc2_ana))
-    print(f"[1.3] Exact local J_c2^ind(q_H) vs 2D FFT: max rel err = {max_rel_qh:.2e}")
-    assert max_rel_qh < 1e-12
+        phi_q = -(qx * X2 + qy * Y2)
+        for dphis in ([0.0, 0.0, 0.0, 0.0],
+                      [np.pi/2, np.pi/2, np.pi/2, np.pi/2],
+                      [np.pi/2, -np.pi/2, np.pi/2, -np.pi/2]):
+            gs_4L = [fs_4L[l] * fs_4L[(l + 1) % 4] * np.sin(dphis[l] + phi_q) for l in range(4)]
+            dts = []
+            for l in range(4):
+                src = j1 * (gs_4L[(l - 1) % 4] - gs_4L[l])
+                Kl = K_e2 if (l % 2 == 0) else K_o2
+                dts.append(np.fft.ifft2(-np.fft.fft2(src) / Kl).real)
+            s = sum(
+                1.0 / (rho_perp * (s1 * Q2 - qx)**2 + rho_par * (s2 * Q2 - qy)**2)
+                + 1.0 / (rho_par * (s1 * Q2 - qx)**2 + rho_perp * (s2 * Q2 - qy)**2)
+                for s1 in (-1, 1) for s2 in (-1, 1)
+            )
+            Jc2_ana = -(j1**2 / 64.0) * s
+            for l in range(4):
+                e_loc_l = 0.5 * j1 * gs_4L[l] * (dts[(l + 1) % 4] - dts[l])
+                Jc2_num_l = -2.0 * np.mean(e_loc_l * np.cos(2.0 * (dphis[l] + phi_q)))
+                max_rel_qh_4L = max(max_rel_qh_4L, abs(Jc2_num_l - Jc2_ana) / abs(Jc2_ana))
+    print(f"[1.3] 4-layer periodic LTT local J_c2^ind(q_H) vs 2D FFT (all 4 bonds): max rel err = {max_rel_qh_4L:.2e}")
+    assert max_rel_qh_4L < 1e-12
 
-    # 1.4 Exact closed-form H_parallel angular harmonics c0(alpha_s) and c4(alpha_s)
-    # c0(alpha_s) = (1/2 + alpha_s^2) u^2
-    # c4(alpha_s) = (-1/2 + (13/8) alpha_s^2 - (1/2) alpha_s^4) u^4
+    # 1.4 Closed-form H_parallel angular harmonics c0(alpha_s) and c4(alpha_s)
     u_test = 1e-3
     th = np.linspace(0.0, 2.0 * np.pi, 2048, endpoint=False)
     qx_t, qy_t = -u_test * np.sin(th), u_test * np.cos(th)
@@ -159,51 +168,70 @@ def verify_theorem_1():
     alpha_c = np.sqrt((13.0 - np.sqrt(105.0)) / 8.0)
     r_c = (1.0 + alpha_c) / (1.0 - alpha_c)
     c4_14T_iso = -0.5 * u_14T**4
-    c4_14T_r10 = (-0.5 + 13.0/8.0 * (9.0/11.0)**2 - 0.5 * (9.0/11.0)**4) * u_14T**4
+    c4_14T_r10 = (-0.5 + (13.0 / 8.0) * (9.0 / 11.0)**2 - 0.5 * (9.0 / 11.0)**4) * u_14T**4
+    c0_10T_iso = 0.5 * u_10T**2
     print(f"[1.4] Closed-form H_par harmonics: max|c0/u^2 - (1/2+a^2)| = {max_err_c0:.2e}, "
           f"max|c4/u^4 - (-1/2+13a^2/8-a^4/2)| = {max_err_c4:.2e}")
     print(f"      Exact sign-flip anisotropy: alpha_c = {alpha_c:.6f}, r_c = rho_par/rho_perp = {r_c:.5f}")
     print(f"      At H_par=14 T: c4(r=1) = {c4_14T_iso:+.3e} (45 deg), c4(r=10) = {c4_14T_r10:+.3e} (0/90 deg)")
-    # Reconciling Shi et al. (2020): at H_par=10 T, orbital isotropic shift is only c0 ~ 0.5*(10/1036)^2 ~ 4.7e-5,
-    # whereas DM/Zeeman spin-flop reorientation (H_flop ~ 5-10 T, Hucker et al. 2004) yields O(10%) stripe realignment.
-    u_10T = 10.0 / B_single
-    c0_10T_iso = 0.5 * u_10T**2
-    print(f"      At H_par=10 T (Shi et al. 2020): orbital isotropic shift c0(r=1) = {c0_10T_iso:.3e} "
-          f"(~2000x below observed 10% rho_c/rho_ab drop -> requires DM spin-flop reorientation)")
+    print(f"      At H_par=10 T (Shi et al. 2020): c0(r=1) = {c0_10T_iso:.3e} (~{0.10/c0_10T_iso:.0f}x below 10% drop)")
     assert max_err_c0 < 1e-4
     assert max_err_c4 < 1e-4
     assert abs(r_c - 3.83824) < 1e-4
     assert c0_10T_iso < 1e-4
 
-    # 1.5 State II exact lower bound vs experimental JPR suppression (Rajasekaran et al. 2018)
-    ratio_stateII_min = 1.0 / (1.0 + 0.5 * 1.0**2)  # |alpha| <= 1 (no sign change)
-    ratio_exp_0115 = (0.15 / 1.40)**2  # LBCO x=0.115 vs x=0.155 linear JPR^2
-    print(f"[1.5] State II exact lower bound J_c1^eff/J_c1^(0) >= {ratio_stateII_min:.4f} "
-          f"vs LBCO x=0.115 exp omega_JP^2 ratio = {ratio_exp_0115:.5f} (exclusion factor = {ratio_stateII_min/ratio_exp_0115:.1f}x)")
-    assert ratio_stateII_min > 50.0 * ratio_exp_0115
+    # 1.5 Conditional State II JPR bound (addressing Reviewer Point 1)
+    # Fixed-RMS modulation factor F_mod = <Delta>^2 / <Delta^2>:
+    # (a) Harmonic non-sign-changing modulation Delta_0[1 + alpha cos(2Qx)], |alpha| <= 1: F_mod = 1/(1+alpha^2/2) >= 2/3
+    # (b) General non-negative profile with min/max ratio r_D: Kantorovich bound F_mod >= 4 r_D / (1 + r_D)^2
+    # (c) Boxcar stripes of duty cycle f_s: F_mod = f_s
+    xg = np.linspace(0.0, 2.0 * np.pi, 4096, endpoint=False)
+    prof_cos = 1.0 + np.cos(xg)
+    F_mod_cos_min = (np.mean(prof_cos)**2) / np.mean(prof_cos**2)
+    assert abs(F_mod_cos_min - 2.0 / 3.0) < 1e-12
+    print(f"[1.5] Conditional State II bound (F_mod = <Delta>^2/<Delta^2> >= {F_mod_cos_min:.4f} for |alpha|<=1):")
+    for r_D in [0.50, 0.25, 0.10]:
+        k_bnd = 4.0 * r_D / (1.0 + r_D)**2
+        # Achieved by two-level profile spending fraction p = 1/(1+r_D) at r_D and (1-p) at 1
+        p_opt = 1.0 / (1.0 + r_D)
+        mean_1 = p_opt * r_D + (1.0 - p_opt) * 1.0
+        mean_2 = p_opt * r_D**2 + (1.0 - p_opt) * 1.0
+        assert abs(mean_1**2 / mean_2 - k_bnd) < 1e-14
+        print(f"      Kantorovich bound (Delta_min/Delta_max={r_D:.2f}): F_mod >= {k_bnd:.4f}")
 
-    # 1.6 Disorder-leakage ratio for finite correlation length xi_PDW
-    # Exact 2D Fourier transform of exp(-2r/xi) at K = sqrt(2) Q:
-    # sigma_1^2 = j1^2 * (1/4) * 4 * 2*pi*(xi/2)^2 / (1 + (K*xi/2)^2)^(3/2)
-    #           = (pi/2) * j1^2 * xi^2 / (1 + Q^2 xi^2 / 2)^(3/2)
-    # For Q*xi >> 1: sigma_1^2 ~ sqrt(2)*pi * j1^2 / (Q^3 * xi).
-    # Ratio (sigma_1^2 / (rho_par+rho_perp)) / |J_c2^ind| = 8*sqrt(2)*pi / (Q*xi) [or exact expression]:
-    # Wait: check exact numerical integral of int d^2r cos(Qx)cos(Qy) exp(-2r/xi)!
-    xi_over_a = 53.0  # LBCO x=1/8 xi_CDW ~ 200 A ~ 53 a
+    # Conditional constraint: omega_JP^2(str)/omega_JP^2(ref) = (eps_ref/eps_str) * R_t * R_Delta^2 * F_mod
+    # With eps_str = eps_ref and F_mod >= 2/3, State II requires R_t * R_Delta^2 <= (3/2) * (nu_str / nu_ref)^2:
+    comparisons = [
+        ("LBCO x=0.115 (150 GHz, Rajasekaran S2) vs x=0.095 (500 GHz)", 0.15, 0.50),
+        ("LBCO x=0.115 (200 GHz, Nicoletti 2014) vs x=0.095 (500 GHz)", 0.20, 0.50),
+        ("LBCO x=0.115 (150 GHz, Rajasekaran S2) vs x=0.155 (1400 GHz)", 0.15, 1.40),
+        ("LBCO x=0.115 (200 GHz, Nicoletti 2014) vs x=0.155 (1400 GHz)", 0.20, 1.40),
+        ("LBCO x=0.115 eq (200 GHz) vs transient (1200 GHz, Nicoletti)", 0.20, 1.20),
+    ]
+    for label, nu_s, nu_r in comparisons:
+        r_w2 = (nu_s / nu_r)**2
+        rt_rd2_max = r_w2 / (2.0 / 3.0)
+        rd_max = np.sqrt(rt_rd2_max)
+        print(f"      {label}:")
+        print(f"        w_JP^2 ratio = {r_w2:.5f} => State II needs R_t*R_Delta^2 <= {rt_rd2_max:.4f} "
+              f"(R_Delta <= {rd_max:.3f} at R_t=1)")
+
+    # Fixed-doping benchmark: Schafgans et al. (PRL 2010, Table I), LSCO x=0.10, T=8K, H||c=8T
+    # rho_s^a(8T)/rho_s^a(0) >= 0.70, rho_s^c(8T)/rho_s^c(0) <= 0.07
+    schaf_aniso_ratio = 0.07 / 0.70
+    schaf_factor = (2.0 / 3.0) / schaf_aniso_ratio
+    print(f"      Fixed-doping LSCO x=0.10 (Schafgans 2010, H||c=8T): (rho_c/rho_a)_8T/(rho_c/rho_a)_0 <= "
+          f"{schaf_aniso_ratio:.3f} ({schaf_factor:.2f}x below 2/3; vortex wandering also enters)")
+    assert abs(schaf_aniso_ratio - 0.10) < 1e-12
+
+    # 1.6 Disorder-leakage ratio for finite correlation length xi_CDW = 53 a (~200 A, Tranquada 2008)
+    xi_over_a = 53.0
     Qxi = (np.pi / 4.0) * xi_over_a
     sigma1_sq_ana = 0.5 * np.pi * (xi_over_a**2) / ((1.0 + 0.5 * Qxi**2)**1.5)
-    # Direct 1D Hankel-0 radial integral check:
-    # int_0^inf r dr exp(-2r/xi) * int_0^{2pi} dphi cos(Q r cos phi) cos(Q r sin phi)
-    # = 2*pi * int_0^inf r dr exp(-2r/xi) * J0(sqrt(2)*Q*r)
-    val_num, _ = quad(lambda r: 2.0 * np.pi * r * np.exp(-2.0 * r / xi_over_a) * j0(np.sqrt(2.0) * (np.pi / 4.0) * r),
+    val_num, _ = quad(lambda r: 2.0 * np.pi * r * np.exp(-2.0 * r / xi_over_a)
+                      * j0(np.sqrt(2.0) * (np.pi / 4.0) * r),
                       0.0, 20.0 * xi_over_a, limit=400)
-    # Wait: check coefficient! <cos(Qx)cos(Qy)>_phi = (1/2) J0(sqrt(2)Qr) + (1/2) J0(sqrt(2)Qr)?
-    # cos(Qx)cos(Qy) = (1/2)[cos(Q(x+y)) + cos(Q(x-y))], angular avg of each is J0(sqrt(2)Qr), so avg is J0(sqrt(2)Qr)!
-    # Thus int d^2r cos(Qx)cos(Qy) e^{-2r/xi} = 2*pi*(2/xi) / ((2/xi)^2 + 2 Q^2)^{3/2} = (pi/2)*xi^2 / (1 + Q^2 xi^2/2)^{3/2}
-    # Check: (2/xi) / (2/xi)^3 = (xi/2)^2 -> 2*pi*(xi/2)^2 = (pi/2)*xi^2! EXACT!
     rel_err_dis = abs(val_num - sigma1_sq_ana) / sigma1_sq_ana
-    # Dimensionless ratio of Larkin random-glass scale (sigma_1^2 / (4*pi*rho_bar)) to |J_c2^ind| = j1^2/(16*rho_bar*Q^2):
-    # Wait: in 2D Larkin-Imry-Ma, E_glass = sigma_1^2 / (4*pi*rho_bar) vs |J_c2^ind| = j1^2 / (16*rho_bar*Q^2)
     ratio_glass_to_Jc2 = (sigma1_sq_ana / (4.0 * np.pi)) / (1.0 / (16.0 * (np.pi / 4.0)**2))
     print(f"[1.6] Disordered PDW (xi=53a, Q*xi={Qxi:.1f}): sigma_1^2 quad err = {rel_err_dis:.2e}, "
           f"E_glass/|J_c2^ind| = {ratio_glass_to_Jc2:.4f} << 1")
@@ -212,10 +240,11 @@ def verify_theorem_1():
 
 
 # ==============================================================================
-# THEOREM 2: Subharmonic 1Q RSXS Selection Rules & 2D Fluctuation vs Puddle PDE
+# THEOREM 2: Cu L3 RSXS Selection Rules, Sourced Parametric DM Bound,
+#            2D OZ Convolution & Coupled GL Puddle BVP
 # ==============================================================================
 def verify_theorem_2():
-    header("THEOREM 2: Cu L3 RSXS Selection Rules, DM Bound, 2D OZ Convolution & Puddle GL PDE")
+    header("THEOREM 2: Cu L3 RSXS Selection Rules, Parametric DM Bound, OZ & Puddle PDE")
 
     # 2.1 Exact Cu L3 (2p_{3/2} -> 3d_{x^2-y^2}) dipole tensor from Clebsch-Gordan coefficients
     cg = {
@@ -256,7 +285,8 @@ def verify_theorem_2():
                      - dipole_mat(1/np.sqrt(2), -1j/np.sqrt(2)).conj().T @ dipole_mat(1/np.sqrt(2), -1j/np.sqrt(2)))
 
     F_ratio = abs(T_mag_z[0, 1]) / abs(T_charge[0, 0])
-    print(f"[2.1] Exact Cu L3 tensor: T_charge_xx = {T_charge[0,0].real:.6f}, T_charge_zz = {T_charge[2,2].real:.6f}")
+    print(f"[2.1] Exact Cu L3 tensor (pure 3d_x2-y2): T_charge_xx = {T_charge[0,0].real:.6f}, "
+          f"T_charge_zz = {T_charge[2,2].real:.6f}")
     print(f"      max|T_mag_x| = {np.max(np.abs(T_mag_x)):.2e}, max|T_mag_y| = {np.max(np.abs(T_mag_y)):.2e}, "
           f"|F^(1)_z / F^(0)_xx| = {F_ratio:.6f}")
     assert abs(T_charge[0, 0] - 1.0/3.0) < 1e-14
@@ -270,6 +300,7 @@ def verify_theorem_2():
     k0 = 2.0 * np.pi / (hc_eVA / 931.5)
     a_A, c_A = 3.78, 13.2
     print("[2.2] Cu L3 polarization contrast (ac scattering plane, no analyzer required):")
+    geom_store = {}
     for h_rlu, L_rlu in [(0.120, 1.5), (-0.120, 1.5), (0.120, 1.2), (0.131, 1.5)]:
         qx = 2.0 * np.pi * h_rlu / a_A
         qz = 2.0 * np.pi * L_rlu / c_A
@@ -279,7 +310,6 @@ def verify_theorem_2():
         eps_s = np.array([0.0, 1.0, 0.0])
         eps_pi = np.array([np.sin(th_i), 0.0, np.cos(th_i)])
         eps_pf = np.array([-np.sin(th_f), 0.0, np.cos(th_f)])
-        # Unanalyzed intensities for sigma-in and pi-in
         I_s_chg = abs(eps_s @ T_charge @ eps_s)**2 + abs(eps_pf @ T_charge @ eps_s)**2
         I_p_chg = abs(eps_s @ T_charge @ eps_pi)**2 + abs(eps_pf @ T_charge @ eps_pi)**2
         I_s_mag = abs(eps_s @ T_mag_z @ eps_s)**2 + abs(eps_pf @ T_mag_z @ eps_s)**2
@@ -288,43 +318,71 @@ def verify_theorem_2():
         R_mag = I_p_mag / I_s_mag
         assert abs(R_chg - (np.sin(th_i) * np.sin(th_f))**2) < 1e-13
         assert abs(R_mag - (np.sin(th_i) / np.sin(th_f))**2) < 1e-13
-        assert abs(eps_s @ T_mag_z @ eps_s) < 1e-15  # strict sigma->sigma' extinction for magnetism
-        assert abs(eps_pf @ T_charge @ eps_s) < 1e-15  # strict sigma->pi' extinction for charge
+        assert abs(eps_s @ T_mag_z @ eps_s) < 1e-15
+        assert abs(eps_pf @ T_charge @ eps_s) < 1e-15
         print(f"      (h={h_rlu:+.3f}, L={L_rlu:.1f}): th_i={np.degrees(th_i):5.1f} deg, th_f={np.degrees(th_f):5.1f} deg | "
-              f"(I_pi/I_sig)_chg={R_chg:.4f}, (I_pi/I_sig)_mag={R_mag:.4f} (contrast {R_mag/R_chg:.2f}x)")
-        # Self-absorption check (pure 3d_{x^2-y^2} dichroism: mu_sigma = mu0, mu_pi = mu0 sin^2(th)):
-        # A(lam_in -> lam_out) = 1 / (mu_in/sin(th_i) + mu_out/sin(th_f))
+              f"(I_pi/I_sig)_chg={R_chg:.4f}, (I_pi/I_sig)_mag={R_mag:.4f} (bare contrast {R_mag/R_chg:.2f}x)")
+        geom_store[(h_rlu, L_rlu)] = (th_i, th_f, R_chg, R_mag)
         if h_rlu > 0.0 and abs(h_rlu - 0.120) < 1e-4:
-            A_ss = 1.0 / (1.0 / np.sin(th_i) + 1.0 / np.sin(th_f))
-            A_pp = 1.0 / (np.sin(th_i) + np.sin(th_f))
-            A_sp = 1.0 / (1.0 / np.sin(th_i) + np.sin(th_f))
-            A_ps = 1.0 / (np.sin(th_i) + 1.0 / np.sin(th_f))
-            R_chg_sa = R_chg * (A_pp / A_ss)
-            R_mag_sa = R_mag * (A_ps / A_sp)
-            print(f"        with Cu L3 dichroic self-absorption: (I_pi/I_sig)_chg={R_chg_sa:.4f} (<1), "
-                  f"(I_pi/I_sig)_mag={R_mag_sa:.4f} (>1) (contrast {R_mag_sa/R_chg_sa:.2f}x)")
-            assert R_chg_sa < 1.0 and R_mag_sa > 1.0 and (R_mag_sa / R_chg_sa > 2.5)
+            # Check self-absorption for pure 3d_{x^2-y^2} (bg=0) and with isotropic non-resonant background bg>0
+            prev_c = 0.0
+            for bg in [0.0, 0.5]:
+                A_ss = 1.0 / ((1.0 + bg) / np.sin(th_i) + (1.0 + bg) / np.sin(th_f))
+                A_pp = 1.0 / ((np.sin(th_i)**2 + bg) / np.sin(th_i) + (np.sin(th_f)**2 + bg) / np.sin(th_f))
+                A_sp = 1.0 / ((1.0 + bg) / np.sin(th_i) + (np.sin(th_f)**2 + bg) / np.sin(th_f))
+                A_ps = 1.0 / ((np.sin(th_i)**2 + bg) / np.sin(th_i) + (1.0 + bg) / np.sin(th_f))
+                R_chg_sa = R_chg * (A_pp / A_ss)
+                R_mag_sa = R_mag * (A_ps / A_sp)
+                contrast = R_mag_sa / R_chg_sa
+                assert contrast > prev_c
+                prev_c = contrast
+                if bg == 0.0:
+                    print(f"        pure 3d SA (mu_bg=0):     (I_pi/I_sig)_chg={R_chg_sa:.4f} (<1), "
+                          f"(I_pi/I_sig)_mag={R_mag_sa:.4f} (>1) (contrast {contrast:.2f}x)")
+                    assert R_chg_sa < 1.0 and R_mag_sa > 1.0 and contrast > 2.5
+                else:
+                    print(f"        with mu_bg/mu_0=0.5 SA:   (I_pi/I_sig)_chg={R_chg_sa:.4f} (<1), "
+                          f"(I_pi/I_sig)_mag={R_mag_sa:.4f} (>1) (contrast {contrast:.2f}x)")
 
-    # Energy-detuning FWHM ratio across Cu L3 (derivative-Lorentzian energy-shift charge vs Lorentzian magnetic):
     fwhm_ratio_E = np.sqrt(np.sqrt(2.0) - 1.0)
-    print(f"      Cu L3 energy-detuning FWHM ratio (charge shift / magnetic): {fwhm_ratio_E:.5f} (35.6% narrower)")
+    print(f"      Cu L3 energy-detuning FWHM ratio (energy-shift charge / magnetic): {fwhm_ratio_E:.5f}")
     assert abs(fwhm_ratio_E - 0.64359) < 1e-4
 
-    # 2.3 Quantitative upper bound on DM-canted spin-stripe confounder I_DM(Q)/I_CDW(2Q)
-    # Published inputs:
-    #   Canting angle sin(theta_c) = 0.003 (LCO) to 0.0045 (LTT Eu-LCO, Hucker et al. PRB 70, 214515, 2004)
-    #   Ordered spin-stripe Cu moment: 0.10 mu_B avg -> peak ~0.30 mu_B (S_eff/S <= 0.6; Chen et al. 2025)
-    #   CDW hole/energy modulation |delta f_CDW / f_0| >= 0.03 (conservative lower bound; Abbamonte et al. 2005)
-    #   Exact atomic ratio |F^(1)_z / F^(0)_xx| = 0.5, geometry sin(theta_f) = 0.589 (h=+0.12, L=1.5)
-    S_ratio_max = 0.60
-    sin_tc_max = 0.0045
-    sin_thf = np.sin(np.radians(36.1))
-    df_DM_max = 0.5 * sin_thf * S_ratio_max * sin_tc_max
-    df_CDW_min = 0.03
-    I_DM_over_I_CDW_bound = (df_DM_max / df_CDW_min)**2
-    print(f"[2.3] Quantitative DM-canting upper bound: |df_DM/f0| <= {df_DM_max:.2e} => "
-          f"I_DM(Q)/I_CDW(2Q) <= {I_DM_over_I_CDW_bound:.2e} (vs ~2-3e-2 observed in PRB 2026)")
-    assert I_DM_over_I_CDW_bound < 1e-3
+    # 2.3 Sourced parametric bound on DM-canted spin-stripe confounder I_DM(Q)/I_CDW(2Q)
+    # Sourced inputs:
+    #   Hucker et al. (PRB 70, 214515, 2004): M_DM = 4e-3 mu_B/Cu at 4 K in LTT La_1.8Eu_0.2CuO_4
+    #     (~50% larger than LCO's ~0.2 deg canting, and LTT tilt in Eu-LCO > Nd-LSCO 4.4 deg > LBCO 3.5 deg, Wilkins 2011)
+    #   Wilkins et al. (PRB 84, 195101, 2011): local muSR stripe moment ~0.3 mu_B/Cu (vs ~0.6 mu_B in undoped LCO);
+    #     Chen et al. (2025): neutron average moment mu_av = 0.10 mu_B/Cu
+    #   => Conservative LBCO/Sr-LBCO spin-polarization amplitude p_{z,DM} <= (0.3/0.6)*4e-3 = 2.0e-3
+    #      (unscaled undoped LTT Eu-LCO ceiling: p_{z,DM} <= 4.0e-3)
+    #   Achkar et al. (PRL 110, 017001, 2013): Cu L3 CDW scattering follows energy-shift model |df_CDW/f0| ~ Delta_E/Gamma
+    #     with Delta_E not uniquely fixed by lineshape alone (Delta_E = 100 meV vs ~0.2 eV XAS width as upper-limit benchmark)
+    th_i, th_f, _, _ = geom_store[(0.120, 1.5)]
+    A_ss = 1.0 / (1.0 / np.sin(th_i) + 1.0 / np.sin(th_f))
+    A_pp = 1.0 / (np.sin(th_i) + np.sin(th_f))
+    A_sp = 1.0 / (1.0 / np.sin(th_i) + np.sin(th_f))
+    A_ps = 1.0 / (np.sin(th_i) + 1.0 / np.sin(th_f))
+    C_sig_bare = 0.25 * np.sin(th_f)**2
+    C_sig_sa = C_sig_bare * (A_sp / A_ss)
+    C_pi_bare = 0.25 / np.sin(th_f)**2
+    C_pi_sa = C_pi_bare * (A_ps / A_pp)
+    print(f"[2.3] Parametric DM-canting bound at (+0.120, 0, 1.5):")
+    print(f"      Prefactors C_pol: sigma bare={C_sig_bare:.4f}, sigma SA={C_sig_sa:.4f} | "
+          f"pi bare={C_pi_bare:.4f}, pi SA={C_pi_sa:.4f}")
+    for label, pz in [("scaled LBCO (p_z,DM = 2.0e-3)", 2.0e-3), ("undoped Eu-LCO ceiling (4.0e-3)", 4.0e-3)]:
+        r_sig_sa_05 = C_sig_sa * (pz / 0.05)**2
+        r_pi_bare_05 = C_pi_bare * (pz / 0.05)**2
+        df_thresh_sig_3e2 = pz * np.sqrt(C_sig_sa / 0.03)
+        df_thresh_sig_3e3 = pz * np.sqrt(C_sig_sa / 0.003)
+        df_thresh_pi_3e2 = pz * np.sqrt(C_pi_bare / 0.03)
+        df_thresh_pi_3e3 = pz * np.sqrt(C_pi_bare / 0.003)
+        print(f"      {label}:")
+        print(f"        At |df_CDW/f0|=0.05: I_DM/I_CDW = {r_sig_sa_05:.2e} (sigma SA), {r_pi_bare_05:.2e} (pi bare)")
+        print(f"        Threshold |df_CDW/f0| for I_DM/I_CDW < 3e-2 (3e-3): "
+              f"sigma SA > {df_thresh_sig_3e2:.4f} ({df_thresh_sig_3e3:.4f}), "
+              f"pi bare > {df_thresh_pi_3e2:.4f} ({df_thresh_pi_3e3:.4f})")
+    assert C_sig_sa * (2.0e-3 / 0.05)**2 < 5e-4
 
     # 2.4 Exact 2D Ornstein-Zernike fluctuation convolution for State I
     def I_2D_OZ(q, k0_, kQ_):
@@ -349,8 +407,8 @@ def verify_theorem_2():
     assert max_oz_err < 1e-12
     assert abs(hwhm_eq / 2.0 - 1.31681) < 1e-4
 
-    # 2.5 Exact 2D radial coupled GL domain-wall BVP for State III (phase-separated puddles)
-    print("[2.5] Coupled GL circular puddle domain-wall scaling (State III, g2=1.5, f0=0.25):")
+    # 2.5 Exact 2D radial coupled GL domain-wall BVP for State IIIb (phase-separated puddles)
+    print("[2.5] Coupled GL circular puddle domain-wall scaling (State IIIb, g2=1.5, f0=0.25):")
     w_ints = []
     R_I_prods = []
     for R_p in [4.0, 8.0, 16.0, 32.0]:
@@ -383,16 +441,38 @@ def verify_theorem_2():
         R_I_prods.append(R_p * I_over_A)
         print(f"      R={R_p:4.1f} xi0: w_int={w_int:.4f} xi0, I_int/A={I_over_A:.5f}, "
               f"R*(I_int/A)={R_p*I_over_A:.4f}, q_half*R={q_half*R_p:.3f}")
-    # Verify asymptotic perimeter scaling: R*(I_int/A) converges within 4% between R=16 and R=32
     assert abs(R_I_prods[-1] - R_I_prods[-2]) / R_I_prods[-1] < 0.02
     assert abs(w_ints[-1] - w_ints[-2]) / w_ints[-1] < 0.01
 
 
 # ==============================================================================
-# THEOREM 3: Exact Continuum-LTT Nonlinear c-Axis THz Invariant I_THG(omega; c2)
+# THEOREM 3: Continuum-LTT Nonlinear c-Axis THz Invariant I_THG(omega; c2)
+#            & Parameterized JPR Identity with Sourced Optical Inputs
 # ==============================================================================
 def verify_theorem_3():
-    header("THEOREM 3: Continuum-LTT Nonlinear c-Axis THz Invariant I_THG(w; c2)")
+    header("THEOREM 3: Continuum-LTT Nonlinear c-Axis THz Invariant & Parametric JPR")
+
+    # 3.1 Bulk 4-layer LTT electrostatic capacitance verification (numerical vs closed-form)
+    a = 3.78e-10
+    d = 6.6e-10
+    Q = np.pi / (4.0 * a)
+    K = np.sqrt(2.0) * Q
+    Kd = K * d
+    CK_bilayer = Kd / (1.0 - np.exp(-Kd))
+    CK_stack_ana = 0.5 * Kd * (1.0 / np.tanh(0.5 * Kd) + 1.0 / np.tanh(Kd))
+    # Direct numerical integration of Laplace solution phi(z) across the 4 dielectric slabs of (V0,V1,V2,V3)=(+1/2,-1/2,0,0)
+    def slab_energy(Va, Vb, Kd_):
+        z = np.linspace(0.0, 1.0, 2001)
+        phi = (Va * np.sinh(Kd_ * (1.0 - z)) + Vb * np.sinh(Kd_ * z)) / np.sinh(Kd_)
+        dphi = (-Va * Kd_ * np.cosh(Kd_ * (1.0 - z)) + Vb * Kd_ * np.cosh(Kd_ * z)) / np.sinh(Kd_)
+        return np.trapezoid(dphi**2 + (Kd_ * phi)**2, z)  # normalized to (V_0-V_1)^2 = 1 -> equals C_slab/C_pp
+    CK_stack_num = (slab_energy(0.5, -0.5, Kd) + slab_energy(-0.5, 0.0, Kd)
+                    + slab_energy(0.0, 0.0, Kd) + slab_energy(0.0, 0.5, Kd))
+    rel_ck = abs(CK_stack_num - CK_stack_ana) / CK_stack_ana
+    print(f"[3.1] Staggered-mode capacitance at Qd = {Q*d:.5f}, Kd = {Kd:.5f}:")
+    print(f"      Isolated bilayer C_K/C_pp = {CK_bilayer:.4f} | "
+          f"Bulk 4-layer LTT stack C_K^stack/C_pp = {CK_stack_ana:.4f} (Laplace num err = {rel_ck:.2e})")
+    assert rel_ck < 1e-6
 
     w_pi = 1.0
     gamma_pi = 0.15
@@ -405,8 +485,8 @@ def verify_theorem_3():
     def chi(Om):
         return w_pi**2 / (w_pi**2 - Om**2 - 1j * gamma_pi * Om)
 
-    # 3.1 Verify 3D chiral-locked State I (c2 = -1) across adiabatic, 2-photon resonance, and Fano anti-resonance
-    print("[3.1] State I (3D chiral-locked, c2=-1): ODE vs exact |1 + 3 chi_pi(2w)|:")
+    # 3.2 Verify 3D chiral-locked State I (c2 = -1)
+    print("[3.2] State I (3D chiral-locked, c2=-1): ODE vs analytic |1 + 3 chi_pi(2w)|:")
     max_err_locked = 0.0
     for label, w in [("adiabatic", 0.05), ("2-photon res (w=w_pi/2)", 0.50),
                      ("phase-inverted", 0.70), ("Fano zero (w=w_pi)", 1.00), ("high-freq", 1.50)]:
@@ -428,28 +508,24 @@ def verify_theorem_3():
         print(f"      {label:24s} (w/w_pi={w:4.2f}): I_num={I_num:7.4f}, I_ana={I_ana:7.4f} "
               f"(relerr={rel:.2e}), phase={np.degrees(np.angle(z_ana)):+6.1f} deg")
     assert max_err_locked < 5e-4
-    # Exact Fano zero at w = w_pi: |1 + 3*w_pi^2/(-3*w_pi^2 - i*2*gamma_pi*w_pi)| = 2 / sqrt(9 Q_pi^2 + 4)
     fano_ana = 2.0 / np.sqrt(9.0 * Q_pi**2 + 4.0)
     assert abs(abs(1.0 + 3.0 * chi(2.0 * w_pi)) - fano_ana) < 1e-14
 
-    # 3.2 Verify strictly 2D layer-decoupled State I (c2 = 0, uniform random phi_bar in [0, 2pi))
-    print("[3.2] State I (2D layer-decoupled, c2=0): ODE averaged over phi_bar vs exact Delta^3 chi_pi(w):")
+    # 3.3 Verify strictly 2D decoupled (c2=0) AND short-range chiral correlated (c2=-0.2) State I
+    print("[3.3] State I arbitrary c2: ODE averaged over P(phi_bar) vs analytic master equation:")
     phi_bars = np.linspace(0.0, 2.0 * np.pi, 16, endpoint=False)
     n_pb = len(phi_bars)
     max_err_dec = 0.0
-    for label, w in [("low-freq", 0.20), ("3-photon res (w=w_pi/3)", 1.0/3.0), ("2-photon res (w=w_pi/2)", 0.50)]:
+    for label, w in [("low-freq (c2=0)", 0.20), ("3-photon res (w=w_pi/3)", 1.0/3.0), ("2-photon res (w=w_pi/2)", 0.50)]:
         T_per = 2.0 * np.pi / w
         t_trans, t_meas = 30 * T_per, 4 * T_per
         t_eval = np.linspace(t_trans, t_trans + t_meas, 1024, endpoint=False)
-        # Vectorized integration of all 16 phi_bar trajectories simultaneously:
         def rhs_vec(t, y):
-            p = y[:n_pb]
-            v = y[n_pb:]
+            p, v = y[:n_pb], y[n_pb:]
             dv = -gamma_pi * v - w_pi**2 * p - 0.5 * j1 * np.sin(phi_bars + theta0 * np.cos(w * t))
             return np.concatenate([v, dv])
         y0_vec = np.concatenate([-j1 * np.sin(phi_bars) / K0, np.zeros(n_pb)])
-        sol = solve_ivp(rhs_vec, [0.0, t_trans + t_meas], y0_vec,
-                        t_eval=t_eval, rtol=1e-9, atol=1e-11)
+        sol = solve_ivp(rhs_vec, [0.0, t_trans + t_meas], y0_vec, t_eval=t_eval, rtol=1e-9, atol=1e-11)
         Jc_mat = 0.5 * j1 * sol.y[:n_pb, :] * np.cos(phi_bars[:, None] + theta0 * np.cos(w * t_eval)[None, :])
         Jc_avg = np.mean(Jc_mat, axis=0)
         c1_avg = 2.0 * np.mean(Jc_avg * np.exp(1j * w * t_eval))
@@ -460,32 +536,96 @@ def verify_theorem_3():
         e3 = abs(abs(c3_avg) / abs(J3_ana) - 1.0)
         max_err_dec = max(max_err_dec, e1, e3)
         I_dec = abs(J3_ana) / ((theta0**2 / 24.0) * abs(J1_ana))
-        print(f"      {label:24s} (w/w_pi={w:5.3f}): |J1_num/J1_ana|-1={e1:.2e}, |J3_num/J3_ana|-1={e3:.2e}, I_THG={I_dec:6.2f}")
+        print(f"      {label:24s} (w/w_pi={w:5.3f}): |J1 err|={e1:.2e}, |J3 err|={e3:.2e}, I_THG={I_dec:6.2f}")
     assert max_err_dec < 5e-4
 
-    # 3.3 Exact State II & State IIIa invariant I_THG = 1 for ALL puddle fractions f0 & thermal phase disorder
+    # Low-frequency regime (w/w_pi = 0.03, representative of 0.45 THz / 15 THz): compare c2 = 0 vs c2 = -0.20
+    # Distribution P(phi_bar) = (1 - 0.4 cos(2 phi_bar))/(2 pi) has <e^{i phi_bar}> = 0 and c2 = <cos 2 phi_bar> = -0.20
+    w_lo = 0.03
+    th_lo = 0.01
+    T_lo = 2.0 * np.pi / w_lo
+    t_eval_lo = np.linspace(3 * T_lo, 5 * T_lo, 2048, endpoint=False)
+    def rhs_lo(t, y):
+        p, v = y[:n_pb], y[n_pb:]
+        dv = -gamma_pi * v - w_pi**2 * p - 0.5 * j1 * np.sin(phi_bars + th_lo * np.cos(w_lo * t))
+        return np.concatenate([v, dv])
+    sol_lo = solve_ivp(rhs_lo, [0.0, 5 * T_lo], np.concatenate([-j1 * np.sin(phi_bars) / K0, np.zeros(n_pb)]),
+                       method="DOP853", t_eval=t_eval_lo, rtol=1e-13, atol=1e-15)
+    Jc_lo = 0.5 * j1 * sol_lo.y[:n_pb, :] * np.cos(phi_bars[:, None] + th_lo * np.cos(w_lo * t_eval_lo)[None, :])
+    for c2_val in [0.0, -0.20]:
+        weights = (1.0 + 2.0 * c2_val * np.cos(2.0 * phi_bars)) / n_pb
+        assert abs(np.sum(weights * np.exp(1j * phi_bars))) < 1e-15  # zero 3D SC order <e^{i phi}> = 0
+        assert abs(np.sum(weights * np.cos(2.0 * phi_bars)) - c2_val) < 1e-15
+        Jc_w = weights @ Jc_lo
+        c1_w = 2.0 * np.mean(Jc_w * np.exp(1j * w_lo * t_eval_lo))
+        c3_w = 2.0 * np.mean(Jc_w * np.exp(3j * w_lo * t_eval_lo))
+        d1 = 0.5 * (1.0 - chi(w_lo))
+        s1 = 0.5 * (1.0 + chi(w_lo))
+        d3 = 0.5 * (1.0 - 3*chi(w_lo) + 3*chi(2*w_lo) - chi(3*w_lo))
+        s3 = 0.5 * (1.0 + 3*chi(w_lo) + 3*chi(2*w_lo) + chi(3*w_lo))
+        J1_a = J_ref * th_lo * (d1 - c2_val * s1)
+        J3_a = -(th_lo**3 / 24.0) * J_ref * (d3 - c2_val * s3)
+        I_num_w = abs(c3_w) / ((th_lo**2 / 24.0) * abs(c1_w))
+        I_ana_w = abs(J3_a) / ((th_lo**2 / 24.0) * abs(J1_a))
+        print(f"      Low-freq (w/w_pi=0.03, c2={c2_val:+.2f}, <e^iphi>=0): "
+              f"|J3/(Jref*th^3/24)|={abs(J3_a)/(J_ref*th_lo**3/24):.3e}, "
+              f"I_THG(ODE)={I_num_w:.4f}, I_THG(ana)={I_ana_w:.4f}")
+        assert abs(I_num_w - I_ana_w) / max(I_ana_w, 1e-3) < 2e-3
+
+    # 3.4 Perturbative State II & State IIIa invariant I_THG = 1 + theta0^2/16 + O(theta0^4)
     t_grid = np.linspace(0.0, 2.0 * np.pi, 4096, endpoint=False)
     th0_s = 0.01
     max_err_II_III = 0.0
     for f0 in [1e-3, 0.01, 0.1, 1.0]:
         for beta_EJ in [0.2, 1.0, 10.0]:
-            # Thermal Boltzmann average <sin(phi_bar + th0 cos t)> = (I_1(beta EJ)/I_0(beta EJ)) * sin(th0 cos t)
             m1 = iv(1, beta_EJ) / iv(0, beta_EJ)
             Jc_t = f0 * m1 * np.sin(th0_s * np.cos(t_grid))
             c1 = 2.0 * np.mean(Jc_t * np.exp(1j * t_grid))
             c3 = 2.0 * np.mean(Jc_t * np.exp(3j * t_grid))
             I_inv = abs(c3) / ((th0_s**2 / 24.0) * abs(c1))
             max_err_II_III = max(max_err_II_III, abs(I_inv - 1.0))
-    print(f"[3.3] State II & State IIIa exact invariant over f0 in [1e-3,1], beta*EJ in [0.2,10]: "
-          f"max |I_THG - 1| = {max_err_II_III:.2e}")
+    # Also check small bare second-harmonic admixture delta2 = Jc2/Jc1 = 0.01 -> I_THG = (1+8*d2)/(1+2*d2) = 1.0588
+    d2_test = 0.01
+    I_bare_d2 = (1.0 + 8.0 * d2_test) / (1.0 + 2.0 * d2_test)
+    print(f"[3.4] State II/IIIa perturbative single-harmonic invariant (theta0=0.01, f0 in [1e-3,1], beta*EJ in [0.2,10]):")
+    print(f"      max |I_THG - 1| = {max_err_II_III:.2e} (exact O(th0^2): th0^2/16 = {th0_s**2/16:.2e}); "
+          f"1% bare J_c2 shifts I_THG to {I_bare_d2:.4f}")
     assert max_err_II_III < 1e-4
 
-    # 3.4 Exact JPR suppression identity nu_JP2 = nu_JP1^2 / (2 nu_pi_pp) for LBCO x=0.115-0.125
-    # With nu_JP1 ~ 0.9 THz (interpolating x=0.095: 0.50 THz and x=0.155: 1.40 THz, Rajasekaran 2018)
-    # and in-plane inter-stripe JPR scale nu_pi ~ 4.8 THz (~20 meV, Homes et al. 2012):
-    nu_JP2_pred = 0.9**2 / (2.0 * 4.8)
-    print(f"[3.4] Zero-parameter JPR identity: nu_JP1=0.90 THz, nu_pi=4.8 THz => nu_JP2 = {nu_JP2_pred*1e3:.1f} GHz (<150 GHz cutoff)")
-    assert 0.05 < nu_JP2_pred < 0.15
+    # 3.5 Revised Parameterized JPR Identity (addressing Reviewer Point 2)
+    # Exact continuum-LTT relation:
+    #   nu_JP2 = nu_JP1_rms^2 / nu_pi_pp  (equal-RMS reference: omega_JP1_rms^2 = j1 / (2 C_pp))
+    #          = nu_JP1_peak^2 / (2 nu_pi_pp)  (peak-coupling reference: omega_JP1_peak^2 = j1 / C_pp)
+    # with nu_pi_pp = (Q d / sqrt(eps_rc)) * nu_pS_ab = c Q d / (2 pi sqrt(eps_rc) lambda_ab).
+    # Verified optical inputs:
+    #   Homes et al. (PRB 85, 134510, 2012, Table I):
+    #     eps_1c ~ 30 (at 50 cm^-1);
+    #     omega_pS_ab = 3550 cm^-1 (x=0.095, lam=448 nm), 2970 cm^-1 (x=0.145, lam=536 nm),
+    #                   extrapolated 3250 cm^-1 (x=0.125, lam=490 nm; unmeasured).
+    #   Tajima & Uchida (2012, Sec. 4.2): microwave lam_ab(0) ~ 0.8-1.0 um in stripe-ordered LNSCO (benchmark 0.9 um).
+    #   Rajasekaran et al. (2018) / Nicoletti et al. (2014) / Homes et al. (2012):
+    #     neighboring-doping c-axis JPR bracket: 0.50 THz (x=0.095) to 1.40 THz (x=0.155), with x=0.145 ~ 0.95 THz.
+    c_light = 2.99792458e8
+    cm_to_THz = c_light * 1e-10
+    eps_c = 30.0
+    geom_fac = (Q * d) / np.sqrt(eps_c)
+    print(f"[3.5] Parameterized continuum-LTT JPR identity (Q*d/sqrt(eps_1c=30) = {geom_fac:.5f}):")
+    benchmarks = [
+        ("Homes 2012 x=0.095 (3550 cm^-1, 448 nm)", 3550.0),
+        ("Homes 2012 x=0.145 (2970 cm^-1, 536 nm)", 2970.0),
+        ("Homes 2012 x=0.125 extrap (3250 cm^-1)",  3250.0),
+        ("Tajima/Uchida 2012 LNSCO (lam=0.90 um)",  1.0e4 / (2.0 * np.pi * 0.90)),
+    ]
+    for label, wps_cm in benchmarks:
+        nu_pS_ab = wps_cm * cm_to_THz
+        nu_pi_pp = geom_fac * nu_pS_ab
+        nu_pi_dark = nu_pi_pp / np.sqrt(CK_stack_ana)
+        jp2_rms = [(nu1**2 / nu_pi_pp) * 1e3 for nu1 in (0.50, 0.95, 1.40)]
+        jp2_pk = [0.5 * v for v in jp2_rms]
+        print(f"      {label}: nu_pS_ab={nu_pS_ab:6.2f} THz, nu_pi_pp={nu_pi_pp:5.2f} THz, nu_pi={nu_pi_dark:5.2f} THz")
+        print(f"        equal-RMS ref (nu_JP1=0.50/0.95/1.40 THz) => nu_JP2 = {jp2_rms[0]:5.1f} / {jp2_rms[1]:5.1f} / {jp2_rms[2]:5.1f} GHz")
+        print(f"        peak-j1   ref (nu_JP1=0.50/0.95/1.40 THz) => nu_JP2 = {jp2_pk[0]:5.1f} / {jp2_pk[1]:5.1f} / {jp2_pk[2]:5.1f} GHz")
+        assert jp2_rms[2] < 150.0  # all fall below 150 GHz cutoff!
 
 
 # ==============================================================================
@@ -494,15 +634,14 @@ def verify_theorem_3():
 def verify_theorem_4():
     header("THEOREM 4: c-Axis Fraunhofer, Charge-4e Shapiro Steps, CPR Ratio & Area Scaling")
 
-    # 4.1 Exact Fraunhofer patterns: State I (Phi0/2), State II (Phi0), State IIIa (random puddle speckle)
+    # 4.1 Fraunhofer patterns: State I (Phi0/2), State II (Phi0), State IIIa (random puddle speckle)
     flux = np.linspace(0.0, 2.5, 501)
-    I_f_I = np.abs(np.sinc(2.0 * flux))   # np.sinc(x) = sin(pi x)/(pi x) -> first node at Phi = 0.5 Phi0
-    I_f_II = np.abs(np.sinc(flux))        # first node at Phi = 1.0 Phi0
+    I_f_I = np.abs(np.sinc(2.0 * flux))
+    I_f_II = np.abs(np.sinc(flux))
     assert I_f_I[np.argmin(np.abs(flux - 0.5))] < 1e-14
     assert I_f_II[np.argmin(np.abs(flux - 0.5))] > 0.63
     assert I_f_II[np.argmin(np.abs(flux - 1.0))] < 1e-14
 
-    # State IIIa: 40 random d-SC puddles of width 0.05*L in [0, L] -> speckle floor at Phi = 1.0 Phi0
     rng = np.random.default_rng(12345)
     n_rep, Np = 300, 40
     xs = rng.uniform(0.0, 1.0, size=(n_rep, Np))
@@ -512,8 +651,7 @@ def verify_theorem_4():
           f"State IIIa speckle rms(Phi0)/I(0) = {I_speckle_1/I_speckle_0:.4f} vs 1/sqrt(Np) = {1/np.sqrt(Np):.4f}")
     assert abs((I_speckle_1 / I_speckle_0) - 1.0 / np.sqrt(Np)) < 0.02
 
-    # 4.2 Exact RSJ Shapiro steps: State II/IIIa (sin phi) vs State I (sin 2phi)
-    # Vectorized over all 81 bias currents simultaneously!
+    # 4.2 RSJ Shapiro steps: State II/IIIa (sin phi) vs State I (sin 2phi)
     Omega, i_ac = 1.5, 1.5
     T_per = 2.0 * np.pi / Omega
     t_trans, t_meas = 18 * T_per, 25 * T_per
@@ -541,18 +679,16 @@ def verify_theorem_4():
     assert w1_half == 0.0 and w1_one > 0.6
     assert w2_half > 0.7 and w2_one > 0.4
 
-    # 4.3 Temperature scaling of I_c2(T)/I_c1(T) in a/b-face LBCO-Nb junctions (Hamilton et al. 2018)
-    # T_c3D = 7 K (Hamilton et al. x=1/8), T_2D = 40 K (Li et al. 2007), T_c_Nb = 9.2 K
+    # 4.3 Phenomenological tunnel-regime GL scaling of I_c2(T)/I_c1(T) on a/b-face LBCO-Nb junction
+    # T_c3D = 7 K (Hamilton et al. 2018 x=1/8), T_2D = 40 K (Li et al. 2007), T_Nb = 9.2 K
     T_c3D, T_2D, T_Nb = 7.0, 40.0, 9.2
     Ts = np.array([1.0, 3.0, 5.0, 6.5, 6.8])
     D_Nb = np.sqrt(1.0 - Ts / T_Nb)
     D_0 = np.sqrt(1.0 - Ts / T_c3D)
     D_Q = np.sqrt(1.0 - Ts / T_2D)
-    # Pure uniform (State II/IIIa): I_c2/I_c1 propto D_Nb * D_0 -> decreases to 0 as T -> T_c3D
     R_unif = (D_Nb * D_0) / (D_Nb[0] * D_0[0])
-    # Coexisting bulk PDW (State I): I_c2/I_c1 propto D_Nb * D_Q^2 / D_0 -> diverges as (T_c3D - T)^(-1/2)
     R_pdw = (D_Nb * D_Q**2 / D_0) / (D_Nb[0] * D_Q[0]**2 / D_0[0])
-    print(f"[4.3] a/b-face LBCO-Nb I_c2/I_c1(T) normalized to T=1 K (T_c3D=7 K, T_2D=40 K):")
+    print(f"[4.3] Tunnel-regime GL scaling of a/b-face LBCO-Nb I_c2/I_c1(T) (norm. to 1 K):")
     print(f"      T=6.5 K: State II/IIIa = {R_unif[-2]:.3f}x | State I = {R_pdw[-2]:.3f}x")
     print(f"      T=6.8 K: State II/IIIa = {R_unif[-1]:.3f}x | State I = {R_pdw[-1]:.3f}x (diverges as (T_c3D-T)^(-1/2))")
     assert R_unif[-2] < 0.20 and R_pdw[-2] > 1.70

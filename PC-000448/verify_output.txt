@@ -1,40 +1,97 @@
 ==============================================================================
-MODULE 1: MULTI-PROBE LANDAU, PARTIAL-CLAMPING & 2-COMPONENT THEOREMS
+MODULE 1: MULTI-PROBE LANDAU, PARTIAL-CLAMPING & TWO-FIELD AUDIT
 ==============================================================================
 
-(1A) Single-Component Clamped-Strain Theorem & Occhialini (2023) Consistency:
-  Occhialini Fig. S13g chi(90)/chi(150) = 5.54 +/- 0.63 => T0_XLD = 76.8 +/- 1.8 K
-  Occhialini Fig. S13g R_post(70 K)     = 0.271 +/- 0.053 => T0_XLD = 75.1 +/- 4.0 K
-  Occhialini Fig. S13g R_post(50 K)     = 0.052 +/- 0.097
+(1A) Single-Component Clamped-Strain Theorem & Occhialini (2023) Reassessment:
+  Vector-PDF Fig. S13g ('estimate only' per supplement; 2-pt 150 K slope; stat errors only):
+    chi(90)/chi(150) = 5.483 +/- 0.765 (stat) => nominal T0 = 76.62 +/- 2.28 K
+    R_post(70 K)     = 0.261 +/- 0.049 (stat) => nominal T0 = 75.89 +/- 3.59 K
+    R_post(50 K)     = 0.043 +/- 0.113 (stat)
 
-  Single-component predictions (fixed Ts=90 K, psi(81 K)=0.025 eV; eps_B1g=0.132% and 0.20%):
-    T0=20.0 K: chi(90)/chi(150)=1.86, R70=0.636, R50=0.467, T*(0.132%)= +3.3 K, T*(0.20%)=-13.5 K
-    T0=30.0 K: chi(90)/chi(150)=2.00, R70=0.600, R50=0.429, T*(0.132%)=+14.2 K, T*(0.20%)= -1.4 K
-    T0=60.0 K: chi(90)/chi(150)=3.00, R70=0.429, R50=0.273, T*(0.132%)=+48.2 K, T*(0.20%)=+37.5 K
-    T0=75.0 K: chi(90)/chi(150)=5.00, R70=0.273, R50=0.158, T*(0.132%)=+66.7 K, T*(0.20%)=+60.0 K
-    T0=77.0 K: chi(90)/chi(150)=5.62, R70=0.245, R50=0.140, T*(0.132%)=+69.3 K, T*(0.20%)=+63.3 K
-  Exclusion of single-component T0=30 K (upper end of Raman B1g) vs Occhialini (2023):
-    chi(90)/chi(150): 5.6 sigma | R_post(70 K): 6.2 sigma | T*_XLD(0.132%): 9.7 sigma
+  Systematic-uncertainty degradation of Fig. S13g ratios vs T0 = 30 K (r=2.00, R70=0.600):
+    frac_sys=  0% on chi(150), chi_post(70): z_lin = 4.55 sigma, z_R70 = 6.92 sigma
+    frac_sys= 20% on chi(150), chi_post(70): z_lin = 2.61 sigma, z_R70 = 4.74 sigma
+    frac_sys= 35% on chi(150), chi_post(70): z_lin = 1.69 sigma, z_R70 = 3.27 sigma
+    frac_sys= 50% on chi(150), chi_post(70): z_lin = 1.22 sigma, z_R70 = 2.43 sigma
+    frac_sys= 75% on chi(150), chi_post(70): z_lin = 0.83 sigma, z_R70 = 1.68 sigma
 
-(1B) Exact Partial-Clamping Exclusion Theorem:
+  Main-text Fig. 4a (T*_XLD = 62.5 +/- 5.0 K, 6-pt cooldown 90-120 K):
+  1. Parameter-free linear upper bound (b -> 0+, T*_app <= T0):
+     vs fixed T0=20 K: 8.50s | fixed T0=30 K: 6.50s | fixed T0=35 K: 5.50s | T0=20+/-10 K (quad): 3.80s
+  2. Conditional finite-strain sensitivity to quartic b/b_Bartlett and eps_B1g:
+     T0=20.0K b/b_B=1.00: eps=0.050%:+17.3K(+9.0s) | eps=0.100%: +9.9K(+10.5s) | eps=0.132%: +3.3K(+11.8s) | eps=0.200%:-13.5K(+15.2s)
+     T0=30.0K b/b_B=0.00: eps=0.050%:+30.0K(+6.5s) | eps=0.100%:+30.0K(+6.5s) | eps=0.132%:+30.0K(+6.5s) | eps=0.200%:+30.0K(+6.5s)
+     T0=30.0K b/b_B=0.25: eps=0.050%:+29.3K(+6.6s) | eps=0.100%:+27.4K(+7.0s) | eps=0.132%:+25.6K(+7.4s) | eps=0.200%:+20.4K(+8.4s)
+     T0=30.0K b/b_B=0.50: eps=0.050%:+28.7K(+6.8s) | eps=0.100%:+24.9K(+7.5s) | eps=0.132%:+21.5K(+8.2s) | eps=0.200%:+12.2K(+10.1s)
+     T0=30.0K b/b_B=1.00: eps=0.050%:+27.4K(+7.0s) | eps=0.100%:+20.4K(+8.4s) | eps=0.132%:+14.2K(+9.7s) | eps=0.200%: -1.4K(+12.8s)
+     T0=30.0K b/b_B=2.00: eps=0.050%:+24.9K(+7.5s) | eps=0.100%:+12.2K(+10.1s) | eps=0.132%: +1.8K(+12.1s) | eps=0.200%:-22.8K(+17.1s)
+     T0=35.0K b/b_B=1.00: eps=0.050%:+32.5K(+6.0s) | eps=0.100%:+25.6K(+7.4s) | eps=0.132%:+19.7K(+8.6s) | eps=0.200%: +4.7K(+11.6s)
+     T0=60.0K b/b_B=1.00: eps=0.050%:+57.9K(+0.9s) | eps=0.100%:+52.6K(+2.0s) | eps=0.132%:+48.2K(+2.9s) | eps=0.200%:+37.5K(+5.0s)
+     T0=75.0K b/b_B=0.00: eps=0.050%:+75.0K(-2.5s) | eps=0.100%:+75.0K(-2.5s) | eps=0.132%:+75.0K(-2.5s) | eps=0.200%:+75.0K(-2.5s)
+     T0=75.0K b/b_B=0.25: eps=0.050%:+74.6K(-2.4s) | eps=0.100%:+73.3K(-2.2s) | eps=0.132%:+72.3K(-2.0s) | eps=0.200%:+69.6K(-1.4s)
+     T0=75.0K b/b_B=0.50: eps=0.050%:+74.1K(-2.3s) | eps=0.100%:+71.9K(-1.9s) | eps=0.132%:+70.1K(-1.5s) | eps=0.200%:+65.8K(-0.7s)
+     T0=75.0K b/b_B=1.00: eps=0.050%:+73.3K(-2.2s) | eps=0.100%:+69.6K(-1.4s) | eps=0.132%:+66.7K(-0.8s) | eps=0.200%:+60.0K(+0.5s)
+     T0=75.0K b/b_B=2.00: eps=0.050%:+71.9K(-1.9s) | eps=0.100%:+65.8K(-0.7s) | eps=0.132%:+61.4K(+0.2s) | eps=0.200%:+51.5K(+2.2s)
+  Conditional (b=b_B, eps_B1g=0.132%): fixed T0=30 K -> 9.66 sigma; T0=20+/-10 K (quad) -> 4.95 sigma
+
+(1B) Exact Partial-Clamping Identity:
+  T0=20.0 K -> T0_eff=62.5 K: eta=0.607 (C_clamp/C_S^0=0.647), eps(90)/eps(120)=1.464 (+ 46.4%), eps(90)/eps(150)=1.713 (+ 71.3%)
+  T0=30.0 K -> T0_eff=62.5 K: eta=0.542 (C_clamp/C_S^0=0.846), eps(90)/eps(120)=1.394 (+ 39.4%), eps(90)/eps(150)=1.591 (+ 59.1%)
   T0=20.0 K -> T0_eff=75.0 K: eta=0.786 (C_clamp/C_S^0=0.273), eps(90)/eps(120)=2.100 (+110.0%), eps(90)/eps(150)=2.692 (+169.2%)
-  T0=25.0 K -> T0_eff=75.0 K: eta=0.769 (C_clamp/C_S^0=0.300), eps(90)/eps(120)=2.053 (+105.3%), eps(90)/eps(150)=2.600 (+160.0%)
   T0=30.0 K -> T0_eff=75.0 K: eta=0.750 (C_clamp/C_S^0=0.333), eps(90)/eps(120)=2.000 (+100.0%), eps(90)/eps(150)=2.500 (+150.0%)
+  Fig. S14b XRD check: eps_xx(120K)=0.20+/-0.03%, eps_xx(90K)=0.27+/-0.03% => Delta eps/eps = +36.4% +/- 26.3%
 
-(1C) Exact Two-Component Concavity/Convexity Theorem & 5-Probe Reconciliation:
-  [Spin-coupled cross-strain (T1=10, T2=55, g=16, lam1=0, b1=15)]
-    Poles: T_+=60.1 K, T_-=4.9 K | Raman diag: T_app(oo)=19.7 K, T_app(ss)=58.7 K
-    XLD lin chi(90)/chi(150)=5.13 (T0_eff=75.5 K), finite-eps T*=59.8 K
-    XLD post-detwin: R(70K)=0.339, R(50K)=0.168 | INS phi(120)/phi(90)=0.64
-  [Near-degenerate strong-b1 (T1=45, T2=45, g=15, lam1=0, b1=20)]
-    Poles: T_+=60.0 K, T_-=30.0 K | Raman diag: T_app(oo)=51.1 K, T_app(ss)=51.1 K
-    XLD lin chi(90)/chi(150)=6.00 (T0_eff=78.0 K), finite-eps T*=57.0 K
-    XLD post-detwin: R(70K)=0.198, R(50K)=0.092 | INS phi(120)/phi(90)=0.68
-  [Primary-orbital direct-strain (T1=55, T2=10, g=16, lam1=0.95)]
-    Poles: T_+=60.1 K, T_-=4.9 K | Raman diag: T_app(oo)=58.7 K, T_app(ss)=19.7 K
-    XLD lin chi(90)/chi(150)=3.01 (T0_eff=60.1 K), finite-eps T*=33.7 K
-    XLD post-detwin: R(70K)=0.412, R(50K)=0.254 | INS phi(120)/phi(90)=0.60
-  [PASS] Module 1 verified in 0.16 s.
+(1C) Exact Closed-Form R_+ Minimum-Ratio Theorem & Two-Field Parameter-Space Audit:
+  Exact R_+ >= 1/2 bound (T1 >= T2, Raman=chi_11): T_Ram <= 20.0 K => T_+ <= 38.75 K (CW[90-250]), <= 36.54 K (inv[90-150])
+  Exact R_+ >= 1/2 bound (T1 >= T2, Raman=chi_11): T_Ram <= 30.0 K => T_+ <= 46.51 K (CW[90-250]), <= 44.76 K (inv[90-150])
+  Exact R_+ >= 1/2 bound (T1 >= T2, Raman=chi_11): T_Ram <= 35.0 K => T_+ <= 50.36 K (CW[90-250]), <= 48.86 K (inv[90-150])
+  Exact linear (b->0) max T_XLD[90-120] for T1 >= T2 & Raman=chi_11 <= 35 K:
+    l2/l1=0.0: max linear T_XLD[90-120] = 40.79 K
+    l2/l1=0.5: max linear T_XLD[90-120] = 46.76 K
+    l2/l1=1.0: max linear T_XLD[90-120] = 49.90 K
+    l2/l1=2.0: max linear T_XLD[90-120] = 54.09 K
+    l2/l1=5.0: max linear T_XLD[90-120] = 59.00 K
+    l2/l1=inf: max linear T_XLD[90-120] = 67.63 K
+
+  Official Liu et al. (2025) Figshare Figure3.xlsx (E = 55 +/- 7 meV) INS ratios:
+    105 K / 90 K: (I10-I01) = 0.640 +/- 0.236 | psi = 0.647 +/- 0.241
+    120 K / 90 K: (I10-I01) = 0.452 +/- 0.210 | psi = 0.458 +/- 0.216
+    150 K / 90 K: (I10-I01) = 0.115 +/- 0.178 | psi = 0.118 +/- 0.186
+
+  Full Two-Field Parameter-Space Benchmarks (T_+ free):
+  [1. Reviewer equal-coupling (l2/l1=1, T1=-67, T2=68, g=40, b1=1.3, b2=0.2, Ram=chi11)]
+    T+=78.96 K (orb wt R+=0.070) | Raman CW[90-250]=25.5 K (inv150=33.5 K)
+    XLD lin r90/150=4.44 (T0=72.6 K), finite-eps T*=59.0 K | R70=0.314, R50=0.214
+    INS fixed (105,120,150)/90=(0.631,0.428,0.250) | relaxed=(0.603,0.384,0.196) | CS(150)/CS0=0.832
+  [2. Orbital-dom strain (l2/l1=0.5, T1=-250, T2=68.2, g=67, b1=16.2, b2=1, Ram=chi11)]
+    T+=81.73 K (orb wt R+=0.039) | Raman CW[90-250]=17.9 K (inv150=33.8 K)
+    XLD lin r90/150=4.63 (T0=73.5 K), finite-eps T*=61.9 K | R70=0.270, R50=0.192
+    INS fixed (105,120,150)/90=(0.573,0.369,0.207) | relaxed=(0.547,0.330,0.163) | CS(150)/CS0=0.852
+  [3. Spin-dom strain (l2/l1=5, T1=3.7, T2=76.1, g=11.1, b1=37.6, b2=1, Ram=chi11)]
+    T+=77.76 K (orb wt R+=0.022) | Raman CW[90-250]=14.4 K (inv150=16.7 K)
+    XLD lin r90/150=5.33 (T0=76.1 K), finite-eps T*=62.8 K | R70=0.260, R50=0.154
+    INS fixed (105,120,150)/90=(0.651,0.453,0.272) | relaxed=(0.622,0.406,0.214) | CS(150)/CS0=0.830
+  [4. Pure cross-strain (l2/l1=inf, T1=10, T2=55, g=16, b1=15, b2=1, Ram=chi11)]
+    T+=60.11 K (orb wt R+=0.093) | Raman CW[90-250]=19.7 K (inv150=21.2 K)
+    XLD lin r90/150=5.13 (T0=75.5 K), finite-eps T*=59.8 K | R70=0.339, R50=0.168
+    INS fixed (105,120,150)/90=(0.792,0.640,0.451) | relaxed=(0.758,0.578,0.357) | CS(150)/CS0=0.659
+  [5. Pure orb-strain (l2/l1=0, T1=-250, T2=77.1, g=52.9, b1=90, b2=1, Ram=chi11) [FAILS]]
+    T+=85.44 K (orb wt R+=0.024) | Raman CW[90-250]=17.3 K (inv150=31.5 K)
+    XLD lin r90/150=2.94 (T0=59.0 K), finite-eps T*=49.7 K | R70=0.270, R50=0.205
+    INS fixed (105,120,150)/90=(0.377,0.211,0.106) | relaxed=(0.359,0.189,0.084) | CS(150)/CS0=0.660
+  [6. Orbital-led (T1=22.3, T2=20.4, g=23.4, l2/l1=0.5, b1=12.2, b2=1, Ram=chi11) [FAILS]]
+    T+=44.77 K (orb wt R+=0.520) | Raman CW[90-250]=32.3 K (inv150=33.1 K)
+    XLD lin r90/150=2.21 (T0=40.5 K), finite-eps T*=-18.9 K | R70=0.458, R50=0.272
+    INS fixed (105,120,150)/90=(0.797,0.654,0.473) | relaxed=(0.760,0.590,0.374) | CS(150)/CS0=0.562
+  [7. Primary-orbital + pure orb-strain (l2=0, T1=57.7, T2=-250, g=78.8, Ram=chi22)]
+    T+=76.71 K (orb wt R+=0.945) | Raman CW[90-250]=10.7 K (inv150=29.3 K)
+    XLD lin r90/150=5.47 (T0=76.6 K), finite-eps T*=62.5 K | R70=0.255, R50=0.148
+    INS fixed (105,120,150)/90=(0.661,0.455,0.259) | relaxed=(0.633,0.409,0.204) | CS(150)/CS0=0.817
+  [8. Primary-orbital + orb-dom strain (l2/l1=0.2, T1=67.8, T2=-21.2, g=29.4, Ram=chi22)]
+    T+=76.63 K (orb wt R+=0.917) | Raman CW[90-250]=27.9 K (inv150=32.9 K)
+    XLD lin r90/150=5.44 (T0=76.5 K), finite-eps T*=62.7 K | R70=0.253, R50=0.145
+    INS fixed (105,120,150)/90=(0.657,0.454,0.266) | relaxed=(0.628,0.408,0.209) | CS(150)/CS0=0.817
+  [PASS] Module 1 verified in 4.80 s.
 
 ==============================================================================
 MODULE 2: S=1 J1-K-J2 AUDIT (SU(3) NO-GO, K2-CANCELLATION, LSW+ZPE, N=8,12 ED)
@@ -73,7 +130,7 @@ MODULE 2: S=1 J1-K-J2 AUDIT (SU(3) NO-GO, K2-CANCELLATION, LSW+ZPE, N=8,12 ED)
   FeSe Liu25 + K2=11.9, K3=-28        : E0/N=-173.12 | mS^2(pi,pi)=0.167, mS^2(pi,0)=0.041 | mQ^2(0,0)=1.025, mQ^2(pi,0)=0.768
   Hu20 CAFM benchmark (J2=1.5,K=0.4)  : E0/N= -83.65 | mS^2(pi,pi)=0.068, mS^2(pi,0)=0.578 | mQ^2(0,0)=0.727, mQ^2(pi,0)=0.471
   Hu20 AFQ benchmark (J2=1.5,K=0.8)   : E0/N=-117.76 | mS^2(pi,pi)=0.079, mS^2(pi,0)=0.153 | mQ^2(0,0)=0.700, mQ^2(pi,0)=0.916
-  [PASS] Module 2 verified in 24.31 s.
+  [PASS] Module 2 verified in 19.75 s.
 
 ==============================================================================
 MODULE 3: MICROSCOPIC BULK FeSe AUDIT (RHODES 2021 TB + SOC + RPA + AL)
@@ -95,7 +152,10 @@ MODULE 3: MICROSCOPIC BULK FeSe AUDIT (RHODES 2021 TB + SOC + RPA + AL)
   1. Pure ferro-orb +15 meV           : bare dS= +0.83%, bare dM= +0.33%, RPA dS= +1.03% (st0=0.619)
   2. Sign-rev (+15,-26) lam=20        : bare dS= +1.58%, bare dM= -5.00%, RPA dS= +1.44% (st0=0.614)
   3. Sign-rev Rhodes SOC (19,5)       : bare dS= +0.05%, bare dM= -4.40%, RPA dS= +0.02% (st0=0.617)
-  4. Sign-rev + Phi4=20 meV           : bare dS= -2.66%, bare dM= -5.62%, RPA dS= -3.60% (st0=0.612)
+  4a. Sign-rev + Phi4=6 meV           : bare dS= +0.32%, bare dM= -5.16%, RPA dS= -0.02% (st0=0.615)
+  4b. Sign-rev + Phi4=7 meV           : bare dS= -0.01%, bare dM= -5.27%, RPA dS= -0.39% (st0=0.614)
+  4c. Sign-rev + Phi4=10 meV (dExy=0) : bare dS= -0.15%, bare dM= -5.43%, RPA dS= -0.59% (st0=0.616)
+  4d. Sign-rev + Phi4=20 meV          : bare dS= -2.66%, bare dM= -5.62%, RPA dS= -3.60% (st0=0.612)
   5. Sign-rev + Phi4=45 meV (Rhodes)  : bare dS= -4.69%, bare dM= -6.42%, RPA dS= -5.37% (st0=0.582)
   6. Sign-rev + OS Z_set1 (U=0.45)    : bare dS= +0.11%, bare dM=   N/A , RPA dS= +0.16% (st0=0.504)
 
@@ -106,8 +166,8 @@ MODULE 3: MICROSCOPIC BULK FeSe AUDIT (RHODES 2021 TB + SOC + RPA + AL)
     T=  60 K (Phi/Phi0=0.577): bare dS/S= +0.71%, bare dM/M= -2.62%
     T=  80 K (Phi/Phi0=0.333): bare dS/S= +0.54%, bare dM/M= -1.40%
     T=  95 K (Phi/Phi0=0.000): bare dS/S= -0.00%, bare dM/M= +0.00%
-  [PASS] Module 3 verified in 41.44 s.
+  [PASS] Module 3 verified in 45.48 s.
 
 ==============================================================================
-ALL ASSERTIONS PASSED! Total runtime: 65.91 s
+ALL ASSERTIONS PASSED! Total runtime: 70.02 s
 ==============================================================================

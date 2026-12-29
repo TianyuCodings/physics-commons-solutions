@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-004597 (PC-4597):
+Verification script for PC-004597 (PC-4597, revised):
 Universal versus Pm-dependent nonlinear growth and low-Pm saturation
 of small-scale fluctuation dynamos.
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY.
-Deterministic, offline, single-threaded BLAS, <60s total CPU runtime.
+Deterministic, offline, single-threaded BLAS, <5 min total CPU runtime.
 Reproduces every numerical result, theorem check, closure benchmark,
-and 3D quasistatic-MHD DNS test reported in SOLUTION.md.
+and 3D quasistatic-MHD DNS test reported in SOLUTION.md and CHANGES.md.
 """
 
 import os
@@ -26,16 +26,16 @@ from scipy.fft import rfftn, irfftn
 
 T_START = time.perf_counter()
 
-print("=" * 80)
-print("PC-004597 VERIFICATION SUITE")
-print("=" * 80)
+print("=" * 84)
+print("PC-004597 VERIFICATION SUITE (REVISED)")
+print("=" * 84)
 
 # ==============================================================================
 # PILLAR A1: THEOREM A1.1 — ANISOTROPIC MIXING-SUPPRESSION CRITERION
 # ==============================================================================
-print("\n" + "-" * 80)
+print("\n" + "-" * 84)
 print("SECTION A1: Theorem A1.1 — Anisotropic Folded-Field Mixing-Suppression Criterion")
-print("-" * 80)
+print("-" * 84)
 
 R_crit = (13.0 - 4.0 * np.sqrt(10.0)) / 3.0
 s_par_crit = R_crit / 6.0
@@ -52,6 +52,7 @@ assert abs(gamma_at_Rcrit) < 1e-14, f"gamma(R_crit) = {gamma_at_Rcrit}"
 print(f"Exact critical stretching-to-mixing ratio: R_crit = (13 - 4*sqrt(10))/3 = {R_crit:.8f}")
 print(f"  sigma_par,crit  = {s_par_crit:.6f}, sigma_perp,crit = {s_perp_crit:.6f}, s_crit = {s_exp_crit:.5f}")
 print(f"  Arrest coefficient (1 - R_crit)/R_crit = {EM_Wd_coeff:.4f} (gamma_at_Rcrit = {gamma_at_Rcrit:.2e})")
+
 
 def solve_aniso_folded_pde(Re, Pm, f_mix, c_gamma=0.06147, c_W=1.0, C_K=1.6,
                            Nx=280, t_end=55.0, init_mode="eigenmode", E_M0_ratio=1e-2):
@@ -120,6 +121,7 @@ def solve_aniso_folded_pde(Re, Pm, f_mix, c_gamma=0.06147, c_W=1.0, C_K=1.6,
             hist.append((t, E_M_new, dEM_dt, P_str, R))
     return np.array(hist), W_d, E_K_tot
 
+
 print("\nPDE Verification of Mixing-Suppression Arrest (Re = 1e4, Pm = 1e8, eigenmode init):")
 print(f"  {'f_mix':>6s} | {'E_max/W_d (PDE)':>15s} | {'Asymp Bound':>11s} | {'E_max/E_K':>10s} | Status")
 fmix_results = {}
@@ -132,10 +134,9 @@ for fm in [0.0, 0.05, 0.2, 0.5, 1.0]:
     status = "Reaches O(E_K)" if E_max / E_K > 0.5 else "Arrested sub-equipartition"
     print(f"  {fm:6.2f} | {ratio_Wd:15.2f} | {pred_bound:11.2f} | {E_max/E_K:10.4f} | {status}")
 
-# Verify strict sub-equipartition arrest for f_mix >= 0.2 and proximity to analytic bound
 assert fmix_results[1.0] < 1.0 + EM_Wd_coeff and fmix_results[1.0] > 6.5
 assert fmix_results[0.5] < 1.0 + EM_Wd_coeff / 0.5 and fmix_results[0.5] > 12.0
-assert fmix_results[0.0] > 50.0  # grows toward outer-scale E_K / W_d = 99
+assert fmix_results[0.0] > 50.0
 
 # Seed-field diffusion-free transient check (Xu & Lazarian 2016 threshold E_M0 > Pm^-2 E_{K,nu})
 h_df, W_d_df, E_K_df = solve_aniso_folded_pde(
@@ -143,19 +144,21 @@ h_df, W_d_df, E_K_df = solve_aniso_folded_pde(
 )
 mask_df = (h_df[:, 1] > 10.0 * W_d_df) & (h_df[:, 1] < 0.3 * E_K_df)
 frac_df = float(np.median(h_df[mask_df, 2] / h_df[mask_df, 3]))
-print(f"\nSeed-field diffusion-free transient check (Re=1e6, Pm=1e10, pulse E_M0=1e-6 W_d >> Pm^-2 W_d):")
+print("\nSeed-field diffusion-free transient check (Re=1e6, Pm=1e10, pulse E_M0=1e-6 W_d >> Pm^-2 W_d):")
 print(f"  Median dE_M / P_str = {frac_df:.4f} (approaches 1.0 before reaching k_eta; 6.27x resistive value)")
 assert frac_df > 0.95
 
 # ==============================================================================
 # PILLAR A2: THEOREM A1.2 — GENERALIZED SELF-SIMILAR CUTOFF-MIGRATION THEOREM
 # ==============================================================================
-print("\n" + "-" * 80)
+print("\n" + "-" * 84)
 print("SECTION A2: Theorem A1.2 — Generalized Self-Similar Cutoff-Migration Theorem")
-print("-" * 80)
+print("-" * 84)
+
 
 def alpha_inv_exact(beta):
     return (np.sqrt((5.0 * beta + 2.0) ** 2 + 15.0 * beta ** 2) - (5.0 * beta + 2.0)) / (5.0 * beta ** 2)
+
 
 def test_generalized_beta_pde(beta, p_k, s_init, Nx=900):
     """Verify both branches of Theorem A1.2 (Kazantsev swept-tail vs steep marginal-front)."""
@@ -211,6 +214,7 @@ def test_generalized_beta_pde(beta, p_k, s_init, Nx=900):
     frac_meas = float(np.mean(ratios[-150:]))
     return beta_meas, frac_meas
 
+
 cases_beta = [
     ("Resistive folds (p_k=2)",         0.5,        2.0),
     ("Harris tearing n=1 (p_k=3/2)",    5.0 / 6.0,  1.5),
@@ -237,11 +241,9 @@ for name, beta, p_k in cases_beta:
     assert err_m < 0.004, f"Marginal-front branch mismatch for {name}: err={err_m}"
     assert abs(bm_k - beta) < 0.01 and abs(bm_m - beta) < 0.01
 
-# Verify p_k-independence for beta = 3/2 on BOTH branches
 assert abs(beta_fracs_kaz["Fast reconnection (p_k=1)"] - beta_fracs_kaz["Turbulent diffusion (p_k=2)"]) < 4e-4
 assert abs(beta_fracs_min["Fast reconnection (p_k=1)"] - beta_fracs_min["Turbulent diffusion (p_k=2)"]) < 3e-4
 
-# Direct kinematic-to-nonlinear efficiency map: zeta_fold(beta) = (sqrt(6)/alpha_+(beta)) * c_W * C_K^(3/2) * (gamma_E*tau_eta)
 C_K = 1.6
 gamma_kin_tau_eta_B12 = 0.0326  # Beresnyak (2012) M7-9 kinematic rate
 zeta_fold_res = np.sqrt(6.0) * alpha_inv_exact(0.5) * 1.0 * (C_K ** 1.5) * gamma_kin_tau_eta_B12
@@ -255,18 +257,18 @@ print(f"  zeta_fold(beta=9/10 sinus n=2) = {zeta_fold_n2:.4f} (1/(2a+)={0.5*alph
 print(f"  zeta_fold(beta=3/2 fast rec)   = {zeta_fold_rec:.4f} (1/(2a+)={0.5*alpha_inv_exact(1.5):.5f}; Xu & Lazarian 2016: 3/38={3/38:.5f})")
 
 # ==============================================================================
-# PILLAR A3: THEOREM A2.1 — EXACT RANKINE-HUGONIOT MOVING-FRONT IDENTITY & PHASE DIAGRAM
+# PILLAR A3: THEOREM A2.1 — RANKINE-HUGONIOT IDENTITY & SCALING-ESTIMATE REGIMES
 # ==============================================================================
-print("\n" + "-" * 80)
-print("SECTION A3: Theorem A2.1 — Rankine-Hugoniot Front Conservation & (Re, Pm) Phase Diagram")
-print("-" * 80)
+print("\n" + "-" * 84)
+print("SECTION A3: Theorem A2.1 — Rankine-Hugoniot Front Conservation & Scaling Regime Estimates")
+print("-" * 84)
 
 rh_cases = [
-    ("Beresnyak continuous-EK (C_M=3.31)",      3.31, 1.000, 1.000, 1.5),
-    ("Beresnyak C_M=4.20 (rK=0.95, rM=1.59)",   4.20, 0.950, 1.588, 1.5),
-    ("Beresnyak C_M=4.20 (rK=0.85, rM=1.69)",   4.20, 0.850, 1.688, 1.5),
-    ("EDQNM #10573 exact (C_M=2.31, r=0.699)",  2.307, 0.6990, 0.6990, 2.0),
-    ("Galishnikova steep drop (rK=0.65,rM=1.35)", 3.31, 0.650, 1.350, 1.5),
+    ("Beresnyak continuous-EK (C_M=3.31)",       3.31,  1.000,  1.000, 1.5),
+    ("Beresnyak C_M=4.20 (rK=0.95, rM=1.59)",    4.20,  0.950,  1.588, 1.5),
+    ("Beresnyak C_M=4.20 (rK=0.85, rM=1.69)",    4.20,  0.850,  1.688, 1.5),
+    ("EDQNM #10573 exact (C_M=2.31, r=0.699)",   2.307, 0.6990, 0.6990, 2.0),
+    ("Galishnikova steep drop (rK=0.65,rM=1.35)", 3.31, 0.650,  1.350, 1.5),
 ]
 print(f"  {'Model / Case':42s} | {'dPi/eps':>8s} | {'-dEK/eps':>8s} | {'C_E=dEM/eps':>11s} | {'dPi/C_E':>7s}")
 for name, C_M, r_K, r_M, s_p in rh_cases:
@@ -278,7 +280,6 @@ for name, C_M, r_K, r_M, s_p in rh_cases:
     assert abs(C_E - dEK_neg - dPi) < 1e-14
     print(f"  {name:42s} | {dPi:8.4f} | {dEK_neg:8.4f} | {C_E:11.4f} | {dPi/C_E:7.3f}")
 
-# Check exact match to #10573 numbers: dPi=0.0456, -dEK=0.0248, dEM=0.0704 (band=0.0695)
 lam_10573 = 1.0 + 2.0 / 9.0
 r_10573 = 0.69903
 dPi_10573 = 1.0 - ((1.6 / 2.3072) * (2.0 * r_10573)) ** 1.5
@@ -287,8 +288,11 @@ CE_10573 = dPi_10573 / (1.0 - depl_10573)
 dEK_10573 = depl_10573 * CE_10573
 assert abs(dPi_10573 - 0.0456) < 5e-4 and abs(dEK_10573 - 0.0248) < 5e-4 and abs(CE_10573 - 0.0704) < 5e-4
 
-print("\nPublished 3D DNS & Astrophysical Regimes on the 4-Zone (Re, Pm) Phase Diagram (n=2 sinusoidal):")
-print("  Boundaries: Pm_res = Re^(1/2); Pm_tear(n=2) = Re^(9/10); Pm_tear(n=1) = Re^(5/6); f_fold = min(1, (Pm/Pm_tear)^(5/9))")
+print("\nOrder-of-Magnitude Scaling Classification of Published 3D DNS & Astrophysical Regimes:")
+print("  Published scaling boundaries: Pm_res ~ Re^(1/2) (Schekochihin+2002);")
+print("    n=1 Harris tearing boundary Pm_tear(n=1) ~ Re^(5/6) [Re >> Pm^(6/5)] (Schekochihin 2022 Eq. 216).")
+print("  General-n extension (with Galishnikova+2022 lambda_*): Pm_tear(n=2) ~ Re^(9/10);")
+print("    two-stage crossover estimate f_fold ~ min(1, (Pm/Pm_tear)^(5/9)) [all modulo O(1) prefactors].")
 dns_phase = [
     ("Schekochihin+04", "S4",     1.9,    500.0),
     ("Schekochihin+04", "B",      80.0,   10.0),
@@ -307,31 +311,35 @@ dns_phase = [
     ("Hot ISM",         "ISM",    1e4,    1e14),
     ("Galaxy Cluster",  "ICM",    1e3,    1e29),
 ]
-print(f"  {'Source':15s} {'Run':6s} {'Re':>7s} {'Pm':>8s} | {'Pm_res':>7s} {'Pm_t(n2)':>8s} {'l*/l_eta':>8s} {'l*/l_nu':>8s} {'f_fold':>6s} | Zone")
+print(f"  {'Source':15s} {'Run':6s} {'Re':>7s} {'Pm':>8s} | {'Pm_res':>7s} {'Pm_t(n1)':>8s} {'Pm_t(n2)':>8s} {'l*/l_eta':>8s} {'l*/l_nu':>8s} {'f_fold':>6s} | Scaling Regime")
 for src, run, Re, Pm in dns_phase:
     Pm_res = Re ** 0.5
-    Pm_t = Re ** 0.9
+    Pm_t1 = Re ** (5.0 / 6.0)
+    Pm_t2 = Re ** 0.9
     ls_le = Re ** 0.2
     ls_lnu = (Re ** 0.45) * (Pm ** (-0.5))
-    f_fold = min(1.0, (Pm / Pm_t) ** (5.0 / 9.0))
+    f_fold = min(1.0, (Pm / Pm_t2) ** (5.0 / 9.0))
     if Re < 50:
         z = "I: Stokes"
-    elif Pm > Pm_t:
-        z = "II: Pure sub-viscous folds"
+    elif Pm > Pm_t2:
+        z = "II: Sub-viscous folds"
     elif ls_le < 3.5:
         z = "II/III: Pre-tearing folded"
     elif f_fold > 0.05:
-        z = "III: Two-stage fold->tear/flux"
+        z = "III: Two-stage fold->tear"
     else:
         z = "IV: Inertial flux-diff/tear"
-    print(f"  {src:15s} {run:6s} {Re:7.0f} {Pm:8.1e} | {Pm_res:7.1f} {Pm_t:8.1f} {ls_le:8.2f} {ls_lnu:8.2e} {f_fold:6.3f} | {z}")
+    print(f"  {src:15s} {run:6s} {Re:7.0f} {Pm:8.1e} | {Pm_res:7.1f} {Pm_t1:8.1f} {Pm_t2:8.1f} {ls_le:8.2f} {ls_lnu:8.2e} {f_fold:6.3f} | {z}")
 
 # ==============================================================================
-# PILLAR A4: COUPLED RESISTIVE + PORCELLI TEARING TWO-STAGE FOKKER-PLANCK PDE
+# PILLAR A4: COUPLED RESISTIVE + PORCELLI TEARING 1D FOKKER-PLANCK PDE DIAGNOSTIC
 # ==============================================================================
-print("\n" + "-" * 80)
-print("SECTION A4: Coupled Resistive + Porcelli Tearing (n=2) Fokker-Planck PDE Across Zones II–IV")
-print("-" * 80)
+print("\n" + "-" * 84)
+print("SECTION A4: Coupled Resistive + Porcelli Tearing (n=2) 1D Fokker-Planck PDE Diagnostic")
+print("  Note: The same tearing sink acts at all Pm (no inertial RMHD cascade switches on);")
+print("  zeta varies smoothly, and Re_l*_alg is an algebraic scaling diagnostic, not a PDE transition.")
+print("-" * 84)
+
 
 def run_coupled_fold_tearing_pde(Re, Pm, n_tear=2, c_t=0.5, c_gamma=0.06147, Nx=500):
     k_f = 1.0
@@ -393,35 +401,39 @@ def run_coupled_fold_tearing_pde(Re, Pm, n_tear=2, c_t=0.5, c_gamma=0.06147, Nx=
         eps_ohm = np.sum(res_sink * g_new) * dx
         eps_tear = np.sum(tear_sink * g_new) * dx
         k_rev = k[int(np.argmax(g_new))]
-        k_star = (gamma_s / (c_t * (B_rms ** p_B) * (eta ** p_eta) * (Pm ** p_Pm))) ** (1.0 / p_k)
-        Re_lstar = (k_nu / k_star) ** (4.0 / 3.0)
+        # Algebraic scaling estimate of k_* and Re_{lambda_*} for reference:
+        k_star_alg = (gamma_s / (c_t * (B_rms ** p_B) * (eta ** p_eta) * (Pm ** p_Pm))) ** (1.0 / p_k)
+        Re_lstar_alg = (k_nu / k_star_alg) ** (4.0 / 3.0)
         t += dt
         g = g_new
         if step % 10 == 0:
-            hist.append((t, E_M_new, dEM, dEM / P_str, eps_ohm / P_str, eps_tear / P_str, k_rev / k_nu, Re_lstar))
+            hist.append((t, E_M_new, dEM, dEM / P_str, eps_ohm / P_str, eps_tear / P_str, k_rev / k_nu, Re_lstar_alg))
     return np.array(hist), W_d, E_K
 
-print(f"  {'Re':>6s} {'Pm':>7s} {'Pm/Pm_t':>8s} | {'zeta':>7s} {'dEM/Pstr':>8s} {'ohm/Pstr':>8s} {'tear/Pstr':>9s} | {'k_rev/k_nu':>10s} {'Re_l*_end':>9s}")
-re_lstar_check = {}
+
+print(f"  {'Re':>6s} {'Pm':>7s} {'Pm/Re^0.9':>9s} | {'zeta':>7s} {'dEM/Pstr':>8s} {'ohm/Pstr':>8s} {'tear/Pstr':>9s} | {'k_rev/k_nu':>10s} {'Re_l*_alg':>9s}")
+pde_peak_check = {}
 for Re, Pm in [(1e4, 1e8), (1e4, 1e5), (1e4, 1e3), (1e4, 1e2), (1e4, 1e1), (1e6, 1e10), (1e6, 1e4), (1e6, 1e1)]:
     h, W_d, E_K = run_coupled_fold_tearing_pde(Re, Pm)
     mask = (h[:, 1] > 10.0 * W_d) & (h[:, 1] < 0.5 * E_K)
     sub = h[mask]
     Pm_t = Re ** 0.9
-    re_lstar_check[(Re, Pm)] = float(sub[-1, 7])
-    print(f"  {Re:6.0e} {Pm:7.0e} {Pm/Pm_t:8.2e} | {np.median(sub[:,2]):7.4f} {np.median(sub[:,3]):8.4f} "
+    pde_peak_check[(Re, Pm)] = (float(sub[-1, 6]), float(np.median(sub[:, 5])))
+    print(f"  {Re:6.0e} {Pm:7.0e} {Pm/Pm_t:9.2e} | {np.median(sub[:,2]):7.4f} {np.median(sub[:,3]):8.4f} "
           f"{np.median(sub[:,4]):8.4f} {np.median(sub[:,5]):9.4f} | {sub[-1,6]:10.3e} {sub[-1,7]:9.2e}")
 
-# Verify exact Zone II (Re_l* << 1) vs Zone III/IV (Re_l* > 1) separation across Pm_tear = Re^0.9!
-assert re_lstar_check[(1e4, 1e8)] < 1e-2 and re_lstar_check[(1e6, 1e10)] < 1e-2
-assert re_lstar_check[(1e4, 1e1)] > 10.0 and re_lstar_check[(1e6, 1e1)] > 1e3
+# Verify what the 1D PDE actually establishes: tearing sink dominates (>0.80) and PDE spectral peak k_rev/k_nu
+# lies >1 at Pm >> Re^0.9 and <1 at Pm << Re^0.9, while zeta varies smoothly without a dynamical transition.
+assert pde_peak_check[(1e4, 1e8)][0] > 10.0 and pde_peak_check[(1e4, 1e8)][1] > 0.80
+assert pde_peak_check[(1e4, 1e1)][0] < 0.1 and pde_peak_check[(1e6, 1e1)][0] < 0.01
 
 # ==============================================================================
-# PILLAR B1: EXACT LEGENDRE-GALERKIN SPHEROIDAL JOULE-CONE EIGENPROBLEM
+# PILLAR B1: LEGENDRE-GALERKIN SPHEROIDAL JOULE-CONE EIGENPROBLEM
 # ==============================================================================
-print("\n" + "-" * 80)
-print("SECTION B1: Exact Legendre-Galerkin Spheroidal Joule-Cone Eigenproblem")
-print("-" * 80)
+print("\n" + "-" * 84)
+print("SECTION B1: Legendre-Galerkin Spheroidal Joule-Cone Eigenproblem (Closure Predictions)")
+print("-" * 84)
+
 
 def build_legendre_spheroidal(N_modes=650):
     n = np.arange(N_modes, dtype=np.int64)
@@ -448,10 +460,10 @@ def build_legendre_spheroidal(N_modes=650):
     rel_err = float(np.max(np.abs(lam0s[1:] - Lams[1:] * mu2s[1:]) / lam0s[1:]))
     return Lams, lam0s, mu2s, 0.5 * lam0s, np.where(Lams > 0, lam0s * mu2s, 0.0), rel_err
 
+
 Lams, lam0s, mu2s, N_tilde, g_tilde, sph_rel_err = build_legendre_spheroidal(650)
 assert sph_rel_err < 1e-6, f"Spheroidal identity error too large: {sph_rel_err}"
 
-# Verify 3-term large-Lambda expansion: lam0 = sqrt(Lam) - 3/4 - 3/(16 sqrt(Lam))
 lam_1e8_num = float(lam0s[-1])
 lam_1e8_asym = 1e4 - 0.75 - 3.0 / (16.0 * 1e4)
 gt_1e8_num = float(g_tilde[-1])
@@ -459,17 +471,18 @@ gt_1e8_asym = 1.0 - 1.5 / 1e4
 assert abs(lam_1e8_num - lam_1e8_asym) < 1e-4
 assert abs(gt_1e8_num - gt_1e8_asym) < 1e-6
 
-print(f"Legendre-Galerkin solver across 14 decades Lam in [1e-6, 1e8]:")
+print("Legendre-Galerkin solver across 14 decades Lam in [1e-6, 1e8]:")
 print(f"  Max relative identity error |lam0 - Lam*<mu^2>| / lam0 = {sph_rel_err:.2e}")
 print(f"  Lam=1e8: lam0 = {lam_1e8_num:.6f} vs 3-term asym (sqrt(Lam)-3/4-3/(16*sqrt(Lam))) = {lam_1e8_asym:.6f}")
 print(f"  Lam=1e8: g_tilde = lam0*<mu^2> = {gt_1e8_num:.8f} vs (1 - 3/(2*sqrt(Lam))) = {gt_1e8_asym:.8f}")
-print(f"  Exact scaling exponents for sigma = c_mu:")
-for sig in [0.50, 0.65, 0.72, 0.80, 1.00]:
+print("  Asymptotic closure scaling predictions (untested in high-Re 3D MHD; c_mu is a free O(1) parameter):")
+for sig in [0.50, 0.555, 0.65, 0.80, 1.00]:
     q_ex = 3.0 * sig / (4.0 + sig)
-    print(f"    c_mu={sig:.2f} -> q = 3*c_mu/(4+c_mu) = {q_ex:.4f}, E(k) ~ k^-{((5+2*sig)/3):.3f}, M(k) ~ k^-{3+sig:.2f}")
+    print(f"    c_mu={sig:.3f} -> q = 3*c_mu/(4+c_mu) = {q_ex:.4f}, E(k) ~ k^-{((5+2*sig)/3):.3f}, M(k) ~ k^-{3+sig:.3f}")
 
 imu2 = interp1d(np.log(N_tilde[1:]), np.log(mu2s[1:]), kind="cubic", bounds_error=False, fill_value="extrapolate")
 igt = interp1d(np.log(N_tilde[1:]), g_tilde[1:], kind="cubic", bounds_error=False, fill_value=(0.0, 1.0))
+
 
 def eval_mu2_g(N_val, c_mu):
     nt = N_val / c_mu
@@ -484,24 +497,26 @@ def eval_mu2_g(N_val, c_mu):
 # ==============================================================================
 # PILLAR B2: UNIFIED 4-BAND LOW-PM CLOSURE, PLATEAU & PUBLISHED DNS BENCHMARKS
 # ==============================================================================
-print("\n" + "-" * 80)
-print("SECTION B2: Unified 4-Band Low-Pm Closure, Ultra-Low-Pm Plateau & DNS Benchmarks")
-print("-" * 80)
+print("\n" + "-" * 84)
+print("SECTION B2: Low-Pm Closure Benchmarks (with Factor-of-2 Gaps Reported), Plateau & E_M/E_K Fit")
+print("-" * 84)
 
-def solve_low_pm_2branch(Rm, Pm, c_mu=0.72, f_M_in=0.70, iso_mode=False):
-    """Exact 2-domain energy-conserving flux ODE: [k_f, k_eta] then [k_eta, k_max]."""
+
+def solve_low_pm_2branch(Rm, Pm, c_mu=0.65, f_M_in=0.70, iso_mode=False):
+    """2-domain energy-conserving flux ODE: [k_f, k_eta] then [k_eta, k_max]."""
     U = np.sqrt(3.0 * C_K)
     eta = U / Rm
     nu = eta * Pm
     f_K0 = 1.0 - f_M_in
     k_eta = (1.0 / (C_K * eta)) ** 0.75
     kappa_inf = (0.22 * 20.0) ** 0.75
-    kappa = kappa_inf * (1.0 - 120.0 / Rm) ** (-0.75)
-    k_p = min(kappa, 0.99 * k_eta)
+    if Rm > 125.0:
+        kappa = kappa_inf * (1.0 - 120.0 / Rm) ** (-0.75)
+        k_p = min(kappa, 0.99 * k_eta)
+    else:
+        k_p = 0.95 * k_eta
     r_K = f_K0 ** (2.0 / 3.0)
     r_M = r_K / 0.85
-    E_K_1 = 1.5 * C_K * (1.0 - k_p ** (-2.0 / 3.0))
-    E_K_2 = 1.5 * r_K * C_K * (k_p ** (-2.0 / 3.0) - k_eta ** (-2.0 / 3.0))
     E_M_1 = (1.0 / 2.5) * r_M * C_K * (k_p ** (-2.0 / 3.0)) * (1.0 - k_p ** (-2.5))
     E_M_2 = 1.5 * r_M * C_K * (k_p ** (-2.0 / 3.0) - k_eta ** (-2.0 / 3.0))
     vA2 = 2.0 * (E_M_1 + E_M_2)
@@ -546,37 +561,43 @@ def solve_low_pm_2branch(Rm, Pm, c_mu=0.72, f_M_in=0.70, iso_mode=False):
     assert cons_err < 1e-6, f"Energy conservation violated: {cons_err}"
     return eK, eK / max(eM, 1e-30), cons_err
 
-# 1) Compare against Brandenburg 2011 (Table 2), Brandenburg 2014 (Table 1 Series Y), Sahoo+ 2011 (Table 4 R1D-R3D)
-# Calibrate f_M_in = 0.70 strictly from Pm=1 3D DNS (B2014 Y5: 0.72; S2011 R3D: 0.69),
-# and show sensitivity band c_mu in [0.65, 0.80] (q in [0.42, 0.50]).
-print("Benchmark vs Published Low-Pm 3D DNS (f_M_in = 0.70 from Pm=1 DNS; ANISO band c_mu = 0.65..0.80):")
-print(f"  {'Dataset':16s} {'Rm':>5s} {'Pm':>7s} | {'DNS fK':>7s} | {'ANISO(0.65)':>11s} {'ANISO(0.80)':>11s} | {'ISO':>7s} | {'#10573':>7s}")
+
+# Complete benchmark vs published low-Pm 3D DNS:
+# - Brandenburg (2011) Table 2 (Rm = 220)
+# - Sahoo, Perlekar & Pandit (2011) Table 1 (parameters) & Table 3 (dissipation means, NOT Table 4!):
+#     R3D: nu=1e-3, Pm=1.00 -> eta=1e-3, u_rms=1.06, k_f=2 => Rm_kf=530, k_max*eta_d^u=1.264, fK=0.2886/(0.2886+0.6389)=0.3112
+#     R2D: nu=1e-4, Pm=0.10 -> eta=1e-3, u_rms=0.99, k_f=2 => Rm_kf=495, k_max*eta_d^u=0.334, fK=0.0601/(0.0601+0.4995)=0.1074
+#     R1D: nu=1e-4, Pm=0.01 -> eta=1e-2 (10x R2D/R3D!), u_rms=1.31, k_f=2 => Rm_kf=66, k_max*eta_d^u=0.320, fK=0.0448/(0.0448+0.8087)=0.0525
+#   Note: Because R1D has 10x larger eta than R2D and R3D (Rm is NOT fixed), the previous fixed-Rm power-law fit is dropped.
+# - Brandenburg (2014) Table 1 Series Y (Y5-Y7, Rm=1267..1293; Y7 has k_nu/k_1=356 > Nyquist 256).
+print("Complete Benchmark vs Published Low-Pm 3D DNS (f_M_in = 0.70 from Pm=1 DNS):")
+print("  Evaluated across uncalibrated c_mu = 0.555, 0.65, 0.80 (reporting ANISO/DNS ratios explicitly):")
+print(f"  {'Dataset':18s} {'Rm':>5s} {'Pm':>6s} | {'DNS fK':>7s} | {'c=0.555 (rat)':>14s} {'c=0.65 (rat)':>14s} {'c=0.80 (rat)':>14s} | {'ISO':>7s} {'#10573':>7s}")
 bench_pts = [
-    ("Brandenburg 11",  220,  0.10, 0.240),
-    ("Brandenburg 11",  220,  0.02, 0.080),
-    ("Sahoo+ 11 R3D",   300,  1.00, 0.311),
-    ("Sahoo+ 11 R2D",   300,  0.10, 0.107),
-    ("Sahoo+ 11 R1D",   300,  0.01, 0.0525),
-    ("Brandenburg 14", 1280,  1.00, 0.280),
-    ("Brandenburg 14", 1280,  0.50, 0.210),
-    ("Brandenburg 14", 1280,  0.20, 0.120),
+    ("Brandenburg 11 T2",  220,  0.10, 0.2400),
+    ("Brandenburg 11 T2",  220,  0.02, 0.0800),
+    ("Sahoo+ 11 R3D T3",   530,  1.00, 0.2886 / (0.2886 + 0.6389)),
+    ("Sahoo+ 11 R2D T3",   495,  0.10, 0.0601 / (0.0601 + 0.4995)),
+    ("Sahoo+ 11 R1D T3*",   66,  0.01, 0.0448 / (0.0448 + 0.8087)),
+    ("Sahoo+ 11 R1D(ref)", 300,  0.01, 0.0448 / (0.0448 + 0.8087)),
+    ("Brandenburg 14 Y5", 1293,  1.00, 0.2800),
+    ("Brandenburg 14 Y6", 1267,  0.50, 0.2100),
+    ("Brandenburg 14 Y7", 1280,  0.20, 0.1200),
 ]
 for lbl, Rm, Pm, fK_dns in bench_pts:
-    f65, _, _ = solve_low_pm_2branch(Rm, Pm, c_mu=0.65, f_M_in=0.70, iso_mode=False)
-    f80, _, _ = solve_low_pm_2branch(Rm, Pm, c_mu=0.80, f_M_in=0.70, iso_mode=False)
+    f55, _, _ = solve_low_pm_2branch(Rm, Pm, c_mu=0.555, f_M_in=0.70, iso_mode=False)
+    f65, _, _ = solve_low_pm_2branch(Rm, Pm, c_mu=0.65,  f_M_in=0.70, iso_mode=False)
+    f80, _, _ = solve_low_pm_2branch(Rm, Pm, c_mu=0.80,  f_M_in=0.70, iso_mode=False)
     fiso, _, _ = solve_low_pm_2branch(Rm, Pm, c_mu=0.65, f_M_in=0.70, iso_mode=True)
     f10573 = Pm / (1.0 + Pm)
-    print(f"  {lbl:16s} {Rm:5d} {Pm:7.3f} | {fK_dns:7.4f} | {f65:11.4f} {f80:11.4f} | {fiso:7.4f} | {f10573:7.4f}")
+    print(f"  {lbl:18s} {Rm:5d} {Pm:6.3f} | {fK_dns:7.4f} | "
+          f"{f55:6.4f} ({f55/fK_dns:4.2f}x) {f65:6.4f} ({f65/fK_dns:4.2f}x) {f80:6.4f} ({f80/fK_dns:4.2f}x) | "
+          f"{fiso:7.4f} {f10573:7.4f}")
+print("  *Sahoo+11 R1D has eta=1e-2 (10x R2D/R3D), giving Rm_kf=66; R1D(ref) at Rm=300 shown for comparison with #11938.")
+print("  Note: Fixed-Rm power-law fit across Sahoo R1D-R3D is DROPPED (Rm is not constant across R1D-R3D).")
 
-# Check Sahoo+2011 exact forced-run R1D-R3D power-law slope directly from Table 4
-sahoo_pm = np.array([0.01, 0.1, 1.0])
-sahoo_ek_em = np.array([0.0448 / 0.8087, 0.0601 / 0.4995, 0.2886 / 0.6389])
-q_sahoo = float(np.polyfit(np.log(sahoo_pm), np.log(sahoo_ek_em), 1)[0])
-cmu_sahoo = 4.0 * q_sahoo / (3.0 - q_sahoo)
-print(f"\nSahoo+ (2011) Table 4 (R1D-R3D, Pm=0.01..1.0) exact power-law fit: q = {q_sahoo:.4f} -> implied c_mu = {cmu_sahoo:.3f}")
-
-# 2) Ultra-low-Pm Joule-recovery scale k_J < k_nu and re-isotropization plateau check
-print("\nUltra-low-Pm Re-Isotropization Plateau Check (c_mu = 0.65, f_M_in = 0.70):")
+# 2) Ultra-low-Pm Joule-recovery scale k_J < k_nu and re-isotropization plateau (untested closure prediction)
+print("\nUltra-low-Pm Re-Isotropization Plateau Check (untested closure prediction; c_mu = 0.65, f_M_in = 0.70):")
 plat_220 = {}
 for Pm in [1e-1, 1e-2, 1e-4, 1e-6, 1e-8, 1e-10, 1e-12]:
     f_a, _, _ = solve_low_pm_2branch(220, Pm, c_mu=0.65, f_M_in=0.70, iso_mode=False)
@@ -584,15 +605,10 @@ for Pm in [1e-1, 1e-2, 1e-4, 1e-6, 1e-8, 1e-10, 1e-12]:
     f_a2, _, _ = solve_low_pm_2branch(1280, Pm, c_mu=0.65, f_M_in=0.70, iso_mode=False)
     plat_220[Pm] = f_a
     print(f"  Pm={Pm:7.1e} | Rm=220 ANISO fK={f_a:.6f} (ISO {f_i:.2e}) | Rm=1280 ANISO fK={f_a2:.6f}")
-# Confirm finite plateau for Pm <= 1e-10 (changes by <5% over 2 decades of Pm!)
 assert plat_220[1e-12] > 2e-3 and abs(plat_220[1e-12] - plat_220[1e-10]) / plat_220[1e-12] < 0.05
 
-# 3) Fit derived low-Pm saturation law E_M/E_K = chi_inf * [1 - (Rm_0 / Rm)^(1/2)]
-#    to ALL 11 published Pm <= 1 3D nonhelical DNS runs (unified Brandenburg k_f convention):
-#    Note: Schekochihin+2007 defines Rm_S07 = u_rms / (eta k_0) with k_f ~ 1.5 k_0,
-#    so Rm_B = Rm_S07 / 1.5; Brandenburg 2011/2014 already use Rm_B = u_rms / (eta k_f).
+# 3) Fit low-Pm saturation law E_M/E_K = chi_inf * [1 - (Rm_0 / Rm)^(1/2)] to 11 published Pm <= 1 3D DNS runs
 dns_em_ek = [
-    # (Label, Rm_B, Pm, EM/EK)
     ("S07 B2-sat", 200.0 / 1.5, 0.50, (0.42 / 1.28) ** 2),
     ("S07 B3-sat", 210.0 / 1.5, 0.25, (0.35 / 1.30) ** 2),
     ("S07 C1-sat", 390.0 / 1.5, 1.00, (0.49 / 1.22) ** 2),
@@ -612,24 +628,40 @@ chi_inf, Rm_0 = float(popt[0]), float(popt[1])
 perr = np.sqrt(np.diag(pcov))
 pred_arr = chi_inf * (1.0 - np.sqrt(Rm_0 / Rm_arr))
 rms_res = float(np.sqrt(np.mean((EM_arr - pred_arr) ** 2)))
-print(f"\nFit of E_M/E_K = chi_inf * [1 - (Rm_0 / Rm)^(1/2)] to 11 published Pm <= 1 3D DNS runs:")
+print("\nFit of E_M/E_K = chi_inf * [1 - (Rm_0 / Rm)^(1/2)] to 11 published Pm <= 1 3D DNS runs:")
 print(f"  chi_inf = {chi_inf:.4f} +/- {perr[0]:.4f} (Irshad+2026 EDQNM: 0.55; #10573 EDQNM: 0.591)")
 print(f"  Rm_0    = {Rm_0:.1f} +/- {perr[1]:.1f} (Warnecke+2023 low-Pm onset ~ 100-150)")
 print(f"  RMS residual across 11 runs (Pm = 0.02..1.0, Rm = 133..1293) = {rms_res:.4f}")
 assert 0.45 < chi_inf < 0.65 and 80.0 < Rm_0 < 160.0 and rms_res < 0.05
 
 # ==============================================================================
-# PILLAR B3: DIRECT 3D PSEUDOSPECTRAL QUASISTATIC-MHD DNS VERIFICATION
+# PILLAR B3: DIRECT 3D PSEUDOSPECTRAL QUASISTATIC-MHD DNS (HERMITIAN-FIXED, STEADY-STATE)
 # ==============================================================================
-print("\n" + "-" * 80)
-print("SECTION B3: Direct 3D Pseudospectral Quasistatic-MHD DNS Verification")
-print("-" * 80)
+print("\n" + "-" * 84)
+print("SECTION B3: 3D Pseudospectral Quasistatic-MHD DNS (Anisotropic vs Isotropic Braking Test)")
+print("  Note: Demonstrates anisotropic braking is far weaker than isotropic drag in uniform & tangled B0;")
+print("  does NOT confirm the asymptotic closure exponent q = 3*c_mu/(4+c_mu) or Gaussian angular shape.")
+print("-" * 84)
 
-def run_3d_quasistatic_dns(N, nu, tauJ_inv, mode, k_B=1.5, nsteps=380, dt=0.008, seed=1001, measure_cone=False):
+
+def hermitian_sym_kz0(ak):
+    """Enforce exact Hermitian symmetry a(-kx,-ky,0)=conj(a(kx,ky,0)) on kz=0 and Nyquist planes."""
+    N = ak.shape[1]
+    rev = (-np.arange(N)) % N
+    s0 = ak[:, :, :, 0]
+    ak[:, :, :, 0] = (s0 + np.conj(s0[:, rev, :][:, :, rev])) / np.sqrt(2.0)
+    if N % 2 == 0:
+        sn = ak[:, :, :, -1]
+        ak[:, :, :, -1] = (sn + np.conj(sn[:, rev, :][:, :, rev])) / np.sqrt(2.0)
+    return ak
+
+
+def run_3d_quasistatic_dns(N, nu, tauJ_inv, mode, k_B=2.0, seed_B=101,
+                           T_total=7.2, dt=0.008, seed=1001, measure_cone=False):
     """
     3D pseudospectral incompressible Navier-Stokes with exact quasistatic low-Rm Lorentz force:
       eta j = P(u x B0),   F_L = P(j x B0)   =>  <u . F_L> = -eta <|j|^2> <= 0.
-    Modes: 'uniform' (Sommeria-Moreau), 'tangled' (zero-mean curved B0, 1<=|k|<=k_B), 'iso' (isotropic EDQNM analogue).
+    Uses Hermitian-symmetric real-space-consistent forcing on kz=0 (exact Parseval conservation).
     """
     rng = np.random.default_rng(seed)
     k1d = np.fft.fftfreq(N, d=1.0 / N)
@@ -662,12 +694,12 @@ def run_3d_quasistatic_dns(N, nu, tauJ_inv, mode, k_B=1.5, nsteps=380, dt=0.008,
 
     B0 = None
     if mode == "tangled":
-        rng_B = np.random.default_rng(777)
+        rng_B = np.random.default_rng(seed_B)
         b_idx = np.where((kmag >= 1.0) & (kmag <= k_B))
         B0k = np.zeros((3,) + k2.shape, dtype=np.complex128)
         for c in range(3):
             B0k[c][b_idx] = rng_B.standard_normal(len(b_idx[0])) + 1j * rng_B.standard_normal(len(b_idx[0]))
-        B0k = project(B0k)
+        B0k = project(hermitian_sym_kz0(B0k))
         B0 = irfftn(B0k, s=(N, N, N), axes=(1, 2, 3), workers=1)
         B0 /= np.sqrt(np.mean(np.sum(B0 ** 2, axis=0)))  # exact <B0^2> = 1.0
 
@@ -706,12 +738,15 @@ def run_3d_quasistatic_dns(N, nu, tauJ_inv, mode, k_B=1.5, nsteps=380, dt=0.008,
     uk = np.zeros((3,) + k2.shape, dtype=np.complex128)
     for c in range(3):
         uk[c][f_idx] = (rng.standard_normal(n_f) + 1j * rng.standard_normal(n_f)) * 0.1 * (N ** 3)
-    uk = project(uk)
+    uk = project(hermitian_sym_kz0(uk))
 
     eps_in = 1.0
+    nsteps = int(round(T_total / dt))
     n_warm = nsteps // 2
-    epsK_l, epsJ_l, EK_l, mu2_l = [], [], [], []
-    # Optional angular cone diagnostics in shell k in [5.5, 9.5]
+    epsK_l, epsJ_l, EK_l, EKr_l, mu2_l = [], [], [], [], []
+    fx0_l, fy0_l, fz0_l = [], [], []
+    kx0_m, ky0_m, kz0_m = (kx == 0), (ky == 0), (kz == 0)
+
     cone_mask = (kmag >= 5.5) & (kmag <= 9.5)
     mu_edges = np.linspace(0.0, 0.5, 6)
     bin_e_sum = np.zeros(len(mu_edges) - 1)
@@ -727,7 +762,7 @@ def run_3d_quasistatic_dns(N, nu, tauJ_inv, mode, k_B=1.5, nsteps=380, dt=0.008,
         fk = np.zeros_like(uk)
         for c in range(3):
             fk[c][f_idx] = rng.standard_normal(n_f) + 1j * rng.standard_normal(n_f)
-        fk = project(fk)
+        fk = project(hermitian_sym_kz0(fk))
         ef = 0.5 * norm * np.sum(w_rfft * np.sum(np.abs(fk) ** 2, axis=0))
         if ef > 0:
             fk *= np.sqrt(eps_in * dt / ef)
@@ -736,13 +771,14 @@ def run_3d_quasistatic_dns(N, nu, tauJ_inv, mode, k_B=1.5, nsteps=380, dt=0.008,
         if step >= n_warm and (step % 4 == 0):
             e3d = 0.5 * norm * w_rfft * np.sum(np.abs(uk) ** 2, axis=0)
             EK = float(np.sum(e3d))
+            u = irfftn(uk, s=(N, N, N), axes=(1, 2, 3), workers=1)
+            EKr = 0.5 * float(np.mean(np.sum(u ** 2, axis=0)))
             epsK = float(2.0 * nu * np.sum(k2 * e3d))
             if mode == "uniform":
                 epsJ = float(2.0 * tauJ_inv * np.sum(mu2 * e3d))
             elif mode == "iso":
                 epsJ = float((2.0 / 3.0) * tauJ_inv * EK)
             else:
-                u = irfftn(uk, s=(N, N, N), axes=(1, 2, 3), workers=1)
                 uxb = np.empty_like(u)
                 uxb[0] = u[1] * B0[2] - u[2] * B0[1]
                 uxb[1] = u[2] * B0[0] - u[0] * B0[2]
@@ -750,9 +786,13 @@ def run_3d_quasistatic_dns(N, nu, tauJ_inv, mode, k_B=1.5, nsteps=380, dt=0.008,
                 ejk = project(rfftn(uxb, axes=(1, 2, 3), workers=1))
                 epsJ = float(tauJ_inv * norm * np.sum(w_rfft * np.sum(np.abs(ejk) ** 2, axis=0)))
             EK_l.append(EK)
+            EKr_l.append(EKr)
             epsK_l.append(epsK)
             epsJ_l.append(epsJ)
             mu2_l.append(epsJ / max(2.0 * tauJ_inv * EK, 1e-30))
+            fx0_l.append(float(np.sum(e3d[kx0_m]) / max(EK, 1e-30)))
+            fy0_l.append(float(np.sum(e3d[ky0_m]) / max(EK, 1e-30)))
+            fz0_l.append(float(np.sum(e3d[kz0_m]) / max(EK, 1e-30)))
             if measure_cone:
                 es = float(np.sum(e3d[cone_mask]))
                 shell_e_l.append(es)
@@ -762,73 +802,85 @@ def run_3d_quasistatic_dns(N, nu, tauJ_inv, mode, k_B=1.5, nsteps=380, dt=0.008,
                     bin_e_sum[i] += float(np.sum(e3d[bm]))
                 nsamp += 1
 
+    EK_m = float(np.mean(EK_l))
+    epsK_m = float(np.mean(epsK_l))
+    epsJ_m = float(np.mean(epsJ_l))
+    k_nu = (epsK_m / (nu ** 3)) ** 0.25
+    parseval_err = max(abs(a - b) / max(b, 1e-30) for a, b in zip(EK_l, EKr_l))
+    assert parseval_err < 1e-12, f"Parseval identity violated: {parseval_err}"
     out = {
-        "mode": mode, "nu": nu, "tauJ": tauJ_inv,
-        "EK": float(np.mean(EK_l)), "epsK": float(np.mean(epsK_l)), "epsJ": float(np.mean(epsJ_l)),
-        "fK": float(np.mean(epsK_l) / (np.mean(epsK_l) + np.mean(epsJ_l))),
-        "eK_eJ": float(np.mean(epsK_l) / np.mean(epsJ_l)),
+        "N": N, "mode": mode, "nu": nu, "tauJ": tauJ_inv,
+        "EK": EK_m, "parseval_err": parseval_err,
+        "epsK": epsK_m, "epsJ": epsJ_m, "eps_sum": epsK_m + epsJ_m,
+        "fK": epsK_m / (epsK_m + epsJ_m),
+        "eK_eJ": epsK_m / epsJ_m,
         "mu2_eff": float(np.mean(mu2_l)),
+        "fx0": float(np.mean(fx0_l)), "fy0": float(np.mean(fy0_l)), "fz0": float(np.mean(fz0_l)),
+        "kmax_knu": float(kmax / k_nu),
     }
     if measure_cone:
         out["shell_mu2"] = float(np.mean(shell_mu2_l))
-        # Estimate local turnover rate omega_nl ~ k_mid * sqrt(2 * E_shell) for shell [5.5, 9.5] (k_mid = 7.5)
         w_nl_est = 7.5 * np.sqrt(2.0 * float(np.mean(shell_e_l)))
         N_shell = tauJ_inv / max(w_nl_est, 1e-12)
         out["N_shell"] = float(N_shell)
         out["c_mu_est"] = float(2.0 * N_shell * out["shell_mu2"])
-        # Modal energy density per mode in each mu-bin vs Gaussian spheroidal ground state exp(-mu^2 / (2*<mu^2>))
         dens = (bin_e_sum / max(nsamp, 1)) / np.maximum(bin_w_cnt, 1.0)
         out["mu_centers"] = 0.5 * (mu_edges[:-1] + mu_edges[1:])
         out["dens_norm"] = dens / dens[0]
     return out
 
+
 t_dns = time.perf_counter()
-nus_dns = [0.032, 0.016, 0.008]
+sweep_spec = [(32, 0.048), (48, 0.024), (48, 0.012)]
+nus_dns = [nu for _, nu in sweep_spec]
 q_dns = {}
 dns_summary = {}
-print("3D 32^3 Quasistatic-MHD DNS Sweep (tau_J^-1 = 8.0, eps_in = 1.0, uniform vs tangled k_B=1.5 vs iso):")
-print(f"  {'Mode':>8s} {'nu':>7s} | {'EK':>6s} {'epsK':>6s} {'epsJ':>6s} | {'fK':>7s} {'eK/eJ':>7s} {'<mu2>eff':>8s}")
+print("3D Resolved Steady-State Quasistatic-MHD Sweep (32^3-48^3, tau_J^-1=8.0, T=7.2, Hermitian-consistent):")
+print(f"  {'Mode':>8s} {'N':>3s} {'nu':>6s} | {'EK':>5s} {'eK':>6s} {'eJ':>6s} {'sum':>5s} | {'fK':>6s} {'eK/eJ':>6s} {'<mu2>':>6s} | {'f0(x,y,z)':>14s} | {'kmax/knu':>8s}")
 for mode in ["uniform", "tangled", "iso"]:
     rats = []
     dns_summary[mode] = []
-    for nu in nus_dns:
-        r = run_3d_quasistatic_dns(32, nu, tauJ_inv=8.0, mode=mode, k_B=1.5, nsteps=380, dt=0.008, seed=1001)
+    for N_grid, nu in sweep_spec:
+        r = run_3d_quasistatic_dns(N_grid, nu, tauJ_inv=8.0, mode=mode, k_B=2.0, seed_B=101,
+                                   T_total=7.2, dt=0.008, seed=1001)
         rats.append(r["eK_eJ"])
         dns_summary[mode].append(r)
-        print(f"  {mode:>8s} {nu:7.3f} | {r['EK']:6.3f} {r['epsK']:6.3f} {r['epsJ']:6.3f} | {r['fK']:7.4f} {r['eK_eJ']:7.4f} {r['mu2_eff']:8.4f}")
+        f0s = f"{r['fx0']:.2f},{r['fy0']:.2f},{r['fz0']:.2f}"
+        print(f"  {mode:>8s} {N_grid:3d} {nu:6.3f} | {r['EK']:5.3f} {r['epsK']:6.4f} {r['epsJ']:6.4f} {r['eps_sum']:5.3f} | "
+              f"{r['fK']:6.4f} {r['eK_eJ']:6.4f} {r['mu2_eff']:6.4f} | {f0s:>14s} | {r['kmax_knu']:8.2f}")
     q_fit = float(np.polyfit(np.log(nus_dns), np.log(rats), 1)[0])
     q_dns[mode] = q_fit
-    print(f"    --> {mode:8s}: power-law slope eK/eJ ~ nu^q => q = {q_fit:.3f}")
+    print(f"    --> {mode:8s}: fitted slope eK/eJ ~ nu^q => q = {q_fit:.3f}")
 
-# Verify strict physical inequalities proven by 3D DNS:
-# 1) Isotropic mode matches exact q ~ 1 and <mu^2> = 1/3
+# Verify strictly what the 3D DNS establishes (weaker-than-isotropic braking & Parseval/steady-state):
 assert abs(q_dns["iso"] - 1.0) < 0.03
 assert abs(dns_summary["iso"][-1]["mu2_eff"] - 1.0 / 3.0) < 1e-6
-# 2) Both uniform AND zero-mean curved tangled B0 exhibit strong quasi-2D evasion:
-#    <mu^2>_eff << 1/3, q < 0.80 < q_iso, and eK/eJ enhanced by >7x at lowest nu!
-assert dns_summary["tangled"][-1]["mu2_eff"] < 0.08
-assert dns_summary["uniform"][-1]["mu2_eff"] < 0.07
-assert q_dns["tangled"] < 0.72 and q_dns["uniform"] < 0.80
+assert dns_summary["tangled"][-1]["mu2_eff"] < 0.12
+assert dns_summary["uniform"][-1]["mu2_eff"] < 0.06
+assert q_dns["tangled"] < 0.70 and q_dns["uniform"] < 0.60
 ratio_tangled_iso = dns_summary["tangled"][-1]["eK_eJ"] / dns_summary["iso"][-1]["eK_eJ"]
-assert ratio_tangled_iso > 8.0
-print(f"\n  Enhancement at lowest nu=0.008: tangled/iso eK/eJ = {ratio_tangled_iso:.2f}x, uniform/iso = "
-      f"{dns_summary['uniform'][-1]['eK_eJ']/dns_summary['iso'][-1]['eK_eJ']:.2f}x")
+ratio_uniform_iso = dns_summary["uniform"][-1]["eK_eJ"] / dns_summary["iso"][-1]["eK_eJ"]
+assert ratio_tangled_iso > 5.0 and ratio_uniform_iso > 8.0
+print(f"\n  Enhancement over isotropic drag at nu=0.012: tangled/iso = {ratio_tangled_iso:.2f}x, uniform/iso = {ratio_uniform_iso:.2f}x")
+print(f"  Note: q_tangled = {q_dns['tangled']:.3f} sits above closure q in [0.33, 0.50] (c_mu in [0.5, 0.8]);")
+print("  uniform B0 has ~80% energy in exact kz=0 modes (2D box condensate). Thus q is an UNTESTED closure prediction.")
 
-# 48^3 strong-Joule angular-cone profile check (uniform, tau_J^-1 = 12, nu = 0.006)
-r_cone = run_3d_quasistatic_dns(48, nu=0.006, tauJ_inv=12.0, mode="uniform", nsteps=320, dt=0.006, seed=1005, measure_cone=True)
+# 48^3 strong-Joule angular-cone check (uniform, tau_J^-1 = 12, nu = 0.008, T = 5.6)
+r_cone = run_3d_quasistatic_dns(48, nu=0.008, tauJ_inv=12.0, mode="uniform",
+                                T_total=5.6, dt=0.008, seed=1005, measure_cone=True)
 mu_c = r_cone["mu_centers"]
-# Gaussian spheroidal ground state: E(mu) / E(mu_0) = exp(-(mu^2 - mu_0^2) / (2 * <mu^2>_shell))
 gauss_pred = np.exp(-(mu_c ** 2 - mu_c[0] ** 2) / (2.0 * r_cone["shell_mu2"]))
-print(f"\n48^3 Strong-Joule Angular Cone Check (uniform, tau_J^-1=12, nu=0.006, shell k in [5.5, 9.5]):")
-print(f"  <mu^2>_shell = {r_cone['shell_mu2']:.4f} ({(1/3)/r_cone['shell_mu2']:.1f}x below isotropic 1/3!), "
-      f"N_shell = {r_cone['N_shell']:.2f}, implied c_mu = 2*N*<mu^2> = {r_cone['c_mu_est']:.3f}")
-print(f"  {'|mu| bin':>10s} | {'3D DNS E(mu)/E0':>15s} | {'Spheroidal Gaussian':>19s}")
+print("\n48^3 Strong-Joule Angular Cone Diagnostic (uniform, tau_J^-1=12, nu=0.008, shell k in [5.5, 9.5]):")
+print(f"  <mu^2>_shell = {r_cone['shell_mu2']:.4f} ({(1/3)/r_cone['shell_mu2']:.1f}x below isotropic 1/3), "
+      f"N_shell = {r_cone['N_shell']:.2f}, 2*N*<mu^2> = {r_cone['c_mu_est']:.3f}")
+print(f"  {'|mu| bin':>10s} | {'3D DNS E(mu)/E0':>15s} | {'Spheroidal Gaussian':>19s} | {'DNS / Gauss':>11s}")
 for m_val, d_val, g_val in zip(mu_c, r_cone["dens_norm"], gauss_pred):
-    print(f"  {m_val:10.2f} | {d_val:15.4e} | {g_val:19.4e}")
+    print(f"  {m_val:10.2f} | {d_val:15.4e} | {g_val:19.4e} | {d_val/g_val:11.2f}")
+print("  Note: Strong angular concentration near mu=0 is present, but the profile deviates by >2x at |mu|=0.25")
+print("  and has a heavier-than-Gaussian tail at |mu|>=0.35 (nonlocal triadic scattering & discrete kz=0).")
 assert r_cone["shell_mu2"] < 0.04 and r_cone["dens_norm"][-1] < 0.05
-assert 0.30 < r_cone["c_mu_est"] < 1.20
 
 print(f"\n3D DNS section runtime: {time.perf_counter() - t_dns:.2f}s")
-print("=" * 80)
+print("=" * 84)
 print(f"ALL ASSERTIONS PASSED! Total runtime: {time.perf_counter() - T_START:.2f}s")
-print("=" * 80)
+print("=" * 84)

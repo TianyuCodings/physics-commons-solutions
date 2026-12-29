@@ -1,7 +1,7 @@
-=== 0. Material and Fundamental Constants ===
+=== 0. Fundamental Constants & 5 K Crystal Structure (Jeschke et al. 2012) ===
 R = 8.314463 J/(mol K), R ln 2 = 5.763146 J/(mol K)
-V_cell = 1650.10 A^3, V_fu = 825.05 A^3, V_mol = 496.86 cm^3/mol
-M_mol = 974.45 g/mol, rho = 1961.24 kg/m^3, d_perp = 14.54 A, a_tri = 8.09 A
+V_cell = 1649.34 A^3, V_fu = 824.67 A^3, V_mol = 496.63 cm^3/mol
+M_mol = 974.45 g/mol, rho = 1962.14 kg/m^3, d_perp = 14.55 A, a_tri = 8.09 A
 g*muB/kB = 1.34497 K/T -> h(8 T) = 10.7598 K
 C_curie = 0.37601 emu K/mol, chi/gamma(R_W=1) = 1.37464e-05 emu K^2/mJ
 
@@ -12,56 +12,108 @@ C_curie = 0.37601 emu K/mol, chi/gamma(R_W=1) = 1.37464e-05 emu K^2/mJ
   Delta0=25.0 K: Par(1K) 0T= 0.000 8T= 0.003 (1.5K,8T= 0.140) | Cos(1K) 0T= 0.000 8T= 0.001 (1.5K,8T= 0.058) | Rel(1K) 0T= 0.000 8T= 0.001 (1.5K,8T= 0.030) mJ/(mol K^2)
   Delta0=30.0 K: Par(1K) 0T= 0.000 8T= 0.000 (1.5K,8T= 0.009) | Cos(1K) 0T= 0.000 8T= 0.000 (1.5K,8T= 0.004) | Rel(1K) 0T= 0.000 8T= 0.000 (1.5K,8T= 0.002) mJ/(mol K^2)
 
-=== 2. Model-Independent Entropy Sum Rule ===
+=== 2. Primary SQUID/NMR Benchmarks & Explicit ESR-to-emu/mol Calibration ===
+Static SQUID: Shimizu (2003) chi(1.9 K) = 2.90e-4, chi(10.1 K) = 4.44e-4, chi(300 K) ~ 4.85e-4 emu/mol
+Static SQUID: Saito   (2018) chi(2.06 K) = 2.612e-4, chi(10.05 K) = 4.737e-4, chi(300 K) = 4.912e-4 emu/mol
+13C NMR Knight shift (Saito 2018): K/chi = 0.2847 mol/emu -> K(<=4 K) = 0 +- 10 ppm bounds uniform chi_bulk(<=4 K) <= 0.351e-4 emu/mol
+Miksch Fig. S2A -> Fig. S5 exact scale factor:
+  chi_S(300 K) = (4.6953 +- 0.0125)e-4 emu/mol (14 main pts); (4.7037 +- 0.0487)e-4 (10 defect pts)
+  Cross-check vs SM Eq. (S2) Arrhenius max diff = 0.0037e-4, Eq. (S3) Bulaevskii max diff = 0.0189e-4 emu/mol
+  Scale spread vs SQUID: 300 K (+3.3%, +4.6%); 10 K (+8.8%, +16.1%) -> propagate +-15% cal unc.
+Direct ESR (NO Curie extrapolation):
+  Sample #1 (B||a*, 3.83 K resolved defect): mean = 0.530e-4, 3.83-5.32 K scatter = [0.373, 0.733]e-4, max+15% cal = 0.843e-4 emu/mol
+  Sample #1 (other axes): B||b (3.81 K) = 0.476e-4, B||c (4.50 K) = 0.888e-4 emu/mol
+  Sample #2 (B||b,c, 2.34 K TOTAL ET ESR): mean = 0.495e-4, +15% cal = 0.570e-4 emu/mol (Bulaevskii intrinsic tail at 2.30 K = 0.304e-4)
+Curie 1/T extrapolation to 2.0 K (Pustogow 2022 Fig. 3d, chi_def/chi(10 K) = 0.500/T):
+  Sample #1: C_def = 2.040e-4 emu K/mol (n_def = 0.0543%, pt range 0.0477%-0.0898%)
+  Sample #1 chi_def^Curie(2.0 K) = 1.020e-4 (Shimizu 10 K scale: 1.110e-4, Saito: 1.184e-4; scatter: [0.897, 1.688]e-4; scatter +-15% cal: [0.762, 1.941]e-4)
+  Sample #2 Curie-scaled total <= 0.579e-4 (+15% cal: 0.666e-4) emu/mol
+
+=== 3. Independent AF S=1/2 Pairs + Free Spins: Analytical Bounds ===
+Entropy sum rule (for any ensemble of localized S=1/2 spins):
   Window [0.3, 1.5] K: n_def >= 0.262% (gamma=12.6), >= 0.312% (gamma=15.0)
   Window [0, 1.5] K  : n_def >= 0.328% (gamma=12.6), >= 0.390% (gamma=15.0)
   Window [0, 2.0] K  : n_def >= 0.437% (gamma=12.6), >= 0.521% (gamma=15.0)
   Window [0, 4.0] K  : n_def >= 0.875% (gamma=12.6), >= 1.041% (gamma=15.0)
+Exact Mellin identity: I0 = 3.878750841533, -2 Li_2(-3) = 3.878750841533, diff = 8.88e-16
+  K0 = 4/3 ln 2 = 0.924196240747, IB = pi^2/3 = 3.289868133696, IB/I0 = 0.848177
+  R_W^pair(s=0) = 3.135529 -> flat-rho chi(gamma=12.6) = 5.431e-4 emu/mol
+  Power-law P(J) ~ J^{-alpha} Mellin R_W^pair(alpha):
+    alpha=-0.5: R_W = 1.8163
+    alpha=+0.0: R_W = 3.1355
+    alpha=+0.2: R_W = 4.1799
+    alpha=+0.4: R_W = 5.9828
+    alpha=+0.5: R_W = 7.4614
+    alpha=+0.6: R_W = 9.7173
+    alpha=+0.7: R_W = 13.5385
+Single-point kernel bound: lambda=2.0 -> R_W^min=1.5964 (x*=3.7864), optimal lambda*=2.2199 -> R_W^min=1.6203 (x*=3.5598)
+Analytically certified 4-point dual witnesses (independent AF S=1/2 pairs + free spins):
+  [Shimizu SQUID T=1.90 K] sum_w=3.65500e-05 (R_W^wit=2.6589), L_ana=33.46 K^-1, max_r=0.998801 @ J=9.9040 K, lip_ub=0.999198 < 1, tail_ub(J>=35.6 K)=0.2880 < 1
+  [Reference T=2.00 K] sum_w=3.68700e-05 (R_W^wit=2.6822), L_ana=32.12 K^-1, max_r=0.999503 @ J=1.3288 K, lip_ub=0.999824 < 1, tail_ub(J>=30.0 K)=0.2700 < 1
+  [Miksch #2 T=2.34 K] sum_w=3.68200e-05 (R_W^wit=2.6785), L_ana=29.10 K^-1, max_r=0.998878 @ J=4.8602 K, lip_ub=0.999169 < 1, tail_ub(J>=30.0 K)=0.0549 < 1
+  [Miksch #1 T=3.83 K] sum_w=3.13800e-05 (R_W^wit=2.2828), L_ana=24.54 K^-1, max_r=0.998737 @ J=4.5149 K, lip_ub=0.998983 < 1, tail_ub(J>=30.0 K)=0.0009 < 1
+Two-tier dual-witness caps on independent AF S=1/2 pairs + free spins:
+  Tier 1a: Shimizu SQUID (1.90 K, 2.90e-4)               : gamma_pair <=  7.93 mJ/(mol K^2) ( 63.0% of 12.6)
+  Tier 1b: Shimizu SQUID (2.00 K wit, 2.90e-4)           : gamma_pair <=  7.87 mJ/(mol K^2) ( 62.4% of 12.6)
+  Tier 1c: Saito SQUID   (2.00 K wit, 2.612e-4)          : gamma_pair <=  7.08 mJ/(mol K^2) ( 56.2% of 12.6)
+  Tier 2a: Miksch #1 direct (3.83 K mean, 0.530e-4)      : gamma_pair <=  1.69 mJ/(mol K^2) ( 13.4% of 12.6)
+  Tier 2b: Miksch #1 direct (3.83 K max sc, 0.733e-4)    : gamma_pair <=  2.34 mJ/(mol K^2) ( 18.5% of 12.6)
+  Tier 2c: Miksch #1 direct (max sc +15% cal, 0.843e-4)  : gamma_pair <=  2.69 mJ/(mol K^2) ( 21.3% of 12.6)
+  Tier 2d: Miksch #2 direct (2.34 K mean, 0.495e-4)      : gamma_pair <=  1.35 mJ/(mol K^2) ( 10.7% of 12.6)
+  Tier 2e: Miksch #2 direct (2.34 K +15% cal, 0.570e-4)  : gamma_pair <=  1.55 mJ/(mol K^2) ( 12.3% of 12.6)
+  Tier 2f: Miksch #1 Curie  (2.00 K nom, 1.020e-4)       : gamma_pair <=  2.77 mJ/(mol K^2) ( 22.0% of 12.6)
+  Tier 2g: Miksch #1 Curie  (2.00 K max+cal, 1.941e-4)   : gamma_pair <=  5.26 mJ/(mol K^2) ( 41.8% of 12.6)
 
-=== 3. Exact Random-Singlet Wilson Ratio Theorems ===
-I0 = 3.878750841533, -2 Li_2(-3) = 3.878750841533, diff = 8.88e-16
-K0 = 4/3 ln 2 = 0.924196240747, IB = pi^2/3 = 3.289868133696, IB/I0 = 0.848177
-R_W^RS(s=0) = 3.135529 -> chi_RS(gamma=12.6) = 5.431e-4 emu/mol
-                           -> chi_RS(gamma=15.0) = 6.465e-4 emu/mol
-Power-law / Mellin R_W^RS(alpha):
-  alpha=-0.5: M_C=7.18741, M_chi=0.99204, R_W=1.8163
-  alpha=+0.0: M_C=3.87875, M_chi=0.92420, R_W=3.1355
-  alpha=+0.2: M_C=3.08400, M_chi=0.97959, R_W=4.1799
-  alpha=+0.4: M_C=2.47892, M_chi=1.12701, R_W=5.9828
-  alpha=+0.5: M_C=2.23208, M_chi=1.26559, R_W=7.4614
-  alpha=+0.6: M_C=2.01591, M_chi=1.48860, R_W=9.7173
-  alpha=+0.7: M_C=1.82643, M_chi=1.87903, R_W=13.5385
-Pointwise kernel bound: lambda=2.0 -> R_W^min=1.5964 (x*=3.7864), optimal lambda*=2.2199 -> R_W^min=1.6203 (x*=3.5598)
-4-point analytical witness: sum(w) = 3.68700e-05 emu K^2/mJ -> R_W^wit = 2.6822
-  Analytical global Lipschitz constant L_ana = 32.1181 K^-1 (dJ = 2.0e-05 K)
-  max(LHS/RHS) on [0, 30 K] = 0.999503 at J = 1.32880 K (proved Lipschitz bound = 0.999824 < 1)
-  Analytical tail bound for ALL J >= 30 K: <= 0.2700 (strictly decreasing for J > 12 K)
-  Forces chi_RS(2 K) >= 4.646e-4 (gamma=12.6), >= 5.530e-4 emu/mol (gamma=15.0)
-  Inverted bound: if chi_def(2 K) <= 2.0e-4 (all SQUID) -> gamma_RS <= 5.42 mJ/(mol K^2)
-                  if chi_def(2 K) <= 1.0e-4 (ESR bound) -> gamma_RS <= 2.71 mJ/(mol K^2)
-                  if chi_def(2 K) <= 0.5e-4 (low-def)   -> gamma_RS <= 1.36 mJ/(mol K^2)
+=== 4. Two-Tier Multi-Field LP over Independent AF S=1/2 Pairs + Free Spins ===
+4A. Forward LP (100% of gamma = 12.6 +- tol, 2*sum(rho) <= 1):
+  B=0 only, tol=+- 5%: min chi(1.9K)=4.393e-4 (chi(2.0K)=4.426e-4), min n_spin=0.556%, C(8T)/C(0T) min=0.0026
+  B=0 only, tol=+-15%: min chi(1.9K)=3.930e-4 (chi(2.0K)=3.960e-4), min n_spin=0.469%, C(8T)/C(0T) min=0.0026
+  Multi-field B=0..8T, tol=+-10%: min chi(1.9K)=4.266e-4, min chi(2.0K)=4.309e-4 (chi(6K)=4.559e-4), min n_spin=1.261%
+  Multi-field B=0..8T, tol=+-20%: min chi(1.9K)=3.792e-4, min chi(2.0K)=3.830e-4 (chi(6K)=4.055e-4), min n_spin=1.114%
+  Multi-field B=0..8T, tol=+-30%: min chi(1.9K)=3.318e-4, min chi(2.0K)=3.352e-4 (chi(6K)=3.548e-4), min n_spin=0.971%
+4B. Inverse Multi-Field LP (max uniform floor g_min across [0.3, 1.5] K & 0..8 T, 2*sum(rho) <= 1):
+  Tier 1a: Shimizu SQUID (1.90 K, 2.90e-4)              : max g_min= 7.71 ( 61.2%), max C/T= 9.44, n_spin=100.00%, chi(6K)=5.92e-4
+  Tier 1b: Shimizu SQUID (2.00 K, 2.90e-4)              : max g_min= 7.63 ( 60.6%), max C/T= 9.54, n_spin=100.00%, chi(6K)=5.03e-4
+  Tier 1c: Saito SQUID   (2.06 K, 2.612e-4)             : max g_min= 6.84 ( 54.3%), max C/T= 8.69, n_spin=100.00%, chi(6K)=4.48e-4
+  Tier 2a: Miksch #1 direct (3.83 K mean, 0.530e-4)     : max g_min= 1.29 ( 10.2%), max C/T= 1.68, n_spin=0.15%, chi(6K)=0.50e-4
+  Tier 2b: Miksch #1 direct (3.83 K max,  0.733e-4)     : max g_min= 1.78 ( 14.2%), max C/T= 2.32, n_spin=0.20%, chi(6K)=0.70e-4
+  Tier 2c: Miksch #1 direct (max+15% cal, 0.843e-4)     : max g_min= 2.05 ( 16.3%), max C/T= 2.67, n_spin=0.23%, chi(6K)=0.80e-4
+  Tier 2d: Miksch #1 B||c   (4.50 K,      0.888e-4)     : max g_min= 2.17 ( 17.2%), max C/T= 2.77, n_spin=0.24%, chi(6K)=0.85e-4
+  Tier 2e: Miksch #2 direct (2.34 K mean, 0.495e-4)     : max g_min= 1.27 ( 10.1%), max C/T= 1.65, n_spin=100.00%, chi(6K)=1.19e-4
+  Tier 2f: Miksch #2 direct (2.34 K+15%,  0.570e-4)     : max g_min= 1.46 ( 11.6%), max C/T= 1.90, n_spin=100.00%, chi(6K)=1.27e-4
+  Tier 2g: Miksch #1 Curie  (2.00 K nom,  1.020e-4)     : max g_min= 2.68 ( 21.3%), max C/T= 3.36, n_spin=100.00%, chi(6K)=3.05e-4
+  Tier 2h: Miksch #1 Curie  (2.00 K max+, 1.941e-4)     : max g_min= 5.11 ( 40.5%), max C/T= 6.39, n_spin=100.00%, chi(6K)=4.02e-4
+  Explicit dilute feasible @ T_chi=1.90 K (<=2.90e-4, >=60%): C/T in [7.56, 9.24] (60.0%-73.3%), n_spin=0.843%, chi(1.9K)=2.900e-4, chi(6K)=2.989e-4
+  Explicit dilute feasible @ T_chi=2.00 K (<=2.90e-4, >=60%): C/T in [7.56, 9.24] (60.0%-73.3%), n_spin=0.845%, chi(2.0K)=2.900e-4, chi(6K)=2.958e-4
 
-=== 4. Multi-Field Exact LP over ALL rho(J) >= 0 ===
-  B=0 only, tol=± 5%: min chi(2K)=4.426e-4 emu/mol, min n_spin=0.556%, C(8T)/C(0T) on [0.3,1.5]K in [0.003, 0.584]
-  B=0 only, tol=±15%: min chi(2K)=3.960e-4 emu/mol, min n_spin=0.469%, C(8T)/C(0T) on [0.3,1.5]K in [0.003, 0.584]
-  Multi-field B=0..8T, tol=±10%: min chi(2K)=4.309e-4 (chi(6K)=4.554e-4) emu/mol, min n_spin=1.261%
-  Multi-field B=0..8T, tol=±20%: min chi(2K)=3.830e-4 (chi(6K)=4.055e-4) emu/mol, min n_spin=1.114%
-  Multi-field B=0..8T, tol=±30%: min chi(2K)=3.352e-4 (chi(6K)=3.548e-4) emu/mol, min n_spin=0.971%
-
-=== 5. Robustness Against Higher Spin, Exchange Anisotropy, and DM Interaction ===
-  Singlet -> Spin-1 flat distribution: R_W = 3.1355
-  Singlet -> Spin-2 flat distribution: R_W = 8.5763
-  Singlet -> Spin-3 flat distribution: R_W = 16.0959
-  Heisenberg (D/J=0)    : R_W(powder) = 3.1354, R_W(zz) = 3.1354
-  Heis + DM (D/J=0.10)  : R_W(powder) = 3.1654, R_W(zz) = 3.1390
-  Heis + DM (D/J=0.20)  : R_W(powder) = 3.2537, R_W(zz) = 3.1496
-  XXZ (Jxy/Jz=0.50)     : R_W(powder) = 3.0557, R_W(zz) = 2.5207
-  XY (Jz=0)             : R_W(powder) = 2.9581, R_W(zz) = 4.0001
+=== 5. Isolated Dimers vs. Exact Diagonalization of Interacting Even-Spin Clusters ===
+  Isolated Singlet -> Spin-1 flat distribution: R_W = 3.1355
+  Isolated Singlet -> Spin-2 flat distribution: R_W = 8.5763
+  Isolated Singlet -> Spin-3 flat distribution: R_W = 16.0959
+  Isolated dimer Heisenberg (D/J=0)    : R_W(powder) = 3.1354, R_W(zz) = 3.1354
+  Isolated dimer Heis + DM (D/J=0.10)  : R_W(powder) = 3.1654, R_W(zz) = 3.1390
+  Isolated dimer Heis + DM (D/J=0.20)  : R_W(powder) = 3.2537, R_W(zz) = 3.1496
+  Isolated dimer XXZ (Jxy/Jz=0.50)     : R_W(powder) = 3.0557, R_W(zz) = 2.5207
+  Isolated dimer XY (Jz=0)             : R_W(powder) = 2.9581, R_W(zz) = 4.0001
+Exact diagonalization of interacting even-spin S=1/2 Heisenberg clusters (flat-J0 R_W):
+  N=2 AF dimer (benchmark)                  : R_W = 3.1355 (Ic= 3.879, K=0.924) | E1=1.000 (g=3, S!=0 magnetic)
+  N=4 unfrustrated square                   : R_W = 2.9504 (Ic= 6.183, K=1.386) | E1=1.000 (g=3, S!=0 magnetic)
+  N=4 open chain                            : R_W = 2.9959 (Ic= 8.596, K=1.957) | E1=0.659 (g=3, S!=0 magnetic)
+  N=4 tetrahedron (all-to-all)              : R_W = 3.3209 (Ic= 5.493, K=1.386) | E1=1.000 (g=9, S!=0 magnetic)
+  N=4 frustrated plaquette (J2/J1=0.50)     : R_W = 2.5754 (Ic= 7.251, K=1.419) | E1=1.000 (g=4, S!=0 magnetic)
+  N=4 frustrated plaquette (J2/J1=0.80)     : R_W = 1.9248 (Ic= 9.796, K=1.433) | E1=0.400 (g=1, S=0 singlet)
+  N=4 frustrated plaquette (J2/J1=0.95)     : R_W = 0.8403 (Ic=22.023, K=1.406) | E1=0.100 (g=1, S=0 singlet)
+  N=6 uniform hexagon ring                  : R_W = 2.8540 (Ic=11.001, K=2.386) | E1=0.685 (g=3, S!=0 magnetic)
+  N=6 triangular cluster (2 tri + bridge)   : R_W = 2.4955 (Ic=12.512, K=2.373) | E1=0.704 (g=3, S!=0 magnetic)
+  N=6 frustrated J1-J2 ring (J2/J1=0.45)    : R_W = 1.3720 (Ic=25.328, K=2.641) | E1=0.121 (g=1, S=0 singlet)
+  Microscopic S=0->S=0 plaquette TLS (J1=40 K, J2=39.5 K -> Delta_SS=1.0 K, Delta_ST=40.0 K):
+    C(1 K, 0 T) = 0.1966119332 kB, C(1 K, 8 T) = 0.1966119335 kB, rel shift = 1.41e-09
 
 === 6. 1D Spin-1/2 Heisenberg VBS Domain Walls ===
 Exact 1D AFH Wilson ratio R_W^1D = 2.000000
-Forced Pauli chi_1D = 3.464e-4 (gamma=12.6), 4.124e-4 emu/mol (gamma=15.0)
-  J_dw=250.00 K: f_dw=56.83%, xi/a=  3.5, h(8T)/h_sat=0.02, kappa_dw/T = 0.00214 * (l_dw/a) mW/(K^2 cm)
+Forced Pauli chi_1D for 100% of gamma: 3.464e-4 (gamma=12.6), 4.124e-4 emu/mol (gamma=15.0)
+Inverted 1D chain caps: Shimizu SQUID (2.90e-4) -> <= 10.55 (83.7%); Saito SQUID (2.61e-4) -> <= 9.50 (75.4%); Miksch ESR (0.50-1.02e-4) -> <= 1.80-3.71 (14.3%-29.4%)
+  J_dw=250.00 K: f_dw=56.83%, xi/a=  3.5, h(8T)/h_sat=0.02, kappa_dw/T = 0.00213 * (l_dw/a) mW/(K^2 cm)
   J_dw=100.00 K: f_dw=22.73%, xi/a=  8.8, h(8T)/h_sat=0.05, kappa_dw/T = 0.00085 * (l_dw/a) mW/(K^2 cm)
   J_dw= 50.00 K: f_dw=11.37%, xi/a= 17.6, h(8T)/h_sat=0.11, kappa_dw/T = 0.00043 * (l_dw/a) mW/(K^2 cm)
   J_dw= 25.00 K: f_dw= 5.68%, xi/a= 35.2, h(8T)/h_sat=0.22, kappa_dw/T = 0.00021 * (l_dw/a) mW/(K^2 cm)
@@ -69,20 +121,28 @@ Forced Pauli chi_1D = 3.464e-4 (gamma=12.6), 4.124e-4 emu/mol (gamma=15.0)
   J_dw=  5.38 K: f_dw= 1.22%, xi/a=163.5, h(8T)/h_sat=1.00, kappa_dw/T = 0.00005 * (l_dw/a) mW/(K^2 cm)
 
 === 7. Non-Magnetic (S = 0) TLS Density, Sound Velocity & Phonon Scattering ===
-c_vol = 25.36 J/(m^3 K^2), c_mass = 12.93 uJ/(g K^2)
-P_bar = 8.088e+46 J^-1 m^-3 = 9.2127e-04 TLS/(f.u. * K)
-Active S=0 TLS fraction f_S0 = P_bar_fu_K * W_S0: 0.55% (W=6 K), 1.11% (W=12 K), 2.76% (W=30 K)
-At beta=14 mJ/(mol K^4): v_s = 1631 m/s, rho*v_s^2 = 5.22 GPa, Theta_D(1/fu)=51.8 K, Theta_D(60 atoms/fu)=202.7 K
+At 100% S=0 (gamma=12.6): c_vol = 25.37 J/(m^3 K^2), c_mass = 12.93 uJ/(g K^2)
+  n0^SH = 8.091e+46 J^-1 m^-3 = 9.2127e-04 TLS/(f.u. * K)
+  Active S=0 fraction f_S0 = 0.55% (W=6 K), 1.11% (W=12 K), 2.76% (W=30 K)
+At beta=14 mJ/(mol K^4): v_s = 1631.0 m/s, rho*v_s^2 = 5.22 GPa, Theta_D(60 atoms/fu) = 202.7 K
 Exact STM phonon integral = 9.86960440 (pi^2 = 9.86960440)
-  gamma_el=0.02 eV: C_TLS=1.59e-04, l_ph/lambda_ph= 332.9, kappa_TLS/T(0.1K)=0.1451, (1K)=1.4510 mW/(K^2 cm)
-  gamma_el=0.03 eV: C_TLS=3.58e-04, l_ph/lambda_ph= 148.0, kappa_TLS/T(0.1K)=0.0645, (1K)=0.6449 mW/(K^2 cm)
-  gamma_el=0.05 eV: C_TLS=9.95e-04, l_ph/lambda_ph=  53.3, kappa_TLS/T(0.1K)=0.0232, (1K)=0.2322 mW/(K^2 cm)
+Baseline (f_TLS = 1.0, Lambda_cal = 1):
+  gamma_el=0.02 eV: C_TLS=1.59e-04, l_ph/lambda_ph= 332.8, kappa_TLS/T(0.1K)=0.1451, (1K)=1.4508 mW/(K^2 cm)
+  gamma_el=0.03 eV: C_TLS=3.58e-04, l_ph/lambda_ph= 147.9, kappa_TLS/T(0.1K)=0.0645, (1K)=0.6448 mW/(K^2 cm)
+  gamma_el=0.05 eV: C_TLS=9.95e-04, l_ph/lambda_ph=  53.3, kappa_TLS/T(0.1K)=0.0232, (1K)=0.2321 mW/(K^2 cm)
   gamma_el=0.10 eV: C_TLS=3.98e-03, l_ph/lambda_ph=  13.3, kappa_TLS/T(0.1K)=0.0058, (1K)=0.0580 mW/(K^2 cm)
   gamma_el=0.50 eV: C_TLS=9.95e-02, l_ph/lambda_ph=   0.5, kappa_TLS/T(0.1K)=0.0002, (1K)=0.0023 mW/(K^2 cm)
   gamma_el=1.00 eV: C_TLS=3.98e-01, l_ph/lambda_ph=   0.1, kappa_TLS/T(0.1K)=0.0001, (1K)=0.0006 mW/(K^2 cm)
-STM broad-distribution sensitivity (Lambda_cal = n0_SH / P_bar):
-  Lambda_cal= 5.0: P_bar=1.618e+46 J^-1 m^-3, glassy window gamma_el in [0.035, 0.112] eV, at 1.0 eV: C_TLS=7.956e-02 (l/lam=0.67)
-  Lambda_cal=10.0: P_bar=8.088e+45 J^-1 m^-3, glassy window gamma_el in [0.050, 0.159] eV, at 1.0 eV: C_TLS=3.978e-02 (l/lam=1.33)
+STM sensitivity across Lambda_cal in {1, 5, 10} and S=0 share f_TLS in {0.4, 0.8, 1.0}:
+  f_TLS=1.0, Lambda_cal= 1.0: glassy gamma_el in [0.016, 0.050] eV, at 1.0 eV: C_TLS=3.979e-01 (l/lam=0.13)
+  f_TLS=1.0, Lambda_cal= 5.0: glassy gamma_el in [0.035, 0.112] eV, at 1.0 eV: C_TLS=7.959e-02 (l/lam=0.67)
+  f_TLS=1.0, Lambda_cal=10.0: glassy gamma_el in [0.050, 0.159] eV, at 1.0 eV: C_TLS=3.979e-02 (l/lam=1.33)
+  f_TLS=0.8, Lambda_cal= 1.0: glassy gamma_el in [0.018, 0.056] eV, at 1.0 eV: C_TLS=3.183e-01 (l/lam=0.17)
+  f_TLS=0.8, Lambda_cal= 5.0: glassy gamma_el in [0.040, 0.125] eV, at 1.0 eV: C_TLS=6.367e-02 (l/lam=0.83)
+  f_TLS=0.8, Lambda_cal=10.0: glassy gamma_el in [0.056, 0.177] eV, at 1.0 eV: C_TLS=3.183e-02 (l/lam=1.66)
+  f_TLS=0.4, Lambda_cal= 1.0: glassy gamma_el in [0.025, 0.079] eV, at 1.0 eV: C_TLS=1.592e-01 (l/lam=0.33)
+  f_TLS=0.4, Lambda_cal= 5.0: glassy gamma_el in [0.056, 0.177] eV, at 1.0 eV: C_TLS=3.183e-02 (l/lam=1.66)
+  f_TLS=0.4, Lambda_cal=10.0: glassy gamma_el in [0.079, 0.251] eV, at 1.0 eV: C_TLS=1.592e-02 (l/lam=3.33)
 
 === 8. Gapped S=0 Hiding Test on [0.075, 1.5] K ===
   E_min=0.46 K (fixed beta=14.0): max rel err =  0.25%, A_fit=0.254, f_TLS=0.821%
@@ -91,12 +151,13 @@ STM broad-distribution sensitivity (Lambda_cal = n0_SH / P_bar):
   E_min=1.20 K (fixed beta=14.0): max rel err =  7.92%, A_fit=0.276, f_TLS=0.828%
   E_min=1.50 K (fixed beta=14.0): max rel err = 13.35%, A_fit=0.289, f_TLS=0.620%
 
-=== 9. Nuclear Schottky (h8-ET vs d8-ET) & Defect-Spin Sub-0.3 K Upturn ===
-Pure 63/65Cu NQR (40.7 MHz): A_NQR = 0.01516 mJ K/mol -> C_NQR/T(0.3 K) = 0.561 mJ/(mol K^2)
-  B=0 T: h8 A_tot=0.0152 mJ K/mol (T_cross=106.3 mK) | d8 A_tot=0.0152 mJ K/mol (T_cross=106.3 mK) | reduction=1.00x
-  B=4 T: h8 A_tot=2.3448 mJ K/mol (T_cross=570.9 mK) | d8 A_tot=0.2626 mJ K/mol (T_cross=275.2 mK) | reduction=8.93x
-  B=8 T: h8 A_tot=9.3338 mJ K/mol (T_cross=904.8 mK) | d8 A_tot=1.0048 mJ K/mol (T_cross=430.4 mK) | reduction=9.29x
+=== 9. Exact Two-Site 63/65Cu NQR, h8 vs d8 Nuclear Schottky & Defect Upturn ===
+Exact 2-site 63/65Cu NQR (Kobayashi 2020): A_NQR = 0.01563 mJ K/mol -> C_NQR/T(0.3 K) = 0.579 mJ/(mol K^2), T_cross = 107.5 mK
+  B=0 T: h8 A_tot=0.0156 mJ K/mol (T_cross=107.5 mK) | d8 A_tot=0.0156 mJ K/mol (T_cross=107.5 mK) | reduction=1.00x
+  B=4 T: h8 A_tot=2.3453 mJ K/mol (T_cross=571.0 mK) | d8 A_tot=0.2630 mJ K/mol (T_cross=275.4 mK) | reduction=8.92x
+  B=8 T: h8 A_tot=9.3343 mJ K/mol (T_cross=904.8 mK) | d8 A_tot=1.0053 mJ K/mol (T_cross=430.5 mK) | reduction=9.29x
   n_def=0.0176% (J_eff=0.20 K): B=0 C/T(0.1,0.2,0.3 K)=(6.01, 0.91, 0.26) | B=8T C/T peak@3.32K=0.17 (at C-peak 4.49K: 0.14) mJ/(mol K^2)
+  n_def=0.0543% (J_eff=0.20 K): B=0 C/T(0.1,0.2,0.3 K)=(18.53, 2.81, 0.80) | B=8T C/T peak@3.32K=0.52 (at C-peak 4.49K: 0.44) mJ/(mol K^2)
   n_def=0.1000% (J_eff=0.20 K): B=0 C/T(0.1,0.2,0.3 K)=(34.15, 5.18, 1.47) | B=8T C/T peak@3.32K=0.95 (at C-peak 4.49K: 0.81) mJ/(mol K^2)
   n_def=0.2400% (J_eff=0.20 K): B=0 C/T(0.1,0.2,0.3 K)=(81.97, 12.44, 3.53) | B=8T C/T peak@3.32K=2.29 (at C-peak 4.49K: 1.95) mJ/(mol K^2)
 

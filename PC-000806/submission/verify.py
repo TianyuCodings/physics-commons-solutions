@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
 """
 Self-contained deterministic verification script for Physics Commons PC-000806 (PC-806):
-"Prevalence of ordered 30-nm chromatin fibers in living cells"
+"Prevalence of ordered 30-nm chromatin fibers in living cells" (Revised for Issue #11888)
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY (no network, no external packages).
-Data: Uses offline bundles in ./data/ (see ./data/PROVENANCE.md).
+Data: Uses lossless offline bundles in ./data/ (see ./data/PROVENANCE.md).
 
-Reproduces every quantitative number, table, and assertion in ./SOLUTION.md.
+Reproduces every quantitative number, table, and assertion in ./SOLUTION.md and ./CHANGES.md.
 """
 
 import os
 import time
+from collections import defaultdict
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.distance import pdist
-from scipy.ndimage import convolve
+from scipy.ndimage import convolve, gaussian_filter1d
+from scipy.optimize import curve_fit, brentq
 from scipy.special import j1
+from scipy.stats import t as t_dist
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
@@ -128,7 +131,7 @@ def build_scheffer_dna_and_centers(single_nuc_dna_P, n_nuc=48, R_c=10.5, reset_e
         z = m * 3.4 + st * 1.7
         phi = np.deg2rad(m * (-54.0) + st * 203.0) + phi_off
         c = np.array([z, R_c * np.cos(phi), R_c * np.sin(phi)])
-        # single_nuc_dna_P has col 0 = superhelical axis -> align to tangent vector e_t (perp to fiber axis!)
+        # single_nuc_dna_P has col 0 = superhelical axis -> align to tangent vector e_t (perp to fiber axis)
         e_t = np.array([0.0, -np.sin(phi), np.cos(phi)])
         e_r = np.array([0.0, np.cos(phi), np.sin(phi)])
         e_z = np.array([1.0, 0.0, 0.0])
@@ -146,7 +149,7 @@ def build_scheffer_dna_and_centers(single_nuc_dna_P, n_nuc=48, R_c=10.5, reset_e
 def helical_layer_line_permutation_test(pts_nm, rng, n_perm=400, half_win=20.0):
     """
     Curved-spine cylindrical helical layer-line permutation test for n in {-2,-1,+1,+2} over d in [9, 30] nm.
-    Permuting azimuth phi while preserving arc-length s tests helical coupling exactly without envelope bias.
+    Permuting azimuth phi while preserving arc-length s tests helical coupling without envelope bias.
     """
     cen = pts_nm - pts_nm.mean(axis=0)
     ev, evec = np.linalg.eigh(np.cov(cen.T))
@@ -172,7 +175,6 @@ def helical_layer_line_permutation_test(pts_nm, rng, n_perm=400, half_win=20.0):
     q_grid = 2.0 * np.pi / d_grid
     results = {}
     E_qs = np.exp(1j * np.outer(q_grid, s_arc))
-    # Pre-generate permutation matrix of azimuths for exact vectorized BLAS evaluation
     phi_perms = np.empty((len(s_arc), n_perm), dtype=np.float64)
     for k in range(n_perm):
         phi_perms[:, k] = rng.permutation(phi)
@@ -189,15 +191,16 @@ def helical_layer_line_permutation_test(pts_nm, rng, n_perm=400, half_win=20.0):
 
 def main():
     t0 = time.time()
-    print("=" * 78)
+    print("=" * 80)
     print("PC-000806 VERIFICATION SUITE (Offline, Deterministic, stdlib+numpy+scipy)")
-    print("=" * 78)
+    print("=" * 80)
 
-    # Load offline bundles
+    # Load offline lossless bundles
     d_f1e = np.load(os.path.join(DATA_DIR, "minflux_Fig1E.npz"))
     d_f2a = np.load(os.path.join(DATA_DIR, "minflux_Fig2A.npz"))
     d_all = np.load(os.path.join(DATA_DIR, "minflux_all_datasets.npz"))
     d_pdb = np.load(os.path.join(DATA_DIR, "pdb_8XJV_and_EMD2601.npz"))
+    d_kr = np.load(os.path.join(DATA_DIR, "kreysing_2026_source_data.npz"))
 
     # =========================================================================
     # PART 1: FORENSIC RE-ANALYSIS OF XIE ET AL. (2026) MINFLUX PIPELINE & DATA
@@ -235,7 +238,7 @@ def main():
             )
             assert passed and 23.0 <= Dg <= 52.0 and 1.00 <= L / Dg <= 1.55
     assert n_sph_passed == n_sph_tested == 14
-    print(f"  VERIFIED: {n_sph_passed}/{n_sph_tested} (100%) isotropic spheres pass >402 filter as ~25-49 nm cylinders.")
+    print(f"  VERIFIED: {n_sph_passed}/{n_sph_tested} (100%) isotropic spheres pass >402 filter as ~24-48 nm cylinders.")
 
     print("\n--- PART 1C: Xie et al. Saved Fig. 2A Cylinder Fits & Multi-Dataset Census ---")
     pts2a_ori = d_f2a["area1_loc_ori"].astype(np.float64) * 3.0
@@ -246,7 +249,7 @@ def main():
     cyl_D = 2.0 * d_f2a["cyl_radii"]
     aspect_grad = cyl_L / cyl_D
 
-    s12_saved, d95_saved, npts_saved, rho_saved = [], [], [], []
+    s12_saved, d95_saved, npts_saved, rho_d95_saved, rho_grad_saved = [], [], [], [], []
     for i in range(len(cyl_L)):
         A, B, R, L = cyl_A[i], cyl_B[i], cyl_R[i], cyl_L[i]
         u = (B - A) / L
@@ -254,7 +257,6 @@ def main():
         proj = v @ u
         rdist = np.linalg.norm(v - np.outer(proj, u), axis=1)
         sub = pts2a_ori[(proj >= 0.0) & (proj <= L) & (rdist <= R + 2.0)]
-        # Exact calculate95PercentileDistance.m
         Q = A + np.outer((sub - A) @ u, u)
         s_shift = np.mean(Q - sub, axis=0)
         A1, B1 = A + s_shift, B + s_shift
@@ -265,11 +267,17 @@ def main():
         s12_saved.append(float(np.sqrt(ev[0] / ev[1])))
         d95_saved.append(d95)
         npts_saved.append(len(sub))
-        rho_saved.append(len(sub) / (np.pi * (d95 / 2.0) ** 2 * L / 1e3))
+        rho_d95_saved.append(len(sub) / (np.pi * (d95 / 2.0) ** 2 * L / 1e3))
+        rho_grad_saved.append(len(sub) / (np.pi * (R ** 2) * L / 1e3))
 
     s12_saved = np.array(s12_saved)
     d95_saved = np.array(d95_saved)
     npts_saved = np.array(npts_saved)
+    rho_d95_saved = np.array(rho_d95_saved)
+    rho_grad_saved = np.array(rho_grad_saved)
+    # Xie et al. DNA conversion: 12 bp / probe at 80% max coverage => 15 bp / loc -> 1 loc / 10^3 nm^3 = 15 Mbp / um^3
+    dna_d95_med = float(np.median(rho_d95_saved) * 15.0)
+    dna_grad_med = float(np.median(rho_grad_saved) * 15.0)
     frac_ld_lt2 = float(np.mean(aspect_grad < 2.0))
     frac_ld_lt3 = float(np.mean(aspect_grad < 3.0))
     frac_s12_lt15 = float(np.mean(s12_saved < 1.5))
@@ -279,9 +287,11 @@ def main():
     print(f"    D_grad=2R: med={np.median(cyl_D):.2f} nm (mean={cyl_D.mean():.2f}) | D_raw95: med={np.median(d95_saved):.2f} nm")
     print(f"    L/D_grad: med={np.median(aspect_grad):.2f} | <2: {int(np.sum(aspect_grad<2))}/35 ({100*frac_ld_lt2:.1f}%) | <3: {int(np.sum(aspect_grad<3))}/35 ({100*frac_ld_lt3:.1f}%)")
     print(f"    PCA s1/s2: med={np.median(s12_saved):.2f} | <1.5: {int(np.sum(s12_saved<1.5))}/35 ({100*frac_s12_lt15:.1f}%) | <2.0: {int(np.sum(s12_saved<2.0))}/35 ({100*frac_s12_lt20:.1f}%)")
+    print(f"    Implied Fig 2A DNA density (15 bp/loc): med={dna_d95_med:.1f} Mbp/um^3 (D_raw95 vol, range {rho_d95_saved.min()*15:.1f}-{rho_d95_saved.max()*15:.1f}) | med={dna_grad_med:.1f} Mbp/um^3 (R_grad vol)")
     print(f"    Largest cluster (cyl 2): N={npts_saved[2]} ({100*npts_saved[2]/npts_saved.sum():.1f}% of fiber locs), L={cyl_L[2]:.1f} nm, D95={d95_saved[2]:.1f} nm, s1/s2={s12_saved[2]:.2f}")
     assert abs(np.median(aspect_grad) - 1.29) < 0.02
     assert int(np.sum(aspect_grad < 2.0)) == 29 and int(np.sum(s12_saved < 1.5)) == 22
+    assert 24.0 <= dna_d95_med <= 27.0 and 21.0 <= dna_grad_med <= 23.0
 
     # Local 10-nm density & full cluster census across all 7 datasets
     datasets = [
@@ -355,7 +365,7 @@ def main():
         )
     print(f"  In vitro S16C densest 12-mer unit (cl {s16c_top_info[0]}): N={s16c_top_info[1]}, L={s16c_top_info[2]:.1f} nm, D95={s16c_top_info[3]:.1f} nm, rho={s16c_top_info[4]:.2f}/10^3nm3")
     print(f"  TOTAL fixed-cell elongated clusters tested (N>=60, L>=50nm, s1/s2>=2): {fixed_elong_sig}/{fixed_elong_tested} significant (including {len(fixed_elong_hiN_vals)} high-N clusters with N={min(fixed_elong_hiN_vals)}-{max(fixed_elong_hiN_vals)}).")
-    assert fixed_elong_tested == 19 and fixed_elong_sig == 0 and len(fixed_elong_hiN_vals) >= 7
+    assert fixed_elong_tested == 19 and fixed_elong_sig == 0 and len(fixed_elong_hiN_vals) == 11
 
     # =========================================================================
     # PART 1D: ATOMIC 8XJV & SCHEFFER 2011 HELICAL DETECTION POWER & MOTION BLUR
@@ -372,18 +382,16 @@ def main():
     at_idx = [i for i in range(len(is_at_A) - 3) if is_at_A[i : i + 4].sum() >= 3]
     p_8xjv_at = (xyzA[at_idx] - mu_8) @ evec8
 
-    # Atomic 8XJV packing density
     L_8xjv = float(np.ptp(p_8xjv_al[:, 0]))
     r_8xjv = np.sqrt(p_8xjv_al[:, 1] ** 2 + p_8xjv_al[:, 2] ** 2)
     D95_8xjv = float(2.0 * np.percentile(r_8xjv, 95))
     vol_8xjv_nm3 = float(np.pi * (D95_8xjv / 2.0) ** 2 * L_8xjv)
     rho_8xjv_Mbp = (len(p_8xjv_al) / 2.0) / vol_8xjv_nm3 * 1e3  # Mbp / um^3
-    rho_scheffer_Mbp = (6.5 * 212.0) / (np.pi * (16.0 ** 2) * 11.0) * 1e3  # Scheffer 2011: 6.5 nuc/11nm, 212 bp, D=32 nm
+    rho_scheffer_Mbp = (6.5 * 212.0) / (np.pi * (16.0 ** 2) * 11.0) * 1e3  # 6.5 nuc/11nm, 212 bp, D=32 nm
     print(f"  Atomic PDB 8XJV (12-mer, 177-bp NRL): L={L_8xjv:.2f} nm, D95={D95_8xjv:.2f} nm, rho_DNA={rho_8xjv_Mbp:.1f} Mbp/um^3")
     print(f"  Scheffer (2011) native 30-nm fiber (212-bp NRL, 6.5 nuc/11nm, D=32 nm): rho_DNA={rho_scheffer_Mbp:.1f} Mbp/um^3")
     assert 90.0 <= rho_8xjv_Mbp <= 95.0 and 154.0 <= rho_scheffer_Mbp <= 158.0
 
-    # Periodic 36-mer 8XJV (both all-DNA and AT-tract-only) and Scheffer 48-mer (continuous and xi=40 nm reset)
     def make_36mer(pts):
         out = []
         for rep in range(3):
@@ -394,7 +402,7 @@ def main():
 
     p36_all = make_36mer(p_8xjv_al)
     p36_at = make_36mer(p_8xjv_at)
-    p_sch_cont, c_sch_36, a_sch_36 = build_scheffer_dna_and_centers(d_pdb["single_nuc_dna_P_nm"], n_nuc=48, reset_every=None)
+    p_sch_cont, _, _ = build_scheffer_dna_and_centers(d_pdb["single_nuc_dna_P_nm"], n_nuc=48, reset_every=None)
     p_sch_40, _, _ = build_scheffer_dna_and_centers(d_pdb["single_nuc_dna_P_nm"], n_nuc=48, reset_every=24, seed=5)
 
     d_grid = np.linspace(9.0, 30.0, 121)
@@ -412,7 +420,7 @@ def main():
             F2 = np.abs(np.exp(1j * (np.outer(q_grid, z) + n_ord * phi[None, :])).mean(axis=1)) ** 2
             if F2.max() > best_F2:
                 best_F2, best_n, best_d = float(F2.max()), n_ord, float(d_grid[np.argmax(F2)])
-        N_min = (9.0 - 1.0) / best_F2
+        N_min = 1.0 + 8.0 / best_F2
         print(f"  {label:32s}: dom n={best_n:+d} @ d={best_d:5.2f} nm, |F|^2={best_F2:.4f}, N_min(S>9)={N_min:.0f}")
         for sm in (0.0, 3.0, 6.0):
             res_str = []
@@ -434,11 +442,27 @@ def main():
             print(f"    sigma_mot={sm:3.1f} nm -> power(S>9): " + ", ".join(res_str))
 
     # =========================================================================
-    # PART 1E: KREYSING (2026) RELAXED NON-FIBROUS ZIGZAG PACKING RECONCILIATION
+    # PART 1E: DENSITY DISCREPANCY ANALYSIS (ISOLATED ZIGZAG vs BULK CRYO-ET vs MINFLUX)
     # =========================================================================
-    print("\n--- PART 1E: Kreysing (2026) Relaxed Non-Fibrous Zigzag Width & DNA Density ---")
+    print("\n--- PART 1E: Isolated Relaxed-Zigzag Packing vs Bulk Cryo-ET vs Xie et al. MINFLUX ---")
+    rho_det_kr = d_kr["fig2b_rho_det_um3"]  # nuc / um^3 (n=14 tomograms)
+    nrl_kr_mean = float(np.mean(d_kr["fig4c_nrl_bp"]))
+    ll_kr_mean = float(np.mean(d_kr["fig4c_linker_bp"]))
+    ll_kr_std = float(np.std(d_kr["fig4c_linker_bp"]))
+    r1_kr_mean = float(np.mean(d_kr["fig4d_r_i_i1_nm"]))
+    r1_kr_std = float(np.std(d_kr["fig4d_r_i_i1_nm"]))
+    print(f"  Kreysing (2026) Source Data Fig 4c-d: linker={ll_kr_mean:.2f}+/-{ll_kr_std:.2f} bp (NRL={nrl_kr_mean:.2f} bp), r_(i,i+1)={r1_kr_mean:.2f}+/-{r1_kr_std:.2f} nm")
+    bulk_det_med = float(np.median(rho_det_kr) * 200.0 / 1e6)
+    bulk_det_mean = float(np.mean(rho_det_kr) * 200.0 / 1e6)
+    bulk_bal_med = bulk_det_med * 2.14
+    bulk_bal_mean = bulk_det_mean * 2.14
+    print(f"  Kreysing (2026) Fig 2b bulk DNA density (200 bp/nuc):")
+    print(f"    Uncorrected detected : med={bulk_det_med:.1f}, mean={bulk_det_mean:.1f} Mbp/um^3 (range {rho_det_kr.min()*200/1e6:.1f}-{rho_det_kr.max()*200/1e6:.1f})")
+    print(f"    2.14x angular-bal.   : med={bulk_bal_med:.1f}, mean={bulk_bal_mean:.1f} Mbp/um^3 (range {2.14*rho_det_kr.min()*200/1e6:.1f}-{2.14*rho_det_kr.max()*200/1e6:.1f})")
+
     rng_kz = np.random.default_rng(77)
-    for p_st in (0.25, 0.35, 0.45, 1.00):
+    zz_results = {}
+    for p_st in (0.20, 0.25, 0.35, 0.45, 1.00):
         D95_l, rho_l = [], []
         for _ in range(200):
             pts = []
@@ -470,11 +494,18 @@ def main():
             vol_um3 = np.pi * (D95 / 2.0) ** 2 * L / 1e9
             D95_l.append(D95)
             rho_l.append((30.0 * 200.0 / 1e6) / vol_um3)
-        print(f"  p_stack={p_st:.2f}: D95 = {np.mean(D95_l):.1f} +/- {np.std(D95_l):.1f} nm | rho_DNA = {np.mean(rho_l):.1f} +/- {np.std(rho_l):.1f} Mbp/um^3")
-        assert 32.0 <= np.mean(D95_l) <= 38.0 and 16.0 <= np.mean(rho_l) <= 40.0
+        dm, ds = float(np.mean(D95_l)), float(np.std(D95_l))
+        rm, rs = float(np.mean(rho_l)), float(np.std(rho_l))
+        zz_results[p_st] = (dm, ds, rm, rs)
+        ratio_xie = 34.0 / rm
+        print(f"  Isolated zigzag p_stack={p_st:.2f}: D95={dm:.1f}+/-{ds:.1f} nm | rho_DNA={rm:.1f}+/-{rs:.1f} Mbp/um^3 (Xie 34 / model = {ratio_xie:.2f}x)")
+    # Verify explicitly that physical stacking fractions (<0.50) fall 1.6-1.9x below Xie et al.'s 34 Mbp/um^3!
+    assert zz_results[0.20][2] < 19.5 and zz_results[0.45][2] < 22.5
+    assert 33.0 <= zz_results[1.00][2] <= 38.0
+    print("  VERIFIED: Isolated single-chain zigzag at physical p_stack<=0.45 gives 18-21 Mbp/um^3 (1.6-1.9x below Xie's 34 Mbp/um^3; NOT a density match).")
 
     # =========================================================================
-    # PART 2: EXACT STATISTICAL MECHANICS & MARKOV/ZIMM-BRAGG COHERENCE BOUNDS
+    # PART 2: EXACT STATISTICAL MECHANICS & CONDITIONAL MARKOV/ZIMM-BRAGG MODEL
     # =========================================================================
     print("\n--- PART 2A: Exact Elastic Twist-Registry Penalty E_twist (k_B T) ---")
     b = 0.34        # nm/bp
@@ -510,16 +541,12 @@ def main():
         return p_tw, p_full
 
     def frac_in_runs_geom(p, M):
-        # Exact closed-form fraction of sites in maximal runs of length >= M for Bernoulli(p) steps
         return (p ** (M - 1)) * (M - (M - 1) * p)
 
-    # Numerically verify the closed-form identity on a 1,000,000-step chain!
     p_chk = 0.70
     steps_chk = rng_el.random(1_000_000) < p_chk
-    # Find run lengths of True (each run of r True steps joins r+1 nucleosomes)
     edges = np.flatnonzero(np.diff(np.concatenate([[0], steps_chk.astype(int), [0]])))
     run_nuc = (edges[1::2] - edges[0::2]) + 1
-    # Nucleosomes not touched by any True step have run length 1; total nucleosomes = 1,000,001
     for M_chk in (4, 8, 12):
         f_emp = float(run_nuc[run_nuc >= M_chk].sum()) / (len(steps_chk) + 1)
         f_th = frac_in_runs_geom(p_chk, M_chk)
@@ -529,10 +556,10 @@ def main():
     regimes = [
         ("Chicken erythrocyte (H1+H5=1.3, uniform)", 65.0, 1.5, 6.0, 1.00, False, 1.5),
         ("Chicken erythrocyte (10n phased, eps=1.5)", 65.0, 5.0, 6.0, 1.00, True, 1.5),
-        ("Human heterochromatin (unphased, dG=2, fH1=0.82)", 53.0, 14.0, 2.0, 0.82, False, 1.5),
-        ("Human heterochromatin (unphased, dG=4, fH1=0.90)", 53.0, 14.0, 4.0, 0.90, False, 1.5),
-        ("Human heterochromatin (10n phased, eps=1.5, dG=4)", 53.0, 14.0, 4.0, 0.90, True, 1.5),
-        ("Human heterochromatin (10n phased, eps=2.0, dG=4)", 53.0, 14.0, 4.0, 0.90, True, 2.0),
+        ("Human heterochromatin (unphased, dG=2, fH1=0.82)", 53.0, 14.5, 2.0, 0.82, False, 1.5),
+        ("Human heterochromatin (unphased, dG=4, fH1=0.90)", 53.0, 14.5, 4.0, 0.90, False, 1.5),
+        ("Human heterochromatin (10n phased, eps=1.5, dG=4)", 53.0, 14.5, 4.0, 0.90, True, 1.5),
+        ("Human heterochromatin (10n phased, eps=2.0, dG=4)", 53.0, 14.5, 4.0, 0.90, True, 2.0),
         ("Drosophila cHC (Fatmaoui 2026: 29+/-14bp, dG=3)", 29.0, 14.0, 3.0, 0.80, False, 1.5),
         ("Human euchromatin (Valouev: 43bp, fH1=0.6, dG=1)", 43.0, 14.0, 1.0, 0.60, False, 1.5),
         ("Human mitotic (HeLa/RPE-1: 37bp, fH1=0.7, dG=1)", 37.0, 14.0, 1.0, 0.70, False, 1.5),
@@ -550,12 +577,11 @@ def main():
         elif "10n phased" in name:
             assert frac_in_runs_geom(ptw, 12) < 0.08 and frac_in_runs_geom(pfull, 12) < 0.01
 
-    print("\n--- PART 2C: Model-Independent 2-State Markov / Zimm-Bragg Bound (Chen 2025 + Kreysing 2026) ---")
+    print("\n--- PART 2C: Conditional 2-State Markov Sensitivity & Empirical Kreysing Fig 4g (p_s, q11) ---")
     def f_markov(ps, q11, K):
-        # Exact fraction of triplet sites in runs of >= K consecutive stacked triplets (M = K + 2 nucleosomes)
         return ps * (q11 ** (K - 1)) * (K - (K - 1) * q11)
 
-    # Verify Markov formula by 10^6-step MC chain!
+    # Verify Markov formula by 10^6-step MC chain
     ps_c, q11_c = 0.35, 0.60
     q01_c = ps_c * (1.0 - q11_c) / (1.0 - ps_c)
     st = np.zeros(1_000_000, dtype=bool)
@@ -571,86 +597,256 @@ def main():
         assert abs(f_emp - f_markov(ps_c, q11_c, K_c)) < 0.005
     print("  Verified exact Markov identity f_K = p_s * q11^{K-1}[K - (K-1)q11] against 10^6-step MC (<0.005).")
 
+    print("  Conditional parametric sensitivity grid (strictly conditional on assumed (p_s, q11); no q11<=0.30 claimed from Chen 2025):")
     for ps in (0.25, 0.35, 0.45):
         for q11 in (ps, 0.50, 0.65):
             if q11 < ps - 1e-9:
                 continue
             print(
-                f"  p_stack={ps:.2f}, q11={q11:.2f} (coop {q11/ps:.2f}x): "
+                f"    p_s={ps:.2f}, q11={q11:.2f} (coop {q11/ps:.2f}x): "
                 f"f(4-mer,K=2)={f_markov(ps,q11,2):.4f}, f(8-mer,K=6)={f_markov(ps,q11,6):.5f}, "
                 f"f(12-mer,K=10)={f_markov(ps,q11,10):.2e}, f(20-mer,K=18)={f_markov(ps,q11,18):.2e}"
             )
-    # Chen et al. (2025) G1/metaphase bound: stacked dinucleosomes ~13-17% of classified nucleosomes, 0 ordered 3-stacks (<3% STA detection floor) => q11 <= 0.30 -> f(12-mer) < 5e-5!
-    assert f_markov(0.35, 0.35, 10) < 3e-4 and f_markov(0.45, 0.65, 10) < 0.05
+    # Exact table-consistency assertions (fixes mitotic table conflict!)
+    assert abs(f_markov(0.25, 0.25, 10) - 7.39e-6) < 5e-8
+    assert abs(f_markov(0.35, 0.35, 10) - 1.89e-4) < 5e-6
+    assert abs(f_markov(0.45, 0.45, 10) - 2.03e-3) < 2e-5
+    assert abs(f_markov(0.45, 0.65, 10) - 3.87e-2) < 5e-4
+
+    # Direct empirical measurement of (p_s, q11) from Kreysing et al. (2026) Figure 4g source data
+    t_ids = d_kr["fig4g_tomo_id"]
+    c_ids = d_kr["fig4g_cluster"]
+    p1s, p2s, p3s = d_kr["fig4g_p1"], d_kr["fig4g_p2"], d_kr["fig4g_p3"]
+    r2_all, th_all = d_kr["fig4g_r_i_i2_nm"], d_kr["fig4g_theta_deg"]
+    by_tc = defaultdict(list)
+    for idx in range(len(t_ids)):
+        by_tc[(int(t_ids[idx]), int(c_ids[idx]))].append(idx)
+    pair_idx = []
+    for key, idxs in by_tc.items():
+        for a in range(len(idxs)):
+            i1 = idxs[a]
+            for b_i in range(a + 1, len(idxs)):
+                i2 = idxs[b_i]
+                if (p2s[i2] in (p1s[i1], p3s[i1])) and (p2s[i1] in (p1s[i2], p3s[i2])):
+                    pair_idx.append((int(t_ids[i1]), i1, i2))
+    assert len(t_ids) == 1611 and len(pair_idx) == 373
+    p_tomo = np.array([x[0] for x in pair_idx])
+    p_i1 = np.array([x[1] for x in pair_idx])
+    p_i2 = np.array([x[2] for x in pair_idx])
+    tomo_unique = sorted(set(int(x) for x in t_ids))
+    t_idx_trip = {tm: np.where(t_ids == tm)[0] for tm in tomo_unique}
+    t_idx_pair = {tm: np.where(p_tomo == tm)[0] for tm in tomo_unique}
+
+    print(f"\n  Direct empirical (p_s, q11) from Kreysing (2026) Fig 4g ({len(t_ids)} triplets, {len(pair_idx)} consecutive pairs, 14 tomograms):")
+    rng_boot = np.random.default_rng(202602)
+    for label, cond in [
+        ("r2<18nm", lambda d, a: d < 18.0),
+        ("r2<20nm", lambda d, a: d < 20.0),
+        ("r2<18 & th<50", lambda d, a: (d < 18.0) & (a < 50.0)),
+        ("r2<20 & th<55", lambda d, a: (d < 20.0) & (a < 55.0)),
+    ]:
+        st_all = cond(r2_all, th_all)
+        ps_pt = float(np.mean(st_all))
+        s1, s2 = st_all[p_i1], st_all[p_i2]
+        n11, n10, n00 = int(np.sum(s1 & s2)), int(np.sum(s1 ^ s2)), int(np.sum(~s1 & ~s2))
+        q11_pt = (2.0 * n11) / (2.0 * n11 + n10)
+        f12_pt = f_markov(ps_pt, q11_pt, 10)
+        q_b_list, f12_b_list = [], []
+        for _ in range(2000):
+            draw = rng_boot.choice(tomo_unique, len(tomo_unique), replace=True)
+            tr_sel = np.concatenate([t_idx_trip[tm] for tm in draw])
+            pr_sel = np.concatenate([t_idx_pair[tm] for tm in draw])
+            ps_b = float(np.mean(st_all[tr_sel]))
+            n11_b = int(np.sum(s1[pr_sel] & s2[pr_sel]))
+            n10_b = int(np.sum(s1[pr_sel] ^ s2[pr_sel]))
+            if 2 * n11_b + n10_b > 0:
+                q_b = (2.0 * n11_b) / (2.0 * n11_b + n10_b)
+                q_b_list.append(q_b)
+                f12_b_list.append(f_markov(ps_b, q_b, 10))
+        q_ub95 = float(np.percentile(q_b_list, 95.0))
+        f12_ub95 = float(np.percentile(f12_b_list, 95.0))
+        print(
+            f"    {label:14s}: p_s={ps_pt:.3f}, q11_emp={q11_pt:.3f} (coop {q11_pt/ps_pt:.2f}x, boot 95% UB={q_ub95:.3f}; n11={n11},n10={n10},n00={n00})"
+            f" -> cond. Markov f(12-mer)={100*f12_pt:.3f}% (boot 95% UB={100*f12_ub95:.2f}%)"
+        )
+        assert 0.15 <= ps_pt <= 0.28 and 0.40 <= q11_pt <= 0.60 and f12_ub95 <= 0.03
 
     # =========================================================================
-    # PART 3: JOINT CRYO-ET g(r) & CONTRAST-SUBTRACTED SAXS UPPER BOUNDS
+    # PART 3A: DATA-DERIVED CRYO-ET g(r) BOUNDS FROM KREYSING (2026) SOURCE DATA
     # =========================================================================
-    print("\n--- PART 3A: Cryo-ET g_intra(r) & 2.14x Orientation-Bias Thinning Invariance (Kreysing 2026) ---")
+    print("\n--- PART 3A: Data-Derived Cryo-ET g(r) Bounds from Kreysing (2026) Fig 2b & Fig 2d ---")
+    r_exp = d_kr["fig2d_r_exp_nm"]
+    dr = float(r_exp[1] - r_exp[0])  # 0.9856 nm
+    r_edges_exp = np.append(r_exp, r_exp[-1] + dr)
+    sv_exp = (4.0 / 3.0) * np.pi * (r_edges_exp[1:] ** 3 - r_edges_exp[:-1] ** 3)
+    g_tomos = d_kr["fig2d_g_tomograms"]  # (14, 80)
+    g_mean_file = d_kr["fig2d_g_mean"]
+    g_mean = g_tomos.mean(axis=0)
+    g_sem = g_tomos.std(axis=0, ddof=1) / np.sqrt(len(g_tomos))
+    assert np.max(np.abs(g_mean - g_mean_file)) < 1e-6, "Mean g(r) mismatch vs Figure2d.txt"
+
+    rho_det_med = float(np.median(rho_det_kr))
+    rho_det_mean = float(np.mean(rho_det_kr))
+    rho_bal_med = 2.14 * rho_det_med
+    rho_bal_mean = 2.14 * rho_det_mean
+    print(f"  Fig 2b detected density (n=14): med={rho_det_med:,.0f}, mean={rho_det_mean:,.0f} nuc/um^3")
+    print(f"  After 2.14x HEALPix angular-bin balancing correction: med={rho_bal_med:,.0f}, mean={rho_bal_mean:,.0f} nuc/um^3")
+    print(f"  Fig 2d g(r) gradual decay: g(14.8nm)={g_mean[15]:.3f}+/-{g_sem[15]:.3f}, g(20.7nm)={g_mean[21]:.3f}+/-{g_sem[21]:.3f}, g(30.6nm)={g_mean[31]:.3f}+/-{g_sem[31]:.3f}, g(49.3nm)={g_mean[50]:.3f}+/-{g_sem[50]:.3f}")
+
+    # Justified smooth decaying background fits over r in [14.0, 50.0] nm (36 bins above the 11-nm edge peak)
+    m_fit = (r_exp >= 14.0) & (r_exp <= 50.0)
+    m_1526 = (r_exp >= 15.0) & (r_exp <= 26.0)
+    rx, gy, sy = r_exp[m_fit], g_mean[m_fit], g_sem[m_fit]
+    p_exp, _ = curve_fit(
+        lambda r, a, b_a, xi: a + b_a * np.exp(-(r - 14.0) / xi),
+        rx, gy, p0=[1.0, 0.3, 24.0], sigma=sy, absolute_sigma=True, bounds=([0.5, 0.0, 2.0], [1.5, 2.0, 200.0]),
+    )
+    bg_exp = p_exp[0] + p_exp[1] * np.exp(-(rx - 14.0) / p_exp[2])
+    res_exp = gy - bg_exp
+    chi2_exp = float(np.sum((res_exp / sy) ** 2))
+    c_p2 = np.polyfit(rx, gy, 2, w=1.0 / sy)
+    bg_p2 = np.polyval(c_p2, rx)
+    res_p2 = gy - bg_p2
+    c_p3 = np.polyfit(rx, gy, 3, w=1.0 / sy)
+    bg_p3 = np.polyval(c_p3, rx)
+    res_p3 = gy - bg_p3
+    m_sub1526 = (rx >= 15.0) & (rx <= 26.0)
+    m_sub1521 = (rx >= 15.5) & (rx <= 20.8)
+    print(f"  Smooth background fits on r in [14.0, 50.0] nm (n={len(rx)} bins):")
+    print(f"    Exp (a={p_exp[0]:.4f}, b={p_exp[1]:.4f}, xi={p_exp[2]:.2f} nm): chi2_diag={chi2_exp:.1f}/{len(rx)}, rms[14-50]={np.sqrt(np.mean(res_exp**2)):.4f}, rms[15-26]={np.sqrt(np.mean(res_exp[m_sub1526]**2)):.4f}, max|res|[15-26]={np.max(np.abs(res_exp[m_sub1526])):.4f}, range[15.5-20.7]=[{res_exp[m_sub1521].min():+.4f}, {res_exp[m_sub1521].max():+.4f}]")
+    print(f"    Poly2: rms[14-50]={np.sqrt(np.mean(res_p2**2)):.4f}, max|res|[15-26]={np.max(np.abs(res_p2[m_sub1526])):.4f}")
+    print(f"    Poly3: rms[14-50]={np.sqrt(np.mean(res_p3**2)):.4f}, max|res|[15-26]={np.max(np.abs(res_p3[m_sub1526])):.4f}")
+    assert abs(p_exp[0] - 1.003) < 0.01 and abs(p_exp[2] - 23.75) < 0.5 and np.max(np.abs(res_exp[m_sub1526])) < 0.05
+
+    # Calibrate 3 side-view detection-efficiency profiles to Kreysing's exact 2.14x HEALPix angular-bin balancing factor
+    u_grid = (np.arange(384) + 0.5) / 384.0
+    def healpix_balancing_factor(counts):
+        mu, sd = counts.mean(), counts.std()
+        return float(np.maximum(counts, mu + sd).mean() / mu)
+    gamma_214 = float(brentq(lambda g: healpix_balancing_factor((1.0 - u_grid) ** g) - 2.14, 0.5, 6.0))
+    sig_214 = float(brentq(lambda s: healpix_balancing_factor(np.exp(-0.5 * (u_grid / s) ** 2)) - 2.14, 0.05, 1.0))
+    cut_214 = float(brentq(lambda c: healpix_balancing_factor((u_grid < c).astype(float)) - 2.14, 0.1, 0.9))
+    print(f"  2.14x HEALPix angular-bin balancing calibration: power (1-|u|)^{gamma_214:.3f}, Gauss s={sig_214:.3f}, step |u|<{cut_214:.3f}")
+
     c_emd = d_pdb["emd2601_centers_nm"]
     c_8xjv = d_pdb["nuc_centers_8xjv_nm"]
     a_8xjv = d_pdb["nuc_axes_8xjv"]
+    _, c_sch24, a_sch24 = build_scheffer_dna_and_centers(d_pdb["single_nuc_dna_P_nm"], n_nuc=24, reset_every=None)
     _, c_sch36, a_sch36 = build_scheffer_dna_and_centers(d_pdb["single_nuc_dna_P_nm"], n_nuc=36, reset_every=None)
 
-    r_edges = np.arange(0.0, 32.0, 1.0)
-    r_mid = 0.5 * (r_edges[:-1] + r_edges[1:])
-    sv = (4.0 / 3.0) * np.pi * (r_edges[1:] ** 3 - r_edges[:-1] ** 3)
-    m_mr = (r_mid >= 15.0) & (r_mid <= 26.0)
-    rho_krey_syn = 6000.0 * 12.0 / 0.7e9  # 102.9 nuc / um^3 (Kreysing 2026 Methods exact)
-
-    for label, ctr in [("EMD-2601 12-mer", c_emd), ("PDB 8XJV 12-mer", c_8xjv), ("Scheffer 36-mer", c_sch36)]:
-        h = np.histogram(pdist(ctr), bins=r_edges)[0]
-        g103 = (2.0 * h / len(ctr)) / (rho_krey_syn * sv)
-        g220 = (2.0 * h / len(ctr)) / (0.00022 * sv)
-        g300 = (2.0 * h / len(ctr)) / (0.00030 * sv)
-        rpk = float(r_mid[m_mr][np.argmax(g103[m_mr])])
-        print(
-            f"  {label:16s}: peak r={rpk:4.1f}nm | max g_intra[15-26nm]: "
-            f"@103/um3={g103[m_mr].max():.2f}, @220/um3={g220[m_mr].max():.2f}, @300/um3={g300[m_mr].max():.2f}"
-        )
-
-    # 2.14x side-view orientation-bias thinning test on exact 12-nucleosome PDB 8XJV and Scheffer 36-mer
     rng_rot = np.random.default_rng(2026)
-    for label, centers, axes in [("PDB 8XJV (12-mer exact)", c_8xjv, a_8xjv), ("Scheffer 2011 (36-mer)", c_sch36, a_sch36)]:
-        h_full = np.zeros(len(r_mid))
-        h_sharp = np.zeros(len(r_mid))
-        h_smooth = np.zeros(len(r_mid))
-        n_full = n_sh = n_sm = 0
-        for _ in range(2000):
-            Q, _ = np.linalg.qr(rng_rot.normal(size=(3, 3)))
-            if np.linalg.det(Q) < 0:
-                Q[:, 0] *= -1.0
-            cr = centers @ Q.T
-            ar = axes @ Q.T
-            cz = np.abs(ar[:, 2])
-            h_full += np.histogram(pdist(cr), bins=r_edges)[0]
-            n_full += len(centers)
-            ksh = cz < (1.0 / 2.14)
-            if ksh.sum() >= 2:
-                h_sharp += np.histogram(pdist(cr[ksh]), bins=r_edges)[0]
-            n_sh += int(ksh.sum())
-            ksm = rng_rot.random(len(centers)) < ((1.0 - cz) ** 1.14)
-            if ksm.sum() >= 2:
-                h_smooth += np.histogram(pdist(cr[ksm]), bins=r_edges)[0]
-            n_sm += int(ksm.sum())
-        p_sh, p_sm = n_sh / n_full, n_sm / n_full
-        rho_t = 0.00022  # 220 nuc/um^3 (~365 uM)
-        gf = (2.0 * h_full / n_full) / (rho_t * sv)
-        gsh = (2.0 * h_sharp / n_sh) / ((rho_t * p_sh) * sv)
-        gsm = (2.0 * h_smooth / n_sm) / ((rho_t * p_sm) * sv)
-        r_sh = float(gsh[m_mr].max() / gf[m_mr].max())
-        r_sm = float(gsm[m_mr].max() / gf[m_mr].max())
-        f_ub_lo = 0.05 / gsm[m_mr].max()
-        f_ub_hi = 0.10 / gsm[m_mr].max()
-        print(
-            f"  2.14x side-view bias ({label}, rho=220/um3): full={gf[m_mr].max():.2f}, "
-            f"sharp={gsh[m_mr].max():.2f} ({r_sh:.2f}x), smooth={gsm[m_mr].max():.2f} ({r_sm:.2f}x) "
-            f"=> f_30nm(hetero) <= {100*f_ub_lo:.1f}%-{100*f_ub_hi:.1f}% (for |dg|<=0.05-0.10)"
-        )
-        assert r_sm >= 0.85
+    rots = []
+    for _ in range(2000):
+        Q, _ = np.linalg.qr(rng_rot.normal(size=(3, 3)))
+        if np.linalg.det(Q) < 0:
+            Q[:, 0] *= -1.0
+        rots.append(Q)
 
-    print("\n--- PART 3B: Exact Contrast-Subtracted Powder-Averaged SAXS Bundle Bound (Nishino/Joti 2012) ---")
-    # Periodic 2D liquid of disordered 30-nm cylinders (D=32 nm, eta=0.58, +/-12% polydispersity -> ZERO finite-box artifact!)
+    def template_on_exp(centers, axes, rho_um3, smear_nm=0.0, bias_mode="iso"):
+        rho_nm3 = rho_um3 * 1e-9
+        N = len(centers)
+        dists = pdist(centers)
+        if bias_mode == "iso" or axes is None:
+            w = np.ones(len(dists))
+            pbar = 1.0
+        else:
+            iu, ju = np.triu_indices(N, k=1)
+            w = np.zeros(len(dists))
+            p_tot = 0.0
+            for Q in rots:
+                cz = np.abs((axes @ Q.T)[:, 2])
+                if bias_mode == "pow":
+                    p = (1.0 - cz) ** gamma_214
+                elif bias_mode == "gau":
+                    p = np.exp(-0.5 * (cz / sig_214) ** 2)
+                elif bias_mode == "stp":
+                    p = (cz < cut_214).astype(float)
+                w += p[iu] * p[ju]
+                p_tot += p.mean()
+            w /= len(rots)
+            pbar = p_tot / len(rots)
+        h = np.histogram(dists, bins=r_edges_exp, weights=w)[0]
+        if smear_nm > 0.0:
+            h = gaussian_filter1d(h, sigma=smear_nm / dr, mode="nearest")
+        return (2.0 * h / (N * (pbar ** 2))) / (rho_nm3 * sv_exp)
+
+    # Check peak retention under 2.14x angular-bin balancing orientation bias
+    print("  2.14x angular-bin-balancing orientation-bias peak retention on r in [15, 26] nm (sigma=0 nm):")
+    for label, ctr, ax in [("PDB 8XJV (12-mer)", c_8xjv, a_8xjv), ("Scheffer (24-mer)", c_sch24, a_sch24), ("Scheffer (36-mer)", c_sch36, a_sch36)]:
+        t_iso = template_on_exp(ctr, ax, rho_bal_mean, 0.0, "iso")
+        t_pow = template_on_exp(ctr, ax, rho_bal_mean, 0.0, "pow")
+        t_gau = template_on_exp(ctr, ax, rho_bal_mean, 0.0, "gau")
+        t_stp = template_on_exp(ctr, ax, rho_bal_mean, 0.0, "stp")
+        pk0 = float(t_iso[m_1526].max())
+        rp, rg, rs = float(t_pow[m_1526].max() / pk0), float(t_gau[m_1526].max() / pk0), float(t_stp[m_1526].max() / pk0)
+        print(f"    {label:18s}: iso={pk0:.2f} | pow={rp:.2f}x, gau={rg:.2f}x, stp={rs:.2f}x")
+        if "8XJV" in label:
+            assert 0.85 <= rp <= 0.95
+        else:
+            assert rp >= 1.10
+
+    # Exact 14-tomogram replicate linear template regression (automatically accounts for all bin-to-bin covariance)
+    B_exp = np.column_stack([np.ones_like(rx), np.exp(-(rx - 14.0) / p_exp[2])])
+    u_r = (rx - 30.0) / 20.0
+    B_p2 = np.column_stack([np.ones_like(rx), u_r, u_r ** 2])
+    B_p3 = np.column_stack([np.ones_like(rx), u_r, u_r ** 2, u_r ** 3])
+    W_mat = np.diag(1.0 / (sy ** 2))
+    t95_13 = float(t_dist.ppf(0.95, df=len(g_tomos) - 1))
+
+    def fit_14tomos(T_full, B):
+        X = np.column_stack([B, T_full[m_fit]])
+        w_f = (np.linalg.inv(X.T @ W_mat @ X) @ (X.T @ W_mat))[-1, :]
+        f_t = g_tomos[:, m_fit] @ w_f
+        fm = float(f_t.mean())
+        se = float(f_t.std(ddof=1) / np.sqrt(len(f_t)))
+        ub_pos = max(fm, 0.0) + t95_13 * se  # conservative physical-boundary f >= 0 95% UB
+        return fm, se, ub_pos
+
+    # Kreysing's own clash-rejected synthetic EMD-2601 curve (generated at rho_syn = 102,857 nuc/um^3)
+    r_syn = d_kr["fig2d_r_syn_nm"]
+    g_syn = np.nan_to_num(d_kr["fig2d_g_syn_emd2601"], nan=0.0)
+    syn_on_exp = np.interp(r_exp, r_syn, g_syn)
+    rho_syn_um3 = 6000.0 * 12.0 / 0.7  # 102,857.14 nuc / um^3
+
+    print("\n  14-tomogram replicate template regression on Kreysing Fig 2d (r in [14, 50] nm, conservative f>=0 95% UB):")
+    ub_summary = {}
+    for rho_true in (rho_bal_mean, 220000.0, 300000.0):
+        print(f"    rho_true = {rho_true:,.0f} nuc/um^3 ({rho_true/602.2:.0f} uM):")
+        # 1. Kreysing own synthetic_fiber_like_emd2601 scaled by rho_syn / rho_true
+        T_ksyn = (syn_on_exp - 1.0) * (rho_syn_um3 / rho_true)
+        fm_s, se_s, ub_s_e = fit_14tomos(T_ksyn, B_exp)
+        _, _, ub_s_p2 = fit_14tomos(T_ksyn, B_p2)
+        print(f"      Kreysing syn EMD-2601 (clash-rej): Exp f={100*fm_s:+5.2f}+/-{100*se_s:4.2f}% -> UB95={100*ub_s_e:4.2f}% (Poly2={100*ub_s_p2:4.2f}%)")
+        ub_summary[("ksyn", int(round(rho_true)))] = ub_s_e
+        for smear in (0.0, 1.5):
+            for tlabel, ctr, ax, bmode in [
+                ("EMD-2601 12-mer (iso)", c_emd, None, "iso"),
+                ("PDB 8XJV 12-mer (2.14x)", c_8xjv, a_8xjv, "pow"),
+                ("Scheffer 24-mer (2.14x)", c_sch24, a_sch24, "pow"),
+                ("Scheffer 36-mer (2.14x)", c_sch36, a_sch36, "pow"),
+            ]:
+                T = template_on_exp(ctr, ax, rho_true, smear_nm=smear, bias_mode=bmode)
+                fm_e, se_e, ub_e = fit_14tomos(T, B_exp)
+                _, _, ub_p2 = fit_14tomos(T, B_p2)
+                _, _, ub_p3 = fit_14tomos(T, B_p3)
+                print(
+                    f"      {tlabel:24s} (sig={smear:.1f}nm): Exp f={100*fm_e:+5.2f}+/-{100*se_e:4.2f}% -> UB95={100*ub_e:4.2f}%"
+                    f" (Poly2={100*ub_p2:4.2f}%, Poly3={100*ub_p3:4.2f}%)"
+                )
+                ub_summary[(tlabel, int(round(rho_true)), smear)] = ub_e
+
+    # Verify exact data-derived bounds at rho_bal_mean (168.5k) and 220k-300k
+    assert ub_summary[("ksyn", 168510)] < 0.012
+    assert ub_summary[("EMD-2601 12-mer (iso)", 168510, 0.0)] < 0.012
+    assert ub_summary[("PDB 8XJV 12-mer (2.14x)", 168510, 1.5)] < 0.025
+    assert ub_summary[("Scheffer 24-mer (2.14x)", 168510, 1.5)] < 0.031
+    assert ub_summary[("Scheffer 24-mer (2.14x)", 220000, 1.5)] < 0.040
+    assert ub_summary[("Scheffer 24-mer (2.14x)", 300000, 1.5)] < 0.055
+
+    # =========================================================================
+    # PART 3B: CONDITIONAL SAXS SENSITIVITY & FIRST-PRINCIPLES DEBYE DIAGNOSTIC
+    # =========================================================================
+    print("\n--- PART 3B: Conditional Powder-Averaged SAXS Sensitivity & Debye 11-nm/6-nm Diagnostic ---")
     rng_saxs = np.random.default_rng(2026)
     L_box, D_m, eta, poly = 500.0, 32.0, 0.58, 0.12
     N_d = int(round(eta * L_box ** 2 / (np.pi * (D_m / 2.0) ** 2)))
@@ -700,18 +896,23 @@ def main():
         I_b = np.array([Lc * np.sum((np.sinc(S * Lc * mu_g) ** 2) * np.interp(2.0 * np.pi * S * np.sqrt(1.0 - mu_g ** 2), q_p_tab, Pcyl_t * S2D_t)) * dmu for S in S_g])
         pk_vals[Lc] = float((I_b * (S_g ** 2))[m30].max())
     A_ref = pk_vals[40.0]
-    print("  L_coh (nm) | A(L)/A(40nm) | f_bundled_max (0.40/0.03 dex) | f_bundled_max (0.35/0.05 dex)")
+
+    # NOTE: Nishino (2012) and Joti (2012) plot log(I*S^2) (A.U.) with unlabeled vertical ticks and no raw tables.
+    # Therefore f_bundled_max is reported strictly as a CONDITIONAL sensitivity table parameterized by the
+    # peak-to-background excess scattering contrast ratio R_c = (10^{Delta_HeLa}-1)/(10^{Delta_CE}-1).
+    print("  Conditional SAXS bundled-fiber sensitivity (parameterized by contrast ratio R_c = eps_HeLa / eps_CE):")
+    print("    (For reference: R_c = 0.047 <-> 0.03/0.40 dex; 0.099 <-> 0.05/0.35 dex; 0.123 <-> 0.05/0.30 dex; 0.203 <-> 0.08/0.30 dex)")
+    print("    L_coh (nm) | A(L)/A(40nm) |  R_c=0.05 |  R_c=0.10 |  R_c=0.15 |  R_c=0.20")
     for Lc in (20.0, 30.0, 40.0, 60.0, 120.0, 300.0):
         A_rel = pk_vals[Lc] / A_ref
-        f_tight = (10.0 ** 0.03 - 1.0) / (A_rel * (10.0 ** 0.40 - 1.0))
-        f_cons = (10.0 ** 0.05 - 1.0) / (A_rel * (10.0 ** 0.35 - 1.0))
-        print(f"  {Lc:10.1f} | {A_rel:12.3f} | {100*f_tight:28.2f}% | {100*f_cons:28.2f}%")
-        if Lc == 40.0:
-            assert 0.045 <= f_tight <= 0.050 and 0.095 <= f_cons <= 0.102
+        vals = [100.0 * rc / A_rel for rc in (0.05, 0.10, 0.15, 0.20)]
+        print(f"    {Lc:10.1f} | {A_rel:12.3f} | {vals[0]:8.2f}% | {vals[1]:8.2f}% | {vals[2]:8.2f}% | {vals[3]:8.2f}%")
+        if Lc == 20.0:
+            assert abs(A_rel - 0.783) < 0.01
+        if Lc == 300.0:
+            assert abs(A_rel - 1.291) < 0.01
 
-    # Contrast-weighted Debye intra-fiber SAXS (DNA 55 excess e-/nt + histone octamer 8100 excess e- in water)
-    # Reproduces Nishino et al. (2012) Table 1: native 30-nm fiber has strong ~10-11 nm gyre peak > 6-7 nm peak,
-    # whereas Chen et al. (2025) isolated Type-II stacked Di-NCPs (6.8 nm) enhance 6-7 nm over 10-11 nm!
+    # Contrast-weighted Debye intra-fiber SAXS (first-principles 11-nm vs 6-nm diagnostic)
     def debye_weighted(coords, wts, S_vals, sig=0.55):
         r_d = pdist(coords)
         wo = np.outer(wts, wts)[np.triu_indices(len(wts), k=1)]
@@ -745,7 +946,6 @@ def main():
     i10 = int(np.argmin(np.abs(S_hi - 0.100)))
     i6 = int(np.argmin(np.abs(S_hi - 1.0 / 6.0)))
 
-    # 1. Scheffer 36-mer native 30-nm fiber (212-bp NRL)
     sp, sw = [], []
     for k in range(36):
         st, m_idx = k % 2, k // 2
@@ -763,13 +963,11 @@ def main():
     d11_sch = float(1.0 / S_hi[m11][np.argmax(IS2_sch[m11])])
     d6_sch = float(1.0 / S_hi[m6][np.argmax(IS2_sch[m6])])
 
-    # 2. Isolated Type-II stacked Di-NCP (6.8 nm, Chen 2025)
     IS2_di = debye_weighted(np.vstack([nuc_pts, nuc_pts + np.array([0.0, 0.0, 6.8])]), np.concatenate([nuc_wts, nuc_wts]), S_hi) * (S_hi ** 2)
     r_di_band = float(IS2_di[m11].max() / IS2_di[m6].max())
     r_di_10_6 = float(IS2_di[i10] / IS2_di[i6])
     peaks_di = [float(1.0 / S_hi[i]) for i in range(1, len(IS2_di) - 1) if IS2_di[i] > IS2_di[i - 1] and IS2_di[i] > IS2_di[i + 1]]
 
-    # 3. Atomic PDB 8XJV (12-mer DNA P + 12 histone octamer cores)
     p_sub = xyz_8xjv[::3]
     c_cores = []
     for cc, ax in zip(c_8xjv, a_8xjv):
@@ -785,16 +983,16 @@ def main():
     ) * (S_hi ** 2)
     peaks_8 = [float(1.0 / S_hi[i]) for i in range(1, len(IS2_8) - 1) if IS2_8[i] > IS2_8[i - 1] and IS2_8[i] > IS2_8[i + 1]]
 
-    print("\n  Contrast-weighted intra-fiber Debye SAXS (Nishino 2012 11-nm vs 6-nm diagnostic):")
+    print("\n  Contrast-weighted intra-fiber Debye SAXS (11-nm vs 6-nm diagnostic):")
     print(f"    Scheffer 36-mer (native 30-nm fiber): local peaks d={d11_sch:.2f} nm & {d6_sch:.2f} nm | band(9-12/5.4-7.1)={r_sch_band:.2f} | IS2(10nm)/IS2(6nm)={r_sch_10_6:.2f}")
     print(f"    Chen (2025) Type-II Di-NCP (6.8 nm) : local peaks d={[round(x, 2) for x in peaks_di]} nm | band(9-12/5.4-7.1)={r_di_band:.2f} | IS2(10nm)/IS2(6nm)={r_di_10_6:.2f}")
     print(f"    Atomic PDB 8XJV 12-mer (177-bp NRL) : local peaks d={[round(x, 2) for x in peaks_8]} nm | cross-strand/stack ratio={IS2_8.max()/IS2_8[m6].max():.2f}")
     assert r_sch_band > 2.0 and r_sch_10_6 > 5.0 and r_di_10_6 < 1.0
 
     elapsed = time.time() - t0
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 80)
     print(f"ALL ASSERTIONS PASSED in {elapsed:.2f} s.")
-    print("=" * 78)
+    print("=" * 80)
 
 
 if __name__ == "__main__":

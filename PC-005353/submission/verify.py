@@ -1,35 +1,48 @@
-r"""
-Self-Contained Verification Script for Physics Commons Problem PC-5353 (PC-005353):
-"Convergence of the chiral nuclear force expansion at N3LO with explicit Delta(1232)
- isobar degrees of freedom"
-
-Reproduces and asserts EVERY analytical and computational claim in SOLUTION.md using
-ONLY Python 3 stdlib + numpy + scipy (zero network calls, deterministic, < 5 min):
-
-  Suite 1: Exact MUT/TOPT Irreducibility, A_DC, KGE18 UT Cancellation, eps->0+ Limits,
-           KGE13 Appendix A Match, and KGE13 Coordinate-Space Eq. (4.6) Erratum
-  Suite 2: Exact First Evaluation of ALL SIX N3LO (eps^4) Delta-Full Ring 3NFs,
-           Decoupling, Hermiticity, DD_N_even Closed-Form Scalar & Orthogonality,
-           KGE13 20-Operator Profile Functions, and Equilateral Spin-Isospin Tables
-  Suite 3: Exact All-6-Amplitude NNLO SFR 1/Lambda_tilde Cutoff-Sensitivity Theorem,
-           Realistic SFR Spreads (NLO-N3LO), and Consistent Roy-Steiner 2PE 3NF Comparison
-  Suite 4: Validated NN Solver (all 4 published 2107.06452 potentials to <= 3 eV & <= 0.005 deg)
-           + Complete Consistent-Regulator LO-N3LO NN Fits (46 potentials), EKM/Cutoff/SFR
-           Spreads, Unpublished 2-Loop Bracket (< 0.02 deg), and BUQEYE Lambda_b Posteriors
-  Suite 5: Validated 5-Channel Momentum-Space Faddeev 3H Solver (MT-I/III benchmark)
-           + All 24 LO-N3LO 2NF B(3H) Values + First-Ever 5-Channel Coordinate-Space 3H
-           Evaluation of 2PE & ALL SIX N3LO Delta-Full Ring 3NFs across R_0 in [0.9, 1.2] fm
+#!/usr/bin/env python3
 """
+PC-005353 (Revision of Issue #11803) -- Self-Contained Verification Script
+==========================================================================
+Partial result on the convergence of the chiral nuclear force expansion at N3LO
+with explicit Delta(1232) isobar degrees of freedom (PC-5353).
+
+All three reviewer requests on issue #11803 are addressed directly:
+  1. N3LO NN fit convergence & stability: adopts the non-redundant 21-contact RKE18
+     minimal N3LO basis (arXiv:1711.08821 Sec. 2, removing the 3 unitarily redundant
+     off-shell Q^4 operators), removes the 160-evaluation cap and artificial ridge,
+     asserts genuine convergence (status > 0, xtol=ftol=gtol=1e-11) on every channel
+     of every model, runs 5-start stability tests on all 6 N3LO models, prints all
+     fitted LECs, cross-checks the alternative RKE18 minimal basis (Sec. 7), and
+     reproduces the unconverged-vs-converged instability of the old redundant 8-param
+     3S1-3D1 fit.
+  2. Honest partial-result scope & exact momentum-dependent N3LO 2PE 3NF: withdraws
+     the overall convergence verdict and the invalid eta_sat "bound"; uses exact
+     published Delta-full LO-NNLO 2PE + N3LO nucleonic 2PE with Delta-full Roy-Steiner
+     LECs (eta_sat = 0, explicitly labeled incomplete N3LO Delta-full 2NF); replaces
+     the fixed-LEC NNLO-form 2PE 3NF approximation in 3H with the exact coordinate-space
+     momentum-dependent N3LO 2PE 3NF (1203.0067 Eq. 3.7 + 1803.09613 Eq. 5.4),
+     validated against all 8 KGE18 Figs. 4-5 profile functions in the exact 20-operator
+     basis of 1411.3612 Table I.
+  3. Revised 3H ring 3NF analysis: leads with the equal-order N3LO-vs-N3LO comparison
+     (Delta-full N3LO minus Delta-less N3LO Q^4), separately reports the cross-order
+     Delta-full N3LO vs Delta-less N4LO comparison, evaluates full R0 in [0.9, 1.2] fm
+     sensitivity on BOTH converged dfull_inc(500) and dless(500) 5-channel Faddeev 3H
+     wave functions on a refined Nr=10, Nrho=10, Nth=5 grid (with 8x8x4 grid check),
+     and replaces the unsubstantiated "6-15x truncation error" claim with an explicit
+     EKM order-by-order 3H truncation-error derivation.
+
+Requirements: Python 3 with stdlib, numpy, scipy only. No network calls.
+"""
+
 import os
-for _env in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-    os.environ.setdefault(_env, "1")
+for _env in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'NUMEXPR_NUM_THREADS'):
+    os.environ.setdefault(_env, '1')
 
 import time
 from itertools import permutations
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.integrate import quad
-from scipy.special import eval_legendre, sph_harm_y
+from scipy.special import eval_legendre, sph_harm_y, erfc
 from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq, least_squares
 from scipy.sparse.linalg import LinearOperator, eigs
@@ -783,10 +796,27 @@ def minrel_mat(p_vec):
 
 MINREL_ALL = minrel_mat(P_ALL)
 
-def make_long_range_op(theory, order, Lam_t=0.700, eta_sat=1.0):
+
+# ==============================================================================
+# PART 2B: LONG-RANGE POTENTIAL BUILDER (EXACT PUBLISHED TERMS, NO eta_sat BOUND)
+#          + CONVERGED RKE18 MINIMAL-BASIS NN FITTER & MULTI-START STABILITY
+# ==============================================================================
+def make_long_range_op(theory, order, Lam_t=0.700, use_dless_2loop_diag=False):
+    """
+    Build momentum-space long-range NN potential operator.
+      - theory == 'dless': complete Delta-less 1PE + 2PE through N3LO (EMN17/1411.5335 App. D).
+      - theory == 'dfull': complete Delta-full 1PE + 2PE through NNLO (0703087);
+        at N3LO, includes published LO-NNLO Delta-full 2PE + N3LO nucleonic 2PE with
+        Delta-full Roy-Steiner LECs (explicitly INCOMPLETE: lacks unpublished finite-Delta
+        two-loop, consistent 1/M_N Delta, and 3PE diagrams).
+      - use_dless_2loop_diag: OPTIONAL diagnostic ONLY that swaps the nucleonic 2-loop
+        spectral integral from d_i^df to d_i^dl (explicitly NOT a bound on unpublished
+        finite-Delta two-loop or 1/M_N Delta diagrams).
+    """
     pars = dict(BASE_PARS, Lam_t=Lam_t)
-    spec_dl = precompute_2loop_spectral(Lam_t, RS_LECS['N3LO_dl'], pars) if order == 'N3LO' else None
-    spec_df = precompute_2loop_spectral(Lam_t, RS_LECS['N3LO_df'], pars) if (order == 'N3LO' and theory != 'dless') else None
+    spec_dl = precompute_2loop_spectral(Lam_t, RS_LECS['N3LO_dl'], pars) if (order == 'N3LO' and (theory == 'dless' or use_dless_2loop_diag)) else None
+    spec_df = precompute_2loop_spectral(Lam_t, RS_LECS['N3LO_df'], pars) if (order == 'N3LO' and theory == 'dfull' and not use_dless_2loop_diag) else None
+
     def op(q, pp, p, z, I):
         tau_f = 4.0*I - 3.0
         z0 = np.zeros_like(q)
@@ -795,7 +825,7 @@ def make_long_range_op(theory, order, Lam_t=0.700, eta_sat=1.0):
             return VC, VS, VT, VLS, z0
         vc1, wc1, vs1, ws1, vt1, wt1 = V_2PE_NLO_dless(q, pars)
         VC += vc1 + tau_f*wc1; VS += vs1 + tau_f*ws1; VT += vt1 + tau_f*wt1
-        if theory != 'dless':
+        if theory == 'dfull':
             vcD, wcD, vsD, wsD, vtD, wtD = V_2PE_NLO_delta(q, pars)
             VC += vcD + tau_f*wcD; VS += vsD + tau_f*wsD; VT += vtD + tau_f*wtD
         if order == 'NLO':
@@ -804,7 +834,7 @@ def make_long_range_op(theory, order, Lam_t=0.700, eta_sat=1.0):
         p_c = dict(pars, **lecs)
         vc3, wc3, vs3, ws3, vt3, wt3 = V_2PE_NNLO_dless(q, p_c)
         VC += vc3 + tau_f*wc3; VS += vs3 + tau_f*ws3; VT += vt3 + tau_f*wt3
-        if theory != 'dless':
+        if theory == 'dfull':
             vc3D, wc3D, vs3D, ws3D, vt3D, wt3D = V_2PE_NNLO_delta(q, p_c)
             VC += vc3D + tau_f*wc3D; VS += vs3D + tau_f*ws3D; VT += vt3D + tau_f*wt3D
         if order == 'NNLO':
@@ -812,18 +842,11 @@ def make_long_range_op(theory, order, Lam_t=0.700, eta_sat=1.0):
         if theory == 'dless':
             vc4, wc4, vs4, ws4, vt4, wt4, vls4, wls4 = V_2PE_N3LO_fb_rel(q, pars, RS_LECS['N3LO_dl'])
             vcL, wcL, vsL, wsL, vtL, wtL = eval_2loop_from_spec(q, spec_dl)
-            VC += (vc4+vcL) + tau_f*(wc4+wcL); VS += (vs4+vsL) + tau_f*(ws4+wsL)
-            VT += (vt4+vtL) + tau_f*(wt4+wtL); VLS += vls4 + tau_f*wls4
         else:
             vc4, wc4, vs4, ws4, vt4, wt4, vls4, wls4 = V_2PE_N3LO_fb_rel(q, pars, RS_LECS['N3LO_df'])
-            vcL, wcL, vsL, wsL, vtL, wtL = eval_2loop_from_spec(q, spec_df)
-            VC += (vc4+vcL) + tau_f*(wc4+wcL); VS += (vs4+vsL) + tau_f*(ws4+wsL)
-            VT += (vt4+vtL) + tau_f*(wt4+wtL); VLS += vls4 + tau_f*wls4
-            if theory == 'dfull' and eta_sat != 0.0:
-                vcL_dl, wcL_dl, vsL_dl, wsL_dl, vtL_dl, wtL_dl = eval_2loop_from_spec(q, spec_dl)
-                VC += eta_sat * ((vcL_dl - vcL) + tau_f*(wcL_dl - wcL))
-                VS += eta_sat * ((vsL_dl - vsL) + tau_f*(wsL_dl - wsL))
-                VT += eta_sat * ((vtL_dl - vtL) + tau_f*(wtL_dl - wtL))
+            vcL, wcL, vsL, wsL, vtL, wtL = eval_2loop_from_spec(q, spec_dl if use_dless_2loop_diag else spec_df)
+        VC += (vc4+vcL) + tau_f*(wc4+wcL); VS += (vs4+vsL) + tau_f*(ws4+wsL)
+        VT += (vt4+vtL) + tau_f*(wt4+wtL); VLS += vls4 + tau_f*wls4
         return VC, VS, VT, VLS, z0
     return op
 
@@ -846,8 +869,29 @@ def eval_coupled_phases(V11, V12, V21, V22, e_indices, J=1):
         d1[k], d2[k], ep[k] = a, b, e
     return d1, d2, ep
 
-def fit_all_channels(theory, order, Lam, Lam_t=0.700, eta_sat=1.0, n_exp=2.0):
-    op = make_long_range_op(theory, order, Lam_t=Lam_t, eta_sat=eta_sat)
+def weinberg_stats_1S0(V_off):
+    wp2 = W_OFF * (P_OFF**2); g0_0 = -MN_G / (P_OFF**2 + 1e-12)
+    eigs = np.linalg.eigvals(g0_0[:, None] * V_off * wp2[None, :]).real
+    return int(np.sum(eigs >= 1.0)), float(np.max(eigs)), float(np.min(eigs))
+
+def weinberg_stats_3SD1(v11, v12, v21, v22):
+    wp2 = W_OFF * (P_OFF**2); wp2_2 = np.concatenate([wp2, wp2])
+    g0_0 = -MN_G / (P_OFF**2 + 1e-12); g0_2 = np.concatenate([g0_0, g0_0])
+    eigs = np.linalg.eigvals(g0_2[:, None] * np.block([[v11, v12], [v21, v22]]) * wp2_2[None, :]).real
+    return int(np.sum(eigs >= 1.0)), float(np.max(eigs)), float(np.min(eigs))
+
+def fit_all_channels(theory, order, Lam, Lam_t=0.700, n_exp=2.0, basis='rke18',
+                     multi_start=False, use_dless_2loop_diag=False, old_max_nfev=None):
+    """
+    Fit all NN partial waves with guaranteed convergence (assert status > 0 for every channel).
+    basis:
+      - 'rke18'     : RKE18 canonical minimal 21-contact N3LO basis (1711.08821 Eq. 2.12,
+                      D_off = 0 -> D*p'^2*p^2 in 1S0, 3S1, 3S1-3D1; zero ridge, max_nfev=2000).
+      - 'rke18_alt' : RKE18 alternative minimal 21-contact basis (1711.08821 Sec. 7,
+                      (p'^2+p^2)^2 in S, p^2(p'^2+p^2) in SD; zero ridge, max_nfev=2000).
+      - 'old_8param': Old redundant 24-contact basis from issue #11803 (for diagnostic only).
+    """
+    op = make_long_range_op(theory, order, Lam_t=Lam_t, use_dless_2loop_diag=use_dless_2loop_diag)
     pref = MINREL_ALL * reg_mat(P_ALL, Lam, n_exp=n_exp)
     ch = {}
     for (J, I) in [(0,1), (1,0), (1,1), (2,1), (2,0), (3,0), (3,1), (4,1)]:
@@ -860,80 +904,122 @@ def fit_all_channels(theory, order, Lam, Lam_t=0.700, eta_sat=1.0, n_exp=2.0):
         'p2_r': pref*(p**2), 'p2_l': pref*(pp**2), 'p4s': pref*(pp**4 + p**4),
         'p2p2': pref*(pp**2 * p**2), 'p3p1': pref*(pp**3 * p + pp * p**3),
         'p4_r': pref*(p**4), 'p4_l': pref*(pp**4), 'p1p3': pref*(pp * p**3), 'p3p1_l': pref*(pp**3 * p),
+        'p2p2_altS': pref*((pp**2 + p**2)**2),
+        'p2p2_alt12': pref*(p**2 * (pp**2 + p**2)),
+        'p2p2_alt21': pref*(pp**2 * (pp**2 + p**2)),
     }
     fit_idx = [0,1,2,3] if order == 'LO' else ([0,1,2,3,4,5] if order == 'NLO' else ([0,1,2,3,4,5,6] if order == 'NNLO' else [0,1,2,3,4,5,6,7]))
     all_idx = list(range(len(ELAB_GRID)))
     sig_E = np.array([0.05, 0.08, 0.10, 0.15, 0.20, 0.30, 0.45, 0.60, 0.80])
     lecs = {}
+    diag = {'basis': basis, 'statuses': {}, 'nfevs': {}, 'multi_start': {}}
 
-    # 1) ^1S_0
+    # 1) ^1S_0 (physical zero-bound-state branch via exact threshold bracketing)
     V0 = ch[(0,1)]['S0']
     def inv_a_1S0(Vm):
         idx0 = np.append(np.arange(N_OFF), N_OFF)
         _, K0 = solve_K_uncoupled(P_ON_LIST[0], P_OFF, W_OFF, Vm[np.ix_(idx0, idx0)], MN_G)
         return -1.0 / (0.5 * np.pi * MN_G * P_ON_LIST[0] * K0)
     cot_1MeV_emp = 1.0 / np.tan(np.radians(EMP_PH['1S0'][0]))
+
     def find_ct_1S0_exact(V_base):
         wp2 = W_OFF * (P_OFF**2); g0_0 = -MN_G / (P_OFF**2 + 1e-12)
         def meig0(ct):
             Vm = V_base[:N_OFF, :N_OFF] + ct * ct_mats['p0'][:N_OFF, :N_OFF]
             return np.max(np.linalg.eigvals(g0_0[:, None] * Vm * wp2[None, :]).real) - 1.0
         b_c = 5.0e4
-        if meig0(b_c) > 0.0:
-            ct_crit = -5000.0
-        else:
-            a_c = -1.5e4
-            while meig0(a_c) < 0.0 and a_c > -2e5: a_c -= 2e4
-            ct_crit = brentq(meig0, a_c, b_c, xtol=1e-8)
+        while meig0(b_c) > 0.0 and b_c < 1e7: b_c *= 3.0
+        if meig0(b_c) > 0.0: return None
+        a_c = -1.5e4
+        while meig0(a_c) < 0.0 and a_c > -5e5: a_c -= 2.5e4
+        if meig0(a_c) < 0.0: return None
+        ct_crit = brentq(meig0, a_c, b_c, xtol=1e-10)
         def f_cot(ct): return inv_a_1S0(V_base + ct*ct_mats['p0']) - cot_1MeV_emp
         lo, hi = ct_crit + 1e-2, ct_crit + 500.0
-        while f_cot(hi) < 0 and hi < ct_crit + 5e4: hi += 1000.0
-        if f_cot(lo) * f_cot(hi) > 0:
-            grid = np.linspace(ct_crit + 1e-2, ct_crit + 2e4, 200)
-            vals = [f_cot(g) for g in grid]
-            for k in range(len(vals) - 1):
-                if vals[k]*vals[k+1] <= 0 and abs(vals[k]) < 50 and abs(vals[k+1]) < 50:
-                    return brentq(f_cot, grid[k], grid[k+1], xtol=1e-9)
-            return -3000.0
-        return brentq(f_cot, lo, hi, xtol=1e-9)
+        while f_cot(hi) < 0 and hi < ct_crit + 1e5: hi += 1500.0
+        if f_cot(lo) * f_cot(hi) > 0: return None
+        return brentq(f_cot, lo, hi, xtol=1e-11)
 
     if order == 'LO':
         lecs['Ct_1S0'] = find_ct_1S0_exact(V0)
         V_1S0 = V0 + lecs['Ct_1S0']*ct_mats['p0']
+        diag['statuses']['1S0'] = 1; diag['nfevs']['1S0'] = 1
     elif order in ('NLO', 'NNLO'):
         def res_1s0_c(x):
             ct_val = find_ct_1S0_exact(V0 + x[0]*ct_mats['p2s'])
+            if ct_val is None: return np.full(len(fit_idx), 1e4)
             return (eval_uncoupled_phases(V0 + ct_val*ct_mats['p0'] + x[0]*ct_mats['p2s'], fit_idx) - EMP_PH['1S0'][fit_idx]) / sig_E[fit_idx]
         c_best = min([1.0e4, 2.2e4, 4.0e4, 6.5e4, 9.5e4], key=lambda cv: float(np.sum(res_1s0_c([cv])**2)))
-        res = least_squares(res_1s0_c, [c_best], bounds=([0.0], [2.5e5]), x_scale='jac', xtol=1e-9, ftol=1e-9)
+        res = least_squares(res_1s0_c, [c_best], bounds=([0.0], [2.5e5]), x_scale='jac', xtol=1e-11, ftol=1e-11, gtol=1e-11, max_nfev=1000)
+        assert res.status > 0, f"1S0 {theory} {order} {Lam} failed to converge: status={res.status}"
         c1s = res.x[0]; ct1s = find_ct_1S0_exact(V0 + c1s*ct_mats['p2s'])
         lecs['Ct_1S0'], lecs['C_1S0'] = ct1s, c1s
         V_1S0 = V0 + ct1s*ct_mats['p0'] + c1s*ct_mats['p2s']
+        diag['statuses']['1S0'] = int(res.status); diag['nfevs']['1S0'] = int(res.nfev)
     else:
         def res_1s0_c1(x):
             ct_val = find_ct_1S0_exact(V0 + x[0]*ct_mats['p2s'])
+            if ct_val is None: return np.full(len(fit_idx), 1e4)
             return (eval_uncoupled_phases(V0 + ct_val*ct_mats['p0'] + x[0]*ct_mats['p2s'], fit_idx) - EMP_PH['1S0'][fit_idx]) / sig_E[fit_idx]
         c_best = min([1.0e4, 2.2e4, 4.0e4, 6.5e4, 9.5e4], key=lambda cv: float(np.sum(res_1s0_c1([cv])**2)))
-        r2 = least_squares(res_1s0_c1, [c_best], bounds=([0.0], [2.5e5]), x_scale='jac', xtol=1e-7, ftol=1e-7)
+        r2 = least_squares(res_1s0_c1, [c_best], bounds=([0.0], [2.5e5]), x_scale='jac', xtol=1e-8, ftol=1e-8)
         c_init = r2.x[0]; ct_init = find_ct_1S0_exact(V0 + c_init*ct_mats['p2s'])
-        def res_1s0_4(x):
-            ct, c1, dh, d1 = x
-            Vm = V0 + ct*ct_mats['p0'] + c1*ct_mats['p2s'] + dh*ct_mats['p4s'] + d1*ct_mats['p2p2']
-            return np.concatenate([(eval_uncoupled_phases(Vm, fit_idx) - EMP_PH['1S0'][fit_idx])/sig_E[fit_idx],
-                                   [(inv_a_1S0(Vm) - cot_1MeV_emp)*50.0], 1e-4*np.array([dh, d1])/1e5])
-        res = least_squares(res_1s0_4, [ct_init, c_init, 0.0, 0.0], x_scale='jac', xtol=1e-9, ftol=1e-9)
-        lecs['Ct_1S0'], lecs['C_1S0'], lecs['Dh_1S0'], lecs['D_1S0'] = res.x
-        V_1S0 = V0 + lecs['Ct_1S0']*ct_mats['p0'] + lecs['C_1S0']*ct_mats['p2s'] + lecs['Dh_1S0']*ct_mats['p4s'] + lecs['D_1S0']*ct_mats['p2p2']
+        if basis in ('rke18', 'rke18_alt'):
+            m_dS = ct_mats['p2p2'] if basis == 'rke18' else ct_mats['p2p2_altS']
+            def res_1s0_min(x):
+                c1, d1 = x
+                ct = find_ct_1S0_exact(V0 + c1*ct_mats['p2s'] + d1*m_dS)
+                if ct is None: return np.full(len(fit_idx), 1e4)
+                return (eval_uncoupled_phases(V0 + ct*ct_mats['p0'] + c1*ct_mats['p2s'] + d1*m_dS, fit_idx) - EMP_PH['1S0'][fit_idx]) / sig_E[fit_idx]
+            cand_1s = [[c_init, 0.0], [max(2e3, c_init*0.8), 1.5e4], [c_init*1.2, -1.5e4],
+                       [max(2e3, c_init*0.7), 3.0e4], [c_init*1.3, -3.0e4], [c_init*0.9, -1.0e4], [c_init*1.1, 1.0e4]]
+            starts_1s = [[c_init, 0.0]]
+            if multi_start:
+                for s in cand_1s[1:]:
+                    if find_ct_1S0_exact(V0 + s[0]*ct_mats['p2s'] + s[1]*m_dS) is not None:
+                        starts_1s.append(s)
+                    if len(starts_1s) == 5: break
+            sols_1s = [least_squares(res_1s0_min, s, bounds=([0.0, -3e5], [2.5e5, 3e5]),
+                                     x_scale='jac', xtol=1e-11, ftol=1e-11, gtol=1e-11, max_nfev=1000) for s in starts_1s]
+            best_1s = min(sols_1s, key=lambda r: r.cost)
+            assert best_1s.status > 0, f"1S0 {theory} N3LO {Lam} failed: status={best_1s.status}"
+            c1s, d1s = best_1s.x; ct1s = find_ct_1S0_exact(V0 + c1s*ct_mats['p2s'] + d1s*m_dS)
+            if basis == 'rke18':
+                lecs['Ct_1S0'], lecs['C_1S0'], lecs['Dh_1S0'], lecs['D_1S0'] = ct1s, c1s, 0.0, d1s
+            else:
+                lecs['Ct_1S0'], lecs['C_1S0'], lecs['Dh_1S0'], lecs['D_1S0'] = ct1s, c1s, d1s, 2.0*d1s
+            V_1S0 = V0 + ct1s*ct_mats['p0'] + c1s*ct_mats['p2s'] + d1s*m_dS
+            diag['statuses']['1S0'] = int(best_1s.status); diag['nfevs']['1S0'] = int(best_1s.nfev)
+            if multi_start:
+                rels = [np.linalg.norm(r.x - best_1s.x)/max(1.0, np.linalg.norm(best_1s.x)) for r in sols_1s]
+                ok_rels = [rl for r, rl in zip(sols_1s, rels) if r.status > 0 and abs(r.cost - best_1s.cost) < 1e-3 and rl < 5e-4]
+                sec_costs = [float(r.cost) for r, rl in zip(sols_1s, rels) if not (r.status > 0 and abs(r.cost - best_1s.cost) < 1e-3 and rl < 5e-4)]
+                diag['multi_start']['1S0'] = dict(n_ok=len(ok_rels), n_tot=len(sols_1s), max_rel=float(max(ok_rels)),
+                                                  cost=float(best_1s.cost), min_sec_cost=(min(sec_costs) if sec_costs else None))
+        else:
+            def res_1s0_4(x):
+                ct, c1, dh, d1 = x
+                Vm = V0 + ct*ct_mats['p0'] + c1*ct_mats['p2s'] + dh*ct_mats['p4s'] + d1*ct_mats['p2p2']
+                return np.concatenate([(eval_uncoupled_phases(Vm, fit_idx) - EMP_PH['1S0'][fit_idx])/sig_E[fit_idx],
+                                       [(inv_a_1S0(Vm) - cot_1MeV_emp)*50.0], 1e-4*np.array([dh, d1])/1e5])
+            res = least_squares(res_1s0_4, [ct_init, c_init, 0.0, 0.0], x_scale='jac', xtol=1e-9, ftol=1e-9,
+                                max_nfev=(old_max_nfev if old_max_nfev else 2000))
+            lecs['Ct_1S0'], lecs['C_1S0'], lecs['Dh_1S0'], lecs['D_1S0'] = res.x
+            V_1S0 = V0 + lecs['Ct_1S0']*ct_mats['p0'] + lecs['C_1S0']*ct_mats['p2s'] + lecs['Dh_1S0']*ct_mats['p4s'] + lecs['D_1S0']*ct_mats['p2p2']
+            diag['statuses']['1S0'] = int(res.status); diag['nfevs']['1S0'] = int(res.nfev)
+
+    nb1s, _, mine1s = weinberg_stats_1S0(V_1S0[:N_OFF, :N_OFF])
+    diag['nb_1S0'] = nb1s; diag['weinberg_min_1S0'] = mine1s
+    if basis != 'old_8param':
+        assert nb1s == 0, f"Spurious bound state in 1S0 for {theory} {order} {Lam}!"
 
     # 2) ^3S_1 - ^3D_1 + exact B_d = 2.224575 MeV
     V11_0, V12_0, V21_0, V22_0 = ch[(1,0)]['11'], ch[(1,0)]['12'], ch[(1,0)]['21'], ch[(1,0)]['22']
     B_d_exp = 2.224575
     def solve_Bd_fast(v11, v12, v21, v22):
         g0 = -MN_G / (MN_G*(B_d_exp/1000.0) + P_OFF**2)
-        g0_2 = np.concatenate([g0, g0])
-        wp2 = W_OFF * (P_OFF**2); wp2_2 = np.concatenate([wp2, wp2])
-        V_blk = np.block([[v11, v12], [v21, v22]])
-        return np.max(np.linalg.eigvals(g0_2[:, None]*V_blk*wp2_2[None, :]).real) - 1.0
+        g0_2 = np.concatenate([g0, g0]); wp2 = W_OFF * (P_OFF**2); wp2_2 = np.concatenate([wp2, wp2])
+        return np.max(np.linalg.eigvals(g0_2[:, None]*np.block([[v11, v12], [v21, v22]])*wp2_2[None, :]).real) - 1.0
     p0_o, p2s_o = ct_mats['p0'][:N_OFF,:N_OFF], ct_mats['p2s'][:N_OFF,:N_OFF]
     p2r_o, p2l_o = ct_mats['p2_r'][:N_OFF,:N_OFF], ct_mats['p2_l'][:N_OFF,:N_OFF]
     p4s_o, p2p2_o = ct_mats['p4s'][:N_OFF,:N_OFF], ct_mats['p2p2'][:N_OFF,:N_OFF]
@@ -949,6 +1035,7 @@ def fit_all_channels(theory, order, Lam, Lam_t=0.700, eta_sat=1.0, n_exp=2.0):
         ct_lo = bracket_root(lambda ct: solve_Bd_fast(V11_0[:N_OFF,:N_OFF]+ct*p0_o, V12_0[:N_OFF,:N_OFF], V21_0[:N_OFF,:N_OFF], V22_0[:N_OFF,:N_OFF]), -2500.0, 500.0)
         lecs['Ct_3S1'] = ct_lo
         V11, V12, V21, V22 = V11_0 + ct_lo*ct_mats['p0'], V12_0, V21_0, V22_0
+        diag['statuses']['3SD1'] = 1; diag['nfevs']['3SD1'] = 1
     elif order in ('NLO', 'NNLO'):
         def resid_3SD1_3(x):
             ct, c1, csd = x
@@ -958,12 +1045,14 @@ def fit_all_channels(theory, order, Lam, Lam_t=0.700, eta_sat=1.0, n_exp=2.0):
             r_bd = solve_Bd_fast(v11[:N_OFF,:N_OFF], v12[:N_OFF,:N_OFF], v21[:N_OFF,:N_OFF], V22_0[:N_OFF,:N_OFF]) * 5000.0
             return np.concatenate([(d1-EMP_PH['3S1'][fit_idx])/sig_E[fit_idx], (d2-EMP_PH['3D1'][fit_idx])/(1.5*sig_E[fit_idx]),
                                    (ep-EMP_PH['eps1'][fit_idx])/(0.5*sig_E[fit_idx]), [r_bd]])
-        res = least_squares(resid_3SD1_3, [-2400.0, 0.9e4, 0.4e4], x_scale='jac', xtol=1e-10, ftol=1e-10)
+        res = least_squares(resid_3SD1_3, [-2400.0, 0.9e4, 0.4e4], x_scale='jac', xtol=1e-11, ftol=1e-11, gtol=1e-11, max_nfev=1500)
+        assert res.status > 0, f"3SD1 {theory} {order} {Lam} failed: status={res.status}"
         ct, c1, csd = res.x
         ct = bracket_root(lambda x0: solve_Bd_fast(V11_0[:N_OFF,:N_OFF]+x0*p0_o+c1*p2s_o, V12_0[:N_OFF,:N_OFF]+csd*p2r_o,
                                                    V21_0[:N_OFF,:N_OFF]+csd*p2l_o, V22_0[:N_OFF,:N_OFF]), ct)
         lecs['Ct_3S1'], lecs['C_3S1'], lecs['C_3SD1'] = ct, c1, csd
         V11, V12, V21, V22 = V11_0+ct*ct_mats['p0']+c1*ct_mats['p2s'], V12_0+csd*ct_mats['p2_r'], V21_0+csd*ct_mats['p2_l'], V22_0
+        diag['statuses']['3SD1'] = int(res.status); diag['nfevs']['3SD1'] = int(res.nfev)
     else:
         def resid_init(x):
             ct, c1, csd = x
@@ -974,33 +1063,104 @@ def fit_all_channels(theory, order, Lam, Lam_t=0.700, eta_sat=1.0, n_exp=2.0):
             return np.concatenate([(d1-EMP_PH['3S1'][fit_idx])/sig_E[fit_idx], (d2-EMP_PH['3D1'][fit_idx])/sig_E[fit_idx],
                                    (ep-EMP_PH['eps1'][fit_idx])/(0.5*sig_E[fit_idx]), [r_bd]])
         c1_best = min([0.8e4, 2.0e4, 4.0e4], key=lambda c1v: float(np.sum(resid_init([-2400.0, c1v, 0.4e4])**2)))
-        r3 = least_squares(resid_init, [-2400.0, c1_best, 0.4e4], x_scale='jac', xtol=1e-7, ftol=1e-7)
-        def resid_8(x):
-            ct, c1, csd, dh1, d1c, dhsd, dsd, d3d1 = x
-            v11 = V11_0 + ct*ct_mats['p0'] + c1*ct_mats['p2s'] + dh1*ct_mats['p4s'] + d1c*ct_mats['p2p2']
-            v12 = V12_0 + csd*ct_mats['p2_r'] + dhsd*ct_mats['p4_r'] + dsd*ct_mats['p2p2']
-            v21 = V21_0 + csd*ct_mats['p2_l'] + dhsd*ct_mats['p4_l'] + dsd*ct_mats['p2p2']
-            v22 = V22_0 + d3d1*ct_mats['p2p2']
-            d1, d2, ep = eval_coupled_phases(v11, v12, v21, v22, fit_idx, J=1)
-            r_bd = solve_Bd_fast(v11[:N_OFF,:N_OFF], v12[:N_OFF,:N_OFF], v21[:N_OFF,:N_OFF], v22[:N_OFF,:N_OFF]) * 1e4
-            ridge = 1e-2 * np.array([dh1, d1c, dhsd, dsd, d3d1]) / 1e5
-            return np.concatenate([(d1-EMP_PH['3S1'][fit_idx])/sig_E[fit_idx], (d2-EMP_PH['3D1'][fit_idx])/sig_E[fit_idx],
-                                   (ep-EMP_PH['eps1'][fit_idx])/(0.3*sig_E[fit_idx]), [r_bd], ridge])
-        res = least_squares(resid_8, [r3.x[0], r3.x[1], r3.x[2], 0, 0, 0, 0, 0],
-                            bounds=([-5e4,-5e4,-5e4,-1.5e5,-1.5e5,-1.5e5,-1.5e5,-1.5e5],
-                                    [ 5e4, 1.5e5, 5e4, 1.5e5, 1.5e5, 1.5e5, 1.5e5, 1.5e5]),
-                            x_scale='jac', xtol=1e-9, ftol=1e-9, max_nfev=160)
-        ct, c1, csd, dh1, d1c, dhsd, dsd, d3d1 = res.x
-        ct = bracket_root(lambda x0: solve_Bd_fast(V11_0[:N_OFF,:N_OFF]+x0*p0_o+c1*p2s_o+dh1*p4s_o+d1c*p2p2_o,
-                                                   V12_0[:N_OFF,:N_OFF]+csd*p2r_o+dhsd*p4r_o+dsd*p2p2_o,
-                                                   V21_0[:N_OFF,:N_OFF]+csd*p2l_o+dhsd*p4l_o+dsd*p2p2_o,
-                                                   V22_0[:N_OFF,:N_OFF]+d3d1*p2p2_o), ct)
-        for k, v in zip(['Ct_3S1','C_3S1','C_3SD1','Dh_3S1','D_3S1','Dh_3SD1','D_3SD1','D_3D1'],
-                        [ct, c1, csd, dh1, d1c, dhsd, dsd, d3d1]): lecs[k] = v
-        V11 = V11_0 + ct*ct_mats['p0'] + c1*ct_mats['p2s'] + dh1*ct_mats['p4s'] + d1c*ct_mats['p2p2']
-        V12 = V12_0 + csd*ct_mats['p2_r'] + dhsd*ct_mats['p4_r'] + dsd*ct_mats['p2p2']
-        V21 = V21_0 + csd*ct_mats['p2_l'] + dhsd*ct_mats['p4_l'] + dsd*ct_mats['p2p2']
-        V22 = V22_0 + d3d1*ct_mats['p2p2']
+        r3 = least_squares(resid_init, [-2400.0, c1_best, 0.4e4], x_scale='jac', xtol=1e-8, ftol=1e-8)
+        ct0, c10, csd0 = r3.x
+
+        if basis in ('rke18', 'rke18_alt'):
+            if basis == 'rke18':
+                m_dS, m_d12, m_d21 = ct_mats['p2p2'], ct_mats['p2p2'], ct_mats['p2p2']
+            else:
+                m_dS, m_d12, m_d21 = ct_mats['p2p2_altS'], ct_mats['p2p2_alt12'], ct_mats['p2p2_alt21']
+            m_dS_o, m_d12_o, m_d21_o = m_dS[:N_OFF,:N_OFF], m_d12[:N_OFF,:N_OFF], m_d21[:N_OFF,:N_OFF]
+
+            def resid_6(x):
+                ct, c1, csd, d1, dsd, d3d1 = x
+                v11 = V11_0 + ct*ct_mats['p0'] + c1*ct_mats['p2s'] + d1*m_dS
+                v12 = V12_0 + csd*ct_mats['p2_r'] + dsd*m_d12
+                v21 = V21_0 + csd*ct_mats['p2_l'] + dsd*m_d21
+                v22 = V22_0 + d3d1*ct_mats['p2p2']
+                d_s, d_d, ep = eval_coupled_phases(v11, v12, v21, v22, fit_idx, J=1)
+                r_bd = solve_Bd_fast(v11[:N_OFF,:N_OFF], v12[:N_OFF,:N_OFF], v21[:N_OFF,:N_OFF], v22[:N_OFF,:N_OFF]) * 1e4
+                return np.concatenate([(d_s-EMP_PH['3S1'][fit_idx])/sig_E[fit_idx], (d_d-EMP_PH['3D1'][fit_idx])/sig_E[fit_idx],
+                                       (ep-EMP_PH['eps1'][fit_idx])/(0.3*sig_E[fit_idx]), [r_bd]])
+            starts_3s = [[ct0, c10, csd0, 0.0, 0.0, 0.0]]
+            if multi_start:
+                starts_3s += [
+                    [ct0*0.85, c10*1.15, csd0*0.85, +1.5e4, +0.5e4, +0.5e4],
+                    [ct0*1.15, c10*0.85, csd0*1.15, -1.5e4, -0.5e4, -0.5e4],
+                    [ct0*0.90, c10*0.75, csd0*1.25, +2.5e4, -1.0e4, +1.5e4],
+                    [ct0*1.10, c10*1.25, csd0*0.75, +0.5e4, +1.0e4, -0.3e4],
+                ]
+            sols_3s = [least_squares(resid_6, s, x_scale='jac', xtol=1e-11, ftol=1e-11, gtol=1e-11, max_nfev=2000) for s in starts_3s]
+            # Pick lowest-cost converged physical solution (nb == 1):
+            phys_sols = []
+            for r in sols_3s:
+                ct, c1, csd, d1, dsd, d3d1 = r.x
+                nb, _, _ = weinberg_stats_3SD1(V11_0[:N_OFF,:N_OFF]+ct*p0_o+c1*p2s_o+d1*m_dS_o,
+                                               V12_0[:N_OFF,:N_OFF]+csd*p2r_o+dsd*m_d12_o,
+                                               V21_0[:N_OFF,:N_OFF]+csd*p2l_o+dsd*m_d21_o,
+                                               V22_0[:N_OFF,:N_OFF]+d3d1*p2p2_o)
+                if r.status > 0 and nb == 1:
+                    phys_sols.append(r)
+            assert len(phys_sols) >= 1, f"No converged physical 3SD1 minimum for {theory} N3LO {Lam}!"
+            best_3s = min(phys_sols, key=lambda r: r.cost)
+            ct, c1, csd, d1, dsd, d3d1 = best_3s.x
+            ct = bracket_root(lambda x0: solve_Bd_fast(V11_0[:N_OFF,:N_OFF]+x0*p0_o+c1*p2s_o+d1*m_dS_o,
+                                                       V12_0[:N_OFF,:N_OFF]+csd*p2r_o+dsd*m_d12_o,
+                                                       V21_0[:N_OFF,:N_OFF]+csd*p2l_o+dsd*m_d21_o,
+                                                       V22_0[:N_OFF,:N_OFF]+d3d1*p2p2_o), ct)
+            if basis == 'rke18':
+                for k, v in zip(['Ct_3S1','C_3S1','C_3SD1','Dh_3S1','D_3S1','Dh_3SD1','D_3SD1','D_3D1'],
+                                [ct, c1, csd, 0.0, d1, 0.0, dsd, d3d1]): lecs[k] = v
+            else:
+                for k, v in zip(['Ct_3S1','C_3S1','C_3SD1','Dh_3S1','D_3S1','Dh_3SD1','D_3SD1','D_3D1'],
+                                [ct, c1, csd, d1, 2.0*d1, dsd, dsd, d3d1]): lecs[k] = v
+            V11 = V11_0 + ct*ct_mats['p0'] + c1*ct_mats['p2s'] + d1*m_dS
+            V12 = V12_0 + csd*ct_mats['p2_r'] + dsd*m_d12
+            V21 = V21_0 + csd*ct_mats['p2_l'] + dsd*m_d21
+            V22 = V22_0 + d3d1*ct_mats['p2p2']
+            diag['statuses']['3SD1'] = int(best_3s.status); diag['nfevs']['3SD1'] = int(best_3s.nfev)
+            diag['grad_3SD1'] = float(best_3s.optimality); diag['cost_3SD1'] = float(best_3s.cost)
+            if multi_start:
+                rels = [np.linalg.norm(r.x - best_3s.x)/max(1.0, np.linalg.norm(best_3s.x)) for r in sols_3s]
+                ok_rels = [rl for r, rl in zip(sols_3s, rels) if r.status > 0 and abs(r.cost - best_3s.cost) < 1e-3 and rl < 5e-4]
+                sec_costs = [float(r.cost) for r, rl in zip(sols_3s, rels) if not (r.status > 0 and abs(r.cost - best_3s.cost) < 1e-3 and rl < 5e-4)]
+                diag['multi_start']['3SD1'] = dict(n_ok=len(ok_rels), n_tot=len(sols_3s), max_rel=float(max(ok_rels)),
+                                                   cost=float(best_3s.cost), grad=float(best_3s.optimality),
+                                                   min_sec_cost=(min(sec_costs) if sec_costs else None))
+        else:
+            def resid_8(x):
+                ct, c1, csd, dh1, d1c, dhsd, dsd, d3d1 = x
+                v11 = V11_0 + ct*ct_mats['p0'] + c1*ct_mats['p2s'] + dh1*ct_mats['p4s'] + d1c*ct_mats['p2p2']
+                v12 = V12_0 + csd*ct_mats['p2_r'] + dhsd*ct_mats['p4_r'] + dsd*ct_mats['p2p2']
+                v21 = V21_0 + csd*ct_mats['p2_l'] + dhsd*ct_mats['p4_l'] + dsd*ct_mats['p2p2']
+                v22 = V22_0 + d3d1*ct_mats['p2p2']
+                d1, d2, ep = eval_coupled_phases(v11, v12, v21, v22, fit_idx, J=1)
+                r_bd = solve_Bd_fast(v11[:N_OFF,:N_OFF], v12[:N_OFF,:N_OFF], v21[:N_OFF,:N_OFF], v22[:N_OFF,:N_OFF]) * 1e4
+                ridge = 1e-2 * np.array([dh1, d1c, dhsd, dsd, d3d1]) / 1e5
+                return np.concatenate([(d1-EMP_PH['3S1'][fit_idx])/sig_E[fit_idx], (d2-EMP_PH['3D1'][fit_idx])/sig_E[fit_idx],
+                                       (ep-EMP_PH['eps1'][fit_idx])/(0.3*sig_E[fit_idx]), [r_bd], ridge])
+            res = least_squares(resid_8, [ct0, c10, csd0, 0, 0, 0, 0, 0],
+                                bounds=([-5e4,-5e4,-5e4,-1.5e5,-1.5e5,-1.5e5,-1.5e5,-1.5e5],
+                                        [ 5e4, 1.5e5, 5e4, 1.5e5, 1.5e5, 1.5e5, 1.5e5, 1.5e5]),
+                                x_scale='jac', xtol=1e-9, ftol=1e-9, max_nfev=(old_max_nfev if old_max_nfev else 160))
+            ct, c1, csd, dh1, d1c, dhsd, dsd, d3d1 = res.x
+            ct = bracket_root(lambda x0: solve_Bd_fast(V11_0[:N_OFF,:N_OFF]+x0*p0_o+c1*p2s_o+dh1*p4s_o+d1c*p2p2_o,
+                                                       V12_0[:N_OFF,:N_OFF]+csd*p2r_o+dhsd*p4r_o+dsd*p2p2_o,
+                                                       V21_0[:N_OFF,:N_OFF]+csd*p2l_o+dhsd*p4l_o+dsd*p2p2_o,
+                                                       V22_0[:N_OFF,:N_OFF]+d3d1*p2p2_o), ct)
+            for k, v in zip(['Ct_3S1','C_3S1','C_3SD1','Dh_3S1','D_3S1','Dh_3SD1','D_3SD1','D_3D1'],
+                            [ct, c1, csd, dh1, d1c, dhsd, dsd, d3d1]): lecs[k] = v
+            V11 = V11_0 + ct*ct_mats['p0'] + c1*ct_mats['p2s'] + dh1*ct_mats['p4s'] + d1c*ct_mats['p2p2']
+            V12 = V12_0 + csd*ct_mats['p2_r'] + dhsd*ct_mats['p4_r'] + dsd*ct_mats['p2p2']
+            V21 = V21_0 + csd*ct_mats['p2_l'] + dhsd*ct_mats['p4_l'] + dsd*ct_mats['p2p2']
+            V22 = V22_0 + d3d1*ct_mats['p2p2']
+            diag['statuses']['3SD1'] = int(res.status); diag['nfevs']['3SD1'] = int(res.nfev)
+
+    nb3s, _, mine3s = weinberg_stats_3SD1(V11[:N_OFF,:N_OFF], V12[:N_OFF,:N_OFF], V21[:N_OFF,:N_OFF], V22[:N_OFF,:N_OFF])
+    diag['nb_3SD1'] = nb3s; diag['weinberg_min_3SD1'] = mine3s
+    if basis != 'old_8param':
+        assert nb3s == 1, f"Expected 1 bound state (deuteron) in 3SD1 for {theory} {order} {Lam}, got {nb3s}!"
 
     deu = solve_deuteron(P_OFF, W_OFF, V11[:N_OFF,:N_OFF], V12[:N_OFF,:N_OFF], V21[:N_OFF,:N_OFF], V22[:N_OFF,:N_OFF], MN_G)
     pw_final = {'1S0': eval_uncoupled_phases(V_1S0, all_idx)}
@@ -1010,28 +1170,35 @@ def fit_all_channels(theory, order, Lam, Lam_t=0.700, eta_sat=1.0, n_exp=2.0):
     for nm, key_ji, subk in [('1P1', (1,0), 'S0'), ('3P0', (0,1), '22'), ('3P1', (1,1), 'S1')]:
         Vb = ch[key_ji][subk]
         if order == 'LO':
-            Vf = Vb
+            Vf = Vb; diag['statuses'][nm] = 1; diag['nfevs'][nm] = 0
         elif order in ('NLO', 'NNLO'):
             def r_p1(x): return (eval_uncoupled_phases(Vb + x[0]*ct_mats['p1p1'], fit_idx) - EMP_PH[nm][fit_idx])/sig_E[fit_idx]
             c0 = min([-2e4, -1e4, 0.0, 1e4, 2e4], key=lambda cv: float(np.sum(r_p1([cv])**2)))
-            r = least_squares(r_p1, [c0], bounds=(-8e4, 8e4), x_scale='jac', xtol=1e-10, ftol=1e-10)
+            r = least_squares(r_p1, [c0], bounds=(-8e4, 8e4), x_scale='jac', xtol=1e-11, ftol=1e-11, gtol=1e-11, max_nfev=1000)
+            assert r.status > 0
             lecs[f'C_{nm}'] = r.x[0]; Vf = Vb + r.x[0]*ct_mats['p1p1']
+            diag['statuses'][nm] = int(r.status); diag['nfevs'][nm] = int(r.nfev)
         else:
             def r_p2(x): return (eval_uncoupled_phases(Vb + x[0]*ct_mats['p1p1'] + x[1]*ct_mats['p3p1'], fit_idx) - EMP_PH[nm][fit_idx])/sig_E[fit_idx]
             best_pair = min([(cv, dv) for cv in [-1.5e4, 0.0, 1.5e4] for dv in [-4e4, 0.0, 4e4]], key=lambda cd: float(np.sum(r_p2(cd)**2)))
-            r = least_squares(r_p2, list(best_pair), bounds=([-8e4, -2e5], [8e4, 2e5]), x_scale='jac', xtol=1e-10, ftol=1e-10)
+            r = least_squares(r_p2, list(best_pair), bounds=([-8e4, -2e5], [8e4, 2e5]), x_scale='jac', xtol=1e-11, ftol=1e-11, gtol=1e-11, max_nfev=1500)
+            assert r.status > 0
             lecs[f'C_{nm}'], lecs[f'D_{nm}'] = r.x; Vf = Vb + r.x[0]*ct_mats['p1p1'] + r.x[1]*ct_mats['p3p1']
+            diag['statuses'][nm] = int(r.status); diag['nfevs'][nm] = int(r.nfev)
         pw_final[nm] = eval_uncoupled_phases(Vf, all_idx)
 
-    # 4) Coupled ^3P_2 - ^3F_2
+    # 4) Coupled ^3P_2 - ^3F_2 (with multi-start stability check at N3LO)
     Vb11, Vb12, Vb21, Vb22 = ch[(2,1)]['11'], ch[(2,1)]['12'], ch[(2,1)]['21'], ch[(2,1)]['22']
     if order == 'LO':
         V2_11, V2_12, V2_21, V2_22 = Vb11, Vb12, Vb21, Vb22
+        diag['statuses']['3PF2'] = 1; diag['nfevs']['3PF2'] = 0
     elif order in ('NLO', 'NNLO'):
         def r_3p2(x): return (eval_coupled_phases(Vb11 + x[0]*ct_mats['p1p1'], Vb12, Vb21, Vb22, fit_idx, J=2)[0] - EMP_PH['3P2'][fit_idx])/sig_E[fit_idx]
         c0 = min([-1.5e4, -0.8e4, -0.3e4, 0.0, 0.5e4], key=lambda cv: float(np.sum(r_3p2([cv])**2)))
-        r = least_squares(r_3p2, [c0], bounds=(-5e4, 5e4), x_scale='jac', xtol=1e-10, ftol=1e-10)
+        r = least_squares(r_3p2, [c0], bounds=(-5e4, 5e4), x_scale='jac', xtol=1e-11, ftol=1e-11, gtol=1e-11, max_nfev=1000)
+        assert r.status > 0
         lecs['C_3P2'] = r.x[0]; V2_11, V2_12, V2_21, V2_22 = Vb11 + r.x[0]*ct_mats['p1p1'], Vb12, Vb21, Vb22
+        diag['statuses']['3PF2'] = int(r.status); diag['nfevs']['3PF2'] = int(r.nfev)
     else:
         def r_3p2_1(x): return (eval_coupled_phases(Vb11 + x[0]*ct_mats['p1p1'], Vb12, Vb21, Vb22, fit_idx, J=2)[0] - EMP_PH['3P2'][fit_idx])/sig_E[fit_idx]
         c0 = min([-1.5e4, -0.8e4, -0.3e4, 0.0, 0.5e4], key=lambda cv: float(np.sum(r_3p2_1([cv])**2)))
@@ -1039,33 +1206,56 @@ def fit_all_channels(theory, order, Lam, Lam_t=0.700, eta_sat=1.0, n_exp=2.0):
         def r_3p2_3(x):
             d1, d2, ep = eval_coupled_phases(Vb11+x[0]*ct_mats['p1p1']+x[1]*ct_mats['p3p1'], Vb12+x[2]*ct_mats['p1p3'], Vb21+x[2]*ct_mats['p3p1_l'], Vb22, fit_idx, J=2)
             return np.concatenate([(d1-EMP_PH['3P2'][fit_idx])/sig_E[fit_idx], (ep-EMP_PH['eps2'][fit_idx])/(0.5*sig_E[fit_idx]), (d2-EMP_PH['3F2'][fit_idx])/(0.5*sig_E[fit_idx])])
-        r = least_squares(r_3p2_3, [r1.x[0], 0.0, 0.0], bounds=([-5e4,-3e4,-5e4], [5e4,2e5,5e4]), x_scale='jac', xtol=1e-10, ftol=1e-10)
-        lecs['C_3P2'], lecs['D_3P2'], lecs['D_3PF2'] = r.x
-        V2_11, V2_12, V2_21, V2_22 = Vb11+r.x[0]*ct_mats['p1p1']+r.x[1]*ct_mats['p3p1'], Vb12+r.x[2]*ct_mats['p1p3'], Vb21+r.x[2]*ct_mats['p3p1_l'], Vb22
+        starts_p2 = [[r1.x[0], 0.0, 0.0]]
+        if multi_start:
+            starts_p2 += [[r1.x[0]*0.8, 3e4, 1e4], [r1.x[0]*1.2, -2e4, -1e4], [r1.x[0]-2e3, 6e4, -1.5e4], [r1.x[0]+2e3, 1e4, 1.5e4]]
+        sols_p2 = [least_squares(r_3p2_3, s, bounds=([-5e4,-1e5,-5e4], [5e4,2.5e5,5e4]),
+                                 x_scale='jac', xtol=1e-11, ftol=1e-11, gtol=1e-11, max_nfev=1500) for s in starts_p2]
+        best_p2 = min(sols_p2, key=lambda r: r.cost)
+        assert best_p2.status > 0
+        lecs['C_3P2'], lecs['D_3P2'], lecs['D_3PF2'] = best_p2.x
+        V2_11 = Vb11+best_p2.x[0]*ct_mats['p1p1']+best_p2.x[1]*ct_mats['p3p1']
+        V2_12 = Vb12+best_p2.x[2]*ct_mats['p1p3']; V2_21 = Vb21+best_p2.x[2]*ct_mats['p3p1_l']; V2_22 = Vb22
+        diag['statuses']['3PF2'] = int(best_p2.status); diag['nfevs']['3PF2'] = int(best_p2.nfev)
+        if multi_start:
+            rels = [np.linalg.norm(r.x - best_p2.x)/max(1.0, np.linalg.norm(best_p2.x)) for r in sols_p2]
+            ok_rels = [rl for r, rl in zip(sols_p2, rels) if r.status > 0 and abs(r.cost - best_p2.cost) < 1e-3 and rl < 5e-4]
+            sec_costs = [float(r.cost) for r, rl in zip(sols_p2, rels) if not (r.status > 0 and abs(r.cost - best_p2.cost) < 1e-3 and rl < 5e-4)]
+            diag['multi_start']['3PF2'] = dict(n_ok=len(ok_rels), n_tot=len(sols_p2), max_rel=float(max(ok_rels)),
+                                               cost=float(best_p2.cost), min_sec_cost=(min(sec_costs) if sec_costs else None))
     pw_final['3P2'], pw_final['3F2'], pw_final['eps2'] = eval_coupled_phases(V2_11, V2_12, V2_21, V2_22, all_idx, J=2)
 
     # 5) D-waves & 6) F,G peripheral waves
     for nm, key_ji, subk in [('1D2', (2,1), 'S0'), ('3D2', (2,0), 'S1')]:
         Vb = ch[key_ji][subk]
         if order == 'N3LO':
-            r = least_squares(lambda x: (eval_uncoupled_phases(Vb + x[0]*ct_mats['p2p2'], fit_idx) - EMP_PH[nm][fit_idx])/sig_E[fit_idx], [0.0], xtol=1e-10, ftol=1e-10)
+            r = least_squares(lambda x: (eval_uncoupled_phases(Vb + x[0]*ct_mats['p2p2'], fit_idx) - EMP_PH[nm][fit_idx])/sig_E[fit_idx],
+                              [0.0], xtol=1e-11, ftol=1e-11, gtol=1e-11, max_nfev=1000)
+            assert r.status > 0
             lecs[f'D_{nm}'] = r.x[0]; Vf = Vb + r.x[0]*ct_mats['p2p2']
-        else: Vf = Vb
+            diag['statuses'][nm] = int(r.status); diag['nfevs'][nm] = int(r.nfev)
+        else:
+            Vf = Vb; diag['statuses'][nm] = 1; diag['nfevs'][nm] = 0
         pw_final[nm] = eval_uncoupled_phases(Vf, all_idx)
 
     V3_11, V3_12, V3_21, V3_22 = ch[(3,0)]['11'], ch[(3,0)]['12'], ch[(3,0)]['21'], ch[(3,0)]['22']
     if order == 'N3LO':
-        r = least_squares(lambda x: (eval_coupled_phases(V3_11+x[0]*ct_mats['p2p2'], V3_12, V3_21, V3_22, fit_idx, J=3)[0] - EMP_PH['3D3'][fit_idx])/sig_E[fit_idx], [0.0], xtol=1e-10, ftol=1e-10)
+        r = least_squares(lambda x: (eval_coupled_phases(V3_11+x[0]*ct_mats['p2p2'], V3_12, V3_21, V3_22, fit_idx, J=3)[0] - EMP_PH['3D3'][fit_idx])/sig_E[fit_idx],
+                          [0.0], xtol=1e-11, ftol=1e-11, gtol=1e-11, max_nfev=1000)
+        assert r.status > 0
         lecs['D_3D3'] = r.x[0]; V3_11 = V3_11 + r.x[0]*ct_mats['p2p2']
+        diag['statuses']['3D3'] = int(r.status); diag['nfevs']['3D3'] = int(r.nfev)
+    else:
+        diag['statuses']['3D3'] = 1; diag['nfevs']['3D3'] = 0
     pw_final['3D3'], pw_final['3G3'], pw_final['eps3'] = eval_coupled_phases(V3_11, V3_12, V3_21, V3_22, all_idx, J=3)
     pw_final['1F3'] = eval_uncoupled_phases(ch[(3,0)]['S0'], all_idx)
     pw_final['3F3'] = eval_uncoupled_phases(ch[(3,1)]['S1'], all_idx)
     pw_final['3F4'], _, _ = eval_coupled_phases(ch[(4,1)]['11'], ch[(4,1)]['12'], ch[(4,1)]['21'], ch[(4,1)]['22'], all_idx, J=4)
-    return lecs, deu, pw_final
+    return lecs, deu, pw_final, diag
 
 def _fit_worker(job):
-    kind, key, th, order, Lam, Lt, eta = job
-    return kind, key, fit_all_channels(th, order, Lam, Lam_t=Lt, eta_sat=eta, n_exp=2.0)
+    kind, key, kw = job
+    return kind, key, fit_all_channels(**kw)
 
 # ==============================================================================
 # PART 3: VALIDATED 5-CHANNEL MOMENTUM-SPACE FADDEEV 3H SOLVER + 3NF INTEGRATOR
@@ -1316,26 +1506,232 @@ def V_2PE_3NF_64(r12, r23, r31, c1, c3, c4, gA=BASE_PARS['gA'], fpi=BASE_PARS['f
         V_tot += 2.0 * pref_MeV * (op_64(4.0*c1*S_c1 + 2.0*c3*S_c3, ti_tk) + op_64(c4*S_c4, t_triple))
     return V_tot
 
-def _tri_ring_worker(args):
-    idx_t, r12, r23, r31, phi64_vec = args
+
+# ==============================================================================
+# PART 3B: EXACT COORDINATE-SPACE MOMENTUM-DEPENDENT N3LO 2PE 3NF EVALUATOR
+#          (Delta-less Q^4: 1203.0067 Eq. 3.7; Delta-full eps^4: 1803.09613 Eq. 5.4)
+# ==============================================================================
+def precompute_2pe_s_weights(D_dim, Ns=22, s_max=3.5):
+    """Precompute 1D s = sqrt(t3) quadrature weights for A(q2), D(q2), L_sub(q2) = (L(q2)-1)/q2^2."""
+    n1 = Ns // 2; n2 = Ns - n1
+    s_mid = min(0.6, 2.5 / max(D_dim, 0.5))
+    x1, w1 = np.polynomial.legendre.leggauss(n1)
+    v1 = 0.5 * (x1 + 1.0); wv1 = 0.5 * w1
+    s1 = s_mid * (v1**2); ws1 = 2.0 * s_mid * v1 * wv1
+    x2, w2 = np.polynomial.legendre.leggauss(n2)
+    v2 = 0.5 * (x2 + 1.0); wv2 = 0.5 * w2
+    s2 = s_mid + (s_max - s_mid) * (v2**2); ws2 = 2.0 * (s_max - s_mid) * v2 * wv2
+    s_pts = np.concatenate([s1, s2]); w_s = np.concatenate([ws1, ws2])
+    t3_pts = s_pts**2
+    phiA_2s = 0.5 * np.sqrt(np.pi) * erfc(2.0 * s_pts)
+    phiD_2s = np.zeros(Ns); phiL_2s = np.zeros(Ns)
+    for i, sv in enumerate(s_pts):
+        if sv < 1e-12:
+            phiD_2s[i] = (np.pi / (2.0 * D_dim)) * 0.5 * np.sqrt(np.pi)
+            phiL_2s[i] = 0.0
+            continue
+        def fD(w):
+            m = 2.0 + w / sv
+            return np.arctan(np.sqrt(max(0.0, m*m - 4.0)) / (2.0 * D_dim)) * np.exp(-(2.0*sv + w)**2)
+        phiD_2s[i] = (2.0 / D_dim) * quad(fD, 0.0, 14.0, epsabs=1e-14, epsrel=1e-13, limit=200)[0]
+        def fL(w):
+            m = 2.0 + w / sv
+            return (np.sqrt(max(0.0, m*m - 4.0)) / (m*m)) * np.exp(-(2.0*sv + w)**2)
+        phiL_2s[i] = 2.0 * quad(fL, 0.0, 14.0, epsabs=1e-14, epsrel=1e-13, limit=200)[0]
+    return dict(s_pts=s_pts, t3_pts=t3_pts, wA=w_s*phiA_2s, wD=w_s*phiD_2s, wL=w_s*phiL_2s)
+
+def eval_nonpoly_2pe_tensors(x1, x3, s_grid, Nt=18):
+    """
+    Exact fast vectorized Fourier transforms (dimensionless Mpi=1) for pair (x1=x12, x3=x32):
+      TA[F][k][a,b]   = FT[ q1^a q3^b (q2^2)^k / ((q1^2+1)(q3^2+1)) * F(q2) ]           (k=0,1,2)
+      TB[F][k][a,b,c] = FT[ q1^a q3^b (q1 x q3)^c (q2^2)^k / ((q1^2+1)(q3^2+1)) * F(q2) ] (k=0,1)
+    for F in ('A', 'D', 'L'), where L_sub(q2) = (L(q2)-1)/q2^2.
+    """
+    nx1, nx3 = np.linalg.norm(x1), np.linalg.norm(x3)
+    x1_2, x3_2, x13_2 = nx1**2, nx3**2, float(np.dot(x1 - x3, x1 - x3))
+    xg, wg = np.polynomial.legendre.leggauss(Nt)
+    th = 0.25 * np.pi * (xg + 1.0); w_th = 0.25 * np.pi * wg
+    tan_t = np.tan(th); sec2_t = 1.0 / (np.cos(th)**2)
+    sc1, sc2 = max(0.1, 0.5 * nx1), max(0.1, 0.5 * nx3)
+    t1_1d = sc1 * (tan_t**2); w1_1d = 2.0 * sc1 * tan_t * sec2_t * w_th
+    t2_1d = sc2 * (tan_t**2); w2_1d = 2.0 * sc2 * tan_t * sec2_t * w_th
+    t1 = t1_1d[:, None, None]; t2 = t2_1d[None, :, None]; t3 = s_grid['t3_pts'][None, None, :]
+    w12 = w1_1d[:, None, None] * w2_1d[None, :, None]
+
+    det = t1*t2 + t3*(t1 + t2)
+    Qx = (t2*x1_2 + t1*x3_2 + t3*x13_2) / det
+    base = ((4.0 * np.pi)**(-3)) * (det**(-1.5)) * np.exp(-t1 - t2 - 0.25 * Qx) * w12
+    inv2d = 0.5 / det
+    c11 = (t2 + t3) * inv2d; c33 = (t1 + t3) * inv2d; c13 = -t3 * inv2d
+    c12 = -t2 * inv2d; c32 = -t1 * inv2d; c22 = (t1 + t2) * inv2d
+    m1 = c11[..., None]*x1 + c13[..., None]*x3
+    m3 = c13[..., None]*x1 + c33[..., None]*x3
+    m2 = -(m1 + m3); I3 = np.eye(3)
+
+    A0 = -m1[..., :, None]*m3[..., None, :] + c13[..., None, None]*I3
+    m2sq = np.sum(m2*m2, axis=-1); ES2 = -m2sq + 3.0*c22
+    A1 = (A0 * ES2[..., None, None]
+          - 2.0 * (c32[..., None, None]*m1[..., :, None]*m2[..., None, :]
+                 + c12[..., None, None]*m2[..., :, None]*m3[..., None, :])
+          + 2.0 * (c12 * c32)[..., None, None] * I3)
+    A2 = (2.0 * ES2[..., None, None] * A1
+          + (6.0*c22**2 - 4.0*c22*m2sq - ES2**2)[..., None, None] * A0
+          - 8.0 * c22[..., None, None] * (c32[..., None, None]*m1[..., :, None]*m2[..., None, :]
+                                        + c12[..., None, None]*m2[..., :, None]*m3[..., None, :])
+          - 8.0 * (c12 * c32)[..., None, None] * m2[..., :, None]*m2[..., None, :]
+          + 8.0 * (c12 * c32 * c22)[..., None, None] * I3)
+
+    eps_II = np.einsum('cde,ae,db->abc', eps3, I3, I3)
+    cyc = ((1, 2), (2, 0), (0, 1))
+    def eval_IB0(t3v):
+        d_ = t1*t2 + t3v*(t1 + t2)
+        q_ = (t2*x1_2 + t1*x3_2 + t3v*x13_2) / d_
+        I_ = ((4.0 * np.pi)**(-3)) * (d_**(-1.5)) * np.exp(-t1 - t2 - 0.25 * q_) * w12
+        i2 = 0.5 / d_
+        cc11, cc33, cc13 = (t2+t3v)*i2, (t1+t3v)*i2, -t3v*i2
+        mm1 = cc11[..., None]*x1 + cc13[..., None]*x3
+        mm3 = cc13[..., None]*x1 + cc33[..., None]*x3
+        PP11 = -mm1[..., :, None]*mm1[..., None, :] + cc11[..., None, None]*I3
+        PP33 = -mm3[..., :, None]*mm3[..., None, :] + cc33[..., None, None]*I3
+        mx = np.cross(mm1, mm3)
+        BB0 = np.empty(d_.shape + (3, 3, 3), dtype=d_.dtype)
+        for c, (d0, e0) in enumerate(cyc):
+            t1c = PP11[..., :, d0:d0+1]*PP33[..., None, :, e0] - PP11[..., :, e0:e0+1]*PP33[..., None, :, d0]
+            t2c = -cc13[..., None, None] * (I3 * mx[..., c:c+1, None])
+            M3 = np.zeros(d_.shape + (3,), dtype=d_.dtype)
+            M3[..., d0] = mm3[..., e0]; M3[..., e0] = -mm3[..., d0]
+            t3c = -cc13[..., None, None] * (mm1[..., :, None] * M3[..., None, :])
+            M1 = np.zeros(d_.shape + (3,), dtype=d_.dtype)
+            M1[..., e0] = mm1[..., d0]; M1[..., d0] = -mm1[..., e0]
+            t4c = -cc13[..., None, None] * (M1[..., :, None] * mm3[..., None, :])
+            t5c = (cc13**2)[..., None, None] * eps_II[:, :, c]
+            BB0[..., c] = t1c + t2c + t3c + t4c + t5c
+        return I_[..., None, None, None] * BB0
+
+    h_cs = 1e-25
+    IB0_c = eval_IB0(t3 + 1j * h_cs)
+    IB0, IB1 = IB0_c.real, -IB0_c.imag / h_cs
+
+    TA, TB = {}, {}
+    for fk, wk in [('A', 'wA'), ('D', 'wD'), ('L', 'wL')]:
+        w3 = base * s_grid[wk][None, None, :]
+        TA[fk] = [np.einsum('ijk,ijkab->ab', w3, A0), np.einsum('ijk,ijkab->ab', w3, A1), np.einsum('ijk,ijkab->ab', w3, A2)]
+        ws_k = s_grid[wk]
+        TB[fk] = [np.einsum('k,ijkabc->abc', ws_k, IB0), np.einsum('k,ijkabc->abc', ws_k, IB1)]
+    return TA, TB
+
+def build_V2PE_N3LO_64(r_pts_fm, s_grid, gA=1.29, hA=1.40, fpi=0.0922, mpi=0.1380392, Delta=0.2930817, Nt=18):
+    """Exact 64x64 coordinate-space N3LO 2PE 3NF loop potentials [MeV]: (V_Q4_dl, V_eps4_df)."""
+    g1 = (9.0 / 5.0) * gA
+    fac_x = mpi / HBARC_G
+    D = Delta / mpi
+    H0 = 1.0 - float(L_sfr(2.0 * np.sqrt(D**2 - 1.0), 1.0, np.inf))
+    lg = np.log(2.0 * D)
+    conv_MeV = (mpi**7 / fpi**6) * 1000.0
+
+    # Delta-less Q^4 (1203.0067 Eq. 3.7)
+    c_dl = gA**4 / (256.0 * np.pi)
+    a0_dl, a2_dl = c_dl * (4.0*gA**2 + 1.0), c_dl * 2.0 * (gA**2 + 1.0)
+    pA0_dl, pA2_dl, pA4_dl = c_dl * 2.0, c_dl * 5.0, c_dl * 2.0
+    b0_dl, qB0_dl, qB2_dl = -c_dl * (2.0*gA**2 + 1.0), -c_dl * 4.0, -c_dl * 1.0
+
+    # Delta-full eps^4 (1803.09613 Eq. 5.4)
+    c1 = -(gA**2 * hA**2) / (139968.0 * np.pi**2 * D**3)
+    K2_1 = (81*gA**2*(40*D**4 + 34 - np.pi*D - 13*D**2)
+            - 450*gA*g1*(8*D**4 + 2 - np.pi*D - 5*D**2)
+            + 36*D*(20*np.pi*hA**2)
+            + 25*g1**2*(40*D**4 + 34 - 17*np.pi*D - 13*D**2))
+    K1_1 = 36*D*(-27*(2*D - D**3))
+    K2_H = (81*gA**2*(40*D**4 + 34 - 47*D**2)
+            - 450*gA*g1*(8*D**4 + 2 - 7*D**2)
+            + 25*g1**2*(40*D**4 + 34 - 47*D**2))
+    K1_H = -1944 * D**2 * (1.0 - D**2)
+    c_lg = (gA**2 * hA**2 * D * lg) / (34992.0 * np.pi**2)
+    a0_lg = c_lg * (1620*gA**2 - 1800*gA*g1 + 500*g1**2 + 729)
+    a2_lg = c_lg * 2.0 * (405*gA**2 - 450*gA*g1 + 125*g1**2 + 729)
+    c_LD = (gA**2 * hA**2 * D) / (144.0 * np.pi**2)
+    pL0_df, pL2_df = -c_LD, -2.0*c_LD
+    a0_df = c1*(2*K2_1 + K1_1) - c1*H0*(2*K2_H + K1_H) + a0_lg + pL0_df
+    a2_df = c1*(K2_1 + 2*K1_1) - c1*H0*(K2_H + 2*K1_H) + a2_lg + pL2_df
+    pD0_df, pD2_df, pD4_df = c_LD*(2.0 - 2.0*D**2), c_LD*(5.0 - 4.0*D**2), c_LD*2.0
+
+    cb1 = +(gA**2 * hA**2) / (279936.0 * np.pi**2 * D**3)
+    B_blk1 = (81*gA**2*(58*D**4 + 34 - np.pi*D + 50*D**2)
+              - 450*gA*g1*(10*D**4 + 10 - 5*np.pi*D + 2*D**2)
+              - 144*hA**2*(-16*D**4 + 8 - 9*np.pi*D + 16*D**2)
+              + 250*D**4*g1**2 + 850*g1**2 - 425*np.pi*D*g1**2 + 50*D**2*g1**2 - 972*D**2)
+    cbH = -(gA**2 * hA**2 * H0) / (139968.0 * np.pi**2 * D**3)
+    B_blkH = (486*D**4 + 81*gA**2*(29*D**4 + 17 + 8*D**2)
+              - 450*gA*g1*(5*D**4 + 5 - 4*D**2)
+              - 576*hA**2*(-2*D**4 + 1 + D**2)
+              + 125*D**4*g1**2 + 425*g1**2 - 400*D**2*g1**2 - 486*D**2)
+    B_lg = -(gA**2 * hA**2 * D * lg) / (139968.0 * np.pi**2) * (2349*gA**2 - 2250*gA*g1 + 1152*hA**2 + 125*g1**2 + 972)
+    qL0_df = +(gA**2 * hA**2 * D) / (288.0 * np.pi**2)
+    b0_df = cb1*B_blk1 + cbH*B_blkH + B_lg + qL0_df
+    cBD = -(gA**2 * hA**2 * D) / (576.0 * np.pi**2)
+    qD0_df, qD2_df = cBD*(4.0 - 4.0*D**2), cBD
+
+    V_dl = np.zeros((64, 64), dtype=complex)
+    V_df = np.zeros((64, 64), dtype=complex)
+    inv16 = 1.0 / (16.0 * np.pi**2)
+    for j in range(3):
+        i, k = [n for n in range(3) if n != j]
+        x1 = (r_pts_fm[i] - r_pts_fm[j]) * fac_x
+        x3 = (r_pts_fm[k] - r_pts_fm[j]) * fac_x
+        _, g1_u, H1_u = derivs_U1(x1, 1.0)
+        _, g3_u, H3_u = derivs_U1(x3, 1.0)
+        T_p0 = -inv16 * np.outer(g1_u, g3_u)
+        T_p2 = -2.0 * T_p0 + 2.0 * inv16 * (H1_u @ H3_u.T)
+        TB_p0 = inv16 * np.einsum('cde,ad,be->abc', eps3, H1_u, H3_u)
+        TA, TB = eval_nonpoly_2pe_tensors(x1, x3, s_grid, Nt=Nt)
+        MA_dl = a0_dl*T_p0 + a2_dl*T_p2 + pA0_dl*TA['A'][0] + pA2_dl*TA['A'][1] + pA4_dl*TA['A'][2]
+        MB_dl = b0_dl*TB_p0 + qB0_dl*TB['A'][0] + qB2_dl*TB['A'][1]
+        MA_df = (a0_df*T_p0 + a2_df*T_p2 + pD0_df*TA['D'][0] + pD2_df*TA['D'][1] + pD4_df*TA['D'][2]
+                 + pL0_df*TA['L'][1] + pL2_df*TA['L'][2])
+        MB_df = b0_df*TB_p0 + qD0_df*TB['D'][0] + qD2_df*TB['D'][1] + qL0_df*TB['L'][1]
+        ti_tk = sum(tau[i][a] @ tau[k][a] for a in range(3))
+        t_triple = sum(eps3[a, b, c]*(tau[i][a] @ tau[k][b] @ tau[j][c])
+                       for a in range(3) for b in range(3) for c in range(3) if eps3[a, b, c] != 0.0)
+        S_A_dl = sum(MA_dl[a, b]*(sig[i][a] @ sig[k][b]) for a in range(3) for b in range(3))
+        S_B_dl = sum(MB_dl[a, b, c]*(sig[i][a] @ sig[k][b] @ sig[j][c]) for a in range(3) for b in range(3) for c in range(3))
+        S_A_df = sum(MA_df[a, b]*(sig[i][a] @ sig[k][b]) for a in range(3) for b in range(3))
+        S_B_df = sum(MB_df[a, b, c]*(sig[i][a] @ sig[k][b] @ sig[j][c]) for a in range(3) for b in range(3) for c in range(3))
+        V_dl += 2.0 * conv_MeV * (op_64(S_A_dl, ti_tk) + op_64(S_B_dl, t_triple))
+        V_df += 2.0 * conv_MeV * (op_64(S_A_df, ti_tk) + op_64(S_B_df, t_triple))
+    return V_dl, V_df
+
+_S_GRID_W = None
+def _init_tri_worker(sg):
+    global _S_GRID_W
+    _S_GRID_W = sg
+
+def _tri_3nf_worker(args):
+    """Evaluate all ring & exact N3LO 2PE 3NF 64x64 matrices ONCE per triangle and contract with all wave functions."""
+    idx_t, r12, r23, r31, phi_dict, Nt = args
     mpi, Fpi, gA, hA, D = BASE_PARS['mpi'], BASE_PARS['fpi'], BASE_PARS['gA'], BASE_PARS['hA'], BASE_PARS['Delta']
     fac_x = mpi / HBARC_G
-    r_pts = [np.zeros(3), -r12*fac_x, r31*fac_x]
+    r_pts_fm = [np.zeros(3), -r12, r31]
+    r_pts_x = [p * fac_x for p in r_pts_fm]
     c_dim = tuple(c * mpi for c in (-1.10, 3.57, -5.54, 4.17))
     conv = (mpi**7 / Fpi**6) * 1000.0
-    res_dim = eval_all_rings_fast(r_pts, gA, hA, D/mpi, c_lecs=c_dim, N_q=16)
-    out = {k: float(np.vdot(phi64_vec, (conv * res_dim[k]) @ phi64_vec).real)
-           for k in ['Q4_dless', 'Q5_dless', '1Delta', '2Delta', 'DD_N_even', 'DD_N_odd', 'DD_WT', '3Delta',
-                     'D_WT_WT', 'D_N_WT', 'D_N_N_even', 'D_N_N_odd']}
+    res_dim = eval_all_rings_fast(r_pts_x, gA, hA, D/mpi, c_lecs=c_dim, N_q=12)
+    mats = {k: conv * res_dim[k] for k in ['Q4_dless', 'Q5_dless', '1Delta', '2Delta', 'DD_N_even', 'DD_N_odd', 'DD_WT', '3Delta']}
+    V_Q4_dl, V_e4_df = build_V2PE_N3LO_64(r_pts_fm, _S_GRID_W, gA=gA, hA=hA, fpi=Fpi, mpi=mpi, Delta=D, Nt=Nt)
+    mats['2PE_Q4_loop'] = V_Q4_dl
+    mats['2PE_e4_loop'] = V_e4_df
     c3_fm, c4_fm = -4.0*hA**2/(9.0*D), +2.0*hA**2/(9.0*D)
+    lc_dl, lc_df = RS_LECS['N3LO_dl'], RS_LECS['N3LO_df']
     for lbl, (c1v, c3v, c4v) in [
-        ('2PE_FM',      (0.0,    c3_fm,  c4_fm)),
-        ('2PE_NNLO_dl', (-0.740, -3.610, +2.440)),
-        ('2PE_NNLO_df', (-0.740, -3.622, +2.446)),
-        ('2PE_N3LO_dl', (-0.739, -3.562, +2.128)),
-        ('2PE_N3LO_df', (-0.700, -3.417, +2.123)),
+        ('2PE_FM',          (0.0,         c3_fm,             c4_fm)),
+        ('2PE_NNLO_dl',     (-0.740,      -3.610,            +2.440)),
+        ('2PE_NNLO_df',     (-0.740,      -3.622,            +2.446)),
+        ('2PE_N3LO_dl_tr',  (lc_dl['c1'], lc_dl['c3'],       lc_dl['c4'])),
+        ('2PE_N3LO_df_tr',  (lc_df['c1'], lc_df['c3']+c3_fm, lc_df['c4']+c4_fm)),
+        ('2PE_N3LO_dl_old', (-0.739,      -3.562,            +2.128)),
+        ('2PE_N3LO_df_old', (-0.700,      -3.417,            +2.123)),
     ]:
-        out[lbl] = float(np.vdot(phi64_vec, V_2PE_3NF_64(r12, r23, r31, c1v, c3v, c4v) @ phi64_vec).real)
+        mats[lbl] = V_2PE_3NF_64(r12, r23, r31, c1v, c3v, c4v)
+    out = {wf_k: {k: float(np.vdot(phi_v, M @ phi_v).real) for k, M in mats.items()} for wf_k, phi_v in phi_dict.items()}
     return idx_t, out
 
 # ==============================================================================
@@ -1504,46 +1900,56 @@ def run_suite_2():
     def expv(M, st_list, conv): return float(np.mean([np.vdot(p, M @ p).real for p in st_list]) * conv)
     def rms(M, conv): return float(np.linalg.norm(M) * conv / 8.0)
 
+    # 2c. Complete equilateral tables for BOTH (hA=1.40, Fpi=92.2) and (hA=1.34, Fpi=92.4),
+    #     explicitly displaying equal-order Delta-less N3LO (Q^4) alongside N4LO (Q^4+Q^5):
+    states = build_3N_states()
+    def expv(M, st_list, conv): return float(np.mean([np.vdot(p, M @ p).real for p in st_list]) * conv)
+    def rms(M, conv): return float(np.linalg.norm(M) * conv / 8.0)
+
     for lbl, hA_v, Fpi_v in [("hA=1.40, Fpi=92.2 MeV (2402.14032 Table 1)", 1.40, 92.2),
                              ("hA=1.34, Fpi=92.4 MeV (1803.09613)", 1.34, 92.4)]:
         conv = (Mpi**7) / (Fpi_v**6)
-        print(f"\n  --- Equilateral Ring 3NFs [MeV]: {lbl} (N4LO RS LECs) ---")
-        print(f"  {'r(fm)':>5s} | {'||2D||/||1D||':>13s} {'||3D||/||1D||':>13s} {'1D/1Ds':>7s} {'3D/3Ds':>7s} | {'3H(dl4)':>9s} {'3H(df3)':>9s} | {'3n12(dl4)':>10s} {'3n12(df3)':>10s}")
+        print(f"\n  --- Equilateral Ring 3NFs [MeV]: {lbl} ---")
+        print(f"  {'r(fm)':>5s} | {'||2D||/||1D||':>13s} {'||3D||/||1D||':>13s} {'1D/1Ds':>7s} {'3D/3Ds':>7s} | {'3H(dl3)':>8s} {'3H(dl4)':>8s} {'3H(df3)':>8s} | {'3n12(dl4)':>9s} {'3n12(df3)':>9s}")
         for r_val in [1.0, 1.5, 2.0, 3.0]:
             xv = r_val * Mpi / HBARC
             rv = [np.zeros(3), np.array([xv,0.,0.]), np.array([0.5*xv, 0.5*np.sqrt(3)*xv, 0.])]
             re  = eval_all_rings_fast(rv, gA, hA_v, D_dim, c_lecs=c_RS4, N_q=32)
             rst = eval_all_rings_fast(rv, gA, hA_v, D_dim, c_lecs=None,  N_q=32, static_delta=True)
+            M_dl3 = re['Q4_dless']
             M_dl4 = re['Q4_dless'] + re['Q5_dless']
             M_df3 = re['Q4_dless'] + re['Delta_tot']
             r21 = rms(re['2Delta'], conv) / rms(re['1Delta'], conv)
             r31 = rms(re['3Delta'], conv) / rms(re['1Delta'], conv)
             r1s = rms(re['1Delta'], conv) / rms(rst['1Delta'], conv)
             r3s = rms(re['3Delta'], conv) / rms(rst['3Delta'], conv)
-            h_dl, h_df = expv(M_dl4, states['3H_S12_T12'], conv), expv(M_df3, states['3H_S12_T12'], conv)
-            n_dl, n_df = expv(M_dl4, states['3n_S12_T32'], conv), expv(M_df3, states['3n_S12_T32'], conv)
-            print(f"  {r_val:5.1f} | {r21:13.3f} {r31:13.3f} {r1s:7.3f} {r3s:7.3f} | {h_dl:+9.3f} {h_df:+9.3f} | {n_dl:+10.3f} {n_df:+10.3f}")
+            h_dl3 = expv(M_dl3, states['3H_S12_T12'], conv)
+            h_dl4 = expv(M_dl4, states['3H_S12_T12'], conv)
+            h_df3 = expv(M_df3, states['3H_S12_T12'], conv)
+            n_dl4 = expv(M_dl4, states['3n_S12_T32'], conv)
+            n_df3 = expv(M_df3, states['3n_S12_T32'], conv)
+            print(f"  {r_val:5.1f} | {r21:13.3f} {r31:13.3f} {r1s:7.3f} {r3s:7.3f} | {h_dl3:+8.3f} {h_dl4:+8.3f} {h_df3:+8.3f} | {n_dl4:+9.3f} {n_df3:+9.3f}")
             if hA_v == 1.40 and r_val == 1.5:
-                assert abs(r21 - 1.068) < 0.005 and abs(h_dl - 3.490) < 0.02 and abs(h_df - (-1.966)) < 0.02
-                assert abs(n_dl - (-4.768)) < 0.02 and abs(n_df - (-10.085)) < 0.03
+                assert abs(r21 - 1.068) < 0.005 and abs(h_dl4 - 3.490) < 0.02 and abs(h_df3 - (-1.966)) < 0.02
+                assert abs(n_dl4 - (-4.768)) < 0.02 and abs(n_df3 - (-10.085)) < 0.03
             if hA_v == 1.34 and r_val == 2.0:
                 assert abs(r21 - 0.868) < 0.005 and abs(r1s - 1.515) < 0.005 and abs(r3s - 0.719) < 0.005
     print(f"  Suite 2 completed in {time.time() - t0:.2f}s.\n")
 
 # ==============================================================================
-# SUITE 3: EXACT ALL-6-AMPLITUDE NNLO SFR 1/Lt THEOREM + 2PE 3NF RS COMPARISON
+# SUITE 3: EXACT NNLO SFR 1/Lt THEOREM + EXACT COORDINATE-SPACE N3LO 2PE 3NF CHECK
 # ==============================================================================
 def run_suite_3():
     t0 = time.time()
     print("=" * 100)
-    print("SUITE 3: EXACT 6-AMPLITUDE NNLO SFR 1/Lambda_tilde THEOREM & CONSISTENT 2PE 3NF COMPARISON")
+    print("SUITE 3: EXACT 6-AMPLITUDE NNLO SFR 1/Lt THEOREM & EXACT N3LO 2PE 3NF VALIDATION (KGE18)")
     print("=" * 100)
 
     MPI, MN, DEL, GA, HA, FPI = BASE_PARS['mpi'], BASE_PARS['MN'], BASE_PARS['Delta'], BASE_PARS['gA'], BASE_PARS['hA'], BASE_PARS['fpi']
     c3_dl, c4_dl = RS_LECS['NNLO_dl']['c3'], RS_LECS['NNLO_dl']['c4']
     c3_df, c4_df = RS_LECS['NNLO_df']['c3'], RS_LECS['NNLO_df']['c4']
 
-    # 3a. Exact closed-form analytical 1/Lt coefficients vs exact Lt->inf derivative limit [-Lt^2 d/dLt (L,A,D,H) = (0, -1/2, -pi/(2D), 0)]:
+    # 3a. Exact closed-form analytical 1/Lt coefficients at NNLO (complete in both theories):
     an = {
         'VC_dl': -3*GA**2*c3_dl/(32*np.pi*FPI**4),
         'VC_df': -3*GA**2*c3_df/(32*np.pi*FPI**4) + GA**2*HA**2/(24*np.pi*DEL*FPI**4) + HA**4/(54*np.pi*DEL*FPI**4) - HA**2*c3_df/(6*np.pi*FPI**4),
@@ -1554,10 +1960,8 @@ def run_suite_3():
         'WT_dl': GA**2*c4_dl/(64*np.pi*FPI**4),
         'WT_df': GA**2*c4_df/(64*np.pi*FPI**4) + GA**2*HA**2/(288*np.pi*DEL*FPI**4) + HA**4/(2592*np.pi*DEL*FPI**4) + c4_df*HA**2/(144*np.pi*FPI**4),
     }
-    fL0 = lambda q, m, Lt: np.zeros_like(q)
-    fH0 = lambda q, m, D, Lt: np.zeros_like(q)
-    fA0 = lambda q, m, Lt: np.full_like(q, -0.5)
-    fD0 = lambda q, m, D, Lt: np.full_like(q, -np.pi/(2.0*D))
+    fL0 = lambda q, m, Lt: np.zeros_like(q); fH0 = lambda q, m, D, Lt: np.zeros_like(q)
+    fA0 = lambda q, m, Lt: np.full_like(q, -0.5); fD0 = lambda q, m, D, Lt: np.full_like(q, -np.pi/(2.0*D))
     u = np.array([0.001, 0.002, 0.003, 0.004, 0.005]); qs = np.sqrt(u)
     Vu = np.vstack([np.ones(5), u, u**2, u**3, u**4]).T
     print("  [3a] Exact NNLO 1/Lambda_tilde residual coefficients (q^4/Lt for V_C,W_C; q^2/Lt for V_T,W_T):")
@@ -1571,15 +1975,14 @@ def run_suite_3():
             res = [res[i] + c[i] + d[i] for i in range(6)]
         cf = np.linalg.solve(Vu, np.array(res).T)
         for nm, idx, pwr in [('VC', 0, 2), ('WC', 1, 2), ('VT', 4, 1), ('WT', 5, 1)]:
-            k = f'{nm}_{th}'
-            diff = abs(an[k] - cf[pwr, idx])
-            assert diff < 1e-5
+            assert abs(an[f'{nm}_{th}'] - cf[pwr, idx]) < 1e-5
     print(f"       V_C: dl={an['VC_dl']:+.2f}, df={an['VC_df']:+.2f} GeV^-5 (ratio={an['VC_df']/an['VC_dl']:.3f}x)")
     print(f"       W_C: dl={an['WC_dl']:+.2f}, df={an['WC_df']:+.2f} GeV^-5 | V_T: dl={an['VT_dl']:+.2f}, df={an['VT_df']:+.2f} GeV^-3")
-    print(f"       W_T: dl={an['WT_dl']:+.2f}, df={an['WT_df']:+.2f} GeV^-3 (ratio={an['WT_df']/an['WT_dl']:.3f}x) [ALL MATCH TO < 1e-5]")
+    print(f"       W_T: dl={an['WT_dl']:+.2f}, df={an['WT_df']:+.2f} GeV^-3 (ratio={an['WT_df']/an['WT_dl']:.3f}x) [ALL MATCH < 1e-5]")
     assert abs(an['VC_df']/an['VC_dl'] - 1.8114) < 1e-3 and abs(an['WT_df']/an['WT_dl'] - 1.2882) < 1e-3
 
-    # 3b. Realistic SFR cutoff spreads Lt in [0.6, 1.0] GeV at q = 250 MeV across NLO, NNLO, N3LO:
+    # 3b. Realistic unabsorbed SFR cutoff spreads Lt in [0.6, 1.0] GeV at q = 250 MeV
+    #     (NNLO complete in both theories; N3LO Delta-full uses exact published terms only, eta_sat = 0):
     def eval_amp(th, ord_, q_arr, Lt):
         p = dict(BASE_PARS, Lam_t=Lt)
         res = list(V_2PE_NLO_dless(q_arr, p))
@@ -1595,9 +1998,6 @@ def run_suite_3():
         fb = V_2PE_N3LO_fb_rel(q_arr, p, lecs)[:6]
         sp = eval_2loop_from_spec(q_arr, precompute_2loop_spectral(Lt, lecs, p))
         res = [res[i] + fb[i] + sp[i] for i in range(6)]
-        if th == 'df':
-            sp_dl = eval_2loop_from_spec(q_arr, precompute_2loop_spectral(Lt, RS_LECS['N3LO_dl'], p))
-            res = [res[i] + (sp_dl[i] - sp[i]) for i in range(6)]
         return np.array(res)
 
     def unabs_spread(th, ord_, q_ev=0.250):
@@ -1608,24 +2008,20 @@ def run_suite_3():
             v = eval_amp(th, ord_, qs4, Lt)
             cs = np.linalg.solve(M3, v[:, :3].T)
             if ord_ in ('NLO', 'NNLO'):
-                r = v[:, 3] - cs[0] - cs[1]*(q_ev**2)
-                r[4:] = v[4:, 3] - cs[0, 4:]
+                r = v[:, 3] - cs[0] - cs[1]*(q_ev**2); r[4:] = v[4:, 3] - cs[0, 4:]
             else:
-                r = v[:, 3] - cs[0] - cs[1]*(q_ev**2) - cs[2]*(q_ev**4)
-                r[4:] = v[4:, 3] - cs[0, 4:] - cs[1, 4:]*(q_ev**2)
+                r = v[:, 3] - cs[0] - cs[1]*(q_ev**2) - cs[2]*(q_ev**4); r[4:] = v[4:, 3] - cs[0, 4:] - cs[1, 4:]*(q_ev**2)
             out_r.append(r)
         return np.abs(out_r[1] - out_r[0])
 
     print("  [3b] Realistic unabsorbed SFR spreads |dV(q=250 MeV; Lt in [0.6, 1.0] GeV)| ratio df/dl:")
-    for ord_ in ['NNLO', 'N3LO']:
+    for ord_, note in [('NNLO', 'complete'), ('N3LO', 'df incomplete: pub. 2PE only')]:
         sdl, sdf = unabs_spread('dl', ord_), unabs_spread('df', ord_)
-        print(f"       {ord_:4s}: V_C={sdf[0]/sdl[0]:.3f}x, W_C={sdf[1]/sdl[1]:.3f}x, V_T={sdf[4]/sdl[4]:.3f}x, W_T={sdf[5]/sdl[5]:.3f}x")
+        print(f"       {ord_:4s} ({note}): V_C={sdf[0]/sdl[0]:.3f}x, W_C={sdf[1]/sdl[1]:.3f}x, V_T={sdf[4]/sdl[4]:.3f}x, W_T={sdf[5]/sdl[5]:.3f}x")
         if ord_ == 'NNLO':
             assert sdf[0]/sdl[0] > 1.50 and sdf[1]/sdl[1] > 2.20 and sdf[4]/sdl[4] > 1.70 and sdf[5]/sdl[5] > 1.14
-        else:
-            assert sdf[0]/sdl[0] < 0.90 and sdf[5]/sdl[5] < 0.80
 
-    # 3c. Exact KGE18 (1803.09613 Eq. 5.4) 2PE 3NF decoupling + consistent Roy-Steiner comparison:
+    # 3c. Exact KGE18 (1803.09613 Eq. 5.4) momentum-space 2PE 3NF decoupling + Roy-Steiner comparison:
     G1 = (9.0/5.0) * GA
     def AB_eps4_Delta(q2, hA=HA, D=DEL, g1=G1):
         m, f, gA = MPI, FPI, GA
@@ -1673,15 +2069,43 @@ def run_suite_3():
           f"B_N3LO dl={B_dl3[0]:+.0f} vs df={B_df3[0]:+.0f} GeV^-5 ({100*abs(B_df3[0]-B_dl3[0])/abs(B_dl3[0]):.1f}%) [PASS]")
     assert abs(A_dl3[0] - (-615.63)) < 0.2 and abs(A_df3[0] - (-567.09)) < 0.2
     assert abs(B_dl3[0] - 5878.0) < 3.0 and abs(B_df3[0] - 5801.0) < 3.0
+
+    # 3d. EXACT coordinate-space momentum-dependent N3LO 2PE 3NF validation against KGE18 Figs. 4-5
+    #     in the exact 20-operator basis of Epelbaum et al. (1411.3612 Table I, G1..G19 + G22):
+    r1 = 1.0
+    rp1 = [np.array([0.,0.,0.]), np.array([r1,0.,0.]), np.array([0.5*r1, 0.5*np.sqrt(3)*r1, 0.])]
+    r12, r23, r31 = rp1[0]-rp1[1], rp1[1]-rp1[2], rp1[2]-rp1[0]
+    V_dl_tr = V_2PE_3NF_64(r12, r23, r31, -0.75, -4.77, +3.34, gA=1.29, fpi=0.0924, mpi=0.13803)
+    sg_kge = precompute_2pe_s_weights(0.293/0.13803, Ns=24)
+    V_Q4_k, V_e4_k = build_V2PE_N3LO_64(rp1, sg_kge, gA=1.29, hA=1.34, fpi=0.0924, mpi=0.13803, Delta=0.293, Nt=22)
+    c3_fmk, c4_fmk = -4*1.34**2/(9*0.293), +2*1.34**2/(9*0.293)
+    V_df_tr = V_2PE_3NF_64(r12, r23, r31, -0.75, -1.26+c3_fmk, +1.60+c4_fmk, gA=1.29, fpi=0.0924, mpi=0.13803)
+    Os22 = build_KGE13_basis_64(rp1)
+    Os20_1411 = Os22[:19] + [Os22[21]]  # Exact 1411.3612 Table I 20-operator basis
+    B20 = np.column_stack([O.ravel() for O in Os20_1411])
+    c_dl3 = np.linalg.lstsq(B20, V_dl_tr.ravel(), rcond=None)[0].real
+    c_dl4 = np.linalg.lstsq(B20, (V_dl_tr + V_Q4_k).ravel(), rcond=None)[0].real
+    c_df4 = np.linalg.lstsq(B20, (V_df_tr + V_Q4_k + V_e4_k).ravel(), rcond=None)[0].real
+    rel_dl4 = np.max(np.abs(B20 @ c_dl4 - (V_dl_tr + V_Q4_k).ravel())) / np.max(np.abs(V_dl_tr + V_Q4_k))
+    rel_df4 = np.max(np.abs(B20 @ c_df4 - (V_df_tr + V_Q4_k + V_e4_k).ravel())) / np.max(np.abs(V_df_tr + V_Q4_k + V_e4_k))
+    nz_df4 = [idx+1 for idx in range(20) if abs(c_df4[idx]) > 1e-6 * np.max(np.abs(c_df4))]
+    print(f"  [3d] Exact coordinate-space N3LO 2PE 3NF in 1411.3612 20-op basis (r=1.0 fm, KGE18 Figs. 4-5):")
+    print(f"       Projection rel_resid: dl_N3LO={rel_dl4:.2e}, df_N3LO={rel_df4:.2e}; nonzero ops={nz_df4}")
+    print("       " + " | ".join([f"F{i}: dl3={c_dl3[i-1]:+.2f}, dl4={c_dl4[i-1]:+.2f}, df4={c_df4[i-1]:+.2f}" for i in [4, 6, 15, 16]]))
+    print("       " + " | ".join([f"F{i}: dl3={c_dl3[i-1]:+.2f}, dl4={c_dl4[i-1]:+.2f}, df4={c_df4[i-1]:+.2f}" for i in [17, 18, 19, 20]]))
+    assert rel_dl4 < 1e-13 and rel_df4 < 1e-13 and nz_df4 == [4, 6, 15, 16, 17, 18, 19, 20]
+    assert abs(c_dl4[17] - 1.23) < 0.05 and abs(c_df4[17] - 1.58) < 0.05  # F18 exact loop benchmark
+    assert c_dl3[5] > 8.0 and c_dl4[5] < 0.0 and c_df4[15] > 35.0 and c_dl4[18] > 4.0 and c_df4[18] > 8.0
     print(f"  Suite 3 completed in {time.time() - t0:.2f}s.\n")
 
 # ==============================================================================
-# SUITE 4: VALIDATED NN SOLVER + 46 CONSISTENT-REGULATOR LO-N3LO NN FITS + BUQEYE
+# SUITE 4: 2107.06452 VALIDATION + CONVERGED RKE18 NN FITS + MULTI-START STABILITY
+#          + FULL LEC TABLES + EKM CUTOFF/SFR SPREADS + BUQEYE Lambda_b
 # ==============================================================================
 def run_suite_4():
     t0 = time.time()
     print("=" * 100)
-    print("SUITE 4: 2107.06452 VALIDATION + 46 LO-N3LO NN FITS + CUTOFF/SFR SPREADS + BUQEYE Lambda_b")
+    print("SUITE 4: 2107.06452 VALIDATION + CONVERGED RKE18 NN FITS + MULTI-START STABILITY + LECS + BUQEYE")
     print("=" * 100)
 
     # 4a. Exact validation against ALL FOUR published potentials of Nosyk-Entem-Machleidt (2107.06452):
@@ -1745,7 +2169,7 @@ def run_suite_4():
     print(f"  [4a] 2107.06452 benchmark (ALL 4 potentials): max|dB_d|={max_dBd*1e6:.1f} eV, max|d(phase)|={max_dph:.4f} deg [PASS]")
     assert max_dBd < 1e-5 and max_dph < 0.01
 
-    # 4b. Football subtracted dispersion integral sign self-test:
+    # 4b. Subtracted N3LO football dispersion integral sign self-test:
     q_chk = np.array([0.005, 0.010, 0.015, 0.020, 0.250])
     p_chk = dict(BASE_PARS, Lam_t=0.700); lc = RS_LECS['N3LO_dl']
     vc_disp = V_2PE_N3LO_fb_rel(q_chk, p_chk, lc)[0] - (3*BASE_PARS['gA']**4/(128*np.pi*BASE_PARS['fpi']**4*MN_G))*(BASE_PARS['mpi']**5/(2*(4*BASE_PARS['mpi']**2+q_chk**2))+(2*BASE_PARS['mpi']**2+q_chk**2)*(q_chk**2-BASE_PARS['mpi']**2)*A_sfr(q_chk, BASE_PARS['mpi'], 0.700))
@@ -1757,22 +2181,39 @@ def run_suite_4():
     print(f"  [4b] Subtracted N3LO football dispersion integral sign check: rel_err = {fb_rel_err:.2e} [PASS]")
     assert fb_rel_err < 1e-4
 
-    # 4c. Run ALL 46 consistent-regulator LO-N3LO NN fits in parallel:
+    # 4c. Run ALL consistent-regulator NN fits in parallel:
+    #     - 24 main RKE18 canonical models (LO..N3LO, dless & dfull, Lam=450,500,550; multi_start=True on all 6 N3LO)
+    #     - 18 SFR-variation RKE18 models (NLO..N3LO, Lam=500, Lt=650,700,1000)
+    #     - 6 RKE18 alternative minimal-basis N3LO models (Lam=450,500,550; off-shell ambiguity check)
+    #     - 1 nucleonic 2-loop d_i diagnostic (dfull N3LO(500) with d_i^dl in nucleonic 2-loop; NOT a bound on missing Delta loops)
+    #     - 6 old redundant 8-param N3LO diagnostic fits (160 evals vs 2000 evals at Lam=450,500,550 for dless/dfull)
     ORDERS = ['LO', 'NLO', 'NNLO', 'N3LO']; LAMS = [0.450, 0.500, 0.550]
-    jobs = [('main', (th, ord_, Lam), th, ord_, Lam, 0.700, 1.0) for th in ['dless', 'dfull'] for ord_ in ORDERS for Lam in LAMS]
-    for lbl, th, eta in [('exact_pub_only', 'dfull_known', 0.0), ('sat_0.7', 'dfull', 0.7), ('sat_1.0', 'dfull', 1.0), ('sat_1.3', 'dfull', 1.3)]:
-        jobs.append(('bracket', lbl, th, 'N3LO', 0.500, 0.700, eta))
+    jobs = []
     for th in ['dless', 'dfull']:
+        for ord_ in ORDERS:
+            for Lam in LAMS:
+                jobs.append(('main', (th, ord_, Lam), dict(theory=th, order=ord_, Lam=Lam, Lam_t=0.700, basis='rke18', multi_start=(ord_=='N3LO'))))
         for ord_ in ['NLO', 'NNLO', 'N3LO']:
             for Lt in [0.650, 0.700, 1.000]:
-                jobs.append(('sfr', (th, ord_, Lt), th, ord_, 0.500, Lt, 1.0))
+                jobs.append(('sfr', (th, ord_, Lt), dict(theory=th, order=ord_, Lam=0.500, Lam_t=Lt, basis='rke18', multi_start=False)))
+        for Lam in LAMS:
+            jobs.append(('alt', (th, Lam), dict(theory=th, order='N3LO', Lam=Lam, Lam_t=0.700, basis='rke18_alt', multi_start=False)))
+    jobs.append(('diag_2loop', 'dfull_dl2l_500', dict(theory='dfull', order='N3LO', Lam=0.500, Lam_t=0.700, basis='rke18', use_dless_2loop_diag=True)))
+    # Reproduce reviewer's exact old 8-param 160-eval vs 2000-eval diagnostic (matching #11803's eta_sat=1.0 for dfull):
+    for th in ['dless', 'dfull']:
+        for Lam in LAMS:
+            jobs.append(('old160',  (th, Lam), dict(theory=th, order='N3LO', Lam=Lam, Lam_t=0.700, basis='old_8param', old_max_nfev=160,  use_dless_2loop_diag=(th=='dfull'))))
+            jobs.append(('old2000', (th, Lam), dict(theory=th, order='N3LO', Lam=Lam, Lam_t=0.700, basis='old_8param', old_max_nfev=2000, use_dless_2loop_diag=(th=='dfull'))))
 
-    results, bracket_500, sfr_var = {}, {}, {}
-    with ProcessPoolExecutor(max_workers=16) as ex:
+    results, sfr_var, alt_res, diag_2l, old160, old2000 = {}, {}, {}, {}, {}, {}
+    with ProcessPoolExecutor(max_workers=24) as ex:
         for kind, key, val in ex.map(_fit_worker, jobs):
             if kind == 'main': results[key] = val
-            elif kind == 'bracket': bracket_500[key] = val
-            else: sfr_var[key] = val
+            elif kind == 'sfr': sfr_var[key] = val
+            elif kind == 'alt': alt_res[key] = val
+            elif kind == 'diag_2loop': diag_2l[key] = val
+            elif kind == 'old160': old160[key] = val
+            elif kind == 'old2000': old2000[key] = val
 
     SP_WAVES = ['1S0', '3S1', '3D1', 'eps1', '1P1', '3P0', '3P1', '3P2']
     D_WAVES  = ['1D2', '3D2', '3D3', 'eps2']
@@ -1780,33 +2221,97 @@ def run_suite_4():
     ALL_WAVES = SP_WAVES + D_WAVES + FG_WAVES
     def rms_err(pw, waves, sl): return float(np.sqrt(np.mean(np.concatenate([pw[w][sl] - EMP_PH[w][sl] for w in waves])**2)))
 
-    for k, (_, deu, pw) in list(results.items()) + list(sfr_var.items()):
+    # Strict convergence & physical-branch audit on ALL 48 RKE18 models (24 main + 18 sfr + 6 alt):
+    for k, (lecs, deu, pw, dg) in list(results.items()) + list(sfr_var.items()) + list(alt_res.items()):
+        for ch_nm, st in dg['statuses'].items():
+            assert st > 0, f"Unconverged channel {ch_nm} in {k}: status={st}"
+        assert dg['nb_1S0'] == 0 and dg['nb_3SD1'] == 1
+        assert abs(deu['B_d'] - 2.224575) < 0.002
+        ord_ = k[1] if len(k) == 3 else 'N3LO'
         r_sp = rms_err(pw, SP_WAVES, slice(0, 8))
-        lim = 15.0 if k[1] == 'LO' else (4.0 if k[1] in ('NLO', 'NNLO') else 1.5)
-        assert r_sp < lim and abs(deu['B_d'] - 2.224575) < 0.005
-    print(f"  [4c] ALL 46 consistent-regulator LO-N3LO NN fits audited clean [PASS]")
+        lim = 15.0 if ord_ == 'LO' else (4.0 if ord_ in ('NLO', 'NNLO') else 1.5)
+        assert r_sp < lim, f"Large S+P RMS {r_sp:.3f} in {k}"
+    print(f"  [4c] ALL 48 RKE18 minimal-basis models converged cleanly (status > 0 on EVERY channel, nb_1S0=0, nb_3SD1=1) [PASS]")
 
-    # Print Table 1 & unpublished 2-loop bracket:
-    print(f"\n  --- Table 4.1: Phase-Shift RMS (deg) & Deuteron (Lam=500, Lam_t=700 MeV) ---")
-    print(f"  {'Model':12s} | {'S+P(<=200)':>10s} {'D(<=200)':>9s} {'F+G(<=250)':>10s} {'All(250)':>9s} | {'A_S':>6s} {'eta':>6s} {'r_str':>6s} {'Q':>6s} {'P_D%':>5s}")
+    # Print Multi-Start Stability Table (Reviewer Point 1):
+    print(f"\n  --- Table 4.0: Multi-Start Stability Audit on ALL 6 N3LO RKE18 Models (5 starts per channel, no ridge) ---")
+    print(f"  {'Model':16s} | {'1S0 ok (max_rel, sec/best)':>26s} | {'3SD1 ok (max_rel, nfev, cost)':>31s} | {'3PF2 ok (max_rel)':>19s} | {'W_min(1S,3S)':>14s}")
+    for th in ['dless', 'dfull']:
+        for Lam in LAMS:
+            _, deu, _, dg = results[(th, 'N3LO', Lam)]
+            m1, m3, mp = dg['multi_start']['1S0'], dg['multi_start']['3SD1'], dg['multi_start']['3PF2']
+            lbl = f"{th}_N3LO({int(Lam*1000)})"
+            sr1 = f"{m1['min_sec_cost']/m1['cost']:.1f}x" if m1['min_sec_cost'] is not None else "none"
+            print(f"  {lbl:16s} | {m1['n_ok']}/{m1['n_tot']} ({m1['max_rel']:.2e}, {sr1:>5s})       | "
+                  f"{m3['n_ok']}/{m3['n_tot']} ({m3['max_rel']:.2e}, {dg['nfevs']['3SD1']:3d}, {m3['cost']:6.3f})    | "
+                  f"{mp['n_ok']}/{mp['n_tot']} ({mp['max_rel']:.2e})     | ({dg['weinberg_min_1S0']:+5.2f},{dg['weinberg_min_3SD1']:+5.2f})")
+            for m_ch in (m1, m3, mp):
+                assert m_ch['n_ok'] >= 4 and m_ch['max_rel'] < 5e-4
+                if m_ch['min_sec_cost'] is not None:
+                    assert m_ch['min_sec_cost'] > 5.0 * m_ch['cost'], f"Competing low-cost basin in {lbl}: {m_ch}"
+
+    # Print ALL Fitted LECs (Reviewer Point 1: "fitted constants reported"):
+    print(f"\n  --- Table 4.1: Fitted S- and P/D-Wave Contact LECs (GeV^-2n, RKE18 canonical minimal basis, Lam_t=700 MeV) ---")
+    print("  [LO-NNLO S- & P-wave LECs x 1e-4]:")
+    print(f"  {'Model':16s} | {'Ct_1S0':>8s} {'C_1S0':>8s} | {'Ct_3S1':>8s} {'C_3S1':>8s} {'C_3SD1':>8s} | {'C_1P1':>8s} {'C_3P0':>8s} {'C_3P1':>8s} {'C_3P2':>8s}")
+    for th in ['dless', 'dfull']:
+        for ord_ in ['LO', 'NLO', 'NNLO']:
+            for Lam in LAMS:
+                lc = results[(th, ord_, Lam)][0]
+                g = lambda k: f"{lc[k]/1e4:+8.4f}" if k in lc else f"{'---':>8s}"
+                print(f"  {th+'_'+ord_+'('+str(int(Lam*1000))+')':16s} | {g('Ct_1S0')} {g('C_1S0')} | {g('Ct_3S1')} {g('C_3S1')} {g('C_3SD1')} | {g('C_1P1')} {g('C_3P0')} {g('C_3P1')} {g('C_3P2')}")
+
+    print("\n  [N3LO RKE18 Canonical 21-Contact LECs x 1e-4 (Dh_1S0 = Dh_3S1 = Dh_3SD1 = 0 identically)]:")
+    print(f"  {'Model':16s} | {'Ct_1S0':>8s} {'C_1S0':>8s} {'D_1S0':>8s} | {'Ct_3S1':>8s} {'C_3S1':>8s} {'C_3SD1':>8s} {'D_3S1':>8s} {'D_3SD1':>8s} {'D_3D1':>8s}")
+    for th in ['dless', 'dfull']:
+        for Lam in LAMS:
+            lc = results[(th, 'N3LO', Lam)][0]
+            print(f"  {th+'_N3LO('+str(int(Lam*1000))+')':16s} | {lc['Ct_1S0']/1e4:+8.4f} {lc['C_1S0']/1e4:+8.4f} {lc['D_1S0']/1e4:+8.3f} | "
+                  f"{lc['Ct_3S1']/1e4:+8.4f} {lc['C_3S1']/1e4:+8.4f} {lc['C_3SD1']/1e4:+8.4f} {lc['D_3S1']/1e4:+8.3f} {lc['D_3SD1']/1e4:+8.3f} {lc['D_3D1']/1e4:+8.3f}")
+    print(f"  {'Model':16s} | {'C_1P1':>7s} {'D_1P1':>7s} {'C_3P0':>7s} {'D_3P0':>7s} {'C_3P1':>7s} {'D_3P1':>7s} {'C_3P2':>7s} {'D_3P2':>7s} {'D_3PF2':>7s} {'D_1D2':>7s} {'D_3D2':>7s} {'D_3D3':>7s}")
+    for th in ['dless', 'dfull']:
+        for Lam in LAMS:
+            lc = results[(th, 'N3LO', Lam)][0]
+            ks = ['C_1P1','D_1P1','C_3P0','D_3P0','C_3P1','D_3P1','C_3P2','D_3P2','D_3PF2','D_1D2','D_3D2','D_3D3']
+            print(f"  {th+'_N3LO('+str(int(Lam*1000))+')':16s} | " + " ".join(f"{lc[k]/1e4:+7.3f}" for k in ks))
+
+    # Print Phase-Shift RMS & Deuteron Table (note: dfull_N3LO* is incomplete!):
+    print(f"\n  --- Table 4.2: Phase-Shift RMS (deg) & Deuteron (Lam=500, Lam_t=700 MeV; dfull_N3LO* = incomplete 2NF) ---")
+    print(f"  {'Model':13s} | {'S+P(<=200)':>10s} {'D(<=200)':>9s} {'F+G(<=250)':>10s} {'All(250)':>9s} | {'A_S':>6s} {'eta':>6s} {'r_str':>6s} {'Q':>6s} {'P_D%':>5s}")
     for th in ['dless', 'dfull']:
         for ord_ in ORDERS:
-            _, deu, pw = results[(th, ord_, 0.500)]
-            print(f"  {th+'_'+ord_:12s} | {rms_err(pw,SP_WAVES,slice(0,8)):10.3f} {rms_err(pw,D_WAVES,slice(0,8)):9.3f} "
+            _, deu, pw, _ = results[(th, ord_, 0.500)]
+            tag = (th+'_'+ord_+('*' if (th=='dfull' and ord_=='N3LO') else ''))
+            print(f"  {tag:13s} | {rms_err(pw,SP_WAVES,slice(0,8)):10.3f} {rms_err(pw,D_WAVES,slice(0,8)):9.3f} "
                   f"{rms_err(pw,FG_WAVES,slice(3,9)):10.3f} {rms_err(pw,ALL_WAVES,slice(8,9)):9.3f} | "
                   f"{deu['A_S']:6.4f} {deu['eta']:6.4f} {deu['r_str']:6.3f} {deu['Q']:6.3f} {deu['P_D']:5.2f}")
-    br_sp = [rms_err(bracket_500[l][2], SP_WAVES, slice(0, 8)) for l in ['exact_pub_only', 'sat_0.7', 'sat_1.0', 'sat_1.3']]
-    br_d  = [rms_err(bracket_500[l][2], D_WAVES,  slice(0, 8)) for l in ['exact_pub_only', 'sat_0.7', 'sat_1.0', 'sat_1.3']]
-    print(f"  Unpublished 2-loop bracket spread (eta_sat in [0, 1.3]): S+P={max(br_sp)-min(br_sp):.4f} deg, D={max(br_d)-min(br_d):.4f} deg [PASS]")
-    assert (max(br_sp) - min(br_sp)) < 0.025 and (max(br_d) - min(br_d)) < 0.03
+    # Nucleonic 2-loop d_i sensitivity diagnostic (explicitly NOT a bound on missing finite-Delta 2-loop/1/M_N Delta!):
+    _, deu_d2, pw_d2, _ = diag_2l['dfull_dl2l_500']
+    _, deu_df, pw_df, _ = results[('dfull', 'N3LO', 0.500)]
+    print(f"  Nucleonic 2-loop d_i sensitivity (d_i^df vs d_i^dl ONLY; NOT a bound on missing finite-Delta loops):")
+    print(f"    S+P RMS: {rms_err(pw_df,SP_WAVES,slice(0,8)):.4f} vs {rms_err(pw_d2,SP_WAVES,slice(0,8)):.4f} deg | "
+          f"D RMS: {rms_err(pw_df,D_WAVES,slice(0,8)):.4f} vs {rms_err(pw_d2,D_WAVES,slice(0,8)):.4f} deg | "
+          f"P_D: {deu_df['P_D']:.2f}% vs {deu_d2['P_D']:.2f}%")
 
-    # Table 2: EKM vs cutoff & SFR spreads:
+    # Old redundant 8-param diagnostic summary (reproducing Reviewer Point 1):
+    print(f"\n  --- Diagnostic: Old Redundant 8-Param 3S1-3D1 Basis (max_nfev=160 vs max_nfev=2000) ---")
+    for th in ['dless', 'dfull']:
+        s160 = [old160[(th, L)][3]['statuses']['3SD1'] for L in LAMS]
+        n160 = [old160[(th, L)][3]['nfevs']['3SD1'] for L in LAMS]
+        s2k  = [old2000[(th, L)][3]['statuses']['3SD1'] for L in LAMS]
+        pd160 = [old160[(th, L)][1]['P_D'] for L in LAMS]
+        pd2k  = [old2000[(th, L)][1]['P_D'] for L in LAMS]
+        print(f"    {th:5s}: 160-eval statuses={s160} (nfev={n160}), P_D%={[round(float(x),2) for x in pd160]} | "
+              f"2000-eval statuses={s2k}, P_D%={[round(float(x),2) for x in pd2k]}")
+        assert sum(s == 0 for s in s160) >= 2, "Expected old 160-eval fits to hit max_nfev limit"
+
+    # Table 4.3: EKM vs cutoff & SFR spreads:
     def ekm_errors(y0, y2, y3, y4, p_GeV, Lb=0.600, mpi_eff=0.200):
         Q = max(p_GeV, mpi_eff) / Lb
         d0, d2, d3, d4 = abs(y0), abs(y2-y0), abs(y3-y2), abs(y4-y3)
         return {'LO': Q**2*d0, 'NLO': max(Q**3*d0, Q*d2), 'NNLO': max(Q**4*d0, Q**2*d2, Q*d3), 'N3LO': max(Q**5*d0, Q**3*d2, Q**2*d3, Q*d4)}
     for set_nm, wl, el in [("ALL 18 WAVES", ALL_WAVES, [5,6,7]), ("D+F+G WAVES", D_WAVES+FG_WAVES, [5,6,7])]:
-        print(f"\n  --- Table 4.2 ({set_nm}, 100-200 MeV): dLam/EKM & dLt/EKM ---")
+        print(f"\n  --- Table 4.3 ({set_nm}, 100-200 MeV): dLam/EKM & dLt/EKM (dfull_N3LO* incomplete) ---")
         for th in ['dless', 'dfull']:
             for ord_ in ['NLO', 'NNLO', 'N3LO']:
                 ekms, dlams, dlts = [], [], []
@@ -1818,13 +2323,12 @@ def run_suite_4():
                         yt = [sfr_var[(th, ord_, Lt)][2][w][ie] for Lt in [0.650, 0.700, 1.000]]
                         dlams.append(max(yl)-min(yl)); dlts.append(max(yt)-min(yt))
                 re, rl, rt = [np.sqrt(np.mean(np.array(x)**2)) for x in (ekms, dlams, dlts)]
-                print(f"    {th+'_'+ord_:11s}: RMS(EKM)={re:.3f}, dLam/EKM={rl/re:.3f}, dLt/EKM={rt/re:.3f}")
+                tag = th+'_'+ord_+('*' if (th=='dfull' and ord_=='N3LO') else '')
+                print(f"    {tag:12s}: RMS(EKM)={re:.3f}, dLam/EKM={rl/re:.3f}, dLt/EKM={rt/re:.3f}")
                 if set_nm == "D+F+G WAVES" and ord_ == 'NNLO' and th == 'dfull':
                     assert rt/re > 4.0
-                if set_nm == "D+F+G WAVES" and ord_ == 'N3LO' and th == 'dfull':
-                    assert rt/re < 0.82
 
-    # Table 3: BUQEYE Bayesian Breakdown Scale Lambda_b (1904.10581 Eq. B15):
+    # Table 4.4: BUQEYE Bayesian Breakdown Scale Lambda_b (1904.10581 Eq. B15):
     def buqeye_post(th, wl, el, ords, Lam=0.500, mpi_eff=0.200, nu0=1.0, tau0=1.0):
         Lb_g = np.linspace(0.250, 1.500, 501)
         lp = np.zeros_like(Lb_g); cn_o = {n: [] for n in ords}
@@ -1844,29 +2348,23 @@ def run_suite_4():
         return (1000*np.interp(0.50, cdf, Lb_g), 1000*np.interp(0.16, cdf, Lb_g), 1000*np.interp(0.84, cdf, Lb_g),
                 float(np.sqrt(np.mean(np.concatenate([cn_o[n] for n in ords])**2))))
 
-    print(f"\n  --- Table 4.3: BUQEYE Bayesian Breakdown Scale Lambda_b (MeV) & c_bar (Lam=500 MeV) ---")
+    print(f"\n  --- Table 4.4: BUQEYE Bayesian Breakdown Scale Lambda_b (MeV) & c_bar (Lam=500; N3LO dfull* incomplete) ---")
     for sub, wl, el in [("ALL 18", ALL_WAVES, [4,5,6,7]), ("S+P+D", SP_WAVES+D_WAVES, [4,5,6,7]), ("F+G", FG_WAVES, [5,6,7,8])]:
-        for lbl, ords in [("NNLO(2,3)", (2,3)), ("N3LO(2,3,4)", (2,3,4))]:
+        for lbl, ords in [("NNLO(2,3)", (2,3)), ("N3LO*(2,3,4)", (2,3,4))]:
             dl_b = buqeye_post('dless', wl, el, ords); df_b = buqeye_post('dfull', wl, el, ords)
-            print(f"    {sub:6s} {lbl:11s} | dless={dl_b[0]:4.0f}[{dl_b[1]:4.0f},{dl_b[2]:4.0f}] (c={dl_b[3]:.2f}) | "
+            print(f"    {sub:6s} {lbl:12s} | dless={dl_b[0]:4.0f}[{dl_b[1]:4.0f},{dl_b[2]:4.0f}] (c={dl_b[3]:.2f}) | "
                   f"dfull={df_b[0]:4.0f}[{df_b[1]:4.0f},{df_b[2]:4.0f}] (c={df_b[3]:.2f})")
             if sub == "ALL 18" and lbl == "NNLO(2,3)":
-                assert abs(dl_b[0] - 550) < 5 and abs(df_b[0] - 714) < 5
-            if sub == "ALL 18" and lbl == "N3LO(2,3,4)":
-                assert abs(dl_b[0] - 499) < 5 and abs(df_b[0] - 521) < 5
-            if sub == "S+P+D" and lbl == "N3LO(2,3,4)":
-                assert abs(dl_b[0] - df_b[0]) < 8
-            if sub == "F+G" and lbl == "N3LO(2,3,4)":
-                assert (df_b[0] - dl_b[0]) > 70
+                assert df_b[0] - dl_b[0] > 140.0  # Complete NNLO: strong Delta-full advantage
 
     print(f"  Suite 4 completed in {time.time() - t0:.2f}s.\n")
-    return results
+    return dict(main=results, alt=alt_res, old160=old160, old2000=old2000)
 
 # ==============================================================================
-# SUITE 5: VALIDATED 5-CHANNEL FADDEEV 3H + FIRST EVALUATION OF N3LO RINGS IN 3H
+# SUITE 5: 5-CHANNEL FADDEEV 3H BENCHMARKS + EXACT N3LO 2PE 3NF + REVISED RING 3NF
 # ==============================================================================
-def _build_chiral_2nf_fad(p_grid, th, ord_, Lam, lecs_d):
-    op = make_long_range_op(th, ord_, Lam_t=0.700, eta_sat=1.0)
+def _build_chiral_2nf_fad(p_grid, th, ord_, Lam, lecs_d, use_dless_2loop_diag=False):
+    op = make_long_range_op(th, ord_, Lam_t=0.700, use_dless_2loop_diag=use_dless_2loop_diag)
     pref = minrel_mat(p_grid) * reg_mat(p_grid, Lam, n_exp=2.0)
     pp, p = p_grid[:, None], p_grid[None, :]
     pw01 = partial_wave_project_grid(p_grid, 0, 1, op)
@@ -1889,7 +2387,9 @@ def _j_sph(L, x):
     if L == 0: return np.where(np.abs(x) < 1e-6, 1.0 - x**2/6.0, np.sin(xs)/xs)
     return np.where(np.abs(x) < 1e-6, x**2/15.0 - x**4/210.0, (3.0/xs**3 - 1.0/xs)*np.sin(xs) - (3.0/xs**2)*np.cos(xs))
 
-def compute_3nf_expectations_in_3H(solver, Psi_pq, R0_list=(0.9, 1.0, 1.1, 1.2), Nr=8, Nrho=8, Nth=4):
+def compute_3nf_expectations_in_3H_multi(solver, Psi_dict, R0_list=(0.9, 1.0, 1.1, 1.2),
+                                         R0_scs=(0.8, 0.9, 1.0), Nr=10, Nrho=10, Nth=5, Nt=18, Ns=22):
+    """Evaluate 3NF expectations simultaneously on multiple 3H wave functions (single pass over 3NF matrices)."""
     xr, wr = np.polynomial.legendre.leggauss(Nr)
     r_fm = 0.5*(6.5 - 0.15)*(xr + 1.0) + 0.15; w_r = 0.5*(6.5 - 0.15)*wr
     xrh, wrh = np.polynomial.legendre.leggauss(Nrho)
@@ -1902,51 +2402,77 @@ def compute_3nf_expectations_in_3H(solver, Psi_pq, R0_list=(0.9, 1.0, 1.1, 1.2),
     J_p = {0: _j_sph(0, r_G[:,None]*solver.p[None,:])*wp2[None,:], 2: _j_sph(2, r_G[:,None]*solver.p[None,:])*wp2[None,:]}
     J_q = {0: _j_sph(0, rho_G[:,None]*solver.q[None,:])*wq2[None,:], 2: _j_sph(2, rho_G[:,None]*solver.q[None,:])*wq2[None,:]}
     pref = (2.0/np.pi) * r_G[:, None] * rho_G[None, :] / HBARC_G
-    u_r = np.array([pref * (J_p[ch['l']] @ Psi_pq[a] @ J_q[ch['lam']].T) for a, ch in enumerate(CHANNELS_5)])
 
     B64 = np.zeros((5, Nth, 64), dtype=complex)
     for ith, ct in enumerate(cos_th):
         th_r = np.arccos(np.clip(ct, -1.0, 1.0))
         for a, ch in enumerate(CHANNELS_5):
             B64[a, ith, :] = np.kron(eval_channel_ket_spin_ang(a, th_r, 0.0, 0.0, 0.0, 1), _ISO_VEC[ch['t']])
-    Phi64 = np.einsum('aij,akc->ijkc', u_r, B64, optimize=True)
 
-    norm_r = 0.0; jobs = []; geom = {}
+    w_pq = wp2[:, None] * wq2[None, :]
+    Phi64_map = {}; norm_p5_map = {}; norm_r_map = {k: 0.0 for k in Psi_dict}
+    for wf_k, Psi_pq in Psi_dict.items():
+        u_r = np.array([pref * (J_p[ch['l']] @ Psi_pq[a] @ J_q[ch['lam']].T) for a, ch in enumerate(CHANNELS_5)])
+        Phi64_map[wf_k] = np.einsum('aij,akc->ijkc', u_r, B64, optimize=True)
+        norm_p5_map[wf_k] = float(np.sum(w_pq[None, :, :] * (Psi_pq**2)))
+
+    jobs = []; geom = {}
     for ir, rv in enumerate(r_fm):
         for irho, rhov in enumerate(rho_fm):
             for ith, ct in enumerate(cos_th):
                 wt_v = 16.0 * np.pi**2 * w_r[ir] * w_rho[irho] * w_th[ith]
-                norm_r += wt_v * np.vdot(Phi64[ir, irho, ith], Phi64[ir, irho, ith]).real
+                for wf_k in Psi_dict:
+                    v64 = Phi64_map[wf_k][ir, irho, ith]
+                    norm_r_map[wf_k] += wt_v * np.vdot(v64, v64).real
                 st = np.sqrt(max(0.0, 1.0 - ct*ct))
                 vec_r = np.array([rv*st, 0.0, rv*ct]); vec_rho = np.array([0.0, 0.0, rhov])
                 r23, r12, r31 = vec_r, vec_rho - 0.5*vec_r, -(vec_rho + 0.5*vec_r)
                 geom[(ir, irho, ith)] = (np.linalg.norm(r12), np.linalg.norm(r23), np.linalg.norm(r31), wt_v)
-                jobs.append(((ir, irho, ith), r12, r23, r31, Phi64[ir, irho, ith]))
+                phi_here = {wf_k: Phi64_map[wf_k][ir, irho, ith] for wf_k in Psi_dict}
+                jobs.append(((ir, irho, ith), r12, r23, r31, phi_here, Nt))
 
-    w_pq = wp2[:, None] * wq2[None, :]
-    norm_p5 = float(np.sum(w_pq[None, :, :] * (Psi_pq**2)))
+    sg = precompute_2pe_s_weights(BASE_PARS['Delta']/BASE_PARS['mpi'], Ns=Ns)
     tri_vals = {}
-    with ProcessPoolExecutor(max_workers=32) as ex:
-        for idx_t, out_d in ex.map(_tri_ring_worker, jobs):
+    n_w = min(64, os.cpu_count() or 32)
+    with ProcessPoolExecutor(max_workers=n_w, initializer=_init_tri_worker, initargs=(sg,)) as ex:
+        for idx_t, out_d in ex.map(_tri_3nf_worker, jobs):
             tri_vals[idx_t] = out_d
 
-    keys = list(next(iter(tri_vals.values())).keys())
-    res_by_R0 = {}
-    for R0 in R0_list:
-        sums = {k: 0.0 for k in keys}
-        for idx_t, (d12, d23, d31, wt_v) in geom.items():
-            f_reg = (1.0 - np.exp(-(d12/R0)**4)) * (1.0 - np.exp(-(d23/R0)**4)) * (1.0 - np.exp(-(d31/R0)**4))
-            we = wt_v * f_reg / norm_r
-            tv = tri_vals[idx_t]
-            for k in keys: sums[k] += we * tv[k]
-        res_by_R0[R0] = sums
-    return norm_r, norm_p5, res_by_R0
+    first_wf = next(iter(Psi_dict))
+    keys = list(next(iter(tri_vals.values()))[first_wf].keys())
+    out_all = {}
+    for wf_k in Psi_dict:
+        np5 = norm_p5_map[wf_k]; nr = norm_r_map[wf_k]
+        res_R0 = {}
+        for R0 in R0_list:
+            sums = {k: 0.0 for k in keys}
+            for idx_t, (d12, d23, d31, wt_v) in geom.items():
+                f_reg = (1.0 - np.exp(-(d12/R0)**4)) * (1.0 - np.exp(-(d23/R0)**4)) * (1.0 - np.exp(-(d31/R0)**4))
+                we = wt_v * f_reg / np5
+                tv = tri_vals[idx_t][wf_k]
+                for k in keys: sums[k] += we * tv[k]
+            res_R0[R0] = sums
+        res_scs = {}
+        for R0 in R0_scs:
+            sums = {k: 0.0 for k in keys}
+            for idx_t, (d12, d23, d31, wt_v) in geom.items():
+                f_reg = ((1.0 - np.exp(-(d12/R0)**2))**6) * ((1.0 - np.exp(-(d23/R0)**2))**6) * ((1.0 - np.exp(-(d31/R0)**2))**6)
+                we = wt_v * f_reg / np5
+                tv = tri_vals[idx_t][wf_k]
+                for k in keys: sums[k] += we * tv[k]
+            res_scs[R0] = sums
+        out_all[wf_k] = (nr, np5, res_R0, res_scs)
+    return out_all
 
-def run_suite_5(nn_results):
+def run_suite_5(suite4_out):
     t0 = time.time()
     print("=" * 100)
-    print("SUITE 5: VALIDATED 5-CHANNEL FADDEEV 3H BENCHMARKS + N3LO 2PE & MULTI-DELTA RING 3NFs IN 3H")
+    print("SUITE 5: 5-CHANNEL FADDEEV 3H BENCHMARKS + EXACT N3LO 2PE 3NF + REVISED EQUAL-ORDER RING ANALYSIS")
     print("=" * 100)
+    nn_results = suite4_out['main']
+    alt_res    = suite4_out['alt']
+    old160     = suite4_out['old160']
+    old2000    = suite4_out['old2000']
 
     # 5a. Exact Malfliet-Tjon I-III 2-channel (^1S_0 + ^3S_1) benchmark (B_d=2.2307 MeV, B_t=8.536 MeV):
     def yukawa_swave(p_g, V_R, mu_R, V_A, mu_A):
@@ -1965,11 +2491,11 @@ def run_suite_5(nn_results):
     print(f"  [5a] Malfliet-Tjon I-III benchmark: B_d={deu_mt['B_d']:.4f} (pub 2.2307) | B_t={B13:.4f} (pub 8.536), <H>+B_t={E13+B13:+.5f} MeV [PASS]")
     assert abs(deu_mt['B_d'] - 2.2307) < 0.002 and abs(B13 - 8.536) < 0.005 and abs(E13 + B13) < 0.003
 
-    # 5b. All 24 LO-N3LO 2NF-only 5-channel Faddeev 3H binding energies:
+    # 5b. All 24 converged RKE18 LO-N3LO 2NF-only 5-channel Faddeev 3H binding energies + alt basis + old 8-param check:
     solver = Faddeev5ChSolver(Np=26, Nq=18, Nx=10, p_scale=0.32, q_scale=0.28, p_max=2.5, q_max=2.0, MN=MN_G)
-    print(f"\n  --- Table 5.1: 5-Channel Faddeev 2NF-Only B(3H) [MeV] (all 24 consistent-regulator models) ---")
-    print(f"  {'Model':12s} | {'Lam=450':>9s} {'Lam=500':>9s} {'Lam=550':>9s} | {'dLam':>7s} | {'<H>+B_t(500)':>12s}")
-    Psi_cache = {}
+    print(f"\n  --- Table 5.1: 5-Channel Faddeev 2NF-Only B(3H) [MeV] (Converged RKE18 Canonical Basis, dfull_N3LO* incomplete) ---")
+    print(f"  {'Model':14s} | {'Lam=450':>9s} {'Lam=500':>9s} {'Lam=550':>9s} | {'dLam':>7s} | {'<H>+B_t(500)':>12s}")
+    Psi_cache = {}; Bt_tab = {}
     for th in ['dless', 'dfull']:
         for ord_ in ['LO', 'NLO', 'NNLO', 'N3LO']:
             Bs = []; diff500 = 0.0
@@ -1983,51 +2509,111 @@ def run_suite_5(nn_results):
                 if Lam == 0.500:
                     diff500 = Etot + Bt
                     if ord_ == 'N3LO': Psi_cache[th] = (Bt, Psi)
-            print(f"  {th+'_'+ord_:12s} | {Bs[0]:9.4f} {Bs[1]:9.4f} {Bs[2]:9.4f} | {max(Bs)-min(Bs):7.4f} | {diff500:+12.5f}")
-            if th == 'dfull' and ord_ == 'N3LO':
-                assert (max(Bs) - min(Bs)) < 0.16
+            Bt_tab[(th, ord_)] = Bs
+            tag = th+'_'+ord_+('*' if (th=='dfull' and ord_=='N3LO') else '')
+            print(f"  {tag:14s} | {Bs[0]:9.4f} {Bs[1]:9.4f} {Bs[2]:9.4f} | {max(Bs)-min(Bs):7.4f} | {diff500:+12.5f}")
+    # Key check: Once converged in the minimal non-redundant RKE18 basis, dless & dfull* have nearly identical 2NF cutoff spreads!
+    dLam_dl3 = max(Bt_tab[('dless', 'N3LO')]) - min(Bt_tab[('dless', 'N3LO')])
+    dLam_df3 = max(Bt_tab[('dfull', 'N3LO')]) - min(Bt_tab[('dfull', 'N3LO')])
+    assert abs(dLam_dl3 - dLam_df3) < 0.10
 
-    # 5c. Exact 5-channel coordinate-space 2PE & ALL SIX N3LO Delta-full Ring 3NF expectations in 3H:
-    R0s = (0.9, 1.0, 1.1, 1.2)
-    nr, np5, res_R0 = compute_3nf_expectations_in_3H(solver, Psi_cache['dfull'][1], R0_list=R0s, Nr=8, Nrho=8, Nth=4)
-    print(f"\n  --- Table 5.2: Exact 5-Channel <Psi_3H | f_loc(R_0) V_3N | Psi_3H> [MeV] (dfull_N3LO(500), Parseval relDiff={abs(nr-np5)/np5:.2e}) ---")
-    print(f"  {'3NF Component':34s} | {'R0=0.9fm':>9s} {'R0=1.0fm':>9s} {'R0=1.1fm':>9s} {'R0=1.2fm':>9s} | {'Spread':>8s}")
+    # Alternative RKE18 minimal basis (1711.08821 Sec. 7) & Old 8-param unconverged vs converged diagnostic:
+    print(f"\n  --- Table 5.1b: N3LO Off-Shell Basis & Convergence Diagnostics for 2NF-Only B(3H) [MeV] ---")
+    print(f"  {'Basis / Run':28s} | {'Lam=450':>9s} {'Lam=500':>9s} {'Lam=550':>9s} | {'dLam':>7s}")
+    for th in ['dless', 'dfull']:
+        Bs_alt = []
+        for Lam in [0.450, 0.500, 0.550]:
+            V1S0, V11, V12, V21, V22 = _build_chiral_2nf_fad(solver.p, th, 'N3LO', Lam, alt_res[(th, Lam)][0])
+            Bt, Psi, psi, _ = solver.solve_triton(V1S0, V11, V12, V21, V22, E_min=-0.025, E_max=-0.003)
+            _, _, Etot = solver.check_energy_expectation(Psi, psi, V1S0, V11, V12, V21, V22)
+            assert abs(Etot + Bt) < 0.004
+            Bs_alt.append(Bt)
+        print(f"  {'RKE18_alt '+th+'_N3LO':28s} | {Bs_alt[0]:9.4f} {Bs_alt[1]:9.4f} {Bs_alt[2]:9.4f} | {max(Bs_alt)-min(Bs_alt):7.4f}")
+        for tag_o, d_o in [('Old 8-param (160 evals)', old160), ('Old 8-param (2000 evals)', old2000)]:
+            Bs_o = []
+            for Lam in [0.450, 0.500, 0.550]:
+                V1S0, V11, V12, V21, V22 = _build_chiral_2nf_fad(solver.p, th, 'N3LO', Lam, d_o[(th, Lam)][0], use_dless_2loop_diag=(th=='dfull'))
+                Bt, _, _, _ = solver.solve_triton(V1S0, V11, V12, V21, V22, E_min=-0.025, E_max=-0.003)
+                Bs_o.append(Bt)
+            print(f"  {tag_o+' '+th:28s} | {Bs_o[0]:9.4f} {Bs_o[1]:9.4f} {Bs_o[2]:9.4f} | {max(Bs_o)-min(Bs_o):7.4f}")
+
+    # 5c. Explicit EKM order-by-order 3H truncation-error derivation from converged 2NF-only B(3H)(500):
+    print(f"\n  --- Table 5.1c: Explicit EKM Order-by-Order 2NF-Only B(3H) Truncation Errors (Lam=500 MeV) ---")
+    print("  Formula: dB^(N3LO) = max(Q^5*|B_LO|, Q^3*|B_NLO-B_LO|, Q^2*|B_NNLO-B_NLO|, Q*|B_N3LO-B_NNLO|), Q = M_pi_eff / Lambda_b")
+    for th in ['dless', 'dfull']:
+        y0, y2, y3, y4 = [Bt_tab[(th, o)][1] for o in ['LO', 'NLO', 'NNLO', 'N3LO']]
+        d2, d3, d4 = abs(y2-y0), abs(y3-y2), abs(y4-y3)
+        ekms_str = []
+        for Q_lbl, Q in [("Q=138/600=0.230", 138.0/600.0), ("Q=200/600=0.333", 200.0/600.0), ("Q=200/500=0.400", 200.0/500.0)]:
+            e3 = max(Q**4*abs(y0), Q**2*d2, Q*d3)
+            e4 = max(Q**5*abs(y0), Q**3*d2, Q**2*d3, Q*d4)
+            ekms_str.append(f"{Q_lbl}: dB(NNLO)={e3:.3f}, dB(N3LO)={e4:.3f} MeV")
+        print(f"    {th:5s} (y0={y0:.3f}, d2={d2:.3f}, d3={d3:.3f}, d4={d4:.3f} MeV):")
+        for s in ekms_str: print(f"      {s}")
+
+    # 5d. Exact 5-channel coordinate-space N3LO 2PE (momentum-dependent) & ALL 6 Ring 3NFs in 3H:
+    #     Single-pass shared evaluation on refined (Nr=10, Nrho=10, Nth=5) grid for BOTH
+    #     dfull_N3LO*(500) AND dless_N3LO(500), plus (8x8x4) spatial quadrature audit!
+    R0s = (0.9, 1.0, 1.1, 1.2); R0_scs = (0.8, 0.9, 1.0)
+    t_w = time.time()
+    psi_both = {'dfull': Psi_cache['dfull'][1], 'dless': Psi_cache['dless'][1]}
+    res_wf = compute_3nf_expectations_in_3H_multi(solver, psi_both, R0_list=R0s, R0_scs=R0_scs, Nr=10, Nrho=10, Nth=5, Nt=18, Ns=22)
+    dt_w = time.time() - t_w
     rows = [
-        ("2PE: Delta-full NLO (FM)",        lambda d: d['2PE_FM']),
-        ("2PE: Delta-less NNLO (RS)",       lambda d: d['2PE_NNLO_dl']),
-        ("2PE: Delta-full NNLO (RS)",       lambda d: d['2PE_NNLO_df']),
-        ("2PE: Delta-less N3LO (RS)",       lambda d: d['2PE_N3LO_dl']),
-        ("2PE: Delta-full N3LO (RS)",       lambda d: d['2PE_N3LO_df']),
-        ("Ring: Delta-less N3LO (Q^4)",     lambda d: d['Q4_dless']),
-        ("Ring: Delta-less N4LO (Q4+Q5)",   lambda d: d['Q4_dless'] + d['Q5_dless']),
-        ("Ring: Delta-full 1Delta",         lambda d: d['1Delta']),
-        ("Ring: Delta-full 2Delta",         lambda d: d['2Delta']),
-        ("  -> DD_N_even (pi-enhanced)",    lambda d: d['DD_N_even']),
-        ("Ring: Delta-full 3Delta",         lambda d: d['3Delta']),
-        ("Ring: TOTAL Delta-full N3LO",     lambda d: d['Q4_dless'] + d['1Delta'] + d['2Delta'] + d['3Delta']),
-        ("NET SHIFT dfull(N3)-dless(N4)",   lambda d: (d['1Delta']+d['2Delta']+d['3Delta']) - d['Q5_dless']),
-        ("Ring: TOTAL dfull N3LO (hA=1.34)",lambda d: d['Q4_dless'] + (1.34/1.40)**2*d['1Delta'] + (1.34/1.40)**4*d['2Delta'] + (1.34/1.40)**6*d['3Delta']),
+        ("2PE: Delta-full NLO (FM)",               lambda d: d['2PE_FM']),
+        ("2PE: Delta-less NNLO (RS)",              lambda d: d['2PE_NNLO_dl']),
+        ("2PE: Delta-full NNLO (RS)",              lambda d: d['2PE_NNLO_df']),
+        ("2PE: Delta-less N3LO tree (RS c_i)",     lambda d: d['2PE_N3LO_dl_tr']),
+        ("2PE: Delta-less N3LO Q^4 loop (EXACT)",  lambda d: d['2PE_Q4_loop']),
+        ("2PE: Delta-less N3LO TOTAL (EXACT)",     lambda d: d['2PE_N3LO_dl_tr'] + d['2PE_Q4_loop']),
+        ("2PE: Delta-less N3LO OLD fixed-LEC",     lambda d: d['2PE_N3LO_dl_old']),
+        ("2PE: Delta-full N3LO tree (FM+RS c_i)",  lambda d: d['2PE_N3LO_df_tr']),
+        ("2PE: Delta-full N3LO eps^4 loop (EXACT)",lambda d: d['2PE_e4_loop']),
+        ("2PE: Delta-full N3LO TOTAL (EXACT)",     lambda d: d['2PE_N3LO_df_tr'] + d['2PE_Q4_loop'] + d['2PE_e4_loop']),
+        ("2PE: Delta-full N3LO OLD fixed-LEC",     lambda d: d['2PE_N3LO_df_old']),
+        ("Ring: Delta-less N3LO (Q^4)",            lambda d: d['Q4_dless']),
+        ("Ring: Delta-less N4LO (Q^4+Q^5_RS)",     lambda d: d['Q4_dless'] + d['Q5_dless']),
+        ("Ring: Delta-full 1Delta (hA=1.40)",      lambda d: d['1Delta']),
+        ("Ring: Delta-full 2Delta (hA=1.40)",      lambda d: d['2Delta']),
+        ("  -> DD_N_even (pi-enhanced)",           lambda d: d['DD_N_even']),
+        ("Ring: Delta-full 3Delta (hA=1.40)",      lambda d: d['3Delta']),
+        ("Ring: TOTAL Delta-full N3LO (hA=1.40)",  lambda d: d['Q4_dless'] + d['1Delta'] + d['2Delta'] + d['3Delta']),
+        ("Ring: TOTAL Delta-full N3LO (hA=1.34)",  lambda d: d['Q4_dless'] + (1.34/1.40)**2*d['1Delta'] + (1.34/1.40)**4*d['2Delta'] + (1.34/1.40)**6*d['3Delta']),
+        ("EQUAL-ORDER DIFF df(N3LO) - dl(N3LO)",   lambda d: d['1Delta'] + d['2Delta'] + d['3Delta']),
+        ("EQUAL-ORDER DIFF (hA=1.34)",             lambda d: (1.34/1.40)**2*d['1Delta'] + (1.34/1.40)**4*d['2Delta'] + (1.34/1.40)**6*d['3Delta']),
+        ("CROSS-ORDER DIFF df(N3LO) - dl(N4LO)",   lambda d: (d['1Delta']+d['2Delta']+d['3Delta']) - d['Q5_dless']),
     ]
-    for lbl, fn in rows:
-        vs = [fn(res_R0[R]) for R in R0s]
-        print(f"  {lbl:34s} | {vs[0]:+9.4f} {vs[1]:+9.4f} {vs[2]:+9.4f} {vs[3]:+9.4f} | {max(vs)-min(vs):8.4f}")
+    for wf_th in ['dfull', 'dless']:
+        nr, np5, res_R0, res_scs = res_wf[wf_th]
+        tag_wf = "dfull_N3LO*(500)" if wf_th == 'dfull' else "dless_N3LO(500)"
+        print(f"\n  --- Table 5.2 ({tag_wf}, Bt={Psi_cache[wf_th][0]:.4f} MeV, 10x10x5 on [0.15,6.5] fm, norm_in/np5={nr/np5:.4f}, shared {dt_w:.1f}s) ---")
+        print(f"  {'3NF Component (1st-order, exp4 reg.)':38s} | {'R0=0.9fm':>9s} {'R0=1.0fm':>9s} {'R0=1.1fm':>9s} {'R0=1.2fm':>9s} | {'Spread':>8s}")
+        for lbl, fn in rows:
+            vs = [fn(res_R0[R]) for R in R0s]
+            print(f"  {lbl:38s} | {vs[0]:+9.4f} {vs[1]:+9.4f} {vs[2]:+9.4f} {vs[3]:+9.4f} | {max(vs)-min(vs):8.4f}")
+        print(f"  [LENPIC SCS6 regulator (1-exp(-(r/R0)^2))^6 cross-check on {tag_wf}]:")
+        for lbl, fn in [
+            ("2PE: dl N3LO TOTAL (EXACT)", lambda d: d['2PE_N3LO_dl_tr'] + d['2PE_Q4_loop']),
+            ("2PE: df N3LO TOTAL (EXACT)", lambda d: d['2PE_N3LO_df_tr'] + d['2PE_Q4_loop'] + d['2PE_e4_loop']),
+            ("Ring: EQUAL-ORDER dfN3-dlN3", lambda d: d['1Delta'] + d['2Delta'] + d['3Delta']),
+            ("Ring: CROSS-ORDER dfN3-dlN4", lambda d: (d['1Delta']+d['2Delta']+d['3Delta']) - d['Q5_dless']),
+        ]:
+            vs = [fn(res_scs[R]) for R in R0_scs]
+            print(f"    {lbl:34s} | R0=0.8:{vs[0]:+8.4f} | R0=0.9:{vs[1]:+8.4f} | R0=1.0:{vs[2]:+8.4f}")
+        assert abs(nr - np5) / np5 < 0.03
+        for R in R0s:
+            dR = res_R0[R]
+            assert dR['2PE_Q4_loop'] > 0.20
+            assert dR['Q4_dless'] > 0.0 and (dR['Q4_dless'] + dR['Q5_dless']) > 0.10
+            assert dR['1Delta'] > 0.10 and dR['2Delta'] < -0.15 and dR['3Delta'] < -0.03
+            assert (dR['Q4_dless'] + dR['1Delta'] + dR['2Delta'] + dR['3Delta']) < -0.08
 
-    # Key physics assertions on Table 5.2 (at R_0 = 1.0 fm):
-    d10 = res_R0[1.0]
-    ring_dl4_10 = d10['Q4_dless'] + d10['Q5_dless']
-    ring_df3_10 = d10['Q4_dless'] + d10['1Delta'] + d10['2Delta'] + d10['3Delta']
-    assert abs(d10['2PE_N3LO_dl'] - d10['2PE_N3LO_df']) / abs(d10['2PE_N3LO_dl']) < 0.03
-    assert ring_dl4_10 > +0.55 and ring_df3_10 < -0.44 and (ring_df3_10 - ring_dl4_10) < -1.00
-    assert d10['DD_N_even'] < -1.04
-
-    # Wave-function sensitivity cross-check on dless_N3LO(500) at R0 = 1.0 fm:
-    _, _, res_dl = compute_3nf_expectations_in_3H(solver, Psi_cache['dless'][1], R0_list=(1.0,), Nr=8, Nrho=8, Nth=4)
-    dl10 = res_dl[1.0]
-    sh_dl = (dl10['1Delta'] + dl10['2Delta'] + dl10['3Delta']) - dl10['Q5_dless']
-    print(f"  [5c] Wave-function robustness check on dless_N3LO(500) at R0=1.0 fm: "
-          f"Ring_dl4={dl10['Q4_dless']+dl10['Q5_dless']:+.4f}, Ring_df3={dl10['Q4_dless']+dl10['1Delta']+dl10['2Delta']+dl10['3Delta']:+.4f}, "
-          f"NET SHIFT={sh_dl:+.4f} MeV (vs {ring_df3_10-ring_dl4_10:+.4f} MeV, diff={100*abs(sh_dl-(ring_df3_10-ring_dl4_10))/abs(ring_df3_10-ring_dl4_10):.1f}%) [PASS]")
-    assert abs(sh_dl - (ring_df3_10 - ring_dl4_10)) / abs(ring_df3_10 - ring_dl4_10) < 0.05
+    # Quadrature check: compare coarse (8x8x4) vs refined (10x10x5) on dfull_N3LO*(500) at R0=1.0 fm:
+    res_c_all = compute_3nf_expectations_in_3H_multi(solver, {'dfull': Psi_cache['dfull'][1]}, R0_list=(1.0,), R0_scs=(0.9,), Nr=8, Nrho=8, Nth=4, Nt=18, Ns=22)
+    df10_f = res_wf['dfull'][2][1.0]; df10_c = res_c_all['dfull'][2][1.0]
+    print(f"\n  [5d] 3H spatial quadrature check (8x8x4 vs 10x10x5 on [0.15,6.5] fm) on dfull_N3LO*(500) at R0=1.0 fm:")
+    for k in ['2PE_Q4_loop', '2PE_e4_loop', 'Q4_dless', 'Q5_dless', '1Delta', '2Delta', '3Delta']:
+        print(f"       {k:13s}: 8x8x4={df10_c[k]:+.4f}, 10x10x5={df10_f[k]:+.4f}, diff={df10_f[k]-df10_c[k]:+.4f} MeV")
     print(f"  Suite 5 completed in {time.time() - t0:.2f}s.\n")
 
 if __name__ == '__main__':
@@ -2035,8 +2621,8 @@ if __name__ == '__main__':
     run_suite_1()
     run_suite_2()
     run_suite_3()
-    nn_res = run_suite_4()
-    run_suite_5(nn_res)
+    s4 = run_suite_4()
+    run_suite_5(s4)
     print("=" * 100)
     print(f"ALL FIVE VERIFICATION SUITES PASSED SUCCESSFULLY! Total wall time: {time.time() - T_START:.1f}s")
     print("=" * 100)

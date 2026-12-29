@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """
 Verification script for Physics Commons PC-000448 (PC-448):
-Origin of spontaneous nematic order in bulk FeSe.
+Origin of spontaneous nematic order in bulk FeSe (Revision 1).
 
 Self-contained (Python 3 stdlib + numpy + scipy only; zero network; zero external files).
-Reproduces and asserts every theorem, inequality, and numerical value in SOLUTION.md:
-  Module 1: Exact Multi-Probe Landau & Two-Component Concavity/Convexity Theorems
-            (auditing Occhialini et al. Nat. Mater. 2023 vs Raman B1g, C66/Y[110],
-            elastoresistivity, and Liu et al. Nat. Commun. 2025 strained INS).
+Reproduces and asserts every theorem, inequality, sensitivity table, and numerical value
+in SOLUTION.md and CHANGES.md:
+  Module 1: Multi-Probe Landau, Partial-Clamping, Closed-Form Spectral-Weight Bound,
+            and Full Two-Field Parameter-Space Audit (auditing Occhialini et al.
+            Nat. Mater. 2023 [including vector-PDF Fig. S13g systematic sensitivity &
+            conditional Fig. 4a quartic/strain sensitivity] vs Raman B1g, shear modulus
+            C_S, and official Figshare source data of Liu et al. Nat. Commun. 2025 Fig. 3e).
   Module 2: Exact SU(3) Variational No-Go, K2-Cancellation Theorem, Classical + LSW ZPE,
             and N=8 & N=12 Quantum Lanczos ED Audit of Liu et al. (Nat. Commun. 2025)'s
             S=1 J1-K-J2 model for FeSe (and Hu et al. PRR 2020 benchmarks).
@@ -15,7 +18,8 @@ Reproduces and asserts every theorem, inequality, and numerical value in SOLUTIO
             (Rhodes et al. npj Quantum Mater. 6, 45 (2021) tight-binding + exact
             Kramers-invariant SOC + full-BZ RPA Stoner no-go + 4-channel Aslamazov-Larkin
             kernel + converged Nk=96 3D full-SOC & 100x100 spin-orbital RPA uniform
-            magnetic susceptibility anisotropy audit of He et al. PRB 2018 & Li et al. PRX 2020).
+            magnetic susceptibility anisotropy audit of He et al. PRB 2018 & Li et al.
+            PRX 2020, including exact Phi_4 sign-reversal threshold).
 """
 
 import time
@@ -28,217 +32,398 @@ T_START = time.time()
 
 
 # =============================================================================
-# MODULE 1: EXACT MULTI-PROBE LANDAU & TWO-COMPONENT CONCAVITY/CONVEXITY AUDIT
+# MODULE 1: MULTI-PROBE LANDAU, PARTIAL-CLAMPING & TWO-FIELD PARAMETER-SPACE AUDIT
 # =============================================================================
 def run_module_1():
     t0 = time.time()
     print("=" * 78)
-    print("MODULE 1: MULTI-PROBE LANDAU, PARTIAL-CLAMPING & 2-COMPONENT THEOREMS")
+    print("MODULE 1: MULTI-PROBE LANDAU, PARTIAL-CLAMPING & TWO-FIELD AUDIT")
     print("=" * 78)
 
-    # Bartlett et al. PRX 11, 021038 (2021), Appendix 9 bulk FeSe parameters:
+    # Bartlett et al. PRX 11, 021038 (2021), Appendix 9 approximate bulk FeSe parameters:
     # F(psi, eps) = 0.5*alpha*(T - T0)*psi^2 + 0.25*b*psi^4 + 0.5*c*eps^2 - lam*eps*psi
-    c_el = 60.0   # GPa (effective 1-Fe c11 - c12)
+    c_el = 60.0   # GPa (approximate bare c11 - c12)
     lam = 3.2     # GPa/eV
     Ts = 90.0     # K
+    T_fit = np.linspace(90.0, 120.0, 31)   # Occhialini Fig. 4a fit window
+    Ts_r250 = np.linspace(90.0, 250.0, 81) # Massat 2016 Fig. 3 window
+    Ts_r150 = np.linspace(90.0, 150.0, 61) # Chibani 2021 Fig. 4a / Massat Fig. 5b window
 
     def solve_clamped_1comp(T, eps_B1g, T0, alpha, b):
+        if b <= 0.0 or eps_B1g == 0.0:
+            return float(lam * eps_B1g / (alpha * (T - T0)))
         roots = np.roots([1.0, 0.0, alpha * (T - T0) / b, -lam * eps_B1g / b])
         real_r = roots[np.abs(roots.imag) < 1e-12].real
         return float(np.max(real_r) if eps_B1g >= 0 else np.min(real_r))
 
-    # 1A. Single-component nonlinear clamped-strain theorem & Occhialini (2023) Fig. S13g / Fig. 4a
-    # Published Fig. S13g (Sample 2) linear slopes d(Delta n)/d(eps_xx) [arb. units]:
-    chi150, s150 = 2.8, 0.3
-    chi90,  s90  = 15.5, 0.6
-    chi70,  s70  = 4.2, 0.8
-    chi50,  s50  = 0.8, 1.5
+    # -------------------------------------------------------------------------
+    # 1A. Single-Component Clamped-Strain Theorem & Reassessment of Occhialini (2023)
+    # -------------------------------------------------------------------------
+    # Exact vector-PDF extraction of Occhialini et al. (2023) Fig. S13g (Sample 2)
+    # d(Delta n)/d(eps_xx) [arb. units], statistical linear-fit errors ONLY.
+    # NOTE: Occhialini et al. Supplementary Information explicitly caution that Fig. S13g
+    # "should be considered an estimate only, as there is insufficient data in the
+    # post-detwinning range to make an accurate determination" (150 K slope rests on only
+    # 2 strain points; 70 K & 50 K post-detwinning slopes rest on 3 points).
+    chi150, s150 = 2.825, 0.385
+    chi90,  s90  = 15.490, 0.460
+    chi70,  s70  = 4.040, 0.750
+    chi50,  s50  = 0.660, 1.745
+    chi30,  s30  = -1.412, 3.482
 
-    # Exact algebraic inversion of single-component ratios:
-    #   r_lin = chi(90)/chi(150) = (150 - T0)/(90 - T0) => T0 = (90*r - 150)/(r - 1)
-    #   R_post(T) = chi_post(T)/chi(Ts) = (Ts - T0)/(3*Ts - 2*T - T0)
     r_lin_exp = chi90 / chi150
-    sr_lin = r_lin_exp * np.hypot(s90 / chi90, s150 / chi150)
+    sr_lin_stat = r_lin_exp * np.hypot(s90 / chi90, s150 / chi150)
     T0_lin = (90.0 * r_lin_exp - 150.0) / (r_lin_exp - 1.0)
-    sT0_lin = abs(60.0 / (r_lin_exp - 1.0) ** 2) * sr_lin
+    sT0_lin = abs(60.0 / (r_lin_exp - 1.0) ** 2) * sr_lin_stat
 
     R70_exp = chi70 / chi90
-    sR70 = R70_exp * np.hypot(s70 / chi70, s90 / chi90)
+    sR70_stat = R70_exp * np.hypot(s70 / chi70, s90 / chi90)
     T0_70 = (90.0 - 130.0 * R70_exp) / (1.0 - R70_exp)
-    sT0_70 = abs(-40.0 / (1.0 - R70_exp) ** 2) * sR70
+    sT0_70 = abs(-40.0 / (1.0 - R70_exp) ** 2) * sR70_stat
 
     R50_exp = chi50 / chi90
-    sR50 = np.hypot(s50 / chi90, chi50 * s90 / chi90 ** 2)
+    sR50_stat = np.hypot(s50 / chi90, chi50 * s90 / chi90 ** 2)
 
-    print("\n(1A) Single-Component Clamped-Strain Theorem & Occhialini (2023) Consistency:")
-    print(f"  Occhialini Fig. S13g chi(90)/chi(150) = {r_lin_exp:.2f} +/- {sr_lin:.2f} "
-          f"=> T0_XLD = {T0_lin:.1f} +/- {sT0_lin:.1f} K")
-    print(f"  Occhialini Fig. S13g R_post(70 K)     = {R70_exp:.3f} +/- {sR70:.3f} "
-          f"=> T0_XLD = {T0_70:.1f} +/- {sT0_70:.1f} K")
-    print(f"  Occhialini Fig. S13g R_post(50 K)     = {R50_exp:.3f} +/- {sR50:.3f}")
-    assert abs(T0_lin - 76.8) < 0.2 and abs(T0_70 - 75.1) < 0.2
+    print("\n(1A) Single-Component Clamped-Strain Theorem & Occhialini (2023) Reassessment:")
+    print("  Vector-PDF Fig. S13g ('estimate only' per supplement; 2-pt 150 K slope; stat errors only):")
+    print(f"    chi(90)/chi(150) = {r_lin_exp:.3f} +/- {sr_lin_stat:.3f} (stat) => nominal T0 = {T0_lin:.2f} +/- {sT0_lin:.2f} K")
+    print(f"    R_post(70 K)     = {R70_exp:.3f} +/- {sR70_stat:.3f} (stat) => nominal T0 = {T0_70:.2f} +/- {sT0_70:.2f} K")
+    print(f"    R_post(50 K)     = {R50_exp:.3f} +/- {sR50_stat:.3f} (stat)")
+    assert abs(T0_lin - 76.62) < 0.05 and abs(T0_70 - 75.89) < 0.05
 
-    T_fit = np.linspace(90.0, 120.0, 31)
-    print("\n  Single-component predictions (fixed Ts=90 K, psi(81 K)=0.025 eV; eps_B1g=0.132% and 0.20%):")
-    sc_results = {}
-    for T0 in [20.0, 30.0, 60.0, 75.0, 77.0]:
+    print("\n  Systematic-uncertainty degradation of Fig. S13g ratios vs T0 = 30 K (r=2.00, R70=0.600):")
+    z_sys = {}
+    for fs in [0.0, 0.20, 0.35, 0.50, 0.75]:
+        s150_t = np.hypot(s150, fs * chi150)
+        s70_t = np.hypot(s70, fs * chi70)
+        sr_t = r_lin_exp * np.hypot(s90 / chi90, s150_t / chi150)
+        sR70_t = R70_exp * np.hypot(s70_t / chi70, s90 / chi90)
+        zl = (r_lin_exp - 2.0) / sr_t
+        z7 = (0.600 - R70_exp) / sR70_t
+        z_sys[fs] = (zl, z7)
+        print(f"    frac_sys={fs*100:3.0f}% on chi(150), chi_post(70): z_lin = {zl:.2f} sigma, z_R70 = {z7:.2f} sigma")
+    # Adding 35-50% systematic uncertainty collapses the above-Ts tension to 1.2-1.7 sigma
+    # and below-Ts tension to 2.4-3.3 sigma -> Fig. S13g withdrawn as quantitative exclusion!
+    assert z_sys[0.35][0] < 1.8 and z_sys[0.50][0] < 1.3 and z_sys[0.50][1] < 2.5
+
+    # Verify exact parameter-free post-detwinning identity & downward-shift theorem T*_app < T0
+    print("\n  Main-text Fig. 4a (T*_XLD = 62.5 +/- 5.0 K, 6-pt cooldown 90-120 K):")
+    print("  1. Parameter-free linear upper bound (b -> 0+, T*_app <= T0):")
+    z_pf_20 = (62.5 - 20.0) / 5.0
+    z_pf_30 = (62.5 - 30.0) / 5.0
+    z_pf_35 = (62.5 - 35.0) / 5.0
+    z_pf_quad = (62.5 - 20.0) / np.hypot(10.0, 5.0)
+    print(f"     vs fixed T0=20 K: {z_pf_20:.2f}s | fixed T0=30 K: {z_pf_30:.2f}s | fixed T0=35 K: {z_pf_35:.2f}s | T0=20+/-10 K (quad): {z_pf_quad:.2f}s")
+    assert abs(z_pf_30 - 6.50) < 1e-9 and abs(z_pf_quad - 3.8013) < 1e-3
+
+    print("  2. Conditional finite-strain sensitivity to quartic b/b_Bartlett and eps_B1g:")
+    cond_grid = {}
+    for T0 in [20.0, 30.0, 35.0, 60.0, 75.0]:
         alpha = (lam ** 2 / c_el) / (Ts - T0)
-        b = alpha * (Ts - 81.0) / (0.025 ** 2)
-        r_lin = (150.0 - T0) / (90.0 - T0)
-        R70 = (Ts - T0) / (3.0 * Ts - 2.0 * 70.0 - T0)
-        R50 = (Ts - T0) / (3.0 * Ts - 2.0 * 50.0 - T0)
-        # Verify exact parameter-free R_post against numerical derivative of free-energy minimum!
-        psi_s70 = np.sqrt(alpha * (Ts - 70.0) / b)
+        b_bart = alpha * (Ts - 81.0) / (0.025 ** 2)
+        # Verify exact parameter-free R_post against numerical derivative of free-energy minimum
+        R70_th = (Ts - T0) / (3.0 * Ts - 2.0 * 70.0 - T0)
+        psi_s70 = np.sqrt(alpha * (Ts - 70.0) / b_bart)
         eps_s70 = (lam / c_el) * psi_s70
         deps = 1e-8
-        slope70_num = (solve_clamped_1comp(70.0, eps_s70 + deps, T0, alpha, b)
-                       - solve_clamped_1comp(70.0, eps_s70 - deps, T0, alpha, b)) / (2.0 * deps)
+        slope70_num = (solve_clamped_1comp(70.0, eps_s70 + deps, T0, alpha, b_bart)
+                       - solve_clamped_1comp(70.0, eps_s70 - deps, T0, alpha, b_bart)) / (2.0 * deps)
         slope90_lin = lam / (alpha * (Ts - T0))
-        assert abs(slope70_num / slope90_lin - R70) < 1e-8
+        assert abs(slope70_num / slope90_lin - R70_th) < 1e-8
 
-        Tstars = {}
-        for eps_val in [0.00132, 0.0020]:
-            psi_g = np.array([solve_clamped_1comp(T, eps_val, T0, alpha, b) for T in T_fit])
-            popt, _ = curve_fit(lambda T, A, Tst: A / (T - Tst), T_fit, psi_g, p0=[1.0, T0])
-            Tstars[eps_val] = float(popt[1])
-            # Exact theorem: finite clamped strain strictly lowers apparent CW temperature T*_app < T0!
-            assert Tstars[eps_val] < T0 - 0.5
-        sc_results[T0] = (r_lin, R70, R50, Tstars[0.00132], Tstars[0.0020])
-        print(f"    T0={T0:4.1f} K: chi(90)/chi(150)={r_lin:4.2f}, R70={R70:.3f}, R50={R50:.3f}, "
-              f"T*(0.132%)={Tstars[0.00132]:+5.1f} K, T*(0.20%)={Tstars[0.0020]:+5.1f} K")
+        for b_fac in [0.0, 0.25, 0.5, 1.0, 2.0]:
+            row_vals = []
+            for eps_val in [0.0005, 0.0010, 0.00132, 0.0020]:
+                if b_fac == 0.0:
+                    Tst = T0
+                else:
+                    psi_g = np.array([solve_clamped_1comp(T, eps_val, T0, alpha, b_fac * b_bart) for T in T_fit])
+                    Tst = float(curve_fit(lambda T, A, T_: A / (T - T_), T_fit, psi_g, p0=[1.0, T0])[0][1])
+                    assert Tst < T0 - 0.1  # Exact downward-shift theorem T*_app < T0
+                z_cond = (62.5 - Tst) / 5.0
+                cond_grid[(T0, b_fac, eps_val)] = (Tst, z_cond)
+                row_vals.append(f"eps={eps_val*100:.3f}%:{Tst:+5.1f}K({z_cond:+4.1f}s)")
+            if T0 in (30.0, 75.0) or b_fac == 1.0:
+                print(f"     T0={T0:4.1f}K b/b_B={b_fac:4.2f}: " + " | ".join(row_vals))
 
-    # Compute exact statistical tension between Raman B1g (T0=20-30 K) and Occhialini (2023):
-    z_lin_30 = (r_lin_exp - sc_results[30.0][0]) / sr_lin
-    z_R70_30 = (sc_results[30.0][1] - R70_exp) / sR70
-    z_Tst_30 = (62.5 - sc_results[30.0][3]) / 5.0
-    print(f"  Exclusion of single-component T0=30 K (upper end of Raman B1g) vs Occhialini (2023):")
-    print(f"    chi(90)/chi(150): {z_lin_30:.1f} sigma | R_post(70 K): {z_R70_30:.1f} sigma | "
-          f"T*_XLD(0.132%): {z_Tst_30:.1f} sigma")
-    assert z_lin_30 > 5.0 and z_R70_30 > 6.0 and z_Tst_30 > 9.0
-    # Verify T0=75-77 K reproduces T*_XLD = 62.5 +/- 5.0 K under finite strain eps_B1g = 0.132%-0.20%:
-    assert 58.0 < sc_results[75.0][4] < 65.0 and 63.0 < sc_results[75.0][3] < 70.0
+    # Propagated Raman uncertainty T0 = 20 +/- 10 K at conditional benchmark (b=b_B, eps=0.132%):
+    Tst_20, _ = cond_grid[(20.0, 1.0, 0.00132)]
+    Tst_30, z_cond_97 = cond_grid[(30.0, 1.0, 0.00132)]
+    dTst_dT0 = (Tst_30 - Tst_20) / 10.0
+    z_cond_quad = (62.5 - Tst_20) / np.hypot(10.0 * dTst_dT0, 5.0)
+    print(f"  Conditional (b=b_B, eps_B1g=0.132%): fixed T0=30 K -> {z_cond_97:.2f} sigma; T0=20+/-10 K (quad) -> {z_cond_quad:.2f} sigma")
+    assert abs(z_cond_97 - 9.66) < 0.05 and abs(z_cond_quad - 4.94) < 0.05
 
-    # 1B. Exact Partial-Clamping Exclusion Theorem (against Occhialini 2023 Fig. S14)
-    # F = 0.5*C_S^0*eps^2 + 0.5*C_clamp*(eps - eps_plat)^2 - lam*eps*psi + 0.5*alpha*(T-T0)*psi^2
-    # => T0_eff = T0 + eta*(Ts - T0), eta = C_S^0/(C_S^0 + C_clamp),
-    #    eps(T)/eps_plat = (1 - eta)*(T - T0)/(T - T0_eff).
-    print("\n(1B) Exact Partial-Clamping Exclusion Theorem:")
-    for T0_true in [20.0, 25.0, 30.0]:
-        T0_eff = 75.0
-        eta = (T0_eff - T0_true) / (Ts - T0_true)
-        C_ratio = (1.0 - eta) / eta
-        # Verify by direct 2x2 linear solve against closed form:
-        CS0 = 1.0
-        Ccl = C_ratio * CS0
-        alpha_u = 1.0
-        lam_u = np.sqrt(CS0 * alpha_u * (Ts - T0_true))
-        def solve_eps(T):
-            M = np.array([[CS0 + Ccl, -lam_u], [-lam_u, alpha_u * (T - T0_true)]])
-            return np.linalg.solve(M, np.array([Ccl, 0.0]))[0]
-        r90_120_num = solve_eps(90.0) / solve_eps(120.0)
-        r90_120_ana = ((90.0 - T0_true) / (120.0 - T0_true)) * ((120.0 - T0_eff) / (90.0 - T0_eff))
-        r90_150_ana = ((90.0 - T0_true) / (150.0 - T0_true)) * ((150.0 - T0_eff) / (90.0 - T0_eff))
-        assert abs(r90_120_num - r90_120_ana) < 1e-12
-        print(f"  T0={T0_true:4.1f} K -> T0_eff=75.0 K: eta={eta:.3f} (C_clamp/C_S^0={C_ratio:.3f}), "
-              f"eps(90)/eps(120)={r90_120_ana:.3f} (+{(r90_120_ana-1)*100:.1f}%), "
-              f"eps(90)/eps(150)={r90_150_ana:.3f} (+{(r90_150_ana-1)*100:.1f}%)")
-        assert r90_120_ana >= 2.00  # >= +100% strain surge, directly refuted by XRD +/-0.03% & peak C ~10%
+    # -------------------------------------------------------------------------
+    # 1B. Exact Partial-Clamping Identity (calibrated against Fig. S14b & Peak C)
+    # -------------------------------------------------------------------------
+    print("\n(1B) Exact Partial-Clamping Identity:")
+    for T0_eff in [62.5, 75.0]:
+        for T0_true in [20.0, 30.0]:
+            eta = (T0_eff - T0_true) / (Ts - T0_true)
+            C_ratio = (1.0 - eta) / eta
+            CS0 = 1.0; Ccl = C_ratio * CS0; alpha_u = 1.0
+            lam_u = np.sqrt(CS0 * alpha_u * (Ts - T0_true))
+            def solve_eps(T):
+                M = np.array([[CS0 + Ccl, -lam_u], [-lam_u, alpha_u * (T - T0_true)]])
+                return np.linalg.solve(M, np.array([Ccl, 0.0]))[0]
+            r90_120_num = solve_eps(90.0) / solve_eps(120.0)
+            r90_120_ana = ((90.0 - T0_true) / (120.0 - T0_true)) * ((120.0 - T0_eff) / (90.0 - T0_eff))
+            r90_150_ana = ((90.0 - T0_true) / (150.0 - T0_true)) * ((150.0 - T0_eff) / (90.0 - T0_eff))
+            assert abs(r90_120_num - r90_120_ana) < 1e-12
+            print(f"  T0={T0_true:4.1f} K -> T0_eff={T0_eff:4.1f} K: eta={eta:.3f} (C_clamp/C_S^0={C_ratio:.3f}), "
+                  f"eps(90)/eps(120)={r90_120_ana:.3f} (+{(r90_120_ana-1)*100:5.1f}%), "
+                  f"eps(90)/eps(150)={r90_150_ana:.3f} (+{(r90_150_ana-1)*100:5.1f}%)")
+    # Fig. S14b XRD relative strain check: a110(120K)=5.3277+/-0.0017 A, a110(90K)=5.3316+/-0.0016 A, unstrained 5.317 A
+    a0 = 5.317
+    eps120 = (5.3277 - a0) / a0
+    seps120 = 0.0017 / a0
+    eps90 = (5.3316 - a0) / a0
+    seps90 = 0.0016 / a0
+    frac_chg = (eps90 - eps120) / eps120
+    s_frac_chg = np.hypot(seps90 / eps120, eps90 * seps120 / eps120**2)
+    print(f"  Fig. S14b XRD check: eps_xx(120K)={eps120*100:.2f}+/-{seps120*100:.2f}%, eps_xx(90K)={eps90*100:.2f}+/-{seps90*100:.2f}% "
+          f"=> Delta eps/eps = {frac_chg*100:+.1f}% +/- {s_frac_chg*100:.1f}%")
 
-    # 1C. Exact Two-Component Concavity / Convexity Theorem & 5-Probe Reconciliation
-    # Verify algebraically & numerically:
-    # For any diagonal probe chi_PP(T) = R_+/(T-T_+) + R_-/(T-T_-) with R_+, R_- >= 0:
-    #   d^2(chi_PP^-1)/dT^2 = -2 * R_+ * R_- * (T_+ - T_-)^2 / (R_+(T-T_-) + R_-(T-T_+))^3 <= 0 (CONCAVE => T_app <= T_+)
-    # For pure off-diagonal cross-response chi_12(T) = g / [(T-T_+)(T-T_-)]:
-    #   d^2(chi_12^-1)/dT^2 = +2 / g > 0 (STRICTLY CONVEX => T_app > T_+)
-    print("\n(1C) Exact Two-Component Concavity/Convexity Theorem & 5-Probe Reconciliation:")
+    # -------------------------------------------------------------------------
+    # 1C. Exact Two-Field Concavity/Convexity, Closed-Form Spectral-Weight Bound,
+    #     Corrected Liu (2025) Official Figshare INS Data, and Full Space Audit
+    # -------------------------------------------------------------------------
+    print("\n(1C) Exact Closed-Form R_+ Minimum-Ratio Theorem & Two-Field Parameter-Space Audit:")
 
-    def verify_2comp_model(label, T1, T2, g, lam1_frac, b1, b2):
+    # 1. Verify exact closed-form minimum-ratio theorem for chi(T) = R_+/(T-T_+) + (1-R_+)/(T-T_-):
+    #    r_min(T_+, R_+) = (y/x) * ((sqrt(x) + sqrt(R_+ y)) / (sqrt(y) + sqrt(R_+ x)))^2
+    #    achieved uniquely at Delta^* = T_+ - T_- = sqrt(x * y / R_+).
+    for Ta, Tb in [(90.0, 250.0), (90.0, 150.0)]:
+        for Tp_chk in [50.0, 60.0, 70.0]:
+            x, y = Ta - Tp_chk, Tb - Tp_chk
+            Rp = 0.5
+            D_star = np.sqrt(x * y / Rp)
+            r_exact = (y / x) * ((np.sqrt(x) + np.sqrt(Rp * y)) / (np.sqrt(y) + np.sqrt(Rp * x))) ** 2
+            r_at_star = (Rp / x + (1.0 - Rp) / (x + D_star)) / (Rp / y + (1.0 - Rp) / (y + D_star))
+            Ds = np.geomspace(1e-3, 1e5, 5000)
+            rs = (Rp / x + (1.0 - Rp) / (x + Ds)) / (Rp / y + (1.0 - Rp) / (y + Ds))
+            assert abs(r_exact - r_at_star) < 1e-14 and float(np.min(rs)) >= r_exact - 1e-12
+
+    # Compute exact upper bounds on T_+ whenever T1 >= T2 (R_+ >= 1/2) and Raman = chi_11:
+    def min_Tram_Rp05(Tp_val, Tgrid, mode="cw"):
+        best = 1e9
+        for D in np.geomspace(1.0, 5000.0, 250):
+            ys = 0.5 / (Tgrid - Tp_val) + 0.5 / (Tgrid - (Tp_val - D))
+            if mode == "cw":
+                popt, _ = curve_fit(lambda t, A, T0: A / (t - T0), Tgrid, ys, p0=[1.0, min(Tp_val, 80.0)])
+                v = float(popt[1])
+            else:
+                sl, ic = np.polyfit(Tgrid, 1.0 / ys, 1)
+                v = float(-ic / sl)
+            if v < best:
+                best = v
+        return best
+
+    tp_bounds = {}
+    for T_lim in [20.0, 30.0, 35.0]:
+        for key_m, Tg, md in [("cw250", Ts_r250, "cw"), ("inv150", Ts_r150, "inv")]:
+            lo, hi = T_lim, 89.5
+            for _ in range(25):
+                mid = 0.5 * (lo + hi)
+                if min_Tram_Rp05(mid, Tg, md) <= T_lim:
+                    lo = mid
+                else:
+                    hi = mid
+            tp_bounds[(T_lim, key_m)] = lo
+        print(f"  Exact R_+ >= 1/2 bound (T1 >= T2, Raman=chi_11): T_Ram <= {T_lim:4.1f} K => "
+              f"T_+ <= {tp_bounds[(T_lim, 'cw250')]:.2f} K (CW[90-250]), <= {tp_bounds[(T_lim, 'inv150')]:.2f} K (inv[90-150])")
+    assert abs(tp_bounds[(30.0, "cw250")] - 46.51) < 0.1 and abs(tp_bounds[(35.0, "cw250")] - 50.36) < 0.1
+
+    # Exact linear (b -> 0) upper bound on T_XLD[90-120] for T1 >= T2 (R_+ >= 1/2) & T_Ram <= 35 K:
+    print("  Exact linear (b->0) max T_XLD[90-120] for T1 >= T2 & Raman=chi_11 <= 35 K:")
+    lin_t1ge_max = {}
+    for ratio_b in [0.0, 0.5, 1.0, 2.0, 5.0, np.inf]:
+        u1b, u2b = (0.0, 1.0) if np.isinf(ratio_b) else (np.cos(np.arctan(ratio_b)), np.sin(np.arctan(ratio_b)))
+        best_l = -999.0
+        for Tp_v in np.linspace(35.0, 50.4, 32):
+            for gv in np.geomspace(1.0, 100.0, 40):
+                T2v = Tp_v - gv; Tmv = Tp_v - 2.0 * gv
+                c11v = 0.5 / (Ts_r250 - Tp_v) + 0.5 / (Ts_r250 - Tmv)
+                tr_v = float(curve_fit(lambda t, A, T0: A / (t - T0), Ts_r250, c11v, p0=[1.0, Tp_v])[0][1])
+                if tr_v > 35.0:
+                    continue
+                dPv = (u1b * (T_fit - T2v) + u2b * gv) / ((T_fit - Tp_v) * (T_fit - Tmv))
+                tx_v = float(curve_fit(lambda t, A, T0: A / (t - T0), T_fit, dPv, p0=[1.0, Tp_v])[0][1])
+                if tx_v > best_l:
+                    best_l = tx_v
+        lin_t1ge_max[ratio_b] = best_l
+        rstr = "inf" if np.isinf(ratio_b) else f"{ratio_b:.1f}"
+        print(f"    l2/l1={rstr:>3s}: max linear T_XLD[90-120] = {best_l:.2f} K")
+    assert lin_t1ge_max[0.0] < 41.5 and lin_t1ge_max[0.5] < 47.5 and lin_t1ge_max[1.0] < 50.5 and lin_t1ge_max[2.0] < 55.0
+
+    # 2. Exact Liu et al. (2025) Fig. 3e official Figshare source data (Figure3.xlsx, E=55+/-7 meV):
+    liu_fig3e = {
+        90:  (1.259173697299715, 0.089142299932719, 0.652330113314307, 0.080946076396364),
+        105: (1.140069563000143, 0.087140718083388, 0.751660975192469, 0.083160947646386),
+        120: (1.080202942047879, 0.082017154030854, 0.805739806506855, 0.081331289078778),
+        150: (0.962266139712685, 0.065304936082109, 0.892600920092535, 0.085300946169908),
+    }
+    print("\n  Official Liu et al. (2025) Figshare Figure3.xlsx (E = 55 +/- 7 meV) INS ratios:")
+    liu_d, liu_p = {}, {}
+    for Tk, (a, sa, b, sb) in liu_fig3e.items():
+        diff = a - b; sdiff = np.hypot(sa, sb)
+        summ = a + b; psi = diff / summ
+        spsi = np.hypot(2.0 * b / summ**2 * sa, 2.0 * a / summ**2 * sb)
+        liu_d[Tk] = (diff, sdiff); liu_p[Tk] = (psi, spsi)
+    for Tk in [105, 120, 150]:
+        rd = liu_d[Tk][0] / liu_d[90][0]
+        srd = abs(rd) * np.hypot(liu_d[Tk][1] / liu_d[Tk][0], liu_d[90][1] / liu_d[90][0])
+        rp = liu_p[Tk][0] / liu_p[90][0]
+        srp = abs(rp) * np.hypot(liu_p[Tk][1] / liu_p[Tk][0], liu_p[90][1] / liu_p[90][0])
+        print(f"    {Tk:3d} K / 90 K: (I10-I01) = {rd:.3f} +/- {srd:.3f} | psi = {rp:.3f} +/- {srp:.3f}")
+    assert abs(liu_d[105][0] / liu_d[90][0] - 0.640) < 0.002
+    assert abs(liu_d[120][0] / liu_d[90][0] - 0.452) < 0.002
+    assert abs(liu_p[120][0] / liu_p[90][0] - 0.458) < 0.002
+
+    # 3. Evaluate representative two-field regimes using exact scipy curve_fit & BFGS:
+    def eval_2comp_exact(label, T1, T2, g, lam2_over_lam1, b1, b2, c_ram=(1.0, 0.0)):
         Tp = 0.5 * (T1 + T2 + np.sqrt((T1 - T2) ** 2 + 4.0 * g ** 2))
         Tm = 0.5 * (T1 + T2 - np.sqrt((T1 - T2) ** 2 + 4.0 * g ** 2))
-        u1 = lam1_frac
-        u2 = np.sqrt(1.0 - u1 ** 2)
+        if np.isinf(lam2_over_lam1):
+            u1, u2 = 0.0, 1.0
+        else:
+            th = np.arctan(lam2_over_lam1)
+            u1, u2 = np.cos(th), np.sin(th)
         denom = u1 ** 2 * (Ts - T2) + u2 ** 2 * (Ts - T1) + 2.0 * u1 * u2 * g
         L = np.sqrt((Ts - Tp) * (Ts - Tm) / denom)
         l1, l2 = L * u1, L * u2
+        cr = np.array(c_ram, dtype=float)
 
         def chi_mat(T):
             return np.linalg.inv(np.array([[T - T1, -g], [-g, T - T2]]))
 
-        # Check exact concavity of diagonal chi_11^-1 & chi_22^-1 and convexity of cross chi_12^-1 at T=120 K:
-        dt = 1e-3
-        Tchk = 120.0
-        d2_inv_c11 = (1.0 / chi_mat(Tchk + dt)[0, 0] - 2.0 / chi_mat(Tchk)[0, 0] + 1.0 / chi_mat(Tchk - dt)[0, 0]) / dt ** 2
-        d2_inv_c22 = (1.0 / chi_mat(Tchk + dt)[1, 1] - 2.0 / chi_mat(Tchk)[1, 1] + 1.0 / chi_mat(Tchk - dt)[1, 1]) / dt ** 2
+        # Verify exact concavity of diagonal chi_PP^-1 and convexity of cross chi_12^-1 at T=120 K:
+        dt = 1e-3; Tchk = 120.0
+        c_ram_fn = lambda T: float(cr @ chi_mat(T) @ cr)
+        d2_inv_diag = (1.0 / c_ram_fn(Tchk + dt) - 2.0 / c_ram_fn(Tchk) + 1.0 / c_ram_fn(Tchk - dt)) / dt ** 2
         d2_inv_c12 = (1.0 / chi_mat(Tchk + dt)[0, 1] - 2.0 / chi_mat(Tchk)[0, 1] + 1.0 / chi_mat(Tchk - dt)[0, 1]) / dt ** 2
-        assert d2_inv_c11 < 0.0 and d2_inv_c22 < 0.0
-        assert abs(d2_inv_c12 - 2.0 / g) < 1e-4
+        assert d2_inv_diag <= 1e-6 and abs(d2_inv_c12 - 2.0 / g) < 1e-4
 
-        dPhi = lambda T: (chi_mat(T) @ np.array([l1, l2]))[0]
-        chi11 = lambda T: chi_mat(T)[0, 0]
-        chi22 = lambda T: chi_mat(T)[1, 1]
+        dPhi = lambda T: float((chi_mat(T) @ np.array([l1, l2]))[0])
+        c_el = lambda T: float(np.array([l1, l2]) @ chi_mat(T) @ np.array([l1, l2]))
 
-        Ts_r = np.linspace(90.0, 250.0, 81)
-        T_ram_o = float(curve_fit(lambda t, A, T0: A / (t - T0), Ts_r, [chi11(t) for t in Ts_r], p0=[1.0, Tp])[0][1])
-        T_ram_s = float(curve_fit(lambda t, A, T0: A / (t - T0), Ts_r, [chi22(t) for t in Ts_r], p0=[1.0, Tp])[0][1])
-        # Diagonal probes strictly satisfy T_app <= T_+!
-        assert T_ram_o <= Tp + 1e-6 and T_ram_s <= Tp + 1e-6
+        T_ram_250 = float(curve_fit(lambda t, A, T0: A / (t - T0), Ts_r250, [c_ram_fn(t) for t in Ts_r250], p0=[1.0, min(Tp, 75.0)])[0][1])
+        sl, ic = np.polyfit(Ts_r150, [1.0 / c_ram_fn(t) for t in Ts_r150], 1)
+        T_ram_150i = float(-ic / sl)
+        assert T_ram_250 <= Tp + 1e-4
 
         r90_150 = dPhi(90.0) / dPhi(150.0)
         T0_xld_lin = (r90_150 * 90.0 - 150.0) / (r90_150 - 1.0)
+        CS_150 = 1.0 - c_el(150.0)  # since c_el(Ts) == 1 identically!
+        assert abs(c_el(90.0) - 1.0) < 1e-12
 
         def solve_free(T):
             def fg(x):
-                P, p = x
-                e = l1 * P + l2 * p
-                val = (0.5 * (T - T1) * P ** 2 + 0.5 * (T - T2) * p ** 2 - g * P * p
-                       + 0.25 * b1 * P ** 4 + 0.25 * b2 * p ** 4 - 0.5 * e ** 2)
-                grad = np.array([(T - T1) * P - g * p + b1 * P ** 3 - l1 * e,
-                                 (T - T2) * p - g * P + b2 * p ** 3 - l2 * e])
+                P, p = x; e = l1 * P + l2 * p
+                val = 0.5*(T-T1)*P**2 + 0.5*(T-T2)*p**2 - g*P*p + 0.25*b1*P**4 + 0.25*b2*p**4 - 0.5*e**2
+                grad = np.array([(T-T1)*P - g*p + b1*P**3 - l1*e, (T-T2)*p - g*P + b2*p**3 - l2*e])
                 return val, grad
             res = minimize(fg, np.array([0.5, 0.5]), jac=True, method="BFGS", options={"gtol": 1e-13})
-            P, p = res.x
-            return P, p, l1 * P + l2 * p
+            P, p = res.x; e = l1 * P + l2 * p
+            return (P, p, e) if e >= 0 else (-P, -p, -e)
 
         def solve_clamp(T, eps):
             def fg(x):
                 P, p = x
-                val = (0.5 * (T - T1) * P ** 2 + 0.5 * (T - T2) * p ** 2 - g * P * p
-                       + 0.25 * b1 * P ** 4 + 0.25 * b2 * p ** 4 - (l1 * P + l2 * p) * eps)
-                grad = np.array([(T - T1) * P - g * p + b1 * P ** 3 - l1 * eps,
-                                 (T - T2) * p - g * P + b2 * p ** 3 - l2 * eps])
+                val = 0.5*(T-T1)*P**2 + 0.5*(T-T2)*p**2 - g*P*p + 0.25*b1*P**4 + 0.25*b2*p**4 - (l1*P + l2*p)*eps
+                grad = np.array([(T-T1)*P - g*p + b1*P**3 - l1*eps, (T-T2)*p - g*P + b2*p**3 - l2*eps])
                 return val, grad
-            res = minimize(fg, np.array([0.1, 0.1]), jac=True, method="BFGS", options={"gtol": 1e-13})
-            return res.x
+            return minimize(fg, np.array([0.1, 0.1]), jac=True, method="BFGS", options={"gtol": 1e-13}).x
 
         rpost = {}
         for Tsub in [70.0, 50.0]:
             Ps, ps, _ = solve_free(Tsub)
-            H = np.array([[Tsub - T1 + 3.0 * b1 * Ps ** 2, -g],
-                          [-g, Tsub - T2 + 3.0 * b2 * ps ** 2]])
+            H = np.array([[Tsub - T1 + 3.0 * b1 * Ps ** 2, -g], [-g, Tsub - T2 + 3.0 * b2 * ps ** 2]])
             rpost[Tsub] = float((np.linalg.inv(H) @ np.array([l1, l2]))[0] / dPhi(90.0))
 
         _, _, es0 = solve_free(10.0)
         efix = 0.5 * es0
         Pg = [solve_clamp(t, efix)[0] for t in T_fit]
-        Tstar_xld = float(curve_fit(lambda t, A, T0: A / (t - T0), T_fit, Pg, p0=[1.0, Tp])[0][1])
+        Tstar_xld = float(curve_fit(lambda t, A, T0: A / (t - T0), T_fit, Pg, p0=[1.0, min(Tp, 75.0)])[0][1])
         p90 = solve_clamp(90.0, efix)[1]
+        p105 = solve_clamp(105.0, efix)[1]
         p120 = solve_clamp(120.0, efix)[1]
+        p150 = solve_clamp(150.0, efix)[1]
+        # Also evaluate with 40% linear thermal strain relaxation between 5 K and 150 K (Liu 2025):
+        def eps_rel(T):
+            return efix * (1.0 - 0.40 * (T - 5.0) / 145.0) / (1.0 - 0.40 * (90.0 - 5.0) / 145.0)
+        p105_r = solve_clamp(105.0, eps_rel(105.0))[1] / p90
+        p120_r = solve_clamp(120.0, eps_rel(120.0))[1] / p90
+        p150_r = solve_clamp(150.0, eps_rel(150.0))[1] / p90
 
+        Rp_orb = (Tp - T2) / (Tp - Tm)
         print(f"  [{label}]")
-        print(f"    Poles: T_+={Tp:.1f} K, T_-={Tm:.1f} K | Raman diag: T_app(oo)={T_ram_o:.1f} K, T_app(ss)={T_ram_s:.1f} K")
-        print(f"    XLD lin chi(90)/chi(150)={r90_150:.2f} (T0_eff={T0_xld_lin:.1f} K), finite-eps T*={Tstar_xld:.1f} K")
-        print(f"    XLD post-detwin: R(70K)={rpost[70.0]:.3f}, R(50K)={rpost[50.0]:.3f} | INS phi(120)/phi(90)={p120/p90:.2f}")
-        return Tp, T_ram_o, T0_xld_lin, Tstar_xld, rpost[70.0], rpost[50.0], p120 / p90
+        print(f"    T+={Tp:5.2f} K (orb wt R+={Rp_orb:.3f}) | Raman CW[90-250]={T_ram_250:4.1f} K (inv150={T_ram_150i:4.1f} K)")
+        print(f"    XLD lin r90/150={r90_150:4.2f} (T0={T0_xld_lin:4.1f} K), finite-eps T*={Tstar_xld:4.1f} K | R70={rpost[70.0]:.3f}, R50={rpost[50.0]:.3f}")
+        print(f"    INS fixed (105,120,150)/90=({p105/p90:.3f},{p120/p90:.3f},{p150/p90:.3f}) | relaxed=({p105_r:.3f},{p120_r:.3f},{p150_r:.3f}) | CS(150)/CS0={CS_150:.3f}")
+        return dict(Tp=Tp, Rp=Rp_orb, T_ram=T_ram_250, T_ram150=T_ram_150i, r90_150=r90_150, T0_xld=T0_xld_lin,
+                    Tstar=Tstar_xld, R70=rpost[70.0], R50=rpost[50.0],
+                    ins105=p105/p90, ins120=p120/p90, ins150=p150/p90,
+                    ins105_r=p105_r, ins120_r=p120_r, ins150_r=p150_r, CS_150=CS_150)
 
-    m_cross = verify_2comp_model("Spin-coupled cross-strain (T1=10, T2=55, g=16, lam1=0, b1=15)", 10.0, 55.0, 16.0, 0.0, 15.0, 1.0)
-    m_deg   = verify_2comp_model("Near-degenerate strong-b1 (T1=45, T2=45, g=15, lam1=0, b1=20)", 45.0, 45.0, 15.0, 0.0, 20.0, 1.0)
-    m_orb   = verify_2comp_model("Primary-orbital direct-strain (T1=55, T2=10, g=16, lam1=0.95)", 55.0, 10.0, 16.0, 0.95, 1.0, 1.0)
+    print("\n  Full Two-Field Parameter-Space Benchmarks (T_+ free):")
+    # (1) Reviewer's exact equal-coupling counterexample (lam1 = lam2):
+    m_rev = eval_2comp_exact(
+        "1. Reviewer equal-coupling (l2/l1=1, T1=-67, T2=68, g=40, b1=1.3, b2=0.2, Ram=chi11)",
+        -67.0, 68.0, 40.0, 1.0, 1.3, 0.2, c_ram=(1.0, 0.0)
+    )
+    # (2) Orbital-dominated strain coupling (lam2/lam1 = 0.5, T2 > T1):
+    m_orbdom = eval_2comp_exact(
+        "2. Orbital-dom strain (l2/l1=0.5, T1=-250, T2=68.2, g=67, b1=16.2, b2=1, Ram=chi11)",
+        -250.0, 68.2, 67.0, 0.5, 16.2, 1.0, c_ram=(1.0, 0.0)
+    )
+    # (3) Spin-dominated strain coupling (lam2/lam1 = 5, T2 > T1):
+    m_spindom = eval_2comp_exact(
+        "3. Spin-dom strain (l2/l1=5, T1=3.7, T2=76.1, g=11.1, b1=37.6, b2=1, Ram=chi11)",
+        3.7, 76.1, 11.1, 5.0, 37.6, 1.0, c_ram=(1.0, 0.0)
+    )
+    # (4) Pure cross-strain with broad shear softening C_S(150)/C_S^0 = 0.66 (l1=0):
+    m_cross = eval_2comp_exact(
+        "4. Pure cross-strain (l2/l1=inf, T1=10, T2=55, g=16, b1=15, b2=1, Ram=chi11)",
+        10.0, 55.0, 16.0, np.inf, 15.0, 1.0, c_ram=(1.0, 0.0)
+    )
+    # (5) Pure orbital strain (lam2 = 0) with identical-operator Raman = chi_11 (fails T*_XLD):
+    m_l2zero = eval_2comp_exact(
+        "5. Pure orb-strain (l2/l1=0, T1=-250, T2=77.1, g=52.9, b1=90, b2=1, Ram=chi11) [FAILS]",
+        -250.0, 77.1, 52.9, 0.0, 90.0, 1.0, c_ram=(1.0, 0.0)
+    )
+    # (6) Orbital-led (T1 >= T2) with identical-operator Raman = chi_11 (fails via R_+ >= 1/2 bound):
+    m_t1ge = eval_2comp_exact(
+        "6. Orbital-led (T1=22.3, T2=20.4, g=23.4, l2/l1=0.5, b1=12.2, b2=1, Ram=chi11) [FAILS]",
+        22.3, 20.4, 23.4, 0.5, 12.2, 1.0, c_ram=(1.0, 0.0)
+    )
+    # (7) Primary-orbital (T1 >> T2, R+=0.94) + pure orbital strain (l2=0) when Raman != XLD (Ram=chi_22):
+    m_dist_orb = eval_2comp_exact(
+        "7. Primary-orbital + pure orb-strain (l2=0, T1=57.7, T2=-250, g=78.8, Ram=chi22)",
+        57.7, -250.0, 78.8, 0.0, 0.02, 1.0, c_ram=(0.0, 1.0)
+    )
+    # (8) Primary-orbital (T1 >> T2, R+=0.92) + modest orbital-dom strain (l2/l1=0.2, Ram=chi_22):
+    m_dist_mod = eval_2comp_exact(
+        "8. Primary-orbital + orb-dom strain (l2/l1=0.2, T1=67.8, T2=-21.2, g=29.4, Ram=chi22)",
+        67.8, -21.2, 29.4, 0.2, 0.07, 1.0, c_ram=(0.0, 1.0)
+    )
 
-    # Assert exact separation: cross-coupled achieves T0_XLD > T_+ > T_Raman AND T* ~ 60 K, while primary-orbital FAILS!
-    assert m_cross[2] > m_cross[0] > m_cross[1]
-    assert 15.0 < m_cross[1] < 25.0 and 73.0 < m_cross[2] < 78.0 and 57.5 < m_cross[3] < 65.0
-    assert m_cross[4] < 0.36 and m_cross[5] < 0.18 and m_cross[6] > 0.60
-    assert m_orb[1] > 55.0 and m_orb[2] < 62.0 and m_orb[3] < 38.0  # fails Raman, linear XLD, and finite-strain XLD
+    # Assert key revised findings of Module 1C:
+    # 1. Reviewer's equal-coupling set reproduces ALL observables including true Liu 2025 INS ratios!
+    assert abs(m_rev["Tp"] - 78.96) < 0.05 and abs(m_rev["T_ram"] - 25.5) < 0.2
+    assert abs(m_rev["T0_xld"] - 72.6) < 0.2 and abs(m_rev["Tstar"] - 59.0) < 0.2
+    assert abs(m_rev["r90_150"] - 4.44) < 0.02 and abs(m_rev["R70"] - 0.314) < 0.005 and abs(m_rev["R50"] - 0.214) < 0.005
+    assert abs(m_rev["ins105"] - 0.631) < 0.005 and abs(m_rev["ins120"] - 0.428) < 0.005
+    # 2. Orbital-dominated strain (l2/l1 = 0.5) ALSO fits all observables cleanly!
+    assert 57.5 < m_orbdom["Tstar"] < 67.5 and m_orbdom["T_ram"] < 30.0 and 0.25 < m_orbdom["ins120"] < 0.65
+    # 3. Same-operator pure orbital strain (l2=0) and orbital-led (T1>=T2) both fall short on T*_XLD!
+    assert m_l2zero["Tstar"] < 52.0 and m_t1ge["Tstar"] < 45.0
+    # 4. Distinct-operator primary-orbital + pure orbital strain (l2=0) reproduces EVERYTHING!
+    assert m_dist_orb["Rp"] > 0.90 and 60.0 < m_dist_orb["Tstar"] < 65.0 and m_dist_orb["T_ram"] < 25.0
+    assert m_dist_mod["Rp"] > 0.90 and 60.0 < m_dist_mod["Tstar"] < 65.0 and m_dist_mod["T_ram"] < 31.0
+    # 5. Shear-modulus diagnostic separates high-T+ equal-coupling (CS150 ~ 0.83) from cross-strain (0.66)!
+    assert m_rev["CS_150"] > 0.80 and m_cross["CS_150"] < 0.68
     print(f"  [PASS] Module 1 verified in {time.time()-t0:.2f} s.\n")
 
 
@@ -251,15 +436,12 @@ def run_module_2():
     print("MODULE 2: S=1 J1-K-J2 AUDIT (SU(3) NO-GO, K2-CANCELLATION, LSW+ZPE, N=8,12 ED)")
     print("=" * 78)
 
-    # 2A. Exact spin-1 3x3 operators and SU(3) site-factorized bond expectations
     Sx = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]], dtype=float) / np.sqrt(2.0)
     Sy = np.array([[0, -1j, 0], [1j, 0, -1j], [0, 1j, 0]], dtype=complex) / np.sqrt(2.0)
     Sz = np.array([[1, 0, 0], [0, 0, 0], [0, 0, -1]], dtype=float)
     I3 = np.eye(3, dtype=complex)
     SdotS = (np.kron(Sx, Sx) + np.kron(Sy, Sy) + np.kron(Sz, Sz)).real
     SdotS2 = SdotS @ SdotS
-    # Exact SU(3) quadrupolar operator Q_i . Q_j = 2*(S_i.S_j)^2 + (S_i.S_j) - (8/3)*I
-    # Verify against explicit 5-component traceless symmetric tensor Q^a:
     Q_list = [
         Sz @ Sz - (2.0 / 3.0) * I3,
         (Sx @ Sx - Sy @ Sy) / np.sqrt(3.0),
@@ -267,28 +449,25 @@ def run_module_2():
         (Sy @ Sz + Sz @ Sy) / np.sqrt(3.0),
         (Sz @ Sx + Sx @ Sz) / np.sqrt(3.0),
     ]
-    # Standard normalization: sum_a Q_i^a Q_j^a (with Q^0 = (3Sz^2-2)/sqrt(3)) -> 2*(S.S)^2 + S.S - 8/3
     Q_std = [np.sqrt(3.0) * q for q in Q_list]
     QdotQ = sum(np.kron(q, q) for q in Q_std).real
     assert np.max(np.abs(QdotQ - (2.0 * SdotS2 + SdotS - (8.0 / 3.0) * np.eye(9)))) < 1e-12
 
-    # Site-factorized S=1 states: |+1>, |-1> (dipolar), |x>=(|-1>-|+1>)/sqrt(2), |y>=i(|-1>+|+1>)/sqrt(2), |z>=|0> (quadrupolar)
     st_p = np.array([1.0, 0.0, 0.0], dtype=complex)
     st_m = np.array([0.0, 0.0, 1.0], dtype=complex)
     st_z = np.array([0.0, 1.0, 0.0], dtype=complex)
     st_x = (st_m - st_p) / np.sqrt(2.0)
-    # Spin-1 eigenstate |S^x = +1> = (1/2, 1/sqrt(2), 1/2)^T for exact (pi/2, pi) AFM* orthogonal bond check
     st_xp = np.array([0.5, 1.0 / np.sqrt(2.0), 0.5], dtype=complex)
 
     def bond_exp(v1, v2):
         ket = np.kron(v1, v2)
         return float(np.real(ket.conj() @ SdotS @ ket)), float(np.real(ket.conj() @ SdotS2 @ ket))
 
-    e_FM = bond_exp(st_p, st_p)    # (+1, +1)
-    e_AF = bond_exp(st_p, st_m)    # (-1, +2)
-    e_OR = bond_exp(st_p, st_xp)   # ( 0, +5/4)  orthogonal S=1 dipoles in (pi/2, pi) AFM*
-    e_FQ = bond_exp(st_z, st_z)    # ( 0, +2)
-    e_AQ = bond_exp(st_x, st_z)    # ( 0, +1)
+    e_FM = bond_exp(st_p, st_p)
+    e_AF = bond_exp(st_p, st_m)
+    e_OR = bond_exp(st_p, st_xp)
+    e_FQ = bond_exp(st_z, st_z)
+    e_AQ = bond_exp(st_x, st_z)
     assert np.allclose(e_FM, (1.0, 1.0))
     assert np.allclose(e_AF, (-1.0, 2.0))
     assert np.allclose(e_OR, (0.0, 1.25))
@@ -298,12 +477,6 @@ def run_module_2():
     print("\n(2A) Exact Quantum S=1 SU(3) Site-Factorized Energies & K2-Cancellation Theorem:")
     print(f"  Verified S=1 bond expectations (<S.S>, <(S.S)^2>): FM={e_FM}, AF={e_AF}, Orth={e_OR}, FQ={e_FQ}, AFQ={e_AQ}")
 
-    # Exact energies per site (2 NN, 2 NNN, 2 3rd-NN bonds/site; matches Hu et al. PRR 2020 Eqs. 151-155 + const 2(K1+K2+K3)):
-    #   Neel (pi,pi)     : 2*AF(NN) + 2*FM(NNN) + 2*FM(3NN)       = -2J1 + 2J2 + 2J3 + 4K1 + 2K2 + 2K3
-    #   CAFM (pi,0)      : (AF+FM)(NN) + 2*AF(NNN) + 2*FM(3NN)    = -2J2 + 2J3 + 3K1 + 4K2 + 2K3
-    #   AFM* (pi/2,pi)   : (AF+OR)(NN) + 2*OR(NNN) + (AF+FM)(3NN) = -J1 + (13/4)K1 + (5/2)K2 + 3K3
-    #   FQ (0,0)         : 2*FQ(NN) + 2*FQ(NNN) + 2*FQ(3NN)       = 4K1 + 4K2 + 4K3
-    #   AFQ (pi,0)       : (FQ+AQ)(NN) + 2*AQ(NNN) + 2*FQ(3NN)    = 3K1 + 2K2 + 4K3
     def su3_energies(J1, J2, J3, K1, K2, K3):
         return {
             "Neel (pi,pi)":   -2*J1 + 2*J2 + 2*J3 + 4.00*K1 + 2.0*K2 + 2.0*K3,
@@ -313,16 +486,12 @@ def run_module_2():
             "AFQ (pi,0)":                           3.00*K1 + 2.0*K2 + 4.0*K3,
         }
 
-    # Liu et al. (2025) Nat. Commun. fitted FeSe parameters:
-    J1_f, K_f, J2_f = 29.9, 11.9, 11.0  # meV (K1 = -K_f)
-    # Exact K2-cancellation theorem:
-    # E_AFQ - E_Neel = (3K1 + 2K2 + 4K3) - (-2J1 + 2J2 + 2J3 + 4K1 + 2K2 + 2K3)
-    #                = 2J1 - 2J2 - 2J3 - K1 + 0*K2 + 2K3 !
-    K3_crit_neel = -(J1_f - J2_f + 0.5 * K_f)  # -24.85 meV (for J3=0)
-    K2_crit_fq = 0.5 * K_f                     # +5.95 meV
+    J1_f, K_f, J2_f = 29.9, 11.9, 11.0
+    K3_crit_neel = -(J1_f - J2_f + 0.5 * K_f)
+    K2_crit_fq = 0.5 * K_f
     print(f"  Liu (2025) FeSe fit: J1={J1_f}, K={K_f}, J2={J2_f} meV (J2/J1={J2_f/J1_f:.3f}, K/J1={K_f/J1_f:.3f})")
-    print(f"  Exact K2-cancellation theorem: dE(AFQ - Neel)/dK2 == 0 identically!")
-    print(f"  Exact stabilization bounds for (pi,0) AFQ at Liu (2025) FeSe (J3=0):")
+    print("  Exact K2-cancellation theorem: dE(AFQ - Neel)/dK2 == 0 identically!")
+    print("  Exact stabilization bounds for (pi,0) AFQ at Liu (2025) FeSe (J3=0):")
     print(f"    vs Neel : -K3 > J1 - J2 + |K1|/2 = {-K3_crit_neel:.2f} meV ({-K3_crit_neel/K_f:.2f} * |K1|)")
     print(f"    vs FQ   :  K2 > |K1|/2           = {K2_crit_fq:.2f} meV")
     print(f"    vs CAFM :  K2 - K3 > J2          = {J2_f:.1f} meV")
@@ -331,30 +500,26 @@ def run_module_2():
     for lbl, K2v, K3v in [("Minimal K2=K3=0", 0.0, 0.0), ("Hu20 -K1=K2=-K3=K", K_f, -K_f),
                           ("Beyond bound K2=11.9, K3=-28", K_f, -28.0)]:
         en = su3_energies(J1_f, J2_f, 0.0, -K_f, K2v, K3v)
-        # Check exact K2 cancellation between Neel and AFQ:
         assert abs((en["AFQ (pi,0)"] - en["Neel (pi,pi)"]) - (2*J1_f - 2*J2_f + K_f + 2*K3v)) < 1e-12
-        # Check exact agreement with Hu et al. (2020) Eqs. (151)-(155) for -K1=K2=-K3=K:
         if abs(K2v - K_f) < 1e-12 and abs(K3v + K_f) < 1e-12:
             assert abs((en["AFM* (pi/2,pi)"] - en["Neel (pi,pi)"]) - (J1_f - 2*J2_f + 0.25*K_f)) < 1e-12
         win = min(en, key=en.get)
         print(f"  SU(3) [{lbl:28s}]: Neel={en['Neel (pi,pi)']:+6.2f}, CAFM={en['CAFM (pi,0)']:+6.2f}, "
               f"AFM*={en['AFM* (pi/2,pi)']:+6.2f}, FQ={en['FQ (0,0)']:+6.2f}, AFQ={en['AFQ (pi,0)']:+6.2f} => {win}")
-    # Assert no-go theorem for minimal J1-K-J2 (K2=K3=0): AFQ loses to FQ by +K and to CAFM by +2*J2!
     en_min = su3_energies(J1_f, J2_f, 0.0, -K_f, 0.0, 0.0)
     assert abs((en_min["AFQ (pi,0)"] - en_min["FQ (0,0)"]) - K_f) < 1e-12
     assert abs((en_min["AFQ (pi,0)"] - en_min["CAFM (pi,0)"]) - 2.0 * J2_f) < 1e-12
     assert en_min["Neel (pi,pi)"] < en_min["CAFM (pi,0)"] - 27.0
 
-    # 2B. Classical + Linear Spin-Wave (LSW) Zero-Point Energy & Dispersion Stability Audit
     print("\n(2B) Classical & LSW Zero-Point Energy Audit at Liu (2025) FeSe:")
-    J1a, J1b = J1_f + 2.0 * K_f, J1_f - 2.0 * K_f  # 53.7, 6.1 meV
+    J1a, J1b = J1_f + 2.0 * K_f, J1_f - 2.0 * K_f
     Nq = 128
     qs = np.linspace(0.0, 2.0 * np.pi, Nq, endpoint=False)
     QX, QY = np.meshgrid(qs, qs, indexing="ij")
     A_st = 2.0 * (J1a - J1b * (1.0 - np.cos(QY)) + 2.0 * J2_f)
     B_st = 2.0 * (J1a * np.cos(QX) + 2.0 * J2_f * np.cos(QX) * np.cos(QY))
     rad_st = A_st ** 2 - B_st ** 2
-    assert rad_st.min() >= -1e-10  # Stripe is LOCALLY metastable (2*J2 - J1b = +15.9 > 0)!
+    assert rad_st.min() >= -1e-10
     w_pi_pi2 = float(np.sqrt(max(0.0, (2*(J1a - J1b + 2*J2_f))**2 - (-2*J1a)**2)))
     w_pi_pi  = float(np.sqrt(max(0.0, (2*(J1a - 2*J1b + 2*J2_f))**2 - (-2*J1a + 4*J2_f)**2)))
     E_st_cl = -2.0 * J2_f - 2.0 * K_f
@@ -375,7 +540,6 @@ def run_module_2():
           f"=> Neel advantage WIDENS to {dE_lsw:+.2f} meV/Fe!")
     assert abs(dE_cl - 15.80) < 0.05 and dE_lsw > 21.8
 
-    # 2C. Exact Quantum Lanczos Diagonalization on N=8 (C4 torus) & N=12 Torus
     def build_torus(T1, T2):
         M = np.array([[T1[0], T2[0]], [T1[1], T2[1]]], dtype=float)
         N_s = int(round(abs(np.linalg.det(M))))
@@ -403,7 +567,6 @@ def run_module_2():
         return sites, b1, b2, b3
 
     def build_sz0_basis(N_s):
-        # Recursive exact generator for sum_i (trit_i - 1) == 0 (much faster than brute 3^N)
         res = []
         pow3 = [3 ** i for i in range(N_s)]
         def rec(pos, s_rem, val):
@@ -509,15 +672,11 @@ def run_module_2():
     ]
     ed12 = run_ed_cluster("12-site torus (2,2)x(2,-4)", (2, 2), (2, -4), models_N12)
 
-    # Assert all ED conclusions:
-    # 1. Benchmarks cleanly separate CAFM vs (pi,0) AFQ!
     assert ed12["Hu20 CAFM benchmark (J2=1.5,K=0.4)"][2] > 5.0 * ed12["Hu20 CAFM benchmark (J2=1.5,K=0.4)"][1]
     assert ed12["Hu20 AFQ benchmark (J2=1.5,K=0.8)"][4] > 0.85 and ed12["Hu20 AFQ benchmark (J2=1.5,K=0.8)"][1] < 0.12
-    # 2. Liu (2025) FeSe minimal AND +Hu20 are BOTH deep in (pi,pi) Neel (>9x over (pi,0) on N=8, >12x on N=12)!
     assert ed8["FeSe Liu25 minimal (K2=K3=0)"][1] > 9.0 * ed8["FeSe Liu25 minimal (K2=K3=0)"][2]
     assert ed12["FeSe Liu25 minimal (K2=K3=0)"][1] > 12.0 * ed12["FeSe Liu25 minimal (K2=K3=0)"][2]
     assert ed12["FeSe Liu25 + Hu20 (-K1=K2=-K3=K)"][1] > 12.0 * ed12["FeSe Liu25 + Hu20 (-K1=K2=-K3=K)"][2]
-    # 3. Crossing our exact -K3 > 24.85 meV bound flips FeSe into suppressed-dipole / dominant (pi,0) AFQ!
     assert ed8["FeSe Liu25 + K2=11.9, K3=-28"][4] > 1.0 and ed8["FeSe Liu25 + K2=11.9, K3=-28"][1] < 0.05
     assert ed12["FeSe Liu25 + K2=11.9, K3=-28"][4] > 0.70 and ed12["FeSe Liu25 + K2=11.9, K3=-28"][1] < 0.20
     print(f"  [PASS] Module 2 verified in {time.time()-t0:.2f} s.\n")
@@ -532,8 +691,6 @@ def run_module_3():
     print("MODULE 3: MICROSCOPIC BULK FeSe AUDIT (RHODES 2021 TB + SOC + RPA + AL)")
     print("=" * 78)
 
-    # Exact orbital angular momentum matrices in [d_xy, d_x2-y2, d_xz, d_yz, d_z2] basis
-    # (Rhodes et al., npj Quantum Mater. 6, 45 (2021), arXiv:2009.00507, SM Note 4)
     lx = np.array([[0, 0, -1j, 0, 0], [0, 0, 0, 1j, 0], [1j, 0, 0, 0, 0],
                    [0, -1j, 0, 0, -np.sqrt(3)*1j], [0, 0, 0, np.sqrt(3)*1j, 0]], dtype=complex)
     ly = np.array([[0, 0, 0, 1j, 0], [0, 0, 1j, 0, 0], [0, -1j, 0, 0, np.sqrt(3)*1j],
@@ -547,7 +704,6 @@ def run_module_3():
     Sx10 = 0.5 * np.kron(sx, I5); Sy10 = 0.5 * np.kron(sy, I5); Sz10 = 0.5 * np.kron(sz, I5)
     Lx10 = np.kron(I2, lx); Ly10 = np.kron(I2, ly); Lz10 = np.kron(I2, lz)
 
-    # Exact SU(2) angular momentum algebra and [J_i, L.S] = 0 checks
     assert np.max(np.abs((lx @ ly - ly @ lx) - 1j * lz)) < 1e-14
     assert np.max(np.abs((ly @ lz - lz @ ly) - 1j * lx)) < 1e-14
     assert np.max(np.abs((lz @ lx - lx @ lz) - 1j * ly)) < 1e-14
@@ -558,19 +714,16 @@ def run_module_3():
         assert np.max(np.abs(Ji @ LdotS - LdotS @ Ji)) < 1e-14
 
     def build_H_blocks(kx, ky, kz=0.0):
-        """Eschrig-Koepernik (2009) / Rhodes et al. (2021) ARPES-fitted bulk FeSe hoppings (eV)."""
         k1 = kx + ky; k2 = -kx + ky
         ck1, ck2 = np.cos(k1), np.cos(k2); sk1, sk2 = np.sin(k1), np.sin(k2)
         ckx, cky = np.cos(kx), np.cos(ky); skx, sky = np.sin(kx), np.sin(ky)
         c2kx, c2ky = np.cos(2*kx), np.cos(2*ky); s2kx, s2ky = np.sin(2*kx), np.sin(2*ky)
         ckz, skz = np.cos(kz), np.sin(kz); epkz, emkz = np.exp(1j*kz), np.exp(-1j*kz)
-        # 2D parameters (Rhodes 2021 SM Note 4)
         t11_11=0.01818; t10_16=-0.03133; t11_33=0.02433; t20_11=0.00093; t21_16=-0.00231; t20_33=0.00096
         t11_13=-0.01226j; t10_18=0.11516j; t02_33=-0.00717; t11_15=-0.01817; t10_27=-0.04988; t22_33=0.00758
         t11_22=-0.01669; t10_29=-0.09492j; t10_38=0.00868; t11_23=0.01484j; t10_2_10=0.059659; t21_38=-0.00493
         t11_34=0.01650; t11_35=0.00569j; t10_4_10=-0.00902j; t10_49=0.05023; t21_49=-0.00008
         eps1=0.03405; eps2=0.0200; eps3=0.00310; eps4=0.00310; eps5=-0.19398
-        # 3D parameters (Rhodes 2021 SM Note 4)
         t101_16=0.00270; t001_11=0.0; t201_14=0.00950j; t121_16=-0.00283; t111_11=0.0; t101_19=0.00333j
         t101_18=0.00150j; t201_11=0.00013; t121_19=0.00517j; t001_33=0.00183; t101_38=0.00300; t121_49=0.00100
         t201_33=-0.00133; t121_38=-0.00050; t101_49=0.00217; t021_33=0.00333; t101_39=0.00250
@@ -607,14 +760,13 @@ def run_module_3():
         for i in range(5):
             for j in range(i + 1, 5):
                 Hpp[..., j, i] = np.conj(Hpp[..., i, j])
-                Hpm[..., j, i] = Hpm[..., i, j]  # symmetric per Eschrig-Koepernik Eq. (5)
+                Hpm[..., j, i] = Hpm[..., i, j]
         return Hpp, Hpm
 
     def build_H5(kx, ky, kz=0.0):
         Hpp, Hpm = build_H_blocks(kx, ky, kz)
         return Hpp - Hpm
 
-    # Verify exact 10-orbital (2-Fe) vs 5-orbital (1-Fe) folding equivalence at kz=0, pi and Kramers at kz=pi/2!
     kx_t, ky_t = np.array([0.37]), np.array([1.12])
     for kz_t in [0.0, np.pi]:
         Hpp, Hpm = build_H_blocks(kx_t, ky_t, kz_t)
@@ -631,7 +783,7 @@ def run_module_3():
     e20_h = np.linalg.eigvalsh(H20_h)
     assert np.max(np.abs(e20_h[0::2] - e20_h[1::2])) < 1e-14
     print("\n(3A) Band Structure & Exact Symmetry Checks:")
-    print(f"  SU(2) [l_i,l_j]=i*eps*l_k, [J_i,L.S]=0, 10-orb/5-orb folding & 20x20 Kramers(kz=pi/2): PASS (<1e-14)")
+    print("  SU(2) [l_i,l_j]=i*eps*l_k, [J_i,L.S]=0, 10-orb/5-orb folding & 20x20 Kramers(kz=pi/2): PASS (<1e-14)")
 
     def fermi(e, T):
         return 1.0 / (np.exp(np.clip(e / T, -200.0, 200.0)) + 1.0)
@@ -655,7 +807,6 @@ def run_module_3():
                             Gs[r, c] = Jp; Gc[r, c] = -Jp
         return Gs, Gc
 
-    # 3B. Full-BZ Bare RPA Stoner No-Go & 4-Channel Aslamazov-Larkin B1g Kernel
     def compute_chi0_all_q(H5_grid, T=0.008, Z_orb=None):
         Nk = H5_grid.shape[0]
         evals, evecs = np.linalg.eigh(H5_grid)
@@ -688,7 +839,7 @@ def run_module_3():
     k1dA = np.linspace(0.0, 2.0 * np.pi, NkA, endpoint=False)
     KXA, KYA = np.meshgrid(k1dA, k1dA, indexing="ij")
     H5A = build_H5(KXA, KYA, 0.0)
-    T_AL = 0.008  # 92.8 K (just above Ts = 90 K)
+    T_AL = 0.008
     chi0_q, muA = compute_chi0_all_q(H5A, T=T_AL)
     idx_pi = NkA // 2
     print(f"\n(3B) Full-BZ Bare RPA Stoner No-Go & 4-Channel AL Kernel (Nk={NkA}x{NkA}, T={T_AL*11604.5:.1f} K, mu={muA*1000:+.2f} meV):")
@@ -707,13 +858,12 @@ def run_module_3():
         if J_U == 0.0:
             assert abs(ratio - 1.0) < 1e-6
         else:
-            assert ratio < 1.0  # Exact bare RPA no-go for repulsive J > 0!
+            assert ratio < 1.0
         if abs(J_U - 0.0945) < 1e-6:
             assert abs(ratio - 0.6047) < 0.01
-            assert aS_pipi / aS_pi0 > 1.30  # (pi,pi) dominates (pi,0) by +35% at Z=1!
+            assert aS_pipi / aS_pi0 > 1.30
             U_phys = 0.90 / aS_max
 
-    # 4-channel Aslamazov-Larkin B1g kernel comparing coherent Z=1 vs tetragonal OS Z_xy=0.15
     O1A = np.zeros((NkA, NkA, 5, 5), dtype=complex); O1A[..., 2, 2] = 1.0; O1A[..., 3, 3] = -1.0
     O2A = np.zeros((NkA, NkA, 5, 5), dtype=complex)
     O2A[..., 2, 2] = 0.5*(np.cos(KXA)-np.cos(KYA)); O2A[..., 3, 3] = 0.5*(np.cos(KXA)-np.cos(KYA))
@@ -748,7 +898,7 @@ def run_module_3():
         ev, evec = np.linalg.eigh(X_AL)
         vt = evec[:, np.argmax(ev)]
         if vt[0] + vt[2] < 0: vt = -vt
-        phi_G = vt[0] + vt[2]; phi_M = vt[0] + vt[1]; phi_xy = vt[3]
+        phi_M = vt[0] + vt[1]; phi_xy = vt[3]
         rat_xy = abs(phi_xy) / (abs(phi_M) + 1e-12)
         print(f"  AL [{label:28s}]: aS(pi,0)/aS(pi,pi)={aS_all[idx_pi,0]/aS_all[idx_pi,idx_pi]:.3f} | "
               f"max_eig={np.max(ev):.2f} | evec={np.round(vt, 3)} | |Phi4/Phi_M|={rat_xy:.3f}")
@@ -756,12 +906,9 @@ def run_module_3():
 
     st_z1, rxy_z1 = eval_AL(None, 0.90, "Coherent Z=1 (cRPA)")
     st_os, rxy_os = eval_AL(np.array([0.15, 0.90, 0.50, 0.50, 0.60]), 0.90, "Tetragonal OS Z_xy=0.15")
-    # Suppressing Z_xy boosts stripe/Neel ratio (0.739 -> 0.859) while tetragonal (pi,pi) remains leading
-    # (explaining strong coexisting Neel weight above Ts in Wang 2016 / Liu 2025) and suppresses d_xy AL weight!
     assert st_z1 < 0.76 and st_z1 + 0.10 < st_os < 1.0
     assert rxy_os < 0.06 and rxy_os < 0.5 * rxy_z1
 
-    # 3C. Converged Nk=96, kz={0,pi} Full-SOC + 100x100 Spin-Orbital RPA Uniform Susceptibility Anisotropy
     print(f"\n(3C) Converged Full-SOC + 100x100 Spin-Orbital RPA Uniform Susceptibility (Nk=96, kz={{0,pi}}, U={U_phys:.4f} eV):")
     MxOp = 0.5 * Lx10 + Sx10
     MyOp = 0.5 * Ly10 + Sy10
@@ -775,7 +922,6 @@ def run_module_3():
         KX, KY = np.meshgrid(k1d, k1d, indexing="ij")
         sf = 0.5 * (np.cos(KX) + np.cos(KY))
         df = 0.5 * (np.cos(KX) - np.cos(KY))
-        # Single-pass diagonalization across kz_list (18,432 10x10 matrices ~29 MB)
         evs_l, Uvs_l = [], []
         for kz in kz_list:
             H5 = build_H5(KX, KY, kz)
@@ -790,8 +936,8 @@ def run_module_3():
             ev, Uv = np.linalg.eigh(H10)
             evs_l.append(ev.reshape(-1, 10))
             Uvs_l.append(Uv.reshape(-1, 10, 10))
-        evals = np.concatenate(evs_l, axis=0)   # (ntot, 10)
-        evecs = np.concatenate(Uvs_l, axis=0)   # (ntot, 10, 10)
+        evals = np.concatenate(evs_l, axis=0)
+        evecs = np.concatenate(Uvs_l, axis=0)
         ntot = evals.shape[0]
         fe = np.sort(evals.ravel())
         mu = 0.5 * (fe[int(0.6 * fe.size) - 1] + fe[int(0.6 * fe.size)])
@@ -808,7 +954,6 @@ def run_module_3():
         cx = cy = mx = my = 0.0
         c_ac_bd = np.zeros((100, 100), dtype=complex)
 
-        # Fast BLAS-matmul chunked evaluation of bare chi_S, chi_M and 100x100 chi0
         for b0 in range(0, ntot, 1024):
             b1 = min(ntot, b0 + 1024)
             ek = evals[b0:b1] - mu
@@ -852,13 +997,16 @@ def run_module_3():
         cRy = float(np.real(vSy.conj() @ chi_rpa @ vSy))
         return dS, dM, (cRx - cRy) / (0.5 * (cRx + cRy)), st0
 
-    Z_s1 = np.array([0.2715, 0.9717, 0.4048, 0.9236, 0.5916]) ** 2  # Kreisel et al. PRB 2018 Set I
+    Z_s1 = np.array([0.2715, 0.9717, 0.4048, 0.9236, 0.5916]) ** 2
     soc_cases = [
         ("0. Tetragonal (C4 check)",          dict(Phi_h=0.0,   Phi_e=0.0)),
         ("1. Pure ferro-orb +15 meV",         dict(Phi_h=0.0,   Phi_e=0.0,   Phi_1=0.015)),
         ("2. Sign-rev (+15,-26) lam=20",      dict(Phi_h=0.015, Phi_e=-0.026)),
         ("3. Sign-rev Rhodes SOC (19,5)",     dict(Phi_h=0.015, Phi_e=-0.026, lam_z=0.019, lam_xy=0.005)),
-        ("4. Sign-rev + Phi4=20 meV",         dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.020, dExy=0.020*40/45)),
+        ("4a. Sign-rev + Phi4=6 meV",         dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.006, dExy=0.006*40/45)),
+        ("4b. Sign-rev + Phi4=7 meV",         dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.007, dExy=0.007*40/45)),
+        ("4c. Sign-rev + Phi4=10 meV (dExy=0)",dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.010, dExy=0.0)),
+        ("4d. Sign-rev + Phi4=20 meV",        dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.020, dExy=0.020*40/45)),
         ("5. Sign-rev + Phi4=45 meV (Rhodes)",dict(Phi_h=0.015, Phi_e=-0.026, Phi_4=0.045, dExy=0.040)),
         ("6. Sign-rev + OS Z_set1 (U=0.45)",  dict(Phi_h=0.015, Phi_e=-0.026, U_hub=0.45, Z_orb=Z_s1)),
     ]
@@ -869,14 +1017,15 @@ def run_module_3():
         m_str = f"{dM*100:+6.2f}%" if kw.get("Z_orb") is None else "   N/A "
         print(f"  {lbl:36s}: bare dS={dS*100:+6.2f}%, bare dM={m_str}, RPA dS={dSr*100:+6.2f}% (st0={st0:.3f})")
 
-    # Assert exact C4 zero, small magnitude (<3% vs +14% exp), negative total dM, and negative Phi4 flip!
     assert abs(soc_out["0. Tetragonal (C4 check)"][0]) < 1e-12
     assert abs(soc_out["0. Tetragonal (C4 check)"][2]) < 1e-12
     assert abs(soc_out["1. Pure ferro-orb +15 meV"][2]) < 0.02
     assert abs(soc_out["2. Sign-rev (+15,-26) lam=20"][2]) < 0.025
-    assert soc_out["2. Sign-rev (+15,-26) lam=20"][1] < -0.04  # WRONG SIGN on total chi_M!
+    assert soc_out["2. Sign-rev (+15,-26) lam=20"][1] < -0.04
     assert abs(soc_out["3. Sign-rev Rhodes SOC (19,5)"][2]) < 0.002
-    assert soc_out["4. Sign-rev + Phi4=20 meV"][2] < -0.02     # Already negative at Phi4=20 meV!
+    assert soc_out["4a. Sign-rev + Phi4=6 meV"][2] < 0.0 and soc_out["4b. Sign-rev + Phi4=7 meV"][0] < 0.0
+    assert soc_out["4c. Sign-rev + Phi4=10 meV (dExy=0)"][2] < -0.004
+    assert soc_out["4d. Sign-rev + Phi4=20 meV"][2] < -0.02
     assert soc_out["5. Sign-rev + Phi4=45 meV (Rhodes)"][2] < -0.04
     assert abs(soc_out["6. Sign-rev + OS Z_set1 (U=0.45)"][2]) < 0.005
 
@@ -887,7 +1036,6 @@ def run_module_3():
         dS, dM, _, _ = eval_soc_rpa(96, [0.0, np.pi], 0.015 * fac, -0.026 * fac, T_K=T_K, do_rpa=False)
         t_vals[T_K] = (dS, dM)
         print(f"    T={T_K:4.0f} K (Phi/Phi0={fac:.3f}): bare dS/S={dS*100:+6.2f}%, bare dM/M={dM*100:+6.2f}%")
-    # Opposite low-T trend to He 2018 / Li 2020 (+14% at 10 K): dS(10 K) < dS(60 K) and dS(10 K) < 0!
     assert t_vals[10.0][0] < 0.0 < t_vals[60.0][0] and t_vals[10.0][1] < -0.05
     print(f"  [PASS] Module 3 verified in {time.time()-t0:.2f} s.\n")
 

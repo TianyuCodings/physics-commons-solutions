@@ -2,7 +2,7 @@
 TEST 1: Exact RPA propagators, Ward identities, EM dictionary & u=1 scaling
 ==============================================================================
   Max U(1) Ward-identity error            : 1.57e-16
-  Max xi-gauge error in D_TT (1e-8..1e2)  : 5.55e-17
+  Max xi-gauge error in D_TT (1e-12..1e2) : 5.55e-17
   Max Coulomb-gauge propagator error      : 2.22e-16
   Max |D^EM - D_tilde_m| error (m=1..5)   : 2.78e-17
   Max u=1 propagator factorization error  : 2.22e-16
@@ -21,7 +21,7 @@ TEST 2: 1-loop Pi^{xx}, Pi^{xy} (xi-gauge invariance, Kubo, Burmistrov, 1/r)
   Exact finite-N Tr log M vs analytical P4_d (1<=|p|<N/2, N=12): max_err=1.39e-17
   Max Burmistrov f(gamma_s) quadrature error: 3.33e-16
   Max 1-loop beta-function quadrature error : 1.11e-16
-  Max EM Hall cancellation error (L piece)  : 2.41e-19
+  Max EM Hall cancellation error (L piece)  : 2.41e-19  (full EM flow err: 8.67e-19)
   Discrete Matsubara check (lam=0.45): P3a rel_err=2.36e-03, P4 rel_err=2.36e-03, P4/P3a=0.230179 (2*th=0.230179)
   Discrete Matsubara check (lam=1.50): P3a rel_err=2.00e-03, P4 rel_err=2.00e-03, P4/P3a=0.767263 (2*th=0.767263)
   1/r Coulomb IR check: MW & Hall integrals IR-convergent; AA -> -1/pi^2 (m-independent).
@@ -40,14 +40,37 @@ TEST 4: Exact 1-loop frequency renormalization d ln(z_F)/dy
   Max T=0 singlet delta_zF error (sxy=0 & cov sxy!=0): 1.49e-05
   2-replica det (N=12, lam=0.45): seagull M2_aa=+4.069990 (anal=+4.254080), M1_aa_aa=-0.00e+00
   2-replica hard-fermionic-cutoff singlet cancellation (lam=0): -4.76e-08 (motivates 4a bosonic cutoff)
-  Combined covariant d ln(z_F)/dy matches u->inf (Burmistrov), u->0 (LGMW), and r_D^cov=1 (z=2) exactly.
+  Combined covariant d ln(z_F)/dy matches u->inf (Burmistrov), u->0 (LGMW), and r_D^cov=1 zero locus exactly.
   [PASS] Test 4 passed.
 
 ==============================================================================
-TEST 5: u=1 manifold, large-N_f factors, 1-instanton FPs & ODE flows
+TEST 5: Coupled 1-loop RG runaway, r_D=1 locus, 1-instanton & D_TT checks
 ==============================================================================
+  Exact m=1 du/dy identity max rel err     : 2.95e-16
+  Global sxy=0 positivity (th<=100, u>0)   : min(-pi^2*bsig)=1.500e-04 > 0, min(2*pi^2*sig*bu)=7.000e-08 > 0
 
-  TABLE 1: Exact 1-loop RG ratios on r_D^cov = u = 1 at sigma = 1/(4*pi), sxy = 0
+  TABLE 1: Coupled 1-loop RG flows from (sigma_0=1.5, sxy_0=0, u_0) to sigma=0.25 (runaway to large u)
+     u_0   m   y(0.25)   sxy_Dirac    u(0.25)     rD_cov  z_eff(0)  z_eff(f)
+    0.01   1   4.03661   +0.000000    2.16381    2.16381    5.3436    1.8910
+    0.01   2   4.03619   +0.035391    2.12638    2.15104    5.1238    1.8916
+    0.01   3   4.03625   +0.047197    2.09783    2.14169    4.9719    1.8920
+    0.01   5   4.03665   +0.056645    2.06961    2.13277    4.8333    1.8924
+    0.10   1   5.28750   +0.000000    4.73032    4.73032    2.3040    1.8402
+    0.10   2   5.29475   +0.033390    4.72045    4.74268    2.3018    1.8401
+    0.10   3   5.30039   +0.044513    4.71282    4.75231    2.3002    1.8400
+    0.10   5   5.30607   +0.053407    4.70518    4.76201    2.2986    1.8399
+    1.00   1   8.03991   +0.000000   22.44344   22.44344    2.0000    1.8064
+    1.00   2   8.04460   +0.025875   22.43840   22.39436    2.0000    1.8064
+    1.00   3   8.04824   +0.034496   22.43448   22.35635    2.0000    1.8064
+    1.00   5   8.05191   +0.041390   22.43054   22.31826    2.0000    1.8064
+   10.00   1  10.85343   +0.000000  164.20247  164.20247    1.9696    1.7986
+   10.00   2  10.85625   +0.011493  164.17279  162.12126    1.9696    1.7986
+   10.00   3  10.85845   +0.015320  164.14975  160.53796    1.9696    1.7986
+   10.00   5  10.86066   +0.018380  164.12663  158.97590    1.9696    1.7986
+
+  Large-u asymptotic check (m=1, u_0=100, sig: 1.5->0.25): u=1498.3770 vs u_0*(sig/sig_0)^(-3/2)=1469.6938 (ratio 1.01952)
+
+  TABLE 2: Exact 1-loop beta ratios & u=1 RPA propagator factor f1(m) = D_TT(m)/D_TT(1) at sigma = 1/(4*pi), sxy = 0, u = 1
      m     nu    th_m   bsig/b1  bsxy/|b1|     f1(m)  f2(rD=1)   f2(u=1)
      1    1/1  0.0000   1.00000    0.00000   1.00000   1.00000   1.00000
      2    1/3  0.5000   0.80000    0.40000   0.80000   0.48000   0.64000
@@ -57,48 +80,18 @@ TEST 5: u=1 manifold, large-N_f factors, 1-instanton FPs & ODE flows
     10   1/19  0.9000   0.55249    0.49724   0.55249   0.05800   0.30524
    inf    ->0  1.0000   0.50000    0.50000   0.50000   0.00000   0.25000
 
-  Exact r_D^cov = 1 first integral d(theta_eff)/dy = 0 (with blnz = 0) verified along ODE to < 1e-11.
+  Exact r_D^cov = 1 restricted first integral d(theta_eff)/dy = 0 verified to < 1e-11.
 
-  TABLE 2: 1-loop + 1-instanton fixed points on r_D^cov = 1 (sB_*(1) = 0.50, 0.70, 1.00)
+  1-loop + 1-instanton truncation failure diagnosis at m = 1 (vs physical gamma ~ 2.3-2.6):
+    sB_*(1)=0.50 (D0=117.855): y1 = 1/gamma = 5.45352 => gamma_1-inst(1) = 0.18337 (y2 = -2.90704)
+    sB_*(1)=0.70 (D0=211.272): y1 = 1/gamma = 6.18109 => gamma_1-inst(1) = 0.16178 (y2 = -4.36217)
+    sB_*(1)=1.00 (D0=681.809): y1 = 1/gamma = 6.72676 => gamma_1-inst(1) = 0.14866 (y2 = -5.45352)
 
-    [Calibration sB_*(m=1) = 0.50, D0 = 117.8546]
-       m     sB_*      dB_*     th_*      u_*  y1=1/gam  gam/gam1   y2(irr)  2pi*sxxEM  2pi*sxyEM
-       1  0.50000  +0.00000  0.00000  1.00000   5.45352   1.00000  -2.90704   0.500000   0.500000
-       2  0.56103  -0.08585  0.59863  1.15979   5.34657   1.02000  -3.67583   0.082012   0.299095
-       3  0.58503  -0.10178  0.74374  1.22851   5.17043   1.05475  -3.76917   0.030571   0.189403
-       4  0.59624  -0.10843  0.81080  1.26183   5.07189   1.07524  -3.78346   0.015811   0.137820
-       5  0.60272  -0.11209  0.84964  1.28144   5.01119   1.08827  -3.78433   0.009636   0.108187
-      10  0.61513  -0.11877  0.92464  1.31978   4.88829   1.11563  -3.77242   0.002191   0.052026
-     inf  0.62686  -0.12473  0.99659  1.35700   4.76550   1.14438  -3.74647   0.000000   0.000000
-
-    [Calibration sB_*(m=1) = 0.70, D0 = 211.2715]
-       m     sB_*      dB_*     th_*      u_*  y1=1/gam  gam/gam1   y2(irr)  2pi*sxxEM  2pi*sxyEM
-       1  0.70000  +0.00000  0.00000  1.00000   6.18109   1.00000  -4.36217   0.357143   0.500000
-       2  0.72492  -0.06529  0.43493  1.07024   5.93841   1.04087  -4.46143   0.072501   0.281533
-       3  0.73907  -0.08138  0.56113  1.11145   5.76505   1.07217  -4.45484   0.028584   0.182706
-       4  0.74636  -0.08844  0.62093  1.13311   5.66875   1.09038  -4.43752   0.015109   0.134382
-       5  0.75075  -0.09239  0.65586  1.14628   5.60898   1.10200  -4.42313   0.009314   0.106108
-      10  0.75948  -0.09971  0.72380  1.17282   5.48660   1.12658  -4.38648   0.002160   0.051563
-     inf  0.76810  -0.10636  0.78943  1.19945   5.36229   1.15269  -4.34106   0.000000   0.000000
-
-    [Calibration sB_*(m=1) = 1.00, D0 = 681.8092]
-       m     sB_*      dB_*     th_*      u_*  y1=1/gam  gam/gam1   y2(irr)  2pi*sxxEM  2pi*sxyEM
-       1  1.00000  +0.00000  0.00000  1.00000   6.72676   1.00000  -5.45352   0.250000   0.500000
-       2  1.00956  -0.04529  0.29249  1.02423   6.54539   1.02771  -5.38360   0.057029   0.266681
-       3  1.01613  -0.05859  0.38570  1.04115   6.41656   1.04834  -5.32580   0.023797   0.175845
-       4  1.01982  -0.06480  0.43125  1.05077   6.34302   1.06050  -5.29030   0.012919   0.130571
-       5  1.02214  -0.06839  0.45824  1.05684   6.29650   1.06833  -5.26702   0.008086   0.103705
-      10  1.02696  -0.07524  0.51146  1.06958   6.19902   1.08513  -5.21628   0.001930   0.050987
-     inf  1.03197  -0.08169  0.56367  1.08297   6.09683   1.10332  -5.16052   0.000000   0.000000
-
-  TABLE 3: Coupled 1-loop RG trajectories from (sigma_0=1.5, sxy_0=0, u_0=0.01) to y=1.5
-    m=1: sigma(1.5)=0.86338, sxy_Dirac(1.5)=+0.000000, u(1.5)=0.14128, rD_cov(1.5)=0.14128, z_eff(0)=5.3436 -> z_eff(1.5)=2.3566
-    m=2: sigma(1.5)=0.86436, sxy_Dirac(1.5)=+0.022493, u(1.5)=0.13792, rD_cov(1.5)=0.13999, z_eff(0)=5.1238 -> z_eff(1.5)=2.3601
-    m=3: sigma(1.5)=0.86519, sxy_Dirac(1.5)=+0.029959, u(1.5)=0.13536, rD_cov(1.5)=0.13902, z_eff(0)=4.9719 -> z_eff(1.5)=2.3626
-    m=5: sigma(1.5)=0.86608, sxy_Dirac(1.5)=+0.035910, u(1.5)=0.13284, rD_cov(1.5)=0.13810, z_eff(0)=4.8333 -> z_eff(1.5)=2.3651
+  Point 3 check: D_TT(m)/D_TT(1) at u=1 (sigma=3.91) is strictly < 1 for all m >= 2: m=2: 0.999896, m=3: 0.999816, m=5: 0.999735, m=10: 0.999665
+  At sigma = 1/(4*pi), u=1: D_TT(m)/D_TT(1) = f1(m) = m=1: 1.00000, m=2: 0.80000, m=3: 0.69231, m=5: 0.60976, m=10: 0.55249
 
   [PASS] Test 5 passed.
 
 ==============================================================================
-ALL 5 VERIFICATION SUITES PASSED in 6.4s.
+ALL 5 VERIFICATION SUITES PASSED in 6.7s.
 ==============================================================================

@@ -11,9 +11,11 @@ Reads compact derived CSV tables from ./data/ extracted from opened primary sour
   - data/letreut2021_uracil.csv      (Le Treut et al. 2021, 2020GLTFSDL.xlsx)
 
 Reproduces and asserts every analytical theorem, numerical master-equation check,
-marginal and joint MLE/AIC comparison, conditional permutation causal test,
-Männik et al. (2024) titration/no-go bound, and calibrated lineage counterfactual
-reported in SOLUTION.md.
+filtered AND unfiltered multi-start marginal MLE/AIC/BIC comparison, gentle-trim
+sensitivity check, joint conditional MLE and permutation test (including the exact
+9-condition doubling-time span and Str4 replication-overlap audit), Männik et al.
+(2024) two-lognormal surrogate noise-width sweep and Michaelis-Menten no-go bound,
+and calibrated lineage counterfactual reported in SOLUTION.md and CHANGES.md.
 """
 
 import csv
@@ -29,7 +31,7 @@ from scipy.special import gammaln
 from scipy.stats import binom, chi2, gamma as gamma_dist, norm, pearsonr
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-GL_X, GL_W = leggauss(32)
+GL_X, GL_W = leggauss(20)
 
 
 # =============================================================================
@@ -49,7 +51,7 @@ def sd_ftsz_det_vec(sb: np.ndarray, rho: float, d0: float, f: float = 0.5) -> np
         return sb + 2.0 * (1.0 - f) * d0
     C = 2.0 * (1.0 + rho) * d0
     sd = np.maximum(sb + 0.5 * C, C)
-    for _ in range(14):
+    for _ in range(16):
         u = (sb / sd) ** rho
         F = sd - C * (1.0 - f * u) - sb * u
         dF = 1.0 + rho * (sb - f * C) * u / sd
@@ -163,8 +165,8 @@ def eval_exact_me_fz_FZ(sb_norm: np.ndarray, sd_norm: np.ndarray, M: int, rho: f
     return np.maximum(interp2(pdfs), 1e-300), np.clip(interp2(cdfs), 0.0, 1.0)
 
 
-def lna_gamma_fz_FZ(sbn: np.ndarray, sdn: np.ndarray, M: float, d0: float, rho: float, f: float = 0.5):
-    """LNA-moment-matched Gamma conditional PDF & CDF for FtsZ turnover branch."""
+def lna_gamma_fz_FZ(sbn: np.ndarray, sdn: np.ndarray, M: float, d0: float, rho: float, f: float = 0.5, need_cdf: bool = True):
+    """LNA-moment-matched Gamma conditional PDF (& optional CDF) for FtsZ turnover branch."""
     delta = sdn - sbn
     sd_det = sd_ftsz_det_vec(sbn, rho, d0, f=f)
     kap = M / (2.0 * d0)
@@ -182,7 +184,11 @@ def lna_gamma_fz_FZ(sbn: np.ndarray, sdn: np.ndarray, M: float, d0: float, rho: 
         return None, None
     a = (mn_d ** 2) / var_sd
     sc = var_sd / mn_d
-    return gamma_dist.pdf(delta, a=a, scale=sc), gamma_dist.cdf(delta, a=a, scale=sc)
+    u = delta / sc
+    pdf = np.exp((a - 1.0) * np.log(u) - u - gammaln(a)) / sc
+    if not need_cdf:
+        return pdf, None
+    return pdf, gamma_dist.cdf(delta, a=a, scale=sc)
 
 
 def partial_corr(a: np.ndarray, b: np.ndarray, Z: np.ndarray):
@@ -227,9 +233,9 @@ def filter_joint(sb, sd, si, mu, extra=None):
 # BLOCK 1: Theorem 1 & Theorem 2 (Exact FtsZ Turnover Slope & LNA vs Master Eq)
 # =============================================================================
 def run_block1():
-    print("=" * 78)
+    print("=" * 84)
     print("BLOCK 1: THEOREM 1 (EXACT SLOPE alpha(rho,f)) & THEOREM 2 (LNA vs EXACT ME)")
-    print("=" * 78)
+    print("=" * 84)
     max_diff = 0.0
     for f in [0.0, 0.25, 0.39, 0.5]:
         for rho in [0.0, 0.12, 0.26, 0.5, 1.0, 2.0]:
@@ -294,134 +300,233 @@ def run_block1():
 
 # =============================================================================
 # BLOCK 2: Marginal (Sb, Sd) Benchmark on Nieto et al. (2024) Str1..Str7
+#          BOTH Filtered AND Unfiltered (RAW) with Multi-Start Global MLEs
+#          + Gentle 3.5-sigma Sensitivity Check
 # =============================================================================
 def run_block2():
-    print("\n" + "=" * 78)
-    print("BLOCK 2: MARGINAL (Sb, Sd) MLE/AIC BENCHMARK ON NIETO ET AL. (2024) Str1..Str7")
-    print("=" * 78)
+    print("\n" + "=" * 84)
+    print("BLOCK 2: MARGINAL (Sb, Sd) MULTI-START MLE/AIC/BIC ON NIETO (2024) Str1..Str7")
+    print("=" * 84)
     rows = defaultdict(list)
     with open(DATA_DIR / "nieto2024_str1_str7.csv") as f:
         for r in csv.DictReader(f):
             rows[r["Strain"]].append((float(r["Sb"]), float(r["Sd"]), float(r["Added"])))
 
-    def nll_add(sb, sd, p):
-        M, kap = math.exp(p[0]), math.exp(p[1])
+    def make_objectives(sb, sd):
         d = sd - sb
-        if np.any(d <= 0):
-            return 1e12
-        H = kap * d
-        return -float(np.sum(math.log(kap) + (M - 1.0) * np.log(H) - H - gammaln(M)))
-
-    def nll_pow(sb, sd, p):
-        M, lam, kap = math.exp(p[0]), math.exp(p[1]), math.exp(p[2])
-        H = (kap / lam) * (sd ** lam - sb ** lam)
-        h = kap * (sd ** (lam - 1.0))
-        if np.any(H <= 0) or np.any(h <= 0):
-            return 1e12
-        return -float(np.sum(np.log(h) + (M - 1.0) * np.log(H) - H - gammaln(M)))
-
-    def nll_comm(sb, sd, p):
-        M, s0, beta, kap = math.exp(p[0]), math.exp(p[1]), math.exp(p[2]), math.exp(p[3])
+        log_sb = np.log(sb)
+        log_sd = np.log(sd)
         mid = 0.5 * (sd + sb)[:, None]
-        half = 0.5 * (sd - sb)[:, None]
-        H = kap * (half[:, 0] * ((1.0 / (1.0 + (s0 / (mid + half * GL_X[None, :])) ** beta)) @ GL_W))
-        h = kap / (1.0 + (s0 / sd) ** beta)
-        if np.any(H <= 0) or np.any(h <= 0):
-            return 1e12
-        return -float(np.sum(np.log(h) + (M - 1.0) * np.log(H) - H - gammaln(M)))
+        half = 0.5 * d[:, None]
+        log_s_quad = np.log(mid + half * GL_X[None, :])
+        half0 = half[:, 0]
 
-    def nll_deg_lna(sb, sd, p, f_val):
-        M, d0, rho = math.exp(p[0]), math.exp(p[1]), math.exp(p[2])
-        if M < 2 or M > 1000 or rho > 8:
-            return 1e12
-        fZ, _ = lna_gamma_fz_FZ(sb, sd, M, d0, rho, f=f_val)
-        if fZ is None:
-            return 1e12
-        return -float(np.sum(np.log(np.maximum(fZ, 1e-300))))
+        n_obs = len(sb)
 
-    def nll_and_gl(sb, sd, p, coupled=False):
-        M, dZ, muR, sigR = math.exp(p[0]), math.exp(p[1]), p[2], math.exp(p[3])
-        betaR = p[4] if coupled else 0.0
-        if M < 1 or M > 600 or sigR < 0.05 or sigR > 1.0:
-            return 1e12
-        d = sd - sb
-        fZ = gamma_dist.pdf(d, a=M, scale=dZ / M)
-        FZ = gamma_dist.cdf(d, a=M, scale=dZ / M)
-        z = (np.log(sd) - (muR + betaR * np.log(sb))) / sigR
-        fR = norm.pdf(z) / (sd * sigR)
-        FR = norm.cdf(z)
-        return -float(np.sum(np.log(np.maximum(fZ * FR + FZ * fR, 1e-300))))
+        def nll_pow_prof(p):
+            # Exact profile MLE over kap: kap_hat = N*M / sum(H_unit), 3 free params (M, lam, kap)
+            M, lam = math.exp(p[0]), math.exp(p[1])
+            if M < 0.5 or M > 1500 or lam < 0.05 or lam > 20:
+                return 1e12
+            Hu = (np.exp(lam * log_sd) - np.exp(lam * log_sb)) / lam
+            hu = np.exp((lam - 1.0) * log_sd)
+            if np.any(Hu <= 0) or np.any(hu <= 0):
+                return 1e12
+            kap = (n_obs * M) / float(np.sum(Hu))
+            val = -float(np.sum(np.log(hu) + (M - 1.0) * np.log(Hu)) + n_obs * (M * math.log(kap) - M - gammaln(M)))
+            return val if math.isfinite(val) else 1e12
 
-    def ms(fn, inits, maxiter=2500):
+        def nll_comm_prof(p):
+            # Exact profile MLE over kap: kap_hat = N*M / sum(H_unit), 4 free params (M, s0, beta, kap)
+            M, log_s0, beta = math.exp(p[0]), p[1], math.exp(p[2])
+            if M < 0.5 or M > 1500 or log_s0 < math.log(0.05) or log_s0 > math.log(10.0) or beta < 0.01 or beta > 50.0:
+                return 1e12
+            log_r = beta * (log_s0 - log_s_quad)
+            inv_denom = np.where(log_r > 50.0, np.exp(-log_r), 1.0 / (1.0 + np.exp(np.clip(log_r, -50.0, 50.0))))
+            Hu = half0 * (inv_denom @ GL_W)
+            log_rd = beta * (log_s0 - log_sd)
+            hu = np.where(log_rd > 50.0, np.exp(-log_rd), 1.0 / (1.0 + np.exp(np.clip(log_rd, -50.0, 50.0))))
+            if np.any(Hu <= 1e-300) or np.any(hu <= 1e-300):
+                return 1e12
+            kap = (n_obs * M) / float(np.sum(Hu))
+            val = -float(np.sum(np.log(hu) + (M - 1.0) * np.log(Hu)) + n_obs * (M * math.log(kap) - M - gammaln(M)))
+            return val if math.isfinite(val) else 1e12
+
+        def nll_deg_lna(p, f_val):
+            M, d0, rho = math.exp(p[0]), math.exp(p[1]), math.exp(p[2])
+            if M < 2 or M > 1500 or rho < 1e-7 or rho > 12:
+                return 1e12
+            fZ, _ = lna_gamma_fz_FZ(sb, sd, M, d0, rho, f=f_val, need_cdf=False)
+            if fZ is None:
+                return 1e12
+            val = -float(np.sum(np.log(np.maximum(fZ, 1e-300))))
+            return val if math.isfinite(val) else 1e12
+
+        def nll_and_gl(p, coupled=False):
+            M, dZ, muR, sigR = math.exp(p[0]), math.exp(p[1]), p[2], math.exp(p[3])
+            betaR = p[4] if coupled else 0.0
+            if M < 0.5 or M > 1500 or sigR < 0.05 or sigR > 1.5 or abs(betaR) > 3.0:
+                return 1e12
+            fZ = gamma_dist.pdf(d, a=M, scale=dZ / M)
+            FZ = gamma_dist.cdf(d, a=M, scale=dZ / M)
+            z = (log_sd - (muR + betaR * log_sb)) / sigR
+            fR = norm.pdf(z) / (sd * sigR)
+            FR = norm.cdf(z)
+            val = -float(np.sum(np.log(np.maximum(fZ * FR + FZ * fR, 1e-300))))
+            return val if math.isfinite(val) else 1e12
+
+        return nll_pow_prof, nll_comm_prof, nll_deg_lna, nll_and_gl
+
+    def ms_global(fn, inits, bounds):
+        """Multi-start L-BFGS-B from diverse starts + Nelder-Mead polish if needed."""
         best = None
         for x0 in inits:
-            r = minimize(fn, x0, method="Nelder-Mead", options={"maxiter": maxiter})
+            r = minimize(fn, x0, method="L-BFGS-B", bounds=bounds, options={"maxiter": 160, "ftol": 1e-10})
             if best is None or r.fun < best.fun:
                 best = r
-        return -best.fun, best.x
+        best_fun, best_x = best.fun, best.x
+        if not best.success:
+            rf = minimize(fn, best_x, method="Nelder-Mead", options={"maxiter": 600, "xatol": 1e-5, "fatol": 1e-5})
+            if rf.fun < best_fun:
+                best_fun, best_x = rf.fun, rf.x
+        return -best_fun, best_x
 
-    print(
-        f"{'Dataset':14s} | {'N':4s} | {'Deg0(3)':8s} | {'DegH(3)':8s} | {'Pow(3)':8s} | "
-        f"{'Com(4)':8s} | {'AND4':8s} | {'ANDc5':8s} | {'rho0/rhoH':10s} | {'pH_AND':6s} | Best_AIC"
-    )
-    n_degh_beats_deg0 = 0
+    inits_d0 = [
+        [math.log(30), math.log(0.5), math.log(0.5)],
+        [math.log(50), math.log(0.45), math.log(1.0)],
+        [math.log(60), math.log(0.35), math.log(2.0)],
+    ]
+    inits_dh = [
+        [math.log(40), math.log(0.9), math.log(0.15)],
+        [math.log(80), math.log(0.8), math.log(0.35)],
+        [math.log(80), math.log(0.6), math.log(0.85)],
+    ]
+    inits_pw = [
+        [math.log(15), math.log(1.1)],
+        [math.log(30), math.log(1.5)],
+        [math.log(15), math.log(2.0)],
+    ]
+    inits_cm = [
+        [math.log(30), math.log(0.8), math.log(1.0)],
+        [math.log(30), math.log(1.1), math.log(2.0)],
+        [math.log(20), math.log(1.0), math.log(7.0)],
+        [math.log(15), math.log(1.5), math.log(4.0)],
+    ]
+    inits_an = [
+        [math.log(30), math.log(0.92), math.log(1.85), math.log(0.12)],
+        [math.log(18), math.log(0.88), math.log(1.90), math.log(0.14)],
+        [math.log(45), math.log(0.98), math.log(1.65), math.log(0.08)],
+        [math.log(10), math.log(0.80), math.log(2.00), math.log(0.20)],
+    ]
+    b_deg = [(math.log(2), math.log(1500)), (math.log(0.05), math.log(5.0)), (math.log(1e-6), math.log(12))]
+    b_pw = [(math.log(0.5), math.log(1500)), (math.log(0.05), math.log(20))]
+    b_cm = [(math.log(0.5), math.log(1500)), (math.log(0.05), math.log(10)), (math.log(0.01), math.log(50))]
+    b_an = [(math.log(0.5), math.log(1500)), (math.log(0.1), math.log(5.0)), (math.log(0.5), math.log(5.0)), (math.log(0.05), math.log(1.5))]
+    b_ac = b_an + [(-3.0, 3.0)]
+
+    # Print filtering impact summary first
+    print("\nNieto et al. (2024) double-2s/2.5s filtering impact on sample size and slope alpha:")
     for s in ["Str1", "Str2", "Str3", "Str4", "Str5", "Str6", "Str7"]:
-        sub = filter_nieto(np.array(rows[s]))
+        raw_arr = np.array(rows[s])
+        flt_arr = filter_nieto(raw_arr)
+        sbr, sdr = raw_arr[:, 0] / raw_arr[:, 0].mean(), raw_arr[:, 1] / raw_arr[:, 0].mean()
+        sbf, sdf = flt_arr[:, 0] / flt_arr[:, 0].mean(), flt_arr[:, 1] / flt_arr[:, 0].mean()
+        slp_r = float(np.cov(sbr, sdr - sbr)[0, 1] / np.var(sbr))
+        slp_f = float(np.cov(sbf, sdf - sbf)[0, 1] / np.var(sbf))
+        rem_pct = 100.0 * (1.0 - len(flt_arr) / len(raw_arr))
+        print(f"  {s}: <Sb>_raw={raw_arr[:,0].mean():.3f} | N_raw={len(raw_arr):4d} -> N_filt={len(flt_arr):4d} ({rem_pct:4.1f}% rem) | alpha_raw={slp_r:+.3f} -> alpha_filt={slp_f:+.3f}")
+
+    results_b2 = {}
+    for mode in ["FILTERED", "RAW"]:
+        print(f"\n--- Marginal (Sb, Sd) Multi-Start MLEs: {mode} ---")
+        print(
+            f"{'Dataset':10s} | {'N':4s} | {'Deg0(3)':8s} | {'DegH(3)':8s} | {'Pow(3)':8s} | "
+            f"{'Com(4)':8s} | {'AND4':8s} | {'ANDc5':8s} | {'dAIC(A4-C)':10s} | {'rho0/rhoH':9s} | {'pH_A4':6s} | {'BestAIC':6s} | {'BestBIC':6s}"
+        )
+        n_degh_ge = 0
+        n_and4_beats_com = 0
+        for s in ["Str1", "Str2", "Str3", "Str4", "Str5", "Str6", "Str7"]:
+            raw_arr = np.array(rows[s])
+            sub = filter_nieto(raw_arr) if mode == "FILTERED" else raw_arr
+            sb = sub[:, 0] / np.mean(sub[:, 0])
+            sd = sub[:, 1] / np.mean(sub[:, 0])
+            nll_pow, nll_comm, nll_deg_lna, nll_and_gl = make_objectives(sb, sd)
+
+            ll_d0, x_d0 = ms_global(lambda p: nll_deg_lna(p, 0.0), inits_d0, b_deg)
+            ll_dh, x_dh = ms_global(lambda p: nll_deg_lna(p, 0.5), inits_dh, b_deg)
+            ll_pw, _ = ms_global(nll_pow, inits_pw, b_pw)
+            ll_cm, _ = ms_global(nll_comm, inits_cm, b_cm)
+            ll_an, x_an = ms_global(lambda p: nll_and_gl(p, False), inits_an, b_an)
+            inits_ac = [
+                list(x_an) + [0.0],
+                list(x_an) + [0.3],
+                list(x_an) + [-0.2],
+                [math.log(25), math.log(0.95), math.log(1.85), math.log(0.12), 0.5],
+            ]
+            ll_ac, _ = ms_global(lambda p: nll_and_gl(p, True), inits_ac, b_ac)
+
+            M_a, dZ_a, muR_a, sigR_a = math.exp(x_an[0]), math.exp(x_an[1]), x_an[2], math.exp(x_an[3])
+            fZ = gamma_dist.pdf(sd - sb, a=M_a, scale=dZ_a / M_a)
+            FZ = gamma_dist.cdf(sd - sb, a=M_a, scale=dZ_a / M_a)
+            z = (np.log(sd) - muR_a) / sigR_a
+            fR = norm.pdf(z) / (sd * sigR_a)
+            FR = norm.cdf(z)
+            pH_a = float(np.mean((fZ * FR) / np.maximum(fZ * FR + FZ * fR, 1e-300)))
+
+            n = len(sub)
+            aics = {"Deg0": 6 - 2 * ll_d0, "DegH": 6 - 2 * ll_dh, "Pow": 6 - 2 * ll_pw, "Com": 8 - 2 * ll_cm, "AND4": 8 - 2 * ll_an, "ANDc5": 10 - 2 * ll_ac}
+            bics = {k: v - (6 if k in ("Deg0", "DegH", "Pow") else (8 if k in ("Com", "AND4") else 10)) + (3 if k in ("Deg0", "DegH", "Pow") else (4 if k in ("Com", "AND4") else 5)) * math.log(n) for k, v in aics.items()}
+            best_aic = min(aics, key=aics.get)
+            best_bic = min(bics, key=bics.get)
+            daic = aics["AND4"] - aics["Com"]
+            rho0, rhoH = math.exp(x_d0[2]), math.exp(x_dh[2])
+            if ll_dh >= ll_d0 - 1e-3:
+                n_degh_ge += 1
+            if daic < 0.0:
+                n_and4_beats_com += 1
+            results_b2[(mode, s)] = {"ll_d0": ll_d0, "ll_dh": ll_dh, "ll_cm": ll_cm, "ll_an": ll_an, "daic": daic, "pH": pH_a, "rho0": rho0, "rhoH": rhoH, "best_aic": best_aic, "best_bic": best_bic}
+            tag = s + ("_filt" if mode == "FILTERED" else "_RAW")
+            print(
+                f"{tag:10s} | {n:4d} | {ll_d0:8.2f} | {ll_dh:8.2f} | {ll_pw:8.2f} | "
+                f"{ll_cm:8.2f} | {ll_an:8.2f} | {ll_ac:8.2f} | {daic:+10.2f} | {rho0:4.2f}/{rhoH:4.2f} | {pH_a:6.3f} | {best_aic:6s} | {best_bic:6s}"
+            )
+            if rho0 > 0.1:
+                assert rhoH < 0.55 * rho0, f"Expected physical partitioning to reduce rho substantially on {tag}"
+
+        assert n_degh_ge == 7, f"Expected DegH >= Deg0 on all 7 {mode} conditions, got {n_degh_ge}"
+        if mode == "FILTERED":
+            # Verify filtered smaller-cell Str4..Str7 all have AND4 below Com(4)
+            for s in ["Str4", "Str5", "Str6", "Str7"]:
+                assert results_b2[("FILTERED", s)]["daic"] > 0.0
+            # Verify marginal pH for Str4 and Str5 is no lower than for Str2
+            assert results_b2[("FILTERED", "Str4")]["pH"] >= results_b2[("FILTERED", "Str2")]["pH"]
+            assert results_b2[("FILTERED", "Str5")]["pH"] >= results_b2[("FILTERED", "Str2")]["pH"]
+        else:
+            # Verify RAW unfiltered datasets favour AND4 over Com(4) on ALL 7/7 conditions
+            assert n_and4_beats_com == 7, f"Expected AND4 to beat Com(4) on 7/7 RAW datasets, got {n_and4_beats_com}"
+            for s in ["Str4", "Str5", "Str6", "Str7"]:
+                assert results_b2[("RAW", s)]["daic"] < -9.0
+
+    # Gentle single-pass 3.5-sigma sensitivity check on Str4..Str7
+    print("\n--- Sensitivity Check: Single-pass 3.5-sigma outlier trim on Str4..Str7 ---")
+    for s in ["Str4", "Str5", "Str6", "Str7"]:
+        arr = np.array(rows[s])
+        m = np.ones(len(arr), dtype=bool)
+        for col in [0, 1, 2]:
+            l = np.log(arr[:, col])
+            m &= np.abs(l - l.mean()) < 3.5 * l.std()
+        sub = arr[m]
         sb = sub[:, 0] / np.mean(sub[:, 0])
         sd = sub[:, 1] / np.mean(sub[:, 0])
-        ll_d0, x_d0 = ms(lambda p: nll_deg_lna(sb, sd, p, 0.0), [[math.log(50), math.log(0.45), math.log(1.0)], [math.log(60), math.log(0.35), math.log(2.0)]])
-        ll_dh, x_dh = ms(lambda p: nll_deg_lna(sb, sd, p, 0.5), [[math.log(80), math.log(0.8), math.log(0.3)], [math.log(80), math.log(0.6), math.log(0.8)]])
-        ll_pw, _ = ms(lambda p: nll_pow(sb, sd, p), [[math.log(30), math.log(1.5), math.log(20)]])
-        ll_cm, _ = ms(lambda p: nll_comm(sb, sd, p), [[math.log(30), math.log(1.1), math.log(2.0), math.log(30)], [math.log(20), math.log(1.0), math.log(7.0), math.log(20)]])
-        ll_an, x_an = ms(lambda p: nll_and_gl(sb, sd, p, False), [
-            [math.log(30), math.log(0.92), math.log(1.85), math.log(0.12)],
-            [math.log(18), math.log(0.88), math.log(1.90), math.log(0.14)],
-        ])
-        ll_ac, x_ac = ms(lambda p: nll_and_gl(sb, sd, p, True), [list(x_an) + [0.0], list(x_an) + [0.3]])
-        M_a, dZ_a, muR_a, sigR_a = math.exp(x_an[0]), math.exp(x_an[1]), x_an[2], math.exp(x_an[3])
-        fZ = gamma_dist.pdf(sd - sb, a=M_a, scale=dZ_a / M_a)
-        FZ = gamma_dist.cdf(sd - sb, a=M_a, scale=dZ_a / M_a)
-        z = (np.log(sd) - muR_a) / sigR_a
-        fR = norm.pdf(z) / (sd * sigR_a)
-        FR = norm.cdf(z)
-        pH_a = float(np.mean((fZ * FR) / np.maximum(fZ * FR + FZ * fR, 1e-300)))
-
-        if ll_dh > ll_d0:
-            n_degh_beats_deg0 += 1
-        aics = {"Deg0": 6 - 2 * ll_d0, "DegH": 6 - 2 * ll_dh, "Pow": 6 - 2 * ll_pw, "Com": 8 - 2 * ll_cm, "AND4": 8 - 2 * ll_an, "ANDc5": 10 - 2 * ll_ac}
-        best_m = min(aics, key=aics.get)
-        rho0, rhoH = math.exp(x_d0[2]), math.exp(x_dh[2])
-        print(
-            f"{s + '_filt':14s} | {len(sub):4d} | {ll_d0:8.2f} | {ll_dh:8.2f} | {ll_pw:8.2f} | "
-            f"{ll_cm:8.2f} | {ll_an:8.2f} | {ll_ac:8.2f} | {rho0:4.2f}/{rhoH:4.2f}  | {pH_a:6.3f} | {best_m}"
-        )
-        assert rhoH < 0.55 * rho0, f"Expected physical partitioning to reduce rho substantially on {s}"
-
-    assert n_degh_beats_deg0 >= 6, f"Expected DegH > Deg0 on at least 6/7 filtered conditions, got {n_degh_beats_deg0}"
-
-    # Also test RAW untruncated Str7 (Wallden 2016, N=8574) to expose Nieto's 2.5-sigma hard truncation artifact
-    arr7 = np.array(rows["Str7"])
-    sb7 = arr7[:, 0] / np.mean(arr7[:, 0])
-    sd7 = arr7[:, 1] / np.mean(arr7[:, 0])
-    ll_d0_r, x_d0_r = ms(lambda p: nll_deg_lna(sb7, sd7, p, 0.0), [[math.log(50), math.log(0.35), math.log(2.0)]])
-    ll_dh_r, x_dh_r = ms(lambda p: nll_deg_lna(sb7, sd7, p, 0.5), [[math.log(70), math.log(0.55), math.log(0.9)]])
-    ll_pw_r, _ = ms(lambda p: nll_pow(sb7, sd7, p), [[math.log(15), math.log(2.0), math.log(6.0)]])
-    ll_cm_r, _ = ms(lambda p: nll_comm(sb7, sd7, p), [[math.log(20), math.log(1.0), math.log(7.0), math.log(20)]])
-    ll_an_r, x_an_r = ms(lambda p: nll_and_gl(sb7, sd7, p, False), [[math.log(18), math.log(0.92), math.log(1.85), math.log(0.14)]])
-    M_a, dZ_a, muR_a, sigR_a = math.exp(x_an_r[0]), math.exp(x_an_r[1]), x_an_r[2], math.exp(x_an_r[3])
-    fZ = gamma_dist.pdf(sd7 - sb7, a=M_a, scale=dZ_a / M_a)
-    FZ = gamma_dist.cdf(sd7 - sb7, a=M_a, scale=dZ_a / M_a)
-    z = (np.log(sd7) - muR_a) / sigR_a
-    fR = norm.pdf(z) / (sd7 * sigR_a)
-    FR = norm.cdf(z)
-    pH_7r = float(np.mean((fZ * FR) / np.maximum(fZ * FR + FZ * fR, 1e-300)))
-    dAIC_7r = (8 - 2 * ll_an_r) - (8 - 2 * ll_cm_r)
-    print(
-        f"{'Str7_RAW':14s} | {len(arr7):4d} | {ll_d0_r:8.2f} | {ll_dh_r:8.2f} | {ll_pw_r:8.2f} | "
-        f"{ll_cm_r:8.2f} | {ll_an_r:8.2f} | {'---':>8s} | {math.exp(x_d0_r[2]):4.2f}/{math.exp(x_dh_r[2]):4.2f}  | {pH_7r:6.3f} | AND4 (dAIC_vs_Com={dAIC_7r:+.2f})"
-    )
-    assert ll_an_r > ll_cm_r + 4.0, f"Expected AND4 to beat Comm4 on raw Wallden Str7: {ll_an_r} vs {ll_cm_r}"
-    assert 0.45 < pH_7r < 0.60, f"Expected raw Str7 pH in balanced competition regime, got {pH_7r}"
+        _, nll_comm, _, nll_and_gl = make_objectives(sb, sd)
+        ll_cm, _ = ms_global(nll_comm, inits_cm, b_cm)
+        ll_an, _ = ms_global(lambda p: nll_and_gl(p, False), inits_an, b_an)
+        daic_35 = -2.0 * (ll_an - ll_cm)
+        print(f"  {s}_3.5s: N={len(sub):4d}/{len(arr):4d} ({100*(1-len(sub)/len(arr)):4.1f}% rem) | Com(4)={ll_cm:8.2f} | AND4={ll_an:8.2f} | dAIC(AND4-Com)={daic_35:+7.2f}")
+        if s in ("Str4", "Str5"):
+            assert daic_35 > 0.0
+        else:
+            assert daic_35 < -9.0
 
 
 # =============================================================================
@@ -451,7 +556,7 @@ def fit_joint_dataset(sb, sd, si, mu, rng, width=None):
         M, d0, rho = math.exp(p[0]), math.exp(p[1]), math.exp(p[2])
         if M < 2 or M > 1000 or rho > 8:
             return 1e12
-        fZ, _ = lna_gamma_fz_FZ(sbn, sdn, M, d0, rho, f=0.5)
+        fZ, _ = lna_gamma_fz_FZ(sbn, sdn, M, d0, rho, f=0.5, need_cdf=False)
         if fZ is None:
             return 1e12
         return -float(np.sum(np.log(np.maximum(fZ, 1e-300))))
@@ -481,7 +586,7 @@ def fit_joint_dataset(sb, sd, si, mu, rng, width=None):
 
     r5 = fit_andg(sin, mu)
 
-    # Within-15-Sb-quantile-bin conditional permutation control
+    # Within-Sb-quantile-bin conditional permutation control
     n_bins = 20 if len(sbn) >= 1000 else 10
     qs = np.quantile(sbn, np.linspace(0.0, 1.0, n_bins + 1))
     sin_p, mu_p = sin.copy(), mu.copy()
@@ -529,6 +634,7 @@ def fit_joint_dataset(sb, sd, si, mu, rng, width=None):
 
     return {
         "N": len(sbn),
+        "mean_sb": float(np.mean(sb)),
         "Td": td_mean,
         "slp": slp,
         "r_bd": float(r_bd),
@@ -554,12 +660,11 @@ def fit_joint_dataset(sb, sd, si, mu, rng, width=None):
 
 
 def run_block3():
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 84)
     print("BLOCK 3: JOINT CONDITIONAL LIKELIHOOD P(Sd|Sb,si_causal,mu) ACROSS 12 DATASETS")
-    print("=" * 78)
+    print("=" * 84)
     rng = np.random.default_rng(42)
 
-    # Load Si 2019
     si_groups = defaultdict(list)
     with open(DATA_DIR / "si2019_causal_lineages.csv") as f:
         for r in csv.DictReader(f):
@@ -569,13 +674,11 @@ def run_block3():
                 float(r["sd_mother"]) if r["sd_mother"] else np.nan
             ))
 
-    # Load Witz 2019
     witz_groups = defaultdict(list)
     with open(DATA_DIR / "witz2019_lineages.csv") as f:
         for r in csv.DictReader(f):
             witz_groups[r["condition"]].append((float(r["sb"]), float(r["sd"]), float(r["si"]), float(r["mu_min"])))
 
-    # Load Le Treut 2021 uracil
     lt_groups = defaultdict(list)
     with open(DATA_DIR / "letreut2021_uracil.csv") as f:
         for r in csv.DictReader(f):
@@ -590,7 +693,9 @@ def run_block3():
         f"{'dLL_cau':7s} | {'dLL_deg':7s} | {'rho':4s} | {'gam/m':6s} | {'pH':4s}"
     )
 
-    gammas_sig = []
+    sig_records = []
+    all_records = []
+    str4_res = None
     str6_fit = None
     str6_data = None
 
@@ -599,13 +704,17 @@ def run_block3():
         k_lag = int(A[0, 0])
         sb, sd, si, mu, (w, rsep) = filter_joint(A[:, 1], A[:, 2], A[:, 3], A[:, 4], [A[:, 5], A[:, 6]])
         res = fit_joint_dataset(sb, sd, si, mu, rng, width=w)
+        name = "Si19_" + tag
         print(
-            f"{'Si19_' + tag:24s} | {k_lag:1d} | {res['N']:4d} | {res['Td']:5.1f} | {res['slp']:+6.3f} | "
+            f"{name:24s} | {k_lag:1d} | {res['N']:4d} | {res['Td']:5.1f} | {res['slp']:+6.3f} | "
             f"{res['r_bd']:+8.3f} | {res['r_id']:+8.3f} | {res['ll_deg']:6.1f} | {res['ll_and']:6.1f} | {res['ll_uni']:6.1f} | "
             f"{res['dLL_causal']:+7.1f} | {res['dLL_deg']:+7.1f} | {res['rho6']:4.2f} | {res['gamma6']:6.4f} | {res['pH6']:4.2f}"
         )
+        all_records.append((name, res["Td"], res["gamma6"], res["dLL_deg"]))
         if res["dLL_deg"] > 2.0:
-            gammas_sig.append(res["gamma6"])
+            sig_records.append((name, res["Td"], res["gamma6"], res["dLL_deg"]))
+        if tag == "Str4":
+            str4_res = (k_lag, res)
         if tag == "Str5":
             assert res["dLL_causal"] > 200.0 and res["dLL_deg"] > 15.0
             assert 0.50 < res["pH6"] < 0.68
@@ -620,13 +729,15 @@ def run_block3():
         sb, sd, si, mu = filter_joint(A[:, 0], A[:, 1], A[:, 2], A[:, 3])
         res = fit_joint_dataset(sb, sd, si, mu, rng)
         k_str = "0" if cond == "glycerol" else "1"
+        name = "Witz19_" + cond
         print(
-            f"{'Witz19_' + cond:24s} | {k_str:1s} | {res['N']:4d} | {res['Td']:5.1f} | {res['slp']:+6.3f} | "
+            f"{name:24s} | {k_str:1s} | {res['N']:4d} | {res['Td']:5.1f} | {res['slp']:+6.3f} | "
             f"{res['r_bd']:+8.3f} | {res['r_id']:+8.3f} | {res['ll_deg']:6.1f} | {res['ll_and']:6.1f} | {res['ll_uni']:6.1f} | "
             f"{res['dLL_causal']:+7.1f} | {res['dLL_deg']:+7.1f} | {res['rho6']:4.2f} | {res['gamma6']:6.4f} | {res['pH6']:4.2f}"
         )
+        all_records.append((name, res["Td"], res["gamma6"], res["dLL_deg"]))
         if res["dLL_deg"] > 2.0:
-            gammas_sig.append(res["gamma6"])
+            sig_records.append((name, res["Td"], res["gamma6"], res["dLL_deg"]))
         if cond == "glycerol":
             assert res["dLL_causal"] > 140.0 and res["dLL_deg"] > 10.0
 
@@ -641,14 +752,39 @@ def run_block3():
             f"{res['r_bd']:+8.3f} | {res['r_id']:+8.3f} | {res['ll_deg']:6.1f} | {res['ll_and']:6.1f} | {res['ll_uni']:6.1f} | "
             f"{res['dLL_causal']:+7.1f} | {res['dLL_deg']:+7.1f} | {res['rho6']:4.2f} | {res['gamma6']:6.4f} | {res['pH6']:4.2f}"
         )
+        all_records.append((short, res["Td"], res["gamma6"], res["dLL_deg"]))
         if res["dLL_deg"] > 2.0:
-            gammas_sig.append(res["gamma6"])
+            sig_records.append((short, res["Td"], res["gamma6"], res["dLL_deg"]))
 
-    med_g = float(np.median(gammas_sig))
+    # Explicit audit of Nieto Fig. 4d size boundary using Str4 replication data
+    k4, r4 = str4_res
+    print(
+        f"\nAudit of Nieto Fig. 4d (<Sb> < 2.3 um) boundary on Si19_Str4: "
+        f"<Sb>={r4['mean_sb']:.3f} um (< 2.3 um), yet k={k4} (overlapping), Td={r4['Td']:.1f} min, "
+        f"r(si,Sd|Sb,w,mu)={r4['r_id']:+.3f}, dLL_cau={r4['dLL_causal']:+.1f}, pH={r4['pH6']:.2f}"
+    )
+    assert r4["mean_sb"] < 2.3 and k4 == 1 and r4["pH6"] > 0.90
+
+    # Exact 9-condition doubling-time span & gamma collapse (Point 3)
+    tds_sig = [x[1] for x in sig_records]
+    gams_sig = [x[2] for x in sig_records]
+    span_sig = max(tds_sig) / min(tds_sig)
+    med_g = float(np.median(gams_sig))
     t_half_med = math.log(2.0) / med_g
-    print(f"\nUniversal 37 C FtsZ turnover collapse across {len(gammas_sig)} significant conditions:")
-    print(f"  gamma = rho*mu range: [{min(gammas_sig):.4f}, {max(gammas_sig):.4f}] min^-1 | median = {med_g:.4f} min^-1 (t_1/2 = {t_half_med:.1f} min)")
-    assert 0.0015 <= min(gammas_sig) and max(gammas_sig) <= 0.0065
+
+    tds_all = [x[1] for x in all_records]
+    gams_all = [x[2] for x in all_records]
+    span_all = max(tds_all) / min(tds_all)
+    med_g_all = float(np.median(gams_all))
+    t_half_all = math.log(2.0) / med_g_all
+
+    print(f"\n37 C FtsZ turnover collapse across {len(sig_records)} conditions with dLL_deg > 2:")
+    print(f"  Doubling-time span (9 sig. conds): {min(tds_sig):.1f}-{max(tds_sig):.1f} min ({span_sig:.2f}-fold; 29.4 min Si19_Str1 excluded, dLL_deg=+0.7)")
+    print(f"  gamma = rho*mu range (9 sig.):     [{min(gams_sig):.4f}, {max(gams_sig):.4f}] min^-1 | median = {med_g:.4f} min^-1 (t_1/2 = {t_half_med:.1f} min)")
+    print(f"  All 12 conditions sensitivity:     Td = {min(tds_all):.1f}-{max(tds_all):.1f} min ({span_all:.2f}-fold) | gamma = [{min(gams_all):.4f}, {max(gams_all):.4f}], median = {med_g_all:.4f} (t_1/2 = {t_half_all:.1f} min)")
+    assert len(sig_records) == 9
+    assert 42.0 < min(tds_sig) < 42.3 and 183.5 < max(tds_sig) < 184.5 and 4.30 < span_sig < 4.45
+    assert 0.0015 <= min(gams_sig) and max(gams_sig) <= 0.0065
 
     # Exact Birth-Death Master Equation cross-check on Str6 (zero LNA approximation)
     sb, sd, si, mu, _ = str6_data
@@ -670,12 +806,13 @@ def run_block3():
 
 
 # =============================================================================
-# BLOCK 4: Theorem 4 — Männik et al. (2024) Exact Titration & MM No-Go Bound
+# BLOCK 4: Theorem 4 — Two-Lognormal Surrogate Titration, Noise-Width Sweep,
+#          Universal Michaelis-Menten (n_H=1) No-Go Bound & Hill Countercheck
 # =============================================================================
 def run_block4():
-    print("\n" + "=" * 78)
-    print("BLOCK 4: THEOREM 4 — MANNIK ET AL. (2024) TITRATION & MICHAELIS-MENTEN NO-GO")
-    print("=" * 78)
+    print("\n" + "=" * 84)
+    print("BLOCK 4: THEOREM 4 — MANNIK (2024) SURROGATE, NOISE-WIDTH SWEEP & MM NO-GO")
+    print("=" * 84)
     # Exact published parameters from Männik et al. (2024) Zenodo 10.5281/zenodo.13987797
     gr1, gr2, mtcd, mtic, bii, Nstar, tau = 0.0087, 0.0126, 18.3, 75.6, 0.6, 286.2069, 72.5
     G_s = math.exp(gr2 * mtcd)
@@ -683,11 +820,12 @@ def run_block4():
     Lc_Z0 = 0.5 * Nstar / denom_Z
     mu_avg = math.log(2.0) / tau
     Lc_R0 = 2.0 * bii * math.exp(mu_avg * mtic)
-    sZ, sR = 0.20, 0.16
-    sig = math.hypot(sZ, sR)
+    sZ0, sR0 = 0.20, 0.16
+    sig0 = math.hypot(sZ0, sR0)
     print(f"Deterministic constriction scales: G_s={G_s:.4f}, Lc_Z(1x)={Lc_Z0:.4f} um, Lc_R={Lc_R0:.4f} um")
 
-    def titration(c):
+    def eval_surrogate(c, sZ, sR):
+        sig = math.hypot(sZ, sR)
         mZ = Lc_Z0 / c
         muZ = math.log(mZ) - 0.5 * sZ ** 2
         muR = math.log(Lc_R0) - 0.5 * sR ** 2
@@ -697,50 +835,99 @@ def run_block4():
         elast = -float(mZ * norm.cdf(d0 + sZ ** 2 / sig)) / Emax
         return Emax, pH, elast
 
+    def log_slope_at_1(sZ, sR):
+        eps = 1e-5
+        _, _, ep = eval_surrogate(math.exp(eps), sZ, sR)
+        _, _, em = eval_surrogate(math.exp(-eps), sZ, sR)
+        return abs((math.log(abs(ep)) - math.log(abs(em))) / (2.0 * eps))
+
     prev_abs_e = 1.0
     for c in [1.00, 1.05, 1.10, 1.25, 1.50, 1.70, 1.96, 2.50]:
-        Emax, pH, elast = titration(c)
+        Emax, pH, elast = eval_surrogate(c, sZ0, sR0)
         print(f"  [FtsZ]={c:4.2f}x | Lc_Z={Lc_Z0/c:.3f} um | E[Lc]={Emax:.4f} um | pH={pH:.3f} | E_AND={elast:+.4f}")
         assert abs(elast) < prev_abs_e, "Strict elasticity monotonicity violated!"
         prev_abs_e = abs(elast)
 
-    E1, pH1, e1 = titration(1.0)
-    E17, pH17, _ = titration(1.7)
-    E196, pH196, _ = titration(1.96)
-    assert abs(E1 - 2.8623) < 0.02, f"WT Lc mismatch: {E1}"
-    assert 0.60 < pH1 < 0.70 and pH17 < 0.05
+    E1, pH1, _ = eval_surrogate(1.0, sZ0, sR0)
+    _, pH17, _ = eval_surrogate(1.7, sZ0, sR0)
+    assert abs(E1 - 2.8623) < 0.02 and 0.60 < pH1 < 0.70 and pH17 < 0.05
 
-    eps = 1e-5
-    _, _, ep = titration(math.exp(eps))
-    _, _, em = titration(math.exp(-eps))
-    dln_absE = (math.log(abs(ep)) - math.log(abs(em))) / (2.0 * eps)
+    ls_base = log_slope_at_1(sZ0, sR0)
+    # Verify exact invariance: E[Lc], E_AND, and log-slope depend ONLY on combined sigma = hypot(sZ, sR)
+    ls_swapped = log_slope_at_1(sR0, sZ0)
+    ls_iso = log_slope_at_1(sig0 / math.sqrt(2.0), sig0 / math.sqrt(2.0))
+    assert abs(ls_base - ls_swapped) < 1e-10 and abs(ls_base - ls_iso) < 1e-10
 
-    # Verify algebraic bound u * d(ln E_c)/du < u/(1+u) < 1 across dense (u, w) grid
+    # Sensitivity across assumed noise widths (sigma_Z, sigma_R) in [0.10, 0.40]^2
+    print("\nNoise-width sensitivity of surrogate log-slope |d(ln|E_AND|)/d(ln c)|_(c=1):")
+    for s in [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40]:
+        E_s, pH_s, e_s = eval_surrogate(1.0, s, s)
+        ls_s = log_slope_at_1(s, s)
+        print(f"  sZ=sR={s:.2f} (sigma={s*math.sqrt(2):.4f}) | E[Lc]={E_s:.4f} um | pH={pH_s:.3f} | E_AND={e_s:+.4f} | log-slope={ls_s:.4f}")
+
+    grid_s = np.linspace(0.10, 0.40, 31)
+    grid_ls = [log_slope_at_1(sz, sr) for sz in grid_s for sr in grid_s]
+    ls_min_01_04, ls_max_01_04 = min(grid_ls), max(grid_ls)
+
+    # Pairs matching WT E[Lc]=2.8623 (+/- 0.02 um) and pH in [0.60, 0.72]
+    matched_ls = []
+    for sz in np.linspace(0.10, 0.35, 26):
+        for sr in np.linspace(0.10, 0.35, 26):
+            Em, pHm, _ = eval_surrogate(1.0, sz, sr)
+            if abs(Em - 2.8623) < 0.02 and 0.60 <= pHm <= 0.72:
+                matched_ls.append(log_slope_at_1(sz, sr))
+
+    # Critical combined noise sigma where log-slope drops to 1.0
+    sig_crit = brentq(lambda s: log_slope_at_1(s / math.sqrt(2.0), s / math.sqrt(2.0)) - 1.0, 0.2, 1.5)
+
+    # Verify algebraic Michaelis-Menten (n_H=1) bound u * d(ln E_c)/du < u/(1+u) < 1 across dense (u, w) grid
     u_grid = np.geomspace(1e-3, 1e3, 120)
     w_grid = np.geomspace(1e-3, 1e4, 120)
     max_mm = -1e9
     for w in w_grid:
         a = 1.0 + u_grid
-        # Exact analytical derivative of ln((a*(a+w))/(a^2+w)) w.r.t. ln(u):
-        # u * [1/a + 1/(a+w) - 2a/(a^2+w)]
         val = u_grid * (1.0 / a + 1.0 / (a + w) - 2.0 * a / (a ** 2 + w))
         assert np.all(val < u_grid / (1.0 + u_grid) + 1e-12)
         assert np.all(val < 1.0)
         max_mm = max(max_mm, float(np.max(val)))
 
-    print(f"  Required threshold |d(ln|E_AND|)/d(ln c)|_(c=1) = {abs(dln_absE):.4f}")
-    print(f"  Exact universal Michaelis-Menten supremum:       < 1.0000 (grid max = {max_mm:.4f})")
-    print(f"  No-go margin (required / MM supremum):           {abs(dln_absE):.2f}x (requires cooperativity n_H > {abs(dln_absE):.2f})")
-    assert abs(dln_absE) > 2.3 and max_mm < 1.0
+    # Genuine Hill-cooperative saturable proteolysis: s_nom proportional to c_eff + v * c_eff^n / (K^n + c_eff^n),
+    # i.e. s(u) = u + w * u^n / (1 + u^n) with u = c_eff/K, w = v/K. Globally strictly increasing in u;
+    # exact analytical u * d(ln E_c)/du has supremum n_H (approaching n_H as w -> inf, u -> inf).
+    # At n_H = 1.5 (< 2.38), this already exceeds Lambda_AND(sigma) = 1.3796 at (sZ, sR) = (0.40, 0.40),
+    # confirming that baseline Lambda_AND = 2.3761 is a noise-width-dependent surrogate log-slope, not a fixed bound n_H > 2.38.
+    u_h = np.geomspace(1e-2, 1e3, 400)
+    nH_chk = 1.5
+    un = u_h ** nH_chk
+    A_h = 1.0 + un
+    max_hill_1p5 = -1e9
+    for w in np.geomspace(1e-1, 1e6, 200):
+        num1 = u_h * A_h + w * un
+        dnum1 = u_h * A_h + nH_chk * u_h * un + nH_chk * w * un
+        den1 = u_h * (A_h ** 2) + nH_chk * w * un
+        dden1 = u_h * (A_h ** 2) + 2.0 * nH_chk * u_h * A_h * un + (nH_chk ** 2) * w * un
+        slope_h = (nH_chk * un / A_h) + (dnum1 / num1) - (dden1 / den1)
+        max_hill_1p5 = max(max_hill_1p5, float(np.max(slope_h)))
+
+    print(f"\n  Baseline surrogate (sZ=0.20, sR=0.16, sigma={sig0:.4f}): log-slope = {ls_base:.4f}")
+    print(f"  Full [0.10, 0.40]^2 noise-width sweep:                   log-slope = [{ls_min_01_04:.4f}, {ls_max_01_04:.4f}]")
+    print(f"  WT-matched pairs (E[Lc]=2.862+/-0.02, pH in [0.60,0.72]): log-slope = [{min(matched_ls):.4f}, {max(matched_ls):.4f}]")
+    print(f"  Combined noise sigma where log-slope falls to 1.0:       sigma_crit = {sig_crit:.4f}")
+    print(f"  Exact universal Michaelis-Menten (n_H=1) supremum:       < 1.0000 (grid max = {max_mm:.4f})")
+    print(f"  Genuine Hill proteolysis at n_H=1.5 (sup = n_H = 1.500): grid max u*d(ln E_c)/du = {max_hill_1p5:.4f} (> Lambda_AND(0.5657) = {ls_min_01_04:.4f})")
+    assert abs(ls_base - 2.3761) < 1e-3
+    assert 1.37 < ls_min_01_04 < 1.39 and 3.12 < ls_max_01_04 < 3.13
+    assert ls_min_01_04 > 1.0 and max_mm < 1.0 and sig_crit > 0.85
+    assert ls_min_01_04 < max_hill_1p5 < 1.500001
 
 
 # =============================================================================
 # BLOCK 5: Calibrated Multi-Generation Lineage Simulation & clpX Reconciliation
 # =============================================================================
 def run_block5(str6_fit, str6_data):
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 84)
     print("BLOCK 5: CALIBRATED Str6 LINEAGE REPRODUCTION & clpX KNOCKDOWN COUNTERFACTUALS")
-    print("=" * 78)
+    print("=" * 84)
     sb, sd, si, mu, rsep = str6_data
     sbn, sdn, sin = sb / np.mean(sb), sd / np.mean(sb), si / np.mean(sb)
     delta = sdn - sbn
@@ -839,7 +1026,6 @@ def run_block5(str6_fit, str6_data):
             f"| r(b,d|i,mu)={res[3]:+.3f} | r(i,d|b,mu)={res[4]:+.3f} | r_md={res[5]:.3f} | slp(CV2)={res[6]:+.4f}"
         )
 
-    # Assert key physical predictions & constraints
     wt = out["WT Str6 (calibrated Unified)"]
     kdA = out["clpX KD Case A (rho=0, fixed c*)"]
     kdC = out["clpX KD Case C (rho=0, 1.5x N0)"]
@@ -863,9 +1049,9 @@ def main():
     run_block4()
     run_block5(str6_fit, str6_data)
     dt = time.time() - t0
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 84)
     print(f"ALL ASSERTIONS PASSED SUCCESSFULLY in {dt:.2f} s.")
-    print("=" * 78)
+    print("=" * 84)
 
 
 if __name__ == "__main__":

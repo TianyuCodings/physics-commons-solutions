@@ -1,57 +1,98 @@
 
 ==============================================================================
-THEOREM 1: LTT Multi-Layer Effective Josephson Coupling & H_parallel Bounds
+THEOREM 1: LTT Multi-Layer Effective Action, H_par & Conditional State II
 ==============================================================================
 [1.1] LBCO x=1/8 orbital field scales: B_single = 1036.07 T, B_diag (Yang [110]) = 1465.23 T
       At H_par = 14 T: u = q_H/Q = 1.351258e-02, u^2 = 1.826e-04, u^4 = 3.334e-08
-[1.2] 4-layer periodic LTT stack exact check: max |E_num - E_ana| = 3.47e-18
-      At LTT d_eta2=pi/2: ferro/antiferro degeneracy |E_ferro - E_af| = 6.07e-18
-      At 2-layer fault d_eta2=0: ferro-chiral energy = 0.00e+00 (exact cancellation)
-[1.3] Exact local J_c2^ind(q_H) vs 2D FFT: max rel err = 7.73e-16
+      At H_par = 10 T: u = q_H/Q = 9.651839e-03
+[1.2] 4-layer periodic LTT stack (H_par=0): max |E_num - E_ana| = 3.47e-18
+      LTT d_eta2=pi/2 ferro/antiferro degeneracy: |E_ferro - E_af| = 6.07e-18
+      2-layer fault d_eta2=0 ferro-chiral energy: E_ferro = 0.00e+00 (exact cancellation)
+[1.3] 4-layer periodic LTT local J_c2^ind(q_H) vs 2D FFT (all 4 bonds): max rel err = 2.71e-15
 [1.4] Closed-form H_par harmonics: max|c0/u^2 - (1/2+a^2)| = 1.12e-06, max|c4/u^4 - (-1/2+13a^2/8-a^4/2)| = 1.76e-05
       Exact sign-flip anisotropy: alpha_c = 0.586627, r_c = rho_par/rho_perp = 3.83824
       At H_par=14 T: c4(r=1) = -1.667e-08 (45 deg), c4(r=10) = +1.213e-08 (0/90 deg)
-      At H_par=10 T (Shi et al. 2020): orbital isotropic shift c0(r=1) = 4.658e-05 (~2000x below observed 10% rho_c/rho_ab drop -> requires DM spin-flop reorientation)
-[1.5] State II exact lower bound J_c1^eff/J_c1^(0) >= 0.6667 vs LBCO x=0.115 exp omega_JP^2 ratio = 0.01148 (exclusion factor = 58.1x)
+      At H_par=10 T (Shi et al. 2020): c0(r=1) = 4.658e-05 (~2147x below 10% drop)
+[1.5] Conditional State II bound (F_mod = <Delta>^2/<Delta^2> >= 0.6667 for |alpha|<=1):
+      Kantorovich bound (Delta_min/Delta_max=0.50): F_mod >= 0.8889
+      Kantorovich bound (Delta_min/Delta_max=0.25): F_mod >= 0.6400
+      Kantorovich bound (Delta_min/Delta_max=0.10): F_mod >= 0.3306
+      LBCO x=0.115 (150 GHz, Rajasekaran S2) vs x=0.095 (500 GHz):
+        w_JP^2 ratio = 0.09000 => State II needs R_t*R_Delta^2 <= 0.1350 (R_Delta <= 0.367 at R_t=1)
+      LBCO x=0.115 (200 GHz, Nicoletti 2014) vs x=0.095 (500 GHz):
+        w_JP^2 ratio = 0.16000 => State II needs R_t*R_Delta^2 <= 0.2400 (R_Delta <= 0.490 at R_t=1)
+      LBCO x=0.115 (150 GHz, Rajasekaran S2) vs x=0.155 (1400 GHz):
+        w_JP^2 ratio = 0.01148 => State II needs R_t*R_Delta^2 <= 0.0172 (R_Delta <= 0.131 at R_t=1)
+      LBCO x=0.115 (200 GHz, Nicoletti 2014) vs x=0.155 (1400 GHz):
+        w_JP^2 ratio = 0.02041 => State II needs R_t*R_Delta^2 <= 0.0306 (R_Delta <= 0.175 at R_t=1)
+      LBCO x=0.115 eq (200 GHz) vs transient (1200 GHz, Nicoletti):
+        w_JP^2 ratio = 0.02778 => State II needs R_t*R_Delta^2 <= 0.0417 (R_Delta <= 0.204 at R_t=1)
+      Fixed-doping LSCO x=0.10 (Schafgans 2010, H||c=8T): (rho_c/rho_a)_8T/(rho_c/rho_a)_0 <= 0.100 (6.67x below 2/3; vortex wandering also enters)
 [1.6] Disordered PDW (xi=53a, Q*xi=41.6): sigma_1^2 quad err = 3.60e-10, E_glass/|J_c2^ind| = 0.1357 << 1
 
 ==============================================================================
-THEOREM 2: Cu L3 RSXS Selection Rules, DM Bound, 2D OZ Convolution & Puddle GL PDE
+THEOREM 2: Cu L3 RSXS Selection Rules, Parametric DM Bound, OZ & Puddle PDE
 ==============================================================================
-[2.1] Exact Cu L3 tensor: T_charge_xx = 0.333333, T_charge_zz = 0.000000
+[2.1] Exact Cu L3 tensor (pure 3d_x2-y2): T_charge_xx = 0.333333, T_charge_zz = 0.000000
       max|T_mag_x| = 0.00e+00, max|T_mag_y| = 0.00e+00, |F^(1)_z / F^(0)_xx| = 0.500000
 [2.2] Cu L3 polarization contrast (ac scattering plane, no analyzer required):
-      (h=+0.120, L=1.5): th_i= 67.3 deg, th_f= 36.1 deg | (I_pi/I_sig)_chg=0.2961, (I_pi/I_sig)_mag=2.4496 (contrast 8.27x)
-        with Cu L3 dichroic self-absorption: (I_pi/I_sig)_chg=0.5442 (<1), (I_pi/I_sig)_mag=1.5651 (>1) (contrast 2.88x)
-      (h=-0.120, L=1.5): th_i= 36.1 deg, th_f= 67.3 deg | (I_pi/I_sig)_chg=0.2961, (I_pi/I_sig)_mag=0.4082 (contrast 1.38x)
-      (h=+0.120, L=1.2): th_i= 59.1 deg, th_f= 20.6 deg | (I_pi/I_sig)_chg=0.0912, (I_pi/I_sig)_mag=5.9456 (contrast 65.20x)
-        with Cu L3 dichroic self-absorption: (I_pi/I_sig)_chg=0.3020 (<1), (I_pi/I_sig)_mag=2.4384 (>1) (contrast 8.07x)
-      (h=+0.131, L=1.5): th_i= 69.2 deg, th_f= 35.3 deg | (I_pi/I_sig)_chg=0.2916, (I_pi/I_sig)_mag=2.6192 (contrast 8.98x)
-      Cu L3 energy-detuning FWHM ratio (charge shift / magnetic): 0.64359 (35.6% narrower)
-[2.3] Quantitative DM-canting upper bound: |df_DM/f0| <= 7.95e-04 => I_DM(Q)/I_CDW(2Q) <= 7.03e-04 (vs ~2-3e-2 observed in PRB 2026)
+      (h=+0.120, L=1.5): th_i= 67.3 deg, th_f= 36.1 deg | (I_pi/I_sig)_chg=0.2961, (I_pi/I_sig)_mag=2.4496 (bare contrast 8.27x)
+        pure 3d SA (mu_bg=0):     (I_pi/I_sig)_chg=0.5442 (<1), (I_pi/I_sig)_mag=1.5651 (>1) (contrast 2.88x)
+        with mu_bg/mu_0=0.5 SA:   (I_pi/I_sig)_chg=0.4254 (<1), (I_pi/I_sig)_mag=1.8718 (>1) (contrast 4.40x)
+      (h=-0.120, L=1.5): th_i= 36.1 deg, th_f= 67.3 deg | (I_pi/I_sig)_chg=0.2961, (I_pi/I_sig)_mag=0.4082 (bare contrast 1.38x)
+      (h=+0.120, L=1.2): th_i= 59.1 deg, th_f= 20.6 deg | (I_pi/I_sig)_chg=0.0912, (I_pi/I_sig)_mag=5.9456 (bare contrast 65.20x)
+        pure 3d SA (mu_bg=0):     (I_pi/I_sig)_chg=0.3020 (<1), (I_pi/I_sig)_mag=2.4384 (>1) (contrast 8.07x)
+        with mu_bg/mu_0=0.5 SA:   (I_pi/I_sig)_chg=0.1706 (<1), (I_pi/I_sig)_mag=3.6704 (>1) (contrast 21.52x)
+      (h=+0.131, L=1.5): th_i= 69.2 deg, th_f= 35.3 deg | (I_pi/I_sig)_chg=0.2916, (I_pi/I_sig)_mag=2.6192 (bare contrast 8.98x)
+      Cu L3 energy-detuning FWHM ratio (energy-shift charge / magnetic): 0.64359
+[2.3] Parametric DM-canting bound at (+0.120, 0, 1.5):
+      Prefactors C_pol: sigma bare=0.0869, sigma SA=0.1444 | pi bare=0.7190, pi SA=0.4153
+      scaled LBCO (p_z,DM = 2.0e-3):
+        At |df_CDW/f0|=0.05: I_DM/I_CDW = 2.31e-04 (sigma SA), 1.15e-03 (pi bare)
+        Threshold |df_CDW/f0| for I_DM/I_CDW < 3e-2 (3e-3): sigma SA > 0.0044 (0.0139), pi bare > 0.0098 (0.0310)
+      undoped Eu-LCO ceiling (4.0e-3):
+        At |df_CDW/f0|=0.05: I_DM/I_CDW = 9.24e-04 (sigma SA), 4.60e-03 (pi bare)
+        Threshold |df_CDW/f0| for I_DM/I_CDW < 3e-2 (3e-3): sigma SA > 0.0088 (0.0278), pi bare > 0.0196 (0.0619)
 [2.4] Exact 2D OZ convolution vs quadrature: max rel err = 6.59e-15
       Super-additive HWHM at k0=kQ: HWHM/(k0+kQ) = 1.31681 (HWHM = 2.63362 kQ)
-[2.5] Coupled GL circular puddle domain-wall scaling (State III, g2=1.5, f0=0.25):
+[2.5] Coupled GL circular puddle domain-wall scaling (State IIIb, g2=1.5, f0=0.25):
       R= 4.0 xi0: w_int=1.5754 xi0, I_int/A=0.00771, R*(I_int/A)=0.0309, q_half*R=1.206
       R= 8.0 xi0: w_int=1.6936 xi0, I_int/A=0.00451, R*(I_int/A)=0.0361, q_half*R=1.143
       R=16.0 xi0: w_int=1.7174 xi0, I_int/A=0.00232, R*(I_int/A)=0.0371, q_half*R=1.131
       R=32.0 xi0: w_int=1.7231 xi0, I_int/A=0.00117, R*(I_int/A)=0.0374, q_half*R=1.131
 
 ==============================================================================
-THEOREM 3: Continuum-LTT Nonlinear c-Axis THz Invariant I_THG(w; c2)
+THEOREM 3: Continuum-LTT Nonlinear c-Axis THz Invariant & Parametric JPR
 ==============================================================================
-[3.1] State I (3D chiral-locked, c2=-1): ODE vs exact |1 + 3 chi_pi(2w)|:
+[3.1] Staggered-mode capacitance at Qd = 1.37133, Kd = 1.93935:
+      Isolated bilayer C_K/C_pp = 2.2651 | Bulk 4-layer LTT stack C_K^stack/C_pp = 2.3060 (Laplace num err = 3.13e-07)
+[3.2] State I (3D chiral-locked, c2=-1): ODE vs analytic |1 + 3 chi_pi(2w)|:
       adiabatic                (w/w_pi=0.05): I_num= 4.0303, I_ana= 4.0299 (relerr=1.00e-04), phase=  +0.7 deg
       2-photon res (w=w_pi/2)  (w/w_pi=0.50): I_num=20.0263, I_ana=20.0250 (relerr=6.64e-05), phase= +87.1 deg
       phase-inverted           (w/w_pi=0.70): I_num= 2.0870, I_ana= 2.0869 (relerr=3.43e-05), phase=+161.8 deg
       Fano zero (w=w_pi)       (w/w_pi=1.00): I_num= 0.0995, I_ana= 0.0995 (relerr=1.24e-05), phase= +84.3 deg
       high-freq                (w/w_pi=1.50): I_num= 0.6265, I_ana= 0.6265 (relerr=5.61e-06), phase=  +1.9 deg
-[3.2] State I (2D layer-decoupled, c2=0): ODE averaged over phi_bar vs exact Delta^3 chi_pi(w):
-      low-freq                 (w/w_pi=0.200): |J1_num/J1_ana|-1=2.81e-05, |J3_num/J3_ana|-1=2.14e-04, I_THG=  2.25
-      3-photon res (w=w_pi/3)  (w/w_pi=0.333): |J1_num/J1_ana|-1=1.15e-04, |J3_num/J3_ana|-1=1.00e-04, I_THG= 48.02
-      2-photon res (w=w_pi/2)  (w/w_pi=0.500): |J1_num/J1_ana|-1=4.85e-05, |J3_num/J3_ana|-1=7.65e-05, I_THG= 56.56
-[3.3] State II & State IIIa exact invariant over f0 in [1e-3,1], beta*EJ in [0.2,10]: max |I_THG - 1| = 6.25e-06
-[3.4] Zero-parameter JPR identity: nu_JP1=0.90 THz, nu_pi=4.8 THz => nu_JP2 = 84.4 GHz (<150 GHz cutoff)
+[3.3] State I arbitrary c2: ODE averaged over P(phi_bar) vs analytic master equation:
+      low-freq (c2=0)          (w/w_pi=0.200): |J1 err|=2.81e-05, |J3 err|=2.14e-04, I_THG=  2.25
+      3-photon res (w=w_pi/3)  (w/w_pi=0.333): |J1 err|=1.15e-04, |J3 err|=1.00e-04, I_THG= 48.02
+      2-photon res (w=w_pi/2)  (w/w_pi=0.500): |J1 err|=4.85e-05, |J3 err|=7.65e-05, I_THG= 56.56
+      Low-freq (w/w_pi=0.03, c2=+0.00, <e^iphi>=0): |J3/(Jref*th^3/24)|=2.840e-05, I_THG(ODE)=0.0124, I_THG(ana)=0.0124
+      Low-freq (w/w_pi=0.03, c2=-0.20, <e^iphi>=0): |J3/(Jref*th^3/24)|=8.021e-01, I_THG(ODE)=4.0176, I_THG(ana)=4.0175
+[3.4] State II/IIIa perturbative single-harmonic invariant (theta0=0.01, f0 in [1e-3,1], beta*EJ in [0.2,10]):
+      max |I_THG - 1| = 6.25e-06 (exact O(th0^2): th0^2/16 = 6.25e-06); 1% bare J_c2 shifts I_THG to 1.0588
+[3.5] Parameterized continuum-LTT JPR identity (Q*d/sqrt(eps_1c=30) = 0.25037):
+      Homes 2012 x=0.095 (3550 cm^-1, 448 nm): nu_pS_ab=106.43 THz, nu_pi_pp=26.65 THz, nu_pi=17.55 THz
+        equal-RMS ref (nu_JP1=0.50/0.95/1.40 THz) => nu_JP2 =   9.4 /  33.9 /  73.6 GHz
+        peak-j1   ref (nu_JP1=0.50/0.95/1.40 THz) => nu_JP2 =   4.7 /  16.9 /  36.8 GHz
+      Homes 2012 x=0.145 (2970 cm^-1, 536 nm): nu_pS_ab= 89.04 THz, nu_pi_pp=22.29 THz, nu_pi=14.68 THz
+        equal-RMS ref (nu_JP1=0.50/0.95/1.40 THz) => nu_JP2 =  11.2 /  40.5 /  87.9 GHz
+        peak-j1   ref (nu_JP1=0.50/0.95/1.40 THz) => nu_JP2 =   5.6 /  20.2 /  44.0 GHz
+      Homes 2012 x=0.125 extrap (3250 cm^-1): nu_pS_ab= 97.43 THz, nu_pi_pp=24.39 THz, nu_pi=16.06 THz
+        equal-RMS ref (nu_JP1=0.50/0.95/1.40 THz) => nu_JP2 =  10.2 /  37.0 /  80.3 GHz
+        peak-j1   ref (nu_JP1=0.50/0.95/1.40 THz) => nu_JP2 =   5.1 /  18.5 /  40.2 GHz
+      Tajima/Uchida 2012 LNSCO (lam=0.90 um): nu_pS_ab= 53.01 THz, nu_pi_pp=13.27 THz, nu_pi= 8.74 THz
+        equal-RMS ref (nu_JP1=0.50/0.95/1.40 THz) => nu_JP2 =  18.8 /  68.0 / 147.7 GHz
+        peak-j1   ref (nu_JP1=0.50/0.95/1.40 THz) => nu_JP2 =   9.4 /  34.0 /  73.8 GHz
 
 ==============================================================================
 THEOREM 4: c-Axis Fraunhofer, Charge-4e Shapiro Steps, CPR Ratio & Area Scaling
@@ -60,7 +101,7 @@ THEOREM 4: c-Axis Fraunhofer, Charge-4e Shapiro Steps, CPR Ratio & Area Scaling
 [4.2] RSJ Shapiro steps (Omega=1.5, i_ac=1.5):
       State II/IIIa (sin phi):  Delta_i(hf/4e) = 0.000, Delta_i(hf/2e) = 0.750
       State I (sin 2phi):       Delta_i(hf/4e) = 0.840, Delta_i(hf/2e) = 0.510
-[4.3] a/b-face LBCO-Nb I_c2/I_c1(T) normalized to T=1 K (T_c3D=7 K, T_2D=40 K):
+[4.3] Tunnel-regime GL scaling of a/b-face LBCO-Nb I_c2/I_c1(T) (norm. to 1 K):
       T=6.5 K: State II/IIIa = 0.166x | State I = 1.707x
       T=6.8 K: State II/IIIa = 0.099x | State I = 2.523x (diverges as (T_c3D-T)^(-1/2))
 [4.4] Area-scaling exponents I_c ~ A^beta across N_d in [16, 1024]:
@@ -68,5 +109,5 @@ THEOREM 4: c-Axis Fraunhofer, Charge-4e Shapiro Steps, CPR Ratio & Area Scaling
       State IIIc (phase-incoherent puddles): beta(I_c2^rms) = 0.5027 (0.5)
 
 ==============================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 2.22 s.
+ALL CHECKS PASSED SUCCESSFULLY in 2.95 s.
 ==============================================================================

@@ -1,42 +1,69 @@
 ==============================================================================
 0. RAYLEIGH-RITZ SOLVER BENCHMARK & CONVERGENCE
 ==============================================================================
-Unblocked 4th-rank rotation benchmark (Nmax=6, 50 modes): max |df| = 5.639e-11 kHz
+Unblocked 4th-rank rotation benchmark (Nmax=6, 50 modes): max |df| = 3.956e-11 kHz
 Convergence Nmax=14 -> 16 (65 modes): median |df| = 0.0180 kHz, max |df| = 1.3762 kHz
 Exact Hellmann-Feynman sum rule max |sum_j alpha_nj - 1| = 3.693e-13
 
 ==============================================================================
-1 & 2. DIRECT 18+18 RAW RUS RE-INVERSION, NON-UNIFORMITY & c66 SE AUDIT
+1. 36-MODE RUS RE-INVERSION & DISPERSION SIGNIFICANCE TESTS (POINT 1)
 ==============================================================================
 22-mode frequency match RMS (Nmax=16, L_opt): 7.71 kHz
-Bulk fingerprint 1 (2022 SC quasiparticle drop 1.30-1.385K): RMS = 0.1728 x10^-5, R^2 = 0.9832
+Bulk fingerprint 1 (2022 SC quasiparticle drop): RMS=0.1728 x10^-5, R^2=0.9832, unexpl power=0.76%
   deta_B1g = -0.2298 +/- 0.0099 Pa*s (t = -23.29)
   Twin SC drops: 2770 obs=-3.68 (pred -3.54), 2817 obs=-3.66 (pred -3.73) x10^-5
-Bulk fingerprint 2 (2021 B1g slope break from 18 raw modes):  +27.58 MPa/K (-> +6303 mK/%^2 at dC/Tc=437.6)
+Bulk fingerprint 2 (2021 B1g slope break): +27.58 MPa/K (-> +6303 mK/%^2), unexpl power=7.56%
 
-2021 18-mode OLS (quad extrap, RMS=0.4098 x10^-5, s=0.5019 x10^-5):
+Joint 36-mode complex models (errors scaled to uniform s21, s22 -> chi2_unif = 24.00 on dof=24):
+  Uniform freq-indep (12 params, dof=24):  chi2=24.00, RMS21=0.4098, RMS22=0.6389, AIC=48.00, BIC=67.00, c66=-1.333 MPa
+  Uniform hysteretic (12 params, dof=24):  chi2=23.75, RMS21=0.4098, RMS22=0.6323
+  2x2-PSD uniform (freq-indep/hysteretic): chi2=24.46 (RMS22=0.6511) / 25.75 (RMS22=0.6840)
+  Single-tau Debye (10 params, dof=26, tau=87.1 ns): chi2=26.76 (p_chi2=0.422), dchi2=+2.76, dAIC=-1.24, dBIC=-4.41, c66=-0.834 MPa
+    2x2-PSD Single-tau Debye (tau=82.0 ns): chi2=27.19 (dof=26, p_chi2=0.399); Cole-Cole (11 params, dof=25): tau=86.6 ns, alpha=0.00, chi2=26.76
+    Debye parametric bootstrap (H0=Debye MLE): fixed-sigma (N=2000) p=0.2640 (med dchi2=+1.17); split self-norm (N=500) p=0.3260 (med=+1.55)
+  General 2x2-PSD Stieltjes [0,inf] (18180 atoms, KKT min_grad=+3.19e-16): chi2=26.64, RMS21=0.4145, RMS22=0.6991, c66=-1.131 MPa
+    Stieltjes bootstrap (H0=Stieltjes MLE, N=1000): vs unif (dchi2=+2.64) p_fix=0.0950, p_self=0.1280 | vs PSD-unif (dchi2=+2.18) p_fix=0.0540, p_self=0.0870
+  Power-law scans: Re p_best=+2.97 (95% CI [-3.88, >+8.0]; test p=-1.4: F(1,11)=1.22, p=0.2931)
+                   Im q_best=+2.02 (95% CI [-4.64, >+8.0]; test q=-1.4: F(1,11)=1.49, p=0.2471)
+                   Joint 36-mode test (p,q)=(-1.4,-1.4): F(2,22)=1.36, p=0.2784; test (0,0): F(2,22)=0.55, p=0.5834
+  => CONCLUSION (Point 1): 36-mode Ghosh dataset does NOT statistically exclude passive overdamped A1g dispersion (self-norm bootstrap p >= 0.0870, power-law joint p = 0.2784).
+
+==============================================================================
+2A. c66 vs A1g SIGNIFICANCE, CONSTRAINED FIT & NOISE MODELS (POINT 2)
+==============================================================================
+2021 18-mode 6-param OLS (dof=12, RMS=0.4098, s=0.5019 x10^-5):
   A1g1: inv= -5.248 (pub  -5.35+/-0.25) | SE_OLS=2.603, SE_JK=2.084, SE_HC3=2.155 | t_OLS=-2.02 (p=0.0667)
   c33 : inv= -3.399 (pub  -3.79+/-0.39) | SE_OLS=1.313, SE_JK=0.889, SE_HC3=0.915 | t_OLS=-2.59 (p=0.0237)
   c13 : inv= -9.991 (pub -10.74+/-0.72) | SE_OLS=4.404, SE_JK=3.599, SE_HC3=3.705 | t_OLS=-2.27 (p=0.0425)
   B1g : inv= +0.461 (pub  +0.07+/-0.64) | SE_OLS=1.226, SE_JK=2.301, SE_HC3=2.372 | t_OLS=+0.38 (p=0.7136)
   c44 : inv= -0.303 (pub  -0.22+/-0.46) | SE_OLS=0.999, SE_JK=0.965, SE_HC3=0.993 | t_OLS=-0.30 (p=0.7669)
   c66 : inv= -2.036 (pub  -1.75+/-0.25) | SE_OLS=1.817, SE_JK=1.958, SE_HC3=2.018 | t_OLS=-1.12 (p=0.2846)
-Leave-one-out c66: full=-2.036, drop 2770=-1.063, drop 2364=-0.823 x10^-5
-  [lin extrap ] RMS=0.4052, c66=-2.390 +/- 1.797 x10^-5 (t=-1.33, p=0.2083)
-  [step 1.385K] RMS=0.4092, c66=-2.267 +/- 1.815 x10^-5 (t=-1.25, p=0.2354)
+  Overall F(6,12)=5.33 (p=6.79e-03) | Joint A1g F(3,12)=3.67 (p=0.0438) | Bulk dB/B=-6.053+/-2.492 x10^-5 (t=-2.43, p=0.0318)
+  Collinearity: corr(A1g1,c13)=+0.807, corr(c33,c13)=+0.695, corr(c66,B1g)=-0.587, corr(c66,c44)=-0.560, corr(c66,A1g1)=-0.505
 
-18-mode influence diagnostics (top 4 by Cook's D):
-  2364 kHz: h_ii=0.464, r_stud=+2.57, CookD=0.649, DFBETAS_66=-0.81, LOO_c66=-0.823+/-1.574 (t=-0.52)
-  2770 kHz: h_ii=0.255, r_stud=-2.05, CookD=0.189, DFBETAS_66=-0.60, LOO_c66=-1.063+/-1.684 (t=-0.63)
-  1871 kHz: h_ii=0.618, r_stud=+0.78, CookD=0.169, DFBETAS_66=+0.22, LOO_c66=-2.449+/-1.923 (t=-1.27)
-  2151 kHz: h_ii=0.249, r_stud=+1.18, CookD=0.075, DFBETAS_66=+0.52, LOO_c66=-2.971+/-1.955 (t=-1.52)
-  All-18 LOO c66 range: [-2.971, -0.823] x10^-5, t_c66 in [-1.52, -0.52] (max |t|=1.52)
-  Drop BOTH 2364 & 2770 (n=16): RMS=0.3107, c66=-0.398 +/- 1.519 x10^-5 (t=-0.26, p=0.7984)
-Robust regression audit for Delta c66/c66 (all weaken |c66| and |t| < 1.0):
-  Huber IRLS (k=1.345): c66 = -1.289 +/- 1.879 (asym) / 2.037 (JK) x10^-5 (t_asym=-0.69, t_JK=-0.63)
-  Tukey IRLS (k=4.685): c66 = -0.770 +/- 1.952 (asym) / 2.941 (JK) x10^-5 (t_asym=-0.39, t_JK=-0.26; w_2364=0.000)
-  Exact L1 (LAD LP):    c66 = -1.769 +/- 3.314 (JK) x10^-5 (t_JK=-0.53, MAD=0.1905)
-  SciPy robust losses:  huber=-1.642+/-1.728 (t_JK=-0.95), soft_l1=-1.626+/-1.650 (t_JK=-0.99), cauchy=-1.222+/-1.576 (t_JK=-0.78)
+Constrained 4-param OLS (fixing B1g=c44=0, dof=14, RMS=0.4146, s=0.4701 x10^-5):
+  A1g1:  -5.231 +/- 2.402 (OLS, t=-2.18, p=0.0470) | SE_JK=1.744 (t=-3.00) | SE_HC3=1.798
+  c33 :  -3.379 +/- 1.229 (OLS, t=-2.75, p=0.0157) | SE_JK=0.803 (t=-4.21) | SE_HC3=0.828
+  c13 :  -9.874 +/- 4.050 (OLS, t=-2.44, p=0.0287) | SE_JK=3.206 (t=-3.08) | SE_HC3=3.300
+  c66 :  -1.952 +/- 1.133 (OLS, t=-1.72, p=0.1070) | SE_JK=1.106 (t=-1.77) | SE_HC3=1.138
+  4-param Joint A1g F(3,14)=4.21 (p=0.0256) | Bulk dB/B=-6.009+/-2.298 (t=-2.62)
+  [lin extrap ] 6-param c66=-2.390+/-1.797 (t=-1.33) | 4-param c66=-1.605+/-1.160 (t=-1.38, p=0.1881)
+  [step 1.385K] 6-param c66=-2.267+/-1.815 (t=-1.25) | 4-param c66=-2.629+/-1.124 (t=-2.34, p=0.0347)
+
+Alternative noise model (per-mode pre-Tc NS scatter WLS):
+  sigma_NS in [0.0013, 0.0812] (med 0.0094 x10^-5); chi2=14989.1 on 12 dof (Birge=35.3)
+  Birge-scaled WLS c66 = +0.144 +/- 0.975 x10^-5 (t=+0.15)
+  Heteroscedasticity check: |res21| vs (alpha_A1g, |y21|, f_obs, |df|, sigma_NS) all p >= 0.126 (no significant heteroscedasticity)
+
+Influence & robust regression comparison (6-param vs 4-param):
+  Top Cook's D: 2364 kHz (h_ii=0.464, r_stud=+2.57, D=0.649, DFBETAS_66=-0.81, LOO c66=-0.823+/-1.574, t=-0.52)
+  Top Cook's D: 2770 kHz (h_ii=0.255, r_stud=-2.05, D=0.189, DFBETAS_66=-0.60, LOO c66=-1.063+/-1.684, t=-0.63)
+  Drop 2364 & 2770 (n=16): 6-param c66=-0.398+/-1.519 (t=-0.26), A1g t=(-2.97, -3.27, -3.24)
+                           4-param c66=-1.639+/-0.984 (t=-1.67), A1g t=(-2.89, -3.49, -3.21)
+  6-param robust c66: Huber=-1.289+/-1.879 (t=-0.69, JK -0.63), Tukey=-0.770+/-1.952 (t=-0.39, JK -0.26; w_2364=0.000), L1=-1.769+/-3.314 (t_JK=-0.53)
+  6-param robust A1g t_asym: Huber=(-2.20, -2.50, -2.38), Tukey=(-2.34, -2.17, -2.37)
+  4-param robust c66: Huber=-1.645+/-1.211 (t=-1.36, JK -1.25), Tukey=-1.804+/-1.229 (t=-1.47, JK -1.47), L1=-2.143+/-2.811 (t_JK=-0.76)
+  4-param robust A1g t_JK:   Huber=(-2.61, -3.93, -2.61), Tukey=(-2.77, -3.91, -2.72)
 
 2022 18-mode Tc peak (1.385-1.45K, RMS=0.6389 x10^-5; hysteretic RMS=0.6323 x10^-5):
   A1g1: inv=+1.2026 +/- 0.2482 Pa*s (t=+4.85) | pub Fig2=+1.1578 Pa*s
@@ -46,41 +73,42 @@ Robust regression audit for Delta c66/c66 (all weaken |c66| and |t| < 1.0):
   c44 : inv=-0.0081 +/- 0.0344 Pa*s (t=-0.24) | pub Fig2=-0.0035 Pa*s
   c66 : inv=-0.0075 +/- 0.0582 Pa*s (t=-0.13) | pub Fig2=-0.0289 Pa*s
 
-Uniform-elasticity misfit explosion at Tc:
-  2021 NS RMS [1.45-1.58K] = 0.0166 -> SC RMS [1.30-1.385K] = 0.4275 x10^-5 (25.8x explosion)
-  2021 RMS across Tc: 1.43K=0.0358 -> 1.41K=0.1000 -> 1.40K=0.3699 -> 1.39K=0.4149 x10^-5
-  2022 NS RMS [1.46-1.70K] = 0.1004, SC-drop RMS = 0.1728 -> Tc-peak RMS = 0.6389 x10^-5 (3.70x SC-drop, 6.4x NS)
+==============================================================================
+2B. SIGNAL POWER DECOMPOSITION & TECHNICAL-CAUSE AUDIT (POINT 3)
+==============================================================================
+Above Tc [1.45-1.58K]: signal RMS=0.0189, resid RMS=0.0166 x10^-5 (80.4% unexplained ~ white noise 12/18=66.7%)
+Below Tc [1.30-1.385K]: signal RMS=1.0045, resid RMS=0.4275 x10^-5 (17.86% of signal power unexplained)
+2021 jump y21_q: unexpl power=27.28% | 2022 Tc peak: unexpl power=26.28% | vs 2022 SC drop=0.76%, 2021 slope=7.56%
+Cross-experiment residual correlation (14 shared): Pearson r=-0.8540 (p=1.02e-04), Spearman rho=-0.6835 (p=7.04e-03); 14-mode r=-0.8503
+  Augmented regression: RMS 0.3990->0.2094 (72.5% var, F(1,7)=18.43, p=3.60e-03), tan(d)_resid=1.024+/-0.239
+  Debiased c66=-2.462+/-1.322 x10^-5 (t=-1.86); total-diss (tan d=1.4) c66=-1.965+/-1.350 x10^-5 (t=-1.46)
 
-Joint 36-mode frequency-dependent complex re-inversion:
-  Uniform freq-indep (const dc', const eta): chi2 = 24.00, RMS21 = 0.4098, RMS22 = 0.6389, c66 = -1.333 MPa
-  Uniform hysteretic (const dc', const dc''):chi2 = 23.75, RMS21 = 0.4098, RMS22 = 0.6323, c66 = -1.333 MPa
-  2x2-PSD uniform (freq-indep / hysteretic): chi2 = 24.46 (RMS22=0.6511) / 25.75 (RMS22=0.6840)
-  Single-tau Debye global min (tau=87.1 ns): chi2 = 26.76, RMS21 = 0.4353, RMS22 = 0.6705, c66 = -0.834 MPa
-  Single-tau Debye (#9807 tau=95.7 ns):      chi2 = 26.81, RMS21 = 0.4360, RMS22 = 0.6708, c66 = -0.936 MPa
-  General 2x2-PSD Stieltjes dM(tau)>=0 [0,inf] (18180 atoms, KKT min_grad=+3.19e-16): chi2 = 26.64, RMS21 = 0.4145, RMS22 = 0.6991, c66 = -1.131 MPa
-  Empirical power-law exponents: p_best(Re) = +2.98, q_best(eta) = +2.02 (both > 0, opposite to Debye -1.4)
+Point 3 Test A — Mode assignment (10-22 kHz mismatched modes & +-25 kHz reassignments):
+  Drop |df|>10.0 kHz (n21=15, n22=16): unexpl T_SC=23.00%, y21=39.73%, y22=65.44%, r(12)=-0.856 (p=3.84e-04)
+  Drop |df|> 8.0 kHz (n21=14, n22=14): unexpl T_SC=21.54%, y21=35.92%, y22=60.70%, r(11)=-0.847 (p=1.01e-03)
+  Drop |df|> 7.0 kHz (n21=12, n22=12): unexpl T_SC=23.09%, y21=40.47%, y22=59.14%, r(9)=-0.948 (p=9.97e-05)
+  Reassign +-25 kHz (preserving SC drop <2%): fRMS=12.84 kHz | T_SC=14.76%, y21=20.42%, y22=28.79%, SCdrop=1.98%, slp=8.86%, r=-0.770
+  Reassign +-25 kHz (unconstrained min y21):  fRMS=13.03 kHz | T_SC=9.77%, y21=6.15%, y22=29.23%, SCdrop=26.06%, slp=35.43% (destroys bulk observables!)
+  Triplet (2549,2551,2560) permutation c66 span: [-2.681, -0.999] x10^-5
 
-Cross-experiment residual anti-correlation (14 shared modes):
-  18-mode residuals: Pearson r = -0.8540 (p = 1.02e-04), Spearman rho = -0.6835 (p = 7.04e-03)
-  14-mode subset:    Pearson r = -0.8503 (p = 1.17e-04), Spearman rho = -0.7451 (p = 2.23e-03)
-  Augmented regression y21 = X21*dc + beta*res22:
-    RMS: 0.3990 -> 0.2094 x10^-5 (72.5% variance explained; F(1,7) = 18.43, p = 3.60e-03)
-    beta = -0.4882 +/- 0.1137 => tan(delta)_resid = 1.024 +/- 0.239 (bulk A1g excess tan(d) @2.5MHz: 1.07--1.85 pub, 1.13--1.96 inv)
-    Debiased c66 = -1.612 +/- 0.866 MPa (-2.462 +/- 1.322 x10^-5, t=-1.86)
-    Total-dissipation debiased c66 (tan d=1.4): -1.287 +/- 0.884 MPa (-1.965 +/- 1.350 x10^-5, t=-1.46)
+Point 3 Test B — Sensitivity matrix (dimensions, moduli, 3D misalignment, general dA):
+  Eigenvector-tracked MC (L+-20um, c+-3%, n=30): T_SC=[17.45%, 18.52%], y21=[26.77%, 27.65%], y22=[24.76%, 27.53%], r=[-0.859, -0.847]
+  Eigenvector-tracked MC (L+-40um, c+-5%, n=30): T_SC=[17.43%, 18.80%], y21=[26.20%, 28.07%], y22=[24.42%, 29.02%], r=[-0.864, -0.844]
+  Jointly fitted (L, c_ij) @Nmax=16 (fRMS=7.00 kHz): T_SC=17.84%, c66=-1.926+/-1.617 (t=-1.19), r=-0.8380
+  3D misalignment (2.0, 2.0, 2.0) deg (@Nmax=10): T_SC=18.18%, y21=26.30%, y22=24.80%, SCdrop=1.31%, r=-0.854
+  3D misalignment (5.0, 5.0, 5.0) deg (@Nmax=10): T_SC=18.89%, y21=25.56%, y22=22.83%, SCdrop=3.36%, r=-0.840
+  Isotropic dA error sim (sigma_A=0.05): med unexpl y21=4.70%, y22=24.43%, SCdrop=1.30%, med r=-0.915
+  Isotropic dA error sim (sigma_A=0.10): med unexpl y21=18.86%, y22=96.47%, SCdrop=5.14%, med r=-0.920
 
-Mode-level smoking guns:
-  2770 kHz (0, 1, 0) alpha=[0.146, 0.033, -0.043, 0.446, 0.029, 0.389] | peak=+2.05, res21=-0.79, res22=+1.77 x10^-5
-  2817 kHz (1, 0, 0) alpha=[0.144, 0.026, -0.039, 0.463, 0.022, 0.383] | peak=+0.04 (max pred22 across all 11 modes in [2580,2900] kHz = +0.34 x10^-5)
-  2364 kHz (1, 1, 0) upward hardening at 1.395 K = +0.468 x10^-5 (quad extrap = +0.535, res21=+0.78, res22=-0.92 x10^-5)
-  Triplet (2549,2551,2560) permutation c66 span: [-2.681, -0.999] x10^-5 (SE in [1.74, 1.85])
-  Temperature persistence of r(res21(T), res22(T)) (14 shared modes):
-    T=1.400 K: r = -0.8427 (p = 1.54e-04)
-    T=1.385 K: r = -0.7650 (p = 1.44e-03)
-    T=1.350 K: r = -0.6651 (p = 9.44e-03)
-    T=1.300 K: r = -0.6461 (p = 1.26e-02)
-  Jointly fitted (L,c_ij) @Nmax=16: c66 = -1.926 +/- 1.617 x10^-5 (t=-1.19), r(res21,res22) = -0.8380
-  3D single-point octant spatial scan (125 pts): max r(res22) = 0.7545, look-elsewhere p = 0.0996 (not uniquely pinpointed)
+Point 3 Test C — Multi-sweep T offsets & curve-scatter propagation:
+  18 free per-mode T shifts: +-10 mK -> T_SC=14.02%, +-20 mK -> T_SC=10.48% (2364 & 2770 same-sweep max|dT|=0.00e+00 K)
+  Propagated curve-scatter noise in y21_q residual RMS: 0.0444 x10^-5 (1.17% of observed residual variance)
+
+Mode-level anomalies:
+  2770 kHz (df=+0.06 kHz): peak=+2.05, res21=-0.79, res22=+1.77 x10^-5
+  2817 kHz (df=-7.16 kHz): peak=+0.04 (max pred22 in [2580,2900] kHz = +0.34 x10^-5)
+  2364 kHz (df=+3.74 kHz): upward jump @1.395K = +0.468 (quad extrap=+0.535, res21=+0.78, res22=-0.92 x10^-5)
+  3D single-point octant scan (125 pts): max r(res22)=0.7545, look-elsewhere p=0.0996
 
 ==============================================================================
 3. QUANTITATIVE AUDIT OF KURIHARA ET AL. (2026) [arXiv:2607.01720]
@@ -92,10 +120,10 @@ Fig 1(a) symmetry test:
   da_66 / da_T  = 0.00557 vs A2g rotation pred 0.7848 (52GPa, 141x) / 0.4241 (34.5GPa, 76x)
 
 Fig 2(a) multi-frequency normal-state [1.5, 15.0K] FL vs Ising fits:
-  f=150 MHz (n=1786): FL B=0.0756 K^-2, bg=+3616.9 dB/m, eta0(51.5GPa)=0.4877 Pa*s, RMS=371.0 vs Kurihara Ising no-bg RMS=493.7 dB/m
-  f=121 MHz (n=1475): FL B=0.0578 K^-2, bg=  -96.4 dB/m, eta0(51.5GPa)=0.5599 Pa*s, RMS=213.2 vs Kurihara Ising no-bg RMS=509.0 dB/m
-  f= 72 MHz (n= 500): FL B=0.0861 K^-2, bg= +518.0 dB/m, eta0(51.5GPa)=0.5245 Pa*s, RMS= 74.0 vs Kurihara Ising no-bg RMS= 91.2 dB/m
-  f= 40 MHz (n=1134): FL B=0.1316 K^-2, bg= +258.3 dB/m, eta0(51.5GPa)=0.7100 Pa*s, RMS= 57.2 vs Kurihara Ising no-bg RMS= 67.6 dB/m
+  f=150 MHz (n=1786): FL B=0.0756 K^-2, bg=+3616.9 dB/m, eta0=0.4877 Pa*s, RMS=371.0 vs Ising RMS=493.7 dB/m
+  f=121 MHz (n=1475): FL B=0.0578 K^-2, bg=  -96.4 dB/m, eta0=0.5599 Pa*s, RMS=213.2 vs Ising RMS=509.0 dB/m
+  f= 72 MHz (n= 500): FL B=0.0861 K^-2, bg= +518.0 dB/m, eta0=0.5245 Pa*s, RMS= 74.0 vs Ising RMS= 91.2 dB/m
+  f= 40 MHz (n=1134): FL B=0.1316 K^-2, bg= +258.3 dB/m, eta0=0.7100 Pa*s, RMS= 57.2 vs Ising RMS= 67.6 dB/m
 
 Fig 3 tau(T) normal-state [1.5, 15.0K] FL+bg vs Kurihara linear-T Ising:
   f=150 MHz: Ising(Tc0=-2.79K) RMS=3.716 ps vs FL+bg(B=0.0729 K^-2, tau_bg=+26.97 ps) RMS=2.988 ps
@@ -104,29 +132,26 @@ Fig 3 tau(T) normal-state [1.5, 15.0K] FL+bg vs Kurihara linear-T Ising:
   f= 40 MHz: Ising(Tc0=-1.17K) RMS=6.918 ps vs FL+bg(B=0.1265 K^-2, tau_bg=+23.57 ps) RMS=6.139 ps
 
 Fig 2(c) 121 MHz high-field (Tmin..15K) T->0 saturation test (FL vs Kurihara Ising):
-  10T  (n=3353, Tmin=0.30K): sat_ratio=1.172 | FL B=0.0710 K^-2, eta0=0.5285 Pa*s, RMS=204.6 (T<1.5: 289.9) | Ising(free Tc0=-4.00K) RMS=320.0 (581.3) | Ising(Tc0=-1.7) RMS=529.2 (1444.1)
-  2.0T (n=2377, Tmin=0.34K): sat_ratio=1.182 | FL B=0.0767 K^-2, eta0=0.5590 Pa*s, RMS=247.4 (T<1.5: 327.6) | Ising(free Tc0=-4.18K) RMS=323.9 (482.3) | Ising(Tc0=-1.7) RMS=606.4 (1147.4)
-  1.5T (n=2458, Tmin=0.28K): sat_ratio=1.194 | FL B=0.0704 K^-2, eta0=0.5745 Pa*s, RMS=219.8 (T<1.5: 367.8) | Ising(free Tc0=-4.22K) RMS=313.4 (570.1) | Ising(Tc0=-1.7) RMS=603.1 (1477.7)
+  10T  (n=3353, Tmin=0.30K): sat_ratio=1.172 | FL B=0.0710, eta0=0.5285, RMS=204.6 (T<1.5: 289.9) | Ising(free Tc0=-4.00K) RMS=320.0 (581.3) | Ising(-1.7) RMS=529.2 (1444.1)
+  2.0T (n=2377, Tmin=0.34K): sat_ratio=1.182 | FL B=0.0767, eta0=0.5590, RMS=247.4 (T<1.5: 327.6) | Ising(free Tc0=-4.18K) RMS=323.9 (482.3) | Ising(-1.7) RMS=606.4 (1147.4)
+  1.5T (n=2458, Tmin=0.28K): sat_ratio=1.194 | FL B=0.0704, eta0=0.5745, RMS=219.8 (T<1.5: 367.8) | Ising(free Tc0=-4.22K) RMS=313.4 (570.1) | Ising(-1.7) RMS=603.1 (1477.7)
 
 High-frequency elastic anomalies extracted from Kurihara Figs 1(b) & 2(d):
-  Fig 1(b) 150 MHz C_T calibration check (1.42->15K): -0.6390% (grid step = 0.772 x10^-5)
-  C_11 (108 MHz): sharp step at Tc = -3.09 +/- 0.39 x10^-5 (-7.19 +/- 0.90 MPa @233 GPa), slope break = +29.0 MPa/K
-    Plateaus: 277/277 at 0.00 on [1.44,1.64]K; 88/88 on [1.32,1.41]K (114/121 on [1.32,1.42]K) at -3.09; transition 1.411-1.433K
-    Mann-Whitney U = 0.0 (p = 1.05e-87); alpha_11 peak check: max_SC - med_NS = -61.7 dB/m (zero positive peak)
+  Fig 1(b) 150 MHz C_T calibration check (1.42->15K): -0.6390% (grid=0.772 x10^-5)
+  C_11 (108 MHz): sharp step = -3.09 +/- 0.39 x10^-5 (-7.19 +/- 0.90 MPa @233 GPa), slope break = +29.0 MPa/K
+    Mann-Whitney U=0.0 (p=1.05e-87); alpha_11 max_SC - med_NS = -61.7 dB/m (zero positive peak)
     Detrended + quant-jittered bootstrap (narrow [1.32,1.42] vs [1.44,1.64]): step@1.43K = -2.90, 95% CI = [-3.07, -2.72] x10^-5
     Detrended + quant-jittered bootstrap (wide   [1.00,1.42] vs [1.44,2.20]): step@1.43K = -3.02, 95% CI = [-3.12, -2.92] x10^-5
     Detrended + quant-jittered bootstrap (full   [0.80,1.42] vs [1.44,2.50]): step@1.43K = -3.15, 95% CI = [-3.23, -3.06] x10^-5
-  C_66 (158 MHz): step at Tc = +0.00 +/- 0.39 x10^-5 (null within 0.77e-5 grid)
+  C_66 (158 MHz): step = +0.00 +/- 0.39 x10^-5
   C_T (121 MHz, 0T-10T): slope break = +7.89..+8.23 x10^-4/K (+40.6..+42.4 MPa/K @51.5 GPa; +27.2..+28.4 @34.5 GPa)
 
 ==============================================================================
 4. LUPIEN (2001) FACTOR-OF-2 VISCOSITY FIX & REVISED #9807 c66 AUDIT
 ==============================================================================
-Parsed counts: Fig 1 (103.4=127, 169.0 B=0=143), Fig 2 (T100=128, L100=120, T110=92)
-Scale factor Y0: raw (Lupien 2001 Eq.1 / #9807) = 3.2361 mP -> 2x-corrected = 6.4722 mP
-2x-corrected B1g/L100 viscosities at Tc=1.37K: T110 = 0.5002 Pa*s, L100 = 0.4872 Pa*s
+Scale factor Y0: raw = 3.2361 mP -> 2x-corrected = 6.4722 mP
+2x-corrected viscosities at Tc=1.37K: T110 = 0.5002 Pa*s, L100 = 0.4872 Pa*s
 Empirical y103 - y169 on [1.00, 1.35]K (n=24): -0.0092 +/- 0.0006
-Verified global passive-overdamped bound delta_103-169 = 0.5216 mP (at tau=63.58 ns)
 
 Profiled chi^2 (n=32, sigma_y=0.010, kappa in [0.98, 1.02]):
   Null (delta=0)              (delta=0.0000 mP): raw chi2=     7.8 -> 2x-corr chi2=     7.8 (reduction  1.00x)
@@ -137,7 +162,8 @@ Profiled chi^2 (n=32, sigma_y=0.010, kappa in [0.98, 1.02]):
   Nominal constrained bound   (delta=0.9988 mP): raw chi2=  6122.8 -> 2x-corr chi2=   334.5 (reduction 18.31x)
   Single-Debye (tau=6.25ns)   (delta=2.5310 mP): raw chi2= 29161.2 -> 2x-corr chi2= 25327.3 (reduction  1.15x)
 After 2x fix: 3-sigma exclusion requires delta >= 0.254 mP (dc66 >= 0.571 MPa = 0.87 x10^-5); 5-sigma requires delta >= 0.390 mP (dc66 >= 0.864 MPa = 1.32 x10^-5)
+  Compare Ghosh c66 lack-of-fit SE: +/-1.190 MPa (6-param) / +/-0.742 MPa (4-param B1g=c44=0)
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 2.18 s.
+ALL VERIFICATION ASSERTIONS PASSED in 52.31 s.
 ==============================================================================

@@ -1,9 +1,9 @@
 ==============================================================================
-SECTION 1: E. COLI CYTOPLASMIC PROTEOME DECOMPOSITION (eSOL x Gyorkei x Schmidt)
+SECTION 1: E. COLI ASSAY-DERIVED SOLUBILITY PROXY BUDGET (eSOL x Gyorkei x Schmidt)
 ==============================================================================
-All eSOL Cytoplasmic proteins (N=2276): High(>=70%)=38.0%, Mid(30-70%)=27.6%, Low(<30%)=34.4%, Mean Sol=52.1%
+All eSOL Cytoplasmic proteins (PURE cell-free assay, N=2276): High(>=70%)=38.0%, Mid(30-70%)=27.6%, Low(<30%)=34.4%, Mean Sol=52.1%
 
-Schmidt x eSOL Cytoplasmic matched (N=1478):
+Schmidt x eSOL Cytoplasmic matched proxy budget (N=1478):
   Glucose                  (cov=85.8%): >=70% Mass= 64.7% (Mol= 74.9%) | 30-70% Mass=24.9% | <30% Mass=10.3% (Mol= 7.9%) | Mean Sol CF= 72.6% (Mol= 78.3%) -> +GroE/KJE= 78.9% (+ 6.3%)
   LB                       (cov=85.6%): >=70% Mass= 71.4% (Mol= 80.0%) | 30-70% Mass=18.5% | <30% Mass=10.2% (Mol= 6.4%) | Mean Sol CF= 76.5% (Mol= 81.4%) -> +GroE/KJE= 83.0% (+ 6.5%)
   42°C glucose             (cov=86.7%): >=70% Mass= 66.6% (Mol= 75.6%) | 30-70% Mass=23.8% | <30% Mass= 9.6% (Mol= 7.4%) | Mean Sol CF= 74.0% (Mol= 78.7%) -> +GroE/KJE= 79.8% (+ 5.8%)
@@ -11,7 +11,7 @@ Schmidt x eSOL Cytoplasmic matched (N=1478):
   Stationary phase 1 day   (cov=87.5%): >=70% Mass= 68.0% (Mol= 74.8%) | 30-70% Mass=22.4% | <30% Mass= 9.6% (Mol= 6.9%) | Mean Sol CF= 75.1% (Mol= 78.9%) -> +GroE/KJE= 80.9% (+ 5.8%)
   Stationary phase 3 days  (cov=87.5%): >=70% Mass= 68.7% (Mol= 75.8%) | 30-70% Mass=21.7% | <30% Mass= 9.6% (Mol= 6.9%) | Mean Sol CF= 75.4% (Mol= 79.2%) -> +GroE/KJE= 81.1% (+ 5.7%)
 
-  Bootstrap 95% CI continuous chaperone-free soluble mass:
+  Bootstrap 95% CI continuous cell-free soluble mass proxy:
     Glucose: 72.6% [95% CI 66.0%, 78.9%], worst-case missing-data bounds (cov 85.8%): [62.3%, 76.5%]
     LB     : 76.5% [95% CI 69.7%, 82.4%], worst-case missing-data bounds (cov 85.6%): [65.5%, 79.9%]
   Cutoff sensitivity (>=hi / <lo) on Glucose & LB Mass (%):
@@ -19,72 +19,76 @@ Schmidt x eSOL Cytoplasmic matched (N=1478):
     >=70%/<30%: Glu High= 64.7% [53.1,74.4] Low=10.3% [6.8,15.2] | LB High= 71.4% Low=10.2%
     >=80%/<20%: Glu High= 52.4% [39.7,64.3] Low= 7.7% [4.7,11.7] | LB High= 59.8% Low= 7.8%
 
-5-Regime E. coli Cytosolic Matrix (N=1346 matched across eSOL x Gyorkei 2022 x Schmidt 2016):
+5-Regime E. coli Assay-Derived Proxy Matrix (N=1346 matched across eSOL x Gyorkei 2022 x Schmidt 2016):
   [Glucose]
-    R1  Intrinsic passive core (eSOL>=70% & Diffuse OE)   : Count= 28.0% | Mol= 52.0% | Mass= 45.8%
-    R2  Native soluble, OE edge (eSOL>=70% & Agg OE)      : Count= 17.8% | Mol= 23.0% | Mass= 18.8%
-    R3  Facultative/intermediate (30<=eSOL<70%)           : Count= 27.9% | Mol= 17.5% | Mass= 25.7%
-    R4a Active ATP-chaperone rescued (eSOL<30%, GroE/KJE+): Count= 25.5% | Mol=  6.4% | Mass=  9.2%
-    R4b Low-eSOL chaperone-refractory (complex/RNA)       : Count=  0.8% | Mol=  1.0% | Mass=  0.5%
-    R1+R2 Total high-intrinsic (N=1346)          : Count= 45.8% | Mol= 75.0% | Mass= 64.5% | R4a/R4 mass=94.7%
+    R1  High cell-free sol & Diffuse OE (eSOL>=70%)     : Count= 28.0% | Mol= 52.0% | Mass= 45.8%
+    R2  High cell-free sol, Agg OE (eSOL>=70%)          : Count= 17.8% | Mol= 23.0% | Mass= 18.8%
+    R3  Intermediate cell-free sol (30<=eSOL<70%)       : Count= 27.9% | Mol= 17.5% | Mass= 25.7%
+    R4a Low eSOL (<30%), GroE/KJE-rescued in vitro      : Count= 25.5% | Mol=  6.4% | Mass=  9.2%
+    R4b Low eSOL (<30%), GroE/KJE-refractory in vitro   : Count=  0.8% | Mol=  1.0% | Mass=  0.5%
+    R1+R2 High cell-free sol proxy (N=1346)     : Count= 45.8% | Mol= 75.0% | Mass= 64.5% | R4a/R4 mass=94.7%
   [LB]
-    R1  Intrinsic passive core (eSOL>=70% & Diffuse OE)   : Count= 28.0% | Mol= 53.3% | Mass= 48.6%
-    R2  Native soluble, OE edge (eSOL>=70% & Agg OE)      : Count= 17.8% | Mol= 27.2% | Mass= 22.7%
-    R3  Facultative/intermediate (30<=eSOL<70%)           : Count= 27.9% | Mol= 13.9% | Mass= 19.3%
-    R4a Active ATP-chaperone rescued (eSOL<30%, GroE/KJE+): Count= 25.5% | Mol=  5.1% | Mass=  9.0%
-    R4b Low-eSOL chaperone-refractory (complex/RNA)       : Count=  0.8% | Mol=  0.6% | Mass=  0.3%
-    R1+R2 Total high-intrinsic (N=1346)          : Count= 45.8% | Mol= 80.5% | Mass= 71.4% | R4a/R4 mass=96.4%
+    R1  High cell-free sol & Diffuse OE (eSOL>=70%)     : Count= 28.0% | Mol= 53.3% | Mass= 48.6%
+    R2  High cell-free sol, Agg OE (eSOL>=70%)          : Count= 17.8% | Mol= 27.2% | Mass= 22.7%
+    R3  Intermediate cell-free sol (30<=eSOL<70%)       : Count= 27.9% | Mol= 13.9% | Mass= 19.3%
+    R4a Low eSOL (<30%), GroE/KJE-rescued in vitro      : Count= 25.5% | Mol=  5.1% | Mass=  9.0%
+    R4b Low eSOL (<30%), GroE/KJE-refractory in vitro   : Count=  0.8% | Mol=  0.6% | Mass=  0.3%
+    R1+R2 High cell-free sol proxy (N=1346)     : Count= 45.8% | Mol= 80.5% | Mass= 71.4% | R4a/R4 mass=96.4%
   [42°C glucose]
-    R1  Intrinsic passive core (eSOL>=70% & Diffuse OE)   : Count= 28.0% | Mol= 50.6% | Mass= 44.5%
-    R2  Native soluble, OE edge (eSOL>=70% & Agg OE)      : Count= 17.8% | Mol= 25.0% | Mass= 21.6%
-    R3  Facultative/intermediate (30<=eSOL<70%)           : Count= 27.9% | Mol= 17.2% | Mass= 24.8%
-    R4a Active ATP-chaperone rescued (eSOL<30%, GroE/KJE+): Count= 25.5% | Mol=  5.9% | Mass=  8.5%
-    R4b Low-eSOL chaperone-refractory (complex/RNA)       : Count=  0.8% | Mol=  1.3% | Mass=  0.7%
-    R1+R2 Total high-intrinsic (N=1346)          : Count= 45.8% | Mol= 75.5% | Mass= 66.1% | R4a/R4 mass=92.9%
+    R1  High cell-free sol & Diffuse OE (eSOL>=70%)     : Count= 28.0% | Mol= 50.6% | Mass= 44.5%
+    R2  High cell-free sol, Agg OE (eSOL>=70%)          : Count= 17.8% | Mol= 25.0% | Mass= 21.6%
+    R3  Intermediate cell-free sol (30<=eSOL<70%)       : Count= 27.9% | Mol= 17.2% | Mass= 24.8%
+    R4a Low eSOL (<30%), GroE/KJE-rescued in vitro      : Count= 25.5% | Mol=  5.9% | Mass=  8.5%
+    R4b Low eSOL (<30%), GroE/KJE-refractory in vitro   : Count=  0.8% | Mol=  1.3% | Mass=  0.7%
+    R1+R2 High cell-free sol proxy (N=1346)     : Count= 45.8% | Mol= 75.5% | Mass= 66.1% | R4a/R4 mass=92.9%
   [Stationary phase 1 day]
-    R1  Intrinsic passive core (eSOL>=70% & Diffuse OE)   : Count= 28.0% | Mol= 51.2% | Mass= 45.9%
-    R2  Native soluble, OE edge (eSOL>=70% & Agg OE)      : Count= 17.8% | Mol= 23.4% | Mass= 21.1%
-    R3  Facultative/intermediate (30<=eSOL<70%)           : Count= 27.9% | Mol= 18.8% | Mass= 24.0%
-    R4a Active ATP-chaperone rescued (eSOL<30%, GroE/KJE+): Count= 25.5% | Mol=  5.6% | Mass=  8.5%
-    R4b Low-eSOL chaperone-refractory (complex/RNA)       : Count=  0.8% | Mol=  1.0% | Mass=  0.5%
-    R1+R2 Total high-intrinsic (N=1346)          : Count= 45.8% | Mol= 74.6% | Mass= 67.0% | R4a/R4 mass=94.3%
+    R1  High cell-free sol & Diffuse OE (eSOL>=70%)     : Count= 28.0% | Mol= 51.2% | Mass= 45.9%
+    R2  High cell-free sol, Agg OE (eSOL>=70%)          : Count= 17.8% | Mol= 23.4% | Mass= 21.1%
+    R3  Intermediate cell-free sol (30<=eSOL<70%)       : Count= 27.9% | Mol= 18.8% | Mass= 24.0%
+    R4a Low eSOL (<30%), GroE/KJE-rescued in vitro      : Count= 25.5% | Mol=  5.6% | Mass=  8.5%
+    R4b Low eSOL (<30%), GroE/KJE-refractory in vitro   : Count=  0.8% | Mol=  1.0% | Mass=  0.5%
+    R1+R2 High cell-free sol proxy (N=1346)     : Count= 45.8% | Mol= 74.6% | Mass= 67.0% | R4a/R4 mass=94.3%
 
-Direct E. coli in vivo vs dilute chaperone-free eSOL supersaturation (Sol<80%, Yield>0):
-  Glucose (whole-cell V  ): c_vivo > c_sat^eSOL Count=294/1478 (19.9%), Mass=44.0% (strict Sol<30%: 9.8%), median sigma=0.27x
-  Glucose (aqueous 0.55*V): c_vivo > c_sat^eSOL Count=366/1478 (24.8%), Mass=45.5% (strict Sol<30%: 10.1%), median sigma=0.49x
-  LB      (whole-cell V  ): c_vivo > c_sat^eSOL Count=285/1478 (19.3%), Mass=36.6% (strict Sol<30%: 9.7%), median sigma=0.28x
-  LB      (aqueous 0.55*V): c_vivo > c_sat^eSOL Count=348/1478 (23.5%), Mass=37.9% (strict Sol<30%: 9.9%), median sigma=0.51x
+Direct E. coli c_vivo vs dilute cell-free eSOL c_sat^eSOL proxy (Sol<80%, Yield>0):
+  Glucose (whole-cell V  ): c_vivo > c_sat^eSOL Count=294/1478 (19.9%), Mass=44.0% (Sol<30%: 9.8%), median sigma=0.27x
+  Glucose (aqueous 0.55*V): c_vivo > c_sat^eSOL Count=366/1478 (24.8%), Mass=45.5% (Sol<30%: 10.1%), median sigma=0.49x
+  LB      (whole-cell V  ): c_vivo > c_sat^eSOL Count=285/1478 (19.3%), Mass=36.6% (Sol<30%: 9.7%), median sigma=0.28x
+  LB      (aqueous 0.55*V): c_vivo > c_sat^eSOL Count=348/1478 (23.5%), Mass=37.9% (Sol<30%: 9.9%), median sigma=0.51x
 
-Chaperone client shares in monomeric cytosolic set (N=970, Glucose):
+In vivo chaperone-interactor mass shares (monomeric cytosolic set, N=970, Glucose):
   DnaK interactors (Calloni) : Count=26.5% | Mol=55.5% | Mass=57.6%
   GroEL Class 2-3 (Kerner)   : Count= 9.6% | Mol= 3.8% | Mass= 5.1%
   GroEL Class 3 obligate     : Count= 3.5% | Mol= 0.5% | Mass= 0.7%
 
 ==============================================================================
-SECTION 2: HUMAN JURKAT SOLUBILITY BUDGET (Sridharan 2019 x PAXdb 5.0)
+SECTION 2: HUMAN JURKAT DETERGENT-LYSATE PROXY BUDGET (Sridharan 2019 x PAXdb 5.0)
 ==============================================================================
-Sridharan ATP SPP (N=6526): SDS/NP40<1.5=5766 (88.4%), SDS/NP40>=1.5=760 (11.6%), ATP-solubilized=188
+Sridharan NP40/SDS lysate ATP SPP (N=6526): SDS/NP40<1.5=5766 (88.4%), SDS/NP40>=1.5=760 (11.6%), ATP-solubilized=188
 
-Jurkat abundance-weighted partition (N=2863, matched PAXdb ppm=68.3% of 10^6 ppm):
-  Intrinsically soluble (SDS/NP40<1.5)  : Count=86.55% | Mol=78.57% | Mass=79.22%
-  ATP-solubilized (1% FDR)              : Count= 4.23% | Mol= 3.80% | Mass= 6.35%
-  Insoluble & ATP-resistant (SDS>=1.5)  : Count= 9.22% | Mol=17.68% | Mass=14.71%
+Jurkat abundance-weighted NP40-lysate proxy partition (N=2863, matched PAXdb ppm=68.3% of 10^6 ppm):
+  NP40-soluble w/o ATP (SDS/NP40<1.5)   : Count=86.55% | Mol=78.57% | Mass=79.22%
+  ATP-solubilized in lysate (1% FDR)    : Count= 4.23% | Mol= 3.80% | Mass= 6.35%
+  NP40-insoluble & ATP-resistant        : Count= 9.22% | Mol=17.68% | Mass=14.71%
   ATP-desolubilized (polymer-forming)   : Count= 0.24% | Mol= 0.29% | Mass= 0.37%
   95% CIs (Mass): SDS/NP40<1.5 = [74.9%, 84.1%]; ATP-solubilized = [4.23%, 8.81%]
   SDS/NP40 sensitivity (Mass): <1.25=71.2%, <1.50=79.6%, <2.00=86.4%
-  Continuous soluble mass: w/o ATP=82.55% -> 10 mM ATP=86.59% (gain +4.04%)
-  AMP-PNP non-hydrolytic decomposition (N=2759 overlap, 119 ATP-called):
+  Continuous lysate-soluble mass proxy: w/o ATP=82.55% -> 10 mM ATP=86.59% (gain +4.04%)
+  AMP-PNP non-hydrolytic decomposition in lysate (N=2759 overlap, 119 ATP-called):
     AMP-PNP>=1.25x share of ATP-solubilized mass: 62.5% (Count=2.50%, Mol=2.09%, Mass=4.01% of total Jurkat)
     Continuous soluble-mass gain (called): ATP=+1.98%, AMP-PNP=+1.11% (56.3% non-hydrolytic)
     Continuous soluble-mass gain (all)   : ATP=+4.25%, AMP-PNP=+3.03% (71.3% non-hydrolytic)
   Intact Jurkat 1h 90% ATP depletion (D2, N=2794): drop>20% Count=4.01% Mass=2.52% | drop>33% Count=1.18% Mass=2.00%
   Human Integrated cross-check (N=5604): SDS/NP40<1.5 Mass=86.65%, ATP-solubilized Mass=3.74%
 
-Sridharan 2019 Fig. 6 Two-Scale ATP Hierarchy:
+Sridharan 2019 Fig. 6 2D-TPP / SPP EC50 Audit (thermal stabilization vs. condensate solubilization):
   stabilized ATP binder            (N=297): median pEC50=3.54 (EC50= 0.291 mM, IQR=[0.108, 0.598] mM)
   stabilized complex interaction   (N=127): median pEC50=3.05 (EC50= 0.888 mM, IQR=[0.172, 2.683] mM)
   solubilized condensate           (N=138): median pEC50=1.78 (EC50=16.517 mM, IQR=[2.532, 34.083] mM)
-  --> Exact passive-hydrotropy / active-ATPase EC50 scale separation = 56.8-fold!
+  --> 2D-TPP thermal-stabilization vs. SPP condensate-solubilization EC50 ratio = 56.8-fold
+  --> Audit of chaperone-family entries inside 'stabilized ATP binder' (only 18/297 genes):
+      TPP thermal-stabilization EC50 span = 0.0028 mM (HSP90AA1) to 6.827 mM (CHORDC1)
+      Key isoforms in 2D-TPP: HSP90AA1=0.0028 mM vs HSP90AB1=2.290 mM (824x apart!); HSPA8=0.0808 mM, HSPA1A=0.1916 mM
+      Conclusion: 0.291 mM is a heterogeneous TPP melting-shift EC50, NOT a chaperone ATPase K_M (withdrawn from Theorem 4).
 
 ==============================================================================
 SECTION 3: HUMAN 4-PERTURBATION ORTHOGONALITY MATRIX (ATP / DEPL / 42C / MG132)
@@ -109,55 +113,122 @@ Physicochemical signatures of each precipitating subset:
   MG132_UPS_block    (n= 532): med_pI=6.40 (bg 6.62, p=2.1e-01) | med_dis=0.110 (bg 0.111, p=1.2e-01) | med_len= 534aa (bg 509, p=7.6e-02)
 
 ==============================================================================
-SECTION 4: C. ELEGANS METASTABILITY & AGING SURGE (Vecchi et al. PNAS 2020)
+SECTION 4: C. ELEGANS OPERATIONAL METASTABILITY & AGING DATA (Vecchi et al. 2020)
 ==============================================================================
-Vecchi sd01: N(at/above limit)=1163/2259 (51.5%) (sum T=72.36%, sum S=66.55%, sum Pellet=5.98%, soluble share=91.97%)
+Vecchi sd01 (post-lysis operational proxy): N(at/above limit)=1163/2259 (51.5%) (sum T=72.36%, sum S=66.55%, sum Pellet=5.98%, soluble share=91.97%)
              N(undersaturated)=1096 (sum T=11.64%)
              Supersaturation sigma=T/S: median=1.090, mean=1.160, mass ratio sum(T)/sum(S)=1.087
              Abundance vs sigma anticorrelation: Decile 1 med_sigma=1.203 -> Decile 10 med_sigma=1.039 (Spearman rho=-0.352, p=3.67e-35)
 Vecchi Fig 2 Total (3078)          : d01=1.0000, d06=1.0071, d12=0.9996, d17=0.9923
 Vecchi Fig 2 Aggregate (965)       : d01=1.0000, d06=1.0506, d12=1.6776, d17=1.7234
+  --> Empirical aging fold-changes : d12/d06 = 1.60x (1.6776/1.0506), d17/d12 = 1.03x
 Vecchi Fig 2 Total in pellet (965) : d01=1.0000, d06=1.0250, d12=1.0188, d17=1.0217
 Day 6->12 aggregate surge concentration: Vecchi Table S1 32 proteins (3.3% count) = 46.4%, Top 50 = 64.8%, Top 100 = 78.7%
 
 ==============================================================================
-SECTION 5: EXACT ANALYTICAL THEOREMS 1 & 2 (MACHINE-PRECISION ODE CHECK & HYSTERESIS)
+SECTION 5: EXACT ANALYTICAL THEOREMS 1, 2 & 3 (ODE CHECKS, BISTABILITY, 3 REGIMES)
 ==============================================================================
+Theorem 1 exact pre-aggregation ODE verification:
   T=20.0C: CU_th= 8.42uM (ODE= 8.42), C_free=36.58uM, M*=0.0878uM, B= 16993.1x, rel_err=1.58e-15
   T=25.0C: CU_th= 8.91uM (ODE= 8.91), C_free=36.09uM, M*=0.1520uM, B=  9806.0x, rel_err=5.29e-15
   T=28.0C: CU_th= 8.57uM (ODE= 8.57), C_free=36.43uM, M*=0.1869uM, B=  7979.8x, rel_err=1.37e-14
   T=30.0C: CU_th= 8.08uM (ODE= 8.08), C_free=36.92uM, M*=0.2003uM, B=  7446.0x, rel_err=3.60e-14
-  Damaged-client Langmuir titration (20C): K_ox=0.40uM, occ_ox=98.9% vs healthy=0.56% (176-fold amplification)
+
+Theorem 2 Langmuir damaged-client titration (20C): K_ox=0.40uM, occ_ox=98.9% vs healthy=0.56% (176-fold amplification)
   Undamaged thermal chaperone-saturation temperature (rho_healthy=1): T_c0 = 39.01 C
   Sequestration bistability (day-6 post-reproductive, c_sat=0.05uM, K_A=5uM, C_pin=21.43uM):
     Analytical slope-reversal onset nu_crit=0.0200, exact saddle-node threshold nu_bistab=0.0622
-    nu=0.06, [ATP]=5.0mM : 1 fixed pt  -> [(42.03, 0.0, 'STABLE')]
-    nu=0.10, high ATP    : 3 fixed pts -> [(2.32, 89.1, 'STABLE'), (16.49, 22.9, 'UNSTABLE'), (42.19, 0.0, 'STABLE')]
-    nu=0.06, [ATP]=0.2mM : 3 fixed pts -> [(7.74, 63.7, 'STABLE'), (10.02, 53.0, 'UNSTABLE'), (38.22, 0.0, 'STABLE')]
+    nu=0.06, alpha_ATP=0.95 ([ATP]=19*K_M)  : 1 fixed pt  -> [(42.04, 0.0, 'STABLE')]
+    nu=0.10, alpha_ATP=1.00 (saturating ATP): 3 fixed pts -> [(2.32, 89.1, 'STABLE'), (16.49, 22.9, 'UNSTABLE'), (42.19, 0.0, 'STABLE')]
+    nu=0.06, alpha_ATP=0.40 ([ATP]=0.67*K_M): 3 fixed pts -> [(7.67, 64.1, 'STABLE'), (10.14, 52.5, 'UNSTABLE'), (38.09, 0.0, 'STABLE')]
+
+Theorem 3 Exact Three-Regime ODE Verification (fixing A=0 vs. buffered A_buf>0 when k_a>0):
+  [Active clearance: c_sat=0.05 uM, kcl=2.0e-03 s^-1, M_pin=0.1500 uM, c_A=3.7320]
+    Regime I  (M*<=c_sat, ka>0)    | R=0.167 | dA/dt|_0=0.00e+00 | A_ODE=2.04e-36 uM (exact A=0)
+    Regime I' (ka=0, R=0.80<1)     | R=0.800 | dA/dt|_0=0.00e+00 | A_ODE=4.56e-37 uM (exact A=0)
+    Regime IIa (buffered R=0.533)  | R=0.533 | dA/dt|_0=7.20e-08>0 | A_ODE=5.14285e-05 vs A_buf=5.14286e-05 uM (0.00000% mass, rel_err=1.15e-06)
+    Regime IIb (buffered R=0.800)  | R=0.800 | dA/dt|_0=3.92e-07>0 | A_ODE=6.53326e-04 vs A_buf=6.53333e-04 uM (0.00003% mass, rel_err=1.12e-05)
+    Boundary  (imperfect R=1.000)  | R=1.000 | dA/dt|_0=8.00e-07>0 | A_ODE=3.79683e-01 vs A_bdy=3.80083e-01 uM (0.0148% mass, rel_err=1.05e-03)
+    Regime IIIa (macro R=1.500)    | R=1.500 | A_ODE=  270.868 vs A_macro=  270.868 uM ( 7.04% mass, rel_err=1.97e-06)
+    Regime IIIb (macro R=3.000)    | R=3.000 | A_ODE= 1083.471 vs A_macro= 1083.471 uM (14.09% mass, rel_err=1.23e-07)
+  [Growth-only clearance: c_sat=0.05 uM, M_pin=0.050666 uM, c_A=0.02484]
+    Regime II (midpoint R=0.9934): A_ODE=1.33102e-06 vs A_buf=1.33102e-06 uM (rel_err=7.20e-07)
+    Regime III (R=1.500)        : A_ODE=422.44600 vs A_macro=422.44600 uM (rel_err=1.66e-10)
 
 ==============================================================================
-SECTION 6: THEOREM 2 EMPIRICAL TEST ON 22 E. COLI CONDITIONS & OUT-OF-SAMPLE 42C
+SECTION 6: E. COLI 22-CONDITION CHAPERONE SCALING vs. GROWTH-RATE-ONLY BASELINE
 ==============================================================================
-Zero-free-parameter Arrhenius unfolding boost (37C -> 42C, Ea=125 kJ/mol): 2.16x
-  DnaK vs J(eSOL<70%)   : C0= 5.88uM, slope= 66.4s, R^2=0.926 (p=6.94e-10) | 42C pred=12.08 vs obs=25.07uM (ratio=2.07x) | Stat1d=35.45uM
-  GroEL14 vs J(eSOL<30%): C0= 0.84uM, slope= 12.8s, R^2=0.777 (p=2.98e-06) | 42C pred= 1.21 vs obs= 2.60uM (ratio=2.16x) | Stat1d= 1.97uM
-  TF vs J(eSOL<70%)     : C0= 5.96uM, slope= 63.1s, R^2=0.849 (p=1.54e-07) | 42C pred=11.87 vs obs=10.88uM (ratio=0.92x) | Stat1d= 7.90uM
+Collinearity audit across 17 exponential 37C conditions (mu range [0.12, 1.90] h^-1, 15.8-fold):
+  CV(P_<30)=6.5%, CV(P_<70)=10.4% -> r(mu, J_<70)=0.9979, r(mu, J_<30)=0.9941
+
+Side-by-side comparison: Growth-rate-only (mu) baseline vs. client-flux (J_client) regression:
+  DnaK         | mu-only: R2=0.924 (p=8.28e-10), 42C pred=12.23 vs obs=25.07uM (ratio=2.05x)
+               | J_clnt : R2=0.926 (p=6.94e-10), slope= 66.4s, 42C pred=12.08 (ratio=2.07x) | Stat1d=35.45uM
+  GroEL14      | mu-only: R2=0.749 (p=7.27e-06), 42C pred= 1.23 vs obs= 2.60uM (ratio=2.12x)
+               | J_clnt : R2=0.777 (p=2.98e-06), slope= 12.8s, 42C pred= 1.21 (ratio=2.16x) | Stat1d= 1.97uM
+  TF           | mu-only: R2=0.865 (p=6.45e-08), 42C pred=12.02 vs obs=10.88uM (ratio=0.91x)
+               | J_clnt : R2=0.849 (p=1.54e-07), slope= 63.1s, 42C pred=11.87 (ratio=0.92x) | Stat1d= 7.90uM
+  GrpE         | mu-only: R2=0.919 (p=1.32e-09), 42C pred= 3.64 vs obs= 7.25uM (ratio=1.99x)
+               | J_clnt : R2=0.921 (p=1.13e-09), slope= 17.9s, 42C pred= 3.60 (ratio=2.02x) | Stat1d= 6.41uM
+  DnaJ         | mu-only: R2=0.841 (p=2.25e-07), 42C pred= 0.46 vs obs= 1.00uM (ratio=2.17x)
+               | J_clnt : R2=0.842 (p=2.13e-07), slope=  2.1s, 42C pred= 0.46 (ratio=2.19x) | Stat1d= 0.68uM
+  GroES7       | mu-only: R2=0.697 (p=3.04e-05), 42C pred= 1.55 vs obs= 3.83uM (ratio=2.47x)
+               | J_clnt : R2=0.732 (p=1.20e-05), slope= 19.5s, 42C pred= 1.52 (ratio=2.53x) | Stat1d= 3.36uM
+  HtpG (Hsp90) | mu-only: R2=0.938 (p=1.75e-10), 42C pred= 1.46 vs obs= 4.00uM (ratio=2.73x)
+               | J_clnt : R2=0.928 (p=5.55e-10), slope=  9.7s, 42C pred= 1.44 (ratio=2.78x) | Stat1d= 1.97uM
+  ClpB6        | mu-only: R2=0.197 (p=7.42e-02), 42C pred= 0.02 vs obs= 0.05uM (ratio=3.25x)
+               | J_clnt : R2=0.183 (p=8.70e-02), slope=  0.0s, 42C pred= 0.01 (ratio=3.27x) | Stat1d= 0.11uM
+  --> Diagnostic conclusion: Because r(mu, J_client) > 0.994, growth rate alone gives virtually identical 42C ratios
+      (DnaK 2.05x vs 2.07x; GroEL14 2.12x vs 2.16x; TF 0.91x),
+      and sigma32 heat-shock regulon induction spans 1.99x (GrpE) to 3.25x (ClpB6); empirical validation claim withdrawn.
 
 ==============================================================================
-SECTION 7: THEOREM 3 (HETEROGENEOUS 10-DECILE CASCADE) & THEOREM 4 (ATP BOUNDARY)
+SECTION 7: ILLUSTRATIVE 10-DECILE CASCADE (MISMATCH AUDIT) & THEOREM 4 RE-DERIVATION
 ==============================================================================
 Vecchi 2020 empirical deciles (scaled to Santra P_tot=1500 uM): Decile 1 P1=0.0236uM (0.18% mass) -> Decile 10 P10=7.4363uM (57.51% mass)
-Heterogeneous 10-decile cascade (exact Santra Table S1 rates, zero fitted params):
-  nu=0.00: Day 6 TotAgg=0.006% (Dec10=0.011%) -> Day 12 TotAgg=0.544% (Dec10=0.945%, 89.5x surge in Days 6-12!)
-  Day 24 : nu=0.00 TotAgg=7.56% (Dec9=0.444%) vs nu=0.05 TotAgg=8.59% (Dec9=0.685%, 1.54x domino boost!)
 
-Theorem 4 Two-Scale ATP Collapse Boundary (KM_ATP = 0.291 mM, IQR [0.108, 0.598] mM):
-  Young healthy (20C, rho_inf=0.191, P_ox=0)                : [ATP]_c^active = 0.069 mM (IQR [0.025, 0.141] mM)
-  Young + basal damage (day 0, f_ox=0.088)                  : [ATP]_c^active = 0.077 mM (IQR [0.029, 0.158] mM)
-  Heat-stressed (38C, rho_inf=0.648, f_ox=0.10)             : [ATP]_c^active = 0.748 mM (IQR [0.277, 1.537] mM)
-  Depleted spare capacity (rho_inf+f_ox=0.80, rho_inf=0.65) : [ATP]_c^active = 0.945 mM (IQR [0.350, 1.943] mM)
-  Near-collapse aging/stress (rho_inf=0.20, f_ox=0.70)      : [ATP]_c^active = 0.581 mM (IQR [0.215, 1.196] mM)
+Illustrative 10-decile Santra-rate ODE cascade vs. Vecchi et al. empirical C. elegans data:
+  Model (nu=0.00): Day 1=0.00051%, Day 6=0.00608% (Dec10=0.01055%) -> Day 12=0.54353% (Dec10=0.94499%) -> Day 17=1.89362%
+  QUANTITATIVE MISMATCH (Day 6 -> 12): Model rises 89.4x total (89.5x Dec10) vs. Vecchi data 1.60x (56x overshoot!)
+  QUANTITATIVE MISMATCH (Day 12-> 17): Model rises 3.48x vs. Vecchi data 1.03x (empirical plateau vs. unexhausted ODE growth)
+  Baseline diagnostic: Implied empirical day-6 basal pellet ~ 3.74% of proteome (vs. model 0.00608%);
+    adding 3.74% basal pellet to the model's +0.54% increment gives 1.14x (proving fold-ratio is dominated by unmodeled basal pellet).
+  Mechanistic sequestration illustration (Day 24): nu=0.00 Dec9=0.444% vs nu=0.05 Dec9=0.685% (1.54x inter-species domino boost)
+
+Theorem 4 Exact Re-Derivation from Eq. (16): [ATP]_c^active(T, t; K_M) = K_M * rho_dep^inf / (1 - rho_C^inf - f_ox)
+  Exact Eq. (16) split: 20C rho_dep=0.1854, rho_ind=0.0059, rho_C^inf=0.1913 (kce/kum=0.0328)
+                        38C rho_dep=0.1755, rho_ind=0.4726, rho_C^inf=0.6480 (kce/kum=2.78 -> rho_ind is 72.9% of rho_C^inf!)
+  Exact dimensionless load-amplification factor Gamma = rho_dep^inf / (1 - rho_C^inf - f_ox):
+    Young healthy (20C, f_ox=0)                               : Gamma = 0.2292
+    Young + basal damage (20C, f_ox=0.088)                    : Gamma = 0.2572
+    Heat-stressed (38C, f_ox=0.100)                           : Gamma = 0.6963
+    Aging damage (20C, f_ox=0.700)                            : Gamma = 1.7048
+    Depleted spare capacity (kce<<kum, rho_dep=0.65, f=0.15)  : Gamma = 3.2500
+
+  Evaluated across 20 measured chaperone ATPase K_M / K_0.5 values (from ./data/chaperone_atpase_km.csv):
+  (Note: Hsp70/GroEL/Hsp90/ClpX enter foldase/unfoldase cycles; ClpB is a disaggregase controlling k_dis([ATP]) in Theorem 3.)
+  Chaperone                            |  K_M (mM) | Hydro/K_M | Healthy (mM) | Heat38C (mM) | Aging20C (mM) | Depl80% (mM)
+  Hsp70 (Ssa1)                         |   0.00011 | 150154.1x |      0.00003 |      0.00008 |       0.00019 |      0.00036
+  Hsp70 (HSPA1A) + Hdj1                |   0.00084 |  19733.5x |      0.00019 |      0.00058 |       0.00143 |      0.00272
+  Hsp70 (HSPA1A) basal                 |   0.00990 |   1668.4x |      0.00227 |      0.00689 |       0.01688 |      0.03218
+  HscA (specialized Hsp70)             |   0.01260 |   1310.9x |      0.00289 |      0.00877 |       0.02148 |      0.04095
+  GroEL (cis ring)                     |   0.01600 |   1032.3x |      0.00367 |      0.01114 |       0.02728 |      0.05200
+  Hsp90 (Hsp82p) + Aha1p               |   0.11840 |    139.5x |      0.02714 |      0.08245 |       0.20185 |      0.38480
+  Hsp90 (Hsp82p) basal                 |   0.13330 |    123.9x |      0.03055 |      0.09282 |       0.22725 |      0.43323
+  Hsp70 (Ssb)                          |   0.14700 |    112.4x |      0.03370 |      0.10236 |       0.25061 |      0.47775
+  GroEL (trans ring)                   |   0.16000 |    103.2x |      0.03668 |      0.11141 |       0.27277 |      0.52000
+  Hsp90 (Hsp82) WT                     |   0.16100 |    102.6x |      0.03690 |      0.11211 |       0.27448 |      0.52325
+  Hsp90 (Hsp82) WT                     |   0.17200 |     96.0x |      0.03943 |      0.11977 |       0.29323 |      0.55900
+  DnaK basal (uncoupled colorimetric)  |   0.17910 |     92.2x |      0.04105 |      0.12471 |       0.30533 |      0.58208
+  ClpX (ClpXP) range-low               |   0.08000 |    206.5x |      0.01834 |      0.05571 |       0.13639 |      0.26000
+  ClpX (ClpXP) range-high              |   0.40000 |     41.3x |      0.09169 |      0.27853 |       0.68193 |      1.30000
+  Hsp90 (Hsp82p) + Hch1p               |   0.46620 |     35.4x |      0.10686 |      0.32463 |       0.79479 |      1.51515
+  Hsp90 canonical (yeast/human)        |   0.50000 |     33.0x |      0.11461 |      0.34816 |       0.85241 |      1.62500
+  Hsp90alpha + hAha1                   |   0.62870 |     26.3x |      0.14411 |      0.43778 |       1.07182 |      2.04328
+  Hsp90beta + hAha1                    |   0.63690 |     25.9x |      0.14599 |      0.44349 |       1.08580 |      2.06993
+  ClpB-K476C (derepressed) + casein    |   1.40000 |     11.8x |      0.32091 |      0.97486 |       2.38674 |      4.55000
+  ClpB WT + casein                     |   4.30000 |      3.8x |      0.98564 |      2.99422 |       7.33071 |     13.97500
 
 ==============================================================================
-ALL ASSERTIONS PASSED. Total deterministic runtime: 5.99 s
+ALL ASSERTIONS PASSED. Total deterministic runtime: 13.64 s
 ==============================================================================

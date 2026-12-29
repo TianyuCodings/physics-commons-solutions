@@ -1,19 +1,19 @@
-========================================================================================
+============================================================================================
 SECTION 1: EXACT ALGEBRAIC IDENTITIES (MIRROR-BLOCK & D2h SYMMETRY)
-========================================================================================
-[PASS] 16x16 brute-force vs 4x4 mirror-block pairing vertex max err = 6.661e-16
+============================================================================================
+[PASS] 16x16 brute-force vs 4x4 mirror-block pairing vertex max err = 7.772e-16
 [PASS] Fmmm D2h Brillouin-zone symmetry reduction max err          = 6.661e-16
 
-========================================================================================
+============================================================================================
 SECTION 2: PUBLISHED BENCHMARKS (XIA ET AL. 2025 & ZHANG ET AL. 2024)
-========================================================================================
+============================================================================================
 Luo Delta=0.260 eV: Uc=1.3868, <|vF|^-1>_g=3.596 | s_pm=0.1158, d_xy=0.1325, dx2=0.1060 | lead=B2g
 Luo Delta=0.300 eV: Uc=1.3690, <|vF|^-1>_g=3.791 | s_pm=0.1589, d_xy=0.1651, dx2=0.1437 | lead=B2g
 Luo Delta=0.367 eV: Uc=1.3099, <|vF|^-1>_g=4.140 | s_pm=0.3209, d_xy=0.2840, dx2=0.2326 | lead=A1g
-[PASS] Reproduced Xia et al. (2025) Luo model: Uc~1.30 eV, <|vF|^-1>_g~4.13 eV^-1, d_xy->s_pm at Delta_c~0.31 eV
+[PASS] Reproduced Xia et al. (2025) Luo model: Uc~1.31 eV, <|vF|^-1>_g~4.14 eV^-1, d_xy->s_pm near Delta_c~0.32 eV
 Xia3NN Delta=0.222 eV (U=1.25): Uc=1.3929 | s_pm=0.1761, d_xy=0.2440, dx2=0.1281 | lead=B2g
 Xia3NN Delta=0.300 eV (U=1.20): Uc=1.3269 | s_pm=0.2580, d_xy=0.2486, dx2=0.1744 | lead=A1g
-[PASS] Reproduced Xia et al. (2025) 3NN Wannier model: native Delta=0.222 eV -> B2g (d_xy), Uc~1.40 eV
+[PASS] Reproduced Xia et al. (2025) 3NN Wannier model: native Delta=0.222 eV -> B2g (d_xy), Uc~1.39 eV
 Zhang 25 GPa (JH=0.25U): Uc=1.1434 eV (Table 1 upper limit 1.05 eV)
   U=0.80: s_pm=0.137 (pi%=312.4), dxy=0.019, dx2=0.017 | Zhang Table 1: s=0.141, d=0.020
   U=0.90: s_pm=0.274 (pi%=243.7), dxy=0.039, dx2=0.028 | Zhang Table 1: s=0.290, d=0.041
@@ -21,9 +21,9 @@ Zhang 25 GPa (JH=0.25U): Uc=1.1434 eV (Table 1 upper limit 1.05 eV)
   U=1.05: s_pm=1.000 (pi%=160.1), dxy=0.193, dx2=0.100 | Zhang Table 1: s=1.264, d=0.330
 [PASS] Reproduced Zhang et al. (2024) 25 GPa Table 1 s_pm dominance and scale
 
-========================================================================================
+============================================================================================
 SECTION 3: FULL 12-PRESSURE DFT TRAJECTORY (JIANG ET AL. PRL 2025 TABLE II)
-========================================================================================
+============================================================================================
     P   Del    Uc   Uc0 |   s_pm   pi% |   d_xy   pi% |    dx2   pi% | U/Uc=0.90 s/xy/x2
  14.1 0.326 1.343 1.467 | 0.1495 371.2 | 0.1191  73.4 | 0.1070 184.2 | 0.262/0.191/0.187
  16.1 0.330 1.356 1.478 | 0.1352 385.3 | 0.1099  72.6 | 0.0971 192.5 | 0.260/0.190/0.187
@@ -43,16 +43,16 @@ SECTION 3: FULL 12-PRESSURE DFT TRAJECTORY (JIANG ET AL. PRL 2025 TABLE II)
   A1g (lam=0.2185): pi=+0.6900 (+315.7%), 0=-0.4715 | spin=+0.2381, chg=+0.0097, bare=-0.0293
     5-orb: zz-zz=+0.0859 (+39.3%) | xx-xx=-0.0217 (-9.9%) | zz<->xx=+0.0242 (+11.1%) | zx-zx=+0.0268 (+12.3%) | diag-zx=+0.1033 (+47.3%)
     pockets: {'gg': -0.1986, 'ga': -0.0684, 'gb': 0.5483, 'aa': -0.0189, 'ab': 0.1417, 'bb': -0.1856}
-    real-sp: {'perp_zz': 0.4106, 'perp_xx': 0.3315, 'on_zz': 0.1404, 'on_xx': -0.1379, 'nn_d_xx': -0.0, 'nnn_dxy_zz': 0.0, 'nnn_dxy_perp_zz': 0.0}
-  B2g (lam=0.1643): pi=+0.1279 (+77.8%), 0=+0.0365 | spin=+0.1644, chg=-0.0001, bare=+0.0000
+    real-sp: {'perp_zz': -0.4106, 'perp_xx': -0.3315, 'on_zz': -0.1404, 'on_xx': 0.1379, 'nn_d_xx': 0.0, 'nnn_dxy_zz': -0.0, 'nnn_dxy_perp_zz': -0.0}
+  B2g (lam=0.1643): pi=+0.1279 (+77.8%), 0=+0.0365 | spin=+0.1644, chg=-0.0001, bare=-0.0000
     5-orb: zz-zz=+0.0887 (+54.0%) | xx-xx=+0.0014 (+0.9%) | zz<->xx=+0.0201 (+12.3%) | zx-zx=+0.0029 (+1.7%) | diag-zx=+0.0512 (+31.2%)
     pockets: {'gg': 0.0244, 'ga': 0.0091, 'gb': 0.1246, 'aa': -0.0, 'ab': 0.0033, 'bb': 0.003}
-    real-sp: {'perp_zz': 0.0, 'perp_xx': 0.0, 'on_zz': 0.0, 'on_xx': -0.0, 'nn_d_xx': 0.0, 'nnn_dxy_zz': -0.3148, 'nnn_dxy_perp_zz': -0.2273}
+    real-sp: {'perp_zz': -0.0, 'perp_xx': -0.0, 'on_zz': -0.0, 'on_xx': 0.0, 'nn_d_xx': -0.0, 'nnn_dxy_zz': 0.3148, 'nnn_dxy_perp_zz': 0.2273}
   B1g (lam=0.1548): pi=+0.2521 (+162.8%), 0=-0.0972 | spin=+0.1568, chg=-0.0007, bare=-0.0013
     5-orb: zz-zz=+0.0641 (+41.4%) | xx-xx=+0.0123 (+8.0%) | zz<->xx=-0.0021 (-1.4%) | zx-zx=+0.0322 (+20.8%) | diag-zx=+0.0483 (+31.2%)
     pockets: {'gg': -0.001, 'ga': -0.0255, 'gb': 0.1933, 'aa': -0.006, 'ab': 0.0587, 'bb': -0.0647}
-    real-sp: {'perp_zz': -0.0, 'perp_xx': -0.0, 'on_zz': -0.0, 'on_xx': 0.0, 'nn_d_xx': -0.3027, 'nnn_dxy_zz': -0.0, 'nnn_dxy_perp_zz': -0.0}
-  Bare vertical V_perp matrix elements <v|K_Vp|v>: A1g=-0.20324, B2g=-8.527e-20, B1g=-0.07878
+    real-sp: {'perp_zz': 0.0, 'perp_xx': 0.0, 'on_zz': 0.0, 'on_xx': -0.0, 'nn_d_xx': 0.3027, 'nnn_dxy_zz': 0.0, 'nnn_dxy_perp_zz': 0.0}
+  Bare vertical V_perp matrix elements <v|K_Vp|v>: A1g=-0.20324, B2g=-3.670e-19, B1g=-0.07878
 [PASS] Exact sum rules (<1e-12), pure xx-xx <10% in ALL 3 channels, B2g(d_xy) uniquely immune to bare vertical V_perp (<1e-11)
 
 --- 3c. Grid convergence check at 19.7 GPa (U=1.20, JH=0.18) ---
@@ -74,9 +74,9 @@ SECTION 3: FULL 12-PRESSURE DFT TRAJECTORY (JIANG ET AL. PRL 2025 TABLE II)
   V_perp=0.40 eV: s_pm=0.2046, d_xy=0.1623, dx2=0.1487
 [PASS] V_perp suppresses s_pm linearly while leaving d_xy invariant (<0.001)
 
-========================================================================================
+============================================================================================
 SECTION 4: GAMMA-POCKET LIFSHITZ COLLAPSE (Delta) & INTERLAYER HOPPING |t_perp^z|
-========================================================================================
+============================================================================================
   Luo Delta=0.650 (n_g=132, E_gM=+0.0502, U=0.96): s_pm=0.3743 (pi%=225.7), dxy=0.1349, dx2=0.1310 (pi%=102.2) | lead=A1g
   Luo Delta=0.780 (n_g= 44, E_gM=+0.0058, U=1.08): s_pm=1.0692 (pi%=159.8), dxy=0.0189, dx2=0.0560 (pi%=211.2) | lead=A1g
   Luo Delta=0.800 (n_g=  0, E_gM=-0.0032, U=1.09): s_pm=0.0528 (pi%=537.8), dxy=0.0159, dx2=0.0621 (pi%=200.2) | lead=B1g
@@ -88,79 +88,179 @@ SECTION 4: GAMMA-POCKET LIFSHITZ COLLAPSE (Delta) & INTERLAYER HOPPING |t_perp^z
   Jiang19.7 |tpz|=0.420 (Uc0=1.137, Ucpi=1.225): s_pm=0.0754, dxy=0.1140 (pi%=23.9), dx2=0.0388 | lead=B2g
 [PASS] Reducing |t_perp^z| by 25-34% flips SDW to q_z=0 and pairing from s_pm to d_xy
 
-========================================================================================
-SECTION 5: FIRST MICROSCOPIC Fmmm (D2h) RPA -> A_g(s_pm + d_xy) AVOIDED CROSSING
-========================================================================================
---- 5a. Luo 2023 avoided crossing (U=1.20, JH=0.18) ---
-  Delta=0.295 | eta=0: s=0.1529, dxy=0.1600 | eta=0.05: lam0=0.1604, th=76.3d, W_dxy=0.944, g_nod=True | eta=0.10: lam0=0.1611, th=68.0d, W_dxy=0.860, g_nod=True | g_mix=0.0388
-  Delta=0.310 | eta=0: s=0.1720, dxy=0.1764 | eta=0.05: lam0=0.1772, th=67.9d, W_dxy=0.858, g_nod=True | eta=0.10: lam0=0.1786, th=57.7d, W_dxy=0.715, g_nod=True | g_mix=0.0389
-  Delta=0.320 | eta=0: s=0.1878, dxy=0.1894 | eta=0.05: lam0=0.1908, th=54.0d, W_dxy=0.654, g_nod=True | eta=0.10: lam0=0.1927, th=47.7d, W_dxy=0.547, g_nod=True | g_mix=0.0415
-  Delta=0.335 | eta=0: s=0.2180, dxy=0.2126 | eta=0.05: lam0=0.2187, th=19.1d, W_dxy=0.107, g_nod=True | eta=0.10: lam0=0.2205, th=27.3d, W_dxy=0.211, g_nod=True | g_mix=0.0481
-  Delta=0.367 | eta=0: s=0.3209, dxy=0.2840 | eta=0.05: lam0=0.3216, th= 4.3d, W_dxy=0.006, g_nod=False | eta=0.10: lam0=0.3232, th= 8.4d, W_dxy=0.021, g_nod=True | g_mix=0.0660
-  Native Luo diagnostics: gamma aspect k_(1,1)/k_(1,-1) at eta=0.05 = 0.9837, local diagonal amp |d_xy/s_pm|(gamma,[110]) = 9.44x
-[PASS] Exact 2x2 avoided crossing: g_mix=0.0418, strict B1g=0 (<1e-10), lam0 boost, native gamma-node onset at eta=0.10
+============================================================================================
+SECTION 5: Fmmm (D2h) DIAGONAL-HOPPING ANISOTROPY: UNMODIFIED MODELS VS. CROSSOVER WINDOW
+============================================================================================
+--- 5a. UNMODIFIED published crystal fields (Jiang 14.1-40 GPa, Luo 0.367 eV, Xia 3NN 0.222 eV) ---
+  Jiang P=14.1 (Del=0.326, U=1.15): | eta=0.05: lam=0.1495, W_B2g=0.37% | eta=0.10: lam=0.1494, W_B2g=1.40%
+    [U=0.88Uc=1.182]: | eta=0.05: lam=0.1997, W_B2g=0.27% | eta=0.10: lam=0.1993, W_B2g=1.03%
+  Jiang P=16.1 (Del=0.330, U=1.15): | eta=0.05: lam=0.1353, W_B2g=0.44% | eta=0.10: lam=0.1352, W_B2g=1.64%
+  Jiang P=19.7 (Del=0.336, U=1.15): | eta=0.05: lam=0.1213, W_B2g=0.39% | eta=0.10: lam=0.1213, W_B2g=1.46%
+    [U=0.88Uc=1.210]: | eta=0.05: lam=0.2019, W_B2g=0.23% | eta=0.10: lam=0.2015, W_B2g=0.87%
+  Jiang P=21.3 (Del=0.337, U=1.15): | eta=0.05: lam=0.1157, W_B2g=0.28% | eta=0.10: lam=0.1156, W_B2g=1.05%
+  Jiang P=25.7 (Del=0.345, U=1.15): | eta=0.05: lam=0.1035, W_B2g=0.27% | eta=0.10: lam=0.1034, W_B2g=1.01%
+  Jiang P=29.8 (Del=0.352, U=1.15): | eta=0.05: lam=0.0991, W_B2g=0.22% | eta=0.10: lam=0.0990, W_B2g=0.84%
+    [U=0.88Uc=1.252]: | eta=0.05: lam=0.2209, W_B2g=0.13% | eta=0.10: lam=0.2203, W_B2g=0.49%
+  Jiang P=40.0 (Del=0.377, U=1.15): | eta=0.05: lam=0.0823, W_B2g=0.09% | eta=0.10: lam=0.0822, W_B2g=0.34%
+    [U=0.88Uc=1.291]: | eta=0.05: lam=0.2281, W_B2g=0.06% | eta=0.10: lam=0.2273, W_B2g=0.23%
+  Jiang 19.7 GPa (U=1.22): eta=0.05 -> W_B2g=0.21%, eta=0.10 -> W_B2g=0.80%
+  Luo UNMOD (Del=0.367, U=1.20) eta=0.05: lam=0.3216, W_B2g=0.57% (th=4.33d), g_nod=False
+  Luo UNMOD (Del=0.367, U=1.20) eta=0.10: lam=0.3232, W_B2g=2.11% (th=8.36d), g_nod=True
+    Native Luo diagnostics: gamma aspect k_(1,1)/k_(1,-1) at eta=0.05 = 0.9837, local diagonal amp |d_xy/s_pm|(gamma,[110]) = 9.44x
+  Xia3NN UNMOD (Del=0.222) eta=0.05: U=1.20 -> W_A1g=0.04%, W_B2g=99.96% | U=1.25 -> W_A1g=0.04%, W_B2g=99.96%
+  Xia3NN UNMOD (Del=0.222) eta=0.10: U=1.20 -> W_A1g=0.14%, W_B2g=99.86% | U=1.25 -> W_A1g=0.16%, W_B2g=99.84%
+[PASS] ALL unmodified published models: max minority mixing = 0.57% (<1%) at eta=0.05, 2.11% (~2%) at eta=0.10; strict B1g=0 (<1e-10)
 
---- 5b. Xia3NN near-degeneracy (Delta=0.295, U=1.20) & Jiang 19.7 GPa (U=1.22) Fmmm ---
-  Xia3NN (0.295) eta=0.00: lam0=0.2457, A1g=1.000, B2g=0.000 (th= 0.0d), pi%=289.7, g_110/1-10=+0.13/+0.13, g_nod=False
-  Xia3NN (0.295) eta=0.05: lam0=0.2456, A1g=0.773, B2g=0.227 (th=28.4d), pi%=227.0, g_110/1-10=-0.82/+1.07, g_nod=True
-  Xia3NN (0.295) eta=0.10: lam0=0.2437, A1g=0.642, B2g=0.358 (th=36.8d), pi%=193.2, g_110/1-10=-1.06/+1.34, g_nod=True
-  Jiang19.7 eta=0.10: lam0=0.2217, A1g=0.992, B2g=0.008
-[PASS] Xia3NN bare Fmmm strain (eta=0.05) drives >22% B2g mixing (28.4 deg) & gamma-pocket nodes
+--- 5b. Conditional fine-tuning to the s_pm/d_xy crossover (Luo & Xia 3NN, U=1.20, JH=0.18) ---
+  Luo Del=0.295 | eta=0: s=0.1529, dxy=0.1600 | eta=0.05: lam0=0.1604, W_B2g=0.944 (76.3d) | eta=0.10: lam0=0.1611, W_B2g=0.860 (68.0d) | g_mix=0.0388
+  Luo Del=0.305 | eta=0: s=0.1652, dxy=0.1706 | eta=0.05: lam0=0.1712, W_B2g=0.899 (71.4d) | eta=0.10: lam0=0.1723, W_B2g=0.775 (61.7d) | g_mix=0.0385
+  Luo Del=0.310 | eta=0: s=0.1720, dxy=0.1764 | eta=0.05: lam0=0.1772, W_B2g=0.858 (67.9d) | eta=0.10: lam0=0.1786, W_B2g=0.715 (57.7d) | g_mix=0.0389
+  Luo Del=0.320 | eta=0: s=0.1878, dxy=0.1894 | eta=0.05: lam0=0.1908, W_B2g=0.654 (54.0d) | eta=0.10: lam0=0.1927, W_B2g=0.547 (47.7d) | g_mix=0.0415
+  Luo Del=0.323 | eta=0: s=0.1931, dxy=0.1937 | eta=0.05: lam0=0.1955, W_B2g=0.531 (46.8d) | eta=0.10: lam0=0.1975, W_B2g=0.479 (43.8d) | g_mix=0.0427
+  Luo Del=0.325 | eta=0: s=0.1969, dxy=0.1966 | eta=0.05: lam0=0.1988, W_B2g=0.436 (41.3d) | eta=0.10: lam0=0.2009, W_B2g=0.431 (41.1d) | g_mix=0.0435
+  Luo Del=0.330 | eta=0: s=0.2069, dxy=0.2043 | eta=0.05: lam0=0.2081, W_B2g=0.223 (28.2d) | eta=0.10: lam0=0.2101, W_B2g=0.313 (34.0d) | g_mix=0.0457
+  Luo Del=0.335 | eta=0: s=0.2180, dxy=0.2126 | eta=0.05: lam0=0.2187, W_B2g=0.107 (19.1d) | eta=0.10: lam0=0.2205, W_B2g=0.211 (27.3d) | g_mix=0.0481
+  Luo Del=0.345 | eta=0: s=0.2435, dxy=0.2310 | eta=0.05: lam0=0.2441, W_B2g=0.032 (10.3d) | eta=0.10: lam0=0.2454, W_B2g=0.090 (17.5d) | g_mix=0.0568
+  Luo Del=0.367 | eta=0: s=0.3209, dxy=0.2840 | eta=0.05: lam0=0.3216, W_B2g=0.006 ( 4.3d) | eta=0.10: lam0=0.3232, W_B2g=0.021 ( 8.4d) | g_mix=0.0660
+  Luo crossover summary: Delta_c=0.3243 eV (shift from pub 0.367: -42.7 meV), g_mix=0.0418, slope=0.41 eV^-1
+    eta=0.05: >=10% window [0.305, 0.336] (width 31.3 meV); >=20% window [0.314, 0.331] (width 16.8 meV)
+    eta=0.10: >=10% window [0.288, 0.344] (width 55.9 meV); >=20% window [0.302, 0.336] (width 33.9 meV)
+  Xia Del=0.285 | eta=0: s=0.2222, dxy=0.2316 | eta=0.05: lam0=0.2309, W_B2g=0.945 (76.5d) | eta=0.10: lam0=0.2286, W_B2g=0.857 (67.8d) | g_mix=0.0496
+  Xia Del=0.290 | eta=0: s=0.2338, dxy=0.2371 | eta=0.05: lam0=0.2370, W_B2g=0.772 (61.4d) | eta=0.10: lam0=0.2353, W_B2g=0.670 (54.9d) | g_mix=0.0483
+  Xia Del=0.292 | eta=0: s=0.2385, dxy=0.2394 | eta=0.05: lam0=0.2399, W_B2g=0.563 (48.6d) | eta=0.10: lam0=0.2384, W_B2g=0.549 (47.8d) | g_mix=0.0485
+  Xia Del=0.293 | eta=0: s=0.2409, dxy=0.2405 | eta=0.05: lam0=0.2417, W_B2g=0.434 (41.2d) | eta=0.10: lam0=0.2401, W_B2g=0.484 (44.1d) | g_mix=0.0485
+  Xia Del=0.295 | eta=0: s=0.2457, dxy=0.2428 | eta=0.05: lam0=0.2456, W_B2g=0.227 (28.4d) | eta=0.10: lam0=0.2437, W_B2g=0.358 (36.8d) | g_mix=0.0485
+  Xia Del=0.300 | eta=0: s=0.2580, dxy=0.2486 | eta=0.05: lam0=0.2570, W_B2g=0.058 (13.9d) | eta=0.10: lam0=0.2541, W_B2g=0.159 (23.5d) | g_mix=0.0485
+  Xia Del=0.305 | eta=0: s=0.2707, dxy=0.2548 | eta=0.05: lam0=0.2695, W_B2g=0.025 ( 9.0d) | eta=0.10: lam0=0.2659, W_B2g=0.082 (16.7d) | g_mix=0.0504
+  Xia3NN crossover summary: Delta_c=0.2927 eV (shift from pub 0.222: +70.7 meV), g_mix=0.0485, slope=1.26 eV^-1
+    eta=0.05: >=10% window [0.287, 0.298] (width 10.7 meV); >=20% window [0.289, 0.296] (width 6.1 meV)
+    eta=0.10: >=10% window [0.282, 0.304] (width 22.0 meV); >=20% window [0.287, 0.299] (width 11.8 meV)
+    Xia3NN (Del=0.295, eta=0.05) gamma diagonal gaps: g_110=+0.82, g_1m10=-1.07, nodal=True
+  Jiang 19.7 GPa crossover reference: Delta_c~0.2681 eV (shift from pub 0.336: -67.9 meV)
+[PASS] Crossover fine-tuning windows quantified: narrow 11-30 meV at bare strain eta=0.05, 43-71 meV from published crystal fields
 
-========================================================================================
-SECTION 6: MICROSCOPIC KASHIWAYA-TANAKA DIRECTIONAL BTK SPECTRA (Z0=3.0, Gamma=0.05)
-========================================================================================
+============================================================================================
+SECTION 6: MICROSCOPIC DIRECTIONAL BTK SPECTRA (Z0=3.0, Gamma=0.05): UNMODIFIED VS. TUNED
+============================================================================================
 
-  1. Jiang 19.7GPa pure s_pm (eta=0)
+  01. [UNMOD] Jiang 19.7GPa (Del=0.336) eta=0.00 (pure s_pm) (W_B2g=0.00%)
     [100]  : sigma(0)= 0.26, f_ABS=  0.0%, peak=(1.00,  1.31), V>0 peak=(1.00,  1.31)
     [110]  : sigma(0)= 0.28, f_ABS=  0.0%, peak=(1.00,  1.26), V>0 peak=(1.00,  1.26)
     [1-10] : sigma(0)= 0.28, f_ABS=  0.0%, peak=(1.00,  1.26), V>0 peak=(1.00,  1.26)
     22.5deg: sigma(0)= 0.89, f_ABS= 22.1%, peak=(0.70,  1.17), V>0 peak=(0.70,  1.17)
-    c-axis (unif): sigma(0)=0.327, peaks=[(0.4, 1.1), (1.0, 1.19)]
-    c-axis (dz2 ): sigma(0)=0.367, peaks=[(0.41, 1.19), (1.0, 1.13)]
-    pocket |Delta|/Delta_max: alpha=[0.25,0.32] (mean 0.29), gamma=[0.00,0.41], beta=[0.02,1.00], max(beta)/mean(alpha)=3.42
+    c-axis (unif): sigma(0)=0.327, peaks=[(0.4, 1.1), (1.0, 1.19)], peak_ratio=2.50
+    c-axis (dz2 ): sigma(0)=0.367, peaks=[(0.41, 1.19), (1.0, 1.13)], peak_ratio=2.44
+    pocket |Delta|/Delta_max: alpha=[0.25,0.32] (mean 0.29, DOS 16.9%, dz2 5.8%), gamma=[0.00,0.41] (DOS 53.8%), beta=[0.02,1.00] (DOS 29.3%), bare max(beta)/mean(alpha)=3.42
 
-  2. Jiang 19.7GPa Fmmm A_g (eta=0.10)
+  02. [UNMOD] Jiang 19.7GPa (Del=0.336) eta=0.05 (W_B2g=0.21%)
+    [100]  : sigma(0)= 0.27, f_ABS=  3.3%, peak=(1.00,  1.31), V>0 peak=(1.00,  1.31)
+    [110]  : sigma(0)= 0.28, f_ABS=  0.0%, peak=(1.00,  1.27), V>0 peak=(1.00,  1.27)
+    [1-10] : sigma(0)= 0.28, f_ABS=  0.0%, peak=(1.00,  1.25), V>0 peak=(1.00,  1.25)
+    22.5deg: sigma(0)= 0.90, f_ABS= 23.4%, peak=(0.71,  1.18), V>0 peak=(0.71,  1.18)
+    c-axis (unif): sigma(0)=0.323, peaks=[(0.4, 1.1), (1.0, 1.19)], peak_ratio=2.50
+    c-axis (dz2 ): sigma(0)=0.360, peaks=[(0.41, 1.19), (1.0, 1.13)], peak_ratio=2.44
+    pocket |Delta|/Delta_max: alpha=[0.26,0.32] (mean 0.29, DOS 16.9%, dz2 5.8%), gamma=[0.00,0.42] (DOS 53.8%), beta=[0.00,1.00] (DOS 29.3%), bare max(beta)/mean(alpha)=3.42
+
+  03. [UNMOD] Jiang 19.7GPa (Del=0.336) eta=0.10 (W_B2g=0.80%)
     [100]  : sigma(0)= 0.29, f_ABS=  6.4%, peak=(1.00,  1.31), V>0 peak=(1.00,  1.31)
     [110]  : sigma(0)= 0.28, f_ABS=  0.0%, peak=(1.00,  1.28), V>0 peak=(1.00,  1.28)
     [1-10] : sigma(0)= 0.27, f_ABS=  0.0%, peak=(1.00,  1.24), V>0 peak=(1.00,  1.24)
     22.5deg: sigma(0)= 0.93, f_ABS= 25.0%, peak=(0.74,  1.18), V>0 peak=(0.74,  1.18)
-    c-axis (unif): sigma(0)=0.312, peaks=[(0.4, 1.09), (1.0, 1.19)]
-    c-axis (dz2 ): sigma(0)=0.343, peaks=[(0.41, 1.18), (1.0, 1.13)]
-    pocket |Delta|/Delta_max: alpha=[0.26,0.33] (mean 0.29), gamma=[0.00,0.43], beta=[0.01,1.00], max(beta)/mean(alpha)=3.41
+    c-axis (unif): sigma(0)=0.312, peaks=[(0.4, 1.09), (1.0, 1.19)], peak_ratio=2.50
+    c-axis (dz2 ): sigma(0)=0.343, peaks=[(0.41, 1.18), (1.0, 1.13)], peak_ratio=2.44
+    pocket |Delta|/Delta_max: alpha=[0.26,0.33] (mean 0.29, DOS 16.9%, dz2 5.8%), gamma=[0.00,0.43] (DOS 53.8%), beta=[0.01,1.00] (DOS 29.3%), bare max(beta)/mean(alpha)=3.41
 
-  3. Xia3NN (0.295) Fmmm A_g (eta=0.05)
-    [100]  : sigma(0)= 0.83, f_ABS= 18.2%, peak=(0.90,  1.23), V>0 peak=(0.90,  1.23)
-    [110]  : sigma(0)= 0.27, f_ABS=  0.0%, peak=(1.00,  1.31), V>0 peak=(1.00,  1.31)
-    [1-10] : sigma(0)= 0.28, f_ABS=  0.0%, peak=(0.98,  1.15), V>0 peak=(0.98,  1.15)
-    22.5deg: sigma(0)= 1.29, f_ABS= 32.7%, peak=(0.00,  1.29), V>0 peak=(0.93,  1.18)
-    c-axis (unif): sigma(0)=0.288, peaks=[(0.54, 1.08), (0.99, 1.16)]
-    c-axis (dz2 ): sigma(0)=0.289, peaks=[(0.52, 1.17), (0.98, 1.12)]
+  04. [UNMOD] Luo (Del=0.367) eta=0.00 (pure s_pm) (W_B2g=0.00%)
+    [100]  : sigma(0)= 0.25, f_ABS=  0.0%, peak=(1.00,  1.31), V>0 peak=(1.00,  1.31)
+    [110]  : sigma(0)= 0.27, f_ABS=  0.0%, peak=(1.00,  1.26), V>0 peak=(1.00,  1.26)
+    [1-10] : sigma(0)= 0.27, f_ABS=  0.0%, peak=(1.00,  1.26), V>0 peak=(1.00,  1.26)
+    22.5deg: sigma(0)= 0.82, f_ABS= 17.0%, peak=(0.69,  1.17), V>0 peak=(0.69,  1.17)
+    c-axis (unif): sigma(0)=0.295, peaks=[(0.36, 1.09), (1.0, 1.18)], peak_ratio=2.78
+    c-axis (dz2 ): sigma(0)=0.309, peaks=[(0.36, 1.2), (1.0, 1.12)], peak_ratio=2.78
+    pocket |Delta|/Delta_max: alpha=[0.25,0.26] (mean 0.25, DOS 15.6%, dz2 5.2%), gamma=[0.05,0.35] (DOS 55.5%), beta=[0.01,1.00] (DOS 29.0%), bare max(beta)/mean(alpha)=3.94
 
-  4. Luo near-deg (0.310) Fmmm A_g (eta=0.10)
-    [100]  : sigma(0)= 2.98, f_ABS= 60.9%, peak=(0.00,  2.98), V>0 peak=(0.13,  1.01)
-    [110]  : sigma(0)= 0.25, f_ABS=  0.0%, peak=(1.00,  1.29), V>0 peak=(1.00,  1.29)
-    [1-10] : sigma(0)= 0.39, f_ABS=  0.0%, peak=(0.53,  1.20), V>0 peak=(0.53,  1.20)
-    22.5deg: sigma(0)= 1.67, f_ABS= 31.4%, peak=(0.00,  1.67), V>0 peak=(0.98,  1.14)
-    c-axis (unif): sigma(0)=0.301, peaks=[(0.52, 1.26), (0.99, 1.15)]
-    c-axis (dz2 ): sigma(0)=0.268, peaks=[(0.52, 1.4), (0.97, 1.13)]
+  05. [UNMOD] Luo (Del=0.367) eta=0.05 (W_B2g=0.57%)
+    [100]  : sigma(0)= 0.26, f_ABS=  0.9%, peak=(1.00,  1.31), V>0 peak=(1.00,  1.31)
+    [110]  : sigma(0)= 0.28, f_ABS=  0.0%, peak=(1.00,  1.28), V>0 peak=(1.00,  1.28)
+    [1-10] : sigma(0)= 0.26, f_ABS=  0.0%, peak=(1.00,  1.24), V>0 peak=(1.00,  1.24)
+    22.5deg: sigma(0)= 0.79, f_ABS= 15.2%, peak=(0.73,  1.17), V>0 peak=(0.73,  1.17)
+    c-axis (unif): sigma(0)=0.302, peaks=[(0.36, 1.08), (1.0, 1.18)], peak_ratio=2.78
+    c-axis (dz2 ): sigma(0)=0.319, peaks=[(0.36, 1.19), (1.0, 1.12)], peak_ratio=2.78
+    pocket |Delta|/Delta_max: alpha=[0.24,0.26] (mean 0.25, DOS 15.6%, dz2 5.2%), gamma=[0.01,0.37] (DOS 55.5%), beta=[0.01,1.00] (DOS 29.0%), bare max(beta)/mean(alpha)=3.96
 
-  5. Xia3NN native (0.222) pure d_xy
+  06. [UNMOD] Luo (Del=0.367) eta=0.10 (W_B2g=2.11%)
+    [100]  : sigma(0)= 0.29, f_ABS=  4.6%, peak=(0.99,  1.30), V>0 peak=(0.99,  1.30)
+    [110]  : sigma(0)= 0.29, f_ABS=  0.0%, peak=(1.00,  1.29), V>0 peak=(1.00,  1.29)
+    [1-10] : sigma(0)= 0.26, f_ABS=  0.0%, peak=(1.00,  1.22), V>0 peak=(1.00,  1.22)
+    22.5deg: sigma(0)= 0.80, f_ABS= 20.0%, peak=(0.77,  1.17), V>0 peak=(0.77,  1.17)
+    c-axis (unif): sigma(0)=0.308, peaks=[(0.37, 1.07), (1.0, 1.18)], peak_ratio=2.70
+    c-axis (dz2 ): sigma(0)=0.327, peaks=[(0.37, 1.18), (1.0, 1.12)], peak_ratio=2.70
+    pocket |Delta|/Delta_max: alpha=[0.23,0.26] (mean 0.25, DOS 15.6%, dz2 5.2%), gamma=[0.00,0.38] (DOS 55.5%), beta=[0.00,1.00] (DOS 29.0%), bare max(beta)/mean(alpha)=4.01
+
+  07. [UNMOD] Xia3NN (Del=0.222, U=1.25) eta=0.00 (pure d_xy) (W_B2g=100.00%)
     [100]  : sigma(0)= 5.26, f_ABS= 98.7%, peak=(0.00,  5.26), V>0 peak=(0.13,  1.46)
     [110]  : sigma(0)= 0.36, f_ABS=  0.0%, peak=(0.66,  1.29), V>0 peak=(0.66,  1.29)
     [1-10] : sigma(0)= 0.36, f_ABS=  0.0%, peak=(0.66,  1.29), V>0 peak=(0.66,  1.29)
     22.5deg: sigma(0)= 2.52, f_ABS= 47.7%, peak=(0.00,  2.52), V>0 peak=(0.65,  1.10)
-    c-axis (unif): sigma(0)=0.315, peaks=[(0.66, 1.26), (0.97, 1.21)]
-    c-axis (dz2 ): sigma(0)=0.261, peaks=[(0.68, 1.23), (0.98, 1.28)]
+    c-axis (unif): sigma(0)=0.315, peaks=[(0.66, 1.26), (0.97, 1.21)], peak_ratio=1.47
+    c-axis (dz2 ): sigma(0)=0.261, peaks=[(0.68, 1.23), (0.98, 1.28)], peak_ratio=1.44
 
-  6. Jiang 19.7GPa subleading dx2y2
+  08. [UNMOD] Xia3NN (Del=0.222, U=1.25) eta=0.05 (W_B2g=99.96%)
+    [100]  : sigma(0)= 5.14, f_ABS= 90.4%, peak=(0.00,  5.14), V>0 peak=(0.13,  1.43)
+    [110]  : sigma(0)= 0.35, f_ABS=  0.0%, peak=(0.64,  1.29), V>0 peak=(0.64,  1.29)
+    [1-10] : sigma(0)= 0.36, f_ABS=  0.0%, peak=(0.65,  1.29), V>0 peak=(0.65,  1.29)
+    22.5deg: sigma(0)= 2.43, f_ABS= 40.3%, peak=(0.00,  2.43), V>0 peak=(0.62,  1.10)
+    c-axis (unif): sigma(0)=0.316, peaks=[(0.64, 1.25), (0.93, 1.21)], peak_ratio=1.45
+    c-axis (dz2 ): sigma(0)=0.262, peaks=[(0.67, 1.23), (0.94, 1.27)], peak_ratio=1.40
+
+  09. [UNMOD] Xia3NN (Del=0.222, U=1.25) eta=0.10 (W_B2g=99.84%)
+    [100]  : sigma(0)= 5.01, f_ABS= 82.8%, peak=(0.00,  5.01), V>0 peak=(0.13,  1.41)
+    [110]  : sigma(0)= 0.34, f_ABS=  0.0%, peak=(0.62,  1.29), V>0 peak=(0.62,  1.29)
+    [1-10] : sigma(0)= 0.36, f_ABS=  0.0%, peak=(0.64,  1.28), V>0 peak=(0.64,  1.28)
+    22.5deg: sigma(0)= 2.34, f_ABS= 35.7%, peak=(0.00,  2.34), V>0 peak=(0.60,  1.11)
+    c-axis (unif): sigma(0)=0.313, peaks=[(0.63, 1.25), (0.89, 1.21)], peak_ratio=1.41
+    c-axis (dz2 ): sigma(0)=0.262, peaks=[(0.65, 1.23), (0.9, 1.27)], peak_ratio=1.38
+
+  10a. [TUNED] Luo (Del=0.320) eta=0.05 (W_B2g=65.40%)
+    [100]  : sigma(0)= 2.56, f_ABS= 47.3%, peak=(0.00,  2.56), V>0 peak=(0.69,  1.02)
+    [110]  : sigma(0)= 0.26, f_ABS=  0.0%, peak=(1.00,  1.29), V>0 peak=(1.00,  1.29)
+    [1-10] : sigma(0)= 0.39, f_ABS=  0.0%, peak=(0.52,  1.17), V>0 peak=(0.52,  1.17)
+    22.5deg: sigma(0)= 1.54, f_ABS= 30.0%, peak=(0.00,  1.54), V>0 peak=(0.97,  1.14)
+    c-axis (unif): sigma(0)=0.309, peaks=[(0.52, 1.22), (0.99, 1.15)], peak_ratio=1.90
+    c-axis (dz2 ): sigma(0)=0.282, peaks=[(0.52, 1.34), (0.98, 1.12)], peak_ratio=1.88
+
+  10b. [TUNED] Luo (Del=0.310) eta=0.10 (W_B2g=71.52%)
+    [100]  : sigma(0)= 2.98, f_ABS= 60.9%, peak=(0.00,  2.98), V>0 peak=(0.13,  1.01)
+    [110]  : sigma(0)= 0.25, f_ABS=  0.0%, peak=(1.00,  1.29), V>0 peak=(1.00,  1.29)
+    [1-10] : sigma(0)= 0.39, f_ABS=  0.0%, peak=(0.53,  1.20), V>0 peak=(0.53,  1.20)
+    22.5deg: sigma(0)= 1.67, f_ABS= 31.4%, peak=(0.00,  1.67), V>0 peak=(0.98,  1.14)
+    c-axis (unif): sigma(0)=0.301, peaks=[(0.52, 1.26), (0.99, 1.15)], peak_ratio=1.90
+    c-axis (dz2 ): sigma(0)=0.268, peaks=[(0.52, 1.4), (0.97, 1.13)], peak_ratio=1.87
+
+  11a. [TUNED] Xia3NN (Del=0.295) eta=0.05 (W_B2g=22.66%)
+    [100]  : sigma(0)= 0.83, f_ABS= 18.2%, peak=(0.90,  1.23), V>0 peak=(0.90,  1.23)
+    [110]  : sigma(0)= 0.27, f_ABS=  0.0%, peak=(1.00,  1.31), V>0 peak=(1.00,  1.31)
+    [1-10] : sigma(0)= 0.28, f_ABS=  0.0%, peak=(0.98,  1.15), V>0 peak=(0.98,  1.15)
+    22.5deg: sigma(0)= 1.29, f_ABS= 32.7%, peak=(0.00,  1.29), V>0 peak=(0.93,  1.18)
+    c-axis (unif): sigma(0)=0.288, peaks=[(0.54, 1.08), (0.99, 1.16)], peak_ratio=1.83
+    c-axis (dz2 ): sigma(0)=0.289, peaks=[(0.52, 1.17), (0.98, 1.12)], peak_ratio=1.88
+
+  11b. [TUNED] Xia3NN (Del=0.295) eta=0.10 (W_B2g=35.84%)
+    [100]  : sigma(0)= 1.22, f_ABS= 25.3%, peak=(0.00,  1.22), V>0 peak=(0.87,  1.18)
+    [110]  : sigma(0)= 0.26, f_ABS=  0.0%, peak=(1.00,  1.32), V>0 peak=(1.00,  1.32)
+    [1-10] : sigma(0)= 0.29, f_ABS=  0.0%, peak=(0.99,  1.14), V>0 peak=(0.99,  1.14)
+    22.5deg: sigma(0)= 1.38, f_ABS= 34.0%, peak=(0.00,  1.38), V>0 peak=(0.95,  1.18)
+    c-axis (unif): sigma(0)=0.290, peaks=[(0.57, 1.13), (0.99, 1.17)], peak_ratio=1.74
+    c-axis (dz2 ): sigma(0)=0.286, peaks=[(0.56, 1.23), (0.98, 1.13)], peak_ratio=1.75
+
+  12. [SUBLEAD] Jiang 19.7GPa (Del=0.336) eta=0.00 (pure dx2y2) (W_B2g=0.00%)
     [100]  : sigma(0)= 0.27, f_ABS=  0.0%, peak=(0.99,  1.30), V>0 peak=(0.99,  1.30)
     [110]  : sigma(0)= 6.25, f_ABS= 98.7%, peak=(0.00,  6.25), V>0 peak=(0.13,  1.63)
     [1-10] : sigma(0)= 6.25, f_ABS= 98.7%, peak=(0.00,  6.25), V>0 peak=(0.13,  1.63)
     22.5deg: sigma(0)= 2.35, f_ABS= 45.9%, peak=(0.00,  2.35), V>0 peak=(0.63,  1.08)
-    c-axis (unif): sigma(0)=0.263, peaks=[(0.66, 1.34), (0.98, 1.24)]
-    c-axis (dz2 ): sigma(0)=0.201, peaks=[(0.65, 1.51)]
+    c-axis (unif): sigma(0)=0.263, peaks=[(0.66, 1.34), (0.98, 1.24)], peak_ratio=1.48
+    c-axis (dz2 ): sigma(0)=0.201, peaks=[(0.65, 1.51)], peak_ratio=nan
 
-========================================================================================
-ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 181.01 s
-========================================================================================
+============================================================================================
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 165.37 s
+============================================================================================

@@ -1,13 +1,14 @@
-==============================================================================
+==================================================================================
 MODULE 0: OFFLINE REDUCED NASA CDAWEB DATA INTEGRITY & PROVENANCE
-==============================================================================
+==================================================================================
   Verified reduced_spacecraft_summary.json (174,084 bytes, SHA-256=9cfa1186c09a4943...)
+  Verified radial_selection_audit.json     (40,021 bytes, SHA-256=301ed662c6b61c03...)
   Raw NASA CDAWeb HAPI provenance: 20 CSV files, 996,067 rows, 55.72 MB
   Exact unit conversion: 1 nT au^2 = 2.812294e+14 Wb = 2.812294e+22 Mx
 
-==============================================================================
+==================================================================================
 MODULE 1: EXACT 3D GAUSS-LAW IDENTITY & SYNTHETIC SWITCHBACK / PSM AUDIT
-==============================================================================
+==================================================================================
   Badman Fig.5 2D @ 0.13 au (s_a=0.56, s_b=0.00):
     1/C_3D_exact = 1.1698 (MC 1.1700), m_B/E[B] = 0.9316, PSM/Gauss(sym B) = 1.1698x, PSM/Gauss(lognorm B) = 1.0901x (3-factor err=2.0e-16)
   Badman Fig.5 2D @ 1.00 au (s_a=0.90, s_b=0.00):
@@ -16,86 +17,111 @@ MODULE 1: EXACT 3D GAUSS-LAW IDENTITY & SYNTHETIC SWITCHBACK / PSM AUDIT
     1/C_3D_exact = 1.2261 (MC 1.2261), m_B/E[B] = 0.9131, PSM/Gauss(sym B) = 1.2261x, PSM/Gauss(lognorm B) = 1.1192x (3-factor err=0.0e+00)
   Observed 3D OMNI 1 au (s_a=0.879, s_b=0.489):
     1/C_3D_exact = 1.6584 (MC 1.6583), m_B/E[B] = 0.7584, PSM/Gauss(sym B) = 1.6584x, PSM/Gauss(lognorm B) = 1.2571x (3-factor err=3.5e-16)
-  Exact divergence-free S-fold tube cut: signed_flux = 10.000000 (true 10.000000), unsigned_flux = 30.000000 (3.0x overcount!)
+  Exact divergence-free S-fold tube cut: signed_flux = 10.000000 (true 10.000000), unsigned_flux = 30.000000 (3.0x overcount)
 
-==============================================================================
-MODULE 2: REAL NASA CDAWEB 1-MIN EXACT 3-FACTOR VERIFICATION (0.046-1.00 AU)
-==============================================================================
-  Regime                 | N_d | <R>   | Gauss  | 1m|Br| | f_rev | AppAs  | PSM    | PSM/G  | 1/C3D  | m/u   | ca/cb
-  psp_e22                |   1 | 0.084 |  3.412 |  3.412 | 0.000 |  3.510 |  3.582 |  1.050 |  1.040 | 1.005 | 1.004  [dayMean G=3.412, PSM=3.584]
-  psp_e17                |   1 | 0.066 |  1.049 |  2.102 | 0.275 |  1.065 |  2.411 |  2.299 |  2.131 | 1.075 | 1.004  [dayMean G=1.049, PSM=2.397]
-  psp_e1_e3              |  30 | 0.193 |  2.029 |  2.072 | 0.031 |  2.134 |  2.528 |  1.246 |  1.215 | 1.017 | 1.008  [dayMean G=2.029, PSM=2.528]
-  psp_e1_e5              |  48 | 0.188 |  1.902 |  1.939 | 0.030 |  2.001 |  2.520 |  1.325 |  1.211 | 1.085 | 1.009  [dayMean G=1.902, PSM=2.363]
-  psp_cr34_mid           |   9 | 0.481 |  1.522 |  1.680 | 0.108 |  1.711 |  1.803 |  1.185 |  1.600 | 0.940 | 0.788  [dayMean G=1.631, PSM=2.363]
-  psp_cr34_out           |  40 | 0.876 |  1.808 |  2.240 | 0.177 |  1.980 |  2.678 |  1.481 |  1.726 | 0.830 | 1.033  [dayMean G=1.792, PSM=2.787]
-  omni_5cr               |  76 | 1.000 |  1.949 |  2.506 | 0.187 |  2.145 |  3.023 |  1.551 |  1.672 | 0.835 | 1.111  [dayMean G=1.955, PSM=3.032]
+==================================================================================
+MODULE 2: REAL NASA CDAWEB 1-MIN 3-FACTOR VERIFICATION & DAY-SELECTION AUDIT
+==================================================================================
+  Regime         | N_all | All_G | N_i | <R>   | PoolG | DayG+-SEM   | Shift  | PSM   | PSM/G | 1/C3D | m/u   | ca/cb
+  psp_e22        |     5 | 3.160 |   1 | 0.084 | 3.412 | 3.412+-0.000 |  +8.0% | 3.582 | 1.050 | 1.040 | 1.005 | 1.004
+  psp_e17        |     4 | 1.517 |   1 | 0.066 | 1.049 | 1.049+-0.000 | -30.9% | 2.411 | 2.299 | 2.131 | 1.075 | 1.004
+  psp_e1_e3      |    36 | 2.007 |  30 | 0.193 | 2.029 | 2.029+-0.064 |  +1.1% | 2.528 | 1.246 | 1.215 | 1.017 | 1.008
+  psp_e1_e5      |    62 | 1.823 |  48 | 0.188 | 1.902 | 1.902+-0.055 |  +4.3% | 2.520 | 1.325 | 1.211 | 1.085 | 1.009
+  psp_cr34_mid   |    16 | 1.579 |   9 | 0.481 | 1.522 | 1.631+-0.187 |  -3.6% | 1.803 | 1.185 | 1.600 | 0.940 | 0.788
+  psp_cr34_out   |    87 | 1.446 |  40 | 0.876 | 1.808 | 1.792+-0.129 | +25.0% | 2.678 | 1.481 | 1.726 | 0.830 | 1.033
+  omni_5cr       |   135 | 1.644 |  76 | 1.000 | 1.949 | 1.955+-0.130 | +18.5% | 3.023 | 1.551 | 1.672 | 0.835 | 1.111
   Exact 3-factor identity verified on ALL 205 HCS-free interior days (max rel err = 3.83e-16) and ALL pooled regimes (max rel err = 3.00e-16).
-  Ultra-close (<0.08 au, min 0.0459 au = 9.86 R_sun): E22 Gauss_6h=3.003 (f_rev=0.036), E23 Gauss_6h=3.839 (f_rev=0.029) nT au^2
-  Averaging-timescale curves <| <R^2 B_R>_tau |> [nT au^2] (tau = 1m -> 1h -> 6h -> 12h -> 24h):
-    psp_e22       : 1m:3.289 -> 60m:3.279 -> 360m:3.210 -> 720m:3.198 -> 1440m:3.209
-    psp_e1_e5     : 1m:1.884 -> 60m:1.845 -> 360m:1.833 -> 720m:1.829 -> 1440m:1.823
-    psp_cr34_out  : 1m:2.140 -> 60m:1.963 -> 360m:1.702 -> 720m:1.591 -> 1440m:1.476
-    omni_5cr      : 1m:2.287 -> 60m:2.114 -> 360m:1.854 -> 720m:1.740 -> 1440m:1.644
+  1-min E1-E5 radial spread (NOT flat within 5%):
+    Pooled interior 0.30-0.60 au = 1.522 (-20.0% vs inner 1.902; N=9 days, day-mean=1.631+-0.187; Sep 2019 N=7 mean=1.825, Jan 2020 N=2 mean=0.953 with 2x minute weight)
+    All-day 24-hr means span 1.446 to 1.823 (-20.7% drop at 0.60-0.95 au)
+    Day-selection shift (pooled interior vs all-days): E1-E5 +4.3%, 0.30-0.60 -3.6%, 0.60-0.95 +25.0%, OMNI 5CR +18.5%
+  Ultra-close SC25 max (<0.08 au, R_min=0.0459 au = 9.86 R_sun): E22 Gauss_6h=3.003 (f_rev=0.036), E23 Gauss_6h=3.839 (f_rev=0.029) nT au^2
 
-==============================================================================
-MODULE 3: MULTI-YEAR MULTI-SPACECRAFT CONSERVATION & OUT-OF-ECLIPTIC TEST
-==============================================================================
+==================================================================================
+MODULE 3: EXTENDED 0.046-1.00 AU RADIAL AUDIT, DAY SELECTION & OUT-OF-ECLIPTIC
+==================================================================================
   CR 2098 OMNI: R^2 1d=1.680, raw|Bx| 1d=1.627, 1h=2.053 (Linker+2017: 1.67 / 2.07)
   CR 2163 OMNI: R^2 1d=3.033, raw|Bx| 1d=2.981, raw 1h=3.540 (Petrie+2025 Fig.17: 3.54)
-  Badman E1-E5 (2018-10-31..2020-06-30): OMNI 1d=1.689 (raw 1.695, Liu+2026 ~1.65-1.70), PSP<0.3au 1d=1.762 vs date-matched OMNI=1.854
-  8-yr (2018-2025): OMNI=2.264, PSP<0.3au=2.281 (date-matched OMNI=2.339, ratio=0.975)
   6-yr (2020-2025): OMNI=2.440, PSP<0.3au=2.422, SolO=2.409
-  2025 SC25 surge:  OMNI=3.381, PSP<0.3au=3.156, SolO=3.186
-  SolO out-of-ecliptic |lat|>=10 deg (N=268d, <|lat|>=14.26 deg, max=16.83 deg): SolO=3.090+-0.076 vs OMNI=3.297+-0.113 (ratio=0.9372)
-  SolO 2025-2026 |lat|<5 deg (N=155d): SolO=2.922 vs OMNI=3.172 (ratio=0.9214) => latitudinal ratio hi/lo = 1.0171 (+1.71%)
-  PSP R<0.13 au (N=86d, <R>=0.0897 au): PSP=2.293 vs OMNI=2.456 (ratio=0.9333)
 
-==============================================================================
-MODULE 4: EXACT JENSEN THEOREM ON M_r & FILLING-FACTOR LAW (LIU+2026 TABLE 1)
-==============================================================================
-  Exact Quadrature Verification of Jensen Theorem (Gaussian tilt FWHM=85 deg):
-    x = 0.0: E[M_r]/E[B_r] = 1.000000000000000, E[|M_r|]/E[|B_r|] = 1.000000
-    x = 0.4: E[M_r]/E[B_r] = 1.000000000000000, E[|M_r|]/E[|B_r|] = 1.007222
-    x = 0.6: E[M_r]/E[B_r] = 1.000000000000000, E[|M_r|]/E[|B_r|] = 1.024076
-    x = 0.8: E[M_r]/E[B_r] = 1.000000000000000, E[|M_r|]/E[|B_r|] = 1.088215
-    x = 0.9: E[M_r]/E[B_r] = 1.000000000000000, E[|M_r|]/E[|B_r|] = 1.220158
+  1-hr Radial-Bin & Day-Selection Sensitivity Audit (Date-Matched to 1 au OMNI):
+  [PSP Badman E1-E5 (2018-2020 Min)]
+    [0.13,0.30) <R>=0.211: N=  76 All=1.762+-0.056 vs OMNI_dm=1.854 (ratio=0.9505+-0.0700) | Int(N= 68,89.5%)=1.850 (shift= +5.0%, vs OMNI_int=2.078 rat=0.8904) | Pure80=1.834 ( +4.1%)
+    [0.30,0.60) <R>=0.457: N= 122 All=1.623+-0.062 vs OMNI_dm=1.466 (ratio=1.1071+-0.0744) | Int(N= 83,68.0%)=1.704 (shift= +5.0%, vs OMNI_int=1.699 rat=1.0028) | Pure80=1.852 (+14.1%)
+    [0.60,0.95) <R>=0.818: N= 259 All=1.458+-0.054 vs OMNI_dm=1.684 (ratio=0.8658+-0.0467) | Int(N=118,45.6%)=1.756 (shift=+20.4%, vs OMNI_int=1.995 rat=0.8799) | Pure80=1.999 (+37.1%)
+  [PSP Full 8-yr (2018-2025)]
+    [0.04,0.13) <R>=0.090: N=  82 All=2.317+-0.104 vs OMNI_dm=2.428 (ratio=0.9541+-0.0741) | Int(N= 40,48.8%)=2.563 (shift=+10.6%, vs OMNI_int=2.709 rat=0.9461) | Pure80=2.664 (+15.0%)
+    [0.13,0.30) <R>=0.216: N= 272 All=2.272+-0.051 vs OMNI_dm=2.312 (ratio=0.9828+-0.0356) | Int(N=221,81.2%)=2.414 (shift= +6.2%, vs OMNI_int=2.497 rat=0.9667) | Pure80=2.407 ( +5.9%)
+    [0.30,0.60) <R>=0.459: N= 600 All=2.207+-0.045 vs OMNI_dm=2.274 (ratio=0.9707+-0.0286) | Int(N=388,64.7%)=2.419 (shift= +9.6%, vs OMNI_int=2.695 rat=0.8978) | Pure80=2.551 (+15.6%)
+    [0.60,0.95) <R>=0.736: N=1071 All=2.178+-0.041 vs OMNI_dm=2.228 (ratio=0.9774+-0.0237) | Int(N=555,51.8%)=2.497 (shift=+14.7%, vs OMNI_int=2.528 rat=0.9879) | Pure80=2.754 (+26.5%)
+  [SolO Full 6-yr (2020-2025)]
+    [0.25,0.60) <R>=0.436: N= 473 All=2.551+-0.054 vs OMNI_dm=2.649 (ratio=0.9631+-0.0311) | Int(N=338,71.5%)=2.859 (shift=+12.1%, vs OMNI_int=2.913 rat=0.9814) | Pure80=2.890 (+13.3%)
+    [0.60,0.95) <R>=0.814: N=1131 All=2.366+-0.042 vs OMNI_dm=2.410 (ratio=0.9816+-0.0226) | Int(N=710,62.8%)=2.703 (shift=+14.3%, vs OMNI_int=2.747 rat=0.9840) | Pure80=3.011 (+27.3%)
+    [0.95,1.05) <R>=0.977: N= 196 All=2.361+-0.112 vs OMNI_dm=2.327 (ratio=1.0146+-0.0556) | Int(N=116,59.2%)=2.458 (shift= +4.1%, vs OMNI_int=2.690 rat=0.9138) | Pure80=2.951 (+25.0%)
+  OMNI badman_e1_e5      : All_1d=1.689, Int_1d=1.912 (shift=+13.2%), Pure80=2.354 (+39.3%) > 1h|Br|=2.195
+  OMNI eight_yr_2018_2025: All_1d=2.264, Int_1d=2.557 (shift=+13.0%), Pure80=3.053 (+34.9%) > 1h|Br|=2.824
+  OMNI six_yr_2020_2025  : All_1d=2.440, Int_1d=2.759 (shift=+13.0%), Pure80=3.240 (+32.8%) > 1h|Br|=3.017
+  SolO |lat|>=10 deg (N=268d, <|lat|>=14.26 deg, max=16.83 deg):
+    All-day:  SolO=3.090+-0.076 vs OMNI=3.297+-0.113 (ratio=0.9372, hi/lo=1.0171 = +1.71%)
+    Interior: SolO=3.322 (N=204) vs OMNI_int=3.319 (ratio=1.0008, shift=+7.5%)
+
+==================================================================================
+MODULE 4: EXACT JENSEN & MEDIAN THEOREMS ON M_r + FILLING-FACTOR LAW (LIU+2026)
+==================================================================================
+  Exact Quadrature & MC Verification (Gaussian tilt FWHM=85 deg):
+    x = 0.0: E[M_r]/E[B_r] = 1.000000000000000, E[|M_r|]/E[|B_r|] = 1.000000, med(B_r/M_r | same-sign) = 1.00000
+    x = 0.4: E[M_r]/E[B_r] = 1.000000000000000, E[|M_r|]/E[|B_r|] = 1.007222, med(B_r/M_r | same-sign) = 0.99863
+    x = 0.6: E[M_r]/E[B_r] = 1.000000000000000, E[|M_r|]/E[|B_r|] = 1.024076, med(B_r/M_r | same-sign) = 0.99406
+    x = 0.8: E[M_r]/E[B_r] = 1.000000000000000, E[|M_r|]/E[|B_r|] = 1.088215, med(B_r/M_r | same-sign) = 0.97196
+    x = 0.9: E[M_r]/E[B_r] = 1.000000000000000, E[|M_r|]/E[|B_r|] = 1.220158, med(B_r/M_r | same-sign) = 0.92103
   Liu+2026 Table 1 (16 annuli x<=0.80):
     1-param filling-factor law y = 1 + 1.3816 x^2: RMS = 0.0422 (3-param quad RMS = 0.0277)
-    Implied filling factor f = (eta_tr/eta_los)^2 / (1+k)^2: 0.176 (ratio=1.0) to 0.346 (ratio=1.4)
+    Implied filling factor f = (eta_tr/eta_los)^2/(1+k)^2: 0.176 (ratio=1.0) to 0.346 (ratio=1.4)
 
-==============================================================================
-MODULE 5: EXACT PFSS SPHERICAL-HARMONIC CENTER-TO-LIMB TRANSFER & FULL-L TEST
-==============================================================================
+==================================================================================
+MODULE 5: EXACT PFSS CENTER-TO-LIMB TRANSFER (AUTHENTIC PUBLISHED LAWS ONLY)
+==================================================================================
   Exact PFSS source-surface transfer weights (Rss=2.5): W1=0.5814, W2=0.2649, W3=0.1119 (W3/W1=0.1924)
   Full-l PFSS axial-dipole validation: err = 5.55e-17
-  Law                    | A_ax   | A_eq   | PFSS_Min | B0=7.25 | PFSS_Max | B0=7.25 | Max/Min
-  Liu+2026 Table 1       |  1.543 |  1.228 |   1.5333 |  1.5340 |   1.0466 |  1.0780 |   0.683
-  Petrie+2025 (2.0-1.5)  |  1.731 |  1.922 |   1.6096 |  1.6163 |   1.9714 |  1.9671 |   1.225
-  Petrie+2025 (2.15-1.5) |  1.801 |  2.049 |   1.6425 |  1.6513 |   2.1129 |  2.1073 |   1.286
-  Wang+2022 / Ulrich92   |  3.000 |  4.000 |   2.4692 |  2.4959 |   4.2925 |  4.2635 |   1.738
-  Sinjan24 no-PSF 362km  |  1.499 |  1.346 |   1.6120 |  1.6154 |   1.3104 |  1.3137 |   0.813
-  Sinjan24 PSF ~762km    |  1.665 |  1.804 |   1.6416 |  1.6525 |   1.8595 |  1.8530 |   1.133
+  Calibration Law                      | A_ax  | A_eq  | PFSS_Min | B0=7.25 | PFSS_Max | B0=7.25 | Max/Min
+  Liu+2026 Table 1 (Br/Mr)             | 1.543 | 1.228 |   1.5333 |  1.5340 |   1.0466 |  1.0780 |   0.683
+  Sinjan24 HMI 362.5km MDI (noPSF)     | 1.318 | 1.210 |   1.4013 |  1.4047 |   1.1863 |  1.1892 |   0.847
+  Sinjan24 HMI 362.5km MDI 30G         | 1.344 | 1.221 |   1.4389 |  1.4453 |   1.1940 |  1.1976 |   0.830
+  Sinjan24 HMI 362.5km MDI 200G        | 1.264 | 1.153 |   1.3696 |  1.3761 |   1.1340 |  1.1358 |   0.828
+  Sinjan24 HMI 362.5km MILOS (noPSF)   | 1.502 | 1.350 |   1.6163 |  1.6197 |   1.3146 |  1.3183 |   0.813
+  Petrie+2025 SOPHISM (2.0-1.5)        | 1.731 | 1.922 |   1.6096 |  1.6163 |   1.9714 |  1.9671 |   1.225
+  Petrie+2025 SOPHISM (2.15-1.5)       | 1.801 | 2.049 |   1.6425 |  1.6513 |   2.1129 |  2.1073 |   1.286
+  Wang+2022 / Ulrich92 (MWO/WSO 5250)  | 3.000 | 4.000 |   2.4692 |  2.4959 |   4.2925 |  4.2635 |   1.738
+  Diagnostic (SO/PHI-FDT 761.5 km pixel binning, 50G, NOT HMI PSF):
+    MDI-like (Fig.8): A_ax=1.485, A_eq=1.443 (A_eq/A_ax=0.972 < 1, STILL limb-peaked)
+    MILOS    (Fig.5): A_ax=1.727, A_eq=1.827 (A_eq/A_ax=1.058)
 
-==============================================================================
-MODULE 6: CH PERIMETER DUTY-CYCLE BOUND & UNIFIED MULTI-PHASE CLOSURE AUDIT
-==============================================================================
-  CH perimeter duty-cycle bound: matching w_eff=1-2 deg (100% counted) with partially open
-    EUV-bright strip (f_open=0.25-0.50) requires true physical width w_phys >= 2-8 deg.
+==================================================================================
+MODULE 6: CH PERIMETER DUTY-CYCLE BOUND & NON-CIRCULAR ERROR-BUDGET DECOMPOSITION
+==================================================================================
+  CH perimeter duty-cycle bound: matching w_eff=1-2 deg (100% counted) with f_open=0.25-0.50
+    requires physical boundary width w_phys >= w_eff / f_open = 2-8 deg (24-97 Mm).
   Oct 2014 area bound (Phi=1e15 Wb, B_CH=2.5 G): A_req=4.00e12 km^2 (65.8% of solar surface)
   Oct 2014 area bound (Phi=1e15 Wb, B_CH=3.0 G): A_req=3.33e12 km^2 (54.8% of solar surface)
 
-  Rice & Yeates (2026) eclipse-constrained coronal outflow factor: K_out = 0.76/0.55 = 1.3818
-  EXACT zero-free-parameter CR 2163 test: raw HMI=1.173, Petrie-cal=2.133 (K_mag=1.818),
-    Petrie-cal * K_out = 2.948 nT au^2 vs OMNI 1d=3.033 (ICME-clean=2.760) -> residual 0.936
-  EXACT 22-yr (2000-2022) Frost+2022/Rice+2026 test: R_req(raw HMI)=2.545, K_mag_cyc(1.771) * K_out(1.382) = 2.447 -> residual 1.040
+  Exact Primary-Source Benchmarks (NO eyeballed figure fluxes):
+    CR 2098 (Linker+2017): raw HMI PFSS(2.5)=0.650 vs cleaned 1.6055 -> R_req = 2.470x
+    CR 2101 (Linker+2021): raw HMI CH=0.548-0.676 vs cleaned 1.628 -> R_req = 2.41-2.97x (MHD MIDM obscuration = 1.363x)
+    PSP E1-E5 (Badman+2021 ADAPT PFSS 1.2-1.8): cleaned Gauss PSP=1.674-1.807, OMNI=1.605 -> ADAPT ratio = 0.89-1.51x
+    Oct 2014 (Heinemann+2024): cleaned OMF=3.556 vs 6-Rss unscaled PFSS=1.778 (R_req=2.00x, range 1.32-2.78x)
+    CR 2163 (Petrie+2025): raw HMI PFSS(2.5)=1.173, Petrie cal=2.133 (K_mag=1.818), cleaned OMNI=2.760 (unclean 3.033) -> R_req = 2.352x
+    2000-2022 (Rice & Yeates 2026): K_out = 0.76/0.55 = 1.3818; residual factor above MDI/1.4xHMI = 1/0.76 = 1.316x (equiv. raw-HMI target 1.40/0.76 = 1.842x; 0.55 cancels, NOT an independent closure test)
 
-  Benchmark Epoch              | Obs_cln | RawHMI | R_req | Outflow | Liu*Out | Mag*Out [lo, hi]   | Resid
-  CR 2098 (2010 min/rise)      |   1.605 |  0.655 |  2.45 |    1.38 |    2.12 |  2.27 [2.14,2.39] |  1.08
-  PSP E1-E5 (2018-2020 min)    |   1.807 |  0.900 |  2.01 |    1.38 |    2.12 |  2.27 [2.14,2.39] |  0.89
-  Oct 2014 (SC24 reversal)     |   3.556 |  1.550 |  2.29 |    1.38 |    1.45 |  2.67 [2.51,2.83] |  0.86
-  CR 2163 (May 2015 max/dec)   |   2.760 |  1.173 |  2.35 |    1.38 |    1.45 |  2.67 [2.51,2.83] |  0.88
-  2000-2022 22-yr avg (raw)    |   2.545 |  1.000 |  2.55 |    1.38 |    1.78 |  2.49 [2.32,2.65] |  1.02
+  Non-Circular Sensitivity Matrix (ALL K_mag taken directly from Module 5 PFSS transfer):
+  Calibration Law (from Module 5)      | CR2098 alone  | CR2098 +K_out | CR2163 alone  | CR2163 +K_out | CycAvg vs 1.842
+  Liu+2026 Table 1 (Br/Mr)             | 1.53 (-37.9%) | 2.12 (-14.2%) | 1.05 (-55.5%) | 1.45 (-38.5%) | 1.290 (-30.0%)
+  Sinjan24 HMI 362.5km MDI (noPSF)     | 1.40 (-43.3%) | 1.94 (-21.6%) | 1.19 (-49.6%) | 1.64 (-30.3%) | 1.294 (-29.8%)
+  Sinjan24 HMI 362.5km MILOS (noPSF)   | 1.62 (-34.6%) | 2.23 ( -9.6%) | 1.31 (-44.1%) | 1.82 (-22.8%) | 1.465 (-20.4%)
+  Petrie+2025 SOPHISM (2.0-1.5)        | 1.61 (-34.8%) | 2.22 (-10.0%) | 1.97 (-16.2%) | 2.72 (+15.8%) | 1.791 ( -2.8%)
+  Petrie+2025 SOPHISM (2.15-1.5)       | 1.64 (-33.5%) | 2.27 ( -8.1%) | 2.11 (-10.2%) | 2.92 (+24.1%) | 1.878 ( +1.9%)
+  Wang+2022 / Ulrich92 (MWO/WSO 5250)  | 2.47 ( -0.0%) | 3.41 (+38.1%) | 4.29 (+82.5%) | 5.93 (+152.2%) | 3.381 (+83.5%)
+  Petrie+2025 EXACT CR2163 map (1.818) | ---           | ---           | 1.82 (-22.7%) | 2.51 ( +6.8%) | Pred=2.948 vs 2.760 (uncln 3.033)
 
-==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 0.32 s (exit 0).
-==============================================================================
+==================================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 0.38 s (exit 0).
+==================================================================================

@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-004010 (PC-4010):
+Self-contained verification script for Physics Commons PC-004010 (PC-4010, Issue #11757 rev-1):
   Part I:  Gradient-flow / SFTE renormalization and power-divergence structure
            for h_pi^1 (|Delta I| = 1) and isotensor (|Delta I| = 2) HPV.
   Part II: Relativistic spin-1/2 finite-volume 2 + J -> 2 Lellouch-Luscher
-           mapping (including ^3P_0-^3F_4 mixing) for |Delta I| = 2 pp scattering.
+           mapping (including ^3P_0-^3F_4 mixing) for |Delta I| = 2 pp scattering,
+           incorporating Iritani et al. (1703.07210) physical-pole attribution,
+           CalLat (1508.00886) Table II level comparisons, and L/a=24 q^4 ERE
+           parameter-uncertainty & correlation-sensitivity Monte Carlo ensembles.
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network or external files.
 """
@@ -14,7 +17,7 @@ from math import factorial
 import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.interpolate import CubicSpline, PchipInterpolator
-from scipy.optimize import brentq
+from scipy.optimize import brentq, minimize_scalar
 from scipy.special import spence, sph_harm_y
 
 # =============================================================================
@@ -59,7 +62,6 @@ def verify_part1():
     gR = [gm @ PR for gm in gE]
 
     # Matrix identity before Grassmann sign (-1): (gL)_{ab}(gL)_{cd} = -(gL)_{ad}(gL)_{cb}
-    # (multiplying by the Grassmann (-1) gives +1 for anticommuting fermion bilinears)
     assert np.allclose(
         sum(np.einsum("ab,cd->adcb", gm, gm) for gm in gL),
         -sum(np.einsum("ad,cb->adcb", gm, gm) for gm in gL),
@@ -70,7 +72,6 @@ def verify_part1():
     )
 
     # Anti-Hermitian SU(3) generators T^A = -i lambda^A / 2 (2601.18883 convention):
-    # T^A_{ab} T^A_{cd} = -1/2 (delta_{ad} delta_{bc} - (1/3) delta_{ab} delta_{cd})
     lam = [
         np.array([[0, 1, 0], [1, 0, 0], [0, 0, 0]], dtype=complex),
         np.array([[0, -1j, 0], [1j, 0, 0], [0, 0, 0]], dtype=complex),
@@ -97,12 +98,10 @@ def verify_part1():
     for Nc_int in [3, 4, 5]:
         Nc = Fraction(Nc_int)
         CF = (Nc * Nc - 1) / (2 * Nc)
-        # 2601.18883 App. D eq:DeltaLVLLdd [Fierzed dd] in (L_dir, L_cross):
         M_dd_dx = np.array([
             [-3 * CF - Fraction(11, 2 * Nc), Fraction(11, 2)],
             [Fraction(11, 2), -3 * CF - Fraction(11, 2 * Nc)],
         ], dtype=object)
-        # 2601.18883 App. D eq:DeltaLV1LLud, eq:DeltaLV8LLud [un-Fierzed ud] converted from (V1, V8) to (dir, cross):
         T = np.array([[Fraction(1), Fraction(1, Nc)], [Fraction(0), Fraction(-2)]], dtype=object)
         Tinv = np.array([[Fraction(1), Fraction(1, 2 * Nc)], [Fraction(0), Fraction(-1, 2)]], dtype=object)
         M_ud_18 = np.array([
@@ -110,11 +109,9 @@ def verify_part1():
             [Fraction(-11), -10 * Nc + 19 * CF],
         ], dtype=object)
         M_ud_dx = Tinv @ M_ud_18 @ T
-        # Exact 2310.13051 finite evanescent-compensating counterterm for K_{F1} = -L_cross/2:
         Delta_ev_dx = np.array([[Fraction(0), Fraction(-1)], [Fraction(0), Nc]], dtype=object)
         assert np.all(M_ud_dx - (M_dd_dx + Delta_ev_dx) == 0)
 
-        # Verify naive O^{Delta I=2} failure vs restored exact eigenoperator status at N_c=3
         if Nc_int == 3:
             c_uu = -3 * CF - Fraction(11, 2 * Nc) + Fraction(11, 2)
             assert c_uu == Fraction(-1, 3)
@@ -123,7 +120,6 @@ def verify_part1():
             restored_ratios = ((M_ud_dx - Delta_ev_dx) @ v_ud) / v_ud
             assert list(naive_ratios) == [Fraction(-4, 3), Fraction(8, 3)]
             assert list(restored_ratios) == [Fraction(-1, 3), Fraction(-1, 3)]
-            # Also verify M_ud_18 fails to commute with M_lt_18, whereas M_dd_18 commutes identically!
             M_lt_18 = np.array([[Fraction(0), -6 * CF / (2 * Nc)], [Fraction(-6), -6 * Nc + 12 * CF]], dtype=object)
             M_dd_18 = T @ M_dd_dx @ Tinv
             assert np.all(M_dd_18 @ M_lt_18 - M_lt_18 @ M_dd_18 == 0)
@@ -377,7 +373,6 @@ def verify_part1():
                 build_VA(zfn, [c], [Fraction(1)], "A", [u, d], [Fraction(1), Fraction(-1)], "V", False),
                 build_VA(zfn, [c], [Fraction(1)], "A", [u, d], [Fraction(1), Fraction(-1)], "V", True),
             ]
-        # Verify theta_4 = theta_1 - theta_2 + theta_3 for both even and odd
         th4p = build_VA(zfn, [u, d], [Fraction(1), Fraction(1)], "A", [u, d], [Fraction(1), Fraction(-1)], "A", True)
         th4 = build_VA(zfn, [u, d], [Fraction(1), Fraction(1)], "A", [u, d], [Fraction(1), Fraction(-1)], "V", True)
         s4p, ok4p = exact_proj([flatten_L(o) for o in ops_e[:3]], flatten_L(th4p))
@@ -407,18 +402,14 @@ def verify_part1():
 
         return run_sec(ops_e), run_sec(ops_o)
 
-    # Confirm naive 2601.18883 fails closure ONLY on ths2 (idx 4) and ths4 (idx 6)
     (_, _, _, fail_e, _), (_, _, _, fail_o, _) = project_hpv(3, fierz_sym=False)
     assert fail_e == [4, 6] and fail_o == [4, 6]
 
-    # Restored HV-Fierz N_f=3 (7x7) and N_f=4 (11x11)
     (Mc3, Mlt3, Ml43, fail3_e, pd3_e), (Mc3_o, Mlt3_o, Ml43_o, fail3_o, pd3_o) = project_hpv(3, fierz_sym=True)
     assert fail3_e == [] and fail3_o == []
     assert np.all(Mc3 == Mc3_o) and np.all(Mlt3 == Mlt3_o) and np.all(Ml43 == Ml43_o)
     assert np.all(Ml43 == -2 * CF_F * np.eye(7, dtype=object))
 
-    # Cross-check ALL 49 entries (N_f=3) and ALL 121 entries (N_f=4) of gamma_L^{(0)} = 2 * M_lt
-    # against Gardner-Muralidhara (2203.00033 Eq. (21))
     def gm_raw(nf, nQ):
         return np.array([
             [Fraction(2, 9), Fraction(-2, 3), Fraction(1), Fraction(-3), 0, 0, 0, 0],
@@ -493,9 +484,8 @@ def verify_part1():
         assert pd_e[("u", 0)]["1/t"] == -pd_e[("d", 0)]["1/t"] and pd_e[("d", 1)]["1/t"] == 0
         assert pd_o[("u", 0)]["1/t"] == 0 and pd_o[("d", 0)]["1/t"] == 0 and pd_o[("d", 1)]["1/t"] == 0
 
-    # Test on Petschlies et al. (2306.03211) Table II (light B+D) & Table IV
     M1_bd, M2_bd, M3_bd = 1.307, 3.93, -1.320
-    c13, c21, c23 = M1_bd + M3_bd, M2_bd - 3.0 * M1_bd, M2_bd + 3.0 * M3_bd
+    c13, c21 = M1_bd + M3_bd, M2_bd - 3.0 * M1_bd
     C_Tib = np.array([-0.055, 0.810, -0.627, 5.09, -2.55, 4.51, -3.36])
     div_proj = C_Tib[0] + 3.0 * C_Tib[1] - C_Tib[2]
     bd_weighted = C_Tib[0] * M1_bd + C_Tib[1] * M2_bd + C_Tib[2] * M3_bd
@@ -503,7 +493,7 @@ def verify_part1():
     assert abs(M2_bd / M1_bd - 3.0) < 0.01 and abs(M3_bd / M1_bd + 1.0) < 0.015
     assert abs(c13) / abs(M1_bd) < 0.011 and abs(c21) / abs(M2_bd) < 0.003
     print("[PASS I.4] Exact O(alpha_s^0) power-divergence vector v_div = 4*(1, 3, -1, 0, 0, 0, 0) proved")
-    print(f"           (same vector governs 1/t, m_l^3, and dim-5 dipole; all 7 parity-odd ops have 0).")
+    print("           (same vector governs 1/t, m_l^3, and dim-5 dipole; all 7 parity-odd ops have 0).")
     print(f"           2306.03211 Table II test: M2/M1={M2_bd/M1_bd:.4f}, M3/M1={M3_bd/M1_bd:.4f};")
     print(f"           theta1'+theta3'={c13:+.4f} ({(1-abs(c13)/abs(M1_bd))*100:.2f}% cancel), "
           f"theta2'-3theta1'={c21:+.4f} ({(1-abs(c21)/abs(M2_bd))*100:.2f}% cancel);")
@@ -524,11 +514,6 @@ def verify_part1():
         g1_imp = 16 * (-(g0 / 4) * c1_rat + (b0 / 2) * c1_rat - 2 * d1_rat)
         assert g1_imp == g1_NDR
 
-    # Verify exact 1-loop HV-Fierz == NDR identity after vector-current normalization V^2:
-    # HV-Fierz: M_Delta(Q_+) = -1/3 - 2 CF ln(432) + 2 lt; subtract 2*Delta_1(V) = -3 CF - 2 CF ln(432)
-    # => M_{Delta, V-norm} = -1/3 + 4 + 2 lt = +11/3 + 2 lt => zeta_{++,V-norm}^{-1} = 1 + a_s*(-11/12 - 1/2 lt)
-    # NDR:      zeta_{++,NDR}^{-1} = 1 + a_s*(-5/4 + 2/3 ln 432 - 1/2 lt); subtract 2*zeta_{V,NDR}^{-1} = 2*a_s*(-1/6 + 1/3 ln 432)
-    # => zeta_{++,V-norm}^{-1} = 1 + a_s*(-5/4 + 1/3 - 1/2 lt) = 1 + a_s*(-11/12 - 1/2 lt) !
     assert Fraction(-1, 3) - (-3 * CF_F) == Fraction(11, 3)
     assert -Fraction(11, 3) / 4 == Fraction(-11, 12)
     assert Fraction(-5, 4) - (-Fraction(1, 3)) == Fraction(-11, 12)
@@ -545,8 +530,7 @@ def verify_part1():
         )
         return 4 * np.pi * sol.y[0, -1]
 
-    # PDG 2024 inputs: alpha_s(M_Z=91.1880) = 0.1180, M_W=80.377, m_b=4.18, m_c=1.27, sin^2(tW)=0.23122, Vud=0.97373
-    MZ, MW, mb, mc = 91.1880, 80.377, 4.18, 1.27
+    MZ, MW, mb = 91.1880, 80.377, 4.18
     as_MZ = 0.1180
     as_MW = run_as_2loop(MW, MZ, as_MZ, 5)
     as_mb = run_as_2loop(mb, MZ, as_MZ, 5)
@@ -586,7 +570,6 @@ def verify_part1():
         return 1.0 + z1 + (a_s ** 2) * (z2_0 + z2_1 * L + z2_2 * (L ** 2))
 
     def zeta_inv_Vnorm(as_mu, nf, mu, t_GeV2, order=2):
-        """2603.28517 zetaInvMixingNormA (cancels all ringed Z_chi^2, ln 432, c_chi^(2) terms!)."""
         a_s = as_mu / np.pi
         L = np.log(2.0 * (mu ** 2) * t_GeV2) + GAMMA_E
         if order == 0:
@@ -644,7 +627,6 @@ def verify_part1():
 
     spread = lambda arr: (max(arr) - min(arr)) / np.mean(arr) * 100.0
     assert spread(vn_nnlo) < 1.1 and spread(vn_nnlo) < spread(vn_nlo) < spread(ring_lo)
-    # Check 7x7 vector-current-normalized matching eigenvalues at mu=2 GeV, sqrt(8t)=0.20 fm
     lt_020 = np.log(2.0 * (2.0 ** 2) * t_020) + GAMMA_E
     Mc3_f, Mlt3_f, Ml43_f = Mc3.astype(float), Mlt3.astype(float), Ml43.astype(float)
     z7_ring = np.eye(7) - (as_2 / (4 * np.pi)) * (Mc3_f + Mlt3_f * lt_020 + Ml43_f * np.log(432.0)).T
@@ -727,7 +709,6 @@ def verify_part2():
             assert abs(z1 - z2) < 1e-12 * max(1.0, abs(z1))
             assert abs(dz1 - dz2) < 1e-11 * max(1.0, abs(dz1))
             assert abs(dz1 - (zp - zm) / 2e-6) < 1e-7 * max(1.0, abs(dz1))
-    # Negative-x^2 asymptotic check
     for y in [0.8, 1.2, 1.8]:
         z0, _ = Z_lm_d(0, -y ** 2)
         lhs = (2.0 / np.sqrt(np.pi)) * z0
@@ -850,18 +831,15 @@ def verify_part2():
         Rmat = -alpha * (2.0 / E) * (Dinv @ adj @ Dinv) / ddet
         sv = np.linalg.svd(Rmat, compute_uv=False)
         assert sv[1] / sv[0] < 1e-12
-        # Confirm positive physical residue before stripping Watson phase e^{-2 i delta_P}
         assert -alpha * (2.0 / E) * adj[0, 0] / ddet > 0.0
         return {"q2": q2, "E": E, "R_PP": abs(Rmat[0, 0]), "mix": np.sqrt(abs(Rmat[1, 1]) / abs(Rmat[0, 0]))}
 
-    # Exact free-theory multiplicities (nu_0 = 1/2, nu_1 = 3 for both 1S0 and 3P0)
     mNt, Lt = 938.272, 6.0
     Lit, k0t = Lt / HBARC, 2 * np.pi * HBARC / Lt
     for n2, exp_nu, ell in [(0, 0.5, 0), (1, 3.0, 0), (1, 3.0, 1)]:
         r_f = solve_1D(mNt, Lt, ere_fn(ell, 5e7 * (k0t ** (2 * ell))), (n2 * k0t ** 2 + 1e-11 * k0t ** 2, (n2 + 0.05) * k0t ** 2))
         assert abs(r_f["R"] * (r_f["E"] ** 2) * (Lit ** 3) - exp_nu) < 1e-5
 
-    # Exact bound-state L -> inf convergence to 1/(2 E_B)
     iab, rb = 36.4, 1.75 / HBARC
     kap_i = (1.0 - np.sqrt(1.0 - 2 * rb * iab)) / rb
     EB_i = 2.0 * np.sqrt(mNt ** 2 - kap_i ** 2)
@@ -872,13 +850,25 @@ def verify_part2():
     print(f"[PASS II.3] Free limits (nu_0=1/2, nu_1=3) & bound-state L->inf limit ([R*M^2/g_B^2]/[1/(2E_B)]={rat_45:.6f} at L=45 fm) verified.")
 
     # -------------------------------------------------------------------------
-    # II.4 Application 1: CalLat / Kurth (1508.00886 & 1511.02260), m_pi=805.9 MeV
+    # II.4 Application 1: CalLat / Kurth (1508.00886 & 1511.02260),
+    #      incorporating Iritani et al. (1703.07210) App. B / Fig. 5 attribution,
+    #      1508.00886 Table II comparisons, and L/a=24 q^4 uncertainty MC
     # -------------------------------------------------------------------------
     mpi_CL, mN_CL, a_CL = 805.9, 1634.0, 0.1453
     rng = np.random.default_rng(20261227)
     N_MC = 400
-    print("\n--- Application 1: CalLat / Kurth et al. (1508.00886, 1511.02260) ---")
-    # Infinite-volume diagnostic for CalLat q^4 ERE: shallow physical pole vs deep redundant pole
+    print("\n--- Application 1: CalLat / Kurth et al. (1508.00886, 1511.02260; cf. Iritani et al. 1703.07210) ---")
+
+    # Infinite-volume physical-pole condition check (already established by Iritani et al. 1703.07210 Eq. (6), Fig. 5, App. B):
+    ia0_q2, r0_q2 = 0.088 * mpi_CL, 4.47 / mpi_CL
+    disc_q2 = 1.0 - 2.0 * r0_q2 * ia0_q2
+    kap_q2_sh = (1.0 - np.sqrt(disc_q2)) / r0_q2
+    kap_q2_dp = (1.0 + np.sqrt(disc_q2)) / r0_q2
+    dE_q2_sh = 2.0 * np.sqrt(mN_CL ** 2 - kap_q2_sh ** 2) - 2.0 * mN_CL
+    dE_q2_dp = 2.0 * np.sqrt(mN_CL ** 2 - kap_q2_dp ** 2) - 2.0 * mN_CL
+    sl_q2_sh, sl_q2_dp = 1.0 - r0_q2 * kap_q2_sh, 1.0 - r0_q2 * kap_q2_dp
+    assert sl_q2_sh > 0 and sl_q2_dp < 0
+
     ia0_q4, r0_q4, P0_q4 = 0.056 * mpi_CL, 5.45 / mpi_CL, -202.0 / mpi_CL ** 3
     f_q4_inf = lambda kap: -ia0_q4 + kap - 0.5 * r0_q4 * kap ** 2 + (1.0 / 24.0) * P0_q4 * kap ** 4
     df_q4_inf = lambda kap: 1.0 - r0_q4 * kap + (1.0 / 6.0) * P0_q4 * kap ** 3
@@ -888,8 +878,12 @@ def verify_part2():
     dE_q4_dp = 2.0 * np.sqrt(mN_CL ** 2 - kap_q4_dp ** 2) - 2.0 * mN_CL
     sl_q4_sh, sl_q4_dp = df_q4_inf(kap_q4_sh), df_q4_inf(kap_q4_dp)
     assert sl_q4_sh > 0 and sl_q4_dp < 0
-    print(f"  L->inf q^4 ERE: shallow phys pole dE={dE_q4_sh:+.2f} MeV (slope={sl_q4_sh:+.4f}>0), "
-          f"deep redundant pole dE={dE_q4_dp:+.2f} MeV (slope={sl_q4_dp:+.4f}<0)")
+    print(f"  L->inf q^2 ERE (central, cf. 1703.07210 Eq.(6)): shallow phys dE={dE_q2_sh:+.2f} MeV (slope={sl_q2_sh:+.4f}>0), "
+          f"deep unphys dE={dE_q2_dp:+.2f} MeV (slope={sl_q2_dp:+.4f}<0)")
+    print(f"  L->inf q^4 ERE (central, cf. 1703.07210 App.B):  shallow phys dE={dE_q4_sh:+.2f} MeV (slope={sl_q4_sh:+.4f}>0), "
+          f"deep unphys dE={dE_q4_dp:+.2f} MeV (slope={sl_q4_dp:+.4f}<0)")
+
+    R_p0_L24_central = None
     for L_lat in [24, 32]:
         L_fm = L_lat * a_CL
         L_inv = L_fm / HBARC
@@ -902,8 +896,15 @@ def verify_part2():
         r_q2s = solve_1D(mN_CL, L_fm, f_q2, (-80000.0, -45000.0))
         assert r_q2p["R"] > 0 and r_q2s["R"] < 0
         if L_lat == 24:
-            qs = np.linspace(-60000.0, -500.0, 150)
-            assert all(f_q4(x)[0] - 4 * np.pi * c_lm(0, x, L_inv)[0] < 0 for x in qs)
+            # Central-value check only (parameter-uncertainty MC follows in II.4b):
+            res_max = minimize_scalar(
+                lambda x: -((f_q4(x * mpi_CL ** 2)[0] - 4 * np.pi * c_lm(0, x * mpi_CL ** 2, L_inv)[0]) / mpi_CL),
+                bounds=(-0.25, -1e-4),
+                method="bounded",
+            )
+            gmax_24 = -res_max.fun
+            dE_max_24 = 2.0 * np.sqrt(mN_CL ** 2 + res_max.x * mpi_CL ** 2) - 2.0 * mN_CL
+            assert gmax_24 < 0.0 and abs(gmax_24 - (-0.015936)) < 1e-4
         else:
             r_q4p = solve_1D(mN_CL, L_fm, f_q4, (-25000.0, -5000.0))
             r_q4s = solve_1D(mN_CL, L_fm, f_q4, (-50000.0, -25000.0))
@@ -911,6 +912,8 @@ def verify_part2():
 
         r_s1 = solve_1D(mN_CL, L_fm, f_q2, (0.05 * k0 ** 2, 0.995 * k0 ** 2))
         r_p0 = solve_1D(mN_CL, L_fm, f_p0, (1.0005 * k0 ** 2, 1.99 * k0 ** 2))
+        if L_lat == 24:
+            R_p0_L24_central = r_p0["R"]
         kp = np.sqrt((3.0 / (r_p0["E"] ** 2 * L_inv ** 3)) / r_p0["R"])
         ks1 = np.sqrt((3.0 / (r_s1["E"] ** 2 * L_inv ** 3)) / r_s1["R"])
         F_s1 = 1.0 / np.sqrt(r_p0["R"] * r_s1["R"])
@@ -930,15 +933,230 @@ def verify_part2():
             kp_mc.append(kpm); ks_mc.append(ksm); ktot_mc.append(kpm * ksm)
             F1_mc.append(1.0 / np.sqrt(rp["R"] * rs["R"])); dE1_mc.append(rp["E"] - rs["E"])
 
-        print(f"  L/a={L_lat} (L={L_fm:.4f} fm): q^2 phys bound dE={r_q2p['dE']:+.2f} MeV (R={r_q2p['R']:+.3e}>0), "
-              f"spurious dE={r_q2s['dE']:+.2f} MeV (R={r_q2s['R']:+.3e}<0)")
+        print(f"  L/a={L_lat} (L={L_fm:.4f} fm): q^2 central phys bound dE={r_q2p['dE']:+.2f} MeV (R={r_q2p['R']:+.3e}>0), "
+              f"unphys deep dE={r_q2s['dE']:+.2f} MeV (R={r_q2s['R']:+.3e}<0)")
         if L_lat == 32:
-            print(f"    q^4 at L/a=32: phys dE={r_q4p['dE']:+.2f} MeV (R={r_q4p['R']:+.3e}>0), spurious ~22MeV dE={r_q4s['dE']:+.2f} MeV (R={r_q4s['R']:+.3e}<0)")
+            print(f"    q^4 central at L/a=32: phys dE={r_q4p['dE']:+.2f} MeV (R={r_q4p['R']:+.3e}>0; vs Table II dE1=-8.35(1.10) MeV, "
+                  f"{abs(r_q4p['dE']-(-8.35))/np.hypot(0.99,0.48):.2f}s), "
+                  f"unphys deep dE={r_q4s['dE']:+.2f} MeV (R={r_q4s['R']:+.3e}<0; vs Table II dE0=-17.3(2.9) MeV, "
+                  f"{abs(r_q4s['dE']-(-17.3))/np.hypot(1.7,2.3):.2f}s)")
         else:
-            print(f"    q^4 at L/a=24: ZERO real below-threshold roots (roots collided into complex plane).")
+            print(f"    q^4 central ONLY at L/a=24: no real below-threshold root; max[qcot - 4pi c00]/mpi = {gmax_24:+.5f} at dE={dE_max_24:+.2f} MeV (see MC below).")
         print(f"    3P0(n=0): dE={r_p0['dE']:+.2f} MeV, delta={r_p0['delta_deg']:+.2f} deg, K_P0={kp:.4f} +/- {np.std(kp_mc):.4f} ({np.std(kp_mc)/kp*100:.2f}% from 32% a_1 err)")
         print(f"    1S0(n=1)->3P0(n=0): DE={r_p0['E']-r_s1['E']:+.2f}+/-{np.std(dE1_mc):.2f} MeV, K_LL={kp*ks1:.4f}+/-{np.std(ktot_mc):.4f}, F_LL(int)={F_s1:.3f}+/-{np.std(F1_mc):.3f} MeV^-1")
         print(f"    1S0(n=0,q^2)->3P0(n=0): DE={r_p0['E']-r_q2p['E']:+.2f} MeV, F_LL(int)={F_s0:.2f} MeV^-1 ({F_s0/F_s1:.2f}x larger than n=1->n=0)")
+
+    # -------------------------------------------------------------------------
+    # II.4b CalLat q^4 Parameter-Uncertainty MC at L/a=24 (and L/a=32) & Table II Check
+    # -------------------------------------------------------------------------
+    print("\n--- Application 1b: CalLat q^4 Parameter-Uncertainty MC & 1508.00886 Table II Comparison ---")
+    L24_inv = (24.0 * a_CL) / HBARC
+    L24_inv_145 = (24.0 * 0.145) / HBARC
+    L32_inv = (32.0 * a_CL) / HBARC
+
+    # 1. Direct comparison with 1508.00886 Table II measured 1S0 level at L/a=24: -20.2(2.1)(1.5) MeV
+    dE_t2_24, s_t2_24 = -20.2, np.hypot(2.1, 1.5)
+    q2_t2_24 = 0.25 * (2.0 * mN_CL + dE_t2_24) ** 2 - mN_CL ** 2
+    x_t2_24 = q2_t2_24 / (mpi_CL ** 2)
+    c00_t2_24 = 4.0 * np.pi * c_lm(0, q2_t2_24, L24_inv)[0] / mpi_CL
+    c00_t2_24_145 = 4.0 * np.pi * c_lm(0, q2_t2_24, L24_inv_145)[0] / mpi_CL
+    qcot_q4_t2 = -0.056 + 0.5 * 5.45 * x_t2_24 + (1.0 / 24.0) * (-202.0) * (x_t2_24 ** 2)
+    sig_q4_t2_ind = np.sqrt(0.024 ** 2 + (0.5 * x_t2_24 * 0.76) ** 2 + ((1.0 / 24.0) * (x_t2_24 ** 2) * 114.0) ** 2)
+    z_t2_24 = (qcot_q4_t2 - c00_t2_24) / sig_q4_t2_ind
+    assert abs(x_t2_24 - (-0.05066)) < 1e-4 and abs(c00_t2_24 - (-0.19903)) < 1e-4 and abs(z_t2_24) < 0.6
+    print(f"  Table II L/a=24 measured 1S0 level: dE0 = -20.2(2.1)(1.5) MeV (comb. +/-{s_t2_24:.2f} MeV) -> (q/mpi)^2 = {x_t2_24:.5f}")
+    print(f"    Luscher 4*pi*c00/mpi = {c00_t2_24:.5f} (a=0.1453 fm) / {c00_t2_24_145:.5f} (a=0.145 fm) [cf. 1703.07210 Table XI: -0.20(2)(1)]")
+    print(f"    Central q^4 ERE at this q^2: {qcot_q4_t2:.5f} +/- {sig_q4_t2_ind:.5f} (indep. param err), offset = {qcot_q4_t2-c00_t2_24:+.5f} ({z_t2_24:+.2f} sigma)")
+
+    # 2. High-statistics independent Gaussian MC (N = 20,000; correlations unpublished in 1508.00886)
+    x_grid = np.linspace(-0.25, -1e-5, 2000)
+    q2_grid = x_grid * (mpi_CL ** 2)
+    c00_24_grid = np.array([4.0 * np.pi * c_lm(0, q2, L24_inv)[0] / mpi_CL for q2 in q2_grid])
+    c00_24_145_grid = np.array([4.0 * np.pi * c_lm(0, q2, L24_inv_145)[0] / mpi_CL for q2 in q2_grid])
+    c00_32_grid = np.array([4.0 * np.pi * c_lm(0, q2, L32_inv)[0] / mpi_CL for q2 in q2_grid])
+
+    # Precompute extended grid [-0.50, -1e-5] for t-channel-cut range check
+    x_ext = np.linspace(-0.50, -1e-5, 2000)
+    c00_24_ext = np.array([4.0 * np.pi * c_lm(0, x * mpi_CL ** 2, L24_inv)[0] / mpi_CL for x in x_ext])
+
+    # Build fast pole-subtracted spline of 4*pi*c00(q^2) = 4*pi/(L^3*(-q^2)) + h(q^2)
+    # where h(q^2) is analytic at q^2 = 0, cross-checked to <1e-12 against direct Ewald
+    pole_24_grid = 4.0 * np.pi / ((L24_inv ** 3) * (-q2_grid))
+    spl_h_24 = CubicSpline(q2_grid, c00_24_grid * mpi_CL - pole_24_grid)
+
+    def fast_4pic00_24(q2):
+        pole = 4.0 * np.pi / ((L24_inv ** 3) * (-q2))
+        dpole = 4.0 * np.pi / ((L24_inv ** 3) * (q2 ** 2))
+        return pole + float(spl_h_24(q2)), dpole + float(spl_h_24(q2, 1))
+
+    for x_chk in [-0.21, -0.09, -0.05066, -0.02, -0.005, -0.0005]:
+        q2_c = x_chk * mpi_CL ** 2
+        c_dir, dc_dir = 4.0 * np.pi * c_lm(0, q2_c, L24_inv)[0], 4.0 * np.pi * c_lm(0, q2_c, L24_inv)[1]
+        c_sp, dc_sp = fast_4pic00_24(q2_c)
+        assert abs(c_sp - c_dir) < 1e-12 * max(1.0, abs(c_dir))
+        assert abs(dc_sp - dc_dir) < 1e-10 * max(1.0, abs(dc_dir))
+
+    rng_q4 = np.random.default_rng(20261229)
+    N_Q4 = 50000
+    Z_base = rng_q4.standard_normal((N_Q4, 3))
+    mu_q4 = np.array([0.056, 5.45, -202.0])
+    sig_q4 = np.array([0.024, 0.76, 114.0])
+    a_s = mu_q4[0] + sig_q4[0] * Z_base[:, 0]
+    r_s = mu_q4[1] + sig_q4[1] * Z_base[:, 1]
+    p_s = mu_q4[2] + sig_q4[2] * Z_base[:, 2]
+    a1_s = rng_q4.normal(0.234, 0.075, N_Q4)
+
+    # Precompute 3P0 residue lookup on a fine grid of a1^-1 (valid for a1^-1 in [0.02, 0.65]*mpi^3)
+    k0_24 = 2.0 * np.pi / L24_inv
+    a1_tab = np.geomspace(0.015, 0.65, 200)
+    R_p0_tab, E_p0_tab = [], []
+    for a1v in a1_tab:
+        rp = solve_1D(mN_CL, 24.0 * a_CL, ere_fn(1, a1v * mpi_CL ** 3), (1.00005 * k0_24 ** 2, 1.99 * k0_24 ** 2))
+        R_p0_tab.append(rp["R"])
+        E_p0_tab.append(rp["E"])
+    spl_Rp0_24 = CubicSpline(a1_tab, R_p0_tab)
+    spl_Ep0_24 = CubicSpline(a1_tab, E_p0_tab)
+    assert abs(float(spl_Rp0_24(0.234)) - R_p0_L24_central) < 1e-10 * R_p0_L24_central
+
+    def count_real_roots_mc(aa, rr, pp, xg, c00g, Linv, check_border=True):
+        n_any, n_two, n_one, n_phys, n_unphys, n_extra = 0, 0, 0, 0, 0, 0
+        for i0 in range(0, len(aa), 2000):
+            i1 = min(len(aa), i0 + 2000)
+            G = (-aa[i0:i1, None] + 0.5 * rr[i0:i1, None] * xg[None, :] + (1.0 / 24.0) * pp[i0:i1, None] * (xg[None, :] ** 2)) - c00g[None, :]
+            sc = (G[:, :-1] * G[:, 1:]) < 0
+            nr = np.sum(sc, axis=1)
+            n_any += int(np.sum(nr >= 1))
+            n_two += int(np.sum(nr == 2))
+            n_one += int(np.sum(nr == 1))
+            n_phys += int(np.sum(np.any((G[:, :-1] > 0) & (G[:, 1:] < 0), axis=1)))
+            n_unphys += int(np.sum(np.any((G[:, :-1] < 0) & (G[:, 1:] > 0), axis=1)))
+            if check_border:
+                gmax = np.max(G, axis=1)
+                for b in np.where((gmax < 0.0) & (gmax > -1e-4))[0]:
+                    im = int(np.argmax(G[b]))
+                    lo, hi = xg[max(0, im - 2)], xg[min(len(xg) - 1, im + 2)]
+                    a_b, r_b, p_b = aa[i0 + b], rr[i0 + b], pp[i0 + b]
+                    rm = minimize_scalar(
+                        lambda x: -((-a_b + 0.5 * r_b * x + (1.0 / 24.0) * p_b * x ** 2) - 4.0 * np.pi * c_lm(0, x * mpi_CL ** 2, Linv)[0] / mpi_CL),
+                        bounds=(lo, hi), method="bounded"
+                    )
+                    if -rm.fun >= 0.0:
+                        n_extra += 1
+        return n_any, n_two, n_one, n_phys, n_unphys, n_extra
+
+    n24_any, n24_two, n24_one, n24_phys, n24_unphys, n24_extra = count_real_roots_mc(a_s, r_s, p_s, x_grid, c00_24_grid, L24_inv, True)
+    n24_145_any, _, _, _, _, n24_145_extra = count_real_roots_mc(a_s, r_s, p_s, x_grid, c00_24_145_grid, L24_inv_145, True)
+    n24_ext_any, _, _, _, _, _ = count_real_roots_mc(a_s, r_s, p_s, x_ext, c00_24_ext, L24_inv, False)
+    n32_any, n32_two, _, n32_phys, n32_unphys, _ = count_real_roots_mc(a_s, r_s, p_s, x_grid, c00_32_grid, L32_inv, False)
+
+    frac_24 = (n24_any + n24_extra) / N_Q4
+    frac_24_145 = (n24_145_any + n24_145_extra) / N_Q4
+    frac_24_ext = n24_ext_any / N_Q4
+    frac_32 = n32_any / N_Q4
+    assert 0.30 <= frac_24 <= 0.36 and 0.30 <= frac_24_145 <= 0.36 and n24_extra == 0
+    assert n24_phys == n24_any and n32_phys == n32_any
+
+    # Exact root & Lellouch-Luscher distributions across all L/a=24 draws with real roots below t-cut
+    phys_dE, phys_R, phys_FLL_cent, phys_FLL_joint, phys_dEfi_joint = [], [], [], [], []
+    unphys_dE, unphys_R = [], []
+    tab2_lo, tab2_hi = dE_t2_24 - s_t2_24, dE_t2_24 + s_t2_24
+    n_p_in1s, n_u_in1s, n_any_in1s = 0, 0, 0
+
+    for i0 in range(0, N_Q4, 2000):
+        i1 = min(N_Q4, i0 + 2000)
+        G = (-a_s[i0:i1, None] + 0.5 * r_s[i0:i1, None] * x_grid[None, :] + (1.0 / 24.0) * p_s[i0:i1, None] * (x_grid[None, :] ** 2)) - c00_24_grid[None, :]
+        has_sc = np.where(np.any((G[:, :-1] * G[:, 1:]) < 0, axis=1))[0]
+        for b in has_sc:
+            gi = i0 + b
+            aa, rr, pp = a_s[gi], r_s[gi], p_s[gi]
+            ia0_v, r0_v, P0_v = aa * mpi_CL, rr / mpi_CL, pp / (mpi_CL ** 3)
+            idx = np.where((G[b, :-1] * G[b, 1:]) < 0)[0]
+            got_p1s, got_u1s = False, False
+            for k in idx:
+                q2 = brentq(
+                    lambda q: (-ia0_v + 0.5 * r0_v * q + (1.0 / 24.0) * P0_v * q ** 2) - fast_4pic00_24(q)[0],
+                    q2_grid[k], q2_grid[k + 1], xtol=1e-12, rtol=1e-12
+                )
+                E = 2.0 * np.sqrt(mN_CL ** 2 + q2)
+                dE = E - 2.0 * mN_CL
+                qc = -ia0_v + 0.5 * r0_v * q2 + (1.0 / 24.0) * P0_v * q2 ** 2
+                dqc = 0.5 * r0_v + (1.0 / 12.0) * P0_v * q2
+                dc00 = fast_4pic00_24(q2)[1]
+                dKdE = (0.5 / (16.0 * np.pi)) * (dqc - dc00)
+                kap = np.sqrt(-q2)
+                Minv = (0.5 / (8.0 * np.pi * E)) * (qc + kap)
+                R = -(Minv ** 2) / dKdE
+                if R > 0:
+                    phys_dE.append(dE)
+                    phys_R.append(R)
+                    phys_FLL_cent.append(1.0 / np.sqrt(R * R_p0_L24_central))
+                    if 0.02 < a1_s[gi] < 0.65:
+                        Rp_j = float(spl_Rp0_24(a1_s[gi]))
+                        Ep_j = float(spl_Ep0_24(a1_s[gi]))
+                        phys_FLL_joint.append(1.0 / np.sqrt(R * Rp_j))
+                        phys_dEfi_joint.append(Ep_j - E)
+                    if tab2_lo <= dE <= tab2_hi:
+                        got_p1s = True
+                else:
+                    unphys_dE.append(dE)
+                    unphys_R.append(R)
+                    if tab2_lo <= dE <= tab2_hi:
+                        got_u1s = True
+            if got_p1s: n_p_in1s += 1
+            if got_u1s: n_u_in1s += 1
+            if got_p1s or got_u1s: n_any_in1s += 1
+
+    phys_dE = np.array(phys_dE); phys_R = np.array(phys_R)
+    phys_FLL_cent = np.array(phys_FLL_cent); phys_FLL_joint = np.array(phys_FLL_joint)
+    phys_dEfi_joint = np.array(phys_dEfi_joint); unphys_dE = np.array(unphys_dE)
+    assert len(phys_dE) >= n24_phys and np.all(phys_R > 0) and np.all(np.isfinite(phys_FLL_cent))
+
+    print(f"  L/a=24 q^4 independent Gaussian MC (N={N_Q4}, correlations unpublished; (q/mpi)^2 in [-0.25, 0)):")
+    print(f"    Draws with >=1 real below-threshold root: {n24_any}/{N_Q4} = {100*frac_24:.2f}% (a=0.1453 fm) / {100*frac_24_145:.2f}% (a=0.145 fm)")
+    print(f"      Extended [-0.50, 0): {100*frac_24_ext:.2f}% | Breakdown in [-0.25,0): 2 roots={100*n24_two/N_Q4:.2f}%, 1 root={100*n24_one/N_Q4:.2f}%, border-extra={n24_extra}")
+    print(f"      Draws with physical (R>0) shallower root:   {n24_phys}/{N_Q4} = {100*n24_phys/N_Q4:.2f}%")
+    print(f"      Draws with unphysical (R<0) deeper root:    {n24_unphys}/{N_Q4} = {100*n24_unphys/N_Q4:.2f}%")
+    print(f"    Shallower physical (R>0) root (real-valued LL factor):")
+    print(f"      dE [MeV]: median={np.median(phys_dE):.2f}, [16%,84%]=[{np.percentile(phys_dE,16):.2f}, {np.percentile(phys_dE,84):.2f}], [5%,95%]=[{np.percentile(phys_dE,5):.2f}, {np.percentile(phys_dE,95):.2f}]")
+    print(f"      R [MeV]:  median={np.median(phys_R):.3e}, [16%,84%]=[{np.percentile(phys_R,16):.3e}, {np.percentile(phys_R,84):.3e}]")
+    print(f"      F_LL(int) [MeV^-1] (central 3P0): median={np.median(phys_FLL_cent):.2f}, [16%,84%]=[{np.percentile(phys_FLL_cent,16):.2f}, {np.percentile(phys_FLL_cent,84):.2f}]")
+    print(f"      F_LL(int) [MeV^-1] (joint 3P0 MC):median={np.median(phys_FLL_joint):.2f}, [16%,84%]=[{np.percentile(phys_FLL_joint,16):.2f}, {np.percentile(phys_FLL_joint,84):.2f}], [5%,95%]=[{np.percentile(phys_FLL_joint,5):.2f}, {np.percentile(phys_FLL_joint,95):.2f}]")
+    print(f"      DE_fi(0->0) [MeV] (joint 3P0 MC): median={np.median(phys_dEfi_joint):+.2f}, [16%,84%]=[{np.percentile(phys_dEfi_joint,16):+.2f}, {np.percentile(phys_dEfi_joint,84):+.2f}]")
+    print(f"    Deeper unphysical (R<0) root (imaginary LL factor):")
+    print(f"      dE [MeV]: median={np.median(unphys_dE):.2f}, [16%,84%]=[{np.percentile(unphys_dE,16):.2f}, {np.percentile(unphys_dE,84):.2f}]")
+    print(f"    Fraction of ALL draws with a root within 1-sigma of Table II (-20.2 +/- {s_t2_24:.2f} MeV):")
+    print(f"      any root: {100*n_any_in1s/N_Q4:.2f}% | phys (R>0): {100*n_p_in1s/N_Q4:.2f}% | unphys (R<0): {100*n_u_in1s/N_Q4:.2f}%")
+    print(f"  L/a=32 q^4 independent Gaussian MC (N={N_Q4}): >=1 root={100.0*n32_any/N_Q4:.2f}% (2 roots={100.0*n32_two/N_Q4:.2f}%, phys={100.0*n32_phys/N_Q4:.2f}%, unphys={100.0*n32_unphys/N_Q4:.2f}%)")
+
+    # 3. Correlation sensitivity check at L/a=24 (since 1508.00886 does not publish ERE parameter correlations)
+    pts_x = np.array([-0.0507, -0.043, -0.021, 0.073, 0.125])
+    pts_ey = np.array([np.hypot(0.02, 0.01), np.hypot(0.01, 0.02), np.hypot(0.015, 0.01), np.hypot(0.03, 0.04), np.hypot(0.02, 0.04)])
+    X_wls = np.column_stack([-np.ones_like(pts_x), 0.5 * pts_x, (1.0 / 24.0) * (pts_x ** 2)])
+    cov_wls = np.linalg.inv(X_wls.T @ np.diag(1.0 / (pts_ey ** 2)) @ X_wls)
+    std_wls = np.sqrt(np.diag(cov_wls))
+    corr_wls = cov_wls / np.outer(std_wls, std_wls)
+
+    corr_cases = [
+        ("Independent (rho=0)", np.eye(3)),
+        ("WLS-inspired (from 1703.07210 Table XI)", corr_wls),
+        ("Moderate anti-corr (r_ar=-0.5,r_rP=-0.7,r_aP=+0.3)", np.array([[1.0, -0.5, 0.3], [-0.5, 1.0, -0.7], [0.3, -0.7, 1.0]])),
+        ("Strong pos-ar corr (r_ar=+0.7,r_rP=-0.8,r_aP=-0.5)", np.array([[1.0, 0.7, -0.5], [0.7, 1.0, -0.8], [-0.5, -0.8, 1.0]])),
+    ]
+    print(f"  L/a=24 q^4 correlation-sensitivity scan (N={N_Q4} CRN each; CalLat correlations unpublished):")
+    v_t2 = np.array([-1.0, 0.5 * x_t2_24, (1.0 / 24.0) * (x_t2_24 ** 2)])
+    corr_fracs = {}
+    for label, Rmat in corr_cases:
+        assert np.min(np.linalg.eigvalsh(Rmat)) > 0
+        Cmat = np.outer(sig_q4, sig_q4) * Rmat
+        Lchol = np.linalg.cholesky(Cmat)
+        dr = mu_q4[None, :] + Z_base @ Lchol.T
+        n_c, _, _, _, _, _ = count_real_roots_mc(dr[:, 0], dr[:, 1], dr[:, 2], x_grid, c00_24_grid, L24_inv, False)
+        sig_g = float(np.sqrt(v_t2 @ Cmat @ v_t2))
+        corr_fracs[label] = n_c / N_Q4
+        print(f"    {label:52s}: real-root frac = {100.0*n_c/N_Q4:5.2f}%, sig_g(-0.0507)/mpi = {sig_g:.4f}")
+    assert abs(corr_fracs["Independent (rho=0)"] - frac_24) < 1e-12
+    assert corr_fracs["WLS-inspired (from 1703.07210 Table XI)"] < corr_fracs["Independent (rho=0)"] < corr_fracs["Strong pos-ar corr (r_ar=+0.7,r_rP=-0.8,r_aP=-0.5)"]
+    print("[PASS II.4b] CalLat q^4 L/a=24 parameter-uncertainty MC, correlation sensitivity, and Table II consistency verified.")
 
     # -------------------------------------------------------------------------
     # II.5 Application 2: BaSc (2505.05547), m_pi=714 MeV, L=48a=4.128 fm
@@ -977,7 +1195,7 @@ def verify_part2():
 
     # -------------------------------------------------------------------------
     # II.6 Application 3: Physical-point I=1 NN (Granada PWA 1410.8097) +
-    #      exact 2x2 coupled ^3P_0-^3F_4 mixing across L = 5..12 fm
+    #      2x2 coupled ^3P_0-^3F_4 mixing across L = 5..12 fm
     # -------------------------------------------------------------------------
     mN_p = 938.9187
     ELAB = np.array([0.0, 1.0, 5.0, 10.0, 25.0, 50.0, 100.0, 150.0, 200.0, 250.0, 300.0])

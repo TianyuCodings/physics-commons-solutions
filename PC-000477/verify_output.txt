@@ -3,107 +3,180 @@
 PART 1: REPRODUCTION OF PUBLISHED BASELINES (2021-2026)
 ==============================================================================
 [OK] 4 K Elasticity: B = 150.535 GPa, Y_100 = 160.14 GPa (nu_xy=0.5079, nu_xz=0.1626),
-     exact Y_110 = 186.80 GPa (exp 186.8 GPa), d(eps_6)/dsigma_110 = 0.007634 GPa^-1 = 1/(2 c66).
+     Y_110 = 186.80 GPa (exp 186.8 GPa), d(eps_6)/dsigma_110 = 0.007634 GPa^-1 = 1/(2 c66).
 [OK] Jerzembeck 2022/2024 baseline: dTc/d(exx+eyy) = 30.88 K, dTc/dezz = 30.43 K,
-     predicted dTc/dP = -0.2040 K/GPa (Jerzembeck 2024 published: -0.204 +/- 0.012 K/GPa).
-[OK] Jerzembeck 2024 GL baseline: direct |dTc/deps_6|<1.3 K => |dT2/deps_6|>51.3 K, r<0.0254 (pub: 51 K, 0.026);
-     ECE |dTc/deps_6|<0.47 K => |dT2/deps_6|>141.8 K (pub: 144 K with dC/Tc~444).
+     predicted dTc/dP = -0.2040 K/GPa (published: -0.204 +/- 0.012 K/GPa).
+[OK] Jerzembeck 2024 GL baseline (Eqs. 13, 15, 17, 65): direct |dTc/de6|<1.3 K => |dT2/de6|>51.3 K, r<0.0254;
+     ECE (alpha=0) |dTc/de6|<0.47 K => |dT2/de6|>141.8 K (pub 144 K with dC/Tc~444).
 [OK] Ghosh 2021 baseline: Delta B/B = 6.40e-5 (pub ~6.3e-5), Delta B = 9.633 MPa,
-     naive |dTc/dP|_eff = 0.983 K/GPa (pub ~0.90 K/GPa, '9x' vs ~0.30 K/GPa; exact vs -0.204 is 23.2x).
-[OK] Grinenko 2023 App. A.4 reproduced: Y110^(i)=219.3 (pub 219), Y110^(ii)=183.1 GPa (pub 183),
-     A1g subtraction wrong=0.1089 (pub 0.109) vs EXACT=0.0770 K/GPa (factor sqrt(2)),
-     |dT_TRSB/deps_6| wrong=39.3 K (pub <=40 K) vs EXACT=81.6 K (exact factor 2x!).
-[OK] Mattoni 2026 Table 1 reproduced: Benhabib(0.2 ppm, eps_6 formula)=81 (pub 70),
-     Ghosh(eps_6 formula)=758 (pub 750), A1g1=1600, A1g2=1564 mK/% (pub 1600).
-     Exact tensor exy = eps_6/2 & Benhabib 0.4 ppm: Benhabib = 153 (r=1) / 216 mK/% (f=1/2); Ghosh = 1443 mK/% (f=1/2).
-[OK] Exact 3D elastic curvatures: d2F/du^2=190.8, d2F/dw^2=53.1, d2F/dexy^2=262.0=4*c66, d2F/d(ex'y')^2=212.4=4*c_B1g.
+     s_rms = 0.983 K/GPa (pub ~0.90 K/GPa; '9x' vs ~0.30 K/GPa direct hydrostatic;
+     isothermal ratio = 19.95x vs Forsythe -0.22, 16.77x vs Grinenko -0.24, 23.21x vs Jerzembeck -0.204).
+[OK] Grinenko 2023 App. A.4: Y110^(i)=219.3, Y110^(ii)=183.1 GPa; A1g sub 0.1089 -> 0.0770 K/GPa;
+     |dT_TRSB/deps_6| 39.3 K (pub <=40 K) -> 81.6 K (factor 2.0x rotation fix).
+[OK] Mattoni 2026 Table 1 (weak-coupling r=1/2 in tensor eps_xy): formula sqrt(-2 Tc dc66 / dC) verified;
+     Benhabib 0.2 ppm -> 80 (pub 70); corrected 0.4 ppm -> 114 (dC/Tc=399) / 108 mK/% (dC/Tc=440);
+     Ghosh 17.5 ppm -> 758 (pub 750) / 722 mK/% (dC/Tc=440).
+[OK] 3D elastic curvatures verified: d2F/dexy^2 = 4*c66, d2F/d(ex'y'^110)^2 = 4*c_B1g.
 
 ==============================================================================
-PART 2: THEOREM 1 — EXACT ADIABATIC & A1g SCHUR-COMPLEMENT THEOREMS
+PART 2: KITTAKA FIG. 2(a)/(b) FITS, NORMAL-STATE alpha_N & ADIABATIC SENSITIVITY
+==============================================================================
+[OK] Zero-background elastocaloric alpha_a^N(1.43 K):
+     Li 2022 [100] ECE (gamma_1 = 6797 J m^-3 K^-2):    +6.070e-8 K^-1 (Gamma_100^N = +10.37)
+     Jerzembeck 2024 [110] ECE (0.43 J mol^-1 K^-2):    +5.755e-8 K^-1 (diff -5.2%)
+
+[OK] Kittaka Fig. 2(a) exact vector data (2 T normal state, N=60, T in [0.299, 1.991] K):
+     Full [0.30, 1.99 K] deg=1: slope = +15.63 +/- 0.11 (x1e-8 K^-1), RMS = 0.367e-8
+     Full [0.30, 1.99 K] deg=2: b1 = +11.87 +/- 0.23, c2 = +3.22 +/- 0.19 (x1e-8 K^-2),
+                                => c2*Tc = +4.60 +/- 0.28 (x1e-8 K^-1), RMS = 0.152e-8
+     Full [0.30, 1.99 K] deg=3: b1 = +16.63 +/- 0.38, c2 = -6.17 +/- 0.72, c3 = +8.27 +/- 0.62, RMS = 0.075e-8
+     Sub  [0.30, 1.50 K] (N=42) deg=2: b1 = +13.79 +/- 0.12, c2 = +1.08 +/- 0.13,
+                                => c2*Tc = +1.55 +/- 0.19 (x1e-8 K^-1), RMS = 0.047e-8 (3.2x smaller RMS!)
+     Piecewise local slopes d(dLc/Lc)/dT (x 10^-8 K^-1):
+       [0.29, 0.70 K] (N=10): +14.25e-8 K^-1
+       [0.80, 1.25 K] (N=18): +14.93e-8 K^-1
+       [1.00, 1.45 K] (N=18): +14.99e-8 K^-1
+       [1.50, 1.80 K] (N=12): +18.59e-8 K^-1
+       [1.70, 2.00 K] (N=10): +19.06e-8 K^-1
+
+[OK] Control test on Kittaka Fig. 2(b) (L || a normal state, N=719):
+     1.8 T [0.06, 0.95 K] (N=131):  c2 = -11.08 +/- 0.50e-8 K^-2 (negative curvature)
+     1.45 T [0.90, 1.98 K] (N=588): c2 = +9.74 +/- 0.41e-8 K^-2 (positive curvature)
+     Combined [0.06, 1.98 K]:     c2 = +0.80 +/- 0.13e-8 K^-2 => c2*Tc = +1.14 +/- 0.18e-8 K^-1
+     (Fails to recover zero-background ECE alpha_a^N = +5.76 to +6.07e-8 K^-1 => cell background is T-dependent!)
+
+[OK] Adiabatic-to-isothermal thermal diffusion crossover f_th = v^2 / (2*pi*D_th):
+     a-axis WF (rho_0=0.10 uOhm*cm)        : v=6402 m/s, f_th =    175.3 MHz ( 0.18 GHz)
+     a-axis WF (rho_0=0.20 uOhm*cm)        : v=6402 m/s, f_th =    350.6 MHz ( 0.35 GHz)
+     a-axis Ghosh SI (kappa_a=13.05 W/mK)  : v=6402 m/s, f_th =    468.7 MHz ( 0.47 GHz)
+     c-axis Ghosh SI (kappa_c=0.07 W/mK)   : v=6575 m/s, f_th =  92147.9 MHz (92.15 GHz)
+
+[OK] Sensitivity of 1-component adiabatic bulk-modulus enhancement (Delta B^S / Delta B^T):
+     (Using Li 2022 alpha_a^N = +6.070e-8 K^-1; Ghosh Delta B = 9.633 MPa)
+  -- Jerzembeck uniaxial (-0.204 K/GPa): Delta B^T = 0.415 MPa (Ghosh/Delta B^T = 23.21x) --
+     alpha_c = -2.0e-8                     : tau_P=0.1546, enh=1.85x, Delta B^S=0.768 MPa, Ghosh/Delta B^S=12.55x
+     alpha_c =  0.0   (in-plane baseline)  : tau_P=0.1851, enh=2.18x, Delta B^S=0.904 MPa, Ghosh/Delta B^S=10.66x
+     alpha_c = +1.55e-8 (Kittaka <=1.50K)  : tau_P=0.2087, enh=2.45x, Delta B^S=1.017 MPa, Ghosh/Delta B^S=9.48x
+     alpha_c = +3.00e-8                    : tau_P=0.2309, enh=2.72x, Delta B^S=1.129 MPa, Ghosh/Delta B^S=8.53x
+     alpha_c = +4.60e-8 (Kittaka 0.3-2.0K) : tau_P=0.2554, enh=3.03x, Delta B^S=1.259 MPa, Ghosh/Delta B^S=7.65x
+     alpha_c = +6.07e-8 (isotropic = a)    : tau_P=0.2777, enh=3.34x, Delta B^S=1.385 MPa, Ghosh/Delta B^S=6.96x
+  -- Forsythe hydrostatic (-0.22 K/GPa): Delta B^T = 0.483 MPa (Ghosh/Delta B^T = 19.95x) --
+     alpha_c = -2.0e-8                     : tau_P=0.1546, enh=1.74x, Delta B^S=0.838 MPa, Ghosh/Delta B^S=11.50x
+     alpha_c =  0.0   (in-plane baseline)  : tau_P=0.1851, enh=2.03x, Delta B^S=0.980 MPa, Ghosh/Delta B^S=9.83x
+     alpha_c = +1.55e-8 (Kittaka <=1.50K)  : tau_P=0.2087, enh=2.27x, Delta B^S=1.097 MPa, Ghosh/Delta B^S=8.78x
+     alpha_c = +3.00e-8                    : tau_P=0.2309, enh=2.51x, Delta B^S=1.213 MPa, Ghosh/Delta B^S=7.94x
+     alpha_c = +4.60e-8 (Kittaka 0.3-2.0K) : tau_P=0.2554, enh=2.79x, Delta B^S=1.349 MPa, Ghosh/Delta B^S=7.14x
+     alpha_c = +6.07e-8 (isotropic = a)    : tau_P=0.2777, enh=3.06x, Delta B^S=1.478 MPa, Ghosh/Delta B^S=6.52x
+  -- Grinenko hydrostatic (-0.24 K/GPa): Delta B^T = 0.575 MPa (Ghosh/Delta B^T = 16.77x) --
+     alpha_c = -2.0e-8                     : tau_P=0.1546, enh=1.62x, Delta B^S=0.929 MPa, Ghosh/Delta B^S=10.36x
+     alpha_c =  0.0   (in-plane baseline)  : tau_P=0.1851, enh=1.88x, Delta B^S=1.079 MPa, Ghosh/Delta B^S=8.93x
+     alpha_c = +1.55e-8 (Kittaka <=1.50K)  : tau_P=0.2087, enh=2.09x, Delta B^S=1.202 MPa, Ghosh/Delta B^S=8.02x
+     alpha_c = +3.00e-8                    : tau_P=0.2309, enh=2.30x, Delta B^S=1.323 MPa, Ghosh/Delta B^S=7.28x
+     alpha_c = +4.60e-8 (Kittaka 0.3-2.0K) : tau_P=0.2554, enh=2.55x, Delta B^S=1.464 MPa, Ghosh/Delta B^S=6.58x
+     alpha_c = +6.07e-8 (isotropic = a)    : tau_P=0.2777, enh=2.78x, Delta B^S=1.600 MPa, Ghosh/Delta B^S=6.02x
+  -- Grube TE (-0.309 K/GPa): Delta B^T = 0.952 MPa (Ghosh/Delta B^T = 10.12x) --
+     alpha_c = -2.0e-8                     : tau_P=0.1546, enh=1.35x, Delta B^S=1.283 MPa, Ghosh/Delta B^S=7.51x
+     alpha_c =  0.0   (in-plane baseline)  : tau_P=0.1851, enh=1.53x, Delta B^S=1.457 MPa, Ghosh/Delta B^S=6.61x
+     alpha_c = +1.55e-8 (Kittaka <=1.50K)  : tau_P=0.2087, enh=1.68x, Delta B^S=1.599 MPa, Ghosh/Delta B^S=6.02x
+     alpha_c = +3.00e-8                    : tau_P=0.2309, enh=1.83x, Delta B^S=1.739 MPa, Ghosh/Delta B^S=5.54x
+     alpha_c = +4.60e-8 (Kittaka 0.3-2.0K) : tau_P=0.2554, enh=2.00x, Delta B^S=1.901 MPa, Ghosh/Delta B^S=5.07x
+     alpha_c = +6.07e-8 (isotropic = a)    : tau_P=0.2777, enh=2.16x, Delta B^S=2.054 MPa, Ghosh/Delta B^S=4.69x
+  -- Kittaka TE (-0.398 K/GPa): Delta B^T = 1.577 MPa (Ghosh/Delta B^T = 6.11x) --
+     alpha_c = -2.0e-8                     : tau_P=0.1546, enh=1.15x, Delta B^S=1.820 MPa, Ghosh/Delta B^S=5.29x
+     alpha_c =  0.0   (in-plane baseline)  : tau_P=0.1851, enh=1.29x, Delta B^S=2.027 MPa, Ghosh/Delta B^S=4.75x
+     alpha_c = +1.55e-8 (Kittaka <=1.50K)  : tau_P=0.2087, enh=1.39x, Delta B^S=2.194 MPa, Ghosh/Delta B^S=4.39x
+     alpha_c = +3.00e-8                    : tau_P=0.2309, enh=1.50x, Delta B^S=2.357 MPa, Ghosh/Delta B^S=4.09x
+     alpha_c = +4.60e-8 (Kittaka 0.3-2.0K) : tau_P=0.2554, enh=1.61x, Delta B^S=2.544 MPa, Ghosh/Delta B^S=3.79x
+     alpha_c = +6.07e-8 (isotropic = a)    : tau_P=0.2777, enh=1.73x, Delta B^S=2.722 MPa, Ghosh/Delta B^S=3.54x
+  -- Cross-check with Jerzembeck 2024 alpha_a^N = 5.76e-8 at alpha_c = 0: enh = 2.07x (-0.204), 1.93x (-0.22). --
+
+==============================================================================
+PART 3: THEOREM 1 — ADIABATIC IDENTITY & CONDITIONAL A1g SCHUR-COMPLEMENT NO-GO
 ==============================================================================
 [OK] Exact Schur-complement identity verified on 5000 random GL models (max err = 2.33e-10).
-[OK] Sequential split-transition equivalence verified (max err = 1.16e-10).
+[OK] Split-transition equivalence verified (max err = 1.16e-10).
 [OK] Isothermal-to-adiabatic invariance of S_A1g verified (max err = 1.16e-10).
-[OK] Universal ceiling Lambda <= (1+rho)/(4*(1-rho)) verified (max ratio = 1.000000, exact tightness = 1.000000).
-[OK] Quadrature Non-Cancellation Theorem verified on 500 random models (max err = 1.67e-15).
-     Thermal crossover (rho_0=0.10 uOhm*cm): v_L=6402 m/s, kappa=34.9 W/(m*K), f_th=175.3 MHz >> 2.5 MHz (adiabatic!).
-     Thermal crossover (rho_0=0.20 uOhm*cm): v_L=6402 m/s, kappa=17.4 W/(m*K), f_th=350.6 MHz >> 2.5 MHz (adiabatic!).
-[OK] Normal-state Gruneisen: Gamma_100^N = +10.37 (alpha_a^N=6.07e-8 K^-1),
-     alpha_c^N(T-lin)=4.60e-8 => alpha_V^N=16.74e-8 K^-1, Gamma_V^N=+26.9, tau_P=+0.2554 K/GPa.
-[OK] 1-component Delta B: isothermal = 0.415 MPa (Ghosh/iso = 23.21x),
-     adiabatic = 1.259 MPa (adiabatic enhancement = 3.03x; Ghosh/ad = 7.65x).
-     Grube 2024 (dTc/dP=-0.309 K/GPa): Delta B_iso=0.952 MPa (Ghosh/iso=10.12x), Delta B_ad=1.901 MPa (Ghosh/ad=5.07x).
-     Kittaka 2025 (dTc/dP=-0.398 K/GPa): Delta B_iso=1.577 MPa (Ghosh/iso=6.11x), Delta B_ad=2.544 MPa (Ghosh/ad=3.79x).
+[OK] Universal ceiling Lambda <= (1+rho)/(4*(1-rho)) verified (max ratio = 1.000000, tight at w1=w2).
+[OK] Quadrature Non-Cancellation Theorem verified on 500 models (max err = 1.67e-15).
+[OK] Exact algebraic independence of tau_110 = Tc*alpha_a^N/C_N = +0.0926 K/GPa from alpha_c^N verified.
 [OK] MC (N=50000): Delta B = 9.63 +/- 0.37 MPa, s_rms = 0.983 +/- 0.031 K/GPa.
-[OK] Eigenvector alignment: Ghosh = (0.716, 0.698) [44.28 +/- 1.74 deg]
-     vs static iso [44.57 +/- 1.58 deg, diff=-0.30 deg] vs adiabatic [41.66 deg].
-[OK] Convexity refutation of T2 = T_TRSB (Grinenko 2021 hydrostatic muSR):
+[OK] Eigenvector alignment: Ghosh = (0.716, 0.698) [44.28 +/- 1.74 deg] vs static [44.57 +/- 1.58 deg, diff=-0.30 deg].
+[OK] Convexity refutation of T2 = T_TRSB (conditional on equilibrium Ghosh Delta c_A1g):
      Isothermal: gap = 0.688 +/- 0.053 K/GPa (13.0 sigma).
-     Adiabatic:  gap = 0.556 +/- 0.075 K/GPa (7.4 sigma, factor 5.29x in Delta B).
-[OK] Hidden s2 inversion (Grube 2024 (-0.306)): iso s2=-8.86 K/GPa (f2=1.18%), ad s2=-7.93 K/GPa (f2=1.32%).
-[OK] Hidden s2 inversion (Kittaka 2025 (-0.394)): iso s2=-4.66 K/GPa (f2=4.26%), ad s2=-4.15 K/GPa (f2=4.82%).
-[OK] [110] Double fine-tuning (iso_static): S_110=0.10829 (K/GPa)^2 => 1-rho < 1.85e-03, -(gamma-gamma') < 9.23e-04, |alpha| < 9.23e-04.
-[OK] [110] Double fine-tuning (ad_static): S_110=0.09772 (K/GPa)^2 => 1-rho < 2.04e-03, -(gamma-gamma') < 1.02e-03, |alpha| < 1.02e-03.
-[OK] [110] Double fine-tuning (ad_kittaka): S_110=0.08685 (K/GPa)^2 => 1-rho < 2.30e-03, -(gamma-gamma') < 1.15e-03, |alpha| < 1.15e-03.
-[OK] Split-transition escape threshold (rho=0, no fine-tuning): requires |ds_110| >= 0.625 K/GPa,
-     so pushing crossing outside [-0.2, +0.2] GPa requires delta_T >= 125 mK (>3x Ghosh's ~40 mK Tc width).
+     Adiabatic (alpha_c=0, +/-10% on alpha_a)        : gap = 0.610 +/- 0.049 K/GPa (12.5 sigma, 6.95x in Delta B).
+     Adiabatic (alpha_c=1.55e-8 +/- 100%)            : gap = 0.592 +/- 0.052 K/GPa (11.4 sigma, 6.32x in Delta B).
+     Adiabatic (alpha_c=4.60e-8, +/-30% on alpha_V)  : gap = 0.556 +/- 0.075 K/GPa (7.4 sigma, 5.30x in Delta B).
+     Adiabatic (alpha_c=6.07e-8, +/-30% on alpha_V)  : gap = 0.539 +/- 0.079 K/GPa (6.8 sigma, 4.89x in Delta B).
+
+[OK] Hidden-transition s2 inversion (zero muSR; consistent dC/Tc = 440.16):
+     Grube 2024 (-0.309)     : iso: s2=-8.60 (f2=1.25%) | ac=0: s2=-8.12 (1.33%) | ac=1.55e-8: s2=-7.98 (1.35%) | ac=4.60e-8: s2=-7.69 (1.40%)
+     Kittaka 2025 (-0.398)   : iso: s2=-4.57 (f2=4.43%) | ac=0: s2=-4.34 (4.68%) | ac=1.55e-8: s2=-4.25 (4.78%) | ac=4.60e-8: s2=-4.07 (5.01%)
+
+[OK] [110] Double fine-tuning bounds (zero muSR, EXACTLY independent of alpha_c^N):
+     isothermal_static   : S_110=0.10829 (K/GPa)^2 => 1-rho < 1.85e-03, -(gamma-gamma') < 9.23e-04, |alpha| < 9.23e-04
+     adiabatic_Li2022    : S_110=0.09772 (K/GPa)^2 => 1-rho < 2.04e-03, -(gamma-gamma') < 1.02e-03, |alpha| < 1.02e-03
+     adiabatic_Jerz2024  : S_110=0.09860 (K/GPa)^2 => 1-rho < 2.03e-03, -(gamma-gamma') < 1.01e-03, |alpha| < 1.01e-03
+     adiabatic_KittakaTE : S_110=0.08695 (K/GPa)^2 => 1-rho < 2.30e-03, -(gamma-gamma') < 1.15e-03, |alpha| < 1.15e-03
+[OK] Split-transition escape (rho=0): requires |ds_110| >= 0.625 K/GPa => delta_T >= 125 mK (>3x Ghosh ~40 mK width).
 
 ==============================================================================
-PART 3: THEOREM 2 — CAUSAL PASSIVE-VISCOELASTIC & KRAMERS-KRONIG BOUNDS
+PART 4: THEOREM 2 — PASSIVE VISCOELASTIC BOUNDS & 3 GHz (arXiv:2607.28365) AUDIT
 ==============================================================================
-[OK] Matrix passive-relaxation inequality Delta c_static >= 2*omega*Delta eta(omega) and Loewner monotonicity
-     verified on 2,000 random multi-mode PSD spectra (min eigenvalue = 8.56e-02 >= 0).
-[OK] Ghosh 2022 domain-wall peak verified: t_peak = 1 - T/Tc = 0.0368 (T/Tc = 0.963, matches Fig. 3d ~0.962).
-[OK] Linewidth cross-check: Delta(Gamma/omega_0) = 4.77e-5 (matches Ghosh 2022 SI 2495 kHz jump ~4.3e-5).
-[OK] Imaginary modulus jump at 2.5 MHz: omega*Delta eta = (18.2, 14.5, 9.7) MPa
-     vs Ghosh 2021 real softening: |Delta c'_A1g| = (10.21, 9.13, 9.75) MPa.
-[OK] Model-independent passive-relaxation lower bound: Delta c_A1g,1^rel(0) >= 36.4 MPa, Delta c_33^rel(0) >= 19.5 MPa.
-[OK] c66 relaxation audit: Ghosh/Benhabib = 44.6x => single-Debye window 6.25 ns <= tau_66 <= 26.2 ns
-     (at tau_min: Delta eta_66 = 0.0072 Pa*s; static Delta c66(0) >= 1.157 MPa >= 45x Benhabib!).
+[OK] Passive-relaxation Loewner bounds verified on 2,000 random multi-mode PSD spectra (min eig = 8.56e-02 >= 0).
+[OK] Ghosh 2022 at 2.5 MHz: omega*Delta eta_A1g = (18.2, 14.5, 9.7) MPa;
+     static passive-relaxation lower bound: Delta c_A1g,1^rel(0) >= 36.4 MPa, Delta c_33^rel(0) >= 19.5 MPa.
+     CRITICAL RESTRICTION: ratio -Delta c'_rel(omega) / (omega*Delta eta) = 1/(omega*tau) is unfixed by single-frequency eta:
+       omega*tau =  0.2 (tau =  12.7 ns): -Delta c'_rel(2.5 MHz) = 91.11 MPa, Delta c_rel(0) =   94.8 MPa
+       omega*tau =  1.0 (tau =  63.7 ns): -Delta c'_rel(2.5 MHz) = 18.22 MPa, Delta c_rel(0) =   36.4 MPa
+       omega*tau =  2.0 (tau = 127.3 ns): -Delta c'_rel(2.5 MHz) =  9.11 MPa, Delta c_rel(0) =   45.6 MPa
+       omega*tau = 10.0 (tau = 636.6 ns): -Delta c'_rel(2.5 MHz) =  1.82 MPa, Delta c_rel(0) =  184.0 MPa
+[OK] Ghosh 2022 cross-checks: DW peak T/Tc = 0.963 (Fig. 3d ~0.962), Delta(Gamma/omega_0) = 4.77e-5.
+
+[OK] c66 relaxation vs 3 GHz frequency independence (Shragai & Ramshaw 2026 in arXiv:2607.28365):
+     Ghosh/Benhabib = 44.6x => single-Debye window 6.25 ns <= tau_66 <= 26.2 ns;
+     Loewner monotonicity forces static |Delta c66(0)| >= 1.157 MPa (45.0x worse than Benhabib);
+     AND tau_66 >= 6.25 ns predicts 13732x suppression at 3 GHz, directly ruled out by flat jumps up to 3 GHz (tau << 53.1 ps).
+[OK] c33 3 GHz constraint vs Ghosh 2022 viscosity:
+     Any passive Debye mode flat to 3 GHz (tau < 53.1 ps) gives Delta eta_33(2.5 MHz) < 5.17e-04 Pa*s (1199x below Ghosh 2022's 0.62 Pa*s);
+     conversely, a Debye mode matching Delta eta_A1g1=1.16 Pa*s with |Delta c'|<=10.21 MPa needs omega*tau >= 1.79 (tau >= 113.6 ns, f_c <= 1.40 MHz).
 
 ==============================================================================
-PART 4: THEOREM 3 — 3D GL PHASE-SPACE COLLAPSE & COUPLED PRE-STRAIN BOUNDS
+PART 5: JERZEMBECK APP. E COROLLARY, PRE-STRAIN BOUNDS & 3-PAPER AUDIT
 ==============================================================================
-[OK] Alpha-independent B2g inequality 2*gamma'/(1+gamma-gamma') <= (dC0/Tc0)|dTc/de6|^2 / dc66
+[OK] Bare-GL-parameter corollary 2*gamma'/(1+gamma-gamma') <= (dC0/Tc0)|dTc/de6|^2 / dc66 for all alpha in (-1,1)
      verified on 5,000 random valid TRSB GL models (min RHS/LHS = 1.000000 >= 1).
 
---- Summary of TRSB GL bounds (exact Benhabib 0.02572 MPa and Ghosh 1.146 MPa; dC/Tc = 440.16) ---
+--- Summary of TRSB B2g bounds (Benhabib 0.02572 MPa and Ghosh 1.146 MPa; dC/Tc = 440.16) ---
   Jerzembeck 2024 direct (1.30 K)               : Benhabib r<2.8922e-02, |dT2/de6|>  44.9 K | Ghosh r<6.49e-04, |dT2/de6|> 2003.2 K
   Mattoni 2026 actual-range half-band (0.536 K) : Benhabib r<4.9114e-03, |dT2/de6|> 109.1 K | Ghosh r<1.10e-04, |dT2/de6|> 4861.1 K
-  Jerzembeck 2024 ECE (0.47 K)                  : Benhabib r<3.7804e-03, |dT2/de6|> 124.3 K | Ghosh r<8.48e-05, |dT2/de6|> 5540.8 K
+  Jerzembeck 2024 ECE (0.47 K, alpha=0)         : Benhabib r<3.7804e-03, |dT2/de6|> 124.3 K | Ghosh r<8.48e-05, |dT2/de6|> 5540.8 K
   Mattoni 2026 quoted 6 mK/% (0.30 K)           : Benhabib r<1.5402e-03, |dT2/de6|> 194.8 K | Ghosh r<3.46e-05, |dT2/de6|> 8680.6 K
 
-[OK] Benhabib-Grinenko window CLOSED even after 2x Grinenko correction (|dT_TRSB/de6| <= 81.6 K):
-     Required product |dTc/de6|*|dT2/de6| >= 58.4 K^2 (Benhabib) / 2604 K^2 (Ghosh);
-     Observed product <= 24.5 K^2 (Mattoni quoted), <= 38.3 K^2 (Jerz ECE), <= 43.7 K^2 (Mattoni actual-range).
-[OK] 3D (gamma, gamma', alpha) collapse (adiabatic A1g + Mattoni/Benhabib B2g):
-     0 < gamma' < 7.70e-04, 0 < -(gamma-gamma') < 1.02e-03, |gamma| < 1.79e-03, |alpha| < 1.02e-03;
-     allowed phase-space volume = 8.05e-10 (fraction of [-1,1]^3 = 1.01e-10 < 10^-9).
+[OK] Conditional 3D (gamma, gamma', alpha) triple-point volume (under joint equilibrium A1g + c66):
+     Mattoni quoted (0.30 K) + Benhabib        : gamma'<7.70e-04, -(g-g')<1.02e-03, |alpha|<1.02e-03 => frac vol = 1.01e-10
+     Jerzembeck ECE (0.47 K) + Benhabib        : gamma'<1.89e-03, -(g-g')<1.02e-03, |alpha|<1.02e-03 => frac vol = 2.47e-10
+     Mattoni actual-range (0.536 K) + Benhabib : gamma'<2.46e-03, -(g-g')<1.02e-03, |alpha|<1.02e-03 => frac vol = 3.21e-10
+     Mattoni quoted (0.30 K) + Ghosh c66       : gamma'<1.73e-05 => frac vol = 2.26e-12
 
 --- Coupled (B1g, B2g) Pre-Strain Bounds for Mattoni 2026 (E_g) ---
-  eps_p=0.00%: |dTc/deps_6| <= 0.536 K, |dTc/deps_B1g| <= 0.750 K (quartic = SLSQP opt).
-  eps_p=0.05%: |dTc/deps_6| <= 0.890 K, |dTc/deps_B1g| <= 1.058 K (quartic = SLSQP opt).
-  eps_p=0.10%: |dTc/deps_6| <= 1.305 K, |dTc/deps_B1g| <= 1.481 K (quartic = SLSQP opt).
-  eps_p=0.20%: |dTc/deps_6| <= 2.245 K, |dTc/deps_B1g| <= 2.485 K (quartic = SLSQP opt).
-  eps_p=0.30%: |dTc/deps_6| <= 3.244 K, |dTc/deps_B1g| <= 3.568 K (quartic = SLSQP opt).
+  eps_p=0.00%: |dTc/deps_6| <= 0.536 K, |dTc/deps_B1g| <= 0.750 K (quartic = SLSQP).
+  eps_p=0.05%: |dTc/deps_6| <= 0.890 K, |dTc/deps_B1g| <= 1.058 K (quartic = SLSQP).
+  eps_p=0.10%: |dTc/deps_6| <= 1.305 K, |dTc/deps_B1g| <= 1.481 K (quartic = SLSQP).
+  eps_p=0.20%: |dTc/deps_6| <= 2.245 K, |dTc/deps_B1g| <= 2.485 K (quartic = SLSQP).
+  eps_p=0.30%: |dTc/deps_6| <= 3.244 K, |dTc/deps_B1g| <= 3.568 K (quartic = SLSQP).
   Accidental d+ig detuning |Delta T_pre|= 0.0 mK => |dTc/deps_6| <= 0.54 K.
   Accidental d+ig detuning |Delta T_pre|= 5.0 mK => |dTc/deps_6| <= 1.64 K.
   Accidental d+ig detuning |Delta T_pre|=20.0 mK => |dTc/deps_6| <= 3.14 K.
   Accidental d+ig detuning |Delta T_pre|=50.0 mK => |dTc/deps_6| <= 4.92 K.
-[OK] Mattoni 2026 corrected quadratic bounds (half-band 2*delta/eps_max^2):
+[OK] Mattoni 2026 corrected quadratic bounds (2*delta/eps_max^2):
      |d2Tc/dexy^2| <= 383 (pub 60), |d2Tc/d(ex'y')^2| <= 500 [|d2Tc/deB1g^2| <= 125] (pub 90), |d2Tc/dezx^2| <= 1333 mK/%^2 (pub 60).
 
-==============================================================================
-PART 5: GRINENKO 2023 RAW [110] muSR FIT & KITTAKA 2025 C4 SIGN RESOLUTION
-==============================================================================
-[OK] Grinenko 2023 raw [110] muSR fit:
-     Sample A slope = 0.65 +/- 0.47 K/GPa; Sample B slope = 0.45 +/- 0.32 K/GPa;
-     Combined = 0.52 +/- 0.27 K/GPa (1.9 sigma from 0);
-     Exact shear slope |dT_TRSB/de6| = 57.4 +/- 34.9 K (95% upper limit = 125.8 K).
-     Even at 95% CL (125.8 K), Mattoni(0.30 K) product = 37.7 K^2 < Benhabib 58.4 K^2!
-[OK] Kittaka 2025 C4 sign audit: Delta alpha_a < 0 => dTc/dsigma_xx|_0 = +113.6 mK/GPa > 0 (tension raises Tc),
-     matching exact C4 symmetry dTc/dsigma_xx|_0 = dTc/dsigma_110|_0 = +64 +/- 7 mK/GPa > 0 (NO sign contradiction!).
-     dTc/dsigma_zz = +170.4 mK/GPa, dTc/dP = -397.6 mK/GPa (at dC/Tc = 440.2 J m^-3 K^-2).
+[OK] Grinenko 2023 raw [110] muSR fit: A=0.65+/-0.47, B=0.45+/-0.32,
+     Combined = 0.52 +/- 0.27 K/GPa (1.9 sigma) => |dT_TRSB/de6| = 57.4 +/- 34.9 K (95% UL = 125.8 K).
+     Benhabib-Grinenko window CLOSED even after 2x fix (81.6 K): required >= 58.4 K^2 (Ghosh 2604 K^2);
+     observed <= 24.5 (Mattoni 0.30 K), <= 38.3 (Jerz ECE 0.47 K), <= 43.7 K^2 (Mattoni 0.536 K); 95% CL*0.30 = 37.7 K^2.
+[OK] Kittaka 2025 C4 sign audit: Delta alpha_a < 0 => dTc/dsigma_xx|_0 = +113.6 mK/GPa > 0,
+     matching C4 symmetry dTc/dsigma_xx|_0 = dTc/dsigma_110|_0 = +64 +/- 7 mK/GPa > 0 (dTc/dsigma_zz=+170.4, dTc/dP=-397.6 mK/GPa).
 
 ==============================================================================
 ALL VERIFICATION CHECKS PASSED (exit code 0).

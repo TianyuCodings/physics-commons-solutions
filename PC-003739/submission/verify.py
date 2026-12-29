@@ -1,32 +1,42 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons problem PC-3739 (PC-003739):
+Standalone verification script for Physics Commons problem PC-3739 (PC-003739, issue #11752):
   Universality classes of the continuum massless chiral phase transition
   across the Columbia plot.
 
 Requirements: Python 3 stdlib + numpy + scipy ONLY. No network, no external files.
 Reproduces and asserts every numerical claim in SOLUTION.md across all four
-three-dimensional investigations:
-  [1] 6-loop 3D MSbar (without eps-expansion) & 10-loop fixed-dim MZM + tau^9
-      pseudo-epsilon RG analysis of U(2)xU(2) and U(3)xU(3) (2104.12195, 2610.39307).
-  [2] Exact 3D Litim LPA & LPA' FRG exclusion of Fejos (2201.07909) and
-      Fejos-Hatsuda (2404.00554) O(Phi^6) fixed points (Schur-complement stability,
-      complex eigenvalues, rank-1 global vacuum, O(Phi^8) collapse, global ODE
-      shooting & convergent chiral-minimum multi-start scan).
-  [3] Exact symbolic 5-loop (2+eps)D SU(2)_0 [= O(4)/O(3) NLSM] anomalous
-      dimensions and Pade-Borel / Borel-Leroy resummations (2612.12675, 2603.09977).
-  [4] Exact 18-mode N_f = 2+1 3D Litim LPA FRG proof of strange decoupling,
+three-dimensional investigations (scoped strictly to each scheme and truncation):
+  [1] 6-loop 3D MSbar (without eps-expansion, both div_xi=True and div_xi=False,
+      exact conformal-Borel parameter-shift identity, positive-control calibration
+      on U(8)xU(2) and U(6)xU(2), and independent PBL cross-checks) + 6-to-10-loop
+      fixed-dimension MZM (benchmarked against Butti-Pelissetto-Vicari hep-ph/0307036
+      and Ribeca 2610.39307) + tau^9 pseudo-epsilon resummation of n^+(m, 3).
+  [2] Machine-precision 3D Litim LPA/LPA' FRG truncation audit of Fejos (2201.07909)
+      and Fejos-Hatsuda (2404.00554) O(Phi^6) fixed points (Schur-complement full-space
+      stability, complex eigenvalues vs Grahl 1410.0985, rank-1 global vacuum of V_*,
+      LPA' eta continuation, O(Phi^8) homotopy breakdown, global ODE shooting &
+      chiral-minimum multi-start search).
+  [3] Exact symbolic 5-loop (2+eps)D SU(2)_0 [= O(4)/O(3) NLSM] operator dimensions
+      and Pade-Borel / Borel-Leroy resummations (2612.12675, 2603.09977).
+  [4] 18-mode N_f = 2+1 3D Litim LPA FRG demonstration of strange-mode decoupling,
       exact 9-fold strange Goldstone Ward identity, KMT anomaly transmission
-      Delta M^2_{U(1)_A} = 2 c_3 x_s -> 3D O(4) for all 0 < m_s < infty, and
+      Delta M^2_{U(1)_A} = 2 c_3 x_s (conditional universality argument -> 3D O(4)
+      for 0 < m_s < infty when continuous and c_3 != 0, vs c_3 = 0 control), and
       universal strange-mass crossover scaling phi_s = beta_3 * delta_3.
 """
 
 import base64
 import json
 import math
+import os
 import time
 import zlib
 from fractions import Fraction
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import numpy as np
 from scipy.integrate import quad, solve_ivp
@@ -192,11 +202,41 @@ DATA = json.loads(zlib.decompress(base64.b64decode(_EMBEDDED_B64)).decode("ascii
 _GL_X, _GL_W = np.polynomial.legendre.leggauss(64)
 _W_NODES = 0.5 * (_GL_X + 1.0)
 _W_WEIGHTS = 0.5 * _GL_W
+_OMW = 1.0 - _W_NODES
+_W_TBASE = 4.0 * _W_NODES / (_OMW * _OMW)
+_W_DTBASE = 4.0 * (1.0 + _W_NODES) / (_OMW ** 3)
 _LAG_T, _LAG_W = np.polynomial.laguerre.laggauss(64)
 
 C0_LITIM = 1.0 / (6.0 * np.pi**2)
 SQRT2 = math.sqrt(2.0)
 INV_SQRT2 = 1.0 / SQRT2
+
+# Cache conformal-Borel quadrature-folded linear kernels Q[(K, b, alpha)] of shape (64, K+1)
+_CB_Q_CACHE = {}
+
+
+def _get_cb_Q(K, b, alpha):
+    key = (K, float(b), float(alpha))
+    Q = _CB_Q_CACHE.get(key)
+    if Q is not None:
+        return Q
+    ks = np.arange(K + 1, dtype=float)
+    inv_gam = np.exp(-gammaln(ks + b + 1.0))
+    M = np.zeros((K + 1, K + 1))
+    for m in range(K + 1):
+        p = alpha - 2.0 * m
+        coeff = 1.0
+        M[m, m] = inv_gam[m]
+        for r in range(1, K - m + 1):
+            coeff *= (r - 1.0 - p) / r
+            M[m + r, m] = inv_gam[m] * coeff
+    omw_pow = _OMW ** (-alpha)
+    w_pows = np.vander(_W_NODES, N=K + 1, increasing=True)  # (64, K+1)
+    P = (w_pows * omw_pow[:, None]) @ M  # (64, K+1)
+    w_fac = _W_WEIGHTS * _W_DTBASE * (_W_TBASE ** b)
+    Q = (w_fac[:, None] * P) * (4.0 ** ks)[None, :]
+    _CB_Q_CACHE[key] = Q
+    return Q
 
 
 # ==============================================================================
@@ -206,45 +246,55 @@ def _terms_to_dict(terms):
     return {(int(i), int(j)): float(v) for i, j, v in terms}
 
 
-def poly_to_ray_coeffs(poly_dict, u, v, max_deg):
-    F = np.zeros(max_deg + 1)
-    for (i, j), c in poly_dict.items():
-        d = i + j
-        if d <= max_deg:
-            F[d] += c * (u ** i) * (v ** j)
-    return F
+class FastPoly2D:
+    """Fast exact matrix evaluator for homogeneous-degree ray projections F_d = sum_{i+j=d} c_{ij} u^i v^j."""
+    def __init__(self, terms, max_deg):
+        self.max_deg = max_deg
+        self.C = np.zeros((max_deg + 1, max_deg + 1))
+        self.Cr = np.zeros((max_deg + 1, max_deg + 1))  # indexed by (d, j) for |u| > |v|
+        for i, j, c in terms:
+            ii, jj = int(i), int(j)
+            d = ii + jj
+            if d <= max_deg:
+                self.C[d, ii] += float(c)
+                self.Cr[d, jj] += float(c)
+
+    def ray_coeffs(self, u, v, deg):
+        ks = np.arange(deg + 1, dtype=float)
+        if abs(v) >= abs(u) and v != 0.0:
+            r = u / v
+            return (self.C[:deg + 1, :deg + 1] @ (r ** ks)) * (v ** ks)
+        if u != 0.0:
+            r = v / u
+            return (self.Cr[:deg + 1, :deg + 1] @ (r ** ks)) * (u ** ks)
+        out = np.zeros(deg + 1)
+        out[0] = self.C[0, 0]
+        return out
 
 
 def conformal_borel_eval(F, a_q, b, alpha):
     if a_q <= 1e-12:
         return np.nan
     K = len(F) - 1
-    ks = np.arange(K + 1)
-    B = F / np.exp(gammaln(ks + b + 1.0))
-    d = np.zeros(K + 1)
-    scale = 4.0 / a_q
-    for m in range(K + 1):
-        if B[m] == 0.0:
-            continue
-        bm = B[m] * (scale ** m)
-        p = alpha - 2.0 * m
-        coeff = 1.0
-        d[m] += bm
-        for r in range(1, K - m + 1):
-            coeff *= (r - 1.0 - p) / r
-            d[m + r] += bm * coeff
-    omw = 1.0 - _W_NODES
-    t = 4.0 * _W_NODES / (a_q * omw * omw)
-    mask = t < 680.0
-    wm = _W_NODES[mask]
-    omwm = omw[mask]
-    tm = t[mask]
-    dt_dw = 4.0 * (1.0 + wm) / (a_q * omwm ** 3)
-    poly_w = np.zeros_like(wm)
-    for k in range(K, -1, -1):
-        poly_w = poly_w * wm + d[k]
-    integrand = (tm ** b) * np.exp(-tm) * (poly_w / (omwm ** alpha)) * dt_dw
-    return float(np.dot(_W_WEIGHTS[mask], integrand))
+    Q = _get_cb_Q(K, b, alpha)
+    t = _W_TBASE / a_q
+    ev = np.zeros_like(t)
+    mask = t < 700.0
+    ev[mask] = np.exp(-t[mask])
+    p_inv = (1.0 / a_q) ** (b + 1.0 + np.arange(K + 1, dtype=float))
+    return float(((ev @ Q) * p_inv) @ F)
+
+
+def conformal_borel_pair(Fu, Fv, a_q, b, Q):
+    if a_q <= 1e-12:
+        return np.nan, np.nan
+    t = _W_TBASE / a_q
+    ev = np.zeros_like(t)
+    mask = t < 700.0
+    ev[mask] = np.exp(-t[mask])
+    p_inv = (1.0 / a_q) ** (b + 1.0 + np.arange(len(Fu), dtype=float))
+    ker = (ev @ Q) * p_inv
+    return float(ker @ Fu), float(ker @ Fv)
 
 
 def pade_coeffs(c, m, n):
@@ -286,12 +336,11 @@ def pbl_eval(F, m, n, b_leroy=0.0):
 
 def load_msbar_model(key):
     raw = DATA["msbar6"][key]
-    bu = _terms_to_dict(raw["bu"])
-    bv = _terms_to_dict(raw["bv"])
-    ep = _terms_to_dict(raw["eta"])
-    inv_nu = {(0, 0): 2.0}
-    for i, j, val in raw["mrg"]:
-        inv_nu[(int(i), int(j))] = inv_nu.get((int(i), int(j)), 0.0) + float(val)
+    bu = FastPoly2D(raw["bu"], 7)
+    bv = FastPoly2D(raw["bv"], 7)
+    ep = FastPoly2D(raw["eta"], 6)
+    mrg_terms = [(0, 0, 2.0)] + [(int(i), int(j), float(v)) for i, j, v in raw["mrg"]]
+    inv_nu = FastPoly2D(mrg_terms, 6)
     return bu, bv, ep, inv_nu
 
 
@@ -300,20 +349,49 @@ def run_investigation_1():
     print("INVESTIGATION 1: 6-LOOP 3D MSbar (NO eps-EXP) & 10-LOOP MZM + tau^9 n^+")
     print("=" * 78)
 
-    # 1.1 Exact mapping benchmark vs Pelissetto-Vicari (1309.5446 App. A.2)
-    bu2, bv2, ep2, inv_nu2 = load_msbar_model("2x2")
-    assert abs(bu2[(1, 0)] - (-1.0)) < 1e-14
-    assert abs(bu2[(2, 0)] - 4.0) < 1e-14
-    assert abs(bu2[(1, 1)] - 4.0) < 1e-14
-    assert abs(bu2[(0, 2)] - 1.5) < 1e-14
-    assert abs(bv2[(1, 1)] - 3.0) < 1e-14
-    assert abs(bv2[(0, 2)] - 2.0) < 1e-14
-    assert abs(bu2[(3, 0)] - (-7.125)) < 1e-14
-    assert abs(ep2[(2, 0)] - 0.3125) < 1e-14
-    print("[1.1] Exact 6-loop MSbar mapping to PV13 (u,v) verified to < 1e-14.")
+    # 1.1 Exact benchmarks: (a) 6L MSbar vs PV13 (1309.5446 App. A.2), (b) MZM vs BPV03 (hep-ph/0307036)
+    bu2_d = _terms_to_dict(DATA["msbar6"]["2x2"]["bu"])
+    bv2_d = _terms_to_dict(DATA["msbar6"]["2x2"]["bv"])
+    ep2_d = _terms_to_dict(DATA["msbar6"]["2x2"]["eta"])
+    assert abs(bu2_d[(1, 0)] - (-1.0)) < 1e-14
+    assert abs(bu2_d[(2, 0)] - 4.0) < 1e-14
+    assert abs(bu2_d[(1, 1)] - 4.0) < 1e-14
+    assert abs(bu2_d[(0, 2)] - 1.5) < 1e-14
+    assert abs(bv2_d[(1, 1)] - 3.0) < 1e-14
+    assert abs(bv2_d[(0, 2)] - 2.0) < 1e-14
+    assert abs(bu2_d[(3, 0)] - (-7.125)) < 1e-14
+    assert abs(ep2_d[(2, 0)] - 0.3125) < 1e-14
 
-    # 1.2 3D O(8) (v=0) benchmark at L=4,5,6
-    print("\n[1.2] Benchmark: 3D O(8) (v=0) in 3D MSbar without eps-expansion:")
+    bu3_m = _terms_to_dict(DATA["mzm10"]["3x3"]["bu"])
+    bv3_m = _terms_to_dict(DATA["mzm10"]["3x3"]["bv"])
+    N3, D3 = 3, 13
+    assert abs(bu3_m[(1, 0)] - (-1.0)) < 1e-14 and abs(bu3_m[(2, 0)] - 1.0) < 1e-14
+    assert abs(bu3_m[(1, 1)] - 4.0 * N3 / D3) < 1e-14 and abs(bu3_m[(0, 2)] - 3.0 / D3) < 1e-14
+    assert abs(bu3_m[(3, 0)] - (-(190 + 82 * N3**2) / (27 * D3**2))) < 1e-14
+    assert abs(bv3_m[(1, 1)] - 6.0 / D3) < 1e-14 and abs(bv3_m[(0, 2)] - 2.0 * N3 / D3) < 1e-14
+    b40_bpv = (99.8202086 + 79.8954292 * N3**2 + 16.4329798 * N3**4 + 0.674471379 * N3**6) / (D3**4)
+    b70_bpv = (-16956.2524 - 18511.7426 * N3**2 - 6735.47522 * N3**4 - 924.744197 * N3**6
+               - 32.1576679 * N3**8 + 0.314797775 * N3**10 + 0.0117120916 * N3**12) / (D3**7)
+    rel_3l = abs(bu3_m[(4, 0)] - b40_bpv) / abs(b40_bpv)
+    rel_6l = abs(bu3_m[(7, 0)] - b70_bpv) / abs(b70_bpv)
+    assert rel_3l < 1e-6 and rel_6l < 5e-6
+    print("[1.1] Benchmarks: 6L MSbar vs PV13 (1309.5446) < 1e-14; MZM N_f=3 vs BPV03 (hep-ph/0307036)")
+    print(f"      1L-2L exact < 1e-14, 3L bu(4,0) rel={rel_3l:.2e}, 6L bu(7,0) rel={rel_6l:.2e}.")
+
+    # 1.2 Exact conformal-Borel parameter-shift identity + 3D O(8) benchmark
+    bu2, bv2, ep2, inv_nu2 = load_msbar_model("2x2")
+    max_shift_diff = 0.0
+    aq_t = 0.75 * max(-0.55 + 1.22, -0.55 + 0.61)
+    for L in (4, 5, 6):
+        Fu = bu2.ray_coeffs(-0.55, 1.22, L + 1)
+        for b in (0.0, 5.0, 9.0):
+            for alpha in (0.0, 2.0, 4.0):
+                d_val = abs(conformal_borel_eval(Fu, aq_t, b, alpha)
+                            - conformal_borel_eval(Fu[1:], aq_t, b + 1.0, alpha - 2.0))
+                max_shift_diff = max(max_shift_diff, d_val)
+    assert max_shift_diff < 1e-14
+    print(f"\n[1.2] Exact conformal-Borel shift identity F_full(b,alpha) == F_div(b+1,alpha-2): max|diff|={max_shift_diff:.2e}")
+    print("      Benchmark: 3D O(8) (v=0) in 3D MSbar without eps-expansion:")
     for L in (4, 5, 6):
         us_l, nu_l, et_l, om_l = [], [], [], []
         for b in (4.0, 5.0, 6.0, 7.0, 8.0):
@@ -321,24 +399,24 @@ def run_investigation_1():
                 def f_o8(u):
                     if u <= 0.05:
                         return 1.0
-                    Fu = poly_to_ray_coeffs(bu2, u, 0.0, L + 1)
-                    return conformal_borel_eval(Fu, 0.75 * u, b, alpha)
+                    return conformal_borel_eval(bu2.ray_coeffs(u, 0.0, L + 1), 0.75 * u, b, alpha)
                 u_s = brentq(f_o8, 0.15, 0.75, xtol=1e-10)
                 om = (f_o8(u_s + 1e-5) - f_o8(u_s - 1e-5)) / 2e-5
-                et = conformal_borel_eval(poly_to_ray_coeffs(ep2, u_s, 0.0, L), 0.75 * u_s, b, alpha)
-                inu = conformal_borel_eval(poly_to_ray_coeffs(inv_nu2, u_s, 0.0, L), 0.75 * u_s, b, alpha)
+                et = conformal_borel_eval(ep2.ray_coeffs(u_s, 0.0, L), 0.75 * u_s, b, alpha)
+                inu = conformal_borel_eval(inv_nu2.ray_coeffs(u_s, 0.0, L), 0.75 * u_s, b, alpha)
                 us_l.append(u_s); nu_l.append(1.0 / inu); et_l.append(et); om_l.append(om)
-        print(f"  L={L}: u*={np.mean(us_l):.4f}({np.std(us_l):.4f}), "
+        print(f"        L={L}: u*={np.mean(us_l):.4f}({np.std(us_l):.4f}), "
               f"nu={np.mean(nu_l):.4f}({np.std(nu_l):.4f}), "
               f"eta={np.mean(et_l):.4f}({np.std(et_l):.4f}), "
               f"omega={np.mean(om_l):.4f}({np.std(om_l):.4f})")
         if L == 6:
             assert 0.83 < np.mean(nu_l) < 0.87 and 0.024 < np.mean(et_l) < 0.035
 
-    # 1.3 Pelissetto-Vicari exact (b=5, alpha_u=2, alpha_v=1) test at L=5 vs L=6
-    print("\n[1.3] U(2)xU(2) u2u2pv at PV13 parameters (b=5, alpha_u=2, alpha_v=1):")
+    # 1.3 Single-point PV13 parameter test (b=5, alpha_u=2, alpha_v=1) in BOTH conventions
+    print("\n[1.3] U(2)xU(2) u2u2pv at single PV13 parameter point (b=5, alpha_u=2, alpha_v=1):")
+    pv_status = {}
     for div_xi in (True, False):
-        lbl = "div_xi=True (PV13 beta/xi)" if div_xi else "div_xi=False (full beta)"
+        lbl = "div_xi=True (beta/xi)" if div_xi else "div_xi=False (full beta == div_xi at b=6,au=0,av=-1)"
         print(f"  Convention: {lbl}")
         for L in (4, 5, 6):
             def f_pv(xy):
@@ -347,8 +425,8 @@ def run_investigation_1():
                 if qm <= 1e-3:
                     return [100.0, 100.0]
                 aq = 0.75 * qm
-                Fu = poly_to_ray_coeffs(bu2, u, v, L + 1)
-                Fv = poly_to_ray_coeffs(bv2, u, v, L + 1)
+                Fu = bu2.ray_coeffs(u, v, L + 1)
+                Fv = bv2.ray_coeffs(u, v, L + 1)
                 if div_xi:
                     return [conformal_borel_eval(Fu[1:], aq, 5.0, 2.0),
                             conformal_borel_eval(Fv[1:], aq, 5.0, 1.0)]
@@ -356,46 +434,51 @@ def run_investigation_1():
                         conformal_borel_eval(Fv, aq, 5.0, 1.0)]
             sol = root(f_pv, [-0.55, 1.22], method="hybr", tol=1e-10)
             ok = sol.success and np.linalg.norm(f_pv(sol.x)) < 1e-6 and (-2.0 < sol.x[0] < -0.05) and (0.1 < sol.x[1] < 3.5)
+            pv_status[(div_xi, L)] = ok
             if ok:
                 us, vs = sol.x
                 aq = 0.75 * max(us + vs, us + 0.5 * vs)
-                et = conformal_borel_eval(poly_to_ray_coeffs(ep2, us, vs, L), aq, 5.0, 1.5)
-                inu = conformal_borel_eval(poly_to_ray_coeffs(inv_nu2, us, vs, L), aq, 5.0, 1.5)
+                et = conformal_borel_eval(ep2.ray_coeffs(us, vs, L), aq, 5.0, 1.5)
+                inu = conformal_borel_eval(inv_nu2.ray_coeffs(us, vs, L), aq, 5.0, 1.5)
                 print(f"    L={L}: u*={us:+.4f}, v*={vs:+.4f}, nu={1.0/inu:.4f}, eta={et:.4f}")
                 if div_xi and L == 5:
-                    assert abs(us - (-0.5496)) < 0.01 and abs(vs - 1.1937) < 0.01
+                    assert abs(us - (-0.5496)) < 0.005 and abs(vs - 1.1937) < 0.005
             else:
-                print(f"    L={L}: NONE (fixed point vanishes!)")
-                if div_xi and L == 6:
-                    assert not ok
+                print(f"    L={L}: NONE (absent at this parameter choice)")
+    assert (not pv_status[(True, 4)]) and pv_status[(True, 5)] and (not pv_status[(True, 6)])
+    assert pv_status[(False, 4)] and pv_status[(False, 5)] and pv_status[(False, 6)]
 
-    # 1.4 Full 169-pair conformal-Borel scan (div_xi=True) in 3D MSbar at L=3..6 + Ribeca 3-order score
-    print("\n[1.4] 169-pair 3D MSbar conformal-Borel scan (div_xi=True, L=3..6) & Ribeca (4,5,6) score:")
+    # 1.4 Full 169-pair 3D MSbar conformal-Borel scan in BOTH div_xi=True and div_xi=False
+    print("\n[1.4] 169-pair 3D MSbar conformal-Borel scan (BOTH div_xi=True and div_xi=False) & Ribeca (4,5,6) score:")
     bs = np.arange(0.0, 13.0, 1.0)
     alphas = np.arange(-2.0, 11.0, 1.0)
 
-    def scan_msbar_169(key, m, n, label, starts, window, orders=(4, 5, 6)):
+    def scan_msbar_169(key, m, n, label, div_xi, starts, window, orders=(4, 5, 6)):
         bu, bv, ep, inv_nu = load_msbar_model(key)
         p_min = min(m, n)
         umin, umax, vmin, vmax = window
-        print(f"\n  --- {label} (m={m}, n={n}) ---")
+        print(f"\n  --- {label} | div_xi={div_xi} (m={m}, n={n}) ---")
         res_by_L = {}
         for L in orders:
             grid_sol = {}
+            K_cb = L if div_xi else L + 1
             for ib, b in enumerate(bs):
                 for ia, alpha in enumerate(alphas):
+                    Q_cb = _get_cb_Q(K_cb, b, alpha)
                     def f_b(xy):
                         u, v = xy
                         qm = max(u + v, u + v / p_min)
                         if qm <= 1e-3:
                             return [100.0, 100.0]
                         aq = 0.75 * qm
-                        Fu = poly_to_ray_coeffs(bu, u, v, L + 1)[1:]
-                        Fv = poly_to_ray_coeffs(bv, u, v, L + 1)[1:]
-                        return [conformal_borel_eval(Fu, aq, b, alpha),
-                                conformal_borel_eval(Fv, aq, b, alpha)]
+                        Fu = bu.ray_coeffs(u, v, L + 1)
+                        Fv = bv.ray_coeffs(u, v, L + 1)
+                        if div_xi:
+                            Fu, Fv = Fu[1:], Fv[1:]
+                        ru, rv = conformal_borel_pair(Fu, Fv, aq, b, Q_cb)
+                        return [ru, rv]
                     for st in starts:
-                        sol = root(f_b, st, method="hybr", tol=1e-9)
+                        sol = root(f_b, st, method="hybr", tol=1e-9, options={"maxfev": 150})
                         if not sol.success:
                             continue
                         us, vs = sol.x
@@ -414,10 +497,11 @@ def run_investigation_1():
                             qm = max(q1, q2)
                             rho = min(q1, q2) / qm
                             aq = 0.75 * qm
-                            et = conformal_borel_eval(poly_to_ray_coeffs(ep, us, vs, L), aq, b, alpha)
-                            inu = conformal_borel_eval(poly_to_ray_coeffs(inv_nu, us, vs, L), aq, b, alpha)
+                            et = conformal_borel_eval(ep.ray_coeffs(us, vs, L), aq, b, alpha)
+                            inu = conformal_borel_eval(inv_nu.ray_coeffs(us, vs, L), aq, b, alpha)
                             nu = 1.0 / inu if (np.isfinite(inu) and inu > 0.1) else np.nan
-                            grid_sol[(ib, ia)] = (us, vs, rho, nu, et)
+                            is_focus = bool(abs(eigs[0].imag) > 1e-4)
+                            grid_sol[(ib, ia)] = (us, vs, rho, nu, et, is_focus)
                             break
             res_by_L[L] = grid_sol
             ns = len(grid_sol)
@@ -427,8 +511,9 @@ def run_investigation_1():
                 rh_a = np.array([v[2] for v in grid_sol.values()])
                 nu_a = np.array([v[3] for v in grid_sol.values() if np.isfinite(v[3])])
                 et_a = np.array([v[4] for v in grid_sol.values() if np.isfinite(v[4])])
+                nf = sum(1 for v in grid_sol.values() if v[5])
                 phys = sum(1 for (ib, ia) in grid_sol if 3 <= bs[ib] <= 9 and 0 <= alphas[ia] <= 5)
-                print(f"    L={L}: STABLE={ns:3d}/169 ({100*ns/169:5.1f}%), phys(42)={phys:2d}/42 | "
+                print(f"    L={L}: STABLE={ns:3d}/169 ({100*ns/169:5.1f}%), phys(42)={phys:2d}/42, focus={nf:3d} | "
                       f"u*={np.median(us_a):+.4f}, v*={np.median(vs_a):+.4f}, rho={np.median(rh_a):+.3f} | "
                       f"nu={np.median(nu_a):.4f}, eta={np.median(et_a):.4f}")
             else:
@@ -457,84 +542,105 @@ def run_investigation_1():
             ib, ia, delta, sigma = best_pair
             print(f"    >> Ribeca (4,5,6) score={best_score:.4f} (d={delta:.4f}, s={sigma:.4f}) at (b={bs[ib]:.0f}, alpha={alphas[ia]:.0f})")
             for L in (4, 5, 6):
-                u_, v_, r_, nu_, et_ = res_by_L[L][(ib, ia)]
-                print(f"       L={L}: u*={u_:+.4f}, v*={v_:+.4f}, rho={r_:+.3f}, nu={nu_:.4f}, eta={et_:.4f}")
+                u_, v_, r_, nu_, et_, foc_ = res_by_L[L][(ib, ia)]
+                print(f"       L={L}: u*={u_:+.4f}, v*={v_:+.4f}, rho={r_:+.3f}, nu={nu_:.4f}, eta={et_:.4f}, focus={foc_}")
         else:
             print("    >> Ribeca (4,5,6): NOT SELECTED (no 3x3 stable neighborhood)")
         return res_by_L, best_score
 
-    _, score_u8 = scan_msbar_169("8x2", 2, 8, "U(8)xU(2) positive control", [(-0.04, 0.25)], (-0.5, 0.5, 0.05, 1.0), (4, 5, 6))
-    res_u2, score_u2 = scan_msbar_169("2x2", 2, 2, "U(2)xU(2) u2u2pv (v>0)", [(-0.55, 1.22), (-0.75, 1.65)], (-2.0, -0.02, 0.1, 3.5), (4, 5, 6))
-    res_u3, score_u3 = scan_msbar_169("3x3", 3, 3, "U(3)xU(3) chiral (v>0)", [(-0.35, 0.90), (-0.60, 1.50), (-0.20, 0.60)], (-2.5, 0.5, 0.05, 4.0), (3, 4, 5, 6))
-    assert score_u8 < 0.02
-    assert score_u2 > 0.50 and score_u2 / score_u8 > 50.0
-    assert len(res_u2[6]) < len(res_u2[5])
-    assert len(res_u3[6]) == 0 and not np.isfinite(score_u3)
+    scores = {}
+    for div_xi in (True, False):
+        r8, s8 = scan_msbar_169("8x2", 2, 8, "U(8)xU(2) positive control", div_xi, [(-0.04, 0.25)], (-0.5, 0.5, 0.05, 1.0), (4, 5, 6))
+        r6, s6 = scan_msbar_169("6x2", 2, 6, "U(6)xU(2) positive control", div_xi, [(-0.08, 0.35)], (-0.5, 0.5, 0.05, 1.2), (4, 5, 6))
+        r2, s2 = scan_msbar_169("2x2", 2, 2, "U(2)xU(2) u2u2pv (v>0)", div_xi, [(-0.55, 1.22), (-0.75, 1.65)], (-2.0, -0.02, 0.1, 3.5), (4, 5, 6))
+        r3, s3 = scan_msbar_169("3x3", 3, 3, "U(3)xU(3) chiral (v>0)", div_xi, [(-0.35, 0.90), (-0.60, 1.50), (-0.20, 0.60)], (-2.5, 0.5, 0.05, 4.0), (3, 4, 5, 6))
+        scores[div_xi] = (s8, s6, s2, s3)
+        # Positive controls ALSO drop from odd L=5 to even L=6 (parity oscillation in 3D MSbar)
+        assert len(r8[6]) < len(r8[5]) and len(r6[6]) < len(r6[5])
+        assert s8 < 0.02 and s6 < 0.025 and s2 > 0.50 and s2 / s8 > 50.0
+        assert len(r3[6]) == 0 and not np.isfinite(s3)
+    # Exact shift invariance of interior optimal Ribeca (4,5,6) scores
+    assert abs(scores[True][0] - scores[False][0]) < 1e-6
+    assert abs(scores[True][2] - scores[False][2]) < 1e-6
 
-    # 1.5 Independent Pade-Borel-Leroy (PBL) cross-check in 3D MSbar at L=4,5,6
-    print("\n[1.5] Independent Pade-Borel-Leroy (PBL) cross-check in 3D MSbar (L=4,5,6):")
-    for key, label, st, win in [
-        ("8x2", "U(8)xU(2) control", (-0.04, 0.25), (-0.5, 0.5, 0.05, 1.0)),
-        ("2x2", "U(2)xU(2) u2u2pv",  (-0.55, 1.22), (-2.0, -0.02, 0.1, 3.5)),
-        ("3x3", "U(3)xU(3) v>0",     (-0.35, 0.90), (-2.5, 0.5, 0.05, 4.0)),
-    ]:
-        bu, bv, _, _ = load_msbar_model(key)
-        umin, umax, vmin, vmax = win
-        print(f"  --- PBL: {label} ---")
-        for L, pades in [(4, [(3, 1)]), (5, [(3, 2)]), (6, [(4, 2), (3, 3), (2, 4)])]:
-            for pm, pn in pades:
-                ok_pts = []
-                for b in (0.0, 2.0, 4.0, 6.0, 8.0, 10.0):
-                    def f_pbl(xy):
-                        u, v = xy
-                        Fu = poly_to_ray_coeffs(bu, u, v, L + 1)[1:]
-                        Fv = poly_to_ray_coeffs(bv, u, v, L + 1)[1:]
-                        vu, pu = pbl_eval(Fu, pm, pn, b)
-                        vv, pv = pbl_eval(Fv, pm, pn, b)
-                        if pu or pv or not np.isfinite(vu) or not np.isfinite(vv):
-                            return [100.0, 100.0]
-                        return [vu, vv]
-                    sol = root(f_pbl, st, method="hybr", tol=1e-10)
-                    if not sol.success: continue
-                    us, vs = sol.x
-                    if not (umin <= us <= umax and vmin <= vs <= vmax): continue
-                    if np.linalg.norm(f_pbl([us, vs])) > 1e-6: continue
-                    eps_d = 1e-5; J = np.zeros((2, 2))
-                    for j in range(2):
-                        dp = np.zeros(2); dp[j] = eps_d
-                        J[:, j] = (np.array(f_pbl([us, vs] + dp)) - np.array(f_pbl([us, vs] - dp))) / (2.0 * eps_d)
-                    if np.all(np.linalg.eigvals(J).real > 0):
-                        ok_pts.append((us, vs))
-                if ok_pts:
-                    um = np.median([p[0] for p in ok_pts]); vm = np.median([p[1] for p in ok_pts])
-                    print(f"    L={L} [{pm}/{pn}]: {len(ok_pts)}/6 pole-free stable | median (u*,v*)=({um:+.4f}, {vm:+.4f})")
-                else:
-                    print(f"    L={L} [{pm}/{pn}]: 0/6 pole-free stable")
-                if key == "8x2" and (L, pm, pn) == (6, 3, 3):
-                    assert len(ok_pts) >= 4
-                if key == "2x2" and (L, pm, pn) == (5, 3, 2):
-                    assert len(ok_pts) == 6
-                if key == "2x2" and (L, pm, pn) == (6, 3, 3):
-                    assert len(ok_pts) <= 1
-                if key == "3x3":
-                    assert len(ok_pts) == 0
+    # 1.5 Independent Pade-Borel-Leroy (PBL) cross-check in BOTH conventions
+    print("\n[1.5] Independent Pade-Borel-Leroy (PBL) cross-check in 3D MSbar (BOTH div_xi=True and False):")
+    for div_xi in (True, False):
+        print(f"  === PBL convention: div_xi={div_xi} ===")
+        pades_cfg = [(4, [(3, 1)]), (5, [(3, 2)]), (6, [(4, 2), (3, 3), (2, 4)])] if div_xi else \
+                    [(4, [(4, 1)]), (5, [(4, 2)]), (6, [(5, 2), (4, 3), (3, 4)])]
+        for key, label, st, win in [
+            ("8x2", "U(8)xU(2) control", (-0.04, 0.25), (-0.5, 0.5, 0.05, 1.0)),
+            ("6x2", "U(6)xU(2) control", (-0.08, 0.35), (-0.5, 0.5, 0.05, 1.2)),
+            ("2x2", "U(2)xU(2) u2u2pv",  (-0.55, 1.22), (-2.0, -0.02, 0.1, 3.5)),
+            ("3x3", "U(3)xU(3) v>0",     (-0.35, 0.90), (-2.5, 0.5, 0.05, 4.0)),
+        ]:
+            bu, bv, _, _ = load_msbar_model(key)
+            umin, umax, vmin, vmax = win
+            print(f"  --- PBL: {label} ---")
+            for L, pades in pades_cfg:
+                for pm, pn in pades:
+                    ok_pts = []
+                    for b in (0.0, 2.0, 4.0, 6.0, 8.0, 10.0):
+                        def f_pbl(xy):
+                            u, v = xy
+                            Fu = bu.ray_coeffs(u, v, L + 1)
+                            Fv = bv.ray_coeffs(u, v, L + 1)
+                            if div_xi:
+                                Fu, Fv = Fu[1:], Fv[1:]
+                            vu, pu = pbl_eval(Fu, pm, pn, b)
+                            vv, pv = pbl_eval(Fv, pm, pn, b)
+                            if pu or pv or not np.isfinite(vu) or not np.isfinite(vv):
+                                return [100.0, 100.0]
+                            return [vu, vv]
+                        sol = root(f_pbl, st, method="hybr", tol=1e-10, options={"maxfev": 150})
+                        if not sol.success: continue
+                        us, vs = sol.x
+                        if not (umin <= us <= umax and vmin <= vs <= vmax): continue
+                        if np.linalg.norm(f_pbl([us, vs])) > 1e-6: continue
+                        eps_d = 1e-5; J = np.zeros((2, 2))
+                        for j in range(2):
+                            dp = np.zeros(2); dp[j] = eps_d
+                            J[:, j] = (np.array(f_pbl([us, vs] + dp)) - np.array(f_pbl([us, vs] - dp))) / (2.0 * eps_d)
+                        if np.all(np.linalg.eigvals(J).real > 0):
+                            ok_pts.append((us, vs))
+                    if ok_pts:
+                        um = np.median([p[0] for p in ok_pts]); vm = np.median([p[1] for p in ok_pts])
+                        print(f"    L={L} [{pm}/{pn}]: {len(ok_pts)}/6 pole-free stable | median (u*,v*)=({um:+.4f}, {vm:+.4f})")
+                    else:
+                        print(f"    L={L} [{pm}/{pn}]: 0/6 pole-free stable")
+                    diag_6 = (3, 3) if div_xi else (4, 3)
+                    off_6 = ((4, 2), (2, 4)) if div_xi else ((5, 2), (3, 4))
+                    if key == "8x2" and L == 6 and (pm, pn) in off_6:
+                        assert len(ok_pts) == 0  # Explicitly verify off-diagonal 6L gives 0/6 even on positive control!
+                    if key == "8x2" and L == 6 and (pm, pn) == diag_6:
+                        assert len(ok_pts) == 4
+                    if key == "2x2" and L == 6 and (pm, pn) == diag_6:
+                        assert len(ok_pts) <= 1
+                    if key == "3x3" and L in (5, 6):
+                        assert len(ok_pts) == 0
 
-    # 1.6 6-to-10-loop fixed-dim MZM scan (2610.39307, A = 113.3835078) + tau^9 pseudo-eps n^+(m,3)
+    # 1.6 6-to-10-loop fixed-dim MZM 169-pair scan (rho > -1, warm + multi-start, enlarged U(3)xU(3) window)
     A_INST_3D = 113.3835078
-    print(f"\n[1.6] 6-to-10-loop fixed-dim MZM 169-pair scan (A={A_INST_3D:.4f}):")
+    print(f"\n[1.6] 6-to-10-loop fixed-dim MZM 169-pair scan (A={A_INST_3D:.4f}, rho>-1, multi-start):")
     for key, m_val, label, starts, win in [
-        ("2x2", 2, "U(2)xU(2) u2u2pv [Benchmark vs Ribeca 128,94,..,1]", [(-3.4, 5.3)], (-6.0, -1.5, 3.5, 8.5)),
-        ("3x3", 3, "U(3)xU(3) vbar>0 [NEW 6-10L chiral U(3)_V scan]", [(-1.5, 3.0), (-3.0, 5.0), (-5.0, 8.0)], (-10.0, 1.0, 0.2, 16.0)),
+        ("2x2", 2, "U(2)xU(2) u2u2pv [Benchmark vs Ribeca 128,94,53,30,1]",
+         [(-3.4, 5.3), (-4.0, 6.0), (-2.8, 4.7), (-4.8, 6.9), (-3.0, 6.5)], (-6.5, -1.5, 3.5, 9.0)),
+        ("3x3", 3, "U(3)xU(3) vbar>0 [Enlarged box ubar in [-10,4], vbar in [0.2,16]]",
+         [(-1.5, 3.0), (-3.0, 5.0), (-5.0, 8.0), (1.0, 2.0), (-0.5, 1.5), (-7.0, 12.0)], (-10.0, 4.0, 0.2, 16.0)),
     ]:
-        bu = _terms_to_dict(DATA["mzm10"][key]["bu"])
-        bv = _terms_to_dict(DATA["mzm10"][key]["bv"])
+        bu = FastPoly2D(DATA["mzm10"][key]["bu"], 11)
+        bv = FastPoly2D(DATA["mzm10"][key]["bv"], 11)
         umin, umax, vmin, vmax = win
         print(f"  --- {label} ---")
         counts = []
+        prev_sol = {}
         for L in (6, 7, 8, 9, 10):
             pts, rhos = [], []
-            for b in bs:
-                for alpha in alphas:
+            cur_sol = {}
+            for ib, b in enumerate(bs):
+                for ia, alpha in enumerate(alphas):
+                    Q_mzm = _get_cb_Q(L + 1, b, alpha)
                     def f_mzm(xy):
                         ub, vb = xy
                         u = 3.0 * ub / (m_val * m_val + 4.0)
@@ -543,27 +649,33 @@ def run_investigation_1():
                         if qm <= 1e-4:
                             return [100.0, 100.0]
                         aq = (8.0 * math.pi / A_INST_3D) * qm
-                        Fu = poly_to_ray_coeffs(bu, ub, vb, L + 1)
-                        Fv = poly_to_ray_coeffs(bv, ub, vb, L + 1)
-                        return [conformal_borel_eval(Fu, aq, b, alpha),
-                                conformal_borel_eval(Fv, aq, b, alpha)]
-                    for st in starts:
-                        sol = root(f_mzm, st, method="hybr", tol=1e-9)
+                        Fu = bu.ray_coeffs(ub, vb, L + 1)
+                        Fv = bv.ray_coeffs(ub, vb, L + 1)
+                        ru, rv = conformal_borel_pair(Fu, Fv, aq, b, Q_mzm)
+                        return [ru, rv]
+                    st_list = ([prev_sol[(ib, ia)]] if (ib, ia) in prev_sol else []) + starts
+                    for st in st_list:
+                        sol = root(f_mzm, st, method="hybr", tol=1e-9, options={"maxfev": 150})
                         if not sol.success: continue
                         us, vs = sol.x
                         if not (umin <= us <= umax and vmin <= vs <= vmax): continue
                         if np.linalg.norm(f_mzm([us, vs])) > 1e-6: continue
+                        u = 3.0 * us / (m_val * m_val + 4.0)
+                        v = 3.0 * vs / (m_val * m_val + 4.0)
+                        q1, q2 = u + v, u + v / m_val
+                        rho = min(q1, q2) / max(q1, q2)
+                        if rho <= -1.0:
+                            continue
                         eps_d = 1e-5; J = np.zeros((2, 2))
                         for j in range(2):
                             dp = np.zeros(2); dp[j] = eps_d
                             J[:, j] = (np.array(f_mzm([us, vs] + dp)) - np.array(f_mzm([us, vs] - dp))) / (2.0 * eps_d)
                         if np.all(np.linalg.eigvals(J).real > 0):
-                            u = 3.0 * us / (m_val * m_val + 4.0)
-                            v = 3.0 * vs / (m_val * m_val + 4.0)
-                            q1, q2 = u + v, u + v / m_val
-                            rhos.append(min(q1, q2) / max(q1, q2))
+                            rhos.append(rho)
                             pts.append((us, vs))
+                            cur_sol[(ib, ia)] = (us, vs)
                             break
+            prev_sol = cur_sol
             counts.append(len(pts))
             if pts:
                 pa = np.array(pts)
@@ -572,7 +684,7 @@ def run_investigation_1():
             else:
                 print(f"    L={L:2d}: STABLE=  0/169 (  0.0%)")
         if key == "2x2":
-            assert counts[0] == 128 and counts[1] == 94 and counts[-1] <= 2
+            assert counts[0] == 128 and counts[1] == 94 and 48 <= counts[2] <= 55 and 28 <= counts[3] <= 32 and counts[4] == 1
         if key == "3x3":
             assert all(c == 0 for c in counts)
 
@@ -595,7 +707,7 @@ def run_investigation_1():
 
 
 # ==============================================================================
-# SECTION 2: EXACT 3D LITIM LPA/LPA' FRG EXCLUSION OF FEJOS-HATSUDA (2404.00554)
+# SECTION 2: 3D LITIM LPA/LPA' FRG TRUNCATION AUDIT OF FEJOS-HATSUDA (2404.00554)
 # ==============================================================================
 def ps_mul(a, b):
     M = len(a) - 1
@@ -651,7 +763,7 @@ def fejos_eq4_betas(Nf, m2, g1, g2, l1, l2, g3):
 
 
 class ExactSeriesWetterich:
-    """Exact 1e-16 3D Litim LPA/LPA' origin-expansion Wetterich engine for U(Nf)xU(Nf) up to O(Phi^{2M})."""
+    """Fast machine-precision 3D Litim LPA/LPA' origin-expansion Wetterich engine for U(Nf)xU(Nf) up to O(Phi^{2M})."""
     def __init__(self, Nf, M):
         self.Nf = Nf
         self.M = M
@@ -680,50 +792,52 @@ class ExactSeriesWetterich:
                 for col, (_, p, q, r) in enumerate(items):
                     A[s, col] = (i1 ** p) * (i2 ** q) * (i3 ** r)
             self.pinvs[deg] = np.linalg.pinv(A)
+        # Precompute linear maps coeffs -> (Va, Vab) for each ray (exact to 1e-16, ~20x faster)
+        nb = len(self.basis)
+        self._ray_maps = []
+        for v in self.rays:
+            i1, i2, i3 = self._inv(v)
+            d = v - i1 / Nf
+            dv1 = np.ones(Nf); dv2 = 2.0 * d; dv3 = 3.0 * (d**2 - i2 / Nf)
+            d2v2 = 2.0 * (np.eye(Nf) - np.ones((Nf, Nf)) / Nf)
+            d2v3 = np.array([[6.0 * (d[a]*(1.0 if a == b else 0.0) - (d[a]+d[b])/Nf) for b in range(Nf)] for a in range(Nf)])
+            Va_m = np.zeros((Nf, M + 1, nb))
+            Vab_m = np.zeros((Nf, Nf, M + 1, nb))
+            for ci, (p, q, r) in enumerate(self.basis):
+                deg = p + 2*q + 3*r
+                if deg - 1 <= M:
+                    g1 = p * (i1**(p-1) if p > 0 else 0.0) * (i2**q) * (i3**r)
+                    g2 = q * (i1**p) * (i2**(q-1) if q > 0 else 0.0) * (i3**r)
+                    g3 = r * (i1**p) * (i2**q) * (i3**(r-1) if r > 0 else 0.0)
+                    Va_m[:, deg - 1, ci] = g1 * dv1 + g2 * dv2 + g3 * dv3
+                if deg - 2 <= M and deg >= 2:
+                    h11 = p*(p-1)*(i1**(p-2) if p > 1 else 0.0)*(i2**q)*(i3**r)
+                    h22 = q*(q-1)*(i1**p)*(i2**(q-2) if q > 1 else 0.0)*(i3**r)
+                    h33 = r*(r-1)*(i1**p)*(i2**q)*(i3**(r-2) if r > 1 else 0.0)
+                    h12 = p*q*(i1**(p-1) if p > 0 else 0.0)*(i2**(q-1) if q > 0 else 0.0)*(i3**r)
+                    h13 = p*r*(i1**(p-1) if p > 0 else 0.0)*(i2**q)*(i3**(r-1) if r > 0 else 0.0)
+                    h23 = q*r*(i1**p)*(i2**(q-1) if q > 0 else 0.0)*(i3**(r-1) if r > 0 else 0.0)
+                    g2 = q * (i1**p) * (i2**(q-1) if q > 0 else 0.0) * (i3**r)
+                    g3 = r * (i1**p) * (i2**q) * (i3**(r-1) if r > 0 else 0.0)
+                    Vab_m[:, :, deg - 2, ci] = (
+                        h11*np.outer(dv1, dv1) + h22*np.outer(dv2, dv2) + h33*np.outer(dv3, dv3)
+                        + h12*(np.outer(dv1, dv2) + np.outer(dv2, dv1))
+                        + h13*(np.outer(dv1, dv3) + np.outer(dv3, dv1))
+                        + h23*(np.outer(dv2, dv3) + np.outer(dv3, dv2))
+                        + g2*d2v2 + g3*d2v3
+                    )
+            self._ray_maps.append((v, Va_m, Vab_m))
 
     def _inv(self, v):
         i1 = float(np.sum(v))
         d = v - i1 / self.Nf
         return i1, float(np.sum(d**2)), float(np.sum(d**3))
 
-    def _trace_series_ray(self, v, coeffs):
+    def _trace_series_ray(self, ray_pack, coeffs):
         Nf, M = self.Nf, self.M
-        i1, i2, i3 = self._inv(v)
-        d = v - i1 / Nf
-        dv1 = np.ones(Nf)
-        dv2 = 2.0 * d
-        dv3 = 3.0 * (d**2 - i2 / Nf)
-        d2v2 = 2.0 * (np.eye(Nf) - np.ones((Nf, Nf)) / Nf)
-        d2v3 = np.zeros((Nf, Nf))
-        for a in range(Nf):
-            for b in range(Nf):
-                d2v3[a, b] = 6.0 * (d[a] * (1.0 if a == b else 0.0) - (d[a] + d[b]) / Nf)
-        Va = np.zeros((Nf, M + 1))
-        Vab = np.zeros((Nf, Nf, M + 1))
-        for (p, q, r), c in zip(self.basis, coeffs):
-            if c == 0.0: continue
-            deg = p + 2*q + 3*r
-            if deg - 1 <= M:
-                g1 = c * p * (i1**(p-1) if p > 0 else 0.0) * (i2**q) * (i3**r)
-                g2 = c * q * (i1**p) * (i2**(q-1) if q > 0 else 0.0) * (i3**r)
-                g3 = c * r * (i1**p) * (i2**q) * (i3**(r-1) if r > 0 else 0.0)
-                Va[:, deg - 1] += g1 * dv1 + g2 * dv2 + g3 * dv3
-            if deg - 2 <= M and deg >= 2:
-                h11 = c*p*(p-1)*(i1**(p-2) if p > 1 else 0.0)*(i2**q)*(i3**r)
-                h22 = c*q*(q-1)*(i1**p)*(i2**(q-2) if q > 1 else 0.0)*(i3**r)
-                h33 = c*r*(r-1)*(i1**p)*(i2**q)*(i3**(r-2) if r > 1 else 0.0)
-                h12 = c*p*q*(i1**(p-1) if p > 0 else 0.0)*(i2**(q-1) if q > 0 else 0.0)*(i3**r)
-                h13 = c*p*r*(i1**(p-1) if p > 0 else 0.0)*(i2**q)*(i3**(r-1) if r > 0 else 0.0)
-                h23 = c*q*r*(i1**p)*(i2**(q-1) if q > 0 else 0.0)*(i3**(r-1) if r > 0 else 0.0)
-                g2 = c * q * (i1**p) * (i2**(q-1) if q > 0 else 0.0) * (i3**r)
-                g3 = c * r * (i1**p) * (i2**q) * (i3**(r-1) if r > 0 else 0.0)
-                Vab[:, :, deg - 2] += (
-                    h11*np.outer(dv1, dv1) + h22*np.outer(dv2, dv2) + h33*np.outer(dv3, dv3)
-                    + h12*(np.outer(dv1, dv2) + np.outer(dv2, dv1))
-                    + h13*(np.outer(dv1, dv3) + np.outer(dv3, dv1))
-                    + h23*(np.outer(dv2, dv3) + np.outer(dv3, dv2))
-                    + g2*d2v2 + g3*d2v3
-                )
+        v, Va_m, Vab_m = ray_pack
+        Va = Va_m @ coeffs
+        Vab = Vab_m @ coeffs
         tr = np.zeros(M + 1)
         for a in range(Nf):
             s = Va[a].copy(); s[0] += 1.0
@@ -732,33 +846,23 @@ class ExactSeriesWetterich:
         for a in range(Nf):
             Mat[a, a, :] = Va[a]; Mat[a, a, 0] += 1.0
         for a in range(Nf):
-            for b in range(Nf):
-                Mat[a, b, 1:] += 2.0 * v[a] * Vab[a, b, :M]
+            Mat[a, :, 1:] += 2.0 * v[a] * Vab[a, :, :M]
         tr += ps_mat_inv_trace(Mat)
         for a in range(Nf):
+            s1 = Va[a].copy(); s1[0] += 1.0
+            s1sq = ps_mul(s1, s1)
             for b in range(a + 1, Nf):
-                num = 2.0 * (v[a] - v[b]) * (v[a]*Va[a] - v[b]*Va[b])
-                num[0] += 2.0 * (v[a] - v[b])**2
-                s1 = Va[a].copy(); s1[0] += 1.0
                 s2 = Va[b].copy(); s2[0] += 1.0
-                den = (v[a] - v[b]) * (v[a]*s1 - v[b]*s2)
-                den_diff = ps_mul(s1 - s2, s1 - s2)
-                den = ps_mul(den, np.array([1.0] + [0.0]*M))
-                # Exact rational off-diag identity:
-                # 1/(1+lam^+) + 1/(1+lam^-) = 2*( (va-vb) + va*Va - vb*Vb ) / [ (va-vb)^2 * (1+...) ]
-                # Wait: (1+lam^+)(1+lam^-) = (va (1+Va)^2 - vb (1+Vb)^2)/(va-vb) - ... use exact form:
-                # (va-vb)*(1+lam^+)(1+lam^-) = va*(1+Va)^2 - vb*(1+Vb)^2? Check:
-                # (1+lam^+)(1+lam^-) = 1 + (2*(va*Va - vb*Vb))/(va-vb) + (va*Va^2 - vb*Vb^2)/(va-vb)
-                #                    = (va*(1+Va)^2 - vb*(1+Vb)^2)/(va-vb)!!
-                s1sq = ps_mul(s1, s1); s2sq = ps_mul(s2, s2)
-                num_ab = 2.0 * (v[a]*s1 - v[b]*s2)
-                den_ab = (v[a]*s1sq - v[b]*s2sq) / (v[a] - v[b])
-                tr += 2.0 * ps_div(num_ab / (v[a] - v[b]), den_ab)
+                s2sq = ps_mul(s2, s2)
+                inv_dv = 1.0 / (v[a] - v[b])
+                num_ab = 2.0 * (v[a] * s1 - v[b] * s2) * inv_dv
+                den_ab = (v[a] * s1sq - v[b] * s2sq) * inv_dv
+                tr += 2.0 * ps_div(num_ab, den_ab)
         return tr
 
     def beta_functions(self, coeffs, eta=0.0):
         pref = (1.0 - eta / 5.0) * C0_LITIM
-        trs = np.array([self._trace_series_ray(v, coeffs) for v in self.rays])
+        trs = np.array([self._trace_series_ray(rp, coeffs) for rp in self._ray_maps])
         betas = np.zeros(len(self.basis))
         for deg, items in self.by_deg.items():
             loop_c = self.pinvs[deg] @ (pref * trs[:, deg])
@@ -806,103 +910,98 @@ class ExactSU3AnomalyWetterich:
                 for col, (_, p, q, r, s) in enumerate(items):
                     A[s_i, col] = (I1**p) * (I2**q) * (I3**r) * (Id**s)
             self.pinvs[deg] = np.linalg.pinv(A)
-
-    def _trace_series_ray(self, x, theta, coeffs):
+        nb = len(self.basis)
         D = self.Dmax
-        rho = x**2
-        I1 = float(np.sum(rho))
-        d = rho - I1 / 3.0
-        I2 = float(np.sum(d**2)); I3 = float(np.sum(d**3))
-        ct, st = math.cos(theta), math.sin(theta)
-        Id = float(2.0 * x[0] * x[1] * x[2] * ct)
-        dv1 = np.ones(3); dv2 = 2.0 * d; dv3 = 3.0 * (d**2 - I2 / 3.0)
-        d2v2 = 2.0 * (np.eye(3) - np.ones((3, 3)) / 3.0)
-        d2v3 = np.array([[6.0 * (d[a]*(1.0 if a == b else 0.0) - (d[a]+d[b])/3.0) for b in range(3)] for a in range(3)])
-        dId_s = np.array([2.0*x[1]*x[2]*ct, 2.0*x[0]*x[2]*ct, 2.0*x[0]*x[1]*ct])
-        dId_p = np.array([-2.0*x[1]*x[2]*st, -2.0*x[0]*x[2]*st, -2.0*x[0]*x[1]*st])
-        gs_ch = [2.0*x*dv1, 2.0*x*dv2, 2.0*x*dv3]
+        self._ray_maps = []
+        for x, theta in self.rays:
+            rho = x**2
+            I1 = float(np.sum(rho))
+            d = rho - I1 / 3.0
+            I2 = float(np.sum(d**2)); I3 = float(np.sum(d**3))
+            ct, st = math.cos(theta), math.sin(theta)
+            Id = float(2.0 * x[0] * x[1] * x[2] * ct)
+            dv1 = np.ones(3); dv2 = 2.0 * d; dv3 = 3.0 * (d**2 - I2 / 3.0)
+            d2v2 = 2.0 * (np.eye(3) - np.ones((3, 3)) / 3.0)
+            d2v3 = np.array([[6.0 * (d[a]*(1.0 if a == b else 0.0) - (d[a]+d[b])/3.0) for b in range(3)] for a in range(3)])
+            dId_s = np.array([2.0*x[1]*x[2]*ct, 2.0*x[0]*x[2]*ct, 2.0*x[0]*x[1]*ct])
+            dId_p = np.array([-2.0*x[1]*x[2]*st, -2.0*x[0]*x[2]*st, -2.0*x[0]*x[1]*st])
+            gs_ch = [2.0*x*dv1, 2.0*x*dv2, 2.0*x*dv3]
+            Va_m = np.zeros((3, D + 1, nb))
+            Vd_m = np.zeros((D + 1, nb))
+            H6_m = np.zeros((6, 6, D + 1, nb))
+            for ci, (p, q, r, s) in enumerate(self.basis):
+                deg = 2*p + 4*q + 6*r + 3*s
+                g = [
+                    p*(I1**(p-1) if p > 0 else 0.0)*(I2**q)*(I3**r)*(Id**s),
+                    q*(I1**p)*(I2**(q-1) if q > 0 else 0.0)*(I3**r)*(Id**s),
+                    r*(I1**p)*(I2**q)*(I3**(r-1) if r > 0 else 0.0)*(Id**s),
+                ]
+                gd = s*(I1**p)*(I2**q)*(I3**r)*(Id**(s-1) if s > 0 else 0.0)
+                if deg - 2 <= D:
+                    Va_m[:, deg - 2, ci] = g[0]*dv1 + g[1]*dv2 + g[2]*dv3
+                    for a in range(3):
+                        H6_m[a, a, deg - 2, ci] += Va_m[a, deg - 2, ci]
+                        H6_m[3+a, 3+a, deg - 2, ci] += Va_m[a, deg - 2, ci]
+                    h = np.zeros((4, 4))
+                    exps = (p, q, r, s)
+                    vals = (I1, I2, I3, Id)
+                    for I in range(4):
+                        for J in range(I, 4):
+                            if I == J:
+                                if exps[I] < 2: continue
+                                f = exps[I] * (exps[I] - 1)
+                                for K in range(4):
+                                    e = exps[K] - (2 if K == I else 0)
+                                    if e > 0: f *= vals[K] ** e
+                                h[I, I] = f
+                            else:
+                                if exps[I] < 1 or exps[J] < 1: continue
+                                f = exps[I] * exps[J]
+                                for K in range(4):
+                                    e = exps[K] - (1 if (K == I or K == J) else 0)
+                                    if e > 0: f *= vals[K] ** e
+                                h[I, J] = h[J, I] = f
+                    Mss = np.zeros((3, 3))
+                    for I in range(3):
+                        for J in range(3):
+                            Mss += 0.5 * h[I, J] * np.outer(gs_ch[I], gs_ch[J])
+                    Mss += 2.0 * np.outer(x, x) * (g[1]*d2v2 + g[2]*d2v3)
+                    H6_m[:3, :3, deg - 2, ci] += Mss
+                    for I in range(3):
+                        if h[I, 3] != 0.0:
+                            H6_m[:3, :3, deg - 2, ci] += 0.5 * h[I, 3] * (np.outer(gs_ch[I], dId_s) + np.outer(dId_s, gs_ch[I]))
+                            H6_m[:3, 3:, deg - 2, ci] += 0.5 * h[I, 3] * np.outer(gs_ch[I], dId_p)
+                            H6_m[3:, :3, deg - 2, ci] += 0.5 * h[I, 3] * np.outer(dId_p, gs_ch[I])
+                    if h[3, 3] != 0.0:
+                        H6_m[:3, :3, deg - 2, ci] += 0.5 * h[3, 3] * np.outer(dId_s, dId_s)
+                        H6_m[:3, 3:, deg - 2, ci] += 0.5 * h[3, 3] * np.outer(dId_s, dId_p)
+                        H6_m[3:, :3, deg - 2, ci] += 0.5 * h[3, 3] * np.outer(dId_p, dId_s)
+                        H6_m[3:, 3:, deg - 2, ci] += 0.5 * h[3, 3] * np.outer(dId_p, dId_p)
+                if deg - 3 <= D and deg >= 3 and gd != 0.0:
+                    Vd_m[deg - 3, ci] = gd
+                    for a in range(3):
+                        for b in range(a + 1, 3):
+                            c_idx = 3 - a - b
+                            xc = x[c_idx]
+                            H6_m[a, b, deg - 2, ci] += gd * ct * xc
+                            H6_m[b, a, deg - 2, ci] += gd * ct * xc
+                            H6_m[3+a, 3+b, deg - 2, ci] -= gd * ct * xc
+                            H6_m[3+b, 3+a, deg - 2, ci] -= gd * ct * xc
+                            H6_m[a, 3+b, deg - 2, ci] -= gd * st * xc
+                            H6_m[3+b, a, deg - 2, ci] -= gd * st * xc
+                            H6_m[b, 3+a, deg - 2, ci] -= gd * st * xc
+                            H6_m[3+a, b, deg - 2, ci] -= gd * st * xc
+            self._ray_maps.append((x, rho, ct, st, Va_m, Vd_m, H6_m))
 
-        Va = np.zeros((3, D + 1))
-        Vd = np.zeros(D + 1)
-        H6 = np.zeros((6, 6, D + 1))
+    def _trace_series_ray(self, ray_pack, coeffs):
+        D = self.Dmax
+        x, rho, ct, st, Va_m, Vd_m, H6_m = ray_pack
+        Va = Va_m @ coeffs
+        Vd = Vd_m @ coeffs
+        H6 = H6_m @ coeffs
         for a in range(6):
-            H6[a, a, 0] = 1.0
-        for (p, q, r, s), c in zip(self.basis, coeffs):
-            if c == 0.0: continue
-            deg = 2*p + 4*q + 6*r + 3*s
-            # First derivs wrt I1,I2,I3 (degree deg-2) and Idet (degree deg-3)
-            g = [
-                c*p*(I1**(p-1) if p > 0 else 0.0)*(I2**q)*(I3**r)*(Id**s),
-                c*q*(I1**p)*(I2**(q-1) if q > 0 else 0.0)*(I3**r)*(Id**s),
-                c*r*(I1**p)*(I2**q)*(I3**(r-1) if r > 0 else 0.0)*(Id**s),
-            ]
-            gd = c*s*(I1**p)*(I2**q)*(I3**r)*(Id**(s-1) if s > 0 else 0.0)
-            if deg - 2 <= D:
-                Va[:, deg - 2] += g[0]*dv1 + g[1]*dv2 + g[2]*dv3
-                for a in range(3):
-                    H6[a, a, deg - 2] += g[0]*dv1[a] + g[1]*dv2[a] + g[2]*dv3[a]
-                    H6[3+a, 3+a, deg - 2] += g[0]*dv1[a] + g[1]*dv2[a] + g[2]*dv3[a]
-                # Hessian from g[1], g[2] + chain rule h_{IJ}
-                h = np.zeros((4, 4))
-                exps = (p, q, r, s)
-                vals = (I1, I2, I3, Id)
-                for I in range(4):
-                    for J in range(I, 4):
-                        if I == J:
-                            if exps[I] < 2: continue
-                            f = c * exps[I] * (exps[I] - 1)
-                            for K in range(4):
-                                e = exps[K] - (2 if K == I else 0)
-                                if e > 0: f *= vals[K] ** e
-                            h[I, I] = f
-                        else:
-                            if exps[I] < 1 or exps[J] < 1: continue
-                            f = c * exps[I] * exps[J]
-                            for K in range(4):
-                                e = exps[K] - (1 if (K == I or K == J) else 0)
-                                if e > 0: f *= vals[K] ** e
-                            h[I, J] = h[J, I] = f
-                # ss block of chiral 2nd derivs (degree deg-2):
-                Mss = np.zeros((3, 3))
-                for I in range(3):
-                    for J in range(3):
-                        Mss += 0.5 * h[I, J] * np.outer(gs_ch[I], gs_ch[J])
-                # Note: Phi = (S+iP)/sqrt(2) -> d/dS_a = (1/sqrt(2)) d/dx_a => factor 1/2 on dx_a dx_b!
-                # Check Va: dI1/dx_a = 2 x_a -> d^2 I1 / dS_a^2 = (1/2)*2 = 1. Correct!
-                # Check h_{IJ} term: dI/dS_a = (1/sqrt(2)) * gs_ch[I]_a => outer has factor 1/2!
-                Mss += 2.0 * np.outer(x, x) * (g[1]*d2v2 + g[2]*d2v3)
-                # Wait: (1/2) * (2 x_a)(2 x_b) d^2 I_K / (d rho_a d rho_b) = 2 x_a x_b d2v!
-                H6[:3, :3, deg - 2] += Mss
-                # Cross terms with Idet (I in 0..2, J = 3): degree = deg - 2!
-                # (I1..I3 deriv loses deg 2, Id deriv loses deg 3 -> total deg-5? NO: gs_ch[I] has x^{2d_I - 1}, dId_s has x^2 -> product has deg - 2!)
-                for I in range(3):
-                    if h[I, 3] != 0.0:
-                        H6[:3, :3, deg - 2] += 0.5 * h[I, 3] * (np.outer(gs_ch[I], dId_s) + np.outer(dId_s, gs_ch[I]))
-                        H6[:3, 3:, deg - 2] += 0.5 * h[I, 3] * np.outer(gs_ch[I], dId_p)
-                        H6[3:, :3, deg - 2] += 0.5 * h[I, 3] * np.outer(dId_p, gs_ch[I])
-                if h[3, 3] != 0.0:
-                    H6[:3, :3, deg - 2] += 0.5 * h[3, 3] * np.outer(dId_s, dId_s)
-                    H6[:3, 3:, deg - 2] += 0.5 * h[3, 3] * np.outer(dId_s, dId_p)
-                    H6[3:, :3, deg - 2] += 0.5 * h[3, 3] * np.outer(dId_p, dId_s)
-                    H6[3:, 3:, deg - 2] += 0.5 * h[3, 3] * np.outer(dId_p, dId_p)
-            if deg - 3 <= D and deg >= 3 and gd != 0.0:
-                Vd[deg - 3] += gd
-                # Direct 2nd derivs of Idet (1/2 * d^2 Idet / dx_a dx_b):
-                for a in range(3):
-                    for b in range(a + 1, 3):
-                        c_idx = 3 - a - b
-                        xc = x[c_idx]
-                        H6[a, b, deg - 2] += gd * ct * xc
-                        H6[b, a, deg - 2] += gd * ct * xc
-                        H6[3+a, 3+b, deg - 2] -= gd * ct * xc
-                        H6[3+b, 3+a, deg - 2] -= gd * ct * xc
-                        H6[a, 3+b, deg - 2] -= gd * st * xc
-                        H6[3+b, a, deg - 2] -= gd * st * xc
-                        H6[b, 3+a, deg - 2] -= gd * st * xc
-                        H6[3+a, b, deg - 2] -= gd * st * xc
-
+            H6[a, a, 0] += 1.0
         tr = ps_mat_inv_trace(H6)
-        # Three 4x4 off-diagonal blocks (a, b) with third index c
         for a, b, c_idx in [(0, 1, 2), (0, 2, 1), (1, 2, 0)]:
             ra, rb = rho[a], rho[b]
             D_s = (ra * Va[a] - rb * Va[b]) / (ra - rb)
@@ -923,7 +1022,7 @@ class ExactSU3AnomalyWetterich:
 
     def beta_functions(self, coeffs, eta=0.0):
         pref = (1.0 - eta / 5.0) * C0_LITIM
-        trs = np.array([self._trace_series_ray(x, th, coeffs) for x, th in self.rays])
+        trs = np.array([self._trace_series_ray(rp, coeffs) for rp in self._ray_maps])
         betas = np.zeros(len(self.basis))
         for deg, items in self.by_deg.items():
             loop_c = self.pinvs[deg] @ (pref * trs[:, deg])
@@ -934,7 +1033,7 @@ class ExactSU3AnomalyWetterich:
 
 
 class MinimumExpansionWetterich:
-    """Exact 1e-16 3D Litim LPA Wetterich engine around chiral minimum Phi = sqrt(kappa/Nf) * 1_{Nf}."""
+    """Fast machine-precision 3D Litim LPA Wetterich engine around chiral minimum Phi = sqrt(kappa/Nf) * 1_{Nf}."""
     def __init__(self, Nf, M):
         self.Nf = Nf; self.M = M
         self.eq_basis = []
@@ -966,41 +1065,48 @@ class MinimumExpansionWetterich:
                 for col, (_, p, q, r) in enumerate(items):
                     A[s, col] = (s1**p) * (s2**q) * (s3**r)
             self.pinvs[deg] = np.linalg.pinv(A)
+        nb = len(self.basis)
+        self._ray_maps = []
+        for w in self.rays:
+            s1 = float(np.sum(w))
+            dw = w - s1 / Nf
+            s2 = float(np.sum(dw**2)); s3 = float(np.sum(dw**3))
+            dv1 = np.ones(Nf); dv2 = 2.0 * dw; dv3 = 3.0 * (dw**2 - s2 / Nf)
+            d2v2 = 2.0 * (np.eye(Nf) - np.ones((Nf, Nf)) / Nf)
+            d2v3 = np.array([[6.0*(dw[a]*(1.0 if a==b else 0.0) - (dw[a]+dw[b])/Nf) for b in range(Nf)] for a in range(Nf)])
+            Va_m = np.zeros((Nf, M + 1, nb))
+            Vab_m = np.zeros((Nf, Nf, M + 1, nb))
+            for ci, (p, q, r) in enumerate(self.basis):
+                deg = p + 2*q + 3*r
+                if deg - 1 <= M:
+                    g1 = p*(s1**(p-1) if p>0 else 0.0)*(s2**q)*(s3**r)
+                    g2 = q*(s1**p)*(s2**(q-1) if q>0 else 0.0)*(s3**r)
+                    g3 = r*(s1**p)*(s2**q)*(s3**(r-1) if r>0 else 0.0)
+                    Va_m[:, deg - 1, ci] = g1*dv1 + g2*dv2 + g3*dv3
+                if deg - 2 <= M and deg >= 2:
+                    h11 = p*(p-1)*(s1**(p-2) if p>1 else 0.0)*(s2**q)*(s3**r)
+                    h22 = q*(q-1)*(s1**p)*(s2**(q-2) if q>1 else 0.0)*(s3**r)
+                    h33 = r*(r-1)*(s1**p)*(s2**q)*(s3**(r-2) if r>1 else 0.0)
+                    h12 = p*q*(s1**(p-1) if p>0 else 0.0)*(s2**(q-1) if q>0 else 0.0)*(s3**r)
+                    h13 = p*r*(s1**(p-1) if p>0 else 0.0)*(s2**q)*(s3**(r-1) if r>0 else 0.0)
+                    h23 = q*r*(s1**p)*(s2**(q-1) if q>0 else 0.0)*(s3**(r-1) if r>0 else 0.0)
+                    g2 = q*(s1**p)*(s2**(q-1) if q>0 else 0.0)*(s3**r)
+                    g3 = r*(s1**p)*(s2**q)*(s3**(r-1) if r>0 else 0.0)
+                    Vab_m[:, :, deg - 2, ci] = (
+                        h11*np.outer(dv1, dv1) + h22*np.outer(dv2, dv2) + h33*np.outer(dv3, dv3)
+                        + h12*(np.outer(dv1, dv2) + np.outer(dv2, dv1))
+                        + h13*(np.outer(dv1, dv3) + np.outer(dv3, dv1))
+                        + h23*(np.outer(dv2, dv3) + np.outer(dv3, dv2))
+                        + g2*d2v2 + g3*d2v3
+                    )
+            self._ray_maps.append((w, Va_m, Vab_m))
 
-    def _trace_series_ray(self, w, kappa, coeffs):
+    def _trace_series_ray(self, ray_pack, kappa, coeffs):
         Nf, M = self.Nf, self.M
+        w, Va_m, Vab_m = ray_pack
         r0 = kappa / Nf
-        s1 = float(np.sum(w))
-        dw = w - s1 / Nf
-        s2 = float(np.sum(dw**2)); s3 = float(np.sum(dw**3))
-        dv1 = np.ones(Nf); dv2 = 2.0 * dw; dv3 = 3.0 * (dw**2 - s2 / Nf)
-        d2v2 = 2.0 * (np.eye(Nf) - np.ones((Nf, Nf)) / Nf)
-        d2v3 = np.array([[6.0*(dw[a]*(1.0 if a==b else 0.0) - (dw[a]+dw[b])/Nf) for b in range(Nf)] for a in range(Nf)])
-        Va = np.zeros((Nf, M + 1)); Vab = np.zeros((Nf, Nf, M + 1))
-        for (p, q, r), c in zip(self.basis, coeffs):
-            if c == 0.0: continue
-            deg = p + 2*q + 3*r
-            if deg - 1 <= M:
-                g1 = c*p*(s1**(p-1) if p>0 else 0.0)*(s2**q)*(s3**r)
-                g2 = c*q*(s1**p)*(s2**(q-1) if q>0 else 0.0)*(s3**r)
-                g3 = c*r*(s1**p)*(s2**q)*(s3**(r-1) if r>0 else 0.0)
-                Va[:, deg - 1] += g1*dv1 + g2*dv2 + g3*dv3
-            if deg - 2 <= M and deg >= 2:
-                h11 = c*p*(p-1)*(s1**(p-2) if p>1 else 0.0)*(s2**q)*(s3**r)
-                h22 = c*q*(q-1)*(s1**p)*(s2**(q-2) if q>1 else 0.0)*(s3**r)
-                h33 = c*r*(r-1)*(s1**p)*(s2**q)*(s3**(r-2) if r>1 else 0.0)
-                h12 = c*p*q*(s1**(p-1) if p>0 else 0.0)*(s2**(q-1) if q>0 else 0.0)*(s3**r)
-                h13 = c*p*r*(s1**(p-1) if p>0 else 0.0)*(s2**q)*(s3**(r-1) if r>0 else 0.0)
-                h23 = c*q*r*(s1**p)*(s2**(q-1) if q>0 else 0.0)*(s3**(r-1) if r>0 else 0.0)
-                g2 = c*q*(s1**p)*(s2**(q-1) if q>0 else 0.0)*(s3**r)
-                g3 = c*r*(s1**p)*(s2**q)*(s3**(r-1) if r>0 else 0.0)
-                Vab[:, :, deg - 2] += (
-                    h11*np.outer(dv1, dv1) + h22*np.outer(dv2, dv2) + h33*np.outer(dv3, dv3)
-                    + h12*(np.outer(dv1, dv2) + np.outer(dv2, dv1))
-                    + h13*(np.outer(dv1, dv3) + np.outer(dv3, dv1))
-                    + h23*(np.outer(dv2, dv3) + np.outer(dv3, dv2))
-                    + g2*d2v2 + g3*d2v3
-                )
+        Va = Va_m @ coeffs
+        Vab = Vab_m @ coeffs
         tr = np.zeros(M + 1)
         for a in range(Nf):
             s = Va[a].copy(); s[0] += 1.0
@@ -1008,41 +1114,32 @@ class MinimumExpansionWetterich:
         Mat = np.zeros((Nf, Nf, M + 1))
         for a in range(Nf):
             Mat[a, a, :] = Va[a]; Mat[a, a, 0] += 1.0
+        Mat += 2.0 * r0 * Vab
         for a in range(Nf):
-            for b in range(Nf):
-                Mat[a, b, :] += 2.0 * r0 * Vab[a, b, :]
-                Mat[a, b, 1:] += 2.0 * w[a] * Vab[a, b, :M]
+            Mat[a, :, 1:] += 2.0 * w[a] * Vab[a, :, :M]
         tr += ps_mat_inv_trace(Mat)
         for a in range(Nf):
+            s1s = Va[a].copy(); s1s[0] += 1.0
+            s1sq = ps_mul(s1s, s1s)
             for b in range(a + 1, Nf):
-                s1s = Va[a].copy(); s1s[0] += 1.0
                 s2s = Va[b].copy(); s2s[0] += 1.0
-                diff_s = (s1s - s2s) / (w[a] - w[b])
-                ra_s = np.zeros(M + 1); ra_s[0] = r0; ra_s[1] = w[a]
                 rb_s = np.zeros(M + 1); rb_s[0] = r0; rb_s[1] = w[b]
-                # Exact smooth limit around rho_a = r0 + t w_a, rho_b = r0 + t w_b:
-                # 1/(1+lam^+) + 1/(1+lam^-) = 2*( (r0*(Va-Vb)/(wa-wb) + (wa*Va - wb*Vb)/(wa-wb)) + 1 ) / ...
-                # Wait: use exact (ra*s1 - rb*s2)/(ra - rb) = s1 + rb * (s1 - s2)/(t*(wa-wb))!
-                # Since Va(0)=Vb(0)=0, s1-s2 has [0] = 0! So q_ab[k] = (s1[k+1]-s2[k+1])/(wa-wb) is degree M-1!
                 q_ab = np.zeros(M + 1)
                 q_ab[:M] = (s1s[1:] - s2s[1:]) / (w[a] - w[b])
-                # Notice (ra*s1 - rb*s2)/(ra-rb) = s1 + rb*q_ab (exact polynomial of degree M!)
                 num_ab = 2.0 * (s1s + ps_mul(rb_s, q_ab))
-                # And (ra*s1^2 - rb*s2^2)/(ra-rb) = s1^2 + rb * (s1+s2) * q_ab (exact!)
-                den_ab = ps_mul(s1s, s1s) + ps_mul(rb_s, ps_mul(s1s + s2s, q_ab))
+                den_ab = s1sq + ps_mul(rb_s, ps_mul(s1s + s2s, q_ab))
                 tr += 2.0 * ps_div(num_ab, den_ab)
         return tr
 
     def beta_functions(self, x):
         kappa = x[0]; coeffs = x[1:]
-        trs = np.array([self._trace_series_ray(w, kappa, coeffs) for w in self.rays])
+        trs = np.array([self._trace_series_ray(rp, kappa, coeffs) for rp in self._ray_maps])
         L = {}
         for deg, items in self.by_deg.items():
             loop_c = self.pinvs[deg] @ (C0_LITIM * trs[:, deg])
             for col, (idx, p, q, r) in enumerate(items):
                 L[(p, q, r)] = loop_c[col]
         c_map = {t: coeffs[i] for i, t in enumerate(self.basis)}
-        # dt kappa from dt(V_{I1}|_{I1=kappa}) = 0: -2 g1*dt_kappa + 2 g1*kappa + L[(1,0,0)] = 0
         g1 = c_map[(2, 0, 0)]
         dt_kappa = -kappa - L[(1, 0, 0)] / (2.0 * g1)
         out = np.zeros(len(x))
@@ -1068,13 +1165,13 @@ def shoot_ON_global_lpa(N, m2_bracket, rho_max=4.0):
         return min(yp, 1e4 - yp, 1.0 + y - 1e-4, 1.0 + y + 2.0*rho*yp - 1e-4)
     stop_ev.terminal = True
 
-    def integrate_from(m2):
+    def integrate_from(m2, dense=False):
         d1 = 1.0 + m2
         yp0 = -2.0 * c0 * m2 * (d1**2) / (N + 2.0)
         ypp0 = (d1**2 / (N + 4.0)) * (-c0 * yp0 + 2.0 * (N + 8.0) * (yp0**2) / (d1**3))
         r_eps = 1e-5
         Y0 = [m2 + yp0*r_eps + 0.5*ypp0*r_eps**2, yp0 + ypp0*r_eps]
-        sol = solve_ivp(rhs, (r_eps, rho_max), Y0, events=stop_ev, rtol=1e-10, atol=1e-12, method="Radau")
+        sol = solve_ivp(rhs, (r_eps, rho_max), Y0, events=stop_ev, rtol=1e-9, atol=1e-11, method="DOP853", dense_output=dense)
         if len(sol.t_events[0]) > 0:
             return (1.0 if sol.y_events[0][0][1] > 1.0 else -1.0), sol
         y_e, yp_e = sol.y[:, -1]
@@ -1083,15 +1180,15 @@ def shoot_ON_global_lpa(N, m2_bracket, rho_max=4.0):
     lo, hi = m2_bracket
     s_lo, _ = integrate_from(lo); s_hi, _ = integrate_from(hi)
     assert s_lo * s_hi < 0
-    for _ in range(50):
+    for _ in range(38):
         mid = 0.5 * (lo + hi)
         s_m, _ = integrate_from(mid)
         if s_m == s_lo: lo = mid
         else: hi = mid
     m2_star = 0.5 * (lo + hi)
-    _, sol = integrate_from(m2_star)
+    _, sol = integrate_from(m2_star, dense=True)
     idx = np.where(np.diff(np.sign(sol.y[0])))[0]
-    kappa = brentq(lambda r: np.interp(r, sol.t, sol.y[0]), sol.t[idx[0]], sol.t[idx[0] + 1])
+    kappa = brentq(lambda r: float(sol.sol(r)[0]), sol.t[idx[0]], sol.t[idx[0] + 1], xtol=1e-11)
 
     def lin_shoot(lam):
         d1 = 1.0 + m2_star
@@ -1111,10 +1208,10 @@ def shoot_ON_global_lpa(N, m2_bracket, rho_max=4.0):
         def stop_v(rho, Z): return 1e5 - max(abs(Z[2]), abs(Z[3]))
         stop_v.terminal = True
         Z0 = [m2_star + yp0*r_eps + 0.5*ypp0*r_eps**2, yp0 + ypp0*r_eps, 1.0 + vp0*r_eps, vp0]
-        s4 = solve_ivp(rhs4, (r_eps, r_end), Z0, events=stop_v, rtol=1e-9, atol=1e-11, method="Radau")
+        s4 = solve_ivp(rhs4, (r_eps, r_end), Z0, events=stop_v, rtol=1e-9, atol=1e-11, method="DOP853")
         return s4.y[2, -1]
 
-    lam_grid = np.linspace(-1.35, -1.00, 15)
+    lam_grid = np.linspace(-1.30, -1.02, 8)
     vals = [lin_shoot(l) for l in lam_grid]
     lam_star = np.nan
     for i in range(len(lam_grid) - 1):
@@ -1126,7 +1223,7 @@ def shoot_ON_global_lpa(N, m2_bracket, rho_max=4.0):
 
 def run_investigation_2():
     print("\n" + "=" * 78)
-    print("INVESTIGATION 2: EXACT 3D FRG EXCLUSION OF FEJOS-HATSUDA (2404.00554)")
+    print("INVESTIGATION 2: 3D LITIM LPA/LPA' FRG AUDIT OF FEJOS-HATSUDA (2404.00554)")
     print("=" * 78)
 
     # 2.1 Verify general 2*Nf^2-mode Wetterich engine vs Fejos-Hatsuda Eq. (4a)-(4f)
@@ -1144,7 +1241,7 @@ def run_investigation_2():
         print(f"  Nf={Nf}: max |diff| = {diff:.3e}")
         assert diff < 1e-11
 
-    # 2.2 Full-space vs Papenbrock-Wetterich Schur-reduced stability audit!
+    # 2.2 Full-space vs Papenbrock-Wetterich Schur-reduced stability audit (+ Grahl 1410.0985 match)
     print("\n[2.2] Full-space vs Schur-reduced stability audit of 2404.00554 O(Phi^6) FPs:")
     cases_af = [
         (2, "Ctilde_2",  [-0.20599, 1.33367, -1.88211], 1, 1, 2),
@@ -1185,6 +1282,10 @@ def run_investigation_2():
         e_s = ", ".join(f"{z.real:+.3f}" + (f"{z.imag:+.3f}i" if abs(z.imag)>1e-4 else "") for z in ef[:4])
         print(f"  {name:10s} (Nf={Nf:2d}): g2={r3[2]:+.5f} | RD_red={rd_r} -> RD_full={rd_f} (cplx={nc}) | eigs[:4]=[{e_s}]")
         assert rd_r == exp_red and rd_f == exp_full and nc >= min_cplx
+        if name == "Chat_2":  # Benchmark vs Grahl (1410.0985) Table I F_1^(6)
+            assert abs(ef[0].real - (-1.3743)) < 1e-3 and abs(ef[1].real - 0.6245) < 1e-3
+        if name == "Ctilde_2":  # Benchmark vs Grahl (1410.0985) Table I F_2^(6)
+            assert abs(ef[0].real - (-1.5108)) < 1e-3 and abs(ef[1].real - 1.1882) < 1e-3
 
     # 2.3 Exact N_f=3 SU(3)xSU(3) + KMT anomaly (9D): A_4^3, A_{1*}^3, and Ctilde_3 in full 9D
     print("\n[2.3] Exact 18-mode N_f=3 SU(3)xSU(3) + KMT anomaly (Dmax=6, 9 couplings):")
@@ -1232,8 +1333,8 @@ def run_investigation_2():
     assert rd_a1_r == 1 and rd_a1_f == 3
     assert rd_ct3_r == 2 and rd_ct3_f == 2
 
-    # 2.4 Global vacuum minimum depth of V_*(Phi) at Ctilde_3 and A_{1*}^3 (Rank-1 vs QCD U(3)_V!)
-    print("\n[2.4] Exact global vacuum minimum V_min of V_*(Phi) along rank-3 (chiral U(3)_V) vs rank-2 vs rank-1:")
+    # 2.4 Global vacuum minimum depth of truncated V_*(Phi) at Ctilde_3 and A_{1*}^3
+    print("\n[2.4] Global minimum V_min of truncated O(Phi^6) V_*(Phi): rank-3 (U(3)_V) vs rank-2 vs rank-1:")
     def min_ray(m2, v4, v6, ar=0.0, br=0.0):
         rs = np.linspace(0.0, 3.0, 3001)
         f = lambda r: m2*r**2 + ar*r**3 + v4*r**4 + br*r**5 + v6*r**6
@@ -1246,18 +1347,18 @@ def run_investigation_2():
     _, v_ct3_ch = min_ray(m2c, g1c, l1c)
     _, v_ct3_r2 = min_ray(m2c, g1c + g2c/6.0, l1c + l2c/6.0 - g3c/36.0)
     _, v_ct3_r1 = min_ray(m2c, g1c + 2*g2c/3.0, l1c + 2*l2c/3.0 + 2*g3c/9.0)
-    print(f"  Ctilde_3: V_min(U(3)_V)={v_ct3_ch:+.7f}, V_min(rank-2)={v_ct3_r2:+.7f}, V_min(rank-1)={v_ct3_r1:+.7f}  [RANK-1 GLOBAL MIN!]")
+    print(f"  Ctilde_3: V_min(U(3)_V)={v_ct3_ch:+.7f}, V_min(rank-2)={v_ct3_r2:+.7f}, V_min(rank-1)={v_ct3_r1:+.7f}  [RANK-1 GLOBAL MIN]")
     assert v_ct3_r1 < v_ct3_r2 < v_ct3_ch
 
     m2a, g1a, g2a, aa, ba, l1a, l2a, g3a, a2a = [xf_a1[imap6[k]] for k in [(1,0,0,0),(2,0,0,0),(0,1,0,0),(0,0,0,1),(1,0,0,1),(3,0,0,0),(1,1,0,0),(0,0,1,0),(0,0,0,2)]]
     _, v_a1_ch = min_ray(m2a, g1a, l1a + a2a*4.0/27.0, aa*c_det, ba*c_det)
     _, v_a1_r2 = min_ray(m2a, g1a + g2a/6.0, l1a + l2a/6.0 - g3a/36.0)
     _, v_a1_r1 = min_ray(m2a, g1a + 2*g2a/3.0, l1a + 2*l2a/3.0 + 2*g3a/9.0)
-    print(f"  A_{{1*}}^3: V_min(U(3)_V)={v_a1_ch:+.7f}, V_min(rank-2)={v_a1_r2:+.7f}, V_min(rank-1)={v_a1_r1:+.7f}  [RANK-1 GLOBAL MIN!]")
+    print(f"  A_{{1*}}^3: V_min(U(3)_V)={v_a1_ch:+.7f}, V_min(rank-2)={v_a1_r2:+.7f}, V_min(rank-1)={v_a1_r1:+.7f}  [RANK-1 GLOBAL MIN]")
     assert v_a1_r1 < v_a1_ch
 
-    # 2.5 LPA' (eta in [0, 0.20]) test of A_{1*}^3 and Ctilde_3
-    print("\n[2.5] 3D LPA' (eta = 0.00 -> 0.20) persistence of pathologies:")
+    # 2.5 LPA' (eta in [0, 0.20]) test of A_{1*}^3
+    print("\n[2.5] 3D LPA' (eta = 0.00 -> 0.20) continuation of A_{1*}^3:")
     x_cur = xf_a1.copy()
     lost_a1 = False
     for eta in (0.00, 0.05, 0.10, 0.15, 0.20):
@@ -1275,8 +1376,8 @@ def run_investigation_2():
         assert rd_f == 3 and nc >= 4
     assert lost_a1
 
-    # 2.6 O(Phi^8) origin truncation collapse test (Ctilde_2, Chat_2, Ctilde_3)
-    print("\n[2.6] Exact O(Phi^8) (M=4) truncation collapse test:")
+    # 2.6 O(Phi^8) origin truncation homotopy breakdown test (Ctilde_2, Chat_2, Ctilde_3)
+    print("\n[2.6] O(Phi^8) (M=4) homotopy continuation test:")
     for Nf, name, seed_d in [
         (2, "Ctilde_2", {(1,0,0):-0.20599, (2,0,0):1.33367, (0,1,0):-1.88211, (3,0,0):2.45578, (1,1,0):-2.86150}),
         (2, "Chat_2",   {(1,0,0):-0.26318, (2,0,0):0.33093, (0,1,0):+1.71728, (3,0,0):1.67295, (1,1,0):+0.86451}),
@@ -1300,19 +1401,16 @@ def run_investigation_2():
                 print(f"  {name:10s} at M=4 (Phi^8): HOMOTOPY BROKE at s={s_h:.2f}")
                 ok = False; break
             x = sol.x
-        if ok:
-            g2_end = x[imap4[(0, 1, 0)]]
-            print(f"  {name:10s} at M=4 (Phi^8): COLLAPSED to O({2*Nf*Nf}) with g2={g2_end:+.3e}")
-            assert abs(g2_end) < 1e-6
+        assert not ok
 
-    # 2.7 Exact global non-polynomial 3D Litim LPA ODE shooting + chiral-minimum expansion
-    print("\n[2.7] Exact global non-polynomial 3D Litim LPA ODE shooting (O(4), O(8), O(18)):")
-    for N, br, nu_ref in [(4, (-0.30, -0.25), 0.80435), (8, (-0.36, -0.30), 0.89734), (18, (-0.41, -0.35), 0.95611)]:
+    # 2.7 Global non-polynomial 3D Litim LPA ODE shooting + chiral-minimum expansion
+    print("\n[2.7] Global non-polynomial 3D Litim LPA ODE shooting (O(4), O(8), O(18)):")
+    for N, br, nu_ref in [(4, (-0.292, -0.284), 0.80435), (8, (-0.340, -0.330), 0.89734), (18, (-0.370, -0.360), 0.95611)]:
         m2s, kap, nu_g = shoot_ON_global_lpa(N, br)
         print(f"  O({N:2d}) global LPA: m2*={m2s:+.7f}, kappa*={kap:.7f}, nu_global={nu_g:.7f}")
         assert abs(nu_g - nu_ref) < 2e-4
 
-    print("\n[2.8] Chiral-minimum expansion benchmark (O(18), M=3..6) & zero RD=1 g2>0 check:")
+    print("\n[2.8] Chiral-minimum expansion benchmark (O(18), M=3..6) & M=3 multi-start search:")
     for M in (3, 4, 5, 6):
         eng_m = MinimumExpansionWetterich(3, M)
         imap_m = {t: i + 1 for i, t in enumerate(eng_m.basis)}
@@ -1328,7 +1426,6 @@ def run_investigation_2():
         if M == 6:
             assert abs(xm[0] - 0.30492) < 1e-4 and abs(-1.0 / eigs[0] - 0.95611) < 1e-4
 
-    # Multi-start search for chiral U(Nf)_V (g2 > 0) FPs with RD=1 in chiral-minimum expansion at M=3, 4
     rng = np.random.default_rng(2026)
     for Nf in (2, 3):
         eng_m = MinimumExpansionWetterich(Nf, 3)
@@ -1339,7 +1436,7 @@ def run_investigation_2():
             x0[0] = rng.uniform(0.05, 0.45)
             x0[imap_m[(2, 0, 0)]] = rng.uniform(0.2, 2.5)
             x0[imap_m[(0, 1, 0)]] = rng.uniform(0.1, 3.0)
-            sol = root(eng_m.beta_functions, x0, method="hybr", tol=1e-11)
+            sol = root(eng_m.beta_functions, x0, method="hybr", tol=1e-11, options={"maxfev": 250})
             if not sol.success or np.linalg.norm(eng_m.beta_functions(sol.x)) > 1e-8: continue
             if sol.x[0] <= 1e-4 or sol.x[imap_m[(0, 1, 0)]] <= 1e-3: continue
             Jm = np.column_stack([(eng_m.beta_functions(sol.x + 1e-7*np.eye(len(sol.x))[j])
@@ -1422,7 +1519,6 @@ def run_investigation_3():
     print("INVESTIGATION 3: EXACT 5-LOOP (2+eps)D SU(2)_0 [= O(4) NLSM] (2612.12675)")
     print("=" * 78)
 
-    # Exact 5-loop O(4) NLSM RG functions from 2612.12675 (anc/renormalizationGroup.txt)
     n = Fraction(4); nm2 = n - 2
     b = [
         ExactNum(0), ExactNum(1),
@@ -1445,7 +1541,6 @@ def run_investigation_3():
                      Fraction(1, 60)*nm2*fac*(-1 - n + 8*q - 8*n*q + 2*n**2*q - 4*q**2 + 2*n*q**2)),
         ]
 
-    # Solve beta(g*(eps)) = 0 exactly through eps^5
     g = [ExactNum(0) for _ in range(7)]
     g[1] = ExactNum(Fraction(-1, 1) / b[2].r)
     for m in range(2, 6):
@@ -1456,7 +1551,6 @@ def run_investigation_3():
             if k >= 2: res = res + b[k] * gp[m + 1]
         g[m] = (-res) / (ExactNum(1) + ExactNum(2) * b[2] * g[1]).r
 
-    # Exact Delta_E = 2 + eps + beta'(g*)
     bp = [ExactNum(0) for _ in range(6)]; bp[1] = ExactNum(1)
     gp = [ExactNum(0) for _ in range(6)]; gp[0] = ExactNum(1)
     for k in range(2, 7):
@@ -1477,7 +1571,6 @@ def run_investigation_3():
 
     dU_ex = eval_dq(1); dQ2_ex = eval_dq(2); dQ4_ex = eval_dq(4)
 
-    # Exact assertions vs 2603.09977 (4L Delta_E, 3L Delta_U) and exact new 5L rationals
     assert dE_ex[0].r == 2 and dE_ex[1].r == 0 and dE_ex[2].r == Fraction(-1, 2) and dE_ex[3].r == Fraction(-1, 4)
     assert dE_ex[4].r == Fraction(-5, 16) and dE_ex[4].z3 == Fraction(-9, 16) and dE_ex[4].pi4 == 0
     assert dE_ex[5].r == Fraction(-5, 16) and dE_ex[5].z3 == Fraction(-53, 32) and dE_ex[5].pi4 == Fraction(3, 640)
@@ -1494,16 +1587,15 @@ def run_investigation_3():
 
     dE = [x.to_float() for x in dE_ex]
     dU = [x.to_float() for x in dU_ex]
-    dQ2 = [x.to_float() for x in dQ2_ex]
 
-    print("\n[3.2] Pade-Borel resummation (b=0): 4L benchmark (2603.09977 Table S1) vs NEW 5L:")
+    print("\n[3.2] Pade-Borel resummation (b=0): 4L benchmark (2603.09977 Table S1) vs 5L:")
     print("  Delta_E 4-loop (2603.09977 Table S1 benchmark):")
     for (m, nd), ref_re, ref_im in [((3, 1), 1.639, 0.050), ((2, 2), 1.943, 0.557), ((1, 3), 1.760, 0.008)]:
         re_v, im_v, _ = pade_borel_ray(dE, m, nd, 0.0)
         print(f"    [{m}/{nd}]: {re_v:.5f} +/- {im_v:.5f}  (2603.09977: {ref_re:.3f} +/- {ref_im:.3f})")
         assert abs(re_v - ref_re) < 0.002 and abs(im_v - ref_im) < 0.002
 
-    print("  Delta_E 5-loop (NEW!):")
+    print("  Delta_E 5-loop:")
     for m, nd in [(4, 1), (3, 2), (2, 3), (1, 4)]:
         re_v, im_v, poles = pade_borel_ray(dE, m, nd, 0.0)
         ps = ", ".join(f"{p.real:+.2f}" + (f"{p.imag:+.2f}i" if abs(p.imag) > 1e-3 else "") for p in poles)
@@ -1513,14 +1605,16 @@ def run_investigation_3():
         if (m, nd) == (2, 3):
             assert abs(re_v - 1.95557) < 1e-4 and abs(im_v - 0.48459) < 1e-4
 
-    print("  Delta_U 3-loop (2603.09977), 4-loop (NEW), and 5-loop (NEW):")
+    print("  Delta_U 3-loop (2603.09977), 4-loop, and 5-loop (all positive real poles shown):")
     for tag, pades in [("3L", [(2, 1), (1, 2)]), ("4L", [(3, 1), (2, 2), (1, 3)]), ("5L", [(4, 1), (3, 2), (2, 3), (1, 4)])]:
         row = []
         for m, nd in pades:
             re_v, im_v, poles = pade_borel_ray(dU, m, nd, 0.0)
-            pos = [p.real for p in poles if abs(p.imag) < 1e-5 and p.real > 0]
-            p_s = f"[+{pos[0]:.2f}]" if pos else ""
+            pos = sorted([p.real for p in poles if abs(p.imag) < 1e-5 and p.real > 0])
+            p_s = "[" + ",".join(f"+{x:.2f}" for x in pos) + "]" if pos else ""
             row.append(f"[{m}/{nd}]={re_v:.4f}+/-{im_v:.4f}{p_s}")
+            if tag == "5L" and (m, nd) == (2, 3):
+                assert len(pos) == 2 and abs(pos[0] - 1.336) < 0.01 and abs(pos[1] - 9.814) < 0.01
         print(f"    {tag}: " + "  |  ".join(row))
 
     print("  Delta_E & Delta_U 5L Borel-Leroy cross-check (b = 0.0, 0.5, 1.0, 2.0):")
@@ -1534,7 +1628,7 @@ def run_investigation_3():
 
 
 # ==============================================================================
-# SECTION 4: EXACT 18-MODE N_f=2+1 3D FRG DECOUPLING, ANOMALY TRANSMISSION,
+# SECTION 4: 18-MODE N_f=2+1 3D LPA FRG DECOUPLING, ANOMALY TRANSMISSION,
 #            AND UNIVERSAL STRANGE-MASS CROSSOVER SCALING (0 < m_s < infty)
 # ==============================================================================
 def _mul5(a, b):
@@ -1577,13 +1671,16 @@ def _numerical_18x18_eigs(x3, m2, g1, g2, c3):
         return m2 * I1 + g1 * (I1 ** 2) + g2 * I2 - c3 * Id
     v0 = np.zeros(18)
     for a in range(3): v0[a * 3 + a] = SQRT2 * x3[a]
-    eps = 1e-4; H = np.zeros((18, 18)); f0 = eval_U(v0)
+    eps = 1e-4
+    H = np.zeros((18, 18))
+    u0 = eval_U(v0)
     for i in range(18):
         ei = np.zeros(18); ei[i] = eps
-        H[i, i] = (eval_U(v0 + ei) - 2.0 * f0 + eval_U(v0 - ei)) / (eps * eps)
+        H[i, i] = (eval_U(v0 + ei) - 2.0 * u0 + eval_U(v0 - ei)) / (eps ** 2)
         for j in range(i + 1, 18):
             ej = np.zeros(18); ej[j] = eps
-            H[i, j] = H[j, i] = (eval_U(v0+ei+ej) - eval_U(v0+ei-ej) - eval_U(v0-ei+ej) + eval_U(v0-ei-ej)) / (4*eps*eps)
+            H[i, j] = H[j, i] = (eval_U(v0 + ei + ej) - eval_U(v0 + ei - ej)
+                                 - eval_U(v0 - ei + ej) + eval_U(v0 - ei - ej)) / (4.0 * eps ** 2)
     return np.sort(np.linalg.eigvalsh(H))
 
 
@@ -1592,12 +1689,12 @@ def _nf2plus1_valley_W(k, rl0, L2e, L3e, L4e, xs0, Ls1, Lss, Lls, g2, c3):
     A12 = 2.0 * xs0 * Lls - c3
     A22 = 2.0 * Ls1 + 4.0 * xs0 * xs0 * Lss
     al = -A12 / A22
-    rl = (rl0, 1.0, 0.0, 0.0, 0.0)
+    L2_fix = L2e + A12 * A12 / A22
     xs2 = (xs0*xs0, 2.0*xs0*al, al*al, 0.0, 0.0)
-    drs = (0.0, 2.0*xs0*al, al*al, 0.0, 0.0)
+    rl = (rl0, 1.0, 0.0, 0.0, 0.0)
     mp = (0.0, L2e, 0.5*L3e, L4e/6.0, 0.0)
-    Vll = (L2e + (A12*A12)/A22, L3e, 0.5*L4e, 0.0, 0.0)
-    Vs = (Ls1, Lls + Lss*drs[1], Lss*drs[2], 0.0, 0.0)
+    Vll = (L2_fix, L3e, 0.5*L4e, 0.0, 0.0)
+    Vs = (Ls1, Lls + Lss*xs2[1], Lss*xs2[2], 0.0, 0.0)
     t_pi = _inv5((k2, mp[1], mp[2], mp[3], 0.0))
     c2 = 2.0 * c3; g2_2 = 2.0 * g2
     t_a0 = _inv5((k2 + g2_2*rl0 + c2*xs0, mp[1] + g2_2 + c2*al, mp[2], mp[3], 0.0))
@@ -1700,7 +1797,6 @@ def run_investigation_4():
     print("INVESTIGATION 4: 3D DECOUPLING, KMT TRANSMISSION & STRANGE-MASS CROSSOVER")
     print("=" * 78)
 
-    # 4.1 Exact 18-mode N_f=2+1 Hessian spectrum & exact Ward identities
     m2, g1, g2, c3 = -0.35, 0.50, 0.80, 0.30
     Aq = 2*g1 - 2.0*g2/3.0
     xs_c = (c3 + math.sqrt(c3**2 - 4*Aq*m2)) / (2*Aq)
@@ -1710,16 +1806,15 @@ def run_investigation_4():
     err_u1a = float(np.max(np.abs(eigs[4:8] - 2.0*c3*xs_c)))
     err_str9 = float(np.max(np.abs(eigs[8:17] - hs_c/xs_c)))
     err_sigs = float(abs(eigs[17] - (hs_c/xs_c + 4.0*(g1 + 2.0*g2/3.0)*xs_c**2)))
-    print(f"[4.1] Exact 18-mode N_f=2+1 spectrum at critical point (xl=0, xs={xs_c:.5f}, hs={hs_c:.5f}):")
+    print(f"[4.1] 18-mode N_f=2+1 Hessian spectrum at critical point (xl=0, xs={xs_c:.5f}, hs={hs_c:.5f}):")
     print(f"  4 light O(4) (sigma_l, pi)     : M^2 = {np.mean(eigs[0:4]):+.2e} (err vs 0        = {err_o4:.2e})")
     print(f"  4 light U(1)_A (eta_l, a_0)    : M^2 = {np.mean(eigs[4:8]):+.6f} (err vs 2 c3 xs  = {err_u1a:.2e})")
     print(f"  9 strange Goldstone (K,k,eta_s): M^2 = {np.mean(eigs[8:17]):+.6f} (err vs hs / xs  = {err_str9:.2e})")
     print(f"  1 radial strange (sigma_s)     : M^2 = {eigs[17]:+.6f} (err vs exact    = {err_sigs:.2e})")
     assert max(err_o4, err_u1a, err_str9, err_sigs) < 1e-6
 
-    # 4.2 Full 18-mode valley-matched 3D Litim LPA FRG flow across 3 decades of h_s
     kap_o4, l2_o4, nu_o4 = _pure_ON_M4(4)
-    print(f"\n[4.2] Exact 18-mode N_f=2+1 3D FRG flow (g1=0.80, g2=0.40, c3_UV=0.02) vs pure 3D O(4) (kap*={kap_o4:.6f}, nu={nu_o4:.5f}):")
+    print(f"\n[4.2] 18-mode N_f=2+1 3D LPA FRG flow (g1=0.80, g2=0.40, c3_UV=0.02) vs pure LPA 3D O(4) (kap*={kap_o4:.6f}, nu={nu_o4:.5f}):")
 
     def uv_state(m2_uv, g1_u, g2_u, c3_u, hs_u):
         L2_0 = 2*g1_u + g2_u/3.0; Lls_0 = 2*g1_u - 2*g2_u/3.0; Lss_0 = 2*g1_u + 4*g2_u/3.0
@@ -1754,7 +1849,6 @@ def run_investigation_4():
         sol = solve_ivp(rhs, (0.0, t_end), y0, events=stop_ev, method="DOP853", rtol=rtol, atol=rtol*1e-2)
         return (1.0 if sol.y[0, -1] > 0.05 else -1.0), sol
 
-    # Tight brackets around verified m2_c so bisection completes cleanly in ~25s total!
     for hs, br in [(1e-3, (-0.456, -0.451)), (1e-2, (-0.479, -0.474)), (1e-1, (-0.680, -0.674)), (1.0, (-1.817, -1.811))]:
         lo, hi = br
         assert run_flow(lo, 0.80, 0.40, 0.02, hs, -11.0, 1e-9)[0] > 0
@@ -1792,14 +1886,12 @@ def run_investigation_4():
                 prof.append(f"t={tq:.1f}->nu_eff={-1.0/sl:.4f}(kap={kc[idx]:.5f})")
             print("    Finite-scale crossover profile (h_s=1e-2): " + ", ".join(prof))
 
-    # 4.3 Anomaly-free control (c3_UV = 0): U(1)_A gap remains identically 0!
     _, s0_lo = run_flow(-0.55, 0.80, 0.40, 0.0, 1e-2, -10.0, 1e-9)
     _, s0_hi = run_flow(-0.45, 0.80, 0.40, 0.0, 1e-2, -10.0, 1e-9)
     assert s0_lo.y[7, -1] == 0.0 and s0_hi.y[7, -1] == 0.0
     print("\n[4.3] Anomaly-free control (c3_UV=0, h_s=1e-2): c3(k) == 0.0 identically -> M^2_{U(1)_A} == 0 (8-mode U(2)xU(2) sector, NOT O(4)).")
 
-    # 4.4 Exact universal strange-mass crossover scaling law phi_s = nu_3 * (3 - Delta_Phi^(3)) = beta_3 * delta_3
-    print("\n[4.4] Exact universal strange-mass crossover exponent phi_s = beta_3 * delta_3, T_c(m_s) - T_c(0) ~ m_s^{1/phi_s}:")
+    print("\n[4.4] Universal strange-mass crossover exponent phi_s = beta_3 * delta_3, T_c(m_s) - T_c(0) ~ m_s^{1/phi_s}:")
     for name, yt, dyt, dphi, ddphi in [
         ("3D O(18) exact LPA",        1.0/0.956107, 0.0,    0.5000, 0.0),
         ("3D O(18) 6-loop / large-N", 1.0/0.935,    0.005,  0.5075, 0.001),

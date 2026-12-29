@@ -1,10 +1,10 @@
-================================================================================
-PC-004597 VERIFICATION SUITE
-================================================================================
+====================================================================================
+PC-004597 VERIFICATION SUITE (REVISED)
+====================================================================================
 
---------------------------------------------------------------------------------
+------------------------------------------------------------------------------------
 SECTION A1: Theorem A1.1 — Anisotropic Folded-Field Mixing-Suppression Criterion
---------------------------------------------------------------------------------
+------------------------------------------------------------------------------------
 Exact critical stretching-to-mixing ratio: R_crit = (13 - 4*sqrt(10))/3 = 0.11696312
   sigma_par,crit  = 0.019494, sigma_perp,crit = 0.077975, s_crit = 0.22515
   Arrest coefficient (1 - R_crit)/R_crit = 7.5497 (gamma_at_Rcrit = -2.22e-16)
@@ -20,9 +20,9 @@ PDE Verification of Mixing-Suppression Arrest (Re = 1e4, Pm = 1e8, eigenmode ini
 Seed-field diffusion-free transient check (Re=1e6, Pm=1e10, pulse E_M0=1e-6 W_d >> Pm^-2 W_d):
   Median dE_M / P_str = 0.9998 (approaches 1.0 before reaching k_eta; 6.27x resistive value)
 
---------------------------------------------------------------------------------
+------------------------------------------------------------------------------------
 SECTION A2: Theorem A1.2 — Generalized Self-Similar Cutoff-Migration Theorem
---------------------------------------------------------------------------------
+------------------------------------------------------------------------------------
 Two-Branch FKPP Cutoff-Migration Theorem: 1/(2a) = (s^2 - 3s + 6) / [10*(1 + beta*(s + 1))]
   Mechanism                      |  beta | Kaz s0=3/2 3/(8+20b)    Err | Steep s0=4  1/(2a+)    Err
   Resistive folds (p_k=2)        | 0.500 |    0.16596   0.16667 0.42% |    0.15929  0.15959 0.19%
@@ -37,9 +37,9 @@ Kinematic-to-nonlinear efficiency map (Beresnyak 2012 gamma_E*tau_eta=0.0326, C_
   zeta_fold(beta=9/10 sinus n=2) = 0.0349 (1/(2a+)=0.10810, -32.3%)
   zeta_fold(beta=3/2 fast rec)   = 0.0235 (1/(2a+)=0.07269; Xu & Lazarian 2016: 3/38=0.07895)
 
---------------------------------------------------------------------------------
-SECTION A3: Theorem A2.1 — Rankine-Hugoniot Front Conservation & (Re, Pm) Phase Diagram
---------------------------------------------------------------------------------
+------------------------------------------------------------------------------------
+SECTION A3: Theorem A2.1 — Rankine-Hugoniot Front Conservation & Scaling Regime Estimates
+------------------------------------------------------------------------------------
   Model / Case                               |  dPi/eps | -dEK/eps | C_E=dEM/eps | dPi/C_E
   Beresnyak continuous-EK (C_M=3.31)         |   0.0494 |   0.0000 |      0.0494 |   1.000
   Beresnyak C_M=4.20 (rK=0.95, rM=1.59)      |   0.0493 |   0.0013 |      0.0506 |   0.975
@@ -47,70 +47,77 @@ SECTION A3: Theorem A2.1 — Rankine-Hugoniot Front Conservation & (Re, Pm) Phas
   EDQNM #10573 exact (C_M=2.31, r=0.699)     |   0.0453 |   0.0246 |      0.0699 |   0.648
   Galishnikova steep drop (rK=0.65,rM=1.35)  |   0.0494 |   0.0127 |      0.0622 |   0.795
 
-Published 3D DNS & Astrophysical Regimes on the 4-Zone (Re, Pm) Phase Diagram (n=2 sinusoidal):
-  Boundaries: Pm_res = Re^(1/2); Pm_tear(n=2) = Re^(9/10); Pm_tear(n=1) = Re^(5/6); f_fold = min(1, (Pm/Pm_tear)^(5/9))
-  Source          Run         Re       Pm |  Pm_res Pm_t(n2) l*/l_eta  l*/l_nu f_fold | Zone
-  Schekochihin+04 S4           2  5.0e+02 |     1.4      1.8     1.14 5.97e-02  1.000 | I: Stokes
-  Schekochihin+04 B           80  1.0e+01 |     8.9     51.6     2.40 2.27e+00  0.402 | II/III: Pre-tearing folded
-  Schekochihin+04 A          390  1.0e+00 |    19.7    214.8     3.30 1.47e+01  0.051 | II/III: Pre-tearing folded
-  Beresnyak 2012  M1-6      1000  1.0e+00 |    31.6    501.2     3.98 2.24e+01  0.032 | IV: Inertial flux-diff/tear
-  Beresnyak 2012  M10-12    6600  1.0e+00 |    81.2   2739.0     5.81 5.23e+01  0.012 | IV: Inertial flux-diff/tear
-  Kriel+2025      Re5e3*     800  1.0e+00 |    28.3    410.0     3.81 2.02e+01  0.035 | IV: Inertial flux-diff/tear
-  Galishnikova+22 c7          22  5.0e+02 |     4.7     16.2     1.86 1.80e-01  1.000 | I: Stokes
-  Galishnikova+22 c4          82  1.0e+02 |     9.1     52.8     2.41 7.26e-01  1.000 | II: Pure sub-viscous folds
-  Galishnikova+22 b2         189  1.0e+01 |    13.7    111.9     2.85 3.35e+00  0.261 | II/III: Pre-tearing folded
-  Galishnikova+22 d4         430  1.0e+02 |    20.7    234.5     3.36 1.53e+00  0.623 | II/III: Pre-tearing folded
-  Galishnikova+22 d3         870  5.0e+01 |    29.5    442.1     3.87 2.97e+00  0.298 | III: Two-stage fold->tear/flux
-  Galishnikova+22 c2         940  1.0e+01 |    30.7    474.0     3.93 6.89e+00  0.117 | III: Two-stage fold->tear/flux
-  Galishnikova+22 d2        4800  1.0e+01 |    69.3   2056.4     5.45 1.43e+01  0.052 | III: Two-stage fold->tear/flux
-  Galishnikova+22 d1       50000  1.0e+00 |   223.6  16946.2     8.71 1.30e+02  0.004 | IV: Inertial flux-diff/tear
-  Hot ISM         ISM      10000  1.0e+14 |   100.0   3981.1     6.31 6.31e-06  1.000 | II: Pure sub-viscous folds
-  Galaxy Cluster  ICM       1000  1.0e+29 |    31.6    501.2     3.98 7.08e-14  1.000 | II: Pure sub-viscous folds
+Order-of-Magnitude Scaling Classification of Published 3D DNS & Astrophysical Regimes:
+  Published scaling boundaries: Pm_res ~ Re^(1/2) (Schekochihin+2002);
+    n=1 Harris tearing boundary Pm_tear(n=1) ~ Re^(5/6) [Re >> Pm^(6/5)] (Schekochihin 2022 Eq. 216).
+  General-n extension (with Galishnikova+2022 lambda_*): Pm_tear(n=2) ~ Re^(9/10);
+    two-stage crossover estimate f_fold ~ min(1, (Pm/Pm_tear)^(5/9)) [all modulo O(1) prefactors].
+  Source          Run         Re       Pm |  Pm_res Pm_t(n1) Pm_t(n2) l*/l_eta  l*/l_nu f_fold | Scaling Regime
+  Schekochihin+04 S4           2  5.0e+02 |     1.4      1.7      1.8     1.14 5.97e-02  1.000 | I: Stokes
+  Schekochihin+04 B           80  1.0e+01 |     8.9     38.5     51.6     2.40 2.27e+00  0.402 | II/III: Pre-tearing folded
+  Schekochihin+04 A          390  1.0e+00 |    19.7    144.3    214.8     3.30 1.47e+01  0.051 | II/III: Pre-tearing folded
+  Beresnyak 2012  M1-6      1000  1.0e+00 |    31.6    316.2    501.2     3.98 2.24e+01  0.032 | IV: Inertial flux-diff/tear
+  Beresnyak 2012  M10-12    6600  1.0e+00 |    81.2   1523.9   2739.0     5.81 5.23e+01  0.012 | IV: Inertial flux-diff/tear
+  Kriel+2025      Re5e3*     800  1.0e+00 |    28.3    262.6    410.0     3.81 2.02e+01  0.035 | IV: Inertial flux-diff/tear
+  Galishnikova+22 c7          22  5.0e+02 |     4.7     13.1     16.2     1.86 1.80e-01  1.000 | I: Stokes
+  Galishnikova+22 c4          82  1.0e+02 |     9.1     39.3     52.8     2.41 7.26e-01  1.000 | II: Sub-viscous folds
+  Galishnikova+22 b2         189  1.0e+01 |    13.7     78.9    111.9     2.85 3.35e+00  0.261 | II/III: Pre-tearing folded
+  Galishnikova+22 d4         430  1.0e+02 |    20.7    156.5    234.5     3.36 1.53e+00  0.623 | II/III: Pre-tearing folded
+  Galishnikova+22 d3         870  5.0e+01 |    29.5    281.6    442.1     3.87 2.97e+00  0.298 | III: Two-stage fold->tear
+  Galishnikova+22 c2         940  1.0e+01 |    30.7    300.3    474.0     3.93 6.89e+00  0.117 | III: Two-stage fold->tear
+  Galishnikova+22 d2        4800  1.0e+01 |    69.3   1168.7   2056.4     5.45 1.43e+01  0.052 | III: Two-stage fold->tear
+  Galishnikova+22 d1       50000  1.0e+00 |   223.6   8237.7  16946.2     8.71 1.30e+02  0.004 | IV: Inertial flux-diff/tear
+  Hot ISM         ISM      10000  1.0e+14 |   100.0   2154.4   3981.1     6.31 6.31e-06  1.000 | II: Sub-viscous folds
+  Galaxy Cluster  ICM       1000  1.0e+29 |    31.6    316.2    501.2     3.98 7.08e-14  1.000 | II: Sub-viscous folds
 
---------------------------------------------------------------------------------
-SECTION A4: Coupled Resistive + Porcelli Tearing (n=2) Fokker-Planck PDE Across Zones II–IV
---------------------------------------------------------------------------------
-      Re      Pm  Pm/Pm_t |    zeta dEM/Pstr ohm/Pstr tear/Pstr | k_rev/k_nu Re_l*_end
-   1e+04   1e+08 2.51e+04 |  0.0385   0.1265   0.0660    0.8075 |  8.451e+01  3.55e-03
-   1e+04   1e+05 2.51e+01 |  0.0380   0.1248   0.0666    0.8086 |  2.778e+00  3.44e-01
-   1e+04   1e+03 2.51e-01 |  0.0358   0.1176   0.0670    0.8154 |  2.741e-01  7.53e+00
-   1e+04   1e+02 2.51e-02 |  0.0333   0.1097   0.0664    0.8239 |  8.070e-02  3.88e+01
-   1e+04   1e+01 2.51e-03 |  0.0294   0.0970   0.0658    0.8373 |  2.517e-02  1.84e+02
-   1e+06   1e+10 3.98e+04 |  0.0400   0.1243   0.0271    0.8486 |  1.025e+02  2.77e-03
-   1e+06   1e+04 3.98e-02 |  0.0396   0.1231   0.0274    0.8495 |  1.103e-01  2.59e+01
-   1e+06   1e+01 3.98e-05 |  0.0368   0.1142   0.0259    0.8599 |  3.272e-03  2.86e+03
+------------------------------------------------------------------------------------
+SECTION A4: Coupled Resistive + Porcelli Tearing (n=2) 1D Fokker-Planck PDE Diagnostic
+  Note: The same tearing sink acts at all Pm (no inertial RMHD cascade switches on);
+  zeta varies smoothly, and Re_l*_alg is an algebraic scaling diagnostic, not a PDE transition.
+------------------------------------------------------------------------------------
+      Re      Pm Pm/Re^0.9 |    zeta dEM/Pstr ohm/Pstr tear/Pstr | k_rev/k_nu Re_l*_alg
+   1e+04   1e+08  2.51e+04 |  0.0385   0.1265   0.0660    0.8075 |  8.451e+01  3.55e-03
+   1e+04   1e+05  2.51e+01 |  0.0380   0.1248   0.0666    0.8086 |  2.778e+00  3.44e-01
+   1e+04   1e+03  2.51e-01 |  0.0358   0.1176   0.0670    0.8154 |  2.741e-01  7.53e+00
+   1e+04   1e+02  2.51e-02 |  0.0333   0.1097   0.0664    0.8239 |  8.070e-02  3.88e+01
+   1e+04   1e+01  2.51e-03 |  0.0294   0.0970   0.0658    0.8373 |  2.517e-02  1.84e+02
+   1e+06   1e+10  3.98e+04 |  0.0400   0.1243   0.0271    0.8486 |  1.025e+02  2.77e-03
+   1e+06   1e+04  3.98e-02 |  0.0396   0.1231   0.0274    0.8495 |  1.103e-01  2.59e+01
+   1e+06   1e+01  3.98e-05 |  0.0368   0.1142   0.0259    0.8599 |  3.272e-03  2.86e+03
 
---------------------------------------------------------------------------------
-SECTION B1: Exact Legendre-Galerkin Spheroidal Joule-Cone Eigenproblem
---------------------------------------------------------------------------------
+------------------------------------------------------------------------------------
+SECTION B1: Legendre-Galerkin Spheroidal Joule-Cone Eigenproblem (Closure Predictions)
+------------------------------------------------------------------------------------
 Legendre-Galerkin solver across 14 decades Lam in [1e-6, 1e8]:
   Max relative identity error |lam0 - Lam*<mu^2>| / lam0 = 9.36e-08
   Lam=1e8: lam0 = 9999.249981 vs 3-term asym (sqrt(Lam)-3/4-3/(16*sqrt(Lam))) = 9999.249981
   Lam=1e8: g_tilde = lam0*<mu^2> = 0.99985000 vs (1 - 3/(2*sqrt(Lam))) = 0.99985000
-  Exact scaling exponents for sigma = c_mu:
-    c_mu=0.50 -> q = 3*c_mu/(4+c_mu) = 0.3333, E(k) ~ k^-2.000, M(k) ~ k^-3.50
-    c_mu=0.65 -> q = 3*c_mu/(4+c_mu) = 0.4194, E(k) ~ k^-2.100, M(k) ~ k^-3.65
-    c_mu=0.72 -> q = 3*c_mu/(4+c_mu) = 0.4576, E(k) ~ k^-2.147, M(k) ~ k^-3.72
-    c_mu=0.80 -> q = 3*c_mu/(4+c_mu) = 0.5000, E(k) ~ k^-2.200, M(k) ~ k^-3.80
-    c_mu=1.00 -> q = 3*c_mu/(4+c_mu) = 0.6000, E(k) ~ k^-2.333, M(k) ~ k^-4.00
+  Asymptotic closure scaling predictions (untested in high-Re 3D MHD; c_mu is a free O(1) parameter):
+    c_mu=0.500 -> q = 3*c_mu/(4+c_mu) = 0.3333, E(k) ~ k^-2.000, M(k) ~ k^-3.500
+    c_mu=0.555 -> q = 3*c_mu/(4+c_mu) = 0.3655, E(k) ~ k^-2.037, M(k) ~ k^-3.555
+    c_mu=0.650 -> q = 3*c_mu/(4+c_mu) = 0.4194, E(k) ~ k^-2.100, M(k) ~ k^-3.650
+    c_mu=0.800 -> q = 3*c_mu/(4+c_mu) = 0.5000, E(k) ~ k^-2.200, M(k) ~ k^-3.800
+    c_mu=1.000 -> q = 3*c_mu/(4+c_mu) = 0.6000, E(k) ~ k^-2.333, M(k) ~ k^-4.000
 
---------------------------------------------------------------------------------
-SECTION B2: Unified 4-Band Low-Pm Closure, Ultra-Low-Pm Plateau & DNS Benchmarks
---------------------------------------------------------------------------------
-Benchmark vs Published Low-Pm 3D DNS (f_M_in = 0.70 from Pm=1 DNS; ANISO band c_mu = 0.65..0.80):
-  Dataset             Rm      Pm |  DNS fK | ANISO(0.65) ANISO(0.80) |     ISO |  #10573
-  Brandenburg 11     220   0.100 |  0.2400 |      0.1972      0.1830 |  0.0543 |  0.0909
-  Brandenburg 11     220   0.020 |  0.0800 |      0.1157      0.0980 |  0.0116 |  0.0196
-  Sahoo+ 11 R3D      300   1.000 |  0.3110 |      0.2963      0.2955 |  0.2662 |  0.5000
-  Sahoo+ 11 R2D      300   0.100 |  0.1070 |      0.1968      0.1824 |  0.0525 |  0.0909
-  Sahoo+ 11 R1D      300   0.010 |  0.0525 |      0.0888      0.0717 |  0.0056 |  0.0099
-  Brandenburg 14    1280   1.000 |  0.2800 |      0.2964      0.2957 |  0.2639 |  0.5000
-  Brandenburg 14    1280   0.500 |  0.2100 |      0.2805      0.2767 |  0.1878 |  0.3333
-  Brandenburg 14    1280   0.200 |  0.1200 |      0.2367      0.2265 |  0.0936 |  0.1667
+------------------------------------------------------------------------------------
+SECTION B2: Low-Pm Closure Benchmarks (with Factor-of-2 Gaps Reported), Plateau & E_M/E_K Fit
+------------------------------------------------------------------------------------
+Complete Benchmark vs Published Low-Pm 3D DNS (f_M_in = 0.70 from Pm=1 DNS):
+  Evaluated across uncalibrated c_mu = 0.555, 0.65, 0.80 (reporting ANISO/DNS ratios explicitly):
+  Dataset               Rm     Pm |  DNS fK |  c=0.555 (rat)   c=0.65 (rat)   c=0.80 (rat) |     ISO  #10573
+  Brandenburg 11 T2    220  0.100 |  0.2400 | 0.2075 (0.86x) 0.1972 (0.82x) 0.1830 (0.76x) |  0.0543  0.0909
+  Brandenburg 11 T2    220  0.020 |  0.0800 | 0.1297 (1.62x) 0.1157 (1.45x) 0.0980 (1.22x) |  0.0116  0.0196
+  Sahoo+ 11 R3D T3     530  1.000 |  0.3112 | 0.2969 (0.95x) 0.2964 (0.95x) 0.2956 (0.95x) |  0.2648  0.5000
+  Sahoo+ 11 R2D T3     495  0.100 |  0.1074 | 0.2069 (1.93x) 0.1965 (1.83x) 0.1820 (1.69x) |  0.0513  0.0909
+  Sahoo+ 11 R1D T3*     66  0.010 |  0.0525 | 0.1232 (2.35x) 0.1111 (2.12x) 0.0962 (1.83x) |  0.0221  0.0099
+  Sahoo+ 11 R1D(ref)   300  0.010 |  0.0525 | 0.1028 (1.96x) 0.0888 (1.69x) 0.0717 (1.37x) |  0.0056  0.0099
+  Brandenburg 14 Y5   1293  1.000 |  0.2800 | 0.2969 (1.06x) 0.2964 (1.06x) 0.2957 (1.06x) |  0.2639  0.5000
+  Brandenburg 14 Y6   1267  0.500 |  0.2100 | 0.2829 (1.35x) 0.2805 (1.34x) 0.2767 (1.32x) |  0.1878  0.3333
+  Brandenburg 14 Y7   1280  0.200 |  0.1200 | 0.2439 (2.03x) 0.2367 (1.97x) 0.2265 (1.89x) |  0.0936  0.1667
+  *Sahoo+11 R1D has eta=1e-2 (10x R2D/R3D), giving Rm_kf=66; R1D(ref) at Rm=300 shown for comparison with #11938.
+  Note: Fixed-Rm power-law fit across Sahoo R1D-R3D is DROPPED (Rm is not constant across R1D-R3D).
 
-Sahoo+ (2011) Table 4 (R1D-R3D, Pm=0.01..1.0) exact power-law fit: q = 0.4557 -> implied c_mu = 0.716
-
-Ultra-low-Pm Re-Isotropization Plateau Check (c_mu = 0.65, f_M_in = 0.70):
+Ultra-low-Pm Re-Isotropization Plateau Check (untested closure prediction; c_mu = 0.65, f_M_in = 0.70):
   Pm=1.0e-01 | Rm=220 ANISO fK=0.197204 (ISO 5.43e-02) | Rm=1280 ANISO fK=0.196225
   Pm=1.0e-02 | Rm=220 ANISO fK=0.089795 (ISO 5.87e-03) | Rm=1280 ANISO fK=0.087402
   Pm=1.0e-04 | Rm=220 ANISO fK=0.016278 (ISO 5.92e-05) | Rm=1280 ANISO fK=0.013842
@@ -124,36 +131,42 @@ Fit of E_M/E_K = chi_inf * [1 - (Rm_0 / Rm)^(1/2)] to 11 published Pm <= 1 3D DN
   Rm_0    = 118.5 +/- 11.5 (Warnecke+2023 low-Pm onset ~ 100-150)
   RMS residual across 11 runs (Pm = 0.02..1.0, Rm = 133..1293) = 0.0399
 
---------------------------------------------------------------------------------
-SECTION B3: Direct 3D Pseudospectral Quasistatic-MHD DNS Verification
---------------------------------------------------------------------------------
-3D 32^3 Quasistatic-MHD DNS Sweep (tau_J^-1 = 8.0, eps_in = 1.0, uniform vs tangled k_B=1.5 vs iso):
-      Mode      nu |     EK   epsK   epsJ |      fK   eK/eJ <mu2>eff
-   uniform   0.032 |  0.773  0.177  0.665 |  0.2099  0.2657   0.0542
-   uniform   0.016 |  0.878  0.111  0.691 |  0.1388  0.1611   0.0498
-   uniform   0.008 |  0.944  0.066  0.709 |  0.0854  0.0934   0.0476
-    --> uniform : power-law slope eK/eJ ~ nu^q => q = 0.754
-   tangled   0.032 |  0.668  0.228  0.707 |  0.2440  0.3227   0.0662
-   tangled   0.016 |  0.770  0.159  0.757 |  0.1736  0.2100   0.0616
-   tangled   0.008 |  0.838  0.105  0.795 |  0.1171  0.1326   0.0595
-    --> tangled : power-law slope eK/eJ ~ nu^q => q = 0.642
-       iso   0.032 |  0.168  0.044  0.896 |  0.0469  0.0492   0.3333
-       iso   0.016 |  0.172  0.023  0.917 |  0.0241  0.0247   0.3333
-       iso   0.008 |  0.174  0.012  0.928 |  0.0123  0.0124   0.3333
-    --> iso     : power-law slope eK/eJ ~ nu^q => q = 0.994
+------------------------------------------------------------------------------------
+SECTION B3: 3D Pseudospectral Quasistatic-MHD DNS (Anisotropic vs Isotropic Braking Test)
+  Note: Demonstrates anisotropic braking is far weaker than isotropic drag in uniform & tangled B0;
+  does NOT confirm the asymptotic closure exponent q = 3*c_mu/(4+c_mu) or Gaussian angular shape.
+------------------------------------------------------------------------------------
+3D Resolved Steady-State Quasistatic-MHD Sweep (32^3-48^3, tau_J^-1=8.0, T=7.2, Hermitian-consistent):
+      Mode   N     nu |    EK     eK     eJ   sum |     fK  eK/eJ  <mu2> |      f0(x,y,z) | kmax/knu
+   uniform  32  0.048 | 0.863 0.3256 0.7458 1.071 | 0.3039 0.4366 0.0550 | 0.22,0.25,0.82 |     1.45
+   uniform  48  0.024 | 1.080 0.2676 0.7974 1.065 | 0.2512 0.3355 0.0467 | 0.21,0.25,0.83 |     1.36
+   uniform  48  0.012 | 1.257 0.2105 0.8395 1.050 | 0.2005 0.2507 0.0421 | 0.21,0.24,0.82 |     0.86
+    --> uniform : fitted slope eK/eJ ~ nu^q => q = 0.400
+   tangled  32  0.048 | 0.466 0.2482 0.8338 1.082 | 0.2294 0.2976 0.1120 | 0.27,0.24,0.26 |     1.55
+   tangled  48  0.024 | 0.558 0.1818 0.9107 1.093 | 0.1664 0.1997 0.1022 | 0.26,0.23,0.25 |     1.49
+   tangled  48  0.012 | 0.625 0.1301 0.9699 1.100 | 0.1183 0.1341 0.0971 | 0.25,0.23,0.24 |     0.97
+    --> tangled : fitted slope eK/eJ ~ nu^q => q = 0.575
+       iso  32  0.048 | 0.182 0.0755 0.9728 1.048 | 0.0720 0.0776 0.3333 | 0.23,0.25,0.25 |     2.09
+       iso  48  0.024 | 0.189 0.0394 1.0091 1.048 | 0.0376 0.0391 0.3333 | 0.22,0.25,0.24 |     2.19
+       iso  48  0.012 | 0.193 0.0202 1.0284 1.049 | 0.0192 0.0196 0.3333 | 0.22,0.25,0.24 |     1.54
+    --> iso     : fitted slope eK/eJ ~ nu^q => q = 0.992
 
-  Enhancement at lowest nu=0.008: tangled/iso eK/eJ = 10.69x, uniform/iso = 7.53x
+  Enhancement over isotropic drag at nu=0.012: tangled/iso = 6.84x, uniform/iso = 12.78x
+  Note: q_tangled = 0.575 sits above closure q in [0.33, 0.50] (c_mu in [0.5, 0.8]);
+  uniform B0 has ~80% energy in exact kz=0 modes (2D box condensate). Thus q is an UNTESTED closure prediction.
 
-48^3 Strong-Joule Angular Cone Check (uniform, tau_J^-1=12, nu=0.006, shell k in [5.5, 9.5]):
-  <mu^2>_shell = 0.0184 (18.1x below isotropic 1/3!), N_shell = 15.05, implied c_mu = 2*N*<mu^2> = 0.555
-    |mu| bin | 3D DNS E(mu)/E0 | Spheroidal Gaussian
-        0.05 |      1.0000e+00 |          1.0000e+00
-        0.15 |      5.0849e-01 |          5.8114e-01
-        0.25 |      6.2843e-02 |          1.9627e-01
-        0.35 |      4.9130e-02 |          3.8522e-02
-        0.45 |      5.5532e-03 |          4.3938e-03
+48^3 Strong-Joule Angular Cone Diagnostic (uniform, tau_J^-1=12, nu=0.008, shell k in [5.5, 9.5]):
+  <mu^2>_shell = 0.0129 (25.8x below isotropic 1/3), N_shell = 6.43, 2*N*<mu^2> = 0.166
+    |mu| bin | 3D DNS E(mu)/E0 | Spheroidal Gaussian | DNS / Gauss
+        0.05 |      1.0000e+00 |          1.0000e+00 |        1.00
+        0.15 |      2.6198e-01 |          4.6114e-01 |        0.57
+        0.25 |      4.2648e-02 |          9.8062e-02 |        0.43
+        0.35 |      2.4046e-02 |          9.6162e-03 |        2.50
+        0.45 |      3.1178e-03 |          4.3485e-04 |        7.17
+  Note: Strong angular concentration near mu=0 is present, but the profile deviates by >2x at |mu|=0.25
+  and has a heavier-than-Gaussian tail at |mu|>=0.35 (nonlocal triadic scattering & discrete kz=0).
 
-3D DNS section runtime: 28.24s
-================================================================================
-ALL ASSERTIONS PASSED! Total runtime: 32.08s
-================================================================================
+3D DNS section runtime: 156.13s
+====================================================================================
+ALL ASSERTIONS PASSED! Total runtime: 160.33s
+====================================================================================

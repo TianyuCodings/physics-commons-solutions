@@ -1,0 +1,919 @@
+{
+  "description": "SHA-256 checksums of official NASA PSP FIELDS (UC Berkeley SSL) and SWEAP SPAN-I (CfA Harvard) Level-2/3 CDF files used by reduce_psp_cdf.py.",
+  "n_files": 114,
+  "total_bytes": 34307843049,
+  "files": [
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2018110400_v03.cdf",
+      "date": "20181104",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2018/11/psp_fld_l2_dfb_wf_dvdc_2018110400_v03.cdf",
+      "bytes": 67215574,
+      "sha256": "5a71c55cbfacef903a00c4670a77f4e8bc03897e06a1d8fb878003def66f8642"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2018110406_v03.cdf",
+      "date": "20181104",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2018/11/psp_fld_l2_dfb_wf_dvdc_2018110406_v03.cdf",
+      "bytes": 95347357,
+      "sha256": "44d1c0649ec525da4f45e23ecc343164d9b58d15213b016cf965173bd94e4627"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20181104_v04.cdf",
+      "date": "20181104",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2018/11/psp_swp_spi_sf00_L2_8Dx32Ex8A_20181104_v04.cdf",
+      "bytes": 126732752,
+      "sha256": "2056131f43d1cf97325c3a8db3920ec092347b5b9b6bee5f1452ae298036ee6e"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20181104_v04.cdf",
+      "date": "20181104",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2018/11/psp_swp_spi_sf00_L3_mom_20181104_v04.cdf",
+      "bytes": 2122225,
+      "sha256": "1d00e030b589b3910e7b1d62b82b6c0a6f7140b46848cc06f9860af1c051ce0c"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2018110400_v02.cdf",
+      "date": "20181104",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2018/11/psp_fld_l2_mag_RTN_2018110400_v02.cdf",
+      "bytes": 72707315,
+      "sha256": "ec64e14706450be2347fc4740a59dfec38a617dfec23c58d29b2718bed41b39f"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2018110406_v02.cdf",
+      "date": "20181104",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2018/11/psp_fld_l2_mag_RTN_2018110406_v02.cdf",
+      "bytes": 102410509,
+      "sha256": "02d664f81767ce42137f15464299e73cf27c0e97f1fb8224fed0cf8a31cc4d36"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2018110400_v02.cdf",
+      "date": "20181104",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2018/11/psp_fld_l2_mag_SC_2018110400_v02.cdf",
+      "bytes": 72577960,
+      "sha256": "497925b80f1831932cfc24f5cdeb2a11ba54346506b9a362cd02560983def282"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2018110406_v02.cdf",
+      "date": "20181104",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2018/11/psp_fld_l2_mag_SC_2018110406_v02.cdf",
+      "bytes": 102374665,
+      "sha256": "02a12d2cf34ea65cff0a22654a41c03dcb3c6823125c1698be35cefe5bc4e129"
+    },
+    {
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20181104_v1.0.cdf",
+      "date": "20181104",
+      "product": "qtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/2018/11/psp_fld_l3_sqtn_rfs_V1V2_20181104_v1.0.cdf",
+      "bytes": 280651,
+      "sha256": "ba29f974b9067d1d2e3b0746d43d9186ef4fcffd8081a4b5dbc3635f0ee016cb"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20181104_v04.cdf",
+      "date": "20181104",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2018/11/psp_swp_spi_sf0a_L3_mom_20181104_v04.cdf",
+      "bytes": 1187225,
+      "sha256": "a4fd7429d7d521215e3e848f00df74c69523f6c3fec5b60603fb67e2855b4200"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2021042806_v03.cdf",
+      "date": "20210428",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2021/04/psp_fld_l2_dfb_wf_dvdc_2021042806_v03.cdf",
+      "bytes": 1089367164,
+      "sha256": "83b880bea4cfa0fec079db2d0216da157d4acf0513fc01294c70c2d535330da9"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2021042812_v03.cdf",
+      "date": "20210428",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2021/04/psp_fld_l2_dfb_wf_dvdc_2021042812_v03.cdf",
+      "bytes": 1100970576,
+      "sha256": "a9162788e9f82a5bcd020375d63d5d60384d8677668e4fa94b0139647cfdcdac"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20210428_v04.cdf",
+      "date": "20210428",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2021/04/psp_swp_spi_sf00_L2_8Dx32Ex8A_20210428_v04.cdf",
+      "bytes": 1014906902,
+      "sha256": "755acdb2e033c4a59458d993005421095104c6d5cdfbcab96f906d4a7d4074fc"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20210428_v04.cdf",
+      "date": "20210428",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2021/04/psp_swp_spi_sf00_L3_mom_20210428_v04.cdf",
+      "bytes": 15982755,
+      "sha256": "1bd7a836d192c12231c13e5cafc6125a45f9605213d803b4e4df3932308d3da9"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2021042806_v02.cdf",
+      "date": "20210428",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2021/04/psp_fld_l2_mag_RTN_2021042806_v02.cdf",
+      "bytes": 144014021,
+      "sha256": "359e7ab4f636872717967bd3832c9725010d113fc0a38d51a0b00a8db82815d7"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2021042812_v02.cdf",
+      "date": "20210428",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2021/04/psp_fld_l2_mag_RTN_2021042812_v02.cdf",
+      "bytes": 143753242,
+      "sha256": "f78678b11b42d044dce90df0b217b800974861ab12cd602cf1f328796b9a33ed"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2021042806_v02.cdf",
+      "date": "20210428",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2021/04/psp_fld_l2_mag_SC_2021042806_v02.cdf",
+      "bytes": 144075878,
+      "sha256": "91972da1d644932a4d128b488f37bc30b25e9ddf5e54d6bdc0fca469b30e893a"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2021042812_v02.cdf",
+      "date": "20210428",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2021/04/psp_fld_l2_mag_SC_2021042812_v02.cdf",
+      "bytes": 143618548,
+      "sha256": "050a0cde007f8a42d2286c8a382ba06a4d3f05c0b19e61ad88fd7846dbaf58f7"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20210428_v04.cdf",
+      "date": "20210428",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2021/04/psp_swp_spi_sf0a_L3_mom_20210428_v04.cdf",
+      "bytes": 15982975,
+      "sha256": "91c9e036c307b5a36579d0a96d9cfca1ce10b7330d603d6672f61b6ece4f0bfd"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2021112118_v03.cdf",
+      "date": "20211121",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2021/11/psp_fld_l2_dfb_wf_dvdc_2021112118_v03.cdf",
+      "bytes": 287631725,
+      "sha256": "9474ca4543f1d4fca8458b6e766373281c8b4d8c75e8b11d312ee3a0568da5ec"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20211121_v04.cdf",
+      "date": "20211121",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2021/11/psp_swp_spi_sf00_L2_8Dx32Ex8A_20211121_v04.cdf",
+      "bytes": 1686403312,
+      "sha256": "3be98aa420df8521490df3eae58d8c27da1920bf33575aad17a44ac267894e05"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20211121_v04.cdf",
+      "date": "20211121",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2021/11/psp_swp_spi_sf00_L3_mom_20211121_v04.cdf",
+      "bytes": 26500494,
+      "sha256": "94054478a46d9ef91da6fad5870bd8c1b3dea7fd9bcdc86f30b610b9933b526a"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2021112118_v02.cdf",
+      "date": "20211121",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2021/11/psp_fld_l2_mag_RTN_2021112118_v02.cdf",
+      "bytes": 142803925,
+      "sha256": "27d3a77a5b6f563ccdc8d7ac2c633e3de27df5198cdbc5208281c787b4db1ac7"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2021112118_v02.cdf",
+      "date": "20211121",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2021/11/psp_fld_l2_mag_SC_2021112118_v02.cdf",
+      "bytes": 142910930,
+      "sha256": "d9f00136cf48c31f43fa9ec59080204c9d5d1f8957def92e993474674932faf0"
+    },
+    {
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20211121_v2.0.cdf",
+      "date": "20211121",
+      "product": "qtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/2021/11/psp_fld_l3_sqtn_rfs_V1V2_20211121_v2.0.cdf",
+      "bytes": 318341,
+      "sha256": "02b90c6f559e7aaa55bb4491e64e8c672efd37fff3a73c78a7d72b0abc447642"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20211121_v04.cdf",
+      "date": "20211121",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2021/11/psp_swp_spi_sf0a_L3_mom_20211121_v04.cdf",
+      "bytes": 26500071,
+      "sha256": "d7183d4f8d39620e75b9f99d273642a488cd082397ce77a859c7e568c05699d4"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2022060100_v03.cdf",
+      "date": "20220601",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2022/06/psp_fld_l2_dfb_wf_dvdc_2022060100_v03.cdf",
+      "bytes": 283332060,
+      "sha256": "09a14b724f5c2e1ac226f545f1c85decc8015a461754c65e51cd68fc3cb27a52"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2022060118_v03.cdf",
+      "date": "20220601",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2022/06/psp_fld_l2_dfb_wf_dvdc_2022060118_v03.cdf",
+      "bytes": 282197209,
+      "sha256": "fd6cb3f3add9c5f7cd301e1a5063a2f68b2f73fb86e4a5d01a8882d35347996c"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20220601_v04.cdf",
+      "date": "20220601",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2022/06/psp_swp_spi_sf00_L2_8Dx32Ex8A_20220601_v04.cdf",
+      "bytes": 2029744884,
+      "sha256": "942d8273cee587d13279a770188e7363ba331ea0c7bfc8ec984272266015493e"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20220601_v04.cdf",
+      "date": "20220601",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2022/06/psp_swp_spi_sf00_L3_mom_20220601_v04.cdf",
+      "bytes": 31876510,
+      "sha256": "9a630b32320c23eb408b6630190261a88c6151be0fb227599d7adb68f3b2e0c6"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2022060100_v02.cdf",
+      "date": "20220601",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2022/06/psp_fld_l2_mag_RTN_2022060100_v02.cdf",
+      "bytes": 144100422,
+      "sha256": "008c620b08605b1c39b7e921306b5fa9b6e928624b83a7d450d1b36ea85822dd"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2022060118_v02.cdf",
+      "date": "20220601",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2022/06/psp_fld_l2_mag_RTN_2022060118_v02.cdf",
+      "bytes": 143922127,
+      "sha256": "c4aea905b2ab83e318d3ae0982ba4c312b95bd857b2ff72a50e3970c1fade68e"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2022060100_v02.cdf",
+      "date": "20220601",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2022/06/psp_fld_l2_mag_SC_2022060100_v02.cdf",
+      "bytes": 144122600,
+      "sha256": "7e6dc955925e728a5d8d678979a31638fc93bca5260ef1f81b1dd9985f4d282b"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2022060118_v02.cdf",
+      "date": "20220601",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2022/06/psp_fld_l2_mag_SC_2022060118_v02.cdf",
+      "bytes": 144279808,
+      "sha256": "b92a0c3d4a771bb979416052a7f89241416c67681ebd5321d67bc346f791725f"
+    },
+    {
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20220601_v2.0.cdf",
+      "date": "20220601",
+      "product": "qtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/2022/06/psp_fld_l3_sqtn_rfs_V1V2_20220601_v2.0.cdf",
+      "bytes": 335370,
+      "sha256": "6e8cd59f81ef000398519ba0fbf5a8d604f9f004b54be5373bbbeecc082f2b1a"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20220601_v04.cdf",
+      "date": "20220601",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2022/06/psp_swp_spi_sf0a_L3_mom_20220601_v04.cdf",
+      "bytes": 31873211,
+      "sha256": "05690aceb00f8d488543504bfa0ab1128d6b73e30da854484bd7440e703f28b6"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2022121106_v03.cdf",
+      "date": "20221211",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2022/12/psp_fld_l2_dfb_wf_dvdc_2022121106_v03.cdf",
+      "bytes": 281090337,
+      "sha256": "927a3cb3bf2b159a3d4a9c735e19e5442a8d6e1bd5339b3ebb482f10c711d0f6"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2022121112_v03.cdf",
+      "date": "20221211",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2022/12/psp_fld_l2_dfb_wf_dvdc_2022121112_v03.cdf",
+      "bytes": 282747734,
+      "sha256": "4a60d6f972b6d89598046d50b5d9f6a246b914cf52e94516bc9306f0a7b58c66"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20221211_v04.cdf",
+      "date": "20221211",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2022/12/psp_swp_spi_sf00_L2_8Dx32Ex8A_20221211_v04.cdf",
+      "bytes": 2029744884,
+      "sha256": "18f2b185ac3f70b8d9602729287d396576211660ac04249e6a5fb2a0bdd12d7e"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20221211_v04.cdf",
+      "date": "20221211",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2022/12/psp_swp_spi_sf00_L3_mom_20221211_v04.cdf",
+      "bytes": 31876998,
+      "sha256": "bcacc88d365b97085321c0f0bfdfa6878c45495452d4a7be73b815765613b584"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2022121106_v02.cdf",
+      "date": "20221211",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2022/12/psp_fld_l2_mag_RTN_2022121106_v02.cdf",
+      "bytes": 144068866,
+      "sha256": "4f3f5bcb2380f5b3ade71a7b38575e3de8d4a325c739ed7d7cec96a729f28e89"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2022121112_v02.cdf",
+      "date": "20221211",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2022/12/psp_fld_l2_mag_RTN_2022121112_v02.cdf",
+      "bytes": 144264180,
+      "sha256": "61a4eb5bdfed6e861c8e9e2fce48c6a9a3eec172d8e5c2799a1e37eb6850536e"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2022121106_v02.cdf",
+      "date": "20221211",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2022/12/psp_fld_l2_mag_SC_2022121106_v02.cdf",
+      "bytes": 143843846,
+      "sha256": "f214be56f3e53b1c5db4ae4a6e22968e0799d753e85e4e3eb592dd16005e3330"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2022121112_v02.cdf",
+      "date": "20221211",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2022/12/psp_fld_l2_mag_SC_2022121112_v02.cdf",
+      "bytes": 144164509,
+      "sha256": "855cf2a47722e2c2472f5f52545fd07c3c38dc1c948c1c42be5f1e89b48727bc"
+    },
+    {
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20221211_v2.0.cdf",
+      "date": "20221211",
+      "product": "qtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/2022/12/psp_fld_l3_sqtn_rfs_V1V2_20221211_v2.0.cdf",
+      "bytes": 330304,
+      "sha256": "77a982707b5b75f8c3f985eee39653a0cc3f7cc213d6c3c051acfa0795145519"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20221211_v04.cdf",
+      "date": "20221211",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2022/12/psp_swp_spi_sf0a_L3_mom_20221211_v04.cdf",
+      "bytes": 31877218,
+      "sha256": "970535da87abe1b6e1b006eb714057840658316b20a7b6d465ebb5196c19d44f"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2023092718_v03.cdf",
+      "date": "20230927",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2023/09/psp_fld_l2_dfb_wf_dvdc_2023092718_v03.cdf",
+      "bytes": 282785617,
+      "sha256": "5a5455b6dd9b51c04afdfc437f24c04fb0179e0391091a43b05cb1ce32a712bd"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20230927_v04.cdf",
+      "date": "20230927",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2023/09/psp_swp_spi_sf00_L2_8Dx32Ex8A_20230927_v04.cdf",
+      "bytes": 2029743737,
+      "sha256": "d3c8de0d1abf46cf83bcfe8d9cecefa59fe14da9ee0cce9bcc6083d050d68a27"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20230927_v04.cdf",
+      "date": "20230927",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2023/09/psp_swp_spi_sf00_L3_mom_20230927_v04.cdf",
+      "bytes": 31876106,
+      "sha256": "6a826c422727718d75d3e42803cb18af248f44ebd874fc0f14088bed66223407"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2023092718_v02.cdf",
+      "date": "20230927",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2023/09/psp_fld_l2_mag_RTN_2023092718_v02.cdf",
+      "bytes": 144783052,
+      "sha256": "26a0e737a342d42d224607aa9385dd8c1e5db3e28a33a53c140ce9e74391fda5"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2023092718_v02.cdf",
+      "date": "20230927",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2023/09/psp_fld_l2_mag_SC_2023092718_v02.cdf",
+      "bytes": 144756192,
+      "sha256": "e15742d299437cd840f6cef330de99729822b37ed63df32c72b4806ebec905f7"
+    },
+    {
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20230927_v2.1.cdf",
+      "date": "20230927",
+      "product": "qtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/2023/09/psp_fld_l3_sqtn_rfs_V1V2_20230927_v2.1.cdf",
+      "bytes": 301502,
+      "sha256": "cda490f094f349e85b787dbde9b13113a2758de3c2aacf1c981ed440b3b21373"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20230927_v04.cdf",
+      "date": "20230927",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2023/09/psp_swp_spi_sf0a_L3_mom_20230927_v04.cdf",
+      "bytes": 31875683,
+      "sha256": "d7960236af62d7f4c02e3a6f88071cc1a9bb998944d088dea539c539a9de06eb"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2024093000_v03.cdf",
+      "date": "20240930",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2024/09/psp_fld_l2_dfb_wf_dvdc_2024093000_v03.cdf",
+      "bytes": 283788239,
+      "sha256": "8eed3ba22391a3a591c2fdf5cccb65eb930a3491e8bd87330f301e8f941f5a74"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2024093006_v03.cdf",
+      "date": "20240930",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2024/09/psp_fld_l2_dfb_wf_dvdc_2024093006_v03.cdf",
+      "bytes": 283790456,
+      "sha256": "6219792ca382d62a5608c8d5e224308ece14a59546372ff4cd62b54d00e956a3"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20240930_v04.cdf",
+      "date": "20240930",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2024/09/psp_swp_spi_sf00_L2_8Dx32Ex8A_20240930_v04.cdf",
+      "bytes": 1521813673,
+      "sha256": "78a27bbc344f6cfa1713259bce27932192ea0922e443d99d40bb52023f521fd1"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20240930_v04.cdf",
+      "date": "20240930",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2024/09/psp_swp_spi_sf00_L3_mom_20240930_v04.cdf",
+      "bytes": 23923306,
+      "sha256": "9dfb5f972cfbc89965ab02056767b40439e331be684e0a850471df52d534b6ff"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2024093000_v02.cdf",
+      "date": "20240930",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2024/09/psp_fld_l2_mag_RTN_2024093000_v02.cdf",
+      "bytes": 143706331,
+      "sha256": "567543b25853dab8313cdfb46991f2f6d6d4a641a1837d274bb5466b66a304f5"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2024093006_v02.cdf",
+      "date": "20240930",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2024/09/psp_fld_l2_mag_RTN_2024093006_v02.cdf",
+      "bytes": 144270134,
+      "sha256": "2d1d658dff2a368b313f639245037de019efc5101d46821fc932694d01a0e674"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2024093000_v02.cdf",
+      "date": "20240930",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2024/09/psp_fld_l2_mag_SC_2024093000_v02.cdf",
+      "bytes": 143588374,
+      "sha256": "e04f6bfce17c0479f168aa11ca0cb76c2a5546bad4f2b4568b25960562c82792"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2024093006_v02.cdf",
+      "date": "20240930",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2024/09/psp_fld_l2_mag_SC_2024093006_v02.cdf",
+      "bytes": 143993307,
+      "sha256": "47ff2f6cc3f0d4e00e5b17b61fbd09c0577ecc552eb7d6f6c109e15f440ecc3e"
+    },
+    {
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20240930_v2.1.cdf",
+      "date": "20240930",
+      "product": "qtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/2024/09/psp_fld_l3_sqtn_rfs_V1V2_20240930_v2.1.cdf",
+      "bytes": 233809,
+      "sha256": "14de49d5b52501132e1333ae31a83e1c57c9ceaefadbff08142d2698df439162"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20240930_v04.cdf",
+      "date": "20240930",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2024/09/psp_swp_spi_sf0a_L3_mom_20240930_v04.cdf",
+      "bytes": 23923526,
+      "sha256": "e0beffeaee77c9a4ec9f04ec1c1253e6f9cf6977946bddfb97e8552eaa753eba"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2024122406_v03.cdf",
+      "date": "20241224",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2024/12/psp_fld_l2_dfb_wf_dvdc_2024122406_v03.cdf",
+      "bytes": 285164489,
+      "sha256": "c3b9f18bc403d279a9f879e1f60454e2a6295ab8b1c9cdbd00a4c0e12b1c41c2"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2024122412_v03.cdf",
+      "date": "20241224",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2024/12/psp_fld_l2_dfb_wf_dvdc_2024122412_v03.cdf",
+      "bytes": 284082842,
+      "sha256": "81add9a49c77aab3e747bcf8d7482b82427aa347d8a7f0b5b02179c0eb8cbb0e"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20241224_v04.cdf",
+      "date": "20241224",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2024/12/psp_swp_spi_sf00_L2_8Dx32Ex8A_20241224_v04.cdf",
+      "bytes": 2029743902,
+      "sha256": "aad0192ab67f55a0ad23f7f103aed12351ee5bcf3e5a3b7b32da9a940a12b33b"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20241224_v04.cdf",
+      "date": "20241224",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2024/12/psp_swp_spi_sf00_L3_mom_20241224_v04.cdf",
+      "bytes": 31876260,
+      "sha256": "006182e830fe65647c35cf9484c3e59d6d670c356dd30e143e83ebaba02571ef"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2024122406_v02.cdf",
+      "date": "20241224",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2024/12/psp_fld_l2_mag_RTN_2024122406_v02.cdf",
+      "bytes": 144583896,
+      "sha256": "4284811041f4c3a99253653e638c61db9a6cabb76c054f45025a10509d3fc54e"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2024122412_v02.cdf",
+      "date": "20241224",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2024/12/psp_fld_l2_mag_RTN_2024122412_v02.cdf",
+      "bytes": 144009123,
+      "sha256": "8b2b32fa9063623a9df1cd2e4aa365f6c2d406e639082abfb91b50d64347b7d6"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2024122406_v02.cdf",
+      "date": "20241224",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2024/12/psp_fld_l2_mag_SC_2024122406_v02.cdf",
+      "bytes": 144476581,
+      "sha256": "cbefb1b2b041eeb0a53f47c9290feb881f5d2f989bc1e6398ce27702290897a3"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2024122412_v02.cdf",
+      "date": "20241224",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2024/12/psp_fld_l2_mag_SC_2024122412_v02.cdf",
+      "bytes": 143933596,
+      "sha256": "50ea311079dd085244c37b73d4f3a52f0c6de45f658b6b39b53d5581274ad785"
+    },
+    {
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20241224_v2.1.cdf",
+      "date": "20241224",
+      "product": "qtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/2024/12/psp_fld_l3_sqtn_rfs_V1V2_20241224_v2.1.cdf",
+      "bytes": 274810,
+      "sha256": "b473a68cd3ef1ed6270a8eed05d524936239b772d56dc0ca1e308230bb362fe5"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20241224_v04.cdf",
+      "date": "20241224",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2024/12/psp_swp_spi_sf0a_L3_mom_20241224_v04.cdf",
+      "bytes": 31876480,
+      "sha256": "e8eb1bf1f5f73b924b1f9e0da5ad842aa37708cd64566a6a2b5e7abb822f59bf"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2024122500_v03.cdf",
+      "date": "20241225",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2024/12/psp_fld_l2_dfb_wf_dvdc_2024122500_v03.cdf",
+      "bytes": 284035665,
+      "sha256": "dc507f95fb9d3bedede96727779d34a65d98696779af2449b54f681a777ca65b"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20241225_v04.cdf",
+      "date": "20241225",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2024/12/psp_swp_spi_sf00_L2_8Dx32Ex8A_20241225_v04.cdf",
+      "bytes": 1056698174,
+      "sha256": "cb313f94efcfcfd52e8e54f89156ecfc07821b340b0d7a452c9c0daf33c40e3a"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20241225_v04.cdf",
+      "date": "20241225",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2024/12/psp_swp_spi_sf00_L3_mom_20241225_v04.cdf",
+      "bytes": 16635344,
+      "sha256": "6f034e3706881a8f517cc8809d1adf708f0df6861e5439de09646349dea1819a"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2024122500_v02.cdf",
+      "date": "20241225",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2024/12/psp_fld_l2_mag_RTN_2024122500_v02.cdf",
+      "bytes": 144223456,
+      "sha256": "d6ac0a3808bad871a651f84e9f6f17cb5490955561da801d0181da3762e4e43a"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2024122500_v02.cdf",
+      "date": "20241225",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2024/12/psp_fld_l2_mag_SC_2024122500_v02.cdf",
+      "bytes": 144093864,
+      "sha256": "034c8a72398b883cfdfb3287e219e3ffe083b9900f93d762995915a591b4fef9"
+    },
+    {
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20241225_v2.1.cdf",
+      "date": "20241225",
+      "product": "qtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/2024/12/psp_fld_l3_sqtn_rfs_V1V2_20241225_v2.1.cdf",
+      "bytes": 343629,
+      "sha256": "b9cae48fdfe3f6ec9b3d87aa2082b1df64858f2f74ee11f5b723b3b703005cd9"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20241225_v04.cdf",
+      "date": "20241225",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2024/12/psp_swp_spi_sf0a_L3_mom_20241225_v04.cdf",
+      "bytes": 16635564,
+      "sha256": "c300fe5d4830c299c72b0d1405f6cdddedfb77896d1ed0f42cb56310503668d2"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2025032206_v03.cdf",
+      "date": "20250322",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2025/03/psp_fld_l2_dfb_wf_dvdc_2025032206_v03.cdf",
+      "bytes": 280673156,
+      "sha256": "56d0d6a060236673d3b5d472e207571801cd0f884de9024056a86a2b72df2d0b"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20250322_v04.cdf",
+      "date": "20250322",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2025/03/psp_swp_spi_sf00_L2_8Dx32Ex8A_20250322_v04.cdf",
+      "bytes": 2003593828,
+      "sha256": "f7ab082058aba70860f097dbaeec114ee4cc8ef791579e370c9816a97eb1b790"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20250322_v04.cdf",
+      "date": "20250322",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2025/03/psp_swp_spi_sf00_L3_mom_20250322_v04.cdf",
+      "bytes": 31468630,
+      "sha256": "e90be7ff68c0c516f8530888760e3ddf1f518acf736280f9ab115a37e6a6ec4c"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2025032206_v02.cdf",
+      "date": "20250322",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2025/03/psp_fld_l2_mag_RTN_2025032206_v02.cdf",
+      "bytes": 144299405,
+      "sha256": "d67c39a66b322ef1cf1f504ab883a7ca4f587dcf955ee0e2ee0bf5731c9efdaa"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2025032206_v02.cdf",
+      "date": "20250322",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2025/03/psp_fld_l2_mag_SC_2025032206_v02.cdf",
+      "bytes": 143880603,
+      "sha256": "218e8e201c72bf5362363493ed942af682cd96090e47ac7b5ddbca4afd8358fa"
+    },
+    {
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20250322_v2.1.cdf",
+      "date": "20250322",
+      "product": "qtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/2025/03/psp_fld_l3_sqtn_rfs_V1V2_20250322_v2.1.cdf",
+      "bytes": 264904,
+      "sha256": "8ab60b360c3bc8671a5a608f82679b5c63a5b14bff5b3f9662a2b2619c8904f7"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20250322_v04.cdf",
+      "date": "20250322",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2025/03/psp_swp_spi_sf0a_L3_mom_20250322_v04.cdf",
+      "bytes": 31468850,
+      "sha256": "874eb1b70f697f703f32fa819ae1d08434f9517e4eb763541d9be4bf6d6c2537"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2025032300_v03.cdf",
+      "date": "20250323",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2025/03/psp_fld_l2_dfb_wf_dvdc_2025032300_v03.cdf",
+      "bytes": 285433761,
+      "sha256": "53beec83b31c2a48d08fa92ba476ef5c953913cd78c47ce62f6eff6d5845a897"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20250323_v04.cdf",
+      "date": "20250323",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2025/03/psp_swp_spi_sf00_L2_8Dx32Ex8A_20250323_v04.cdf",
+      "bytes": 1056700355,
+      "sha256": "47087514899c3599ea5679981b2fb98070fb6aa52b1ffa7ecdf5a3c778348148"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20250323_v04.cdf",
+      "date": "20250323",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2025/03/psp_swp_spi_sf00_L3_mom_20250323_v04.cdf",
+      "bytes": 16637525,
+      "sha256": "06a44b6ebda1108dbcfc212a62ea11b1fb3167ef70d35cc5e7b760b2ea5aa65a"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2025032300_v02.cdf",
+      "date": "20250323",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2025/03/psp_fld_l2_mag_RTN_2025032300_v02.cdf",
+      "bytes": 144555205,
+      "sha256": "6453b509446de19fe3dc06272c44e8958c30ba654b8d80ac2a143932c6c41198"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2025032300_v02.cdf",
+      "date": "20250323",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2025/03/psp_fld_l2_mag_SC_2025032300_v02.cdf",
+      "bytes": 144590439,
+      "sha256": "a5cf34dcd6797ce56204c8ece0d2c6f3a699318ca6eca6f4efa65c9322717c35"
+    },
+    {
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20250323_v2.1.cdf",
+      "date": "20250323",
+      "product": "qtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/2025/03/psp_fld_l3_sqtn_rfs_V1V2_20250323_v2.1.cdf",
+      "bytes": 294999,
+      "sha256": "e783a3de030f059aa0ca4aa62a12f4b9d62db00b0019c9a227d5807ed99830d4"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20250323_v04.cdf",
+      "date": "20250323",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2025/03/psp_swp_spi_sf0a_L3_mom_20250323_v04.cdf",
+      "bytes": 16637745,
+      "sha256": "735136a80bcc0cb01177ccd90ef4eac7e92038e7ffa4148209aed910a8f2b4d5"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2025061912_v03.cdf",
+      "date": "20250619",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2025/06/psp_fld_l2_dfb_wf_dvdc_2025061912_v03.cdf",
+      "bytes": 286924215,
+      "sha256": "0d3637bdcf72f3cfc8e850e4fca58b9661f1953fa342f6534e0530310ab460f3"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2025061918_v03.cdf",
+      "date": "20250619",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2025/06/psp_fld_l2_dfb_wf_dvdc_2025061918_v03.cdf",
+      "bytes": 286581179,
+      "sha256": "6de07bc6935fc786e692ed872d1bf57c1bc597a03047bfc999fb27cf8e54830c"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20250619_v04.cdf",
+      "date": "20250619",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2025/06/psp_swp_spi_sf00_L2_8Dx32Ex8A_20250619_v04.cdf",
+      "bytes": 2029746083,
+      "sha256": "d8ca7e7a3f4700ef380acb7ca9573d1114dd1ab79198c18dd5bff57d693b269a"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20250619_v04.cdf",
+      "date": "20250619",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2025/06/psp_swp_spi_sf00_L3_mom_20250619_v04.cdf",
+      "bytes": 31878441,
+      "sha256": "2c74cd505b9f70f5eaaf815f0787b585590a8cce13ac4c0dc378b8c14f26edc4"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2025061912_v02.cdf",
+      "date": "20250619",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2025/06/psp_fld_l2_mag_RTN_2025061912_v02.cdf",
+      "bytes": 144460886,
+      "sha256": "47075cc12b242cdbfc3e9befc9025b6e76d7dd75ee4890e2f6de3b60d71d380c"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2025061918_v02.cdf",
+      "date": "20250619",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2025/06/psp_fld_l2_mag_RTN_2025061918_v02.cdf",
+      "bytes": 144471533,
+      "sha256": "4bbfbc3d508e182cb8ae140b7287cbb7b3eeab77fa27369729815da593a032a7"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2025061912_v02.cdf",
+      "date": "20250619",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2025/06/psp_fld_l2_mag_SC_2025061912_v02.cdf",
+      "bytes": 144409295,
+      "sha256": "cedd2b977bb18db5626932ac0f73b8bedf6120471d3628773325347d05436a82"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2025061918_v02.cdf",
+      "date": "20250619",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2025/06/psp_fld_l2_mag_SC_2025061918_v02.cdf",
+      "bytes": 144337914,
+      "sha256": "45dbfa3f403841ab6855ce5ee8d5815ebc337f01c2f56b58febdd56e2ddfecfa"
+    },
+    {
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20250619_v2.1.cdf",
+      "date": "20250619",
+      "product": "qtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/2025/06/psp_fld_l3_sqtn_rfs_V1V2_20250619_v2.1.cdf",
+      "bytes": 276637,
+      "sha256": "6130eba7560603b84d0788f9a00fe208a1eb423e00faba37359fc58ff329bc8c"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20250619_v04.cdf",
+      "date": "20250619",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2025/06/psp_swp_spi_sf0a_L3_mom_20250619_v04.cdf",
+      "bytes": 31878661,
+      "sha256": "3d21059d7732f1cf12cf891862bbc6f699d8ee1b61a27f8127c01935d70ddc69"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2025091600_v03.cdf",
+      "date": "20250916",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2025/09/psp_fld_l2_dfb_wf_dvdc_2025091600_v03.cdf",
+      "bytes": 286168109,
+      "sha256": "3762fb13b4a0a6bf7aaba12269ca217589dbf017ae7a151e529eaa65716f1a79"
+    },
+    {
+      "filename": "psp_fld_l2_dfb_wf_dvdc_2025091606_v03.cdf",
+      "date": "20250916",
+      "product": "dvdc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/dfb_wf_dvdc/2025/09/psp_fld_l2_dfb_wf_dvdc_2025091606_v03.cdf",
+      "bytes": 283972993,
+      "sha256": "b445baed5f3b091dc3bcc3b4c6f5cb974d4a160a9c09d333dffb986fd218753c"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L2_8Dx32Ex8A_20250916_v04.cdf",
+      "date": "20250916",
+      "product": "l2",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L2/spi_sf00/2025/09/psp_swp_spi_sf00_L2_8Dx32Ex8A_20250916_v04.cdf",
+      "bytes": 2029786918,
+      "sha256": "94067e2cbef6fba37aa940fadd95ae21736f005e06b50873613d0f549df5092b"
+    },
+    {
+      "filename": "psp_swp_spi_sf00_L3_mom_20250916_v04.cdf",
+      "date": "20250916",
+      "product": "l3",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/2025/09/psp_swp_spi_sf00_L3_mom_20250916_v04.cdf",
+      "bytes": 31878863,
+      "sha256": "0ba285207e169fb8d9be2d131f65109c02627548b5d86ce4851f23746ed487f7"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2025091600_v02.cdf",
+      "date": "20250916",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2025/09/psp_fld_l2_mag_RTN_2025091600_v02.cdf",
+      "bytes": 144490624,
+      "sha256": "abd815f2791ea6083843cb65ab4f48f6cfecc4d5013e972a84e55b12189c83b1"
+    },
+    {
+      "filename": "psp_fld_l2_mag_RTN_2025091606_v02.cdf",
+      "date": "20250916",
+      "product": "mag_rtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN/2025/09/psp_fld_l2_mag_RTN_2025091606_v02.cdf",
+      "bytes": 144287339,
+      "sha256": "06843620eae8230fa8b20a8f65d5981355e4b8c9008486b5a324bdbf6588b252"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2025091600_v02.cdf",
+      "date": "20250916",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2025/09/psp_fld_l2_mag_SC_2025091600_v02.cdf",
+      "bytes": 144778190,
+      "sha256": "e4823e9d3846c085cbfe6147d124024b5424eb41838c9667da831864fcb70152"
+    },
+    {
+      "filename": "psp_fld_l2_mag_SC_2025091606_v02.cdf",
+      "date": "20250916",
+      "product": "mag_sc",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_SC/2025/09/psp_fld_l2_mag_SC_2025091606_v02.cdf",
+      "bytes": 144503114,
+      "sha256": "96b49890a9f93882bfa71cfdd96429167957fa83ec75ad72176d12535017764c"
+    },
+    {
+      "filename": "psp_fld_l3_sqtn_rfs_V1V2_20250916_v2.1.cdf",
+      "date": "20250916",
+      "product": "qtn",
+      "url": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/2025/09/psp_fld_l3_sqtn_rfs_V1V2_20250916_v2.1.cdf",
+      "bytes": 302679,
+      "sha256": "8cb6fd28be2992edabac77ef26bceda90789a42dcc3eb67c969552d4c7ea318d"
+    },
+    {
+      "filename": "psp_swp_spi_sf0a_L3_mom_20250916_v04.cdf",
+      "date": "20250916",
+      "product": "sf0a",
+      "url": "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf0a/2025/09/psp_swp_spi_sf0a_L3_mom_20250916_v04.cdf",
+      "bytes": 31879083,
+      "sha256": "5f4d4ee55fb1aed95469fedcb608856d90d48f8e0d4bcb7c2e5430d15da1bf13"
+    }
+  ]
+}

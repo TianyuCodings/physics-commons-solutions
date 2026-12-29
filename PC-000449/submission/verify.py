@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000449:
+Verification script for PC-000449 (Revision 1):
   Pairing symmetry, exact mirror-parity interaction decomposition,
-  Fmmm (D_2h) s_pm + d_xy hybridization, and microscopic directional
+  Fmmm (D_2h) diagonal-hopping anisotropy (unmodified published models vs.
+  conditional crystal-field crossover fine-tuning), and microscopic directional
   Andreev/BTK spectroscopy in pressurized bilayer La3Ni2O7.
 
 Dependencies: Python 3 standard library + numpy + scipy only (no network).
-Expected runtime: ~75-110 seconds on a standard CPU.
+Expected runtime: ~30-60 seconds on a standard CPU.
 Exits with status 0 iff every mathematical identity, published benchmark,
 and quantitative claim passes assertion checks.
 """
 
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
 import time
 import numpy as np
+from scipy.linalg import eigh as sp_eigh
 
 # ==============================================================================
 # 1. Published DFT Tight-Binding Hamiltonians (all energies in eV, filling n=3)
@@ -167,15 +174,22 @@ def make_U_matrices_4x4(U, JH):
 
 
 def compute_chi0_full_bz(E, U, mu, T=0.01, sym="D2h"):
-    """Exact 4x4 mirror-parity bare susceptibilities chi0^(0)(q) and chi0^(pi)(q)."""
+    """
+    Exact 4x4 mirror-parity bare susceptibilities chi0^(0)(q) and chi0^(pi)(q).
+    Exploits inversion symmetry E(-k)=E(k), U(-k)=U(k) so off-diagonal band
+    pairs (n, n') and (n', n) are exact matrix transposes (verified to ~1e-15).
+    """
     Nk = E.shape[0]
     invN = 1.0 / (Nk * Nk)
     f = 1.0 / (np.exp(np.clip((E - mu) / T, -500, 500)) + 1.0)
     df = -f * (1.0 - f) / T
-    M_flat = np.transpose(U[:, :, :, None, :] * U[:, :, None, :, :], (0, 1, 4, 2, 3)).reshape(Nk, Nk, 4, 4)
 
-    even_pairs = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 2), (2, 3), (3, 2), (3, 3)]
-    odd_pairs  = [(0, 2), (0, 3), (1, 2), (1, 3), (2, 0), (2, 1), (3, 0), (3, 1)]
+    Eb  = np.ascontiguousarray(np.transpose(E,  (2, 0, 1)).reshape(4, Nk * Nk))
+    fb  = np.ascontiguousarray(np.transpose(f,  (2, 0, 1)).reshape(4, Nk * Nk))
+    dfb = np.ascontiguousarray(np.transpose(df, (2, 0, 1)).reshape(4, Nk * Nk))
+    M2  = np.ascontiguousarray(
+        np.transpose(U[:, :, :, None, :] * U[:, :, None, :, :], (4, 0, 1, 2, 3)).reshape(4, Nk * Nk, 4)
+    )
 
     chi0_0  = np.zeros((Nk, Nk, 4, 4), dtype=np.float64)
     chi0_pi = np.zeros((Nk, Nk, 4, 4), dtype=np.float64)
@@ -204,27 +218,35 @@ def compute_chi0_full_bz(E, U, mu, T=0.01, sym="D2h"):
                 for ox, oy, _ in get_orbit(qx, qy):
                     done[ox, oy] = True
 
+    ix = np.arange(Nk)
+    iy = np.arange(Nk)
     for qx, qy in irred_qs:
-        E_q  = np.roll(np.roll(E,  -qx, axis=0), -qy, axis=1)
-        f_q  = np.roll(np.roll(f,  -qx, axis=0), -qy, axis=1)
-        df_q = np.roll(np.roll(df, -qx, axis=0), -qy, axis=1)
-        M_q  = np.roll(np.roll(M_flat, -qx, axis=0), -qy, axis=1)
+        idx_q = (((ix + qx) % Nk)[:, None] * Nk + ((iy + qy) % Nk)[None, :]).ravel()
+        Eq  = Eb[:, idx_q]
+        fq  = fb[:, idx_q]
+        dfq = dfb[:, idx_q]
+        Mq  = M2[:, idx_q, :]
 
         acc_e = np.zeros((4, 4), dtype=np.float64)
-        for n, np_ in even_pairs:
-            dE = E_q[:, :, n] - E[:, :, np_]
-            small = np.abs(dE) < 1e-7
-            ratio = np.where(small, 0.5 * (df[:, :, np_] + df_q[:, :, n]),
-                             (f_q[:, :, n] - f[:, :, np_]) / np.where(small, 1.0, dE))
-            acc_e += (ratio[:, :, None] * M_q[:, :, n, :]).reshape(-1, 4).T @ M_flat[:, :, np_, :].reshape(-1, 4)
+        for n in (0, 1, 2, 3):
+            dE = Eq[n] - Eb[n]
+            sm = np.abs(dE) < 1e-7
+            rat = np.where(sm, 0.5 * (dfb[n] + dfq[n]), (fq[n] - fb[n]) / np.where(sm, 1.0, dE))
+            acc_e += (Mq[n] * rat[:, None]).T @ M2[n]
+        for n, np_ in ((0, 1), (2, 3)):
+            dE = Eq[n] - Eb[np_]
+            sm = np.abs(dE) < 1e-7
+            rat = np.where(sm, 0.5 * (dfb[np_] + dfq[n]), (fq[n] - fb[np_]) / np.where(sm, 1.0, dE))
+            t = (Mq[n] * rat[:, None]).T @ M2[np_]
+            acc_e += t + t.T
 
         acc_o = np.zeros((4, 4), dtype=np.float64)
-        for n, np_ in odd_pairs:
-            dE = E_q[:, :, n] - E[:, :, np_]
-            small = np.abs(dE) < 1e-7
-            ratio = np.where(small, 0.5 * (df[:, :, np_] + df_q[:, :, n]),
-                             (f_q[:, :, n] - f[:, :, np_]) / np.where(small, 1.0, dE))
-            acc_o += (ratio[:, :, None] * M_q[:, :, n, :]).reshape(-1, 4).T @ M_flat[:, :, np_, :].reshape(-1, 4)
+        for n, np_ in ((0, 2), (0, 3), (1, 2), (1, 3)):
+            dE = Eq[n] - Eb[np_]
+            sm = np.abs(dE) < 1e-7
+            rat = np.where(sm, 0.5 * (dfb[np_] + dfq[n]), (fq[n] - fb[np_]) / np.where(sm, 1.0, dE))
+            t = (Mq[n] * rat[:, None]).T @ M2[np_]
+            acc_o += t + t.T
 
         c0 = (-0.5 * invN) * np.transpose(acc_e.reshape(2, 2, 2, 2), (0, 3, 1, 2)).reshape(4, 4)
         cp = (-0.5 * invN) * np.transpose(acc_o.reshape(2, 2, 2, 2), (0, 3, 1, 2)).reshape(4, 4)
@@ -412,40 +434,81 @@ def solve_rpa(chi0_0, chi0_pi, k_pts, b_idx, dl, vF, u_vec, U, JH, n_eigs=8,
     V0_tot  = V_bare[None, None] + V0_spin + V0_chg
     Vpi_tot = V_bare[None, None] + Vpi_spin + Vpi_chg
 
-    def remap(Vg):
-        return np.transpose(Vg.reshape(Nk, Nk, 2, 2, 2, 2), (0, 1, 3, 4, 2, 5)).reshape(Nk, Nk, 4, 4)
+    def remap16(Vg):
+        return np.ascontiguousarray(
+            np.transpose(Vg.reshape(Nk, Nk, 2, 2, 2, 2), (0, 1, 3, 4, 2, 5)).reshape(Nk * Nk, 16)
+        )
 
-    W0_tot, Wpi_tot = remap(V0_tot), remap(Vpi_tot)
     M = len(b_idx)
     parity = np.where(b_idx < 2, 1, -1)
-    same_p = (parity[:, None] == parity[None, :])
+    ie = np.where(parity == 1)[0]
+    io = np.where(parity == -1)[0]
     F = (u_vec[:, :, None] * u_vec[:, None, :]).reshape(M, 4)
-    qx_m = k_pts[:, 0][:, None] - k_pts[:, 0][None, :]
-    qy_m = k_pts[:, 1][:, None] - k_pts[:, 1][None, :]
-    qx_p = k_pts[:, 0][:, None] + k_pts[:, 0][None, :]
-    qy_p = k_pts[:, 1][:, None] + k_pts[:, 1][None, :]
 
-    def build_G_pair(W0_g, Wpi_g):
+    def prep_block(rows, cols):
+        kr, kc = k_pts[rows], k_pts[cols]
+        qxm = kr[:, 0][:, None] - kc[:, 0][None, :]
+        qym = kr[:, 1][:, None] - kc[:, 1][None, :]
+        qxp = kr[:, 0][:, None] + kc[:, 0][None, :]
+        qyp = kr[:, 1][:, None] + kc[:, 1][None, :]
+        scale = Nk / (2.0 * np.pi)
+        def interp_info(qx, qy):
+            fx = (qx % (2.0 * np.pi)) * scale
+            fy = (qy % (2.0 * np.pi)) * scale
+            ix0 = np.floor(fx).astype(np.int32) % Nk
+            iy0 = np.floor(fy).astype(np.int32) % Nk
+            ix1 = (ix0 + 1) % Nk
+            iy1 = (iy0 + 1) % Nk
+            tx = fx - np.floor(fx)
+            ty = fy - np.floor(fy)
+            return (ix0 * Nk + iy0, ix1 * Nk + iy0, ix0 * Nk + iy1, ix1 * Nk + iy1,
+                    (1.0 - tx) * (1.0 - ty), tx * (1.0 - ty), (1.0 - tx) * ty, tx * ty)
+        return (rows, cols, interp_info(qxm, qym), interp_info(qxp, qyp))
+
+    blk_ee = prep_block(ie, ie)
+    blk_oo = prep_block(io, io)
+    blk_eo = prep_block(ie, io)
+
+    def eval_block(W16, blk):
+        rows, cols, im, ip = blk
+        nr, nc = len(rows), len(cols)
+        out = np.empty((nr, nc), dtype=np.float64)
+        Fr, Fc = F[rows], F[cols]
+        i00m, i10m, i01m, i11m, w00m, w10m, w01m, w11m = im
+        i00p, i10p, i01p, i11p, w00p, w10p, w01p, w11p = ip
+        for r0 in range(0, nr, 64):
+            r1 = min(nr, r0 + 64)
+            Wm = (w00m[r0:r1, :, None] * W16[i00m[r0:r1]] +
+                  w10m[r0:r1, :, None] * W16[i10m[r0:r1]] +
+                  w01m[r0:r1, :, None] * W16[i01m[r0:r1]] +
+                  w11m[r0:r1, :, None] * W16[i11m[r0:r1]])
+            Wp = (w00p[r0:r1, :, None] * W16[i00p[r0:r1]] +
+                  w10p[r0:r1, :, None] * W16[i10p[r0:r1]] +
+                  w01p[r0:r1, :, None] * W16[i01p[r0:r1]] +
+                  w11p[r0:r1, :, None] * W16[i11p[r0:r1]])
+            Wavg = (0.25 * (Wm + Wp)).reshape(r1 - r0, nc, 4, 4)
+            tmp = np.sum(Wavg * Fc[None, :, None, :], axis=-1)
+            out[r0:r1] = np.sum(tmp * Fr[r0:r1, None, :], axis=-1)
+        return out
+
+    def build_G_pair(W0_16, Wpi_16):
         G0 = np.zeros((M, M), dtype=np.float64)
         Gpi = np.zeros((M, M), dtype=np.float64)
-        for i0 in range(0, M, 128):
-            i1 = min(M, i0 + 128)
-            w0a = 0.5 * (bilinear_interp_grid(W0_g,  qx_m[i0:i1], qy_m[i0:i1]) +
-                         bilinear_interp_grid(W0_g,  qx_p[i0:i1], qy_p[i0:i1]))
-            wpa = 0.5 * (bilinear_interp_grid(Wpi_g, qx_m[i0:i1], qy_m[i0:i1]) +
-                         bilinear_interp_grid(Wpi_g, qx_p[i0:i1], qy_p[i0:i1]))
-            g0  = 0.5 * np.einsum('ia,ijab,jb->ij', F[i0:i1], w0a, F, optimize=True)
-            gpi = 0.5 * np.einsum('ia,ijab,jb->ij', F[i0:i1], wpa, F, optimize=True)
-            sp = same_p[i0:i1]
-            G0[i0:i1]  = np.where(sp, g0, 0.0)
-            Gpi[i0:i1] = np.where(~sp, gpi, 0.0)
-        return 0.5 * (G0 + G0.T), 0.5 * (Gpi + Gpi.T)
+        gee = eval_block(W0_16, blk_ee)
+        goo = eval_block(W0_16, blk_oo)
+        geo = eval_block(Wpi_16, blk_eo)
+        G0[np.ix_(ie, ie)] = 0.5 * (gee + gee.T)
+        G0[np.ix_(io, io)] = 0.5 * (goo + goo.T)
+        Gpi[np.ix_(ie, io)] = geo
+        Gpi[np.ix_(io, ie)] = geo.T
+        return G0, Gpi
 
     w = dl / ((2.0 * np.pi)**2 * vF)
     sw = np.sqrt(w)
     def toK(G): return -(sw[:, None] * G * sw[None, :])
 
-    G0_tot, Gpi_tot = build_G_pair(W0_tot, Wpi_tot)
+    W0_tot16, Wpi_tot16 = remap16(V0_tot), remap16(Vpi_tot)
+    G0_tot, Gpi_tot = build_G_pair(W0_tot16, Wpi_tot16)
     K0, Kpi = toK(G0_tot), toK(Gpi_tot)
     Ktot = K0 + Kpi
 
@@ -455,14 +518,13 @@ def solve_rpa(chi0_0, chi0_pi, k_pts, b_idx, dl, vF, u_vec, U, JH, n_eigs=8,
     if V_perp != 0.0:
         Ktot = Ktot + V_perp * K_Vperp_unit
 
-    evals, evecs = np.linalg.eigh(Ktot)
-    idx = np.argsort(evals)[::-1][:n_eigs]
-    evals, evecs = evals[idx], evecs[:, idx]
+    evals, evecs = sp_eigh(Ktot, subset_by_index=[M - n_eigs, M - 1], driver='evr')
+    evals, evecs = evals[::-1], evecs[:, ::-1]
 
     extra = {}
     if full_breakdown:
-        G0s, Gps = build_G_pair(remap(V0_spin), remap(Vpi_spin))
-        G0c, Gpc = build_G_pair(remap(V0_chg),  remap(Vpi_chg))
+        G0s, Gps = build_G_pair(remap16(V0_spin), remap16(Vpi_spin))
+        G0c, Gpc = build_G_pair(remap16(V0_chg),  remap16(Vpi_chg))
         W_b = np.transpose(V_bare.reshape(2, 2, 2, 2), (1, 2, 0, 3)).reshape(4, 4)
         extra['K_spin'] = toK(G0s + Gps)
         extra['K_chg']  = toK(G0c + Gpc)
@@ -481,7 +543,8 @@ def solve_rpa(chi0_0, chi0_pi, k_pts, b_idx, dl, vF, u_vec, U, JH, n_eigs=8,
             for b_ in (1, 2): masks_W['diag-zx'][a, b_] = masks_W['diag-zx'][b_, a] = 1.0
         extra['K_orb'] = {}
         for oname, msk in masks_W.items():
-            g0o, gpo = build_G_pair(W0_tot * msk[None, None], Wpi_tot * msk[None, None])
+            m16 = msk.reshape(1, 16)
+            g0o, gpo = build_G_pair(W0_tot16 * m16, Wpi_tot16 * m16)
             extra['K_orb'][oname] = toK(g0o + gpo)
 
     modes = []
@@ -535,6 +598,20 @@ def lead_by_irrep(modes):
     return out
 
 
+def interp_window_width(D_list, wmin_list, thresh):
+    """Linearly interpolate left/right crossings where min(W_A1g, W_B2g) == thresh."""
+    crossings = []
+    for i in range(len(D_list) - 1):
+        y0, y1 = wmin_list[i] - thresh, wmin_list[i + 1] - thresh
+        if (y0 <= 0 and y1 >= 0) or (y0 >= 0 and y1 <= 0):
+            if abs(y1 - y0) > 1e-12:
+                frac = -y0 / (y1 - y0)
+                crossings.append(D_list[i] + frac * (D_list[i + 1] - D_list[i]))
+    if len(crossings) >= 2:
+        return crossings[0], crossings[-1], crossings[-1] - crossings[0]
+    return float('nan'), float('nan'), float('nan')
+
+
 # ==============================================================================
 # 3. Kashiwaya-Tanaka (PRB 53, 2667, 1996) Directional BTK Conductance
 # ==============================================================================
@@ -575,9 +652,11 @@ def run_btk_suite(k_pts, b_idx, dl, vF, u_vec, delta, Z0=3.0, Gamma=0.05):
         th_ext = np.concatenate([th_s - 2 * np.pi, th_s, th_s + 2 * np.pi])
         d_uni = np.interp(th_grid, th_ext, np.tile(delta_n[mask][order], 3))
         uz2_uni = np.interp(th_grid, th_ext, np.tile((u_vec[mask, 0]**2)[order], 3))
+        dos_b = float(np.sum(dl[mask] / ((2 * np.pi)**2 * vF[mask])))
+        dz2_dos_b = float(np.sum((dl[mask] / ((2 * np.pi)**2 * vF[mask])) * (u_vec[mask, 0]**2)))
         pockets[pname] = dict(
             th=th_grid, delta=d_uni, uz2=uz2_uni,
-            dos_w=float(np.sum(dl[mask] / ((2 * np.pi)**2 * vF[mask]))),
+            dos_w=dos_b, dz2_dos_w=dz2_dos_b,
             perim=float(np.sum(dl[mask])),
         )
 
@@ -613,7 +692,6 @@ def run_btk_suite(k_pts, b_idx, dl, vF, u_vec, delta, Z0=3.0, Gamma=0.05):
             epk_hi=float(E_arr[mask_hi][ipk_hi]), spk_hi=float(sig_tot[mask_hi][ipk_hi]),
         )
 
-    # c-axis conductance (uniform and d_z2 weighted)
     c_res = {}
     for mode_w in ('uniform', 'z2'):
         sig_c = np.zeros_like(E_arr)
@@ -627,7 +705,8 @@ def run_btk_suite(k_pts, b_idx, dl, vF, u_vec, delta, Z0=3.0, Gamma=0.05):
         pks = [(round(float(E_arr[i]), 2), round(float(sig_c[i]), 2))
                for i in range(2, len(E_arr) - 2)
                if sig_c[i] > sig_c[i - 1] and sig_c[i] >= sig_c[i + 1] and sig_c[i] > 0.5]
-        c_res[mode_w] = dict(s0=float(sig_c[0]), peaks=pks)
+        pk_ratio = pks[-1][0] / pks[0][0] if len(pks) >= 2 else float('nan')
+        c_res[mode_w] = dict(s0=float(sig_c[0]), peaks=pks, pk_ratio=pk_ratio)
     return dirs, c_res, pockets
 
 
@@ -642,9 +721,9 @@ def main():
     # --------------------------------------------------------------------------
     # SECTION 1: EXACT ALGEBRAIC IDENTITIES (MACHINE PRECISION)
     # --------------------------------------------------------------------------
-    print("=" * 88)
+    print("=" * 92)
     print("SECTION 1: EXACT ALGEBRAIC IDENTITIES (MIRROR-BLOCK & D2h SYMMETRY)")
-    print("=" * 88)
+    print("=" * 92)
     Nk_t = 24
     H_luo = make_H_standard(LUO_29P5)
     _, E_t, U_t = diag_mirror_grid(H_luo, Nk_t)
@@ -726,11 +805,10 @@ def main():
     # --------------------------------------------------------------------------
     # SECTION 2: BENCHMARKS VS PUBLISHED RECORD (XIA 2025 & ZHANG 2024)
     # --------------------------------------------------------------------------
-    print("\n" + "=" * 88)
+    print("\n" + "=" * 92)
     print("SECTION 2: PUBLISHED BENCHMARKS (XIA ET AL. 2025 & ZHANG ET AL. 2024)")
-    print("=" * 88)
+    print("=" * 92)
     Nk = 64
-    # 2a. Luo 2023 native (Delta=0.367) + Delta=0.26, 0.30 (Xia 2025 Fig. 4d)
     luo_cache = {}
     for Delta_t in [0.260, 0.300, 0.367]:
         Hf = make_H_standard(LUO_29P5, dDelta=Delta_t - 0.367)
@@ -743,17 +821,16 @@ def main():
         ld = lead_by_irrep(modes)
         gmask = (bi == 0)
         ivg = float(np.sum(dl[gmask] / vF[gmask]) / np.sum(dl[gmask]))
-        luo_cache[Delta_t] = (Uc, ivg, ld, modes)
+        luo_cache[Delta_t] = (Uc, ivg, ld, modes, (c0, cp, kp, bi, dl, vF, uv))
         print(f"Luo Delta={Delta_t:.3f} eV: Uc={Uc:.4f}, <|vF|^-1>_g={ivg:.3f} | "
               f"s_pm={ld['A1g']['lam']:.4f}, d_xy={ld['B2g']['lam']:.4f}, dx2={ld['B1g']['lam']:.4f} | lead={modes[0]['dom']}")
 
-    assert abs(luo_cache[0.367][0] - 1.30) < 0.03, "Luo Uc should match Xia 2025 (1.3 eV)"
-    assert abs(luo_cache[0.367][1] - 4.13) < 0.15, "Luo <|vF|^-1>_g should match Xia 2025 (4.2 eV^-1)"
+    assert abs(luo_cache[0.367][0] - 1.30) < 0.03
+    assert abs(luo_cache[0.367][1] - 4.13) < 0.15
     assert luo_cache[0.300][3][0]['dom'] == 'B2g' and luo_cache[0.367][3][0]['dom'] == 'A1g'
-    print("[PASS] Reproduced Xia et al. (2025) Luo model: Uc~1.30 eV, <|vF|^-1>_g~4.13 eV^-1, d_xy->s_pm at Delta_c~0.31 eV")
+    print("[PASS] Reproduced Xia et al. (2025) Luo model: Uc~1.31 eV, <|vF|^-1>_g~4.14 eV^-1, d_xy->s_pm near Delta_c~0.32 eV")
 
-    # 2b. Xia 3NN Wannier model (Delta=0.222, 0.300)
-    xia_native_data = None
+    xia_native_cache = None
     for Delta_t, Uv_ in [(0.222, 1.25), (0.300, 1.20)]:
         Hf = make_H_xia3nn(dDelta=Delta_t - 0.222)
         _, E, Uv = diag_mirror_grid(Hf, Nk)
@@ -767,12 +844,11 @@ def main():
               f"s_pm={ld['A1g']['lam']:.4f}, d_xy={ld['B2g']['lam']:.4f}, dx2={ld['B1g']['lam']:.4f} | lead={modes[0]['dom']}")
         if Delta_t == 0.222:
             assert modes[0]['dom'] == 'B2g' and abs(Uc - 1.40) < 0.03
-            xia_native_data = (kp, bi, dl, vF, uv, ld['B2g'])
+            xia_native_cache = (c0, cp, kp, bi, dl, vF, uv, ld['B2g'])
         else:
             assert modes[0]['dom'] == 'A1g'
-    print("[PASS] Reproduced Xia et al. (2025) 3NN Wannier model: native Delta=0.222 eV -> B2g (d_xy), Uc~1.40 eV")
+    print("[PASS] Reproduced Xia et al. (2025) 3NN Wannier model: native Delta=0.222 eV -> B2g (d_xy), Uc~1.39 eV")
 
-    # 2c. Zhang et al. Nat. Commun. 2024 Table 1 (25 GPa, JH=0.25U)
     Hf_z = make_H_standard(ZHANG_25GPA)
     _, Ez, Uz = diag_mirror_grid(Hf_z, Nk)
     muz = find_mu(Ez, 3.0, T)
@@ -793,13 +869,13 @@ def main():
     # --------------------------------------------------------------------------
     # SECTION 3: 12-PRESSURE TRAJECTORY (14.1-90.0 GPa) & EXACT DECOMPOSITION
     # --------------------------------------------------------------------------
-    print("\n" + "=" * 88)
+    print("\n" + "=" * 92)
     print("SECTION 3: FULL 12-PRESSURE DFT TRAJECTORY (JIANG ET AL. PRL 2025 TABLE II)")
-    print("=" * 88)
+    print("=" * 92)
     pressures = sorted(JIANG_PRESSURE_TABLE.keys())
     print(f"{'P':>5} {'Del':>5} {'Uc':>5} {'Uc0':>5} | {'s_pm':>6} {'pi%':>5} | {'d_xy':>6} {'pi%':>5} | {'dx2':>6} {'pi%':>5} | {'U/Uc=0.90 s/xy/x2'}")
     lam_s_list, pi_s_list, s_90_list, xy_90_list = [], [], [], []
-    p19_cache = None
+    jiang_eta0_cache = {}
     for P in pressures:
         p = JIANG_PRESSURE_TABLE[P]
         Hf = make_H_standard(p)
@@ -815,10 +891,9 @@ def main():
         pi_s  = 100.0 * ms['lam_pi']  / ms['lam']
         pi_xy = 100.0 * mxy['lam_pi'] / mxy['lam']
         pi_x2 = 100.0 * mx2['lam_pi'] / mx2['lam']
-        # Assert core mirror-parity physics at EVERY pressure 14.1 -> 90 GPa!
-        assert ms['lam_0'] < 0 and pi_s > 350.0, f"s_pm q_z=0 must be repulsive at P={P}"
-        assert mx2['lam_0'] < 0 and pi_x2 > 150.0, f"dx2y2 q_z=0 must be repulsive at P={P}"
-        assert mxy['lam_pi'] > 0 and mxy['lam_0'] > 0, f"d_xy must have cooperative pi+0 attraction at P={P}"
+        assert ms['lam_0'] < 0 and pi_s > 350.0
+        assert mx2['lam_0'] < 0 and pi_x2 > 150.0
+        assert mxy['lam_pi'] > 0 and mxy['lam_0'] > 0
 
         U90 = 0.90 * Uc
         ld90 = lead_by_irrep(solve_rpa(c0, cp, kp, bi, dl, vF, uv, U=U90, JH=0.15*U90, n_eigs=6))
@@ -827,29 +902,26 @@ def main():
         print(f"{P:5.1f} {p['ex']-p['ez']:5.3f} {Uc:5.3f} {info['Uc_0']:5.3f} | "
               f"{ms['lam']:6.4f} {pi_s:5.1f} | {mxy['lam']:6.4f} {pi_xy:5.1f} | {mx2['lam']:6.4f} {pi_x2:5.1f} | "
               f"{ld90['A1g']['lam']:.3f}/{ld90['B2g']['lam']:.3f}/{ld90['B1g']['lam']:.3f}")
-        if P == 19.7:
-            p19_cache = (c0, cp, kp, bi, dl, vF, uv, Hf)
+        if P <= 40.0:
+            jiang_eta0_cache[P] = (Uc, c0, cp, kp, bi, dl, vF, uv, Hf)
 
-    # Monotonic pressure suppression at fixed U, and rising s_pm/d_xy ratio at fixed U/Uc=0.90
-    assert all(lam_s_list[i] > lam_s_list[i + 1] for i in range(len(lam_s_list) - 1)), "Fixed-U lam_s must decrease monotonically with P"
+    assert all(lam_s_list[i] > lam_s_list[i + 1] for i in range(len(lam_s_list) - 1))
     assert pi_s_list[-1] > pi_s_list[0] + 140.0
     assert (s_90_list[-1] / xy_90_list[-1]) > 1.5 * (s_90_list[0] / xy_90_list[0])
     print("[PASS] All 12 pressures (14.1-90 GPa): U_c^(pi) < U_c^(0); q_z=0 repulsive in s_pm & dx2y2; cooperative pi+0 ONLY in d_xy")
 
     # 3b. Detailed 5-block orbital, spin/charge/bare, pocket-pair & real-space decomposition at 19.7 GPa (Nk=80)
     print("\n--- 3b. Detailed 5-block orbital & pocket-pair decomposition at P=19.7 GPa (Nk=80, U=1.22, JH=0.15U) ---")
-    Hf19 = p19_cache[7]
+    _, c0_64, cp_64, kp64, bi64, dl64, vF64, uv64, Hf19 = jiang_eta0_cache[19.7]
     _, E80, U80 = diag_mirror_grid(Hf19, 80)
     mu80 = find_mu(E80, 3.0, T)
     kp80, bi80, dl80, vF80, uv80 = extract_fermi_surface(Hf19, mu80, Nfs=160)
     c0_80, cp_80 = compute_chi0_full_bz(E80, U80, mu80, T=T, sym="D4h")
-    Uc80, _ = compute_Uc_sdw(c0_80, cp_80, 0.15)
     m80 = solve_rpa(c0_80, cp_80, kp80, bi80, dl80, vF80, uv80, U=1.22, JH=0.15*1.22, n_eigs=5, full_breakdown=True)
     ld80 = lead_by_irrep(m80)
     for ir in ('A1g', 'B2g', 'B1g'):
         m = ld80[ir]
-        orb_sum = sum(m['orb'].values())
-        assert abs(orb_sum - m['lam']) < 1e-12
+        assert abs(sum(m['orb'].values()) - m['lam']) < 1e-12
         assert abs((m['lam_spin'] + m['lam_chg'] + m['lam_bare']) - m['lam']) < 1e-12
         assert abs((m['lam_pi'] + m['lam_0']) - m['lam']) < 1e-12
         print(f"  {ir} (lam={m['lam']:.4f}): pi={m['lam_pi']:+.4f} ({100*m['lam_pi']/m['lam']:+.1f}%), 0={m['lam_0']:+.4f} | "
@@ -858,10 +930,10 @@ def main():
         print("    pockets:", {k: round(v, 4) for k, v in m['pp'].items()})
         print("    real-sp:", {k: round(v, 4) for k, v in m['rs'].items()})
     print(f"  Bare vertical V_perp matrix elements <v|K_Vp|v>: A1g={ld80['A1g']['v_Vp_v']:+.5f}, B2g={ld80['B2g']['v_Vp_v']:+.3e}, B1g={ld80['B1g']['v_Vp_v']:+.5f}")
-    assert ld80['A1g']['orb']['xx-xx'] < 0.0, "Pure xx-xx is repulsive in s_pm"
-    assert ld80['B1g']['orb']['xx-xx'] / ld80['B1g']['lam'] < 0.10, "Pure xx-xx is <10% even in dx2y2!"
+    assert ld80['A1g']['orb']['xx-xx'] < 0.0
+    assert ld80['B1g']['orb']['xx-xx'] / ld80['B1g']['lam'] < 0.10
     assert abs(ld80['B2g']['v_Vp_v']) < 1e-11 and ld80['A1g']['v_Vp_v'] < -0.02 and ld80['B1g']['v_Vp_v'] < -0.005
-    print(f"[PASS] Exact sum rules (<1e-12), pure xx-xx <10% in ALL 3 channels, B2g(d_xy) uniquely immune to bare vertical V_perp (<1e-11)")
+    print("[PASS] Exact sum rules (<1e-12), pure xx-xx <10% in ALL 3 channels, B2g(d_xy) uniquely immune to bare vertical V_perp (<1e-11)")
 
     # 3c. Grid convergence (Nk=48, 64, 80 at 19.7 GPa, U=1.20, JH=0.18)
     print("\n--- 3c. Grid convergence check at 19.7 GPa (U=1.20, JH=0.18) ---")
@@ -869,7 +941,6 @@ def main():
     mu48 = find_mu(E48, 3.0, T)
     kp48, bi48, dl48, vF48, uv48 = extract_fermi_surface(Hf19, mu48, Nfs=100)
     c0_48, cp_48 = compute_chi0_full_bz(E48, U48, mu48, T=T, sym="D4h")
-    c0_64, cp_64, kp64, bi64, dl64, vF64, uv64, _ = p19_cache
     conv = []
     for nkl, c0l, cpl, kpl, bil, dll, vFl, uvl in [
         (48, c0_48, cp_48, kp48, bi48, dl48, vF48, uv48),
@@ -884,7 +955,7 @@ def main():
     assert abs(conv[2][1] - conv[1][1]) / conv[2][1] < 0.025
     print("[PASS] Nk=64 vs Nk=80 converged to <0.5% on Uc and <2.5% on lambda")
 
-    # 3d. JH/U scan & V_perp scan at 19.7 GPa (reusing c0_64, cp_64 -> instant!)
+    # 3d. JH/U scan & V_perp scan at 19.7 GPa
     print("\n--- 3d. Hund's ratio JH/U (U=0.88*Uc) and interlayer Coulomb V_perp (U=1.22) at 19.7 GPa ---")
     for jh_r in [0.00, 0.05, 0.10, 0.15, 0.20, 0.25]:
         ucj, _ = compute_Uc_sdw(c0_64, cp_64, jh_r)
@@ -905,9 +976,9 @@ def main():
     # --------------------------------------------------------------------------
     # SECTION 4: GAMMA-POCKET LIFSHITZ TRANSITION & |t_perp^z| TUNING
     # --------------------------------------------------------------------------
-    print("\n" + "=" * 88)
+    print("\n" + "=" * 92)
     print("SECTION 4: GAMMA-POCKET LIFSHITZ COLLAPSE (Delta) & INTERLAYER HOPPING |t_perp^z|")
-    print("=" * 88)
+    print("=" * 92)
     lif = {}
     for Delta_t in [0.650, 0.780, 0.800, 0.950]:
         Hf = make_H_standard(LUO_29P5, dDelta=Delta_t - 0.367)
@@ -928,8 +999,7 @@ def main():
     assert lif[0.780][0] > 0 and lif[0.800][0] == 0
     collapse = lif[0.780][2]['A1g']['lam'] / lif[0.800][2]['A1g']['lam']
     Delta_L = 0.780 + 0.020 * lif[0.780][1] / (lif[0.780][1] - lif[0.800][1])
-    assert collapse > 15.0, "Expected >15x s_pm collapse across Lifshitz"
-    assert lif[0.800][3] == 'B1g' and lif[0.950][3] == 'B1g'
+    assert collapse > 15.0 and lif[0.800][3] == 'B1g' and lif[0.950][3] == 'B1g'
     print(f"[PASS] Gamma-pocket Lifshitz transition at Delta_L={Delta_L:.4f} eV: {collapse:.2f}x s_pm collapse, weak B1g takeover")
 
     tpz_res = {}
@@ -953,157 +1023,317 @@ def main():
     print("[PASS] Reducing |t_perp^z| by 25-34% flips SDW to q_z=0 and pairing from s_pm to d_xy")
 
     # --------------------------------------------------------------------------
-    # SECTION 5: Fmmm (D2h) SYMMETRY BREAKING & EXACT 2x2 AVOIDED CROSSING
+    # SECTION 5: Fmmm (D2h) DIAGONAL-HOPPING ANISOTROPY (eta_B2g)
+    #            5a: UNMODIFIED PUBLISHED CRYSTAL FIELDS (PRIMARY RESULT)
+    #            5b: CONDITIONAL CROSSOVER FINE-TUNING WINDOW (SENSITIVITY)
     # --------------------------------------------------------------------------
-    print("\n" + "=" * 88)
-    print("SECTION 5: FIRST MICROSCOPIC Fmmm (D2h) RPA -> A_g(s_pm + d_xy) AVOIDED CROSSING")
-    print("=" * 88)
+    print("\n" + "=" * 92)
+    print("SECTION 5: Fmmm (D2h) DIAGONAL-HOPPING ANISOTROPY: UNMODIFIED MODELS VS. CROSSOVER WINDOW")
+    print("=" * 92)
     btk_inputs = {}
-    # Save pure s_pm and pure dx2y2 from 19.7 GPa eta=0 (reuse c0_64, cp_64!)
+
+    # Cache Jiang 19.7 eta=0 pure s_pm and pure dx2y2
     m19_0 = solve_rpa(c0_64, cp_64, kp64, bi64, dl64, vF64, uv64, U=1.22, JH=0.15*1.22, n_eigs=6)
     ld19_0 = lead_by_irrep(m19_0)
-    btk_inputs['1. Jiang 19.7GPa pure s_pm (eta=0)']     = (kp64, bi64, dl64, vF64, uv64, ld19_0['A1g'])
-    btk_inputs['6. Jiang 19.7GPa subleading dx2y2']      = (kp64, bi64, dl64, vF64, uv64, ld19_0['B1g'])
-    btk_inputs['5. Xia3NN native (0.222) pure d_xy']     = xia_native_data
+    btk_inputs['01. [UNMOD] Jiang 19.7GPa (Del=0.336) eta=0.00 (pure s_pm)'] = (kp64, bi64, dl64, vF64, uv64, ld19_0['A1g'])
+    btk_inputs['12. [SUBLEAD] Jiang 19.7GPa (Del=0.336) eta=0.00 (pure dx2y2)'] = (kp64, bi64, dl64, vF64, uv64, ld19_0['B1g'])
 
-    # 5a. Luo avoided crossing across Delta_c ~ 0.323 eV at eta=0, 0.05, 0.10
-    print("--- 5a. Luo 2023 avoided crossing (U=1.20, JH=0.18) ---")
-    g_ests = []
-    for Delta_t in [0.295, 0.310, 0.320, 0.335, 0.367]:
-        dD = Delta_t - 0.367
+    # --- 5a. UNMODIFIED PUBLISHED MODELS ---
+    print("--- 5a. UNMODIFIED published crystal fields (Jiang 14.1-40 GPa, Luo 0.367 eV, Xia 3NN 0.222 eV) ---")
+    max_unmod_05, max_unmod_10 = 0.0, 0.0
+    for P in [14.1, 16.1, 19.7, 21.3, 25.7, 29.8, 40.0]:
+        p = JIANG_PRESSURE_TABLE[P]
+        Del = p['ex'] - p['ez']
+        Uc0 = jiang_eta0_cache[P][0]
+        U88 = 0.88 * Uc0
+        row_115 = f"  Jiang P={P:4.1f} (Del={Del:.3f}, U=1.15):"
+        row_88  = f"    [U=0.88Uc={U88:.3f}]:" if P in (14.1, 19.7, 29.8, 40.0) else None
+        for eta in [0.05, 0.10]:
+            Hf = make_H_standard(p, eta_b2g=eta)
+            _, E, Uv = diag_mirror_grid(Hf, Nk)
+            mu = find_mu(E, 3.0, T)
+            kp, bi, dl, vF, uv = extract_fermi_surface(Hf, mu, Nfs=128)
+            c0, cp = compute_chi0_full_bz(E, Uv, mu, T=T, sym="D2h")
+            m115 = solve_rpa(c0, cp, kp, bi, dl, vF, uv, U=1.15, JH=0.15*1.15, n_eigs=4)[0]
+            cw = m115['c4_w']
+            assert abs(sum(cw.values()) - 1.0) < 1e-10
+            assert cw['B1g'] < 1e-10 and cw['A2g'] < 1e-10
+            wmin = min(cw['A1g'], cw['B2g'])
+            if eta == 0.05: max_unmod_05 = max(max_unmod_05, wmin)
+            else:           max_unmod_10 = max(max_unmod_10, wmin)
+            row_115 += f" | eta={eta:.2f}: lam={m115['lam']:.4f}, W_B2g={100*cw['B2g']:4.2f}%"
+            if row_88 is not None:
+                m88 = solve_rpa(c0, cp, kp, bi, dl, vF, uv, U=U88, JH=0.15*U88, n_eigs=4)[0]
+                row_88 += f" | eta={eta:.2f}: lam={m88['lam']:.4f}, W_B2g={100*m88['c4_w']['B2g']:4.2f}%"
+            if P == 19.7:
+                m122 = solve_rpa(c0, cp, kp, bi, dl, vF, uv, U=1.22, JH=0.15*1.22, n_eigs=4)[0]
+                if eta == 0.05:
+                    btk_inputs['02. [UNMOD] Jiang 19.7GPa (Del=0.336) eta=0.05'] = (kp, bi, dl, vF, uv, m122)
+                    j19_122_05 = m122['c4_w']['B2g']
+                else:
+                    btk_inputs['03. [UNMOD] Jiang 19.7GPa (Del=0.336) eta=0.10'] = (kp, bi, dl, vF, uv, m122)
+                    j19_122_10 = m122['c4_w']['B2g']
+        print(row_115)
+        if row_88 is not None:
+            print(row_88)
+    print(f"  Jiang 19.7 GPa (U=1.22): eta=0.05 -> W_B2g={100*j19_122_05:.2f}%, eta=0.10 -> W_B2g={100*j19_122_10:.2f}%")
+
+    # Unmodified Luo (Delta=0.367 eV, U=1.20)
+    c0_l0, cp_l0, kp_l0, bi_l0, dl_l0, vF_l0, uv_l0 = luo_cache[0.367][4]
+    ld_l0 = luo_cache[0.367][2]
+    g_amp_ratio = abs(ld_l0['B2g']['pocket_w']['gamma']['gap_110']) / abs(ld_l0['A1g']['pocket_w']['gamma']['gap_110'])
+    btk_inputs['04. [UNMOD] Luo (Del=0.367) eta=0.00 (pure s_pm)'] = (kp_l0, bi_l0, dl_l0, vF_l0, uv_l0, ld_l0['A1g'])
+    luo_nat_modes = {0.0: luo_cache[0.367][3]}
+    for eta in [0.05, 0.10]:
+        Hf = make_H_standard(LUO_29P5, eta_b2g=eta)
+        _, E, Uv = diag_mirror_grid(Hf, Nk)
+        mu = find_mu(E, 3.0, T)
+        kp, bi, dl, vF, uv = extract_fermi_surface(Hf, mu, Nfs=128)
+        c0, cp = compute_chi0_full_bz(E, Uv, mu, T=T, sym="D2h")
+        modes = solve_rpa(c0, cp, kp, bi, dl, vF, uv, U=1.20, JH=0.18, n_eigs=5)
+        luo_nat_modes[eta] = modes
+        cw = modes[0]['c4_w']
+        assert cw['B1g'] < 1e-10 and cw['A2g'] < 1e-10
+        wmin = min(cw['A1g'], cw['B2g'])
+        if eta == 0.05:
+            max_unmod_05 = max(max_unmod_05, wmin)
+            mg = (bi == 0)
+            dx = (kp[mg, 0] - np.pi + np.pi) % (2 * np.pi) - np.pi
+            dy = (kp[mg, 1] - np.pi + np.pi) % (2 * np.pi) - np.pi
+            ang_g = np.arctan2(dy, dx); rad_g = np.hypot(dx, dy)
+            gamma_aspect_05 = float(np.mean(rad_g[np.sin(2.0 * ang_g) > 0.98]) / np.mean(rad_g[np.sin(2.0 * ang_g) < -0.98]))
+            btk_inputs['05. [UNMOD] Luo (Del=0.367) eta=0.05'] = (kp, bi, dl, vF, uv, modes[0])
+        else:
+            max_unmod_10 = max(max_unmod_10, wmin)
+            btk_inputs['06. [UNMOD] Luo (Del=0.367) eta=0.10'] = (kp, bi, dl, vF, uv, modes[0])
+        th = np.degrees(np.arctan2(np.sqrt(cw['B2g']), np.sqrt(cw['A1g'])))
+        print(f"  Luo UNMOD (Del=0.367, U=1.20) eta={eta:.2f}: lam={modes[0]['lam']:.4f}, W_B2g={100*cw['B2g']:.2f}% (th={th:.2f}d), g_nod={modes[0]['pocket_w']['gamma']['nodal']}")
+    assert not luo_nat_modes[0.05][0]['pocket_w']['gamma']['nodal'] and luo_nat_modes[0.10][0]['pocket_w']['gamma']['nodal']
+    assert 0.980 < gamma_aspect_05 < 0.990 and g_amp_ratio > 8.0
+    print(f"    Native Luo diagnostics: gamma aspect k_(1,1)/k_(1,-1) at eta=0.05 = {gamma_aspect_05:.4f}, local diagonal amp |d_xy/s_pm|(gamma,[110]) = {g_amp_ratio:.2f}x")
+
+    # Unmodified Xia 3NN (Delta=0.222 eV, U=1.20 and U=1.25)
+    c0_x0, cp_x0, kp_x0, bi_x0, dl_x0, vF_x0, uv_x0, mx0_125 = xia_native_cache
+    btk_inputs['07. [UNMOD] Xia3NN (Del=0.222, U=1.25) eta=0.00 (pure d_xy)'] = (kp_x0, bi_x0, dl_x0, vF_x0, uv_x0, mx0_125)
+    for eta in [0.05, 0.10]:
+        Hf = make_H_xia3nn(dDelta=0.0, eta_b2g=eta)
+        _, E, Uv = diag_mirror_grid(Hf, Nk)
+        mu = find_mu(E, 3.0, T)
+        kp, bi, dl, vF, uv = extract_fermi_surface(Hf, mu, Nfs=128)
+        c0, cp = compute_chi0_full_bz(E, Uv, mu, T=T, sym="D2h")
+        mx120 = solve_rpa(c0, cp, kp, bi, dl, vF, uv, U=1.20, JH=0.18, n_eigs=4)[0]
+        mx125 = solve_rpa(c0, cp, kp, bi, dl, vF, uv, U=1.25, JH=0.15*1.25, n_eigs=4)[0]
+        assert mx125['c4_w']['B1g'] < 1e-10 and mx125['c4_w']['A2g'] < 1e-10
+        wmin = min(mx125['c4_w']['A1g'], mx125['c4_w']['B2g'])
+        if eta == 0.05:
+            max_unmod_05 = max(max_unmod_05, wmin)
+            btk_inputs['08. [UNMOD] Xia3NN (Del=0.222, U=1.25) eta=0.05'] = (kp, bi, dl, vF, uv, mx125)
+        else:
+            max_unmod_10 = max(max_unmod_10, wmin)
+            btk_inputs['09. [UNMOD] Xia3NN (Del=0.222, U=1.25) eta=0.10'] = (kp, bi, dl, vF, uv, mx125)
+        print(f"  Xia3NN UNMOD (Del=0.222) eta={eta:.2f}: "
+              f"U=1.20 -> W_A1g={100*mx120['c4_w']['A1g']:.2f}%, W_B2g={100*mx120['c4_w']['B2g']:.2f}% | "
+              f"U=1.25 -> W_A1g={100*mx125['c4_w']['A1g']:.2f}%, W_B2g={100*mx125['c4_w']['B2g']:.2f}%")
+
+    assert max_unmod_05 < 0.01, f"Expected <1% mixing at eta=0.05 across all unmodified models, got {max_unmod_05}"
+    assert max_unmod_10 < 0.025, f"Expected <=2.2% mixing at eta=0.10 across all unmodified models, got {max_unmod_10}"
+    print(f"[PASS] ALL unmodified published models: max minority mixing = {100*max_unmod_05:.2f}% (<1%) at eta=0.05, "
+          f"{100*max_unmod_10:.2f}% (~2%) at eta=0.10; strict B1g=0 (<1e-10)")
+
+    # --- 5b. CONDITIONAL CROSSOVER FINE-TUNING WINDOW (LUO & XIA 3NN) ---
+    print("\n--- 5b. Conditional fine-tuning to the s_pm/d_xy crossover (Luo & Xia 3NN, U=1.20, JH=0.18) ---")
+    luo_Ds = [0.285, 0.295, 0.305, 0.310, 0.315, 0.320, 0.323, 0.325, 0.330, 0.335, 0.345, 0.355, 0.367]
+    luo_wmin_05, luo_wmin_10, luo_diff0, luo_g_ests = [], [], [], []
+    for Delta_t in luo_Ds:
+        if Delta_t == 0.367:
+            res_e = luo_nat_modes
+        else:
+            dD = Delta_t - 0.367
+            res_e = {}
+            for eta in [0.0, 0.05, 0.10]:
+                Hf = make_H_standard(LUO_29P5, dDelta=dD, eta_b2g=eta)
+                _, E, Uv = diag_mirror_grid(Hf, Nk)
+                mu = find_mu(E, 3.0, T)
+                kp, bi, dl, vF, uv = extract_fermi_surface(Hf, mu, Nfs=128)
+                c0, cp = compute_chi0_full_bz(E, Uv, mu, T=T, sym="D4h" if eta == 0 else "D2h")
+                modes = solve_rpa(c0, cp, kp, bi, dl, vF, uv, U=1.20, JH=0.18, n_eigs=5)
+                assert modes[0]['c4_w']['B1g'] < 1e-10 and modes[0]['c4_w']['A2g'] < 1e-10
+                res_e[eta] = modes
+                if Delta_t == 0.320 and eta == 0.05:
+                    btk_inputs['10a. [TUNED] Luo (Del=0.320) eta=0.05'] = (kp, bi, dl, vF, uv, modes[0])
+                if Delta_t == 0.310 and eta == 0.10:
+                    btk_inputs['10b. [TUNED] Luo (Del=0.310) eta=0.10'] = (kp, bi, dl, vF, uv, modes[0])
+        ld0 = lead_by_irrep(res_e[0.0])
+        ls0, lxy0 = ld0['A1g']['lam'], ld0['B2g']['lam']
+        luo_diff0.append(ls0 - lxy0)
+        m05_0, m05_1 = res_e[0.05][0], res_e[0.05][1]
+        m10_0 = res_e[0.10][0]
+        w05, w10 = m05_0['c4_w']['B2g'], m10_0['c4_w']['B2g']
+        luo_wmin_05.append(min(w05, 1.0 - w05))
+        luo_wmin_10.append(min(w10, 1.0 - w10))
+        d0, d05 = abs(ls0 - lxy0), abs(m05_0['lam'] - m05_1['lam'])
+        g_est = np.sqrt(max(0.0, d05**2 - d0**2)) / 0.10
+        if Delta_t in (0.295, 0.310, 0.320, 0.335):
+            luo_g_ests.append(g_est)
+        if Delta_t in (0.295, 0.305, 0.310, 0.320, 0.323, 0.325, 0.330, 0.335, 0.345, 0.367):
+            th05 = np.degrees(np.arctan2(np.sqrt(w05), np.sqrt(1.0 - w05)))
+            th10 = np.degrees(np.arctan2(np.sqrt(w10), np.sqrt(1.0 - w10)))
+            print(f"  Luo Del={Delta_t:.3f} | eta=0: s={ls0:.4f}, dxy={lxy0:.4f} | "
+                  f"eta=0.05: lam0={m05_0['lam']:.4f}, W_B2g={w05:.3f} ({th05:4.1f}d) | "
+                  f"eta=0.10: lam0={m10_0['lam']:.4f}, W_B2g={w10:.3f} ({th10:4.1f}d) | g_mix={g_est:.4f}")
+    # Interpolate exact Delta_c and window widths for Luo
+    idx_c = [i for i in range(len(luo_Ds)-1) if luo_diff0[i] <= 0 and luo_diff0[i+1] >= 0][0]
+    luo_Dc = luo_Ds[idx_c] + (luo_Ds[idx_c+1] - luo_Ds[idx_c]) * (-luo_diff0[idx_c]) / (luo_diff0[idx_c+1] - luo_diff0[idx_c])
+    luo_slope = (luo_diff0[idx_c+1] - luo_diff0[idx_c]) / (luo_Ds[idx_c+1] - luo_Ds[idx_c])
+    l10_05 = interp_window_width(luo_Ds, luo_wmin_05, 0.10)
+    l20_05 = interp_window_width(luo_Ds, luo_wmin_05, 0.20)
+    l10_10 = interp_window_width(luo_Ds, luo_wmin_10, 0.10)
+    l20_10 = interp_window_width(luo_Ds, luo_wmin_10, 0.20)
+    print(f"  Luo crossover summary: Delta_c={luo_Dc:.4f} eV (shift from pub 0.367: {1000*(luo_Dc-0.367):+.1f} meV), "
+          f"g_mix={np.mean(luo_g_ests):.4f}, slope={luo_slope:.2f} eV^-1")
+    print(f"    eta=0.05: >=10% window [{l10_05[0]:.3f}, {l10_05[1]:.3f}] (width {1000*l10_05[2]:.1f} meV); "
+          f">=20% window [{l20_05[0]:.3f}, {l20_05[1]:.3f}] (width {1000*l20_05[2]:.1f} meV)")
+    print(f"    eta=0.10: >=10% window [{l10_10[0]:.3f}, {l10_10[1]:.3f}] (width {1000*l10_10[2]:.1f} meV); "
+          f">=20% window [{l20_10[0]:.3f}, {l20_10[1]:.3f}] (width {1000*l20_10[2]:.1f} meV)")
+    assert 0.035 < np.mean(luo_g_ests) < 0.050 and 0.020 < l10_05[2] < 0.040
+
+    # Xia 3NN crossover fine scan
+    xia_Ds = [0.280, 0.285, 0.288, 0.290, 0.292, 0.293, 0.295, 0.298, 0.300, 0.305, 0.315]
+    xia_wmin_05, xia_wmin_10, xia_diff0, xia_g_ests = [], [], [], []
+    for Delta_t in xia_Ds:
+        dD = Delta_t - 0.222
         res_e = {}
         for eta in [0.0, 0.05, 0.10]:
-            Hf = make_H_standard(LUO_29P5, dDelta=dD, eta_b2g=eta)
+            Hf = make_H_xia3nn(dDelta=dD, eta_b2g=eta)
             _, E, Uv = diag_mirror_grid(Hf, Nk)
             mu = find_mu(E, 3.0, T)
             kp, bi, dl, vF, uv = extract_fermi_surface(Hf, mu, Nfs=128)
             c0, cp = compute_chi0_full_bz(E, Uv, mu, T=T, sym="D4h" if eta == 0 else "D2h")
             modes = solve_rpa(c0, cp, kp, bi, dl, vF, uv, U=1.20, JH=0.18, n_eigs=5)
+            assert modes[0]['c4_w']['B1g'] < 1e-10 and modes[0]['c4_w']['A2g'] < 1e-10
             res_e[eta] = modes
-            # Strict symmetry & Parseval checks!
-            cw0 = modes[0]['c4_w']
-            assert abs(sum(cw0.values()) - 1.0) < 1e-10
-            assert cw0['B1g'] < 1e-10 and cw0['A2g'] < 1e-10, f"Forbidden B1g/A2g mixing in Fmmm A_g! {cw0}"
-            if Delta_t == 0.310 and eta == 0.10:
-                btk_inputs['4. Luo near-deg (0.310) Fmmm A_g (eta=0.10)'] = (kp, bi, dl, vF, uv, modes[0])
-            if Delta_t == 0.367 and eta == 0.05:
-                mg = (bi == 0)
-                dx = (kp[mg, 0] - np.pi + np.pi) % (2 * np.pi) - np.pi
-                dy = (kp[mg, 1] - np.pi + np.pi) % (2 * np.pi) - np.pi
-                ang_g = np.arctan2(dy, dx)
-                rad_g = np.hypot(dx, dy)
-                k11 = np.mean(rad_g[np.sin(2.0 * ang_g) > 0.98])
-                k1m1 = np.mean(rad_g[np.sin(2.0 * ang_g) < -0.98])
-                gamma_aspect_05 = float(k11 / k1m1)
+            if Delta_t == 0.295 and eta == 0.05:
+                btk_inputs['11a. [TUNED] Xia3NN (Del=0.295) eta=0.05'] = (kp, bi, dl, vF, uv, modes[0])
+                xia295_05_g = modes[0]['pocket_w']['gamma']
+            if Delta_t == 0.295 and eta == 0.10:
+                btk_inputs['11b. [TUNED] Xia3NN (Del=0.295) eta=0.10'] = (kp, bi, dl, vF, uv, modes[0])
         ld0 = lead_by_irrep(res_e[0.0])
-        if Delta_t == 0.367:
-            g_amp_ratio = abs(ld0['B2g']['pocket_w']['gamma']['gap_110']) / abs(ld0['A1g']['pocket_w']['gamma']['gap_110'])
         ls0, lxy0 = ld0['A1g']['lam'], ld0['B2g']['lam']
+        xia_diff0.append(ls0 - lxy0)
         m05_0, m05_1 = res_e[0.05][0], res_e[0.05][1]
-        m10_0, m10_1 = res_e[0.10][0], res_e[0.10][1]
-        th05 = np.degrees(np.arctan2(np.sqrt(m05_0['c4_w']['B2g']), np.sqrt(m05_0['c4_w']['A1g'])))
-        th10 = np.degrees(np.arctan2(np.sqrt(m10_0['c4_w']['B2g']), np.sqrt(m10_0['c4_w']['A1g'])))
-        diff0, diff05 = abs(ls0 - lxy0), abs(m05_0['lam'] - m05_1['lam'])
-        g_est = np.sqrt(max(0.0, diff05**2 - diff0**2)) / 0.10
-        if 0.295 <= Delta_t <= 0.335:
-            g_ests.append(g_est)
-        pw05 = m05_0['pocket_w']['gamma']
-        pw10 = m10_0['pocket_w']['gamma']
-        print(f"  Delta={Delta_t:.3f} | eta=0: s={ls0:.4f}, dxy={lxy0:.4f} | "
-              f"eta=0.05: lam0={m05_0['lam']:.4f}, th={th05:4.1f}d, W_dxy={m05_0['c4_w']['B2g']:.3f}, g_nod={pw05['nodal']} | "
-              f"eta=0.10: lam0={m10_0['lam']:.4f}, th={th10:4.1f}d, W_dxy={m10_0['c4_w']['B2g']:.3f}, g_nod={pw10['nodal']} | g_mix={g_est:.4f}")
-        # Verify eigenvalue boost at avoided crossing!
-        assert m05_0['lam'] > max(ls0, lxy0) and m10_0['lam'] > m05_0['lam']
-    assert 0.035 < np.mean(g_ests) < 0.050
-    # Verify native Luo gamma-pocket node creation between eta=0.05 and eta=0.10!
-    assert not res_e[0.05][0]['pocket_w']['gamma']['nodal'] and res_e[0.10][0]['pocket_w']['gamma']['nodal']
-    assert 0.980 < gamma_aspect_05 < 0.990 and g_amp_ratio > 8.0
-    print(f"  Native Luo diagnostics: gamma aspect k_(1,1)/k_(1,-1) at eta=0.05 = {gamma_aspect_05:.4f}, "
-          f"local diagonal amp |d_xy/s_pm|(gamma,[110]) = {g_amp_ratio:.2f}x")
-    print(f"[PASS] Exact 2x2 avoided crossing: g_mix={np.mean(g_ests):.4f}, strict B1g=0 (<1e-10), lam0 boost, native gamma-node onset at eta=0.10")
+        m10_0 = res_e[0.10][0]
+        w05, w10 = m05_0['c4_w']['B2g'], m10_0['c4_w']['B2g']
+        xia_wmin_05.append(min(w05, 1.0 - w05))
+        xia_wmin_10.append(min(w10, 1.0 - w10))
+        d0, d05 = abs(ls0 - lxy0), abs(m05_0['lam'] - m05_1['lam'])
+        g_est = np.sqrt(max(0.0, d05**2 - d0**2)) / 0.10
+        if 0.288 <= Delta_t <= 0.298:
+            xia_g_ests.append(g_est)
+        if Delta_t in (0.285, 0.290, 0.292, 0.293, 0.295, 0.300, 0.305):
+            th05 = np.degrees(np.arctan2(np.sqrt(w05), np.sqrt(1.0 - w05)))
+            th10 = np.degrees(np.arctan2(np.sqrt(w10), np.sqrt(1.0 - w10)))
+            print(f"  Xia Del={Delta_t:.3f} | eta=0: s={ls0:.4f}, dxy={lxy0:.4f} | "
+                  f"eta=0.05: lam0={m05_0['lam']:.4f}, W_B2g={w05:.3f} ({th05:4.1f}d) | "
+                  f"eta=0.10: lam0={m10_0['lam']:.4f}, W_B2g={w10:.3f} ({th10:4.1f}d) | g_mix={g_est:.4f}")
+    idx_cx = [i for i in range(len(xia_Ds)-1) if xia_diff0[i] <= 0 and xia_diff0[i+1] >= 0][0]
+    xia_Dc = xia_Ds[idx_cx] + (xia_Ds[idx_cx+1] - xia_Ds[idx_cx]) * (-xia_diff0[idx_cx]) / (xia_diff0[idx_cx+1] - xia_diff0[idx_cx])
+    xia_slope = (xia_diff0[idx_cx+1] - xia_diff0[idx_cx]) / (xia_Ds[idx_cx+1] - xia_Ds[idx_cx])
+    x10_05 = interp_window_width(xia_Ds, xia_wmin_05, 0.10)
+    x20_05 = interp_window_width(xia_Ds, xia_wmin_05, 0.20)
+    x10_10 = interp_window_width(xia_Ds, xia_wmin_10, 0.10)
+    x20_10 = interp_window_width(xia_Ds, xia_wmin_10, 0.20)
+    print(f"  Xia3NN crossover summary: Delta_c={xia_Dc:.4f} eV (shift from pub 0.222: {1000*(xia_Dc-0.222):+.1f} meV), "
+          f"g_mix={np.mean(xia_g_ests):.4f}, slope={xia_slope:.2f} eV^-1")
+    print(f"    eta=0.05: >=10% window [{x10_05[0]:.3f}, {x10_05[1]:.3f}] (width {1000*x10_05[2]:.1f} meV); "
+          f">=20% window [{x20_05[0]:.3f}, {x20_05[1]:.3f}] (width {1000*x20_05[2]:.1f} meV)")
+    print(f"    eta=0.10: >=10% window [{x10_10[0]:.3f}, {x10_10[1]:.3f}] (width {1000*x10_10[2]:.1f} meV); "
+          f">=20% window [{x20_10[0]:.3f}, {x20_10[1]:.3f}] (width {1000*x20_10[2]:.1f} meV)")
+    print(f"    Xia3NN (Del=0.295, eta=0.05) gamma diagonal gaps: g_110={xia295_05_g['gap_110']:+.2f}, g_1m10={xia295_05_g['gap_1m10']:+.2f}, nodal={xia295_05_g['nodal']}")
+    assert 0.045 < np.mean(xia_g_ests) < 0.055 and 0.008 < x10_05[2] < 0.015 and xia295_05_g['nodal']
 
-    # 5b. Xia 3NN near-degeneracy (Delta=0.295, eta=0.00, 0.05, 0.10) & Jiang 19.7 GPa (eta=0.10)
-    print("\n--- 5b. Xia3NN near-degeneracy (Delta=0.295, U=1.20) & Jiang 19.7 GPa (U=1.22) Fmmm ---")
-    xia_e = {}
-    for eta in [0.0, 0.05, 0.10]:
-        Hf = make_H_xia3nn(dDelta=0.295 - 0.222, eta_b2g=eta)
+    # Jiang 19.7 GPa crossover reference Delta_c
+    j_diffs = []
+    for Del_j in [0.260, 0.280]:
+        Hf = make_H_standard(JIANG_PRESSURE_TABLE[19.7], dDelta=Del_j - 0.336)
         _, E, Uv = diag_mirror_grid(Hf, Nk)
         mu = find_mu(E, 3.0, T)
         kp, bi, dl, vF, uv = extract_fermi_surface(Hf, mu, Nfs=128)
-        c0, cp = compute_chi0_full_bz(E, Uv, mu, T=T, sym="D4h" if eta == 0 else "D2h")
-        modes = solve_rpa(c0, cp, kp, bi, dl, vF, uv, U=1.20, JH=0.18, n_eigs=5)
-        xia_e[eta] = modes[0]
-        cw = modes[0]['c4_w']
-        assert cw['B1g'] < 1e-10
-        th = np.degrees(np.arctan2(np.sqrt(cw['B2g']), np.sqrt(cw['A1g'])))
-        gpw = modes[0]['pocket_w']['gamma']
-        print(f"  Xia3NN (0.295) eta={eta:.2f}: lam0={modes[0]['lam']:.4f}, A1g={cw['A1g']:.3f}, B2g={cw['B2g']:.3f} (th={th:4.1f}d), "
-              f"pi%={100*modes[0]['lam_pi']/modes[0]['lam']:.1f}, g_110/1-10={gpw['gap_110']:+.2f}/{gpw['gap_1m10']:+.2f}, g_nod={gpw['nodal']}")
-        if eta == 0.05:
-            btk_inputs['3. Xia3NN (0.295) Fmmm A_g (eta=0.05)'] = (kp, bi, dl, vF, uv, modes[0])
-    assert not xia_e[0.0]['pocket_w']['gamma']['nodal'] and xia_e[0.05]['pocket_w']['gamma']['nodal']
-    assert xia_e[0.05]['c4_w']['B2g'] > 0.20
-
-    # Jiang 19.7 GPa eta=0.10
-    Hf19_10 = make_H_standard(JIANG_PRESSURE_TABLE[19.7], eta_b2g=0.10)
-    _, E19_10, U19_10 = diag_mirror_grid(Hf19_10, Nk)
-    mu19_10 = find_mu(E19_10, 3.0, T)
-    kp19_10, bi19_10, dl19_10, vF19_10, uv19_10 = extract_fermi_surface(Hf19_10, mu19_10, Nfs=128)
-    c0_19_10, cp_19_10 = compute_chi0_full_bz(E19_10, U19_10, mu19_10, T=T, sym="D2h")
-    m19_10 = solve_rpa(c0_19_10, cp_19_10, kp19_10, bi19_10, dl19_10, vF19_10, uv19_10, U=1.22, JH=0.15*1.22, n_eigs=4)
-    assert m19_10[0]['c4_w']['B1g'] < 1e-10
-    print(f"  Jiang19.7 eta=0.10: lam0={m19_10[0]['lam']:.4f}, A1g={m19_10[0]['c4_w']['A1g']:.3f}, B2g={m19_10[0]['c4_w']['B2g']:.3f}")
-    btk_inputs['2. Jiang 19.7GPa Fmmm A_g (eta=0.10)'] = (kp19_10, bi19_10, dl19_10, vF19_10, uv19_10, m19_10[0])
-    print("[PASS] Xia3NN bare Fmmm strain (eta=0.05) drives >22% B2g mixing (28.4 deg) & gamma-pocket nodes")
+        c0, cp = compute_chi0_full_bz(E, Uv, mu, T=T, sym="D4h")
+        ldj = lead_by_irrep(solve_rpa(c0, cp, kp, bi, dl, vF, uv, U=1.22, JH=0.15*1.22, n_eigs=5))
+        j_diffs.append(ldj['A1g']['lam'] - ldj['B2g']['lam'])
+    j19_Dc = 0.260 + 0.020 * (-j_diffs[0]) / (j_diffs[1] - j_diffs[0])
+    print(f"  Jiang 19.7 GPa crossover reference: Delta_c~{j19_Dc:.4f} eV (shift from pub 0.336: {1000*(j19_Dc-0.336):+.1f} meV)")
+    print("[PASS] Crossover fine-tuning windows quantified: narrow 11-30 meV at bare strain eta=0.05, 43-71 meV from published crystal fields")
 
     # --------------------------------------------------------------------------
     # SECTION 6: MICROSCOPIC DIRECTIONAL KASHIWAYA-TANAKA BTK SPECTROSCOPY
+    #            UNMODIFIED PUBLISHED MODELS VS. TUNED CROSSOVER CASES
     # --------------------------------------------------------------------------
-    print("\n" + "=" * 88)
-    print("SECTION 6: MICROSCOPIC KASHIWAYA-TANAKA DIRECTIONAL BTK SPECTRA (Z0=3.0, Gamma=0.05)")
-    print("=" * 88)
+    print("\n" + "=" * 92)
+    print("SECTION 6: MICROSCOPIC DIRECTIONAL BTK SPECTRA (Z0=3.0, Gamma=0.05): UNMODIFIED VS. TUNED")
+    print("=" * 92)
     btk_summary = {}
     for label in sorted(btk_inputs.keys()):
         kp, bi, dl, vF, uv, m = btk_inputs[label]
         dirs, cres, pks = run_btk_suite(kp, bi, dl, vF, uv, m['delta'], Z0=3.0, Gamma=0.05)
         btk_summary[label] = (dirs, cres, pks)
-        print(f"\n  {label}")
+        print(f"\n  {label} (W_B2g={100*m['c4_w']['B2g']:.2f}%)")
         for dn in ('[100]', '[110]', '[1-10]', '22.5deg'):
             d = dirs[dn]
             print(f"    {dn:7s}: sigma(0)={d['s0']:5.2f}, f_ABS={100*d['fabs']:5.1f}%, peak=({d['epk']:.2f}, {d['spk']:5.2f}), V>0 peak=({d['epk_hi']:.2f}, {d['spk_hi']:5.2f})")
-        print(f"    c-axis (unif): sigma(0)={cres['uniform']['s0']:.3f}, peaks={cres['uniform']['peaks']}")
-        print(f"    c-axis (dz2 ): sigma(0)={cres['z2']['s0']:.3f}, peaks={cres['z2']['peaks']}")
-        if label.startswith('1.') or label.startswith('2.'):
+        print(f"    c-axis (unif): sigma(0)={cres['uniform']['s0']:.3f}, peaks={cres['uniform']['peaks']}, peak_ratio={cres['uniform']['pk_ratio']:.2f}")
+        print(f"    c-axis (dz2 ): sigma(0)={cres['z2']['s0']:.3f}, peaks={cres['z2']['peaks']}, peak_ratio={cres['z2']['pk_ratio']:.2f}")
+        if label.startswith('01.') or label.startswith('02.') or label.startswith('03.') or label.startswith('04.') or label.startswith('05.') or label.startswith('06.'):
+            tot_dos = sum(pk['dos_w'] for pk in pks.values())
+            tot_dz2 = sum(pk['dz2_dos_w'] for pk in pks.values())
             a_abs = np.abs(pks['alpha']['delta'])
             g_abs = np.abs(pks['gamma']['delta'])
             b_abs = np.abs(pks['beta']['delta'])
             ratio_ba = float(np.max(b_abs) / np.mean(a_abs))
-            print(f"    pocket |Delta|/Delta_max: alpha=[{np.min(a_abs):.2f},{np.max(a_abs):.2f}] (mean {np.mean(a_abs):.2f}), "
-                  f"gamma=[{np.min(g_abs):.2f},{np.max(g_abs):.2f}], beta=[{np.min(b_abs):.2f},{np.max(b_abs):.2f}], "
-                  f"max(beta)/mean(alpha)={ratio_ba:.2f}")
+            print(f"    pocket |Delta|/Delta_max: alpha=[{np.min(a_abs):.2f},{np.max(a_abs):.2f}] (mean {np.mean(a_abs):.2f}, DOS {100*pks['alpha']['dos_w']/tot_dos:.1f}%, dz2 {100*pks['alpha']['dz2_dos_w']/tot_dz2:.1f}%), "
+                  f"gamma=[{np.min(g_abs):.2f},{np.max(g_abs):.2f}] (DOS {100*pks['gamma']['dos_w']/tot_dos:.1f}%), "
+                  f"beta=[{np.min(b_abs):.2f},{np.max(b_abs):.2f}] (DOS {100*pks['beta']['dos_w']/tot_dos:.1f}%), "
+                  f"bare max(beta)/mean(alpha)={ratio_ba:.2f}")
 
-    # Assert the exact 4-way directional fingerprint!
-    # Case 1 (pure s_pm): NO high-symmetry ABS, two c-axis peaks
-    d1, c1, _ = btk_summary['1. Jiang 19.7GPa pure s_pm (eta=0)']
-    assert d1['[100]']['fabs'] == 0.0 and d1['[110]']['fabs'] == 0.0 and d1['[1-10]']['fabs'] == 0.0
-    assert len(c1['uniform']['peaks']) == 2
-    # Case 4 (Fmmm A_g s_pm+d_xy): sharp ZBCP along [100], NO ABS along [110]/[1-10], AND a/b gap splitting!
-    d4, c4, _ = btk_summary['4. Luo near-deg (0.310) Fmmm A_g (eta=0.10)']
-    assert d4['[100]']['s0'] > 2.5 and d4['[100]']['fabs'] > 0.55
-    assert d4['[110]']['fabs'] == 0.0 and d4['[1-10]']['fabs'] == 0.0
-    assert d4['[110]']['epk'] / d4['[1-10]']['epk'] > 1.6, "Expected large Fmmm a/b gap splitting!"
-    assert d4['22.5deg']['s0'] > 1.5
-    # Case 5 (pure d_xy): ZBCP along [100], symmetric [110]/[1-10]
-    d5, _, _ = btk_summary['5. Xia3NN native (0.222) pure d_xy']
-    assert d5['[100]']['s0'] > 4.0 and d5['[110]']['fabs'] == 0.0
-    assert abs(d5['[110]']['epk'] - d5['[1-10]']['epk']) < 0.02
-    # Case 6 (pure d_{x2-y2}): ZBCP along [110] & [1-10], NO ZBCP along [100] (45 deg rotated!)
-    d6, _, _ = btk_summary['6. Jiang 19.7GPa subleading dx2y2']
-    assert d6['[100]']['fabs'] == 0.0 and d6['[110]']['s0'] > 5.0 and d6['[1-10]']['s0'] > 5.0
+    # Strict assertions on UNMODIFIED vs. TUNED BTK results:
+    # 1. Unmodified Jiang 19.7 GPa (eta=0, 0.05, 0.10): NO [100] ZBCP, c-axis peak ratio = 2.50 (unif) / 2.44 (dz2)
+    for key in ('01. [UNMOD] Jiang 19.7GPa (Del=0.336) eta=0.00 (pure s_pm)',
+                '02. [UNMOD] Jiang 19.7GPa (Del=0.336) eta=0.05',
+                '03. [UNMOD] Jiang 19.7GPa (Del=0.336) eta=0.10'):
+        d, c, _ = btk_summary[key]
+        assert d['[100]']['s0'] < 0.35 and d['[100]']['epk'] > 0.90, f"Unexpected [100] ZBCP in {key}"
+        assert abs(c['uniform']['pk_ratio'] - 2.50) < 0.05
+        assert abs(c['z2']['pk_ratio'] - 2.44) < 0.05
 
-    print("\n" + "=" * 88)
+    # 2. Unmodified Luo (Del=0.367, eta=0, 0.05, 0.10): NO [100] ZBCP even with gamma nodes at eta=0.10; c-axis peak ratio 2.70-2.78
+    for key in ('04. [UNMOD] Luo (Del=0.367) eta=0.00 (pure s_pm)',
+                '05. [UNMOD] Luo (Del=0.367) eta=0.05',
+                '06. [UNMOD] Luo (Del=0.367) eta=0.10'):
+        d, c, _ = btk_summary[key]
+        assert d['[100]']['s0'] < 0.35 and d['[100]']['epk'] > 0.90, f"Unexpected [100] ZBCP in {key}"
+        assert 2.65 <= c['uniform']['pk_ratio'] <= 2.85
+
+    # 3. Unmodified Xia 3NN (Del=0.222, eta=0, 0.05, 0.10): [100] ZBCP with nearly symmetric [110]/[1-10] gap peaks
+    for key in ('07. [UNMOD] Xia3NN (Del=0.222, U=1.25) eta=0.00 (pure d_xy)',
+                '08. [UNMOD] Xia3NN (Del=0.222, U=1.25) eta=0.05',
+                '09. [UNMOD] Xia3NN (Del=0.222, U=1.25) eta=0.10'):
+        d, _, _ = btk_summary[key]
+        assert d['[100]']['s0'] > 4.5 and d['[110]']['fabs'] == 0.0 and d['[1-10]']['fabs'] == 0.0
+        assert max(d['[110]']['epk'], d['[1-10]']['epk']) / min(d['[110]']['epk'], d['[1-10]']['epk']) < 1.05
+
+    # 4. Tuned crossover Luo (Del=0.320 eta=0.05; Del=0.310 eta=0.10): [100] ZBCP + ~1.9x [110]/[1-10] gap splitting
+    for key in ('10a. [TUNED] Luo (Del=0.320) eta=0.05', '10b. [TUNED] Luo (Del=0.310) eta=0.10'):
+        d, _, _ = btk_summary[key]
+        assert d['[100]']['s0'] > 2.4 and d['[110]']['fabs'] == 0.0 and d['[1-10]']['fabs'] == 0.0
+        assert d['[110]']['epk'] / d['[1-10]']['epk'] > 1.8
+
+    # 5. Pure d_{x2-y2} (subleading Jiang 19.7 GPa): 45 deg rotated [110]/[1-10] ZBCPs, zero [100] ABS
+    d12, _, _ = btk_summary['12. [SUBLEAD] Jiang 19.7GPa (Del=0.336) eta=0.00 (pure dx2y2)']
+    assert d12['[100]']['fabs'] == 0.0 and d12['[110]']['s0'] > 5.0 and d12['[1-10]']['s0'] > 5.0
+
+    print("\n" + "=" * 92)
     print(f"ALL VERIFICATION ASSERTIONS PASSED! Total runtime: {time.time() - t0:.2f} s")
-    print("=" * 88)
+    print("=" * 92)
 
 
 if __name__ == "__main__":

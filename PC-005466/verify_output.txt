@@ -1,77 +1,106 @@
 
 ==============================================================================
-PART A: FIXED-x (x = 0) DISORDER & APICAL-OXYGEN SCALING (arXiv:2410.02007)
+PART A: FIXED-x DISORDER SCALING & CLEAN-LIMIT MODEL COMPARISON (arXiv:2410.02007)
 ==============================================================================
 [PASS] Fig. S1(c) OLS reproduces published dashed line: u = (0.1029 ± 0.0196) + (0.1540 ± 0.0231)*rho_res (r=0.8176, p_int=2.92e-05, p_slope=1.07e-06)
-[PASS] Conductance-space OLS (N=24): dSigma = (229.0 ± 48.4) S/cm + (0.0914 ± 0.0181)*sigma_min (r=0.7325, p_f_int=4.70e-05, p_dS=1.02e-04)
+[PASS] Conductance-space trends (N=24): OLS dSigma = (229.0 ± 48.4) + (0.0914 ± 0.0181)*sigma_min (r=0.7325); power-law dSigma = (9.01)*sigma_min^(0.506 ± 0.099)
 
   Model comparison [All 24 NdNiO2, N=24]:
-    M1_Kondo_fixed  : RSS=0.68343, AICc= -80.84, params=[0.07] ± [0.0157]
-    M2_Const_u      : RSS=0.15832, AICc=-115.94, params=[0.2153] ± [0.0169]
-    M3_2D_pure      : RSS=0.07233, AICc=-134.74, params=[0.3826] ± [0.0268]
-    M6_3D_pure      : RSS=0.12270, AICc=-122.05, params=[0.4696] ± [0.0507]
-    M4_f_plus_2D    : RSS=0.05316, AICc=-139.50, params=[0.08   0.2483] ± [0.0267 0.0478]
-    M5_Kondo_2D     : RSS=0.05379, AICc=-139.22, params=[0.0166 0.3263] ± [0.006  0.0289]
-    -> Nested F-test (M4 vs M3, f_int > 0): F=7.935, p=0.0100, Delta_AICc=+4.76
+    M1_Kondo_fixed    : RSS=0.68343, s_res=0.1724, AICc= -80.84, BIC= -79.05, params=[0.07] ± [0.0157]
+    M2_Const_u        : RSS=0.15832, s_res=0.0830, AICc=-115.94, BIC=-114.15, params=[0.2153] ± [0.0169]
+    M6_3D_pure        : RSS=0.12270, s_res=0.0730, AICc=-122.05, BIC=-120.27, params=[0.4696] ± [0.0507]
+    M3_2D_const_dS    : RSS=0.07233, s_res=0.0561, AICc=-134.74, BIC=-132.95, params=[0.3826] ± [0.0268]
+    M4_f_plus_constdS : RSS=0.05316, s_res=0.0492, AICc=-139.50, BIC=-137.17, params=[0.08   0.2483] ± [0.0267 0.0478]
+    M5_Kondo_2D       : RSS=0.05379, s_res=0.0494, AICc=-139.22, BIC=-136.88, params=[0.0166 0.3263] ± [0.006  0.0289]
+    M7_PowerLaw_0int  : RSS=0.05407, s_res=0.0496, AICc=-139.09, BIC=-136.76, params=[0.2648 0.5347] ± [0.0122 0.0823]
+    M9_SatPow_0int    : RSS=0.05559, s_res=0.0503, AICc=-138.43, BIC=-136.09, params=[0.3643 0.692 ] ± [0.0242 0.1119]
+    M8_Linear_OLS     : RSS=0.05248, s_res=0.0488, AICc=-139.81, BIC=-137.47, params=[0.1029 0.154 ] ± [0.0196 0.0231]
+    -> Conditional nested F-test (M4 vs M3, assuming uniform dSigma_dis): F=7.935, p=0.0100, Delta_AICc(M3-M4)=+4.76
+    -> Non-nested clean-limit check (zero-intercept M7 vs finite-intercept M4): Delta_AICc(M7-M4)=+0.41, Delta_BIC(M7-M4)=+0.41, Delta_AICc(M9-M4)=+1.08 [INDISTINGUISHABLE!]
 
   Model comparison [STO nonSC only, N=13]:
-    M1_Kondo_fixed  : RSS=0.35885, AICc= -41.47, params=[0.1128] ± [0.0285]
-    M2_Const_u      : RSS=0.07777, AICc= -61.35, params=[0.2404] ± [0.0223]
-    M3_2D_pure      : RSS=0.01331, AICc= -84.30, params=[0.386] ± [0.0202]
-    M6_3D_pure      : RSS=0.03773, AICc= -70.75, params=[0.4622] ± [0.0485]
-    M4_f_plus_2D    : RSS=0.00706, AICc= -89.07, params=[0.0718 0.2749] ± [0.0217 0.0353]
-    M5_Kondo_2D     : RSS=0.00618, AICc= -90.81, params=[0.0215 0.3277] ± [0.0059 0.0201]
-    -> Nested F-test (M4 vs M3, f_int > 0): F=9.731, p=0.0098, Delta_AICc=+4.77
+    M1_Kondo_fixed    : RSS=0.35885, s_res=0.1729, AICc= -41.47, BIC= -41.54, params=[0.1128] ± [0.0285]
+    M2_Const_u        : RSS=0.07777, s_res=0.0805, AICc= -61.35, BIC= -61.42, params=[0.2404] ± [0.0223]
+    M6_3D_pure        : RSS=0.03773, s_res=0.0561, AICc= -70.75, BIC= -70.82, params=[0.4622] ± [0.0485]
+    M3_2D_const_dS    : RSS=0.01331, s_res=0.0333, AICc= -84.30, BIC= -84.37, params=[0.386] ± [0.0202]
+    M4_f_plus_constdS : RSS=0.00706, s_res=0.0253, AICc= -89.07, BIC= -90.04, params=[0.0718 0.2749] ± [0.0217 0.0353]
+    M5_Kondo_2D       : RSS=0.00618, s_res=0.0237, AICc= -90.81, BIC= -91.78, params=[0.0215 0.3277] ± [0.0059 0.0201]
+    M7_PowerLaw_0int  : RSS=0.00739, s_res=0.0259, AICc= -88.48, BIC= -89.45, params=[0.2723 0.5749] ± [0.0078 0.0553]
+    M9_SatPow_0int    : RSS=0.00816, s_res=0.0272, AICc= -87.20, BIC= -88.17, params=[0.3819 0.7788] ± [0.0163 0.0807]
+    M8_Linear_OLS     : RSS=0.00646, s_res=0.0242, AICc= -90.22, BIC= -91.20, params=[0.1065 0.1571] ± [0.0139 0.0143]
+    -> Conditional nested F-test (M4 vs M3, assuming uniform dSigma_dis): F=9.731, p=0.0098, Delta_AICc(M3-M4)=+4.77
+    -> Non-nested clean-limit check (zero-intercept M7 vs finite-intercept M4): Delta_AICc(M7-M4)=+0.59, Delta_BIC(M7-M4)=+0.59, Delta_AICc(M9-M4)=+1.87 [INDISTINGUISHABLE!]
 
   Model comparison [STO all, N=20]:
-    M1_Kondo_fixed  : RSS=0.43780, AICc= -71.73, params=[0.0889] ± [0.0179]
-    M2_Const_u      : RSS=0.11338, AICc= -98.75, params=[0.211] ± [0.0173]
-    M3_2D_pure      : RSS=0.04708, AICc=-116.33, params=[0.356] ± [0.0246]
-    M6_3D_pure      : RSS=0.08682, AICc=-104.09, params=[0.4281] ± [0.0474]
-    M4_f_plus_2D    : RSS=0.03331, AICc=-120.45, params=[0.0777 0.2314] ± [0.0268 0.0456]
-    M5_Kondo_2D     : RSS=0.03169, AICc=-121.45, params=[0.0217 0.2912] ± [0.0073 0.0276]
-    -> Nested F-test (M4 vs M3, f_int > 0): F=7.442, p=0.0138, Delta_AICc=+4.13
+    M1_Kondo_fixed    : RSS=0.43780, s_res=0.1518, AICc= -71.73, BIC= -70.44, params=[0.0889] ± [0.0179]
+    M2_Const_u        : RSS=0.11338, s_res=0.0772, AICc= -98.75, BIC= -97.46, params=[0.211] ± [0.0173]
+    M6_3D_pure        : RSS=0.08682, s_res=0.0676, AICc=-104.09, BIC=-102.80, params=[0.4281] ± [0.0474]
+    M3_2D_const_dS    : RSS=0.04708, s_res=0.0498, AICc=-116.33, BIC=-115.04, params=[0.356] ± [0.0246]
+    M4_f_plus_constdS : RSS=0.03331, s_res=0.0430, AICc=-120.45, BIC=-118.97, params=[0.0777 0.2314] ± [0.0268 0.0456]
+    M5_Kondo_2D       : RSS=0.03169, s_res=0.0420, AICc=-121.45, BIC=-119.97, params=[0.0217 0.2912] ± [0.0073 0.0276]
+    M7_PowerLaw_0int  : RSS=0.03424, s_res=0.0436, AICc=-119.90, BIC=-118.42, params=[0.2535 0.5606] ± [0.0114 0.0829]
+    M9_SatPow_0int    : RSS=0.03613, s_res=0.0448, AICc=-118.83, BIC=-117.34, params=[0.3438 0.7186] ± [0.0221 0.1142]
+    M8_Linear_OLS     : RSS=0.03073, s_res=0.0413, AICc=-122.06, BIC=-120.58, params=[0.0984 0.1474] ± [0.0186 0.0212]
+    -> Conditional nested F-test (M4 vs M3, assuming uniform dSigma_dis): F=7.442, p=0.0138, Delta_AICc(M3-M4)=+4.13
+    -> Non-nested clean-limit check (zero-intercept M7 vs finite-intercept M4): Delta_AICc(M7-M4)=+0.55, Delta_BIC(M7-M4)=+0.55, Delta_AICc(M9-M4)=+1.63 [INDISTINGUISHABLE!]
 
-[PASS] M4 clean-limit + disorder decomposition (All 24): f_int = 0.0800 ± 0.0267, dSigma_dis = 248.3 ± 47.8 S/cm, dG_plane = (0.661 ± 0.127) e^2/(pi h), C_plane = 0.232 over ln(34.5/2)
-[PASS] STO nonSC OLS (N=13): u = (0.1065 ± 0.0139) + (0.1571 ± 0.0143)*rho_res (r=0.9576, p_int=9.70e-06)
+[PASS] Model-conditional M4 fit (assuming uniform dSigma_dis across all 24 films): f_int = 0.0800 ± 0.0267, dSigma_dis = 248.3 ± 47.8 S/cm [dG_plane = (0.661 ± 0.127) e^2/(pi h), C_plane = 0.232]
+[PASS] Zero-intercept M7 fit (u -> 0 as rho_0 -> 0): u = (0.2648 ± 0.0122) * rho_0^(0.5347 ± 0.0823), Delta_AICc(M7-M4) = +0.41 -> finite clean-limit upturn NOT established!
+[PASS] Clean-limit discrimination gap: at cleanest film (rho_0=0.192 mOhm cm), u_M4 - u_M7 = +0.0122 (only 0.25x s_res=0.0492); 1-sigma separation requires rho_0 <= 0.024 mOhm cm.
 [PASS] Fig. S1(d) T_upturn: mean = 34.05 ± 9.00 K (caption: 34.5 ± 9.1 K), correlation with rho_res: r=0.277 (p=0.190, uncorrelated)
 [PASS] Fig. 3(e) XAS excess weight y vs rho_res (N=22): Spearman rho=+0.450 (p=0.0356); SC mean y=0.0692 vs nonSC 0.1536 (Mann-Whitney p=0.0193)
 [PASS] Fig. 6(a) progressive atomic-H reduction V-shape: u(15K): 1.57% (T0) -> 0.93% (+1.0m, min) -> 3.59% (+10.5m, 3.85x); u(10K): 4.23% -> 3.08% -> 7.17%; T_up: 20.2 -> 18.7 -> 24.1 K
-[PASS] Fixed x=0.075 LSAT vs STO (Lee Fig. 2e): f_int ≈ 0.239, dSigma_dis ≈ 83 S/cm
+[PASS] Fixed x=0.075 LSAT vs STO (N=2 films -> dof=0, tests nothing!): raw u=0.255 (LSAT) vs 0.304 (STO), dSigma=1338 vs 389 S/cm (3.44x); M4 exact solve (f_int=0.239, dS=83 S/cm) and zero-intercept M7 solve (a=0.300, b=0.119) BOTH fit with zero residual.
 
 ==============================================================================
-PART B: UNDERDOPED MECHANISM DISCRIMINATION (Lee 2023 & Shao 2023)
+PART B: UNDERDOPED HALL COUNTEREXAMPLE, MR AUDIT & SHAO AUDIT
 ==============================================================================
 [PASS] Lee 2023 SI Table S2 algebraic audit (Eq. 3 residual = 2.71e-20):
-       True mu_e*n_e = 1/(c2*e) [c2=0.240 mOhm cm] = 2.60e+22 (Vs cm)^-1 = 1.292 cm^2/(Vs)/u.c.
-       (Published Eq. 5 mistakenly used c2=0.120 mOhm cm, getting 2x too high: 2.584 vs 2.58)
-       Table S2 dropped factor of 2 in d(mu_h^2)/dT -> wrote c1=c2*e*n_h instead of 2*c1=c2*e*n_h;
-       combined with using c2=0.120 instead of 0.240, the two factor-of-2 errors cancelled in Eq. 6: n_h = 0.194/u.c.
-       Dropped mu_h^0 constant forces: mu_e = 1/(2*c1) = 6.67 cm^2/(Vs), n_e = n_h = 0.194/u.c. (2.4-10x above ARPES/DFT 0.02-0.08/u.c.!)
-       Hard upper bound rho_xx <= c2 = 0.240 mOhm cm — VIOLATED by Fig. 3 rho(0.43 K) = 0.2658 mOhm cm (forces sigma_h < 0 below ~4 K)!
+       True mu_e*n_e = 1/(c2*e) = 1.292 cm^2/(Vs)/u.c. (Eq. 5 mistakenly used c2=0.120 -> 2.584);
+       Dropped factor of 2 in d(mu_h^2)/dT cancelled c2 error in Eq. 6 (n_h = 0.194/u.c.);
+       Restored [mu_h^0] constant forces mu_e = 6.67 cm^2/(Vs), n_e = n_h = 0.194/u.c.,
+       and hard bound rho_xx <= c2 = 0.240 mOhm cm — VIOLATED by rho(0.43 K) = 0.2658 mOhm cm.
 
-[PASS] Lee 2023 x = 0.075 TWO-STAGE UPTURN DISCOVERY:
-       Total dSigma (40 K -> 0.43 K, 0 T) = 1492.6 S/cm (4.019 e^2/(pi h)/plane)
+[PASS] Empirical Stage 1 / Stage 2 crossover in Lee 2023 x = 0.075:
+       Total dSigma (40 -> 0.43 K) = 1492.6 S/cm
        Stage 1 (8-40 K):  dSigma = 800.5 S/cm (53.6%), max|MR(14T)| = 0.84%,
-         d(sxy/B)/d(sxx) = +10.37 ± 1.24 cm^2/Vs (r=+0.973, p=1.11e-03), gamma_H = 4.05 ± 0.32
-       Stage 2 (0.4-8 K): dSigma = 692.1 S/cm (46.4%), MR(14T, 0.43K) = -5.94% (dSigma_MR = 237.8 S/cm = 15.9% of total, 34.4% of Stage 2),
-         d(sxy/B)/d(sxx) = -2.27 ± 0.24 cm^2/Vs (r=-0.978, p=7.21e-04), gamma_H = 1.67 ± 0.04
-[PASS] ARPES-consistent Stage 1 two-band inversion (sig_e=2500 S/cm): mu_h=10.37, mu_e=19.86 cm^2/Vs, n_e=0.039/u.c., d(n_h)(40->8K)=0.024/u.c.
-       Kondo Brillouin nonlinearity at 14 T (T_K=5.0K, T=2.0K): x_Z=1.34, deviation from linearity = 35.1%
-       Kondo Brillouin nonlinearity at 14 T (T_K=5.0K, T=0.43K): x_Z=1.73, deviation from linearity = 45.8%
-       Kondo Brillouin nonlinearity at 14 T (T_K=15.6K, T=0.43K): x_Z=0.59, deviation from linearity = 10.1%
-       Ordinary 2-band (omega_c*tau)^2 at 14 T (mu=10 cm^2/Vs): 0.0196% (linear to <0.02%!)
+         S_Hall = +10.37 ± 1.24 cm^2/Vs (r=+0.973, p=1.11e-03), gamma_H = 4.05 ± 0.32
+       Stage 2 (0.4-8 K): dSigma = 692.1 S/cm (46.4%), MR(14T, 0.43K) = -5.94% (dSigma_MR=237.8 S/cm),
+         S_Hall = -2.27 ± 0.24 cm^2/Vs (r=-0.978, p=7.21e-04), gamma_H = 1.67 ± 0.04
 
-[PASS] Cross-doping Stage 1 verification (Lee 2023 ED Figs. 2 & 4, T = 20-40 K):
-       x=0.050: d(sxy/B)/d(sxx) = +5.58 ± 1.44 cm^2/Vs (r=+0.968), gamma_H = 3.92 ± 0.57
-       x=0.075: d(sxy/B)/d(sxx) = +13.40 ± 1.10 cm^2/Vs (r=+0.997), gamma_H = 5.44 ± 0.42
-       x=0.100: d(sxy/B)/d(sxx) = +8.19 ± 3.25 cm^2/Vs (r=+0.929), gamma_H = 7.35 ± 2.36
+[PASS] REVIEWER 1 COUNTEREXAMPLE VERIFIED (mu_h=10.37, mu_e=19.86, sig_e=2500 S/cm, n_e=0.039/u.c.):
+       50% hole-WL + 50% EEI (linearized):      S_Hall = +10.37 cm^2/Vs, gamma_H = 4.02 ± 0.07 (40K inst. gamma_H=4.58)
+       50% hole-WL + 50% EEI (exact R_Hh=const): S_Hall = +9.63 cm^2/Vs, gamma_H = 3.89 ± 0.08
+       54% hole-WL + 46% EEI (exact R_Hh=const): S_Hall = +10.34 cm^2/Vs, gamma_H = 4.01 ± 0.09 (matches Stage 1 obs!)
+       -> Single-band bound 0 <= gamma_H <= 2 FAILS in multiband metals; Hall alone does NOT exclude hole-band WL + EEI.
+
+[PASS] Stage 1 MR & amplitude audit of 50/50 hole-band WL + EEI (t=4.98 nm, N=15 planes):
+       Amplitude: C_slab_tot = 20.09 (50% WL -> C_slab=10.04 >> 2-3, EXCLUDES single-slab N_eff=1!);
+       Decoupled 15-plane limit: C_plane_WL = C_plane_EEI = 0.670 => F_tilde <= 0.441,
+       Max positive Zeeman EEI MR at 8 K, 14 T (h_Z=2.35, g2=0.420): |dSigma_Z| <= 34.3 S/cm (+0.77%).
+       AAK Nyquist 15-plane hole-WL (sig_h=2000, g=1.71, ell=0.26 nm, vF=2e+05): B_phi,N(8K)=2.99 T -> WL MR=-3.02%, net w/ max Zeeman=-2.25% (vs obs -0.49%)
+       AAK Nyquist 15-plane hole-WL (sig_h=2000, g=1.71, ell=0.26 nm, vF=1e+05): B_phi,N(8K)=5.97 T -> WL MR=-1.23%, net w/ max Zeeman=-0.45% (vs obs -0.49%)
+       AAK Nyquist 15-plane hole-WL (sig_h=2755, g=2.36, ell=0.36 nm, vF=2e+05): B_phi,N(8K)=1.87 T -> WL MR=-4.91%, net w/ max Zeeman=-4.14% (vs obs -0.49%)
+       AAK Nyquist 15-plane hole-WL (sig_h=2755, g=2.36, ell=0.36 nm, vF=1e+05): B_phi,N(8K)=3.74 T -> WL MR=-2.31%, net w/ max Zeeman=-1.54% (vs obs -0.49%)
+       Admissible enhanced dephasing (p=1, N*alpha=10.0): no-Zeeman B_phi(8K)>=8.33 T (L_phi(40K)<=1.99 nm); with max Zeeman cancel B_phi(8K)>=4.38 T (L_phi(40K)<=2.74 nm > ell_h~0.26-0.36 nm!)
+       Admissible enhanced dephasing (p=2, N*alpha=5.0): no-Zeeman B_phi(8K)>=5.26 T (L_phi(40K)<=1.12 nm); with max Zeeman cancel B_phi(8K)>=2.44 T (L_phi(40K)<=1.64 nm > ell_h~0.26-0.36 nm!)
+       At 0.43 K, 14 T (h_Z=43.7, g2=3.52): max positive Zeeman EEI |dSigma_Z| = 288 S/cm,
+       capable of partially compensating low-T HLN WL MR -> Stage 1 MR does NOT uniquely establish correlation-driven hole loss.
+[PASS] Kondo Brillouin nonlinearity at 14 T (T_K=5.0K, T=2.0K): x_Z=1.34, curvature = 35.1% (vs strictly linear rho_yx(B) up to 14 T)
+[PASS] Kondo Brillouin nonlinearity at 14 T (T_K=5.0K, T=0.43K): x_Z=1.73, curvature = 45.8% (vs strictly linear rho_yx(B) up to 14 T)
+[PASS] Kondo Brillouin nonlinearity at 14 T (T_K=15.6K, T=0.43K): x_Z=0.59, curvature = 10.1% (vs strictly linear rho_yx(B) up to 14 T)
+       Ordinary 2-band (omega_c*tau)^2 at 14 T (mu=10 cm^2/Vs): 0.0196%
+
+[PASS] Cross-doping Stage 1 hole-channel localization (Lee 2023 ED Figs. 2 & 4, T = 20-40 K):
+       x=0.050: S_Hall = +5.58 ± 1.44 cm^2/Vs (r=+0.968), gamma_H = 3.92 ± 0.57
+       x=0.075: S_Hall = +13.40 ± 1.10 cm^2/Vs (r=+0.997), gamma_H = 5.44 ± 0.42
+       x=0.100: S_Hall = +8.19 ± 3.25 cm^2/Vs (r=+0.929), gamma_H = 7.35 ± 2.36
 
 [PASS] Shao et al. (2023) [arXiv:2209.06400] quantitative audit (x = 0.12, t = 8.48 nm = 25.44 u.c.):
        beta_film = 6.96 => beta_plane = 0.274 (<< 2), dSigma/dlnT = 101.2 S/cm
-       k_F*ell = 0.91 (< 1), L_T,par(15K) = 2.66 nm, L_T,perp = [0.40, 0.93] nm << t = 8.48 nm (decoupled slices!)
+       k_F*ell = 0.91 (< 1), L_T,par(15K) = 2.66 nm, L_T,perp = [0.40, 0.93] nm << t = 8.48 nm
        Anisotropic MR (10 K, 9 T): MR_perp=-0.95%, MR_par=-0.65% => orbital WL = -0.30% (31.6%), isotropic spin/Kondo = -0.65% (68.4%)
-       In-plane orbital flux suppression per plane (c/ell_B)^2 at 9 T (ell_B=8.55 nm) = 0.0015
+       In-plane orbital flux suppression per plane (c/ell_B)^2 at 9 T = 0.0015
 
 ==============================================================================
 PART C: OVERDOPED COEXISTENCE QUANTIFICATION (x >= 0.25)
@@ -88,11 +117,12 @@ PART C: OVERDOPED COEXISTENCE QUANTIFICATION (x >= 0.25)
        x=0.325: k_F*ell= 3.75, ell=0.58 nm, L_T,par(2K)=14.8 nm, L_T,perp=[2.23, 5.19] nm vs t=5.04 nm
 
 [PASS] Nyquist single-slab 2D HLN upper bound (B = 14 T, alpha = 1):
-       x=0.300 (1 K): HLN_max = 5.87 vs measured 14.68 e^2/(pi h) (2.50x excess => >= 60.0% of 14T MR MUST be magnetic/Kondo!)
-       x=0.300 (2 K): HLN_max = 5.18 vs measured 10.78 e^2/(pi h) (2.08x excess => >= 51.9% of 14T MR MUST be magnetic/Kondo!)
+       x=0.300 (1 K): HLN_max = 5.87 vs measured 14.68 e^2/(pi h) (2.50x excess => >= 60.0% magnetic/Kondo)
+       x=0.300 (1 K) sensitivity (v_F=1-4e5 m/s, k_F=0.5-0.8 A^-1): HLN_max in [4.98, 6.83] => min magnetic share in [53.5%, 66.1%]; even alpha=2 leaves >=20.0%
+       x=0.300 (2 K): HLN_max = 5.18 vs measured 10.78 e^2/(pi h) (2.08x excess => >= 51.9% magnetic/Kondo)
        x=0.325 (2 K): HLN_max = 3.81 vs measured 3.86 e^2/(pi h)
 
-[PASS] Exact defect-proportional Kondo exclusion at 2 K: dSigma_MR(0.325)/dSigma_MR(0.300) = 0.358 < rho_0(0.300)/rho_0(0.325) = 0.449 => eta = dRho_mag(0.325)/dRho_mag(0.300) <= 1.78 < 2.23 (rules out dRho_mag propto rho_0!)
+[PASS] Exact defect-proportional Kondo exclusion at 2 K: dSigma_MR(0.325)/dSigma_MR(0.300) = 0.358 < rho_0(0.300)/rho_0(0.325) = 0.449 => eta <= 1.78 < 2.23
 
 [PASS] Overdoped coexistence fraction summary (x = 0.300 -> x = 0.325):
        Fixed-moment upper mag (eta=1.00, w=1.00): dRho_mag30=2.28 uOhm cm, dG_WL30=2.11 e^2/(pi h)

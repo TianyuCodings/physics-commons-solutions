@@ -1,25 +1,23 @@
 #!/usr/bin/env python3
 """
-Standalone offline verification script for PC-005519:
-  "Direct Microjansky Rest-Frame ~5 GHz Bimodality Census, Non-Circular FIR-SFR
-   Host Subtraction, Resolution of the Palomar-Green Paradox, and Coupled Optical-Radio
-   Relativistic Beaming in Quasars"
+Standalone offline verification script for PC-005519 (Revised):
+  "Non-Detection of Radio-Loudness Bimodality Near R = 10 Across Multi-Tier
+   GHz and 144 MHz Quasar Surveys, Individual FIR-SFR Host Subtraction,
+   Low-z PG/BQS Comparison, and Coupled Optical-Radio Relativistic Beaming"
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY.
 Network calls: NONE (curated real catalog extracts from VizieR, NOIRLab DESI DR1,
   White+2025 arXiv:2507.12046, and Gulati+2025 arXiv:2510.02736 are embedded below).
-Runtime: ~30-45 s on 1 CPU thread. Exits 0 iff all quantitative checks and self-tests pass.
+Runtime: ~60-90 s on 1 CPU thread. Exits 0 iff all quantitative checks and self-tests pass.
 """
 import base64
 import io
+import math
 import time
-import warnings
 import numpy as np
 from scipy.optimize import minimize
 from scipy.special import ndtr
 from scipy.stats import norm, fisher_exact, mannwhitneyu
-
-warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 SEED = 20260519
 INV_SQRT2PI = 1.0 / np.sqrt(2.0 * np.pi)
@@ -57,6 +55,7 @@ def count_modes(x, p, xmin=-1.8, xmax=4.4, rel_floor=1e-4):
     x0 = maxima[0][0] if maxima else float(xs[np.argmax(ps)])
     return 1, x0, np.nan, np.nan, 1.0
 
+
 def pav_poisson_lrt(counts):
     y = np.asarray(counts, dtype=np.float64)
     yr = y[::-1].copy()
@@ -76,6 +75,7 @@ def pav_poisson_lrt(counts):
     g2 = float(2.0 * np.sum(y[pos] * np.log(y[pos] / np.maximum(lam[pos], 1e-12))))
     return g2, lam
 
+
 def pav_pvalue(counts, rng, B=5000):
     g2, lam = pav_poisson_lrt(counts)
     if g2 <= 1e-12:
@@ -83,6 +83,7 @@ def pav_pvalue(counts, rng, B=5000):
     sim = rng.poisson(lam[None, :], size=(B, len(counts)))
     g2s = np.array([pav_poisson_lrt(r)[0] for r in sim])
     return g2, float(np.mean(g2s >= g2)), lam
+
 
 def build_forced_gauss_kernel(S_obs, eS_obs, f44, z_arr, nu_obs_ghz, yg, alpha_r=-0.7, f_cal=0.05):
     """Cell-integrated Gaussian linear-flux kernel (zero high-SNR aliasing; handles negative fluxes)."""
@@ -102,6 +103,7 @@ def build_forced_gauss_kernel(S_obs, eS_obs, f44, z_arr, nu_obs_ghz, yg, alpha_r
     K_c = np.maximum(dF, 0.0) / (np.log(10.0) * S_m)
     return np.maximum(np.where(du < 0.25, K_m, K_c), 1e-300)
 
+
 def build_censored_kernel(z_arr, f44, f_obs, ef_obs, s_lim, nu_obs_ghz, yg, alpha_r=-0.7, f_cal=0.05, sig_lim=0.08):
     """Left-censored log-flux kernel for catalog detections + 5-sigma upper limits."""
     dy = yg[1] - yg[0]
@@ -114,6 +116,7 @@ def build_censored_kernel(z_arr, f44, f_obs, ef_obs, s_lim, nu_obs_ghz, yg, alph
     pdf_d = INV_SQRT2PI * np.exp(-0.5 * z_d * z_d) / s_err
     cdf_nd = ndtr((ll - lS_pred) / s_err)
     return np.maximum(np.where(det[:, None], pdf_d, cdf_nd) * dy, 1e-300)
+
 
 def build_joint_2band_ghz_kernel(z_arr, f44, f3, ef3, rms3, f14, rms14, yg, alpha_mode="emp_rq", n_alpha=35, eps_miss=0.005):
     """Joint 2-band GHz-only (VLA-COSMOS 3.0 + 1.4 GHz) spectral-index-marginalized rest-frame 5 GHz kernel."""
@@ -158,6 +161,7 @@ def build_joint_2band_ghz_kernel(z_arr, f44, f3, ef3, rms3, f14, rms14, yg, alph
         K_tot += w * (L3 * L14) * dy
     return np.maximum(K_tot, 1e-300)
 
+
 def fit_m2_lbfgs(K, yg, inits=None):
     dy = yg[1] - yg[0]
     if inits is None:
@@ -194,6 +198,28 @@ def fit_m2_lbfgs(K, yg, inits=None):
         if best is None or r.fun < best.fun:
             best = r
     return best
+
+
+def build_spline_basis(yg, n_knots=29):
+    G = len(yg)
+    knots = np.linspace(-2.0, 4.2, n_knots)
+    B = np.zeros((G, n_knots))
+    for j in range(n_knots):
+        if j > 0:
+            s = (yg >= knots[j - 1]) & (yg <= knots[j])
+            B[s, j] = (yg[s] - knots[j - 1]) / (knots[j] - knots[j - 1])
+        if j < n_knots - 1:
+            s = (yg >= knots[j]) & (yg <= knots[j + 1])
+            B[s, j] = (knots[j + 1] - yg[s]) / (knots[j + 1] - knots[j])
+    B[yg < knots[0], 0] = 1.0
+    B[yg > knots[-1], -1] = 1.0
+    D2 = np.zeros((n_knots - 2, n_knots))
+    for j in range(n_knots - 2):
+        D2[j, j] = 1.0
+        D2[j, j + 1] = -2.0
+        D2[j, j + 2] = 1.0
+    return knots, B, D2
+
 
 def fit_parametric_and_spline(K, yg, n_knots=29, lam_smooth=2.0):
     dy = yg[1] - yg[0]
@@ -246,21 +272,8 @@ def fit_parametric_and_spline(K, yg, n_knots=29, lam_smooth=2.0):
         if r2u.fun < r2.fun:
             r2 = r2u; p2 = eval_m2(r2.x); m2_modes = count_modes(yg, p2)
 
-    # Non-parametric penalized log-spline: Free vs Strictly Unimodal Envelope (including k0=0 boundary!)
-    G = len(yg)
-    knots = np.linspace(-2.0, 4.2, n_knots)
-    B = np.zeros((G, n_knots))
-    for j in range(n_knots):
-        if j > 0:
-            s = (yg >= knots[j - 1]) & (yg <= knots[j])
-            B[s, j] = (yg[s] - knots[j - 1]) / (knots[j] - knots[j - 1])
-        if j < n_knots - 1:
-            s = (yg >= knots[j]) & (yg <= knots[j + 1])
-            B[s, j] = (knots[j + 1] - yg[s]) / (knots[j + 1] - knots[j])
-    B[yg < knots[0], 0] = 1.0; B[yg > knots[-1], -1] = 1.0
-    D2 = np.zeros((n_knots - 2, n_knots))
-    for j in range(n_knots - 2):
-        D2[j, j] = 1.0; D2[j, j + 1] = -2.0; D2[j, j + 2] = 1.0
+    # Non-parametric penalized log-spline: Free vs Strictly Unimodal Envelope
+    knots, B, D2 = build_spline_basis(yg, n_knots=n_knots)
     P_mat = 2.0 * lam_smooth * (D2.T @ D2)
 
     def eval_f(f):
@@ -288,7 +301,6 @@ def fit_parametric_and_spline(K, yg, n_knots=29, lam_smooth=2.0):
         M = np.zeros((n_knots, n_knots))
         for k in range(k0): M[k, k:k0] = -1.0
         for k in range(k0 + 1, n_knots): M[k, k0 + 1:k + 1] = -1.0
-        # Warm-start d from positive monotone steps of f_free around k0!
         d_init = np.full(n_knots, 0.25)
         for k in range(k0):
             d_init[k] = np.sqrt(max(f_free[k + 1] - f_free[k], 1e-4))
@@ -324,11 +336,135 @@ def fit_parametric_and_spline(K, yg, n_knots=29, lam_smooth=2.0):
         "M2_uni_params": r2u.x,
     }
 
+
+def fit_flexible_bimodal_profile(K, yg, x_valleys, d_targets, n_knots=29):
+    """Unpenalized shape-flexible bimodal log-spline profile LRT on full unbinned kernel K.
+    Allows an arbitrary monotone heavy right tail above the secondary peak so the test probes
+    the valley itself rather than Gaussian tail mismatch."""
+    dy = yg[1] - yg[0]
+    knots, B, _ = build_spline_basis(yg, n_knots=n_knots)
+
+    def eval_f_unpen(f):
+        lp = B @ f; lp -= np.max(lp)
+        e = np.exp(lp); Z = np.sum(e) * dy
+        p = np.maximum(e / Z, 1e-300)
+        q = np.maximum(K @ p, 1e-300)
+        ll = float(np.sum(np.log(q)))
+        gp = -(K.T @ (1.0 / q))
+        glp = p * (gp - np.sum(gp * p) * dy)
+        gf = B.T @ glp
+        return -ll, gf, ll, p
+
+    # Unpenalized unimodal baseline
+    k_p1 = int(np.argmin(np.abs(knots - (-0.45))))
+    best_uni = (-1e18, None)
+    for k0 in range(max(0, k_p1 - 2), min(n_knots, k_p1 + 3)):
+        M = np.zeros((n_knots, n_knots))
+        for k in range(k0): M[k, k:k0] = -1.0
+        for k in range(k0 + 1, n_knots): M[k, k0 + 1:k + 1] = -1.0
+        def obj_u(d):
+            val, gf, _, _ = eval_f_unpen(M @ (d * d))
+            return val, 2.0 * d * (M.T @ gf)
+        ru = minimize(obj_u, np.full(n_knots, 0.35), jac=True, method="L-BFGS-B", options={"maxiter": 500, "ftol": 1e-12})
+        f_u = M @ (ru.x * ru.x)
+        _, _, llu, _ = eval_f_unpen(f_u)
+        if llu > best_uni[0]:
+            best_uni = (llu, f_u)
+    ll_uni_max, f_uni = best_uni
+
+    # Analytic-gradient bimodal fit with valley at k_v, 2nd peak at k_p2, depth <= D_max
+    results = []
+    for xv_tgt in x_valleys:
+        k_v = int(np.argmin(np.abs(knots - xv_tgt)))
+        for d_max in d_targets:
+            gap = -np.log(d_max)
+            best_ll = -1e18
+            best_x2 = np.nan
+            best_d_act = np.nan
+            for dk in [1, 2, 3]:
+                k_p2 = k_v + dk
+                if k_p2 >= n_knots - 2:
+                    continue
+                # f = M_b @ (d^2) + c_b, where step [k_v -> k_p2] has total rise >= gap!
+                # Specifically, assign base shift +gap on knots >= k_p2 (linearly interpolated across k_v..k_p2)
+                # and free non-negative rises d[k]^2 on every step in [k_v, k_p2-1].
+                # Wait: to allow arbitrary rise split while keeping sum >= gap, use softmax for base gap split:
+                nL = k_p1
+                nD = k_v - k_p1
+                nR = k_p2 - k_v
+                nT = n_knots - 1 - k_p2
+                # Build linear map from step vector s (len n_knots-1) to f (f[k_p1]=0):
+                L_mat = np.zeros((n_knots, n_knots - 1))
+                for k in range(k_p1 - 1, -1, -1):
+                    L_mat[k, k:k_p1] = -1.0  # f[k] = -sum_{j=k}^{k_p1-1} s_j (rising toward k_p1)
+                for k in range(k_p1 + 1, k_v + 1):
+                    L_mat[k, k_p1:k] = -1.0  # descending from k_p1 to k_v
+                for k in range(k_v + 1, k_p2 + 1):
+                    L_mat[k, k_p1:k_v] = -1.0
+                    L_mat[k, k_v:k] = +1.0   # rising from k_v to k_p2
+                for k in range(k_p2 + 1, n_knots):
+                    L_mat[k, k_p1:k_v] = -1.0
+                    L_mat[k, k_v:k_p2] = +1.0
+                    L_mat[k, k_p2:k] = -1.0  # descending after k_p2
+
+                # Parameterize steps: s_j = u_j^2 for non-rise steps; for rise steps (k_v..k_p2-1),
+                # rise_tot = gap + u_re^2, distributed via softmax([0, v_1..v_{nR-1}])
+                nV = nR - 1
+                def obj_bi(th):
+                    aL = th[:nL]
+                    aD = th[nL:nL + nD]
+                    u_re = th[nL + nD]
+                    vR = th[nL + nD + 1:nL + nD + 1 + nV]
+                    aT = th[nL + nD + 1 + nV:]
+                    tot_rise = gap + u_re * u_re
+                    if nR == 1:
+                        sm = np.array([1.0])
+                    else:
+                        lg = np.concatenate([[0.0], vR])
+                        lg -= np.max(lg)
+                        sm = np.exp(lg); sm /= np.sum(sm)
+                    s_vec = np.concatenate([aL * aL, aD * aD, tot_rise * sm, aT * aT])
+                    f = L_mat @ s_vec
+                    nll, gf, _, _ = eval_f_unpen(f)
+                    gs = L_mat.T @ gf
+                    g_aL = 2.0 * aL * gs[:nL]
+                    g_aD = 2.0 * aD * gs[nL:nL + nD]
+                    gs_R = gs[nL + nD:nL + nD + nR]
+                    g_re = np.array([2.0 * u_re * float(np.dot(gs_R, sm))])
+                    if nR > 1:
+                        dot_r = float(np.dot(gs_R, sm))
+                        g_vR = tot_rise * sm[1:] * (gs_R[1:] - dot_r)
+                    else:
+                        g_vR = np.zeros(0)
+                    g_aT = 2.0 * aT * gs[nL + nD + nR:]
+                    return nll, np.concatenate([g_aL, g_aD, g_re, g_vR, g_aT])
+
+                aL0 = np.array([np.sqrt(max(f_uni[k + 1] - f_uni[k], 0.05)) for k in range(nL)])
+                aD0 = np.array([np.sqrt(max(f_uni[k] - f_uni[k + 1], 0.05)) for k in range(k_p1, k_v)])
+                aT0 = np.array([np.sqrt(max(f_uni[k] - f_uni[k + 1], 0.05)) for k in range(k_p2, n_knots - 1)])
+                th0 = np.concatenate([aL0, aD0, [0.0], np.zeros(nV), aT0])
+                rb = minimize(obj_bi, th0, jac=True, method="L-BFGS-B", options={"maxiter": 400, "ftol": 1e-12})
+                # Recover f and actual dip
+                aL = rb.x[:nL]; aD = rb.x[nL:nL+nD]; u_re = rb.x[nL+nD]
+                vR = rb.x[nL+nD+1:nL+nD+1+nV]; aT = rb.x[nL+nD+1+nV:]
+                if nR == 1:
+                    sm = np.array([1.0])
+                else:
+                    lg = np.concatenate([[0.0], vR]); lg -= np.max(lg); sm = np.exp(lg); sm /= np.sum(sm)
+                f_opt = L_mat @ np.concatenate([aL*aL, aD*aD, (gap + u_re*u_re)*sm, aT*aT])
+                _, _, ll_b, p_b = eval_f_unpen(f_opt)
+                if ll_b > best_ll:
+                    best_ll = ll_b
+                    best_x2 = float(knots[k_p2])
+                    best_d_act = float(count_modes(yg, p_b)[4])
+            results.append((float(knots[k_v]), d_max, best_x2, best_d_act, float(2.0 * (ll_uni_max - best_ll))))
+    return ll_uni_max, results
+
+
 def fit_hurdle_agn(K, L0, yg, n_knots=29, lam_smooth=2.0):
     """Zero-inflated (hurdle) pure-AGN model: p(R_AGN) = pi0 * delta(R_AGN=0) + (1-pi0) * p_AGN(log10 R_AGN)."""
     dy = yg[1] - yg[0]
     N = K.shape[0]
-    # No-hurdle single log-normal baseline (k=2) to verify zero-AGN point mass pi0 > 0
     def nll_c1(th):
         m, ls = th; s = np.exp(ls)
         p = norm.pdf(yg, m, s); p = np.maximum(p, 1e-300); p /= (p.sum() * dy)
@@ -337,7 +473,6 @@ def fit_hurdle_agn(K, L0, yg, n_knots=29, lam_smooth=2.0):
                         bounds=[(-2.0, 2.0), (np.log(0.15), np.log(3.0))])
                for mu0 in (-1.5, -0.5, 0.0) for s0 in (0.6, 1.3)], key=lambda r: r.fun)
 
-    # Hurdle single log-normal H1 (k=3)
     def nll_h1(th):
         lp0, m, ls = th; p0 = 1.0 / (1.0 + np.exp(-lp0)); s = np.exp(ls)
         p = norm.pdf(yg, m, s); p = np.maximum(p, 1e-300); p /= (p.sum() * dy)
@@ -346,7 +481,6 @@ def fit_hurdle_agn(K, L0, yg, n_knots=29, lam_smooth=2.0):
     rh1 = min([minimize(nll_h1, [lp0, mu0, np.log(s0)], method="L-BFGS-B", bounds=b1)
                for lp0 in (-0.5, 0.5) for mu0 in (-1.0, 0.0, 0.5) for s0 in (0.6, 1.2)], key=lambda r: r.fun)
 
-    # Hurdle strictly unimodal skew-t H-skt (k=5)
     def nll_hskt(th):
         lp0, mu, lsL, lsR, lnu = th; p0 = 1.0 / (1.0 + np.exp(-lp0))
         sL, sR, nu = np.exp(lsL), np.exp(lsR), 0.5 + np.exp(lnu)
@@ -358,7 +492,6 @@ def fit_hurdle_agn(K, L0, yg, n_knots=29, lam_smooth=2.0):
     rhskt = min([minimize(nll_hskt, [rh1.x[0], mu0, np.log(0.4), np.log(0.5), np.log(1.5)], method="L-BFGS-B", bounds=bskt)
                  for mu0 in (-0.5, 0.0, 0.3)], key=lambda r: r.fun)
 
-    # Hurdle two-component Gaussian mixture H2 (k=6)
     def eval_h2(th):
         lp0, lw, m1, ls1, dm, ls2 = th
         p0 = 1.0 / (1.0 + np.exp(-lp0)); w = 1.0 / (1.0 + np.exp(-lw))
@@ -378,21 +511,7 @@ def fit_hurdle_agn(K, L0, yg, n_knots=29, lam_smooth=2.0):
     ]], key=lambda r: r.fun)
     _, p2 = eval_h2(rh2.x)
 
-    # Non-parametric hurdle penalized log-spline: Free vs Strictly Unimodal p_AGN
-    G = len(yg)
-    knots = np.linspace(-2.0, 4.2, n_knots)
-    B = np.zeros((G, n_knots))
-    for j in range(n_knots):
-        if j > 0:
-            s = (yg >= knots[j - 1]) & (yg <= knots[j])
-            B[s, j] = (yg[s] - knots[j - 1]) / (knots[j] - knots[j - 1])
-        if j < n_knots - 1:
-            s = (yg >= knots[j]) & (yg <= knots[j + 1])
-            B[s, j] = (knots[j + 1] - yg[s]) / (knots[j + 1] - knots[j])
-    B[yg < knots[0], 0] = 1.0; B[yg > knots[-1], -1] = 1.0
-    D2 = np.zeros((n_knots - 2, n_knots))
-    for j in range(n_knots - 2):
-        D2[j, j] = 1.0; D2[j, j + 1] = -2.0; D2[j, j + 2] = 1.0
+    knots, B, D2 = build_spline_basis(yg, n_knots=n_knots)
     P_mat = 2.0 * lam_smooth * (D2.T @ D2)
 
     def eval_hf(x):
@@ -445,6 +564,7 @@ def fit_hurdle_agn(K, L0, yg, n_knots=29, lam_smooth=2.0):
         "NP_2dObj": float(max(0.0, 2.0 * (best_u - obj_f))),
     }
 
+
 def additive_sf_agn_pdf(y_grid, mu_sf, sig_sf, v_grid, g_agn, n_gl=64):
     dy = y_grid[1] - y_grid[0]
     log2 = np.log10(2.0)
@@ -472,6 +592,7 @@ def additive_sf_agn_pdf(y_grid, mu_sf, sig_sf, v_grid, g_agn, n_gl=64):
 
     p = np.maximum(t1 + t2, 1e-300)
     return p / (p.sum() * dy)
+
 
 def mojave_beamed_pdf(v_grid, g_parent, gam_max=20.0, slope_g=-1.5, regime="Core_plus_Lobe",
                       f_c5=0.15, p_r=2.0, eta_opt=0.0, p_opt=3.2, beta_qlf=1.0, b_opt_max=None,
@@ -518,6 +639,25 @@ def mojave_beamed_pdf(v_grid, g_parent, gam_max=20.0, slope_g=-1.5, regime="Core
     return g_out / (g_out.sum() * dv), mean_boost
 
 
+def simulate_pav_noisy(p_true, yg, z_c, f44_c, dlognu, rms_c, fcal_c, is_f, edges, thr, rng, n_trials=2000, sig_alpha=0.28):
+    """Forward-simulate PAV G^2 with realistic flux measurement noise + spectral-index scatter + 5-sigma catalog cuts."""
+    dy = yg[1] - yg[0]
+    cdf = np.cumsum(p_true) * dy
+    cdf /= cdf[-1]
+    n_comp = len(z_c)
+    g2s = np.empty(n_trials, dtype=np.float64)
+    for t in range(n_trials):
+        y_true = np.interp(rng.random(n_comp), cdf, yg)
+        al_true = -0.7 + sig_alpha * rng.standard_normal(n_comp)
+        S_true = f44_c * (10.0 ** (y_true + al_true * dlognu))
+        S_obs = S_true + np.hypot(rms_c, fcal_c * S_true) * rng.standard_normal(n_comp)
+        det = np.where(is_f, S_obs > 0.0, S_obs >= 5.0 * rms_c)
+        y_rec = np.log10(np.maximum(S_obs, 1e-12) / f44_c) - (-0.7) * dlognu
+        h, _ = np.histogram(y_rec[det & (y_rec >= thr)], bins=edges)
+        g2s[t] = pav_poisson_lrt(h)[0]
+    return g2s
+
+
 # =========================================================================
 # 2. Main Offline Verification Pipeline
 # =========================================================================
@@ -527,19 +667,53 @@ def main():
     d = np.load(io.BytesIO(base64.b64decode(EMBEDDED_NPZ_B64)))
     yg = np.linspace(-2.5, 4.5, 281); dy = yg[1] - yg[0]
 
-    print("=" * 80)
-    print("PC-005519 OFFLINE VERIFICATION SUITE (Direct uJy GHz + FIR + PG + Beaming)")
-    print("=" * 80)
+    print("=" * 84)
+    print("PC-005519 OFFLINE VERIFICATION SUITE (Revised: Tiered Audit + Calibrated Power Grid)")
+    print("=" * 84)
 
     # ---------------------------------------------------------------------
-    # PILLAR 1: DIRECT MICROJANSKY REST-FRAME ~5 GHz CENSUS
+    # 0. TIERED DATASET INVENTORY & SENSITIVITY AUDIT (Reviewer Point 2)
     # ---------------------------------------------------------------------
-    print("\n[Pillar 1] Direct microjansky rest-frame ~5 GHz census (zero 144 MHz extrapolation)")
     kz, kS6, keS6, kSpk = d["k16_z"].astype(float), d["k16_S6"].astype(float), d["k16_eS6"].astype(float), d["k16_S6pk"].astype(float)
     kf44_sed, kf44_spec = d["k16_f44_sed"].astype(float), d["k16_f44_spec"].astype(float)
-    assert len(kz) == 178
+    cz, cf44, cM44 = d["cos_z"].astype(float), d["cos_f44"].astype(float), d["cos_M44"].astype(float)
+    cf3, cef3, crms3, cres3 = d["cos_f3"].astype(float), d["cos_ef3"].astype(float), d["cos_rms3"].astype(float), d["cos_res3"]
+    cf14, crms14 = d["cos_f14"].astype(float), d["cos_rms14"].astype(float)
+    cgz, crw1 = d["cos_gz"].astype(float), d["cos_rw1"].astype(float)
+    xz, xf44, xM44 = d["xmm_z"].astype(float), d["xmm_f44"].astype(float), d["xmm_M44"].astype(float)
+    xf13, xrms13, xnu13 = d["xmm_f13"].astype(float), d["xmm_rms13"].astype(float), d["xmm_nu13"].astype(float)
+    xgz, xrw1 = d["xmm_gz"].astype(float), d["xmm_rw1"].astype(float)
+    wz, wf44, ws13, we13 = d["w25_z"].astype(float), d["w25_f44"].astype(float), d["w25_s13"].astype(float), d["w25_e13"].astype(float)
+    s8z, s8f44, s8M44, s8f14, s8rms14 = d["s82_z"].astype(float), d["s82_f44"].astype(float), d["s82_M44"].astype(float), d["s82_f14"].astype(float), d["s82_rms14"].astype(float)
+    bz, bf44, bM44, bgz, bf144 = d["boo_z"].astype(float), d["boo_f44"].astype(float), d["boo_M44"].astype(float), d["boo_gz"].astype(float), d["boo_f144"].astype(float)
+    bslim = float(d["boo_slim144"][0])
+    pg_z, pg_R = d["pg_z"].astype(float), d["pg_R"].astype(float)
+    su_z, su_Mi, su_fi, su_R, su_BH = d["sdss_u_z"].astype(float), d["sdss_u_Mi"].astype(float), d["sdss_u_fi"], d["sdss_u_R44"].astype(float), d["sdss_u_BH"].astype(float)
+    sb_z, sb_Mi, sb_B, sb_ug, sb_gi, sb_fi, sb_R = d["sdss_b_z"].astype(float), d["sdss_b_Mi"].astype(float), d["sdss_b_B"].astype(float), d["sdss_b_ug"].astype(float), d["sdss_b_gi"].astype(float), d["sdss_b_fi"], d["sdss_b_R44"].astype(float)
 
-    k16_fits = {}
+    n_tier1_opt = len(kz) + len(cz) + len(xz)
+    n_tier1_all = n_tier1_opt + len(wz)
+    n_non_pg_ghz = n_tier1_all + len(s8z)
+    n_non_pg_all = n_non_pg_ghz + len(bz)
+    k16_faint_med = float(np.median(keS6[kS6 < 100.0]))
+    print("\n[Dataset Audit] Explicit Tiered Sample Sizes, Frequencies, and Sensitivities")
+    print(f"  Tier 1 (Deep uJy GHz, 2.3-6.2 uJy): K16 6GHz N={len(kz)} (faint med err={k16_faint_med:.2f} uJy, overall med={np.median(keS6):.2f} uJy); "
+          f"COSMOS 3GHz N={len(cz)} (med rms={np.median(crms3):.2f} uJy); XMM-MIGHTEE 1.31GHz N={len(xz)} (med rms={np.median(xrms13):.2f} uJy); "
+          f"White+25 Ks-subset 1.3GHz N={len(wz)} (med err={np.median(we13):.2f} uJy)")
+    print(f"    -> Tier 1 subtotals: {n_tier1_opt} optically selected + {len(wz)} Ks-selected subset = {n_tier1_all} deep uJy GHz rows")
+    print(f"  Tier 2 (Moderate-depth GHz): DESI x VLA Stripe 82 1.4GHz N={len(s8z)} (med rms={np.median(s8rms14):.1f} uJy, det={int(np.sum(s8f14>0))} = {100*np.mean(s8f14>0):.1f}%)")
+    print(f"  Tier 3 (Deep 144 MHz, alpha=-0.7 extrapolated to 5 GHz): DESI x LoTSS Deep Bootes N={len(bz)} (S_lim={bslim:.1f} uJy, 1sig={bslim/5.0:.1f} uJy, det={int(np.sum(bf144>0))} = {100*np.mean(bf144>0):.1f}%)")
+    print(f"    -> Total non-PG survey rows: {n_non_pg_all} ({n_non_pg_ghz} GHz-band + {len(bz)} 144 MHz extrapolated)")
+    print(f"  Separate Benchmarks (NOT pooled into unimodal total): PG/BQS 5GHz N={len(pg_z)} (strong gap!), SDSS DR7Q Uni==1 FIRST N={len(su_z)} (bright-band subset N={len(sb_z)})")
+    assert n_tier1_opt == 1795 and n_tier1_all == 1898 and len(s8z) == 13188 and len(bz) == 2586
+    assert n_non_pg_ghz == 15086 and n_non_pg_all == 17672 and len(pg_z) == 84 and len(su_z) == 5653
+    assert abs(np.median(crms3) - 2.44) < 0.05 and abs(np.median(xrms13) - 6.20) < 0.05
+    assert abs(np.median(we13) - 2.29) < 0.05 and abs(np.median(s8rms14) - 65.0) < 0.5
+
+    # ---------------------------------------------------------------------
+    # PILLAR 1: DIRECT MICROJANSKY GHz CENSUS + CALIBRATED POWER GRID
+    # ---------------------------------------------------------------------
+    print("\n[Pillar 1] Tier 1 Deep uJy GHz census (K16, COSMOS-3GHz, MIGHTEE XMM-LSS) + Tiers 2-3")
     for lbl, flx, f44u, al in [
         ("total_SED_a-0.7", kS6, kf44_sed, -0.7),
         ("total_SED_a0.0", kS6, kf44_sed, 0.0),
@@ -548,7 +722,6 @@ def main():
     ]:
         K = build_forced_gauss_kernel(flx, keS6, f44u, kz, 6.0, yg, alpha_r=al)
         fit = fit_parametric_and_spline(K, yg)
-        k16_fits[lbl] = fit
         print(f"  K16 {lbl:22s}: N={fit['N']} dBIC(M1-M2)={fit['dBIC_M1_M2']:+5.1f} dBIC(skt-M2)={fit['dBIC_skt_M2']:+5.2f} "
               f"mu1={fit['mu1']:+.3f} s1={fit['s1']:.3f} M2_2dLL={fit['M2_2dLL']:.2f} NP_2dObj={fit['NP_2dObj']:.2f} (dip={fit['NP_dip']:.3f})")
         assert fit["dBIC_skt_M2"] < -2.0 and fit["M2_2dLL"] < 0.05 and fit["NP_2dObj"] <= 0.35
@@ -556,7 +729,7 @@ def main():
     logR5_k16 = np.log10(kS6 * ((5.0 / (6.0 * (1.0 + kz))) ** (-0.7)) / kf44_sed)
     edges_k = np.arange(0.00, 3.75, 0.25)
     hk, _ = np.histogram(logR5_k16, bins=edges_k)
-    g2_k, p_k, lam_k = pav_pvalue(hk, rng, B=5000)
+    g2_k, p_k, _ = pav_pvalue(hk, rng, B=5000)
     print(f"  K16 PAV (logR5>=0.00): G2={g2_k:.2f}, p={p_k:.4f}, counts={hk.tolist()}")
     assert g2_k < 3.5 and p_k > 0.70
 
@@ -585,10 +758,10 @@ def main():
         else:
             def nu_(th):
                 lw1, a1, la1, da1, la2 = th
-                ww = 1/(1+np.exp(-lw1)); sa1, sa2 = np.exp(la1), np.exp(la2); a2 = a1+np.exp(da1)
-                if sa1<0.08 or sa2<0.08 or sa1>2.5 or sa2>3.5 or a2>5.0: return 1e12
-                pp = (1-ww)*norm.pdf(yg_b0, a1, sa1) + ww*norm.pdf(yg_b0, a2, sa2)
-                pp = np.maximum(pp, 1e-300); pp /= (pp.sum()*dy_b0)
+                ww = 1 / (1 + np.exp(-lw1)); sa1, sa2 = np.exp(la1), np.exp(la2); a2 = a1 + np.exp(da1)
+                if sa1 < 0.08 or sa2 < 0.08 or sa1 > 2.5 or sa2 > 3.5 or a2 > 5.0: return 1e12
+                pp = (1 - ww) * norm.pdf(yg_b0, a1, sa1) + ww * norm.pdf(yg_b0, a2, sa2)
+                pp = np.maximum(pp, 1e-300); pp /= (pp.sum() * dy_b0)
                 if count_modes(yg_b0, pp)[0] >= 2: return 1e12
                 return -float(np.sum(np.log(Ks @ pp)))
             ru = minimize(nu_, f_kb["M2_uni_params"], method="Nelder-Mead", options={"maxiter": 500})
@@ -598,10 +771,6 @@ def main():
     assert p_boot_k16 > 0.25
 
     # DESI DR1 x VLA-COSMOS 3 GHz (N=803 total; 780 in 0.2<=z<3.4)
-    cz, cf44, cM44 = d["cos_z"].astype(float), d["cos_f44"].astype(float), d["cos_M44"].astype(float)
-    cf3, cef3, crms3, cres3 = d["cos_f3"].astype(float), d["cos_ef3"].astype(float), d["cos_rms3"].astype(float), d["cos_res3"]
-    cf14, crms14 = d["cos_f14"].astype(float), d["cos_rms14"].astype(float)
-    cgz, crw1 = d["cos_gz"].astype(float), d["cos_rw1"].astype(float)
     m_c0 = (cz >= 0.2) & (cz < 3.4)
     for lbl, msk in [
         ("ALL_z02_34", m_c0),
@@ -628,9 +797,6 @@ def main():
         assert fit["NP_2dObj"] < 0.05 and fit["M2_2dLL"] < 0.05
 
     # DESI DR1 x MIGHTEE XMM-LSS 1.31 GHz (N=814 total; 788 in 0.2<=z<3.4)
-    xz, xf44, xM44 = d["xmm_z"].astype(float), d["xmm_f44"].astype(float), d["xmm_M44"].astype(float)
-    xf13, xrms13, xnu13 = d["xmm_f13"].astype(float), d["xmm_rms13"].astype(float), d["xmm_nu13"].astype(float)
-    xgz, xrw1 = d["xmm_gz"].astype(float), d["xmm_rw1"].astype(float)
     m_x0 = (xz >= 0.2) & (xz < 3.4)
     for lbl, msk in [
         ("ALL_z02_34", m_x0),
@@ -649,51 +815,135 @@ def main():
               f"dBIC(skt-M2)={fit['dBIC_skt_M2']:+5.1f} skt_mu={fit['skt_mu']:+.2f} peak={fit['NP_peak']:+.2f} M2_2dLL={fit['M2_2dLL']:.2f} NP_2dObj={fit['NP_2dObj']:.2f}")
         assert fit["NP_2dObj"] <= 0.40
 
-    # Pooled Direct uJy GHz Complete-Tail PAV & Injection-Recovery Exclusion Bound (K16 + COSMOS-3GHz + XMM-MIGHTEE)
-    logR_c_lim = np.log10((5.0 * crms3) * ((5.0 / (3.0 * (1.0 + cz))) ** (-0.7)) / cf44)
-    logR_c_det = np.where(cf3 > 0, np.log10(cf3 * ((5.0 / (3.0 * (1.0 + cz))) ** (-0.7)) / cf44), np.nan)
-    logR_x_lim = np.log10((5.0 * xrms13) * ((5.0 / (xnu13 * (1.0 + xz))) ** (-0.7)) / xf44)
-    logR_x_det = np.where(xf13 > 0, np.log10(xf13 * ((5.0 / (xnu13 * (1.0 + xz))) ** (-0.7)) / xf44), np.nan)
-    mc_comp = m_c0 & (logR_c_lim <= 0.50)
-    mx_comp = m_x0 & (logR_x_lim <= 0.50)
-    pool_vals = np.concatenate([logR5_k16[logR5_k16 >= 0.50], logR_c_det[mc_comp & (logR_c_det >= 0.50)], logR_x_det[mx_comp & (logR_x_det >= 0.50)]])
-    n_tot_comp = len(kz) + int(mc_comp.sum()) + int(mx_comp.sum())
-    edges_p = np.arange(0.50, 3.75, 0.25)
-    hp, _ = np.histogram(pool_vals, bins=edges_p)
-    g2_p, p_p, lam_p = pav_pvalue(hp, rng, B=5000)
-    g2_p95 = float(np.quantile([pav_poisson_lrt(rng.poisson(lam_p))[0] for _ in range(4000)], 0.95))
-    obs_p = np.concatenate([[n_tot_comp - hp.sum()], hp])
-    idx_p = [(yg >= a) & (yg < b) for a, b in zip(edges_p[:-1], edges_p[1:])]
-    def nll_p(th):
-        lw, m1, ls1, m2, ls2 = th
-        w = 1/(1+np.exp(-lw)); s1, s2 = np.exp(ls1), np.exp(ls2)
-        if s1 < 0.2 or s1 > 0.9 or s2 < 0.3 or s2 > 2.0 or m1 < -1.0 or m1 > 0.3 or m2 < 1.0 or m2 > 3.2: return 1e12
-        p = (1-w)*norm.pdf(yg, m1, s1) + w*norm.pdf(yg, m2, s2); p /= (p.sum()*dy)
-        bp = np.maximum(np.array([p[yg < 0.50].sum()*dy] + [p[m].sum()*dy for m in idx_p]), 1e-30); bp /= bp.sum()
-        lam = n_tot_comp * bp
-        return float(np.sum(lam - obs_p * np.log(lam)))
-    rp = minimize(nll_p, [-2.7, -0.25, np.log(0.55), 2.0, np.log(0.8)], method="Nelder-Mead", options={"maxiter": 2500})
-    wp, m1p, s1p = 1/(1+np.exp(-rp.x[0])), rp.x[1], np.exp(rp.x[2])
-    print(f"  POOLED Direct uJy GHz complete tail (N_comp={n_tot_comp}, N>=0.5={hp.sum()}): G2={g2_p:.2f}, p={p_p:.4f}, counts={hp.tolist()}")
-    assert g2_p < 0.20 and p_p > 0.85
-    for d_t in [0.25, 0.40, 0.55, 0.70]:
-        lo_s, hi_s = 0.12, 1.40
-        for _ in range(25):
-            ms = 0.5*(lo_s+hi_s)
-            pt = (1-wp)*norm.pdf(yg, m1p, s1p) + wp*norm.pdf(yg, 2.0, ms); pt /= (pt.sum()*dy)
-            if count_modes(yg, pt)[4] < d_t: lo_s = ms
-            else: hi_s = ms
-        pt = (1-wp)*norm.pdf(yg, m1p, s1p) + wp*norm.pdf(yg, 2.0, 0.5*(lo_s+hi_s)); pt /= (pt.sum()*dy)
-        mc = count_modes(yg, pt)
-        bp = np.array([pt[m].sum()*dy for m in idx_p]); bp /= bp.sum()
-        sg2 = np.array([pav_poisson_lrt(rng.poisson(hp.sum() * bp))[0] for _ in range(2000)])
-        p_ex, p_95 = float(np.mean(sg2 > g2_p)), float(np.mean(sg2 > g2_p95))
-        print(f"    GHz Inj-Rec D={mc[4]:.2f} (xmin={mc[2]:+.2f}): P(G2>obs)={p_ex:.3f}, 95%-det-power={p_95:.3f}")
-        if d_t <= 0.55:
-            assert p_ex >= 0.95
+    # Pooled Tier 1 Direct uJy GHz Unbinned Likelihood (N = 178 + 780 + 788 = 1746) + Shape-Flexible Bimodal Profile
+    K_pool = np.vstack([
+        build_forced_gauss_kernel(kS6, keS6, kf44_sed, kz, 6.0, yg, alpha_r=-0.7),
+        build_censored_kernel(cz[m_c0], cf44[m_c0], cf3[m_c0], cef3[m_c0], 5.0 * crms3[m_c0], 3.0, yg, alpha_r=-0.7),
+        build_censored_kernel(xz[m_x0], xf44[m_x0], xf13[m_x0], xrms13[m_x0], 5.0 * xrms13[m_x0], xnu13[m_x0], yg, alpha_r=-0.7, f_cal=0.06),
+    ])
+    fit_pool = fit_parametric_and_spline(K_pool, yg)
+    print(f"  POOLED Tier-1 Direct uJy GHz unbinned (N={fit_pool['N']}): dBIC(M1-M2)={fit_pool['dBIC_M1_M2']:+.1f} "
+          f"dBIC(skt-M2)={fit_pool['dBIC_skt_M2']:+.2f} M2_2dLL={fit_pool['M2_2dLL']:.2f} NP_2dObj={fit_pool['NP_2dObj']:.2f} peak={fit_pool['NP_peak']:+.2f}")
+    assert fit_pool["N"] == 1746 and fit_pool["M2_2dLL"] < 0.05 and fit_pool["NP_2dObj"] < 0.05 and fit_pool["dBIC_skt_M2"] < -8.0
 
-    # DESI DR1 x VLA Stripe 82 1.4 GHz (N=13,188) & LoTSS Deep Bootes (N=2,586)
-    s8z, s8f44, s8M44, s8f14, s8rms14 = d["s82_z"].astype(float), d["s82_f44"].astype(float), d["s82_M44"].astype(float), d["s82_f14"].astype(float), d["s82_rms14"].astype(float)
+    ll_uni_flex, flex_res = fit_flexible_bimodal_profile(K_pool, yg, x_valleys=[0.88, 1.10, 1.32, 1.54], d_targets=[0.10, 0.25, 0.40, 0.55])
+    print(f"  Shape-flexible unpenalized bimodal log-spline profile on Tier-1 K_pool (ll_uni={ll_uni_flex:.2f}):")
+    for xv, dm, x2, da, d2 in flex_res:
+        print(f"    valley x_v={xv:+.2f}, D<={dm:.2f} (best x2={x2:+.2f}, D_act={da:.2f}): 2dLL(uni-bi)={d2:+6.2f}")
+        if abs(xv - 1.10) < 0.05 and abs(dm - 0.55) < 0.01:
+            assert d2 < 3.84, "Moderate D=0.55 dip near R=10 is NOT excluded at 95% CL even in unbinned flexible spline!"
+
+    # Calibrated 2D PAV Power & CL_s Grids (Reviewer Point 1: WITH measurement noise + empirical alpha scatter!)
+    print("\n[Pillar 1b] Calibrated 2D PAV Non-Detection & Power Grids (noise + empirical sigma_alpha=0.28)")
+    logR_c_lim = np.log10((5.0 * crms3) * ((5.0 / (3.0 * (1.0 + cz))) ** (-0.7)) / cf44)
+    logR_c_det = np.where(cf3 > 0, np.log10(np.maximum(cf3, 1e-12) * ((5.0 / (3.0 * (1.0 + cz))) ** (-0.7)) / cf44), np.nan)
+    logR_x_lim = np.log10((5.0 * xrms13) * ((5.0 / (xnu13 * (1.0 + xz))) ** (-0.7)) / xf44)
+    logR_x_det = np.where(xf13 > 0, np.log10(np.maximum(xf13, 1e-12) * ((5.0 / (xnu13 * (1.0 + xz))) ** (-0.7)) / xf44), np.nan)
+    logR_s_lim = np.log10((5.0 * s8rms14) * ((5.0 / (1.4 * (1.0 + s8z))) ** (-0.7)) / s8f44)
+    logR_s_det = np.where(s8f14 > 0, np.log10(np.maximum(s8f14, 1e-12) * ((5.0 / (1.4 * (1.0 + s8z))) ** (-0.7)) / s8f44), np.nan)
+    k16_therm = np.sqrt(np.maximum(keS6 * keS6 - (0.03 * kS6) ** 2, 4.1 ** 2))
+    m_s0 = (s8z >= 0.2) & (s8z < 3.4)
+
+    rng_pav = np.random.default_rng(SEED + 1)
+    for pool_lbl, inc_s82 in [
+        ("Tier-1 Deep uJy GHz (K16+COSMOS+XMM)", False),
+        ("All Direct GHz (Tier-1 + Stripe82 1.4GHz)", True),
+    ]:
+        thr = 0.50
+        mc = m_c0 & (logR_c_lim <= thr)
+        mx = m_x0 & (logR_x_lim <= thr)
+        ms = m_s0 & (logR_s_lim <= thr) if inc_s82 else np.zeros(len(s8z), dtype=bool)
+        vals = [logR5_k16[logR5_k16 >= thr], logR_c_det[mc & (logR_c_det >= thr)], logR_x_det[mx & (logR_x_det >= thr)]]
+        zs, f44s = [kz, cz[mc], xz[mx]], [kf44_sed, cf44[mc], xf44[mx]]
+        nus = [np.full(len(kz), 6.0), np.full(mc.sum(), 3.0), xnu13[mx]]
+        rmss = [k16_therm, crms3[mc], xrms13[mx]]
+        fcals = [np.full(len(kz), 0.05), np.full(mc.sum(), 0.05), np.full(mx.sum(), 0.06)]
+        forced = [np.ones(len(kz), dtype=bool), np.zeros(mc.sum(), dtype=bool), np.zeros(mx.sum(), dtype=bool)]
+        if inc_s82:
+            vals.append(logR_s_det[ms & (logR_s_det >= thr)])
+            zs.append(s8z[ms]); f44s.append(s8f44[ms]); nus.append(np.full(ms.sum(), 1.4))
+            rmss.append(s8rms14[ms]); fcals.append(np.full(ms.sum(), 0.06)); forced.append(np.zeros(ms.sum(), dtype=bool))
+        pool_v = np.concatenate(vals)
+        z_c, f44_c, nu_c = np.concatenate(zs), np.concatenate(f44s), np.concatenate(nus)
+        rms_c, fcal_c, is_f = np.concatenate(rmss), np.concatenate(fcals), np.concatenate(forced)
+        n_comp = len(z_c)
+        dlognu = np.log10(nu_c * (1.0 + z_c) / 5.0)
+        edges_p = np.arange(thr, 3.75, 0.25)
+        hp, _ = np.histogram(pool_v, bins=edges_p)
+        g2_p, p_p, lam_p = pav_pvalue(hp, rng_pav, B=10000)
+        null_g2 = np.array([pav_poisson_lrt(rng_pav.poisson(lam_p))[0] for _ in range(10000)])
+        g2_q95 = float(np.quantile(null_g2, 0.95))
+        cl_b = float(np.mean(null_g2 <= g2_p + 1e-12))
+        print(f"  {pool_lbl}: N_comp={n_comp} (N[0.5,3.5)={hp.sum()}, N>=0.5={len(pool_v)}, N>=1.0={int(np.sum(pool_v>=1.0))}), "
+              f"G2={g2_p:.2f}, p={p_p:.4f}, G2_q95={g2_q95:.2f}, CL_b={cl_b:.3f}, counts={hp.tolist()}")
+        assert g2_p < 0.20 and p_p > 0.85
+
+        # Baseline 2G fit for Family A (generalizing #11811)
+        obs_p = np.concatenate([[n_comp - hp.sum()], hp])
+        idx_p = [(yg >= a) & (yg < b) for a, b in zip(edges_p[:-1], edges_p[1:])]
+        def nll_p(th):
+            lw, m1, ls1, m2, ls2 = th
+            w = 1 / (1 + np.exp(-lw)); s1, s2 = np.exp(ls1), np.exp(ls2)
+            if s1 < 0.2 or s1 > 0.9 or s2 < 0.3 or s2 > 2.0 or m1 < -1.0 or m1 > 0.3 or m2 < 1.0 or m2 > 3.2: return 1e12
+            p = (1 - w) * norm.pdf(yg, m1, s1) + w * norm.pdf(yg, m2, s2); p /= (p.sum() * dy)
+            bp = np.maximum(np.array([p[yg < thr].sum() * dy] + [p[m].sum() * dy for m in idx_p]), 1e-30); bp /= bp.sum()
+            lam = n_comp * bp
+            return float(np.sum(lam - obs_p * np.log(lam)))
+        rp = minimize(nll_p, [-2.7, -0.25, np.log(0.55), 2.0, np.log(0.8)], method="Nelder-Mead", options={"maxiter": 2500})
+        wp, m1p, s1p = 1 / (1 + np.exp(-rp.x[0])), rp.x[1], np.exp(rp.x[2])
+
+        # Family A (minor shoulder, w=wp, mu2 in [1.50, 1.75, 2.00, 2.50])
+        print(f"    Family A (minor shoulder w={wp:.3f}, mu1={m1p:+.2f}, s1={s1p:.2f}):")
+        for mu2 in [1.50, 1.75, 2.00, 2.50]:
+            for d_t in [0.25, 0.40, 0.55]:
+                lo_s, hi_s = 0.08, 1.40
+                for _ in range(26):
+                    ms2 = 0.5 * (lo_s + hi_s)
+                    pt = (1 - wp) * norm.pdf(yg, m1p, s1p) + wp * norm.pdf(yg, mu2, ms2); pt /= (pt.sum() * dy)
+                    if count_modes(yg, pt)[4] < d_t: lo_s = ms2
+                    else: hi_s = ms2
+                s2_u = 0.5 * (lo_s + hi_s)
+                pt = (1 - wp) * norm.pdf(yg, m1p, s1p) + wp * norm.pdf(yg, mu2, s2_u); pt /= (pt.sum() * dy)
+                mc_i = count_modes(yg, pt)
+                if abs(mc_i[4] - d_t) > 0.03:
+                    continue
+                bp = np.array([pt[m].sum() * dy for m in idx_p]); bp /= bp.sum()
+                sg0 = np.array([pav_poisson_lrt(rng_pav.poisson(hp.sum() * bp))[0] for _ in range(2500)])
+                sgn = simulate_pav_noisy(pt, yg, z_c, f44_c, dlognu, rms_c, fcal_c, is_f, edges_p, thr, rng_pav, n_trials=2500, sig_alpha=0.28)
+                p_ex0, p95_0 = float(np.mean(sg0 > g2_p)), float(np.mean(sg0 > g2_q95))
+                p_exn, p95_n = float(np.mean(sgn > g2_p)), float(np.mean(sgn > g2_q95))
+                cls_n = float(np.mean(sgn <= g2_p + 1e-12) / cl_b)
+                print(f"      mu2={mu2:.2f} D={mc_i[4]:.2f} (xmin={mc_i[2]:+.2f}): noiseless[P>obs={p_ex0:.3f}, pwr5%={p95_0:.3f}] | noise+a[P>obs={p_exn:.3f}, pwr5%={p95_n:.3f}, CLs={cls_n:.3f}]")
+                if (not inc_s82) and abs(mu2 - 1.50) < 0.01 and abs(d_t - 0.55) < 0.01:
+                    assert 0.72 < p_ex0 < 0.88 and p95_n < 0.12
+                if (not inc_s82) and abs(mu2 - 2.00) < 0.01 and abs(d_t - 0.55) < 0.01:
+                    assert p95_0 < 0.30 and p95_n < 0.25 and cls_n > 0.30
+
+        # Family B (data-matched classical ~7.5% RL mode: w=0.075, mu1=-0.35, s1=0.58; valley right around logR = 1.0)
+        w_b, m1_b, s1_b = 0.075, -0.35, 0.58
+        print(f"    Family B (classical 7.5% RL mode w={w_b:.3f}, mu1={m1_b:+.2f}, s1={s1_b:.2f}; valleys near logR=1.0):")
+        for mu2 in [1.50, 1.75, 2.00]:
+            for d_t in [0.10, 0.25, 0.40, 0.55]:
+                lo_s, hi_s = 0.08, 1.40
+                for _ in range(26):
+                    ms2 = 0.5 * (lo_s + hi_s)
+                    pt = (1 - w_b) * norm.pdf(yg, m1_b, s1_b) + w_b * norm.pdf(yg, mu2, ms2); pt /= (pt.sum() * dy)
+                    if count_modes(yg, pt)[4] < d_t: lo_s = ms2
+                    else: hi_s = ms2
+                s2_u = 0.5 * (lo_s + hi_s)
+                pt = (1 - w_b) * norm.pdf(yg, m1_b, s1_b) + w_b * norm.pdf(yg, mu2, s2_u); pt /= (pt.sum() * dy)
+                mc_i = count_modes(yg, pt)
+                if abs(mc_i[4] - d_t) > 0.03:
+                    continue
+                sgn = simulate_pav_noisy(pt, yg, z_c, f44_c, dlognu, rms_c, fcal_c, is_f, edges_p, thr, rng_pav, n_trials=2500, sig_alpha=0.28)
+                p_exn, p95_n = float(np.mean(sgn > g2_p)), float(np.mean(sgn > g2_q95))
+                cls_n = float(np.mean(sgn <= g2_p + 1e-12) / cl_b)
+                print(f"      mu2={mu2:.2f} D={mc_i[4]:.2f} (xmin={mc_i[2]:+.2f}): noise+a[P>obs={p_exn:.3f}, pwr5%={p95_n:.3f}, CLs={cls_n:.3f}]")
+                if d_t <= 0.25:
+                    assert p95_n >= 0.88 and cls_n < 0.01
+
+    # Tier 2: DESI DR1 x VLA Stripe 82 1.4 GHz (N=13,188, med rms=65 uJy) & Tier 3: LoTSS Deep Bootes 144 MHz (N=2,586)
+    print("\n[Pillar 1c] Tier 2 (Stripe 82 1.4 GHz, med rms=65 uJy) & Tier 3 (Bootes 144 MHz extrapolated)")
     for lbl, msk, pstart in [
         ("z002_020_lowz", s8z < 0.20, 0.50),
         ("z020_080_M44_lt_-22.5", (s8z >= 0.20) & (s8z < 0.80) & (s8M44 < -22.5), 0.75),
@@ -705,15 +955,13 @@ def main():
         K = build_censored_kernel(s8z[msk], s8f44[msk], s8f14[msk], s8rms14[msk], 5.0 * s8rms14[msk], 1.4, yg, alpha_r=-0.7, f_cal=0.06)
         fit = fit_parametric_and_spline(K, yg)
         lr_lim = np.log10((5.0 * s8rms14[msk]) * ((5.0 / (1.4 * (1.0 + s8z[msk]))) ** (-0.7)) / s8f44[msk])
-        lr_det = np.where(s8f14[msk] > 0, np.log10(s8f14[msk] * ((5.0 / (1.4 * (1.0 + s8z[msk]))) ** (-0.7)) / s8f44[msk]), np.nan)
+        lr_det = np.where(s8f14[msk] > 0, np.log10(np.maximum(s8f14[msk], 1e-12) * ((5.0 / (1.4 * (1.0 + s8z[msk]))) ** (-0.7)) / s8f44[msk]), np.nan)
         cm = lr_lim <= pstart
         hs, _ = np.histogram(lr_det[cm & (lr_det >= pstart)], bins=np.arange(pstart, 4.25, 0.25))
         g2s, ps, _ = pav_pvalue(hs, rng, B=5000)
         print(f"  Stripe82 {lbl:32s}: N={fit['N']:4d} det={int(np.sum(s8f14[msk]>0)):3d} ({100*np.mean(s8f14[msk]>0):4.1f}%) NP_2dObj={fit['NP_2dObj']:.2f} PAV(comp={cm.sum():4d}) G2={g2s:.2f} p={ps:.3f}")
         assert fit["NP_2dObj"] <= 1.15 and ps >= 0.05
 
-    bz, bf44, bM44, bgz, bf144 = d["boo_z"].astype(float), d["boo_f44"].astype(float), d["boo_M44"].astype(float), d["boo_gz"].astype(float), d["boo_f144"].astype(float)
-    bslim = float(d["boo_slim144"][0])
     mb0 = (bz >= 0.2) & (bz < 3.4)
     for lbl, msk in [
         ("ALL_z02_34", mb0),
@@ -723,9 +971,9 @@ def main():
         ("Lowz_lt_0.20", bz < 0.20),
         ("Highz_ge_3.40", bz >= 3.40),
     ]:
-        K = build_censored_kernel(bz[msk], bf44[msk], bf144[msk], np.full(msk.sum(), bslim/5.0), np.full(msk.sum(), bslim), 0.144, yg, alpha_r=-0.7, f_cal=0.08, sig_lim=0.12)
+        K = build_censored_kernel(bz[msk], bf44[msk], bf144[msk], np.full(msk.sum(), bslim / 5.0), np.full(msk.sum(), bslim), 0.144, yg, alpha_r=-0.7, f_cal=0.08, sig_lim=0.12)
         fit = fit_parametric_and_spline(K, yg)
-        print(f"  Bootes-Deep {lbl:20s}: N={fit['N']:4d} det={int(np.sum(bf144[msk]>0)):3d} ({100*np.mean(bf144[msk]>0):4.1f}%) skt_mu={fit['skt_mu']:+.2f} peak={fit['NP_peak']:+.2f} NP_2dObj={fit['NP_2dObj']:.2f}")
+        print(f"  Bootes-144MHz {lbl:20s}: N={fit['N']:4d} det={int(np.sum(bf144[msk]>0)):3d} ({100*np.mean(bf144[msk]>0):4.1f}%) skt_mu={fit['skt_mu']:+.2f} peak={fit['NP_peak']:+.2f} NP_2dObj={fit['NP_2dObj']:.2f}")
         assert fit["NP_2dObj"] <= 0.50
 
     # ---------------------------------------------------------------------
@@ -752,7 +1000,6 @@ def main():
     # PILLAR 3: NON-CIRCULAR INDIVIDUAL FIR-SFR HOST SUBTRACTION
     # ---------------------------------------------------------------------
     print("\n[Pillar 3] Non-circular individual FIR-SFR subtraction (White+25 MIGHTEE & VLA-COSMOS)")
-    wz, wf44, ws13, we13 = d["w25_z"].astype(float), d["w25_f44"].astype(float), d["w25_s13"].astype(float), d["w25_e13"].astype(float)
     w_sfr_dict = {
         "MAGPHYS_Delvecchio": d["w25_sSF_mag_delv"].astype(float),
         "Kennicutt_Delvecchio": d["w25_sSF_ken_delv"].astype(float),
@@ -796,13 +1043,9 @@ def main():
     assert p_wdq > 0.45 and p_cdq > 0.85
 
     # ---------------------------------------------------------------------
-    # PILLAR 4: QUANTITATIVE RESOLUTION OF THE 37-YEAR PG/BQS PARADOX
+    # PILLAR 4: PG/BQS COMPARISON & UNRESOLVED GAP DIAGNOSTICS (Reviewer Point 3)
     # ---------------------------------------------------------------------
-    print("\n[Pillar 4] Quantitative resolution of the Palomar-Green (PG/BQS) bimodality paradox")
-    pg_z, pg_R = d["pg_z"].astype(float), d["pg_R"].astype(float)
-    su_z, su_Mi, su_fi, su_R, su_BH = d["sdss_u_z"].astype(float), d["sdss_u_Mi"].astype(float), d["sdss_u_fi"], d["sdss_u_R44"].astype(float), d["sdss_u_BH"].astype(float)
-    sb_z, sb_Mi, sb_B, sb_ug, sb_gi, sb_fi, sb_R = d["sdss_b_z"].astype(float), d["sdss_b_Mi"].astype(float), d["sdss_b_B"].astype(float), d["sdss_b_ug"].astype(float), d["sdss_b_gi"].astype(float), d["sdss_b_fi"], d["sdss_b_R44"].astype(float)
-
+    print("\n[Pillar 4] Palomar-Green (PG/BQS) vs. complete low-z SDSS/K16 samples (gap remains unresolved)")
     h_pg, _ = np.histogram(np.log10(pg_R), bins=np.arange(0.0, 3.75, 0.25))
     g2_pg, p_pg, _ = pav_pvalue(h_pg, rng, B=10000)
     pg_lo_rl, pg_lo_n = int(np.sum((pg_z < 0.2) & (pg_R >= 10))), int(np.sum(pg_z < 0.2))
@@ -811,7 +1054,7 @@ def main():
     assert g2_pg > 35.0 and p_pg < 1e-3 and pg_lo_rl == 4 and pg_hi_rl == 12
 
     R5_k16 = 10.0 ** logR5_k16
-    k_3_180, k_10_180, k_ge180 = int(np.sum((R5_k16>=3)&(R5_k16<180))), int(np.sum((R5_k16>=10)&(R5_k16<180))), int(np.sum(R5_k16>=180))
+    k_3_180, k_10_180, k_ge180 = int(np.sum((R5_k16 >= 3) & (R5_k16 < 180))), int(np.sum((R5_k16 >= 10) & (R5_k16 < 180))), int(np.sum(R5_k16 >= 180))
     m_s_hi = (su_z >= 0.20) & (su_z < 0.50) & (su_Mi < -24.5)
     s_hi_mid = int(np.sum(m_s_hi & (su_fi > 0) & (su_R >= 10) & (su_R < 180)))
     s_hi_180 = int(np.sum(m_s_hi & (su_fi > 0) & (su_R >= 180)))
@@ -840,14 +1083,22 @@ def main():
     gi_hi = sb_gi[(sb_fi > 0) & (sb_R >= 180)]
     p_mwu = float(mannwhitneyu(gi_mid, gi_rq, alternative="greater").pvalue)
 
-    print(f"  Fisher PG vs K16 6GHz total: [3,180) p={p_f_k3:.3e} | [10,180) p={p_f_k10:.3e}")
+    # Exact analytic multinomial probability for N=24 selection-matched draws
+    p_rq_b, p_mid_b, p_hi_b = (n_buvx - rl_buvx) / n_buvx, mid_buvx / n_buvx, hi_buvx / n_buvx
+    p_rl_exact = sum(math.comb(24, k) * ((p_mid_b + p_hi_b) ** k) * (p_rq_b ** (24 - k)) for k in range(12, 25))
+    p_gap_g12 = (p_hi_b / (p_mid_b + p_hi_b)) ** 12
+    p_joint_exact = sum(math.comb(24, k) * (p_hi_b ** k) * (p_rq_b ** (24 - k)) for k in range(12, 25))
+
+    print(f"  Fisher PG vs K16 6GHz total: [3,180) {k_3_180}/{k_3_180+k_ge180} p={p_f_k3:.3e} | [10,180) {k_10_180}/{k_10_180+k_ge180} p={p_f_k10:.3e}")
     print(f"  Fisher PG(0/12) vs SDSS Uni==1 M_i<-24.5 ({s_hi_mid}/{s_hi_mid+s_hi_180}): p={p_f_smi:.3e} (2x lobe boost: {s_hi_mid_l2}/{s_hi_mid_l2+s_hi_180_l2}, p={p_f_sl2:.3e})")
     print(f"  Fisher PG(12/24) vs SDSS logBH>=9 ({rl_s_bh}/{n_s_bh}={100*rl_s_bh/n_s_bh:.1f}%): RLF p={p_f_bh_rlf:.3f}")
-    print(f"  Fisher PG vs SDSS B<16.2 & UVX(u-g<0.35) (N={n_buvx}, RL={rl_buvx}={100*rl_buvx/n_buvx:.1f}%, [10,180)={mid_buvx}, >=180={hi_buvx}): RLF p={p_f_buvx_rlf:.3f}, gap p={p_f_buvx_gap:.3f}")
+    print(f"  SDSS B<16.2 & UVX(u-g<0.35): N={n_buvx}, RL={rl_buvx} ({100*rl_buvx/n_buvx:.1f}%), mid[10,180)={mid_buvx}, hi>=180={hi_buvx} | Fisher RLF p={p_f_buvx_rlf:.3f}, gap p={p_f_buvx_gap:.3f}")
+    print(f"  Exact multinomial (N=24 from B<16.2+UVX): P(RL>=12)={p_rl_exact:.4f}, P(gap=0|RL=12)={p_gap_g12:.5f}, P(joint RL>=12 & gap=0)={p_joint_exact:.3e}")
     print(f"  Uniform SDSS (g-i)_0: RQ={np.median(gi_rq):+.3f} (N={len(gi_rq)}), Mid[10,180)={np.median(gi_mid):+.3f} (N={len(gi_mid)}), Hi>=180={np.median(gi_hi):+.3f} (N={len(gi_hi)}), MWU p={p_mwu:.3e}")
-    assert p_f_k3 < 2e-5 and p_f_smi < 1e-5 and p_f_sl2 < 1e-4 and p_f_buvx_rlf > 0.25 and p_f_buvx_gap > 0.05 and p_mwu < 2e-4
+    assert p_f_k3 < 2e-5 and p_f_smi < 1e-5 and p_f_sl2 < 1e-4 and p_mwu < 2e-4
+    # Confirm explicitly that selection-matched resampling does NOT explain the PG/BQS joint anomaly:
+    assert p_joint_exact < 1e-4 and mid_buvx == 2 and rl_buvx == 5
 
-    # 10,000-trial finite-N Monte Carlo for N=24 at 0.2<=z<0.5
     for tag, pool_R in [
         ("K16_6GHz_total", R5_k16),
         ("SDSS_Uni1_Mi_lt_-24.5", np.where(su_fi[m_s_hi] > 0, su_R[m_s_hi], 0.5)),
@@ -858,11 +1109,19 @@ def main():
         n_gap = np.sum((draws >= 10.0) & (draws < 180.0), axis=1)
         print(f"  PG 10k MC ({tag:22s}): P(RL>=12/24)={np.mean(n_rl>=12):.4f}, P(gap=0|RL>=5)={np.mean(n_gap[n_rl>=5]==0):.4f}, P(joint)={np.mean((n_rl>=12)&(n_gap==0)):.5f}")
 
+    # Sensitivity check at B < 16.5 and B < 17.0 with u-g < 0.35
+    for bcut in [16.5, 17.0]:
+        m_bc = (sb_z >= 0.20) & (sb_z < 0.50) & (sb_B < bcut) & (sb_ug < 0.35)
+        rr = np.where(sb_fi[m_bc] > 0, sb_R[m_bc], 0.5)
+        nb = int(m_bc.sum()); nr = int(np.sum(rr >= 10)); nm = int(np.sum((rr >= 10) & (rr < 180))); nh = int(np.sum(rr >= 180))
+        pj = sum(math.comb(24, k) * ((nh / nb) ** k) * (((nb - nr) / nb) ** (24 - k)) for k in range(12, 25))
+        print(f"  SDSS B<{bcut:.1f} & UVX: N={nb}, RL={nr} ({100*nr/nb:.1f}%), mid={nm}, hi={nh}, exact P(joint)={pj:.2e}")
+
     # ---------------------------------------------------------------------
     # PILLAR 5: HIGH-RES MORPHOLOGY + MOJAVE p(Gamma) & COUPLED OPTICAL BEAMING
     # ---------------------------------------------------------------------
     print("\n[Pillar 5] High-res 0.75\" morphology + MOJAVE p(Gamma) & coupled optical synchrotron beaming")
-    logR_c_all = np.where(cf3 > 0, np.log10(cf3 * ((5.0 / (3.0 * (1.0 + cz))) ** (-0.7)) / cf44), np.nan)
+    logR_c_all = np.where(cf3 > 0, np.log10(np.maximum(cf3, 1e-12) * ((5.0 / (3.0 * (1.0 + cz))) ** (-0.7)) / cf44), np.nan)
     res_fracs = []
     for lo, hi in [(-1.0, 0.0), (0.0, 0.5), (0.5, 1.0), (1.0, 1.5), (1.5, 4.0)]:
         m = (cf3 > 0) & (cres3 >= 0) & (logR_c_all >= lo) & (logR_c_all < hi)
@@ -914,12 +1173,12 @@ def main():
     # NUMERICAL CONVERGENCE & LIMITING-CASE SELF-TESTS
     # ---------------------------------------------------------------------
     print("\n[Verification] Independent Monte Carlo CDF, quadrature convergence, and grid convergence")
-    # 1) Importance-sampled 500k MC trapezoidal CDF verification of mojave_beamed_pdf
+    rng_ver = np.random.default_rng(SEED + 99)
     gq, bq = mojave_beamed_pdf(vg_b, ga_bi, gam_max=30.0, regime="Compact_Core", p_r=2.0, eta_opt=3e-4, p_opt=3.2, beta_qlf=3.3)
     cdf_q = np.concatenate([[0.0], np.cumsum(0.5 * (gq[:-1] + gq[1:])) * dv_b])
-    N_mc = 500000
-    u_mc = rng.uniform(np.log(1.001), np.log(30.0), N_mc); g_mc = np.exp(u_mc)
-    t_mc = rng.uniform(0.0, 1.0, N_mc); mu_mc = 1.0 - t_mc * t_mc
+    N_mc = 1000000
+    u_mc = rng_ver.uniform(np.log(1.001), np.log(30.0), N_mc); g_mc = np.exp(u_mc)
+    t_mc = rng_ver.uniform(0.0, 1.0, N_mc); mu_mc = 1.0 - t_mc * t_mc
     Z_g = 2.0 * (1.001 ** (-0.5) - 30.0 ** (-0.5))
     w_ex = ((g_mc ** (-0.5)) * (np.log(30.0) - np.log(1.001)) / Z_g) * (2.0 * t_mc)
     b_mc = np.sqrt(1.0 - 1.0 / (g_mc * g_mc))
@@ -928,19 +1187,17 @@ def main():
     Bopt_mc = (1.0 + 3e-4 * (da_mc ** 3.2)) / (1.0 + 3e-4)
     wt = w_ex * (Bopt_mc ** 2.3)
     b_mc_mean = float(np.mean(wt))
-    v_mc = rng.normal(2.20, s_bi, N_mc) + np.log10(Brad_mc / Bopt_mc)
+    v_mc = rng_ver.normal(2.20, s_bi, N_mc) + np.log10(Brad_mc / Bopt_mc)
     oi = np.argsort(v_mc); wc = np.cumsum(wt[oi]) / np.sum(wt)
     cdf_mc = np.interp(vg_b, v_mc[oi], wc, left=0.0, right=1.0)
     mc_cdf_err = float(np.max(np.abs(cdf_q - cdf_mc)))
     mc_boost_rel = abs(bq - b_mc_mean) / b_mc_mean
 
-    # 2) +1-step beaming quadrature convergence (32x112 -> 48x160) & Gamma->1 identity check
-    gq_hi, bq_hi = mojave_beamed_pdf(vg_b, ga_bi, gam_max=30.0, regime="Compact_Core", p_r=2.0, eta_opt=3e-4, p_opt=3.2, beta_qlf=3.3, n_gam=48, n_mu=160)
+    gq_hi, _ = mojave_beamed_pdf(vg_b, ga_bi, gam_max=30.0, regime="Compact_Core", p_r=2.0, eta_opt=3e-4, p_opt=3.2, beta_qlf=3.3, n_gam=48, n_mu=160)
     quad_err = float(np.max(np.abs(gq - gq_hi)))
     g_id, b_id = mojave_beamed_pdf(vg_b, ga_bi, gam_max=1.0005, eta_opt=0.0, beta_qlf=3.3)
     id_err = float(np.max(np.abs(g_id - ga_bi)))
 
-    # 3) +1-step density grid convergence on Kellermann+2016 (G=141 -> 281 -> 561)
     gconv = []
     for Gc in [141, 281, 561]:
         ygc = np.linspace(-2.5, 4.5, Gc)
@@ -950,11 +1207,10 @@ def main():
     grid_dmu = abs(gconv[2][1] - gconv[1][1])
     grid_dnp = abs(gconv[2][2] - gconv[1][2])
 
-    # 4) PAV antitonic sanity test
     g2_mono, _ = pav_poisson_lrt([100, 60, 30, 15, 8, 4, 2, 1])
     g2_bi, _ = pav_poisson_lrt([100, 30, 5, 5, 25, 30, 10, 2])
 
-    print(f"  500k importance-MC beaming CDF max_err={mc_cdf_err:.2e}, boost rel_err={mc_boost_rel:.2e}")
+    print(f"  1M importance-MC beaming CDF max_err={mc_cdf_err:.2e}, boost rel_err={mc_boost_rel:.2e}")
     print(f"  Beaming quad conv (32x112->48x160)={quad_err:.2e}, Gamma->1 identity err={id_err:.1e}, b_id={b_id:.6f}")
     print(f"  K16 grid conv (141/281/561): mu1={[round(x[1],4) for x in gconv]}, NP_2dObj={[round(x[2],4) for x in gconv]}")
     print(f"  PAV self-test: mono G2={g2_mono:.1e}, bimodal G2={g2_bi:.2f}")

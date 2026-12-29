@@ -1,29 +1,29 @@
 ==================================================================================
-PART 1: THEOREM 1 — PER-INPUT POSTSELECTION LOOPHOLE & CHOI-CONSISTENT RESTORATION
+PART 1: THEOREM 1 — PER-INPUT POSTSELECTION LOOPHOLE & SCOPED CHOI RESTORATION
 ==================================================================================
-[Prop. 1a] Single-Kraus immunity verified across d=3,5,7 (max Tr(C_x)/k = 1.000000 <= 1.0)
+[Prop. 1a] Single-Kraus immunity verified: trusted MUBs max Tr(C_x)/k = 1.000000 <= 1.0; general POVMs max = 1.000000 <= 1.0
 
 [Thm. 1b] Closed-form 2-level MDL entanglement-breaking (TRUE SN = 1) vs Engineer2025 Eq. (4):
-    d   kappa MDL(dB) | W_Bav(ind) False K | W_Bav(Choi) CPTP n=1 bnd | MDL-corr LHS MDL-corr RHS
-    3    10.0   10.00 |     6.0000       1 |      3.0000            6 |     -12.0000      24.0000
-    3    20.0   13.01 |     6.5290       2 |      3.0745            6 |     -21.4195      44.0000
-    3  1000.0   30.00 |     7.7911       2 |      3.8031            6 |    -200.8769    2004.0000
-    5     5.0    6.99 |    10.0744       2 |      2.9633           10 |     -37.6278      18.0000
-    5    10.0   10.00 |    12.5385       2 |      2.2528           10 |     -72.6146      28.0000
-    5   100.0   20.00 |    18.8677       3 |      3.6369           10 |    -291.2301     208.0000
-    5  1000.0   30.00 |    21.0599       4 |      5.1396           10 |    -918.0983    2008.0000
-    6     5.0    6.99 |    12.6427       2 |      2.6427           12 |     -64.7865      20.0000
-    6    10.0   10.00 |    16.4290       2 |      1.4290           12 |    -123.7098      30.0000
-    6   100.0   20.00 |    26.8413       4 |      3.2698           12 |    -483.8730     210.0000
-    6  1000.0   30.00 |    30.4803       5 |      5.6295           12 |   -1487.7117    2010.0000
-    7     5.0    6.99 |    15.3081       2 |      2.2172           14 |     -99.4595      22.0000
-    7    10.0   10.00 |    20.6295       2 |      0.3795           14 |    -189.7053      32.0000
-    7   100.0   20.00 |    36.2290       5 |      2.6063           14 |    -733.1009     212.0000
-    7  1000.0   30.00 |    41.7504       5 |      6.0009           14 |   -2205.6353    2012.0000
-  131     5.0    6.99 |   395.8394       3 |      <= 262          262 |        sound        sound
-  131    10.0   10.00 |   781.3394       5 |      <= 262          262 |        sound        sound
-  131   100.0   20.00 |  6154.4694      46 |      <= 262          262 |        sound        sound
-  131  1000.0   30.00 | 14174.7003     108 |      <= 262          262 |        sound        sound
+    d   kappa MDL(dB) | W_Bav(ind) False K | W_Bav(Choi)  n=1 bnd | MDL-corr LHS MDL-corr RHS
+    3    10.0   10.00 |     6.0000       1 |      3.0000        6 |     -12.0000      24.0000
+    3    20.0   13.01 |     6.5290       2 |      3.0745        6 |     -21.4195      44.0000
+    3  1000.0   30.00 |     7.7911       2 |      3.8031        6 |    -200.8769    2004.0000
+    5     5.0    6.99 |    10.0744       2 |      2.9633       10 |     -37.6278      18.0000
+    5    10.0   10.00 |    12.5385       2 |      2.2528       10 |     -72.6146      28.0000
+    5   100.0   20.00 |    18.8677       3 |      3.6369       10 |    -291.2301     208.0000
+    5  1000.0   30.00 |    21.0599       4 |      5.1396       10 |    -918.0983    2008.0000
+    6     5.0    6.99 |    12.6427       2 |      2.6427       12 |     -64.7865      20.0000
+    6    10.0   10.00 |    16.4290       2 |      1.4290       12 |    -123.7098      30.0000
+    6   100.0   20.00 |    26.8413       4 |      3.2698       12 |    -483.8730     210.0000
+    6  1000.0   30.00 |    30.4803       5 |      5.6295       12 |   -1487.7117    2010.0000
+    7     5.0    6.99 |    15.3081       2 |      2.2172       14 |     -99.4595      22.0000
+    7    10.0   10.00 |    20.6295       2 |      0.3795       14 |    -189.7053      32.0000
+    7   100.0   20.00 |    36.2290       5 |      2.6063       14 |    -733.1009     212.0000
+    7  1000.0   30.00 |    41.7504       5 |      6.0009       14 |   -2205.6353    2012.0000
+  131     5.0    6.99 |   395.8394       3 |      <= 262      262 |        sound        sound
+  131    10.0   10.00 |   781.3394       5 |      <= 262      262 |        sound        sound
+  131   100.0   20.00 |  6154.4694      46 |      <= 262      262 |        sound        sound
+  131  1000.0   30.00 | 14174.7003     108 |      <= 262      262 |        sound        sound
 
 [Thm. 1c-i] Helmert-flag EB (TRUE SN = 1) violation of Morelli Eq. (7) (m=3 and m=d+1):
   d=3, m= 3: limit=5.577350, finite(eps=1e-03) Mor_ind=5.576158 > bnd=5 | Mor_Choi=4.500049 <= 5 (SOUND)
@@ -39,6 +39,23 @@ PART 1: THEOREM 1 — PER-INPUT POSTSELECTION LOOPHOLE & CHOI-CONSISTENT RESTORA
   d=5 (SN<=4), eps=0.20 (kappa=  6.0,  7.8 dB): Mor_6(ind)=25.00033 > 25 (FALSE FULL K=5!) | Mor_6(Choi)=25.00000 (SOUND)
   d=5 (SN<=4), eps=0.10 (kappa= 11.0, 10.4 dB): Mor_6(ind)=25.00737 > 25 (FALSE FULL K=5!) | Mor_6(Choi)=25.00000 (SOUND)
   d=7 (SN<=6), eps=0.05 (kappa= 21.0, 13.2 dB): Mor_8(ind)=49.00401 > 49 (FALSE FULL K=7!) | Mor_8(Choi)=49.00000 (SOUND)
+
+[Thm. 1d(c)] Setting-dependent-loss counterexample on PT steering Eq. (5) (CPTP, SN=1, kappa=1):
+    d | N_0=N_1 p_b|x | S_PT(wb) B_PT(d-1) False K | S_PT(raw) S_PT(Om_B) B_PT(1) | eta_min(1) eta_min(d-1)
+    3 |    1.50  0.50 |   6.0000    5.5439       3 |    3.0000     4.0000  4.7321 |     0.7887       0.9240
+    5 |    2.50  0.50 |  10.0000    9.6481       5 |    5.0000     6.0000  7.2361 |     0.7236       0.9648
+    6 |    3.00  0.50 |  12.0000   11.6769       6 |    6.0000     7.0000  8.4495 |     0.7041       0.9731
+    7 |    3.50  0.50 |  14.0000   13.6989       7 |    7.0000     8.0000  9.6458 |     0.6890       0.9785
+
+[Thm. 1d(b)] PT steering Eq. (5) soundness under setting-independent sum_a E_{a|x} = eta_x Omega_B:
+  d=3, n=1 (12 trials, rank-def Omega_B & eta_1/eta_0=0.37): max Choi err=1.91e-13 | max S_wb/B_PT=0.5374<=1 | max S_ind/corr=0.3892<=1
+  d=5, n=1 (12 trials, rank-def Omega_B & eta_1/eta_0=0.37): max Choi err=1.91e-14 | max S_wb/B_PT=0.3446<=1 | max S_ind/corr=0.2054<=1
+  d=5, n=2 (12 trials, rank-def Omega_B & eta_1/eta_0=0.37): max Choi err=6.22e-15 | max S_wb/B_PT=0.2827<=1 | max S_ind/corr=0.2198<=1
+  d=5, n=4 (12 trials, rank-def Omega_B & eta_1/eta_0=0.37): max Choi err=4.88e-14 | max S_wb/B_PT=0.2733<=1 | max S_ind/corr=0.2610<=1
+  d=6, n=1 (12 trials, rank-def Omega_B & eta_1/eta_0=0.37): max Choi err=1.94e-14 | max S_wb/B_PT=0.2746<=1 | max S_ind/corr=0.1806<=1
+  d=6, n=2 (12 trials, rank-def Omega_B & eta_1/eta_0=0.37): max Choi err=3.34e-14 | max S_wb/B_PT=0.2359<=1 | max S_ind/corr=0.1891<=1
+  d=6, n=5 (12 trials, rank-def Omega_B & eta_1/eta_0=0.37): max Choi err=7.99e-14 | max S_wb/B_PT=0.2128<=1 | max S_ind/corr=0.1921<=1
+  [Thm. 1d(b) tightness] SN=1 channel with setting-independent Omega_B saturates B_PT(d,1) = d+sqrt(d) identically (d=3,5,6).
 
 ==================================================================================
 PART 2: THEOREMS 2 & 3 — MDL CEILINGS, GLOBAL OPTIMALITY & VALENCIA 2020 BENCHMARK
@@ -102,7 +119,7 @@ PART 3B: DYNAMIC MULTI-SCREEN KOLMOGOROV TURBULENCE (BACHMANN 2023 2.5 KM LINK)
 ==================================================================================
   Kolmogorov screen check (N=192, W=0.72m, dx=3.75mm): D_phi(v*t_c=4.72mm) = 0.919 (theory 1.000)
 
-  [r0 = 33 mm, N_sc=7, t_c=3.46 ms, 8 real, 18.4s]
+  [r0 = 33 mm, N_sc=7, t_c=3.46 ms, 8 real, 20.3s]
     Validation vs Bachmann2023: tau_0 = 0.9867 (pub 0.988), delta_0 = 0.9179 (pub 0.901)
     Top-6 SVD taus = [0.9867 0.9852 0.9843 0.9835 0.9826 0.9817] | AO-LG5(t=0): untr=0.3536, trk=0.3880 (FAILS K=5!)
     K=5 inst hold: untr=1.44 t_c (4.98 ms), trk=1.58 t_c (5.46 ms)
@@ -117,7 +134,7 @@ PART 3B: DYNAMIC MULTI-SCREEN KOLMOGOROV TURBULENCE (BACHMANN 2023 2.5 KM LINK)
      3.00 | 0.9562 0.2808 |  0.3550  0.4514 |  0.8304  0.8594
      5.00 | 0.9462 0.2274 |  0.1785  0.2976 |  0.7082  0.7544
 
-  [r0 = 15 mm, N_sc=15, t_c=1.57 ms, 8 real, 29.2s]
+  [r0 = 15 mm, N_sc=15, t_c=1.57 ms, 8 real, 30.6s]
     Validation vs Bachmann2023: tau_0 = 0.9491 (pub 0.954), delta_0 = 0.6566 (pub 0.586)
     Top-6 SVD taus = [0.9491 0.9463 0.942  0.9374 0.9334 0.9299] | AO-LG5(t=0): untr=0.1157, trk=0.2372 (FAILS K=5!)
     K=5 inst hold: untr=1.61 t_c (2.54 ms), trk=1.77 t_c (2.79 ms)
@@ -131,7 +148,7 @@ PART 3B: DYNAMIC MULTI-SCREEN KOLMOGOROV TURBULENCE (BACHMANN 2023 2.5 KM LINK)
      2.00 | 0.8793 0.3275 |  0.6952  0.7485 |  0.9297  0.9425
      3.00 | 0.8445 0.1829 |  0.4102  0.4998 |  0.8747  0.8961
      5.00 | 0.8224 0.0951 |  0.1469  0.2487 |  0.7927  0.8244
-  Turbulence section completed in 48.7s.
+  Turbulence section completed in 51.9s.
 
 ==================================================================================
 PART 4: KILOMETRE-SCALE OPTICAL FIBERS (GRIN MMF + HO-KAHN GUE MDL + OAM FIBERS)
@@ -186,5 +203,5 @@ PART 4: KILOMETRE-SCALE OPTICAL FIBERS (GRIN MMF + HO-KAHN GUE MDL + OAM FIBERS)
   Fixed-pol d=6: F_xtalk=0.9852, F_comb(V=0.975)=0.9646 (thr 0.8333, +13.13 pp) | at 10.7 dB loss: b0_max=0.00231/mode/win (SNR_min=6.14)
 
 ==================================================================================
-ALL ASSERTIONS PASSED CLEANLY IN 62.0 SECONDS.
+ALL ASSERTIONS PASSED CLEANLY IN 65.4 SECONDS.
 ==================================================================================

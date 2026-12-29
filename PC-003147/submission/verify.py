@@ -41,34 +41,59 @@ def verify_pillar_1():
     print("PILLAR 1: KBM BALLOONING-TEARING PARITY-MIXING FLUTTER CLOSURE")
     print("=" * 78)
 
-    # 1A. Numerical verification of ballooning->tearing parity algebra under (x,th)->(-x,-th):
-    # Under flux-tube inversion symmetry around the rational surface x=0:
-    #   ballooning parity: phi_bal(-x) = +phi_bal(x) (even), Apar_bal(-x) = -Apar_bal(x) (odd);
-    #   tearing parity:    Apar_tear(-x) = +Apar_tear(x) (even), phi_tear(-x) = -phi_tear(x) (odd).
-    # With radial scale x ~ 1/(shat*ky*th_rms) so d/dx ~ shat*ky,
-    # {phi_1, Apar_2} = (d_x phi_1)(i ky2 Apar_2) - (i ky1 phi_1)(d_x Apar_2) is purely even (tearing parity).
+    # 1A. Numerical verification of:
+    # (i) Ballooning->tearing parity algebra under (x,theta)->(-x,-theta):
+    #     ballooning parity: phi_bal(-x)=+phi_bal(x) (even), Apar_bal(-x)=-Apar_bal(x) (odd)
+    #     => {phi_1^bal, Apar_2^bal} is purely even (tearing parity).
     x = np.linspace(-4.0 * np.pi, 4.0 * np.pi, 4001)
-    phi_1 = np.exp(-0.5 * (x / 1.8) ** 2)                    # even in x (ballooning)
-    apar_2 = x * np.exp(-0.5 * (x / 2.3) ** 2)               # odd in x (ballooning)
-    dphi_dx = np.gradient(phi_1, x)                          # odd in x
-    dapar_dx = np.gradient(apar_2, x)                        # even in x
-    ky1, ky2, shat = 0.20, 0.30, 0.05
-    bracket = shat * (dphi_dx * ky2 * apar_2 - ky1 * phi_1 * dapar_dx)
+    phi_1 = np.exp(-0.5 * (x / 1.8) ** 2)
+    apar_2 = x * np.exp(-0.5 * (x / 2.3) ** 2)
+    dphi_dx = np.gradient(phi_1, x)
+    dapar_dx = np.gradient(apar_2, x)
+    ky1, ky2 = 0.20, 0.30
+    bracket = dphi_dx * ky2 * apar_2 - ky1 * phi_1 * dapar_dx
     even_part = 0.5 * (bracket + bracket[::-1])
     odd_part = 0.5 * (bracket - bracket[::-1])
-    parity_leak = np.linalg.norm(odd_part) / np.linalg.norm(even_part)
-    bracket_2s = (2.0 * shat) * (dphi_dx * ky2 * apar_2 - ky1 * phi_1 * dapar_dx)
-    shat_ratio = np.linalg.norm(bracket_2s) / np.linalg.norm(bracket)
-    print(f"[1A] Poisson-bracket parity test: ||odd||/||even|| = {parity_leak:.2e}, "
-          f"||S(2*s)||/||S(s)|| = {shat_ratio:.6f}")
+    parity_leak = float(np.linalg.norm(odd_part) / np.linalg.norm(even_part))
+
+    # (ii) Exact flux-tube advection s_hat cancellation:
+    #      k_x(theta, t) = s_hat * k_y * (theta - theta_0(t)) with d(theta_0)/dt = gamma_E / s_hat
+    #      => dk_x/dt = -k_y * gamma_E (independent of s_hat!), and over a symmetric envelope
+    #      and correlation window t in [-tau_c/2, tau_c/2],
+    #      <k_x^2>_eff = s_hat^2 k_y^2 <theta^2> + (1/12) k_y^2 (gamma_E * tau_c)^2.
+    ky_t, gE_t, tau_c = 0.30, 0.05, 4.0
+    th = np.linspace(-40.0, 40.0, 8001)
+    env = np.exp(-0.5 * (th / 10.0) ** 2)
+    env_w = env ** 2
+    env_w /= np.trapezoid(env_w, th)
+    th2_avg = float(np.trapezoid((th ** 2) * env_w, th))
+    t_grid = np.linspace(-0.5 * tau_c, 0.5 * tau_c, 401)
+    dkx_dt_vals = []
+    kx2_shift_err = []
+    for shat in (0.05, 0.10):
+        theta0_t = (gE_t / shat) * t_grid
+        kx_grid = shat * ky_t * (th[:, None] - theta0_t[None, :])
+        dkx_dt = float(np.mean(np.gradient(kx_grid, t_grid, axis=1)))
+        dkx_dt_vals.append(dkx_dt)
+        # Envelope average at each t, then time average over [-tau_c/2, tau_c/2]
+        kx2_t = np.trapezoid((kx_grid ** 2) * env_w[:, None], th, axis=0)
+        kx2_eff_num = float(np.trapezoid(kx2_t, t_grid) / tau_c)
+        kx2_eff_ana = (shat * ky_t) ** 2 * th2_avg + (1.0 / 12.0) * (ky_t * gE_t * tau_c) ** 2
+        kx2_shift_err.append(abs(kx2_eff_num - kx2_eff_ana) / kx2_eff_ana)
+    shat_cancel_diff = abs(dkx_dt_vals[0] - dkx_dt_vals[1])
+    print(f"[1A] Poisson-bracket parity test: ||odd||/||even|| = {parity_leak:.2e}")
+    print(f"     Flux-tube advection check (s_hat=0.05 vs 0.10): dk_x/dt = {dkx_dt_vals[0]:.6f} "
+          f"vs {dkx_dt_vals[1]:.6f} (exact -k_y*gE = {-ky_t*gE_t:.6f}, |diff|={shat_cancel_diff:.2e})")
+    print(f"     Symmetric-envelope <k_x^2>_eff analytic match rel err = {max(kx2_shift_err):.2e}")
     assert parity_leak < 1e-14, "Poisson bracket must be purely even (tearing) parity"
-    assert abs(shat_ratio - 2.0) < 1e-14, "Poisson bracket must scale linearly with shat"
+    assert abs(dkx_dt_vals[0] - (-ky_t * gE_t)) < 1e-14
+    assert shat_cancel_diff < 1e-14, "dk_x/dt must be strictly independent of s_hat"
+    assert max(kx2_shift_err) < 1e-4
 
     # 1B. Najlaoui et al. (PPCF 67, 045016, 2025) JET #75225 (N=13 plotted in Fig. 10 & Fig. 11)
-    # Directly vector-extracted from /Im9 (Fig. 10) and /Im10 (Fig. 11) of najlaoui2025.pdf:
     # (case_id, R/LTi, R/LTe, R/Ln, gE, Qe_es_GKW, Qe_em_GKW, Qe_tot_GKW, Qe_es_TGLF, Qe_em_TGLF, Qe_tot_TGLF)
-    # Note: Case 13 is plotted in Fig. 10 (Qe_tot=4.773) and Fig. 11 Qe(phi)=4.773,
-    #       and absent from both Fig. 11 A_par panels (7 red + 5 blue = 12 markers; Qe_em = 0.000).
+    # All 13 cases have fixed s_hat = 0.05 and gE in {0.00, 0.05} v_th/R_0.
+    # Case 13 has Qe_tot = Qe(phi) = 4.773 and no marker in either Fig. 11 A_par panel (Qe_em = 0.000).
     naj_13 = [
         (7,  3.15, 2.0, 1.2, 0.00,  0.373, -0.118,  0.255, 1.938,  1.426, 3.364),
         (2,  3.15, 2.0, 1.5, 0.00,  1.163,  0.091,  1.254, 2.265,  0.040, 2.305),
@@ -88,7 +113,6 @@ def verify_pillar_1():
         assert abs((r[5] + r[6]) - r[7]) < 0.003
         assert abs((r[8] + r[9]) - r[10]) < 0.003
 
-    # Verify baseline TGLF-SAT2 RMS errors match Najlaoui et al. (2025) Sec. IV.D (Qe: 64.7%)
     qe_tot_gk = np.array([r[7] for r in naj_13])
     qe_es_gk = np.array([r[5] for r in naj_13])
     qe_em_gk = np.array([r[6] for r in naj_13])
@@ -98,24 +122,38 @@ def verify_pillar_1():
     base_tot = rms_rel(qe_tot_gk, qe_tot_tg)
     base_es = rms_rel(qe_es_gk, qe_es_tg)
     base_em = rms_rel(qe_em_gk, qe_em_tg)
-    print(f"[1B] Najlaoui (2025) TGLF-SAT2 baseline (N=13): "
+
+    no12 = [r for r in naj_13 if r[0] != 12]
+    b12_tot = rms_rel([r[7] for r in no12], [r[10] for r in no12])
+    b12_em = rms_rel([r[6] for r in no12], [r[9] for r in no12])
+    c12_tot_share = float(qe_tot_gk[-1] ** 2 / np.sum(qe_tot_gk ** 2) * 100.0)
+    c12_em_share = float(qe_em_gk[-1] ** 2 / np.sum(qe_em_gk ** 2) * 100.0)
+    print(f"[1B] Najlaoui (2025) TGLF-SAT2 baseline (ALL 13): "
           f"Qe_tot={base_tot:.2f}%, Qe(phi)={base_es:.2f}%, Qe(Apar)={base_em:.2f}%")
+    print(f"     TGLF-SAT2 baseline (12 no-C12): Qe_tot={b12_tot:.2f}%, Qe(Apar)={b12_em:.2f}% "
+          f"(Case 12 share: {c12_tot_share:.2f}% tot, {c12_em_share:.2f}% flt)")
     assert abs(base_tot - 64.74) < 0.05
     assert abs(base_em - 100.39) < 0.05
+    assert abs(b12_tot - 55.72) < 0.05
 
-    # Evaluate derived 2-parameter convex parity-mixing closures across all audit subsets:
-    # Model P1-cond: Qe_em = [c1 + c2*(gE/shat)^2] * (Qe_es)^2 / (R/LTe)
-    # Model P1-quad: Qe_em = [c1 + c2*(gE/shat)^2] * (Qe_es)^2
+    # Primary stated closure (Eq. 1, conductive form):
+    #   Qe_em = (c1 + c2 * gE^2) * (Qe_es)^2 / (R/LTe) = c1 * (1 + kE * gE^2) * (Qe_es)^2 / (R/LTe)
+    # Companion sensitivity variant (unscaled form):
+    #   Qe_em = (c1 + c2 * gE^2) * (Qe_es)^2
+    # Note: gE is in normalized units (v_th/R_0); gE_0 = 0.05 is the single non-zero shear level in Najlaoui (2025).
+    gE_ref = 0.05
     subsets = [
-        ("ALL 13",            naj_13),
-        ("12 no-C12",         [r for r in naj_13 if r[0] != 12]),
-        ("12 Fig11-Apar",     [r for r in naj_13 if r[0] != 13]),
-        ("11 no-C12,C13",     [r for r in naj_13 if r[0] not in (12, 13)]),
+        ("ALL 13",        naj_13),
+        ("12 no-C12",     [r for r in naj_13 if r[0] != 12]),
+        ("12 Fig11-Apar", [r for r in naj_13 if r[0] != 13]),
+        ("11 no-C12,C13", [r for r in naj_13 if r[0] not in (12, 13)]),
     ]
     results = {}
-    for m_name, feat_fn in [
-        ("P1-cond: (c1+c2*(gE/s)^2)*es^2/(R/LTe)", lambda es, lte, ge: np.column_stack([es**2 / lte, (ge / 0.05)**2 * es**2 / lte])),
-        ("P1-quad: (c1+c2*(gE/s)^2)*es^2",         lambda es, lte, ge: np.column_stack([es**2,       (ge / 0.05)**2 * es**2])),
+    for key_tag, m_name, feat_fn in [
+        ("P1-cond", "PRIMARY Eq.(1) conductive: (c1 + c2*gE^2) * es^2 / (R/LTe)",
+         lambda es, lte, ge: np.column_stack([es**2 / lte, (ge**2) * es**2 / lte])),
+        ("P1-quad", "COMPANION unscaled variant: (c1 + c2*gE^2) * es^2",
+         lambda es, lte, ge: np.column_stack([es**2, (ge**2) * es**2])),
     ]:
         print(f"\n  --- {m_name} ---")
         for src_label, use_tg in [("GKW-es", False), ("TGLF-es (standalone)", True)]:
@@ -128,18 +166,34 @@ def verify_pillar_1():
                 w, em_in, em_loo = ols_and_loo(feat_fn(es, lte, ge), em)
                 r_in_t, r_in_f = rms_rel(tot, es + em_in), rms_rel(em, em_in)
                 r_lo_t, r_lo_f = rms_rel(tot, es + em_loo), rms_rel(em, em_loo)
-                results[(m_name[:7], src_label[:4], s_name)] = (w, r_in_t, r_in_f, r_lo_t, r_lo_f)
-                print(f"    {src_label:20s} | {s_name:14s}: c1={w[0]:.4f}, c2={w[1]:.4f} (kE={w[1]/w[0]:.2f}) | "
-                      f"IN tot={r_in_t:5.2f}% flt={r_in_f:5.2f}% | LOO tot={r_lo_t:5.2f}% flt={r_lo_f:5.2f}%")
+                kE = w[1] / w[0]
+                boost_05 = kE * (gE_ref ** 2)
+                results[(key_tag, src_label[:4], s_name)] = (w, r_in_t, r_in_f, r_lo_t, r_lo_f)
+                print(f"    {src_label:20s} | {s_name:14s}: c1={w[0]:.4f}, c2={w[1]:7.2f} "
+                      f"(kE*0.05^2={boost_05:.2f}) | IN tot={r_in_t:5.2f}% flt={r_in_f:5.2f}% | "
+                      f"LOO tot={r_lo_t:5.2f}% flt={r_lo_f:5.2f}%")
 
-    # Key assertions vs TGLF-SAT2 baseline and #8695 (which had 86%/154% on 2p GKW-es, 44.9%/73.8% on 3p TGLF no-C12)
-    assert results[("P1-cond", "GKW-", "ALL 13")][3] < 15.0
-    assert results[("P1-cond", "GKW-", "12 Fig11-Apar")][3] < 10.0
-    assert results[("P1-cond", "TGLF", "12 no-C12")][3] < 40.0
-    assert results[("P1-quad", "TGLF", "ALL 13")][3] < 35.0
-    assert results[("P1-quad", "TGLF", "12 Fig11-Apar")][3] < 22.0
+    # Explicit comparison with earlier submission #8695:
+    # On ALL 13 standalone TGLF points, #8695 M4 (3p) = 27.57% tot / 39.31% flt is LOWER than
+    # both P1-cond (39.48%/53.18%) and P1-quad (34.41%/43.13%).
+    # On 12 no-C12 standalone TGLF, both 2p convex closures beat #8695 M4 (44.93%/73.88%).
+    # On ALL 13 GKW-es, both 2p convex closures beat #8695 M2-hybrid (22.56%/40.32%) and M3-hybrid (86.25%/154.14%).
+    assert abs(results[("P1-cond", "GKW-", "ALL 13")][3] - 14.16) < 0.02
+    assert abs(results[("P1-cond", "GKW-", "ALL 13")][4] - 25.30) < 0.02
+    assert abs(results[("P1-cond", "TGLF", "ALL 13")][3] - 39.48) < 0.02
+    assert abs(results[("P1-cond", "TGLF", "ALL 13")][4] - 53.18) < 0.02
+    assert abs(results[("P1-cond", "TGLF", "12 no-C12")][3] - 39.41) < 0.02
+    assert abs(results[("P1-quad", "TGLF", "ALL 13")][3] - 34.41) < 0.02
+    assert abs(results[("P1-quad", "TGLF", "ALL 13")][4] - 43.13) < 0.02
+    assert results[("P1-cond", "TGLF", "ALL 13")][3] > 27.57, "#8695 M4 is lower on all 13 TGLF points"
+    assert results[("P1-quad", "TGLF", "ALL 13")][3] > 27.57, "#8695 M4 is lower on all 13 TGLF points"
+    assert results[("P1-cond", "TGLF", "12 no-C12")][3] < 44.93
+    assert results[("P1-quad", "TGLF", "12 no-C12")][3] < 44.93
 
-    # 1C. Zero-retuning out-of-sample transfer to Najlaoui Fig. 10's 5 GKW-QL runs (gE = 0)
+    # 1C. Hybrid GKW-QL 5 runs (gE = 0, Cases 1, 3, 4, 5, 6 from Najlaoui Fig. 10)
+    # Leave-that-case-out cross-validation: for each test case i, fit c1^(-i) on the remaining
+    # 6 nonlinear GKW gE=0 cases (excluding case i). Also report full-sample (in-sample) c1
+    # and TGLF-trained leave-that-case-out c1 for complete transparency.
     gkwql_5 = [
         # (case, R/LTe, Qe_NL_tot, Qe_GKWQL)
         (6, 2.0,  3.601, 1.960),
@@ -148,20 +202,63 @@ def verify_pillar_1():
         (1, 2.0,  9.711, 4.638),
         (4, 2.5, 11.886, 5.673),
     ]
+    g0_rows = [r for r in naj_13 if r[4] == 0.0]
     q_nl5 = np.array([r[2] for r in gkwql_5])
     q_ql5 = np.array([r[3] for r in gkwql_5])
     lte5 = np.array([r[1] for r in gkwql_5])
-    c1_cond = results[("P1-cond", "GKW-", "ALL 13")][0][0]
-    c1_quad = results[("P1-quad", "GKW-", "ALL 13")][0][0]
     rms_ql_base = rms_rel(q_nl5, q_ql5)
-    rms_ql_cond = rms_rel(q_nl5, q_ql5 + c1_cond * q_ql5**2 / lte5)
-    rms_ql_quad = rms_rel(q_nl5, q_ql5 + c1_quad * q_ql5**2)
-    print(f"\n[1C] Zero-retuning transfer to 5 GKW-QL runs (gE=0): "
-          f"base={rms_ql_base:.2f}% -> P1-cond={rms_ql_cond:.2f}%, P1-quad={rms_ql_quad:.2f}%")
-    assert rms_ql_cond < 30.0 and rms_ql_quad < 29.0
 
-    # 1D. Independent validation on Kumar et al. (NF 61, 036005, 2021) JET #75225 beta_e & shat scans (no fast ions)
-    # Vector-extracted from Figs. 11b & 12b (MW/m^2)
+    gkwql_metrics = {}
+    for mode in ("cond", "quad"):
+        preds_ltco_gk = []
+        preds_ltco_tg = []
+        preds_l5o_gk = []
+        for cid, lte, _, qql in gkwql_5:
+            train = [r for r in g0_rows if r[0] != cid]
+            es_gk_tr = np.array([r[5] for r in train])
+            es_tg_tr = np.array([r[8] for r in train])
+            em_tr = np.array([r[6] for r in train])
+            lte_tr = np.array([r[2] for r in train])
+            x_gk = es_gk_tr ** 2 / lte_tr if mode == "cond" else es_gk_tr ** 2
+            x_tg = es_tg_tr ** 2 / lte_tr if mode == "cond" else es_tg_tr ** 2
+            c1_gk = float(np.dot(x_gk, em_tr) / np.dot(x_gk, x_gk))
+            c1_tg = float(np.dot(x_tg, em_tr) / np.dot(x_tg, x_tg))
+            f_te = qql ** 2 / lte if mode == "cond" else qql ** 2
+            preds_ltco_gk.append(qql + c1_gk * f_te)
+            preds_ltco_tg.append(qql + c1_tg * f_te)
+
+            train_2 = [r for r in g0_rows if r[0] not in {6, 5, 3, 1, 4}]
+            es2 = np.array([r[5] for r in train_2])
+            em2 = np.array([r[6] for r in train_2])
+            lte2 = np.array([r[2] for r in train_2])
+            x2 = es2 ** 2 / lte2 if mode == "cond" else es2 ** 2
+            c1_2 = float(np.dot(x2, em2) / np.dot(x2, x2))
+            preds_l5o_gk.append(qql + c1_2 * f_te)
+
+        c1_in = results[(f"P1-{mode}", "GKW-", "ALL 13")][0][0]
+        f5 = q_ql5 ** 2 / lte5 if mode == "cond" else q_ql5 ** 2
+        preds_in = q_ql5 + c1_in * f5
+        gkwql_metrics[mode] = (
+            rms_rel(q_nl5, preds_ltco_gk),
+            rms_rel(q_nl5, preds_in),
+            rms_rel(q_nl5, preds_ltco_tg),
+            rms_rel(q_nl5, preds_l5o_gk),
+        )
+
+    print(f"\n[1C] Hybrid GKW-QL 5 runs (gE=0, Cases 1,3,4,5,6) — baseline RMS = {rms_ql_base:.2f}%:")
+    print(f"     PRIMARY P1-cond  | leave-that-case-out (GKW c1): {gkwql_metrics['cond'][0]:.2f}% "
+          f"| in-sample full c1: {gkwql_metrics['cond'][1]:.2f}% "
+          f"| LTCO TGLF-es c1: {gkwql_metrics['cond'][2]:.2f}% "
+          f"| leave-all-5-out (C2,C7): {gkwql_metrics['cond'][3]:.2f}%")
+    print(f"     COMPANION P1-quad| leave-that-case-out (GKW c1): {gkwql_metrics['quad'][0]:.2f}% "
+          f"| in-sample full c1: {gkwql_metrics['quad'][1]:.2f}% "
+          f"| LTCO TGLF-es c1: {gkwql_metrics['quad'][2]:.2f}% "
+          f"| leave-all-5-out (C2,C7): {gkwql_metrics['quad'][3]:.2f}%")
+    assert abs(gkwql_metrics["cond"][0] - 29.57) < 0.05
+    assert abs(gkwql_metrics["quad"][0] - 27.87) < 0.05
+
+    # 1D. Independent Kumar et al. (NF 61, 036005, 2021) JET #75225 beta_e & s_hat scans
+    # (no kinetic fast ions, gE = 0, constant R/LTe = 1.99; Figs. 11b & 12b in MW/m^2)
     kumar = [
         # (beta_e, shat, Qe_es, Qe_em)
         (0.02415, 0.05, 0.54062, 0.02202),
@@ -174,16 +271,22 @@ def verify_pillar_1():
     pred_379_lin = (kumar[1][3] / kumar[1][2]) * kumar[2][2]
     err_quad = abs(pred_379_quad - kumar[2][3]) / kumar[2][3] * 100.0
     err_lin = abs(pred_379_lin - kumar[2][3]) / kumar[2][3] * 100.0
-    shat_boost = (kumar[3][3] / kumar[3][2] ** 2) / r_317
-    print(f"[1D] Independent Kumar (2021) JET #75225 validation:")
+    # At gE = 0, Eq. (1) has NO s_hat dependence (constant c1), so it predicts:
+    pred_s010_eq1 = r_317 * kumar[3][2] ** 2
+    err_s010_eq1 = (pred_s010_eq1 - kumar[3][3]) / kumar[3][3] * 100.0
+    shat_data_ratio = (kumar[3][3] / kumar[3][2] ** 2) / r_317
+    print("\n[1D] Independent Kumar (2021) JET #75225 validation (gE = 0, fixed R/LTe = 1.99):")
     print(f"     beta 3.17%->3.80% (shat=0.05): GKW={kumar[2][3]:.4f} MW/m^2 | "
-          f"quad pred={pred_379_quad:.4f} ({err_quad:.1f}% err) vs lin pred={pred_379_lin:.4f} ({err_lin:.1f}% err)")
-    print(f"     shat 0.05->0.10 (beta=3.17%):  (Qe_em/Qe_es^2) increases {shat_boost:.2f}x "
-          f"({r_317:.4f} -> {kumar[3][3]/kumar[3][2]**2:.4f})")
+          f"Eq.(1) quad pred={pred_379_quad:.4f} ({err_quad:.1f}% err) vs lin pred={pred_379_lin:.4f} ({err_lin:.1f}% err)")
+    print(f"     shat 0.05->0.10 (beta=3.17%, gE=0): Eq.(1) has NO s_hat dependence -> "
+          f"pred={pred_s010_eq1:.4f} vs GKW={kumar[3][3]:.4f} MW/m^2 ({err_s010_eq1:+.1f}% err);")
+    print(f"       empirical data ratio (Qe_em/Qe_es^2) rises {shat_data_ratio:.2f}x "
+          f"({r_317:.4f} -> {kumar[3][3]/kumar[3][2]**2:.4f}) [unmodeled s_hat dependence in c1]")
     print(f"     beta=2.42% (near KBM onset):   (Qe_em/Qe_es^2)={kumar[0][3]/kumar[0][2]**2:.4f} "
           f"({r_317/(kumar[0][3]/kumar[0][2]**2):.1f}x below full KBM)")
     assert err_quad < 16.0 and err_lin > 40.0
-    assert 1.7 < shat_boost < 1.9
+    assert 1.7 < shat_data_ratio < 1.9
+    assert abs(err_s010_eq1 - (-44.0)) < 0.2
 
 
 # ==============================================================================
@@ -194,7 +297,8 @@ def verify_pillar_2():
     print("PILLAR 2: HYBRID-KBM STREAMER-SHEARING CLOSURE (STEP & ZHANG 2026)")
     print("=" * 78)
 
-    # Directly vector-extracted from Giacomin et al. (JPP 91, E16, 2025; arXiv:2404.17453) Fig. 10
+    # Directly vector-extracted from Giacomin et al. (JPP 91, E16, 2025; arXiv:2404.17453v2) Figures/fig10.pdf
+    # Verified both coordinates and RGB marker color (red: is_gE_pos=1, black: is_gE_pos=0):
     # (is_gE_pos, Lambda, Q_tot/Q_gB)
     step_20 = [
         (1, 0.1401,    0.446),
@@ -205,27 +309,34 @@ def verify_pillar_2():
         (1, 0.6178,    1.753),
         (0, 0.7220,    9.604),
         (1, 0.7332,    6.949),
-        (0, 0.9217,   13.725),
+        (1, 0.9217,   13.725),
         (0, 0.9703,  157.192),
-        (1, 1.0955,   62.239),
+        (0, 1.0955,   62.239),
         (0, 1.2328,   89.452),
         (0, 1.6299,   12.855),
         (0, 1.8435,   44.299),
         (0, 2.0105,  462.510),
         (0, 2.0888,   82.455),
-        (0, 2.1849,  323.313),
+        (0, 2.1849,  323.314),
         (0, 3.0906,  759.322),
-        (0, 3.5324, 1832.099),
-        (0, 5.0158,  559.308),
+        (0, 3.5324, 1832.097),
+        (0, 5.0158,  559.307),
     ]
     gE_f = np.array([r[0] for r in step_20], dtype=float)
     lam = np.array([r[1] for r in step_20], dtype=float)
     qnl = np.array([r[2] for r in step_20], dtype=float)
     logQ, logL = np.log10(qnl), np.log10(lam)
-    ss_tot = np.sum((logQ - np.mean(logQ)) ** 2)
+    ss_tot = float(np.sum((logQ - np.mean(logQ)) ** 2))
+
+    def se_ols(X, y, w):
+        res = y - X @ w
+        s2 = float(np.sum(res ** 2) / (len(y) - X.shape[1]))
+        return np.sqrt(np.diag(s2 * np.linalg.inv(X.T @ X)))
 
     # 2A. Giacomin (2025) baseline 2-param fit: log10(Q) = log10(Q0) + alpha * log10(Lambda)
-    w_g, p_g_in, p_g_loo = ols_and_loo(np.column_stack([np.ones(20), logL]), logQ)
+    Xg = np.column_stack([np.ones(20), logL])
+    w_g, p_g_in, p_g_loo = ols_and_loo(Xg, logQ)
+    se_g = se_ols(Xg, logQ, w_g)
     r2_g_in = 1.0 - np.sum((logQ - p_g_in) ** 2) / ss_tot
     r2_g_loo = 1.0 - np.sum((logQ - p_g_loo) ** 2) / ss_tot
     rmse_g_in = np.sqrt(np.mean((logQ - p_g_in) ** 2))
@@ -234,12 +345,20 @@ def verify_pillar_2():
     # 2B. Separate fits for sheared (gE>0, N=5) vs unsheared (gE=0, N=15)
     m_sh = gE_f == 1.0
     m_un = gE_f == 0.0
-    w_sh, _, _ = ols_and_loo(np.column_stack([np.ones(m_sh.sum()), logL[m_sh]]), logQ[m_sh])
-    w_un, _, _ = ols_and_loo(np.column_stack([np.ones(m_un.sum()), logL[m_un]]), logQ[m_un])
+    X_sh = np.column_stack([np.ones(int(m_sh.sum())), logL[m_sh]])
+    X_un = np.column_stack([np.ones(int(m_un.sum())), logL[m_un]])
+    w_sh, _, _ = ols_and_loo(X_sh, logQ[m_sh])
+    w_un, _, _ = ols_and_loo(X_un, logQ[m_un])
+    se_sh = se_ols(X_sh, logQ[m_sh], w_sh)
+    se_un = se_ols(X_un, logQ[m_un], w_un)
+    z_sh_vs_2 = (w_sh[1] - 2.0) / se_sh[1]
 
     # 2C. Fixed theoretical quadratic mixing-length alpha=2 + streamer boost F_str = A_str^2 (2 params!)
     y_res2 = logQ - 2.0 * logL
-    w_s, r_s_in, r_s_loo = ols_and_loo(np.column_stack([np.ones(20), 1.0 - gE_f]), y_res2)
+    Xs = np.column_stack([np.ones(20), 1.0 - gE_f])
+    w_s, r_s_in, r_s_loo = ols_and_loo(Xs, y_res2)
+    se_s = se_ols(Xs, y_res2, w_s)
+    t_str = w_s[1] / se_s[1]
     p_s_in, p_s_loo = 2.0 * logL + r_s_in, 2.0 * logL + r_s_loo
     r2_s_in = 1.0 - np.sum((logQ - p_s_in) ** 2) / ss_tot
     r2_s_loo = 1.0 - np.sum((logQ - p_s_loo) ** 2) / ss_tot
@@ -247,18 +366,22 @@ def verify_pillar_2():
     rmse_s_loo = np.sqrt(np.mean((logQ - p_s_loo) ** 2))
 
     # 2D. Check Zhang et al. (2026) Maxwell/Reynolds non-zonal threshold q^2*beta_e vs STEP-EC-HD Table 1
-    q2b_step_mid = 3.5**2 * 0.09  # Psi_n = 0.49: q=3.5, beta_e=0.09
-    print(f"[2A] Giacomin (2025) baseline (2p):  Q0={10**w_g[0]:5.2f}, alpha={w_g[1]:.3f} | "
+    q2b_step_mid = 3.5 ** 2 * 0.09  # Psi_n = 0.49: q=3.5, beta_e=0.09
+    print(f"[2A] Giacomin (2025) baseline (2p):  Q0={10**w_g[0]:5.2f}, alpha={w_g[1]:.3f}+/-{se_g[1]:.3f} | "
           f"IN R2={r2_g_in:.3f} RMSE={rmse_g_in:.3f} dex | LOO R2={r2_g_loo:.3f} RMSE={rmse_g_loo:.3f} dex")
-    print(f"[2B] Regime split — sheared (N=5):   Q0={10**w_sh[0]:5.2f}, alpha={w_sh[1]:.3f} (within 4.1% of alpha=2!)")
-    print(f"     Regime split — unsheared (N=15):Q0={10**w_un[0]:5.2f}, alpha={w_un[1]:.3f} (Maxwell-stress streamer growth)")
-    print(f"[2C] Fixed alpha=2 + Streamer (2p):  Q0_sh={10**w_s[0]:5.2f}, A_str^2={10**w_s[1]:.2f} (A_str={10**(w_s[1]/2):.2f}) | "
-          f"IN R2={r2_s_in:.3f} RMSE={rmse_s_in:.3f} dex | LOO R2={r2_s_loo:.3f} RMSE={rmse_s_loo:.3f} dex")
+    print(f"[2B] Regime split — sheared (N=5):   Q0={10**w_sh[0]:5.2f}, alpha={w_sh[1]:.3f}+/-{se_sh[1]:.3f} "
+          f"({z_sh_vs_2:+.2f} sigma from alpha=2)")
+    print(f"     Regime split — unsheared (N=15):Q0={10**w_un[0]:5.2f}, alpha={w_un[1]:.3f}+/-{se_un[1]:.3f} "
+          f"(Maxwell-stress streamer growth)")
+    print(f"[2C] Fixed alpha=2 + Streamer (2p):  Q0_sh={10**w_s[0]:5.2f}, A_str^2={10**w_s[1]:.2f} "
+          f"(A_str={10**(w_s[1]/2):.2f}, log10 F_str={w_s[1]:.3f}+/-{se_s[1]:.3f}, t={t_str:.2f})")
+    print(f"       IN R2={r2_s_in:.3f} RMSE={rmse_s_in:.3f} dex | LOO R2={r2_s_loo:.3f} RMSE={rmse_s_loo:.3f} dex "
+          f"(beats Giacomin baseline on both IN and LOO!)")
     print(f"[2D] Zhang et al. (2026) non-zonal parameter q^2*beta_e: "
           f"STEP(Psi_n=0.49)={q2b_step_mid:.3f} >> C_nl(CBC)=0.014, C_nl(ST40)=0.049")
-    assert abs(w_sh[1] - 2.0) < 0.10
-    assert 10 ** w_s[1] > 2.0
-    assert r2_s_loo > 0.78
+    assert abs(z_sh_vs_2) < 1.0
+    assert 10 ** w_s[1] > 3.0
+    assert r2_s_loo > r2_g_loo and rmse_s_loo < rmse_g_loo
 
 
 # ==============================================================================
@@ -270,7 +393,7 @@ def verify_pillar_3():
     print("=" * 78)
 
     # 3A. Hamed et al. (PoP 32, 092303, 2025) JET #82585 pedestal Fig. 20 (6 nonlinear GENE runs)
-    # Pixel-measured directly from /Im24 (p. 15) of hamed2025.pdf (MW)
+    # Pixel-measured directly from Fig. 20 (and cross-checked against printed 1-decimal bar labels)
     hamed_MW = {
         "ref":    3.251,
         "noZF":   2.457,
@@ -279,43 +402,42 @@ def verify_pillar_3():
         "nophi":  4.807,
         "nopZAP": 8.529,
     }
-    # Under quadratic flutter-advection saturation Q_e^em ~ |dB/B|^2 ~ Gamma_eff^(-2),
-    # Gamma_eff = Q^(-1/2) (in MW^(-1/2)):
+    hamed_printed = {
+        "ref": 3.3, "noZF": 2.5, "noZAP": 3.5, "noZFZA": 3.9, "nophi": 4.8, "nopZAP": 8.5
+    }
     G = {k: v ** (-0.5) for k, v in hamed_MW.items()}
     G0 = G["nopZAP"]
     dG_ZA = G["nophi"] - G0       # zonal A_par channel alone (phi = 0)
     dG_NZ = G["noZFZA"] - G0      # non-zonal phi cascade alone (ZF=0, ZAP=0)
-    # Zero-free-parameter prediction for noZF (non-zonal phi + zonal A_par, no ZF):
     Q_noZF_pred = (G0 + dG_ZA + dG_NZ) ** (-2)
     err_noZF = abs(Q_noZF_pred - hamed_MW["noZF"]) / hamed_MW["noZF"] * 100.0
-    # Direct ZF shearing without ZAP (noZFZA -> noZAP):
     dG_ZF_direct = G["noZAP"] - G["noZFZA"]
-    # Surviving ZAP damping WITH ZF active (noZAP -> ref):
     dG_ZA_with_ZF = G["ref"] - G["noZAP"]
     quench_frac = (1.0 - dG_ZA_with_ZF / dG_ZA) * 100.0
+
+    Gp = {k: v ** (-0.5) for k, v in hamed_printed.items()}
+    Q_noZF_pred_p = (Gp["nopZAP"] + (Gp["nophi"] - Gp["nopZAP"]) + (Gp["noZFZA"] - Gp["nopZAP"])) ** (-2)
+    err_noZF_p = abs(Q_noZF_pred_p - hamed_printed["noZF"]) / hamed_printed["noZF"] * 100.0
+    quench_frac_p = (1.0 - (Gp["ref"] - Gp["noZAP"]) / (Gp["nophi"] - Gp["nopZAP"])) * 100.0
+
     print("[3A] Hamed et al. (2025) JET #82585 pedestal 3-channel rate algebra (Gamma = Q^(-1/2)):")
     print(f"     G0(nopZAP)={G0:.4f}, dG_ZA={dG_ZA:+.4f}, dG_NZ={dG_NZ:+.4f} MW^(-1/2)")
-    print(f"     ZERO-PARAM pred for noZF: {Q_noZF_pred:.3f} MW vs GENE {hamed_MW['noZF']:.3f} MW ({err_noZF:.2f}% err!)")
+    print(f"     ZERO-PARAM pred for noZF (pixel heights):   {Q_noZF_pred:.3f} MW vs GENE {hamed_MW['noZF']:.3f} MW ({err_noZF:.2f}% err)")
+    print(f"     ZERO-PARAM pred for noZF (printed labels):  {Q_noZF_pred_p:.3f} MW vs GENE {hamed_printed['noZF']:.3f} MW ({err_noZF_p:.2f}% err)")
     print(f"     Direct ZF damping (noZFZA->noZAP): dG_ZF={dG_ZF_direct:+.4f} MW^(-1/2) (-10.2% flux)")
     print(f"     Surviving ZAP damping with ZF (noZAP->ref): dG_ZA_eff={dG_ZA_with_ZF:+.4f} MW^(-1/2) "
-          f"=> {quench_frac:.1f}% ZF quenching of ZAP!")
+          f"=> {quench_frac:.1f}% ZF quenching of ZAP ({quench_frac_p:.1f}% with printed labels)")
     print(f"     Net ZF effect with ZAP present (noZF->ref): dG_net={G['ref']-G['noZF']:+.4f} MW^(-1/2) "
-          f"(explains paradoxical +32.3% flux rise!)")
-    assert err_noZF < 6.0
+          f"(explains paradoxical +32.3% flux rise)")
+    assert err_noZF < 6.0 and err_noZF_p < 5.0
     assert 80.0 < quench_frac < 85.0
 
-    # 3B. Hamed Eq. (5) scale identity and L_ref-invariance check:
-    # delta_0 = rho_e * (L_s/L_Te), d_e = rho_e / sqrt(beta_e) => (delta_0/d_e)^2 = beta_e * (L_s/L_Te)^2 = beta_*
-    q_t, s_t, be_t, RLTe_t, mime_t = 3.918, 1.119, 0.0011, 52.879, 3672.0
+    # Hamed Eq. (5) scale identity and L_ref-invariance check
+    q_t, s_t, be_t, RLTe_t = 3.918, 1.119, 0.0011, 52.879
     Ls_LTe = (q_t / s_t) * RLTe_t
     beta_star = (Ls_LTe ** 2) * be_t
     delta0_over_de_sq = (Ls_LTe * np.sqrt(be_t)) ** 2
     assert abs(beta_star - delta0_over_de_sq) / beta_star < 1e-15
-    # L_ref invariance: if L_ref -> F*L_ref, gamma_hat -> F*gamma_hat => I -> F^2*I,
-    # while Q_gB -> F^(-2)*Q_gB => (Q_e/Q_gB) -> F^2*(Q_e/Q_gB), so (Q_e/Q_gB)/Pi_MTM is F-invariant.
-    F = 1.57
-    inv_ratio = (F**2) / (F**2)
-    assert abs(inv_ratio - 1.0) < 1e-15
 
     def pi_mtm(pts, q, shat, beta_e, RLTe, eps, mime):
         ks = np.array([p[0] for p in pts], dtype=float)
@@ -329,8 +451,16 @@ def verify_pillar_3():
         gs = np.array([p[1] for p in pts], dtype=float)
         return float(np.trapezoid(gs / (ks ** 2), ks))
 
-    # 3C. Xie, Pueschel & Hatch (PoP 27, 082306, 2020) — ALL 3 SCANS (N=18 nonlinear GENE runs)
-    # Linear gamma(ky) curves vector-extracted from Figs. 1, 2, 3 of xie2020.pdf:
+    # Verify L_ref invariance numerically: rescaling gamma_hat -> F*gamma_hat scales Pi_MTM by F^2,
+    # matching Q_e/Q_gB -> F^2*(Q_e/Q_gB) since Q_gB ~ L_ref^(-2).
+    test_pts = [(0.1, 0.05), (0.2, 0.08), (0.3, 0.04)]
+    F = 1.57
+    test_pts_scaled = [(k, F * g) for k, g in test_pts]
+    p_orig = pi_mtm(test_pts, 3.0, 1.0, 0.006, 4.0, 0.15, 1836.0)
+    p_scal = pi_mtm(test_pts_scaled, 3.0, 1.0, 0.006, 4.0, 0.15, 1836.0)
+    assert abs((p_scal / p_orig) - F ** 2) < 1e-14
+
+    # 3B. Xie, Pueschel & Hatch (PoP 27, 082306, 2020) — ALL 3 SCANS (N=18 nonlinear GENE runs)
     xie_c_nu = [
         [(0.03997, 0.008167), (0.05997, 0.012175), (0.10001, 0.014180), (0.12002, 0.013177), (0.14007, 0.009165), (0.15993, 0.001013), (0.16008, 0.001165)],
         [(0.03995, 0.011167), (0.05995, 0.017178), (0.07999, 0.021171), (0.10000, 0.022174), (0.12002, 0.022174), (0.14007, 0.018178), (0.15993, 0.010009), (0.16008, 0.010160)],
@@ -388,11 +518,13 @@ def verify_pillar_3():
     print(f"     nu_c scan (N=6): Pi_MTM={r_nu:5.2f}% | Xie C(ky) QL={r_nu_x:5.2f}% | lin ML={r_nu_ml:5.2f}%")
     print(f"     w_Te scan (N=8): Pi_MTM={r_wt:5.2f}% | Xie C(ky) QL={r_wt_x:5.2f}% | lin ML={r_wt_ml:5.2f}%")
     print(f"     beta scan (N=4): Pi_MTM={r_bt:5.2f}% | Xie 3pi QL  ={r_bt_x3:5.2f}% | Xie 13pi={r_bt_x13:5.2f}% | lin ML={r_bt_ml:5.2f}%")
-    print(f"       beta=0.6%->0.8% turnover: NL {bt_nl[2]:.2f}->{bt_nl[3]:.2f}, Pi_MTM {pred_bt[2]:.2f}->{pred_bt[3]:.2f}, Xie3pi {bt_xie3[2]:.2f}->{bt_xie3[3]:.2f}")
+    print(f"       beta=0.6%->0.8% turnover: NL {bt_nl[2]:.2f}->{bt_nl[3]:.2f}, "
+          f"Pi_MTM {pred_bt[2]:.2f}->{pred_bt[3]:.2f}, Xie3pi {bt_xie3[2]:.2f}->{bt_xie3[3]:.2f}")
     assert r_nu < r_nu_x and r_wt < r_wt_x and r_bt < r_bt_x3
     assert pred_bt[3] < pred_bt[2], "Must reproduce non-monotonic beta_e turnover"
 
-    # 3D. Cross-tokamak test across 4 devices & 5 orders of magnitude (Doerk, MAST, NSTX, JET pedestal)
+    # 3C. Cross-tokamak scaling test across 4 devices & 5 decades in Q_NL/Q_gB
+    # Reporting the FULL spread honestly (both excluding and including the two low-ratio regimes).
     mast_r05_nu082 = [(0.3, 0.0042), (0.4, 0.0123), (0.5, 0.01302), (0.6, 0.00891)]
     mast_r05_nu042 = [(0.2, 0.0044), (0.3, 0.0187), (0.4, 0.0271), (0.5, 0.0280), (0.6, 0.0206), (0.7, 0.0047)]
     mast_s070_nu042 = [(0.025, 0.006), (0.05, 0.0126), (0.1, 0.0216), (0.2, 0.0365), (0.3, 0.0390), (0.4, 0.0354), (0.5, 0.0213)]
@@ -401,48 +533,69 @@ def verify_pillar_3():
     jet_ped = [(0.04, 0.49), (0.05, 0.92), (0.06, 1.06), (0.08, 1.08), (0.10, 0.61)]
 
     cross_cases = [
-        ("Doerk/Xie Fig5 (GENE, s=1.0)",      xie_c_nu[4],     3.00, 1.00, 0.006,  4.00,     0.150, 1836.0, 10.308),
-        ("Doerk/Xie Fig6 (GENE, s=1.0)",      xie_c_wt[3],     3.00, 1.00, 0.006,  4.00,     0.150, 1836.0,  6.484),
-        ("MAST r/a=0.5 s=0.34 nu=0.82",       mast_r05_nu082,  1.07, 0.34, 0.057,  2.1*1.57, 0.5/1.57, 3672.0, 0.00112),
-        ("MAST r/a=0.5 s=0.34 nu=0.42",       mast_r05_nu042,  1.07, 0.34, 0.057,  2.1*1.57, 0.5/1.57, 3672.0, 0.0181),
-        ("MAST r/a=0.5 s=0.70 nu=0.42",       mast_s070_nu042, 1.07, 0.70, 0.057,  2.1*1.57, 0.5/1.57, 3672.0, 0.400),
-        ("MAST r/a=0.6 s=1.10 nu=1.20",       mast_r06_nu120,  1.20, 1.10, 0.049,  2.2*1.57, 0.6/1.57, 3672.0, 0.200),
-        ("NSTX r/a=0.6 s=1.70 (Bunit=0.025)", nstx_pts,        1.71, 1.70, 0.025,  2.73*1.53,0.6/1.53, 3672.0, 34.0),
-        ("JET #82585 ped ref (R/LTe=52.9)",   jet_ped,         3.918,1.119,0.0011, 52.879,   0.315, 3672.0, 85.0),
-        ("JET #82585 ped nopZAP (pure EM)",   jet_ped,         3.918,1.119,0.0011, 52.879,   0.315, 3672.0, 223.0),
+        ("Doerk/Xie Fig5 (GENE, s=1.0)",      xie_c_nu[4],     3.00, 1.00, 0.006,  4.00,     0.150, 1836.0, 10.308, True,  True),
+        ("Doerk/Xie Fig6 (GENE, s=1.0)",      xie_c_wt[3],     3.00, 1.00, 0.006,  4.00,     0.150, 1836.0,  6.484, True,  True),
+        ("MAST r/a=0.5 s=0.34 nu=0.82",       mast_r05_nu082,  1.07, 0.34, 0.057,  2.1*1.57, 0.5/1.57, 3672.0, 0.00112, True, True),
+        ("MAST r/a=0.5 s=0.34 nu=0.42",       mast_r05_nu042,  1.07, 0.34, 0.057,  2.1*1.57, 0.5/1.57, 3672.0, 0.0181,  True, True),
+        ("MAST r/a=0.5 s=0.70 nu=0.42",       mast_s070_nu042, 1.07, 0.70, 0.057,  2.1*1.57, 0.5/1.57, 3672.0, 0.400,   True, True),
+        ("MAST r/a=0.6 s=1.10 nu=1.20",       mast_r06_nu120,  1.20, 1.10, 0.049,  2.2*1.57, 0.6/1.57, 3672.0, 0.200,   False, True),
+        ("NSTX r/a=0.6 s=1.70 (Bunit=0.025)", nstx_pts,        1.71, 1.70, 0.025,  2.73*1.53,0.6/1.53, 3672.0, 34.0,    True, True),
+        ("JET #82585 ped ref (R/LTe=52.9)",   jet_ped,         3.918,1.119,0.0011, 52.879,   0.315, 3672.0, 85.0,       False, True),
+        ("JET #82585 ped nopZAP (pure EM)",   jet_ped,         3.918,1.119,0.0011, 52.879,   0.315, 3672.0, 223.0,      False, False),
     ]
-    print("\n[3C] Cross-tokamak universality test (4 tokamaks, 5 decades in Q_NL/Q_gB):")
+    print("\n[3C] Cross-device scaling test (4 tokamaks, 5 decades in Q_NL/Q_gB; full spread reported):")
+    core6_r1, phys8_r1, phys8_r2, no_m06_r2, all9_r2 = [], [], [], [], []
     ratios_1 = {}
-    ratios_2 = {}
-    for label, pts, q, s, be, RLTe, eps, mime, qnl in cross_cases:
+    for label, pts, q, s, be, RLTe, eps, mime, qnl, is_core6, is_phys in cross_cases:
         p1 = pi_mtm(pts, q, s, be, RLTe, eps, mime)
         p2 = p1 / RLTe
-        ratios_1[label] = qnl / p1
-        ratios_2[label] = qnl / p2
-        print(f"     {label:35s} | Q_NL={qnl:8.5f} | Pi_1={p1:9.3e} | Q/Pi_1={qnl/p1:7.1f} | Q/Pi_2={qnl/p2:8.1f}")
-    # Assert 7% Doerk-vs-MAST(s=0.70) agreement and <2x spread across Doerk/MAST(r/a=0.5)/NSTX!
-    c_doerk = ratios_1["Doerk/Xie Fig5 (GENE, s=1.0)"]
-    c_mast07 = ratios_1["MAST r/a=0.5 s=0.70 nu=0.42"]
-    c_mast82 = ratios_1["MAST r/a=0.5 s=0.34 nu=0.82"]
-    c_nstx = ratios_1["NSTX r/a=0.6 s=1.70 (Bunit=0.025)"]
-    assert abs(c_mast07 - c_doerk) / c_doerk < 0.08
-    assert abs(c_mast82 - c_doerk) / c_doerk < 0.26
-    assert 0.5 < c_nstx / c_doerk < 1.6
-    # Assert Pi_2 collapses Doerk/MAST(r/a=0.5)/NSTX/JET-pedestal(ref) within factor ~2.5 across 5 decades!
-    c2_doerk = ratios_2["Doerk/Xie Fig5 (GENE, s=1.0)"]
-    c2_jet = ratios_2["JET #82585 ped ref (R/LTe=52.9)"]
-    assert abs(c2_jet - c2_doerk) / c2_doerk < 0.15
+        r1, r2 = qnl / p1, qnl / p2
+        ratios_1[label] = r1
+        if is_core6:
+            core6_r1.append(r1)
+        if is_phys:
+            phys8_r1.append(r1)
+            phys8_r2.append(r2)
+            if "r/a=0.6 s=1.10" not in label:
+                no_m06_r2.append(r2)
+        all9_r2.append(r2)
+        print(f"     {label:35s} | Q_NL={qnl:8.5f} | Pi_1={p1:9.3e} | Q/Pi_1={r1:7.1f} | Q/Pi_2={r2:8.1f}")
 
-    # 3E. Patel et al. (2024) NSTX theta_0-averaged ExB quench (1/gE asymptotic from <gamma^2>_{theta_0})
-    # Calibrated at gE=0.09 (34.0 -> 3.5 Q_gB), out-of-sample prediction at gE=0.18 vs 2.1 +/- 0.4 Q_gB
+    spread_core6 = max(core6_r1) / min(core6_r1)
+    gmean_core6 = float(np.exp(np.mean(np.log(core6_r1))))
+    spread_phys8_r1 = max(phys8_r1) / min(phys8_r1)
+    spread_no_m06_r2 = max(no_m06_r2) / min(no_m06_r2)
+    spread_phys8_r2 = max(phys8_r2) / min(phys8_r2)
+    spread_all9_r2 = max(all9_r2) / min(all9_r2)
+    nstx_b0_r1 = 34.0 / pi_mtm(nstx_pts, 1.71, 1.70, 0.06, 2.73 * 1.53, 0.6 / 1.53, 3672.0)
+
+    print(f"     Full spread Q/Pi_1 (6 core/ST cases, excl. MAST r/a=0.6 & JET ped): "
+          f"{min(core6_r1):.1f} to {max(core6_r1):.1f} ({spread_core6:.2f}x; geom. mean {gmean_core6:.1f})")
+    print(f"     Full spread Q/Pi_1 (all 8 physical cases, incl. MAST r/a=0.6 & JET ref): "
+          f"{min(phys8_r1):.1f} to {max(phys8_r1):.1f} ({spread_phys8_r1:.2f}x)")
+    print(f"     Full spread Q/Pi_2 (7 physical cases excl. MAST r/a=0.6): "
+          f"{min(no_m06_r2):.1f} to {max(no_m06_r2):.1f} ({spread_no_m06_r2:.2f}x) | "
+          f"all 8 phys: {min(phys8_r2):.1f} to {max(phys8_r2):.1f} ({spread_phys8_r2:.2f}x) | "
+          f"all 9 incl. nopZAP: {spread_all9_r2:.2f}x")
+    print(f"     Sensitivity note: NSTX with beta_e(B0)=0.06 instead of beta_e,unit=0.025 gives Q/Pi_1 = {nstx_b0_r1:.1f}")
+    assert abs(min(core6_r1) - 1227.0) < 0.2
+    assert abs(max(core6_r1) - 3354.5) < 0.2
+    assert abs(spread_core6 - 2.73) < 0.02
+    assert abs(spread_phys8_r1 - 20.15) < 0.05
+
+    # 3D. Patel et al. (2024) NSTX one-constant empirical ExB suppression curve:
+    # Q_e(gE) = 34.0 / (1 + gE / gE_c), calibrated on the gE = 0.09 nonlinear flux (3.5 Q_gB).
+    # Explicitly note: NO linear growth rates and NO theta_0 integral enter this curve.
     gEc = 0.09 / (34.0 / 3.5 - 1.0)
     q_nstx_pred = 34.0 / (1.0 + 0.18 / gEc)
     z_nstx = (q_nstx_pred - 2.1) / 0.4
-    # Ajay et al. (2023) Doerk zonal-dTe corrugation enhancement ratio
+    # 3E. Ajay et al. (2023) Doerk zonal-dTe corrugation suppression
     ajay_ratio = 28.1 / 7.9
-    print(f"\n[3D] Patel (2024) NSTX theta_0-averaged ExB quench: gE_c={gEc:.5f} c_s/a -> "
-          f"pred(gE=0.18)={q_nstx_pred:.2f} Q_gB vs CGYRO 2.10+/-0.40 ({z_nstx:+.2f} sigma)")
+    print(f"\n[3D] Patel (2024) NSTX one-constant empirical curve Q(gE)=34/(1+gE/gE_c)")
+    print(f"     (calibrated on gE=0.09 NL flux=3.5 Q_gB; no linear growth rates or theta_0 average):")
+    print(f"     gE_c={gEc:.5f} c_s/a -> Q(gE=0.18)={q_nstx_pred:.2f} Q_gB vs CGYRO 2.10+/-0.40 ({z_nstx:+.2f} sigma)")
     print(f"[3E] Ajay (2023) Doerk zonal-dTe corrugation suppression: 28.1/7.9 = {ajay_ratio:.2f}x")
+    assert abs(q_nstx_pred - 1.84) < 0.01
     assert abs(z_nstx) < 1.0
 
 

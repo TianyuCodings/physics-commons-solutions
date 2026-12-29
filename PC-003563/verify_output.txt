@@ -1,236 +1,197 @@
-====================================================================================
-MODULE 1 & 2: HARMONIZED TRANSPORT CRITERIA & MIXED-VALENT SHANNON VIII-FOLD AUDIT
-====================================================================================
-Sample                            | c(A)  | Ton   T50   T0    dTc   | rho0   | p_eff | <rA>   | sig2(1e-3)
-SSNO (Yang26)                     | 3.307 |  16.0  9.78   5.8  10.2 | 0.3100 | 0.200 | 1.1152 |      5.242
-SCSE0.06 (Yang26)                 | 3.296 |  15.0 10.27   8.7   6.3 | 0.0315 | 0.236 | 1.1196 |      5.646
-SCSE0.12 (Yang26)                 | 3.260 |  24.0 14.30   5.9  18.1 | 0.3350 | 0.162 | 1.1014 |      3.318
-SCE0.2 (Yang26)                   | 3.273 |  32.5 22.47  20.2  12.3 | 0.0800 | 0.170 | 1.1005 |      3.143
-Sm0.80Eu0.20 (Yang26-S3)          | 3.297 |   7.8   —     0.0   7.8 | 1.2000 | 0.120 | 1.0985 |      3.143
-Sm0.78Ca0.02Eu0.20 (Yang26-S3)    | 3.287 |  28.5   —    17.0  11.5 | 0.4500 | 0.140 | 1.0993 |      3.144
-Sm0.70Ca0.10Eu0.20 (Yang26-S3)    | 3.291 |  21.1   —    13.0   8.1 | 0.2700 | 0.220 | 1.1026 |      3.135
-SECS-v1-Fig2 (Chow24)             | 3.290 |  37.0   —    27.1   9.9 | 0.0500 | 0.162 | 1.1014 |      3.318
-SECS-S5/OP (Chow25/Rubi26/Yan26)  | 3.270 |  39.0 31.70  30.5   8.5 | 0.0150 | 0.190 | 1.1014 |      3.141
-SCE0.30 (YangNat26)               | 3.275 |  24.5 18.90  15.0   9.5 | 0.0250 | 0.230 | 1.1103 |      4.390
-SCE0.36 (YangNat26)               | 3.278 |  15.0 11.20   8.0   7.0 | 0.1400 | 0.266 | 1.1161 |      5.047
-Nd0.70Eu0.30 (YangCheng26)        | 3.310 |  31.3 28.00  24.2   7.1 | 0.2700 | 0.180 | 1.1292 |      3.392
+========================================================================================
+MODULE 1: SINGLE-SOURCE TRANSPORT AUDIT & MIXED-VALENT SHANNON VIII-FOLD VARIANCE
+========================================================================================
+Sample                           | Src        | Sub  | c(A)  | d(nm) | Ton   T50   T0    | rho0   | p_eff | sig2  
+SSNO (Yang26)                    | 2503.18346 | LSAT | 3.307 |   9.0 |  16.0  9.78   5.8 | 0.3100 | 0.200 |  5.242
+SCSE0.06 (Yang26)                | 2503.18346 | LSAT | 3.296 |   9.0 |  15.0 10.27   8.7 | 0.0315 | 0.236 |  5.646
+SCSE0.12 (Yang26)                | 2503.18346 | LSAT | 3.260 |   9.0 |  24.0 14.30   5.9 | 0.3350 | 0.162 |  3.318
+SCE0.2 (Yang26)                  | 2503.18346 | LSAT | 3.273 |   9.0 |  32.5 22.47  20.2 | 0.0800 | 0.170 |  3.143
+Sm0.80Eu0.20 (Yang26-S3)         | 2503.18346 | LSAT | 3.297 |   9.0 |   7.8   —     0.0 | 1.2000 | 0.120 |  3.143
+Sm0.78Ca0.02Eu0.20 (Yang26-S3)   | 2503.18346 | LSAT | 3.287 |   9.0 |  28.5   —    17.0 | 0.4500 | 0.140 |  3.144
+Sm0.70Ca0.10Eu0.20 (Yang26-S3)   | 2503.18346 | LSAT | 3.291 |   9.0 |  21.1   —    13.0 | 0.2700 | 0.220 |  3.135
+SECS-Fig3 (Chow24)               | 2410.00144 | NGO  |   —   |   —   |  37.0 29.80  27.1 | 0.1550 | 0.162 |  3.318
+SECS-OP (Yan25)                  | 2507.18373 | NGO  |   —   |   6.0 |  35.0 31.50  30.0 | 0.1900 | 0.190 |  3.141
+SECNO-S1 (Rubi26)                | 2508.16290 | NGO  |   —   |   6.5 |  15.0  9.60   4.5 | 0.0730 | 0.280 |  4.916
+SECNO-S2 (Rubi26)                | 2508.16290 | NGO  |   —   |   4.5 |  14.0 11.70   9.5 | 0.0340 | 0.310 |  5.413
+SECNO-S3 (Rubi26)                | 2508.16290 | NGO  | 3.270 |   6.5 |  22.0 16.80   9.5 | 0.2200 | 0.310 |  5.413
+SECNO-S4 (Rubi26)                | 2508.16290 | NGO  |   —   |   4.5 |  28.0 22.10  16.5 | 0.2400 | 0.162 |  3.318
+SECNO-S5 (Rubi26)                | 2508.16290 | NGO  |   —   |   4.5 |  35.0 31.70  30.0 | 0.0410 | 0.190 |  3.141
+SCE0.30 (YangNat26)              | 2508.14666 | LSAT |   —   |   7.2 |   —   18.90   —   | 0.0550 | 0.230 |  4.390
 
-Variance reduction SSNO -> SCE0.2: -40.0% (f_Eu2+=0.60), -34.5% (f_Eu2+=0.67 XAS);
-Variance reduction at matched p_eff=0.17 (Sm0.83Sr0.17 -> SCE0.2): -32.0% (4.623 -> 3.143 x 10^-3 A^2)
+Variance reduction SSNO -> SCE0.2: -40.0% (f=0.60), -34.5% (f=0.67 XAS)
+Matched p_eff=0.17: Sm0.83Sr0.17 (4.623) -> SCE0.2 (3.143, -32.0%) -> Sm0.83Ca0.17 (0.237, -94.9%) x10^-3 A^2
 
---- Sensitivity of sigma^2(r_A) (10^-3 A^2) & p_eff to f_Eu2+ in [0.40, 0.80] ---
-  SSNO (Yang26)                   : f=0.40:p=0.200,s2=5.24 | f=0.50:p=0.200,s2=5.24 | f=0.60:p=0.200,s2=5.24 | f=0.67:p=0.200,s2=5.24 | f=0.75:p=0.200,s2=5.24 | f=0.80:p=0.200,s2=5.24
-  SCSE0.06 (Yang26)               : f=0.40:p=0.224,s2=5.47 | f=0.50:p=0.230,s2=5.56 | f=0.60:p=0.236,s2=5.65 | f=0.67:p=0.240,s2=5.70 | f=0.75:p=0.245,s2=5.77 | f=0.80:p=0.248,s2=5.81
-  SCSE0.12 (Yang26)               : f=0.40:p=0.138,s2=2.80 | f=0.50:p=0.150,s2=3.06 | f=0.60:p=0.162,s2=3.32 | f=0.67:p=0.170,s2=3.49 | f=0.75:p=0.180,s2=3.68 | f=0.80:p=0.186,s2=3.80
-  SCE0.2 (Yang26)                 : f=0.40:p=0.130,s2=2.24 | f=0.50:p=0.150,s2=2.71 | f=0.60:p=0.170,s2=3.14 | f=0.67:p=0.184,s2=3.43 | f=0.75:p=0.200,s2=3.75 | f=0.80:p=0.210,s2=3.93
-  SECS-S5/OP (Chow25/Rubi26/Yan26): f=0.40:p=0.150,s2=2.25 | f=0.50:p=0.170,s2=2.71 | f=0.60:p=0.190,s2=3.14 | f=0.67:p=0.204,s2=3.43 | f=0.75:p=0.220,s2=3.74 | f=0.80:p=0.230,s2=3.92
-  Nd0.70Eu0.30 (YangCheng26)      : f=0.40:p=0.120,s2=2.63 | f=0.50:p=0.150,s2=3.04 | f=0.60:p=0.180,s2=3.39 | f=0.67:p=0.201,s2=3.60 | f=0.75:p=0.225,s2=3.80 | f=0.80:p=0.240,s2=3.91
+========================================================================================
+MODULE 2: NON-CIRCULAR DIMENSIONALITY AUDIT (ANISOTROPY INVERSION & WHH-JP BIAS)
+========================================================================================
 
---- Matched hole-doping (p_eff = 0.17) A-site variance under VIII-fold & Chow-alt radii ---
-  Sm0.83Sr0.17NiO2 (Sr-only)                : p=0.170, <r>=1.1098 A, sig2_VIII=4.623e-3 A^2, sig2_Chow=7.464e-3 A^2
-  Sm0.75Ca0.05Eu0.20NiO2 (SCE0.2, f=0.60)   : p=0.170, <r>=1.1005 A, sig2_VIII=3.143e-3 A^2, sig2_Chow=4.701e-3 A^2
-  Sm0.75Ca0.05Eu0.20NiO2 (SCE0.2, f=0.67)   : p=0.184, <r>=1.1031 A, sig2_VIII=3.432e-3 A^2, sig2_Chow=5.142e-3 A^2
-  Sm0.72Eu0.28NiO2 (Eu-only, f=0.60)        : p=0.168, <r>=1.1063 A, sig2_VIII=4.188e-3 A^2, sig2_Chow=6.253e-3 A^2
-  Sm0.83Ca0.17NiO2 (Ca-only)                : p=0.170, <r>=1.0860 A, sig2_VIII=0.237e-3 A^2, sig2_Chow=0.353e-3 A^2
+--- 2A. Lawrence-Doniach & Thin-Film Anisotropy Inversion for Yang et al. (2503.18346) ---
+Sample             | xi_ab | Hc2_GL | c(nm)  | gamma_LD(r=1) | t_9T  | gamma_film(9T) | beta_p
+SSNO (Yang26)      |  3.30 |   30.2 | 0.3307 |         14.11 | 0.624 |       1.10     |  0.604
+SCSE0.06 (Yang26)  |  2.80 |   42.0 | 0.3296 |         12.01 | 0.954 |       2.68     |  0.014
+SCSE0.12 (Yang26)  |  2.10 |   74.6 | 0.3260 |          9.11 | 0.930 |       1.62     |  0.624
+SCE0.2 (Yang26)    |  1.70 |  113.9 | 0.3273 |          7.35 | 1.032 | FES (t > 1)    |  0.897
 
-====================================================================================
-MODULE 3: DIMENSIONALITY AUDIT (LAWRENCE-DONIACH vs FINITE-THICKNESS vs WHH-JP)
-====================================================================================
+Measured SSNO anisotropy: gamma(1.8K)=1.31 (r_LD=116.1), gamma(5K)=2.14 (r_LD=43.5); both << gamma_LD=14.11.
+For r_LD(SCE0.2) >= r_LD(SSNO), orbital anisotropy must drop by >= 1.92x (e.g., gamma_orb(SCE0.2) <= 1.11 from 2.14, or <= 0.68 from 1.31).
+Without direct orbital gamma_orb measurements on SCSE0.06/SCSE0.12/SCE0.2, LD r_LD changes cannot be determined.
+Non-circular thin-film 9 T condition: SSNO is 3D slab for any gamma_orb > 1.10 (obs 1.31-2.14); SCSE0.06 is 2D slab for any gamma_orb < 2.68.
 
---- 3A. Coherence lengths, Hc2_GL(0), LD r_LD = 2*(xi_c/c)^2, and 9 T thin-film xi_c(t) ---
-Sample               | xi_ab | Hc2_GL | Hp    | xi_c(g=2) | r_LD(g=2) | r_LD(g=4) | d/1.84 | xi_c(t_9T) | beta_p
-SSNO (Yang26)        |  3.30 |   30.2 |  18.2 |   1.65 nm |     49.79 |     12.45 |   4.89 |   2.69 nm  |  0.604
-SCSE0.06 (Yang26)    |  2.80 |   42.0 |  19.1 |   1.40 nm |     36.08 |      9.02 |   4.89 |   6.54 nm  |  0.014
-SCSE0.12 (Yang26)    |  2.10 |   74.6 |  26.6 |   1.05 nm |     20.75 |      5.19 |   4.89 |   3.97 nm  |  0.624
-SCE0.2 (Yang26)      |  1.70 |  113.9 |  41.8 |   0.85 nm |     13.49 |      3.37 |   4.89 | FES(t>1!)  |  0.897
+Single-paper thickness pair in Rubi26 (2508.16290, Sm0.53Eu0.40Ca0.07NiO2/NGO):
+  S2 (d=4.5 nm, rho0=0.034 mOhm*cm): Tc_50 = 11.7 K vs S3 (d=6.5 nm, rho0=0.220 mOhm*cm): Tc_50 = 16.8 K.
+  (Thicker film has HIGHER Tc despite higher rho0; underscores why cross-lab thickness ladders are invalid.)
 
-Verified LD ratio r_LD(SSNO)/r_LD(SCE0.2) = 3.69x (r_LD DECREASES as Tc rises!)
-Verified 9 T finite-thickness crossover: SCSE0.06 xi_c(t=0.954) = 6.54 nm > d/1.84 = 4.89 nm (2D cusp beta'=0.014)
-                                         SSNO     xi_c(t=0.624) = 2.69 nm < d/1.84 = 4.89 nm (3D slab beta'=0.604)
-Verified Tinkham geometric ratio sqrt(12)*xi_ab(0)/d (d=9 nm):
-  SSNO (Yang26)       : sqrt(12)*xi_ab(0)/d = 1.270 (> 1 -> 2D slab)
-  SCSE0.06 (Yang26)   : sqrt(12)*xi_ab(0)/d = 1.078 (> 1 -> 2D slab)
-  SCSE0.12 (Yang26)   : sqrt(12)*xi_ab(0)/d = 0.808 (< 1 -> 3D slab at T=0!)
-  SCE0.2 (Yang26)     : sqrt(12)*xi_ab(0)/d = 0.654 (< 1 -> 3D slab at T=0!)
-
---- 3B. Thin-film crossover t_cr = 1 - (1.84*xi_c(0)/d)^2 & Fixed-Composition Thickness Ladder ---
-  SSNO (Yang26)                      : xi_c=1.65nm, r_LD= 49.8, t_cr_film=+0.886 | beta(5K)=0.366; beta'(9T)=0.604
-  SCSE0.06 (Yang26)                  : xi_c=1.40nm, r_LD= 36.1, t_cr_film=+0.918 | beta'(9T,t=0.954)=0.014 (pure 2D cusp)
-  SCSE0.12 (Yang26, LSAT)            : xi_c=1.05nm, r_LD= 20.7, t_cr_film=+0.954 | Tc_50=14.30 K, Tc_0=5.9 K, beta'(9T)=0.624
-  SECS-S4 (Rubi26, NGO, same comp!)  : xi_c=1.11nm, r_LD= 23.0, t_cr_film=+0.794 | Tc_50=22.1 K (2x thinner -> +7.8 K!)
-  SECS-v1 (Chow24, NGO, same comp!)  : xi_c=1.21nm, r_LD= 26.8, t_cr_film=-1.185 | Tc_on=37 K, Tc_0=27.1 K (6x thinner, strict 2D slab!)
-  SCE0.2 (Yang26)                    : xi_c=0.85nm, r_LD= 13.5, t_cr_film=+0.970 | Tc_50=22.47 K, beta'(9T)=0.897 (+strong FES)
-  SECS-S5 (Rubi26, NGO)              : xi_c=0.99nm, r_LD= 18.5, t_cr_film=+0.834 | Tc_50=31.7 K, Tc_0~30.5 K
-  La0.8Sr0.2-MBE (Sun23/Wei23)       : xi_c=1.83nm, r_LD= 56.2, t_cr_film=+0.754 | d_sc=6.49nm; 2D at 10K -> 3D at 2K
-  La0.8Ca0.2 (Chow23, STO)           : xi_c=2.91nm, r_LD=148.3, t_cr_film=+0.873 | beta_3D=0.87 (most 3D, lowest Tc_50=8.0 K!)
-
---- 3C. Exact Fisher-WHH-JP & Angular-Spread Bias of Yang et al. Eq. (2) ---
-  Pure 2D orbital, NO magnetism (control)                     : Tc(0)=20.67, Tc(90)=22.44 | bp(fix Tc0)=0.198 (rms=0.0015K) | bp(float)=0.000 (Tc0=22.45)
-  Pure 2D orbital + Pauli (alpha=3.0, lso=1.5, HJ=0)          : Tc(0)=20.48, Tc(90)=22.26 | bp(fix Tc0)=0.318 (rms=0.0091K) | bp(float)=0.000 (Tc0=22.26)
-  Pure 2D orbital + Eu2+ WHH-JP (alpha=3.0, lso=1.5, HJ=-30T) : Tc(0)=20.39, Tc(90)=22.21 | bp(fix Tc0)=0.338 (rms=0.0106K) | bp(float)=0.000 (Tc0=22.21)
-  Pure 2D orbital + Eu2+ WHH-JP (alpha=3.5, lso=1.1, HJ=-40T) : Tc(0)=19.34, Tc(90)=21.38 | bp(fix Tc0)=0.498 (rms=0.0201K) | bp(float)=1.000 (Tc0=21.38)
+--- 2B. Exact Fisher-WHH-JP & Angular-Spread Bias of Yang et al. Eq. (2) ---
+  Pure 2D orbital, NO magnetism (control)                     : bp(fix Tc0)=0.198 (rms=0.0015K) | bp(float)=0.000 (Tc0=22.45)
+  Pure 2D orbital + Pauli (alpha=3.0, lso=1.5, HJ=0)          : bp(fix Tc0)=0.318 (rms=0.0091K) | bp(float)=0.000 (Tc0=22.26)
+  Pure 2D orbital + Eu2+ WHH-JP (alpha=3.0, lso=1.5, HJ=-30T) : bp(fix Tc0)=0.338 (rms=0.0106K) | bp(float)=0.000 (Tc0=22.21)
+  Pure 2D orbital + Eu2+ WHH-JP (alpha=3.5, lso=1.1, HJ=-40T) : bp(fix Tc0)=0.498 (rms=0.0201K) | bp(float)=1.000 (Tc0=21.38)
   Pure 2D Tinkham + Gaussian angular spread sigma=0 deg -> fitted beta' = 0.000 (rms=0.0000 K)
   Pure 2D Tinkham + Gaussian angular spread sigma=3 deg -> fitted beta' = 0.513 (rms=0.0066 K)
   Pure 2D Tinkham + Gaussian angular spread sigma=5 deg -> fitted beta' = 0.747 (rms=0.0093 K)
   Pure 2D Tinkham + Gaussian angular spread sigma=8 deg -> fitted beta' = 1.000 (rms=0.0101 K)
 
-====================================================================================
-MODULE 4: LAYERED 3D-XY / BKT CEILING & ABRIKOSOV-GOR'KOV DISORDER BUDGET
-====================================================================================
---- 4A. Measured BKT / phase-fluctuation ceiling in infinite-layer nickelates ---
-  La0.8Sr0.2NiO2/STO (MBE)       (2204.13264): T_BKT/T_MF = 0.952 -> max 2D->3D coherence boost <= +5.0%
-  Nd1-xSrxNiO2/LSAT (upper)      (2603.05606): T_BKT/T_MF = 0.930 -> max 2D->3D coherence boost <= +7.5%
-  Nd1-xSrxNiO2/LSAT (lower)      (2603.05606): T_BKT/T_MF = 0.850 -> max 2D->3D coherence boost <= +17.6%
-  Sm0.75Ca0.05Eu0.2NiO2/LSAT     (2611.40196): T_BKT/T_MF = 0.750 -> max 2D->3D coherence boost <= +33.3%
-  Observed SSNO -> SCE0.2 jumps: Tc_on +103.1%, Tc_50 +129.8%, Hc2_GL(0) 3.77x
+========================================================================================
+MODULE 3: BKT PHASE-COHERENCE BOUNDS & CALIBRATED ABRIKOSOV-GOR'KOV DISORDER BUDGET
+========================================================================================
+  La0.8Sr0.2NiO2/STO (MBE)           (2204.13264): T_BKT/T_MF = 0.952 -> pure phase-fluctuation ceiling <= +5.0%
+  Nd1-xSrxNiO2/LSAT (upper)          (2603.05606): T_BKT/T_MF = 0.930 -> pure phase-fluctuation ceiling <= +7.5%
+  Nd1-xSrxNiO2/LSAT (lower)          (2603.05606): T_BKT/T_MF = 0.850 -> pure phase-fluctuation ceiling <= +17.6%
+  Sm0.75Ca0.05Eu0.2NiO2/LSAT         (2611.40196): T_BKT/T_MF = 0.750 -> pure phase-fluctuation ceiling <= +33.3%
+  Sm0.75Ca0.05Eu0.2NiO2/LSAT (low)   (2611.40196): T_BKT/T_MF = 0.575 -> pure phase-fluctuation ceiling <= +73.9%
+  Observed SSNO -> SCE0.2: Tc_on +103.1%, Tc_50 +129.8%, Hc2_GL(0) 3.77x
 
---- 4B. Calibrated d-wave Abrikosov-Gor'kov disorder budget (Ranna et al. 2506.09543 Eq. 2) ---
-  C= 3.0 K/(mOhm*cm): SCE0.2 clean Tc0=23.66 K | at rho0=0.310 (SSNO): 18.91 K ( -3.56 K) | at 0.335 (SCSE0.12): 18.51 K | at 1.20 (xCa=0):  0.00 K
-  C=10.0 K/(mOhm*cm): SCE0.2 clean Tc0=26.52 K | at rho0=0.310 (SSNO):  8.47 K (-14.00 K) | at 0.335 (SCSE0.12):  6.30 K | at 1.20 (xCa=0):  0.00 K
-  C=15.0 K/(mOhm*cm): SCE0.2 clean Tc0=28.62 K | at rho0=0.310 (SSNO):  0.00 K (-22.47 K) | at 0.335 (SCSE0.12):  0.00 K | at 1.20 (xCa=0):  0.00 K
-  C=20.0 K/(mOhm*cm): SCE0.2 clean Tc0=30.75 K | at rho0=0.310 (SSNO):  0.00 K (-22.47 K) | at 0.335 (SCSE0.12):  0.00 K | at 1.20 (xCa=0):  0.00 K
-  C=40.0 K/(mOhm*cm): SCE0.2 clean Tc0=39.68 K | at rho0=0.310 (SSNO):  0.00 K (-22.47 K) | at 0.335 (SCSE0.12):  0.00 K | at 1.20 (xCa=0):  0.00 K
+Calibrated d-wave Abrikosov-Gor'kov budget (Ranna et al. 2506.09543 Eq. 2):
+  C= 3.0: clean Tc0=23.66 K | at rho0=0.310 (SSNO): 18.91 K ( -3.56 K) | at 0.335 (SCSE0.12): 18.51 K | at 1.20 (xCa=0):  0.00 K
+  C=10.0: clean Tc0=26.52 K | at rho0=0.310 (SSNO):  8.47 K (-14.00 K) | at 0.335 (SCSE0.12):  6.30 K | at 1.20 (xCa=0):  0.00 K
+  C=15.0: clean Tc0=28.62 K | at rho0=0.310 (SSNO):  0.00 K (-22.47 K) | at 0.335 (SCSE0.12):  0.00 K | at 1.20 (xCa=0):  0.00 K
+  C=40.0: clean Tc0=39.68 K | at rho0=0.310 (SSNO):  0.00 K (-22.47 K) | at 0.335 (SCSE0.12):  0.00 K | at 1.20 (xCa=0):  0.00 K
 
-====================================================================================
-MODULE 5: CONTROLLED MULTIVARIABLE REGRESSION, PARTIAL CORRELATIONS & PERMUTATION TESTS
-====================================================================================
+========================================================================================
+MODULE 4A: FRAGILITY AUDIT OF PREVIOUS SPLICED N=23 TABLE (REVIEWER REQUEST 3)
+========================================================================================
+  Prev full N=23               (N=23): p(a)=0.0357, p(c)=0.7797, p(|p-0.17|)=0.0282, p(log_rho)=0.0381
+  Prev excl. 4 Nd-Eu           (N=19): p(a)=0.3016, p(c)=0.6588, p(|p-0.17|)=0.0142, p(log_rho)=0.0009
+  Prev excl. SECS-S5/OP        (N=22): p(a)=0.0365, p(c)=0.9431, p(|p-0.17|)=0.0263, p(log_rho)=0.2499
 
---- 5A. Full Verified Comparative Dataset (Strictly Published Tc_50: N=23; Full Tc_on: N=27) ---
+========================================================================================
+MODULE 4B: STRICTLY SINGLE-SOURCE MEASURED-c COMPLETE-CASE REGRESSIONS
+========================================================================================
 
->>> Target = Tc_50 (N = 23), f_Eu2+ = 0.60, p_opt = 0.17:
-  Bivariate a (A)           : Pearson r = -0.463 (p=0.0263), Spearman rho = -0.516 (p=0.0117)
-  Bivariate c (A)           : Pearson r = -0.367 (p=0.0845), Spearman rho = -0.371 (p=0.0813)
-  Bivariate sig2 (1e-3 A^2) : Pearson r = -0.097 (p=0.6609), Spearman rho = -0.174 (p=0.4267)
-  Bivariate |p - 0.17|      : Pearson r = -0.462 (p=0.0266), Spearman rho = -0.513 (p=0.0123)
-  Bivariate log10(rho0)     : Pearson r = -0.462 (p=0.0266), Spearman rho = -0.463 (p=0.0262)
-  OLS (N=23, p=5): R^2 = 0.652, adj-R^2 = 0.550, LOO-R^2 = 0.235, RMSE = 3.73 K
-    intercept       : coef =  +711.444 +/- 258.818  (t =  +2.75, p = 0.0137)
-    a (A)           : coef =  -171.439 +/-  75.160  (t =  -2.28, p = 0.0357)
-    c (A)           : coef =    -8.128 +/-  28.600  (t =  -0.28, p = 0.7797)
-    sig2(1e-3A2)    : coef =    -1.354 +/-   1.218  (t =  -1.11, p = 0.2817)
-    |p-0.17|        : coef =   -94.311 +/-  39.303  (t =  -2.40, p = 0.0282)
-    log10(rho0)     : coef =    -5.923 +/-   2.634  (t =  -2.25, p = 0.0381)
-  Partial correlations (with 10,000 Freedman-Lane permutations & LOO jackknife range):
-    partial r(a          , Tc_50 | others) = -0.484 (t-p=0.0357, perm-p=0.0344, df=17, LOO=[-0.528, -0.451])
-    partial r(c          , Tc_50 | others) = -0.069 (t-p=0.7797, perm-p=0.7815, df=17, LOO=[-0.293, +0.016])
-    partial r(sig2       , Tc_50 | others) = -0.260 (t-p=0.2817, perm-p=0.2863, df=17, LOO=[-0.531, -0.100])
-    partial r(|p-0.17|   , Tc_50 | others) = -0.503 (t-p=0.0282, perm-p=0.0302, df=17, LOO=[-0.571, -0.260])
-    partial r(log10(rho0), Tc_50 | others) = -0.479 (t-p=0.0381, perm-p=0.0363, df=17, LOO=[-0.609, -0.286])
+>>> Model A1: Strictly measured-c single-source (Tc_50) (target=Tc_50, N=20, df=14, R^2=0.451, adj-R^2=0.255, LOO-R^2=-0.531, RMSE=4.23 K)
+  a           : r=-0.444 (p=0.0850, perm-p=0.0811, 95%CI=[-0.77,+0.07]) | LOO r=[-0.488,-0.389], max LOO p=0.1517 (-Nd0.85Sr0.15/NGO (Lee25))
+  c           : r=-0.079 (p=0.7703, perm-p=0.7741, 95%CI=[-0.55,+0.43]) | LOO r=[-0.324,+0.042], max LOO p=0.9763 (-SSNO (Yang26))
+  sig2        : r=-0.195 (p=0.4697, perm-p=0.4735, 95%CI=[-0.63,+0.33]) | LOO r=[-0.505,+0.071], max LOO p=0.8004 (-SSNO (Yang26))
+  |p-0.17|    : r=-0.396 (p=0.1284, perm-p=0.1359, 95%CI=[-0.75,+0.12]) | LOO r=[-0.566,-0.025], max LOO p=0.9307 (-La0.77Ca0.23/STO (Zeng22))
+  log10(rho0) : r=-0.134 (p=0.6220, perm-p=0.6155, 95%CI=[-0.59,+0.39]) | LOO r=[-0.311,+0.076], max LOO p=0.9460 (-SCSE0.12 (Yang26))
 
->>> Target = Tc_on (N = 27), f_Eu2+ = 0.60, p_opt = 0.17:
-  Bivariate a (A)           : Pearson r = -0.541 (p=0.0036), Spearman rho = -0.620 (p=0.0006)
-  Bivariate c (A)           : Pearson r = -0.507 (p=0.0069), Spearman rho = -0.542 (p=0.0035)
-  Bivariate sig2 (1e-3 A^2) : Pearson r = +0.005 (p=0.9820), Spearman rho = -0.050 (p=0.8032)
-  Bivariate |p - 0.17|      : Pearson r = -0.493 (p=0.0089), Spearman rho = -0.534 (p=0.0041)
-  Bivariate log10(rho0)     : Pearson r = -0.524 (p=0.0051), Spearman rho = -0.420 (p=0.0291)
-  OLS (N=27, p=5): R^2 = 0.790, adj-R^2 = 0.740, LOO-R^2 = 0.610, RMSE = 3.79 K
-    intercept       : coef =  +920.788 +/- 234.597  (t =  +3.92, p = 0.0008)
-    a (A)           : coef =  -200.516 +/-  71.913  (t =  -2.79, p = 0.0110)
-    c (A)           : coef =   -35.972 +/-  27.000  (t =  -1.33, p = 0.1970)
-    sig2(1e-3A2)    : coef =    -1.305 +/-   1.122  (t =  -1.16, p = 0.2579)
-    |p-0.17|        : coef =  -139.611 +/-  36.767  (t =  -3.80, p = 0.0011)
-    log10(rho0)     : coef =    -8.015 +/-   2.124  (t =  -3.77, p = 0.0011)
-  Partial correlations (with 10,000 Freedman-Lane permutations & LOO jackknife range):
-    partial r(a          , Tc_on | others) = -0.520 (t-p=0.0110, perm-p=0.0110, df=21, LOO=[-0.593, -0.449])
-    partial r(c          , Tc_on | others) = -0.279 (t-p=0.1970, perm-p=0.1915, df=21, LOO=[-0.395, -0.215])
-    partial r(sig2       , Tc_on | others) = -0.246 (t-p=0.2579, perm-p=0.2579, df=21, LOO=[-0.442, -0.124])
-    partial r(|p-0.17|   , Tc_on | others) = -0.638 (t-p=0.0011, perm-p=0.0004, df=21, LOO=[-0.677, -0.531])
-    partial r(log10(rho0), Tc_on | others) = -0.636 (t-p=0.0011, perm-p=0.0010, df=21, LOO=[-0.707, -0.519])
+>>> Model A1-noNdEu: Measured-c excl. 4 Nd-Eu (Tc_50) (target=Tc_50, N=16, df=10, R^2=0.435, adj-R^2=0.152, LOO-R^2=-2.982, RMSE=3.75 K)
+  a           : r=-0.384 (p=0.2174, 95%CI=[-0.79,+0.24]) | LOO r=[-0.491,-0.287], max LOO p=0.3929 (-Nd0.85Sr0.15/NGO (Lee25))
+  c           : r=-0.098 (p=0.7621, 95%CI=[-0.64,+0.50]) | LOO r=[-0.469,+0.197], max LOO p=0.9999 (-SCSE0.06 (Yang26))
+  sig2        : r=-0.279 (p=0.3792, 95%CI=[-0.74,+0.35]) | LOO r=[-0.695,-0.027], max LOO p=0.9380 (-SSNO (Yang26))
+  |p-0.17|    : r=-0.227 (p=0.4773, 95%CI=[-0.71,+0.40]) | LOO r=[-0.828,+0.313], max LOO p=0.7800 (-Pr0.82Sr0.18/STO (Wang22))
+  log10(rho0) : r=-0.350 (p=0.2651, 95%CI=[-0.77,+0.28]) | LOO r=[-0.763,-0.128], max LOO p=0.7067 (-SSNO (Yang26))
 
---- 5B. Matched-Substrate LSAT Subset (a = 3.868 A FIXED) ---
+>>> Model A1+Yan25: Sensitivity incl. Yan25 cited c=3.27 (Tc_50) (target=Tc_50, N=21, df=15, R^2=0.495, adj-R^2=0.327, LOO-R^2=-0.325, RMSE=4.66 K)
+  a           : r=-0.453 (p=0.0680, 95%CI=[-0.77,+0.04]) | LOO r=[-0.487,-0.408], max LOO p=0.1166 (-Nd0.85Sr0.15/FreeMem (Lee25))
+  c           : r=-0.183 (p=0.4823, 95%CI=[-0.61,+0.33]) | LOO r=[-0.416,-0.079], max LOO p=0.7703 (-SECS-OP (Yan25))
+  sig2        : r=-0.279 (p=0.2790, 95%CI=[-0.67,+0.23]) | LOO r=[-0.569,-0.035], max LOO p=0.8978 (-SSNO (Yang26))
+  |p-0.17|    : r=-0.358 (p=0.1583, 95%CI=[-0.72,+0.15]) | LOO r=[-0.490,+0.032], max LOO p=0.9053 (-La0.77Ca0.23/STO (Zeng22))
+  log10(rho0) : r=-0.103 (p=0.6939, 95%CI=[-0.56,+0.40]) | LOO r=[-0.246,+0.080], max LOO p=0.9298 (-La0.80Sr0.20/STO-MBE (Sun23))
 
->>> LSAT-only Target = Tc_50 (N = 12):
-  Bivariate c (A)           : r = +0.013 (p=0.9677)
-  Bivariate sig2 (1e-3 A^2) : r = -0.779 (p=0.0028)
-  Bivariate |p - 0.17|      : r = -0.653 (p=0.0213)
-  Bivariate log10(rho0)     : r = +0.030 (p=0.9268)
-  OLS (N=12, p=4): R^2 = 0.644, adj-R^2 = 0.440, LOO-R^2 = 0.073, RMSE = 3.40 K
-    intercept       : coef =   +14.834 +/- 174.518  (t =  +0.08, p = 0.9346)
-    c (A)           : coef =    +6.100 +/-  52.507  (t =  +0.12, p = 0.9108)
-    sig2(1e-3A2)    : coef =    -4.890 +/-   2.414  (t =  -2.03, p = 0.0825)
-    |p-0.17|        : coef =   -17.687 +/-  52.498  (t =  -0.34, p = 0.7461)
-    log10(rho0)     : coef =    -2.905 +/-   3.812  (t =  -0.76, p = 0.4708)
-  Partial correlations on LSAT (10,000 permutations & LOO jackknife):
-    partial r(c          , Tc_50 | others) = +0.044 (t-p=0.9108, perm-p=0.9100, df=7, LOO=[-0.486, +0.268])
-    partial r(sig2       , Tc_50 | others) = -0.608 (t-p=0.0825, perm-p=0.0944, df=7, LOO=[-0.765, -0.334])
-    partial r(|p-0.17|   , Tc_50 | others) = -0.126 (t-p=0.7461, perm-p=0.7377, df=7, LOO=[-0.238, +0.036])
-    partial r(log10(rho0), Tc_50 | others) = -0.277 (t-p=0.4708, perm-p=0.4722, df=7, LOO=[-0.546, +0.097])
+>>> Model A2: Strictly measured-c single-source (Tc_on) (target=Tc_on, N=23, df=17, R^2=0.563, adj-R^2=0.434, LOO-R^2=0.046, RMSE=4.44 K)
+  a           : r=-0.387 (p=0.1016, perm-p=0.1046, 95%CI=[-0.72,+0.08]) | LOO r=[-0.516,-0.301], max LOO p=0.2253 (-Nd0.85Sr0.15/FreeMem (Lee25))
+  c           : r=-0.289 (p=0.2303, perm-p=0.2274, 95%CI=[-0.66,+0.19]) | LOO r=[-0.434,-0.224], max LOO p=0.3715 (-La0.80Sr0.20/STO-PLD (Osada21))
+  sig2        : r=-0.248 (p=0.3061, perm-p=0.3058, 95%CI=[-0.63,+0.23]) | LOO r=[-0.363,-0.120], max LOO p=0.6349 (-SSNO (Yang26))
+  |p-0.17|    : r=-0.430 (p=0.0663, perm-p=0.0651, 95%CI=[-0.74,+0.03]) | LOO r=[-0.627,-0.233], max LOO p=0.3524 (-La0.77Ca0.23/STO (Zeng22))
+  log10(rho0) : r=-0.334 (p=0.1616, perm-p=0.1657, 95%CI=[-0.68,+0.14]) | LOO r=[-0.458,-0.052], max LOO p=0.8365 (-Sm0.80Eu0.20 (Yang26-S3))
 
->>> LSAT-only Target = Tc_on (N = 15):
-  Bivariate c (A)           : r = -0.235 (p=0.3988)
-  Bivariate sig2 (1e-3 A^2) : r = -0.538 (p=0.0387)
-  Bivariate |p - 0.17|      : r = -0.692 (p=0.0042)
-  Bivariate log10(rho0)     : r = -0.189 (p=0.5007)
-  OLS (N=15, p=4): R^2 = 0.658, adj-R^2 = 0.521, LOO-R^2 = 0.288, RMSE = 4.08 K
-    intercept       : coef =  +198.355 +/- 187.099  (t =  +1.06, p = 0.3140)
-    c (A)           : coef =   -50.379 +/-  56.816  (t =  -0.89, p = 0.3961)
-    sig2(1e-3A2)    : coef =    -3.078 +/-   2.312  (t =  -1.33, p = 0.2126)
-    |p-0.17|        : coef =   -96.741 +/-  52.356  (t =  -1.85, p = 0.0944)
-    log10(rho0)     : coef =    -6.961 +/-   3.641  (t =  -1.91, p = 0.0850)
-  Partial correlations on LSAT (10,000 permutations & LOO jackknife):
-    partial r(c          , Tc_on | others) = -0.270 (t-p=0.3961, perm-p=0.4063, df=10, LOO=[-0.457, -0.108])
-    partial r(sig2       , Tc_on | others) = -0.388 (t-p=0.2126, perm-p=0.2170, df=10, LOO=[-0.629, -0.222])
-    partial r(|p-0.17|   , Tc_on | others) = -0.504 (t-p=0.0944, perm-p=0.0919, df=10, LOO=[-0.563, -0.388])
-    partial r(log10(rho0), Tc_on | others) = -0.517 (t-p=0.0850, perm-p=0.0872, df=10, LOO=[-0.592, -0.301])
+>>> Model A2-noNdEu: Measured-c excl. 4 Nd-Eu (Tc_on) (target=Tc_on, N=19, df=13, R^2=0.551, adj-R^2=0.378, LOO-R^2=-0.698, RMSE=4.29 K)
+  a           : r=-0.353 (p=0.1972, 95%CI=[-0.73,+0.19]) | LOO r=[-0.513,-0.260], max LOO p=0.3692 (-Nd0.85Sr0.15/FreeMem (Lee25))
+  c           : r=-0.342 (p=0.2119, 95%CI=[-0.73,+0.21]) | LOO r=[-0.505,-0.269], max LOO p=0.3529 (-SCE0.2 (Yang26))
+  sig2        : r=-0.312 (p=0.2577, 95%CI=[-0.71,+0.24]) | LOO r=[-0.484,-0.207], max LOO p=0.4768 (-SSNO (Yang26))
+  |p-0.17|    : r=-0.280 (p=0.3126, 95%CI=[-0.69,+0.27]) | LOO r=[-0.702,-0.023], max LOO p=0.9383 (-La0.77Ca0.23/STO (Zeng22))
+  log10(rho0) : r=-0.438 (p=0.1028, 95%CI=[-0.78,+0.10]) | LOO r=[-0.594,-0.150], max LOO p=0.6078 (-Sm0.80Eu0.20 (Yang26-S3))
 
---- 5C. Direct Superconducting-Dimensionality Subsets ---
-  Strictly fitted low-T beta_3D (N=4)       : r(beta_3D, Tc_50)=+0.222 (p=0.7783), r(beta_3D, Tc_on)=+0.041 (p=0.9587)
-  Low-T beta_3D incl. MBE 2K GL=1.0 (N=5)   : r(beta_3D, Tc_50)=+0.619 (p=0.2657), r(beta_3D, Tc_on)=+0.435 (p=0.4646)
+========================================================================================
+MODULE 4C: EXPANDED SINGLE-SOURCE c-FREE MODEL (NO FABRICATED c)
+========================================================================================
 
->>> Strictly fitted numerical beta_3D/beta' (N=7):
-  [Tc_50] Bivariate r=+0.544 (p=0.2069), Spearman=+0.396 (p=0.3786) | partial|c,sig2=+0.290 (p=0.6356) | partial|all=+0.712 (p=0.4958, df=1)
-  [Tc_on] Bivariate r=+0.477 (p=0.2792), Spearman=+0.327 (p=0.4736) | partial|c,sig2=+0.113 (p=0.8558) | partial|all=-0.852 (p=0.3505, df=1)
+>>> Model B1: All single-source films, c-free (Tc_50) (target=Tc_50, N=32, df=27, R^2=0.630, adj-R^2=0.575, LOO-R^2=0.402, RMSE=4.51 K)
+  a           : r=-0.611 (p=0.0004, perm-p=0.0012, 95%CI=[-0.80,-0.32]) | LOO r=[-0.657,-0.580], max LOO p=0.0012 (-Pr0.80Sr0.20/STO (Osada20))
+  sig2        : r=-0.307 (p=0.1052, perm-p=0.1043, 95%CI=[-0.61,+0.07]) | LOO r=[-0.448,-0.160], max LOO p=0.4161 (-SSNO (Yang26))
+  |p-0.17|    : r=-0.531 (p=0.0031, perm-p=0.0033, 95%CI=[-0.75,-0.20]) | LOO r=[-0.632,-0.310], max LOO p=0.1084 (-La0.77Ca0.23/STO (Zeng22))
+  log10(rho0) : r=-0.212 (p=0.2688, perm-p=0.2641, 95%CI=[-0.54,+0.17]) | LOO r=[-0.349,-0.103], max LOO p=0.6004 (-SSNO (Yang26))
 
->>> Combined incl. MBE at 2K (beta3D=1.0, N=8):
-  [Tc_50] Bivariate r=+0.630 (p=0.0943), Spearman=+0.575 (p=0.1361) | partial|c,sig2=+0.701 (p=0.1211) | partial|all=+0.873 (p=0.1267, df=2)
-  [Tc_on] Bivariate r=+0.451 (p=0.2618), Spearman=+0.434 (p=0.2829) | partial|c,sig2=+0.590 (p=0.2173) | partial|all=+0.434 (p=0.5664, df=2)
+>>> Model B1-noNdEu: c-free excl. 4 Nd-Eu (Tc_50) (target=Tc_50, N=28, df=23, R^2=0.615, adj-R^2=0.548, LOO-R^2=0.310, RMSE=4.57 K)
+  a           : r=-0.584 (p=0.0022, 95%CI=[-0.80,-0.25]) | LOO r=[-0.638,-0.544], max LOO p=0.0060 (-SECS-OP (Yan25))
+  sig2        : r=-0.348 (p=0.0882, 95%CI=[-0.65,+0.05]) | LOO r=[-0.488,-0.210], max LOO p=0.3248 (-SSNO (Yang26))
+  |p-0.17|    : r=-0.506 (p=0.0099, 95%CI=[-0.75,-0.14]) | LOO r=[-0.662,-0.269], max LOO p=0.2033 (-La0.77Ca0.23/STO (Zeng22))
+  log10(rho0) : r=-0.295 (p=0.1529, 95%CI=[-0.62,+0.11]) | LOO r=[-0.501,-0.181], max LOO p=0.3978 (-SSNO (Yang26))
 
->>> Combined incl. MBE at 10K (beta3D=0.0, N=8):
-  [Tc_50] Bivariate r=+0.257 (p=0.5385), Spearman=+0.096 (p=0.8215) | partial|c,sig2=+0.013 (p=0.9799) | partial|all=+0.227 (p=0.7731, df=2)
-  [Tc_on] Bivariate r=+0.393 (p=0.3352), Spearman=+0.145 (p=0.7327) | partial|c,sig2=-0.085 (p=0.8727) | partial|all=-0.532 (p=0.4677, df=2)
+>>> Model B1-noRubi26: c-free excl. Rubi26 S1-S5 (Tc_50) (target=Tc_50, N=27, df=22, R^2=0.665, adj-R^2=0.604, LOO-R^2=0.455, RMSE=4.18 K)
+  a           : r=-0.601 (p=0.0019, 95%CI=[-0.81,-0.26]) | LOO r=[-0.654,-0.564], max LOO p=0.0050 (-Pr0.80Sr0.20/STO (Osada20))
+  sig2        : r=-0.263 (p=0.2152, 95%CI=[-0.60,+0.16]) | LOO r=[-0.398,-0.055], max LOO p=0.8028 (-SSNO (Yang26))
+  |p-0.17|    : r=-0.629 (p=0.0010, 95%CI=[-0.82,-0.30]) | LOO r=[-0.688,-0.442], max LOO p=0.0347 (-La0.77Ca0.23/STO (Zeng22))
+  log10(rho0) : r=-0.196 (p=0.3589, 95%CI=[-0.56,+0.23]) | LOO r=[-0.259,-0.024], max LOO p=0.9143 (-SSNO (Yang26))
 
->>> Yang et al. (2503.18346) 4-sample series beta'(9 T) correlations:
-  Tc_on: r=+0.793 (p=0.207) | partial|c: r=+0.763 (p=0.447) | partial|sig2: r=+0.257 (p=0.835)
-  Tc_50: r=+0.724 (p=0.276) | partial|c: r=+0.635 (p=0.562) | partial|sig2: r=+0.173 (p=0.889)
-  Tc_0 : r=+0.487 (p=0.513) | partial|c: r=+0.418 (p=0.725) | partial|sig2: r=+0.157 (p=0.900)
-  Tm   : r=+0.480 (p=0.520) | partial|c: r=+0.436 (p=0.713) | partial|sig2: r=+0.208 (p=0.867)
+>>> Model B1-noYangNat26: c-free excl. YangNat26 (Tc_50) (target=Tc_50, N=27, df=22, R^2=0.601, adj-R^2=0.529, LOO-R^2=0.315, RMSE=4.67 K)
+  a           : r=-0.623 (p=0.0012, 95%CI=[-0.82,-0.29]) | LOO r=[-0.670,-0.590], max LOO p=0.0030 (-Pr0.80Sr0.20/STO (Osada20))
+  sig2        : r=-0.294 (p=0.1636, 95%CI=[-0.62,+0.12]) | LOO r=[-0.447,-0.125], max LOO p=0.5695 (-SSNO (Yang26))
+  |p-0.17|    : r=-0.489 (p=0.0154, 95%CI=[-0.75,-0.11]) | LOO r=[-0.593,-0.266], max LOO p=0.2193 (-La0.77Ca0.23/STO (Zeng22))
+  log10(rho0) : r=-0.223 (p=0.2948, 95%CI=[-0.57,+0.20]) | LOO r=[-0.344,-0.090], max LOO p=0.6833 (-SECNO-S5 (Rubi26))
 
->>> Low-T anisotropy gamma subset (N=7): r(gamma, Tc_50)=+0.197 (p=0.6713), r(gamma, Tc_on)=+0.052 (p=0.9112)
+========================================================================================
+MODULE 4D: MATCHED-SUBSTRATE LSAT SUBSET (a = 3.868 A FIXED)
+========================================================================================
 
---- 5D. Comprehensive Robustness & Sensitivity Matrix (Full Tc_50, N=23) ---
-  Baseline: Shannon VIII, f=0.60, p_opt=0.17: R^2=0.652 | r_a=-0.484, r_c=-0.069(p=0.78), r_s2=-0.260, r_dp=-0.503, r_rho=-0.479
-  Eu2+ fraction f=0.50                      : R^2=0.740 | r_a=-0.428, r_c=-0.020(p=0.94), r_s2=-0.210, r_dp=-0.662, r_rho=-0.526
-  Eu2+ fraction f=0.67 (XAS 2508.16290)     : R^2=0.573 | r_a=-0.474, r_c=-0.144(p=0.56), r_s2=-0.346, r_dp=-0.315, r_rho=-0.433
-  Eu2+ fraction f=0.75                      : R^2=0.531 | r_a=-0.460, r_c=-0.194(p=0.43), r_s2=-0.387, r_dp=-0.195, r_rho=-0.416
-  Optimal doping p_opt=0.16                 : R^2=0.635 | r_a=-0.478, r_c=-0.035(p=0.89), r_s2=-0.252, r_dp=-0.465, r_rho=-0.480
-  Optimal doping p_opt=0.18                 : R^2=0.674 | r_a=-0.506, r_c=-0.146(p=0.55), r_s2=-0.312, r_dp=-0.548, r_rho=-0.477
-  Alternative Chow radii (2301.07606)       : R^2=0.652 | r_a=-0.474, r_c=-0.016(p=0.95), r_s2=-0.260, r_dp=-0.571, r_rho=-0.483
-  SCE0.2 Fig.2d rho0=0.194 mOhm*cm          : R^2=0.655 | r_a=-0.490, r_c=-0.092(p=0.71), r_s2=-0.272, r_dp=-0.517, r_rho=-0.485
-  SECS-S5 conservative rho0=0.050 mOhm*cm   : R^2=0.614 | r_a=-0.484, r_c=-0.105(p=0.67), r_s2=-0.280, r_dp=-0.479, r_rho=-0.381
+>>> LSAT measured-c (Tc_50) (target=Tc_50, N=11, df=6, R^2=0.621, adj-R^2=0.368, LOO-R^2=-0.404, RMSE=3.54 K)
+  c           : r=+0.126 (p=0.7666, perm-p=0.7708, 95%CI=[-0.64,+0.76]) | LOO r=[-0.485,+0.268], max LOO p=0.8591 (-Nd0.70Eu0.30 (YangCheng26))
+  sig2        : r=-0.529 (p=0.1776, perm-p=0.1843, 95%CI=[-0.90,+0.28]) | LOO r=[-0.724,+0.007], max LOO p=0.9889 (-SSNO (Yang26))
+  |p-0.17|    : r=-0.249 (p=0.5527, perm-p=0.5299, 95%CI=[-0.81,+0.55]) | LOO r=[-0.464,-0.063], max LOO p=0.8932 (-Nd0.50Eu0.50 (YangCheng26))
+  log10(rho0) : r=-0.013 (p=0.9751, perm-p=0.9722, 95%CI=[-0.71,+0.70]) | LOO r=[-0.290,+0.357], max LOO p=0.9971 (-Nd0.50Eu0.50 (YangCheng26))
 
---- 5E. Counterfactual Decomposition of Delta Tc,50% from Full OLS Model (N=23) ---
+>>> LSAT c-free incl. YangNat26 (Tc_50) (target=Tc_50, N=16, df=12, R^2=0.693, adj-R^2=0.616, LOO-R^2=0.497, RMSE=3.44 K)
+  sig2        : r=-0.509 (p=0.0632, perm-p=0.0668, 95%CI=[-0.82,+0.03]) | LOO r=[-0.601,-0.191], max LOO p=0.5324 (-SSNO (Yang26))
+  |p-0.17|    : r=-0.300 (p=0.2968, perm-p=0.2885, 95%CI=[-0.72,+0.27]) | LOO r=[-0.378,-0.211], max LOO p=0.4889 (-SCE0.40 (YangNat26))
+  log10(rho0) : r=-0.156 (p=0.5946, perm-p=0.6049, 95%CI=[-0.63,+0.41]) | LOO r=[-0.355,-0.004], max LOO p=0.9886 (-SSNO (Yang26))
+  Bivariate LSAT measured-c (N=11): r(sig2)=-0.771 (p=0.0055), r(|p-0.17|)=-0.664 (p=0.0259)
+  Bivariate LSAT c-free (N=16): r(sig2)=-0.810 (p=0.0001), r(|p-0.17|)=-0.764 (p=0.0006)
 
-  SSNO -> SCE0.2 (Yang26): Observed dTc,50 = +12.69 K, Predicted = +9.43 K (residual = +3.26 K)
-    a           : dx =  +0.0000  ->  dTc_contrib =  -0.00 K
-    c           : dx =  -0.0340  ->  dTc_contrib =  +0.28 K
-    sig2        : dx =  -2.0988  ->  dTc_contrib =  +2.84 K
-    |p-0.17|    : dx =  -0.0300  ->  dTc_contrib =  +2.83 K
-    log10(rho0) : dx =  -0.5883  ->  dTc_contrib =  +3.48 K
+--- Parameter Sensitivity Sweep (f_Eu2+, p_opt, Chow radii) ---
+  Baseline (f=0.60, p_opt=0.17, Shannon VIII) : N=20 partial r(c)=-0.079 (p=0.770) | N=32 partial r(a)=-0.611 (p=0.0004)
+  XAS f_Eu2+=0.67 (2508.16290)                : N=20 partial r(c)=-0.094 (p=0.729) | N=32 partial r(a)=-0.612 (p=0.0004)
+  f_Eu2+=0.50                                 : N=20 partial r(c)=-0.138 (p=0.610) | N=32 partial r(a)=-0.592 (p=0.0007)
+  p_opt=0.18                                  : N=20 partial r(c)=-0.137 (p=0.612) | N=32 partial r(a)=-0.653 (p=0.0001)
+  Chow alt radii (2301.07606)                 : N=20 partial r(c)=-0.042 (p=0.877) | N=32 partial r(a)=-0.613 (p=0.0004)
 
-  SSNO -> SECS-S5/OP (Chow25/Rubi26/Yan26): Observed dTc,50 = +21.92 K, Predicted = +12.74 K (residual = +9.18 K)
-    a           : dx =  -0.0050  ->  dTc_contrib =  +0.86 K
-    c           : dx =  -0.0370  ->  dTc_contrib =  +0.30 K
-    sig2        : dx =  -2.1012  ->  dTc_contrib =  +2.84 K
-    |p-0.17|    : dx =  -0.0100  ->  dTc_contrib =  +0.94 K
-    log10(rho0) : dx =  -1.3153  ->  dTc_contrib =  +7.79 K
+========================================================================================
+MODULE 4E: DIRECT DIMENSIONALITY BENCHMARKS & STATISTICAL POWER / MDE ANALYSIS
+========================================================================================
+  Strictly fitted low-T beta_3D (N=4)       : r=+0.222 (p=0.7783, 95%CI=[-0.94,+0.98]) | r_crit=0.950, MDE(80%)>=0.975
+  Low-T beta_3D + Wei23 2K GL=1.0 (N=5)     : r=+0.619 (p=0.2657, 95%CI=[-0.58,+0.97]) | r_crit=0.878, MDE(80%)>=0.940
+  Low-T anisotropy gamma_obs (N=8)          : r=+0.108 (p=0.7983, 95%CI=[-0.65,+0.76]) | r_crit=0.707, MDE(80%)>=0.825
+  Yang26 4-film bivariate beta' (N=4, df=2) : r=+0.724 (p=0.2757, 95%CI=[-0.78,+0.99]) | r_crit=0.950, MDE(80%)>=0.975
+  Yang26 4-film partial|sig2 (N=4, df=1)    : r=+0.173 (p=0.8894, 95%CI=[-1.00,+1.00]) | r_crit=0.997, MDE(80%)>=1.000
+  Combined fitted beta_3D/beta' (N=7, df=5) : r=+0.544 (p=0.2069, 95%CI=[-0.35,+0.92]) | r_crit=0.754, MDE(80%)>=0.855
+  Combined beta|c,sig2 (N=7, df=3)          : r=+0.294 (p=0.6312, 95%CI=[-0.79,+0.93]) | r_crit=0.878, MDE(80%)>=0.940
+  Measured-c full model (N=20, df=14)       : r_crit(a=0.05)=0.497, MDE(80% power) |rho|>=0.635
+  c-free full model (N=32, df=27)           : r_crit(a=0.05)=0.367, MDE(80% power) |rho|>=0.495
 
-  SSNO -> Nd0.70Eu0.30 (YangCheng26): Observed dTc,50 = +18.22 K, Predicted = +4.72 K (residual = +13.50 K)
-    a           : dx =  +0.0000  ->  dTc_contrib =  -0.00 K
-    c           : dx =  +0.0030  ->  dTc_contrib =  -0.02 K
-    sig2        : dx =  -1.8501  ->  dTc_contrib =  +2.50 K
-    |p-0.17|    : dx =  -0.0200  ->  dTc_contrib =  +1.89 K
-    log10(rho0) : dx =  -0.0600  ->  dTc_contrib =  +0.36 K
+========================================================================================
+MODULE 4F: COUNTERFACTUAL DECOMPOSITION (c-FREE N=32 & MEASURED-c N=20)
+========================================================================================
 
-====================================================================================
-ALL VERIFICATION ASSERTIONS PASSED IN 0.35 s.
-====================================================================================
+  [c-free N=32 relative to SSNO (Tc_50 = 9.78 K)]:
+    -> SCE0.2 (Yang26)            : obs=+12.69 K, pred= +9.00 K, resid= +3.69 K (a:-0.00, sig2:+4.22, |p-0.17|:+2.76, log10(rho0):+2.02)
+    -> SECNO-S5 (Rubi26)          : obs=+21.92 K, pred= +9.54 K, resid=+12.38 K (a:+1.38, sig2:+4.23, |p-0.17|:+0.92, log10(rho0):+3.02)
+    -> SECS-OP (Yan25)            : obs=+21.72 K, pred= +7.25 K, resid=+14.47 K (a:+1.38, sig2:+4.23, |p-0.17|:+0.92, log10(rho0):+0.73)
+    -> Nd0.70Eu0.30 (YangCheng26) : obs=+18.22 K, pred= +5.77 K, resid=+12.45 K (a:-0.00, sig2:+3.72, |p-0.17|:+1.84, log10(rho0):+0.21)
+
+  [Measured-c N=20 relative to SSNO (Tc_50 = 9.78 K)]:
+    -> SCE0.2 (Yang26)            : obs=+12.69 K, pred= +5.78 K, resid= +6.91 K (a:-0.00, c:+0.35, sig2:+2.36, |p-0.17|:+1.82, log10(rho0):+1.26)
+    -> Nd0.70Eu0.30 (YangCheng26) : obs=+18.22 K, pred= +3.39 K, resid=+14.83 K (a:-0.00, c:-0.03, sig2:+2.08, |p-0.17|:+1.21, log10(rho0):+0.13)
+
+========================================================================================
+ALL VERIFICATION ASSERTIONS PASSED IN 3.93 s.
+========================================================================================

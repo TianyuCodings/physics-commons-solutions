@@ -1,55 +1,189 @@
-==============================================================================
-PC-000446 (PC-446) VERIFICATION SUITE
-==============================================================================
+================================================================================
+PC-000446 (PC-446) REVISION 1 VERIFICATION SUITE
+================================================================================
 
-[Module 1] Exact Hamiltonian, l=2 SOC Algebra, 10x10 Kramers Block, & Lifshitz Transition
-  Graser2010(mu=-0.28)  : TR=0.0e+00, Uinv=6.7e-16, C4=2.2e-15, C2x=2.2e-15 [PASS]
-  FeSe_W90(mu=+0.06)    : TR=0.0e+00, Uinv=5.6e-17, C4=2.2e-16, C2x=2.2e-16 [PASS]
-  FeSe_EK09(mu=+0.28)   : TR=0.0e+00, Uinv=2.2e-16, C4=1.3e-15, C2x=1.8e-15 [PASS]
-  Graser2010 Lifshitz: mu=-0.26 (e_min=-6.2 meV, eps_max=-7.3 meV) -> mu=-0.27 (e_min=+3.8, eps_max=+2.7) -> mu=-0.28 (eps_max=+12.7 meV) [PASS]
+[Module 1] Exact Hamiltonians, l=2 SOC Algebra, 10x10 Identities, & Lifshitz Transition
+  Graser2010_Ba122(mu=-0.28): TR=0.0e+00, Uinv=6.7e-16, Uq=2.2e-16, C4=2.2e-15, C2x=2.2e-15 [PASS]
+  FeSe_W90(mu=+0.06)        : TR=0.0e+00, Uinv=5.6e-17, Uq=8.3e-17, C4=2.2e-16, C2x=2.2e-16 [PASS]
+  FeSe_EK09(mu=+0.28)       : TR=0.0e+00, Uinv=2.2e-16, Uq=3.3e-16, C4=1.3e-15, C2x=1.8e-15 [PASS]
+  10x10 vs 5x5 BCS chi0(Q_M, w) at lam_soc=0 for d(B1g): max_err=6.66e-16 [PASS]
+  Graser2010 BaFe2As2 rigid-shift Lifshitz: mu=-0.26 (e_min=-6.2 meV, eps_max=-7.3 meV) -> mu=-0.27 (e_min=+3.8, eps_max=+2.7) -> mu=-0.28 (eps_max=+12.7 meV) [PASS]
 
-[Module 2] Hole-Only KFe2As2 (Graser 2010 mu=-0.28 eV): Three-Phase Diagram & Orbital Fluctuations
-  No-eps baseline (Z_xy=1.0): #1=B2g(dxy)(0.2824) #2=A2g(g)(0.0937) Q=(0.65, 0.05)
-  boost=1.0 Z_xy=1.00: #1=B2g(dxy)   (0.2945, TAR=0.00, a=+0.00, b=+0.00, g=-0.00, e=-0.00) #2=s_pm(GM)   (0.1728)
-  boost=1.0 Z_xy=0.60: #1=B1g(dx2-y2)(0.3258, TAR=0.00, a=+0.00, b=+0.00, g=-0.00, e=-0.00) #2=s_pm(GM)   (0.2977)
-  boost=1.0 Z_xy=0.40: #1=B1g(dx2-y2)(0.3179, TAR=0.00, a=+0.00, b=+0.00, g=-0.00, e=-0.00) #2=s_pm(GM)   (0.2733)
-  boost=2.0 Z_xy=1.00: #1=B2g(dxy)   (0.3057, TAR=0.00, a=+0.00, b=+0.00, g=-0.00, e=-0.00) #2=s_pm(GM)   (0.2629)
-  boost=2.0 Z_xy=0.60: #1=s_pm(GM)   (0.4428, TAR=0.11, a=+0.71, b=+0.65, g=-0.03, e=-0.77) #2=B1g(dx2-y2)(0.4340)
-  boost=2.0 Z_xy=0.40: #1=B1g(dx2-y2)(0.4180, TAR=0.00, a=+0.01, b=+0.01, g=-0.00, e=-0.01) #2=s_pm(GM)   (0.4035)
-  boost=4.0 Z_xy=1.00: #1=s_pm(GM)   (0.3717, TAR=0.05, a=+0.92, b=+0.60, g=+0.06, e=-0.56) #2=B2g(dxy)   (0.3260)
-  boost=4.0 Z_xy=0.60: #1=s_pm(GM)   (0.6098, TAR=0.07, a=+0.91, b=+0.83, g=-0.00, e=-0.55) #2=B1g(dx2-y2)(0.5495)
-  boost=4.0 Z_xy=0.40: #1=s_pm(GM)   (0.5508, TAR=0.07, a=+0.73, b=+0.75, g=-0.02, e=-0.48) #2=B1g(dx2-y2)(0.5226)
-  KFe2As2 Nk=32 vs Nk=40 convergence: 0.6042 vs 0.6098 (diff=0.92%) [PASS]
-  KFe2As2 quadrupole scan (Z_xy=0.50, aS=0.88): g=0 (aC=0.160) -> g=0.48 (aC=0.974): B1g 0.2592->0.4911, s_pm 0.2291->0.4633 (no s_++!) [PASS]
+[Module 2] Hole-Only KFe2As2 Model (Graser 2010 BaFe2As2, rigid shift mu=-0.28 eV, kz=0)
+  Bare FS DOS fractions (total=1.3472): alpha=16.1%, beta=31.2%, gamma=39.8%, eps=13.0%
+    alpha orbital weight: xz+yz=79.6%, x2-y2=15.9%, xy= 3.1%, z2= 1.3%
+    beta  orbital weight: xz+yz=60.8%, x2-y2=30.6%, xy= 2.6%, z2= 6.0%
+    gamma orbital weight: xz+yz= 7.7%, x2-y2= 0.1%, xy=86.6%, z2= 5.6%
+    eps   orbital weight: xz+yz=84.1%, x2-y2= 5.7%, xy= 6.7%, z2= 3.5%
+  2a. No-eps baseline (Z_xy=1.0): #1=B2g(dxy)(0.2824) #2=A2g(g)(0.0937) Q=(0.65, 0.05)
+  2b. Bare (boost=1.0) fine Z_xy scan (J/U=0.25, alpha_S=0.90) on Nk=40 and Nk=48:
+    Nk=40 Z_xy=1.00 (Q=(0.65, 0.05)): #1=B2g(dxy)   (0.2945, TAR=0.00, a=+0.00, b=+0.00, g=-0.00, e=-0.00) #2=s_pm(GM)   (0.1728) #3=B1g(dx2-y2)(0.1632)
+    Nk=40 Z_xy=0.96 (Q=(0.65, 0.05)): #1=B2g(dxy)   (0.2653, TAR=0.00, a=+0.00, b=+0.00, g=-0.00, e=-0.00) #2=s_pm(GM)   (0.2175) #3=B1g(dx2-y2)(0.2073)
+    Nk=40 Z_xy=0.94 (Q=(0.1, 0.65) ): #1=B2g(dxy)   (0.2503, TAR=0.00, a=+0.02, b=+0.01, g=-0.00, e=-0.03) #2=s_pm(GM)   (0.2437) #3=B1g(dx2-y2)(0.2335)
+    Nk=40 Z_xy=0.92 (Q=(0.1, 0.65) ): #1=s_pm(GM)   (0.2725, TAR=0.16, a=+0.50, b=+0.29, g=+0.00, e=-0.80) #2=B1g(dx2-y2)(0.2625) #3=B2g(dxy)   (0.2354)
+    Nk=40 Z_xy=0.90 (Q=(0.1, 0.65) ): #1=s_pm(GM)   (0.3031, TAR=0.16, a=+0.50, b=+0.30, g=+0.00, e=-0.79) #2=B1g(dx2-y2)(0.2939) #3=B2g(dxy)   (0.2202)
+    Nk=40 Z_xy=0.88 (Q=(0.1, 0.65) ): #1=s_pm(GM)   (0.3247, TAR=0.17, a=+0.49, b=+0.31, g=+0.00, e=-0.79) #2=B1g(dx2-y2)(0.3172) #3=B2g(dxy)   (0.1961)
+    Nk=40 Z_xy=0.85 (Q=(0.0, 0.5)  ): #1=s_pm(GM)   (0.3239, TAR=0.16, a=+0.48, b=+0.32, g=-0.00, e=-0.78) #2=B1g(dx2-y2)(0.3210) #3=B2g(dxy)   (0.1468)
+    Nk=40 Z_xy=0.82 (Q=(0.0, 0.5)  ): #1=B1g(dx2-y2)(0.3238, TAR=0.00, a=+0.01, b=+0.01, g=-0.00, e=-0.02) #2=s_pm(GM)   (0.3223) #3=B2g(dxy)   (0.1204)
+    Nk=40 Z_xy=0.80 (Q=(0.0, 0.5)  ): #1=B1g(dx2-y2)(0.3251, TAR=0.00, a=+0.01, b=+0.00, g=-0.00, e=-0.01) #2=s_pm(GM)   (0.3208) #3=B2g(dxy)   (0.1135)
+    Nk=40 Z_xy=0.70 (Q=(0.0, 0.5)  ): #1=B1g(dx2-y2)(0.3276, TAR=0.00, a=+0.00, b=+0.00, g=-0.00, e=-0.00) #2=s_pm(GM)   (0.3103) #3=B2g(dxy)   (0.1080)
+    Nk=40 Z_xy=0.60 (Q=(0.0, 0.5)  ): #1=B1g(dx2-y2)(0.3258, TAR=0.00, a=+0.00, b=+0.00, g=-0.00, e=-0.00) #2=s_pm(GM)   (0.2977) #3=B2g(dxy)   (0.1077)
+    Nk=40 Z_xy=0.50 (Q=(0.0, 0.5)  ): #1=B1g(dx2-y2)(0.3223, TAR=0.00, a=+0.00, b=+0.00, g=-0.00, e=-0.00) #2=s_pm(GM)   (0.2852) #3=B2g(dxy)   (0.1074)
+    Nk=40 Z_xy=0.40 (Q=(0.0, 0.5)  ): #1=B1g(dx2-y2)(0.3179, TAR=0.00, a=+0.00, b=+0.00, g=-0.00, e=-0.00) #2=s_pm(GM)   (0.2733) #3=B2g(dxy)   (0.1071)
+    Nk=40 Z_xy=0.20 (Q=(0.0, 0.5)  ): #1=B1g(dx2-y2)(0.3042, TAR=0.00, a=+0.00, b=+0.00, g=-0.00, e=-0.00) #2=s_pm(GM)   (0.2487) #3=B2g(dxy)   (0.1047)
+    Nk=48 Z_xy=1.00 (Q=(0.67, 0.08)): #1=B2g(dxy)   (0.2904) #2=s_pm(GM)   (0.1781)
+    Nk=48 Z_xy=0.94 (Q=(0.67, 0.08)): #1=s_pm(GM)   (0.2522) #2=B2g(dxy)   (0.2516)
+    Nk=48 Z_xy=0.92 (Q=(0.08, 0.67)): #1=s_pm(GM)   (0.2827) #2=B1g(dx2-y2)(0.2783)
+    Nk=48 Z_xy=0.90 (Q=(0.67, 0.12)): #1=s_pm(GM)   (0.3166) #2=B1g(dx2-y2)(0.3136)
+    Nk=48 Z_xy=0.88 (Q=(0.5, 0.0)  ): #1=s_pm(GM)   (0.3242) #2=B1g(dx2-y2)(0.3239)
+    Nk=48 Z_xy=0.85 (Q=(0.5, 0.0)  ): #1=B1g(dx2-y2)(0.3283) #2=s_pm(GM)   (0.3244)
+    Nk=48 Z_xy=0.80 (Q=(0.5, 0.0)  ): #1=B1g(dx2-y2)(0.3334) #2=s_pm(GM)   (0.3226)
+    Nk=48 Z_xy=0.60 (Q=(0.5, 0.0)  ): #1=B1g(dx2-y2)(0.3294) #2=s_pm(GM)   (0.2971)
+    Nk=48 Z_xy=0.40 (Q=(0.0, 0.46) ): #1=B1g(dx2-y2)(0.3139) #2=s_pm(GM)   (0.2677)
+  2c. Consistent 5-orbital OS-RPA (Z_xy, Z_x2y2) in chi0 & vertex (zero FS-only boost):
+    Nk=40 Z_xy=0.70, Z_x2y2=0.60: #1=s_pm(GM)   (0.3235, TAR=0.18, a=+0.42, b=+0.39, g=-0.01, e=-0.78) #2=B1g(dx2-y2)(0.2843)
+    Nk=40 Z_xy=0.55, Z_x2y2=0.60: #1=s_pm(GM)   (0.3006, TAR=0.17, a=+0.36, b=+0.42, g=-0.02, e=-0.78) #2=B1g(dx2-y2)(0.2732)
+    Nk=40 Z_xy=0.40, Z_x2y2=0.60: #1=s_pm(GM)   (0.2794, TAR=0.17, a=+0.31, b=+0.44, g=-0.03, e=-0.78) #2=B1g(dx2-y2)(0.2617)
+    Nk=48 Z_xy=0.70, Z_x2y2=0.60: #1=s_pm(GM)   (0.3250, TAR=0.18, a=+0.40, b=+0.39, g=-0.01, e=-0.78) #2=B1g(dx2-y2)(0.2897)
+    Nk=48 Z_xy=0.55, Z_x2y2=0.60: #1=s_pm(GM)   (0.3047, TAR=0.17, a=+0.34, b=+0.42, g=-0.02, e=-0.78) #2=B1g(dx2-y2)(0.2804)
+    Nk=48 Z_xy=0.40, Z_x2y2=0.60: #1=s_pm(GM)   (0.2853, TAR=0.17, a=+0.29, b=+0.44, g=-0.03, e=-0.77) #2=B1g(dx2-y2)(0.2701)
+  2d. Phenomenological FS-only DOS assumptions (chi0 & vertex unchanged):
+    eps-only boost=2.0 Z_xy=1.00: #1=B2g(dxy)   (0.3057, TAR=0.00, a=+0.00, b=+0.00, g=-0.00, e=-0.00) #2=s_pm(GM)   (0.2629)
+    eps-only boost=2.0 Z_xy=0.60: #1=s_pm(GM)   (0.4428, TAR=0.11, a=+0.71, b=+0.65, g=-0.03, e=-0.77) #2=B1g(dx2-y2)(0.4340)
+    eps-only boost=2.0 Z_xy=0.40: #1=B1g(dx2-y2)(0.4180, TAR=0.00, a=+0.01, b=+0.01, g=-0.00, e=-0.01) #2=s_pm(GM)   (0.4035)
+    eps-only boost=4.0 Z_xy=1.00: #1=s_pm(GM)   (0.3717, TAR=0.05, a=+0.92, b=+0.60, g=+0.06, e=-0.56) #2=B2g(dxy)   (0.3260)
+    eps-only boost=4.0 Z_xy=0.60: #1=s_pm(GM)   (0.6098, TAR=0.07, a=+0.91, b=+0.83, g=-0.00, e=-0.55) #2=B1g(dx2-y2)(0.5495)
+    eps-only boost=4.0 Z_xy=0.40: #1=s_pm(GM)   (0.5508, TAR=0.07, a=+0.73, b=+0.75, g=-0.02, e=-0.48) #2=B1g(dx2-y2)(0.5226)
+    Wu-all-Sommerfeld Z_xy=1.00: #1=B2g(dxy)   (0.2625, a=+0.00, b=+0.00, g=-0.00, e=+0.00) #2=s_pm(GM)   (0.2296)
+    Wu-all-Sommerfeld Z_xy=0.80: #1=s_pm(GM)   (0.4072, a=+0.95, b=+0.76, g=+0.04, e=-0.35) #2=B1g(dx2-y2)(0.3272)
+    Wu-all-Sommerfeld Z_xy=0.60: #1=s_pm(GM)   (0.3650, a=+0.93, b=+0.84, g=+0.01, e=-0.35) #2=B1g(dx2-y2)(0.3107)
+    Wu-all-Sommerfeld Z_xy=0.40: #1=s_pm(GM)   (0.3264, a=+0.77, b=+0.77, g=-0.00, e=-0.30) #2=B1g(dx2-y2)(0.2919)
+    Wu-all-rel-m*     Z_xy=1.00: #1=B2g(dxy)   (0.3678, a=+0.00, b=+0.00, g=-0.00, e=+0.00) #2=s_pm(GM)   (0.1797)
+    Wu-all-rel-m*     Z_xy=0.80: #1=s_pm(GM)   (0.3289, a=+0.78, b=+0.60, g=+0.00, e=-0.78) #2=B1g(dx2-y2)(0.3040)
+    Wu-all-rel-m*     Z_xy=0.60: #1=s_pm(GM)   (0.3037, a=+0.69, b=+0.64, g=-0.02, e=-0.76) #2=B1g(dx2-y2)(0.2997)
+    Wu-all-rel-m*     Z_xy=0.40: #1=B1g(dx2-y2)(0.2892, a=+0.01, b=+0.01, g=-0.00, e=-0.01) #2=s_pm(GM)   (0.2775)
+    Nk convergence (Z_xy=0.60, boost=4.0): Nk=32 (0.6042) vs Nk=40 (0.6098, diff=0.92%) vs Nk=48 (0.6085, diff=0.21%) [PASS]
+  2e. KFe2As2 quadrupole fluctuations (Z_xy=0.50, aS=0.88, bare boost=1.0):
+    bare g=0  : aC=0.160 | #1=B1g(dx2-y2)(0.2592) #2=s_pm(GM)(0.2291) | RQ(s++)=-1.2246
+    B1g g=0.45: aC=0.891 | #1=B1g(dx2-y2)(0.3107) #2=s_pm(GM)(0.3062) | RQ(s++)=-0.9770
+    B2g g=0.45: aC=0.852 | #1=B1g(dx2-y2)(0.2595) #2=s_pm(GM)(0.2209) | RQ(s++)=-1.0199
+    Eg  g=0.65: aC=0.804 | #1=B1g(dx2-y2)(0.2619) #2=s_pm(GM)(0.2282) | RQ(s++)=-0.8348
+    ALL g=0.48: aC=0.974 | #1=B1g(dx2-y2)(0.4911) #2=s_pm(GM)(0.4633) | RQ(s++)=-0.2039
 
-[Module 3] Electron-Only FeSe: Kreisel Benchmark, SOC No-Go, Three-Way Synergy, & Orbital/Phonon Audit
-  Kreisel 2017 benchmark (W90 mu=+60 meV, KreiselZ): chi0_tilde(pi,pi)=1.924, U(aS=0.90)=0.624 eV [PASS]
-  FS-only + SOC (KreiselZ, G_cross=[]): lam=0 d=0.0415 | lam=20 meV #1=d(B1g)(0.0375) vs #2=ba_s_pm(0.0199) [PASS]
-  Bare DFT EK09 (mu=+280 meV, Z=1, G_cross=[]): lam=0 d=0.3387 -> lam=80 meV d=0.2022 (suppressed 40.3%, trip=0.237) [PASS]
-  Synergy ablation (W90 mu=+60 meV, Lsf=0.15 eV, G_cross=[]):
-    (i)   Z=1 + SOC(20) + inc : #1=d(B1g)(0.0934) vs #2=ba_s_pm(0.0118)
-    (ii)  KrZ + SOC(0)  + inc : #1=d(B1g)(0.0916) vs #2=ba_s_pm(0.0778)
-    (iii) KrZ + SOC(20) + inc : #1=ba_s_pm(0.0734, e1=+0.21, e2=-0.71, inc=+0.54, e2_rng=(-1.0, -0.36), TAR=0.46) vs #2=d(B1g)(0.0657) [PASS]
-    (iv)  + fwd phonon (0.6)  : #1=ba_s_pm(0.0852) vs #2=d(B1g)(0.0763) [PASS]
-    (v)   High Hund J/U=0.25  : #1=d(B1g)(0.0552) vs #2=ba_s_pm(0.0501) [PASS]
-  FeSe orbital-fluctuation no-go (Z=1, aS=0.88): bare d=0.0804(aC=0.516) -> B1g(g=0.15,aC=0.973): d(B1g)=0.0924 | Eg(g=0.20,aC=0.941): d(B1g)=0.3070 (3.8x boost, no s_++!) [PASS]
+[Module 3] Electron-Only FeSe: Benchmark, HWHM, Synergy, & Corrected Orbital-Fluctuation Audit
+  3a. Kreisel 2017 benchmark (W90 mu=+60 meV, KreiselZ): chi0_tilde(pi,pi)=1.924, chi_RPA(pi,pi)=18.62, U(aS=0.90)=0.6238 eV
+      Matsubara spin-fluctuation HWHM: Q=(pi,pi)=126.0 meV, Q=(pi,0)=169.6 meV (anchors Lambda_sf=150 meV) [PASS]
+  3b. FS-only + SOC (W90 KreiselZ, G_cross=[]): lam=0 d=0.0415 | lam=20 meV #1=d(B1g)(0.0375) vs #2=ba_s_pm(0.0199) [PASS]
+      Bare DFT EK09 (mu=+280 meV, Eh_Gamma=-66.0->-3.9 meV, Z=1, G_cross=[]): lam=0 d=0.3387 -> lam=80 meV d=0.2022 (suppressed 40.3%, trip=0.237) [PASS]
+  3c. Three-way synergy ablation (W90 mu=+60 meV, Lsf=0.15 eV, G_cross=[]):
+      (i)   Z=1 + SOC(20) + inc : #1=d(B1g)(0.0934) vs #2=ba_s_pm(0.0118)
+      (ii)  KrZ + SOC(0)  + inc : #1=d(B1g)(0.0916, Eh=-55.7 meV) vs #2=ba_s_pm(0.0778)
+      (iii) KrZ + SOC(8)  + inc : #1=ba_s_pm(0.0757, Eh=-51.1 meV) vs #2=d(B1g)(0.0720)
+      (iv)  KrZ + SOC(20) + inc : #1=ba_s_pm(0.0734, Eh=-42.4 meV, e1=+0.21 (-0.39, 0.83), e2=-0.71 (-1.0, -0.36), inc=+0.54, TAR=0.46, RMS=0.598) vs #2=d(B1g)(0.0657, RMS=0.629)
+      (v)   No triplet (SOC=20) : #1=ba_s_pm(0.0738) vs #2=d(B1g)(0.0660)
+      (vi)  + fwd phonon (0.6)  : #1=ba_s_pm(0.0852) vs #2=d(B1g)(0.0763)
+      (vii) J/U scan (SOC=20)   : J/U=0.14 ba_s_pm(0.0631 vs 0.0606) | J/U=0.18 d(B1g)(0.0581 vs 0.0564) | J/U=0.25 d(B1g)(0.0552 vs 0.0501)
+      Cutoff check: Lsf=0.10: 0.0676 vs 0.0590 | Lsf=0.12: 0.0731 vs 0.0643 | Lsf=0.15: 0.0734 vs 0.0657 | Lsf=0.18: 0.0749 vs 0.0663
+      Grid convergence (Nk_chi,Nk_inc): (40,20) 0.0734 vs 0.0657 (ratio=1.117) | (48,24) 0.0709 vs 0.0633 (ratio=1.120) [PASS]
+  3d. Corrected channel-resolved orbital-fluctuation audit on W90 FeSe (Z=1, aS=0.88, J/U=0.10):
+    bare g=0      : aC=0.516 qC=(0.0, 1.0)   | lead=B1g | B1g=+0.0804 A1g=+0.0005 (A1g_rng=[-0.47,+1.00]) | RQ(s++)=-0.3664 RQ(d)=+0.0734
+    B1g g=0.10    : aC=0.751 qC=(1.0, 0.15)  | lead=B1g | B1g=+0.0858 A1g=+0.0005 (A1g_rng=[-0.39,+1.00]) | RQ(s++)=-0.3392 RQ(d)=+0.0831 | max|dG|: intra=0.482(q0=-0.299), (xz,xz;yz,yz)=9.40e-07(qpi=+0.00), (xz,yz;xz,yz)=0.463(q0=+0.299)
+    B1g g=0.15    : aC=0.973 qC=(0.15, 1.0)  | lead=B1g | B1g=+0.0924 A1g=+0.0008 (A1g_rng=[-0.68,+1.00]) | RQ(s++)=-0.2566 RQ(d)=+0.0900 | max|dG|: intra=6.765(q0=-0.891), (xz,xz;yz,yz)=3.63e-06(qpi=+0.00), (xz,yz;xz,yz)=6.502(q0=+0.891)
+    B1g g=0.155   : aC=0.996 qC=(0.15, 1.0)  | lead=B1g | B1g=+0.0921 A1g=+0.0011 (A1g_rng=[-0.76,+1.00]) | RQ(s++)=-0.2266 RQ(d)=+0.0837 | max|dG|: intra=42.406(q0=-1.022), (xz,xz;yz,yz)=4.48e-06(qpi=+0.00), (xz,yz;xz,yz)=40.756(q0=+1.022)
+    Eg  g=0.20    : aC=0.941 qC=(0.0, 0.0)   | lead=B1g | B1g=+0.3070 A1g=+0.0005 (A1g_rng=[-0.69,+1.00]) | RQ(s++)=-0.0574 RQ(d)=+0.3042 | max|dG|: intra=0.043(q0=+0.000), (xz,xz;yz,yz)=1.40e-03(qpi=+0.00), (xz,yz;xz,yz)=0.025(q0=+0.000)
+    Eg  g=0.21    : aC=0.972 qC=(0.0, 0.0)   | lead=B1g | B1g=+0.4957 A1g=+0.1409 (A1g_rng=[+0.59,+1.00]) | RQ(s++)=+0.1358 RQ(d)=+0.4910 | max|dG|: intra=0.062(q0=+0.000), (xz,xz;yz,yz)=2.13e-03(qpi=+0.00), (xz,yz;xz,yz)=0.037(q0=+0.000)
+    B2g g=0.14    : aC=0.929 qC=(0.15, 1.0)  | lead=B1g | B1g=+0.0423 A1g=+0.0404 (A1g_rng=[-0.96,+1.00]) | RQ(s++)=-0.2454 RQ(d)=-0.0179 | max|dG|: intra=0.001(q0=+0.000), (xz,xz;yz,yz)=2.28e+00(qpi=-1.98), (xz,yz;xz,yz)=0.001(q0=+0.000)
+    B2g g=0.15    : aC=0.973 qC=(1.0, 0.15)  | lead=A1g | B1g=+0.0159 A1g=+0.1496 (A1g_rng=[-0.58,+1.00]) | RQ(s++)=-0.1008 RQ(d)=-0.1543 | max|dG|: intra=0.001(q0=+0.000), (xz,xz;yz,yz)=6.55e+00(qpi=-4.59), (xz,yz;xz,yz)=0.001(q0=+0.000)
+    ALL g=0.14    : aC=0.939 qC=(0.15, 1.0)  | lead=A1g | B1g=+0.0845 A1g=+0.0928 (A1g_rng=[-0.51,+1.00]) | RQ(s++)=-0.0460 RQ(d)=+0.0775 | max|dG|: intra=2.732(q0=-0.695), (xz,xz;yz,yz)=2.37e+00(qpi=-1.98), (xz,yz;xz,yz)=2.609(q0=+0.695)
+    ALL g=0.15    : aC=0.985 qC=(1.0, 0.15)  | lead=A1g | B1g=+0.0312 A1g=+0.3301 (A1g_rng=[-0.10,+1.00]) | RQ(s++)=+0.1945 RQ(d)=-0.0104 | max|dG|: intra=11.729(q0=-0.891), (xz,xz;yz,yz)=7.44e+00(qpi=-4.59), (xz,yz;xz,yz)=11.191(q0=+0.891)
+    Orbital-fluctuation index selection rule & Rayleigh quotient assertions [PASS]
 
-[Module 4] Dynamical BCS-RPA Spin Resonance (INS) & Hlobil Inelastic STS (1603.05288)
-  FeSe INS d(B1g)         : global_E=27.0 meV (E/2D=0.96), sub-2D peak= 2.54x @ 27.0 meV, sub_wt=0.526
-  FeSe INS ba_s_pm        : global_E=29.0 meV (E/2D=1.04), sub-2D peak= 0.41x @ 27.0 meV, sub_wt=0.287
-  FeSe INS plain_inc_s_pm : global_E=37.0 meV (E/2D=1.32), sub-2D peak= 0.17x @ 27.0 meV, sub_wt=0.041
-  FeSe INS s_++           : global_E=39.0 meV (E/2D=1.39), sub-2D peak= 0.04x @ 27.0 meV, sub_wt=0.014
-  FeSe INS s_++(0.25eta)  : global_E=39.0 meV (E/2D=1.39), sub-2D peak= 0.01x @ 27.0 meV, sub_wt=0.004
-  Hlobil STS d(B1g)         : max sub-3D d(sig_i)/dV =  75.02 @ eV=40.5 meV
-  Hlobil STS ba_s_pm        : max sub-3D d(sig_i)/dV =  14.90 @ eV=41.0 meV
-  Hlobil STS plain_inc_s_pm : max sub-3D d(sig_i)/dV =   7.48 @ eV=41.0 meV
-  Hlobil STS s_++           : max sub-3D d(sig_i)/dV =   2.14 @ eV=41.0 meV
-  KFe2As2 INS s_pm(GM)      : sub-2D peak= 10.17x @ 1.90 meV, sub_wt=0.669
-  KFe2As2 INS B1g(dx2-y2)   : sub-2D peak= 14.90x @ 1.20 meV, sub_wt=0.431
-  KFe2As2 INS B2g(dxy)      : sub-2D peak=  0.96x @ 0.50 meV, sub_wt=1.061
-  KFe2As2 INS s_++          : sub-2D peak=  0.23x @ 1.90 meV, sub_wt=0.029
-  KFe2As2 INS s_++(0.25eta) : sub-2D peak=  0.07x @ 1.90 meV, sub_wt=0.008
+[Module 4] Dynamical BCS-RPA INS & Hlobil Inelastic STS Using ACTUAL Computed Eigenvectors
+  4a-4b. Electron-only FeSe exact 10x10 SOC(20) INS at Q_M=(pi,pi) & actual-DOS Hlobil STS:
+    --- Nk=160 (Ns=172858, consistent U=0.6238 -> aS_loc=0.8997) ---
+      [consistent aS=0.90] U=0.6238 eV:
+        INS ba_s_pm (actual #1): glob=37.0meV ( 2.82x), sub2D_pk=0.60x @ 27.0meV, maxSt_sub=0.901, sub_wt=0.507
+        INS ba_s_pm (RMS=D0)   : glob=44.0meV (27.54x), sub2D_pk=0.49x @ 27.0meV, maxSt_sub=0.902, sub_wt=0.238
+        INS d(B1g)  (actual #2): glob=36.0meV ( 3.09x), sub2D_pk=0.85x @ 26.0meV, maxSt_sub=0.905, sub_wt=0.643
+        INS d(B1g)  (RMS=D0)   : glob=42.0meV (23.81x), sub2D_pk=0.56x @ 27.0meV, maxSt_sub=0.908, sub_wt=0.342
+        INS s_++ / plain_inc   : glob=42.0meV (13.02x), sub2D_pk=0.03x @ 27.0meV, maxSt_sub=0.891, sub_wt=0.018
+        INS s_++ (0.25eta)     : glob=42.0meV (18.87x), sub2D_pk=0.01x @ 27.0meV, maxSt_sub=0.891, sub_wt=0.005
+      [comparison aS=0.95] U=0.6587 eV:
+        INS ba_s_pm (actual #1): glob=31.0meV ( 1.46x), sub2D_pk=0.71x @ 27.0meV, maxSt_sub=0.952, sub_wt=0.542
+        INS ba_s_pm (RMS=D0)   : glob=44.0meV (32.47x), sub2D_pk=0.63x @ 27.0meV, maxSt_sub=0.953, sub_wt=0.263
+        INS d(B1g)  (actual #2): glob=33.0meV ( 2.40x), sub2D_pk=0.91x @ 25.0meV, maxSt_sub=0.955, sub_wt=0.728
+        INS d(B1g)  (RMS=D0)   : glob=41.0meV (21.49x), sub2D_pk=0.83x @ 27.0meV, maxSt_sub=0.959, sub_wt=0.414
+        INS s_++ / plain_inc   : glob=41.0meV (11.16x), sub2D_pk=0.04x @ 27.0meV, maxSt_sub=0.941, sub_wt=0.016
+        INS s_++ (0.25eta)     : glob=42.0meV (21.41x), sub2D_pk=0.01x @ 27.0meV, maxSt_sub=0.941, sub_wt=0.004
+    --- Nk=240 (Ns=388610, consistent U=0.6238 -> aS_loc=0.8997) ---
+      [consistent aS=0.90] U=0.6238 eV:
+        INS ba_s_pm (actual #1): glob=35.0meV ( 1.86x), sub2D_pk=0.56x @ 27.0meV, maxSt_sub=0.900, sub_wt=0.504
+        STS ba_s_pm (actual #1): max sub-3D d(sig_i)/dV =  18.49 @ 41.0 meV
+        INS d(B1g)  (actual #2): glob=36.0meV ( 2.96x), sub2D_pk=0.76x @ 27.0meV, maxSt_sub=0.904, sub_wt=0.651
+        STS d(B1g)  (actual #2): max sub-3D d(sig_i)/dV =  23.99 @ 41.0 meV
+        INS s_++ / plain_inc   : glob=42.0meV (12.81x), sub2D_pk=0.03x @ 27.0meV, maxSt_sub=0.891, sub_wt=0.018
+        STS s_++ / plain_inc   : max sub-3D d(sig_i)/dV =   1.93 @ 41.0 meV
+        INS s_++ (0.25eta)     : glob=43.0meV (28.74x), sub2D_pk=0.01x @ 27.0meV, maxSt_sub=0.891, sub_wt=0.005
+      [comparison aS=0.95] U=0.6587 eV:
+        INS ba_s_pm (actual #1): glob=33.0meV ( 1.94x), sub2D_pk=0.70x @ 27.0meV, maxSt_sub=0.951, sub_wt=0.539
+        STS ba_s_pm (actual #1): max sub-3D d(sig_i)/dV =  19.23 @ 39.0 meV
+        INS d(B1g)  (actual #2): glob=33.0meV ( 2.29x), sub2D_pk=0.97x @ 27.0meV, maxSt_sub=0.955, sub_wt=0.740
+        STS d(B1g)  (actual #2): max sub-3D d(sig_i)/dV =  24.63 @ 39.0 meV
+        INS s_++ / plain_inc   : glob=42.0meV (15.22x), sub2D_pk=0.04x @ 27.0meV, maxSt_sub=0.941, sub_wt=0.016
+        STS s_++ / plain_inc   : max sub-3D d(sig_i)/dV =   2.28 @ 41.0 meV
+        INS s_++ (0.25eta)     : glob=42.0meV (21.59x), sub2D_pk=0.01x @ 27.0meV, maxSt_sub=0.941, sub_wt=0.004
+  4b-check. 1-Fe (lam_soc=0) FeSe actual d(B1g) vs hand-written cos(kx)-cos(ky) at Q_M=(pi,pi), Nk=200:
+    [aS=0.90] 1Fe actual d(max=D0): glob=33.0meV, sub2D_pk=0.86x @ 24.0meV, sub_wt=0.760
+    [aS=0.90] 1Fe actual d(RMS=D0): glob=42.0meV, sub2D_pk=0.98x @ 23.0meV, sub_wt=0.475
+    [aS=0.90] 1Fe model cosx-cosy : glob=38.0meV, sub2D_pk=1.10x @ 27.0meV, sub_wt=0.297
+    [aS=0.95] 1Fe actual d(max=D0): glob=33.0meV, sub2D_pk=1.01x @ 24.0meV, sub_wt=0.866
+    [aS=0.95] 1Fe actual d(RMS=D0): glob=23.0meV, sub2D_pk=1.27x @ 23.0meV, sub_wt=0.613
+    [aS=0.95] 1Fe model cosx-cosy : glob=27.0meV, sub2D_pk=2.54x @ 27.0meV, sub_wt=0.526
+  4c(i). Mesh-artifact audit of previous bare-bandwidth KFe2As2 INS (Z_xy=0.20, aS_loc=0.94, hand-written gaps):
+    Nk=400 hand s_pm: im_pk=0.0722 (10.17x) @ 1.90 meV
+    Nk=400 hand B2g : im_pk=0.0654 ( 0.96x) @ 0.50 meV
+    Nk=800 hand s_pm: im_pk=0.0193 ( 0.95x) @ 1.90 meV
+    Nk=800 hand B2g : im_pk=0.0428 (19.10x) @ 1.50 meV
+  4c(ii). Continuum-converged KFe2As2 INS (z_m=8, D0=1.0 meV, eta=0.25 meV, Q=(0.58pi,0)) with ACTUAL eigenvectors:
+    --- Nk=400 (Ns=8751) ---
+      [Z_xy=0.90 bare (aS=0.90)] consistent U=0.9878 eV:
+        #1 s_pm(GM)    (lam=0.3031): sub2D_pk=1.00x @ 1.80 meV, sub_wt=0.981
+        #2 B1g(dx2-y2) (lam=0.2939): sub2D_pk=0.99x @ 1.80 meV, sub_wt=0.973
+        #3 B2g(dxy)    (lam=0.2202): sub2D_pk=0.68x @ 1.90 meV, sub_wt=0.504
+        ref s_++ (uniform): sub2D_pk=0.17x @ 1.90 meV, sub_wt=0.167
+        ref s_++ (0.25eta): sub2D_pk=0.05x @ 1.90 meV, sub_wt=0.043
+      [Z_xy=0.55,Zx2=0.60 bare ] consistent U=1.1041 eV:
+        #1 s_pm(GM)    (lam=0.3006): sub2D_pk=0.98x @ 1.90 meV, sub_wt=0.805
+        #2 B1g(dx2-y2) (lam=0.2732): sub2D_pk=0.99x @ 1.90 meV, sub_wt=0.904
+        #3 B2g(dxy)    (lam=0.1335): sub2D_pk=1.06x @ 1.90 meV, sub_wt=0.933
+        ref s_++ (uniform): sub2D_pk=0.30x @ 1.90 meV, sub_wt=0.289
+        ref s_++ (0.25eta): sub2D_pk=0.08x @ 1.90 meV, sub_wt=0.073
+      [Z_xy=0.60, boost=4.0    ] consistent U=1.0566 eV:
+        #1 s_pm(GM)    (lam=0.6098): sub2D_pk=0.80x @ 1.90 meV, sub_wt=0.747
+        #2 B1g(dx2-y2) (lam=0.5495): sub2D_pk=0.92x @ 1.90 meV, sub_wt=0.830
+        #3 B2g(dxy)    (lam=0.1156): sub2D_pk=1.10x @ 1.90 meV, sub_wt=0.991
+        ref s_++ (uniform): sub2D_pk=0.33x @ 1.90 meV, sub_wt=0.336
+        ref s_++ (0.25eta): sub2D_pk=0.09x @ 1.90 meV, sub_wt=0.085
+    --- Nk=600 (Ns=19571) ---
+      [Z_xy=0.90 bare (aS=0.90)] consistent U=0.9878 eV:
+        #1 s_pm(GM)    (lam=0.3031): sub2D_pk=0.98x @ 1.90 meV, sub_wt=0.979
+        #2 B1g(dx2-y2) (lam=0.2939): sub2D_pk=0.97x @ 1.90 meV, sub_wt=0.972
+        #3 B2g(dxy)    (lam=0.2202): sub2D_pk=0.80x @ 1.90 meV, sub_wt=0.511
+        ref s_++ (uniform): sub2D_pk=0.20x @ 1.90 meV, sub_wt=0.171
+        ref s_++ (0.25eta): sub2D_pk=0.05x @ 1.90 meV, sub_wt=0.044
+      [Z_xy=0.55,Zx2=0.60 bare ] consistent U=1.1041 eV:
+        #1 s_pm(GM)    (lam=0.3006): sub2D_pk=0.85x @ 1.90 meV, sub_wt=0.793
+        #2 B1g(dx2-y2) (lam=0.2732): sub2D_pk=0.92x @ 1.90 meV, sub_wt=0.885
+        #3 B2g(dxy)    (lam=0.1335): sub2D_pk=1.10x @ 1.90 meV, sub_wt=0.944
+        ref s_++ (uniform): sub2D_pk=0.31x @ 1.90 meV, sub_wt=0.288
+        ref s_++ (0.25eta): sub2D_pk=0.08x @ 1.90 meV, sub_wt=0.073
+      [Z_xy=0.60, boost=4.0    ] consistent U=1.0566 eV:
+        #1 s_pm(GM)    (lam=0.6098): sub2D_pk=0.79x @ 1.90 meV, sub_wt=0.760
+        #2 B1g(dx2-y2) (lam=0.5495): sub2D_pk=0.85x @ 1.90 meV, sub_wt=0.834
+        #3 B2g(dxy)    (lam=0.1156): sub2D_pk=1.02x @ 1.90 meV, sub_wt=1.005
+        ref s_++ (uniform): sub2D_pk=0.36x @ 1.90 meV, sub_wt=0.344
+        ref s_++ (0.25eta): sub2D_pk=0.09x @ 1.90 meV, sub_wt=0.087
 
-==============================================================================
-ALL PC-000446 VERIFICATION CHECKS PASSED in 45.47s (exit 0)
-==============================================================================
+================================================================================
+ALL PC-000446 REVISION 1 VERIFICATION CHECKS PASSED in 151.14s (exit 0)
+================================================================================

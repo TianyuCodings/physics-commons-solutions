@@ -1,6 +1,6 @@
-==============================================================================
+================================================================================
 PC-000806 VERIFICATION SUITE (Offline, Deterministic, stdlib+numpy+scipy)
-==============================================================================
+================================================================================
 
 --- PART 1A: Exact Verification Against Xie et al. Saved MATLAB Gradient ---
   Grid shape: (27, 45, 103) | max grad: MATLAB=3.784743e-04, Python=3.784743e-04
@@ -23,7 +23,7 @@ PC-000806 VERIFICATION SUITE (Offline, Deterministic, stdlib+numpy+scipy)
     D_true=30.0 nm (N= 85): edge_vox=1720 (pass>402=1) -> L= 44.3 nm, D_grad= 39.2 nm, D_raw95= 26.5 nm, L/D_grad=1.13
     D_true=35.0 nm (N=135): edge_vox=2370 (pass>402=1) -> L= 50.5 nm, D_grad= 43.2 nm, D_raw95= 30.9 nm, L/D_grad=1.17
     D_true=40.0 nm (N=201): edge_vox=3220 (pass>402=1) -> L= 56.8 nm, D_grad= 48.4 nm, D_raw95= 37.1 nm, L/D_grad=1.17
-  VERIFIED: 14/14 (100%) isotropic spheres pass >402 filter as ~25-49 nm cylinders.
+  VERIFIED: 14/14 (100%) isotropic spheres pass >402 filter as ~24-48 nm cylinders.
 
 --- PART 1C: Xie et al. Saved Fig. 2A Cylinder Fits & Multi-Dataset Census ---
   Fig 2A Xie saved cylinders (n=35, 6980/10380 raw locs = 67.2%):
@@ -31,6 +31,7 @@ PC-000806 VERIFICATION SUITE (Offline, Deterministic, stdlib+numpy+scipy)
     D_grad=2R: med=35.98 nm (mean=37.75) | D_raw95: med=34.13 nm
     L/D_grad: med=1.29 | <2: 29/35 (82.9%) | <3: 33/35 (94.3%)
     PCA s1/s2: med=1.43 | <1.5: 22/35 (62.9%) | <2.0: 26/35 (74.3%)
+    Implied Fig 2A DNA density (15 bp/loc): med=25.6 Mbp/um^3 (D_raw95 vol, range 16.3-119.0) | med=22.0 Mbp/um^3 (R_grad vol)
     Largest cluster (cyl 2): N=1864 (26.7% of fiber locs), L=96.0 nm, D95=55.8 nm, s1/s2=1.37
 
   Multi-dataset local density & helical layer-line permutation census (Bonferroni p < 0.0025):
@@ -48,28 +49,34 @@ PC-000806 VERIFICATION SUITE (Offline, Deterministic, stdlib+numpy+scipy)
 --- PART 1D: Positive-Control Helical Layer-Line Power & Shot-Noise / Motion-Blur Bound ---
   Atomic PDB 8XJV (12-mer, 177-bp NRL): L=32.70 nm, D95=29.85 nm, rho_DNA=92.4 Mbp/um^3
   Scheffer (2011) native 30-nm fiber (212-bp NRL, 6.5 nuc/11nm, D=32 nm): rho_DNA=155.8 Mbp/um^3
-  Atomic 8XJV 36-mer (all DNA)    : dom n=-1 @ d=25.45 nm, |F|^2=0.0609, N_min(S>9)=131
+  Atomic 8XJV 36-mer (all DNA)    : dom n=-1 @ d=25.45 nm, |F|^2=0.0609, N_min(S>9)=132
     sigma_mot=0.0 nm -> power(S>9): N=40:0.04, N=200:0.80, N=600:1.00
     sigma_mot=3.0 nm -> power(S>9): N=40:0.01, N=200:0.23, N=600:0.98
     sigma_mot=6.0 nm -> power(S>9): N=40:0.00, N=200:0.01, N=600:0.07
-  Atomic 8XJV 36-mer (AT-tract)   : dom n=-1 @ d=25.27 nm, |F|^2=0.1020, N_min(S>9)=78
+  Atomic 8XJV 36-mer (AT-tract)   : dom n=-1 @ d=25.27 nm, |F|^2=0.1020, N_min(S>9)=79
     sigma_mot=0.0 nm -> power(S>9): N=40:0.13, N=200:1.00, N=600:1.00
     sigma_mot=3.0 nm -> power(S>9): N=40:0.02, N=200:0.65, N=600:1.00
     sigma_mot=6.0 nm -> power(S>9): N=40:0.01, N=200:0.01, N=600:0.17
-  Scheffer 2011 48-mer (cont.)    : dom n=+1 @ d=23.00 nm, |F|^2=0.0703, N_min(S>9)=114
+  Scheffer 2011 48-mer (cont.)    : dom n=+1 @ d=23.00 nm, |F|^2=0.0703, N_min(S>9)=115
     sigma_mot=0.0 nm -> power(S>9): N=40:0.05, N=200:0.83, N=600:1.00
     sigma_mot=3.0 nm -> power(S>9): N=40:0.04, N=200:0.32, N=600:0.99
     sigma_mot=6.0 nm -> power(S>9): N=40:0.01, N=200:0.00, N=600:0.02
-  Scheffer 2011 48-mer (xi=40nm)  : dom n=+1 @ d=21.25 nm, |F|^2=0.0586, N_min(S>9)=137
+  Scheffer 2011 48-mer (xi=40nm)  : dom n=+1 @ d=21.25 nm, |F|^2=0.0586, N_min(S>9)=138
     sigma_mot=0.0 nm -> power(S>9): N=40:0.01, N=200:0.72, N=600:1.00
     sigma_mot=3.0 nm -> power(S>9): N=40:0.00, N=200:0.15, N=600:0.79
     sigma_mot=6.0 nm -> power(S>9): N=40:0.00, N=200:0.00, N=600:0.02
 
---- PART 1E: Kreysing (2026) Relaxed Non-Fibrous Zigzag Width & DNA Density ---
-  p_stack=0.25: D95 = 34.1 +/- 1.3 nm | rho_DNA = 18.8 +/- 1.6 Mbp/um^3
-  p_stack=0.35: D95 = 34.5 +/- 1.4 nm | rho_DNA = 19.9 +/- 2.0 Mbp/um^3
-  p_stack=0.45: D95 = 34.7 +/- 1.3 nm | rho_DNA = 21.2 +/- 1.9 Mbp/um^3
-  p_stack=1.00: D95 = 36.0 +/- 1.2 nm | rho_DNA = 35.3 +/- 2.8 Mbp/um^3
+--- PART 1E: Isolated Relaxed-Zigzag Packing vs Bulk Cryo-ET vs Xie et al. MINFLUX ---
+  Kreysing (2026) Source Data Fig 4c-d: linker=52.73+/-14.52 bp (NRL=199.73 bp), r_(i,i+1)=26.16+/-4.80 nm
+  Kreysing (2026) Fig 2b bulk DNA density (200 bp/nuc):
+    Uncorrected detected : med=13.6, mean=15.7 Mbp/um^3 (range 7.9-27.2)
+    2.14x angular-bal.   : med=29.1, mean=33.7 Mbp/um^3 (range 17.0-58.2)
+  Isolated zigzag p_stack=0.20: D95=33.9+/-1.3 nm | rho_DNA=18.3+/-1.4 Mbp/um^3 (Xie 34 / model = 1.85x)
+  Isolated zigzag p_stack=0.25: D95=34.1+/-1.3 nm | rho_DNA=18.8+/-1.7 Mbp/um^3 (Xie 34 / model = 1.80x)
+  Isolated zigzag p_stack=0.35: D95=34.4+/-1.3 nm | rho_DNA=19.9+/-1.8 Mbp/um^3 (Xie 34 / model = 1.71x)
+  Isolated zigzag p_stack=0.45: D95=34.7+/-1.3 nm | rho_DNA=21.1+/-1.9 Mbp/um^3 (Xie 34 / model = 1.61x)
+  Isolated zigzag p_stack=1.00: D95=36.1+/-1.1 nm | rho_DNA=35.2+/-2.6 Mbp/um^3 (Xie 34 / model = 0.97x)
+  VERIFIED: Isolated single-chain zigzag at physical p_stack<=0.45 gives 18-21 Mbp/um^3 (1.6-1.9x below Xie's 34 Mbp/um^3; NOT a density match).
 
 --- PART 2A: Exact Elastic Twist-Registry Penalty E_twist (k_B T) ---
   L=30 bp (10.2 nm): E_twist(1..5 bp) =  1.95,  7.78, 17.51, 31.13, 48.64 k_B T
@@ -82,48 +89,96 @@ PC-000806 VERIFICATION SUITE (Offline, Deterministic, stdlib+numpy+scipy)
   Regime                                             |   p_tw | p_full |   <N> | f_tw(>=4) | f_tw(>=12) | f_full(>=12)
   Chicken erythrocyte (H1+H5=1.3, uniform)           |  0.898 |  0.898 |  9.79 |    0.9456 |   6.49e-01 |     6.49e-01
   Chicken erythrocyte (10n phased, eps=1.5)          |  0.896 |  0.894 |  9.60 |    0.9436 |   6.40e-01 |     6.32e-01
-  Human heterochromatin (unphased, dG=2, fH1=0.82)   |  0.192 |  0.144 |  1.24 |    0.0242 |   1.28e-07 |     5.75e-09
-  Human heterochromatin (unphased, dG=4, fH1=0.90)   |  0.316 |  0.237 |  1.46 |    0.0962 |   2.66e-05 |     1.22e-06
-  Human heterochromatin (10n phased, eps=1.5, dG=4)  |  0.673 |  0.501 |  3.06 |    0.6039 |   5.90e-02 |     3.22e-03
-  Human heterochromatin (10n phased, eps=2.0, dG=4)  |  0.560 |  0.416 |  2.27 |    0.4081 |   9.99e-03 |     4.78e-04
+  Human heterochromatin (unphased, dG=2, fH1=0.82)   |  0.192 |  0.141 |  1.24 |    0.0244 |   1.32e-07 |     4.52e-09
+  Human heterochromatin (unphased, dG=4, fH1=0.90)   |  0.315 |  0.231 |  1.46 |    0.0956 |   2.60e-05 |     9.48e-07
+  Human heterochromatin (10n phased, eps=1.5, dG=4)  |  0.672 |  0.489 |  3.05 |    0.6026 |   5.84e-02 |     2.54e-03
+  Human heterochromatin (10n phased, eps=2.0, dG=4)  |  0.560 |  0.406 |  2.27 |    0.4071 |   9.88e-03 |     3.75e-04
   Drosophila cHC (Fatmaoui 2026: 29+/-14bp, dG=3)    |  0.175 |  0.125 |  1.21 |    0.0185 |   4.62e-08 |     1.26e-09
   Human euchromatin (Valouev: 43bp, fH1=0.6, dG=1)   |  0.088 |  0.065 |  1.10 |    0.0026 |   2.73e-11 |     9.43e-13
   Human mitotic (HeLa/RPE-1: 37bp, fH1=0.7, dG=1)    |  0.095 |  0.069 |  1.11 |    0.0032 |   6.26e-11 |     1.87e-12
 
---- PART 2C: Model-Independent 2-State Markov / Zimm-Bragg Bound (Chen 2025 + Kreysing 2026) ---
+--- PART 2C: Conditional 2-State Markov Sensitivity & Empirical Kreysing Fig 4g (p_s, q11) ---
   Verified exact Markov identity f_K = p_s * q11^{K-1}[K - (K-1)q11] against 10^6-step MC (<0.005).
-  p_stack=0.25, q11=0.25 (coop 1.00x): f(4-mer,K=2)=0.1094, f(8-mer,K=6)=0.00116, f(12-mer,K=10)=7.39e-06, f(20-mer,K=18)=2.00e-10
-  p_stack=0.25, q11=0.50 (coop 2.00x): f(4-mer,K=2)=0.1875, f(8-mer,K=6)=0.02734, f(12-mer,K=10)=2.69e-03, f(20-mer,K=18)=1.81e-05
-  p_stack=0.25, q11=0.65 (coop 2.60x): f(4-mer,K=2)=0.2194, f(8-mer,K=6)=0.07977, f(12-mer,K=10)=2.15e-02, f(20-mer,K=18)=1.15e-03
-  p_stack=0.35, q11=0.35 (coop 1.00x): f(4-mer,K=2)=0.2021, f(8-mer,K=6)=0.00781, f(12-mer,K=10)=1.89e-04, f(20-mer,K=18)=7.49e-08
-  p_stack=0.35, q11=0.50 (coop 1.43x): f(4-mer,K=2)=0.2625, f(8-mer,K=6)=0.03828, f(12-mer,K=10)=3.76e-03, f(20-mer,K=18)=2.54e-05
-  p_stack=0.35, q11=0.65 (coop 1.86x): f(4-mer,K=2)=0.3071, f(8-mer,K=6)=0.11168, f(12-mer,K=10)=3.01e-02, f(20-mer,K=18)=1.61e-03
-  p_stack=0.45, q11=0.45 (coop 1.00x): f(4-mer,K=2)=0.3139, f(8-mer,K=6)=0.03114, f(12-mer,K=10)=2.03e-03, f(20-mer,K=18)=5.93e-06
-  p_stack=0.45, q11=0.50 (coop 1.11x): f(4-mer,K=2)=0.3375, f(8-mer,K=6)=0.04922, f(12-mer,K=10)=4.83e-03, f(20-mer,K=18)=3.26e-05
-  p_stack=0.45, q11=0.65 (coop 1.44x): f(4-mer,K=2)=0.3949, f(8-mer,K=6)=0.14359, f(12-mer,K=10)=3.87e-02, f(20-mer,K=18)=2.06e-03
+  Conditional parametric sensitivity grid (strictly conditional on assumed (p_s, q11); no q11<=0.30 claimed from Chen 2025):
+    p_s=0.25, q11=0.25 (coop 1.00x): f(4-mer,K=2)=0.1094, f(8-mer,K=6)=0.00116, f(12-mer,K=10)=7.39e-06, f(20-mer,K=18)=2.00e-10
+    p_s=0.25, q11=0.50 (coop 2.00x): f(4-mer,K=2)=0.1875, f(8-mer,K=6)=0.02734, f(12-mer,K=10)=2.69e-03, f(20-mer,K=18)=1.81e-05
+    p_s=0.25, q11=0.65 (coop 2.60x): f(4-mer,K=2)=0.2194, f(8-mer,K=6)=0.07977, f(12-mer,K=10)=2.15e-02, f(20-mer,K=18)=1.15e-03
+    p_s=0.35, q11=0.35 (coop 1.00x): f(4-mer,K=2)=0.2021, f(8-mer,K=6)=0.00781, f(12-mer,K=10)=1.89e-04, f(20-mer,K=18)=7.49e-08
+    p_s=0.35, q11=0.50 (coop 1.43x): f(4-mer,K=2)=0.2625, f(8-mer,K=6)=0.03828, f(12-mer,K=10)=3.76e-03, f(20-mer,K=18)=2.54e-05
+    p_s=0.35, q11=0.65 (coop 1.86x): f(4-mer,K=2)=0.3071, f(8-mer,K=6)=0.11168, f(12-mer,K=10)=3.01e-02, f(20-mer,K=18)=1.61e-03
+    p_s=0.45, q11=0.45 (coop 1.00x): f(4-mer,K=2)=0.3139, f(8-mer,K=6)=0.03114, f(12-mer,K=10)=2.03e-03, f(20-mer,K=18)=5.93e-06
+    p_s=0.45, q11=0.50 (coop 1.11x): f(4-mer,K=2)=0.3375, f(8-mer,K=6)=0.04922, f(12-mer,K=10)=4.83e-03, f(20-mer,K=18)=3.26e-05
+    p_s=0.45, q11=0.65 (coop 1.44x): f(4-mer,K=2)=0.3949, f(8-mer,K=6)=0.14359, f(12-mer,K=10)=3.87e-02, f(20-mer,K=18)=2.06e-03
 
---- PART 3A: Cryo-ET g_intra(r) & 2.14x Orientation-Bias Thinning Invariance (Kreysing 2026) ---
-  EMD-2601 12-mer : peak r=20.5nm | max g_intra[15-26nm]: @103/um3=4.91, @220/um3=2.29, @300/um3=1.68
-  PDB 8XJV 12-mer : peak r=18.5nm | max g_intra[15-26nm]: @103/um3=3.39, @220/um3=1.58, @300/um3=1.16
-  Scheffer 36-mer : peak r=15.5nm | max g_intra[15-26nm]: @103/um3=5.01, @220/um3=2.34, @300/um3=1.72
-  2.14x side-view bias (PDB 8XJV (12-mer exact), rho=220/um3): full=1.58, sharp=1.29 (0.82x), smooth=1.39 (0.88x) => f_30nm(hetero) <= 3.6%-7.2% (for |dg|<=0.05-0.10)
-  2.14x side-view bias (Scheffer 2011 (36-mer), rho=220/um3): full=2.34, sharp=3.16 (1.35x), smooth=2.71 (1.16x) => f_30nm(hetero) <= 1.8%-3.7% (for |dg|<=0.05-0.10)
+  Direct empirical (p_s, q11) from Kreysing (2026) Fig 4g (1611 triplets, 373 consecutive pairs, 14 tomograms):
+    r2<18nm       : p_s=0.194, q11_emp=0.438 (coop 2.26x, boot 95% UB=0.515; n11=32,n10=82,n00=259) -> cond. Markov f(12-mer)=0.070% (boot 95% UB=0.27%)
+    r2<20nm       : p_s=0.231, q11_emp=0.497 (coop 2.15x, boot 95% UB=0.589; n11=44,n10=89,n00=240) -> cond. Markov f(12-mer)=0.237% (boot 95% UB=1.01%)
+    r2<18 & th<50 : p_s=0.179, q11_emp=0.517 (coop 2.89x, boot 95% UB=0.598; n11=31,n10=58,n00=284) -> cond. Markov f(12-mer)=0.251% (boot 95% UB=0.82%)
+    r2<20 & th<55 : p_s=0.209, q11_emp=0.573 (coop 2.74x, boot 95% UB=0.656; n11=41,n10=61,n00=271) -> cond. Markov f(12-mer)=0.679% (boot 95% UB=2.06%)
 
---- PART 3B: Exact Contrast-Subtracted Powder-Averaged SAXS Bundle Bound (Nishino/Joti 2012) ---
+--- PART 3A: Data-Derived Cryo-ET g(r) Bounds from Kreysing (2026) Fig 2b & Fig 2d ---
+  Fig 2b detected density (n=14): med=68,082, mean=78,743 nuc/um^3
+  After 2.14x HEALPix angular-bin balancing correction: med=145,695, mean=168,510 nuc/um^3
+  Fig 2d g(r) gradual decay: g(14.8nm)=1.270+/-0.041, g(20.7nm)=1.239+/-0.030, g(30.6nm)=1.161+/-0.022, g(49.3nm)=1.083+/-0.011
+  Smooth background fits on r in [14.0, 50.0] nm (n=36 bins):
+    Exp (a=1.0026, b=0.3123, xi=23.75 nm): chi2_diag=17.8/36, rms[14-50]=0.0191, rms[15-26]=0.0285, max|res|[15-26]=0.0458, range[15.5-20.7]=[-0.0297, +0.0010]
+    Poly2: rms[14-50]=0.0184, max|res|[15-26]=0.0433
+    Poly3: rms[14-50]=0.0145, max|res|[15-26]=0.0342
+  2.14x HEALPix angular-bin balancing calibration: power (1-|u|)^2.437, Gauss s=0.279, step |u|<0.454
+  2.14x angular-bin-balancing orientation-bias peak retention on r in [15, 26] nm (sigma=0 nm):
+    PDB 8XJV (12-mer) : iso=2.59 | pow=0.90x, gau=0.90x, stp=0.88x
+    Scheffer (24-mer) : iso=2.40 | pow=1.14x, gau=1.16x, stp=1.19x
+    Scheffer (36-mer) : iso=2.56 | pow=1.32x, gau=1.34x, stp=1.37x
+
+  14-tomogram replicate template regression on Kreysing Fig 2d (r in [14, 50] nm, conservative f>=0 95% UB):
+    rho_true = 168,510 nuc/um^3 (280 uM):
+      Kreysing syn EMD-2601 (clash-rej): Exp f=-1.15+/-0.60% -> UB95=1.07% (Poly2=0.88%)
+      EMD-2601 12-mer (iso)    (sig=0.0nm): Exp f=-0.90+/-0.61% -> UB95=1.09% (Poly2=1.01%, Poly3=1.00%)
+      PDB 8XJV 12-mer (2.14x)  (sig=0.0nm): Exp f=-1.57+/-0.76% -> UB95=1.35% (Poly2=1.10%, Poly3=0.95%)
+      Scheffer 24-mer (2.14x)  (sig=0.0nm): Exp f=+0.10+/-0.32% -> UB95=0.67% (Poly2=0.62%, Poly3=0.77%)
+      Scheffer 36-mer (2.14x)  (sig=0.0nm): Exp f=+0.09+/-0.24% -> UB95=0.51% (Poly2=0.46%, Poly3=0.62%)
+      EMD-2601 12-mer (iso)    (sig=1.5nm): Exp f=-1.53+/-0.81% -> UB95=1.44% (Poly2=1.19%, Poly3=1.20%)
+      PDB 8XJV 12-mer (2.14x)  (sig=1.5nm): Exp f=-2.52+/-1.32% -> UB95=2.33% (Poly2=2.43%, Poly3=3.32%)
+      Scheffer 24-mer (2.14x)  (sig=1.5nm): Exp f=+1.62+/-0.73% -> UB95=2.91% (Poly2=2.87%, Poly3=3.12%)
+      Scheffer 36-mer (2.14x)  (sig=1.5nm): Exp f=+1.63+/-0.68% -> UB95=2.83% (Poly2=2.64%, Poly3=2.84%)
+    rho_true = 220,000 nuc/um^3 (365 uM):
+      Kreysing syn EMD-2601 (clash-rej): Exp f=-1.51+/-0.79% -> UB95=1.39% (Poly2=1.15%)
+      EMD-2601 12-mer (iso)    (sig=0.0nm): Exp f=-1.18+/-0.80% -> UB95=1.42% (Poly2=1.31%, Poly3=1.30%)
+      PDB 8XJV 12-mer (2.14x)  (sig=0.0nm): Exp f=-2.05+/-0.99% -> UB95=1.76% (Poly2=1.43%, Poly3=1.25%)
+      Scheffer 24-mer (2.14x)  (sig=0.0nm): Exp f=+0.13+/-0.42% -> UB95=0.87% (Poly2=0.81%, Poly3=1.01%)
+      Scheffer 36-mer (2.14x)  (sig=0.0nm): Exp f=+0.11+/-0.31% -> UB95=0.67% (Poly2=0.60%, Poly3=0.81%)
+      EMD-2601 12-mer (iso)    (sig=1.5nm): Exp f=-2.00+/-1.06% -> UB95=1.88% (Poly2=1.55%, Poly3=1.57%)
+      PDB 8XJV 12-mer (2.14x)  (sig=1.5nm): Exp f=-3.29+/-1.72% -> UB95=3.05% (Poly2=3.18%, Poly3=4.33%)
+      Scheffer 24-mer (2.14x)  (sig=1.5nm): Exp f=+2.12+/-0.95% -> UB95=3.80% (Poly2=3.75%, Poly3=4.07%)
+      Scheffer 36-mer (2.14x)  (sig=1.5nm): Exp f=+2.12+/-0.88% -> UB95=3.69% (Poly2=3.44%, Poly3=3.70%)
+    rho_true = 300,000 nuc/um^3 (498 uM):
+      Kreysing syn EMD-2601 (clash-rej): Exp f=-2.05+/-1.07% -> UB95=1.90% (Poly2=1.56%)
+      EMD-2601 12-mer (iso)    (sig=0.0nm): Exp f=-1.60+/-1.09% -> UB95=1.94% (Poly2=1.79%, Poly3=1.78%)
+      PDB 8XJV 12-mer (2.14x)  (sig=0.0nm): Exp f=-2.79+/-1.35% -> UB95=2.40% (Poly2=1.95%, Poly3=1.70%)
+      Scheffer 24-mer (2.14x)  (sig=0.0nm): Exp f=+0.17+/-0.58% -> UB95=1.19% (Poly2=1.11%, Poly3=1.37%)
+      Scheffer 36-mer (2.14x)  (sig=0.0nm): Exp f=+0.15+/-0.43% -> UB95=0.91% (Poly2=0.82%, Poly3=1.11%)
+      EMD-2601 12-mer (iso)    (sig=1.5nm): Exp f=-2.73+/-1.45% -> UB95=2.56% (Poly2=2.12%, Poly3=2.14%)
+      PDB 8XJV 12-mer (2.14x)  (sig=1.5nm): Exp f=-4.49+/-2.34% -> UB95=4.15% (Poly2=4.33%, Poly3=5.91%)
+      Scheffer 24-mer (2.14x)  (sig=1.5nm): Exp f=+2.89+/-1.29% -> UB95=5.18% (Poly2=5.11%, Poly3=5.55%)
+      Scheffer 36-mer (2.14x)  (sig=1.5nm): Exp f=+2.90+/-1.21% -> UB95=5.03% (Poly2=4.69%, Poly3=5.05%)
+
+--- PART 3B: Conditional Powder-Averaged SAXS Sensitivity & Debye 11-nm/6-nm Diagnostic ---
   2D disordered 30-nm fiber liquid (N=180, eta=0.58, +/-12%): S2D_max=3.06 @ d=34.6 nm
-  L_coh (nm) | A(L)/A(40nm) | f_bundled_max (0.40/0.03 dex) | f_bundled_max (0.35/0.05 dex)
-        20.0 |        0.783 |                         6.04% |                        12.58%
-        30.0 |        0.932 |                         5.08% |                        10.57%
-        40.0 |        1.000 |                         4.73% |                         9.85%
-        60.0 |        1.090 |                         4.34% |                         9.03%
-       120.0 |        1.217 |                         3.89% |                         8.09%
-       300.0 |        1.291 |                         3.66% |                         7.63%
+  Conditional SAXS bundled-fiber sensitivity (parameterized by contrast ratio R_c = eps_HeLa / eps_CE):
+    (For reference: R_c = 0.047 <-> 0.03/0.40 dex; 0.099 <-> 0.05/0.35 dex; 0.123 <-> 0.05/0.30 dex; 0.203 <-> 0.08/0.30 dex)
+    L_coh (nm) | A(L)/A(40nm) |  R_c=0.05 |  R_c=0.10 |  R_c=0.15 |  R_c=0.20
+          20.0 |        0.783 |     6.38% |    12.77% |    19.15% |    25.53%
+          30.0 |        0.932 |     5.37% |    10.73% |    16.10% |    21.47%
+          40.0 |        1.000 |     5.00% |    10.00% |    15.00% |    20.00%
+          60.0 |        1.090 |     4.59% |     9.17% |    13.76% |    18.34%
+         120.0 |        1.217 |     4.11% |     8.22% |    12.33% |    16.44%
+         300.0 |        1.291 |     3.87% |     7.75% |    11.62% |    15.50%
 
-  Contrast-weighted intra-fiber Debye SAXS (Nishino 2012 11-nm vs 6-nm diagnostic):
+  Contrast-weighted intra-fiber Debye SAXS (11-nm vs 6-nm diagnostic):
     Scheffer 36-mer (native 30-nm fiber): local peaks d=9.52 nm & 6.94 nm | band(9-12/5.4-7.1)=2.29 | IS2(10nm)/IS2(6nm)=6.26
     Chen (2025) Type-II Di-NCP (6.8 nm) : local peaks d=[21.74, 7.41] nm | band(9-12/5.4-7.1)=0.77 | IS2(10nm)/IS2(6nm)=0.80
     Atomic PDB 8XJV 12-mer (177-bp NRL) : local peaks d=[16.67, 6.17] nm | cross-strand/stack ratio=7.44
 
-==============================================================================
-ALL ASSERTIONS PASSED in 15.16 s.
-==============================================================================
+================================================================================
+ALL ASSERTIONS PASSED in 10.48 s.
+================================================================================

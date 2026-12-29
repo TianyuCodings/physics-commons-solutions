@@ -1,26 +1,47 @@
 [DATA] SPARC=149 (2700 pts), EAGLE=16, FIRE2_SPARCmass=47, FIRE2_UF=2
+[PROVENANCE] fire2_meta.csv     sha256=2583370f0da5aa56d577e4ec1cccef14bab3dc761eafc5c55325a40afac1c5ab
+[PROVENANCE] fire2_profiles.csv sha256=ee8b7b6af7ee75f8f20c25604c6366c889549d00d50258b4725b64449c8cd558
 
-=== 1. SPARC 2-COMPONENT DECOMPOSITION & REFEREE AUDITS ===
-  SPARC All (149) ind       (N=149): 1c a0=1.030 sr=0.0343 | 2c a0=1.068 sr=0.0330 sg=0.1031 dLL=+59.41
-  SPARC All (149) + GP      (N=149): 1c a0=1.027 sr=0.0000 | 2c a0=1.018 sr=0.0000 sg=0.0880 dLL=+32.24
-  SPARC wide M/L ind        (N=149): 1c a0=0.978 sr=0.0292 | 2c a0=1.024 sr=0.0279 sg=0.1298 dLL=+61.75
-  SPARC wide M/L + GP       (N=149): 1c a0=0.997 sr=0.0000 | 2c a0=1.030 sr=0.0000 sg=0.1068 dLL=+33.75
-  SPARC Q=1 Gold            (N= 93): 1c a0=1.127 sr=0.0349 | 2c a0=1.086 sr=0.0331 sg=0.0906 dLL=+25.32
-  SPARC Q=1 Gold + GP       (N= 93): 1c a0=1.041 sr=0.0000 | 2c a0=1.005 sr=0.0000 sg=0.0951 dLL=+29.10
-  SPARC Q=1 TRGB/Ceph       (N= 21): 1c a0=1.225 sr=0.0244 | 2c a0=1.313 sr=0.0216 sg=0.0991 dLL=+25.83
-  SPARC EdgeOn TRGB/Ceph    (N= 18): 1c a0=1.053 sr=0.0271 | 2c a0=1.274 sr=0.0209 sg=0.1325 dLL=+42.48
-  SPARC EdgeOn Q=1          (N= 34): 1c a0=1.325 sr=0.0471 | 2c a0=1.421 sr=0.0431 sg=0.0994 dLL=+13.06
-  SPARC f_gas>0.5           (N= 62): 1c a0=0.996 sr=0.0463 | 2c a0=1.051 sr=0.0463 sg=0.1021 dLL=+23.16
-  SPARC f_gas>0.7           (N= 31): 1c a0=0.873 sr=0.0590 | 2c a0=0.908 sr=0.0587 sg=0.0731 dLL= +4.44
-  SPARC f_gas>0.5 TRGB/C    (N= 19): 1c a0=0.921 sr=0.0528 | 2c a0=0.924 sr=0.0524 sg=0.1191 dLL=+22.03
-  SPARC g_gas>g_star pts    (N= 50): 1c a0=1.059 sr=0.0393 | 2c a0=1.101 sr=0.0384 sg=0.0888 dLL=+18.79
-  SPARC f_gas>0.5 & Q=1     (N= 36): 1c a0=1.258 sr=0.0446 | 2c a0=1.289 sr=0.0447 sg=0.0538 dLL= +2.26
-  SPARC f_gas<=0.5 star     (N= 87): 1c a0=1.044 sr=0.0320 | 2c a0=1.069 sr=0.0304 sg=0.1078 dLL=+40.13
-  SPARC M_bar>=1e10 ind     (N= 64): 1c a0=1.011 sr=0.0309 | 2c a0=1.032 sr=0.0297 sg=0.0889 dLL=+20.90
-  SPARC M_bar>=1e10 + GP    (N= 64): 1c a0=0.919 sr=0.0000 | 2c a0=0.929 sr=0.0000 sg=0.0890 dLL=+20.61
-  SPARC M_bar<1e10 ind      (N= 85): 1c a0=1.043 sr=0.0460 | 2c a0=1.170 sr=0.0450 sg=0.1153 dLL=+41.65
-  SPARC M_bar<1e10 + GP     (N= 85): 1c a0=1.316 sr=0.0000 | 2c a0=1.333 sr=0.0000 sg=0.0731 dLL= +6.71
-  SPARC log g_bar>-10.5     (N= 68): 1c a0=1.332 sr=0.0353 | 2c a0=1.357 sr=0.0349 sg=0.0720 dLL= +4.78
+=== 1. SPARC 2-COMPONENT DECOMPOSITION, DISTANCE-METHOD & ERROR-SCALING AUDITS ===
+  SPARC All (149) ind        (N=149): 1c a0=1.030 sr=0.0343 | 2c a0=1.068 sr=0.0330 sg=0.1031+/-0.0109 dLL=+59.41
+  SPARC All (149) + GP       (N=149): 1c a0=1.027 sr=0.0000 | 2c a0=1.018 sr=0.0000 sg=0.0880+/-0.0109 dLL=+32.24
+  TRGB only (fD=2)           (N= 36): 1c a0=0.979 sr=0.0338 | 2c a0=1.060 sr=0.0303 sg=0.1362+/-0.0214 dLL=+54.91
+  TRGB only + GP             (N= 36): 1c a0=1.128 sr=0.0000 | 2c a0=1.154 sr=0.0000 sg=0.1046+/-0.0196 dLL=+23.29
+  TRGB Q=1                   (N= 18): 1c a0=1.215 sr=0.0304 | 2c a0=1.246 sr=0.0267 sg=0.0935+/-0.0207 dLL=+17.89
+  TRGB Q=2                   (N= 18): 1c a0=0.621 sr=0.0459 | 2c a0=0.655 sr=0.0447 sg=0.1576+/-0.0366 dLL=+20.80
+  TRGB+Cepheid (fD=2,3)      (N= 39): 1c a0=1.020 sr=0.0277 | 2c a0=1.154 sr=0.0245 sg=0.1391+/-0.0208 dLL=+64.54
+  Hubble flow (fD=1)         (N= 82): 1c a0=1.062 sr=0.0386 | 2c a0=1.074 sr=0.0378 sg=0.0905+/-0.0198 dLL= +6.61
+  Hubble flow + GP           (N= 82): 1c a0=0.905 sr=0.0000 | 2c a0=0.910 sr=0.0000 sg=0.1003+/-0.0196 dLL=+10.74
+  Ursa Major (fD=4)          (N= 26): 1c a0=1.077 sr=0.0245 | 2c a0=1.083 sr=0.0244 sg=0.0345+/-0.0297 dLL= +0.22
+  Ursa Major + GP            (N= 26): 1c a0=1.120 sr=0.0000 | 2c a0=1.120 sr=0.0000 sg=0.0000          dLL= +0.00
+  Excl TRGB+Ceph (N=110)     (N=110): 1c a0=1.051 sr=0.0370 | 2c a0=1.074 sr=0.0365 sg=0.0686+/-0.0154 dLL= +5.18
+  Excl TRGB+Ceph + GP        (N=110): 1c a0=0.945 sr=0.0000 | 2c a0=0.952 sr=0.0000 sg=0.0726+/-0.0149 dLL= +7.18
+  Excl TRGB only (N=113)     (N=113): 1c a0=1.078 sr=0.0346 | 2c a0=1.087 sr=0.0340 sg=0.0742+/-0.0144 dLL= +7.87
+  Full 1.5x (eD,eInc)        (N=149): 1c a0=1.050 sr=0.0335 | 2c a0=1.074 sr=0.0329 sg=0.0874+/-0.0124 dLL=+22.05
+  Full 2x eD only            (N=149): 1c a0=1.039 sr=0.0331 | 2c a0=1.066 sr=0.0328 sg=0.0897+/-0.0132 dLL=+18.67
+  Full 2x eInc only          (N=149): 1c a0=1.065 sr=0.0343 | 2c a0=1.088 sr=0.0331 sg=0.0953+/-0.0120 dLL=+32.80
+  Full 2x (eD,eInc)          (N=149): 1c a0=1.075 sr=0.0331 | 2c a0=1.084 sr=0.0329 sg=0.0740+/-0.0146 dLL= +8.07
+  Full 2x (eD,eInc) + GP     (N=149): 1c a0=1.033 sr=0.0000 | 2c a0=1.019 sr=0.0000 sg=0.0660+/-0.0151 dLL= +5.22
+  TRGB 2x (eD,eInc)          (N= 36): 1c a0=1.060 sr=0.0316 | 2c a0=1.088 sr=0.0303 sg=0.1105+/-0.0233 dLL=+13.28
+  Excl TRGB+C 2x (eD,eInc)   (N=110): 1c a0=1.077 sr=0.0359 | 2c a0=1.078 sr=0.0360 sg=0.0000          dLL= +0.00
+  SPARC wide M/L ind         (N=149): 1c a0=0.978 sr=0.0292 | 2c a0=1.024 sr=0.0279 sg=0.1299          dLL=+61.75
+  SPARC wide M/L + GP        (N=149): 1c a0=0.997 sr=0.0000 | 2c a0=1.030 sr=0.0000 sg=0.1068          dLL=+33.75
+  SPARC Q=1 Gold             (N= 93): 1c a0=1.127 sr=0.0349 | 2c a0=1.086 sr=0.0331 sg=0.0906          dLL=+25.32
+  SPARC Q=1 Gold + GP        (N= 93): 1c a0=1.041 sr=0.0000 | 2c a0=1.005 sr=0.0000 sg=0.0951          dLL=+29.10
+  SPARC Q=1 TRGB/Ceph        (N= 21): 1c a0=1.225 sr=0.0244 | 2c a0=1.313 sr=0.0216 sg=0.0991          dLL=+25.83
+  SPARC EdgeOn TRGB/Ceph     (N= 18): 1c a0=1.053 sr=0.0271 | 2c a0=1.274 sr=0.0209 sg=0.1325          dLL=+42.48
+  SPARC EdgeOn Q=1           (N= 34): 1c a0=1.325 sr=0.0471 | 2c a0=1.424 sr=0.0431 sg=0.0986          dLL=+13.06
+  SPARC f_gas>0.5            (N= 62): 1c a0=0.996 sr=0.0463 | 2c a0=1.051 sr=0.0463 sg=0.1020          dLL=+23.16
+  SPARC f_gas>0.7            (N= 31): 1c a0=0.873 sr=0.0590 | 2c a0=0.908 sr=0.0587 sg=0.0731          dLL= +4.44
+  SPARC f_gas>0.5 TRGB/C     (N= 19): 1c a0=0.921 sr=0.0528 | 2c a0=0.924 sr=0.0524 sg=0.1191          dLL=+22.03
+  SPARC g_gas>g_star pts     (N= 50): 1c a0=1.051 sr=0.0393 | 2c a0=1.101 sr=0.0384 sg=0.0889          dLL=+18.78
+  SPARC f_gas>0.5 & Q=1      (N= 36): 1c a0=1.258 sr=0.0446 | 2c a0=1.288 sr=0.0447 sg=0.0537          dLL= +2.26
+  SPARC f_gas<=0.5 star      (N= 87): 1c a0=1.044 sr=0.0320 | 2c a0=1.069 sr=0.0304 sg=0.1078          dLL=+40.13
+  SPARC M_bar>=1e10 ind      (N= 64): 1c a0=1.011 sr=0.0309 | 2c a0=1.026 sr=0.0297 sg=0.0916          dLL=+20.93
+  SPARC M_bar>=1e10 + GP     (N= 64): 1c a0=0.919 sr=0.0000 | 2c a0=0.929 sr=0.0000 sg=0.0890          dLL=+20.61
+  SPARC M_bar<1e10 ind       (N= 85): 1c a0=1.043 sr=0.0460 | 2c a0=1.169 sr=0.0450 sg=0.1153          dLL=+41.65
+  SPARC M_bar<1e10 + GP      (N= 85): 1c a0=1.316 sr=0.0000 | 2c a0=1.333 sr=0.0000 sg=0.0731          dLL= +6.71
+  SPARC log g_bar>-10.5      (N= 68): 1c a0=1.332 sr=0.0353 | 2c a0=1.357 sr=0.0349 sg=0.0720          dLL= +4.78
   SPARC 2c SEs (ind): a0=1.0678+/-0.0465, sr=0.0330+/-0.0009, sg=0.1031+/-0.0109
   SPARC 2c SEs (GP) : a0=1.0175+/-0.0441, sr=0.0000, sg=0.0880+/-0.0109
   SPARC distance-flag leverage (sig_u dynamic range):
@@ -29,6 +50,7 @@
     f_D=3 (Cepheid, N= 3): med_sig_u=0.0468, mean_z2=2.891, n_pos=3/3, sum_dLL= +4.69
     f_D=4 (UMa    , N=26): med_sig_u=0.0625, mean_z2=0.662, n_pos=4/26, sum_dLL= -2.33
     f_D=5 (SN     , N= 2): med_sig_u=0.0441, mean_z2=0.013, n_pos=0/2, sum_dLL= -0.95
+  Top-contributor concentration: top5 dLL=+38.42 (64.7%), top10 dLL=+54.92 (92.4%), TRGB/Ceph in top15=10/15
   SPARC 1c MAP nuisance-pull slopes (2000-draw bootstrap 95% CI):
     u_SB     = +0.0228 +/- 0.0123  95% CI [-0.0012, +0.0463]
     u_Re     = -0.0540 +/- 0.0324  95% CI [-0.1194, +0.0094]
@@ -47,12 +69,18 @@
   Student-t (nu=10): s_gal=0.0935, dLL_vs_1c=+60.25, dLL_vs_Gauss2c=+0.84
   2-Gauss Mix (sg_core=0)  : p_out=0.500, sg_out=0.1416, dLL_vs_Gauss2c=-0.16
   2-Gauss Mix (free core)  : p_out=0.223, sg_core=0.0679, sg_out=0.1830, dLL_vs_Gauss2c=+1.94
-  [Sec 1 elapsed: 22.8 s]
+  [Sec 1 elapsed: 45.7 s]
 
-=== 2. SYNTHETIC INJECTION-RECOVERY CALIBRATION ===
+=== 2. SYNTHETIC INJECTION-RECOVERY & DISTANCE-METHOD POWER CALIBRATION ===
   True (sr=0.035, sg=0.00) -> 1c: sr=0.0347 | 2c: sr=0.0348, sg=0.0000, dLL= +0.00 | z2=0.602
   True (sr=0.035, sg=0.06) -> 1c: sr=0.0350 | 2c: sr=0.0348, sg=0.0576, dLL= +8.24 | z2=1.074
   True (sr=0.035, sg=0.10) -> 1c: sr=0.0349 | 2c: sr=0.0347, sg=0.0979, dLL=+40.86 | z2=1.487
+  Synthetic power by distance method for uniform true (sr=0.033, sg=0.10) across 10 seeds:
+    All (149)         : med sg=0.0943 [IQR 0.0882,0.0967], med dLL=+50.18 [IQR +35.42,+62.08]
+    TRGB (36)         : med sg=0.0956 [IQR 0.0861,0.1047], med dLL=+32.68 [IQR +20.70,+48.19]
+    Hubble (82)       : med sg=0.0827 [IQR 0.0685,0.0918], med dLL=+4.68 [IQR +1.70,+7.09]
+    UMa (26)          : med sg=0.0972 [IQR 0.0841,0.1010], med dLL=+5.65 [IQR +4.43,+7.40]
+    Excl TRGB+C (110) : med sg=0.0870 [IQR 0.0821,0.0935], med dLL=+10.33 [IQR +8.36,+14.62]
 
 === 3. SEMI-EMPIRICAL LCDM LADDER (3-SEED MEDIANS: MOSTER+13 vs UNQUENCHED SPIRAL SHMR) ===
   Moster13+NFW        : 1c sr=0.0307 | 2c a0=1.615 sr=0.0245 sg=0.2023 dLL=+304.4 | z2=4.49 mld_SB=-0.284
@@ -64,62 +92,64 @@
   UnqSpiral+DC14      : 1c sr=0.0257 | 2c a0=0.396 sr=0.0221 sg=0.1710 dLL=+182.9 | z2=2.62 mld_SB=+0.127
   UnqSpiral+coreNFW   : 1c sr=0.0125 | 2c a0=0.617 sr=0.0117 sg=0.1126 dLL= +98.4 | z2=2.16 mld_SB=+0.017
   UnqSpiral+AC_m05    : 1c sr=0.0151 | 2c a0=0.435 sr=0.0140 sg=0.1726 dLL=+193.0 | z2=2.62 mld_SB=+0.040
-  [Sec 3 elapsed: 42.5 s]
+  [Sec 3 elapsed: 81.4 s]
 
-=== 4. 65-GALAXY COSMOLOGICAL HYDRO SUITES: GRAVITY & 5-STEP MOCK HI (n_mc=5) ===
+=== 4. 65-GALAXY COSMOLOGICAL HYDRO SUITES: GRAVITY & 5-STEP MOCK HI ===
   Q<=2 selection FIRE2_Core : 18/20 pass (90%)  [fail: m11e_core, m11q_core]
-  Q<=2 selection FIRE2_MHD  : 10/12 pass (83%)  [fail: m11d_mhd, m11a_mhd]
-  Q<=2 selection FIRE2_CR   :  7/12 pass (58%)  [fail: m11e_cr, m11i_cr, m11a_cr, m11c_cr, m11v_cr]
+  Q<=2 selection FIRE2_MHD  : 10/12 pass (83%)  [fail: m11a_mhd, m11d_mhd]
+  Q<=2 selection FIRE2_CR   :  7/12 pass (58%)  [fail: m11a_cr, m11c_cr, m11e_cr, m11i_cr, m11v_cr]
   Q<=2 selection FIRE2_Reion:  3/ 3 pass (100%)
   EAGLE_Recal25_sph            N=16 | raw: a0=1.369 rms=0.0883 (bet=0.0505, wit=0.0735) | 1c: a0=1.535 sr=0.0288 | 2c: a0=1.387 sr=0.0285 sg=0.0687
-  FIRE2_Core_mid               N=20 | raw: a0=1.186 rms=0.1023 | 1c: a0=1.307 sr=0.0122 | 2c: a0=1.358 sr=0.0121 sg=0.1137
-  FIRE2_Core_HI_raw            N=20 | raw: a0=0.105 rms=0.3480 | 1c: a0=0.194 sr=0.1410 | 2c: a0=0.182 sr=0.1337 sg=0.3251
-  FIRE2_Core_HI_Sig1           N=20 | raw: a0=0.437 rms=0.2288 | 1c: a0=0.502 sr=0.1000 | 2c: a0=0.846 sr=0.0865 sg=0.2222
-  FIRE2_Core_HI_Sig1_Jeans     N=20 | raw: a0=0.753 rms=0.1549 | 1c: a0=1.020 sr=0.0767 | 2c: a0=1.130 sr=0.0759 sg=0.1538
-  FIRE2_Core_HI_Sig1_Jeans_Q2  N=18 | raw: a0=0.775 rms=0.1507 | 1c: a0=1.063 sr=0.0673 | 2c: a0=1.146 sr=0.0661 sg=0.1523
-  FIRE2_Core_HI_Sig1_iso_Q2    N=18 | raw: a0=0.818 rms=0.1271 | 1c: a0=0.816 sr=0.0515 | 2c: a0=0.705 sr=0.0500 sg=0.1815
-  FIRE2_Core_TR_Sig1_AD        N=20 | raw: a0=0.548 rms=0.1830 | 1c: a0=0.644 sr=0.0931 | 2c: a0=1.151 sr=0.0840 sg=0.3447
-  FIRE2_Core_TR_Sig1_AD_Q2     N=18 | raw: a0=0.580 rms=0.1769 | 1c: a0=1.151 sr=0.0634 | 2c: a0=1.691 sr=0.0620 sg=0.1954
-  FIRE2_Core_TR_Sig1_AD_s0.5_Q2 N=18 | raw: a0=0.635 rms=0.1774 | 1c: a0=1.335 sr=0.0694 | 2c: a0=1.885 sr=0.0685 sg=0.1948
-  FIRE2_Core_TR_Sig1_AD_s2.0_Q2 N=18 | raw: a0=0.579 rms=0.1729 | 1c: a0=1.109 sr=0.0678 | 2c: a0=1.806 sr=0.0667 sg=0.1986
-  FIRE2_MHD_mid                N=12 | raw: a0=0.873 rms=0.0856 | 1c: a0=0.864 sr=0.0185 | 2c: a0=0.850 sr=0.0181 sg=0.0795
-  FIRE2_MHD_HI_raw             N=12 | raw: a0=0.043 rms=0.3911 | 1c: a0=0.060 sr=0.1757 | 2c: a0=0.060 sr=0.1697 sg=0.2147
-  FIRE2_MHD_HI_Sig1_Jeans_Q2   N=10 | raw: a0=0.393 rms=0.1923 | 1c: a0=0.499 sr=0.1066 | 2c: a0=0.899 sr=0.1026 sg=0.1625
-  FIRE2_MHD_HI_Sig1_iso_Q2     N=10 | raw: a0=0.533 rms=0.1606 | 1c: a0=0.513 sr=0.1012 | 2c: a0=0.512 sr=0.0995 sg=0.1235
-  FIRE2_MHD_TR_Sig1_AD_Q2      N=10 | raw: a0=0.387 rms=0.2254 | 1c: a0=0.288 sr=0.1054 | 2c: a0=0.691 sr=0.1014 sg=0.1454
-  FIRE2_CR_mid                 N=12 | raw: a0=1.519 rms=0.1028 | 1c: a0=1.754 sr=0.0172 | 2c: a0=1.933 sr=0.0166 sg=0.0720
-  FIRE2_CR_HI_raw              N=12 | raw: a0=0.133 rms=0.3706 | 1c: a0=0.155 sr=0.1704 | 2c: a0=0.159 sr=0.1634 sg=0.2521
-  FIRE2_CR_HI_Sig1_Jeans       N=12 | raw: a0=0.694 rms=0.1998 | 1c: a0=0.825 sr=0.1380 | 2c: a0=0.905 sr=0.1304 sg=0.1586
-  FIRE2_CR_HI_Sig1_Jeans_Q2    N= 7 | raw: a0=0.857 rms=0.1273 | 1c: a0=1.060 sr=0.0696 | 2c: a0=1.154 sr=0.0682 sg=0.0835
-  FIRE2_CR_HI_Sig1_iso_Q2      N= 7 | raw: a0=0.853 rms=0.1237 | 1c: a0=0.995 sr=0.0689 | 2c: a0=1.181 sr=0.0672 sg=0.1135
-  FIRE2_CR_TR_Sig1_AD_Q2       N= 7 | raw: a0=0.762 rms=0.1545 | 1c: a0=1.197 sr=0.0718 | 2c: a0=1.278 sr=0.0695 sg=0.0000
-  FIRE2_Reion_mid              N= 3 | raw: a0=1.223 rms=0.0251 | 1c: a0=0.742 sr=0.0083 | 2c: a0=0.742 sr=0.0083 sg=0.0000
-  [Sec 4 elapsed: 58.2 s]
+  FIRE2_Core_mid               N=20 | raw: a0=1.186 rms=0.1022 | 1c: a0=1.304 sr=0.0126 | 2c: a0=1.364 sr=0.0125 sg=0.1140
+  FIRE2_Core_HI_raw            N=20 | raw: a0=0.105 rms=0.3479 | 1c: a0=0.194 sr=0.1409 | 2c: a0=0.182 sr=0.1336 sg=0.3253
+  FIRE2_Core_HI_Sig1           N=20 | raw: a0=0.437 rms=0.2287 | 1c: a0=0.492 sr=0.0998 | 2c: a0=0.842 sr=0.0863 sg=0.2219
+  FIRE2_Core_HI_Sig1_Jeans     N=20 | raw: a0=0.752 rms=0.1549 | 1c: a0=1.020 sr=0.0766 | 2c: a0=1.132 sr=0.0759 sg=0.1537
+  FIRE2_Core_HI_Sig1_Jeans_Q2  N=18 | raw: a0=0.774 rms=0.1507 | 1c: a0=1.066 sr=0.0673 | 2c: a0=1.144 sr=0.0660 sg=0.1533
+  FIRE2_Core_HI_Sig1_iso_Q2    N=18 | raw: a0=0.817 rms=0.1271 | 1c: a0=0.815 sr=0.0518 | 2c: a0=0.709 sr=0.0503 sg=0.1818
+  FIRE2_Core_TR_Sig1_AD        N=20 | raw: a0=0.542 rms=0.1849 | 1c: a0=0.641 sr=0.0920 | 2c: a0=1.142 sr=0.0838 sg=0.3431
+  FIRE2_Core_TR_Sig1_AD_Q2     N=18 | raw: a0=0.574 rms=0.1789 | 1c: a0=1.117 sr=0.0670 | 2c: a0=1.699 sr=0.0647 sg=0.2267
+  FIRE2_Core_TR_Sig1_AD_s0.5_Q2 N=18 | raw: a0=0.621 rms=0.1801 | 1c: a0=1.329 sr=0.0683 | 2c: a0=1.882 sr=0.0688 sg=0.1948
+  FIRE2_Core_TR_Sig1_AD_s2.0_Q2 N=18 | raw: a0=0.573 rms=0.1751 | 1c: a0=1.091 sr=0.0681 | 2c: a0=1.805 sr=0.0671 sg=0.1986
+  FIRE2_MHD_mid                N=12 | raw: a0=0.873 rms=0.0854 | 1c: a0=0.856 sr=0.0173 | 2c: a0=0.849 sr=0.0170 sg=0.0795
+  FIRE2_MHD_HI_raw             N=12 | raw: a0=0.043 rms=0.3911 | 1c: a0=0.060 sr=0.1758 | 2c: a0=0.060 sr=0.1697 sg=0.2145
+  FIRE2_MHD_HI_Sig1_Jeans_Q2   N=10 | raw: a0=0.393 rms=0.1923 | 1c: a0=0.498 sr=0.1067 | 2c: a0=0.895 sr=0.1027 sg=0.1622
+  FIRE2_MHD_HI_Sig1_iso_Q2     N=10 | raw: a0=0.533 rms=0.1604 | 1c: a0=0.511 sr=0.1011 | 2c: a0=0.511 sr=0.0994 sg=0.1232
+  FIRE2_MHD_TR_Sig1_AD_Q2      N=10 | raw: a0=0.385 rms=0.2251 | 1c: a0=0.289 sr=0.1073 | 2c: a0=0.688 sr=0.1009 sg=0.1447
+  FIRE2_CR_mid                 N=12 | raw: a0=1.520 rms=0.1032 | 1c: a0=1.721 sr=0.0139 | 2c: a0=1.942 sr=0.0133 sg=0.0616
+  FIRE2_CR_HI_raw              N=12 | raw: a0=0.133 rms=0.3718 | 1c: a0=0.154 sr=0.1720 | 2c: a0=0.159 sr=0.1648 sg=0.2525
+  FIRE2_CR_HI_Sig1_Jeans       N=12 | raw: a0=0.691 rms=0.2023 | 1c: a0=0.839 sr=0.1351 | 2c: a0=0.979 sr=0.1336 sg=0.1519
+  FIRE2_CR_HI_Sig1_Jeans_Q2    N= 7 | raw: a0=0.857 rms=0.1273 | 1c: a0=1.062 sr=0.0697 | 2c: a0=1.164 sr=0.0683 sg=0.0836
+  FIRE2_CR_HI_Sig1_iso_Q2      N= 7 | raw: a0=0.854 rms=0.1238 | 1c: a0=0.997 sr=0.0691 | 2c: a0=1.185 sr=0.0673 sg=0.1134
+  FIRE2_CR_TR_Sig1_AD_Q2       N= 7 | raw: a0=0.762 rms=0.1545 | 1c: a0=1.203 sr=0.0718 | 2c: a0=1.278 sr=0.0695 sg=0.0000
+  FIRE2_Reion_mid              N= 3 | raw: a0=1.227 rms=0.0248 | 1c: a0=0.762 sr=0.0077 | 2c: a0=0.762 sr=0.0077 sg=0.0000
+  FIRE2_CR_TR_Sig1_AD_Q2 (N=7) per-draw 2c fits (seed=327, n_mc=5): (a0=1.28,sr=0.1574,sg=0.0000), (a0=1.20,sr=0.0589,sg=0.0000), (a0=12.00,sr=0.2140,sg=0.5024), (a0=5.02,sr=0.0695,sg=0.3132), (a0=0.74,sr=0.0634,sg=0.0000)
+  Gravity-only 2c range across 4 main suites: a0=0.85-1.94, sr=0.012-0.029, sg=0.062-0.114 vs SPARC (1.07, 0.033, 0.103)
+  [Sec 4 elapsed: 98.6 s]
 
 === 5. MATCHED-IC TRIPLETS (9 FULL 3-WAY + 3 MHD/CR PAIRS) & PRESSURE BUDGET ===
-  m11a : MHD=+0.047(M*=6.96e+07,g=-0.84) | CR=+0.209(M*=5.62e+07,g=-1.14)
-  m11b : Core=+0.154(M*=5.01e+07,g=-1.24) | MHD=+0.039(M*=7.90e+07,g=-0.96) | CR=+0.019(M*=9.50e+07,g=-1.02)
-  m11c : MHD=-0.039(M*=1.29e+09,g=-0.58) | CR=+0.079(M*=8.62e+08,g=-0.73)
-  m11d : Core=-0.166(M*=4.51e+09,g=-0.24) | MHD=-0.139(M*=5.59e+09,g=-0.17) | CR=+0.004(M*=1.73e+09,g=-0.36)
+  m11a : MHD=+0.047(M*=6.96e+07,g=-0.84) | CR=+0.208(M*=5.62e+07,g=-1.14)
+  m11b : Core=+0.155(M*=5.01e+07,g=-1.24) | MHD=+0.039(M*=7.90e+07,g=-0.96) | CR=+0.019(M*=9.50e+07,g=-1.02)
+  m11c : MHD=-0.040(M*=1.29e+09,g=-0.58) | CR=+0.079(M*=8.62e+08,g=-0.73)
+  m11d : Core=-0.165(M*=4.51e+09,g=-0.24) | MHD=-0.139(M*=5.59e+09,g=-0.17) | CR=+0.003(M*=1.73e+09,g=-0.36)
   m11e : Core=+0.008(M*=1.62e+09,g=-0.38) | MHD=+0.023(M*=1.38e+09,g=-0.47) | CR=+0.150(M*=7.17e+08,g=-0.68)
   m11h : Core=-0.058(M*=4.02e+09,g=-0.36) | MHD=-0.082(M*=4.93e+09,g=-0.45) | CR=-0.024(M*=3.19e+09,g=-0.68)
   m11i : Core=-0.174(M*=1.03e+09,g=-0.23) | MHD=-0.126(M*=6.47e+08,g=-0.21) | CR=+0.106(M*=2.45e+08,g=-0.47)
-  m11v : MHD=-0.136(M*=2.79e+09,g=-0.39) | CR=-0.008(M*=2.91e+09,g=-0.30)
-  m12f : Core=+0.041(M*=9.28e+10,g=-0.82) | MHD=+0.027(M*=1.01e+11,g=-1.42) | CR=+0.023(M*=3.85e+10,g=-1.16) | Reion=+0.032(M*=7.96e+10,g=-1.35)
+  m11v : MHD=-0.136(M*=2.79e+09,g=-0.39) | CR=-0.009(M*=2.91e+09,g=-0.28)
+  m12f : Core=+0.040(M*=9.28e+10,g=-0.82) | MHD=+0.027(M*=1.01e+11,g=-1.42) | CR=+0.023(M*=3.85e+10,g=-1.16) | Reion=+0.032(M*=7.96e+10,g=-1.35)
   m12i : Core=+0.012(M*=7.10e+10,g=-0.98) | MHD=+0.008(M*=8.01e+10,g=-1.23) | CR=+0.030(M*=2.67e+10,g=-0.90) | Reion=+0.019(M*=6.83e+10,g=-0.94)
-  m12m : Core=+0.032(M*=1.29e+11,g=-0.74) | MHD=+0.035(M*=1.46e+11,g=-1.14) | CR=+0.056(M*=3.50e+10,g=-0.80) | Reion=+0.029(M*=1.22e+11,g=-0.85)
-  m12z : Core=-0.048(M*=2.30e+10,g=-0.36) | MHD=-0.045(M*=3.00e+10,g=-0.76) | CR=+0.014(M*=8.36e+09,g=-0.59)
+  m12m : Core=+0.033(M*=1.29e+11,g=-0.74) | MHD=+0.036(M*=1.46e+11,g=-1.14) | CR=+0.057(M*=3.50e+10,g=-0.80) | Reion=+0.030(M*=1.22e+11,g=-0.85)
+  m12z : Core=-0.048(M*=2.30e+10,g=-0.36) | MHD=-0.045(M*=3.00e+10,g=-0.76) | CR=+0.016(M*=8.36e+09,g=-0.59)
   Full 3-way triplets: 9 (5 dwarfs + 4 spirals) + 3 MHD/CR dwarf pairs
-  CR-Core shifts in 5 dwarf triplets : m11b:-0.135, m11d:+0.170, m11e:+0.143, m11h:+0.034, m11i:+0.280
-  CR-MHD  shifts in 3 dwarf pairs    : m11a:+0.162, m11c:+0.118, m11v:+0.128
-  CR-Core shifts in 4 spiral triplets: m12f:-0.018, m12i:+0.018, m12m:+0.023, m12z:+0.062
-  CR dwarfs pressure budget (N=9): med f_rot=0.429, f_turb=0.237, f_PB=0.0051 (max 0.0117), f_PCR=0.0255 (max 0.0931)
-  CR dwarfs kinematic bias: med raw=-0.367 dex -> post-AD=-0.045 dex
-  Top CR pressure dwarfs: m11c_cr:9.3%, m11e_cr:5.9%, m12z_cr:4.1%, m11i_cr:3.0%
-  Massive spirals (M*>=1e10, N=11): med f_rot=0.937, med bias_ad=-0.024 dex
+  CR-Core shifts in 5 dwarf triplets : m11b:-0.135, m11d:+0.168, m11e:+0.142, m11h:+0.034, m11i:+0.280
+  CR-MHD  shifts in 3 dwarf pairs    : m11a:+0.162, m11c:+0.119, m11v:+0.127
+  CR-Core shifts in 4 spiral triplets: m12f:-0.017, m12i:+0.018, m12m:+0.025, m12z:+0.063
+  CR dwarfs pressure budget (N=9): med f_rot=0.433, f_turb=0.236, f_PB=0.0051 (max 0.0116), f_PCR=0.0253 (max 0.0928)
+  CR dwarfs kinematic bias: med raw=-0.363 dex -> post-AD=-0.045 dex
+  Top CR pressure dwarfs: m11c_cr:9.3%, m11e_cr:5.8%, m12z_cr:4.2%, m11i_cr:3.0%
+  Massive spirals (M*>=1e10, N=11): med f_rot=0.940, med bias_ad=-0.022 dex
 
 === 6. ULTRA-FAINT DWARF BRIDGE (m10q, m10v vs SPARC RAR EXTRAPOLATION) ===
-  m10q_core  M*=5.40e+06, med log g_bar=-13.00 -> mean offset = +0.487 dex [+0.06, +0.60]
-  m10v_core  M*=3.45e+05, med log g_bar=-12.70 -> mean offset = +0.237 dex [+0.12, +0.33]
+  m10q_core  M*=5.40e+06, med log g_bar=-13.00 -> mean offset = +0.491 dex [+0.07, +0.60]
+  m10v_core  M*=3.45e+05, med log g_bar=-12.70 -> mean offset = +0.243 dex [+0.15, +0.33]
 
-ALL VERIFICATION ASSERTIONS PASSED in 58.25 s!
+ALL VERIFICATION ASSERTIONS PASSED in 98.59 s!

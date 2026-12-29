@@ -1,43 +1,47 @@
-=== SUITE 1: Exact 4D Einstein-Scalar PDE Identities (I1)-(I5) ===
+=== SUITE 1: Exact 4D Einstein-Scalar PDE Identities (I1)-(I5) & Outgoing-Cone Laws ===
   (I1) max|R_ab - 2 d_a phi d_b phi| = 3.331e-16, |Box_g phi| = 5.551e-17
   (I2) Kodama identity error (arbitrary g, y, psi) = 2.878e-13 (LHS=7.832589)
   (I3-I5) scale=1: I3a(w_v)=1.365e-03, I3b(gy_v)=1.062e-02, I4(Psi_v)=4.996e-04, I5(n_out)=6.110e-02
+  (Cor.2 cone) scale=1: I3b_gen=1.166e-04, I5_gen=2.449e-05, d2m_cone=9.904e-04, dDelta_cone=9.927e-05
   (I3-I5) scale=2: I3a(w_v)=3.443e-04, I3b(gy_v)=2.613e-03, I4(Psi_v)=1.230e-04, I5(n_out)=1.452e-02
-  2nd-order refinement ratios (expected ~4.0): I3a=3.96x, I3b=4.06x, I4=4.06x, I5=4.21x
+  (Cor.2 cone) scale=2: I3b_gen=2.895e-05, I5_gen=6.373e-06, d2m_cone=2.470e-04, dDelta_cone=2.472e-05
+  2nd-order ratios (post-pulse): I3a=3.96x, I3b=4.06x, I4=4.06x, I5=4.21x
+  2nd-order ratios (Cor.2 cone): I3b_gen=4.03x, I5_gen=3.84x, d2m_cone=4.01x, dDelta_cone=4.02x
 
-=== SUITE 2: Purely Analytical Constants (Lemma 2.1 & Theorem 1 Part II) ===
+=== SUITE 2: Purely Analytical Constants (Lemma 2.1, Theorem 1 Part II, & Corollary 2) ===
   Lemma 2.1 (N0=1/4, Nm=1/3): A(inf)=0.04219, RHS=0.27812 < 0.33333, I2=0.12983 < 1
-  Part II middle (r1~=10, R~=2000): A_* coeff=0.67789 < 1, c_E=0.12956
-  Part II far (N0=0.01, N1=0.03, d1=0.01): D1=1.22950, D2=1.22867, W/(yD1)=0.00834 < beta=0.05
-  Part II far norms: beta2=0.00834, k(R~)=0.001502, F(inf)=1.02914 < 1.05, I2_far<=0.29887 < 1
-  Part II FINAL mass-growth contraction: c_E^2 [2(beta2+k(R~))+d1^2] = 0.000332 << 1
+  [Theorem 1 Part II] A_* coeff=0.67789, c_E=0.12956, D1=1.22950, D2=1.22867, W/(yD1)=0.00834 < 0.05
+    beta2=0.00834, k(R~)=0.001502, F(inf)=1.02914 < 1.05, I2_far<=0.29887 < 1, xi_contr=0.000332 << 1
+  [Corollary 2 (+far tail)] A_* coeff=0.67789, c_E=0.12957, D1=1.22942, D2=1.22859, W/(yD1)=0.00837 < 0.05
+    beta2=0.00838, k(R~)=0.001502, F(inf)=1.02942 < 1.05, I2_far<=0.30232 < 1, xi_contr=0.000333 << 1
+    Cor. 2 x^(-5/8) far-tail damping: D_c=1.59070 > 0, dominated-convergence factor 1-(8/13)D_c=0.02111 < 1
 
-=== SUITE 3: Theorem 1 Nonlinear O(M_0^2) Scattering & Catalysis Across 3 Families ===
+=== SUITE 3: Theorem 1 Vacuum-Seed Nonlinear O(M_0^2) Accretion Across 3 Families ===
   [Baseline linear] sin6 amp=0.001: 4*I_ext=1.07441e-02, 4*I_lin=1.07378e-02 (ratio=1.0006)
-    M0=1.0e-03: M_AH/M0=1.0000116, (M_AH-M0)/M0^2=1.16443e-02 (ratio=1.0838)
-    M0=2.0e-04: M_AH/M0=1.0000022, (M_AH-M0)/M0^2=1.08921e-02 (ratio=1.0138)
-    M0=1.0e-04: M_AH/M0=1.0000011, (M_AH-M0)/M0^2=1.08071e-02 (ratio=1.0059)
+    M0=1.0e-03: M_AH(v=2.1)/M0=1.0000116, (M_AH-M0)/M0^2=1.16443e-02 (ratio=1.0838)
+    M0=2.0e-04: M_AH(v=2.1)/M0=1.0000022, (M_AH-M0)/M0^2=1.08921e-02 (ratio=1.0138)
+    M0=1.0e-04: M_AH(v=2.1)/M0=1.0000011, (M_AH-M0)/M0^2=1.08071e-02 (ratio=1.0059)
   [Strong nonlinear] sin6 amp=0.068: max(2m/r)=0.3935, min(g0)=0.2495, max(r|h_r|)=15.82 (88x #8444), 4*I_ext=527.81 vs 4*I_lin=49.65 (10.63x), M_cat=1.895e-03
-    M0/M_cat=0.400 (M0=7.578e-04): M_AH/M0= 19.9113, (M_AH-M0)/M0^2= 24953.87 (ratio to 4*I_ext = 47.2781)
-    M0/M_cat=0.150 (M0=2.842e-04): M_AH/M0=  2.4053, (M_AH-M0)/M0^2=  4944.77 (ratio to 4*I_ext = 9.3685)
-    M0/M_cat=0.040 (M0=7.578e-05): M_AH/M0=  1.0475, (M_AH-M0)/M0^2=   626.23 (ratio to 4*I_ext = 1.1865)
-    M0/M_cat=0.012 (M0=2.274e-05): M_AH/M0=  1.0124, (M_AH-M0)/M0^2=   545.96 (ratio to 4*I_ext = 1.0344)
+    M0/M_cat=0.400 (M0=7.578e-04): M_AH(v=2.1)/M0= 19.9113, (M_AH-M0)/M0^2= 24953.87 (ratio to 4*I_ext = 47.2781)
+    M0/M_cat=0.150 (M0=2.842e-04): M_AH(v=2.1)/M0=  2.4053, (M_AH-M0)/M0^2=  4944.77 (ratio to 4*I_ext = 9.3685)
+    M0/M_cat=0.040 (M0=7.578e-05): M_AH(v=2.1)/M0=  1.0475, (M_AH-M0)/M0^2=   626.23 (ratio to 4*I_ext = 1.1865)
+    M0/M_cat=0.012 (M0=2.274e-05): M_AH(v=2.1)/M0=  1.0124, (M_AH-M0)/M0^2=   545.96 (ratio to 4*I_ext = 1.0344)
   [Strong nonlinear] osc  amp=0.050: max(2m/r)=0.3348, min(g0)=0.3927, max(r|h_r|)=17.35 (96x #8444), 4*I_ext=339.94 vs 4*I_lin=60.44 (5.62x), M_cat=2.942e-03
-    M0/M_cat=0.400 (M0=1.177e-03): M_AH/M0=  9.9570, (M_AH-M0)/M0^2=  7611.97 (ratio to 4*I_ext = 22.3924)
-    M0/M_cat=0.120 (M0=3.530e-04): M_AH/M0=  1.2111, (M_AH-M0)/M0^2=   598.11 (ratio to 4*I_ext = 1.7595)
-    M0/M_cat=0.030 (M0=8.825e-05): M_AH/M0=  1.0331, (M_AH-M0)/M0^2=   375.03 (ratio to 4*I_ext = 1.1032)
-    M0/M_cat=0.010 (M0=2.942e-05): M_AH/M0=  1.0103, (M_AH-M0)/M0^2=   348.49 (ratio to 4*I_ext = 1.0252)
+    M0/M_cat=0.400 (M0=1.177e-03): M_AH(v=2.1)/M0=  9.9570, (M_AH-M0)/M0^2=  7611.97 (ratio to 4*I_ext = 22.3924)
+    M0/M_cat=0.120 (M0=3.530e-04): M_AH(v=2.1)/M0=  1.2111, (M_AH-M0)/M0^2=   598.11 (ratio to 4*I_ext = 1.7595)
+    M0/M_cat=0.030 (M0=8.825e-05): M_AH(v=2.1)/M0=  1.0331, (M_AH-M0)/M0^2=   375.03 (ratio to 4*I_ext = 1.1032)
+    M0/M_cat=0.010 (M0=2.942e-05): M_AH(v=2.1)/M0=  1.0103, (M_AH-M0)/M0^2=   348.49 (ratio to 4*I_ext = 1.0252)
   [Strong nonlinear] bump amp=0.075: max(2m/r)=0.2956, min(g0)=0.4459, max(r|h_r|)=12.42 (69x #8444), 4*I_ext=162.15 vs 4*I_lin=38.31 (4.23x), M_cat=6.167e-03
-    M0/M_cat=0.400 (M0=2.467e-03): M_AH/M0=  5.6831, (M_AH-M0)/M0^2=  1898.35 (ratio to 4*I_ext = 11.7076)
-    M0/M_cat=0.120 (M0=7.401e-04): M_AH/M0=  1.2134, (M_AH-M0)/M0^2=   288.32 (ratio to 4*I_ext = 1.7782)
-    M0/M_cat=0.030 (M0=1.850e-04): M_AH/M0=  1.0332, (M_AH-M0)/M0^2=   179.20 (ratio to 4*I_ext = 1.1052)
-    M0/M_cat=0.010 (M0=6.167e-05): M_AH/M0=  1.0103, (M_AH-M0)/M0^2=   166.55 (ratio to 4*I_ext = 1.0271)
+    M0/M_cat=0.400 (M0=2.467e-03): M_AH(v=2.1)/M0=  5.6831, (M_AH-M0)/M0^2=  1898.35 (ratio to 4*I_ext = 11.7076)
+    M0/M_cat=0.120 (M0=7.401e-04): M_AH(v=2.1)/M0=  1.2134, (M_AH-M0)/M0^2=   288.32 (ratio to 4*I_ext = 1.7782)
+    M0/M_cat=0.030 (M0=1.850e-04): M_AH(v=2.1)/M0=  1.0332, (M_AH-M0)/M0^2=   179.20 (ratio to 4*I_ext = 1.1052)
+    M0/M_cat=0.010 (M0=6.167e-05): M_AH(v=2.1)/M0=  1.0103, (M_AH-M0)/M0^2=   166.55 (ratio to 4*I_ext = 1.0271)
   [Grid/timestep convergence] sin6 amp=0.065 (M0=0 and M0=1e-4):
     coarse (N= 500, dv=0.0020): 4*I_ext=214.6763, (M_AH-M0)/M0^2=227.8723 (ratio=1.0615), |dE|/E_in=2.32e-02
     medium (N= 760, dv=0.0012): 4*I_ext=214.3464, (M_AH-M0)/M0^2=229.2610 (ratio=1.0696), |dE|/E_in=1.01e-02
     fine   (N=1120, dv=0.0008): 4*I_ext=214.2206, (M_AH-M0)/M0^2=229.8060 (ratio=1.0728), |dE|/E_in=4.76e-03
 
-=== SUITE 4: Exact Near-Horizon Matched Asymptotics (sin6, amp=0.05, at peak |a_dot|) ===
+=== SUITE 4: Theorem 1(b) Near-Horizon Matched Asymptotics (sin6, amp=0.05, at peak |a_dot|) ===
   Background peak |a_dot| at v_pk=0.5230: a=-0.178263, g0(0)=0.871332, a_dot=-7.791223
   M0=4.0e-04: r_AH=8.07511e-04, (phi(r_AH)-a)/(M0*a_dot)=+6.9217, Psi(r_AH)/(-4*M0*a_dot)=1.0333
   M0=2.0e-04: r_AH=4.01817e-04, (phi(r_AH)-a)/(M0*a_dot)=+8.2518, Psi(r_AH)/(-4*M0*a_dot)=1.0125
@@ -45,16 +49,25 @@
   M0=5.0e-05: r_AH=1.00110e-04, (phi(r_AH)-a)/(M0*a_dot)=+10.8151, Psi(r_AH)/(-4*M0*a_dot)=0.9809
   Raw pairwise slopes: [1.919, 1.8878, 1.8102]; 3-param fit: a_fit=-0.178187 (|a_fit-a|=7.56e-05), log-slope s=1.9548 (pred +2.0000)
 
-=== SUITE 5: Full Nonlinear Two-Pulse Choptuik Critical Collapse (Dynamical Excision) ===
-  Subcritical core (p_*-1e-6): pure bh=False, +A_ext=0.060 bh=False (disperses!), +A_ext=0.065 bh=True (secondary BH M=2.3246e-02)
-  Supercritical sweep p = p_* + dp (pure core vs strong dispersive exterior A_ext=0.060, r|h_r|=11.7 >> 0.18):
-    dp=1e-03: M0(pure)=1.5888e-02, Mf(strong ext)=4.2601e-02, Mf/M0= 2.6814
-    dp=1e-04: M0(pure)=5.9326e-03, Mf(strong ext)=3.0707e-02, Mf/M0= 5.1760
-    dp=1e-05: M0(pure)=2.5419e-03, Mf(strong ext)=2.1969e-02, Mf/M0= 8.6429
-    dp=1e-06: M0(pure)=7.7894e-04, Mf(strong ext)=7.2031e-03, Mf/M0= 9.2473
-    dp=1e-07: M0(pure)=3.8962e-04, Mf(strong ext)=4.9450e-04, Mf/M0= 1.2692
-    dp=1e-08: M0(pure)=2.5707e-04, Mf(strong ext)=2.9000e-04, Mf/M0= 1.1281
-  Pure-core Choptuik slope gamma_eff (dp in [1e-3,1e-7]) = 0.4103 (Choptuik ~ 0.374)
-  Catalysis plateau peak Mf/M0 = 9.25x -> cliff drop to 1.1281x at dp=1e-8 (no mass gap!)
+=== SUITE 5: Corollary 2 Domain Check & Fixed-Delay Two-Pulse Numerical Evidence ===
+  [5A: Full v=v1 slice vs. compact inner segment N_in = [r_AH(v1), r_*=0.5] for core p=p_*+1e-3]
+    v1=1.5: FULL [r_AH,5.5] E=1.8410e-02, max|Psi|=5.1328e-01 (r_pk=0.21) | COMPACT [r_AH,0.5] E=1.7579e-02, max|Psi|=5.1328e-01
+    v1=2.0: FULL [r_AH,5.5] E=1.8831e-02, max|Psi|=4.9095e-01 (r_pk=0.42) | COMPACT [r_AH,0.5] E=1.0754e-02, max|Psi|=4.9095e-01
+    v1=2.5: FULL [r_AH,5.5] E=1.9054e-02, max|Psi|=4.8336e-01 (r_pk=0.64) | COMPACT [r_AH,0.5] E=5.6994e-04, max|Psi|=1.3227e-01
+    v1=3.0: FULL [r_AH,5.5] E=1.9178e-02, max|Psi|=4.7927e-01 (r_pk=0.86) | COMPACT [r_AH,0.5] E=4.8652e-07, max|Psi|=4.0885e-03
+    v1=3.5: FULL [r_AH,5.5] E=1.9256e-02, max|Psi|=4.7643e-01 (r_pk=1.10) | COMPACT [r_AH,0.5] E=3.8968e-08, max|Psi|=1.1087e-03
+    v1=4.0: FULL [r_AH,5.5] E=1.9308e-02, max|Psi|=4.7415e-01 (r_pk=1.34) | COMPACT [r_AH,0.5] E=3.7997e-09, max|Psi|=2.8625e-04
+  [5B: Fixed-delay two-pulse Choptuik runs — NUMERICAL EVIDENCE ONLY, reporting M_AH(v=4) on r<=3.2, NOT final Bondi mass]
+    Subcritical core (p_*-1e-6): pure bh=False, +A_ext=0.060 bh=False, +A_ext=0.065 bh=True (secondary BH M_AH(v=4)=2.3246e-02)
+    Supercritical sweep p = p_* + dp (M_AH_core at v=2.2 vs M_AH_twopulse at v=4.0, A_ext=0.060, r|h_r|=11.7):
+      dp=1e-03: M_AH_core(v=2.2)=1.5888e-02, M_AH_two(v=4.0)=4.2601e-02, ratio= 2.6814
+      dp=1e-04: M_AH_core(v=2.2)=5.9326e-03, M_AH_two(v=4.0)=3.0707e-02, ratio= 5.1760
+      dp=1e-05: M_AH_core(v=2.2)=2.5419e-03, M_AH_two(v=4.0)=2.1969e-02, ratio= 8.6429
+      dp=1e-06: M_AH_core(v=2.2)=7.7894e-04, M_AH_two(v=4.0)=7.2031e-03, ratio= 9.2473
+      dp=1e-07: M_AH_core(v=2.2)=3.8962e-04, M_AH_two(v=4.0)=4.9450e-04, ratio= 1.2692
+      dp=1e-08: M_AH_core(v=2.2)=2.5707e-04, M_AH_two(v=4.0)=2.9000e-04, ratio= 1.1281
+    Finite-v check at dp=1e-8: M_AH_two(v=4.5)=2.9000e-04 (rel. change from v=4.0: 1.33e-08)
+    Pure-core slope gamma_eff (dp in [1e-3,1e-7]) = 0.4103
+    Finite-time M_AH(v=4) amplification peaks at 9.25x (dp=1e-6) and drops to 1.1281x (dp=1e-8)
 
-ALL 5 VERIFICATION SUITES PASSED in 99.4s!
+ALL 5 VERIFICATION SUITES PASSED in 108.8s!

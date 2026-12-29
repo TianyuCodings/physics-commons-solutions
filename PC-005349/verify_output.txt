@@ -1,61 +1,93 @@
 
 ==============================================================================
-CHECK 1: THEOREM 1 — Exact Frobenius Polynomial Collapse & GEC-Free p-Space
+CHECK 1: THEOREM 1A (GEC-Free p-Space) & PROPOSITION 1B (Coord-Space BC Audit)
 ==============================================================================
   [1A] 3P0 Frobenius exact identity (k=50..300 MeV): maxRelErr(W0)=2.28e-07, maxRelErr(10*W1)=1.50e-06
   [1B] 1S0 3x3 Vandermonde determinant relErr = 3.50e-09
-  [1C] Coupled 3S1-3D1 S-vs-D relDiff: m=1 (6.83e-11), m=2 (1.80e-09), m=3 (1.74e-02 FIRST MIXING!)
+  [1C] Coupled 3S1-3D1 S-vs-D relDiff: m=1 (6.83e-11), m=2 (1.80e-09), m=3 (1.74e-02 FIRST MIXING)
   [1D] Coupled Stapp Delta_(1,eps) exact identity relErr = 8.95e-15
-  [1E] Dipole J4/J0 pmax=10->20*Lam relShift: n=3 (2.16e-01, slow 1/pmax), n=5 (3.70e-04, converged)
-  [1F] 3P0 separable GEC sign-flip: det2_norm(3000)=+8.446e-13 -> det2_norm(3100)=-8.136e-13 (GEC!)
+  [1E] Dipole J4/J0 pmax=10->20*Lam relShift: n=3 (2.16e-01), n=5 (3.70e-04)
+  [1F] 3P0 separable GEC sign-flip: det2_norm(3000)=+8.446e-13 -> det2_norm(3100)=-8.136e-13
+       Thm-1A p-space 3P0 Q^2(100): Lam=1..4 GeV -> 1G:9.92, 2G:9.60, 3G:9.36, 4G:9.44 (max W0_err=3.4e-08, coord Rc->0: 9.31)
+       Thm-1A p-space 3S1-3D1 Q^2(100) @ 4 GeV: sum=[ 43.51 -14.89   2.91] (coord [ 43.48 -14.85   2.91]), single=[ 41.68 -15.     3.36] (coord [ 41.69 -14.96   3.35])
+       Thm-1A max |beta_norm|=1.3e-09, max |a2*tan(eps)/a1|=7.35e-03 << 1
+  [1G] Prop. 1B Coord-BC audit [0.005..0.30 fm]: min(mN dEd/dbA)=0.360>0, max|a2*tan/a1|: 3S1=6.21e-03, 3P2=8.37e-04 << 1
   --> CHECK 1 PASSED!
 
 ==============================================================================
 CHECK 2: THEOREM 2 — Universal Coupled-Channel Factorization & Isolated GECs
 ==============================================================================
-  [2A] Exact 3x3 determinant factorization maxRelErr = 4.22e-10
-  [2B] Thim (2510.12207) isolated GECs from Term1+Term2=0: Lam_E1=1340.04 MeV (shifted LO +8.5 deg: 1340.70 MeV), Lam_E2=5076.51 MeV
-  [2C] PLX  (2508.06838) isolated GEC: Lam_E=1435.82 MeV (shifted LO +5 deg: 1437.40 MeV; paper: ~1434 MeV)
+  [2A] Exact 3x3 determinant factorization maxRelErr = 9.23e-10
+  [2B] Thim (2510.12207) isolated GECs: Lam_E1=1340.04 MeV (LO +8.5 deg: 1340.70), Lam_E2=5077.12 MeV
+  [2C] PLX  (2508.06838) isolated GEC: Lam_E=1435.82 MeV (LO +5 deg: 1437.40; paper: ~1434 MeV)
   --> CHECK 2 PASSED!
 
 ==============================================================================
-CHECK 3: THEOREM 3 — Exponential UV Non-Renormalizability of 3-CT D_SD / E_PF
+CHECK 3: THEOREM 3 — Redone Renormalized-LO 3-CT Divergence & Clean Sep Scan
 ==============================================================================
-  [3A] 3S1-3D1 Rc=0.150 fm: d_th_A(k4)=1.625e-06, s_min/s_max=7.706e-07, d1(150)/1deg=    +1.107 (rtol=1e-11:     +1.107)
-  [3A] 3S1-3D1 Rc=0.100 fm: d_th_A(k4)=9.677e-08, s_min/s_max=1.996e-08, d1(150)/1deg=    -3.813 (rtol=1e-11:     -3.813)
-  [3A] 3S1-3D1 Rc=0.075 fm: d_th_A(k4)=2.904e-08, s_min/s_max=7.304e-10, d1(150)/1deg=   +23.149 (rtol=1e-11:    +23.149)
-  [3A] 3S1-3D1 Rc=0.055 fm: d_th_A(k4)=6.356e-09, s_min/s_max=1.186e-11, d1(150)/1deg=  -212.883 (rtol=1e-11:   -212.892)
-  [3A] 3S1-3D1 Rc=0.045 fm: d_th_A(k4)=2.350e-09, s_min/s_max=7.518e-13, d1(150)/1deg= -1709.901 (rtol=1e-11:  -1709.969)
-  [3A] Fitted A-channel k^4 residual power law (Rc<=0.075 fm): R_c^4.92 (analytic WKB = R_c^5.00)
-  [3B] 3P2-3F2 3-CT unit-response: Rc=0.05 fm -> +1.546, Rc=0.015 fm -> +101.113 (6x smaller Rc_crit confirmed!)
-  [3C] p-space N2LO 3S1(150 MeV): Lam=7.5 GeV -> 3CT=26.009, 2CT=25.9446
-       Mesh check Lam=20 GeV: N=150 (24.6721), N=250 (24.6773), N=350 (24.6773) | 2CT=25.9494
-       Blowup     Lam=24 GeV: N=250 (3CT=62.664 BLOWUP!, 2CT=25.9495 CONVERGED!)
+  [3A] Renormalized 3S1-3D1 smooth local coordinate space (delta_3S1(30)=76.550 deg exact!):
+       Rc=0.2500 C0= -2.138 LO(30)=76.550 | ud1=    +0.243 | Q2(150): 3CT=   +25.259, 2CT=25.3839 | dn=-5.15e-05 | |a0|^2=3.73e+00
+       Rc=0.1783 C0=-11.810 LO(30)=76.550 | ud1=    +0.297 | Q2(150): 3CT=   +25.766, 2CT=25.9217 | dn=+5.74e-06 | |a0|^2=2.35e+01
+       Rc=0.1400 C0= -5.004 LO(30)=76.550 | ud1=    -0.067 | Q2(150): 3CT=   +25.878, 2CT=25.8426 | dn=+5.67e-07 | |a0|^2=1.24e+01
+       Rc=0.1100 C0=+11.218 LO(30)=76.550 | ud1=    -0.451 | Q2(150): 3CT=   +26.102, 2CT=25.8665 | dn=+1.03e-07 | |a0|^2=4.37e-01
+       Rc=0.1048 C0=-14.925 LO(30)=76.550 | ud1=    -0.881 | Q2(150): 3CT=   +26.400, 2CT=25.9389 | dn=-5.47e-08 | |a0|^2=4.51e+01
+       Rc=0.0864 C0= -6.121 LO(30)=76.550 | ud1=    +2.065 | Q2(150): 3CT=   +24.834, 2CT=25.9153 | dn=-5.15e-09 | |a0|^2=2.12e+01
+       Rc=0.0712 C0=+13.008 LO(30)=76.550 | ud1=    +7.612 | Q2(150): 3CT=   +21.938, 2CT=25.9219 | dn=-8.91e-10 | |a0|^2=7.56e-01
+       Rc=0.0678 C0=-16.397 LO(30)=76.550 | ud1=   +11.128 | Q2(150): 3CT=   +20.120, 2CT=25.9449 | dn=+4.04e-10 | |a0|^2=7.34e+01
+       Rc=0.0587 C0= -6.948 LO(30)=76.550 | ud1=   -29.224 | Q2(150): 3CT=   +41.232, 2CT=25.9360 | dn=+4.97e-11 | |a0|^2=3.23e+01
+       Rc=0.0508 C0=+11.403 LO(30)=76.550 | ud1=  -125.572 | Q2(150): 3CT=   +91.664, 2CT=25.9378 | dn=+1.00e-11 | |a0|^2=1.89e+00
+       Rc=0.0484 C0=-19.045 LO(30)=76.550 | ud1=  -188.223 | Q2(150): 3CT=  +124.465, 2CT=25.9476 | dn=-4.63e-12 | |a0|^2=1.11e+02
+       Rc=0.0439 C0=-10.756 LO(30)=76.550 | ud1=  +261.532 | Q2(150): 3CT=  -110.944, 2CT=25.9441 | dn=-8.18e-13 | |a0|^2=6.57e+01
+       Rc=0.0419 C0= -5.952 LO(30)=76.550 | ud1=  +812.040 | Q2(150): 3CT=  -399.090, 2CT=25.9432 | dn=-4.08e-13 | |a0|^2=3.60e+01
+       Rc=0.0380 C0=+10.299 LO(30)=76.550 | ud1= +2609.786 | Q2(150): 3CT= -1340.068, 2CT=25.9439 | dn=-1.15e-13 | |a0|^2=3.73e+00
+       Check @ Rc=0.0380: algErr(>=0.1)=5.2e-08, algErr(all)=2.1e-04, rtol11 rel=5.71e-03, r0=2e-2 rel=5.34e-03
+       Per-branch peak |ud1| growth: 0.110(0.45) -> 0.071(7.61) -> 0.051(125.6) -> 0.038(2609.8); 2-CT spread=0.0810 deg
+       Single continuous branch (0.068->0.042 fm, dn<0 all): ud1=[7.6, -4.6, -36.1, -117.5], 2CT=[25.925, 25.93, 25.931, 25.934]
+  [3B] Cancellation-free exact variational ODE (3S1-3D1 & 3P2-3F2, LO renormalized):
+       3S1-3D1 a2: 0.1048:+3.58e-01(err 3e-11), 0.0678:+4.85e+00(err 1e-10), 0.0484:+8.17e+01(err 1e-10), 0.0380:-1.13e+03(err 3e-11)
+       3P2-3F2 a2: 0.0547:+1.06e-02(r0:2e-08,tol:4e-11), 0.0226:+3.25e-02(r0:1e-06,tol:3e-11), 0.0136:-3.58e-01(r0:1e-05,tol:5e-10), 0.0100:+2.41e+00(r0:2e-04,tol:3e-09), 0.0080:-2.13e+01(r0:5e-04,tol:1e-09), 0.0068:-8.24e+01(r0:1e-03,tol:4e-09), 0.0058:-1.77e+02(r0:5e-04,tol:2e-08)
+  [3C] Separable exp(-(p/Lam)^6) p-space scan (clustered quad, pmax=2*Lam):
+       Lam= 8.0 GeV (N=350): 3CT= +26.029, 2CT=25.9423, ud1=   -0.16, det_n=+1.03e-19
+       Lam=16.0 GeV (N=350): 3CT= +26.390, 2CT=25.9491, ud1=   -0.84, det_n=+2.19e-23
+       Lam=20.0 GeV (N=350): 3CT= +24.686, 2CT=25.9494, ud1=   +2.41, det_n=-9.90e-25
+       Lam=23.8 GeV (N=350): 3CT=  -4.226, 2CT=25.9494, ud1=  +57.66, det_n=-1.31e-26 [pole side]
+       Lam=24.0 GeV (N=350): 3CT=+115.345, 2CT=25.9495, ud1= -170.81, det_n=+3.79e-27 [pole side]
+       Lam=26.0 GeV (N=350): 3CT= +25.011, 2CT=25.9501, ud1=   +1.79, det_n=+4.07e-27
+       Lam=29.0 GeV (N=350): 3CT= +17.225, 2CT=25.9498, ud1=  +16.67, det_n=-2.86e-27 [off-pole max|det|]
+       Lam=31.0 GeV (N=350): 3CT= +15.149, 2CT=25.9495, ud1=  +20.64, det_n=-2.07e-27
+       Lam=32.0 GeV (N=350): 3CT= +13.974, 2CT=25.9495, ud1=  +22.88, det_n=-1.62e-27
+       Mesh check N=350->500: 29 GeV 3CT=17.225->17.176 (ud1=16.67->16.76); 32 GeV 3CT=13.974->13.685
   --> CHECK 3 PASSED!
 
 ==============================================================================
-CHECK 4: QR-Stabilized Chiral EFT (Rc -> 0.005 fm), Deuteron & WKB Scaling
+CHECK 4: QR-DWPT (Rc -> 0.005 fm), Deuteron, Dense Cutoff Audit & WKB Scaling
 ==============================================================================
-  [4A] Coordinate TPE vs 1711.08821 spectral integrals at r=1 fm: relErr(WC)=4.04e-16, relErr(VC)=0.00e+00
-  [4B] QR-DWPT FinDiff relErr=1.96e-09; Rc=0.005 fm (10^36 barrier) K_asym: 3S1=4.59e-14, 3P2=7.61e-15
-  [4C] Deuteron LO  (Rc=0.02 fm): eta=0.02644, A_S=0.86877, r_m=1.9365, Q_d=0.2772
-  [4C] Deuteron Q^2 (Rc=0.02 fm): eta=0.02707, A_S=0.87645, r_m=1.9578, Q_d=0.2917
-  [4C] Deuteron Q^3 (Rc=0.02 fm): eta=0.02531, A_S=0.88461, r_m=1.9640, Q_d=0.2688
-       Deuteron Exp:               eta=0.0256(4), A_S=0.8846(9), r_m=1.9754(9), Q_d=0.2859(3)
-       3S1-3D1 LO  @ 100 MeV: 3S1= 47.24, 3D1=-13.74, eps1= 1.74 (Emp: 42.99, -12.28, 2.29)
-       3S1-3D1 Q^2 @ 100 MeV: 3S1= 40.84, 3D1=-15.01, eps1= 3.56 (Emp: 42.99, -12.28, 2.29)
-       3S1-3D1 Q^3 @ 100 MeV: 3S1= 43.24, 3D1=-12.62, eps1= 1.83 (Emp: 42.99, -12.28, 2.29)
-       3S1-3D1(100) Q^3 cutoff var [0.02, 0.30 fm]: 3S1=0.067 (<0.730), 3D1=0.214 (EFT 0.209), eps1=0.423 deg
-  [4D] 3P2-3F2 LO  @ 100 MeV (Rc=0.01 fm): 3P2= 1.23, 3F2= 0.81, eps2= -3.32 (Emp: 10.94, 0.75, -2.55)
-  [4D] 3P2-3F2 Q^2 @ 100 MeV (Rc=0.01 fm): 3P2=10.08, 3F2= 0.77, eps2= -3.23 (Emp: 10.94, 0.75, -2.55)
-  [4D] 3P2-3F2 Q^3 @ 100 MeV (Rc=0.01 fm): 3P2=11.07, 3F2= 0.99, eps2= -2.95 (Emp: 10.94, 0.75, -2.55)
-       3P2-3F2(100) Q^3 cutoff var [0.01, 0.30 fm]: 3P2=0.070 (<0.186), 3F2=0.030, eps2=0.532 deg
-  [4E] 1S0(100) @ Rc=0.05 fm: LO=68.33, Q^2=21.96 | Q^3 [0.30 -> 0.05 fm]: 3-CT diverges (20.60 -> 10.52), 4-CT converges (26.10 -> 26.58, Emp 25.67)
-  [4F] Exact WKB scaling exponents (-a3/r^3): LO_DC=2.536 (2.50), r^-5_DC=2.392 (2.50), r^-5_osc=3.037 (3.00), r^-6_DC=2.331 (2.50), r^-6_osc=2.408 (2.50)
-  [4G] 3P0(100) @ Rc=0.01 fm: LO=9.49, Q2=9.31, Q3=9.81 (Emp 8.76); cutoff var=0.0636 < EFT trunc=0.149
-       3D2(50) parameter-free: OPE=7.56, Q2=8.69, Q3=9.48 (Emp 8.97)
+  [4A] Coordinate TPE vs 1711.08821 spectral integrals: relErr(WC)=4.04e-16, relErr(VC)=0.00e+00
+  [4B] QR-DWPT FinDiff relErr=1.96e-09; Rc=0.005 fm K_asym: 3S1=4.59e-14, 3P2=7.61e-15
+  [4C] Deuteron LO         (Rc=0.02): eta=0.02644, A_S=0.86877, r_m=1.9365, Q_d=0.2772
+  [4C] Deuteron Q^2        (Rc=0.02): eta=0.02707, A_S=0.87645, r_m=1.9578, Q_d=0.2917
+  [4C] Deuteron Q^3 (1-ph) (Rc=0.02): eta=0.02531, A_S=0.88461, r_m=1.9640, Q_d=0.2688
+  [4C] Deuteron Q^3 (sum)  (Rc=0.02): eta=0.02531, A_S=0.88425, r_m=1.9632, Q_d=0.2686
+       Deuteron max rel cutoff var: [0.02..0.30]=0.0128 (FAILS Q^4=0.0028), [0.02..0.06]=0.00009 (PASSES by 30x!)
+  [4D] Dense 16-radii Q^3(100 MeV) cutoff audit ((k/600)^4 = 0.01698):
+        Chan  Q3(.01)     Emp  EFT_emp   EFT_Q3 |  var<=.30  var<=.13  var<=.06
+         3S1   43.238   42.99   0.7301   0.7343 |    0.0838    0.0087    0.0014
+         3D1  -12.624  -12.28   0.2085   0.2144 |    0.2535    0.0108    0.0001
+        eps1    1.828    2.29   0.0389   0.0310 |    0.4988    0.0228    0.0004
+         3P2   11.066   10.94   0.1858   0.1879 |    0.0722    0.0052    0.0015
+         3F2    0.993    0.75   0.0127   0.0169 |    0.0345    0.0052    0.0012
+        eps2   -2.952   -2.55   0.0433   0.0501 |    0.6072    0.0924    0.0210
+         3P0    9.810    8.76   0.1488   0.1666 |    0.0737    0.0122    0.0014
+         1S0   26.681   25.67   0.4359   0.4531 |    0.5825    0.2848    0.1258 (ext->0: 0.1510)
+       E_lab= 50 MeV Rc<=0.06 pass (tightest channels): eps1:0.0001<0.0087, 3F2:0.0002<0.0013, eps2:0.0041<0.0068
+       E_lab=150 MeV Rc<=0.06 pass (tightest channels): eps1:0.0008<0.0971, 3F2:0.0028<0.0409, eps2:0.0527<0.1078
+       Eigenphase-sum Q^3(100) fits: 3S1-3D1=[ 43.41 -12.61   1.79], 3P2-3F2=[10.92  0.99 -2.95]
+       A-R Q^3 integral peak r_peak = (4/81)*a3R: 3S1-3D1=0.429 fm, 3P2-3F2=0.0714 fm
+  [4E] 1S0(100) Q^3: 3-CT diverges (20.60->10.52); 4-CT converges (26.10->26.68, Emp 25.67)
+  [4F] WKB exponents (-a3/r^3): LO_DC=2.536 (2.50), r^-5_DC=2.392 (2.50), r^-5_osc=3.037 (3.00), r^-6_DC=2.331 (2.50), r^-6_osc=2.408 (2.50)
+  [4G] 3D2(50) parameter-free: OPE=7.56, Q2=8.69, Q3=9.48 (Emp 8.97)
   --> CHECK 4 PASSED!
 
 ==============================================================================
-ALL PC-005349 VERIFICATION CHECKS PASSED! Total runtime: 18.7s
+ALL PC-005349 (REVISION 1) VERIFICATION CHECKS PASSED! Runtime: 117.6s
 ==============================================================================

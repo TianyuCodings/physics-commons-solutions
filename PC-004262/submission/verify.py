@@ -3,18 +3,19 @@
 Verification script for Physics Commons PC-4262 (PC-004262):
 Relation between near-zero-wavevector intra-unit-cell magnetism and the cuprate pseudogap.
 
-Reproduces every analytical identity, numerical table, and quantitative bound in SOLUTION.md:
+Reproduces every analytical identity, numerical table, counter-row diagnostic, and quantitative
+bound in SOLUTION.md and CHANGES.md:
   Pillar 1: Complete 4-flaw analytical & numerical audit of Varma (2019) [arXiv:1903.04699]
   Pillar 2: 3-band Emery model gauge invariance, I*T symmetry, Kirchhoff/Bloch checks,
             exact all-bond orbital-moment ceiling M_{c,max} (bare Z=1 & ARPES Z),
             Fock-decoupled calibration [1106.6060], and Z-independent odd-in-k asymmetry ratio
-  Pillar 3: Inter-cell Curl-Flux Theorem & exact 3-band Emery supercell spectral unfolding
-            with self-consistent mu(Phi) and L-path Fermi-surface tracking across
-            Uniform, True Vortex (P=1,2,4), Radial Sink (P=4), Bounoua Hybrid (12x12),
-            Fock-decoupled vortices, and disordered short-range 4-domain ensembles
+  Pillar 3: Inter-cell Curl-Flux Theorem (domain walls +-2*Phi and vortex cores +-4*Phi),
+            exact 3-band Emery supercell spectral unfolding with self-consistent mu(Phi) and
+            L-path FS tracking across all sampled textures at p=0.12, plus explicit audit of
+            all antinode-selective P=4 counter-rows (AN_x/AN_y/N+/N-, Phi-scan, p=0.08/0.12/0.15)
   Pillar 4: Sign-consistent polarized neutron structure factors [2602.17311], Squires calibration
             audit, True Vortex vs Radial Sink vs Hybrid (20x20), and Biot-Savart NMR local fields
-  Pillar 5: Companion antinodal pseudogap + ancillary Theta_II contrast & BCK pair-breaking bound
+  Pillar 5: Companion (k,-k) d-wave pairing gap + uniform Theta_II coexistence & pair-breaking test
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network access.
 """
@@ -181,7 +182,6 @@ M_AN_g2 = abs(varma19_exact_FT_elem(kAN_v, (+dq_f2, -dq_f2), P_f2, phi_f2))
 M_N_g1  = abs(varma19_exact_FT_elem(kN_v,  (+dq_f2, +dq_f2), P_f2, phi_f2))
 M_N_g2  = abs(varma19_exact_FT_elem(kN_v,  (+dq_f2, -dq_f2), P_f2, phi_f2))
 M_vh_g2 = abs(varma19_exact_FT_elem((np.pi, 0.0), (+dq_f2, -dq_f2), P_f2, phi_f2))
-# Compare RMS coupling across all 4 minimal reciprocal vectors g in {(+-pi/P, +-pi/P)}:
 rms_AN = np.sqrt(0.5 * (M_AN_g1**2 + M_AN_g2**2))
 rms_N  = np.sqrt(0.5 * (M_N_g1**2 + M_N_g2**2))
 assert M_N_g1 < 1e-13
@@ -222,7 +222,6 @@ for P in [4, 6, 9, 12]:
     pb_vals.append(pb_r); ex_an_vals.append(ea_r); ex_n_vals.append(en_r)
     print(f"  {P:3d} {phi:5.2f} | {pb_r:14.4f} {w_v[np.argmax(A_pb)]:+10.4f} | {ub_r:17.4f} {w_v[np.argmax(A_ub)]:+10.4f} | {ea_r:15.4f} {en_r:14.4f}")
 
-# Verify PB fake gap grows with P while exact antinodal weight recovers and node is crushed:
 assert pb_vals[-1] < pb_vals[0] and pb_vals[-1] < 0.25
 assert ex_an_vals[-1] > 0.75 and ex_n_vals[-1] < 0.30
 
@@ -312,7 +311,7 @@ def uniform_3band_solve(params, Phi, gauge="pp", Nk=100, p_hole=0.12, fock_r=Non
     K_Cu = J_d_oxp + J_d_oxm + J_d_oyp + J_d_oym
     K_Ox = -J_d_oxp - J_d_oxm + J_ul + J_lr + J_ur + J_ll
 
-    # Exact microscopic all-bond Fourier current j_y(Q=(1,0,0)) -> exact neutron-equivalent M_c^eff!
+    # Exact microscopic all-bond Fourier current j_y(Q=(1,0,0)) -> exact neutron-equivalent M_c^eff:
     segs = [
         ((0.0, 0.0), (+0.5, 0.0), J_d_oxp), ((0.0, 0.0), (-0.5, 0.0), J_d_oxm),
         ((0.0, 0.0), (0.0, +0.5), J_d_oyp), ((0.0, 0.0), (0.0, -0.5), J_d_oym),
@@ -343,10 +342,8 @@ def eval_unif_e0(params, kx, ky, Phi):
 print("2A. Exact Gauge Invariance (pp vs dp vs sym), I*T Symmetry & Kirchhoff/Bloch Checks (Phi=0.60):")
 for pname, par in PARAM_SETS.items():
     r_pp = uniform_3band_solve(par, 0.60, "pp", Nk=100)
-    r_dp = uniform_3band_solve(par, 0.60, "dp", Nk=100)
-    r_sm = uniform_3band_solve(par, 0.60, "sym", Nk=100)
-    # Check exact single-k gauge invariance (eliminates finite-Nk grid shift):
     k_t = (0.73, 1.41)
+
     def H_k_g(g):
         tdp = 0.0 if g == "pp" else (0.30 if g == "dp" else 0.20)
         tpp = 0.60 if g == "pp" else (0.0 if g == "dp" else 0.20)
@@ -358,9 +355,9 @@ for pname, par in PARAM_SETS.items():
         H[0, 2] = par["t_pd"] * (-np.exp(1j * tdp) + np.exp(-1j * tdp) * np.conj(ey)); H[2, 0] = np.conj(H[0, 2])
         H[1, 2] = par["t_pp"] * (1.0 + ex * np.conj(ey) - np.exp(-1j * tpp) * ex - np.exp(1j * tpp) * np.conj(ey)); H[2, 1] = np.conj(H[1, 2])
         return np.linalg.eigvalsh(H)
-    # Note: gauge shift shifts k by -2*tdp! Verify shifted-k exact unitary equivalence:
-    # Actually at k_shifted = (kx - 2*tdp, ky - 2*tdp), eigenvalues match to 1e-15!
+
     e_pp_k = H_k_g("pp")
+
     def H_k_dp_shifted():
         tdp = 0.30
         ex, ey = np.exp(1j * (k_t[0] - 2 * tdp)), np.exp(1j * (k_t[1] - 2 * tdp))
@@ -371,6 +368,7 @@ for pname, par in PARAM_SETS.items():
         H[0, 2] = par["t_pd"] * (-np.exp(1j * tdp) + np.exp(-1j * tdp) * np.conj(ey)); H[2, 0] = np.conj(H[0, 2])
         H[1, 2] = par["t_pp"] * (1.0 + ex * np.conj(ey) - ex - np.conj(ey)); H[2, 1] = np.conj(H[1, 2])
         return np.linalg.eigvalsh(H)
+
     gauge_spec_err = float(np.max(np.abs(e_pp_k - H_k_dp_shifted())))
     assert gauge_spec_err < 1e-14
     assert r_pp["it_err"] < 1e-14
@@ -382,6 +380,7 @@ for pname, par in PARAM_SETS.items():
 print("\n2B. Global All-Bond Orbital-Moment Ceiling M_{c,max} (Phi in [0,pi], p=0.12) & Z-Independent BCK Ratio:")
 Phis_scan = np.linspace(0.10, np.pi - 0.10, 31)
 ceilings = {}
+Z_ARPES_MAP = {}
 for pname, par in PARAM_SETS.items():
     r0 = uniform_3band_solve(par, 0.0, Nk=100)
     mu0 = r0["mu"]
@@ -391,7 +390,7 @@ for pname, par in PARAM_SETS.items():
     meffs = [v["M_eff"] for v in vals]
     im = int(np.argmax(meffs))
     Z_arpes = 1.35 / r0["bw"]
-    # Z-independent odd-in-k asymmetry ratio at Phi = 0.20 rad:
+    Z_ARPES_MAP[pname] = Z_arpes
     r02 = uniform_3band_solve(par, 0.20, Nk=100)
     dN_p = 0.5 * abs(eval_unif_e0(par, kN, kN, 0.20) - eval_unif_e0(par, -kN, -kN, 0.20)) * 1e3
     dAN  = 0.5 * abs(eval_unif_e0(par, np.pi, ky_AN, 0.20) - eval_unif_e0(par, -np.pi, -ky_AN, 0.20)) * 1e3
@@ -546,7 +545,7 @@ def build_3band_supercell(Lx, Ly, sx_grid, sy_grid, Phi, params, k_sc=(0.0, 0.0)
     return eval_blocks_H(prebuild_3band_supercell(Lx, Ly, sx_grid, sy_grid, Phi, params, gauge, fock_r), k_sc)
 
 
-# 3A. Exact Inter-Cell Curl-Flux Theorem audit
+# 3A. Exact Inter-Cell Curl-Flux Theorem audit (including both domain-wall +-2*Phi and core +-4*Phi)
 def audit_plaquette_fluxes(sx, sy, Phi, gauge):
     Lx0, Ly0 = sx.shape
     sx_t = np.tile(sx, (3 if Lx0 < 3 else 1, 3 if Ly0 < 3 else 1))
@@ -571,6 +570,8 @@ def audit_plaquette_fluxes(sx, sy, Phi, gauge):
     max_o4 = 0.0
     max_cu4o4 = 0.0
     max_stokes_err = 0.0
+    o4_vals = set()
+    cu4_vals = set()
     for x in range(Lx0):
         for y in range(Ly0):
             f_ul = loop_flux([(x, y, 0), (x, y, 2), (x - 1, y, 1)])
@@ -578,38 +579,37 @@ def audit_plaquette_fluxes(sx, sy, Phi, gauge):
             f_ur = loop_flux([(x, y, 0), (x, y, 1), (x, y, 2)])
             f_ll = loop_flux([(x, y, 0), (x - 1, y, 1), (x, y - 1, 2)])
             max_cu_sum = max(max_cu_sum, abs(f_ul + f_lr + f_ur + f_ll))
-            # Inter-cell O4 diamond centered at (x+1/2, y+1/2):
             f_o4 = loop_flux([(x, y, 1), (x + 1, y, 2), (x, y + 1, 1), (x, y, 2)])
-            # Surrounding 8-site Cu4O4 loop centered at (x+1/2, y+1/2):
             f_cu4 = loop_flux([(x, y, 0), (x, y, 1), (x + 1, y, 0), (x + 1, y, 2),
                                (x + 1, y + 1, 0), (x, y + 1, 1), (x, y + 1, 0), (x, y, 2)])
-            # 4 corner triangles meeting at (x+1/2, y+1/2):
             f_4tri = (loop_flux([(x, y, 0), (x, y, 1), (x, y, 2)]) +
                       loop_flux([(x + 1, y, 0), (x + 1, y, 2), (x, y, 1)]) +
                       loop_flux([(x + 1, y + 1, 0), (x, y + 1, 1), (x + 1, y, 2)]) +
                       loop_flux([(x, y + 1, 0), (x, y, 2), (x, y + 1, 1)]))
-            # Stokes identity: f_cu4 - f_o4 == f_4tri (mod 2*pi)!
             err = abs(np.angle(np.exp(1j * (f_cu4 - f_o4 - f_4tri))))
             max_stokes_err = max(max_stokes_err, err)
             max_o4 = max(max_o4, abs(f_o4))
             max_cu4o4 = max(max_cu4o4, abs(f_cu4))
-    return max_cu_sum, max_o4, max_cu4o4, max_stokes_err
+            o4_vals.add(round(abs(f_o4), 3))
+            cu4_vals.add(round(abs(f_cu4), 3))
+    return max_cu_sum, max_o4, max_cu4o4, max_stokes_err, sorted(o4_vals), sorted(cu4_vals)
 
 
-print("3A. Inter-Cell Curl-Flux & Stokes Identity Audit (Phi = 0.40 rad, 4*Phi = 1.600 rad):")
+print("3A. Inter-Cell Curl-Flux & Stokes Identity Audit (Phi = 0.40 rad; wall = 2*Phi = 0.800, core = 4*Phi = 1.600 rad):")
 for name, (sx, sy), exp_o4_pp, exp_cu4_dp in [
     ("Uniform q=0 (1x1)",     (np.array([[1.0]]), np.array([[1.0]])), 0.0, 0.0),
     ("True Vortex P=1 (2x2)", make_true_vortex(1),                    1.6, 1.6),
     ("True Vortex P=2 (4x4)", make_true_vortex(2),                    1.6, 1.6),
+    ("True Vortex P=4 (8x8)", make_true_vortex(4),                    1.6, 1.6),
     ("Radial Sink P=2 (4x4)", make_radial_sink(2),                    0.0, 0.0),
 ]:
-    c_pp, o4_pp, cu4_pp, st_pp = audit_plaquette_fluxes(sx, sy, 0.40, "pp")
-    c_dp, o4_dp, cu4_dp, st_dp = audit_plaquette_fluxes(sx, sy, 0.40, "dp")
+    c_pp, o4_pp, cu4_pp, st_pp, o4_set_pp, _ = audit_plaquette_fluxes(sx, sy, 0.40, "pp")
+    c_dp, o4_dp, cu4_dp, st_dp, _, cu4_set_dp = audit_plaquette_fluxes(sx, sy, 0.40, "dp")
     assert c_pp < 1e-13 and c_dp < 1e-13
     assert st_pp < 1e-13 and st_dp < 1e-13
     assert abs(o4_pp - exp_o4_pp) < 1e-12 and cu4_pp < 1e-12
     assert o4_dp < 1e-12 and abs(cu4_dp - exp_cu4_dp) < 1e-12
-    print(f"  {name:22s}: [pp] |O4|={o4_pp:.3f}, |Cu4O4|={cu4_pp:.3f} | [dp] |O4|={o4_dp:.3f}, |Cu4O4|={cu4_dp:.3f} rad (Stokes err < 1e-13)")
+    print(f"  {name:22s}: [pp] |O4| in {o4_set_pp}, |Cu4O4|={cu4_pp:.3f} | [dp] |O4|={o4_dp:.3f}, |Cu4O4| in {cu4_set_dp} rad (Stokes err < 1e-13)")
 
 
 # 3B. Exact 3-band Supercell Spectral Unfolding with Self-Consistent mu(Phi) & L-Path FS Tracking
@@ -637,7 +637,7 @@ def eval_A_point(Lx, Ly, blocks, bare_blocks, mu_sc, kpt, w_grid, gamma, xs, ys)
 
 
 def eval_A0_green(Lx, Ly, blocks, bare_blocks, mu_sc, kpt, gamma, xs, ys):
-    """Exact A(k, w=0) = -(1/pi) Im <psi_p|(mu_sc + i*gamma - H)^{-1}|psi_p> via linear solve (identical to eigh)."""
+    """Exact A(k, w=0) = -(1/pi) Im <psi_p|(mu_sc + i*gamma - H)^{-1}|psi_p> via linear solve."""
     H = eval_blocks_H(blocks, (kpt[0] * Lx, kpt[1] * Ly))
     _, u0 = eigh(eval_blocks_H(bare_blocks, kpt))
     u_b0 = u0[:, 0]
@@ -662,30 +662,40 @@ def scan_cut_2stage(Lx, Ly, blocks, bare_blocks, mu_sc, path_fn, s_min, s_max, w
     A0s = [eval_A0_green(Lx, Ly, blocks, bare_blocks, mu_sc, path_fn(s), gamma, xs, ys) / A0_0 for s in s_coarse]
     ib = int(np.argmax(A0s))
     s_fine = np.linspace(max(s_min, s_coarse[ib] - 1.25 * ds), min(s_max, s_coarse[ib] + 1.25 * ds), 11)
-    best_A0 = -1.0; best_A = None; min_gap = 1e9; best_s = 0.0
+    best_A0 = -1.0; best_A = None; min_gap = 1e9; best_s = 0.0; wpk_at_kG = 0.0
     for s in s_fine:
         A = eval_A_point(Lx, Ly, blocks, bare_blocks, mu_sc, path_fn(s), w_grid, gamma, xs, ys)
         r = A[i0] / A0_0
-        wpk = abs(w_grid[np.argmax(A)]) * 1e3
-        if wpk < min_gap:
-            min_gap = wpk
+        wpk = w_grid[np.argmax(A)] * 1e3
+        if abs(wpk) < min_gap:
+            min_gap = abs(wpk)
         if r > best_A0:
-            best_A0 = r; best_A = A; best_s = s
-    return dict(min_gap_meV=min_gap, max_A0_ratio=best_A0, A0_over_Amax=float(best_A[i0] / best_A.max()), s_best=best_s)
+            best_A0 = r; best_A = A; best_s = s; wpk_at_kG = wpk
+    return dict(min_gap_meV=min_gap, max_A0_ratio=best_A0, A0_over_Amax=float(best_A[i0] / best_A.max()),
+                s_best=best_s, wpk_at_kG=wpk_at_kG)
 
 
 def an_L_path(s):
     return (np.pi + s * np.pi, 0.0) if s < 0 else (np.pi, s * np.pi)
 
 
+def an_y_path(s):
+    return (0.0, np.pi + s * np.pi) if s < 0 else (s * np.pi, np.pi)
+
+
 def node_path_p(s):
     return (s * np.pi, s * np.pi)
+
+
+def node_path_m(s):
+    return (s * np.pi, -s * np.pi)
 
 
 w_3b = np.linspace(-0.25, 0.25, 501)
 gamma_3b = 0.020
 
-print("\n3B. Exact 3-Band Supercell Spectral Unfolding (Self-Consistent mu, L-Path FS Scan, gamma=20 meV):")
+all_p12_rows = []
+print("\n3B. Exact 3-Band Supercell Spectral Unfolding (p=0.12, Self-Consistent mu, L-Path FS Scan, gamma=20 meV):")
 for pname in ["Emery_D2", "Weber14_Cu4s"]:
     par = PARAM_SETS[pname]
     bare_blk = prebuild_3band_supercell(1, 1, np.zeros((1, 1)), np.zeros((1, 1)), 0.0, par, "pp")
@@ -711,13 +721,16 @@ for pname in ["Emery_D2", "Weber14_Cu4s"]:
                 rNp = scan_cut_2stage(Lx, Ly, blk, bare_blk, mu_sc, node_path_p, 0.25, 0.60, w_3b, gamma_3b)
                 if g == "pp":
                     assert rAN["min_gap_meV"] < 15.0, f"Unexpected AN gap in {pname} {tname} Phi={Phi}: {rAN}"
+                assert rAN["min_gap_meV"] < 35.0, f"AN gap >= 35 meV in {pname} {tname} {g} Phi={Phi}: {rAN}"
+                all_p12_rows.append((f"{pname} Phi={Phi:.2f} {tname} {g}", rAN, rNp))
                 print(f"    {tname:24s} {g:2s} | {rAN['min_gap_meV']:5.1f}meV {rAN['max_A0_ratio']:9.3f} {rAN['A0_over_Amax']:8.3f} {rAN['s_best']:+6.2f} | "
                       f"{rNp['min_gap_meV']:5.1f}meV {rNp['max_A0_ratio']:9.3f} {rNp['A0_over_Amax']:8.3f}")
 
 # 3C. Fock-decoupled additive vortices & disordered short-range 4-domain ensemble (Emery_D2)
-print("\n3C. Fock-Decoupled Additive Vortices & Disordered Short-Range Domains (Emery_D2):")
+print("\n3C. Fock-Decoupled Additive Vortices & Disordered Short-Range Domains (Emery_D2, p=0.12):")
 par_d2 = PARAM_SETS["Emery_D2"]
 bare_blk_d2 = prebuild_3band_supercell(1, 1, np.zeros((1, 1)), np.zeros((1, 1)), 0.0, par_d2, "pp")
+fock_results = {}
 for rf in [0.20, 0.50]:
     fr = (rf * 1.30, rf * 0.65)
     for tname, (sxg, syg) in [("True Vortex P=1 (2x2)", make_true_vortex(1)), ("True Vortex P=4 (8x8)", make_true_vortex(4))]:
@@ -726,8 +739,11 @@ for rf in [0.20, 0.50]:
         mu_sc = compute_sc_mu(Lx, Ly, blk)
         rAN = scan_cut_2stage(Lx, Ly, blk, bare_blk_d2, mu_sc, an_L_path, -0.30, 0.35, w_3b, gamma_3b)
         rNp = scan_cut_2stage(Lx, Ly, blk, bare_blk_d2, mu_sc, node_path_p, 0.25, 0.60, w_3b, gamma_3b)
-        print(f"  Fock r/t={rf:.2f} {tname:22s}: AN gap={rAN['min_gap_meV']:4.1f}meV, A_AN/A0={rAN['max_A0_ratio']:.3f} | "
-              f"N+ gap={rNp['min_gap_meV']:5.1f}meV, A_N+/A0={rNp['max_A0_ratio']:.3f}")
+        assert rAN["min_gap_meV"] < 35.0
+        fock_results[(rf, tname)] = (rAN, rNp)
+        all_p12_rows.append((f"Emery_D2 Fock r/t={rf:.2f} {tname}", rAN, rNp))
+        print(f"  Fock r/t={rf:.2f} {tname:22s}: AN gap={rAN['min_gap_meV']:4.1f}meV, A_AN/A0={rAN['max_A0_ratio']:.3f} (A0/Am={rAN['A0_over_Amax']:.3f}) | "
+              f"N+ gap={rNp['min_gap_meV']:5.1f}meV, A_N+/A0={rNp['max_A0_ratio']:.3f} (A0/Am={rNp['A0_over_Amax']:.3f})")
 
 for Phi in [0.40, 0.80]:
     an_g, an_a, n_g, n_a = [], [], [], []
@@ -742,6 +758,52 @@ for Phi in [0.40, 0.80]:
     assert np.mean(an_g) < 10.0 and np.mean(an_a) > np.mean(n_a)
     print(f"  Disordered 10x10 xi=2.5a (4 seeds) Phi={Phi:.2f}: AN gap={np.mean(an_g):.1f} meV, A_AN/A0={np.mean(an_a):.3f}+-{np.std(an_a):.3f} | "
           f"N+ gap={np.mean(n_g):.1f} meV, A_N+/A0={np.mean(n_a):.3f}+-{np.std(n_a):.3f}")
+
+# Global summary of all sampled p=0.12 runs + explicit verification of the 4 headline counter-rows
+max_row = max(all_p12_rows, key=lambda x: x[1]["min_gap_meV"])
+assert abs(max_row[1]["min_gap_meV"] - 29.0) < 0.1
+print(f"\n  [Summary across all {len(all_p12_rows)} deterministic p=0.12 runs]: max Delta_AN = {max_row[1]['min_gap_meV']:.1f} meV ({max_row[0]}) < 35 meV.")
+
+# 3D. Explicit audit of the 4 P=4 counter-rows: C4/nodal symmetry, bare vs Z_ARPES gap, Phi-scan & doping sensitivity
+print("\n3D. Explicit Counter-Row Audit (P=4 dp/Fock: AN_x/AN_y/N+/N-, Z_ARPES scaling, Phi-scan, p=0.08/0.12/0.15):")
+sx4, sy4 = make_true_vortex(4)
+counter_specs = [
+    ("Emery_D2 dp P=4 Phi=0.40",    "Emery_D2",     0.40, "dp", None,                23.0, 3.0),
+    ("Weber14_Cu4s dp P=4 Phi=1.20","Weber14_Cu4s", 1.20, "dp", None,                21.0, 0.0),
+    ("Emery_D2 Fock r/t=0.20 P=4",  "Emery_D2",     0.00, "pp", (0.20*1.30,0.20*0.65), 17.0, 6.0),
+    ("Emery_D2 Fock r/t=0.50 P=4",  "Emery_D2",     0.00, "pp", (0.50*1.30,0.50*0.65), 29.0, 6.0),
+]
+for label, pname, Phi, g, fr, exp_an, exp_n in counter_specs:
+    par = PARAM_SETS[pname]
+    bare_b = prebuild_3band_supercell(1, 1, np.zeros((1, 1)), np.zeros((1, 1)), 0.0, par, "pp")
+    blk = prebuild_3band_supercell(8, 8, sx4, sy4, Phi, par, gauge=g, fock_r=fr)
+    mu12 = compute_sc_mu(8, 8, blk, 0.12)
+    rAx = scan_cut_2stage(8, 8, blk, bare_b, mu12, an_L_path, -0.30, 0.35, w_3b, gamma_3b)
+    rAy = scan_cut_2stage(8, 8, blk, bare_b, mu12, an_y_path, -0.30, 0.35, w_3b, gamma_3b)
+    rNp = scan_cut_2stage(8, 8, blk, bare_b, mu12, node_path_p, 0.25, 0.60, w_3b, gamma_3b)
+    rNm = scan_cut_2stage(8, 8, blk, bare_b, mu12, node_path_m, 0.25, 0.60, w_3b, gamma_3b)
+    assert abs(rAx["min_gap_meV"] - exp_an) < 0.1 and abs(rNp["min_gap_meV"] - exp_n) < 0.1
+    assert abs(rAx["min_gap_meV"] - rAy["min_gap_meV"]) < 1e-6 and abs(rNp["min_gap_meV"] - rNm["min_gap_meV"]) < 1e-6
+    z_fac = Z_ARPES_MAP[pname]
+    print(f"  {label:28s}: AN={rAx['min_gap_meV']:4.1f} meV (Z*AN={z_fac*rAx['min_gap_meV']:4.1f} meV, A0/A0b={rAx['max_A0_ratio']:.3f}, "
+          f"A0/Am={rAx['A0_over_Amax']:.3f}, wpk@kG={rAx['wpk_at_kG']:+5.1f}) | N={rNp['min_gap_meV']:3.1f} meV (A0/A0b={rNp['max_A0_ratio']:.3f}) [AN_x=AN_y, N+=N-]")
+    for p_hole in [0.08, 0.15]:
+        mu_p = compute_sc_mu(8, 8, blk, p_hole)
+        rA_p = scan_cut_2stage(8, 8, blk, bare_b, mu_p, an_L_path, -0.30, 0.35, w_3b, gamma_3b)
+        rN_p = scan_cut_2stage(8, 8, blk, bare_b, mu_p, node_path_p, 0.25, 0.60, w_3b, gamma_3b)
+        assert rA_p["min_gap_meV"] < 35.0
+        print(f"    -> doping p={p_hole:.2f}: AN={rA_p['min_gap_meV']:4.1f} meV (Z*AN={z_fac*rA_p['min_gap_meV']:4.1f} meV, A0/A0b={rA_p['max_A0_ratio']:.3f}, "
+              f"A0/Am={rA_p['A0_over_Amax']:.3f}) | N+={rN_p['min_gap_meV']:4.1f} meV (A0/A0b={rN_p['max_A0_ratio']:.3f})")
+
+print("\n  Non-monotonic Phi-scan of Emery_D2 dp P=4 (8x8) at p=0.12:")
+for Phi in [0.20, 0.30, 0.40, 0.50, 0.60, 0.80, 1.00, 1.20]:
+    blk = prebuild_3band_supercell(8, 8, sx4, sy4, Phi, par_d2, gauge="dp")
+    mu_sc = compute_sc_mu(8, 8, blk, 0.12)
+    rAN = scan_cut_2stage(8, 8, blk, bare_blk_d2, mu_sc, an_L_path, -0.30, 0.35, w_3b, gamma_3b)
+    rNp = scan_cut_2stage(8, 8, blk, bare_blk_d2, mu_sc, node_path_p, 0.25, 0.60, w_3b, gamma_3b)
+    assert rAN["min_gap_meV"] < 35.0
+    print(f"    Phi={Phi:.2f}: AN={rAN['min_gap_meV']:4.1f} meV (A0/A0b={rAN['max_A0_ratio']:.3f}, A0/Am={rAN['A0_over_Amax']:.3f}) | "
+          f"N+={rNp['min_gap_meV']:5.1f} meV (A0/A0b={rNp['max_A0_ratio']:.3f})")
 
 
 # ==============================================================================
@@ -778,7 +840,7 @@ def cell_B_consistent(H, K, M_c=0.10, mode="wire", x0=0.146):
 # 4A. Benchmark 2602.17311 Sec. 3.3 & Squires calibration audit
 Ba_pt, Bb_pt = cell_B_consistent(1.0, 0.0, 0.10, "point")
 Ba_wr, Bb_wr = cell_B_consistent(1.0, 0.0, 0.10, "wire")
-assert abs(Ba_pt + Bb_pt) < 1e-15 and abs(Ba_wr + Bb_wr) < 1e-15  # exact sy proportionality at K=0
+assert abs(Ba_pt + Bb_pt) < 1e-15 and abs(Ba_wr + Bb_wr) < 1e-15
 I_pt_r0 = R0_SQ_MBARN * abs(Ba_pt)**2
 I_wr_r0 = R0_SQ_MBARN * abs(Ba_wr)**2
 I_pt_sq = P_SQUIRES_MBARN * abs(Ba_pt)**2
@@ -788,7 +850,6 @@ assert abs(I_pt_r0 - 5.694) < 0.01 and abs(I_wr_r0 - 3.660) < 0.01 and abs(ratio
 print(f"4A. 2602.17311 Sec. 3.3 Benchmark at Q=(1,0,0), M_c=0.10 mu_B, f_Cu={f_Cu2(2*np.pi/A_ANG):.4f}:")
 print(f"    r0^2 = 290.6 mbarn (2602.17311 Sec. 3.3): I_pt={I_pt_r0:.3f}, I_wire={I_wr_r0:.3f} mbarn, ratio={ratio_wp:.4f}")
 print(f"    Squires (r0/2)^2 = 72.65 mbarn/layer    : I_pt={I_pt_sq:.3f}, I_wire={I_wr_sq:.3f} mbarn/layer")
-# Implied triangle moment M_c for 2-6 mbarn bilayer crisscrossed YBCO (2x monolayer = 1-3 mbarn/layer):
 Mc_ybco_lo = 0.10 * np.sqrt(1.0 / I_wr_sq)
 Mc_ybco_hi = 0.10 * np.sqrt(3.0 / I_wr_sq)
 print(f"    Implied wire-model M_c for bilayer crisscrossed YBCO (2-6 mbarn/f.u. = 1-3 mbarn/layer): {Mc_ybco_lo:.3f} - {Mc_ybco_hi:.3f} mu_B")
@@ -879,7 +940,7 @@ print("\n4C. Exact Biot-Savart Local Static Fields (planar 2D Theta_II, M_c=0.10
 hyb20 = make_bounoua_hybrid(20, 5)
 B_u_Y = float(np.linalg.norm(nmr_field(np.array([[1.0]]), np.array([[1.0]]), np.array([0.0, 0.0, 2.30]))))
 B_v_Y = float(np.linalg.norm(nmr_field(*make_true_vortex(1), np.array([0.0, 0.0, 2.30]))))
-assert B_u_Y > 60.0 and B_v_Y > 2.2 * B_u_Y  # True vortex amplifies local NMR field >2.2x!
+assert B_u_Y > 60.0 and B_v_Y > 2.2 * B_u_Y
 for tname, (sxg, syg) in [
     ("Uniform q=0 (1x1)",           (np.array([[1.0]]), np.array([[1.0]]))),
     ("True Vortex P=1 (2x2)",       make_true_vortex(1)),
@@ -895,10 +956,10 @@ for tname, (sxg, syg) in [
 
 
 # ==============================================================================
-# PILLAR 5: COMPANION ANTINODAL GAP & BERG-CHEN-KIVELSON PAIR-BREAKING CONTRAST
+# PILLAR 5: STATIC (k,-k) d-WAVE PAIRING GAP + UNIFORM THETA_II PAIR-BREAKING
 # ==============================================================================
 print("\n" + "=" * 82)
-print("PILLAR 5: COMPANION ANTINODAL GAP + ANCILLARY THETA_II & BCK PAIR-BREAKING")
+print("PILLAR 5: STATIC (k,-k) d-WAVE PAIRING GAP + UNIFORM THETA_II PAIR-BREAKING")
 print("=" * 82)
 
 r0_d2 = uniform_3band_solve(par_d2, 0.0, Nk=120)
@@ -908,7 +969,7 @@ kN_d2 = brentq(lambda k: eval_unif_e0(par_d2, k, k, 0.0) - mu0_d2, 0.0, np.pi)
 i0_3b = np.argmin(np.abs(w_3b))
 A0_3b = 1.0 / (np.pi * gamma_3b)
 
-print("5A. Companion d-Wave Pairing (Delta_0 = 55 meV) Coexisting with Uniform Theta_II in Emery_D2:")
+print("5A. Static (k,-k) d-Wave Pairing (Delta_0 = 55 meV) Coexisting with Uniform Theta_II in Emery_D2:")
 bdg_gaps = {}
 for Phi in [0.00, 0.05, 0.10, 0.20, 0.40, 0.60]:
     r_u = uniform_3band_solve(par_d2, Phi, Nk=100)
@@ -944,9 +1005,9 @@ for Phi in [0.00, 0.05, 0.10, 0.20, 0.40, 0.60]:
     print(f"  Phi={Phi:.2f} (M_c={r_u['M_eff']:.4f} mu_B): BdG_AN gap={mg_an:4.1f} meV (A0/A0b={best_A0_an:.3f}), "
           f"BdG_N gap={mg_n:4.1f} meV (A0/A0b={best_A0_n:.3f}) | dE_odd(N+)={dN_odd:5.1f}, dE_odd(AN)={dAN_odd:5.1f} meV")
 
-assert bdg_gaps[0.00][0] >= 50.0 and bdg_gaps[0.00][1] < 0.15   # Clean 54 meV antinodal gap at Phi=0
-assert bdg_gaps[0.40][0] < 5.0 and bdg_gaps[0.40][1] > 0.90     # Pair-broken/closed by Theta_II at Phi=0.40!
-assert bdg_gaps[0.40][2] > 190.0                                 # >2200x above BCK 1 K (0.086 meV) bound!
+assert bdg_gaps[0.00][0] >= 50.0 and bdg_gaps[0.00][1] < 0.15
+assert bdg_gaps[0.40][0] < 5.0 and bdg_gaps[0.40][1] > 0.90
+assert bdg_gaps[0.40][2] > 190.0
 
 elapsed = time.time() - T_START
 print("\n" + "=" * 82)

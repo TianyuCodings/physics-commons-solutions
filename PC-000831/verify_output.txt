@@ -1,8 +1,8 @@
 
 ==============================================================================
-MODULE 1: Exact Mathematical & 2D SPDE Audit of MILRO (Sun et al. 2025 / 2604.21071)
+MODULE 1: Structural & Avalanche Audit of Sun et al. (2025) / 2604.21071 (MILRO)
 ==============================================================================
-[1A] Simplified Sun et al. PDE: drho/dt = R*rho + D*lap(rho), dR/dt = -(1/tau_D)*R*rho
+[1A] Truncated replenishment-free PDE (Sun et al. Sec. III Eq. 3): drho/dt = R*rho + D*lap(rho), dR/dt = -(1/tau_D)*R*rho
   t=100.0: <rho>=25.453925 (M0=25.453925), std(rho)=4.310e-03, max(R)=3.603e-20
   Exact identity max|R - R0*exp(-Phi/tau_D)| = 1.947e-21, conservation |M(t)-M0| = 1.172e-13
 
@@ -20,17 +20,57 @@ MODULE 1: Exact Mathematical & 2D SPDE Audit of MILRO (Sun et al. 2025 / 2604.21
   b=0.30 | <rho>=0.2059+/-0.0077 <R>=0.9863 | sim C(1,2,4,8)=[0.51, 0.31, 0.132, 0.015] | lin [0.562, 0.372, 0.202, 0.08] | min_ACF=-0.735
   b=0.60 | <rho>=0.2036+/-0.0708 <R>=0.9229 | sim C(1,2,4,8)=[0.562, 0.376, 0.193, 0.037] | lin UNSTABLE (Tr>0) | min_ACF=-0.953
   b=1.50 | <rho>=0.3259+/-0.4233 <R>=0.6228 | sim C(1,2,4,8)=[0.841, 0.761, 0.611, 0.323] | lin UNSTABLE (Tr>0) | min_ACF=-0.310
-  b=0.00, tau_D=88: sim C(1,2,4,8)=[0.405, 0.197, 0.052, -0.006] | lin [0.416, 0.201, 0.059, 0.007] (shrinks vs tau_D=51!)
+  b=0.00, tau_D=88: sim C(1,2,4,8)=[0.405, 0.197, 0.052, -0.006] | lin [0.416, 0.201, 0.059, 0.007] (shrinks vs tau_D=51)
 
-[1B-iii] Finite Tsodyks-Markram Resource Ceiling Audit (xi_cap/tau_R = delta = 0.004 fixed, b=1.5, tau_D=51):
-  xi_cap=0.95 (tauR=237)   | FP rho*=0.0000 R*=0.9500 Tr=-0.0542 | sim <rho>=0.0558+/-0.0025 C(8)=+0.0003
-  xi_cap=1.20 (tauR=300)   | FP rho*=0.0499 R*=0.9276 Tr=+0.0656 | sim <rho>=0.0580+/-0.0032 C(8)=+0.0008
-  xi_cap=2.00 (tauR=500)   | FP rho*=0.1562 R*=0.7901 Tr=+0.1804 | sim <rho>=0.0636+/-0.0060 C(8)=+0.0030
-  xi_cap=inf (Sun25)       | FP rho*=0.3342 R*=0.6104 Tr=+0.2714 | sim <rho>=0.3259+/-0.4233 C(8)=+0.3233
+[1B-iii] Finite Tsodyks-Markram Resource Ceiling: Exact tau_D-Renormalization & Pinch-Off Law:
+  Sun et al. MF turning points (sigma=0.1): down (rho_1=0.0362, R_1=0.8990, tau_D_low=8.15); up (rho_2=0.7483, R_2=0.4387, tau_D_high=82.08)
+  Exact MF ceiling pinch-off: xi_cap^min = 0.9497 (at tau_D* = 152.57)
+    xi_cap=inf  -> MF [tau_D_low, tau_D_high] = [  8.15,  82.08]
+    xi_cap=5.00 -> MF [tau_D_low, tau_D_high] = [  9.93,  89.98]
+    xi_cap=2.00 -> MF [tau_D_low, tau_D_high] = [ 14.80, 105.15]
+    xi_cap=1.20 -> MF [tau_D_low, tau_D_high] = [ 32.47, 129.39]
+    xi_cap=0.95 -> MF [tau_D_low, tau_D_high] = [151.61, 152.52]
 
-[1B-iv] Non-Perturbative Flux Identity <R*rho>=delta*tau_D & Deprivation Audit (b=1.5, tau_D=51):
-  Case A (a: 1.00->1.30, h=1e-7): FP rho* 0.3342->0.1951 (-41.6%), sim <rho> 0.8174->0.0543 (-93.4%, permanent depression)
-  Case B (h: 0.08->0.04, a=1.00): FP rho* 0.6277->0.4761 (-24.2%), Tr +0.0138->+0.1675, sim std(rho) 0.1522->0.3019 (stronger oscillations!)
+  (a) Direct check with original protocol (n_warm=6000, n_steps=6000, seeds 11 & 1):
+    xi_cap=2.0, tau_D=51.0 | C(8): seed11=+0.0030, seed1=-0.0009
+    xi_cap=2.0, tau_D=75.0 | C(8): seed11=+0.1527, seed1=+0.1976
+    xi_cap=5.0, tau_D=51.0 | C(8): seed11=+0.1056, seed1=+0.0232
+    xi_cap=5.0, tau_D=60.0 | C(8): seed11=+0.1746, seed1=+0.0938
+
+  (b) Equilibrated 2D (xi_cap, tau_D) phase-boundary & avalanche audit (t_warm=500, t_meas=400, seed=11):
+    xi=inf  tau_D= 15.0 (down  ) | <rho>=0.079+/-0.004 <R>=0.761 | C(8)=-0.000 | n_av=   0 smax=   0 xi= 0.00
+    xi=inf  tau_D= 51.0 (active) | <rho>=0.337+/-0.420 <R>=0.602 | C(8)=+0.251 | n_av= 478 smax=6049 xi=17.76
+    xi=inf  tau_D= 88.0 (up    ) | <rho>=0.795+/-0.008 <R>=0.443 | C(8)=+0.012 | n_av=   0 smax=   0 xi= 0.00
+    xi=5.00 tau_D= 60.0 (active) | <rho>=0.420+/-0.449 <R>=0.602 | C(8)=+0.434 | n_av= 588 smax=5905 xi=17.75
+    xi=5.00 tau_D= 95.0 (up    ) | <rho>=0.784+/-0.009 <R>=0.442 | C(8)=+0.018 | n_av=   1 smax=   1 xi= 0.00
+    xi=2.00 tau_D= 51.0 (active) | <rho>=0.193+/-0.312 <R>=0.618 | C(8)=+0.629 | n_av= 271 smax=5143 xi=17.99
+    xi=2.00 tau_D= 75.0 (active) | <rho>=0.280+/-0.393 <R>=0.619 | C(8)=+0.372 | n_av= 383 smax=6182 xi=17.44
+    xi=2.00 tau_D=115.0 (up    ) | <rho>=0.807+/-0.007 <R>=0.444 | C(8)=+0.008 | n_av=   0 smax=   0 xi= 0.00
+    xi=1.20 tau_D=120.0 (active) | <rho>=0.476+/-0.452 <R>=0.595 | C(8)=+0.047 | n_av= 513 smax=7390 xi=17.40
+    xi=1.20 tau_D=150.0 (up    ) | <rho>=0.839+/-0.006 <R>=0.448 | C(8)=+0.002 | n_av=   0 smax=   0 xi= 0.00
+    xi=0.80 tau_D=175.0 (down  ) | <rho>=0.073+/-0.003 <R>=0.737 | C(8)=-0.001 | n_av=   0 smax=   0 xi= 0.00
+    Hysteresis below pinch-off (xi=0.80, tau_D=220): low IC -> <rho>=0.076 (xi=0.00); high IC -> <rho>=0.852 (xi=0.00)
+
+[1B-iv] Stationary Flux Identity <R*rho>=delta*tau_D & Equilibrated Post-Perturbation Avalanche Audit
+        (L=32, tau_D=51, delta*tau_D=0.204, t_warm=600, t_meas=1000, t_pert=400, seed=11):
+  Deterministic FP: a:1.00->1.30 shifts rho* 0.3342->0.1951 (-41.6%)
+  Deterministic FP: h:0.08->0.04 shifts rho* 0.6277->0.4761 (-24.2%), Tr J(0) +0.0138->+0.1675
+  [Transient R-shock (R->0.15*R, 2604.21071 Sec. III.3)]
+    PRE  [0,400]  : <rho>=0.369+/-0.435 <R>=0.622 <Rrho>=0.2151 | n_av= 562 smax= 6049 xi=17.83 alpha=1.97
+    MID  [480,600]: <rho>=0.060+/-0.009 <R>=0.582 <Rrho>=0.0357 | n_av=   0 smax=    0 xi= 0.00 alpha=nan
+    LATE [600,1000]: <rho>=0.367+/-0.433 <R>=0.606 <Rrho>=0.2125 | n_av= 449 smax= 5529 xi=18.08 alpha=1.82
+  [Sustained a-step (a: 1.00->1.30, fixed delta,tau_D)]
+    PRE  [0,400]  : <rho>=0.369+/-0.435 <R>=0.622 <Rrho>=0.2151 | n_av= 562 smax= 6049 xi=17.83 alpha=1.97
+    MID  [480,600]: <rho>=0.063+/-0.010 <R>=0.928 <Rrho>=0.0595 | n_av=   0 smax=    0 xi= 0.00 alpha=nan
+    LATE [600,1000]: <rho>=0.243+/-0.355 <R>=0.901 <Rrho>=0.2143 | n_av= 368 smax= 3740 xi=17.42 alpha=1.80
+  [Sustained high-h step (h: 0.08->0.04)]
+    PRE  [0,400]  : <rho>=0.593+/-0.183 <R>=0.346 <Rrho>=0.2043 | n_av=5029 smax=44797 xi=17.67 alpha=2.21
+    MID  [480,600]: <rho>=0.530+/-0.359 <R>=0.446 <Rrho>=0.2348 | n_av= 396 smax= 9042 xi=18.08 alpha=2.00
+    LATE [600,1000]: <rho>=0.481+/-0.365 <R>=0.465 <Rrho>=0.2173 | n_av= 830 smax= 9256 xi=18.14 alpha=2.11
+  [Sustained low-h step (h: 1e-7->5e-8)]
+    PRE  [0,400]  : <rho>=0.369+/-0.435 <R>=0.622 <Rrho>=0.2151 | n_av= 562 smax= 6049 xi=17.83 alpha=1.97
+    MID  [480,600]: <rho>=0.572+/-0.452 <R>=0.626 <Rrho>=0.3302 | n_av= 239 smax= 5693 xi=17.95 alpha=2.09
+    LATE [600,1000]: <rho>=0.343+/-0.433 <R>=0.628 <Rrho>=0.2050 | n_av= 403 smax= 5378 xi=17.72 alpha=1.88
 
 ==============================================================================
 MODULE 2: Exact E-I Spectral-Homeostatic Theory (Zierenberg 2018 / Ma 2019 / WP 2018)
@@ -44,14 +84,14 @@ MODULE 2: Exact E-I Spectral-Homeostatic Theory (Zierenberg 2018 / Ma 2019 / WP 
 
 [2.2a-c] Baseline ISN: W=(1.25, 0.9, 0.4449, 0.55), lp0=0.99, D0=0.01290, h0=(0.6500, 1.1051)
   A = hE*hI/(rE*rI) = 0.71832; diagonal-only instability threshold kappa_c = 1 - D0/A = 0.9820
-  Push-pull sum rule (fE=0.5, fI=0.5): lp(kappa) = [0.2:0.9957, 0.5:0.9924, 0.95:0.9902, 1.0:0.9900, 1.5:0.9888, 2.0:0.9881]
-  Ma-like topology   (fE=1.0, fI=0.0): lp(kappa) = [0.2:0.9937, 0.5:0.9913, 0.95:0.9901, 1.0:0.9900, 1.5:0.9895, 2.0:0.9892]
-  Diagonal-only      (fE=0.0, fI=0.0): lp(kappa) = [0.2:1.3912, 0.5:1.2554, 0.95:1.0178, 1.0:0.9900, 1.5:0.7033, 2.0:0.4057]
-  Off-diagonal-only  (fE=1.0, fI=1.0): lp(kappa) = [0.2:0.9023, 0.5:0.8363, 0.95:0.9633, 1.0:0.9900, 1.5:1.3205, 2.0:1.7040]
+  Symmetric push-pull    (fE=0.5, fI=0.5): lp(kappa) = [0.2:0.9957, 0.5:0.9924, 0.95:0.9902, 1.0:0.9900, 1.5:0.9888, 2.0:0.9881]
+  Disinhibitory boundary (fE=1.0, fI=0.0): lp(kappa) = [0.2:0.9937, 0.5:0.9913, 0.95:0.9901, 1.0:0.9900, 1.5:0.9895, 2.0:0.9892]
+  Diagonal-only          (fE=0.0, fI=0.0): lp(kappa) = [0.2:1.3912, 0.5:1.2554, 0.95:1.0178, 1.0:0.9900, 1.5:0.7033, 2.0:0.4057]
+  Off-diagonal-only      (fE=1.0, fI=1.0): lp(kappa) = [0.2:0.9023, 0.5:0.8363, 0.95:0.9633, 1.0:0.9900, 1.5:1.3205, 2.0:1.7040]
 
-[2.3] Codimension-1 Disinhibitory Masking Manifold (delta_tol=0.25, eps_E=0.5):
+[2.3] Acute Disinhibitory Masking Sensitivity (illustrative weights, delta_tol=0.25, eps_E=0.5):
   Exact masking eps_I = 0.50649 (excess 0.65% over eps_E)
-  Admissible strip width Delta(eps_I - eps_E) = 0.649% (matches Ma et al. <0.5%!)
+  Input-mismatch strip width Delta(eps_I - eps_E) = 0.649% (scales as 2*delta_tol*D*rE*/(W_EI*h_I) ~ O(1-lp))
   On manifold: acute drE/rE* = +7.63e-18, acute drI/rI* = -0.3611 (exact -0.3611)
 
 [2.4] Automatic ISN, Hurwitz Ceiling Shrinkage & Knockout Spectrum:
@@ -63,28 +103,28 @@ MODULE 2: Exact E-I Spectral-Homeostatic Theory (Zierenberg 2018 / Ma 2019 / WP 
   no_ISS (gI=0): evals = [-0.961240, +0.000000] (exact stable -0.961240, zero mode 0)
   O((1-lp)^-1) splitting check: (1-lp)*(tau_slow/tau_fast) at lp=(0.95,0.99,0.995) = [0.3335, 0.4071, 0.4156]
   no_ESS linear growth rate check: mu_obs=+0.30605 vs exact +0.31008
-  no_ESS paradoxical ISN divergence at t=10h: +0.02 kick -> rE=6.58 (runaway!); -0.02 kick -> rE=0.444 (collapse!)
+  no_ESS paradoxical ISN divergence at t=10h: +0.02 kick -> rE=6.58 (runaway); -0.02 kick -> rE=0.444 (collapse)
 
   Closed-loop post-MD trajectories (gE=0.008, gI=0.016 < post-MD ceiling 3.088):
     intact    | min rE=0.229@12.0h (rec>=0.75@ 71.0h) | min lp=0.9508@17.6h (rec>=0.96@ 39.6h) | end: rE=0.981, rI=0.984, lp=0.9745
     no_ESS    | min rE=-0.000@11.8h (rec>=0.75@  nanh) | min lp=0.4386@45.8h (rec>=0.96@  nanh) | end: rE=0.000, rI=0.540, lp=0.6329
     no_ISS    | min rE=0.561@ 6.0h (rec>=0.75@ 13.2h) | min lp=0.9764@ 6.4h (rec>=0.96@  6.6h) | end: rE=1.000, rI=0.639, lp=0.9798
     diag_only | min rE=-0.000@10.2h (rec>=0.75@  nanh) | min lp=0.9784@ 4.0h (rec>=0.96@  4.2h) | end: rE=0.000, rI=0.540, lp=2.0270
-  Deprivation-induced Hopf test (t in [150,300]h): gI/gE=3.0 -> std(rE)=2.4067 (Hopf!); gI/gE=2.0 -> std(rE)=4.62e-03 (stable)
+  Deprivation-induced Hopf test (t in [150,300]h): gI/gE=3.0 -> std(rE)=2.4067 (Hopf); gI/gE=2.0 -> std(rE)=4.62e-03 (stable)
 
 [2.5] Microscopic Stochastic E-I Network (N=2500: 2000 E, 500 I; balanced awake drive):
   clip_frac = 7.00e-04, mean rE = 0.25415 (target 0.25000)
-  hE/rE* = 0.650 vs 1-lp = 0.0150 (breaks 1-pop bound by 43.3x!)
+  hE/rE* = 0.650 vs 1-lp = 0.0150 (exceeds 1-pop bound by 43.3x)
   True:     lp=0.9850, tau=66.2
   Full E:   m_hat=0.9871, tau_hat=77.2
   2% sub:   m_hat=0.9869, tau_hat=75.9 (n=50 of N=2500)
-  Diag/Off: tau_diag=76.9, tau_off=76.9, ratio=0.999 (branching invariance ~1.00!)
+  Diag/Off: tau_diag=76.9, tau_off=76.9, ratio=0.999 (branching invariance ~1.00)
 
 ==============================================================================
 MODULE 3: Exact Driven Kinouchi et al. (2019) STP / SOqC Quasicycle-Quenching Law
 ==============================================================================
 Parameters: A=1.1, u=0.2, tau=500.0 ms (dt=1 ms)
-  Exact focus-to-node h_quench        = 4.230830e-05 /ms (0.0423 Hz/neuron)
+  Exact focus-to-node h_quench            = 4.230830e-05 /ms (0.0423 Hz/neuron)
   Self-consistent 2*sqrt(u*W*)*(r*)^(3/2) = 4.275406e-05 /ms (0.0428 Hz/neuron)
   h= 0.0000 Hz | r*= 0.978 Hz | W*=1.00196 | m_eff=0.99804 | |lam|=0.99802 | om=0.01401 | FOCUS (quasicycles)
   h= 0.0010 Hz | r*= 0.989 Hz | W*=1.00097 | m_eff=0.99701 | |lam|=0.99751 | om=0.01408 | FOCUS (quasicycles)
@@ -113,5 +153,5 @@ MODULE 4: Exact Hermite/Mehler Factor-of-2 MR Breakdown in Morrell et al. (2024)
   mu_J=0.5 | sim tau_diag=80.7, tau_off=78.5, ratio=1.028 | exact theory 82.7/84.1 = 0.983
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 34.8 s
+ALL ASSERTIONS PASSED SUCCESSFULLY in 90.9 s
 ==============================================================================

@@ -43,13 +43,14 @@ PILLAR 2: 3-BAND EMERY GAUGE INVARIANCE, IT-SYMMETRY, CEILING & BCK RATIO
 ==================================================================================
 PILLAR 3: INTER-CELL CURL-FLUX THEOREM & 3-BAND SUPERCELL ARPES UNFOLDING
 ==================================================================================
-3A. Inter-Cell Curl-Flux & Stokes Identity Audit (Phi = 0.40 rad, 4*Phi = 1.600 rad):
-  Uniform q=0 (1x1)     : [pp] |O4|=0.000, |Cu4O4|=0.000 | [dp] |O4|=0.000, |Cu4O4|=0.000 rad (Stokes err < 1e-13)
-  True Vortex P=1 (2x2) : [pp] |O4|=1.600, |Cu4O4|=0.000 | [dp] |O4|=0.000, |Cu4O4|=1.600 rad (Stokes err < 1e-13)
-  True Vortex P=2 (4x4) : [pp] |O4|=1.600, |Cu4O4|=0.000 | [dp] |O4|=0.000, |Cu4O4|=1.600 rad (Stokes err < 1e-13)
-  Radial Sink P=2 (4x4) : [pp] |O4|=0.000, |Cu4O4|=0.000 | [dp] |O4|=0.000, |Cu4O4|=0.000 rad (Stokes err < 1e-13)
+3A. Inter-Cell Curl-Flux & Stokes Identity Audit (Phi = 0.40 rad; wall = 2*Phi = 0.800, core = 4*Phi = 1.600 rad):
+  Uniform q=0 (1x1)     : [pp] |O4| in [0.0], |Cu4O4|=0.000 | [dp] |O4|=0.000, |Cu4O4| in [0.0] rad (Stokes err < 1e-13)
+  True Vortex P=1 (2x2) : [pp] |O4| in [0.0, 1.6], |Cu4O4|=0.000 | [dp] |O4|=0.000, |Cu4O4| in [0.0, 1.6] rad (Stokes err < 1e-13)
+  True Vortex P=2 (4x4) : [pp] |O4| in [0.0, 0.8, 1.6], |Cu4O4|=0.000 | [dp] |O4|=0.000, |Cu4O4| in [0.0, 0.8, 1.6] rad (Stokes err < 1e-13)
+  True Vortex P=4 (8x8) : [pp] |O4| in [0.0, 0.8, 1.6], |Cu4O4|=0.000 | [dp] |O4|=0.000, |Cu4O4| in [0.0, 0.8, 1.6] rad (Stokes err < 1e-13)
+  Radial Sink P=2 (4x4) : [pp] |O4| in [0.0], |Cu4O4|=0.000 | [dp] |O4|=0.000, |Cu4O4| in [0.0] rad (Stokes err < 1e-13)
 
-3B. Exact 3-Band Supercell Spectral Unfolding (Self-Consistent mu, L-Path FS Scan, gamma=20 meV):
+3B. Exact 3-Band Supercell Spectral Unfolding (p=0.12, Self-Consistent mu, L-Path FS Scan, gamma=20 meV):
 
   --- Model: Emery_D2 ---
   [Phi = 0.40 rad, uniform M_c^eff = 0.0228 mu_B]
@@ -121,13 +122,39 @@ PILLAR 3: INTER-CELL CURL-FLUX THEOREM & 3-BAND SUPERCELL ARPES UNFOLDING
     Radial Sink P=4 (8x8)    pp |   8.0meV     0.772    0.875  +0.19 |   7.0meV     0.728    0.930
     Bounoua Hybrid (12x12)   pp |   9.0meV     0.350    0.883  +0.14 |   3.0meV     0.237    0.997
 
-3C. Fock-Decoupled Additive Vortices & Disordered Short-Range Domains (Emery_D2):
-  Fock r/t=0.20 True Vortex P=1 (2x2) : AN gap= 1.0meV, A_AN/A0=0.987 | N+ gap=  9.0meV, A_N+/A0=0.228
-  Fock r/t=0.20 True Vortex P=4 (8x8) : AN gap=17.0meV, A_AN/A0=0.431 | N+ gap=  6.0meV, A_N+/A0=0.673
-  Fock r/t=0.50 True Vortex P=1 (2x2) : AN gap= 4.0meV, A_AN/A0=0.884 | N+ gap=250.0meV, A_N+/A0=0.002
-  Fock r/t=0.50 True Vortex P=4 (8x8) : AN gap=29.0meV, A_AN/A0=0.147 | N+ gap=  6.0meV, A_N+/A0=0.100
+3C. Fock-Decoupled Additive Vortices & Disordered Short-Range Domains (Emery_D2, p=0.12):
+  Fock r/t=0.20 True Vortex P=1 (2x2) : AN gap= 1.0meV, A_AN/A0=0.987 (A0/Am=0.996) | N+ gap=  9.0meV, A_N+/A0=0.228 (A0/Am=0.778)
+  Fock r/t=0.20 True Vortex P=4 (8x8) : AN gap=17.0meV, A_AN/A0=0.431 (A0/Am=0.818) | N+ gap=  6.0meV, A_N+/A0=0.673 (A0/Am=0.920)
+  Fock r/t=0.50 True Vortex P=1 (2x2) : AN gap= 4.0meV, A_AN/A0=0.884 (A0/Am=0.968) | N+ gap=250.0meV, A_N+/A0=0.002 (A0/Am=0.153)
+  Fock r/t=0.50 True Vortex P=4 (8x8) : AN gap=29.0meV, A_AN/A0=0.147 (A0/Am=0.317) | N+ gap=  6.0meV, A_N+/A0=0.100 (A0/Am=0.910)
   Disordered 10x10 xi=2.5a (4 seeds) Phi=0.40: AN gap=3.5 meV, A_AN/A0=0.791+-0.127 | N+ gap=3.0 meV, A_N+/A0=0.758+-0.038
   Disordered 10x10 xi=2.5a (4 seeds) Phi=0.80: AN gap=3.2 meV, A_AN/A0=0.640+-0.205 | N+ gap=6.2 meV, A_N+/A0=0.408+-0.049
+
+  [Summary across all 58 deterministic p=0.12 runs]: max Delta_AN = 29.0 meV (Emery_D2 Fock r/t=0.50 True Vortex P=4 (8x8)) < 35 meV.
+
+3D. Explicit Counter-Row Audit (P=4 dp/Fock: AN_x/AN_y/N+/N-, Z_ARPES scaling, Phi-scan, p=0.08/0.12/0.15):
+  Emery_D2 dp P=4 Phi=0.40    : AN=23.0 meV (Z*AN= 7.8 meV, A0/A0b=0.317, A0/Am=0.446, wpk@kG=+24.0) | N=3.0 meV (A0/A0b=0.623) [AN_x=AN_y, N+=N-]
+    -> doping p=0.08: AN=33.0 meV (Z*AN=11.2 meV, A0/A0b=0.204, A0/Am=0.355) | N+= 1.0 meV (A0/A0b=0.644)
+    -> doping p=0.15: AN= 2.0 meV (Z*AN= 0.7 meV, A0/A0b=0.803, A0/Am=0.991) | N+= 9.0 meV (A0/A0b=0.525)
+  Weber14_Cu4s dp P=4 Phi=1.20: AN=21.0 meV (Z*AN=10.1 meV, A0/A0b=0.277, A0/Am=0.722, wpk@kG=-21.0) | N=0.0 meV (A0/A0b=0.294) [AN_x=AN_y, N+=N-]
+    -> doping p=0.08: AN=12.0 meV (Z*AN= 5.8 meV, A0/A0b=0.330, A0/Am=0.791) | N+= 3.0 meV (A0/A0b=0.298)
+    -> doping p=0.15: AN= 1.0 meV (Z*AN= 0.5 meV, A0/A0b=0.282, A0/Am=0.996) | N+=29.0 meV (A0/A0b=0.170)
+  Emery_D2 Fock r/t=0.20 P=4  : AN=17.0 meV (Z*AN= 5.8 meV, A0/A0b=0.431, A0/Am=0.818, wpk@kG=+48.0) | N=6.0 meV (A0/A0b=0.673) [AN_x=AN_y, N+=N-]
+    -> doping p=0.08: AN= 5.0 meV (Z*AN= 1.7 meV, A0/A0b=0.626, A0/Am=0.927) | N+= 4.0 meV (A0/A0b=0.699)
+    -> doping p=0.15: AN=11.0 meV (Z*AN= 3.7 meV, A0/A0b=0.551, A0/Am=0.670) | N+= 6.0 meV (A0/A0b=0.660)
+  Emery_D2 Fock r/t=0.50 P=4  : AN=29.0 meV (Z*AN= 9.8 meV, A0/A0b=0.147, A0/Am=0.317, wpk@kG=+30.0) | N=6.0 meV (A0/A0b=0.100) [AN_x=AN_y, N+=N-]
+    -> doping p=0.08: AN= 9.0 meV (Z*AN= 3.0 meV, A0/A0b=0.126, A0/Am=0.745) | N+= 1.0 meV (A0/A0b=0.117)
+    -> doping p=0.15: AN= 3.0 meV (Z*AN= 1.0 meV, A0/A0b=0.590, A0/Am=0.975) | N+= 2.0 meV (A0/A0b=0.140)
+
+  Non-monotonic Phi-scan of Emery_D2 dp P=4 (8x8) at p=0.12:
+    Phi=0.20: AN= 4.0 meV (A0/A0b=0.834, A0/Am=0.971) | N+=  1.0 meV (A0/A0b=0.871)
+    Phi=0.30: AN=20.0 meV (A0/A0b=0.370, A0/Am=0.690) | N+=  5.0 meV (A0/A0b=0.709)
+    Phi=0.40: AN=23.0 meV (A0/A0b=0.317, A0/Am=0.446) | N+=  3.0 meV (A0/A0b=0.623)
+    Phi=0.50: AN=16.0 meV (A0/A0b=0.412, A0/Am=0.587) | N+=  3.0 meV (A0/A0b=0.379)
+    Phi=0.60: AN=10.0 meV (A0/A0b=0.503, A0/Am=0.747) | N+=  2.0 meV (A0/A0b=0.240)
+    Phi=0.80: AN= 4.0 meV (A0/A0b=0.539, A0/Am=0.899) | N+= 22.0 meV (A0/A0b=0.058)
+    Phi=1.00: AN=19.0 meV (A0/A0b=0.379, A0/Am=0.692) | N+=  5.0 meV (A0/A0b=0.104)
+    Phi=1.20: AN=11.0 meV (A0/A0b=0.430, A0/Am=0.879) | N+=106.0 meV (A0/A0b=0.059)
 
 ==================================================================================
 PILLAR 4: POLARIZED NEUTRON DIFFRACTION [2602.17311] & BIOT-SAVART NMR BOUNDS
@@ -153,9 +180,9 @@ PILLAR 4: POLARIZED NEUTRON DIFFRACTION [2602.17311] & BIOT-SAVART NMR BOUNDS
   Bounoua Hybrid 20x20 (bulk) : |B_ap(YBCO)|= 69.1 G ( 230x Wu15), |B_ap(Hg)|= 31.6 G ( 79x Mounce13), |B_Ba|= 49.7 G, |B_O2(0.8A)|=199.8 G
 
 ==================================================================================
-PILLAR 5: COMPANION ANTINODAL GAP + ANCILLARY THETA_II & BCK PAIR-BREAKING
+PILLAR 5: STATIC (k,-k) d-WAVE PAIRING GAP + UNIFORM THETA_II PAIR-BREAKING
 ==================================================================================
-5A. Companion d-Wave Pairing (Delta_0 = 55 meV) Coexisting with Uniform Theta_II in Emery_D2:
+5A. Static (k,-k) d-Wave Pairing (Delta_0 = 55 meV) Coexisting with Uniform Theta_II in Emery_D2:
   Phi=0.00 (M_c=0.0000 mu_B): BdG_AN gap=54.0 meV (A0/A0b=0.121), BdG_N gap= 3.0 meV (A0/A0b=0.976) | dE_odd(N+)=  0.0, dE_odd(AN)=  0.0 meV
   Phi=0.05 (M_c=0.0029 mu_B): BdG_AN gap=44.0 meV (A0/A0b=0.136), BdG_N gap= 1.0 meV (A0/A0b=0.999) | dE_odd(N+)= 25.1, dE_odd(AN)= 10.2 meV
   Phi=0.10 (M_c=0.0057 mu_B): BdG_AN gap=33.0 meV (A0/A0b=0.186), BdG_N gap= 6.0 meV (A0/A0b=0.917) | dE_odd(N+)= 50.2, dE_odd(AN)= 20.5 meV
@@ -164,5 +191,5 @@ PILLAR 5: COMPANION ANTINODAL GAP + ANCILLARY THETA_II & BCK PAIR-BREAKING
   Phi=0.60 (M_c=0.0335 mu_B): BdG_AN gap= 0.0 meV (A0/A0b=0.977), BdG_N gap= 3.0 meV (A0/A0b=0.971) | dE_odd(N+)=288.2, dE_odd(AN)=111.4 meV
 
 ==================================================================================
-ALL ASSERTIONS PASSED. Total verification wall time: 24.94 s
+ALL ASSERTIONS PASSED. Total verification wall time: 30.12 s
 ==================================================================================

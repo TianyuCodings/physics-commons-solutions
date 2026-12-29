@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons problem PC-005467 (PC-5467):
+Verification script for Physics Commons problem PC-005467 (PC-5467, Revision 1):
 Superconducting gap pairing symmetry in Ruddlesden-Popper bilayer La3Ni2O7
 (pressurized bulk and strained ambient-pressure thin films) and pressurized
 bulk trilayer La4Ni3O10.
@@ -13,13 +13,14 @@ SOLUTION.md.
 
 import time
 import numpy as np
-from scipy.optimize import brentq
+from scipy.optimize import brentq, differential_evolution, minimize
 
 
 t0 = time.perf_counter()
 
 MEV_TO_CM = 8.065544
 GAMMA_16_EV = 16.0 / (MEV_TO_CM * 1e3)  # 16 cm^-1 = 1.9837 meV (arXiv:2612.27090 Fig. 2)
+GAMMA_4_EV = 4.0 / (MEV_TO_CM * 1e3)    #  4 cm^-1 = 0.4959 meV (arXiv:2612.27090 Ext. Data Fig. 9)
 
 
 def banner(title):
@@ -31,7 +32,7 @@ def banner(title):
 # =============================================================================
 # PART 1: PRESSURIZED BULK BILAYER (I4/mmm 19.7 GPa, arXiv:2612.27090 Table 2)
 # =============================================================================
-banner("PART 1: BULK BILAYER I4/mmm MULTIORBITAL RAMAN & COULOMB ANTI-SCREENING")
+banner("PART 1: BULK BILAYER I4/mmm MULTIORBITAL RAMAN, COMBINED B1g & GLOBAL BOUNDS")
 
 # Exact parameters from arXiv:2612.27090 Extended Data Table 2 (Jiang et al. PRL 134, 076001)
 BL = dict(
@@ -45,7 +46,7 @@ BL = dict(
 
 
 def build_bilayer_system(Nk):
-    """Build exact M_z-block-diagonalized bilayer eigenstates, velocities, and Raman vertices."""
+    """Build exact M_z-block-diagonalized bilayer eigenstates, vertices, and symmetry bases."""
     k1 = (np.arange(Nk) + 0.5) * np.pi / Nk
     KX, KY = np.meshgrid(k1, k1, indexing="ij")
     cx, cy, sx, sy = np.cos(KX), np.cos(KY), np.sin(KX), np.sin(KY)
@@ -123,13 +124,116 @@ def build_bilayer_system(Nk):
         "B2g": R_dia["B2g"] + 2.0 * np.sum((vx_B * vy_B) * denom, axis=-1),
     }
 
-    return KX, KY, E_sec, U_sec, R_dia, R_IB, (RA, RB1, RB2)
+    # Intraband symmetry-allowed gap basis functions
+    f_d = 0.5 * (cx - cy)
+    g_s = 0.5 * (cx + cy)
+    f_d2 = 0.5 * (np.cos(2.0 * KX) - np.cos(2.0 * KY))
+    s_band = np.array([+1.0, +1.0, -1.0, -1.0])
+    wx = U_sec[..., 0, :] ** 2 + U_sec[..., 2, :] ** 2
+    wz = U_sec[..., 1, :] ** 2 + U_sec[..., 3, :] ** 2
+    wxz = 2.0 * (U_sec[..., 0, :] * U_sec[..., 1, :] + U_sec[..., 2, :] * U_sec[..., 3, :])
+    basis = {
+        # Local A1g (4 params): dx_ia, dz_ia, dx_ie, dz_ie
+        "A1g_4": np.stack([wx, wz, s_band * wx, s_band * wz], axis=0),
+        # Lowest-harmonic B1g (6 params): dxx_ia*f, dxx_ie*f, dzz_ia*f, dzz_ie*f, dxz_ia, dxz_ie
+        "B1g_6": np.stack([
+            wx * f_d[..., None], s_band * wx * f_d[..., None],
+            wz * f_d[..., None], s_band * wz * f_d[..., None],
+            wxz, s_band * wxz,
+        ], axis=0),
+        # Extended B1g (12 params): + f_d2 on xx, zz and g_s on xz
+        "B1g_12": np.stack([
+            wx * f_d[..., None], s_band * wx * f_d[..., None],
+            wz * f_d[..., None], s_band * wz * f_d[..., None],
+            wxz, s_band * wxz,
+            wx * f_d2[..., None], s_band * wx * f_d2[..., None],
+            wz * f_d2[..., None], s_band * wz * f_d2[..., None],
+            wxz * g_s[..., None], s_band * wxz * g_s[..., None],
+        ], axis=0),
+    }
+
+    return KX, KY, E_sec, U_sec, R_dia, R_IB, basis
+
+
+class FastBasisRaman:
+    """Fast vectorized Tsuneto-Maki Raman evaluator on a linear orbital-pairing basis."""
+
+    def __init__(self, E_arr, R_dict, basis_arr, E_cut=None):
+        self.Nk = E_arr.shape[0]
+        self.N_tot = float(self.Nk * self.Nk)
+        self.nb = E_arr.shape[-1]
+        self.nparam = basis_arr.shape[0]
+        self.ek, self.gA, self.gA2, self.gB1_2, self.gB2_2, self.phi, self.fs_mask = (
+            [], [], [], [], [], [], []
+        )
+        for b in range(self.nb):
+            eb = E_arr[..., b].ravel()
+            m = (np.abs(eb) < E_cut) if (E_cut is not None) else np.ones_like(eb, dtype=bool)
+            if not np.any(m):
+                continue
+            self.ek.append(eb[m])
+            gA = np.real(R_dict["A1g"][..., b]).ravel()[m]
+            self.gA.append(gA)
+            self.gA2.append(gA * gA)
+            self.gB1_2.append((np.abs(R_dict["B1g"][..., b]) ** 2).ravel()[m])
+            self.gB2_2.append((np.abs(R_dict["B2g"][..., b]) ** 2).ravel()[m])
+            self.phi.append(basis_arr[:, ..., b].reshape(self.nparam, -1)[:, m])
+            self.fs_mask.append(np.abs(eb[m]) < 0.015)
+
+    def eval_spectra(self, p_meV, w_eV, Gamma_eV):
+        p_eV = np.asarray(p_meV, dtype=float) * 1e-3
+        nw = len(w_eV)
+        out_re = np.zeros((5, nw))
+        out_im = np.zeros((5, nw))
+        a_w = w_eV**2 - Gamma_eV**2
+        b_w = 2.0 * w_eV * Gamma_eV
+        b_w2 = b_w**2
+        gap_stats = []
+        for idx in range(len(self.ek)):
+            ek = self.ek[idx]
+            Dk_signed = p_eV @ self.phi[idx]
+            Dk = np.abs(Dk_signed)
+            if np.any(self.fs_mask[idx]):
+                fs_d = Dk_signed[self.fs_mask[idx]] * 1e3
+                gap_stats.append((
+                    float(np.min(np.abs(fs_d))),
+                    float(np.max(np.abs(fs_d))),
+                    float(np.sqrt(np.mean(fs_d**2))),
+                ))
+            else:
+                gap_stats.append((0.0, 0.0, 0.0))
+            Ek = np.sqrt(ek**2 + Dk**2)
+            fac = (Dk**2 / np.maximum(Ek**2, 1e-18)) / self.N_tot
+            W = np.vstack((
+                fac * self.gA2[idx], fac * self.gA[idx], fac,
+                fac * self.gB1_2[idx], fac * self.gB2_2[idx],
+            ))
+            npts = len(Ek)
+            for i0 in range(0, npts, 8192):
+                i1 = min(i0 + 8192, npts)
+                Ec = Ek[i0:i1]
+                re_den = (4.0 * Ec**2)[:, None] - a_w[None, :]
+                inv_d = (4.0 * Ec)[:, None] / (re_den * re_den + b_w2[None, :])
+                Wc = W[:, i0:i1]
+                out_re += Wc @ (inv_d * re_den)
+                out_im += Wc @ (inv_d * b_w[None, :])
+        chi_AA = out_re[0] + 1j * out_im[0]
+        chi_A1 = out_re[1] + 1j * out_im[1]
+        chi_11 = out_re[2] + 1j * out_im[2]
+        chi_scr = chi_AA - (chi_A1**2) / np.where(np.abs(chi_11) > 1e-30, chi_11, 1e-30)
+        return {
+            "A1g_bare": np.imag(chi_AA),
+            "A1g_scr": np.imag(chi_scr),
+            "B1g": out_im[3],
+            "B2g": out_im[4],
+            "gaps": gap_stats,
+        }
 
 
 Nk_bl = 320
-KX, KY, E_bl, U_bl, R_dia, R_IB, (RA_orb, RB1_orb, RB2_orb) = build_bilayer_system(Nk_bl)
+KX, KY, E_bl, U_bl, R_dia, R_IB, bl_basis = build_bilayer_system(Nk_bl)
 
-# 1.1 Check electron filling, orbital content, DOS, <R_A1g>, and Hellmann-Feynman identity
+# 1.1 Check electron filling, orbital content, DOS, MO & IB vertices, and Hellmann-Feynman identity
 n_bl = np.mean(np.sum(E_bl < 0, axis=-1))
 assert abs(n_bl - 1.500) < 1e-3, f"Unexpected bilayer filling {n_bl}"
 print(f"1.1 Bilayer filling check: n = {n_bl:.4f} e/Ni (target 1.5000)")
@@ -147,31 +251,29 @@ w_fs = np.exp(-0.5 * (E_bl / sig) ** 2) / (np.sqrt(2.0 * np.pi) * sig)
 dos_tot = np.sum(np.mean(w_fs[..., :3], axis=(0, 1)))
 bl_names = ["gamma (Pz=+)", "alpha (Pz=+)", "beta  (Pz=-)"]
 print(f"\n    Sheet properties (total DOS = {dos_tot:.4f} states/eV):")
-print(f"    {'Sheet':<14} {'DOS':>7} {'DOS%':>6} {'<w_z>':>7} {'<R_A1g>':>9} {'<B1g^2>d':>9} {'<B2g^2>d':>9} {'<B2g^2>IB':>10} {'IB/dia':>7}")
+print(f"    {'Sheet':<14} {'DOS%':>5} {'<w_z>':>6} {'MO<A1g>':>9} {'IB<A1g>':>9} {'IB_A1g[min,max]':>18} {'<B2^2>MO':>9} {'<B2^2>IB':>9} {'IB/MO':>6}")
 beta_b2_ratio = None
-gamma_rA = None
+gamma_rA_mo = None
+gamma_rA_ib = None
 for b in range(3):
     wb = w_fs[..., b]
     db = np.mean(wb)
+    on = np.abs(E_bl[..., b]) < 0.015
     wz = np.mean(wb * (U_bl[..., 1, b] ** 2 + U_bl[..., 3, b] ** 2)) / db
-    mA = np.mean(wb * R_dia["A1g"][..., b]) / db
-    b1d = np.mean(wb * R_dia["B1g"][..., b] ** 2) / db
+    mA_mo = np.mean(wb * R_dia["A1g"][..., b]) / db
+    mA_ib = np.mean(wb * R_IB["A1g"][..., b]) / db
+    mn_ib, mx_ib = R_IB["A1g"][..., b][on].min(), R_IB["A1g"][..., b][on].max()
     b2d = np.mean(wb * R_dia["B2g"][..., b] ** 2) / db
     b2i = np.mean(wb * R_IB["B2g"][..., b] ** 2) / db
     if b == 0:
-        gamma_rA = mA
+        gamma_rA_mo, gamma_rA_ib = mA_mo, mA_ib
     if b == 2:
         beta_b2_ratio = b2i / b2d
-    print(f"    {bl_names[b]:<14} {db:7.4f} {100*db/dos_tot:6.1f} {wz:7.3f} {mA:+9.4f} {b1d:9.4f} {b2d:9.4f} {b2i:10.4f} {b2i/b2d:6.2f}x")
+        assert mn_ib < -0.50 and mx_ib > 0.85, "IB R_A1g must change sign along beta"
+    print(f"    {bl_names[b]:<14} {100*db/dos_tot:5.1f} {wz:6.3f} {mA_mo:+9.4f} {mA_ib:+9.4f} [{mn_ib:+6.3f},{mx_ib:+6.3f}] {b2d:9.4f} {b2i:9.4f} {b2i/b2d:5.2f}x")
 
-assert gamma_rA < -0.15, "Expected negative <R_A1g> on gamma"
+assert gamma_rA_mo < -0.15 and gamma_rA_ib < -0.45
 assert beta_b2_ratio > 5.0, "Expected >5x paramagnetic B2g enhancement on beta"
-
-# Interband same-parity transition energies on FS
-for b, p, nm_b, nm_p in [(0, 1, "gamma", "alpha"), (2, 3, "beta", "unocc")]:
-    on_fs = np.abs(E_bl[..., b]) < 0.015
-    dE = np.abs(E_bl[..., p][on_fs] - E_bl[..., b][on_fs])
-    print(f"    Same-parity splitting |E_{nm_p} - E_{nm_b}| on {nm_b} FS: min={dE.min():.3f}, median={np.median(dE):.3f}, max={dE.max():.3f} eV")
 
 
 def make_bilayer_gap(KX_g, KY_g, U_g, state_name):
@@ -180,10 +282,7 @@ def make_bilayer_gap(KX_g, KY_g, U_g, state_name):
     sh = KX_g.shape
     if state_name == "s_2611":
         Db = np.zeros(sh + (4,), dtype=complex)
-        Db[..., 0] = 5.3e-3
-        Db[..., 1] = 9.0e-3
-        Db[..., 2] = -12.2e-3
-        Db[..., 3] = -12.2e-3
+        Db[..., 0], Db[..., 1], Db[..., 2], Db[..., 3] = 5.3e-3, 9.0e-3, -12.2e-3, -12.2e-3
         return Db
     D_orb = np.zeros(sh + (4, 4), dtype=complex)
     if state_name == "spm_1":
@@ -238,7 +337,6 @@ def compute_raman_fullbz(E_arr, D_band, R_dict, w_eV, Gamma_eV):
     a_w = w_eV**2 - Gamma_eV**2
     b_w = 2.0 * w_eV * Gamma_eV
     b_w2 = b_w**2
-    chunk = 8192
 
     for b in range(nb):
         ek = E_arr[..., b].ravel()
@@ -246,18 +344,15 @@ def compute_raman_fullbz(E_arr, D_band, R_dict, w_eV, Gamma_eV):
         nz = Dk > 0.0
         if not np.any(nz):
             continue
-        ek = ek[nz]
-        Dk = Dk[nz]
+        ek, Dk = ek[nz], Dk[nz]
         Ek = np.sqrt(ek**2 + Dk**2)
         fac = (Dk**2 / np.maximum(Ek**2, 1e-18)) / N_tot
         gA = np.real(R_dict["A1g"][..., b]).ravel()[nz]
         gB1 = (np.abs(R_dict["B1g"][..., b]) ** 2).ravel()[nz]
         gB2 = (np.abs(R_dict["B2g"][..., b]) ** 2).ravel()[nz]
         W = np.vstack((fac * gA * gA, fac * gA, fac, fac * gB1, fac * gB2))
-
-        npts = len(Ek)
-        for i0 in range(0, npts, chunk):
-            i1 = min(i0 + chunk, npts)
+        for i0 in range(0, len(Ek), 8192):
+            i1 = min(i0 + 8192, len(Ek))
             Ec = Ek[i0:i1]
             re_den = (4.0 * Ec**2)[:, None] - a_w[None, :]
             inv_d = (4.0 * Ec)[:, None] / (re_den * re_den + b_w2[None, :])
@@ -268,15 +363,12 @@ def compute_raman_fullbz(E_arr, D_band, R_dict, w_eV, Gamma_eV):
     chi_AA = out_re[0] + 1j * out_im[0]
     chi_A1 = out_re[1] + 1j * out_im[1]
     chi_11 = out_re[2] + 1j * out_im[2]
-    chi_B1 = out_re[3] + 1j * out_im[3]
-    chi_B2 = out_re[4] + 1j * out_im[4]
-
     chi_scr = chi_AA - (chi_A1**2) / np.where(np.abs(chi_11) > 1e-30, chi_11, 1e-30)
     return {
         "A1g_bare": np.imag(chi_AA),
         "A1g_scr": np.imag(chi_scr),
-        "B1g": np.imag(chi_B1),
-        "B2g": np.imag(chi_B2),
+        "B1g": out_im[3],
+        "B2g": out_im[4],
     }
 
 
@@ -292,40 +384,37 @@ print(f"\n1.2 Constant-vertex Coulomb-screening null check: max |Im chi_scr(R_A1
 w_bl_meV = np.linspace(1.0, 34.0, 133)  # 0.25 meV step
 w_bl_eV = w_bl_meV * 1e-3
 iw6 = int(np.argmin(np.abs(w_bl_meV - 6.0)))
+iw8 = int(np.argmin(np.abs(w_bl_meV - 8.0)))
 
-print(f"\n1.3 Full-BZ Raman across all 9 pairing states (Nk={Nk_bl}, Gamma=16 cm^-1 = 1.984 meV):")
+print(f"\n1.3 Full-BZ Raman across 9 reference states (Nk={Nk_bl}, Gamma=16 cm^-1 = 1.984 meV):")
 summary_bl = {}
 for vname, R_d in [("MO_diamagnetic (2612.27090)", R_dia), ("IB_effmass (w_I=0)", R_IB)]:
     print(f"\n    Vertices: {vname}")
-    print(f"    {'State':<12} {'B1g_pk':>7} {'Abare/B1':>9} {'Ascr/B1':>8} {'Ascr_pk':>8} {'Ascr/bare':>10} {'B2g/B1g':>8} {'B2g_pk':>7} {'LowE(6)/pk':>11}")
+    print(f"    {'State':<12} {'B1g_pk':>7} {'Abare/B1':>9} {'Ascr/B1':>8} {'Ascr_pk':>8} {'B2g/B1g':>8} {'B2g_pk':>7} {'LowE(6)/pk':>11}")
     for st in ["spm_1", "spm_2", "spm_4_node", "s_2611", "spp", "d_x2y2", "d_xz", "d_xy", "spm_plus_id"]:
         Db = make_bilayer_gap(KX, KY, U_bl, st)
         sp = compute_raman_fullbz(E_bl, Db, R_d, w_bl_eV, GAMMA_16_EV)
         ib1, ib2 = int(np.argmax(sp["B1g"])), int(np.argmax(sp["B2g"]))
         iab, ias = int(np.argmax(sp["A1g_bare"])), int(np.argmax(sp["A1g_scr"]))
         b1m = sp["B1g"][ib1]
-        abm = sp["A1g_bare"][iab]
-        asm = sp["A1g_scr"][ias]
-        b2m = sp["B2g"][ib2]
+        abm, asm, b2m = sp["A1g_bare"][iab], sp["A1g_scr"][ias], sp["B2g"][ib2]
         low_r = sp["B1g"][iw6] / b1m
         summary_bl[(vname[:2], st)] = (w_bl_meV[ib1], abm / b1m, asm / b1m, w_bl_meV[ias], b2m / b1m, w_bl_meV[ib2], low_r)
         print(
             f"    {st:<12} {w_bl_meV[ib1]:7.2f} {abm/b1m:9.3f} {asm/b1m:8.3f} {w_bl_meV[ias]:8.2f} "
-            f"{asm/abm:10.3f} {b2m/b1m:8.3f} {w_bl_meV[ib2]:7.2f} {low_r:11.4f}"
+            f"{b2m/b1m:8.3f} {w_bl_meV[ib2]:7.2f} {low_r:11.4f}"
         )
 
-# Key physical assertions on bulk bilayer Raman
-assert summary_bl[("MO", "d_x2y2")][2] < 0.08, "Cuprate-like d_x2y2 must be >92% screened in MO A1g"
-assert summary_bl[("MO", "spm_1")][2] > 0.55, "s_pm(1) must retain strong screened A1g"
-assert summary_bl[("MO", "d_xz")][3] < 12.0, "Interorbital d_xz A1g_scr peak must red-shift <12 meV"
-assert summary_bl[("MO", "d_xy")][2] > 1.0, "d_xy must invert hierarchy to A1g_scr > B1g"
+assert summary_bl[("MO", "d_x2y2")][2] < 0.08
+assert summary_bl[("MO", "spm_1")][2] > 0.55
+assert summary_bl[("MO", "d_xz")][3] < 12.0
+assert summary_bl[("MO", "d_xy")][2] > 1.0
 assert summary_bl[("IB", "spm_1")][4] > 0.30 and summary_bl[("MO", "spm_1")][4] < 0.08
 
-# 1.4 Generalized d_{x^2-y^2} test with nonzero d_{z^2} orbital gap ratio Delta_z / Delta_x
-print("\n1.4 Generalized B1g (d_{x^2-y^2}) test across Delta_z/Delta_x (rescaled to max|Delta_beta|=11.5 meV):")
+# 1.4 Single-component / in-layer d_{x^2-y^2} orbital-ratio sweep (Delta_z/Delta_x in [0, 1])
+print("\n1.4 In-layer-only B1g (d_{x^2-y^2}) orbital-ratio sweep (rescaled to max|Delta_beta|=11.5 meV, MO):")
 print(f"    {'dz/dx':>6} {'max|Dg|':>8} {'B1g_pk':>7} {'Ascr_pk':>8} {'Ascr_pk/B1pk':>13} {'Ascr@B1pk/B1pk':>15}")
-cx, cy = np.cos(KX), np.cos(KY)
-ff_d = 0.5 * (cx - cy)
+ff_d = 0.5 * (np.cos(KX) - np.cos(KY))
 for r_zx in [0.0, 0.063, 0.20, 0.50, 1.00]:
     D0 = np.zeros((Nk_bl, Nk_bl, 4, 4), dtype=complex)
     D0[..., 0, 0] = D0[..., 2, 2] = ff_d
@@ -337,31 +426,56 @@ for r_zx in [0.0, 0.063, 0.20, 0.50, 1.00]:
     sp = compute_raman_fullbz(E_bl, Db, R_dia, w_bl_eV, GAMMA_16_EV)
     ib1, ias = int(np.argmax(sp["B1g"])), int(np.argmax(sp["A1g_scr"]))
     at_b1 = sp["A1g_scr"][ib1] / sp["B1g"][ib1]
-    assert at_b1 < 0.40, f"Even equal-orbital d_x2y2 cannot match 0.75-0.80 at B1g peak: got {at_b1}"
+    assert at_b1 < 0.40
     print(f"    {r_zx:6.3f} {max_g:8.2f} {w_bl_meV[ib1]:7.2f} {w_bl_meV[ias]:8.2f} {sp['A1g_scr'][ias]/sp['B1g'][ib1]:13.3f} {at_b1:15.3f}")
 
-# 1.5 Continuous |Delta_gamma| sweep -> indirect bulk lower bound on |Delta_gamma|
-print("\n1.5 Continuous |Delta_gamma| sweep (alpha, beta fixed at 2612.27090 Delta'(1), window 12-30 meV):")
+# 1.5 Single-parameter |Delta_gamma| TREND (alpha, beta fixed at Delta'(1)) in BOTH MO and IB
+print("\n1.5 Single-parameter |Delta_gamma| TREND (alpha, beta fixed at Delta'(1), window 12-30 meV):")
 w_win_meV = np.linspace(12.0, 30.0, 73)
 w_win_eV = w_win_meV * 1e-3
 iw225 = int(np.argmin(np.abs(w_win_meV - 22.5)))
-print(f"    {'|D_gam|(meV)':>12} {'B1g_pk':>7} {'Ascr_pk':>8} {'Ascr_pk/B1pk':>13} {'Ascr/B1@22.5':>13}")
-dg_results = {}
-for Dg in [0.0, 1.0, 2.0, 3.5, 5.3, 7.0, 9.0, 10.5, 11.5]:
+print(f"    {'|D_gam|':>7} | {'MO_Apk':>6} {'MO_A/B1':>8} {'MO@22.5':>8} | {'IB_Apk':>6} {'IB_A/B1':>8} {'IB@22.5':>8}")
+for Dg in [0.0, 2.0, 5.3, 7.0, 9.0, 10.5]:
     Db = Db_spm1.copy()
     Db[..., 0] = Dg * 1e-3
-    sp = compute_raman_fullbz(E_bl, Db, R_dia, w_win_eV, GAMMA_16_EV)
-    ib1, ias = int(np.argmax(sp["B1g"])), int(np.argmax(sp["A1g_scr"]))
-    r_pk = sp["A1g_scr"][ias] / sp["B1g"][ib1]
-    r_225 = sp["A1g_scr"][iw225] / sp["B1g"][iw225]
-    dg_results[Dg] = (w_win_meV[ias], r_pk, r_225)
-    print(f"    {Dg:12.1f} {w_win_meV[ib1]:7.2f} {w_win_meV[ias]:8.2f} {r_pk:13.4f} {r_225:13.4f}")
+    sp_mo = compute_raman_fullbz(E_bl, Db, R_dia, w_win_eV, GAMMA_16_EV)
+    sp_ib = compute_raman_fullbz(E_bl, Db, R_IB, w_win_eV, GAMMA_16_EV)
+    iam, ibm = int(np.argmax(sp_mo["A1g_scr"])), int(np.argmax(sp_mo["B1g"]))
+    iai, ibi = int(np.argmax(sp_ib["A1g_scr"])), int(np.argmax(sp_ib["B1g"]))
+    print(
+        f"    {Dg:7.1f} | {w_win_meV[iam]:6.2f} {sp_mo['A1g_scr'][iam]/sp_mo['B1g'][ibm]:8.4f} {sp_mo['A1g_scr'][iw225]/sp_mo['B1g'][iw225]:8.4f} | "
+        f"{w_win_meV[iai]:6.2f} {sp_ib['A1g_scr'][iai]/sp_ib['B1g'][ibi]:8.4f} {sp_ib['A1g_scr'][iw225]/sp_ib['B1g'][iw225]:8.4f}"
+    )
 
-assert dg_results[0.0][2] < 0.03, "Gapless gamma must screen >97% of A1g at 22.5 meV"
-assert 0.70 <= dg_results[9.0][1] <= 0.90, "|Delta_gamma|~7-9 meV must reproduce A1g/B1g ~ 0.75-0.85"
+# 1.6 & 1.7 Reviewer's combined-B1g counterexample in MO, IB, and full 8x8 BdG Kubo
+print("\n1.6 Reviewer's combined-B1g counterexample (MO Nk=320, IB Nk=320, and 8x8 BdG Nk=100):")
+p_rev = np.array([-21.2, 28.9, 12.2, -36.2, 3.6, 4.7])
+ev_mo_b6 = FastBasisRaman(E_bl, R_dia, bl_basis["B1g_6"], E_cut=None)
+ev_ib_b6 = FastBasisRaman(E_bl, R_IB, bl_basis["B1g_6"], E_cut=None)
+sp_rev_mo = ev_mo_b6.eval_spectra(p_rev, w_bl_eV, GAMMA_16_EV)
+sp_rev_ib = ev_ib_b6.eval_spectra(p_rev, w_bl_eV, GAMMA_16_EV)
+sp_rev_mo4 = ev_mo_b6.eval_spectra(p_rev, w_bl_eV, GAMMA_4_EV)
+sp_rev_ib4 = ev_ib_b6.eval_spectra(p_rev, w_bl_eV, GAMMA_4_EV)
 
-# 1.6 Exact 8x8 BdG Kubo cross-check (including off-diagonal interband pairing & vertices)
-print("\n1.6 Exact 8x8 BdG Kubo cross-check (off-diagonal pairing & vertices included, Nk=100):")
+for lbl, sp, sp4 in [("MO_dia (Nk=320)", sp_rev_mo, sp_rev_mo4), ("IB_w0  (Nk=320)", sp_rev_ib, sp_rev_ib4)]:
+    ib1, ias, ib2 = int(np.argmax(sp["B1g"])), int(np.argmax(sp["A1g_scr"])), int(np.argmax(sp["B2g"]))
+    b1m, asm, b2m = sp["B1g"][ib1], sp["A1g_scr"][ias], sp["B2g"][ib2]
+    print(
+        f"    {lbl}: B1g_pk={w_bl_meV[ib1]:.2f}, Ascr_pk={w_bl_meV[ias]:.2f}, Ascr/B1={asm/b1m:.4f}, "
+        f"B2g/B1g={b2m/b1m:.4f} (@{w_bl_meV[ib2]:.2f}) | Ascr(8)/pk={sp['A1g_scr'][iw8]/asm:.4f} (Gam=4: {sp4['A1g_scr'][iw8]/sp4['A1g_scr'].max():.4f})"
+    )
+g_rev = sp_rev_mo["gaps"]
+print(f"    Sheet max/rms |Delta| (meV): gamma=({g_rev[0][1]:.2f}, rms {g_rev[0][2]:.2f}), alpha=({g_rev[1][1]:.2f}, rms {g_rev[1][2]:.2f}), beta=({g_rev[2][1]:.2f}, rms {g_rev[2][2]:.2f})")
+
+# Exact assertions reproducing reviewer point #1 & #2
+assert abs(sp_rev_mo["A1g_scr"].max() / sp_rev_mo["B1g"].max() - 0.7727) < 0.005
+assert abs(w_bl_meV[int(np.argmax(sp_rev_mo["A1g_scr"]))] - 23.50) < 0.01
+assert abs(w_bl_meV[int(np.argmax(sp_rev_mo["B1g"]))] - 23.75) < 0.01
+assert abs(sp_rev_mo["B2g"].max() / sp_rev_mo["B1g"].max() - 0.0862) < 0.005
+assert abs(sp_rev_ib["A1g_scr"].max() / sp_rev_ib["B1g"].max() - 0.5900) < 0.005
+assert abs(w_bl_meV[int(np.argmax(sp_rev_ib["A1g_scr"]))] - 21.25) < 0.01
+
+# Full 8x8 BdG Kubo cross-check for spm_1, d_x2y2, and reviewer combined-B1g
 Nk_bdg = 100
 kb = (np.arange(Nk_bdg) + 0.5) * np.pi / Nk_bdg
 KXb, KYb = np.meshgrid(kb, kb, indexing="ij")
@@ -407,9 +521,7 @@ def exact_bdg_raman(D_orb_b, w_eval, Gam=GAMMA_16_EV):
         M[..., 4:, 4:] = -R
         return np.einsum("...ai,...ab,...bj->...ij", Ubdg, M, Ubdg)
 
-    GA = nambu_proj(RAb)
-    GB1 = nambu_proj(RB1b)
-    G1 = nambu_proj(I4b)
+    GA, GB1, G1 = nambu_proj(RAb), nambu_proj(RB1b), nambu_proj(I4b)
     dE_pn = Ebdg[..., None, 4:] - Ebdg[..., :4, None]
     wAA = np.abs(GA[..., :4, 4:]) ** 2
     wA1 = GA[..., :4, 4:] * np.conj(G1[..., :4, 4:])
@@ -431,25 +543,245 @@ def exact_bdg_raman(D_orb_b, w_eval, Gam=GAMMA_16_EV):
     return np.imag(cAA), np.imag(cAs), np.imag(cB1)
 
 
-w_chk = np.array([17.5e-3, 22.5e-3])
-for st_name in ["spm_1", "d_x2y2"]:
+for st_name in ["spm_1", "d_x2y2", "rev_B1g"]:
     D_o = np.zeros((Nk_bdg, Nk_bdg, 4, 4))
     if st_name == "spm_1":
         D_o[..., 0, 0] = D_o[..., 2, 2] = -1.8e-3
         D_o[..., 1, 1] = D_o[..., 3, 3] = -6.5e-3
         D_o[..., 0, 2] = D_o[..., 2, 0] = 4.4e-3
         D_o[..., 1, 3] = D_o[..., 3, 1] = 11.8e-3
-    else:
+        w_chk = np.array([22.5e-3])
+        ab_b, asc_b, b1_b = exact_bdg_raman(D_o, w_chk)
+        print(f"    8x8 BdG spm_1   @ 22.5 meV: Abare/B1={ab_b[0]/b1_b[0]:.4f}, Ascr/B1={asc_b[0]/b1_b[0]:.4f}")
+        assert asc_b[0] / b1_b[0] > 0.45
+    elif st_name == "d_x2y2":
         D_o[..., 0, 0] = D_o[..., 2, 2] = 21.1e-3 * 0.5 * (cxb - cyb)
-    ab_b, asc_b, b1_b = exact_bdg_raman(D_o, w_chk)
-    print(
-        f"    8x8 BdG {st_name:<6} @ 22.5 meV: Abare/B1={ab_b[1]/b1_b[1]:.4f}, "
-        f"Ascr/B1={asc_b[1]/b1_b[1]:.4f}, scr/bare={asc_b[1]/ab_b[1]:.4f}"
-    )
-    if st_name == "spm_1":
-        assert asc_b[1] / b1_b[1] > 0.45
+        w_chk = np.array([22.5e-3])
+        ab_b, asc_b, b1_b = exact_bdg_raman(D_o, w_chk)
+        print(f"    8x8 BdG d_x2y2  @ 22.5 meV: Abare/B1={ab_b[0]/b1_b[0]:.4f}, Ascr/B1={asc_b[0]/b1_b[0]:.4f}")
+        assert asc_b[0] / b1_b[0] < 0.06
     else:
-        assert asc_b[1] / b1_b[1] < 0.06
+        fb = 0.5 * (cxb - cyb)
+        D_o[..., 0, 0] = D_o[..., 2, 2] = -21.2e-3 * fb
+        D_o[..., 0, 2] = D_o[..., 2, 0] = 28.9e-3 * fb
+        D_o[..., 1, 1] = D_o[..., 3, 3] = 12.2e-3 * fb
+        D_o[..., 1, 3] = D_o[..., 3, 1] = -36.2e-3 * fb
+        D_o[..., 0, 1] = D_o[..., 1, 0] = D_o[..., 2, 3] = D_o[..., 3, 2] = 3.6e-3
+        D_o[..., 0, 3] = D_o[..., 3, 0] = D_o[..., 1, 2] = D_o[..., 2, 1] = 4.7e-3
+        w_bdg = np.linspace(21.0, 26.5, 12) * 1e-3  # 0.5 meV step
+        _, asc_b, b1_b = exact_bdg_raman(D_o, w_bdg)
+        ia, ib = int(np.argmax(asc_b)), int(np.argmax(b1_b))
+        print(f"    8x8 BdG rev_B1g : B1g_pk={w_bdg[ib]*1e3:.2f}, Ascr_pk={w_bdg[ia]*1e3:.2f}, Ascr/B1={asc_b[ia]/b1_b[ib]:.4f}")
+        assert abs(asc_b[ia] / b1_b[ib] - 0.7472) < 0.01
+        assert abs(w_bdg[ia] * 1e3 - 24.5) < 0.01 and abs(w_bdg[ib] * 1e3 - 24.0) < 0.01
+
+# 1.7 Global multi-parameter |Delta_gamma| bound audit under BOTH MO and IB vertices
+print("\n1.7 Global multi-parameter |Delta_gamma| bound (joint ratio, peak[23,25] & B2g criteria, Nk=320):")
+w_ext_meV = np.concatenate([np.linspace(1.0, 36.0, 141), np.linspace(38.0, 80.0, 22)])
+w_ext_eV = w_ext_meV * 1e-3
+iw8_e = int(np.argmin(np.abs(w_ext_meV - 8.0)))
+
+ev_mo_a4 = FastBasisRaman(E_bl, R_dia, bl_basis["A1g_4"], E_cut=None)
+ev_ib_a4 = FastBasisRaman(E_bl, R_IB, bl_basis["A1g_4"], E_cut=None)
+ev_mo_b12 = FastBasisRaman(E_bl, R_dia, bl_basis["B1g_12"], E_cut=None)
+ev_ib_b12 = FastBasisRaman(E_bl, R_IB, bl_basis["B1g_12"], E_cut=None)
+
+# Live zero-gamma-gap global ceiling verification on Nk=160 + Nk=320 polish & exact full-BZ eval
+_, _, E160, _, Rd160, Rib160, b160 = build_bilayer_system(160)
+w_fast_meV = np.unique(np.concatenate([
+    np.array([6.0, 8.0, 10.0, 12.0, 14.0, 18.0, 21.0, 22.0, 22.5, 22.75]),
+    np.linspace(23.0, 25.0, 9),
+    np.array([25.25, 26.0, 27.5, 29.0, 31.0, 33.0, 35.0, 38.0, 44.0]),
+]))
+w_fast_eV = w_fast_meV * 1e-3
+in_23_25 = (w_fast_meV >= 23.0) & (w_fast_meV <= 25.0)
+
+
+def to_a1g4(dxp, dzp, dxm, dzm):
+    return np.array([0.5 * (dxp + dxm), 0.5 * (dzp + dzm), 0.5 * (dxp - dxm), 0.5 * (dzp - dzm)])
+
+
+def live_zero_gamma_ceiling(vname, b2_max, nodeless_beta):
+    ev_f = FastBasisRaman(E160, Rd160 if vname == "MO" else Rib160, b160["A1g_4"], E_cut=0.20)
+    ev_p = FastBasisRaman(E_bl, R_dia if vname == "MO" else R_IB, bl_basis["A1g_4"], E_cut=0.20)
+    ev_ex = ev_mo_a4 if vname == "MO" else ev_ib_a4
+
+    def make_obj(ev):
+        def obj(q):
+            p = to_a1g4(q[0], 0.0, q[1], q[2])
+            sp = ev.eval_spectra(p, w_fast_eV, GAMMA_16_EV)
+            b1, a1, b2 = sp["B1g"], sp["A1g_scr"], sp["B2g"]
+            b1m, asm, b2m = b1.max(), a1.max(), b2.max()
+            if b1m < 1e-7 or asm < 1e-7:
+                return 1e6
+            pen = 5000.0 * max(0.0, b1[~in_23_25].max() / b1[in_23_25].max() - 0.9995) ** 2
+            pen += 5000.0 * max(0.0, a1[~in_23_25].max() / a1[in_23_25].max() - 0.9995) ** 2
+            if b2_max is not None:
+                pen += 50000.0 * max(0.0, b2m / b1m - (b2_max - 0.003)) ** 2
+            if nodeless_beta:
+                pen += 200.0 * max(0.0, 2.0 - sp["gaps"][2][0]) ** 2
+            mx = max(sp["gaps"][0][1], sp["gaps"][1][1], sp["gaps"][2][1])
+            pen += 100.0 * max(0.0, mx - 18.0) ** 2
+            return -(asm / b1m) + pen
+        return obj
+
+    obj_f = make_obj(ev_f)
+    obj_p = make_obj(ev_p)
+    res = differential_evolution(obj_f, [(-18, 18), (0, 20), (-25, 25)], seed=7, maxiter=45, popsize=9, tol=1e-3, polish=False)
+    res_nm = minimize(obj_p, res.x, method="Nelder-Mead", options={"maxfev": 80})
+    qx = res_nm.x if res_nm.fun < obj_p(res.x) else res.x
+    p_opt = to_a1g4(qx[0], 0.0, qx[1], qx[2])
+    sp = ev_ex.eval_spectra(p_opt, w_ext_eV, GAMMA_16_EV)
+    ib1, ias, ib2 = int(np.argmax(sp["B1g"])), int(np.argmax(sp["A1g_scr"])), int(np.argmax(sp["B2g"]))
+    return (
+        sp["A1g_scr"][ias] / sp["B1g"][ib1],
+        sp["B2g"][ib2] / sp["B1g"][ib1],
+        sp["gaps"][0][2],
+        w_ext_meV[ib1], w_ext_meV[ias], w_ext_meV[ib2],
+    )
+
+
+ceil_mo, b2_mo_z, dg_mo_z, b1_mz, a_mz, b2p_mz = live_zero_gamma_ceiling("MO", 0.15, True)
+ceil_ib40, b2_ib40_z, dg_ib40_z, b1_i4, a_i4, b2p_i4 = live_zero_gamma_ceiling("IB", 0.40, True)
+ceil_ib15, b2_ib15_z, dg_ib15_z, b1_i1, a_i1, b2p_i1 = live_zero_gamma_ceiling("IB", 0.15, False)
+print(f"    Live zero-gamma global ceiling (d_z+=0, peaks in [23,25] meV, max|D|<=18 meV):")
+print(f"      MO (B2<=0.15, nodeless beta): max Ascr/B1 = {ceil_mo:.4f} (pk={b1_mz:.1f}/{a_mz:.1f}, B2/B1={b2_mo_z:.3f}@{b2p_mz:.1f}, |Dg|rms={dg_mo_z:.2f})")
+print(f"      IB (B2<=0.40, nodeless beta): max Ascr/B1 = {ceil_ib40:.4f} (pk={b1_i4:.1f}/{a_i4:.1f}, B2/B1={b2_ib40_z:.3f}@{b2p_i4:.1f}, |Dg|rms={dg_ib40_z:.2f})")
+print(f"      IB (B2<=0.15, any beta)     : max Ascr/B1 = {ceil_ib15:.4f} (pk={b1_i1:.1f}/{a_i1:.1f}, B2/B1={b2_ib15_z:.3f}@{b2p_i1:.1f}, |Dg|rms={dg_ib15_z:.2f})")
+assert ceil_mo < 0.15, f"Expected MO zero-gamma ceiling < 0.15, got {ceil_mo}"
+assert ceil_ib40 < 0.45, f"Expected IB zero-gamma ceiling < 0.45, got {ceil_ib40}"
+assert ceil_ib15 < 0.35, f"Expected IB(B2<=0.15) zero-gamma ceiling < 0.35, got {ceil_ib15}"
+
+# Verify uncapped-IB zero-gamma loophole (demonstrating why the B2g constraint is essential in IB)
+sp_ib_nocap = ev_ib_a4.eval_spectra([0.25, -5.35, -12.49, 5.35], w_ext_eV, GAMMA_16_EV)
+rA_nc = sp_ib_nocap["A1g_scr"].max() / sp_ib_nocap["B1g"].max()
+rB2_nc = sp_ib_nocap["B2g"].max() / sp_ib_nocap["B1g"].max()
+print(f"      IB (NO B2 cap, loophole)    : Ascr/B1 = {rA_nc:.4f} requires huge B2/B1 = {rB2_nc:.3f} (|Dg|rms={sp_ib_nocap['gaps'][0][2]:.2f})")
+assert rA_nc > 0.70 and rB2_nc > 0.80
+
+# Exact full-BZ Nk=320 verification of multi-parameter threshold solutions (both MO & IB, A1g_4 & B1g_6)
+print("\n    Exact full-BZ Nk=320 multi-parameter boundary solutions (global peaks over [1, 80] meV):")
+print(f"    {'Case':<26} {'Vtx':<3} {'B1pk':>5} {'Apk':>5} {'A/B1':>7} {'B2/B1':>7} {'|Dg|rms':>7} {'|Dg|max':>7} {'bet[min,max]':>13} {'A8/Apk':>7}")
+bound_cases = [
+    ("MO A1g_4 min (any beta)",    "MO", "A1g_4", [3.120, 19.630, 3.640, -12.030],  True,  0.15),
+    ("MO A1g_4 min (nodeless b)",  "MO", "A1g_4", [1.030, 17.870, -1.000, -10.030], True,  0.15),
+    ("MO A1g_4 min (all gapped)",  "MO", "A1g_4", [9.115, 8.976, -3.901, -0.776],   True,  0.15),
+    ("MO B1g_6 min rms (B2<=.15)", "MO", "B1g_6", [22.001, 4.645, -37.377, 1.565, -8.600, 2.638], True, 0.15),
+    ("IB A1g_4 min (B2<=.40 nod)", "IB", "A1g_4", [10.246, 12.243, 1.908, -6.743],  True,  0.40),
+    ("IB A1g_4 min (rel [70-85])", "IB", "A1g_4", [9.917, 12.424, 2.200, -7.526],   False, 0.40),
+    ("IB A1g_4 (B2<=.15 nodal b)", "IB", "A1g_4", [5.910, 19.920, 5.910, -11.920],  False, 0.15),
+    ("IB B1g_6 min rms (B2<=.15)", "IB", "B1g_6", [-50.326836, -24.546914, 36.646783, 4.750526, 3.196325, 18.589068], True, 0.15),
+]
+for lbl, vn, bk, params, strict_r, b2_cap in bound_cases:
+    ev_use = {"MO": {"A1g_4": ev_mo_a4, "B1g_6": ev_mo_b6}, "IB": {"A1g_4": ev_ib_a4, "B1g_6": ev_ib_b6}}[vn][bk]
+    sp = ev_use.eval_spectra(params, w_ext_eV, GAMMA_16_EV)
+    ib1, ias, ib2 = int(np.argmax(sp["B1g"])), int(np.argmax(sp["A1g_scr"])), int(np.argmax(sp["B2g"]))
+    b1pk, apk = w_ext_meV[ib1], w_ext_meV[ias]
+    rA = sp["A1g_scr"][ias] / sp["B1g"][ib1]
+    rB2 = sp["B2g"][ib2] / sp["B1g"][ib1]
+    a8 = sp["A1g_scr"][iw8_e] / sp["A1g_scr"][ias]
+    g = sp["gaps"]
+    print(f"    {lbl:<26} {vn:<3} {b1pk:5.2f} {apk:5.2f} {rA:7.4f} {rB2:7.4f} {g[0][2]:7.2f} {g[0][1]:7.2f} [{g[2][0]:4.2f},{g[2][1]:5.2f}] {a8:7.4f}")
+    assert 23.0 <= b1pk <= 25.0 and 23.0 <= apk <= 25.0, f"Peak out of [23,25] for {lbl}: {b1pk},{apk}"
+    if strict_r:
+        assert 0.749 <= rA <= 0.801, f"Ratio out of [0.75,0.80] for {lbl}: {rA}"
+    assert rB2 <= b2_cap + 0.002, f"B2/B1 exceeded cap for {lbl}: {rB2}"
+    assert g[0][2] >= 4.95, f"All B2-respecting fits require substantial |Delta_gamma|: {g[0][2]}"
+
+# 1.8 Global A1g_4 vs symmetry-allowed B1g_6 / B1g_12 sub-gap discriminants (2612.27090 & 2611.39741)
+print("\n1.8 Global A1g vs all symmetry-allowed B1g sub-gap discriminants (BOTH MO & IB, Nk=320):")
+print("    (a) arXiv:2612.27090 single-peak criteria (B1,A1 peaks in [23,25], A/B1 in [0.75,0.80], max|D|<=18):")
+print(f"    {'State':<22} {'Vtx':<3} {'B1pk':>5} {'Apk':>5} {'A/B1':>7} {'B2/B1':>7} {'A8(16cm-1)':>11} {'A8(4cm-1)':>10}")
+disc_2612 = [
+    ("A1g_4 cleanest (MO)",    "MO", "A1g_4", [14.581874, 11.910148, 3.387885, 1.508875]),
+    ("B1g_6 cleanest (MO)",    "MO", "B1g_6", [30.574913, 56.852022, -16.175024, -20.537803, -0.768542, -1.317059]),
+    ("B1g_6 reviewer (MO)",    "MO", "B1g_6", [-21.2, 28.9, 12.2, -36.2, 3.6, 4.7]),
+    ("A1g_4 cleanest (IB)",    "IB", "A1g_4", [13.810, 11.260, 1.870, -0.800]),
+    ("B1g_6 cleanest (IB)",    "IB", "B1g_6", [-1.656325, 11.471292, 19.866835, 6.372198, -9.860708, 4.943055]),
+]
+a8_vals = {}
+for lbl, vn, bk, params in disc_2612:
+    ev_use = {"MO": {"A1g_4": ev_mo_a4, "B1g_6": ev_mo_b6}, "IB": {"A1g_4": ev_ib_a4, "B1g_6": ev_ib_b6}}[vn][bk]
+    sp16 = ev_use.eval_spectra(params, w_ext_eV, GAMMA_16_EV)
+    sp4 = ev_use.eval_spectra(params, w_ext_eV, GAMMA_4_EV)
+    ib1, ias, ib2 = int(np.argmax(sp16["B1g"])), int(np.argmax(sp16["A1g_scr"])), int(np.argmax(sp16["B2g"]))
+    a8_16 = sp16["A1g_scr"][iw8_e] / sp16["A1g_scr"][ias]
+    a8_4 = sp4["A1g_scr"][iw8_e] / sp4["A1g_scr"].max()
+    a8_vals[lbl] = (a8_16, a8_4)
+    print(f"    {lbl:<22} {vn:<3} {w_ext_meV[ib1]:5.2f} {w_ext_meV[ias]:5.2f} {sp16['A1g_scr'][ias]/sp16['B1g'][ib1]:7.4f} {sp16['B2g'][ib2]/sp16['B1g'][ib1]:7.4f} {a8_16:11.4f} {a8_4:10.4f}")
+    assert 23.0 <= w_ext_meV[ib1] <= 25.0 and 23.0 <= w_ext_meV[ias] <= 25.0
+    assert 0.749 <= sp16["A1g_scr"][ias] / sp16["B1g"][ib1] <= 0.801
+
+assert a8_vals["B1g_6 cleanest (MO)"][0] > 5.0 * a8_vals["A1g_4 cleanest (MO)"][0]
+assert a8_vals["B1g_6 cleanest (IB)"][0] > 4.5 * a8_vals["A1g_4 cleanest (IB)"][0]
+assert a8_vals["B1g_6 cleanest (MO)"][1] > 15.0 * a8_vals["A1g_4 cleanest (MO)"][1]
+assert a8_vals["B1g_6 cleanest (IB)"][1] > 15.0 * a8_vals["A1g_4 cleanest (IB)"][1]
+
+print("\n    (b) arXiv:2611.39741 simultaneous B1g+B2g criteria (B1pk in [23.5,26], B2pk>=B1pk, sharp onset):")
+print(f"    {'State':<26} {'Vtx':<3} {'B1pk':>5} {'B2pk':>5} {'B2/B1':>7} {'A/B1':>7} {'B2_8(16cm-1)':>13} {'B2_8(4cm-1)':>12}")
+# Scale T3 (IB B1g_6) by 25.0/26.25 so B1pk lies strictly inside [23.5, 26.0] while preserving ratios!
+p_t3_sc = [x * (25.0 / 26.25) for x in [21.331, -6.221, 47.117, -50.771, 16.762, -20.768]]
+disc_2611 = [
+    ("A1g_4 IB (weak A1g, T1)",  "IB", "A1g_4",  [5.702, 5.946, -5.717, -5.939]),
+    ("A1g_4 IB (min B2_8)",      "IB", "A1g_4",  [13.809, 9.192, 0.086, 3.235]),
+    ("B1g_6 IB (best 6-param)",  "IB", "B1g_6",  p_t3_sc),
+    ("B1g_12 IB (best 12-param)","IB", "B1g_12", [-14.894, 12.582, -32.958, 38.091, -6.812, 25.829, -29.363, -23.773, -50.908, 48.958, -11.179, 23.522]),
+    ("A1g_4 MO (min B2_8)",      "MO", "A1g_4",  [13.685, 11.439, -0.017, 2.141]),
+    ("B1g_6 MO (best 6-param)",  "MO", "B1g_6",  [-54.509, 191.265, 11.891, -45.089, -75.056, 38.674]),
+    ("B1g_12 MO (best 12-param)","MO", "B1g_12", [-17.673, 0.099, 57.893, 3.615, -2.910, -17.860, 0.034, 25.927, 14.857, -5.924, -29.396, 7.195]),
+]
+b2_8_vals = {}
+for lbl, vn, bk, params in disc_2611:
+    ev_use = {
+        "MO": {"A1g_4": ev_mo_a4, "B1g_6": ev_mo_b6, "B1g_12": ev_mo_b12},
+        "IB": {"A1g_4": ev_ib_a4, "B1g_6": ev_ib_b6, "B1g_12": ev_ib_b12},
+    }[vn][bk]
+    sp16 = ev_use.eval_spectra(params, w_ext_eV, GAMMA_16_EV)
+    sp4 = ev_use.eval_spectra(params, w_ext_eV, GAMMA_4_EV)
+    ib1, ias, ib2 = int(np.argmax(sp16["B1g"])), int(np.argmax(sp16["A1g_scr"])), int(np.argmax(sp16["B2g"]))
+    b1pk, b2pk = w_ext_meV[ib1], w_ext_meV[ib2]
+    b2_8_16 = sp16["B2g"][iw8_e] / sp16["B2g"][ib2]
+    b2_8_4 = sp4["B2g"][iw8_e] / sp4["B2g"].max()
+    b2_8_vals[lbl] = (b2_8_16, b2_8_4)
+    print(f"    {lbl:<26} {vn:<3} {b1pk:5.2f} {b2pk:5.2f} {sp16['B2g'][ib2]/sp16['B1g'][ib1]:7.4f} {sp16['A1g_scr'][ias]/sp16['B1g'][ib1]:7.4f} {b2_8_16:13.4f} {b2_8_4:12.4f}")
+    assert 23.5 <= b1pk <= 26.0 and b2pk >= b1pk, f"Peak criteria violated for {lbl}: B1={b1pk}, B2={b2pk}"
+    if vn == "IB":
+        assert sp16["B2g"][ib2] / sp16["B1g"][ib1] >= 0.245
+
+assert b2_8_vals["A1g_4 IB (weak A1g, T1)"][0] < 0.025 and b2_8_vals["A1g_4 IB (min B2_8)"][0] < 0.02
+assert b2_8_vals["B1g_6 IB (best 6-param)"][0] > 0.25 and b2_8_vals["B1g_12 IB (best 12-param)"][0] > 0.20
+assert b2_8_vals["A1g_4 MO (min B2_8)"][0] < 0.02
+assert b2_8_vals["B1g_6 MO (best 6-param)"][0] > 0.12 and b2_8_vals["B1g_12 MO (best 12-param)"][0] > 0.12
+
+# Live global DE sanity check confirming B1g_6 in IB cannot achieve B2_8 < 0.20 under 2611 criteria
+ev_ib_b6_160 = FastBasisRaman(E160, Rib160, b160["B1g_6"], E_cut=0.15)
+w_2611_meV = np.unique(np.concatenate([np.array([8.0, 18.0, 22.0]), np.linspace(23.5, 28.0, 19), np.array([32.0, 45.0])]))
+w_2611_eV = w_2611_meV * 1e-3
+iw8_2611 = int(np.argmin(np.abs(w_2611_meV - 8.0)))
+
+
+def obj_live_2611_b6(p):
+    sp = ev_ib_b6_160.eval_spectra(p, w_2611_eV, GAMMA_16_EV)
+    b1, b2 = sp["B1g"], sp["B2g"]
+    b1m, b2m = b1.max(), b2.max()
+    if b1m < 1e-7 or b2m < 1e-7:
+        return 1e6
+    wb1, wb2 = w_2611_meV[int(np.argmax(b1))], w_2611_meV[int(np.argmax(b2))]
+    pen = 50.0 * (max(0.0, 23.5 - wb1) ** 2 + max(0.0, wb1 - 26.0) ** 2)
+    pen += 50.0 * (max(0.0, wb1 - wb2) ** 2 + max(0.0, wb2 - 28.0) ** 2)
+    pen += 1000.0 * max(0.0, 0.25 - b2m / b1m) ** 2
+    mx = max(sp["gaps"][0][1], sp["gaps"][1][1], sp["gaps"][2][1])
+    pen += 30.0 * max(0.0, mx - 18.0) ** 2
+    return (b2[iw8_2611] / b2m) + pen
+
+
+res_b6_live = differential_evolution(
+    obj_live_2611_b6, [(-55, 55)] * 4 + [(-25, 25)] * 2, seed=3, maxiter=45, popsize=8, tol=1e-3, polish=False
+)
+sp_live = ev_ib_b6.eval_spectra(res_b6_live.x, w_ext_eV, GAMMA_16_EV)
+live_b2_8 = sp_live["B2g"][iw8_e] / sp_live["B2g"].max()
+print(f"    Live DE global check (IB B1g_6, 2611 criteria): best B2(8)/B2pk = {live_b2_8:.4f} (>> 0.012-0.018 for A1g_4)")
+assert live_b2_8 > 0.20, f"Unexpectedly low IB B1g_6 B2(8)/B2pk: {live_b2_8}"
 
 
 # =============================================================================
@@ -529,8 +861,7 @@ def tk_2d_btk(E_arr, Z, Gamma, mode="s", alpha=0.0, n_theta=401):
     else:
         raise ValueError(mode)
 
-    abs_Dp = np.abs(Dp)
-    abs_Dm = np.abs(Dm)
+    abs_Dp, abs_Dm = np.abs(Dp), np.abs(Dm)
     phase = np.exp(1j * (np.where(Dm >= 0, 0.0, np.pi) - np.where(Dp >= 0, 0.0, np.pi)))
 
     out = np.zeros_like(E_arr, dtype=float)
@@ -540,14 +871,10 @@ def tk_2d_btk(E_arr, Z, Gamma, mode="s", alpha=0.0, n_theta=401):
         sq_p = np.where(np.imag(sq_p) < 0, -sq_p, sq_p)
         sq_m = np.sqrt(Ec**2 - abs_Dm**2)
         sq_m = np.where(np.imag(sq_m) < 0, -sq_m, sq_m)
-
         gp = np.divide(abs_Dp, Ec + sq_p, out=np.zeros_like(sq_p), where=abs_Dp > 1e-12)
         gm = np.divide(abs_Dm, Ec + sq_m, out=np.zeros_like(sq_m), where=abs_Dm > 1e-12)
-        abs_gp = np.abs(gp)
-        abs_gm = np.abs(gm)
-        gp = np.divide(1.0, gp, out=gp.copy(), where=abs_gp > 1.0)
-        gm = np.divide(1.0, gm, out=gm.copy(), where=abs_gm > 1.0)
-
+        gp = np.divide(1.0, gp, out=gp.copy(), where=np.abs(gp) > 1.0)
+        gm = np.divide(1.0, gm, out=gm.copy(), where=np.abs(gm) > 1.0)
         num = 1.0 + sigma_N * np.abs(gp) ** 2 + (sigma_N - 1.0) * np.abs(gp * gm) ** 2
         den = np.abs(1.0 + (sigma_N - 1.0) * gp * gm * phase) ** 2
         out[idx] = np.sum(cos_t * sigma_N * np.real(num / den)) * dtheta / denom_norm
@@ -566,13 +893,12 @@ for mode, Z, Gam in [
     ipk = int(np.argmax(G))
     print(f"    {mode:<9} {Z:5.1f} {Gam:6.2f} {G[0]:8.4f} {G[ipk]:8.4f} {E_btk[ipk]:7.3f}")
     if mode == "d" and Z == 10.0:
-        assert G[0] < 0.45, "Z=10 d-wave must have G(0)/G_N < 0.45"
+        assert G[0] < 0.45
 
 
 def twoband_coherent_btk(E_arr, D1, D2, Z, w2, Gamma=0.30):
     """Exact 6x6 coherent single-channel-to-two-band BTK conductance (Golubov et al. PRL 2009)."""
-    t1 = np.sqrt(1.0 - w2)
-    t2 = np.sqrt(w2)
+    t1, t2 = np.sqrt(1.0 - w2), np.sqrt(w2)
     T_N = 1.0 / (1.0 + Z**2)
     out = np.zeros_like(E_arr, dtype=float)
     for idx, E in enumerate(E_arr):
@@ -646,7 +972,7 @@ print(
 assert G_spm_c[0] < 0.20 and G_spp_c[0] > 1.05
 
 G_chk_1b = beenakker_2band(np.array([0.0]), 10.0, 10.0, Z=1.0, chi=0.0, Gamma=1e-6)[0]
-assert abs(G_chk_1b - 4.0 / 9.0) < 1e-6, f"Single-band BTK check failed: {G_chk_1b}"
+assert abs(G_chk_1b - 4.0 / 9.0) < 1e-6
 G_b0 = beenakker_2band(E_2b, 9.0, -12.2, Z=1.0, chi=0.0, Gamma=0.35)
 G_b90 = beenakker_2band(E_2b, 9.0, -12.2, Z=1.0, chi=np.pi / 2.0, Gamma=0.35)
 G_b90_pp = beenakker_2band(E_2b, 9.0, +12.2, Z=1.0, chi=np.pi / 2.0, Gamma=0.35)
@@ -656,7 +982,6 @@ print(
     f"(s_++ invariant {G_b90_pp[0]:.3f})"
 )
 assert G_b90[0] > G_b0[0] + 0.30 and abs(G_b90_pp[0] - G_b0[0]) < 1e-3
-# Exact Gamma -> 0 invariance check for s_++
 G_b0_clean = beenakker_2band(np.array([0.0]), 9.0, +12.2, Z=1.0, chi=0.0, Gamma=1e-7)[0]
 G_b90_clean = beenakker_2band(np.array([0.0]), 9.0, +12.2, Z=1.0, chi=np.pi / 2.0, Gamma=1e-7)[0]
 assert abs(G_b90_clean - G_b0_clean) < 1e-10
@@ -667,7 +992,6 @@ assert abs(G_b90_clean - G_b0_clean) < 1e-10
 # =============================================================================
 banner("PART 3: STRAINED BILAYER THIN FILMS — M_z BREAKING & GAMMA LIFSHITZ RAMAN")
 
-# Exact 15-parameter Wannier TB model on SLAO from Shao et al. arXiv:2507.20287 Table I (eV)
 TF = dict(
     t1z=-0.0889, t2z=-0.0167, t3z=-0.0147, tpz=-0.6408, tp1z=0.0100, tp2z=0.0104,
     t1x=-0.4765, t2x=0.0772,  t3x=-0.0613, tpx=0.0065,
@@ -687,7 +1011,6 @@ def build_film_H(mu_val, dV=0.0):
     h1x = 2 * TF["t1x"] * (cxf + cyf) + 4 * TF["t2x"] * cxyf + 2 * TF["t3x"] * (c2xf + c2yf) + TF["ex"] - mu_val
     h1z = 2 * TF["t1z"] * (cxf + cyf) + 4 * TF["t2z"] * cxyf + 2 * TF["t3z"] * (c2xf + c2yf) + TF["ez"] - mu_val
     h2 = 2 * TF["t3xz"] * (cxf - cyf) + 2 * TF["t5xz"] * (c2xf - c2yf)
-    h3x = TF["tpx"]
     h3z = TF["tpz"] + 2 * TF["tp1z"] * (cxf + cyf) + 4 * TF["tp2z"] * cxyf
     h4 = 2 * TF["t4xz"] * (cxf - cyf)
     H = np.zeros((Nk_f, Nk_f, 4, 4), dtype=float)
@@ -696,7 +1019,7 @@ def build_film_H(mu_val, dV=0.0):
     H[..., 1, 1] = h1z + 0.5 * dV
     H[..., 3, 3] = h1z - 0.5 * dV
     H[..., 0, 1] = H[..., 1, 0] = H[..., 2, 3] = H[..., 3, 2] = h2
-    H[..., 0, 2] = H[..., 2, 0] = h3x
+    H[..., 0, 2] = H[..., 2, 0] = TF["tpx"]
     H[..., 1, 3] = H[..., 3, 1] = h3z
     H[..., 0, 3] = H[..., 3, 0] = H[..., 1, 2] = H[..., 2, 1] = h4
     return H
@@ -736,14 +1059,13 @@ for dV in [0.0, 0.005, 0.015, 0.030, 0.050, 0.100, 0.230]:
         Dv = vecs @ D_ie
         intra_n += np.sum(np.sum(vecs * Dv, axis=-1) ** 2)
         tot_d += np.sum(np.sum(Dv**2, axis=-1))
-    assert abs(D_num - D_ana) < 1e-4, f"Analytic diagonal formula mismatch: {D_num} vs {D_ana}"
+    assert abs(D_num - D_ana) < 1e-4
     print(f"    {dV*1e3:7.1f} {D_num:9.4f} {D_ana:9.4f} {abs(D_num-D_ana):9.2e} {D_anti:9.3f} {lpol:9.4f} {100*intra_n/tot_d:10.2f}")
 
-# 3.2 Thin-film screened Raman across the gamma-pocket Lifshitz transition
-print("\n3.2 Falsifiable thin-film screened Raman across the gamma-pocket Lifshitz transition:")
+# 3.2 Thin-film screened Raman across the gamma-pocket Lifshitz transition (including combined B1g)
+print("\n3.2 Thin-film screened Raman across the gamma-pocket Lifshitz transition:")
 RA_f = np.zeros((Nk_f, Nk_f, 4, 4))
 RB1_f = np.zeros_like(RA_f)
-RB2_f = np.zeros_like(RA_f)
 RA_f[..., 0, 0] = RA_f[..., 2, 2] = -2 * TF["t1x"] * (cxf + cyf) - 8 * TF["t2x"] * cxyf - 8 * TF["t3x"] * (c2xf + c2yf)
 RA_f[..., 1, 1] = RA_f[..., 3, 3] = -2 * TF["t1z"] * (cxf + cyf) - 8 * TF["t2z"] * cxyf - 8 * TF["t3z"] * (c2xf + c2yf)
 RA_f[..., 0, 1] = RA_f[..., 1, 0] = RA_f[..., 2, 3] = RA_f[..., 3, 2] = -2 * TF["t3xz"] * (cxf - cyf) - 8 * TF["t5xz"] * (c2xf - c2yf)
@@ -756,14 +1078,22 @@ RB1_f[..., 0, 1] = RB1_f[..., 1, 0] = RB1_f[..., 2, 3] = RB1_f[..., 3, 2] = -2 *
 RB1_f[..., 1, 3] = RB1_f[..., 3, 1] = -2 * TF["tp1z"] * (cxf - cyf)
 RB1_f[..., 0, 3] = RB1_f[..., 3, 0] = RB1_f[..., 1, 2] = RB1_f[..., 2, 1] = -2 * TF["t4xz"] * (cxf + cyf)
 
-w_f_eV = np.linspace(1.0, 32.0, 63) * 1e-3
+w_f_eV = np.linspace(1.0, 34.0, 67) * 1e-3
+ff_f = 0.5 * (cxf - cyf)
 D_spm_f = np.zeros((Nk_f, Nk_f, 4, 4), dtype=complex)
 D_spm_f[..., 0, 0] = D_spm_f[..., 2, 2] = -1.8e-3
 D_spm_f[..., 1, 1] = D_spm_f[..., 3, 3] = -6.5e-3
 D_spm_f[..., 0, 2] = D_spm_f[..., 2, 0] = 4.4e-3
 D_spm_f[..., 1, 3] = D_spm_f[..., 3, 1] = 11.8e-3
 D_d_f = np.zeros((Nk_f, Nk_f, 4, 4), dtype=complex)
-D_d_f[..., 0, 0] = D_d_f[..., 2, 2] = 21.1e-3 * 0.5 * (cxf - cyf)
+D_d_f[..., 0, 0] = D_d_f[..., 2, 2] = 21.1e-3 * ff_f
+D_comb_f = np.zeros((Nk_f, Nk_f, 4, 4), dtype=complex)
+D_comb_f[..., 0, 0] = D_comb_f[..., 2, 2] = -21.2e-3 * ff_f
+D_comb_f[..., 0, 2] = D_comb_f[..., 2, 0] = 28.9e-3 * ff_f
+D_comb_f[..., 1, 1] = D_comb_f[..., 3, 3] = 12.2e-3 * ff_f
+D_comb_f[..., 1, 3] = D_comb_f[..., 3, 1] = -36.2e-3 * ff_f
+D_comb_f[..., 0, 1] = D_comb_f[..., 1, 0] = D_comb_f[..., 2, 3] = D_comb_f[..., 3, 2] = 3.6e-3
+D_comb_f[..., 0, 3] = D_comb_f[..., 3, 0] = D_comb_f[..., 1, 2] = D_comb_f[..., 2, 1] = 4.7e-3
 
 film_ratios = []
 for lbl, n_t in [("NO gamma (n=1.50)", 1.50), ("Incipient (n=1.35)", 1.35), ("Active gamma (n=1.20)", 1.20)]:
@@ -777,17 +1107,19 @@ for lbl, n_t in [("NO gamma (n=1.50)", 1.50), ("Incipient (n=1.35)", 1.35), ("Ac
     }
     sp_s = compute_raman_fullbz(Ef, np.einsum("...ai,...ab,...bi->...i", Uf, D_spm_f, Uf), Rf, w_f_eV, GAMMA_16_EV)
     sp_d = compute_raman_fullbz(Ef, np.einsum("...ai,...ab,...bi->...i", Uf, D_d_f, Uf), Rf, w_f_eV, GAMMA_16_EV)
+    sp_c = compute_raman_fullbz(Ef, np.einsum("...ai,...ab,...bi->...i", Uf, D_comb_f, Uf), Rf, w_f_eV, GAMMA_16_EV)
     rs = sp_s["A1g_scr"].max() / sp_s["B1g"].max()
     rd = sp_d["A1g_scr"].max() / sp_d["B1g"].max()
-    film_ratios.append((rs, rd))
+    rc = sp_c["A1g_scr"].max() / sp_c["B1g"].max()
+    film_ratios.append((rs, rd, rc))
     print(
         f"    {lbl:<22} mu={mu_v:.4f} eV, E_gam(M)={EgM:+6.1f} meV | "
-        f"s_pm Ascr/B1={rs:.3f} (bare {sp_s['A1g_bare'].max()/sp_s['B1g'].max():.3f}) | "
-        f"d_x2y2 Ascr/B1={rd:.3f}"
+        f"s_pm={rs:.3f} | cuprate-d={rd:.3f} | comb-B1g={rc:.3f}"
     )
 
-assert film_ratios[2][0] / film_ratios[0][0] > 18.0, "Expected >18x A1g_scr jump across gamma Lifshitz transition"
-assert all(rd < 0.08 for _, rd in film_ratios), "d_x2y2 must stay strongly screened in all film regimes"
+assert film_ratios[2][0] / film_ratios[0][0] > 18.0
+assert all(rd < 0.08 for _, rd, _ in film_ratios)
+assert film_ratios[2][2] / film_ratios[0][2] > 8.0, "Combined B1g also tracks gamma Lifshitz activation"
 
 
 # =============================================================================
@@ -847,7 +1179,6 @@ def build_trilayer_model(which, mu=0.0):
                 M[..., j, i] = v
 
     if which == "CLY":
-        # Chen-Luo-Yao PRB 110, 014503 (2024) [arXiv:2402.07196 Table II]
         st(d_t(0.867, -0.511, 0.065, -0.074), 0, 0)
         st(d_t(0.867, -0.511, 0.065, -0.074), 2, 2)
         st(d_t(1.094, -0.521, 0.069, -0.076), 1, 1)
@@ -867,7 +1198,6 @@ def build_trilayer_model(which, mu=0.0):
         st(h_t(-0.057, 0.0), 2, 4)
         st(d_t(-0.078 + mu, 0.0, 0.0, 0.0), 3, 5)
     elif which == "YW":
-        # Yang-Jiang-Wang-Lu-Wang PRB 109, L220506 (2024) [arXiv:2402.05447 Table I]
         st(d_t(0.858, -0.507, 0.069), 0, 0)
         st(d_t(0.858, -0.507, 0.069), 2, 2)
         st(d_t(1.116, -0.507, 0.063), 1, 1)
@@ -897,7 +1227,6 @@ Gam3_eV = 0.6e-3  # ~4.8 cm^-1
 f1p = 2.0 * (cx3 + cy3)
 f1m = 2.0 * (cx3 - cy3)
 
-# Published pairing models for trilayer La4Ni3O10
 D3_adj = np.zeros((Nk3, Nk3, 6, 6))
 D3_adj[..., 0, 1] = D3_adj[..., 1, 0] = D3_adj[..., 1, 2] = D3_adj[..., 2, 1] = 2.5e-3
 D3_adj[..., 3, 4] = D3_adj[..., 4, 3] = D3_adj[..., 4, 5] = D3_adj[..., 5, 4] = 5.0e-3
@@ -912,6 +1241,10 @@ D3_smfrg[..., 3, 4] = D3_smfrg[..., 4, 3] = D3_smfrg[..., 4, 5] = D3_smfrg[..., 
 
 D3_dx2y2 = np.zeros((Nk3, Nk3, 6, 6))
 D3_dx2y2[..., 0, 0] = D3_dx2y2[..., 1, 1] = D3_dx2y2[..., 2, 2] = 7.0e-3 * 0.5 * (cx3 - cy3)
+
+D3_comb_b1g = np.zeros((Nk3, Nk3, 6, 6))
+D3_comb_b1g[..., 0, 0] = D3_comb_b1g[..., 1, 1] = D3_comb_b1g[..., 2, 2] = 7.0e-3 * 0.5 * (cx3 - cy3)
+D3_comb_b1g[..., 3, 3] = D3_comb_b1g[..., 4, 4] = D3_comb_b1g[..., 5, 5] = 16.0e-3 * 0.5 * (cx3 - cy3)
 
 D3_dxy = np.zeros((Nk3, Nk3, 6, 6))
 for i in range(6):
@@ -929,10 +1262,9 @@ for which, mlabel, tune_n in [
         mu_use = brentq(lambda m: np.mean(np.sum(ev0 - m < 0, axis=-1)) * 2.0 / 3.0 - tune_n, -0.5, 0.5, xtol=1e-6)
     H3, vx3, vy3, RA3, RB1_3, RB2_3 = build_trilayer_model(which, mu=mu_use)
 
-    # Exact M_z mirror block diagonalization
     H3_m = np.einsum("ba,...bc,cd->...ad", P_mirror, H3, P_mirror)
     off_blk = np.max(np.abs(H3_m[..., :4, 4:]))
-    assert off_blk < 1e-15, f"M_z block off-diagonal nonzero: {off_blk}"
+    assert off_blk < 1e-15
     ev_e, Ue = np.linalg.eigh(H3_m[..., :4, :4])
     ev_o, Uo = np.linalg.eigh(H3_m[..., 4:, 4:])
     E3 = np.concatenate([ev_e, ev_o], axis=-1)
@@ -945,11 +1277,9 @@ for which, mlabel, tune_n in [
     w3 = np.exp(-0.5 * (E3 / 0.015) ** 2) / (np.sqrt(2.0 * np.pi) * 0.015)
     dos3 = np.sum(np.mean(w3, axis=(0, 1)))
 
-    # Verify exact w_inner(beta') == 0 and exact Delta_{beta'} == 0 for adj_s_pm
     w_in_bp = np.max(U3[..., 1, 4] ** 2 + U3[..., 4, 4] ** 2)
     Db_adj = np.einsum("...ai,...ab,...bi->...i", U3, D3_adj, U3)
-    max_D_bp_adj = np.max(np.abs(Db_adj[..., 4]))
-    assert w_in_bp < 1e-30 and max_D_bp_adj < 1e-16
+    assert w_in_bp < 1e-30 and np.max(np.abs(Db_adj[..., 4])) < 1e-16
 
     dos_bp_pct = 100.0 * np.mean(w3[..., 4]) / dos3
     print(f"\n4.{1 if which=='CLY' else 2} Model: {mlabel}")
@@ -970,51 +1300,35 @@ for which, mlabel, tune_n in [
         "B2g": R3_dia["B2g"] + 2.0 * np.sum((vx3B * vy3B) * den3, axis=-1),
     }
 
-    print(f"    {'Sheet':<9} {'DOS%':>6} {'<R_A1g>':>8} {'<B2g^2>d':>9} {'<B2g^2>IB':>10} {'IB/dia':>8}")
-    for b, nm in [(0, "gamma"), (1, "beta"), (2, "alpha"), (4, "beta'")]:
-        wb = w3[..., b]
-        db = np.mean(wb)
-        mA = np.mean(wb * R3_dia["A1g"][..., b]) / db
-        b2d = np.mean(wb * R3_dia["B2g"][..., b] ** 2) / db
-        b2i = np.mean(wb * R3_IB["B2g"][..., b] ** 2) / db
-        ratio_str = f"{b2i/b2d:7.2f}x" if b2d > 1e-6 else "   >>1e4x"
-        print(f"    {nm:<9} {100*db/dos3:6.2f} {mA:+8.3f} {b2d:9.4f} {b2i:10.4f} {ratio_str}")
-
-    # Scale SM-FRG gap to max |Delta| = 5.0 meV on active sheets
     Db_sm = np.einsum("...ai,...ab,...bi->...i", U3, D3_smfrg, U3)
     max_sm = max(np.max(np.abs(Db_sm[..., b][np.abs(E3[..., b]) < 0.02])) for b in [0, 1, 2, 4])
     Db_sm *= 5.0e-3 / max_sm
     Db_d = np.einsum("...ai,...ab,...bi->...i", U3, D3_dx2y2, U3)
+    Db_cb = np.einsum("...ai,...ab,...bi->...i", U3, D3_comb_b1g, U3)
     Db_xy = np.einsum("...ai,...ab,...bi->...i", U3, D3_dxy, U3)
-
-    print("    Sheet gap ranges [min, max] (meV):")
-    for st, Db in [("adj_s_pm", Db_adj), ("smfrg_s_pm", Db_sm), ("d_x2y2", Db_d), ("d_xy", Db_xy)]:
-        pts = [
-            f"{nm}:[{Db[...,b][np.abs(E3[...,b])<0.015].min()*1e3:+5.2f},{Db[...,b][np.abs(E3[...,b])<0.015].max()*1e3:+5.2f}]"
-            for b, nm in [(0, "gam"), (1, "bet"), (2, "alp"), (4, "bet'")]
-        ]
-        print(f"      {st:<11}: " + "  ".join(pts))
 
     for vnm, Rd in [("MO_dia", R3_dia), ("IB_w0", R3_IB)]:
         print(f"    Full-BZ Raman ({vnm}):")
-        print(f"      {'State':<11} {'B1g_pk':>7} {'Abare/B1':>9} {'Ascr/B1':>8} {'Ascr_pk':>8} {'B2g/B1g':>8} {'B2g_pk':>7}")
+        print(f"      {'State':<12} {'B1g_pk':>7} {'Abare/B1':>9} {'Ascr/B1':>8} {'Ascr_pk':>8} {'B2g/B1g':>8} {'B2g_pk':>7}")
         rec = {}
-        for st, Db in [("adj_s_pm", Db_adj), ("smfrg_s_pm", Db_sm), ("d_x2y2", Db_d), ("d_xy", Db_xy)]:
+        for st, Db in [("adj_s_pm", Db_adj), ("smfrg_s_pm", Db_sm), ("d_x2y2", Db_d), ("comb_B1g", Db_cb), ("d_xy", Db_xy)]:
             sp = compute_raman_fullbz(E3, Db, Rd, w3_eV, Gam3_eV)
             ib1, ib2 = int(np.argmax(sp["B1g"])), int(np.argmax(sp["B2g"]))
             iab, ias = int(np.argmax(sp["A1g_bare"])), int(np.argmax(sp["A1g_scr"]))
             b1m = sp["B1g"][ib1]
             rec[st] = (w3_meV[ib1], sp["A1g_scr"][ias] / b1m, sp["B2g"][ib2] / b1m, w3_meV[ib2])
             print(
-                f"      {st:<11} {w3_meV[ib1]:7.2f} {sp['A1g_bare'][iab]/b1m:9.3f} {sp['A1g_scr'][ias]/b1m:8.3f} "
+                f"      {st:<12} {w3_meV[ib1]:7.2f} {sp['A1g_bare'][iab]/b1m:9.3f} {sp['A1g_scr'][ias]/b1m:8.3f} "
                 f"{w3_meV[ias]:8.2f} {sp['B2g'][ib2]/b1m:8.3f} {w3_meV[ib2]:7.2f}"
             )
         if vnm == "MO_dia":
             assert rec["adj_s_pm"][1] > 0.65 and rec["smfrg_s_pm"][1] > 0.70
-            assert rec["d_x2y2"][1] < 0.12, f"Trilayer d_x2y2 must be strongly screened: {rec['d_x2y2'][1]}"
+            assert rec["d_x2y2"][1] < 0.12
+            assert rec["comb_B1g"][1] > 0.60, "Large-d_z2 combined B1g restores screened A1g in trilayer too"
         if vnm == "IB_w0":
-            assert rec["smfrg_s_pm"][2] > 2.0 * rec["adj_s_pm"][2], "IB B2g must distinguish gapped vs gapless beta'"
-            assert rec["smfrg_s_pm"][3] > rec["smfrg_s_pm"][0], "smfrg_s_pm IB B2g peak must lie above B1g peak"
+            assert rec["smfrg_s_pm"][2] > 2.0 * rec["adj_s_pm"][2]
+            assert rec["smfrg_s_pm"][3] > rec["smfrg_s_pm"][0]
+            assert rec["comb_B1g"][3] < 0.45 * rec["comb_B1g"][0], "Nodal comb_B1g collapses IB B2g peak energy"
 
 elapsed = time.perf_counter() - t0
 banner(f"ALL ASSERTIONS PASSED SUCCESSFULLY in {elapsed:.1f} s (zero warnings)")

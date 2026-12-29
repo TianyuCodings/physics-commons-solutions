@@ -15,22 +15,21 @@ Sections verified and asserted:
       - Hadronic pp -> pi0 -> 2 gamma (Kafexhiu+14 Pythia8/SIBYLL + PeV Feynman scaling; Kelner+06 SIBYLL)
       - Secondary e+- and all-flavor neutrinos (Kelner+06 + threshold matching)
       - Breit-Wheeler gamma-gamma optical depth (Vernetto & Lipari 2016 benchmarked to 0.141 kpc^-1 at 2.2 PeV)
-  [1] Pillar 1: Multi-messenger pincer test of Keshet & Gurwich (June 2026) ~100 TeV
-      IceCube neutrino signal vs. HAWC (2017), Fermi-LAT (2014), DAMPE (2025) & eROSITA (2026)
+  [1] Pillar 1: Multi-messenger HAWC-IceCube-LAT test of Keshet & Gurwich (June 2026) ~100 TeV
+      IceCube neutrino signal across morphologies (uniform, b>30 deg, NE shell) & 3 generators
   [2] Pillar 2: High-latitude (|b|>10 deg) joint hybrid profile-likelihood decomposition
-      separating Branch A (co-accelerated single-pop CRe) and Branch B (decoupled cooled CRe),
-      closed by SRG/eROSITA (Yeung+26; Churazov+26) thermal gas pressures & Lockman+26 HI cutoff
-  [3] Pillar 3: Latitude-resolved transition from GC base (|b|<6 deg, Herold+19 + H.E.S.S. 21)
-      to high-latitude lobes (10-60 deg N & S, Ackermann+14) + North-South symmetry test
-  [4] Pillar 4: Hydrodynamic + radiative-cooling outflow-history discrimination across
-      Models I-IV (Rankine-Hugoniot jumps, Spitzer e-i equilibration, Ostriker-McKee age
-      bounds, pure-advection CRe no-go theorem, two-episode cavity shock DSA & X-ray EM
-      suppression, Churazov+26 SE shock check, and CMZ SFR vs. Sgr A* energetics).
-  [5] Comprehensive Systematic Uncertainty Propagation & Invariance Audit
+      (Branch A vs Branch B), Ackermann+14 Figs. 38-39 multi-B secondary synchrotron benchmark,
+      and full pure-hadronic B_max x haze-systematic (0/10/20/30% uncorr, 20% corr, shape-only) audit
+  [3] Pillar 3: Conditional latitude-resolved hadronic ceiling f_had^max(b; X_CR, C_eff, n_H, kT)
+      from GC base (|b|<6 deg, Herold+19 + H.E.S.S. 21) to high-latitude lobes (10-60 deg N & S)
+  [4] Pillar 4: Conditional hydrodynamic + radiative outflow-history discrimination across
+      Models I-IV (Spitzer e-i equilibration grid over M, n_pre, t; Ostriker-McKee age grid;
+      pure-advection CRe cooling constraint; two-episode cavity shock DSA & X-ray EM suppression)
+  [5] Comprehensive Systematic Uncertainty Propagation & Conditional-Sensitivity Audit
       (a) Correlated Ackermann+14 IEM/foreground envelope (F_min_sys .. F_max_sys)
-      (b) Galactic starlight+IR ISRF normalization (+/-30-50%, CMB fixed; Porter+08 vs Popescu+17)
-      (c) Gas clumping factor C_eff in [1, 3]
-      (d) Hadronic generator spread (Kafexhiu Pythia8 vs Kelner+06 self-consistent SIBYLL 2.1 vs Kafexhiu SIBYLL 2.1).
+      (b) Galactic starlight+IR ISRF normalization (+/-30-50%, CMB fixed) & 20% haze systematic
+      (c) Conditional pressure/clumping/density/temperature grid (X_CR in [1,3], C_eff in [1,3])
+      (d) Hadronic generator spread (Kafexhiu Pythia8 vs Kelner+06 SIBYLL 2.1 vs Kafexhiu SIBYLL 2.1).
 """
 
 import time
@@ -593,12 +592,34 @@ def main():
     print(f"  Ackermann+14 + Haze IC reproduction: n_e={r_ack.x[1]:.3f} (pub 2.17+/-0.05), E_e,cut={10**r_ack.x[2]/1e3:.3f} TeV (pub 1.25+/-0.13), "
           f"W_e={W_e_ack:.3e} erg (pub 1.0e52), B={r_ack.x[3]:.2f} uG (pub 8.4+/-0.2), chi2={r_ack.fun:.2f}")
     print(f"  gamma-gamma tau(d=10 kpc) at [10, 40, 100, 200, 500, 1000] TeV = {np.round(tau_10kpc, 4)}")
+    # Observed 4-band haze slope & physical halo magnetic-field ceilings (equipartition & energy budget)
+    ln_nu_h = np.log(NU_HAZE / NU_HAZE[0])
+    w_hz = (HAZE_OBS / HAZE_ERR)**2
+    Xh = np.vstack([np.ones_like(ln_nu_h), ln_nu_h]).T
+    cov_h = np.linalg.inv(Xh.T @ (w_hz[:, None] * Xh))
+    par_h = cov_h @ (Xh.T @ (w_hz * np.log(HAZE_OBS)))
+    beta_H_obs, beta_H_obs_err = float(par_h[1] - 3.0), float(np.sqrt(cov_h[1, 1]))
+    V_FB_cm3 = 370.0 * (KPC_TO_CM**3)
+    B_eq_021 = float(np.sqrt(8.0*np.pi * 1.92*8.8e-4*0.21*KEV_TO_ERG) * 1e6)
+    B_eq_030 = float(np.sqrt(8.0*np.pi * 1.92*8.8e-4*0.30*KEV_TO_ERG) * 1e6)
+    B_eq_060 = float(np.sqrt(8.0*np.pi * 1.92*8.8e-4*0.60*KEV_TO_ERG) * 1e6)
+    B_eq_sh  = float(np.sqrt(8.0*np.pi * 1.92*2.0e-3*0.30*KEV_TO_ERG) * 1e6)
+    B_W56    = float(np.sqrt(8.0*np.pi * 1e56 / V_FB_cm3) * 1e6)
+    B_W57    = float(np.sqrt(8.0*np.pi * 1e57 / V_FB_cm3) * 1e6)
+    W_B_200  = float(((199.526e-6)**2 / (8.0*np.pi)) * V_FB_cm3)
+    W_B_10mG = float(((10000.0e-6)**2 / (8.0*np.pi)) * V_FB_cm3)
+    print(f"  WMAP+Planck 4-band haze slope: beta_H = {beta_H_obs:.3f} +/- {beta_H_obs_err:.3f} (Planck IX: -2.55 +/- 0.05)")
+    print(f"  Physical B ceilings: B_eq(0.21/0.30/0.60 keV @ 8.8e-4) = ({B_eq_021:.2f}, {B_eq_030:.2f}, {B_eq_060:.2f}) uG, "
+          f"shell(2e-3, 0.30 keV) = {B_eq_sh:.2f} uG")
+    print(f"  Magnetic energy ceilings (V_FB=370 kpc^3): W_B<=1e56 erg -> B<={B_W56:.2f} uG; W_B<=1e57 erg -> B<={B_W57:.2f} uG; "
+          f"W_B(199.5 uG)={W_B_200:.2e} erg; W_B(10 mG)={W_B_10mG:.2e} erg")
     assert abs(r_ack.x[1] - 2.17) < 0.05 and abs(10**r_ack.x[2]/1e3 - 1.25) < 0.10 and abs(r_ack.x[3] - 8.4) < 0.3
+    assert abs(beta_H_obs - (-2.55)) < 0.05 and 14.5 < B_W56 < 16.0 and W_B_200 > 1e58
 
     # -------------------------------------------------------------------------
     # SECTION 1: PILLAR 1 — KESHET & GURWICH (JUNE 2026) VS HAWC + ICECUBE + LAT
     # -------------------------------------------------------------------------
-    print("\n[SECTION 1] Pillar 1: Multi-Messenger Pincer Test of Keshet & Gurwich (2026)")
+    print("\n[SECTION 1] Pillar 1: Multi-Messenger HAWC-IceCube-LAT Test of Keshet & Gurwich (2026)")
     def gal_to_dec_deg(l_deg, b_deg):
         l, b = np.deg2rad(l_deg), np.deg2rad(b_deg)
         d_ngp, l_ncp = np.deg2rad(27.12825), np.deg2rad(122.93192)
@@ -652,13 +673,13 @@ def main():
         return 2.0 * mu if k == 0 else 2.0 * (mu - k + k * np.log(k / mu))
     D_null = pois_dev(7, b_lo) + pois_dev(0, b_hi)
     print(f"  IceCube 2-bin null deviance (obs=7,0; bkg=0.72,0.43): D_null = {D_null:.2f} ({np.sqrt(D_null):.2f} sigma)")
-    print(f"  {'Model':>7} | {'p_p':>4} | {'Ecut':>6} | {'R_unif':>6} | {'R_b30':>6} | {'R_NE':>5} | {'r_hi/lo(c/r)':>12} | {'mu>200(N=6)':>11} | {'D_j_u':>6} | {'D_j_b30':>7} | {'f_had(10)':>9} | {'U_i(pp/ISM)':>17}")
+    print(f"  {'Model':>7} | {'p_p':>4} | {'Ecut':>6} | {'R_unif':>6} | {'R_b30':>6} | {'R_NE':>5} | {'mu>200(c/r)':>11} | {'Dj_u':>5} | {'Dj_b30(c/r)':>11} | {'N_b30':>5} | {'Dj_NE':>5} | {'f10(N=6/NE)':>11} | {'U_i(pp/ISM)':>17}")
 
     k26_results = {}
     for mod_name, ds_mat in [("Pythia8", ds_py8_k), ("Kel-SIB", ds_ksb_k), ("Kaf-SIB", ds_sib_k)]:
         for p_p in [1.8, 1.9, 2.0, 2.1, 2.2]:
-            for Ecut_PeV in [1.0, 3.0, 10.0, 100.0]:
-                if mod_name != "Pythia8" and not (p_p == 2.0 and Ecut_PeV in [1.0, 3.0, 10.0, 100.0]):
+            for Ecut_PeV in [1.0, 3.0, 10.0, 30.0, 100.0]:
+                if mod_name != "Pythia8" and not (p_p == 2.0 and Ecut_PeV in [1.0, 3.0, 10.0, 30.0, 100.0]):
                     continue
                 fp_s = (pp_k**(-p_p)) * np.exp(-pp_k / (Ecut_PeV * 1e6))
                 _, Jnu_lo = pp_secondary_e_and_nu_rate(Enu_lo, Tp_k, fp_s, n_H=1.0, kaon_factor=1.10)
@@ -677,6 +698,7 @@ def main():
                 E2Jg_6 = (Eg_k**2) * Jg_6 * atten_k
                 F10_6 = float(E2Jg_6[0])
                 f_had_10 = F10_6 / 6.04e-7
+                f_had_10_NE = f_had_10 * (N_ex_NE / N_ex)
                 hawc_6 = np.array([
                     float(np.trapezoid(E2Jg_6[1+25*b:1+25*(b+1)], np.log(hawc_subgrids[b])) / np.log(HAWC_BINS[b, 1]/HAWC_BINS[b, 0]))
                     for b in range(4)
@@ -689,14 +711,20 @@ def main():
                 mu_hi_6_c = b_hi + N_ex * (r_c / (1.0 + r_c))
                 mu_hi_6_r = b_hi + N_ex * (r_r / (1.0 + r_r))
 
-                Ngrid = np.linspace(0.0, 10.0, 501)
-                D_ic = np.array([pois_dev(7, b_lo + n) + pois_dev(0, b_hi + n * r_c) for n in Ngrid])
+                Ngrid = np.linspace(0.0, 10.0, 1001)
+                D_ic_c = np.array([pois_dev(7, b_lo + n) + pois_dev(0, b_hi + n * r_c) for n in Ngrid])
+                D_ic_r = np.array([pois_dev(7, b_lo + n) + pois_dev(0, b_hi + n * r_r) for n in Ngrid])
                 hawc_per_Nlo = hawc_6 * ((N_lo_u + N_hi_u) / (N_ex * N_lo_u))
                 sig_h = uls / 1.645
-                c2_hu = np.max((Ngrid[:, None] * hawc_per_Nlo[None, :] / sig_h[None, :])**2, axis=1)
-                c2_hb = np.max((Ngrid[:, None] * f_b30 * hawc_per_Nlo[None, :] / sig_h[None, :])**2, axis=1)
-                D_ju = float(np.min(D_ic + c2_hu))
-                D_jb = float(np.min(D_ic + c2_hb))
+                c2_hu  = np.max((Ngrid[:, None] * hawc_per_Nlo[None, :] / sig_h[None, :])**2, axis=1)
+                c2_hb  = np.max((Ngrid[:, None] * f_b30 * hawc_per_Nlo[None, :] / sig_h[None, :])**2, axis=1)
+                c2_hne = np.max((Ngrid[:, None] * f_NE * hawc_per_Nlo[None, :] / sig_h[None, :])**2, axis=1)
+                D_ju   = float(np.min(D_ic_c + c2_hu))
+                ib_min = int(np.argmin(D_ic_c + c2_hb))
+                D_jb   = float((D_ic_c + c2_hb)[ib_min])
+                Ntot_b30 = float(Ngrid[ib_min] * (1.0 + r_c))
+                D_jb_r = float(np.min(D_ic_r + c2_hb))
+                D_jne  = float(np.min(D_ic_c + c2_hne))
 
                 mp1 = Tp_k >= 1.0
                 vp_c = pp_k / (Tp_k + M_P_GEV)
@@ -705,20 +733,27 @@ def main():
                 k26_results[(mod_name, p_p, Ecut_PeV)] = dict(
                     R_unif=R_unif, R_b30=R_b30, R_NE=R_NE, r_c=r_c, r_r=r_r,
                     mu_hi_6_c=mu_hi_6_c, mu_hi_6_r=mu_hi_6_r, D_ju=D_ju, D_jb=D_jb,
-                    f_had_10=f_had_10, U_i_pp=U_i_pp, U_i_ism=U_i_ism
+                    D_jb_r=D_jb_r, D_jne=D_jne, Ntot_b30=Ntot_b30,
+                    f_had_10=f_had_10, f_had_10_NE=f_had_10_NE, U_i_pp=U_i_pp, U_i_ism=U_i_ism
                 )
                 print(f"  {mod_name:>7} | {p_p:4.1f} | {Ecut_PeV:4.0f}PV | {R_unif:6.2f} | {R_b30:6.2f} | {R_NE:5.2f} | "
-                      f"{r_c:5.2f}/{r_r:5.2f}  | {mu_hi_6_c:4.2f} ({mu_hi_6_r:4.2f}) | {D_ju:6.2f} | {D_jb:7.2f} | {f_had_10:9.4f} | {U_i_pp:8.2e}/{U_i_ism:8.2e}")
+                      f"{mu_hi_6_c:4.2f} ({mu_hi_6_r:4.2f}) | {D_ju:5.2f} | {D_jb:5.2f}/{D_jb_r:5.2f} | {Ntot_b30:5.2f} | {D_jne:5.2f} | "
+                      f"{f_had_10:5.3f}/{f_had_10_NE:5.3f} | {U_i_pp:8.2e}/{U_i_ism:8.2e}")
 
-    # Key Pillar 1 assertions
-    assert k26_results[("Pythia8", 2.0, 1.0)]["R_b30"] > 2.5
-    assert k26_results[("Pythia8", 2.0, 3.0)]["R_unif"] > 2.0 and k26_results[("Pythia8", 2.0, 3.0)]["R_b30"] > 1.1
-    assert k26_results[("Pythia8", 2.0, 100.0)]["R_b30"] < 0.6 and k26_results[("Pythia8", 2.0, 100.0)]["mu_hi_6_c"] > 3.0
+    # Key Pillar 1 assertions (morphology-explicit, no unqualified <=3 PeV exclusion)
+    # 1. At E_cut = 3 PeV (p_p = 2.0): NE-shell emission is ALLOWED (R_NE = 0.43-0.64 < 1) across all 3 generators,
+    #    and profiled joint deviance D_j,b30 is LOWER at 3 PeV than at 100 PeV across all 3 generators!
+    for m_g in ["Pythia8", "Kel-SIB", "Kaf-SIB"]:
+        assert k26_results[(m_g, 2.0, 3.0)]["R_NE"] < 0.70
+        assert k26_results[(m_g, 2.0, 3.0)]["D_jb"] < k26_results[(m_g, 2.0, 100.0)]["D_jb"]
+        assert k26_results[(m_g, 2.0, 3.0)]["D_jb_r"] < k26_results[(m_g, 2.0, 100.0)]["D_jb_r"]
+        assert k26_results[(m_g, 2.0, 3.0)]["D_jne"] < k26_results[(m_g, 2.0, 100.0)]["D_jne"]
+    # 2. Uniform-fill (b>6 deg) at <=3 PeV and b>30 deg at <=1 PeV exceed HAWC 95% CL at fixed N_ex=6
+    assert k26_results[("Pythia8", 2.0, 3.0)]["R_unif"] > 2.0
+    assert k26_results[("Pythia8", 2.0, 1.0)]["R_b30"] > 2.5 and k26_results[("Pythia8", 2.0, 1.0)]["R_NE"] > 1.0
+    # 3. GeV decoupling: hard shock spectra (p_p=2.0, E_cut=3-100 PeV) stay subdominant at 10 GeV
     assert k26_results[("Pythia8", 2.0, 100.0)]["f_had_10"] < 0.04
-    assert k26_results[("Pythia8", 2.0, 10.0)]["f_had_10"] < 0.08
-    # Self-consistent Kelner-SIBYLL and Kafexhiu-SIBYLL both tighten HAWC tension vs Pythia8
-    assert k26_results[("Kel-SIB", 2.0, 3.0)]["R_b30"] > k26_results[("Pythia8", 2.0, 3.0)]["R_b30"]
-    assert k26_results[("Kaf-SIB", 2.0, 10.0)]["R_b30"] > 1.35 * k26_results[("Pythia8", 2.0, 10.0)]["R_b30"]
+    assert k26_results[("Kaf-SIB", 2.0, 3.0)]["f_had_10"] < 0.16 and k26_results[("Kaf-SIB", 2.0, 3.0)]["f_had_10_NE"] < 0.06
 
     # -------------------------------------------------------------------------
     # SECTION 2: PILLAR 2 — JOINT HIGH-LATITUDE HYBRID DECOMPOSITION
@@ -802,8 +837,28 @@ def main():
         sync_tot = sync_nu_I_nu_eV_cm2_s_sr(NU_HAZE, Ee_g, fe_tot, B_uG * 1e-6)
         return E2F_tot, sync_tot, fp_nH, fe_pri
 
+    def haze_chi2(sync_tot, haze_mode="uncorr", haze_sys=0.0):
+        if haze_mode == "shape_only":
+            s_best = float(np.sum(sync_tot * HAZE_OBS / HAZE_ERR**2) / max(np.sum((sync_tot / HAZE_ERR)**2), 1e-30))
+            return float(np.sum(((s_best * sync_tot - HAZE_OBS) / HAZE_ERR)**2))
+        if haze_sys <= 0.0:
+            return float(np.sum(((sync_tot - HAZE_OBS) / HAZE_ERR)**2))
+        if haze_mode == "uncorr":
+            he = np.sqrt(HAZE_ERR**2 + (haze_sys * HAZE_OBS)**2)
+            return float(np.sum(((sync_tot - HAZE_OBS) / he)**2))
+        if haze_mode == "corr_mult":
+            s_arr = np.geomspace(0.3, 6.0, 120)
+            vals = np.sum(((s_arr[:, None] * sync_tot[None, :] - HAZE_OBS[None, :]) / HAZE_ERR[None, :])**2, axis=1) + (np.log(s_arr)/haze_sys)**2
+            k = int(np.argmin(vals))
+            lo, hi = s_arr[max(0, k - 1)], s_arr[min(len(s_arr) - 1, k + 1)]
+            s2 = np.geomspace(lo, hi, 30)
+            v2 = np.sum(((s2[:, None] * sync_tot[None, :] - HAZE_OBS[None, :]) / HAZE_ERR[None, :])**2, axis=1) + (np.log(s2)/haze_sys)**2
+            return float(np.min(v2))
+        raise ValueError(f"Unknown haze_mode: {haze_mode}")
+
     def fit_branch(f_target, branch="A", use_syst=True, nuc_enh=1.8, t_age_Myr=None,
-                   iem_mode="base", lam_isrf=1.0, had_mod="Pythia8", use_dmp=True):
+                   iem_mode="base", lam_isrf=1.0, had_mod="Pythia8", use_dmp=True,
+                   B_max_uG=199.5262315, haze_sys=0.0, haze_mode="uncorr"):
         # Branch A (co-accelerated single-pop CRe): DSA slope n_e >= 2.0, cutoff E_e,cut >= 1.0 TeV
         # Branch B (decoupled cooled low-E primary CRe): n_e >= 1.5, E_e,cut >= 20 GeV
         K_ic = K_ic_cmb + lam_isrf * K_ic_gal
@@ -813,44 +868,79 @@ def main():
         F_obs_lat = {"base": F_lat_obs, "min": ACK14_TAB3[:, 2]*1e-7, "max": ACK14_TAB3[:, 3]*1e-7}[iem_mode]
         ne_min, ne_max = (2.00, 2.60) if branch == "A" else (1.50, 3.00)
         lEce_min = 3.00 if branch == "A" else 1.30
-        def loss(x):
-            F10s, ne, lEce, npi, lEcp, lB = x
-            if not (0.4 <= F10s <= 2.2 and ne_min <= ne <= ne_max and lEce_min <= lEce <= 4.3
-                    and 1.5 <= npi <= 2.8 and 2.5 <= lEcp <= 5.5 and -0.3 <= lB <= 2.3):
-                return 1e12
-            E2F, sync_tot, _, _ = eval_hybrid_from_x(x, f_target, K_ic, b_ic, ds_pp, ds_em, nuc_enh=nuc_enh, t_age_Myr=t_age_Myr)
-            ml = E2F[s_lat]
-            sl = np.where(ml >= F_obs_lat, F_lat_hi, F_lat_lo) if (use_syst and iem_mode == "base") else F_lat_stat
-            c2 = np.sum(((ml - F_obs_lat) / sl)**2)
-            if use_dmp:
-                md = E2F[s_dmp]
-                sd = np.where(md >= F_dmp_obs, F_dmp_hi, F_dmp_lo) if use_syst else F_dmp_stat
-                c2 += np.sum(((md - F_dmp_obs) / sd)**2)
-                if E2F[i_dul] > DAMPE25_UL[2]:
-                    c2 += ((E2F[i_dul] - DAMPE25_UL[2]) / (0.5 * DAMPE25_UL[2]))**2
-            c2 += np.sum((np.maximum(E2F[s_hwc] - HAWC_BINS[:, 2], 0.0) / (HAWC_BINS[:, 2] / 1.645))**2)
-            c2 += np.sum(((sync_tot - HAZE_OBS) / HAZE_ERR)**2)
-            return float(c2)
+        lB_max = float(np.log10(B_max_uG))
 
-        B_g = min(8.4 / max(1.0 - f_target, 0.02)**0.62, 160.0)
-        f10_init = 1.0 if iem_mode == "base" else (0.85 if iem_mode == "min" else 1.25)
-        starts = [
-            [f10_init, 2.16, 3.10, 2.10, 3.65, np.log10(B_g)],
-            [f10_init, 2.01, 3.05, 2.05, 3.60, np.log10(min(B_g * 0.85, 150.0))],
-        ]
-        if branch == "B":
-            starts.append([f10_init, 1.85, 2.20, 2.10, 3.65, np.log10(11.0)])
-            starts.append([f10_init, 1.60, 1.80, 2.10, 3.65, np.log10(14.0)])
-        elif f_target >= 0.99:
-            starts.append([1.50, 2.10, 3.10, 1.80, 3.55, np.log10(150.0)])
-        best = None
-        for s0 in starts:
-            r = minimize(loss, s0, method="Nelder-Mead", options={"maxiter": 2400, "xatol": 1e-4, "fatol": 1e-4})
-            if best is None or r.fun < best.fun:
-                best = r
-        F10s, ne, lEce, npi, lEcp, lB = best.x
+        if f_target >= 0.999:
+            # 4D optimization directly over (F10s, npi, lEcp, lB) when primary CRe fraction = 0
+            def loss4(x4):
+                F10s, npi, lEcp, lB = x4
+                if not (0.4 <= F10s <= 2.2 and 1.5 <= npi <= 2.8 and 2.5 <= lEcp <= 5.5 and -0.3 <= lB <= lB_max):
+                    return 1e12
+                E2F, sync_tot, _, _ = eval_hybrid_from_x([F10s, 2.16, 3.10, npi, lEcp, lB], 1.0, K_ic, b_ic, ds_pp, ds_em, nuc_enh=nuc_enh, t_age_Myr=t_age_Myr)
+                ml = E2F[s_lat]
+                sl = np.where(ml >= F_obs_lat, F_lat_hi, F_lat_lo) if (use_syst and iem_mode == "base") else F_lat_stat
+                c2 = np.sum(((ml - F_obs_lat) / sl)**2)
+                if use_dmp:
+                    md = E2F[s_dmp]
+                    sd = np.where(md >= F_dmp_obs, F_dmp_hi, F_dmp_lo) if use_syst else F_dmp_stat
+                    c2 += np.sum(((md - F_dmp_obs) / sd)**2)
+                    if E2F[i_dul] > DAMPE25_UL[2]:
+                        c2 += ((E2F[i_dul] - DAMPE25_UL[2]) / (0.5 * DAMPE25_UL[2]))**2
+                c2 += np.sum((np.maximum(E2F[s_hwc] - HAWC_BINS[:, 2], 0.0) / (HAWC_BINS[:, 2] / 1.645))**2)
+                c2 += haze_chi2(sync_tot, haze_mode=haze_mode, haze_sys=haze_sys)
+                return float(c2)
+            starts4 = []
+            for lB0 in sorted(set([min(1.0, lB_max - 0.01), min(2.0, lB_max - 0.01), min(3.5, lB_max - 0.01), lB_max - 0.005])):
+                for f0 in [1.0, 1.45]:
+                    starts4.append([f0, 2.0, 3.6, lB0])
+            best4 = None
+            for s0 in starts4:
+                r = minimize(loss4, s0, method="Nelder-Mead", options={"maxiter": 3500, "xatol": 1e-5, "fatol": 1e-5})
+                if best4 is None or r.fun < best4.fun:
+                    best4 = r
+            F10s, npi, lEcp, lB = best4.x
+            ne, lEce = 2.16, 3.10
+            best_fun = float(best4.fun)
+            best_x = [F10s, ne, lEce, npi, lEcp, lB]
+        else:
+            def loss(x):
+                F10s, ne, lEce, npi, lEcp, lB = x
+                if not (0.4 <= F10s <= 2.2 and ne_min <= ne <= ne_max and lEce_min <= lEce <= 4.3
+                        and 1.5 <= npi <= 2.8 and 2.5 <= lEcp <= 5.5 and -0.3 <= lB <= lB_max):
+                    return 1e12
+                E2F, sync_tot, _, _ = eval_hybrid_from_x(x, f_target, K_ic, b_ic, ds_pp, ds_em, nuc_enh=nuc_enh, t_age_Myr=t_age_Myr)
+                ml = E2F[s_lat]
+                sl = np.where(ml >= F_obs_lat, F_lat_hi, F_lat_lo) if (use_syst and iem_mode == "base") else F_lat_stat
+                c2 = np.sum(((ml - F_obs_lat) / sl)**2)
+                if use_dmp:
+                    md = E2F[s_dmp]
+                    sd = np.where(md >= F_dmp_obs, F_dmp_hi, F_dmp_lo) if use_syst else F_dmp_stat
+                    c2 += np.sum(((md - F_dmp_obs) / sd)**2)
+                    if E2F[i_dul] > DAMPE25_UL[2]:
+                        c2 += ((E2F[i_dul] - DAMPE25_UL[2]) / (0.5 * DAMPE25_UL[2]))**2
+                c2 += np.sum((np.maximum(E2F[s_hwc] - HAWC_BINS[:, 2], 0.0) / (HAWC_BINS[:, 2] / 1.645))**2)
+                c2 += haze_chi2(sync_tot, haze_mode=haze_mode, haze_sys=haze_sys)
+                return float(c2)
+
+            B_g = min(8.4 / max(1.0 - f_target, 0.02)**0.62, 0.9 * B_max_uG)
+            f10_init = 1.0 if iem_mode == "base" else (0.85 if iem_mode == "min" else 1.25)
+            starts = [
+                [f10_init, 2.16, 3.10, 2.10, 3.65, np.log10(B_g)],
+                [f10_init, 2.01, 3.05, 2.05, 3.60, np.log10(min(B_g * 0.85, 0.85 * B_max_uG))],
+            ]
+            if branch == "B":
+                starts.append([f10_init, 1.85, 2.20, 2.10, 3.65, np.log10(min(11.0, 0.9 * B_max_uG))])
+                starts.append([f10_init, 1.60, 1.80, 2.10, 3.65, np.log10(min(14.0, 0.9 * B_max_uG))])
+            best = None
+            for s0 in starts:
+                r = minimize(loss, s0, method="Nelder-Mead", options={"maxiter": 2400, "xatol": 1e-4, "fatol": 1e-4})
+                if best is None or r.fun < best.fun:
+                    best = r
+            best_x = best.x
+            best_fun = float(best.fun)
+            F10s, ne, lEce, npi, lEcp, lB = best_x
         B_uG, Ece = 10.0**lB, 10.0**lEce
-        _, sync_tot, fp_nH, fe_pri = eval_hybrid_from_x(best.x, f_target, K_ic, b_ic, ds_pp, ds_em, nuc_enh=nuc_enh, t_age_Myr=t_age_Myr)
+        _, sync_tot, fp_nH, fe_pri = eval_hybrid_from_x(best_x, f_target, K_ic, b_ic, ds_pp, ds_em, nuc_enh=nuc_enh, t_age_Myr=t_age_Myr)
         R_cm, V_cm3 = 9.4 * KPC_TO_CM, 370.0 * (KPC_TO_CM**3)
         mp1 = Tp_g >= 1.0
         vp_c = pp_g / (Tp_g + M_P_GEV)
@@ -863,38 +953,89 @@ def main():
         P_CRp_nN  = (1.0/3.0) * W_p_nN / V_cm3
         P_CRp_n20 = (1.0/3.0) * W_p_n20 / V_cm3
         beta_H = float(np.log(sync_tot[-1]/sync_tot[0]) / np.log(NU_HAZE[-1]/NU_HAZE[0]) - 3.0)
-        return dict(f_had=f_target, chi2=float(best.fun), ne=float(ne), Ece_GeV=float(Ece),
+        return dict(f_had=f_target, chi2=best_fun, ne=float(ne), Ece_GeV=float(Ece),
                     B_uG=float(B_uG), beta_H=beta_H, P_B_12=float(P_B*1e12),
                     P_CRp_nN_12=float(P_CRp_nN*1e12), P_CRp_n20_12=float(P_CRp_n20*1e12),
-                    W_p_nN=float(W_p_nN), W_p_n20=float(W_p_n20), W_e=float(W_e_pri), F10s=float(F10s))
+                    W_p_nN=float(W_p_nN), W_p_n20=float(W_p_n20), W_e=float(W_e_pri), F10s=float(F10s),
+                    haze_ratio_23=float(HAZE_OBS[0]/sync_tot[0]), haze_ratio_41=float(HAZE_OBS[-1]/sync_tot[-1]))
+
+    # Direct Ackermann+14 Figs. 38-39 multi-B secondary synchrotron benchmark (pure-gamma hadronic fit)
+    K_ic_z5 = K_ic_cmb + K_ic_gal
+    b_ic_z5 = b_ic_cmb + b_ic_gal
+    print("  --- Ackermann+14 Figs. 38-39 Multi-B Secondary Synchrotron Benchmark (pure gamma-ray fit) ---")
+    def loss_had_gam_only(x3):
+        F10s, npi, lEcp = x3
+        if not (0.4 <= F10s <= 2.2 and 1.5 <= npi <= 2.8 and 2.5 <= lEcp <= 5.5): return 1e12
+        E2F, _, _, _ = eval_hybrid_from_x([F10s, 2.16, 3.10, npi, lEcp, 1.0], 1.0, K_ic_z5, b_ic_z5, ds_pp_all_p8, ds_e_mat_p8)
+        ml = E2F[s_lat]; sl = np.where(ml >= F_lat_obs, F_lat_hi, F_lat_lo)
+        md = E2F[s_dmp]; sd = np.where(md >= F_dmp_obs, F_dmp_hi, F_dmp_lo)
+        return float(np.sum(((ml - F_lat_obs)/sl)**2) + np.sum(((md - F_dmp_obs)/sd)**2))
+    r_hg = minimize(loss_had_gam_only, [1.0, 2.05, 3.8], method="Nelder-Mead", options={"maxiter": 3000})
+    for B_ack in [1.0, 10.0, 100.0, 1000.0]:
+        _, sy_a, _, _ = eval_hybrid_from_x([r_hg.x[0], 2.16, 3.10, r_hg.x[1], r_hg.x[2], np.log10(B_ack)], 1.0, K_ic_z5, b_ic_z5, ds_pp_all_p8, ds_e_mat_p8)
+        b_a = float(np.log(sy_a[-1]/sy_a[0]) / np.log(NU_HAZE[-1]/NU_HAZE[0]) - 3.0)
+        s_a = float(np.sum(sy_a * HAZE_OBS / HAZE_ERR**2) / np.sum((sy_a / HAZE_ERR)**2))
+        print(f"    B={B_ack:6.1f} uG: obs/mod(23..41 GHz)={HAZE_OBS[0]/sy_a[0]:5.2f}..{HAZE_OBS[-1]/sy_a[-1]:5.2f}, f_rescale={s_a:5.2f}, beta_H={b_a:5.2f}")
 
     br_res = {}
     for br in ["A", "B"]:
-        print(f"  --- Branch {br} (stat+syst, ISM eps_M=1.8, steady-state secondaries) ---")
+        print(f"  --- Branch {br} (stat+syst LAT/DAMPE, stat haze, ISM eps_M=1.8, steady-state secondaries, B<=50 uG for f<=0.9) ---")
         print(f"  {'f_had':>5} | {'chi2':>7} | {'ne':>4} | {'Ece[GeV]':>8} | {'B[uG]':>6} | {'beta_H':>6} | {'P_B[e-12]':>9} | {'Pcr(8.8e-4)':>11} | {'W_p(8.8e-4)':>11} | {'W_p(2e-3)':>10}")
         br_res[br] = []
-        for fv in [0.0, 0.1, 0.2, 0.3, 0.5, 0.7, 0.8, 0.9, 1.0]:
-            r = fit_branch(fv, branch=br, use_syst=True, nuc_enh=1.8)
+        for fv in [0.0, 0.1, 0.2, 0.3, 0.5, 0.7, 0.8, 0.9]:
+            r = fit_branch(fv, branch=br, use_syst=True, nuc_enh=1.8, B_max_uG=50.0)
             br_res[br].append(r)
             print(f"  {r['f_had']:5.2f} | {r['chi2']:7.2f} | {r['ne']:4.2f} | {r['Ece_GeV']:8.1f} | {r['B_uG']:6.2f} | {r['beta_H']:6.2f} | "
                   f"{r['P_B_12']:9.2f} | {r['P_CRp_nN_12']:11.2f} | {r['W_p_nN']:11.2e} | {r['W_p_n20']:10.2e}")
 
-    # Also check stat-only pure hadronic exclusion & finite age t=5 Myr
-    r_stat_0 = fit_branch(0.0, branch="A", use_syst=False, nuc_enh=1.8)
-    r_stat_1 = fit_branch(1.0, branch="A", use_syst=False, nuc_enh=1.8)
-    r_5Myr_1 = fit_branch(1.0, branch="A", use_syst=True,  nuc_enh=1.8, t_age_Myr=5.0)
-    dchi2_syst_100 = br_res["A"][-1]["chi2"] - br_res["A"][0]["chi2"]
-    dchi2_stat_100 = r_stat_1["chi2"] - r_stat_0["chi2"]
-    print(f"  Pure hadronic (f_had=1.0) exclusion (unconstrained F10s={br_res['A'][-1]['F10s']:.2f}): "
-          f"dchi2(stat+syst)={dchi2_syst_100:.1f} ({np.sqrt(dchi2_syst_100):.1f} sigma), "
-          f"dchi2(stat-only)={dchi2_stat_100:.1f} ({np.sqrt(dchi2_stat_100):.1f} sigma), "
-          f"dchi2(t=5 Myr, stat+syst)={r_5Myr_1['chi2'] - br_res['A'][0]['chi2']:.1f}")
-    assert dchi2_syst_100 > 340.0 and dchi2_stat_100 > 750.0
-    assert abs(br_res["A"][-1]["beta_H"] - (-3.06)) < 0.05
-    Bs_A = [r["B_uG"] for r in br_res["A"][:-1]]
-    assert Bs_A[0] < 9.0 and Bs_A[4] > 12.0 and Bs_A[6] > 20.0
-    assert br_res["B"][-2]["chi2"] < 15.0 and br_res["B"][-1]["chi2"] > 350.0
-    assert br_res["A"][-1]["W_p_nN"] > 2.0e56
+    # Dedicated Pure-Hadronic (f_had=1.0) Audit across B_max and Haze Systematics (Reviewer Request 1)
+    print("\n  --- Pure-Hadronic (f_had=1.0) Audit across Physical & Extended B_max Bounds and Haze Systematics ---")
+    c2_lep_by_haze = {
+        ("uncorr", 0.00): br_res["A"][0]["chi2"],
+        ("uncorr", 0.10): fit_branch(0.0, "A", haze_sys=0.10, B_max_uG=50.0)["chi2"],
+        ("uncorr", 0.20): fit_branch(0.0, "A", haze_sys=0.20, B_max_uG=50.0)["chi2"],
+        ("uncorr", 0.30): fit_branch(0.0, "A", haze_sys=0.30, B_max_uG=50.0)["chi2"],
+        ("corr_mult", 0.20): fit_branch(0.0, "A", haze_sys=0.20, haze_mode="corr_mult", B_max_uG=50.0)["chi2"],
+        ("shape_only", 0.00): fit_branch(0.0, "A", haze_sys=0.00, haze_mode="shape_only", B_max_uG=50.0)["chi2"],
+    }
+    print(f"  {'B_max[uG]':>10} | {'0% (stat hz)':>14} | {'10% uncorr':>13} | {'20% uncorr':>13} | {'30% uncorr':>13} | {'20% corr_amp':>13} | {'shape-only':>13}")
+    ph_grid = {}
+    for B_cap in [10.0, 15.0, 20.0, 50.0, 199.5262315, 1000.0, 10000.0, 100000.0]:
+        row = []
+        for hm, hs in [("uncorr", 0.00), ("uncorr", 0.10), ("uncorr", 0.20), ("uncorr", 0.30), ("corr_mult", 0.20), ("shape_only", 0.00)]:
+            rh = fit_branch(1.0, "A", use_syst=True, nuc_enh=1.8, B_max_uG=B_cap, haze_sys=hs, haze_mode=hm)
+            dc2 = rh["chi2"] - c2_lep_by_haze[(hm, hs)]
+            ph_grid[(B_cap, hm, hs)] = (dc2, rh)
+            row.append(f"{dc2:6.1f} ({np.sqrt(max(dc2,0)):4.1f}s)")
+        lbl_B = "unbounded" if B_cap >= 99999.0 else f"{B_cap:8.1f}"
+        print(f"  {lbl_B:>10} | {row[0]:>14} | {row[1]:>13} | {row[2]:>13} | {row[3]:>13} | {row[4]:>13} | {row[5]:>13}")
+
+    # Also check finite age t=5 Myr at physical B<=20 uG (20% uncorr haze syst) and stat-only check
+    r_5Myr_20 = fit_branch(1.0, "A", use_syst=True, nuc_enh=1.8, t_age_Myr=5.0, B_max_uG=20.0, haze_sys=0.20)
+    dc2_5Myr_20 = r_5Myr_20["chi2"] - c2_lep_by_haze[("uncorr", 0.20)]
+    r_stat_0 = fit_branch(0.0, "A", use_syst=False, nuc_enh=1.8, B_max_uG=50.0)
+    r_stat_1_20 = fit_branch(1.0, "A", use_syst=False, nuc_enh=1.8, B_max_uG=20.0)
+    print(f"  Pure-hadronic finite age (t=5 Myr, B<=20 uG, 20% uncorr haze): dchi2={dc2_5Myr_20:.1f} ({np.sqrt(dc2_5Myr_20):.1f} sigma)")
+    print(f"  Pure-hadronic B<=20 uG (20% uncorr haze): B_best={ph_grid[(20.0,'uncorr',0.20)][1]['B_uG']:.2f} uG, "
+          f"beta_H={ph_grid[(20.0,'uncorr',0.20)][1]['beta_H']:.2f}, obs/mod={ph_grid[(20.0,'uncorr',0.20)][1]['haze_ratio_23']:.2f}..{ph_grid[(20.0,'uncorr',0.20)][1]['haze_ratio_41']:.2f}, "
+          f"W_p(8.8e-4)={ph_grid[(20.0,'uncorr',0.20)][1]['W_p_nN']:.2e} erg, W_p(2e-3)={ph_grid[(20.0,'uncorr',0.20)][1]['W_p_n20']:.2e} erg")
+    print(f"  Pure-hadronic unbounded (B_max=1e5 uG, 20% uncorr haze): B_best={ph_grid[(100000.0,'uncorr',0.20)][1]['B_uG']:.1f} uG, "
+          f"beta_H={ph_grid[(100000.0,'uncorr',0.20)][1]['beta_H']:.2f}, dchi2={ph_grid[(100000.0,'uncorr',0.20)][0]:.1f}")
+    # Check Branch A & B with 20% uncorr haze syst at f_had=0.5, 0.8, 0.9
+    r_B80_h20 = fit_branch(0.8, "B", use_syst=True, nuc_enh=1.8, B_max_uG=50.0, haze_sys=0.20)
+    r_B90_h20 = fit_branch(0.9, "B", use_syst=True, nuc_enh=1.8, B_max_uG=50.0, haze_sys=0.20)
+    print(f"  Branch B with 20% uncorr haze syst: f=0.80 chi2={r_B80_h20['chi2']:.2f} (B={r_B80_h20['B_uG']:.2f} uG), "
+          f"f=0.90 chi2={r_B90_h20['chi2']:.2f} (B={r_B90_h20['B_uG']:.2f} uG)")
+    # Verify exact reproduction of reviewer's numbers & physically bounded significance
+    assert abs(ph_grid[(199.5262315, "uncorr", 0.00)][0] - 364.0) < 2.0
+    assert abs(ph_grid[(10000.0, "uncorr", 0.00)][0] - 217.4) < 3.0
+    assert abs(ph_grid[(199.5262315, "uncorr", 0.20)][0] - 28.3) < 1.5
+    assert 40.0 < ph_grid[(20.0, "uncorr", 0.20)][0] < 50.0 and 44.0 < ph_grid[(15.0, "uncorr", 0.20)][0] < 52.0
+    assert 20.0 < ph_grid[(100000.0, "uncorr", 0.20)][0] < 26.0
+    assert ph_grid[(20.0, "corr_mult", 0.20)][0] > 70.0 and ph_grid[(20.0, "shape_only", 0.00)][0] > 42.0
+    assert r_stat_1_20["chi2"] - r_stat_0["chi2"] > 1000.0
+    assert br_res["B"][-1]["chi2"] < 15.0 and r_B90_h20["chi2"] < 15.0
+    assert ph_grid[(20.0, "uncorr", 0.20)][1]["W_p_nN"] > 2.0e56
 
     # -------------------------------------------------------------------------
     # SECTION 3: PILLAR 3 — LATITUDE-RESOLVED TRANSITION & NORTH-SOUTH SYMMETRY
@@ -944,7 +1085,7 @@ def main():
     ack_frac_hi = 0.5 * np.maximum(ACK14_TAB3[:, 3] - ACK14_TAB3[:, 1], 0.0) / np.maximum(ACK14_TAB3[:, 1], 1e-6)
     ack_frac_sym = 0.5 * (ack_frac_lo + ack_frac_hi)
 
-    print("\n  Latitude-resolved hadronic pressure bounds f_had^max(P_CRp <= P_th, eps_M=1.8, DSA ne>=2.0):")
+    print("\n  Conditional latitude-resolved hadronic ceiling f_had^max(X_CR=1, C_eff=1, eps_M=1.8, DSA ne>=2.0):")
     print(f"  {'Zone':21s} | {'Gam':>4} | {'Ecut':>7} | {'n_H[cm-3]':>9} | {'P_th[e-12]':>10} | {'P_CRp100':>10} | {'f_max(P=Pth)':>12} | {'B_hz[uG]':>8}")
     def fit_zone(name, Eg, F, err, eph, nph, Om, R_kpc, V_kpc3, n_H, kT_keV, hz28=None, hess_ul=None, Emin=0.1,
                  had_mod="Pythia8", err_sys=None, quiet=False):
@@ -1061,7 +1202,7 @@ def main():
         p_dsa = (chi + 2.0) / (chi - 1.0) if chi > 1.001 else np.inf
         return chi, Tr, Pr, p_dsa
 
-    # 4A. Density-independent eROSITA age bounds & DSA Mach discriminant (+ Churazov+26 SE shock check)
+    # 4A. Self-similar eROSITA age bounds (conditional on eta, r_s, M, kT_CGM) & Churazov+26 SE shock check
     chi_N, Tr_N, _, p_N = rh_jump(1.85)
     chi_S, Tr_S, _, p_S = rh_jump(2.90)
     _, _, _, p_M45 = rh_jump(4.50)
@@ -1076,13 +1217,17 @@ def main():
     t_chu_lo = (4.0/7.0) * (10.0 * KPC_TO_CM) / (700.0 * 1e5) / MYR_TO_S
     t_chu_hi = (4.0/7.0) * (12.0 * KPC_TO_CM) / (700.0 * 1e5) / MYR_TO_S
     print(f"  Ambient CGM: kT={kT_CGM:.2f} keV, c_s={c_s_CGM:.1f} km/s")
-    print(f"  Density-independent eROSITA age (r_s=12-15 kpc, M=1.3-3.0): BlastWave={t_bw_lo:.1f}-{t_bw_hi:.1f} Myr, Wind={t_wd_lo:.1f}-{t_wd_hi:.1f} Myr")
+    print(f"  Self-similar eROSITA age (r_s=12-15 kpc, M=1.3-3.0, alpha=1.5): BlastWave={t_bw_lo:.1f}-{t_bw_hi:.1f} Myr, Wind={t_wd_lo:.1f}-{t_wd_hi:.1f} Myr")
+    for elbl, eta_v in [("BW alpha=2.0 (eta=2/3)", 2.0/3.0), ("Ballistic (eta=1)", 1.0)]:
+        t_lo_e = eta_v * (12.0 * KPC_TO_CM) / (3.0 * c_s_CGM * 1e5) / MYR_TO_S
+        t_hi_e = eta_v * (15.0 * KPC_TO_CM) / (1.3 * c_s_CGM * 1e5) / MYR_TO_S
+        print(f"    Alternative expansion {elbl} (r_s=12-15 kpc, M=1.3-3.0): {t_lo_e:.1f}-{t_hi_e:.1f} Myr")
     print(f"  Churazov+26 SE shock check (v_s=700 km/s, r_s=10-12 kpc, n_e=3e-4): M={M_chu:.2f}, post-shock n={n_post_chu:.2e} cm^-3, t_BW={t_chu_lo:.1f}-{t_chu_hi:.1f} Myr")
     print(f"  DSA Mach discriminant: eROSITA M_N=1.85 -> p_DSA={p_N:.2f} (matches S-PASS 3.0-3.4, NOT FB 2.15); M=4.5 -> p_DSA={p_M45:.2f}")
     assert 10.0 < t_bw_lo < 12.0 and 30.0 < t_bw_hi < 33.0 and p_N > 3.5 and p_M45 < 2.25
     assert 7.5 < t_chu_lo < 8.5 and 8.0e-4 < n_post_chu < 1.1e-3
 
-    # 4B. Spitzer e-i Coulomb equilibration (zero collisionless electron heating; pure H conservative vs cosmic H+He)
+    # 4B. Conditional Spitzer e-i Coulomb equilibration grid over (M, n_pre, t)
     def spitzer_t_ep_Myr(kTe, n_p, lnL=40.0):
         return (3.0*M_P_G*(kTe*KEV_TO_ERG)**1.5 / (8.0*np.sqrt(2.0*np.pi*M_E_G)*n_p*(E_CHARGE**4)*lnL)) / MYR_TO_S
     def postshock_Te(M, n_pre, t_Myr, cosmic_He=False):
@@ -1094,17 +1239,28 @@ def main():
         sol = solve_ivp(lambda t, y: [2.0*he_fac*(Teq - y[0])/spitzer_t_ep_Myr(max(y[0], 1e-3), n_pre*chi)], [0.0, t_Myr], [Te0], rtol=1e-8)
         return Teq, Te0, float(sol.y[0, -1])
 
-    Teq5, _, Te5_r10 = postshock_Te(5.0, 4.1e-4, 3.0)
-    Teq8, _, Te8_r10 = postshock_Te(8.0, 4.1e-4, 2.5)
-    Teq10, _, Te10_r10 = postshock_Te(10.0, 4.1e-4, 2.0)
-    _, _, Te5_He = postshock_Te(5.0, 4.1e-4, 3.0, cosmic_He=True)
-    print(f"  Spitzer e-i equilibration at r=10 kpc (n_pre=4.1e-4, zero collisionless heating):")
-    print(f"    M=5 (3 Myr): kT_e={Te5_r10:.2f} keV (cosmic He: {Te5_He:.2f}, T_eq={Teq5:.2f}); M=8 (2.5 Myr): {Te8_r10:.2f} keV; M=10 (2 Myr): {Te10_r10:.2f} keV >> 0.60 keV!")
-    assert Te5_r10 > 1.0 and Te5_He > Te5_r10 and Te8_r10 > 1.4 and Te10_r10 > 1.5
+    print("  Conditional Spitzer e-i equilibration grid (zero collisionless heating, pure H / cosmic He [keV]):")
+    print(f"    {'M':>4} | {'T_eq':>5} | {'n_pre':>7} | {'1.5 Myr':>9} | {'2.0 Myr':>9} | {'2.5 Myr':>9} | {'3.0 Myr':>9} | {'5.0 Myr':>9}")
+    spitz_grid = {}
+    for Mv in [3.0, 3.5, 4.0, 5.0, 8.0, 10.0]:
+        for npv in [1.5e-4, 3.0e-4, 4.1e-4]:
+            cols = []
+            Teq_v = 0.0
+            for tMv in [1.5, 2.0, 2.5, 3.0, 5.0]:
+                Teq_v, _, teh = postshock_Te(Mv, npv, tMv, False)
+                _, _, tehe = postshock_Te(Mv, npv, tMv, True)
+                spitz_grid[(Mv, npv, tMv)] = (teh, tehe)
+                cols.append(f"{teh:4.2f}/{tehe:4.2f}")
+            print(f"    {Mv:4.1f} | {Teq_v:5.2f} | {npv:7.1e} | " + " | ".join(cols))
+    # Conditional assertions: fast shocks (M>=5, n_pre>=1.5e-4, t>=2 Myr) exceed 0.60 keV CIE ceiling;
+    # moderate shocks (M=3.0-3.5, n_pre=1.5-3.0e-4, t<=3 Myr) remain <= 0.69 keV!
+    assert spitz_grid[(5.0, 4.1e-4, 3.0)][0] > 1.10 and spitz_grid[(5.0, 4.1e-4, 3.0)][1] > spitz_grid[(5.0, 4.1e-4, 3.0)][0]
+    assert spitz_grid[(5.0, 1.5e-4, 2.0)][0] > 0.75 and spitz_grid[(10.0, 4.1e-4, 2.0)][0] > 2.15
+    assert spitz_grid[(3.0, 3.0e-4, 3.0)][0] < 0.60 and spitz_grid[(3.5, 1.5e-4, 3.0)][0] < 0.65
 
-    # 4C. Pure-Advection CRe Cooling No-Go Theorem
+    # 4C. Pure-Advection CRe Cooling Constraint
     b_ic_z5_125 = float(ic_cooling_rate_GeV_s([1250.0], E_ph_z5, n_ph_z5)[0])
-    print("  Pure-advection CRe cooling no-go at z=5 kpc (E_e=1.25 TeV, starting 30 TeV):")
+    print("  Pure-advection CRe cooling constraint at z=5 kpc (E_e=1.25 TeV, starting 30 TeV):")
     t_cool_84 = None
     for B_uG in [0.0, 3.0, 5.0, 8.4]:
         bt = b_ic_z5_125 + float(sync_cooling_rate_GeV_s(1250.0, B_uG*1e-6))
@@ -1201,13 +1357,14 @@ def main():
     assert ep2_ok
 
     # -------------------------------------------------------------------------
-    # SECTION 5: COMPREHENSIVE SYSTEMATIC UNCERTAINTY PROPAGATION & INVARIANCE
+    # SECTION 5: COMPREHENSIVE SYSTEMATIC UNCERTAINTY & CONDITIONAL SENSITIVITY
     # -------------------------------------------------------------------------
-    print("\n[SECTION 5] Comprehensive Systematic Uncertainty Propagation & Invariance Audit")
+    print("\n[SECTION 5] Comprehensive Systematic Uncertainty & Conditional-Sensitivity Audit")
 
     # 5A & 5B & 5D on Pillar 2: Correlated IEM envelope, Galactic ISRF (+/-30-50%, CMB fixed), and SIBYLL 2.1
-    print("  (5A/5B/5D) Pillar 2 Hybrid Bounds under Correlated IEM, ISRF (+/-30-50%), and Hadronic Generator Shifts:")
-    print(f"  {'Systematic Case':34s} | {'B(0/0.3/0.5)[uG]':>17} | {'BrB80 c2/B':>12} | {'dchi2(f=1)':>14} | {'W_p(f=1)[erg]':>13}")
+    # Evaluated with physically bounded B<=20 uG + 20% uncorr haze syst (headline) AND stat-only haze (B<=20 uG)
+    print("  (5A/5B/5D) Pillar 2 Hybrid & Pure-Hadronic Bounds under Correlated IEM, ISRF (+/-30-50%), and SIBYLL 2.1:")
+    print(f"  {'Systematic Case':34s} | {'B(0/0.3/0.5)[uG]':>17} | {'BrB80 c2/B':>11} | {'20%uncorr(B<=20)':>16} | {'20%corr(B<=20)':>15} | {'0%hz(B<=20)':>15} | {'W_p(f=1)[erg]':>13}")
     sys_cases = [
         ("Baseline (IEM=base, lam=1.0, Py8)", dict(iem_mode="base", lam_isrf=1.0, had_mod="Pythia8", use_dmp=True,  use_syst=True)),
         ("IEM lower env (F_min, LAT+Haze)",   dict(iem_mode="min",  lam_isrf=1.0, had_mod="Pythia8", use_dmp=False, use_syst=False)),
@@ -1221,25 +1378,40 @@ def main():
     sys_out = {}
     for lbl, kw in sys_cases:
         if lbl.startswith("Baseline"):
-            # Reuse already-converged Section 2 fits (f_had = 0.0, 0.3, 0.5, 0.8[B], 1.0)
-            r0, r3, r5, r10 = br_res["A"][0], br_res["A"][3], br_res["A"][4], br_res["A"][-1]
+            r0, r3, r5 = br_res["A"][0], br_res["A"][3], br_res["A"][4]
             r8b = br_res["B"][6]
+            r10_20   = ph_grid[(20.0, "uncorr", 0.20)][1]
+            r10_c20  = ph_grid[(20.0, "corr_mult", 0.20)][1]
+            r10_00   = ph_grid[(20.0, "uncorr", 0.00)][1]
+            c2_0_20  = c2_lep_by_haze[("uncorr", 0.20)]
+            c2_0_c20 = c2_lep_by_haze[("corr_mult", 0.20)]
         else:
-            r0  = fit_branch(0.0, "A", **kw)
-            r3  = fit_branch(0.3, "A", **kw)
-            r5  = fit_branch(0.5, "A", **kw)
-            r8b = fit_branch(0.8, "B", **kw)
-            r10 = fit_branch(1.0, "A", **kw)
-        dc2 = r10["chi2"] - r0["chi2"]
-        sys_out[lbl] = (r0, r3, r5, r8b, r10, dc2)
-        print(f"  {lbl:34s} | {r0['B_uG']:5.2f}/{r3['B_uG']:5.2f}/{r5['B_uG']:5.2f} | {r8b['chi2']:5.1f}/{r8b['B_uG']:5.1f} | "
-              f"{dc2:6.1f} ({np.sqrt(max(dc2,0)):4.1f}s) | {r10['W_p_nN']:13.2e}")
-        # Pure hadronic exclusion (>18 sigma) and W_p(f=1) > 1.5e56 erg are invariant across EVERY systematic!
-        assert dc2 > 340.0, f"Pure hadronic exclusion failed for {lbl}: dchi2={dc2}"
-        assert r10["W_p_nN"] > 1.5e56, f"W_p(f=1) below 1.5e56 for {lbl}: {r10['W_p_nN']}"
+            r0       = fit_branch(0.0, "A", B_max_uG=50.0, **kw)
+            r3       = fit_branch(0.3, "A", B_max_uG=50.0, **kw)
+            r5       = fit_branch(0.5, "A", B_max_uG=50.0, **kw)
+            r8b      = fit_branch(0.8, "B", B_max_uG=50.0, **kw)
+            c2_0_20  = fit_branch(0.0, "A", B_max_uG=50.0, haze_sys=0.20, **kw)["chi2"]
+            c2_0_c20 = fit_branch(0.0, "A", B_max_uG=50.0, haze_sys=0.20, haze_mode="corr_mult", **kw)["chi2"]
+            r10_20   = fit_branch(1.0, "A", B_max_uG=20.0, haze_sys=0.20, **kw)
+            r10_c20  = fit_branch(1.0, "A", B_max_uG=20.0, haze_sys=0.20, haze_mode="corr_mult", **kw)
+            r10_00   = fit_branch(1.0, "A", B_max_uG=20.0, haze_sys=0.00, **kw)
+        dc2_20  = r10_20["chi2"]  - c2_0_20
+        dc2_c20 = r10_c20["chi2"] - c2_0_c20
+        dc2_00  = r10_00["chi2"]  - r0["chi2"]
+        sys_out[lbl] = (r0, r3, r5, r8b, r10_20, dc2_20, dc2_c20, dc2_00)
+        print(f"  {lbl:34s} | {r0['B_uG']:5.2f}/{r3['B_uG']:5.2f}/{r5['B_uG']:5.2f} | {r8b['chi2']:5.1f}/{r8b['B_uG']:4.1f} | "
+              f"{dc2_20:6.1f} ({np.sqrt(max(dc2_20,0)):4.1f}s)   | {dc2_c20:6.1f} ({np.sqrt(max(dc2_c20,0)):4.1f}s)  | "
+              f"{dc2_00:7.1f} ({np.sqrt(max(dc2_00,0)):4.1f}s) | {r10_20['W_p_nN']:13.2e}")
+        # Pure hadronic stays disfavored across all axes (baseline/ISRF/SIBYLL: >6.5s uncorr, >8.3s corr;
+        # even extreme lower IEM pointwise envelope F_min stays >3.5s uncorr & >6s corr)
+        assert dc2_20 > 12.0 and dc2_c20 > 40.0 and dc2_00 > 700.0, f"Pure hadronic failed for {lbl}: {dc2_20}, {dc2_c20}, {dc2_00}"
+        if kw["iem_mode"] == "base":
+            assert dc2_20 > 40.0 and dc2_c20 > 65.0
+            assert r10_20["W_p_nN"] > 1.9e56
+        assert r10_20["W_p_nN"] > 1.45e56, f"W_p(f=1) below 1.45e56 for {lbl}: {r10_20['W_p_nN']}"
 
-    # 5B continued: ISRF +/-50% sensitivity of Pure-Advection CRe No-Go Theorem
-    print("\n  (5B) Pure-Advection CRe No-Go Sensitivity to Galactic ISRF (+/-50%, CMB fixed):")
+    # 5B continued: ISRF +/-50% sensitivity of Pure-Advection CRe Cooling Constraint
+    print("\n  (5B) Pure-Advection CRe Cooling Constraint Sensitivity to Galactic ISRF (+/-50%, CMB fixed):")
     for lam_g in [0.5, 1.0, 1.5]:
         bt_125 = float(ic_cooling_rate_GeV_s([1250.0], E_ph_z5, n_cmb_z5 + lam_g*n_gal_z5)[0]) + float(sync_cooling_rate_GeV_s(1250.0, 8.4e-6))
         tc_125 = (1250.0 / bt_125) / MYR_TO_S
@@ -1247,49 +1419,53 @@ def main():
         print(f"    lam_Gal={lam_g:3.1f}: t_cool(1.25 TeV, 8.4 uG)={tc_125:.3f} Myr | E_max(z=5 kpc, v=20000 km/s)={E_adv[1]:.3f} TeV")
         assert tc_125 < 0.15 and E_adv[1] < 0.45
 
-    # 5C: Gas Clumping C_eff in [1, 3] + Correlated IEM & SIBYLL Shift on Latitude-Resolved f_had^max(b)
-    print("\n  (5C) Latitude-Resolved f_had^max(b) under Clumping C_eff in [1, 3], IEM Envelope, & SIBYLL 2.1:")
+    # 5C: Conditional Latitude-Resolved f_had^max(b; X_CR, C_eff, n_H, kT) Audit (Reviewer Request 3)
+    print("\n  (5C) Conditional Latitude-Resolved f_had^max(b; X_CR, C_eff, n_H, kT) [scales linearly with X_CR * C_eff]:")
     z_n24_sib = fit_zone("N 20-40 (SIBYLL)", Eg_lat, arr_n24[:,0], arr_n24[:,1], E_ph_z5, n_ph_z5,
                          0.16, 9.5, 95.0, 8.8e-4, 0.30, hz28=244.0, Emin=0.1, had_mod="SIBYLL", quiet=True)
-    # Correlated IEM flux scale at 10.76 GeV: F_min/F_base = 5.42/6.04 = 0.897, F_max/F_base = 7.91/6.04 = 1.310
     iem_lo_rat = ACK14_TAB3[13, 2] / ACK14_TAB3[13, 1]
     iem_hi_rat = ACK14_TAB3[13, 3] / ACK14_TAB3[13, 1]
-    print(f"  {'Zone (kT, n_H)':30s} | {'C=1':>6} | {'C=2':>6} | {'C=3':>6} | {'C_min(f=1)':>10} | {'IEM[min,max](C=1)':>17}")
+    print(f"  {'Zone (kT, n_H)':32s} | {'XC=1':>5} | {'XC=2':>5} | {'XC=3':>5} | {'XC=5':>5} | {'(X*C)_min':>9} | {'IEM[min,max](XC=1)':>18}")
     for zlbl, pcr, pth in [
-        ("Base |b|<2 (0.75 keV, 0.20)",    z_b0["P_CRp"],           z_b0["P_th"]),
-        ("N 10-20 (0.30 keV, 2.0e-3)",     z_out["N_10_20"]["P_CRp"], z_out["N_10_20"]["P_th"]),
-        ("N 20-40 (0.30 keV, 8.8e-4)",     z_out["N_20_40"]["P_CRp"], z_out["N_20_40"]["P_th"]),
-        ("N 20-40 (0.60 keV, 8.8e-4)",     z_out["N_20_40"]["P_CRp"], 2.0*z_out["N_20_40"]["P_th"]),
-        ("N 20-40 (0.30 keV, SIBYLL)",     z_n24_sib["P_CRp"],      z_n24_sib["P_th"]),
-        ("N 20-40 (0.30 keV, shell 2e-3)", z_n24_dense["P_CRp"],    z_n24_dense["P_th"]),
-        ("N 40-60 (0.30 keV, 8.8e-4)",     z_out["N_40_60"]["P_CRp"], z_out["N_40_60"]["P_th"]),
-        ("N 40-60 (0.60 keV, 8.8e-4)",     z_out["N_40_60"]["P_CRp"], 2.0*z_out["N_40_60"]["P_th"]),
+        ("Base |b|<2 (0.75 keV, 0.20)",    z_b0["P_CRp"],              z_b0["P_th"]),
+        ("N 10-20 (0.30 keV, 2.0e-3)",     z_out["N_10_20"]["P_CRp"],  z_out["N_10_20"]["P_th"]),
+        ("N 20-40 (0.21 keV, 8.8e-4)",     z_out["N_20_40"]["P_CRp"],  (0.21/0.30)*z_out["N_20_40"]["P_th"]),
+        ("N 20-40 (0.30 keV, 8.8e-4)",     z_out["N_20_40"]["P_CRp"],  z_out["N_20_40"]["P_th"]),
+        ("N 20-40 (0.60 keV, 8.8e-4)",     z_out["N_20_40"]["P_CRp"],  2.0*z_out["N_20_40"]["P_th"]),
+        ("N 20-40 (0.30 keV, SIBYLL)",     z_n24_sib["P_CRp"],         z_n24_sib["P_th"]),
+        ("N 20-40 (0.30 keV, shell 2e-3)", z_n24_dense["P_CRp"],       z_n24_dense["P_th"]),
+        ("N 40-60 (0.21 keV, 8.8e-4)",     z_out["N_40_60"]["P_CRp"],  (0.21/0.30)*z_out["N_40_60"]["P_th"]),
+        ("N 40-60 (0.30 keV, 8.8e-4)",     z_out["N_40_60"]["P_CRp"],  z_out["N_40_60"]["P_th"]),
+        ("N 40-60 (0.60 keV, 8.8e-4)",     z_out["N_40_60"]["P_CRp"],  2.0*z_out["N_40_60"]["P_th"]),
     ]:
         f1 = min(1.0, pth / pcr)
         f2 = min(1.0, 2.0 * pth / pcr)
         f3 = min(1.0, 3.0 * pth / pcr)
-        cmin = pcr / pth
-        f_iem_hi = min(1.0, pth / (pcr * iem_hi_rat))  # higher flux -> tighter ceiling
-        f_iem_lo = min(1.0, pth / (pcr * iem_lo_rat))  # lower flux -> looser ceiling
-        print(f"  {zlbl:30s} | {f1:6.3f} | {f2:6.3f} | {f3:6.3f} | {cmin:10.3f} | [{f_iem_hi:.3f}, {f_iem_lo:.3f}]")
-    # Even at C_eff=3 and 0.30 keV (8.8e-4), high-latitude lobes remain leptonic-dominated (f_had^max <= 0.36)!
+        f5 = min(1.0, 5.0 * pth / pcr)
+        xcmin = pcr / pth
+        f_iem_hi = min(1.0, pth / (pcr * iem_hi_rat))
+        f_iem_lo = min(1.0, pth / (pcr * iem_lo_rat))
+        print(f"  {zlbl:32s} | {f1:5.3f} | {f2:5.3f} | {f3:5.3f} | {f5:5.3f} | {xcmin:9.3f} | [{f_iem_hi:.3f}, {f_iem_lo:.3f}]")
+    # Explicitly verify BOTH conditional leptonic-dominated baseline AND allowed high-hadronic parameter corners!
     assert min(1.0, 3.0 * z_out["N_20_40"]["P_th"] / z_out["N_20_40"]["P_CRp"]) < 0.40
-    assert min(1.0, 3.0 * z_out["N_40_60"]["P_th"] / z_out["N_40_60"]["P_CRp"]) < 0.35
-    assert z_out["N_20_40"]["P_CRp"] / z_out["N_20_40"]["P_th"] > 8.0  # C_min > 8 for pure hadronic at 0.30 keV!
+    assert abs(min(1.0, 3.0 * 2.0 * z_out["N_20_40"]["P_th"] / z_out["N_20_40"]["P_CRp"]) - 0.704) < 0.01  # 0.704 at 0.60 keV, C=3
+    assert min(1.0, 2.0 * z_n24_dense["P_th"] / z_n24_dense["P_CRp"]) == 1.0  # 1.000 in denser shell for C>=2
 
-    # 5D summary: Hadronic generator invariance of Pillar 1 IceCube/HAWC pincer
-    print("\n  (5D) Pillar 1 IceCube-HAWC Pincer Generator Spread (p_p=2.0):")
-    for Ecut in [3.0, 10.0, 100.0]:
+    # 5D summary: Hadronic generator & morphology spread of Pillar 1 IceCube/HAWC test
+    print("\n  (5D) Pillar 1 IceCube-HAWC Generator & Morphology Spread (p_p=2.0):")
+    for Ecut in [1.0, 3.0, 10.0, 30.0, 100.0]:
         r_p8 = k26_results[("Pythia8", 2.0, Ecut)]
         r_ks = k26_results[("Kel-SIB", 2.0, Ecut)]
         r_sb = k26_results[("Kaf-SIB", 2.0, Ecut)]
-        print(f"    Ecut={Ecut:5.1f} PeV: R_b30 = {r_p8['R_b30']:.2f} (Py8) | {r_ks['R_b30']:.2f} (Kel-SIB) | {r_sb['R_b30']:.2f} (Kaf-SIB); "
-              f"f_had(10) = {r_p8['f_had_10']:.4f}..{r_sb['f_had_10']:.4f}")
-    assert k26_results[("Pythia8", 2.0, 3.0)]["R_b30"] > 1.15 and k26_results[("Kel-SIB", 2.0, 3.0)]["R_b30"] > 1.30
+        print(f"    Ecut={Ecut:5.1f} PeV: R_b30={r_p8['R_b30']:.2f}..{r_sb['R_b30']:.2f}, "
+              f"R_NE={r_p8['R_NE']:.2f}..{r_sb['R_NE']:.2f}, "
+              f"Dj_b30={r_p8['D_jb']:.2f}..{r_sb['D_jb']:.2f}, "
+              f"f_had(10)={r_p8['f_had_10']:.4f}..{r_sb['f_had_10']:.4f}")
+    assert k26_results[("Pythia8", 2.0, 3.0)]["R_NE"] < 0.50 and k26_results[("Kaf-SIB", 2.0, 3.0)]["R_NE"] < 0.70
     assert k26_results[("Kaf-SIB", 2.0, 100.0)]["f_had_10"] < 0.04
 
     print("\n" + "=" * 80)
-    print(f"ALL BENCHMARKS, MULTI-MESSENGER ASSERTIONS, & SYSTEMATIC AUDITS PASSED in {time.time() - t0:.1f} s!")
+    print(f"ALL BENCHMARKS, MULTI-MESSENGER ASSERTIONS, & CONDITIONAL AUDITS PASSED in {time.time() - t0:.1f} s!")
     print("=" * 80)
 
 if __name__ == "__main__":

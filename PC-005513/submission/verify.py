@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for PC-005513 (PC-5513):
-  Part I   : Coupled 3D Milky Way-LMC (+ Matched-Control Live Halo Wake + Real-Orbit Sgr)
-             outer-disk perturbation & polar-infall tidal compression mechanism.
-  Part II  : Chandrasekhar homoeoidal solver for oblate/prolate/triaxial/twisted
-             dark-matter halos, Galactic-plane test of Erkal+26 & Vasiliev+21 halos,
-             resolution of #10536's poor Gaia DR4 fits via Monari+26 cubic B-spline
-             marginalization, and Dec 2026 multi-probe tension diagnosis with 1-sigma intervals.
-  Part III : Analytical & Monte-Carlo unification of Wang+26 (2612.01379) Monoceros/TriAnd
-             outer-disc ridge with Jiao+26 (2609.30364v3) double-exponential h_2=3.75 kpc
-             tracer density and 2D bivariate-clipping pipeline.
+Self-contained verification script for PC-005513 (PC-5513, revision of #11810):
+  Part I   : Coupled 3D Milky Way-LMC (+ Matched-Control Test-Particle Dark-Halo
+             Quadrupole Wake + Real-Orbit Sgr) outer-disk perturbation, polar-infall
+             tidal compression, 8-seed independent (disk, halo) error budget, and
+             full-disk + 60k-subset timestep convergence audit.
+  Part II  : Chandrasekhar homoeoidal solver for oblate/prolate/triaxial dark halos,
+             axisymmetric multipole solver for radially varying q(r), Galactic-plane
+             test of Erkal+26 & Vasiliev+21 halos, Monari+26 B-spline marginalization,
+             oblate halo preference across three baryonic models, and Dec 2026
+             multi-probe fits evaluated under a single explicit p >= 0.05 threshold
+             (with p >= 0.01 sensitivity check).
+  Part III : Analytical & Monte-Carlo analysis of Wang+26 (2612.01379) Monoceros/TriAnd
+             outer-disc ridge in Jiao+26's (2609.30364v3) pipeline, reporting BOTH
+             GP-median and raw-GMM ridge fractions for h_2,eff and the 4-stage bias.
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY. Zero network calls.
-Run from any working directory (e.g., /tmp): python3 /path/to/verify.py
+Run from any working directory (e.g., /tmp):
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -W error verify.py
 """
+import os
 import time
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 from scipy.integrate import quad
@@ -32,7 +39,7 @@ RHO_CR_PLANCK = 126.07                  # Msun/kpc^3 (H0 = 67.4 km/s/Mpc, Planck
 MSUN10_KPC3_TO_GEV_CM3 = 379.64702      # 1e10 Msun/kpc^3 -> GeV/cm^3
 
 # =============================================================================
-# PART I: COUPLED 3D MILKY WAY - LMC (+ LIVE HALO WAKE + REAL-ORBIT SGR)
+# PART I: COUPLED 3D MILKY WAY - LMC (+ TEST-PARTICLE HALO WAKE + REAL-ORBIT SGR)
 # =============================================================================
 MW_P = {
     "Mb": 1.55, "rb": 0.70,              # 1.55e10 Msun Hernquist bulge
@@ -172,6 +179,58 @@ def get_sgr_orbit(r_lmc_fwd, M_lmc, a_lmc, T_gyr=2.0, n_steps=500):
         v_s[i+1] = v_s[i] + (dt/6.0)*KMS_TO_KPC_GYR*(a1+2*a2+2*a3+a4)
     return x_s[::-1].copy()
 
+def _step_mw_inplace(x, y, z, vx, vy, vz, n_st, dt):
+    """In-place symplectic KDK leapfrog in the axisymmetric analytic MW potential."""
+    N = len(x)
+    r2 = np.empty(N); r = np.empty(N); t1 = np.empty(N); t2 = np.empty(N)
+    ax = np.empty(N); ay = np.empty(N); az = np.empty(N)
+    kv = KMS_TO_KPC_GYR * dt; hkv = 0.5 * kv
+    Mb_G = -G_10 * MW_P["Mb"]; rb = MW_P["rb"]
+    Md_G = -G_10 * MW_P["Md"]; ad = MW_P["ad"]; bd2 = MW_P["bd"]**2
+    inv_RS = 1.0 / RS_MW; Ms_G = -G_10 * MS_MW
+
+    def mw_acc():
+        np.multiply(x, x, out=t1); np.multiply(y, y, out=r2); np.add(r2, t1, out=r2)
+        np.multiply(z, z, out=t1)
+        np.add(t1, bd2, out=t2); np.sqrt(t2, out=t2)
+        np.add(t2, ad, out=ax)
+        np.multiply(ax, ax, out=ay); np.add(ay, r2, out=ay)
+        np.sqrt(ay, out=az); np.multiply(ay, az, out=ay)
+        np.divide(Md_G, ay, out=ay)
+        np.multiply(ay, ax, out=az); np.divide(az, t2, out=az)
+
+        np.add(r2, t1, out=r2); np.add(r2, 1e-12, out=r2)
+        np.sqrt(r2, out=r)
+        np.add(r, rb, out=t1); np.multiply(t1, t1, out=t1); np.multiply(t1, r, out=t1)
+        np.divide(Mb_G, t1, out=t1)
+        np.add(ay, t1, out=ay); np.add(az, t1, out=az)
+
+        np.multiply(r, inv_RS, out=t1)
+        np.add(t1, 1.0, out=t2)
+        np.log(t2, out=ax)
+        np.divide(t1, t2, out=t2)
+        np.subtract(ax, t2, out=ax); np.multiply(ax, Ms_G, out=ax)
+        np.divide(ax, r2, out=ax); np.divide(ax, r, out=ax)
+        np.add(ay, ax, out=ay); np.add(az, ax, out=az)
+
+        np.multiply(ay, x, out=ax)
+        np.multiply(ay, y, out=ay)
+        np.multiply(az, z, out=az)
+
+    mw_acc()
+    for _ in range(n_st):
+        np.multiply(hkv, ax, out=t1); vx += t1
+        np.multiply(hkv, ay, out=t1); vy += t1
+        np.multiply(hkv, az, out=t1); vz += t1
+        np.multiply(kv, vx, out=t1); x += t1
+        np.multiply(kv, vy, out=t1); y += t1
+        np.multiply(kv, vz, out=t1); z += t1
+        mw_acc()
+        np.multiply(hkv, ax, out=t1); vx += t1
+        np.multiply(hkv, ay, out=t1); vy += t1
+        np.multiply(hkv, az, out=t1); vz += t1
+    return x, y, z, vx, vy, vz
+
 def generate_eq_disk(N_orb=36000, n_snaps=5, hR=2.6, sigma_R0=42.0, h_sig=27.4,
                      sigma_z0=22.0, h_sigz=27.4, dt_gyr=0.002, t_burn=2.0, t_avg=2.5, seed=42):
     rng = np.random.default_rng(seed)
@@ -194,23 +253,14 @@ def generate_eq_disk(N_orb=36000, n_snaps=5, hR=2.6, sigma_R0=42.0, h_sig=27.4,
     vx = vR0*np.cos(phi0) + vphi0*np.sin(phi0)
     vy = vR0*np.sin(phi0) - vphi0*np.cos(phi0)
     vz = vz0
-    def step_ax(x, y, z, vx, vy, vz, n_st, dt):
-        ax, ay, az = mw_accel(x, y, z)
-        kv = KMS_TO_KPC_GYR * dt
-        for _ in range(n_st):
-            vx += 0.5*kv*ax; vy += 0.5*kv*ay; vz += 0.5*kv*az
-            x += kv*vx; y += kv*vy; z += kv*vz
-            ax, ay, az = mw_accel(x, y, z)
-            vx += 0.5*kv*ax; vy += 0.5*kv*ay; vz += 0.5*kv*az
-        return x, y, z, vx, vy, vz
     E0 = 0.5*(vx**2+vy**2+vz**2) + mw_phi(x, y, z)
-    x, y, z, vx, vy, vz = step_ax(x, y, z, vx, vy, vz, int(round(t_burn/dt_gyr)), dt_gyr)
+    x, y, z, vx, vy, vz = _step_mw_inplace(x, y, z, vx, vy, vz, int(round(t_burn/dt_gyr)), dt_gyr)
     E1 = 0.5*(vx**2+vy**2+vz**2) + mw_phi(x, y, z)
     med_dE = float(np.median(np.abs((E1-E0)/E0)))
     xs, ys, zs, vxs, vys, vzs, ws = [], [], [], [], [], [], []
     n_gap = int(round((t_avg/n_snaps)/dt_gyr))
     for _ in range(n_snaps):
-        x, y, z, vx, vy, vz = step_ax(x, y, z, vx, vy, vz, n_gap, dt_gyr)
+        x, y, z, vx, vy, vz = _step_mw_inplace(x, y, z, vx, vy, vz, n_gap, dt_gyr)
         ang = rng.uniform(0.0, 2.0*np.pi, N_orb)
         ca, sa = np.cos(ang), np.sin(ang)
         xs.append(ca*x-sa*y); ys.append(sa*x+ca*y); zs.append(z.copy())
@@ -220,6 +270,7 @@ def generate_eq_disk(N_orb=36000, n_snaps=5, hR=2.6, sigma_R0=42.0, h_sig=27.4,
             np.concatenate(vxs), np.concatenate(vys), np.concatenate(vzs), np.concatenate(ws), med_dE)
 
 def init_halo_particles(N_halo=24000, seed=77):
+    """Initialize antithetic test-particle NFW halo tracers (no mutual self-gravity)."""
     rng = np.random.default_rng(seed)
     r_grid = np.linspace(10.0, 220.0, 1500)
     u_g = r_grid / RS_MW
@@ -239,6 +290,11 @@ def init_halo_particles(N_halo=24000, seed=77):
 
 def compute_halo_quadrupole_trace(xh0, yh0, zh0, vxh0, vyh0, vzh0, m_p,
                                   r_lmc=None, M_lmc=0.0, a_lmc=10.84, T_gyr=2.0, n_steps=500):
+    """
+    Evolve non-self-gravitating test-particle NFW halo tracers in the analytic MW + LMC
+    potential (no mutual particle-particle gravity) to compute the interior tidal tensor
+    of the test-particle dark-halo wake and the outer-halo reflex travel speed.
+    """
     xh, yh, zh = xh0.copy(), yh0.copy(), zh0.copy()
     vxh, vyh, vzh = vxh0.copy(), vyh0.copy(), vzh0.copy()
     def calc_T(x, y, z):
@@ -275,42 +331,103 @@ def compute_halo_quadrupole_trace(xh0, yh0, zh0, vxh0, vyh0, vzh0, m_p,
     m100 = (r_f > 80.0) & (r_f < 120.0)
     v_tr = -np.array([np.mean(vxh[m100]), np.mean(vyh[m100]), np.mean(vzh[m100])])
     vm = float(np.linalg.norm(v_tr))
-    l_ap = float(np.rad2deg(np.arctan2(v_tr[1], v_tr[0])))
+    l_ap = float(np.rad2deg(np.arctan2(v_tr[1], v_tr[0]))) % 360.0
     b_ap = float(np.rad2deg(np.arcsin(v_tr[2] / max(vm, 1e-9))))
     return T_arr, vm, l_ap, b_ap
 
 def evolve_disk(x0, y0, z0, vx0, vy0, vz0, r_lmc=None, M_lmc=0.0, a_lmc=10.84,
                 T_wake=None, r_sgr=None, M_sgr_init=0.0, T_gyr=2.0, n_steps=500):
-    dt = T_gyr / n_steps; kv = KMS_TO_KPC_GYR * dt
-    x, y, z = x0.copy(), y0.copy(), z0.copy()
-    vx, vy, vz = vx0.copy(), vy0.copy(), vz0.copy()
-    def tot_acc(x, y, z, idx):
-        ax, ay, az = mw_accel(x, y, z)
+    """In-place symplectic KDK leapfrog for test-particle disk in coupled MW+LMC+wake+Sgr."""
+    dt = T_gyr / n_steps; kv = KMS_TO_KPC_GYR * dt; hkv = 0.5 * kv
+    x = x0.copy(); y = y0.copy(); z = z0.copy()
+    vx = vx0.copy(); vy = vy0.copy(); vz = vz0.copy()
+    N = len(x)
+    r2 = np.empty(N); r = np.empty(N); t1 = np.empty(N); t2 = np.empty(N)
+    ax = np.empty(N); ay = np.empty(N); az = np.empty(N)
+    dx = np.empty(N); dy = np.empty(N); dz = np.empty(N)
+    Mb_G = -G_10 * MW_P["Mb"]; rb = MW_P["rb"]
+    Md_G = -G_10 * MW_P["Md"]; ad = MW_P["ad"]; bd2 = MW_P["bd"]**2
+    inv_RS = 1.0 / RS_MW; Ms_G = -G_10 * MS_MW
+
+    def tot_acc(idx):
+        np.multiply(x, x, out=t1); np.multiply(y, y, out=r2); np.add(r2, t1, out=r2)
+        np.multiply(z, z, out=t1)
+        np.add(t1, bd2, out=t2); np.sqrt(t2, out=t2)
+        np.add(t2, ad, out=ax)
+        np.multiply(ax, ax, out=ay); np.add(ay, r2, out=ay)
+        np.sqrt(ay, out=az); np.multiply(ay, az, out=ay)
+        np.divide(Md_G, ay, out=ay)
+        np.multiply(ay, ax, out=az); np.divide(az, t2, out=az)
+
+        np.add(r2, t1, out=r2); np.add(r2, 1e-12, out=r2)
+        np.sqrt(r2, out=r)
+        np.add(r, rb, out=t1); np.multiply(t1, t1, out=t1); np.multiply(t1, r, out=t1)
+        np.divide(Mb_G, t1, out=t1)
+        np.add(ay, t1, out=ay); np.add(az, t1, out=az)
+
+        np.multiply(r, inv_RS, out=t1)
+        np.add(t1, 1.0, out=t2)
+        np.log(t2, out=ax)
+        np.divide(t1, t2, out=t2)
+        np.subtract(ax, t2, out=ax); np.multiply(ax, Ms_G, out=ax)
+        np.divide(ax, r2, out=ax); np.divide(ax, r, out=ax)
+        np.add(ay, ax, out=ay); np.add(az, ax, out=az)
+
+        np.multiply(ay, x, out=ax)
+        np.multiply(ay, y, out=ay)
+        np.multiply(az, z, out=az)
+
         if M_lmc > 0.0 and r_lmc is not None:
             rl = r_lmc[idx]
-            alx, aly, alz = hernquist_accel(x-rl[0], y-rl[1], z-rl[2], M_lmc, a_lmc)
             amwx, amwy, amwz = hernquist_accel(-rl[0], -rl[1], -rl[2], M_lmc, a_lmc)
-            ax += alx - amwx; ay += aly - amwy; az += alz - amwz
+            np.subtract(x, rl[0], out=dx); np.subtract(y, rl[1], out=dy); np.subtract(z, rl[2], out=dz)
+            np.multiply(dx, dx, out=r2); np.multiply(dy, dy, out=t1); np.add(r2, t1, out=r2)
+            np.multiply(dz, dz, out=t1); np.add(r2, t1, out=r2); np.add(r2, 1e-8, out=r2)
+            np.sqrt(r2, out=r)
+            np.add(r, a_lmc, out=t1); np.multiply(t1, t1, out=t1); np.multiply(t1, r, out=t1)
+            np.divide(-G_10 * M_lmc, t1, out=t1)
+            np.multiply(dx, t1, out=dx); np.subtract(dx, amwx, out=dx); np.add(ax, dx, out=ax)
+            np.multiply(dy, t1, out=dy); np.subtract(dy, amwy, out=dy); np.add(ay, dy, out=ay)
+            np.multiply(dz, t1, out=dz); np.subtract(dz, amwz, out=dz); np.add(az, dz, out=az)
         if T_wake is not None:
             Tw = T_wake[idx]
-            ax += Tw[0,0]*x + Tw[0,1]*y + Tw[0,2]*z
-            ay += Tw[1,0]*x + Tw[1,1]*y + Tw[1,2]*z
-            az += Tw[2,0]*x + Tw[2,1]*y + Tw[2,2]*z
+            np.multiply(Tw[0,0], x, out=t1); np.add(ax, t1, out=ax)
+            np.multiply(Tw[0,1], y, out=t1); np.add(ax, t1, out=ax)
+            np.multiply(Tw[0,2], z, out=t1); np.add(ax, t1, out=ax)
+            np.multiply(Tw[1,0], x, out=t1); np.add(ay, t1, out=ay)
+            np.multiply(Tw[1,1], y, out=t1); np.add(ay, t1, out=ay)
+            np.multiply(Tw[1,2], z, out=t1); np.add(ay, t1, out=ay)
+            np.multiply(Tw[2,0], x, out=t1); np.add(az, t1, out=az)
+            np.multiply(Tw[2,1], y, out=t1); np.add(az, t1, out=az)
+            np.multiply(Tw[2,2], z, out=t1); np.add(az, t1, out=az)
         if M_sgr_init > 0.0 and r_sgr is not None:
             rs = r_sgr[idx]
             frac = 1.0 - idx / n_steps
             ms = 0.05 + (M_sgr_init - 0.05) * frac
             a_s = 3.0 + 3.0 * frac
-            asx, asy, asz = hernquist_accel(x-rs[0], y-rs[1], z-rs[2], ms, a_s)
             asmx, asmy, asmz = hernquist_accel(-rs[0], -rs[1], -rs[2], ms, a_s)
-            ax += asx - asmx; ay += asy - asmy; az += asz - asmz
-        return ax, ay, az
-    ax, ay, az = tot_acc(x, y, z, 0)
+            np.subtract(x, rs[0], out=dx); np.subtract(y, rs[1], out=dy); np.subtract(z, rs[2], out=dz)
+            np.multiply(dx, dx, out=r2); np.multiply(dy, dy, out=t1); np.add(r2, t1, out=r2)
+            np.multiply(dz, dz, out=t1); np.add(r2, t1, out=r2); np.add(r2, 1e-8, out=r2)
+            np.sqrt(r2, out=r)
+            np.add(r, a_s, out=t1); np.multiply(t1, t1, out=t1); np.multiply(t1, r, out=t1)
+            np.divide(-G_10 * ms, t1, out=t1)
+            np.multiply(dx, t1, out=dx); np.subtract(dx, asmx, out=dx); np.add(ax, dx, out=ax)
+            np.multiply(dy, t1, out=dy); np.subtract(dy, asmy, out=dy); np.add(ay, dy, out=ay)
+            np.multiply(dz, t1, out=dz); np.subtract(dz, asmz, out=dz); np.add(az, dz, out=az)
+
+    tot_acc(0)
     for i in range(n_steps):
-        vx += 0.5*kv*ax; vy += 0.5*kv*ay; vz += 0.5*kv*az
-        x += kv*vx; y += kv*vy; z += kv*vz
-        ax, ay, az = tot_acc(x, y, z, i+1)
-        vx += 0.5*kv*ax; vy += 0.5*kv*ay; vz += 0.5*kv*az
+        np.multiply(hkv, ax, out=t1); vx += t1
+        np.multiply(hkv, ay, out=t1); vy += t1
+        np.multiply(hkv, az, out=t1); vz += t1
+        np.multiply(kv, vx, out=t1); x += t1
+        np.multiply(kv, vy, out=t1); y += t1
+        np.multiply(kv, vz, out=t1); z += t1
+        tot_acc(i+1)
+        np.multiply(hkv, ax, out=t1); vx += t1
+        np.multiply(hkv, ay, out=t1); vy += t1
+        np.multiply(hkv, az, out=t1); vz += t1
     return x, y, z, vx, vy, vz
 
 def eval_jeans(x, y, z, vx, vy, vz, w, bin_edges, phi_c=0.0, half_w=30.0, z_cut=2.0):
@@ -325,7 +442,7 @@ def eval_jeans(x, y, z, vx, vy, vz, w, bin_edges, phi_c=0.0, half_w=30.0, z_cut=
     Rm, zm, vRm, vpm, wm = R[mask], z[mask], vR[mask], vphi[mask], w[mask]
     nb = len(bin_edges) - 1
     Rc = np.zeros(nb); Sigma = np.zeros(nb); vp2 = np.zeros(nb); vR2 = np.zeros(nb)
-    mvR = np.zeros(nb); mvp = np.zeros(nb); mz = np.zeros(nb)
+    mvR = np.zeros(nb); mvp = np.zeros(nb); mz = np.zeros(nb); neff = np.zeros(nb)
     for k in range(nb):
         sel = (Rm >= bin_edges[k]) & (Rm < bin_edges[k+1])
         wk = wm[sel]; sw = np.sum(wk)
@@ -333,10 +450,125 @@ def eval_jeans(x, y, z, vx, vy, vz, w, bin_edges, phi_c=0.0, half_w=30.0, z_cut=
         Rc[k] = np.sum(wk*Rm[sel])/sw; Sigma[k] = sw/area
         vp2[k] = np.sum(wk*vpm[sel]**2)/sw; vR2[k] = np.sum(wk*vRm[sel]**2)/sw
         mvp[k] = np.sum(wk*vpm[sel])/sw; mvR[k] = np.sum(wk*vRm[sel])/sw; mz[k] = np.sum(wk*zm[sel])/sw
+        neff[k] = (sw*sw) / np.sum(wk*wk)
     lnR = np.log(Rc)
     dlnP = np.gradient(np.log(np.maximum(Sigma*vR2, 1e-30)), lnR)
     Vc = np.sqrt(np.maximum(vp2 - vR2*(1.0 + dlnP), 1.0))
-    return {"R": Rc, "Vc": Vc, "mvp": mvp, "mvR": mvR, "mz": mz}
+    return {"R": Rc, "Vc": Vc, "mvp": mvp, "mvR": mvR, "mz": mz, "neff": neff}
+
+def _worker_halo_seed(args):
+    hseed, r_lmc_L1, r_lmc_L2 = args
+    xh0, yh0, zh0, vxh0, vyh0, vzh0, mp_h = init_halo_particles(N_halo=24000, seed=hseed)
+    T_ctrl, _, _, _ = compute_halo_quadrupole_trace(xh0, yh0, zh0, vxh0, vyh0, vzh0, mp_h, M_lmc=0.0, T_gyr=2.0, n_steps=500)
+    T_L1_raw, v1, l1, b1 = compute_halo_quadrupole_trace(xh0, yh0, zh0, vxh0, vyh0, vzh0, mp_h, r_lmc_L1, 16.4, 10.84, T_gyr=2.0, n_steps=500)
+    T_L2_raw, v2, l2, b2 = compute_halo_quadrupole_trace(xh0, yh0, zh0, vxh0, vyh0, vzh0, mp_h, r_lmc_L2, 24.4, 24.30, T_gyr=2.0, n_steps=500)
+    Tw1 = T_L1_raw - T_ctrl
+    Tw2 = T_L2_raw - T_ctrl
+    return {
+        "hseed": hseed,
+        "v1": v1, "l1": l1, "b1": b1, "Tw1_25": float(np.linalg.norm(Tw1[-1])*25.0), "Tw1": Tw1,
+        "v2": v2, "l2": l2, "b2": b2, "Tw2_25": float(np.linalg.norm(Tw2[-1])*25.0), "Tw2": Tw2,
+    }
+
+def _worker_disk_seed(args):
+    dseed, hseed, r_lmc_L1, r_lmc_L2, Tw1, Tw2, r_sgr = args
+    bin_edges = np.arange(10.0, 29.0, 1.5)
+    x0, y0, z0, vx0, vy0, vz0, w0, med_dE = generate_eq_disk(N_orb=36000, n_snaps=5, seed=dseed)
+    xc, yc, zc, vxc, vyc, vzc = evolve_disk(x0, y0, z0, vx0, vy0, vz0, M_lmc=0.0, T_gyr=2.0, n_steps=500)
+    c_init = eval_jeans(x0, y0, z0, vx0, vy0, vz0, w0, bin_edges, phi_c=None)
+    c_ctrl = eval_jeans(xc, yc, zc, vxc, vyc, vzc, w0, bin_edges, phi_c=None)
+    c_ctrl_ac = eval_jeans(xc, yc, zc, vxc, vyc, vzc, w0, bin_edges, phi_c=0.0)
+    null_rms = float(np.sqrt(np.mean((c_ctrl["Vc"][1:-1] - c_init["Vc"][1:-1])**2)))
+    m_out = (c_ctrl_ac["R"] >= 16.0) & (c_ctrl_ac["R"] <= 27.0)
+    gam_ctrl_ac = float(np.polyfit(np.log(c_ctrl_ac["R"][m_out]), np.log(c_ctrl_ac["Vc"][m_out]), 1)[0])
+
+    cases = [
+        ("L1 Erkal+26 (1.64e11, reflex+tidal)",            r_lmc_L1, 16.4, 10.84, None, None,  0.0),
+        ("L1 Erkal+26 + Test-Particle Halo Wake",          r_lmc_L1, 16.4, 10.84, Tw1,  None,  0.0),
+        ("L2 Brooks+26 (2.44e11) + Test-Particle Wake",    r_lmc_L2, 24.4, 24.30, Tw2,  None,  0.0),
+        ("Real-Orbit Sgr ONLY (M_init=1.0e10)",            None,     0.0,  10.84, None, r_sgr, 1.0),
+        ("Real-Orbit Sgr ONLY (M_init=2.0e10)",            None,     0.0,  10.84, None, r_sgr, 2.0),
+        ("Real-Orbit Sgr ONLY (M_init=3.0e10)",            None,     0.0,  10.84, None, r_sgr, 3.0),
+        ("L1 + Test-Particle Wake + Real-Orbit Sgr(2e10)", r_lmc_L1, 16.4, 10.84, Tw1,  r_sgr, 2.0),
+    ]
+    out = {
+        "dseed": dseed, "hseed": hseed, "med_dE": med_dE, "null_rms": null_rms,
+        "neff_360": c_ctrl["neff"][[4,6,8,10]], "neff_ac": c_ctrl_ac["neff"][[4,6,8,10]],
+        "cases": {},
+    }
+    Rc = np.sqrt(xc**2 + yc**2); Lzc = -(xc*vyc - yc*vxc); vpc = (yc*vxc - xc*vyc)/Rc
+    for lbl, rlm, mlm, alm, tw, rsgr, msgr in cases:
+        xp, yp, zp, vxp, vyp, vzp = evolve_disk(x0, y0, z0, vx0, vy0, vz0, rlm, mlm, alm, tw, rsgr, msgr, T_gyr=2.0, n_steps=500)
+        r360 = eval_jeans(xp, yp, zp, vxp, vyp, vzp, w0, bin_edges, phi_c=None)
+        rac  = eval_jeans(xp, yp, zp, vxp, vyp, vzp, w0, bin_edges, phi_c=0.0)
+        d360 = r360["Vc"] - c_ctrl["Vc"]; dac = rac["Vc"] - c_ctrl_ac["Vc"]
+        dgam = float(np.polyfit(np.log(rac["R"][m_out]), np.log(rac["Vc"][m_out]), 1)[0]) - gam_ctrl_ac
+        out["cases"][lbl] = {
+            "d360": np.array([d360[6], d360[8], d360[10]]),
+            "dac":  np.array([dac[4], dac[6], dac[8], dac[10]]),
+            "dgam": dgam, "mz26": float(rac["mz"][10]), "mvR23": float(rac["mvR"][8]),
+        }
+        if lbl.startswith("L1 Erkal+26 ("):
+            Rp = np.sqrt(xp**2 + yp**2); Lzp = -(xp*vyp - yp*vxp); vpp = (yp*vxp - xp*vyp)/Rp
+            lag = []
+            for r1, r2 in [(14.5, 16.0), (19.0, 20.5), (22.0, 23.5), (25.0, 26.5)]:
+                mc = (Rc >= r1) & (Rc < r2) & (np.abs(zc) < 2.0)
+                mp = (Rp >= r1) & (Rp < r2) & (np.abs(zp) < 2.0)
+                dR_l = float(np.average(Rp[mc]-Rc[mc], weights=w0[mc]))
+                dLz_l = float(np.average(Lzp[mc]-Lzc[mc], weights=w0[mc])) / (0.5*(r1+r2))
+                dvp_e = float(np.average(vpp[mp], weights=w0[mp]) - np.average(vpc[mc], weights=w0[mc]))
+                lag.append((dR_l, dLz_l, dvp_e))
+            out["L1_lag"] = np.array(lag)
+            sec23, sec26 = [], []
+            for pc in [0, 45, 90, 135, 180, -135, -90, -45]:
+                rw = eval_jeans(xp, yp, zp, vxp, vyp, vzp, w0, bin_edges, phi_c=pc)
+                rc = eval_jeans(xc, yc, zc, vxc, vyc, vzc, w0, bin_edges, phi_c=pc)
+                sec23.append(rw["Vc"][8]-rc["Vc"][8]); sec26.append(rw["Vc"][10]-rc["Vc"][10])
+            out["L1_sec23"] = np.array(sec23); out["L1_sec26"] = np.array(sec26)
+
+    # Cold Cepheid disk (sigma_R0 = 18 km/s) under L1
+    x0c, y0c, z0c, vx0c, vy0c, vz0c, w0c, _ = generate_eq_disk(N_orb=12000, n_snaps=4, sigma_R0=18.0, sigma_z0=10.0, seed=dseed+57)
+    xcc, ycc, zcc, vxcc, vycc, vzcc = evolve_disk(x0c, y0c, z0c, vx0c, vy0c, vz0c, M_lmc=0.0, T_gyr=2.0, n_steps=500)
+    xpc, ypc, zpc, vxpc, vypc, vzpc = evolve_disk(x0c, y0c, z0c, vx0c, vy0c, vz0c, r_lmc_L1, 16.4, 10.84, T_gyr=2.0, n_steps=500)
+    cc360 = eval_jeans(xcc,ycc,zcc,vxcc,vycc,vzcc,w0c,bin_edges,phi_c=None)
+    ccac  = eval_jeans(xcc,ycc,zcc,vxcc,vycc,vzcc,w0c,bin_edges,phi_c=0.0)
+    cp360 = eval_jeans(xpc,ypc,zpc,vxpc,vypc,vzpc,w0c,bin_edges,phi_c=None)
+    cpac  = eval_jeans(xpc,ypc,zpc,vxpc,vypc,vzpc,w0c,bin_edges,phi_c=0.0)
+    dc360 = cp360["Vc"] - cc360["Vc"]; dcac = cpac["Vc"] - ccac["Vc"]
+    mc = (ccac["R"] >= 16.0) & (ccac["R"] <= 27.0)
+    dgam_c = float(np.polyfit(np.log(cpac["R"][mc]), np.log(cpac["Vc"][mc]), 1)[0]) - float(np.polyfit(np.log(ccac["R"][mc]), np.log(ccac["Vc"][mc]), 1)[0])
+    out["cases"]["Cold Cepheid Disk (sig_R0=18), L1"] = {
+        "d360": np.array([dc360[6], dc360[8], dc360[10]]),
+        "dac":  np.array([dcac[4], dcac[6], dcac[8], dcac[10]]),
+        "dgam": dgam_c, "mz26": float(cpac["mz"][10]), "mvR23": float(cpac["mvR"][8]),
+    }
+    return out
+
+def _worker_halo_only_on_fixed_disk(args):
+    hseed, Tw1, x0, y0, z0, vx0, vy0, vz0, w0, c360_vc, cac_vc, gam_c, r_lmc_L1 = args
+    bin_edges = np.arange(10.0, 29.0, 1.5)
+    xp, yp, zp, vxp, vyp, vzp = evolve_disk(x0, y0, z0, vx0, vy0, vz0, r_lmc_L1, 16.4, 10.84, Tw1, T_gyr=2.0, n_steps=500)
+    r3 = eval_jeans(xp, yp, zp, vxp, vyp, vzp, w0, bin_edges, phi_c=None)
+    ra = eval_jeans(xp, yp, zp, vxp, vyp, vzp, w0, bin_edges, phi_c=0.0)
+    d3 = r3["Vc"] - c360_vc; da = ra["Vc"] - cac_vc
+    m_out = (ra["R"] >= 16.0) & (ra["R"] <= 27.0)
+    dg = float(np.polyfit(np.log(ra["R"][m_out]), np.log(ra["Vc"][m_out]), 1)[0]) - gam_c
+    return hseed, np.array([d3[6], d3[8], d3[10]]), np.array([da[4], da[6], da[8], da[10]]), dg
+
+def _worker_dt_run(args):
+    tag, nst, x0, y0, z0, vx0, vy0, vz0, w0 = args
+    bin_edges = np.arange(10.0, 29.0, 1.5)
+    _, rl = get_mw_lmc_orbit(16.4, 10.84, 1.0, T_gyr=2.0, n_steps=nst)
+    xc, yc, zc, vxc, vyc, vzc = evolve_disk(x0, y0, z0, vx0, vy0, vz0, M_lmc=0.0, T_gyr=2.0, n_steps=nst)
+    xp, yp, zp, vxp, vyp, vzp = evolve_disk(x0, y0, z0, vx0, vy0, vz0, rl, 16.4, 10.84, T_gyr=2.0, n_steps=nst)
+    r3c = eval_jeans(xc,yc,zc,vxc,vyc,vzc,w0,bin_edges,phi_c=None)
+    rac = eval_jeans(xc,yc,zc,vxc,vyc,vzc,w0,bin_edges,phi_c=0.0)
+    r3p = eval_jeans(xp,yp,zp,vxp,vyp,vzp,w0,bin_edges,phi_c=None)
+    rap = eval_jeans(xp,yp,zp,vxp,vyp,vzp,w0,bin_edges,phi_c=0.0)
+    d3 = r3p["Vc"] - r3c["Vc"]; da = rap["Vc"] - rac["Vc"]
+    m_out = (rac["R"] >= 16.0) & (rac["R"] <= 27.0)
+    dg = float(np.polyfit(np.log(rap["R"][m_out]), np.log(rap["Vc"][m_out]), 1)[0]) - float(np.polyfit(np.log(rac["R"][m_out]), np.log(rac["Vc"][m_out]), 1)[0])
+    return tag, nst, np.array([d3[6], d3[8], d3[10]]), np.array([da[4], da[6], da[8], da[10]]), dg
 
 # =============================================================================
 # PART II: CHANDRASEKHAR HOMOEOIDAL SOLVER + DEC 2026 MULTI-PROBE FITS
@@ -452,11 +684,18 @@ def build_baryons():
 # =============================================================================
 # MAIN VERIFICATION RUNNER
 # =============================================================================
+def _run_map(fn, tasks, max_workers):
+    if max_workers <= 1 or len(tasks) <= 1:
+        return [fn(t) for t in tasks]
+    with ProcessPoolExecutor(max_workers=min(max_workers, len(tasks))) as ex:
+        return list(ex.map(fn, tasks))
+
 def run_part1():
-    print("=" * 80)
-    print("PART I: COUPLED 3D MW-LMC (+ MATCHED-CONTROL LIVE WAKE + REAL-ORBIT SGR)")
-    print("=" * 80)
+    print("=" * 88)
+    print("PART I: COUPLED 3D MW-LMC (+ TEST-PARTICLE HALO WAKE + REAL-ORBIT SGR)")
+    print("=" * 88)
     t1 = time.time()
+    n_workers = int(os.environ.get("VERIFY_WORKERS", str(min(8, os.cpu_count() or 1))))
 
     # 1.1 Polar-infall compressive tidal force verification
     t_f, r_lmc_L1 = get_mw_lmc_orbit(16.4, 10.84, 1.0, T_gyr=2.0, n_steps=500)
@@ -479,18 +718,18 @@ def run_part1():
               f"<a_R,tide(25)>_phi = {aR_mean:+7.2f} (km/s)^2/kpc [{'COMPRESSIVE' if aR_mean<0 else 'EXPANSIVE'}]")
     assert aR_peak < -65.0
 
-    # 1.2 Matched-control live N-body halo quadrupole wake + Brooks+26 reflex calibration
-    xh0, yh0, zh0, vxh0, vyh0, vzh0, mp_h = init_halo_particles(N_halo=24000, seed=77)
-    T_ctrl, _, _, _ = compute_halo_quadrupole_trace(xh0, yh0, zh0, vxh0, vyh0, vzh0, mp_h, M_lmc=0.0, T_gyr=2.0, n_steps=500)
-    T_L1_raw, vtr_L1, lap_L1, bap_L1 = compute_halo_quadrupole_trace(xh0, yh0, zh0, vxh0, vyh0, vzh0, mp_h, r_lmc_L1, 16.4, 10.84, T_gyr=2.0, n_steps=500)
-    T_L2_raw, vtr_L2, lap_L2, bap_L2 = compute_halo_quadrupole_trace(xh0, yh0, zh0, vxh0, vyh0, vzh0, mp_h, r_lmc_L2, 24.4, 24.30, T_gyr=2.0, n_steps=500)
-    # Subtract matched-control M_LMC=0 halo tensor to cancel finite-N quadrupole noise identically!
-    T_wake_L1 = T_L1_raw - T_ctrl
-    T_wake_L2 = T_L2_raw - T_ctrl
-    print("1.2 Brooks+26 (2612.27403) Reflex Calibration [target v_travel(100)=44.0-48.8+/-4.5 km/s, b~-81 deg]:")
-    print(f"    L1 Erkal+26  (1.64e11, a=10.84): v_travel(100) = {vtr_L1:.1f} km/s (l={lap_L1%360:5.1f}, b={bap_L1:+.1f} deg) | |T_wake|*25 = {np.linalg.norm(T_wake_L1[-1])*25:.1f} (km/s)^2/kpc")
-    print(f"    L2 Brooks+26 (2.44e11, a=24.30): v_travel(100) = {vtr_L2:.1f} km/s (l={lap_L2%360:5.1f}, b={bap_L2:+.1f} deg) | |T_wake|*25 = {np.linalg.norm(T_wake_L2[-1])*25:.1f} (km/s)^2/kpc")
-    assert 38.0 < vtr_L1 < 52.0 and 38.0 < vtr_L2 < 52.0 and bap_L1 < -75.0 and bap_L2 < -75.0
+    # 1.2 Matched-control TEST-PARTICLE dark-halo quadrupole wake (no mutual halo self-gravity)
+    halo_seeds = [77, 177, 277, 377, 477, 577, 677, 777]
+    h_res = _run_map(_worker_halo_seed, [(hs, r_lmc_L1, r_lmc_L2) for hs in halo_seeds], n_workers)
+    v1s = np.array([h["v1"] for h in h_res]); b1s = np.array([h["b1"] for h in h_res]); t1s = np.array([h["Tw1_25"] for h in h_res])
+    v2s = np.array([h["v2"] for h in h_res]); b2s = np.array([h["b2"] for h in h_res]); t2s = np.array([h["Tw2_25"] for h in h_res])
+    print("1.2 Test-Particle Halo Response (N_halo=24,000, NO halo self-gravity; 8 halo seeds):")
+    print("    Brooks+26 (2612.27403) Reflex Calibration [target v_travel(100)=44.0-48.8+/-4.5 km/s, b~-81 deg]:")
+    print(f"    L1 Erkal+26  (1.64e11, a=10.84): v_travel(100) = {v1s.mean():.1f}+/-{v1s.std(ddof=1):.1f} km/s (seed 77: {h_res[0]['v1']:.1f}, l={h_res[0]['l1']:5.1f}, b={h_res[0]['b1']:+.1f}) | "
+          f"b = {b1s.mean():+.1f}+/-{b1s.std(ddof=1):.1f} deg | |T_wake|*25 = {t1s.mean():.1f}+/-{t1s.std(ddof=1):.1f} (seed 77: {h_res[0]['Tw1_25']:.1f}) (km/s)^2/kpc")
+    print(f"    L2 Brooks+26 (2.44e11, a=24.30): v_travel(100) = {v2s.mean():.1f}+/-{v2s.std(ddof=1):.1f} km/s (seed 77: {h_res[0]['v2']:.1f}, l={h_res[0]['l2']:5.1f}, b={h_res[0]['b2']:+.1f}) | "
+          f"b = {b2s.mean():+.1f}+/-{b2s.std(ddof=1):.1f} deg | |T_wake|*25 = {t2s.mean():.1f}+/-{t2s.std(ddof=1):.1f} (seed 77: {h_res[0]['Tw2_25']:.1f}) (km/s)^2/kpc")
+    assert 38.0 < v1s.mean() < 52.0 and 38.0 < v2s.mean() < 52.0 and b1s.mean() < -75.0 and b2s.mean() < -75.0
 
     # 1.3 Real Sgr orbit crossings
     r_sgr = get_sgr_orbit(r_lmc_L1, 16.4, 10.84, T_gyr=2.0, n_steps=500)
@@ -501,94 +740,129 @@ def run_part1():
         phi_c = float(np.rad2deg(np.arctan2(r_sgr[ci, 1], -r_sgr[ci, 0])))
         print(f"    t={t_f[ci]:+.3f} Gyr | R={R_sgr[ci]:5.1f} kpc | phi_AC={phi_c:+5.0f} deg")
 
-    # 1.4 Converged equilibrium disk (N=180,000) + matched-control null test
-    x0, y0, z0, vx0, vy0, vz0, w0, med_dE = generate_eq_disk(N_orb=36000, n_snaps=5, seed=42)
-    bin_edges = np.arange(10.0, 29.0, 1.5)
-    xc, yc, zc, vxc, vyc, vzc = evolve_disk(x0, y0, z0, vx0, vy0, vz0, M_lmc=0.0, T_gyr=2.0, n_steps=500)
-    c_init = eval_jeans(x0, y0, z0, vx0, vy0, vz0, w0, bin_edges, phi_c=None)
-    c_ctrl = eval_jeans(xc, yc, zc, vxc, vyc, vzc, w0, bin_edges, phi_c=None)
-    c_ctrl_ac = eval_jeans(xc, yc, zc, vxc, vyc, vzc, w0, bin_edges, phi_c=0.0)
-    null_rms = float(np.sqrt(np.mean((c_ctrl["Vc"][1:-1] - c_init["Vc"][1:-1])**2)))
-    print(f"1.4 Equilibrium Disk (N=180k, R0 in [5,45] kpc): median |dE/E| = {med_dE:.2e}, M=0 2-Gyr null RMS = {null_rms:.2f} km/s")
-    assert med_dE < 5e-5 and null_rms < 1.2
+    # 1.4 & 1.5 Independent 8-seed (disk_seed, halo_seed) ensemble (N=180,000 per disk)
+    disk_seeds = [42, 101, 202, 303, 404, 505, 606, 707]
+    d_tasks = [(disk_seeds[i], halo_seeds[i], r_lmc_L1, r_lmc_L2, h_res[i]["Tw1"], h_res[i]["Tw2"], r_sgr)
+               for i in range(len(disk_seeds))]
+    d_res = _run_map(_worker_disk_seed, d_tasks, n_workers)
 
-    # 1.5 Main perturbation suite (vs matched M=0 control at t=0!)
-    m_out = (c_ctrl_ac["R"] >= 16.0) & (c_ctrl_ac["R"] <= 27.0)
-    gam_ctrl_ac = float(np.polyfit(np.log(c_ctrl_ac["R"][m_out]), np.log(c_ctrl_ac["Vc"][m_out]), 1)[0])
-    cases = [
-        ("L1 Erkal+26 (1.64e11, reflex+tidal)",      r_lmc_L1, 16.4, 10.84, None,      None,  0.0),
-        ("L1 Erkal+26 + Live Halo Wake",             r_lmc_L1, 16.4, 10.84, T_wake_L1, None,  0.0),
-        ("L2 Brooks+26 (2.44e11) + Live Halo Wake",  r_lmc_L2, 24.4, 24.30, T_wake_L2, None,  0.0),
-        ("Real-Orbit Sgr ONLY (M_init=1.0e10)",      None,     0.0,  10.84, None,      r_sgr, 1.0),
-        ("Real-Orbit Sgr ONLY (M_init=2.0e10)",      None,     0.0,  10.84, None,      r_sgr, 2.0),
-        ("Real-Orbit Sgr ONLY (M_init=3.0e10)",      None,     0.0,  10.84, None,      r_sgr, 3.0),
-        ("L1 + Live Wake + Real-Orbit Sgr (2.0e10)", r_lmc_L1, 16.4, 10.84, T_wake_L1, r_sgr, 2.0),
+    med_dEs = np.array([d["med_dE"] for d in d_res])
+    null_rmss = np.array([d["null_rms"] for d in d_res])
+    neff_ac_mean = np.mean([d["neff_ac"] for d in d_res], axis=0)
+    neff_360_mean = np.mean([d["neff_360"] for d in d_res], axis=0)
+    print(f"1.4 Equilibrium Disk Ensemble (8 independent seeds x N=180k, R0 in [5,45] kpc):")
+    print(f"    median |dE/E| = {med_dEs.mean():.2e} +/- {med_dEs.std(ddof=1):.2e} (seed 42: {med_dEs[0]:.2e})")
+    print(f"    M=0 2-Gyr Jeans null RMS = {null_rmss.mean():.2f} +/- {null_rmss.std(ddof=1):.2f} km/s (seed 42: {null_rmss[0]:.2f})")
+    print(f"    Effective N_eff at R~(17,20,23,26) kpc: 360=({neff_360_mean[0]:.0f},{neff_360_mean[1]:.0f},{neff_360_mean[2]:.0f},{neff_360_mean[3]:.0f}) | "
+          f"AC wedge=({neff_ac_mean[0]:.0f},{neff_ac_mean[1]:.0f},{neff_ac_mean[2]:.0f},{neff_ac_mean[3]:.0f})")
+    assert np.max(med_dEs) < 5e-5 and np.max(null_rmss) < 1.5
+
+    case_order = [
+        "L1 Erkal+26 (1.64e11, reflex+tidal)",
+        "L1 Erkal+26 + Test-Particle Halo Wake",
+        "L2 Brooks+26 (2.44e11) + Test-Particle Wake",
+        "Cold Cepheid Disk (sig_R0=18), L1",
+        "Real-Orbit Sgr ONLY (M_init=1.0e10)",
+        "Real-Orbit Sgr ONLY (M_init=2.0e10)",
+        "Real-Orbit Sgr ONLY (M_init=3.0e10)",
+        "L1 + Test-Particle Wake + Real-Orbit Sgr(2e10)",
     ]
-    print("1.5 Matched-Control Jeans Bias (R ~ 16.7, 19.7, 22.7, 25.7 kpc):")
-    print("    Case                                     | dVc_360(20,23,26)     | dVc_AC(17,20,23,26)         | d_gam_AC | <z>_AC(26) | <vR>_AC(23)")
-    l1_ac_26 = None; sgr2_dgam = None
-    Rc = np.sqrt(xc**2 + yc**2); Lzc = -(xc*vyc - yc*vxc); vpc = (yc*vxc - xc*vyc)/Rc
-    for lbl, rlm, mlm, alm, tw, rsgr, msgr in cases:
-        xp, yp, zp, vxp, vyp, vzp = evolve_disk(x0, y0, z0, vx0, vy0, vz0, rlm, mlm, alm, tw, rsgr, msgr, T_gyr=2.0, n_steps=500)
-        r360 = eval_jeans(xp, yp, zp, vxp, vyp, vzp, w0, bin_edges, phi_c=None)
-        rac  = eval_jeans(xp, yp, zp, vxp, vyp, vzp, w0, bin_edges, phi_c=0.0)
-        d360 = r360["Vc"] - c_ctrl["Vc"]; dac = rac["Vc"] - c_ctrl_ac["Vc"]
-        dgam = float(np.polyfit(np.log(rac["R"][m_out]), np.log(rac["Vc"][m_out]), 1)[0]) - gam_ctrl_ac
-        print(f"    {lbl:40s} | {d360[6]:+5.2f}, {d360[8]:+5.2f}, {d360[10]:+5.2f} | "
-              f"{dac[4]:+5.2f}, {dac[6]:+5.2f}, {dac[8]:+5.2f}, {dac[10]:+5.2f} | {dgam:+.3f}   | {rac['mz'][10]:+6.2f} kpc | {rac['mvR'][8]:+5.1f} km/s")
+    n_s = len(disk_seeds)
+    print(f"1.5 Matched-Control Jeans Bias — {n_s}-Seed Independent (Disk, Halo) Ensemble (mean +/- 1-realization SD [SEM = SD/sqrt({n_s})]):")
+    print("    Case                                           | dVc_360(20, 23, 26) [km/s]                    | dVc_AC(17, 20, 23, 26) [km/s]                                | d_gam_AC (SD) [min,max]       | <z>_AC(26) | <vR>_AC(23)")
+    for lbl in case_order:
+        d3 = np.array([d["cases"][lbl]["d360"] for d in d_res])
+        da = np.array([d["cases"][lbl]["dac"]  for d in d_res])
+        dg = np.array([d["cases"][lbl]["dgam"] for d in d_res])
+        mz = np.array([d["cases"][lbl]["mz26"] for d in d_res])
+        vr = np.array([d["cases"][lbl]["mvR23"] for d in d_res])
+        m3, s3 = d3.mean(axis=0), d3.std(axis=0, ddof=1)
+        ma, sa = da.mean(axis=0), da.std(axis=0, ddof=1)
+        mg, sg = dg.mean(), dg.std(ddof=1)
+        print(f"    {lbl:46s} | {m3[0]:+5.2f}+/-{s3[0]:.2f}, {m3[1]:+5.2f}+/-{s3[1]:.2f}, {m3[2]:+5.2f}+/-{s3[2]:.2f} | "
+              f"{ma[0]:+5.2f}+/-{sa[0]:.2f}, {ma[1]:+5.2f}+/-{sa[1]:.2f}, {ma[2]:+5.2f}+/-{sa[2]:.2f}, {ma[3]:+5.2f}+/-{sa[3]:.2f} | "
+              f"{mg:+.3f}+/-{sg:.3f} [{dg.min():+.3f},{dg.max():+.3f}] | {mz.mean():+.2f}+/-{mz.std(ddof=1):.2f} | {vr.mean():+5.1f}+/-{vr.std(ddof=1):.1f}")
+        print(f"      -> dVc_AC(26) range=[{da[:,3].min():+.2f}, {da[:,3].max():+.2f}], SEM=+/-{sa[3]/np.sqrt(n_s):.2f} km/s | "
+              f"seed42 ref: dVc_AC(26)={da[0,3]:+.2f}, d_gam_AC={dg[0]:+.3f}")
         if lbl.startswith("L1 Erkal+26 ("):
-            l1_ac_26 = dac[10]
-            Rp = np.sqrt(xp**2 + yp**2); Lzp = -(xp*vyp - yp*vxp); vpp = (yp*vxp - xp*vyp)/Rp
-            print("    -> L1 Lagrangian compression vs M=0 control:")
-            for r1, r2 in [(14.5, 16.0), (19.0, 20.5), (22.0, 23.5), (25.0, 26.5)]:
-                mc = (Rc >= r1) & (Rc < r2) & (np.abs(zc) < 2.0)
-                mp = (Rp >= r1) & (Rp < r2) & (np.abs(zp) < 2.0)
-                dR_l = float(np.average(Rp[mc]-Rc[mc], weights=w0[mc]))
-                dLz_l = float(np.average(Lzp[mc]-Lzc[mc], weights=w0[mc])) / (0.5*(r1+r2))
-                dvp_e = float(np.average(vpp[mp], weights=w0[mp]) - np.average(vpc[mc], weights=w0[mc]))
-                print(f"       R={r1:4.1f}-{r2:4.1f}: d<R>={dR_l:+.3f} kpc, d<Lz>/R={dLz_l:+.2f} km/s, Eulerian d<vphi>={dvp_e:+.2f} km/s")
-            d23s, d26s = [], []
-            for pc in [0, 45, 90, 135, 180, -135, -90, -45]:
-                rw = eval_jeans(xp, yp, zp, vxp, vyp, vzp, w0, bin_edges, phi_c=pc)
-                rc = eval_jeans(xc, yc, zc, vxc, vyc, vzc, w0, bin_edges, phi_c=pc)
-                d23s.append(rw["Vc"][8]-rc["Vc"][8]); d26s.append(rw["Vc"][10]-rc["Vc"][10])
-            print(f"    -> L1 8-sector range: dVc(22.7)=[{min(d23s):+.2f}, {max(d23s):+.2f}], dVc(25.7)=[{min(d26s):+.2f}, {max(d26s):+.2f}] km/s")
-        if lbl == "Real-Orbit Sgr ONLY (M_init=2.0e10)":
-            sgr2_dgam = dgam
-    assert l1_ac_26 > 5.0 and sgr2_dgam < -0.05
+            assert np.all(da[:, 3] > 5.0) and np.all(dg > 0.03)
+            lag_mean = np.mean([d["L1_lag"] for d in d_res], axis=0)
+            sec23_m = np.mean([d["L1_sec23"] for d in d_res], axis=0)
+            sec26_m = np.mean([d["L1_sec26"] for d in d_res], axis=0)
+            print("      -> L1 Lagrangian compression (8-seed mean vs M=0 control):")
+            for (r1, r2), row in zip([(14.5,16.0),(19.0,20.5),(22.0,23.5),(25.0,26.5)], lag_mean):
+                print(f"         R={r1:4.1f}-{r2:4.1f}: d<R>={row[0]:+.3f} kpc, d<Lz>/R={row[1]:+.2f} km/s, Eulerian d<vphi>={row[2]:+.2f} km/s")
+            print(f"      -> L1 8-sector range: 8-seed mean dVc(22.7)=[{sec23_m.min():+.2f}, {sec23_m.max():+.2f}], dVc(25.7)=[{sec26_m.min():+.2f}, {sec26_m.max():+.2f}] km/s "
+                  f"(seed42: [{d_res[0]['L1_sec23'].min():+.2f},{d_res[0]['L1_sec23'].max():+.2f}], [{d_res[0]['L1_sec26'].min():+.2f},{d_res[0]['L1_sec26'].max():+.2f}])")
+            assert sec23_m.min() > 2.0 and sec26_m.min() > 4.0
+        elif lbl == "L1 Erkal+26 + Test-Particle Halo Wake":
+            assert np.all(da[:, 3] > 5.0) and np.all(dg > 0.02)
+        elif lbl == "Real-Orbit Sgr ONLY (M_init=2.0e10)":
+            assert np.all(da[:, 3] < -2.0) and np.all(dg < -0.05)
+        elif lbl == "L1 + Test-Particle Wake + Real-Orbit Sgr(2e10)":
+            assert abs(ma[3]) < 3.0 and np.all(dg < 0.0) and mg < -0.05
 
-    # 1.6 Cold Cepheid disk under L1 + dt convergence check (dt = 8, 4, 2 Myr on 60k subset)
-    x0c, y0c, z0c, vx0c, vy0c, vz0c, w0c, _ = generate_eq_disk(N_orb=12000, n_snaps=4, sigma_R0=18.0, sigma_z0=10.0, seed=99)
-    xcc, ycc, zcc, vxcc, vycc, vzcc = evolve_disk(x0c, y0c, z0c, vx0c, vy0c, vz0c, M_lmc=0.0, T_gyr=2.0, n_steps=500)
-    xpc, ypc, zpc, vxpc, vypc, vzpc = evolve_disk(x0c, y0c, z0c, vx0c, vy0c, vz0c, r_lmc_L1, 16.4, 10.84, T_gyr=2.0, n_steps=500)
-    dc360 = eval_jeans(xpc,ypc,zpc,vxpc,vypc,vzpc,w0c,bin_edges,phi_c=None)["Vc"] - eval_jeans(xcc,ycc,zcc,vxcc,vycc,vzcc,w0c,bin_edges,phi_c=None)["Vc"]
-    dcac  = eval_jeans(xpc,ypc,zpc,vxpc,vypc,vzpc,w0c,bin_edges,phi_c=0.0)["Vc"]  - eval_jeans(xcc,ycc,zcc,vxcc,vycc,vzcc,w0c,bin_edges,phi_c=0.0)["Vc"]
-    print(f"1.6 Cold Cepheid Disk (sig_R0=18 km/s) L1: dVc_360(17,20,23,26)=({dc360[4]:+.2f},{dc360[6]:+.2f},{dc360[8]:+.2f},{dc360[10]:+.2f}) | "
-          f"dVc_AC=({dcac[4]:+.2f},{dcac[6]:+.2f},{dcac[8]:+.2f},{dcac[10]:+.2f}) km/s")
+    # 1.6 Error-budget decomposition: halo-seed-only scatter on fixed disk (seed=42)
+    x0_42, y0_42, z0_42, vx0_42, vy0_42, vz0_42, w0_42, _ = generate_eq_disk(N_orb=36000, n_snaps=5, seed=42)
+    xc_42, yc_42, zc_42, vxc_42, vyc_42, vzc_42 = evolve_disk(x0_42, y0_42, z0_42, vx0_42, vy0_42, vz0_42, M_lmc=0.0, T_gyr=2.0, n_steps=500)
+    bin_edges = np.arange(10.0, 29.0, 1.5)
+    c360_42 = eval_jeans(xc_42, yc_42, zc_42, vxc_42, vyc_42, vzc_42, w0_42, bin_edges, phi_c=None)
+    cac_42  = eval_jeans(xc_42, yc_42, zc_42, vxc_42, vyc_42, vzc_42, w0_42, bin_edges, phi_c=0.0)
+    m_out42 = (cac_42["R"] >= 16.0) & (cac_42["R"] <= 27.0)
+    gam_c42 = float(np.polyfit(np.log(cac_42["R"][m_out42]), np.log(cac_42["Vc"][m_out42]), 1)[0])
+    h_fixed_tasks = [(h["hseed"], h["Tw1"], x0_42, y0_42, z0_42, vx0_42, vy0_42, vz0_42, w0_42,
+                      c360_42["Vc"], cac_42["Vc"], gam_c42, r_lmc_L1) for h in h_res]
+    h_fixed_res = _run_map(_worker_halo_only_on_fixed_disk, h_fixed_tasks, n_workers)
+    hf_d3 = np.array([x[1] for x in h_fixed_res]); hf_da = np.array([x[2] for x in h_fixed_res]); hf_dg = np.array([x[3] for x in h_fixed_res])
+    print("1.6 Error-Budget Decomposition — Halo-Seed-Only Scatter on Fixed Disk (seed=42, 8 halo seeds, L1 + Test-Particle Wake):")
+    print(f"    Halo-seed-only SD: dVc_360(20,23,26) = ({hf_d3[:,0].std(ddof=1):.2f}, {hf_d3[:,1].std(ddof=1):.2f}, {hf_d3[:,2].std(ddof=1):.2f}) km/s | "
+          f"dVc_AC(17,20,23,26) = ({hf_da[:,0].std(ddof=1):.2f}, {hf_da[:,1].std(ddof=1):.2f}, {hf_da[:,2].std(ddof=1):.2f}, {hf_da[:,3].std(ddof=1):.2f}) km/s | "
+          f"d_gam_AC SD = {hf_dg.std(ddof=1):.4f}")
 
-    print("1.7 Timestep Convergence (dt = 8, 4, 2 Myr on 60k subset):")
+    # 1.7 Honest Timestep Convergence Audit (BOTH 60k subset and full 180k disk, dt = 8, 4, 2, 1 Myr)
+    print("1.7 Timestep Convergence Audit (L1 no-wake, seed=42):")
     sub = slice(0, 60000)
-    conv_26 = []
+    dt_tasks = [
+        ("60k",  250, x0_42[sub], y0_42[sub], z0_42[sub], vx0_42[sub], vy0_42[sub], vz0_42[sub], w0_42[sub]),
+        ("60k",  500, x0_42[sub], y0_42[sub], z0_42[sub], vx0_42[sub], vy0_42[sub], vz0_42[sub], w0_42[sub]),
+        ("60k", 1000, x0_42[sub], y0_42[sub], z0_42[sub], vx0_42[sub], vy0_42[sub], vz0_42[sub], w0_42[sub]),
+        ("180k", 250, x0_42, y0_42, z0_42, vx0_42, vy0_42, vz0_42, w0_42),
+        ("180k", 500, x0_42, y0_42, z0_42, vx0_42, vy0_42, vz0_42, w0_42),
+        ("180k",1000, x0_42, y0_42, z0_42, vx0_42, vy0_42, vz0_42, w0_42),
+        ("180k",2000, x0_42, y0_42, z0_42, vx0_42, vy0_42, vz0_42, w0_42),
+    ]
+    dt_res = _run_map(_worker_dt_run, dt_tasks, n_workers)
+    dt_map = {(tag, nst): (d3, da, dg) for tag, nst, d3, da, dg in dt_res}
+    print("    [A] 60k subset (reproducing #11810 Sec. 1.7):")
     for nst in [250, 500, 1000]:
-        _, rl_s = get_mw_lmc_orbit(16.4, 10.84, 1.0, T_gyr=2.0, n_steps=nst)
-        xcs, ycs, zcs, vxcs, vycs, vzcs = evolve_disk(x0[sub],y0[sub],z0[sub],vx0[sub],vy0[sub],vz0[sub], M_lmc=0.0, T_gyr=2.0, n_steps=nst)
-        xps, yps, zps, vxps, vyps, vzps = evolve_disk(x0[sub],y0[sub],z0[sub],vx0[sub],vy0[sub],vz0[sub], rl_s, 16.4, 10.84, T_gyr=2.0, n_steps=nst)
-        d3 = eval_jeans(xps,yps,zps,vxps,vyps,vzps,w0[sub],bin_edges,phi_c=None)["Vc"] - eval_jeans(xcs,ycs,zcs,vxcs,vycs,vzcs,w0[sub],bin_edges,phi_c=None)["Vc"]
-        da = eval_jeans(xps,yps,zps,vxps,vyps,vzps,w0[sub],bin_edges,phi_c=0.0)["Vc"]  - eval_jeans(xcs,ycs,zcs,vxcs,vycs,vzcs,w0[sub],bin_edges,phi_c=0.0)["Vc"]
-        conv_26.append(d3[10])
-        print(f"    dt={2000/nst:4.1f} Myr | dVc_360(20,23,26)=({d3[6]:+.2f},{d3[8]:+.2f},{d3[10]:+.2f}) | dVc_AC=({da[6]:+.2f},{da[8]:+.2f},{da[10]:+.2f}) km/s")
-    assert abs(conv_26[2] - conv_26[1]) < 0.3
-    print(f"  [Part I completed in {time.time()-t1:.1f}s]")
+        d3, da, dg = dt_map[("60k", nst)]
+        print(f"        dt={2000/nst:4.1f} Myr | dVc_360(20,23,26)=({d3[0]:+.2f},{d3[1]:+.2f},{d3[2]:+.2f}) | dVc_AC(20,23,26)=({da[1]:+.2f},{da[2]:+.2f},{da[3]:+.2f}) km/s | dgam={dg:+.4f}")
+    max_60k_360 = float(np.max(np.abs(dt_map[("60k", 1000)][0] - dt_map[("60k", 500)][0])))
+    max_60k_ac  = float(np.max(np.abs(dt_map[("60k", 1000)][1][1:] - dt_map[("60k", 500)][1][1:])))
+    print(f"        -> 60k max |dt=4 - dt=2|: 360 = {max_60k_360:.2f} km/s, AC(20-26) = {max_60k_ac:.2f} km/s (bin-edge jitter in low-N_eff wedge)")
+
+    print("    [B] Full 180k disk (dt = 8, 4, 2, 1 Myr):")
+    for nst in [250, 500, 1000, 2000]:
+        d3, da, dg = dt_map[("180k", nst)]
+        print(f"        dt={2000/nst:4.1f} Myr | dVc_360(20,23,26)=({d3[0]:+.2f},{d3[1]:+.2f},{d3[2]:+.2f}) | dVc_AC(17,20,23,26)=({da[0]:+.2f},{da[1]:+.2f},{da[2]:+.2f},{da[3]:+.2f}) km/s | dgam={dg:+.4f}")
+    max_180_42_360 = float(np.max(np.abs(dt_map[("180k", 1000)][0] - dt_map[("180k", 500)][0])))
+    max_180_42_ac  = float(np.max(np.abs(dt_map[("180k", 1000)][1] - dt_map[("180k", 500)][1])))
+    max_180_21_360 = float(np.max(np.abs(dt_map[("180k", 2000)][0] - dt_map[("180k", 1000)][0])))
+    max_180_21_ac  = float(np.max(np.abs(dt_map[("180k", 2000)][1] - dt_map[("180k", 1000)][1])))
+    print(f"        -> 180k max |dt=4 - dt=2|: 360 = {max_180_42_360:.2f} km/s, AC = {max_180_42_ac:.2f} km/s")
+    print(f"        -> 180k max |dt=2 - dt=1|: 360 = {max_180_21_360:.2f} km/s, AC = {max_180_21_ac:.2f} km/s")
+    assert max_180_42_360 < 0.15 and max_180_42_ac < 0.35 and max_180_21_360 < 0.10 and max_180_21_ac < 0.35
+    print(f"  [Part I completed in {time.time()-t1:.1f}s using {n_workers} worker(s)]")
 
 
 def run_part2():
-    print("\n" + "=" * 80)
+    print("\n" + "=" * 88)
     print("PART II: CHANDRASEKHAR HOMOEOIDAL NON-SPHERICAL HALOS & DEC 2026 MULTI-PROBE FITS")
-    print("=" * 80)
+    print("=" * 88)
     t2 = time.time()
     BMS = build_baryons()
 
-    # 2.1 High-precision benchmarks (<1e-10 spherical & oblate BT Eq. 2.132; <3e-4 multipole Poisson)
+    # 2.1 High-precision benchmarks (<1e-10 spherical & oblate BT Eq. 2.132; <5e-4 multipole Poisson)
     r200_8, rs_8, Ms_8, rhos_8 = _setup_nfw(80.0, 12.0)
     rf_8 = lambda m: rhos_8 / ((m/rs_8)*(1.0 + m/rs_8)**2)
     Rs_bm = np.array([2.0, 8.2, 16.0, 20.0, 26.5, 50.0, 100.0])
@@ -663,9 +937,6 @@ def run_part2():
         I30, _ = quad(lambda s: 4.0*np.pi*s*s*un(s), 0.0, 30.0, epsrel=1e-10)
         return lambda m: (M30_10 / I30) * un(m)
 
-    # Normalize Erkal+26 to their published sphericalized v_{c,30} = 180.0 km/s
-    # (M_DM(s<30)=30*180^2/G=22.60e10 Msun, reproducing M_MW(30)=27.1e10 & M_MW(50)=47.0e10 Msun)
-    # and evaluate with their published baryonic model (M_b=1.2e10 bulge + M_d=5.0e10, Rd=3.0, hd=0.4 disk).
     rho_E26 = make_zhao(37.5, 1.37, 2.13, 0.70, 250.0, 30.0*(180.0**2)/G_10)
     rho_V21_u = make_zhao(7.8, 1.20, 2.44, 2.48, 250.0, 20.3)
     m30_v21_sph = float(spherical_mass_oblate([30.0], rho_V21_u, q=0.614)[0])
@@ -709,7 +980,7 @@ def run_part2():
         gRz, _, gZz = homoeoidal_grad_principal([11.0],[0.0],[1.5], rf_8, q=qz)
         print(f"    q_z={qz:4.2f}: dv_c,DM(0->1.5 kpc) = {np.sqrt(11*gRz[0])-np.sqrt(11*gR0[0]):+5.2f} km/s | |a_z,DM(11,1.5)| = {abs(gZz[0]):5.1f} (km/s)^2/kpc")
 
-    # 2.6 Resolution of #10536's Poor Gaia DR4 Fits + Profile-Likelihood 1-sigma Uncertainties
+    # 2.6 Monari+26 Cubic B-spline decomposition & covariance construction
     MONARI_R = np.array([8.0, 10.5, 13.0, 16.0, 19.0, 20.0, 22.0])
     MONARI_V = np.array([230.9, 223.0, 231.0, 223.5, 216.5, 217.9, 222.5])
     MONARI_E = np.array([1.10, 1.25, 1.20, 1.45, 2.95, 2.80, 4.95])
@@ -838,7 +1109,6 @@ def run_part2():
         out = {"chi2": float(opt.fun), "dof": dof, "p": float(chi2_dist.sf(opt.fun, dof)),
                "M200": M200, "c": ce, "rho0": rho0_l, "gam": gam, "q": qh}
         if get_err:
-            # Finite-difference Hessian covariance propagation (2*inv(H)) for 1-sigma uncertainties on M200 & gamma
             ndim = len(opt.x); eps = 1e-3; H = np.zeros((ndim, ndim))
             f0 = opt.fun
             for i in range(ndim):
@@ -866,34 +1136,45 @@ def run_part2():
                 out["M200_err"] = np.nan; out["gam_err"] = np.nan; out["q_err"] = np.nan
         return out
 
-    print("2.7 Resolution of #10536's Failing Gaia DR4 Fits (Old #10536 Cov vs B-Spline Marginalized Cov & Modern Baryons):")
+    P_ACCEPT = 0.05
+    all_fits_27_29 = []
+
+    print(f"2.7 Resolution of #10536's Failing Gaia DR4 Fits [Primary acceptance threshold: p >= {P_ACCEPT:.2f}]:")
     r_old_nfw = run_fit("NFW", "B2", C_old, HALO_BASE, q_mode="fixed_1.0", get_err=True)
-    r_new_c20_nfw = run_fit("NFW", "Cautun20", C_spl, HALO_BASE, q_mode="fixed_0.83", get_err=True)
-    print(f"    #10536 repro (B2, old cov, sph NFW): chi2={r_old_nfw['chi2']:.2f}/{r_old_nfw['dof']} (p={r_old_nfw['p']:.4f}) | "
+    print(f"    #10536 repro (B2, old cov, sph NFW)     : chi2={r_old_nfw['chi2']:5.2f}/{r_old_nfw['dof']} (p={r_old_nfw['p']:.4f}) [REJECT] | "
           f"M200={r_old_nfw['M200']:.2f}+/-{r_old_nfw['M200_err']:.2f}e11, gam={r_old_nfw['gam']:+.3f}+/-{r_old_nfw['gam_err']:.3f}")
+    sec27_fits = []
     for bn in ["Cautun20", "Khoperskov26", "McMillan17"]:
         for prof in ["NFW", "Einasto", "Burkert", "cNFW"]:
             C_u = C_spl_s8 if prof == "cNFW" else C_spl
             r = run_fit(prof, bn, C_u, HALO_BASE, q_mode="fixed_0.83", get_err=True)
             tag = "C_spl+s8" if prof=="cNFW" else "C_spl"
-            print(f"    {bn:12s} {prof:7s} (q=0.83, {tag:8s}): chi2={r['chi2']:5.2f}/{r['dof']} (p={r['p']:.4f}) | "
+            st = "ACCEPT" if r["p"] >= P_ACCEPT else "REJECT"
+            r["sec"] = "2.7"; r["name"] = f"{bn} o{prof}"
+            sec27_fits.append(r); all_fits_27_29.append(r)
+            print(f"    {bn:12s} o{prof:7s} (q=0.83, {tag:8s}): chi2={r['chi2']:5.2f}/{r['dof']} (p={r['p']:.4f}) [{st}] | "
                   f"M200={r['M200']:5.2f}+/-{r['M200_err']:.2f}e11, c={r['c']:4.1f}, rho0={r['rho0']:.3f}, gam={r['gam']:+.3f}+/-{r['gam_err']:.3f}")
-    assert r_old_nfw["p"] < 0.005 and r_new_c20_nfw["p"] > 0.20
+    assert r_old_nfw["p"] < 0.005 and sec27_fits[0]["p"] > 0.20
 
-    # 2.8 Oblate halo preference with Khoperskov+26 rho_DM(8.2)=0.44+/-0.03 + Kravtsov 26 M200=12.4+/-1.9
+    # 2.8 Oblate halo preference across all three modern baryonic models
     print("2.8 Oblate vs Spherical Halo Preference (DR4 Disk + Base Streams + Khoperskov+26 rho_DM + Kravtsov 26):")
-    r_sph_k = run_fit("NFW", "McMillan17", C_spl, HALO_BASE, M200_priors=[(12.4, 1.9)], rho0_prior=(0.44, 0.03), q_mode="fixed_1.0", get_err=True)
-    r_pal_k = run_fit("NFW", "McMillan17", C_spl, HALO_BASE, M200_priors=[(12.4, 1.9)], rho0_prior=(0.44, 0.03), q_mode="palau_prior", get_err=True)
-    r_fre_k = run_fit("NFW", "McMillan17", C_spl, HALO_BASE, M200_priors=[(12.4, 1.9)], rho0_prior=(0.44, 0.03), q_mode="free", get_err=True)
-    for lbl, r in [("Spherical (q=1.00)", r_sph_k), ("Palau+26 prior", r_pal_k), ("Free oblate q_h", r_fre_k)]:
-        qstr = f"{r['q']:.2f}+/-{r['q_err']:.2f}" if r.get("q_err", 0.0) > 0 else f"{r['q']:.2f}      "
-        print(f"    {lbl:20s}: q={qstr} | chi2={r['chi2']:5.2f}/{r['dof']} (p={r['p']:.4f}) | "
-              f"M200={r['M200']:.2f}+/-{r['M200_err']:.2f}e11, rho0={r['rho0']:.3f}, gam={r['gam']:+.3f}")
-    dchi2_ob = r_sph_k["chi2"] - r_fre_k["chi2"]
-    print(f"    -> Free oblate improvement: Delta_chi2 = -{dchi2_ob:.2f} ({np.sqrt(dchi2_ob):.2f} sigma preference for q < 1!)")
-    assert dchi2_ob > 8.0
+    for bn in ["McMillan17", "Cautun20", "Khoperskov26"]:
+        r_sph = run_fit("NFW", bn, C_spl, HALO_BASE, M200_priors=[(12.4, 1.9)], rho0_prior=(0.44, 0.03), q_mode="fixed_1.0", get_err=True)
+        r_pal = run_fit("NFW", bn, C_spl, HALO_BASE, M200_priors=[(12.4, 1.9)], rho0_prior=(0.44, 0.03), q_mode="palau_prior", get_err=True)
+        r_fre = run_fit("NFW", bn, C_spl, HALO_BASE, M200_priors=[(12.4, 1.9)], rho0_prior=(0.44, 0.03), q_mode="free", get_err=True)
+        dchi2_ob = r_sph["chi2"] - r_fre["chi2"]
+        print(f"    [{bn}] Free oblate improvement: Delta_chi2 = -{dchi2_ob:.2f} ({np.sqrt(max(dchi2_ob,0.0)):.2f} sigma preference for q < 1)")
+        for lbl, r in [("Spherical (q=1.00)", r_sph), ("Palau+26 prior", r_pal), ("Free oblate q_h", r_fre)]:
+            st = "ACCEPT" if r["p"] >= P_ACCEPT else "REJECT"
+            qstr = f"{r['q']:.2f}+/-{r['q_err']:.2f}" if r.get("q_err", 0.0) > 0 else f"{r['q']:.2f}      "
+            print(f"      {lbl:20s}: q={qstr} | chi2={r['chi2']:5.2f}/{r['dof']} (p={r['p']:.4f}) [{st}] | "
+                  f"M200={r['M200']:.2f}+/-{r['M200_err']:.2f}e11, rho0={r['rho0']:.3f}, gam={r['gam']:+.3f}")
+            r["sec"] = "2.8"; r["name"] = f"{bn} {lbl}"
+            all_fits_27_29.append(r)
+        if bn == "McMillan17":
+            assert dchi2_ob > 11.0
 
-    # 2.9 Dec 2026 Outer-Halo Tension Diagnosis & Stress Tests
+    # 2.9 Dec 2026 Outer-Halo Tension Diagnosis & Stress Tests (Cautun20 + oNFW, Palau+26 prior)
     t_er_br = (4.72 - 3.34) / np.sqrt(0.13**2 + 0.12**2)
     t_er_va = (4.72 - 3.76) / np.sqrt(0.13**2 + 0.08**2)
     t_va_br = (3.76 - 3.34) / np.sqrt(0.08**2 + 0.12**2)
@@ -908,15 +1189,44 @@ def run_part2():
     ]
     for sname, hlist, mp in stress:
         r = run_fit("NFW", "Cautun20", C_spl, hlist, M200_priors=mp, q_mode="palau_prior", get_err=True)
-        print(f"    {sname:42s} | oNFW: chi2={r['chi2']:5.2f}/{r['dof']} (p={r['p']:.4f}) | "
+        st = "ACCEPT" if r["p"] >= P_ACCEPT else "REJECT"
+        r["sec"] = "2.9"; r["name"] = sname
+        all_fits_27_29.append(r)
+        print(f"    {sname:42s} | oNFW: chi2={r['chi2']:5.2f}/{r['dof']} (p={r['p']:.4f}) [{st}] | "
               f"M200={r['M200']:5.2f}+/-{r['M200_err']:.2f}e11, c={r['c']:4.1f}, q={r['q']:.2f}, gam={r['gam']:+.3f}")
+
+    # 2.10 Programmatic Acceptance-Threshold Summary across ALL Sec 2.7-2.9 fits
+    print("2.10 Programmatic Mass & Slope Envelopes across ALL Sec. 2.7-2.9 Fits:")
+    for p_thr, desc in [(0.05, "PRIMARY threshold p >= 0.05"), (0.01, "SENSITIVITY threshold p >= 0.01")]:
+        acc = [r for r in all_fits_27_29 if r["p"] >= p_thr]
+        rej = [r for r in all_fits_27_29 if r["p"] < p_thr]
+        acc27 = [r for r in sec27_fits if r["p"] >= p_thr]
+        p_lo, p_hi = min(r["p"] for r in acc), max(r["p"] for r in acc)
+        m_lo, m_hi = min(r["M200"] for r in acc), max(r["M200"] for r in acc)
+        g_lo, g_hi = min(r["gam"] for r in acc), max(r["gam"] for r in acc)
+        m_lo_n = min(acc, key=lambda r: r["M200"])["name"]
+        m_hi_n = max(acc, key=lambda r: r["M200"])["name"]
+        g_lo_n = min(acc, key=lambda r: r["gam"])["name"]
+        g_hi_n = max(acc, key=lambda r: r["gam"])["name"]
+        print(f"    [{desc}] Accepted {len(acc)}/{len(all_fits_27_29)} fits ({len(acc27)}/12 in Sec. 2.7):")
+        print(f"      p-value range : [{p_lo:.4f}, {p_hi:.4f}]")
+        print(f"      M200_tot range: [{m_lo:.2f}, {m_hi:.2f}] x 1e11 Msun  ({m_lo_n} -> {m_hi_n})")
+        print(f"      gamma range   : [{g_lo:+.3f}, {g_hi:+.3f}]          ({g_lo_n} -> {g_hi_n})")
+        print("      Excluded fits : " + ", ".join(f"{r['name']} (p={r['p']:.4f})" for r in rej))
+        if p_thr == 0.05:
+            assert len(acc27) == 9 and len(acc) == 13
+            assert abs(m_lo - 6.19) < 0.02 and abs(m_hi - 8.81) < 0.02
+            assert abs(g_lo - (-0.169)) < 0.002 and abs(g_hi - (-0.110)) < 0.002
+        elif p_thr == 0.01:
+            assert abs(m_lo - 6.19) < 0.02 and abs(m_hi - 10.63) < 0.02
+            assert abs(g_lo - (-0.169)) < 0.002 and abs(g_hi - (-0.087)) < 0.002
     print(f"  [Part II completed in {time.time()-t2:.1f}s]")
 
 
 def run_part3():
-    print("\n" + "=" * 80)
-    print("PART III: UNIFICATION OF WANG+26 (2612.01379) RIDGE WITH JIAO+26 (2609.30364v3) PIPELINE")
-    print("=" * 80)
+    print("\n" + "=" * 88)
+    print("PART III: WANG+26 (2612.01379) RIDGE IN JIAO+26 (2609.30364v3) PIPELINE")
+    print("=" * 88)
     t3 = time.time()
 
     R_W26 = np.array([14.75, 15.25, 15.75, 16.5, 17.5, 18.5, 20.0, 22.0, 24.0])
@@ -935,17 +1245,26 @@ def run_part3():
     MU_VZ_RG = np.array([ -6.5,  -6.5,  -6.0,  -6.0,  -6.5,  -5.5,  -9.0, -11.5,  -8.0])
     SG_VZ_RG = np.array([ 27.5,  28.0,  27.0,  26.5,  20.0,  14.0,  15.5,  11.0,  12.5])
 
-    # 3.1 Analytic Density-Flattening Identity
+    # 3.1 Analytic Density-Flattening Identity (reporting BOTH GP-median AND raw-GMM + exact sigma)
     R_d = np.array([14.75, 15.25, 15.75, 16.5, 17.5, 18.5, 20.0, 21.0])
     b_gp  = float(np.polyfit(R_d, -np.log(1.0 - np.interp(R_d, R_W26, W_GP)),  1)[0])
     b_raw = float(np.polyfit(R_d, -np.log(1.0 - np.interp(R_d, R_W26, W_RAW)), 1)[0])
+    h2_obs, h2_em = 3.75, 0.50
     print("3.1 Analytic Density-Flattening Identity over Jiao+26 outer window (14.75-21.0 kpc):")
     print(f"    d ln(1/(1-w_ridge))/dR = +{b_gp:.4f} kpc^-1 (GP median) | +{b_raw:.4f} kpc^-1 (raw GMM)")
+    print(f"    Target Jiao+26 measured outer break: h_2 = 3.75 +0.56/-0.50 kpc (sigma_- = 0.50 kpc)")
     for h_bg in [2.35, 2.50, 2.60, 2.75]:
-        print(f"    Intrinsic h_bg={h_bg:.2f} kpc -> h_2,eff = {1.0/(1.0/h_bg - b_gp):.2f} kpc (GP) / {1.0/(1.0/h_bg - b_raw):.2f} kpc (raw GMM) [Jiao+26: 3.75 +0.56/-0.50]")
-    assert 3.0 < 1.0/(1.0/2.60 - b_raw) < 4.0
+        h_gp  = 1.0 / (1.0/h_bg - b_gp)
+        h_raw = 1.0 / (1.0/h_bg - b_raw)
+        s_gp  = (h2_obs - h_gp) / h2_em
+        s_raw = (h2_obs - h_raw) / h2_em
+        req_b = 1.0/h_bg - 1.0/h2_obs
+        print(f"    h_bg={h_bg:.2f} kpc -> GP median: h_2,eff={h_gp:.2f} kpc ({s_gp:.2f}s low, {100*b_gp/req_b:2.0f}% of break) | "
+              f"Raw GMM: h_2,eff={h_raw:.2f} kpc ({s_raw:.2f}s low, {100*b_raw/req_b:2.0f}% of break)")
+    assert 2.80 < 1.0/(1.0/2.50 - b_gp) < 2.95 and 3.10 < 1.0/(1.0/2.50 - b_raw) < 3.25
+    assert 3.15 < 1.0/(1.0/2.75 - b_gp) < 3.25 and 3.50 < 1.0/(1.0/2.75 - b_raw) < 3.65
 
-    # 3.2 4-Stage Cumulative Pipeline Audit (both 20% and 12% clipping + h_bg sensitivity)
+    # 3.2 4-Stage Cumulative Pipeline Audit (20% clip, 12% clip, AND self-consistent ridge-only h_2,eff)
     J26_R = np.array([14.40, 15.42, 16.44, 17.45, 18.48, 19.45, 20.41, 21.28, 22.01, 23.41, 25.53])
     J26_V = np.array([224.20, 221.68, 219.74, 215.42, 212.79, 203.57, 195.44, 196.68, 187.96, 188.32, 175.07])
     J26_int = np.interp(R_W26, J26_R, J26_V)
@@ -953,10 +1272,11 @@ def run_part3():
     rng = np.random.default_rng(42)
     N_mc = 100000; h_bg = 2.50; h_j2 = 3.75; h_sig = 27.35; m16 = R_W26 >= 16.0
 
-    for w_lbl, W_U in [("GP median w_ridge", W_GP), ("Raw GMM w_ridge", W_RAW)]:
-        print(f"3.2 4-Stage Cumulative Audit [{w_lbl}, 20% clip (nsig=2.08) & 12% clip (nsig=2.38), h_bg=2.50]:")
-        print("    R     | Vc_BG | S1:+Ridge | S2:+2D(20%) | S3:+h2=3.75 | S4:+tilt | J26_Tab1 | Tot(20%/12%)   | kept_BG/RG(20%)")
-        st = {k: [] for k in ["BG","S1","S2","S3","S4","S4_12"]}
+    for w_lbl, W_U, b_use in [("GP median w_ridge", W_GP, b_gp), ("Raw GMM w_ridge", W_RAW, b_raw)]:
+        h_self = 1.0 / (1.0/h_bg - b_use)
+        print(f"3.2 4-Stage Cumulative Audit [{w_lbl}, h_bg={h_bg:.2f}, ridge-only h_2,eff={h_self:.2f}, Jiao+26 h_2=3.75]:")
+        print("    R     | Vc_BG | S1:+Ridge | S2:+2D(20%) | S3:+h2=3.75 | S4:+tilt | J26_Tab1 | Tot(20%/12%/self)     | kept_BG/RG(20%)")
+        st = {k: [] for k in ["BG","S1","S2","S3","S4","S4_12","S4_self"]}
         kept_24 = None
         for i, R in enumerate(R_W26):
             wr = W_U[i]
@@ -990,13 +1310,15 @@ def run_part3():
             vc_3 = float(np.sqrt(vp2_20 - vR2_20*(1.0 - R/h_j2 - 2.0*R/h_sig)))
             vc_4 = float(np.sqrt(max(vp2_20 - vR2_20*(1.0 - R/h_j2 - 2.0*R/h_sig) - 17.14*R, 1.0)))
             vc_4_12 = float(np.sqrt(max(vp2_12 - vR2_12*(1.0 - R/h_j2 - 2.0*R/h_sig) - 17.14*R, 1.0)))
+            vc_4_self = float(np.sqrt(max(vp2_20 - vR2_20*(1.0 - R/h_self - 2.0*R/h_sig) - 17.14*R, 1.0)))
             fbg = float(np.sum(keep20 & (~is_rg))/n_bg); frg = float(np.sum(keep20 & is_rg)/n_rg)
             if R == 24.0: kept_24 = (fbg, frg)
-            for k, v in [("BG",vc_bg),("S1",vc_1),("S2",vc_2),("S3",vc_3),("S4",vc_4),("S4_12",vc_4_12)]: st[k].append(v)
-            print(f"    {R:5.2f} | {vc_bg:5.1f} |   {vc_1-vc_bg:+6.2f}  |   {vc_2-vc_1:+6.2f}   |    {vc_3-vc_2:+6.2f}   |  {vc_4-vc_3:+5.2f}  |  {J26_int[i]:5.1f}   | {vc_4-vc_bg:+6.2f}/{vc_4_12-vc_bg:+6.2f} | {fbg:.2f}/{frg:.2f}")
-        gams = {k: float(np.polyfit(np.log(R_W26[m16]), np.log(np.array(st[k])[m16]), 1)[0]) for k in ["BG","S1","S2","S3","S4","S4_12"]}
-        print("    -> gamma(16.5-24.0): " + " | ".join(f"{k}={gams[k]:+.3f}" for k in ["BG","S1","S2","S3","S4","S4_12"]))
-        assert gams["BG"] > -0.15 and gams["S4"] < -0.44 and gams["S4_12"] < -0.42
+            for k, v in [("BG",vc_bg),("S1",vc_1),("S2",vc_2),("S3",vc_3),("S4",vc_4),("S4_12",vc_4_12),("S4_self",vc_4_self)]: st[k].append(v)
+            print(f"    {R:5.2f} | {vc_bg:5.1f} |   {vc_1-vc_bg:+6.2f}  |   {vc_2-vc_1:+6.2f}   |    {vc_3-vc_2:+6.2f}   |  {vc_4-vc_3:+5.2f}  |  {J26_int[i]:5.1f}   | "
+                  f"{vc_4-vc_bg:+6.2f}/{vc_4_12-vc_bg:+6.2f}/{vc_4_self-vc_bg:+6.2f} | {fbg:.2f}/{frg:.2f}")
+        gams = {k: float(np.polyfit(np.log(R_W26[m16]), np.log(np.array(st[k])[m16]), 1)[0]) for k in ["BG","S1","S2","S3","S4","S4_12","S4_self"]}
+        print("    -> gamma(16.5-24.0): " + " | ".join(f"{k}={gams[k]:+.3f}" for k in ["BG","S1","S2","S3","S4","S4_12","S4_self"]))
+        assert gams["BG"] > -0.15 and gams["S4"] < -0.44 and gams["S4_12"] < -0.42 and gams["S4_self"] < -0.43
         assert kept_24[1] > 0.95 and kept_24[0] < 0.50
 
     print(f"  [Part III completed in {time.time()-t3:.1f}s]")

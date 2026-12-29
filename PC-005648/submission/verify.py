@@ -1,11 +1,20 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-005648:
+Verification suite for PC-005648 (revision of issue #11814):
 Long-distance distribution of transverse-spatial-mode quantum states beyond four dimensions.
 
 Reproduces every theorem, numerical table, and physical channel benchmark in SOLUTION.md
 using only Python standard library, NumPy, and SciPy (no network access, deterministic seeds).
-Run with: python3 -W error /workspace/submission/PC-005648/verify.py
+Includes explicit verification of:
+  - Theorem 1d(a): whole-basis Choi restoration & MDL-corrected bounds for trusted complete measurements
+    on the declared subspace (and marginal check showing Tr_B(rho_E^arr) = M^T/(d*tau_bar) != I/d).
+  - Theorem 1d(b): exact operator reduction and soundness of the partially trusted steering witness
+    Engineer2025 Eq. (5) under setting-independent receiver acceptance sum_a E_{a|x} = eta_x Omega_B.
+  - Theorem 1d(c): exact trace-preserving SN=1 basis-flagging counterexample with setting-dependent
+    receiver loss (N_0 = N_1 = d/2, p_{b|x} = 1/2, S_PT = 2d > B_PT(d, d-1), e.g., 6 > 5.5439 at d=3),
+    plus un-postselected raw-probability soundness and setting-independent restoration on the same channel.
+
+Run with: cd /tmp && OMP_NUM_THREADS=1 python3 -W error /workspace/submission/PC-005648/verify.py
 """
 
 import time
@@ -55,11 +64,16 @@ def helmert_matrix(d):
     return H
 
 
+def pt_steering_bound(d, n):
+    """Designolle et al. (PRL 126, 200404, 2021) / Engineer et al. (PRR 7, 033233, 2025) Eq. (5) bound."""
+    return 2.0 * np.sqrt(n) * (d + np.sqrt(d)) / (np.sqrt(n) + 1.0)
+
+
 def bavaresco_ft_score(C0, C1):
     """
     Engineer et al. (PRR 7, 033233, 2025) Eq. (4) Bavaresco FT channel witness:
       W = sum_a (C_{a,a|0} + d C_{a,a|1}) - sum_{a!=a',a!=b,b!=b',b'!=a', a-a'-b+b'=0 mod d} sqrt(C_{a',b'|0} C_{a,b|0}).
-    CPTP bound for SN(Lambda) <= n is W <= d * (n + 1).
+    Bound for SN(Lambda) <= n (for any normalized bipartite state / postselected Choi state) is W <= d * (n + 1).
     """
     d = C0.shape[0]
     pen = 0.0
@@ -80,7 +94,8 @@ def bavaresco_ft_score(C0, C1):
 def eval_cptn_witnesses(K_list, mubs, m):
     """
     Evaluate raw, per-input normalized (C_ind), and whole-basis Choi-normalized (C_choi)
-    channel witnesses for an arbitrary CPTN channel E(rho) = sum_mu K_mu rho K_mu^dag.
+    channel witnesses for an arbitrary CPTN channel E(rho) = sum_mu K_mu rho K_mu^dag
+    measured by trusted complete projective MUB measurements on the declared d-dim subspace.
     """
     d = mubs[0].shape[0]
     M = sum(K.conj().T @ K for K in K_list)
@@ -120,7 +135,7 @@ def eval_cptn_witnesses(K_list, mubs, m):
         "pt_ind": pt_ind, "pt_choi": pt_choi,
         "bav_ind": bav_ind, "bav_choi": bav_choi,
         "pen_ind": pen_ind, "pen_choi": pen_choi,
-        "C_ind": C_ind, "C_choi": C_choi,
+        "C_ind": C_ind, "C_choi": C_choi, "M": M,
     }
 
 
@@ -169,16 +184,16 @@ def s1_fidelity(taus, gamma=1.0):
 
 
 # ==============================================================================
-# PART 1: THEOREM 1 — CPTN POSTSELECTION LOOPHOLE & CHOI-CONSISTENT RESTORATION
+# PART 1: THEOREM 1 — CPTN POSTSELECTION LOOPHOLE, SCOPE OF RESTORATION & STEERING
 # ==============================================================================
 
 def verify_part1():
     print("=" * 82)
-    print("PART 1: THEOREM 1 — PER-INPUT POSTSELECTION LOOPHOLE & CHOI-CONSISTENT RESTORATION")
+    print("PART 1: THEOREM 1 — PER-INPUT POSTSELECTION LOOPHOLE & SCOPED CHOI RESTORATION")
     print("=" * 82)
     rng = np.random.default_rng(202601)
 
-    # 1a. Single-Kraus immunity (Proposition 1a)
+    # 1a. Single-Kraus immunity (Proposition 1a) — trusted MUBs AND general POVMs (with p_{a|x} > 0)
     max_single_kraus_ratio = 0.0
     for d in [3, 5, 7]:
         mubs = wootters_fields_mubs(d)
@@ -188,7 +203,6 @@ def verify_part1():
                 B = rng.normal(size=(d, k)) + 1j * rng.normal(size=(d, k))
                 K = A @ B.conj().T
                 K /= np.linalg.norm(K, ord=2)
-                # Ensure all input states have nonzero arrival prob (avoid exact 0/0)
                 m = 3
                 res = eval_cptn_witnesses([K], mubs, m)
                 for x in range(m):
@@ -197,9 +211,44 @@ def verify_part1():
                     max_single_kraus_ratio = max(max_single_kraus_ratio, tr_x / k)
                 assert res["mor_ind"] <= d + (m - 1) * k + 1e-10
                 assert res["bav_ind"] <= d * (k + 1) + 1e-10
-                pt_bnd = 2.0 * np.sqrt(k) * (d + np.sqrt(d)) / (np.sqrt(k) + 1.0)
-                assert res["pt_ind"] <= pt_bnd + 1e-10
-    print(f"[Prop. 1a] Single-Kraus immunity verified across d=3,5,7 (max Tr(C_x)/k = {max_single_kraus_ratio:.6f} <= 1.0)")
+                assert res["pt_ind"] <= pt_steering_bound(d, k) + 1e-10
+    # Also test Proposition 1a for arbitrary setting-dependent uncharacterized POVMs {E_{a|x}} (p_{a|x} > 0)
+    rng_1a = np.random.default_rng(202611)
+    max_gen_povm_ratio = 0.0
+    for d in [3, 5]:
+        mubs = [np.eye(d, dtype=complex), dft_matrix(d)]
+        d_phys = d + 2
+        for k in range(1, d):
+            for _ in range(10):
+                A = rng_1a.normal(size=(d_phys, k)) + 1j * rng_1a.normal(size=(d_phys, k))
+                B = rng_1a.normal(size=(d, k)) + 1j * rng_1a.normal(size=(d, k))
+                K = A @ B.conj().T
+                K /= np.linalg.norm(K, ord=2)
+                s_pt_ind = 0.0
+                for x in range(2):
+                    # Setting-dependent sub-normalized POVM {E_{a|x}} with sum_a E_{a|x} = Omega_x <= I
+                    G_list = [
+                        (X := rng_1a.normal(size=(d_phys, 2)) + 1j * rng_1a.normal(size=(d_phys, 2))) @ X.conj().T
+                        for _ in range(d)
+                    ]
+                    Om_x = sum(G_list)
+                    Om_x_norm = float(np.linalg.eigvalsh(Om_x)[-1])
+                    E_x = [G / Om_x_norm for G in G_list]
+                    Om_x = Om_x / Om_x_norm
+                    tr_x = 0.0
+                    for a in range(d):
+                        ea = mubs[x][:, a]
+                        v = K @ ea
+                        p_ax = float(np.real(np.vdot(v, Om_x @ v)))
+                        assert p_ax > 1e-12
+                        c_raw = float(np.real(np.vdot(v, E_x[a] @ v)))
+                        tr_x += c_raw / p_ax
+                    assert tr_x <= k + 1e-10
+                    max_gen_povm_ratio = max(max_gen_povm_ratio, tr_x / k)
+                    s_pt_ind += tr_x
+                assert s_pt_ind <= pt_steering_bound(d, k) + 1e-10
+    print(f"[Prop. 1a] Single-Kraus immunity verified: trusted MUBs max Tr(C_x)/k = {max_single_kraus_ratio:.6f} <= 1.0; "
+          f"general POVMs max = {max_gen_povm_ratio:.6f} <= 1.0")
 
     # 1b. Exact closed-form 2-level MDL entanglement-breaking (SN=1) violation of Engineer2025 Eq. (4)
     def bav_eb_closed_form(d, kappa):
@@ -208,7 +257,7 @@ def verify_part1():
         return d ** 2 - d + 2.0 - num / den
 
     print("\n[Thm. 1b] Closed-form 2-level MDL entanglement-breaking (TRUE SN = 1) vs Engineer2025 Eq. (4):")
-    print(f"  {'d':>3s} {'kappa':>7s} {'MDL(dB)':>7s} | {'W_Bav(ind)':>10s} {'False K':>7s} | {'W_Bav(Choi)':>11s} {'CPTP n=1 bnd':>12s} | {'MDL-corr LHS':>12s} {'MDL-corr RHS':>12s}")
+    print(f"  {'d':>3s} {'kappa':>7s} {'MDL(dB)':>7s} | {'W_Bav(ind)':>10s} {'False K':>7s} | {'W_Bav(Choi)':>11s} {'n=1 bnd':>8s} | {'MDL-corr LHS':>12s} {'MDL-corr RHS':>12s}")
     for d in [3, 5, 6, 7, 131]:
         F = dft_matrix(d)
         mubs_2 = [np.eye(d, dtype=complex), F]
@@ -224,24 +273,26 @@ def verify_part1():
                 res = eval_cptn_witnesses(K_list, mubs_2, 2)
                 assert abs(res["bav_ind"] - w_cf) < 1e-11
                 assert res["bav_choi"] <= 2 * d + 1e-10
-                # Verify Theorem 1d MDL-corrected sound Bavaresco inequality!
+                # Verify Theorem 1d(a) MDL-corrected sound Bavaresco inequality
                 lhs_corr = float(np.trace(res["C_ind"][0]) + d * np.trace(res["C_ind"][1]) - res["kappa"] * res["pen_ind"])
                 rhs_corr = (res["tau_bar"] / res["tau_min"]) * 2 * d
                 assert lhs_corr <= rhs_corr + 1e-10
+                # Verify marginal Tr_B(rho_E^arr) = M^T / (d * tau_bar) != I/d when kappa > 1 (excludes CPTP-marginal witnesses like Li2026)
+                rho_arr_A = res["M"].T / (d * res["tau_bar"])
+                assert np.linalg.norm(rho_arr_A - np.eye(d) / d) > 1e-2
                 print(f"  {d:3d} {kappa:7.1f} {10*np.log10(kappa):7.2f} | {res['bav_ind']:10.4f} {k_false:7d} | "
-                      f"{res['bav_choi']:11.4f} {2*d:12d} | {lhs_corr:12.4f} {rhs_corr:12.4f}")
+                      f"{res['bav_choi']:11.4f} {2*d:8d} | {lhs_corr:12.4f} {rhs_corr:12.4f}")
             else:
-                # For d=131, closed form is exact; also verify Choi bound analytically
                 print(f"  {d:3d} {kappa:7.1f} {10*np.log10(kappa):7.2f} | {w_cf:10.4f} {k_false:7d} | "
-                      f"{'<= 262':>11s} {2*d:12d} | {'sound':>12s} {'sound':>12s}")
+                      f"{'<= 262':>11s} {2*d:8d} | {'sound':>12s} {'sound':>12s}")
 
     # Key assertions for Theorem 1b
-    assert bav_eb_closed_form(5, 5.0) > 10.0       # d=5, 7 dB MDL -> false K>=2 from SN=1
-    assert bav_eb_closed_form(5, 1000.0) > 20.0    # d=5, 30 dB MDL -> false K>=4 from SN=1
-    assert bav_eb_closed_form(6, 1000.0) > 30.0    # d=6, 30 dB MDL -> false K>=5 from SN=1!
-    assert bav_eb_closed_form(7, 100.0) > 35.0     # d=7, 20 dB MDL -> false K>=5 from SN=1!
-    assert bav_eb_closed_form(131, 10.0) > 131 * 5 # d=131, 10 dB MDL -> false K>=5 from SN=1!
-    assert bav_eb_closed_form(131, 100.0) > 131 * 46  # d=131, 20 dB MDL -> false K>=46 from SN=1!
+    assert bav_eb_closed_form(5, 5.0) > 10.0          # d=5, 7 dB MDL -> false K>=2 from SN=1
+    assert bav_eb_closed_form(5, 1000.0) > 20.0       # d=5, 30 dB MDL -> false K>=4 from SN=1
+    assert bav_eb_closed_form(6, 1000.0) > 30.0       # d=6, 30 dB MDL -> false K>=5 from SN=1
+    assert bav_eb_closed_form(7, 100.0) > 35.0        # d=7, 20 dB MDL -> false K>=5 from SN=1
+    assert bav_eb_closed_form(131, 10.0) > 131 * 5    # d=131, 10 dB MDL -> false K>=5 from SN=1
+    assert bav_eb_closed_form(131, 100.0) > 131 * 46  # d=131, 20 dB MDL -> false K>=46 from SN=1
 
     # 1c. Helmert-flag EB (SN=1) violation of Morelli Eq. (7) for all odd primes d=3,5,7
     print("\n[Thm. 1c-i] Helmert-flag EB (TRUE SN = 1) violation of Morelli Eq. (7) (m=3 and m=d+1):")
@@ -266,13 +317,12 @@ def verify_part1():
             bnd = d + (m - 1)
             assert res["mor_ind"] > bnd + 0.3
             assert res["mor_choi"] <= bnd + 1e-10
-            # Verify Theorem 1d linear MDL-corrected bound (tau_min = eps^(d-1) >= 1e-12 exact in float64)
             assert res["tau_min"] > 0.5 * (eps ** (d - 1))
             assert res["mor_ind"] <= (res["tau_bar"] / res["tau_min"]) * bnd + 1e-9
             print(f"  d={d}, m={m:2d}: limit={lim:.6f}, finite(eps={eps:.0e}) Mor_ind={res['mor_ind']:.6f} > bnd={bnd} "
                   f"| Mor_Choi={res['mor_choi']:.6f} <= {bnd} (SOUND)")
 
-    # 1c-ii. Orthogonal 2-projector rank-(d-1) (TRUE SN <= d-1) falsely certifying FULL K = d on all d+1 MUBs!
+    # 1c-ii. Orthogonal 2-projector rank-(d-1) (TRUE SN <= d-1) falsely certifying FULL K = d on all d+1 MUBs
     print("\n[Thm. 1c-ii] Orthogonal 2-projector rank-(d-1) (TRUE SN <= d-1) falsely certifying FULL K = d:")
     for d, eps in [(3, 0.20), (3, 0.10), (5, 0.20), (5, 0.10), (7, 0.05)]:
         mubs = wootters_fields_mubs(d)
@@ -281,7 +331,6 @@ def verify_part1():
         assert abs(np.vdot(v1, v2)) < 1e-12
         P1 = np.eye(d, dtype=complex) - np.outer(v1, v1.conj())
         P2 = np.eye(d, dtype=complex) - np.outer(v2, v2.conj())
-        # Normalize so M = (P1 + eps*P2)/(1+eps) <= I
         K_list = [P1 / np.sqrt(1.0 + eps), np.sqrt(eps / (1.0 + eps)) * P2]
         res = eval_cptn_witnesses(K_list, mubs, d + 1)
         bnd_full = d ** 2  # d + d*(d-1) = d^2
@@ -289,6 +338,199 @@ def verify_part1():
         assert abs(res["mor_choi"] - bnd_full) < 1e-10
         print(f"  d={d} (SN<={d-1}), eps={eps:4.2f} (kappa={res['kappa']:5.1f}, {10*np.log10(res['kappa']):4.1f} dB): "
               f"Mor_{d+1}(ind)={res['mor_ind']:.5f} > {bnd_full} (FALSE FULL K={d}!) | Mor_{d+1}(Choi)={res['mor_choi']:.5f} (SOUND)")
+
+    # 1d(c). Reviewer's exact counterexample: CPTP SN=1 basis-flagging channel + setting-dependent-loss receiver
+    print("\n[Thm. 1d(c)] Setting-dependent-loss counterexample on PT steering Eq. (5) (CPTP, SN=1, kappa=1):")
+    print(f"  {'d':>3s} | {'N_0=N_1':>7s} {'p_b|x':>5s} | {'S_PT(wb)':>8s} {'B_PT(d-1)':>9s} {'False K':>7s} | "
+          f"{'S_PT(raw)':>9s} {'S_PT(Om_B)':>10s} {'B_PT(1)':>7s} | {'eta_min(1)':>10s} {'eta_min(d-1)':>12s}")
+    for d in [3, 5, 6, 7]:
+        F = dft_matrix(d)
+        mubs = [np.eye(d, dtype=complex), F]
+        # CPTP SN=1 measure-and-prepare flag channel on C^d -> C^d x C^2_flag:
+        # K_{y,k} = (1/sqrt(2)) (|e_{k|y}> x |y>) <e_{k|y}|
+        K_flag = []
+        for y in range(2):
+            flag = np.zeros(2, dtype=complex)
+            flag[y] = 1.0
+            for k in range(d):
+                ek = mubs[y][:, k]
+                K_yk = (1.0 / np.sqrt(2.0)) * np.outer(np.kron(ek, flag), ek.conj())
+                assert np.linalg.matrix_rank(K_yk) == 1
+                K_flag.append(K_yk)
+        assert np.allclose(sum(K.conj().T @ K for K in K_flag), np.eye(d), atol=1e-13)  # exact CPTP
+
+        # Uncharacterized receiver with setting-dependent loss:
+        # E_{a|x} = |e_{a|x}><e_{a|x}| x |x><x|, E_{empty|x} = I_d x |1-x><1-x|
+        E_dep = []
+        Om_dep = []
+        for x in range(2):
+            fp = np.zeros((2, 2), dtype=complex)
+            fp[x, x] = 1.0
+            Ex = [np.kron(np.outer(mubs[x][:, a], mubs[x][:, a].conj()), fp) for a in range(d)]
+            E_dep.append(Ex)
+            Om_x = sum(Ex)
+            Om_dep.append(Om_x)
+            # Check M_x = Lambda^dag(Omega_x) = (1/2) I_d identically for both x!
+            Mx = sum(K.conj().T @ Om_x @ K for K in K_flag)
+            assert np.allclose(Mx, 0.5 * np.eye(d), atol=1e-13)
+        assert not np.allclose(Om_dep[0], Om_dep[1])
+
+        C_raw = np.zeros((2, d, d))
+        for x in range(2):
+            for b in range(d):
+                eb = mubs[x][:, b]
+                rho_out = sum(K @ np.outer(eb, eb.conj()) @ K.conj().T for K in K_flag)
+                for a in range(d):
+                    C_raw[x, a, b] = float(np.real(np.trace(rho_out @ E_dep[x][a])))
+        N0, N1 = float(np.sum(C_raw[0])), float(np.sum(C_raw[1]))
+        p_arr = np.sum(C_raw, axis=1)
+        assert np.isclose(N0, d / 2.0, atol=1e-13) and np.isclose(N1, d / 2.0, atol=1e-13)
+        assert np.allclose(p_arr, 0.5, atol=1e-13)
+
+        C_wb = np.array([d * C_raw[x] / np.sum(C_raw[x]) for x in range(2)])
+        C_ind = C_raw / p_arr[:, None, :]
+        assert np.allclose(C_wb, np.array([np.eye(d), np.eye(d)]), atol=1e-13)
+        assert np.allclose(C_ind, C_wb, atol=1e-13)
+
+        s_wb = float(np.trace(C_wb[0]) + np.trace(C_wb[1]))
+        s_raw = float(np.trace(C_raw[0]) + np.trace(C_raw[1]))
+        bnd_dm1 = pt_steering_bound(d, d - 1)
+        bnd_1 = pt_steering_bound(d, 1)
+        assert np.isclose(s_wb, 2.0 * d, atol=1e-12) and s_wb > bnd_dm1
+        assert np.isclose(s_raw, float(d), atol=1e-12) and s_raw <= bnd_1
+
+        # Contrast on the EXACT SAME channel under setting-independent receiver acceptance Omega_B
+        # Tested for both Omega_B = I_d x I_2 and Omega_B = I_d x |0><0|
+        s_wb_om_vals = []
+        for fp_fixed in [np.eye(2, dtype=complex), np.array([[1.0, 0.0], [0.0, 0.0]], dtype=complex)]:
+            C_raw_fix = np.zeros((2, d, d))
+            for x in range(2):
+                Ex_fix = [np.kron(np.outer(mubs[x][:, a], mubs[x][:, a].conj()), fp_fixed) for a in range(d)]
+                for b in range(d):
+                    eb = mubs[x][:, b]
+                    rho_out = sum(K @ np.outer(eb, eb.conj()) @ K.conj().T for K in K_flag)
+                    for a in range(d):
+                        C_raw_fix[x, a, b] = float(np.real(np.trace(rho_out @ Ex_fix[a])))
+            C_wb_fix = np.array([d * C_raw_fix[x] / np.sum(C_raw_fix[x]) for x in range(2)])
+            s_fix = float(np.trace(C_wb_fix[0]) + np.trace(C_wb_fix[1]))
+            assert np.isclose(s_fix, d + 1.0, atol=1e-12) and s_fix <= bnd_1
+            s_wb_om_vals.append(s_fix)
+
+        print(f"  {d:3d} | {N0:7.2f} {0.5:5.2f} | {s_wb:8.4f} {bnd_dm1:9.4f} {d:7d} | "
+              f"{s_raw:9.4f} {s_wb_om_vals[0]:10.4f} {bnd_1:7.4f} | {bnd_1/(2*d):10.4f} {bnd_dm1/(2*d):12.4f}")
+
+    # 1d(b). Soundness & exact operator reduction for PT Eq. (5) under sum_a E_{a|x} = eta_x Omega_B
+    print("\n[Thm. 1d(b)] PT steering Eq. (5) soundness under setting-independent sum_a E_{a|x} = eta_x Omega_B:")
+    rng_1d = np.random.default_rng(202614)
+    for d in [3, 5, 6]:
+        F = dft_matrix(d)
+        mubs = [np.eye(d, dtype=complex), F]
+        d_phys = 2 * d
+        etas = [1.0, 0.37]  # distinct scalar per-basis efficiencies cancel identically!
+        for n in [1, 2, d - 1]:
+            if n == 2 and d == 3:
+                continue  # covered by d - 1 = 2
+            max_wb_ratio = 0.0
+            max_ind_ratio = 0.0
+            max_choi_err = 0.0
+            n_trials = 12
+            for trial in range(n_trials):
+                # Random CPTN channel with SN <= n (d + 3 Kraus operators so M_eff is full-rank with strong MDL)
+                K_raw = []
+                for _ in range(d + 3):
+                    A = rng_1d.normal(size=(d_phys, n)) + 1j * rng_1d.normal(size=(d_phys, n))
+                    B = rng_1d.normal(size=(d, n)) + 1j * rng_1d.normal(size=(d, n))
+                    scale = 10.0 ** rng_1d.uniform(-1.5, 0.0)
+                    K_raw.append(scale * (A @ B.conj().T))
+                M0 = sum(K.conj().T @ K for K in K_raw)
+                norm = np.sqrt(float(np.linalg.eigvalsh(M0)[-1]))
+                K_list = [K / norm for K in K_raw]
+
+                # Setting-independent acceptance operator Omega_B (half rank-deficient, half full-rank)
+                r_om = d_phys - 2 if (trial % 2 == 0) else d_phys
+                U_om, _ = np.linalg.qr(rng_1d.normal(size=(d_phys, d_phys)) + 1j * rng_1d.normal(size=(d_phys, d_phys)))
+                evals_om = np.zeros(d_phys)
+                evals_om[:r_om] = 10.0 ** rng_1d.uniform(-1.5, 0.0, size=r_om)
+                Omega_B = (U_om * evals_om) @ U_om.conj().T
+                Omega_B = 0.5 * (Omega_B + Omega_B.conj().T)
+                Omega_sqrt = (U_om * np.sqrt(evals_om)) @ U_om.conj().T
+                pinv_sqrt_ev = np.where(evals_om > 1e-12, 1.0 / np.sqrt(np.maximum(evals_om, 1e-30)), 0.0)
+                Omega_pinv_sqrt = (U_om * pinv_sqrt_ev) @ U_om.conj().T
+                Pi_supp = (U_om * (evals_om > 1e-12).astype(float)) @ U_om.conj().T
+
+                # Build random uncharacterized POVMs {E_{a|x}} with sum_a E_{a|x} = eta_x * Omega_B
+                E_ops, E_tilde = [], []
+                for x in range(2):
+                    G_list = [
+                        (X := rng_1d.normal(size=(d_phys, 2)) + 1j * rng_1d.normal(size=(d_phys, 2))) @ X.conj().T
+                        for _ in range(d)
+                    ]
+                    S = sum(G_list)
+                    evS, US = np.linalg.eigh(S)
+                    S_inv_sqrt = (US * (1.0 / np.sqrt(evS))) @ US.conj().T
+                    F_list = [S_inv_sqrt @ G @ S_inv_sqrt for G in G_list]
+                    Ex = [etas[x] * (Omega_sqrt @ Fa @ Omega_sqrt) for Fa in F_list]
+                    assert np.allclose(sum(Ex), etas[x] * Omega_B, atol=1e-11)
+                    Et = [(1.0 / etas[x]) * (Omega_pinv_sqrt @ Ea @ Omega_pinv_sqrt) for Ea in Ex]
+                    assert np.allclose(sum(Et), Pi_supp, atol=1e-10)
+                    E_ops.append(Ex)
+                    E_tilde.append(Et)
+
+                M_eff = sum(K.conj().T @ Omega_B @ K for K in K_list)
+                ev_eff = np.linalg.eigvalsh(M_eff)
+                tau_min_eff = float(ev_eff[0])
+                tau_bar_eff = float(np.real(np.trace(M_eff)) / d)
+                assert tau_min_eff > 1e-10
+
+                # Effective postselected Choi state rho_tilde on C^d x C^{d_phys}
+                rho_tilde = np.zeros((d * d_phys, d * d_phys), dtype=complex)
+                for K in K_list:
+                    K_tilde = Omega_sqrt @ K
+                    vec = (K_tilde.T).reshape(-1) / np.sqrt(d)
+                    rho_tilde += np.outer(vec, vec.conj())
+                rho_tilde /= tau_bar_eff
+                assert np.isclose(np.real(np.trace(rho_tilde)), 1.0, atol=1e-11)
+                R4 = rho_tilde.reshape(d, d_phys, d, d_phys)
+
+                C_raw = np.zeros((2, d, d))
+                C_choi_ref = np.zeros((2, d, d))
+                for x in range(2):
+                    for b in range(d):
+                        eb = mubs[x][:, b]
+                        rho_out = sum(K @ np.outer(eb, eb.conj()) @ K.conj().T for K in K_list)
+                        red_B = np.einsum("i,j,iajb->ab", eb, eb.conj(), R4)
+                        for a in range(d):
+                            C_raw[x, a, b] = float(np.real(np.trace(rho_out @ E_ops[x][a])))
+                            C_choi_ref[x, a, b] = d * float(np.real(np.trace(red_B @ E_tilde[x][a])))
+                    assert np.isclose(np.sum(C_raw[x]), etas[x] * d * tau_bar_eff, rtol=1e-10)
+
+                C_wb = np.array([d * C_raw[x] / np.sum(C_raw[x]) for x in range(2)])
+                max_choi_err = max(max_choi_err, float(np.max(np.abs(C_wb - C_choi_ref))))
+                assert max_choi_err < 1e-10
+
+                p_arr = np.sum(C_raw, axis=1)
+                C_ind = C_raw / p_arr[:, None, :]
+                bnd = pt_steering_bound(d, n)
+                rho_loss_eff = tau_bar_eff / tau_min_eff
+                corr_bnd = min(2.0 * d, rho_loss_eff * bnd)
+                s_wb = float(np.trace(C_wb[0]) + np.trace(C_wb[1]))
+                s_ind = float(np.trace(C_ind[0]) + np.trace(C_ind[1]))
+                assert s_wb <= bnd + 1e-10
+                assert s_ind <= corr_bnd + 1e-10
+                max_wb_ratio = max(max_wb_ratio, s_wb / bnd)
+                max_ind_ratio = max(max_ind_ratio, s_ind / corr_bnd)
+            print(f"  d={d}, n={n} ({n_trials} trials, rank-def Omega_B & eta_1/eta_0=0.37): "
+                  f"max Choi err={max_choi_err:.2e} | max S_wb/B_PT={max_wb_ratio:.4f}<=1 | max S_ind/corr={max_ind_ratio:.4f}<=1")
+
+    # Tightness at n=1 under setting-independent sum_a E_{a|x} = eta_x Omega_B
+    for d in [3, 5, 6]:
+        F = dft_matrix(d)
+        e0, f0 = np.eye(d, dtype=complex)[:, 0], F[:, 0]
+        ev, vec = np.linalg.eigh(np.outer(e0, e0.conj()) + np.outer(f0, f0.conj()))
+        psi = vec[:, -1]
+        s_wb_tight = d * (abs(np.vdot(psi, e0)) ** 2 + abs(np.vdot(psi, f0)) ** 2)
+        assert np.isclose(s_wb_tight, pt_steering_bound(d, 1), atol=1e-12)
+    print("  [Thm. 1d(b) tightness] SN=1 channel with setting-independent Omega_B saturates B_PT(d,1) = d+sqrt(d) identically (d=3,5,6).")
 
 
 # ==============================================================================
@@ -303,8 +545,6 @@ def verify_part2():
     # 2a. Theorem 2: Exact noiseless/dephasing S1 critical MDL ceiling kappa_c(d, r, gamma)
     def kappa_crit_s1(d, r, gamma=1.0):
         c = 1.0 + (d - 2.0) / gamma
-        # Condition: (d - r + r u)^2 > c (d - r + r u^2), u = 1/sqrt(kappa) in (0, 1]
-        # => r(c - r) u^2 - 2 r(d - r) u + (d - r)(c - (d - r)) < 0
         A = r * (c - r)
         B = -2.0 * r * (d - r)
         C = (d - r) * (c - (d - r))
@@ -318,7 +558,7 @@ def verify_part2():
     kap_5_2_exact = (20.0 + 8.0 * np.sqrt(6.0)) / 3.0
     assert abs(kap_5_2 - kap_5_2_exact) < 1e-12
     assert abs(s1_fidelity([1, 1, 1, 1 / kap_5_2, 1 / kap_5_2]) - 0.8) < 1e-12
-    assert np.isinf(kappa_crit_s1(5, 1, 1.0))  # r=1 at gamma=1 never hits noiseless ceiling!
+    assert np.isinf(kappa_crit_s1(5, 1, 1.0))
     print("[Thm. 2] Exact critical S1 MDL ceilings kappa_c(d, r, gamma):")
     for d, r, g in [(5, 2, 1.0), (5, 2, 0.95), (5, 1, 0.95), (6, 2, 1.0), (6, 3, 1.0), (7, 2, 1.0)]:
         kc = kappa_crit_s1(d, r, g)
@@ -335,7 +575,6 @@ def verify_part2():
         gmin = (d - 2.0) / (d - 1.0)
         gamma = float(rng.uniform(gmin + 0.02, 1.0))
         mu_s, _, b_s = solve_secular_mu(taus, gamma)
-        # Verify q0 > 0 and q0 + q1 > 0 in algebraic proof
         c1 = d ** 2 - d - 1.0
         q0 = d ** 2 * (d - 1.0) * (d - 2.0 + gamma)
         q0_plus_q1 = ((d ** 2 - 1.0) * (d - 1.0) ** 2 - c1
@@ -378,10 +617,7 @@ def verify_part2():
         b_s3 = t_min / (d ** 2 - d - 1.0)
         b_s4inv = t_harm / (d ** 2 - d - 1.0)
         mu_s, a_s, b_s4sec = solve_secular_mu(ts)
-        # Verify strict hierarchy S2 < S3 < S4_inv < S4_sec
         assert b_s2 < b_s3 < b_s4inv < b_s4sec
-        # Verify sky-noise Bob filter equals S4_inv and is strictly beaten by S4_sec
-        # Independent joint numerical check
         best_j = b_s4sec
         for _ in range(8):
             z0 = rng.normal(scale=0.5, size=2 * d)
@@ -416,7 +652,7 @@ def verify_part2():
         b_s4inv = t_harm / (d_sub ** 2 - d_sub - 1.0)
         _, _, b_s4sec = solve_secular_mu(ts)
         if d_sub == 7:
-            assert f1 < 6.0 / 7.0 and b_s1 < 0.0  # S1 fails even noiselessly for d=7!
+            assert f1 < 6.0 / 7.0 and b_s1 < 0.0
         assert b_s4sec / b_s2 > 2.0
         print(f"  d={d_sub} (kap={10*np.log10(ts[0]/ts[-1]):5.2f} dB, F_S1={f1:.4f}): "
               f"S1={b_s1:+.5f}, S2={b_s2:.5f}, S3={b_s3:.5f}, S4inv={b_s4inv:.5f}, S4sec={b_s4sec:.5f} "
@@ -479,7 +715,6 @@ def verify_part3_diffraction():
     print("\n" + "=" * 82)
     print("PART 3A: FREE-SPACE CIRCULAR-APERTURE SLEPIAN VS LG DIFFRACTION & VIENNA 3 KM LINK")
     print("=" * 82)
-    # Normalization check
     prx_chk, ptx_chk = lg_tx_rx_transmittance(0, 0, 20.0, 0.30)
     assert abs(ptx_chk - 1.0) < 1e-6 and abs(prx_chk - 1.0) < 1e-6
 
@@ -518,17 +753,14 @@ def verify_part3_diffraction():
         print(f"    d={d}: Slepian c_crit={c_s:.4f} (N_S={(c_s/2)**2:.3f}, modes={modes_c}) vs "
               f"Pure-OAM c_crit={c_o:.4f} (N_S={(c_o/2)**2:.3f}, +{(c_o/c_s - 1)*100:.1f}% c, +{((c_o/c_s)**2 - 1)*100:.1f}% A_s*A_r)")
         print(f"         1 km min D (810 nm): {D810_s:.2f} vs {D810_o:.2f} cm | (1550 nm): {D1550_s:.2f} vs {D1550_o:.2f} cm")
-    # Assert d=6 radial mode (1,0) gives >20% Fresnel advantage over pure-OAM
     assert c_oam_dict[6] / c_slep_dict[6] > 1.23
 
-    # Bachmann2023 vacuum check
     c_bach = np.pi * 0.20 * 0.25 / (2.0 * 1550e-9 * 2500.0)
     modes_b = slepian_eigenvalues(c_bach, l_max=15, n_quad=100)
     n_open = sum(1 for m in modes_b if m[0] > 0.5)
     assert 80 <= n_open <= 95
     print(f"\n  Bachmann2023 vacuum check: c = {c_bach:.4f}, N_S = {(c_bach/2)**2:.2f}, open modes (tau>0.5) = {n_open}")
 
-    # Krenn2015 Vienna 3 km link (PNAS 112, 14197, 2015: R_PM=18.5cm, R_SM=1.2cm, w(L)=8.5cm)
     R_pm, R_sm = 18.5, 1.2
     print("\n  Krenn2015 Vienna 3 km Newtonian telescope (R_PM=18.5 cm, R_SM=1.2 cm) d=5 (l=-2..2):")
     for w_eff in [8.5, 13.0, 15.0, 18.0]:
@@ -589,7 +821,6 @@ def verify_part3_turbulence():
         ey = np.exp(2j * np.pi * np.outer(sfy, y1))
         return phi_hi + np.real((ey.T * c_sh) @ ex)
 
-    # Validate single-screen Kolmogorov structure function at r0 = 15 mm
     rng_sf = np.random.default_rng(1)
     r0_sf = 0.015
     v_tc_sf = (6.88 ** (-3.0 / 5.0)) * r0_sf
@@ -603,7 +834,6 @@ def verify_part3_turbulence():
     assert 0.70 < dphi_vtc < 1.20
     print(f"  Kolmogorov screen check (N={N}, W={W}m, dx={dx*1e3:.2f}mm): D_phi(v*t_c={v_tc_sf*1e3:.2f}mm) = {dphi_vtc:.3f} (theory 1.000)")
 
-    # Build orthonormalized LG source basis inside D_s = 20 cm (91 modes, max_order=12)
     L = 2500.0
     lam = 1550e-9
     R_s, R_r = 0.10, 0.125
@@ -621,7 +851,6 @@ def verify_part3_turbulence():
     Q_src, _ = np.linalg.qr(M_src, mode="reduced")
     src_basis = Q_src.T.reshape(len(modes_src), N, N)
 
-    # Benchmark OAM LG_{0, l} (l=-2..2) with Bachmann2023's exact waist w0 = 29.7 mm
     w0_lg = 0.0297
     lg5_tx = []
     for l in [0, 1, -1, 2, -2]:
@@ -754,12 +983,11 @@ def verify_part3_turbulence():
         t6_u = crossing(F6_u, 5.0 / 6.0)
         t6_t = crossing(F6_t, 5.0 / 6.0)
 
-        # Assertions validating Bachmann2023 benchmarks & key quantum findings
         assert abs(taus_acc[0] - tau0_pub) < 0.025
         assert abs(delta0 - delta0_pub) < 0.08
-        assert F_ao_u[0] < 0.45 and F_ao_t[0] < 0.45  # AO-LG5 fails K=5 (0.80) and even K=3!
-        assert 1.0 < t5_u < t5_t < 2.5                # Quantum hold time << classical t_int ~ 6 t_c!
-        assert P_sub5[7] < 0.50 < P0[7]               # Subspace leakage << total aperture power at t = 2 t_c!
+        assert F_ao_u[0] < 0.45 and F_ao_t[0] < 0.45
+        assert 1.0 < t5_u < t5_t < 2.5
+        assert P_sub5[7] < 0.50 < P0[7]
 
         print(f"\n  [r0 = {r0*1e3:.0f} mm, N_sc={n_sc}, t_c={t_c*1e3:.2f} ms, {n_real} real, {time.time()-t0:.1f}s]")
         print(f"    Validation vs Bachmann2023: tau_0 = {taus_acc[0]:.4f} (pub {tau0_pub:.3f}), delta_0 = {delta0:.4f} (pub {delta0_pub:.3f})")
@@ -862,7 +1090,6 @@ def verify_part4_fibers():
                                         1e-15, 50e-9, xtol=1e-15))
                 dnu_ghz = (c0 * fwhm_max / (lam0 ** 2)) * 1e-9
                 print(f"    {name:34s}: max DGD={dgd_ps:6.2f} ps/km | FWHM_max={fwhm_max*1e9:7.4f} nm ({dnu_ghz:6.2f} GHz)")
-    # Verify degenerate intra-group g=5 has identically F_proc = 1.0000 for arbitrary bandwidth!
     assert abs(mstm_f_proc([5, 5, 5, 5, 5], 1000.0, 1550e-9, 10.0e-9, alpha=1.98) - 1.0) < 1e-12
 
     # 4B. Ho & Kahn (2011) Strong-Coupling Zero-Trace GUE MDL Outage
@@ -927,7 +1154,7 @@ def verify_part4_fibers():
     dgd_01_11 = (tau_cao["LP11 (l=+-1)"] - tau_cao["LP01 (l=0)"]) * 1e9
     dgd_01_21 = (tau_cao["LP21 (l=+-2)"] - tau_cao["LP01 (l=0)"]) * 1e9
     dgd_11_21 = (tau_cao["LP21 (l=+-2)"] - tau_cao["LP11 (l=+-1)"]) * 1e9
-    assert abs(dgd_01_11 - 2.4) < 0.15  # Matches measured 2.4 ns/km within 3%!
+    assert abs(dgd_01_11 - 2.4) < 0.15
     fwhm_cao = 0.5e-9
     sig_w = (2.0 * np.pi * c0 * fwhm_cao / lam0 ** 2) / (2.0 * np.sqrt(2.0 * np.log(2.0)))
     dt_max_unif = np.sqrt(-2.0 * np.log(0.75)) / sig_w
@@ -943,7 +1170,7 @@ def verify_part4_fibers():
     print("\n[4C-ii] Cozzolino et al. (PRA 11, 064058, 2019) 1.2 km Air-Core OAM Fiber (Table I measured ERs):")
     er_dB = {5: 17.8, 6: 18.4, 7: 18.7}
     eps_m = {l: 10.0 ** (-er / 10.0) for l, er in er_dB.items()}
-    tau_link = 10.0 ** (-1.07)  # 1.2 dB fiber + 9.5 dB receiver
+    tau_link = 10.0 ** (-1.07)
     for d_sub, modes_l in [(5, [5, 5, 6, 6, 7]), (6, [5, 5, 6, 6, 7, 7])]:
         surv = np.array([1.0 - eps_m[l] for l in modes_l])
         F_xtalk = float(np.mean(np.sqrt(surv)) ** 2)

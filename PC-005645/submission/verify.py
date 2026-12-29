@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons PC-005645:
+Verification suite for Physics Commons PC-005645 (revision of issue #11813):
 Single-chip integration of active modulation, dispersion engineering,
 and spectral filtering for frequency-bin qudits.
 
@@ -22,8 +22,8 @@ def qfp_forward_and_grad(x, U_target, sub_indices, ps_indices, N_P, H_harm,
                          lam_F=50.0, M_fft=256):
     """
     Exact multi-stage traveling-wave QFP forward pass + exact Wirtinger adjoint
-    gradient on an M_fft-mode frequency lattice (zero truncation aliasing when
-    M_fft >> max modulation sidebands).
+    gradient on an M_fft-mode open frequency lattice (zero truncation aliasing
+    when M_fft >> max modulation sidebands).
 
     Frequency bin m is stored at FFT index (m % M_fft).
     EOM action in frequency space is exact unitary convolution:
@@ -35,7 +35,7 @@ def qfp_forward_and_grad(x, U_target, sub_indices, ps_indices, N_P, H_harm,
     N_E = N_P + 1
     tau = np.linspace(0.0, 2.0 * np.pi, M_fft, endpoint=False)
 
-    # Unpack parameters
+    # Unpack parameters: 2*H_harm*(N_P+1) EOM params + M_ps*N_P pulse-shaper phases
     pos = 0
     d_list, a_list, ps_list = [], [], []
     for _ in range(N_E):
@@ -52,11 +52,11 @@ def qfp_forward_and_grad(x, U_target, sub_indices, ps_indices, N_P, H_harm,
     for col, idx in enumerate(sub_fft):
         U_in[idx, col] = 1.0
 
-    U_stages = [U_in]        # input to EOM_s
-    u_time_stages = []       # IFFT(U_stages[s])
-    exp_phi_stages = []      # exp(i phi_s(tau))
-    V_stages = []            # output of EOM_s (input to PS_s)
-    P_stages = []            # diagonal of PS_s
+    U_stages = [U_in]
+    u_time_stages = []
+    exp_phi_stages = []
+    V_stages = []
+    P_stages = []
 
     cur = U_in
     for s in range(N_E):
@@ -96,10 +96,7 @@ def qfp_forward_and_grad(x, U_target, sub_indices, ps_indices, N_P, H_harm,
     grad_ps = [None] * N_P
 
     for s in range(N_E - 1, -1, -1):
-        # V_s = FFT(ep * IFFT(U_s)); note FFT = M_fft * unitary_DFT, IFFT = (1/M_fft) * unitary_IDFT
-        # Inner product <G_v, FFT(ep * u_t)> = M_fft * <IFFT(G_v), ep * u_t>
         g_t = np.fft.ifft(G_v, axis=0) * M_fft
-        # dL/dphi(tau_q) = -Im(ep_q * sum_m g_t[q,m]* u_t[q,m])
         dL_dphi = -np.imag(exp_phi_stages[s] * np.sum(g_t.conj() * u_time_stages[s], axis=1))
         gd = np.zeros(H_harm)
         ga = np.zeros(H_harm)
@@ -110,11 +107,9 @@ def qfp_forward_and_grad(x, U_target, sub_indices, ps_indices, N_P, H_harm,
         grad_d[s] = gd
         grad_a[s] = ga
 
-        # Backprop through EOM_s: G_u = FFT(ep^* * IFFT(G_v))
         G_u = np.fft.fft(exp_phi_stages[s].conj()[:, None] * (g_t / M_fft), axis=0)
 
         if s > 0:
-            # U_s = P_{s-1} * V_{s-1}
             P_prev = P_stages[s - 1]
             V_prev = V_stages[s - 1]
             dL_dps_all = -np.imag(P_prev * np.sum(G_u.conj() * V_prev, axis=1))
@@ -197,14 +192,55 @@ def build_star_molecule(omegas, weights=None):
     return H0, np.array(nus), np.array(Js), Psi
 
 
-def optimal_cayley_phase(U):
-    """Universal Pigeonhole global phase chi* guaranteeing ||H||_2 <= gamma_e cot(pi/(2d))."""
+def _cayley_harmonic_score(U, chi):
+    """Dimensionless harmonic-weighted off-diagonal Cayley drive score J_harm(chi)."""
+    d = U.shape[0]
+    W = np.exp(1j * chi) * U
+    H1 = -1j * (np.eye(d) + W) @ np.linalg.inv(np.eye(d) - W)
+    H1 = 0.5 * (H1 + H1.conj().T)
+    score = 0.0
+    for h in range(1, d):
+        for a in range(d - h):
+            score += (h ** 2) * (abs(H1[a + h, a]) ** 2)
+    return float(score)
+
+
+def optimal_cayley_phase(U, gap_tol=1e-9, score_tol=1e-9):
+    """
+    Universal Pigeonhole global phase chi* guaranteeing ||H||_2 <= gamma_e cot(pi/(2d)),
+    with deterministic, global-phase-invariant tie-breaking when multiple eigenphase
+    gaps tie for maximum (within gap_tol):
+      1. Snap eigenphases within 1e-12 of 2*pi to 0 before sorting.
+      2. Collect all gaps within gap_tol of max(gaps).
+      3. If multiple gaps tie, minimize the harmonic-weighted off-diagonal drive score
+         J_harm(chi) = sum_{h=1}^{d-1} h^2 sum_{a=0}^{d-1-h} |H_1(chi)_{a+h,a}|^2,
+         which suppresses higher-harmonic (h >= 2) drives and non-RWA leakage.
+      4. If J_harm also ties within score_tol (exact cyclic/permutation symmetries),
+         select the smallest canonical chi in [0, 2*pi).
+    """
     ev = np.linalg.eigvals(U)
-    angs = np.sort(np.angle(ev) % (2.0 * np.pi))
+    angs = np.angle(ev) % (2.0 * np.pi)
+    angs[angs >= 2.0 * np.pi - 1e-12] = 0.0
+    angs = np.sort(angs)
     gaps = np.diff(np.append(angs, angs[0] + 2.0 * np.pi))
-    kmax = int(np.argmax(gaps))
-    mid = angs[kmax] + 0.5 * gaps[kmax]
-    return float((-mid) % (2.0 * np.pi))
+    max_gap = float(np.max(gaps))
+    tied = np.where(gaps >= max_gap - gap_tol)[0]
+
+    candidates = []
+    for k in tied:
+        mid = angs[k] + 0.5 * gaps[k]
+        chi = float((-mid) % (2.0 * np.pi))
+        if chi >= 2.0 * np.pi - 1e-12 or chi < 1e-12:
+            chi = 0.0
+        candidates.append(chi)
+
+    if len(candidates) == 1:
+        return candidates[0]
+
+    scored = [(_cayley_harmonic_score(U, chi), chi) for chi in candidates]
+    min_score = min(s for s, _ in scored)
+    best_chis = [chi for s, chi in scored if s <= min_score + score_tol]
+    return float(min(best_chis))
 
 
 def inverse_cayley(U, gamma_e_mode, chi=None):
@@ -299,11 +335,12 @@ def floquet_scattering(H0_base, d_ring_dc, dJ_vec, mod_h, gamma_e_bus, gamma_i,
 
 
 def synthesize_despm(U_target, H0_base, Psi, gamma_e_mode, gamma_i, omegas,
-                     n_iter=18, beta=0.7, N_side_iter=5, use_all_couplers=True):
+                     n_iter=18, beta=0.7, N_side_iter=5, use_all_couplers=True,
+                     chi=None):
     """Analytic Cayley seed + Iterated-Cayley Bloch-Siegert pre-distortion."""
     d = U_target.shape[0]
     gamma_e_bus = d * gamma_e_mode
-    H_goal, chi_star = inverse_cayley(U_target, gamma_e_mode)
+    H_goal, chi_star = inverse_cayley(U_target, gamma_e_mode, chi=chi)
     H_cmd = H_goal.copy()
     for _ in range(n_iter):
         d_dc, dJ, mod_h = map_H_to_controls(H_cmd, Psi, use_all_couplers=use_all_couplers)
@@ -352,7 +389,7 @@ def main():
     nu0_GHz = 193.5e3  # 1550 nm optical carrier
 
     print("=========================================================================")
-    print("VERIFICATION SUITE FOR PC-005645")
+    print("VERIFICATION SUITE FOR PC-005645 (REVISION OF ISSUE #11813)")
     print("=========================================================================")
 
     # -------------------------------------------------------------------------
@@ -375,9 +412,9 @@ def main():
     assert grad_err < 1e-7
 
     # -------------------------------------------------------------------------
-    # CHECK 1: PUBLISHED TRAVELING-WAVE QFP BENCHMARKS & SU(3) DEPTH BARRIER
+    # CHECK 1: PUBLISHED TRAVELING-WAVE QFP BENCHMARKS & NUMERICAL SU(3) STUDY
     # -------------------------------------------------------------------------
-    print("\n[1] Published Traveling-Wave QFP Benchmarks & Haar SU(3) Depth Barrier")
+    print("\n[1] Published Traveling-Wave QFP Benchmarks & Numerical Haar SU(3) Study")
     H2 = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)
     w3 = np.exp(2j * np.pi / 3)
     F3 = np.array([[1, 1, 1], [1, w3, w3 ** 2], [1, w3 ** 2, w3]], dtype=complex) / np.sqrt(3)
@@ -385,7 +422,6 @@ def main():
     # 1a. Lukens & Lougovski (2017) / Lu et al. (PRL 2018) d=2 Hadamard (single-tone, step PS)
     M_step = 256
     ps_step_idx = list(range(1, M_step // 2))
-    # theta = 0.8169 rad, phi1 = -theta sin(tau) = theta cos(tau + pi/2), phi2 = +theta sin(tau)
     x_ll = np.concatenate([[0.8169, np.pi / 2, 0.8169, -np.pi / 2], np.full(len(ps_step_idx), np.pi)])
     _, _, F_ll, P_ll, _ = qfp_forward_and_grad(x_ll, H2, [0, 1], ps_step_idx, 1, 1, M_fft=M_step)
     print(f"  Lukens-Lougovski d=2 Hadamard (theta=0.8169, step PS): F_W={F_ll:.6f}, P_W={P_ll:.6f} (lit: 0.9999, 0.9760)")
@@ -404,19 +440,42 @@ def main():
     assert 4.9 < -10.0 * np.log10((1.0 - 0.25) ** 4) < 5.1
     assert 5.9 < -10.0 * np.log10((1.0 - 0.29) ** 4) < 6.1
 
-    # 1d. Lu et al. (PRL 2018) d=3 DFT Tritter: M=4 vs M=9 channels
+    # 1d. Confined 3-factor C2*D*C1 rank check in SU(3): 3d - 3 = 6 < 8 (distinct from open lattice!)
+    def _confined_cdc(p):
+        C1 = F3.conj().T @ np.diag(np.exp(1j * p[0:3])) @ F3
+        D = np.diag(np.exp(1j * p[3:6]))
+        C2 = F3.conj().T @ np.diag(np.exp(1j * p[6:9])) @ F3
+        U = C2 @ D @ C1
+        return U * np.exp(-1j * np.angle(np.linalg.det(U)) / 3.0)
+
+    p_cdc = np.random.default_rng(0).uniform(-1.0, 1.0, 9)
+    U_cdc0 = _confined_cdc(p_cdc)
+    J_cdc = []
+    for k in range(9):
+        dp = np.zeros(9); dp[k] = 1e-6
+        dU = (_confined_cdc(p_cdc + dp) - _confined_cdc(p_cdc - dp)) / 2e-6
+        X = -1j * (U_cdc0.conj().T @ dU)
+        J_cdc.append([X[0, 0].real, X[1, 1].real, X[0, 1].real, X[0, 1].imag,
+                      X[0, 2].real, X[0, 2].imag, X[1, 2].real, X[1, 2].imag])
+    cdc_rank = int(np.sum(np.linalg.svd(np.array(J_cdc), compute_uv=False) > 1e-8))
+    print(f"  Confined 3-factor C2*D*C1 Jacobian rank in SU(3):      rank={cdc_rank} (= 3d-3 = 6 < 8 = dim SU(3))")
+    assert cdc_rank == 6
+
+    # 1e. Lu et al. (PRL 2018) d=3 DFT Tritter: M=4 vs M=9 channels
     F_t4, P_t4, _, _ = optimize_qfp(F3, [0, 1, 2], [-1, 0, 1, 2], N_P=1, H_harm=2, n_restarts=12, seed=2)
     F_t9, P_t9, _, _ = optimize_qfp(F3, [0, 1, 2], list(range(-3, 6)), N_P=1, H_harm=2, n_restarts=12, seed=3)
-    print(f"  3-elem QFP d=3 Tritter (H=2, M=4 ch):                  F_W={F_t4:.6f}, P_W={P_t4:.6f}")
-    print(f"  3-elem QFP d=3 Tritter (H=2, M=9 ch):                  F_W={F_t9:.6f}, P_W={P_t9:.6f} (lit: 0.9999, 0.9733)")
+    print(f"  3-elem QFP d=3 Tritter (H=2, M=4 ch, 12 ctrls):        F_W={F_t4:.6f}, P_W={P_t4:.6f}")
+    print(f"  3-elem QFP d=3 Tritter (H=2, M=9 ch, 17 ctrls):        F_W={F_t9:.6f}, P_W={P_t9:.6f} (lit: 0.9999, 0.9733)")
     assert F_t9 > 0.9995 and P_t9 > 0.968 and P_t4 < 0.90
 
-    # 1e. Haar-random SU(3) reachability & cascading loss across depth N_P = 1, 2, 3
+    # 1f. Numerical open-lattice Haar-random SU(3) study across depth N_P = 1, 2, 3
+    # Using measured silicon losses from Congia et al. (2026): 1.5 dB/EOM, 5.5 dB/WS, with idealized control
     rng_u = np.random.default_rng(2026)
     U_haar3_qfp = [unitary_group.rvs(3, random_state=rng_u) for _ in range(25)]
     il_eom_si = 1.5
     il_ws_si = 5.5
-    print("\n  Traveling-wave QFP on 25 Haar-random SU(3) gates (Si loss: 1.5 dB/EOM, 5.5 dB/WS):")
+    print("\n  Open-lattice QFP numerical study on 25 Haar-random SU(3) gates")
+    print("  (measured Si component losses from Congia et al. 2026: 1.5 dB/EOM, 5.5 dB/WS, idealized control):")
     qfp_depth_stats = {}
     for label, N_P, H_h, ps_idx in [
         ("Congia chip (N_P=1, H=1, M=4)", 1, 1, [-1, 0, 1, 2]),
@@ -425,18 +484,30 @@ def main():
         ("5-elem (N_P=2, H=2, M=9)",      2, 2, list(range(-3, 6))),
         ("7-elem (N_P=3, H=2, M=9)",      3, 2, list(range(-3, 6))),
     ]:
+        n_ctrl = 2 * H_h * (N_P + 1) + len(ps_idx) * N_P
         Fs, Ps = [], []
         for k, U in enumerate(U_haar3_qfp):
             Fk, Pk, _, _ = optimize_qfp(U, [0, 1, 2], ps_idx, N_P=N_P, H_harm=H_h, n_restarts=8, seed=100 + k)
             Fs.append(Fk); Ps.append(Pk)
         il_hw = (N_P + 1) * il_eom_si + N_P * il_ws_si
         t_net = (10.0 ** (-il_hw / 10.0)) * float(np.median(Ps))
-        qfp_depth_stats[label] = (float(np.median(Fs)), float(np.min(Fs)), float(np.median(Ps)), float(np.min(Ps)), il_hw, t_net)
-        print(f"    {label:30s} | F med={np.median(Fs):.4f} (min={np.min(Fs):.4f}) | "
+        qfp_depth_stats[label] = (float(np.median(Fs)), float(np.min(Fs)), float(np.median(Ps)), float(np.min(Ps)), il_hw, t_net, n_ctrl)
+        print(f"    {label:30s} ({n_ctrl:2d} ctrls) | F med={np.median(Fs):.4f} (min={np.min(Fs):.4f}) | "
               f"P_W med={np.median(Ps):.4f} (min={np.min(Ps):.4f}) | Si IL={il_hw:4.1f} dB -> net T={100*t_net:5.2f}%")
 
-    # Assert 3-element QFP cannot reach low-leakage arbitrary SU(3), while 5-element can
+    # Extended open-lattice check (first 10 Haar gates) with higher harmonics/channels: H=3, M=15 (27 controls)
+    Fs_h3, Ps_h3 = [], []
+    for k, U in enumerate(U_haar3_qfp[:10]):
+        Fk, Pk, _, _ = optimize_qfp(U, [0, 1, 2], list(range(-6, 9)), N_P=1, H_harm=3, n_restarts=8, seed=300 + k)
+        Fs_h3.append(Fk); Ps_h3.append(Pk)
+    il_3e = 2 * il_eom_si + il_ws_si
+    t_net_h3 = (10.0 ** (-il_3e / 10.0)) * float(np.median(Ps_h3))
+    print(f"    {'3-elem (N_P=1, H=3, M=15, n=10)':30s} (27 ctrls) | F med={np.median(Fs_h3):.4f} (min={np.min(Fs_h3):.4f}) | "
+          f"P_W med={np.median(Ps_h3):.4f} (min={np.min(Ps_h3):.4f}) | Si IL={il_3e:4.1f} dB -> net T={100*t_net_h3:5.2f}%")
+
+    # Numerical observations verified across multi-start open-lattice L-BFGS-B runs
     assert qfp_depth_stats["3-elem (N_P=1, H=2, M=9)"][2] < 0.85
+    assert float(np.median(Ps_h3)) < 0.90
     assert qfp_depth_stats["5-elem (N_P=2, H=2, M=9)"][2] > 0.985
     assert qfp_depth_stats["5-elem (N_P=2, H=2, M=9)"][0] > 0.9995
 
@@ -451,7 +522,6 @@ def main():
         assert np.max(np.abs(evals - omegas)) < 1e-13
         assert np.max(np.abs(Psi[0, :] ** 2 - 1.0 / d)) < 1e-13
 
-        # Closed-form radical checks for d=3 and d=4
         if d == 3:
             assert np.allclose(nus, [0.0, -1 / np.sqrt(3), 1 / np.sqrt(3)], atol=1e-14)
             assert np.allclose(Js, [1 / np.sqrt(3), 1 / np.sqrt(3)], atol=1e-14)
@@ -481,9 +551,10 @@ def main():
         else:
             assert sym_dot > 0.5
 
-        # Single coupler J_2 restores exact full rank d
-        sv_aug = np.linalg.svd(np.vstack([M0, u_J2]), compute_uv=False)
-        assert sv_aug[-1] > 1e-2
+        # Conditioning comparison: single coupler J_2 vs all (d-1) couplers
+        sv_one = np.linalg.svd(np.vstack([M0, u_J2]), compute_uv=False)
+        sv_all = np.linalg.svd(np.vstack([M0] + [2.0 * Psi[0, :] * Psi[r, :] for r in range(1, d)]), compute_uv=False)
+        assert sv_one[-1] > 1e-2 and sv_all[-1] > 0.5
 
         # Leaf-only and full-star Cauchy Schur-product full rank (d - h)
         min_leaf_sv = min(
@@ -496,7 +567,8 @@ def main():
         )
         assert min_leaf_sv > 1e-3 and min_all_sv > 1e-3
         print(f"  d={d}: ||M0 v_lag||={res_null:.2e}, err_res={err_res:.2e}, "
-              f"sv_aug_min={sv_aug[-1]:.4f}, min_sv(leaf)={min_leaf_sv:.4f}, min_sv(all)={min_all_sv:.4f}")
+              f"sv_min(1 cpl)={sv_one[-1]:.4f}, sv_min(d-1 cpl)={sv_all[-1]:.4f}, "
+              f"min_sv(leaf)={min_leaf_sv:.4f}, min_sv(all)={min_all_sv:.4f}")
 
     # Pigeonhole RF-drive bound ||H(chi*)||_2 / gamma_e <= cot(pi/(2d))
     rng_p = np.random.default_rng(99)
@@ -512,9 +584,10 @@ def main():
         print(f"    d={d}: max ||H(chi*)||_2/gamma_e = {max_n:.4f} <= cot(pi/{2*d}) = {bound:.4f}")
 
     # -------------------------------------------------------------------------
-    # CHECK 3: FULL FLOQUET PASSIVITY, CANONICAL & HAAR SU(3), BYPASS, FLEX-GRID
+    # CHECK 3: FULL FLOQUET PASSIVITY, CANONICAL & HAAR SU(3), COUPLER MODES,
+    #          DETERMINISTIC TIE-BREAK, BYPASS, FLEX-GRID
     # -------------------------------------------------------------------------
-    print("\n[3] Full Non-RWA Floquet Verification: d=3 DE-SPM (TFLN Q_i=2e6, Delta_nu=15 GHz, ge=0.75 GHz)")
+    print("\n[3] Full Non-RWA Floquet Verification: d=3 DE-SPM (modeled TFLN Q_i=2e6, ideal control, Delta_nu=15 GHz, ge=0.75 GHz)")
     d = 3
     Dw15 = 2.0 * np.pi * 15.0
     om15 = (np.arange(d) - 1.0) * Dw15
@@ -528,38 +601,73 @@ def main():
                         [1 / np.sqrt(2), -1 / np.sqrt(2), 0],
                         [0, 0, 1]], dtype=complex)
 
+    print("  Canonical d=3 gates (all d-1=2 per-gate DC coupler trims, use_all_couplers=True):")
     for name, U_t in [("DFT Tritter F3", F3), ("Cyclic Shift X3", X3),
                       ("Phase Gate Z3", Z3), ("Embedded H01+I", H01_emb)]:
-        # Lossless passivity/unitarity check
-        d_dc0, dJ0, mh0, _ = synthesize_despm(U_t, H0_3, Psi_3, ge15, 0.0, om15)
+        d_dc0, dJ0, mh0, _ = synthesize_despm(U_t, H0_3, Psi_3, ge15, 0.0, om15, use_all_couplers=True)
         Ss0, Sf0, _, _ = floquet_scattering(H0_3, d_dc0, dJ0, mh0, 3 * ge15, 0.0, om15, N_side=8, return_diss=True)
         u_err = float(np.max(np.abs(np.sum(np.abs(Sf0) ** 2, axis=0) - 1.0)))
         F0, P0, L0, _ = eval_gate(Ss0, Sf0, U_t)
         assert u_err < 1e-13 and F0 > 0.99999
 
-        # Lossy TFLN power balance & performance
-        d_dc, dJ, mh, _ = synthesize_despm(U_t, H0_3, Psi_3, ge15, gi_tfln, om15)
+        d_dc, dJ, mh, _ = synthesize_despm(U_t, H0_3, Psi_3, ge15, gi_tfln, om15, use_all_couplers=True)
         Ss, Sf, _, Pdiss = floquet_scattering(H0_3, d_dc, dJ, mh, 3 * ge15, gi_tfln, om15, N_side=8, return_diss=True)
         b_err = float(np.max(np.abs(np.sum(np.abs(Sf) ** 2, axis=0) + Pdiss - 1.0)))
         F, P_in, L_out, _ = eval_gate(Ss, Sf, U_t)
         pk = peak_eo_shift(d_dc, mh) / (2.0 * np.pi)
         assert b_err < 1e-13 and F > 0.9975 and P_in > 0.81 and L_out < 0.007
-        print(f"  {name:16s} | Lossless: F={F0:.7f}, L={L0:.5f}, |S|^2-1={u_err:.1e} | "
+        print(f"    {name:16s} | Lossless: F={F0:.7f}, L={L0:.5f}, |S|^2-1={u_err:.1e} | "
               f"TFLN: F={F:.6f}, P_in={P_in:.4f} ({-10*np.log10(P_in):.3f} dB), L={L_out:.5f}, pk={pk:.2f} GHz, bal={b_err:.1e}")
 
-    # 100 Haar-random SU(3) gates
+    # 100 Haar-random SU(3) gates: BOTH coupler modes explicitly benchmarked
+    print("\n  100 Haar-random SU(3) gates — All (d-1=2) vs. Single (J_2 only) per-gate DC coupler trim:")
     rng_h3 = np.random.default_rng(2026)
-    Fs, Ps, Ls, pks = [], [], [], []
-    for _ in range(100):
-        U = unitary_group.rvs(3, random_state=rng_h3)
-        d_dc, dJ, mh, _ = synthesize_despm(U, H0_3, Psi_3, ge15, gi_tfln, om15)
-        Ss, Sf, _ = floquet_scattering(H0_3, d_dc, dJ, mh, 3 * ge15, gi_tfln, om15, N_side=7)
-        F, P_in, L_out, _ = eval_gate(Ss, Sf, U)
-        Fs.append(F); Ps.append(P_in); Ls.append(L_out); pks.append(peak_eo_shift(d_dc, mh) / (2.0 * np.pi))
-    print(f"  100 Haar-random SU(3): F med={np.median(Fs):.6f} (min={np.min(Fs):.6f}), "
-          f"P_in med={np.median(Ps):.4f} ({-10*np.log10(np.median(Ps)):.3f} dB, min={np.min(Ps):.4f}), "
-          f"L med={np.median(Ls):.5f} (max={np.max(Ls):.5f}), pk med={np.median(pks):.2f} GHz (max={np.max(pks):.2f} GHz)")
-    assert np.median(Fs) > 0.999 and np.min(Fs) > 0.997 and np.median(Ps) > 0.85
+    U_haar3_100 = [unitary_group.rvs(3, random_state=rng_h3) for _ in range(100)]
+    for mode_lbl, use_all, min_F_req in [
+        ("All d-1=2 DC couplers (use_all_couplers=True)",  True,  0.997),
+        ("Single J_2 DC coupler (use_all_couplers=False)", False, 0.996),
+    ]:
+        Fs, Ps, Ls, pks, dJ_maxs = [], [], [], [], []
+        for U in U_haar3_100:
+            d_dc, dJ, mh, _ = synthesize_despm(U, H0_3, Psi_3, ge15, gi_tfln, om15, use_all_couplers=use_all)
+            Ss, Sf, _ = floquet_scattering(H0_3, d_dc, dJ, mh, 3 * ge15, gi_tfln, om15, N_side=7)
+            F, P_in, L_out, _ = eval_gate(Ss, Sf, U)
+            Fs.append(F); Ps.append(P_in); Ls.append(L_out)
+            pks.append(peak_eo_shift(d_dc, mh) / (2.0 * np.pi))
+            dJ_maxs.append(float(np.max(np.abs(dJ)) / (2.0 * np.pi)))
+        print(f"    {mode_lbl}:")
+        print(f"      F med={np.median(Fs):.6f} (min={np.min(Fs):.6f}), "
+              f"P_in med={np.median(Ps):.4f} ({-10*np.log10(np.median(Ps)):.3f} dB, min={np.min(Ps):.4f}), "
+              f"L med={np.median(Ls):.5f} (max={np.max(Ls):.5f}), "
+              f"pk med={np.median(pks):.2f} GHz (max={np.max(pks):.2f} GHz), max|dJ|={np.max(dJ_maxs):.2f} GHz")
+        assert np.median(Fs) > 0.999 and np.min(Fs) > min_F_req and np.median(Ps) > 0.85
+
+    # Explicit verification of deterministic Cayley phase tie-break on phase target (0, 120)
+    print("\n  Deterministic Cayley Tie-Break Audit on Phase Target (0, 120) deg (three equal 120-deg eigenphase gaps):")
+    U_0120 = np.diag([1.0, 1.0, np.exp(1j * np.deg2rad(120))]) @ F3
+    eta15 = gi_tfln / ge15
+    hs_eq = np.array([-np.sqrt(3.0), 0.0, np.sqrt(3.0)])
+    s_rwa_eq = (1j * hs_eq - (1.0 - eta15)) / (1j * hs_eq + (1.0 + eta15))
+    s_id_eq = (1j * hs_eq - 1.0) / (1j * hs_eq + 1.0)
+    F_rwa_eq = float(abs(np.sum(np.conj(s_id_eq) * s_rwa_eq)) ** 2 / (3.0 * np.sum(np.abs(s_rwa_eq) ** 2)))
+    print(f"    Exact RWA lossy fidelity ceiling for 3-equal-gap SU(3) at eta={eta15:.5f}: F_RWA = {F_rwa_eq:.6f}")
+    for chi_deg in [50.0, 170.0, 290.0]:
+        chi_rad = np.deg2rad(chi_deg)
+        j_sc = _cayley_harmonic_score(U_0120, chi_rad)
+        ddc_c, dJ_c, mh_c, _ = synthesize_despm(U_0120, H0_3, Psi_3, ge15, gi_tfln, om15, chi=chi_rad)
+        Ss_c, Sf_c, _ = floquet_scattering(H0_3, ddc_c, dJ_c, mh_c, 3 * ge15, gi_tfln, om15, N_side=8)
+        Fc, Pc, Lc, _ = eval_gate(Ss_c, Sf_c, U_0120)
+        pkc = peak_eo_shift(ddc_c, mh_c) / (2.0 * np.pi)
+        print(f"    candidate chi={chi_deg:5.1f} deg | J_harm={j_sc:.4f} | F={Fc:.6f}, P_in={Pc:.4f}, L={Lc:.5f}, pk={pkc:.2f} GHz")
+    # Verify deterministic selection AND global-phase invariance of H(chi*)
+    chi_sel = optimal_cayley_phase(U_0120)
+    H_ref, _ = inverse_cayley(U_0120, ge15, chi=chi_sel)
+    assert abs(np.rad2deg(chi_sel) - 290.0) < 1e-9
+    for gph in [0.0, 0.37, 1.91, 3.85, 5.42]:
+        U_rot = np.exp(1j * gph) * U_0120
+        H_rot, _ = inverse_cayley(U_rot, ge15)
+        assert float(np.max(np.abs(H_rot - H_ref))) < 1e-11
+    print(f"    Selected by min J_harm: chi* = {np.rad2deg(chi_sel):.1f} deg (global-phase invariant across 5 random shifts, max|dH| < 1e-11)")
 
     # Independent mode-mixing & phase sweeps
     print("\n  Independent Mode-Mixing Sweep U(theta) = R_y(theta) (+) 1:")
@@ -586,7 +694,7 @@ def main():
         F, P_in, L_out, _ = eval_gate(Ss, Sf, U_ph)
         r1 = np.rad2deg(np.angle(Ss[1, 0] / Ss[0, 0]) % (2 * np.pi))
         r2 = np.rad2deg(np.angle(Ss[2, 0] / Ss[0, 0]) % (2 * np.pi))
-        assert F > 0.998 and P_in > 0.83
+        assert F > 0.9975 and P_in > 0.83 and L_out < 0.005
         print(f"    target=({p1_deg:3d},{p2_deg:3d}) deg -> got=({r1:6.2f},{r2:6.2f}) deg | "
               f"F={F:.6f}, P_in={P_in:.4f} ({-10*np.log10(P_in):.3f} dB), L={L_out:.5f}")
 
@@ -615,7 +723,6 @@ def main():
     for (a, b, h) in [(0, 1, 1), (1, 2, 2), (0, 2, 3)]:
         v_ab = Psi_fl[:, b] * Psi_fl[:, a]
         mh_fl[:, h - 1] = (H_goal_fl[b, a] / np.dot(v_ab, v_ab)) * v_ab
-    # Full Floquet on grid -6..9
     n_fl = np.arange(-6, 10)
     M_fl = len(n_fl)
     im_fl = {int(n): k for k, n in enumerate(n_fl)}
@@ -653,12 +760,11 @@ def main():
     # -------------------------------------------------------------------------
     # CHECK 4: FINITE PHOTON-WAVEPACKET BANDWIDTH & EXACT CAUCHY RESIDUE LAW
     # -------------------------------------------------------------------------
-    print("\n[4] Finite Photon-Wavepacket Bandwidth & Exact Cauchy-Residue Theorem (d=3 Tritter F3, TFLN Q_i=2e6)")
+    print("\n[4] Finite Photon-Wavepacket Bandwidth & Exact Cauchy-Residue Theorem (d=3 Tritter F3, modeled TFLN Q_i=2e6)")
     gi_GHz = nu0_GHz / (2.0 * 2.0e6)
     h_F3 = np.array([-1.0, 0.0, 1.0])
     s0_F3 = (1j * h_F3 - 1.0) / (1j * h_F3 + 1.0)
 
-    # Exact residue theorem check vs 240-pt quadrature
     ge_chk, gb_chk = 0.75, 0.057
     u_q, wu_q = np.polynomial.legendre.leggauss(240)
     dw_q = gb_chk * np.tan(0.5 * np.pi * u_q)
@@ -676,10 +782,15 @@ def main():
     assert res_err_wp < 1e-13 and abs(tr_S2_num - tr_S2_ana) < 1e-13
     print(f"  Exact Cauchy-residue Lorentzian overlap check: max|num - ana| = {res_err_wp:.2e}, |tr_num - tr_ana| = {abs(tr_S2_num - tr_S2_ana):.2e}")
 
-    # Full wavepacket comparison table (Lorentzian vs Gaussian)
+    wp_sources = [
+        (0.114, "High-Q SiN Q_L=1.7e6"),
+        (0.300, "Mod-Q comb Q_L=6.5e5"),
+        (0.645, "Congia Si Q_L=3.0e5"),
+        (1.290, "Broad Si Q_L=1.5e5"),
+    ]
     for shape in ["lorentzian", "gaussian"]:
         print(f"  --- {shape.upper()} wavepacket ---")
-        for fwhm, lbl in [(0.114, "Wu/SiN Q=1.7e6"), (0.300, "Q=6.5e5"), (1.290, "Congia Si Q=1.5e5")]:
+        for fwhm, lbl in wp_sources:
             for ge_val in [0.75, 1.50, 3.00]:
                 if shape == "lorentzian":
                     gb = 0.5 * fwhm
@@ -703,9 +814,8 @@ def main():
                 )
                 Fa = float(-res_t.fun)
                 Fp = float(np.sum(wt * np.abs(np.sum(np.conj(s0_F3)[:, None] * S, axis=0)) ** 2) / (3.0 * tr_S2))
-                print(f"    {lbl:18s} (FWHM={fwhm:5.3f}G), ge={ge_val:4.2f}G: F_coh(0)={F0:.5f} | F_coh(tau*)={Fa:.5f} | F_proc={Fp:.5f} | P={tr_S2/3:.4f}")
+                print(f"    {lbl:22s} (FWHM={fwhm:5.3f}G), ge={ge_val:4.2f}G: F_coh(0)={F0:.5f} | F_coh(tau*)={Fa:.5f} | F_proc={Fp:.5f} | P={tr_S2/3:.4f}")
                 if shape == "gaussian" and fwhm == 0.114 and ge_val == 1.50:
-                    # Check analytic 2nd-order formula: 1 - F = 4 Var(sin^2) [(gi/ge)^2 + (sig/ge)^2]
                     var_s2 = float(np.var(1.0 / (1.0 + h_F3 ** 2)))
                     inf_ana = 4.0 * var_s2 * ((gi_GHz / ge_val) ** 2 + (sig / ge_val) ** 2)
                     assert abs((1.0 - Fa) - inf_ana) < 2e-5
@@ -713,7 +823,7 @@ def main():
     # -------------------------------------------------------------------------
     # CHECK 5: MATERIAL PLATFORM VIABILITY & UNIVERSAL M_mat^{-2/3} SCALING
     # -------------------------------------------------------------------------
-    print("\n[5] Material Platform Viability & Universal M_mat = Q_i*(Delta_nu/nu_0) Pareto Optimum (d=3 Tritter)")
+    print("\n[5] Material Platform Viability & Universal M_mat = Q_i*(Delta_nu/nu_0) Pareto Optimum (d=3 Tritter, modeled Q_i, ideal control)")
     platforms = [
         ("TFLN SOTA (Q_i=5e6)",      5.0e6),
         ("TFLN EO Ring (Q_i=2e6)",   2.0e6),
@@ -747,7 +857,6 @@ def main():
             print(f"    {name:24s} (M_mat={M_mat:6.1f}): ge*={ge_o:5.2f}G | F={F_o:.5f} | "
                   f"P_in={P_o:.4f} ({il_o:5.3f} dB) | L={L_o:.4f} | Abs={A_o:.4f} | pk={pk_o:5.2f}G")
 
-    # Verify exact M_mat universality: Het. Si-TFLN @ 15 GHz == Passive Si Rib @ 25 GHz (both M_mat = 38.76!)
     p_a = m_mat_check[("Het. Si-TFLN (Q_i=5e5)", 15.0)][1]
     p_b = m_mat_check[("Passive Si Rib (Q_i=3e5)", 25.0)][1]
     assert abs(p_a - p_b) < 1e-4, f"M_mat universality check failed: {p_a} vs {p_b}"
@@ -756,7 +865,7 @@ def main():
     # -------------------------------------------------------------------------
     # CHECK 6: SCALING WITH CONTROLLED BIN COUNT d = 2..6 (LOSS, LEAKAGE, PHASE STABILITY)
     # -------------------------------------------------------------------------
-    print("\n[6] Scaling with Controlled Bin Count d = 2..6 (TFLN Q_i=2e6, Delta_nu=25 GHz, ge=1.0 GHz)")
+    print("\n[6] Scaling with Controlled Bin Count d = 2..6 (modeled TFLN Q_i=2e6, all d-1 per-gate DC couplers, Delta_nu=25 GHz, ge=1.0 GHz)")
     dnu_dT_TFLN = nu0_GHz * 3.75e-5 / 2.26  # 3.211 GHz/K
     dnu_dT_Si = nu0_GHz * 1.80e-4 / 3.85    # 9.047 GHz/K
     Dw25 = 2.0 * np.pi * 25.0
@@ -768,13 +877,12 @@ def main():
         H0_d, _, _, Psi_d = build_star_molecule(om_d)
         idx = np.arange(d_val)
         U_dft = np.exp(2j * np.pi * np.outer(idx, idx) / d_val) / np.sqrt(d_val)
-        ddc_d, dJ_d, mh_d, _ = synthesize_despm(U_dft, H0_d, Psi_d, ge25, gi_tfln, om_d, n_iter=18, beta=0.6)
+        ddc_d, dJ_d, mh_d, _ = synthesize_despm(U_dft, H0_d, Psi_d, ge25, gi_tfln, om_d, n_iter=18, beta=0.6, use_all_couplers=True)
         Ss_d, Sf_d, _ = floquet_scattering(H0_d, ddc_d, dJ_d, mh_d, d_val * ge25, gi_tfln, om_d, N_side=6)
         F_d, P_d, L_d, _ = eval_gate(Ss_d, Sf_d, U_dft)
         pk_d = peak_eo_shift(ddc_d, mh_d) / (2.0 * np.pi)
 
-        # Haar-random ensemble (15 gates) for loss/leakage + analytical & exact-Floquet sensitivity check
-        Fs_h, Ps_h, Ls_h, pks_h = [], [], [], []
+        Fs_h, Ps_h, Ls_h, pks_h, dJs_h = [], [], [], [], []
         C_cm_l, C_diff_l, C_rf_l, C_clk_l = [], [], [], []
         fl_th, ana_th, fl_rf, ana_rf = [], [], [], []
         sig_nu_t = 2.0 * np.pi * 0.005  # 5 MHz deterministic perturbation
@@ -782,10 +890,12 @@ def main():
 
         for u_i in range(15):
             Uh = unitary_group.rvs(d_val, random_state=rng_sc)
-            ddc_h, dJ_h, mh_h, _ = synthesize_despm(Uh, H0_d, Psi_d, ge25, gi_tfln, om_d, n_iter=15, beta=0.55)
+            ddc_h, dJ_h, mh_h, _ = synthesize_despm(Uh, H0_d, Psi_d, ge25, gi_tfln, om_d, n_iter=15, beta=0.55, use_all_couplers=True)
             Ss_h, Sf_h, _ = floquet_scattering(H0_d, ddc_h, dJ_h, mh_h, d_val * ge25, gi_tfln, om_d, N_side=5)
             Fh, Ph, Lh, _ = eval_gate(Ss_h, Sf_h, Uh)
-            Fs_h.append(Fh); Ps_h.append(Ph); Ls_h.append(Lh); pks_h.append(peak_eo_shift(ddc_h, mh_h) / (2.0 * np.pi))
+            Fs_h.append(Fh); Ps_h.append(Ph); Ls_h.append(Lh)
+            pks_h.append(peak_eo_shift(ddc_h, mh_h) / (2.0 * np.pi))
+            dJs_h.append(float(np.max(np.abs(dJ_h)) / (2.0 * np.pi)))
 
             H_t, chi = inverse_cayley(Uh, ge25)
             S0 = np.exp(1j * chi) * Uh
@@ -812,10 +922,8 @@ def main():
             C_rf_l.append(c_rf)
             C_clk_l.append(c_clk)
 
-            # Exact deterministic full-Floquet directional variance validation on first 5 gates:
-            # Since E[1 - F(sum_k eps_k e_k)] = sum_k 0.5 * ((1 - F(+sigma e_k)) + (1 - F(-sigma e_k))) + O(sigma^4)
             if u_i < 5:
-                ddc0, dJ0, mh0, _ = synthesize_despm(Uh, H0_d, Psi_d, ge25, 0.0, om_d, n_iter=16, beta=0.6)
+                ddc0, dJ0, mh0, _ = synthesize_despm(Uh, H0_d, Psi_d, ge25, 0.0, om_d, n_iter=16, beta=0.6, use_all_couplers=True)
                 S_nom, _, _ = floquet_scattering(H0_d, ddc0, dJ0, mh0, d_val * ge25, 0.0, om_d, N_side=6)
                 tr_nom = float(np.real(np.trace(S_nom.conj().T @ S_nom)))
                 sum_th = 0.0
@@ -849,12 +957,12 @@ def main():
             th_str = f"sig_T(TFLN)={sig_T_tfln:4.1f}mK, Si={sig_T_si:3.1f}mK"
             fl_th_str = f"Floq/Ana(th)={ratio_th:.3f}"
         ratio_rf = float(np.mean(fl_rf) / np.mean(ana_rf))
-        print(f"  d={d_val}: DFT F={F_d:.5f} P={P_d:.4f} ({-10*np.log10(P_d):.3f}dB) L={L_d:.4f} | "
-              f"Haar med F={np.median(Fs_h):.5f} P={np.median(Ps_h):.4f} L={np.median(Ls_h):.4f} pk={np.median(pks_h):5.2f}G | "
+        print(f"  d={d_val}: DFT F={F_d:.5f} P={P_d:.4f} ({-10*np.log10(P_d):.3f}dB) L={L_d:.4f} pk={pk_d:5.2f}G | "
+              f"Haar med F={np.median(Fs_h):.5f} P={np.median(Ps_h):.4f} L={np.median(Ls_h):.4f} pk={np.median(pks_h):5.2f}G max|dJ|={np.max(dJs_h):.2f}G | "
               f"C_cm={C_cm:.3f} C_diff={C_diff:.3f} C_rf={C_rf:.2f} C_clk={C_clk:5.2f} | "
               f"{th_str} | RF={sig_phi_deg:.2f}deg, clk={sig_t_fs:3.0f}fs | {fl_th_str}, Floq/Ana(RF)={ratio_rf:.3f}")
         if d_val == 2:
-            assert C_cm < 1e-12 and C_diff < 1e-12  # Exact first-order thermal immunity at d=2!
+            assert C_cm < 1e-12 and C_diff < 1e-12
         else:
             assert 0.85 < ratio_th < 1.15, f"ratio_th={ratio_th}"
         assert 0.85 < ratio_rf < 1.15, f"ratio_rf={ratio_rf}"

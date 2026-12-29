@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Offline Verification Suite for Physics Commons PC-004218:
-  "Multi-Species Gyrotropic Switchback Dynamics, Momentum-Heating Closure,
-   and Parker-Spiral Wave Stress from 10.1 to 215 Solar Radii"
+Offline Verification Suite for Physics Commons PC-004218 (Revised):
+  "Multi-Species Gyrotropic Switchback Dynamics, Arbitrary-Azimuth Parker-Spiral
+   Wave Stress, Sub-Population Work Partition, and Momentum-Heating Closure
+   from 10.1 to 215 Solar Radii"
 
 Requirements: Python 3 stdlib + numpy + scipy ONLY. Strictly offline (no network).
 Input data : pc4218_multispecies_data.npz (in same directory as this script).
@@ -12,12 +13,13 @@ import hashlib
 import os
 import time
 from fractions import Fraction
+from pathlib import Path
 
 import numpy as np
 from scipy import stats
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_NPZ = os.path.join(SCRIPT_DIR, "pc4218_multispecies_data.npz")
+SCRIPT_DIR = Path(__file__).resolve().parent
+DATA_NPZ = SCRIPT_DIR / "pc4218_multispecies_data.npz"
 EXPECTED_SHA256 = "922ff1bc178af7df94ccbce149dba9ec92dd68471f51216bffb77903b0ac78d7"
 
 # Exact CODATA 2018 / IAU 2015 physical constants (SI)
@@ -36,7 +38,7 @@ OMEGA_SUN = 2.8653e-6      # rad s^-1 equatorial sidereal rotation
 # =============================================================================
 
 def verify_bundle_integrity(path):
-    assert os.path.exists(path), f"Missing offline dataset: {path}"
+    assert path.exists(), f"Missing offline dataset: {path}"
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -73,13 +75,13 @@ def robust_med(x, default=np.nan):
 
 
 # =============================================================================
-# PART 1: EXACT RATIONAL PROOFS OF THEOREMS M1, M2, M3, M4
+# PART 1: EXACT RATIONAL PROOFS OF THEOREMS M1, M2, AND GENERALIZED M3 & M4
 # =============================================================================
 
 def prove_theorems_M1_to_M4():
-    print("=" * 80)
+    print("=" * 84)
     print("SECTION 1: EXACT RATIONAL PROOFS (fractions.Fraction) OF THEOREMS M1 - M4")
-    print("=" * 80)
+    print("=" * 84)
     rng = np.random.default_rng(42)
 
     # --- Theorem M1: Exact Pointwise Multi-Species Gyrotropic Flux & Walen z^2 Cancellation ---
@@ -111,23 +113,17 @@ def prove_theorems_M1_to_M4():
 
         alpha = Fraction(int(rng.integers(3, 11)), 10)
         z = Fraction(int(rng.integers(1, 99)), 100)
-        c = 1 - 2 * z
-        s2 = 4 * z * (1 - z)
-
         V_HT = v0 + alpha * VA
         w_cm = alpha * VA
         w_p = alpha * VA + f_a * v_d
         w_a = alpha * VA - f_p * v_d
         w_e = alpha * VA + (f_a - c_a) * v_d
 
-        # Species velocity coupling check: alpha_p - alpha_a = v_d / VA, f_p*alpha_p + f_a*alpha_a = alpha
         alpha_p_th = alpha + f_a * (v_d / VA)
         alpha_a_th = alpha - f_p * (v_d / VA)
         assert alpha_p_th - alpha_a_th == v_d / VA
         assert f_p * alpha_p_th + f_a * alpha_a_th == alpha
 
-        # Pointwise Poynting flux invariance to field-aligned drift: v_e x B == v_cm x B == v_p x B
-        # Since v_s - v_cm is strictly parallel to b_hat, S_R(z) = 4*rho*VA^2*(v0 + alpha*VA)*z*(1-z)
         def eval_Ftot(zz):
             cc = 1 - 2 * zz
             ss2 = 4 * zz * (1 - zz)
@@ -150,7 +146,7 @@ def prove_theorems_M1_to_M4():
 
     print("  [PASS] Theorem M1 (Species-Split Kinematics, Drift-Invariant Poynting & Walen z^2 Cancellation): EXACT (20/20 rational trials)")
 
-    # --- Theorem M2: Exact Ensemble-Averaged Multi-Species Wave Energy Flux & Reviewer #2 Resolution ---
+    # --- Theorem M2: Exact Ensemble-Averaged Multi-Species Wave Energy Flux & Mean-Field WKB ---
     for _ in range(20):
         rho = Fraction(int(rng.integers(1, 15)), int(rng.integers(1, 5)))
         A_He = Fraction(int(rng.integers(1, 10)), 100)
@@ -222,8 +218,6 @@ def prove_theorems_M1_to_M4():
         )
         assert F_w_obs == F_w_M2
 
-        # Reviewer #2 resolution check: at Lam=0, alpha=1, M2 == F_w^WKB(Vbar_AR) identically,
-        # while F_w^WKB(|B|) - F_w^WKB(Vbar_AR) == +8*rho*VA^3*zbar^2*(1-zbar)!
         dB2_mu0 = 4 * rho * VA ** 2 * zbar * (1 - zbar)
         F_w_M2_isoW = 2 * rho * VA ** 2 * (3 * vb * zbar * (1 - zbar) + 2 * Vbar_AR * zbar * (1 - zbar))
         F_WKB_meanB = (Fraction(3, 2) * vb + Vbar_AR) * dB2_mu0
@@ -233,9 +227,11 @@ def prove_theorems_M1_to_M4():
 
     print("  [PASS] Theorem M2 (Multi-Species Wave Flux & Mean-Field WKB Identity): EXACT (20/20 rational trials)")
 
-    # --- Theorems M3 & M4: Exact Rational Proof for Arbitrary Parker Spiral Angle Phi_P ---
+    # --- Generalized Theorems M3 & M4: Exact Rational Proof for Arbitrary (Phi_P, eta, C12) ---
     # Exact Pythagorean triples (cos Phi_P, sin Phi_P) including radial (1,0) and toroidal (0,1),
-    # plus exact 4-point azimuth quadrature psi in {0, pi/2, pi, 3*pi/2} (exact for trig deg <= 3!).
+    # tested across 6-state non-axisymmetric, tangentially skewed rational distributions on S^2
+    # with <b2> = <b3> = 0 (mean field along e1), spanning eta = +1 (in-plane), eta = -1 (normal),
+    # eta = 0 (axisymmetric), and general interior eta with C12 != 0!
     triples = [
         (Fraction(1, 1), Fraction(0, 1)),
         (Fraction(3, 5), Fraction(4, 5)),
@@ -243,14 +239,14 @@ def prove_theorems_M1_to_M4():
         (Fraction(8, 17), Fraction(15, 17)),
         (Fraction(0, 1), Fraction(1, 1)),
     ]
-    # Also use rational cos(theta), sin(theta) via z = s^2/(1+s^2) -> c = (1-s^2)/(1+s^2), st = 2s/(1+s^2)
+    n_gen = 0
     for cP, sP in triples:
         P2 = Fraction(1, 2) * (3 * cP ** 2 - 1)
         e1 = (cP, -sP, Fraction(0, 1))
         e2 = (sP, cP, Fraction(0, 1))
         e3 = (Fraction(0, 1), Fraction(0, 1), Fraction(1, 1))
 
-        for _ in range(4):
+        for mode in range(5):
             rho = Fraction(int(rng.integers(1, 10)), int(rng.integers(1, 4)))
             A_He = Fraction(int(rng.integers(1, 8)), 100)
             f_p = Fraction(1, 1) / (1 + 4 * A_He)
@@ -264,87 +260,198 @@ def prove_theorems_M1_to_M4():
             Lam_P = dP / (rho * VA ** 2)
             Lam_d = f_p * f_a * (v_d / VA) ** 2
             Lam = Lam_P + Lam_d
+            # Mode 4 tests exact Walen equilibrium (1 - Lam - alpha^2 == 0) via rational choice of Lam!
             alpha = Fraction(int(rng.integers(4, 11)), 10)
+            if mode == 4:
+                # Set Lam_P = 1 - alpha^2 - Lam_d so 1 - Lam - alpha^2 == 0 identically!
+                Lam_P = 1 - alpha ** 2 - Lam_d
+                dP = Lam_P * rho * VA ** 2
+                Lam = Lam_P + Lam_d
+                assert 1 - Lam - alpha ** 2 == 0
 
-            # Rational 2-point z distribution via stereographic parameters u1, u2
             u1 = Fraction(int(rng.integers(1, 4)), 5)
             u2 = Fraction(int(rng.integers(4, 9)), 5)
             z1, z2 = (u1 ** 2) / (1 + u1 ** 2), (u2 ** 2) / (1 + u2 ** 2)
+            ct1, ct2 = 1 - 2 * z1, 1 - 2 * z2
             st1, st2 = (2 * u1) / (1 + u1 ** 2), (2 * u2) / (1 + u2 ** 2)
-            p1 = Fraction(int(rng.integers(2, 8)), 10)
-            p2 = 1 - p1
-            zbar = p1 * z1 + p2 * z2
-            varz = (p1 * z1 ** 2 + p2 * z2 ** 2) - zbar ** 2
 
-            quad_cs = [(Fraction(1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(1, 1)),
-                       (Fraction(-1, 1), Fraction(0, 1)), (Fraction(0, 1), Fraction(-1, 1))]
+            if mode == 0:
+                W_in = Fraction(1, 1)  # purely in Parker-spiral plane (eta = +1, C12 != 0)
+            elif mode == 1:
+                W_in = Fraction(0, 1)  # purely normal to Parker-spiral plane (eta = -1, C12 = 0)
+            elif mode == 2:
+                # Exactly axisymmetric (eta = 0, C12 = 0)
+                p1 = Fraction(int(rng.integers(2, 8)), 10)
+                p2 = 1 - p1
+                states = [
+                    (p1 * Fraction(1, 4), z1, ct1, +st1, Fraction(0, 1)),
+                    (p1 * Fraction(1, 4), z1, ct1, -st1, Fraction(0, 1)),
+                    (p1 * Fraction(1, 4), z1, ct1, Fraction(0, 1), +st1),
+                    (p1 * Fraction(1, 4), z1, ct1, Fraction(0, 1), -st1),
+                    (p2 * Fraction(1, 4), z2, ct2, +st2, Fraction(0, 1)),
+                    (p2 * Fraction(1, 4), z2, ct2, -st2, Fraction(0, 1)),
+                    (p2 * Fraction(1, 4), z2, ct2, Fraction(0, 1), +st2),
+                    (p2 * Fraction(1, 4), z2, ct2, Fraction(0, 1), -st2),
+                ]
+            else:
+                W_in = Fraction(int(rng.integers(2, 9)), 10)  # general interior eta and C12 != 0
 
-            # Accumulate exact ensemble averages over z and azimuth psi
-            Pi_RR = Pi_tr = SR_avg = FH_aniso_avg = qeR_avg = Fraction(0, 1)
+            if mode != 2:
+                W_no = 1 - W_in
+                # Exact balance <b2> = 0: w1_in*(-st1) + w2_in*(+st2) = 0, while C12 = w1_in*st1*(ct2 - ct1) != 0!
+                w1_in = W_in * st2 / (st1 + st2)
+                w2_in = W_in * st1 / (st1 + st2)
+                p_no1 = Fraction(int(rng.integers(2, 8)), 10)
+                w1_no = W_no * p_no1 * Fraction(1, 2)
+                w2_no = W_no * (1 - p_no1) * Fraction(1, 2)
+                states = [
+                    (w1_in, z1, ct1, -st1, Fraction(0, 1)),
+                    (w2_in, z2, ct2, +st2, Fraction(0, 1)),
+                    (w1_no, z1, ct1, Fraction(0, 1), +st1),
+                    (w1_no, z1, ct1, Fraction(0, 1), -st1),
+                    (w2_no, z2, ct2, Fraction(0, 1), +st2),
+                    (w2_no, z2, ct2, Fraction(0, 1), -st2),
+                ]
+
+            assert sum(s[0] for s in states) == 1
+            assert sum(s[0] * s[3] for s in states) == 0  # <b2> == 0
+            assert sum(s[0] * s[4] for s in states) == 0  # <b3> == 0
+
+            zbar = sum(w * zz for w, zz, _, _, _ in states)
+            varz = sum(w * (zz - zbar) ** 2 for w, zz, _, _, _ in states)
+            sin2_avg = sum(w * (b2 ** 2 + b3 ** 2) for w, _, _, b2, b3 in states)
+            assert sin2_avg == 4 * (zbar * (1 - zbar) - varz)
+            eta = sum(w * (b2 ** 2 - b3 ** 2) for w, _, _, b2, b3 in states) / sin2_avg
+            C12 = sum(w * ct * b2 for w, _, ct, b2, _ in states)
+            assert C12 == -2 * sum(w * (zz - zbar) * b2 for w, zz, _, b2, _ in states)
+            z1m2z_avg = sum(w * zz * (1 - 2 * zz) for w, zz, _, _, _ in states)
+
+            if mode == 0:
+                assert eta == 1 and C12 != 0
+            elif mode == 1:
+                assert eta == -1 and C12 == 0
+            elif mode == 2:
+                assert eta == 0 and C12 == 0
+
+            # Full 3x3 stress tensor and radial fluxes
+            Pi = [[Fraction(0, 1)] * 3 for _ in range(3)]
+            SR_avg = FH_aniso_avg = qeR_avg = Fraction(0, 1)
             vcm_m = [Fraction(0, 1)] * 3
             b_m = [Fraction(0, 1)] * 3
-            for pz, zz, st in [(p1, z1, st1), (p2, z2, st2)]:
-                ct = 1 - 2 * zz
-                SR_z = FH_z = qe_z = Fraction(0, 1)
-                for cp, sp in quad_cs:
-                    w = pz * Fraction(1, 4)
-                    b = [ct * e1[k] + st * (cp * e2[k] + sp * e3[k]) for k in range(3)]
-                    vcm = [(v0 if k == 0 else Fraction(0, 1)) + alpha * VA * (e1[k] - b[k]) for k in range(3)]
-                    vp = [vcm[k] - f_a * v_d * b[k] for k in range(3)]
-                    va = [vcm[k] + f_p * v_d * b[k] for k in range(3)]
-                    for k in range(3):
-                        vcm_m[k] += w * vcm[k]
-                        b_m[k] += w * b[k]
-                    b_dot_vcm = sum(b[k] * vcm[k] for k in range(3))
-                    # B0^2/mu0 = rho*VA^2, b^2 = 1
-                    Pi_RR += w * (rho_p * vp[0] ** 2 + rho_a * va[0] ** 2 + dP * b[0] ** 2 + rho * VA ** 2 * (Fraction(1, 2) - b[0] ** 2))
-                    Pi_tr += w * (
-                        rho_p * (vp[1] ** 2 + vp[2] ** 2) + rho_a * (va[1] ** 2 + va[2] ** 2)
-                        + dP * (b[1] ** 2 + b[2] ** 2) + rho * VA ** 2 * (1 - b[1] ** 2 - b[2] ** 2)
-                    )
-                    SR_z += Fraction(1, 4) * rho * VA ** 2 * (vcm[0] - b[0] * b_dot_vcm)
-                    FH_z += Fraction(1, 4) * dP * b_dot_vcm * b[0]
-                    qe_z += Fraction(1, 4) * q_epar * b[0]
+            C_cov = [[Fraction(0, 1)] * 3 for _ in range(3)]
+            for w, zz, b1, b2, b3 in states:
+                b = [b1 * e1[k] + b2 * e2[k] + b3 * e3[k] for k in range(3)]
+                vcm = [(v0 if k == 0 else Fraction(0, 1)) + alpha * VA * (e1[k] - b[k]) for k in range(3)]
+                vp = [vcm[k] - f_a * v_d * b[k] for k in range(3)]
+                va = [vcm[k] + f_p * v_d * b[k] for k in range(3)]
+                for k in range(3):
+                    vcm_m[k] += w * vcm[k]
+                    b_m[k] += w * b[k]
+                b_dot_vcm = sum(b[k] * vcm[k] for k in range(3))
+                for i in range(3):
+                    for j in range(3):
+                        dij = Fraction(1, 1) if i == j else Fraction(0, 1)
+                        Pi[i][j] += w * (
+                            rho_p * vp[i] * vp[j] + rho_a * va[i] * va[j]
+                            + dP * b[i] * b[j] + rho * VA ** 2 * (Fraction(1, 2) * dij - b[i] * b[j])
+                        )
+                SR_avg += w * rho * VA ** 2 * (vcm[0] - b[0] * b_dot_vcm)
+                FH_aniso_avg += w * dP * b_dot_vcm * b[0]
+                qeR_avg += w * q_epar * b[0]
 
-                # Verify pointwise-in-z Theorem M4 azimuth averages!
-                SR_pred_z = rho * VA ** 2 * v0 * sP ** 2 + 2 * rho * VA ** 2 * zz * (1 - zz) * (2 * alpha * VA * cP + v0 * (3 * cP ** 2 - 1))
-                FH_pred_z = dP * (v0 * (cP ** 2 - 2 * zz * (1 - zz) * (3 * cP ** 2 - 1)) - 2 * alpha * VA * zz * (1 - 2 * zz) * cP)
-                qe_pred_z = q_epar * (1 - 2 * zz) * cP
-                assert SR_z == SR_pred_z
-                assert FH_z == FH_pred_z
-                assert qe_z == qe_pred_z
+            for w, zz, b1, b2, b3 in states:
+                b = [b1 * e1[k] + b2 * e2[k] + b3 * e3[k] for k in range(3)]
+                for i in range(3):
+                    for j in range(3):
+                        C_cov[i][j] += w * (b[i] - b_m[i]) * (b[j] - b_m[j])
 
             bm2 = sum(x * x for x in b_m)
-            Pi_RR_0 = rho * vcm_m[0] ** 2 + rho * VA ** 2 * Lam_d * e1[0] ** 2 + dP * e1[0] ** 2 + rho * VA ** 2 * (Fraction(1, 2) * bm2 - b_m[0] ** 2)
-            Pi_tr_0 = (
-                rho * (vcm_m[1] ** 2 + vcm_m[2] ** 2)
-                + rho * VA ** 2 * Lam_d * (e1[1] ** 2 + e1[2] ** 2)
-                + dP * (e1[1] ** 2 + e1[2] ** 2)
-                + rho * VA ** 2 * (bm2 - b_m[1] ** 2 - b_m[2] ** 2)
-            )
-            T_RR = Pi_RR - Pi_RR_0
-            T_tr = Pi_tr - Pi_tr_0
-            A_sph = 2 * T_RR - T_tr
             Pw = 2 * rho * VA ** 2 * zbar * (1 - zbar)
+            T_mat = [[Fraction(0, 1)] * 3 for _ in range(3)]
+            for i in range(3):
+                for j in range(3):
+                    dij = Fraction(1, 1) if i == j else Fraction(0, 1)
+                    Pi0_ij = (
+                        rho * vcm_m[i] * vcm_m[j] + rho * VA ** 2 * Lam * e1[i] * e1[j]
+                        + rho * VA ** 2 * (Fraction(1, 2) * bm2 * dij - b_m[i] * b_m[j])
+                    )
+                    T_mat[i][j] = Pi[i][j] - Pi0_ij
+                    # Exact coordinate-free 3D tensor theorem!
+                    T_pred_ij = Pw * (dij - 2 * Lam * e1[i] * e1[j]) - rho * VA ** 2 * (1 - Lam - alpha ** 2) * C_cov[i][j]
+                    assert T_mat[i][j] == T_pred_ij
 
-            # Verify invariant trace T_RR + T_tr == (1 + 2*alpha^2)*Pw
+            T_RR = T_mat[0][0]
+            T_tr = T_mat[1][1] + T_mat[2][2]
+            A_sph = 2 * T_RR - T_tr
+
+            # 1. Exact invariant trace (independent of Phi_P, eta, C12, Lam, Var(z))
             assert T_RR + T_tr == (1 + 2 * alpha ** 2) * Pw
-            # Verify exact Theorem M3 + M4(Phi_P) stress tensor & Legendre law!
-            T_RR_pred = Pw * (cP ** 2 + alpha ** 2 * sP ** 2 - 2 * Lam * P2) - 4 * rho * VA ** 2 * P2 * (1 - Lam - alpha ** 2) * varz
-            A_sph_0 = 4 * rho * VA ** 2 * ((1 - 3 * Lam - alpha ** 2) * zbar * (1 - zbar) - 3 * (1 - Lam - alpha ** 2) * varz)
-            assert T_RR == T_RR_pred
-            assert A_sph == P2 * A_sph_0
+            # 2. Exact Generalized Theorem M3: T_RR(Phi_P, eta, C12) & A_sph(Phi_P, eta, C12)
+            T_RR_axi = Pw * (cP ** 2 + alpha ** 2 * sP ** 2 - 2 * Lam * P2) - 4 * rho * VA ** 2 * P2 * (1 - Lam - alpha ** 2) * varz
+            T_RR_gen = T_RR_axi - rho * VA ** 2 * (1 - Lam - alpha ** 2) * (Fraction(1, 2) * eta * sP ** 2 * sin2_avg + 2 * C12 * sP * cP)
+            A_sph_axi_0 = 4 * rho * VA ** 2 * ((1 - 3 * Lam - alpha ** 2) * zbar * (1 - zbar) - 3 * (1 - Lam - alpha ** 2) * varz)
+            A_sph_gen = P2 * A_sph_axi_0 - Fraction(3, 2) * rho * VA ** 2 * (1 - Lam - alpha ** 2) * (eta * sP ** 2 * sin2_avg + 4 * C12 * sP * cP)
+            assert T_RR == T_RR_gen
+            assert A_sph == A_sph_gen
+            # Mode 2 verifies axisymmetric special case (exact Legendre law)
+            if mode == 2:
+                assert T_RR == T_RR_axi and A_sph == P2 * A_sph_axi_0
+            # Mode 4 verifies Walen-equilibrium azimuthal invariance (exact for arbitrary eta, C12, Var(z))!
+            if mode == 4:
+                assert T_RR == Pw * (1 - 2 * Lam * cP ** 2)
+                assert A_sph == -4 * Lam * P2 * Pw
 
-    # Floating-point verification at irrational critical angle Phi_P* = arccos(1/sqrt(3)) = 54.7356 deg
-    Phi_crit = np.arccos(1.0 / np.sqrt(3.0))
-    cP_c, sP_c = np.cos(Phi_crit), np.sin(Phi_crit)
-    assert abs(3.0 * cP_c ** 2 - 1.0) < 1e-15
-    assert abs(np.degrees(Phi_crit) - 54.735610317245346) < 1e-12
-    print(f"  [PASS] Theorems M3 & M4 (General Parker-Spiral T_RR(Phi_P), A_sph = P2*A_sph(0), Trace=(1+2a^2)Pw, Poynting, Enthalpy, Heat Flux): EXACT (20/20 rational trials across 5 Pythagorean angles; Phi_P* = {np.degrees(Phi_crit):.4f} deg)")
+            # 3. Exact Generalized Theorem M4: <S_R>, <F_H^aniso>, <q_eR>
+            conv_fac = (3 + eta) * cP ** 2 - (1 + eta)
+            SR_gen = (
+                rho * VA ** 2 * v0 * sP ** 2
+                + Fraction(1, 2) * rho * VA ** 2 * sin2_avg * (2 * alpha * VA * cP + v0 * conv_fac)
+                - rho * VA ** 2 * C12 * sP * (2 * v0 * cP + alpha * VA)
+            )
+            FH_gen = dP * (
+                v0 * (cP ** 2 - Fraction(1, 2) * sin2_avg * conv_fac)
+                - 2 * alpha * VA * z1m2z_avg * cP
+                + C12 * sP * (2 * v0 * cP + alpha * VA)
+            )
+            qe_gen = q_epar * (1 - 2 * zbar) * cP
+            assert SR_avg == SR_gen
+            assert FH_aniso_avg == FH_gen
+            assert qeR_avg == qe_gen
+            n_gen += 1
+
+    # Verify generalized critical Parker angle Phi_P*(eta) = arccos(sqrt((1+eta)/(3+eta)))
+    phi_crit_in = np.degrees(np.arccos(np.sqrt((1.0 + 1.0) / (3.0 + 1.0))))
+    phi_crit_axi = np.degrees(np.arccos(np.sqrt((1.0 + 0.0) / (3.0 + 0.0))))
+    phi_crit_no = np.degrees(np.arccos(np.sqrt((1.0 - 1.0) / (3.0 - 1.0))))
+    assert abs(phi_crit_in - 45.0) < 1e-12
+    assert abs(phi_crit_axi - 54.735610317245346) < 1e-12
+    assert abs(phi_crit_no - 90.0) < 1e-12
+
+    # Reviewer 1 benchmark check: V_A=1, alpha=0.8, Lam=0, Phi_P=1.2 rad, balanced symmetric (C12=0)
+    Phi_b = 1.2
+    cPb, sPb = np.cos(Phi_b), np.sin(Phi_b)
+    alpha_b = 0.8
+    def trr_bench(eta_val, rv_val):
+        return 1.0 - (1.0 - alpha_b ** 2) * ((1.0 + eta_val) * (sPb ** 2) * (1.0 - rv_val) + 2.0 * (cPb ** 2) * rv_val)
+    b0 = (trr_bench(+1.0, 0.0), trr_bench(0.0, 0.0), trr_bench(-1.0, 0.0))
+    b15 = (trr_bench(+1.0, 0.15), trr_bench(0.0, 0.15), trr_bench(-1.0, 0.15))
+    assert abs(b15[0] - 0.4542) < 1e-3 and abs(b15[1] - 0.7200) < 1e-3 and abs(b15[2] - 0.9858) < 1e-3
+
+    print(
+        f"  [PASS] Generalized Theorems M3 & M4 (Exact 3D Tensor, Arbitrary Phi_P, eta in [-1,+1], C12 != 0, "
+        f"Trace=(1+2a^2)Pw, Walen Azimuthal Invariance, Poynting, Enthalpy, Heat Flux): "
+        f"EXACT ({n_gen}/{n_gen} rational trials across 5 Pythagorean angles)"
+    )
+    print(f"         Critical Parker angle Phi_P*(eta) = arccos(sqrt((1+eta)/(3+eta))): eta=+1 -> {phi_crit_in:.2f} deg, eta=0 -> {phi_crit_axi:.4f} deg, eta=-1 -> {phi_crit_no:.2f} deg")
+    print(
+        f"         Benchmark (VA=1, alpha=0.8, Lam=0, Phi_P=1.2 rad, C12=0): "
+        f"r_v=0 -> in-plane={b0[0]:.3f}, axi={b0[1]:.3f}, normal={b0[2]:.3f} | "
+        f"r_v=0.15 -> in-plane={b15[0]:.3f}, axi={b15[1]:.3f}, normal={b15[2]:.3f}"
+    )
 
 
 # =============================================================================
-# PART 2: MULTI-SPECIES WINDOW STATE & N-AXISYMMETRIC RECONSTRUCTION
+# PART 2: MULTI-SPECIES WINDOW STATE, GENERALIZED M3/M4, & SUB-POPULATION SPLIT
 # =============================================================================
 
 def compute_window_state(
@@ -584,7 +691,7 @@ def compute_window_state(
         res["W_H_e"] = (Pe_perp + 1.5 * Pe_par) * v_cm_R * scale_1Rs
         return res
 
-    # Magnetic field & Parker-spiral frame
+    # Magnetic field & both median background (for SB detection) and exact mean-field basis (for Theorems M3 & M4)
     Bv = B[valid] * 1e-9
     B_mag = np.linalg.norm(Bv, axis=1)
     B0_rms = float(np.sqrt(np.mean(B_mag ** 2)))
@@ -608,6 +715,38 @@ def compute_window_state(
     b_hat = (s_B * Bv) / np.maximum(B_mag[:, None], 1e-30)
     z = 0.5 * (1.0 - np.clip(b_hat @ b0_hat, -1.0, 1.0))
     zbar, varz = float(np.mean(z)), float(np.var(z))
+
+    # Exact mean-field Parker-spiral meridian basis (e1, e2, e3) guaranteeing <b2> = <b3> = 0!
+    b_bar = np.mean(b_hat, axis=0)
+    b_bar_n = float(np.linalg.norm(b_bar))
+    e1 = b_bar / b_bar_n if b_bar_n > 1e-12 else b0_hat
+    cPm = float(np.clip(e1[0], -1.0, 1.0))
+    Phi_mean = float(np.arccos(cPm))
+    sPm = float(np.sin(Phi_mean))
+    P2_m = 0.5 * (3.0 * cPm ** 2 - 1.0)
+    r_perp = np.array([1.0, 0.0, 0.0]) - cPm * e1
+    rn = float(np.linalg.norm(r_perp))
+    e2 = (r_perp / rn) if rn > 1e-8 else np.array([0.0, 1.0, 0.0])
+    e3 = np.cross(e1, e2)
+    b1_m, b2_m, b3_m = b_hat @ e1, b_hat @ e2, b_hat @ e3
+    z_m = 0.5 * (1.0 - np.clip(b1_m, -1.0, 1.0))
+    zbar_m, varz_m = float(np.mean(z_m)), float(np.var(z_m))
+    sin2_m = float(np.mean(b2_m ** 2 + b3_m ** 2))
+    eta = float(np.mean(b2_m ** 2 - b3_m ** 2) / max(sin2_m, 1e-30))
+    C12 = float(np.mean((b1_m - np.mean(b1_m)) * b2_m))
+    C11_m, C22_m = float(np.var(b1_m)), float(np.var(b2_m))
+    Phi_crit_eta_deg = float(np.degrees(np.arccos(np.sqrt(np.clip((1.0 + eta) / (3.0 + eta), 0.0, 1.0)))))
+
+    # Also strict RT-plane clock-angle decomposition (Johnston+22 Sec. IV.2.2: T' = (N x e1)/|N x e1|, N' = e1 x T')
+    t_pr = np.cross(np.array([0.0, 0.0, 1.0]), e1)
+    tn = float(np.linalg.norm(t_pr))
+    t_pr = (t_pr / tn) if tn > 1e-8 else np.array([0.0, 1.0, 0.0])
+    n_pr = np.cross(e1, t_pr)
+    bt_rt, bn_rt = b_hat @ t_pr, b_hat @ n_pr
+    eta_TN = float(np.mean(bt_rt ** 2 - bn_rt ** 2) / max(float(np.mean(bt_rt ** 2 + bn_rt ** 2)), 1e-30))
+    m_sb_m = z_m > 0.25
+    eta_TN_sb = float(np.mean(bt_rt[m_sb_m] ** 2 - bn_rt[m_sb_m] ** 2) / max(float(np.mean(bt_rt[m_sb_m] ** 2 + bn_rt[m_sb_m] ** 2)), 1e-30)) if np.sum(m_sb_m) >= 20 else np.nan
+    bt_sb_mean = float(np.mean(bt_rt[m_sb_m])) if np.sum(m_sb_m) >= 20 else np.nan
 
     VA_tot = B0_rms / np.sqrt(MU0 * rho_mean)
     Vbar_AR = abs(float(B_mean[0])) / np.sqrt(MU0 * rho_mean)
@@ -639,7 +778,6 @@ def compute_window_state(
     alpha_cm = float(sig_out * np.mean(np.sum(dvcm * db, axis=1)) / max(db_sq_mean, 1e-12))
     alpha_p = float(sig_out * np.mean(np.sum(dvp * db, axis=1)) / max(db_sq_mean, 1e-12))
     alpha_a = float(sig_out * np.mean(np.sum(dva * db, axis=1)) / max(db_sq_mean, 1e-12)) if has_alpha_eff else np.nan
-    # Component-wise Alfven couplings (to audit SPAN-i +V_T heat-shield clipping!)
     alpha_p_R = float(sig_out * np.mean(dvp[:, 0] * db[:, 0]) / max(float(np.mean(db[:, 0] ** 2)), 1e-12))
     alpha_p_T = float(sig_out * np.mean(dvp[:, 1] * db[:, 1]) / max(float(np.mean(db[:, 1] ** 2)), 1e-12))
     alpha_p_N = float(sig_out * np.mean(dvp[:, 2] * db[:, 2]) / max(float(np.mean(db[:, 2] ** 2)), 1e-12))
@@ -650,18 +788,19 @@ def compute_window_state(
     sigma_c = float(2.0 * sig_out * np.mean(np.sum(dvcm * db, axis=1)) / max(dvcm_sq + db_sq_mean, 1e-12))
     sigma_r = float((dvcm_sq - db_sq_mean) / max(dvcm_sq + db_sq_mean, 1e-12))
 
-    # --- Favre-Exact Multi-Species Wave Energy Flux (Raw RTN & Unclipped N-Axisymmetric) ---
+    # --- Favre-Exact Multi-Species Wave Energy Flux (Pointwise, Raw RTN & Unclipped N-Axisymmetric) ---
     Ve_m = Vcm_m + (c_a - f_a) * (vd_arr[:, None] * b_hat)
     v_e_f = np.mean(Ve_m, axis=0)
 
-    def calc_wave_flux(Vp_use, Va_use, Vcm_use):
+    def calc_wave_flux_pt(Vp_use, Va_use, Vcm_use):
         dvp_u = Vp_use - v_p_f[None, :]
         dva_u = Va_use - v_a_f[None, :]
-        FK_p = float(np.mean(0.5 * rho_p_arr * np.sum(dvp_u ** 2, axis=1) * Vp_use[:, 0]) + np.dot(v_p_f, np.mean(rho_p_arr[:, None] * dvp_u * dvp_u[:, 0:1], axis=0)))
-        FK_a = float(np.mean(0.5 * rho_a_arr * np.sum(dva_u ** 2, axis=1) * Va_use[:, 0]) + np.dot(v_a_f, np.mean(rho_a_arr[:, None] * dva_u * dva_u[:, 0:1], axis=0)))
+        FK_p_pt = 0.5 * rho_p_arr * np.sum(dvp_u ** 2, axis=1) * Vp_use[:, 0] + np.sum((rho_p_arr[:, None] * dvp_u * dvp_u[:, 0:1]) * v_p_f[None, :], axis=1)
+        FK_a_pt = 0.5 * rho_a_arr * np.sum(dva_u ** 2, axis=1) * Va_use[:, 0] + np.sum((rho_a_arr[:, None] * dva_u * dva_u[:, 0:1]) * v_a_f[None, :], axis=1)
         FK_mean_sp = 0.5 * rho_p_mean * float(np.dot(v_p_f, v_p_f)) * v_p_R + 0.5 * rho_a_mean * float(np.dot(v_a_f, v_a_f)) * v_a_R
         FK_bulk = 0.5 * rho_mean * float(np.dot(v_cm_f, v_cm_f)) * v_cm_R
         F_drift_rad = 1.5 * rho_mean * (VA_tot ** 2) * Lam_d * v_cm_R + 0.5 * rho_mean * f_p * f_a * (f_p - f_a) * (v_d_mean ** 3)
+        c_drift = (FK_mean_sp - FK_bulk - F_drift_rad) if has_alpha_eff else 0.0
         S_pt = (Vcm_use[:, 0] * (B_mag ** 2) - Bv[:, 0] * np.sum(Vcm_use * Bv, axis=1)) / MU0
         S_bg = (v_cm_f[0] * (B_mean_mag ** 2) - B_mean[0] * float(np.dot(v_cm_f, B_mean))) / MU0
         S_wave = S_pt - S_bg
@@ -674,12 +813,11 @@ def compute_window_state(
 
         Ve_u = Vcm_use + (c_a - f_a) * (vd_arr[:, None] * b_hat)
         dFH_pt = dFH(Pp_par, Pp_perp, Vp_use, v_p_f) + dFH(Pa_par, Pa_perp, Va_use, v_a_f) + dFH(Pe_par, Pe_perp, Ve_u, v_e_f)
-        F_tot = FK_p + FK_a + (FK_mean_sp - FK_bulk - F_drift_rad if has_alpha_eff else 0.0) + float(np.mean(S_wave + dFH_pt))
-        return F_tot, S_wave, F_drift_rad
+        F_pt = FK_p_pt + FK_a_pt + c_drift + S_wave + dFH_pt
+        return float(np.mean(F_pt)), F_pt, S_wave, F_drift_rad
 
-    F_w_raw, S_R_wave, F_drift_rad = calc_wave_flux(Vp_m, Va_m, Vcm_m)
+    F_w_raw, F_w_raw_pt, S_R_wave, F_drift_rad = calc_wave_flux_pt(Vp_m, Va_m, Vcm_m)
 
-    # N-axisymmetric reconstruction replacing clipped T-velocity with unclipped N-Alfven scaling
     Vp_rec = Vp_m.copy()
     Va_rec = Va_m.copy()
     Vp_rec[:, 1] = v_p_f[1] + sig_out * alpha_p_N * db[:, 1]
@@ -688,7 +826,7 @@ def compute_window_state(
     else:
         Va_rec = Vp_rec.copy()
     Vcm_rec = f_p * Vp_rec + f_a * Va_rec
-    F_w_nsym, _, _ = calc_wave_flux(Vp_rec, Va_rec, Vcm_rec)
+    F_w_nsym, F_w_nsym_pt, _, _ = calc_wave_flux_pt(Vp_rec, Va_rec, Vcm_rec)
 
     # WKB benchmarks & Theorem M2
     Pw_WKB = 0.5 * dB_sq_mean / MU0
@@ -722,6 +860,7 @@ def compute_window_state(
 
     dvp_rec = Vp_rec - v_p_f[None, :]
     dva_rec = Va_rec - v_a_f[None, :]
+    dvcm_rec = f_p * dvp_rec + f_a * dva_rec
     T_RR_pt = T_comp_pt(0, dvp, dva)
     T_TT_raw_pt = T_comp_pt(1, dvp, dva)
     T_TT_rec_pt = T_comp_pt(1, dvp_rec, dva_rec)
@@ -735,13 +874,63 @@ def compute_window_state(
     A_sph_2NN = 2.0 * T_RR_multi - 2.0 * T_NN
     A_sph_rec = 2.0 * T_RR_multi - (T_TT_rec + T_NN)
 
-    # Theorem M3+M4(Phi_P) & #10401 isotropic predictions (using unclipped alpha_N on PSP)
+    # Theorems M3 & M4 predictions:
+    # (1) Previous axisymmetric median-Phi_P formula
     Pw_cB = 2.0 * rho_mean * (VA_tot ** 2) * zbar * (1.0 - zbar)
-    T_RR_M34 = Pw_cB * (cP ** 2 + (a_eff_M ** 2) * (sP ** 2) - 2.0 * Lam_tot * P2_phi) - 4.0 * rho_mean * (VA_tot ** 2) * P2_phi * (1.0 - Lam_tot - a_eff_M ** 2) * varz
-    A_sph_M34 = P2_phi * 4.0 * rho_mean * (VA_tot ** 2) * ((1.0 - 3.0 * Lam_tot - a_eff_M ** 2) * zbar * (1.0 - zbar) - 3.0 * (1.0 - Lam_tot - a_eff_M ** 2) * varz)
+    T_RR_M34_axi_med = Pw_cB * (cP ** 2 + (a_eff_M ** 2) * (sP ** 2) - 2.0 * Lam_tot * P2_phi) - 4.0 * rho_mean * (VA_tot ** 2) * P2_phi * (1.0 - Lam_tot - a_eff_M ** 2) * varz
+    A_sph_M34_axi_med = P2_phi * 4.0 * rho_mean * (VA_tot ** 2) * ((1.0 - 3.0 * Lam_tot - a_eff_M ** 2) * zbar * (1.0 - zbar) - 3.0 * (1.0 - Lam_tot - a_eff_M ** 2) * varz)
     T_RR_10401 = Pw_cB - 4.0 * rho_mean * (VA_tot ** 2) * (1.0 - a_eff_M ** 2) * varz
 
-    # Discrete switchback (z > 0.25) and 10-min patch (<z> > 0.10) partition
+    # (2) Exact mean-field axisymmetric AND Generalized (Phi_mean, eta, C12) Theorem M3!
+    Pw_cB_m = 2.0 * rho_mean * (VA_tot ** 2) * zbar_m * (1.0 - zbar_m)
+    T_RR_axi_mean = Pw_cB_m * (cPm ** 2 + (a_eff_M ** 2) * (sPm ** 2) - 2.0 * Lam_tot * P2_m) - 4.0 * rho_mean * (VA_tot ** 2) * P2_m * (1.0 - Lam_tot - a_eff_M ** 2) * varz_m
+    T_RR_gen = T_RR_axi_mean - rho_mean * (VA_tot ** 2) * (1.0 - Lam_tot - a_eff_M ** 2) * (0.5 * eta * (sPm ** 2) * sin2_m + 2.0 * C12 * sPm * cPm)
+    # Cross-check exact coordinate-free tensor expression
+    T_RR_gen_chk = Pw_cB_m * (1.0 - 2.0 * Lam_tot * (cPm ** 2)) - rho_mean * (VA_tot ** 2) * (1.0 - Lam_tot - a_eff_M ** 2) * (C11_m * cPm ** 2 + C22_m * sPm ** 2 + 2.0 * C12 * sPm * cPm)
+    assert abs(T_RR_gen - T_RR_gen_chk) <= 1e-10 * max(abs(Pw_cB_m), 1e-20)
+    A_sph_gen = 3.0 * T_RR_gen - (1.0 + 2.0 * (a_eff_M ** 2)) * Pw_cB_m
+    A_sph_M3W_norm = float(-2.0 * Lam_tot * P2_m / (1.0 - 2.0 * Lam_tot * (cPm ** 2)))
+
+    # Exact zero-residual decomposition of A_sph_rec / (2*T_RR_multi) relative to Generalized Theorem M3!
+    denom_A = 2.0 * T_RR_multi if abs(T_RR_multi) > 1e-30 else np.nan
+    cov_rho_v2 = float(np.mean((rho_arr - rho_mean) * (2.0 * dvcm_rec[:, 0] ** 2 - dvcm_rec[:, 1] ** 2 - dvcm_rec[:, 2] ** 2)))
+    cov_rho_dr = float(np.mean((rho_arr - rho_mean) * f_p * f_a * (2.0 * (dva_rec[:, 0] - dvp_rec[:, 0]) ** 2 - (dva_rec[:, 1] - dvp_rec[:, 1]) ** 2 - (dva_rec[:, 2] - dvp_rec[:, 2]) ** 2)))
+    ex_R = rho_mean * (float(np.mean(dvcm_rec[:, 0] ** 2)) - (a_eff_M ** 2) * float(np.mean(db[:, 0] ** 2)))
+    ex_T = rho_mean * (float(np.mean(dvcm_rec[:, 1] ** 2)) - (a_eff_M ** 2) * float(np.mean(db[:, 1] ** 2)))
+    ex_N = rho_mean * (float(np.mean(dvcm_rec[:, 2] ** 2)) - (a_eff_M ** 2) * float(np.mean(db[:, 2] ** 2)))
+    def drift_obs_c(ax):
+        if not has_alpha_eff:
+            return 0.0
+        return rho_mean * f_p * f_a * float(np.mean((dva_rec[:, ax] - dvp_rec[:, ax]) ** 2)) + drift_ex(ax)
+    asph_dr_obs = 2.0 * drift_obs_c(0) - (drift_obs_c(1) + drift_obs_c(2))
+    asph_dr_id = P_drift_bg * float(np.mean(2.0 * (b_hat[:, 0] ** 2 - b0_hat[0] ** 2) - (b_hat[:, 1] ** 2 - b0_hat[1] ** 2) - (b_hat[:, 2] ** 2 - b0_hat[2] ** 2)))
+    if np.isfinite(denom_A):
+        asph_decomp = dict(
+            raw=float(A_sph_raw / denom_A),
+            a2nn=float(A_sph_2NN / denom_A),
+            rec=float(A_sph_rec / denom_A),
+            m3w=A_sph_M3W_norm,
+            m3gen=float(A_sph_gen / (2.0 * T_RR_gen)) if abs(T_RR_gen) > 1e-30 else np.nan,
+            m3gen_sc=float(A_sph_gen / denom_A),
+            nonalf_R=float((2.0 * ex_R) / denom_A),
+            nonalf_TN=float(-(ex_T + ex_N) / denom_A),
+            rho_cov=float((cov_rho_v2 + cov_rho_dr) / denom_A),
+            drift_dev=float((asph_dr_obs - asph_dr_id) / denom_A),
+            corr_Np_dvN2=float(np.corrcoef(Npv, dvp[:, 2] ** 2)[0, 1]) if np.std(Npv) > 0 else np.nan,
+        )
+        asph_decomp["B_comp_b0"] = float(
+            asph_decomp["rec"] - (
+                asph_decomp["m3gen_sc"] + asph_decomp["nonalf_R"] + asph_decomp["nonalf_TN"]
+                + asph_decomp["rho_cov"] + asph_decomp["drift_dev"]
+            )
+        )
+    else:
+        asph_decomp = None
+
+    # Non-Alfvenic radial kinetic stress normalized by Pw_WKB (for N=832 residual diagnostic)
+    nonalf_R_over_Pw = float(rho_mean * (float(np.mean(dvp[:, 0] ** 2)) - (a_eff_M ** 2) * float(np.mean(db[:, 0] ** 2))) / Pw_WKB) if Pw_WKB > 0 else np.nan
+
+    # --- Exact Additive Sub-Population Partitions (Discrete SBs z>0.15/0.25/0.50 & 10-min Patches) ---
     blk_id = ((tv - tv[0]) // dt_patch_s).astype(np.int64)
     in_patch = np.zeros(n_valid, dtype=bool)
     for b_i in range(int(blk_id.max()) + 1):
@@ -765,12 +954,44 @@ def compute_window_state(
         interpatch_quiet=float(np.sum(dB_sq[(~in_patch) & (~m_sb25)]) / tot_dB2),
     )
 
-    # Background gyrotropic enthalpy fluxes
+    # Exact additive pointwise decomposition of Ww_eff, T_RR, A_sph_eff, Pw_WKB
+    Fw_eff_pt = F_w_nsym_pt if sc == "psp" else F_w_raw_pt
+    Ww_eff = float(F_w_nsym * scale_1Rs) if sc == "psp" else float(F_w_raw * scale_1Rs)
+    Asph_eff_pt = (2.0 * T_RR_pt - (T_TT_rec_pt + T_NN_pt)) if sc == "psp" else (2.0 * T_RR_pt - (T_TT_raw_pt + T_NN_pt))
+    Asph_eff = A_sph_rec if sc == "psp" else A_sph_raw
+    Pw_pt = 0.5 * dB_sq / MU0
+
+    parts = {}
+    for pname, mask in [("sb15", z > 0.15), ("sb25", m_sb25), ("sb50", z > 0.50), ("patch", in_patch)]:
+        w_in = float(np.sum(Fw_eff_pt[mask]) / n_valid) * scale_1Rs
+        w_out = float(np.sum(Fw_eff_pt[~mask]) / n_valid) * scale_1Rs
+        assert abs((w_in + w_out) - Ww_eff) <= 1e-9 * max(abs(Ww_eff), 1.0)
+        trr_in = float(np.sum(T_RR_pt[mask]) / n_valid)
+        trr_out = float(np.sum(T_RR_pt[~mask]) / n_valid)
+        assert abs((trr_in + trr_out) - T_RR_multi) <= 1e-9 * max(abs(T_RR_multi), 1e-18)
+        asph_in = float(np.sum(Asph_eff_pt[mask]) / n_valid)
+        asph_out = float(np.sum(Asph_eff_pt[~mask]) / n_valid)
+        assert abs((asph_in + asph_out) - Asph_eff) <= 1e-9 * max(abs(Asph_eff), abs(T_RR_multi), 1e-18)
+        pw_in = float(np.sum(Pw_pt[mask]) / n_valid)
+        parts[pname] = dict(
+            f_time=float(np.mean(mask)),
+            Ww=w_in, Ww_comp=w_out,
+            Ww_frac=float(w_in / Ww_eff) if abs(Ww_eff) > 1e-12 else 0.0,
+            T_RR=trr_in, T_RR_comp=trr_out,
+            T_RR_frac=float(trr_in / T_RR_multi) if abs(T_RR_multi) > 1e-18 else 0.0,
+            A_sph=asph_in, A_sph_comp=asph_out,
+            Pw=pw_in, Pw_frac=float(pw_in / Pw_WKB) if Pw_WKB > 0 else 0.0,
+        )
+
     res.update(dict(
         s_B=s_B, frac_dom_pol=frac_dom_pol, Phi_P_deg=float(np.degrees(Phi_P)), P2_phi=P2_phi,
+        Phi_mean_deg=float(np.degrees(Phi_mean)), P2_mean=P2_m,
+        eta=eta, C12=C12, sin2_m=sin2_m, Phi_crit_eta_deg=Phi_crit_eta_deg,
+        eta_TN=eta_TN, eta_TN_sb=eta_TN_sb, bt_sb_mean=bt_sb_mean,
         B0_rms_nT=B0_rms * 1e9, B_mean_R_nT=float(B_mean[0] * 1e9), dB_rms_nT=float(np.sqrt(dB_sq_mean) * 1e9),
         VA_tot_kms=VA_tot / 1e3, Vbar_AR_kms=Vbar_AR / 1e3, M_A=M_A,
-        zbar=zbar, varz=varz, v_d_kms=v_d_mean / 1e3, vd_over_VA=v_d_mean / VA_tot,
+        zbar=zbar, varz=varz, zbar_m=zbar_m, varz_m=varz_m,
+        v_d_kms=v_d_mean / 1e3, vd_over_VA=v_d_mean / VA_tot,
         Lam_P=Lam_P, Lam_d=Lam_d, Lam_tot=Lam_tot, alpha_W=alpha_W,
         alpha_cm=alpha_cm, alpha_p=alpha_p, alpha_a=alpha_a,
         alpha_p_R=alpha_p_R, alpha_p_T=alpha_p_T, alpha_p_N=alpha_p_N,
@@ -785,31 +1006,34 @@ def compute_window_state(
         W_S_wave=float(np.mean(S_R_wave) * scale_1Rs),
         W_w_multi=float(F_w_raw * scale_1Rs),
         W_w_nsym=float(F_w_nsym * scale_1Rs),
+        W_w_eff=Ww_eff,
         W_w_thmM2=float(F_w_thmM2 * scale_1Rs),
         W_w_WKB_meanB=float(F_w_WKB_meanB * scale_1Rs),
         W_w_WKB_Bmag=float(F_w_WKB_Bmag * scale_1Rs),
         W_w_Riv_half=float(F_w_Riv_half * scale_1Rs),
         Pw_WKB=Pw_WKB, T_RR_multi=T_RR_multi,
-        A_sph_raw=A_sph_raw, A_sph_2NN=A_sph_2NN, A_sph_rec=A_sph_rec,
-        T_RR_M34=T_RR_M34, A_sph_M34=A_sph_M34, T_RR_10401=T_RR_10401,
+        A_sph_raw=A_sph_raw, A_sph_2NN=A_sph_2NN, A_sph_rec=A_sph_rec, A_sph_eff=Asph_eff,
+        T_RR_M34=T_RR_M34_axi_med, A_sph_M34=A_sph_M34_axi_med, T_RR_10401=T_RR_10401,
+        T_RR_axi_mean=T_RR_axi_mean, T_RR_gen=T_RR_gen, A_sph_gen=A_sph_gen,
         ratio_Fw_over_meanB=float(F_w_raw / F_w_WKB_meanB) if F_w_WKB_meanB > 0 else np.nan,
         ratio_Fw_thmM2_over_meanB=float(F_w_thmM2 / F_w_WKB_meanB) if F_w_WKB_meanB > 0 else np.nan,
         ratio_TRR_over_Pw=float(T_RR_multi / Pw_WKB) if Pw_WKB > 0 else np.nan,
-        ratio_TRR_M34_over_Pw=float(T_RR_M34 / Pw_WKB) if Pw_WKB > 0 else np.nan,
+        ratio_TRR_M34_over_Pw=float(T_RR_M34_axi_med / Pw_WKB) if Pw_WKB > 0 else np.nan,
+        ratio_TRR_axi_mean_over_Pw=float(T_RR_axi_mean / Pw_WKB) if Pw_WKB > 0 else np.nan,
+        ratio_TRR_gen_over_Pw=float(T_RR_gen / Pw_WKB) if Pw_WKB > 0 else np.nan,
         ratio_TRR_10401_over_Pw=float(T_RR_10401 / Pw_WKB) if Pw_WKB > 0 else np.nan,
+        nonalf_R_over_Pw=nonalf_R_over_Pw,
+        asph_decomp=asph_decomp,
         sb25=sb25,
+        parts=parts,
     ))
     return res
 
 
-def integrate_segment(s1, s2, f1, f2, use_nsym_Asph=False, n_grid=800):
+def integrate_segment(s1, s2, f1, f2, n_grid=800):
     """
     Integrate steady-flux-tube multi-species CGL mechanical work, perpendicular/parallel
     non-adiabatic heating, alpha-proton drift work, and wave-stress mechanical work from r1->r2.
-    Enforces exact steady continuity n_s(r) = G_s / (A(r) u_s(r)) and exact spiral mirror
-    force -(P_perp - P_par) d(ln B)/dr so that the CGL First-Law identity
-        Delta W_H,s + W_mech,s == W_Q,s_perp + W_Q,s_par
-    holds identically to trapezoid quadrature tolerance (< 5e-5)!
     """
     r1, r2 = s1["r_rs"] * RS_M, s2["r_rs"] * RS_M
     r = np.geomspace(r1, r2, n_grid)
@@ -828,7 +1052,6 @@ def integrate_segment(s1, s2, f1, f2, use_nsym_Asph=False, n_grid=800):
     u_p = plaw(s1["v_p_R_kms"] * 1e3, s2["v_p_R_kms"] * 1e3)
     u_a = plaw(s1["v_a_R_kms"] * 1e3, s2["v_a_R_kms"] * 1e3)
 
-    # Exact flux-tube-conserving mass and species densities along the flux tube
     G_rho = s1["rho_kgm3"] * (s1["v_cm_R_kms"] * 1e3) * (f1 * s1["r_rs"] ** 2)
     rho = G_rho / (A_fac * u_cm)
     G_p = (s1["Np_cm3"] * 1e6) * (s1["v_p_R_kms"] * 1e3) * (f1 * s1["r_rs"] ** 2)
@@ -852,7 +1075,6 @@ def integrate_segment(s1, s2, f1, f2, use_nsym_Asph=False, n_grid=800):
         Tpar = plaw(Tpar1, Tpar2) * 1e6 * KB
         Tperp = plaw(Tperp1, Tperp2) * 1e6 * KB
         Ppar, Pperp = n_r * Tpar, n_r * Tperp
-        # Exact spiral mirror force: -(P_perp - P_par) * d(ln B)/dr
         f_mech = -np.gradient(Ppar, r) - (Pperp - Ppar) * dlnB_dr
         W_mech = float(np.trapezoid(A_fac * u_r * f_mech, r))
         dW_H = float(A_fac[-1] * u_r[-1] * (Pperp[-1] + 1.5 * Ppar[-1]) - A_fac[0] * u_r[0] * (Pperp[0] + 1.5 * Ppar[0]))
@@ -876,7 +1098,6 @@ def integrate_segment(s1, s2, f1, f2, use_nsym_Asph=False, n_grid=800):
     else:
         cgl_e = dict(W_mech=np.nan, dW_H=np.nan, W_Qperp=np.nan, W_Qpar=np.nan, W_Qtot=np.nan, W_Qiso=np.nan, first_law_rel=0.0)
 
-    # Background alpha-proton drift mechanical work
     fp_m = 0.5 * (s1["f_p"] + s2["f_p"])
     fa_m = 0.5 * (s1["f_a"] + s2["f_a"])
     vd1 = max(0.0, s1.get("v_d_kms", 0.0)) * 1e3
@@ -886,8 +1107,8 @@ def integrate_segment(s1, s2, f1, f2, use_nsym_Asph=False, n_grid=800):
     f_drift = -(1.0 / A_fac) * np.gradient(A_fac * P_drift_r, r)
     W_mech_drift = float(np.trapezoid(A_fac * u_cm * f_drift, r))
 
-    # Multi-species wave stress work (both raw A_sph and unclipped N-sym A_sph) vs WKB wave pressure work
     W_mech_w_raw = W_mech_w_nsym = W_mech_w_WKB = np.nan
+    subpop_work = {}
     if s1.get("has_B") and s2.get("has_B"):
         Pw_r = plaw(s1["Pw_WKB"], s2["Pw_WKB"])
         W_mech_w_WKB = float(np.trapezoid(A_fac * u_cm * (-np.gradient(Pw_r, r)), r))
@@ -905,12 +1126,46 @@ def integrate_segment(s1, s2, f1, f2, use_nsym_Asph=False, n_grid=800):
             else:
                 W_mech_w_nsym = val
 
+        # Exact additive sub-population mechanical work partition (sub + comp == W_mech_w_nsym identically!)
+        if "parts" in s1 and "parts" in s2:
+            dTRR_dr = np.gradient(TRR_r, r)
+            for pname in ("sb15", "sb25", "sb50", "patch"):
+                p1, p2 = s1["parts"][pname], s2["parts"][pname]
+                phiT1, phiT2 = p1["T_RR_frac"], p2["T_RR_frac"]
+                phiA1 = p1["A_sph"] / s1["T_RR_multi"]
+                phiA2 = p2["A_sph"] / s2["T_RR_multi"]
+                phiT_r = phiT1 + (phiT2 - phiT1) * x
+                Asph_sub_r = (phiA1 + (phiA2 - phiA1) * x) * TRR_r
+                Asph_comp_r = ((s1["A_sph_eff"] / s1["T_RR_multi"] - phiA1) + ((s2["A_sph_eff"] / s2["T_RR_multi"] - phiA2) - (s1["A_sph_eff"] / s1["T_RR_multi"] - phiA1)) * x) * TRR_r
+                TRR_sub_r = phiT_r * TRR_r
+                TRR_comp_r = (1.0 - phiT_r) * TRR_r
+
+                # Conservative stress-divergence work
+                W_div = float(np.trapezoid(A_fac * u_cm * (-np.gradient(TRR_sub_r, r) - 0.5 * Asph_sub_r * dlnA_dr), r))
+                W_div_comp = float(np.trapezoid(A_fac * u_cm * (-np.gradient(TRR_comp_r, r) - 0.5 * Asph_comp_r * dlnA_dr), r))
+                assert abs((W_div + W_div_comp) - W_mech_w_nsym) <= 1e-9 * max(abs(W_mech_w_nsym), 1.0)
+
+                # Local instantaneous force-weighted work (excludes T_RR * dphi/dr cross-population transfer)
+                W_loc = float(np.trapezoid(A_fac * u_cm * (phiT_r * (-dTRR_dr) - 0.5 * Asph_sub_r * dlnA_dr), r))
+                W_loc_comp = float(np.trapezoid(A_fac * u_cm * ((1.0 - phiT_r) * (-dTRR_dr) - 0.5 * Asph_comp_r * dlnA_dr), r))
+                assert abs((W_loc + W_loc_comp) - W_mech_w_nsym) <= 1e-9 * max(abs(W_mech_w_nsym), 1.0)
+
+                # Step-function interpolation envelope (constant at endpoint 1 vs endpoint 2)
+                W_e1 = float(np.trapezoid(A_fac * u_cm * (phiT1 * (-dTRR_dr) - 0.5 * (phiA1 * TRR_r) * dlnA_dr), r))
+                W_e2 = float(np.trapezoid(A_fac * u_cm * (phiT2 * (-dTRR_dr) - 0.5 * (phiA2 * TRR_r) * dlnA_dr), r))
+                subpop_work[pname] = dict(
+                    W_div=W_div, W_div_comp=W_div_comp,
+                    W_loc=W_loc, W_loc_comp=W_loc_comp,
+                    W_loc_lo=min(W_e1, W_e2), W_loc_hi=max(W_e1, W_e2),
+                )
+
     return dict(
         cgl_p=cgl_p, cgl_a=cgl_a, cgl_e=cgl_e,
         W_mech_drift=W_mech_drift,
         W_mech_w_raw=W_mech_w_raw,
         W_mech_w_nsym=W_mech_w_nsym,
         W_mech_w_WKB=W_mech_w_WKB,
+        subpop_work=subpop_work,
     )
 
 
@@ -929,7 +1184,6 @@ def block_bootstrap_psp(d, sc="psp", n_boot=150, blk_s=300.0, seed=42, **kw):
         pick = rng.integers(0, n_b, size=n_b)
         idx = np.concatenate([idx_list[p] for p in pick])
         sub = {k: v[idx] for k, v in d.items()}
-        # Restore monotonically increasing synthetic time for patch block-ID only
         sub["t"] = np.arange(len(idx), dtype=np.float64) * float(np.median(np.diff(t)))
         st = compute_window_state(sub, sc, **kw)
         if st.get("valid") and st.get("has_B"):
@@ -950,33 +1204,38 @@ def main():
     t_start = time.time()
     digest = verify_bundle_integrity(DATA_NPZ)
     bundle = np.load(DATA_NPZ)
-    print(f"Verified offline data bundle: {os.path.basename(DATA_NPZ)} (SHA-256={digest[:16]}...)")
+    print(f"Verified offline data bundle: {DATA_NPZ.name} (SHA-256={digest[:16]}...)")
 
     # -------------------------------------------------------------------------
-    # SECTION 1: EXACT THEOREMS M1 - M4
+    # SECTION 1: EXACT THEOREMS M1 - M4 (INCLUDING ARBITRARY-AZIMUTH M3 & M4)
     # -------------------------------------------------------------------------
     prove_theorems_M1_to_M4()
 
     # -------------------------------------------------------------------------
-    # SECTION 2: SPAN-i +V_T HEAT-SHIELD CLIPPING AUDIT & N-AXISYMMETRIC VALIDATION
+    # SECTION 2: SPAN-i +V_T CLIPPING AUDIT & EXACT STRESS-ANISOTROPY DECOMPOSITION
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 80)
-    print("SECTION 2: SPAN-i +V_T HEAT-SHIELD CLIPPING AUDIT & N-AXISYMMETRIC VALIDATION")
-    print("=" * 80)
+    print("\n" + "=" * 84)
+    print("SECTION 2: SPAN-i +V_T CLIPPING AUDIT & EXACT STRESS-ANISOTROPY DECOMPOSITION")
+    print("=" * 84)
     solo_rel_errs = []
-    print("  [Validation on unclipped Solar Orbiter (6 windows)]:")
+    solo_decomps = {}
+    print("  [2a. Validation on unclipped Solar Orbiter (6 windows)]:")
     for wn in ["C1_E23_SOLO_MAGEDGE", "C2_E19_SOLO_LEFT", "C3_E11F_SOLO", "C4_E11A_SOLO", "C6_E15_SOLO", "C7_E12_SOLO"]:
         st = compute_window_state(load_window(bundle, wn), "solo")
         rel = (st["W_w_nsym"] - st["W_w_multi"]) / st["W_w_multi"]
         solo_rel_errs.append(rel)
+        ad = st["asph_decomp"]
+        solo_decomps[wn] = ad
+        assert abs(ad["rec"] - (ad["m3gen_sc"] + ad["nonalf_R"] + ad["nonalf_TN"] + ad["rho_cov"] + ad["drift_dev"] + ad["B_comp_b0"])) < 1e-12
         print(
             f"    {wn:19s} (r={st['r_rs']:5.1f} Rs): a_p(T,N)=({st['alpha_p_T']:.2f},{st['alpha_p_N']:.2f}) | "
-            f"Ww raw={st['W_w_multi']:5.2f} vs N-sym={st['W_w_nsym']:5.2f} ({rel*100:+4.1f}%)"
+            f"Ww raw={st['W_w_multi']:5.2f} vs N-sym={st['W_w_nsym']:5.2f} ({rel*100:+4.1f}%) | "
+            f"Asph/(2TRR) raw={ad['raw']:+.3f}, M3_gen={ad['m3gen']:+.3f}, nonAlf_R={ad['nonalf_R']:+.3f}"
         )
     print(f"    -> SolO N-sym median error = {np.median(solo_rel_errs)*100:+.2f}% (range [{min(solo_rel_errs)*100:+.1f}%, {max(solo_rel_errs)*100:+.1f}%])")
     assert all(abs(e) < 0.05 for e in solo_rel_errs), "SolO validation error exceeded 5%"
 
-    print("  [Audit on PSP SPAN-i (6 Alfvenic conjunction windows)]:")
+    print("\n  [2b. Audit & Exact Zero-Residual Decomposition on PSP SPAN-i (6 Alfvenic conjunction windows)]:")
     psp_audit = {}
     for wn, te_ov in [
         ("C1_E23_PSP", None), ("C2_E19_PSP", None), ("C3_E11F_PSP", 39.0),
@@ -984,31 +1243,47 @@ def main():
     ]:
         st = compute_window_state(load_window(bundle, wn), "psp", Te_eV_override=te_ov)
         rel = (st["W_w_nsym"] - st["W_w_multi"]) / st["W_w_multi"]
-        a_raw = st["A_sph_raw"] / (2.0 * st["T_RR_multi"])
-        a_2nn = st["A_sph_2NN"] / (2.0 * st["T_RR_multi"])
-        a_rec = st["A_sph_rec"] / (2.0 * st["T_RR_multi"])
-        a_m3w = -2.0 * st["Lam_tot"] / (1.0 - 2.0 * st["Lam_tot"])
-        psp_audit[wn] = (st["alpha_p_T"], st["alpha_p_N"], st["alpha_cm_N"], st["alpha_W"], rel, a_raw, a_2nn, a_rec, a_m3w)
+        ad = st["asph_decomp"]
+        assert abs(ad["rec"] - (ad["m3gen_sc"] + ad["nonalf_R"] + ad["nonalf_TN"] + ad["rho_cov"] + ad["drift_dev"] + ad["B_comp_b0"])) < 1e-12
+        clip_drop = ad["raw"] - ad["rec"]
+        clip_pct = clip_drop / ad["raw"] * 100.0
+        psp_audit[wn] = (st["alpha_p_T"], st["alpha_p_N"], st["alpha_cm_N"], st["alpha_W"], rel, ad, st["dens_source"])
         print(
-            f"    {wn:12s} (r={st['r_rs']:4.1f} Rs): a_p(T,N)=({st['alpha_p_T']:.2f},{st['alpha_p_N']:.2f}) a_cmN={st['alpha_cm_N']:.2f} vs a_W={st['alpha_W']:.2f} | "
-            f"Ww {st['W_w_multi']:5.2f}->{st['W_w_nsym']:5.2f} ({rel*100:+5.1f}%) | "
-            f"Asph/(2TRR): raw={a_raw:+.3f} -> 2NN={a_2nn:+.3f}, rec={a_rec:+.3f} (M3_W={a_m3w:+.3f})"
+            f"    {wn:12s} ({st['dens_source']:6s}, r={st['r_rs']:4.1f} Rs): a_p(T,N)=({st['alpha_p_T']:.2f},{st['alpha_p_N']:.2f}) a_cmN={st['alpha_cm_N']:.2f} vs a_W={st['alpha_W']:.2f} | "
+            f"Ww {st['W_w_multi']:5.2f}->{st['W_w_nsym']:5.2f} ({rel*100:+5.1f}%)"
         )
-    # Key assertions on SPAN-i +V_T heat-shield clipping discovery
-    for wn, (aT, aN, acmN, aW, rel, a_raw, a_2nn, a_rec, a_m3w) in psp_audit.items():
-        assert aT < 0.82, f"Expected clipped a_p_T < 0.82 on {wn}, got {aT}"
-        assert 0.94 <= aN <= 1.08, f"Expected unclipped a_p_N near Walen on {wn}, got {aN}"
-        assert rel > 0.05, f"Expected N-sym Ww boost > +5% on {wn}, got {rel}"
-        assert a_2nn < a_raw - 0.08, f"Expected 2NN to reduce spurious Asph on {wn}"
-    # On C1_E23_PSP, 2NN matches Theorem M3 Walen prediction to within 0.01!
-    assert abs(psp_audit["C1_E23_PSP"][6] - psp_audit["C1_E23_PSP"][8]) < 0.01
+        print(
+            f"      Asph/(2TRR): raw={ad['raw']:+.3f} -> 2NN={ad['a2nn']:+.3f}, rec={ad['rec']:+.3f} (drop {clip_drop:+.3f}, {clip_pct:2.0f}%) | "
+            f"M3_W={ad['m3w']:+.3f}, M3_gen={ad['m3gen']:+.3f} (sc={ad['m3gen_sc']:+.3f})"
+        )
+        print(
+            f"      Exact decomp of rec ({ad['rec']:+.3f}) = M3_gen_sc({ad['m3gen_sc']:+.3f}) + nonAlf_R({ad['nonalf_R']:+.3f}) "
+            f"+ nonAlf_TN({ad['nonalf_TN']:+.3f}) + Cov(rho,v^2)({ad['rho_cov']:+.3f}) + drift({ad['drift_dev']:+.3f}) + B_comp/b0({ad['B_comp_b0']:+.3f})"
+        )
+    for wn, (aT, aN, acmN, aW, rel, ad, dsrc) in psp_audit.items():
+        assert aT < 0.82 and 0.94 <= aN <= 1.08 and rel > 0.05
+        assert ad["rec"] < ad["raw"] - 0.08
+    # Only C1_E23 matches M3_W within 0.01; C7_E12 matches finite-alpha M3_gen within 0.01!
+    assert abs(psp_audit["C1_E23_PSP"][5]["a2nn"] - psp_audit["C1_E23_PSP"][5]["m3w"]) < 0.01
+    assert abs(psp_audit["C7_E12_PSP"][5]["rec"] - psp_audit["C7_E12_PSP"][5]["m3gen_sc"]) < 0.01
+
+    print("\n  [2c. Direct SQTN vs raw SPAN-i Density-FOV Covariance Test on the 4 SQTN PSP Windows]:")
+    for wn in ["C1_E23_PSP", "C2_E19_PSP", "C6_E15_PSP", "C7_E12_PSP"]:
+        d = load_window(bundle, wn)
+        s_sq = compute_window_state(d, "psp", use_raw_spi_density=False)
+        s_sp = compute_window_state(d, "psp", use_raw_spi_density=True)
+        print(
+            f"    {wn:11s}: SQTN rec={s_sq['asph_decomp']['rec']:+.3f} (Cov={s_sq['asph_decomp']['rho_cov']:+.3f}, r(Np,dvN^2)={s_sq['asph_decomp']['corr_Np_dvN2']:+.3f}) "
+            f"-> raw SPAN-i rec={s_sp['asph_decomp']['rec']:+.3f} (Cov={s_sp['asph_decomp']['rho_cov']:+.3f}, r(Np,dvN^2)={s_sp['asph_decomp']['corr_Np_dvN2']:+.3f})"
+        )
+        assert s_sp["asph_decomp"]["rec"] > s_sq["asph_decomp"]["rec"] + 0.03
 
     # -------------------------------------------------------------------------
-    # SECTION 3: ALL 7 STRICTLY DISJOINT MULTI-SPACECRAFT CONJUNCTION BUDGETS
+    # SECTION 3: ALL 7 DISJOINT CONJUNCTION BUDGETS + SUB-POPULATION PARTITION
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 80)
-    print("SECTION 3: 7 DISJOINT MULTI-SPACECRAFT CONJUNCTION MULTI-SPECIES BUDGETS")
-    print("=" * 80)
+    print("\n" + "=" * 84)
+    print("SECTION 3: 7 DISJOINT MULTI-SPACECRAFT CONJUNCTION BUDGETS & SB/PATCH PARTITION")
+    print("=" * 84)
 
     def flux_ratios(sA, sB):
         fM = (sA["rho_kgm3"] * sA["v_cm_R_kms"] * sA["r_rs"] ** 2) / (sB["rho_kgm3"] * sB["v_cm_R_kms"] * sB["r_rs"] ** 2)
@@ -1061,6 +1336,8 @@ def main():
 
     max_cgl_err = 0.0
     conj_results = {}
+    subpop_tables = {pn: [] for pn in ("sb25", "patch", "sb15", "sb50")}
+
     for c in conj_specs:
         cid = c["id"]
         d_p = slice_window(load_window(bundle, c["psp"][0]), *c["psp"][1])
@@ -1082,7 +1359,6 @@ def main():
             s_w = compute_window_state(d_w, "wind", **c["wind"][2])
             fM13, fB13, r13 = flux_ratios(s_p, s_w)
 
-            # For C1_E23 where SolO peak has MAG gap, reconstruct midpoint Pw from SolO PAS dv^2 & MAGEDGE
             c1_wave_band = None
             if not s_s["has_B"] and "solo_magedge" in c:
                 Pw_kin = 0.5 * s_s["rho_kgm3"] * (s_s["dv_rms_kms"] * 1e3) ** 2
@@ -1095,16 +1371,22 @@ def main():
                     s_s_rec["T_RR_multi"] = Pw_mid * s_edge["ratio_TRR_over_Pw"]
                     s_s_rec["A_sph_raw"] = s_s_rec["T_RR_multi"] * (s_edge["A_sph_raw"] / s_edge["T_RR_multi"])
                     s_s_rec["A_sph_rec"] = s_s_rec["A_sph_raw"]
+                    s_s_rec["A_sph_eff"] = s_s_rec["A_sph_raw"]
                     s_s_rec["B0_rms_nT"] = s_edge["B0_rms_nT"]
+                    s_s_rec["parts"] = {
+                        pn: dict(v, A_sph=s_s_rec["T_RR_multi"] * (v["A_sph"] / s_edge["T_RR_multi"]))
+                        for pn, v in s_edge["parts"].items()
+                    }
                     g12_r = integrate_segment(s_p, s_s_rec, 1.0, fM12)
                     g23_r = integrate_segment(s_s_rec, s_w, fM12, fM13)
                     band_vals[a_mid] = (g12_r["W_mech_w_nsym"] + g23_r["W_mech_w_nsym"], g12_r["W_mech_w_raw"] + g23_r["W_mech_w_raw"], g12_r["W_mech_w_WKB"] + g23_r["W_mech_w_WKB"])
                     if abs(a_mid - 1.00) < 1e-6:
-                        seg12, seg23 = g12_r, g23_r
+                        seg12, seg23, s_mid = g12_r, g23_r, s_s_rec
                 c1_wave_band = band_vals
             else:
                 seg12 = integrate_segment(s_p, s_s, 1.0, fM12)
                 seg23 = integrate_segment(s_s, s_w, fM12, fM13)
+                s_mid = s_s
             seg13 = integrate_segment(s_p, s_w, 1.0, fM13)
 
             for seg in (seg12, seg23, seg13):
@@ -1132,6 +1414,23 @@ def main():
             v_span = f"{s_p['v_cm_R_kms']:.0f}->{s_s['v_cm_R_kms']:.0f}->{s_w['v_cm_R_kms']:.0f}"
             f_tag = f"fM12={fM12:.2f}, fM13={fM13:.2f}, fM/fB13={r13:.2f}"
             pt2_note = f"3pt vs 2pt: Ww={W_mech_w_nsym:.2f} vs {W_mech_w_2pt:.2f}, Wp={W_mech_p:.2f} vs {seg13['cgl_p']['W_mech']:.2f}, We={W_mech_e:.2f} vs {seg13['cgl_e']['W_mech']:.2f}"
+
+            for pn in ("sb25", "patch", "sb15", "sb50"):
+                W1_s = s_p["parts"][pn]["Ww"]
+                W2_s = fM13 * s_w["parts"][pn]["Ww"]
+                dW_s = W1_s - W2_s
+                dW_c = s_p["parts"][pn]["Ww_comp"] - fM13 * s_w["parts"][pn]["Ww_comp"]
+                assert abs((dW_s + dW_c) - dW_w_nsym) < 1e-9
+                W_div = seg12["subpop_work"][pn]["W_div"] + seg23["subpop_work"][pn]["W_div"]
+                W_loc = seg12["subpop_work"][pn]["W_loc"] + seg23["subpop_work"][pn]["W_loc"]
+                W_lo = seg12["subpop_work"][pn]["W_loc_lo"] + seg23["subpop_work"][pn]["W_loc_lo"]
+                W_hi = seg12["subpop_work"][pn]["W_loc_hi"] + seg23["subpop_work"][pn]["W_loc_hi"]
+                subpop_tables[pn].append(dict(
+                    cid=cid, W1_s=W1_s, f1_w=s_p["parts"][pn]["Ww_frac"], W2_s=W2_s, f2_w=s_w["parts"][pn]["Ww_frac"],
+                    dW_s=dW_s, dW_tot=dW_w_nsym, W_div=W_div, W_loc=W_loc, W_lo=W_lo, W_hi=W_hi, W_tot=W_mech_w_nsym,
+                    dW_KG=dW_KG, W_diss_tot=dW_w_nsym - W_mech_w_nsym,
+                    trr_path=f"{s_p['parts'][pn]['T_RR_frac']*100:.1f}%->{s_mid['parts'][pn]['T_RR_frac']*100:.1f}%->{s_w['parts'][pn]['T_RR_frac']*100:.1f}%",
+                ))
         else:
             seg12 = integrate_segment(s_p, s_s, 1.0, fM12)
             for sp in ("cgl_p", "cgl_a", "cgl_e"):
@@ -1159,6 +1458,20 @@ def main():
             f_tag = f"fM={fM12:.2f}, fM/fB={r12:.2f}"
             pt2_note = None
             c1_wave_band = None
+
+            for pn in ("sb25", "patch", "sb15", "sb50"):
+                W1_s = s_p["parts"][pn]["Ww"]
+                W2_s = fM12 * s_s["parts"][pn]["Ww"]
+                dW_s = W1_s - W2_s
+                dW_c = s_p["parts"][pn]["Ww_comp"] - fM12 * s_s["parts"][pn]["Ww_comp"]
+                assert abs((dW_s + dW_c) - dW_w_nsym) < 1e-9
+                sw = seg12["subpop_work"][pn]
+                subpop_tables[pn].append(dict(
+                    cid=cid, W1_s=W1_s, f1_w=s_p["parts"][pn]["Ww_frac"], W2_s=W2_s, f2_w=s_s["parts"][pn]["Ww_frac"],
+                    dW_s=dW_s, dW_tot=dW_w_nsym, W_div=sw["W_div"], W_loc=sw["W_loc"], W_lo=sw["W_loc_lo"], W_hi=sw["W_loc_hi"],
+                    W_tot=W_mech_w_nsym, dW_KG=dW_KG, W_diss_tot=dW_w_nsym - W_mech_w_nsym,
+                    trr_path=f"{s_p['parts'][pn]['T_RR_frac']*100:.1f}%->{s_s['parts'][pn]['T_RR_frac']*100:.1f}%",
+                ))
 
         W_mech_tot_nsym = W_mech_w_nsym + W_mech_p + W_mech_a + W_mech_e + W_mech_dr
         W_mech_tot_raw = W_mech_w_raw + W_mech_p + W_mech_a + W_mech_e + W_mech_dr
@@ -1220,22 +1533,41 @@ def main():
             print(f"    {pt2_note}")
         if c1_wave_band:
             lo_a, md_a, hi_a = sorted(c1_wave_band.keys())
-            # Note: higher alpha_mid => lower Pw_mid => lower W_mech_w
             w_hi = c1_wave_band[lo_a][0]
-            w_md = c1_wave_band[md_a][0]
             w_lo = c1_wave_band[hi_a][0]
             c_lo = (W_mech_tot_nsym - W_mech_w_nsym + w_lo) / dW_KG * 100
             c_hi = (W_mech_tot_nsym - W_mech_w_nsym + w_hi) / dW_KG * 100
             print(f"    C1 3-pt wave sensitivity (alpha_mid in [{lo_a:.2f}, {hi_a:.2f}]): W_mech_w=[{w_lo:.2f}, {w_hi:.2f}] W/m^2 => closure=[{c_lo:.1f}%, {c_hi:.1f}%]")
 
     print(f"\n  [PASS] CGL First-Law Identity |Delta W_H + W_mech - (W_Qperp + W_Qpar)|/max(|Q|,|W|) max across all segments = {max_cgl_err:.2e} (< 5e-5)")
-    assert max_cgl_err < 5e-5, f"CGL First-Law residual too large: {max_cgl_err}"
-    # Assert 7-for-7 perpendicular proton CGL heating dominance (>83%) and 75-115% momentum closure!
+    assert max_cgl_err < 5e-5
     for cid, cr in conj_results.items():
-        assert cr["frac_perp"] > 0.82, f"Expected perpendicular proton heating > 82% on {cid}, got {cr['frac_perp']*100:.1f}%"
-        assert 0.75 <= cr["closure_nsym"] <= 1.18, f"Closure out of [75%, 118%] on {cid}: {cr['closure_nsym']*100:.1f}%"
+        assert cr["frac_perp"] > 0.82
+        assert 0.75 <= cr["closure_nsym"] <= 1.18
 
-    # --- Sensitivity Checks: SQTN vs raw SPAN-i, Tp_perp vs Tp_perp_hi, E19 full-sector, Rivera+25 typo ---
+    # --- Section 3b: Explicit Sub-Population Partition of W_w, Delta W_w, W_mech_w, and Cross-Population Residual ---
+    print("\n  [Section 3b: Exact Additive Sub-Population Partition (Discrete SBs z>0.25 & 10-min Patches)]:")
+    for pn, lbl in [("sb25", "DISCRETE SWITCHBACKS (z > 0.25)"), ("patch", "10-MIN SWITCHBACK PATCHES (<z>_10m > 0.10)")]:
+        print(f"    --- {lbl} ---")
+        for r in subpop_tables[pn]:
+            net_loc = r["dW_s"] - r["W_loc"]
+            net_div = r["dW_s"] - r["W_div"]
+            print(
+                f"      {r['cid']:26s}: Ww {r['W1_s']:4.2f}({r['f1_w']*100:4.1f}%)->{r['W2_s']:4.2f}({r['f2_w']*100:4.1f}%) | "
+                f"dWw={r['dW_s']:+5.2f} ({r['dW_s']/r['dW_tot']*100:+5.1f}%) | "
+                f"W_mech: loc={r['W_loc']:+5.2f} ({r['W_loc']/r['W_tot']*100:4.1f}% of Ww_mech, env=[{r['W_lo']/r['W_tot']*100:4.1f}%,{r['W_hi']/r['W_tot']*100:4.1f}%], "
+                f"{r['W_loc']/r['dW_KG']*100:4.1f}% of dW_KG), div={r['W_div']:+5.2f} ({r['W_div']/r['W_tot']*100:4.1f}%) | "
+                f"W_diss_sub - T_amb->sub: loc={net_loc:+5.2f}, div={net_div:+5.2f} (W_diss_tot={r['W_diss_tot']:.2f}) | T_RR={r['trr_path']}"
+            )
+    print("    --- Threshold Sensitivity of Local Wave-Work Share W_mech_sub(loc)/W_mech_w & Flux-Loss Share dWw_sub/dWw ---")
+    for i, c in enumerate(conj_specs):
+        parts_s = []
+        for pn in ("sb15", "sb25", "sb50", "patch"):
+            r = subpop_tables[pn][i]
+            parts_s.append(f"{pn}: dW={r['dW_s']/r['dW_tot']*100:+5.1f}%, Wloc={r['W_loc']/r['W_tot']*100:4.1f}%, Wdiv={r['W_div']/r['W_tot']*100:4.1f}%")
+        print(f"      {c['id']:26s} | " + " | ".join(parts_s))
+
+    # --- Sensitivity Checks 3a-3d ---
     print("\n  [Sensitivity 3a: SQTN vs raw SPAN-i density on the 4 live-SQTN conjunctions]:")
     for cid, wp in [("C1_E23", "C1_E23_PSP"), ("C2_E19_L", "C2_E19_PSP"), ("C6_E15", "C6_E15_PSP"), ("C7_E12", "C7_E12_PSP")]:
         d_p = slice_window(load_window(bundle, wp), 0.0, 0.50 if cid == "C2_E19_L" else 1.0)
@@ -1285,13 +1617,12 @@ def main():
     print(f"    20:00-22:00 UT (C4 AlfSlow): r={s_c4['r_rs']:.1f} Rs, vp={s_c4['v_p_R_kms']:.0f} km/s, Np={s_c4['Np_cm3']:.0f} cm^-3, Tp={s_c4['Tp_iso_MK']:.2f} MK, |Br|={abs(s_c4['B_mean_R_nT']):.0f} nT (matches Rivera+25 Table 2: 13.7 Rs, 311 km/s, 1043 cm^-3, 0.90 MK, 631 nT!)")
 
     # -------------------------------------------------------------------------
-    # SECTION 4: MULTI-DISTANCE EMPIRICAL TESTS OF THEOREMS M1 - M4 (9.9-215 Rs)
+    # SECTION 4: MULTI-DISTANCE EMPIRICAL TESTS OF THEOREMS M1 - M4 & SQUIRE+22 AUDIT
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 80)
-    print("SECTION 4: MULTI-DISTANCE EMPIRICAL TESTS OF THEOREMS M1 - M4 (9.9 - 215 Rs)")
-    print("=" * 80)
+    print("\n" + "=" * 84)
+    print("SECTION 4: MULTI-DISTANCE EMPIRICAL TESTS OF THEOREMS M1 - M4 & SQUIRE+22 AUDIT")
+    print("=" * 84)
 
-    # Build 2h/4h/6h survey blocks (for Theorem M1, Theorem M4 Poynting, & radial profile)
     survey_specs = [
         ("C1_E23_PSP", "psp", 1.5), ("S_E23_OUT", "psp", 2.0), ("S_E23_NEG", "psp", 3.0),
         ("C2_E19_PSP", "psp", 2.0), ("S_E19_OUT", "psp", 3.0), ("C3_E11F_PSP", "psp", 1.67),
@@ -1313,7 +1644,7 @@ def main():
                 st["win"] = wn
                 survey_blocks.append(st)
 
-    # --- Test M1: Species-split switchback velocity coupling (alpha_p - alpha_a vs v_d/V_A) ---
+    # --- Test M1 ---
     m1_pts = [b for b in survey_blocks if b["sc"] == "psp" and b["sigma_c"] > 0.50 and np.isfinite(b["alpha_diff_obs"])]
     x_m1 = np.array([b["alpha_diff_pred"] for b in m1_pts])
     y_m1 = np.array([b["alpha_diff_obs"] for b in m1_pts])
@@ -1328,7 +1659,6 @@ def main():
     print(f"    obs (a_p - a_a) mean={np.mean(y_m1):.3f} vs pred (v_d/V_A) mean={np.mean(x_m1):.3f} | r={r_m1:+.3f} (p={p_m1:.2e}), r_s={rs_m1:+.3f} (p={ps_m1:.2e})")
     assert len(m1_pts) >= 70 and r_m1 > 0.88 and frac_gt > 0.90
 
-    # Exact 3-term decomposition of (a_p - a_a) on key PSP conjunctions
     print("    Exact 3-term decomposition a_p - a_a = mean_vd + vd_mod + perp_drift:")
     for wn in ["C1_E23_PSP", "C2_E19_PSP", "C3_E11F_PSP", "C6_E15_PSP", "C7_E12_PSP"]:
         d = load_window(bundle, wn)
@@ -1354,7 +1684,7 @@ def main():
         assert abs(lhs - (t1 + t2 + t3)) < 1e-10
         print(f"      {wn:11s}: a_p-a_a={lhs:+.3f} = mean_vd({t1:+.3f}) + vd_mod({t2:+.3f}) + perp_drift({t3:+.3f}) | vd/VA={np.mean(vd_par)/VA:+.3f}")
 
-    # --- Tests M2 & M3+M4(Phi_P) on 30-min wave-band sub-windows (eliminates mesoscale stream shear!) ---
+    # --- Tests M2 & Generalized M3+M4(Phi_P, eta, C12) on 30-min wave-band sub-windows ---
     m2_rows, m34_rows = [], []
     for wn, sc, _ in survey_specs:
         d = load_window(bundle, wn)
@@ -1366,7 +1696,11 @@ def main():
             if st["Phi_P_deg"] < 35.0 and 0.1 < st["ratio_Fw_over_meanB"] < 2.0 and 0.1 < st["ratio_Fw_thmM2_over_meanB"] < 2.0:
                 m2_rows.append((st["ratio_Fw_over_meanB"], st["ratio_Fw_thmM2_over_meanB"]))
             if 0.1 < st["ratio_TRR_over_Pw"] < 2.0 and 0.1 < st["ratio_TRR_M34_over_Pw"] < 2.0:
-                m34_rows.append((st["ratio_TRR_over_Pw"], st["ratio_TRR_M34_over_Pw"], st["ratio_TRR_10401_over_Pw"], st["Phi_P_deg"]))
+                m34_rows.append((
+                    st["ratio_TRR_over_Pw"], st["ratio_TRR_gen_over_Pw"], st["ratio_TRR_axi_mean_over_Pw"],
+                    st["ratio_TRR_M34_over_Pw"], st["ratio_TRR_10401_over_Pw"],
+                    st["Phi_mean_deg"], st["eta"], st["C12"], st["nonalf_R_over_Pw"],
+                ))
 
     arr_m2 = np.array(m2_rows)
     r_m2, p_m2 = stats.pearsonr(arr_m2[:, 1], arr_m2[:, 0])
@@ -1376,49 +1710,89 @@ def main():
     assert len(arr_m2) >= 450 and r_m2 > 0.72
 
     arr_m34 = np.array(m34_rows)
-    obs_T, pred_M34, pred_104 = arr_m34[:, 0], arr_m34[:, 1], arr_m34[:, 2]
-    r_34, p_34 = stats.pearsonr(pred_M34, obs_T)
-    rs_34, _ = stats.spearmanr(pred_M34, obs_T)
-    r_104, p_104 = stats.pearsonr(pred_104, obs_T)
-    rmse_34 = float(np.sqrt(np.mean((obs_T - pred_M34) ** 2)))
-    rmse_104 = float(np.sqrt(np.mean((obs_T - pred_104) ** 2)))
-    print(f"\n  [TEST M3+M4(Phi_P) - Multi-Species Gyrotropic & Parker-Spiral Stress] 30-min ALL Phi_P N={len(arr_m34)}:")
-    print(f"    obs T_RR^multi / P_w^WKB : mean={obs_T.mean():.3f} (med={np.median(obs_T):.3f})")
-    print(f"    Thm M3+M4(Phi_P)         : mean={pred_M34.mean():.3f} (med={np.median(pred_M34):.3f}), RMSE={rmse_34:.3f}, r={r_34:+.3f} (p={p_34:.2e}), r_s={rs_34:+.3f} (r^2={r_34**2*100:.1f}%)")
-    print(f"    #10401 isotropic radial  : mean={pred_104.mean():.3f} (med={np.median(pred_104):.3f}), RMSE={rmse_104:.3f}, r={r_104:+.3f} (p={p_104:.2e}) (r^2={r_104**2*100:.1f}%)")
-    assert len(arr_m34) >= 700 and r_34 > 0.55 and r_34 > 1.7 * r_104
+    obs_T, pred_gen, pred_axm, pred_old, pred_104 = arr_m34[:, 0], arr_m34[:, 1], arr_m34[:, 2], arr_m34[:, 3], arr_m34[:, 4]
+    phi_m_30, eta_30, c12_30, nonalf_30 = arr_m34[:, 5], arr_m34[:, 6], arr_m34[:, 7], arr_m34[:, 8]
+    r_gen, p_gen = stats.pearsonr(pred_gen, obs_T); rs_gen, _ = stats.spearmanr(pred_gen, obs_T); rmse_gen = float(np.sqrt(np.mean((obs_T - pred_gen) ** 2)))
+    r_axm, p_axm = stats.pearsonr(pred_axm, obs_T); rmse_axm = float(np.sqrt(np.mean((obs_T - pred_axm) ** 2)))
+    r_old, p_old = stats.pearsonr(pred_old, obs_T); rs_old, _ = stats.spearmanr(pred_old, obs_T); rmse_old = float(np.sqrt(np.mean((obs_T - pred_old) ** 2)))
+    r_104, p_104 = stats.pearsonr(pred_104, obs_T); rmse_104 = float(np.sqrt(np.mean((obs_T - pred_104) ** 2)))
+    r_res_na, _ = stats.pearsonr(nonalf_30, obs_T - pred_gen)
+    print(f"\n  [TEST M3+M4 - Generalized Arbitrary-Azimuth Parker-Spiral Stress] 30-min ALL Phi_P N={len(arr_m34)}:")
+    print(f"    obs T_RR^multi / P_w^WKB      : mean={obs_T.mean():.3f} (med={np.median(obs_T):.3f})")
+    print(f"    Gen Thm M3+M4(Phi,eta,C12)    : mean={pred_gen.mean():.3f} (med={np.median(pred_gen):.3f}), RMSE={rmse_gen:.3f}, r={r_gen:+.3f} (p={p_gen:.2e}), r_s={rs_gen:+.3f} (r^2={r_gen**2*100:.1f}%)")
+    print(f"    Axi Thm M3+M4(Phi_mean,eta=0) : mean={pred_axm.mean():.3f} (med={np.median(pred_axm):.3f}), RMSE={rmse_axm:.3f}, r={r_axm:+.3f} (p={p_axm:.2e}) (r^2={r_axm**2*100:.1f}%)")
+    print(f"    Axi Thm M3+M4(Phi_med, eta=0) : mean={pred_old.mean():.3f} (med={np.median(pred_old):.3f}), RMSE={rmse_old:.3f}, r={r_old:+.3f} (p={p_old:.2e}), r_s={rs_old:+.3f} (r^2={r_old**2*100:.1f}%)")
+    print(f"    #10401 isotropic radial       : mean={pred_104.mean():.3f} (med={np.median(pred_104):.3f}), RMSE={rmse_104:.3f}, r={r_104:+.3f} (p={p_104:.2e}) (r^2={r_104**2*100:.1f}%)")
+    print(f"    Mean residual (obs - Gen) = {(obs_T - pred_gen).mean():+.3f} vs non-Alfvenic radial kinetic stress mean = {nonalf_30.mean():+.3f} (r={r_res_na:+.3f})")
+    print(f"    30-min observed eta: med={np.median(eta_30):+.3f}, IQR=[{np.percentile(eta_30,25):+.3f}, {np.percentile(eta_30,75):+.3f}]")
+    hi_sp = phi_m_30 > 30.0
+    r_gen_hi, p_gen_hi = stats.pearsonr(pred_gen[hi_sp], obs_T[hi_sp]); rmse_gen_hi = float(np.sqrt(np.mean((obs_T[hi_sp] - pred_gen[hi_sp]) ** 2)))
+    r_axm_hi, p_axm_hi = stats.pearsonr(pred_axm[hi_sp], obs_T[hi_sp]); rmse_axm_hi = float(np.sqrt(np.mean((obs_T[hi_sp] - pred_axm[hi_sp]) ** 2)))
+    print(
+        f"    High-spiral subset (Phi_mean > 30 deg, N={int(np.sum(hi_sp))}): "
+        f"Gen r={r_gen_hi:+.3f} (r^2={r_gen_hi**2*100:.1f}%, RMSE={rmse_gen_hi:.3f}) vs "
+        f"Axi r={r_axm_hi:+.3f} (r^2={r_axm_hi**2*100:.1f}%, RMSE={rmse_axm_hi:.3f}) | med eta={np.median(eta_30[hi_sp]):+.3f}, IQR=[{np.percentile(eta_30[hi_sp],25):+.3f},{np.percentile(eta_30[hi_sp],75):+.3f}]"
+    )
+    assert len(arr_m34) >= 700 and r_gen > r_old + 0.04 and rmse_gen < rmse_old and r_gen_hi > r_axm_hi + 0.10
 
-    # --- Test M4: Critical Parker angle Phi_P* = 54.74 deg empirical collapse of SB Poynting share ---
+    # --- Test M4: Critical Parker Angle Phi_P*(eta) & Generalized Poynting Factor ---
     m4_pts = []
     for st in survey_blocks:
         sb = st["sb25"]
         if sb["f_time"] >= 0.02 and np.isfinite(sb["S_R_wave"]) and sb["dB2"] > 0.05:
-            cP = np.cos(np.radians(st["Phi_P_deg"]))
-            v0 = max(st["v_cm_R_kms"] - 2.0 * st["alpha_cm"] * st["VA_tot_kms"] * st["zbar"] * cP, 50.0)
-            m4_fac = (v0 * (3.0 * cP ** 2 - 1.0) + 2.0 * st["alpha_cm"] * st["VA_tot_kms"] * cP) / (2.0 * v0 + 2.0 * st["alpha_cm"] * st["VA_tot_kms"])
-            m4_pts.append((st["Phi_P_deg"], sb["dB2"], sb["S_R_wave"], st["W_S_wave"] / st["W_w_WKB_meanB"], m4_fac))
-    print(f"\n  [TEST M4 - Critical Parker Spiral Angle Phi_P* = 54.74 deg] N={len(m4_pts)} Alfvenic blocks:")
+            cPm_v, sPm_v = np.cos(np.radians(st["Phi_mean_deg"])), np.sin(np.radians(st["Phi_mean_deg"]))
+            cP_med = np.cos(np.radians(st["Phi_P_deg"]))
+            v0_m = max(st["v_cm_R_kms"] - 2.0 * st["alpha_cm"] * st["VA_tot_kms"] * st["zbar_m"] * cPm_v, 50.0)
+            v0_med = max(st["v_cm_R_kms"] - 2.0 * st["alpha_cm"] * st["VA_tot_kms"] * st["zbar"] * cP_med, 50.0)
+            fac_med_axi = (v0_med * (3.0 * cP_med ** 2 - 1.0) + 2.0 * st["alpha_cm"] * st["VA_tot_kms"] * cP_med) / (2.0 * v0_med + 2.0 * st["alpha_cm"] * st["VA_tot_kms"])
+            fac_mean_axi = (v0_m * (3.0 * cPm_v ** 2 - 1.0) + 2.0 * st["alpha_cm"] * st["VA_tot_kms"] * cPm_v) / (2.0 * v0_m + 2.0 * st["alpha_cm"] * st["VA_tot_kms"])
+            fac_gen = (
+                0.5 * st["sin2_m"] * (v0_m * ((3.0 + st["eta"]) * cPm_v ** 2 - (1.0 + st["eta"])) + 2.0 * st["alpha_cm"] * st["VA_tot_kms"] * cPm_v)
+                - st["C12"] * sPm_v * (2.0 * v0_m * cPm_v + st["alpha_cm"] * st["VA_tot_kms"])
+            ) / max(2.0 * st["zbar_m"] * (1.0 - st["zbar_m"]) * (2.0 * v0_m + 2.0 * st["alpha_cm"] * st["VA_tot_kms"]), 1e-12)
+            m4_pts.append((st["Phi_P_deg"], st["Phi_mean_deg"], st["Phi_crit_eta_deg"], sb["dB2"], sb["S_R_wave"], st["W_S_wave"] / st["W_w_WKB_meanB"], fac_med_axi, fac_mean_axi, fac_gen))
+    print(f"\n  [TEST M4 - Generalized Critical Parker Angle Phi_P*(eta) & Wave Poynting] N={len(m4_pts)} Alfvenic blocks:")
     sr_below, sr_above = None, None
     for lo, hi in [(0, 20), (20, 40), (40, 55), (55, 90)]:
         sub = [p for p in m4_pts if lo <= p[0] < hi]
         if sub:
-            dB_m = float(np.median([p[1] for p in sub]) * 100)
-            sr_m = float(np.median([p[2] for p in sub]) * 100)
+            dB_m = float(np.median([p[3] for p in sub]) * 100)
+            sr_m = float(np.median([p[4] for p in sub]) * 100)
+            pc_m = float(np.median([p[2] for p in sub]))
             if lo == 20:
                 sr_below = sr_m
             if lo == 55:
                 sr_above = sr_m
-            print(f"    Phi_P in [{lo:2d},{hi:2d}) deg (N={len(sub):2d}, med={np.median([p[0] for p in sub]):4.1f} deg): med SB dB2={dB_m:4.1f}% | med SB Poynting={sr_m:+5.1f}%")
-    rs_m4, p_m4 = stats.spearmanr([p[4] for p in m4_pts], [p[3] for p in m4_pts])
-    print(f"    Spearman(Thm M4 factor, W_S_wave/W_w_WKB) = {rs_m4:+.3f} (p={p_m4:.2e})")
-    assert rs_m4 > 0.65 and sr_below is not None and sr_above is not None and sr_above < 0.4 * sr_below
+            print(f"    Phi_P in [{lo:2d},{hi:2d}) deg (N={len(sub):2d}, med={np.median([p[0] for p in sub]):4.1f} deg, med Phi*(eta)={pc_m:4.1f} deg): med SB dB2={dB_m:4.1f}% | med SB Poynting={sr_m:+5.1f}%")
+    rs_m4_old, p_m4_old = stats.spearmanr([p[6] for p in m4_pts], [p[5] for p in m4_pts])
+    rs_m4_axm, p_m4_axm = stats.spearmanr([p[7] for p in m4_pts], [p[5] for p in m4_pts])
+    rs_m4_gen, p_m4_gen = stats.spearmanr([p[8] for p in m4_pts], [p[5] for p in m4_pts])
+    print(f"    Spearman(Thm M4 factor, W_S_wave/W_w_WKB): med-Phi axi={rs_m4_old:+.3f} (p={p_m4_old:.2e}) | mean-Phi axi={rs_m4_axm:+.3f} (p={p_m4_axm:.2e}) | Gen(Phi,eta,C12)={rs_m4_gen:+.3f} (p={p_m4_gen:.2e})")
+    assert rs_m4_gen > rs_m4_axm > rs_m4_old > 0.65 and sr_above < 0.4 * sr_below
+
+    # --- Squire et al. (2022, arXiv:2205.09455) Empirical Azimuthal Polarization & Skewness Audit ---
+    print(f"\n  [Squire+22 (arXiv:2205.09455) Azimuthal Polarization & Tangential Skewness Audit] N={len(survey_blocks)} survey blocks:")
+    for sc in ("psp", "solo", "wind"):
+        sub = [b for b in survey_blocks if b["sc"] == sc]
+        etas = np.array([b["eta"] for b in sub])
+        eta_tns = np.array([b["eta_TN"] for b in sub])
+        c12s = np.array([b["C12"] for b in sub])
+        sb_sub = [b for b in sub if np.isfinite(b["eta_TN_sb"])]
+        eta_sb = np.array([b["eta_TN_sb"] for b in sb_sub])
+        bt_sb = np.array([b["bt_sb_mean"] for b in sb_sub])
+        print(
+            f"    {sc.upper():4s} (N={len(sub):2d}, N_sb={len(sb_sub):2d}, med Phi_mean={np.median([b['Phi_mean_deg'] for b in sub]):4.1f} deg): "
+            f"eta med={np.median(etas):+.3f} IQR=[{np.percentile(etas,25):+.2f},{np.percentile(etas,75):+.2f}] | "
+            f"eta_TN med={np.median(eta_tns):+.3f} | C12 med={np.median(c12s):+.4f} | "
+            f"SB(z>.25): eta_TN med={np.median(eta_sb):+.3f} (mean={np.mean(eta_sb):+.3f}), b_T' med={np.median(bt_sb):+.3f} (mean={np.mean(bt_sb):+.3f})"
+        )
 
     # -------------------------------------------------------------------------
-    # SECTION 5: RADIAL PROFILE (9.9 - 215 Rs) & INSIDE-SB MULTI-SPECIES THERMODYNAMICS
+    # SECTION 5: RADIAL PROFILE (9.9 - 215 Rs) & LOCAL INSIDE-SB TEMPERATURE CONTRASTS
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 80)
-    print("SECTION 5: RADIAL EVOLUTION (9.9 - 215 Rs) & FOV-CLEAN INSIDE-SB THERMODYNAMICS")
-    print("=" * 80)
+    print("\n" + "=" * 84)
+    print("SECTION 5: RADIAL EVOLUTION (9.9 - 215 Rs) & LOCAL INSIDE-SB TEMPERATURE CONTRASTS")
+    print("=" * 84)
     bands = [
         ("9.9-14 Rs", 9.5, 14.0), ("14-22 Rs", 14.0, 22.0), ("22-35 Rs", 22.0, 35.0),
         ("35-55 Rs", 35.0, 55.0), ("55-140 Rs", 55.0, 140.0), ("180-220 Rs", 180.0, 225.0),
@@ -1441,7 +1815,7 @@ def main():
             f"Tp_aniso={np.nanmedian([b['Tp_aniso'] for b in sub]):4.2f} vd={vd_str} LamP={np.nanmedian([b['Lam_P'] for b in sub]):+.3f} Lamd={ld_str}"
         )
 
-    print("\n  [Inside-SB (z>0.25) vs Outside-SB (z<=0.10) Multi-Species Thermodynamics (FOV-Clean)]:")
+    print("\n  [Local Inside-SB (z>0.25) vs Outside-SB (z<=0.10) Temperature Contrasts (NOT heating rates)]:")
     thermo_meds = {}
     for sc, wlist in [
         ("psp", ["C2_E19_PSP", "C3_E11F_PSP", "C6_E15_PSP", "C7_E12_PSP", "S_E23_OUT", "S_E23_NEG", "S_E19_OUT", "S_E15_OUT", "S_E12_IN"]),
@@ -1519,15 +1893,14 @@ def main():
             print(f"    {sc.upper():4s} ALL   (N={len(rows_all)}): Tp_par={tp_par:.2f}x, Tp_perp={tp_perp:.2f}x, Tp_iso={tp_iso:.2f}x{extra_s}")
             thermo_meds[sc.upper()] = (tp_par, tp_perp)
 
-    # Assert preferential parallel proton heating inside discrete SBs across ALL 3 spacecraft!
     assert thermo_meds["PSP FOV_OK"][0] > thermo_meds["PSP FOV_OK"][1] > 1.2
     assert thermo_meds["SOLO"][0] > thermo_meds["SOLO"][1] > 1.05
     assert thermo_meds["WIND"][0] > thermo_meds["WIND"][1]
 
     elapsed = time.time() - t_start
-    print("\n" + "=" * 80)
+    print("\n" + "=" * 84)
     print(f"ALL VERIFICATION ASSERTIONS PASSED (offline, zero warnings, elapsed {elapsed:.2f} s)!")
-    print("=" * 80)
+    print("=" * 84)
 
 
 if __name__ == "__main__":

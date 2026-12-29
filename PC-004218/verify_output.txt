@@ -1,33 +1,54 @@
 Verified offline data bundle: pc4218_multispecies_data.npz (SHA-256=922ff1bc178af7df...)
-================================================================================
+====================================================================================
 SECTION 1: EXACT RATIONAL PROOFS (fractions.Fraction) OF THEOREMS M1 - M4
-================================================================================
+====================================================================================
   [PASS] Theorem M1 (Species-Split Kinematics, Drift-Invariant Poynting & Walen z^2 Cancellation): EXACT (20/20 rational trials)
   [PASS] Theorem M2 (Multi-Species Wave Flux & Mean-Field WKB Identity): EXACT (20/20 rational trials)
-  [PASS] Theorems M3 & M4 (General Parker-Spiral T_RR(Phi_P), A_sph = P2*A_sph(0), Trace=(1+2a^2)Pw, Poynting, Enthalpy, Heat Flux): EXACT (20/20 rational trials across 5 Pythagorean angles; Phi_P* = 54.7356 deg)
+  [PASS] Generalized Theorems M3 & M4 (Exact 3D Tensor, Arbitrary Phi_P, eta in [-1,+1], C12 != 0, Trace=(1+2a^2)Pw, Walen Azimuthal Invariance, Poynting, Enthalpy, Heat Flux): EXACT (25/25 rational trials across 5 Pythagorean angles)
+         Critical Parker angle Phi_P*(eta) = arccos(sqrt((1+eta)/(3+eta))): eta=+1 -> 45.00 deg, eta=0 -> 54.7356 deg, eta=-1 -> 90.00 deg
+         Benchmark (VA=1, alpha=0.8, Lam=0, Phi_P=1.2 rad, C12=0): r_v=0 -> in-plane=0.375, axi=0.687, normal=1.000 | r_v=0.15 -> in-plane=0.454, axi=0.720, normal=0.986
 
-================================================================================
-SECTION 2: SPAN-i +V_T HEAT-SHIELD CLIPPING AUDIT & N-AXISYMMETRIC VALIDATION
-================================================================================
-  [Validation on unclipped Solar Orbiter (6 windows)]:
-    C1_E23_SOLO_MAGEDGE (r= 62.4 Rs): a_p(T,N)=(1.13,1.00) | Ww raw= 3.04 vs N-sym= 2.93 (-3.3%)
-    C2_E19_SOLO_LEFT    (r= 75.3 Rs): a_p(T,N)=(0.84,0.81) | Ww raw= 1.05 vs N-sym= 1.03 (-1.5%)
-    C3_E11F_SOLO        (r=126.9 Rs): a_p(T,N)=(0.89,0.82) | Ww raw= 0.41 vs N-sym= 0.40 (-2.6%)
-    C4_E11A_SOLO        (r=131.2 Rs): a_p(T,N)=(1.00,1.00) | Ww raw= 0.48 vs N-sym= 0.48 (-0.5%)
-    C6_E15_SOLO         (r=114.0 Rs): a_p(T,N)=(0.80,0.80) | Ww raw= 1.84 vs N-sym= 1.81 (-1.8%)
-    C7_E12_SOLO         (r=202.1 Rs): a_p(T,N)=(0.68,0.80) | Ww raw= 0.68 vs N-sym= 0.69 (+1.0%)
+====================================================================================
+SECTION 2: SPAN-i +V_T CLIPPING AUDIT & EXACT STRESS-ANISOTROPY DECOMPOSITION
+====================================================================================
+  [2a. Validation on unclipped Solar Orbiter (6 windows)]:
+    C1_E23_SOLO_MAGEDGE (r= 62.4 Rs): a_p(T,N)=(1.13,1.00) | Ww raw= 3.04 vs N-sym= 2.93 (-3.3%) | Asph/(2TRR) raw=+0.202, M3_gen=+0.083, nonAlf_R=+0.105
+    C2_E19_SOLO_LEFT    (r= 75.3 Rs): a_p(T,N)=(0.84,0.81) | Ww raw= 1.05 vs N-sym= 1.03 (-1.5%) | Asph/(2TRR) raw=+0.029, M3_gen=-0.193, nonAlf_R=+0.232
+    C3_E11F_SOLO        (r=126.9 Rs): a_p(T,N)=(0.89,0.82) | Ww raw= 0.41 vs N-sym= 0.40 (-2.6%) | Asph/(2TRR) raw=+0.200, M3_gen=+0.164, nonAlf_R=+0.127
+    C4_E11A_SOLO        (r=131.2 Rs): a_p(T,N)=(1.00,1.00) | Ww raw= 0.48 vs N-sym= 0.48 (-0.5%) | Asph/(2TRR) raw=-0.094, M3_gen=-0.124, nonAlf_R=+0.052
+    C6_E15_SOLO         (r=114.0 Rs): a_p(T,N)=(0.80,0.80) | Ww raw= 1.84 vs N-sym= 1.81 (-1.8%) | Asph/(2TRR) raw=+0.514, M3_gen=-0.020, nonAlf_R=+0.529
+    C7_E12_SOLO         (r=202.1 Rs): a_p(T,N)=(0.68,0.80) | Ww raw= 0.68 vs N-sym= 0.69 (+1.0%) | Asph/(2TRR) raw=+0.479, M3_gen=+0.288, nonAlf_R=+0.359
     -> SolO N-sym median error = -1.65% (range [-3.3%, +1.0%])
-  [Audit on PSP SPAN-i (6 Alfvenic conjunction windows)]:
-    C1_E23_PSP   (r=10.1 Rs): a_p(T,N)=(0.64,0.99) a_cmN=1.00 vs a_W=1.01 | Ww 25.18->29.18 (+15.9%) | Asph/(2TRR): raw=+0.297 -> 2NN=+0.032, rec=+0.044 (M3_W=+0.035)
-    C2_E19_PSP   (r=11.6 Rs): a_p(T,N)=(0.79,1.00) a_cmN=0.97 vs a_W=1.01 | Ww  8.67-> 9.28 ( +7.0%) | Asph/(2TRR): raw=+0.315 -> 2NN=+0.197, rec=+0.177 (M3_W=+0.032)
-    C3_E11F_PSP  (r=13.3 Rs): a_p(T,N)=(0.66,1.05) a_cmN=1.04 vs a_W=1.02 | Ww  7.09-> 8.00 (+12.8%) | Asph/(2TRR): raw=+0.396 -> 2NN=+0.174, rec=+0.215 (M3_W=+0.065)
-    C4_E11A_PSP  (r=13.6 Rs): a_p(T,N)=(0.79,1.04) a_cmN=1.04 vs a_W=1.02 | Ww  2.36-> 2.56 ( +8.6%) | Asph/(2TRR): raw=+0.315 -> 2NN=+0.118, rec=+0.154 (M3_W=+0.060)
-    C6_E15_PSP   (r=13.6 Rs): a_p(T,N)=(0.74,0.98) a_cmN=0.95 vs a_W=1.01 | Ww 10.40->11.00 ( +5.7%) | Asph/(2TRR): raw=+0.418 -> 2NN=+0.333, rec=+0.316 (M3_W=+0.047)
-    C7_E12_PSP   (r=25.1 Rs): a_p(T,N)=(0.53,0.98) a_cmN=0.95 vs a_W=1.01 | Ww  5.32-> 5.87 (+10.3%) | Asph/(2TRR): raw=+0.299 -> 2NN=+0.103, rec=+0.093 (M3_W=+0.028)
 
-================================================================================
-SECTION 3: 7 DISJOINT MULTI-SPACECRAFT CONJUNCTION MULTI-SPECIES BUDGETS
-================================================================================
+  [2b. Audit & Exact Zero-Residual Decomposition on PSP SPAN-i (6 Alfvenic conjunction windows)]:
+    C1_E23_PSP   (SQTN  , r=10.1 Rs): a_p(T,N)=(0.64,0.99) a_cmN=1.00 vs a_W=1.01 | Ww 25.18->29.18 (+15.9%)
+      Asph/(2TRR): raw=+0.297 -> 2NN=+0.032, rec=+0.044 (drop +0.253, 85%) | M3_W=+0.035, M3_gen=+0.059 (sc=+0.054)
+      Exact decomp of rec (+0.044) = M3_gen_sc(+0.054) + nonAlf_R(+0.027) + nonAlf_TN(-0.040) + Cov(rho,v^2)(-0.016) + drift(+0.020) + B_comp/b0(-0.001)
+    C2_E19_PSP   (SQTN  , r=11.6 Rs): a_p(T,N)=(0.79,1.00) a_cmN=0.97 vs a_W=1.01 | Ww  8.67-> 9.28 ( +7.0%)
+      Asph/(2TRR): raw=+0.315 -> 2NN=+0.197, rec=+0.177 (drop +0.138, 44%) | M3_W=+0.032, M3_gen=+0.088 (sc=+0.074)
+      Exact decomp of rec (+0.177) = M3_gen_sc(+0.074) + nonAlf_R(+0.114) + nonAlf_TN(-0.013) + Cov(rho,v^2)(-0.006) + drift(+0.009) + B_comp/b0(-0.002)
+    C3_E11F_PSP  (SPAN-i, r=13.3 Rs): a_p(T,N)=(0.66,1.05) a_cmN=1.04 vs a_W=1.02 | Ww  7.09-> 8.00 (+12.8%)
+      Asph/(2TRR): raw=+0.396 -> 2NN=+0.174, rec=+0.215 (drop +0.181, 46%) | M3_W=+0.064, M3_gen=+0.025 (sc=+0.025)
+      Exact decomp of rec (+0.215) = M3_gen_sc(+0.025) + nonAlf_R(+0.025) + nonAlf_TN(-0.020) + Cov(rho,v^2)(+0.167) + drift(+0.017) + B_comp/b0(+0.000)
+    C4_E11A_PSP  (SPAN-i, r=13.6 Rs): a_p(T,N)=(0.79,1.04) a_cmN=1.04 vs a_W=1.02 | Ww  2.36-> 2.56 ( +8.6%)
+      Asph/(2TRR): raw=+0.315 -> 2NN=+0.118, rec=+0.154 (drop +0.161, 51%) | M3_W=+0.060, M3_gen=+0.021 (sc=+0.019)
+      Exact decomp of rec (+0.154) = M3_gen_sc(+0.019) + nonAlf_R(+0.080) + nonAlf_TN(-0.015) + Cov(rho,v^2)(+0.074) + drift(-0.004) + B_comp/b0(+0.001)
+    C6_E15_PSP   (SQTN  , r=13.6 Rs): a_p(T,N)=(0.74,0.98) a_cmN=0.95 vs a_W=1.01 | Ww 10.40->11.00 ( +5.7%)
+      Asph/(2TRR): raw=+0.418 -> 2NN=+0.333, rec=+0.316 (drop +0.102, 24%) | M3_W=+0.046, M3_gen=+0.141 (sc=+0.109)
+      Exact decomp of rec (+0.316) = M3_gen_sc(+0.109) + nonAlf_R(+0.216) + nonAlf_TN(-0.020) + Cov(rho,v^2)(-0.015) + drift(+0.030) + B_comp/b0(-0.004)
+    C7_E12_PSP   (SQTN  , r=25.1 Rs): a_p(T,N)=(0.53,0.98) a_cmN=0.95 vs a_W=1.01 | Ww  5.32-> 5.87 (+10.3%)
+      Asph/(2TRR): raw=+0.299 -> 2NN=+0.103, rec=+0.093 (drop +0.205, 69%) | M3_W=+0.028, M3_gen=+0.111 (sc=+0.098)
+      Exact decomp of rec (+0.093) = M3_gen_sc(+0.098) + nonAlf_R(+0.032) + nonAlf_TN(-0.031) + Cov(rho,v^2)(-0.028) + drift(+0.024) + B_comp/b0(-0.002)
+
+  [2c. Direct SQTN vs raw SPAN-i Density-FOV Covariance Test on the 4 SQTN PSP Windows]:
+    C1_E23_PSP : SQTN rec=+0.044 (Cov=-0.016, r(Np,dvN^2)=+0.078) -> raw SPAN-i rec=+0.345 (Cov=+0.099, r(Np,dvN^2)=-0.226)
+    C2_E19_PSP : SQTN rec=+0.177 (Cov=-0.006, r(Np,dvN^2)=-0.067) -> raw SPAN-i rec=+0.283 (Cov=+0.072, r(Np,dvN^2)=-0.322)
+    C6_E15_PSP : SQTN rec=+0.316 (Cov=-0.015, r(Np,dvN^2)=-0.087) -> raw SPAN-i rec=+0.361 (Cov=+0.046, r(Np,dvN^2)=-0.239)
+    C7_E12_PSP : SQTN rec=+0.093 (Cov=-0.028, r(Np,dvN^2)=+0.091) -> raw SPAN-i rec=+0.243 (Cov=-0.052, r(Np,dvN^2)=-0.105)
+
+====================================================================================
+SECTION 3: 7 DISJOINT MULTI-SPACECRAFT CONJUNCTION BUDGETS & SB/PATCH PARTITION
+====================================================================================
 
   [C1_E23_PCHL_Triple] (10.1->62.4->215 Rs | v=505->743->801 km/s | fM12=1.31, fM13=1.76, fM/fB13=1.49)
     PSP state : dens=SQTN A_He=4.22% M_A=0.65 sig_c=0.88 Tp_perp/par=2.98 vd=254.4 km/s Lam=-0.018 (LamP=-0.032, Lamd=+0.013)
@@ -97,6 +118,32 @@ SECTION 3: 7 DISJOINT MULTI-SPACECRAFT CONJUNCTION MULTI-SPECIES BUDGETS
 
   [PASS] CGL First-Law Identity |Delta W_H + W_mech - (W_Qperp + W_Qpar)|/max(|Q|,|W|) max across all segments = 4.26e-05 (< 5e-5)
 
+  [Section 3b: Exact Additive Sub-Population Partition (Discrete SBs z>0.25 & 10-min Patches)]:
+    --- DISCRETE SWITCHBACKS (z > 0.25) ---
+      C1_E23_PCHL_Triple        : Ww 0.00( 0.0%)->0.59(47.4%) | dWw=-0.59 ( -2.1%) | W_mech: loc=+1.86 ( 8.4% of Ww_mech, env=[ 3.1%,16.4%],  3.1% of dW_KG), div=+0.41 ( 1.8%) | W_diss_sub - T_amb->sub: loc=-2.45, div=-1.00 (W_diss_tot=5.85) | T_RR=0.0%->26.0%->68.2%
+      C2_E19_AlfSlow_Left_Triple: Ww 0.86( 8.5%)->0.08(19.5%) | dWw=+0.78 ( +8.1%) | W_mech: loc=+1.10 (18.4% of Ww_mech, env=[ 7.5%,37.6%],  6.4% of dW_KG), div=+0.80 (13.4%) | W_diss_sub - T_amb->sub: loc=-0.32, div=-0.02 (W_diss_tot=3.73) | T_RR=14.3%->54.6%->17.2%
+      C3_E11_Fast_Rivera24      : Ww 0.33( 4.1%)->0.07(23.1%) | dWw=+0.26 ( +3.4%) | W_mech: loc=+0.25 ( 7.4% of Ww_mech, env=[ 2.2%,19.9%],  3.4% of dW_KG), div=+0.11 ( 3.2%) | W_diss_sub - T_amb->sub: loc=+0.01, div=+0.15 (W_diss_tot=4.27) | T_RR=7.9%->34.3%
+      C4_E11_AlfSlow_Rivera25   : Ww 0.00( 0.0%)->0.01( 3.3%) | dWw=-0.01 ( -0.5%) | W_mech: loc=+0.02 ( 1.3% of Ww_mech, env=[ 0.0%, 3.6%],  0.3% of dW_KG), div=+0.01 ( 0.7%) | W_diss_sub - T_amb->sub: loc=-0.03, div=-0.02 (W_diss_tot=0.80) | T_RR=0.0%->3.7%
+      C5_E11_Slow_Rivera25      : Ww 0.00( 0.0%)->0.01(14.7%) | dWw=-0.01 ( -1.5%) | W_mech: loc=+0.03 ( 4.6% of Ww_mech, env=[ 0.0%,14.4%],  0.4% of dW_KG), div=+0.00 ( 0.4%) | W_diss_sub - T_amb->sub: loc=-0.04, div=-0.02 (W_diss_tot=0.33) | T_RR=0.0%->32.4%
+      C6_E15_Fast_SQTN          : Ww 0.80( 7.3%)->0.39(32.7%) | dWw=+0.41 ( +4.2%) | W_mech: loc=+0.69 (12.1% of Ww_mech, env=[ 5.3%,23.8%],  3.9% of dW_KG), div=+0.37 ( 6.5%) | W_diss_sub - T_amb->sub: loc=-0.28, div=+0.04 (W_diss_tot=4.08) | T_RR=10.5%->34.7%
+      C7_E12_Fast_SQTN          : Ww 1.16(19.8%)->0.07(12.0%) | dWw=+1.10 (+20.6%) | W_mech: loc=+0.50 (14.8% of Ww_mech, env=[12.0%,16.3%],  5.9% of dW_KG), div=+0.62 (18.5%) | W_diss_sub - T_amb->sub: loc=+0.60, div=+0.48 (W_diss_tot=1.97) | T_RR=30.9%->11.6%
+    --- 10-MIN SWITCHBACK PATCHES (<z>_10m > 0.10) ---
+      C1_E23_PCHL_Triple        : Ww 0.00( 0.0%)->0.87(69.6%) | dWw=-0.87 ( -3.1%) | W_mech: loc=+3.35 (15.2% of Ww_mech, env=[ 5.7%,28.9%],  5.6% of dW_KG), div=+1.22 ( 5.5%) | W_diss_sub - T_amb->sub: loc=-4.22, div=-2.09 (W_diss_tot=5.85) | T_RR=0.0%->42.1%->91.3%
+      C2_E19_AlfSlow_Left_Triple: Ww 0.00( 0.0%)->0.21(51.2%) | dWw=-0.21 ( -2.2%) | W_mech: loc=+1.79 (29.9% of Ww_mech, env=[ 4.6%,75.0%], 10.4% of dW_KG), div=+1.00 (16.8%) | W_diss_sub - T_amb->sub: loc=-2.00, div=-1.21 (W_diss_tot=3.73) | T_RR=0.0%->91.0%->53.4%
+      C3_E11_Fast_Rivera24      : Ww 0.00( 0.0%)->0.15(52.1%) | dWw=-0.15 ( -1.9%) | W_mech: loc=+0.44 (12.9% of Ww_mech, env=[ 0.0%,44.2%],  6.0% of dW_KG), div=+0.05 ( 1.5%) | W_diss_sub - T_amb->sub: loc=-0.59, div=-0.20 (W_diss_tot=4.27) | T_RR=0.0%->72.4%
+      C4_E11_AlfSlow_Rivera25   : Ww 0.00( 0.0%)->0.06(19.8%) | dWw=-0.06 ( -2.9%) | W_mech: loc=+0.12 ( 8.4% of Ww_mech, env=[ 0.0%,22.7%],  1.9% of dW_KG), div=+0.07 ( 5.0%) | W_diss_sub - T_amb->sub: loc=-0.18, div=-0.14 (W_diss_tot=0.80) | T_RR=0.0%->19.7%
+      C5_E11_Slow_Rivera25      : Ww 0.00( 0.0%)->0.04(46.0%) | dWw=-0.04 ( -4.5%) | W_mech: loc=+0.10 (16.4% of Ww_mech, env=[ 0.0%,51.3%],  1.4% of dW_KG), div=+0.03 ( 4.7%) | W_diss_sub - T_amb->sub: loc=-0.15, div=-0.07 (W_diss_tot=0.33) | T_RR=0.0%->90.6%
+      C6_E15_Fast_SQTN          : Ww 0.00( 0.0%)->0.73(61.4%) | dWw=-0.73 ( -7.5%) | W_mech: loc=+1.04 (18.1% of Ww_mech, env=[ 0.0%,49.3%],  5.9% of dW_KG), div=+0.23 ( 3.9%) | W_diss_sub - T_amb->sub: loc=-1.77, div=-0.96 (W_diss_tot=4.08) | T_RR=0.0%->61.5%
+      C7_E12_Fast_SQTN          : Ww 1.80(30.6%)->0.22(40.0%) | dWw=+1.58 (+29.7%) | W_mech: loc=+1.07 (31.9% of Ww_mech, env=[29.0%,37.2%], 12.6% of dW_KG), div=+1.04 (31.1%) | W_diss_sub - T_amb->sub: loc=+0.51, div=+0.54 (W_diss_tot=1.97) | T_RR=37.8%->41.8%
+    --- Threshold Sensitivity of Local Wave-Work Share W_mech_sub(loc)/W_mech_w & Flux-Loss Share dWw_sub/dWw ---
+      C1_E23_PCHL_Triple         | sb15: dW= -0.7%, Wloc=17.7%, Wdiv= 6.9% | sb25: dW= -2.1%, Wloc= 8.4%, Wdiv= 1.8% | sb50: dW= -1.3%, Wloc= 2.5%, Wdiv= 0.2% | patch: dW= -3.1%, Wloc=15.2%, Wdiv= 5.5%
+      C2_E19_AlfSlow_Left_Triple | sb15: dW=+19.2%, Wloc=30.6%, Wdiv=24.8% | sb25: dW= +8.1%, Wloc=18.4%, Wdiv=13.4% | sb50: dW= -0.3%, Wloc= 4.0%, Wdiv= 2.0% | patch: dW= -2.2%, Wloc=29.9%, Wdiv=16.8%
+      C3_E11_Fast_Rivera24       | sb15: dW=+22.4%, Wloc=22.1%, Wdiv=19.3% | sb25: dW= +3.4%, Wloc= 7.4%, Wdiv= 3.2% | sb50: dW= -0.5%, Wloc= 3.1%, Wdiv= 0.0% | patch: dW= -1.9%, Wloc=12.9%, Wdiv= 1.5%
+      C4_E11_AlfSlow_Rivera25    | sb15: dW= -3.9%, Wloc= 9.3%, Wdiv= 3.3% | sb25: dW= -0.5%, Wloc= 1.3%, Wdiv= 0.7% | sb50: dW= +0.0%, Wloc= 0.0%, Wdiv= 0.0% | patch: dW= -2.9%, Wloc= 8.4%, Wdiv= 5.0%
+      C5_E11_Slow_Rivera25       | sb15: dW= -3.9%, Wloc=13.0%, Wdiv= 2.4% | sb25: dW= -1.5%, Wloc= 4.6%, Wdiv= 0.4% | sb50: dW= +0.0%, Wloc= 0.0%, Wdiv= 0.0% | patch: dW= -4.5%, Wloc=16.4%, Wdiv= 4.7%
+      C6_E15_Fast_SQTN           | sb15: dW=+15.5%, Wloc=22.2%, Wdiv=17.3% | sb25: dW= +4.2%, Wloc=12.1%, Wdiv= 6.5% | sb50: dW= -1.1%, Wloc= 2.8%, Wdiv= 0.8% | patch: dW= -7.5%, Wloc=18.1%, Wdiv= 3.9%
+      C7_E12_Fast_SQTN           | sb15: dW=+42.8%, Wloc=31.5%, Wdiv=38.1% | sb25: dW=+20.6%, Wloc=14.8%, Wdiv=18.5% | sb50: dW= +3.2%, Wloc= 3.0%, Wdiv= 3.3% | patch: dW=+29.7%, Wloc=31.9%, Wdiv=31.1%
+
   [Sensitivity 3a: SQTN vs raw SPAN-i density on the 4 live-SQTN conjunctions]:
     C1_E23   : Np SQTN=2835.5 vs SPI=2116.5 cm^-3 (ratio=1.225) | Ww_nsym SQTN=29.18 vs SPI=26.68 W/m^2 (-8.6%)
     C2_E19_L : Np SQTN=3589.0 vs SPI=3392.4 cm^-3 (ratio=1.036) | Ww_nsym SQTN=10.12 vs SPI= 9.32 W/m^2 (-7.9%)
@@ -116,9 +163,9 @@ SECTION 3: 7 DISJOINT MULTI-SPACECRAFT CONJUNCTION MULTI-SPECIES BUDGETS
     15:00-16:40 UT (C3 Fast)   : r=13.3 Rs, vp=382 km/s, Np=921 cm^-3, Tp=1.30 MK, |Br|=622 nT
     20:00-22:00 UT (C4 AlfSlow): r=13.6 Rs, vp=323 km/s, Np=983 cm^-3, Tp=0.89 MK, |Br|=635 nT (matches Rivera+25 Table 2: 13.7 Rs, 311 km/s, 1043 cm^-3, 0.90 MK, 631 nT!)
 
-================================================================================
-SECTION 4: MULTI-DISTANCE EMPIRICAL TESTS OF THEOREMS M1 - M4 (9.9 - 215 Rs)
-================================================================================
+====================================================================================
+SECTION 4: MULTI-DISTANCE EMPIRICAL TESTS OF THEOREMS M1 - M4 & SQUIRE+22 AUDIT
+====================================================================================
   [TEST M1 - Species-Split Coupling] PSP N=79 Alfvenic blocks:
     med(a_p)=0.838, med(a_cm)=0.803, med(a_a)=0.591 | a_p > a_a in 96.2% (76/79)
     obs (a_p - a_a) mean=0.234 vs pred (v_d/V_A) mean=0.380 | r=+0.918 (p=1.28e-32), r_s=+0.891 (p=3.70e-28)
@@ -132,33 +179,43 @@ SECTION 4: MULTI-DISTANCE EMPIRICAL TESTS OF THEOREMS M1 - M4 (9.9 - 215 Rs)
   [TEST M2 - Wave Energy Flux] 30-min near-radial (Phi_P<35 deg) N=541:
     Fw^multi / Fw^WKB(meanB): obs=0.896 vs ThmM2=0.851 | r=+0.786 (p=1.06e-114), r_s=+0.802
 
-  [TEST M3+M4(Phi_P) - Multi-Species Gyrotropic & Parker-Spiral Stress] 30-min ALL Phi_P N=832:
-    obs T_RR^multi / P_w^WKB : mean=0.984 (med=1.029)
-    Thm M3+M4(Phi_P)         : mean=0.898 (med=0.952), RMSE=0.202, r=+0.614 (p=1.98e-87), r_s=+0.622 (r^2=37.7%)
-    #10401 isotropic radial  : mean=0.977 (med=0.994), RMSE=0.214, r=+0.302 (p=5.54e-19) (r^2=9.1%)
+  [TEST M3+M4 - Generalized Arbitrary-Azimuth Parker-Spiral Stress] 30-min ALL Phi_P N=832:
+    obs T_RR^multi / P_w^WKB      : mean=0.984 (med=1.029)
+    Gen Thm M3+M4(Phi,eta,C12)    : mean=0.895 (med=0.946), RMSE=0.192, r=+0.665 (p=3.59e-107), r_s=+0.647 (r^2=44.2%)
+    Axi Thm M3+M4(Phi_mean,eta=0) : mean=0.880 (med=0.938), RMSE=0.211, r=+0.610 (p=4.50e-86) (r^2=37.3%)
+    Axi Thm M3+M4(Phi_med, eta=0) : mean=0.898 (med=0.952), RMSE=0.202, r=+0.614 (p=1.98e-87), r_s=+0.622 (r^2=37.7%)
+    #10401 isotropic radial       : mean=0.977 (med=0.994), RMSE=0.214, r=+0.302 (p=5.54e-19) (r^2=9.1%)
+    Mean residual (obs - Gen) = +0.090 vs non-Alfvenic radial kinetic stress mean = +0.087 (r=+0.683)
+    30-min observed eta: med=-0.022, IQR=[-0.330, +0.248]
+    High-spiral subset (Phi_mean > 30 deg, N=326): Gen r=+0.569 (r^2=32.4%, RMSE=0.239) vs Axi r=+0.450 (r^2=20.2%, RMSE=0.275) | med eta=-0.201, IQR=[-0.472,+0.132]
 
-  [TEST M4 - Critical Parker Spiral Angle Phi_P* = 54.74 deg] N=57 Alfvenic blocks:
-    Phi_P in [ 0,20) deg (N=24, med= 9.5 deg): med SB dB2=21.5% | med SB Poynting=+17.2%
-    Phi_P in [20,40) deg (N=17, med=32.2 deg): med SB dB2=37.7% | med SB Poynting=+24.3%
-    Phi_P in [40,55) deg (N= 7, med=49.3 deg): med SB dB2=42.7% | med SB Poynting=+19.3%
-    Phi_P in [55,90) deg (N= 9, med=63.0 deg): med SB dB2=34.3% | med SB Poynting= +5.4%
-    Spearman(Thm M4 factor, W_S_wave/W_w_WKB) = +0.692 (p=2.44e-09)
+  [TEST M4 - Generalized Critical Parker Angle Phi_P*(eta) & Wave Poynting] N=57 Alfvenic blocks:
+    Phi_P in [ 0,20) deg (N=24, med= 9.5 deg, med Phi*(eta)=55.2 deg): med SB dB2=21.5% | med SB Poynting=+17.2%
+    Phi_P in [20,40) deg (N=17, med=32.2 deg, med Phi*(eta)=54.9 deg): med SB dB2=37.7% | med SB Poynting=+24.3%
+    Phi_P in [40,55) deg (N= 7, med=49.3 deg, med Phi*(eta)=53.8 deg): med SB dB2=42.7% | med SB Poynting=+19.3%
+    Phi_P in [55,90) deg (N= 9, med=63.0 deg, med Phi*(eta)=54.7 deg): med SB dB2=34.3% | med SB Poynting= +5.4%
+    Spearman(Thm M4 factor, W_S_wave/W_w_WKB): med-Phi axi=+0.692 (p=2.44e-09) | mean-Phi axi=+0.757 (p=9.38e-12) | Gen(Phi,eta,C12)=+0.863 (p=6.08e-18)
 
-================================================================================
-SECTION 5: RADIAL EVOLUTION (9.9 - 215 Rs) & FOV-CLEAN INSIDE-SB THERMODYNAMICS
-================================================================================
+  [Squire+22 (arXiv:2205.09455) Azimuthal Polarization & Tangential Skewness Audit] N=125 survey blocks:
+    PSP  (N=81, N_sb=20, med Phi_mean= 5.9 deg): eta med=+0.029 IQR=[-0.18,+0.14] | eta_TN med=-0.009 | C12 med=-0.0004 | SB(z>.25): eta_TN med=+0.042 (mean=-0.006), b_T' med=+0.177 (mean=+0.151)
+    SOLO (N=19, N_sb=16, med Phi_mean=30.6 deg): eta med=-0.023 IQR=[-0.37,+0.16] | eta_TN med=-0.072 | C12 med=-0.0102 | SB(z>.25): eta_TN med=+0.085 (mean=+0.078), b_T' med=+0.037 (mean=-0.050)
+    WIND (N=25, N_sb=22, med Phi_mean=44.5 deg): eta med=-0.005 IQR=[-0.28,+0.13] | eta_TN med=+0.000 | C12 med=-0.0002 | SB(z>.25): eta_TN med=-0.109 (mean=-0.101), b_T' med=-0.017 (mean=-0.064)
+
+====================================================================================
+SECTION 5: RADIAL EVOLUTION (9.9 - 215 Rs) & LOCAL INSIDE-SB TEMPERATURE CONTRASTS
+====================================================================================
   9.9-14 Rs  (N=22, r= 13.2 Rs, MA=0.74): Ww= 8.65 | SB= 3.5% [P_SB= 0.0%, P_amb= 0.0%, IP_SB= 3.5%, IP_q=96.5%] | Tp_aniso=2.55 vd=132.4 LamP=-0.030 Lamd=+0.011
   14-22 Rs   (N=29, r= 17.8 Rs, MA=1.02): Ww= 4.96 | SB= 5.2% [P_SB= 0.9%, P_amb= 2.8%, IP_SB= 4.3%, IP_q=92.0%] | Tp_aniso=1.70 vd=110.8 LamP=-0.024 Lamd=+0.012
   22-35 Rs   (N=30, r= 26.7 Rs, MA=1.86): Ww= 4.30 | SB=14.7% [P_SB= 9.6%, P_amb=11.5%, IP_SB= 5.1%, IP_q=73.8%] | Tp_aniso=1.29 vd= 98.7 LamP=-0.011 Lamd=+0.027
   55-140 Rs  (N=16, r= 76.3 Rs, MA=5.93): Ww= 0.81 | SB=32.2% [P_SB=30.4%, P_amb=28.6%, IP_SB= 1.8%, IP_q=39.2%] | Tp_aniso=0.84 vd=  n/a LamP=+0.080 Lamd=  n/a 
   180-220 Rs (N=28, r=215.0 Rs, MA=7.80): Ww= 0.36 | SB=34.5% [P_SB=33.2%, P_amb=25.0%, IP_SB= 1.3%, IP_q=40.5%] | Tp_aniso=0.96 vd= 29.7 LamP=+0.077 Lamd=+0.029
 
-  [Inside-SB (z>0.25) vs Outside-SB (z<=0.10) Multi-Species Thermodynamics (FOV-Clean)]:
+  [Local Inside-SB (z>0.25) vs Outside-SB (z<=0.10) Temperature Contrasts (NOT heating rates)]:
     PSP ALL    (N=7): Tp_par=2.28x, Tp_perp=1.43x, Tp_iso=1.59x | Ta=1.13x, Te=1.08x
     PSP FOV_OK (N=6): Tp_par=2.13x, Tp_perp=1.60x, Tp_iso=1.69x | Ta=1.28x, Te=1.05x
     SOLO ALL   (N=4): Tp_par=1.11x, Tp_perp=1.09x, Tp_iso=1.13x
     WIND ALL   (N=4): Tp_par=1.72x, Tp_perp=1.00x, Tp_iso=1.14x | Ta=1.08x, Te=0.93x
 
-================================================================================
-ALL VERIFICATION ASSERTIONS PASSED (offline, zero warnings, elapsed 12.57 s)!
-================================================================================
+====================================================================================
+ALL VERIFICATION ASSERTIONS PASSED (offline, zero warnings, elapsed 13.98 s)!
+====================================================================================

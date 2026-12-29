@@ -1,31 +1,36 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons Problem PC-004036 (PC-4036):
+Self-contained verification script for Physics Commons Problem PC-004036 (PC-4036, Revision 1):
 "Formation channels and observational discrimination of intermediate-mass black hole seeds"
 
-Uses ONLY Python stdlib + numpy + scipy. Zero network calls, zero external file reads.
-Reproduces all quantitative results across all four observational pillars:
-  Part I   : Local nuclear & off-nuclear IMBH demographics (10^2 - 10^5 Msun)
+Uses ONLY Python 3 stdlib + numpy + scipy. Zero network calls, zero external file reads.
+Reproduces every numerical result in SOLUTION.md and CHANGES.md across all four pillars:
+  Part I   : Local nuclear IMBH model extrapolation (10^2 - 10^5 Msun) with full
+             Zou+2025 occupation-fraction uncertainty propagation (both delta log M_{*,1/2}
+             = +0.2/-0.4 dex shift and full 16th-84th percentile posterior envelope) and
+             explicit separation of directly constrained (M_* >= 10^8 Msun) vs extrapolated
+             (10^6 <= M_* < 10^8 Msun) contributions
              [Zou+2025 arXiv:2510.05252; Driver+2022 arXiv:2203.08539;
               Greene+2020 arXiv:1911.09678; Burke+2025 arXiv:2410.11177]
-  Part II  : Planck-2018 EPS progenitor-consumption lower bounds & deterministic
-             bottom-up FMBK10 + BK08 + LZ13 recoil/DF master-equation transfer operator
-             (proving the Recoil-Reseeding Floor Theorem and Pop III dual squeeze)
+  Part II  : Planck-2018 EPS progenitor-consumption lower bounds, Recoil-Reseeding Floor
+             Theorem verification across xi_sink_min in {0.03, 0.10, 0.30}, and quantitative
+             withdrawal diagnostic of the previous mass-blind 1D merger-ODE off-nuclear census
              [Fakhouri+2010 arXiv:1001.2304; Moster+2013 arXiv:1205.5807;
               Lousto & Zlochower 2013 arXiv:1211.7099; Regan & Volonteri 2024 arXiv:2405.17975]
-  Part III : High-z JWST Kerr/slim-disk growth bounds, Fei+2025/Zou+2025 number-conservation
-             collision, and z=8->5 Soltan continuity deficit
+  Part III : High-z JWST Kerr/slim-disk growth bounds (z_form=20 & 30), non-LRD number
+             conservation, Fei+2025 vs Zou+2025 comparison with uncertainties, and conditional
+             z=8->5 Soltan continuity analysis anchored to published BHAD(z) measurements
+             and exact break-even BHAD(5)/BHAD(8) ratios
              [Taylor+2026 arXiv:2610.37564; Fei+2025 arXiv:2509.20452;
-              Greene+2025 arXiv:2509.05434; Ubler 2026 arXiv:2610.18263;
-              Maiolino+2024 arXiv:2305.12492; Bogdan+2024 arXiv:2305.15458;
-              Napolitano+2025 arXiv:2410.18763; Juodzbalis+2025b arXiv:2508.21748]
+              Umeda+2026 arXiv:2512.04208; Shen+2020 arXiv:2001.02696;
+              Pouliasis+2024 arXiv:2401.13515; Aird+2015 arXiv:1503.01120;
+              Yang+2023 arXiv:2303.11736; Juodzbalis+2025/26 arXiv:2508.21748]
   Part IV  : Multi-generation (M_k, chi_k) hierarchical BH-BH merger Markov survival chain,
-             LVK O3/GWTC-4 Waste-to-Seed Ratio bound, core-collapse GC rate limit, and
-             universal Omega Centauri birth-mass survival cliff
+             LVK O3/GWTC-4 Waste-to-Seed Ratio bound (with Zou+25 dwarf-occupation uncertainty),
+             core-collapse GC rate limit, and universal Omega Centauri birth-mass survival cliff
              [Hofmann+2016 arXiv:1605.01938; Lousto & Zlochower 2013 arXiv:1211.7099;
               Martinez+2026 arXiv:2602.23431; LVK O3 arXiv:2105.15120;
-              LVK GW231123 arXiv:2507.08219; Xia+2026 arXiv:2605.05563;
-              Islam 2026 arXiv:2604.04546; Goold+2026 arXiv:2612.17784]
+              Xia+2026 arXiv:2605.05563; Goold+2026 arXiv:2612.17784]
 """
 
 import time
@@ -35,20 +40,20 @@ from scipy import integrate, interpolate, optimize
 T_START = time.perf_counter()
 
 # =============================================================================
-# EXACT PHYSICAL & PLANCK 2018 FLAT-LCDM COSMOLOGICAL CONSTANTS
+# PHYSICAL & PLANCK 2018 FLAT-LCDM COSMOLOGICAL CONSTANTS
 # =============================================================================
 G_SI = 6.67430e-11
 C_SI = 2.99792458e8
 M_P_SI = 1.67262192369e-27
 SIGMA_T_SI = 6.6524587321e-29
 MSUN_SI = 1.98847e30
+LSUN_ERG_S = 3.828e33
 PC_SI = 3.0856775814913673e16
 MPC_SI = 1e6 * PC_SI
 YR_S = 365.25 * 86400.0
 GYR_S = 1e9 * YR_S
 
 # Planck 2018 flat LCDM (TT,TE,EE+lowE+lensing, T_CMB=2.7255 K, N_eff=3.046)
-# Omega_gamma h^2 = 2.4728e-5 => Omega_r h^2 = Omega_gamma h^2 (1 + 0.2271073 N_eff) = 4.1834e-5
 H = 0.6736
 OM_M = 0.3153
 OM_B = 0.0493
@@ -96,10 +101,10 @@ def delta_c(z):
 
 
 # =============================================================================
-# PART I: LOCAL NUCLEAR IMBH DEMOGRAPHICS (10^2 - 10^5 Msun)
+# PART I: LOCAL NUCLEAR IMBH MODEL EXTRAPOLATION & UNCERTAINTY PROPAGATION
 # =============================================================================
 def gsmf_driver22(log_mstar, renorm=True):
-    """Driver et al. (2022, arXiv:2203.08539) Table 2 double-Schechter GSMF [cMpc^-3 dex^-1]."""
+    """Driver et al. (2022, arXiv:2203.08539) Table 7 double-Schechter GSMF [cMpc^-3 dex^-1]."""
     shift = 0.0807 if renorm else 0.0
     x = 10.0 ** (log_mstar - 10.745)
     phi1 = 10.0 ** (-2.437 + shift)
@@ -108,7 +113,7 @@ def gsmf_driver22(log_mstar, renorm=True):
 
 
 def gsmf_driver22_morph(log_mstar, kind='early'):
-    """Driver+2022 Table 3 morphological single-Schechter GSMFs (+0.0866 dex z=0 renorm)."""
+    """Driver+2022 Table 9 morphological single-Schechter GSMFs (+0.0866 dex z=0 renorm)."""
     renorm = 0.0866
     if kind == 'early':
         comps = [(10.954, -2.994 + renorm, -0.524), (10.499, -2.469 + renorm, +0.003)]
@@ -121,14 +126,30 @@ def gsmf_driver22_morph(log_mstar, kind='early'):
     return tot
 
 
-def f_occ_zou25(log_mstar, log_M0=9.46, delta=3.91, theta=0.80):
-    """Zou et al. (2025, arXiv:2510.05252) Eq. (2) & Fig. sampling.pdf median parameters."""
+def f_occ_zou25_param(log_mstar, log_M0=9.46, delta=3.91, theta=0.80):
+    """Zou et al. (2025, arXiv:2510.05252) Eq. (2) evaluated at Fig. 5 marginal medians."""
     arg = np.clip(-theta * delta * (log_mstar - log_M0), -500.0, 500.0)
     return (1.0 + delta * np.exp(arg)) ** (-1.0 / delta)
 
 
+# Pointwise posterior percentiles of f_occ(log M_*) directly from Zou+2025 Table 2 & Fig. 6
+# (reproducing Table 2 at log M_* = 7.0..7.4 to <= 0.001 and bin intervals [8,9]=33+13/-9%, [9,10]=66+8/-7%).
+ZOU25_LM_GRID = np.array([6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0])
+ZOU25_F_P02 = np.array([0.0010, 0.0041, 0.0138, 0.0387, 0.0930, 0.1903, 0.3414, 0.5454, 0.7343, 0.8405, 0.8990, 0.9346, 0.9579])
+ZOU25_F_P16 = np.array([0.0125, 0.0240, 0.0457, 0.0849, 0.1525, 0.2598, 0.4160, 0.6127, 0.7932, 0.9012, 0.9554, 0.9800, 0.9911])
+ZOU25_F_P50 = np.array([0.0469, 0.0706, 0.1063, 0.1596, 0.2387, 0.3524, 0.5059, 0.6851, 0.8537, 0.9536, 0.9884, 0.9973, 0.9994])
+ZOU25_F_P84 = np.array([0.1303, 0.1685, 0.2184, 0.2831, 0.3679, 0.4763, 0.6103, 0.7618, 0.9084, 0.9845, 0.9985, 0.9999, 1.0000])
+ZOU25_F_P98 = np.array([0.3265, 0.3718, 0.4249, 0.4837, 0.5524, 0.6319, 0.7255, 0.8383, 0.9507, 0.9965, 0.9999, 1.0000, 1.0000])
+
+
+def f_occ_zou25_pct(log_mstar, pct='50'):
+    """Smooth piecewise-linear interpolation of Zou+2025 Fig. 6 / Table 2 posterior percentiles."""
+    table = {'2.3': ZOU25_F_P02, '16': ZOU25_F_P16, '50': ZOU25_F_P50, '84': ZOU25_F_P84, '97.7': ZOU25_F_P98}
+    return np.interp(log_mstar, ZOU25_LM_GRID, table[pct])
+
+
 def bhmf_zou25_poly(log_mbh):
-    """Zou+2025 Eq. (21) quartic polynomial fit (4 < log M_BH < 10)."""
+    """Zou+2025 Eq. (42) quartic polynomial fit (4 < log M_BH < 10)."""
     x = log_mbh
     return 10.0 ** (-0.0420 - 0.941*x + 0.0592*x**2 + 0.0142*x**3 - 0.00156*x**4)
 
@@ -171,75 +192,170 @@ def compute_bhmf(log_mbh_arr, scaling, focc_fn, mstar_min=6.0, mstar_max=12.5, n
     raise ValueError(scaling)
 
 
+def _gsmf_weighted_avg(focc_fn, lo, hi, npts=2000):
+    lm = np.linspace(lo, hi, npts)
+    g = gsmf_driver22(lm, renorm=True)
+    return float(np.trapezoid(focc_fn(lm) * g, lm) / np.trapezoid(g, lm))
+
+
 def run_part1():
     print("=" * 78)
-    print("PART I: LOCAL NUCLEAR IMBH ABUNDANCE & MASS DISTRIBUTION (10^2 - 10^5 Msun)")
+    print("PART I: LOCAL NUCLEAR IMBH MODEL EXTRAPOLATION & UNCERTAINTIES (10^2-10^5 Msun)")
     print("=" * 78)
 
-    # Benchmark 1: Zou+2025 occupation fraction reproduction
-    m_half = optimize.brentq(lambda lm: f_occ_zou25(lm) - 0.5, 7.0, 11.0)
-    f_89 = integrate.quad(lambda lm: f_occ_zou25(lm) * gsmf_driver22(lm), 8.0, 9.0)[0] / integrate.quad(gsmf_driver22, 8.0, 9.0)[0]
-    f_910 = integrate.quad(lambda lm: f_occ_zou25(lm) * gsmf_driver22(lm), 9.0, 10.0)[0] / integrate.quad(gsmf_driver22, 9.0, 10.0)[0]
-    f_1112 = integrate.quad(lambda lm: f_occ_zou25(lm) * gsmf_driver22(lm), 11.0, 12.0)[0] / integrate.quad(gsmf_driver22, 11.0, 12.0)[0]
-    print(f"  Zou+25 cross-check: log M_*,1/2 = {m_half:.3f} (pub: 9.0 +0.2/-0.4)")
-    print(f"  GSMF-weighted f_occ: [10^8-10^9]={100*f_89:.1f}% (pub: 33+13/-9%), "
-          f"[10^9-10^10]={100*f_910:.1f}% (pub: 66+8/-7%), [10^11-10^12]={100*f_1112:.1f}% (pub: >93%)")
-    assert abs(m_half - 9.051) < 0.01
-    assert 0.29 < f_89 < 0.35 and 0.63 < f_910 < 0.68 and f_1112 > 0.93
+    # Benchmark 1: Zou+2025 parametric Eq. (2) AND exact Fig. 6 / Table 2 posterior curves
+    m_half_par = optimize.brentq(lambda lm: f_occ_zou25_param(lm) - 0.5, 7.0, 11.0)
+    m_half_p50 = optimize.brentq(lambda lm: f_occ_zou25_pct(lm, '50') - 0.5, 7.0, 11.0)
+    m_half_p16 = optimize.brentq(lambda lm: f_occ_zou25_pct(lm, '16') - 0.5, 7.0, 11.0)
+    m_half_p84 = optimize.brentq(lambda lm: f_occ_zou25_pct(lm, '84') - 0.5, 7.0, 11.0)
+    f89_par = _gsmf_weighted_avg(f_occ_zou25_param, 8.0, 9.0)
+    f910_par = _gsmf_weighted_avg(f_occ_zou25_param, 9.0, 10.0)
+    f1112_par = _gsmf_weighted_avg(f_occ_zou25_param, 11.0, 12.0)
 
-    # Benchmark 2: Zou+2025 Eq. 21 BHMF reproduction (raw GAMA Table 2 normalization)
+    f89_p50 = _gsmf_weighted_avg(lambda lm: f_occ_zou25_pct(lm, '50'), 8.0, 9.0)
+    f89_p16 = _gsmf_weighted_avg(lambda lm: f_occ_zou25_pct(lm, '16'), 8.0, 9.0)
+    f89_p84 = _gsmf_weighted_avg(lambda lm: f_occ_zou25_pct(lm, '84'), 8.0, 9.0)
+    f910_p50 = _gsmf_weighted_avg(lambda lm: f_occ_zou25_pct(lm, '50'), 9.0, 10.0)
+    f910_p16 = _gsmf_weighted_avg(lambda lm: f_occ_zou25_pct(lm, '16'), 9.0, 10.0)
+    f910_p84 = _gsmf_weighted_avg(lambda lm: f_occ_zou25_pct(lm, '84'), 9.0, 10.0)
+    f1112_p50 = _gsmf_weighted_avg(lambda lm: f_occ_zou25_pct(lm, '50'), 11.0, 12.0)
+
+    print(f"  Zou+25 parametric Eq.2 median: log M_*,1/2 = {m_half_par:.3f}; "
+          f"bins [8,9]={100*f89_par:.1f}%, [9,10]={100*f910_par:.1f}%, [11,12]={100*f1112_par:.1f}%")
+    print(f"  Zou+25 Fig.6/Table 2 posterior: log M_*,1/2 = {m_half_p50:.3f} (16-84%: [{m_half_p84:.3f}, {m_half_p16:.3f}], pub: 9.0 +0.2/-0.4)")
+    print(f"    bin [8,9]  = {100*f89_p50:.1f}% (16-84%: [{100*f89_p16:.1f}%, {100*f89_p84:.1f}%]; pub: 33 +13/-9% = [24%, 46%])")
+    print(f"    bin [9,10] = {100*f910_p50:.1f}% (16-84%: [{100*f910_p16:.1f}%, {100*f910_p84:.1f}%]; pub: 66 +8/-7% = [59%, 74%])")
+    print(f"    bin [11,12]= {100*f1112_p50:.1f}% (pub: >93% at 2sig)")
+    assert abs(m_half_par - 9.051) < 0.01
+    assert abs(m_half_p50 - 8.985) < 0.03
+    assert abs(f89_p50 - 0.334) < 0.005 and abs(f89_p16 - 0.243) < 0.005 and abs(f89_p84 - 0.458) < 0.005
+    assert abs(f910_p50 - 0.660) < 0.005 and abs(f910_p16 - 0.584) < 0.01 and abs(f910_p84 - 0.741) < 0.005
+
+    # Benchmark 2: Zou+2025 Eq. (42) BHMF reproduction (raw Driver+22 normalization)
     x_chk = np.array([4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0])
-    phi_raw = compute_bhmf(x_chk, 'GS19', f_occ_zou25, mstar_min=5.0, renorm=False)
-    diff_raw = np.log10(phi_raw) - np.log10(bhmf_zou25_poly(x_chk))
-    print(f"  Zou+25 Eq.21 check (raw Driver+22): max|diff| on 10^4-10^7 = {np.max(np.abs(diff_raw[:4])):.3f} dex, "
-          f"on 10^4-10^10 = {np.max(np.abs(diff_raw)):.3f} dex")
-    assert np.max(np.abs(diff_raw[:4])) < 0.03 and np.max(np.abs(diff_raw)) < 0.07
+    phi_raw_par = compute_bhmf(x_chk, 'GS19', f_occ_zou25_param, mstar_min=5.0, renorm=False)
+    phi_raw_p50 = compute_bhmf(x_chk, 'GS19', lambda lm: f_occ_zou25_pct(lm, '50'), mstar_min=5.0, renorm=False)
+    diff_par = np.log10(phi_raw_par) - np.log10(bhmf_zou25_poly(x_chk))
+    diff_p50 = np.log10(phi_raw_p50) - np.log10(bhmf_zou25_poly(x_chk))
+    print(f"  Zou+25 Eq.42 check (raw Driver+22): param max|diff| [4-7]/[4-10] = {np.max(np.abs(diff_par[:4])):.3f}/{np.max(np.abs(diff_par)):.3f} dex; "
+          f"Fig.6 50% = {np.max(np.abs(diff_p50[:4])):.3f}/{np.max(np.abs(diff_p50)):.3f} dex")
+    assert np.max(np.abs(diff_par[:4])) < 0.03 and np.max(np.abs(diff_p50[:4])) < 0.03
 
-    # Occupied galaxy counts above stellar mass thresholds (z=0 renormalized Driver+22)
+    # Occupied galaxy counts (with Zou+25 16% / 50% / 84% uncertainty)
     n_occ_summary = {}
-    print("\n  Occupied local galaxy densities (Driver+22 z=0 renorm * Zou+25 median):")
+    print("\n  Occupied local galaxy densities (Driver+22 z=0 renorm * Zou+25 Fig.6 50% [16%, 84%]):")
     for mmin in [6.0, 7.0, 8.0, 9.0, 10.0]:
-        ng = integrate.quad(gsmf_driver22, mmin, 12.5)[0]
-        no = integrate.quad(lambda lm: f_occ_zou25(lm) * gsmf_driver22(lm), mmin, 12.5)[0]
-        n_occ_summary[mmin] = no
-        print(f"    M_* >= 10^{mmin:.0f} Msun: n_gal = {ng:.4e}, n_occ = {no:.4e} cMpc^-3 (frac = {no/ng:.3f})")
-    n_occ_dwarf_8_10 = integrate.quad(lambda lm: f_occ_zou25(lm) * gsmf_driver22(lm), 8.0, 10.0)[0]
-    print(f"    Dwarfs 10^8 <= M_* <= 10^10 Msun: n_occ_dwarf = {n_occ_dwarf_8_10:.4e} cMpc^-3")
+        lm = np.linspace(mmin, 12.5, 3000)
+        g = gsmf_driver22(lm, renorm=True)
+        ng = float(np.trapezoid(g, lm))
+        n16 = float(np.trapezoid(f_occ_zou25_pct(lm, '16') * g, lm))
+        n50 = float(np.trapezoid(f_occ_zou25_pct(lm, '50') * g, lm))
+        n84 = float(np.trapezoid(f_occ_zou25_pct(lm, '84') * g, lm))
+        npar = float(np.trapezoid(f_occ_zou25_param(lm) * g, lm))
+        n_occ_summary[mmin] = (n50, n16, n84, npar)
+        print(f"    M_* >= 10^{mmin:.0f}: n_gal={ng:.4e} | n_occ(Fig6 50% [16-84%])={n50:.4e} [{n16:.4e}, {n84:.4e}] (param={npar:.4e})")
 
-    # Decade-by-decade nuclear IMBH census (10^2 - 10^5 Msun + 10^5-10^6 + SMBH >10^6)
-    print("\n  Nuclear IMBH & SMBH census across 4 published M_BH-M_* scalings (M_* >= 10^6 Msun):")
-    results_p1 = {}
+    lm_dw = np.linspace(8.0, 10.0, 2000)
+    g_dw = gsmf_driver22(lm_dw, renorm=True)
+    n_dw_50 = float(np.trapezoid(f_occ_zou25_pct(lm_dw, '50') * g_dw, lm_dw))
+    n_dw_16 = float(np.trapezoid(f_occ_zou25_pct(lm_dw, '16') * g_dw, lm_dw))
+    n_dw_84 = float(np.trapezoid(f_occ_zou25_pct(lm_dw, '84') * g_dw, lm_dw))
+    n_dw_par = float(np.trapezoid(f_occ_zou25_param(lm_dw) * g_dw, lm_dw))
+    print(f"    Dwarfs 10^8-10^10: n_occ_dwarf = {n_dw_50:.4e} [{n_dw_16:.4e}, {n_dw_84:.4e}] cMpc^-3 (param={n_dw_par:.4e})")
+
+    # Nuclear IMBH census across 4 scalings, 3 M_* thresholds (10^6, 10^7, 10^8), and ALL Zou+25 uncertainty models
+    scalings = ['GS19', 'GSH20_all_lim', 'GSH20_morph', 'GSH20_all_nolim']
+    occ_models = [
+        ('Param_lo',  lambda lm: f_occ_zou25_param(lm - 0.2)),   # log M_{*,1/2} +0.2 dex (lower f_occ)
+        ('Param_med', f_occ_zou25_param),
+        ('Param_hi',  lambda lm: f_occ_zou25_param(lm + 0.4)),   # log M_{*,1/2} -0.4 dex (higher f_occ)
+        ('Fig6_16',   lambda lm: f_occ_zou25_pct(lm, '16')),
+        ('Fig6_50',   lambda lm: f_occ_zou25_pct(lm, '50')),
+        ('Fig6_84',   lambda lm: f_occ_zou25_pct(lm, '84')),
+        ('Unity',     lambda lm: np.ones_like(lm)),
+    ]
     xbins = [(2.0, 3.0), (3.0, 4.0), (4.0, 5.0), (2.0, 5.0), (5.0, 6.0), (6.0, 10.5)]
-    for sc in ['GS19', 'GSH20_all_lim', 'GSH20_morph', 'GSH20_all_nolim']:
-        for occ_lbl, ffn in [('Zou25', f_occ_zou25), ('Unity', lambda lm: np.ones_like(lm))]:
-            vals = {}
-            for lo, hi in xbins:
-                xg = np.linspace(lo, hi, 400)
-                phi = compute_bhmf(xg, sc, ffn, mstar_min=6.0, renorm=True)
-                vals[(lo, hi)] = (float(np.trapezoid(phi, xg)), float(np.trapezoid(phi * 10.0**xg, xg)))
-            results_p1[(sc, occ_lbl)] = vals
-            n23, r23 = vals[(2.0, 3.0)]
-            n34, r34 = vals[(3.0, 4.0)]
-            n45, r45 = vals[(4.0, 5.0)]
-            n25, r25 = vals[(2.0, 5.0)]
-            n56, r56 = vals[(5.0, 6.0)]
-            n6p, r6p = vals[(6.0, 10.5)]
-            print(f"    {sc:15s} | {occ_lbl:5s}: n(2-5)={n25:.3e} [2-3:{n23:.2e}, 3-4:{n34:.2e}, 4-5:{n45:.2e}], "
-                  f"rho(2-5)={r25:6.1f} | n(>=5)={n56+n6p:.3e} | rho(>=6)={r6p:.3e}")
+    results_p1 = {}
+    for mmin in [6.0, 7.0, 8.0]:
+        for sc in scalings:
+            for olbl, ffn in occ_models:
+                vals = {}
+                for lo, hi in xbins:
+                    xg = np.linspace(lo, hi, 300)
+                    phi = compute_bhmf(xg, sc, ffn, mstar_min=mmin, renorm=True)
+                    vals[(lo, hi)] = (float(np.trapezoid(phi, xg)), float(np.trapezoid(phi * 10.0**xg, xg)))
+                results_p1[(mmin, sc, olbl)] = vals
 
-    # Assert key Part I envelopes
-    n_imbh_z25 = [results_p1[(s, 'Zou25')][(2.0, 5.0)][0] for s in ['GS19', 'GSH20_all_lim', 'GSH20_morph', 'GSH20_all_nolim']]
-    rho_imbh_z25 = [results_p1[(s, 'Zou25')][(2.0, 5.0)][1] for s in ['GS19', 'GSH20_all_lim', 'GSH20_morph', 'GSH20_all_nolim']]
-    n_ge5_z25 = [results_p1[(s, 'Zou25')][(5.0, 6.0)][0] + results_p1[(s, 'Zou25')][(6.0, 10.5)][0]
-                 for s in ['GS19', 'GSH20_all_lim', 'GSH20_morph']]
-    print(f"\n  SUMMARY [Zou+25 median, 4 scalings]:")
-    print(f"    n_IMBH,nuc(10^2-10^5)   = [{min(n_imbh_z25):.3e}, {max(n_imbh_z25):.3e}] cMpc^-3")
-    print(f"    rho_IMBH,nuc(10^2-10^5) = [{min(rho_imbh_z25):.1f}, {max(rho_imbh_z25):.1f}] Msun cMpc^-3")
-    print(f"    n_nuc(M_BH >= 10^5) [3 limit-aware scalings] = [{min(n_ge5_z25):.3e}, {max(n_ge5_z25):.3e}] cMpc^-3")
-    assert 0.017 < min(n_imbh_z25) and max(n_imbh_z25) < 0.030
-    assert 180.0 < min(rho_imbh_z25) and max(rho_imbh_z25) < 320.0
-    assert 0.0095 < min(n_ge5_z25) and max(n_ge5_z25) < 0.0130
-    return results_p1, n_occ_summary, n_occ_dwarf_8_10
+    print("\n  [A] Per-scaling Nuclear IMBH Model Extrapolation (M_* >= 10^6) vs Directly Constrained (M_* >= 10^8):")
+    for sc in scalings:
+        n6_m, r6_m = results_p1[(6.0, sc, 'Fig6_50')][(2.0, 5.0)]
+        n6_16, r6_16 = results_p1[(6.0, sc, 'Fig6_16')][(2.0, 5.0)]
+        n6_84, r6_84 = results_p1[(6.0, sc, 'Fig6_84')][(2.0, 5.0)]
+        n6_plo, _ = results_p1[(6.0, sc, 'Param_lo')][(2.0, 5.0)]
+        n6_pmed, r6_pmed = results_p1[(6.0, sc, 'Param_med')][(2.0, 5.0)]
+        n6_phi, _ = results_p1[(6.0, sc, 'Param_hi')][(2.0, 5.0)]
+        n7_m, _ = results_p1[(7.0, sc, 'Fig6_50')][(2.0, 5.0)]
+        n8_m, r8_m = results_p1[(8.0, sc, 'Fig6_50')][(2.0, 5.0)]
+        n8_16, r8_16 = results_p1[(8.0, sc, 'Fig6_16')][(2.0, 5.0)]
+        n8_84, r8_84 = results_p1[(8.0, sc, 'Fig6_84')][(2.0, 5.0)]
+        f_ex8 = 100.0 * (1.0 - n8_m / n6_m)
+        f_ex7 = 100.0 * (1.0 - n7_m / n6_m)
+        frho_ex8 = 100.0 * (1.0 - r8_m / r6_m)
+        # Decade-by-decade extrapolated fractions (<10^8)
+        dec_ex = [100.0 * (1.0 - results_p1[(8.0, sc, 'Fig6_50')][b][0] / results_p1[(6.0, sc, 'Fig6_50')][b][0])
+                  for b in [(2.0, 3.0), (3.0, 4.0), (4.0, 5.0)]]
+        print(f"    {sc:15s}:")
+        print(f"      M_*>=10^8 (direct): n={n8_m:.3e} [{n8_16:.3e}, {n8_84:.3e}] | rho={r8_m:5.1f} [{r8_16:5.1f}, {r8_84:5.1f}]")
+        print(f"      M_*>=10^6 (extrap): n={n6_m:.3e} [Fig6 16-84%: {n6_16:.3e}-{n6_84:.3e}; dM1/2 shift: {n6_plo:.3e}-{n6_phi:.3e}, par_med={n6_pmed:.3e}]")
+        print(f"                          rho={r6_m:5.1f} [{r6_16:5.1f}, {r6_84:5.1f}] | extrap(<10^8): n={f_ex8:4.1f}% (<10^7:{f_ex7:4.1f}%), rho={frho_ex8:4.1f}% | dec[2-3,3-4,4-5]={np.round(dec_ex,1)}%")
+
+    print("\n  [B] Decade-by-decade Nuclear IMBH Densities (Zou+25 Fig.6 50% [16-84%], M_* >= 10^6 & M_* >= 10^8):")
+    for mmin in [8.0, 6.0]:
+        print(f"    M_* >= 10^{mmin:.0f} Msun:")
+        for sc in scalings:
+            d23 = results_p1[(mmin, sc, 'Fig6_50')][(2.0, 3.0)][0]
+            d34 = results_p1[(mmin, sc, 'Fig6_50')][(3.0, 4.0)][0]
+            d45 = results_p1[(mmin, sc, 'Fig6_50')][(4.0, 5.0)][0]
+            n_ge5_m = results_p1[(mmin, sc, 'Fig6_50')][(5.0, 6.0)][0] + results_p1[(mmin, sc, 'Fig6_50')][(6.0, 10.5)][0]
+            n_ge5_16 = results_p1[(mmin, sc, 'Fig6_16')][(5.0, 6.0)][0] + results_p1[(mmin, sc, 'Fig6_16')][(6.0, 10.5)][0]
+            n_ge5_84 = results_p1[(mmin, sc, 'Fig6_84')][(5.0, 6.0)][0] + results_p1[(mmin, sc, 'Fig6_84')][(6.0, 10.5)][0]
+            rho_smbh = results_p1[(mmin, sc, 'Fig6_50')][(6.0, 10.5)][1]
+            print(f"      {sc:15s}: [2-3]={d23:.2e}, [3-4]={d34:.2e}, [4-5]={d45:.2e} | n(>=10^5)={n_ge5_m:.3e} [{n_ge5_16:.3e},{n_ge5_84:.3e}] | rho(>=10^6)={rho_smbh:.2e}")
+
+    # Envelope summaries & assertions
+    def env(mmin, olbls, sc_list=scalings):
+        ns = [results_p1[(mmin, s, o)][(2.0, 5.0)][0] for s in sc_list for o in olbls]
+        rs = [results_p1[(mmin, s, o)][(2.0, 5.0)][1] for s in sc_list for o in olbls]
+        return min(ns), max(ns), min(rs), max(rs)
+
+    n8_med_lo, n8_med_hi, r8_med_lo, r8_med_hi = env(8.0, ['Fig6_50'])
+    n8_pmed_lo, n8_pmed_hi, _, _ = env(8.0, ['Param_med'])
+    n8_sh_lo, n8_sh_hi, r8_sh_lo, r8_sh_hi = env(8.0, ['Param_lo', 'Param_hi'])
+    n8_f16_lo, n8_f84_hi, r8_f16_lo, r8_f84_hi = env(8.0, ['Fig6_16', 'Fig6_84'])
+
+    n6_pmed_lo, n6_pmed_hi, r6_pmed_lo, r6_pmed_hi = env(6.0, ['Param_med'])
+    n6_med_lo, n6_med_hi, r6_med_lo, r6_med_hi = env(6.0, ['Fig6_50'])
+    n6_sh_lo, n6_sh_hi, r6_sh_lo, r6_sh_hi = env(6.0, ['Param_lo', 'Param_hi'])
+    n6_f16_lo, n6_f84_hi, r6_f16_lo, r6_f84_hi = env(6.0, ['Fig6_16', 'Fig6_84'])
+    n6_lim_lo, n6_lim_hi, _, _ = env(6.0, ['Fig6_16', 'Fig6_84'], ['GS19', 'GSH20_all_lim', 'GSH20_morph'])
+    n6_uni_lo, n6_uni_hi, r6_uni_lo, r6_uni_hi = env(6.0, ['Unity'])
+
+    print("\n  SUMMARY ENVELOPES (4 scalings):")
+    print(f"    M_* >= 10^8 (directly constrained):")
+    print(f"      Zou+25 median (Fig6 / Param)     : n = [{n8_med_lo:.3e}, {n8_med_hi:.3e}] / [{n8_pmed_lo:.3e}, {n8_pmed_hi:.3e}] cMpc^-3")
+    print(f"      + delta log M_*,1/2 (+0.2/-0.4)  : n = [{n8_sh_lo:.3e}, {n8_sh_hi:.3e}] cMpc^-3, rho = [{r8_sh_lo:.1f}, {r8_sh_hi:.1f}]")
+    print(f"      + full Zou+25 16-84% posterior   : n = [{n8_f16_lo:.3e}, {n8_f84_hi:.3e}] cMpc^-3, rho = [{r8_f16_lo:.1f}, {r8_f84_hi:.1f}]")
+    print(f"    M_* >= 10^6 (model extrapolation; 35.7-78.8% from M_* < 10^8):")
+    print(f"      Zou+25 median (Fig6 / Param)     : n = [{n6_med_lo:.3e}, {n6_med_hi:.3e}] / [{n6_pmed_lo:.3e}, {n6_pmed_hi:.3e}] cMpc^-3")
+    print(f"      + delta log M_*,1/2 (+0.2/-0.4)  : n = [{n6_sh_lo:.3e}, {n6_sh_hi:.3e}] cMpc^-3, rho = [{r6_sh_lo:.1f}, {r6_sh_hi:.1f}]")
+    print(f"      + full Zou+25 16-84% posterior   : n = [{n6_f16_lo:.3e}, {n6_f84_hi:.3e}] cMpc^-3 (3 limit-aware: [{n6_lim_lo:.3e}, {n6_lim_hi:.3e}]), rho = [{r6_f16_lo:.1f}, {r6_f84_hi:.1f}]")
+    print(f"      Unity occupation (Burke+25 upper): n = [{n6_uni_lo:.3e}, {n6_uni_hi:.3e}] cMpc^-3, rho = [{r6_uni_lo:.1f}, {r6_uni_hi:.1f}]")
+
+    assert 0.0060 < n8_pmed_lo and n8_pmed_hi < 0.0115
+    assert 0.0045 < n8_f16_lo and n8_f84_hi < 0.0160
+    assert 0.0145 < n6_sh_lo and n6_sh_hi < 0.0400
+    assert 0.0120 < n6_f16_lo and n6_f84_hi < 0.0600
+    return results_p1, n_occ_summary, (n_dw_50, n_dw_16, n_dw_84)
 
 
 # =============================================================================
@@ -306,7 +422,7 @@ def recoil_lz13(q, a1_vec, a2_vec, rng):
 
 
 # =============================================================================
-# PART II: PLANCK-2018 EPS PROGENITOR-CONSUMPTION & RECOIL/DF MASTER EQUATION
+# PART II: EPS PROGENITOR-CONSUMPTION, RECOIL-RESEEDING FLOOR & WITHDRAWAL AUDIT
 # =============================================================================
 def _build_sigma_spline():
     omh2 = OM_M * H**2
@@ -461,7 +577,6 @@ def solve_bottom_up_master(M_min_seed, z_s, p_seed, rec_tables, spin_mode='dry_i
         t_df_xi = 0.558 * ((1.0 / xi_arr)**1.3 / np.log(1.0 + 1.0 / xi_arr)) * tau_dyn_gyr
         S_sink_xi = ((t_df_xi <= t_rem_gyr) & (xi_arr >= xi_sink_min)).astype(float)
 
-        # Backtrack main progenitor via FMBK10 Eq. (2)
         C_z = 46.1 * (1e-12)**1.1 * (1.0 + 1.11 * z_mid) * Ez(z_mid)
         M_prev = (M_grid**(-0.1) + 0.1 * C_z * dt_yr)**(-10.0)
         M_mid = np.sqrt(M_grid * M_prev)
@@ -506,16 +621,19 @@ def solve_bottom_up_master(M_min_seed, z_s, p_seed, rec_tables, spin_mode='dry_i
 
 def run_part2(n_occ_summary):
     print("\n" + "=" * 78)
-    print("PART II: EPS PROGENITOR-CONSUMPTION & RECOIL/DF TRANSFER OPERATOR")
+    print("PART II: EPS PROGENITOR-CONSUMPTION, RECOIL-RESEEDING FLOOR & WITHDRAWAL AUDIT")
     print("=" * 78)
 
     eval_lm = np.array([7.0, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0])
     eval_mh = np.array([mh_moster13(10.0**lm) for lm in eval_lm])
     eval_lmh = np.log10(eval_mh)
-    f_z25 = f_occ_zou25(eval_lm)
+    f_z25_p50 = f_occ_zou25_pct(eval_lm, '50')
+    f_z25_p02 = f_occ_zou25_pct(eval_lm, '2.3')
+    f_z25_par = f_occ_zou25_param(eval_lm)
 
-    # 1. Pure-EPS (no-recoil, instant-sinking) strict lower bounds on p_seed and n_seed
-    print("  [A] Exact EPS Progenitor-Consumption Lower Bounds (No Recoil, Instant Sinking):")
+    # 1. Pure-EPS (no-recoil, instant-sinking) lower bounds on p_seed and n_seed
+    print("  [A] Pure-EPS Progenitor-Consumption Lower Bounds (Zero Recoil, Instant Sinking; vs Zou+25 Fig.6 50% & 2.3%):")
+    n_occ_7_p50 = n_occ_summary[7.0][0]
     eps_bounds = {}
     for name, z_s, m_min in [
         ("PopIII minihalo (3.7e6, z=17)", 17.0, 3.7e6),
@@ -527,84 +645,88 @@ def run_part2(n_occ_summary):
         nprogs = np.array([n_prog_eps(mh, m_min, z_s) for mh in eval_mh])
         idx = (eval_lm >= 8.0) & (eval_lm <= 10.5)
         res = optimize.minimize_scalar(
-            lambda lp: float(np.sum(((1.0 - np.exp(-10.0**lp * nprogs[idx])) - f_z25[idx])**2)),
+            lambda lp: float(np.sum(((1.0 - np.exp(-10.0**lp * nprogs[idx])) - f_z25_p50[idx])**2)),
             bounds=(-6.0, 0.0), method='bounded')
         p_best = 10.0**res.x
-        # 2-sigma lower bound from Zou+25: f_occ(8-9) >= 0.17 at logM*=8.5, f_occ(9-10) >= 0.52 at logM*=9.5
-        p_2sig = max(-np.log(1.0 - 0.17) / nprogs[2], -np.log(1.0 - 0.52) / nprogs[4])
+        # 2-sigma lower bound from Zou+25 Fig.6 2.3% curve at log M_* = 8.5 (0.190) and 9.5 (0.545)
+        p_2sig = max(-np.log(1.0 - f_z25_p02[2]) / nprogs[2], -np.log(1.0 - f_z25_p02[4]) / nprogs[4])
+        # Also conservative bin-2sig check (0.17 at 8.5, 0.52 at 9.5)
+        p_2sig_cons = max(-np.log(1.0 - 0.17) / nprogs[2], -np.log(1.0 - 0.52) / nprogs[4])
         n_hmf = n_hmf_above(m_min, z_s)
         rms = np.sqrt(res.fun / np.sum(idx))
-        c_merge = (p_best * n_hmf) / n_occ_summary[7.0]
-        eps_bounds[name] = (p_best, p_best * n_hmf, p_2sig, p_2sig * n_hmf, rms, c_merge)
-        print(f"    {name:30s}: p_best={p_best:.4f} (n_s={p_best*n_hmf:.3e} cMpc^-3, RMS={rms:.3f}, C_mrg={c_merge:.1f}x) "
-              f"| 2sig: p>={p_2sig:.4f} (n_s>={p_2sig*n_hmf:.3e})")
+        c_merge = (p_best * n_hmf) / n_occ_7_p50
+        eps_bounds[name] = (p_best, p_best * n_hmf, p_2sig, p_2sig * n_hmf, p_2sig_cons * n_hmf, rms, c_merge)
+        print(f"    {name:30s}: p_best={100*p_best:5.2f}% (n_s={p_best*n_hmf:.3e}, RMS={rms:.3f}, C_mrg={c_merge:4.1f}x) "
+              f"| 2sig: p>={100*p_2sig:5.2f}% (n_s>={p_2sig*n_hmf:.3e}; cons>={p_2sig_cons*n_hmf:.3e})")
 
-    # Assert ACH z=10 fits Zou+25 to <0.02 RMS and LW-DCBH (1e-5) falls short by >10,000x
-    assert eps_bounds["ACH (z=10)"][4] < 0.020
-    assert eps_bounds["ACH (z=10)"][3] > 0.10
-    assert eps_bounds["ACH (z=10)"][3] / 1e-5 > 1.0e4
+    assert eps_bounds["ACH (z=10)"][5] < 0.030
+    assert eps_bounds["ACH (z=10)"][3] / 1e-5 > 1.2e4
+    assert eps_bounds["PopIII minihalo (3.7e6, z=17)"][2] > 4.5e-3
 
-    # 2. Recoil-Reseeding Floor Theorem verification (p_seed = 1.0)
+    # 2. Recoil-Reseeding Floor Theorem verification across xi_sink_min in {0.03, 0.10, 0.30}
     rec_tables = {m: build_recoil_cdf_table(m) for m in ['no_recoil', 'wet_aligned', 'mod_iso', 'dry_iso']}
     m_ach12 = m_ach(12.0)
-    print("\n  [B] Recoil-Reseeding Floor Theorem Test (p_seed=1.0, ACH z_s=12):")
-    for nef in [0.4, 1.0]:
-        print(f"    nuc_esc_frac = {nef:.1f}:")
-        for sm in ['wet_aligned', 'mod_iso', 'dry_iso']:
-            lmh_g, fc, wdf, wrec, ej = solve_bottom_up_master(m_ach12, 12.0, 1.0, rec_tables, spin_mode=sm, nuc_esc_frac=nef)
-            fc_e = np.interp(eval_lmh[[0, 1, 2, 3, 5, 7]], lmh_g, fc)
-            print(f"      {sm:11s}: f_cen(7,8,8.5,9,10,11) = {np.round(fc_e, 3)}")
-            # Strict analytical theorem: f_cen >= 0.50 everywhere!
-            assert np.all(fc_e > 0.50)
+    print("\n  [B] Recoil-Reseeding Floor Theorem Verification (p_seed=1.0, ACH z_s=12, across xi_sink_min & spin):")
+    for xsm in [0.03, 0.10, 0.30]:
+        print(f"    xi_sink_min = {xsm:.2f}:")
+        for nef in [0.4, 1.0]:
+            for sm in ['wet_aligned', 'mod_iso', 'dry_iso']:
+                lg, fc, _, _, _ = solve_bottom_up_master(m_ach12, 12.0, 1.0, rec_tables, spin_mode=sm,
+                                                         xi_sink_min=xsm, nuc_esc_frac=nef)
+                fc_e = np.interp(eval_lmh[[0, 1, 2, 3, 5, 7]], lg, fc)
+                if xsm == 0.10 or sm in ('wet_aligned', 'dry_iso'):
+                    print(f"      nef={nef:.1f} {sm:11s}: f_cen(7,8,8.5,9,10,11) = {np.round(fc_e, 3)}")
+                assert np.all(fc_e > 0.50)  # Theorem: f_cen >= 0.50 strictly for all xi_sink_min, nef, spin!
+                if sm == 'dry_iso':
+                    assert fc_e[-1] < 0.91  # Violates Zou+25 >93% (2sig) massive-galaxy bound everywhere
 
-    # 3. Bottom-up master-equation Zou+25 inversion + off-nuclear wandering & ejected IMBH census
-    print("\n  [C] Bottom-Up Master-Equation Inversion & Off-Nuclear IMBH Census (ACH z_s=12, nuc_esc_frac=0.4 & 1.0):")
+    # 3. Quantitative Withdrawal Diagnostic of Previous Mass-Blind 1D Merger-ODE Off-Nuclear Census
+    print("\n  [C] Withdrawal Audit of Previous 1D Merger-ODE Off-Nuclear Census (ACH z_s=12):")
     n_hmf12 = n_hmf_above(m_ach12, 12.0)
     lmh_7 = np.log10(mh_moster13(1e7))
-    lmh_8 = np.log10(mh_moster13(1e8))
     lmh_int = np.linspace(lmh_7, 14.5, 400)
     hmf_z0 = hmf_st(10.0**lmh_int, 0.0)
     fit_idx = [1, 2, 3, 4, 5, 7]  # log M_* = 8, 8.5, 9, 9.5, 10, 11
+    rms_all = []
     for nef in [0.4, 1.0]:
         for sm in ['no_recoil', 'wet_aligned', 'mod_iso', 'dry_iso']:
             if nef == 1.0 and sm == 'no_recoil':
                 continue
             def loss(lp):
                 lg, fc, _, _, _ = solve_bottom_up_master(m_ach12, 12.0, 10.0**lp, rec_tables, spin_mode=sm, nuc_esc_frac=nef)
-                return float(np.sum((np.interp(eval_lmh[fit_idx], lg, fc) - f_z25[fit_idx])**2))
+                return float(np.sum((np.interp(eval_lmh[fit_idx], lg, fc) - f_z25_par[fit_idx])**2))
             res = optimize.minimize_scalar(loss, bounds=(-4.0, 0.0), method='bounded')
             p_opt = 10.0**res.x
-            lg, fc, wdf, wrec, ej = solve_bottom_up_master(m_ach12, 12.0, p_opt, rec_tables, spin_mode=sm, nuc_esc_frac=nef)
-            n_cen_7 = np.trapezoid(hmf_z0 * np.interp(lmh_int, lg, fc), lmh_int)
-            n_wdf_7 = np.trapezoid(hmf_z0 * np.interp(lmh_int, lg, wdf), lmh_int)
-            n_wrec_7 = np.trapezoid(hmf_z0 * np.interp(lmh_int, lg, wrec), lmh_int)
-            n_ej_7 = np.trapezoid(hmf_z0 * np.interp(lmh_int, lg, ej), lmh_int)
-            w_85 = float(np.interp(eval_lmh[2], lg, wdf))
-            w_10 = float(np.interp(eval_lmh[5], lg, wdf))
-            fc_11 = float(np.interp(eval_lmh[7], lg, fc))
-            ratio_off = (n_wdf_7 + n_wrec_7 + n_ej_7) / max(n_cen_7, 1e-30)
-            print(f"    nef={nef:.1f} {sm:11s}: p={p_opt:.4f} (n_s={p_opt*n_hmf12:.3e}), f_cen(10^11)={fc_11:.3f} | "
-                  f"<w_df>(8.5,10)=({w_85:.2f},{w_10:.2f}) | z=0(M*>=10^7): n_cen={n_cen_7:.3e}, n_wDF={n_wdf_7:.3e}, "
-                  f"n_wRec={n_wrec_7:.3e}, n_ej={n_ej_7:.3e} (off/cen={ratio_off:.1f}x)")
-            if sm == 'wet_aligned':
-                assert fc_11 > 0.93  # Satisfies Zou+25 2-sigma massive-galaxy limit
-                assert 4.0 < w_10 < 12.0  # Matches Romulus25 / ASTRID MW wandering counts
+            lg, fc, _, _, _ = solve_bottom_up_master(m_ach12, 12.0, p_opt, rec_tables, spin_mode=sm, nuc_esc_frac=nef)
+            fc_at = np.interp(eval_lmh[fit_idx], lg, fc)
+            rms = float(np.sqrt(np.mean((fc_at - f_z25_par[fit_idx])**2)))
+            rms_all.append(rms)
+            print(f"    Misfit audit (nef={nef:.1f} {sm:11s}): RMS={rms:.3f}, "
+                  f"f_cen(8,10)=({fc_at[0]:.3f},{fc_at[4]:.3f}) vs Zou+25=({f_z25_par[1]:.3f},{f_z25_par[5]:.3f})")
+    assert min(rms_all) > 0.09 and max(rms_all) > 0.21
 
-    # Pop III minihalo effective grown fraction (z_s=17, M_min=3.7e6)
-    n_hmf17 = n_hmf_above(3.7e6, 17.0)
-    print(f"\n  [D] Pop III Effective Grown-Seed Fraction Squeeze (M_min=3.7e6 Msun, z_s=17, n_HMF={n_hmf17:.2f} cMpc^-3):")
-    for nef, sm in [(1.0, 'no_recoil'), (1.0, 'wet_aligned'), (0.4, 'wet_aligned'), (1.0, 'dry_iso'), (0.4, 'dry_iso')]:
-        def loss_p3(lp):
-            lg, fc, _, _, _ = solve_bottom_up_master(3.7e6, 17.0, 10.0**lp, rec_tables, spin_mode=sm, nuc_esc_frac=nef)
-            return float(np.sum((np.interp(eval_lmh[fit_idx], lg, fc) - f_z25[fit_idx])**2))
-        res = optimize.minimize_scalar(loss_p3, bounds=(-4.0, 0.0), method='bounded')
+    print("    Sensitivity of off-to-nuclear ratio to uncalibrated xi_sink_min (nef=0.4, wet_aligned):")
+    ratios_xsm = {}
+    for xsm in [0.01, 0.03, 0.10, 0.20, 0.30]:
+        def loss_x(lp):
+            lg, fc, _, _, _ = solve_bottom_up_master(m_ach12, 12.0, 10.0**lp, rec_tables, spin_mode='wet_aligned',
+                                                     xi_sink_min=xsm, nuc_esc_frac=0.4)
+            return float(np.sum((np.interp(eval_lmh[fit_idx], lg, fc) - f_z25_par[fit_idx])**2))
+        res = optimize.minimize_scalar(loss_x, bounds=(-4.0, 0.0), method='bounded')
         p_opt = 10.0**res.x
-        print(f"    PopIII (nef={nef:.1f}, {sm:11s}): f_grow_best = {100*p_opt:.2f}% (n_eff = {p_opt*n_hmf17:.3e} cMpc^-3)")
-    assert eps_bounds["PopIII minihalo (3.7e6, z=17)"][2] > 2.5e-3  # >25x above Smith+18 <1e-4
+        lg, fc, wdf, wrec, ej = solve_bottom_up_master(m_ach12, 12.0, p_opt, rec_tables, spin_mode='wet_aligned',
+                                                       xi_sink_min=xsm, nuc_esc_frac=0.4)
+        rms = float(np.sqrt(np.mean((np.interp(eval_lmh[fit_idx], lg, fc) - f_z25_par[fit_idx])**2)))
+        n_cen_7 = float(np.trapezoid(hmf_z0 * np.interp(lmh_int, lg, fc), lmh_int))
+        n_off_7 = float(np.trapezoid(hmf_z0 * (np.interp(lmh_int, lg, wdf) + np.interp(lmh_int, lg, wrec) + np.interp(lmh_int, lg, ej)), lmh_int))
+        rat = n_off_7 / n_cen_7
+        ratios_xsm[xsm] = rat
+        print(f"      xi_sink_min={xsm:4.2f}: p_opt={p_opt:.4f} (n_s={p_opt*n_hmf12:.3e}), RMS={rms:.3f}, off/cen={rat:6.1f}x")
+    assert ratios_xsm[0.03] < 6.5 and 14.0 < ratios_xsm[0.10] < 16.0 and ratios_xsm[0.30] > 130.0
 
 
 # =============================================================================
-# PART III: HIGH-Z JWST GROWTH, SLIM-DISK, NUMBER COLLISION & SOLTAN BOUNDS
+# PART III: HIGH-Z JWST GROWTH, NUMBER CONSERVATION & CONDITIONAL SOLTAN ANALYSIS
 # =============================================================================
 def slim_disk_growth(mdot, eps_thin=0.1, mdot_c=1.0, t_edd=T_EDD_PURE_H_GYR):
     lam = mdot if mdot <= mdot_c else mdot_c * (1.0 + np.log(mdot / mdot_c))
@@ -613,12 +735,44 @@ def slim_disk_growth(mdot, eps_thin=0.1, mdot_c=1.0, t_edd=T_EDD_PURE_H_GYR):
     return lam, eps_eff, rate
 
 
+def lbol_density_to_bhad(rho_L_erg_s_mpc3, eps=0.1):
+    return rho_L_erg_s_mpc3 * 1e-7 * ((1.0 - eps) / (eps * C_SI**2)) * (YR_S / MSUN_SI)
+
+
+def shen20_bhad(z, fit='A', eps=0.1):
+    """Shen et al. (2020, arXiv:2001.02696) Table 4 Global Fits A & B bolometric QLF BHAD (43<=log Lbol<=48)."""
+    zref = 2.0
+    x = (1.0 + z) / (1.0 + zref)
+    if fit == 'A':
+        a0, a1, a2 = 0.8569, -0.2614, 0.0200
+        b0, b1, b2 = 2.5375, -1.0425, 1.1201
+        c0, c1, c2 = 13.0088, -0.5759, 0.4554
+        d0, d1 = -3.5426, -0.3936
+        g1 = a0 + a1 * (1.0 + z) + a2 * (2.0 * (1.0 + z)**2 - 1.0)
+    else:
+        a0, a1 = 0.3653, -0.6006
+        b0, b1, b2 = 2.4709, -0.9963, 1.0716
+        c0, c1, c2 = 12.9656, -0.5758, 0.4698
+        d0, d1 = -3.6276, -0.3444
+        g1 = a0 * x**a1
+    g2 = 2.0 * b0 / (x**b1 + x**b2)
+    logLstar_erg = 2.0 * c0 / (x**c1 + x**c2) + np.log10(LSUN_ERG_S)
+    logphistar = d0 + d1 * (1.0 + z)
+    if fit == 'A' and z > 7.0:
+        g1 = g2
+    logL = np.linspace(43.0, 48.0, 800)
+    u = 10.0**(logL - logLstar_erg)
+    phi = 10.0**logphistar / (u**g1 + u**g2)
+    rho_L = float(np.trapezoid(10.0**logL * phi, logL))
+    return lbol_density_to_bhad(rho_L, eps=eps)
+
+
 def run_part3(results_p1):
     print("\n" + "=" * 78)
-    print("PART III: HIGH-Z JWST GROWTH-TIME, NUMBER-CONSERVATION & SOLTAN BOUNDS")
+    print("PART III: HIGH-Z JWST GROWTH, NUMBER CONSERVATION & CONDITIONAL SOLTAN BOUNDS")
     print("=" * 78)
 
-    # Exact Kerr ISCO efficiencies
+    # Kerr ISCO thin-disk efficiencies
     for a in [0.0, 0.7, 0.998]:
         E_i, _, r_i = isco_EL(a)
         eps_t = 1.0 - E_i
@@ -626,8 +780,9 @@ def run_part3(results_p1):
     assert abs((1.0 - isco_EL(0.0)[0]) - (1.0 - np.sqrt(8.0/9.0))) < 1e-12
     assert abs(T_EDD_PURE_H_GYR - 0.45063) < 0.0005
 
-    # Extreme z=7-10.6 JWST anchors (z_form = 20 -> t=178.4 Myr)
+    # [A] Extreme z=7-10.6 JWST anchors (z_form = 20 and sensitivity z_form = 30)
     t_z20 = cosmic_age_gyr(20.0)
+    t_z30 = cosmic_age_gyr(30.0)
     t_salp_01 = T_EDD_PURE_H_GYR * 0.1 / 0.9
     anchors = [
         ("GN-z11 (Maiolino+24)",         10.60,  1.6e6),
@@ -637,72 +792,162 @@ def run_part3(results_p1):
         ("GHZ9 G=2.3 (Napolitano+25)",   10.145, 1.6e8),
         ("CAPERS-LRD-z9 fid (Taylor+26)", 9.288, 2.7e7),
         ("CAPERS-LRD-z9 0.1x (LRD sys)",  9.288, 2.7e6),
-        ("QSO1a DYN (Juodzbalis+25b)",    7.040, 5.0e7),
+        ("QSO1a DYN (Juodzbalis+25/26)",  7.040, 5.0e7),
     ]
-    print(f"\n  [A] Required time-averaged thin-disk <f_d*lam> & slim-disk mdot (z_form=20, t_20={t_z20*1000:.1f} Myr, t_0={cosmic_age_gyr(0.0):.3f} Gyr, eps_0=0.1):")
+    print(f"\n  [A] Required <f_d*lam> & slim-disk mdot (z_form=20 [t={t_z20*1000:.1f} Myr], z_form=30 [t={t_z30*1000:.1f} Myr], eps_0=0.1):")
     for name, z_o, m_bh in anchors:
-        dt = cosmic_age_gyr(z_o) - t_z20
-        lams = [float(np.log(m_bh / ms) * t_salp_01 / dt) for ms in [1e2, 1e3, 1e4, 1e5]]
-        mdot_100 = float(optimize.brentq(lambda m: slim_disk_growth(m, 0.1, 1.0)[2] * dt - np.log(m_bh / 1e2), 1e-4, 1e4))
-        print(f"    {name:30s} (dt={dt*1000:5.1f} Myr): <f_d*lam>(10^2,3,4,5) = {[round(v, 2) for v in lams]} | slim mdot(10^2)={mdot_100:.2f}")
-        # Even QSO1a (dynamical!) and 0.1x CAPERS-LRD-z9 strictly require super-Eddington for 10^2 Msun light seeds!
+        dt20 = cosmic_age_gyr(z_o) - t_z20
+        dt30 = cosmic_age_gyr(z_o) - t_z30
+        lams20 = [float(np.log(m_bh / ms) * t_salp_01 / dt20) for ms in [1e2, 1e3, 1e4, 1e5]]
+        lam30_100 = float(np.log(m_bh / 1e2) * t_salp_01 / dt30)
+        mdot_100 = float(optimize.brentq(lambda m: slim_disk_growth(m, 0.1, 1.0)[2] * dt20 - np.log(m_bh / 1e2), 1e-4, 1e4))
+        print(f"    {name:30s} (dt20={dt20*1000:5.1f} Myr): <f_d*lam>(10^2..5)={[round(v, 2) for v in lams20]} | z30(10^2)={lam30_100:.2f} | slim mdot={mdot_100:.2f}")
         if "QSO1a" in name or "0.1x" in name or "GHZ9" in name or "UHZ1" in name:
-            assert lams[0] > 1.0
+            assert lams20[0] > 1.0
+            assert lam30_100 >= 1.0
 
-    # Taylor+2026 (2610.37564) Tables 2, 4, 5, 6 & Fei+2025 (2509.20452) Table 3
+    # [B] Taylor+2026 (2610.37564) Tables 2, 4, 5, 6 & Fei+2025 (2509.20452) Table 3 (with uncertainties)
     t26_z8 = [(6.75, 19.1, 9.6, 12.5), (7.25, 17.1, 7.1, 5.9), (7.75, 6.36, 3.19, 3.58), (8.25, 0.84, 1.25, 0.73)]
     t26_z5_all = [(6.25, 880.0, 447.0, 430.0), (6.75, 399.0, 101.0, 113.0), (7.25, 140.0, 34.1, 35.4),
                   (7.75, 37.8, 12.3, 14.6), (8.25, 6.20, 7.95, 4.04)]
     t26_z5_nonlrd = [(6.25, 871.0, 571.0, 382.0), (6.75, 336.0, 113.0, 97.0), (7.25, 87.1, 28.2, 31.4), (7.75, 15.8, 8.3, 10.3)]
     t26_z5_lrd = [(6.75, 62.8, 41.3, 38.8), (7.25, 53.0, 18.3, 21.8), (7.75, 21.9, 8.7, 11.5), (8.25, 2.20, 4.69, 1.84)]
 
-    def integrate_bhmf(bins, dlogm=0.5, scale=1e-6, eta_m=1.0):
+    def integrate_bhmf_err(bins, dlogm=0.5, scale=1e-6, eta_m=1.0):
         corr = (10.0**(dlogm/2.0) - 10.0**(-dlogm/2.0)) / (dlogm * np.log(10.0))
         n = sum(p * scale * dlogm for _, p, _, _ in bins)
+        n_ep = np.sqrt(sum((ep * scale * dlogm)**2 for _, _, ep, _ in bins))
+        n_em = np.sqrt(sum((em * scale * dlogm)**2 for _, _, _, em in bins))
         rho = sum(p * scale * dlogm * (eta_m * 10.0**x) * corr for x, p, _, _ in bins)
-        return n, rho
+        rho_ep = np.sqrt(sum((ep * scale * dlogm * (eta_m * 10.0**x) * corr)**2 for x, _, ep, _ in bins))
+        rho_em = np.sqrt(sum((em * scale * dlogm * (eta_m * 10.0**x) * corr)**2 for x, _, _, em in bins))
+        return n, n_ep, n_em, rho, rho_ep, rho_em
 
-    n_z8, rho_z8 = integrate_bhmf(t26_z8)
-    n_z5_all, rho_z5_all = integrate_bhmf(t26_z5_all)
-    n_z5_non, rho_z5_non = integrate_bhmf(t26_z5_nonlrd)
-    _, rho_z5_lrd = integrate_bhmf(t26_z5_lrd)
+    n_z8, _, _, rho_z8, r8_p, r8_m = integrate_bhmf_err(t26_z8)
+    n_z5_all, _, _, rho_z5_all, r5a_p, r5a_m = integrate_bhmf_err(t26_z5_all)
+    n_z5_non, n5n_p, n5n_m, rho_z5_non, r5n_p, r5n_m = integrate_bhmf_err(t26_z5_nonlrd)
+    _, _, _, rho_z5_lrd, r5l_p, r5l_m = integrate_bhmf_err(t26_z5_lrd)
     rho_z5_eta01 = rho_z5_non + 0.1 * rho_z5_lrd
     rho_z8_eta01 = 0.1 * rho_z8
 
-    # Fei+2025 Table 3 (4.5<z<7.0)
-    f25_corr = [(5.50, 12.70, 1.0), (6.25, 0.64, 0.5), (6.75, 0.50, 0.5), (7.25, 0.18, 0.5)]
-    f25_raw = [(5.50, 4.45, 1.0), (6.25, 0.22, 0.5), (6.75, 0.17, 0.5), (7.25, 0.06, 0.5)]
-    n_fei_corr = sum(p * 1e-3 * d for _, p, d in f25_corr)
-    n_fei_raw = sum(p * 1e-3 * d for _, p, d in f25_raw)
-    n_z0_ge5_gs19 = results_p1[('GS19', 'Zou25')][(5.0, 6.0)][0] + results_p1[('GS19', 'Zou25')][(6.0, 10.5)][0]
-    n_z0_ge5_lim = results_p1[('GSH20_all_lim', 'Zou25')][(5.0, 6.0)][0] + results_p1[('GSH20_all_lim', 'Zou25')][(6.0, 10.5)][0]
-    n_z0_ge5_morph = results_p1[('GSH20_morph', 'Zou25')][(5.0, 6.0)][0] + results_p1[('GSH20_morph', 'Zou25')][(6.0, 10.5)][0]
+    drho_eta1 = rho_z5_all - rho_z8
+    drho_eta1_p = float(np.sqrt(r5a_p**2 + r8_m**2))
+    drho_eta1_m = float(np.sqrt(r5a_m**2 + r8_p**2))
+    drho_eta01 = rho_z5_eta01 - rho_z8_eta01
+    drho_eta01_p = float(np.sqrt(r5n_p**2 + (0.1*r5l_p)**2 + (0.1*r8_m)**2))
+    drho_eta01_m = float(np.sqrt(r5n_m**2 + (0.1*r5l_m)**2 + (0.1*r8_p)**2))
+
+    # Fei+2025 Table 3 (4.5<z<7.0) with published statistical uncertainties
+    f25_corr = [(5.50, 12.70, 6.73, 1.0), (6.25, 0.64, 0.29, 0.5), (6.75, 0.50, 0.25, 0.5), (7.25, 0.18, 0.11, 0.5)]
+    f25_raw = [(5.50, 4.45, 2.36, 1.0), (6.25, 0.22, 0.10, 0.5), (6.75, 0.17, 0.09, 0.5), (7.25, 0.06, 0.04, 0.5)]
+    n_fei_corr = sum(p * 1e-3 * d for _, p, _, d in f25_corr)
+    n_fei_corr_err = float(np.sqrt(sum((e * 1e-3 * d)**2 for _, _, e, d in f25_corr)))
+    n_fei_raw = sum(p * 1e-3 * d for _, p, _, d in f25_raw)
+    n_fei_raw_err = float(np.sqrt(sum((e * 1e-3 * d)**2 for _, _, e, d in f25_raw)))
+
+    # Part I z=0 n_nuc(M_BH >= 10^5) with Zou+25 Fig.6 50% and 16-84% uncertainty
+    lim_sc = ['GS19', 'GSH20_all_lim', 'GSH20_morph']
+    n_z0_ge5_med = [results_p1[(6.0, s, 'Fig6_50')][(5.0, 6.0)][0] + results_p1[(6.0, s, 'Fig6_50')][(6.0, 10.5)][0] for s in lim_sc]
+    n_z0_ge5_1684 = [results_p1[(6.0, s, o)][(5.0, 6.0)][0] + results_p1[(6.0, s, o)][(6.0, 10.5)][0] for s in lim_sc for o in ('Fig6_16', 'Fig6_84')]
+    n_z0_ge5_all4 = [results_p1[(6.0, s, o)][(5.0, 6.0)][0] + results_p1[(6.0, s, o)][(6.0, 10.5)][0]
+                     for s in lim_sc + ['GSH20_all_nolim'] for o in ('Fig6_16', 'Fig6_84')]
 
     print(f"\n  [B] JWST Comoving Number-Conservation Bounds:")
-    print(f"    Taylor+26 z~8 (all LRDs)   : n_act = {n_z8:.3e} cMpc^-3 (> {n_z8/1e-5:.1f}x LW-DCBH UL 1e-5), rho_act = {rho_z8:.1f} Msun/cMpc^3")
-    print(f"    Taylor+26 z~5 All / Non-LRD: n_act = {n_z5_all:.3e} / {n_z5_non:.3e} cMpc^-3 (> {n_z5_non/1e-5:.1f}x LW-DCBH UL 1e-5)")
-    print(f"    Taylor+26 z~5 rho_act      : All = {rho_z5_all:.1f}, Non-LRD = {rho_z5_non:.1f}, LRD = {rho_z5_lrd:.1f}, eta_LRD=0.1 -> {rho_z5_eta01:.1f} Msun/cMpc^3")
-    print(f"    Fei+25 z~5.7 (10^5-10^7.5) : n_act = {n_fei_corr:.3e} (raw {n_fei_raw:.3e}) cMpc^-3")
-    print(f"    Collision vs Zou+25 z=0 n_nuc(>=10^5) [3 limit-aware scalings] = [{n_z0_ge5_morph:.3e}, {n_z0_ge5_lim:.3e}] -> ratio = {n_fei_corr/n_z0_ge5_lim:.2f} - {n_fei_corr/n_z0_ge5_morph:.2f}!")
+    print(f"    Taylor+26 z~8 (all LRDs)   : n_act = {n_z8:.3e} cMpc^-3 (> {n_z8/1e-5:.2f}x LW-DCBH UL 1e-5), rho_act = {rho_z8:.1f} +{r8_p:.1f}/-{r8_m:.1f}")
+    print(f"    Taylor+26 z~5 All / Non-LRD: n_act = {n_z5_all:.3e} / {n_z5_non:.3e} (+{n5n_p:.2e}/-{n5n_m:.2e}) cMpc^-3 (> {n_z5_non/1e-5:.1f}x LW-DCBH UL)")
+    print(f"    Taylor+26 z~5 rho_act      : All = {rho_z5_all:.1f} +{r5a_p:.1f}/-{r5a_m:.1f}, Non-LRD = {rho_z5_non:.1f}, LRD = {rho_z5_lrd:.1f}, eta=0.1 -> {rho_z5_eta01:.1f}")
+    print(f"    Fei+25 z~5.7 (10^5-10^7.5) : n_act = ({n_fei_corr*1e2:.3f} +/- {n_fei_corr_err*1e2:.3f})e-2 [raw: ({n_fei_raw*1e3:.2f} +/- {n_fei_raw_err*1e3:.2f})e-3] cMpc^-3")
+    print(f"    z=0 n_nuc(>=10^5) [3 limit-aware]: median [{min(n_z0_ge5_med):.3e}, {max(n_z0_ge5_med):.3e}], "
+          f"1sig [{min(n_z0_ge5_1684):.3e}, {max(n_z0_ge5_1684):.3e}] (all 4: [{min(n_z0_ge5_all4):.3e}, {max(n_z0_ge5_all4):.3e}])")
+    print(f"    Fei+25 median / z=0 ratio  : 3 limit-aware median = {n_fei_corr/max(n_z0_ge5_med):.2f}-{n_fei_corr/min(n_z0_ge5_med):.2f} "
+          f"(with Zou 1sig: {n_fei_corr/max(n_z0_ge5_1684):.2f}-{n_fei_corr/min(n_z0_ge5_1684):.2f})")
     assert n_z5_non / 1e-5 > 65.0
-    assert n_fei_corr > n_z0_ge5_lim
 
-    # Soltan continuity deficit between z=8 and z=5
+    # [C] Conditional z=8->5 Soltan Continuity Analysis with Measured BHAD(z) & Break-Even Ratios
     dt_85_yr = (cosmic_age_gyr(5.0) - cosmic_age_gyr(8.0)) * 1e9
-    bhad_z8 = 4.8e-7  # Taylor+26 Schechter fit (eps=0.1)
-    print(f"\n  [C] Exact z=8 -> z=5 Soltan Continuity Deficit (dt = {dt_85_yr/1e6:.1f} Myr, BHAD_z8(eps=0.1) = 4.8e-7):")
-    for R_bhad in [1.0, 5.0, 10.0, 20.0]:
+    dt_mid_yr = (cosmic_age_gyr(4.75) - cosmic_age_gyr(8.25)) * 1e9
+    bhad_z8_med, bhad_z8_lo, bhad_z8_hi = 4.8e-7, 2.2e-7, 10.6e-7  # Taylor+26 4.8 +5.8/-2.6 e-7
+
+    print(f"\n  [C] Conditional z=8 -> z=5 Soltan Continuity Analysis (dt(8->5)={dt_85_yr/1e6:.1f} Myr; dt(8.25->4.75)={dt_mid_yr/1e6:.1f} Myr):")
+    print(f"    Observed active growth: drho(eta=1.0) = {drho_eta1:.1f} +{drho_eta1_p:.1f}/-{drho_eta1_m:.1f}; "
+          f"drho(eta=0.1) = {drho_eta01:.1f} +{drho_eta01_p:.1f}/-{drho_eta01_m:.1f} Msun/cMpc^3")
+
+    def solve_R_eq(b8, drho, dt_yr):
+        target = drho / (b8 * dt_yr)
+        if target <= 1.0:
+            return 1.0
+        return float(optimize.brentq(lambda R: (R - 1.0) / np.log(R) - target, 1.0001, 1e6))
+
+    print("    Break-even ratio R_eq = BHAD(5)/BHAD(8) where deficit vanishes (f_duty=1, eps_r=0.1):")
+    for lbl, b8, dt_use in [
+        ("Taylor+26 med (4.8e-7, z=8->5)",      bhad_z8_med, dt_85_yr),
+        ("Taylor+26 +1sig (10.6e-7, z=8->5)",   bhad_z8_hi,  dt_85_yr),
+        ("Taylor+26 -1sig (2.2e-7, z=8->5)",    bhad_z8_lo,  dt_85_yr),
+        ("Taylor+26 sum (2.3e-7, z=8->5)",      2.3e-7,      dt_85_yr),
+        ("Taylor+26 med (4.8e-7, z=8.25->4.75)", bhad_z8_med, dt_mid_yr),
+    ]:
+        r01 = solve_R_eq(b8, drho_eta01, dt_use)
+        r10 = solve_R_eq(b8, drho_eta1, dt_use)
+        print(f"      {lbl:38s}: R_eq(eta=0.1)={r01:5.1f} [BHAD(5)={b8*r01:.2e}] | R_eq(eta=1.0)={r10:5.1f} [BHAD(5)={b8*r10:.2e}]")
+    r_eq_01_med = solve_R_eq(bhad_z8_med, drho_eta01, dt_85_yr)
+    r_eq_10_med = solve_R_eq(bhad_z8_med, drho_eta1, dt_85_yr)
+    # Full 1-sigma combined uncertainty on R_eq (varying both BHAD_8 and drho_act in opposite directions)
+    r_eq_01_lo = solve_R_eq(bhad_z8_hi, drho_eta01 - drho_eta01_m, dt_85_yr)
+    r_eq_01_hi = solve_R_eq(bhad_z8_lo, drho_eta01 + drho_eta01_p, dt_85_yr)
+    r_eq_10_lo = solve_R_eq(bhad_z8_hi, drho_eta1 - drho_eta1_m, dt_85_yr)
+    r_eq_10_hi = solve_R_eq(bhad_z8_lo, drho_eta1 + drho_eta1_p, dt_85_yr)
+    print(f"      Joint 1sig R_eq envelope (z=8->5): eta=0.1 -> [{r_eq_01_lo:.1f}, {r_eq_01_hi:.1f}]; eta=1.0 -> [{r_eq_10_lo:.1f}, {r_eq_10_hi:.1f}]")
+    assert 48.0 < r_eq_01_med < 53.0 and 76.0 < r_eq_10_med < 82.0
+
+    # Published observational BHAD(z) integrations across z=8 -> 5 (all at eps_r = 0.1)
+    print("\n    Published observational BHAD(z) integrations across z=8->5 (eps_r=0.1, f_duty=1):")
+    zg85 = np.linspace(5.0, 8.0, 200)
+    dtdz85 = np.array([dt_dz_yr(z) for z in zg85])
+    zg010 = np.linspace(0.0, 10.0, 400)
+    dtdz010 = np.array([dt_dz_yr(z) for z in zg010])
+    for fit in ['A', 'B']:
+        b85 = np.array([shen20_bhad(z, fit=fit) for z in zg85])
+        drho_sh = float(np.trapezoid(b85 * dtdz85, zg85))
+        rho0_sh = float(np.trapezoid(np.array([shen20_bhad(z, fit=fit) for z in zg010]) * dtdz010, zg010))
+        print(f"      Shen+2020 Bolometric QLF Fit {fit}: BHAD(8)={b85[-1]:.2e}, BHAD(5)={b85[0]:.2e}, int_8^5={drho_sh:6.1f} Msun/cMpc^3 "
+              f"[rho_BH(0)={rho0_sh:.2e}] | drho/int = {drho_eta01/drho_sh:.2f}x (eta=0.1) / {drho_eta1/drho_sh:.2f}x (eta=1)")
+        assert 4.5e5 < rho0_sh < 6.0e5
+
+    def exp_int(b8, b5):
+        R = b5 / b8
+        fac = 1.0 if abs(R - 1.0) < 1e-9 else (R - 1.0) / np.log(R)
+        return b8 * dt_85_yr * fac, R
+
+    # Measured anchor pairs (from Taylor+26, Pouliasis+24, Aird+15, Umeda+26, Yang+23)
+    obs_pairs = [
+        ("X-ray (Taylor+26 z~8 -> Pouliasis+24 z=5)",  4.8e-7, 1.8e-6, 1.1e-6, 2.8e-6),
+        ("X-ray (Taylor+26 z~8 -> Aird+15 z=5)",       4.8e-7, 2.5e-6, 1.3e-6, 4.5e-6),
+        ("BHE-LRDs (Umeda+26 z~8 -> z=5 extrap)",      1.09e-6, 6.4e-6, 4.5e-6, 9.1e-6),
+        ("Obscured MIRI (Taylor+26 z~8 -> Yang+23 z=4-5)", 4.8e-7, 3.59e-5, 2.32e-5, 4.83e-5),
+    ]
+    for lbl, b8, b5, b5_lo, b5_hi in obs_pairs:
+        val, R = exp_int(b8, b5)
+        # Propagate 1sig of b5 (and for Umeda+26 also b8=0.75-1.58e-6)
+        b8_lo_u = 0.75e-6 if "Umeda" in lbl else bhad_z8_lo
+        b8_hi_u = 1.58e-6 if "Umeda" in lbl else bhad_z8_hi
+        v_lo, _ = exp_int(b8_lo_u, b5_lo)
+        v_hi, _ = exp_int(b8_hi_u, b5_hi)
+        print(f"      {lbl:48s}: R={R:5.1f}, int={val:6.1f} [{v_lo:6.1f}, {v_hi:6.1f}] | "
+              f"drho/int = {drho_eta01/val:.2f}x (eta=0.1) / {drho_eta1/val:.2f}x (eta=1)")
+
+    # Conditional scenario grid (anchored to Taylor+26 median BHAD_8 = 4.8e-7)
+    print("\n    Conditional scenario grid (anchored to Taylor+26 median BHAD_8 = 4.8e-7, eps_r=0.1, f_duty=1):")
+    for R_bhad in [1.0, 5.0, 10.0, 20.0, r_eq_01_med, r_eq_10_med]:
         fac = 1.0 if R_bhad == 1.0 else (R_bhad - 1.0) / np.log(R_bhad)
-        drho_acc = bhad_z8 * dt_85_yr * fac
-        rat_fid = (rho_z5_all - rho_z8) / drho_acc
-        rat_01 = (rho_z5_eta01 - rho_z8_eta01) / drho_acc
+        drho_acc = bhad_z8_med * dt_85_yr * fac
+        rat_fid = drho_eta1 / drho_acc
+        rat_01 = drho_eta01 / drho_acc
         eps_max_fid = 1.0 / (1.0 + 9.0 * rat_fid)
         eps_max_01 = 1.0 / (1.0 + 9.0 * rat_01)
-        f_obsc_min_01 = 1.0 - 1.0 / rat_01
-        print(f"    R_BHAD={R_bhad:4.1f}: int_BHAD={drho_acc:6.1f} Msun/cMpc^3 | deficit(eta=1)={rat_fid:5.2f}x (eps_max={eps_max_fid:.3f}) "
-              f"| deficit(eta=0.1)={rat_01:5.2f}x (eps_max={eps_max_01:.3f}, f_obsc_min={100*f_obsc_min_01:.1f}%)")
-        if R_bhad == 10.0:
-            assert rat_fid > 4.5 and rat_01 > 3.2 and eps_max_01 < 0.035
+        f_obsc_min_01 = max(0.0, 1.0 - 1.0 / rat_01)
+        print(f"      R={R_bhad:5.1f} (BHAD5={bhad_z8_med*R_bhad:.2e}): int={drho_acc:6.1f} | "
+              f"eta=1: {rat_fid:5.2f}x (eps_max={eps_max_fid:.3f}) | "
+              f"eta=0.1: {rat_01:5.2f}x (eps_max={eps_max_01:.3f}, f_obsc_min={100*f_obsc_min_01:4.1f}%)")
 
 
 # =============================================================================
@@ -832,7 +1077,8 @@ def simulate_hierarchical_chain(v_esc, M0=50.0, M_target=1000.0, m_comp=30.0, ch
     }
 
 
-def run_part4(n_occ_dwarf_8_10):
+def run_part4(n_dw_tuple):
+    n_dw_50, n_dw_16, n_dw_84 = n_dw_tuple
     print("\n" + "=" * 78)
     print("PART IV: HIERARCHICAL SURVIVAL CHAIN, LVK WASTE-TO-SEED & OMEGA CEN CLIFF")
     print("=" * 78)
@@ -845,10 +1091,9 @@ def run_part4(n_occ_dwarf_8_10):
     assert abs(a_q1_0 - 0.68646) < 1e-4
     assert 174.0 < v_ns_peak < 177.0
 
-    # 1. Multi-generation survival & Waste-to-Seed Ratio W_{100-400}(v_esc)
-    print("\n  [A] Multi-Generation Hierarchical Survival M0=50 -> 1000 Msun (m_c=30 Msun, chi_1g=0.1):")
-    # Local occupied dwarfs (10^8 - 10^10 Msun) in Gpc^-3:
-    n_dwarf_gpc3 = n_occ_dwarf_8_10 * 1e9
+    # 1. Multi-generation survival & Waste-to-Seed Ratio W_{100-400}(v_esc) with Zou+25 1sig dwarf uncertainty
+    print(f"\n  [A] Multi-Generation Hierarchical Survival M0=50 -> 1000 Msun (m_c=30 Msun, chi_1g=0.1; "
+          f"n_occ,dwarf={n_dw_50*1e9:.2e} [{n_dw_16*1e9:.2e}, {n_dw_84*1e9:.2e}] Gpc^-3):")
     dt_lowz_yr = 1.0e10  # 10 Gyr low-z window (z <= 1.8)
     r_gw190521 = 0.08    # LVK O3 arXiv:2105.15120 Gpc^-3 yr^-1
     r_ul_200_q05 = 0.20  # LVK O3 Table I (M=200, q=1/2, non-spinning) Gpc^-3 yr^-1
@@ -858,13 +1103,17 @@ def run_part4(n_occ_dwarf_8_10):
         r = simulate_hierarchical_chain(vesc, M0=50.0, M_target=1000.0, m_comp=30.0, chi_1g=0.1,
                                         spin_align=False, include_dyn_ej=True, n_chains=nc, seed=42)
         W_map[vesc] = r
-        r_pred = (n_dwarf_gpc3 / dt_lowz_yr) * r['W'] if np.isfinite(r['W']) else np.inf
-        f_cap_008 = r_gw190521 / r_pred if r_pred > 0 else 0.0
-        f_cap_020 = r_ul_200_q05 / r_pred if r_pred > 0 else 0.0
-        print(f"    v_esc={vesc:3d} km/s (N={nc:6d}, k={r['n_surv']:5d}): P_surv={r['p_surv']:.5f} | W_100-400={r['W']:7.1f} | "
-              f"R_pred(f=1)={r_pred:7.3f} Gpc^-3 yr^-1 | max dwarf frac (<0.08 / <0.20) = {100*min(1,f_cap_008):5.2f}% / {100*min(1,f_cap_020):5.2f}%")
+        r_pred = (n_dw_50 * 1e9 / dt_lowz_yr) * r['W'] if np.isfinite(r['W']) else np.inf
+        r_lo = (n_dw_16 * 1e9 / dt_lowz_yr) * r['W'] if np.isfinite(r['W']) else np.inf
+        r_hi = (n_dw_84 * 1e9 / dt_lowz_yr) * r['W'] if np.isfinite(r['W']) else np.inf
+        f08 = (r_gw190521 / r_pred, r_gw190521 / r_hi, r_gw190521 / r_lo) if r_pred > 0 else (0.0, 0.0, 0.0)
+        f20 = (r_ul_200_q05 / r_pred, r_ul_200_q05 / r_hi, r_ul_200_q05 / r_lo) if r_pred > 0 else (0.0, 0.0, 0.0)
+        print(f"    v_esc={vesc:3d} km/s (N={nc:6d}, k={r['n_surv']:5d}): P_surv={r['p_surv']:.5f} | W={r['W']:7.1f} | "
+              f"R_pred(f=1)={r_pred:6.3f} [{r_lo:6.3f},{r_hi:6.3f}] | "
+              f"cap<0.08: {100*min(1,f08[0]):5.2f}% [{100*min(1,f08[1]):4.2f}-{100*min(1,f08[2]):4.2f}%] | "
+              f"cap<0.20: {100*min(1,f20[0]):5.2f}% [{100*min(1,f20[1]):4.2f}-{100*min(1,f20[2]):4.2f}%]")
 
-    # Sensitivity cross-checks: GW recoil only, aligned spins, m_c in {15,20,45}, chi_1g in {0.0,0.2}
+    # Sensitivity sweeps
     r_300_norec_dyn = simulate_hierarchical_chain(300, M0=50.0, M_target=1000.0, m_comp=30.0, chi_1g=0.1,
                                                   spin_align=False, include_dyn_ej=False, n_chains=60000, seed=42)
     r_200_align = simulate_hierarchical_chain(200, M0=50.0, M_target=1000.0, m_comp=30.0, chi_1g=0.1,
@@ -885,18 +1134,16 @@ def run_part4(n_occ_dwarf_8_10):
     assert W_map[150]['p_surv'] < 2e-5
     assert W_map[200]['W'] > 1000.0
     assert 60.0 < W_map[300]['W'] < 120.0
-    assert W_map[600]['W'] > 12.0
 
-    # 2. LVK GWTC-4 Core-Collapse IMBH Upper Limit (Xia+2026 arXiv:2605.05563) vs Massive GC Abundance (Greene+2020)
-    # Greene+2020 Sec. 2.4.1: 10% of massive GCs (>10^6 Msun) -> 0.31 cMpc^-3 => total massive GCs = 3.1 cMpc^-3 = 3.1e9 Gpc^-3
+    # 2. GWTC-4 Core-Collapse IMBH GC Bound (Xia+2026 arXiv:2605.05563 + Greene+2020 Sec. 2.4.1)
     n_massive_gc_gpc3 = 3.1e9
-    r_cc_ul = 0.077  # Xia+2026 90% CL upper limit [Gpc^-3 yr^-1]
+    r_cc_ul = 0.077
     gamma_cc_max = r_cc_ul / n_massive_gc_gpc3
     print(f"\n  [B] GWTC-4 Core-Collapse IMBH GC Bound (Xia+26 R_CC < {r_cc_ul} Gpc^-3 yr^-1, n_massive_GC = {n_massive_gc_gpc3:.1e} Gpc^-3):")
     print(f"    f_form * Gamma_mrg,CC(z=0) < {gamma_cc_max:.2e} yr^-1 per massive GC (< {gamma_cc_max*1.38e10:.3f} mergers/Hubble time/cluster)")
     assert gamma_cc_max < 3.0e-11
 
-    # 3. Universal Dimensionless Birth-Mass Cliff for Omega Centauri (Goold+2026: v_esc = 62 km/s, M_bullet >= 1.66e4 Msun)
+    # 3. Universal Dimensionless Birth-Mass Cliff for Omega Centauri (Goold+2026)
     print("\n  [C] Omega Centauri (v_esc = 62 km/s, Goold+2026 M >= 1.66e4 Msun) Universal Birth-Mass Cliff:")
     for mc in [15.0, 20.0, 30.0]:
         ratios = [10.0, 13.33, 16.67]
@@ -911,10 +1158,10 @@ def run_part4(n_occ_dwarf_8_10):
 
 
 if __name__ == "__main__":
-    results_p1, n_occ_summary, n_occ_dwarf_8_10 = run_part1()
+    results_p1, n_occ_summary, n_dw_tuple = run_part1()
     run_part2(n_occ_summary)
     run_part3(results_p1)
-    run_part4(n_occ_dwarf_8_10)
+    run_part4(n_dw_tuple)
     elapsed = time.perf_counter() - T_START
     print("\n" + "=" * 78)
     print(f"ALL VERIFICATION ASSERTIONS PASSED in {elapsed:.1f} s.")

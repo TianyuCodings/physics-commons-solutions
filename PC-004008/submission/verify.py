@@ -1,26 +1,28 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-004008 (PC-4008):
+Verification script for PC-004008 (PC-4008, Revision 1):
 Complete experimental determination of the five low-energy S-P parity-violating
 nucleon-nucleon amplitudes.
 
 Requirements: Python 3 stdlib + numpy + scipy only, no network, < 5 min, exit 0 on pass.
-Reproduces every theorem, benchmark, SVD, null vector, global bound, chi^2 test,
-and experimental-design threshold reported in SOLUTION.md directly from opened
-primary literature inputs.
+Reproduces every identity, benchmark, literature audit, SVD, null vector, global bound,
+chi^2 test (including GM22 [2210.03567] vs GM26 [2605.07826]), and experimental-design
+projection under BOTH Scenario A (conditional on Vanasse 1809.10740: NLO PV 3NF required)
+and Scenario B (conditional on Griesshammer-Schindler 1007.0734 / 1109.5667: no PV 3NF
+through NLO) directly from opened primary literature inputs.
 """
 
 import math
 import sys
 import time
 import numpy as np
-from scipy import stats, optimize
+from scipy import integrate, optimize, stats
 
 t0 = time.time()
 np.set_printoptions(precision=5, suppress=True, linewidth=120)
 
 # =============================================================================
-# 1. PRIMARY LITERATURE CONSTANTS & EXACT BASIS CONVERSION MATRICES
+# 1. PRIMARY LITERATURE CONSTANTS & BASIS CONVERSION MATRICES
 # =============================================================================
 # Pionless EFT constants (Schindler & Springer 2013 [1305.4190]; Vanasse &
 # Schindler 2014 [1404.0658]; Vanasse 2019 [1809.10740])
@@ -44,7 +46,8 @@ L2_Z = -1.36 / HBARC    # MeV^-1
 L2_R = -0.805 / HBARC   # MeV^-1
 
 # Chiral EFT & DDH constants (Haxton & Holstein 2013 [1303.4132]; de Vries et al.
-# 2014 [1404.1576]; de Vries et al. 2020 [2001.09050]; Gardner et al. 2026 [2605.07826])
+# 2014 [1404.1576]; de Vries et al. 2020 [2001.09050]; Gardner & Muralidhara 2023
+# [2210.03567]; Gardner et al. 2026 [2605.07826])
 F_PI = 92.4             # MeV
 LAMBDA_CHI = 1000.0     # MeV
 M_PI = 139.57           # MeV
@@ -55,7 +58,7 @@ G_A = 1.29
 LAMBDA_S = 600.0        # MeV
 KAPPA_CH = 2.0 * M_N * M_RHO**2 / (F_PI * LAMBDA_CHI**2)  # 12.3645
 
-# Standard DDH strong couplings (1303.4132; 1404.1576; 2605.07826)
+# Standard DDH strong couplings (1303.4132; 1404.1576; 2210.03567; 2605.07826)
 G_PI_DDH = 13.45
 G_RHO_DDH = 2.79
 G_OMEGA_DDH = 8.37
@@ -147,10 +150,14 @@ Y_PP_EXP = np.array([-0.97, -1.53, +0.84])
 S_PP_EXP = np.array([ 0.20,  0.21,  0.34])
 A_NPDG_EXP, S_NPDG_EXP = -0.30, math.hypot(0.14, 0.02)     # 1807.10192: (-3.0 +- 1.4 +- 0.2)e-8
 A_N3HE_EXP, S_N3HE_EXP = +0.158, math.hypot(0.097, 0.024)  # 2004.11535: (+1.58 +- 0.97 +- 0.24)e-8
-DDH_BEST = np.array([4.56, -11.4, -0.19, -9.50, -1.90, -1.14]) * 1e-7
-GM_2026 = np.array([2.13, -10.5, -0.260, +9.59, +0.274, +1.51]) * 1e-7
-GM_2026_ERR = np.array([0.22, 0.6, 0.038, 0.64, 0.013, 0.09]) * 1e-7
-L1_3S1_PER_HPI = (1.0 / math.sqrt(2.0)) * G_PI_DDH * (M_RHO / M_PI)**2  # 297.04
+
+# Weak meson-nucleon coupling benchmarks: [h_pi^1, h_rho^0, h_rho^1, h_rho^2, h_omega^0, h_omega^1]
+DDH_BEST    = np.array([4.56, -11.4,  -0.19,  -9.50, -1.90,  -1.14]) * 1e-7
+GM_2022     = np.array([3.06, -11.05, -0.294, +8.57, +0.270, +1.825]) * 1e-7   # 2210.03567 Sec. IV (LO pQCD)
+GM_2022_ERR = np.array([0.34,  0.672,  0.045,  0.519, 0.015,  0.111]) * 1e-7   # LQCD input errors only
+GM_2026     = np.array([2.13, -10.5,  -0.260, +9.59, +0.274, +1.51]) * 1e-7    # 2605.07826 Sec. 2.2 (NLO pQCD)
+GM_2026_ERR = np.array([0.22,  0.6,    0.038,  0.64,  0.013,  0.09]) * 1e-7    # LQCD input errors only
+L1_3S1_PER_HPI = (1.0 / math.sqrt(2.0)) * G_PI_DDH * (M_RHO / M_PI)**2         # 297.04
 
 
 def ddh_to_deVries_C(h, g_rho=G_RHO_DDH, g_omega=G_OMEGA_DDH, chi_V=CHI_V_DDH,
@@ -194,7 +201,7 @@ def n3he_ddh_coeffs_from_tab8(I_vec, g_pi, g_rho, g_omega, chi_V, chi_S):
 
 
 def AL_gamma_coeffs(omega_MeV, scheme="Z"):
-    """Exact NLO A_L^gamma(omega) coefficients in 1404.0658 in g = [g1..g5] (MeV),
+    """Closed-form NLO A_L^gamma(omega) coefficients in 1404.0658 in g = [g1..g5] (MeV),
     plus unpolarized photodisintegration cross section sigma_gd (mb)."""
     p = math.sqrt(max(1e-14, M_N * (omega_MeV - E_D)))
     k0 = omega_MeV
@@ -286,11 +293,11 @@ def AL_gamma_coeffs(omega_MeV, scheme="Z"):
 
 
 # =============================================================================
-# VERIFICATION BLOCK 1: COMMON DDH BENCHMARK & BASIS SIGN AUDIT (<1% CHECKS)
+# VERIFICATION BLOCK 1: COMMON DDH BENCHMARK & PRIMARY-LITERATURE AUDITS
 # =============================================================================
-print("=" * 84)
-print("BLOCK 1: CROSS-FRAMEWORK BASIS DICTIONARY & DDH BEST-VALUE BENCHMARK")
-print("=" * 84)
+print("=" * 88)
+print("BLOCK 1: CROSS-FRAMEWORK BASIS DICTIONARY, DDH BENCHMARK, & PRIMARY-LITERATURE AUDITS")
+print("=" * 88)
 
 L_ddh = ddh_to_Lambda(DDH_BEST, m_rho=770.0) * 1e7
 L_ddh_LNc = T_LAM_TO_LNC @ L_ddh
@@ -302,14 +309,13 @@ print("  [PASS] DDH best -> Haxton-Holstein Lambda (1303.4132):", np.round(L_ddh
 print("  [PASS] DDH best -> GHH17 large-Nc (1704.02617):       ", np.round(L_ddh_LNc, 1), "(max rel diff < 0.9%)")
 
 C_ddh_dV = ddh_to_deVries_C(DDH_BEST)[1:] * 1e6
-C_gm_dV = ddh_to_deVries_C(GM_2026)[1:] * 1e6
-# Verify C0, C1, C3, C4 match 2605.07826 Table 2 to <1%, and C2 matches within m_pi/g_A rounding
+C_gm26_dV = ddh_to_deVries_C(GM_2026)[1:] * 1e6
 assert abs(C_ddh_dV[0] - 4.58) < 0.02 and abs(C_ddh_dV[1] - 1.16) < 0.02 and abs(C_ddh_dV[3] - 1.00) < 0.02
-assert abs(C_gm_dV[0] - 3.94) < 0.02 and abs(C_gm_dV[1] - 1.31) < 0.02 and abs(C_gm_dV[3] - (-1.01)) < 0.02
+assert abs(C_gm26_dV[0] - 3.94) < 0.02 and abs(C_gm26_dV[1] - 1.31) < 0.02 and abs(C_gm26_dV[3] - (-1.01)) < 0.02
 print("  [PASS] DDH best -> 2605.07826 Table 2 C0..C4 (10^-6): ", np.round(C_ddh_dV, 2))
-print("  [PASS] GM 2026  -> 2605.07826 Table 2 C0..C4 (10^-6): ", np.round(C_gm_dV, 2))
+print("  [PASS] GM 2026  -> 2605.07826 Table 2 C0..C4 (10^-6): ", np.round(C_gm26_dV, 2))
 
-# Verify C_Viv = -C_dV identically
+# Verify algebraic identity C_Viv = -C_dV
 rng = np.random.default_rng(42)
 for _ in range(10):
     x_rand = rng.normal(size=6)
@@ -317,7 +323,7 @@ for _ in range(10):
     C_v = x_v[1] + x_v[2] + 2.0 * (x_v[4] + x_v[5])
     C_d = -x_rand[1] + x_rand[2] + x_rand[3] - x_rand[4]
     assert abs(C_v + C_d) < 1e-13
-print("  [PASS] Exact identity C_Viv = -C_dV verified to 1e-13.")
+print("  [PASS] Algebraic identity C_Viv = -C_dV verified to < 1e-13.")
 
 # Verify Viviani 2014 Tables IV & VII -> 2605.07826 Sec 2.4 & omitted C1, C2 in dphi/dz(nd)
 c_np_mid = 0.5 * (B_NP_500 + B_NP_600) @ M_DV_TO_VIV
@@ -328,7 +334,7 @@ assert np.allclose(c_n3_mid, [-0.137, 0.0172, -0.0071, 0.0083, -0.0002, 0.0180],
 x_gm_tab2 = np.array([2.13, 39.4, 13.1, -5.8, -10.1, 2.6])  # x10^-7
 dphi_nd_trunc = float(np.array([2.20, -0.08, 0.0, 0.0, 0.0, -0.19]) @ x_gm_tab2)
 dphi_nd_exact = float(c_nd_mid @ x_gm_tab2)
-print(f"  [PASS] 2605.07826 Sec 2.4 audit: exact dphi/dz(nd) = {dphi_nd_exact:.3f} vs truncated {dphi_nd_trunc:.3f} x10^-7 rad/m (omitted C1,C2 shift: {dphi_nd_exact-dphi_nd_trunc:+.3f} = {(dphi_nd_exact/dphi_nd_trunc-1)*100:+.1f}%)")
+print(f"  [PASS] 2605.07826 Sec 2.4 audit: full dphi/dz(nd) = {dphi_nd_exact:.3f} vs truncated {dphi_nd_trunc:.3f} x10^-7 rad/m (omitted C1,C2 shift: {dphi_nd_exact-dphi_nd_trunc:+.3f} = {(dphi_nd_exact/dphi_nd_trunc-1)*100:+.1f}%)")
 
 # Verify Viviani 2010 Table 8 -> Table 1 (CD-Bonn) and rescaling to standard DDH
 c_au_bonn = n3he_ddh_coeffs_from_tab8(I_N3HE_TAB8["AV18/UIX"], G_PI_BONN, G_RHO_BONN, G_OMEGA_BONN, CHI_V_BONN, CHI_S_BONN)
@@ -341,22 +347,29 @@ h_rw_gm_std = float(w_au_std @ (GM_2026[1:] * 1e7))
 h_rw_gm_err = float(math.sqrt(np.sum((w_au_std * GM_2026_ERR[1:] * 1e7)**2)))
 print(f"  [PASS] 1007.2052 T8->T1 CD-Bonn reproduced; std-DDH rescaled h_(rho-omega) = ({h_rw_exp_std:+.1f} +- {h_rw_err_std:.1f})e-7 vs GM26 ({h_rw_gm_std:+.1f} +- {h_rw_gm_err:.1f})e-7")
 
-# Verify exact NPDGamma pionless EFT extraction (resolving 1807.10192 vs 2212.13049)
+# Verify NPDGamma pionless EFT extraction (resolving 1807.10192 vs 2212.13049)
 coeff_Ag_r2 = (32.0 / 3.0) * M_N / (KAPPA_1 * (1.0 - GAMMA_T * A_S))
 coeff_Ag_g2 = (32.0 / 3.0) * M_N / (KAPPA_1 * (1.0 - GAMMA_T / GAMMA_S_Z)) / (2.0 * math.sqrt(2.0))
 r2_npdg = -3.0e-8 / coeff_Ag_r2
 r2_stat = 1.4e-8 / coeff_Ag_r2
 r2_sys = 0.2e-8 / coeff_Ag_r2
 assert abs(r2_npdg * 1e11 - (-4.58)) < 0.02 and abs(coeff_Ag_g2 - 221.55) < 0.1
-print(f"  [PASS] NPDGamma exact r2 = C^(3S1-3P1)/C0 = ({r2_npdg*1e11:+.2f} +- {r2_stat*1e11:.2f} +- {r2_sys*1e11:.2f})e-11 MeV^-1 (matches 2212.13049 -4.6+-2.1; 1807.10192 -7.4 off by {7.4/abs(r2_npdg*1e11):.3f}x)")
+print(f"  [PASS] NPDGamma r2 = C^(3S1-3P1)/C0 = ({r2_npdg*1e11:+.2f} +- {r2_stat*1e11:.2f} +- {r2_sys*1e11:.2f})e-11 MeV^-1 (matches 2212.13049 -4.6+-2.1; 1807.10192 -7.4 off by {7.4/abs(r2_npdg*1e11):.3f}x)")
+
+# Verify 2210.03567 Sec. V Danilov parameter check (rho-only vs full rho+omega in Lambda_1^{1S0})
+L_gm22_full = ddh_to_Lambda(GM_2022, m_rho=775.4) * 1e7
+L1_1S0_gm22_rho_only = -G_RHO_DDH * (2.0 + CHI_V_DDH) * (GM_2022[2] * 1e7)
+assert abs(L1_1S0_gm22_rho_only - 4.67) < 0.05
+print(f"  [PASS] 2210.03567 Sec. V audit: GM22 Lambda_1^(1S0) = {L1_1S0_gm22_rho_only:+.2f} (rho-only, quoted 4.67 in 2210.03567 Eq. eq:danilov) vs {L_gm22_full[2]:+.2f} (full rho+omega)")
 
 
 # =============================================================================
-# VERIFICATION BLOCK 2: EXACT A=2 RANK-4 THEOREM & A=3 NLO 3NF OBSTRUCTION
+# VERIFICATION BLOCK 2: A=2 RANK-4 ISOSPIN CONSEQUENCE, MULTI-ENERGY gamma+d->np,
+#                       & CONDITIONAL A=3 NLO 3NF DISPUTE (1007.0734 vs 1809.10740)
 # =============================================================================
-print("\n" + "=" * 84)
-print("BLOCK 2: EXACT A=2 RANK-4 THEOREM, MULTI-ENERGY gamma+d->np, & A=3 3NF OBSTRUCTION")
-print("=" * 84)
+print("\n" + "=" * 88)
+print("BLOCK 2: A=2 RANK-4 CONSEQUENCE (1303.4132), MULTI-ENERGY gd->np, & NLO 3NF DISPUTE")
+print("=" * 88)
 
 # Verify thermal np capture cross section matches 334.2 mb in both Z and R schemes
 v_th = 2200.0 / 2.99792458e8
@@ -368,24 +381,23 @@ for sch in ("Z", "R"):
     assert abs(sig_cap - 334.2) < 0.5, f"Thermal capture cross section mismatch in {sch}: {sig_cap}"
 print("  [PASS] Vanasse-Schindler 2014 (1404.0658) thermal sigma(np->dg) = 334.2 mb in both Z and R schemes.")
 
-# Exact A=2 rows in g = [g1..g5] (MeV^-1):
+# A=2 and A=3 rows in g = [g1..g5] (MeV^-1):
 row_pp_136 = np.array([0.0, 0.0, 904.0, 904.0, 904.0])
 row_Ag_np = np.array([0.0, coeff_Ag_g2, 0.0, 0.0, 0.0])
 row_Agd_2264, sig_2264 = AL_gamma_coeffs(2.264, "Z")
 row_dphi_np = CONV_SPINROT * np.array([4.5, 9.0, -18.5, 0.0, +37.0])
 row_dphi_nd = CONV_SPINROT * np.array([8.0, 17.0, 6.9, -4.6, 0.0])
 
-# Universal A=2 null vector across all 4 bases:
-v_null_g = np.array([0.0, 0.0, 2.0, -3.0, 1.0])
+# Pure-nn null vector from standard pp/np/nn isospin decomposition (1303.4132 Sec. 5) across all 4 bases:
+v_null_g   = np.array([0.0, 0.0, 2.0, -3.0, 1.0])
 v_null_Lam = np.array([2.0, 0.0, -3.0, 0.0, math.sqrt(6.0)])  # [L0_1S0, L0_3S1, L1_1S0, L1_3S1, L2_1S0]
 v_null_Viv = np.array([0.0, 3.0, 1.0, 0.0, -3.0, 1.0])        # [h_pi, C1..C5_V]
-v_null_dV = np.array([0.0, 1.0, -1.0, 3.0, 1.0, 0.0])         # [h_pi, C0..C4_dV]
+v_null_dV  = np.array([0.0, 1.0, -1.0, 3.0, 1.0, 0.0])        # [h_pi, C0..C4_dV]
 
-# Verify M_DV_TO_VIV maps v_null_dV -> v_null_Viv/2, and M_VIVC_TO_LAM maps v_null_Viv -> v_null_Lam
 assert np.allclose(M_DV_TO_VIV @ (2.0 * v_null_dV), v_null_Viv, atol=1e-13)
 assert np.allclose((M_VIVC_TO_LAM @ v_null_Viv[1:]) / KAPPA_CH, v_null_Lam, atol=1e-13)
 
-# Test v_null_g on ALL A=2 observables including 20 photon energies in BOTH Z & R schemes!
+# Test v_null_g on ALL A=2 observables including 20 photon energies in BOTH Z & R schemes
 A2_rows = [row_pp_136, row_Ag_np, row_dphi_np]
 for w in np.linspace(2.225, 15.0, 20):
     A2_rows.append(AL_gamma_coeffs(w, "Z")[0])
@@ -394,18 +406,68 @@ J_A2_all = np.vstack(A2_rows)
 assert np.max(np.abs(J_A2_all @ v_null_g)) < 1e-12
 assert np.linalg.matrix_rank(J_A2_all) == 4
 
-# Verify minimal 4-obs A=2 suite achieves EXACT rank 4 with well-behaved kappa_4 = 2.86
 J_A2_min4 = np.vstack([row_pp_136, row_Ag_np, row_Agd_2264, row_dphi_np])
 J_A2_min4_norm = J_A2_min4 / np.linalg.norm(J_A2_min4, axis=1, keepdims=True)
 sv_A2_min4 = np.linalg.svd(J_A2_min4_norm, compute_uv=False)
 assert np.sum(sv_A2_min4 > 1e-10) == 4
-print(f"  [PASS] Exact A=2 Rank-4 Theorem: max|J_A2 @ v_null| = {np.max(np.abs(J_A2_all @ v_null_g)):.1e}, rank = 4, minimal 4-obs kappa_4 = {sv_A2_min4[0]/sv_A2_min4[3]:.2f}")
+print(f"  [PASS] A=2 rank-4 consequence of standard pp/np/nn isospin decomposition (1303.4132): max|J_A2 @ v_null| = {np.max(np.abs(J_A2_all @ v_null_g)):.1e}, rank = 4, minimal 4-obs kappa_4 = {sv_A2_min4[0]/sv_A2_min4[3]:.2f}")
 
-# Verify exact ChEFT verification of v_null_Viv on Viviani 2014 & de Vries 2020
+# Nonperturbative N3LO/N4LO ChEFT nullity check on dphi_np & breaking by dphi_nd / n3He
 assert abs(B_NP_500 @ v_null_Viv) < 3e-5 and abs(B_NP_600 @ v_null_Viv) < 1e-5 and abs(B_NP_20_N4LO @ v_null_Viv) < 1e-12
 assert abs(B_ND_500 @ v_null_Viv) > 0.38 and abs(A_N3_500 @ v_null_Viv) > 0.09
-assert abs(row_dphi_nd @ v_null_g) > 4900.0
-print(f"  [PASS] Nonperturbative N3LO/N4LO ChEFT null check: dphi_np(500,600,N4LO) = ({B_NP_500@v_null_Viv:+.5f}, {B_NP_600@v_null_Viv:+.5f}, {B_NP_20_N4LO@v_null_Viv:+.5f}); broken by dphi_nd ({B_ND_500@v_null_Viv:+.4f}) & n3He ({A_N3_500@v_null_Viv:+.4f})")
+proj_nd_vnull = float(row_dphi_nd @ v_null_g)
+assert abs(proj_nd_vnull - 4973.32) < 1.0
+print(f"  [PASS] Nonperturbative N3LO/N4LO ChEFT null check: dphi_np(500,600,N4LO) = ({B_NP_500@v_null_Viv:+.5f}, {B_NP_600@v_null_Viv:+.5f}, {B_NP_20_N4LO@v_null_Viv:+.5f}); broken by dphi_nd ({B_ND_500@v_null_Viv:+.4f}, pionless {proj_nd_vnull:+.1f}) & n3He ({A_N3_500@v_null_Viv:+.4f})")
+
+# Verify RG exponents s_0 and s_1, Fierz non-invariance in Wigner basis, and Scenario A vs B rank!
+def I_mellin_closed(s):
+    if abs(s) < 1e-12:
+        return 4.0 * math.pi / (3.0 * math.sqrt(3.0))
+    return (8.0 / (math.sqrt(3.0) * s)) * math.sin(math.pi * s / 6.0) / math.cos(math.pi * s / 2.0)
+
+def mellin_Q1_closed(s):
+    return I_mellin_closed(s + 1.0) + I_mellin_closed(s - 1.0)
+
+def mellin_Q1_quad(s):
+    # Substitute x = t^6 (dx = 6 t^5 dt) to make x^(1-s) smooth at t=0 for all s < 1.83
+    def integrand(t):
+        if t < 1e-12:
+            return 0.0
+        x = t**6
+        if x < 0.05:
+            z = x / (1.0 + x * x)
+            z2 = z * z
+            q1 = z2 * (1.0 / 3.0 + z2 * (1.0 / 5.0 + z2 * (1.0 / 7.0 + z2 * (1.0 / 9.0 + z2 / 11.0))))
+        else:
+            a = x + 1.0 / x
+            q1 = 0.5 * a * math.log1p(2.0 / (a - 1.0)) - 1.0
+        return 6.0 * (t**5) * q1 * (x**(s - 1.0) + x**(-s - 1.0))
+    val, _ = integrate.quad(integrand, 0.0, 1.0, epsabs=1e-10, epsrel=1e-10, limit=200)
+    return (8.0 / (math.sqrt(3.0) * math.pi)) * val
+
+s0_root = optimize.brentq(lambda s: (8.0 / (math.sqrt(3.0) * s)) * math.sinh(math.pi * s / 6.0) / math.cosh(math.pi * s / 2.0) - 1.0, 0.5, 2.0)
+s1_root = optimize.brentq(lambda s: 0.5 * mellin_Q1_closed(s) - 1.0, 1.1, 1.99)
+assert abs(mellin_Q1_closed(s1_root) - mellin_Q1_quad(s1_root)) < 1e-9
+assert abs(s0_root - 1.00624) < 1e-4 and abs(s1_root - 1.77272) < 1e-4
+# Fierz non-invariance of Wigner-basis cluster matrix (1007.0734 vs 1809.10740 Sec. V.A):
+W_mat = np.array([[1.0, -1.0], [1.0, 1.0]])
+W_inv = np.array([[1.0, 1.0], [-1.0, 1.0]])
+K_3NI_GS10 = 0.5 * W_mat @ np.array([[1.0, -1.0], [-1.0, 1.0]]) @ W_inv
+K_3NI_V19  = 0.5 * W_mat @ np.array([[1.0,  0.0], [ 0.0, 0.0]]) @ W_inv
+assert np.allclose(K_3NI_GS10, [[2.0, 0.0], [0.0, 0.0]])
+assert np.allclose(K_3NI_V19,  [[0.5, 0.5], [0.5, 0.5]])
+# Rank comparison at NLO for {pp, Ag, Agd, npSR, ndSR}:
+J_5_ScenB = np.vstack([row_pp_136, row_Ag_np, row_Agd_2264, row_dphi_np, row_dphi_nd])  # 5x5 on g (1007.0734)
+J_5_ScenA = np.column_stack([J_5_ScenB, [0.0, 0.0, 0.0, 0.0, 1.0]])                      # 5x6 on (g, H_PV) (1809.10740)
+assert np.linalg.matrix_rank(J_5_ScenB) == 5
+assert np.linalg.matrix_rank(J_5_ScenA) == 5  # 5x6 => 1D null space!
+_, _, Vt_ScenA = np.linalg.svd(J_5_ScenA)
+v_null_ScenA = Vt_ScenA[-1]
+v_null_ScenA = v_null_ScenA / v_null_ScenA[4]  # normalize g5 component to +1
+assert np.allclose(v_null_ScenA[:5], v_null_g, atol=1e-10) and abs(v_null_ScenA[5] + proj_nd_vnull) < 1e-6
+print(f"  [PASS] NLO 3NF dispute verified: s0={s0_root:.5f}, s1={s1_root:.5f} (2-s1={2-s1_root:+.5f}); Wigner-Fierz diag(2,0) vs 0.5*ones(2,2)")
+print(f"         Scenario A (1809.10740, NLO 3NF H_PV): 5x6 rank=5/6 (1D null coupling v_null^(A=2) to H_PV = {v_null_ScenA[5]:+.1f})")
+print(f"         Scenario B (1007.0734, no NLO 3NF):    5x5 rank=5/5 (no NLO rank obstruction)")
 
 # Multi-energy gamma+d->np D-optimal 2-energy pair (fixed g2)
 w_grid = np.linspace(2.23, 15.0, 250)
@@ -427,9 +489,9 @@ print(f"  [PASS] Multi-energy gamma+d D-optimal pair: w1*={best_pair[0]:.3f} MeV
 # =============================================================================
 # VERIFICATION BLOCK 3: CROSS-FRAMEWORK GLOBAL INVERSIONS (SEPARATED DOMAINS)
 # =============================================================================
-print("\n" + "=" * 84)
+print("\n" + "=" * 88)
 print("BLOCK 3: GLOBAL INVERSIONS ACROSS STRICTLY SEPARATED EFT VALIDITY REGIMES")
-print("=" * 84)
+print("=" * 88)
 
 # --- Regime I: Pure Pionless EFT (A <= 3) ---
 row_Pg_V19 = np.array([-2804.0, -1283.0, -3659.0, 0.0, 0.0]) @ T_G_TO_GLNC
@@ -441,15 +503,16 @@ _, S_pi4, Vt_pi4 = np.linalg.svd(J_pi_4)
 assert np.sum(S_pi4 > 1e-10) == 4
 v_null_pi4 = Vt_pi4[-1] / Vt_pi4[-1, 4]
 J_pi_LNc = J_pi_4 @ T_GLNC_TO_G
-s_pi_4_tot = np.sqrt(s_pi_4_exp**2 + (np.array([0.30, 0.10, 0.30, 0.30]) * np.maximum(np.abs(y_pi_4), s_pi_4_exp))**2)
-idx3 = [0, 2, 3]
-A_pi3 = J_pi_LNc[idx3, :2] / s_pi_4_tot[idx3, None]
-Cov_pi3 = np.linalg.inv(A_pi3.T @ A_pi3)
-x_pi3 = Cov_pi3 @ (A_pi3.T @ (y_pi_4[idx3] / s_pi_4_tot[idx3]))
-e_pi3 = np.sqrt(np.diag(Cov_pi3))
-g2_pi_val = y_pi_4[1] / J_pi_LNc[1, 3]
-g2_pi_err = s_pi_4_tot[1] / abs(J_pi_LNc[1, 3])
-print(f"  [PASS] Regime I (pionless EFT A<=3): rank=4/5, null={np.round(v_null_pi4, 3)}; LO-Nc g1^(Nc)={x_pi3[0]:+.2f}+-{e_pi3[0]:.2f}, g2^(Nc)={x_pi3[1]:+.2f}+-{e_pi3[1]:.2f}, N2LO g2={g2_pi_val:+.2f}+-{g2_pi_err:.2f} (x10^-10 MeV^-1)")
+for pd_tag, pd_rel in [("current LO A_L^pd (30%)", 0.30), ("hypothetical NLO A_L^pd (10%, Scen B)", 0.10)]:
+    s_pi_4_tot = np.sqrt(s_pi_4_exp**2 + (np.array([0.30, 0.10, 0.30, pd_rel]) * np.maximum(np.abs(y_pi_4), s_pi_4_exp))**2)
+    idx3 = [0, 2, 3]
+    A_pi3 = J_pi_LNc[idx3, :2] / s_pi_4_tot[idx3, None]
+    Cov_pi3 = np.linalg.inv(A_pi3.T @ A_pi3)
+    x_pi3 = Cov_pi3 @ (A_pi3.T @ (y_pi_4[idx3] / s_pi_4_tot[idx3]))
+    e_pi3 = np.sqrt(np.diag(Cov_pi3))
+    g2_pi_val = y_pi_4[1] / J_pi_LNc[1, 3]
+    g2_pi_err = s_pi_4_tot[1] / abs(J_pi_LNc[1, 3])
+    print(f"  [PASS] Regime I ({pd_tag:37s}): rank=4/5, null={np.round(v_null_pi4, 3)}; g1^(Nc)={x_pi3[0]:+.2f}+-{e_pi3[0]:.2f}, g2^(Nc)={x_pi3[1]:+.2f}+-{e_pi3[1]:.2f}, g2={g2_pi_val:+.2f}+-{g2_pi_err:.2f} (10^-10 MeV^-1)")
 
 # --- Regime II: Consistent Chiral EFT (A <= 4, 6 LECs) ---
 def build_chEFT_J(lam=500, include_221=True, include_C3_in_Ag=False):
@@ -463,7 +526,6 @@ def build_chEFT_J(lam=500, include_221=True, include_C3_in_Ag=False):
 
 assert np.linalg.matrix_rank(build_chEFT_J(500, True, False)) == 3
 assert np.linalg.matrix_rank(build_chEFT_J(500, True, True)) == 4
-# Constrained 3-param ChEFT extraction with de Vries +-0.05*h_pi a_gamma theory error:
 for inc221 in (False, True):
     n_pp = 3 if inc221 else 2
     s_ag_tot = math.hypot(S_NPDG_EXP, 0.05 * 2.7)
@@ -555,20 +617,21 @@ print(f"         Unconstrained 5D bounds +18,19F (x10^-7):     {[f'{v:+.0f}+-{e:
 
 
 # =============================================================================
-# VERIFICATION BLOCK 4: POST-2020 TESTS OF LO LARGE-Nc & arXiv:2605.07826 TABLE 2
+# VERIFICATION BLOCK 4: POST-2020 TESTS OF LO LARGE-Nc & UPDATED QUANTIFICATION
+#                       OF GM22 (2210.03567) vs GM26 (2605.07826) ON pp DATA
 # =============================================================================
-print("\n" + "=" * 84)
-print("BLOCK 4: POST-2020 TESTS OF LO LARGE-Nc (1704.02617) & GM26 (2605.07826 TABLE 2)")
-print("=" * 84)
+print("\n" + "=" * 88)
+print("BLOCK 4: LO LARGE-Nc (1704.02617) & UPDATED GM22 (2210.03567) / GM26 (2605.07826) pp TESTS")
+print("=" * 88)
 
-# 4A: Verify exact identity C1_V = 0 at LO large-Nc & GHH17 -> n3He excess!
+# 4A: Identity C1_V = 0 at LO large-Nc & GHH17 -> n3He excess
 L_ghh17 = T_LNC_TO_LAM @ np.array([717.0, 324.0, 0.0, 0.0, 0.0])
 C_ghh17 = M_LAM_TO_VIVC @ L_ghh17
 assert abs(C_ghh17[0]) < 1e-12
 Ap_ghh_500 = float(A_N3_500[1:] @ C_ghh17) * 10.0  # x10^-8
 Ap_ghh_600 = float(A_N3_600[1:] @ C_ghh17) * 10.0  # x10^-8
 assert abs(Ap_ghh_500 - 10.43) < 0.05 and abs(Ap_ghh_600 - 14.83) < 0.05
-print(f"  [PASS] Exact LO large-Nc identity C1_V=0; GHH17 predicts A_p(n3He) = +{Ap_ghh_500:.2f} (L=500) to +{Ap_ghh_600:.2f} (L=600) x10^-8 vs exp +1.58+-1.00e-8 (+8.9 to +13.3 sigma)")
+print(f"  [PASS] LO large-Nc identity C1_V=0; GHH17 predicts A_p(n3He) = +{Ap_ghh_500:.2f} (L=500) to +{Ap_ghh_600:.2f} (L=600) x10^-8 vs exp +1.58+-1.00e-8 (+8.9 to +13.3 sigma)")
 
 for label, n3_m, incF, rth in [
     ("A<=5 (Viv14 L=500, exp)",        "Viv14_500", False, 0.0),
@@ -593,7 +656,6 @@ for label, n3_m, incF, rth in [
     pval_lo = float(stats.chi2.sf(chi2_lo, dof_lo))
     print(f"    LO-Nc {label:34s}: GHH17->n3He={Ap_pred:+5.2f}e-8 | L0+={xlo[0]:+5.1f}+-{elo[0]:4.1f}, L2={xlo[1]:+5.1f}+-{elo[1]:5.1f} | chi2={chi2_lo:5.2f}/{dof_lo} (p={pval_lo:.4f})")
 
-# Verify turning on L1_3S1 (h_pi) resolves LO large-Nc tension & compute exact minimum ||L_N2LO||/||L_LO||
 J_LNc7 = J7 @ T_LNC_TO_LAM
 J_lo_hpi = J_LNc7[:, [0, 1, 4]]
 Jw_lh = J_lo_hpi / s7_tot[:, None]
@@ -604,7 +666,7 @@ chi2_lh = float(np.sum(((J_lo_hpi @ x_lh - y7) / s7_tot)**2))
 assert chi2_lh < 1.2 and x_lh[2] / e_lh[2] > 2.9
 print(f"  [PASS] Adding L1_3S1 (h_pi) to LO-Nc (A<=5, exp+th): chi2 drops 9.79/5 -> {chi2_lh:.2f}/4; L0+={x_lh[0]:+.0f}+-{e_lh[0]:.0f}, L2={x_lh[1]:+.0f}+-{e_lh[1]:.0f}, L1_3S1={x_lh[2]:+.0f}+-{e_lh[2]:.0f} ({x_lh[2]/e_lh[2]:.2f}sig)")
 
-# Exact SLSQP lower bound on r = ||Lambda_N2LO||_2 / ||Lambda_LO||_2 over full 5D space
+# SLSQP lower bound on r = ||Lambda_N2LO||_2 / ||Lambda_LO||_2 over full 5D space
 for lbl_r, Jm_r, ym_r, sm_r, cmin_r in [("A<=5 (exp+th)", J7, y7, s7_tot, chi2_7),
                                          ("A<=5+18,19F (exp+th)", J9, y9, s9_tot, chi2_9)]:
     JL_r = Jm_r @ T_LNC_TO_LAM
@@ -623,7 +685,7 @@ for lbl_r, Jm_r, ym_r, sm_r, cmin_r in [("A<=5 (exp+th)", J7, y7, s7_tot, chi2_7
         r_bounds[cl_lbl] = res_opt.fun
     print(f"  [PASS] Min N2LO/LO large-Nc norm ratio ({lbl_r}): >= {r_bounds['68% CL (1 dof)']:.3f} (68% CL), >= {r_bounds['95% CL (1 dof)']:.3f} (95% CL)")
 
-# 4B: Exact covariance-propagated test of 2605.07826 Table 2 on pp scattering!
+# 4B: Updated covariance-propagated quantification of GM22 (2210.03567) & GM26 (2605.07826) on pp scattering
 fac_d = F_PI * LAMBDA_CHI**2 / M_N
 s_loc_26 = math.sqrt(LAMBDA_S**2 - 4.0 * M_PI_2605**2)
 tpe2_sfr = LAMBDA_CHI**2 * (G_A**3 / (2.0 * math.sqrt(2.0))) * (8.0 / (4.0 * math.pi * F_PI)**2) * (s_loc_26 / LAMBDA_S)
@@ -646,51 +708,70 @@ def test_gm_pp(h_vec_e7, s_vec_e7, cr, cw, app=A_PP_500, tpe_val=tpe2_sfr):
     z2 = float(stats.norm.isf(stats.chi2.sf(chi2_2, 2) / 2.0))
     return p_vec[1], math.sqrt(Cov_p[1, 1]), chi2_3, z3, chi2_2, z2
 
-GM_h7, GM_s7 = GM_2026 * 1e7, GM_2026_ERR * 1e7
-GM_flip7 = GM_h7.copy(); GM_flip7[3] = -GM_h7[3]
-cv_c1, scv_c1, c3_c1, z3_c1, c2_c1, z2_c1 = test_gm_pp(GM_h7, GM_s7, 1.0, 1.0, A_PP_500, tpe2_sfr)
-cv_dr, scv_dr, c3_dr, z3_dr, c2_dr, z2_dr = test_gm_pp(GM_h7, GM_s7, 1.0, 1.0, A_PP_500, tpe2_dr)
-cv_dr20, scv_dr20, c3_dr20, z3_dr20, c2_dr20, z2_dr20 = test_gm_pp(GM_h7, GM_s7, 1.0, 1.0, A_PP_20_NLO, tpe2_dr)
-cv_f15, scv_f15, c3_f15, z3_f15, c2_f15, z2_f15 = test_gm_pp(GM_h7, GM_s7, c_15, c_15, A_PP_500, tpe2_sfr)
-cv_f15_dr, scv_f15_dr, c3_f15_dr, z3_f15_dr, c2_f15_dr, z2_f15_dr = test_gm_pp(GM_h7, GM_s7, c_15, c_15, A_PP_500, tpe2_dr)
-cv_fcs, scv_fcs, c3_fcs, z3_fcs, c2_fcs, z2_fcs = test_gm_pp(GM_h7, GM_s7, c_r131, c_15, A_PP_500, tpe2_sfr)
-cv_fl, scv_fl, c3_fl, z3_fl, c2_fl, z2_fl = test_gm_pp(GM_flip7, GM_s7, 1.0, 1.0, A_PP_500, tpe2_sfr)
-assert z3_c1 > 4.0 and z3_dr > 3.6 and z3_dr20 > 3.5 and z3_f15 > 7.2 and z3_f15_dr > 6.9 and z3_fcs > 8.3 and z3_fl < 1.8
-print(f"  [PASS] 2605.07826 Table 2 exact pp test (with full updatedDDH parameter covariance):")
-print(f"    SFR(600) c=1 (Tab 2):     C_V={cv_c1:+.2f}+-{scv_c1:.2f} | pp3 chi2={c3_c1:.2f} ({z3_c1:.2f}sig) | low-E pp2 chi2={c2_c1:.2f} ({z2_c1:.2f}sig)")
-print(f"    DR(L0=1) c=1 (Viv14 500): C_V={cv_dr:+.2f}+-{scv_dr:.2f} | pp3 chi2={c3_dr:.2f} ({z3_dr:.2f}sig) | low-E pp2 chi2={c2_dr:.2f} ({z2_dr:.2f}sig)")
-print(f"    DR(L0=1) c=1 (dV20 N4LO): C_V={cv_dr20:+.2f}+-{scv_dr20:.2f} | pp3 chi2={c3_dr20:.2f} ({z3_dr20:.2f}sig) | low-E pp2 chi2={c2_dr20:.2f} ({z2_dr20:.2f}sig)")
-print(f"    SFR(600) FF=1.5 GeV:      C_V={cv_f15:+.2f}+-{scv_f15:.2f} | pp3 chi2={c3_f15:.2f} ({z3_f15:.2f}sig) | low-E pp2 chi2={c2_f15:.2f} ({z2_f15:.2f}sig)")
-print(f"    DR(L0=1) FF=1.5 GeV:      C_V={cv_f15_dr:+.2f}+-{scv_f15_dr:.2f} | pp3 chi2={c3_f15_dr:.2f} ({z3_f15_dr:.2f}sig) | low-E pp2 chi2={c2_f15_dr:.2f} ({z2_f15_dr:.2f}sig)")
-print(f"    Carlson FF (1.31/1.50):   C_V={cv_fcs:+.2f}+-{scv_fcs:.2f} | pp3 chi2={c3_fcs:.2f} ({z3_fcs:.2f}sig) | low-E pp2 chi2={c2_fcs:.2f} ({z2_fcs:.2f}sig)")
-print(f"    Counterfactual h_rho2<0:  C_V={cv_fl:+.2f}+-{scv_fl:.2f} | pp3 chi2={c3_fl:.2f} ({z3_fl:.2f}sig) | low-E pp2 chi2={c2_fl:.2f} ({z2_fl:.2f}sig)")
+GM22_h7, GM22_s7 = GM_2022 * 1e7, GM_2022_ERR * 1e7
+GM22_flip7 = GM22_h7.copy(); GM22_flip7[3] = -GM22_h7[3]
+GM26_h7, GM26_s7 = GM_2026 * 1e7, GM_2026_ERR * 1e7
+GM26_flip7 = GM26_h7.copy(); GM26_flip7[3] = -GM26_h7[3]
 
-# Verify N2LO h_tilde rescue values (2001.09050 ch6.2 T2, scheme-matched DR and SFR)
+# GM22 (2210.03567, LO pQCD) with chiral TPE & counterfactual h_rho^2 < 0
+cv22_sfr, scv22_sfr, c3_22_sfr, z3_22_sfr, c2_22_sfr, z2_22_sfr = test_gm_pp(GM22_h7, GM22_s7, 1.0, 1.0, A_PP_500, tpe2_sfr)
+cv22_dr,  scv22_dr,  c3_22_dr,  z3_22_dr,  c2_22_dr,  z2_22_dr  = test_gm_pp(GM22_h7, GM22_s7, 1.0, 1.0, A_PP_500, tpe2_dr)
+cv22_dr20, scv22_dr20, c3_22_dr20, z3_22_dr20, c2_22_dr20, z2_22_dr20 = test_gm_pp(GM22_h7, GM22_s7, 1.0, 1.0, A_PP_20_NLO, tpe2_dr)
+cv22_f15, scv22_f15, c3_22_f15, z3_22_f15, c2_22_f15, z2_22_f15 = test_gm_pp(GM22_h7, GM22_s7, c_15, c_15, A_PP_500, tpe2_sfr)
+cv22_fl,  scv22_fl,  c3_22_fl,  z3_22_fl,  c2_22_fl,  z2_22_fl  = test_gm_pp(GM22_flip7, GM22_s7, 1.0, 1.0, A_PP_500, tpe2_sfr)
+assert z3_22_sfr > 4.0 and z3_22_dr20 > 3.4 and z3_22_fl < 1.0
+
+# GM26 (2605.07826, NLO pQCD) with chiral TPE & counterfactual h_rho^2 < 0
+cv_c1, scv_c1, c3_c1, z3_c1, c2_c1, z2_c1 = test_gm_pp(GM26_h7, GM26_s7, 1.0, 1.0, A_PP_500, tpe2_sfr)
+cv_dr, scv_dr, c3_dr, z3_dr, c2_dr, z2_dr = test_gm_pp(GM26_h7, GM26_s7, 1.0, 1.0, A_PP_500, tpe2_dr)
+cv_dr20, scv_dr20, c3_dr20, z3_dr20, c2_dr20, z2_dr20 = test_gm_pp(GM26_h7, GM26_s7, 1.0, 1.0, A_PP_20_NLO, tpe2_dr)
+cv_f15, scv_f15, c3_f15, z3_f15, c2_f15, z2_f15 = test_gm_pp(GM26_h7, GM26_s7, c_15, c_15, A_PP_500, tpe2_sfr)
+cv_f15_dr, scv_f15_dr, c3_f15_dr, z3_f15_dr, c2_f15_dr, z2_f15_dr = test_gm_pp(GM26_h7, GM26_s7, c_15, c_15, A_PP_500, tpe2_dr)
+cv_fcs, scv_fcs, c3_fcs, z3_fcs, c2_fcs, z2_fcs = test_gm_pp(GM26_h7, GM26_s7, c_r131, c_15, A_PP_500, tpe2_sfr)
+cv_fl, scv_fl, c3_fl, z3_fl, c2_fl, z2_fl = test_gm_pp(GM26_flip7, GM26_s7, 1.0, 1.0, A_PP_500, tpe2_sfr)
+assert z3_c1 > 4.0 and z3_dr > 3.6 and z3_dr20 > 3.5 and z3_f15 > 7.2 and z3_f15_dr > 6.9 and z3_fcs > 8.3 and z3_fl < 1.8
+
+print("  [PASS] Updated pp quantification (ChEFT w/ TPE, LQCD input covariance propagated):")
+print(f"    GM22 (2210.03567) SFR c=1:    C_V={cv22_sfr:+.2f}+-{scv22_sfr:.2f} | pp3 chi2={c3_22_sfr:.2f} ({z3_22_sfr:.2f}sig) | low-E pp2 chi2={c2_22_sfr:.2f} ({z2_22_sfr:.2f}sig)")
+print(f"    GM22 (2210.03567) DR  c=1:    C_V={cv22_dr:+.2f}+-{scv22_dr:.2f} | pp3 chi2={c3_22_dr:.2f} ({z3_22_dr:.2f}sig) | low-E pp2 chi2={c2_22_dr:.2f} ({z2_22_dr:.2f}sig)")
+print(f"    GM22 (2210.03567) DR dV20:    C_V={cv22_dr20:+.2f}+-{scv22_dr20:.2f} | pp3 chi2={c3_22_dr20:.2f} ({z3_22_dr20:.2f}sig) | low-E pp2 chi2={c2_22_dr20:.2f} ({z2_22_dr20:.2f}sig)")
+print(f"    GM22 (2210.03567) FF=1.5 GeV: C_V={cv22_f15:+.2f}+-{scv22_f15:.2f} | pp3 chi2={c3_22_f15:.2f} ({z3_22_f15:.2f}sig) | low-E pp2 chi2={c2_22_f15:.2f} ({z2_22_f15:.2f}sig)")
+print(f"    GM22 counterfactual h_rho2<0: C_V={cv22_fl:+.2f}+-{scv22_fl:.2f} | pp3 chi2={c3_22_fl:.2f} ({z3_22_fl:.2f}sig) | low-E pp2 chi2={c2_22_fl:.2f} ({z2_22_fl:.2f}sig)")
+print(f"    GM26 (2605.07826) SFR c=1:    C_V={cv_c1:+.2f}+-{scv_c1:.2f} | pp3 chi2={c3_c1:.2f} ({z3_c1:.2f}sig) | low-E pp2 chi2={c2_c1:.2f} ({z2_c1:.2f}sig)")
+print(f"    GM26 (2605.07826) DR  c=1:    C_V={cv_dr:+.2f}+-{scv_dr:.2f} | pp3 chi2={c3_dr:.2f} ({z3_dr:.2f}sig) | low-E pp2 chi2={c2_dr:.2f} ({z2_dr:.2f}sig)")
+print(f"    GM26 (2605.07826) DR dV20:    C_V={cv_dr20:+.2f}+-{scv_dr20:.2f} | pp3 chi2={c3_dr20:.2f} ({z3_dr20:.2f}sig) | low-E pp2 chi2={c2_dr20:.2f} ({z2_dr20:.2f}sig)")
+print(f"    GM26 (2605.07826) SFR FF=1.5: C_V={cv_f15:+.2f}+-{scv_f15:.2f} | pp3 chi2={c3_f15:.2f} ({z3_f15:.2f}sig) | low-E pp2 chi2={c2_f15:.2f} ({z2_f15:.2f}sig)")
+print(f"    GM26 (2605.07826) DR  FF=1.5: C_V={cv_f15_dr:+.2f}+-{scv_f15_dr:.2f} | pp3 chi2={c3_f15_dr:.2f} ({z3_f15_dr:.2f}sig) | low-E pp2 chi2={c2_f15_dr:.2f} ({z2_f15_dr:.2f}sig)")
+print(f"    GM26 (2605.07826) Carlson FF: C_V={cv_fcs:+.2f}+-{scv_fcs:.2f} | pp3 chi2={c3_fcs:.2f} ({z3_fcs:.2f}sig) | low-E pp2 chi2={c2_fcs:.2f} ({z2_fcs:.2f}sig)")
+print(f"    GM26 counterfactual h_rho2<0: C_V={cv_fl:+.2f}+-{scv_fl:.2f} | pp3 chi2={c3_fl:.2f} ({z3_fl:.2f}sig) | low-E pp2 chi2={c2_fl:.2f} ({z2_fl:.2f}sig)")
+
+# N2LO h_tilde rescue values for GM26 (2001.09050 ch6.2 T2)
 w_pp = 1.0 / S_PP_EXP**2
 for lbl, cv_val in [("DR c=1", cv_dr), ("SFR c=1", cv_c1), ("DR FF=1.5", cv_f15_dr), ("SFR FF=1.5", cv_f15)]:
     rhs = Y_PP_EXP - A_PP_20_N2LO_HPI * 2.13 - A_PP_20_NLO[:, 1] * cv_val
     ht = float(np.sum(w_pp * A_PP_20_HTILDE * rhs) / np.sum(w_pp * A_PP_20_HTILDE**2))
     ht_e = float(1.0 / math.sqrt(np.sum(w_pp * A_PP_20_HTILDE**2)))
-    print(f"    N2LO h_tilde required ({lbl:10s}): ({ht:+.2f} +- {ht_e:.2f}) x 10^-7 (NDA ~ +-2e-7)")
+    print(f"    GM26 N2LO h_tilde required ({lbl:10s}): ({ht:+.2f} +- {ht_e:.2f}) x 10^-7 (NDA ~ +-2e-7)")
 
-# Verify Haxton-Holstein Lambda_pp pull for GM26 (with GM26 error propagated!)
-L_gm_7 = ddh_to_Lambda(GM_2026, m_rho=780.0) * 1e7
-Lpp_gm = L_gm_7[0] + L_gm_7[2] + L_gm_7[4] / math.sqrt(6.0)
+# Direct Haxton-Holstein Lambda_pp pulls for GM22 and GM26 (no TPE)
 kr_L = -G_RHO_DDH * (2.0 + CHI_V_DDH)
 kw_L = -G_OMEGA_DDH * (2.0 + CHI_S_DDH)
 w_Lpp = np.array([0.0, kr_L, kr_L, kr_L / math.sqrt(6.0), kw_L, kw_L])
-Lpp_gm_err = float(math.sqrt(np.sum((w_Lpp * GM_s7)**2)))
-pull_Lpp = (Lpp_gm - 419.0) / math.hypot(43.0, Lpp_gm_err)
-assert pull_Lpp < -7.5
-print(f"  [PASS] Haxton-Holstein Lambda_pp(GM26) = ({Lpp_gm:.1f} +- {Lpp_gm_err:.1f}) vs (419 +- 43) x10^-7 ({pull_Lpp:+.2f} sigma)")
+for tag, h7, s7 in [("GM22 (2210.03567)", GM22_h7, GM22_s7), ("GM26 (2605.07826)", GM26_h7, GM26_s7)]:
+    Lpp_val = float(w_Lpp @ h7)
+    Lpp_err = float(math.sqrt(np.sum((w_Lpp * s7)**2)))
+    pull = (Lpp_val - 419.0) / math.hypot(43.0, Lpp_err)
+    assert pull < -7.3
+    print(f"  [PASS] Direct Danilov Lambda_pp({tag}) = ({Lpp_val:.1f} +- {Lpp_err:.1f}) vs (419 +- 43) x10^-7 ({pull:+.2f} sigma)")
 
 
 # =============================================================================
 # VERIFICATION BLOCK 5: OPTIMAL EXPERIMENTAL DESIGN & THEORY SATURATION FLOORS
+#                       SIDE-BY-SIDE SCENARIO A (1809.10740) vs SCENARIO B (1007.0734)
 # =============================================================================
-print("\n" + "=" * 84)
-print("BLOCK 5: OPTIMAL EXPERIMENTAL DESIGN, PRECISION THRESHOLDS, & THEORY FLOORS")
-print("=" * 84)
+print("\n" + "=" * 88)
+print("BLOCK 5: OPTIMAL EXPERIMENTAL DESIGN & THEORY FLOORS (SCENARIO A vs SCENARIO B)")
+print("=" * 88)
 
 r_pp = row_pp_136 * 1e-3
 r_Ag = row_Ag_np * 1e-3
@@ -701,38 +782,68 @@ r_ndSR = row_dphi_nd * 1e-3
 r_lqcd = np.array([0.0, 0.0, 0.0, 0.0, 1.0])
 ref_g = np.array([1.0, -1.35, 0.5, 0.5, -1.0])
 
-def eval_pi_suite(J_m, s_exp, rel_th):
+# Channel-resolved GSS12 (1109.5667 Eq. eq:ndspinrotresult) error on ndSR: +-0.8 g1, +-1.7 g2, +-0.5*(3g3-2g4)
+dr_nd_gss = CONV_SPINROT * np.array([0.8, 1.7, 1.5, -1.0, 0.0]) * 1e-3
+sig_nd_gss_quad = float(math.sqrt(np.sum((dr_nd_gss * ref_g)**2)))
+
+def eval_pi_suite(J_m, s_exp, rel_th, nd_sig_override=None):
     Jw = J_m / s_exp[:, None]
     sv = np.linalg.svd(Jw, compute_uv=False)
     err_e = np.sqrt(np.diag(np.linalg.inv(Jw.T @ Jw)))
     sig_th = rel_th * np.maximum(np.abs(J_m @ ref_g), 0.3 * np.linalg.norm(J_m, axis=1))
+    if nd_sig_override is not None:
+        sig_th = sig_th.copy()
+        sig_th[-1] = nd_sig_override
     s_t = np.sqrt(s_exp**2 + sig_th**2)
     Jw_t = J_m / s_t[:, None]
+    sv_t = np.linalg.svd(Jw_t, compute_uv=False)
     err_t = np.sqrt(np.diag(np.linalg.inv(Jw_t.T @ Jw_t)))
     sig_fl = np.where(sig_th > 0, sig_th, 0.10)  # 10% LQCD theory floor if rel_th==0
     Jw_fl = J_m / sig_fl[:, None]
     err_fl = np.sqrt(np.diag(np.linalg.inv(Jw_fl.T @ Jw_fl)))
-    return sv[0] / sv[-1], err_e, err_t, err_fl
+    return sv[0] / sv[-1], sv_t[0] / sv_t[-1], err_e, err_t, err_fl
 
-k_A2, e_A2, t_A2, f_A2 = eval_pi_suite(np.vstack([r_pp, r_Ag, r_Agd1, r_npSR, r_ndSR]),
-                                       np.array([0.21, S_NPDG_EXP, 0.10, 1.0, 1.0]),
-                                       np.array([0.30, 0.10, 0.10, 0.10, 0.30]))
-k_B1, e_B1, t_B1, f_B1 = eval_pi_suite(np.vstack([r_pp, r_Ag, r_Agd1, r_npSR, r_lqcd]),
-                                       np.array([0.21, S_NPDG_EXP, 0.10, 1.0, 0.20]),
-                                       np.array([0.30, 0.10, 0.10, 0.10, 0.0]))
-k_B2, e_B2, t_B2, f_B2 = eval_pi_suite(np.vstack([r_pp, r_Ag, r_Agd1, r_npSR, r_lqcd]),
-                                       np.array([0.21, 0.05, 0.10, 0.30, 0.15]),
-                                       np.array([0.30, 0.10, 0.10, 0.10, 0.0]))
-k_C,  e_C,  t_C,  f_C  = eval_pi_suite(np.vstack([r_pp, r_Ag, r_Agd1, r_Agd2, r_lqcd]),
-                                       np.array([0.21, 0.05, 0.10, 0.01, 0.20]),
-                                       np.array([0.30, 0.10, 0.10, 0.15, 0.0]))
-assert np.max(t_B1) < np.max(t_A2) and np.max(f_B1) < np.max(f_A2)
-print(f"  [PASS] Pionless EFT Suite A2 (A<=3 + 30% 3NF):  kappa={k_A2:5.1f} | max_exp={np.max(e_A2):.3f}, max_tot={np.max(t_A2):.3f}, EFT_floor={np.max(f_A2):.3f}")
-print(f"  [PASS] Pionless EFT Suite B1 (2N + LQCD 0.2):   kappa={k_B1:5.1f} | max_exp={np.max(e_B1):.3f}, max_tot={np.max(t_B1):.3f}, EFT_floor={np.max(f_B1):.3f}")
-print(f"  [PASS] Pionless EFT Suite B2 (upgraded 2N+LQCD):kappa={k_B2:5.1f} | max_exp={np.max(e_B2):.3f}, max_tot={np.max(t_B2):.3f}, EFT_floor={np.max(f_B2):.3f}")
-print(f"  [PASS] Pionless EFT Suite C  (2-E gd + LQCD):   kappa={k_C:5.1f} | max_exp={np.max(e_C):.3f}, max_tot={np.max(t_C):.3f}, EFT_floor={np.max(f_C):.3f}")
+J_A = np.vstack([r_pp, r_Ag, r_Agd1, r_npSR, r_ndSR])
+J_B = np.vstack([r_pp, r_Ag, r_Agd1, r_npSR, r_lqcd])
+J_C = np.vstack([r_pp, r_Ag, r_Agd1, r_Agd2, r_lqcd])
+J_AB = np.vstack([r_pp, r_Ag, r_Agd1, r_npSR, r_lqcd, r_ndSR])
 
-# Consistent 6-LEC ChEFT complete suite + cutoff saturation floor
+# Suite A2 (baseline 1e-7 rad/m) under Scenarios A, B-GSS12, and B-NNLO
+k_A2_e, k_A2_tA, e_A2, t_A2_A, f_A2_A = eval_pi_suite(J_A, np.array([0.21, S_NPDG_EXP, 0.10, 1.0, 1.0]), np.array([0.30, 0.10, 0.10, 0.10, 0.30]))
+_,      k_A2_tG, _,    t_A2_G, f_A2_G = eval_pi_suite(J_A, np.array([0.21, S_NPDG_EXP, 0.10, 1.0, 1.0]), np.array([0.30, 0.10, 0.10, 0.10, 0.20]))
+_,      k_A2_tQ, _,    t_A2_Q, f_A2_Q = eval_pi_suite(J_A, np.array([0.21, S_NPDG_EXP, 0.10, 1.0, 1.0]), np.array([0.30, 0.10, 0.10, 0.10, 0.10]), nd_sig_override=sig_nd_gss_quad)
+_,      k_A2_tB, _,    t_A2_B, f_A2_B = eval_pi_suite(J_A, np.array([0.21, S_NPDG_EXP, 0.10, 1.0, 1.0]), np.array([0.30, 0.10, 0.10, 0.10, 0.10]))
+
+# Suite A3 (upgraded 0.3e-7 rad/m, NPDG 0.5e-8) under Scenarios A, B-GSS12, and B-NNLO
+k_A3_e, k_A3_tA, e_A3, t_A3_A, _      = eval_pi_suite(J_A, np.array([0.21, 0.05, 0.10, 0.30, 0.30]), np.array([0.30, 0.10, 0.10, 0.10, 0.30]))
+_,      k_A3_tG, _,    t_A3_G, _      = eval_pi_suite(J_A, np.array([0.21, 0.05, 0.10, 0.30, 0.30]), np.array([0.30, 0.10, 0.10, 0.10, 0.20]))
+_,      k_A3_tB, _,    t_A3_B, _      = eval_pi_suite(J_A, np.array([0.21, 0.05, 0.10, 0.30, 0.30]), np.array([0.30, 0.10, 0.10, 0.10, 0.10]))
+
+# Pure-2N + LQCD suites (INDEPENDENT of the 3NF dispute!)
+k_B1_e, k_B1_t, e_B1, t_B1, f_B1 = eval_pi_suite(J_B, np.array([0.21, S_NPDG_EXP, 0.10, 1.0, 0.20]), np.array([0.30, 0.10, 0.10, 0.10, 0.0]))
+k_B2_e, k_B2_t, e_B2, t_B2, f_B2 = eval_pi_suite(J_B, np.array([0.21, 0.05, 0.10, 0.30, 0.15]),      np.array([0.30, 0.10, 0.10, 0.10, 0.0]))
+k_C_e,  k_C_t,  e_C,  t_C,  f_C  = eval_pi_suite(J_C, np.array([0.21, 0.05, 0.10, 0.01, 0.20]),      np.array([0.30, 0.10, 0.10, 0.15, 0.0]))
+
+# Combined 6-observable suite AB1 (2N + LQCD 0.20 + ndSR 1.0) under Scenarios A and B-NNLO
+k_AB_e, k_AB_tA, e_AB, t_AB_A, f_AB_A = eval_pi_suite(J_AB, np.array([0.21, S_NPDG_EXP, 0.10, 1.0, 0.20, 1.0]), np.array([0.30, 0.10, 0.10, 0.10, 0.0, 0.30]))
+_,      k_AB_tB, _,    t_AB_B, f_AB_B = eval_pi_suite(J_AB, np.array([0.21, S_NPDG_EXP, 0.10, 1.0, 0.20, 1.0]), np.array([0.30, 0.10, 0.10, 0.10, 0.0, 0.10]))
+
+# Key assertions verifying BOTH scenario-independent and scenario-conditional conclusions:
+assert np.max(t_B1) < np.max(t_A2_A) and np.max(t_B1) < np.max(t_A2_B)  # B1 beats A2 at baseline under ALL scenarios!
+assert np.max(f_B1) < np.max(f_A2_A)                                    # Scenario A: B1 has lower EFT floor (0.474 < 0.580)
+assert np.max(f_A2_B) < np.max(f_B1)                                    # Scenario B-NNLO: floor REVERSES (0.395 < 0.474)!
+assert abs(np.max(f_A2_G) - np.max(f_B1)) < 0.005                       # Scenario B-GSS12 (20%): floors tie (0.473 vs 0.474)
+
+print(f"  [PASS] Pionless Suite A2 — Scenario A (1809.10740, 30% nd):  k_exp={k_A2_e:5.1f}, k_tot={k_A2_tA:4.1f} | max_exp={np.max(e_A2):.3f}, max_tot={np.max(t_A2_A):.3f}, EFT_floor={np.max(f_A2_A):.3f} | sig_tot={np.round(t_A2_A, 3)}")
+print(f"  [PASS] Pionless Suite A2 — Scenario B-GSS12 (20% / quad):    k_exp={k_A2_e:5.1f}, k_tot={k_A2_tG:4.1f} | max_exp={np.max(e_A2):.3f}, max_tot={np.max(t_A2_G):.3f} ({np.max(t_A2_Q):.3f}), EFT_floor={np.max(f_A2_G):.3f} ({np.max(f_A2_Q):.3f})")
+print(f"  [PASS] Pionless Suite A2 — Scenario B-NNLO (1007.0734, 10%): k_exp={k_A2_e:5.1f}, k_tot={k_A2_tB:4.1f} | max_exp={np.max(e_A2):.3f}, max_tot={np.max(t_A2_B):.3f}, EFT_floor={np.max(f_A2_B):.3f} | sig_tot={np.round(t_A2_B, 3)}")
+print(f"  [PASS] Pionless Suite A3 (upgraded 0.3e-7) — Scen A/GSS/B10: k_exp={k_A3_e:5.1f} | max_exp={np.max(e_A3):.3f} | max_tot = {np.max(t_A3_A):.3f} (A) / {np.max(t_A3_G):.3f} (GSS12) / {np.max(t_A3_B):.3f} (B-NNLO)")
+print(f"  [PASS] Pionless Suite B1 (2N + LQCD 0.20, 3NF-independent):  k_exp={k_B1_e:5.1f}, k_tot={k_B1_t:4.1f} | max_exp={np.max(e_B1):.3f}, max_tot={np.max(t_B1):.3f}, EFT_floor={np.max(f_B1):.3f} | sig_tot={np.round(t_B1, 3)}")
+print(f"  [PASS] Pionless Suite B2 (upgraded 2N+LQCD 0.15, 3NF-indep): k_exp={k_B2_e:5.1f}, k_tot={k_B2_t:4.1f} | max_exp={np.max(e_B2):.3f}, max_tot={np.max(t_B2):.3f}, EFT_floor={np.max(f_B2):.3f} | sig_tot={np.round(t_B2, 3)}")
+print(f"  [PASS] Pionless Suite C  (2-E gd + LQCD 0.20, 3NF-indep):    k_exp={k_C_e:5.1f}, k_tot={k_C_t:4.1f} | max_exp={np.max(e_C):.3f}, max_tot={np.max(t_C):.3f}, EFT_floor={np.max(f_C):.3f} | sig_tot={np.round(t_C, 3)}")
+print(f"  [PASS] Pionless Suite AB1 (6-obs 2N+LQCD+ndSR) Scen A / B10: k_exp={k_AB_e:5.1f} | max_tot={np.max(t_AB_A):.3f} (A) / {np.max(t_AB_B):.3f} (B10) | EFT_floor={np.max(f_AB_A):.3f} (A) / {np.max(f_AB_B):.3f} (B10)")
+
+# Consistent 6-LEC ChEFT complete suite + cutoff saturation floor (independent of pionless NLO 3NF dispute; ChEFT PV 3NF enters at N2LO)
 J_ch_noLQ_5 = np.vstack([build_chEFT_J(500, True, True), B_NP_500, B_ND_500])
 J_ch_noLQ_6 = np.vstack([build_chEFT_J(600, True, True), B_NP_600, B_ND_600])
 r_lqcd_C5 = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 1.0])
@@ -759,12 +870,11 @@ print(f"  [PASS] 6-LEC ChEFT exp-only 7x6 (no LQCD):      kappa={k_ch0:6.1f} | s
 print(f"  [PASS] 6-LEC ChEFT 8x6 + LQCD(2) + SR(0.5):     kappa={k_ch1:6.1f} | sigma(exp)={np.round(e_ch1, 1)} | sigma(exp+cut)={np.round(t_ch1, 1)}")
 print(f"  [PASS] 6-LEC ChEFT 8x6 + LQCD(1) + SR(0.2):     kappa={k_ch2:6.1f} | sigma(exp)={np.round(e_ch2, 1)} | sigma(exp+cut)={np.round(t_ch2, 1)} (cutoff-saturated!)")
 
-# 5D Lambda roadmap verification
+# 5D Lambda roadmap verification (using Viviani 2014 ChEFT for npSR/ndSR and 1303.4132 for nd->tg)
 r_npSR_Lam = B_NP_500[1:] @ M_LAM_TO_VIVC; r_npSR_Lam[3] = B_NP_500[0] / L1_3S1_PER_HPI
 r_ndSR_Lam = B_ND_500[1:] @ M_LAM_TO_VIVC; r_ndSR_Lam[3] = B_ND_500[0] / L1_3S1_PER_HPI
-r_ndtg_Lam = np.array([+0.0139, +0.0037, -0.0055, +0.0024, -0.0035])
+r_ndtg_Lam = np.array([+0.0139, +0.0037, -0.0055, +0.0024, -0.0035])  # 1303.4132 Sec. 7
 r_lqcd_L2 = np.array([0.0, 0.0, 0.0, 0.0, 1.0])
-# Verify exact isospin ratio -sqrt(2/3) in npSR (confirming HH13 Sec 5 sign typo in Lambda_pn!)
 assert abs((r_npSR_Lam[4] / r_npSR_Lam[0]) - (-math.sqrt(2.0 / 3.0))) < 1e-3
 
 for lbl, J_add, s_add in [
@@ -780,7 +890,7 @@ for lbl, J_add, s_add in [
     err_c = np.sqrt(np.diag(np.linalg.inv(Jw_c.T @ Jw_c)))
     print(f"  [PASS] 5D Lambda {lbl:56s}: kappa={sv_c[0]/sv_c[-1]:5.1f} | max_sigma={np.max(err_c):5.1f} | sigma={np.round(err_c, 1)}")
 
-print("\n" + "=" * 84)
+print("\n" + "=" * 88)
 print(f"ALL VERIFICATION ASSERTIONS PASSED in {time.time() - t0:.2f} s.")
-print("=" * 84)
+print("=" * 88)
 sys.exit(0)

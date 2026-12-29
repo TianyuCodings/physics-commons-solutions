@@ -1,7 +1,8 @@
-================================================================================
-SECTION 1: Exact L^2 Outer-Region Theorem & Zel'dovich-Dawson Fold Delta'(k)
-================================================================================
+====================================================================================
+SECTION 1: Exact L^2 Outer-Region Theorem & Zel'dovich-Dawson Fold Delta'_D(k)
+====================================================================================
 F_max = 0.54104422,  f_D'(0) = 1/(sqrt(2)*F_max) = 1.30692973
+Fourier sine transform verified: int_0^inf F(xi) sin(om xi) dxi = (pi/4) exp(-om^2/4)
 int_0^inf F(xi)^2 dxi = 0.4921753108  (exact pi^(3/2)/(8*sqrt(2)) = 0.4921753108)
 Exact small-k asymptote: Delta'_D(k)*l_eta = 1.43669698/k^2 + 1.03204910/k + O(1)
 Exact stability cutoff:  k_c * l_eta = 1.11872850
@@ -16,9 +17,9 @@ Exact stability cutoff:  k_c * l_eta = 1.11872850
     1.0000       0.614788         1.436697         2.468746       3.02e+00
 [Sec 1 completed in 0.33s]
 
-================================================================================
-SECTION 2: Exact Unified Finite-Pm Pohozaev-Envelope Theorem & Global Check
-================================================================================
+====================================================================================
+SECTION 2: Exact Unified Finite-Pm Pohozaev-Envelope Theorem & Global Convergence
+====================================================================================
       Pm  n     Lam_C      Lam*        f*  Phi_visc  Pnu/Peta  gEk/Peta    id_err   I_n(Pm)
     0.01  1  0.215088  0.109928   0.62880  0.138628   0.01084   0.24187   1.2e-08   4.95923
     0.01  2  0.215088  0.155877   1.53620  0.137883   0.00707   0.32744   1.6e-08   3.16791
@@ -38,39 +39,90 @@ Exact high-Pm peak prefactors:
   Sinusoidal (n=2): c_gamma = 0.798427,  c_k = 0.621697
   Dawson (n=2):     c_gamma = 0.790031,  c_k = 0.468208
 
-Global physical-space MHD eigenmode verification:
-  harris     (n=1) S= 1e+06 Pm= 10000 | k*=0.06887 gam=5.966922e-05 | Pnu/Peta=0.32998 (th=0.33333) gEk/Peta=0.00003 (th=0.00000) | sum_id=0.9900 (th=1.0)
-  harris     (n=1) S= 1e+05 Pm=     1 | k*=0.05851 gam=1.561006e-03 | Pnu/Peta=0.19685 (th=0.20000) gEk/Peta=0.09843 (th=0.10000) | sum_id=0.9843 (th=1.0)
-  sinusoidal (n=2) S= 1e+07 Pm=100000 | k*=0.13949 gam=2.955925e-05 | Pnu/Peta=0.37801 (th=0.40000) gEk/Peta=0.00001 (th=0.00000) | sum_id=1.8901 (th=2.0)
-  sinusoidal (n=2) S= 1e+06 Pm=     1 | k*=0.11237 gam=1.528803e-03 | Pnu/Peta=0.19498 (th=0.20000) gEk/Peta=0.16323 (th=0.16667) | sum_id=1.9543 (th=2.0)
-[Sec 2 completed in 8.44s]
+Global physical-space linear MHD eigenmode convergence (Harris, Sinusoidal, Dawson):
+  harris     (n=1) S=1e+05 Pm=     1 | k*=0.0584 gam=1.56101e-03 | Pnu/Peta=0.19685 (th=0.20000) gEk/Peta=0.09857 (th=0.10000) | sum=0.9848 (th=1.0)
+  harris     (n=1) S=1e+06 Pm= 10000 | k*=0.0689 gam=5.96691e-05 | Pnu/Peta=0.32990 (th=0.33333) gEk/Peta=0.00003 (th=0.00000) | sum=0.9898 (th=1.0)
+  sinusoidal (n=2) S=1e+05 Pm=     1 | k*=0.1548 gam=4.08495e-03 | Pnu/Peta=0.19099 (th=0.20000) gEk/Peta=0.16073 (th=0.16667) | sum=1.9193 (th=2.0)
+  sinusoidal (n=2) S=1e+06 Pm=     1 | k*=0.1124 gam=1.52880e-03 | Pnu/Peta=0.19498 (th=0.20000) gEk/Peta=0.16325 (th=0.16667) | sum=1.9544 (th=2.0)
+  sinusoidal (n=2) S=1e+06 Pm= 10000 | k*=0.1635 gam=1.52464e-04 | Pnu/Peta=0.37120 (th=0.40000) gEk/Peta=0.00005 (th=0.00000) | sum=1.8563 (th=2.0)
+  sinusoidal (n=2) S=1e+07 Pm=100000 | k*=0.1395 gam=2.95592e-05 | Pnu/Peta=0.37799 (th=0.40000) gEk/Peta=0.00001 (th=0.00000) | sum=1.8900 (th=2.0)
+  dawson     (n=2) S=1e+05 Pm=     1 | k*=0.1245 gam=4.14063e-03 | Pnu/Peta=0.18937 (th=0.20000) gEk/Peta=0.15532 (th=0.16667) | sum=1.8788 (th=2.0)
+  dawson     (n=2) S=1e+06 Pm=     1 | k*=0.0885 gam=1.54009e-03 | Pnu/Peta=0.19374 (th=0.20000) gEk/Peta=0.15928 (th=0.16667) | sum=1.9244 (th=2.0)
+  dawson     (n=2) S=1e+06 Pm= 10000 | k*=0.1321 gam=1.54550e-04 | Pnu/Peta=0.36256 (th=0.40000) gEk/Peta=0.00005 (th=0.00000) | sum=1.8131 (th=2.0)
+  dawson     (n=2) S=1e+07 Pm=100000 | k*=0.1113 gam=2.98886e-05 | Pnu/Peta=0.37013 (th=0.40000) gEk/Peta=0.00001 (th=0.00000) | sum=1.8507 (th=2.0)
 
-================================================================================
-SECTION 3: Exact Non-Modal Strained Zel'dovich-Dawson Fold Disruption Threshold
-================================================================================
-    Pm  dg_strain/G   Re_c(Gw=2)   Re_c(Gw=3)   Re_c(Gw=4)   Rm_c(Gw=3)
-   1.0      +0.2660        206.0        594.0       1298.0        594.0
-   3.0      -0.0082        205.3        515.3       1032.1       1545.9
-  10.0      -0.2409        255.7        560.7       1030.3       5607.5
-  30.0      -0.3528        292.5        604.1       1064.3      18122.9
- 100.0      -0.4017        303.8        616.5       1073.0      61647.3
- 300.0      -0.4168        305.1        617.2       1071.9     185172.1
-[Sec 3 completed in 2.57s]
+Off-peak wavenumber scan at Pm=1, S=1e6 (verifying k-independent Pnu/Peta -> 1/5 & Coppi bound < 0.5):
+  sinusoidal (S=1e6, Pm=1, k*=0.1124):
+    k=0.0281 (0.25 k*): gam=8.16003e-04 | Pnu/Peta=0.19164 (th=0.20000) | gEk/Peta=0.27998 | (Pnu+gEk)/Peta=0.47161 (<0.5)
+    k=0.0562 (0.50 k*): gam=1.22997e-03 | Pnu/Peta=0.19331 (th=0.20000) | gEk/Peta=0.25499 | (Pnu+gEk)/Peta=0.44830 (<0.5)
+    k=0.1124 (1.00 k*): gam=1.52880e-03 | Pnu/Peta=0.19498 (th=0.20000) | gEk/Peta=0.16325 | (Pnu+gEk)/Peta=0.35823 (<0.5)
+    k=0.2247 (2.00 k*): gam=1.05115e-03 | Pnu/Peta=0.19659 (th=0.20000) | gEk/Peta=0.04576 | (Pnu+gEk)/Peta=0.24235 (<0.5)
+    k=0.3933 (3.50 k*): gam=4.66608e-04 | Pnu/Peta=0.19744 (th=0.20000) | gEk/Peta=0.01119 | (Pnu+gEk)/Peta=0.20863 (<0.5)
+  dawson     (S=1e6, Pm=1, k*=0.0885):
+    k=0.0221 (0.25 k*): gam=8.30220e-04 | Pnu/Peta=0.18962 (th=0.20000) | gEk/Peta=0.27649 | (Pnu+gEk)/Peta=0.46610 (<0.5)
+    k=0.0443 (0.50 k*): gam=1.24681e-03 | Pnu/Peta=0.19162 (th=0.20000) | gEk/Peta=0.25069 | (Pnu+gEk)/Peta=0.44231 (<0.5)
+    k=0.0885 (1.00 k*): gam=1.54009e-03 | Pnu/Peta=0.19374 (th=0.20000) | gEk/Peta=0.15928 | (Pnu+gEk)/Peta=0.35302 (<0.5)
+    k=0.1771 (2.00 k*): gam=1.10015e-03 | Pnu/Peta=0.19589 (th=0.20000) | gEk/Peta=0.04727 | (Pnu+gEk)/Peta=0.24316 (<0.5)
+    k=0.3099 (3.50 k*): gam=5.58862e-04 | Pnu/Peta=0.19728 (th=0.20000) | gEk/Peta=0.01336 | (Pnu+gEk)/Peta=0.21064 (<0.5)
+[Sec 2 completed in 8.90s]
 
-================================================================================
-SECTION 4: 4-Regime Phase Diagram, Spectral Decoupling & Sub-Viscous Stokes Drainage
-================================================================================
-GKS22 Table 1 classification (1120^3 & 2240^3 runs printed; all 25 classified):
-Run  N    Pm   Re      Rm     aA    Re_eff  lam*/l_eta lam*/l_nu ReA_lam* Regime
-c1   1120    1 10400.0  10400  0.75  5850.0      4.184    42.251   320.00 III
-c2   1120   10   940.0   9400  0.87   706.0      3.089     5.409    25.96 III
-c3   1120   50   163.0   8200  1.00   163.0      2.339     1.178     4.21 I
-c4   1120  100    82.0   8200  1.08    95.1      2.104     0.633     2.05 I
-d1   2240    1 50000.0  50000  0.84 35457.1      5.999    89.707  1129.63 III
-d2   2240   10  4800.0  48000  0.94  4281.5      4.430    11.660    91.66 III
-d3   2240   50   870.0  43000  1.06   982.1      3.350     2.588    14.93 III
-d4   2240  100   430.0  43000  1.00   430.0      2.846     1.296     5.90 III
-All 25 GKS22 runs: Regime I = 18, Regime II = 0, Regime III = 7
+====================================================================================
+SECTION 3: Corrected Non-Modal Strained Zel'dovich-Dawson Fold Stability (Fixed D1)
+====================================================================================
+Pure inflow advection-diffusion verified: top eigs(D2_e+xD1_e) = -1.000000, -1.999192; Green's fn err < 1e-4 at tau=1,2,3.
+
+Inflow-strain growth-rate shift Delta_gamma_strain/Gamma at Re_eff=1000 (Chebyshev vs independent FD):
+     Pm   k_ref   g_nostr     g_str   dg_both    dg_psi     dg_om     FD_dg
+    1.0  0.3004   2.71398   2.56602  -0.14796  +0.17612  -0.33577  -0.14807
+    3.0  0.2918   3.36723   3.43972  +0.07249  +0.28496  -0.21500       ---
+   10.0  0.2878   3.84579   4.13718  +0.29139  +0.39483  -0.10098  +0.29134
+   30.0  0.2865   4.05426   4.46755  +0.41328  +0.45613  -0.04083       ---
+  100.0  0.2861   4.14116   4.61222  +0.47106  +0.48516  -0.01328  +0.47112
+  300.0  0.2859   4.16769   4.65738  +0.48969  +0.49453  -0.00454       ---
+
+Steady-fold PDE vs Strained WKB vs Naive Asymptotic WKB vs Thinning-Fold (Pm=100, matched G_psi = 2*G_w):
+  Re_eff   Gpsi_PDE   Gw_PDE    WKB_str  WKB_nostr  Asymp_WKB  Thin_fold
+     100      3.610    1.805      3.415      2.655      9.075      2.045
+     244      5.999    3.000      5.639      4.504     11.709      2.639
+     447      7.997    3.998      7.553      6.186     13.920      3.137
+    1000     11.271    5.635     10.731      9.074     17.520      3.948
+    3000     17.234    8.617     16.569     14.553     23.981      5.404
+   10000     26.520   13.260     25.688     23.317     33.826      7.623
+
+Critical Re_eff,c at MATCHED flux e-folding G_psi (= 2*G_w): Steady-fold PDE vs Thinning-fold closed form:
+    Pm | Gpsi=3 PDE     Thin | Gpsi=4 PDE     Thin | Gpsi=6 PDE     Thin | Gpsi=8 PDE     Thin
+   1.0 |      490.3   1196.6 |      758.9   3275.2 |     1543.2  13537.9 |     2726.4  37054.3 |
+   3.0 |      236.1    676.2 |      365.8   1850.8 |      748.9   7650.5 |     1333.1  20939.9 |
+  10.0 |      133.6    471.2 |      206.2   1289.7 |      424.2   5331.2 |      762.0  14591.8 |
+  30.0 |       95.6    406.3 |      147.1   1112.1 |      304.0   4596.9 |      551.3  12582.1 |
+ 100.0 |       76.7    382.3 |      117.5   1046.5 |      244.1   4325.8 |      447.4  11840.0 |
+ 300.0 |       68.2    375.3 |      104.0   1027.3 |      216.8   4246.5 |      400.4  11623.1 |
+   inf |       58.9    371.8 |       87.7   1017.7 |      177.8   4206.6 |      326.2  11513.8 |
+[Sec 3 completed in 19.33s]
+
+====================================================================================
+SECTION 4: Consistent GKS22 Table I Sensitivity, Spectral Decoupling & Heuristic Audit
+====================================================================================
+GKS22 Table I sensitivity (consistent thinning-fold lam*/l_eta & lam*/l_nu vs G_psi,
+plus steady-fold PDE G_psi over full transit T=8 and finite lifetime tau<=2):
+Run  Pm   Re      Rm     Re_eff  | l*/le(1)    (2)    (3)    (4)    (6) | l*/lnu(3)    (4) |  G_PDE (t<=2)
+b1      1  2200.0   2200   909.2 |    2.042  1.257  0.947  0.774  0.583 |     6.483  5.300 |   4.46   3.70
+b2     10   189.0   1890   106.3 |    1.602  0.986  0.742  0.607  0.457 |     0.871  0.712 |   2.53   2.05
+c1      1 10400.0  10400  5850.0 |    2.964  1.824  1.374  1.123  0.846 |    13.871 11.341 |  11.37   8.47
+c2     10   940.0   9400   706.0 |    2.339  1.440  1.084  0.886  0.667 |     1.898  1.552 |   7.72   5.61
+c3     50   163.0   8200   163.0 |    1.810  1.114  0.839  0.686  0.516 |     0.423  0.345 |   4.54   3.23
+c4    100    82.0   8200    95.1 |    1.634  1.006  0.757  0.619  0.466 |     0.228  0.186 |   3.49   2.44
+d1      1 50000.0  50000 35457.1 |    4.249  2.616  1.969  1.610  1.212 |    29.451 24.079 |  23.60  16.21
+d2     10  4800.0  48000  4281.5 |    3.355  2.065  1.555  1.271  0.957 |     4.092  3.346 |  16.61  11.13
+d3     50   870.0  43000   982.1 |    2.592  1.595  1.201  0.982  0.739 |     0.928  0.759 |  10.75   7.15
+d4    100   430.0  43000   430.0 |    2.209  1.360  1.024  0.837  0.630 |     0.466  0.381 |   7.86   5.23
+
+All 25 GKS22 Table I runs classified consistently by thinning-fold criterion (lam*/l_eta >= 1, lam*/l_nu >= 1):
+  G_psi = 1.0: Regime I =  4, Regime II (sub-viscous) = 11, Regime III (inertial) = 10
+  G_psi = 2.0: Regime I = 16, Regime II (sub-viscous) =  3, Regime III (inertial) =  6
+  G_psi = 3.0: Regime I = 19, Regime II (sub-viscous) =  2, Regime III (inertial) =  4
+  G_psi = 4.0: Regime I = 22, Regime II (sub-viscous) =  0, Regime III (inertial) =  3
+  G_psi = 6.0: Regime I = 24, Regime II (sub-viscous) =  0, Regime III (inertial) =  1
 
 Exact Spectral Scale Decoupling (kp = 4, beta = 19/9, Pm = 10):
   alpha = 1.0000:
@@ -84,31 +136,19 @@ Exact Spectral Scale Decoupling (kp = 4, beta = 19/9, Pm = 10):
     Rm=  1e+06 | k*=   314.2 | k_int= 6.27 | k_ec=   47.6 | L_int/lam*=   50.1 | k_J/k*= 0.79
     Rm=  1e+08 | k*=  1250.7 | k_int= 6.34 | k_ec=   96.5 | L_int/lam*=  197.4 | k_J/k*= 1.26
 
-Exact Sub-Viscous Stokes Reversed-Dynamo Drainage chi_{eta,sub}(Pm) (sigma=0):
-  c_CB=0.8 (e^-c^2=0.5273): Pm=1:0.7800 Pm=5:0.6455 Pm=10:0.6051 Pm=50:0.5527 Pm=100:0.5422 Pm=100000:0.5273
-    -> Regime III plateau eps_K/eps_M (f_B=0.85, r_M=0.5) at Pm=[5,10,50,100,inf]: 2.65 2.89 3.26 3.34 3.46
-  c_CB=1.0 (e^-c^2=0.3679): Pm=1:0.6841 Pm=5:0.5099 Pm=10:0.4601 Pm=50:0.3972 Pm=100:0.3850 Pm=100000:0.3679
-    -> Regime III plateau eps_K/eps_M (f_B=0.85, r_M=0.5) at Pm=[5,10,50,100,inf]: 3.61 4.11 4.92 5.11 5.40
-[Sec 4 completed in 0.00s]
+Heuristic Sub-Viscous Stokes Drainage Ansatz chi_{eta,sub}(Pm) (sigma=0) & Diagnostic Audit:
+  c_CB=0.0 (e^-c^2=1.0000): chi_sub(Pm=1,5,10,50,100,inf) = 1.0000 1.0000 1.0000 1.0000 1.0000 1.0000
+    -> ansatz large-Rm eps_K/eps_M (f_B=0.85, r_M=0.5): Pm=1:1.353, Pm=10:1.353, Pm=50:1.353, Pm=100:1.353, inf:1.353
+  c_CB=0.8 (e^-c^2=0.5273): chi_sub(Pm=1,5,10,50,100,inf) = 0.7800 0.6455 0.6051 0.5527 0.5422 0.5273
+    -> ansatz large-Rm eps_K/eps_M (f_B=0.85, r_M=0.5): Pm=1:2.017, Pm=10:2.889, Pm=50:3.258, Pm=100:3.339, inf:3.462
+  c_CB=1.0 (e^-c^2=0.3679): chi_sub(Pm=1,5,10,50,100,inf) = 0.6841 0.5099 0.4601 0.3972 0.3850 0.3679
+    -> ansatz large-Rm eps_K/eps_M (f_B=0.85, r_M=0.5): Pm=1:2.440, Pm=10:4.114, Pm=50:4.924, Pm=100:5.111, inf:5.395
+  Diagnostic failure vs GKS22 Fig. 11 (f_B=0.85, r_M=0.5):
+    Pre-tearing (phi_tear=0):  eps_K/eps_M = 0.1765 (flat in Pm, vs GKS22 ~Pm^(1/3) for Pm<=10)
+    Pm=1 large-Rm (c_CB=0.0):  eps_K/eps_M = 1.3529 (jumps from 0.176, vs GKS22 flat ~0.43-0.50)
+    Pm=1 large-Rm (c_CB=0.8):  eps_K/eps_M = 2.0167 (jumps from 0.176, vs GKS22 flat ~0.43-0.50)
+[Sec 4 completed in 0.82s]
 
-================================================================================
-SECTION 5: Direct 2D Nonlinear Visco-Resistive MHD Verification (96^2, ETD-RK2)
-================================================================================
-5A. Unforced 2D Periodic Fold Disruption (B_y = sin(4x), 96^2):
-  S=   400 Pm= 20.0 | T=29.59 td=21.59 | Qnu/Qeta(all)=0.154 (NL= 0.375, peak= 0.479) | E_err=6.6e-05
-  S=  5000 Pm=  1.0 | T=15.47 td= 7.47 | Qnu/Qeta(all)=0.211 (NL= 0.329, peak= 0.629) | E_err=2.9e-06
-  S=  5000 Pm=  5.0 | T=16.34 td= 8.34 | Qnu/Qeta(all)=0.957 (NL= 1.519, peak= 3.134) | E_err=2.8e-06
-  S=  5000 Pm= 20.0 | T=19.61 td=11.61 | Qnu/Qeta(all)=3.316 (NL= 5.673, peak=10.837) | E_err=2.2e-05
-  S=  5000 Pm=100.0 | T=30.02 td=22.02 | Qnu/Qeta(all)=2.927 (NL= 6.895, peak=10.449) | E_err=5.4e-05
-
-5B. Statistically Steady 2D Magnetically-Forced MHD (F_omega = 0, k_f = 3, 96^2):
-  eta=5.0e-04 Pm=  1.0 S=  631 ReA= 630.6 | eps_nu/eps_eta= 0.854 (chi=0.539) | Tu/enu=1.052 | kint=2.50 kBxJ= 5.56 kJ= 8.07 ku=12.90
-  eta=5.0e-04 Pm=  5.0 S=  612 ReA= 122.4 | eps_nu/eps_eta= 2.627 (chi=0.276) | Tu/enu=0.951 | kint=2.37 kBxJ= 4.12 kJ= 5.66 ku= 8.56
-  eta=5.0e-04 Pm= 20.0 S=  624 ReA=  31.2 | eps_nu/eps_eta= 3.954 (chi=0.202) | Tu/enu=0.978 | kint=2.36 kBxJ= 3.75 kJ= 4.88 ku= 5.51
-  eta=5.0e-04 Pm=100.0 S=  603 ReA=   6.0 | eps_nu/eps_eta= 4.235 (chi=0.191) | Tu/enu=0.922 | kint=2.32 kBxJ= 3.87 kJ= 4.90 ku= 3.32
-  eta=1.5e-04 Pm= 20.0 S= 2044 ReA= 102.2 | eps_nu/eps_eta= 9.877 (chi=0.092) | Tu/enu=1.016 | kint=2.36 kBxJ= 4.20 kJ= 5.87 ku= 7.92
-[Sec 5 completed in 40.96s]
-
-================================================================================
-ALL VERIFICATIONS PASSED | wall=52.30s | cpu=52.27s
-================================================================================
+====================================================================================
+ALL VERIFICATIONS PASSED | wall=29.38s | cpu=29.36s
+====================================================================================

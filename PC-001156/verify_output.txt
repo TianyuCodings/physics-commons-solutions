@@ -1,6 +1,6 @@
-========================================================================
+============================================================================
 SECTION 1: EXACT ANALYTICAL THEOREMS (THEOREM 1, COR 1B, THEOREM 4)
-========================================================================
+============================================================================
   Thm 1 (sig=0.1000): dI_m=0.00461701 (SB=0.00467929, err/sig^4=0.6228) | dI_v=0.00194554 (SB=0.00163011, err/sig^4=3.1543)
   Thm 1 (sig=0.0500): dI_m=0.00116587 (SB=0.00116982, err/sig^4=0.6325) | dI_v=0.00042864 (SB=0.00040753, err/sig^4=3.3780)
   Thm 1 (sig=0.0250): dI_m=0.00029221 (SB=0.00029246, err/sig^4=0.6350) | dI_v=0.00010323 (SB=0.00010188, err/sig^4=3.4396)
@@ -12,9 +12,9 @@ SECTION 1: EXACT ANALYTICAL THEOREMS (THEOREM 1, COR 1B, THEOREM 4)
     rho_a=0.30, L_tilde=6.0, rho*=0.6530: S_fd=+0.00e+00, q_exact=+0.718983, err=1.19e-10, dI_var=0.000269 bits
     Exact variance-invariant critical point (rho_a=0.30): L_tilde*=4.9224, rho*=0.7164, L_t*rho*(1-rho)=1.000000
 
-========================================================================
+============================================================================
 SECTION 2: EMPIRICAL ANALYSES ON PRIMARY DROSOPHILA DATASETS
-========================================================================
+============================================================================
 
 [2A] Live Bcd (N=582, L=489.86 um, SD(lnL)=0.0374):
   dln(lam)/dlnL = -0.210±0.136 (p=1.24e-01) | dln(A)/dlnL = +0.817±0.285 (p=4.24e-03)
@@ -41,43 +41,89 @@ SECTION 2: EMPIRICAL ANALYSES ON PRIMARY DROSOPHILA DATASETS
   Pooled stripes 2-3 (Eve, Prd, Run): S=-0.0629±0.0106 (z=-5.92)
 
 [2D] Complete 2^3 Pure Maternal-Knockout Cube (Petkova 2019, gt==2 vs Same-Slide gt==1):
-  etsl         (B+N+T-) WT(n=37)=1.07%EL vs MUT(n=40)=0.79%EL | ratio=0.74x (p=6.09e-02) | var(g')=52.0% | |g'|/WT=1.04x
-  osk          (B+N-T+) WT(n=43)=0.73%EL vs MUT(n=28)=0.83%EL | ratio=1.13x (p=5.80e-01) | var(g')=29.8% | |g'|/WT=0.67x
-  bcd_only     (B+N-T-) WT(n=25)=0.80%EL vs MUT(n=19)=0.88%EL | ratio=1.09x (p=5.97e-01) | var(g')=42.4% | |g'|/WT=0.88x
-  bcdE1        (B-N+T+) WT(n=29)=0.71%EL vs MUT(n=20)=1.05%EL | ratio=1.48x (p=1.45e-02) | var(g')=28.7% | |g'|/WT=0.41x
-  bcd_tsl      (B-N+T-) WT(n=24)=0.73%EL vs MUT(n=31)=2.36%EL | ratio=3.23x (p=1.05e-04) | var(g')=57.6% | |g'|/WT=0.35x
-  bcd_osk      (B-N-T+) WT(n=32)=0.66%EL vs MUT(n=15)=0.66%EL | ratio=0.99x (p=6.76e-01) | var(g')= 9.4% | |g'|/WT=0.29x
-  bcd_nos_tsl  (B-N-T-) WT(n=15)=0.63%EL vs MUT(n=16)=1.66%EL | ratio=2.65x (p=4.03e-02) | var(g')= 5.0% | |g'|/WT=0.06x
+  etsl         (B+N+T-) WT(n=37)=1.07%EL vs MUT(n=40)=0.79%EL | ratio=0.74x (p=6.09e-02) | var(g')=52.0% | |g'|/WT=1.04x | num/WT=0.77x
+  osk          (B+N-T+) WT(n=43)=0.73%EL vs MUT(n=28)=0.83%EL | ratio=1.13x (p=5.80e-01) | var(g')=29.8% | |g'|/WT=0.67x | num/WT=0.76x
+  bcd_only     (B+N-T-) WT(n=25)=0.80%EL vs MUT(n=19)=0.88%EL | ratio=1.09x (p=5.97e-01) | var(g')=42.4% | |g'|/WT=0.88x | num/WT=0.96x
+  bcdE1        (B-N+T+) WT(n=29)=0.71%EL vs MUT(n=20)=1.05%EL | ratio=1.48x (p=1.45e-02) | var(g')=28.7% | |g'|/WT=0.41x | num/WT=0.60x
+  bcd_tsl      (B-N+T-) WT(n=24)=0.73%EL vs MUT(n=31)=2.36%EL | ratio=3.23x (p=1.05e-04) | var(g')=57.6% | |g'|/WT=0.35x | num/WT=1.13x
+  bcd_osk      (B-N-T+) WT(n=32)=0.66%EL vs MUT(n=15)=0.66%EL | ratio=0.99x (p=6.76e-01) | var(g')= 9.4% | |g'|/WT=0.29x | num/WT=0.28x
+    bcd_osk bilateral symmetry r(x,1-x) on [0.10,0.90]: Hb=+0.997, Gt=+0.991, Kni=+0.797 (max=0.035), Kr=+0.999 (peak=0.485) | trunk rms_SD/WT=0.698
+  bcd_nos_tsl  (B-N-T-) WT(n=15)=0.63%EL vs MUT(n=16)=1.66%EL | ratio=2.65x (p=4.03e-02) | var(g')= 5.0% | |g'|/WT=0.06x | num/WT=0.16x
   Boundary [etsl     Hb_ap]: WT=0.480 (SD=1.07%) -> MUT=0.481 (SD=0.72%, 0.67x)
   Boundary [etsl     Kni_p]: WT=0.665 (SD=1.09%) -> MUT=0.712 (SD=1.32%, 1.21x)
   Boundary [bcd_only Hb_ap]: WT=0.474 (SD=1.07%) -> MUT=0.428 (SD=0.88%, 0.82x)
   Boundary [bcd_only Kni_p]: WT=0.682 (SD=0.41%) -> MUT=0.731 (SD=1.41%, 3.42x)
 
-========================================================================
-SECTION 3: EXACT 2x2 NON-CONFOUNDED DYSON DECOMPOSITION (THEOREM 2)
-========================================================================
-  [POL23 (23 WT-only Manu)] max_closure=7.28e-12 | PreNet(B+C+T)=47.3% | PureMatCancel(Phi0)=42.5% (vs confounded M_full=39.2%)
-    median D [Hb,Kr,Gt,Kni]=[0.2643, 0.4, 0.1474, 0.3996]
-    s0_bcd=278.80 -> s0_mat=289.26 | s0_diff=19.53 | s0_tot=288.00
-    sf_mat=447.91 | sf_diff=43.57 (cos=-0.486) | sf_tot=424.87 | cos(s0_mat,ds_mat)=+0.109
-    Multiplicative cascade: x1.048 (mat) * x0.996 (+D/L^2) * x1.527 (cross) = x1.524
-  [Scaled_R1b (5 #9890)] max_closure=6.54e-13 | PreNet(B+C+T)=63.9% | PureMatCancel(Phi0)=57.7% (vs confounded M_full=83.3%)
-    median D [Hb,Kr,Gt,Kni]=[0.4499, 0.4382, 0.2374, 0.45]
-    s0_bcd=280.30 -> s0_mat=180.99 | s0_diff=39.06 | s0_tot=150.72
-    sf_mat=67.69 | sf_diff=64.68 (cos=-0.882) | sf_tot=32.31 | cos(s0_mat,ds_mat)=-0.965
-    Multiplicative cascade: x0.623 (mat) * x0.822 (+D/L^2) * x0.214 (cross) = x0.115
-  [Verd 2017 (dynamic Bcd, D=0)] PureMatCancel(Phi0)=61.3% | s0_tot=303.89 -> sf_tot=336.04 | CrossAtten=-10.6%
-  [Crombach dm_hkgn53_sss (D>0)] PureMatCancel(Phi0)=61.0% | s0_tot=222.03 -> sf_tot=384.57 | CrossAtten=-73.2%
+============================================================================
+SECTION 3: FIXED-BACKGROUND DYSON SPLIT, BACKGROUND kappa SWEEP & 2^3 SHAPLEY
+============================================================================
 
-========================================================================
-SECTION 4: EXACT LYAPUNOV PDE (THEOREM 3) & FRESH NON-DUPLICATED GP-BCD MC
-========================================================================
-  Lyapunov BcdOnly +NoCross  : rms|s|=264.90, tr(C)=0.0336 (ext=0.0326, int=0.0011) | SB M=0.22116, V=1.16584 | [V=0.42302, M=0.39751, D=0.00971, Bvar=0.03280]
-  Lyapunov BcdOnly +FullCross: rms|s|=173.28, tr(C)=0.0765 (ext=0.0209, int=0.0556) | SB M=0.08133, V=0.55868 | [V=0.79588, M=0.31269, D=0.00899, Bvar=0.01034]
-  Lyapunov JointMat+NoCross  : rms|s|=152.60, tr(C)=0.0336 (ext=0.0326, int=0.0011) | SB M=0.20558, V=1.00654 | [V=0.21200, M=0.47679, D=0.00971, Bvar=0.03280]
-  Lyapunov JointMat+FullCross: rms|s|= 31.72, tr(C)=0.0765 (ext=0.0209, int=0.0556) | SB M=0.04685, V=0.17528 | [V=0.06916, M=0.26863, D=0.00899, Bvar=0.01034]
-  Cor 1A Noise-Masking Factorization: NoCross=0.20558 -> FullCross=0.04685 (-77.2%)
-    Pure mean-shift reduction (S_fc, Sig_nc) = 0.12071 | Pure noise masking (S_nc, Sig_fc) = 0.17335 | Residual alignment extra drop = 2.58x
+  [POL23 (23 WT-only Manu)] Fixed fitted-WT background (kappa=1.0), max_closure=7.28e-12
+    Strictly T-independent unweighted du_mat(B+C+T) cancel = 42.3% (range 37.9%..52.0%)
+    WT-bg Gain-weighted PreNet(B+C+T)=47.3% | Phi0_MatCancel(kappa=1)=42.5% (vs Phi_full=39.2%)
+    median D [Hb,Kr,Gt,Kni]=[0.2643, 0.4, 0.1474, 0.3996]
+    s0_bcd=278.80, s0_mat=289.26, s0_diff=19.53, s0_tot=288.00 | sf_mat=447.91, sf_diff=43.57 (cos=-0.486), sf_tot=424.87
+    Background sweep kappa=1.0 (WT_T8_RMS= 13.0): Phi0_MatCancel=42.5% (range 9.8%..43.7%) | s0_b=278.80, s0_mat=289.26, s0_tot=288.00
+    Background sweep kappa=0.5 (WT_T8_RMS= 49.8): Phi0_MatCancel=42.0% (range 35.0%..83.7%) | s0_b=278.75, s0_mat=348.71, s0_tot=347.27
+    Background sweep kappa=0.0 (WT_T8_RMS=142.2): Phi0_MatCancel=33.0% (range 25.1%..48.3%) | s0_b=181.66, s0_mat=420.22, s0_tot=421.15
+    2^3 Switching Orderings (median per-step factors; median exact total = x1.587):
+      Mat -> Diff -> Cross  : x1.048 * x0.996 * x1.527
+      Mat -> Cross -> Diff  : x1.048 * x1.605 * x0.959
+      Diff -> Mat -> Cross  : x0.986 * x1.060 * x1.527
+      Diff -> Cross -> Mat  : x0.986 * x1.164 * x1.395
+      Cross -> Mat -> Diff  : x1.269 * x1.335 * x0.959
+      Cross -> Diff -> Mat  : x1.269 * x0.911 * x1.395
+    Symmetric 3-factor Shapley (median): Mat=x1.209 (38.5%), Diff=x0.965 (-7.3%), Cross=x1.366 (68.5%)
+    Baseline-referenced factorial: Main(Mat=x1.048, Diff=x0.986, Cross=x1.269) | Int(MD=x1.010, MC=x1.275, DC=x0.924, MDC=x1.037, total_int=x1.234, 43.5% of log change)
+    Fixed Diff=ON 2x2 (Mat x Cross): Mat|NC=x1.060 vs Mat|FC=x1.395 | Cross|Bcd=x1.164 vs Cross|Mat=x1.527 | Int=x1.325
+
+  [Scaled_R1b (5 #9890)] Fixed fitted-WT background (kappa=1.0), max_closure=6.54e-13
+    Strictly T-independent unweighted du_mat(B+C+T) cancel = 51.0% (range 50.2%..51.5%)
+    WT-bg Gain-weighted PreNet(B+C+T)=63.9% | Phi0_MatCancel(kappa=1)=57.7% (vs Phi_full=83.3%)
+    median D [Hb,Kr,Gt,Kni]=[0.4499, 0.4382, 0.2374, 0.45]
+    s0_bcd=280.30, s0_mat=180.99, s0_diff=39.06, s0_tot=150.72 | sf_mat=67.69, sf_diff=64.68 (cos=-0.882), sf_tot=32.31
+    Background sweep kappa=1.0 (WT_T8_RMS= 17.8): Phi0_MatCancel=57.7% (range 56.1%..62.9%) | s0_b=280.30, s0_mat=180.99, s0_tot=150.72
+    Background sweep kappa=0.5 (WT_T8_RMS= 47.0): Phi0_MatCancel=69.2% (range 67.0%..72.8%) | s0_b=319.43, s0_mat=177.91, s0_tot=184.31
+    Background sweep kappa=0.0 (WT_T8_RMS=130.8): Phi0_MatCancel=54.5% (range 53.5%..57.4%) | s0_b=297.68, s0_mat=232.11, s0_tot=236.10
+    2^3 Switching Orderings (median per-step factors; median exact total = x0.115):
+      Mat -> Diff -> Cross  : x0.623 * x0.822 * x0.214
+      Mat -> Cross -> Diff  : x0.623 * x0.385 * x0.477
+      Diff -> Mat -> Cross  : x0.892 * x0.573 * x0.214
+      Diff -> Cross -> Mat  : x0.892 * x0.655 * x0.208
+      Cross -> Mat -> Diff  : x0.740 * x0.322 * x0.477
+      Cross -> Diff -> Mat  : x0.740 * x0.753 * x0.208
+    Symmetric 3-factor Shapley (median): Mat=x0.367 (44.6%), Diff=x0.696 (16.8%), Cross=x0.433 (38.1%)
+    Baseline-referenced factorial: Main(Mat=x0.623, Diff=x0.892, Cross=x0.740) | Int(MD=x0.922, MC=x0.518, DC=x0.851, MDC=x0.679, total_int=x0.272, 60.2% of log change)
+    Fixed Diff=ON 2x2 (Mat x Cross): Mat|NC=x0.573 vs Mat|FC=x0.208 | Cross|Bcd=x0.655 vs Cross|Mat=x0.214 | Int=x0.346
+
+  Independent WT-only published circuits (kappa=1.0, 0.5, 0.0):
+  [Verd 2017 (dynamic Bcd, D=0)] Phi0_MatCancel(kappa=1.0/0.5/0.0)=61.3%/63.2%/52.6% | kappa=1: s0_tot=303.89 -> sf_tot=336.04 (CrossAtten=-10.6%)
+  [Crombach dm_hkgn53_sss (D>0)] Phi0_MatCancel(kappa=1.0/0.5/0.0)=61.0%/61.1%/47.5% | kappa=1: s0_tot=222.03 -> sf_tot=384.57 (CrossAtten=-73.2%)
+
+============================================================================
+SECTION 4: LYAPUNOV PDE (THEOREM 3), SYMMETRIC 2x2 ATTRIBUTION & GP-BCD MC
+============================================================================
+  Lyapunov ScR1b_007 BcdOnly +NoCross  : rms|s|=264.90, tr(C)=0.0336 (ext=0.0326, int=0.0011) | SB M=0.22116, V=1.16584 | [V=0.42302, M=0.39751, D=0.00971, Bvar=0.03280]
+  Lyapunov ScR1b_007 BcdOnly +FullCross: rms|s|=173.28, tr(C)=0.0765 (ext=0.0209, int=0.0556) | SB M=0.08133, V=0.55868 | [V=0.79588, M=0.31269, D=0.00899, Bvar=0.01034]
+  Lyapunov ScR1b_007 JointMat+NoCross  : rms|s|=152.60, tr(C)=0.0336 (ext=0.0326, int=0.0011) | SB M=0.20558, V=1.00654 | [V=0.21200, M=0.47679, D=0.00971, Bvar=0.03280]
+  Lyapunov ScR1b_007 JointMat+FullCross: rms|s|= 31.72, tr(C)=0.0765 (ext=0.0209, int=0.0556) | SB M=0.04685, V=0.17528 | [V=0.06916, M=0.26863, D=0.00899, Bvar=0.01034]
+
+  ScR1b_007 2x2 Factorial (Mat x Cross, fixed WT background, D/L^2 active):
+    rms|s|    : total=x0.120 | Order(Mat->Cross): Mat=x0.576, Cross=x0.208 | Order(Cross->Mat): Cross=x0.654, Mat=x0.183
+                Symmetric Shapley: Mat=x0.325 (53.0%), Cross=x0.369 (47.0%) | Interaction I_(Mat x Cross)=x0.318 (3.15x synergy, 54.0% of log drop)
+    SB dI_mean: total=x0.212 | Order(Mat->Cross): Mat=x0.930, Cross=x0.228 | Order(Cross->Mat): Cross=x0.368, Mat=x0.576
+                Symmetric Shapley: Mat=x0.732 (20.1%), Cross=x0.289 (79.9%) | Interaction I_(Mat x Cross)=x0.620 (1.61x synergy, 30.8% of log drop)
+    SB dI_var : total=x0.150 | Order(Mat->Cross): Mat=x0.863, Cross=x0.174 | Order(Cross->Mat): Cross=x0.479, Mat=x0.314
+                Symmetric Shapley: Mat=x0.520 (34.5%), Cross=x0.289 (65.5%) | Interaction I_(Mat x Cross)=x0.363 (2.75x synergy, 53.4% of log drop)
+
+  Cor 1A Zero-Mode Noise-Masking Attribution (Both Orderings + Symmetric Shapley + Alignment Interaction):
+    ScR1b_007: NC=0.20558, (S_fc,Sig_nc)=0.12071, (S_nc,Sig_fc)=0.17335, FC=0.04685 (-77.2%)
+      Order A (s->Sig): s=1.70x drop (x0.587), Sig=2.58x drop (x0.388)
+      Order B (Sig->s): Sig=1.19x drop (x0.843), s=3.70x drop (x0.270)
+      Symmetric Shapley: s=2.51x (x0.398, 62.2%), Sig=1.75x (x0.572, 37.8%) | Alignment synergy 1/I_(s x Sig)=2.17x (I=x0.460, 52.5% of log drop)
+    5-circuit Scaled_R1b Cor 1A median: Order A Sig=2.68x (range 2.48x..3.04x), Order B Sig=1.26x (range 1.16x..1.57x) | Shapley s=2.44x (61.0%), Sig=1.88x (39.0%) | Synergy=2.17x (range 1.70x..2.61x)
+    5-circuit Scaled_R1b dI_mean 2x2 median (Diff ON): Mat|NC=x0.957 vs Mat|FC=x0.579 | Cross|Bcd=x0.368 vs Cross|Mat=x0.224 | Int=x0.589 | Shapley Mat=x0.747, Cross=x0.289
+
   Lyapunov Analytic vs Central-FD check (ScR1b_007 FullCross): dI_m=0.04685 vs FD=0.04684 (rel=1.15e-04) | dI_v=0.17528 vs FD=0.17443 (rel=4.84e-03)
 
   Fresh Non-Duplicated GP-Bcd Monte Carlo on ScR1b_007 (zero bootstrap duplication):
@@ -97,18 +143,34 @@ SECTION 4: EXACT LYAPUNOV PDE (THEOREM 3) & FRESH NON-DUPLICATED GP-BCD MC
     ScR1b_101: Cop M 0.1130->0.0642 (-43.2%), Cop V 0.0398->0.0408 (+2.4%), Raw V 0.2506->0.4596
     5-circuit median: Cop M -43.2% (5/5 drop), Cop V -6.4% (near-neutral; 5/5 rise Raw V)
 
-========================================================================
-SECTION 5: PURE PETKOVA AUDIT, LYAPUNOV VARIABILITY & NIKOLIC vs WU/XU LAW
-========================================================================
+============================================================================
+SECTION 5: PURE PETKOVA AUDIT, ALL-7 MUTANT LYAPUNOV & NIKOLIC vs WU/XU LAW
+============================================================================
   [5A] #9890 Petkova mixing audit (bcdE1): r(mixed, WT)=0.919 vs r(mixed, pure gt==2)=0.147
   POL23      7-gen mean_r: PURE=0.502 (vs MIXED=0.636) | wt=+0.890(mix:+0.890), etsl=+0.757(mix:+0.828), osk=+0.588(mix:+0.793), bcdE1=+0.030(mix:+0.381)
              bcd_tsl=+0.219(mix:+0.563), bcd_osk=+0.661(mix:+0.444), bcd_only=+0.372(mix:+0.554), bcd_nos_tsl=+0.078(mix:+0.497)
   Scaled_R1b 7-gen mean_r: PURE=0.635 (vs MIXED=0.713) | wt=+0.913(mix:+0.913), etsl=+0.686(mix:+0.780), osk=+0.530(mix:+0.832), bcdE1=+0.321(mix:+0.491)
              bcd_tsl=+0.697(mix:+0.640), bcd_osk=+0.741(mix:+0.563), bcd_only=+0.557(mix:+0.770), bcd_nos_tsl=-0.343(mix:+0.465)
 
-  [5B] Out-of-Sample Lyapunov Shift-Mode SD/WT Hierarchy vs Pure Petkova Data:
-    POL23 (matched 5)  (WT SD_sh=0.94%EL): etsl=1.07x(|g'|=0.97), osk=1.80x(|g'|=0.65), bcd_only=1.85x(|g'|=0.64), bcdE1=2.74x(|g'|=0.13), bcd_tsl=1.91x(|g'|=0.38), bcd_nos_tsl=5.09x(|g'|=0.04)
-    Scaled_R1b (5)     (WT SD_sh=0.89%EL): etsl=0.98x(|g'|=1.01), osk=1.32x(|g'|=0.79), bcd_only=1.36x(|g'|=0.77), bcdE1=1.55x(|g'|=0.69), bcd_tsl=1.66x(|g'|=0.75), bcd_nos_tsl=2.38x(|g'|=0.74)
+  [5B] Complete ALL-7 Mutant Out-of-Sample Lyapunov Shift-Mode SD/WT vs Pure Petkova Data:
+    POL23 (matched 5)  (WT SD_sh=0.94%EL):
+      etsl        : Emp=0.74x (|g'|=1.04x, num=0.77x) | Mod=1.07x (|g'|=0.97x, num=1.04x)
+      osk         : Emp=1.13x (|g'|=0.67x, num=0.76x) | Mod=1.80x (|g'|=0.65x, num=1.18x)
+      bcd_only    : Emp=1.09x (|g'|=0.88x, num=0.96x) | Mod=1.85x (|g'|=0.64x, num=1.19x)
+      bcdE1       : Emp=1.48x (|g'|=0.41x, num=0.60x) | Mod=2.74x (|g'|=0.13x, num=0.38x)
+      bcd_tsl     : Emp=3.23x (|g'|=0.35x, num=1.13x) | Mod=1.91x (|g'|=0.38x, num=0.67x)
+      bcd_osk     : Emp=0.99x (|g'|=0.29x, num=0.28x) | Mod=3.85x (|g'|=0.11x, num=0.41x)
+      bcd_nos_tsl : Emp=2.65x (|g'|=0.06x, num=0.16x) | Mod=5.09x (|g'|=0.04x, num=0.18x)
+      Rank correlation: All 7 Spearman rho=+0.464 (p=0.294, tau=+0.333) | 6 patterned (incl bcd_osk) rho=+0.314 (p=0.544) | 6 excl bcd_osk rho=+0.771 (p=0.072)
+    Scaled_R1b (5)     (WT SD_sh=0.89%EL):
+      etsl        : Emp=0.74x (|g'|=1.04x, num=0.77x) | Mod=0.98x (|g'|=1.01x, num=0.99x)
+      osk         : Emp=1.13x (|g'|=0.67x, num=0.76x) | Mod=1.32x (|g'|=0.79x, num=1.05x)
+      bcd_only    : Emp=1.09x (|g'|=0.88x, num=0.96x) | Mod=1.36x (|g'|=0.77x, num=1.04x)
+      bcdE1       : Emp=1.48x (|g'|=0.41x, num=0.60x) | Mod=1.55x (|g'|=0.69x, num=1.08x)
+      bcd_tsl     : Emp=3.23x (|g'|=0.35x, num=1.13x) | Mod=1.66x (|g'|=0.75x, num=1.26x)
+      bcd_osk     : Emp=0.99x (|g'|=0.29x, num=0.28x) | Mod=2.36x (|g'|=0.65x, num=1.49x)
+      bcd_nos_tsl : Emp=2.65x (|g'|=0.06x, num=0.16x) | Mod=2.38x (|g'|=0.74x, num=1.69x)
+      Rank correlation: All 7 Spearman rho=+0.536 (p=0.215, tau=+0.429) | 6 patterned (incl bcd_osk) rho=+0.371 (p=0.468) | 6 excl bcd_osk rho=+0.886 (p=0.019)
 
   [5C] Nikolic Inbred vs Wu/Xu P_A & P_lambda (+20% L) & Exact Bcd-Dosage Sensitivity:
     POL23      d(xi)/dlnA_Bcd: Hb_ap=+0.072, Kr_p=-0.005, Kni_p=-0.031, Gt_pp=-0.047
@@ -120,4 +182,4 @@ SECTION 5: PURE PETKOVA AUDIT, LYAPUNOV VARIABILITY & NIKOLIC vs WU/XU LAW
       Wu_PA(a=+2.50,b=0)    : rms|S|=0.0607 | Hb_ap=+0.079, Kr_p=+0.078, Kni_p=+0.032
       Xu_Plam(a=-0.20,b=1)  : rms|S|=0.0520 | Hb_ap=+0.067, Kr_p=+0.079, Kni_p=+0.007
 
-ALL ASSERTIONS PASSED. Total elapsed: 117.27s
+ALL ASSERTIONS PASSED. Total elapsed: 141.63s

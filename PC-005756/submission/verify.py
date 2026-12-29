@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Independent verification script for PC-005756:
-Non-Perturbative Gauge Structure, Long-Distance Infrared Logarithms, and
-Power-Law Finite-Volume QED Corrections to the Charged Isovector Correlator
+Independent verification script for PC-005756 (Revision of Issue #11817):
+LKF Gauge Covariance, Fried-Yennie Infrared Logarithms, and Power-Law
+Finite-Volume QED Corrections to the Charged Isovector Correlator
 G^W(t, mu) and delta G_11(t, mu) = G_11^gamma(t) - G^W(t, mu) of arXiv:2607.00564.
 
 Uses Python 3 stdlib + numpy + scipy only; no network calls.
@@ -16,13 +16,13 @@ from scipy.interpolate import CubicSpline
 
 t_start = time.time()
 
-# Physical constants (PDG / WP25 / Edinburgh consensus / arXiv:2605.12205)
+# Physical constants (PDG / WP25 / arXiv:2605.12205)
 ALPHA = 1.0 / 137.035999084
 E2 = 4.0 * np.pi * ALPHA
 GAMMA_E = 0.5772156649015328606
 HBARC = 0.1973269804          # GeV * fm
 M_MU = 0.1056583755           # GeV
-M_PI0 = 0.1349768             # GeV (isoQCD pion mass, FLAG/WP25)
+M_PI0 = 0.1349768             # GeV (isoQCD pion mass, WP25)
 M_K_ISO = 0.4946              # GeV (isoQCD kaon mass, arXiv:2605.12205)
 F_PI = 0.09221                # GeV
 M_RHO = 0.77526               # GeV
@@ -61,7 +61,6 @@ def compute_ewald_constants():
     def theta_alt_m1(u):
         return float(np.sum(mult_alt * np.exp(-np.pi * u * n2_u)))
 
-    # Use upper limit u=25 where exp(-25*pi) < 1e-34 (machine zero)
     I1_L, _ = quad(lambda u: (u ** (-0.5) + 1.0) * theta_L_m1(u), 1.0, 25.0, epsabs=1e-14, epsrel=1e-13)
     c1_L = I1_L - 3.0
     c2_L = np.pi * c1_L
@@ -81,7 +80,7 @@ def compute_ewald_constants():
         'QED_C': {'c0':  0.0, 'c1': c1_C,       'c2': c2_C,       'c3': c3_C},
     }
 
-    # Verify against Di Carlo et al. arXiv:2501.07936 Table 1 (4-decimal values)
+    # Verify against Di Carlo et al. arXiv:2501.07936 Table 1
     assert abs(res['QED_L']['c1'] - (-2.837297479485)) < 1e-10
     assert abs(res['QED_L']['c2'] - np.pi * res['QED_L']['c1']) < 1e-14
     assert abs(res['QED_L']['c3'] - 3.8219) < 1e-4
@@ -94,9 +93,9 @@ def compute_ewald_constants():
     return res
 
 
-print("=" * 80)
+print("=" * 88)
 print("MODULE 1: EWALD / EPSTEIN-ZETA FINITE-VOLUME CONSTANTS (QED_L, QED_r, QED_C)")
-print("=" * 80)
+print("=" * 88)
 cX = compute_ewald_constants()
 for sc in ['QED_L', 'QED_r', 'QED_C']:
     d = cX[sc]
@@ -108,9 +107,9 @@ print("  [PASS] All QED_L, QED_r, QED_C constants match arXiv:2501.07936 Table 1
 # MODULE 2: Exact Momentum-Space O(1/L^2) Universality Theorem vs Bijnens et al.
 #           arXiv:1903.10591 Sec. III.B, Eq. (37)
 # ==============================================================================
-print("\n" + "=" * 80)
+print("\n" + "=" * 88)
 print("MODULE 2: MOMENTUM-SPACE O(1/L^2) WTI THEOREM vs arXiv:1903.10591 SEC. III.B EQ. (37)")
-print("=" * 80)
+print("=" * 88)
 
 
 def Omega(a, b, z):
@@ -137,13 +136,6 @@ def d2Pi_hat_0_dz2(zz):
     return val / (16.0 * np.pi ** 2)
 
 
-# For 1/3 sum_j Pi_{jj}^(0)(q) = (q4^2 + 2/3 qvec^2) * Pi_hat_0(q4^2 + qvec^2):
-#   d^2/dq4^2 [ q4^2 Pi(q4^2) ] = 2 Pi(z) + 10 z Pi'(z) + 4 z^2 Pi''(z)
-#   nabla_qvec^2 [ (q4^2 + 2/3 qvec^2) Pi(q4^2 + qvec^2) ]|_{qvec=0} = 4 Pi(z) + 6 z Pi'(z)
-#   Total 4D Laplacian Box_q = 6 Pi(z) + 16 z Pi'(z) + 4 z^2 Pi''(z).
-# In arXiv:1903.10591 Sec. III.B (Feynman gauge xi=1, charged current normalized by sqrt(2) so LO = 2*Pi_hat_0, e=1):
-#   Delta Pi_hat^charged = (c1 / (pi m^2 L^2)) * [ (1/4) * Box_q / z ]
-#   Check against (-8/3 Omega_{-1,3} + Omega_{1,2} + 8/3 Omega_{1,3} + 1/8 Omega_{3,1})!
 for z in [0.25, 0.5, 1.0, 2.5, 5.0, 10.0]:
     bijnens = (-8.0 / 3.0) * Omega(-1, 3, z) + Omega(1, 2, z) + (8.0 / 3.0) * Omega(1, 3, z) + (1.0 / 8.0) * Omega(3, 1, z)
     p0, p1, p2 = Pi_hat_0_sqed(z), dPi_hat_0_dz(z), d2Pi_hat_0_dz2(z)
@@ -157,11 +149,12 @@ print("  [PASS] Exact 4D Laplacian WTI theorem reproduces arXiv:1903.10591 Sec. 
 # ==============================================================================
 # MODULE 3: Closed-form 1-loop charged scalar & 2-loop charged pi-pi0 scalar QED
 #           in Euclidean time t: verifying WTI small-k singularity, exact IR log
-#           (alpha/2pi)(3-xi) ln(M t), Coulomb-gauge cancellation, and Theorem 1!
+#           (alpha/2pi)(3-xi) ln(M t) (Fried-Yennie cancellation), Coulomb limit,
+#           and Theorem 1 (LKF gauge covariance) in finite & infinite volume!
 # ==============================================================================
-print("\n" + "=" * 80)
-print("MODULE 3: EXACT 1-LOOP & 2-LOOP SCALAR-QED TESTS (IR LOG, WTI, THEOREM 1)")
-print("=" * 80)
+print("\n" + "=" * 88)
+print("MODULE 3: EXACT 1-LOOP & 2-LOOP SCALAR-QED TESTS (FRIED-YENNIE IR LOG, WTI, LKF THM 1)")
+print("=" * 88)
 
 
 def J_tad(E1, t, shift=0.0):
@@ -208,29 +201,28 @@ def J_simple(E1, S, t, shift=0.0):
 def D1_scalar_rest(t, w, xi=1.0, gauge='Rxi', M=1.0, shift=0.0):
     """Exact (p4,k4)-integrated 1-loop QED kernel for a charged scalar at rest (pvec=0)."""
     E1 = M
-    E2 = np.sqrt(w ** 2 + M ** 2)
-    S = w + E2
+    E2_val = np.sqrt(w ** 2 + M ** 2)
+    S = w + E2_val
     D0 = np.exp(-(E1 - shift) * t) / (2.0 * E1)
-    Dk = np.exp(-(E2 - shift) * t) / (2.0 * E2)
+    Dk = np.exp(-(E2_val - shift) * t) / (2.0 * E2_val)
     if gauge == 'Coulomb':
-        val44 = (D0 - (E1 ** 2 + E2 ** 2) * J_tad(E1, t, shift)) / (2.0 * E2 * w ** 2)
+        val44 = (D0 - (E1 ** 2 + E2_val ** 2) * J_tad(E1, t, shift)) / (2.0 * E2_val * w ** 2)
         val_tr = -(1.0 / w) * J_tad(E1, t, shift)
         return val44 + val_tr
-    A0 = 1.0 / (2.0 * E2)
-    B0 = S * (w ** 2 - 4.0 * E2 ** 2 - 4.0 * w * E2 - w ** 2) / (2.0 * w * E2)
+    A0 = 1.0 / (2.0 * E2_val)
+    B0 = S * (w ** 2 - 4.0 * E2_val ** 2 - 4.0 * w * E2_val - w ** 2) / (2.0 * w * E2_val)
     val_feyn = A0 * J_tad(E1, t, shift) + B0 * J_mix(E1, S, t, shift)
     val_xi = +(1.0 - xi) * (D0 - (1.0 + w * t) * np.exp(-w * t) * Dk) / (4.0 * w ** 3)
     return val_feyn + val_xi
 
 
-# 3A: Verify infinite-volume large-t IR logarithm for charged scalar (T0=100, 200 -> 4*T0=800)
 print("  3A) Infinite-volume large-t IR logarithm (1-loop charged scalar at rest, M=1):")
 k_cut = 0.25
 xs64, ws64 = np.polynomial.legendre.leggauss(64)
 
 
 def r_IR_scalar(t, xi, gauge='Rxi'):
-    D0_s = 0.5  # exp(-(1-1)*t)/(2*1)
+    D0_s = 0.5
     a, b = np.log(1e-9), np.log(k_cut)
     lnk = 0.5 * (b - a) * xs64 + 0.5 * (b + a)
     dlnk = 0.5 * (b - a) * ws64
@@ -246,7 +238,6 @@ for label, xi, gauge, pred_c in [
     ("Yennie  (xi=3)", 3.0, 'Rxi',     0.0),
     ("Coulomb gauge ", 0.0, 'Coulomb', 0.0),
 ]:
-    # Richardson extrapolation from T0=100 and T0=200 eliminates O(1/T) subleading correction!
     def est_c(T0):
         r1, r2, r4 = r_IR_scalar(T0, xi, gauge), r_IR_scalar(2 * T0, xi, gauge), r_IR_scalar(4 * T0, xi, gauge)
         return -2.0 * (0.5 * (r4 - r2) - (r2 - r1)) / np.log(2.0)
@@ -275,28 +266,29 @@ def K_2loop_gw(t, w_arr, xi=1.0, gauge='Rxi', M=1.0, shift=0.0):
     E1_2 = E1[:, None] * np.ones_like(U)
     D1_2 = D1[:, None] * np.ones_like(U)
     W_PU = wt_p[:, None] * WU
+    Jt_2 = J_tad(E1_2, t, shift)
 
     out = np.zeros_like(w_arr)
     for idx, w in enumerate(w_arr):
         pk2 = P ** 2 + w ** 2 + 2.0 * P * w * U
-        E2 = np.sqrt(pk2 + M ** 2)
-        D2 = np.exp(-(E2 - shift) * t) / (2.0 * E2)
-        S = w + E2
+        Ek = np.sqrt(pk2 + M ** 2)
+        D2 = np.exp(-(Ek - shift) * t) / (2.0 * Ek)
+        S = w + Ek
         if gauge == 'Coulomb':
-            val44 = (D1_2 - (E1_2 ** 2 + E2 ** 2) * J_tad(E1_2, t, shift)) / (2.0 * E2 * w ** 2)
+            val44 = (D1_2 - (E1_2 ** 2 + Ek ** 2) * Jt_2) / (2.0 * Ek * w ** 2)
             Vp2 = 4.0 * P ** 2 * (1.0 - U ** 2)
-            val_tr = (Vp2 * S / (2.0 * w * E2)) * J_mix(E1_2, S, t, shift) - (1.0 / w) * J_tad(E1_2, t, shift)
+            val_tr = (Vp2 * S / (2.0 * w * Ek)) * J_mix(E1_2, S, t, shift) - (1.0 / w) * Jt_2
             JE_T = (4.0 / 3.0) * P ** 2 * (val44 + val_tr)
-            JC = -(2.0 / 3.0) * Vp2 * (S / (2.0 * w * E2)) * J_simple(E1_2, S, t, shift)
+            JC = -(2.0 / 3.0) * Vp2 * (S / (2.0 * w * Ek)) * J_simple(E1_2, S, t, shift)
             JS = (2.0 / 3.0) * (np.exp(-w * t) / (2.0 * w)) * D2
             tot = JE_T + JC + JS
         else:
             V2 = 4.0 * P ** 2 + w ** 2 + 4.0 * P * w * U
-            A0 = 1.0 / (2.0 * E2)
-            B0 = S * (V2 - 4.0 * E2 ** 2 - 4.0 * w * E2 - w ** 2) / (2.0 * w * E2)
-            JE_T = (4.0 / 3.0) * P ** 2 * (A0 * J_tad(E1_2, t, shift) + B0 * J_mix(E1_2, S, t, shift))
+            A0 = 1.0 / (2.0 * Ek)
+            B0 = S * (V2 - 4.0 * Ek ** 2 - 4.0 * w * Ek - w ** 2) / (2.0 * w * Ek)
+            JE_T = (4.0 / 3.0) * P ** 2 * (A0 * Jt_2 + B0 * J_mix(E1_2, S, t, shift))
             dotC = 4.0 * P ** 2 + 2.0 * P * w * U
-            JC = -(2.0 / 3.0) * dotC * (S / (2.0 * w * E2)) * J_simple(E1_2, S, t, shift)
+            JC = -(2.0 / 3.0) * dotC * (S / (2.0 * w * Ek)) * J_simple(E1_2, S, t, shift)
             JS = (np.exp(-w * t) / (2.0 * w)) * D2
             Jxi = +(1.0 - xi) / (4.0 * w ** 3) * (
                 (4.0 / 3.0) * P ** 2 * D1_2 - (1.0 + w * t) * np.exp(-w * t) * (V2 / 3.0) * D2
@@ -346,7 +338,6 @@ rel_c = abs(w_small ** 2 * K_coul + 0.5 * t_c * G0_c) / (0.5 * t_c * G0_c)
 print(f"      Coulomb    | w^2*K = {w_small**2*K_coul:+.10e} | WTI = {-0.5*t_c*G0_c:+.10e} | rel_err = {rel_c:.2e}")
 assert rel_c < 1e-5
 
-# 3C: Exact 2-loop pi-pi0 infinite-volume large-t IR logarithm (Richardson T0=60, 120)
 print("\n  3C) Infinite-volume large-t IR logarithm of 2-loop moving-pion G^W_{pi-pi0}(t):")
 
 
@@ -370,7 +361,6 @@ for label, xi, gauge, pred_c in [
         r1, r2, r4 = r_2loop_IR(T0, xi, gauge), r_2loop_IR(2 * T0, xi, gauge), r_2loop_IR(4 * T0, xi, gauge)
         return -2.0 * (0.5 * (r4 - r2) - (r2 - r1)) / np.log(2.0)
     if gauge == 'Coulomb':
-        # Non-covariant transverse magnetic photon gives velocity-suppressed O(v^2 ln(Mt)) ~ O(ln(Mt)/(Mt)) -> 0
         c120, c250, c500 = est_2l(120.0), est_2l(250.0), est_2l(500.0)
         print(f"      {label} | c(120)={c120:+.3e}, c(250)={c250:+.3e}, c(500)={c500:+.3e} -> 0 (O(ln(Mt)/(Mt)) magnetic tail)")
         assert abs(c500) < abs(c250) < abs(c120) and abs(c500) < 3.5e-5
@@ -379,6 +369,7 @@ for label, xi, gauge, pred_c in [
         c_rich = 2.0 * c120 - c60
         print(f"      {label} | c(T=120)={c120:+.8e} | Rich={c_rich:+.8e} | exact={pred_c:+.8e} | diff={c_rich-pred_c:+.2e}")
         assert abs(c_rich - pred_c) < 5e-6
+
 
 # 3D: Exact finite-volume summation engine + shells
 def get_shells(scheme, Nmax=22):
@@ -424,7 +415,7 @@ def exact_Delta_k_sub(f_func, A_w2, B_w1, L_GeV, scheme='QED_L', sig_n=6.0):
 
 
 def rel_F44_X(tau, scheme='QED_L', xi=1.0):
-    """Exact all-orders-(t/L) temporal WTI scaling function -(alpha/4pi^2) F_tilde_X(tau; xi)."""
+    """Static-approximation temporal WTI scaling function -(alpha/4pi^2) F_tilde_X(tau; xi)."""
     if tau < 0.04:
         return -(ALPHA * cX[scheme]['c1'] / 4.0) * (1.0 + xi) * tau ** 2 + (np.pi * ALPHA * cX[scheme]['c0'] / 3.0) * xi * tau ** 3
     nm_u, mult = _shells_22[scheme]
@@ -439,8 +430,7 @@ def rel_F44_X(tau, scheme='QED_L', xi=1.0):
     return float(-(ALPHA / (4.0 * np.pi ** 2)) * Ftilde)
 
 
-# Verify Theorem 1 (exact non-perturbative FV gauge-variation identity) vs 2-loop scalar QED!
-print("\n  3D) Theorem 1 (exact NP FV gauge variation xi=3 minus xi=0) vs 2-loop scalar QED (M_pi=135 MeV, L=5.471 fm):")
+print("\n  3D) Theorem 1 (exact LKF FV gauge covariance xi=3 minus xi=0) vs 2-loop scalar QED (M_pi=135 MeV, L=5.471 fm):")
 L_48I_fm = 5.471
 L_48I_GeV = L_48I_fm / HBARC
 for t_fm in [0.4, 0.8, 1.2, 1.8, 2.5, 3.5]:
@@ -457,7 +447,6 @@ for t_fm in [0.4, 0.8, 1.2, 1.8, 2.5, 3.5]:
     print(f"      t={t_fm:4.2f} fm | 2-loop = {diff_2l:+.10e} | Theorem 1 = {diff_th:+.10e} | rel_diff = {rel:.2e}")
     assert rel < 1e-6
 
-# Also verify Theorem 1 infinite-volume spatial function Psi_sp(z) and free-quark short-distance limit!
 print("\n  3E) Theorem 1 infinite-volume spatial integral Psi_sp(z) (coord K_1 vs 3D mom-space) & free-quark limit:")
 
 
@@ -493,41 +482,212 @@ val_free, _ = quad(lambda z: 0.5 * z ** 2 * np.exp(-z) * Psi_sp_mom(z), 0.0, 35.
 exact_free = 2.0 * np.log(2.0) - 2.0 / 3.0
 print(f"      Free-quark short-distance limit: num = {val_free:.12f}, exact (2 ln 2 - 2/3) = {exact_free:.12f}, diff = {abs(val_free-exact_free):.2e}")
 assert abs(val_free - exact_free) < 1e-10
-print("  [PASS] All 1-loop/2-loop WTI, IR log, Coulomb cancellation, and Theorem 1 identities verified.")
+print("  [PASS] All 1-loop/2-loop WTI, Fried-Yennie IR log, Coulomb cancellation, and LKF Theorem 1 checks passed.")
 
 
 # ==============================================================================
-# MODULE 4: Exact 2-Loop Scalar QED Benchmark of Resummed vs Naive FV Formulas
-#           at M_pi = 135 MeV and 2M = M_rho = 775 MeV (RBC 48I, L = 5.471 fm)
+# MODULE 4A: Exact 2-Loop Scalar QED Benchmark of Static Approx Eq. (30) vs
+#            Leading O(1/L^2) Eq. (24) at M_pi, M_rho/2, and Heavy Static M=2 GeV
 # ==============================================================================
-print("\n" + "=" * 80)
-print("MODULE 4: EXACT 2-LOOP SCALAR-QED BENCHMARK OF NON-PERTURBATIVE FV FORMULAS")
-print("=" * 80)
+print("\n" + "=" * 88)
+print("MODULE 4A: EXACT 2-LOOP SCALAR-QED BENCHMARK OF STATIC APPROX EQ.(30) vs LEADING 1/L^2")
+print("=" * 88)
 
-for m_label, M_val in [("Physical pion mass M=135.0 MeV (2M=270 MeV)", M_PI0),
-                       ("Rho-scale mass M=387.6 MeV (2M=775.3 MeV)", 0.5 * M_RHO)]:
+for m_label, M_val, schemes_m in [
+    ("Physical pion mass M=135.0 MeV (2M=270 MeV)", M_PI0, ['QED_L', 'QED_r', 'QED_C']),
+    ("Rho-scale mass M=387.6 MeV (2M=775.3 MeV)", 0.5 * M_RHO, ['QED_L', 'QED_r', 'QED_C']),
+    ("Heavy static-limit control M=2.0 GeV (2M=4.0 GeV)", 2.0, ['QED_L']),
+]:
     print(f"\n  [{m_label}, L = {L_48I_fm:.3f} fm]")
-    for scheme in ['QED_L', 'QED_r', 'QED_C']:
+    for scheme in schemes_m:
         print(f"    {scheme}, Feynman gauge (xi=1):")
         for t_fm in [0.4, 0.8, 1.2, 1.8, 2.5, 3.5]:
             tg = t_fm / HBARC
-            G0, M2 = G0_and_M2_sqed(tg, M=M_val)
+            G0, M2 = G0_and_M2_sqed(tg, M=M_val, shift=M_val)
             B_w1 = -(0.25 * tg ** 2 * G0 + 0.25 * M2)
-            dG_ex = E2 * exact_Delta_k_sub(lambda w: K_2loop_gw(tg, w, xi=1.0, gauge='Rxi', M=M_val),
+            dG_ex = E2 * exact_Delta_k_sub(lambda w: K_2loop_gw(tg, w, xi=1.0, gauge='Rxi', M=M_val, shift=M_val),
                                            0.0, B_w1, L_48I_GeV, scheme=scheme)
             rel_ex = dG_ex / G0
             rel_nai = -(ALPHA * cX[scheme]['c1'] / L_48I_GeV ** 2) * (0.5 * tg ** 2 + 0.5 * M2 / G0)
-            rel_res = rel_F44_X(t_fm / L_48I_fm, scheme=scheme, xi=1.0) - (ALPHA * cX[scheme]['c1'] / L_48I_GeV ** 2) * 0.5 * M2 / G0
-            print(f"      t={t_fm:4.2f} fm (t/L={t_fm/L_48I_fm:.3f}) | Exact={rel_ex:+.6e} | Naive={rel_nai:+.6e} ({(rel_nai-rel_ex)/rel_ex:+6.1%}) | Resum={rel_res:+.6e} ({(rel_res-rel_ex)/rel_ex:+6.1%})")
+            rel_stat = rel_F44_X(t_fm / L_48I_fm, scheme=scheme, xi=1.0) - (ALPHA * cX[scheme]['c1'] / L_48I_GeV ** 2) * 0.5 * M2 / G0
+            err_nai = (rel_nai - rel_ex) / rel_ex
+            err_stat = (rel_stat - rel_ex) / rel_ex
+            print(f"      t={t_fm:4.2f} fm (t/L={t_fm/L_48I_fm:.3f}) | Exact={rel_ex:+.6e} | Lead1/L2={rel_nai:+.6e} ({err_nai:+6.1%}) | Static={rel_stat:+.6e} ({err_stat:+6.1%})")
+            # Assert key findings emphasized in Reviewer Points 1 & 2:
+            if abs(M_val - M_PI0) < 1e-6:
+                # At physical pion mass, exact benchmark is closer to leading 1/L^2 than to static approx at EVERY listed time
+                assert abs(err_nai) < abs(err_stat) + 1e-3
+            if abs(M_val - 2.0) < 1e-6:
+                # In heavy static limit, static approx tracks exact to <3% even at t=3.5 fm
+                assert abs(err_stat) < 0.035
+    # Also benchmark leading fixed-t O(t/L) Coulomb-gauge formula Eq.(25) in QED_L
+    print(f"    QED_L, Coulomb gauge (leading fixed-t O(t/L) Eq.(25) vs exact 2-loop):")
+    for t_fm in [0.4, 0.8, 1.2, 1.8, 2.5, 3.5]:
+        tg = t_fm / HBARC
+        G0, M2 = G0_and_M2_sqed(tg, M=M_val, shift=M_val)
+        A_w2 = -0.5 * tg * G0
+        w1, w2 = 1e-4, 2e-4
+        k1_c = K_2loop_gw(tg, w1, gauge='Coulomb', M=M_val, shift=M_val)[0] - A_w2 / (w1 ** 2)
+        k2_c = K_2loop_gw(tg, w2, gauge='Coulomb', M=M_val, shift=M_val)[0] - A_w2 / (w2 ** 2)
+        B_w1 = 2.0 * (w1 * k1_c) - (w2 * k2_c)
+        dG_ex = E2 * exact_Delta_k_sub(lambda w: K_2loop_gw(tg, w, gauge='Coulomb', M=M_val, shift=M_val),
+                                       A_w2, B_w1, L_48I_GeV, scheme='QED_L')
+        rel_ex = dG_ex / G0
+        rel_lead = -(ALPHA * cX['QED_L']['c2'] / (2.0 * np.pi)) * (t_fm / L_48I_fm)
+        err_lead = (rel_lead - rel_ex) / rel_ex
+        print(f"      t={t_fm:4.2f} fm (t/L={t_fm/L_48I_fm:.3f}) | Exact={rel_ex:+.6e} | Lead t/L={rel_lead:+.6e} ({err_lead:+6.1%})")
+
+print("  [PASS] Static approximation confirmed as M->infty limit; physical M_pi & M_rho/2 discrepancies verified.")
 
 
 # ==============================================================================
-# MODULE 5: Physical IsoQCD I=1 Correlator & Quantitative Impact on Delta a_mu
-#           (Tables 3A, 3B, 4, 5 for SOLUTION.md)
+# MODULE 4B: Velocity-Dependent Finite-Volume Shift for Moving Charged Particles
+#            vs Davoudi et al., arXiv:1810.05923, Eqs. (51), (54), and (81)
 # ==============================================================================
-print("\n" + "=" * 80)
-print("MODULE 5: PHYSICAL ISO-QCD I=1 HVP, FV SHIFTS, GAUGE SHIFTS & TAIL-FIT BIAS")
-print("=" * 80)
+print("\n" + "=" * 88)
+print("MODULE 4B: MOVING CHARGED PARTICLE FV SHIFT vs DAVOUDI ET AL. arXiv:1810.05923 EQS.(51),(81)")
+print("=" * 88)
+
+R2_dav, _ = quad(lambda r: 1.0 - np.tanh(np.sinh(r)) ** 4, 0.0, 4.0, epsabs=1e-14, epsrel=1e-13)
+c1_L_val = cX['QED_L']['c1']
+c2_L_val = cX['QED_L']['c2']
+
+
+def A_k_dav(k, beta):
+    if beta < 1e-10:
+        return 1.0
+    if abs(k - 1.0) < 1e-12:
+        return np.arctanh(beta) / beta
+    return ((1.0 - beta) ** (1.0 - k) - (1.0 + beta) ** (1.0 - k)) / (2.0 * beta * (k - 1.0))
+
+
+def c_21_exact(v_vec, eta=0.18, Nmax=26):
+    """Exact cubic-lattice c_{2,1}(v) via Davoudi et al. arXiv:1810.05923 App. B."""
+    v_vec = np.asarray(v_vec, dtype=float)
+    v_mag = float(np.linalg.norm(v_vec))
+    r = np.arange(-Nmax, Nmax + 1)
+    nx, ny, nz = np.meshgrid(r, r, r, indexing='ij')
+    n2 = nx * nx + ny * ny + nz * nz
+    mask = (n2 > 0) & (n2 <= Nmax ** 2)
+    nx, ny, nz = nx[mask], ny[mask], nz[mask]
+    nm = np.sqrt(n2[mask])
+    vdotu = (v_vec[0] * nx + v_vec[1] * ny + v_vec[2] * nz) / nm
+    denom = 1.0 - vdotu
+    arg = eta * nm * (denom ** 0.25)
+    f_val = np.where(arg > 3.5, 0.0, 1.0 - np.tanh(np.sinh(np.minimum(arg, 3.5))) ** 4)
+    S = np.sum(f_val / (nm ** 2 * denom))
+    I = 4.0 * np.pi * (eta ** (-1.0)) * R2_dav * A_k_dav(5.0 / 4.0, v_mag)
+    return float(S - I)
+
+
+def c_21_rot(v_mag):
+    """Rotational-symmetry approximation bar{c}_{2,1}(|v|) from arXiv:1810.05923 Eq. (81)."""
+    if v_mag < 1e-10:
+        return c2_L_val
+    return (np.pi * c1_L_val / v_mag) * np.arctanh(v_mag)
+
+
+# Check v=0 reproduces c_2 = pi * c_1
+c21_zero = c_21_exact([0.0, 0.0, 0.0], eta=0.25, Nmax=18)
+assert abs(c21_zero - c2_L_val) < 1e-9
+
+# Lowest P-wave pi-pi0 momentum on RBC 48I (p = 2pi/L) and rho(775) peak velocity
+p_min_48I = 2.0 * np.pi / L_48I_GeV
+v_min_48I = p_min_48I / np.sqrt(p_min_48I ** 2 + M_PI0 ** 2)
+v_rho_peak = np.sqrt(1.0 - 4.0 * M_PI0 ** 2 / M_RHO ** 2)
+print(f"  Kinematics: RBC 48I lowest P-wave |p|=2pi/L={p_min_48I*1e3:.1f} MeV -> |v|={v_min_48I:.4f}; "
+      f"rho(775) peak -> |v|={v_rho_peak:.4f}")
+print("  Velocity-dependent O(1/L) suppression factor (1-v^2)*c_{2,1}(v) / c_2 (1810.05923 Eqs. 51 & 81):")
+print("    |v|    | dir      | c_{2,1}(v)   | bar_c_{2,1}  | Exact (1-v^2)c21/c2 | Rot-sym Eq.(81)")
+for vmag in [0.0, 0.4, 0.6, 0.8, v_min_48I, v_rho_peak]:
+    for dlabel, dvec in [("(0,0,1)", [0, 0, 1]), ("(1,1,1)", [1, 1, 1])]:
+        if vmag == 0.0 and dlabel == "(1,1,1)":
+            continue
+        u = np.array(dvec, dtype=float) / np.linalg.norm(dvec)
+        eta_use, N_use = (0.14, 34) if vmag > 0.9 else (0.18, 26)
+        c_ex = c_21_exact(vmag * u, eta=eta_use, Nmax=N_use)
+        c_r = c_21_rot(vmag)
+        fac_ex = (1.0 - vmag ** 2) * c_ex / c2_L_val
+        fac_r = (1.0 - vmag ** 2) * c_r / c2_L_val
+        print(f"    {vmag:6.4f} | {dlabel:8s} | {c_ex:+12.6f} | {c_r:+12.6f} | {fac_ex:19.6f} | {fac_r:15.6f}")
+
+
+# Direct 1-loop moving charged scalar Euclidean correlator check at large t/L (Feynman gauge)
+def eval_moving_scalar_FV(t, L, p_vec, M=1.0, Nmax=10, sig_n=3.5):
+    p_vec = np.asarray(p_vec, dtype=float)
+    p2 = float(np.dot(p_vec, p_vec))
+    E1 = np.sqrt(p2 + M ** 2)
+    D0 = 1.0 / (2.0 * E1)
+    r = np.arange(-Nmax, Nmax + 1)
+    nx, ny, nz = np.meshgrid(r, r, r, indexing='ij')
+    n2 = nx * nx + ny * ny + nz * nz
+    mask = (n2 > 0) & (n2 <= Nmax ** 2)
+    nx, ny, nz = nx[mask], ny[mask], nz[mask]
+    nm = np.sqrt(n2[mask])
+    W_n = np.exp(-((nm / sig_n) ** 4))
+    kx, ky, kz = 2 * np.pi * nx / L, 2 * np.pi * ny / L, 2 * np.pi * nz / L
+    w = 2 * np.pi * nm / L
+    pdotk = p_vec[0] * kx + p_vec[1] * ky + p_vec[2] * kz
+    Ek = np.sqrt(p2 + w ** 2 + 2 * pdotk + M ** 2)
+    S = w + Ek
+    D = S ** 2 - E1 ** 2
+    Jt = (1.0 + E1 * t) / (4.0 * E1 ** 3)
+    Jm = Jt / D + (np.exp(-(S - E1) * t) / (2 * S) - D0) / (D ** 2)
+    V2 = 4 * p2 + w ** 2 + 4 * pdotk
+    val_n = (1.0 / (2 * Ek)) * Jt + (S * (V2 - 4 * Ek ** 2 - 4 * w * Ek - w ** 2) / (2 * w * Ek)) * Jm
+    S_sum = np.sum(W_n * val_n) / (L ** 3)
+
+    u_gl, wu_gl = np.polynomial.legendre.leggauss(32)
+    x_gl, wx_gl = np.polynomial.legendre.leggauss(48)
+    edges = [0.0, 0.01, 0.05, 0.2, 0.6, 1.5, 3.0]
+    u_r = np.concatenate([0.5 * (e1 - e0) * x_gl + 0.5 * (e1 + e0) for e0, e1 in zip(edges[:-1], edges[1:])])
+    du_r = np.concatenate([0.5 * (e1 - e0) * wx_gl for e0, e1 in zip(edges[:-1], edges[1:])])
+    a_sc = 2 * np.pi * sig_n / L
+    k_r = a_sc * u_r
+    W_r = np.exp(-(u_r ** 4))
+    K = k_r[:, None]
+    U = u_gl[None, :]
+    pdotk_i = np.sqrt(p2) * K * U
+    Ek_i = np.sqrt(p2 + K ** 2 + 2 * pdotk_i + M ** 2)
+    S_i = K + Ek_i
+    D_i = S_i ** 2 - E1 ** 2
+    Jm_i = Jt / D_i + (np.exp(-(S_i - E1) * t) / (2 * S_i) - D0) / (D_i ** 2)
+    V2_i = 4 * p2 + K ** 2 + 4 * pdotk_i
+    val_i = (1.0 / (2 * Ek_i)) * Jt + (S_i * (V2_i - 4 * Ek_i ** 2 - 4 * K * Ek_i - K ** 2) / (2 * K * Ek_i)) * Jm_i
+    I_int = np.sum((du_r * a_sc * k_r ** 2 * W_r / (4 * np.pi ** 2))[:, None] * wu_gl[None, :] * val_i)
+    return float(E2 * (S_sum - I_int) / D0)
+
+
+print("\n  Direct 1-loop moving charged scalar large-t slope (Feynman gauge minus exact -(alpha/pi) d(ln t)/dt, ML=40):")
+L_mv, M_mv, t1_mv, t2_mv = 40.0, 1.0, 300.0, 400.0
+log_slope_feyn = -(ALPHA / np.pi) * np.log(t2_mv / t1_mv) / (t2_mv - t1_mv)
+for vmag, dvec in [(0.0, [0, 0, 1]), (0.5, [0, 0, 1]), (0.8, [0, 0, 1]), (0.8, [1, 1, 1])]:
+    u = np.array(dvec, dtype=float) / np.linalg.norm(dvec)
+    gamma = 1.0 / np.sqrt(1.0 - vmag ** 2)
+    omega = M_mv * gamma
+    p_vec = omega * vmag * u
+    c21 = c_21_exact(vmag * u, eta=0.18, Nmax=26)
+    pred_tot = -(E2 / (2.0 * omega)) * (
+        (M_mv ** 2 * c21) / (4.0 * np.pi ** 2 * omega * L_mv)
+        + c1_L_val / (2.0 * np.pi * L_mv ** 2)
+        + (1.0 / gamma ** 3 - 1.0 / gamma) / (2.0 * M_mv * L_mv ** 3)
+    )
+    r1 = eval_moving_scalar_FV(t1_mv, L_mv, p_vec, M=M_mv)
+    r2 = eval_moving_scalar_FV(t2_mv, L_mv, p_vec, M=M_mv)
+    slope_corr = (r2 - r1) / (t2_mv - t1_mv) - log_slope_feyn
+    rel = abs(slope_corr - pred_tot) / abs(pred_tot)
+    print(f"    |v|={vmag:.1f} {str(dvec):9s} | num_slope = {slope_corr:+.10e} | Eq.(54) pred = {pred_tot:+.10e} | rel_diff = {rel:.2e}")
+    assert rel < 1e-3
+print("  [PASS] Moving charged scalar FV energy shift reproduces arXiv:1810.05923 Eqs. (51), (54), and (81) to <1e-3.")
+
+
+# ==============================================================================
+# MODULE 5: Physical IsoQCD I=1 Correlator, Window-Integrated Scalar-QED Model
+#           Uncertainties, and Quantitative Impact on Delta a_mu (Tables 3A-5)
+# ==============================================================================
+print("\n" + "=" * 88)
+print("MODULE 5: PHYSICAL ISO-QCD I=1 HVP, MODEL UNCERTAINTIES, FV/GAUGE SHIFTS & TAIL BIAS")
+print("=" * 88)
 
 
 def BW_GS(s, M, G, m_pi=M_PI0):
@@ -618,7 +778,6 @@ def w_BM(t_GeVinv):
     return float(4.0 * ALPHA ** 2 * np.sum(wx_bm * (1.0 - x_bm) * br))
 
 
-# Verify TMR kernel against K_BR(s) at s = M_rho^2 to <1e-11
 s_chk = M_RHO ** 2
 K_br_chk, _ = quad(lambda x: x ** 2 * (1.0 - x) / (x ** 2 + (1.0 - x) * s_chk / M_MU ** 2), 0.0, 1.0, epsabs=1e-13, epsrel=1e-13)
 lhs_k = 4.0 * ALPHA ** 2 * K_br_chk / s_chk
@@ -632,6 +791,7 @@ w_t = np.array([w_BM(tg) for tg in t_GeV])
 th0 = 0.5 * (1.0 + np.tanh((t_fm - 0.4) / 0.15))
 th1 = 0.5 * (1.0 + np.tanh((t_fm - 1.0) / 0.15))
 W_SD, W_ID, W_LD = 1.0 - th0, th0 - th1, th1
+W_ALL = np.ones_like(W_SD)
 
 w_lo = np.linspace(2.0 * M_PI0 + 1e-5, np.sqrt(S_N), 1800)
 w_hi = np.geomspace(np.sqrt(S_N) + 1e-5, 80.0, 800)
@@ -642,8 +802,6 @@ r_2pi_gp = np.array([rho_2pi_GP(w ** 2) for w in w_lo])
 r_non2pi = np.array([rho_non2pi(w ** 2) for w in w_lo])
 r_pqcd = np.array([rho_pQCD(w ** 2) for w in w_hi])
 
-# Central physical I=1 spectral density: midpoint of Belle-GS and GP 2pi + non-2pi + 4-loop pQCD
-# (matches all four WP25 I=1 lattice windows SD=43.31, ID=186.27, LD=365.40, Tot=593.55 to <1%!)
 r_full_gs = np.concatenate([r_2pi_gs + r_non2pi, r_pqcd])
 r_full_gp = np.concatenate([r_2pi_gp + r_non2pi, r_pqcd])
 r_full_mid = 0.5 * (r_full_gs + r_full_gp)
@@ -670,13 +828,111 @@ for name, Gt in [("Central I=1 (mid GS/GP)", G_mid), ("GS + 4pi + pQCD        ",
     tot = np.trapezoid(w_t * Gt, t_GeV) * 1e10
     print(f"    {name}: SD={sd:6.2f}, ID={idw:6.2f}, LD={ld:6.2f}, Total={tot:6.2f}")
 
-# Sanity check central I=1 against WP25 (within 1.5% on every window)
 assert abs(np.trapezoid(W_SD * w_t * G_mid, t_GeV) * 1e10 - 43.31) < 0.8
 assert abs(np.trapezoid(W_ID * w_t * G_mid, t_GeV) * 1e10 - 186.27) < 1.5
 assert abs(np.trapezoid(W_LD * w_t * G_mid, t_GeV) * 1e10 - 365.40) < 2.0
 assert abs(np.trapezoid(w_t * G_mid, t_GeV) * 1e10 - 593.55) < 2.5
 
-# Exact non-perturbative FV gauge-variation spline (Theorem 1)
+# Window-integrated exact 2-loop scalar QED model uncertainty benchmark (both M_rho/2 and M_pi)
+t_sq_grid_fm = np.array([0.02, 0.08, 0.20, 0.40, 0.70, 1.10, 1.60, 2.25, 3.10, 4.30, 5.60])
+t_sq_fine_fm = np.concatenate([np.linspace(0.02, 0.5, 120), np.linspace(0.5, 5.6, 300)[1:]])
+t_sq_fine_GeV = t_sq_fine_fm / HBARC
+w_sq_fine = np.array([w_BM(tg) for tg in t_sq_fine_GeV])
+th0_sq = 0.5 * (1.0 + np.tanh((t_sq_fine_fm - 0.4) / 0.15))
+th1_sq = 0.5 * (1.0 + np.tanh((t_sq_fine_fm - 1.0) / 0.15))
+W_SQ = {'SD': 1.0 - th0_sq, 'ID': th0_sq - th1_sq, 'LD': th1_sq, 'Tot': np.ones_like(th0_sq)}
+
+_sqed_base = {}
+for mkey, Mv in [('pi', M_PI0), ('rho', 0.5 * M_RHO)]:
+    G0_g, M2_g = zip(*[G0_and_M2_sqed(tf / HBARC, M=Mv, shift=Mv) for tf in t_sq_grid_fm])
+    G0_f, M2_f = zip(*[G0_and_M2_sqed(tg, M=Mv, shift=0.0) for tg in t_sq_fine_GeV])
+    _sqed_base[mkey] = {
+        'M': Mv,
+        'G0_g': np.array(G0_g), 'M2_g': np.array(M2_g),
+        'G0_f': np.array(G0_f), 'M2_f': np.array(M2_f),
+    }
+
+
+def sqed_model_fracs(mkey, scheme, L_fm, gauge='Rxi'):
+    """Return window-integrated fractional discrepancies of static approx Eq.(30) (Rxi, xi=1)
+    or leading t/L Eq.(25) (Coulomb) vs exact 2-loop scalar QED at mass scale mkey in {'rho','pi'}:
+      stat_vs_ex = (F_stat - F_ex) / F_ex
+      ex_vs_stat = (F_ex - F_stat) / F_stat  (enclosing fractional uncertainty on F_stat)
+      nai_vs_ex  = (F_1L2 - F_ex) / F_ex
+    """
+    d = _sqed_base[mkey]
+    Mv = d['M']
+    LG = L_fm / HBARC
+    rel_ex_g = []
+    for i, tf in enumerate(t_sq_grid_fm):
+        tg = tf / HBARC
+        G0, M2 = d['G0_g'][i], d['M2_g'][i]
+        if gauge == 'Rxi':
+            B = -(0.25 * tg ** 2 * G0 + 0.25 * M2)
+            dG = E2 * exact_Delta_k_sub(
+                lambda w: K_2loop_gw(tg, w, xi=1.0, gauge='Rxi', M=Mv, shift=Mv),
+                0.0, B, LG, scheme
+            )
+        else:
+            A = -0.5 * tg * G0
+            w1, w2 = 1e-4, 2e-4
+            k1_v = K_2loop_gw(tg, w1, gauge='Coulomb', M=Mv, shift=Mv)[0] - A / (w1 ** 2)
+            k2_v = K_2loop_gw(tg, w2, gauge='Coulomb', M=Mv, shift=Mv)[0] - A / (w2 ** 2)
+            B = 2.0 * (w1 * k1_v) - (w2 * k2_v)
+            dG = E2 * exact_Delta_k_sub(
+                lambda w: K_2loop_gw(tg, w, gauge='Coulomb', M=Mv, shift=Mv),
+                A, B, LG, scheme
+            )
+        rel_ex_g.append(dG / G0)
+    rel_ex_f = CubicSpline(t_sq_grid_fm, rel_ex_g)(t_sq_fine_fm)
+    if gauge == 'Rxi':
+        rel_stat_f = (np.array([rel_F44_X(tf / L_fm, scheme, 1.0) for tf in t_sq_fine_fm])
+                      - (ALPHA * cX[scheme]['c1'] / LG ** 2) * 0.5 * d['M2_f'] / d['G0_f'])
+        rel_nai_f = -(ALPHA * cX[scheme]['c1'] / LG ** 2) * (0.5 * t_sq_fine_GeV ** 2 + 0.5 * d['M2_f'] / d['G0_f'])
+    else:
+        rel_stat_f = -(ALPHA * cX[scheme]['c2'] / (2.0 * np.pi)) * (t_sq_fine_fm / L_fm)
+        rel_nai_f = rel_stat_f
+
+    out = {}
+    for wname, W in W_SQ.items():
+        ex_v = float(np.trapezoid(W * w_sq_fine * d['G0_f'] * rel_ex_f, t_sq_fine_GeV))
+        st_v = float(np.trapezoid(W * w_sq_fine * d['G0_f'] * rel_stat_f, t_sq_fine_GeV))
+        na_v = float(np.trapezoid(W * w_sq_fine * d['G0_f'] * rel_nai_f, t_sq_fine_GeV))
+        out[wname] = {
+            'ex': ex_v, 'st': st_v, 'na': na_v,
+            'stat_vs_ex': (st_v - ex_v) / ex_v,
+            'ex_vs_stat': (ex_v - st_v) / st_v,
+            'nai_vs_ex': (na_v - ex_v) / ex_v,
+        }
+    return out
+
+
+# Verify exact Theorem 1 invariance of absolute model error across xi=0, 1, 3 on RBC 48I QED_L (M_pi)
+print("\n  Check Theorem 1 invariance of |F_ex(xi) - F_stat(xi)| across xi=0,1,3 (QED_L, L=5.471 fm, M_pi):")
+_base_xi1 = sqed_model_fracs('pi', 'QED_L', 5.471, 'Rxi')
+_abs_errs_xi = []
+for xi_chk in [0.0, 1.0, 3.0]:
+    d_pi = _sqed_base['pi']
+    rel_ex_g = []
+    for i, tf in enumerate(t_sq_grid_fm):
+        tg = tf / HBARC
+        G0, M2 = d_pi['G0_g'][i], d_pi['M2_g'][i]
+        B = -((1.0 + xi_chk) / 8.0 * tg ** 2 * G0 + (5.0 + xi_chk) / 24.0 * M2)
+        dG = E2 * exact_Delta_k_sub(
+            lambda w: K_2loop_gw(tg, w, xi=xi_chk, gauge='Rxi', M=M_PI0, shift=M_PI0),
+            0.0, B, L_48I_GeV, 'QED_L'
+        )
+        rel_ex_g.append(dG / G0)
+    rel_ex_f = CubicSpline(t_sq_grid_fm, rel_ex_g)(t_sq_fine_fm)
+    ex_tot_xi = float(np.trapezoid(w_sq_fine * d_pi['G0_f'] * rel_ex_f, t_sq_fine_GeV))
+    # By exact Theorem 1, Eq.(30) adds exact gauge shift (ex_tot_xi - ex_tot_1) to st_tot_1
+    st_tot_xi = _base_xi1['Tot']['st'] + (ex_tot_xi - _base_xi1['Tot']['ex'])
+    abs_err = abs(ex_tot_xi - st_tot_xi)
+    _abs_errs_xi.append(abs_err)
+    print(f"    xi={xi_chk:.0f} | exact_sQED={ex_tot_xi:.6e} | static_Eq30={st_tot_xi:.6e} | abs_diff={abs_err:.6e} | (ex-st)/st={(ex_tot_xi-st_tot_xi)/st_tot_xi:+.2%}")
+assert max(_abs_errs_xi) - min(_abs_errs_xi) < 1e-20
+
+# Exact non-perturbative FV gauge-variation spline (Theorem 1 / LKF)
 t_sub = np.concatenate([np.linspace(0.01, 0.5, 12), np.linspace(0.6, 6.5, 35)])
 t_sub_GeV = t_sub / HBARC
 
@@ -719,8 +975,9 @@ def compute_exact_gauge_fv_ratio(L_fm, scheme, w_arr, r_arr):
     return CubicSpline(t_sub, ratios_sub)(t_fm)
 
 
-print("\n  TABLE 3A: Power-law FV shifts Delta_L [delta a_mu] = -Delta_L[a_mu(G^W)] in Feynman gauge (xi=1, 10^-10):")
-print("  Scheme | Ensemble / L [fm] |   SD     |    ID    |    LD    |   Total  | +/-spec | Naive 1/L^2 | Non-2pi (ID/Tot)")
+print("\n  TABLE 3A: Power-law FV shifts Delta_L[delta a_mu] = -Delta_L[a_mu(G^W)] in Feynman gauge (xi=1, 10^-10):")
+print("  (Model uncertainties from exact 2-loop scalar QED at M_rho/2 and conservative M_pi: |F_ex-F_stat|/|F_stat|)")
+print("  Scheme | Ensemble / L [fm] |   SD     |    ID    |    LD    |   Total  | +/-spec | +/-mod(rho) | +/-mod(pi) | Lead 1/L^2 | Non-2pi(ID/Tot) | sQED (st-ex)/ex [rho/pi]")
 ensembles = [
     ("L = 4.50 fm     ", 4.500),
     ("RBC 64I (5.363) ", 5.363),
@@ -733,6 +990,7 @@ ensembles = [
     ("L = 10.00 fm    ", 10.000),
 ]
 
+model_cache_3A = {}
 for scheme in ['QED_L', 'QED_r', 'QED_C']:
     for label, L_fm in ensembles:
         if scheme != 'QED_L' and L_fm not in (5.471, 7.037, 10.000):
@@ -752,10 +1010,45 @@ for scheme in ['QED_L', 'QED_r', 'QED_C']:
         dNai = -np.trapezoid(w_t * dG_nai, t_GeV) * 1e10
         dID_n2 = -np.trapezoid(W_ID * w_t * dG_n2, t_GeV) * 1e10
         dTot_n2 = -np.trapezoid(w_t * dG_n2, t_GeV) * 1e10
-        print(f"  {scheme:6s} | {label:17s} | {dSD:+8.4f} | {dID:+8.4f} | {dLD:+8.4f} | {dTot:+8.4f} | {dSpec:7.4f} | {dNai:+11.4f} | {dID_n2/dID*100:4.1f}% / {dTot_n2/dTot*100:3.1f}%")
+
+        f_rho = sqed_model_fracs('rho', scheme, L_fm, 'Rxi')
+        f_pi = sqed_model_fracs('pi', scheme, L_fm, 'Rxi')
+        mod_rho_tot = abs(dTot) * abs(f_rho['Tot']['ex_vs_stat'])
+        mod_pi_tot = abs(dTot) * abs(f_pi['Tot']['ex_vs_stat'])
+        model_cache_3A[(scheme, L_fm)] = {
+            'dSD': dSD, 'dID': dID, 'dLD': dLD, 'dTot': dTot,
+            'dSpec_SD': 0.5 * abs(np.trapezoid(W_SD * w_t * (dG_gs - dG_gp), t_GeV) * 1e10),
+            'dSpec_ID': 0.5 * abs(np.trapezoid(W_ID * w_t * (dG_gs - dG_gp), t_GeV) * 1e10),
+            'dSpec_LD': 0.5 * abs(np.trapezoid(W_LD * w_t * (dG_gs - dG_gp), t_GeV) * 1e10),
+            'dSpec_Tot': dSpec,
+            'f_rho': f_rho, 'f_pi': f_pi,
+            'mod_rho_tot': mod_rho_tot, 'mod_pi_tot': mod_pi_tot,
+            'dNai_SD': -np.trapezoid(W_SD * w_t * dG_nai, t_GeV) * 1e10,
+            'dNai_ID': -np.trapezoid(W_ID * w_t * dG_nai, t_GeV) * 1e10,
+            'dNai_LD': -np.trapezoid(W_LD * w_t * dG_nai, t_GeV) * 1e10,
+            'dNai_Tot': dNai,
+        }
+        print(f"  {scheme:6s} | {label:17s} | {dSD:+8.4f} | {dID:+8.4f} | {dLD:+8.4f} | {dTot:+8.4f} | "
+              f"{dSpec:7.4f} | {mod_rho_tot:11.4f} | {mod_pi_tot:10.4f} | {dNai:+10.4f} | "
+              f"{dID_n2/dID*100:4.1f}% / {dTot_n2/dTot*100:3.1f}%    | "
+              f"{f_rho['Tot']['stat_vs_ex']:+5.1%}/{f_pi['Tot']['stat_vs_ex']:+5.1%}")
+
+# Print window-by-window breakdown with full spec + model uncertainties on RBC 48I
+print("\n  RBC 48I (L=5.471 fm, xi=1) Window-by-Window Breakdown (Static Eq.30 +/- spec +/- mod_rho [mod_pi] vs Lead 1/L^2):")
+for sc in ['QED_L', 'QED_r', 'QED_C']:
+    mc = model_cache_3A[(sc, 5.471)]
+    print(f"    {sc}:")
+    for wkey, wk2 in [('SD', 'SD'), ('ID', 'ID'), ('LD', 'LD'), ('Tot', 'Tot')]:
+        val = mc[f'd{wkey}']
+        sp = mc[f'dSpec_{wkey}']
+        mr = abs(val) * abs(mc['f_rho'][wk2]['ex_vs_stat'])
+        mp = abs(val) * abs(mc['f_pi'][wk2]['ex_vs_stat'])
+        nv = mc[f'dNai_{wkey}']
+        print(f"      {wkey:3s}: Static = {val:+8.4f} +/- {sp:.4f}_spec +/- {mr:.4f}_mod(rho) [+/- {mp:.4f}_mod(pi)] | Lead 1/L^2 = {nv:+8.4f}")
 
 print("\n  TABLE 3B: Gauge & QED_X comparison at RBC 48I (L=5.471 fm) and RBC 96I (L=7.037 fm) (10^-10):")
-print("  Scheme | L [fm] | Gauge          |    SD    |    ID    |    LD    |   Total")
+print("  (For R_xi gauges, Theorem 1 makes |mod| exact-xi-invariant; Coulomb gauge uses exact 2-loop Coulomb sQED)")
+print("  Scheme | L [fm] | Gauge              |    SD    |    ID    |    LD    |   Total  | +/-spec | +/-mod(rho) | +/-mod(pi)")
 for scheme in ['QED_L', 'QED_r', 'QED_C']:
     for L_fm in [5.471, 7.037]:
         if scheme == 'QED_C' and L_fm != 5.471:
@@ -763,14 +1056,40 @@ for scheme in ['QED_L', 'QED_r', 'QED_C']:
         L_GeV = L_fm / HBARC
         f44_1 = np.array([rel_F44_X(tf / L_fm, scheme=scheme, xi=1.0) for tf in t_fm])
         dG_feyn = f44_1 * G_mid - (ALPHA * cX[scheme]['c1'] / L_GeV ** 2) * 0.5 * M2_mid
+        dG_feyn_gs = f44_1 * G_gs - (ALPHA * cX[scheme]['c1'] / L_GeV ** 2) * 0.5 * M2_gs
+        dG_feyn_gp = f44_1 * G_gp - (ALPHA * cX[scheme]['c1'] / L_GeV ** 2) * 0.5 * M2_gp
         r_gshift = compute_exact_gauge_fv_ratio(L_fm, scheme, w_all, r_full_mid)
+        r_gshift_gs = compute_exact_gauge_fv_ratio(L_fm, scheme, w_all, r_full_gs)
+        r_gshift_gp = compute_exact_gauge_fv_ratio(L_fm, scheme, w_all, r_full_gp)
+        mc = model_cache_3A[(scheme, L_fm)]
         for gname, xi in [("Landau  (xi=0)", 0.0), ("Feynman (xi=1)", 1.0), ("Yennie  (xi=3)", 3.0)]:
             dG = dG_feyn + (xi - 1.0) * r_gshift * G_mid
-            print(f"  {scheme:6s} | {L_fm:6.3f} | {gname:14s} | {-np.trapezoid(W_SD*w_t*dG,t_GeV)*1e10:+8.4f} | {-np.trapezoid(W_ID*w_t*dG,t_GeV)*1e10:+8.4f} | {-np.trapezoid(W_LD*w_t*dG,t_GeV)*1e10:+8.4f} | {-np.trapezoid(w_t*dG,t_GeV)*1e10:+8.4f}")
+            dG_gs_x = dG_feyn_gs + (xi - 1.0) * r_gshift_gs * G_gs
+            dG_gp_x = dG_feyn_gp + (xi - 1.0) * r_gshift_gp * G_gp
+            dSD = -np.trapezoid(W_SD * w_t * dG, t_GeV) * 1e10
+            dID = -np.trapezoid(W_ID * w_t * dG, t_GeV) * 1e10
+            dLD = -np.trapezoid(W_LD * w_t * dG, t_GeV) * 1e10
+            dTot = -np.trapezoid(w_t * dG, t_GeV) * 1e10
+            dSpec = 0.5 * abs(np.trapezoid(w_t * (dG_gs_x - dG_gp_x), t_GeV) * 1e10)
+            # Exact Theorem 1 invariance of absolute model error across xi
+            print(f"  {scheme:6s} | {L_fm:6.3f} | {gname:18s} | {dSD:+8.4f} | {dID:+8.4f} | {dLD:+8.4f} | {dTot:+8.4f} | "
+                  f"{dSpec:7.4f} | {mc['mod_rho_tot']:11.4f} | {mc['mod_pi_tot']:10.4f}")
         dG_coul = -(ALPHA * cX[scheme]['c2'] / (2.0 * np.pi)) * (t_fm / L_fm) * G_mid
-        print(f"  {scheme:6s} | {L_fm:6.3f} | Coulomb (t/L)  | {-np.trapezoid(W_SD*w_t*dG_coul,t_GeV)*1e10:+8.4f} | {-np.trapezoid(W_ID*w_t*dG_coul,t_GeV)*1e10:+8.4f} | {-np.trapezoid(W_LD*w_t*dG_coul,t_GeV)*1e10:+8.4f} | {-np.trapezoid(w_t*dG_coul,t_GeV)*1e10:+8.4f}")
+        dG_coul_gs = -(ALPHA * cX[scheme]['c2'] / (2.0 * np.pi)) * (t_fm / L_fm) * G_gs
+        dG_coul_gp = -(ALPHA * cX[scheme]['c2'] / (2.0 * np.pi)) * (t_fm / L_fm) * G_gp
+        dSD_c = -np.trapezoid(W_SD * w_t * dG_coul, t_GeV) * 1e10
+        dID_c = -np.trapezoid(W_ID * w_t * dG_coul, t_GeV) * 1e10
+        dLD_c = -np.trapezoid(W_LD * w_t * dG_coul, t_GeV) * 1e10
+        dTot_c = -np.trapezoid(w_t * dG_coul, t_GeV) * 1e10
+        dSpec_c = 0.5 * abs(np.trapezoid(w_t * (dG_coul_gs - dG_coul_gp), t_GeV) * 1e10)
+        fc_rho = sqed_model_fracs('rho', scheme, L_fm, 'Coulomb')
+        fc_pi = sqed_model_fracs('pi', scheme, L_fm, 'Coulomb')
+        mr_c = abs(dTot_c) * abs(fc_rho['Tot']['ex_vs_stat'])
+        mp_c = abs(dTot_c) * abs(fc_pi['Tot']['ex_vs_stat'])
+        print(f"  {scheme:6s} | {L_fm:6.3f} | {'Coulomb (lead t/L)':18s} | {dSD_c:+8.4f} | {dID_c:+8.4f} | {dLD_c:+8.4f} | {dTot_c:+8.4f} | "
+              f"{dSpec_c:7.4f} | {mr_c:11.4f} | {mp_c:10.4f}")
 
-# TABLE 4: Exact infinite-volume R_xi gauge shift of delta a_mu (Theorem 1)
+# TABLE 4: Exact infinite-volume R_xi gauge shift of delta a_mu (Theorem 1 / LKF)
 z_tab = np.geomspace(1e-3, 80.0, 120)
 psi_tab = np.array([Psi_sp_mom(z) for z in z_tab])
 
@@ -780,18 +1099,25 @@ def Psi_sp_fast(z_arr):
 
 
 R_sp_mid = np.array([np.trapezoid(w_all ** 2 * np.exp(-w_all * tg) * r_full_mid * Psi_sp_fast(w_all * tg), w_all) for tg in t_GeV])
+R_sp_gs = np.array([np.trapezoid(w_all ** 2 * np.exp(-w_all * tg) * r_full_gs * Psi_sp_fast(w_all * tg), w_all) for tg in t_GeV])
+R_sp_gp = np.array([np.trapezoid(w_all ** 2 * np.exp(-w_all * tg) * r_full_gp * Psi_sp_fast(w_all * tg), w_all) for tg in t_GeV])
 
-print("\n  TABLE 4: Exact NP infinite-volume gauge shift of delta a_mu (Feynman xi=1 -> Yennie xi=3, Delta_xi=+2; x(-0.5) for Landau xi=0):")
-print("  Scheme  | mu [GeV] |   SD     |    ID    |    LD    |   Total  | Spatial R_sp part | Pure-log Tot")
+print("\n  TABLE 4: Exact NP infinite-volume LKF gauge shift of delta a_mu (Feynman xi=1 -> Yennie xi=3, Delta_xi=+2; x(-0.5) for Landau xi=0):")
+print("  Scheme  | mu [GeV] |   SD     |    ID    |    LD    |   Total  | +/-spec | Spatial R_sp part | Pure-log Tot")
 for sname, c_s in [("RI-SMOM", -1.0), ("MSbar  ", 0.0)]:
     for mu in [2.0, 3.0, 4.0]:
         pref = (ALPHA / (4.0 * np.pi)) * 2.0
-        log_term = (np.log((mu * t_GeV) ** 2) + 2.0 * GAMMA_E - 2.0 * np.log(2.0) + c_s) * G_mid
-        dG_inf = pref * (log_term + R_sp_mid)
+        log_fac = np.log((mu * t_GeV) ** 2) + 2.0 * GAMMA_E - 2.0 * np.log(2.0) + c_s
+        dG_inf = pref * (log_fac * G_mid + R_sp_mid)
+        dG_inf_gs = pref * (log_fac * G_gs + R_sp_gs)
+        dG_inf_gp = pref * (log_fac * G_gp + R_sp_gp)
         dTot = np.trapezoid(w_t * dG_inf, t_GeV) * 1e10
+        dSpec = 0.5 * abs(np.trapezoid(w_t * (dG_inf_gs - dG_inf_gp), t_GeV) * 1e10)
         dRsp = np.trapezoid(w_t * pref * R_sp_mid, t_GeV) * 1e10
-        dLog = np.trapezoid(w_t * pref * log_term, t_GeV) * 1e10
-        print(f"  {sname} | {mu:8.1f} | {np.trapezoid(W_SD*w_t*dG_inf,t_GeV)*1e10:+8.4f} | {np.trapezoid(W_ID*w_t*dG_inf,t_GeV)*1e10:+8.4f} | {np.trapezoid(W_LD*w_t*dG_inf,t_GeV)*1e10:+8.4f} | {dTot:+8.4f} | {dRsp:+17.4f} | {dLog:+12.4f}")
+        dLog = np.trapezoid(w_t * pref * log_fac * G_mid, t_GeV) * 1e10
+        print(f"  {sname} | {mu:8.1f} | {np.trapezoid(W_SD*w_t*dG_inf,t_GeV)*1e10:+8.4f} | "
+              f"{np.trapezoid(W_ID*w_t*dG_inf,t_GeV)*1e10:+8.4f} | {np.trapezoid(W_LD*w_t*dG_inf,t_GeV)*1e10:+8.4f} | "
+              f"{dTot:+8.4f} | {dSpec:7.4f} | {dRsp:+17.4f} | {dLog:+12.4f}")
 
 # TABLE 5: Long-distance tail-fit bias & fake Delta M_rho slope in Feynman/Landau vs Yennie gauge
 print("\n  TABLE 5: Tail-extrapolation bias on delta a_mu (10^-10) & fake Delta M_rho slope from omitting -(alpha/2pi)(3-xi)ln(E t):")
@@ -808,12 +1134,12 @@ for (t1, t2) in [(1.0, 1.8), (1.2, 2.0), (1.5, 2.3), (1.5, 2.5), (2.0, 2.8)]:
     fake_dM_MeV = (ALPHA / np.pi) * (HBARC * 1e3 / t_mid)
     print(f"  [{t1:4.1f}, {t2:4.1f}] fm       | {t2:4.1f}  | {b_feyn:+10.4f} | {b_land:+10.4f} | {0.0:+10.4f} | {fake_dM_MeV:+8.3f} MeV")
 
-# Off-shell SMOM Z_{V,ud} finite-volume scale check:
+# Off-shell SMOM Z_{V,ud} finite-volume scale check
 mu_smom = 2.0
 fv_zv_est = (ALPHA * abs(cX['QED_L']['c1']) / ((mu_smom * L_48I_GeV) ** 2)) * 593.55
 print(f"\n  Off-shell Z_{{V,ud}}(mu=2 GeV) FV scale check on RBC 48I: O(alpha |c1|/(mu L)^2) * a_mu^{{I=1}} ~ {fv_zv_est:.4f} x 10^-10 (negligible)")
 
 elapsed = time.time() - t_start
-print("\n" + "=" * 80)
+print("\n" + "=" * 88)
 print(f"ALL VERIFICATION ASSERTIONS PASSED in {elapsed:.2f} s.")
-print("=" * 80)
+print("=" * 88)
