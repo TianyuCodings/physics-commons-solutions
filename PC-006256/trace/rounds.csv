@@ -1,0 +1,9 @@
+round,submitted_utc,verdict_for_PC-006256,score,selected
+agent-1,2026-12-28T23:41:30.453300Z,invalid,None,
+agent-2,2026-12-29T00:06:47.095022Z,invalid,None,
+agent-3,2026-12-29T00:24:08.638290Z,invalid,None,
+agent-4,2026-12-29T01:30:09.812694Z,invalid,None,
+agent-5,2026-12-29T02:17:38.671188Z,invalid,None,
+agent-6,2026-12-29T03:40:21.456926Z,invalid,None,
+agent-7,2026-12-29T04:13:46.358907Z,invalid,None,
+agent-8,2026-12-29T04:25:34.085028Z,valid,1,yes

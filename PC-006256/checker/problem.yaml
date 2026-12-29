@@ -1,0 +1,11 @@
+id: PC-006256
+title: "Polynomial non-integrability of non-circular planar magnetic billiards for all magnetic field magnitudes"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 900
+  theorems: [polynomial_integral_constant_of_noncircular]
+  scope: "full problem"
+submission:
+  files: [Solution.lean]
+  format: "Lean source with the same definitions and registered theorem as Challenge.lean, with a proof for the theorem."
