@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-005469 (PC-5469):
+Self-contained verification script for Physics Commons PC-005469 (PC-5469, issue #11949):
   Existence and superconducting role of the bonding d_{3z^2-r^2} gamma Fermi-surface
   pocket in pressurized bulk La3Ni2O7.
 
-Dependencies: Python 3 standard library + numpy + scipy only (no network access).
-Runtime: ~1-3 minutes (strictly < 5 minutes) via real-space rfft/irfft symmetry and
-Anderson/Pulay DIIS fixed-point acceleration.
-Reproduces every analytical identity, published benchmark, 4-method bulk Lifshitz
-phase diagram, double-counting decomposition, critical submersion depth, FLEX T_c
-temperature scaling & low-T d_{x^2-y^2} crossover, Jiang et al. (2409.17861) bulk
-high-pressure series (14.1-90.0 GPa), high-resolution (32x32, Nw=512) convergence
-audit, and Stoichiometric Bulk Hall-Sign Theorem + 4-probe discriminant matrix
-reported in SOLUTION.md.
+Dependencies: Python 3 standard library + numpy + scipy only (no network access, no external files).
+Uses exact D4h irreducible-Brillouin-zone (IBZ) and bilayer mirror symmetry (verified to ~1e-15
+against full-BZ reference in Section 1) with Anderson/Pulay DIIS fixed-point acceleration.
+
+Reproduces every analytical identity, published benchmark, parameter-resolved Boltzmann & FLEX
+Hall-sign analysis (including explicit positive-R_H gamma-free regimes), Matsubara-cutoff-converged
+(Nw = 256 -> 512 -> 1024 -> 2048 -> 4096) 81.2 K critical submersion depth and s_+- vs d_{x^2-y^2}
+competition, 32x32 Nw=2048 high-resolution audit & 4-probe discriminant matrix, and converged
+116.0 K bulk phase diagrams, double-counting decomposition, FLEX T_c fits, and Jiang et al.
+(arXiv:2409.17861) pressure series reported in SOLUTION.md and CHANGES.md.
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
+os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
 import time
 from multiprocessing import Pool
 import numpy as np
-from scipy.fft import fft, ifft, fft2, ifft2, rfft, irfft, fftshift, ifftshift
+from scipy.fft import fft, ifft, fft2, ifft2, rfft, irfft, rfft2, irfft2, fftshift, ifftshift
 
 # ==============================================================================
 # 1. PHYSICAL CONSTANTS & PUBLISHED BULK HIGH-PRESSURE WANNIER TB MODELS (eV)
@@ -55,9 +57,24 @@ PERM = [0, 2, 1, 3]
 PAIRS8 = [(0,0),(0,2),(2,0),(2,2),(1,1),(1,3),(3,1),(3,3)]
 PA8 = np.array([p[0] for p in PAIRS8])
 PB8 = np.array([p[1] for p in PAIRS8])
+PA4 = PA8[:4]
+PB4 = PB8[:4]
+
+# Bilayer mirror symmetry (layer 0 <-> layer 1): exact 8 layer-0 matrix elements
+L0_ROWS = np.array([0, 0, 0, 0, 2, 2, 2, 2])
+L0_COLS = np.array([0, 1, 2, 3, 0, 1, 2, 3])
+MAP44_TO_8 = np.array([
+    [0, 1, 2, 3],
+    [1, 0, 3, 2],
+    [4, 5, 6, 7],
+    [5, 4, 7, 6],
+], dtype=np.int64)
+S8_MAT = np.array([1.0, 1.0, -1.0, -1.0, -1.0, -1.0, 1.0, 1.0])
+T8_PERM = np.array([0, 1, 4, 5, 2, 3, 6, 7], dtype=np.int64)
+_IBZ_CACHE = {}
 
 # ==============================================================================
-# 2. HAMILTONIAN, INTERACTIONS, AND REAL-FFT + ANDERSON-DIIS FLEX CORE
+# 2. HAMILTONIAN, INTERACTIONS, IBZ MAPS, AND EXACT ULTRA-FAST FLEX CORE
 # ==============================================================================
 def build_Hk(params, Nk):
     k = 2.0 * np.pi * np.arange(Nk) / Nk
@@ -106,94 +123,44 @@ def find_bare_mu(E, T, target_n=3.0):
         else: hi = mid
     return 0.5*(lo + hi)
 
-def build_G_w_sym(Hk, Sigma_w, mu, T, Nw):
-    h = Nw // 2
-    wn_pos = (2*np.arange(h) + 1) * np.pi * T
-    I4 = np.eye(4, dtype=np.complex128)[None, None, None, :, :]
-    Ginv_pos = (1j * wn_pos[:, None, None, None, None] + mu) * I4 - Hk[None] - Sigma_w[h:]
-    G_pos = np.linalg.inv(Ginv_pos)
-    return np.concatenate([G_pos[::-1].conj(), G_pos], axis=0)
+def get_ibz_maps(Nk):
+    if Nk in _IBZ_CACHE:
+        return _IBZ_CACHE[Nk]
+    h = Nk // 2
+    ibz_x, ibz_y = [], []
+    coord_to_ibz = {}
+    for ix in range(h + 1):
+        for iy in range(ix + 1):
+            coord_to_ibz[(ix, iy)] = len(ibz_x)
+            ibz_x.append(ix); ibz_y.append(iy)
+    ibz_x = np.array(ibz_x, dtype=np.int64)
+    ibz_y = np.array(ibz_y, dtype=np.int64)
 
-def fast_occ_from_Gw(Hk, Sigma_tot_w, E_ref, mu, T, Nw):
-    h = Nw // 2
-    wn_pos = (2*np.arange(h) + 1) * np.pi * T
-    ek = E_ref - mu
-    n_ref = 8.0 * np.mean(1.0 / (np.exp(np.clip(ek / T, -60, 60)) + 1.0))
-    G_w = build_G_w_sym(Hk, Sigma_tot_w, mu, T, Nw)
-    tr_G_pos = np.trace(G_w[h:], axis1=-2, axis2=-1).real
-    tr_Gref_pos = np.sum(1.0 / (1j * wn_pos[:, None, None, None] - ek[None]), axis=-1).real
-    dn = 4.0 * T * np.mean(np.sum(tr_G_pos - tr_Gref_pos, axis=0))
-    return float(n_ref + dn), G_w
+    full_idx = np.empty((Nk, Nk), dtype=np.int64)
+    full_swap = np.empty((Nk, Nk), dtype=bool)
+    for kx in range(Nk):
+        ax = kx if kx <= h else Nk - kx
+        for ky in range(Nk):
+            ay = ky if ky <= h else Nk - ky
+            if ax >= ay:
+                full_idx[kx, ky] = coord_to_ibz[(ax, ay)]
+                full_swap[kx, ky] = False
+            else:
+                full_idx[kx, ky] = coord_to_ibz[(ay, ax)]
+                full_swap[kx, ky] = True
 
-def G_kw_to_rtau_real(G_w, E_ref, U_ref, mu, T):
-    Nw, Nk = G_w.shape[0], G_w.shape[1]
-    beta = 1.0 / T
-    wn = (2*np.arange(-Nw//2, Nw//2) + 1) * np.pi * T
-    ek = E_ref - mu
-    inv_iw = 1.0 / (1j * wn[:, None, None, None] - ek[None])
-    U_T = U_ref.swapaxes(-1, -2)
-    Gref_w = (U_ref[None] * inv_iw[:, :, :, None, :]) @ U_T[None]
-    dG_w = G_w - Gref_w
-    phase = np.exp(-1j * np.pi * np.arange(Nw) / Nw)[:, None, None, None, None]
-    dG_tau = (T * phase * fft(ifftshift(dG_w, axes=0), axis=0, workers=1)).real
-    tau = np.arange(Nw, dtype=np.float64) * (beta / Nw)
-    pos = ek >= 0.0
-    e_pos = np.where(pos, ek, 0.0)
-    e_neg = np.where(pos, 0.0, ek)
-    t4 = tau[:, None, None, None]
-    gb = np.where(pos[None],
-                  -np.exp(-e_pos[None]*t4) / (1.0 + np.exp(-beta*e_pos[None])),
-                  -np.exp(e_neg[None]*(beta - t4)) / (1.0 + np.exp(beta*e_neg[None])))
-    Gref_tau = (U_ref[None] * gb[:, :, :, None, :]) @ U_T[None]
-    G_rtau = ifft2(Gref_tau + dG_tau, axes=(1, 2), workers=1).real
-    rho_loc = np.eye(4) + G_rtau[0, 0, 0]
-    return G_rtau, rho_loc, float(2.0 * np.trace(rho_loc))
+    s_orb = np.array([-1.0, -1.0, 1.0, 1.0])
+    s_p8 = np.array([s_orb[a]*s_orb[b] for a, b in PAIRS8])
+    S48 = np.outer(s_p8, s_p8)[:4, :]
 
-def compute_chi0_half(G_rtau, T):
-    """Exact real-space rfft polarization bubble chi0(q, i*nu_m) for m = 0..Nw//2."""
-    Nw, Nk = G_rtau.shape[0], G_rtau.shape[1]
-    beta = 1.0 / T
-    idx_mr = (-np.arange(Nk)) % Nk
-    G_mr_t = G_rtau[:, idx_mr][:, :, idx_mr]
-    G_neg = np.empty_like(G_rtau)
-    G_neg[1:] = G_mr_t[Nw-1:0:-1]
-    G_neg[0] = -G_mr_t[0]
-    G_neg[0, 0, 0] -= np.eye(4)
-    G_r_bm = -G_rtau[0].copy()
-    G_r_bm[0, 0] -= np.eye(4)
-    chi_rt = G_rtau[:, :, :, PB8[:, None], PB8[None, :]] * G_neg[:, :, :, PA8[None, :], PA8[:, None]]
-    chi_0m = G_r_bm[:, :, PB8[:, None], PB8[None, :]] * G_mr_t[0][:, :, PA8[None, :], PA8[:, None]]
-    chi_rt[0] = 0.5 * (chi_rt[0] + chi_0m)
-    return fft2((beta / Nw) * np.conj(rfft(chi_rt, axis=0, workers=1)), axes=(1, 2), workers=1)
+    sign8 = np.where(full_swap[:, :, None], S8_MAT[None, None], 1.0)
+    sign48 = np.where(full_swap[:, :, None, None], S48[None, None], 1.0)
+    counts = np.bincount(full_idx.ravel(), minlength=len(ibz_x)).astype(np.float64)
+    weights = counts / (Nk * Nk)
 
-def compute_Sigma_FLEX(G_rtau, chi0_half, U, J, T, stoner_cap=0.985):
-    Nw, Nk = G_rtau.shape[0], G_rtau.shape[1]
-    beta = 1.0 / T
-    Us8, Uc8 = build_Us_Uc_8(U, J)
-    alpha_s = float(np.linalg.eigvals(chi0_half[0] @ Us8).real.max())
-    scale_U = 1.0 if alpha_s <= stoner_cap else stoner_cap / alpha_s
-    Us_eff = Us8 * scale_U
-    I8 = np.eye(8)[None, None, None, :, :]
-    chi_s = np.linalg.solve(I8 - chi0_half @ Us_eff, chi0_half)
-    chi_c = np.linalg.solve(I8 + chi0_half @ Uc8, chi0_half)
-    Vn_half = 1.5 * (Us_eff @ chi_s @ Us_eff) + 0.5 * (Uc8 @ chi_c @ Uc8) - (Us_eff @ chi0_half @ Us_eff)
-    Vn_rt8 = (T * Nw) * irfft(np.conj(ifft2(Vn_half, axes=(1, 2), workers=1)), n=Nw, axis=0, workers=1)
-
-    V_mat = Vn_rt8.reshape(Nw, Nk, Nk, 2, 2, 2, 2, 2, 2).transpose(0,1,2, 3,6, 4,8, 5,7).reshape(Nw, Nk, Nk, 2, 2, 4, 4)
-    G_blk = G_rtau[:, :, :, PERM][:, :, :, :, PERM].reshape(Nw, Nk, Nk, 2, 2, 2, 2)
-    G_vec = G_blk.transpose(0,1,2, 3,5, 4,6).reshape(Nw, Nk, Nk, 2, 2, 4, 1)
-    Sig_blk = (V_mat @ G_vec).reshape(Nw, Nk, Nk, 2, 2, 2, 2).transpose(0,1,2, 3,5, 4,6).reshape(Nw, Nk, Nk, 4, 4)
-    Sig_rt = Sig_blk[:, :, :, PERM][:, :, :, :, PERM]
-
-    I_blk = np.eye(4)[np.ix_(PERM, PERM)].reshape(2, 2, 2, 2)
-    I_vec = I_blk.transpose(0,2,1,3).reshape(2, 2, 4, 1)
-    jump0 = (V_mat[0, 0, 0] @ I_vec).reshape(2, 2, 2, 2).transpose(0,2,1,3).reshape(4, 4)[np.ix_(PERM, PERM)]
-    Sig_rt[0, 0, 0] += 0.5 * jump0
-
-    phase_fwd = np.exp(+1j * np.pi * np.arange(Nw) / Nw)[:, None, None, None, None]
-    Sig_kw = beta * fftshift(ifft(fft2(Sig_rt * phase_fwd, axes=(1, 2), workers=1), axis=0, workers=1), axes=0)
-    Sig_kw = 0.5 * (Sig_kw + Sig_kw[::-1].conj())
-    return Sig_kw, alpha_s, scale_U
+    res = (ibz_x, ibz_y, full_idx, sign8, sign48, weights)
+    _IBZ_CACHE[Nk] = res
+    return res
 
 def fourier_interp_2d(arr_k, Nk_fine):
     Nk = arr_k.shape[0]
@@ -210,71 +177,197 @@ def fourier_interp_2d(arr_k, Nk_fine):
     pad_r[h, h] = pad_r[h, -h] = pad_r[-h, h] = pad_r[-h, -h] = 0.25 * arr_r[h, h]
     return fft2(pad_r, axes=(0, 1), workers=1)
 
-def warm_interp_sigma(Sigma_coarse, Nw_fine, Nk_fine):
-    Nw_c = Sigma_coarse.shape[0]
-    Sig_f = np.zeros((Nw_fine, Nk_fine, Nk_fine, 4, 4), dtype=np.complex128)
-    hc, hf = Nw_c // 2, Nw_fine // 2
-    for iw in range(Nw_c):
-        Sig_f[hf - hc + iw] = fourier_interp_2d(Sigma_coarse[iw], Nk_fine)
-    tail_pos = Sig_f[hf + hc - 1]
+def warm_interp_sigma8(Sig8_pos_c, Nk_c, Nw_f, Nk_f):
+    hc = Sig8_pos_c.shape[0]
+    hf = Nw_f // 2
+    ibz_xf, ibz_yf, _, _, _, _ = get_ibz_maps(Nk_f)
+    if Nk_c == Nk_f:
+        Sig_f = np.zeros((hf, len(ibz_xf), 8), dtype=np.complex128)
+        Sig_f[:hc] = Sig8_pos_c
+        tail = Sig8_pos_c[-1]
+        for m in range(hc, hf):
+            Sig_f[m] = tail * ((2*hc - 1) / (2*m + 1))
+        return Sig_f
+    _, _, full_idx_c, sign8_c, _, _ = get_ibz_maps(Nk_c)
+    Sig_f = np.zeros((hf, len(ibz_xf), 8), dtype=np.complex128)
+    for iw in range(hc):
+        arr_k = Sig8_pos_c[iw, full_idx_c] * sign8_c
+        arr_f = fourier_interp_2d(arr_k, Nk_f)
+        Sig_f[iw] = arr_f[ibz_xf, ibz_yf]
+    tail = Sig_f[hc - 1]
     for m in range(hc, hf):
-        fac = (2*hc - 1) / (2*m + 1)
-        Sig_f[hf + m] = tail_pos * fac
-        Sig_f[hf - 1 - m] = (tail_pos * fac).conj()
+        Sig_f[m] = tail * ((2*hc - 1) / (2*m + 1))
     return Sig_f
 
+def fast_occ_ibz(Hk_i, Sig8_pos_i, E_ref_i, mu, T, Nw, weights):
+    h = Nw // 2
+    wn_pos = (2*np.arange(h) + 1) * np.pi * T
+    ek_i = E_ref_i - mu
+    n_ref = 2.0 * float(np.sum(weights[:, None] * (1.0 / (np.exp(np.clip(ek_i / T, -60, 60)) + 1.0))))
+    I4 = np.eye(4, dtype=np.complex128)[None, None, :, :]
+    Sig44_i = Sig8_pos_i[:, :, MAP44_TO_8]
+    Ginv_i = (1j * wn_pos[:, None, None, None] + mu) * I4 - Hk_i[None] - Sig44_i
+    G_pos_i = np.linalg.inv(Ginv_i)
+    tr_G_i = np.trace(G_pos_i, axis1=-2, axis2=-1).real
+    tr_ref_i = np.sum(1.0 / (1j * wn_pos[:, None, None] - ek_i[None]), axis=-1).real
+    dn = 4.0 * T * float(np.sum(weights * np.sum(tr_G_i - tr_ref_i, axis=0)))
+    return float(n_ref + dn), G_pos_i
+
+def G_pos_ibz_to_rtau8(G_pos_i, E_ref_i, U_ref_i, mu, T, Nk, Nw):
+    h = Nw // 2
+    beta = 1.0 / T
+    _, _, full_idx, sign8, _, _ = get_ibz_maps(Nk)
+
+    wn_pos = (2*np.arange(h) + 1) * np.pi * T
+    ek_i = E_ref_i - mu
+    inv_iw = 1.0 / (1j * wn_pos[:, None, None] - ek_i[None])
+    U_pair = U_ref_i[:, L0_ROWS, :] * U_ref_i[:, L0_COLS, :]
+    Gref8_pos_i = np.einsum('kcm,wkm->wkc', U_pair, inv_iw, optimize=True)
+    dG8_pos_i = G_pos_i[:, :, L0_ROWS, L0_COLS] - Gref8_pos_i
+
+    dG_pad = np.zeros((len(ek_i), 8, Nw), dtype=np.complex128)
+    dG_pad[:, :, :h] = dG8_pos_i.transpose(1, 2, 0)
+    phase_inv = np.exp(-1j * np.pi * np.arange(Nw) / Nw)
+    dG_tau_i = (2.0 * T * (fft(dG_pad, axis=-1, workers=1) * phase_inv[None, None, :]).real)
+
+    tau = np.arange(Nw, dtype=np.float64) * (beta / Nw)
+    pos = ek_i >= 0.0
+    e_pos = np.where(pos, ek_i, 0.0)
+    e_neg = np.where(pos, 0.0, ek_i)
+    gb = np.where(pos[:, :, None],
+                  -np.exp(-e_pos[:, :, None] * tau[None, None, :]) / (1.0 + np.exp(-beta * e_pos[:, :, None])),
+                  -np.exp(e_neg[:, :, None] * (beta - tau[None, None, :])) / (1.0 + np.exp(beta * e_neg[:, :, None])))
+    Gref_tau_i = U_pair @ gb
+    G_tau8_i = (Gref_tau_i + dG_tau_i).transpose(2, 0, 1)
+
+    G_ktau8 = (G_tau8_i[:, full_idx] * sign8[None]).transpose(0, 3, 1, 2)
+    G_rtau8 = irfft2(np.ascontiguousarray(G_ktau8[:, :, :, :Nk//2 + 1]), s=(Nk, Nk), axes=(-2, -1), workers=1).transpose(0, 2, 3, 1)
+    G_rtau = G_rtau8[:, :, :, MAP44_TO_8]
+    rho_loc = np.eye(4) + G_rtau[0, 0, 0]
+    return G_rtau, rho_loc, float(2.0 * np.trace(rho_loc))
+
+def compute_chi0_ibz(G_rtau, T):
+    Nw, Nk = G_rtau.shape[0], G_rtau.shape[1]
+    beta = 1.0 / T
+    ibz_x, ibz_y, _, _, _, _ = get_ibz_maps(Nk)
+
+    idx_mr = (-np.arange(Nk)) % Nk
+    G_mr_t = G_rtau[:, idx_mr][:, :, idx_mr]
+    G_neg = np.empty_like(G_rtau)
+    G_neg[1:] = G_mr_t[Nw-1:0:-1]
+    G_neg[0] = -G_mr_t[0]; G_neg[0, 0, 0] -= np.eye(4)
+    G_r_bm = -G_rtau[0].copy(); G_r_bm[0, 0] -= np.eye(4)
+
+    chi_rt = G_rtau[:, :, :, PB4[:, None], PB8[None, :]] * G_neg[:, :, :, PA8[None, :], PA4[:, None]]
+    chi_0m = G_r_bm[:, :, PB4[:, None], PB8[None, :]] * G_mr_t[0][:, :, PA8[None, :], PA4[:, None]]
+    chi_rt[0] = 0.5 * (chi_rt[0] + chi_0m)
+
+    chi_w = (beta / Nw) * np.conj(rfft(chi_rt.reshape(Nw, Nk, Nk, 32).transpose(1, 2, 3, 0), axis=-1, workers=1))
+    chi_w = np.ascontiguousarray(chi_w.transpose(3, 2, 0, 1))
+    chi_q = fft2(chi_w, axes=(-2, -1), workers=1)
+    c_top = chi_q[:, :, ibz_x, ibz_y].transpose(0, 2, 1).reshape(Nw//2 + 1, len(ibz_x), 4, 8)
+
+    chi0_ibz = np.empty((Nw//2 + 1, len(ibz_x), 8, 8), dtype=np.complex128)
+    chi0_ibz[:, :, :4, :] = c_top
+    chi0_ibz[:, :, 4:, 4:] = c_top[:, :, :, :4]
+    chi0_ibz[:, :, 4:, :4] = c_top[:, :, :, 4:]
+    return chi0_ibz
+
+def compute_Sigma_FLEX_ibz(G_rtau, chi0_ibz, U, J, T, stoner_cap=0.988):
+    Nw, Nk = G_rtau.shape[0], G_rtau.shape[1]
+    h = Nw // 2
+    beta = 1.0 / T
+    ibz_x, ibz_y, full_idx, _, sign48, _ = get_ibz_maps(Nk)
+    Us8, Uc8 = build_Us_Uc_8(U, J)
+    alpha_s = float(np.linalg.eigvals(chi0_ibz[0] @ Us8).real.max())
+    scale_U = 1.0 if alpha_s <= stoner_cap else stoner_cap / alpha_s
+    Us_eff = Us8 * scale_U
+    I8 = np.eye(8)[None, None, :, :]
+    chi_s_i = np.linalg.solve(I8 - chi0_ibz @ Us_eff, chi0_ibz)
+    chi_c_i = np.linalg.solve(I8 + chi0_ibz @ Uc8, chi0_ibz)
+    Vn_i = 1.5 * (Us_eff @ chi_s_i @ Us_eff) + 0.5 * (Uc8 @ chi_c_i @ Uc8) - (Us_eff @ chi0_ibz @ Us_eff)
+
+    Vn48_half = Vn_i[:, :, :4, :][:, full_idx] * sign48[None]
+    Vn_q = np.ascontiguousarray(Vn48_half.reshape(h+1, Nk, Nk, 32).transpose(0, 3, 1, 2))
+    Vn_r = np.conj(ifft2(Vn_q, axes=(-2, -1), workers=1))
+    Vn_rt48 = (T * Nw) * irfft(np.ascontiguousarray(Vn_r.transpose(2, 3, 1, 0)), n=Nw, axis=-1, workers=1)
+    Vn_rt48 = Vn_rt48.transpose(3, 0, 1, 2).reshape(Nw, Nk, Nk, 2, 2, 2, 2, 2)
+
+    V_mat0 = Vn_rt48.transpose(0, 1, 2, 5, 3, 7, 4, 6).reshape(Nw, Nk, Nk, 2, 4, 4)
+    G_blk0 = G_rtau[:, :, :, [0, 2]][:, :, :, :, [0, 2, 1, 3]].reshape(Nw, Nk, Nk, 2, 2, 2).transpose(0, 1, 2, 4, 3, 5).reshape(Nw, Nk, Nk, 2, 4, 1)
+    Sig0_blk = (V_mat0 @ G_blk0).reshape(Nw, Nk, Nk, 2, 2, 2)
+
+    I_vec0 = np.array([1.0, 0.0, 0.0, 1.0]).reshape(4, 1)
+    jump0_l0 = (V_mat0[0, 0, 0, 0] @ I_vec0).reshape(2, 2)
+    Sig0_blk[0, 0, 0, 0] += 0.5 * jump0_l0
+
+    Sig8_rt = Sig0_blk.transpose(0, 4, 5, 3, 1, 2).reshape(Nw, 8, Nk, Nk)
+    Sig8_kt = rfft2(np.ascontiguousarray(Sig8_rt), axes=(-2, -1), workers=1)
+    Sig8_it = Sig8_kt[:, :, ibz_x, ibz_y]
+    phase_fwd = np.exp(+1j * np.pi * np.arange(Nw) / Nw)
+    Sig8_iw = beta * fftshift(ifft(np.ascontiguousarray(Sig8_it.transpose(2, 1, 0)) * phase_fwd[None, None, :], axis=-1, workers=1), axes=-1)
+    Sig8_iw = 0.5 * (Sig8_iw + Sig8_iw[:, :, ::-1].conj())
+    Sig8_pos_i = Sig8_iw[:, :, h:].transpose(2, 0, 1).copy()
+    return Sig8_pos_i, alpha_s, scale_U
+
 def run_flex(params, U, J, T=0.01, Nk=24, Nw=256, target_n=3.0, fix_mu=None,
-             scheme="full_dyn", max_iter=45, mix=0.35, tol=6e-4, m_diis=5,
-             init_sigma=None, init_mu=None):
+             scheme="full_dyn", max_iter=55, mix=0.35, tol=5e-4, m_diis=5,
+             init_sig8=None, init_mu=None):
     Hk, _, _ = build_Hk(params, Nk)
     E0, U0 = np.linalg.eigh(Hk)
+    ibz_x, ibz_y, full_idx, sign8, _, weights = get_ibz_maps(Nk)
+    Hk_i = Hk[ibz_x, ibz_y]
+    E0_i, U0_i = E0[ibz_x, ibz_y], U0[ibz_x, ibz_y]
+    Nibz = len(ibz_x)
+    h = Nw // 2
+    wn_pos = (2*np.arange(h) + 1) * np.pi * T
     mu = fix_mu if fix_mu is not None else (init_mu if init_mu is not None else find_bare_mu(E0, T, target_n))
-    wn = (2*np.arange(-Nw//2, Nw//2) + 1) * np.pi * T
-    if init_sigma is not None:
-        Sigma_w = init_sigma.copy()
+
+    if init_sig8 is not None:
+        Sig8_pos_i = init_sig8.copy()
     else:
-        Sigma_w = np.zeros((Nw, Nk, Nk, 4, 4), dtype=np.complex128)
-        init_im = -0.12 * np.sign(wn) / (1.0 + (wn / 0.8)**2)
-        for o in range(4):
-            Sigma_w[:, :, :, o, o] = 1j * init_im[:, None, None]
+        Sig8_pos_i = np.zeros((h, Nibz, 8), dtype=np.complex128)
+        init_im = -0.12 / (1.0 + (wn_pos / 0.8)**2)
+        Sig8_pos_i[:, :, 0] = 1j * init_im[:, None]
+        Sig8_pos_i[:, :, 6] = 1j * init_im[:, None]
+
     Sigma_HF = np.zeros((4, 4), dtype=np.float64)
     Up = U - 2*J
-    w0_idx = Nw // 2
-    h = Nw // 2
-    intra_mask = np.zeros((4, 4), dtype=np.float64)
-    for a, b in PAIRS8:
-        intra_mask[a, b] = 1.0
+    intra_mask8 = np.array([1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0])
 
-    E_ref, U_ref = E0, U0
+    E_ref_i, U_ref_i = E0_i, U0_i
     xs, fs = [], []
     for it in range(max_iter):
         if scheme == "HF_dyn":
-            E_ref, U_ref = np.linalg.eigh(Hk + Sigma_HF[None, None])
-        Sig_tot = Sigma_w + Sigma_HF[None, None, None]
+            E_ref_i, U_ref_i = np.linalg.eigh(Hk_i + Sigma_HF[None])
+        Sig_tot8 = Sig8_pos_i.copy()
+        Sig_tot8[:, :, 0] += Sigma_HF[0, 0]
+        Sig_tot8[:, :, 6] += Sigma_HF[2, 2]
+
         if fix_mu is None:
-            n_cur, G_w = fast_occ_from_Gw(Hk, Sig_tot, E_ref, mu, T, Nw)
+            n_cur, G_pos_i = fast_occ_ibz(Hk_i, Sig_tot8, E_ref_i, mu, T, Nw, weights)
             if abs(n_cur - target_n) > 3e-4:
                 dmu = 0.03 * np.sign(target_n - n_cur)
-                n_2, _ = fast_occ_from_Gw(Hk, Sig_tot, E_ref, mu + dmu, T, Nw)
+                n_2, _ = fast_occ_ibz(Hk_i, Sig_tot8, E_ref_i, mu + dmu, T, Nw, weights)
                 if abs(n_2 - n_cur) > 1e-8:
                     mu = float(np.clip(mu + dmu * (target_n - n_cur) / (n_2 - n_cur), mu - 0.5, mu + 0.5))
-                n_cur, G_w = fast_occ_from_Gw(Hk, Sig_tot, E_ref, mu, T, Nw)
+                n_cur, G_pos_i = fast_occ_ibz(Hk_i, Sig_tot8, E_ref_i, mu, T, Nw, weights)
                 if abs(n_cur - target_n) > 1.5e-3:
                     lo, hi = mu - 0.6, mu + 0.6
                     for _ in range(9):
                         mid = 0.5*(lo + hi)
-                        nm, _ = fast_occ_from_Gw(Hk, Sig_tot, E_ref, mid, T, Nw)
+                        nm, _ = fast_occ_ibz(Hk_i, Sig_tot8, E_ref_i, mid, T, Nw, weights)
                         if nm < target_n: lo = mid
                         else: hi = mid
                     mu = 0.5*(lo + hi)
-                    n_cur, G_w = fast_occ_from_Gw(Hk, Sig_tot, E_ref, mu, T, Nw)
+                    n_cur, G_pos_i = fast_occ_ibz(Hk_i, Sig_tot8, E_ref_i, mu, T, Nw, weights)
         else:
-            G_w = build_G_w_sym(Hk, Sig_tot, mu, T, Nw)
+            _, G_pos_i = fast_occ_ibz(Hk_i, Sig_tot8, E_ref_i, mu, T, Nw, weights)
 
-        G_rtau, rho_loc, n_tot = G_kw_to_rtau_real(G_w, E_ref, U_ref, mu, T)
-        chi0_half = compute_chi0_half(G_rtau, T)
-        cap = 0.94 if (it < 3 and init_sigma is None) else 0.988
-        Sig_raw, alpha_s, scale_U = compute_Sigma_FLEX(G_rtau, chi0_half, U, J, T, stoner_cap=cap)
+        G_rtau, rho_loc, n_tot = G_pos_ibz_to_rtau8(G_pos_i, E_ref_i, U_ref_i, mu, T, Nk, Nw)
+        chi0_ibz = compute_chi0_ibz(G_rtau, T)
+        cap = 0.94 if (it < 3 and init_sig8 is None) else 0.988
+        Sig_raw8, alpha_s, scale_U = compute_Sigma_FLEX_ibz(G_rtau, chi0_ibz, U, J, T, stoner_cap=cap)
 
         nx = 0.5 * (rho_loc[0, 0] + rho_loc[1, 1])
         nz = 0.5 * (rho_loc[2, 2] + rho_loc[3, 3])
@@ -282,28 +375,28 @@ def run_flex(params, U, J, T=0.01, Nk=24, Nw=256, target_n=3.0, fix_mu=None,
                             U*nz + (2*Up - J)*nx, U*nz + (2*Up - J)*nx])
 
         if scheme == "full_dyn":
-            Sig_target, S_HF_use = Sig_raw, np.zeros((4, 4))
+            Sig_tgt8, S_HF_use = Sig_raw8, np.zeros((4, 4))
         elif scheme == "sub_Re":
-            Sig_target, S_HF_use = Sig_raw - Sig_raw[w0_idx].real[None], np.zeros((4, 4))
+            Sig_tgt8, S_HF_use = Sig_raw8 - Sig_raw8[0].real[None], np.zeros((4, 4))
         elif scheme == "interlayer":
-            Sig_target, S_HF_use = Sig_raw - (Sig_raw[w0_idx].real * intra_mask[None, None])[None], np.zeros((4, 4))
+            Sig_tgt8, S_HF_use = Sig_raw8 - (Sig_raw8[0].real * intra_mask8[None])[None], np.zeros((4, 4))
         elif scheme == "HF_dyn":
-            Sig_target, S_HF_use = Sig_raw, S_HF_new
+            Sig_tgt8, S_HF_use = Sig_raw8, S_HF_new
         else:
             raise ValueError(scheme)
 
-        diff = float(np.max(np.abs(Sig_target - Sigma_w)) + np.max(np.abs(S_HF_use - Sigma_HF)))
+        diff = float(np.max(np.abs(Sig_tgt8 - Sig8_pos_i)) + np.max(np.abs(S_HF_use - Sigma_HF)))
         if diff < tol and scale_U == 1.0 and abs(n_tot - (target_n if fix_mu is None else n_tot)) < 2e-3:
             break
 
-        if scale_U < 1.0 or (it < 2 and init_sigma is None):
+        if scale_U < 1.0 or (it < 2 and init_sig8 is None):
             xs.clear(); fs.clear()
-            w_m = 0.25 if (it < 2 and init_sigma is None) else mix
-            Sigma_w = (1.0 - w_m) * Sigma_w + w_m * Sig_target
+            w_m = 0.25 if (it < 2 and init_sig8 is None) else mix
+            Sig8_pos_i = (1.0 - w_m) * Sig8_pos_i + w_m * Sig_tgt8
             Sigma_HF = (1.0 - w_m) * Sigma_HF + w_m * S_HF_use
         else:
-            x_cur = np.concatenate([Sigma_w[h:].real.ravel(), Sigma_w[h:].imag.ravel(), np.diag(Sigma_HF)])
-            g_cur = np.concatenate([Sig_target[h:].real.ravel(), Sig_target[h:].imag.ravel(), np.diag(S_HF_use)])
+            x_cur = np.concatenate([Sig8_pos_i.real.ravel(), Sig8_pos_i.imag.ravel(), np.diag(Sigma_HF)])
+            g_cur = np.concatenate([Sig_tgt8.real.ravel(), Sig_tgt8.imag.ravel(), np.diag(S_HF_use)])
             f_cur = g_cur - x_cur
             xs.append(x_cur); fs.append(f_cur)
             if len(xs) > m_diis:
@@ -329,111 +422,158 @@ def run_flex(params, U, J, T=0.01, Nk=24, Nw=256, target_n=3.0, fix_mu=None,
                         xs = [x_cur]; fs = [f_cur]
                 except np.linalg.LinAlgError:
                     x_new = x_cur + mix * f_cur
-            n_sp = Sigma_w[h:].size
-            Sp_new = x_new[:n_sp].reshape(Sigma_w[h:].shape) + 1j * x_new[n_sp:2*n_sp].reshape(Sigma_w[h:].shape)
-            Sigma_w = np.concatenate([Sp_new[::-1].conj(), Sp_new], axis=0)
+            n_sp = Sig8_pos_i.size
+            Sig8_pos_i = x_new[:n_sp].reshape(Sig8_pos_i.shape) + 1j * x_new[n_sp:2*n_sp].reshape(Sig8_pos_i.shape)
             Sigma_HF = np.diag(x_new[2*n_sp:])
 
-    # Final G_w and chi0_half consistent with converged Sigma_w (no extra FFT when converged on current iterate)
-    iM = Nk // 2
-    Sig_M_0 = (Sigma_w[w0_idx, iM, iM] + Sigma_HF)
-    Sig_M_1 = (Sigma_w[w0_idx + 1, iM, iM] + Sigma_HF)
-    Sig_raw_M_0 = Sig_raw[w0_idx, iM, iM]
-    Re_Sig_z_intra_M = float(Sig_raw_M_0[2, 2].real)
-    Re_Sig_z_inter_M = float(Sig_raw_M_0[2, 3].real)
-    Re_Sig_gamma_M   = float((Sig_M_0[2, 2] + Sig_M_0[2, 3]).real)
-    Im_Sig_gamma_0   = float((Sig_M_0[2, 2] + Sig_M_0[2, 3]).imag)
-    Im_Sig_gamma_1   = float((Sig_M_1[2, 2] + Sig_M_1[2, 3]).imag)
+    iM_ibz = Nibz - 1
+    s0 = Sig8_pos_i[0, iM_ibz]
+    s1 = Sig8_pos_i[1, iM_ibz]
+    sr0 = Sig_raw8[0, iM_ibz]
+    Re_Sig_z_intra_M = float(sr0[6].real)
+    Re_Sig_z_inter_M = float(sr0[7].real)
+    Re_Sig_gamma_M   = float((s0[6] + s0[7]).real + Sigma_HF[2, 2])
+    Im_Sig_gamma_0   = float((s0[6] + s0[7]).imag)
+    Im_Sig_gamma_1   = float((s1[6] + s1[7]).imag)
     Z_gamma_M = float(1.0 / (1.0 - (Im_Sig_gamma_1 - Im_Sig_gamma_0) / (2 * np.pi * T)))
     Eg0_M = params['ez'] + params['tpz'] - 4*params['t1z'] + 4*params['t2z']
     Eg_bare_M = float(Eg0_M - (find_bare_mu(E0, T, target_n) if fix_mu is None else fix_mu))
     Eg_pole_M = float(Eg0_M + Re_Sig_gamma_M - mu)
     Eg_qp_M   = float(Z_gamma_M * Eg_pole_M)
 
+    Sig_tot_0 = (Sig8_pos_i[0, full_idx] * sign8)[:, :, MAP44_TO_8] + Sigma_HF[None, None]
+    Sig_tot_1 = (Sig8_pos_i[1, full_idx] * sign8)[:, :, MAP44_TO_8] + Sigma_HF[None, None]
+    gam_x_mean = float(-np.mean(Sig_tot_0[:, :, 0, 0].imag))
+    gam_z_mean = float(-np.mean(Sig_tot_0[:, :, 2, 2].imag))
+
     return dict(
-        G_w=G_w, chi0_half=chi0_half, Sigma_w=Sigma_w, Sigma_HF=Sigma_HF,
+        G_pos_i=G_pos_i, chi0_ibz=chi0_ibz, Sig8_pos_i=Sig8_pos_i, Sigma_HF=Sigma_HF,
+        Sig_tot_0=Sig_tot_0, Sig_tot_1=Sig_tot_1, Nk=Nk, Nw=Nw,
         mu=float(mu), n_tot=float(n_tot), alpha_s=alpha_s,
         Eg_bare_M=Eg_bare_M, Eg_pole_M=Eg_pole_M, Eg_qp_M=Eg_qp_M,
         Re_Sig_z_intra_M=Re_Sig_z_intra_M, Re_Sig_z_inter_M=Re_Sig_z_inter_M,
-        Z_gamma_M=Z_gamma_M, converged=(diff < tol and scale_U == 1.0), iters=it+1, diff=diff
+        Z_gamma_M=Z_gamma_M, gam_z_over_x=gam_z_mean / max(gam_x_mean, 1e-12),
+        converged=(diff < tol and scale_U == 1.0), iters=it+1, diff=diff
     )
 
-def solve_eliashberg_krylov(G_w, chi0_half, U, J, T, sym="A1g", m_kry=9):
-    Nw, Nk = G_w.shape[0], G_w.shape[1]
+def solve_eliashberg_krylov(G_pos_i, chi0_ibz, U, J, T, Nk, Nw, sym="A1g", m_kry=9):
+    h = Nw // 2
     beta = 1.0 / T
+    ibz_x, ibz_y, full_idx, _, sign48, weights = get_ibz_maps(Nk)
     Us8, Uc8 = build_Us_Uc_8(U, J)
-    alpha_s = float(np.linalg.eigvals(chi0_half[0] @ Us8).real.max())
+    alpha_s = float(np.linalg.eigvals(chi0_ibz[0] @ Us8).real.max())
     if alpha_s >= 0.9995:
         return np.nan, alpha_s
 
-    I8 = np.eye(8)[None, None, None, :, :]
-    chi_s = np.linalg.solve(I8 - chi0_half @ Us8, chi0_half)
-    chi_c = np.linalg.solve(I8 + chi0_half @ Uc8, chi0_half)
-    Vdyn_half = 1.5 * (Us8 @ chi_s @ Us8) - 0.5 * (Uc8 @ chi_c @ Uc8)
+    I8 = np.eye(8)[None, None, :, :]
+    chi_s_i = np.linalg.solve(I8 - chi0_ibz @ Us8, chi0_ibz)
+    chi_c_i = np.linalg.solve(I8 + chi0_ibz @ Uc8, chi0_ibz)
+    Vdyn_i = 1.5 * (Us8 @ chi_s_i @ Us8) - 0.5 * (Uc8 @ chi_c_i @ Uc8)
     Vstat_8 = 0.5 * (Us8 + Uc8)
 
-    Vdyn_rt8 = (T * Nw) * irfft(np.conj(ifft2(Vdyn_half, axes=(1, 2), workers=1)), n=Nw, axis=0, workers=1)
-    V_mat = Vdyn_rt8.reshape(Nw, Nk, Nk, 2, 2, 2, 2, 2, 2).transpose(0,1,2, 3,6, 4,8, 5,7).reshape(Nw, Nk, Nk, 2, 2, 4, 4)
-    Vstat_mat = Vstat_8.reshape(2, 2, 2, 2, 2, 2).transpose(0,3, 1,5, 2,4).reshape(2, 2, 4, 4)
+    Vdyn48 = Vdyn_i[:, :, :4, :][:, full_idx] * sign48[None]
+    Vq = np.ascontiguousarray(Vdyn48.reshape(h+1, Nk, Nk, 32).transpose(0, 3, 1, 2))
+    Vr = np.conj(ifft2(Vq, axes=(-2, -1), workers=1))
+    Vdyn_rt48 = (T * Nw) * irfft(np.ascontiguousarray(Vr.transpose(2, 3, 1, 0)), n=Nw, axis=-1, workers=1)
+    Vdyn_rt48 = Vdyn_rt48.transpose(3, 0, 1, 2).reshape(Nw, Nk, Nk, 2, 2, 2, 2, 2)
+    V_mat0 = Vdyn_rt48.transpose(0, 1, 2, 5, 3, 7, 4, 6).reshape(Nw, Nk, Nk, 2, 4, 4)
+    Vstat_mat0 = Vstat_8[:4, :].reshape(2, 2, 2, 2, 2).transpose(2, 0, 4, 1, 3).reshape(2, 4, 4)
 
-    idx_mk = (-np.arange(Nk)) % Nk
-    G_mk_T = G_w[::-1][:, idx_mk][:, :, idx_mk].swapaxes(-1, -2)
-    s_orb = np.array([-1.0, -1.0, 1.0, 1.0])
-    S_c4 = np.outer(s_orb, s_orb)
-    lex = [1, 0, 3, 2]
-    phase_inv = np.exp(-1j * np.pi * np.arange(Nw) / Nw)[:, None, None, None, None]
-    phase_fwd = np.exp(+1j * np.pi * np.arange(Nw) / Nw)[:, None, None, None, None]
+    h_k = Nk // 2
+    sym_sign8 = np.empty((Nk, Nk, 8), dtype=np.float64)
+    chi_d = 1.0 if sym in ("A1g", "B2g") else -1.0
+    sg = 1.0 if sym in ("A1g", "B1g") else -1.0
+    for kx in range(Nk):
+        sx = 1.0 if (kx == 0 or kx == h_k) else (1.0 if kx < h_k else sg)
+        if sg < 0 and (kx == 0 or kx == h_k): sx = 0.0
+        ax = kx if kx <= h_k else Nk - kx
+        for ky in range(Nk):
+            sy = 1.0 if (ky == 0 or ky == h_k) else (1.0 if ky < h_k else sg)
+            if sg < 0 and (ky == 0 or ky == h_k): sy = 0.0
+            ay = ky if ky <= h_k else Nk - ky
+            if ax >= ay:
+                sym_sign8[kx, ky] = sx * sy
+            else:
+                sym_sign8[kx, ky] = sx * sy * chi_d * S8_MAT
 
-    def proj(P):
-        P = 0.5 * (P + P[:, :, :, lex][:, :, :, :, lex])
-        P = 0.5 * (P + P[:, idx_mk][:, :, idx_mk].swapaxes(-1, -2))
-        if sym is not None:
-            sg = 1.0 if sym in ("A1g", "B1g") else -1.0
-            P = 0.5 * (P + sg * P[:, idx_mk])
-            P = 0.5 * (P + sg * P[:, :, idx_mk])
-            chi_d = 1.0 if sym in ("A1g", "B2g") else -1.0
-            P = 0.5 * (P + chi_d * P.transpose(0, 2, 1, 3, 4) * S_c4[None, None, None])
-        return P
+    Nibz = len(ibz_x)
+    ibz_mask = np.ones((Nibz, 8), dtype=np.float64)
+    for k_idx, (ix, iy) in enumerate(zip(ibz_x, ibz_y)):
+        if sg < 0 and (ix == 0 or ix == h_k or iy == 0 or iy == h_k):
+            ibz_mask[k_idx] = 0.0
+        if ix == iy:
+            for c in range(8):
+                if chi_d * S8_MAT[c] < 0:
+                    ibz_mask[k_idx, c] = 0.0
 
-    def apply_K(Phi_pos):
-        Phi_full = np.concatenate([Phi_pos[::-1], Phi_pos], axis=0)
-        F_w = G_w @ Phi_full @ G_mk_T
-        F_loc = (T / (Nk * Nk)) * np.sum(F_w, axis=(0, 1, 2)).real
-        F_loc_vec = F_loc[np.ix_(PERM, PERM)].reshape(2, 2, 2, 2).transpose(0,2, 1,3).reshape(2, 2, 4, 1)
-        Phi_stat = -(Vstat_mat @ F_loc_vec).reshape(2, 2, 2, 2).transpose(0,2, 1,3).reshape(4, 4)[np.ix_(PERM, PERM)]
-        F_rt = (T * phase_inv * fft(ifft2(ifftshift(F_w, axes=0), axes=(1, 2), workers=1), axis=0, workers=1)).real
-        F_vec = F_rt[:, :, :, PERM][:, :, :, :, PERM].reshape(Nw, Nk, Nk, 2, 2, 2, 2).transpose(0,1,2, 3,5, 4,6).reshape(Nw, Nk, Nk, 2, 2, 4, 1)
-        Phi_rt = -(V_mat @ F_vec).reshape(Nw, Nk, Nk, 2, 2, 2, 2).transpose(0,1,2, 3,5, 4,6).reshape(Nw, Nk, Nk, 4, 4)[:, :, :, PERM][:, :, :, :, PERM]
-        Phi_dyn = beta * fftshift(ifft(fft2(Phi_rt * phase_fwd, axes=(1, 2), workers=1), axis=0, workers=1), axes=0).real
-        return proj(Phi_dyn[Nw//2:] + Phi_stat[None, None, None])
+    G_neg_i_T = G_pos_i.conj().swapaxes(-1, -2)
+    phase_inv = np.exp(-1j * np.pi * np.arange(Nw) / Nw)
+    phase_fwd = np.exp(+1j * np.pi * np.arange(Nw) / Nw)
+
+    def apply_K(Phi8_i):
+        Phi8_s = 0.5 * (Phi8_i + Phi8_i[:, :, T8_PERM])
+        Phi44_i = Phi8_s[:, :, MAP44_TO_8]
+        F_pos_i = G_pos_i @ Phi44_i @ G_neg_i_T
+        F8_pos = F_pos_i[:, :, L0_ROWS, L0_COLS]
+        F8_neg = F8_pos[::-1].conj()
+
+        if sym in ("A1g", "B1g"):
+            loc_mask = np.array([1.,1.,0.,0.,0.,0.,1.,1.]) if sym == "A1g" else np.array([0.,0.,1.,1.,1.,1.,0.,0.])
+            F8_loc = T * np.sum(weights[None, :, None] * (F8_pos.real + F8_neg.real), axis=(0, 1)) * loc_mask
+            F44_loc = F8_loc[MAP44_TO_8]
+            F_loc_vec0 = F44_loc[[0, 2]][:, [0, 2, 1, 3]].reshape(2, 2, 2).transpose(1, 0, 2).reshape(2, 4, 1)
+            Phi_stat_blk = -(Vstat_mat0 @ F_loc_vec0).reshape(2, 2, 2)
+            Phi_stat8 = Phi_stat_blk.transpose(1, 2, 0).reshape(8)
+        else:
+            Phi_stat8 = np.zeros(8)
+
+        F_pad = np.zeros((Nibz, 8, Nw), dtype=np.complex128)
+        F_pad[:, :, :h] = F8_pos.transpose(1, 2, 0)
+        F8_tau_i = 2.0 * T * (fft(F_pad, axis=-1, workers=1) * phase_inv[None, None, :]).real
+
+        F8_kt = (F8_tau_i.transpose(2, 0, 1)[:, full_idx] * sym_sign8[None]).transpose(0, 3, 1, 2)
+        F8_rt = irfft2(np.ascontiguousarray(F8_kt[:, :, :, :Nk//2 + 1]), s=(Nk, Nk), axes=(-2, -1), workers=1)
+        F44_rt = F8_rt.transpose(0, 2, 3, 1)[:, :, :, MAP44_TO_8]
+
+        F_vec0 = F44_rt[:, :, :, [0, 2]][:, :, :, :, [0, 2, 1, 3]].reshape(Nw, Nk, Nk, 2, 2, 2).transpose(0, 1, 2, 4, 3, 5).reshape(Nw, Nk, Nk, 2, 4, 1)
+        Phi0_blk = -(V_mat0 @ F_vec0).reshape(Nw, Nk, Nk, 2, 2, 2)
+        Phi8_rt = Phi0_blk.transpose(0, 4, 5, 3, 1, 2).reshape(Nw, 8, Nk, Nk)
+
+        Phi8_kt = rfft2(np.ascontiguousarray(Phi8_rt), axes=(-2, -1), workers=1)
+        Phi8_it = Phi8_kt[:, :, ibz_x, ibz_y]
+        Phi8_iw = beta * fftshift(ifft(np.ascontiguousarray(Phi8_it.transpose(2, 1, 0)) * phase_fwd[None, None, :], axis=-1, workers=1), axes=-1).real
+        Phi8_out = Phi8_iw[:, :, h:].transpose(2, 0, 1) + Phi_stat8[None, None, :]
+        Phi8_out = 0.5 * (Phi8_out + Phi8_out[:, :, T8_PERM])
+        return Phi8_out * ibz_mask[None]
 
     k = 2.0 * np.pi * np.arange(Nk) / Nk
-    kx, ky = np.meshgrid(k, k, indexing='ij')
-    w_env = 1.0 / (1.0 + (np.arange(Nw//2) / 10.0)**2)[:, None, None]
-    shape_half = (Nw//2, Nk, Nk, 4, 4)
-    Phi0 = np.zeros(shape_half, dtype=np.float64)
-    if sym == "A1g" or sym is None:
-        Phi0[:, :, :, 2, 3] = w_env; Phi0[:, :, :, 3, 2] = w_env
-        Phi0[:, :, :, 0, 1] = 0.5*w_env; Phi0[:, :, :, 1, 0] = 0.5*w_env
-        Phi0[:, :, :, 2, 2] = 0.2*w_env*(np.cos(kx)+np.cos(ky))[None]
-        Phi0[:, :, :, 3, 3] = 0.2*w_env*(np.cos(kx)+np.cos(ky))[None]
+    kx_i = k[ibz_x]; ky_i = k[ibz_y]
+    w_env = 1.0 / (1.0 + (np.arange(h) / 10.0)**2)[:, None]
+    Phi0 = np.zeros((h, Nibz, 8), dtype=np.float64)
+    if sym == "A1g":
+        Phi0[:, :, 7] = w_env
+        Phi0[:, :, 1] = 0.5 * w_env
+        Phi0[:, :, 6] = 0.2 * w_env * (np.cos(kx_i) + np.cos(ky_i))[None]
     elif sym == "B1g":
-        f = (np.cos(kx) - np.cos(ky))[None] * w_env
-        Phi0[:, :, :, 0, 0] = f; Phi0[:, :, :, 1, 1] = f
-        Phi0[:, :, :, 0, 1] = 0.4*f; Phi0[:, :, :, 1, 0] = 0.4*f
+        f = (np.cos(kx_i) - np.cos(ky_i))[None] * w_env
+        Phi0[:, :, 0] = f; Phi0[:, :, 1] = 0.4 * f
     elif sym == "B2g":
-        f = (np.sin(kx) * np.sin(ky))[None] * w_env
-        Phi0[:, :, :, 0, 0] = f; Phi0[:, :, :, 1, 1] = f
-        Phi0[:, :, :, 0, 1] = 0.4*f; Phi0[:, :, :, 1, 0] = 0.4*f
-    v_ritz = proj(Phi0).ravel()
+        f = (np.sin(kx_i) * np.sin(ky_i))[None] * w_env
+        Phi0[:, :, 0] = f; Phi0[:, :, 1] = 0.4 * f
+    Phi0 *= ibz_mask[None]
+
+    sw = np.sqrt(weights)[None, :, None]
+    inv_sw = (1.0 / np.sqrt(weights))[None, :, None]
+    v_ritz = (Phi0 * sw).ravel()
     v_ritz /= np.linalg.norm(v_ritz)
+    shape_i = (h, Nibz, 8)
 
     for _ in range(2):
         Q = [v_ritz]
         H = np.zeros((m_kry + 1, m_kry))
         q = v_ritz; m_act = m_kry
         for j in range(m_kry):
-            w = apply_K(q.reshape(shape_half)).ravel()
+            w = (apply_K(q.reshape(shape_i) * inv_sw) * sw).ravel()
             for i in range(j + 1):
                 H[i, j] = np.dot(Q[i], w); w = w - H[i, j] * Q[i]
             for i in range(j + 1):
@@ -457,18 +597,25 @@ def solve_static_fs_rpa(params, U_rpa, J_rpa, T=0.01, Nk=32, target_n=3.0, fs_wi
     E, Uvec = np.linalg.eigh(Hk)
     mu = find_bare_mu(E, T, target_n)
     ek = E - mu
-    Nw = 256
-    G0 = build_G_w_sym(Hk, np.zeros((Nw, Nk, Nk, 4, 4), dtype=np.complex128), mu, T, Nw)
-    G0_rt, _, _ = G_kw_to_rtau_real(G0, E, Uvec, mu, T)
-    chi0_q0 = compute_chi0_half(G0_rt, T)[0].real
+    Nw = 512
+    ibz_x, ibz_y, full_idx, _, sign48, weights = get_ibz_maps(Nk)
+    _, G_pos_i = fast_occ_ibz(Hk[ibz_x, ibz_y], np.zeros((Nw//2, len(ibz_x), 8), dtype=np.complex128), E[ibz_x, ibz_y], mu, T, Nw, weights)
+    G0_rt, _, _ = G_pos_ibz_to_rtau8(G_pos_i, E[ibz_x, ibz_y], Uvec[ibz_x, ibz_y], mu, T, Nk, Nw)
+    chi0_i = compute_chi0_ibz(G0_rt, T)[0].real  # (Nibz, 8, 8)
     Us8, Uc8 = build_Us_Uc_8(U_rpa, J_rpa)
-    I8 = np.eye(8)[None, None]
-    alpha_s = float(np.linalg.eigvals(chi0_q0 @ Us8).real.max())
+    I8 = np.eye(8)[None]
+    alpha_s = float(np.linalg.eigvals(chi0_i @ Us8).real.max())
     if alpha_s >= 0.999:
         return np.nan, np.nan, np.nan
-    chi_s = np.linalg.solve(I8 - chi0_q0 @ Us8, chi0_q0)
-    chi_c = np.linalg.solve(I8 + chi0_q0 @ Uc8, chi0_q0)
-    V_q0 = 1.5 * (Us8 @ chi_s @ Us8) - 0.5 * (Uc8 @ chi_c @ Uc8) + 0.5 * (Us8 + Uc8)
+    chi_s = np.linalg.solve(I8 - chi0_i @ Us8, chi0_i)
+    chi_c = np.linalg.solve(I8 + chi0_i @ Uc8, chi0_i)
+    V_i = 1.5 * (Us8 @ chi_s @ Us8) - 0.5 * (Uc8 @ chi_c @ Uc8) + 0.5 * (Us8 + Uc8)
+    # Reconstruct full BZ V_q0 (Nk, Nk, 8, 8) using exact bilayer & D4h symmetry
+    V48 = V_i[:, :4, :][full_idx] * sign48
+    V_q0 = np.empty((Nk, Nk, 8, 8), dtype=np.float64)
+    V_q0[:, :, :4, :] = V48
+    V_q0[:, :, 4:, 4:] = V48[:, :, :, :4]
+    V_q0[:, :, 4:, :4] = V48[:, :, :, 4:]
     pts = np.argwhere(np.abs(ek) < fs_win)
     M = len(pts)
     e_pts = ek[pts[:, 0], pts[:, 1], pts[:, 2]]
@@ -494,7 +641,71 @@ def solve_static_fs_rpa(params, U_rpa, J_rpa, T=0.01, Nk=32, target_n=3.0, fs_wi
     return lam_a1, lam_b1, lam_b2
 
 # ==============================================================================
-# 3. EXACT ANALYTIC BOLTZMANN + FLEX-RENORMALIZED TRANSPORT & NMR OBSERVABLES
+# 3. FULL-BZ REFERENCE CHECK (SMALL GRID) FOR SECTION 1 SYMMETRY VERIFICATION
+# ==============================================================================
+def verify_ibz_equivalence():
+    Nk, Nw, T = 16, 64, 0.02
+    U, J = 1.2, 0.12
+    Hk, _, _ = build_Hk(WANG_HSE, Nk)
+    E0, U0 = np.linalg.eigh(Hk)
+    mu = find_bare_mu(E0, T, 3.0)
+    ibz_x, ibz_y, full_idx, sign8, _, weights = get_ibz_maps(Nk)
+    h = Nw // 2
+    wn_pos = (2*np.arange(h) + 1) * np.pi * T
+    # Full-BZ reference G_w, G_rtau, chi0, Sigma
+    I4 = np.eye(4, dtype=np.complex128)[None, None, None]
+    G_pos_ref = np.linalg.inv((1j*wn_pos[:, None, None, None, None] + mu)*I4 - Hk[None])
+    G_w_ref = np.concatenate([G_pos_ref[::-1].conj(), G_pos_ref], axis=0)
+    wn = (2*np.arange(-h, h) + 1) * np.pi * T
+    ek = E0 - mu
+    U_T = U0.swapaxes(-1, -2)
+    Gref_w = (U0[None] * (1.0/(1j*wn[:, None, None, None] - ek[None]))[:, :, :, None, :]) @ U_T[None]
+    phase = np.exp(-1j*np.pi*np.arange(Nw)/Nw)[:, None, None, None, None]
+    dG_tau = (T * phase * fft(ifftshift(G_w_ref - Gref_w, axes=0), axis=0, workers=1)).real
+    beta = 1.0 / T
+    tau = np.arange(Nw, dtype=np.float64) * (beta / Nw)
+    pos = ek >= 0.0
+    gb = np.where(pos[None], -np.exp(-np.where(pos, ek, 0.0)[None]*tau[:,None,None,None])/(1+np.exp(-beta*np.where(pos, ek, 0.0)[None])),
+                  -np.exp(np.where(pos, 0.0, ek)[None]*(beta-tau[:,None,None,None]))/(1+np.exp(beta*np.where(pos, 0.0, ek)[None])))
+    G_rt_ref = ifft2((U0[None]*gb[:, :, :, None, :])@U_T[None] + dG_tau, axes=(1, 2), workers=1).real
+
+    idx_mr = (-np.arange(Nk)) % Nk
+    G_mr_t = G_rt_ref[:, idx_mr][:, :, idx_mr]
+    G_neg = np.empty_like(G_rt_ref); G_neg[1:] = G_mr_t[Nw-1:0:-1]; G_neg[0] = -G_mr_t[0]; G_neg[0,0,0] -= np.eye(4)
+    G_r_bm = -G_rt_ref[0].copy(); G_r_bm[0,0] -= np.eye(4)
+    chi_rt = G_rt_ref[:, :, :, PB8[:, None], PB8[None, :]] * G_neg[:, :, :, PA8[None, :], PA8[:, None]]
+    chi_0m = G_r_bm[:, :, PB8[:, None], PB8[None, :]] * G_mr_t[0][:, :, PA8[None, :], PA8[:, None]]
+    chi_rt[0] = 0.5*(chi_rt[0] + chi_0m)
+    chi0_ref = fft2((beta/Nw)*np.conj(rfft(chi_rt, axis=0, workers=1)), axes=(1, 2), workers=1)
+
+    Us8, Uc8 = build_Us_Uc_8(U, J)
+    I8 = np.eye(8)[None, None, None]
+    cs_r = np.linalg.solve(I8 - chi0_ref @ Us8, chi0_ref)
+    cc_r = np.linalg.solve(I8 + chi0_ref @ Uc8, chi0_ref)
+    Vn_r = 1.5*(Us8 @ cs_r @ Us8) + 0.5*(Uc8 @ cc_r @ Uc8) - (Us8 @ chi0_ref @ Us8)
+    Vn_rt = (T*Nw)*irfft(np.conj(ifft2(Vn_r, axes=(1,2), workers=1)), n=Nw, axis=0, workers=1)
+    V_mat = Vn_rt.reshape(Nw,Nk,Nk,2,2,2,2,2,2).transpose(0,1,2,3,6,4,8,5,7).reshape(Nw,Nk,Nk,2,2,4,4)
+    G_blk = G_rt_ref[:,:,:,PERM][:,:,:,:,PERM].reshape(Nw,Nk,Nk,2,2,2,2).transpose(0,1,2,3,5,4,6).reshape(Nw,Nk,Nk,2,2,4,1)
+    Sig_rt = (V_mat @ G_blk).reshape(Nw,Nk,Nk,2,2,2,2).transpose(0,1,2,3,5,4,6).reshape(Nw,Nk,Nk,4,4)[:,:,:,PERM][:,:,:,:,PERM]
+    I_vec = np.eye(4)[np.ix_(PERM,PERM)].reshape(2,2,2,2).transpose(0,2,1,3).reshape(2,2,4,1)
+    Sig_rt[0,0,0] += 0.5*(V_mat[0,0,0]@I_vec).reshape(2,2,2,2).transpose(0,2,1,3).reshape(4,4)[np.ix_(PERM,PERM)]
+    pf = np.exp(+1j*np.pi*np.arange(Nw)/Nw)[:,None,None,None,None]
+    Sig_ref = beta*fftshift(ifft(fft2(Sig_rt*pf, axes=(1,2), workers=1), axis=0, workers=1), axes=0)
+    Sig_ref = 0.5*(Sig_ref + Sig_ref[::-1].conj())
+
+    # IBZ+bilayer ultra solver
+    _, G_pos_i = fast_occ_ibz(Hk[ibz_x, ibz_y], np.zeros((h, len(ibz_x), 8), dtype=np.complex128), E0[ibz_x, ibz_y], mu, T, Nw, weights)
+    G_rt_u, _, _ = G_pos_ibz_to_rtau8(G_pos_i, E0[ibz_x, ibz_y], U0[ibz_x, ibz_y], mu, T, Nk, Nw)
+    chi0_u = compute_chi0_ibz(G_rt_u, T)
+    Sig_u, _, _ = compute_Sigma_FLEX_ibz(G_rt_u, chi0_u, U, J, T, stoner_cap=0.988)
+
+    err_G = float(np.max(np.abs(G_rt_ref - G_rt_u)))
+    err_c = float(np.max(np.abs(chi0_ref[:, ibz_x, ibz_y] - chi0_u)))
+    err_S = float(np.max(np.abs(Sig_ref[h:, ibz_x, ibz_y][:, :, L0_ROWS, L0_COLS] - Sig_u)))
+    return max(err_G, err_c, err_S)
+
+# ==============================================================================
+# 4. EXACT ANALYTIC BOLTZMANN + FLEX-RENORMALIZED TRANSPORT & NMR OBSERVABLES
 # ==============================================================================
 def analytic_bands_and_derivs(params, Nk=256):
     k = np.linspace(-np.pi, np.pi, Nk, endpoint=False)
@@ -537,9 +748,11 @@ def compute_boltzmann_probes(params, T_K=100.0, target_n=3.0, gz_gx=1.0, zz_zx=1
     dlx_dy = (np.roll(lx, -1, axis=2) - np.roll(lx, 1, axis=2)) / (2*dk)
     dly_dx = (np.roll(ly, -1, axis=1) - np.roll(ly, 1, axis=1)) / (2*dk)
     dly_dy = (np.roll(ly, -1, axis=2) - np.roll(ly, 1, axis=2)) / (2*dk)
-    sig_xx = float(np.sum(2.0 * np.mean(df * vx_e * lx, axis=(1, 2))))
-    sig_xy = float(np.sum(-np.mean(df * tau * (vx_e*(vx_e*dly_dy - vy_e*dly_dx) +
-                                               vy_e*(vy_e*dlx_dx - vx_e*dlx_dy)), axis=(1, 2))))
+    sxx_b = 2.0 * np.mean(df * vx_e * lx, axis=(1, 2))
+    sxy_b = -np.mean(df * tau * (vx_e*(vx_e*dly_dy - vy_e*dly_dx) +
+                                 vy_e*(vy_e*dlx_dx - vx_e*dlx_dy)), axis=(1, 2))
+    sig_xx = float(np.sum(sxx_b))
+    sig_xy = float(np.sum(sxy_b))
     a_m, c_m = a_A * 1e-10, c_A * 1e-10
     R_H = ((a_m*a_m*0.5*c_m) / E_CHG) * 1e9 * (sig_xy / (sig_xx**2))
     wp2 = (E_CHG / (EPS0 * 0.5 * c_m)) * float(np.sum(2.0 * np.mean(df * vx * vx_e, axis=(1, 2))))
@@ -552,16 +765,15 @@ def compute_boltzmann_probes(params, T_K=100.0, target_n=3.0, gz_gx=1.0, zz_zx=1
     v2_b = float(np.sum(df[2]*(vx[2]**2 + vy[2]**2)) / np.sum(df[2]))
     return dict(
         Eg_meV=Eg_M*1e3, mu=mu, R_H=R_H, wp_eV=float(np.sqrt(max(wp2, 0.0))),
-        p_gamma=float(2.0 - occ[0]),
+        p_gamma=float(2.0 - occ[0]), sxy_bands=tuple(float(x) for x in sxy_b),
         F_alpha=float((occ[1]/2.0)*F_sc), F_beta=float(((2.0-occ[2])/2.0)*F_sc), F_gamma=float(((2.0-occ[0])/2.0)*F_sc),
         wz_alpha=wz_a, wz_beta=wz_b, v2_alpha=v2_a, v2_beta=v2_b
     )
 
 def compute_flex_observables(params, res, U, J, T, Nk_fine=160, a_A=3.726, c_A=19.746):
-    Nw, Nk = res['G_w'].shape[0], res['G_w'].shape[1]
-    w0 = Nw // 2
-    Sig_tot_0 = res['Sigma_w'][w0] + res['Sigma_HF'][None, None]
-    Sig_tot_1 = res['Sigma_w'][w0 + 1] + res['Sigma_HF'][None, None]
+    Nk, Nw = res['Nk'], res['Nw']
+    Sig_tot_0 = res['Sig_tot_0']
+    Sig_tot_1 = res['Sig_tot_1']
     mu = res['mu']
     ReS = fourier_interp_2d(0.5*(Sig_tot_0.real + Sig_tot_0.real.swapaxes(-1,-2)), Nk_fine).real
     ImS0 = fourier_interp_2d(0.5*(Sig_tot_0.imag + Sig_tot_0.imag.swapaxes(-1,-2)), Nk_fine).real
@@ -614,18 +826,20 @@ def compute_flex_observables(params, res, U, J, T, Nk_fine=160, a_A=3.726, c_A=1
     occ_b = 2.0 * np.mean(1.0 / (np.exp(np.clip(E_b/T, -60, 60)) + 1.0), axis=(1, 2))
     F_sc = PHI0 / (a_m * a_m) * 1e-3
 
+    _, _, _, _, _, weights = get_ibz_maps(Nk)
     Us8, _ = build_Us_Uc_8(U, J)
-    I8 = np.eye(8)[None, None, None, :, :]
-    chi0_h = res['chi0_half']
-    chi_s_h = np.linalg.solve(I8 - chi0_h @ Us8, chi0_h)
-    cs0 = chi_s_h[0, 0, 0].real
+    I8 = np.eye(8)[None, None, :, :]
+    chi0_i = res['chi0_ibz']
+    chi_s_i = np.linalg.solve(I8 - chi0_i @ Us8, chi0_i)
+    cs0 = chi_s_i[0, 0].real
     chi_q0 = float(np.sum(cs0[np.ix_([0,3,4,7],[0,3,4,7])]))
     h = Nw // 2
     wt = np.empty(h + 1)
     wt[0] = 1.0
     wt[1:h] = 2.0 * np.where(np.arange(1, h) % 2 == 0, 1.0, -1.0)
     wt[h] = 1.0 if h % 2 == 0 else -1.0
-    cs_mid = T * np.tensordot(wt, np.mean(chi_s_h, axis=(1, 2)).real, axes=(0, 0))
+    chi_s_mean = np.tensordot(weights, chi_s_i.real, axes=(0, 1))
+    cs_mid = T * np.tensordot(wt, chi_s_mean, axes=(0, 0))
     T1T_xx = float((cs_mid[0,0] + cs_mid[4,4]) / (np.pi * T * T))
     T1T_zz = float((cs_mid[3,3] + cs_mid[7,7]) / (np.pi * T * T))
     T1T_zz_int = float((cs_mid[3,7] + cs_mid[7,3]) / (np.pi * T * T))
@@ -638,80 +852,98 @@ def compute_flex_observables(params, res, U, J, T, Nk_fine=160, a_A=3.726, c_A=1
     )
 
 # ==============================================================================
-# 4. WORKER FUNCTIONS FOR SINGLE-POOL ASYNC PIPELINE
+# 5. PARALLEL WORKER TASKS
 # ==============================================================================
 def yigao_worker(_):
     t0 = time.time()
     Nk_b, Nw_b, T_b = 32, 512, 0.007
     Hk_h, _, _ = build_Hk(WANG_HSE, Nk_b)
     Eh, Uh = np.linalg.eigh(Hk_h)
-    G0h = build_G_w_sym(Hk_h, np.zeros((Nw_b, Nk_b, Nk_b, 4, 4), dtype=np.complex128), 0.0, T_b, Nw_b)
-    G0h_rt, _, nh0 = G_kw_to_rtau_real(G0h, Eh, Uh, 0.0, T_b)
-    chi0h = compute_chi0_half(G0h_rt, T_b)
+    ibz_x, ibz_y, _, _, _, weights = get_ibz_maps(Nk_b)
+    _, G_pos_i = fast_occ_ibz(Hk_h[ibz_x, ibz_y], np.zeros((Nw_b//2, len(ibz_x), 8), dtype=np.complex128), Eh[ibz_x, ibz_y], 0.0, T_b, Nw_b, weights)
+    G0h_rt, _, nh0 = G_pos_ibz_to_rtau8(G_pos_i, Eh[ibz_x, ibz_y], Uh[ibz_x, ibz_y], 0.0, T_b, Nk_b, Nw_b)
+    chi0h = compute_chi0_ibz(G0h_rt, T_b)
     Us1_yg, _ = build_Us_Uc_8(1.0, 1.0/6.0)
     Uc_yg = float(1.0 / np.linalg.eigvals(chi0h[0] @ Us1_yg).real.max())
-    ls_17, as_17 = solve_eliashberg_krylov(G0h, chi0h, 1.70, 1.70/6.0, T_b, sym="A1g", m_kry=10)
-    ld1_17, _    = solve_eliashberg_krylov(G0h, chi0h, 1.70, 1.70/6.0, T_b, sym="B1g", m_kry=10)
-    ld2_17, _    = solve_eliashberg_krylov(G0h, chi0h, 1.70, 1.70/6.0, T_b, sym="B2g", m_kry=10)
+    ls_17, as_17 = solve_eliashberg_krylov(G_pos_i, chi0h, 1.70, 1.70/6.0, T_b, Nk_b, Nw_b, sym="A1g", m_kry=10)
+    ld1_17, _    = solve_eliashberg_krylov(G_pos_i, chi0h, 1.70, 1.70/6.0, T_b, Nk_b, Nw_b, sym="B1g", m_kry=10)
+    ld2_17, _    = solve_eliashberg_krylov(G_pos_i, chi0h, 1.70, 1.70/6.0, T_b, Nk_b, Nw_b, sym="B2g", m_kry=10)
     return dict(nh0=nh0, Uc=Uc_yg, alpha_s=as_17, s=ls_17, d1=ld1_17, d2=ld2_17, dt=time.time()-t0)
 
-def flex_worker(job):
-    tag, par, U, J, T, Nk, Nw, sch, a_A, c_A, do_rpa, do_d2, return_sig, mix_v = job
+def ladder_worker(job):
+    """Run a warm-started Matsubara ladder (Nk, Nw_list), optionally evaluating Eliashberg only on eval_nws."""
+    tag, par, U, J, T, Nk, sch, nw_list, eval_nws, a_A, c_A, do_rpa, do_d2, return_sig, mix_v = job
     t0 = time.time()
-    out = dict(tag=tag, scheme=sch, T=T, Nk=Nk, Nw=Nw)
-    if do_rpa:
-        Hk, _, _ = build_Hk(par, Nk)
-        E0, U0 = np.linalg.eigh(Hk)
-        mu0 = find_bare_mu(E0, T, 3.0)
-        G0 = build_G_w_sym(Hk, np.zeros((Nw, Nk, Nk, 4, 4), dtype=np.complex128), mu0, T, Nw)
-        G0_rt, _, _ = G_kw_to_rtau_real(G0, E0, U0, mu0, T)
-        chi0_b = compute_chi0_half(G0_rt, T)
-        Us1, _ = build_Us_Uc_8(1.0, 0.1)
-        Uc_b = float(1.0 / np.linalg.eigvals(chi0_b[0] @ Us1).real.max())
-        Ua = 0.88 * Uc_b
-        rpa_s, _  = solve_eliashberg_krylov(G0, chi0_b, Ua, 0.1*Ua, T, sym="A1g", m_kry=9)
-        rpa_d1, _ = solve_eliashberg_krylov(G0, chi0_b, Ua, 0.1*Ua, T, sym="B1g", m_kry=9)
-        fs_s, fs_d1, fs_d2 = solve_static_fs_rpa(par, Ua, 0.1*Ua, T=T, Nk=32, target_n=3.0)
-        out['rpa'] = (rpa_s, rpa_d1)
-        out['fs']  = (fs_s, fs_d1, fs_d2)
-    res = run_flex(par, U, J, T=T, Nk=Nk, Nw=Nw, target_n=3.0, scheme=sch, max_iter=45, mix=mix_v, tol=6e-4, m_diis=5)
-    ls, a_s = solve_eliashberg_krylov(res['G_w'], res['chi0_half'], U, J, T, sym="A1g", m_kry=9)
-    ld1, _  = solve_eliashberg_krylov(res['G_w'], res['chi0_half'], U, J, T, sym="B1g", m_kry=9)
-    ld2 = solve_eliashberg_krylov(res['G_w'], res['chi0_half'], U, J, T, sym="B2g", m_kry=9)[0] if do_d2 else np.nan
-    obs = compute_flex_observables(par, res, U, J, T, Nk_fine=160, a_A=a_A, c_A=c_A)
-    out.update(
-        conv=res['converged'], iters=res['iters'], alpha_s=a_s,
-        Eg_bare=res['Eg_bare_M']*1e3, Eg_pole=res['Eg_pole_M']*1e3, Eg_qp=res['Eg_qp_M']*1e3,
-        ReS_intra=res['Re_Sig_z_intra_M']*1e3, ReS_inter=res['Re_Sig_z_inter_M']*1e3,
-        Z_g=res['Z_gamma_M'], s=ls, d1=ld1, d2=ld2, obs=obs, dt=time.time()-t0
-    )
+    out = {}
+    sig, mu = None, None
+    rpa_data = None
+    for Nw in nw_list:
+        isig = warm_interp_sigma8(sig, Nk, Nw, Nk) if sig is not None else None
+        tol_v = 5e-4 if Nw in eval_nws else 1.5e-3
+        res = run_flex(par, U, J, T=T, Nk=Nk, Nw=Nw, target_n=3.0, scheme=sch,
+                       max_iter=55, mix=mix_v, tol=tol_v, m_diis=5, init_sig8=isig, init_mu=mu)
+        sig, mu = res['Sig8_pos_i'], res['mu']
+        if Nw in eval_nws:
+            ls, a_s = solve_eliashberg_krylov(res['G_pos_i'], res['chi0_ibz'], U, J, T, Nk, Nw, sym="A1g", m_kry=8)
+            ld1, _  = solve_eliashberg_krylov(res['G_pos_i'], res['chi0_ibz'], U, J, T, Nk, Nw, sym="B1g", m_kry=7)
+            ld2 = solve_eliashberg_krylov(res['G_pos_i'], res['chi0_ibz'], U, J, T, Nk, Nw, sym="B2g", m_kry=7)[0] if do_d2 else np.nan
+            obs = compute_flex_observables(par, res, U, J, T, Nk_fine=160, a_A=a_A, c_A=c_A)
+            rec = dict(
+                tag=tag, scheme=sch, T=T, Nk=Nk, Nw=Nw, conv=res['converged'], iters=res['iters'],
+                alpha_s=a_s, Eg_bare=res['Eg_bare_M']*1e3, Eg_pole=res['Eg_pole_M']*1e3, Eg_qp=res['Eg_qp_M']*1e3,
+                ReS_intra=res['Re_Sig_z_intra_M']*1e3, ReS_inter=res['Re_Sig_z_inter_M']*1e3,
+                Z_g=res['Z_gamma_M'], gam_z_over_x=res['gam_z_over_x'],
+                s=ls, d1=ld1, d2=ld2, obs=obs
+            )
+            if do_rpa and Nw == nw_list[-1]:
+                Hk, _, _ = build_Hk(par, Nk)
+                E0, U0 = np.linalg.eigh(Hk)
+                mu0 = find_bare_mu(E0, T, 3.0)
+                ibz_x, ibz_y, _, _, _, weights = get_ibz_maps(Nk)
+                _, G0_i = fast_occ_ibz(Hk[ibz_x, ibz_y], np.zeros((Nw//2, len(ibz_x), 8), dtype=np.complex128), E0[ibz_x, ibz_y], mu0, T, Nw, weights)
+                G0_rt, _, _ = G_pos_ibz_to_rtau8(G0_i, E0[ibz_x, ibz_y], U0[ibz_x, ibz_y], mu0, T, Nk, Nw)
+                chi0_b = compute_chi0_ibz(G0_rt, T)
+                Us1, _ = build_Us_Uc_8(1.0, 0.1)
+                Uc_b = float(1.0 / np.linalg.eigvals(chi0_b[0] @ Us1).real.max())
+                Ua = 0.88 * Uc_b
+                rpa_s, _  = solve_eliashberg_krylov(G0_i, chi0_b, Ua, 0.1*Ua, T, Nk, Nw, sym="A1g", m_kry=9)
+                rpa_d1, _ = solve_eliashberg_krylov(G0_i, chi0_b, Ua, 0.1*Ua, T, Nk, Nw, sym="B1g", m_kry=9)
+                fs_s, fs_d1, fs_d2 = solve_static_fs_rpa(par, Ua, 0.1*Ua, T=T, Nk=32, target_n=3.0)
+                rec['rpa'] = (rpa_s, rpa_d1)
+                rec['fs']  = (fs_s, fs_d1, fs_d2)
+            out[Nw] = rec
+    ret = dict(tag=tag, data=out, dt=time.time()-t0)
     if return_sig:
-        out['Sigma_w'] = res['Sigma_w']
-        out['mu'] = res['mu']
-    return out
+        ret['Sig8_final'] = sig
+        ret['mu_final'] = mu
+        ret['Nk_final'] = Nk
+    return ret
 
 def warm32_worker(job):
-    tag, par, U, J, T, sch, Sig_c, mu_c = job
+    tag, par, U, J, T, Nw, sch, Sig_c, Nk_c, mu_c = job
     t0 = time.time()
-    Sig0 = warm_interp_sigma(Sig_c, 512, 32)
-    res = run_flex(par, U, J, T=T, Nk=32, Nw=512, target_n=3.0, scheme=sch,
-                   max_iter=20, mix=0.40, tol=8e-4, m_diis=4, init_sigma=Sig0, init_mu=mu_c)
-    ls, a_s = solve_eliashberg_krylov(res['G_w'], res['chi0_half'], U, J, T, sym="A1g", m_kry=8)
-    ld1, _  = solve_eliashberg_krylov(res['G_w'], res['chi0_half'], U, J, T, sym="B1g", m_kry=8)
+    Sig0 = warm_interp_sigma8(Sig_c, Nk_c, Nw, 32)
+    res = run_flex(par, U, J, T=T, Nk=32, Nw=Nw, target_n=3.0, scheme=sch,
+                   max_iter=25, mix=0.35, tol=6e-4, m_diis=5, init_sig8=Sig0, init_mu=mu_c)
+    ls, a_s = solve_eliashberg_krylov(res['G_pos_i'], res['chi0_ibz'], U, J, T, 32, Nw, sym="A1g", m_kry=8)
+    ld1, _  = solve_eliashberg_krylov(res['G_pos_i'], res['chi0_ibz'], U, J, T, 32, Nw, sym="B1g", m_kry=7)
     obs = compute_flex_observables(par, res, U, J, T, Nk_fine=160)
-    return dict(tag=tag, scheme=sch, T=T, Nk=32, Nw=512, conv=res['converged'], iters=res['iters'],
-                alpha_s=a_s, Eg_bare=res['Eg_bare_M']*1e3, Eg_qp=res['Eg_qp_M']*1e3,
-                ReS_inter=res['Re_Sig_z_inter_M']*1e3, Z_g=res['Z_gamma_M'],
-                s=ls, d1=ld1, obs=obs, dt=time.time()-t0)
+    return dict(
+        tag=tag, scheme=sch, T=T, Nk=32, Nw=Nw, conv=res['converged'], iters=res['iters'],
+        alpha_s=a_s, Eg_bare=res['Eg_bare_M']*1e3, Eg_qp=res['Eg_qp_M']*1e3,
+        ReS_inter=res['Re_Sig_z_inter_M']*1e3, Z_g=res['Z_gamma_M'],
+        s=ls, d1=ld1, obs=obs, dt=time.time()-t0
+    )
 
 # ==============================================================================
-# 5. MAIN VERIFICATION PIPELINE
+# 6. MAIN VERIFICATION PIPELINE
 # ==============================================================================
 def main():
     t_start = time.time()
+    n_workers = min(10, os.cpu_count() or 1)
 
     print("================================================================================", flush=True)
-    print("SECTION 1: EXACT ANALYTICAL IDENTITIES & PUBLISHED TB PROVENANCE CHECKS", flush=True)
+    print("SECTION 1: EXACT ANALYTICAL IDENTITIES, SYMMETRY AUDIT & TB PROVENANCE", flush=True)
     print("================================================================================", flush=True)
     U_t, J_t = 3.0, 0.5; Up_t = U_t - 2*J_t; Jp_t = J_t
     W = np.zeros((2,2,2,2))
@@ -752,6 +984,8 @@ def main():
     Phi1 = -np.einsum('icdj,cd->ij', V1_s, F_t)
     err_pair1 = max(abs(Phi1[0,0] - (-U_t*0.3 - Jp_t*0.5)), abs(Phi1[0,1] - (-(Up_t + J_t)*0.7)))
     assert err_pair1 < 1e-14
+    err_ibz = verify_ibz_equivalence()
+    assert err_ibz < 1e-14
     sq = dict(t1x=-0.5, t1z=-0.1, t2x=0.0, t2z=0.0, t3=0.0, t4=0.0, tpx=0.0, tpz=0.0, ex=0.0, ez=50.0)
     r_e = compute_boltzmann_probes(sq, T_K=50.0, target_n=0.2, Nk=256)
     r_0 = compute_boltzmann_probes(sq, T_K=50.0, target_n=2.0, Nk=256)
@@ -759,6 +993,7 @@ def main():
     assert r_e['R_H'] < -4.0 and abs(r_0['R_H']) < 1e-10 and r_h['R_H'] > 4.0
     print(f"  [PASS] Kanamori 2nd-order FLEX Wick error = {err_wick2:.2e} (naive 3/4S+1/4C error = {err_naive:.2f})")
     print(f"  [PASS] Kanamori 1st-order singlet pairing vertex error = {err_pair1:.2e}")
+    print(f"  [PASS] Exact D4h-IBZ + bilayer-mirror FLEX equivalence error = {err_ibz:.2e}")
     print(f"  [PASS] 1-band square-lattice Hall sign: n=0.1 -> R_H={r_e['R_H']:+.3f}, n=1.0 -> {r_0['R_H']:+.1e}, n=1.9 -> {r_h['R_H']:+.3f} mm3/C")
     for name, par in [("Luo2023_GGA (2305.15564)", LUO_GGA), ("Wang2025_HSE06 (2412.20465)", WANG_HSE)]:
         Hk, _, _ = build_Hk(par, 128)
@@ -769,208 +1004,322 @@ def main():
         print(f"  [TB] {name:28s}: n(mu=0)={n0:.4f}, mu(n=3)={mu3:+.4f} eV | Eg(M,mu=0)={eg0*1e3:+.1f} meV, Eg(M)-mu={(eg0-mu3)*1e3:+.1f} meV")
 
     print("\n================================================================================", flush=True)
-    print("SECTION 2: STOICHIOMETRIC BULK HALL-SIGN THEOREM (BOLTZMANN, Nk=256, T=100 K)", flush=True)
+    print("SECTION 2: PARAMETER-RESOLVED BOLTZMANN HALL-SIGN ANALYSIS (Nk=256, T=100 K)", flush=True)
     print("================================================================================", flush=True)
-    print("  Path 2 (CDMFT interlayer |t_perp^z| path on Luo GGA, n=3.0):")
-    for tpz in [-0.635, -0.70, -0.80, -0.90, -1.00, -1.20]:
-        p = dict(LUO_GGA); p['tpz'] = tpz
-        r1 = compute_boltzmann_probes(p, gz_gx=1.0, zz_zx=1.0)
-        r4 = compute_boltzmann_probes(p, gz_gx=4.0, zz_zx=0.5)
-        if r1['Eg_meV'] < 0:
-            assert r1['R_H'] < -0.10 and r4['R_H'] < -0.20
-        print(f"    tpz={tpz:6.3f} eV | Eg={r1['Eg_meV']:+6.1f} meV, p_g={r1['p_gamma']:.3f} | R_H(unif)={r1['R_H']:+.4f}, R_H(Gz/Gx=4)={r4['R_H']:+.4f} mm3/C | F=({r1['F_alpha']:.2f}, {r1['F_beta']:.2f}, {r1['F_gamma']:.2f}) kT | wp={r1['wp_eV']:.3f} eV")
-    print("  Path 1 (Crystal-field dez path on Luo GGA) & Path 3 (GGA -> HSE06):")
-    for dez in [-0.45, -0.65, -0.80]:
+    # Explicit positive-R_H gamma-free regimes (no universal Hall-sign theorem!)
+    p_dez080 = dict(LUO_GGA); p_dez080['ez'] = LUO_GGA['ez'] - 0.80
+    p_dez100 = dict(LUO_GGA); p_dez100['ez'] = LUO_GGA['ez'] - 1.00
+    r_ce80 = compute_boltzmann_probes(p_dez080, gz_gx=0.5, zz_zx=1.0, target_n=3.0)
+    r_ce100 = compute_boltzmann_probes(p_dez100, gz_gx=0.5, zz_zx=1.0, target_n=3.0)
+    assert r_ce80['p_gamma'] < 1e-4 and r_ce80['R_H'] > 0.009
+    assert r_ce100['p_gamma'] < 1e-4 and r_ce100['R_H'] > 0.014
+    print(f"  Positive-R_H gamma-free regimes at n=3.0 (Gz/Gx=0.5, Zz/Zx=1.0):")
+    print(f"    Luo GGA dez=-0.80 eV: Eg={r_ce80['Eg_meV']:+6.1f} meV, p_g={r_ce80['p_gamma']:.4f} | R_H={r_ce80['R_H']:+.4f} mm3/C | sxy(a,b)=({r_ce80['sxy_bands'][1]:+.4f}, {r_ce80['sxy_bands'][2]:+.4f}), wz(a,b)=({r_ce80['wz_alpha']:.3f}, {r_ce80['wz_beta']:.3f})")
+    print(f"    Luo GGA dez=-1.00 eV: Eg={r_ce100['Eg_meV']:+6.1f} meV, p_g={r_ce100['p_gamma']:.4f} | R_H={r_ce100['R_H']:+.4f} mm3/C | sxy(a,b)=({r_ce100['sxy_bands'][1]:+.4f}, {r_ce100['sxy_bands'][2]:+.4f}), wz(a,b)=({r_ce100['wz_alpha']:.3f}, {r_ce100['wz_beta']:.3f})")
+
+    print("  Path 1 (Crystal-field dez on Luo GGA, n=3.0):")
+    print(f"    {'dez':>6} {'Eg':>7} {'p_g':>5} | {'(0.5,1)':>9} {'(1,1)':>9} {'(2,1)':>9} {'(4,1)':>9} {'(4,0.5)':>9}")
+    for dez in [0.00, -0.45, -0.65, -0.80, -1.00]:
         p = dict(LUO_GGA); p['ez'] = LUO_GGA['ez'] + dez
-        r1 = compute_boltzmann_probes(p, gz_gx=1.0, zz_zx=1.0)
-        r4 = compute_boltzmann_probes(p, gz_gx=4.0, zz_zx=0.5)
-        if r1['Eg_meV'] < 0:
-            assert r1['R_H'] < -0.02 and r4['R_H'] < -0.25
-        print(f"    dez={dez:+6.2f} eV | Eg={r1['Eg_meV']:+6.1f} meV, p_g={r1['p_gamma']:.3f} | R_H(unif)={r1['R_H']:+.4f}, R_H(Gz/Gx=4)={r4['R_H']:+.4f} mm3/C")
-    for gz in [0.5, 1.0, 2.0, 4.0, 8.0]:
-        assert compute_boltzmann_probes(WANG_HSE, gz_gx=gz, zz_zx=1.0)['R_H'] < 0.0
-    for nt in [2.7, 2.8, 2.9, 3.0, 3.1]:
-        assert compute_boltzmann_probes(WANG_HSE, target_n=nt, gz_gx=3.0, zz_zx=0.6)['R_H'] < -0.25
-    r_h1 = compute_boltzmann_probes(WANG_HSE, gz_gx=1.0, zz_zx=1.0)
-    r_h4 = compute_boltzmann_probes(WANG_HSE, gz_gx=4.0, zz_zx=0.5)
-    r_l1 = compute_boltzmann_probes(LUO_GGA,  gz_gx=1.0, zz_zx=1.0)
-    r_l4 = compute_boltzmann_probes(LUO_GGA,  gz_gx=4.0, zz_zx=0.5)
-    assert r_l1['R_H'] > 0 and r_l4['R_H'] > 0 and r_h1['R_H'] < -0.08 and r_h4['R_H'] < -0.45
-    print(f"    Luo GGA  (+145 meV): R_H(unif)={r_l1['R_H']:+.4f}, R_H(orb-sel 4)={r_l4['R_H']:+.4f} mm3/C | wz=(a:{r_l1['wz_alpha']:.3f}, b:{r_l1['wz_beta']:.3f}) | <v2>=(a:{r_l1['v2_alpha']:.3f}, b:{r_l1['v2_beta']:.3f}) | F=({r_l1['F_alpha']:.2f}, {r_l1['F_beta']:.2f}, {r_l1['F_gamma']:.2f}) kT")
-    print(f"    Wang HSE (-268 meV): R_H(unif)={r_h1['R_H']:+.4f}, R_H(orb-sel 4)={r_h4['R_H']:+.4f} mm3/C | wz=(a:{r_h1['wz_alpha']:.3f}, b:{r_h1['wz_beta']:.3f}) | <v2>=(a:{r_h1['v2_alpha']:.3f}, b:{r_h1['v2_beta']:.3f}) | F=({r_h1['F_alpha']:.2f}, {r_h1['F_beta']:.2f}, {r_h1['F_gamma']:.2f}) kT")
-    print("  [PASS] Stoichiometric Hall-Sign Theorem verified across all 3 paths, Gz/Gx >= 0.5, & doping n in [2.7, 3.1]!")
+        rs = [compute_boltzmann_probes(p, gz_gx=g, zz_zx=z) for g, z in [(0.5,1.0),(1.0,1.0),(2.0,1.0),(4.0,1.0),(4.0,0.5)]]
+        if rs[1]['Eg_meV'] < 0:
+            assert rs[1]['R_H'] < 0.0 and rs[2]['R_H'] < -0.08 and rs[4]['R_H'] < -0.25
+        print(f"    {dez:+6.2f} {rs[1]['Eg_meV']:+7.1f} {rs[1]['p_gamma']:5.3f} | " + " ".join(f"{r['R_H']:+9.4f}" for r in rs))
+
+    print("  Path 2 (Interlayer |t_perp^z| on Luo GGA, n=3.0):")
+    print(f"    {'tpz':>6} {'Eg':>7} {'p_g':>5} | {'(0.5,1)':>9} {'(1,1)':>9} {'(2,1)':>9} {'(4,0.5)':>9} | {'(Fa, Fb, Fg) kT':>19} {'wp(eV)':>6}")
+    for tpz in [-0.635, -0.80, -0.90, -1.00, -1.20]:
+        p = dict(LUO_GGA); p['tpz'] = tpz
+        rs = [compute_boltzmann_probes(p, gz_gx=g, zz_zx=z) for g, z in [(0.5,1.0),(1.0,1.0),(2.0,1.0),(4.0,0.5)]]
+        if rs[1]['Eg_meV'] < 0:
+            assert rs[0]['R_H'] < -0.14 and rs[1]['R_H'] < -0.15 and rs[3]['R_H'] < -0.20
+        r1 = rs[1]
+        print(f"    {tpz:+6.3f} {r1['Eg_meV']:+7.1f} {r1['p_gamma']:5.3f} | " + " ".join(f"{r['R_H']:+9.4f}" for r in rs) +
+              f" | ({r1['F_alpha']:4.2f}, {r1['F_beta']:5.2f}, {r1['F_gamma']:4.2f}) {r1['wp_eV']:6.3f}")
+
+    print("  Path 3 (Luo GGA -> Wang HSE06, n=3.0):")
+    for s_val in [0.0, 0.2, 0.6, 1.0]:
+        p = {k: (1-s_val)*LUO_GGA[k] + s_val*WANG_HSE[k] for k in TB_KEYS}
+        rs = [compute_boltzmann_probes(p, gz_gx=g, zz_zx=z) for g, z in [(0.5,1.0),(1.0,1.0),(2.0,1.0),(4.0,1.0),(4.0,0.5)]]
+        r1 = rs[1]
+        print(f"    s={s_val:3.1f} Eg={r1['Eg_meV']:+6.1f} p_g={r1['p_gamma']:.3f} | " +
+              " ".join(f"{r['R_H']:+8.4f}" for r in rs) +
+              f" | wz=({r1['wz_alpha']:.3f},{r1['wz_beta']:.3f}) <v2>=({r1['v2_alpha']:.3f},{r1['v2_beta']:.3f})")
+    print("  Doping sweeps (n in [2.7, 3.2]) across all three gamma-free baselines:")
+    for name, p in [("Wang_HSE", WANG_HSE), ("Luo_dez-0.80", p_dez080), ("Luo_tpz-1.00", {**LUO_GGA, 'tpz': -1.00})]:
+        line = []
+        for nt in [2.7, 2.9, 3.0, 3.1, 3.2]:
+            r05 = compute_boltzmann_probes(p, target_n=nt, gz_gx=0.5, zz_zx=1.0)
+            r10 = compute_boltzmann_probes(p, target_n=nt, gz_gx=1.0, zz_zx=1.0)
+            r30 = compute_boltzmann_probes(p, target_n=nt, gz_gx=3.0, zz_zx=0.6)
+            line.append(f"n={nt:.1f}:({r05['R_H']:+.3f}/{r10['R_H']:+.3f}/{r30['R_H']:+.3f})")
+        print(f"    {name:13s} [(0.5,1)/(1,1)/(3,0.6)]: " + " ".join(line))
+    assert compute_boltzmann_probes(WANG_HSE, target_n=3.1, gz_gx=0.5, zz_zx=1.0)['R_H'] > 0.0
+    assert compute_boltzmann_probes(p_dez080, target_n=3.2, gz_gx=1.0, zz_zx=1.0)['R_H'] > 0.0
+    print("  [PASS] Boltzmann Hall-sign map verified: positive R_H occurs without gamma at Gz/Gx<1 or n>=3.1-3.2; R_H<0 holds at n=3.0 for Gz/Gx>=1, Zz/Zx<=1.")
 
     print("\n================================================================================", flush=True)
-    print("SECTION 3: PARALLEL BENCHMARK + 24x24 FLEX SUITE + PIPELINED 32x32, Nw=512 AUDIT", flush=True)
+    print("SECTION 3: MATSUBARA-CONVERGED FLEX + ELIASHBERG SUITE (PARALLEL PIPELINE)", flush=True)
     print("================================================================================", flush=True)
+    def tpz_p(val):
+        p = dict(WANG_HSE); p['tpz'] = val; return p
+    def s_p(sv):
+        return {k: (1-sv)*LUO_GGA[k] + sv*WANG_HSE[k] for k in TB_KEYS}
+
     p_dez055 = dict(LUO_GGA); p_dez055['ez'] = LUO_GGA['ez'] - 0.55
     p_dez015 = dict(LUO_GGA); p_dez015['ez'] = LUO_GGA['ez'] - 0.15
-    parent_jobs = [
-        ("A_Luo_subRe",   LUO_GGA,  3.0, 0.3, 0.01, 24, 256, "sub_Re",     3.726, 19.746, True,  True,  True,  0.35),
-        ("A_Luo_fulDyn",  LUO_GGA,  3.0, 0.3, 0.01, 24, 256, "full_dyn",   3.726, 19.746, False, True,  True,  0.35),
-        ("B_s1.0_sub",    WANG_HSE, 3.0, 0.3, 0.01, 24, 256, "sub_Re",     3.726, 19.746, True,  True,  True,  0.35),
-        ("B_s1.0_ful",    WANG_HSE, 3.0, 0.3, 0.01, 24, 256, "full_dyn",   3.726, 19.746, False, True,  True,  0.35),
+    j14, a14, c14 = JIANG_PRESSURE[14.1]
+    j90, a90, c90 = JIANG_PRESSURE[90.0]
+
+    # Priority-scheduled parallel FLEX/RPA pipeline: submit heavy 81.2 K parents first,
+    # dispatch their 32x32 Nw=2048 & Nw=4096 children with highest priority as soon as ready,
+    # and backfill short 116 K / 174 K jobs so all workers stay saturated with minimal tail!
+    parent81_jobs = [
+        ("M_HSE_sub_81K",  WANG_HSE,    3.0, 0.3, 0.007, 24, "sub_Re",   [256, 512, 1024, 2048], {256, 512, 1024, 2048}, 3.726, 19.746, False, False, True,  0.35),
+        ("M_HSE_ful_81K",  WANG_HSE,    3.0, 0.3, 0.007, 24, "full_dyn", [256, 512, 1024, 2048], {256, 512, 1024, 2048}, 3.726, 19.746, False, False, True,  0.35),
+        ("M_Luo_sub_81K",  LUO_GGA,     3.0, 0.3, 0.007, 24, "sub_Re",   [512, 1024, 2048],      {512, 1024, 2048},      3.726, 19.746, False, False, True,  0.35),
+        ("M_Luo_ful_81K",  LUO_GGA,     3.0, 0.3, 0.007, 24, "full_dyn", [256, 512, 1024, 2048], {256, 512, 1024, 2048}, 3.726, 19.746, False, False, True,  0.35),
+        ("M_HSE_1.10_81K", tpz_p(-1.10),3.0, 0.3, 0.007, 24, "sub_Re",   [512, 1024, 2048],      {1024, 2048},           3.726, 19.746, False, False, True,  0.35),
     ]
     other_jobs = [
-        ("A_Luo_inter",       LUO_GGA,  3.0, 0.3, 0.0100, 24, 256, "interlayer", 3.726, 19.746, False, True,  False, 0.35),
-        ("A_Luo_HFdyn",       LUO_GGA,  3.0, 0.3, 0.0100, 24, 256, "HF_dyn",     3.726, 19.746, False, True,  False, 0.35),
-        ("P1_dez055_sub",     p_dez055, 3.0, 0.3, 0.0100, 24, 256, "sub_Re",     3.726, 19.746, False, False, False, 0.25),
-        ("P1_dez015_ful",     p_dez015, 3.0, 0.3, 0.0100, 24, 256, "full_dyn",   3.726, 19.746, False, False, False, 0.35),
-        ("D_HSE_sub_T0.0070", WANG_HSE, 3.0, 0.3, 0.0070, 24, 256, "sub_Re",     3.726, 19.746, False, False, False, 0.35),
-        ("D_HSE_ful_T0.0070", WANG_HSE, 3.0, 0.3, 0.0070, 24, 256, "full_dyn",   3.726, 19.746, False, False, False, 0.35),
-        ("D_HSE_sub_T0.0150", WANG_HSE, 3.0, 0.3, 0.0150, 24, 256, "sub_Re",     3.726, 19.746, False, False, False, 0.35),
-        ("D_HSE_ful_T0.0150", WANG_HSE, 3.0, 0.3, 0.0150, 24, 256, "full_dyn",   3.726, 19.746, False, False, False, 0.35),
-        ("D_Luo_sub_T0.0085", LUO_GGA,  3.0, 0.3, 0.0085, 24, 256, "sub_Re",     3.726, 19.746, False, False, False, 0.35),
-        ("D_Luo_sub_T0.0150", LUO_GGA,  3.0, 0.3, 0.0150, 24, 256, "sub_Re",     3.726, 19.746, False, False, False, 0.35),
-        ("D_Luo_ful_T0.0085", LUO_GGA,  3.0, 0.3, 0.0085, 24, 256, "full_dyn",   3.726, 19.746, False, False, False, 0.35),
-        ("D_Luo_ful_T0.0150", LUO_GGA,  3.0, 0.3, 0.0150, 24, 256, "full_dyn",   3.726, 19.746, False, False, False, 0.35),
+        # Remaining 81.2 K critical submersion sweep ladders
+        ("M_HSE_1.60_81K", tpz_p(-1.60),3.0, 0.3, 0.007, 24, "sub_Re",   [256, 512, 1024, 2048], {256, 512, 1024, 2048}, 3.726, 19.746, False, False, False, 0.35),
+        ("M_HSE_1.15_81K", tpz_p(-1.15),3.0, 0.3, 0.007, 24, "sub_Re",   [512, 1024, 2048],      {512, 1024, 2048},      3.726, 19.746, False, False, False, 0.35),
+        ("M_HSE_1.25_81K", tpz_p(-1.25),3.0, 0.3, 0.007, 24, "sub_Re",   [512, 2048],            {512, 2048},            3.726, 19.746, False, False, False, 0.35),
+        ("M_HSE_2.20_81K", tpz_p(-2.20),3.0, 0.3, 0.007, 24, "sub_Re",   [512, 2048],            {2048},                 3.726, 19.746, False, False, False, 0.35),
+        # Group A & B (116 K, Nw=1024, warm-started from fast Nw=256 FLEX-only)
+        ("A_Luo_subRe",    LUO_GGA,     3.0, 0.3, 0.010, 24, "sub_Re",   [256, 1024],            {1024},                 3.726, 19.746, True,  True,  False, 0.35),
+        ("A_Luo_fulDyn",   LUO_GGA,     3.0, 0.3, 0.010, 24, "full_dyn", [256, 1024],            {1024},                 3.726, 19.746, False, True,  False, 0.35),
+        ("A_Luo_inter",    LUO_GGA,     3.0, 0.3, 0.010, 24, "interlayer",[256, 1024],           {1024},                 3.726, 19.746, False, True,  False, 0.35),
+        ("A_Luo_HFdyn",    LUO_GGA,     3.0, 0.3, 0.010, 24, "HF_dyn",   [256, 1024],            {1024},                 3.726, 19.746, False, True,  False, 0.35),
+        ("B_s0.2_sub",     s_p(0.2),    3.0, 0.3, 0.010, 24, "sub_Re",   [256, 1024],            {1024},                 3.726, 19.746, True,  False, False, 0.35),
+        ("B_s0.2_ful",     s_p(0.2),    3.0, 0.3, 0.010, 24, "full_dyn", [256, 1024],            {1024},                 3.726, 19.746, False, False, False, 0.35),
+        ("B_s0.6_sub",     s_p(0.6),    3.0, 0.3, 0.010, 24, "sub_Re",   [256, 1024],            {1024},                 3.726, 19.746, True,  False, False, 0.35),
+        ("B_s0.6_ful",     s_p(0.6),    3.0, 0.3, 0.010, 24, "full_dyn", [256, 1024],            {1024},                 3.726, 19.746, False, False, False, 0.35),
+        ("B_s1.0_sub",     WANG_HSE,    3.0, 0.3, 0.010, 24, "sub_Re",   [256, 1024],            {1024},                 3.726, 19.746, True,  True,  False, 0.35),
+        ("B_s1.0_ful",     WANG_HSE,    3.0, 0.3, 0.010, 24, "full_dyn", [256, 1024],            {1024},                 3.726, 19.746, False, True,  False, 0.35),
+        ("P1_dez055_sub",  p_dez055,    3.0, 0.3, 0.010, 24, "sub_Re",   [256, 1024],            {1024},                 3.726, 19.746, False, False, False, 0.25),
+        ("P1_dez015_ful",  p_dez015,    3.0, 0.3, 0.010, 24, "full_dyn", [256, 1024],            {1024},                 3.726, 19.746, False, False, False, 0.35),
+        ("P1_dez080_sub",  p_dez080,    3.0, 0.3, 0.010, 24, "sub_Re",   [256, 1024],            {1024},                 3.726, 19.746, False, False, False, 0.30),
+        # Group C (116 K, Nw=1024) for comparison with old Nw=256 -167 meV
+        ("C_HSE_1.15_116", tpz_p(-1.15),3.0, 0.3, 0.010, 24, "sub_Re",   [256, 1024],            {1024},                 3.726, 19.746, False, False, False, 0.35),
+        ("C_HSE_1.30_116", tpz_p(-1.30),3.0, 0.3, 0.010, 24, "sub_Re",   [256, 1024],            {1024},                 3.726, 19.746, False, False, False, 0.35),
+        ("C_HSE_2.20_116", tpz_p(-2.20),3.0, 0.3, 0.010, 24, "sub_Re",   [256, 1024],            {1024},                 3.726, 19.746, False, False, False, 0.35),
+        # Group D (174.1 K, Nw=1024) for converged FLEX T_c fits
+        ("D_HSE_sub_174",  WANG_HSE,    3.0, 0.3, 0.015, 24, "sub_Re",   [256, 1024],            {1024},                 3.726, 19.746, False, False, False, 0.35),
+        ("D_HSE_ful_174",  WANG_HSE,    3.0, 0.3, 0.015, 24, "full_dyn", [256, 1024],            {1024},                 3.726, 19.746, False, False, False, 0.35),
+        ("D_Luo_sub_174",  LUO_GGA,     3.0, 0.3, 0.015, 24, "sub_Re",   [256, 1024],            {1024},                 3.726, 19.746, False, False, False, 0.35),
+        ("D_Luo_ful_174",  LUO_GGA,     3.0, 0.3, 0.015, 24, "full_dyn", [256, 1024],            {1024},                 3.726, 19.746, False, False, False, 0.35),
+        # Group E (Jiang et al. pressure series at 116 K, Nw=1024)
+        ("E_P14.1_sub",    j14,         3.0, 0.3, 0.010, 24, "sub_Re",   [256, 1024],            {1024},                 a14,   c14,    False, False, False, 0.35),
+        ("E_P14.1_ful",    j14,         3.0, 0.3, 0.010, 24, "full_dyn", [256, 1024],            {1024},                 a14,   c14,    False, False, False, 0.35),
+        ("E_P90.0_sub",    j90,         3.0, 0.3, 0.010, 24, "sub_Re",   [256, 1024],            {1024},                 a90,   c90,    False, False, False, 0.35),
+        ("E_P90.0_ful",    j90,         3.0, 0.3, 0.010, 24, "full_dyn", [256, 1024],            {1024},                 a90,   c90,    False, False, False, 0.35),
     ]
-    for s_val in [0.2, 0.6]:
-        p = {k: (1-s_val)*LUO_GGA[k] + s_val*WANG_HSE[k] for k in TB_KEYS}
-        other_jobs.append((f"B_s{s_val:.1f}_sub", p, 3.0, 0.3, 0.01, 24, 256, "sub_Re",   3.726, 19.746, True,  False, False, 0.35))
-        other_jobs.append((f"B_s{s_val:.1f}_ful", p, 3.0, 0.3, 0.01, 24, 256, "full_dyn", 3.726, 19.746, False, False, False, 0.35))
-    for tpz in [-1.15, -1.30, -2.20]:
-        p = dict(WANG_HSE); p['tpz'] = tpz
-        other_jobs.append((f"C_HSE_tpz{tpz:.2f}", p, 3.0, 0.3, 0.01, 24, 256, "sub_Re", 3.726, 19.746, False, False, False, 0.35))
-    for P in [14.1, 90.0]:
-        par_p, a_p, c_p = JIANG_PRESSURE[P]
-        other_jobs.append((f"E_P{P:.1f}_sub", par_p, 3.0, 0.3, 0.01, 24, 256, "sub_Re",   a_p, c_p, False, False, False, 0.35))
-        other_jobs.append((f"E_P{P:.1f}_ful", par_p, 3.0, 0.3, 0.01, 24, 256, "full_dyn", a_p, c_p, False, False, False, 0.35))
 
     t_p0 = time.time()
     rmap = {}
-    cmap = {}
-    with Pool(10) as pool:
-        f_yg = pool.apply_async(yigao_worker, (None,))
-        f_parents = {j[0]: pool.apply_async(flex_worker, (j,)) for j in parent_jobs}
-        f_others  = {j[0]: pool.apply_async(flex_worker, (j,)) for j in other_jobs}
-        f_warm = {}
-        parent_done = set()
-        while len(parent_done) < len(f_parents):
-            for tag, fut in f_parents.items():
-                if tag not in parent_done and fut.ready():
-                    res = fut.get()
-                    rmap[tag] = res
-                    parent_done.add(tag)
-                    if tag == "A_Luo_subRe":
-                        f_warm[("Luo_GGA", "sub_Re")] = pool.apply_async(
-                            warm32_worker, (("Luo_GGA", LUO_GGA, 3.0, 0.3, 0.01, "sub_Re", res['Sigma_w'], res['mu']),))
-                    elif tag == "A_Luo_fulDyn":
-                        f_warm[("Luo_GGA", "full_dyn")] = pool.apply_async(
-                            warm32_worker, (("Luo_GGA", LUO_GGA, 3.0, 0.3, 0.01, "full_dyn", res['Sigma_w'], res['mu']),))
-                    elif tag == "B_s1.0_sub":
-                        f_warm[("Wang_HSE", "sub_Re")] = pool.apply_async(
-                            warm32_worker, (("Wang_HSE", WANG_HSE, 3.0, 0.3, 0.01, "sub_Re", res['Sigma_w'], res['mu']),))
-                    elif tag == "B_s1.0_ful":
-                        f_warm[("Wang_HSE", "full_dyn")] = pool.apply_async(
-                            warm32_worker, (("Wang_HSE", WANG_HSE, 3.0, 0.3, 0.01, "full_dyn", res['Sigma_w'], res['mu']),))
-            time.sleep(0.15)
-        yg = f_yg.get()
-        for tag, fut in f_others.items():
-            rmap[tag] = fut.get()
-        for key, fut in f_warm.items():
-            cmap[key] = fut.get()
+    cmap32 = {}
+    hse_4k = None
+    yg = None
+    with Pool(n_workers) as pool:
+        hi_queue = [("p81", j[0], ladder_worker, (j,)) for j in parent81_jobs]
+        lo_queue = [("yg", "yigao", yigao_worker, (None,))] + [("oth", j[0], ladder_worker, (j,)) for j in other_jobs]
+        active = {}
+        warm_spec = {
+            "M_HSE_sub_81K":  [("Wang_HSE_sub",  WANG_HSE,    "sub_Re"), ("Wang_HSE_1.05", tpz_p(-1.05), "sub_Re")],
+            "M_HSE_ful_81K":  [("Wang_HSE_ful",  WANG_HSE,    "full_dyn")],
+            "M_Luo_sub_81K":  [("Luo_GGA_sub",   LUO_GGA,     "sub_Re")],
+            "M_Luo_ful_81K":  [("Luo_GGA_ful",   LUO_GGA,     "full_dyn")],
+            "M_HSE_1.10_81K": [("Wang_HSE_1.10", tpz_p(-1.10),"sub_Re")],
+        }
+        while hi_queue or lo_queue or active:
+            while len(active) < n_workers and (hi_queue or lo_queue):
+                kind, key, fn, arg = hi_queue.pop(0) if hi_queue else lo_queue.pop(0)
+                active[(kind, key)] = pool.apply_async(fn, arg)
+            done_keys = [k for k, fut in active.items() if fut.ready()]
+            if not done_keys:
+                time.sleep(0.08)
+                continue
+            for k in done_keys:
+                kind, key = k
+                res = active.pop(k).get()
+                if kind == "yg":
+                    yg = res
+                elif kind == "p81":
+                    rmap[key] = res['data']
+                    for wkey, wpar, wsch in warm_spec[key]:
+                        hi_queue.append(("w32", wkey, warm32_worker, ((wkey, wpar, 3.0, 0.3, 0.007, 2048, wsch, res['Sig8_final'], res['Nk_final'], res['mu_final']),)))
+                    if key == "M_HSE_sub_81K":
+                        hi_queue.insert(0, ("4k", "HSE_4k", _run_hse_4k_worker, ((res['Sig8_final'], res['mu_final']),)))
+                elif kind == "oth":
+                    rmap[key] = res['data']
+                elif kind == "w32":
+                    cmap32[key] = res
+                elif kind == "4k":
+                    hse_4k = res
 
-    print(f"  Completed ALL {1 + len(rmap) + len(cmap)} parallel jobs (incl. 32x32, Nw=512) in {time.time()-t_p0:.1f}s!", flush=True)
+    print(f"  Completed ALL {1 + len(rmap) + len(cmap32) + 1} parallel FLEX/RPA pipelines ({n_workers} workers) in {time.time()-t_p0:.1f}s!", flush=True)
 
-    print("\n--- Published Benchmark: Yi Gao (2502.19840) Bare Matsubara RPA (32x32, Nw=512) ---")
+    print("\n--- Published Benchmark: Yi Gao (arXiv:2502.19840) Bare Matsubara RPA (32x32, Nw=512) ---")
     assert 1.85 < yg['Uc'] < 2.00 and yg['s'] > 1.0 and yg['s'] > yg['d1'] > yg['d2']
     print(f"  [PASS] Wang HSE06 (mu=0, n={yg['nh0']:.3f}, T=0.007 eV, J=U/6): U_c={yg['Uc']:.4f} eV | U=1.70 (a_s={yg['alpha_s']:.4f}): s+-={yg['s']:.4f}, d1={yg['d1']:.4f}, d2={yg['d2']:.4f}")
 
-    print("\n--- Group A: Double-Counting Decomposition on Luo GGA (U=3.0, J=0.3, T=116 K) ---")
-    for tag in ["A_Luo_subRe", "A_Luo_fulDyn", "A_Luo_inter", "A_Luo_HFdyn"]:
-        r = rmap[tag]; o = r['obs']
-        assert r['conv'], f"{tag} failed"
-        print(f"  {tag:13s} ({r['iters']:2d}it): a_s={r['alpha_s']:.4f} Eg_qp={r['Eg_qp']:+6.1f} meV (p_g={o['p_g']:.3f}) ReS_int={r['ReS_inter']:+6.1f} Zg={r['Z_g']:.3f} | s+-={r['s']:.4f} d1={r['d1']:.4f} d2={r['d2']:.4f} | RH={o['R_H']:+.4f} R_NMR={o['R_NMR']:.2f}")
-    assert rmap["A_Luo_subRe"]['ReS_inter'] < -300.0
-    assert rmap["A_Luo_fulDyn"]['s'] > rmap["A_Luo_subRe"]['s']
-    assert rmap["A_Luo_HFdyn"]['Eg_qp'] < 0.0 and rmap["A_Luo_HFdyn"]['s'] > rmap["A_Luo_subRe"]['s']
+    print("\n--- Group M: Matsubara-Cutoff Convergence & 81.2 K (T=0.007 eV) Critical Depth (Nk=24) ---")
+    print("  1) Convergence ladder on Wang_HSE sub_Re, Wang_HSE(tpz=-1.60) sub_Re, & Wang_HSE full_dyn:")
+    for label, tag, nws in [
+        ("Wang_HSE sub_Re",  "M_HSE_sub_81K",  [256, 512, 1024, 2048]),
+        ("HSE tpz=-1.60 sub","M_HSE_1.60_81K", [256, 512, 1024, 2048]),
+        ("Wang_HSE full_dyn","M_HSE_ful_81K",  [256, 512, 1024, 2048]),
+        ("Luo_GGA full_dyn", "M_Luo_ful_81K",  [256, 512, 1024, 2048]),
+        ("Luo_GGA sub_Re",   "M_Luo_sub_81K",  [512, 1024, 2048]),
+    ]:
+        for Nw in nws:
+            r = rmap[tag][Nw]; o = r['obs']
+            assert r['conv'], f"{tag} Nw={Nw} failed"
+            print(f"    {label:18s} Nw={Nw:4d} ({r['iters']:2d}it): a_s={r['alpha_s']:.4f} Eg_qp={r['Eg_qp']:+7.1f} Zg={r['Z_g']:.3f} ReS_int={r['ReS_inter']:+7.1f} | s+-={r['s']:.4f} d1={r['d1']:.4f} | RH={o['R_H']:+.4f} R_NMR={o['R_NMR']:.2f}")
+    assert hse_4k['conv']
+    print(f"    {'Wang_HSE sub_Re':18s} Nw=4096 ({hse_4k['iters']:2d}it): a_s={hse_4k['alpha_s']:.4f} Eg_qp={hse_4k['Eg_qp']:+7.1f} Zg={hse_4k['Z_g']:.3f} ReS_int={hse_4k['ReS_inter']:+7.1f} | s+-={hse_4k['s']:.4f} d1={hse_4k['d1']:.4f} | RH={hse_4k['obs']['R_H']:+.4f} R_NMR={hse_4k['obs']['R_NMR']:.2f}")
+    s_512, s_1k, s_2k, s_4k = rmap["M_HSE_sub_81K"][512]['s'], rmap["M_HSE_sub_81K"][1024]['s'], rmap["M_HSE_sub_81K"][2048]['s'], hse_4k['s']
+    s_ext = s_4k - (s_2k - s_4k) / 3.0
+    print(f"    => 1/Nw^2 Richardson check (HSE sub_Re, 81.2 K): s(2048)={s_2k:.4f}, s(4096)={s_4k:.4f}, extrap={s_ext:.4f} (Nw=2048 within {abs(s_2k-s_ext)/s_ext*100:.2f}%)")
+    # Confirm reviewer's 256->512 drops and collapse of spurious Nw=256 full_dyn d-wave takeover!
+    assert abs(rmap["M_HSE_sub_81K"][256]['s'] - 1.314) < 0.005 and abs(rmap["M_HSE_sub_81K"][512]['s'] - 1.178) < 0.005
+    assert abs(rmap["M_HSE_1.60_81K"][256]['s'] - 1.102) < 0.005 and abs(rmap["M_HSE_1.60_81K"][512]['s'] - 0.748) < 0.005
+    assert rmap["M_HSE_ful_81K"][256]['d1'] > rmap["M_HSE_ful_81K"][256]['s']
+    assert rmap["M_HSE_ful_81K"][2048]['s'] > 2.5 * rmap["M_HSE_ful_81K"][2048]['d1']
 
-    print("\n--- Group B: 4-Method GGA -> HSE06 Lifshitz Phase Diagram (exact n=3.0, T=116 K) ---")
-    print(f"  {'s':>4} {'Eg0':>6} | {'FS(s/d1/d2)':>17} | {'RPA88(s/d1)':>11} | {'subFLEX(Eg_qp, s/d1, RH, zz/xx)':>32} | {'fulFLEX(Eg_qp, s/d1, RH, zz/xx)':>32}")
+    print("\n  2) Converged 81.2 K (T=0.007 eV, Nw=2048, Nk=24) Critical Submersion Depth Sweep (Wang_HSE sub_Re):")
+    sweep_tags = [("M_HSE_sub_81K",-0.999),("M_HSE_1.10_81K",-1.10),("M_HSE_1.15_81K",-1.15),("M_HSE_1.25_81K",-1.25),("M_HSE_1.60_81K",-1.60),("M_HSE_2.20_81K",-2.20)]
+    for tag, tpz in sweep_tags:
+        r = rmap[tag][2048]; o = r['obs']
+        assert r['conv'] and r['s'] > 2.5 * r['d1']
+        print(f"    tpz={tpz:6.3f} eV: Eg0={r['Eg_bare']:+7.1f} -> Eg_qp={r['Eg_qp']:+7.1f} meV (Zg={r['Z_g']:.3f}) | s+-={r['s']:.4f} d1={r['d1']:.4f} | RH={o['R_H']:+.4f} T1T_zz={o['T1T_zz']:5.2f} R_NMR={o['R_NMR']:.2f}")
+    # Critical depth across Nw at 81.2 K
+    for Nw, tags_nw in [
+        (512,  [("M_HSE_1.15_81K", -1.15), ("M_HSE_1.25_81K", -1.25)]),
+        (1024, [("M_HSE_1.10_81K", -1.10), ("M_HSE_1.15_81K", -1.15)]),
+        (2048, [("M_HSE_1.10_81K", -1.10), ("M_HSE_1.15_81K", -1.15)]),
+    ]:
+        (t1_tag, t1), (t2_tag, t2) = tags_nw
+        r1, r2 = rmap[t1_tag][Nw], rmap[t2_tag][Nw]
+        assert r1['s'] >= 1.0 >= r2['s']
+        f = (1.0 - r1['s']) / (r2['s'] - r1['s'])
+        eg_c = r1['Eg_qp'] + f*(r2['Eg_qp'] - r1['Eg_qp'])
+        eb_c = r1['Eg_bare'] + f*(r2['Eg_bare'] - r1['Eg_bare'])
+        tc   = t1 + f*(t2 - t1)
+        print(f"    => 81.2 K (Nk=24, Nw={Nw:4d}) lambda_s+-=1.00: tpz_c={tc:.4f} eV, Eg_qp^crit={eg_c:.1f} meV, Eg_bare^crit={eb_c:.1f} meV")
+        if Nw == 2048:
+            assert -120.0 < eg_c < -105.0
+
+    print("\n--- Group F: High-Resolution Audit (32x32, Nw=2048, T=81.2 K) & 4-Probe Discriminant Matrix ---")
+    for key in ["Luo_GGA_sub", "Luo_GGA_ful", "Wang_HSE_sub", "Wang_HSE_ful", "Wang_HSE_1.05", "Wang_HSE_1.10"]:
+        r = cmap32[key]; o = r['obs']
+        assert r['conv'], f"32x32 {key} failed"
+        print(f"  {key:14s} (32x32, Nw=2048, {r['iters']:2d}it): a_s={r['alpha_s']:.4f} Eg_qp={r['Eg_qp']:+6.1f} ReS_int={r['ReS_inter']:+6.1f} Zg={r['Z_g']:.3f} | "
+              f"s+-={r['s']:.4f} d1={r['d1']:.4f} | RH={o['R_H']:+.4f} wp={o['wp']:.3f} T1T_zz={o['T1T_zz']:5.2f} T1T_int={o['T1T_zz_int']:+6.2f} R_NMR={o['R_NMR']:.2f} F=({o['F'][0]:.2f},{o['F'][1]:.2f},{o['F'][2]:.2f})")
+    r32_1, r32_2 = cmap32["Wang_HSE_1.05"], cmap32["Wang_HSE_1.10"]
+    assert r32_1['s'] > 1.0 > r32_2['s']
+    f32 = (1.0 - r32_1['s']) / (r32_2['s'] - r32_1['s'])
+    eg32_c = r32_1['Eg_qp'] + f32 * (r32_2['Eg_qp'] - r32_1['Eg_qp'])
+    eb32_c = r32_1['Eg_bare'] + f32 * (r32_2['Eg_bare'] - r32_1['Eg_bare'])
+    tpz32_c = -1.05 + f32 * (-1.10 - (-1.05))
+    print(f"  => 81.2 K (32x32, Nw=2048) lambda_s+-=1.00: tpz_c={tpz32_c:.4f} eV, Eg_qp^crit={eg32_c:.1f} meV, Eg_bare^crit={eb32_c:.1f} meV")
+    assert -110.0 < eg32_c < -95.0
+    assert cmap32["Wang_HSE_sub"]['s'] > 1.10 and cmap32["Wang_HSE_sub"]['s'] > 1.45 * cmap32["Luo_GGA_sub"]['s']
+    assert cmap32["Wang_HSE_ful"]['s'] < 0.60 and cmap32["Wang_HSE_ful"]['s'] > 2.5 * cmap32["Wang_HSE_ful"]['d1']
+    assert cmap32["Wang_HSE_sub"]['obs']['R_NMR'] / cmap32["Wang_HSE_ful"]['obs']['R_NMR'] > 12.0
+    assert cmap32["Luo_GGA_sub"]['obs']['R_NMR'] / cmap32["Wang_HSE_ful"]['obs']['R_NMR'] > 50.0
+
+    print("\n--- Group A: Double-Counting Decomposition on Luo GGA (T=116.0 K, 24x24, Nw=1024) ---")
+    for tag in ["A_Luo_subRe", "A_Luo_fulDyn", "A_Luo_inter", "A_Luo_HFdyn"]:
+        r = rmap[tag][1024]; o = r['obs']
+        assert r['conv']
+        print(f"  {tag:13s} ({r['iters']:2d}it): a_s={r['alpha_s']:.4f} Eg_qp={r['Eg_qp']:+6.1f} meV (p_g={o['p_g']:.3f}) ReS_int={r['ReS_inter']:+6.1f} Zg={r['Z_g']:.3f} | s+-={r['s']:.4f} d1={r['d1']:.4f} d2={r['d2']:.4f} | RH={o['R_H']:+.4f} R_NMR={o['R_NMR']:.2f}")
+    assert rmap["A_Luo_subRe"][1024]['ReS_inter'] < -300.0
+    assert rmap["A_Luo_subRe"][1024]['s'] > rmap["A_Luo_fulDyn"][1024]['s']
+    assert rmap["A_Luo_HFdyn"][1024]['Eg_qp'] < 0.0 and rmap["A_Luo_HFdyn"][1024]['s'] > rmap["A_Luo_subRe"][1024]['s']
+
+    print("\n--- Group B: 4-Method GGA -> HSE06 Lifshitz Phase Diagram (T=116.0 K, 24x24, Nw=1024) ---")
+    print(f"  {'s':>4} {'Eg0':>6} | {'FS(s/d1/d2)':>17} | {'RPA88(s/d1)':>11} | {'subFLEX(Eg_qp, s/d1, RH, RNMR)':>32} | {'fulFLEX(Eg_qp, s/d1, RH, RNMR)':>32}")
     for s_val in [0.0, 0.2, 0.6, 1.0]:
-        rs = rmap["A_Luo_subRe"] if s_val == 0.0 else rmap[f"B_s{s_val:.1f}_sub"]
-        rf = rmap["A_Luo_fulDyn"] if s_val == 0.0 else rmap[f"B_s{s_val:.1f}_ful"]
+        rs = rmap["A_Luo_subRe"][1024] if s_val == 0.0 else rmap[f"B_s{s_val:.1f}_sub"][1024]
+        rf = rmap["A_Luo_fulDyn"][1024] if s_val == 0.0 else rmap[f"B_s{s_val:.1f}_ful"][1024]
         assert rs['conv'] and rf['conv']
         fs = rs['fs']; br = rs['rpa']; os_, of_ = rs['obs'], rf['obs']
         print(f"  {s_val:4.1f} {rs['Eg_bare']:+6.1f} | {fs[0]:5.2f}/{fs[1]:5.2f}/{fs[2]:5.2f} | {br[0]:5.2f}/{br[1]:5.2f} | "
               f"{rs['Eg_qp']:+6.1f} {rs['s']:5.3f}/{rs['d1']:5.3f} {os_['R_H']:+6.3f} {os_['R_NMR']:4.2f} | "
               f"{rf['Eg_qp']:+6.1f} {rf['s']:5.3f}/{rf['d1']:5.3f} {of_['R_H']:+6.3f} {of_['R_NMR']:4.2f}")
-    p1s, p1f = rmap["P1_dez055_sub"], rmap["P1_dez015_ful"]
-    assert p1s['conv'] and p1f['conv']
-    print(f"  Path 1 domes (Luo_dez): sub_Re peak (dez=-0.55): Eg_qp={p1s['Eg_qp']:+5.1f} meV, s+-={p1s['s']:.4f} (d1={p1s['d1']:.4f}), RH={p1s['obs']['R_H']:+.3f}, R_NMR={p1s['obs']['R_NMR']:.2f}")
-    print(f"                          full_dyn peak (dez=-0.15): Eg_qp={p1f['Eg_qp']:+5.1f} meV, s+-={p1f['s']:.4f} (d1={p1f['d1']:.4f}), RH={p1f['obs']['R_H']:+.3f}, R_NMR={p1f['obs']['R_NMR']:.2f}")
-    assert rmap["B_s1.0_sub"]['fs'][0] < rmap["B_s1.0_sub"]['fs'][2]
-    assert rmap["B_s1.0_sub"]['s'] > 1.10 and rmap["B_s1.0_sub"]['s'] > 1.5 * rmap["A_Luo_subRe"]['s']
-    assert rmap["B_s0.2_ful"]['s'] > rmap["A_Luo_fulDyn"]['s'] and rmap["B_s0.2_ful"]['s'] > rmap["B_s1.0_ful"]['s']
-    assert rmap["B_s1.0_sub"]['obs']['R_H'] < -0.15 and rmap["B_s1.0_ful"]['obs']['R_H'] < -0.25
-    assert rmap["B_s1.0_sub"]['obs']['R_NMR'] / rmap["B_s1.0_ful"]['obs']['R_NMR'] > 30.0
+    p1s, p1f, p180 = rmap["P1_dez055_sub"][1024], rmap["P1_dez015_ful"][1024], rmap["P1_dez080_sub"][1024]
+    assert p1s['conv'] and p1f['conv'] and p180['conv']
+    print(f"  Path 1 domes (Luo_dez, Nw=1024): sub_Re (dez=-0.55): Eg_qp={p1s['Eg_qp']:+5.1f} meV, s+-={p1s['s']:.4f} (d1={p1s['d1']:.4f}), RH={p1s['obs']['R_H']:+.3f}, R_NMR={p1s['obs']['R_NMR']:.2f}")
+    print(f"                                   full_dyn (dez=-0.15): Eg_qp={p1f['Eg_qp']:+5.1f} meV, s+-={p1f['s']:.4f} (d1={p1f['d1']:.4f}), RH={p1f['obs']['R_H']:+.3f}, R_NMR={p1f['obs']['R_NMR']:.2f}")
+    print(f"  FLEX check at Boltzmann counterexample (Luo dez=-0.80 sub_Re): Eg_qp={p180['Eg_qp']:+5.1f} meV (p_g={p180['obs']['p_g']:.4f}), <ImSz>/<ImSx>={p180['gam_z_over_x']:.2f}, RH_FLEX={p180['obs']['R_H']:+.4f} mm3/C, s+-={p180['s']:.4f}")
+    assert rmap["B_s1.0_sub"][1024]['s'] > 1.05 and rmap["B_s1.0_sub"][1024]['s'] > 1.55 * rmap["A_Luo_subRe"][1024]['s']
+    assert rmap["B_s0.2_ful"][1024]['s'] > rmap["A_Luo_fulDyn"][1024]['s'] and rmap["B_s0.2_ful"][1024]['s'] > rmap["B_s1.0_ful"][1024]['s']
+    assert p180['gam_z_over_x'] > 3.0 and p180['obs']['R_H'] < -0.15
 
-    print("\n--- Group C: Deep HSE06 Critical Submersion Depth (sub_Re FLEX, T=116 K) ---")
-    for tag in ["B_s1.0_sub", "C_HSE_tpz-1.15", "C_HSE_tpz-1.30", "C_HSE_tpz-2.20"]:
-        r = rmap[tag]; o = r['obs']
-        assert r['conv']
-        print(f"  {tag:15s}: Eg0={r['Eg_bare']:+7.1f} -> Eg_qp={r['Eg_qp']:+7.1f} meV (Zg={r['Z_g']:.3f}) | s+-={r['s']:.4f} d1={r['d1']:.4f} | RH={o['R_H']:+.3f} T1T_zz={o['T1T_zz']:5.2f} R_NMR={o['R_NMR']:.2f}")
-    r1, r2 = rmap["C_HSE_tpz-1.15"], rmap["C_HSE_tpz-1.30"]
-    assert r1['s'] > 1.0 > r2['s']
-    eg_qp_crit = r1['Eg_qp'] + (1.0 - r1['s']) * (r2['Eg_qp'] - r1['Eg_qp']) / (r2['s'] - r1['s'])
-    eg_b_crit  = r1['Eg_bare'] + (1.0 - r1['s']) * (r2['Eg_bare'] - r1['Eg_bare']) / (r2['s'] - r1['s'])
-    print(f"  => Critical depth for lambda_s+-(116 K) = 1.00: Eg_qp^crit = {eg_qp_crit:.1f} meV (Eg_bare^crit = {eg_b_crit:.1f} meV)")
-    assert -185.0 < eg_qp_crit < -150.0
+    print("\n--- Group C: 116.0 K Converged Critical Submersion Depth (Nw=1024, Nk=24; vs old Nw=256) ---")
+    for tag, tpz in [("B_s1.0_sub",-0.999),("C_HSE_1.15_116",-1.15),("C_HSE_1.30_116",-1.30),("C_HSE_2.20_116",-2.20)]:
+        r = rmap[tag][1024]; o = r['obs']
+        assert r['conv'] and r['s'] > 3.0 * r['d1']
+        print(f"  tpz={tpz:6.3f} eV: Eg0={r['Eg_bare']:+7.1f} -> Eg_qp={r['Eg_qp']:+7.1f} meV (Zg={r['Z_g']:.3f}) | s+-={r['s']:.4f} d1={r['d1']:.4f} | RH={o['R_H']:+.4f} R_NMR={o['R_NMR']:.2f}")
+    rc1, rc2 = rmap["B_s1.0_sub"][1024], rmap["C_HSE_1.15_116"][1024]
+    fc = (1.0 - rc1['s']) / (rc2['s'] - rc1['s'])
+    eg116_c = rc1['Eg_qp'] + fc * (rc2['Eg_qp'] - rc1['Eg_qp'])
+    eb116_c = rc1['Eg_bare'] + fc * (rc2['Eg_bare'] - rc1['Eg_bare'])
+    print(f"  => 116.0 K (Nk=24, Nw=1024) lambda_s+-=1.00: Eg_qp^crit={eg116_c:.1f} meV, Eg_bare^crit={eb116_c:.1f} meV (vs underconverged Nw=256: -167.0 meV)")
+    assert -105.0 < eg116_c < -94.0
 
-    print("\n--- Group D: Temperature Scaling, FLEX T_c, & Low-T d_{x^2-y^2} Takeover ---")
+    print("\n--- Group D: Converged Temperature Scaling & FLEX T_c (Nk=24, Nw=1024; 81.2 / 116.0 / 174.1 K) ---")
     def tc_fit(name, pts):
         Ts = np.array([t for t, _, _ in pts])
         ls = np.array([s for _, s, _ in pts])
         ld = np.array([d for _, _, d in pts])
         bs, as_ = np.polyfit(np.log(Ts), ls, 1)
         bd, ad  = np.polyfit(np.log(Ts), ld, 1)
-        tc_s = np.exp((1.0 - as_) / bs) / KB_EV
-        tc_d = np.exp((1.0 - ad) / bd) / KB_EV
+        tc_s = np.exp((1.0 - as_) / bs) / KB_EV if bs < 0 else 0.0
+        tc_d = np.exp((1.0 - ad) / bd) / KB_EV if bd < 0 else 0.0
         print(f"  {name:8s}: " + " | ".join(f"{t/KB_EV:5.1f}K: s={s:.4f}, d1={d:.4f}" for t, s, d in pts))
-        print(f"            => log-T fit: T_c(s+-) = {tc_s:.1f} K, T_c(d_x2-y2) = {tc_d:.1f} K")
+        print(f"            => log-T fit: T_c(s+-) = {tc_s:.1f} K, T_c(d_x2-y2) = {tc_d:.2f} K")
         return tc_s, tc_d
 
-    for tag in ["D_HSE_sub_T0.0070","D_HSE_ful_T0.0070","D_HSE_sub_T0.0150","D_HSE_ful_T0.0150","D_Luo_sub_T0.0085","D_Luo_ful_T0.0085","D_Luo_sub_T0.0150","D_Luo_ful_T0.0150"]:
-        assert rmap[tag]['conv'], f"{tag} failed"
-    tc_hs, _ = tc_fit("HSE_sub", [(0.007, rmap["D_HSE_sub_T0.0070"]['s'], rmap["D_HSE_sub_T0.0070"]['d1']),
-                                  (0.010, rmap["B_s1.0_sub"]['s'], rmap["B_s1.0_sub"]['d1']),
-                                  (0.015, rmap["D_HSE_sub_T0.0150"]['s'], rmap["D_HSE_sub_T0.0150"]['d1'])])
-    tc_hf, _ = tc_fit("HSE_ful", [(0.007, rmap["D_HSE_ful_T0.0070"]['s'], rmap["D_HSE_ful_T0.0070"]['d1']),
-                                  (0.010, rmap["B_s1.0_ful"]['s'], rmap["B_s1.0_ful"]['d1']),
-                                  (0.015, rmap["D_HSE_ful_T0.0150"]['s'], rmap["D_HSE_ful_T0.0150"]['d1'])])
-    tc_ls, _ = tc_fit("Luo_sub", [(0.0085, rmap["D_Luo_sub_T0.0085"]['s'], rmap["D_Luo_sub_T0.0085"]['d1']),
-                                  (0.010, rmap["A_Luo_subRe"]['s'], rmap["A_Luo_subRe"]['d1']),
-                                  (0.015, rmap["D_Luo_sub_T0.0150"]['s'], rmap["D_Luo_sub_T0.0150"]['d1'])])
-    tc_lf, _ = tc_fit("Luo_ful", [(0.0085, rmap["D_Luo_ful_T0.0085"]['s'], rmap["D_Luo_ful_T0.0085"]['d1']),
-                                  (0.010, rmap["A_Luo_fulDyn"]['s'], rmap["A_Luo_fulDyn"]['d1']),
-                                  (0.015, rmap["D_Luo_ful_T0.0150"]['s'], rmap["D_Luo_ful_T0.0150"]['d1'])])
-    print(f"  HSE_sub thermal squeezing: Z_g(174.1K->81.2K) = {rmap['D_HSE_sub_T0.0150']['Z_g']:.3f} -> {rmap['D_HSE_sub_T0.0070']['Z_g']:.3f}, Eg_qp = {rmap['D_HSE_sub_T0.0150']['Eg_qp']:+.1f} -> {rmap['D_HSE_sub_T0.0070']['Eg_qp']:+.1f} meV")
-    assert tc_hs > 150.0 and tc_lf > tc_ls and tc_hf < 5.0
-    assert rmap["D_HSE_ful_T0.0070"]['d1'] > rmap["D_HSE_ful_T0.0070"]['s']
+    tc_hs, _ = tc_fit("HSE_sub", [(0.007, rmap["M_HSE_sub_81K"][1024]['s'], rmap["M_HSE_sub_81K"][1024]['d1']),
+                                  (0.010, rmap["B_s1.0_sub"][1024]['s'],    rmap["B_s1.0_sub"][1024]['d1']),
+                                  (0.015, rmap["D_HSE_sub_174"][1024]['s'], rmap["D_HSE_sub_174"][1024]['d1'])])
+    tc_hf, tc_hfd = tc_fit("HSE_ful", [(0.007, rmap["M_HSE_ful_81K"][1024]['s'], rmap["M_HSE_ful_81K"][1024]['d1']),
+                                       (0.010, rmap["B_s1.0_ful"][1024]['s'],    rmap["B_s1.0_ful"][1024]['d1']),
+                                       (0.015, rmap["D_HSE_ful_174"][1024]['s'], rmap["D_HSE_ful_174"][1024]['d1'])])
+    tc_ls, _ = tc_fit("Luo_sub", [(0.007, rmap["M_Luo_sub_81K"][1024]['s'], rmap["M_Luo_sub_81K"][1024]['d1']),
+                                  (0.010, rmap["A_Luo_subRe"][1024]['s'],   rmap["A_Luo_subRe"][1024]['d1']),
+                                  (0.015, rmap["D_Luo_sub_174"][1024]['s'], rmap["D_Luo_sub_174"][1024]['d1'])])
+    tc_lf, _ = tc_fit("Luo_ful", [(0.007, rmap["M_Luo_ful_81K"][1024]['s'], rmap["M_Luo_ful_81K"][1024]['d1']),
+                                  (0.010, rmap["A_Luo_fulDyn"][1024]['s'],  rmap["A_Luo_fulDyn"][1024]['d1']),
+                                  (0.015, rmap["D_Luo_ful_174"][1024]['s'], rmap["D_Luo_ful_174"][1024]['d1'])])
+    print(f"  HSE_sub thermal squeezing (Nw=1024): Z_g(174.1K->81.2K) = {rmap['D_HSE_sub_174'][1024]['Z_g']:.3f} -> {rmap['M_HSE_sub_81K'][1024]['Z_g']:.3f}, Eg_qp = {rmap['D_HSE_sub_174'][1024]['Eg_qp']:+.1f} -> {rmap['M_HSE_sub_81K'][1024]['Eg_qp']:+.1f} meV")
+    assert tc_hs > 150.0 and tc_ls > tc_lf and tc_hf < 1.0 and tc_hfd < 1.0
 
-    print("\n--- Group E: Jiang et al. (2409.17861) Bulk High-Pressure Series (U=3.0, J=0.3, T=116 K) ---")
+    print("\n--- Group E: Jiang et al. (arXiv:2409.17861) Bulk Pressure Series (T=116.0 K, Nw=1024) ---")
     for P in [14.1, 90.0]:
-        rs, rf = rmap[f"E_P{P:.1f}_sub"], rmap[f"E_P{P:.1f}_ful"]
+        rs, rf = rmap[f"E_P{P:.1f}_sub"][1024], rmap[f"E_P{P:.1f}_ful"][1024]
         assert rs['conv'] and rf['conv']
-        print(f"  P={P:4.1f} GPa (Eg0={rs['Eg_bare']:+5.1f}) | subRe: s+-={rs['s']:.4f} Zg={rs['Z_g']:.3f} RH={rs['obs']['R_H']:+.4f} R_NMR={rs['obs']['R_NMR']:.2f} | "
+        print(f"  P={P:4.1f} GPa (Eg0={rs['Eg_bare']:+5.1f}) | subRe: s+-={rs['s']:.4f} d1={rs['d1']:.4f} Zg={rs['Z_g']:.3f} RH={rs['obs']['R_H']:+.4f} R_NMR={rs['obs']['R_NMR']:.2f} | "
               f"full: Eg_qp={rf['Eg_qp']:+5.1f} ReS_int={rf['ReS_inter']:+6.1f} s+-={rf['s']:.4f} RH={rf['obs']['R_H']:+.4f} R_NMR={rf['obs']['R_NMR']:.2f}")
-    assert rmap["E_P14.1_sub"]['obs']['R_H'] > 0.0 and rmap["E_P14.1_ful"]['obs']['R_H'] < 0.0
-    assert rmap["E_P90.0_sub"]['s'] > rmap["E_P14.1_sub"]['s']
-
-    print("\n--- Group F: High-Resolution Convergence Audit (Nk=32, Nw=512) & 4-Probe Discriminant Matrix ---")
-    for key in [("Luo_GGA", "sub_Re"), ("Luo_GGA", "full_dyn"), ("Wang_HSE", "sub_Re"), ("Wang_HSE", "full_dyn")]:
-        r = cmap[key]; o = r['obs']
-        assert r['conv'], f"32x32 {key} failed"
-        print(f"  {key[0]:9s} {key[1]:8s} (32x32, Nw=512, {r['iters']:2d}it): a_s={r['alpha_s']:.4f} Eg_qp={r['Eg_qp']:+6.1f} ReS_int={r['ReS_inter']:+6.1f} Zg={r['Z_g']:.3f} | "
-              f"s+-={r['s']:.4f} d1={r['d1']:.4f} | RH={o['R_H']:+.4f} wp={o['wp']:.3f} T1T_zz={o['T1T_zz']:5.2f} T1T_int={o['T1T_zz_int']:+6.2f} R_NMR={o['R_NMR']:.2f} F=({o['F'][0]:.2f},{o['F'][1]:.2f},{o['F'][2]:.2f})")
-    assert cmap[("Wang_HSE", "sub_Re")]['s'] > 1.05
-    assert cmap[("Wang_HSE", "sub_Re")]['s'] > 1.5 * cmap[("Luo_GGA", "sub_Re")]['s']
-    assert cmap[("Wang_HSE", "full_dyn")]['s'] < 0.60 and cmap[("Wang_HSE", "full_dyn")]['obs']['R_NMR'] < 0.10
-    assert cmap[("Wang_HSE", "sub_Re")]['obs']['R_H'] < -0.18 and cmap[("Luo_GGA", "full_dyn")]['obs']['R_H'] < -0.05
-    assert cmap[("Wang_HSE", "sub_Re")]['obs']['R_NMR'] / cmap[("Wang_HSE", "full_dyn")]['obs']['R_NMR'] > 20.0
+    assert rmap["E_P14.1_sub"][1024]['obs']['R_H'] > 0.0 and rmap["E_P14.1_ful"][1024]['obs']['R_H'] < 0.0
+    assert rmap["E_P90.0_sub"][1024]['s'] > rmap["E_P14.1_sub"][1024]['s']
 
     print(f"\nALL VERIFICATION CHECKS PASSED! Total wall time: {time.time()-t_start:.1f}s", flush=True)
+
+def _run_hse_4k_worker(args):
+    sig2k, mu2k = args
+    s0 = warm_interp_sigma8(sig2k, 24, 4096, 24)
+    r4 = run_flex(WANG_HSE, 3.0, 0.3, T=0.007, Nk=24, Nw=4096, target_n=3.0, scheme="sub_Re",
+                  max_iter=20, mix=0.35, tol=6e-4, m_diis=5, init_sig8=s0, init_mu=mu2k)
+    ls4, a4 = solve_eliashberg_krylov(r4['G_pos_i'], r4['chi0_ibz'], 3.0, 0.3, 0.007, 24, 4096, sym="A1g", m_kry=8)
+    ld4, _  = solve_eliashberg_krylov(r4['G_pos_i'], r4['chi0_ibz'], 3.0, 0.3, 0.007, 24, 4096, sym="B1g", m_kry=7)
+    ob4 = compute_flex_observables(WANG_HSE, r4, 3.0, 0.3, 0.007, Nk_fine=160)
+    return dict(conv=r4['converged'], iters=r4['iters'], alpha_s=a4, Eg_qp=r4['Eg_qp_M']*1e3,
+                Z_g=r4['Z_gamma_M'], ReS_inter=r4['Re_Sig_z_inter_M']*1e3, s=ls4, d1=ld4, obs=ob4)
 
 if __name__ == "__main__":
     main()

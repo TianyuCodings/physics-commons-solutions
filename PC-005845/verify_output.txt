@@ -1,25 +1,33 @@
 
 ==============================================================================
-TEST 1 (Theorem 1): Staggered R^3 -> R^5 -> R^7 Lifted Axis PDEs (Dyonic KN)
+TEST 1 (Theorem 1): Self-Contained (A1a) -> (A1b) Identities & Lifted Axis PDEs
 ==============================================================================
-Point (rho=0.4, z=1.4), dyonic KN (Q=1.1, P=0.6, a=0.7):
-  R^3 PDE for U residual          : 9.275e-06
-  R^5 PDE for H=chi/rho^2 residual: 2.380e-06
-  R^5 PDE for K=psi/rho^2 residual: 1.500e-06
-  R^7 PDE for G=v/rho^4 residual  : 2.033e-05
-  Theta_rho = 2 rho^3 c residual  : 1.152e-08
-  Theta_z   = rho^4 d   residual  : 5.880e-07
+1a. Dyonic KN (Q=1.1, P=0.6, a=0.7) at (rho=0.4, z=1.4):
+    R^3 PDE for U residual          : 9.275e-06
+    R^5 PDE for H=chi/rho^2 residual: 2.380e-06
+    R^5 PDE for K=psi/rho^2 residual: 1.500e-06
+    R^7 PDE for G=v/rho^4 residual  : 2.033e-05
+    Theta_rho = 2 rho^3 c residual  : 1.152e-08
+    Theta_z   = rho^4 d   residual  : 5.880e-07
+1b. Self-contained (A1a) -> C^{1,gamma} identities (100 random Eq. (2.2) 2-jets):
+    min Delta_3(ln sigma_0)=4.466e-01, min Delta_3(sigma_1.2)=1.917e+00, min Delta_3(W)=1.129e+00
+    Exact divergence identity div(2e^4u v Th + e^2u(chi dchi + psi dpsi)) = f_U rel err: 1.646e-14
+    Sharp spherical eigenvalue identities err: lambda_1^(chi)=2 (1.110e-16), lambda_1^(v)=4 (5.551e-17)
 
 ==============================================================================
-TEST 2 (Theorem 2): 3D Non-Axisymmetric Decoupling, Topological Bianchi & N=3 3D Virial
+TEST 2 (Theorem 2): 3D Decoupling, 3D Variational-to-Force Identity & Zero-NUT Virial
 ==============================================================================
 2a. 3D Green's identity Delta G_ij residual             : 2.300e-07
 2b. Non-perturbative 3D Ernst-Einstein |R_ab - S_ab|    : 3.232e-09
 2c. Topological flux ||oint G^(1)[h] n dS||             : 4.638e-08
 2d. Non-extremal KN W2_tilde = -(a^2+sig^2)/(2Qr) err   : 1.226e-08
-2e. Scalene 3D N=3 zero-NUT pointwise cancellation err  : 1.101e-10
+2e. Scalene 3D N=3 (Y=0, P_i=0) pointwise cancel err    : 1.101e-10
     Max |F_i(surface integral) - F_i(exact)| (i=1,2,3)  : 6.473e-11
     3D Virial sum(p_i . F_i): num=0.8871630675, exact=0.8871630673 (> 0)
+2f. 3D maximal-slice unconstrained identity (20 jets)   : 4.114e-08
+    3D ADM divergence identity div(V_3D) (20 jets)      : 8.869e-08
+    3D superpotential |T^(2)+Sigma[H]+E - div B^tot|    : 2.399e-07
+2g. 3D horizon flux err on dyonic KN: |dP|=4.381e-11, |dJ|=1.727e-09
 
 ==============================================================================
 TEST 3 (Theorem 3): Collinear Variational Q_H, Div-Curl System, ddot_alpha & ADM Mass
@@ -49,21 +57,23 @@ TEST 4 (Theorem 4): Exact 3D N=2 8x8 Hessian, Algebraic Proofs & Tilted-Spin Tor
     F(exact gradE) = [ 0.010621 -0.000817  0.232368]  (err = 2.140e-04)
 
 ==============================================================================
-TEST 5 (Theorem 5): Exact Closed-Form Collinear N=3 6x6 Dyonic+Rotating Hessian
+TEST 5 (Theorem 5): Exact 3D Non-Collinear N=3 12x12 Hessian & Ravi SOS Proof
 ==============================================================================
-5a. Telescoping Legendre proof U_{i;km}(p_k) max error  : 1.665e-16
-5b. N=3 collinear (z=[0.0, 1.5, 4.0], Q=[1.0, 1.7, 2.3]):
-    6x6 symmetry error |M_6^-1 - (M_6^-1)^T|            : 2.220e-15
-    Duality eigenvector error |(M_iso - M_6)(0,Q)|      : 2.204e-15
-    eigs(M_6)        = [0.0422451 0.0779951 0.1813393 0.289187  0.3856295 0.6673794]
-    eigs(dM_6/dL_2)  = [0.        0.0012481 0.0057038 0.0106354 0.0781239 0.1210152]
-    eigs(dM_6/dL_3)  = [0.        0.0055907 0.0082592 0.0167225 0.0208908 0.0329427]
-    eigs(M_iso - M_6)= [-0.         0.0367711  0.120093   0.3045511  0.5561105  0.647448 ]
-    eigs(M_6,ADM)    = [0.0188663 0.0277345 0.0628286 0.1299572 0.2334736 0.6348111]
-5c. Triple-merger limit (L~1e-4) max error              : 4.145e-05
-    Pairwise cluster limit (L_2=1e-3, L_3=3) max error  : 5.267e-04
-5d. 200 random N=3 sweep: max sym err=6.750e-14, min 2nd eig(dM/dL_j)=5.414e-05, min 2nd eig(M_iso-M)=8.958e-03
+5a. 3D non-collinear U_{i;km}(p_i,p_k) Legendre err     : 9.031e-17
+5b. Exact Q[x,y,z,Q1,Q2,Q3] symbolic proof of R_3 == R_3^(Ravi) & det(M_red) > 0: PASSED (0/9 nonzero diffs, 10/10 det terms > 0)
+5c. Exact 3D non-collinear N=3 12x12 Hessian (scalene ref triangle):
+    12x12 symmetry error |M_12^-1 - (M_12^-1)^T|        : 1.554e-15
+    Duality kernel error |(M_iso - M_12)(0,Q)|          : 7.182e-15
+    Non-commutative Schur identity error                : 1.705e-13
+    eigs(dM_12/dlam)[:4]  = [-0.         0.0184138  0.0198807  0.0199924]
+    eigs(M_iso-M_12)[:4]  = [-0.         0.0453135  0.0476276  0.0478487]
+    eigs(M_12,ADM)[:4]    = [0.0118582 0.0140153 0.0143484 0.024709 ]
+    500 random 3D triangles: max rel sym=3.148e-14, max rel NC-Schur=6.213e-14,
+      min 2nd eig(dM_12/dlam)=4.322e-04, min 2nd eig(M_iso-M_12)=1.710e-03,
+      min eig(M_12,ADM)=2.467e-06, min 2nd eig(R3_t)=1.368e-04,
+      min 2nd eig(P^3-R3-M)=6.008e-05 (max rel kernel err=1.688e-15)
+5d. Collinear N=3 restriction: triple-merger err=8.117e-05, pairwise-cluster err=5.267e-04
 
 ==============================================================================
-ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 1.65s.
+ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 2.01s.
 ==============================================================================

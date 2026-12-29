@@ -1,22 +1,28 @@
 #!/usr/bin/env python3
 """
-Self-contained numerical verification for PC-4924:
+Self-contained numerical verification for PC-4924 (Revision 1):
 "Does clean bulk superconducting Sr2RuO4 break time-reversal symmetry?"
 
-Reproduces and checks every quantitative bound, symmetry table, Ginzburg-Landau
-Hessian identity, anisotropic 3D static Lorentzian Kubo-Toyabe relaxation ratio,
-Meissner-screened scanning SQUID flux bound, and Josephson/Kerr electrodynamic
-budget reported in SOLUTION.md.
+Reproduces and assertion-checks every quantitative bound, vector-extracted
+figure regression, uncertainty propagation, symmetry table, Ginzburg-Landau
+Hessian identity, anisotropic 3D static Lorentzian Kubo-Toyabe (LKT) analysis,
+Meissner-screened scanning SQUID net-flux vs. compensated-multipole bound,
+and Josephson/Kerr electrodynamic budget reported in SOLUTION.md and CHANGES.md.
 
 Dependencies: Python 3 standard library, numpy, scipy only (no network, no external files).
 """
+
+import os
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
 
 import sys
 import time
 import numpy as np
 from scipy.integrate import quad
-from scipy.optimize import brentq, minimize, minimize_scalar
+from scipy.optimize import brentq, curve_fit, minimize, minimize_scalar
 from scipy.special import j0, j1
+from scipy.stats import norm
 
 t_start = time.time()
 
@@ -35,16 +41,16 @@ TAU_MU = 2.19703               # us (muon lifetime)
 A_LAT = 3.86e-10               # m
 C_LAT = 12.7e-10               # m
 D_LAYER = C_LAT / 2.0          # 0.635 nm per RuO2 plane
-V_PER_RU = (A_LAT**2 * C_LAT) / 2.0      # 9.4608e-29 m^3 per formula unit
-V_MOL = V_PER_RU * N_A                   # 56.974e-6 m^3/mol
+V_PER_RU = (A_LAT**2 * C_LAT) / 2.0      # 9.4612e-29 m^3 per formula unit
+V_MOL = V_PER_RU * N_A                   # 56.977e-6 m^3/mol
 XI_AB = 66e-9                  # m (in-plane coherence length)
 LAM_AB = 190e-9                # m (in-plane London penetration depth)
 TC0 = 1.50                     # K (clean ambient-pressure Tc)
 
 # Specific heat jump (Nishizaki 2000; Deguchi 2004; Jerzembeck 2024; Mattoni 2026)
 DC_MOL = 38.0e-3               # J / (mol K)
-DC_VOL = DC_MOL / V_MOL        # 666.97 J / (m^3 K)
-DC_OVER_T = DC_VOL / TC0       # 444.65 J / (m^3 K^2)
+DC_VOL = DC_MOL / V_MOL        # 666.94 J / (m^3 K)
+DC_OVER_T = DC_VOL / TC0       # 444.62 J / (m^3 K^2)
 DC_OVER_T_MATTONI = 570.0 / TC0  # 380.0 J / (m^3 K^2) (Mattoni 2026 Table 1)
 DC_OVER_T_GHOSH = 450.0        # J / (m^3 K^2) (Ghosh 2021 SI)
 
@@ -58,22 +64,167 @@ C13 = 85.0                     # GPa
 C66 = 65.5                     # GPa
 C44 = 69.5                     # GPa
 
-# Reported shear-modulus jumps at Tc
+# Reported shear-modulus jumps at Tc (with published uncertainty for Ghosh Table S1)
 DC66_GHOSH = 1.75e-5 * C66 * 1e9        # 1.14625 MPa (RUS, 2.5 MHz, Ghosh 2021)
-DC66_GHOSH_ERR = 0.25e-5 * C66 * 1e9    # 0.16375 MPa
-DC66_GHOSH_JERZ = 1.05e6                # Pa (value used in Jerzembeck 2024)
+DC66_GHOSH_ERR = 0.25e-5 * C66 * 1e9    # 0.16375 MPa (Table S1 total uncertainty)
 DC66_BENHABIB = 0.4e-6 * 64.3e9         # 0.02572 MPa (169 MHz pulse-echo, dv/v = 0.2 ppm)
 DC66_JERZ_CONS = 0.03e6                 # Pa (conservative benchmark in Jerzembeck 2024)
 
+# =============================================================================
+# EMBEDDED VECTOR-EXTRACTED FIGURE DATASETS (PROVENANCE DOCUMENTED IN SOLUTION.md)
+# =============================================================================
+
+# (1) Ghosh et al. (arXiv:2002.06130) Fig. 3c: (c11 - c12)/2 (B1g) vs T
+# Extracted directly from uncompressed vector streams obj 18 (53 circle centers,
+# RGB 0.525 0.792 0.984) and obj 37 (52-vertex dimensional uncertainty polygon)
+# of Fig3.pdf; linear axis calibration residuals: 1.3e-6 K (T) and 1.4e-10 (dc/c).
+# Columns: (T [K], delta_c/c [1e-4], band_halfwidth [1e-4])
+GHOSH_FIG3C_B1G = np.array([
+    (1.28785, -0.26305, 0.04856), (1.29184, -0.24236, 0.04703),
+    (1.29598, -0.21855, 0.04570), (1.30028, -0.19291, 0.04426),
+    (1.30472, -0.16698, 0.04349), (1.30929, -0.14026, 0.04266),
+    (1.31379, -0.11284, 0.04185), (1.31867, -0.08308, 0.04134),
+    (1.32370, -0.05321, 0.03996), (1.32888, -0.02381, 0.03819),
+    (1.33420,  0.00055, 0.03706), (1.33971,  0.02114, 0.03585),
+    (1.34536,  0.04415, 0.03452), (1.35116,  0.06688, 0.03443),
+    (1.35714,  0.09200, 0.03447), (1.36298,  0.11915, 0.03381),
+    (1.36930,  0.14095, 0.03350), (1.37578,  0.15656, 0.03294),
+    (1.38242,  0.16958, 0.03202), (1.38919,  0.18343, 0.03164),
+    (1.39589,  0.18254, 0.02606), (1.40322,  0.18198, 0.01765),
+    (1.41079,  0.18206, 0.00885), (1.41873,  0.18308, 0.00135),
+    (1.42690,  0.18247, 0.00714), (1.43544,  0.18375, 0.00868),
+    (1.44448,  0.17489, 0.00775), (1.45433,  0.16453, 0.00745),
+    (1.46475,  0.16065, 0.00690), (1.47421,  0.15768, 0.00613),
+    (1.48383,  0.14863, 0.00595), (1.49293,  0.14092, 0.00524),
+    (1.50168,  0.13763, 0.00401), (1.51112,  0.13202, 0.00456),
+    (1.52085,  0.12430, 0.00436), (1.53072,  0.12129, 0.00440),
+    (1.54080,  0.11221, 0.00501), (1.55104,  0.09807, 0.00515),
+    (1.56041,  0.09293, 0.00510), (1.57018,  0.08911, 0.00496),
+    (1.57952,  0.08198, 0.00475), (1.58793,  0.07494, 0.00471),
+    (1.59771,  0.06907, 0.00443), (1.60783,  0.06734, 0.00348),
+    (1.61950,  0.06202, 0.00317), (1.63258,  0.05213, 0.00309),
+    (1.64545,  0.04210, 0.00259), (1.65825,  0.03384, 0.00198),
+    (1.67114,  0.02256, 0.00184), (1.68422,  0.01442, 0.00085),
+    (1.69743,  0.00853, 0.00021), (1.71076,  0.00523, 0.00019),
+    (1.72364,  0.00000, 0.00000),
+])
+
+# (2) Watson et al. (PRB 98, 094521, 2018, arXiv:1807.07197) Table I:
+# All 18 pure-quadratic fits alpha [K/%^2] (9 increasing + 9 decreasing sweeps)
+WATSON_TABLE1_ALPHA = np.array([
+    7.50, 6.09, 6.36, 6.63, 6.73, 6.45, 6.05, 5.86, 5.89,
+    7.35, 6.31, 6.69, 6.76, 6.76, 6.46, 6.51, 6.12, 5.99,
+])
+
+# (3) Mattoni et al. (arXiv:2509.10215) Fig. S6c (Figures_ShearSRO.pdf obj 72):
+# 25 vector-extracted (V_piezo [V], dTc [mK]) squares; calib resid 4e-3 V, 3e-5 mK
+MATTONI_FIGS6C = np.array([
+    (-550.0,  6.1921), (-500.0,  5.1866), (-450.0,  4.6602), (-400.0,  4.2564),
+    (-350.0,  3.6482), (-300.0,  3.2999), (-250.0,  3.0883), (-200.0,  2.1598),
+    (-150.0,  1.6665), (-100.0,  0.9979), ( -50.0,  0.5111), (   0.0,  0.0000),
+    (  50.0, -0.1116), ( 100.0, -0.7245), ( 150.0, -1.1112), ( 200.0, -1.5982),
+    ( 250.0, -2.0434), ( 300.0, -2.4545), ( 350.0, -2.5749), ( 400.0, -3.1982),
+    ( 450.0, -3.3229), ( 500.0, -3.8234), ( 550.0, -4.1176), ( 600.0, -4.4950),
+    ( 650.0, -4.7749),
+])
+
+# (4) Khasanov et al. (arXiv:2611.27240) Fig. 3 (figure_3.pdf obj 7):
+# All 104 vector-extracted (T [K], Lambda [us^-1], sigma_Lambda [us^-1]) data
+# points (incl. inner stubs for Sample A TF and off-panel T=2.20 K point in
+# Sample B ZF); linear axis calib residuals <= 3.6e-4 K and <= 1.7e-5 us^-1.
+KHASANOV_FIG3_DATA = {
+    "A": {
+        "Tc": 1.51,
+        "curve_TF": (0.01450, 0.01870, 1.1404),  # (Lam0, dLam, Tlam) of plotted solid curve
+        "curve_ZF": (0.01719, 0.02707, 1.1363),
+        "TF": np.array([
+            (0.0500, 0.03511, 0.00072), (0.2495, 0.03241, 0.00071),
+            (0.4994, 0.03023, 0.00072), (0.7493, 0.02493, 0.00069),
+            (0.9991, 0.02067, 0.00068), (1.2489, 0.01675, 0.00066),
+            (1.4998, 0.01474, 0.00065), (1.7497, 0.01243, 0.00068),
+            (1.9995, 0.01407, 0.00065),
+        ]),
+        "ZF": np.array([
+            (0.0500, 0.04482, 0.00110), (0.1251, 0.04231, 0.00110),
+            (0.2495, 0.04262, 0.00110), (0.4994, 0.04160, 0.00110),
+            (0.7493, 0.03751, 0.00110), (0.8747, 0.03102, 0.00100),
+            (0.9991, 0.02231, 0.00100), (1.0998, 0.01968, 0.00100),
+            (1.1996, 0.01683, 0.00099), (1.2993, 0.01813, 0.00099),
+            (1.3991, 0.01743, 0.00099), (1.4998, 0.01697, 0.00099),
+            (1.5995, 0.01782, 0.00099), (1.6993, 0.01720, 0.00100),
+            (1.7991, 0.01697, 0.00099), (1.9995, 0.01531, 0.00140),
+            (1.9995, 0.01743, 0.00140),
+        ]),
+    },
+    "B": {
+        "Tc": 1.48,
+        "curve_TF": (0.01881, 0.02225, 1.0618),
+        "curve_ZF": (0.03132, 0.03046, 1.0319),
+        "TF": np.array([
+            (0.0500, 0.04043, 0.00140), (0.1992, 0.04122, 0.00138),
+            (0.3996, 0.03901, 0.00140), (0.5992, 0.03834, 0.00140),
+            (0.6999, 0.03320, 0.00140), (0.7996, 0.02791, 0.00140),
+            (0.8993, 0.02471, 0.00130), (0.9497, 0.02392, 0.00130),
+            (0.9991, 0.02282, 0.00130), (1.0495, 0.02041, 0.00128),
+            (1.0998, 0.02033, 0.00130), (1.1492, 0.01934, 0.00128),
+            (1.1996, 0.02041, 0.00128), (1.2489, 0.01973, 0.00130),
+            (1.2993, 0.02052, 0.00130), (1.3991, 0.01891, 0.00128),
+            (1.4998, 0.01693, 0.00130), (1.5995, 0.02001, 0.00130),
+            (1.6993, 0.01784, 0.00130), (1.9995, 0.01421, 0.00128),
+        ]),
+        "ZF": np.array([
+            (0.0392, 0.06263, 0.00231), (0.1992, 0.05702, 0.00229),
+            (0.3996, 0.05473, 0.00231), (0.5992, 0.05761, 0.00229),
+            (0.6999, 0.05990, 0.00231), (0.7996, 0.04572, 0.00221),
+            (0.8993, 0.03842, 0.00209), (0.9497, 0.03253, 0.00209),
+            (0.9991, 0.03522, 0.00209), (1.0495, 0.03214, 0.00211),
+            (1.0998, 0.03091, 0.00209), (1.1492, 0.02850, 0.00211),
+            (1.1996, 0.03064, 0.00211), (1.2489, 0.02692, 0.00201),
+            (1.2993, 0.03222, 0.00209), (1.3497, 0.02981, 0.00211),
+            (1.3991, 0.02680, 0.00200), (1.4494, 0.03332, 0.00209),
+            (1.4988, 0.03020, 0.00199), (1.5492, 0.03423, 0.00209),
+            (1.5995, 0.03620, 0.00211), (1.6993, 0.03340, 0.00211),
+            (1.7991, 0.03320, 0.00211), (1.9995, 0.03672, 0.00209),
+            (2.1990, 0.02661, 0.00231),
+        ]),
+    },
+    "C": {
+        "Tc": 1.40,
+        "curve_TF": (0.01155, 0.02693, 1.0638),
+        "curve_ZF": (0.01166, 0.04111, 1.1372),
+        "TF": np.array([
+            (0.0432, 0.03890, 0.00130), (0.0994, 0.03861, 0.00130),
+            (0.1498, 0.03901, 0.00130), (0.1992, 0.03780, 0.00130),
+            (0.2999, 0.03721, 0.00130), (0.3987, 0.03721, 0.00130),
+            (0.5981, 0.03112, 0.00121), (0.7986, 0.02331, 0.00121),
+            (0.9981, 0.01663, 0.00110), (1.1986, 0.01531, 0.00110),
+            (1.3981, 0.01154, 0.00108), (1.5995, 0.01230, 0.00110),
+            (1.7991, 0.01010, 0.00110), (1.9995, 0.00853, 0.00110),
+        ]),
+        "ZF": np.array([
+            (0.0343, 0.05482, 0.00220), (0.0994, 0.04851, 0.00220),
+            (0.1992, 0.05141, 0.00220), (0.2999, 0.05060, 0.00220),
+            (0.3996, 0.04752, 0.00220), (0.4994, 0.04771, 0.00220),
+            (0.5992, 0.04881, 0.00220), (0.6989, 0.04352, 0.00209),
+            (0.7986, 0.03802, 0.00209), (0.8984, 0.02713, 0.00200),
+            (0.9981, 0.02291, 0.00200), (1.0989, 0.01451, 0.00191),
+            (1.1986, 0.01443, 0.00189), (1.2983, 0.01190, 0.00189),
+            (1.3981, 0.01051, 0.00191), (1.4988, 0.01091, 0.00191),
+            (1.5995, 0.01311, 0.00191), (1.7991, 0.01212, 0.00191),
+            (1.9995, 0.00871, 0.00191),
+        ]),
+    },
+}
+
 print("=" * 78)
-print("PC-4924 VERIFICATION SUITE")
+print("PC-4924 VERIFICATION SUITE (REVISION 1)")
 print("=" * 78)
 
 # =============================================================================
-# PART 1: VOIGT/TENSOR AUDIT, 2ND-ORDER EHRENFEST SIGN & B1g SELF-CALIBRATION,
-#         AND PRE-STRAIN-CORRECTED JOINT B1g-B2g LANDAU-EHRENFEST THEOREM
+# PART 1: ELASTICITY, INDEPENDENT GHOSH FIG. 3c EXTRACTION, B1g SELF-CALIBRATION,
+#         RECONCILED SHEAR-STRAIN BOUNDS, & COUPLED PRE-STRAIN E_g FEASIBLE AREA
 # =============================================================================
-print("\n[PART 1] Elasticity, 2509.10215 Audit & Joint B1g-B2g Landau-Ehrenfest Bounds")
+print("\n[PART 1] Elasticity, Ghosh Fig. 3c Extraction, B1g Self-Calibration & E_g Bounds")
 print("-" * 78)
 
 C_voigt = np.array([
@@ -86,14 +237,11 @@ C_voigt = np.array([
 ], dtype=float)
 S_voigt = np.linalg.inv(C_voigt)
 
-# [100] uniaxial stress compliance
 eps_100 = S_voigt @ np.array([1.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 E_100 = 1.0 / eps_100[0]
 nu_xy = -eps_100[1] / eps_100[0]
-nu_xz = -eps_100[2] / eps_100[0]
 b1g_per_exx = 1.0 + nu_xy
 
-# [110] uniaxial stress compliance: sigma_xx = sigma_yy = sigma_xy = sigma_110 / 2
 eps_110 = S_voigt @ np.array([0.5, 0.5, 0.0, 0.0, 0.0, 0.5])
 alpha_d = eps_110[0] + eps_110[1]
 alpha_3 = eps_110[2]
@@ -104,9 +252,8 @@ E_110 = 1.0 / (0.5 * alpha_d + 0.5 * alpha_6)
 R45 = np.array([[1.0, -1.0], [1.0, 1.0]]) / np.sqrt(2.0)
 eps_diag_tensor = R45 @ np.array([[0.0, 1.0], [1.0, 0.0]]) @ R45.T
 assert np.allclose(eps_diag_tensor, np.array([[-1.0, 0.0], [0.0, 1.0]]))
-eps_B1g_ratio = eps_diag_tensor[0, 0] - eps_diag_tensor[1, 1]  # -2.0
+eps_B1g_ratio = eps_diag_tensor[0, 0] - eps_diag_tensor[1, 1]
 assert abs(eps_B1g_ratio + 2.0) < 1e-14
-# Verify elastic energy equality 0.5*c_B1g*eps_B1g^2 == 2*c_B1g*(eps_{x'y'}^{110})^2
 assert abs(0.5 * C_B1G * eps_B1g_ratio**2 - 2.0 * C_B1G * 1.0**2) < 1e-12
 
 print(f"Compliance: E_100={E_100:.2f} GPa, nu_xy={nu_xy:.4f}, 1+nu_xy={b1g_per_exx:.4f}, "
@@ -118,48 +265,125 @@ assert abs(alpha_d - 0.00307) < 1e-5
 assert abs(alpha_3 + 0.00102) < 1e-5
 assert abs(alpha_6 - 0.00763) < 1e-5
 
-# 1.2 Second-order Ehrenfest sign check & B1g self-calibration diagnostic
-alpha_Watson = 6.47  # K/%^2 (Watson et al. PRB 98, 094521 (2018), Table I mean)
-d2Tc_dexx2_Watson = 2.0 * alpha_Watson                   # +12.94 K/%^2
-d2Tc_dB1g2_Watson = d2Tc_dexx2_Watson / (b1g_per_exx**2) # +5.691 K/%^2
-g4_Watson = 15.0 / b1g_per_exx                           # 9.95 K (from gamma < 150 mK/% in eps_xx)
+# 1.2 Independent vector extraction of Ghosh et al. Fig. 3c B1g slope change
+T_g = GHOSH_FIG3C_B1G[:, 0]
+Y_g = GHOSH_FIG3C_B1G[:, 1] * 1e-4
+S_g = GHOSH_FIG3C_B1G[:, 2] * 1e-4
 
-# Ghosh et al. Fig. 3c slope change Delta(dc_B1g/dT) = (dc^</dT) - (dc^>/dT) > 0:
-# Using Mattoni Table 1's extracted magnitude 7300 mK/%^2 at dC0/Tc0 = 380 J/(m^3 K^2):
-#   Delta(dc_B1g/dT) = 7300e-3 * 1e4 * 380 = 2.774e7 Pa/K (direct Fig. 3c reading: 5.23e-4/K * 53.1 GPa = 2.777e7 Pa/K)
-d_dcB1g_dT_Ghosh = 5.23e-4 * C_B1G * 1e9                 # 2.777e7 Pa/K
-d2Tc_dB1g2_Ghosh_canon = (d_dcB1g_dT_Ghosh / DC_OVER_T) / 1e4         # +6.246 K/%^2
-d2Tc_dB1g2_Ghosh_Mattoni = (d_dcB1g_dT_Ghosh / DC_OVER_T_MATTONI) / 1e4  # +7.308 K/%^2
-assert d2Tc_dB1g2_Ghosh_canon > 0 and abs(d2Tc_dB1g2_Ghosh_Mattoni - 7.31) < 0.02
+m_lo_full = (T_g >= 1.28) & (T_g <= 1.385)  # 19 points below 1.389-1.435 K transition plateau
+m_hi_full = (T_g >= 1.43) & (T_g <= 1.73)   # 28 points above Tc
 
-# Mattoni Fig. 3 / Fig. S6c tensile control: dTc(V) = +0.0025 uK/V^2 * V^2 - 9.2 uK/V * V,
-# conversion 0.0045 % / 100 V -> d2Tc/dexx2 = 2 * 0.0025e-6 / (4.5e-5)^2 = +2.469 K/%^2
-d2Tc_dexx2_MatFig3 = 2.0 * 0.0025e-6 / (4.5e-5)**2
-d2Tc_dB1g2_MatFig3_free = d2Tc_dexx2_MatFig3 / (b1g_per_exx**2)  # +1.086 K/%^2
-d2Tc_dB1g2_MatFig3_pzt = d2Tc_dexx2_MatFig3 / (1.31**2)          # +1.439 K/%^2
+p_lo, cov_lo = np.polyfit(T_g[m_lo_full], Y_g[m_lo_full], 1, cov=True)
+p_hi, cov_hi = np.polyfit(T_g[m_hi_full], Y_g[m_hi_full], 1, cov=True)
+s_lo, se_lo = p_lo[0], np.sqrt(cov_lo[0, 0])
+s_hi, se_hi = p_hi[0], np.sqrt(cov_hi[0, 0])
 
-# Nominal max sweep in Mattoni Fig. 2f: |eps_{x'y'}^{110}| = 0.056% -> |eps_B1g| = 0.112%
-eps_B1g_max_pct = 2.0 * 0.056  # 0.112%
-dTc_pred_Watson_mK = 0.5 * d2Tc_dB1g2_Watson * eps_B1g_max_pct**2 * 1e3
-dTc_pred_Ghosh_mK = 0.5 * d2Tc_dB1g2_Ghosh_canon * eps_B1g_max_pct**2 * 1e3
-dTc_pred_Fig3_free_mK = 0.5 * d2Tc_dB1g2_MatFig3_free * eps_B1g_max_pct**2 * 1e3
-dTc_pred_Fig3_pzt_mK = 0.5 * d2Tc_dB1g2_MatFig3_pzt * eps_B1g_max_pct**2 * 1e3
-dTc_Fig2f_mK = 0.9  # mK half-width of Fig. 2f grey band
+# Correlated dimensional uncertainty band envelope (upper/lower band boundaries)
+sys_lo = 0.5 * abs(np.polyfit(T_g[m_lo_full], Y_g[m_lo_full] + S_g[m_lo_full], 1)[0]
+                   - np.polyfit(T_g[m_lo_full], Y_g[m_lo_full] - S_g[m_lo_full], 1)[0])
+sys_hi = 0.5 * abs(np.polyfit(T_g[m_hi_full], Y_g[m_hi_full] + S_g[m_hi_full], 1)[0]
+                   - np.polyfit(T_g[m_hi_full], Y_g[m_hi_full] - S_g[m_hi_full], 1)[0])
 
-alpha_eff_Watson = np.sqrt(dTc_Fig2f_mK / dTc_pred_Watson_mK)
-alpha_eff_Ghosh = np.sqrt(dTc_Fig2f_mK / dTc_pred_Ghosh_mK)
-alpha_eff_Fig3_free = np.sqrt(dTc_Fig2f_mK / dTc_pred_Fig3_free_mK)
-alpha_eff_Fig3_pzt = np.sqrt(dTc_Fig2f_mK / dTc_pred_Fig3_pzt_mK)
+dslope_ghosh = s_lo - s_hi
+dslope_ghosh_stat = np.sqrt(se_lo**2 + se_hi**2)
+dslope_ghosh_band = sys_lo + sys_hi
+dslope_ghosh_tot = np.sqrt(dslope_ghosh_stat**2 + dslope_ghosh_band**2)
 
-print(f"2nd-order B1g curvature [K/%^2]: Watson=+{d2Tc_dB1g2_Watson:.2f}, "
-      f"Ghosh=+{d2Tc_dB1g2_Ghosh_canon:.2f} (canon) / +{d2Tc_dB1g2_Ghosh_Mattoni:.2f} (Mattoni dC/T), "
-      f"Mattoni Fig.3=+{d2Tc_dB1g2_MatFig3_free:.2f}..+{d2Tc_dB1g2_MatFig3_pzt:.2f}")
-print(f"Predicted Fig. 2f dTc at |eps_B1g|=0.112%: Watson=+{dTc_pred_Watson_mK:.1f} mK, "
-      f"Ghosh=+{dTc_pred_Ghosh_mK:.1f} mK, Fig.3=+{dTc_pred_Fig3_free_mK:.1f}..+{dTc_pred_Fig3_pzt_mK:.1f} mK")
-print(f"Self-calibration bound on 1.5 K shear transfer: alpha_eff <= {alpha_eff_Ghosh:.3f} (Ghosh), "
-      f"{alpha_eff_Watson:.3f} (Watson), {alpha_eff_Fig3_pzt:.3f}..{alpha_eff_Fig3_free:.3f} (Fig. 3)")
+# Fit-window sensitivity sweep below Tc (rounding shoulder vs linear core)
+win_defs = [
+    ("1.288-1.350 K (linear core)", (T_g >= 1.28) & (T_g <= 1.350)),
+    ("1.288-1.365 K",               (T_g >= 1.28) & (T_g <= 1.365)),
+    ("1.288-1.385 K (full <Tc)",    (T_g >= 1.28) & (T_g <= 1.385)),
+    ("1.300-1.385 K",               (T_g >= 1.30) & (T_g <= 1.385)),
+    ("1.320-1.385 K",               (T_g >= 1.32) & (T_g <= 1.385)),
+    ("1.330-1.385 K (near Tc)",     (T_g >= 1.33) & (T_g <= 1.385)),
+]
+win_deltas = [np.polyfit(T_g[m], Y_g[m], 1)[0] - s_hi for _, m in win_defs]
+dslope_win_min, dslope_win_max = min(win_deltas), max(win_deltas)
 
-# 1.3 Exact coupled orthogonal pre-strain rounding theorem for E_g (Mattoni Fig. S4)
+# Convert Ghosh slope change to d2Tc/d(eps_B1g)^2 [K/%^2]
+def ghosh_curv(dslope, dC_T):
+    return (dslope * C_B1G * 1e9 / dC_T) / 1e4
+
+kB1g_ghosh_c = ghosh_curv(dslope_ghosh, DC_OVER_T)
+kB1g_ghosh_c_err = ghosh_curv(dslope_ghosh_tot, DC_OVER_T)
+kB1g_ghosh_c_lo = ghosh_curv(dslope_win_min, DC_OVER_T)
+kB1g_ghosh_c_hi = ghosh_curv(dslope_win_max, DC_OVER_T)
+
+kB1g_ghosh_m = ghosh_curv(dslope_ghosh, DC_OVER_T_MATTONI)
+kB1g_ghosh_m_err = ghosh_curv(dslope_ghosh_tot, DC_OVER_T_MATTONI)
+kB1g_ghosh_m_lo = ghosh_curv(dslope_win_min, DC_OVER_T_MATTONI)
+kB1g_ghosh_m_hi = ghosh_curv(dslope_win_max, DC_OVER_T_MATTONI)
+
+assert kB1g_ghosh_c > 0 and 6.0 < kB1g_ghosh_c < 7.0
+assert 7.0 < kB1g_ghosh_m < 8.0
+
+print(f"\nIndependent Ghosh Fig. 3c B1g extraction (N=53 vector points):")
+print(f"  Slope <Tc (1.288-1.385 K, n={m_lo_full.sum()}): {s_lo*1e4:+.3f} +/- {se_lo*1e4:.3f} (stat) +/- {sys_lo*1e4:.3f} (band) x10^-4 K^-1")
+print(f"  Slope >Tc (1.430-1.724 K, n={m_hi_full.sum()}): {s_hi*1e4:+.3f} +/- {se_hi*1e4:.3f} (stat) +/- {sys_hi*1e4:.3f} (band) x10^-4 K^-1")
+print(f"  Delta[d(dc/c)/dT] = {dslope_ghosh*1e4:+.3f} +/- {dslope_ghosh_stat*1e4:.3f} (stat) +/- {dslope_ghosh_band*1e4:.3f} (band) "
+      f"[comb +/- {dslope_ghosh_tot*1e4:.3f}] x10^-4 K^-1")
+print(f"  Fit-window sensitivity range (<Tc 1.330-1.385 to 1.288-1.350 K): [{dslope_win_min*1e4:.2f}, {dslope_win_max*1e4:.2f}] x10^-4 K^-1")
+print(f"  d2Tc/d(eps_B1g)^2 [Ghosh]: +{kB1g_ghosh_c:.2f} +/- {kB1g_ghosh_c_err:.2f} K/%^2 (win [{kB1g_ghosh_c_lo:.2f}, {kB1g_ghosh_c_hi:.2f}]) [canon dC/T=444.6]")
+print(f"                             +{kB1g_ghosh_m:.2f} +/- {kB1g_ghosh_m_err:.2f} K/%^2 (win [{kB1g_ghosh_m_lo:.2f}, {kB1g_ghosh_m_hi:.2f}]) [Mattoni dC/T=380]")
+
+# Watson et al. (2018) Table I (18 sweeps)
+alpha_w_mean = np.mean(WATSON_TABLE1_ALPHA)
+alpha_w_sd = np.std(WATSON_TABLE1_ALPHA, ddof=1)
+alpha_w_se = alpha_w_sd / np.sqrt(len(WATSON_TABLE1_ALPHA))
+kB1g_watson = (2.0 * alpha_w_mean) / (b1g_per_exx**2)
+kB1g_watson_sd = (2.0 * alpha_w_sd) / (b1g_per_exx**2)
+kB1g_watson_se = (2.0 * alpha_w_se) / (b1g_per_exx**2)
+print(f"  Watson Table I (N=18): alpha={alpha_w_mean:.2f}+/-{alpha_w_sd:.2f} (SD) / +/-{alpha_w_se:.2f} (SE) K/%^2 "
+      f"-> d2Tc/d(eps_B1g)^2=+{kB1g_watson:.2f}+/-{kB1g_watson_sd:.2f} (SD) / +/-{kB1g_watson_se:.2f} (SE) K/%^2")
+
+# Mattoni Fig. 3 / Fig. S6c tensile control (25 vector points)
+p_s6c, cov_s6c = np.polyfit(MATTONI_FIGS6C[:, 0], MATTONI_FIGS6C[:, 1], 2, cov=True)
+c2_s6c = p_s6c[0] * 1e3                 # uK/V^2 (since y is in mK)
+c2_s6c_err = np.sqrt(cov_s6c[0, 0]) * 1e3
+c1_s6c = p_s6c[1] * 1e3                 # uK/V
+Vmin_s6c = -p_s6c[1] / (2.0 * p_s6c[0])
+assert abs(Vmin_s6c - 1875.0) < 5.0
+cal_tens = 4.5e-5  # % / V (Fig. S5b)
+d2_exx_s6c = 2.0 * (c2_s6c * 1e-6) / (cal_tens**2)
+d2_exx_s6c_err = 2.0 * (c2_s6c_err * 1e-6) / (cal_tens**2)
+d2_exx_printed = 2.0 * (0.0025e-6) / (cal_tens**2)
+kB1g_fig3_free = d2_exx_s6c / (b1g_per_exx**2)
+kB1g_fig3_free_err = d2_exx_s6c_err / (b1g_per_exx**2)
+kB1g_fig3_pzt = d2_exx_s6c / (1.31**2)
+kB1g_fig3_pzt_err = d2_exx_s6c_err / (1.31**2)
+print(f"  Mattoni Fig. S6c fit (N=25): c2={c2_s6c:+.5f}+/-{c2_s6c_err:.5f} uK/V^2, c1={c1_s6c:+.2f} uK/V, Vmin={Vmin_s6c:+.0f} V")
+print(f"  d2Tc/dexx2 [Fig. S6c]: +{d2_exx_s6c:.2f}+/-{d2_exx_s6c_err:.2f} K/%^2 (printed c2=+0.0025 -> +{d2_exx_printed:.2f} K/%^2)")
+print(f"  d2Tc/d(eps_B1g)^2 [Fig. S6c]: +{kB1g_fig3_free:.2f}+/-{kB1g_fig3_free_err:.2f} (free) to +{kB1g_fig3_pzt:.2f}+/-{kB1g_fig3_pzt_err:.2f} K/%^2 (PZT-clamped)")
+
+# Self-calibration bound on 1.5 K shear-strain transfer alpha_eff = eps_actual / eps_nom
+eps_B1g_max_pct = 2.0 * 0.056  # 0.112% (verified from 95 Fig. 2f error bars spanning [-0.0560%, +0.0560%])
+dTc_Fig2f_mK = 0.90            # mK half-width of Fig. 2f grey band
+
+def alpha_bound(k_val, k_err):
+    dTc = 0.5 * k_val * eps_B1g_max_pct**2 * 1e3
+    dTc_e = 0.5 * k_err * eps_B1g_max_pct**2 * 1e3
+    aeff = np.sqrt(dTc_Fig2f_mK / dTc)
+    aeff_e = 0.5 * aeff * (dTc_e / dTc)
+    return dTc, dTc_e, aeff, aeff_e
+
+dTc_gh, dTc_gh_e, aeff_gh, aeff_gh_e = alpha_bound(kB1g_ghosh_c, kB1g_ghosh_c_err)
+dTc_gh_lo, _, aeff_gh_hi, _ = alpha_bound(kB1g_ghosh_c_lo, 0.0)
+dTc_gh_hi, _, aeff_gh_lo, _ = alpha_bound(kB1g_ghosh_c_hi, 0.0)
+dTc_wa, dTc_wa_e, aeff_wa, aeff_wa_e = alpha_bound(kB1g_watson, kB1g_watson_sd)
+dTc_f3_fr, dTc_f3_fr_e, aeff_f3_fr, aeff_f3_fr_e = alpha_bound(kB1g_fig3_free, kB1g_fig3_free_err)
+dTc_f3_pz, dTc_f3_pz_e, aeff_f3_pz, aeff_f3_pz_e = alpha_bound(kB1g_fig3_pzt, kB1g_fig3_pzt_err)
+aeff_dic = 0.00147 / 0.007  # Fig. 1d vector dashed Sr2RuO4 extrapolation at 1 K vs 0.007%/100V
+
+print(f"\nPredicted Fig. 2f dTc at nominal |eps_B1g|=0.112% & self-calibration alpha_eff:")
+print(f"  Ghosh Fig. 3c: dTc=+{dTc_gh:.1f}+/-{dTc_gh_e:.1f} mK (win [{dTc_gh_lo:.1f},{dTc_gh_hi:.1f}]) "
+      f"-> alpha_eff <= {aeff_gh:.3f}+/-{aeff_gh_e:.3f} (win [{aeff_gh_lo:.3f},{aeff_gh_hi:.3f}])")
+print(f"  Watson Tab. I: dTc=+{dTc_wa:.1f}+/-{dTc_wa_e:.1f} mK -> alpha_eff <= {aeff_wa:.3f}+/-{aeff_wa_e:.3f}")
+print(f"  Mattoni Fig.3: dTc=+{dTc_f3_fr:.1f}+/-{dTc_f3_fr_e:.1f}..+{dTc_f3_pz:.1f}+/-{dTc_f3_pz_e:.1f} mK "
+      f"-> alpha_eff <= {aeff_f3_pz:.3f}+/-{aeff_f3_pz_e:.3f}..{aeff_f3_fr:.3f}+/-{aeff_f3_fr_e:.3f}")
+print(f"  Fig. 1d DIC extrap (0.00147 vs 0.007 %/100V): alpha_eff ~ {aeff_dic:.3f}")
+
+# 1.3 Reconciled |g6| bounds & coupled orthogonal pre-strain rounding theorem
 def solve_coupled_g4_g6(eps_pre, eps_A, eps_B, dT_A, dT_B, g6_ext=None, g4_ext=None):
     """Exact maximum (g4, g6) satisfying Config A & Config B hyperbolic rounding bounds."""
     def res_g6(g6):
@@ -180,36 +404,44 @@ def solve_coupled_g4_g6(eps_pre, eps_A, eps_B, dT_A, dT_B, g6_ext=None, g4_ext=N
         g6_s = min(g6_s, g6_ext)
     if g4_ext is not None:
         g4_s = min(g4_s, g4_ext)
-    # Verify exact boundary satisfaction when unconstrained
     if g6_ext is None and g4_ext is None:
         assert abs(np.sqrt((g4_s * eps_pre)**2 + (g6_s * eps_A)**2) - g4_s * eps_pre - dT_A) < 1e-11
         assert abs(np.sqrt((g6_s * eps_pre)**2 + (g4_s * eps_B)**2) - g6_s * eps_pre - dT_B) < 1e-11
     return g4_s, g6_s
 
-eps_m_nom = 0.112e-2  # 2 * 0.056% (Voigt eps_6 and canonical eps_B1g sweep amplitude)
-# Two bound conventions for Mattoni Fig. 2e/2f:
-# (i) Slope-line envelope: dT_A = 0.30 K * 0.112% = 0.336 mK, dT_B = 0.45 K * 0.112% = 0.504 mK
-# (ii) Conservative grey-band half-width: dT_A = 0.60 mK, dT_B = 0.90 mK
+eps_m_nom = 0.112e-2  # 2 * 0.056%
+g6_nom_slope = 0.30
+g6_nom_grey = 0.60e-3 / eps_m_nom  # 0.5357 K
+print("\nReconciled Mattoni |g6| bounds (eta_tr=0, scaling by self-calibrated alpha_eff):")
+for lbl, ae in [
+    ("Nominal (alpha_eff = 1.00, conditional)", 1.00),
+    ("Self-cal vs Fig. 3 free (alpha_eff = 0.366)", aeff_f3_fr),
+    ("Self-cal vs Fig. 3 PZT  (alpha_eff = 0.318)", aeff_f3_pz),
+    ("Fig. 1d DIC extrap      (alpha_eff = 0.210)", aeff_dic),
+    ("Self-cal vs Watson      (alpha_eff = 0.159)", aeff_wa),
+    ("Self-cal vs Ghosh       (alpha_eff = 0.149)", aeff_gh),
+]:
+    print(f"  {lbl:<44}: slope-line |g6|<={g6_nom_slope/ae:.2f} K | grey-band |g6|<={g6_nom_grey/ae:.2f} K")
+
 print("\nCoupled E_g pre-strain-corrected bounds (eps_pre = 0.19% * eta_tr):")
 for conv_label, dTA, dTB in [
     ("Slope-line (dTA=0.336, dTB=0.504 mK)", 0.336e-3, 0.504e-3),
     ("Grey-band  (dTA=0.600, dTB=0.900 mK)", 0.600e-3, 0.900e-3),
 ]:
-    print(f"  {conv_label}:")
+    print(f"  {conv_label} [alpha_eff=1.00]:")
     for eta_tr in [0.0, 0.5, 1.0]:
         ep = 0.19e-2 * eta_tr
         g4_st, g6_st = solve_coupled_g4_g6(ep, eps_m_nom, eps_m_nom, dTA, dTB)
         g4_ex, g6_ex = solve_coupled_g4_g6(ep, eps_m_nom, eps_m_nom, dTA, dTB, g6_ext=1.3, g4_ext=11.0)
-        print(f"    eta_tr={eta_tr:.1f}: standalone (g4<={g4_st:.3f} K, g6<={g6_st:.3f} K) | "
-              f"+Jerz/Watson (g4<={g4_ex:.3f} K, g6<={g6_ex:.3f} K)")
+        print(f"    eta_tr={eta_tr:.1f}: standalone (g4<={g4_st:.2f} K, g6<={g6_st:.2f} K) | "
+              f"+Jerz/Watson (g4<={g4_ex:.2f} K, g6<={g6_ex:.2f} K)")
 
-# Self-calibrated alpha_eff = 0.16 and 0.32 with Jerzembeck/Watson external bounds (grey-band):
-for aeff in [0.32, 0.16]:
+for aeff_lbl, aeff in [("0.32 (Fig.3)", 0.32), ("0.15 (Ghosh/Watson)", 0.15)]:
     g4_5, g6_5 = solve_coupled_g4_g6(0.19e-2 * 0.5, eps_m_nom * aeff, eps_m_nom * aeff,
                                      0.6e-3, 0.9e-3, g6_ext=1.3, g4_ext=11.0)
     g4_1, g6_1 = solve_coupled_g4_g6(0.19e-2 * 1.0, eps_m_nom * aeff, eps_m_nom * aeff,
                                      0.6e-3, 0.9e-3, g6_ext=1.3, g4_ext=11.0)
-    print(f"  Self-cal alpha_eff={aeff:.2f} (+Jerz/Watson, grey-band): "
+    print(f"  Self-cal alpha_eff={aeff_lbl} (+Jerz/Watson, grey-band): "
           f"eta=0.5 -> (g4<={g4_5:.2f}, g6<={g6_5:.2f} K); eta=1.0 -> (g4<={g4_1:.2f}, g6<={g6_1:.2f} K)")
 
 # 1.4 Exact E_g TRSB (gamma, gamma') feasible area & B2g-nematic exclusion
@@ -220,24 +452,36 @@ def eg_trsb_feasible(g6_max, dc66, rp_max=0.05):
     area = 0.5 * r_max * (x_max - 0.5 * x_max**2)
     return r_max, dT2_min, 0.5 * r_max, area
 
-dc66_nem_mat = DC_OVER_T * (0.30**2)  # 40.0 Pa
-dc66_nem_jerz = DC_OVER_T * (1.30**2) # 751.5 Pa
-print(f"\nB2g-nematic max dc66: {dc66_nem_mat:.1f} Pa (g6<=0.30 K, {DC66_BENHABIB/dc66_nem_mat:.0f}x below Benhabib, "
-      f"{DC66_GHOSH/dc66_nem_mat:.0f}x below Ghosh); {dc66_nem_jerz:.1f} Pa (g6<=1.30 K)")
+dc66_nem_jerz = DC_OVER_T * (1.30**2)  # 751.4 Pa (pre-strain-free Jerzembeck)
+dc66_nem_sc = DC_OVER_T * ((g6_nom_slope / aeff_gh)**2)  # 1796 Pa (self-cal Mattoni ae=0.149)
+dc66_nem_mat = DC_OVER_T * (0.30**2)   # 40.0 Pa (conditional nominal Mattoni)
+print(f"\nB2g-nematic max dc66: {dc66_nem_jerz:.1f} Pa (Jerzembeck g6<1.30 K: {DC66_BENHABIB/dc66_nem_jerz:.0f}x below Benhabib, "
+      f"{DC66_GHOSH/dc66_nem_jerz:.0f}x below Ghosh); {dc66_nem_sc:.0f} Pa (self-cal g6<=2.01 K: "
+      f"{DC66_BENHABIB/dc66_nem_sc:.0f}x / {DC66_GHOSH/dc66_nem_sc:.0f}x); {dc66_nem_mat:.1f} Pa (cond. nom. g6<=0.30 K)")
+
 print("Exact E_g TRSB feasible (gamma, gamma') domain (Li 2021 r' < 0.05):")
-for label, g6m, dc in [
-    ("Jerzembeck direct (g6<1.30 K), Benhabib 0.0257 MPa", 1.30, DC66_BENHABIB),
-    ("Jerzembeck direct (g6<1.30 K), Jerz 0.030 MPa",      1.30, DC66_JERZ_CONS),
-    ("Jerzembeck ECE (g6<0.47 K),    Jerz 0.030 MPa",      0.47, DC66_JERZ_CONS),
-    ("Mattoni nominal (g6<0.30 K),   Benhabib 0.0257 MPa", 0.30, DC66_BENHABIB),
-    ("Jerzembeck direct (g6<1.30 K), Ghosh 1.146 MPa",     1.30, DC66_GHOSH),
-    ("Mattoni nominal (g6<0.30 K),   Ghosh 1.146 MPa",     0.30, DC66_GHOSH),
-]:
+regimes_eg = [
+    ("PRIMARY Jerzembeck direct (g6<1.30 K), Benhabib 0.0257 MPa", 1.30, DC66_BENHABIB, 0.0),
+    ("PRIMARY Jerzembeck direct (g6<1.30 K), Jerz 0.030 MPa",      1.30, DC66_JERZ_CONS, 0.0),
+    ("PRIMARY Jerzembeck ECE    (g6<0.47 K), Jerz 0.030 MPa",      0.47, DC66_JERZ_CONS, 0.0),
+    ("PRIMARY Jerzembeck direct (g6<1.30 K), Ghosh 1.146(164) MPa", 1.30, DC66_GHOSH, DC66_GHOSH_ERR),
+    ("Self-cal Mattoni (ae=0.37, g6<=0.82 K), Benhabib 0.0257 MPa", g6_nom_slope/aeff_f3_fr, DC66_BENHABIB, 0.0),
+    ("Self-cal Mattoni (ae=0.15, g6<=2.01 K), Benhabib 0.0257 MPa", g6_nom_slope/aeff_gh, DC66_BENHABIB, 0.0),
+    ("Self-cal Mattoni (ae=0.37, g6<=0.82 K), Ghosh 1.146(164) MPa", g6_nom_slope/aeff_f3_fr, DC66_GHOSH, DC66_GHOSH_ERR),
+    ("Self-cal Mattoni (ae=0.15, g6<=2.01 K), Ghosh 1.146(164) MPa", g6_nom_slope/aeff_gh, DC66_GHOSH, DC66_GHOSH_ERR),
+    ("Conditional Mattoni nom (ae=1, g6<=0.30 K), Benhabib",        0.30, DC66_BENHABIB, 0.0),
+    ("Conditional Mattoni nom (ae=1, g6<=0.30 K), Ghosh 1.146 MPa", 0.30, DC66_GHOSH, DC66_GHOSH_ERR),
+]
+for label, g6m, dc, dc_err in regimes_eg:
     rm, dt2m, gpm, ar = eg_trsb_feasible(g6m, dc)
-    print(f"  {label:<52}: r<{rm:.6f}, |dT2/de6|>{dt2m:7.1f} K, gp<{gpm:.6f}, Area={ar:.3e}")
+    if dc_err > 0:
+        rel = dc_err / dc
+        print(f"  {label:<61}: r<{rm:.6f}({rm*rel:.6f}), |dT2/de6|>{dt2m:6.0f}({dt2m*rel:.0f}) K, Area={ar:.2e} +/- {ar*rel:.2e}")
+    else:
+        print(f"  {label:<61}: r<{rm:.6f}, |dT2/de6|>{dt2m:7.1f} K, gp<{gpm:.6f}, Area={ar:.3e}")
 
 # =============================================================================
-# PART 2: EXACT MIRROR-SYMMETRY OBSTRUCTION & 3-COMPONENT s_pm + id GL THEOREM
+# PART 2: ALL-ORDERS MIRROR-SYMMETRY OBSTRUCTION & 3-COMPONENT s_pm + id GL
 # =============================================================================
 print("\n[PART 2] D4h All-Orders Mirror Obstruction & 3-Component s_pm + id GL Bounds")
 print("-" * 78)
@@ -263,7 +507,15 @@ for g1, g2, label in [
     kerr_ok = (len(unbroken) == 0)
     assert kerr_ok == (prod_name == "A2g")
     print(f"  {label:<38}: bilinear={prod_name}, unbroken={unbroken}, "
-          f"Kerr/Hz={kerr_ok}, dc66={prod_name=='B2g'}, dcB1g={prod_name=='B1g'}")
+          f"Kerr/Hz(eps=0)={kerr_ok}, dc66(eps=0)={prod_name=='B2g'}, dcB1g(eps=0)={prod_name=='B1g'}")
+
+# Verify internal B2g strain (eps_xy) lifts mirror obstruction for s+id: B2g x B1g = A2g
+b2g_x_b1g = {k: irreps["B2g"][k] * irreps["B1g"][k] for k in irreps["A1g"]}
+assert b2g_x_b1g == irreps["A2g"]
+# Verify [100] B1g strain does NOT lift s_xz/s_yz obstruction for s+id: B1g x B1g = A1g != A2g
+b1g_x_b1g = {k: irreps["B1g"][k] * irreps["B1g"][k] for k in irreps["A1g"]}
+assert b1g_x_b1g == irreps["A1g"]
+print("  Internal strain check: B1g strain preserves s_xz/s_yz (no Kerr/Hz/dc66); B2g strain breaks s_xz/s_yz (B2g x B1g = A2g).")
 
 # Exact 3-component (D1 in B1g, D2,D3 in A1g) critical-subspace reduction verification
 def solve_3comp(T, eps, Tc_d=1.4243, Tc2=1.20, Tc3=1.20, g23=0.2243,
@@ -288,8 +540,7 @@ def solve_3comp(T, eps, Tc_d=1.4243, Tc2=1.20, Tc3=1.20, g23=0.2243,
             best_f, best_v = res.fun, res.x
     return best_f, best_v
 
-# Analytic projected 2-component parameters for the 3-component model
-c_4d = 0.5 * 1.0
+c_4d = 0.5
 c_4s = 0.5 * (1.0 + 1.0) / 4.0 + (0.1 - 0.05) / 4.0
 c_ds = 0.5 * (0.1 + 0.1)
 c_J = 0.5 * (0.15 + 0.15)
@@ -311,14 +562,12 @@ ehren_3c = dcB1g_3c_ana / (dC0_3c_ana * dTc_de_3c * dT2_de_3c)
 assert abs(ehren_3c - np.sqrt(1 - alpha_3c**2) * np.sqrt(1 - (alpha_3c * xm_3c)**2) / (1 - alpha_3c**2 * xm_3c)) < 1e-12
 assert ehren_3c <= 1.0 + 1e-12
 
-# Full numerical 3-component verification of dC0/Tc0 and dc_B1g(T -> Tc0^-)
 dt_3c = 1e-4
 f1, _ = solve_3comp(1.4243 - dt_3c, 0.0)
 f2, _ = solve_3comp(1.4243 - 2 * dt_3c, 0.0)
 dC0_3c_num = -(f2 - 2.0 * f1) / dt_3c**2
 assert abs(dC0_3c_num - dC0_3c_ana) / dC0_3c_ana < 1e-8
 
-# Check dc_B1g at two temperatures below Tc0 to verify convergence to dcB1g_3c_ana as T -> Tc0^-:
 dc_vals = []
 for dT_sub in [5e-3, 1e-3]:
     de = 1e-5
@@ -326,11 +575,9 @@ for dT_sub in [5e-3, 1e-3]:
     fp, _ = solve_3comp(1.4243 - dT_sub, de)
     fm, _ = solve_3comp(1.4243 - dT_sub, -de)
     dc_vals.append(-(fp - 2.0 * f0 + fm) / de**2)
-# Linear extrapolation to dT_sub -> 0:
 dcB1g_extrap = dc_vals[1] - (dc_vals[0] - dc_vals[1]) / 4.0
 assert abs(dcB1g_extrap - dcB1g_3c_ana) / dcB1g_3c_ana < 1e-4
 
-# Exact Hessian check for arbitrary alpha != 0 at T = T2 (dC_above + dC2 == dC0)
 def exact_2comp_hessian_jumps(alpha, gamma, gp, a_dot=1.0, u=1.0, lam=1.0):
     xm = (1.0 + gamma - gp) / (gamma - gp)
     c2t = -alpha * xm
@@ -360,38 +607,43 @@ def exact_2comp_hessian_jumps(alpha, gamma, gp, a_dot=1.0, u=1.0, lam=1.0):
         assert abs(dC2 / dC1 - r_sl) < 1e-10
     return dC0, dC1, dC2, r_sl
 
-# Verify Hessian identity across alpha != 0 and for the 3-component projection itself
 dC0_h, dC1_h, dC2_h, r_h = exact_2comp_hessian_jumps(alpha_3c, gam_3c, gp_3c, a_dot_eff, u_eff, lam_eff)
 assert abs(dC0_h - dC0_3c_ana) < 1e-11
 for alp_t in [0.0, 0.3, 0.5, -0.5]:
     exact_2comp_hessian_jumps(alp_t, -0.5, 0.02)
 
-# Non-degenerate zero-strain split escape hatch (Tc_d = 0.975 * Tc_s as in 2512.24585 Fig. 5c,o)
 c_eff = (c_ds - c_J) / (2.0 * c_4s)
 T_BTRS_split = (0.975 * 1.4243 - c_eff * 1.4243) / (1.0 - c_eff)
 M_q = np.array([[2.0 * c_4d, c_ds - c_J], [c_ds - c_J, 2.0 * c_4s]])
 dC1_split = 1.0 / (2.0 * c_4s)
 dC_tot_split = np.ones(2) @ np.linalg.inv(M_q) @ np.ones(2)
 dC2_split = dC_tot_split - dC1_split
-# Hydrostatic-pressure non-splitting fine-tuning from 2512.24585 (P = 1.37 GPa, Tc=0.97(2) K, TBTRS=0.91(4) K)
-dT_split_P_bound = (0.97 - 0.91) / 1.37  # 0.0438 K/GPa (44 mK/GPa vs |dTc/dp| = 216 mK/GPa)
+
+# Hydrostatic pressure non-splitting with propagated uncertainties (2512.24585)
+P_val, P_err = 1.37, 0.03
+Tc_P, Tc_P_err = 0.97, 0.02
+Tb_P, Tb_P_err = 0.91, 0.04
+dT_P = Tc_P - Tb_P
+dT_P_err = np.sqrt(Tc_P_err**2 + Tb_P_err**2)
+slope_P = dT_P / P_val
+slope_P_err = np.sqrt((dT_P_err / P_val)**2 + (dT_P * P_err / P_val**2)**2)
+slope_P_95 = slope_P + 1.6448536 * slope_P_err
 
 print(f"\n3-comp critical-subspace reduction: alpha={alpha_3c:.4f}, gam={gam_3c:.4f}, gp={gp_3c:.4f}")
 print(f"  dC0/Tc0: analytic={dC0_3c_ana:.6f} vs 3-comp num={dC0_3c_num:.6f}")
 print(f"  dc_B1g:  analytic={dcB1g_3c_ana:.6f} vs 3-comp extrap={dcB1g_extrap:.6f}, Ehrenfest ratio={ehren_3c:.6f} <= 1")
 print(f"  Finite-strain Hessian jump at T_BTRS: dC2/dC0={dC2_h/dC0_h:.4f}, r_slope={r_h:.4f}")
-print(f"  Non-degenerate zero-strain escape hatch (Tc_d=0.975 Tc_s): T_BTRS={T_BTRS_split:.4f}, "
-      f"dC2/dC1={100*dC2_split/dC1_split:.1f}% (large double jump!)")
-print(f"  Hydrostatic pressure non-splitting constraint (1.37 GPa): |d(Tc_d-Tc_s)/dp| <= {dT_split_P_bound*1e3:.1f} mK/GPa")
+print(f"  Non-degenerate zero-strain benchmark (Tc_d=0.975 Tc_s): T_BTRS={T_BTRS_split:.4f}, dC2/dC1={100*dC2_split/dC1_split:.1f}%")
+print(f"  Hydrostatic pressure splitting (P=1.37(3) GPa): Tc-TBTRS={dT_P*1e3:.0f}+/-{dT_P_err*1e3:.0f} mK -> "
+      f"{slope_P*1e3:.1f}+/-{slope_P_err*1e3:.1f} mK/GPa (95% CL <= {slope_P_95*1e3:.1f} mK/GPa vs |dTc/dp|=216 mK/GPa)")
 
 # =============================================================================
-# PART 3: EXACT muSR-SQUID-STEM CROSS-PROBE BOUNDS
+# PART 3: EXACT ANISOTROPIC 3D STATIC LKT WITH PROPAGATED UNCERTAINTIES
+#         (2611.27240), STEM/WILLA, & NET-FLUX VS COMPENSATED MULTIPOLE SQUID
 # =============================================================================
 print("\n[PART 3] Anisotropic 3D Static LKT (2611.27240), STEM/Willa & SQUID-muSR Bounds")
 print("-" * 78)
 
-# 3.1 Exact 1D integral representation of anisotropic 3D static Lorentzian Kubo-Toyabe G_ZF(t)
-# Verify elementary cosine transform \int_0^inf [rho^2/(1+rho^2)^2] cos(a*rho) d rho = (pi/4)(1-a)exp(-a)
 for a_chk in [0.0, 0.5, 1.5]:
     val_num, _ = (quad(lambda r: r**2 / (1 + r**2)**2, 0.0, np.inf) if a_chk == 0.0
                   else quad(lambda r: r**2 / (1 + r**2)**2, 0.0, np.inf, weight="cos", wvar=a_chk))
@@ -413,7 +665,6 @@ def G_aniso_LKT(t_arr, a_c, eta, pol="c"):
     integrand = (w_par[None, :] + w_perp[None, :] * (1.0 - x) * np.exp(-x)) * inv_S3[None, :]
     return (integrand @ _W_GL) / (eta**2)
 
-# Verify exact isotropic limit eta = 1 and G(0) == 1 for arbitrary eta
 t_fit_grid = np.linspace(0.0, 10.0, 501)
 g_iso_num = G_aniso_LKT(t_fit_grid, 0.03, 1.0, "c")
 g_iso_exact = (1.0 / 3.0) + (2.0 / 3.0) * (1.0 - 0.03 * t_fit_grid) * np.exp(-0.03 * t_fit_grid)
@@ -430,91 +681,154 @@ def fit_aniso_LKT_rate(a_c, eta, pol="c", Tmax=10.0, weighted=True):
                           bounds=(0.0, 5.0 * a_c * max(1.0, eta) + 1e-5), method="bounded")
     return res.x
 
-# Vector-PDF extracted fit curves from 2611.27240 Fig. 3 (cross-checked against Table 1 T_Lambda):
-samples_2611 = [
-    # (name, Tc, Lam0_TF, dLam_TF, Lam0_ZF, dLam_ZF) [all rates in us^-1]
-    ("Sample A", 1.51, 0.01450, 0.01873, 0.01718, 0.02711),
-    ("Sample B", 1.48, 0.01880, 0.02229, 0.03132, 0.03049),
-    ("Sample C", 1.40, 0.01156, 0.02695, 0.01167, 0.04114),
-]
+# Weighted NLLS refits of Eq. (1) (n=2.5 fixed) directly to 104 vector-extracted points
+def eq1_n25(T, lam0, dlam, Tlam):
+    return np.where(T < Tlam, lam0 + dlam * (1.0 - np.clip(T / Tlam, 0.0, 1.0)**2.5), lam0)
 
-print("Residual SC TRSB upper bounds in 2611.27240 Samples A-C (isotropic static LKT):")
-ratios_obs = []
-for sname, tc, l0t, dlt, l0z, dlz in samples_2611:
-    rat_obs = dlz / dlt
-    ratios_obs.append(rat_obs)
+def eq1_free_n(T, lam0, dlam, Tlam, n):
+    return np.where(T < Tlam, lam0 + dlam * (1.0 - np.clip(T / Tlam, 0.0, 1.0)**n), lam0)
+
+print("Weighted NLLS refits to 2611.27240 Fig. 3 (104 vector-extracted points) & 95% CL bounds:")
+ratios_val, ratios_err = [], []
+for sname in ["A", "B", "C"]:
+    sd = KHASANOV_FIG3_DATA[sname]
+    fits = {}
+    for mode in ["TF", "ZF"]:
+        arr = sd[mode]
+        Ts, Ls, Ss = arr[:, 0], arr[:, 1], arr[:, 2]
+        c_l0, c_dl, c_tl = sd[f"curve_{mode}"]
+        popt, pcov_scl = curve_fit(eq1_n25, Ts, Ls, p0=[c_l0, c_dl, c_tl],
+                                   sigma=Ss, absolute_sigma=False, bounds=([0, 0, 0.6], [0.08, 0.08, 1.5]))
+        chi2 = np.sum(((Ls - eq1_n25(Ts, *popt)) / Ss)**2)
+        dof = len(Ts) - 3
+        # Assert reproduction of plotted solid fit curves to < 5e-5 us^-1 and < 0.002 K
+        assert abs(popt[0] - c_l0) < 5e-5, f"{sname} {mode} Lam0 mismatch"
+        assert abs(popt[1] - c_dl) < 5e-5, f"{sname} {mode} dLam mismatch"
+        assert abs(popt[2] - c_tl) < 2e-3, f"{sname} {mode} Tlam mismatch"
+        # Free-n systematic check
+        popt_fn, _ = curve_fit(eq1_free_n, Ts, Ls, p0=[popt[0], popt[1], popt[2], 2.5],
+                               sigma=Ss, absolute_sigma=False, bounds=([0, 0, 0.6, 1.0], [0.08, 0.08, 1.5, 8.0]))
+        fits[mode] = (popt, np.sqrt(np.diag(pcov_scl)), chi2 / dof, popt_fn)
+
+    (l0t, dlt, tlt), (sl0t, sdlt, stlt), c2t, fn_t = fits["TF"]
+    (l0z, dlz, tlz), (sl0z, sdlz, stlz), c2z, fn_z = fits["ZF"]
+
+    rat = dlz / dlt
+    sig_rat = rat * np.sqrt((sdlz / dlz)**2 + (sdlt / dlt)**2)
+    ratios_val.append(rat)
+    ratios_err.append(sig_rat)
+
     R_iso_w = (fit_aniso_LKT_rate(l0t + dlt, 1.0, "c", 10.0, True)
                - fit_aniso_LKT_rate(l0t, 1.0, "c", 10.0, True)) / dlt
-    R_iso_u = (fit_aniso_LKT_rate(l0t + dlt, 1.0, "c", 10.0, False)
-               - fit_aniso_LKT_rate(l0t, 1.0, "c", 10.0, False)) / dlt
-    dL_sc_w = max(0.0, dlz - R_iso_w * dlt)
-    dL_sc_43 = max(0.0, dlz - (4.0 / 3.0) * dlt)
-    B_sc_w = dL_sc_w / (GAMMA_MU * 1e-4)    # Gauss
-    B_sc_43 = dL_sc_43 / (GAMMA_MU * 1e-4)  # Gauss
-    print(f"  {sname} (Tc={tc:.2f} K): dLam_ZF/dLam_TF={rat_obs:.3f} | R_iso(10us,w)={R_iso_w:.4f} (u={R_iso_u:.4f}) "
-          f"-> dLam_SC <= {dL_sc_43:.4f}..{dL_sc_w:.4f} us^-1 (B_SC <= {B_sc_43:.3f}..{B_sc_w:.3f} G)")
+    R_iso_43 = 4.0 / 3.0
 
-mean_rat_2611 = float(np.mean(ratios_obs))
-eta_match_c = brentq(lambda e: (fit_aniso_LKT_rate(0.035, e, "c") - fit_aniso_LKT_rate(0.015, e, "c")) / 0.02 - mean_rat_2611, 1.0, 5.0)
-eta_match_ab = brentq(lambda e: (fit_aniso_LKT_rate(0.035, e, "ab") - fit_aniso_LKT_rate(0.015, e, "ab")) / 0.02 - mean_rat_2611, 1.0, 5.0)
-aniso_at_c = fit_aniso_LKT_rate(0.03, eta_match_c, "ab") / fit_aniso_LKT_rate(0.03, eta_match_c, "c")
-aniso_at_ab = fit_aniso_LKT_rate(0.03, eta_match_ab, "ab") / fit_aniso_LKT_rate(0.03, eta_match_ab, "c")
-print(f"Anisotropic LKT zero-SC-TRSB match to mean ratio {mean_rat_2611:.3f}:")
-print(f"  If P_mu || c:  eta = B_ab/B_c = {eta_match_c:.3f} (predicts Lam_ab/Lam_c = {aniso_at_c:.3f})")
-print(f"  If P_mu || ab: eta = B_ab/B_c = {eta_match_ab:.3f} (predicts Lam_ab/Lam_c = {aniso_at_ab:.3f}, "
-      f"vs 2512.24585 obs 0.77 +/- 0.13)")
+    print(f"  Sample {sname} (Tc={sd['Tc']:.2f} K): "
+          f"dLam_TF={dlt:.5f}({sdlt*1e5:.0f}) [chi2/dof={c2t:.2f}], "
+          f"dLam_ZF={dlz:.5f}({sdlz*1e5:.0f}) [chi2/dof={c2z:.2f}], "
+          f"ratio={rat:.3f}+/-{sig_rat:.3f}")
+    for r_lbl, R_use in [("wtd 10us", R_iso_w), ("early 4/3", R_iso_43)]:
+        mu = dlz - R_use * dlt
+        sig = np.sqrt(sdlz**2 + (R_use * sdlt)**2)
+        ul95_g = mu + 1.6448536 * sig
+        p0 = norm.cdf(-mu / sig)
+        ul95_nn = mu + sig * norm.ppf(p0 + 0.95 * (1.0 - p0))
+        B_mu, B_sig = mu / (GAMMA_MU * 1e-4), sig / (GAMMA_MU * 1e-4)
+        B_ul_g, B_ul_nn = ul95_g / (GAMMA_MU * 1e-4), ul95_nn / (GAMMA_MU * 1e-4)
+        print(f"    [{r_lbl:<9}, R={R_use:.4f}]: dLam_SC={mu:+.4f}+/-{sig:.4f} us^-1 (B={B_mu:+.3f}+/-{B_sig:.3f} G) "
+              f"-> 95% CL <= {ul95_g:.4f}..{ul95_nn:.4f} us^-1 ({B_ul_g:.3f}..{B_ul_nn:.3f} G)")
+    # Reviewer sensitivity check on Sample A: -10% shift in dLam_TF
+    if sname == "A":
+        dL_nom = dlz - R_iso_w * dlt
+        dL_shift = dlz - R_iso_w * (0.90 * dlt)
+        print(f"    [Sensitivity check] -10% shift in Sample A dLam_TF shifts central dLam_SC: "
+              f"{dL_nom:.4f} -> {dL_shift:.4f} us^-1 ({dL_shift/dL_nom:.2f}x, confirming why 95% CL propagation is essential)")
+    # Free-n systematic check
+    dL_fn = fn_z[1] - R_iso_w * fn_t[1]
+    print(f"    [Free-n check] n_TF={fn_t[3]:.2f}, n_ZF={fn_z[3]:.2f} -> central dLam_SC={dL_fn:+.4f} us^-1")
 
-# 3.2 STEM exclusion of Willa et al. (2011.01941) edge-dislocation TRSB
-n_disl_max = 1e11            # m^-2 (2512.24585 STEM bound)
-rho_bar_min = n_disl_max**(-0.5)  # 3.162 um
-print(f"\nWilla et al. (2021) exclusion via STEM n_disl < 1e11 m^-2 (rho_bar > {rho_bar_min*1e6:.2f} um):")
+w_r = 1.0 / np.array(ratios_err)**2
+mean_rat_w = float(np.sum(w_r * np.array(ratios_val)) / np.sum(w_r))
+se_rat_w = float(np.sqrt(1.0 / np.sum(w_r)))
+chi2_rat = float(np.sum(w_r * (np.array(ratios_val) - mean_rat_w)**2))
+print(f"\nCombined ZF/TF ratio (Samples A-C): weighted mean = {mean_rat_w:.3f} +/- {se_rat_w:.3f} (chi2={chi2_rat:.2f}/2 dof)")
+
+for pol in ["c", "ab"]:
+    def f_eta(e):
+        return (fit_aniso_LKT_rate(0.035, e, pol) - fit_aniso_LKT_rate(0.015, e, pol)) / 0.02
+    e_nom = brentq(lambda e: f_eta(e) - mean_rat_w, 0.5, 5.0)
+    e_lo = brentq(lambda e: f_eta(e) - (mean_rat_w - se_rat_w), 0.5, 5.0)
+    e_hi = brentq(lambda e: f_eta(e) - (mean_rat_w + se_rat_w), 0.5, 5.0)
+    an_nom = fit_aniso_LKT_rate(0.03, e_nom, "ab") / fit_aniso_LKT_rate(0.03, e_nom, "c")
+    an_lo = fit_aniso_LKT_rate(0.03, e_hi, "ab") / fit_aniso_LKT_rate(0.03, e_hi, "c")
+    an_hi = fit_aniso_LKT_rate(0.03, e_lo, "ab") / fit_aniso_LKT_rate(0.03, e_lo, "c")
+    print(f"  Aniso LKT zero-SC match (P_mu || {pol:2s}): eta = {e_nom:.3f} +/- {0.5*(e_hi-e_lo):.3f} [{e_lo:.3f}, {e_hi:.3f}] "
+          f"-> Lam_ab/Lam_c = {an_nom:.3f} [{an_lo:.3f}, {an_hi:.3f}]")
+
+# 3.2 STEM bounds on Willa et al. (2011.01941) edge-dislocation TRSB
+n_disl_max = 1e11
+rho_bar_min = n_disl_max**(-0.5)
+print(f"\nWilla et al. (2021) bounds via STEM n_disl < 1e11 m^-2 (rho_bar > {rho_bar_min*1e6:.2f} um):")
 for lbl, ell in [("25*b (31.8 nm)", 25 * C_LAT), ("xi_ab (66 nm)", XI_AB), ("3*xi_ab (198 nm)", 3 * XI_AB)]:
     print(f"  ell={lbl:<16}: T_TRSB/T_TRSB* <= {ell/rho_bar_min:.4f}, f_core <= {100*np.pi*ell**2*n_disl_max:.3f}%")
 f_meissner_disl = np.pi * LAM_AB**2 * n_disl_max
 print(f"  Meissner flux-tube volume fraction pi*lam_ab^2*n_disl <= {100*f_meissner_disl:.3f}%, "
       f"exp(-rho_bar/(2*lam_ab)) = {np.exp(-0.5*rho_bar_min/LAM_AB):.2e}")
 
-# 3.3 Exact Meissner-screened scanning SQUID vs muSR bounds (Hicks 2010 Eq. 1)
-R_SQ = 1.6e-6  # m (3.2 um diameter pickup loop)
-Phi_rms_excess = np.sqrt(0.06**2 - 0.05**2) * 1e-3 * PHI_0  # 0.03317 mPhi_0
-Phi_rms_total = 0.06e-3 * PHI_0                             # 0.060 mPhi_0
+# 3.3 Exact Meissner-screened scanning SQUID: net-flux sources vs. compensated multipoles
+R_SQ = 1.6e-6
+Phi_rms_excess = np.sqrt(0.06**2 - 0.05**2) * 1e-3 * PHI_0
+Phi_rms_total = 0.06e-3 * PHI_0
 
-def transfer_vortex(k, z, R=R_SQ, lam=LAM_AB):
+def transfer_base(k, z, R=R_SQ, lam=LAM_AB):
     K = np.sqrt(k*k + 1.0 / (lam*lam))
     kr = k * R
     loop_f = 1.0 if kr < 1e-8 else 2.0 * j1(kr) / kr
-    return np.pi * R*R * loop_f * (K / (k + K)) * np.exp(-k * z) / (1.0 + (k * lam)**2)
+    return np.pi * R*R * loop_f * (K / (k + K)) * np.exp(-k * z)
+
+def transfer_vortex(k, z, R=R_SQ, lam=LAM_AB):
+    return transfer_base(k, z, R, lam) / (1.0 + (k * lam)**2)
 
 def vortex_flux(r, z):
     val, _ = quad(lambda k: (k / (2.0 * np.pi)) * j0(k * r) * transfer_vortex(k, z), 0.0, 20.0 / z, limit=200)
     return val
 
-# Single-vortex calibration at z = 1.6 um (Hicks observed 0.25 Phi_0 peak, 3.8 um FWHM)
 v_peak_16 = vortex_flux(0.0, 1.6e-6)
 v_fwhm_16 = 2.0 * brentq(lambda r: vortex_flux(r, 1.6e-6) - 0.5 * v_peak_16, 0.0, 10e-6) * 1e6
 assert abs(v_peak_16 - 0.25) < 0.01 and abs(v_fwhm_16 - 3.8) < 0.25
 print(f"\nHicks single-vortex calibration (z=1.6 um): peak={v_peak_16:.4f} Phi_0, FWHM={v_fwhm_16:.2f} um")
 
-# Test 2512.24585 flux-source parameterization (dLam = 0.02 us^-1, Phi_s = 0.01 Phi_0)
 dLam_ref = 0.02
 Phi_s_2512 = 0.01 * PHI_0
 n_s_2512 = dLam_ref / (GAMMA_MU * Phi_s_2512)
-print(f"2512.24585 flux-source model (dLam=0.02 us^-1, Phi_s=0.01 Phi_0): "
+print(f"2512.24585 line 147 net-flux parameterization (dLam=0.02 us^-1, Phi_s=0.01 Phi_0): "
       f"n_s={n_s_2512:.3e} m^-2, d_eff={n_s_2512**(-0.5)*1e6:.3f} um")
+
 for z_um in [1.5, 2.0]:
     z = z_um * 1e-6
     I_mono, _ = quad(lambda k: (k / (2.0 * np.pi)) * transfer_vortex(k, z)**2, 0.0, 20.0 / z, limit=200)
-    rms_pred = np.sqrt(n_s_2512 * I_mono) * Phi_s_2512
+    # Flux-compensated 2D multipoles (zero net flux required by fluxoid quantization for non-topological defects):
+    # m=0 coaxial core-ring: B_tilde(k) = Phi_core * (k*lam)^2 / (1 + k^2*lam^2)^2
+    # m=2 B1g cloverleaf quadrupole (s+id defect): additional factor <cos^2(2 phi)> = 1/2 in power
+    I_comp0, _ = quad(lambda k: (k / (2.0 * np.pi)) * (transfer_base(k, z) * (k*LAM_AB)**2 / (1.0 + (k*LAM_AB)**2)**2)**2,
+                      0.0, 20.0 / z, limit=200)
+    I_quad = 0.5 * I_comp0
+    rms_mono = np.sqrt(n_s_2512 * I_mono) * Phi_s_2512
+    rms_comp0 = np.sqrt(n_s_2512 * I_comp0) * Phi_s_2512
+    rms_quad = np.sqrt(n_s_2512 * I_quad) * Phi_s_2512
     Phi_s_max_ex = (Phi_rms_excess**2) / ((dLam_ref / GAMMA_MU) * I_mono)
     Phi_s_max_tot = (Phi_rms_total**2) / ((dLam_ref / GAMMA_MU) * I_mono)
     d_eff_max_ex = (dLam_ref / (GAMMA_MU * Phi_s_max_ex))**(-0.5)
     d_eff_max_tot = (dLam_ref / (GAMMA_MU * Phi_s_max_tot))**(-0.5)
-    print(f"  z={z_um:.1f} um: sqrt(I_mono)={np.sqrt(I_mono)*1e6:.3f} um, predicted rms={rms_pred/PHI_0*1e3:.2f} mPhi_0 "
-          f"({rms_pred/Phi_rms_excess:.0f}x excess, {rms_pred/Phi_rms_total:.0f}x total)")
-    print(f"    Flux-source limits: excess -> Phi_s<={Phi_s_max_ex/PHI_0:.2e} Phi_0 (d_eff<={d_eff_max_ex*1e9:.1f} nm); "
+    print(f"  z={z_um:.1f} um: sqrt(I_mono)={np.sqrt(I_mono)*1e6:.3f} um")
+    print(f"    Net-flux monopole (0.01 Phi_0): rms={rms_mono/PHI_0*1e3:.2f} mPhi_0 "
+          f"({rms_mono/Phi_rms_excess:.0f}x excess, {rms_mono/Phi_rms_total:.0f}x total)")
+    print(f"    Net-flux limits: excess -> Phi_s<={Phi_s_max_ex/PHI_0:.2e} Phi_0 (d_eff<={d_eff_max_ex*1e9:.1f} nm); "
           f"total -> Phi_s<={Phi_s_max_tot/PHI_0:.2e} Phi_0 (d_eff<={d_eff_max_tot*1e9:.1f} nm)")
+    print(f"    Compensated 2D multipoles (Phi_net=0, same core scale 0.01 Phi_0): "
+          f"m=0 core-ring rms={rms_comp0/PHI_0*1e3:.3f} mPhi_0 ({np.sqrt(I_mono/I_comp0):.1f}x suppressed); "
+          f"m=2 cloverleaf rms={rms_quad/PHI_0*1e3:.3f} mPhi_0 ({np.sqrt(I_mono/I_quad):.1f}x suppressed)")
 
-# Exact Meissner-screened 3D random dipole SQUID rms & Walstedt-Walker check
+# Exact Meissner-screened 3D random dipoles & Walstedt-Walker check
 def dipole_squid_rms(n_3D, m_mag, z, R=R_SQ, lam=LAM_AB):
     mz2 = (m_mag**2) / 3.0
     def integ(k):
@@ -526,9 +840,6 @@ def dipole_squid_rms(n_3D, m_mag, z, R=R_SQ, lam=LAM_AB):
     val, _ = quad(integ, 0.0, 20.0 / z, limit=200)
     return np.sqrt(n_3D * mz2 * val)
 
-# Verify asymptotic point-sensor Bluhm (2007) Eq. 15 / Hicks (2010) Eq. 2 prefactor = 15*pi/2 in Gaussian units:
-# In SI for z-aligned dipole (mz2=1), <B_z^2> = \int (k dk / 2*pi) [MU_0 k^2 / (k+K)]^2 / (2K) exp(-2kz)
-# In z >> lam limit, coeff is (15 / (32*pi)) * MU_0^2 * lam^3 / z^6; in Gaussian units (MU_0 -> 4*pi) = 15*pi/2!
 assert abs((15.0 / (32.0 * np.pi)) * (4.0 * np.pi)**2 - 15.0 * np.pi / 2.0) < 1e-12
 
 c_800ppm = 800e-6
@@ -558,20 +869,20 @@ for z_um in [1.5, 2.0]:
 print("\n[PART 4] Josephson Microring Electrodynamics (2504.19361) & Polar Kerr Skin Depth")
 print("-" * 78)
 
-B_MS = 10.0           # G (Matsumoto-Sigrist edge field)
-B_HICKS = 0.02        # G (Hicks 2010: 0.2% of MS)
+B_HICKS = 0.02        # G (Hicks 2010: 0.2% of 10 G MS)
 B_ZLI = 0.56e-3       # G (Z. Li 2026: 0.56 mG)
 I_SR_LAYER = 2.6e-6   # A/layer (Stone-Roy limit)
-F_COND_0 = 159.0      # J/m^3 (gives B_c(0) = 20.0 mT, matching experimental 19.4-23 mT)
-B_C0 = np.sqrt(2.0 * MU_0 * F_COND_0)
+F_COND_0 = 159.0      # J/m^3 (B_c(0) = 20.0 mT)
 
+# Ring parameters from 2504.19361 Table S1 + vector-extracted Fig. S8 (Mobile_domains_V3.pdf, T=800 mK):
+# (name, Din, Dout, t, Tc, Ic_800mK, Ic_1K, phi_nom, phi_lo, phi_hi, dB_obs, B_half, T_m)
 ring_data = [
-    ("Ring 1", 0.486e-6, 1.01e-6, 0.25e-6, 1.40, 80e-6, 0.24, 4.7e-3, 1.7e-3, 0.80),
-    ("Ring 2", 0.608e-6, 1.20e-6, 0.45e-6, 1.35, 68e-6, 0.16, 3.2e-3, 1.4e-3, 0.80),
-    ("Ring 3", 0.531e-6, 1.26e-6, 0.70e-6, 1.50, 70e-6, None, None,   None,   0.80),
+    ("Ring 1", 0.486e-6, 1.01e-6, 0.25e-6, 1.40,  80e-6, 80e-6, 0.24, 0.21, 0.28, 4.79e-3, 1.78e-3, 0.80),
+    ("Ring 2", 0.608e-6, 1.20e-6, 0.45e-6, 1.35, 136e-6, 68e-6, 0.16, 0.10, 0.29, 3.37e-3, 1.46e-3, 0.80),
+    ("Ring 3", 0.531e-6, 1.26e-6, 0.70e-6, 1.50,  70e-6, 70e-6, None, None, None, None,    None,    0.80),
 ]
 
-for name, Din, Dout, t, Tc, Ic, phi_max, dB_obs, B_half, T_m in ring_data:
+for name, Din, Dout, t, Tc, Ic_800, Ic_1K, phi_n, phi_lo, phi_hi, dB_obs, B_half, T_m in ring_data:
     r_in, r_out = 0.5 * Din, 0.5 * Dout
     r_avg, w = 0.5 * (r_in + r_out), r_out - r_in
     A_eff = np.pi * r_in * r_out
@@ -581,29 +892,36 @@ for name, Din, Dout, t, Tc, Ic, phi_max, dB_obs, B_half, T_m in ring_data:
     L_geo = MU_0 * r_avg * (np.log(8.0 * r_avg / r_gmd) - 2.0)
     L_kin_T = MU_0 * lam_T**2 * (2.0 * np.pi * r_avg) / (w * t)
     L_tot = L_geo + L_kin_T
-    beta_L = 2.0 * L_tot * (0.5 * Ic) / PHI_0
+    beta_L = 2.0 * L_tot * (0.5 * Ic_800) / PHI_0
     N_lay = t / D_LAYER
     print(f"  {name}: A_eff={A_eff*1e12:.4f} um^2, dB_geom={dB_geom*1e3:.2f} mT, "
-          f"L_geo={L_geo*1e12:.2f} pH, L_kin={L_kin_T*1e12:.2f} pH, L_tot={L_tot*1e12:.2f} pH, beta_L={beta_L:.3f}")
-    if phi_max is not None:
-        Phi_int = phi_max * PHI_0
-        B_int_geom_G = (Phi_int / A_eff) * 1e4
-        B_int_obs_G = (phi_max * dB_obs) * 1e4
-        I_geo = Phi_int / L_geo
-        I_tot = Phi_int / L_tot
+          f"L_geo={L_geo*1e12:.2f} pH, L_kin={L_kin_T*1e12:.2f} pH, L_tot={L_tot*1e12:.2f} pH, beta_L(800mK)={beta_L:.3f}")
+    if phi_n is not None:
+        B_obs_n = (phi_n * dB_obs) * 1e4
+        B_obs_lo, B_obs_hi = (phi_lo * dB_obs) * 1e4, (phi_hi * dB_obs) * 1e4
+        B_geo_n = (phi_n * PHI_0 / A_eff) * 1e4
+        B_geo_lo, B_geo_hi = (phi_lo * PHI_0 / A_eff) * 1e4, (phi_hi * PHI_0 / A_eff) * 1e4
+        I_geo_n = phi_n * PHI_0 / L_geo
+        I_geo_lo = phi_lo * PHI_0 / L_geo
+        I_tot_n = phi_n * PHI_0 / L_tot
+        I_tot_lo = phi_lo * PHI_0 / L_tot
         V_ring = np.pi * (r_out**2 - r_in**2) * t
         red_t = (1.0 - (T_m / Tc)**2)**2
         E_Z_Hicks = (B_HICKS * 1e-4 * B_half / MU_0) * V_ring
         E_Z_ZLi = (B_ZLI * 1e-4 * B_half / MU_0) * V_ring
         E_DW = F_COND_0 * red_t * (XI_AB * w * t)
-        E_J = PHI_0 * (0.5 * Ic) / (2.0 * np.pi)
-        print(f"    Prong 1 (flux): B_int = {B_int_obs_G:.1f} (obs period) to {B_int_geom_G:.1f} G (A_eff) "
-              f"[{B_int_obs_G/B_HICKS:.0f}x-{B_int_geom_G/B_HICKS:.0f}x Hicks; "
-              f"{B_int_obs_G/B_ZLI:.0f}x-{B_int_geom_G/B_ZLI:.0f}x Z.Li]")
-        print(f"                    I_geo={I_geo*1e6:.0f} uA ({I_geo/Ic:.1f}x Ic, {100*I_geo/(N_lay*I_SR_LAYER):.1f}% SR); "
-              f"I_tot={I_tot*1e6:.0f} uA ({I_tot/Ic:.1f}x Ic, {100*I_tot/(N_lay*I_SR_LAYER):.1f}% SR)")
-        print(f"    Prong 2 (Zeeman vs barriers): E_Z(Hicks)={E_Z_Hicks/K_B:.1f} K, E_Z(Z.Li)={E_Z_ZLi/K_B:.2f} K "
-              f"vs E_J={E_J/K_B:.1f} K ({E_J/E_Z_Hicks:.0f}x Hicks / {E_J/E_Z_ZLi:.0f}x Z.Li), "
+        E_J_800 = PHI_0 * (0.5 * Ic_800) / (2.0 * np.pi)
+        E_J_1K = PHI_0 * (0.5 * Ic_1K) / (2.0 * np.pi)
+        print(f"    Prong 1 (flux, Phi_int={phi_n:.2f} [{phi_lo:.2f}..{phi_hi:.2f}] Phi_0): "
+              f"B_int = {B_obs_n:.1f} [{B_obs_lo:.1f}..{B_obs_hi:.1f}] G (obs dB={dB_obs*1e3:.2f} mT) to "
+              f"{B_geo_n:.1f} [{B_geo_lo:.1f}..{B_geo_hi:.1f}] G (A_eff)")
+        print(f"            ratios vs Hicks (0.02 G): {B_obs_n/B_HICKS:.0f}x-{B_geo_n/B_HICKS:.0f}x "
+              f"(1-sig low >= {B_obs_lo/B_HICKS:.0f}x); vs Z.Li (0.56 mG): {B_obs_n/B_ZLI:.0f}x-{B_geo_n/B_ZLI:.0f}x")
+        print(f"            I_geo={I_geo_n*1e6:.0f} uA (1-sig low {I_geo_lo*1e6:.0f} uA; {I_geo_n/Ic_800:.1f}x Ic_800mK, "
+              f"{100*I_geo_n/(N_lay*I_SR_LAYER):.1f}% SR); I_tot={I_tot_n*1e6:.0f} uA ({I_tot_n/Ic_800:.1f}x Ic_800mK, {I_tot_n/Ic_1K:.1f}x Ic_1K)")
+        print(f"    Prong 2 (Zeeman at B_half={B_half*1e3:.2f} mT vs barriers): "
+              f"E_Z(Hicks)={E_Z_Hicks/K_B:.1f} K, E_Z(Z.Li)={E_Z_ZLi/K_B:.2f} K vs "
+              f"E_J(800mK)={E_J_800/K_B:.1f} K ({E_J_800/E_Z_Hicks:.0f}x Hicks / {E_J_800/E_Z_ZLi:.0f}x Z.Li), "
               f"E_DW={E_DW/K_B:.0f} K ({E_DW/E_Z_Hicks:.0f}x Hicks / {E_DW/E_Z_ZLi:.0f}x Z.Li)")
 
 # Polar Kerr optical skin depth at lambda = 1550 nm (Xia et al. PRL 2006, R=60%, |n_tilde|=3)

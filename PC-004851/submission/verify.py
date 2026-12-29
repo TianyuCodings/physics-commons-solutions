@@ -6,27 +6,36 @@ and collisionless kinetic local scales in solar flares.
 
 Uses Python 3 stdlib + numpy + scipy ONLY (no network calls).
 Verifies five core blocks:
-  1. Exact coronal scale-hierarchy identities and critical-beta Dreicer/kinetic
+  1. Coronal scale-hierarchy identities and critical-beta Dreicer/kinetic
      ordering across 6 published coronal/solar-flare parameter benchmarks.
-  2. Exact 4th-order KREHM/two-fluid spectral tearing eigenvalue solver (stretched
-     Chebyshev collocation + asymptotic Robin BCs) vs. exact depressed cubic,
-     exact asymptotic prefactors across Regimes I-IV, and 4-regime ideal-tearing
-     quadruple-point continuity at (P_sc, P_de) = (1, 1).
+  2. 4th-order KREHM/two-fluid spectral tearing eigenvalue solver (stretched
+     Chebyshev collocation + asymptotic Robin BCs) vs. depressed cubic,
+     asymptotic prefactors across Regimes I-IV (confirming Del Sarto et al.
+     2016's inertial peak ~0.39 and proving c_IV = c_I^2), exact 2D-to-1D
+     ideal-tearing reduction theorem at S_eff = S/(1 + P_de^2), and full 2D
+     verification of the parameter-free composite ideal-tearing law vs.
+     piecewise asymptotic limits across all 4 corners, all 4 boundaries, and
+     the quadruple point (P_sc, P_de) = (1, 1) at S = 1e8, 1e10, 1e12.
   3. Thermally coupled dynamic thinning (Spitzer resistivity + flux-limited
      Braginskii parallel conduction) + 4-regime Fourier characteristic advection
      (generalizing Huang-Comisso-Bhattacharjee 2017 & Stanier et al. 2019), plus
-     regime-switching Tenerani & Shibata recursive cascades down to kinetic/
-     super-Dreicer switch-on.
+     regime-switching Tenerani & Shibata recursive cascades on all 6 Check-1
+     coronal benchmarks (2-3 steps for Tenerani, 3-6 steps for Shibata).
   4. Steady-state energy-conserving Collisional-Fermi Fokker-Planck solver
      (conservative log-energy Chang-Cooper discretization with Q_coll(T_th)=0):
-     conservation, exact collisionless incomplete-gamma limit, exact two-term
-     Kramers-Fermi barrier expansion, single-scale collisional obstruction,
-     sensitivity to (r_i/L, R_kin), and comparison vs. Yin et al. (2024) Table 2.
+     conservation, collisionless incomplete-gamma limit, two-term Kramers-Fermi
+     barrier expansion, single-scale collisional obstruction, sensitivity to
+     (r_i/L, R_kin), and comparison vs. Yin et al. (2024) Table 2.
   5. 1+1D multiscale inverse-cascade Collisional-Fermi Fokker-Planck PDE along
      self-similar plasmoid coalescence r(tau) = r_0 exp(tau), proving the sharp
      escape-vs-recapture bifurcation at b_g^crit = 1 and verifying grid
      convergence + scale-invariant mesoscale injection (L_sub <= L_CF).
 """
+
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
+os.environ.setdefault("MKL_NUM_THREADS", "4")
 
 import time
 import numpy as np
@@ -48,6 +57,18 @@ K_B = 1.380649e-16           # erg/K
 EV_ERG = 1.602176634e-12     # erg/eV
 
 C_DE_S_EXACT = (Gamma(0.25) / (np.pi * Gamma(0.75))) ** 2  # Porcelli pure-de small-Delta' constant
+C_I_ASYMP = 0.623491          # High-Sa Harris-sheet MHD peak prefactor (c_I^2 = 0.38874 = c_IV)
+C_I_IT = C_I_ASYMP ** (2.0 / 3.0)       # 0.72983 (exact asymptotic Regime I & IV ideal-tearing prefactor)
+C_II_IT = (2.0 / np.pi) ** (1.0 / 3.0)  # 0.86025 (exact asymptotic Regime II & III ideal-tearing prefactor)
+
+CORONAL_BENCHMARKS = [
+    ("Pucci+17 Corona (1 MK, 100G, bg=1.0)",        2e9, 1e9,  100.0, 1.0,  1.0e6),
+    ("Uzdensky+16 Pre-Flare (1 MK, 100G, bg=0.3)",  1e9, 1e10, 100.0, 0.3,  1.0e6),
+    ("Ji+11 Corona (200 eV, BR=20G, bg=10)",        1e9, 1e9,  20.0,  10.0, 200.0 * EV_ERG / K_B),
+    ("Da+26 Hot-Onset (12 MK, 60G, bg=0.8)",        1e9, 1e10, 60.0,  0.8,  1.2e7),
+    ("Yin+24/Arnold+21 Core (20 MK, 60G, bg=0.25)", 1e9, 1e10, 60.0,  0.25, 2.0e7),
+    ("X8.2 Sept 10 2017 (2.5 keV, 50G, bg=0.3)",    1e9, 1e10, 50.0,  0.3,  2500.0 * EV_ERG / K_B),
+]
 
 
 # ==============================================================================
@@ -91,27 +112,16 @@ def verify_block1():
     print("=" * 84)
     print("CHECK 1: Coronal Scale Hierarchy & Critical-Beta Dreicer/Kinetic Ordering")
     print("=" * 84)
-    benchmarks = [
-        ("Pucci+17 Corona (1 MK, 100G, bg=1.0)",        2e9, 1e9,  100.0, 1.0,  1.0e6),
-        ("Uzdensky+16 Pre-Flare (1 MK, 100G, bg=0.3)",  1e9, 1e10, 100.0, 0.3,  1.0e6),
-        ("Ji+11 Corona (200 eV, BR=20G, bg=10)",        1e9, 1e9,  20.0,  10.0, 200.0 * EV_ERG / K_B),
-        ("Da+26 Hot-Onset (12 MK, 60G, bg=0.8)",        1e9, 1e10, 60.0,  0.8,  1.2e7),
-        ("Yin+24/Arnold+21 Core (20 MK, 60G, bg=0.25)", 1e9, 1e10, 60.0,  0.25, 2.0e7),
-        ("X8.2 Sept 10 2017 (2.5 keV, 50G, bg=0.3)",    1e9, 1e10, 50.0,  0.3,  2500.0 * EV_ERG / K_B),
-    ]
     max_id_err = 0.0
     max_pde_err = 0.0
     max_beta_err = 0.0
     print(f"{'Benchmark':44s} | {'S':>8} | {'Kn':>8} | {'beta_e':>8} | {'a_D/rho_s':>9} | {'P_sc':>6} | {'P_de':>6} | {'Order'}")
-    for name, L, n, B0, bg, T_K in benchmarks:
+    for name, L, n, B0, bg, T_K in CORONAL_BENCHMARKS:
         p = coronal_plasma(L, n, B0, bg, T_K)
-        # Exact Identity 1: S = (1/(0.51*sqrt(beta_e))) * sqrt(mp/me) * (L/di)^2 * Kn
         S_id = (1.0 / (0.51 * np.sqrt(p["beta_e"]))) * np.sqrt(M_P / M_E) * ((L / p["di"]) ** 2) * p["Kn"]
         max_id_err = max(max_id_err, abs(p["S"] - S_id) / p["S"])
-        # Exact Identity 2: P_de^2 == 1 / (0.51 * nu_ei * tau_A)
         Pde_sq_id = 1.0 / (0.51 * p["nu_ei"] * p["tau_A"])
         max_pde_err = max(max_pde_err, abs(p["P_de"] ** 2 - Pde_sq_id) / Pde_sq_id)
-        # Exact Identity 3: a_D / rho_s == beta_e*^(D-rhos) / beta_e
         beta_D_rhos = 1.02 * np.sqrt((M_E / M_P) * (1.0 + bg ** 2))
         max_beta_err = max(max_beta_err, abs((p["a_D"] / p["rho_s"]) - (beta_D_rhos / p["beta_e"])) / (p["a_D"] / p["rho_s"]))
         order = "a_D>rho_s" if p["a_D"] > p["rho_s"] else "rho_s>a_D"
@@ -129,7 +139,8 @@ def verify_block1():
 
 
 # ==============================================================================
-# BLOCK 2: Exact 4th-Order KREHM/Two-Fluid Tearing Eigenvalue Solver & 4 Regimes
+# BLOCK 2: 4th-Order KREHM/Two-Fluid Spectral Tearing Eigenvalue Solver,
+#          2D-to-1D Reduction Theorem & Smooth Composite Ideal-Tearing Law
 # ==============================================================================
 def cheb_diff(N):
     j = np.arange(N + 1)
@@ -196,7 +207,7 @@ def solve_tearing_ode(Sa, k, rhos=0.0, de=0.0, N=72, x0=None, Xmax=10.0):
 
 
 def solve_depressed_cubic_sc_cl(Sa, k, rhos, de):
-    """Exact unique positive root of g^3 - (C_k * de)^2 g - C_k^2 / Sa = 0, C_k = (2/pi)*rhos*(1-k^2)."""
+    """Unique positive root of g^3 - (C_k * de)^2 g - C_k^2 / Sa = 0, C_k = (2/pi)*rhos*(1-k^2)."""
     Ck = (2.0 / np.pi) * rhos * (1.0 - k ** 2)
     pc = (Ck * de) ** 2
     qc = (Ck ** 2) / Sa if Sa < 1e25 else 0.0
@@ -235,12 +246,71 @@ def gamma_4reg_uniform(Sa, k, rhos, de):
     return float((g_mhd ** 2 + g_de ** 2 + g_rhos ** 2) ** 0.5)
 
 
+def eps_IT_composite(S, P_sc, P_de):
+    """Parameter-free smooth composite ideal-tearing aspect ratio obeying exact 2D->1D reduction."""
+    return float(
+        (S ** (-1.0 / 3.0))
+        * (((C_I_ASYMP ** 4) * ((1.0 + P_de ** 2) ** 2) + (4.0 / (np.pi ** 2)) * (P_sc ** 2) * (1.0 + P_de ** 2)) ** (1.0 / 6.0))
+    )
+
+
+def eps_IT_piecewise(S, P_sc, P_de):
+    """Asymptotic four-quadrant ideal-tearing limits (discontinuous by 17.9% across I/II and III/IV)."""
+    if P_sc <= 1.0 and P_de <= 1.0:
+        return float(C_I_IT * (S ** (-1.0 / 3.0)))
+    if P_sc > 1.0 and P_de <= 1.0:
+        return float(C_II_IT * (P_sc ** (1.0 / 3.0)) * (S ** (-1.0 / 3.0)))
+    if P_sc > P_de and P_de > 1.0:
+        return float(C_II_IT * ((P_sc * P_de) ** (1.0 / 3.0)) * (S ** (-1.0 / 3.0)))
+    return float(C_I_IT * (P_de ** (2.0 / 3.0)) * (S ** (-1.0 / 3.0)))
+
+
+def max_gamma_tauA_ode(eps, S, P_sc, P_de, N=68, k_guess=None):
+    """Return (max_k gamma(k)*tau_A, k_m*a) from the full 4th-order spectral eigenvalue solver."""
+    Sa = eps * S
+    rhos = (P_sc * (S ** -0.5)) / eps
+    de = (P_de * (S ** -0.5)) / eps
+    if k_guess is None:
+        S_eff = S / (1.0 + P_de ** 2)
+        km_1 = 1.3596 * ((eps * S_eff) ** -0.25)
+        km_2 = 5.0 * ((max(rhos, 1e-12)) ** (1.0 / 9.0)) * ((eps * S_eff) ** (-2.0 / 9.0)) if rhos > 0 else km_1
+        lo = max(1e-4, min(km_1, km_2) * 0.2)
+        hi = min(0.8, max(km_1, km_2) * 3.0)
+    else:
+        lo = max(1e-4, k_guess * 0.7)
+        hi = min(0.8, k_guess * 1.4)
+    res = minimize_scalar(
+        lambda lk: -solve_tearing_ode(Sa, np.exp(lk), rhos=rhos, de=de, N=N),
+        bounds=(np.log(lo), np.log(hi)),
+        method="bounded",
+        options={"xatol": 2e-3}
+    )
+    return (-res.fun) / eps, float(np.exp(res.x))
+
+
+def solve_eps_IT_ode(S, P_sc, P_de, N=68):
+    """Solve max_k gamma(k)*tau_A = 1 directly from the 4th-order spectral ODE via secant iteration."""
+    le0 = np.log(eps_IT_composite(S, P_sc, P_de))
+    g0, km = max_gamma_tauA_ode(np.exp(le0), S, P_sc, P_de, N=N)
+    f0 = np.log(g0)
+    le1 = le0 + f0 / 2.0
+    g1 = g0
+    for _ in range(5):
+        g1, km = max_gamma_tauA_ode(np.exp(le1), S, P_sc, P_de, N=N, k_guess=km)
+        f1 = np.log(g1)
+        if abs(f1) < 1e-4:
+            return float(np.exp(le1)), km, float(g1)
+        slope = (f1 - f0) / (le1 - le0)
+        le0, f0 = le1, f1
+        le1 = le1 - f1 / slope
+    return float(np.exp(le1)), km, float(g1)
+
+
 def verify_block2():
     print("=" * 84)
-    print("CHECK 2: 4th-Order KREHM/Two-Fluid Spectral ODE vs. Depressed Cubic & 4-Regime Law")
+    print("CHECK 2: 4th-Order KREHM/Two-Fluid Spectral ODE, 2D->1D Reduction & Composite Law")
     print("=" * 84)
-    # 2a. Asymptotic limits & spectral convergence (N=72 vs N=92)
-    # Regime I (MHD): Sa = 1e8 -> g_m = 0.623 Sa^-1/2, k_m = 1.358 Sa^-1/4
+    # 2a. Asymptotic limits & spectral convergence
     km_I_th = 1.358 * (1e8 ** (-0.25))
     gm_I_th = 0.623 * (1e8 ** (-0.5))
     res_I = minimize_scalar(lambda lk: -solve_tearing_ode(1e8, np.exp(lk), 0.0, 0.0, N=72),
@@ -252,7 +322,16 @@ def verify_block2():
     print(f"  Regime I  (MHD, Sa=1e8):         g_ode={gI:.6e} vs 0.623*Sa^-1/2={gm_I_th:.6e} (err={100*err_I:.3f}%, N72/92={conv_I:.2e})")
     assert err_I < 0.003 and conv_I < 1e-6
 
-    # Regime II (SC rhos): Sa=1e9, rhos=0.10 (rhos/d_eta = 46.4) -> g_m -> (2/pi)^(2/3) rhos^(2/3) Sa^(-1/3)
+    # High-Sa asymptotic constant c_I -> c_I^2 = c_IV
+    km_I12 = 1.3596 * (1e12 ** (-0.25))
+    res_I12 = minimize_scalar(lambda lk: -solve_tearing_ode(1e12, np.exp(lk), 0.0, 0.0, N=88),
+                              bounds=(np.log(0.8 * km_I12), np.log(1.2 * km_I12)),
+                              method="bounded", options={"xatol": 1e-6})
+    kI12, gI12 = np.exp(res_I12.x), -res_I12.fun
+    cI_12 = gI12 * (1e12 ** 0.5)
+    ckI_12 = kI12 * (1e12 ** 0.25)
+
+    # Regime II (SC rhos)
     gm_II_th = ((2.0 / np.pi) ** (2.0 / 3.0)) * (0.10 ** (2.0 / 3.0)) * (1e9 ** (-1.0 / 3.0))
     res_II = minimize_scalar(lambda lk: -solve_tearing_ode(1e9, np.exp(lk), 0.10, 0.0, N=76),
                              bounds=(np.log(0.01), np.log(0.20)), method="bounded")
@@ -264,7 +343,7 @@ def verify_block2():
     print(f"  Regime II (SC, Sa=1e9, rs=0.1):  g_ode={gII:.6e} vs (2/pi)^(2/3)={gm_II_th:.6e} (err={100*err_II:.3f}%, N80/100={conv_II:.2e})")
     assert err_II < 0.015 and conv_II < 1e-4
 
-    # Regime II <-> III Transition (gamma ~ nu_ei*): Sa=1e8, rhos=0.10, de=0.005 -> exact depressed cubic!
+    # Regime II <-> III Transition (gamma ~ nu_ei*): depressed cubic
     res_II_III = minimize_scalar(lambda lk: -solve_tearing_ode(1e8, np.exp(lk), 0.10, 0.005, N=76),
                                  bounds=(np.log(0.03), np.log(0.25)), method="bounded")
     k23, g23 = np.exp(res_II_III.x), -res_II_III.fun
@@ -274,7 +353,7 @@ def verify_block2():
     print(f"  II<->III  (Sa=1e8,rs=0.1,de=5m): g_ode={g23:.6e}, cubic={g23_cubic:.6e}, uniform={g23_uni:.6e} (err={100*err_23:.3f}%)")
     assert err_23 < 0.015
 
-    # Regime III (CL rhos+de): Sa=inf, rhos=0.10, de=0.002 -> (2/pi)*de*rhos
+    # Regime III (CL rhos+de)
     gm_III_th = (2.0 / np.pi) * 0.002 * 0.10
     res_III = minimize_scalar(lambda lk: -solve_tearing_ode(1e30, np.exp(lk), 0.10, 0.002, N=80, x0=0.0006),
                               bounds=(np.log(0.02), np.log(0.20)), method="bounded")
@@ -283,54 +362,109 @@ def verify_block2():
     gIII_100 = solve_tearing_ode(1e30, kIII, 0.10, 0.002, N=100, x0=0.0006)
     err_III = abs(gIII / gm_III_th - 1.0)
     conv_III = abs(gIII - gIII_100) / gIII
-    print(f"  Regime III(CL, rs=0.1, de=0.002):g_ode={gIII:.6e} vs (2/pi)*de*rs={gm_III_th:.6e} (err={100*err_III:.3f}%, N84/100={conv_III:.2e})")
+    kIII_ratio = kIII / ((0.002 ** (1.0 / 3.0)) * (0.10 ** (1.0 / 6.0)))
+    print(f"  Regime III(CL, rs=0.1, de=0.002):g_ode={gIII:.6e} vs (2/pi)*de*rs={gm_III_th:.6e} (err={100*err_III:.3f}%, km/(de^1/3 rs^1/6)={kIII_ratio:.3f}, N84/100={conv_III:.2e})")
     assert err_III < 0.015 and conv_III < 5e-5
 
-    # Regime IV (CL pure de): Sa=inf, rhos=0, de=0.005 -> g_m = 0.38874 de^2, k_m = 1.0732 de; small-D' = C_DE_S_EXACT
+    # Regime IV (CL pure de, recovering Del Sarto et al. 2016 ~0.39 and verifying c_IV = c_I^2)
     res_IV = minimize_scalar(lambda lk: -solve_tearing_ode(1e30, np.exp(lk), 0.0, 0.005, N=76),
                              bounds=(np.log(0.002), np.log(0.015)), method="bounded")
     kIV, gIV = np.exp(res_IV.x), -res_IV.fun
+    cIV = gIV / (0.005 ** 2)
+    ckIV = kIV / 0.005
     gIV_small = solve_tearing_ode(1e30, 0.10, 0.0, 0.005, N=76)
     gIV_porcelli = C_DE_S_EXACT * (((1.0 - 0.10 ** 2) ** 2) / 0.10) * (0.005 ** 3)
     err_IV_small = abs(gIV_small / gIV_porcelli - 1.0)
-    print(f"  Regime IV (pure de=0.005):       g_m/de^2={gIV/0.005**2:.5f}, k_m/de={kIV/0.005:.4f} | small-D' vs Porcelli err={100*err_IV_small:.3f}%")
-    assert abs(gIV / (0.005 ** 2) - 0.3887) < 0.002 and err_IV_small < 0.006
+    print(f"  Regime IV (pure de=0.005):       c_IV=g_m/de^2={cIV:.5f} (vs c_I^2={cI_12**2:.5f}, Del Sarto+16 ~0.39), k_m/de={ckIV:.4f} (vs ckI*sqrt(cI)={ckI_12*np.sqrt(cI_12):.4f}) | small-D' err={100*err_IV_small:.3f}%")
+    assert abs(cIV - cI_12 ** 2) / cIV < 0.002 and err_IV_small < 0.006
 
-    # 2b. Verify exact algebraic continuity of 4-regime ideal-tearing aspect ratio exponents at quadruple point (P_sc=1, P_de=1)
-    # Scaling factor Phi(P_sc, P_de) = eps_IT / eps_IT^MHD:
-    #   I: 1,  II: P_sc^(1/3),  III: (P_sc*P_de)^(1/3),  IV: P_de^(2/3)
-    assert abs(1.0 - (1.0 ** (1.0 / 3.0))) < 1e-15
-    assert abs((1.0 * 1.0) ** (1.0 / 3.0) - (1.0 ** (2.0 / 3.0))) < 1e-15
-    print("  Quadruple-point continuity at (P_sc, P_de) = (1, 1) verified identically.")
+    # 2b. Verify Exact 2D-to-1D Ideal-Tearing Reduction Theorem in full 4th-order spectral BVP
+    print("\n  Exact 2D-to-1D Ideal-Tearing Reduction Theorem (fixed S_eff=1e8, x=P_sc/sqrt(1+P_de^2)=1/sqrt(2)):")
+    S_eff_fix = 1e8
+    x_fix = 1.0 / np.sqrt(2.0)
+    phis = []
+    kms = []
+    for P_de in [0.0, 1.0, 5.0]:
+        S_v = S_eff_fix * (1.0 + P_de ** 2)
+        P_sc_v = x_fix * np.sqrt(1.0 + P_de ** 2)
+        eps_v, km_v, _ = solve_eps_IT_ode(S_v, P_sc_v, P_de, N=68)
+        phi_v = eps_v * (S_eff_fix ** (1.0 / 3.0))
+        phis.append(phi_v)
+        kms.append(km_v)
+        print(f"    P_de={P_de:3.1f}, P_sc={P_sc_v:.4f}, S={S_v:.2e}: eps*S^(1/3)={eps_v*(S_v**(1/3)):.6f}, Phi=eps*S_eff^(1/3)={phi_v:.6f}, km*a={km_v:.5f}")
+    phi_spread = (max(phis) - min(phis)) / np.mean(phis)
+    print(f"    Reduction-theorem invariant spread across P_de in [0, 5]: {phi_spread:.2e}")
+    assert phi_spread < 1e-4
+
+    # 2c. Full 2D verification: asymptotic corners, all 4 boundaries, and quadruple point (1, 1)
+    jump_pct = (C_II_IT / C_I_IT - 1.0) * 100.0
+    print(f"\n  Asymptotic prefactor jump across I/II & III/IV boundaries: {C_II_IT:.5f}/{C_I_IT:.5f} = {C_II_IT/C_I_IT:.4f} (+{jump_pct:.2f}%)")
+    print(f"  Full 2D Spectral ODE vs. Parameter-Free Composite vs. Piecewise Asymptotic Limits:")
+    print(f"  {'Location':22s} | {'S':>5} | {'P_sc':>5} | {'P_de':>5} | {'ODE':>7} | {'Comp':>7} | {'ErrComp':>7} | {'Piece':>7} | {'ErrPiece':>8}")
+    test_pts = [
+        ("Regime I corner",      1e10, 0.01,  0.01),
+        ("Regime II corner",     1e10, 10.0,  0.01),
+        ("Regime III corner",    1e10, 30.0,  3.0),
+        ("Regime IV corner",     1e10, 0.01,  10.0),
+        ("I/II boundary",        1e10, 1.0,   0.01),
+        ("II/III boundary",      1e10, 10.0,  1.0),
+        ("III/IV boundary",      1e10, 5.0,   5.0),
+        ("I/IV boundary",        1e10, 0.01,  1.0),
+        ("Quadruple pt (1,1)",   1e8,  1.0,   1.0),
+        ("Quadruple pt (1,1)",   1e10, 1.0,   1.0),
+        ("Quadruple pt (1,1)",   1e12, 1.0,   1.0),
+    ]
+    max_comp_err = 0.0
+    quad_vals = {}
+    for label, S_val, psc, pde in test_pts:
+        e_ode, km_o, gtA = solve_eps_IT_ode(S_val, psc, pde, N=68)
+        et_ode = e_ode * (S_val ** (1.0 / 3.0))
+        et_cmp = eps_IT_composite(S_val, psc, pde) * (S_val ** (1.0 / 3.0))
+        et_pw = eps_IT_piecewise(S_val, psc, pde) * (S_val ** (1.0 / 3.0))
+        err_c = (et_cmp / et_ode - 1.0) * 100.0
+        err_p = (et_pw / et_ode - 1.0) * 100.0
+        max_comp_err = max(max_comp_err, abs(err_c))
+        if label.startswith("Quadruple"):
+            quad_vals[S_val] = et_ode
+        print(f"  {label:22s} | {S_val:5.0e} | {psc:5.2f} | {pde:5.2f} | {et_ode:7.4f} | {et_cmp:7.4f} | {err_c:+6.2f}% | {et_pw:7.4f} | {err_p:+7.2f}%")
+        assert abs(gtA - 1.0) < 5e-4
+
+    # Spectral resolution check at quadruple point (1, 1), S=1e10 (N=68 vs N=88)
+    e_qp88, _, _ = solve_eps_IT_ode(1e10, 1.0, 1.0, N=88)
+    et_qp88 = e_qp88 * (1e10 ** (1.0 / 3.0))
+    conv_qp = abs(et_qp88 - quad_vals[1e10]) / et_qp88
+    print(f"  Quadruple point S=1e10 convergence (N=68 vs N=88): {quad_vals[1e10]:.5f} vs {et_qp88:.5f} (diff={conv_qp:.2e})")
+    print(f"  Max |error| of parameter-free composite law across all 11 2D test points: {max_comp_err:.2f}%")
+    assert 1.035 < quad_vals[1e8] < 1.050
+    assert 1.042 < quad_vals[1e10] < 1.055
+    assert 1.044 < quad_vals[1e12] < 1.055
+    assert conv_qp < 5e-4 and max_comp_err < 2.0
     print("CHECK 2 PASSED.\n")
 
 
 # ==============================================================================
 # BLOCK 3: Thermally Coupled Dynamic Thinning & Regime-Switching Cascade
 # ==============================================================================
-def regime_IT_params(L, S, rho_s, de):
+def regime_IT_params(L, S, rho_s, de, use_composite=True):
     P_sc = (rho_s / L) * (S ** 0.5)
     P_de = (de / L) * (S ** 0.5)
+    eps = eps_IT_composite(S, P_sc, P_de) if use_composite else eps_IT_piecewise(S, P_sc, P_de)
     if P_sc <= 1.0 and P_de <= 1.0:
         reg = "I:MHD"
-        eps = (0.623 ** (2.0 / 3.0)) * (S ** (-1.0 / 3.0))
-        d_in = L * (0.623 ** 0.5) * (S ** (-0.5))
-        km_L = 1.358 * ((eps * S) ** (-0.25)) / eps
+        d_in = L * (C_I_ASYMP ** 0.5) * (S ** (-0.5))
+        km_L = 1.3596 * ((eps * S) ** (-0.25)) / eps
     elif P_sc > 1.0 and P_de <= 1.0:
         reg = "II:SC(rho_s)"
-        eps = ((2.0 / np.pi) ** (1.0 / 3.0)) * ((rho_s / L) ** (1.0 / 3.0)) * (S ** (-1.0 / 6.0))
         d_in = L * (S ** (-0.5))
         km_L = 5.0 * ((rho_s / (eps * L)) ** (1.0 / 9.0)) * ((eps * S) ** (-2.0 / 9.0)) / eps
     elif P_sc > P_de and P_de > 1.0:
         reg = "III:CL(rho_s+de)"
-        eps = ((2.0 / np.pi) ** (1.0 / 3.0)) * (((de * rho_s) / (L ** 2)) ** (1.0 / 3.0))
         d_in = de
         km_L = 0.8 * ((de / (eps * L)) ** (1.0 / 3.0)) * ((rho_s / (eps * L)) ** (1.0 / 6.0)) / eps
     else:
         reg = "IV:CL(de)"
-        eps = (0.38874 ** (1.0 / 3.0)) * ((de / L) ** (2.0 / 3.0))
         d_in = de
-        km_L = 1.0732 * (de / (eps * L)) / eps
+        km_L = 1.0735 * (de / (eps * L)) / eps
     return reg, eps, d_in, km_L, P_sc, P_de
 
 
@@ -405,14 +539,14 @@ def run_dynamic_disruption(S0, rhos0_L, de_L, beta_e0, bg, eps_noise=1e-7,
     raise RuntimeError("Disruption not reached within t_max")
 
 
-def run_cascade_summary(name, L0, n, B0, bg, T_K, mode="Tenerani"):
+def run_cascade_summary(name, L0, n, B0, bg, T_K, mode="Tenerani", use_composite=True):
     p0 = coronal_plasma(L0, n, B0, bg, T_K)
     L_n = L0
     t_cum = 0.0
     regimes = []
-    for step in range(1, 10):
+    for step in range(1, 12):
         pn = coronal_plasma(L_n, n, B0, bg, T_K)
-        reg, eps, d_in, kmL, P_sc, P_de = regime_IT_params(L_n, pn["S"], pn["rho_s"], pn["de"])
+        reg, eps, d_in, kmL, P_sc, P_de = regime_IT_params(L_n, pn["S"], pn["rho_s"], pn["de"], use_composite=use_composite)
         a_n = eps * L_n
         E_ED = pn["a_D"] / a_n
         t_cum += pn["tau_A"]
@@ -422,13 +556,13 @@ def run_cascade_summary(name, L0, n, B0, bg, T_K, mode="Tenerani"):
             return dict(
                 name=name, mode=mode, M_kin=step, path=" -> ".join(regimes),
                 a_final_cm=a_n, E_ED=E_ED, Kn_final=pn["Kn"],
-                t_casc_s=t_sec, t_casc_over_tauA1=t_sec / p0["tau_A"]
+                tau_A1=p0["tau_A"], t_casc_s=t_sec, t_casc_over_tauA1=t_sec / p0["tau_A"]
             )
         if mode == "Tenerani":
             def f_next(logL):
                 Lx = np.exp(logL)
                 Sx = pn["S"] * (Lx / L_n)
-                _, epsx, _, _, _, _ = regime_IT_params(Lx, Sx, pn["rho_s"], pn["de"])
+                _, epsx, _, _, _, _ = regime_IT_params(Lx, Sx, pn["rho_s"], pn["de"], use_composite=use_composite)
                 return epsx * Lx - d_in
             if f_next(np.log(d_in * 1.01)) * f_next(np.log(L_n)) < 0:
                 L_n = np.exp(brentq(f_next, np.log(d_in * 1.01), np.log(L_n)))
@@ -443,10 +577,11 @@ def verify_block3():
     print("=" * 84)
     print("CHECK 3: Dynamic Thinning + Spitzer Feedback & Regime-Switching Plasmoid Cascade")
     print("=" * 84)
-    # 3a. Exact Ohmic-to-advective ratio at IT vs SP
-    c_it = 2.0 / (3.0 * (0.623 ** (4.0 / 3.0)))
-    print(f"  Exact Ohmic/Advective ratio at ideal tearing: (Q_ohm/Q_adv)_IT = {c_it:.4f} / (beta_e * S^(1/3))")
-    assert abs(c_it - 2.0 / (3.0 * 0.623 ** (4.0 / 3.0))) < 1e-15 and abs(c_it - 1.2529) < 1e-4
+    # 3a. Ohmic-to-advective ratio at ideal tearing vs Sweet-Parker
+    c_it = 2.0 / (3.0 * (C_I_ASYMP ** (4.0 / 3.0)))
+    c_it_hcb = 2.0 / (3.0 * (0.623 ** (4.0 / 3.0)))
+    print(f"  Ohmic/Advective ratio at ideal tearing: (Q_ohm/Q_adv)_IT = {c_it:.4f} / (beta_e * S^(1/3)) [0.623 convention: {c_it_hcb:.4f}]")
+    assert abs(c_it - 1.2516) < 2e-4 and abs(c_it_hcb - 1.2529) < 1e-4
 
     # 3b. Dynamic disruption benchmarks (Stanier+19 FLARE, Cool Corona, Hot Impulsive X8.2)
     r_st_sp = run_dynamic_disruption(2010.0, 1.0 / 676.0, 1.0 / 1650.0, 0.02, 0.6, 1e-3,
@@ -479,21 +614,23 @@ def verify_block3():
           f"(ad_4Rg/ad_MHD={ratio_ad:.3f}, grid_diff={100*conv_ad:.2f}%)")
     assert ratio_ad > 2.5 and conv_ad < 0.01
 
-    # 3c. Regime-Switching Fractal Cascades (Tenerani & Shibata)
-    print("\n  Regime-Switching Coronal Cascades to Kinetic / Super-Dreicer Switch-On:")
-    casc_cases = [
-        ("Uzdensky+16 (1 MK, 100G, bg=0.3)", 1e9, 1e10, 100.0, 0.3, 1.0e6, "Tenerani"),
-        ("Uzdensky+16 (1 MK, 100G, bg=0.3)", 1e9, 1e10, 100.0, 0.3, 1.0e6, "Shibata"),
-        ("Pucci+17 (1 MK, 100G, bg=1.0)",    2e9, 1e9,  100.0, 1.0, 1.0e6, "Tenerani"),
-        ("Da+26 Hot-Onset (12 MK, 60G)",     1e9, 1e10, 60.0,  0.8, 1.2e7, "Tenerani"),
-        ("X8.2 Impulsive (2.5 keV, 50G)",    1e9, 1e10, 50.0,  0.3, 2500.0 * EV_ERG / K_B, "Tenerani"),
-    ]
-    for nm, L, n, B0, bg, TK, mode in casc_cases:
-        c = run_cascade_summary(nm, L, n, B0, bg, TK, mode=mode)
-        print(f"    {c['name']:32s} [{c['mode']:8s}]: M={c['M_kin']} ({c['path']})")
-        print(f"      a_kin={c['a_final_cm']:5.1f}cm, E/E_D={c['E_ED']:4.2f}, Kn={c['Kn_final']:.1e}, tau_casc={c['t_casc_s']:.2e}s ({c['t_casc_over_tauA1']:.2e} tau_A1)")
-        assert 2 <= c["M_kin"] <= 4
-        assert c["t_casc_over_tauA1"] < 0.02
+    # 3c. Regime-Switching Fractal Cascades across ALL 6 Check-1 benchmarks in BOTH geometries
+    print("\n  Regime-Switching Coronal Cascades across ALL 6 Check-1 Benchmarks (Tenerani & Shibata):")
+    steps_by_mode = {"Tenerani": [], "Shibata": []}
+    for mode in ["Tenerani", "Shibata"]:
+        print(f"  --- Geometry: {mode} ---")
+        for nm, L, n, B0, bg, TK in CORONAL_BENCHMARKS:
+            c = run_cascade_summary(nm, L, n, B0, bg, TK, mode=mode, use_composite=True)
+            c_pw = run_cascade_summary(nm, L, n, B0, bg, TK, mode=mode, use_composite=False)
+            assert c["M_kin"] == c_pw["M_kin"]  # Exact step count invariance (composite vs piecewise)
+            steps_by_mode[mode].append(c["M_kin"])
+            print(f"    {c['name']:44s}: M={c['M_kin']} ({c['path']})")
+            print(f"      a_kin={c['a_final_cm']:5.1f}cm, E/E_D={c['E_ED']:4.2f}, Kn={c['Kn_final']:.1e}, tau_casc={c['t_casc_s']:.2e}s ({c['t_casc_over_tauA1']:.2e} tau_A1, tau_A1={c['tau_A1']:.2f}s)")
+            assert c["t_casc_over_tauA1"] < 0.015
+    print(f"  Summary step counts (Check-1 order): Tenerani={steps_by_mode['Tenerani']} (range {min(steps_by_mode['Tenerani'])}-{max(steps_by_mode['Tenerani'])}), "
+          f"Shibata={steps_by_mode['Shibata']} (range {min(steps_by_mode['Shibata'])}-{max(steps_by_mode['Shibata'])})")
+    assert steps_by_mode["Tenerani"] == [2, 3, 3, 2, 2, 2]
+    assert steps_by_mode["Shibata"] == [3, 4, 5, 6, 5, 5]
     print("CHECK 3 PASSED.\n")
 
 
@@ -607,7 +744,7 @@ def verify_block4():
         print(f"  Collisionless exact (p={p:.1f}):     norm={norm:.12f}, L1_err={L1:.3e}, <x>={mx:.5f} (exact {mx_ex:.5f})")
         assert abs(norm - 1.0) < 1e-10 and L1 < 2e-3 and abs(mx - mx_ex) / mx_ex < 3e-3
 
-    # 4b. Exact global energy invariant <W>/T_in = 1.5*p/(p-1) across 4 decades of C_in
+    # 4b. Global energy invariant <W>/T_in = 1.5*p/(p-1) across 4 decades of C_in
     p_test = 2.3
     W_inv_ex = 1.5 * p_test / (p_test - 1.0)
     print(f"\n  Self-consistent Q_coll=0 partition sweep (p={p_test}, exact invariant <W>/T_in={W_inv_ex:.5f}):")
@@ -621,7 +758,7 @@ def verify_block4():
         assert r["f_nt_E"] < prev_E_nt
         prev_E_nt = r["f_nt_E"]
 
-    # 4c. Exact two-term Kramers-Fermi barrier expansion Delta U(C) = (3/5) C^(2/3) - K_0 / C
+    # 4c. Two-term Kramers-Fermi barrier expansion Delta U(C) = (3/5) C^(2/3) - K_0 / C
     K0, _ = quad(lambda x: x * (2.0 / D_C_scalar(x) - np.sqrt(x)), 1e-8, 35.0)
     print(f"\n  Universal Kramers-Fermi constant K_0 = {K0:.6f}:")
     for C_th in [25.0, 50.0, 100.0, 500.0]:
@@ -657,7 +794,6 @@ def verify_block4():
         print(f"    {nm:46s} | T_th={T_th:4.1f}keV | W_cr,e={W_cr_e:5.1f}keV, W_cr,p={W_cr_p:4.1f}keV | r_crit={r_crit_km:7.1f}km")
         assert abs(W_cr_p / W_cr_e - (M_E / M_P) ** (1.0 / 3.0)) < 1e-12
 
-    # Sensitivity of X8.2 W_crit,e to (r_i/L in [0.15, 0.30], R_kin in [0.05, 0.157])
     VA_x = 50.0 / np.sqrt(4.0 * np.pi * 1e10 * M_P)
     tauA_x = 1e9 / VA_x
     lnL_x = 20.0
@@ -668,9 +804,9 @@ def verify_block4():
             W_s = ((4.0 * np.pi * 1e10 * (E_CHG ** 4) * lnL_x * p_s * tauA_x) / np.sqrt(2.0 * M_E)) ** (2.0 / 3.0) / (1e3 * EV_ERG)
             W_vals.append(W_s)
     print(f"  X8.2 sensitivity (r_i/L in [0.15,0.30], R_kin in [0.05,0.157]): W_cr,e in [{min(W_vals):.1f}, {max(W_vals):.1f}] keV")
-    assert min(W_vals) > 55.0  # Macroscale obstruction persists across entire O(1) parameter range!
+    assert min(W_vals) > 55.0
 
-    # 4e. Exact invariant check against Yin, Drake, Swisdak (2024, 2407.10933 Table 2)
+    # 4e. Invariant check against Yin, Drake, Swisdak (2024, 2407.10933 Table 2)
     yin24 = [(0.25, 0.202, 3.3), (0.50, 0.158, 5.4), (0.75, 0.135, 8.8)]
     T_in_e_list = [etot * ((dp - 2.0) / (dp - 1.0)) / 1.5 for _, etot, dp in yin24]
     spread = (max(T_in_e_list) - min(T_in_e_list)) / np.mean(T_in_e_list)
@@ -684,7 +820,7 @@ def verify_block4():
 #          b_g^crit = 1 + Scale-Invariant Mesoscale Sub-Layer Injection
 # ==============================================================================
 def exact_collisional_action(K0, r_ratio, bg):
-    """Exact integrated co-moving collisional clock s_max(bg) = K0 * int_0^{ln(r_ratio)} exp((1-3g)*tau) dtau."""
+    """Integrated co-moving collisional clock s_max(bg) = K0 * int_0^{ln(r_ratio)} exp((1-3g)*tau) dtau."""
     g = 1.0 / (1.0 + 2.0 * (bg ** 2))
     lam = 1.0 - 3.0 * g  # = 2*(bg^2 - 1)/(1 + 2*bg^2)
     tau_max = np.log(r_ratio)
@@ -694,13 +830,6 @@ def exact_collisional_action(K0, r_ratio, bg):
 
 
 def evolve_comoving_cascade_pde(s_max, p_init=2.0, maxwellian_init=False, n_steps=120, N_y=600, y_min=-7.0, y_max=10.0):
-    """
-    Exact co-moving (zero advection, zero numerical advection diffusion!) 1D Collisional
-    Fokker-Planck PDE in the exact collisional clock s in [0, s_max(bg)] along self-similar
-    plasmoid coalescence r(tau) = r_0 exp(tau), tilde_y = ln(W / (T_0 (r/r_0)^(2g))):
-      dG/ds = d/dy [ th^(-3/2) * (th/x)^2 * D_C(x/th) * (dG/dy + (x/th - 3/2) G) ]
-    closed by exact energy conservation Q_coll(th) == 0 at every step.
-    """
     edges = np.linspace(y_min, y_max, N_y + 1)
     dy = edges[1] - edges[0]
     yc = 0.5 * (edges[:-1] + edges[1:])
@@ -783,13 +912,11 @@ def verify_block5():
     print("=" * 84)
     print("CHECK 5: Co-Moving Inverse-Cascade Fokker-Planck PDE & Bifurcation at b_g^crit = 1")
     print("=" * 84)
-    # 5a. Exact closed-form collisional clock check & Maxwellian fixed-point invariance theorem
     assert abs(3.0 / (1.0 + 2.0 * (1.0 ** 2)) - 1.0) < 1e-15
     r_maxw = evolve_comoving_cascade_pde(5.0, maxwellian_init=True, n_steps=60, N_y=600)
     print(f"  Maxwellian closed-parcel invariance (s_max=5.0): norm={r_maxw['norm']:.10f}, dE={r_maxw['dE_rel']:.2e}, E_NT={100*r_maxw['f_nt_E']:.6f}%")
     assert abs(r_maxw["norm"] - 1.0) < 1e-10 and r_maxw["dE_rel"] < 1e-6 and r_maxw["f_nt_E"] < 2e-4
 
-    # 5b. Solar flare mesoscale-to-macroscale cascade (r0 = 2 km -> rmax = 2000 km, r_ratio = 1000)
     VA = 50.0 / np.sqrt(4.0 * np.pi * 1e10 * M_P)
     T0_erg = 1.5e3 * EV_ERG
     lnL = 24.0 - np.log(np.sqrt(1e10) / 1.5e3)
@@ -811,11 +938,9 @@ def verify_block5():
               f"th={r['theta']:.4f}, E_NT={100*r['f_nt_E']:5.2f}%, E(>10 T_eq)={100*r['E_tail10']:5.2f}%")
         assert abs(r["norm"] - 1.0) < 1e-9 and r["dE_rel"] < 1e-5 and r["minG"] >= 0.0
         tail_list.append(r["E_tail10"])
-    # Strict monotonic tail collapse across bg_crit = 1: >98% survival for bg<=0.5 vs strong thermalization for bg>=1.5
     assert all(tail_list[i] > tail_list[i + 1] for i in range(len(tail_list) - 1))
     assert tail_list[0] / r_init["E_tail10"] > 0.98 and tail_list[-1] / r_init["E_tail10"] < 0.35
 
-    # 5c. Grid convergence check at bg = 1.00 (right on critical bifurcation!)
     s_crit = exact_collisional_action(K0, 1000.0, 1.00)
     r_lo = evolve_comoving_cascade_pde(s_crit, p_init=2.0, n_steps=120, N_y=600)
     r_hi = evolve_comoving_cascade_pde(s_crit, p_init=2.0, n_steps=240, N_y=1200)
@@ -826,7 +951,6 @@ def verify_block5():
           f"(diff_NT={100*diff_nt:.4f}%, diff_t10={100*diff_t10:.4f}%)")
     assert diff_nt < 0.002 and diff_t10 < 0.001
 
-    # 5d. Scale-invariant mesoscale sub-layer injection check (L_sub <= L_CF for X8.2 n=1e10, B0=50G, bg=0.25, T_in=1.5 keV)
     tau_e = 3.0 * np.sqrt(M_E) * (T0_erg ** 1.5) / (4.0 * np.sqrt(2.0 * np.pi) * 1e10 * (E_CHG ** 4) * lnL)
     p_x = (0.22 / 0.10) * (1.0 + 2.0 * (0.25 ** 2))
     C_macro = 1.5 * np.sqrt(np.pi) * ((1.0 / tau_e) * p_x * (1e9 / VA))

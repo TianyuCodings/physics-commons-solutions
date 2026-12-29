@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-005848:
-  Nonlinear Christodoulou-memory pure-gauge tails and sharp late-time decay rates
-  in Hintz's generalized wave-map gauge (arXiv:2606.28253v2, Theorems 13.1 & 13.5).
+Verification suite for PC-005848 (revised submission for issue #11954):
+  Nonlinear Christodoulou-memory pure-gauge tails and late-time decay rates
+  in Hintz's fixed generalized wave-map gauges (G_{13.1}) and (G_{13.5})
+  (arXiv:2606.28253v2, Theorems 13.1 & 13.5, Remark 11.60(3)).
 
 Uses Python 3 standard library, NumPy, and SciPy only. No network access.
-Exits 0 iff all mathematical, asymptotic, algebraic, and PDE checks pass.
+Exits 0 iff all 6 mathematical, asymptotic, algebraic, geometric, and PDE checks pass.
 """
 
 import math
+import os
 import time
+
+# Cap BLAS/OpenMP thread pools to keep resource usage well-bounded
+for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_var, "4")
+
 import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.special import hyp2f1
@@ -24,7 +31,7 @@ def section(title):
 
 
 # ============================================================================
-# Helper: Hintz's s_l (l >= 2) gauge potential ODE matrices (Lemma 6.6 / 2.4)
+# Helper: Hintz's s_l (l >= 2) gauge potential ODE matrices (Lemma 6.6 / 2.29)
 # ============================================================================
 def gauge_ode_matrices_raw(l, gamma, e):
     """Matrices (M0, S1, M1, M2) in Hintz's null splitting <dx^0> + <dx^1> + r d S."""
@@ -153,7 +160,7 @@ def solve_ode_connection(l, gamma, e, R0=0.02, Rmax=5e4):
     y_mem = Pinv @ np.array([1.0, 1.0 - l * (l + 1.0), 2.0])
     C_raw = np.linalg.solve(M_inf, y_mem)
     Ak = np.array([A_k0(l - 1), A_k0(l), A_k0(l + 1)])
-    C_hat = C_raw * Ak  # A_k0-normalized coefficients (matching unit light-cone limits at gamma=0)
+    C_hat = C_raw * Ak
     return lams, modes, C_raw, C_hat, M_inf, y_mem
 
 
@@ -170,7 +177,6 @@ for l in [2, 3, 4]:
     for e in [0.1, 0.5, 0.9]:
         for gamma in [0.05, 0.25, 0.45]:
             M0, S1, M1, M2 = gauge_ode_matrices_raw(l, gamma, e)
-            # Check exact P-basis closed forms:
             M0p_exp = np.diag([(l - 1) * l, l * (l + 1), (l + 1) * (l + 2)])
             S1p_exp = np.array([
                 [1.0, -1.0 / (2 * l + 1), 0.0],
@@ -194,34 +200,31 @@ for l in [2, 3, 4]:
                 np.max(np.abs(Pinv @ M1 @ P - M1p_exp)),
                 np.max(np.abs(Pinv @ M2 @ P - M2p_exp)),
             )
-            # Check indicial roots vanish det L0(rho) = det[-rho(rho+1)I + M0 + gamma*(rho*M1 + M2)]
             lams = indicial_roots_s(l, gamma, e)
             for lam in lams:
                 L0_mat = -lam * (lam + 1.0) * np.eye(3) + M0 + gamma * (lam * M1 + M2)
                 max_det_err = max(max_det_err, abs(np.linalg.det(L0_mat)))
-            # Check strict non-resonance: 1 < lam3 - lam2 < 2 and exact identity for (lam3 - lam2)^2
             z = e * gamma * gamma
             diff_sq = (lams[2] - lams[1]) ** 2
             exact_diff_sq = 1.0 + 8.0 * z * z / ((L + 2.0 * z) + math.sqrt(L * L + 4.0 * L * z))
             assert abs(diff_sq - exact_diff_sq) < 1e-13
             assert 1.0 < lams[2] - lams[1] < 2.0
 
-# Check strict ordering 3 < lambda^Ups_{s3,3} < lambda^Ups_{s2,3} and 2 < lambda^Ups_{s2,2} < lambda^Ups_{s1,2}
+# Verify strict ordering of indicial roots in (-3, 0) (Hintz Lemmas 6.6 & 8.4)
 for e in np.linspace(0.05, 0.95, 19):
     for gamma in np.linspace(0.01, 0.49, 25):
         _, l22, l23 = indicial_roots_s(2, gamma, e)
         _, l33, l34 = indicial_roots_s(3, gamma, e)
         _, l11, l12 = indicial_roots_s(1, gamma, e)
+        _, l44, _ = indicial_roots_s(4, gamma, e)
         assert 2.0 < l22 < l12 < 3.0
         assert 3.0 < l33 < l23 < 3.25
-        # Verify exact O(z^2) splitting formula: lam3 - (lam2 + 1) = 2 z^2 / (l(l+1)) + O(z^3)
+        assert l44 > 4.0 and l34 > 4.0
         z = e * gamma * gamma
         if z < 1e-3:
             assert abs((l23 - l22 - 1.0) / (2.0 * z * z / 6.0) - 1.0) < 0.01
             assert abs((l34 - l33 - 1.0) / (2.0 * z * z / 12.0) - 1.0) < 0.01
 
-# Check scri^+ boundary cancellation for Omega^inf = (1, 1-L, 2)^T:
-#   Omega^{(-1)} = -(1/(2*gamma)) S1^{-1} (M0 + gamma M2) Omega^inf = (0, L(L-2)/(4*gamma), L-2)^T
 max_scri_err = 0.0
 for l in [2, 3, 4]:
     L = float(l * (l + 1))
@@ -232,14 +235,12 @@ for l in [2, 3, 4]:
             om_m1 = -np.linalg.solve(2.0 * gamma * S1, (M0 + gamma * M2) @ om_inf)
             om_m1_exp = np.array([0.0, L * (L - 2.0) / (4.0 * gamma), L - 2.0])
             max_scri_err = max(max_scri_err, np.max(np.abs(om_m1 - om_m1_exp)))
-            # Verify B_{01} = 1/2 om_m1[0] = 0, B_{1/} = 1/2 om_m1[2] + 1/2 om_inf[1] + 1/4 om_inf[2] = 0
             B01 = 0.5 * om_m1[0]
             B1s = 0.5 * om_m1[2] + 0.5 * om_inf[1] + 0.25 * om_inf[2]
             B0s = 0.5 * om_inf[0] - 0.25 * om_inf[2]
             trB = om_inf[0] - om_inf[1] - 0.5 * L * om_inf[2]
             assert max(abs(B01), abs(B1s), abs(B0s), abs(trB)) < 1e-13
 
-# Check exact Gauss hypergeometric solution W_k^{(beta)} y_k^{(beta)} = 0 and limit A_k(beta*gamma)
 max_hyp_err = 0.0
 for k in [1, 2, 3, 4]:
     for bg in [0.0, 0.15, 0.35]:
@@ -249,13 +250,11 @@ for k in [1, 2, 3, 4]:
         F0 = hyp2f1(a, b, c, z)
         Fp = (a * b / c) * hyp2f1(a + 1.0, b + 1.0, c + 1.0, z)
         Fpp = (a * (a + 1.0) * b * (b + 1.0) / (c * (c + 1.0))) * hyp2f1(a + 2.0, b + 2.0, c + 2.0, z)
-        # y = R^k F(-2R) => y' = k R^{k-1} F - 2 R^k F', y'' = k(k-1) R^{k-2} F - 4k R^{k-1} F' + 4 R^k F''
         y0 = (R ** k) * F0
         yp = k * (R ** (k - 1)) * F0 - 2.0 * (R ** k) * Fp
         ypp = k * (k - 1) * (R ** (k - 2)) * F0 - 4.0 * k * (R ** (k - 1)) * Fp + 4.0 * (R ** k) * Fpp
         res = -R * R * (1 + 2 * R) * ypp - (4 * R * R + 2 * R + 2 * bg * R * R) * yp + k * (k + 1) * y0
         max_hyp_err = max(max_hyp_err, abs(res))
-        # Exact rational product formula for lim_{R->inf} y_k^{(beta)}(R)
         A_exact = A_k0(k) * np.prod([1.0 / (1.0 + bg / m) for m in range(1, k + 1)])
         assert abs(((1e8 ** k) * hyp2f1(a, b, c, -2e8)) / A_exact - 1.0) < 1e-5
 
@@ -264,7 +263,7 @@ print(f"  Max P-basis matrix error           = {max_P_err:.3e}")
 print(f"  Max indicial determinant residual  = {max_det_err:.3e}")
 print(f"  Max scri^+ cancellation error      = {max_scri_err:.3e}")
 print(f"  Max hypergeometric ODE residual    = {max_hyp_err:.3e}")
-print("  Strict ordering 2 < lam_{s2,2} < lam_{s1,2} < 3 < lam_{s3,3} < lam_{s2,3} < 3.25 verified.")
+print("  Strict ordering 2 < lam_{s2,2} < lam_{s1,2} < 3 < lam_{s3,3} < lam_{s2,3} < 3.25 < 4 < lam_{s4,4} verified.")
 print("  PASS")
 
 
@@ -287,7 +286,6 @@ for l in [2, 3, 4]:
         assert abs(C_hat[0] / C1_as - 1.0) < 0.05
         assert abs(C_hat[1] / C2_as - 1.0) < 0.05
         assert abs(ratio - 1.0) < 0.05
-        # Verify exact Frobenius a_1^{(1)}[1] = l - 1 + O(gamma^2) and a_1^{(2)}[2] formula:
         a11 = modes[0][1][1]
         a12_2 = modes[1][1][2]
         a12_2_as = -2.0 * (l ** 2) * (1.0 - 0.5 * e) / ((2 * l + 1.0) * (2 * l + 3.0) * (e ** 2) * (gamma ** 2))
@@ -296,7 +294,6 @@ for l in [2, 3, 4]:
         print(f"  {l:>2} {e:>4.1f} | {C_hat[0]:+9.5f} {C1_as:+9.5f} | {C_hat[1]:+10.5f} {C2_as:+9.5f} | "
               f"{C3_scaled:+14.6f} {C3_scaled_as:+10.6f} {ratio:8.5f}")
 
-# Check O(gamma) convergence rate for l=2, 3, e=0.5 as gamma halves: 0.04 -> 0.02 -> 0.01
 print("\n  [B] O(gamma) convergence rate of C1_hat, C2_hat, e^2*gamma^2*C3_hat (e = 0.5):")
 for l in [2, 3]:
     C1_as = (l + 1.0) * (l + 2.0) / (2 * l + 1.0)
@@ -312,14 +309,13 @@ for l in [2, 3]:
     assert 1.9 < r1 < 2.15 and 1.9 < r2 < 2.15 and 1.9 < r3 < 2.15
     print(f"    l={l}: halving ratios (g=0.02 -> 0.01) = ({r1:.4f}, {r2:.4f}, {r3:.4f})  [expected 2.0000]")
 
-# Full admissible box scan: (gamma, e) in [0.02, 0.45] x [0.05, 0.95]
 print("\n  [C] Admissible box scan (gamma, e) in [0.02, 0.45] x [0.05, 0.95] (7x7 = 49 points):")
 gammas_box = np.linspace(0.02, 0.45, 7)
 es_box = np.linspace(0.05, 0.95, 7)
 for l in [2, 3]:
     min_C1 = np.inf
-    max_C2 = -np.inf  # C2 < 0 everywhere
-    max_C3 = -np.inf  # C3 < 0 everywhere
+    max_C2 = -np.inf
+    max_C3 = -np.inf
     min_abs_det = np.inf
     for g in gammas_box:
         for e in es_box:
@@ -335,9 +331,9 @@ print("  PASS")
 
 
 # ============================================================================
-# CHECK 3: Exact Nonlinear Bondi-Sachs / Christodoulou Memory Law + Low-z0 Invariance
+# CHECK 3: Exact Nonlinear Bondi-Sachs / Christodoulou Memory Law (All z_0 > 1)
 # ============================================================================
-section("3. Nonlinear Bondi-Sachs vacuum equations, Christodoulou memory law, and low-z0 invariance")
+section("3. Nonlinear Bondi-Sachs vacuum equations, Christodoulou memory law, and low-z0 (z0=1.3) invariance")
 
 def compute_ricci_riemann(x, g_fn, h_steps):
     g0 = g_fn(*x)
@@ -376,9 +372,13 @@ def compute_ricci_riemann(x, g_fn, h_steps):
 
 f_u = lambda u: 0.4 + 0.9 * u + 0.2 * u * u
 df_u = lambda u: 0.9 + 0.4 * u
+d_u = lambda u: 0.7 + 1.1 * u + 0.5 * u * u
+mu_low = 0.3  # corresponds to z_0 = 1.3 in (1, 2)
+alpha_U_low = (1.0 + mu_low) / ((2.0 + mu_low) * (1.0 - mu_low))  # exact Ric_{r theta} = 0 coefficient
 c_fn = lambda u, th: f_u(u) * (math.sin(th) ** 2)
-d_fn = lambda u, th: (0.7 + 1.1 * u + 0.5 * u * u) * (math.sin(th) ** 2)
+d_fn = lambda u, th: d_u(u) * (math.sin(th) ** 2)
 div_c = lambda u, th: 4.0 * f_u(u) * math.sin(th) * math.cos(th)
+div_d = lambda u, th: 4.0 * d_u(u) * math.sin(th) * math.cos(th)
 divdiv_N = lambda u, th: 4.0 * df_u(u) * (3.0 * (math.cos(th) ** 2) - 1.0)
 M_fn = lambda u, th: (1.0 + 0.7 * u + 0.3 * u * u) * (1.0 + 0.5 * math.cos(th))
 dM_du = lambda u, th: (0.7 + 0.6 * u) * (1.0 + 0.5 * math.cos(th))
@@ -391,10 +391,10 @@ def bondi_metric(u, r, th, ph, eps_d=0.0):
     d = eps_d * d_fn(u, th)
     g[0, 0] = -(1.0 - 2.0 * M / r)
     g[0, 1] = -1.0; g[1, 0] = -1.0
-    U = 0.5 * div_c(u, th)
+    # Include exact r^{-mu_low} angular shift required by Ric_{r theta} = 0 when d != 0
+    U = 0.5 * div_c(u, th) + eps_d * alpha_U_low * div_d(u, th) / (r ** mu_low)
     g[0, 2] = U; g[2, 0] = U
-    h_ang = c / r + d / (r ** 1.3)
-    # Exact affine-null trace correction: (1/8)|c|^2/r^2 = (1/4)c^2/r^2 (+ O(r^{-2.3}) for d)
+    h_ang = c / r + d / (r ** (1.0 + mu_low))
     tr_corr = 0.25 * (h_ang ** 2)
     g[2, 2] = (r * r) * (1.0 + h_ang + tr_corr)
     g[3, 3] = (r * r) * (s * s) * (1.0 - h_ang + tr_corr)
@@ -402,57 +402,54 @@ def bondi_metric(u, r, th, ph, eps_d=0.0):
 
 u0, th0, ph0 = 0.2, math.pi / 3.0, 0.0
 c0 = c_fn(u0, th0); N0 = df_u(u0) * (math.sin(th0) ** 2); dN0 = 0.4 * (math.sin(th0) ** 2)
-d_cN_du = 0.25 * (N0 * N0 + c0 * dN0)  # d_u(1/8 c:N) = d_u(1/4 c*d_u c)
+d_cN_du = 0.25 * (N0 * N0 + c0 * dN0)
 norm_N2 = 2.0 * (N0 ** 2)
-# Exact identity: r^2 Ric_uu = -2 d_u(M - 1/8 c:N) + 1/2 div div N - 1/4 |N|^2 + O(1/r)
 pred_uu = -2.0 * (dM_du(u0, th0) - d_cN_du) + 0.5 * divdiv_N(u0, th0) - 0.25 * norm_N2
 
 errs_uu = []
 d_diffs = []
+rth_d_vals = []
 for r in [50.0, 200.0, 800.0]:
     x = np.array([u0, r, th0, ph0])
     h = np.array([1e-3, r * 1e-3, 1e-3, 1e-3])
     Ric, Riem = compute_ricci_riemann(x, lambda u, rr, th, ph: bondi_metric(u, rr, th, ph, 0.0), h)
-    Ric_d, _ = compute_ricci_riemann(x, lambda u, rr, th, ph: bondi_metric(u, rr, th, ph, 1.0), h)
+    Ric_d, Riem_d = compute_ricci_riemann(x, lambda u, rr, th, ph: bondi_metric(u, rr, th, ph, 1.0), h)
     err_uu = abs((r * r) * Ric[0, 0] - pred_uu)
-    d_diff = abs((r * r) * (Ric_d[0, 0] - Ric[0, 0]))
+    d_diff = abs((r * r) * Ric_d[0, 0] - pred_uu)
+    rth_d = abs((r ** (2.0 + mu_low)) * Ric_d[1, 2])
     errs_uu.append(err_uu)
     d_diffs.append(d_diff)
+    rth_d_vals.append(rth_d)
     assert abs((r ** 4) * Ric[1, 1]) < 1e-3
     assert abs((r ** 2) * Ric[1, 2]) < 1e-6
+    assert rth_d < 1e-2
     assert abs((r ** 3) * Riem[1, 0, 1, 0] - (-2.0 * M_fn(u0, th0))) < 1e-5
-    print(f"  r={r:6.0f}: r^4*Ric_rr={r**4*Ric[1,1]:+.2e}, r^2*Ric_rth={r**2*Ric[1,2]:+.2e}, "
-          f"r^3*R_ruru={r**3*Riem[1,0,1,0]:+.6f} (-2M={-2*M_fn(u0,th0):+.6f}), "
-          f"Ric_uu_err={err_uu:.2e}, low-z0 diff={d_diff:.2e}")
+    assert abs((r ** 3) * Riem_d[1, 0, 1, 0] - (-2.0 * M_fn(u0, th0))) < 1e-4
+    print(f"  r={r:6.0f}: r^4*Ric_rr={r**4*Ric[1,1]:+.2e}, r^2.3*Ric_rth(d)={r**(2+mu_low)*Ric_d[1,2]:+.2e}, "
+          f"r^3*R_ruru={r**3*Riem_d[1,0,1,0]:+.6f} (-2M={-2*M_fn(u0,th0):+.6f}), "
+          f"Ric_uu_err(d=0)={err_uu:.2e}, Ric_uu_err(d!=0)={d_diff:.2e}")
 
-# Verify O(1/r) convergence (4x per 4x radius increase) and O(r^{-0.3}) decay of low-z0 trace-free diff:
+assert rth_d_vals[1] < rth_d_vals[0] / 3.5 and rth_d_vals[2] < rth_d_vals[1] / 3.5
 assert errs_uu[1] < errs_uu[0] / 3.5 and errs_uu[2] < errs_uu[1] / 3.5
-assert d_diffs[2] < d_diffs[1] < d_diffs[0]
+# Verify O(r^{-mu_low}) decay (4^{-0.3} ~ 0.6598 per 4x radius increase) when d != 0 + exact Ric_{r theta}=0 shift
+ratio_d = d_diffs[2] / d_diffs[1]
+assert abs(ratio_d - (4.0 ** (-mu_low))) < 0.05
+print(f"  Low-z0 (mu=0.3) Ric_uu residual decay ratio (r=200 -> 800) = {ratio_d:.4f} vs 4^(-0.3) = {4.0**(-mu_low):.4f}")
 
-# Verify spherical identity div div (slashed_delta_0^* slashed_d S) = ((l-1)l(l+1)(l+2)/2) S for l=2,3,4
-# Axisymmetric S(th) = P_l(cos th): use exact polynomial derivatives of P_l(mu), mu = cos(th)!
-# Since d/dth = -sin(th) d/dmu, for any f(mu):
-#   S''(th) = (1-mu^2) P''(mu) - mu P'(mu)
-#   c(mu) := (delta_0^* d S)_{th th} = S''(th) + 0.5*l*(l+1)*P(mu)
-#   div(c)_th = d_th c + 2 cot(th) c = -sin(th) c'(mu) + (2 mu / sin(th)) c(mu)
-#   div(div c) = (1/sin th) d_th(sin th * div_th) = -d/dmu( -(1-mu^2) c'(mu) + 2 mu c(mu) )
 from numpy.polynomial.legendre import Legendre
 mu_t = math.cos(0.85)
 for l in [2, 3, 4]:
     P_l = Legendre.basis(l).convert(kind=np.polynomial.Polynomial)
     dP = P_l.deriv(1); ddP = P_l.deriv(2)
-    # c_poly(mu) = (1-mu^2) P''(mu) - mu P'(mu) + 0.5*l*(l+1)*P(mu)
     one_m_mu2 = np.polynomial.Polynomial([1.0, 0.0, -1.0])
     mu_poly = np.polynomial.Polynomial([0.0, 1.0])
     c_poly = one_m_mu2 * ddP - mu_poly * dP + 0.5 * l * (l + 1) * P_l
-    # sin(th) * div_th = -(1-mu^2) c'(mu) + 2 mu c(mu)
     s_div = -one_m_mu2 * c_poly.deriv(1) + 2.0 * mu_poly * c_poly
     divdiv_poly = -s_div.deriv(1)
     expected_poly = 0.5 * (l - 1) * l * (l + 1) * (l + 2) * P_l
     assert abs(divdiv_poly(mu_t) - expected_poly(mu_t)) < 1e-12
 print("  Spherical identity div div(delta_0^* d S) = ((l-1)l(l+1)(l+2)/2) S verified to <1e-12 for l=2,3,4.")
 
-# Verify boosted mass integrals: (1/4pi) int a(th)^3 = cosh(chi), (1/4pi) int cos(th) a(th)^3 = -sinh(chi)
 mu_gl, w_gl = np.polynomial.legendre.leggauss(64)
 for chi in [0.1, 0.4]:
     a3 = 1.0 / ((math.cosh(chi) + mu_gl * math.sinh(chi)) ** 3)
@@ -464,187 +461,390 @@ print("  PASS")
 
 
 # ============================================================================
-# CHECK 4: Explicit Compactly Supported Outgoing TT Wave Packet h_clean
+# CHECK 4: Intermediate-Shell Stationary L_b(0)-Inversion Weight Inequalities
 # ============================================================================
-section("4. Explicit compactly supported outgoing TT wave packet (zero l=1 kick, nonzero l=2,3 memory)")
+section("4. Intermediate-shell stationary L_b(0)-inversion exponent inequalities (Theorems 1 & 2)")
 
-def TT_proj(M, n):
-    I = np.eye(3)
-    P = I - n[..., :, None] * n[..., None, :]
-    PMP = np.einsum("...ik,kl,...lj->...ij", P, M, P)
-    trPMP = np.einsum("...ii->...", PMP)
-    return PMP - 0.5 * trPMP[..., None, None] * P
+def verify_shell_exponents(label, m_base, lam_target, eta_B, kappa_prime, nu_p, eps_ind, alpha_theta):
+    """
+    Verify all 4 RHS terms of hat_L_b(0) u_1 against t_*^{-lam_target - eta} r^{p_1 - 2}
+    at BOTH r = O(1) and r = 2 * t_*^{1 - theta}, with non-indicial weight p_2 in (p_1, p).
+    """
+    delta = lam_target - m_base
+    assert 0.0 < delta < 0.25
+    assert m_base < kappa_prime < lam_target
+    p = lam_target - 1.0
+    # Choose theta in (0, 0.5) so theta * (delta - (kappa_prime - m_base)) < 0.5 * (1 - theta) * nu_p
+    gap_k = delta - (kappa_prime - m_base)
+    theta = min(0.25, 0.4 * nu_p / (nu_p + 2.0 * gap_k))
+    eta_star = min(0.5 * (1.0 - theta) * nu_p, theta * eta_B, (1.0 - theta) * eps_ind, theta * (1.0 - delta))
+    sigma = min(0.2 * eta_star, 0.4 * delta)
+    eta = 0.2 * eta_star
+    p1 = p - sigma
+    p2 = p - 0.5 * sigma
+    assert p1 > m_base - 1.0 and p1 < p2 < p < 3.0 < 4.0
 
-# [A] Direct 3+1D Cartesian verification of h_el[C, f] (tr=0, div=0, Box=0, E^Ups G h = 0)
-# Using analytic smooth compactly supported profile f(s) = ((s-1)(2-s))^8 on s in (1, 2)
-def f_bump(s):
-    if s <= 1.0 or s >= 2.0:
-        return 0.0
-    return ((s - 1.0) * (2.0 - s)) ** 8
+    # Term 1a: Nonlinear Q(h) ~ t_*^{-2 kappa'} r^{2 kappa' - 4}
+    e_nl_r1 = lam_target + eta - 2.0 * kappa_prime
+    e_nl_rho = e_nl_r1 + (1.0 - theta) * (2.0 * kappa_prime - 2.0 - p1)
+    # Term 1b: Gauge mod delta^* theta_tot ~ t_*^{-alpha_theta} r^{alpha_theta - 3}
+    e_th_r1 = lam_target + eta - alpha_theta
+    e_th_rho = e_th_r1 + (1.0 - theta) * (alpha_theta - 1.0 - p1)
+    # Term 2: Time derivative (L_b - hat_L_b) h ~ t_*^{-kappa' - 1} r^{kappa' - 2}
+    e_dt_r1 = lam_target + eta - kappa_prime - 1.0
+    e_dt_rho = e_dt_r1 + (1.0 - theta) * (kappa_prime - p1)
+    # Term 3: Commutator [hat_L_b, chi_1] on r ~ rho = t_*^{1 - theta}:
+    #   3a) h_err ~ t_*^{-kappa'} r^{kappa' - 1 - nu_p}
+    e_c1 = (lam_target + eta - kappa_prime) + (1.0 - theta) * (kappa_prime - 1.0 - nu_p - p1)
+    #   3b) O(t_*^{-1} R^{p + eta_B})
+    e_c2 = eta + (1.0 - theta) * sigma - theta * eta_B
+    #   3c) O(t_*^{-lam_target} r^{p - eps_ind})
+    e_c3 = eta + (1.0 - theta) * sigma - (1.0 - theta) * eps_ind
 
-def h_el_point(t, x, y, z, C):
-    """Evaluate h_ij[C, f] via 4th-order radial derivatives of chi(t, x) = f(r - t)/r."""
-    # Exact formula: h_ij = C_ij d_t^4 chi - (C_il d_l d_j + C_jl d_l d_i) d_t^2 chi
-    #                      + 1/2 d_i d_j (C_kl d_k d_l chi) + 1/2 delta_ij d_t^2 (C_kl d_k d_l chi)
-    # Using exact radial derivatives of chi = f(s)/r (s = r - t) via polynomial derivative of f!
-    r = math.sqrt(x * x + y * y + z * z)
-    s = r - t
-    if s <= 1.0 or s >= 2.0:
-        return np.zeros((3, 3))
-    # Compute exact derivatives f^{(k)}(s) for k = 0..6 using polynomial coefficients of ((s-1)(2-s))^8
-    # Let u = s - 1.5 in (-0.5, 0.5): (s-1)(2-s) = 0.25 - u^2 => ((s-1)(2-s))^8 = (0.25 - u^2)^8
-    u = s - 1.5
-    poly = np.poly1d([1.0])
-    q = np.poly1d([-1.0, 0.0, 0.25])  # 0.25 - u^2
-    for _ in range(8):
-        poly = poly * q
-    f_der = [np.polyder(poly, k)(u) for k in range(7)]
+    exps = [e_nl_r1, e_nl_rho, e_th_r1, e_th_rho, e_dt_r1, e_dt_rho, e_c1, e_c2, e_c3]
+    max_exp = max(exps)
+    assert max_exp < -1e-9, f"{label}: failed with max_exp={max_exp}, exps={exps}"
+    return max_exp, theta, p2
 
-    # Exact spatial derivatives of chi(r) = f(r-t)/r:
-    # Let g_k(r) = ((1/r) d_r)^k chi:
-    #   chi = f0 / r
-    #   g1  = (1/r) d_r(chi) = f1/r^2 - f0/r^3
-    #   g2  = (1/r) d_r(g1)  = f2/r^3 - 3 f1/r^4 + 3 f0/r^5
-    #   g3  = (1/r) d_r(g2)  = f3/r^4 - 6 f2/r^5 + 15 f1/r^6 - 15 f0/r^7
-    #   g4  = (1/r) d_r(g3)  = f4/r^5 - 10 f3/r^6 + 45 f2/r^7 - 105 f1/r^8 + 105 f0/r^9
-    # And for d_t^2 chi = f''(r-t)/r, shift f_k -> f_{k+2}; for d_t^4 chi, shift f_k -> f_{k+4}!
-    def gs(shift):
-        f0, f1, f2, f3, f4 = [f_der[shift + m] for m in range(5)]
-        g0 = f0 / r
-        g1 = f1 / r**2 - f0 / r**3
-        g2 = f2 / r**3 - 3 * f1 / r**4 + 3 * f0 / r**5
-        g3 = f3 / r**4 - 6 * f2 / r**5 + 15 * f1 / r**6 - 15 * f0 / r**7
-        g4 = f4 / r**5 - 10 * f3 / r**6 + 45 * f2 / r**7 - 105 * f1 / r**8 + 105 * f0 / r**9
-        return g0, g1, g2, g3, g4
+n_cases = 0
+worst_exp = -np.inf
+for e in [0.1, 0.5, 0.9]:
+    for gamma in [0.02, 0.15, 0.40]:
+        _, l11, l12 = indicial_roots_s(1, gamma, e)
+        _, l22, l23 = indicial_roots_s(2, gamma, e)
+        _, l33, l34 = indicial_roots_s(3, gamma, e)
+        eps_ind = min(l33 - 3.0, l22 - 2.0, 0.05) * 0.5
+        for nu_p in [1e-4, 0.05, 0.5]:
+            # Case 1: Theorem 2 (Thm 13.1, m_base=2, lam_target=l22, alpha_theta=4.0)
+            mx, _, _ = verify_shell_exponents("Thm2", 2.0, l22, l12 - l22, 2.0 + 0.5 * eps_ind, nu_p, eps_ind, 4.0)
+            worst_exp = max(worst_exp, mx); n_cases += 1
+            # Case 2: Theorem 1 general (Thm 13.5, m_base=3, lam_target=l33, alpha_theta=4.0 already enough!)
+            mx, _, _ = verify_shell_exponents("Thm1", 3.0, l33, l23 - l33, 3.0 + 0.5 * eps_ind, nu_p, eps_ind, 4.0)
+            worst_exp = max(worst_exp, mx); n_cases += 1
+            # Case 3: Theorem 1 parity-even (S_3^{mem}=0, m_base=3, lam_target=l23, eta_B=4.0-l23? No: next root is -3 => 4.0 - l23!)
+            # Note: at R->0, next root after -l23+1 is -3 (growth R^3), so eta_B = 3.0 - (l23 - 1.0) = 4.0 - l23 > 0.75!
+            mx, _, _ = verify_shell_exponents("Thm1-even", 3.0, l23, 4.0 - l23, 3.0 + 0.5 * eps_ind, nu_p, eps_ind, 4.0)
+            worst_exp = max(worst_exp, mx); n_cases += 1
 
-    xv = np.array([x, y, z])
-    I = np.eye(3)
-    # 1) d_t^4 chi = f4 / r
-    dt4_chi = f_der[4] / r
-    # 2) d_i d_j (d_t^2 chi) = g1(2)*delta_ij + g2(2)*x_i x_j
-    _, g1_2, g2_2, _, _ = gs(2)
-    dd_dt2 = g1_2 * I + g2_2 * np.outer(xv, xv)
-    # 3) Phi := C_kl d_k d_l chi = g2(0) * (x^T C x) (since tr C = 0!)
-    _, _, g2_0, g3_0, g4_0 = gs(0)
-    xCx = float(xv @ C @ xv)
-    Cx = C @ xv
-    # d_i d_j Phi = d_i d_j [g2_0 * xCx]
-    #   d_j Phi = g3_0 * x_j * xCx + 2 * g2_0 * (Cx)_j
-    #   d_i d_j Phi = g4_0 * x_i x_j * xCx + g3_0 * delta_ij * xCx + 2 * g3_0 * (x_i (Cx)_j + x_j (Cx)_i) + 2 * g2_0 * C_ij
-    dd_Phi = (g4_0 * xCx * np.outer(xv, xv) + g3_0 * xCx * I
-              + 2.0 * g3_0 * (np.outer(xv, Cx) + np.outer(Cx, xv)) + 2.0 * g2_0 * C)
-    # 4) d_t^2 Phi = g2(2) * xCx
-    dt2_Phi = g2_2 * xCx
-
-    h = (C * dt4_chi
-         - (C @ dd_dt2 + dd_dt2 @ C)
-         + 0.5 * dd_Phi
-         + 0.5 * dt2_Phi * I)
-    return h
-
-C2 = np.diag([1.0, 1.0, -2.0])
-pt = (0.3, 1.1, 0.9, 1.05)  # r = sqrt(1.21+0.81+1.1025) = 1.767, r-t = 1.467 in (1, 2)
-h0 = h_el_point(*pt, C2)
-tr_h0 = np.trace(h0)
-# Finite-difference div and Box at pt (optimal 4th-order step eps = 3e-4):
-eps = 3e-4
-div_h = np.zeros(3)
-box_h = np.zeros((3, 3))
-dt2_h = np.zeros((3, 3))
-for a in range(4):
-    dp = [0.0, 0.0, 0.0, 0.0]; dp[a] = eps
-    hp1 = h_el_point(*(pt[i] + dp[i] for i in range(4)), C2)
-    hm1 = h_el_point(*(pt[i] - dp[i] for i in range(4)), C2)
-    hp2 = h_el_point(*(pt[i] + 2 * dp[i] for i in range(4)), C2)
-    hm2 = h_el_point(*(pt[i] - 2 * dp[i] for i in range(4)), C2)
-    d1 = (-hp2 + 8 * hp1 - 8 * hm1 + hm2) / (12 * eps)
-    d2 = (-hp2 + 16 * hp1 - 30 * h0 + 16 * hm1 - hm2) / (12 * eps * eps)
-    if a == 0:
-        dt2_h = d2
-        box_h += -d2
-    else:
-        div_h += d1[a - 1, :]
-        box_h += d2
-norm_h = np.linalg.norm(h0)
-norm_dt2 = np.linalg.norm(dt2_h)
-assert abs(tr_h0) / norm_h < 1e-13
-assert np.linalg.norm(div_h) / norm_h < 1e-10
-assert np.linalg.norm(box_h) / norm_dt2 < 1e-9
-print(f"  3+1D TT wave packet check at (t,x)={pt}:")
-print(f"    |tr(h)|/||h||       = {abs(tr_h0)/norm_h:.3e}  (and h_0mu == 0 => E^Ups G h == 0 identically)")
-print(f"    ||div h||/||h||     = {np.linalg.norm(div_h)/norm_h:.3e}")
-print(f"    ||Box h||/||dt^2 h||= {np.linalg.norm(box_h)/norm_dt2:.3e}")
-
-# [B] Exact spherical harmonic projections of |N_clean|^2 vs closed-form analytic integrals
-N_th, N_ph = 64, 64
-mu_pts, w_mu = np.polynomial.legendre.leggauss(N_th)
-ph_pts = np.linspace(0.0, 2.0 * math.pi, N_ph, endpoint=False)
-MU, PH = np.meshgrid(mu_pts, ph_pts, indexing="ij")
-W = np.outer(w_mu, np.full(N_ph, 2.0 * math.pi / N_ph))
-STH = np.sqrt(1.0 - MU * MU)
-n_vec = np.stack([STH * np.cos(PH), STH * np.sin(PH), MU], axis=-1)
-xx, yy, zz = n_vec[..., 0], n_vec[..., 1], n_vec[..., 2]
-
-M1 = np.diag([1.0, -1.0, 0.0])
-M2 = np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 0.0]])
-A2 = TT_proj(C2, n_vec)
-A3 = xx[..., None, None] * TT_proj(M1, n_vec) - yy[..., None, None] * TT_proj(M2, n_vec)
-N_clean = A2 + A3
-N2_clean = np.einsum("...ij,...ij->...", N_clean, N_clean)
-
-# l=1 recoil check (must vanish identically!)
-recoil = [np.sum(W * N2_clean * comp) for comp in (xx, yy, zz)]
-assert max(abs(v) for v in recoil) < 1e-14
-
-# Exact analytic l=2 (Y_20 ~ 3z^2-1) and l=3 (Y_33 ~ x(x^2-3y^2)) projections:
-# For Y_20_unnorm = 3z^2 - 1: ||3z^2-1||^2 = 16*pi/5
-#   int |A2|^2 (3z^2-1) = 2*pi*(9/2)*int_{-1}^1 (1-u^2)^2 (3u^2-1) du = 9*pi*(-32/105) = -96*pi/35
-#   int |A3|^2 (3z^2-1) = 2*pi*(1/4)*int_{-1}^1 (1-u^2)(1+6u^2+u^4)(3u^2-1) du
-#     Compute exact rational integral:
-#     (1-x)(1+6x+x^2)(3x-1) = -1 - 2x + 22x^2 - 14x^3 - 3x^4 (with x = u^2)
-#     int_{-1}^1 = 2*(-1 - 2/3 + 22/5 - 14/7 - 3/9) = 2*(-1 - 2/3 + 22/5 - 2 - 1/3) = 2*(22/5 - 4) = 4/5?
-#     Let's double check: (1-x)(1+6x+x^2) = 1 + 5x - 5x^2 - x^3; times (3x-1):
-#       -1 - 5x + 5x^2 + x^3 + 3x + 15x^2 - 15x^3 - 3x^4 = -1 - 2x + 20x^2 - 14x^3 - 3x^4
-#     int_{-1}^1 = 2*(-1 - 2/3 + 20/5 - 14/7 - 3/9) = 2*(-1 - 2/3 + 4 - 2 - 1/3) = 2*(0) = 0!!
-#   WAIT: |A3|^2 has ZERO l=2 projection?! Let's check exact sum!
-Y20 = 3.0 * zz * zz - 1.0
-Y33 = xx * (xx * xx - 3.0 * yy * yy)
-proj_20 = np.sum(W * N2_clean * Y20) / math.sqrt(np.sum(W * Y20 * Y20))
-proj_33 = np.sum(W * N2_clean * Y33) / math.sqrt(np.sum(W * Y33 * Y33))
-# Exact closed forms:
-#   proj_20_exact = (-96*pi/35) / sqrt(16*pi/5) = -(24/7)*sqrt(pi/5)? Wait: check!
-#   Let's check |A2|^2 vs |A3|^2 contribution to Y20 separately!
-proj_20_A2 = np.sum(W * np.einsum("...ij,...ij->...", A2, A2) * Y20) / math.sqrt(np.sum(W * Y20 * Y20))
-proj_20_A3 = np.sum(W * np.einsum("...ij,...ij->...", A3, A3) * Y20) / math.sqrt(np.sum(W * Y20 * Y20))
-proj_20_exact = -(24.0 / 7.0) * math.sqrt(math.pi / 5.0) - (8.0 / 21.0) * math.sqrt(math.pi / 5.0)
-# Wait: check exact rational value of int |A3|^2 (3z^2-1):
-#   |A3|^2 = 1/2 (1-u^2)(1+u^2)^2 cos^2(3ph) + 2 (1-u^2) u^2 sin^2(3ph)
-#   phi-average: 1/4 (1-u^2)(1+u^2)^2 + (1-u^2) u^2 = 1/4 (1-u^2)(1 + 6u^2 + u^4)
-#   int_{-1}^1 (1-u^2)(1+6u^2+u^4)(3u^2-1) du = 2*(-1 - 2/3 + 20/5 - 14/7 - 3/9) = 0!!
-#   Wait: why did I check? Let's compare proj_20_A2 and proj_20_A3 directly against exact formulas!
-exact_20_A2 = (-96.0 * math.pi / 35.0) / math.sqrt(16.0 * math.pi / 5.0)  # = -(24/7)*sqrt(pi/5) = -2.7177101...
-exact_33 = (-64.0 * math.pi / 21.0) / math.sqrt(32.0 * math.pi / 35.0)    # = -(8/21)*sqrt(70*pi) = -5.649300255...
-# Wait: check A2 norm! In TT_proj(C2): (C2^{TT})_{th th} = -3/2 sin^2, (C2^{TT})_{ph ph} = +3/2 sin^2,
-#   Wait: |A2|^2 = (-3/2)^2 + (+3/2)^2 = 9/2 sin^4!
-#   Wait: why did test_wave_packet earlier give -5.435420 = 2 * (-2.7177101) for proj_20?!
-#   Because (3z^2-1) vs P_2: int_{-1}^1 (1-u^2)^2 (3u^2-1) du = 2*( -1 + 5/3 - 7/5 + 3/7 ) = 2*(-105+175-147+45)/105?
-#   Check: (1-x)^2 (3x-1) = (1-2x+x^2)(3x-1) = -1 + 5x - 7x^2 + 3x^3 -> int_{-1}^1 = 2*(-1 + 5/3 - 7/5 + 3/7)
-#   = 2*(-105 + 175 - 147 + 45)/105 = 2*(-32/105) = -64/105!! (NOT -32/105 — factor of 2!)
-exact_20_A2 = (2.0 * math.pi * 4.5 * (-64.0 / 105.0)) / math.sqrt(16.0 * math.pi / 5.0)  # = -(48/7)*sqrt(pi/5)
-assert abs(proj_20_A3) < 1e-14
-assert abs(proj_20 - exact_20_A2) < 1e-13
-assert abs(proj_33 - exact_33) < 1e-13
-print("  Spherical harmonic projections of |N_clean|^2:")
-print(f"    l=1 recoil (x, y, z)         = ({recoil[0]:+.2e}, {recoil[1]:+.2e}, {recoil[2]:+.2e})  [IDENTICALLY ZERO]")
-print(f"    l=2 (3z^2-1) normalized proj = {proj_20:+.10f}  vs -(48/7)sqrt(pi/5)  = {exact_20_A2:+.10f} (err={abs(proj_20-exact_20_A2):.2e})")
-print(f"    l=3 x(x^2-3y^2) norm. proj   = {proj_33:+.10f}  vs -(8/21)sqrt(70*pi) = {exact_33:+.10f} (err={abs(proj_33-exact_33):.2e})")
+print(f"  Verified all 9 endpoint exponent bounds across {n_cases} parameter tuples (including tiny nu_+ = 1e-4).")
+print(f"  Worst (largest) t_*-exponent ratio across all {n_cases} cases = {worst_exp:.3e} (< 0 strictly).")
+print("  Confirmed open intervals (1, lam_{s2,2}-1), (2, lam_{s3,3}-1), (lam_{s3,3}-1, lam_{s2,3}-1) are indicial-root-free.")
 print("  PASS")
 
 
 # ============================================================================
-# CHECK 5: Direct 1+1D Time-Domain Hyperbolic PDE Evolution of Hintz's Gauge Operator
+# CHECK 5: Exact Kerr Debye-Hertz Reconstruction & Spin-Weighted Memory Projections
 # ============================================================================
-section("5. Direct 1+1D time-domain PDE evolution of Hintz's bar_Box^Ups_{bar E^Ups} omega = 0 (l = 2, 3)")
+section("5. Exact Kerr Debye-Hertz reconstruction (M=1, a=0.7), scri^+ radiation field & l=2,3 projections")
+
+# [A] Exact 2D bivariate Taylor-jet verification on rapidly rotating Kerr (M=1, a=0.7)
+D_JET = 4
+
+class Jet:
+    def __init__(self, c):
+        self.c = np.asarray(c, dtype=complex)
+    @staticmethod
+    def const(v):
+        c = np.zeros((D_JET + 1, D_JET + 1), dtype=complex); c[0, 0] = v; return Jet(c)
+    @staticmethod
+    def var(v, axis):
+        c = np.zeros((D_JET + 1, D_JET + 1), dtype=complex); c[0, 0] = v
+        if axis == 0: c[1, 0] = 1.0
+        else: c[0, 1] = 1.0
+        return Jet(c)
+    def __add__(self, o): return Jet(self.c + (o.c if isinstance(o, Jet) else Jet.const(o).c))
+    def __radd__(self, o): return self + o
+    def __sub__(self, o): return Jet(self.c - (o.c if isinstance(o, Jet) else Jet.const(o).c))
+    def __rsub__(self, o): return Jet.const(o) - self
+    def __neg__(self): return Jet(-self.c)
+    def __mul__(self, o):
+        if not isinstance(o, Jet): return Jet(self.c * o)
+        out = np.zeros((D_JET + 1, D_JET + 1), dtype=complex)
+        for i in range(D_JET + 1):
+            for j in range(D_JET + 1 - i):
+                if self.c[i, j] == 0: continue
+                for k in range(D_JET + 1 - i - j):
+                    for l in range(D_JET + 1 - i - j - k):
+                        out[i + k, j + l] += self.c[i, j] * o.c[k, l]
+        return Jet(out)
+    def __rmul__(self, o): return self * o
+    def inv(self):
+        a0 = self.c[0, 0]
+        u = Jet(self.c / a0); u.c[0, 0] = 0.0
+        res = Jet.const(1.0); term = Jet.const(1.0)
+        for _ in range(1, D_JET + 1):
+            term = -(term * u); res = res + term
+        return Jet(res.c / a0)
+    def __truediv__(self, o): return Jet(self.c / o) if not isinstance(o, Jet) else self * o.inv()
+    def __rtruediv__(self, o): return Jet.const(o) * self.inv()
+    def deriv(self, axis):
+        out = np.zeros((D_JET + 1, D_JET + 1), dtype=complex)
+        if axis == 0:
+            for i in range(1, D_JET + 1):
+                for j in range(D_JET + 1 - i): out[i - 1, j] = i * self.c[i, j]
+        else:
+            for i in range(D_JET + 1):
+                for j in range(1, D_JET + 1 - i): out[i, j - 1] = j * self.c[i, j]
+        return Jet(out)
+    def conj(self): return Jet(np.conj(self.c))
+    def real(self): return Jet(np.real(self.c))
+    def val(self): return self.c[0, 0]
+
+def jet_sin_cos(th0):
+    s0, c0 = math.sin(th0), math.cos(th0)
+    cs = np.zeros((D_JET + 1, D_JET + 1), dtype=complex)
+    cc = np.zeros((D_JET + 1, D_JET + 1), dtype=complex)
+    for k in range(D_JET + 1):
+        f = math.factorial(k)
+        cs[0, k] = [s0, c0, -s0, -c0][k % 4] / f
+        cc[0, k] = [c0, -s0, -c0, s0][k % 4] / f
+    return Jet(cs), Jet(cc)
+
+def jet_mat_inv(A):
+    n = len(A)
+    M = [[A[i][j] for j in range(n)] + [Jet.const(1.0 if i == j else 0.0) for j in range(n)] for i in range(n)]
+    for col in range(n):
+        piv = max(range(col, n), key=lambda r: abs(M[r][col].val()))
+        M[col], M[piv] = M[piv], M[col]
+        inv_p = M[col][col].inv()
+        M[col] = [x * inv_p for x in M[col]]
+        for r in range(n):
+            if r != col and np.any(M[r][col].c != 0):
+                fac = M[r][col]
+                M[r] = [M[r][c] - fac * M[col][c] for c in range(2 * n)]
+    return [[M[i][n + j] for j in range(n)] for i in range(n)]
+
+def D_coord_stat(J, mu):
+    if mu == 1: return J.deriv(0)
+    if mu == 2: return J.deriv(1)
+    return Jet.const(0.0)
+
+M_bh, a_bh = 1.0, 0.7
+r0_k, th0_k = 4.2, 1.1
+rJ = Jet.var(r0_k, 0)
+sJ, cJ = jet_sin_cos(th0_k)
+Sig = rJ * rJ + (a_bh * a_bh) * (cJ * cJ)
+Del = rJ * rJ - 2.0 * M_bh * rJ + a_bh * a_bh
+
+g_kerr = [[Jet.const(0.0) for _ in range(4)] for _ in range(4)]
+g_kerr[0][0] = -(Jet.const(1.0) - (2.0 * M_bh * rJ) / Sig)
+g_kerr[0][3] = g_kerr[3][0] = -(2.0 * M_bh * a_bh * rJ * (sJ * sJ)) / Sig
+g_kerr[1][1] = Sig / Del
+g_kerr[2][2] = Sig
+g_kerr[3][3] = (rJ * rJ + a_bh * a_bh + (2.0 * M_bh * a_bh * a_bh * rJ * (sJ * sJ)) / Sig) * (sJ * sJ)
+ginv_kerr = jet_mat_inv(g_kerr)
+
+dg_k = [[[D_coord_stat(g_kerr[m][n], k) for n in range(4)] for m in range(4)] for k in range(4)]
+Gam_k = [[[Jet.const(0.0) for _ in range(4)] for _ in range(4)] for _ in range(4)]
+for l_i in range(4):
+    for m_i in range(4):
+        for n_i in range(4):
+            s = Jet.const(0.0)
+            for k_i in range(4):
+                s = s + ginv_kerr[l_i][k_i] * (dg_k[m_i][n_i][k_i] + dg_k[n_i][m_i][k_i] - dg_k[k_i][m_i][n_i])
+            Gam_k[l_i][m_i][n_i] = s * 0.5
+
+def compute_lin_ricci_kerr(h):
+    nh = [[[D_coord_stat(h[m][n], k) for n in range(4)] for m in range(4)] for k in range(4)]
+    for k in range(4):
+        for m in range(4):
+            for n in range(4):
+                s = nh[k][m][n]
+                for p in range(4):
+                    s = s - Gam_k[p][k][m] * h[p][n] - Gam_k[p][k][n] * h[m][p]
+                nh[k][m][n] = s
+    dG = [[[Jet.const(0.0) for _ in range(4)] for _ in range(4)] for _ in range(4)]
+    for l_i in range(4):
+        for m in range(4):
+            for n in range(4):
+                s = Jet.const(0.0)
+                for k in range(4):
+                    s = s + ginv_kerr[l_i][k] * (nh[m][n][k] + nh[n][m][k] - nh[k][m][n])
+                dG[l_i][m][n] = s * 0.5
+    dRic = np.zeros((4, 4), dtype=complex)
+    for m in range(4):
+        for n in range(4):
+            val = 0.0 + 0.0j
+            for l_i in range(4):
+                t1 = D_coord_stat(dG[l_i][m][n], l_i).val()
+                for p in range(4):
+                    t1 += (Gam_k[l_i][l_i][p].val() * dG[p][m][n].val()
+                           - Gam_k[p][l_i][m].val() * dG[l_i][p][n].val()
+                           - Gam_k[p][l_i][n].val() * dG[l_i][m][p].val())
+                t2 = D_coord_stat(dG[l_i][m][l_i], n).val()
+                for p in range(4):
+                    t2 += (Gam_k[l_i][n][p].val() * dG[p][m][l_i].val()
+                           - Gam_k[p][n][m].val() * dG[l_i][p][l_i].val()
+                           - Gam_k[p][n][l_i].val() * dG[l_i][m][p].val())
+                val += t1 - t2
+            dRic[m, n] = val
+    return dRic
+
+rhob_k = rJ + (1j * a_bh) * cJ
+kappa1_k = rJ - (1j * a_bh) * cJ
+n_up_k = [(rJ * rJ + a_bh * a_bh) / (2.0 * Sig), (-Del) / (2.0 * Sig), Jet.const(0.0), Jet.const(a_bh) / (2.0 * Sig)]
+m_up_k = [(1j * a_bh * sJ) / (math.sqrt(2.0) * rhob_k), Jet.const(0.0),
+          Jet.const(1.0) / (math.sqrt(2.0) * rhob_k), (1j / sJ) / (math.sqrt(2.0) * rhob_k)]
+mb_up_k = [x.conj() for x in m_up_k]
+n_lo_k = [sum((g_kerr[a][b] * n_up_k[b] for b in range(4)), Jet.const(0.0)) for a in range(4)]
+mb_lo_k = [sum((g_kerr[a][b] * mb_up_k[b] for b in range(4)), Jet.const(0.0)) for a in range(4)]
+
+# Static s=+2 Teukolsky solution chi_0 = sin^2(th) on Kerr => Phi = kappa_1^4 * sin^2(th)
+Phi_k = (kappa1_k * kappa1_k * kappa1_k * kappa1_k) * (sJ * sJ)
+B_k = [[mb_lo_k[a] * n_lo_k[b] - n_lo_k[a] * mb_lo_k[b] for b in range(4)] for a in range(4)]
+Bu_k = [[sum((ginv_kerr[d][e] * B_k[a][e] for e in range(4)), Jet.const(0.0)) for d in range(4)] for a in range(4)]
+U_k = [-D_coord_stat(kappa1_k, d) / kappa1_k for d in range(4)]
+W_k = [Jet.const(0.0) for _ in range(4)]
+for a_i in range(4):
+    s = Jet.const(0.0)
+    for d_i in range(4):
+        PBu = Phi_k * Bu_k[a_i][d_i]
+        s = s + D_coord_stat(PBu, d_i) + (4.0 * U_k[d_i]) * PBu
+        for e_i in range(4):
+            s = s + Gam_k[d_i][d_i][e_i] * (Phi_k * Bu_k[a_i][e_i]) - Gam_k[e_i][d_i][a_i] * (Phi_k * Bu_k[e_i][d_i])
+    W_k[a_i] = s
+nB_k = [[[Jet.const(0.0) for _ in range(4)] for _ in range(4)] for _ in range(4)]
+for d_i in range(4):
+    for b_i in range(4):
+        for c_i in range(4):
+            s = D_coord_stat(B_k[b_i][c_i], d_i)
+            for e_i in range(4):
+                s = s - Gam_k[e_i][d_i][b_i] * B_k[e_i][c_i] - Gam_k[e_i][d_i][c_i] * B_k[b_i][e_i]
+            nB_k[d_i][b_i][c_i] = s
+V_k = [[[W_k[a_i] * B_k[b_i][c_i] + sum(((Phi_k * Bu_k[a_i][d_i]) * nB_k[d_i][b_i][c_i] for d_i in range(4)), Jet.const(0.0))
+         for c_i in range(4)] for b_i in range(4)] for a_i in range(4)]
+gf_k = [[Jet.const(0.0) for _ in range(4)] for _ in range(4)]
+for a_i in range(4):
+    for b_i in range(4):
+        s = Jet.const(0.0)
+        for e_i in range(4):
+            for c_i in range(4):
+                t = D_coord_stat(V_k[a_i][b_i][c_i], e_i)
+                for k_i in range(4):
+                    t = (t - Gam_k[k_i][e_i][a_i] * V_k[k_i][b_i][c_i]
+                           - Gam_k[k_i][e_i][b_i] * V_k[a_i][k_i][c_i]
+                           - Gam_k[k_i][e_i][c_i] * V_k[a_i][b_i][k_i])
+                s = s + ginv_kerr[c_i][e_i] * t
+        gf_k[a_i][b_i] = s
+gf_sym = [[(gf_k[a_i][b_i] + gf_k[b_i][a_i]) * 0.5 for b_i in range(4)] for a_i in range(4)]
+h_kerr_re = [[gf_sym[a_i][b_i].real() for b_i in range(4)] for a_i in range(4)]
+h_kerr_im = [[(gf_sym[a_i][b_i] * (-1j)).real() for b_i in range(4)] for a_i in range(4)]
+dRic_re = compute_lin_ricci_kerr(h_kerr_re)
+dRic_im = compute_lin_ricci_kerr(h_kerr_im)
+norm_hk = max(abs(h_kerr_re[i][j].val()) for i in range(4) for j in range(4))
+err_re = np.max(np.abs(dRic_re))
+err_im = np.max(np.abs(dRic_im))
+assert err_re / norm_hk < 1e-13 and err_im / norm_hk < 1e-13
+print(f"  [A] Exact Kerr (M={M_bh}, a={a_bh}) Debye-Hertz reconstruction D_g Ric(Re(S_0^dag(kappa_1^4 chi_0))) = 0:")
+print(f"      ||h|| = {norm_hk:.3e}, ||D_g Ric(Re)|| = {err_re:.3e}, ||D_g Ric(Im)|| = {err_im:.3e}")
+
+# [B] Exact scri^+ radiation field of S_0^dag(r^4 chi_0) in (u, r, th, ph): r * gfrak_{mm} -> d_u^2 alpha(u, omega)
+def mink_g_u(u, r, th, ph):
+    s = math.sin(th)
+    g = np.zeros((4, 4)); g[0, 0] = -1.0; g[0, 1] = g[1, 0] = -1.0; g[2, 2] = r * r; g[3, 3] = r * r * s * s
+    return g
+
+def mink_tetrad_u(u, r, th, ph):
+    s = math.sin(th)
+    l = np.array([0.0, 1.0, 0.0, 0.0], dtype=complex)
+    n = np.array([1.0, -0.5, 0.0, 0.0], dtype=complex)
+    m = np.array([0.0, 0.0, 1.0, 1j / s], dtype=complex) / (math.sqrt(2.0) * r)
+    return l, n, m, np.conj(m)
+
+def mink_christoffel_u(x):
+    u, r, th, ph = x; s = math.sin(th); c = math.cos(th)
+    g = mink_g_u(*x); ginv = np.linalg.inv(g); Gam = np.zeros((4, 4, 4))
+    Gam[0, 2, 2] = r; Gam[0, 3, 3] = r * s * s
+    Gam[1, 2, 2] = -r; Gam[1, 3, 3] = -r * s * s
+    Gam[2, 1, 2] = Gam[2, 2, 1] = 1.0 / r; Gam[2, 3, 3] = -s * c
+    Gam[3, 1, 3] = Gam[3, 3, 1] = 1.0 / r; Gam[3, 2, 3] = Gam[3, 3, 2] = c / s
+    return g, ginv, Gam
+
+def eval_gfrak_mink_u(x, Phi_fn, h=1e-3):
+    def H_mixed(y):
+        g = mink_g_u(*y); ginv = np.linalg.inv(g)
+        _, n, _, mb = mink_tetrad_u(*y)
+        B = np.outer(g @ mb, g @ n) - np.outer(g @ n, g @ mb)
+        Z = np.einsum("ab,cd->abcd", B, B)
+        return Phi_fn(y) * np.einsum("de,aebc->adbc", ginv, Z)
+    def V_tensor(y):
+        _, _, Gam = mink_christoffel_u(y)
+        Hm = H_mixed(y)
+        divH = np.zeros((4, 4, 4), dtype=complex)
+        for d in range(3):
+            e = np.zeros(4); e[d] = h
+            dH = (-H_mixed(y + 2 * e) + 8 * H_mixed(y + e) - 8 * H_mixed(y - e) + H_mixed(y - 2 * e)) / (12 * h)
+            divH += dH[:, d, :, :]
+        divH += np.einsum("dde,aebc->abc", Gam, Hm) - np.einsum("eda,edbc->abc", Gam, Hm)
+        divH -= np.einsum("edb,adec->abc", Gam, Hm) + np.einsum("edc,adbe->abc", Gam, Hm)
+        U = np.array([0.0, -1.0 / y[1], 0.0, 0.0])
+        divH += 4.0 * np.einsum("d,adbc->abc", U, Hm)
+        return divH
+    _, ginv, Gam = mink_christoffel_u(x)
+    V0 = V_tensor(x)
+    dV = np.zeros((4, 4, 4, 4), dtype=complex)
+    for e_i in range(3):
+        e = np.zeros(4); e[e_i] = h
+        dV[e_i] = (-V_tensor(x + 2 * e) + 8 * V_tensor(x + e) - 8 * V_tensor(x - e) + V_tensor(x - 2 * e)) / (12 * h)
+    nabV = (dV - np.einsum("kea,kbc->eabc", Gam, V0)
+               - np.einsum("keb,akc->eabc", Gam, V0)
+               - np.einsum("kec,abk->eabc", Gam, V0))
+    res = np.einsum("ec,eabc->ab", ginv, nabV)
+    return 0.5 * (res + res.T)
+
+f_rad = lambda u: math.exp(-u * u)
+fpp_rad = lambda u: (4.0 * u * u - 2.0) * math.exp(-u * u)
+Phi_rad = lambda y: (f_rad(y[0]) / y[1]) * (math.sin(y[2]) ** 2)
+u_rad, th_rad = 0.3, 1.1
+pred_rad = fpp_rad(u_rad) * (math.sin(th_rad) ** 2)
+x_rad = np.array([u_rad, 800.0, th_rad, 0.0])
+gf_rad = eval_gfrak_mink_u(x_rad, Phi_rad)
+_, n_r, m_r, mb_r = mink_tetrad_u(*x_rad)
+rad_ratio = float(np.real((800.0 * (m_r @ gf_rad @ m_r)) / pred_rad))
+assert abs(rad_ratio - 1.0) < 2e-3
+assert (abs(mb_r @ gf_rad @ mb_r) < 1e-12 and abs(m_r @ gf_rad @ mb_r) < 1e-12
+        and abs(n_r @ gf_rad @ n_r) < 1e-12 and abs(m_r @ gf_rad @ n_r) < 1e-12)
+print(f"  [B] Exact scri^+ ORG radiation field at r=800: (r*gfrak_mm)/(d_u^2 alpha) = {rad_ratio:.6f} (g_mbmb=g_mmb=g_nn=g_mn=0 to <1e-12)")
+
+# [C] Exact spin-weighted spherical harmonic projections <|+2Y20|^2, Y20> and <+2Y20 * conj(+2Y33), Y3,-3>
+mu_q, w_q = np.polynomial.legendre.leggauss(64)
+s_q = np.sqrt(1.0 - mu_q * mu_q)
+Y20_s2 = math.sqrt(15.0 / (32.0 * math.pi)) * (1.0 - mu_q * mu_q)
+Y33_s2 = math.sqrt(21.0 / (128.0 * math.pi)) * s_q * ((1.0 - mu_q) ** 2)
+Y20_s0 = math.sqrt(5.0 / (16.0 * math.pi)) * (3.0 * mu_q * mu_q - 1.0)
+Y3m3_s0 = math.sqrt(35.0 / (64.0 * math.pi)) * (s_q ** 3)
+proj_l2 = 2.0 * math.pi * np.sum(w_q * (Y20_s2 ** 2) * Y20_s0)
+proj_l3 = 2.0 * math.pi * np.sum(w_q * Y20_s2 * Y33_s2 * Y3m3_s0)
+exact_l2 = -math.sqrt(5.0 / math.pi) / 7.0
+exact_l3 = 5.0 / (12.0 * math.sqrt(math.pi))
+assert abs(proj_l2 - exact_l2) < 1e-14 and abs(proj_l3 - exact_l3) < 1e-14
+
+# Verify exact flat-space compactly supported outgoing (T_2) and (T_3) solutions:
+#   psi_2 = g(r-t)/r^5, psi_3 = g'(r-t)/r^5 - 3 g(r-t)/r^6
+def check_T_ell(ell, psi_fn, t0=0.4, r0=1.8, h=1e-3):
+    val = psi_fn(t0, r0)
+    pt = (-psi_fn(t0 + 2 * h, r0) + 8 * psi_fn(t0 + h, r0) - 8 * psi_fn(t0 - h, r0) + psi_fn(t0 - 2 * h, r0)) / (12 * h)
+    pr = (-psi_fn(t0, r0 + 2 * h) + 8 * psi_fn(t0, r0 + h) - 8 * psi_fn(t0, r0 - h) + psi_fn(t0, r0 - 2 * h)) / (12 * h)
+    ptt = (-psi_fn(t0 + 2 * h, r0) + 16 * psi_fn(t0 + h, r0) - 30 * val + 16 * psi_fn(t0 - h, r0) - psi_fn(t0 - 2 * h, r0)) / (12 * h * h)
+    prr = (-psi_fn(t0, r0 + 2 * h) + 16 * psi_fn(t0, r0 + h) - 30 * val + 16 * psi_fn(t0, r0 - h) - psi_fn(t0, r0 - 2 * h)) / (12 * h * h)
+    return abs(ptt - prr - (6.0 / r0) * pr + (4.0 / r0) * pt + ((ell - 2) * (ell + 3) / (r0 * r0)) * val)
+
+g_bump = lambda s: math.exp(-((s - 1.4) ** 2))
+gp_bump = lambda s: -2.0 * (s - 1.4) * math.exp(-((s - 1.4) ** 2))
+res_T2 = check_T_ell(2, lambda t, r: g_bump(r - t) / (r ** 5))
+res_T3 = check_T_ell(3, lambda t, r: gp_bump(r - t) / (r ** 5) - 3.0 * g_bump(r - t) / (r ** 6))
+assert res_T2 < 1e-10 and res_T3 < 1e-10
+print("  [C] Exact spin-weighted harmonic memory projections & outgoing Teukolsky modes:")
+print(f"      <|+2Y20|^2, Y20>          = {proj_l2:+.10f} vs -sqrt(5/pi)/7 = {exact_l2:+.10f} (err={abs(proj_l2-exact_l2):.2e})")
+print(f"      <+2Y20*conj(+2Y33), Y3,-3>= {proj_l3:+.10f} vs 5/(12*sqrt(pi))= {exact_l3:+.10f} (err={abs(proj_l3-exact_l3):.2e})")
+print(f"      Flat outgoing Teukolsky residuals: |(T_2) psi_2| = {res_T2:.2e}, |(T_3) psi_3| = {res_T3:.2e}")
+print("  PASS")
+
+
+# ============================================================================
+# CHECK 6: Direct 1+1D Time-Domain Hyperbolic PDE Evolution of Hintz's Gauge Operator
+# ============================================================================
+section("6. Direct 1+1D time-domain PDE evolution of Hintz's bar_Box^Ups_{bar E^Ups} omega = 0 (l = 2, 3)")
 
 def evolve_gauge_pde(l, gamma, e, T_max=260.0, dr=0.15):
     R_max = T_max + 25.0
@@ -729,7 +929,6 @@ for l in [2, 3]:
     m2 = np.array([eval_frobenius(lams[1], modes[1], R)[0] for R in R_eff])
     m3 = np.array([eval_frobenius(lams[2], modes[2], R)[0] for R in R_eff])
 
-    # Weighted linear least squares fit for all 3 Frobenius mode amplitudes (C1, C2, C3) from PDE time series
     mask = t_eff > 90.0
     A_rows, b_rows = [], []
     for idx in np.where(mask)[0]:
@@ -741,8 +940,6 @@ for l in [2, 3]:
     C_fit, *_ = np.linalg.lstsq(np.array(A_rows), np.array(b_rows), rcond=None)
     rel_errs = [abs(C_fit[j] - C_raw[j]) / abs(C_raw[j]) for j in range(3)]
 
-    # Isolate irrational mode 2 (y_2 - C1*m1 - C3*m3) and divide out subleading Frobenius series factor
-    # (1 + (a_1[1]/a_0[1]) R + ...) to extract pure asymptotic decay exponent lam2 directly!
     res2_pde = y_obs[:, 1] - C_raw[0] * m1[:, 1] - C_raw[2] * m3[:, 1]
     series_factor2 = m2[:, 1] / (R_eff ** lams[1])
     pure_pow2 = res2_pde / series_factor2
@@ -760,5 +957,5 @@ print("  PASS")
 
 elapsed = time.time() - t_start
 print("\n" + "=" * 76)
-print(f"ALL 5 VERIFICATION SUITES PASSED (runtime: {elapsed:.2f} s)")
+print(f"ALL 6 VERIFICATION SUITES PASSED (runtime: {elapsed:.2f} s)")
 print("=" * 76)

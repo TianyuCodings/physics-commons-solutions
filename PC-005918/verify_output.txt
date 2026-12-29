@@ -1,15 +1,31 @@
 ==============================================================================
-MODULE 1: EXACT ANALYTICAL THEOREMS 1-4 & ANGULAR STURM-LIOUVILLE CHECK
+MODULE 1: EXACT ANALYTICAL THEOREMS 1-4, STURM-LIOUVILLE & INCREMENT SCALING
 ==============================================================================
 [PASS] Thm 1(a) Linear MHD eigenmodes: max rel err Alf(R=1.89e-15, D=1.91e-15), Slow(G=1.55e-15, R=2.54e-15, D=2.62e-15)
 [PASS] Thm 1(b) Cone continuity & Magnetic Taylor identity: cone_err=3.90e-16, taylor_err=4.92e-16
-[PASS] Thm 2 Self-consistent angular Fokker-Planck Sturm-Liouville (c_theta=0.35):
-       N=  20.0: <mu^2>=8.635260e-03 (asymp 8.750000e-03, ratio=0.98689) | Lam0/gnl=0.34541 (asymp 0.35000) | gauss_err=3.52e-03
-       N= 100.0: <mu^2>=1.744915e-03 (asymp 1.750000e-03, ratio=0.99709) | Lam0/gnl=0.34898 (asymp 0.35000) | gauss_err=7.73e-04
-       N= 500.0: <mu^2>=3.497163e-04 (asymp 3.500000e-04, ratio=0.99919) | Lam0/gnl=0.34972 (asymp 0.35000) | gauss_err=2.86e-04
-       N=2500.0: <mu^2>=6.997265e-05 (asymp 7.000000e-05, ratio=0.99961) | Lam0/gnl=0.34986 (asymp 0.35000) | gauss_err=2.86e-04
+[PASS] Thm 2 Self-consistent angular Fokker-Planck Sturm-Liouville (c_theta-dependence):
+       c_theta=0.175 N=2500.0: <mu^2>=3.498816e-05 (asymp 3.500000e-05, ratio=0.99966) | Lam0/gnl=0.17494 (asymp 0.17500) | gauss_err=2.86e-04
+       c_theta=0.350 N=  20.0: <mu^2>=8.635260e-03 (asymp 8.750000e-03, ratio=0.98689) | Lam0/gnl=0.34541 (asymp 0.35000) | gauss_err=3.52e-03
+       c_theta=0.350 N= 100.0: <mu^2>=1.744915e-03 (asymp 1.750000e-03, ratio=0.99709) | Lam0/gnl=0.34898 (asymp 0.35000) | gauss_err=7.73e-04
+       c_theta=0.350 N= 500.0: <mu^2>=3.497163e-04 (asymp 3.500000e-04, ratio=0.99919) | Lam0/gnl=0.34972 (asymp 0.35000) | gauss_err=2.86e-04
+       c_theta=0.350 N=2500.0: <mu^2>=6.997265e-05 (asymp 7.000000e-05, ratio=0.99961) | Lam0/gnl=0.34986 (asymp 0.35000) | gauss_err=2.86e-04
+       c_theta=0.700 N=2500.0: <mu^2>=1.399306e-04 (asymp 1.400000e-04, ratio=0.99950) | Lam0/gnl=0.69965 (asymp 0.70000) | gauss_err=2.86e-04
 [PASS] Thm 2(b) Exact Regime I / II continuity at Lambda_J(sigma_J)=1 verified to <1e-12
-[PASS] Thm 4 Sub-resistive Golitsyn intermittency suppression: zeta6^u/zeta3^u=1.7778, zeta6^b/zeta3^b=1.9444, anomalous-deviation ratio=4.0x
+[PASS] Thm 3 Exact identity alpha_str^sat = (f_M / (chi*sqrt(f_K))) * Re_eps^(-1/2) on published DNS:
+       B14 Y5 (512^3, resolved: k_nu=135, k_eta=171 < 256) | Pm=1.00 chi=0.409 Re_eps= 5996.4 -> alpha_str^sat=0.0430
+       B14 Y6 (512^3, resolved: k_nu=210, k_eta=173 < 256) | Pm=0.50 chi=0.440 Re_eps=11571.6 -> alpha_str^sat=0.0364
+       B14 Y7 (512^3, k_nu=356 > 256, k_eta=174)          | Pm=0.20 chi=0.378 Re_eps=32648.4 -> alpha_str^sat=0.0372
+[PASS] Thm 4(2) (Revised) Parseval S2 scaling for steep sub-resistive E_M(k) ~ k^(-s) (3 < s < 5):
+       s=3.5000: 1st-ord S2^(1) ~ r^1.9854 (IR smooth r^2) | 2nd-ord S2^(2) ~ r^2.4998 (local r^(s-1)=2.5000)
+       s=3.6667: 1st-ord S2^(1) ~ r^1.9937 (IR smooth r^2) | 2nd-ord S2^(2) ~ r^2.6662 (local r^(s-1)=2.6667)
+       s=4.0000: 1st-ord S2^(1) ~ r^1.9988 (IR smooth r^2) | 2nd-ord S2^(2) ~ r^2.9980 (local r^(s-1)=3.0000)
+[PASS] Thm 4(2) (Revised) Synthetic intermittent Golitsyn ensemble (E_u~k^-1.64, E_b~k^-3.64):
+       p=1: zeta_u=0.374 | 1st-ord b=0.986 (IR smooth p=1) | 2nd-ord b=1.336 (p+zeta_u=1.374) | grad db=0.372 (zeta_u=0.374)
+       p=2: zeta_u=0.725 | 1st-ord b=1.969 (IR smooth p=2) | 2nd-ord b=2.646 (p+zeta_u=2.725) | grad db=0.721 (zeta_u=0.725)
+       p=3: zeta_u=1.047 | 1st-ord b=2.948 (IR smooth p=3) | 2nd-ord b=3.926 (p+zeta_u=4.047) | grad db=1.041 (zeta_u=1.047)
+       p=4: zeta_u=1.335 | 1st-ord b=3.924 (IR smooth p=4) | 2nd-ord b=5.174 (p+zeta_u=5.335) | grad db=1.328 (zeta_u=1.335)
+       p=6: zeta_u=1.813 | 1st-ord b=5.855 (IR smooth p=6) | 2nd-ord b=7.586 (p+zeta_u=7.813) | grad db=1.800 (zeta_u=1.813)
+       Flatness slopes (d ln F_4,6 / d ln r): u=(-0.114, -0.361) | 1st-ord b=(-0.013, -0.051) | 2nd-ord b=(-0.117, -0.352) | grad db=(-0.113, -0.362)
 
 ==============================================================================
 MODULE 2: ISOTROPIC MHD EDQNM ARTIFACT ISOLATION (IRSHAD+ 2026 vs PFL76)
@@ -28,64 +44,56 @@ MODULE 2: ISOTROPIC MHD EDQNM ARTIFACT ISOLATION (IRSHAD+ 2026 vs PFL76)
 [PASS] Module 2: Isotropic EDQNM locks E(k)~M(k) and forces eK/eM ~ Pm in ALL 3 variants.
 
 ==============================================================================
-MODULE 3: EXACT UNSPLIT 2D (k, mu) ANISOTROPIC MHD & SUB-RESISTIVE CLOSURE
+MODULE 3: UNSPLIT 2D (k, mu) ANISOTROPIC CLOSURE — ABLATION & SENSITIVITY
 ==============================================================================
-  (3a) Ablation at Rm~840: ISO (N_mu=1) vs ANISO-noGS (c_perp=0) vs GS-ANISO (c_perp=2):
-    Pm= 1.0000 | ISO eK/eM=1.04193 | noGS=1.07629 | GS-ANISO=1.23655 (f_K=0.5529, chi=0.213, kM/kV=2.30, LamJ=6.14)
-    Pm= 0.2000 | ISO eK/eM=0.21735 | noGS=    --- | GS-ANISO=0.48049 (f_K=0.3245, chi=0.214, kM/kV=2.29, LamJ=2.78)
-    Pm= 0.1000 | ISO eK/eM=0.10962 | noGS=0.13283 | GS-ANISO=0.33542 (f_K=0.2512, chi=0.214, kM/kV=2.29, LamJ=1.97)
-    Pm= 0.0200 | ISO eK/eM=0.02210 | noGS=    --- | GS-ANISO=0.16770 (f_K=0.1436, chi=0.213, kM/kV=2.28, LamJ=0.88)
-    Pm= 0.0100 | ISO eK/eM=0.01106 | noGS=0.01574 | GS-ANISO=0.13248 (f_K=0.1170, chi=0.213, kM/kV=2.28, LamJ=0.62)
-    Pm= 0.0010 | ISO eK/eM=0.00111 | noGS=0.00203 | GS-ANISO=0.07607 (f_K=0.0707, chi=0.213, kM/kV=2.27, LamJ=0.20)
-    Pm= 0.0001 | ISO eK/eM=0.00011 | noGS=0.00035 | GS-ANISO=0.05480 (f_K=0.0520, chi=0.213, kM/kV=2.27, LamJ=0.06)
+  (3a) Matched c_theta=0.35 ablation at Rm~840: ISO (N_mu=1) vs ANISO-noGS (c_perp=0) vs GS-ANISO (c_perp=2):
+    Pm= 1.0000 | ISO eK/eM=1.04193 | noGS(c_th=0.35)=1.11341 (f_K=0.52683) | GS(0.35,2.0)=1.23655 (f_K=0.55288, chi=0.213, kM/kV=2.30)
+    Pm= 0.1000 | ISO eK/eM=0.10962 | noGS(c_th=0.35)=0.14658 (f_K=0.12784) | GS(0.35,2.0)=0.33542 (f_K=0.25117, chi=0.214, kM/kV=2.29)
+    Pm= 0.0100 | ISO eK/eM=0.01106 | noGS(c_th=0.35)=0.02119 (f_K=0.02075) | GS(0.35,2.0)=0.13248 (f_K=0.11698, chi=0.213, kM/kV=2.28)
+    Pm= 0.0010 | ISO eK/eM=0.00111 | noGS(c_th=0.35)=0.00474 (f_K=0.00472) | GS(0.35,2.0)=0.07607 (f_K=0.07070, chi=0.213, kM/kV=2.27)
+    Pm= 0.0001 | ISO eK/eM=0.00011 | noGS(c_th=0.35)=0.00214 (f_K=0.00214) | GS(0.35,2.0)=0.05480 (f_K=0.05196, chi=0.213, kM/kV=2.27)
 
-  (3b) Fixed Pm=1e-3, Rm sweep (Regime I -> Regime II crossover):
-    eta=3e-03 Rm=   283.3 LamJ= 0.09 chi=0.176 f_K=0.08973 eK/eM=0.09857 | smu_MHD=  nan | sE=-1.99 sM=-4.03 smu_sub=-0.03
-    eta=1e-03 Rm=   848.8 LamJ= 0.20 chi=0.213 f_K=0.07070 eK/eM=0.07607 | smu_MHD=-0.57 | sE=-2.01 sM=-4.08 smu_sub=-0.07
-    eta=1e-04 Rm=  8518.8 LamJ= 0.72 chi=0.247 f_K=0.06241 eK/eM=0.06656 | smu_MHD=-0.64 | sE=-2.02 sM=-4.09 smu_sub=-0.07
-    eta=1e-05 Rm= 85364.9 LamJ= 2.38 chi=0.258 f_K=0.06511 eK/eM=0.06965 | smu_MHD=-0.69 | sE=-2.01 sM=-4.07 smu_sub=-0.05
+  (3b) Closure-constant sensitivity at eta=1e-5 (Rm~8.5e4): f_K=eps_K/eps_T vs eps_K/eps_M exponents:
+    c_th=0.175, c_p=2.0 | [0.002..0.2]: f_K~Pm^0.188, eK/eM~Pm^0.242 | [1e-4..1e-2]: f_K~Pm^0.086, eK/eM~Pm^0.101 | smu_MHD=-0.80 sE=-1.87 sM=-3.86 sigJ=0.30
+    c_th=0.350, c_p=2.0 | [0.002..0.2]: f_K~Pm^0.302, eK/eM~Pm^0.360 | [1e-4..1e-2]: f_K~Pm^0.178, eK/eM~Pm^0.192 | smu_MHD=-0.69 sE=-1.97 sM=-3.95 sigJ=0.45
+    c_th=0.700, c_p=2.0 | [0.002..0.2]: f_K~Pm^0.634, eK/eM~Pm^0.684 | [1e-4..1e-2]: f_K~Pm^0.473, eK/eM~Pm^0.479 | smu_MHD=-0.43 sE=-2.30 sM=-4.66 sigJ=0.96
+    c_th=0.350, c_p=1.0 | [0.002..0.2]: f_K~Pm^0.732, eK/eM~Pm^0.777 | [1e-4..1e-2]: f_K~Pm^0.476, eK/eM~Pm^0.480 | smu_MHD=-0.28 sE=-2.26 sM=-5.06 sigJ=0.89
+    c_th=0.350, c_p=4.0 | [0.002..0.2]: f_K~Pm^0.152, eK/eM~Pm^0.210 | [1e-4..1e-2]: f_K~Pm^0.109, eK/eM~Pm^0.133 | smu_MHD=-0.91 sE=-1.88 sM=-3.60 sigJ=0.32
 
-  (3c) Fixed high Rm~8.5e4 (Regime II), Pm sweep:
-    Pm= 1.0000 Rm= 85172.0 LamJ= 75.4 chi=0.258 f_K=0.50216 eK/eM=1.00867 | smu_MHD=-0.68 | sE=  nan sM=  nan smu_sub= +nan Tu<=0:True
-    Pm= 0.2000 Rm= 85291.8 LamJ= 33.7 chi=0.258 f_K=0.29641 eK/eM=0.42129 | smu_MHD=-0.69 | sE=  nan sM=  nan smu_sub= +nan Tu<=0:True
-    Pm= 0.0500 Rm= 85334.3 LamJ= 16.9 chi=0.258 f_K=0.17949 eK/eM=0.21876 | smu_MHD=-0.69 | sE=  nan sM=  nan smu_sub= +nan Tu<=0:True
-    Pm= 0.0100 Rm= 85355.0 LamJ=  7.5 chi=0.258 f_K=0.10794 eK/eM=0.12100 | smu_MHD=-0.69 | sE=  nan sM=  nan smu_sub= +nan Tu<=0:True
-    Pm= 0.0020 Rm= 85363.1 LamJ=  3.4 chi=0.258 f_K=0.07392 eK/eM=0.07982 | smu_MHD=-0.69 | sE=-2.07 sM=-4.21 smu_sub=-0.13 Tu<=0:True
-    Pm= 0.0005 Rm= 85366.1 LamJ=  1.7 chi=0.258 f_K=0.05835 eK/eM=0.06197 | smu_MHD=-0.69 | sE=-1.97 sM=-3.95 smu_sub=+0.02 Tu<=0:True
-    Pm= 0.0001 Rm= 85367.7 LamJ=  0.8 chi=0.258 f_K=0.04751 eK/eM=0.04988 | smu_MHD=-0.69 | sE=-1.90 sM=-3.76 smu_sub=+0.14 Tu<=0:True
-  Regime II fit f_K ~ Pm^0.302 (analytic from sE=-1.97 -> sigJ=0.45 -> Pm^0.305)
+  (3c) Baseline (c_theta=0.35, c_perp=2.0) Rm sweep at Pm=1e-3 (Regime I -> II):
+    eta=3e-03 Rm=   283.3 LamJ0= 0.09 chi=0.176 f_K=0.08973 eK/eM=0.09857 | smu_MHD=  nan | sE=-1.99 sM=-4.03 smu_sub=-0.03
+    eta=1e-03 Rm=   848.8 LamJ0= 0.20 chi=0.213 f_K=0.07070 eK/eM=0.07607 | smu_MHD=-0.57 | sE=-2.01 sM=-4.08 smu_sub=-0.07
+    eta=1e-04 Rm=  8518.8 LamJ0= 0.72 chi=0.247 f_K=0.06241 eK/eM=0.06656 | smu_MHD=-0.64 | sE=-2.02 sM=-4.09 smu_sub=-0.07
+    eta=1e-05 Rm= 85364.9 LamJ0= 2.38 chi=0.258 f_K=0.06511 eK/eM=0.06965 | smu_MHD=-0.69 | sE=-2.01 sM=-4.07 smu_sub=-0.05
 
-  (3d) Direct normalized benchmark vs Brandenburg (2014) Y5-Y7 (Rm~1280) & B11/S11:
+  (3d) Baseline (c_theta=0.35, c_perp=2.0) detailed Pm sweep at eta=1e-5 (Rm~8.5e4):
+    Pm= 1.0000 Rm= 85172.0 LamJ0= 75.4 LamJ(sig)= 75.4 chi=0.258 f_K=0.50216 eK/eM=1.00867 | smu_MHD=-0.68 sE=  nan sM=  nan smu_sub= +nan Tu<=0:True
+    Pm= 0.2000 Rm= 85291.8 LamJ0= 33.7 LamJ(sig)= 43.1 chi=0.258 f_K=0.29641 eK/eM=0.42129 | smu_MHD=-0.69 sE=  nan sM=  nan smu_sub= +nan Tu<=0:True
+    Pm= 0.0500 Rm= 85334.3 LamJ0= 16.9 LamJ(sig)= 26.6 chi=0.258 f_K=0.17949 eK/eM=0.21876 | smu_MHD=-0.69 sE=  nan sM=  nan smu_sub= +nan Tu<=0:True
+    Pm= 0.0100 Rm= 85355.0 LamJ0=  7.5 LamJ(sig)= 15.2 chi=0.258 f_K=0.10794 eK/eM=0.12100 | smu_MHD=-0.69 sE=  nan sM=  nan smu_sub= +nan Tu<=0:True
+    Pm= 0.0020 Rm= 85363.1 LamJ0=  3.4 LamJ(sig)=  8.7 chi=0.258 f_K=0.07392 eK/eM=0.07982 | smu_MHD=-0.69 sE=-2.07 sM=-4.21 smu_sub=-0.13 Tu<=0:True
+    Pm= 0.0005 Rm= 85366.1 LamJ0=  1.7 LamJ(sig)=  5.4 chi=0.258 f_K=0.05835 eK/eM=0.06197 | smu_MHD=-0.69 sE=-1.97 sM=-3.95 smu_sub=+0.02 Tu<=0:True
+    Pm= 0.0001 Rm= 85367.7 LamJ0=  0.8 LamJ(sig)=  3.1 chi=0.258 f_K=0.04751 eK/eM=0.04988 | smu_MHD=-0.69 sE=-1.90 sM=-3.76 smu_sub=+0.14 Tu<=0:True
+
+  (3e) Calibration check of baseline (c_theta=0.35, c_perp=2.0) vs Brandenburg (2014) Y5-Y7 (Rm~1280):
     (eK/eM)/(eK/eM)_Pm=1 at Rm~1290:
-      Pm=0.5: DNS(B14 Y6)=0.684 | GS-ANISO=0.659 | ISO=0.510
-      Pm=0.2: DNS(B14 Y7, k_nu=356)=0.351 | GS-ANISO=0.392 | ISO=0.207
-[PASS] Module 3: 2D GS-ANISO closure verified (res<2e-6, cons<1e-14, matches B14 Y6 within 5%).
+      Pm=0.5: DNS(B14 Y6, resolved)=0.684 | GS-ANISO(0.35,2.0)=0.659 | ISO=0.510
+      Pm=0.2: DNS(B14 Y7, k_nu=356>256)=0.351 | GS-ANISO(0.35,2.0)=0.392 | ISO=0.207
+[PASS] Module 3: 2D closure matched-c_theta ablation, (c_theta, c_perp) sensitivity, and calibration verified.
 
 ==============================================================================
-MODULE 4A: DIRECT 3D RESOLVED SUB-RESISTIVE QSMHD DNS (28^3, k_nu < k_max)
+MODULE 4: DIRECT 3D WELL-RESOLVED SUB-RESISTIVE QSMHD DNS (48^3, k_max/k_nu>=1.8)
 ==============================================================================
-  A_uniformB0_kz0  gJ= 0.0 N_f= 0.00 k_nu= 8.7/9 | E=1.273 Ekz0/E=0.246 Epar/E=0.301 Epar_hi/Ehi=0.328 f_K=1.0000
-  A_uniformB0_kz0  gJ= 3.0 N_f= 1.86 k_nu= 7.2/9 | E=0.697 Ekz0/E=0.546 Epar/E=0.375 Epar_hi/Ehi=0.624 f_K=0.4252
-  A_uniformB0_kz0  gJ=20.0 N_f=12.25 k_nu= 6.5/9 | E=0.501 Ekz0/E=0.862 Epar/E=0.405 Epar_hi/Ehi=0.948 f_K=0.2716
-  B_curved_nokz0   gJ= 0.0 N_f= 0.00 k_nu= 8.4/9 | E=1.057 Ekz0/E=0.000 Epar/E=0.274 Epar_hi/Ehi=0.241 f_K=1.0000
-  B_curved_nokz0   gJ= 3.0 N_f= 1.89 k_nu= 6.3/9 | E=0.414 Ekz0/E=0.000 Epar/E=0.310 Epar_hi/Ehi=0.446 f_K=0.2542
-  B_curved_nokz0   gJ=20.0 N_f=12.36 k_nu= 4.2/9 | E=0.089 Ekz0/E=0.000 Epar/E=0.330 Epar_hi/Ehi=0.505 f_K=0.0490
-[PASS] Module 4A: 3D QSMHD DNS confirms 2D3C u_par channel in uniform B0 vs curved-field suppression.
+  A_uniformB0_kz0  gJ= 0.0 N_f= 0.00 k_nu=8.28/16 (kmax/k_nu=1.93) | E=1.125 Ekz0/E=0.233 Epar_hi/Ehi=0.354 f_K=1.0000
+  A_uniformB0_kz0  gJ= 3.0 N_f= 1.95 k_nu=6.69/16 (kmax/k_nu=2.39) | E=0.564 Ekz0/E=0.481 Epar_hi/Ehi=0.580 f_K=0.3646
+  A_uniformB0_kz0  gJ=20.0 N_f=12.65 k_nu=5.76/16 (kmax/k_nu=2.78) | E=0.349 Ekz0/E=0.811 Epar_hi/Ehi=0.906 f_K=0.1857
+  B_curved_nokz0   gJ= 0.0 N_f= 0.00 k_nu=8.76/16 (kmax/k_nu=1.83) | E=1.261 Ekz0/E=0.000 Epar_hi/Ehi=0.219 f_K=1.0000
+  B_curved_nokz0   gJ= 3.0 N_f= 1.81 k_nu=6.36/16 (kmax/k_nu=2.52) | E=0.442 Ekz0/E=0.000 Epar_hi/Ehi=0.417 f_K=0.2373
+  B_curved_nokz0   gJ=20.0 N_f=12.11 k_nu=4.28/16 (kmax/k_nu=3.74) | E=0.096 Ekz0/E=0.000 Epar_hi/Ehi=0.553 f_K=0.0497
+  Exact Thm 3 prerequisite eps_K == 2*nu*S_rms^2 on 48^3 flow: max rel err = 5.21e-16
+[PASS] Module 4: Well-resolved 48^3 QSMHD DNS (k_max/k_nu >= 1.83) verified.
+       (Note: Previous under-resolved 36^3 3D dynamo runs were removed per Reviewer Request 3.)
 
 ==============================================================================
-MODULE 4B: DIRECT 3D NONHELICAL FLUCTUATION DYNAMO DNS (36^3, KIN vs SAT)
-==============================================================================
-  KIN_Pm=1.00 | Rm= 78.6 chi=0.000 eK/eM=70541935234.433 kM/kK=3.05 | Gstr=0.567 Geta=0.512 gamB=+0.055 astr=0.241 | e3=0.623 out=0.67 | KB=2.66 FJ=1.99 FW=2.03 fV=0.316 Tu_max=-1.61e-14
-  SAT_Pm=1.00 | Rm= 70.4 chi=0.124 eK/eM=  1.390 kM/kK=2.54 | Gstr=0.345 Geta=0.369 gamB=-0.024 astr=0.185 | e3=0.581 out=1.04 | KB=2.49 FJ=1.92 FW=1.94 fV=0.325 Tu_max=+1.29e-03
-  SAT_Pm=0.50 | Rm= 73.4 chi=0.124 eK/eM=  0.954 kM/kK=2.56 | Gstr=0.402 Geta=0.422 gamB=-0.020 astr=0.166 | e3=0.575 out=0.83 | KB=2.39 FJ=1.85 FW=1.92 fV=0.329 Tu_max=+2.75e-04
-  KIN_Pm=0.25 | Rm= 87.3 chi=0.000 eK/eM=15750994528.941 kM/kK=3.43 | Gstr=0.977 Geta=0.665 gamB=+0.312 astr=0.220 | e3=0.627 out=0.17 | KB=2.35 FJ=2.02 FW=1.83 fV=0.332 Tu_max=-2.19e-13
-  SAT_Pm=0.25 | Rm= 75.6 chi=0.130 eK/eM=  0.581 kM/kK=2.61 | Gstr=0.464 Geta=0.472 gamB=-0.008 astr=0.156 | e3=0.576 out=0.63 | KB=2.27 FJ=1.81 FW=1.88 fV=0.336 Tu_max=-8.97e-04
-  Thm 3 check SAT_Pm=1.00: measured alpha_str=0.1855, steady-state identity=0.1988, ratio=0.933
-  Thm 3 check SAT_Pm=0.50: measured alpha_str=0.1658, steady-state identity=0.1740, ratio=0.952
-  Thm 3 check SAT_Pm=0.25: measured alpha_str=0.1559, steady-state identity=0.1586, ratio=0.983
-  3D DNS dissipation-ratio exponent (Pm=1..0.25, Rm~78): eK/eM ~ Pm^0.630
-[PASS] Module 4B: 3D nonhelical fluctuation dynamo DNS verified.
-
-==============================================================================
-ALL VERIFICATIONS PASSED | Wall: 59.50s | CPU: 59.46s
+ALL VERIFICATIONS PASSED | Wall: 70.43s | CPU: 70.41s
 ==============================================================================

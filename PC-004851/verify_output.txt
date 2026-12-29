@@ -13,36 +13,75 @@ Max relative errors: S_identity=2.14e-16, P_de_identity=4.59e-16, beta_D_identit
 CHECK 1 PASSED.
 
 ====================================================================================
-CHECK 2: 4th-Order KREHM/Two-Fluid Spectral ODE vs. Depressed Cubic & 4-Regime Law
+CHECK 2: 4th-Order KREHM/Two-Fluid Spectral ODE, 2D->1D Reduction & Composite Law
 ====================================================================================
   Regime I  (MHD, Sa=1e8):         g_ode=6.232956e-05 vs 0.623*Sa^-1/2=6.230000e-05 (err=0.047%, N72/92=1.56e-09)
   Regime II (SC, Sa=1e9, rs=0.1):  g_ode=1.582758e-04 vs (2/pi)^(2/3)=1.594361e-04 (err=0.728%, N80/100=3.86e-05)
   II<->III  (Sa=1e8,rs=0.1,de=5m): g_ode=4.314924e-04, cubic=4.354503e-04, uniform=4.297061e-04 (err=0.414%)
-  Regime III(CL, rs=0.1, de=0.002):g_ode=1.261655e-04 vs (2/pi)*de*rs=1.273240e-04 (err=0.910%, N84/100=7.42e-06)
-  Regime IV (pure de=0.005):       g_m/de^2=0.38871, k_m/de=1.0731 | small-D' vs Porcelli err=0.350%
-  Quadruple-point continuity at (P_sc, P_de) = (1, 1) verified identically.
+  Regime III(CL, rs=0.1, de=0.002):g_ode=1.261655e-04 vs (2/pi)*de*rs=1.273240e-04 (err=0.910%, km/(de^1/3 rs^1/6)=0.797, N84/100=7.42e-06)
+  Regime IV (pure de=0.005):       c_IV=g_m/de^2=0.38871 (vs c_I^2=0.38874, Del Sarto+16 ~0.39), k_m/de=1.0731 (vs ckI*sqrt(cI)=1.0735) | small-D' err=0.350%
+
+  Exact 2D-to-1D Ideal-Tearing Reduction Theorem (fixed S_eff=1e8, x=P_sc/sqrt(1+P_de^2)=1/sqrt(2)):
+    P_de=0.0, P_sc=0.7071, S=1.00e+08: eps*S^(1/3)=0.827373, Phi=eps*S_eff^(1/3)=0.827373, km*a=0.10518
+    P_de=1.0, P_sc=1.0000, S=2.00e+08: eps*S^(1/3)=1.042432, Phi=eps*S_eff^(1/3)=0.827378, km*a=0.10518
+    P_de=5.0, P_sc=3.6056, S=2.60e+09: eps*S^(1/3)=2.451104, Phi=eps*S_eff^(1/3)=0.827378, km*a=0.10518
+    Reduction-theorem invariant spread across P_de in [0, 5]: 6.10e-06
+
+  Asymptotic prefactor jump across I/II & III/IV boundaries: 0.86025/0.72983 = 1.1787 (+17.87%)
+  Full 2D Spectral ODE vs. Parameter-Free Composite vs. Piecewise Asymptotic Limits:
+  Location               |     S |  P_sc |  P_de |     ODE |    Comp | ErrComp |   Piece | ErrPiece
+  Regime I corner        | 1e+10 |  0.01 |  0.01 |  0.7288 |  0.7299 |  +0.14% |  0.7298 |   +0.14%
+  Regime II corner       | 1e+10 | 10.00 |  0.01 |  1.8314 |  1.8545 |  +1.26% |  1.8534 |   +1.20%
+  Regime III corner      | 1e+10 | 30.00 |  3.00 |  3.8542 |  3.9261 |  +1.87% |  3.8551 |   +0.02%
+  Regime IV corner       | 1e+10 |  0.01 | 10.00 |  3.3806 |  3.3988 |  +0.54% |  3.3876 |   +0.21%
+  I/II boundary          | 1e+10 |  1.00 |  0.01 |  0.8958 |  0.9069 |  +1.24% |  0.7298 |  -18.53%
+  II/III boundary        | 1e+10 | 10.00 |  1.00 |  2.0537 |  2.0829 |  +1.42% |  1.8534 |   -9.75%
+  III/IV boundary        | 1e+10 |  5.00 |  5.00 |  2.6319 |  2.6740 |  +1.60% |  2.1340 |  -18.92%
+  I/IV boundary          | 1e+10 |  0.01 |  1.00 |  0.9182 |  0.9195 |  +0.14% |  0.7298 |  -20.52%
+  Quadruple pt (1,1)     | 1e+08 |  1.00 |  1.00 |  1.0408 |  1.0596 |  +1.81% |  0.7298 |  -29.88%
+  Quadruple pt (1,1)     | 1e+10 |  1.00 |  1.00 |  1.0473 |  1.0596 |  +1.17% |  0.7298 |  -30.31%
+  Quadruple pt (1,1)     | 1e+12 |  1.00 |  1.00 |  1.0488 |  1.0596 |  +1.03% |  0.7298 |  -30.41%
+  Quadruple point S=1e10 convergence (N=68 vs N=88): 1.04728 vs 1.04728 (diff=1.36e-11)
+  Max |error| of parameter-free composite law across all 11 2D test points: 1.87%
 CHECK 2 PASSED.
 
 ====================================================================================
 CHECK 3: Dynamic Thinning + Spitzer Feedback & Regime-Switching Plasmoid Cascade
 ====================================================================================
-  Exact Ohmic/Advective ratio at ideal tearing: (Q_ohm/Q_adv)_IT = 1.2529 / (beta_e * S^(1/3))
+  Ohmic/Advective ratio at ideal tearing: (Q_ohm/Q_adv)_IT = 1.2516 / (beta_e * S^(1/3)) [0.623 convention: 1.2529]
   Stanier+19 (S0=2010, beta_e=0.02): Spitzer-MHD td=2.886 (th=7.41, Sd=4.05e+04) | Spitzer+4Reg td=2.636 (th=6.07, Sd=3.01e+04)
   Pre-Flare (1 MK, S0=2.46e13):      HCB17 td=7.711, ad/L=4.719e-06 | Full 4Reg td=7.705, ad/L=4.761e-06, th_d=1.0827
   X8.2 Flare (2.5 keV, Psc=3.92):    HCB17 td=8.7161, ad/L=1.1067e-06, kdL=2434
                                      4Reg  td=7.9869, ad/L=3.1682e-06, kdL=6030 (ad_4Rg/ad_MHD=2.863, grid_diff=0.05%)
 
-  Regime-Switching Coronal Cascades to Kinetic / Super-Dreicer Switch-On:
-    Uzdensky+16 (1 MK, 100G, bg=0.3) [Tenerani]: M=3 (I:MHD -> III:CL(rho_s+de) -> III:CL(rho_s+de))
-      a_kin= 11.8cm, E/E_D=5.53, Kn=1.7e+04, tau_casc=6.01e-04s (1.31e-04 tau_A1)
-    Uzdensky+16 (1 MK, 100G, bg=0.3) [Shibata ]: M=4 (I:MHD -> I:MHD -> III:CL(rho_s+de) -> III:CL(rho_s+de))
-      a_kin= 48.4cm, E/E_D=1.34, Kn=2.4e+02, tau_casc=4.28e-02s (9.33e-03 tau_A1)
-    Pucci+17 (1 MK, 100G, bg=1.0)    [Tenerani]: M=2 (I:MHD -> IV:CL(de))
-      a_kin=130.8cm, E/E_D=4.98, Kn=4.1e+02, tau_casc=2.95e-05s (1.02e-05 tau_A1)
-    Da+26 Hot-Onset (12 MK, 60G)     [Tenerani]: M=2 (I:MHD -> III:CL(rho_s+de))
-      a_kin= 34.1cm, E/E_D=0.33, Kn=4.1e+05, tau_casc=2.10e-06s (2.75e-07 tau_A1)
-    X8.2 Impulsive (2.5 keV, 50G)    [Tenerani]: M=2 (II:SC(rho_s) -> III:CL(rho_s+de))
-      a_kin= 25.0cm, E/E_D=0.24, Kn=1.3e+07, tau_casc=4.31e-07s (4.70e-08 tau_A1)
+  Regime-Switching Coronal Cascades across ALL 6 Check-1 Benchmarks (Tenerani & Shibata):
+  --- Geometry: Tenerani ---
+    Pucci+17 Corona (1 MK, 100G, bg=1.0)        : M=2 (I:MHD -> IV:CL(de))
+      a_kin=130.8cm, E/E_D=4.97, Kn=4.9e+02, tau_casc=2.47e-05s (8.53e-06 tau_A1, tau_A1=2.90s)
+    Uzdensky+16 Pre-Flare (1 MK, 100G, bg=0.3)  : M=3 (I:MHD -> III:CL(rho_s+de) -> III:CL(rho_s+de))
+      a_kin= 12.0cm, E/E_D=5.42, Kn=1.7e+04, tau_casc=5.21e-04s (1.14e-04 tau_A1, tau_A1=4.58s)
+    Ji+11 Corona (200 eV, BR=20G, bg=10)        : M=3 (I:MHD -> IV:CL(de) -> IV:CL(de))
+      a_kin= 16.8cm, E/E_D=5.08, Kn=1.2e+06, tau_casc=7.73e-05s (1.07e-05 tau_A1, tau_A1=7.25s)
+    Da+26 Hot-Onset (12 MK, 60G, bg=0.8)        : M=2 (I:MHD -> III:CL(rho_s+de))
+      a_kin= 34.1cm, E/E_D=0.33, Kn=4.1e+05, tau_casc=2.09e-06s (2.74e-07 tau_A1, tau_A1=7.64s)
+    Yin+24/Arnold+21 Core (20 MK, 60G, bg=0.25) : M=2 (II:SC(rho_s) -> III:CL(rho_s+de))
+      a_kin= 29.9cm, E/E_D=0.29, Kn=2.7e+06, tau_casc=8.75e-07s (1.15e-07 tau_A1, tau_A1=7.64s)
+    X8.2 Sept 10 2017 (2.5 keV, 50G, bg=0.3)    : M=2 (II:SC(rho_s) -> III:CL(rho_s+de))
+      a_kin= 25.0cm, E/E_D=0.24, Kn=1.3e+07, tau_casc=4.31e-07s (4.70e-08 tau_A1, tau_A1=9.17s)
+  --- Geometry: Shibata ---
+    Pucci+17 Corona (1 MK, 100G, bg=1.0)        : M=3 (I:MHD -> IV:CL(de) -> IV:CL(de))
+      a_kin=358.3cm, E/E_D=1.82, Kn=2.4e+01, tau_casc=2.03e-02s (7.00e-03 tau_A1, tau_A1=2.90s)
+    Uzdensky+16 Pre-Flare (1 MK, 100G, bg=0.3)  : M=4 (I:MHD -> I:MHD -> III:CL(rho_s+de) -> III:CL(rho_s+de))
+      a_kin= 52.2cm, E/E_D=1.25, Kn=2.1e+02, tau_casc=4.29e-02s (9.36e-03 tau_A1, tau_A1=4.58s)
+    Ji+11 Corona (200 eV, BR=20G, bg=10)        : M=5 (I:MHD -> IV:CL(de) -> IV:CL(de) -> IV:CL(de) -> IV:CL(de))
+      a_kin= 74.8cm, E/E_D=1.14, Kn=1.4e+04, tau_casc=6.14e-02s (8.46e-03 tau_A1, tau_A1=7.25s)
+    Da+26 Hot-Onset (12 MK, 60G, bg=0.8)        : M=6 (I:MHD -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de))
+      a_kin= 39.0cm, E/E_D=0.29, Kn=2.7e+05, tau_casc=5.52e-02s (7.23e-03 tau_A1, tau_A1=7.64s)
+    Yin+24/Arnold+21 Core (20 MK, 60G, bg=0.25) : M=5 (II:SC(rho_s) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de))
+      a_kin= 58.9cm, E/E_D=0.15, Kn=3.5e+05, tau_casc=1.67e-02s (2.18e-03 tau_A1, tau_A1=7.64s)
+    X8.2 Sept 10 2017 (2.5 keV, 50G, bg=0.3)    : M=5 (II:SC(rho_s) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de))
+      a_kin= 71.4cm, E/E_D=0.08, Kn=5.7e+05, tau_casc=2.24e-02s (2.44e-03 tau_A1, tau_A1=9.17s)
+  Summary step counts (Check-1 order): Tenerani=[2, 3, 3, 2, 2, 2] (range 2-3), Shibata=[3, 4, 5, 6, 5, 5] (range 3-6)
 CHECK 3 PASSED.
 
 ====================================================================================
@@ -98,5 +137,5 @@ CHECK 5: Co-Moving Inverse-Cascade Fokker-Planck PDE & Bifurcation at b_g^crit =
 CHECK 5 PASSED.
 
 ====================================================================================
-ALL 5 VERIFICATION BLOCKS PASSED CLEANLY in 28.46 s.
+ALL 5 VERIFICATION BLOCKS PASSED CLEANLY in 21.27 s.
 ====================================================================================

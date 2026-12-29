@@ -1,79 +1,132 @@
 ================================================================================
-SECTION 1: EXACT ANALYTICAL IDENTITIES & PUBLISHED TB PROVENANCE CHECKS
+SECTION 1: EXACT ANALYTICAL IDENTITIES, SYMMETRY AUDIT & TB PROVENANCE
 ================================================================================
   [PASS] Kanamori 2nd-order FLEX Wick error = 1.78e-15 (naive 3/4S+1/4C error = 1.27)
   [PASS] Kanamori 1st-order singlet pairing vertex error = 0.00e+00
+  [PASS] Exact D4h-IBZ + bilayer-mirror FLEX equivalence error = 6.11e-16
   [PASS] 1-band square-lattice Hall sign: n=0.1 -> R_H=-4.317, n=1.0 -> -6.0e-17, n=1.9 -> +4.317 mm3/C
   [TB] Luo2023_GGA (2305.15564)    : n(mu=0)=2.9950, mu(n=3)=+0.0023 eV | Eg(M,mu=0)=+146.0 meV, Eg(M)-mu=+143.7 meV
   [TB] Wang2025_HSE06 (2412.20465) : n(mu=0)=3.1826, mu(n=3)=-0.1321 eV | Eg(M,mu=0)=-401.0 meV, Eg(M)-mu=-268.9 meV
 
 ================================================================================
-SECTION 2: STOICHIOMETRIC BULK HALL-SIGN THEOREM (BOLTZMANN, Nk=256, T=100 K)
+SECTION 2: PARAMETER-RESOLVED BOLTZMANN HALL-SIGN ANALYSIS (Nk=256, T=100 K)
 ================================================================================
-  Path 2 (CDMFT interlayer |t_perp^z| path on Luo GGA, n=3.0):
-    tpz=-0.635 eV | Eg=+144.8 meV, p_g=0.275 | R_H(unif)=+0.0045, R_H(Gz/Gx=4)=+0.0226 mm3/C | F=(2.72, 8.12, 2.04) kT | wp=3.569 eV
-    tpz=-0.700 eV | Eg=+112.7 meV, p_g=0.218 | R_H(unif)=-0.0155, R_H(Gz/Gx=4)=-0.0244 mm3/C | F=(2.65, 8.47, 1.63) kT | wp=3.491 eV
-    tpz=-0.800 eV | Eg= +63.0 meV, p_g=0.126 | R_H(unif)=-0.0589, R_H(Gz/Gx=4)=-0.0992 mm3/C | F=(2.53, 9.04, 0.94) kT | wp=3.355 eV
-    tpz=-0.900 eV | Eg= +10.5 meV, p_g=0.026 | R_H(unif)=-0.1279, R_H(Gz/Gx=4)=-0.1861 mm3/C | F=(2.42, 9.67, 0.20) kT | wp=3.189 eV
-    tpz=-1.000 eV | Eg= -87.8 meV, p_g=0.000 | R_H(unif)=-0.1630, R_H(Gz/Gx=4)=-0.2240 mm3/C | F=(2.45, 9.90, 0.00) kT | wp=3.139 eV
-    tpz=-1.200 eV | Eg=-312.5 meV, p_g=0.000 | R_H(unif)=-0.1934, R_H(Gz/Gx=4)=-0.2518 mm3/C | F=(2.60, 10.05, 0.00) kT | wp=3.129 eV
-  Path 1 (Crystal-field dez path on Luo GGA) & Path 3 (GGA -> HSE06):
-    dez= -0.45 eV | Eg= -12.5 meV, p_g=0.004 | R_H(unif)=-0.0580, R_H(Gz/Gx=4)=-0.2942 mm3/C
-    dez= -0.65 eV | Eg=-150.9 meV, p_g=0.000 | R_H(unif)=-0.0369, R_H(Gz/Gx=4)=-0.3931 mm3/C
-    dez= -0.80 eV | Eg=-250.6 meV, p_g=0.000 | R_H(unif)=-0.0206, R_H(Gz/Gx=4)=-0.4811 mm3/C
-    Luo GGA  (+145 meV): R_H(unif)=+0.0045, R_H(orb-sel 4)=+0.0226 mm3/C | wz=(a:0.223, b:0.268) | <v2>=(a:0.989, b:0.882) | F=(2.72, 8.12, 2.04) kT
-    Wang HSE (-268 meV): R_H(unif)=-0.0897, R_H(orb-sel 4)=-0.4883 mm3/C | wz=(a:0.028, b:0.383) | <v2>=(a:1.430, b:0.783) | F=(2.04, 9.49, 0.00) kT
-  [PASS] Stoichiometric Hall-Sign Theorem verified across all 3 paths, Gz/Gx >= 0.5, & doping n in [2.7, 3.1]!
+  Positive-R_H gamma-free regimes at n=3.0 (Gz/Gx=0.5, Zz/Zx=1.0):
+    Luo GGA dez=-0.80 eV: Eg=-250.6 meV, p_g=0.0000 | R_H=+0.0103 mm3/C | sxy(a,b)=(-0.1044, +0.1088), wz(a,b)=(0.031, 0.469)
+    Luo GGA dez=-1.00 eV: Eg=-372.5 meV, p_g=0.0000 | R_H=+0.0155 mm3/C | sxy(a,b)=(-0.0864, +0.0935), wz(a,b)=(0.018, 0.559)
+  Path 1 (Crystal-field dez on Luo GGA, n=3.0):
+       dez      Eg   p_g |   (0.5,1)     (1,1)     (2,1)     (4,1)   (4,0.5)
+     +0.00  +144.8 0.275 |   +0.0291   +0.0045   +0.0021   +0.0115   +0.0226
+     -0.45   -12.5 0.004 |   -0.0236   -0.0580   -0.1169   -0.2018   -0.2942
+     -0.65  -150.9 0.000 |   -0.0012   -0.0369   -0.1146   -0.2463   -0.3931
+     -0.80  -250.6 0.000 |   +0.0103   -0.0206   -0.1074   -0.2780   -0.4811
+     -1.00  -372.5 0.000 |   +0.0155   -0.0007   -0.0916   -0.3212   -0.6410
+  Path 2 (Interlayer |t_perp^z| on Luo GGA, n=3.0):
+       tpz      Eg   p_g |   (0.5,1)     (1,1)     (2,1)   (4,0.5) |     (Fa, Fb, Fg) kT wp(eV)
+    -0.635  +144.8 0.275 |   +0.0291   +0.0045   +0.0021   +0.0226 | (2.72,  8.12, 2.04)  3.569
+    -0.800   +63.0 0.126 |   -0.0341   -0.0589   -0.0725   -0.0992 | (2.53,  9.04, 0.94)  3.355
+    -0.900   +10.5 0.026 |   -0.1123   -0.1279   -0.1436   -0.1861 | (2.42,  9.67, 0.20)  3.189
+    -1.000   -87.8 0.000 |   -0.1513   -0.1630   -0.1794   -0.2240 | (2.45,  9.90, 0.00)  3.139
+    -1.200  -312.5 0.000 |   -0.1816   -0.1934   -0.2102   -0.2518 | (2.60, 10.05, 0.00)  3.129
+  Path 3 (Luo GGA -> Wang HSE06, n=3.0):
+    s=0.0 Eg=+144.8 p_g=0.275 |  +0.0291  +0.0045  +0.0021  +0.0115  +0.0226 | wz=(0.223,0.268) <v2>=(0.989,0.882)
+    s=0.2 Eg= +97.6 p_g=0.167 |  +0.0106  -0.0265  -0.0526  -0.0754  -0.1027 | wz=(0.141,0.289) <v2>=(1.066,0.794)
+    s=0.6 Eg= -33.3 p_g=0.000 |  -0.0545  -0.1018  -0.1752  -0.2716  -0.3621 | wz=(0.057,0.334) <v2>=(1.197,0.664)
+    s=1.0 Eg=-267.9 p_g=0.000 |  -0.0272  -0.0897  -0.1965  -0.3510  -0.4883 | wz=(0.028,0.383) <v2>=(1.430,0.783)
+  Doping sweeps (n in [2.7, 3.2]) across all three gamma-free baselines:
+    Wang_HSE      [(0.5,1)/(1,1)/(3,0.6)]: n=2.7:(-0.260/-0.347/-0.704) n=2.9:(-0.076/-0.147/-0.474) n=3.0:(-0.027/-0.090/-0.390) n=3.1:(+0.005/-0.050/-0.324) n=3.2:(+0.025/-0.023/-0.275)
+    Luo_dez-0.80  [(0.5,1)/(1,1)/(3,0.6)]: n=2.7:(-0.073/-0.134/-0.616) n=2.9:(-0.007/-0.045/-0.405) n=3.0:(+0.010/-0.021/-0.337) n=3.1:(+0.023/-0.002/-0.283) n=3.2:(+0.032/+0.013/-0.238)
+    Luo_tpz-1.00  [(0.5,1)/(1,1)/(3,0.6)]: n=2.7:(-0.463/-0.484/-0.507) n=2.9:(-0.239/-0.250/-0.298) n=3.0:(-0.151/-0.163/-0.211) n=3.1:(-0.092/-0.103/-0.142) n=3.2:(-0.048/-0.057/-0.087)
+  [PASS] Boltzmann Hall-sign map verified: positive R_H occurs without gamma at Gz/Gx<1 or n>=3.1-3.2; R_H<0 holds at n=3.0 for Gz/Gx>=1, Zz/Zx<=1.
 
 ================================================================================
-SECTION 3: PARALLEL BENCHMARK + 24x24 FLEX SUITE + PIPELINED 32x32, Nw=512 AUDIT
+SECTION 3: MATSUBARA-CONVERGED FLEX + ELIASHBERG SUITE (PARALLEL PIPELINE)
 ================================================================================
-  Completed ALL 32 parallel jobs (incl. 32x32, Nw=512) in 147.4s!
+  Completed ALL 41 parallel FLEX/RPA pipelines (10 workers) in 160.5s!
 
---- Published Benchmark: Yi Gao (2502.19840) Bare Matsubara RPA (32x32, Nw=512) ---
+--- Published Benchmark: Yi Gao (arXiv:2502.19840) Bare Matsubara RPA (32x32, Nw=512) ---
   [PASS] Wang HSE06 (mu=0, n=3.168, T=0.007 eV, J=U/6): U_c=1.9121 eV | U=1.70 (a_s=0.8891): s+-=1.0934, d1=0.2227, d2=0.0917
 
---- Group A: Double-Counting Decomposition on Luo GGA (U=3.0, J=0.3, T=116 K) ---
-  A_Luo_subRe   (20it): a_s=0.9808 Eg_qp= +27.1 meV (p_g=0.276) ReS_int=-370.8 Zg=0.185 | s+-=0.6728 d1=0.3247 d2=0.0485 | RH=-0.0058 R_NMR=2.69
-  A_Luo_fulDyn  (21it): a_s=0.9444 Eg_qp= +47.7 meV (p_g=0.161) ReS_int=-617.3 Zg=0.338 | s+-=0.7274 d1=0.4339 d2=0.0666 | RH=-0.1199 R_NMR=1.33
-  A_Luo_inter   (16it): a_s=0.9088 Eg_qp=-429.1 meV (p_g=0.000) ReS_int=-1068.3 Zg=0.509 | s+-=0.6725 d1=0.1689 d2=0.1076 | RH=-0.2411 R_NMR=0.10
-  A_Luo_HFdyn   (17it): a_s=0.9240 Eg_qp= -90.8 meV (p_g=0.000) ReS_int=-992.0 Zg=0.431 | s+-=0.7486 d1=0.4113 d2=0.0534 | RH=-0.2891 R_NMR=0.15
+--- Group M: Matsubara-Cutoff Convergence & 81.2 K (T=0.007 eV) Critical Depth (Nk=24) ---
+  1) Convergence ladder on Wang_HSE sub_Re, Wang_HSE(tpz=-1.60) sub_Re, & Wang_HSE full_dyn:
+    Wang_HSE sub_Re    Nw= 256 (16it): a_s=0.9697 Eg_qp=  -37.5 Zg=0.135 ReS_int= -813.2 | s+-=1.3139 d1=0.1883 | RH=-0.1836 R_NMR=3.41
+    Wang_HSE sub_Re    Nw= 512 (10it): a_s=0.9415 Eg_qp=  -50.8 Zg=0.191 ReS_int= -674.2 | s+-=1.1783 d1=0.1589 | RH=-0.1665 R_NMR=1.17
+    Wang_HSE sub_Re    Nw=1024 ( 7it): a_s=0.9310 Eg_qp=  -55.6 Zg=0.210 ReS_int= -639.5 | s+-=1.1365 d1=0.1511 | RH=-0.1589 R_NMR=0.89
+    Wang_HSE sub_Re    Nw=2048 ( 7it): a_s=0.9278 Eg_qp=  -57.2 Zg=0.215 ReS_int= -630.3 | s+-=1.1245 d1=0.1494 | RH=-0.1552 R_NMR=0.82
+    HSE tpz=-1.60 sub  Nw= 256 (14it): a_s=0.9463 Eg_qp= -281.2 Zg=0.284 ReS_int=-1530.2 | s+-=1.1023 d1=0.2031 | RH=-0.1449 R_NMR=0.34
+    HSE tpz=-1.60 sub  Nw= 512 ( 8it): a_s=0.8748 Eg_qp= -465.1 Zg=0.467 ReS_int= -949.4 | s+-=0.7477 d1=0.1323 | RH=-0.1926 R_NMR=0.10
+    HSE tpz=-1.60 sub  Nw=1024 ( 7it): a_s=0.8485 Eg_qp= -516.8 Zg=0.516 ReS_int= -801.7 | s+-=0.6535 d1=0.1230 | RH=-0.1920 R_NMR=0.08
+    HSE tpz=-1.60 sub  Nw=2048 ( 6it): a_s=0.8408 Eg_qp= -531.9 Zg=0.529 ReS_int= -763.1 | s+-=0.6277 d1=0.1227 | RH=-0.1847 R_NMR=0.07
+    Wang_HSE full_dyn  Nw= 256 (15it): a_s=0.9562 Eg_qp=-1130.8 Zg=0.771 ReS_int=-1592.9 | s+-=0.6301 d1=0.7743 | RH=-0.2535 R_NMR=0.09
+    Wang_HSE full_dyn  Nw= 512 (12it): a_s=0.8872 Eg_qp= -540.1 Zg=0.630 ReS_int= -897.3 | s+-=0.5788 d1=0.2730 | RH=-0.3174 R_NMR=0.06
+    Wang_HSE full_dyn  Nw=1024 (10it): a_s=0.8697 Eg_qp= -487.7 Zg=0.616 ReS_int= -787.8 | s+-=0.5651 d1=0.2048 | RH=-0.2591 R_NMR=0.06
+    Wang_HSE full_dyn  Nw=2048 ( 8it): a_s=0.8629 Eg_qp= -476.7 Zg=0.614 ReS_int= -761.4 | s+-=0.5608 d1=0.1873 | RH=-0.2465 R_NMR=0.06
+    Luo_GGA full_dyn   Nw= 256 (25it): a_s=0.9686 Eg_qp=  -80.4 Zg=0.438 ReS_int=-1266.0 | s+-=0.8083 d1=0.8373 | RH=-0.2377 R_NMR=0.20
+    Luo_GGA full_dyn   Nw= 512 (16it): a_s=0.9377 Eg_qp=  +54.1 Zg=0.282 ReS_int= -474.9 | s+-=0.7002 d1=0.3879 | RH=-0.1015 R_NMR=1.96
+    Luo_GGA full_dyn   Nw=1024 (11it): a_s=0.9295 Eg_qp=  +56.5 Zg=0.278 ReS_int= -404.6 | s+-=0.6491 d1=0.3342 | RH=-0.0948 R_NMR=2.25
+    Luo_GGA full_dyn   Nw=2048 ( 9it): a_s=0.9269 Eg_qp=  +56.9 Zg=0.279 ReS_int= -389.1 | s+-=0.6372 d1=0.3214 | RH=-0.0938 R_NMR=2.34
+    Luo_GGA sub_Re     Nw= 512 (19it): a_s=0.9814 Eg_qp=  +24.3 Zg=0.162 ReS_int= -356.5 | s+-=0.7459 d1=0.3285 | RH=-0.0191 R_NMR=3.21
+    Luo_GGA sub_Re     Nw=1024 ( 8it): a_s=0.9767 Eg_qp=  +25.2 Zg=0.171 ReS_int= -336.4 | s+-=0.7406 d1=0.3027 | RH=-0.0279 R_NMR=3.50
+    Luo_GGA sub_Re     Nw=2048 ( 8it): a_s=0.9757 Eg_qp=  +25.1 Zg=0.174 ReS_int= -332.6 | s+-=0.7429 d1=0.2975 | RH=-0.0295 R_NMR=3.57
+    Wang_HSE sub_Re    Nw=4096 ( 6it): a_s=0.9268 Eg_qp=  -57.8 Zg=0.217 ReS_int= -627.8 | s+-=1.1203 d1=0.1494 | RH=-0.1531 R_NMR=0.80
+    => 1/Nw^2 Richardson check (HSE sub_Re, 81.2 K): s(2048)=1.1245, s(4096)=1.1203, extrap=1.1189 (Nw=2048 within 0.50%)
 
---- Group B: 4-Method GGA -> HSE06 Lifshitz Phase Diagram (exact n=3.0, T=116 K) ---
-     s    Eg0 |       FS(s/d1/d2) | RPA88(s/d1) |  subFLEX(Eg_qp, s/d1, RH, zz/xx) |  fulFLEX(Eg_qp, s/d1, RH, zz/xx)
-   0.0 +137.4 |  0.42/ 0.25/ 0.34 |  0.82/ 0.26 |  +27.1 0.673/0.325 -0.006 2.69 |  +47.7 0.727/0.434 -0.120 1.33
-   0.2 +104.1 |  1.39/ 0.28/ 0.69 |  0.82/ 0.22 |  +14.5 0.844/0.256 -0.070 3.88 |  -79.5 0.745/0.418 -0.350 0.14
-   0.6  -36.1 |  0.46/ 0.06/ 0.03 |  2.13/ 0.11 |  -14.4 1.087/0.149 -0.176 5.46 | -349.0 0.637/0.387 -0.364 0.08
-   1.0 -261.6 |  0.01/ 0.02/ 0.03 |  0.85/ 0.06 |  -51.7 1.152/0.139 -0.196 2.53 | -635.8 0.583/0.334 -0.334 0.06
-  Path 1 domes (Luo_dez): sub_Re peak (dez=-0.55): Eg_qp=-21.8 meV, s+-=0.8637 (d1=0.1397), RH=-0.105, R_NMR=5.83
-                          full_dyn peak (dez=-0.15): Eg_qp=-49.2 meV, s+-=0.7874 (d1=0.4080), RH=-0.304, R_NMR=0.23
+  2) Converged 81.2 K (T=0.007 eV, Nw=2048, Nk=24) Critical Submersion Depth Sweep (Wang_HSE sub_Re):
+    tpz=-0.999 eV: Eg0= -260.7 -> Eg_qp=  -57.2 meV (Zg=0.215) | s+-=1.1245 d1=0.1494 | RH=-0.1552 T1T_zz= 3.48 R_NMR=0.82
+    tpz=-1.100 eV: Eg0= -397.6 -> Eg_qp= -100.9 meV (Zg=0.256) | s+-=1.0208 d1=0.1464 | RH=-0.1241 T1T_zz= 2.07 R_NMR=0.43
+    tpz=-1.150 eV: Eg0= -468.4 -> Eg_qp= -128.3 meV (Zg=0.280) | s+-=0.9730 d1=0.1421 | RH=-0.1266 T1T_zz= 1.62 R_NMR=0.35
+    tpz=-1.250 eV: Eg0= -605.1 -> Eg_qp= -195.7 meV (Zg=0.333) | s+-=0.8799 d1=0.1333 | RH=-0.1317 T1T_zz= 0.97 R_NMR=0.23
+    tpz=-1.600 eV: Eg0= -998.6 -> Eg_qp= -531.9 meV (Zg=0.529) | s+-=0.6277 d1=0.1227 | RH=-0.1847 T1T_zz= 0.41 R_NMR=0.07
+    tpz=-2.200 eV: Eg0=-1736.0 -> Eg_qp=-1311.9 meV (Zg=0.758) | s+-=0.3388 d1=0.1191 | RH=-0.2165 T1T_zz= 0.26 R_NMR=0.02
+    => 81.2 K (Nk=24, Nw= 512) lambda_s+-=1.00: tpz_c=-1.2119 eV, Eg_qp^crit=-145.4 meV, Eg_bare^crit=-553.0 meV
+    => 81.2 K (Nk=24, Nw=1024) lambda_s+-=1.00: tpz_c=-1.1402 eV, Eg_qp^crit=-118.6 meV, Eg_bare^crit=-454.6 meV
+    => 81.2 K (Nk=24, Nw=2048) lambda_s+-=1.00: tpz_c=-1.1218 eV, Eg_qp^crit=-112.8 meV, Eg_bare^crit=-428.4 meV
 
---- Group C: Deep HSE06 Critical Submersion Depth (sub_Re FLEX, T=116 K) ---
-  B_s1.0_sub     : Eg0= -261.6 -> Eg_qp=  -51.7 meV (Zg=0.188) | s+-=1.1521 d1=0.1391 | RH=-0.196 T1T_zz=10.76 R_NMR=2.53
-  C_HSE_tpz-1.15 : Eg0= -466.0 -> Eg_qp= -101.8 meV (Zg=0.223) | s+-=1.0729 d1=0.1431 | RH=-0.144 T1T_zz= 3.29 R_NMR=0.67
-  C_HSE_tpz-1.30 : Eg0= -663.7 -> Eg_qp= -176.3 meV (Zg=0.276) | s+-=0.9896 d1=0.1422 | RH=-0.134 T1T_zz= 1.83 R_NMR=0.34
-  C_HSE_tpz-2.20 : Eg0=-1736.7 -> Eg_qp=-1114.8 meV (Zg=0.652) | s+-=0.6093 d1=0.1446 | RH=-0.275 T1T_zz= 0.59 R_NMR=0.06
-  => Critical depth for lambda_s+-(116 K) = 1.00: Eg_qp^crit = -167.0 meV (Eg_bare^crit = -639.0 meV)
+--- Group F: High-Resolution Audit (32x32, Nw=2048, T=81.2 K) & 4-Probe Discriminant Matrix ---
+  Luo_GGA_sub    (32x32, Nw=2048,  3it): a_s=0.9775 Eg_qp= +25.1 ReS_int=-331.7 Zg=0.173 | s+-=0.7408 d1=0.2984 | RH=-0.0305 wp=1.704 T1T_zz=75.22 T1T_int=-41.84 R_NMR=3.54 F=(2.72,8.13,2.02)
+  Luo_GGA_ful    (32x32, Nw=2048,  8it): a_s=0.9314 Eg_qp= +57.0 ReS_int=-393.3 Zg=0.283 | s+-=0.6504 d1=0.3368 | RH=-0.0938 wp=2.171 T1T_zz=16.47 T1T_int= -3.53 R_NMR=2.11 F=(2.81,8.46,1.81)
+  Wang_HSE_sub   (32x32, Nw=2048,  7it): a_s=0.9241 Eg_qp= -57.9 ReS_int=-635.6 Zg=0.213 | s+-=1.1104 d1=0.1230 | RH=-0.2155 wp=2.200 T1T_zz= 2.37 T1T_int= -1.25 R_NMR=0.83 F=(2.05,9.46,0.00)
+  Wang_HSE_ful   (32x32, Nw=2048,  5it): a_s=0.8532 Eg_qp=-476.5 ReS_int=-762.2 Zg=0.613 | s+-=0.5610 d1=0.1764 | RH=-0.2626 wp=2.477 T1T_zz= 0.38 T1T_int= -0.24 R_NMR=0.06 F=(2.81,10.20,0.00)
+  Wang_HSE_1.05  (32x32, Nw=2048,  7it): a_s=0.9171 Eg_qp= -78.9 ReS_int=-666.2 Zg=0.234 | s+-=1.0511 d1=0.1313 | RH=-0.1877 wp=2.238 T1T_zz= 1.46 T1T_int= -0.59 R_NMR=0.50 F=(2.09,9.51,0.00)
+  Wang_HSE_1.10  (32x32, Nw=2048,  6it): a_s=0.9099 Eg_qp=-102.9 ReS_int=-691.5 Zg=0.258 | s+-=0.9979 d1=0.1407 | RH=-0.1643 wp=2.265 T1T_zz= 1.11 T1T_int= -0.45 R_NMR=0.37 F=(2.13,9.56,0.00)
+  => 81.2 K (32x32, Nw=2048) lambda_s+-=1.00: tpz_c=-1.0980 eV, Eg_qp^crit=-101.9 meV, Eg_bare^crit=-408.0 meV
 
---- Group D: Temperature Scaling, FLEX T_c, & Low-T d_{x^2-y^2} Takeover ---
-  HSE_sub :  81.2K: s=1.3139, d1=0.1868 | 116.0K: s=1.1521, d1=0.1391 | 174.1K: s=1.0247, d1=0.1064
-            => log-T fit: T_c(s+-) = 181.8 K, T_c(d_x2-y2) = 0.0 K
-  HSE_ful :  81.2K: s=0.6301, d1=0.7742 | 116.0K: s=0.5832, d1=0.3335 | 174.1K: s=0.5557, d1=0.1832
-            => log-T fit: T_c(s+-) = 1.7 K, T_c(d_x2-y2) = 56.1 K
-  Luo_sub :  98.6K: s=0.7225, d1=0.3719 | 116.0K: s=0.6728, d1=0.3247 | 174.1K: s=0.5688, d1=0.2499
-            => log-T fit: T_c(s+-) = 34.7 K, T_c(d_x2-y2) = 4.8 K
-  Luo_ful :  98.6K: s=0.8153, d1=0.5277 | 116.0K: s=0.7274, d1=0.4339 | 174.1K: s=0.6014, d1=0.3117
-            => log-T fit: T_c(s+-) = 57.5 K, T_c(d_x2-y2) = 26.0 K
-  HSE_sub thermal squeezing: Z_g(174.1K->81.2K) = 0.242 -> 0.135, Eg_qp = -67.7 -> -37.5 meV
+--- Group A: Double-Counting Decomposition on Luo GGA (T=116.0 K, 24x24, Nw=1024) ---
+  A_Luo_subRe   ( 9it): a_s=0.9697 Eg_qp= +29.0 meV (p_g=0.265) ReS_int=-323.6 Zg=0.207 | s+-=0.6543 d1=0.2661 d2=0.0367 | RH=-0.0198 R_NMR=3.18
+  A_Luo_fulDyn  (11it): a_s=0.9260 Eg_qp= +60.3 meV (p_g=0.236) ReS_int=-402.9 Zg=0.320 | s+-=0.6035 d1=0.3027 d2=0.0589 | RH=-0.0883 R_NMR=1.91
+  A_Luo_inter   (10it): a_s=0.8865 Eg_qp=-289.4 meV (p_g=0.000) ReS_int=-841.2 Zg=0.475 | s+-=0.6501 d1=0.1443 d2=0.0811 | RH=-0.1830 R_NMR=0.08
+  A_Luo_HFdyn   (15it): a_s=0.8916 Eg_qp= -59.2 meV (p_g=0.000) ReS_int=-797.0 Zg=0.414 | s+-=0.7529 d1=0.2321 d2=0.0671 | RH=-0.3496 R_NMR=0.18
 
---- Group E: Jiang et al. (2409.17861) Bulk High-Pressure Series (U=3.0, J=0.3, T=116 K) ---
-  P=14.1 GPa (Eg0=+172.5) | subRe: s+-=0.6319 Zg=0.186 RH=+0.0202 R_NMR=2.33 | full: Eg_qp=+64.8 ReS_int=-528.6 s+-=0.7056 RH=-0.0539 R_NMR=1.47
-  P=90.0 GPa (Eg0=+252.6) | subRe: s+-=0.8085 Zg=0.208 RH=-0.0245 R_NMR=3.84 | full: Eg_qp=+102.6 ReS_int=-520.1 s+-=0.7652 RH=-0.0656 R_NMR=2.02
+--- Group B: 4-Method GGA -> HSE06 Lifshitz Phase Diagram (T=116.0 K, 24x24, Nw=1024) ---
+     s    Eg0 |       FS(s/d1/d2) | RPA88(s/d1) |   subFLEX(Eg_qp, s/d1, RH, RNMR) |   fulFLEX(Eg_qp, s/d1, RH, RNMR)
+   0.0 +137.4 |  0.43/ 0.27/ 0.36 |  0.80/ 0.27 |  +29.0 0.654/0.266 -0.020 3.18 |  +60.3 0.604/0.303 -0.088 1.91
+   0.2 +104.1 |  1.48/ 0.31/ 0.78 |  0.80/ 0.23 |  +16.7 0.837/0.205 -0.097 4.39 |  -33.2 0.773/0.228 -0.410 0.31
+   0.6  -36.1 |  0.49/ 0.06/ 0.03 |  2.15/ 0.11 |  -14.2 1.082/0.129 -0.205 4.95 | -250.8 0.616/0.206 -0.376 0.07
+   1.0 -261.6 |  0.01/ 0.02/ 0.03 |  0.71/ 0.05 |  -61.3 1.071/0.126 -0.185 1.28 | -480.4 0.551/0.159 -0.268 0.06
+  Path 1 domes (Luo_dez, Nw=1024): sub_Re (dez=-0.55): Eg_qp=-22.7 meV, s+-=0.8790 (d1=0.1224), RH=-0.119, R_NMR=5.86
+                                   full_dyn (dez=-0.15): Eg_qp= -3.1 meV, s+-=0.7754 (d1=0.2483), RH=-0.306, R_NMR=0.72
+  FLEX check at Boltzmann counterexample (Luo dez=-0.80 sub_Re): Eg_qp=-46.8 meV (p_g=0.0010), <ImSz>/<ImSx>=3.57, RH_FLEX=-0.1672 mm3/C, s+-=0.8466
 
---- Group F: High-Resolution Convergence Audit (Nk=32, Nw=512) & 4-Probe Discriminant Matrix ---
-  Luo_GGA   sub_Re   (32x32, Nw=512,  8it): a_s=0.9735 Eg_qp= +29.0 ReS_int=-331.4 Zg=0.202 | s+-=0.6545 d1=0.2758 | RH=-0.0174 wp=1.810 T1T_zz=60.97 T1T_int=-33.86 R_NMR=3.07 F=(2.73,8.13,2.01)
-  Luo_GGA   full_dyn (32x32, Nw=512, 11it): a_s=0.9332 Eg_qp= +58.7 ReS_int=-437.8 Zg=0.323 | s+-=0.6286 d1=0.3305 | RH=-0.0917 wp=2.244 T1T_zz=14.41 T1T_int= -3.76 R_NMR=1.74 F=(2.86,8.46,1.67)
-  Wang_HSE  sub_Re   (32x32, Nw=512,  8it): a_s=0.9287 Eg_qp= -59.0 ReS_int=-654.0 Zg=0.217 | s+-=1.0869 d1=0.1153 | RH=-0.2169 wp=2.223 T1T_zz= 4.89 T1T_int= -3.72 R_NMR=1.62 F=(2.05,9.48,0.00)
-  Wang_HSE  full_dyn (32x32, Nw=512,  9it): a_s=0.8587 Eg_qp=-502.4 ReS_int=-821.4 Zg=0.622 | s+-=0.5587 d1=0.1842 | RH=-0.2869 wp=2.547 T1T_zz= 0.37 T1T_int= -0.28 R_NMR=0.06 F=(2.88,10.20,0.00)
+--- Group C: 116.0 K Converged Critical Submersion Depth (Nw=1024, Nk=24; vs old Nw=256) ---
+  tpz=-0.999 eV: Eg0= -261.6 -> Eg_qp=  -61.3 meV (Zg=0.228) | s+-=1.0706 d1=0.1257 | RH=-0.1853 R_NMR=1.28
+  tpz=-1.150 eV: Eg0= -466.0 -> Eg_qp= -130.7 meV (Zg=0.285) | s+-=0.9429 d1=0.1246 | RH=-0.1376 R_NMR=0.36
+  tpz=-1.300 eV: Eg0= -663.7 -> Eg_qp= -233.7 meV (Zg=0.361) | s+-=0.8242 d1=0.1192 | RH=-0.1315 R_NMR=0.19
+  tpz=-2.200 eV: Eg0=-1736.7 -> Eg_qp=-1305.9 meV (Zg=0.756) | s+-=0.3407 d1=0.1022 | RH=-0.2401 R_NMR=0.02
+  => 116.0 K (Nk=24, Nw=1024) lambda_s+-=1.00: Eg_qp^crit=-99.6 meV, Eg_bare^crit=-374.5 meV (vs underconverged Nw=256: -167.0 meV)
 
-ALL VERIFICATION CHECKS PASSED! Total wall time: 150.4s
+--- Group D: Converged Temperature Scaling & FLEX T_c (Nk=24, Nw=1024; 81.2 / 116.0 / 174.1 K) ---
+  HSE_sub :  81.2K: s=1.1365, d1=0.1511 | 116.0K: s=1.0706, d1=0.1257 | 174.1K: s=0.9936, d1=0.1017
+            => log-T fit: T_c(s+-) = 168.5 K, T_c(d_x2-y2) = 0.00 K
+  HSE_ful :  81.2K: s=0.5651, d1=0.2048 | 116.0K: s=0.5513, d1=0.1591 | 174.1K: s=0.5393, d1=0.1250
+            => log-T fit: T_c(s+-) = 0.0 K, T_c(d_x2-y2) = 0.04 K
+  Luo_sub :  81.2K: s=0.7406, d1=0.3027 | 116.0K: s=0.6543, d1=0.2661 | 174.1K: s=0.5676, d1=0.2321
+            => log-T fit: T_c(s+-) = 25.6 K, T_c(d_x2-y2) = 0.04 K
+  Luo_ful :  81.2K: s=0.6491, d1=0.3342 | 116.0K: s=0.6035, d1=0.3027 | 174.1K: s=0.5559, d1=0.2659
+            => log-T fit: T_c(s+-) = 4.6 K, T_c(d_x2-y2) = 0.05 K
+  HSE_sub thermal squeezing (Nw=1024): Z_g(174.1K->81.2K) = 0.260 -> 0.210, Eg_qp = -72.2 -> -55.6 meV
+
+--- Group E: Jiang et al. (arXiv:2409.17861) Bulk Pressure Series (T=116.0 K, Nw=1024) ---
+  P=14.1 GPa (Eg0=+172.5) | subRe: s+-=0.6100 d1=0.2809 Zg=0.206 RH=+0.0113 R_NMR=2.73 | full: Eg_qp=+73.0 ReS_int=-352.1 s+-=0.5800 RH=-0.0320 R_NMR=1.90
+  P=90.0 GPa (Eg0=+252.6) | subRe: s+-=0.7401 d1=0.2469 Zg=0.242 RH=-0.0405 R_NMR=4.80 | full: Eg_qp=+111.7 ReS_int=-337.1 s+-=0.6137 RH=-0.0534 R_NMR=2.81
+
+ALL VERIFICATION CHECKS PASSED! Total wall time: 169.1s

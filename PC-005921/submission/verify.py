@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons PC-005921:
+Verification suite for Physics Commons PC-005921 (revised for Issue #11959):
 Kinetic-Alfven-wave cascade versus collisionless tearing-mediated sheet disruption
 in sub-ion-Larmor plasma turbulence across arbitrary (beta_i, tau = T_i/T_e).
 
 Offline, stdlib + numpy + scipy only, zero warnings under `python3 -W error`.
 """
+import os
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 import time
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
+from scipy import fft as sfft
 from scipy.special import erfcx, j0, j1, ive, wofz, gamma as gamma_fn
-from scipy.integrate import quad
+from scipy.integrate import quad, solve_ivp
 from scipy.optimize import brentq, minimize_scalar, root
 
 T_START = time.time()
+MAX_WORKERS = min(5, os.cpu_count() or 1)
 
 
 # ============================================================================
@@ -34,6 +41,33 @@ def J_regime_I(tau):
     val, _ = quad(lambda s: 1.0 / (1.0 + 0.5 * (s**2) * (tau + G_adiab(s))),
                   0.0, np.inf, epsabs=1e-12, epsrel=1e-12)
     return np.sqrt((1.0 + tau) / 2.0) * val
+
+
+def solve_harris_ermhd_shoot(k, de):
+    """Exact 2nd-order shooting solver for ERMHD (alpha_beta=0) Harris tearing
+    (f^2 + Lam^2*de^2)*psi'' = [k^2*(f^2 + Lam^2*de^2) + f*f'' + Lam^2]*psi."""
+    def residual(Lam):
+        kap = np.sqrt(k**2 + (Lam**2) / (1.0 + (Lam * de)**2))
+        ld2 = (Lam * de)**2
+        Xm = min(15.0, max(8.0, 8.0 / max(kap, 0.3)))
+
+        def rhs(x, y):
+            th = np.tanh(x)
+            sech2 = 1.0 - th**2
+            fpp = -2.0 * th * sech2
+            q = k**2 + (th * fpp + Lam**2) / (th**2 + ld2)
+            return [y[1], q * y[0]]
+
+        sol = solve_ivp(rhs, [0.0, Xm], [1.0, 0.0], rtol=1e-11, atol=1e-13,
+                        method="DOP853", max_step=0.1)
+        return float(sol.y[1, -1] + kap * sol.y[0, -1])
+
+    L0 = (2.0 / np.pi) * de / k
+    lo, hi = 0.2 * L0, 2.0 * L0
+    while residual(lo) * residual(hi) > 0.0:
+        lo *= 0.5
+        hi *= 1.5
+    return float(brentq(residual, lo, hi, xtol=1e-12, rtol=1e-11))
 
 
 def compute_C_QHO(a, N=120, Ymax=20.0):
@@ -277,7 +311,7 @@ def solve_exact_gk(k, de, beta_i, tau, M=128, N_v=28):
     B22_const = -np.diag((2.0 / beta_e) + 2.0 * (G0_o - G1_o))
     B11_const = np.diag(0.5 * (de**2) * (k_e**2))
 
-    # Alias-free 3-panel Gauss-Legendre on [0, pi/2] resolving delta_th, rho_e, and 2*M harmonics!
+    # Alias-free 3-panel Gauss-Legendre on [0, pi/2] resolving delta_th, rho_e, and 2*M harmonics
     d_est = max(1e-7, 0.05 * de * th_fac)
     x1 = min(3e-3, max(1e-6, 15.0 * d_est))
     x2 = min(0.08, max(5.0 * x1, 3.0 * rho_e, 1.5 * de))
@@ -385,6 +419,7 @@ def kaw_damping_gk(kde, beta_i, tau):
 
 # ============================================================================
 # SHARED EXACT HAMILTONIAN 2D & 3D NONLINEAR SOLVERS (Blocks 5-7)
+# Single-threaded batched scipy.fft inside each worker gives bit-identical transforms.
 # ============================================================================
 
 class FastKAW2D:
@@ -409,6 +444,9 @@ class FastKAW2D:
         self.Do = make_Do(model, self.K2, de, alpha_beta=alpha_beta, beta_i=beta_i, tau=tau)
         self.Do_max = float(np.max(self.Do[self.dealias]))
         self.diss = nu_H * (self.K2**p_hyp)
+        self.has_diss = bool(nu_H != 0.0)
+        self._dt_cache = None
+        self._E_cache = None
         self.w_rfft = np.full(self.K2.shape, 2.0)
         self.w_rfft[:, 0] = 1.0
         if Ny % 2 == 0:
@@ -416,40 +454,56 @@ class FastKAW2D:
         self.norm = 1.0 / ((Nx * Ny)**2)
         self.shape_r = (Nx, Ny)
         self.ax = (0, 1)
+        self._buf_k = np.empty((10,) + self.K2.shape, dtype=np.complex128)
+        self._buf_r = np.empty((2, Nx, Ny), dtype=np.float64)
 
     def rhs_nl(self, psi_e_hat, ne_hat):
-        s, ax = self.shape_r, self.ax
+        s = self.shape_r
         psi_hat = self.inv_Mpsi * psi_e_hat
         phi_hat = self.Do * ne_hat
         lap_psi_hat = -self.K2 * psi_hat
-        phi_x = np.fft.irfft2(self.ikx * phi_hat, s=s, axes=ax)
-        phi_y = np.fft.irfft2(self.iky * phi_hat, s=s, axes=ax)
-        psie_x = np.fft.irfft2(self.ikx * psi_e_hat, s=s, axes=ax)
-        psie_y = np.fft.irfft2(self.iky * psi_e_hat, s=s, axes=ax)
-        ne_x = np.fft.irfft2(self.ikx * ne_hat, s=s, axes=ax)
-        ne_y = np.fft.irfft2(self.iky * ne_hat, s=s, axes=ax)
-        psi_x = np.fft.irfft2(self.ikx * psi_hat, s=s, axes=ax)
-        psi_y = np.fft.irfft2(self.iky * psi_hat, s=s, axes=ax)
-        lapp_x = np.fft.irfft2(self.ikx * lap_psi_hat, s=s, axes=ax)
-        lapp_y = np.fft.irfft2(self.iky * lap_psi_hat, s=s, axes=ax)
-        N_psi = -np.fft.rfft2(phi_x * psie_y - phi_y * psie_x, axes=ax) * self.dealias
-        N_ne = -np.fft.rfft2((phi_x * ne_y - phi_y * ne_x) + (psi_x * lapp_y - psi_y * lapp_x), axes=ax) * self.dealias
-        return N_psi, N_ne
+        bk = self._buf_k
+        bk[0] = self.ikx * phi_hat
+        bk[1] = self.iky * phi_hat
+        bk[2] = self.ikx * psi_e_hat
+        bk[3] = self.iky * psi_e_hat
+        bk[4] = self.ikx * ne_hat
+        bk[5] = self.iky * ne_hat
+        bk[6] = self.ikx * psi_hat
+        bk[7] = self.iky * psi_hat
+        bk[8] = self.ikx * lap_psi_hat
+        bk[9] = self.iky * lap_psi_hat
+        r = sfft.irfft2(bk, s=s, axes=(1, 2), workers=1)
+        br = self._buf_r
+        br[0] = -(r[0] * r[3] - r[1] * r[2])
+        br[1] = -((r[0] * r[5] - r[1] * r[4]) + (r[6] * r[9] - r[7] * r[8]))
+        out = sfft.rfft2(br, axes=(1, 2), workers=1)
+        return out[0] * self.dealias, out[1] * self.dealias
 
     def cfl_dt(self, psi_e_hat, ne_hat, cfl=0.9, dt_max=0.04):
         s, ax = self.shape_r, self.ax
         psi_hat = self.inv_Mpsi * psi_e_hat
         phi_hat = self.Do * ne_hat
-        u_max = (np.max(np.abs(np.fft.irfft2(-self.iky * phi_hat, s=s, axes=ax)))
-                 + np.max(np.abs(np.fft.irfft2(self.ikx * phi_hat, s=s, axes=ax))))
-        B_max = (np.max(np.abs(np.fft.irfft2(self.iky * psi_hat, s=s, axes=ax)))
-                 + np.max(np.abs(np.fft.irfft2(-self.ikx * psi_hat, s=s, axes=ax))))
+        u_max = (np.max(np.abs(sfft.irfft2(-self.iky * phi_hat, s=s, axes=ax)))
+                 + np.max(np.abs(sfft.irfft2(self.ikx * phi_hat, s=s, axes=ax))))
+        B_max = (np.max(np.abs(sfft.irfft2(self.iky * psi_hat, s=s, axes=ax)))
+                 + np.max(np.abs(sfft.irfft2(-self.ikx * psi_hat, s=s, axes=ax))))
         v_w = np.sqrt(self.Do_max / (1.0 + (self.de * self.k_max)**2)) * self.k_max * B_max
         return float(min(dt_max, cfl / (self.k_max * (u_max + 0.5 * v_w) + 1e-6)))
 
     def step_rk4(self, psi_e_hat, ne_hat, dt):
-        E_half = np.exp(-0.5 * dt * self.diss)
-        E_full = E_half * E_half
+        if not self.has_diss:
+            k1p, k1n = self.rhs_nl(psi_e_hat, ne_hat)
+            k2p, k2n = self.rhs_nl(psi_e_hat + 0.5 * dt * k1p, ne_hat + 0.5 * dt * k1n)
+            k3p, k3n = self.rhs_nl(psi_e_hat + 0.5 * dt * k2p, ne_hat + 0.5 * dt * k2n)
+            k4p, k4n = self.rhs_nl(psi_e_hat + dt * k3p, ne_hat + dt * k3n)
+            return ((psi_e_hat + (dt / 6.0) * (k1p + 2.0 * (k2p + k3p) + k4p)) * self.dealias,
+                    (ne_hat + (dt / 6.0) * (k1n + 2.0 * (k2n + k3n) + k4n)) * self.dealias)
+        if self._dt_cache != dt:
+            E_half = np.exp(-0.5 * dt * self.diss)
+            self._E_cache = (E_half, E_half * E_half)
+            self._dt_cache = dt
+        E_half, E_full = self._E_cache
         k1p, k1n = self.rhs_nl(psi_e_hat, ne_hat)
         k2p, k2n = self.rhs_nl(E_half * (psi_e_hat + 0.5 * dt * k1p), E_half * (ne_hat + 0.5 * dt * k1n))
         k3p, k3n = self.rhs_nl(E_half * psi_e_hat + 0.5 * dt * k2p, E_half * ne_hat + 0.5 * dt * k2n)
@@ -473,17 +527,17 @@ class FastKAW2D:
         N_psi, N_ne = self.rhs_nl(psi_e_hat, ne_hat)
         G = np.exp(-0.5 * self.K2 * (ell_filter**2))
         R_psi, R_ne = self.rhs_nl(G * psi_e_hat, G * ne_hat)
-        pi_x = -(np.fft.irfft2(G * phi_hat, s=s, axes=ax) * np.fft.irfft2(G * N_ne - R_ne, s=s, axes=ax)
-                 - np.fft.irfft2(G * lap_psi_hat, s=s, axes=ax) * np.fft.irfft2(G * N_psi - R_psi, s=s, axes=ax))
+        pi_x = -(sfft.irfft2(G * phi_hat, s=s, axes=ax) * sfft.irfft2(G * N_ne - R_ne, s=s, axes=ax)
+                 - sfft.irfft2(G * lap_psi_hat, s=s, axes=ax) * sfft.irfft2(G * N_psi - R_psi, s=s, axes=ax))
         Pi_net = float(np.mean(pi_x))
         Pi_pos = float(np.mean(np.maximum(pi_x, 0.0)))
         Pi_neg = float(np.mean(np.maximum(-pi_x, 0.0)))
         Pi_spec = float(-self.norm * np.sum(self.w_rfft * (G**2) * np.real(
             np.conj(phi_hat) * N_ne + self.K2 * np.conj(psi_hat) * N_psi)))
-        J = np.fft.irfft2(-lap_psi_hat, s=s, axes=ax)
+        J = sfft.irfft2(-lap_psi_hat, s=s, axes=ax)
         J2 = float(np.mean(J**2))
         kurt_J = float(np.mean(J**4) / (J2**2)) if J2 > 1e-30 else 0.0
-        Bx = np.fft.irfft2(self.iky * psi_hat, s=s, axes=ax)
+        Bx = sfft.irfft2(self.iky * psi_hat, s=s, axes=ax)
         return dict(Pi_net=Pi_net, Pi_pos=Pi_pos, Pi_neg=Pi_neg, Pi_err=abs(Pi_net - Pi_spec),
                     kurt_J=kurt_J, E_Bx=0.5 * float(np.mean(Bx**2)))
 
@@ -523,6 +577,8 @@ class FastKAW3D:
         self.sq_ba[mpos] = np.sqrt(self.rb[mpos] / self.ra[mpos])
         self.sgn_kz = np.sign(self.KZ)
         self.diss = nu_H * (self.K2**p_hyp) + nu_z * (self.KZ**4)
+        self._dt_cache = None
+        self._op_cache = None
         self.w_rfft = np.full(self.K2.shape, 2.0)
         self.w_rfft[:, :, 0] = 1.0
         if Nz % 2 == 0:
@@ -530,6 +586,8 @@ class FastKAW3D:
         self.norm = 1.0 / ((Nx * Ny * Nz)**2)
         self.ax = (0, 1, 2)
         self.shape_r = (Nx, Ny, Nz)
+        self._buf_k = np.empty((10,) + self.K2.shape, dtype=np.complex128)
+        self._buf_r = np.empty((2, Nx, Ny, Nz), dtype=np.float64)
 
     def _make_op(self, h):
         decay = np.exp(-h * self.diss)
@@ -543,38 +601,44 @@ class FastKAW3D:
         return c * p + u12 * n, u21 * p + c * n
 
     def rhs_nl(self, psi_e_hat, ne_hat):
-        s, ax = self.shape_r, self.ax
+        s = self.shape_r
         psi_hat = self.inv_Mpsi * psi_e_hat
         phi_hat = self.Do * ne_hat
         lap_psi_hat = -self.K2 * psi_hat
-        phi_x = np.fft.irfftn(self.ikx * phi_hat, s=s, axes=ax)
-        phi_y = np.fft.irfftn(self.iky * phi_hat, s=s, axes=ax)
-        psie_x = np.fft.irfftn(self.ikx * psi_e_hat, s=s, axes=ax)
-        psie_y = np.fft.irfftn(self.iky * psi_e_hat, s=s, axes=ax)
-        ne_x = np.fft.irfftn(self.ikx * ne_hat, s=s, axes=ax)
-        ne_y = np.fft.irfftn(self.iky * ne_hat, s=s, axes=ax)
-        psi_x = np.fft.irfftn(self.ikx * psi_hat, s=s, axes=ax)
-        psi_y = np.fft.irfftn(self.iky * psi_hat, s=s, axes=ax)
-        lapp_x = np.fft.irfftn(self.ikx * lap_psi_hat, s=s, axes=ax)
-        lapp_y = np.fft.irfftn(self.iky * lap_psi_hat, s=s, axes=ax)
-        N_psi = -np.fft.rfftn(phi_x * psie_y - phi_y * psie_x, axes=ax) * self.dealias
-        N_ne = -np.fft.rfftn((phi_x * ne_y - phi_y * ne_x) + (psi_x * lapp_y - psi_y * lapp_x), axes=ax) * self.dealias
-        return N_psi, N_ne
+        bk = self._buf_k
+        bk[0] = self.ikx * phi_hat
+        bk[1] = self.iky * phi_hat
+        bk[2] = self.ikx * psi_e_hat
+        bk[3] = self.iky * psi_e_hat
+        bk[4] = self.ikx * ne_hat
+        bk[5] = self.iky * ne_hat
+        bk[6] = self.ikx * psi_hat
+        bk[7] = self.iky * psi_hat
+        bk[8] = self.ikx * lap_psi_hat
+        bk[9] = self.iky * lap_psi_hat
+        r = sfft.irfftn(bk, s=s, axes=(1, 2, 3), workers=1)
+        br = self._buf_r
+        br[0] = -(r[0] * r[3] - r[1] * r[2])
+        br[1] = -((r[0] * r[5] - r[1] * r[4]) + (r[6] * r[9] - r[7] * r[8]))
+        out = sfft.rfftn(br, axes=(1, 2, 3), workers=1)
+        return out[0] * self.dealias, out[1] * self.dealias
 
     def cfl_dt(self, psi_e_hat, ne_hat, cfl=0.9, dt_max=0.04):
         s, ax = self.shape_r, self.ax
         psi_hat = self.inv_Mpsi * psi_e_hat
         phi_hat = self.Do * ne_hat
-        u_max = (np.max(np.abs(np.fft.irfftn(-self.iky * phi_hat, s=s, axes=ax)))
-                 + np.max(np.abs(np.fft.irfftn(self.ikx * phi_hat, s=s, axes=ax))))
-        B_max = (np.max(np.abs(np.fft.irfftn(self.iky * psi_hat, s=s, axes=ax)))
-                 + np.max(np.abs(np.fft.irfftn(-self.ikx * psi_hat, s=s, axes=ax))))
+        u_max = (np.max(np.abs(sfft.irfftn(-self.iky * phi_hat, s=s, axes=ax)))
+                 + np.max(np.abs(sfft.irfftn(self.ikx * phi_hat, s=s, axes=ax))))
+        B_max = (np.max(np.abs(sfft.irfftn(self.iky * psi_hat, s=s, axes=ax)))
+                 + np.max(np.abs(sfft.irfftn(-self.ikx * psi_hat, s=s, axes=ax))))
         v_w = np.sqrt(self.Do_max / (1.0 + (self.de * self.k_max)**2)) * self.k_max * B_max
         return float(min(dt_max, cfl / (self.k_max * (u_max + 0.5 * v_w) + 1e-6)))
 
     def step_rk4(self, psi_e_hat, ne_hat, dt):
-        half = self._make_op(0.5 * dt)
-        full = self._make_op(dt)
+        if self._dt_cache != dt:
+            self._op_cache = (self._make_op(0.5 * dt), self._make_op(dt))
+            self._dt_cache = dt
+        half, full = self._op_cache
         k1p, k1n = self.rhs_nl(psi_e_hat, ne_hat)
         p2, n2 = self._apply_op(half, psi_e_hat + 0.5 * dt * k1p, ne_hat + 0.5 * dt * k1n)
         k2p, k2n = self.rhs_nl(p2, n2)
@@ -604,20 +668,152 @@ class FastKAW3D:
         N_psi, N_ne = self.rhs_nl(psi_e_hat, ne_hat)
         G = np.exp(-0.5 * self.K2 * (ell_filter**2))
         R_psi, R_ne = self.rhs_nl(G * psi_e_hat, G * ne_hat)
-        pi_x = -(np.fft.irfftn(G * phi_hat, s=s, axes=ax) * np.fft.irfftn(G * N_ne - R_ne, s=s, axes=ax)
-                 - np.fft.irfftn(G * lap_psi_hat, s=s, axes=ax) * np.fft.irfftn(G * N_psi - R_psi, s=s, axes=ax))
+        pi_x = -(sfft.irfftn(G * phi_hat, s=s, axes=ax) * sfft.irfftn(G * N_ne - R_ne, s=s, axes=ax)
+                 - sfft.irfftn(G * lap_psi_hat, s=s, axes=ax) * sfft.irfftn(G * N_psi - R_psi, s=s, axes=ax))
         Pi_net = float(np.mean(pi_x))
         Pi_pos = float(np.mean(np.maximum(pi_x, 0.0)))
         Pi_neg = float(np.mean(np.maximum(-pi_x, 0.0)))
         Pi_spec = float(-self.norm * np.sum(self.w_rfft * (G**2) * np.real(
             np.conj(phi_hat) * N_ne + self.K2 * np.conj(psi_hat) * N_psi)))
-        J = np.fft.irfftn(-lap_psi_hat, s=s, axes=ax)
+        J = sfft.irfftn(-lap_psi_hat, s=s, axes=ax)
         J2 = float(np.mean(J**2))
         kurt_J = float(np.mean(J**4) / (J2**2)) if J2 > 1e-30 else 0.0
         f_vol = float(np.mean(np.abs(J) > np.sqrt(J2))) if J2 > 1e-30 else 0.0
-        Bx = np.fft.irfftn(self.iky * psi_hat, s=s, axes=ax)
+        Bx = sfft.irfftn(self.iky * psi_hat, s=s, axes=ax)
         return dict(Pi_net=Pi_net, Pi_pos=Pi_pos, Pi_neg=Pi_neg, Pi_err=abs(Pi_net - Pi_spec),
                     kurt_J=kurt_J, f_vol=f_vol, E_Bx=0.5 * float(np.mean(Bx**2)))
+
+
+# ============================================================================
+# TOP-LEVEL WORKER FUNCTIONS FOR PARALLEL EXECUTION (Blocks 5-7)
+# ============================================================================
+
+def _run_block5_linear(spec):
+    model, kwargs = spec
+    de_lin = 0.14
+    g_ex = 0.5 * solve_sin_cf(0.5, de_lin, lambda ko2: make_Do(model, ko2, de_lin, **kwargs), M=6000, include_eq_de2=True)
+    Nx_lin = 512 if model == "FullGF" else 384
+    sim = FastKAW2D(Nx_lin, 8, 2.0 * np.pi, 4.0 * np.pi, de=de_lin, model=model, nu_H=0.0, **kwargs)
+    psi0 = np.cos(sim.x[:, None]) + 1e-11 * np.cos(0.5 * sim.y[None, :])
+    psie_h = (1.0 + (sim.de**2) * sim.K2) * (sfft.rfft2(psi0, axes=sim.ax) * sim.dealias)
+    ne_h = np.zeros_like(psie_h)
+    t1, t2 = (28.0, 42.0) if model == "FullGF" else (55.0, 75.0)
+    dt = 0.005 if model == "FullGF" else 0.015
+    t_cur = 0.0
+    a1 = None
+    while t_cur < t2 - 1e-12:
+        h = min(dt, (t1 - t_cur) if (a1 is None and t_cur < t1) else (t2 - t_cur))
+        psie_h, ne_h = sim.step_rk4(psie_h, ne_h, h)
+        t_cur += h
+        if a1 is None and abs(t_cur - t1) < 1e-9:
+            a1 = float(np.sqrt(np.sum(np.abs(psie_h[:, 1])**2)))
+    a2 = float(np.sqrt(np.sum(np.abs(psie_h[:, 1])**2)))
+    g_pde = float(np.log(a2 / a1) / (t2 - t1))
+    tag = f"{model}({list(kwargs.values())[0]})"
+    return tag, g_pde, float(g_ex)
+
+
+def _run_block6_2d(spec):
+    label, model, kwargs = spec
+    nu_H2 = 12.0 / (21.0**8)
+    sim = FastKAW2D(64, 32, 2.0 * np.pi, 4.0 * np.pi, de=0.14, model=model, nu_H=nu_H2, p_hyp=4, **kwargs)
+    pert = 3e-3 * np.cos(0.5 * sim.y[None, :]) + 9e-4 * np.cos(1.0 * sim.y[None, :] + 1.1)
+    psie_h = (1.0 + (sim.de**2) * sim.K2) * (sfft.rfft2(np.cos(sim.x[:, None]) + pert, axes=sim.ax) * sim.dealias)
+    ne_h = np.zeros_like(psie_h)
+    E0, _ = sim.invariants(psie_h, ne_h)
+    t_cur = 0.0
+    t_next = 0.5
+    t_dis = None
+    pk_EBx = 0.0
+    pk_Ppos = 0.0
+    pk_Pneg = 0.0
+    pk_kJ = 0.0
+    steps = 0
+    dt = sim.cfl_dt(psie_h, ne_h, cfl=0.9, dt_max=0.04)
+    while t_cur < 80.0 - 1e-12:
+        if steps % 15 == 0:
+            dt = sim.cfl_dt(psie_h, ne_h, cfl=0.9, dt_max=0.04)
+        h = min(dt, t_next - t_cur)
+        psie_h, ne_h = sim.step_rk4(psie_h, ne_h, h)
+        t_cur += h
+        steps += 1
+        if abs(t_cur - t_next) < 1e-9:
+            d = sim.diagnostics(psie_h, ne_h, ell_filter=0.65)
+            if t_dis is None and d["E_Bx"] > 0.03 * E0:
+                t_dis = t_cur
+            pk_EBx = max(pk_EBx, d["E_Bx"])
+            pk_Ppos = max(pk_Ppos, d["Pi_pos"])
+            pk_Pneg = max(pk_Pneg, d["Pi_neg"])
+            pk_kJ = max(pk_kJ, d["kurt_J"])
+            if t_dis is not None and t_cur >= t_dis + 6.0:
+                break
+            t_next += 0.5
+    E_end, _ = sim.invariants(psie_h, ne_h)
+    return label, t_dis, pk_EBx / E0, pk_Ppos, pk_Pneg, pk_kJ, E_end / E0
+
+
+def _make_3d_ic(sim, ic_type, E_target=0.25, seed=2026):
+    rng = np.random.default_rng(seed)
+    X, Y, Z = np.meshgrid(sim.x, sim.y, sim.z, indexing="ij")
+    if ic_type == "isotropic_KAW":
+        psi_h = np.zeros_like(sim.K2, dtype=np.complex128)
+        ne_h = np.zeros_like(sim.K2, dtype=np.complex128)
+        mask = (sim.Kperp >= 0.9) & (sim.Kperp <= 2.2) & (sim.KZ >= 0.3) & (sim.KZ <= 0.8) & sim.dealias
+        for i, j, k in np.argwhere(mask):
+            amp = 1.0 / (sim.Kperp[i, j, k]**1.5)
+            psi_h[i, j, k] = amp * np.exp(1j * rng.uniform(0.0, 2.0 * np.pi))
+            ne_h[i, j, k] = amp * sim.Kperp[i, j, k] * np.exp(1j * rng.uniform(0.0, 2.0 * np.pi))
+        psi_r = sfft.irfftn(psi_h, s=sim.shape_r, axes=sim.ax)
+        ne_r = sfft.irfftn(ne_h, s=sim.shape_r, axes=sim.ax)
+    else:
+        psi_r = np.cos(X)
+        ne_r = np.zeros_like(X)
+        kz1 = 2.0 * np.pi / sim.Lz
+        for ky_m in [0.5, 1.0]:
+            for kz_m in [0.0, kz1]:
+                amp = 7e-2 if kz_m == 0.0 else 4e-2
+                psi_r += amp * np.cos(ky_m * Y + kz_m * Z + rng.uniform(0.0, 2.0 * np.pi)) * (1.0 + 0.2 * np.cos(2 * X))
+                ne_r += amp * np.sin(ky_m * Y + kz_m * Z + rng.uniform(0.0, 2.0 * np.pi)) * np.sin(X)
+    psie_h = (1.0 + (sim.de**2) * sim.K2) * (sfft.rfftn(psi_r, axes=sim.ax) * sim.dealias)
+    ne_h = sfft.rfftn(ne_r, axes=sim.ax) * sim.dealias
+    E_cur, _ = sim.invariants(psie_h, ne_h)
+    sc = np.sqrt(E_target / E_cur)
+    return psie_h * sc, ne_h * sc
+
+
+def _run_block7_3d(spec):
+    label, ic_type, model, kwargs = spec
+    Nx, Ny, Nz = 32, 32, 8
+    Lx, Ly, Lz = 2.0 * np.pi, 4.0 * np.pi, 6.0 * np.pi
+    nu_H3 = 8.0 / (10.5**8)
+    sim = FastKAW3D(Nx, Ny, Nz, Lx, Ly, Lz, de=0.20, model=model, nu_H=nu_H3, p_hyp=4, nu_z=1e-3, **kwargs)
+    psie_h, ne_h = _make_3d_ic(sim, ic_type, E_target=0.25)
+    E0, _ = sim.invariants(psie_h, ne_h)
+    t_cur = 0.0
+    t_next = 2.0
+    rec = []
+    steps = 0
+    dt = sim.cfl_dt(psie_h, ne_h, cfl=0.9, dt_max=0.04)
+    while t_cur < 20.0 - 1e-12:
+        if steps % 15 == 0:
+            dt = sim.cfl_dt(psie_h, ne_h, cfl=0.9, dt_max=0.04)
+        h = min(dt, t_next - t_cur)
+        psie_h, ne_h = sim.step_rk4(psie_h, ne_h, h)
+        t_cur += h
+        steps += 1
+        if abs(t_cur - t_next) < 1e-9:
+            d = sim.diagnostics(psie_h, ne_h, ell_filter=0.75)
+            E_c, _ = sim.invariants(psie_h, ne_h)
+            rec.append((t_cur, E_c / E0, d))
+            t_next += 2.0
+    pk_neg = max(rec, key=lambda r: r[2]["Pi_neg"])
+    pk_pos = max(rec, key=lambda r: r[2]["Pi_pos"])
+    act = [r[2] for r in rec if r[0] >= 4.0]
+    m_pos = float(np.mean([a["Pi_pos"] for a in act]))
+    m_neg = float(np.mean([a["Pi_neg"] for a in act]))
+    m_kJ = float(np.max([a["kurt_J"] for a in act]))
+    return (label, pk_pos[2]["Pi_pos"], pk_neg[2]["Pi_neg"], pk_neg[0],
+            m_pos, m_neg, m_kJ, rec[-1][1])
 
 
 # ============================================================================
@@ -632,7 +828,7 @@ def main():
     # ------------------------------------------------------------------------
     # BLOCK 1: Regime I exact low-beta kinetic inner-layer integral J_I(tau)
     # ------------------------------------------------------------------------
-    print("\n[BLOCK 1] Theorem 1 — Regime I Low-beta Exact Kinetic Inner Layer J_I(tau)", flush=True)
+    print("\n[BLOCK 1] Theorem 1 — Regime I Low-beta Kinetic Inner Layer J_I(tau)", flush=True)
     j0_val = J_regime_I(0.0)
     j1_val = J_regime_I(1.0)
     j100_val = J_regime_I(100.0)
@@ -643,10 +839,26 @@ def main():
     har_boost_tau1 = (0.5 * np.pi) / j1_val
     sin_boost_tau0 = ((0.5 * np.pi) / j0_val)**(2.0 / 3.0)
     har_boost_tau0 = (0.5 * np.pi) / j0_val
+    dl_enh_tau1 = np.sqrt(np.pi) / j1_val
+    pref_sin_D7 = np.sqrt(6.0) / ((2.0 * np.pi)**(2.0 / 3.0))
+    ermhd_sin_pref = pref_sin_D7 * ((0.5 * np.pi)**(-2.0 / 3.0))
+    assert abs(ermhd_sin_pref - np.sqrt(6.0) / (np.pi**(4.0 / 3.0))) < 1e-15
     print(f"  J_I(tau=0)   = {j0_val:.10f}  (exact sqrt(pi/2) = {np.sqrt(0.5*np.pi):.10f}, err={abs(j0_val-np.sqrt(0.5*np.pi)):.2e})", flush=True)
     print(f"  J_I(tau=1)   = {j1_val:.10f}  -> sin boost = {sin_boost_tau1:.6f} (+{100*(sin_boost_tau1-1):.2f}%), Harris boost = {har_boost_tau1:.6f} (+{100*(har_boost_tau1-1):.2f}%)", flush=True)
     print(f"  J_I(tau=100) = {j100_val:.10f}  (approaches isothermal pi/2 = {0.5*np.pi:.10f})", flush=True)
-    print(f"  J_I(tau=0)   -> Drake-Lee sin boost = {sin_boost_tau0:.6f} (+{100*(sin_boost_tau0-1):.2f}%), Harris boost = {har_boost_tau0:.6f} (+{100*(har_boost_tau0-1):.2f}%)", flush=True)
+    print(f"  J_I(tau=0)   -> Drake-Lee limit: sin boost = {sin_boost_tau0:.6f} (+{100*(sin_boost_tau0-1):.2f}%), Harris boost = {har_boost_tau0:.6f} (+{100*(har_boost_tau0-1):.2f}%)", flush=True)
+    print(f"  Eq. (D7) sin prefactor sqrt(6)/(2*pi)^(2/3) = {pref_sin_D7:.6f} (at J=pi/2: {ermhd_sin_pref:.6f}); tau=1 Boltzmann-phi/DL ratio = {dl_enh_tau1:.5f}", flush=True)
+
+    J_iso = 0.5 * np.pi
+    for de_h in [0.003, 0.001, 0.0003]:
+        eps_h = de_h / J_iso
+        k0_h = eps_h**(1.0 / 3.0)
+        res_h = minimize_scalar(lambda kk: -kk * solve_harris_ermhd_shoot(kk, de_h),
+                                bounds=(0.5 * k0_h, 2.0 * k0_h), method="bounded", options={"xatol": 1e-5})
+        k_oh, g_oh = res_h.x, -res_h.fun
+        sub_c = (1.0 - g_oh / eps_h) / (eps_h**(2.0 / 3.0))
+        print(f"  Eq. (D7) Harris shooting (J=pi/2, de={de_h:.4f}): k_max/(de/J)^(1/3)={k_oh/k0_h:.4f}, subleading coeff={sub_c:.4f} (asympt. 3/2 = 1.5000)", flush=True)
+    assert abs(sub_c - 1.5) < 0.15
 
     # ------------------------------------------------------------------------
     # BLOCK 2: Regime II exact QHO + Fredholm IKAW/EMHD theorems & Granier+24
@@ -674,7 +886,7 @@ def main():
     ratio_samek = g_rev1_samek / g_10552
     ratio_reopt = (-res_rev1_opt.fun) / g_10552
     assert 0.43 < ratio_samek < 0.46 and 0.58 < ratio_reopt < 0.61
-    print(f"  Reviewer #1 test (de=0.01, ab=0.5 vs #10552): same-k (k={k_10552:.4f}) ratio={ratio_samek:.5f} "
+    print(f"  Issue #10552 review test (de=0.01, ab=0.5 vs #10552): same-k (k={k_10552:.4f}) ratio={ratio_samek:.5f} "
           f"({g_rev1_samek:.6f}/{g_10552:.6f}); re-opt (k={res_rev1_opt.x:.4f}) ratio={ratio_reopt:.5f}", flush=True)
 
     print("  Sinusoidal Regime II convergence (alpha_beta=1.0, pure EMHD):", flush=True)
@@ -701,13 +913,32 @@ def main():
     g_gr2 = solve_granier_porcelli(0.55, 0.44, 20.0, 0.5, N=96)
     rat_gr = g_gr2 / g_gr1
     assert abs(rat_gr - 6.60 / 3.61) / (6.60 / 3.61) < 0.01
-    print(f"  Granier+24 large-Delta' benchmark (k_y=0.55, tau=100): g1={g_gr1:.4f} (pub 3.61), g2={g_gr2:.4f} (pub 6.60), "
-          f"ratio={rat_gr:.4f} vs pub {6.60/3.61:.4f} (Attico 2000: 3.175)", flush=True)
+    print(f"  Granier+24 IKAW solver benchmark (Porcelli eq., k_y=0.55, tau=100; bi=2.0->0.5, ab=0.5->0.2, de=0.22->0.44):", flush=True)
+    print(f"    g1={g_gr1:.4f} (pub 3.61), g2={g_gr2:.4f} (pub 6.60), ratio={rat_gr:.4f} vs pub {6.60/3.61:.4f}", flush=True)
 
     # ------------------------------------------------------------------------
-    # BLOCK 3: Regime III Exact Full-Kinetic Collisionless GK & FullGF
+    # BLOCK 3: Regime III — Sub-rho_e Gyrokinetic Recovery of Drake & Lee (1977)
     # ------------------------------------------------------------------------
-    print("\n[BLOCK 3] Theorem 3 — Regime III Exact Collisionless Linear GK & FullGF", flush=True)
+    print("\n[BLOCK 3] Regime III — Sub-rho_e Gyrokinetic Recovery of Drake & Lee (1977) & FullGF", flush=True)
+
+    max_dl_err = 0.0
+    for bi_a, tau_a in [(0.01, 1.0), (1.0, 1.0), (10.0, 1.0), (64.0, 1.0), (4.0, 8.0), (4.0, 100.0)]:
+        be_a = bi_a / tau_a
+        vA_a, By0_B0_a, di_a = 1.0, 0.05, 1.0
+        de_a = di_a / np.sqrt(1836.15267)
+        vthe_a = vA_a * np.sqrt(be_a) * (di_a / de_a)
+        rho_i_a = np.sqrt(bi_a) * di_a
+        rho_eff_a = rho_i_a * np.sqrt((1.0 + 1.0 / tau_a) / (2.0 + bi_a * (1.0 + 1.0 / tau_a)))
+        lam_a = 0.1 * rho_i_a
+        ky_a, Dp_a = 0.3 / lam_a, 4.0 / lam_a
+        J_III_a = np.sqrt(np.pi * (1.0 + tau_a) / (2.0 + bi_a * (1.0 + 1.0 / tau_a)))
+        Lam_a = (0.5 * Dp_a * lam_a) * (de_a / lam_a) / J_III_a
+        gamma_D13 = (ky_a * By0_B0_a * vA_a * rho_eff_a / lam_a) * Lam_a
+        gamma_DL = ky_a * By0_B0_a * vthe_a * (de_a**2) * Dp_a / (2.0 * np.sqrt(np.pi) * lam_a)
+        max_dl_err = max(max_dl_err, abs(gamma_D13 - gamma_DL) / gamma_DL)
+    assert max_dl_err < 1e-14
+    print(f"  Algebraic identity Eq. (D13) === Drake & Lee (1977) / 1712.09599 Eq. 38 across (bi,tau): max_rel_err={max_dl_err:.2e}", flush=True)
+
     tv, wv = np.polynomial.legendre.leggauss(64)
     v_q = 3.0 * (tv + 1.0)
     wt_v = 3.0 * wv * 2.0 * v_q * np.exp(-(v_q**2))
@@ -729,22 +960,23 @@ def main():
     assert abs(d0_chk - 1.0) < 1e-12 and abs(dinf_chk - 5.5) < 1e-4 and abs(dikaw_chk - 2.0 / 3.0) < 1e-4
     print(f"  FullGF identities: D(0)={d0_chk:.6f}, D(inf;be=10,tau=1)={dinf_chk:.5f} (c_inf=5.5), IKAW limit={dikaw_chk:.6f} (2/3)", flush=True)
 
-    # 3c. Theorem 3 exact high-beta_e GK verification:
-    # At k=0.50 (exact outer psi'(0+)/psi(0) = s*tan(s*pi/2) = 4.05315), beta_e=64, tau=1,
-    # sweep rho_e = 0.02 -> 0.0025 and verify clean O(Delta'*rho_e) convergence to exact J_III!
     k_t, be_t, tau_t = 0.50, 64.0, 1.0
+    bi_t = be_t * tau_t
     s_t = np.sqrt(1.0 - k_t**2)
     dp_half = s_t * np.tan(s_t * 0.5 * np.pi)
-    J_th_sqb = np.sqrt(np.pi * be_t * (1.0 + tau_t) / (2.0 + be_t * tau_t * (1.0 + 1.0 / tau_t)))
-    print(f"  Theorem 3 high-beta_e exact GK convergence (k={k_t}, beta_e={be_t}, tau={tau_t}, J_III*sqrt(be)={J_th_sqb:.5f}):", flush=True)
+    J_th_sqb = np.sqrt(np.pi * be_t * (1.0 + tau_t) / (2.0 + bi_t * (1.0 + 1.0 / tau_t)))
+    th_fac_t = np.sqrt((1.0 + tau_t) / (2.0 + bi_t * (1.0 + 1.0 / tau_t)))
+    print(f"  Sub-rho_e exact GK convergence to Drake-Lee Eq. (D13) (k={k_t}, beta_e={be_t}, tau={tau_t}, J_III*sqrt(be)={J_th_sqb:.5f}):", flush=True)
     j_last = None
     for rho_e_t in [0.02, 0.01, 0.005, 0.0025]:
         de_t = rho_e_t / np.sqrt(be_t)
-        L_gk = solve_exact_gk(k_t, de_t, be_t * tau_t, tau_t, M=128, N_v=28)
+        L_gk = solve_exact_gk(k_t, de_t, bi_t, tau_t, M=128, N_v=28)
+        dth_over_re = L_gk * de_t * th_fac_t / rho_e_t
         psi_rat = 1.0 / (0.5 * np.pi * (L_gk**2) + 1.0 / dp_half)
         J_sqb = psi_rat * rho_e_t / L_gk
         j_last = J_sqb
-        print(f"    rho_e={rho_e_t:.4f} (de={de_t:.6f}): L/rho_e={L_gk/rho_e_t:.5f}, J_eff*sqrt(be)={J_sqb:.5f} (Thm 3: {J_th_sqb:.5f}, err={100*(J_sqb/J_th_sqb-1):+.2f}%)", flush=True)
+        print(f"    rho_e={rho_e_t:.4f} (de={de_t:.6f}): dth/rho_e={dth_over_re:.2e}, L/rho_e={L_gk/rho_e_t:.5f}, "
+              f"J_eff*sqrt(be)={J_sqb:.5f} (DL/D13: {J_th_sqb:.5f}, err={100*(J_sqb/J_th_sqb-1):+.2f}%)", flush=True)
     assert abs(j_last / J_th_sqb - 1.0) < 0.025
 
     print("  4-Model Comparison Table (#10552 vs IKAW(II) vs FullGF vs EXACT-GK):", flush=True)
@@ -777,8 +1009,8 @@ def main():
     envs = [
         ("Fast SW (0.2 AU)",    0.10,   1.0, "I (KREHM)"),
         ("Solar Wind (1 AU)",   1.00,   1.0, "II-III tr."),
-        ("High-b SW (1 AU)",    5.00,   1.0, "III (FLR)"),
-        ("ICM / Galaxy Cl.",   20.00,   1.0, "III (FLR)"),
+        ("High-b SW (1 AU)",    5.00,   1.0, "III (DL)"),
+        ("ICM / Galaxy Cl.",   20.00,   1.0, "III (DL)"),
         ("Earth MSheath",       4.00,   8.0, "II-III tr."),
         ("Hot-ion MSheath",     5.00,  20.0, "II-III tr."),
         ("Hot-ion Cor./RIAF",   2.00, 100.0, "II (IKAW)"),
@@ -796,200 +1028,101 @@ def main():
         print(f"  {name:<20} {bi_e:5.2f} {tau_e:5.1f} {be_e:6.3f} | {ri_de:5.1f} {ri_re:5.1f} {de_mid:6.3f} | {reg:<10} | {Ac_gk:9.2f} {damp:10.4f}", flush=True)
 
     # ------------------------------------------------------------------------
-    # BLOCK 5: 2D Exact Hamiltonian Conservation & Sub-0.3% Linear Benchmark
+    # BLOCK 5-7: Shared process pool (max_workers <= 5, 1 thread/worker)
     # ------------------------------------------------------------------------
-    print("\n[BLOCK 5] 2D Exact Hamiltonian PDE Validation (Conservation + Linear Tearing Benchmark)", flush=True)
-    for model, kwargs in [("ERMHD", dict(alpha_beta=0.0)), ("IKAW", dict(alpha_beta=1.0)), ("FullGF", dict(beta_i=10.0, tau=1.0))]:
-        sim = FastKAW2D(64, 64, 2.0 * np.pi, 2.0 * np.pi, de=0.08, model=model, nu_H=0.0, **kwargs)
-        psi0 = np.cos(sim.x[:, None]) + 0.15 * np.sin(sim.x[:, None]) * np.cos(sim.y[None, :]) + 0.08 * np.cos(2 * sim.x[:, None] + sim.y[None, :])
-        ne0 = 0.2 * np.sin(sim.x[:, None] - sim.y[None, :]) + 0.1 * np.cos(sim.x[:, None] + 2 * sim.y[None, :])
-        psie_h = (1.0 + (sim.de**2) * sim.K2) * (np.fft.rfft2(psi0, axes=sim.ax) * sim.dealias)
-        ne_h = np.fft.rfft2(ne0, axes=sim.ax) * sim.dealias
-        E0, H0 = sim.invariants(psie_h, ne_h)
-        for _ in range(80):
-            psie_h, ne_h = sim.step_rk4(psie_h, ne_h, dt=0.002)
-        E1, H1 = sim.invariants(psie_h, ne_h)
-        d_c = sim.diagnostics(psie_h, ne_h, ell_filter=0.5)
-        dE = abs(E1 - E0) / E0
-        dH = abs(H1 - H0) / max(abs(H0), 1e-12)
-        assert dE < 1e-11 and dH < 1e-11 and d_c["Pi_err"] < 1e-14
-        print(f"  2D Ideal {model:<6}: |dE/E0|={dE:.2e}, |dH/H0|={dH:.2e}, |<pi_ell>-Pi_spec|={d_c['Pi_err']:.2e}", flush=True)
+    with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        # BLOCK 5: 2D Exact Hamiltonian Conservation & Sub-0.4% Linear Benchmark
+        print("\n[BLOCK 5] 2D Exact Hamiltonian PDE Validation (Conservation + Linear Tearing Benchmark)", flush=True)
+        for model, kwargs in [("ERMHD", dict(alpha_beta=0.0)), ("IKAW", dict(alpha_beta=1.0)), ("FullGF", dict(beta_i=10.0, tau=1.0))]:
+            sim = FastKAW2D(64, 64, 2.0 * np.pi, 2.0 * np.pi, de=0.08, model=model, nu_H=0.0, **kwargs)
+            psi0 = np.cos(sim.x[:, None]) + 0.15 * np.sin(sim.x[:, None]) * np.cos(sim.y[None, :]) + 0.08 * np.cos(2 * sim.x[:, None] + sim.y[None, :])
+            ne0 = 0.2 * np.sin(sim.x[:, None] - sim.y[None, :]) + 0.1 * np.cos(sim.x[:, None] + 2 * sim.y[None, :])
+            psie_h = (1.0 + (sim.de**2) * sim.K2) * (sfft.rfft2(psi0, axes=sim.ax) * sim.dealias)
+            ne_h = sfft.rfft2(ne0, axes=sim.ax) * sim.dealias
+            E0, H0 = sim.invariants(psie_h, ne_h)
+            for _ in range(80):
+                psie_h, ne_h = sim.step_rk4(psie_h, ne_h, dt=0.002)
+            E1, H1 = sim.invariants(psie_h, ne_h)
+            d_c = sim.diagnostics(psie_h, ne_h, ell_filter=0.5)
+            dE = abs(E1 - E0) / E0
+            dH = abs(H1 - H0) / max(abs(H0), 1e-12)
+            assert dE < 1e-11 and dH < 1e-11 and d_c["Pi_err"] < 1e-14
+            print(f"  2D Ideal {model:<6}: |dE/E0|={dE:.2e}, |dH/H0|={dH:.2e}, |<pi_ell>-Pi_spec|={d_c['Pi_err']:.2e}", flush=True)
 
-    for model, kwargs in [
-        ("ERMHD", dict(alpha_beta=0.0)),
-        ("IKAW", dict(alpha_beta=0.5)),
-        ("IKAW", dict(alpha_beta=1.0)),
-        ("FullGF", dict(beta_i=10.0, tau=1.0)),
-    ]:
-        de_lin = 0.14
-        g_ex = 0.5 * solve_sin_cf(0.5, de_lin, lambda ko2, m=model, kw=kwargs: make_Do(m, ko2, de_lin, **kw), M=6000, include_eq_de2=True)
-        Nx_lin = 512 if model == "FullGF" else 384
-        sim = FastKAW2D(Nx_lin, 8, 2.0 * np.pi, 4.0 * np.pi, de=de_lin, model=model, nu_H=0.0, **kwargs)
-        psi0 = np.cos(sim.x[:, None]) + 1e-11 * np.cos(0.5 * sim.y[None, :])
-        psie_h = (1.0 + (sim.de**2) * sim.K2) * (np.fft.rfft2(psi0, axes=sim.ax) * sim.dealias)
-        ne_h = np.zeros_like(psie_h)
-        t1, t2 = (28.0, 42.0) if model == "FullGF" else (55.0, 75.0)
-        dt = 0.005 if model == "FullGF" else 0.015
-        t_cur = 0.0
-        a1 = None
-        while t_cur < t2 - 1e-12:
-            h = min(dt, (t1 - t_cur) if (a1 is None and t_cur < t1) else (t2 - t_cur))
-            psie_h, ne_h = sim.step_rk4(psie_h, ne_h, h)
-            t_cur += h
-            if a1 is None and abs(t_cur - t1) < 1e-9:
-                a1 = float(np.sqrt(np.sum(np.abs(psie_h[:, 1])**2)))
-        a2 = float(np.sqrt(np.sum(np.abs(psie_h[:, 1])**2)))
-        g_pde = np.log(a2 / a1) / (t2 - t1)
-        rel_err = abs(g_pde / g_ex - 1.0)
-        assert rel_err < 0.005
-        tag = f"{model}({list(kwargs.values())[0]})"
-        print(f"  2D Linear {tag:<13}: g_PDE={g_pde:.6f}, g_exact={g_ex:.6f}, err={100*(g_pde/g_ex-1):+.3f}%", flush=True)
+        b5_specs = [
+            ("ERMHD", dict(alpha_beta=0.0)),
+            ("IKAW", dict(alpha_beta=0.5)),
+            ("IKAW", dict(alpha_beta=1.0)),
+            ("FullGF", dict(beta_i=10.0, tau=1.0)),
+        ]
+        for tag, g_pde, g_ex in pool.map(_run_block5_linear, b5_specs):
+            assert abs(g_pde / g_ex - 1.0) < 0.005
+            print(f"  2D Linear {tag:<13}: g_PDE={g_pde:.6f}, g_exact={g_ex:.6f}, err={100*(g_pde/g_ex-1):+.3f}%", flush=True)
 
-    # ------------------------------------------------------------------------
-    # BLOCK 6: 2D Linear-to-Nonlinear Sheet Disruption across Regimes I-III
-    # ------------------------------------------------------------------------
-    print("\n[BLOCK 6] 2D Nonlinear Sheet Disruption Onset (64x32, de=0.14, seed=3e-3, w_0 < d_e)", flush=True)
-    nu_H2 = 12.0 / (21.0**8)
-    t_dis_map = {}
-    for label, model, kwargs in [
-        ("Reg III FullGF(be=10,t=1)", "FullGF", dict(beta_i=10.0, tau=1.0)),
-        ("Reg III FullGF(be=1, t=1)", "FullGF", dict(beta_i=1.0, tau=1.0)),
-        ("Reg I   ERMHD(ab=0.0)    ", "ERMHD", dict(alpha_beta=0.0)),
-        ("Reg II  IKAW(ab=0.5)     ", "IKAW", dict(alpha_beta=0.5)),
-        ("Reg II  EMHD(ab=1.0)     ", "IKAW", dict(alpha_beta=1.0)),
-    ]:
-        sim = FastKAW2D(64, 32, 2.0 * np.pi, 4.0 * np.pi, de=0.14, model=model, nu_H=nu_H2, p_hyp=4, **kwargs)
-        pert = 3e-3 * np.cos(0.5 * sim.y[None, :]) + 9e-4 * np.cos(1.0 * sim.y[None, :] + 1.1)
-        psie_h = (1.0 + (sim.de**2) * sim.K2) * (np.fft.rfft2(np.cos(sim.x[:, None]) + pert, axes=sim.ax) * sim.dealias)
-        ne_h = np.zeros_like(psie_h)
-        E0, _ = sim.invariants(psie_h, ne_h)
-        t_cur = 0.0
-        t_next = 0.5
-        t_dis = None
-        pk_EBx = 0.0
-        pk_Ppos = 0.0
-        pk_Pneg = 0.0
-        pk_kJ = 0.0
-        steps = 0
-        dt = sim.cfl_dt(psie_h, ne_h, cfl=0.9, dt_max=0.04)
-        while t_cur < 80.0 - 1e-12:
-            if steps % 15 == 0:
-                dt = sim.cfl_dt(psie_h, ne_h, cfl=0.9, dt_max=0.04)
-            h = min(dt, t_next - t_cur)
-            psie_h, ne_h = sim.step_rk4(psie_h, ne_h, h)
-            t_cur += h
-            steps += 1
-            if abs(t_cur - t_next) < 1e-9:
-                d = sim.diagnostics(psie_h, ne_h, ell_filter=0.65)
-                if t_dis is None and d["E_Bx"] > 0.03 * E0:
-                    t_dis = t_cur
-                pk_EBx = max(pk_EBx, d["E_Bx"])
-                pk_Ppos = max(pk_Ppos, d["Pi_pos"])
-                pk_Pneg = max(pk_Pneg, d["Pi_neg"])
-                pk_kJ = max(pk_kJ, d["kurt_J"])
-                if t_dis is not None and t_cur >= t_dis + 6.0:
-                    break
-                t_next += 0.5
-        E_end, _ = sim.invariants(psie_h, ne_h)
-        t_dis_map[label.strip()] = t_dis
-        print(f"  {label}: t_dis={t_dis:5.1f}, EBx_pk/E0={pk_EBx/E0:.4f}, pk_Pi+={pk_Ppos:.3e}, "
-              f"pk_Pi-={pk_Pneg:.3e}, pk_kJ={pk_kJ:.2f}, E/E0={E_end/E0:.3f}", flush=True)
-    assert t_dis_map["Reg III FullGF(be=10,t=1)"] < t_dis_map["Reg I   ERMHD(ab=0.0)"] < t_dis_map["Reg II  IKAW(ab=0.5)"] < t_dis_map["Reg II  EMHD(ab=1.0)"]
+        # BLOCK 6: 2D Linear-to-Nonlinear Sheet Disruption across Regimes I-III
+        print("\n[BLOCK 6] 2D Nonlinear Sheet Disruption Onset (64x32, de=0.14, seed=3e-3, w_0 < d_e)", flush=True)
+        b6_specs = [
+            ("Reg III FullGF(be=10,t=1)", "FullGF", dict(beta_i=10.0, tau=1.0)),
+            ("Reg III FullGF(be=1, t=1)", "FullGF", dict(beta_i=1.0, tau=1.0)),
+            ("Reg I   ERMHD(ab=0.0)    ", "ERMHD", dict(alpha_beta=0.0)),
+            ("Reg II  IKAW(ab=0.5)     ", "IKAW", dict(alpha_beta=0.5)),
+            ("Reg II  EMHD(ab=1.0)     ", "IKAW", dict(alpha_beta=1.0)),
+        ]
+        t_dis_map = {}
+        for label, t_dis, ebx_r, pk_Ppos, pk_Pneg, pk_kJ, e_rat in pool.map(_run_block6_2d, b6_specs):
+            t_dis_map[label.strip()] = t_dis
+            print(f"  {label}: t_dis={t_dis:5.1f}, EBx_pk/E0={ebx_r:.4f}, pk_Pi+={pk_Ppos:.3e}, "
+                  f"pk_Pi-={pk_Pneg:.3e}, pk_kJ={pk_kJ:.2f}, E/E0={e_rat:.3f}", flush=True)
+        assert t_dis_map["Reg III FullGF(be=10,t=1)"] < t_dis_map["Reg I   ERMHD(ab=0.0)"] < t_dis_map["Reg II  IKAW(ab=0.5)"] < t_dis_map["Reg II  EMHD(ab=1.0)"]
 
-    # ------------------------------------------------------------------------
-    # BLOCK 7: 3D Ideal Conservation & Matched-Energy 3D KAW vs 3D Sheets
-    # ------------------------------------------------------------------------
-    print("\n[BLOCK 7] 3D Ideal Conservation & Matched-Energy 3D KAW vs 3D Sheets (32x32x8, de=0.20)", flush=True)
-    for model, kwargs in [("ERMHD", dict(alpha_beta=0.0)), ("IKAW", dict(alpha_beta=1.0)), ("FullGF", dict(beta_i=10.0, tau=1.0))]:
-        sim = FastKAW3D(24, 24, 12, 2.0 * np.pi, 2.0 * np.pi, 2.0 * np.pi, de=0.15, model=model, nu_H=0.0, **kwargs)
-        X, Y, Z = np.meshgrid(sim.x, sim.y, sim.z, indexing="ij")
-        psi0 = np.cos(X) + 0.15 * np.sin(X + Z) * np.cos(Y) + 0.1 * np.cos(2 * X - Y + Z)
-        ne0 = 0.2 * np.sin(X - Y + Z) + 0.12 * np.cos(X + 2 * Y - Z)
-        psie_h = (1.0 + (sim.de**2) * sim.K2) * (np.fft.rfftn(psi0, axes=sim.ax) * sim.dealias)
-        ne_h = np.fft.rfftn(ne0, axes=sim.ax) * sim.dealias
-        E0, H0 = sim.invariants(psie_h, ne_h)
-        for _ in range(30):
-            psie_h, ne_h = sim.step_rk4(psie_h, ne_h, dt=0.005)
-        E1, H1 = sim.invariants(psie_h, ne_h)
-        d3 = sim.diagnostics(psie_h, ne_h, ell_filter=0.6)
-        dE = abs(E1 - E0) / E0
-        dH = abs(H1 - H0) / max(abs(H0), 1e-12)
-        assert dE < 1e-9 and dH < 1e-9 and d3["Pi_err"] < 1e-15
-        print(f"  3D Ideal {model:<6}: |dE/E0|={dE:.2e}, |dH/H0|={dH:.2e}, |<pi_ell>-Pi_spec|={d3['Pi_err']:.2e}", flush=True)
+        # BLOCK 7: 3D Ideal Conservation & Matched-Energy 3D KAW vs 3D Sheets
+        print("\n[BLOCK 7] 3D Ideal Conservation & Matched-Energy 3D KAW vs 3D Sheets (32x32x8, de=0.20)", flush=True)
+        for model, kwargs in [("ERMHD", dict(alpha_beta=0.0)), ("IKAW", dict(alpha_beta=1.0)), ("FullGF", dict(beta_i=10.0, tau=1.0))]:
+            sim = FastKAW3D(24, 24, 12, 2.0 * np.pi, 2.0 * np.pi, 2.0 * np.pi, de=0.15, model=model, nu_H=0.0, **kwargs)
+            X, Y, Z = np.meshgrid(sim.x, sim.y, sim.z, indexing="ij")
+            psi0 = np.cos(X) + 0.15 * np.sin(X + Z) * np.cos(Y) + 0.1 * np.cos(2 * X - Y + Z)
+            ne0 = 0.2 * np.sin(X - Y + Z) + 0.12 * np.cos(X + 2 * Y - Z)
+            psie_h = (1.0 + (sim.de**2) * sim.K2) * (sfft.rfftn(psi0, axes=sim.ax) * sim.dealias)
+            ne_h = sfft.rfftn(ne0, axes=sim.ax) * sim.dealias
+            E0, H0 = sim.invariants(psie_h, ne_h)
+            for _ in range(30):
+                psie_h, ne_h = sim.step_rk4(psie_h, ne_h, dt=0.005)
+            E1, H1 = sim.invariants(psie_h, ne_h)
+            d3 = sim.diagnostics(psie_h, ne_h, ell_filter=0.6)
+            dE = abs(E1 - E0) / E0
+            dH = abs(H1 - H0) / max(abs(H0), 1e-12)
+            assert dE < 1e-9 and dH < 1e-9 and d3["Pi_err"] < 1e-15
+            print(f"  3D Ideal {model:<6}: |dE/E0|={dE:.2e}, |dH/H0|={dH:.2e}, |<pi_ell>-Pi_spec|={d3['Pi_err']:.2e}", flush=True)
 
-    Nx, Ny, Nz = 32, 32, 8
-    Lx, Ly, Lz = 2.0 * np.pi, 4.0 * np.pi, 6.0 * np.pi
-    nu_H3 = 8.0 / (10.5**8)
+        b7_specs = [
+            ("3D Iso-KAW ERMHD(ab=0)  ", "isotropic_KAW", "ERMHD", dict(alpha_beta=0.0)),
+            ("3D Sheet   ERMHD(ab=0)  ", "aligned_sheet", "ERMHD", dict(alpha_beta=0.0)),
+            ("3D Sheet   IKAW(ab=0.5) ", "aligned_sheet", "IKAW", dict(alpha_beta=0.5)),
+            ("3D Sheet   EMHD(ab=1.0) ", "aligned_sheet", "IKAW", dict(alpha_beta=1.0)),
+            ("3D Sheet   FullGF(be=10)", "aligned_sheet", "FullGF", dict(beta_i=10.0, tau=1.0)),
+        ]
+        res_3d = {}
+        for label, pk_pos, pk_neg, t_pk_neg, m_pos, m_neg, m_kJ, e_end in pool.map(_run_block7_3d, b7_specs):
+            res_3d[label.strip()] = (pk_neg, m_neg, m_pos)
+            print(f"  {label}: pk_Pi+={pk_pos:.3e}, pk_Pi-={pk_neg:.3e}(@t={t_pk_neg:4.1f}), "
+                  f"<Pi+>={m_pos:.3e}, <Pi->={m_neg:.3e}, <Pi->/<Pi+>={m_neg/m_pos:.3f}, max_kJ={m_kJ:.2f}, E/E0={e_end:.3f}", flush=True)
 
-    def make_3d_ic(sim, ic_type, E_target=0.25, seed=2026):
-        rng = np.random.default_rng(seed)
-        X, Y, Z = np.meshgrid(sim.x, sim.y, sim.z, indexing="ij")
-        if ic_type == "isotropic_KAW":
-            psi_h = np.zeros_like(sim.K2, dtype=np.complex128)
-            ne_h = np.zeros_like(sim.K2, dtype=np.complex128)
-            mask = (sim.Kperp >= 0.9) & (sim.Kperp <= 2.2) & (sim.KZ >= 0.3) & (sim.KZ <= 0.8) & sim.dealias
-            for i, j, k in np.argwhere(mask):
-                amp = 1.0 / (sim.Kperp[i, j, k]**1.5)
-                psi_h[i, j, k] = amp * np.exp(1j * rng.uniform(0.0, 2.0 * np.pi))
-                ne_h[i, j, k] = amp * sim.Kperp[i, j, k] * np.exp(1j * rng.uniform(0.0, 2.0 * np.pi))
-            psi_r = np.fft.irfftn(psi_h, s=sim.shape_r, axes=sim.ax)
-            ne_r = np.fft.irfftn(ne_h, s=sim.shape_r, axes=sim.ax)
-        else:
-            psi_r = np.cos(X)
-            ne_r = np.zeros_like(X)
-            kz1 = 2.0 * np.pi / sim.Lz
-            for ky_m in [0.5, 1.0]:
-                for kz_m in [0.0, kz1]:
-                    amp = 7e-2 if kz_m == 0.0 else 4e-2
-                    psi_r += amp * np.cos(ky_m * Y + kz_m * Z + rng.uniform(0.0, 2.0 * np.pi)) * (1.0 + 0.2 * np.cos(2 * X))
-                    ne_r += amp * np.sin(ky_m * Y + kz_m * Z + rng.uniform(0.0, 2.0 * np.pi)) * np.sin(X)
-        psie_h = (1.0 + (sim.de**2) * sim.K2) * (np.fft.rfftn(psi_r, axes=sim.ax) * sim.dealias)
-        ne_h = np.fft.rfftn(ne_r, axes=sim.ax) * sim.dealias
-        E_cur, _ = sim.invariants(psie_h, ne_h)
-        sc = np.sqrt(E_target / E_cur)
-        return psie_h * sc, ne_h * sc
+    pk_iso, avg_iso, _ = res_3d["3D Iso-KAW ERMHD(ab=0)"]
+    pk_erm, avg_erm, _ = res_3d["3D Sheet   ERMHD(ab=0)"]
+    pk_ika, avg_ika, _ = res_3d["3D Sheet   IKAW(ab=0.5)"]
+    pk_emh, avg_emh, _ = res_3d["3D Sheet   EMHD(ab=1.0)"]
+    pk_fgf, avg_fgf, _ = res_3d["3D Sheet   FullGF(be=10)"]
+    print("  3D Raw Inverse-Transfer Ratios (isolating model vs. initial condition):", flush=True)
+    print(f"    Same IC (Sheet)  FullGF(be=10) / ERMHD(ab=0) : peak = {pk_fgf/pk_erm:.2f}x ({pk_fgf:.3e}/{pk_erm:.3e}), avg = {avg_fgf/avg_erm:.2f}x ({avg_fgf:.3e}/{avg_erm:.3e})", flush=True)
+    print(f"    Same IC (Sheet)  EMHD(ab=1.0)  / ERMHD(ab=0) : peak = {pk_emh/pk_erm:.2f}x ({pk_emh:.3e}/{pk_erm:.3e}), avg = {avg_emh/avg_erm:.2f}x ({avg_emh:.3e}/{avg_erm:.3e})", flush=True)
+    print(f"    Same IC (Sheet)  FullGF(be=10) / EMHD(ab=1.0): peak = {pk_fgf/pk_emh:.2f}x ({pk_fgf:.3e}/{pk_emh:.3e}), avg = {avg_fgf/avg_emh:.2f}x ({avg_fgf:.3e}/{avg_emh:.3e})", flush=True)
+    print(f"    Same Model(ERMHD) Sheet        / Iso-KAW     : peak = {pk_erm/pk_iso:.2f}x ({pk_erm:.3e}/{pk_iso:.3e}), avg = {avg_erm/avg_iso:.2f}x ({avg_erm:.3e}/{avg_iso:.3e})", flush=True)
+    print(f"    Diff IC & Model  FullGF Sheet  / Iso-KAW ERMHD: peak = {pk_fgf/pk_iso:.2f}x ({pk_fgf:.3e}/{pk_iso:.3e}), avg = {avg_fgf/avg_iso:.2f}x ({avg_fgf:.3e}/{avg_iso:.3e})", flush=True)
 
-    res_3d = {}
-    for label, ic_type, model, kwargs in [
-        ("3D Iso-KAW ERMHD(ab=0)  ", "isotropic_KAW", "ERMHD", dict(alpha_beta=0.0)),
-        ("3D Sheet   ERMHD(ab=0)  ", "aligned_sheet", "ERMHD", dict(alpha_beta=0.0)),
-        ("3D Sheet   IKAW(ab=0.5) ", "aligned_sheet", "IKAW", dict(alpha_beta=0.5)),
-        ("3D Sheet   EMHD(ab=1.0) ", "aligned_sheet", "IKAW", dict(alpha_beta=1.0)),
-        ("3D Sheet   FullGF(be=10)", "aligned_sheet", "FullGF", dict(beta_i=10.0, tau=1.0)),
-    ]:
-        sim = FastKAW3D(Nx, Ny, Nz, Lx, Ly, Lz, de=0.20, model=model, nu_H=nu_H3, p_hyp=4, nu_z=1e-3, **kwargs)
-        psie_h, ne_h = make_3d_ic(sim, ic_type, E_target=0.25)
-        E0, _ = sim.invariants(psie_h, ne_h)
-        t_cur = 0.0
-        t_next = 2.0
-        rec = []
-        steps = 0
-        dt = sim.cfl_dt(psie_h, ne_h, cfl=0.9, dt_max=0.04)
-        while t_cur < 20.0 - 1e-12:
-            if steps % 15 == 0:
-                dt = sim.cfl_dt(psie_h, ne_h, cfl=0.9, dt_max=0.04)
-            h = min(dt, t_next - t_cur)
-            psie_h, ne_h = sim.step_rk4(psie_h, ne_h, h)
-            t_cur += h
-            steps += 1
-            if abs(t_cur - t_next) < 1e-9:
-                d = sim.diagnostics(psie_h, ne_h, ell_filter=0.75)
-                E_c, _ = sim.invariants(psie_h, ne_h)
-                rec.append((t_cur, E_c / E0, d))
-                t_next += 2.0
-        pk_neg = max(rec, key=lambda r: r[2]["Pi_neg"])
-        pk_pos = max(rec, key=lambda r: r[2]["Pi_pos"])
-        act = [r[2] for r in rec if r[0] >= 4.0]
-        m_pos = float(np.mean([a["Pi_pos"] for a in act]))
-        m_neg = float(np.mean([a["Pi_neg"] for a in act]))
-        m_kJ = float(np.max([a["kurt_J"] for a in act]))
-        res_3d[label.strip()] = (pk_neg[2]["Pi_neg"], m_neg, m_pos)
-        print(f"  {label}: pk_Pi+={pk_pos[2]['Pi_pos']:.3e}, pk_Pi-={pk_neg[2]['Pi_neg']:.3e}(@t={pk_neg[0]:4.1f}), "
-              f"<Pi+>={m_pos:.3e}, <Pi->={m_neg:.3e}, <Pi->/<Pi+>={m_neg/m_pos:.3f}, max_kJ={m_kJ:.2f}, E/E0={rec[-1][1]:.3f}", flush=True)
-
-    assert res_3d["3D Sheet   FullGF(be=10)"][0] > res_3d["3D Sheet   ERMHD(ab=0)"][0] > res_3d["3D Sheet   EMHD(ab=1.0)"][0]
-    assert res_3d["3D Sheet   ERMHD(ab=0)"][1] > res_3d["3D Iso-KAW ERMHD(ab=0)"][1]
-    assert res_3d["3D Sheet   FullGF(be=10)"][1] > 1.8 * res_3d["3D Iso-KAW ERMHD(ab=0)"][1]
+    assert pk_fgf > pk_erm > pk_ika > pk_emh
+    assert avg_fgf > avg_erm > avg_ika > avg_emh
+    assert pk_erm > pk_iso and avg_erm > avg_iso
+    assert 1.75 < pk_fgf / pk_erm < 1.88 and 1.48 < avg_fgf / avg_erm < 1.58
 
     print("\n" + "=" * 78, flush=True)
     print(f"ALL 7 VERIFICATION BLOCKS PASSED (elapsed: {time.time() - T_START:.1f} s)", flush=True)

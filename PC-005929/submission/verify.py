@@ -1,11 +1,25 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-005929 (PC-5929):
+Verification suite for PC-005929 (PC-5929) — Revised Submission:
 Extreme particle acceleration beyond the synchrotron burnoff limit and its
 global observability in relativistic reconnection.
 
+Revisions addressing Reviewers' Requests #1, #2, and #3 on Issue #11960:
+  1. Strict causal area A_causal' = (delta_D c t_var)^2 in Table 2, exact 2D
+     retarded-time light-travel-delay proof for extended sheets, causal
+     stored-energy ceiling, and binding Table 1 unbeamed bounds (18.5 mG Hillas,
+     443.6 mG Poynting at 5% efficiency).
+  2. Strictly Maxwell-consistent 3D time-dependent potentials (Phi, A) satisfying
+     BOTH div(B) = 0 and curl(E) + dB/dtau = 0 everywhere (verified to ~1e-10),
+     exact two-branch Theorem 2.1 with exhaust E_y, and full electric-field model
+     sensitivity tests (Phi ON vs purely inductive Phi OFF) across Pillars 2 & 3.
+  3. Relativistic Harris magnetic-tension derivation of RDKI threshold b_{g,crit},
+     explicit flat-sheet (A_kink = 0) baselines alongside RDKI-coupled scans, and
+     constant-drive (purely dynamical) Pillar 3 benchmarks separated cleanly from
+     explicitly labeled assumed macroscopic drive/sway profiles.
+
 Dependencies: Python 3 stdlib + numpy + scipy ONLY (no numba, no network).
-Runtime: ~20-35 s single-threaded, fully deterministic.
+Runtime: ~45-70 s single-threaded, fully deterministic.
 """
 import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -16,6 +30,7 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 import time
 import numpy as np
 from scipy import special, integrate, optimize
+from scipy.interpolate import CubicSpline
 
 T0 = time.time()
 
@@ -42,8 +57,7 @@ NORM_F  = 8.0 * np.pi / (9.0 * np.sqrt(3.0))
 
 
 def F_syn_exact(x):
-    """Exact classical synchrotron function F(x) = x int_x^inf K_{5/3}(u) du.
-    Uses smooth substitution u = x * exp(t) to avoid endpoint singularity warnings."""
+    """Exact classical synchrotron function F(x) = x int_x^inf K_{5/3}(u) du."""
     if x <= 0.0:
         return 0.0
     t_max = np.log(1.0 + 48.0 / x)
@@ -55,7 +69,7 @@ def F_syn_exact(x):
 
 
 def G_syn_exact(x):
-    """Exact pitch-angle-averaged synchrotron function G(x) (Aharonian+2010; Hadasch&Khangulyan 2026)."""
+    """Exact pitch-angle-averaged synchrotron function G(x) (Hadasch & Khangulyan 2026)."""
     if x <= 0.0:
         return 0.0
     t_max = np.log(1.0 + 48.0 / x)
@@ -79,8 +93,6 @@ def build_syn_tables():
     logx = np.linspace(-5.5, np.log10(38.0), 320)
     xgrid = 10.0**logx
     Fgrid = np.array([F_syn_exact(x) for x in xgrid])
-    # High-order cubic spline quadrature on log-spaced grid => <1e-6 relative error!
-    from scipy.interpolate import CubicSpline
     cs0 = CubicSpline(xgrid, Fgrid)
     cs1 = CubicSpline(xgrid, xgrid * Fgrid)
     Phigrid = np.zeros_like(xgrid)
@@ -135,7 +147,6 @@ def syn_F(x):
     return out
 
 
-# Verify synchrotron kernel normalization & table precision
 val_phi1_exact, _ = integrate.quad(F_syn_exact, 1.0, 38.0, epsrel=1e-9)
 phi1_exact = val_phi1_exact / NORM_F
 phi1_tab = float(syn_Phi_gt(1.0))
@@ -154,8 +165,13 @@ def Emean_to_Ec_Buehler(E_mean_gt100):
     return np.interp(E_mean_gt100, EMEAN_MAP_GRID, EC_MAP_GRID)
 
 
+def lncosh(u):
+    au = np.abs(u)
+    return au + np.log1p(np.exp(-2.0 * au)) - np.log(2.0)
+
+
 # ==============================================================================
-# 1. PILLAR 1: 7D RELATIVISTIC FEASIBILITY MANIFOLD & UNIVERSAL SIGMA_H PINCH
+# 1. PILLAR 1: CAUSAL 7D OBSERVABILITY MANIFOLD, RETARDED-DELAY PROOF & SIGMA_H PINCH
 # ==============================================================================
 def gamma_rad0(B0):
     return np.sqrt(3.0 * E_CGS / (2.0 * R_E**2 * B0))
@@ -230,9 +246,9 @@ print(f"B_eq(R_ts=0.15 pc) = {B_EQ_TS*1e6:.1f} uG | Quiescent L(>100) = {L_Q100:
 print(f"Spectrum >160/>100 fractions: Apr2011(Ec={Ec_Apr11:.1f}MeV)={f160_Apr11:.4f}, Mar2013={f160_Mar13:.4f}, SF7b={f160_SF7b:.4f}")
 
 print("\n================================================================================")
-print("SECTION 1 (PILLAR 1): 7D OBSERVABILITY MANIFOLD & UNIVERSAL SIGMA_H PINCH")
+print("SECTION 1 (PILLAR 1): CAUSAL OBSERVABILITY MANIFOLD, LIGHT-TRAVEL DELAYS & SIGMA_H PINCH")
 print("================================================================================")
-# Verify exact algebraic identities
+# Exact algebraic identities
 bh0 = B_hillas_G(375.0, 8.0 * 3600.0)
 bc0 = B_cool_G(375.0, 14.4 * 3600.0)
 bgm0 = B_geom_mean_G(8.0 * 3600.0, 14.4 * 3600.0)
@@ -241,13 +257,13 @@ ratio_pred = ((375.0 / EPS_PEAK_RAD0_MEV) * (14.4 / (0.1 * 8.0)))**(2.0 / 3.0)
 assert abs((bh0 / bc0) - ratio_pred) / ratio_pred < 1e-14
 
 for L_t in [1e15, 1e16, 1e17]:
-    for dD_t in [1.0, 2.0, 3.0]:
+    for dD_t in [1.0, 2.0, 3.0, 5.0]:
         for CB_t in [1.0, 2.5]:
             Bh_t = B_hillas_G(375.0, L_t / (dD_t * C_LIGHT), eta_rec=0.1, C_B=CB_t, xi_acc=1.0, delta_D=dD_t)
             sh_e, _, _ = sigma_h_pinch_explicit(375.0, Bh_t, L_t, eta_rec=0.1, b_g=0.4, zeta_up=1.0, delta_D=dD_t)
             sh_u = sigma_h_universal_3D(375.0, eta_rec=0.1, C_B=CB_t, b_g=0.4, zeta_up=1.0, delta_D=dD_t)
             assert abs(sh_e - sh_u) / sh_u < 1e-13
-print("Verified: geometric mean floor sqrt(B_Hillas*B_cool) == B_gm (<1e-14), ratio identity (<1e-14),")
+print("Verified: geometric-mean identity sqrt(B_Hillas*B_cool) == B_gm (<1e-14), ratio identity (<1e-14),")
 print("and (B0, L_sheet)-invariant Universal Hot-Magnetization Pinch Theorem (<1e-13).")
 
 # Table 1: Multi-flare unbeamed causal square-sheet bounds
@@ -259,8 +275,8 @@ flares = [
     ("2010 Sep Flare (Arakawa+20)",     1.0e36, 250.0, 12.0, 24.0),
     ("Small Flare 7b (Arakawa+20)",     3.6e35, 398.0, 14.4, 14.4),
 ]
-print("\nTable 1: Unbeamed Causal Square Sheet (C_B=delta_D=f_kb=xi_acc=A=1, eta_rec=0.1)")
-print(f"{'Flare':34s} | {'B_Hil':>8s} | {'B_cool':>7s} | {'B_gm':>6s} | {'B_P(1)':>8s} | {'B_P(5%)':>8s} | {'Def@0.3mG':>10s} | {'Def@3mG':>9s}")
+print("\nTable 1: Binding Unbeamed Causal Square-Sheet Bounds (C_B=delta_D=f_kb=xi_acc=A=1, eta_rec=0.1)")
+print(f"{'Flare':34s} | {'B_Hil':>8s} | {'B_cool':>7s} | {'B_gm*':>6s} | {'B_P(1)':>8s} | {'B_P(5%)':>8s} | {'Def@0.3mG':>10s} | {'Def@3mG':>9s}")
 for name, L160, Epk, tv_h, td_h in flares:
     tv, td = tv_h * 3600.0, td_h * 3600.0
     bh = B_hillas_G(Epk, tv) * 1e3
@@ -270,68 +286,142 @@ for name, L160, Epk, tv_h, td_h in flares:
     bp5 = B_poynt_G(L160, tv, eta_gt160=0.05) * 1e3
     print(f"{name:34s} | {bh:6.2f}mG | {bc:5.2f}mG | {bgm:4.2f}mG | {bp1:6.2f}mG | {bp5:6.1f}mG | {(bp5/0.3)**2:10.2e} | {(bp5/3.0)**2:9.2e}")
 
-# Verify exact #10602 benchmark recovery
 assert abs(B_hillas_G(380.0, 8.0 * 3600.0) * 1e3 - 18.5868) < 0.01
 assert abs(B_poynt_G(2.0e36, 8.0 * 3600.0, eta_gt160=1.0) * 1e3 - 74.9862) < 0.01
 
-# Table 2: Macroscopic 7D observability manifold for April 2011 Peak
-print("\nTable 2: April 2011 Peak (L>160=3.5e36, Epk=375MeV, t_var=8h, t_dec=14.4h) at L_sheet=1e16 cm (C_B=2.5, b_g=0.4, eta_rec=0.1, eta_>160=0.05)")
-L_mac = 1.0e16
+# Theorem 1.3b: Retarded-Time Extended-Sheet Light-Travel-Delay Convolution & Stored-Energy Ceiling
+print("\nTheorem 1.3b Verification: Extended-Sheet Light-Travel-Delay Smearing (t_var=8 hr, delta_D=1, beam phi=0 deg, lam=63.43 deg)")
 tv_a, td_a = 8.0 * 3600.0, 14.4 * 3600.0
-print(f"{'B0[mG]':>6s} | {'d_D':>4s} | {'B_Hil':>7s} | {'B_cool':>7s} | {'fkb(p=3)':>9s} | {'fkb(p=4)':>9s} | {'sh(z=1)':>8s} | {'sh(z=10)':>8s} | {'g_up(z=1)':>10s}")
-for B0_mG, dD in [(0.3, 1.0), (0.3, 3.0), (0.5, 1.0), (0.5, 3.0), (1.0, 1.0), (1.0, 3.0), (1.0, 4.0),
-                  (2.0, 1.0), (2.0, 2.0), (2.0, 3.0), (3.0, 1.0), (3.0, 2.0), (3.0, 3.0), (5.0, 1.0), (5.0, 2.0)]:
-    B0 = B0_mG * 1e-3
-    xi_eff = L_mac / (dD * C_LIGHT * tv_a)
-    bh = B_hillas_G(375.0, tv_a, 0.1, 2.5, xi_eff, dD) * 1e3
-    bc = B_cool_G(375.0, td_a, 2.5, dD) * 1e3
-    P_poynt = (0.1 * C_LIGHT / (2.0 * np.pi)) * B0**2 * L_mac**2
-    f3 = 3.5e36 / (dD**3 * 0.05 * P_poynt)
-    f4 = 3.5e36 / (dD**4 * 0.05 * P_poynt)
-    sh1, _, gup1 = sigma_h_pinch_explicit(375.0, B0, L_mac, 0.1, 0.4, 1.0, dD)
-    sh10, _, _   = sigma_h_pinch_explicit(375.0, B0, L_mac, 0.1, 0.4, 10.0, dD)
-    okH = "Y" if B0_mG >= bh else "N"
-    okC = "Y" if B0_mG >= bc else "N"
-    print(f"{B0_mG:6.1f} | {dD:4.1f} | {bh:5.2f}({okH}) | {bc:5.2f}({okC}) | {f3:9.2f} | {f4:9.2f} | {sh1:8.2f} | {sh10:8.2f} | {gup1:10.2e}")
+L_causal_1 = C_LIGHT * tv_a
+fwhm_int = 8.0
+sig_int = fwhm_int / (2.0 * np.sqrt(2.0 * np.log(2.0)))
+lam_beam = np.arctan(1.0 / 0.5)
+nx_b, nz_b = np.sin(lam_beam), np.cos(lam_beam)
+u_grid = np.linspace(-0.5, 0.5, 101)
+UX, UZ = np.meshgrid(u_grid, u_grid, indexing='ij')
 
-# Larger sheet L_sheet = 3e16 cm check at B0 = 1.0 mG and 3.0 mG
-print("\nTable 2B: Extended Macroscopic Sheet L_sheet = 3e16 cm (11.6 lt-day, C_B=2.5, b_g=0.4, eta_>160=0.05):")
-L_ext = 3.0e16
-for B0_mG, dD in [(1.0, 1.0), (1.0, 2.0), (1.0, 3.0), (2.0, 1.0), (2.0, 2.0), (3.0, 1.0), (3.0, 2.0)]:
+ret_dilutions = {}
+for L_cm in [L_causal_1, 1.0e16, 3.0e16]:
+    T_cross_hr = (L_cm / C_LIGHT) / 3600.0
+    dt_geom_hr = T_cross_hr * (abs(nx_b) + abs(nz_b))
+    t_max_c = 0.6 * dt_geom_hr + 5.0 * sig_int + 10.0
+    t_c = np.linspace(-t_max_c, t_max_c, 4001)
+    dt_c = t_c[1] - t_c[0]
+    delays = (T_cross_hr * (nx_b * UX + nz_b * UZ)).ravel()
+    hist, _ = np.histogram(delays, bins=np.append(t_c - 0.5 * dt_c, t_c[-1] + 0.5 * dt_c))
+    K_geom = hist / np.sum(hist)
+    G_int = np.exp(-0.5 * (t_c / sig_int)**2)
+    lc_c = np.convolve(K_geom, G_int, mode='same')
+    pk_dil = float(np.max(lc_c))
+    above_c = np.where(lc_c >= 0.5 * pk_dil)[0]
+    fwhm_obs = float(t_c[above_c[-1]] - t_c[above_c[0]])
+    ret_dilutions[L_cm] = (fwhm_obs, pk_dil)
+    print(f"  L={L_cm:.2e} cm ({L_cm/L_causal_1:5.2f} c*t_var) | dt_geom={dt_geom_hr:6.1f} hr | FWHM_obs={fwhm_obs:5.1f} hr | peak_dilution={pk_dil:.4f} (1/{1.0/pk_dil:.2f}x)")
+
+assert ret_dilutions[1.0e16][0] > 80.0 and ret_dilutions[3.0e16][0] > 240.0
+stored_ratio = (np.pi * 2.5**2) / (3.0 * 0.1)
+fkb_causal_3mG = (B_poynt_G(3.5e36, tv_a, 0.1, 0.05, 1.0, 1.0, 1.0, 3) * 1e3 / 3.0)**2
+fkb_stored_3mG = fkb_causal_3mG / stored_ratio
+print(f"  Causal stored-energy ceiling (C_B=2.5, eta_rec=0.1): P_stored/P_Poynt,causal = pi*C_B^2/(3*eta_rec) = {stored_ratio:.2f}x")
+print(f"  At B0=3 mG, delta_D=1: causal Poynting needs f_kb={fkb_causal_3mG:.1f} (2.19e4); even 100% causal stored-energy dump needs f_kb={fkb_stored_3mG:.1f} >> 50.")
+
+# Table 2 (REVISED): Strict Causal Area A_causal' = (delta_D c t_var)^2 for April 2011 Peak
+print("\nTable 2 (REVISED — STRICT CAUSAL AREA A'=(delta_D c t_var)^2): April 2011 Peak (L>160=3.5e36, Epk=375MeV, t_var=8h, t_dec=14.4h, C_B=2.5, b_g=0.4, eta_rec=0.1, eta_>160=0.05)")
+print(f"{'B0[mG]':>6s} | {'d_D':>4s} | {'L_c[cm]':>8s} | {'B_Hil':>8s} | {'B_cool':>7s} | {'fkb(p=3)':>9s} | {'fkb(p=4)':>9s} | {'fOm_b(p3/4)':>11s} | {'fOm_s(p3/4)':>11s} | {'sh(z=1)':>7s} | {'Causal Verdict'}")
+causal_rows = [
+    (0.3, 1.0), (0.3, 6.0), (0.3, 10.0),
+    (1.0, 1.0), (1.0, 6.0), (1.0, 10.0),
+    (2.0, 1.0), (2.0, 3.0), (2.0, 5.0), (2.0, 8.0),
+    (3.0, 1.0), (3.0, 2.0), (3.0, 3.0), (3.0, 4.0), (3.0, 5.0), (3.0, 6.0), (3.0, 8.0),
+    (5.0, 1.0), (5.0, 2.0), (5.0, 3.0), (5.0, 4.0), (5.0, 5.0),
+    (15.0, 1.0), (63.0, 1.0),
+]
+for B0_mG, dD in causal_rows:
     B0 = B0_mG * 1e-3
-    xi_eff = L_ext / (dD * C_LIGHT * tv_a)
-    bh = B_hillas_G(375.0, tv_a, 0.1, 2.5, xi_eff, dD) * 1e3
+    L_c = dD * L_causal_1
+    bh = B_hillas_G(375.0, tv_a, 0.1, 2.5, 1.0, dD) * 1e3
     bc = B_cool_G(375.0, td_a, 2.5, dD) * 1e3
-    P_poynt = (0.1 * C_LIGHT / (2.0 * np.pi)) * B0**2 * L_ext**2
-    f3 = 3.5e36 / (dD**3 * 0.05 * P_poynt)
-    f4 = 3.5e36 / (dD**4 * 0.05 * P_poynt)
-    sh1, _, _ = sigma_h_pinch_explicit(375.0, B0, L_ext, 0.1, 0.4, 1.0, dD)
-    print(f"  B0={B0_mG:3.1f}mG, dD={dD:3.1f} | B_Hil={bh:4.2f}mG, B_cool={bc:4.2f}mG | f_kb(p=3)={f3:6.2f}, f_kb(p=4)={f4:6.2f} | sh(z=1)={sh1:6.2f}")
+    bp3 = B_poynt_G(3.5e36, tv_a, 0.1, 0.05, 1.0, 1.0, dD, p_D=3) * 1e3
+    bp4 = B_poynt_G(3.5e36, tv_a, 0.1, 0.05, 1.0, 1.0, dD, p_D=4) * 1e3
+    f3 = (bp3 / B0_mG)**2
+    f4 = (bp4 / B0_mG)**2
+    f_bulk_bip = 1.0 if dD <= 1.0 else max(1.0, 0.5 * dD**2)   # bipolar head-on lower bound (2*Gamma^2 = dD^2/2)
+    f_bulk_sng = 1.0 if dD <= 1.0 else max(1.0, 1.0 * dD**2)   # single-sided head-on (4*Gamma^2 = dD^2)
+    fOm_b3 = max(1.0, f3) * f_bulk_bip
+    fOm_s3 = max(1.0, f3) * f_bulk_sng
+    fOm_b4 = max(1.0, f4) * f_bulk_bip
+    fOm_s4 = max(1.0, f4) * f_bulk_sng
+    sh1, _, _ = sigma_h_pinch_explicit(375.0, B0, L_c, 0.1, 0.4, 1.0, dD)
+    okH = B0_mG >= bh
+    okC = B0_mG >= bc
+    if okH and okC and fOm_s3 <= 50.0 and fOm_s4 <= 50.0:
+        verd = "Yes (p=3 & p=4)"
+    elif okH and okC and fOm_s4 <= 50.0 and fOm_b3 <= 50.0:
+        verd = "Yes (p=4; bip p=3)"
+    elif okH and okC and fOm_s4 <= 50.0:
+        verd = "Yes (p=4 only)"
+    elif okH and okC and fOm_b4 <= 50.0:
+        verd = "Borderline (bip p=4)"
+    else:
+        reasons = []
+        if not okH: reasons.append("Hillas")
+        if not okC: reasons.append("cool")
+        if fOm_b4 > 50.0: reasons.append("f_Om>50")
+        verd = "No (" + ", ".join(reasons) + ")"
+    b_str = f"{fOm_b3:5.0f}/{fOm_b4:<5.0f}" if fOm_b3 < 9999 else f"{fOm_b3:5.1e}"
+    s_str = f"{fOm_s3:5.0f}/{fOm_s4:<5.0f}" if fOm_s3 < 9999 else f"{fOm_s3:5.1e}"
+    print(f"{B0_mG:6.1f} | {dD:4.1f} | {L_c:8.2e} | {bh:5.2f}({'Y' if okH else 'N'}) | {bc:4.2f}({'Y' if okC else 'N'}) | {f3:9.1f} | {f4:9.1f} | {b_str:>11s} | {s_str:>11s} | {sh1:7.2f} | {verd}")
+
+# Explicit check of 9-day multi-day envelope (causally connected to L_sheet = 1e16 cm at delta_D=1!)
+T_env_s = 9.0 * 24.0 * 3600.0
+L_env_c = C_LIGHT * T_env_s
+L_sheet_env = 1.0e16
+P_poynt_env_3mG = (0.1 * C_LIGHT / (2.0 * np.pi)) * (3.0e-3)**2 * L_sheet_env**2
+fkb_env_3mG = 1.0e36 / (0.05 * P_poynt_env_3mG)
+bh_env = B_hillas_G(375.0, L_sheet_env / C_LIGHT, 0.1, 2.5, 1.0, 1.0) * 1e3
+print(f"\nMulti-day Envelope Check (T_env=9 d => c*T_env={L_env_c:.2e} cm > L_sheet=1e16 cm, L_env,>160=1e36 erg/s, delta_D=1, B0=3 mG):")
+print(f"  Causally connected on 9-day envelope: B_Hillas={bh_env:.2f} mG <= 3 mG, f_kb={fkb_env_3mG:.1f} <= 50 (stationary sheet can power 9-day envelope, NOT 8-hr peak!).")
 
 print("\nUniversal 3D Hot-Magnetization Pinch Floor sigma_h,min^univ (April 2011 Epk=375 MeV, eta_rec=0.1, kappa_3D=1):")
 for desc, dD, CB, bg, z in [
     ("dD=1, C_B=1.0, b_g=0.0, z=10 (steady)", 1.0, 1.0, 0.0, 10.0),
     ("dD=1, C_B=2.5, b_g=0.4, z=10 (steady)", 1.0, 2.5, 0.4, 10.0),
     ("dD=1, C_B=2.5, b_g=0.4, z=1  (driven)", 1.0, 2.5, 0.4, 1.0),
-    ("dD=2, C_B=2.5, b_g=0.4, z=1  (driven)", 2.0, 2.5, 0.4, 1.0),
     ("dD=3, C_B=2.5, b_g=0.4, z=1  (driven)", 3.0, 2.5, 0.4, 1.0),
+    ("dD=4, C_B=2.5, b_g=0.4, z=1  (driven)", 4.0, 2.5, 0.4, 1.0),
+    ("dD=5, C_B=2.5, b_g=0.4, z=1  (driven)", 5.0, 2.5, 0.4, 1.0),
+    ("dD=5, C_B=2.5, b_g=0.4, z=10 (steady)", 5.0, 2.5, 0.4, 10.0),
+    ("dD=6, C_B=2.5, b_g=0.4, z=1  (driven)", 6.0, 2.5, 0.4, 1.0),
 ]:
     print(f"  {desc}: sigma_h >= {sigma_h_universal_3D(375.0, 0.1, CB, bg, z, dD):.2f}")
 
-# TeV IC & Duty-Cycle / Quiescent-Floor checks
 U_rad_TeV_eff = (0.26 * (1.0 + 0.1)**(-1.5) + 0.50 * (1.0 + 1.7)**(-1.5) + 1.0 * (1.0 + 15.0)**(-1.5)) * EV_ERG
 print(f"\nVERITAS TeV IC bound (U_rad,eff={U_rad_TeV_eff/EV_ERG:.3f} eV/cm^3): B_rad >= {np.sqrt(8*np.pi*U_rad_TeV_eff*0.1/8.6e-3)*1e3:.3f} mG (p=1.5), {np.sqrt(8*np.pi*U_rad_TeV_eff*10.0/8.6e-3)*1e3:.3f} mG (p=2.5)")
 D_maj = 0.02
 L_maj_avg = 1.5e36
 print(f"Quiescent floor check: D_maj * L_iso,maj = {D_maj*L_maj_avg:.2e} erg/s = {D_maj*L_maj_avg/L_Q160:.2f} * L_quies(>160 MeV)")
 
+
 # ==============================================================================
-# 2. PILLAR 2: EXACT 3D COVARIANT LANDAU-LIFSHITZ THEOREMS (2.1, 2.2, 2.3)
+# 2. PILLAR 2: STRICTLY MAXWELL-CONSISTENT 3D POTENTIALS & COVARIANT LL DYNAMICS
 # ==============================================================================
-def eval_fields_3d(r, params, eta_override=None):
+def eval_fields_maxwell(r, tau, params, eta_val=None, F_val=None):
+    """
+    Strictly Maxwell-consistent 3D electromagnetic fields derived from smooth
+    electromagnetic potentials (Phi(r,tau), A(r,tau)):
+      A_x = 0
+      A_y = b_g * x
+      A_z = -delta * lncosh(eta/delta) * [1 + (C_B - 1)*S_pl(x)]
+            - F_rec(tau) * W_x(x) + psi_init(x)
+      Phi = -phi_scale * eta_rec(tau) * b_g * x_sat * tanh(x/x_sat) * tanh(eta/delta)
+    where dF_rec/dtau = eta_rec(tau), W_x = 1 - S_pl = 0.5*(tanh((x+x_dump)/w_tr) - tanh((x-x_dump)/w_tr)),
+    and eta = y - A_kink * sin(k_z * z).
+    Satisfies div(B) = 0 AND curl(E) + dB/dtau = 0 IDENTICALLY everywhere!
+    """
     x, y, z = r[:, 0], r[:, 1], r[:, 2]
     delta   = params['delta']
-    eta_rec = params['eta_rec'] if eta_override is None else eta_override
+    eta_rec = params['eta_rec'] if eta_val is None else eta_val
+    F_rec   = (eta_rec * tau) if F_val is None else F_val
     b_g     = params['b_g']
     A_kink  = params['A_kink']
     k_z     = params['k_z']
@@ -339,32 +429,63 @@ def eval_fields_3d(r, params, eta_override=None):
     x_dump  = params['x_dump']
     w_tr    = params['w_tr']
     C_B     = params['C_B']
+    B_pl0   = params.get('B_pl0', max(0.0, C_B - 0.5))
+    phi_sc  = params.get('phi_scale', 1.0)
+    x_sat   = params['x_sat']
 
     eta = y - A_kink * np.sin(k_z * z)
-    arg_eta = np.clip(eta / delta, -30.0, 30.0)
-    th_eta = np.tanh(arg_eta)
-    abs_arg = np.abs(arg_eta)
-    lncosh_eta = abs_arg + np.log1p(np.exp(-2.0 * abs_arg)) - np.log(2.0)
+    u_eta = np.clip(eta / delta, -30.0, 30.0)
+    th_eta = np.tanh(u_eta)
+    sech2_eta = 1.0 - th_eta**2
+    lc_eta = lncosh(u_eta)
 
-    abs_x = np.abs(x)
-    sgn_x = np.where(x >= 0.0, 1.0, -1.0)
-    arg_x = np.clip((abs_x - x_dump) / w_tr, -30.0, 30.0)
-    th_x = np.tanh(arg_x)
-    S_pl = 0.5 * (1.0 + th_x)
-    dS_dx = 0.5 * (1.0 - th_x**2) / w_tr * sgn_x
+    up = np.clip((x + x_dump) / w_tr, -30.0, 30.0)
+    um = np.clip((x - x_dump) / w_tr, -30.0, 30.0)
+    th_p, th_m = np.tanh(up), np.tanh(um)
+    s2_p, s2_m = 1.0 - th_p**2, 1.0 - th_m**2
+    W_x = 0.5 * (th_p - th_m)
+    S_pl = 1.0 - W_x
+    dW_dx = 0.5 * (s2_p - s2_m) / w_tr
+    dS_dx = -dW_dx
+    P_x = 0.5 * (th_p + th_m)
 
+    # B = curl(A)
     Bx = -th_eta * (1.0 + (C_B - 1.0) * S_pl)
-    By = delta * lncosh_eta * (C_B - 1.0) * dS_dx - g_y * (x / x_dump) * (1.0 - S_pl) - C_B * sgn_x * S_pl
+    By = delta * lc_eta * (C_B - 1.0) * dS_dx + F_rec * dW_dx - g_y * np.tanh(np.clip(x / x_dump, -30.0, 30.0)) - B_pl0 * P_x
     Bz = np.full_like(x, b_g)
 
-    Ex = eta_rec * b_g * th_eta * (1.0 - S_pl)
-    Ey = np.zeros_like(x)
-    Ez = eta_rec * (1.0 - S_pl)
+    # E = -grad(Phi) - dA/dtau
+    ux = np.clip(x / x_sat, -30.0, 30.0)
+    th_xs = np.tanh(ux)
+    s2_xs = 1.0 - th_xs**2
+    Ex = phi_sc * eta_rec * b_g * s2_xs * th_eta
+    Ey = phi_sc * (eta_rec * b_g * x_sat / delta) * th_xs * sech2_eta
+    Ez = -Ey * (A_kink * k_z * np.cos(k_z * z)) + eta_rec * W_x
+
     return np.stack([Ex, Ey, Ez], axis=-1), np.stack([Bx, By, Bz], axis=-1)
 
 
-def rhs_ll_3d(r, u, s_q, params, eta_override=None):
-    E, B = eval_fields_3d(r, params, eta_override=eta_override)
+def drive_eta_and_F(tau, mode, eta0):
+    """Analytic reconnection rate eta_rec(tau) and exact integral F_rec(tau) = int_0^tau eta_rec(s) ds."""
+    if mode == "steady":
+        # Constant steady drive over finite magnetic-flux duration [0, 22], smooth tanh turnoff (w=1.5)
+        t0, w = 22.0, 1.5
+        eta = eta0 * 0.5 * (1.0 - np.tanh((tau - t0) / w))
+        F   = eta0 * 0.5 * (tau - w * (lncosh((tau - t0) / w) - lncosh(-t0 / w)))
+        return float(eta), float(F)
+    elif mode == "two_pulse_assumed":
+        # Explicitly assumed 2-Gaussian macroscopic drive envelope (Mora+2026-inspired)
+        a1, m1, s1 = 0.72 * eta0, 9.0, 2.6
+        a2, m2, s2 = 1.00 * eta0, 17.5, 3.8
+        eta = a1 * np.exp(-0.5 * ((tau - m1) / s1)**2) + a2 * np.exp(-0.5 * ((tau - m2) / s2)**2)
+        F   = (a1 * s1 * np.sqrt(0.5 * np.pi) * (special.erf((tau - m1) / (np.sqrt(2.0) * s1)) - special.erf(-m1 / (np.sqrt(2.0) * s1))) +
+               a2 * s2 * np.sqrt(0.5 * np.pi) * (special.erf((tau - m2) / (np.sqrt(2.0) * s2)) - special.erf(-m2 / (np.sqrt(2.0) * s2))))
+        return float(eta), float(F)
+    raise ValueError(f"Unknown drive mode: {mode}")
+
+
+def rhs_ll_3d(r, u, s_q, tau, params, eta_val=None, F_val=None):
+    E, B = eval_fields_maxwell(r, tau, params, eta_val=eta_val, F_val=F_val)
     g = np.sqrt(np.sum(u * u, axis=-1) + 1e-18)
     bet = u / g[:, None]
     E_eff = E + np.cross(bet, B)
@@ -386,7 +507,7 @@ def make_ensemble(N, delta, x_span, g0=0.05, seed=42):
     return r0, u0, np.ones(N)
 
 
-def run_ll_scan_case(r0, u0, s_q, params, tau_max=22.0, dt=0.02):
+def run_ll_scan_case(r0, u0, s_q, params, tau_max=24.0, dt=0.025):
     r, u = r0.copy(), u0.copy()
     n_steps = int(np.ceil(tau_max / dt))
     x_thr_160 = 160.0 / EPS_RAD0_MEV
@@ -394,11 +515,12 @@ def run_ll_scan_case(r0, u0, s_q, params, tau_max=22.0, dt=0.02):
     E_160 = np.zeros(len(r))
     g_max = np.linalg.norm(u, axis=-1)
     ec_max = np.zeros(len(r))
-    for _ in range(n_steps):
-        dr1, du1, bp1, g1 = rhs_ll_3d(r, u, s_q, params)
-        dr2, du2, _, _    = rhs_ll_3d(r + 0.5 * dt * dr1, u + 0.5 * dt * du1, s_q, params)
-        dr3, du3, _, _    = rhs_ll_3d(r + 0.5 * dt * dr2, u + 0.5 * dt * du2, s_q, params)
-        dr4, du4, _, _    = rhs_ll_3d(r + dt * dr3,       u + dt * du3,       s_q, params)
+    for st in range(n_steps):
+        tau = st * dt
+        dr1, du1, bp1, g1 = rhs_ll_3d(r, u, s_q, tau, params)
+        dr2, du2, _, _    = rhs_ll_3d(r + 0.5 * dt * dr1, u + 0.5 * dt * du1, s_q, tau + 0.5 * dt, params)
+        dr3, du3, _, _    = rhs_ll_3d(r + 0.5 * dt * dr2, u + 0.5 * dt * du2, s_q, tau + 0.5 * dt, params)
+        dr4, du4, _, _    = rhs_ll_3d(r + dt * dr3,       u + dt * du3,       s_q, tau + dt,       params)
 
         dE = (g1 * bp1)**2 * dt
         ec_n = bp1 * g1 * g1
@@ -420,137 +542,240 @@ def run_ll_scan_case(r0, u0, s_q, params, tau_max=22.0, dt=0.02):
 
 
 print("\n================================================================================")
-print("SECTION 2 (PILLAR 2): EXACT 3D COVARIANT LANDAU-LIFSHITZ THEOREMS")
+print("SECTION 2 (PILLAR 2): STRICTLY MAXWELL-CONSISTENT 3D LANDAU-LIFSHITZ DYNAMICS")
 print("================================================================================")
-# Exact div(B)=0 and upstream E.B = eta_rec * b_g * sech^2(eta/delta) verification
-p_chk = dict(delta=0.15, eta_rec=0.15, b_g=0.5, A_kink=0.05, k_z=4.47, g_y=0.35, x_dump=6.0, w_tr=0.25, C_B=2.3)
-pts_chk = np.array([[5.9, 0.12, 0.7], [-6.05, -0.22, -1.3], [2.1, 0.08, 2.5]])
-div_v = np.zeros(len(pts_chk))
+# 2.0 Exact Maxwell's equations verification (div B = 0 AND curl E + dB/dtau = 0)
+pts_chk = np.array([
+    [0.0, 0.0, 0.0],
+    [0.45, 0.07, 0.8],
+    [5.9, 0.12, 0.7],
+    [-6.05, -0.22, -1.3],
+    [2.1, -0.05, 2.5],
+    [8.0, 0.10, -0.4],
+])
 eps_fd = 1e-6
-for ax in range(3):
-    dp = np.zeros_like(pts_chk); dp[:, ax] = eps_fd
-    _, Bp = eval_fields_3d(pts_chk + dp, p_chk)
-    _, Bm = eval_fields_3d(pts_chk - dp, p_chk)
-    div_v += (Bp[:, ax] - Bm[:, ax]) / (2.0 * eps_fd)
-assert np.max(np.abs(div_v)) < 1e-8
+for chk_lbl, bg_c, phi_c, drv_c in [
+    ("Constant drive, b_g=0.65, Phi=ON",  0.65, 1.0, None),
+    ("Constant drive, b_g=0.00, Phi=ON",  0.00, 1.0, None),
+    ("Constant drive, b_g=0.65, Phi=OFF", 0.65, 0.0, None),
+    ("Time-varying 2-Gauss, b_g=0.50",    0.50, 1.0, "two_pulse_assumed"),
+]:
+    p_chk = dict(delta=0.15, eta_rec=0.15, b_g=bg_c, A_kink=0.08, k_z=4.47, g_y=0.35,
+                 x_dump=6.0, w_tr=0.8, C_B=2.3, B_pl0=1.2, phi_scale=phi_c, x_sat=0.65)
+    tau_c = 11.4
+    def eval_at(pts_q, t_q):
+        if drv_c is None:
+            return eval_fields_maxwell(pts_q, t_q, p_chk)
+        e_q, F_q = drive_eta_and_F(t_q, drv_c, 0.15)
+        return eval_fields_maxwell(pts_q, t_q, p_chk, eta_val=e_q, F_val=F_q)
 
-# Check exact E.B = eta_rec*b_g*sech^2(eta/delta) in X-point region (S_pl=0)
-p_eb = dict(delta=0.15, eta_rec=0.15, b_g=0.5, A_kink=0.0, k_z=0.0, g_y=0.0, x_dump=100.0, w_tr=0.25, C_B=1.0)
-ys_eb = np.array([[0.0, yv, 0.0] for yv in [0.0, 0.15, 0.45, 1.5]])
-E_eb, B_eb = eval_fields_3d(ys_eb, p_eb)
-EdotB_num = np.sum(E_eb * B_eb, axis=-1)
-EdotB_exact = 0.15 * 0.5 / (np.cosh(ys_eb[:, 1] / 0.15)**2)
-assert np.max(np.abs(EdotB_num - EdotB_exact)) < 1e-14
-print(f"Verified: max|div B| = {np.max(np.abs(div_v)):.2e}, exact E.B = eta_rec*b_g*sech^2(eta/delta) err = {np.max(np.abs(EdotB_num-EdotB_exact)):.2e}")
+    divB = np.zeros(len(pts_chk))
+    curlE = np.zeros((len(pts_chk), 3))
+    for ax in range(3):
+        dp = np.zeros_like(pts_chk); dp[:, ax] = eps_fd
+        Ep, Bp = eval_at(pts_chk + dp, tau_c)
+        Em, Bm = eval_at(pts_chk - dp, tau_c)
+        dB_dax = (Bp - Bm) / (2.0 * eps_fd)
+        dE_dax = (Ep - Em) / (2.0 * eps_fd)
+        divB += dB_dax[:, ax]
+        if ax == 0:
+            curlE[:, 1] -= dE_dax[:, 2]; curlE[:, 2] += dE_dax[:, 1]
+        elif ax == 1:
+            curlE[:, 0] += dE_dax[:, 2]; curlE[:, 2] -= dE_dax[:, 0]
+        elif ax == 2:
+            curlE[:, 0] -= dE_dax[:, 1]; curlE[:, 1] += dE_dax[:, 0]
+    _, Btp = eval_at(pts_chk, tau_c + eps_fd)
+    _, Btm = eval_at(pts_chk, tau_c - eps_fd)
+    dB_dt = (Btp - Btm) / (2.0 * eps_fd)
+    far_res = np.max(np.abs(curlE + dB_dt))
+    div_res = np.max(np.abs(divB))
+    assert div_res < 1e-8 and far_res < 1e-8, f"Maxwell violation in {chk_lbl}: div={div_res}, far={far_res}"
+    print(f"  Maxwell check [{chk_lbl:32s}]: max|div B|={div_res:.2e}, max|curl E + dB/dtau|={far_res:.2e} (|dB/dtau|={np.max(np.abs(dB_dt)):.2e})")
 
-# Theorem 2.1: Saddle-Node Escape Angle |lambda_ej| = arctan(1/b_g) & Exact Acceleration Shutoff Identity
-print("\nTheorem 2.1 Verification: Guide-Field Saddle-Node Escape |lam_ej| = arctan(1/b_g) & Electric Shutoff Identity")
-# First verify exact algebraic acceleration shutoff identity at y = y_eq = -delta * arctanh(b_g tan(lam))
-for bg_t in [0.3, 0.5, 1.0]:
-    for lam_deg in [10.0, 25.0, 40.0]:
-        lam_r = np.radians(lam_deg)
-        if bg_t * np.tan(lam_r) >= 0.99:
-            continue
-        yeq = -0.15 * np.arctanh(bg_t * np.tan(lam_r))
-        p_id = dict(delta=0.15, eta_rec=0.15, b_g=bg_t, A_kink=0.0, k_z=0.0, g_y=0.0, x_dump=100.0, w_tr=0.25, C_B=1.0)
-        E_id, B_id = eval_fields_3d(np.array([[0.0, yeq, 0.0]]), p_id)
-        bet_id = np.array([np.sin(lam_r), 0.0, np.cos(lam_r)])
-        # Verify y-Lorentz force = 0 at y_eq AND E.beta = eta_rec * cos(lam) * (1 - b_g^2 tan^2(lam))
-        Fy_eq = np.cross(bet_id, B_id[0])[1]
-        dgam_num = np.dot(E_id[0], bet_id)
-        dgam_pred = 0.15 * np.cos(lam_r) * (1.0 - (bg_t * np.tan(lam_r))**2)
-        assert abs(Fy_eq) < 1e-14 and abs(dgam_num - dgam_pred) < 1e-14
+# Verify exact e+/e- charge-conjugation symmetry in flat sheet
+p_cp = dict(delta=0.15, eta_rec=0.15, b_g=0.5, A_kink=0.0, k_z=0.0, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=1.0, x_sat=0.65)
+rp = np.array([[1.7, 0.08, 0.9]]); up = np.array([[0.4, 0.1, 0.8]])
+rm = np.array([[1.7, -0.08, -0.9]]); um = np.array([[0.4, -0.1, -0.8]])
+_, dup, bpp, _ = rhs_ll_3d(rp, up, np.array([1.0]), 5.0, p_cp)
+_, dum, bpm, _ = rhs_ll_3d(rm, um, np.array([-1.0]), 5.0, p_cp)
+assert abs(bpp[0] - bpm[0]) < 1e-14 and np.max(np.abs(dup[0] - np.array([dum[0, 0], -dum[0, 1], -dum[0, 2]]))) < 1e-14
+print("  Verified: exact e+/e- charge-conjugation symmetry with exhaust potential Phi (<1e-14).")
 
-for bg in [0.25, 0.50, 0.75, 1.00, 1.50]:
-    # Adiabatic X-point deflection (g_y = 0.75 over x_dump = 20) so all particles smoothly cross the saddle-node
-    p_sn = dict(delta=0.15, eta_rec=0.15, b_g=bg, A_kink=0.0, k_z=0.0, g_y=0.75, x_dump=20.0, w_tr=0.25, C_B=1.0)
-    # Start where |B_y| > eta_rec * b_g so outward deflection overcomes upstream E_x stabilization
-    x_min_start = max(1.5, (0.15 * bg / 0.75) * 20.0 + 1.2)
-    rng_sn = np.random.default_rng(11)
-    N_sn = 50
-    r = np.stack([rng_sn.uniform(x_min_start, x_min_start + 1.0, N_sn), np.zeros(N_sn), np.zeros(N_sn)], axis=-1)
-    u = np.tile(np.array([0.0, 0.0, 0.30]), (N_sn, 1))
-    s_q = np.ones(N_sn)
-    dt_sn = 0.015
-    esc = np.zeros(N_sn, dtype=bool)
-    lam_esc = np.full(N_sn, np.nan)
-    bp_esc = np.full(N_sn, np.nan)
-    for _ in range(2000):
-        E_sn, B_sn = eval_fields_3d(r, p_sn)
-        bet, du, bp, g = rhs_ll_3d(r, u, s_q, p_sn)
-        Fy_lor = np.cross(bet, B_sn)[:, 1]
-        # Exact saddle-node escape onset: outside sheet core (|y| > 1.5*delta) AND transverse force points outward (y*Fy > 0)
-        newly = (~esc) & (np.abs(r[:, 1]) > 1.5 * p_sn['delta']) & (r[:, 1] * Fy_lor > 0.0) & (np.abs(r[:, 0]) < 19.0)
-        if np.any(newly):
-            esc[newly] = True
-            lam_esc[newly] = np.degrees(np.abs(np.arctan2(bet[newly, 0], bet[newly, 2])))
-            bp_esc[newly] = bp[newly]
-        r += bet * dt_sn
-        u += du * dt_sn
-        if np.all(esc):
-            break
-    lam_pred = np.degrees(np.arctan(1.0 / bg))
-    lam_med = float(np.nanmedian(lam_esc))
-    print(f"  b_g={bg:4.2f} | Pred |lam_ej|=arctan(1/b_g)={lam_pred:5.2f} deg | Sim med={lam_med:5.2f} deg (n={int(np.sum(esc)):2d}/{N_sn}) | med b_perp={np.nanmedian(bp_esc):.3f}")
-    assert np.sum(esc) >= int(0.8 * N_sn) and -1.0 < (lam_med - lam_pred) < 7.5, f"Saddle-node mismatch at b_g={bg}: {lam_med} vs {lam_pred} (n={np.sum(esc)})"
+# 2.1 Theorem 2.1 (REVISED): Two-Branch Maxwell-Consistent Guide-Field Ejection Theorem
+print("\nTheorem 2.1 (REVISED) Verification: Two-Branch Guide-Field Ejection with Maxwell-Consistent Exhaust E_y = v_x b_g sech^2(y/delta)")
+def u_eq_maxwell(bg, vx, lam_rad):
+    c, s = np.cos(lam_rad), np.sin(lam_rad)
+    if abs(vx * bg) < 1e-12:
+        return -bg * np.tan(lam_rad)
+    disc = c * c + 4.0 * vx * bg * bg * (vx - s)
+    return (-c + np.sqrt(disc)) / (2.0 * vx * bg)
 
-# Theorem 2.2: 3D Drift-Kink Punch-Through Criterion K_kink = r_L(gamma) * A_kink * k_z^2 = 1
-print("\nTheorem 2.2 Verification: 3D Drift-Kink Punch-Through K_kink = r_L(gamma) A_kink k_z^2 (delta=0.15, k_z*delta=0.67)")
+
+def sin_lam_ej_maxwell(bg, vx):
+    if vx <= 0.5 / np.sqrt(1.0 + bg**2):
+        return 1.0 / np.sqrt(1.0 + bg**2), "boundary"
+    return np.sqrt(1.0 + 4.0 * vx**2 * bg**2 * (1.0 + bg**2)) - 2.0 * vx * bg**2, "saddle-node"
+
+
+# Algebraic force-balance check F_y(u_eq) == 0 to <1e-14
+for bg_a in [0.5, 1.0, 1.5]:
+    for vx_a in [0.0, 0.3, 0.7]:
+        for lam_d in [10.0, 25.0]:
+            lr = np.radians(lam_d)
+            ue = u_eq_maxwell(bg_a, vx_a, lr)
+            Fy_chk = vx_a * bg_a * (1.0 - ue**2) - np.cos(lr) * ue - bg_a * np.sin(lr)
+            assert abs(Fy_chk) < 1e-14
+
+# Adiabatic trajectory verification across BOTH branches (strictly curl-free E = (0, v_out*b_g*sech^2(y/d), 0), div B = 0)
+delta_21 = 0.15
+for v_out_21 in [0.0, 0.30, 0.70]:
+    print(f"  [Exhaust speed v_x = {v_out_21:.2f}]")
+    for bg in [0.25, 0.50, 0.75, 1.00, 1.50]:
+        u0_21 = u_eq_maxwell(bg, v_out_21, 0.0)
+        y0_21 = delta_21 * np.arctanh(u0_21)
+        r_p = np.array([0.0, y0_21, 0.0])
+        u_p = np.array([0.0, 0.0, 1.0])
+        dt_21 = 0.005
+        lam_peak = 0.0
+        lam_at_exit = np.nan
+        def rhs_21(rv, uv):
+            th_y = np.tanh(np.clip(rv[1] / delta_21, -30.0, 30.0))
+            s2_y = 1.0 - th_y**2
+            E_v = np.array([0.0, v_out_21 * bg * s2_y, 0.0])
+            B_v = np.array([-th_y, -0.02, bg])
+            gv = np.sqrt(np.dot(uv, uv) + 1e-18)
+            bv = uv / gv
+            return bv, E_v + np.cross(bv, B_v)
+        for st in range(20000):
+            dr1, du1 = rhs_21(r_p, u_p)
+            dr2, du2 = rhs_21(r_p + 0.5 * dt_21 * dr1, u_p + 0.5 * dt_21 * du1)
+            dr3, du3 = rhs_21(r_p + 0.5 * dt_21 * dr2, u_p + 0.5 * dt_21 * du2)
+            dr4, du4 = rhs_21(r_p + dt_21 * dr3,       u_p + dt_21 * du3)
+            r_p = r_p + (dt_21 / 6.0) * (dr1 + 2.0 * dr2 + 2.0 * dr3 + dr4)
+            u_p = u_p + (dt_21 / 6.0) * (du1 + 2.0 * du2 + 2.0 * du3 + du4)
+            bv, Fv = rhs_21(r_p, u_p)
+            lam_cur = float(np.degrees(np.abs(np.arctan2(bv[0], bv[2]))))
+            lam_peak = max(lam_peak, lam_cur)
+            if r_p[1] < -2.5 * delta_21 and Fv[1] < 0.0:
+                lam_at_exit = lam_cur
+                break
+        sp, br = sin_lam_ej_maxwell(bg, v_out_21)
+        lam_pred = float(np.degrees(np.arcsin(np.clip(sp, 0.0, 1.0))))
+        lam0_deg = float(np.degrees(np.arctan(1.0 / bg)))
+        lam_meas = lam_at_exit if br == "boundary" else lam_peak
+        diff_deg = lam_meas - lam_pred
+        print(f"    b_g={bg:4.2f} | branch={br:11s} | lam0={lam0_deg:5.2f} deg | Pred={lam_pred:5.2f} deg | Sim={lam_meas:5.2f} deg (diff={diff_deg:+5.2f} deg)")
+        assert abs(diff_deg) < 2.0, f"Theorem 2.1 mismatch at vx={v_out_21}, bg={bg}: {lam_meas} vs {lam_pred}"
+
+# 2.2 Theorem 2.2: 3D Drift-Kink Punch-Through in Strictly Maxwell-Consistent Fields
+print("\nTheorem 2.2 Verification: 3D Drift-Kink Punch-Through K_kink = r_L(gamma) A_kink k_z^2 in Maxwell-Consistent Fields")
 delta_k = 0.15
 kz_k = 0.67 / delta_k
-N_scan = 250
+N_scan = 220
 r0_s, u0_s, sq_s = make_ensemble(N_scan, delta_k, x_span=0.5, g0=0.05, seed=42)
 t2_res = {}
 for A_over_d in [0.0, 0.05, 0.10, 0.20, 0.40, 0.70, 1.00, 1.50, 2.00]:
     A_k = A_over_d * delta_k
-    p_k = dict(delta=delta_k, eta_rec=0.15, b_g=0.0, A_kink=A_k, k_z=kz_k, g_y=0.08, x_dump=5.0, w_tr=0.25, C_B=2.0)
+    p_k = dict(delta=delta_k, eta_rec=0.15, b_g=0.0, A_kink=A_k, k_z=kz_k, g_y=0.08,
+               x_dump=5.0, w_tr=0.8, C_B=2.0, B_pl0=1.2, phi_scale=1.0, x_sat=0.65)
     res = run_ll_scan_case(r0_s, u0_s, sq_s, p_k, tau_max=22.0, dt=0.02)
     t2_res[A_over_d] = res
     g_kink_pred = np.inf if A_k == 0 else 1.0 / (A_k * kz_k**2)
     K_val = res['g99'] * A_k * kz_k**2
     print(f"  A/d={A_over_d:4.2f} | g_kink_pred={g_kink_pred:6.2f} | g99={res['g99']:5.2f} | K(g99)={K_val:5.2f} | Ec99={res['ec99']:5.1f} MeV | f_>160={res['f_160']:.4e}")
 
-# Quantitative assertions on Theorem 2.2
 assert 0.85 < t2_res[0.20]['g99'] * (0.20 * delta_k) * kz_k**2 < 1.30
 assert 0.90 < t2_res[0.40]['g99'] * (0.40 * delta_k) * kz_k**2 < 1.40
-assert abs(t2_res[2.00]['g99'] - np.sqrt(0.15)) < 0.08  # Classical upstream burnoff floor sqrt(eta_rec) = 0.387!
+assert abs(t2_res[2.00]['g99'] - np.sqrt(0.15)) < 0.08
 assert t2_res[0.0]['f_160'] / t2_res[2.00]['f_160'] > 500.0
 
-# Theorem 2.3: Optimal 3D Guide-Field Window b_g_opt
-print("\nTheorem 2.3 Verification: Optimal 3D Guide-Field Window (RDKI suppression + Schoeffler+2023 C_B(b_g) + ideal-MHD E_x shutoff)")
-t3_res = {}
-for bg in [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1.0, 1.3, 1.6]:
-    A_over_d = 1.5 * np.exp(-(bg / 0.32)**2)
-    C_B_3d = 1.2 + 1.2 * np.exp(-((bg - 0.4) / 0.30)**2)
-    eta_bg = 0.15 / np.sqrt(1.0 + bg**2)
-    p_bg = dict(delta=delta_k, eta_rec=eta_bg, b_g=bg, A_kink=A_over_d * delta_k, k_z=kz_k, g_y=0.35, x_dump=8.0, w_tr=0.25, C_B=C_B_3d)
-    res = run_ll_scan_case(r0_s, u0_s, sq_s, p_bg, tau_max=24.0, dt=0.025)
-    t3_res[bg] = res
-    print(f"  b_g={bg:4.2f} | A/d={A_over_d:4.2f} | C_B={C_B_3d:4.2f} | eta={eta_bg:5.3f} | g99={res['g99']:5.2f} | Ec99={res['ec99']:5.1f} MeV | f_>160={res['f_160']:.4e} | E_160={res['E_160']:6.2f}")
+# 2.3 Relativistic Harris Magnetic-Tension RDKI Stabilization Threshold & 4-Way Guide-Field Scan
+print("\nSection 2.3: Relativistic Harris Magnetic-Tension RDKI Threshold b_{g,crit} & 4-Way Maxwell-Consistent Guide-Field Scan")
+# Exact long-wavelength ultrarelativistic Harris tension threshold: b_{g,crit} = sqrt(2) * gamma_d^2 * beta_d
+beta_d_ZH08 = 0.30
+gam_d_ZH08 = 1.0 / np.sqrt(1.0 - beta_d_ZH08**2)
+bg_crit_ZH08_ultra = np.sqrt(2.0) * gam_d_ZH08**2 * beta_d_ZH08
+# Synge-Juttner enthalpy factor at T/(mc^2)=1: h/(n T) = K_3(1)/K_2(1)
+h_SJ1 = float(special.kn(3, 1.0) / special.kn(2, 1.0))
+bg_crit_ZH08_T1 = np.sqrt(0.5 * h_SJ1) * gam_d_ZH08**2 * beta_d_ZH08
+# Cerutti+2014 finite-k fastest mode: beta_d=0.60, gamma_d=1.25, alpha0 = gamma_KI,0/(k_z c) = 0.219..0.26
+gam_d_C14 = 1.0 / np.sqrt(1.0 - 0.60**2)
+bg_crit_C14_lo = np.sqrt(2.0) * gam_d_C14 * 0.219 / np.sqrt(1.0 - 0.219**2)
+bg_crit_C14_hi = np.sqrt(2.0) * gam_d_C14 * 0.260 / np.sqrt(1.0 - 0.260**2)
+print(f"  Derived RDKI tension threshold b_{{g,crit}}:")
+print(f"    ZH08 (beta_d=0.30, T>>mc^2): b_{{g,crit}} = {bg_crit_ZH08_ultra:.3f} | Synge-Juttner T=mc^2 (h/T={h_SJ1:.3f}): {bg_crit_ZH08_T1:.3f} (ZH08 PIC/eigenvalue: 0.45-0.50)")
+print(f"    C14  (beta_d=0.60, k_z*d=0.67, alpha0=0.219-0.260): b_{{g,crit}} = {bg_crit_C14_lo:.3f}-{bg_crit_C14_hi:.3f} (C14 2DYZ PIC: 0.40-0.60)")
 
-best_bg = max(t3_res.keys(), key=lambda b: t3_res[b]['E_160'])
-assert 0.40 <= best_bg <= 0.70, f"Unexpected optimal 3D guide field: {best_bg}"
-assert t3_res[best_bg]['E_160'] / t3_res[0.0]['E_160'] > 200.0
-assert t3_res[best_bg]['E_160'] / t3_res[1.6]['E_160'] > 20.0
-print(f"Verified: non-monotonic 3D peak at b_g = {best_bg:.2f} ({t3_res[best_bg]['E_160']/t3_res[0.0]['E_160']:.0f}x above b_g=0, {t3_res[best_bg]['E_160']/t3_res[1.6]['E_160']:.0f}x above b_g=1.6)")
+BG_CRIT_FID = 0.48
+GD2_FID = gam_d_ZH08**2
+
+def A_kink_tension_closure(bg, A_sat0_over_d=1.5):
+    """Supercritical Landau saturation of RDKI stabilized above derived b_{g,crit}=0.48.
+    Note: b_{g,crit} is derived from Harris magnetic-tension balance; A_sat0/delta is an
+    explicitly parameterized 3D PIC nonlinear fold-over closure input."""
+    num = bg**2 * (2.0 * GD2_FID + BG_CRIT_FID**2)
+    den = BG_CRIT_FID**2 * (2.0 * GD2_FID + bg**2)
+    return A_sat0_over_d * np.sqrt(max(0.0, 1.0 - num / den))
+
+
+bg_grid = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1.0, 1.3, 1.6]
+scan_modes = [
+    ("M1: Maxwell Phi=ON,  RDKI closure (A0=1.5, C_B(bg))", 1.0, 1.5, True),
+    ("M2: Maxwell Phi=ON,  Flat baseline (A=0, C_B=2.0)",   1.0, 0.0, False),
+    ("M3: Maxwell Phi=OFF, RDKI closure (A0=1.5, C_B(bg))", 0.0, 1.5, True),
+    ("M4: Maxwell Phi=OFF, Flat baseline (A=0, C_B=2.0)",   0.0, 0.0, False),
+]
+scan_all = {}
+for m_lbl, phi_sc, A0_d, vary_CB in scan_modes:
+    print(f"\n  --- {m_lbl} ---")
+    res_map = {}
+    for bg in bg_grid:
+        Ad = A_kink_tension_closure(bg, A0_d)
+        CB = (1.2 + 1.2 * np.exp(-((bg - 0.4) / 0.30)**2)) if vary_CB else 2.0
+        eta_bg = 0.15 / np.sqrt(1.0 + bg**2)
+        v_out = 0.65 / np.sqrt(1.0 + bg**2)
+        x_sat = v_out * delta_k / eta_bg  # = 0.65
+        p_bg = dict(delta=delta_k, eta_rec=eta_bg, b_g=bg, A_kink=Ad * delta_k, k_z=kz_k,
+                    g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=CB, B_pl0=max(0.5, CB - 0.5),
+                    phi_scale=phi_sc, x_sat=x_sat)
+        res_map[bg] = run_ll_scan_case(r0_s, u0_s, sq_s, p_bg, tau_max=24.0, dt=0.025)
+        r_b = res_map[bg]
+        print(f"    b_g={bg:4.2f} | A/d={Ad:4.2f} | C_B={CB:4.2f} | eta={eta_bg:5.3f} | g99={r_b['g99']:5.2f} | Ec99={r_b['ec99']:5.1f} MeV | f_>160={r_b['f_160']:.3e} | E_160={r_b['E_160']:6.2f}")
+    scan_all[m_lbl] = res_map
+
+m1_map = scan_all[scan_modes[0][0]]
+m2_map = scan_all[scan_modes[1][0]]
+m3_map = scan_all[scan_modes[2][0]]
+m4_map = scan_all[scan_modes[3][0]]
+best_m1 = max(bg_grid, key=lambda b: m1_map[b]['E_160'])
+best_m2 = max(bg_grid, key=lambda b: m2_map[b]['E_160'])
+best_m3 = max(bg_grid, key=lambda b: m3_map[b]['E_160'])
+best_m4 = max(bg_grid, key=lambda b: m4_map[b]['E_160'])
+assert best_m1 == 0.50 and best_m3 == 0.50
+assert best_m2 <= 0.10 and best_m4 <= 0.10
+assert m1_map[0.50]['E_160'] / m1_map[0.0]['E_160'] > 500.0
+assert m1_map[0.50]['E_160'] / m1_map[1.60]['E_160'] > 15.0
+assert m3_map[0.50]['E_160'] / m3_map[1.60]['E_160'] > 5.0
+print(f"\n  4-Way Summary: RDKI-coupled peak at b_g={best_m1:.2f} (M1: {m1_map[0.50]['E_160']/m1_map[0.0]['E_160']:.0f}x vs b_g=0, {m1_map[0.50]['E_160']/m1_map[1.60]['E_160']:.1f}x vs b_g=1.6; M3 Phi=OFF: {m3_map[0.50]['E_160']/m3_map[0.0]['E_160']:.0f}x vs b_g=0, {m3_map[0.50]['E_160']/m3_map[1.60]['E_160']:.1f}x vs b_g=1.6);")
+print(f"                 Flat A_kink=0 baselines peak at b_g={best_m2:.2f} (M2: {m2_map[best_m2]['E_160']/m2_map[1.60]['E_160']:.1f}x high-bg drop) & b_g={best_m4:.2f} (M4: {m4_map[best_m4]['E_160']/m4_map[1.60]['E_160']:.1f}x high-bg drop).")
+
+# Sensitivity sweep over nonlinear RDKI saturation amplitude A_sat0/delta at b_g=0 vs b_g=0.50
+print("  RDKI closure sensitivity at b_g=0 (vs b_g=0.50 E_160={:.2f}):".format(m1_map[0.50]['E_160']))
+for A0_test in [0.0, 0.5, 1.0, 1.5]:
+    p_a0 = dict(delta=delta_k, eta_rec=0.15, b_g=0.0, A_kink=A0_test * delta_k, k_z=kz_k,
+                g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=1.4 if A0_test > 0 else 2.0, B_pl0=0.9 if A0_test > 0 else 1.5,
+                phi_scale=1.0, x_sat=0.65)
+    r_a0 = run_ll_scan_case(r0_s, u0_s, sq_s, p_a0, tau_max=24.0, dt=0.025)
+    print(f"    A_sat0/delta={A0_test:3.1f}: b_g=0 E_160={r_a0['E_160']:6.2f}, f_>160={r_a0['f_160']:.3e}, ratio E_160(0.5)/E_160(0)={m1_map[0.50]['E_160']/max(r_a0['E_160'],1e-9):.2f}x")
+
 
 # ==============================================================================
-# 3. PILLAR 3: ANGLE-INTEGRATED L_4pi(t) VS RETARDED FULL-SKY LIGHT CURVES & OVERLAP-DILUTION
+# 3. PILLAR 3: MAXWELL-CONSISTENT RETARDED LIGHT CURVES & OVERLAP-DILUTION THEOREM
 # ==============================================================================
-def eta_drive_profile(tau, mode="strong_drive", eta0=0.16):
-    if mode == "weak_drive":
-        return eta0 * np.exp(-0.5 * ((tau - 15.0) / 5.0)**2)
-    elif mode == "strong_drive":
-        p1 = 0.72 * eta0 * np.exp(-0.5 * ((tau - 9.0) / 2.6)**2)
-        p2 = 1.00 * eta0 * np.exp(-0.5 * ((tau - 17.5) / 3.8)**2)
-        return np.minimum(1.15 * eta0, p1 + p2)
-    return eta0
-
-
-def run_fast_lightcurves(params, N_batches=60, N_per_batch=60, tau_max=34.0, dt=0.03,
-                         n_sinphi=20, n_lam=20, n_tbins=180, wiggle_amp_deg=0.0, seed=123):
+def run_maxwell_lightcurves(params, N_batches=60, N_per_batch=60, tau_max=34.0, dt=0.03,
+                            n_sinphi=20, n_lam=20, n_tbins=180, wiggle_amp_deg=0.0, seed=123):
     rng = np.random.default_rng(seed)
-    N_obs = n_sinphi * n_lam  # 400 exact equal-area pixels (Delta_Omega = 4*pi/400 = 0.0314 sr)
+    N_obs = n_sinphi * n_lam  # 400 equal-area pixels (Delta_Omega = 4*pi/400 = 0.0314 sr)
     sp_c = np.linspace(-1.0 + 1.0 / n_sinphi, 1.0 - 1.0 / n_sinphi, n_sinphi)
     lam_c = np.linspace(-np.pi + np.pi / n_lam, np.pi - np.pi / n_lam, n_lam)
     SP, LM = np.meshgrid(sp_c, lam_c, indexing='ij')
@@ -560,7 +785,7 @@ def run_fast_lightcurves(params, N_batches=60, N_per_batch=60, tau_max=34.0, dt=
     obs_lam_deg = np.degrees(LM.ravel())
 
     N_tot = N_batches * N_per_batch
-    inj_times = np.linspace(0.5, 25.0, N_batches)
+    inj_times = np.linspace(0.5, 22.0, N_batches)
     r = np.zeros((N_tot, 3))
     u = np.zeros((N_tot, 3))
     s_q = np.ones(N_tot)
@@ -569,9 +794,11 @@ def run_fast_lightcurves(params, N_batches=60, N_per_batch=60, tau_max=34.0, dt=
 
     delta = params['delta']
     x_span = 0.35 * params['x_dump']
+    inv_bg_fac = 1.0 / np.sqrt(1.0 + params['b_g']**2)
+    eta_eff0 = params['eta0'] * inv_bg_fac
     for b, ti in enumerate(inj_times):
         i0, i1 = b * N_per_batch, (b + 1) * N_per_batch
-        eta_i = float(eta_drive_profile(ti, mode=params['drive_mode'], eta0=params['eta0']))
+        eta_i, _ = drive_eta_and_F(ti, params['drive_mode'], eta_eff0)
         sq_b = np.ones(N_per_batch); sq_b[N_per_batch // 2:] = -1.0
         s_q[i0:i1] = sq_b
         w_p[i0:i1] = eta_i
@@ -606,7 +833,6 @@ def run_fast_lightcurves(params, N_batches=60, N_per_batch=60, tau_max=34.0, dt=
     n_steps = int(np.ceil(tau_max / dt))
     wiggle_amp = np.radians(wiggle_amp_deg)
     scale_iso = N_obs / dt_bin
-    inv_bg_fac = 1.0 / np.sqrt(1.0 + params['b_g']**2)
 
     for step in range(n_steps):
         tau = step * dt
@@ -614,14 +840,14 @@ def run_fast_lightcurves(params, N_batches=60, N_per_batch=60, tau_max=34.0, dt=
         if idx_act.size == 0:
             continue
         ra = r[idx_act]; ua = u[idx_act]; sqa = s_q[idx_act]; wa = w_p[idx_act]
-        et0 = float(eta_drive_profile(tau,            mode=params['drive_mode'], eta0=params['eta0'])) * inv_bg_fac
-        eth = float(eta_drive_profile(tau + 0.5 * dt, mode=params['drive_mode'], eta0=params['eta0'])) * inv_bg_fac
-        et1 = float(eta_drive_profile(tau + dt,       mode=params['drive_mode'], eta0=params['eta0'])) * inv_bg_fac
+        e0, F0 = drive_eta_and_F(tau,            params['drive_mode'], eta_eff0)
+        eh, Fh = drive_eta_and_F(tau + 0.5 * dt, params['drive_mode'], eta_eff0)
+        e1, F1 = drive_eta_and_F(tau + dt,       params['drive_mode'], eta_eff0)
 
-        dr1, du1, bp1, g1 = rhs_ll_3d(ra, ua, sqa, params, eta_override=et0)
-        dr2, du2, _, _    = rhs_ll_3d(ra + 0.5 * dt * dr1, ua + 0.5 * dt * du1, sqa, params, eta_override=eth)
-        dr3, du3, _, _    = rhs_ll_3d(ra + 0.5 * dt * dr2, ua + 0.5 * dt * du2, sqa, params, eta_override=eth)
-        dr4, du4, _, _    = rhs_ll_3d(ra + dt * dr3,       ua + dt * du3,       sqa, params, eta_override=et1)
+        dr1, du1, bp1, g1 = rhs_ll_3d(ra, ua, sqa, tau, params, eta_val=e0, F_val=F0)
+        dr2, du2, _, _    = rhs_ll_3d(ra + 0.5 * dt * dr1, ua + 0.5 * dt * du1, sqa, tau + 0.5 * dt, params, eta_val=eh, F_val=Fh)
+        dr3, du3, _, _    = rhs_ll_3d(ra + 0.5 * dt * dr2, ua + 0.5 * dt * du2, sqa, tau + 0.5 * dt, params, eta_val=eh, F_val=Fh)
+        dr4, du4, _, _    = rhs_ll_3d(ra + dt * dr3,       ua + dt * du3,       sqa, tau + dt,       params, eta_val=e1, F_val=F1)
 
         r[idx_act] = ra + (dt / 6.0) * (dr1 + 2.0 * dr2 + 2.0 * dr3 + dr4)
         u[idx_act] = ua + (dt / 6.0) * (du1 + 2.0 * du2 + 2.0 * du3 + du4)
@@ -706,7 +932,6 @@ def fwhm_and_doubling(t, y):
     if pk <= 0.0:
         return 0.0, np.nan, np.nan
     dt = t[1] - t[0]
-    # 3-point triangular smoothing for clean variability measurement (width ~ 4 hr, matching Fermi-LAT binning!)
     ker = np.array([0.25, 0.5, 0.25])
     ys = np.convolve(y, ker, mode='same')
     pks = float(np.max(ys))
@@ -736,32 +961,33 @@ def fit_flux_Ec_alpha(flux_t, Ewt_t):
 
 
 print("\n================================================================================")
-print("SECTION 3 (PILLAR 3): L_4pi(t) VS FULL-SKY RETARDED LIGHT CURVES & OVERLAP-DILUTION")
+print("SECTION 3 (PILLAR 3): MAXWELL-CONSISTENT RETARDED LIGHT CURVES & OVERLAP-DILUTION")
 print("================================================================================")
 B0_fid = 3.0e-3
 T_rad_hr = (gamma_rad0(B0_fid) * MEC2 / (E_CGS * B0_fid) / C_LIGHT) / 3600.0
-print(f"Physical scale calibration (B0 = 3.0 mG): R_rad = {T_rad_hr*3600*C_LIGHT:.3e} cm, T_rad = R_rad/c = {T_rad_hr:.2f} hr")
+print(f"Physical scale calibration (comoving B0' = 3.0 mG): R_rad = {T_rad_hr*3600*C_LIGHT:.3e} cm, T_rad = R_rad/c = {T_rad_hr:.2f} hr")
+print(f"  (Note: with bulk Doppler factor delta_D, observer timescales compress by 1/delta_D, e.g. T_rad/delta_D = {T_rad_hr/5.0:.2f} hr at delta_D=5.)")
 
 p3_configs = [
-    ("3D Optimal (b_g=0.5, strong drive, static)",     dict(delta=0.15, b_g=0.50, A_kink=0.02, k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=0.25, C_B=2.3, eta0=0.16, drive_mode="strong_drive"), 0.0),
-    ("3D Optimal (b_g=0.5, strong drive, 18deg sway)", dict(delta=0.15, b_g=0.50, A_kink=0.02, k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=0.25, C_B=2.3, eta0=0.16, drive_mode="strong_drive"), 18.0),
-    ("3D Weak Drive (b_g=0.5, weak drive, static)",    dict(delta=0.15, b_g=0.50, A_kink=0.02, k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=0.25, C_B=2.3, eta0=0.16, drive_mode="weak_drive"), 0.0),
-    ("3D RDKI-Disrupted (b_g=0.0, A/d=1.0, strong)",   dict(delta=0.15, b_g=0.00, A_kink=0.15, k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=0.25, C_B=1.4, eta0=0.16, drive_mode="strong_drive"), 0.0),
+    ("D1: Steady drive (b_g=0.5, Phi=ON, no sway) [DYNAMICAL]",   dict(delta=0.15, b_g=0.50, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="steady"), 0.0),
+    ("D2: Steady drive (b_g=0.5, Phi=OFF, no sway) [PHI SENS]",   dict(delta=0.15, b_g=0.50, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=0.0, x_sat=0.65, eta0=0.16, drive_mode="steady"), 0.0),
+    ("D3: Steady RDKI (b_g=0.0, A/d=1.5, Phi=ON) [RDKI QUENCH]",  dict(delta=0.15, b_g=0.00, A_kink=0.225, k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=1.4, B_pl0=0.8, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="steady"), 0.0),
+    ("A1: Assumed 2-Gauss drive (b_g=0.5, Phi=ON, no sway)",      dict(delta=0.15, b_g=0.50, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="two_pulse_assumed"), 0.0),
+    ("A2: Assumed 2-Gauss + 18deg sway (b_g=0.5, Phi=ON)",        dict(delta=0.15, b_g=0.50, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="two_pulse_assumed"), 18.0),
 ]
 
 p3_summary = {}
 for label, p, wig in p3_configs:
-    res = run_fast_lightcurves(p, N_batches=60, N_per_batch=60, tau_max=34.0, dt=0.03,
-                               n_sinphi=20, n_lam=20, n_tbins=180, wiggle_amp_deg=wig, seed=123)
+    res = run_maxwell_lightcurves(p, N_batches=60, N_per_batch=60, tau_max=34.0, dt=0.03,
+                                  n_sinphi=20, n_lam=20, n_tbins=180, wiggle_amp_deg=wig, seed=123)
     t_hr = res['t'] * T_rad_hr
     L4_pk, L4_fwhm, L4_td = fwhm_and_doubling(t_hr, res['L4pi_160'])
     f160 = float(np.sum(res['L4pi_160']) / max(np.sum(res['L4pi_tot']), 1e-30))
-    # Verify exact energy conservation across 4*pi sky (mean of L_iso == L_4pi integrated in time!)
     E4pi_tot = float(np.sum(res['L4pi_160']))
     Esky_unret = float(np.mean(np.sum(res['lc_160_unret'], axis=0)))
     Esky_ret   = float(np.mean(np.sum(res['lc_160_ret'], axis=0)))
     assert abs(Esky_unret - E4pi_tot) / max(E4pi_tot, 1e-30) < 1e-10
-    assert abs(Esky_ret - E4pi_tot) / max(E4pi_tot, 1e-30) < 0.01  # <1% boundary loss
+    assert abs(Esky_ret - E4pi_tot) / max(E4pi_tot, 1e-30) < 0.01
 
     obs_pk_r = np.max(res['lc_160_ret'], axis=0)
     obs_pk_u = np.max(res['lc_160_unret'], axis=0)
@@ -783,7 +1009,7 @@ for label, p, wig in p3_configs:
     a4pi = fit_flux_Ec_alpha(res['L4pi_100'], res['L4pi_100_Ewt'])
 
     bm_E = {int(E): beaming_metrics(res['sky_by_E'][ie]) for ie, E in enumerate(res['E_ch_MeV'])}
-    p3_summary[label] = dict(f160=f160, p99_r=p99_r/max(L4_pk,1e-30), p99_u=p99_u/max(L4_pk,1e-30), bm_E=bm_E)
+    p3_summary[label] = dict(f160=f160, p99_r=p99_r / max(L4_pk, 1e-30), p99_u=p99_u / max(L4_pk, 1e-30), bm_E=bm_E)
 
     print(f"\n--- {label} ---")
     print(f"  Global f_>160 = {f160:.4e} | FWHM_4pi = {L4_fwhm:.1f} hr, t_d,4pi = {L4_td:.1f} hr | Polar off-beam/L4pi = {off_beam_ratio:.3f}")
@@ -793,27 +1019,24 @@ for label, p, wig in p3_configs:
     print(f"  Flux-Ec slope   : alpha_obs(top15 med) = {np.median(alphas) if alphas else np.nan:.2f} (IQR {np.percentile(alphas,25) if alphas else np.nan:.2f}-{np.percentile(alphas,75) if alphas else np.nan:.2f}) vs alpha_4pi = {a4pi:.2f}")
     print("  Mehlhaff+2020(E): " + " | ".join(f"{E}MeV:Om50={bm_E[E]['om50']*100:.1f}%,bf={bm_E[E]['bf']*100:.0f}%,R={bm_E[E]['R_beam']:.1f}x" for E in [1, 10, 100, 160, 300, 500]))
 
-    if label == "3D Optimal (b_g=0.5, strong drive, 18deg sway)":
-        # Print explicit normalized time-series table L_4pi(t)/L_4pi,pk vs peak retarded, 95th-pct grazing, and polar observers!
+    if label.startswith("D1:"):
         i95 = int(np.argsort(obs_pk_r)[int(0.95 * len(obs_pk_r))])
         L4_norm = res['L4pi_160'] / L4_pk
         Lr_pk_norm = res['lc_160_ret'][:, ib_r] / L4_pk
         Lu_pk_norm = res['lc_160_unret'][:, ib_r] / L4_pk
         L95_norm = res['lc_160_ret'][:, i95] / L4_pk
         Lpol_norm = np.mean(res['lc_160_ret'][:, polar_mask], axis=1) / L4_pk
-        # 3-bin smoothed for clean representative light-curve values on ~6-hr Fermi cadence
         ker3 = np.array([0.25, 0.5, 0.25])
         L4_s   = np.convolve(L4_norm, ker3, mode='same')
         Lr_s   = np.convolve(Lr_pk_norm, ker3, mode='same')
         Lu_s   = np.convolve(Lu_pk_norm, ker3, mode='same')
         L95_s  = np.convolve(L95_norm, ker3, mode='same')
         Lpol_s = np.convolve(Lpol_norm, ker3, mode='same')
-        # Sample key timestamps including exact peak of L_pk(ret), L_p95(ret), and L_4pi!
         t_pk_r = float(t_hr[int(np.argmax(Lr_s))])
         t_pk_95 = float(t_hr[int(np.argmax(L95_s))])
         t_pk_4 = float(t_hr[int(np.argmax(L4_s))])
-        sample_ts = sorted(set([round(x, 1) for x in [70.0, 100.0, t_pk_r - 14.0, t_pk_r, t_pk_r + 14.0, t_pk_95, 180.0, t_pk_4, 250.0, 280.0]]))
-        print(f"  Time-resolved >160 MeV light curves (3-bin ~6h smoothed, normalized to L_4pi,pk; peak obs phi={res['obs_phi_deg'][ib_r]:+.1f}d, lam={res['obs_lam_deg'][ib_r]:+.1f}d; 95th-pct phi={res['obs_phi_deg'][i95]:+.1f}d, lam={res['obs_lam_deg'][i95]:+.1f}d):")
+        sample_ts = sorted(set([round(x, 1) for x in [40.0, 80.0, t_pk_r - 14.0, t_pk_r, t_pk_r + 14.0, t_pk_95, t_pk_4, 210.0, 260.0]]))
+        print(f"  Time-resolved >160 MeV light curves [D1 Steady Drive, purely dynamical] (3-bin ~6h smoothed, norm to L_4pi,pk; peak obs phi={res['obs_phi_deg'][ib_r]:+.1f}d, lam={res['obs_lam_deg'][ib_r]:+.1f}d; 95th-pct phi={res['obs_phi_deg'][i95]:+.1f}d, lam={res['obs_lam_deg'][i95]:+.1f}d):")
         print(f"    {'t [hr]':>7s} | {'L_4pi':>7s} | {'L_pk(ret)':>9s} | {'L_pk(unr)':>9s} | {'L_p95(ret)':>10s} | {'L_polar':>8s}")
         seen_idx = set()
         for th_q in sample_ts:
@@ -823,12 +1046,10 @@ for label, p, wig in p3_configs:
             seen_idx.add(idx_t)
             print(f"    {t_hr[idx_t]:7.1f} | {L4_s[idx_t]:7.3f} | {Lr_s[idx_t]:9.2f} | {Lu_s[idx_t]:9.2f} | {L95_s[idx_t]:10.2f} | {Lpol_s[idx_t]:8.3f}")
 
-# Verify monotonic kinetic beaming with energy (Omega_50 drops from 1 MeV to 500 MeV by >5x, bf rises from 0% to >65%)
-bm_opt = p3_summary["3D Optimal (b_g=0.5, strong drive, static)"]['bm_E']
-assert bm_opt[1]['om50'] > 5.0 * bm_opt[500]['om50']
-assert bm_opt[500]['bf'] > 0.65 and bm_opt[1]['bf'] < 0.05
-# Verify 3D RDKI disruption crushes global f_>160 by >50x
-assert p3_summary["3D Optimal (b_g=0.5, strong drive, static)"]['f160'] / p3_summary["3D RDKI-Disrupted (b_g=0.0, A/d=1.0, strong)"]['f160'] > 50.0
+bm_d1 = p3_summary[p3_configs[0][0]]['bm_E']
+assert bm_d1[1]['om50'] > 5.0 * bm_d1[500]['om50']
+assert bm_d1[500]['bf'] > 0.70
+assert p3_summary[p3_configs[0][0]]['f160'] / p3_summary[p3_configs[2][0]]['f160'] > 200.0
 
 # Theorem 3.2: Macroscopic Multi-Plasmoid Overlap-Dilution Theorem (Exact Campbell Verification)
 print("\nTheorem 3.2 Verification: Macroscopic Multi-Plasmoid Overlap-Dilution Theorem")
@@ -850,9 +1071,6 @@ for N_seg in [1, 3, 10, 30, 100]:
     assert abs(rms_mc - rms_th) / rms_th < 0.03
     print(f"Fragmented uniform (N_seg={N_seg:3d})     | {N_seg:6.1f} | {N_ov:5.2f} | {rms_th:7.3f} | {rms_mc:7.3f} | {np.percentile(R_s,99):5.1f}x | {(1/f_belt)*np.mean(R_s>10)*100:6.2f}%")
 
-# Scale-free ULS2010/Sironi+2016 Poisson plasmoid hierarchy dN/dw = C_N w^-2 on [1/ratio_w, 1]
-# Exact unconditional Campbell theorem: Var(L_obs) / (E[L_obs])^2 = 1 / (p_hit * N_eff) = 1 / N_ov!
-# Exact conditional ratio variance: Var(L_iso/L_4pi) / f_belt^2 = ((1-p_hit)/p_hit) * E[sum L_k^2 / (sum L_k)^2]!
 mc_uv = {}
 for lbl_h, beta_P, ratio_w in [
     ("3D UV Plasmoids (b=2, L/d=1e4)",    2.0, 1e4),
@@ -875,9 +1093,7 @@ for lbl_h, beta_P, ratio_w in [
     hits_k = rng_mc.random(size=(N_tr, M_pl)) < p_hit
     L_obs = np.sum(L_k * hits_k, axis=1)
     L_sum = np.sum(L_k, axis=1)
-    # Unconditional fractional RMS (exact Campbell theorem: 1/sqrt(N_ov)!)
     rms_uncond_mc = float(np.std(L_obs) / np.mean(L_obs))
-    # Conditional normalized ratio R = (L_obs / L_sum) * f_kb1
     R_cond = (L_obs / np.maximum(L_sum, 1e-30)) * f_kb1
     inv_Neff_emp = float(np.mean(np.sum(L_k**2, axis=1) / np.maximum(L_sum**2, 1e-30)))
     rms_cond_th = np.sqrt(((1.0 - p_hit) / p_hit) * inv_Neff_emp)
@@ -889,7 +1105,6 @@ for lbl_h, beta_P, ratio_w in [
     mc_uv[lbl_h] = (p99_c, P10_c)
     print(f"{lbl_h:34s} | {N_eff_th:6.2f} | {N_ov_th:5.2f} | {rms_uncond_th:7.3f} | {rms_uncond_mc:7.3f} | {p99_c:5.1f}x | {P10_c*100:6.2f}%  [cond RMS: {rms_cond_mc:.3f} vs {rms_cond_th:.3f}]")
 
-# Assert scale invariance between L/d = 1e4 and L/d = 1e6!
 assert abs(mc_uv["3D UV Plasmoids (b=2, L/d=1e4)"][0] - mc_uv["3D UV Plasmoids (b=2, L/d=1e6)"][0]) / mc_uv["3D UV Plasmoids (b=2, L/d=1e4)"][0] < 0.03
 
 elapsed = time.time() - T0

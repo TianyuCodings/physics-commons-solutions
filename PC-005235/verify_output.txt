@@ -2,40 +2,41 @@
 VERIFICATION SUITE FOR PC-005235 (alpha-RuCl3 PLANAR THERMAL HALL)
 =======================================================================
 Fundamental scales:
-  rho             = 3777.23 kg/m^3
-  kappa_HQ_2D / T = 4.732156e-13 W/K^2
-  kappa_HQ_3D / T = 0.8246 mW/(K^2 m) [d=5.7389 A], 0.8273 [d=5.72 A]
-  C_ph / T^3      = 22.22 J/(m^3 K^4)  (Bruin SM: 1.22 mJ mol^-1 K^-4)
-  Dhakal speeds   = (837.2, 1484.2, 3577.2) m/s, c_LA/c_TA = 2.4103
+  rho                 = 3777.23 kg/m^3
+  kappa_HQ_2D / T     = 4.732156e-13 W/K^2
+  kappa_HQ_3D / T     = 0.8246 mW/(K^2 m) [d=5.7389 A], 0.8273 [d=5.72 A]
+  C_ph / T^3          = 22.22 J/(m^3 K^4)  (Bruin SM: 1.22 mJ mol^-1 K^-4)
+  Dhakal speeds       = (837.2, 1484.2, 3577.2) m/s, c_LA/c_TA = 2.4103
+  Shragai eta_xzyz    = 3.0e-05 Pa s (B||c, 12 T, 2 K); 1.3e-05 Pa s (55 deg from c, 2 K peak)
 
 -----------------------------------------------------------------------
 SECTION 1: 3D ISOTROPIC QUANTUM KUBO THEOREM & QZS EQ. (49) CORRECTION
 -----------------------------------------------------------------------
   [PASS] Positive Lorentz-force sign check: Om_T=-8.3396e-02, Om_L=+8.3402e-02, -sum(c2*Om)=+4.3443e-03 > 0
   [PASS] QZS Eqs. (47)-(48) verified at generic k: rel_err(L)=7.12e-09, rel_err(T++T-)=6.69e-09
-  [PASS] Exact 3D isotropic theorem at r=2.41:
+  [PASS] Exact 3D isotropic theorem at r=2.41 (matches #11561 R_iso(1/r) to 2.8e-17):
          F_iso^Berry(2.41) = +0.10029550,  F_iso^mono(2.41) = -0.03218371
-         F_iso^tot(2.41)   = +0.06811179  (1/F = 14.68x below Shragai classical!)
-         Brute-force xzyz  = +0.06811179  (rel_err = 2.17e-10)
-         Brute-force E1E1  = +0.13622357  (= 2*F_iso^tot, rel_err = 3.15e-11)
-         Brute-force A1A2  = +2.25e-13  (exact 0)
+         F_iso^tot(2.41)   = +0.06811179  (1/F = 14.68x below Shragai classical)
+         Brute-force xzyz  = +0.06811179  (rel_err = 2.13e-10)
+         Brute-force E1E1  = +0.13622357  (= 2*F_iso^tot, rel_err = 3.28e-11)
+         Brute-force A1A2  = +2.31e-13  (exact 0)
          Bounds (1<=r<inf) : 1/30 = 0.033333 < F_iso^tot(r) <= 7/45 = 0.155556
   [PASS] Qin-Zhou-Shi Eq. (49) correction (g1=1.0, g2=0.7, r=2.41):
          Brute-force QZS   = -1.0262687302
          Corrected Eq.(49) = -1.0262687297  (rel_err = 5.12e-10)
-         Printed Eq.(49)   = +0.0820763787  (WRONG SIGN & MAGNITUDE!)
+         Printed Eq.(49)   = +0.0820763787  (WRONG SIGN & MAGNITUDE)
 
 -----------------------------------------------------------------------
-SECTION 2: TWO-ERROR AUDIT OF DHAKAL ET AL. (2407.00660) 11 T MODEL
+SECTION 2: TWO-ERROR AUDIT OF DHAKAL ET AL. (2407.00660v5) 11 T MODEL
 -----------------------------------------------------------------------
   [PASS] Two-error audit at q = 1e-3 rlu (canonical+diamag == QZS to <1e-7):
          Dhakal published (no W^-1 dW, no A^2): int Om dth = [-8.6919e-22, +8.9282e-22, -4.2007e-23]
          Fix Error 1 only (+W^-1 dW,   no A^2): int Om dth = [-5.7442e-22, +4.3711e-17, -3.7936e-17]
          Exact physical   (+W^-1 dW,   +A^2):   int Om dth = [-9.1281e-23, +4.3710e-17, -3.7936e-17]
          Analytic O(eta^1) TA, LA prediction:              = [      0    , +4.3710e-17, -3.7936e-17]
-         ZA O(eta^3) inflation: Error 1 = 1.51x, Error 2 = 6.29x, Combined = 9.52x!
+         ZA O(eta^3) inflation: Error 1 = 1.51x, Error 2 = 6.29x, Combined = 9.52x
 
-  Exact NON-PERTURBATIVE 2D kappa_xy^ph / (T kappa_Q) for Dhakal 11 T:
+  Exact NON-PERTURBATIVE 2D kappa_xy^ph / (T kappa_Q) for Dhakal 11 T (B || a):
     T(K) |   ZA band  |   TA band  |   LA band  | EXACT TOTAL | Analytic O(eta^1) | Dhakal broken O(eta^3)
     1.5  |   +0.00019 |   -0.02417 |   +0.00870 |    -0.01527 |          -0.01547 |     +0.00153
     2.0  |   +0.00045 |   -0.03223 |   +0.01160 |    -0.02017 |          -0.02062 |     +0.00364
@@ -45,28 +46,99 @@ SECTION 2: TWO-ERROR AUDIT OF DHAKAL ET AL. (2407.00660) 11 T MODEL
    10.0  |   +0.01907 |   -0.16093 |   +0.05798 |    -0.08388 |          -0.10311 |     +0.45451
 
 -----------------------------------------------------------------------
-SECTION 3: S_6/D_3d GROUP THEORY & 3D ANISOTROPIC alpha-RuCl3 KUBO
+SECTION 3: S_6/D_3d GROUP THEORY & FULL 3D TRIGONAL (C14, c13) KUBO
 -----------------------------------------------------------------------
   [PASS] Exact 15D Hall viscosity decomposition: S_6 = 5 A_g + 10 E_g;
          D_3d split of S_6 A_g = 3 A_2g (B_z & B_a^3-3B_aB_b^2) + 2 A_1g (3B_a^2B_b-B_b^3);
-         MPG 2'/m' (B||a) allows 8 (incl. eta_xzyz!), MPG 2/m (B||b) allows 7 (forbids eta_xzyz!).
-  [PASS] All 10 linear-in-B_ab (E_g) tensors give ZERO O(eta^1) 3D k_xy (c14!=0): max C3-orbit residual = 3.03e-08
+         MPG 2'/m' (B||a) allows 8 (incl. eta_xzyz at O(B_a^3)), MPG 2/m (B||b) allows 7 (forbids eta_xzyz).
+  [PASS] Trigonal Christoffel & 1/12th wedge symmetries (M_x, P, C_3z): err=2.73e-14; C14->-C14 evenness err=0.00e+00
+  [PASS] All 10 linear-in-B_ab (E_g) tensors give ZERO O(eta^1) 3D k_xy (C14!=0): max C3-orbit residual = 3.03e-08
   [PASS] c-axis QBT log slope/decade: numeric = 2.11857 vs exact (-c_2'(1) ln 10) = 2.11993
-  [PASS] c-axis Berry flux: hex (c14=0) = +6.26690 (+2pi=+6.28319); trigonal central Dirac (c14!=0) = -3.12743 (-pi=-3.14159)
+  [PASS] c-axis Berry flux: hex (C14=0) = +6.26690 (+2pi=+6.28319); trigonal central Dirac (C14!=0) = -3.12743 (-pi=-3.14159)
+  [PASS] Satellite cone angle (Lebert_IXS, C14=0.5 GPa, c13=0.25 c33): analytic=2.52 deg vs exact=2.52 deg
+  [PASS] Satellite cone angle (Hauspurg_US, C14=0.2 GPa, c13=0.25 c33): analytic=7.63 deg vs exact=7.75 deg
 
-  Full 3D anisotropic alpha-RuCl3 Kubo results for Shragai eta = +3.0e-5 Pa s:
-    Dataset: Lebert_IXS
-      xzyz T= 2.0 K (eta_dim=1.44e-03): F_xzyz=-3.9375, kxy/T=-0.00250 mW/(K^2 m) (-0.304% k_HQ), C_ph/T^3=20.01
-      xzyz T= 5.0 K (eta_dim=3.61e-03): F_xzyz=-2.9276, kxy/T=-0.01163 mW/(K^2 m) (-1.411% k_HQ), C_ph/T^3=20.01
-      xzyz T=10.0 K (eta_dim=7.22e-03): F_xzyz=-2.2135, kxy/T=-0.03519 mW/(K^2 m) (-4.267% k_HQ), C_ph/T^3=20.01
-      E1E1 T= 5.0 K (eta=+3e-5):        F_E1E1=+0.1530, kxy/T=+0.00061 mW/(K^2 m) (+0.0737% k_HQ)
-           Required eta_E1E1 for 100% k_HQ: 3.666e-02 Pa s (1222x) at 5 K; 2.291e-01 Pa s (7637x) at 2 K
-    Dataset: Hauspurg_US
-      xzyz T= 2.0 K (eta_dim=1.14e-03): F_xzyz=-1.7315, kxy/T=-0.00094 mW/(K^2 m) (-0.114% k_HQ), C_ph/T^3=17.14
-      xzyz T= 5.0 K (eta_dim=2.85e-03): F_xzyz=-1.0173, kxy/T=-0.00346 mW/(K^2 m) (-0.420% k_HQ), C_ph/T^3=17.14
-      xzyz T=10.0 K (eta_dim=5.71e-03): F_xzyz=-0.5768, kxy/T=-0.00785 mW/(K^2 m) (-0.952% k_HQ), C_ph/T^3=17.14
-      E1E1 T= 5.0 K (eta=+3e-5):        F_E1E1=+0.1890, kxy/T=+0.00064 mW/(K^2 m) (+0.0780% k_HQ)
-           Required eta_E1E1 for 100% k_HQ: 2.966e-02 Pa s (989x) at 5 K; 1.854e-01 Pa s (6180x) at 2 K
+  [PASS] Trigonal benchmark & convergence checks (assumed c13 = 0.25 c33, T = 2 K, B||c eta = 3.0e-5 Pa s):
+         Lebert   C14=0 -> -3.9376, C14=5 GPa -> +1.1927 (fine/rcap=0.10: +1.1915, rel_diff=9.77e-04)
+         Hauspurg C14=0 -> -1.7316, C14=1 GPa -> +1.4927 (fine/rcap=0.10: +1.4923, rel_diff=2.75e-04)
+
+  2D (C14, c13) trigonal sign map — Lebert_IXS (T=2 K, B||c eta_xzyz=3.0e-5 Pa s):
+    c11=76.49, c12=29.27, c66=23.61, c33=19.98, c44=5.44 GPa
+    Voigt stability: |C14| < 11.33 GPa, |c13| < 32.51 GPa; multicritical c13* (alpha_eff=0) = 22.29 GPa (1.116 c33)
+    c13/c33 (GPa) | alpha_eff/v44 | C14=0.0 | C14=1.0 | C14=2.0 | C14=3.0 | C14=4.0 | C14=5.0 | C14=7.0 | C14^(0) (GPa) | hex ring
+    0.00 ( 0.00) |       +4.6741 |   -4.22 |   -4.05 |   -3.27 |   -2.18 |   -1.15 |   -0.34 |   +0.67 |          5.57 |  41.3 deg
+    0.15 ( 3.00) |       +4.4112 |   -4.07 |   -3.90 |   -3.10 |   -1.96 |   -0.88 |   +0.09 |   +1.46 |          4.91 |  40.4 deg
+    0.25 ( 5.00) |       +4.1729 |   -3.94 |   -3.75 |   -2.93 |   -1.59 |   -0.35 |   +1.19 |   +1.59 |          4.28 |  39.7 deg
+    0.40 ( 7.99) |       +3.7207 |   -3.69 |   -3.28 |   -2.30 |   -0.56 |   +1.55 |   +1.90 |   +1.75 |          3.29 |  38.1 deg
+    0.50 ( 9.99) |       +3.3561 |   -3.48 |   -2.70 |   -1.51 |   +0.86 |   +2.03 |   +2.09 |   +1.85 |          2.67 |  36.6 deg
+    0.65 (12.99) |       +2.7147 |   -3.06 |   -2.13 |   +0.64 |   +2.24 |   +2.39 |   +2.35 |   +2.00 |          1.80 |  33.8 deg
+
+  2D (C14, c13) trigonal sign map — Hauspurg_US (T=2 K, B||c eta_xzyz=3.0e-5 Pa s):
+    c11=37.48, c12=-7.87, c66=22.67, c33=31.77, c44=6.88 GPa
+    Voigt stability: |C14| < 12.49 GPa, |c13| < 21.69 GPa; multicritical c13* (alpha_eff=0) = 12.31 GPa (0.388 c33)
+    c13/c33 (GPa) | alpha_eff/v44 | C14=0.0 | C14=0.2 | C14=0.5 | C14=1.0 | C14=2.0 | C14=5.0 | C14=7.0 | C14^(0) (GPa) | hex ring
+    0.00 ( 0.00) |       +0.9371 |   -2.90 |   -2.87 |   -2.65 |   -1.85 |   +0.30 |   +1.89 |   +1.70 |          1.79 |  49.5 deg
+    0.15 ( 4.76) |       +0.6793 |   -2.36 |   -2.29 |   -1.74 |   -0.00 |   +2.02 |   +2.27 |   +2.22 |          1.00 |  44.9 deg
+    0.25 ( 7.94) |       +0.4339 |   -1.73 |   -1.41 |   +0.07 |   +1.49 |   +2.08 |   +2.57 |   +2.23 |          0.49 |  38.6 deg
+    0.35 (11.12) |       +0.1294 |   -0.88 |   -0.26 |   +0.36 |   +0.97 |   +1.70 |   +2.39 |   +2.37 |          0.31 |  23.5 deg
+    0.45 (14.29) |       -0.2339 |   -1.92 |   -1.74 |   -1.06 |   -0.09 |   +0.97 |   +2.20 |   +2.24 |          1.06 | none
+    0.60 (19.06) |       -0.8893 |   -2.50 |   -2.51 |   -2.31 |   -1.76 |   -0.50 |   +1.37 |   +1.82 |          2.52 | none
+
+  Out-of-plane / tilted-field (B_z != 0) 3D trigonal Kubo estimates (assumed c13 = 0.25 c33):
+    Dataset: Lebert_IXS (c13 = 5.00 GPa assumed)
+      T= 2.0 K, B||c 12 T (3.0e-5):
+        C14=0.0 GPa: F_xzyz=-3.9376, kxy/T=-0.00250 mW/(K^2 m) (-0.304% k_HQ), C_ph/T^3=20.01
+        C14=1.0 GPa: F_xzyz=-3.7542, kxy/T=-0.00240 mW/(K^2 m) (-0.291% k_HQ), C_ph/T^3=20.13
+        C14=3.0 GPa: F_xzyz=-1.5855, kxy/T=-0.00106 mW/(K^2 m) (-0.129% k_HQ), C_ph/T^3=21.10
+        C14=5.0 GPa: F_xzyz=+1.1927, kxy/T=+0.00089 mW/(K^2 m) (+0.108% k_HQ), C_ph/T^3=23.40
+        C14=7.0 GPa: F_xzyz=+1.5934, kxy/T=+0.00142 mW/(K^2 m) (+0.173% k_HQ), C_ph/T^3=28.13
+      T= 2.0 K, 55 deg pk (1.3e-5):
+        C14=0.0 GPa: F_xzyz=-4.8945, kxy/T=-0.00135 mW/(K^2 m) (-0.164% k_HQ), C_ph/T^3=20.01
+        C14=1.0 GPa: F_xzyz=-4.6216, kxy/T=-0.00128 mW/(K^2 m) (-0.155% k_HQ), C_ph/T^3=20.13
+        C14=3.0 GPa: F_xzyz=-1.7086, kxy/T=-0.00050 mW/(K^2 m) (-0.060% k_HQ), C_ph/T^3=21.10
+        C14=5.0 GPa: F_xzyz=+1.5234, kxy/T=+0.00049 mW/(K^2 m) (+0.060% k_HQ), C_ph/T^3=23.40
+        C14=7.0 GPa: F_xzyz=+1.9094, kxy/T=+0.00074 mW/(K^2 m) (+0.090% k_HQ), C_ph/T^3=28.13
+      T= 5.0 K, B||c 12 T (3.0e-5):
+        C14=0.0 GPa: F_xzyz=-2.9276, kxy/T=-0.01163 mW/(K^2 m) (-1.411% k_HQ), C_ph/T^3=20.01
+        C14=1.0 GPa: F_xzyz=-2.8165, kxy/T=-0.01126 mW/(K^2 m) (-1.365% k_HQ), C_ph/T^3=20.13
+        C14=3.0 GPa: F_xzyz=-1.3664, kxy/T=-0.00573 mW/(K^2 m) (-0.694% k_HQ), C_ph/T^3=21.10
+        C14=5.0 GPa: F_xzyz=+0.8365, kxy/T=+0.00389 mW/(K^2 m) (+0.471% k_HQ), C_ph/T^3=23.40
+        C14=7.0 GPa: F_xzyz=+1.2479, kxy/T=+0.00697 mW/(K^2 m) (+0.845% k_HQ), C_ph/T^3=28.13
+      T=10.0 K, B||c 12 T (3.0e-5):
+        C14=0.0 GPa: F_xzyz=-2.2135, kxy/T=-0.03519 mW/(K^2 m) (-4.267% k_HQ), C_ph/T^3=20.01
+        C14=1.0 GPa: F_xzyz=-2.1422, kxy/T=-0.03425 mW/(K^2 m) (-4.153% k_HQ), C_ph/T^3=20.13
+        C14=3.0 GPa: F_xzyz=-1.1604, kxy/T=-0.01945 mW/(K^2 m) (-2.359% k_HQ), C_ph/T^3=21.10
+        C14=5.0 GPa: F_xzyz=+0.5773, kxy/T=+0.01073 mW/(K^2 m) (+1.301% k_HQ), C_ph/T^3=23.40
+        C14=7.0 GPa: F_xzyz=+0.9886, kxy/T=+0.02208 mW/(K^2 m) (+2.678% k_HQ), C_ph/T^3=28.13
+      E1E1 T= 5.0 K, C14=0.0 GPa (eta=3.0e-5): F_E1E1=+0.1530, kxy/T=+0.00061 mW/(K^2 m) (+0.0737% k_HQ)
+      E1E1 T= 5.0 K, C14=5.0 GPa (eta=3.0e-5): F_E1E1=-0.1096, kxy/T=-0.00051 mW/(K^2 m) (-0.0618% k_HQ)
+    Dataset: Hauspurg_US (c13 = 7.94 GPa assumed)
+      T= 2.0 K, B||c 12 T (3.0e-5):
+        C14=0.0 GPa: F_xzyz=-1.7316, kxy/T=-0.00094 mW/(K^2 m) (-0.114% k_HQ), C_ph/T^3=17.14
+        C14=0.5 GPa: F_xzyz=+0.0654, kxy/T=+0.00004 mW/(K^2 m) (+0.004% k_HQ), C_ph/T^3=17.16
+        C14=1.0 GPa: F_xzyz=+1.4927, kxy/T=+0.00082 mW/(K^2 m) (+0.099% k_HQ), C_ph/T^3=17.24
+        C14=3.0 GPa: F_xzyz=+2.2936, kxy/T=+0.00132 mW/(K^2 m) (+0.160% k_HQ), C_ph/T^3=18.05
+        C14=5.0 GPa: F_xzyz=+2.5653, kxy/T=+0.00163 mW/(K^2 m) (+0.197% k_HQ), C_ph/T^3=19.95
+      T= 2.0 K, 55 deg pk (1.3e-5):
+        C14=0.0 GPa: F_xzyz=-2.4638, kxy/T=-0.00058 mW/(K^2 m) (-0.071% k_HQ), C_ph/T^3=17.14
+        C14=0.5 GPa: F_xzyz=+0.1080, kxy/T=+0.00003 mW/(K^2 m) (+0.003% k_HQ), C_ph/T^3=17.16
+        C14=1.0 GPa: F_xzyz=+1.8956, kxy/T=+0.00045 mW/(K^2 m) (+0.055% k_HQ), C_ph/T^3=17.24
+        C14=3.0 GPa: F_xzyz=+2.7119, kxy/T=+0.00067 mW/(K^2 m) (+0.082% k_HQ), C_ph/T^3=18.05
+        C14=5.0 GPa: F_xzyz=+3.0008, kxy/T=+0.00082 mW/(K^2 m) (+0.100% k_HQ), C_ph/T^3=19.95
+      T= 5.0 K, B||c 12 T (3.0e-5):
+        C14=0.0 GPa: F_xzyz=-1.0173, kxy/T=-0.00346 mW/(K^2 m) (-0.420% k_HQ), C_ph/T^3=17.14
+        C14=0.5 GPa: F_xzyz=+0.0528, kxy/T=+0.00018 mW/(K^2 m) (+0.022% k_HQ), C_ph/T^3=17.16
+        C14=1.0 GPa: F_xzyz=+1.0673, kxy/T=+0.00365 mW/(K^2 m) (+0.443% k_HQ), C_ph/T^3=17.24
+        C14=3.0 GPa: F_xzyz=+1.8371, kxy/T=+0.00659 mW/(K^2 m) (+0.799% k_HQ), C_ph/T^3=18.05
+        C14=5.0 GPa: F_xzyz=+2.0909, kxy/T=+0.00828 mW/(K^2 m) (+1.004% k_HQ), C_ph/T^3=19.95
+      T=10.0 K, B||c 12 T (3.0e-5):
+        C14=0.0 GPa: F_xzyz=-0.5768, kxy/T=-0.00785 mW/(K^2 m) (-0.952% k_HQ), C_ph/T^3=17.14
+        C14=0.5 GPa: F_xzyz=+0.0670, kxy/T=+0.00091 mW/(K^2 m) (+0.111% k_HQ), C_ph/T^3=17.16
+        C14=1.0 GPa: F_xzyz=+0.7777, kxy/T=+0.01065 mW/(K^2 m) (+1.291% k_HQ), C_ph/T^3=17.24
+        C14=3.0 GPa: F_xzyz=+1.4961, kxy/T=+0.02145 mW/(K^2 m) (+2.602% k_HQ), C_ph/T^3=18.05
+        C14=5.0 GPa: F_xzyz=+1.7375, kxy/T=+0.02753 mW/(K^2 m) (+3.338% k_HQ), C_ph/T^3=19.95
+      E1E1 T= 5.0 K, C14=0.0 GPa (eta=3.0e-5): F_E1E1=+0.1891, kxy/T=+0.00064 mW/(K^2 m) (+0.0780% k_HQ)
+      E1E1 T= 5.0 K, C14=5.0 GPa (eta=3.0e-5): F_E1E1=-0.5218, kxy/T=-0.00207 mW/(K^2 m) (-0.2506% k_HQ)
 
 -----------------------------------------------------------------------
 SECTION 4: 2D CONSTRICTION TRANSPORT — BEM & BULK-LOOPHOLE FEM BOUNDS
@@ -98,14 +170,14 @@ SECTION 4: 2D CONSTRICTION TRANSPORT — BEM & BULK-LOOPHOLE FEM BOUNDS
       w_FIB=20.0 um, r_dmg=0.5: Enh(rho=0.093)=1.666x, Enh(rho=0.046)=4.100x
 
   4e. Gurzhi Hall viscous length bound:
-      Shragai (3e-5 Pa s, l_ph=15 um): ell_H = 9.39 nm, (ell_H/50 um)^2 = 3.53e-08
-      Dhakal max (4.8e-4, l_ph=50 um): ell_H = 68.60 nm, (ell_H/50 um)^2 = 1.88e-06
+      Shragai scale (3.0e-5 Pa s, l_ph=15 um): ell_H = 9.39 nm, (ell_H/50 um)^2 = 3.53e-08
+      Dhakal max    (4.8e-4 Pa s, l_ph=50 um): ell_H = 68.60 nm, (ell_H/50 um)^2 = 1.88e-06
 
 -----------------------------------------------------------------------
 SECTION 5: XING ET AL. (2410.18342) AUDIT & PLATEAU DEPARTURES
 -----------------------------------------------------------------------
   [PASS] Xing et al. (T=5.0 K, kxx=8 W/(K m)):
-         ell_ph = 5.08 um (v=1700 m/s), 3.46 um (v=2500), 7.20 um (v=1200) << L ~ 1000 um!
+         ell_ph = 5.08 um (v=1700 m/s), 3.46 um (v=2500), 7.20 um (v=1200) << L ~ 1000 um
          Refutes bulk ballistic-phonon breakdown; matches Ye et al. ell_edge-ph ~ kappa_xx * v_f(H)^2 / T^5.
   Ye-Halasz ell(T) = ell(1.8 K)*(1.8/T)^5 from Sample 3 (rho=0.117, D=1 mm, peak at 1.8 K):
          T=1.5 K => ell = 1.3686 mm
@@ -114,12 +186,16 @@ SECTION 5: XING ET AL. (2410.18342) AUDIT & PLATEAU DEPARTURES
          T=3.0 K => ell = 0.0428 mm
          T=5.0 K => ell = 0.0033 mm
 
-  Summary: Classical Shragai vs Exact 3D Isotropic Kubo (eta = 3.0e-5 Pa s, Bruin C_ph/T^3 = 22.22):
-         T= 1.8 K: classical = 0.00057 mW/(K^2 m) (0.069% k_HQ), exact iso = 0.00004 mW/(K^2 m) (0.0047% k_HQ)
-         T= 2.0 K: classical = 0.00071 mW/(K^2 m) (0.086% k_HQ), exact iso = 0.00005 mW/(K^2 m) (0.0058% k_HQ)
-         T= 5.0 K: classical = 0.00441 mW/(K^2 m) (0.535% k_HQ), exact iso = 0.00030 mW/(K^2 m) (0.0364% k_HQ)
-         T=10.0 K: classical = 0.01764 mW/(K^2 m) (2.140% k_HQ), exact iso = 0.00120 mW/(K^2 m) (0.1457% k_HQ)
+  Summary (out-of-plane / tilted B_z != 0 only): Classical Shragai vs Exact 3D Isotropic Kubo (Bruin C_ph/T^3 = 22.22):
+    B||c 12 T (3.0e-5 Pa s):
+      T= 2.0 K: classical = 0.00071 mW/(K^2 m) (0.086% k_HQ), exact iso = 0.00005 mW/(K^2 m) (0.0058% k_HQ)
+      T= 5.0 K: classical = 0.00441 mW/(K^2 m) (0.535% k_HQ), exact iso = 0.00030 mW/(K^2 m) (0.0364% k_HQ)
+      T=10.0 K: classical = 0.01764 mW/(K^2 m) (2.140% k_HQ), exact iso = 0.00120 mW/(K^2 m) (0.1457% k_HQ)
+    55 deg peak (1.3e-5 Pa s):
+      T= 2.0 K: classical = 0.00031 mW/(K^2 m) (0.037% k_HQ), exact iso = 0.00002 mW/(K^2 m) (0.0025% k_HQ)
+      T= 5.0 K: classical = 0.00191 mW/(K^2 m) (0.232% k_HQ), exact iso = 0.00013 mW/(K^2 m) (0.0158% k_HQ)
+      T=10.0 K: classical = 0.00765 mW/(K^2 m) (0.927% k_HQ), exact iso = 0.00052 mW/(K^2 m) (0.0632% k_HQ)
 
 =======================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 15.5 s (exit code 0).
+ALL VERIFICATION ASSERTIONS PASSED in 59.4 s (exit code 0).
 =======================================================================
