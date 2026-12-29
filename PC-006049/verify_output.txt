@@ -1,48 +1,62 @@
-============================================================================================
-1. EXACT ANALYTICAL GRADIENT VERIFICATION & PUBLISHED BENCHMARKS
-============================================================================================
+==============================================================================================
+1. ANALYTICAL GRADIENT VERIFICATION & PUBLISHED BENCHMARKS (BAO, RSD, ACT DR6 & PLANCK PR4)
+==============================================================================================
   WEC/NEC grad rel err : wb=1.24e-09, wbc=1.18e-09, max_u=5.15e-08
   quint+  grad rel err : y0=3.45e-12, max_v=3.37e-07
   DESI DR2 BAO-only LCDM: Om=0.2972 (pub 0.2975+/-0.0086), h*rd=101.55 (pub 101.54+/-0.73), chi2=10.28 (pub 10.2)
-  DESI DR1 fid fs8 check: max |pred - pub| = 0.0012 (pred=[0.4722, 0.4732, 0.4607, 0.4398, 0.3944, 0.375])
+  DESI DR1 fid fs8 check: max |pred - pub| = 0.0001 (pred=[0.4722, 0.4732, 0.4607, 0.4398, 0.3944, 0.375])
+  SN-only LCDM Om check : Pantheon+=0.3314+/-0.0182(pub 0.334), DES-Dovekie=0.3302+/-0.0153(pub 0.330), Union3=0.3558+/-0.0270(pub 0.356), DESY5=0.3518+/-0.0168(pub 0.352)
+  Lensing C_L^kk validation:
+    Raw s8-norm vs CAMB FFP10 (L=10..1200)           : max |err| = 2.65% (explains need for CAMB ratio-anchor)
+    FFP10-anchored vs indep CAMB cosmo2017 (L<=700)  : max |err| = 0.15% (L<=1200: 0.94%)
+    ACT test_act.py (cosmo2017) chi2                 : ACT10=14.01(14.06), ACT13=17.45(17.66), AP19=20.94(21.07), AP22=24.11(24.40)
+    Planck PR4 unit test (tests_pr4lensing.py)       : chi2 = 8.425 (CAMB target 8.368)
+    Planck PR4 (9 bins, Planck18 ref)                : A_lens = 1.0032+/-0.0241, chi2 = 8.50 (pub 1.004+/-0.024, chi2=8.5)
+    ACT DR6 baseline unmarg (10 bins, Planck18 ref)  : A_lens = 1.0163+/-0.0235 (pub 1.013+/-0.023)
+    ACT+Planck PR4 baseline CMBmarg (19 bins)        : A_lens = 1.0082+/-0.0206, chi2 = 19.88
 
-============================================================================================
-2. EXACT INFINITE-DIMENSIONAL VARIATIONAL BOUNDS & PROBE-SPLIT (DESI DR2 + CMB + SNe)
-============================================================================================
+==============================================================================================
+2. NUMERICAL VARIATIONAL BOUNDS & PROBE-SPLIT (DESI DR2 + CMB + SNe, DISTANCE-ONLY)
+==============================================================================================
 
 --- CMB prior: DESI_CamSpec_early (cmb_desi) ---
 SN Sample    | AlgThaw  tCPL(-1) quint+   WEC      NEC      CPL      Flex8    | Gap(q+) Gap(W)  | WEC (dB,dC,dS)        | CPL (dB,dC,dS)       
-None         |    -0.47    -0.50    -0.51    -0.53    -0.53    -7.87   -11.39 |   +7.36   +7.34 | (-1.35,+0.82, +0.00) | (-4.36,-3.51, +0.00)
-Pantheon+    |    -3.45    -4.13    -6.75    -7.20    -7.20    -7.48   -16.05 |   +0.72   +0.27 | (-2.36,+1.83, -6.68) | (-2.66,-2.13, -2.69)
-DES-Dovekie  |    -7.33    -7.69    -8.50    -8.51    -8.51   -10.68   -17.68 |   +2.18   +2.17 | (-2.13,+1.46, -7.84) | (-3.07,-2.22, -5.39)
-Union3       |    -7.80    -8.33   -10.17   -10.31   -10.31   -13.67   -18.70 |   +3.49   +3.36 | (-2.21,+1.62, -9.72) | (-4.20,-2.70, -6.77)
-DESY5        |   -14.44   -14.75   -15.53   -15.60   -15.60   -17.86   -24.02 |   +2.33   +2.26 | (-2.90,+1.87,-14.56) | (-4.50,-1.93,-11.44)
+None         |    -0.47    -0.50    -0.51    -0.53    -0.53    -7.87   -11.39 |   +7.36   +7.34 | (-1.35,+0.82, +0.00) | (-4.36,-3.51, +0.00) | WEC H0=68.04, u0=0.323 | F8[0.6-0.8]=0.41,[1.6-3]=0.21
+Pantheon+    |    -3.45    -4.13    -6.75    -7.20    -7.20    -7.48   -16.05 |   +0.72   +0.27 | (-2.36,+1.83, -6.68) | (-2.66,-2.13, -2.69) | WEC H0=65.47, u0=0.289 | F8[0.6-0.8]=0.39,[1.6-3]=0.20
+DES-Dovekie  |    -7.33    -7.69    -8.50    -8.51    -8.51   -10.68   -17.68 |   +2.18   +2.17 | (-2.13,+1.46, -7.84) | (-3.07,-2.22, -5.39) | WEC H0=66.93, u0=0.308 | F8[0.6-0.8]=0.38,[1.6-3]=0.20
+Union3       |    -7.80    -8.33   -10.17   -10.31   -10.31   -13.67   -18.70 |   +3.49   +3.36 | (-2.21,+1.62, -9.72) | (-4.20,-2.70, -6.77) | WEC H0=66.19, u0=0.298 | F8[0.6-0.8]=0.40,[1.6-3]=0.20
+DESY5        |   -14.44   -14.75   -15.53   -15.60   -15.60   -17.86   -24.02 |   +2.33   +2.26 | (-2.90,+1.87,-14.56) | (-4.50,-1.93,-11.44) | WEC H0=66.40, u0=0.301 | F8[0.6-0.8]=0.39,[1.6-3]=0.20
 
 --- CMB prior: Plik_ACT_DR6 (cmb_bh) ---
 SN Sample    | AlgThaw  tCPL(-1) quint+   WEC      NEC      CPL      Flex8    | Gap(q+) Gap(W)  | WEC (dB,dC,dS)        | CPL (dB,dC,dS)       
-None         |      ---      ---    -0.37    -0.38    -0.38    -9.67   -13.02 |   +9.30   +9.29 | (-1.23,+0.85, +0.00) | (-4.78,-4.89, +0.00)
-Pantheon+    |      ---      ---    -6.62    -7.10    -7.10    -8.74   -17.63 |   +2.12   +1.63 | (-2.56,+2.13, -6.67) | (-3.02,-3.05, -2.67)
-DES-Dovekie  |      ---      ---    -8.54    -8.55    -8.55   -12.13   -19.30 |   +3.59   +3.58 | (-2.25,+1.71, -8.01) | (-3.48,-3.15, -5.50)
-Union3       |      ---      ---   -10.07   -10.20   -10.20   -15.26   -20.30 |   +5.20   +5.06 | (-2.30,+1.86, -9.77) | (-4.68,-3.77, -6.81)
-DESY5        |      ---      ---   -15.60   -15.66   -15.66   -19.44   -25.71 |   +3.85   +3.78 | (-3.10,+2.23,-14.78) | (-5.06,-2.77,-11.62)
+None         |      ---      ---    -0.37    -0.38    -0.38    -9.67   -13.02 |   +9.30   +9.29 | (-1.23,+0.85, +0.00) | (-4.78,-4.89, +0.00) | WEC H0=68.04, u0=0.323 | F8[0.6-0.8]=0.41,[1.6-3]=0.19
+Pantheon+    |      ---      ---    -6.62    -7.10    -7.10    -8.74   -17.63 |   +2.12   +1.63 | (-2.56,+2.13, -6.67) | (-3.02,-3.05, -2.67) | WEC H0=65.45, u0=0.288 | F8[0.6-0.8]=0.39,[1.6-3]=0.18
+DES-Dovekie  |      ---      ---    -8.54    -8.55    -8.55   -12.13   -19.30 |   +3.59   +3.58 | (-2.25,+1.71, -8.01) | (-3.48,-3.15, -5.50) | WEC H0=66.90, u0=0.308 | F8[0.6-0.8]=0.39,[1.6-3]=0.18
+Union3       |      ---      ---   -10.07   -10.20   -10.20   -15.26   -20.30 |   +5.20   +5.06 | (-2.30,+1.86, -9.77) | (-4.68,-3.77, -6.81) | WEC H0=66.17, u0=0.298 | F8[0.6-0.8]=0.40,[1.6-3]=0.18
+DESY5        |      ---      ---   -15.60   -15.66   -15.66   -19.44   -25.71 |   +3.85   +3.78 | (-3.10,+2.23,-14.78) | (-5.06,-2.77,-11.62) | WEC H0=66.37, u0=0.301 | F8[0.6-0.8]=0.39,[1.6-3]=0.18
 
-============================================================================================
-3. CONTINUUM REFINEMENT (M=65..235), FULL [0, z_*] (z<=1089), MULTI-START & HIGH-z AdS
-============================================================================================
+  KKT summary (all 10 runs): WEC max|act_psi|=1.87e-04, min(psi)=-3.13e-06 | quint+ max KKT=2.23e-05, min BB=97.5% | max|NEC-WEC|=4.55e-13
+
+==============================================================================================
+3. CONTINUUM REFINEMENT (M=65..235), FULL [0, z_*] (z<=1089), EXPANDED MULTI-START & AdS
+==============================================================================================
   Coarse   M=65   (M= 65): None WEC=14.4414 (z_max=0.510) | Union3 WEC=33.0886 (z_max=0.510)
   Fiducial M=120  (M=120): None WEC=14.4414 (z_max=0.510) | Union3 WEC=33.0886 (z_max=0.510)
   Fine     M=235  (M=235): None WEC=14.4414 (z_max=0.510) | Union3 WEC=33.0886 (z_max=0.510)
   High-z z<=100   (M=139): None WEC=14.4414 (z_max=0.510) | Union3 WEC=33.0886 (z_max=0.510)
   Full   z<=1089  (M=159): None WEC=14.4414 (z_max=0.510) | Union3 WEC=33.0886 (z_max=0.510)
-  Multi-start NEC (6 random starts incl. u0<0) Union3     : ref=33.0886, best_rand=33.0886 (diff=-0.00000)
-  Multi-start NEC (6 random starts incl. u0<0) DES-Dovekie: ref=1641.5687, best_rand=1641.5687 (diff=-0.00000)
+  Multi-start (10 NEC incl. u0<0, 6 quint+, 6 CPL) None       : NEC=-0.00000, quint+=+0.00000, CPL=+0.00000
+  Multi-start (10 NEC incl. u0<0, 6 quint+, 6 CPL) Pantheon+  : NEC=+0.00000, quint+=+0.00000, CPL=+0.00000
+  Multi-start (10 NEC incl. u0<0, 6 quint+, 6 CPL) DES-Dovekie: NEC=-0.00000, quint+=+0.00000, CPL=+0.00000
+  Multi-start (10 NEC incl. u0<0, 6 quint+, 6 CPL) Union3     : NEC=-0.00000, quint+=-0.00000, CPL=+0.00000
+  Multi-start (10 NEC incl. u0<0, 6 quint+, 6 CPL) DESY5      : NEC=-0.00000, quint+=+0.00000, CPL=+0.00000
   High-z NEC-violating AdS [None       ]: WEC(<1.5)+const(>=1.5) u>=0: -4.50(u=+0.19) vs AdS: -4.51(u=+0.19) | WEC(<3)+AdS(>=3): -5.31(u=-0.56, vs CPL=+2.56)
   High-z NEC-violating AdS [DES-Dovekie]: WEC(<1.5)+const(>=1.5) u>=0:-12.20(u=+0.19) vs AdS:-12.20(u=+0.19) | WEC(<3)+AdS(>=3):-13.05(u=-0.53, vs CPL=-2.37)
   High-z NEC-violating AdS [Union3     ]: WEC(<1.5)+const(>=1.5) u>=0:-14.28(u=+0.19) vs AdS:-14.28(u=+0.19) | WEC(<3)+AdS(>=3):-15.13(u=-0.56, vs CPL=-1.47)
 
-============================================================================================
+==============================================================================================
 4. SUPERNOVA SYSTEMATICS: ANALYTICAL LOW-z STEP Delta m_B, z > 0.1 EXCISION & SUB-zmin LOCK
-============================================================================================
+==============================================================================================
   Pantheon+   [cmb_desi] (+free dmB): dmB=+0.0169+/-0.0105 (1.6sig, dL=-2.54) | WEC=-4.68, CPL=-5.25, Gap=+0.57
   Pantheon+   [cmb_desi] (z > 0.1   ): WEC=-3.60, CPL=-6.14, Gap=+2.54
   DES-Dovekie [cmb_desi] (+free dmB): dmB=+0.0359+/-0.0121 (3.0sig, dL=-8.62) | WEC=-0.44, CPL=-2.81, Gap=+2.37
@@ -55,9 +69,9 @@ DESY5        |      ---      ---   -15.60   -15.66   -15.66   -19.44   -25.71 | 
   Union3      [cmb_bh  ] (+free dmB z<=0.101): dmB=+0.0409+/-0.0156 (2.6sig, dL=-6.88) | WEC=-3.43, CPL=-8.93, Gap=+5.50
   Pantheon+ lock du=0 (z<=0.0101): WEC dLCDM=-6.03, Gap vs CPL=+1.45 (was +0.27)
 
-============================================================================================
+==============================================================================================
 5. DESI DR2 LEAVE-ONE-BIN-OUT & DR1 -> DR2 EVOLUTION
-============================================================================================
+==============================================================================================
   Drop BGS (0.295)        | BAO+CMB: WEC=-0.73, CPL= -8.42, Gap=+7.70 | +Dovekie: WEC= -8.52, CPL=-10.84, Gap=+2.32
   Drop LRG1 (0.510)       | BAO+CMB: WEC=-0.00, CPL= -7.22, Gap=+7.22 | +Dovekie: WEC= -8.38, CPL=-11.44, Gap=+3.06
   Drop LRG2 (0.706)       | BAO+CMB: WEC=-0.02, CPL= -3.78, Gap=+3.77 | +Dovekie: WEC= -7.27, CPL= -7.86, Gap=+0.59
@@ -71,56 +85,100 @@ DESY5        |      ---      ---   -15.60   -15.66   -15.66   -19.44   -25.71 | 
     DR1+Union3     : WEC= -8.98, CPL=-11.58, Gap=+2.61 (DR2 Gap=+3.36)
     DR1+DESY5      : WEC=-13.50, CPL=-15.20, Gap=+1.70 (DR2 Gap=+2.26)
 
-============================================================================================
+==============================================================================================
 6. CMB LIKELIHOOD & OMEGA_M(TAU) PHASE TRANSITION
-============================================================================================
+==============================================================================================
   SPA (tau=0.051, wm=0.14332+/-0.00091)      | NoSN       :+11.77  Pantheon+  :+3.99  DES-Dovekie:+5.73  Union3     :+7.50  DESY5      :+5.94
   SPA-no-tau (tau=0.076, 0.14170+/-0.00124)  | NoSN       :+4.78  Pantheon+  :-1.47  DES-Dovekie:+0.34  Union3     :+1.13  DESY5      :+0.34
   High-tau P-ACT (tau=0.11, 0.1396+/-0.0010) | NoSN       :+1.06  Pantheon+  :-3.79  DES-Dovekie:-2.22  Union3     :-2.21  DESY5      :-2.47
+  --- DESI DR2 Eq. (A.1) label check: true Lemos-Lewis (2302.12911) wbc=0.141436 (wm=0.14208) ---
+    None       : WEC= -0.72, CPL= -6.45, Gap=+5.73 (full margestats Gap=+5.68, verbatim Eq.A1 Gap=+7.34)
+    Pantheon+  : WEC= -7.62, CPL= -6.80, Gap=-0.82 (full margestats Gap=-0.84, verbatim Eq.A1 Gap=+0.27)
+    DES-Dovekie: WEC= -8.86, CPL= -9.89, Gap=+1.03 (full margestats Gap=+0.99, verbatim Eq.A1 Gap=+2.17)
+    Union3     : WEC=-10.68, CPL=-12.66, Gap=+1.97 (full margestats Gap=+1.93, verbatim Eq.A1 Gap=+3.36)
+    DESY5      : WEC=-16.06, CPL=-17.12, Gap=+1.06 (full margestats Gap=+1.02, verbatim Eq.A1 Gap=+2.26)
+    Pantheon+ lock du=0 (z<=0.0101, true LL): WEC=-6.44, Gap=+0.36
 
-============================================================================================
-7. LINEAR GROWTH f*sigma_8, CMB LENSING & COHERENT-TAU JOINT RE-OPTIMIZATION
-============================================================================================
-  --- 7a. CMB Lensing & Growth Predictions at Distance-Only Optima (DESI DR2 + cmb_desi) ---
-    +None       : WEC dC100= -3.04% vs CPL dC100= +1.26% (diff= -4.30%) | DESI dfs8=[-4.59%,-1.19%]
-    +Pantheon+  : WEC dC100= -3.18% vs CPL dC100= -0.30% (diff= -2.89%) | DESI dfs8=[-3.02%,-2.17%]
-    +DES-Dovekie: WEC dC100= -2.92% vs CPL dC100= +0.13% (diff= -3.05%) | DESI dfs8=[-3.20%,-1.75%]
-    Multi-L CMB lensing WEC-CPL split (DES-Dovekie): L=40:-2.79%, L=100:-3.05%, L=200:-3.50%, L=400:-3.89%
-    +Union3     : WEC dC100= -3.15% vs CPL dC100= +0.54% (diff= -3.69%) | DESI dfs8=[-3.85%,-2.29%]
-    +DESY5      : WEC dC100= -2.96% vs CPL dC100= +0.26% (diff= -3.23%) | DESI dfs8=[-3.37%,-1.70%]
+==============================================================================================
+7. FULL ACT DR6 + PLANCK PR4 LENSING BANDPOWERS, RSD GROWTH & COHERENT-TAU RE-OPTIMIZATION
+==============================================================================================
+  --- 7a. Distance-Only Optima Evaluated Against Full Official Lensing Bandpowers ---
+    +None        | fix(sig0.006) W-C: ACT10:+4.23(+3.51)  PR4_9:+2.14(+1.70)  AP19:+4.31(+3.24)  AP22:+5.33(+4.14) | DESI dfs8=[-4.59%,-1.19%]
+    +Pantheon+   | fix(sig0.006) W-C: ACT10:+3.84(+3.20)  PR4_9:+2.45(+1.96)  AP19:+4.36(+3.30)  AP22:+5.06(+3.93) | DESI dfs8=[-3.02%,-2.17%]
+    +DES-Dovekie | fix(sig0.006) W-C: ACT10:+3.63(+3.02)  PR4_9:+2.15(+1.71)  AP19:+3.97(+3.00)  AP22:+4.70(+3.64) | DESI dfs8=[-3.20%,-1.75%]
+      DES-Dovekie bin-by-bin (WEC/CPL-1)% ACT (L=53..701) : [-2.8, -2.95, -3.18, -3.43, -3.67, -3.88, -4.07, -4.24, -4.41, -4.58]
+      DES-Dovekie bin-by-bin (WEC/CPL-1)% PR4 (L=28..377) : [-2.7, -2.85, -3.08, -3.33, -3.54, -3.71, -3.84, -3.96, -4.06]
+      Sensitivity (DES-Dovekie AP19, sig_tau=0.006): base=+3.00 | Halofit-w(z) diff=+0.0019 | NL-dt diff=-0.0150 | lin-ratio=+2.87 | CamSpec-As/ns=+3.51
+    +Union3      | fix(sig0.006) W-C: ACT10:+4.25(+3.54)  PR4_9:+2.47(+1.97)  AP19:+4.61(+3.48)  AP22:+5.49(+4.26) | DESI dfs8=[-3.85%,-2.29%]
+    +DESY5       | fix(sig0.006) W-C: ACT10:+3.77(+3.13)  PR4_9:+2.21(+1.77)  AP19:+4.11(+3.10)  AP22:+4.87(+3.78) | DESI dfs8=[-3.37%,-1.70%]
     PPF vs smooth [BAO+CMB CPL     w0=-0.45, wa=-1.63]: k=0.005(fs8:0.0115%,Phi:0.0172%), k=0.02(L~100 fs8:0.0007%,Phi:0.0010%), k=0.10(RSD fs8:0.0000%)
     PPF vs smooth [DES-Dovekie CPL w0=-0.82, wa=-0.64]: k=0.005(fs8:0.0075%,Phi:0.0102%), k=0.02(L~100 fs8:0.0005%,Phi:0.0006%), k=0.10(RSD fs8:0.0000%)
-    Self-consistent CMB tau->omega_m closure: tau=0.051+/-0.006 -> wm=0.14313 (SPA pub 0.14332), tau=0.110+/-0.006 -> wm=0.14000 (High-tau pub 0.13960)
-  --- 7b. Coherent-tau Joint Optimization (separate RSD, zero overlap double-counting) ---
-    [+CMBL (sig_tau=0.006)]
-      +None       : WEC= -0.09, CPL=-10.27 | JOINT GAP=+10.18
-      +Pantheon+  : WEC= -6.14, CPL= -9.36 | JOINT GAP=+3.22
-      +DES-Dovekie: WEC= -7.79, CPL=-12.58 | JOINT GAP=+4.79
-      +Union3     : WEC= -9.40, CPL=-15.77 | JOINT GAP=+6.37
-      +DESY5      : WEC=-14.62, CPL=-19.59 | JOINT GAP=+4.98
-      +Pantheon+ (lock z<=0.0101): WEC= -4.31, CPL= -9.36 | JOINT GAP=+5.06
-    [+CMBL + DESI_DR1_fs8 (sig_tau=0.006)]
-      +None       : WEC= -0.04, CPL=-10.61 | JOINT GAP=+10.58
-      +Pantheon+  : WEC= -5.95, CPL= -9.70 | JOINT GAP=+3.75
-      +DES-Dovekie: WEC= -7.72, CPL=-12.94 | JOINT GAP=+5.22
-      +Union3     : WEC= -9.27, CPL=-16.12 | JOINT GAP=+6.86
-      +DESY5      : WEC=-14.51, CPL=-19.91 | JOINT GAP=+5.40
-    [+CMBL + SDSS_DR16_fs8 (sig_tau=0.006)]
-      +None       : WEC= -0.03, CPL= -9.27 | JOINT GAP=+9.24
-      +Pantheon+  : WEC= -4.70, CPL= -9.79 | JOINT GAP=+5.10
-      +DES-Dovekie: WEC= -7.10, CPL=-13.02 | JOINT GAP=+5.92
-      +Union3     : WEC= -8.19, CPL=-15.66 | JOINT GAP=+7.47
-      +DESY5      : WEC=-13.63, CPL=-19.77 | JOINT GAP=+6.14
-    [+CMBL (sig_tau=0.010)]
-      +None       : WEC= -0.19, CPL= -9.48 | JOINT GAP=+9.29
-      +Pantheon+  : WEC= -6.46, CPL= -8.73 | JOINT GAP=+2.27
-      +DES-Dovekie: WEC= -7.99, CPL=-11.95 | JOINT GAP=+3.96
-      +Union3     : WEC= -9.66, CPL=-15.08 | JOINT GAP=+5.42
-      +DESY5      : WEC=-14.90, CPL=-19.02 | JOINT GAP=+4.12
-    [+free dmB + CMBL (sig_tau=0.006)]
-      DES-Dovekie (+free dmB + CMBL): WEC= -0.15, CPL= -5.04 | JOINT GAP=+4.89
-      DESY5       (+free dmB + CMBL): WEC= -1.59, CPL= -6.71 | JOINT GAP=+5.12
+    Self-consistent CMB tau->omega_m closure (19-bin AP19): tau=0.051 -> wm=0.14296 (SPA pub 0.14332), tau=0.110 -> wm=0.14013 (High-tau pub 0.13960)
+    Self-consistent CMB tau->omega_m closure (true LL wbc): tau=0.051 -> wm=0.14250, tau=0.110 -> wm=0.13969
+  --- 7b. Coherent-tau Joint Optimization Directly Against Official Lensing Bandpowers ---
+    [+ACT+Planck PR4 baseline (19 bins, sig_tau=0.006)]
+      +None       : WEC= -0.09, CPL=-10.16 | JOINT GAP=+10.06
+      +Pantheon+  : WEC= -6.13, CPL= -9.29 | JOINT GAP=+3.16
+      +DES-Dovekie: WEC= -7.79, CPL=-12.51 | JOINT GAP=+4.72
+      +Union3     : WEC= -9.39, CPL=-15.69 | JOINT GAP=+6.29
+      +DESY5      : WEC=-14.62, CPL=-19.52 | JOINT GAP=+4.90
+      +Pantheon+ (lock z<=0.0101): WEC= -4.30, CPL= -9.29 | JOINT GAP=+5.00
+    [+ACT+Planck PR4 baseline (19 bins, sig_tau=0.010)]
+      +None       : WEC= -0.17, CPL= -9.47 | JOINT GAP=+9.30
+      +Pantheon+  : WEC= -6.41, CPL= -8.76 | JOINT GAP=+2.35
+      +DES-Dovekie: WEC= -7.96, CPL=-11.97 | JOINT GAP=+4.01
+      +Union3     : WEC= -9.61, CPL=-15.09 | JOINT GAP=+5.48
+      +DESY5      : WEC=-14.87, CPL=-19.03 | JOINT GAP=+4.17
+    [+ACT DR6 baseline alone  (10 bins, sig_tau=0.006)]
+      +None       : WEC= -0.11, CPL=-10.50 | JOINT GAP=+10.39
+      +Pantheon+  : WEC= -6.19, CPL= -9.39 | JOINT GAP=+3.20
+      +DES-Dovekie: WEC= -7.81, CPL=-12.66 | JOINT GAP=+4.86
+      +Union3     : WEC= -9.43, CPL=-15.90 | JOINT GAP=+6.47
+      +DESY5      : WEC=-14.64, CPL=-19.68 | JOINT GAP=+5.05
+    [+Planck PR4 alone        ( 9 bins, sig_tau=0.006)]
+      +None       : WEC= -0.20, CPL= -9.06 | JOINT GAP=+8.86
+      +Pantheon+  : WEC= -6.49, CPL= -8.52 | JOINT GAP=+2.03
+      +DES-Dovekie: WEC= -8.01, CPL=-11.70 | JOINT GAP=+3.68
+      +Union3     : WEC= -9.68, CPL=-14.77 | JOINT GAP=+5.10
+      +DESY5      : WEC=-14.94, CPL=-18.76 | JOINT GAP=+3.83
+    [+ACT+Planck PR4 extended (22 bins, sig_tau=0.006)]
+      +None       : WEC= -0.06, CPL=-10.82 | JOINT GAP=+10.76
+      +Pantheon+  : WEC= -5.98, CPL= -9.69 | JOINT GAP=+3.71
+      +DES-Dovekie: WEC= -7.68, CPL=-12.94 | JOINT GAP=+5.26
+      +Union3     : WEC= -9.27, CPL=-16.20 | JOINT GAP=+6.92
+      +DESY5      : WEC=-14.46, CPL=-19.92 | JOINT GAP=+5.46
+    [+ACT+Planck (19 bins) + DESI DR1 fs8 (sig_tau=0.006)]
+      +None       : WEC= -0.04, CPL=-10.51 | JOINT GAP=+10.48
+      +Pantheon+  : WEC= -5.93, CPL= -9.64 | JOINT GAP=+3.70
+      +DES-Dovekie: WEC= -7.71, CPL=-12.87 | JOINT GAP=+5.16
+      +Union3     : WEC= -9.26, CPL=-16.04 | JOINT GAP=+6.78
+      +DESY5      : WEC=-14.50, CPL=-19.84 | JOINT GAP=+5.34
+    [+ACT+Planck (19 bins) + SDSS DR16 fs8 (sig_tau=0.006)]
+      +None       : WEC= -0.03, CPL= -9.19 | JOINT GAP=+9.16
+      +Pantheon+  : WEC= -4.68, CPL= -9.74 | JOINT GAP=+5.06
+      +DES-Dovekie: WEC= -7.09, CPL=-12.96 | JOINT GAP=+5.87
+      +Union3     : WEC= -8.17, CPL=-15.58 | JOINT GAP=+7.41
+      +DESY5      : WEC=-13.62, CPL=-19.71 | JOINT GAP=+6.09
+    [+free dmB + ACT+Planck PR4 baseline (19 bins, sig_tau=0.006)]
+      DES-Dovekie (+free dmB + AP19): WEC= -0.14, CPL= -4.98 | JOINT GAP=+4.84
+      DESY5       (+free dmB + AP19): WEC= -1.58, CPL= -6.63 | JOINT GAP=+5.05
+    [Grid refinement check: M=22 vs nested M=65 on AP19, sig_tau=0.006]
+      +None       : M=22 Gap=+10.0639, M=65 Gap=+10.0626 (diff=-0.00128)
+      +Pantheon+  : M=22 Gap=+3.1599, M=65 Gap=+3.1599 (diff=+0.00000)
+      +DES-Dovekie: M=22 Gap=+4.7209, M=65 Gap=+4.7181 (diff=-0.00279)
+    [+ACT+Planck PR4 baseline (19 bins, sig_tau=0.006, true Lemos-Lewis wbc=0.141436)]
+      +None       : WEC= -0.16, CPL= -9.01 | JOINT GAP=+8.84
+      +Pantheon+  : WEC= -6.42, CPL= -8.63 | JOINT GAP=+2.21
+      +DES-Dovekie: WEC= -8.00, CPL=-11.79 | JOINT GAP=+3.78
+      +Union3     : WEC= -9.62, CPL=-14.81 | JOINT GAP=+5.20
+      +DESY5      : WEC=-14.92, CPL=-18.85 | JOINT GAP=+3.93
+    [+ACT+Planck PR4 baseline (19 bins, sig_tau=0.010, true Lemos-Lewis wbc=0.141436)]
+      +None       : WEC= -0.28, CPL= -8.26 | JOINT GAP=+7.98
+      +Pantheon+  : WEC= -6.72, CPL= -8.09 | JOINT GAP=+1.37
+      +DES-Dovekie: WEC= -8.21, CPL=-11.23 | JOINT GAP=+3.02
+      +Union3     : WEC= -9.87, CPL=-14.18 | JOINT GAP=+4.31
+      +DESY5      : WEC=-15.21, CPL=-18.34 | JOINT GAP=+3.14
 
-============================================================================================
-ALL VERIFICATION ASSERTIONS PASSED CLEANLY in 58.0s!
-============================================================================================
+==============================================================================================
+ALL VERIFICATION ASSERTIONS PASSED CLEANLY in 179.1s!
+==============================================================================================

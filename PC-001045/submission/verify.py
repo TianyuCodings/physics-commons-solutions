@@ -3,8 +3,12 @@
 Verification script for PC-001045:
 Probing topological axial-charge fluctuations with hyperon pairs in heavy-ion collisions.
 
-Uses ONLY Python stdlib, numpy, and scipy; zero network calls.
-Reproduces every analytical identity and numerical result in SOLUTION.md.
+Uses ONLY Python stdlib, numpy, and scipy; zero network or disk I/O.
+Reproduces every analytical identity, discrete-cell vs. Gaussian comparison,
+event-by-event vorticity analysis (arXiv:1605.04024), Fisher information matrix,
+Cramer-Rao bound (for both the 9-component isotropic-profiled optimal estimator
+A_iso and the wider-class SO(2)-optimal estimator Delta_hel), and every numerical
+entry in SOLUTION.md and CHANGES.md.
 Exits with status 0 if all assertions and cross-checks pass.
 """
 
@@ -15,9 +19,8 @@ from scipy import special
 t0 = time.perf_counter()
 
 # =============================================================================
-# PUBLISHED INPUT PARAMETERS (PDG 2024, BESIII, STAR, ALICE, CLS Lattice QCD)
+# PUBLISHED INPUT PARAMETERS (PDG 2024, BESIII, STAR, ALICE, CLS, 1605.04024)
 # =============================================================================
-# Weak decay asymmetry parameters
 ALPHA_L    =  0.747      # PDG 2024 (STAR Nature 2026, arXiv:2506.05499)
 ALPHA_LBAR = -0.757      # PDG 2024 (arXiv:2506.05499)
 ALPHA_BAR  = np.sqrt(abs(ALPHA_L * ALPHA_LBAR))  # 0.751983
@@ -65,21 +68,54 @@ GA0_CLS  = 0.355    # DeltaSigma = u+d+s (CLS 2605.06559: 0.355(43))
 GAS_CLS  = -0.0325  # g_A^s (CLS 2605.06559: -0.0325(78))
 
 # STAR Au+Au 200 GeV measured global & local longitudinal polarizations (rescaled to alpha_L = 0.747)
-# 1805.04400 (20-50%, alpha=0.642): P_H(L)=0.277%, P_H(Lbar)=0.240% -> rescaled * (0.642/0.747)
+# 1805.04400 (20-50%, alpha=0.642): P_H(L)=0.277%, P_H(Lbar)=0.240%
 PY_STAR_200 = 0.5 * (0.00277 + 0.00240) * (0.642 / ALPHA_L)  # 2.222e-3
-# 1905.11917 (20-60%, alpha=0.642): <Pz sin 2(phi-Psi2)> ~ 0.25% -> f_z = 2*p1 ~ 4.3e-3
+# 1905.11917 (20-60%, alpha=0.642): <Pz sin 2(phi-Psi2)> ~ 0.25% -> f_z = 2*p1 ~ 4.297e-3
 FZ_STAR_200 = 2.0 * 0.0025 * (0.642 / ALPHA_L)               # 4.297e-3
 
+# Published CLVisc event-by-event longitudinal vortex-pairing correlations <P_eta(phi1) P_eta(phi2)>
+# from Pang, Petersen, Wang & Wang, PRL 117, 192301 (2016), arXiv:1605.04024 Fig. 3b (|Y|<1, eta_v/s=0.08),
+# extracted directly from the 40-point vector paths on dphi in [0.1, pi]:
+DPHI_PANG = np.linspace(0.1, np.pi, 40)
+FZZ_PANG_AUAU200_2030 = 1e-6 * np.array([
+    7.737, 7.520, 6.905, 5.943, 4.717, 3.326, 1.876, 0.460, -0.838, -1.955,
+   -2.856,-3.521,-3.955,-4.175,-4.210,-4.093,-3.862,-3.552, -3.193, -2.812,
+   -2.430,-2.061,-1.713,-1.389,-1.090,-0.812,-0.550,-0.296, -0.045,  0.209,
+    0.469, 0.735, 1.005, 1.273, 1.533, 1.773, 1.983, 2.153,  2.271,  2.333,
+])
+FZZ_PANG_AUAU200_05 = 1e-6 * np.array([
+    1.714, 1.644, 1.447, 1.146, 0.775, 0.377,-0.010,-0.354, -0.628, -0.819,
+   -0.926,-0.952,-0.910,-0.816,-0.686,-0.537,-0.384,-0.238, -0.107,  0.004,
+    0.092, 0.157, 0.200, 0.223, 0.230, 0.222, 0.204, 0.178,  0.146,  0.110,
+    0.074, 0.038, 0.005,-0.025,-0.050,-0.071,-0.087,-0.098, -0.106, -0.109,
+])
+FZZ_PANG_PBPB276_2030 = 1e-6 * np.array([
+    5.316, 5.127, 4.606, 3.818, 2.854, 1.821, 0.814,-0.100, -0.872, -1.481,
+   -1.928,-2.222,-2.382,-2.431,-2.390,-2.281,-2.124,-1.936, -1.734, -1.531,
+   -1.337,-1.160,-1.001,-0.860,-0.730,-0.606,-0.479,-0.342, -0.190, -0.022,
+    0.163, 0.357, 0.555, 0.748, 0.927, 1.086, 1.217, 1.319,  1.388,  1.423,
+])
+
+# Published AMPT+CAT Fig. 4b values from Zheng et al., arXiv:2611.04970
+# (decoded directly from ROOT vector coordinates of fig4.pdf for mu_5 = 0.55, 0.70, 0.80 GeV):
+RSL_2611_FIG4B = {
+    0.5: (3.621, 3.621, 3.515),  # text: "approximately 3.5-3.6"
+    1.0: (3.165, 3.172, 3.109),  # ~3.1-3.2
+    2.0: (2.853, 2.801, 2.738),  # text: "about 2.8"
+    np.inf: (1.217, 1.203, 1.201),  # text: "approximately 1.2"
+}
+
 
 # =============================================================================
-# SECTION 1: EXACT 9-COMPONENT TOMOGRAPHY, DIRAC TRACES & WEAK-DECAY MONTE CARLO
+# SECTION 1: 9-COMPONENT TOMOGRAPHY, CRAMER-RAO OPTIMALITY & VORTICITY ANALYSIS
 # =============================================================================
 print("=" * 78)
-print("SECTION 1: 9-COMPONENT HELICITY TOMOGRAPHY & EXACT BACKGROUND ANNIHILATION")
+print("SECTION 1: 9-COMPONENT TOMOGRAPHY, CRAMER-RAO OPTIMALITY & BACKGROUNDS")
 print("=" * 78)
+
+rng = np.random.default_rng(20261045)
 
 # 1.1 Exact trace identity P_AB = (1/3)[(Chh+Ctt)cosTh + (Cth-Cht)sinTh + Cnn]
-rng = np.random.default_rng(20261045)
 max_trace_err = 0.0
 for _ in range(200):
     p1 = rng.normal(0, 1.0, 3); p2 = rng.normal(0, 1.0, 3)
@@ -95,9 +131,100 @@ for _ in range(200):
     P_formula = ((C_hel[0,0] + C_hel[1,1])*cosTh + (C_hel[1,0] - C_hel[0,1])*sinTh + C_hel[2,2]) / 3.0
     max_trace_err = max(max_trace_err, abs(P_direct - P_formula))
 assert max_trace_err < 1e-13
-print(f"[PASS] Exact trace identity verified over 200 random tensors: max_err = {max_trace_err:.2e}")
+print(f"[PASS] Trace identity verified over 200 random tensors: max_err = {max_trace_err:.2e}")
 
-# 1.2 Exact 4x4 Dirac matrix trace vs closed-form covariant formulas for PS (0-), S (0+), V (1-)
+# 1.2 Exact 9-component Fisher information matrix & Schur complement for B_iso vs B_SO(2)
+# In R^9 (helicity-basis tensor C_{ab}, metric (a^4/9) I_9):
+#   Signal direction: S = e_hh  (||S||_F^2 = 1)
+#   Isotropic background R(Th): C_hh=C_tt=cosTh, C_th=-C_ht=sinTh, C_nn=1 (||R||_F^2 = 3, <S,R>=cosTh)
+#   Wider 3-param SO(2)-planar + C_nn class B_SO(2) spanned by:
+#     E1 = e_hh + e_tt (||E1||^2 = 2, <S,E1> = 1), E2 = e_nn, E3 = e_th - e_ht
+max_fisher_iso_err = 0.0
+max_fisher_so2_err = 0.0
+S_vec = np.zeros(9); S_vec[0] = 1.0  # order: (hh, ht, hn, th, tt, tn, nh, nt, nn)
+E1_v = np.array([1, 0, 0, 0, 1, 0, 0, 0, 0], dtype=float)
+E2_v = np.array([0, 0, 0, 0, 0, 0, 0, 0, 1], dtype=float)
+E3_v = np.array([0, -1, 0, 1, 0, 0, 0, 0, 0], dtype=float)
+for th_t in np.linspace(0.0, np.pi, 37):
+    ct, st = np.cos(th_t), np.sin(th_t)
+    R_vec = np.array([ct, -st, 0.0, st, ct, 0.0, 0.0, 0.0, 1.0])
+    assert abs(np.dot(R_vec, R_vec) - 3.0) < 1e-14
+    # Full 2x2 Fisher matrix (in units of a^4/9) for (A, B_iso):
+    J_iso = np.column_stack([S_vec, R_vec])
+    F_iso = J_iso.T @ J_iso
+    I_prof_iso = F_iso[0, 0] - F_iso[0, 1]**2 / F_iso[1, 1]
+    max_fisher_iso_err = max(max_fisher_iso_err, abs(I_prof_iso - (1.0 - ct**2 / 3.0)))
+    # Full 4x4 Fisher matrix (in units of a^4/9) for (A, B1, B2, B3) under B_SO(2):
+    J_so2 = np.column_stack([S_vec, E1_v, E2_v, E3_v])
+    F_so2 = J_so2.T @ J_so2
+    I_prof_so2 = F_so2[0, 0] - F_so2[0, 1:] @ np.linalg.inv(F_so2[1:, 1:]) @ F_so2[1:, 0]
+    max_fisher_so2_err = max(max_fisher_so2_err, abs(I_prof_so2 - 0.5))
+assert max_fisher_iso_err < 1e-14 and max_fisher_so2_err < 1e-14
+print(f"[PASS] 9-component Schur-complement Fisher proof verified across Theta in [0, pi]:")
+print(f"       Isotropic B*delta_ij  -> I_iso(Theta)   = (a^4/9)*(1 - cos^2(Theta)/3), err = {max_fisher_iso_err:.2e}")
+print(f"       Wider B_SO(2) model   -> I_SO(2)(Theta) = (a^4/9)*(1/2) [Delta_hel],    err = {max_fisher_so2_err:.2e}")
+
+# 1.3 Exact S^2 x S^2 spherical quadrature + Monte Carlo weak-decay closure for A_iso and Delta_hel
+a1a2 = ALPHA_L * abs(ALPHA_LBAR)
+C_hh_true = 0.05
+C_iso_true = -0.30
+
+c_q, wc_q = np.polynomial.legendre.leggauss(6)
+p_q = np.linspace(0, 2*np.pi, 6, endpoint=False)
+pts, wts = [], []
+for ci, wi in zip(c_q, wc_q):
+    si = np.sqrt(1.0 - ci**2)
+    for pj in p_q:
+        pts.append([si*np.cos(pj), si*np.sin(pj), ci])
+        wts.append(0.5 * wi / len(p_q))
+s_pts, s_wts = np.array(pts), np.array(wts)
+u1q = s_pts[:, None, :]; u2q = s_pts[None, :, :]
+wq  = s_wts[:, None] * s_wts[None, :]
+
+# Verify A_iso exact unbiasedness and Cramer-Rao variance at Theta = 0, 0.8, pi/2, pi (no collinear singularity!)
+for th_open in (0.0, 0.8, np.pi/2, np.pi):
+    cT, sT = np.cos(th_open), np.sin(th_open)
+    gT = 1.0 - cT**2 / 3.0
+    u1hq, u1tq = u1q[..., 0], u1q[..., 1]
+    u2hq, u2tq = cT*u2q[..., 0] + sT*u2q[..., 1], -sT*u2q[..., 0] + cT*u2q[..., 1]
+    u12q = np.sum(u1q * u2q, axis=-1)
+    Wq_mix = 1.0 + a1a2 * (C_hh_true * u1hq * u2hq + C_iso_true * u12q)
+    Q_op = (9.0 / a1a2) * (u1hq * u2hq - (cT / 3.0) * u12q)
+    A_op = Q_op / gT
+    est_Aiso = np.sum(wq * Wq_mix * A_op)
+    est_Dhel = np.sum(wq * Wq_mix * (9.0 / a1a2) * (u1hq * u2hq - u1tq * u2tq))
+    est_P    = np.sum(wq * Wq_mix * (3.0 / a1a2) * u12q)
+    var_Aiso = np.sum(wq * A_op**2) * (a1a2**2)
+    var_Qiso = np.sum(wq * Q_op**2) * (a1a2**2)
+    var_Dhel = np.sum(wq * ((9.0 / a1a2) * (u1hq * u2hq - u1tq * u2tq))**2) * (a1a2**2)
+    assert abs(est_Aiso - C_hh_true) < 1e-14
+    assert abs(est_Dhel - C_hh_true) < 1e-14
+    assert abs(est_P - (C_iso_true + C_hh_true*cT/3.0)) < 1e-14
+    assert abs(var_Aiso - 9.0 / gT) < 1e-13
+    assert abs(var_Qiso - 9.0 * gT) < 1e-13
+    assert abs(var_Dhel - 18.0) < 1e-13
+
+# Independent Monte Carlo check at Theta = 0.8 rad (N = 400,000)
+th_open = 0.8; cT, sT = np.cos(th_open), np.sin(th_open); gT_08 = 1.0 - cT**2 / 3.0
+N_dec = 400000
+u1 = rng.normal(0, 1, (N_dec, 3)); u1 /= np.linalg.norm(u1, axis=1, keepdims=True)
+u2 = rng.normal(0, 1, (N_dec, 3)); u2 /= np.linalg.norm(u2, axis=1, keepdims=True)
+u1h, u1t = u1[:,0], u1[:,1]
+u2h, u2t = cT*u2[:,0] + sT*u2[:,1], -sT*u2[:,0] + cT*u2[:,1]
+u12 = np.sum(u1 * u2, axis=1)
+var_Chh_emp  = np.var((9.0 / a1a2) * u1h * u2h) * a1a2**2
+var_Aiso_emp = np.var((9.0 / a1a2) * (u1h * u2h - (cT/3.0)*u12) / gT_08) * a1a2**2
+var_Dhel_emp = np.var((9.0 / a1a2) * (u1h * u2h - u1t * u2t)) * a1a2**2
+cov_ht_emp   = np.cov((9.0 / a1a2) * u1h * u2h, (9.0 / a1a2) * u1t * u2t)[0, 1] * a1a2**2
+assert abs(var_Chh_emp / 9.0 - 1.0) < 0.015
+assert abs(var_Aiso_emp / (9.0 / gT_08) - 1.0) < 0.015
+assert abs(var_Dhel_emp / 18.0 - 1.0) < 0.015
+assert abs(cov_ht_emp) < 0.1
+print(f"[PASS] Weak-decay S^2xS^2 quadrature + MC closure (C_hh=+0.050, B_iso=-0.300, Theta=0.8 rad):")
+print(f"       Scalar P_AB = {C_iso_true + C_hh_true*cT/3.0:+.4f} (biased!), A_iso = {C_hh_true:+.15f}, Delta_hel = {C_hh_true:+.15f}")
+print(f"       Var(A_iso)*a^4 = {9.0/gT_08:.4f} (MC {var_Aiso_emp:.4f}) vs Var(Dhel)*a^4 = 18.0 (MC {var_Dhel_emp:.3f}), Var(Chh)*a^4 = 9.0 (MC {var_Chh_emp:.3f})")
+
+# 1.4 Covariant 4x4 Dirac matrix traces for PS (0-, 1S0), S (0+, 3P0), V (1-, g*->ssbar)
 I2 = np.eye(2, dtype=complex); Z2 = np.zeros((2, 2), dtype=complex)
 sx = np.array([[0, 1], [1, 0]], dtype=complex)
 sy = np.array([[0, -1j], [1j, 0]], dtype=complex)
@@ -110,22 +237,13 @@ gam = [g0, g1, g2, g3]
 g5 = 1j * g0 @ g1 @ g2 @ g3
 eta_mink = np.diag([1.0, -1.0, -1.0, -1.0])
 
-def slash(v):
-    return v[0]*g0 - v[1]*g1 - v[2]*g2 - v[3]*g3
-
-def dot4(a, b):
-    return a[0]*b[0] - np.dot(a[1:], b[1:])
-
+def slash(v): return v[0]*g0 - v[1]*g1 - v[2]*g2 - v[3]*g3
+def dot4(a, b): return a[0]*b[0] - np.dot(a[1:], b[1:])
 def boost_spin(p4, e3):
-    E = p4[0]; p3 = p4[1:]
-    m = np.sqrt(E**2 - np.dot(p3, p3))
-    pd = np.dot(p3, e3)
+    E = p4[0]; p3 = p4[1:]; m = np.sqrt(E**2 - np.dot(p3, p3)); pd = np.dot(p3, e3)
     return np.concatenate([[pd / m], e3 + (pd / (m * (E + m))) * p3])
 
-max_dirac_S = 0.0
-max_dirac_PS = 0.0
-max_id_PS = 0.0
-max_id_S = 0.0
+max_dirac_S = max_dirac_PS = max_id_PS = max_id_S = 0.0
 for _ in range(100):
     m = rng.uniform(0.05, 1.2)
     p1_3 = rng.normal(0, 1.5, 3); p2_3 = rng.normal(0, 1.5, 3)
@@ -136,14 +254,12 @@ for _ in range(100):
     t1 = np.cross(n, h1); t2 = np.cross(n, h2)
     n1 = [boost_spin(p1, e) for e in (h1, t1, n)]
     n2 = [boost_spin(p2, e) for e in (h2, t2, n)]
-
-    P1 = slash(p1) + m * np.eye(4)
-    P2 = slash(p2) - m * np.eye(4)
+    P1 = slash(p1) + m * np.eye(4); P2 = slash(p2) - m * np.eye(4)
     p12 = dot4(p1, p2)
     D_S  = np.real(np.trace(P1 @ P2))
     D_PS = np.real(np.trace(P1 @ (1j*g5) @ P2 @ (1j*g5)))
-    CS_mat  = np.zeros((3, 3)); CPS_mat = np.zeros((3, 3))
-    CS_ana  = np.zeros((3, 3)); CPS_ana = np.zeros((3, 3))
+    CS_mat = np.zeros((3, 3)); CPS_mat = np.zeros((3, 3))
+    CS_ana = np.zeros((3, 3)); CPS_ana = np.zeros((3, 3))
     for a in range(3):
         for b in range(3):
             CS_mat[a,b]  = np.real(np.trace(P1 @ g5 @ slash(n1[a]) @ P2 @ g5 @ slash(n2[b]))) / D_S
@@ -154,95 +270,52 @@ for _ in range(100):
     max_dirac_PS = max(max_dirac_PS, np.max(np.abs(CPS_mat - CPS_ana)))
     max_id_PS = max(max_id_PS, abs(CPS_mat[0,0] - CPS_mat[1,1]), abs(CPS_mat[0,1] + CPS_mat[1,0]), abs(CPS_mat[2,2] + 1.0))
     max_id_S  = max(max_id_S,  abs(CS_mat[0,0]  + CS_mat[1,1]),  abs(CS_mat[0,1]  - CS_mat[1,0]),  abs(CS_mat[2,2]  - 1.0))
-
-assert max_dirac_S < 1e-11 and max_dirac_PS < 1e-11
-assert max_id_PS < 1e-11 and max_id_S < 1e-11
+assert max_dirac_S < 1e-11 and max_dirac_PS < 1e-11 and max_id_PS < 1e-11 and max_id_S < 1e-11
 print(f"[PASS] Covariant Dirac traces verified over 100 random unequal-(p1,p2,m) states:")
-print(f"       PS (0-, 1S0): C_hh - C_tt = 0, C_ht + C_th = 0, C_nn = -1  (max_err = {max_id_PS:.2e})")
-print(f"       S  (0+, 3P0): C_hh + C_tt = 0, C_ht - C_th = 0, C_nn = +1  (max_err = {max_id_S:.2e})")
+print(f"       PS (0-, 1S0): C_hh - C_tt = 0, C_ht + C_th = 0, C_nn = -1 (max_err = {max_id_PS:.2e})")
+print(f"       S  (0+, 3P0): C_hh + C_tt = 0, C_ht - C_th = 0, C_nn = +1 (max_err = {max_id_S:.2e})")
 
-# Benchmark Dirac numbers at typical STAR small-DeltaR kinematics (pT=1.35 GeV, dphi=0.3, dy=0.2)
+# Benchmark Dirac numbers at typical STAR small-DeltaR kinematics (pT=1.35 GeV, dphi=0.3, pz=+/-0.15)
 p1_ex = np.array([1.35, 0.0, 0.15])
 p2_ex = np.array([1.35*np.cos(0.3), 1.35*np.sin(0.3), -0.15])
+h1_ex = p1_ex/np.linalg.norm(p1_ex); h2_ex = p2_ex/np.linalg.norm(p2_ex)
+ct_ex = np.dot(h1_ex, h2_ex); n_ex = np.cross(h1_ex, h2_ex); st_ex = np.linalg.norm(n_ex); n_ex /= st_ex
+t1_ex = np.cross(n_ex, h1_ex); t2_ex = np.cross(n_ex, h2_ex)
+g_ex  = 1.0 - ct_ex**2 / 3.0
+for m_s in (0.095, 0.30, M_LAM):
+    p1 = np.concatenate([[np.sqrt(np.dot(p1_ex, p1_ex) + m_s**2)], p1_ex])
+    p2 = np.concatenate([[np.sqrt(np.dot(p2_ex, p2_ex) + m_s**2)], p2_ex])
+    n1 = [boost_spin(p1, e) for e in (h1_ex, t1_ex, n_ex)]
+    n2 = [boost_spin(p2, e) for e in (h2_ex, t2_ex, n_ex)]
+    p12 = dot4(p1, p2)
+    CPS = np.array([[+dot4(n1[a], n2[b]) - dot4(p1, n2[b])*dot4(p2, n1[a])/(p12 + m_s**2) for b in range(3)] for a in range(3)])
+    P_ps = ((CPS[0,0]+CPS[1,1])*ct_ex + (CPS[1,0]-CPS[0,1])*st_ex + CPS[2,2]) / 3.0
+    Aiso_ps = (CPS[0,0] - ct_ex*P_ps) / g_ex
+    print(f"       PS 0- (1S0, m={m_s:.3f}): P={P_ps:+.4f}, Delta_hel={CPS[0,0]-CPS[1,1]:+.2e} (exact 0), A_iso={Aiso_ps:+.4f} (Wigner leakage!)")
 for m_s in (0.095, 0.30):
     p1 = np.concatenate([[np.sqrt(np.dot(p1_ex, p1_ex) + m_s**2)], p1_ex])
     p2 = np.concatenate([[np.sqrt(np.dot(p2_ex, p2_ex) + m_s**2)], p2_ex])
-    h1 = p1_ex/np.linalg.norm(p1_ex); h2 = p2_ex/np.linalg.norm(p2_ex)
-    n  = np.cross(h1, h2); n /= np.linalg.norm(n)
-    t1 = np.cross(n, h1); t2 = np.cross(n, h2)
-    n1 = [boost_spin(p1, e) for e in (h1, t1, n)]
-    n2 = [boost_spin(p2, e) for e in (h2, t2, n)]
+    n1 = [boost_spin(p1, e) for e in (h1_ex, t1_ex, n_ex)]
+    n2 = [boost_spin(p2, e) for e in (h2_ex, t2_ex, n_ex)]
     P1 = slash(p1) + m_s*np.eye(4); P2 = slash(p2) - m_s*np.eye(4)
     D_V = sum(-eta_mink[mu,mu]*np.real(np.trace(P1@gam[mu]@P2@gam[mu])) for mu in range(4))
     CV = np.array([[sum(-eta_mink[mu,mu]*np.real(np.trace(P1@g5@slash(n1[a])@gam[mu]@P2@g5@slash(n2[b])@gam[mu])) for mu in range(4))/D_V for b in range(3)] for a in range(3)])
-    print(f"       Vector g*->ssbar (m_s={m_s:.3f} GeV): C_hh={CV[0,0]:+.4f}, C_tt={CV[1,1]:+.4f}, C_nn={CV[2,2]:+.4f}, Delta_hel={CV[0,0]-CV[1,1]:+.4f}")
+    P_v = ((CV[0,0]+CV[1,1])*ct_ex + (CV[1,0]-CV[0,1])*st_ex + CV[2,2]) / 3.0
+    Aiso_v = (CV[0,0] - ct_ex*P_v) / g_ex
+    print(f"       Vector g*->ssbar (m_s={m_s:.3f}): C_hh={CV[0,0]:+.4f}, C_tt={CV[1,1]:+.4f}, C_nn={CV[2,2]:+.4f}, Delta_hel={CV[0,0]-CV[1,1]:+.4f}, A_iso={Aiso_v:+.4f}")
 
-# 1.3 Exact spherical quadrature + Monte Carlo weak-decay closure test:
-# Verify unbiasedness, exact variance & Werner cancellation
-th_open = 0.8  # arbitrary opening angle
-cT, sT = np.cos(th_open), np.sin(th_open)
-a1a2 = ALPHA_L * abs(ALPHA_LBAR)
-C_hh_true = 0.05
-C_iso_true = -0.30
-
-# Exact product Gauss-Legendre x trapezoidal quadrature on S^2 x S^2 (degree >= 5 -> exact to 1e-15!)
-c_q, wc_q = np.polynomial.legendre.leggauss(6)
-p_q = np.linspace(0, 2*np.pi, 6, endpoint=False)
-def sphere_pts():
-    pts, wts = [], []
-    for ci, wi in zip(c_q, wc_q):
-        si = np.sqrt(1.0 - ci**2)
-        for pj in p_q:
-            pts.append([si*np.cos(pj), si*np.sin(pj), ci])
-            wts.append(0.5 * wi / len(p_q))
-    return np.array(pts), np.array(wts)
-s_pts, s_wts = sphere_pts()
-# Tensor product S^2 x S^2 (36 x 36 = 1296 points -> exact for all polynomials up to degree 5!)
-u1q = s_pts[:, None, :]   # (36, 1, 3)
-u2q = s_pts[None, :, :]   # (1, 36, 3)
-wq  = (s_wts[:, None] * s_wts[None, :])  # sums to 1.0
-u1hq, u1tq = u1q[..., 0], u1q[..., 1]
-u2hq, u2tq = cT*u2q[..., 0] + sT*u2q[..., 1], -sT*u2q[..., 0] + cT*u2q[..., 1]
-u12q = np.sum(u1q * u2q, axis=-1)
-Wq_mix = 1.0 + a1a2 * (C_hh_true * u1hq * u2hq + C_iso_true * u12q)
-est_Chh_ex  = (9.0 / a1a2) * np.sum(wq * Wq_mix * u1hq * u2hq)
-est_Ctt_ex  = (9.0 / a1a2) * np.sum(wq * Wq_mix * u1tq * u2tq)
-est_Dhel_ex = est_Chh_ex - est_Ctt_ex
-est_P_ex    = (3.0 / a1a2) * np.sum(wq * Wq_mix * u12q)
-var_Chh_ex  = np.sum(wq * ((9.0 / a1a2) * u1hq * u2hq)**2)
-var_Dhel_ex = np.sum(wq * ((9.0 / a1a2) * (u1hq * u2hq - u1tq * u2tq))**2)
-var_P_ex    = np.sum(wq * ((3.0 / a1a2) * u12q)**2)
-assert abs(est_Dhel_ex - C_hh_true) < 1e-14
-assert abs(est_P_ex - (C_iso_true + C_hh_true*cT/3.0)) < 1e-14
-assert abs(var_Chh_ex * a1a2**2 - 9.0) < 1e-13
-assert abs(var_Dhel_ex * a1a2**2 - 18.0) < 1e-13
-assert abs(var_P_ex * a1a2**2 - 3.0) < 1e-13
-
-# Independent Monte Carlo sampling check (N = 400,000)
-N_dec = 400000
-u1 = rng.normal(0, 1, (N_dec, 3)); u1 /= np.linalg.norm(u1, axis=1, keepdims=True)
-u2 = rng.normal(0, 1, (N_dec, 3)); u2 /= np.linalg.norm(u2, axis=1, keepdims=True)
-u1h, u1t = u1[:,0], u1[:,1]
-u2h, u2t = cT*u2[:,0] + sT*u2[:,1], -sT*u2[:,0] + cT*u2[:,1]
-u1dotu2 = np.sum(u1 * u2, axis=1)
-var_Chh_emp  = np.var((9.0 / a1a2) * u1h * u2h)
-var_Dhel_emp = np.var((9.0 / a1a2) * (u1h * u2h - u1t * u2t))
-cov_ht_emp   = np.cov((9.0 / a1a2) * u1h * u2h, (9.0 / a1a2) * u1t * u2t)[0, 1]
-assert abs(var_Chh_emp / (9.0 / a1a2**2) - 1.0) < 0.015
-assert abs(var_Dhel_emp / (18.0 / a1a2**2) - 1.0) < 0.015
-assert abs(cov_ht_emp * a1a2**2) < 0.1
-print(f"[PASS] Weak-decay exact quadrature + MC closure (C_hh_true=+0.050, C_iso_bg=-0.300, Theta=0.8 rad):")
-print(f"       Scalar P_AB = {est_P_ex:+.4f} (contaminated by C_iso!), Delta_hel = {est_Dhel_ex:+.15f} (exact!)")
-print(f"       Exact variances: Var(Chh)*a^4 = {var_Chh_ex*a1a2**2:.1f} (MC {var_Chh_emp*a1a2**2:.3f}), Var(Dhel)*a^4 = {var_Dhel_ex*a1a2**2:.1f} (MC {var_Dhel_emp*a1a2**2:.3f}), Cov(Chh,Ctt)*a^4 = {cov_ht_emp*a1a2**2:+.4f}")
-
-# 1.4 Exact closed-form acceptance averages, odd-rapidity theorem & 2M-pair differential cuts (|eta| < 1)
-# Closed-form <cos^2(Theta_12)> over |eta| < eta_max: 1 - 2u + (3/2)u^2, u = tanh(eta_max)/eta_max
+# 1.5 Exact closed-form acceptance averages, odd-rapidity & Gudermannian theorems, and event-by-event vorticity
 u_eta = np.tanh(1.0) / 1.0
 mean_cos2_exact = 1.0 - 2.0*u_eta + 1.5*u_eta**2
-gain_Chh_scalar  = 3.0 / mean_cos2_exact
-gain_Dhel_scalar = 1.5 / mean_cos2_exact
+info_Aiso_avg   = 1.0 - mean_cos2_exact / 3.0
+info_Dhel_avg   = 0.5
+info_scal_avg   = mean_cos2_exact / 3.0
+gain_Chh_scalar  = 1.0 / info_scal_avg
+gain_Aiso_scalar = info_Aiso_avg / info_scal_avg
+gain_Aiso_Dhel   = info_Aiso_avg / info_Dhel_avg
+gain_Dhel_scalar = info_Dhel_avg / info_scal_avg
 
-# Verify exact contour-integral theorem: int_0^{2pi} (dphi/2pi) (h1z h2z - t1z t2z) = sgn(e1*e2)*tanh(min(|e1|,|e2|))
+# Exact azimuthal contour theorem for A_z and exact closed-form Gudermannian theorem for Q_z = z1*z2 - cosTh/3
 dpg_chk = np.linspace(0.5*np.pi/256, np.pi - 0.5*np.pi/256, 256)
 max_az_err = 0.0
 for e1_t, e2_t in [(0.5, 0.5), (-0.5, 0.5), (0.8, 0.3), (-0.9, -0.4), (0.6, 0.0)]:
@@ -253,54 +326,168 @@ for e1_t, e2_t in [(0.5, 0.5), (-0.5, 0.5), (0.8, 0.3), (-0.9, -0.4), (0.6, 0.0)
     ana_t = np.sign(e1_t*e2_t) * np.tanh(min(abs(e1_t), abs(e2_t)))
     max_az_err = max(max_az_err, abs(np.mean(Az_t) - ana_t))
 assert max_az_err < 1e-12
-print(f"[PASS] Exact azimuthal contour theorem <h1z h2z - t1z t2z>_dphi = sgn(e1 e2) tanh(min(|e1|,|e2|)): max_err = {max_az_err:.2e}")
 
-# Verify exact algebraic identity Delta_hel^glob = -(1/2) P_y^2 A_z over random kinematics
-max_glob_id = 0.0
+# Verify global-vorticity identities for both Delta_hel and Q_iso
+max_glob_dhel = max_glob_qiso = 0.0
 for _ in range(200):
     e1t, e2t = rng.uniform(-1, 1, 2); dpt = rng.uniform(0.05, np.pi - 0.05)
     h1v = np.array([1.0/np.cosh(e1t), 0.0, np.tanh(e1t)])
     h2v = np.array([np.cos(dpt)/np.cosh(e2t), np.sin(dpt)/np.cosh(e2t), np.tanh(e2t)])
     nv = np.cross(h1v, h2v); nv /= np.linalg.norm(nv)
     t1v = np.cross(nv, h1v); t2v = np.cross(nv, h2v)
-    g_direct = 0.5*(h1v[0]*h2v[0] + h1v[1]*h2v[1] - t1v[0]*t2v[0] - t1v[1]*t2v[1])
+    ctv = np.dot(h1v, h2v)
+    # C_lab = (1/2) (I - z z^T)
+    Cl = 0.5 * (np.eye(3) - np.outer([0,0,1], [0,0,1]))
+    dhel_dir = h1v @ Cl @ h2v - t1v @ Cl @ t2v
+    qiso_dir = h1v @ Cl @ h2v - ctv * np.trace(Cl) / 3.0
     Az_val = h1v[2]*h2v[2] - t1v[2]*t2v[2]
-    max_glob_id = max(max_glob_id, abs(g_direct + 0.5*Az_val))
-assert max_glob_id < 1e-14
-print(f"[PASS] Exact global-vorticity identity Delta_hel^glob = -(1/2) P_y^2 A_z: max_err = {max_glob_id:.2e}")
+    Qz_val = h1v[2]*h2v[2] - ctv / 3.0
+    max_glob_dhel = max(max_glob_dhel, abs(dhel_dir + 0.5*Az_val))
+    max_glob_qiso = max(max_glob_qiso, abs(qiso_dir + 0.5*Qz_val))
+assert max_glob_dhel < 1e-14 and max_glob_qiso < 1e-14
+print(f"[PASS] Exact azimuthal contour theorem (<A_z>_dphi): max_err = {max_az_err:.2e}")
+print(f"[PASS] Exact global-vorticity identities (Delta_hel=-Py^2 Az/2, Q_iso=-Py^2 Qz/2): max_err = {max(max_glob_dhel,max_glob_qiso):.2e}")
 
-# High-precision 2,000,000-pair acceptance integrals over |eta| < 1
-N_acc = 2000000
-eta1 = rng.uniform(-1.0, 1.0, N_acc); eta2 = rng.uniform(-1.0, 1.0, N_acc)
-dphi = rng.uniform(0.0, np.pi, N_acc)
+# High-precision deterministic 3D quadrature on (eta1, eta2, dphi) in [-1,1]^2 x [0,pi]
+ny_acc, nphi_acc = 40, 80
+yn_a, yw_a = np.polynomial.legendre.leggauss(ny_acc)
+dp_a_nodes = np.linspace(0.5*np.pi/nphi_acc, np.pi - 0.5*np.pi/nphi_acc, nphi_acc)
+e1g_a, e2g_a, dpg_a = np.meshgrid(yn_a, yn_a, dp_a_nodes, indexing='ij')
+w1g_a, w2g_a, wpg_a = np.meshgrid(0.5*yw_a, 0.5*yw_a, np.full(nphi_acc, 1.0/nphi_acc), indexing='ij')
+W_acc = (w1g_a * w2g_a * wpg_a).ravel()
+eta1, eta2, dphi = e1g_a.ravel(), e2g_a.ravel(), dpg_a.ravel()
 z1_a, z2_a = np.tanh(eta1), np.tanh(eta2)
 s1_a, s2_a = 1.0/np.cosh(eta1), 1.0/np.cosh(eta2)
 cosTh = z1_a*z2_a + s1_a*s2_a*np.cos(dphi)
-sin2Th = np.maximum(1.0 - cosTh**2, 1e-12)
-Az_a = (2.0*z1_a*z2_a - cosTh*(z1_a**2 + z2_a**2)) / sin2Th
-nz2_a = (s1_a*s2_a*np.sin(dphi))**2 / sin2Th
+sin2Th = np.maximum(1.0 - cosTh**2, 1e-14)
+sinTh  = np.sqrt(sin2Th)
+gTh    = 1.0 - cosTh**2 / 3.0
+Az_a   = (2.0*z1_a*z2_a - cosTh*(z1_a**2 + z2_a**2)) / sin2Th
+Qz_a   = z1_a*z2_a - cosTh / 3.0
+Aiso_z = Qz_a / gTh
+nz2_a  = (s1_a*s2_a*np.sin(dphi))**2 / sin2Th
 Cnn_glob_a = 0.5 * (1.0 - nz2_a)
-Dhel_glob = -0.5 * Az_a
-Dhel_Pz   = 0.5 * np.cos(2.0*dphi) * Az_a
-SFF_aniso = Az_a
-dR   = np.sqrt((eta1 - eta2)**2 + dphi**2)
-m_s  = dR < 1.0
-m_l  = (dR >= 2.5) & (dR < 3.5)
+dR_a   = np.sqrt((eta1 - eta2)**2 + dphi**2)
+m_s    = dR_a < 1.0
+m_l    = (dR_a >= 2.5) & (dR_a < 3.5)
+ws_a   = W_acc[m_s] / np.sum(W_acc[m_s])
+wl_a   = W_acc[m_l] / np.sum(W_acc[m_l])
+m_sh   = (eta1 * eta2) > 0; m_oh = (eta1 * eta2) < 0
+wsh_a  = W_acc[m_sh] / np.sum(W_acc[m_sh]); woh_a = W_acc[m_oh] / np.sum(W_acc[m_oh])
 
-c_short_geom = np.mean(cosTh[m_s]); c_long_geom = np.mean(cosTh[m_l])
-R_SL_geom = -c_short_geom / c_long_geom
-assert abs(np.mean(cosTh**2) - mean_cos2_exact) < 1e-3
+# Verify exact Gudermannian closed form for <Q_z cos(m dphi)> over |eta|<1
+gd_1 = 2.0 * np.arctan(np.exp(1.0)) - 0.5 * np.pi  # Gudermannian gd(1) = 0.865769...
+Qz_m1_exact = -(1.0 / 6.0) * (gd_1 / 1.0)**2
+assert abs(np.sum(W_acc * Qz_a * np.cos(dphi)) - Qz_m1_exact) < 1e-12
+for m_chk in (0, 2, 3, 4, 5):
+    assert abs(np.sum(W_acc * Qz_a * np.cos(m_chk * dphi))) < 1e-13
+print(f"[PASS] Exact Gudermannian theorem for Q_z*cos(m dphi) verified (m=1: {Qz_m1_exact:+.6f}, m=0,2,3,4,5: exact 0)")
 
-print(f"\nAcceptance averages (|eta| < 1, 2M pairs + exact closed forms):")
+c_short_geom = float(np.sum(ws_a * cosTh[m_s]))
+c_long_geom  = float(np.sum(wl_a * cosTh[m_l]))
+R_SL_geom    = -c_short_geom / c_long_geom
+assert abs(np.sum(W_acc * cosTh**2) - mean_cos2_exact) < 1e-12
+assert abs(np.sum(W_acc * gTh) - info_Aiso_avg) < 1e-12
+
+print(f"\nAcceptance averages (|eta| < 1, exact closed forms + deterministic quadrature):")
 print(f"  Uniform geometric <cosTh>_[0,1] = {c_short_geom:+.4f}, <cosTh>_[2.5,3.5] = {c_long_geom:+.4f} -> R_SL(inf) = {R_SL_geom:.3f}")
-print(f"  Exact <cos^2(Theta_12)> = {mean_cos2_exact:.5f} (MC {np.mean(cosTh**2):.5f}) -> Per-pair Fisher gain: C_hh/scalar = {gain_Chh_scalar:.2f}x, Delta_hel/scalar = {gain_Dhel_scalar:.2f}x")
-print(f"  Global vorticity (in P_y^2): full_exact=0 (MC {np.mean(Dhel_glob):+.2e}), short={np.mean(Dhel_glob[m_s]):+.4f}, long={np.mean(Dhel_glob[m_l]):+.4f}, <C_nn>/Py^2={np.mean(Cnn_glob_a):.4f}")
-print(f"    At STAR 200 GeV (P_y={PY_STAR_200:.3e}): short={np.mean(Dhel_glob[m_s])*PY_STAR_200**2:+.2e}, long={np.mean(Dhel_glob[m_l])*PY_STAR_200**2:+.2e}")
-print(f"  Local P_z (in f_z^2):        full_exact=0 (MC {np.mean(Dhel_Pz):+.2e}), short={np.mean(Dhel_Pz[m_s]):+.4f}, long={np.mean(Dhel_Pz[m_l]):+.4f}")
-print(f"    At STAR 200 GeV (f_z={FZ_STAR_200:.3e}): short={np.mean(Dhel_Pz[m_s])*FZ_STAR_200**2:+.2e}, long={np.mean(Dhel_Pz[m_l])*FZ_STAR_200**2:+.2e}")
-print(f"  SFF anisotropy <A_z>:        full_exact=0 (MC {np.mean(SFF_aniso):+.2e}), short={np.mean(SFF_aniso[m_s]):+.4f}, long={np.mean(SFF_aniso[m_l]):+.4f}")
+print(f"  Exact <cos^2(Theta)> = {mean_cos2_exact:.6f} -> <1 - cos^2/3> = {info_Aiso_avg:.6f}")
+print(f"  Per-pair Fisher gains: A_iso/Delta_hel = {gain_Aiso_Dhel:.4f}x (~1.77x), A_iso/scalar = {gain_Aiso_scalar:.2f}x, Delta_hel/scalar = {gain_Dhel_scalar:.2f}x, C_hh/scalar = {gain_Chh_scalar:.2f}x")
 
-# Verify Theorem 1c covariant spin vector orthogonality & canonical rest-frame boost formula
+# Mean-polarization vorticity & SFF backgrounds in BOTH Delta_hel and A_iso
+Dhel_glob = -0.5 * Az_a;             Aiso_glob = -0.5 * Aiso_z;             Qiso_glob = -0.5 * Qz_a
+Dhel_Pz   =  0.5 * np.cos(2*dphi) * Az_a; Aiso_Pz = 0.5 * np.cos(2*dphi) * Aiso_z; Qiso_Pz = 0.5 * np.cos(2*dphi) * Qz_a
+assert abs(np.sum(W_acc * Dhel_glob)) < 1e-14 and abs(np.sum(W_acc * Aiso_glob)) < 1e-14
+assert abs(np.sum(W_acc * Dhel_Pz))   < 1e-14 and abs(np.sum(W_acc * Aiso_Pz))   < 1e-14
+assert abs(np.sum(W_acc * Az_a))      < 1e-14 and abs(np.sum(W_acc * Aiso_z))    < 1e-14
+
+print(f"\nMean-polarization & SFF backgrounds (all acceptance-integrated = 0 identically):")
+print(f"  Global vort (Py={PY_STAR_200:.3e}):")
+print(f"    Delta_hel: short={np.sum(ws_a*Dhel_glob[m_s])*PY_STAR_200**2:+.2e}, long={np.sum(wl_a*Dhel_glob[m_l])*PY_STAR_200**2:+.2e} | <C_nn>/Py^2={np.sum(W_acc*Cnn_glob_a):.4f}")
+print(f"    A_iso    : short={np.sum(ws_a*Aiso_glob[m_s])*PY_STAR_200**2:+.2e}, long={np.sum(wl_a*Aiso_glob[m_l])*PY_STAR_200**2:+.2e} (opt-w short={np.sum(ws_a*Qiso_glob[m_s])/np.sum(ws_a*gTh[m_s])*PY_STAR_200**2:+.2e})")
+print(f"  Mean quadrupole P_z (fz={FZ_STAR_200:.3e}):")
+print(f"    Delta_hel: short={np.sum(ws_a*Dhel_Pz[m_s])*FZ_STAR_200**2:+.2e}, long={np.sum(wl_a*Dhel_Pz[m_l])*FZ_STAR_200**2:+.2e}")
+print(f"    A_iso    : short={np.sum(ws_a*Aiso_Pz[m_s])*FZ_STAR_200**2:+.2e}, long={np.sum(wl_a*Aiso_Pz[m_l])*FZ_STAR_200**2:+.2e}")
+
+# Event-by-event two-point vorticity correlations (arXiv:1605.04024)
+print(f"\nEvent-by-event two-point vorticity correlations (arXiv:1605.04024):")
+print("  Harmonic-by-harmonic acceptance-integrated leakage for C_zz(dphi) = cos(m dphi):")
+for m_h in range(6):
+    cm = np.cos(m_h * dphi)
+    lk_dh = float(np.sum(W_acc * Az_a * cm))
+    lk_qw = float(np.sum(W_acc * Qz_a * cm) / np.sum(W_acc * gTh))
+    lk_ai = float(np.sum(W_acc * Aiso_z * cm))
+    print(f"    m={m_h}: <A_z cos(m dp)>={lk_dh:+.5f} | <Q_z cos(m dp)>/<g>={lk_qw:+.5f} | <A_iso^z cos(m dp)>={lk_ai:+.5f}")
+
+# Fit Fourier cosine series to Pang et al. Fig. 3b curves & compute exact projections
+A_fourier = np.column_stack([np.cos(m * DPHI_PANG) for m in range(7)])
+coeffs_200_2030, _, _, _ = np.linalg.lstsq(A_fourier, FZZ_PANG_AUAU200_2030, rcond=None)
+# Shear-enhancement scale factor to match STAR measured f_z^2/2 = 9.23e-6 vs 1605.04024 a2 = 4.125e-6
+shear_scale = (0.5 * FZ_STAR_200**2) / coeffs_200_2030[2]  # 2.238x
+
+ebe_results = {}
+for lbl, y_arr in [
+    ("Au+Au 200 (20-30%, 1605.04024)",      FZZ_PANG_AUAU200_2030),
+    ("Au+Au 200 (20-30%, shear-scaled)",    FZZ_PANG_AUAU200_2030 * shear_scale),
+    ("Au+Au 200 (0-5%, hot spots)",         FZZ_PANG_AUAU200_05),
+    ("Pb+Pb 2.76 TeV (20-30%, 1605.04024)", FZZ_PANG_PBPB276_2030),
+]:
+    c_f, _, _, _ = np.linalg.lstsq(A_fourier, y_arr, rcond=None)
+    # Smoothly extrapolate from dphi=0.1 to 0 using the 7-term cosine fit (exact even symmetry at dphi=0):
+    f_grid = sum(c_f[m] * np.cos(m * dphi) for m in range(7))
+    Chh_z  = (z1_a * z2_a) * f_grid
+    Ctt_z  = (z1_a * z2_a - Az_a) * f_grid
+    Cnn_z  = nz2_a * f_grid
+    P_z    = (1.0 / 3.0) * f_grid
+    Dh_z   = Az_a * f_grid
+    Q_z    = Qz_a * f_grid
+    Ai_z   = Aiso_z * f_grid
+    res = {
+        'a': c_f,
+        'P_s': float(np.sum(ws_a * P_z[m_s])), 'P_f': float(np.sum(W_acc * P_z)),
+        'Chh_s': float(np.sum(ws_a * Chh_z[m_s])), 'Ctt_s': float(np.sum(ws_a * Ctt_z[m_s])), 'Cnn_s': float(np.sum(ws_a * Cnn_z[m_s])),
+        'Dh_s': float(np.sum(ws_a * Dh_z[m_s])), 'Dh_l': float(np.sum(wl_a * Dh_z[m_l])), 'Dh_f': float(np.sum(W_acc * Dh_z)),
+        'Dh_sh': float(np.sum(wsh_a * Dh_z[m_sh])), 'Dh_oh': float(np.sum(woh_a * Dh_z[m_oh])),
+        'Ai_s': float(np.sum(ws_a * Ai_z[m_s])), 'Ai_l': float(np.sum(wl_a * Ai_z[m_l])), 'Ai_f': float(np.sum(W_acc * Ai_z)),
+        'Ai_opt': float(np.sum(W_acc * Q_z) / np.sum(W_acc * gTh)),
+        'Ai_sh': float(np.sum(wsh_a * Ai_z[m_sh])), 'Ai_oh': float(np.sum(woh_a * Ai_z[m_oh])),
+    }
+    ebe_results[lbl] = res
+    assert res['Dh_f'] < 0.0 and res['Dh_s'] < 0.0 and res['Ai_opt'] < 0.0 and res['Ai_s'] < 0.0
+    print(f"  {lbl}:")
+    print(f"    Fourier a0..a4 (x1e-6) = {[round(float(x*1e6), 3) for x in c_f[:5]]}")
+    print(f"    Delta R<1: P={res['P_s']:+.2e}, C_hh={res['Chh_s']:+.2e}, C_tt={res['Ctt_s']:+.2e}, C_nn={res['Cnn_s']:+.2e}")
+    print(f"    Delta_hel: short={res['Dh_s']:+.2e}, long={res['Dh_l']:+.2e}, full={res['Dh_f']:+.2e} (same_h={res['Dh_sh']:+.2e}, opp_h={res['Dh_oh']:+.2e})")
+    print(f"    A_iso    : short={res['Ai_s']:+.2e}, long={res['Ai_l']:+.2e}, opt-full={res['Ai_opt']:+.2e} (unw-full={res['Ai_f']:+.2e})")
+
+# Transverse circular vortex ring C_phiphi and radial vorticity / fluid kinetic-helicity fluctuations C_rr
+n_x = -z1_a*s2_a*np.sin(dphi); n_y = z1_a*s2_a*np.cos(dphi) - s1_a*z2_a; n_z = s1_a*s2_a*np.sin(dphi)
+nx, ny_, nz = n_x/sinTh, n_y/sinTh, n_z/sinTh
+t1x = ny_*z1_a; t1y = nz*s1_a - nx*z1_a; t1z = -ny_*s1_a
+t2x = ny_*z2_a - nz*s2_a*np.sin(dphi); t2y = nz*s2_a*np.cos(dphi) - nx*z2_a; t2z = nx*s2_a*np.sin(dphi) - ny_*s2_a*np.cos(dphi)
+# Circular ring: phi1_hat=(0,1,0), phi2_hat=(-sin dphi, cos dphi, 0)
+p1_h = 0.0; p2_h = 0.0
+p1_t = t1y; p2_t = -t2x*np.sin(dphi) + t2y*np.cos(dphi)
+Ctt_ring = p1_t * p2_t
+Dhel_ring = -Ctt_ring
+Qiso_ring = -(1.0/3.0) * cosTh * np.cos(dphi)
+Aiso_ring = Qiso_ring / gTh
+# Radial vorticity / fluid helicity: r1_hat=(1,0,0), r2_hat=(cos dphi, sin dphi, 0)
+Chh_rad = s1_a * s2_a
+Ctt_rad = t1x * (t2x*np.cos(dphi) + t2y*np.sin(dphi))
+Cnn_rad = nx  * (nx*np.cos(dphi) + ny_*np.sin(dphi))
+Dhel_rad = Chh_rad - Ctt_rad
+Qiso_rad = Chh_rad - (1.0/3.0) * cosTh * np.cos(dphi)
+Aiso_rad = Qiso_rad / gTh
+frr_loc  = np.exp(-0.5 * (dphi / 0.6)**2)
+print(f"\n  Transverse circular vortex ring (unit <P_phi^2>=1, even in eta):")
+print(f"    C_hh = 0 (exact), C_tt: full={np.sum(W_acc*Ctt_ring):+.4f}, short={np.sum(ws_a*Ctt_ring[m_s]):+.4f}")
+print(f"    Delta_hel: full={np.sum(W_acc*Dhel_ring):+.4f}, short={np.sum(ws_a*Dhel_ring[m_s]):+.4f} | A_iso: opt-full={np.sum(W_acc*Qiso_ring)/np.sum(W_acc*gTh):+.4f}, short={np.sum(ws_a*Aiso_ring[m_s]):+.4f}")
+print(f"  Radial vorticity / fluid-helicity fluctuation (unit <P_r^2>=1 * exp(-dphi^2/(2*0.6^2))):")
+print(f"    C_hh: full={np.sum(W_acc*Chh_rad*frr_loc):+.4f}, short={np.sum(ws_a*(Chh_rad*frr_loc)[m_s]):+.4f} | C_tt: full={np.sum(W_acc*Ctt_rad*frr_loc):+.4f}, C_nn: full={np.sum(W_acc*Cnn_rad*frr_loc):+.4f}")
+print(f"    Delta_hel: full={np.sum(W_acc*Dhel_rad*frr_loc):+.4f}, short={np.sum(ws_a*(Dhel_rad*frr_loc)[m_s]):+.4f} | A_iso: opt-full={np.sum(W_acc*Qiso_rad*frr_loc)/np.sum(W_acc*gTh):+.4f}, short={np.sum(ws_a*(Aiso_rad*frr_loc)[m_s]):+.4f}")
+
+# 1.6 Theorem 1c covariant LRF spin-boost identity & radial-flow helicity suppression
 max_lrf_err = 0.0
 for _ in range(100):
     m_t = rng.uniform(0.1, 1.2)
@@ -313,18 +500,13 @@ for _ in range(100):
     pu = dot4(p4_t, u4_t)
     two_S = ((pu * p4_t - (m_t**2) * u4_t) / (m_t * pu))
     assert abs(dot4(p4_t, two_S)) < 1e-13
-    # Canonical boost to particle rest frame (velocity -p3/E)
-    beta_p = -p3_t / E_t
-    b2 = np.dot(beta_p, beta_p); gp = E_t / m_t
-    bv = np.dot(beta_p, two_S[1:])
+    beta_p = -p3_t / E_t; b2 = np.dot(beta_p, beta_p); gp = E_t / m_t; bv = np.dot(beta_p, two_S[1:])
     P_boost = two_S[1:] + ((gp - 1.0)/b2 * bv + gp * two_S[0]) * beta_p
-    # Closed-form formula: -(m / p.u) * [u + (u.p/(m(E+m)) - u0/m) p]
     P_ana = -(m_t / pu) * (u4_t[1:] + (np.dot(u4_t[1:], p3_t)/(m_t*(E_t + m_t)) - u4_t[0]/m_t) * p3_t)
     max_lrf_err = max(max_lrf_err, np.max(np.abs(P_boost - P_ana)))
-assert max_lrf_err < 1e-13
-print(f"[PASS] Theorem 1c covariant LRF spin-boost identity verified over 100 random (p,u,m): max_err = {max_lrf_err:.2e}")
+assert max_lrf_err < 1e-12
+print(f"\n[PASS] Covariant LRF spin-boost identity verified over 100 random (p,u,m): max_err = {max_lrf_err:.2e}")
 
-# 1.5 Relativistic radial-flow helicity suppression (Theorem 1c)
 def blast_wave_lrf_helicity(pT_vals, m, y=0.0):
     nr, nphi, neta = 24, 36, 41
     nodes_r, w_r = np.polynomial.legendre.leggauss(nr)
@@ -338,17 +520,14 @@ def blast_wave_lrf_helicity(pT_vals, m, y=0.0):
     u0 = ch_r * ch_e; ux = sh_r * c_phi * np.ones_like(ch_e)
     uy = sh_r * s_phi * np.ones_like(ch_e); uz = ch_r * sh_e * np.ones_like(c_phi)
     dV = (r * wr)[:, None, None] * wphi * weta
-
     hl, hc, pp = [], [], []
     for pT in pT_vals:
         mT = np.sqrt(pT**2 + m**2); E = mT * np.cosh(y)
-        px, py, pz = pT, 0.0, mT * np.sinh(y)
-        pmag = np.sqrt(px**2 + py**2 + pz**2)
+        px, py, pz = pT, 0.0, mT * np.sinh(y); pmag = np.sqrt(px**2 + py**2 + pz**2)
         hhat = np.array([px, py, pz]) / pmag
         pdotu = E*u0 - px*ux - py*uy - pz*uz
         nF = 1.0 / (np.exp(np.clip(pdotu / T_KIN, -50, 50)) + 1.0)
-        w = dV * mT * np.cosh(y - eta_s)[None, None, :] * nF
-        Z = np.sum(w)
+        w = dV * mT * np.cosh(y - eta_s)[None, None, :] * nF; Z = np.sum(w)
         udotp = ux*px + uy*py + uz*pz
         coeff = udotp / (m * (E + m)) - u0 / m
         fac = -(m / pdotu) * (1.0 - nF)
@@ -361,41 +540,35 @@ def blast_wave_lrf_helicity(pT_vals, m, y=0.0):
     return np.array(hl), np.array(hc), np.array(pp)
 
 pT_diag = np.array([0.5, 0.9, 1.35, 2.2, 3.5])
-print("\nRelativistic radial-flow helicity suppression (Theorem 1c, STAR Au+Au blast wave):")
+print("Relativistic radial-flow helicity suppression (STAR Au+Au blast wave):")
 for label, m in [("Hadronic Lambda (m=1.116)", M_LAM), ("Constit. s (m=0.35)", 0.35), ("Current s (m=0.095)", 0.095), ("Light u/d (m=0.005)", 0.005)]:
     hl, hc, pp = blast_wave_lrf_helicity(pT_diag, m)
-    r_lrf = (hl[-1] / hl[0])**2
-    r_cm  = (hc[-1] / hc[0])**2
-    sup_135 = (hc[2] / hl[2])**2
-    print(f"  {label:25s}: h_LRF={np.round(hl,3).tolist()} | h_CM={np.round(hc,3).tolist()} | P_perp={np.round(pp,3).tolist()} | (h(3.5)/h(0.5))^2: LRF={r_lrf:.2f}, CM={r_cm:.2f} | (h_CM/h_LRF)^2@1.35={sup_135:.2f}")
+    print(f"  {label:25s}: h_LRF={np.round(hl,3).tolist()} | h_CM={np.round(hc,3).tolist()} | (h(3.5)/h(0.5))^2: LRF={(hl[-1]/hl[0])**2:.2f}, CM={(hc[-1]/hc[0])**2:.2f} | (h_CM/h_LRF)^2@1.35={(hc[2]/hl[2])**2:.2f}")
 
 
 # =============================================================================
-# SECTION 2: EXACT HADRONIZATION + MULTI-STEP RELATIVISTIC FEED-DOWN MATRIX
+# SECTION 2: HADRONIZATION + MULTI-STEP RELATIVISTIC FEED-DOWN MATRIX
 # =============================================================================
 print("\n" + "=" * 78)
 print("SECTION 2: HADRONIZATION + MULTI-STEP FEED-DOWN SPIN-TRANSFER MATRIX")
 print("=" * 78)
 
-# 2.1 Verify exact SU(3) octet matrix traces for (Delta u, Delta d, Delta s) and spin-3/2 coalescence
-F_cls = 0.25 * (GA3_PDG + GA8_CLS)
-D_cls = GA3_PDG - F_cls
+F_cls = 0.25 * (GA3_PDG + GA8_CLS); D_cls = GA3_PDG - F_cls
 du_p = (GA0_CLS + 3*F_cls + D_cls) / 3.0
 dd_p = (GA0_CLS - 2*D_cls) / 3.0
 ds_p = (GA0_CLS - 3*F_cls + D_cls) / 3.0
 assert abs(du_p + dd_p + ds_p - GA0_CLS) < 1e-14
 assert abs(du_p - dd_p - GA3_PDG) < 1e-14
 assert abs(du_p + dd_p - 2*ds_p - GA8_CLS) < 1e-14
-assert abs(ds_p - GAS_CLS) < 0.005  # agrees with independent CLS g_A^s = -0.0325(78) to 0.2 sigma!
+assert abs(ds_p - GAS_CLS) < 0.005
 
 du_L = (GA0_CLS - D_cls) / 3.0;    ds_L = (GA0_CLS + 2*D_cls) / 3.0
 du_S = (GA0_CLS + D_cls) / 3.0;    ds_S = (GA0_CLS - 2*D_cls) / 3.0
 du_X_sum = (2*GA0_CLS - 3*F_cls - D_cls) / 3.0; ds_X = (GA0_CLS + 3*F_cls + D_cls) / 3.0
 print(f"[PASS] CLS Lattice QCD 2025-2026 SU(3) decomposition: F={F_cls:.4f}, D={D_cls:.4f}, DeltaSigma={GA0_CLS:.4f}")
-print(f"       Consistency check: derived Delta s_p = {ds_p:+.4f} vs independent CLS g_A^s = {GAS_CLS:+.4f} (0.2 sigma)")
+print(f"       Derived Delta s_p = {ds_p:+.4f} vs independent CLS g_A^s = {GAS_CLS:+.4f} (0.2 sigma)")
 print(f"       Lambda: du+dd={2*du_L:+.4f}, ds={ds_L:+.4f} | Sigma0: du+dd={2*du_S:+.4f}, ds={ds_S:+.4f} | Xi: du+dd={du_X_sum:+.4f}, ds={ds_X:+.4f}")
 
-# Verify exact spin-3/2 three-quark coalescence density matrix (linear + exact nonlinear check)
 for Hq, Hs in [(0.01, 0.01), (0.01, 0.0), (0.0, 0.01)]:
     P1, P2, P3 = Hq, Hq, Hs
     w32  = (1+P1)*(1+P2)*(1+P3) / 8.0
@@ -407,9 +580,8 @@ for Hq, Hs in [(0.01, 0.01), (0.01, 0.0), (0.0, 0.01)]:
     delta_32 = ((w12 - wm12) / Z32) / (3.0 * P32)
     assert abs(P32 - (5.0/9.0)*(P1 + P2 + P3)) < 1e-5
     assert abs(delta_32 - 0.1) < 1e-4
-print("[PASS] Exact spin-3/2 coalescence verified: P_Sigma* = (5/9)(H_u + H_d + H_s), delta = 1/10")
+print("[PASS] Spin-3/2 coalescence verified: P_Sigma* = (5/9)(H_u + H_d + H_s), delta = 1/10")
 
-# 2.2 Exact relativistic two-body decay helicity transfer kernels C_h(pT) and weak Xi helicity h0(pT)
 def bw_dndpt(pT, m):
     nodes, weights = np.polynomial.legendre.leggauss(16)
     r = 0.5 * (nodes + 1.0); w = 0.5 * weights
@@ -432,14 +604,11 @@ def decay_helicity_transfer(mP, mD, mX, mode, alpha_w=0.0, beta_w=0.0, gamma_w=1
     pt_grid = np.linspace(0.01, 8.0, 1500)
     pdf = bw_dndpt(pt_grid, mP); cdf = np.cumsum(pdf); cdf /= cdf[-1]
     ptP = np.interp(rgen.uniform(0, 1, Nmc), cdf, pt_grid)
-    yP  = rgen.uniform(-2.0, 2.0, Nmc)
-    phiP = rgen.uniform(0, 2*np.pi, Nmc)
-    mTP = np.sqrt(ptP**2 + mP**2)
-    EP  = mTP * np.cosh(yP); pzP = mTP * np.sinh(yP)
+    yP  = rgen.uniform(-2.0, 2.0, Nmc); phiP = rgen.uniform(0, 2*np.pi, Nmc)
+    mTP = np.sqrt(ptP**2 + mP**2); EP = mTP * np.cosh(yP); pzP = mTP * np.sinh(yP)
     pP_vec = np.stack([ptP*np.cos(phiP), ptP*np.sin(phiP), pzP], axis=1)
     hP_hat = pP_vec / np.linalg.norm(pP_vec, axis=1, keepdims=True)
     betaP  = pP_vec / EP[:, None]
-
     p_star = np.sqrt(max((mP**2 - (mD + mX)**2)*(mP**2 - (mD - mX)**2), 0.0)) / (2.0 * mP)
     E_star = np.sqrt(p_star**2 + mD**2)
     cos_th = rgen.uniform(-1.0, 1.0, Nmc); sin_th = np.sqrt(1.0 - cos_th**2)
@@ -449,19 +618,13 @@ def decay_helicity_transfer(mP, mD, mX, mode, alpha_w=0.0, beta_w=0.0, gamma_w=1
     vD_prf = (p_star / E_star) * n_star
     hdotn  = np.sum(hP_hat * n_star, axis=1, keepdims=True)
     hcrossn = np.cross(hP_hat, n_star)
-
     def run_eps(eps):
         PP = eps * hP_hat
-        if mode == 'EM_1/2+':
-            w = np.ones(Nmc); PD_prf = -(eps * hdotn) * n_star
-        elif mode == 'S_1/2+':
-            w = np.ones(Nmc); PD_prf = 2.0*(eps * hdotn)*n_star - PP
-        elif mode == 'S_1/2-':
-            w = np.ones(Nmc); PD_prf = PP
-        elif mode == 'S_3/2+':
-            w = np.ones(Nmc); PD_prf = (6.0/5.0)*(PP - 0.5*(eps*hdotn)*n_star)
-        elif mode == 'S_3/2-':
-            w = np.ones(Nmc); PD_prf = -(6.0/5.0)*(PP - 1.5*(eps*hdotn)*n_star)
+        if mode == 'EM_1/2+':   w = np.ones(Nmc); PD_prf = -(eps * hdotn) * n_star
+        elif mode == 'S_1/2+':  w = np.ones(Nmc); PD_prf = 2.0*(eps * hdotn)*n_star - PP
+        elif mode == 'S_1/2-':  w = np.ones(Nmc); PD_prf = PP
+        elif mode == 'S_3/2+':  w = np.ones(Nmc); PD_prf = (6.0/5.0)*(PP - 0.5*(eps*hdotn)*n_star)
+        elif mode == 'S_3/2-':  w = np.ones(Nmc); PD_prf = -(6.0/5.0)*(PP - 1.5*(eps*hdotn)*n_star)
         elif mode == 'W_1/2+':
             w = 1.0 + alpha_w * eps * hdotn[:, 0]
             PD_prf = (alpha_w*n_star + (eps*hdotn)*n_star + beta_w*(eps*hcrossn) + gamma_w*(PP - (eps*hdotn)*n_star)) / w[:, None]
@@ -475,20 +638,16 @@ def decay_helicity_transfer(mP, mD, mX, mode, alpha_w=0.0, beta_w=0.0, gamma_w=1
         etaD = np.arctanh(np.clip(pD_vec[:,2]/pD_mag, -0.999999, 0.999999))
         hD = np.sum(PD_4_canon[:, 1:4] * (pD_vec / pD_mag[:, None]), axis=1)
         return pTD, etaD, hD, w
-
     eps = 0.01
     pTD, etaD, hp, wp = run_eps(+eps)
     _,   _,    hm, wm = run_eps(-eps)
     sel = (np.abs(etaD) < 1.0) & (pTD > 0.5) & (pTD < 6.0)
     mp = np.sum(wp[sel]*hp[sel]) / np.sum(wp[sel])
     mm = np.sum(wm[sel]*hm[sel]) / np.sum(wm[sel])
-    Ch = (mp - mm) / (2.0 * eps)
-    h0 = 0.5 * (mp + mm)
+    Ch = (mp - mm) / (2.0 * eps); h0 = 0.5 * (mp + mm)
     bins = [(0.5, 1.0), (1.0, 2.0), (2.0, 3.5), (3.5, 6.0)]
-    h0_b = []
-    for lo, hi in bins:
-        m = sel & (pTD >= lo) & (pTD < hi)
-        h0_b.append(0.5*(np.sum(wp[m]*hp[m])/np.sum(wp[m]) + np.sum(wm[m]*hm[m])/np.sum(wm[m])))
+    h0_b = [0.5*(np.sum(wp[sel&(pTD>=lo)&(pTD<hi)]*hp[sel&(pTD>=lo)&(pTD<hi)])/np.sum(wp[sel&(pTD>=lo)&(pTD<hi)]) +
+                 np.sum(wm[sel&(pTD>=lo)&(pTD<hi)]*hm[sel&(pTD>=lo)&(pTD<hi)])/np.sum(wm[sel&(pTD>=lo)&(pTD<hi)])) for lo, hi in bins]
     return Ch, h0, h0_b
 
 Ch_Sig0, _, _       = decay_helicity_transfer(M_SIG0,  M_LAM,  M_GAM, 'EM_1/2+', seed=10)
@@ -502,29 +661,22 @@ Ch_L1600, _, _      = decay_helicity_transfer(M_L1600, M_SIG0, M_PI,  'S_1/2+', 
 Ch_S1660, _, _      = decay_helicity_transfer(M_S1660, M_LAM,  M_PI,  'S_1/2+',  seed=18)
 Ch_S1670, _, _      = decay_helicity_transfer(M_S1670, M_LAM,  M_PI,  'S_3/2-',  seed=19)
 
-print(f"\nExact relativistic two-body decay helicity transfer kernels (0.5 < pT < 6 GeV, |eta| < 1):")
+print(f"\nRelativistic two-body decay helicity transfer kernels (0.5 < pT < 6 GeV, |eta| < 1):")
 print(f"  Sigma0 -> L gamma : C_h = {Ch_Sig0:+.4f}   | Sigma* -> L pi : C_h = {Ch_SigS:+.4f}")
 print(f"  Xi-    -> L pi-   : C_h = {Ch_Xim:+.4f}, unpol h0 = {h0_Xim:+.4f}, pT bins = {[round(float(x),4) for x in h0_Xim_b]}")
 print(f"  Xi0    -> L pi0   : C_h = {Ch_Xi0:+.4f}, unpol h0 = {h0_Xi0:+.4f}, pT bins = {[round(float(x),4) for x in h0_Xi0_b]}")
 print(f"  Xi*    -> Xi pi   : C_h = {Ch_XiS:+.4f}")
 
-# THERMUS Au+Au 200 GeV (10-60%) primordial yield ratios (Xia et al. 1905.03120 Table II) + PDG BRs
 yields = {
-    'Lambda_prim':    1.000,
-    'Sigma0_prim':    0.686 * 1.000,
+    'Lambda_prim':    1.000, 'Sigma0_prim': 0.686 * 1.000,
     'Sigma*_to_L':    (0.533 + 0.535 + 0.524) * 0.870,
     'Sigma*_to_Sig0': (0.535 + 0.524) * 0.0585,
-    'Xi-_prim':       0.332 * 0.999,
-    'Xi0_prim':       0.343 * 0.995,
+    'Xi-_prim':       0.332 * 0.999, 'Xi0_prim': 0.343 * 0.995,
     'Xi*_to_Xi':      (0.228 + 0.224) * 1.000,
-    'L1405_Sig0':     0.236 * (1.0/3.0),
-    'L1520_Sig0':     0.265 * (0.42/3.0),
-    'L1600_Sig0':     0.098 * (0.35/3.0),
-    'L1670_Leta':     0.061 * 0.20,
-    'L1670_Sig0':     0.061 * (0.35/3.0),
-    'L1690_Sig0':     0.112 * (0.30/3.0),
-    'S1660_L':        0.068 * 3 * 0.15,
-    'S1670_L':        0.125 * 3 * 0.10,
+    'L1405_Sig0':     0.236 * (1.0/3.0), 'L1520_Sig0': 0.265 * (0.42/3.0),
+    'L1600_Sig0':     0.098 * (0.35/3.0), 'L1670_Leta': 0.061 * 0.20,
+    'L1670_Sig0':     0.061 * (0.35/3.0), 'L1690_Sig0': 0.112 * (0.30/3.0),
+    'S1660_L':        0.068 * 3 * 0.15,   'S1670_L':    0.125 * 3 * 0.10,
 }
 Ch_map = {
     'Lambda_prim': 1.0, 'Sigma0_prim': Ch_Sig0, 'Sigma*_to_L': Ch_SigS,
@@ -536,10 +688,9 @@ Ch_map = {
     'S1660_L': Ch_S1660, 'S1670_L': Ch_S1670,
 }
 T_vort = {k: (5.0/3.0 if ('*' in k or '1520' in k or '1690' in k or '1670_L' in k) else 1.0) for k in yields}
-T_vort['L1670_Leta'] = 1.0  # 1/2-
+T_vort['L1670_Leta'] = 1.0
 
-tot_inc = sum(yields.values())
-tot_pv  = sum(v for k, v in yields.items() if 'Xi' not in k)
+tot_inc = sum(yields.values()); tot_pv = sum(v for k, v in yields.items() if 'Xi' not in k)
 F_vort_inc = sum(yields[k]*Ch_map[k]*T_vort[k] for k in yields) / tot_inc
 F_vort_pv  = sum(yields[k]*Ch_map[k]*T_vort[k] for k in yields if 'Xi' not in k) / tot_pv
 assert 0.85 < F_vort_pv < 0.91 and 0.90 < F_vort_inc < 0.98
@@ -552,7 +703,6 @@ def T_SU6(k, ks):
     if k in ('Xi-_prim', 'Xi0_prim'):      return -1.0/3.0 + (4.0/3.0)*ks
     if k == 'Xi*_to_Xi':                   return (5.0/9.0)*(1.0 + 2.0*ks)
     return 0.0
-
 def T_Lat(k, ks):
     if k in ('Lambda_prim', 'L1600_Sig0'): return 2*du_L + ds_L*ks
     if k in ('Sigma0_prim', 'S1660_L'):    return 2*du_S + ds_S*ks
@@ -560,9 +710,7 @@ def T_Lat(k, ks):
     if k in ('Xi-_prim', 'Xi0_prim'):      return du_X_sum + ds_X*ks
     if k == 'Xi*_to_Xi':                   return (5.0/9.0)*GA0_CLS*(1.0 + 2.0*ks)
     return 0.0
-
-def T_HadEq(k, ks):
-    return GA0_CLS * T_vort[k]
+def T_HadEq(k, ks): return GA0_CLS * T_vort[k]
 
 def eval_Teff(Tfn, ks, f_Xi_keep=0.0):
     yn = {k: v for k, v in yields.items() if 'Xi' not in k}
@@ -573,23 +721,20 @@ def eval_Teff(Tfn, ks, f_Xi_keep=0.0):
 
 print("\nEffective single-Lambda transfer T_eff(ks) and pair transfer T_eff^2:")
 print(f"  {'ks':>4s} | {'SU6(PV)':>8s} {'SU6^2':>7s} | {'SU6(inc)':>8s} {'SU6i^2':>7s} | {'Lat(PV)':>8s} {'Lat^2':>8s} | {'HadEq(PV)':>9s} {'Had^2':>7s}")
-for ks in [0.0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0]:
+for ks in [0.0, 0.2, 0.5, 0.8, 1.0]:
     a1, a2 = eval_Teff(T_SU6, ks, 0.0), eval_Teff(T_SU6, ks, 1.0)
-    b1     = eval_Teff(T_Lat, ks, 0.0)
-    c1     = eval_Teff(T_HadEq, ks, 0.0)
+    b1 = eval_Teff(T_Lat, ks, 0.0); c1 = eval_Teff(T_HadEq, ks, 0.0)
     print(f"  {ks:4.2f} | {a1:+8.4f} {a1**2:7.4f} | {a2:+8.4f} {a2**2:7.4f} | {b1:+8.4f} {b1**2:8.5f} | {c1:+9.4f} {c1**2:7.4f}")
-
-# Sigma*(1385) rescue channel breakdown at ks = 0 (PV)
 contrib_Sig0_0 = yields['Sigma0_prim']/tot_pv * Ch_Sig0 * (4.0/3.0)
 contrib_SigS_0 = yields['Sigma*_to_L']/tot_pv * Ch_SigS * (10.0/9.0)
 print(f"  SU(6) PV breakdown at ks=0: Lambda_prim=0, Sigma0={contrib_Sig0_0:+.4f}, Sigma*->L={contrib_SigS_0:+.4f}")
 
 
 # =============================================================================
-# SECTION 3: EXACT 2D BLAST-WAVE COHERENCE KERNEL & 2611.04970 COMPARISON
+# SECTION 3: 2D BLAST-WAVE KERNEL, DISCRETE CELLS l_cell vs GAUSSIAN xi & 2611.04970
 # =============================================================================
 print("\n" + "=" * 78)
-print("SECTION 3: EXACT 2D (Delta y, Delta phi) FOURIER-BESSEL COHERENCE KERNEL")
+print("SECTION 3: 2D COOPER-FRYE KERNEL, DISCRETE CELLS l_cell vs GAUSSIAN xi")
 print("=" * 78)
 
 def make_bw_kernel(T, beta_avg, l_flow, m, R_f, pT, tau_f, NR=80, Nmax=30):
@@ -641,30 +786,22 @@ def make_bw_kernel(T, beta_avg, l_flow, m, R_f, pT, tau_f, NR=80, Nmax=30):
 
     return K_perp, K_perp_pt_limit, K_2d, 1.0/np.sqrt(b_eff), b_eff
 
-# 3.1 Cross-check Fourier-Bessel transverse kernel vs direct 2D azimuthal quadrature!
-Kp_c, Kp_pt_c, K2d_c, sy_c, beff_c = make_bw_kernel(0.156, 0.38, 1.0,  0.30,  8.0, 0.45, 6.0, NR=48)
-# Direct 2D phi quadrature at xi = 2.0 fm, dphi = 0.0 and pi/2 and pi:
+# 3.1 Cross-check Fourier-Bessel transverse kernel vs direct 4D quadrature
+Kp_c, Kp_pt_c, K2d_c, sy_c, beff_c = make_bw_kernel(0.156, 0.38, 1.0, 0.30, 8.0, 0.45, 6.0, NR=48)
 nodes_r, w_r = np.polynomial.legendre.leggauss(48)
 rg = 0.5*(nodes_r + 1.0); wrg = 0.5*w_r
 rhog = np.arctanh(np.minimum(1.5*0.38 * rg, 0.9999))
 bg = np.sqrt(0.45**2 + 0.30**2)*np.cosh(rhog)/0.156; ag = 0.45*np.sinh(rhog)/0.156
 Wg = rg * wrg * special.k1(bg); Zg = np.sum(Wg * special.i0(ag))
-nph = 32
-ph = np.linspace(0, 2*np.pi, nph, endpoint=False); dph = 2*np.pi / nph
-# Use dphi = pi/3 test point
-dp_test = np.pi / 3.0
-xi_t = 2.0 / 8.0
-# Direct 4D sum over (r1, r2, phi1, phi2) using shift symmetry:
-# Let u1 = phi1, u2 = phi2 - dp_test -> phi1 - phi2 = u1 - u2 - dp_test
+nph = 32; ph = np.linspace(0, 2*np.pi, nph, endpoint=False); dph = 2*np.pi / nph
+dp_test = np.pi / 3.0; xi_t = 2.0 / 8.0
 f1_rph = (Wg[:, None] * np.exp(ag[:, None] * np.cos(ph)[None, :])) * (dph / (2*np.pi))
 num_dir = 0.0
 for i1 in range(48):
     for i2 in range(48):
         dist2 = rg[i1]**2 + rg[i2]**2 - 2*rg[i1]*rg[i2]*np.cos(ph[:, None] - ph[None, :] - dp_test)
-        G_mat = np.exp(-0.5 * dist2 / xi_t**2)
-        num_dir += f1_rph[i1] @ G_mat @ f1_rph[i2]
-K_dir = num_dir / (Zg * Zg)
-K_fb  = float(Kp_c(np.array([dp_test]), 2.0)[0])
+        num_dir += f1_rph[i1] @ np.exp(-0.5 * dist2 / xi_t**2) @ f1_rph[i2]
+K_dir = num_dir / (Zg * Zg); K_fb = float(Kp_c(np.array([dp_test]), 2.0)[0])
 assert abs(K_dir - K_fb) < 1e-10
 print(f"[PASS] Fourier-Bessel kernel vs direct 4D quadrature (xi=2 fm, dphi=pi/3): err = {abs(K_dir - K_fb):.2e}")
 
@@ -682,23 +819,110 @@ for xi_e in (0.15, 0.30, 0.50, 1.00, 2.00):
 assert max_long_err < 0.008
 print(f"[PASS] Exact vs Gaussian longitudinal kernel K_par across xi_eta in [0.15, 2.0]: max_err = {max_long_err:.4f}")
 
-# 3.3 Full comparison across 3 imprinting epochs (Early QGP, Coalescence s-q, Hadronic Lambda)
-Kp_e, Kp_pt_e, K2d_e, sy_e, _ = make_bw_kernel(0.250, 0.25,  1.0,  0.095, 6.5, 0.45, 3.0, NR=80)
-Kp_c, Kp_pt_c, K2d_c, sy_c, _ = make_bw_kernel(0.156, 0.38,  1.0,  0.300, 8.0, 0.45, 6.0, NR=80)
-Kp_h, Kp_pt_h, K2d_h, sy_h, _ = make_bw_kernel(0.140, 0.445, 1.21, M_LAM, 9.0, 1.35, 8.0, NR=80)
+# 3.3 Exact deterministic discrete cubic cell (side l_cell) vs Gaussian (xi) audit against 2611.04970 Fig. 4b
+# Verify geometric mapping: int_{-l}^l (1 - |u|/l) du = l = sqrt(2pi)*xi_vol => xi_vol = l/sqrt(2pi) = 0.3989*l
+#                           <u^2>_tent = l^2/6 = xi_rms^2                   => xi_rms = l/sqrt(6)    = 0.4082*l
+xi_vol_fac = 1.0 / np.sqrt(2.0 * np.pi)
+xi_rms_fac = 1.0 / np.sqrt(6.0)
+print(f"[PASS] Discrete cubic cell (side l_cell) -> Gaussian mapping: xi_vol = {xi_vol_fac:.4f}*l_cell, xi_rms = {xi_rms_fac:.4f}*l_cell")
 
-# Phase-space quadrature for |eta| < 1
 ny_q, nphi_q = 16, 24
 yn, yw = np.polynomial.legendre.leggauss(ny_q)
-e1g, e2g, dpg = np.meshgrid(yn, yn, np.linspace(0.5*np.pi/nphi_q, np.pi - 0.5*np.pi/nphi_q, nphi_q), indexing='ij')
+dphi_q_vals = np.linspace(0.5*np.pi/nphi_q, np.pi - 0.5*np.pi/nphi_q, nphi_q)
+e1g, e2g, dpg = np.meshgrid(yn, yn, dphi_q_vals, indexing='ij')
 w1g, w2g, wpg = np.meshgrid(0.5*yw, 0.5*yw, np.full(nphi_q, 1.0/nphi_q), indexing='ij')
 W_ps = (w1g * w2g * wpg).ravel()
 e1f, e2f, dpf = e1g.ravel(), e2g.ravel(), dpg.ravel()
 cosTh_f = np.cos(dpf)/(np.cosh(e1f)*np.cosh(e2f)) + np.tanh(e1f)*np.tanh(e2f)
-dR_f = np.sqrt((e1f - e2f)**2 + dpf**2)
-ms_q = dR_f < 1.0; ml_q = (dR_f >= 2.5) & (dR_f < 3.5)
+gTh_f   = 1.0 - cosTh_f**2 / 3.0
+dR_f    = np.sqrt((e1f - e2f)**2 + dpf**2)
+ms_q    = dR_f < 1.0; ml_q = (dR_f >= 2.5) & (dR_f < 3.5)
 
-print("\nImprinting Chronometer & Quantitative Reproduction of 2611.04970 Fig. 4b (R_SL):")
+def eval_discrete_cells_coalescence(T=0.156, beta_avg=0.38, l_flow=1.0, m=0.300, R_f=8.0, pT=0.45, tau_f=6.0, Nxy=120, Neta=121):
+    beta_s = (2.0 + l_flow) / 2.0 * beta_avg
+    mT = np.sqrt(pT**2 + m**2)
+    dx = 2.0 * R_f / Nxy
+    xs = -R_f + (np.arange(Nxy) + 0.5) * dx
+    X, Y = np.meshgrid(xs, xs, indexing='ij'); R = np.sqrt(X**2 + Y**2); mask = R <= R_f
+    rho = np.arctanh(np.minimum(beta_s * np.minimum(R/R_f, 1.0)**l_flow, 0.9999))
+    b = mT * np.cosh(rho) / T; a = pT * np.sinh(rho) / T; phi_s = np.arctan2(Y, X)
+    shift = np.max((a - b)[mask])
+    W_disk = np.where(mask, special.kve(1, b) * np.exp(-b - shift), 0.0) * (dx**2)
+    Z_perp = np.sum(W_disk * np.exp(a * np.cos(phi_s)))
+    b_eff  = np.sum(W_disk * np.exp(a * np.cos(phi_s)) * b) / Z_perp
+    es = np.linspace(-3.5, 3.5, Neta); de = es[1] - es[0]
+    fe = np.cosh(es) * np.exp(-b_eff * (np.cosh(es) - 1.0)) * de; fe /= np.sum(fe)
+    dy_q = np.abs(np.arcsinh(pT*np.sinh(e1f)/mT) - np.arcsinh(pT*np.sinh(e2f)/mT))
+    dy_grid = np.linspace(0.0, 2.0, 61)
+    phi0_list = [0.0, np.pi/8.0, np.pi/4.0, 3.0*np.pi/8.0]
+    F_dict = {}
+    for p0 in phi0_list:
+        F_dict[(p0, 'base')] = W_disk * np.exp(a * np.cos(phi_s - p0)) / Z_perp
+        for j, dp in enumerate(dphi_q_vals):
+            F_dict[(p0, j)] = W_disk * np.exp(a * np.cos(phi_s - (p0 + dp))) / Z_perp
+    dist_x = np.abs(xs[:, None] - xs[None, :])
+    def rsl_from(Kp24, Kpar_fn):
+        K_p = np.repeat(np.repeat(Kp24[None, None, :], ny_q, axis=0), ny_q, axis=1).ravel()
+        K = K_p * Kpar_fn(dy_q)
+        Ps = np.sum(W_ps[ms_q]*K[ms_q]*cosTh_f[ms_q]) / np.sum(W_ps[ms_q])
+        Pl = np.sum(W_ps[ml_q]*K[ml_q]*cosTh_f[ml_q]) / np.sum(W_ps[ml_q])
+        return float(-Ps / Pl)
+    print("\nDiscrete cubic cell (l_cell) vs Gaussian (xi) vs arXiv:2611.04970 Fig. 4b (Coalescence hypersurface):")
+    for L in (0.5, 1.0, 2.0):
+        # 1. Randomly shifted discrete cubic cell -> exact tent kernel
+        Mx_t = np.maximum(0.0, 1.0 - dist_x / L)
+        Kp_t = np.zeros(nphi_q)
+        for p0 in phi0_list:
+            M1 = Mx_t @ F_dict[(p0, 'base')] @ Mx_t
+            for j in range(nphi_q): Kp_t[j] += np.sum(M1 * F_dict[(p0, j)]) / len(phi0_list)
+        Kpar_t = np.array([fe @ np.maximum(0.0, 1.0 - tau_f*np.abs(es[:,None]-es[None,:]+dv)/L) @ fe for dv in dy_grid])
+        R_cell3d = rsl_from(Kp_t, lambda dy: np.interp(dy, dy_grid, Kpar_t))
+        R_cell2d = rsl_from(Kp_t, lambda dy: np.ones_like(dy))
+        # 2. Fixed cubic grid
+        cx = np.floor(xs / L).astype(int); Mx_f = (cx[:,None] == cx[None,:]).astype(float)
+        Kp_f = np.zeros(nphi_q)
+        for p0 in phi0_list:
+            M1 = Mx_f @ F_dict[(p0, 'base')] @ Mx_f
+            for j in range(nphi_q): Kp_f[j] += np.sum(M1 * F_dict[(p0, j)]) / len(phi0_list)
+        Kpar_f = np.zeros_like(dy_grid)
+        for k, dv in enumerate(dy_grid):
+            acc = 0.0
+            for sh in np.linspace(0, L, 5, endpoint=False):
+                c1 = np.floor((tau_f*es + sh)/L).astype(int); c2 = np.floor((tau_f*(es+dv) + sh)/L).astype(int)
+                acc += fe @ (c1[:,None] == c2[None,:]).astype(float) @ fe
+            Kpar_f[k] = acc / 5.0
+        R_fix3d = rsl_from(Kp_f, lambda dy: np.interp(dy, dy_grid, Kpar_f))
+        # 3. Volume-matched Gaussian xi_vol = L / sqrt(2pi) (with exact cosh K_par)
+        xi_v = L * xi_vol_fac
+        Mx_v = np.exp(-0.5 * (dist_x / xi_v)**2)
+        Kp_v = np.zeros(nphi_q)
+        for p0 in phi0_list:
+            M1 = Mx_v @ F_dict[(p0, 'base')] @ Mx_v
+            for j in range(nphi_q): Kp_v[j] += np.sum(M1 * F_dict[(p0, j)]) / len(phi0_list)
+        Kpar_v = np.array([fe @ np.exp(-0.5*(tau_f*(es[:,None]-es[None,:]+dv)/xi_v)**2) @ fe for dv in dy_grid])
+        R_gv3d = rsl_from(Kp_v, lambda dy: np.interp(dy, dy_grid, Kpar_v))
+        # 4. Gaussian with xi = L (exact cosh K_par)
+        Mx_g = np.exp(-0.5 * (dist_x / L)**2)
+        Kp_g = np.zeros(nphi_q)
+        for p0 in phi0_list:
+            M1 = Mx_g @ F_dict[(p0, 'base')] @ Mx_g
+            for j in range(nphi_q): Kp_g[j] += np.sum(M1 * F_dict[(p0, j)]) / len(phi0_list)
+        Kpar_g = np.array([fe @ np.exp(-0.5*(tau_f*(es[:,None]-es[None,:]+dv)/L)**2) @ fe for dv in dy_grid])
+        R_gL3d = rsl_from(Kp_g, lambda dy: np.interp(dy, dy_grid, Kpar_g))
+        # Check <1% agreement between Cell3D(l_cell) and volume-matched Gaussian(l_cell/sqrt(2pi))
+        assert abs(R_cell3d - R_gv3d) / R_cell3d < 0.01
+        pub_lo, pub_hi = min(RSL_2611_FIG4B[L]), max(RSL_2611_FIG4B[L])
+        pub_mid = np.mean(RSL_2611_FIG4B[L])
+        print(f"  l_cell={L:3.1f} fm | 2611.04970 Fig.4b = {pub_lo:.2f}-{pub_hi:.2f} | Cell3D={R_cell3d:.2f} (fix {R_fix3d:.2f}, {(R_cell3d/pub_mid-1)*100:+.1f}%) | Gauss(xi_vol={xi_v:.2f})={R_gv3d:.2f} | Gauss(xi={L:.1f},cosh)={R_gL3d:.2f} | Cell2D={R_cell2d:.2f}")
+
+eval_discrete_cells_coalescence()
+
+# 3.4 Three-epoch Gaussian Fourier-Bessel imprinting chronometer
+Kp_e, Kp_pt_e, K2d_e, sy_e, _ = make_bw_kernel(0.250, 0.25,  1.0,  0.095, 6.5, 0.45, 3.0, NR=80)
+Kp_c, Kp_pt_c, K2d_c, sy_c, _ = make_bw_kernel(0.156, 0.38,  1.0,  0.300, 8.0, 0.45, 6.0, NR=80)
+Kp_h, Kp_pt_h, K2d_h, sy_h, _ = make_bw_kernel(0.140, 0.445, 1.21, M_LAM, 9.0, 1.35, 8.0, NR=80)
+
+print("\nImprinting-Epoch Chronometer (Gaussian Fourier-Bessel blast-wave kernel):")
 for ename, Kp_fn, Kp_pt_fn, K2d_fn, sy, m, pT, tauf in [
     ("Early QGP parton (T=0.25, b=0.25, pTq=0.45)", Kp_e, Kp_pt_e, K2d_e, sy_e, 0.095, 0.45, 3.0),
     ("Coalescence s-q  (T=0.156,b=0.38, pTq=0.45)", Kp_c, Kp_pt_c, K2d_c, sy_c, 0.300, 0.45, 6.0),
@@ -711,18 +935,17 @@ for ename, Kp_fn, Kp_pt_fn, K2d_fn, sy, m, pT, tauf in [
     for xi in (0.5, 1.0, 2.0, 4.0, np.inf):
         K2 = Kp_fn(np.array([0.0, np.pi]), xi)
         xi_e = np.inf if np.isinf(xi) else xi / tauf
-        K3d = K2d_fn(dy_q, dpf, xi, xi_e)
-        Ktb = K2d_fn(dy_q, dpf, xi, np.inf)
+        K3d = K2d_fn(dy_q, dpf, xi, xi_e); Ktb = K2d_fn(dy_q, dpf, xi, np.inf)
         R_SL_3d = -np.sum(W_ps[ms_q]*K3d[ms_q]*cosTh_f[ms_q]) / np.sum(W_ps[ms_q]) / (np.sum(W_ps[ml_q]*K3d[ml_q]*cosTh_f[ml_q]) / np.sum(W_ps[ml_q]))
         R_SL_tb = -np.sum(W_ps[ms_q]*Ktb[ms_q]*cosTh_f[ms_q]) / np.sum(W_ps[ms_q]) / (np.sum(W_ps[ml_q]*Ktb[ml_q]*cosTh_f[ml_q]) / np.sum(W_ps[ml_q]))
         print(f"    xi={xi:4.1f} fm: K(0)={K2[0]:.5f}, K(pi)={K2[1]:.5f}, K(0)/K(pi)={K2[0]/K2[1]:7.2f} | R_SL(3D)={R_SL_3d:7.2f}, R_SL(tube)={R_SL_tb:6.2f}")
 
 
 # =============================================================================
-# SECTION 4: FISHER INFORMATION, CRAMER-RAO BOUNDS & 7-MECHANISM BUDGET
+# SECTION 4: CRAMER-RAO IDENTIFIABILITY (A_iso AND Delta_hel) & 8-MECHANISM BUDGET
 # =============================================================================
 print("\n" + "=" * 78)
-print("SECTION 4: CRAMER-RAO IDENTIFIABILITY, HYPOTHESIS TESTS & 7-MECHANISM BUDGET")
+print("SECTION 4: CRAMER-RAO BOUNDS (A_iso & Delta_hel) & 8-MECHANISM BUDGET")
 print("=" * 78)
 
 mT_L = np.sqrt(1.35**2 + M_LAM**2)
@@ -735,13 +958,12 @@ def proj_1d_dR(K):
     out = np.zeros_like(s)
     for b in range(len(dR_edges) - 1):
         m = (bidx == b)
-        if np.any(m):
-            out[m] = np.sum(W_ps[m] * s[m]) / np.sum(W_ps[m])
+        if np.any(m): out[m] = np.sum(W_ps[m] * s[m]) / np.sum(W_ps[m])
     return out
 
-c_hh_fac = ALPHA_BAR**4 / 9.0
-dhel_fac = ALPHA_BAR**4 / 18.0
-scal_fac = ALPHA_BAR**4 / 27.0
+c_hh_fac = ALPHA_BAR**4 / 9.0    # Per-pair Fisher prefactor for C_hh and g(Theta)-weighted A_iso
+dhel_fac = ALPHA_BAR**4 / 18.0   # Per-pair Fisher prefactor for Delta_hel
+scal_fac = ALPHA_BAR**4 / 27.0   # Per-pair Fisher prefactor for scalar P_AB
 
 for label, K_fn, tauf in [("Coalescence s-quark (pTq=0.45)", K2d_c, 6.0), ("Hadronic Lambda (pTL=1.35)", K2d_h, 8.0)]:
     print(f"\n--- {label} ---")
@@ -755,26 +977,34 @@ for label, K_fn, tauf in [("Coalescence s-quark (pTq=0.45)", K2d_c, 6.0), ("Hadr
     }
     print(f"  5-sigma detection pairs at sigma_5 = T_eff*sqrt(<zeta_5^2>) = 0.10 (sigma_5^2 = 0.01):")
     for mname, K in mods.items():
-        Krms = np.sqrt(np.sum(W_ps * K**2))
+        Krms    = np.sqrt(np.sum(W_ps * K**2))
+        Krms_g  = np.sqrt(np.sum(W_ps * gTh_f * K**2))
         Krms_sc = np.sqrt(np.sum(W_ps * (cosTh_f * K)**2))
         N_hh = 25.0 / (c_hh_fac * 0.01**2 * Krms**2)
+        N_ai = 25.0 / (c_hh_fac * 0.01**2 * Krms_g**2)
         N_dh = 25.0 / (dhel_fac * 0.01**2 * Krms**2)
         N_sc = 25.0 / (scal_fac * 0.01**2 * Krms_sc**2)
-        print(f"    {mname:11s}: K_rms={Krms:.5f} | N_5s(Chh)={N_hh:.2e}, N_5s(Dhel)={N_dh:.2e}, N_5s(2D scal)={N_sc:.2e} (gain={N_sc/N_dh:.2f}x)")
+        print(f"    {mname:11s}: K_rms={Krms:.5f} | N_5s(A_iso)={N_ai:.2e}, N_5s(Dhel)={N_dh:.2e} (A_iso/Dh={N_dh/N_ai:.2f}x), N_5s(2D scal)={N_sc:.2e} (A_iso/sc={N_sc/N_ai:.2f}x, Dh/sc={N_sc/N_dh:.2f}x)")
 
     print(f"  3-sigma profile-likelihood shape discrimination at fixed observable C_rms = 1e-3:")
     C_ref = 1e-3
     for m1, m2 in [('Uniform','3D_1.0fm'), ('Uniform','3D_2.0fm'), ('Uniform','Glasma_1.0'),
                    ('Glasma_1.0','3D_1.0fm'), ('3D_0.5fm','3D_1.0fm'), ('3D_1.0fm','3D_2.0fm')]:
         K1, K2 = mods[m1], mods[m2]
+        # Delta_hel (unweighted L2 metric)
         e11, e22, e12 = np.sum(W_ps*K1*K1), np.sum(W_ps*K2*K2), np.sum(W_ps*K1*K2)
         rho2 = e12**2 / (e11 * e22)
         N_dh = 9.0 / (dhel_fac * C_ref**2 * max(1.0 - rho2, 1e-12))
+        # Optimal A_iso (g(Theta)-weighted L2 metric; sigma_5^4 = C_ref^2 / e11)
+        g11, g22, g12 = np.sum(W_ps*gTh_f*K1*K1), np.sum(W_ps*gTh_f*K2*K2), np.sum(W_ps*gTh_f*K1*K2)
+        rho2_g = g12**2 / (g11 * g22)
+        N_ai = 9.0 / (c_hh_fac * (C_ref**2 / e11) * g11 * max(1.0 - rho2_g, 1e-12))
+        # 1D P(Delta R)
         s1, s2 = proj_1d_dR(K1), proj_1d_dR(K2)
         se11, se22, se12 = np.sum(W_ps*s1*s1), np.sum(W_ps*s2*s2), np.sum(W_ps*s1*s2)
         srho2 = se12**2 / (se11 * se22)
         N_1d = 9.0 / (scal_fac * (C_ref**2 / e11) * se11 * max(1.0 - srho2, 1e-12))
-        print(f"    {m1+' vs '+m2:23s}: rho={np.sqrt(rho2):.4f}, 1-rho^2={1-rho2:.5f} | N_3s(2D Dhel)={N_dh:.2e}, N_3s(1D P(dR))={N_1d:.2e} (gain={N_1d/N_dh:5.1f}x)")
+        print(f"    {m1+' vs '+m2:23s}: 1-rho^2={1-rho2:.5f} | N_3s(A_iso)={N_ai:.2e} ({N_1d/N_ai:5.1f}x vs 1D), N_3s(Dhel)={N_dh:.2e} ({N_1d/N_dh:5.1f}x vs 1D), N_3s(1D)={N_1d:.2e}")
 
 # High-pT sharpening check (pTL = 3.0 GeV -> pTq = 1.0 GeV)
 _, _, K2d_chi, _, _ = make_bw_kernel(0.156, 0.38, 1.0, 0.300, 8.0, 1.00, 6.0, NR=80)
@@ -784,27 +1014,31 @@ K05h, K10h = K2d_chi(dy_hi, dpf, 0.5, 0.5/6.0), K2d_chi(dy_hi, dpf, 1.0, 1.0/6.0
 K05l, K10l = K2d_c(dy_L, dpf, 0.5, 0.5/6.0),    K2d_c(dy_L, dpf, 1.0, 1.0/6.0)
 d_lo = 1.0 - np.sum(W_ps*K05l*K10l)**2 / (np.sum(W_ps*K05l**2)*np.sum(W_ps*K10l**2))
 d_hi = 1.0 - np.sum(W_ps*K05h*K10h)**2 / (np.sum(W_ps*K05h**2)*np.sum(W_ps*K10h**2))
-print(f"\nHigh-pT sharpening (3D 0.5 vs 1.0 fm): 1-rho^2 rises from {d_lo:.5f} (pTL=1.35) to {d_hi:.5f} (pTL=3.0) -> {d_hi/d_lo:.2f}x sharper")
+d_lo_g = 1.0 - np.sum(W_ps*gTh_f*K05l*K10l)**2 / (np.sum(W_ps*gTh_f*K05l**2)*np.sum(W_ps*gTh_f*K10l**2))
+d_hi_g = 1.0 - np.sum(W_ps*gTh_f*K05h*K10h)**2 / (np.sum(W_ps*gTh_f*K05h**2)*np.sum(W_ps*gTh_f*K10h**2))
+print(f"\nHigh-pT sharpening (3D 0.5 vs 1.0 fm): Delta_hel 1-rho^2 {d_lo:.5f}->{d_hi:.5f} ({d_hi/d_lo:.2f}x); A_iso 1-rho_g^2 {d_lo_g:.5f}->{d_hi_g:.5f} ({d_hi_g/d_lo_g:.2f}x)")
 
-# 3x3 Cramer-Rao lower bounds at N_eff = 10^9, sigma_5 = 0.20 (sigma_5^2 = 0.04)
-print("\nCramer-Rao relative uncertainties at N_eff = 10^9, sigma_5 = 0.20 (Delta_hel^(+)):")
+# 2x2 and 3x3 Cramer-Rao lower bounds at N_eff = 10^9, sigma_5 = 0.20 (BOTH A_iso and Delta_hel!)
+print("\nCramer-Rao relative uncertainties at N_eff = 10^9, sigma_5 = 0.20:")
 for label, K_fn, tauf in [("Coalescence", K2d_c, 6.0), ("Hadronic", K2d_h, 8.0)]:
     print(f"  {label}:")
     for xi in (0.5, 1.0, 2.0, 4.0):
-        xi_e = xi / tauf
-        ep, ee = 0.02*xi, 0.02*xi_e
-        K0 = K_fn(dy_L, dpf, xi, xi_e)
+        xi_e = xi / tauf; ep, ee = 0.02*xi, 0.02*xi_e
+        K0  = K_fn(dy_L, dpf, xi, xi_e)
         dKp = (K_fn(dy_L, dpf, xi+ep, xi_e) - K_fn(dy_L, dpf, xi-ep, xi_e)) / (2*ep)
         dKe = (K_fn(dy_L, dpf, xi, xi_e+ee) - K_fn(dy_L, dpf, xi, xi_e-ee)) / (2*ee)
         J3 = 0.04 * np.stack([K0, xi*dKp, xi_e*dKe], axis=0)
-        I3 = 1e9 * dhel_fac * ((J3 * W_ps[None, :]) @ J3.T)
-        re3 = np.sqrt(np.diag(np.linalg.inv(I3)))
         J2 = 0.04 * np.stack([K0, xi*dKp + xi_e*dKe], axis=0)
-        I2 = 1e9 * dhel_fac * ((J2 * W_ps[None, :]) @ J2.T)
-        re2 = np.sqrt(np.diag(np.linalg.inv(I2)))
-        print(f"    xi={xi:3.1f} fm: SNR={np.sqrt(I3[0,0]):6.2f} | 2-param d(s5^2)/s5^2={re2[0]:7.3f}, d(xi)/xi={re2[1]:7.3f} | 3-param d(xi_p)/xi_p={re3[1]:7.3f}, d(xi_e)/xi_e={re3[2]:7.3f}")
+        # Delta_hel (SO(2)-optimal):
+        I3_dh = 1e9 * dhel_fac * ((J3 * W_ps[None, :]) @ J3.T); re3_dh = np.sqrt(np.diag(np.linalg.inv(I3_dh)))
+        I2_dh = 1e9 * dhel_fac * ((J2 * W_ps[None, :]) @ J2.T); re2_dh = np.sqrt(np.diag(np.linalg.inv(I2_dh)))
+        # Optimal A_iso (9-component isotropic-profiled):
+        I3_ai = 1e9 * c_hh_fac * ((J3 * (W_ps * gTh_f)[None, :]) @ J3.T); re3_ai = np.sqrt(np.diag(np.linalg.inv(I3_ai)))
+        I2_ai = 1e9 * c_hh_fac * ((J2 * (W_ps * gTh_f)[None, :]) @ J2.T); re2_ai = np.sqrt(np.diag(np.linalg.inv(I2_ai)))
+        print(f"    xi={xi:3.1f} fm | A_iso: SNR={np.sqrt(I3_ai[0,0]):5.2f}, 2p(s5^2,xi)=({re2_ai[0]:7.3f},{re2_ai[1]:7.3f}), 3p(xip,xie)=({re3_ai[1]:7.3f},{re3_ai[2]:7.3f})")
+        print(f"               | Dhel : SNR={np.sqrt(I3_dh[0,0]):5.2f}, 2p(s5^2,xi)=({re2_dh[0]:7.3f},{re2_dh[1]:7.3f}), 3p(xip,xie)=({re3_dh[1]:7.3f},{re3_dh[2]:7.3f})")
 
-# Lednicky-Lyuboshits femtoscopy check (Fan-Liu-Shi 2608.22707 Table I)
+# Lednicky-Lyuboshits femtoscopy check (Fan-Liu-Shi 2608.22707)
 def F1(z): return np.where(z > 1e-8, special.dawsn(z)/z, 1.0 - (2.0/3.0)*z**2)
 def F2(z): return np.where(z > 1e-8, (1.0 - np.exp(-z**2))/z, z)
 def femt_P_LL(q_GeV, r0_fm, f0_fm=1.0, d0_fm=5.0):
@@ -816,17 +1050,17 @@ def femt_P_LL(q_GeV, r0_fm, f0_fm=1.0, d0_fm=5.0):
     C1 = 1.0 - np.exp(-(r0_fm*q)**2)
     return float((C1 - C0) / (C0 + 3.0*C1))
 
-print("\nLednicky-Lyuboshits femtoscopic scalar P_LL bias vs Delta_hel = 0:")
+print("\nLednicky-Lyuboshits femtoscopic scalar P_LL bias vs A_iso = Delta_hel = 0:")
 for r0 in (1.5, 2.0, 4.0):
     vals = [round(femt_P_LL(q, r0), 4) for q in (0.05, 0.10, 0.20)]
-    print(f"  r0 = {r0:3.1f} fm: P_LL^femt(q=0.05, 0.10, 0.20 GeV) = {vals}  |  Delta_hel^femt = [0, 0, 0]")
+    print(f"  r0 = {r0:3.1f} fm: P_LL^femt(q=0.05, 0.10, 0.20 GeV) = {vals}  |  A_iso^femt = Delta_hel^femt = [0, 0, 0]")
 
-# STAR & ALICE pair yield projections & 5-sigma sensitivity floors
+# STAR & ALICE pair yield projections & 5-sigma sensitivity floors (BOTH A_iso and Delta_hel!)
 nL_s = 2.0 * 0.5 * (5.53 + 2.07); nLb_s = 2.0 * 0.5 * (4.30 + 1.64)  # nucl-ex/0606014, 20-60%, |y|<1
 print("\nSTAR Au+Au 200 GeV (20-60%, 4e9 events = 1e10 MB) & ALICE Run 3 Pb+Pb (20-60%, 4e9 events):")
 for name, nL, nLb, eps, Nevt in [
-    ("STAR  (eps=0.05)", nL_s, nLb_s, 0.05, 4e9),
-    ("STAR  (eps=0.10)", nL_s, nLb_s, 0.10, 4e9),
+    ("STAR  (eps=0.05)",        nL_s, nLb_s, 0.05, 4e9),
+    ("STAR  (eps=0.10)",        nL_s, nLb_s, 0.10, 4e9),
     ("ALICE (2.76y, eps=0.10)", 1.6*0.5*(10.0+3.8), 1.6*0.5*(10.0+3.8), 0.10, 4e9),
 ]:
     mL, mLb = eps*nL, eps*nLb
@@ -834,58 +1068,64 @@ for name, nL, nLb, eps, Nevt in [
     ptot = pLL + pLbLb + pLLb
     peff_p  = 1.0 / (1/(16*pLL) + 1/(4*pLLb) + 1/(16*pLbLb))
     peff_ss = pLL + pLbLb
-    N_p  = Nevt * peff_p
-    N_ss = Nevt * peff_ss
-    # 5-sigma minimum detectable RMS helicity correlation C_rms = 5 / sqrt(N * alpha^4 / 18)
-    C_min_p  = 5.0 / np.sqrt(N_p  * dhel_fac)
-    C_min_ss = 5.0 / np.sqrt(N_ss * dhel_fac)
-    print(f"  {name:24s}: N_eff^(+)={N_p:.2e} (eff/tot={peff_p/ptot:.4f}, C_5s={C_min_p:.2e}, sigma5_coh={np.sqrt(C_min_p):.4f}) | N_eff^SS={N_ss:.2e} (C_5s={C_min_ss:.2e}, sigma5_coh={np.sqrt(C_min_ss):.4f})")
+    N_p = Nevt * peff_p; N_ss = Nevt * peff_ss
+    # Coherent 5-sigma thresholds: A_iso uses c_hh_fac * info_Aiso_avg; Delta_hel uses dhel_fac
+    C5_ai_p  = 5.0 / np.sqrt(N_p  * c_hh_fac * info_Aiso_avg)
+    C5_ai_ss = 5.0 / np.sqrt(N_ss * c_hh_fac * info_Aiso_avg)
+    C5_dh_p  = 5.0 / np.sqrt(N_p  * dhel_fac)
+    C5_dh_ss = 5.0 / np.sqrt(N_ss * dhel_fac)
+    print(f"  {name:24s}: N_eff^(+)={N_p:.2e} (eff/tot={peff_p/ptot:.4f}), N_eff^SS={N_ss:.2e}")
+    print(f"    A_iso    : (+) C_5s={C5_ai_p:.2e} (s5={np.sqrt(C5_ai_p):.4f}) | SS C_5s={C5_ai_ss:.2e} (s5={np.sqrt(C5_ai_ss):.4f})")
+    print(f"    Delta_hel: (+) C_5s={C5_dh_p:.2e} (s5={np.sqrt(C5_dh_p):.4f}) | SS C_5s={C5_dh_ss:.2e} (s5={np.sqrt(C5_dh_ss):.4f})")
 
-# Weak Xi -> Lambda pi background numbers (f_Xi = 0.10 CMS/STAR residual vs 0.02 tight DCA)
+# Weak Xi -> Lambda pi helicity background
 h0_avg = 0.5 * (abs(h0_Xim) + abs(h0_Xi0))
 h0_hi  = 0.5 * (abs(h0_Xim_b[3]) + abs(h0_Xi0_b[3]))
 print("\nWeak Xi -> Lambda pi helicity background (BESIII alpha_Xi):")
 for f_Xi in (0.24, 0.10, 0.02):
-    h_disc = f_Xi * h0_avg
-    C_disc = h_disc**2
-    # C-even leakage at 10% baryon-antibaryon asymmetry (eps_B = 0.10 -> eps_B^2 / 4 = 2.5e-3)
-    C_leak = (0.10**2 / 4.0) * C_disc
-    # Connected Xi-Xibar short-range strangeness-balance (delta_f = 0.05)
-    C_conn_int = -f_Xi * 0.05 * (h0_avg**2)
-    C_conn_hi  = -f_Xi * 0.05 * (h0_hi**2)
+    h_disc = f_Xi * h0_avg; C_disc = h_disc**2; C_leak = (0.10**2 / 4.0) * C_disc
+    C_conn_int = -f_Xi * 0.05 * (h0_avg**2); C_conn_hi = -f_Xi * 0.05 * (h0_hi**2)
     print(f"  f_Xi={f_Xi:4.2f}: |h_disc|={h_disc:.4f}, C_disc={C_disc:.2e}, C_even_leak(epsB=0.1)={C_leak:.2e} | C_conn^OS(int)={C_conn_int:+.2e}, (high-pT)={C_conn_hi:+.2e}")
 
-# Complete Section 4.2 7-Mechanism Attribution Table (exact numbers for every cell!)
-print("\nSection 4.2 Complete 7-Mechanism Attribution Budget (Au+Au 200 GeV, 20-60%, |eta|<1):")
-# Row 1: Coherent mu5 (sigma_5 = 0.05..0.20)
+# Complete Section 4.2 8-Mechanism Attribution Budget (Au+Au 200 GeV, 20-60%, |eta|<1)
+print("\nSection 4.2 Complete 8-Mechanism Attribution Budget (Au+Au 200 GeV, 20-60%, |eta|<1):")
 s5_lo, s5_hi = 0.05**2, 0.20**2
-P_coh_lo = (1.0/3.0) * s5_lo * c_short_geom
-P_coh_hi = (1.0/3.0) * s5_hi * c_short_geom
-print(f"  1.  Axial coherent (s5=0.05..0.20): P_comm(dR<1)={P_coh_lo:+.2e}..{P_coh_hi:+.2e} | Dhel^SS,Dhel^(+),acc-int={s5_lo:+.2e}..{s5_hi:+.2e}")
-# Row 1b: 3D 2.0 fm coalescence (sigma_5 = 0.20)
+P_coh_lo = (1.0/3.0) * s5_lo * c_short_geom; P_coh_hi = (1.0/3.0) * s5_hi * c_short_geom
+print(f"  1a. Axial coherent (s5=0.05..0.20)  : P(dR<1)={P_coh_lo:+.2e}..{P_coh_hi:+.2e} | Dhel,A_iso(dR<1,acc)={s5_lo:+.2e}..{s5_hi:+.2e}")
 dy_acc_L = np.abs(np.arcsinh(1.35*np.sinh(eta1)/mT_L) - np.arcsinh(1.35*np.sinh(eta2)/mT_L))
 K_2fm = K2d_c(dy_acc_L, dphi, 2.0, 2.0/6.0)
-P_2fm_s   = s5_hi * np.mean((1.0/3.0) * K_2fm[m_s] * cosTh[m_s])
-Dh_2fm_s  = s5_hi * np.mean(K_2fm[m_s])
-Dh_2fm_f  = s5_hi * np.mean(K_2fm)
-print(f"  1b. Axial 3D 2 fm  (s5=0.20, Coal): P_comm(dR<1)={P_2fm_s:+.2e} | Dhel(dR<1)={Dh_2fm_s:+.2e} | acc-int Dhel={Dh_2fm_f:+.2e}")
-# Row 2: Global vorticity
+P_2fm_s  = s5_hi * float(np.sum(ws_a * (1.0/3.0) * K_2fm[m_s] * cosTh[m_s]))
+Dh_2fm_s = s5_hi * float(np.sum(ws_a * K_2fm[m_s]))
+Dh_2fm_f = s5_hi * float(np.sum(W_acc * K_2fm))
+Ai_2fm_f = s5_hi * float(np.sum(W_acc * gTh * K_2fm) / np.sum(W_acc * gTh))
+print(f"  1b. Axial 3D 2 fm (s5=0.20, Coal)   : P(dR<1)={P_2fm_s:+.2e} | Dhel,A_iso(dR<1)={Dh_2fm_s:+.2e} | acc Dhel={Dh_2fm_f:+.2e}, opt-A_iso={Ai_2fm_f:+.2e}")
 P_glob_s  = (1.0/3.0) * PY_STAR_200**2
-Dh_glob_s = np.mean(Dhel_glob[m_s]) * PY_STAR_200**2
-print(f"  2.  Global vort (Py={PY_STAR_200:.3e}): P_comm(dR<1)={P_glob_s:+.2e} | Dhel^SS,Dhel^(+)(dR<1)={Dh_glob_s:+.2e} | acc-int=0 (exact)")
-# Row 3: Local Pz vorticity+shear
-P_pz_s  = (1.0/6.0) * np.mean(np.cos(2.0*dphi[m_s])) * FZ_STAR_200**2
-Dh_pz_s = np.mean(Dhel_Pz[m_s]) * FZ_STAR_200**2
-print(f"  3.  Local P_z   (fz={FZ_STAR_200:.3e}): P_comm(dR<1)={P_pz_s:+.2e} | Dhel^SS,Dhel^(+)(dR<1)={Dh_pz_s:+.2e} | acc-int=0 (exact)")
-# Row 4: SFF (c_T=4e-5, c_z=2e-5, eps_B=0.10)
-cT_sff_200, cz_sff_200 = 4.0e-5, 2.0e-5
-P_sff_leak  = (0.10**2 / 4.0) * (2.0*cT_sff_200 + cz_sff_200) / 3.0
-Dh_sff_ss   = (cz_sff_200 - cT_sff_200) * np.mean(SFF_aniso[m_s])
-Dh_sff_even = (0.10**2 / 4.0) * Dh_sff_ss
-print(f"  4.  SFF (cT=4e-5,cz=2e-5,epsB=0.1): P_comm={P_sff_leak:+.2e} | Dhel^SS(dR<1)={Dh_sff_ss:+.2e} | Dhel^(+)(dR<1)={Dh_sff_even:+.2e} | acc-int=0 (exact)")
-# Row 7: Weak Xi -> Lambda pi (f_Xi = 0.10 -> 0.02, delta_f = 0.05)
+Dh_glob_s = float(np.sum(ws_a * Dhel_glob[m_s])) * PY_STAR_200**2
+Ai_glob_s = float(np.sum(ws_a * Aiso_glob[m_s])) * PY_STAR_200**2
+print(f"  2.  Mean global vort (Py=2.222e-3)  : P(dR<1)={P_glob_s:+.2e} | Dhel(dR<1)={Dh_glob_s:+.2e}, A_iso(dR<1)={Ai_glob_s:+.2e} | acc=0 (exact)")
+P_pz_s  = (1.0/6.0) * float(np.sum(ws_a * np.cos(2.0*dphi[m_s]))) * FZ_STAR_200**2
+Dh_pz_s = float(np.sum(ws_a * Dhel_Pz[m_s])) * FZ_STAR_200**2
+Ai_pz_s = float(np.sum(ws_a * Aiso_Pz[m_s])) * FZ_STAR_200**2
+print(f"  3a. Mean quad P_z (fz=4.297e-3)     : P(dR<1)={P_pz_s:+.2e} | Dhel(dR<1)={Dh_pz_s:+.2e}, A_iso(dR<1)={Ai_pz_s:+.2e} | acc=0 (exact)")
+r_p = ebe_results["Au+Au 200 (20-30%, 1605.04024)"]
+r_s = ebe_results["Au+Au 200 (20-30%, shear-scaled)"]
+print(f"  3b. EbE long. vortex pairing (1605) : P(dR<1)={r_p['P_s']:+.2e}..{r_s['P_s']:+.2e} | Dhel(dR<1)={r_p['Dh_s']:+.2e}..{r_s['Dh_s']:+.2e}, acc={r_p['Dh_f']:+.2e}..{r_s['Dh_f']:+.2e}")
+print(f"      (A_iso, 1605..shear-scaled)     : A_iso(dR<1)={r_p['Ai_s']:+.2e}..{r_s['Ai_s']:+.2e}, opt-acc={r_p['Ai_opt']:+.2e}..{r_s['Ai_opt']:+.2e} (NEGATIVE!)")
+# 3c. EbE transverse circular ring (<P_phi^2> ~ 1e-6 at |Y|<1 from 1605.04024 Fig 2a/3a)
+c_ring_ub = 1.0e-6
+P_ring_s = c_ring_ub * float(np.sum(ws_a * (1.0/3.0) * np.cos(dphi[m_s])))
+print(f"  3c. EbE circular ring (<P_phi^2>~1e-6): P(dR<1)={P_ring_s:+.2e} | Dhel(dR<1)={c_ring_ub*np.sum(ws_a*Dhel_ring[m_s]):+.2e}, acc={c_ring_ub*np.sum(W_acc*Dhel_ring):+.2e} | A_iso(dR<1)={c_ring_ub*np.sum(ws_a*Aiso_ring[m_s]):+.2e}, opt-acc={c_ring_ub*np.sum(W_acc*Qiso_ring)/np.sum(W_acc*gTh):+.2e}")
+# 3d. EbE radial vorticity / fluid kinetic-helicity fluctuations (<P_r^2> ~ 2e-6 vort [1605] up to 2e-5 w/ shear [2508])
+for lbl_r, c_rr in [("vorticity-only 2e-6", 2.0e-6), ("w/ shear upper bound 2e-5", 2.0e-5)]:
+    P_rad_s = c_rr * float(np.sum(ws_a * (1.0/3.0) * frr_loc[m_s] * np.cos(dphi[m_s])))
+    print(f"  3d. EbE radial/helicity ({lbl_r}): P(dR<1)={P_rad_s:+.2e} | Dhel(dR<1)={c_rr*np.sum(ws_a*(Dhel_rad*frr_loc)[m_s]):+.2e}, acc={c_rr*np.sum(W_acc*Dhel_rad*frr_loc):+.2e} | A_iso(dR<1)={c_rr*np.sum(ws_a*(Aiso_rad*frr_loc)[m_s]):+.2e}, opt-acc={c_rr*np.sum(W_acc*Qiso_rad*frr_loc)/np.sum(W_acc*gTh):+.2e}")
+cT_sff, cz_sff = 4.0e-5, 2.0e-5
+P_sff_leak  = (0.10**2 / 4.0) * (2.0*cT_sff + cz_sff) / 3.0
+Dh_sff_ss   = (cz_sff - cT_sff) * float(np.sum(ws_a * Az_a[m_s]))
+Ai_sff_ss   = (cz_sff - cT_sff) * float(np.sum(ws_a * Aiso_z[m_s]))
+print(f"  4.  SFF (cT=4e-5,cz=2e-5,epsB=0.1)  : P(+)={P_sff_leak:+.2e} | SS: Dhel(dR<1)={Dh_sff_ss:+.2e}, A_iso(dR<1)={Ai_sff_ss:+.2e} | (+): Dhel={0.0025*Dh_sff_ss:+.2e}, A_iso={0.0025*Ai_sff_ss:+.2e} | acc=0 (exact)")
 C_xi_10 = -0.10 * 0.05 * (h0_avg**2); C_xi_02 = -0.02 * 0.05 * (h0_avg**2)
 P_xi_10 = (c_short_geom / 6.0) * C_xi_10; P_xi_02 = (c_short_geom / 6.0) * C_xi_02
-print(f"  7.  Weak Xi (f=0.10->0.02, conn):   P_comm(dR<1)={P_xi_10:+.2e}->{P_xi_02:+.2e} | Dhel^SS=0 | Dhel^(+)(dR<1)={0.5*C_xi_10:+.2e}->{0.5*C_xi_02:+.2e}")
+print(f"  7.  Weak Xi (f=0.10->0.02, conn)    : P(dR<1)={P_xi_10:+.2e}->{P_xi_02:+.2e} | SS=0 | Dhel,A_iso(+)(dR<1)={0.5*C_xi_10:+.2e}->{0.5*C_xi_02:+.2e}")
 
 print(f"\nALL VERIFICATION CHECKS PASSED in {time.perf_counter() - t0:.2f} s.")

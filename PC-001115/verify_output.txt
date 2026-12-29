@@ -1,108 +1,189 @@
 ==============================================================================
-CHECK 1: UNPAIRED BORON-CHEMISTRY CONFOUNDER AUDIT (Dethloff 2012 Tbl A.2)
+CHECK 1: BORON-CHEMISTRY & PRIMARY ARBOR2 AUDIT (Dethloff 2012 & KIT 7596)
 ==============================================================================
-  ARBOR1 (22.4 dpa): ADS2-E97 = +51.0 C for +5.5 appm He (dsy=+6.0 MPa) -> 66.2% of ADS3-E97 is non-He B chemistry!
-  ARBOR2 (69.8 dpa): ADS2-E97 = +85.2 C for +20.8 appm He (dsy=+3.4 MPa) -> 64.0% of ADS3-E97 is non-He B chemistry!
-  Paired ADS3-ADS2 (83 vs 82 wppm total B): ARBOR1 = +26.0 C (+37 appm), ARBOR2 = +48.0 C (+97.5 appm)
+  ARBOR1 (22.4 dpa): ADS2-E97 = +51.0 C (66.2% non-He B chemistry);
+    Paired ADS3-ADS2 = +26.0 C (note: irr DBTT identical 174 vs 174 C; unirr offset -100 vs -74 C)
+  ARBOR2 (69.8 dpa): ADS2-E97 = +85.2 C (64.0% non-He B chemistry);
+    Paired ADS3-ADS2 = +48.0 C (irr DBTT 260 vs 238 C = +22 C; post-550C/3h PIA = +36.0 C)
+  KIT 7596 Primary Tensile Audit (ARBOR2, 70.1 dpa): T_test=350 C -> dsy_ref=563.2 MPa,
+    paired dsy_He = +34.2 MPa (post-PIA: +61.2 MPa); T_test=20 C -> dRp02 = +69.0 MPa.
 
 ==============================================================================
-CHECK 2: EXACT ANALYTICAL THEOREMS 1, 2, AND 3
+CHECK 2: ANALYTICAL THEOREMS 1, 2 (CORRECTED S_v^GB = 3/d_PAG), AND 3
 ==============================================================================
   [PASS] Theorem 1a: Omega cancels identically (err < 1e-11);
-         kappa_theory(a_b=0.19, d_b=1.80nm) = 9.8460 MPa/sqrt(appm)
-         kappa_theory(a_b=0.224, d_b=1.60nm)= 13.0589 MPa/sqrt(appm)
-  [PASS] Theorem 1b: Exact masking derivative < 0 (err < 1e-8) & quadratic low-He asymptotics verified (rel err < 1e-5)
-  [PASS] Theorem 2: Spherical Helmholtz GB flux, 1D recoil capture (<1e-14), & GL quadrature (<1e-12) verified
-  [PASS] Theorem 3: Strict ordering K_Ni58 < K_fusion < K_B_fast < K_B_thermal verified across 125 parameter triples!
-         Exact Bateman stochastic-dominance domains: D_FSD = 58.999 dpa, D_SSD = 95.267 dpa
-         Canonical ratios K/K_fus(50 dpa): Ni58(16/70dpa)=1.051/0.927, B_fast(22/70dpa)=1.130/0.982, B_th(15dpa)=2.820
+         kappa_theory(a_b=0.19, d_b=1.80nm)  = 9.8460 MPa/sqrt(appm)
+         kappa_theory(a_b=0.224, d_b=1.60nm) = 13.0589 MPa/sqrt(appm)
+  [PASS] Theorem 1b: Masking derivative < 0 (err < 1e-8) & quadratic low-He asymptotics (< 1e-5)
+  [PASS] Theorem 2: Spherical Helmholtz (<1e-4), 1D recoil (<1e-14), GL quad (<1e-12),
+         corrected chi_seg(21.4 um, 6*R_alpha=14.4 um): f_B=0/0.5/1.0 -> 1.000/1.243/1.486
+  [PASS] Theorem 3: Strict ordering K_Ni58 < K_fusion < K_B_fast < K_B_thermal (125 triples);
+         D_FSD = 58.999 dpa, D_SSD = 95.267 dpa; K/K_fus(50dpa): Ni58(16/70)=1.051/0.927, B_fast(22.4/69.8)=1.130/0.982, B_th(15)=2.820
 
 ==============================================================================
-CHECK 3: CHANNEL 1 HARDENING BENCHMARK & STRICT LOSO-CV (N = 30, 5 SURROGATES)
+CHECK 3: CHANNEL 1 HARDENING (f_burst = 1.0, NO SIMULATED 3.7 nm) & LOSO-CV
 ==============================================================================
-  YO-2020 (SPI 2p threshold):   All RMSE =  69.6 MPa | Paired RMSE =  76.0 MPa
-  0p Orowan-RSS+Dethloff (k=9.85, fb=0.50): All =  57.2 MPa (32.3% MSE red.) | Paired =  60.5 MPa (36.6% MSE red.)
-  1p Orowan-RSS (k=9.86 vs theory 9.85, 0.14% diff!)
-  1p Orowan-FM  (k=13.22 vs theory 13.06): In-sample =  57.0 MPa | Paired =  60.6 MPa | Strict LOSO-CV =  59.4 MPa (27.0% MSE red.)
-    Holdout B10_11    : 0p-RSS= 28.9 | 1p-FM LOSO= 36.2 (k=13.71) | YO-2020= 47.2 MPa
-    Holdout Fe54_ISHI : 0p-RSS= 98.6 | 1p-FM LOSO=112.0 (k=12.88) | YO-2020=102.1 MPa
-    Holdout Ni58_60   : 0p-RSS= 83.0 | 1p-FM LOSO= 73.1 (k=13.00) | YO-2020=101.2 MPa
-    Holdout SINQ      : 0p-RSS= 49.3 | 1p-FM LOSO= 50.1 (k=13.59) | YO-2020= 61.4 MPa
-  [PASS] ORNL FY22 Test-T Inversion: FM predicts +105.1 MPa (300C) > +93.5 MPa (RT) [Obs: +160 > +101 MPa]
+  Null Mean-Hardening Baseline: In-sample = 131.7 MPa | LOSO = 145.5 MPa
+  YO-2020 (SPI 2p threshold):   All RMSE =  69.6 MPa | Paired =  76.0 MPa
+  Lit-param Orowan-RSS (k=9.85, fb=1.0): All =  60.0 MPa (25.6% MSE red. vs YO20) | Paired =  64.8 MPa
+  Lit-param Orowan-FM  (k=13.06, fb=1.0): All =  57.4 MPa (31.8% MSE red. vs YO20) | Paired =  61.4 MPa
+  1p Orowan-FM (k=13.22, fb=1.0): In-sample =  57.0 MPa | Paired =  60.6 MPa | Strict LOSO =  59.4 MPa (27.0% vs YO20, 83.3% vs LOSO mean)
+    Holdout B10_11    : Lit-FM= 32.4 | 1p-FM LOSO= 36.2 (k=13.71) | YO-2020= 47.2 MPa
+    Holdout Fe54_ISHI : Lit-FM=108.7 | 1p-FM LOSO=112.0 (k=12.88) | YO-2020=102.1 MPa
+    Holdout Ni58_60   : Lit-FM= 72.8 | 1p-FM LOSO= 73.1 (k=13.00) | YO-2020=101.2 MPa
+    Holdout SINQ      : Lit-FM= 48.5 | 1p-FM LOSO= 50.1 (k=13.59) | YO-2020= 61.4 MPa
+  KIT 7596 ARBOR2 (350 C: 563.2, +34.2 MPa) sensitivity: k_FM = 13.22, RMSE = 56.5 MPa
+
+  Measured TEM Bubble-Diameter Sensitivity (ARBOR1 Dethloff Fig 3.13 weighted mean = 1.32 nm):
+    d_b = 1.32 nm (ARBOR1 TEM weighted mean  ): RSS(a=0.19) k=13.41 ->  81.0 MPa | FM(a=0.224) k=15.81 ->  69.8 MPa
+    d_b = 1.60 nm (HFIR/SINQ loop-bubble     ): RSS(a=0.19) k=11.08 ->  58.9 MPa | FM(a=0.224) k=13.06 ->  57.4 MPa
+    d_b = 1.80 nm (OSTI R14 Tbl 4 E97 ISHI   ): RSS(a=0.19) k= 9.85 ->  60.0 MPa | FM(a=0.224) k=11.61 ->  67.1 MPa
+    d_b = 2.10 nm (Dethloff Sec 3.5 dual-beam): RSS(a=0.19) k= 8.44 ->  71.3 MPa | FM(a=0.224) k= 9.95 ->  85.5 MPa
+
+  Superposition-Law Audit (s_rad = (1-lam)*sqrt(sN^2+sHe^2) + lam*(sN+sHe)):
+    lam=0.00 (k=13.22): LOSO= 59.4 MPa | ORNL 300C/RT=105.1/ 93.5 (inv=True) | ARBOR1/2= 5.1/ 8.2 MPa
+    lam=0.25 (k=12.05): LOSO= 66.2 MPa | ORNL 300C/RT=133.8/130.6 (inv=True) | ARBOR1/2=12.8/19.1 MPa
+    lam=0.50 (k=10.70): LOSO= 80.8 MPa | ORNL 300C/RT=154.0/158.0 (inv=False) | ARBOR1/2=18.7/27.5 MPa
+    lam=1.00 (k= 7.96): LOSO=109.0 MPa | ORNL 300C/RT=174.3/186.9 (inv=False) | ARBOR1/2=25.2/36.8 MPa
+  [PASS] ORNL FY22 Test-T Inversion (lam=0): +105.1 MPa (300C) > +93.5 MPa (RT) [Obs: +160 > +101 MPa]
 
 ==============================================================================
-CHECK 4: CHANNEL 2 EMBRITTLEMENT & JOINT END-TO-END LOSO-CV (N = 11 + 5 IG)
+CHECK 4: PUBLISHED YAMAMOTO-ODETTE 2024 K_Jc(T) MODEL (OSTI 2483644 R26)
 ==============================================================================
-  Independent Henry 2008 anchor: c_eqGB = 1970.9 appm -> gamma_IG = 0.9564 MPa/appm, c_crit(2350) = 680 appm
-  YO-2024 Benchmark (bulk He): sig_f*=2000 -> RMSE = 84.0 C | sig_f*=2350 -> RMSE = 76.1 C
-  0-PARAM Unified (0p-RSS Ch1 + 0p-GB Ch2):       RMSE = 39.1 C (73.6% MSE red. vs YO24-2350)
-  Unified (1p-FM Ch1 + 0p-GB Ch2):                RMSE = 35.0 C (78.9% MSE red. vs YO24-2350)
-  Unified (1p-FM Ch1 + 1p c_crit=716 appm):   In-sample = 34.4 C | STRICT JOINT LOSO-CV = 36.9 C (76.5% MSE red.)
-    Holdout Ni58_60 : Joint LOSO =  29.7 C vs YO-2024 =  39.9 C | (k=13.00, gamma=0.956, c_crit=709)
-    Holdout B10_th  : Joint LOSO =  37.6 C vs YO-2024 = 122.0 C | (k=13.71, gamma=0.956, c_crit=704)
-    Holdout B10_fast: Joint LOSO =  34.5 C vs YO-2024 =  38.6 C | (k=13.71, gamma=0.956, c_crit=732)
-    Holdout SINQ    : Joint LOSO =  43.7 C vs YO-2024 =  61.5 C | (k=13.59, gamma=0.900, c_crit=779)
-
-  Independent Fractographic / Fracture-Stress Validation (5/5):
-    [PASS] Knitel 2018 EUROFER97 SINQ (540, 250C): c_eqGB=   628 appm, sig_IG= 2399 MPa -> IG=False (cleavage sig_f*=2000, NO IG)
-    [PASS] Yao 2021 EUROFER97 SINQ (670, 165C)   : c_eqGB=   188 appm, sig_IG= 2821 MPa -> IG=False (cleavage only, NO IG)
-    [PASS] Wakai 2004 F82H+10B JMTR (331, 250C)  : c_eqGB=  1197 appm, sig_IG= 1856 MPa -> IG=True  (fracture stress drops 2150->1200 MPa)
-    [PASS] Yao 2021 EUROFER97 SINQ (1370, 305C)  : c_eqGB=  1630 appm, sig_IG= 1441 MPa -> IG=True  (mixed cleavage + IG at 22C)
-    [PASS] Henry 2008 EM10 SINQ (1710, 346C)     : c_eqGB=  1971 appm, sig_IG= 1115 MPa -> IG=True  (elastic >50% IG at 1115 MPa)
+  Calibrated to OSTI 2483644 R26 Figs. 6a, 9a-c, 10a, 11a-b (13 curves, -103 to +1075 C):
+    Reproduction RMSE = 35.0 C | T_0(unirr) = -102.9 C (target -103.0 C)
+    Unirr ASTM E1921 MC shape: K(-163)=51.1 (52.4), K(-103)=99.9 (100.0), K(-63)=180.8 (179.7) MPa*sqrt(m)
+    sigma*(T; 388 MPa): knee = 27.3 C, slope = 2.97 MPa/C
+  Reproduction of Report 26 Fig. 12 & Fig. 14 (F82H, 10 appm He/dpa):
+    T_irr=300 C: dT0(20..100dpa)=[408, 567, 734, 915, 1092] C | dpa@300C =   4.9 (R26 Fig 14: ~7)
+    T_irr=350 C: dT0(20..100dpa)=[197, 201, 217, 429, 717] C | dpa@300C =  71.2 (R26 Fig 14: ~69)
+    T_irr=400 C: dT0(20..100dpa)=[-20, -28, 42, 114, 401] C | dpa@300C =  95.0 (R26 Fig 14: ~99)
+    T_irr=450 C: dT0(20..100dpa)=[-45, -61, -7, 85, 307] C | dpa@300C =  99.6 (R26 Fig 14: ~107)
 
 ==============================================================================
-CHECK 5: VALIDATED 14 MeV FUSION NUMERICAL BOUNDS (r = 10-12 appm He/dpa)
+CHECK 5: CHANNEL 2 HEAD-TO-HEAD BENCHMARK, ZERO-LEAKAGE LOSO & LEAK-FREE IG
 ==============================================================================
-  Joint Hierarchical Bootstrap (B=300): k_He(FM) = 13.18 [12.29, 14.25] MPa/sqrt(appm)
-  Joint Hierarchical Bootstrap (B=300): c_crit   = 743 [592, 969] appm eq.GB
+  Null Mean-Shift Baselines (N=11):           In-sample = 64.4 C | LOSO = 71.6 C
+  Actual Published YO-2024 K_Jc(T) (R26):     All (N=11) = 80.3 C | MC+CVN only (N=8) = 70.4 C
+  [Withdrawn] Legacy Linear Stand-In (2350):  All (N=11) = 76.1 C (worse than mean; replaced by real K_Jc(T))
+  Literature-Anchored Ch2 (Henry + Odette, zero DBTT fit): Lit-FM Ch1 = 34.6 C | 1p-FM Ch1 = 35.0 C
+  Unified In-Sample (1p-FM + Henry gam + 1p c_crit=716): RMSE = 34.4 C
+  Lit-gamma Joint LOSO-CV (uses YO24 0.90 on SINQ fold):  RMSE = 36.9 C (73.4% MSE red. vs LOSO mean)
+  TRUE ZERO-LEAKAGE Joint LOSO-CV (fits k, gam, c_crit):  RMSE = 46.3 C (58.2% MSE red. vs LOSO mean; 48.3% vs in-sample mean)
+    Holdout Ni58_60 : Zero-Leak LOSO= 29.6 C (Lit-gam= 29.7) vs Real YO-2024= 36.0 C [OUR MODEL WINS] (k=13.00, gam=1.872, cc=984)
+    Holdout B10_th  : Zero-Leak LOSO= 62.0 C (Lit-gam= 37.6) vs Real YO-2024=107.9 C [OUR MODEL WINS] (k=13.71, gam=1.438, cc=757)
+    Holdout B10_fast: Zero-Leak LOSO= 34.5 C (Lit-gam= 34.5) vs Real YO-2024= 20.2 C [REAL YO-2024 WINS] (k=13.71, gam=1.831, cc=990)
+    Holdout SINQ    : Zero-Leak LOSO= 48.4 C (Lit-gam= 43.7) vs Real YO-2024=102.1 C [OUR MODEL WINS] (k=13.59, gam=0.768, cc=713)
 
-  --- Table 1: 14 MeV Fusion Bounds at r = 10 appm He/dpa (median [5th, 95th pct]) ---
+  Fast-Boron ARBOR Discrepancy Audit (Reviewer Point 3):
+    ARBOR1 (obs +26.0 C): Our model = +2.4 C | Real YO-2024 K_Jc(T) = +0.0 C
+    ARBOR2 (obs +48.0 C): Our model = +4.8 C | Real YO-2024 K_Jc(T) = +36.1 C
+  N=12 Sensitivity (+Yao_Opt_165, +4 C): Unified in-sample = 33.0 C | Real YO-2024 = 80.5 C
+
+  Boron Partitioning Fraction f_B^GB Sensitivity (Corrected 6*R_alpha = 14.4 um):
+    f_B=0.00: c_crit=  716 | In-RMSE= 34.4 C | Zero-Leak LOSO= 46.3 C | SPICE_250= 92.8 C | ARBOR2= 4.8 C
+    f_B=0.25: c_crit=  840 | In-RMSE= 37.8 C | Zero-Leak LOSO= 65.1 C | SPICE_250= 94.5 C | ARBOR2= 4.8 C
+    f_B=0.50: c_crit=  964 | In-RMSE= 41.6 C | Zero-Leak LOSO= 85.2 C | SPICE_250= 96.2 C | ARBOR2= 4.8 C
+    f_B=1.00: c_crit= 1212 | In-RMSE= 50.3 C | Zero-Leak LOSO=128.4 C | SPICE_250= 99.6 C | ARBOR2= 4.8 C
+
+  IG Validation Set A — 4 Genuinely Independent External Fractographic Benchmarks:
+    [PASS] Knitel 2018 E97 SINQ (540, 250C)      : c_eqGB=   628 | full(cc=716)=False | no-SINQ(cc=713)=False (cleavage only, NO IG (external))
+    [PASS] Fission E97 78 dpa (23, 325C)         : c_eqGB=    22 | full(cc=716)=False | no-SINQ(cc=713)=False (Yao 2021 ref [21], NO IG (external))
+    [PASS] Jia & Dai 2006 F82H SINQ (1176,250C)  : c_eqGB=  1272 | full(cc=716)=True  | no-SINQ(cc=713)=True  (OSTI R26 Fig 9b, IG fracture (external))
+    [PASS] Jia & Dai 2006 F82H SINQ (1560,400C)  : c_eqGB=  1799 | full(cc=716)=True  | no-SINQ(cc=713)=True  (OSTI R26 Fig 9c, IG fracture (external))
+    [NOTE] Wakai 2004 F82H+10B JMTR (331, 250C, d_PAG=55um): c_eqGB=822 (fB=0) / 1982 (fB=0.5) > c_crit;
+           ductile necking (RA 79%->70%) with true fracture-stress drop 2150->1200 MPa (not elastic brittle IG).
+
+  IG Validation Set B — 3 Previously Overlapping SINQ Points Evaluated Strictly Held-Out
+  (Zero-SINQ-leakage parameters fitted ONLY on Ni58+B10: gamma_IG=0.768 MPa/appm, c_crit=713 appm):
+    [PASS] Yao 2021 E97 SINQ (670, 165C)      : c_eqGB=   188 | OOS sig_IG= 2856 MPa -> IG=False (held out from SINQ fold)
+    [PASS] Yao 2021 E97 SINQ (1370, 305C)     : c_eqGB=  1630 | OOS sig_IG= 1749 MPa -> IG=True  (held out from SINQ fold)
+    [PASS] Henry 2008 EM10 SINQ (1710,346C)   : c_eqGB=  1971 | OOS sig_IG= 1487 MPa -> IG=True  (held out from SINQ fold & gamma_IG)
+    Henry 1710 appm strictly out-of-sample fracture stress: pred = 1487 MPa vs obs = 1115 MPa (brittle IG confirmed).
+
+==============================================================================
+CHECK 6: MODEL-CONDITIONAL 14 MeV FUSION BOUNDS & OSTI 2483644 COMPARISON
+==============================================================================
+  Joint Hierarchical Bootstrap (B=300, f_B=0, f_burst=1):
+    k_He(FM) = 13.19 [12.20, 14.11] MPa/sqrt(appm)
+    c_crit   = 728 [573, 982] appm eq.GB
+
+  --- Table 1: Model-Conditional 14 MeV Fusion Bounds at r = 10 appm He/dpa (median [5th, 95th pct]) ---
   T_irr |  dpa |  c_He |   dsy_He@Tirr (MPa) |    dDBTT_He CVN (C) |       dT0_He MC (C) |   Tot dT0 MC (C)
-    250 |   20 |   200 |   19 [  16,   24]   |   10 [   8,   14]   |   15 [  12,   19]   |  324 [284,372]
-    250 |   40 |   400 |   36 [  29,   45]   |   20 [  15,   25]   |   28 [  22,   35]   |  361 [315,415]
-    250 |   60 |   600 |   52 [  42,   65]   |   28 [  22,   37]   |   40 [  31,   51]   |  389 [337,449]
-    250 |   80 |   800 |   67 [  54,   84]   |   37 [  28,   54]   |   53 [  40,   73]   |  413 [356,482]
-    250 |  100 |  1000 |   81 [  65,  102]   |   57 [  36,   97]   |   77 [  51,  120]   |  450 [380,535]
-    300 |   20 |   200 |   25 [  21,   28]   |   14 [  11,   17]   |   19 [  16,   23]   |  321 [281,368]
-    300 |   40 |   400 |   46 [  40,   53]   |   25 [  21,   31]   |   36 [  30,   43]   |  361 [315,414]
-    300 |   60 |   600 |   65 [  57,   76]   |   36 [  30,   45]   |   52 [  43,   63]   |  392 [340,452]
-    300 |   80 |   800 |   84 [  73,   98]   |   52 [  39,   79]   |   72 [  57,  102]   |  424 [367,494]
-    300 |  100 |  1000 |  102 [  87,  119]   |   90 [  55,  128]   |  116 [  79,  155]   |  476 [407,560]
-    350 |   20 |   200 |   38 [  34,   44]   |   22 [  18,   26]   |   31 [  27,   37]   |  177 [156,200]
-    350 |   40 |   400 |   70 [  62,   80]   |   40 [  33,   48]   |   57 [  49,   68]   |  214 [190,242]
-    350 |   60 |   600 |   99 [  88,  114]   |   57 [  47,   69]   |   81 [  69,   96]   |  245 [217,278]
-    350 |   80 |   800 |  126 [ 112,  144]   |   79 [  62,  109]   |  110 [  90,  143]   |  280 [247,326]
-    350 |  100 |  1000 |  151 [ 135,  173]   |  123 [  85,  163]   |  162 [ 121,  205]   |  334 [286,393]
-    400 |   20 |   200 |   58 [  50,   69]   |   35 [  28,   42]   |   49 [  41,   60]   |   75 [ 65, 86]
-    400 |   40 |   400 |  102 [  88,  118]   |   60 [  49,   73]   |   86 [  73,  103]   |  113 [ 98,131]
-    400 |   60 |   600 |  140 [ 122,  160]   |   82 [  68,  100]   |  117 [ 100,  140]   |  146 [126,169]
-    400 |   80 |   800 |  173 [ 152,  197]   |  109 [  87,  143]   |  153 [ 128,  188]   |  183 [156,219]
-    400 |  100 |  1000 |  203 [ 179,  231]   |  156 [ 116,  202]   |  209 [ 166,  256]   |  239 [195,287]
-    450 |   20 |   200 |   66 [  53,   82]   |   40 [  31,   51]   |   57 [  45,   72]   |   57 [ 45, 72]
-    450 |   40 |   400 |  109 [  89,  132]   |   65 [  52,   83]   |   94 [  75,  116]   |   94 [ 75,116]
-    450 |   60 |   600 |  145 [ 120,  174]   |   87 [  69,  111]   |  124 [ 101,  154]   |  124 [101,154]
-    450 |   80 |   800 |  177 [ 147,  211]   |  114 [  88,  152]   |  161 [ 129,  202]   |  161 [129,202]
-    450 |  100 |  1000 |  206 [ 172,  245]   |  160 [ 117,  211]   |  215 [ 168,  268]   |  215 [168,268]
+    250 |   20 |   200 |   20 [  16,   24]   |   10 [   8,   13]   |   15 [  12,   19]   |  324 [283,372]
+    250 |   40 |   400 |   37 [  29,   44]   |   20 [  15,   25]   |   28 [  22,   35]   |  361 [314,415]
+    250 |   60 |   600 |   52 [  42,   64]   |   28 [  22,   36]   |   40 [  31,   50]   |  388 [335,449]
+    250 |   80 |   800 |   67 [  53,   83]   |   37 [  28,   57]   |   53 [  41,   75]   |  414 [356,482]
+    250 |  100 |  1000 |   82 [  65,  101]   |   60 [  37,   99]   |   80 [  53,  121]   |  454 [380,537]
+    300 |   20 |   200 |   24 [  21,   28]   |   14 [  11,   16]   |   19 [  16,   23]   |  321 [281,368]
+    300 |   40 |   400 |   46 [  40,   52]   |   25 [  21,   30]   |   36 [  30,   42]   |  361 [315,415]
+    300 |   60 |   600 |   65 [  56,   75]   |   36 [  30,   44]   |   52 [  43,   62]   |  391 [339,452]
+    300 |   80 |   800 |   84 [  72,   97]   |   52 [  40,   83]   |   73 [  58,  106]   |  426 [366,496]
+    300 |  100 |  1000 |  101 [  87,  118]   |   92 [  55,  130]   |  118 [  77,  159]   |  480 [404,564]
+    350 |   20 |   200 |   38 [  34,   43]   |   22 [  18,   26]   |   31 [  26,   36]   |  177 [156,201]
+    350 |   40 |   400 |   70 [  63,   79]   |   40 [  33,   48]   |   57 [  49,   67]   |  214 [189,242]
+    350 |   60 |   600 |  100 [  88,  112]   |   57 [  47,   69]   |   81 [  69,   96]   |  245 [216,278]
+    350 |   80 |   800 |  127 [ 112,  143]   |   80 [  62,  113]   |  111 [  91,  147]   |  283 [246,327]
+    350 |  100 |  1000 |  152 [ 134,  172]   |  123 [  85,  166]   |  163 [ 121,  209]   |  338 [285,397]
+    400 |   20 |   200 |   58 [  49,   68]   |   35 [  28,   42]   |   50 [  41,   59]   |   75 [ 65, 86]
+    400 |   40 |   400 |  102 [  87,  117]   |   60 [  49,   73]   |   86 [  72,  102]   |  113 [ 98,131]
+    400 |   60 |   600 |  139 [ 121,  159]   |   82 [  68,  100]   |  117 [  99,  139]   |  146 [126,169]
+    400 |   80 |   800 |  173 [ 151,  196]   |  110 [  88,  145]   |  154 [ 128,  193]   |  183 [155,223]
+    400 |  100 |  1000 |  203 [ 178,  230]   |  157 [ 116,  203]   |  209 [ 166,  261]   |  239 [195,292]
+    450 |   20 |   200 |   67 [  52,   82]   |   40 [  31,   51]   |   57 [  45,   72]   |   57 [ 45, 72]
+    450 |   40 |   400 |  109 [  88,  132]   |   65 [  51,   83]   |   94 [  75,  116]   |   94 [ 75,116]
+    450 |   60 |   600 |  145 [ 118,  174]   |   87 [  69,  110]   |  125 [ 101,  154]   |  125 [101,154]
+    450 |   80 |   800 |  177 [ 145,  212]   |  115 [  89,  153]   |  162 [ 128,  206]   |  162 [128,206]
+    450 |  100 |  1000 |  205 [ 170,  245]   |  161 [ 118,  211]   |  215 [ 167,  274]   |  215 [167,274]
 
-  --- Table 2: Fusion-Spectrum Ratio Sensitivity (r = 12 vs 10 appm He/dpa) ---
-  T_irr=300 C, 30 dpa (360 appm): dsy_He =   42 [ 37,  49] MPa | dT0_He =   33 [ 28,  40] C
-  T_irr=300 C, 50 dpa (600 appm): dsy_He =   66 [ 58,  77] MPa | dT0_He =   53 [ 44,  64] C
-  T_irr=300 C, 70 dpa (840 appm): dsy_He =   89 [ 77, 104] MPa | dT0_He =   81 [ 61, 116] C
-  T_irr=350 C, 30 dpa (360 appm): dsy_He =   65 [ 58,  74] MPa | dT0_He =   53 [ 45,  62] C
-  T_irr=350 C, 50 dpa (600 appm): dsy_He =  100 [ 89, 114] MPa | dT0_He =   82 [ 70,  97] C
-  T_irr=350 C, 70 dpa (840 appm): dsy_He =  133 [118, 151] MPa | dT0_He =  122 [ 97, 158] C
-  T_irr=400 C, 30 dpa (360 appm): dsy_He =   94 [ 81, 109] MPa | dT0_He =   79 [ 67,  95] C
-  T_irr=400 C, 50 dpa (600 appm): dsy_He =  140 [122, 160] MPa | dT0_He =  117 [100, 140] C
-  T_irr=400 C, 70 dpa (840 appm): dsy_He =  180 [158, 204] MPa | dT0_He =  164 [135, 205] C
+  --- Table 2: Direct He/dpa = 10 Total dT_0 Comparison — Our Model vs OSTI 2483644 Report 26 ---
+  T_irr |  dpa |   Our Tot dT0 [5,95] | YO-2024 R26 K_Jc(T) | Diff (Ours - YO24)
+    300 |   20 |  321 [281, 368] C    |     408 C           |     -87 C
+    300 |   40 |  361 [315, 415] C    |     567 C           |    -206 C
+    300 |   60 |  391 [339, 452] C    |     734 C           |    -343 C
+    300 |   80 |  426 [366, 496] C    |     915 C           |    -489 C
+    300 |  100 |  480 [404, 564] C    |    1092 C           |    -612 C
+    350 |   20 |  177 [156, 201] C    |     197 C           |     -21 C
+    350 |   40 |  214 [189, 242] C    |     201 C           |     +14 C
+    350 |   60 |  245 [216, 278] C    |     217 C           |     +29 C
+    350 |   80 |  283 [246, 327] C    |     429 C           |    -146 C
+    350 |  100 |  338 [285, 397] C    |     717 C           |    -380 C
+    400 |   20 |   75 [ 65,  86] C    |     -20 C           |     +95 C
+    400 |   40 |  113 [ 98, 131] C    |     -28 C           |    +141 C
+    400 |   60 |  146 [126, 169] C    |      42 C           |    +104 C
+    400 |   80 |  183 [155, 223] C    |     114 C           |     +69 C
+    400 |  100 |  239 [195, 292] C    |     401 C           |    -162 C
+    450 |   20 |   57 [ 45,  72] C    |     -45 C           |    +102 C
+    450 |   40 |   94 [ 75, 116] C    |     -61 C           |    +155 C
+    450 |   60 |  125 [101, 154] C    |      -7 C           |    +131 C
+    450 |   80 |  162 [128, 206] C    |      85 C           |     +77 C
+    450 |  100 |  215 [167, 274] C    |     307 C           |     -92 C
 
-  --- Table 3: Two Critical Helium Thresholds c_He*(T_irr) for 14 MeV Fusion (r = 10 appm/dpa) ---
-  T_irr=200 C | c_He,H*(50 MPa) = 2003 [1003, 5381] appm | c_He,IG*(NHE onset) = 1652 [1114, 2765] appm
-  T_irr=250 C | c_He,H*(50 MPa) =  572 [ 450,  738] appm | c_He,IG*(NHE onset) =  923 [ 693, 1218] appm
-  T_irr=300 C | c_He,H*(50 MPa) =  443 [ 375,  516] appm | c_He,IG*(NHE onset) =  804 [ 597, 1057] appm
-  T_irr=350 C | c_He,H*(50 MPa) =  271 [ 234,  310] appm | c_He,IG*(NHE onset) =  792 [ 585, 1045] appm
-  T_irr=400 C | c_He,H*(50 MPa) =  166 [ 135,  201] appm | c_He,IG*(NHE onset) =  791 [ 584, 1042] appm
-  T_irr=450 C | c_He,H*(50 MPa) =  134 [  96,  186] appm | c_He,IG*(NHE onset) =  791 [ 584, 1041] appm
+  --- 400 C Embrittlement Window (dpa at Total dT_0 = 300 C, He/dpa = 10) ---
+    T_irr=300 C: Our model dpa@300C =  13.5 dpa | Reconstructed YO-2024 R26 =   4.9 dpa (R26 Fig 14: ~7 dpa)
+    T_irr=350 C: Our model dpa@300C =  86.1 dpa | Reconstructed YO-2024 R26 =  71.2 dpa (R26 Fig 14: ~69 dpa)
+    T_irr=400 C: Our model dpa@300C = 117.3 dpa | Reconstructed YO-2024 R26 =  95.0 dpa (R26 Fig 14: ~99 dpa)
+    T_irr=450 C: Our model dpa@300C = 125.6 dpa | Reconstructed YO-2024 R26 =  99.6 dpa (R26 Fig 14: ~107 dpa)
+
+  --- Table 3: Fusion-Spectrum Ratio Sensitivity (r = 12 appm He/dpa) ---
+    T_irr=300 C, 30 dpa (360 appm): dsy_He =   42 [ 37,  48] MPa | dT0_He =   33 [ 28,  39] C
+    T_irr=300 C, 50 dpa (600 appm): dsy_He =   66 [ 57,  76] MPa | dT0_He =   53 [ 44,  63] C
+    T_irr=300 C, 70 dpa (840 appm): dsy_He =   89 [ 77, 103] MPa | dT0_He =   83 [ 63, 120] C
+    T_irr=350 C, 30 dpa (360 appm): dsy_He =   65 [ 58,  73] MPa | dT0_He =   53 [ 45,  61] C
+    T_irr=350 C, 50 dpa (600 appm): dsy_He =  100 [ 89, 113] MPa | dT0_He =   82 [ 70,  97] C
+    T_irr=350 C, 70 dpa (840 appm): dsy_He =  133 [118, 150] MPa | dT0_He =  123 [ 98, 162] C
+    T_irr=400 C, 30 dpa (360 appm): dsy_He =   94 [ 80, 109] MPa | dT0_He =   79 [ 67,  95] C
+    T_irr=400 C, 50 dpa (600 appm): dsy_He =  140 [121, 160] MPa | dT0_He =  118 [100, 140] C
+    T_irr=400 C, 70 dpa (840 appm): dsy_He =  180 [157, 204] MPa | dT0_He =  166 [135, 209] C
+
+  --- Table 4: Two Model-Conditional Critical Helium Thresholds (r = 10 appm/dpa) ---
+    T_irr=200 C | c_He,H*(50 MPa) = 2014 [ 996, 5310] appm | c_He,IG*(NHE onset) = 1656 [1077, 2847] appm
+    T_irr=250 C | c_He,H*(50 MPa) =  570 [ 455,  739] appm | c_He,IG*(NHE onset) =  889 [ 685, 1233] appm
+    T_irr=300 C | c_He,H*(50 MPa) =  442 [ 381,  521] appm | c_He,IG*(NHE onset) =  775 [ 602, 1058] appm
+    T_irr=350 C | c_He,H*(50 MPa) =  271 [ 236,  308] appm | c_He,IG*(NHE onset) =  767 [ 586, 1044] appm
+    T_irr=400 C | c_He,H*(50 MPa) =  166 [ 136,  205] appm | c_He,IG*(NHE onset) =  765 [ 584, 1043] appm
+    T_irr=450 C | c_He,H*(50 MPa) =  134 [  95,  191] appm | c_He,IG*(NHE onset) =  765 [ 584, 1043] appm
 
 ==============================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 47.55 s (exit 0).
+ALL CHECKS PASSED SUCCESSFULLY in 49.91 s (exit 0).
 ==============================================================================

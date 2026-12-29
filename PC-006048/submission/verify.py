@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-006048:
+Verification script for PC-006048 (Revision of Issue #11822):
 Tension between cosmological upper bounds on summed neutrino masses
 and terrestrial oscillation lower limits.
 
 Uses ONLY Python 3 stdlib + numpy + scipy, zero network calls.
-Reproduces every analytical identity, statistical theorem, Boltzmann/ODE
-integration, Fisher check, and 13-observable DESI DR2 re-analysis reported
-in SOLUTION.md and asserts all key claims.
+Reproduces every analytical identity, statistical theorem (including
+Theorem 3 restricted to confidence levels > 50% with C^1 gluing plus
+explicit breakdown checks at <= 50%), rounding-uncertainty boxes on rho_gg
+(with 15^3 interior verification), compressed-prior 13-observable DESI DR2
+re-analysis (with full Lynch & Knox Eqs. 11-14 comparison), 8-parameter
+Fisher diagnostic, growth ODE, and momentum-resolved decaying-neutrino
+small-Gamma perturbative theorem & 12-rate scan reported in SOLUTION.md
+and CHANGES.md.
 """
 
 import os
@@ -19,7 +24,8 @@ import time
 import numpy as np
 from scipy.integrate import quad, solve_ivp
 from scipy.interpolate import CubicSpline
-from scipy.optimize import least_squares, brentq, minimize_scalar
+from scipy.optimize import least_squares, brentq
+from scipy.special import erf
 from scipy.stats import norm, chi2
 
 
@@ -42,7 +48,7 @@ RHO_CRIT100_J_M3 = 3.0 * H100_SI**2 * C_SI**2 / (8.0 * np.pi * G_SI)
 U_GAMMA = (np.pi**2 / 15.0) * (T_GAMMA_EV**4) / (HBAR_C_EV_M**3) * EV_TO_J
 OMEGA_GAMMA = U_GAMMA / RHO_CRIT100_J_M3
 
-N_EFF = 3.044  # Standard Model value (Froustey+20, Bennett+21)
+N_EFF = 3.044  # Standard Model value
 T_NCDM_RATIO = 0.71611  # CLASS/CAMB standard neutrino temperature ratio
 T_NCDM_EV = T_NCDM_RATIO * T_GAMMA_EV
 N_NCDM_REL = 3.0 * (T_NCDM_RATIO / (4.0 / 11.0)**(1.0 / 3.0))**4
@@ -54,7 +60,7 @@ F0_FD = 7.0 * np.pi**4 / 120.0
 ZETA3 = 1.2020569031595942
 M_OVER_OMNU = 1.0 / (OMEGA_NU_REL_NCDM * (1.5 * ZETA3 / F0_FD) / (3.0 * T_NCDM_EV))
 
-# NuFIT 6.0 oscillation floors (DESI DR2 2503.14744 Eqs. 11-13)
+# NuFIT 6.0 oscillation floors (DESI DR2 arXiv:2503.14744)
 M_NO_FLOOR = 0.05878  # eV (+/- 0.00023 eV)
 M_IO_FLOOR = 0.09892  # eV (+/- 0.00041 eV)
 
@@ -112,7 +118,7 @@ def z_drag_cal(wb: float, wcb: float) -> float:
 
 
 def rs_exact(z_lim: float, wb: float, wcb: float, mnu_signed: float = 0.0, n_massive: int = 3) -> float:
-    """Comoving sound horizon r_s(z_lim) [Mpc] with exact Fermi-Dirac massive neutrinos in H(z)."""
+    """Comoving sound horizon r_s(z_lim) [Mpc] with Fermi-Dirac massive neutrinos in H(z)."""
     u_max = 1.0 / (1.0 + z_lim)
     u = 0.5 * u_max * (_X_GL48 + 1.0)
     wu = 0.5 * u_max * _W_GL48
@@ -205,9 +211,7 @@ SDSS_DR16 = [
 ]
 
 # 3. Lemos & Lewis (2023, arXiv:2302.12911 Table I; cmbant/PlanckEarlyLCDM margestats)
-#    Early-LCDM CamSpec mean & exact 3x3 covariance (arXiv:2503.14738 Eq. A.2) on (theta_*, omega_b, omega_bc):
-#    Table I: 100*theta_* = 1.04103 +/- 0.00026, omega_b = 0.02223 +/- 0.00015,
-#    omega_c = 0.1192 +/- 0.0013 => omega_bc = 0.14143 (margestats: 0.010410274, 0.02223208, 0.14143387).
+#    Early-LCDM CamSpec mean & 3x3 covariance (arXiv:2503.14738 Eq. A.2) on (theta_*, omega_b, omega_bc):
 CMB_MU_EARLY_TRUE = np.array([0.0104103, 0.02223, 0.14143])
 CMB_MU_EARLY_CHAIN = np.array([0.010410274, 0.022232079, 0.14143387])
 CMB_MU_APPA_OMONLY = np.array([0.0104103, 0.02223, 0.14208])  # pure omega_m vs omega_bc shift
@@ -219,21 +223,26 @@ CMB_COV_EARLY = 1e-9 * np.array([
 ])
 L_CMB_EARLY = np.linalg.cholesky(np.linalg.inv(CMB_COV_EARLY)).T
 
+# 4. Lynch & Knox (2025, arXiv:2503.14470) Eqs. (11)-(14): ALL FOUR background-only CMB+DESI DR2 results
+LYNCH_KNOX_EQS_11_14 = [
+    ("Eq. (11) PR3-b + DESI DR2",    -0.123, 0.081, 2.3),
+    ("Eq. (12) NoLens-b + DESI DR2", -0.017, 0.089, 0.87),
+    ("Eq. (13) PR4-b + DESI DR2",    -0.054, 0.074, 1.6),
+    ("Eq. (14) P-ACT-b + DESI DR2",  -0.088, 0.079, 1.9),
+]
+
 
 # ==============================================================================
 # MODULE 1: COSMOLOGY ENGINE VALIDATION AGAINST 7 PUBLISHED CAMB BENCHMARKS
 # ==============================================================================
 def run_module_1():
     print("=" * 78)
-    print("MODULE 1: EXACT FERMI-DIRAC BACKGROUND & SOUND-HORIZON ENGINE VALIDATION")
+    print("MODULE 1: FERMI-DIRAC BACKGROUND & SOUND-HORIZON ENGINE VALIDATION")
     print("=" * 78)
     print(f"  CODATA omega_gamma = {OMEGA_GAMMA:.6e}, N_ncdm_rel = {N_NCDM_REL:.5f}, N_ur = {N_UR:.5f}")
     print(f"  Sum_m_nu / omega_nu = {M_OVER_OMNU:.3f} eV (standard CAMB/CLASS: 93.14 eV)")
     assert abs(M_OVER_OMNU - 93.143) < 0.05
 
-    # Validate r_d and 100*theta_* against 7 published CAMB benchmarks (1 massive eigenstate m=0.06 eV):
-    # 5 CMB_SPA benchmarks from 2608.31136 Table III (100*(theta_* - theta_MC) = +0.00018),
-    # Planck18 TTTEEE+lowE+lensing (1807.06209 Table 2), and PlanckEarlyLCDM margestats (2302.12911).
     benchmarks = [
         ("CMB_SPA (2608.31136)",          0.022422, 0.120000, 67.320, 147.050, 1.04071 + 0.00018),
         ("CMB_SPA+GMV (2608.31136)",      0.022445, 0.119300, 67.600, 147.210, 1.04075 + 0.00018),
@@ -262,19 +271,20 @@ def run_module_1():
     assert max_rd_err < 0.01, f"r_d calibration error too large: {max_rd_err}%"
     assert max_th_err < 0.01, f"theta_* calibration error too large: {max_th_err}%"
 
-    # Quantify exact Fermi-Dirac neutrino contribution to r_d at z >= z_drag
     wb_e, wcb_e = 0.022232, 0.141434
     zd_e = z_drag_cal(wb_e, wcb_e)
     rd_0 = rs_exact(zd_e, wb_e, wcb_e, 0.0, n_massive=3)
-    print(f"  Exact Fermi-Dirac sound-horizon shifts Delta r_d(m_nu) relative to massless r_d={rd_0:.4f} Mpc:")
+    print(f"  Fermi-Dirac sound-horizon shifts Delta r_d(m_nu) relative to massless r_d={rd_0:.4f} Mpc:")
     for nm in [3, 1]:
         shifts = [rs_exact(zd_e, wb_e, wcb_e, m, nm) - rd_0 for m in [0.06, 0.20, 0.60]]
-        print(f"    N_m={nm}: m=0.06 -> {shifts[0]:+.5f} Mpc ({shifts[0]/rd_0*100:+.4f}%), m=0.20 -> {shifts[1]:+.5f} Mpc ({shifts[1]/rd_0*100:+.4f}%), m=0.60 -> {shifts[2]:+.5f} Mpc ({shifts[2]/rd_0*100:+.4f}%)")
+        print(f"    N_m={nm}: m=0.06 -> {shifts[0]:+.5f} Mpc ({shifts[0]/rd_0*100:+.4f}%), "
+              f"m=0.20 -> {shifts[1]:+.5f} Mpc ({shifts[1]/rd_0*100:+.4f}%), "
+              f"m=0.60 -> {shifts[2]:+.5f} Mpc ({shifts[2]/rd_0*100:+.4f}%)")
     print(f"  [PASS] Max r_d error = {max_rd_err:.4f}%, max 100*theta_* error = {max_th_err:.4f}% (<0.01%)")
 
 
 # ==============================================================================
-# MODULE 2: DESI DR2 13-POINT BAO + EARLY-LCDM RE-ANALYSIS & w0wa PROJECTION
+# MODULE 2: DESI DR2 13-POINT BAO + COMPRESSED EARLY-LCDM PRIOR & w0wa PROJECTION
 # ==============================================================================
 def build_residuals(tracers, mu_cmb, L_c, mode="full", w0=-1.0, wa=0.0,
                     wk=0.0, n_massive=3, mnu_fixed=None, free_wk=False):
@@ -354,16 +364,25 @@ def fit_geo_ls(tracers, mu_cmb=CMB_MU_EARLY_TRUE, L_c=L_CMB_EARLY, mode="full",
 
 def run_module_2():
     print("\n" + "=" * 78)
-    print("MODULE 2: DESI DR2 13-POINT BAO + EARLY-LCDM RE-ANALYSIS & w0wa PROJECTION")
+    print("MODULE 2: DESI DR2 13-PT BAO + COMPRESSED EARLY-LCDM PRIOR & w0wa PROJECTION")
     print("=" * 78)
     x_b, e_b, cov_b, c2_b, dc0, dcNO, dcIO, J_b, asym_b = fit_geo_ls(DESI_DR2, compute_asym=True)
     m_b = float(x_b[3])
     s_b = float(e_b[3])
-    print(f"  Full DESI DR2 + True Early-LCDM CamSpec (wcb=0.14143, 3-deg, exact FD r_s):")
+    print(f"  Full DESI DR2 + True Early-LCDM CamSpec (wcb=0.14143, 3-deg, FD r_s):")
     print(f"    m_geo = {m_b:+.4f} +{asym_b[0]:.4f}/-{asym_b[1]:.4f} eV (GN +/-{s_b:.4f}) | chi2_min = {c2_b:.3f} (12 dof)")
     print(f"    dchi2(0) = {dc0:.3f} ({np.sqrt(dc0):.2f}σ), dchi2(NO) = {dcNO:.3f} ({np.sqrt(dcNO):.2f}σ), dchi2(IO) = {dcIO:.3f} ({np.sqrt(dcIO):.2f}σ)")
 
-    # Exact linear sensitivities d(m_geo)/d(theta_*, wb, wcb) + finite-difference verification
+    # Direct comparison against ALL FOUR Lynch & Knox (2503.14470) Eqs. (11)-(14):
+    print("  Comparison against Lynch & Knox (arXiv:2503.14470) Eqs. (11)-(14):")
+    for lab, lk_m, lk_s, lk_z in LYNCH_KNOX_EQS_11_14:
+        diff_sig = abs(m_b - lk_m) / np.hypot(s_b, lk_s)
+        print(f"    {lab:32s}: {lk_m:+.3f} +/- {lk_s:.3f} eV ({lk_z:.2f}σ vs 0.06 eV) | diff from ours: {m_b - lk_m:+.4f} eV")
+        assert abs(m_b - lk_m) < 0.12  # consistent across variants
+    # Confirm our uncertainty is NOT tighter than Lynch & Knox's PR4-b (0.074), P-ACT-b (0.079), PR3-b (0.081):
+    assert s_b > 0.081 and asym_b[0] > 0.081 and asym_b[1] > 0.081
+
+    # Linear sensitivities d(m_geo)/d(theta_*, wb, wcb) + finite-difference verification
     K_cmb = (cov_b @ J_b.T)[:, -3:] @ L_CMB_EARLY
     alpha_geo = -float(K_cmb[3, 2]) / M_OVER_OMNU
     dw = 1e-4
@@ -371,30 +390,27 @@ def run_module_2():
     xm_w = fit_geo_ls(DESI_DR2, mu_cmb=CMB_MU_EARLY_TRUE - np.array([0.0, 0.0, dw]))[0][3]
     dm_dwcb_fd = (xp_w - xm_w) / (2.0 * dw)
     assert abs(dm_dwcb_fd - K_cmb[3, 2]) / abs(dm_dwcb_fd) < 0.02
-    print(f"  Exact CMB linear sensitivities (GN vs nonlinear FD check):")
+    print(f"  CMB linear sensitivities (GN vs nonlinear FD check):")
     print(f"    d(m_geo)/d(theta_*)  = {K_cmb[3,0]:+.1f} eV/rad")
     print(f"    d(m_geo)/d(omega_b)  = {K_cmb[3,1]:+.2f} eV")
     print(f"    d(m_geo)/d(omega_cb) = {K_cmb[3,2]:+.2f} eV (FD: {dm_dwcb_fd:+.2f} eV) => alpha_geo = {alpha_geo:.4f} (analytic 1-2*0.23 = 0.54)")
     assert 0.50 < alpha_geo < 0.60
 
-    # Quantify DESI DR2 App. A Eq. (A.1) omega_m vs omega_bc labeling shift (separated cleanly!)
+    # Quantify DESI DR2 App. A Eq. (A.1) omega_m vs omega_bc labeling discrepancy
     x_ch, *_ = fit_geo_ls(DESI_DR2, mu_cmb=CMB_MU_EARLY_CHAIN)
     x_om, e_om, _, _, _, dcNO_om, *_ = fit_geo_ls(DESI_DR2, mu_cmb=CMB_MU_APPA_OMONLY)
     x_app, e_app, _, _, _, dcNO_app, *_ = fit_geo_ls(DESI_DR2, mu_cmb=CMB_MU_APPA_RAW)
     shift_om = float(x_om[3]) - m_b
     shift_th = float(x_app[3]) - float(x_om[3])
     shift_appa = float(x_app[3]) - m_b
-    print(f"  DESI DR2 App. A Eq. (A.1) decomposition (exact PlanckEarlyLCDM chain diff = {x_ch[3]-m_b:+.5f} eV):")
+    print(f"  DESI DR2 App. A Eq. (A.1) decomposition (chain mean diff = {x_ch[3]-m_b:+.5f} eV):")
     print(f"    Pure omega_m->0.14208 (fixed th*=0.0104103): m_geo = {x_om[3]:+.4f} +/- {e_om[3]:.4f} eV (shift = {shift_om:+.4f} eV, dchi2_NO = {dcNO_om:.2f} [{np.sqrt(dcNO_om):.2f}σ])")
     print(f"    Plus th* rounding 0.0104103->0.0104100     : shift = {shift_th:+.4f} eV")
     print(f"    Full Eq. (A.1) verbatim                    : m_geo = {x_app[3]:+.4f} +/- {e_app[3]:.4f} eV (total shift = {shift_appa:+.4f} eV, dchi2_NO = {dcNO_app:.2f} [{np.sqrt(dcNO_app):.2f}σ])")
     assert abs(shift_om - (-0.0339)) < 0.002
     assert abs(shift_appa - (-0.0352)) < 0.002
 
-    # Exact FTC path-integrated 13-observable BAO influence decomposition (100% exact nonlinear closure!)
-    # Since r(x_hat) - r(x_0) = J_path (x_hat - x_0) with J_path = int_0^1 J(x_0 + s*(x_hat - x_0)) ds
-    # and J(x_hat)^T r(x_hat) = 0 at the nonlinear optimum, K_ftc = (J_hat^T J_path)^-1 J_hat^T gives
-    # x_hat - x_0 = -K_ftc r(x_0) identically, with r_CMB(x_0) = 0!
+    # Path-integrated FTC 13-observable BAO influence decomposition
     wb0, wcb0 = CMB_MU_EARLY_TRUE[1], CMB_MU_EARLY_TRUE[2]
     zs0 = z_star_cal(wb0, wcb0)
     rs0 = rs_exact(zs0, wb0, wcb0, M_NO_FLOOR, n_massive=3)
@@ -404,7 +420,6 @@ def run_module_2():
     r_at_cmb = fn_desi(x_cmb_no)
     assert np.linalg.norm(r_at_cmb[-3:]) < 1e-10
     eps = np.array([1e-6, 1e-5, 1e-5, 1e-5])
-    # Split path integral at m_nu = 0 (where sgn(m)*DeltaF(|m|) has a C^1 corner) for exact FTC closure
     s0 = M_NO_FLOOR / (M_NO_FLOOR - m_b)
     s_gl, w_gl = np.polynomial.legendre.leggauss(12)
     s_nodes = np.concatenate([0.5 * s0 * (s_gl + 1.0), s0 + 0.5 * (1.0 - s0) * (s_gl + 1.0)])
@@ -423,7 +438,7 @@ def run_module_2():
     tot_lin = float(np.sum(contrib[:13]))
     exact_pull = m_b - M_NO_FLOOR
     assert abs(tot_lin - exact_pull) < 1e-5, f"FTC closure err {abs(tot_lin - exact_pull)}"
-    print(f"  Exact FTC CMB-anchored BAO influence decomposition (sum={tot_lin:+.5f} vs exact={exact_pull:+.5f} eV, 100.0% closure):")
+    print(f"  FTC CMB-anchored BAO influence decomposition (sum={tot_lin:+.5f} vs exact={exact_pull:+.5f} eV, 100.0% closure):")
     slices = [
         ("BGS (z=0.295)", slice(0, 1)), ("LRG1 (z=0.510)", slice(1, 3)),
         ("LRG2 (z=0.706)", slice(3, 5)), ("LRG3+ELG1 (z=0.934)", slice(5, 7)),
@@ -467,12 +482,13 @@ def run_module_2():
         split_res[lab] = (float(xs[3]), float(es[3]), dcNOs, c2s)
         print(f"    {lab:38s}: m_geo = {xs[3]:+.4f} +/- {es[3]:.4f} eV | dchi2_NO={dcNOs:.2f} ({np.sqrt(dcNOs):.2f}σ), chi2={c2s:.2f}")
     iso_info_frac = (s_b / split_res["Isotropic D_V/r_d only (7 pts)"][1])**2
-    print(f"    Isotropic D_V/r_d Fisher information share = {iso_info_frac*100:.1f}%")
-    assert iso_info_frac > 0.98
+    ap_standalone_frac = (s_b / split_res["Alcock-Paczynski D_M/D_H only (6)"][1])**2
+    print(f"    Isotropic D_V/r_d Fisher share = {iso_info_frac*100:.1f}% (incremental AP gain = {(1.0-iso_info_frac)*100:.1f}%, standalone AP+CMB = {ap_standalone_frac*100:.1f}%)")
+    assert iso_info_frac > 0.99 and (1.0 - iso_info_frac) < 0.01
     assert abs(split_res["Low-z  (z < 0.8: BGS, LRG1, LRG2)"][0] - split_res["High-z (z > 0.8: LRG3+ELG1..Lya)"][0]) < 0.02
 
-    # Cross-survey, cross-CMB, hierarchy convention & model-extension tests
-    print("  Cross-survey, cross-CMB, hierarchy-convention & model-extension tests:")
+    # Cross-survey, cross-CMB, hierarchy-convention & model-extension tests (mean-shifted compressed prior)
+    print("  Cross-survey, cross-CMB (mean-shifted), hierarchy & model-extension tests:")
     comparisons = [
         ("DESI DR2 + Early CamSpec (1-mass)",           DESI_DR2,  CMB_MU_EARLY_TRUE,                                  dict(n_massive=1, compute_asym=True)),
         ("SDSS DR16 + Early CamSpec (3-deg, diag)",     SDSS_DR16, CMB_MU_EARLY_TRUE,                                  dict(n_massive=3, compute_asym=True)),
@@ -497,14 +513,14 @@ def run_module_2():
         asym_s = f" [prof +{asym_c[0]:.4f}/-{asym_c[1]:.4f}]" if asym_c is not None else ""
         print(f"    {lab:46s}: m_geo = {xs[3]:+.4f} +/- {es[3]:.4f} eV{asym_s}{extra} | dchi2_NO={dcNOs:.2f} ({np.sqrt(dcNOs):.2f}σ)")
 
-    # Explicit w0waCDM relaxation derivatives, dark-energy pivot redshift, & noiseless mock bias projection
+    # w0waCDM derivatives, dark-energy zero-shift pivot redshift, & noiseless mock bias projection
     dw = 1e-2
     dm_dw0 = (fit_geo_ls(DESI_DR2, w0=-1.0 + dw, wa=0.0)[0][3] - fit_geo_ls(DESI_DR2, w0=-1.0 - dw, wa=0.0)[0][3]) / (2.0 * dw)
     dm_dwa = (fit_geo_ls(DESI_DR2, w0=-1.0, wa=+dw)[0][3] - fit_geo_ls(DESI_DR2, w0=-1.0, wa=-dw)[0][3]) / (2.0 * dw)
     r_piv = dm_dwa / dm_dw0
     z_piv = r_piv / (1.0 - r_piv)
-    print(f"  Explicit w0waCDM relaxation projection around LCDM:")
-    print(f"    d(m_geo)/dw0 = {dm_dw0:+.4f} eV, d(m_geo)/dwa = {dm_dwa:+.4f} eV => DE pivot z_p = {z_piv:.3f} (between LRG2 z=0.706 & LRG3+ELG1 z=0.934!)")
+    print(f"  Dark-energy relaxation derivatives & noiseless mock projection around LCDM:")
+    print(f"    d(m_geo)/dw0 = {dm_dw0:+.4f} eV, d(m_geo)/dwa = {dm_dwa:+.4f} eV => DE pivot z_p = {z_piv:.3f} (between LRG2 z=0.706 & LRG3+ELG1 z=0.934)")
     assert 0.75 < z_piv < 0.90
 
     rd_no = rs_exact(z_drag_cal(wb0, wcb0), wb0, wcb0, M_NO_FLOOR, n_massive=3)
@@ -527,71 +543,67 @@ def run_module_2():
         dw_zp = (w0_t + 1.0) + wa_t * (z_piv / (1.0 + z_piv))
         print(f"    Noiseless mock {lab:35s}: w(z_p)={-1.0+dw_zp:+.3f} => LCDM fit m_geo={xm[3]:+.4f} eV (bias={bias_g:+.4f} eV, chi2={c2m:.2f})")
 
-    # Calibration assertions against Lynch & Knox (2503.14470): PR3-b (-0.123+/-0.081, 2.3σ), NoLens-b (-0.017+/-0.089, 0.87σ)
     assert abs(comp_map["DESI DR2 + Planck PR3 TTTEEE (1-mass)"][0] - (-0.123)) < 0.030
     assert abs(comp_map["DESI DR2 + Planck PR3+lens+A_L (1-mass)"][0] - (-0.017)) < 0.025
     assert comp_map["SDSS DR16 + Early CamSpec (3-deg, diag)"][0] > 0.0
     assert comp_map["DESI DR2 + Early CamSpec + w0wa DESI DR2"][0] > M_NO_FLOOR
     assert comp_map["DESI DR2 + Early CamSpec + wCDM w=-0.961"][0] < m_b
     print("  [PASS] All Module 2 assertions passed.")
-    return alpha_geo, s_b
+    return alpha_geo, s_b, K_cmb[3, :].copy()
 
 
 # ==============================================================================
-# MODULE 3: EXACT TWO-CHANNEL COVARIANCE, LOCKING AMPLIFICATION & 2D BARRIER
+# MODULE 3: TWO-CHANNEL COVARIANCE ESTIMATE, ROUNDING BOXES & 2D QUADRANT BARRIER
 # ==============================================================================
 def run_module_3():
     print("\n" + "=" * 78)
-    print("MODULE 3: EXACT (m_geo, m_growth) COVARIANCE, LOCKING & QUADRANT BARRIER")
+    print("MODULE 3: (m_geo, m_growth) INVERSION, ROUNDING UNCERTAINTY & QUADRANT TEST")
     print("=" * 78)
-    # Published in Ge et al. (2610.20977) Eqs. (9)-(11):
+    # Published rounded 68% CL summaries in Ge et al. (2610.20977) Eqs. (9)-(10):
     # m_geo = -0.07 +/- 0.10 eV, m_growth = -0.13 +0.10/-0.12 eV, Delta m = +0.07 +/- 0.17 eV
     mg, sg, mr, s_diff = -0.07, 0.10, -0.13, 0.17
     m_hat = np.array([mg, mr])
     e = np.array([1.0, 1.0])
     d = np.array([1.0, -1.0])
 
-    for sr in [0.10, 0.11, 0.12]:
-        rho = (sg**2 + sr**2 - s_diff**2) / (2.0 * sg * sr)
-        Sigma = np.array([[sg**2, rho * sg * sr], [rho * sg * sr, sr**2]])
+    def eval_gaussian_stats(sg_v, sr_v, sd_v):
+        rho = (sg_v**2 + sr_v**2 - sd_v**2) / (2.0 * sg_v * sr_v)
+        Sigma = np.array([[sg_v**2, rho * sg_v * sr_v], [rho * sg_v * sr_v, sr_v**2]])
         F = np.linalg.inv(Sigma)
         F_lock = float(e @ F @ e)
         s_lock = 1.0 / np.sqrt(F_lock)
         m_lock = float((e @ F @ m_hat) / F_lock)
         w_lock = (F @ e) / F_lock
+        assert abs(float(w_lock @ Sigma @ d)) < 1e-15
 
-        cov_orth = float(w_lock @ Sigma @ d)
-        assert abs(cov_orth) < 1e-15
-
-        F_indep = 1.0 / sg**2 + 1.0 / sr**2
+        F_indep = 1.0 / sg_v**2 + 1.0 / sr_v**2
         amp = F_lock / F_indep
-        eta = sr / sg
+        eta = sr_v / sg_v
         amp_closed = (1.0 + 2.0 * (-rho) * eta / (1.0 + eta**2)) / (1.0 - rho**2)
         assert np.isclose(amp, amp_closed, rtol=1e-12)
-
-        for a in [0.0, M_NO_FLOOR, M_IO_FLOOR]:
-            dm = m_hat - np.array([a, a])
-            c2_2d = float(dm @ F @ dm)
-            c2_lock = ((m_lock - a) / s_lock)**2
-            c2_diff = ((mg - mr) / s_diff)**2
-            assert np.isclose(c2_2d, c2_lock + c2_diff, rtol=1e-12)
 
         w0 = 0.25 + np.arcsin(rho) / (2.0 * np.pi)
         w1 = 0.50
         w2 = 0.25 - np.arcsin(rho) / (2.0 * np.pi)
         assert np.isclose(w0 + w1 + w2, 1.0, atol=1e-15)
 
-        def q_test(a):
+        q_out = {}
+        for lab, a in [("a0", 0.0), ("NO", M_NO_FLOOR), ("IO", M_IO_FLOOR)]:
             dm = m_hat - np.array([a, a])
             assert np.all(F @ dm <= 0.0)
-            Q = float(dm @ F @ dm)
-            p = w1 * chi2.sf(Q, 1) + w2 * chi2.sf(Q, 2)
-            return Q, p, norm.isf(p / 2.0)
+            c2_2d = float(dm @ F @ dm)
+            c2_lock = ((m_lock - a) / s_lock)**2
+            c2_diff = ((mg - mr) / sd_v)**2
+            assert np.isclose(c2_2d, c2_lock + c2_diff, rtol=1e-12)
+            p = w1 * chi2.sf(c2_2d, 1) + w2 * chi2.sf(c2_2d, 2)
+            q_out[lab] = (c2_2d, p, float(norm.isf(p / 2.0)))
+        return dict(rho=rho, amp=amp, m_lock=m_lock, s_lock=s_lock,
+                    z_lock_NO=(M_NO_FLOOR - m_lock) / s_lock, **q_out)
 
-        Q0, p0, s0 = q_test(0.0)
-        QNO, pNO, sNO = q_test(M_NO_FLOOR)
-        QIO, pIO, sIO = q_test(M_IO_FLOOR)
-
+    # 1. Nominal rounded inputs across sr in {0.10, 0.11, 0.12} (plus 1D vs joint 2D truncation)
+    for sr in [0.10, 0.11, 0.12]:
+        st = eval_gaussian_stats(sg, sr, s_diff)
+        rho = st["rho"]
         s_yx = sr * np.sqrt(1.0 - rho**2)
         s_xy = sg * np.sqrt(1.0 - rho**2)
         grid = np.linspace(0.0, 0.7, 7000)
@@ -603,20 +615,81 @@ def run_module_3():
         cdfy = np.cumsum(0.5 * (py[:-1] + py[1:]) * np.diff(grid))
         cdfy /= cdfy[-1]
         ul_r_2d = float(np.interp(0.95, cdfy, grid[1:]))
-        ul_g_1d = mg + sg * norm.isf(0.05 * norm.sf(-mg / sg))
-        ul_r_1d = mr + sr * norm.isf(0.05 * norm.sf(-mr / sr))
+        ul_g_1d = mg + sg * float(norm.isf(0.05 * norm.sf(-mg / sg)))
+        ul_r_1d = mr + sr * float(norm.isf(0.05 * norm.sf(-mr / sr)))
         assert ul_g_2d < ul_g_1d and ul_r_2d < ul_r_1d
 
-        print(f"  sr={sr:.2f}: rho_gg={rho:+.4f}, A={amp:.4f}, m_lock={m_lock:+.4f}±{s_lock:.4f} eV (NO {(M_NO_FLOOR-m_lock)/s_lock:.2f}σ)")
+        Q0, p0, s0 = st["a0"]
+        QNO, pNO, sNO = st["NO"]
+        QIO, pIO, sIO = st["IO"]
+        print(f"  Nominal sr={sr:.2f}: rho_gg={rho:+.4f}, A={st['amp']:.4f}, m_lock={st['m_lock']:+.4f}±{st['s_lock']:.4f} eV (NO {st['z_lock_NO']:.2f}σ)")
         print(f"          chi-bar^2 quadrant: a=0: Q={Q0:.3f} (p={p0:.4f}, {s0:.2f}σ) | NO: Q={QNO:.3f} (p={pNO:.4f}, {sNO:.2f}σ) | IO: Q={QIO:.3f} (p={pIO:.5f}, {sIO:.2f}σ)")
         print(f"          95% UL: 1D ({ul_g_1d:.4f}, {ul_r_1d:.4f}) -> joint 2D ({ul_g_2d:.4f}, {ul_r_2d:.4f}) eV")
 
-    # Independent cross-check on Ge+26 future ASO+DESI DR3 forecast (sigma_g=0.043, sigma_r=0.082, sigma_diff=0.095)
-    rho_aso = (0.043**2 + 0.082**2 - 0.095**2) / (2.0 * 0.043 * 0.082)
-    print(f"  Stage-4 cross-check (Ge+26 ASO+DESI DR3: sg=0.043, sr=0.082, s_diff=0.095): rho_gg = {rho_aso:+.4f} (< 0, shrinks with sigma_1^2!)")
-    assert rho_aso < 0.0
+    # 2. FULL 2-decimal rounding & asymmetry sensitivity box (addressing Reviewer Request 3!)
+    # Verify strict monotonicity of rho(sg, sr, sd) on the entire box:
+    # drho/dsg = (sg^2 - sr^2 + sd^2)/(2 sg^2 sr) > 0, drho/dsr = (sr^2 - sg^2 + sd^2)/(2 sg sr^2) > 0, drho/dsd = -sd/(sg sr) < 0
+    for sg_t in [0.095, 0.105]:
+        for sr_t in [0.095, 0.125]:
+            for sd_t in [0.165, 0.175]:
+                assert sg_t**2 - sr_t**2 + sd_t**2 > 0.0
+                assert sr_t**2 - sg_t**2 + sd_t**2 > 0.0
+    sg0, sr0, sd0 = 0.10, 0.11, 0.17
+    dr_dsg = (sg0**2 - sr0**2 + sd0**2) / (2.0 * sg0**2 * sr0)
+    dr_dsr = (sr0**2 - sg0**2 + sd0**2) / (2.0 * sg0 * sr0**2)
+    dr_dsd = -sd0 / (sg0 * sr0)
+    print(f"  Sensitivity at nominal (0.10, 0.11, 0.17): d(rho)/d(sg,sr,sd) = ({dr_dsg:+.2f}, {dr_dsr:+.2f}, {dr_dsd:+.2f}) eV^-1")
 
-    # Independent Monte Carlo verification of exact chi-bar^2 weights at central sr=0.11
+    for box_name, sg_rng, sr_rng, sd_rng in [
+        ("Pure 2-dec rounding box [0.095,0.105]x[0.105,0.115]x[0.165,0.175]",
+         [0.095, 0.105], [0.105, 0.115], [0.165, 0.175]),
+        ("Full asym+rounding box  [0.095,0.105]x[0.095,0.125]x[0.165,0.175]",
+         [0.095, 0.105], [0.095, 0.125], [0.165, 0.175]),
+    ]:
+        corners = [eval_gaussian_stats(a, b, c) for a in sg_rng for b in sr_rng for c in sd_rng]
+        rho_lo, rho_hi = min(c["rho"] for c in corners), max(c["rho"] for c in corners)
+        amp_lo, amp_hi = min(c["amp"] for c in corners), max(c["amp"] for c in corners)
+        sl_lo, sl_hi = min(c["s_lock"] for c in corners), max(c["s_lock"] for c in corners)
+        zn_lo, zn_hi = min(c["z_lock_NO"] for c in corners), max(c["z_lock_NO"] for c in corners)
+        s0_lo, s0_hi = min(c["a0"][2] for c in corners), max(c["a0"][2] for c in corners)
+        p0_lo, p0_hi = min(c["a0"][1] for c in corners), max(c["a0"][1] for c in corners)
+        sno_lo, sno_hi = min(c["NO"][2] for c in corners), max(c["NO"][2] for c in corners)
+        sio_lo, sio_hi = min(c["IO"][2] for c in corners), max(c["IO"][2] for c in corners)
+        # Verify on a 15^3 interior grid that ALL derived metrics attain their global box extrema at the corners:
+        grid_pts = [eval_gaussian_stats(a, b, c)
+                    for a in np.linspace(sg_rng[0], sg_rng[1], 15)
+                    for b in np.linspace(sr_rng[0], sr_rng[1], 15)
+                    for c in np.linspace(sd_rng[0], sd_rng[1], 15)]
+        assert abs(min(x["rho"] for x in grid_pts) - rho_lo) < 1e-12 and abs(max(x["rho"] for x in grid_pts) - rho_hi) < 1e-12
+        assert abs(min(x["amp"] for x in grid_pts) - amp_lo) < 1e-12 and abs(max(x["amp"] for x in grid_pts) - amp_hi) < 1e-12
+        assert abs(min(x["s_lock"] for x in grid_pts) - sl_lo) < 1e-12 and abs(max(x["s_lock"] for x in grid_pts) - sl_hi) < 1e-12
+        assert abs(min(x["z_lock_NO"] for x in grid_pts) - zn_lo) < 1e-12 and abs(max(x["z_lock_NO"] for x in grid_pts) - zn_hi) < 1e-12
+        assert abs(min(x["a0"][2] for x in grid_pts) - s0_lo) < 1e-12 and abs(max(x["a0"][2] for x in grid_pts) - s0_hi) < 1e-12
+        assert abs(min(x["NO"][2] for x in grid_pts) - sno_lo) < 1e-12 and abs(max(x["NO"][2] for x in grid_pts) - sno_hi) < 1e-12
+        assert abs(min(x["IO"][2] for x in grid_pts) - sio_lo) < 1e-12 and abs(max(x["IO"][2] for x in grid_pts) - sio_hi) < 1e-12
+        print(f"  {box_name}:")
+        print(f"    rho_gg in [{rho_lo:+.4f}, {rho_hi:+.4f}] (width {rho_hi-rho_lo:.4f}), A in [{amp_lo:.4f}, {amp_hi:.4f}], s_lock in [{sl_lo:.4f}, {sl_hi:.4f}] eV")
+        print(f"    Locked NO in [{zn_lo:.2f}σ, {zn_hi:.2f}σ] | chi-bar^2 a=0: [{s0_lo:.2f}σ, {s0_hi:.2f}σ] (p in [{p0_lo:.4f}, {p0_hi:.4f}]), NO: [{sno_lo:.2f}σ, {sno_hi:.2f}σ], IO: [{sio_lo:.2f}σ, {sio_hi:.2f}σ]")
+        assert rho_hi < 0.0  # remains negative across the box, though approaching 0 at extreme corner
+
+    # 3. Stage-4 Fisher check from Ge+26 Table IV & Sec. VI (Figs. 6-7):
+    # Ge+26 Sec. VI quotes Delta = -0.067 +/- 0.095 eV (w0wa) and +0.25 +/- 0.095 eV (tau) without naming the survey.
+    # Checking all 3 Table IV surveys shows CMB-S4+DR3 matches both bias differences AND visual negative tilt!
+    print("  Stage-4 Fisher comparison against Ge+26 Sec. VI (Delta_w0wa=-0.067, Delta_tau=+0.25, sigma_Delta=0.095 eV):")
+    for sname, sg4, sr4, zw_g, zw_r, zt_g, zt_r in [
+        ("CMB-S4 + DESI DR3",       0.038, 0.072, 4.2, 1.3, 0.23, 3.6),
+        ("ASO Baseline + DESI DR3", 0.043, 0.082, 3.6, 1.1, 0.21, 3.2),
+    ]:
+        dw4 = -(zw_g * sg4 - zw_r * sr4)
+        dt4 = -(zt_g * sg4 - zt_r * sr4)
+        rho4 = (sg4**2 + sr4**2 - 0.095**2) / (2.0 * sg4 * sr4)
+        r4_box = [((sg4 + dg)**2 + (sr4 + dr)**2 - (0.095 + dd)**2) / (2.0 * (sg4 + dg) * (sr4 + dr))
+                  for dg in (-0.0005, 0.0005) for dr in (-0.0005, 0.0005) for dd in (-0.0005, 0.0005)]
+        print(f"    {sname:24s}: implied Delta=({dw4:+.4f}, {dt4:+.4f}) eV; if sigma_Delta=0.095 => rho={rho4:+.4f} (3-dec box [{min(r4_box):+.4f}, {max(r4_box):+.4f}])")
+    assert abs(-((4.2 * 0.038) - (1.3 * 0.072)) - (-0.067)) < 0.002
+    assert abs(-((0.23 * 0.038) - (3.6 * 0.072)) - 0.25) < 0.002
+
+    # 4. Monte Carlo verification of exact Shapiro chi-bar^2 weights at nominal sr=0.11
     sr = 0.11
     rho = (sg**2 + sr**2 - s_diff**2) / (2.0 * sg * sr)
     Sigma = np.array([[sg**2, rho * sg * sr], [rho * sg * sr, sr**2]])
@@ -628,17 +701,19 @@ def run_module_3():
     w2_mc = float(np.mean((FZ[:, 0] <= 0) & (FZ[:, 1] <= 0)))
     w0_th = 0.25 + np.arcsin(rho) / (2.0 * np.pi)
     w2_th = 0.25 - np.arcsin(rho) / (2.0 * np.pi)
-    print(f"  MC weight check (N=300k, sr=0.11): w0={w0_th:.4f} (MC {w0_mc:.4f}), w2={w2_th:.4f} (MC {w2_mc:.4f})")
+    print(f"  MC Shapiro weight check (N=300k, sr=0.11): w0={w0_th:.4f} (MC {w0_mc:.4f}), w2={w2_th:.4f} (MC {w2_mc:.4f})")
     assert abs(w0_th - w0_mc) < 0.003 and abs(w2_th - w2_mc) < 0.003
-    print("  [PASS] All Module 3 analytical identities and MC checks passed.")
+    print("  [PASS] All Module 3 identities, rounding boxes (incl. 15^3 interior checks), and MC checks passed.")
+    st_nom = eval_gaussian_stats(sg, 0.11, s_diff)
+    return st_nom["m_lock"], st_nom["s_lock"]
 
 
 # ==============================================================================
-# MODULE 4: EXACT 3-/4-CHANNEL BIAS-TRANSFER MATRIX & 8-PARAM FISHER CHECK
+# MODULE 4: 3-/4-CHANNEL LINEAR ALGEBRA (THEOREMS 1-2) & 8-PARAM FISHER MODEL
 # ==============================================================================
-def run_module_4(alpha_geo: float):
+def run_module_4(alpha_geo: float, k_cmb_row: np.ndarray):
     print("\n" + "=" * 78)
-    print("MODULE 4: EXACT 3-/4-CHANNEL BIAS-TRANSFER MATRIX & 8-PARAM FISHER CHECK")
+    print("MODULE 4: 3-/4-CHANNEL LINEAR-GAUSSIAN THEOREMS 1-2 & 8-PARAM FISHER MODEL")
     print("=" * 78)
 
     rng = np.random.default_rng(7)
@@ -680,34 +755,28 @@ def run_module_4(alpha_geo: float):
         ])
         assert np.allclose(B4, B4_th, rtol=1e-12)
 
-        # Generalized pure-tau spillover ratio for arbitrary p4/p2 = rp >= 1 (dy3 = rp*dt, dy4 = dt):
         rp = rng.uniform(1.0, 1.8)
         dwcb_gen = (rp * B4[0, 2] + B4[0, 3])
         dwcb_gen_th = (b4 - b2) * (rp * b4 - b2) * t3 * t4 / D
         assert np.isclose(dwcb_gen, dwcb_gen_th, rtol=1e-12)
 
-        # Equal-slope (rp = 1) pure-tau spillover ratio:
         ratio_num = (B4[1, 2] + B4[1, 3]) / (B4[2, 2] + B4[2, 3])
         ratio_th = a * (b4 - b2)**2 * t3 * t4 / (t1 * (b2 * t3 + b4 * t4))
         assert np.isclose(ratio_num, ratio_th, rtol=1e-12) and ratio_th > 0.0
 
-        # A_2pt sign-flip threshold in m_growth: t4* = b2/(b4-b2) * t1
         t4_crit = (b2 / (b4 - b2)) * t1
         assert np.sign(B4[2, 2]) == np.sign(t4 - t4_crit)
 
-        # Sailer-Ge shielding inequality (fixed m_nu vs split):
         dwcb_split_tau = B4[0, 2] + B4[0, 3]
         dwcb_fixed_tau = (t3 + t4) / (t1 + t3 + t4)
         assert dwcb_fixed_tau > dwcb_split_tau
 
-    print("  [PASS] Exact 3-channel & 4-channel identities verified to <1e-12 across 20 random draws.")
+    print("  [PASS] Exact 3-channel & 4-channel linear-Gaussian identities verified to <1e-12 across 20 random draws.")
 
-    # Empirical 4-channel calibration using Lynch & Knox slope ratio b2/b4 = 0.17/0.70,
-    # growth-ODE normalized b4 = 1.44 => b2 = 0.35, and empirical lensing precisions:
-    # sigma(A_2pt) = 0.033 (2608.31136 Table II), sigma(A_recon) = 1/61 = 0.0164 (2610.20977).
+    # Calibrated 4-channel diagnostic setup
     wcb0 = 0.14143
     b4, b2 = 1.44, 0.35
-    print(f"  Empirically calibrated 4-channel setup (alpha={alpha_geo:.4f}, b2={b2}, b4={b4} [L&K ratio 0.17/0.70]):")
+    print(f"  Calibrated 4-channel diagnostic setup (alpha={alpha_geo:.4f}, b2={b2}, b4={b4} [L&K ratio 0.17/0.70]):")
     for label, s1, s2, sigA2, sigA4, p2, p4 in [
         ("Current (Planck+ACT+SPT+DESI DR2, p2=1.6, p4=2.4)", 0.00122, 0.000586, 0.033, 0.0164, 1.6, 2.4),
         ("Stage-4 (ASO+DESI DR3, p2=1.6, p4=2.4)",            0.00060, 0.000300, 0.025, 0.0080, 1.6, 2.4),
@@ -732,12 +801,11 @@ def run_module_4(alpha_geo: float):
         t4_crit = (b2 / (b4 - b2)) * t1
         print(f"    {label}:")
         print(f"      sigma=(g:{sg:.3f}, r:{sr:.3f} eV), rho_gg={rho:+.3f} | dtau=+0.036 => dm_geo={dm_g:+.4f} eV ({abs(dm_g)/sg:.2f}σ), dm_gro={dm_r:+.4f} eV ({abs(dm_r)/sr:.2f}σ), eV ratio={dm_g/dm_r:+.3f}")
-        print(f"      wcb shielding = {dwcb_fix/dth[0]:.2f}x | t4/t4* = {t4/t4_crit:.2f} (>1: A_2pt flip!) | d(m_g)/dy3={B4[1,2]*M_OVER_OMNU:+.1f}, d(m_r)/dy3={B4[2,2]*M_OVER_OMNU:+.1f}, d(m_r)/dy4={B4[2,3]*M_OVER_OMNU:+.1f} eV")
+        print(f"      wcb shielding = {dwcb_fix/dth[0]:.2f}x | t4/t4* = {t4/t4_crit:.2f} (>1: A_2pt flip) | d(m_g)/dy3={B4[1,2]*M_OVER_OMNU:+.1f}, d(m_r)/dy3={B4[2,2]*M_OVER_OMNU:+.1f}, d(m_r)/dy4={B4[2,3]*M_OVER_OMNU:+.1f} eV")
         assert t4 > t4_crit and B4[2, 2] > 0.0 and B4[1, 2] < 0.0 and B4[2, 3] < 0.0
 
-    # Explicit 8-parameter CMB+lensing+BAO Fisher check across tau priors:
-    # p = [theta_*, omega_b, omega_cb, ln(10^10 As), n_s, tau, m_geo, m_growth]
-    print("  Explicit 8-parameter CMB+lensing+BAO Fisher check across low-ell tau priors:")
+    # Compressed 8-parameter CMB+lensing+BAO Gaussian Fisher diagnostic across tau priors
+    print("  Compressed 8-parameter CMB+lensing+BAO Fisher model across low-ell tau priors:")
     F_early = np.linalg.inv(CMB_COV_EARLY)
     c4_ev = 0.277  # eV^-1 (calibrated to Ge+26 tau shift -0.26 eV)
     c2_ev = c4_ev * (0.17 / 0.70)
@@ -756,7 +824,7 @@ def run_module_4(alpha_geo: float):
         F8 += np.outer(v_amp, v_amp) / 0.0062**2
         F8[4, 4] += 1.0 / 0.0047**2
         F8[5, 5] += 1.0 / sig_tau**2
-        v_bao = np.zeros(8); v_bao[0] = -4049.5; v_bao[1] = -70.4; v_bao[2] = +alpha_geo * M_OVER_OMNU; v_bao[6] = 1.0
+        v_bao = np.zeros(8); v_bao[0] = -k_cmb_row[0]; v_bao[1] = -k_cmb_row[1]; v_bao[2] = -k_cmb_row[2]; v_bao[6] = 1.0
         F8 += np.outer(v_bao, v_bao) / 0.0546**2
         v_2pt = np.zeros(8); v_2pt[3] = 1.0; v_2pt[2] = p2_f / wcb0; v_2pt[4] = 0.4; v_2pt[7] = -c2_ev
         F8 += np.outer(v_2pt, v_2pt) / 0.033**2
@@ -781,7 +849,7 @@ def run_module_4(alpha_geo: float):
     assert abs(rho_by_tau["Free tau (0.100)"]) < 0.20 and amp_by_tau["Free tau (0.100)"] < 1.20
     assert abs(rho_by_tau["SRoll2 / PR4 (0.006)"]) / abs(rho_by_tau["Free tau (0.100)"]) > 3.0
     assert (amp_by_tau["SRoll2 / PR4 (0.006)"] - 1.0) / (amp_by_tau["Free tau (0.100)"] - 1.0) > 5.0
-    print("  [PASS] 8-parameter Fisher verification confirms low-ell tau prior drives rho_gg < 0 and >85% of locking amplification (A-1).")
+    print("  [PASS] Compressed 8-parameter Fisher model confirms low-ell tau prior drives rho_gg < 0 and >85% of (A-1).")
 
 
 # ==============================================================================
@@ -789,6 +857,7 @@ def run_module_4(alpha_geo: float):
 # ==============================================================================
 def _solve_growth_lensing(wcb, wL, mnu, w0=-1.0, wa=0.0, wk=0.0, w_ddm=0.0, Gamma_Gyr=590.0):
     if w_ddm > 0.0:
+        # Coupled DDM-to-DR ODEs from Lynch & Knox (arXiv:2503.14470 Eqs. 15-16)
         G_over_H100 = Gamma_Gyr / H100_GYR
         def ddm_ode(x, y):
             a = np.exp(x)
@@ -829,7 +898,6 @@ def _solve_growth_lensing(wcb, wL, mnu, w0=-1.0, wa=0.0, wk=0.0, w_ddm=0.0, Gamm
         Om_cb_a = (wcb_a * a**(-3)) / h2
         return [y[1], -(2.0 + dlnh) * y[1] + 1.5 * Om_cb_a * y[0]]
 
-    # Normalize at fixed primordial curvature perturbation in radiation domination (a0 = 1e-4)
     a0 = 1e-4
     a_eq = OMEGA_R_TOT / wcb
     sol = solve_ivp(ode, [np.log(a0), 0.0], [a0 + (2.0 / 3.0) * a_eq, a0],
@@ -858,12 +926,10 @@ def run_module_5():
     wL0 = h0_fid**2 - wcb0 - OMEGA_R_TOT - M_NO_FLOOR / M_OVER_OMNU
     chi_s0, Il0, D2_0 = _solve_growth_lensing(wcb0, wL0, M_NO_FLOOR)
 
-    # 1. Fixed-(wcb, wL) split growth response at z=2 (primordial normalization at a0=1e-4)
     dm = 0.10 - M_NO_FLOOR
     _, _, D2_split = _solve_growth_lensing(wcb0, wL0, 0.10)
     dlnP_dm_split = 2.0 * np.log(D2_split / D2_0) / dm
 
-    # 2. Fixed-(wcb, theta_*) Limber CMB-lensing response
     def wL_fixed_chi(mnu, w0=-1.0, wa=0.0, wk=0.0, w_ddm=0.0):
         return brentq(lambda wL: _solve_growth_lensing(wcb0, wL, mnu, w0, wa, wk, w_ddm)[0] - chi_s0,
                       0.05, 0.65, xtol=1e-6)
@@ -877,7 +943,7 @@ def run_module_5():
     print(f"  Primordial-normalized sensitivities (a0=1e-4):")
     print(f"    Fixed-(wcb, wL) z=2 growth  : d ln(D^2)/d(m_growth) = {dlnP_dm_split:.4f} eV^-1 => dtau=+0.036 gives {tau_bias_sp:+.3f} eV")
     print(f"    Fixed-(wcb, th*) Limber lens: d ln(C_L^kk)/d(m_nu)  = {dlnIl_dm_th:.4f} eV^-1 => dtau=+0.036 gives {tau_bias_th:+.3f} eV")
-    print(f"    (Tightly brackets Ge+26 full-Boltzmann Sec. VI value of -0.26 eV!)")
+    print(f"    (Brackets Ge+26 full-Boltzmann Sec. VI value of -0.26 eV)")
     assert tau_bias_th < -0.26 < tau_bias_sp
 
     cases = [
@@ -887,7 +953,7 @@ def run_module_5():
         ("w0waCDM DESI+DESY5 (-0.758, -0.82)",       "w0wa", (-0.758, -0.82),    -1),
         ("w0waCDM DESI+Pantheon+ (-0.845, -0.57)",   "w0wa", (-0.845, -0.57),    -1),
         ("Spatial curvature Omega_k=+0.0023",        "wk",   0.0023 * h0_fid**2, +1),
-        ("Exact DDM (w_ddm=0.0024, G=590 Gyr^-1)",   "ddm",  0.0024,             +1),
+        ("DDM (2503.14470 Eqs. 15-16: 0.0024, 590)", "ddm",  0.0024,             +1),
     ]
     for lab, kind, val, expected_sign in cases:
         if kind == "tau":
@@ -914,14 +980,14 @@ def run_module_5():
 
 
 # ==============================================================================
-# MODULE 6: EXACT MOMENTUM-RESOLVED BOLTZMANN NEUTRINO DECAY (nu_3 -> nu_1 + phi)
+# MODULE 6: COVARIANT BOLTZMANN NEUTRINO DECAY (SANDWICH PROOF + NUMERICAL SCAN)
 # ==============================================================================
 def run_module_6():
     print("\n" + "=" * 78)
-    print("MODULE 6: EXACT COVARIANT BOLTZMANN NEUTRINO DECAY (nu_3 -> nu_1 + phi)")
+    print("MODULE 6: COVARIANT BOLTZMANN NEUTRINO DECAY (nu_3 -> nu_1 + phi)")
     print("=" * 78)
     # 44-pt Gauss-Legendre comoving momentum grid x = q / T_ncdm in [0, 36]
-    # Matches Franco Abellan et al. (2112.13862) Eqs. for df_nu/dtau & d(a^4 rho_D)/dtau
+    # Franco Abellan et al. (2112.13862) no-inverse-decay background Boltzmann system
     N_MOM = 44
     xq, wq = np.polynomial.legendre.leggauss(N_MOM)
     X_MOM = 0.5 * 36.0 * (xq + 1.0)
@@ -938,7 +1004,6 @@ def run_module_6():
     w_base_r = OMEGA_R_TOT - OM_NU_1_REL
 
     def eval_decay(G_H0, m0=M_NO_FLOOR):
-        # At z >= z_d ~ 1060, t(z_d)/gamma(z_d) < 3e-6 / H0, so nu_3 is >99% undecayed for all Gamma/H0 <= 3000
         rs0 = rs_exact(zs0, wb0, wcb0, m0, n_massive=1)
         rd0 = rs_exact(zd0, wb0, wcb0, m0, n_massive=1)
 
@@ -965,7 +1030,7 @@ def run_module_6():
 
             y0 = np.ones(N_MOM + 1); y0[N_MOM] = 0.0
             sol = solve_ivp(ode, [np.log(1e-4), 0.0], y0, method="Radau",
-                            rtol=1e-9, atol=1e-12, dense_output=True)
+                            rtol=1e-10, atol=1e-13, dense_output=True)
             def h2_a(a):
                 return rho_state(a, sol.sol(np.log(a)))[0]
             u_min = 1.0 / (1.0 + zs0)
@@ -974,11 +1039,10 @@ def run_module_6():
             chi_s = (C_KM_S / 100.0) * float(np.sum(wu / (u * u * np.sqrt([h2_a(ui) for ui in u]))))
             return chi_s, h2_a, rho_state, sol
 
-        # Match CMB acoustic scale theta_* exactly via omega_Lambda
-        wL_m = brentq(lambda wL: rs0 / solve_bg(wL)[0] - th0, 0.25, 0.40, xtol=1e-7)
+        wL_m = brentq(lambda wL: rs0 / solve_bg(wL)[0] - th0, 0.25, 0.40, xtol=1e-10)
         _, h2_a, rho_state, sol = solve_bg(wL_m)
 
-        # Verify covariant stress-energy conservation d(a^4(rho_nu3+rho_dr))/d(ln a) = a^4(rho_nu3 - 3 P_nu3)
+        # Verify covariant stress-energy conservation AND analytical energy-density sandwich
         max_cons_err = 0.0
         for a_chk in [0.005, 0.03, 0.2, 0.6]:
             st = sol.sol(np.log(a_chk))
@@ -992,7 +1056,15 @@ def run_module_6():
             max_cons_err = max(max_cons_err, abs(lhs - rhs) / max(1.0, abs(rhs)))
         assert max_cons_err < 1e-6, f"Energy conservation error {max_cons_err}"
 
-        # Project onto full 13-observable DESI DR2 BAO + Early-LCDM theta_* fit -> m_geo_eff
+        # Check proved sandwich 1 < nu3_u4(a) + dr_u4(a) < nu3_stable_u4(a) for all Gamma > 0
+        if G_H0 > 0.0 and m0 > 0.0:
+            for a_chk in np.geomspace(2e-4, 1.0, 25):
+                st = sol.sol(np.log(a_chk))
+                _, n_u4, d_u4 = rho_state(a_chk, st)
+                yv = m0 * a_chk / T_NCDM_EV
+                stable_u4 = float(np.sum(W_MOM * (X_MOM**2) * np.sqrt(X_MOM**2 + yv**2) * F_EQ)) / F0_FD
+                assert 1.0 < n_u4 + d_u4 < stable_u4
+
         def chi_low(zmax):
             z = 0.5 * zmax * (_X_GL48 + 1.0)
             wz = 0.5 * zmax * _W_GL48
@@ -1007,7 +1079,6 @@ def run_module_6():
             mock_desi.append((name, z, kind, dm_m, edm, dh_m, edh, r_mh, dv_m, edv, dm_m / dh_m, efap, r_vf))
         x_fit, _, _, c2_fit, *_ = fit_geo_ls(mock_desi, n_massive=1)
 
-        # Solve primordial-normalized growth ODE & full Limber CMB-lensing integral I_lens -> m_growth_eff
         def g_ode(x, y):
             a = np.exp(x)
             h2 = h2_a(a)
@@ -1036,61 +1107,247 @@ def run_module_6():
     ms_ref, Is, Ds, err_st, _, _ = eval_decay(0.0, m0=M_NO_FLOOR)
     assert abs(m0_ref) < 1e-4 and abs(ms_ref - M_NO_FLOOR) < 1e-4
 
+    # Exact first-order small-Gamma perturbative slopes (Gamma/H0 -> 0+):
+    m0 = M_NO_FLOOR
+    rs0_p = rs_exact(zs0, wb0, wcb0, m0, n_massive=1)
+    rd0_p = rs_exact(zd0, wb0, wcb0, m0, n_massive=1)
+    u_min = 1.0 / (1.0 + zs0)
+    u_gl = 0.5 * (1.0 - u_min) * (_X_GL96 + 1.0) + u_min
+    wu_gl = 0.5 * (1.0 - u_min) * _W_GL96
+
+    def h2_st(a, wL, m_v=m0):
+        yv = m_v * a / T_NCDM_EV
+        nu3_u4 = float(np.sum(W_MOM * (X_MOM**2) * np.sqrt(X_MOM**2 + yv**2) * F_EQ)) / F0_FD
+        return wcb0 * a**(-3) + (w_base_r + OM_NU_1_REL * nu3_u4) * a**(-4) + wL
+
+    def chi_s_st(wL, m_v=m0):
+        return (C_KM_S / 100.0) * float(np.sum(wu_gl / (u_gl * u_gl * np.sqrt([h2_st(ui, wL, m_v) for ui in u_gl]))))
+
+    wL0_p = brentq(lambda wL: rs0_p / chi_s_st(wL) - th0, 0.25, 0.40, xtol=1e-11)
+    h0_st = np.sqrt(wcb0 + wL0_p + OMEGA_R_TOT + m0 / M_OVER_OMNU)
+
+    def pert_ode(ln_a, st):
+        a = np.exp(ln_a)
+        yv = m0 * a / T_NCDM_EV
+        E_dim = np.sqrt(X_MOM**2 + yv**2)
+        h_a = np.sqrt(h2_st(a, wL0_p))
+        out = np.empty(N_MOM + 1)
+        out[:N_MOM] = (h0_st / h_a) * (yv / E_dim)
+        out[N_MOM] = -float(np.sum(W_MOM * (X_MOM**2) * (yv**2 / E_dim) * F_EQ * st[:N_MOM])) / F0_FD
+        return out
+
+    sol_p = solve_ivp(pert_ode, [np.log(1e-4), 0.0], np.zeros(N_MOM + 1),
+                      method="DOP853", rtol=1e-11, atol=1e-13, dense_output=True)
+    dU1_a = lambda a: float(sol_p.sol(np.log(a))[N_MOM])
+    h3_u = np.array([h2_st(ui, wL0_p)**1.5 for ui in u_gl])
+    dh2_nu_u = np.array([OM_NU_1_REL * (ui**(-4)) * dU1_a(ui) for ui in u_gl])
+    dwL1 = -float(np.sum(wu_gl * dh2_nu_u / (u_gl * u_gl * h3_u))) / float(np.sum(wu_gl / (u_gl * u_gl * h3_u)))
+    dh2_1 = lambda a: OM_NU_1_REL * (a**(-4)) * dU1_a(a) + dwL1
+    assert dU1_a(1.0) < dU1_a(1.0 / 1.8) < dU1_a(1.0 / 3.0) < 0.0 and dwL1 > 0.0
+
+    # Linearized geometric slope c_geo via Gauss-Newton leverage at Gamma=0
+    def chi_low_st(zmax):
+        z = 0.5 * zmax * (_X_GL48 + 1.0)
+        wz = 0.5 * zmax * _W_GL48
+        return (C_KM_S / 100.0) * float(np.sum(wz / np.sqrt([h2_st(1.0 / (1.0 + zi), wL0_p) for zi in z])))
+
+    def dchi_low_1(zmax):
+        z = 0.5 * zmax * (_X_GL48 + 1.0)
+        wz = 0.5 * zmax * _W_GL48
+        vals = [dh2_1(1.0 / (1.0 + zi)) / (h2_st(1.0 / (1.0 + zi), wL0_p)**1.5) for zi in z]
+        return -0.5 * (C_KM_S / 100.0) * float(np.sum(wz * np.array(vals)))
+
+    mock0, dy_data_1 = [], []
+    for row in DESI_DR2:
+        name, z, kind, dm_d, edm, dh_d, edh, r_mh, dv_d, edv, fap_d, efap, r_vf = row
+        dm0 = chi_low_st(z) / rd0_p
+        dh0 = (C_KM_S / 100.0) / np.sqrt(h2_st(1.0 / (1.0 + z), wL0_p)) / rd0_p
+        dv0 = (z * dm0**2 * dh0)**(1.0 / 3.0)
+        mock0.append((name, z, kind, dm0, edm, dh0, edh, r_mh, dv0, edv, dm0 / dh0, efap, r_vf))
+        ddm1 = dchi_low_1(z) / rd0_p
+        ddh1 = -0.5 * dh0 * dh2_1(1.0 / (1.0 + z)) / h2_st(1.0 / (1.0 + z), wL0_p)
+        if kind == "iso":
+            dy_data_1.append(dv0 * ((2.0 / 3.0) * (ddm1 / dm0) + (1.0 / 3.0) * (ddh1 / dh0)) / edv)
+        else:
+            C = np.array([[edm**2, r_mh * edm * edh], [r_mh * edm * edh, edh**2]])
+            Lb = np.linalg.cholesky(np.linalg.inv(C)).T
+            dy_data_1.extend((Lb @ np.array([ddm1, ddh1])).tolist())
+    dy_data_1.extend([0.0, 0.0, 0.0])
+    _, _, cov_st, _, _, _, _, J_st, _ = fit_geo_ls(mock0, n_massive=1)
+    c_geo_lin = -float((cov_st @ (J_st.T @ np.array(dy_data_1)))[3])
+
+    # Linearized growth & Limber lensing slope c_growth via inhomogeneous growth ODE
+    a0_g = 1e-4
+    a_eq_g = OMEGA_R_TOT / wcb0
+
+    def g_lin_ode(ln_a, y):
+        a = np.exp(ln_a)
+        da = 1e-5
+        h2 = h2_st(a, wL0_p)
+        h2p, h2m = h2_st(a * np.exp(da), wL0_p), h2_st(a * np.exp(-da), wL0_p)
+        dlnh = (np.log(h2p) - np.log(h2m)) / (4.0 * da)
+        Om_cb = (wcb0 * a**(-3)) / h2
+        q0 = dh2_1(a) / h2
+        dq_dx = (dh2_1(a * np.exp(da)) / h2p - dh2_1(a * np.exp(-da)) / h2m) / (2.0 * da)
+        D, Dp, D1, D1p = y
+        return [Dp, -(2.0 + dlnh) * Dp + 1.5 * Om_cb * D,
+                D1p, -(2.0 + dlnh) * D1p + 1.5 * Om_cb * D1 - 0.5 * dq_dx * Dp - 1.5 * Om_cb * q0 * D]
+
+    sol_gl = solve_ivp(g_lin_ode, [np.log(a0_g), 0.0], [a0_g + 2.0 / 3.0 * a_eq_g, a0_g, 0.0, 0.0],
+                       method="DOP853", rtol=1e-10, atol=1e-12, dense_output=True)
+    zs_g = np.concatenate(([0.0], np.geomspace(1e-3, zs0, 380)))
+    hv_g = np.array([np.sqrt(h2_st(1.0 / (1.0 + z), wL0_p)) for z in zs_g])
+    qv_g = np.array([dh2_1(1.0 / (1.0 + z)) / h2_st(1.0 / (1.0 + z), wL0_p) for z in zs_g])
+    chi_g = np.concatenate(([0.0], np.cumsum(0.5 * (1.0 / hv_g[:-1] + 1.0 / hv_g[1:]) * np.diff(zs_g) * (C_KM_S / 100.0))))
+    invh1 = -0.5 * qv_g / hv_g
+    dchi1_g = np.concatenate(([0.0], np.cumsum(0.5 * (invh1[:-1] + invh1[1:]) * np.diff(zs_g) * (C_KM_S / 100.0))))
+    D_all = np.array([sol_gl.sol(np.log(1.0 / (1.0 + z))) for z in zs_g])
+    Dv_g, D1v_g = D_all[:, 0], D_all[:, 2]
+    mask_g = (zs_g >= 0.01) & (zs_g <= 50.0)
+    zm, chim, hm, Dm = zs_g[mask_g], chi_g[mask_g], hv_g[mask_g], Dv_g[mask_g]
+    dchim, qm, D1m = dchi1_g[mask_g], qv_g[mask_g], D1v_g[mask_g]
+    Wg = wcb0 * (1.0 + zm) * (chi_g[-1] - chim) / chi_g[-1]
+    Kl = (Wg**2) * (chim**1.7) * (Dm**2) / hm
+    dln_K = 2.0 * (dchi1_g[-1] - dchim) / (chi_g[-1] - chim) - 2.0 * dchi1_g[-1] / chi_g[-1] + 1.7 * (dchim / chim) + 2.0 * (D1m / Dm) - 0.5 * qm
+    dlnI_deps = float(np.trapezoid(Kl * dln_K, zm)) / float(np.trapezoid(Kl, zm))
+    D2_st_v, _, D2_1_v, _ = sol_gl.sol(np.log(1.0 / 3.0))
+    dlnD2_deps = D2_1_v / D2_st_v
+
+    c_gro_Il_lin = -m0 * dlnI_deps / (np.log(Is) - np.log(I0))
+    c_gro_D2_lin = -m0 * dlnD2_deps / (np.log(Ds) - np.log(D0))
+    # Also compute exact local nonlinear-inverse slope d(ln I_lens)/dm|_m0
+    _, Ip_loc, _, _, _, _ = eval_decay(0.0, m0=m0 + 1e-3)
+    _, Im_loc, _, _, _, _ = eval_decay(0.0, m0=m0 - 1e-3)
+    c_gro_Il_exact = -dlnI_deps / ((np.log(Ip_loc) - np.log(Im_loc)) / 2e-3)
+
+    assert c_geo_lin > c_gro_D2_lin > c_gro_Il_lin > c_gro_Il_exact > 0.0
+    print("  Small-Gamma perturbative theorem (Gamma/H0 -> 0+ exact linearized response integrals):")
+    print(f"    dU1(z=0)={dU1_a(1.0):.3f}, dU1(z=0.8)={dU1_a(1.0/1.8):.3f}, dU1(z=2.0)={dU1_a(1.0/3.0):.3f} | dwL1={dwL1:+.6e}")
+    print(f"    c_geo             = {c_geo_lin:.6f} eV (DESI DR2 + theta_* Gauss-Newton slope)")
+    print(f"    c_growth (I_lens) = {c_gro_Il_lin:.6f} eV (exact nonlinear inv: {c_gro_Il_exact:.6f} eV) => c_geo/c_growth = {c_geo_lin/c_gro_Il_lin:.3f} ({c_geo_lin/c_gro_Il_exact:.3f} exact inv)")
+    print(f"    c_growth (D(z=2)) = {c_gro_D2_lin:.6f} eV => c_geo/c_growth(D2) = {c_geo_lin/c_gro_D2_lin:.3f}")
+    print(f"    Linear asymptotic ratio slope (c_geo - c_growth)/m0 = {(c_geo_lin - c_gro_Il_lin)/m0:+.5f} per unit Gamma/H0")
+
+    # Expanded numerical scan across 12 selected positive decay rates (plus stable Gamma=0):
+    decay_grid = [0.0, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 50.0, 100.0, 300.0, 650.0, 3000.0]
     prev_mg = M_NO_FLOOR + 1e-3
     prev_mr = M_NO_FLOOR + 1e-3
-    for G_H0 in [0.0, 1.0, 3.0, 10.0, 50.0, 300.0, 3000.0]:
+    for G_H0 in decay_grid:
         mg_eff, Ig, Dg, cons_err, dr_0, c2g = eval_decay(G_H0, m0=M_NO_FLOOR)
         mr_Il = M_NO_FLOOR * (np.log(Ig) - np.log(I0)) / (np.log(Is) - np.log(I0))
         mr_D2 = M_NO_FLOOR * (np.log(Dg) - np.log(D0)) / (np.log(Ds) - np.log(D0))
         ratio = mr_Il / mg_eff
-        print(f"  Gamma/H0={G_H0:6.1f}: m_geo={mg_eff:+.4f}, m_growth(I_lens)={mr_Il:+.4f} (ratio={ratio:.3f}), m_growth(D2)={mr_D2:+.4f} | dr_0={dr_0:5.2f} | cons_err={cons_err:.1e} | chi2_BAO={c2g:.4f}")
+        print(f"  Gamma/H0={G_H0:7.2f}: m_geo={mg_eff:+.5f}, m_growth(I_lens)={mr_Il:+.5f} (ratio={ratio:.4f}), m_growth(D2)={mr_D2:+.5f} | dr_0={dr_0:5.2f} | cons_err={cons_err:.1e} | chi2_BAO={c2g:.4f}")
         assert 0.0 < mg_eff <= M_NO_FLOOR + 1e-4
         assert 0.0 < mr_Il <= M_NO_FLOOR + 1e-4
         assert mg_eff < prev_mg and mr_Il < prev_mr
         prev_mg, prev_mr = mg_eff, mr_Il
         if G_H0 > 0.0:
             assert mr_Il > mg_eff and mr_D2 > mg_eff
-    print("  [PASS] Exact covariant Boltzmann conservation (<1e-6), positivity barrier, & asymmetry (m_growth > m_geo) verified.")
+        if 0.0 < G_H0 <= 0.1:
+            cg_num = (ms_ref - mg_eff) / G_H0
+            cr_num = (M_NO_FLOOR - mr_Il) / G_H0
+            assert abs(cg_num - c_geo_lin) / c_geo_lin < 0.002
+            assert abs(cr_num - c_gro_Il_lin) / c_gro_Il_lin < 0.002
+    print("  [PASS] Energy-density sandwich proved, small-Gamma slopes verified to <0.2%, & 12-rate scan in [0.01, 3000] passed.")
 
 
 # ==============================================================================
-# MODULE 7: EXACT BAYESIAN vs FELDMAN-COUSINS ORDERING & 2024-2026 DECONVOLUTION
+# MODULE 7: BAYESIAN vs FELDMAN-COUSINS THEOREM 3 (CL > 50%) & DECONVOLUTION
 # ==============================================================================
-def m95_bayes(mu0: float, sigma: float, cl: float = 0.95) -> float:
+def m_bayes(mu0: float, sigma: float, cl: float = 0.95) -> float:
+    assert 0.0 < cl < 1.0
     return mu0 + sigma * float(norm.isf((1.0 - cl) * norm.sf(-mu0 / sigma)))
 
 
-def m95_fc(mu0: float, sigma: float, cl: float = 0.95) -> float:
+def fc_prob_G(u: float, x: float) -> float:
+    """Acceptance probability G_x(u) = Phi(z_2(u,x)) - Phi(x - u) for u > max(0, x)."""
+    z2 = (u - x) if x >= 0.0 else np.sqrt(u**2 - 2.0 * u * x)
+    return float(norm.cdf(z2) - norm.cdf(x - u))
+
+
+def m_fc(mu0: float, sigma: float, cl: float = 0.95) -> float:
+    """Exact Feldman-Cousins upper limit for confidence level cl = 1 - alpha in (1/2, 1)."""
+    assert 0.5 < cl < 1.0, f"Theorem 3 requires CL in (0.5, 1.0); got {cl}"
     x = mu0 / sigma
-    def f(u):
-        x2m = (u - x) if x >= 0.0 else np.sqrt(u**2 - 2.0 * u * x)
-        return float(norm.cdf(x2m) - norm.cdf(x - u) - cl)
-    return float(brentq(f, max(1e-9, x), max(5.0, x + 5.0))) * sigma
+    alpha = 1.0 - cl
+    lo = max(1e-15, x + 1e-15) if x >= 0.0 else 1e-15
+    hi = max(10.0, x + float(norm.ppf(1.0 - alpha / 2.0)) + 5.0)
+    return float(brentq(lambda u: fc_prob_G(u, x) - cl, lo, hi, xtol=1e-14)) * sigma
 
 
-def run_module_7():
+def run_module_7(ge_lock_mean: float = -0.097754, ge_lock_sig: float = 0.061534):
     print("\n" + "=" * 78)
-    print("MODULE 7: EXACT BAYESIAN vs FELDMAN-COUSINS THEOREM & 2024-2026 DECONVOLUTION")
+    print("MODULE 7: THEOREM 3 (CL > 50%), <= 50% BREAKDOWN & 2024-2026 DECONVOLUTION")
     print("=" * 78)
+
+    # 1. Verify Gordon/Mills convexity inequality and Jensen consequence
+    for z_val in [0.01, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0]:
+        lam = float(norm.pdf(z_val) / norm.sf(z_val))
+        assert 1.0 + z_val**2 - z_val * lam > 0.0
     for r_val in [0.05, 0.5, 1.5, 4.0]:
         for t_val in [0.05, 0.5, 1.5, 4.0]:
             assert norm.sf(r_val) * norm.sf(t_val) < 0.5 * norm.sf(np.hypot(r_val, t_val))
-    for cl in [0.90, 0.95, 0.99]:
+
+    # 2. Verify Theorem 3 across confidence levels strictly above 50%
+    print("  Theorem 3 verification for confidence levels 1 - alpha in (1/2, 1):")
+    for cl in [0.55, 0.6826894921370859, 0.90, 0.95, 0.99]:
         alpha = 1.0 - cl
-        x_star = brentq(lambda x: m95_bayes(x, 1.0, cl) - m95_fc(x, 1.0, cl), -0.5, 0.5)
+        z_1ma = float(norm.ppf(cl))
+        assert z_1ma > 0.0
+        x_star = brentq(lambda x: m_bayes(x, 1.0, cl) - m_fc(x, 1.0, cl), -0.5, 0.5, xtol=1e-14)
         assert abs(x_star) < 1e-12
-        u0 = m95_bayes(0.0, 1.0, cl)
+        u0 = m_bayes(0.0, 1.0, cl)
         assert abs(u0 - norm.ppf(1.0 - alpha / 2.0)) < 1e-12
         for x_neg in [-4.0, -2.0, -1.0, -0.2]:
-            assert m95_fc(x_neg, 1.0, cl) < m95_bayes(x_neg, 1.0, cl)
+            # Verify IVT brackets G_x(0+) < 1 - alpha < G_x(u_B(x))
+            g0 = float(norm.cdf(-x_neg) - 0.5)
+            ub = m_bayes(x_neg, 1.0, cl)
+            ufc = m_fc(x_neg, 1.0, cl)
+            assert g0 < cl < fc_prob_G(ub, x_neg)
+            assert 0.0 < ufc < ub
         for x_pos in [0.2, 1.0, 2.0, 4.0]:
-            assert m95_bayes(x_pos, 1.0, cl) < m95_fc(x_pos, 1.0, cl)
-        asym_ratio = 2.0 * np.log(1.0 / alpha) / (norm.ppf(1.0 - alpha)**2)
-        num_ratio = m95_bayes(-25.0, 1.0, cl) / m95_fc(-25.0, 1.0, cl)
+            assert m_bayes(x_pos, 1.0, cl) < m_fc(x_pos, 1.0, cl)
+        asym_ratio = 2.0 * np.log(1.0 / alpha) / (z_1ma**2)
+        assert asym_ratio > 1.0 + 2.0 * np.log(2.0) / (z_1ma**2) > 1.0
+        num_ratio = m_bayes(-25.0, 1.0, cl) / m_fc(-25.0, 1.0, cl)
         assert abs(num_ratio - asym_ratio) / asym_ratio < 0.01
-        print(f"  CL={cl*100:.0f}%: exact crossing x_*={x_star:+.2e} (u={u0:.5f}), asym ratio lim(B/FC)={asym_ratio:.5f} (at x=-25: {num_ratio:.5f})")
+        # Verify C^1 gluing across x = 0 (u_FC'(0-) = 1 = u_FC'(0+)):
+        eps_c1 = 1e-6
+        du_m = (u0 - m_fc(-eps_c1, 1.0, cl)) / eps_c1
+        du_p = (m_fc(+eps_c1, 1.0, cl) - u0) / eps_c1
+        assert abs(du_m - 1.0) < 1e-5 and abs(du_p - 1.0) < 1e-6
+        print(f"    CL={cl*100:6.2f}%: x_*={x_star:+.2e} (u={u0:.5f}, u'(0-)={du_m:.6f}), asym lim(B/FC)={asym_ratio:9.5f} (at x=-25: {num_ratio:9.5f})")
 
-    # Validate against ALL 10 rows of DESI DR2 Table III (2503.14744)
+    # 3. Explicit verification of breakdown at CL <= 50% (addressing Reviewer Request 1!)
+    print("  Breakdown verification for confidence levels <= 50%:")
+    for cl_lo, x_test in [(0.20, -1.0), (0.40, -2.0)]:
+        t_test = -x_test
+        x_crit = -float(norm.ppf(0.5 + cl_lo))
+        g_0plus = float(norm.cdf(t_test) - 0.5)
+        assert x_test < x_crit and g_0plus > cl_lo
+        # Because G_{-t}(u) is strictly increasing in u > 0, G_{-t}(u) > G_{-t}(0+) > cl_lo for ALL u > 0:
+        for u_chk in [1e-10, 1e-4, 0.01, 0.1, 1.0, 5.0]:
+            assert fc_prob_G(u_chk, x_test) > g_0plus > cl_lo
+        print(f"    CL={cl_lo*100:.0f}% (x_crit={x_crit:.4f}), x={x_test:+.1f}: lim_(u->0+) G_x(u) = {g_0plus:.6f} > {cl_lo:.2f} => NO positive root u_FC > 0")
+
+    # At CL = 50% (alpha = 0.5): z_{0.5} = 0 => asymptotic ratio formula diverges; u_FC(-t) ~ pi*sf(t)^2/t ~ exp(-t^2)/(2 t^3)
+    assert abs(norm.ppf(0.5)) < 1e-15
+    print("    CL=50%: z_0.5=0 (ratio formula diverges); super-exponential decay check at t=3,4,5:")
+    for t_val in [1.0, 2.0, 3.0, 4.0, 5.0]:
+        # Use erf(z2/sqrt(2))/2 = Phi(z2) - 1/2 to avoid floating-point cancellation for small z2
+        u_fc_50 = float(brentq(lambda u: 0.5 * erf(np.sqrt(u**2 + 2.0 * u * t_val) / np.sqrt(2.0)) - float(norm.sf(t_val + u)),
+                               1e-20, 10.0, xtol=1e-24, rtol=1e-13))
+        u_b_50 = m_bayes(-t_val, 1.0, 0.5)
+        u_fc_asym1 = np.pi * (float(norm.sf(t_val))**2) / t_val
+        u_fc_asym2 = np.exp(-t_val**2) / (2.0 * t_val**3)
+        assert 0.0 < u_fc_50 < u_b_50
+        if t_val >= 3.0:
+            assert abs(u_fc_50 - u_fc_asym1) / u_fc_50 < 1e-4
+            print(f"      t={t_val:.0f}: u_B={u_b_50:.5f}, u_FC={u_fc_50:.4e} | pi*sf^2/t={u_fc_asym1:.4e} | e^(-t^2)/(2t^3)={u_fc_asym2:.4e} (u_FC/asym2={u_fc_50/u_fc_asym2:.4f}) | B/FC={u_b_50/u_fc_50:.3e}")
+    assert u_b_50 / u_fc_50 > 1e12
+
+    # 4. Validate against ALL 10 rows of DESI DR2 Table III (2503.14744)
     print("  Validation against DESI DR2 (2503.14744) Table III (10 profile-likelihood rows):")
     desi_tab3 = [
         ("DESI DR2+CMB (CamSpec)",     -0.036, 0.043, 0.053),
@@ -1106,20 +1363,21 @@ def run_module_7():
     ]
     max_fc_diff = 0.0
     for lab, mu0, sig, pub in desi_tab3:
-        fc = m95_fc(mu0, sig)
-        by = m95_bayes(mu0, sig)
+        fc = m_fc(mu0, sig, 0.95)
+        by = m_bayes(mu0, sig, 0.95)
         diff = abs(fc - pub)
         max_fc_diff = max(max_fc_diff, diff)
         print(f"    {lab:28s}: FC={fc:.4f} vs pub {pub:.3f} (diff {fc-pub:+.4f}), Bayes={by:.4f} (B-FC={by-fc:+.4f})")
     assert max_fc_diff < 0.0015
     print(f"  [PASS] Max deviation across all 10 DESI DR2 Table III rows = {max_fc_diff:.4f} eV (<0.0015 eV).")
 
+    # 5. 2024-2026 published bound deconvolution
     print("  2024-2026 published bound deconvolution (comp = Bayes95 / (1.96*sigma)):")
     published = [
         ("DESI DR2+CMB CamSpec (2503.14744)",            -0.101, 0.0515, 0.0642),
         ("DESI DR2+CMB plik (2503.14744)",               -0.099, 0.0555, 0.0691),
         ("DESI DR2+CMB L-H (2503.14744)",                -0.067, 0.0590, 0.0774),
-        ("Ge+26 locked CamSpec+P+A+S+DESI (2610.20977)", -0.0978, 0.0615, 0.0597),
+        ("Ge+26 locked CamSpec+P+A+S+DESI (2610.20977)", ge_lock_mean, ge_lock_sig, 0.0597),
         ("Giare+26 CMB-SPA+DESI+P+ (2612.25025)",        -0.044, 0.0365, 0.0546),
         ("Giare+26 +SH0ES (2612.25025)",                 -0.075, 0.0310, 0.0372),
         ("DESI DR2+CMB w0waCDM (2503.14744)",             0.000, 0.0905, 0.1630),
@@ -1128,9 +1386,9 @@ def run_module_7():
         ("Cozzumbo+25 HiL+SR2+A_2pt+App (2511.01967)",   -0.018, 0.0870, np.nan),
     ]
     for lab, mu0, sig, pub in published:
-        mb = m95_bayes(mu0, sig)
-        mf = m95_fc(mu0, sig)
-        comp = mb / (norm.ppf(0.975) * sig)
+        mb = m_bayes(mu0, sig, 0.95)
+        mf = m_fc(mu0, sig, 0.95)
+        comp = mb / (float(norm.ppf(0.975)) * sig)
         z_no = (M_NO_FLOOR - mu0) / sig
         pub_s = f"{pub:.4f}" if not np.isnan(pub) else "   ---"
         print(f"    {lab:46s}: x={mu0/sig:+5.2f}, z_NO={z_no:4.2f}σ | B95={mb:.4f}, FC95={mf:.4f} (pub {pub_s}) | comp={comp:.2f}")
@@ -1139,12 +1397,12 @@ def run_module_7():
 def main():
     t0 = time.time()
     run_module_1()
-    alpha_geo, _ = run_module_2()
-    run_module_3()
-    run_module_4(alpha_geo)
+    alpha_geo, _, k_cmb_row = run_module_2()
+    ge_lock_mean, ge_lock_sig = run_module_3()
+    run_module_4(alpha_geo, k_cmb_row)
     run_module_5()
     run_module_6()
-    run_module_7()
+    run_module_7(ge_lock_mean, ge_lock_sig)
     print("\n" + "=" * 78)
     print(f"ALL 7 VERIFICATION MODULES PASSED SUCCESSFULLY in {time.time() - t0:.2f} s.")
     print("=" * 78)

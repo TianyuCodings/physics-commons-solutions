@@ -3,20 +3,26 @@
 Verification script for PC-001164:
 "Does proximity to criticality increase the dynamic range of awake visual cortex?"
 
-Reproduces every analytical identity, awake-V1 numerical evaluation, adversarial
-sensitivity sweep (finite-K, refractory-cycle T_cross, finite-sample delta_m,
-two-mode colored input, MILRO tau_x & positive-feedback contrast), and direct
-finite-N stochastic network simulation (N=20,000, K=10, n=5) reported in SOLUTION.md,
-asserts all six theorems, and exits with code 0 on complete verification.
+Reproduces every analytical identity, model-illustration parameter sweep (spanning
+m in {0.72, 0.85, 0.90, 0.92, 0.95, 0.98, 0.995, 1.00}, including the ~72% recurrent
+fraction benchmark for awake mouse V1 layer 4 cited in Wilting & Priesemann 2019 /
+Reinhold et al. 2015), discrete-synchronous artifact audit (reproducing all three
+Issue #11643 reviewer counterexamples), continuous-time asynchronous restatement
+(Theorems 4 and 6), subsampled common-input annihilation filter (Theorem 5 at
+m_true = 0.72, lambda_c = 0.985), three-regime MILRO impulse-response sign-change
+structure (Theorem 6, explicitly distinguishing overdamped/critical permanent sign
+change from underdamped repeated oscillations), and direct finite-N asynchronous
+stochastic network simulations (N = 20,000, K = 10, n = 5).
 
 Dependencies: Python 3 standard library, numpy, scipy only (no network access).
-Deterministic RNG seed (2026) throughout; runtime < 30 s.
+Deterministic RNG seed (2026) throughout; runtime < 3 min.
 """
 
 import math
 import time
 import numpy as np
 from scipy import sparse
+from scipy.integrate import quad, solve_ivp
 from scipy.linalg import expm
 from scipy.optimize import brentq, curve_fit, minimize_scalar
 from scipy.signal import lfilter
@@ -96,11 +102,11 @@ def delta_kc_fixed_F0(m, F0, n, x1=0.1, x2=0.9):
 
 
 # ============================================================================
-# Mean-field discrete-time fixed-window dynamics (Pure KC & MILRO)
+# Discrete-time synchronous KC (retained solely to audit the period-n artifact)
 # ============================================================================
 
-def mean_rate_window_kc(I, m, h0, T_steps, n, T_stim=None, F0_cached=None):
-    """Fast scalar mean-field fixed-window average rate for n-state KC."""
+def mean_rate_window_kc_sync(I, m, h0, T_steps, n, T_stim=None, F0_cached=None):
+    """Mean-field fixed-window average rate for synchronous discrete-time KC."""
     if T_stim is None:
         T_stim = T_steps
     F0 = F0_kc(m, h0, n) if F0_cached is None else F0_cached
@@ -109,26 +115,23 @@ def mean_rate_window_kc(I, m, h0, T_steps, n, T_stim=None, F0_cached=None):
         Fc = F0
         s = 0.0
         for t in range(T_steps):
-            p0 = 1.0 - Fc
-            if p0 < 0.0:
-                p0 = 0.0
+            p0 = max(0.0, 1.0 - Fc)
             h_t = h0 + (I if t < T_stim else 0.0)
-            Fn = p0 * (1.0 - math.exp(-(h_t + m * Fc)))
+            ex = 1.0 if (h_t + m * Fc) > 50.0 else (1.0 - math.exp(-(h_t + m * Fc)))
+            Fn = p0 * ex
             s += Fn
             Fc = Fn
         return s / T_steps
-    # Circular ring buffer: hist[head] is F_t (most recent), hist[(head-1)%nm1] is F_{t-(n-2)}
     hist = [F0] * nm1
     head = 0
     sh = F0 * nm1
     s = 0.0
     for t in range(T_steps):
-        p0 = 1.0 - sh
-        if p0 < 0.0:
-            p0 = 0.0
+        p0 = max(0.0, 1.0 - sh)
         Fc = hist[head]
         h_t = h0 + (I if t < T_stim else 0.0)
-        Fn = p0 * (1.0 - math.exp(-(h_t + m * Fc)))
+        ex = 1.0 if (h_t + m * Fc) > 50.0 else (1.0 - math.exp(-(h_t + m * Fc)))
+        Fn = p0 * ex
         s += Fn
         head = (head - 1) % nm1
         sh += Fn - hist[head]
@@ -136,30 +139,113 @@ def mean_rate_window_kc(I, m, h0, T_steps, n, T_stim=None, F0_cached=None):
     return s / T_steps
 
 
-def delta_window_kc(m, h0, T_steps, n, T_stim=None):
+def delta_window_kc_sync(m, h0, T_steps, n, T_stim=None):
     F0 = F0_kc(m, h0, n)
-    Fmax = mean_rate_window_kc(1e6, m, h0, T_steps, n, T_stim, F0)
+    Fmax = mean_rate_window_kc_sync(1e6, m, h0, T_steps, n, T_stim, F0)
     F1 = F0 + 0.1 * (Fmax - F0)
     F2 = F0 + 0.9 * (Fmax - F0)
-    z1 = brentq(lambda z: mean_rate_window_kc(math.exp(z), m, h0, T_steps, n, T_stim, F0) - F1, -40.0, 15.0)
-    z2 = brentq(lambda z: mean_rate_window_kc(math.exp(z), m, h0, T_steps, n, T_stim, F0) - F2, -40.0, 15.0)
-    return 10.0 * (z2 - z1) / math.log(10.0)
+    z1 = brentq(lambda z: mean_rate_window_kc_sync(math.exp(z), m, h0, T_steps, n, T_stim, F0) - F1, -40.0, 15.0)
+    z2 = brentq(lambda z: mean_rate_window_kc_sync(math.exp(z), m, h0, T_steps, n, T_stim, F0) - F2, -40.0, 15.0)
+    return 10.0 * (z2 - z1) / math.log(10.0), Fmax
 
 
-def find_mstar_window_kc(h0, T_steps, n, T_stim=None, m_lo=0.92, m_hi=1.12):
+def find_mstar_window_kc_sync(h0, T_steps, n, T_stim=None, m_lo=0.92, m_hi=1.08):
     ms = np.linspace(m_lo, m_hi, 17)
-    ds = [delta_window_kc(float(m), h0, T_steps, n, T_stim) for m in ms]
+    ds = [delta_window_kc_sync(float(m), h0, T_steps, n, T_stim)[0] for m in ms]
     i = int(np.argmax(ds))
     a = float(ms[max(0, i - 1)])
     b = float(ms[min(len(ms) - 1, i + 1)])
     res = minimize_scalar(
-        lambda m: -delta_window_kc(float(m), h0, T_steps, n, T_stim),
+        lambda m: -delta_window_kc_sync(float(m), h0, T_steps, n, T_stim)[0],
         bounds=(a, b),
         method="bounded",
         options={"xatol": 1e-7},
     )
-    mstar = float(res.x)
-    return mstar, float(-res.fun)
+    return float(res.x), float(-res.fun)
+
+
+# ============================================================================
+# Continuous-time asynchronous KC & MILRO (identical steady-state manifold!)
+# ============================================================================
+
+def ct_kc_mean(I, m, h0, T, n, T_stim=None, erlang_k=1, F0_cached=None):
+    """Continuous-time asynchronous n-state KC ODE with augmented integral state."""
+    if T_stim is None:
+        T_stim = T
+    F0 = F0_kc(m, h0, n) if F0_cached is None else F0_cached
+
+    if n == 2:
+        def run_seg(y0, t_len, I_val):
+            if t_len <= 0.0:
+                return y0
+            def rhs(t, y):
+                a = y[0]
+                x = h0 + I_val + m * a
+                p = 1.0 if x > 50.0 else (1.0 - math.exp(-x))
+                return [(1.0 - a) * p - a, a]
+            sol = solve_ivp(rhs, [0.0, t_len], y0, method="RK45", rtol=1e-8, atol=1e-10)
+            return sol.y[:, -1]
+        y_init = [F0, 0.0]
+    else:
+        tau_R = n - 2.0
+        rate_R = erlang_k / tau_R
+        def run_seg(y0, t_len, I_val):
+            if t_len <= 0.0:
+                return y0
+            if erlang_k == 1:
+                def rhs(t, y):
+                    a, r = y[0], y[1]
+                    x = h0 + I_val + m * a
+                    p = 1.0 if x > 50.0 else (1.0 - math.exp(-x))
+                    s = max(0.0, 1.0 - a - r)
+                    return [s * p - a, a - rate_R * r, a]
+            else:
+                def rhs(t, y):
+                    a = y[0]
+                    x = h0 + I_val + m * a
+                    p = 1.0 if x > 50.0 else (1.0 - math.exp(-x))
+                    s = max(0.0, 1.0 - sum(y[:-1]))
+                    out = [0.0] * (erlang_k + 2)
+                    out[0] = s * p - a
+                    out[1] = a - rate_R * y[1]
+                    for j in range(2, erlang_k + 1):
+                        out[j] = rate_R * (y[j - 1] - y[j])
+                    out[-1] = a
+                    return out
+            sol = solve_ivp(rhs, [0.0, t_len], y0, method="RK45", rtol=1e-8, atol=1e-10)
+            return sol.y[:, -1]
+        y_init = [F0] + [((n - 2.0) / erlang_k) * F0] * erlang_k + [0.0]
+
+    if T_stim < T:
+        y1 = run_seg(y_init, T_stim, I)
+        y2 = run_seg(y1, T - T_stim, 0.0)
+        return float(y2[-1] / T), F0
+    y1 = run_seg(y_init, T, I)
+    return float(y1[-1] / T), F0
+
+
+def ct_delta(m, h0, T, n, T_stim=None, erlang_k=1):
+    F0 = F0_kc(m, h0, n)
+    Fm, _ = ct_kc_mean(1e6, m, h0, T, n, T_stim, erlang_k, F0)
+    F1, F2 = F0 + 0.1 * (Fm - F0), F0 + 0.9 * (Fm - F0)
+    z1 = brentq(lambda z: ct_kc_mean(math.exp(z), m, h0, T, n, T_stim, erlang_k, F0)[0] - F1, -35.0, 15.0, xtol=1e-8)
+    z2 = brentq(lambda z: ct_kc_mean(math.exp(z), m, h0, T, n, T_stim, erlang_k, F0)[0] - F2, -35.0, 15.0, xtol=1e-8)
+    return 10.0 * (z2 - z1) / math.log(10.0), Fm
+
+
+def find_mstar_ct(h0, T, n, T_stim=None, m_lo=0.95, m_hi=1.08):
+    ms = np.linspace(m_lo, m_hi, 11)
+    ds = [ct_delta(float(m), h0, T, n, T_stim)[0] for m in ms]
+    i = int(np.argmax(ds))
+    a = float(ms[max(0, i - 1)])
+    b = float(ms[min(len(ms) - 1, i + 1)])
+    res = minimize_scalar(
+        lambda m: -ct_delta(float(m), h0, T, n, T_stim)[0],
+        bounds=(a, b),
+        method="bounded",
+        options={"xatol": 1e-6},
+    )
+    return float(res.x), float(-res.fun)
 
 
 def milro_ss(m0, h0, gamma, n=5):
@@ -177,90 +263,103 @@ def milro_ss(m0, h0, gamma, n=5):
     return F0, x0
 
 
-def delta_window_milro(m0, h0, gamma, tau_x, T_steps, n=5):
-    F0, x0 = milro_ss(m0, h0, gamma, n)
+def ct_milro_mean(I, m0, h0, gamma, tau_x, T, n=5, ss_cached=None):
+    F0, x0 = milro_ss(m0, h0, gamma, n) if ss_cached is None else ss_cached
+    tau_R = n - 2.0
+    inv_tx = 1.0 / tau_x
     u_dep = gamma / tau_x
-    nm1 = n - 1
+    def rhs(t, y):
+        a, r, xv = y[0], y[1], y[2]
+        inp = h0 + I + m0 * xv * a
+        p = 1.0 if inp > 50.0 else (1.0 - math.exp(-inp))
+        s = max(0.0, 1.0 - a - r)
+        return [s * p - a, a - r / tau_R, (1.0 - xv) * inv_tx - u_dep * xv * a, a]
+    sol = solve_ivp(rhs, [0.0, T], [F0, tau_R * F0, x0, 0.0], method="RK45", rtol=1e-8, atol=1e-10)
+    return float(sol.y[-1, -1] / T), F0
 
-    def mean_F(I):
-        hist = [F0] * nm1
-        head = 0
-        sh = F0 * nm1
-        x = x0
-        s = 0.0
-        for _ in range(T_steps):
-            p0 = 1.0 - sh
-            if p0 < 0.0:
-                p0 = 0.0
-            Fc = hist[head]
-            Fn = p0 * (1.0 - math.exp(-(h0 + I + m0 * x * Fc)))
-            x = x + (1.0 - x) / tau_x - u_dep * x * Fc
-            if x < 0.0:
-                x = 0.0
-            elif x > 1.0:
-                x = 1.0
-            s += Fn
-            head = (head - 1) % nm1
-            sh += Fn - hist[head]
-            hist[head] = Fn
-        return s / T_steps
 
-    Fmax = mean_F(1e6)
-    F1 = F0 + 0.1 * (Fmax - F0)
-    F2 = F0 + 0.9 * (Fmax - F0)
-    z1 = brentq(lambda z: mean_F(math.exp(z)) - F1, -35.0, 15.0)
-    z2 = brentq(lambda z: mean_F(math.exp(z)) - F2, -35.0, 15.0)
-    return 10.0 * (z2 - z1) / math.log(10.0), F0, x0
+def ct_milro_delta(m0, h0, gamma, tau_x, T, n=5):
+    ss = milro_ss(m0, h0, gamma, n)
+    F0 = ss[0]
+    Fm, _ = ct_milro_mean(1e6, m0, h0, gamma, tau_x, T, n, ss)
+    F1, F2 = F0 + 0.1 * (Fm - F0), F0 + 0.9 * (Fm - F0)
+    z1 = brentq(lambda z: ct_milro_mean(math.exp(z), m0, h0, gamma, tau_x, T, n, ss)[0] - F1, -35.0, 15.0, xtol=1e-8)
+    z2 = brentq(lambda z: ct_milro_mean(math.exp(z), m0, h0, gamma, tau_x, T, n, ss)[0] - F2, -35.0, 15.0, xtol=1e-8)
+    return 10.0 * (z2 - z1) / math.log(10.0), Fm
 
 
 def main():
     t_start = time.perf_counter()
-    print("=" * 78)
-    print("PC-001164 VERIFICATION SUITE")
-    print("=" * 78)
+    print("=" * 80)
+    print("PC-001164 VERIFICATION SUITE (REVISED)")
+    print("=" * 80)
 
     # ------------------------------------------------------------------------
-    # THEOREM 1: Fixed-Baseline Control (F0 fixed) & Supercritical Continuation
+    # THEOREM 1 & THEOREM 3: Full Parameter Sweep Across m in [0.72, 0.995]
     # ------------------------------------------------------------------------
-    print("\n[Theorem 1] Baseline-Matched Control (F0 fixed) vs. Supercritical Continuation")
-    t1_cases = [
-        ("V1 (dt=4ms, n=2, rmax=125Hz, r0=5Hz)", 2, 4.0, 5.0, 0.98),
-        ("V1 (dt=4ms, n=2, rmax=125Hz, r0=10Hz)", 2, 4.0, 10.0, 0.98),
-        ("V1 (dt=1ms, n=5, rmax=200Hz, r0=5Hz)", 5, 1.0, 5.0, 0.98),
-        ("V1 (dt=1ms, n=5, rmax=200Hz, r0=5Hz, m=0.995)", 5, 1.0, 5.0, 0.995),
+    print("\n[Theorems 1 & 3] Model Illustrations Across Physiologically Plausible m in [0.72, 0.995]")
+    print("  (Benchmarking m=0.72 at dt=4ms / m=0.92 at dt=1ms [awake mouse V1 L4 tau~12ms]")
+    print("   through m=0.98 at dt=4ms / m=0.995 at dt=1ms [anesthetized cat V1 tau~188ms])")
+
+    m_sweep = [0.72, 0.85, 0.90, 0.92, 0.95, 0.98, 0.995]
+    illustrations = [
+        ("n=2, dt=4ms, rmax=125Hz, r0=5Hz",  2, 4.0,  5.0),
+        ("n=2, dt=4ms, rmax=125Hz, r0=10Hz", 2, 4.0, 10.0),
+        ("n=5, dt=1ms, rmax=200Hz, r0=5Hz",  5, 1.0,  5.0),
+        ("n=5, dt=1ms, rmax=200Hz, r0=10Hz", 5, 1.0, 10.0),
     ]
-    for label, n, dt_ms, r0_Hz, m_rev in t1_cases:
+    for label, n, dt_ms, r0_Hz in illustrations:
+        Fmax = 1.0 / n
         F0 = r0_Hz * dt_ms / 1000.0
         m_max = g_kc(F0, n) / F0
-        assert m_max > 1.0 and gp_kc(F0, n) > m_max, "m_max(F0) must be strictly supercritical and linearly stable"
-        D_rev, _ = delta_kc_fixed_F0(m_rev, F0, n)
-        D_1, _ = delta_kc_fixed_F0(1.0, F0, n)
-        D_max, _ = delta_kc_fixed_F0(m_max, F0, n)
+        assert m_max > 1.0 and gp_kc(F0, n) > m_max
+        D_1_F0, _ = delta_kc_fixed_F0(1.0, F0, n)
+        D_mmax_F0, _ = delta_kc_fixed_F0(m_max, F0, n)
         ms_grid = np.linspace(0.0, m_max, 200)
-        Ds = [delta_kc_fixed_F0(float(m), F0, n)[0] for m in ms_grid]
-        assert np.all(np.diff(Ds) > 0.0), "Delta(m|F0) must strictly increase up to m_max(F0)"
-        F1 = F0 + 0.1 * (1.0 / n - F0)
+        Ds_grid = [delta_kc_fixed_F0(float(mv), F0, n)[0] for mv in ms_grid]
+        assert np.all(np.diff(Ds_grid) > 0.0)
+        # Verify multiplicative input-gain invariance (I -> gamma * I)
+        F1 = F0 + 0.1 * (Fmax - F0)
+        F2 = F0 + 0.9 * (Fmax - F0)
         g1_bar = (g_kc(F1, n) - g_kc(F0, n)) / (F1 - F0)
-        ub = 10.0 * math.log10(1.0 + (1.0 - m_rev) / (g1_bar - 1.0))
-        assert (D_1 - D_rev) < ub
-        h0_rev = g_kc(F0, n) - m_rev * F0
-        D_check, F0_chk, _, _ = delta_kc_steady(m_rev, h0_rev, n)
-        assert abs(D_check - D_rev) < 1e-11 and abs(F0_chk - F0) < 1e-12
-        print(
-            f"  {label:46s} | F0={F0:.4f} m_max={m_max:.5f} | "
-            f"D(m_rev)={D_rev:6.3f} D(1)={D_1:6.3f} D(m_max)={D_max:6.3f} | "
-            f"gain(m_rev->1)={D_1-D_rev:+.3f} dB (UB={ub:.3f} dB)"
-        )
+        print(f"\n  Model Illustration: {label} (F0={F0:.4f}, m_max={m_max:.5f}, D(1|F0)={D_1_F0:.3f} dB, D(m_max|F0)={D_mmax_F0:.3f} dB)")
+        for m_val in m_sweep:
+            D_m_F0, R_m = delta_kc_fixed_F0(m_val, F0, n)
+            ub = 10.0 * math.log10(1.0 + (1.0 - m_val) / (g1_bar - 1.0))
+            assert (D_1_F0 - D_m_F0) < ub
+            h0 = g_kc(F0, n) - m_val * F0
+            D_chk, F0_chk, I1, I2 = delta_kc_steady(m_val, h0, n)
+            assert abs(D_chk - D_m_F0) < 1e-11 and abs(F0_chk - F0) < 1e-12
+            # Multiplicative gain invariance check: scaling I by gamma=3.7 leaves I2/I1 invariant
+            assert abs((I2 / 3.7) / (I1 / 3.7) - R_m) / R_m < 1e-11
+            # Fixed-h0 gain from m_val -> 1.0 holding this h0 fixed
+            D_h0_1, F0_at_1, _, _ = delta_kc_steady(1.0, h0, n)
+            # Theorem 3: exact ensemble identity + local slope + exact nonlinear reversal delta_r0
+            dD_dm_F0 = (10.0 / math.log(10.0)) * ((F1 - F0) / I1 - (F2 - F0) / I2)
+            dI1_dF0 = (gp_kc(F1, n) - m_val) * 0.9 - (gp_kc(F0, n) - m_val)
+            dI2_dF0 = (gp_kc(F2, n) - m_val) * 0.1 - (gp_kc(F0, n) - m_val)
+            dD_dF0_m = (10.0 / math.log(10.0)) * (dI2_dF0 / I2 - dI1_dF0 / I1)
+            dD_dm_h0 = dD_dm_F0 + dD_dF0_m * (F0 / (gp_kc(F0, n) - m_val))
+            assert abs(dD_dm_h0 - dDelta_dm_kc_h0(m_val, h0, n)) < 1e-11
+            assert dD_dm_F0 > 0.0 and dD_dF0_m < 0.0
+            dr0_dm_crit = (-dD_dm_F0 / dD_dF0_m) * (1000.0 / dt_ms)
+            F0_crit = brentq(lambda f: delta_kc_fixed_F0(1.0, f, n)[0] - D_m_F0, F0, Fmax - 1e-6, xtol=1e-13)
+            dr0_exact_crit = (F0_crit - F0) * (1000.0 / dt_ms)
+            print(
+                f"    m={m_val:5.3f} (h0={h0:.2e}) | Fix-F0: D={D_m_F0:6.3f}, gain->1={D_1_F0-D_m_F0:+6.3f} (UB={ub:.3f}) | "
+                f"Fix-h0: gain->1={D_h0_1-D_chk:+6.3f} (r0@1={F0_at_1*1000/dt_ms:5.1f}Hz) | "
+                f"(dr0/dm)_c={dr0_dm_crit:5.1f} | dr0_crit={dr0_exact_crit:5.2f}Hz"
+            )
 
     # ------------------------------------------------------------------------
-    # THEOREM 2: Finite-Field Scaling Collapse, Cusp-Asymmetry Proof & Trichotomy
+    # THEOREM 2: Finite-Field Scaling Collapse, Taylor Proof & Trichotomy
     # ------------------------------------------------------------------------
-    print("\n[Theorem 2] Taylor Proof of Refractory Subcritical Peak & Trichotomy")
+    print("\n[Theorem 2] Positive-Coefficient Taylor Proof, Finite-Field Collapse & Trichotomy")
     for n in [2, 3, 5, 10, 50]:
         beta = (n - 1.0) / n
         ms = np.arange(1, 301, dtype=float)
         cm = ((ms + 1.0) - beta * (1.0 - beta ** (ms + 1.0)) / (1.0 - beta)) / ((ms + 1.0) * (ms + 2.0))
-        assert np.all(cm > 0.0), "All Taylor coefficients c_r(beta) must be strictly positive"
+        assert np.all(cm > 0.0)
         q_vals = []
         for y in [0.05, 0.1, 0.5, 0.9]:
             F = y / n
@@ -289,9 +388,11 @@ def main():
         for h0 in [1e-8, 1e-6, 1e-4, 1e-3]:
             m_star = brentq(lambda m: dDelta_dm_kc_h0(m, h0, n), 0.5, 1.05, xtol=1e-13)
             D_star, _, _, _ = delta_kc_steady(m_star, h0, n)
+            D_072, _, _, _ = delta_kc_steady(0.72, h0, n)
+            D_092, _, _, _ = delta_kc_steady(0.92, h0, n)
             D_098, _, _, _ = delta_kc_steady(0.98, h0, n)
             D_1, F0_1, _, _ = delta_kc_steady(1.0, h0, n)
-            assert m_star < 1.0, "Refractory KC peak must be strictly subcritical"
+            assert m_star < 1.0
             ratio = (1.0 - m_star) / math.sqrt(h0)
             if h0 == 1e-8:
                 assert abs(ratio - C_n) / C_n < 2e-3
@@ -307,10 +408,11 @@ def main():
             else:
                 print(
                     f"    h0={h0:.0e} | F0(1)/Fmax={F0_1*n:.4f} | m*={m_star:.6f} | "
-                    f"D(0.98)={D_098:.4f} D(1)={D_1:.4f} D(m*)={D_star:.4f} | D(1)-D(0.98)={D_1-D_098:+.4f} dB"
+                    f"D(0.72)={D_072:.4f} D(0.92)={D_092:.4f} D(0.98)={D_098:.4f} D(1)={D_1:.4f} D(m*)={D_star:.4f} | "
+                    f"D(1)-D(0.72)={D_1-D_072:+.4f}, D(1)-D(0.98)={D_1-D_098:+.4f} dB"
                 )
 
-    # 2c. Finite-K sweep (K = 5, 10, 20, 50; n = 5, h0 = 1e-3)
+    # Finite-K KC sweep (K = 5, 10, 20, 50; n = 5, h0 = 1e-3)
     k_sweep_str = []
     for K in [5, 10, 20, 50]:
         n = 5
@@ -332,7 +434,7 @@ def main():
         k_sweep_str.append(f"K={K}:{ms_K:.6f}")
     print("  Finite-K KC sweep (n=5, h0=1e-3, all < 1): " + ", ".join(k_sweep_str))
 
-    # 2d. Exponential (n=1) m*(h0)=1 and Hyperbolic m*(h0)=1+h0/Fmax
+    # Trichotomy: Exponential (n=1) m*(h0)=1 and Hyperbolic m*(h0)=1+h0/Fmax
     for h0 in [1e-4, 1e-3, 1e-2, 5e-2]:
         def dD_exp(m):
             lo = 0.0 if m <= 1.0 else 1.0 - 1.0 / m
@@ -342,8 +444,7 @@ def main():
             I2 = -math.log(1.0 - F2) - m * F2 - h0
             dF0 = F0 / (1.0 / (1.0 - F0) - m)
             return ((1.0 / (1.0 - F2) - m) * 0.1 * dF0 - F2) / I2 - ((1.0 / (1.0 - F1) - m) * 0.9 * dF0 - F1) / I1
-        m_exp = brentq(dD_exp, 0.5, 1.5, xtol=1e-13)
-        assert abs(m_exp - 1.0) < 1e-11
+        assert abs(brentq(dD_exp, 0.5, 1.5, xtol=1e-13) - 1.0) < 1e-11
 
         Fmax_h = 0.2
         def dD_hyp(m):
@@ -354,96 +455,133 @@ def main():
             I2 = F2 / (1.0 - F2 / Fmax_h) - m * F2 - h0
             dF0 = F0 / (1.0 / (1.0 - F0 / Fmax_h) ** 2 - m)
             return ((1.0 / (1.0 - F2 / Fmax_h) ** 2 - m) * 0.1 * dF0 - F2) / I2 - ((1.0 / (1.0 - F1 / Fmax_h) ** 2 - m) * 0.9 * dF0 - F1) / I1
-        m_hyp = brentq(dD_hyp, 0.5, 2.0, xtol=1e-13)
-        assert abs(m_hyp - (1.0 + h0 / Fmax_h)) < 1e-11
+        assert abs(brentq(dD_hyp, 0.5, 2.0, xtol=1e-13) - (1.0 + h0 / Fmax_h)) < 1e-11
     print("  Trichotomy verified to 1e-11: Exponential m*(h0)=1.0; Hyperbolic m*(h0)=1+h0/Fmax.")
 
     # ------------------------------------------------------------------------
-    # THEOREM 3: Non-Asymptotic Arousal Sign-Reversal Criterion
+    # THEOREM 4: Discrete-Synchronous Artifact Audit + Continuous-Time Restatement
     # ------------------------------------------------------------------------
-    print("\n[Theorem 3] Arousal Sign-Reversal Thresholds in Awake V1 Regimes")
-    for label, n, dt_ms, r0_Hz, m_rev in t1_cases:
-        Fmax = 1.0 / n
-        F0 = r0_Hz * dt_ms / 1000.0
-        h0 = g_kc(F0, n) - m_rev * F0
-        F1, F2 = F0 + 0.1 * (Fmax - F0), F0 + 0.9 * (Fmax - F0)
-        I1, I2 = h_kc(F1, m_rev, n) - h0, h_kc(F2, m_rev, n) - h0
-        dD_dm_F0 = (10.0 / math.log(10.0)) * ((F1 - F0) / I1 - (F2 - F0) / I2)
-        dI1_dF0 = (gp_kc(F1, n) - m_rev) * 0.9 - (gp_kc(F0, n) - m_rev)
-        dI2_dF0 = (gp_kc(F2, n) - m_rev) * 0.1 - (gp_kc(F0, n) - m_rev)
-        dD_dF0_m = (10.0 / math.log(10.0)) * (dI2_dF0 / I2 - dI1_dF0 / I1)
-        dD_dm_h0 = dD_dm_F0 + dD_dF0_m * (F0 / (gp_kc(F0, n) - m_rev))
-        assert abs(dD_dm_h0 - dDelta_dm_kc_h0(m_rev, h0, n)) < 1e-11
-        assert dD_dm_F0 > 0.0 and dD_dF0_m < 0.0
-        dr0_dm_crit = (-dD_dm_F0 / dD_dF0_m) * (1000.0 / dt_ms)
-        dr0_needed = dr0_dm_crit * (1.0 - m_rev)
-        print(
-            f"  {label:46s} | dD/dm|_F0={dD_dm_F0:+6.2f} dD/dm|_h0={dD_dm_h0:+5.2f} | "
-            f"(dr0/dm)_crit={dr0_dm_crit:5.1f} Hz/m => delta_r0 > {dr0_needed:.2f} Hz reverses sign"
-        )
+    print("\n[Theorem 4] Fixed-Window Readout: Discrete-Synchronous Artifact Audit & Continuous-Time Restatement")
 
-    # ------------------------------------------------------------------------
-    # THEOREM 4: Fixed-Window Slowing Down & Supercritical-to-Subcritical Crossover
-    # ------------------------------------------------------------------------
-    print("\n[Theorem 4] Fixed-Window Linearized Susceptibility & Crossover m*(h0, T)")
+    # 4a. Closed-form linearized susceptibilities (both discrete and continuous time)
     for T in [10, 20, 50, 100]:
         for m in [0.95, 0.98, 1.0, 1.02]:
+            # Discrete
             sum_val = float(np.mean([(1.0 - m ** t) / (1.0 - m) if m != 1.0 else float(t) for t in range(1, T + 1)]))
-            formula = (T + 1.0) / 2.0 if m == 1.0 else (1.0 / (1.0 - m)) * (1.0 - m * (1.0 - m ** T) / (T * (1.0 - m)))
-            assert abs(sum_val - formula) < 1e-12
+            f_disc = (T + 1.0) / 2.0 if m == 1.0 else (1.0 / (1.0 - m)) * (1.0 - m * (1.0 - m ** T) / (T * (1.0 - m)))
+            assert abs(sum_val - f_disc) < 1e-12
+            # Continuous-time
+            f_ct = 0.5 * T if m == 1.0 else (1.0 / (1.0 - m)) * (1.0 - (1.0 - math.exp(-(1.0 - m) * T)) / ((1.0 - m) * T))
+            num_ct = quad(lambda t: t if m == 1.0 else (1.0 - math.exp(-(1.0 - m) * t)) / (1.0 - m), 0.0, float(T), epsabs=1e-13, epsrel=1e-13)[0] / T
+            assert abs(num_ct - f_ct) < 1e-12
         z = 1.0 + 1j * 1e-30
-        dchi = (sum(sum(z ** s for s in range(t)) for t in range(1, T + 1)) / T).imag / 1e-30
-        assert abs(dchi - (T * T - 1.0) / 6.0) < 1e-12
-    print("  Closed-form chi_T(m) and dchi_T/dm|_{m=1} = (T^2-1)/6 verified to 1e-12.")
+        dchi_disc = (sum(sum(z ** s for s in range(t)) for t in range(1, T + 1)) / T).imag / 1e-30
+        assert abs(dchi_disc - (T * T - 1.0) / 6.0) < 1e-12
+        def chi_ct_quad(mv):
+            return quad(lambda t: -math.expm1(-(1.0 - mv) * t) / (1.0 - mv), 0.0, float(T), epsabs=1e-13, epsrel=1e-13)[0] / T
+        eps_c = 1e-6
+        dchi_ct = (chi_ct_quad(1.0 + eps_c) - chi_ct_quad(1.0 - eps_c)) / (2.0 * eps_c)
+        assert abs(dchi_ct - (T * T) / 6.0) / ((T * T) / 6.0) < 1e-9
+    print("  Closed-form chi_T(m) (discrete & continuous-time) and dchi_T/dm|_{m=1} verified to <1e-10.")
 
-    # Evaluate on integer refractory-cycle multiples T in n*Z (eliminating synchronous phase clipping)
-    print("  KC n=5 (dt=1ms), h0=1e-3 step stimulus (multiples of n=5 bins):")
-    n5_res = {}
-    for T_ms in [10, 50, 100, 105, 150, 300]:
-        ms_v, dv = find_mstar_window_kc(1e-3, T_ms, 5)
-        d098 = delta_window_kc(0.98, 1e-3, T_ms, 5)
-        d100 = delta_window_kc(1.00, 1e-3, T_ms, 5)
-        n5_res[T_ms] = ms_v
-        print(f"    T={T_ms:3d}ms | m*={ms_v:.5f} ({'SUPER' if ms_v > 1 else 'SUB  '}) | D*={dv:.4f} dB | D(1)-D(0.98)={d100-d098:+.4f} dB")
-    assert n5_res[10] > 1.0 and n5_res[50] > 1.0 and n5_res[100] > 1.0 and n5_res[105] < 1.0 and n5_res[150] < 1.0
-    T_cross_n5 = 100.0 + 5.0 * (n5_res[100] - 1.0) / (n5_res[100] - n5_res[105])
-    print(f"    Integer-cycle crossover T_cross(n=5, dt=1ms): {T_cross_n5:.1f} ms (bracketed [100, 105] ms)")
+    # 4b. Discrete-synchronous artifact audit (reproducing ALL reviewer counterexamples)
+    print("  [Audit of withdrawn discrete-synchronous claims]")
+    h0_m098_n2 = g_kc(0.02, 2) - 0.98 * 0.02
+    # Exact sawtooth saturation identity Fmax_sync(T) = F0 + ceil(T/n)/T * (1 - n*F0)
+    F0_chk_s = F0_kc(0.98, 1e-4, 5)
+    for T_s in [50, 51, 52, 55, 56, 100, 101]:
+        fm_num = mean_rate_window_kc_sync(1e6, 0.98, 1e-4, T_s, 5, F0_cached=F0_chk_s)
+        fm_ana = F0_chk_s + (math.ceil(T_s / 5.0) / T_s) * (1.0 - 5.0 * F0_chk_s)
+        assert abs(fm_num - fm_ana) < 1e-12
+    # Counterexample 1: n=2 alternates SUPER / SUB / SUPER / SUB at T=10, 11, 12, 13 bins
+    m_sync_n2 = {}
+    for Tb in [10, 11, 12, 13]:
+        ms_v, dv = find_mstar_window_kc_sync(h0_m098_n2, Tb, 2, m_lo=0.95, m_hi=1.05)
+        m_sync_n2[Tb] = ms_v
+    assert m_sync_n2[10] > 1.0 and m_sync_n2[11] < 1.0 and m_sync_n2[12] > 1.0 and m_sync_n2[13] < 1.0
+    print(
+        f"    Counterexample 1 (sync n=2, h0={h0_m098_n2:.3e}): "
+        + ", ".join(f"T={Tb}:{m_sync_n2[Tb]:.5f}({'SUPER' if m_sync_n2[Tb]>1 else 'SUB'})" for Tb in [10, 11, 12, 13])
+    )
+    # Counterexample 2: brief flash (20/100 -> 1.01298 SUPER vs 21/101 -> 0.98960 SUB)
+    ms_fl20, _ = find_mstar_window_kc_sync(1e-4, 100, 5, T_stim=20, m_lo=0.95, m_hi=1.06)
+    ms_fl21, _ = find_mstar_window_kc_sync(1e-4, 101, 5, T_stim=21, m_lo=0.95, m_hi=1.06)
+    assert ms_fl20 > 1.01 and ms_fl21 < 0.995
+    print(f"    Counterexample 2 (sync n=5 flash, h0=1e-4): (20/100) m*={ms_fl20:.5f} (SUPER) vs (21/101) m*={ms_fl21:.5f} (SUB)")
+    # Counterexample 3: pure sync KC (n=5, m=0.98, h0=1e-4) drops from T=51 (25.125 dB) to T=55 (23.264 dB)
+    D_s50, fm_s50 = delta_window_kc_sync(0.98, 1e-4, 50, 5)
+    D_s51, fm_s51 = delta_window_kc_sync(0.98, 1e-4, 51, 5)
+    D_s55, fm_s55 = delta_window_kc_sync(0.98, 1e-4, 55, 5)
+    assert D_s51 > D_s55 + 1.8
+    print(
+        f"    Counterexample 3 (pure sync n=5, m=0.98, h0=1e-4): "
+        f"T=50:{D_s50:.3f}dB(Fm={fm_s50:.5f}), T=51:{D_s51:.3f}dB(Fm={fm_s51:.5f}), T=55:{D_s55:.3f}dB(Fm={fm_s55:.5f})"
+    )
 
-    print("  Awake V1 (dt=4ms, n=2, r0=5Hz => h0=1.02e-3 at m=0.98) step stimulus (multiples of n=2 bins):")
-    h0_v1 = g_kc(0.02, 2) - 0.98 * 0.02
-    v1_res = {}
-    for T_ms in [40, 64, 72, 80, 200, 400]:
-        Tb = T_ms // 4
-        ms_v, dv = find_mstar_window_kc(h0_v1, Tb, 2, m_lo=0.95, m_hi=1.05)
-        d098 = delta_window_kc(0.98, h0_v1, Tb, 2)
-        d100 = delta_window_kc(1.00, h0_v1, Tb, 2)
-        v1_res[T_ms] = ms_v
-        print(f"    T={T_ms:3d}ms ({Tb:3d} bins) | m*={ms_v:.5f} ({'SUPER' if ms_v > 1 else 'SUB  '}) | D*={dv:.4f} dB | D(1)-D(0.98)={d100-d098:+.4f} dB")
-    assert v1_res[40] > 1.0 and v1_res[64] > 1.0 and v1_res[72] < 1.0 and v1_res[80] < 1.0
-    T_cross_v1 = 64.0 + 8.0 * (v1_res[64] - 1.0) / (v1_res[64] - v1_res[72])
-    print(f"    Integer-cycle crossover T_cross(n=2, dt=4ms): {T_cross_v1:.1f} ms (bracketed [64, 72] ms)")
+    # 4c. Continuous-time asynchronous KC restatement (unrestricted T > 0!)
+    print("  [Restated Continuous-Time Asynchronous KC: unrestricted T > 0]")
+    # Verify smooth monotonic decrease of m*(T) across consecutive T = 10, 11, 12, 13, 14, 15, 16 (n=2, tau_a=4ms)
+    n2_ct_Ts = [5, 10, 11, 12, 13, 14, 15, 16, 20, 50, 100]
+    n2_ct_ms = []
+    for Tb in n2_ct_Ts:
+        mv, dv = find_mstar_ct(h0_m098_n2, float(Tb), 2, m_lo=0.96, m_hi=1.04)
+        n2_ct_ms.append(mv)
+    assert all(n2_ct_ms[i] > n2_ct_ms[i + 1] for i in range(len(n2_ct_ms) - 1)), "CT n=2 m*(T) must strictly decrease"
+    print(
+        "    CT n=2 (h0=1.019e-3) consecutive T=10..16 tau_a: "
+        + ", ".join(f"{T}:{m:.5f}" for T, m in zip(n2_ct_Ts[1:8], n2_ct_ms[1:8]))
+    )
 
-    # Brief flash (20ms flash, 100ms readout, n=5)
-    ms_fl0, d_fl0 = find_mstar_window_kc(0.0, 100, 5, T_stim=20, m_lo=0.96, m_hi=1.04)
-    ms_fl4, d_fl4 = find_mstar_window_kc(1e-4, 100, 5, T_stim=20, m_lo=0.98, m_hi=1.05)
-    d_fl0_098 = delta_window_kc(0.98, 0.0, 100, 5, T_stim=20)
-    d_fl4_098 = delta_window_kc(0.98, 1e-4, 100, 5, T_stim=20)
-    d_fl4_100 = delta_window_kc(1.00, 1e-4, 100, 5, T_stim=20)
-    assert ms_fl4 > 1.01 and d_fl0 > 27.0
-    print(f"  Brief flash (20ms/100ms, n=5): h0=0 => m*={ms_fl0:.5f}, D*={d_fl0:.3f} dB (D(1)-D(0.98)={d_fl0-d_fl0_098:+.3f} dB); "
-          f"h0=1e-4 => m*={ms_fl4:.5f}, D*={d_fl4:.3f} dB (D(1)-D(0.98)={d_fl4_100-d_fl4_098:+.3f} dB)")
+    # Exact smooth crossover T_cross where dDelta/dm|_{m=1} = 0 (unrestricted continuous T)
+    h0_m072_n2 = g_kc(0.02, 2) - 0.72 * 0.02
+    h0_m092_n5 = g_kc(0.005, 5) - 0.92 * 0.005
+    ct_cross_cases = [
+        ("CT n=2, tau_a=4ms, h0=1.019e-3 (r0=5Hz @ m=0.98)", 2, 4.0, h0_m098_n2),
+        ("CT n=2, tau_a=4ms, h0=6.219e-3 (r0=5Hz @ m=0.72)", 2, 4.0, h0_m072_n2),
+        ("CT n=5, tau_a=1ms, h0=1.000e-3",                   5, 1.0, 1e-3),
+        ("CT n=5, tau_a=1ms, h0=5.151e-4 (r0=5Hz @ m=0.92)", 5, 1.0, h0_m092_n5),
+        ("CT n=5, tau_a=1ms, h0=1.000e-4",                   5, 1.0, 1e-4),
+    ]
+    for clab, cn, cdt, ch0 in ct_cross_cases:
+        def sl1(Tv):
+            eps = 1e-4
+            return (ct_delta(1.0 + eps, ch0, Tv, cn)[0] - ct_delta(1.0 - eps, ch0, Tv, cn)[0]) / (2.0 * eps)
+        Tc = brentq(sl1, 2.0, 300.0, xtol=1e-3)
+        assert sl1(Tc - 1.0) > 0.0 and sl1(Tc + 1.0) < 0.0
+        print(f"    {clab}: T_cross = {Tc:.3f} tau_a ({Tc*cdt:.2f} ms)")
+
+    # CT n=5 consecutive T=50, 51, 55, 100, 150, 300 ms at h0=1e-3
+    n5_ct_Ts = [10, 50, 51, 55, 100, 150, 300]
+    n5_ct_ms = []
+    for T_ms in n5_ct_Ts:
+        mv, dv = find_mstar_ct(1e-3, float(T_ms), 5, m_lo=0.97, m_hi=1.06)
+        n5_ct_ms.append(mv)
+    assert all(n5_ct_ms[i] > n5_ct_ms[i + 1] for i in range(len(n5_ct_ms) - 1))
+    print(
+        "    CT n=5 (tau_a=1ms, h0=1e-3) step m*(T): "
+        + ", ".join(f"T={T}ms:{m:.5f}" for T, m in zip(n5_ct_Ts, n5_ct_ms))
+    )
+
+    # CT n=5 brief flash (20/100 and 21/101): BOTH strictly subcritical!
+    ms_ct_fl20, d_ct_fl20 = find_mstar_ct(1e-4, 100.0, 5, T_stim=20.0, m_lo=0.98, m_hi=1.02)
+    ms_ct_fl21, d_ct_fl21 = find_mstar_ct(1e-4, 101.0, 5, T_stim=21.0, m_lo=0.98, m_hi=1.02)
+    assert ms_ct_fl20 < 1.0 and ms_ct_fl21 < 1.0
+    print(
+        f"    CT n=5 brief flash (h0=1e-4): (20/100ms) m*={ms_ct_fl20:.5f} (SUB, D*={d_ct_fl20:.3f}dB); "
+        f"(21/101ms) m*={ms_ct_fl21:.5f} (SUB, D*={d_ct_fl21:.3f}dB) [withdrawing sync 1.01298 shift]"
+    )
 
     # ------------------------------------------------------------------------
-    # THEOREM 5: Subsampled MR Estimator Common-Input Confound & Annihilation Filter
+    # THEOREM 5: Subsampled MR Common-Input Confound & Annihilation Filter (m_true=0.72)
     # ------------------------------------------------------------------------
-    print("\n[Theorem 5] Subsampled MR Confound, Subsample-Scaling Failure & Annihilation Filter")
+    print("\n[Theorem 5] Subsampled MR Confound & Annihilation Filter (m_true=0.72, lam_c=0.985)")
     rng = np.random.default_rng(2026)
-    m_true = 0.70
+    m_true = 0.72
     lam_c = 0.985
-    h_bar = 100.0
+    A_bar = 333.3333333333
+    h_bar = A_bar * (1.0 - m_true)  # 93.3333 -> matched mean A_bar = 333.33
     sigma_c = 15.0
     T_sim = 1200000
-    A_bar = h_bar / (1.0 - m_true)
     var_int_true = A_bar / (1.0 - m_true ** 2)
     var_ext_true = (sigma_c ** 2 * (1.0 + m_true * lam_c)) / ((1.0 - m_true ** 2) * (1.0 - m_true * lam_c))
 
@@ -452,12 +590,11 @@ def main():
             return (sc2 * (m ** k) / (1.0 - m * m) ** 2) * (k * (1.0 - m * m) + 1.0 + m * m)
         return (sc2 / ((1.0 - m * lc) * (lc - m))) * (lc ** (k + 1) - (m ** (k + 1)) * (1.0 - lc * lc) / (1.0 - m * m))
 
-    for lc_chk in [0.985, 0.70, 0.40]:
+    for lc_chk in [0.985, 0.72, 0.40]:
         for k_chk in [1, 5, 15]:
             dk_num = cov_ext(k_chk + 1, m_true, lc_chk, sigma_c ** 2) - m_true * cov_ext(k_chk, m_true, lc_chk, sigma_c ** 2)
             dk_ana = (sigma_c ** 2) * (lc_chk ** (k_chk + 1)) / (1.0 - m_true * lc_chk)
             assert abs(dk_num - dk_ana) < 1e-10
-    # Also verify exact linearity for two-mode colored common input (sigma_1^2 lam_1^k + sigma_2^2 lam_2^k)
     for k_chk in [1, 5, 10]:
         c_two_kp1 = cov_ext(k_chk + 1, m_true, 0.985, 12.0 ** 2) + cov_ext(k_chk + 1, m_true, 0.90, 9.0 ** 2)
         c_two_k = cov_ext(k_chk, m_true, 0.985, 12.0 ** 2) + cov_ext(k_chk, m_true, 0.90, 9.0 ** 2)
@@ -466,14 +603,13 @@ def main():
         assert abs(dk_two - dk_two_ana) < 1e-10
     print("  D_k annihilation identity verified (incl. lam_c=m & two-mode colored input) to 1e-10.")
 
-    # Fast AR(1) generation via scipy.signal.lfilter (mathematically identical to loop)
     xi_std = sigma_c * math.sqrt(1.0 - lam_c ** 2)
     norms = rng.normal(0.0, xi_std, size=T_sim)
     c_arr = np.empty(T_sim, dtype=np.float64)
     c_arr[0] = 0.0
     c_arr[1:] = lfilter([1.0], [1.0, -lam_c], norms[:-1])
     A_comm = np.empty(T_sim, dtype=np.int64)
-    a_cur = int(A_bar)
+    a_cur = int(round(A_bar))
     A_comm[0] = a_cur
     pois = rng.poisson
     for t in range(T_sim - 1):
@@ -482,9 +618,9 @@ def main():
         A_comm[t + 1] = a_cur
     A_comm_ss = A_comm[5000:]
 
-    # Matched-mean Class I true reverberating process (m = 0.985, h_bar = 5.0, sigma_c = 0)
+    # Matched-mean Class I (m=0.985, h_bar=5.0, sigma_c=0)
     A_crit = np.empty(300000, dtype=np.int64)
-    a_cur = int(A_bar)
+    a_cur = int(round(A_bar))
     A_crit[0] = a_cur
     for t in range(len(A_crit) - 1):
         a_cur = pois(0.985 * a_cur + 5.0)
@@ -497,13 +633,13 @@ def main():
     assert ff_crit[0] < ff_crit[1] < ff_crit[2] and ff_comm[0] < ff_comm[1] < ff_comm[2]
     print(f"  Subsample Fano scaling (alpha=0.01,0.05,0.25): Class I={[round(v,2) for v in ff_crit]}, Class II={[round(v,2) for v in ff_comm]}")
 
-    # Trial-averaged subsampled impulse perturbation experiment (alpha = 0.01, eps = 150, M = 25000)
+    # Trial-averaged subsampled impulse perturbation (alpha=0.01, eps=150, M=25000)
     M_trials = 25000
     L_imp = 20
     eps_pulse = 150.0
     alpha_pert = 0.01
-    A_ctrl = np.full(M_trials, int(A_bar), dtype=np.int64)
-    A_pert = np.full(M_trials, int(A_bar), dtype=np.int64)
+    A_ctrl = np.full(M_trials, int(round(A_bar)), dtype=np.int64)
+    A_pert = np.full(M_trials, int(round(A_bar)), dtype=np.int64)
     c_ctrl = rng.normal(0.0, sigma_c, size=M_trials)
     c_pert = rng.normal(0.0, sigma_c, size=M_trials)
     for _ in range(150):
@@ -519,12 +655,11 @@ def main():
         A_ctrl = rng.poisson(np.maximum(0.0, m_true * A_ctrl + h_bar + c_ctrl))
         A_pert = rng.poisson(np.maximum(0.0, m_true * A_pert + h_bar + c_pert + add))
         resp_sub[k] = float(np.mean(rng.binomial(A_pert, alpha_pert) - rng.binomial(A_ctrl, alpha_pert)))
-    popt_p, _ = curve_fit(lambda k, amp, m: amp * (m ** k), np.arange(L_imp), resp_sub, p0=[alpha_pert * eps_pulse, 0.8])
+    popt_p, _ = curve_fit(lambda k, amp, m: amp * (m ** k), np.arange(L_imp), resp_sub, p0=[alpha_pert * eps_pulse, 0.75])
     m_pert_hat = float(popt_p[1])
     assert abs(m_pert_hat - m_true) < 0.015
     print(f"  Subsampled perturbation NLS (alpha=0.01): m_pert_hat={m_pert_hat:.4f} (true {m_true:.4f}), amp={popt_p[0]:.4f} (true {alpha_pert*eps_pulse:.4f})")
 
-    # Analytical r_k match + alpha-invariant confound + annihilation-filter inversion
     var_A_ana = var_int_true + var_ext_true
     f_ext_true = var_ext_true / var_A_ana
     ks = np.arange(1, 45)
@@ -557,7 +692,6 @@ def main():
             f"naive MR={m_naive:.4f} | lam_c={lam_hat:.4f} | f_ext={f_ext_hat:.3f} (true {f_ext_true:.3f}, ratio={ratio_hat:.2f})"
         )
 
-    # Sensitivity of annihilation filter to finite-sample m-estimation error delta_m in [-0.02, +0.02]
     var_sub_05 = 0.05 ** 2 * var_A_ana + 0.05 * 0.95 * A_bar
     r_ana_05 = np.array([0.05 ** 2 * (var_int_true * (m_true ** k) + cov_ext(k, m_true, lam_c, sigma_c ** 2)) / var_sub_05 for k in ks])
     dm_errs = []
@@ -574,88 +708,123 @@ def main():
     print("  m-estimation error sensitivity (lags 5..35): " + " | ".join(dm_errs))
 
     # ------------------------------------------------------------------------
-    # THEOREM 6: MILRO Biphasic Impulse-Response Undershoot & Window Inversion
+    # THEOREM 6: Three-Regime MILRO Impulse Response & CT Window Inversion
     # ------------------------------------------------------------------------
-    print("\n[Theorem 6] MILRO Slow-Resource Biphasic Undershoot & Window-Duration Inversion")
-    milro_2x2 = [
+    print("\n[Theorem 6] MILRO Impulse-Response Damping Regimes & CT Window-Duration Inversion")
+    # 6a. Overdamped & critically damped: UNIQUE zero crossing + strictly negative for ALL t > t0
+    for name, a, b, d, e in [
         ("Overdamped",        0.20, 0.04, 0.02, 0.01),
         ("Critically damped", 0.21, 0.10, 0.10, 0.01),
-        ("Underdamped",       0.20, 0.15, 0.15, 0.01),
-    ]
-    for name, a, b, d, e in milro_2x2:
+    ]:
         J2 = np.array([[-a, b], [-d, -e]])
         disc = (a - e) ** 2 - 4.0 * b * d
         if disc > 1e-12:
             l1 = 0.5 * (a + e + math.sqrt(disc))
             l2 = 0.5 * (a + e - math.sqrt(disc))
-            t_star = math.log((l1 - e) / (l2 - e)) / (l1 - l2)
-        elif abs(disc) <= 1e-12:
-            t_star = 2.0 / (a - e)
+            t0 = math.log((l1 - e) / (l2 - e)) / (l1 - l2)
         else:
-            w = 0.5 * math.sqrt(-disc)
-            t_star = math.atan(2.0 * w / (a - e)) / w
-        G_star = float(expm(J2 * t_star)[0, 0])
-        G_post = float(expm(J2 * (t_star + 1.0))[0, 0])
-        assert abs(G_star) < 1e-12 and G_post < 0.0
-        print(f"  2x2 MILRO {name:18s}: t*={t_star:7.4f}, G(t*)={G_star:+.2e}, G(t*+1)={G_post:+.5f} < 0")
+            t0 = 2.0 / (a - e)
+        G_t0 = float(expm(J2 * t0)[0, 0])
+        G_pre = [float(expm(J2 * t)[0, 0]) for t in np.linspace(0.0, t0 - 0.1, 40)]
+        G_post = [float(expm(J2 * t)[0, 0]) for t in np.linspace(t0 + 0.1, 500.0, 200)]
+        assert abs(G_t0) < 1e-12 and all(v > 0.0 for v in G_pre) and all(v < 0.0 for v in G_post)
+        print(
+            f"  2x2 MILRO {name:18s}: unique t0={t0:7.4f}, G(t0)={G_t0:+.2e}, "
+            f"min(t>t0)={min(G_post):+.5f}, max(t>t0)={max(G_post):+.2e} < 0 (permanent)"
+        )
 
-    # Positive slow feedback contrast (facilitation, bd < 0): strictly positive, no undershoot
+    # 6b. Underdamped: infinite sequence of zero crossings t_k = t0 + k*pi/omega (repeated sign changes!)
+    a_u, b_u, d_u, e_u = 0.20, 0.15, 0.15, 0.01
+    J_u = np.array([[-a_u, b_u], [-d_u, -e_u]])
+    w_u = 0.5 * math.sqrt(4.0 * b_u * d_u - (a_u - e_u) ** 2)
+    t0_u = math.atan(2.0 * w_u / (a_u - e_u)) / w_u
+    half_per = math.pi / w_u
+    t_zeros = [t0_u + k * half_per for k in range(4)]
+    mid_vals = []
+    for k, tk in enumerate(t_zeros):
+        assert abs(float(expm(J_u * tk)[0, 0])) < 1e-12
+        gm = float(expm(J_u * (tk + 0.5 * half_per))[0, 0])
+        assert (gm < 0.0) if (k % 2 == 0) else (gm > 0.0)
+        mid_vals.append(gm)
+    print(
+        f"  2x2 MILRO Underdamped       : omega={w_u:.6f}, pi/omega={half_per:.4f}, "
+        f"zeros={[round(z, 4) for z in t_zeros]}"
+    )
+    print(
+        f"                                alternating half-cycle values: "
+        + ", ".join(f"({t_zeros[k]:.2f},{t_zeros[k]+half_per:.2f}): {mid_vals[k]:+.4e}" for k in range(4))
+    )
+
+    # 6c. Positive slow feedback contrast (facilitation, bd < 0): strictly positive everywhere
     J_fac = np.array([[-0.20, 0.04], [0.02, -0.01]])
     G_fac_min = min(float(expm(J_fac * t)[0, 0]) for t in np.linspace(0.0, 500.0, 501))
     assert G_fac_min > 0.0
-    print(f"  2x2 Positive-feedback contrast (facilitation, bd<0): min G_FF(t)={G_fac_min:+.4e} > 0 (no undershoot)")
+    print(f"  2x2 Facilitation (bd<0)     : min G_FF(t)={G_fac_min:+.4e} > 0 (no zero crossing)")
 
-    # Discrete 5x5 MILRO Jacobian + tau_x sensitivity (50, 100, 200, 500, 1000 ms)
+    # 6d. Continuous-time 3x3 MILRO Jacobian across tau_x in {50, 100, 200, 500, 1000} ms
     n_m = 5; m0_j = 1.2; h0_j = 1e-4; gam_j = 20.0
     F0_j, x0_j = milro_ss(m0_j, h0_j, gam_j, n_m)
     meff_j = m0_j * x0_j
-    p0_ss = 1.0 - (n_m - 1.0) * F0_j
-    q_ss = F0_j / p0_ss
-    one_mq = 1.0 - q_ss
-    chi_ss = 1.0 / (gp_kc(F0_j, n_m) - m0_j / (1.0 + gam_j * F0_j) ** 2)
-    taux_notes = []
+    S0_j = 1.0 - (n_m - 1.0) * F0_j
+    p_ss_j = F0_j / S0_j
+    one_mp_j = 1.0 - p_ss_j
+    chi_ss_j = 1.0 / (gp_kc(F0_j, n_m) - m0_j / (1.0 + gam_j * F0_j) ** 2)
+    print(f"  CT 3x3 MILRO Jacobian (n=5, m0=1.2, gamma=20, h0=1e-4; F0={F0_j:.5f}, meff={meff_j:.4f}, chi_ss={chi_ss_j:.6f}):")
     for taux_val in (50.0, 100.0, 200.0, 500.0, 1000.0):
-        J_disc = np.zeros((n_m, n_m))
-        J_disc[0, 0] = -q_ss + p0_ss * one_mq * meff_j
-        for j in range(1, n_m - 1):
-            J_disc[0, j] = -q_ss
-            J_disc[j, j - 1] = 1.0
-        J_disc[0, n_m - 1] = p0_ss * one_mq * m0_j * F0_j
-        J_disc[n_m - 1, 0] = -(gam_j / taux_val) * x0_j
-        J_disc[n_m - 1, n_m - 1] = 1.0 - (1.0 + gam_j * F0_j) / taux_val
-        b_vec = np.zeros(n_m); b_vec[0] = p0_ss * one_mq
-        v = b_vec.copy()
-        G_lin = np.zeros(400)
-        for t in range(400):
-            G_lin[t] = v[0]
-            v = J_disc @ v
-        tc = int(np.where(G_lin < 0.0)[0][0])
-        tm = int(np.argmin(G_lin))
-        chi_lin = float(np.linalg.solve(np.eye(n_m) - J_disc, b_vec)[0])
-        assert abs(chi_lin - chi_ss) < 1e-10 and G_lin[tm] < -0.04
-        if taux_val == 200.0:
-            print(f"  Discrete 5x5 MILRO Jacobian (m0=1.2, gamma=20, tau_x=200ms): F0={F0_j:.5f}, meff={meff_j:.4f}, "
-                  f"t*={tc}ms, min={G_lin[tm]:.5f} at {tm}ms, sum(G)={chi_lin:.6f}==chi_ss")
-        taux_notes.append(f"tau_x={int(taux_val)}ms: t*={tc}ms (min={G_lin[tm]:.4f}@{tm}ms)")
-    print("  MILRO tau_x sweep: " + " | ".join(taux_notes))
+        J3 = np.array([
+            [-p_ss_j + S0_j * one_mp_j * meff_j - 1.0, -p_ss_j, S0_j * one_mp_j * m0_j * F0_j],
+            [1.0, -1.0 / (n_m - 2.0), 0.0],
+            [-(gam_j / taux_val) * x0_j, 0.0, -(1.0 + gam_j * F0_j) / taux_val],
+        ])
+        b3 = np.array([S0_j * one_mp_j, 0.0, 0.0])
+        chi_lin = float((-np.linalg.solve(J3, b3))[0])
+        assert abs(chi_lin - chi_ss_j) < 1e-10
+        evals = sorted(np.linalg.eigvals(J3), key=lambda z: -z.real)[:2]
+        is_under = abs(evals[0].imag) > 1e-9
+        ts = np.arange(0.0, 1000.0, 0.5)
+        E_step = expm(J3 * 0.5)
+        v = b3.copy()
+        G3 = np.empty(len(ts))
+        for idx in range(len(ts)):
+            G3[idx] = v[0]
+            v = E_step @ v
+        sc = np.where(np.sign(G3[:-1]) * np.sign(G3[1:]) < 0)[0]
+        zeros_3 = [float(ts[i] - G3[i] * 0.5 / (G3[i + 1] - G3[i])) for i in sc[:4]]
+        im = int(np.argmin(G3))
+        if is_under:
+            assert len(zeros_3) >= 2
+        else:
+            assert len(zeros_3) == 1
+        print(
+            f"    tau_x={int(taux_val):4d}ms ({'UNDERDAMPED' if is_under else 'OVERDAMPED '}) | "
+            f"zeros(ms)={[round(z, 2) for z in zeros_3]} | min={G3[im]:.5f}@{ts[im]:.1f}ms"
+        )
 
-    # Mean-field window-duration inversion
-    print("  Mean-field window-duration curve Delta(T) (n=5, h0=1e-4):")
-    pure_vals = []
-    milro_vals = []
-    for T_w in [10, 20, 50, 100, 200, 500, 1000, 2000]:
-        Dp = delta_window_kc(0.98, 1e-4, T_w, 5)
-        Dm, _, _ = delta_window_milro(1.10, 1e-4, 30.0, 200.0, T_w, 5)
-        pure_vals.append(Dp)
-        milro_vals.append(Dm)
-        print(f"    T={T_w:4d}ms | Pure KC (m=0.98): {Dp:6.3f} dB | MILRO (m0=1.10, gamma=30, tau_x=200ms): {Dm:6.3f} dB")
-    assert all(pure_vals[i] < pure_vals[i + 1] for i in range(len(pure_vals) - 1))
-    assert milro_vals[2] > milro_vals[0] and milro_vals[2] > milro_vals[-1] + 2.0
+    # 6e. Continuous-time asynchronous window-duration curve Delta(T) (n=5, h0=1e-4)
+    print("  CT asynchronous window-duration curve Delta(T) (n=5, h0=1e-4, unrestricted T):")
+    Ts_w = [5, 10, 20, 50, 51, 55, 100, 150, 200, 500, 1000, 2000]
+    p72_vals, p92_vals, p98_vals, e3_vals, m_vals = [], [], [], [], []
+    for Tw in Ts_w:
+        d72, _ = ct_delta(0.72, 1e-4, float(Tw), 5)
+        d92, _ = ct_delta(0.92, 1e-4, float(Tw), 5)
+        d98, _ = ct_delta(0.98, 1e-4, float(Tw), 5)
+        de3, _ = ct_delta(0.98, 1e-4, float(Tw), 5, erlang_k=3)
+        dm, _ = ct_milro_delta(1.10, 1e-4, 30.0, 200.0, float(Tw), 5)
+        p72_vals.append(d72); p92_vals.append(d92); p98_vals.append(d98); e3_vals.append(de3); m_vals.append(dm)
+        print(
+            f"    T={Tw:4d}ms | Pure(0.72):{d72:6.3f} | Pure(0.92):{d92:6.3f} | "
+            f"Pure(0.98):{d98:6.3f} | Erlang3(0.98):{de3:6.3f} | MILRO:{dm:6.3f} dB"
+        )
+    assert all(p72_vals[i] < p72_vals[i + 1] for i in range(len(Ts_w) - 1))
+    assert all(p92_vals[i] < p92_vals[i + 1] for i in range(len(Ts_w) - 1))
+    assert all(p98_vals[i] < p98_vals[i + 1] for i in range(len(Ts_w) - 1))
+    assert all(e3_vals[i] < e3_vals[i + 1] for i in range(len(Ts_w) - 1))
+    assert m_vals[3] > m_vals[0] and m_vals[3] > m_vals[-1] + 2.9
 
     # ------------------------------------------------------------------------
-    # DIRECT FINITE-N STOCHASTIC NETWORK VALIDATION (N=20000, K=10, n=5)
+    # DIRECT FINITE-N ASYNCHRONOUS STOCHASTIC NETWORK VALIDATION (N=20000, K=10, n=5)
     # ------------------------------------------------------------------------
-    print("\n[Stochastic Validation] Direct Finite-N Product-Probability KC & MILRO Networks (N=20000, K=10, n=5)")
+    print("\n[Stochastic Validation] Direct Finite-N Asynchronous Networks (N=20000, K=10, n=5, dt=0.5ms)")
     N = 20000; K_net = 10; n_st = 5
     rows = np.repeat(np.arange(N, dtype=np.int32), K_net)
     cols = rng.integers(0, N - 1, size=N * K_net, dtype=np.int32)
@@ -663,133 +832,153 @@ def main():
     out_nbrs = cols.reshape(N, K_net)
     adj_T = sparse.csr_matrix((np.ones(N * K_net, dtype=np.float32), (cols, rows)), shape=(N, N))
 
-    def step_net(st, xv, m_val, one_ml, gamma, tau_x, rng_local):
-        act = (st == 1)
-        rest = (st == 0)
-        act_idx = np.flatnonzero(act)
-        rest_idx = np.flatnonzero(rest)
+    dt_sub = 0.5
+    p_exit = dt_sub
+    p_r2s = dt_sub / (n_st - 2.0)
+
+    def step_async_net(st, xv, m_val, h_val, gamma, tau_x, rng_local):
+        act = (st == 1); rest = (st == 0); refr = (st == 2)
+        act_idx = np.flatnonzero(act); rest_idx = np.flatnonzero(rest); refr_idx = np.flatnonzero(refr)
+        one_m_qh = 1.0 - p_exit * (1.0 if h_val > 50.0 else (1.0 - math.exp(-h_val)))
         if gamma > 0.0:
             if act_idx.size == 0:
-                p_act = 1.0 - one_ml
-            elif act_idx.size < 3500:
-                w_act = np.log(np.maximum(1e-12, 1.0 - np.minimum(0.999999, (m_val / K_net) * xv[act_idx])))
-                log_surv = np.bincount(out_nbrs[act_idx].ravel(), weights=np.repeat(w_act, K_net), minlength=N)
-                p_act = 1.0 - one_ml * np.exp(log_surv[rest_idx])
+                p_fire = 1.0 - one_m_qh
             else:
-                w = np.zeros(N, dtype=np.float32)
-                w[act_idx] = np.log(np.maximum(1e-12, 1.0 - np.minimum(0.999999, (m_val / K_net) * xv[act_idx])))
-                log_surv = adj_T @ w
-                p_act = 1.0 - one_ml * np.exp(log_surv[rest_idx])
-            u_dep = gamma / tau_x
-            inv_tx = 1.0 / tau_x
-            xv[:] = np.clip(xv + (1.0 - xv) * inv_tx - u_dep * xv * act, 0.0, 1.0)
+                # Exact edge transmissibility T_edge = (m_val/K) * x_j over Geom(p_exit) active duration
+                t_e = np.minimum(0.999999, (m_val / K_net) * xv[act_idx])
+                q_e = (p_exit * t_e) / (1.0 - (1.0 - p_exit) * t_e)
+                w_act = np.log(np.maximum(1e-12, 1.0 - q_e))
+                if act_idx.size < 3500:
+                    log_surv = np.bincount(out_nbrs[act_idx].ravel(), weights=np.repeat(w_act, K_net), minlength=N)
+                else:
+                    w = np.zeros(N, dtype=np.float32)
+                    w[act_idx] = w_act
+                    log_surv = adj_T @ w
+                p_fire = 1.0 - one_m_qh * np.exp(log_surv[rest_idx])
+            xv[:] = np.clip(xv + dt_sub * ((1.0 - xv) / tau_x - (gamma / tau_x) * xv * act), 0.0, 1.0)
         else:
             if act_idx.size == 0:
-                p_act = 1.0 - one_ml
+                p_fire = 1.0 - one_m_qh
             else:
-                log_1mp = math.log(max(1e-15, 1.0 - m_val / K_net))
-                if act_idx.size < 4000:
-                    k_act = np.bincount(out_nbrs[act_idx].ravel(), minlength=N)
-                else:
-                    k_act = adj_T @ act.astype(np.float32)
-                p_act = 1.0 - one_ml * np.exp(k_act[rest_idx] * log_1mp)
-        fire = rng_local.random(rest_idx.size) < p_act
-        nz = ~rest
-        st[nz] = (st[nz] + 1) % n_st
+                t_e = m_val / K_net
+                q_e = (p_exit * t_e) / (1.0 - (1.0 - p_exit) * t_e)
+                log_1mq = math.log(max(1e-15, 1.0 - q_e))
+                k_act = np.bincount(out_nbrs[act_idx].ravel(), minlength=N) if act_idx.size < 4000 else (adj_T @ act.astype(np.float32))
+                p_fire = 1.0 - one_m_qh * np.exp(k_act[rest_idx] * log_1mq)
+        fire = rng_local.random(rest_idx.size) < p_fire
+        a_exit = rng_local.random(act_idx.size) < p_exit
+        r_exit = rng_local.random(refr_idx.size) < p_r2s
+        st[act_idx[a_exit]] = 2
+        st[refr_idx[r_exit]] = 0
         st[rest_idx[fire]] = 1
 
-    def stoch_delta(m_val, h0, T_win, n_trials, gamma=0.0, tau_x=200.0):
-        st = np.zeros(N, dtype=np.int8)
-        st[: int(0.01 * N)] = 1
+    def stoch_delta_async(m_val, h0, T_list_ms, n_trials, gamma=0.0, tau_x=200.0):
+        T_max_ms = max(T_list_ms)
+        n_steps_max = int(round(T_max_ms / dt_sub))
+        T_indices = [int(round(T / dt_sub)) for T in T_list_ms]
+        st = np.zeros(N, dtype=np.int8); st[: int(0.01 * N)] = 1
         xv = np.ones(N, dtype=np.float32)
-        one_ml0 = math.exp(-h0)
-        for _ in range(600):
-            step_net(st, xv, m_val, one_ml0, gamma, tau_x, rng)
-        snaps = []
-        f0_samples = []
+        for _ in range(int(round(600 / dt_sub))):
+            step_async_net(st, xv, m_val, h0, gamma, tau_x, rng)
+        snaps, f0_samples = [], []
         for _ in range(n_trials):
-            for _ in range(120):
-                step_net(st, xv, m_val, one_ml0, gamma, tau_x, rng)
+            for _ in range(int(round(120 / dt_sub))):
+                step_async_net(st, xv, m_val, h0, gamma, tau_x, rng)
                 f0_samples.append(float(np.count_nonzero(st == 1)) / N)
             snaps.append((st.copy(), xv.copy()))
         F0_est = float(np.mean(f0_samples))
 
-        def eval_I(I_val):
-            one_ml = math.exp(-(h0 + I_val))
-            tot = 0.0
+        def eval_I_allT(I_val):
+            sums = np.zeros(len(T_indices), dtype=np.float64)
             for st0, x0 in snaps:
-                s_c = st0.copy(); x_c = x0.copy()
-                run_s = 0.0
-                for _ in range(T_win):
-                    step_net(s_c, x_c, m_val, one_ml, gamma, tau_x, rng)
-                    run_s += float(np.count_nonzero(s_c == 1)) / N
-                tot += run_s / T_win
-            return tot / n_trials
+                sc = st0.copy(); xc = x0.copy()
+                cum = 0.0; ptr = 0
+                for step in range(1, n_steps_max + 1):
+                    step_async_net(sc, xc, m_val, h0 + I_val, gamma, tau_x, rng)
+                    cum += float(np.count_nonzero(sc == 1)) / N
+                    while ptr < len(T_indices) and step == T_indices[ptr]:
+                        sums[ptr] += cum / step
+                        ptr += 1
+            return sums / n_trials
 
-        Fmax_est = eval_I(1e4)
-        I_grid = np.array([2e-4, 5e-4, 1e-3, 2e-3, 4e-3, 8e-3, 1.6e-2, 4e-2, 0.4, 0.8, 1.5, 2.5, 4.5, 10.0])
-        F_vals = np.array([eval_I(float(Iv)) for Iv in I_grid])
-        F10 = F0_est + 0.1 * (Fmax_est - F0_est)
-        F90 = F0_est + 0.9 * (Fmax_est - F0_est)
-        assert F_vals[0] < F10 < F90 < F_vals[-1], f"Grid failed to bracket: F10={F10}, F90={F90}"
+        Fmax_arr = eval_I_allT(1e4)
+        I_grid = np.array([1e-4, 3e-4, 8e-4, 2e-3, 5e-3, 1.2e-2, 3e-2, 8e-2, 0.25, 0.6, 1.2, 2.5, 5.0, 12.0])
+        F_mat = np.array([eval_I_allT(float(Iv)) for Iv in I_grid])
         logI = np.log10(I_grid)
-        logI10 = float(np.interp(F10, F_vals, logI))
-        logI90 = float(np.interp(F90, F_vals, logI))
-        return 10.0 * (logI90 - logI10), F0_est, Fmax_est
+        out = {}
+        for j, T_ms in enumerate(T_list_ms):
+            Fm = float(Fmax_arr[j]); Fc = F_mat[:, j]
+            F10 = F0_est + 0.1 * (Fm - F0_est)
+            F90 = F0_est + 0.9 * (Fm - F0_est)
+            assert Fc[0] < F10 < F90 < Fc[-1], f"Bracket failed at T={T_ms}"
+            out[T_ms] = (10.0 * (float(np.interp(F90, Fc, logI)) - float(np.interp(F10, Fc, logI))), F0_est, Fm)
+        return out
 
-    # S1: Stochastic fixed-baseline continuation across m=1 into supercritical m=1.03 (target F0 = 0.008 = 8 Hz)
-    stoch_f0_Ds = []
-    for m_v in [0.85, 0.98, 1.00, 1.03]:
-        h0_v = max(1e-7, h_kc_finiteK(0.008, m_v, 5, K_net))
-        D_v, f0_v, _ = stoch_delta(m_v, h0_v, T_win=150, n_trials=6)
-        stoch_f0_Ds.append(D_v)
-        assert abs(f0_v - 0.008) < 0.0015, f"F0 mismatch at m={m_v}: {f0_v}"
-        print(f"  [S1 Fixed-F0] m={m_v:.2f} (h0={h0_v:.2e}) | F0={f0_v:.5f} | Delta={D_v:.2f} dB")
-    assert stoch_f0_Ds[0] < stoch_f0_Ds[1] < stoch_f0_Ds[2] < stoch_f0_Ds[3]
+    # S1: Fixed-F0 continuation across m = 0.72, 0.92, 0.98, 1.00, 1.03 (target F0 = 0.008)
+    s1_Ds = []
+    for mv in [0.72, 0.92, 0.98, 1.00, 1.03]:
+        h0v = max(1e-7, h_kc_finiteK(0.008, mv, 5, K_net))
+        Dv, f0v, _ = stoch_delta_async(mv, h0v, [150], n_trials=5)[150]
+        s1_Ds.append(Dv)
+        assert abs(f0v - 0.008) < 0.0020, f"F0 mismatch at m={mv}: {f0v}"
+        print(f"  [S1 Async Fixed-F0] m={mv:.2f} (h0={h0v:.2e}) | F0={f0v:.5f} | Delta={Dv:.2f} dB")
+    assert all(s1_Ds[i] < s1_Ds[i + 1] for i in range(len(s1_Ds) - 1))
 
-    # S2: Stochastic arousal sign-reversal (m: 0.98 -> 1.00 while arousal raises baseline r0: 5 Hz -> 12 Hz)
-    D_lo, f0_lo, _ = stoch_delta(0.98, h_kc_finiteK(0.005, 0.98, 5, K_net), T_win=150, n_trials=6)
-    D_hi, f0_hi, _ = stoch_delta(1.00, h_kc_finiteK(0.012, 1.00, 5, K_net), T_win=150, n_trials=6)
-    print(f"  [S2 Arousal Sign-Reversal] (m=0.98, F0={f0_lo:.5f}): {D_lo:.2f} dB -> (m=1.00, F0={f0_hi:.5f}): {D_hi:.2f} dB (change={D_hi-D_lo:+.2f} dB)")
-    assert D_hi < D_lo - 0.3
+    # S2: Arousal contrast (baseline 5Hz -> 12Hz): m=0.72->1.00 INCREASES, m=0.98->1.00 DECREASES
+    D72_lo, f72, _ = stoch_delta_async(0.72, h_kc_finiteK(0.005, 0.72, 5, K_net), [150], n_trials=4)[150]
+    D98_lo, f98, _ = stoch_delta_async(0.98, h_kc_finiteK(0.005, 0.98, 5, K_net), [150], n_trials=4)[150]
+    D100_hi, f100, _ = stoch_delta_async(1.00, h_kc_finiteK(0.012, 1.00, 5, K_net), [150], n_trials=4)[150]
+    assert D100_hi > D72_lo + 1.5 and D100_hi < D98_lo - 0.4
+    print(f"  [S2 Async Arousal Contrast] m=0.72 (F0={f72:.5f}): {D72_lo:.2f} dB -> m=1.00 (F0={f100:.5f}): {D100_hi:.2f} dB ({D100_hi-D72_lo:+.2f} dB)")
+    print(f"                              m=0.98 (F0={f98:.5f}): {D98_lo:.2f} dB -> m=1.00 (F0={f100:.5f}): {D100_hi:.2f} dB ({D100_hi-D98_lo:+.2f} dB)")
 
-    # S3: Stochastic per-neuron MILRO window-duration inversion
-    D_ms, f0_ms, _ = stoch_delta(1.15, 1e-4, T_win=50, n_trials=5, gamma=30.0, tau_x=200.0)
-    D_ml, f0_ml, _ = stoch_delta(1.15, 1e-4, T_win=400, n_trials=4, gamma=30.0, tau_x=200.0)
-    assert D_ml < D_ms - 1.0
-    print(f"  [S3 MILRO Window Inversion] T=50ms: {D_ms:.2f} dB -> T=400ms: {D_ml:.2f} dB (change={D_ml-D_ms:+.2f} dB)")
+    # S3: Pure async window monotonicity (incl. T=50, 51, 55, 400ms) vs per-neuron async MILRO inversion
+    pure_s3 = stoch_delta_async(0.98, 1e-4, [50, 51, 55, 400], n_trials=4)
+    milro_s3 = stoch_delta_async(1.15, 1e-4, [50, 55, 400], n_trials=4, gamma=30.0, tau_x=200.0)
+    assert pure_s3[50][0] < pure_s3[51][0] < pure_s3[55][0] < pure_s3[400][0]
+    assert milro_s3[400][0] < milro_s3[50][0] - 1.5
+    print(
+        "  [S3 Async Window Scaling] Pure KC (m=0.98): "
+        + ", ".join(f"T={T}ms:{pure_s3[T][0]:.2f}dB" for T in [50, 51, 55, 400])
+    )
+    print(
+        "                            Async MILRO:      "
+        + ", ".join(f"T={T}ms:{milro_s3[T][0]:.2f}dB" for T in [50, 55, 400])
+        + f" (change 50->400ms={milro_s3[400][0]-milro_s3[50][0]:+.2f} dB)"
+    )
 
-    # S4: Stochastic per-neuron MILRO subsampled impulse response biphasic undershoot
+    # S4: Per-neuron async MILRO subsampled impulse response negative excursion
     st_m = np.zeros(N, dtype=np.int8); st_m[: int(0.02 * N)] = 1
     x_m = np.ones(N, dtype=np.float32)
-    one_ml_m = math.exp(-1e-4)
-    for _ in range(800):
-        step_net(st_m, x_m, 1.20, one_ml_m, 20.0, 200.0, rng)
+    for _ in range(int(round(600 / dt_sub))):
+        step_async_net(st_m, x_m, 1.20, 1e-4, 20.0, 200.0, rng)
     sub_idx = rng.choice(N, size=int(0.05 * N), replace=False)
-    M_imp_tr = 60; T_post = 130; eps_m = 0.02
-    G_full = np.zeros(T_post); G_sub = np.zeros(T_post)
-    for _ in range(M_imp_tr):
-        for _ in range(20):
-            step_net(st_m, x_m, 1.20, one_ml_m, 20.0, 200.0, rng)
+    M_imp = 50; n_post = int(round(130 / dt_sub)); eps_m = 0.04
+    G_full = np.zeros(n_post); G_sub = np.zeros(n_post)
+    for _ in range(M_imp):
+        for _ in range(int(round(20 / dt_sub))):
+            step_async_net(st_m, x_m, 1.20, 1e-4, 20.0, 200.0, rng)
         stc, xc = st_m.copy(), x_m.copy()
         stp, xp = st_m.copy(), x_m.copy()
-        for t in range(T_post):
-            one_mlp = math.exp(-(1e-4 + eps_m)) if t == 0 else one_ml_m
-            step_net(stc, xc, 1.20, one_ml_m, 20.0, 200.0, rng)
-            step_net(stp, xp, 1.20, one_mlp, 20.0, 200.0, rng)
-            G_full[t] += (float(np.count_nonzero(stp == 1)) - float(np.count_nonzero(stc == 1))) / (N * eps_m)
-            G_sub[t] += (float(np.count_nonzero(stp[sub_idx] == 1)) - float(np.count_nonzero(stc[sub_idx] == 1))) / (sub_idx.size * eps_m)
-    G_full /= M_imp_tr; G_sub /= M_imp_tr
-    mean_under_full = float(np.mean(G_full[45:100]))
-    mean_under_sub = float(np.mean(G_sub[45:100]))
-    assert G_full[0] > 0.7 and mean_under_full < -0.02 and mean_under_sub < -0.02
-    print(f"  [S4 MILRO Stochastic Impulse] Full N: G[0]={G_full[0]:.3f}, mean(45..100ms)={mean_under_full:+.4f} | "
-          f"Sub 5%: G[0]={G_sub[0]:.3f}, mean(45..100ms)={mean_under_sub:+.4f}")
+        for step in range(n_post):
+            hp = 1e-4 + eps_m if step < int(round(1.0 / dt_sub)) else 1e-4
+            step_async_net(stc, xc, 1.20, 1e-4, 20.0, 200.0, rng)
+            step_async_net(stp, xp, 1.20, hp, 20.0, 200.0, rng)
+            G_full[step] += (float(np.count_nonzero(stp == 1)) - float(np.count_nonzero(stc == 1))) / (N * eps_m)
+            G_sub[step] += (float(np.count_nonzero(stp[sub_idx] == 1)) - float(np.count_nonzero(stc[sub_idx] == 1))) / (sub_idx.size * eps_m)
+    G_full /= M_imp; G_sub /= M_imp
+    i45, i100 = int(round(45 / dt_sub)), int(round(100 / dt_sub))
+    mu_full = float(np.mean(G_full[i45:i100]))
+    mu_sub = float(np.mean(G_sub[i45:i100]))
+    pk_full = float(np.max(G_full[:6]))
+    pk_sub = float(np.max(G_sub[:6]))
+    assert pk_full > 0.6 and mu_full < -0.02 and mu_sub < -0.02
+    print(f"  [S4 Async MILRO Impulse] Full N: peak={pk_full:.3f}, mean(45..100ms)={mu_full:+.4f} | Sub 5%: peak={pk_sub:.3f}, mean(45..100ms)={mu_sub:+.4f}")
 
     elapsed = time.perf_counter() - t_start
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 80)
     print(f"ALL ASSERTIONS PASSED (exit 0). Total runtime: {elapsed:.2f} s")
-    print("=" * 78)
+    print("=" * 80)
 
 
 if __name__ == "__main__":

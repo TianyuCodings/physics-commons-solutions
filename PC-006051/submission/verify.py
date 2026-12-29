@@ -5,7 +5,10 @@ Self-contained offline verification script for PC-006051:
    and anisotropy excesses"
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY.
-No network calls. No external file I/O. Runs in <15 seconds from any directory.
+No network calls. No external file I/O. Runs in <30 seconds from any directory.
+Revised for issue #11825: models Vernstrom+2015 150 uJy/beam ATLAS subtraction,
+restricts Claim 1 to unsubtracted emission, and adds empirical LOFAR NCP
+calibration residual measurements & budget bounds.
 """
 
 import math
@@ -278,6 +281,102 @@ SINGAL15_ABS = [
 ]
 
 
+# Vector-extracted from Cowie+2023 f2.eps (95 sources: S_TGSS_Jy, S_Cowie_Jy)
+C23_F2_TGSS_FLUX = np.array([
+    (10.4909, 10.2362), (8.3693, 7.7338), (7.3535, 6.9786), (5.1493, 8.1927), (6.1953, 5.9796),
+    (5.3046, 5.7852), (4.0598, 5.6573), (3.8979, 4.5285), (3.8696, 4.3846), (2.7062, 4.3246),
+    (5.3717, 7.0035), (3.7302, 4.1908), (4.1676, 4.1891), (2.4208, 3.9136), (3.7568, 3.6831),
+    (1.4687, 3.1971), (2.0704, 2.8882), (1.7169, 2.7899), (2.0753, 2.7224), (2.9532, 2.5065),
+    (2.3511, 2.4584), (1.7594, 2.4354), (1.7748, 2.3868), (1.4488, 2.2036), (1.9786, 2.1779),
+    (1.9627, 2.1433), (1.8900, 2.0776), (0.6831, 2.0682), (2.3616, 2.0612), (3.1475, 1.9565),
+    (2.0067, 1.9324), (1.2978, 1.8277), (1.5122, 1.7964), (1.3634, 1.7574), (1.7496, 1.7120),
+    (1.4364, 1.6628), (1.5010, 1.6348), (1.5532, 1.6077), (1.0667, 1.5971), (1.0783, 1.4335),
+    (2.3037, 1.4312), (1.1412, 1.3797), (1.2187, 1.3778), (0.4148, 1.3476), (1.3357, 1.3173),
+    (0.9634, 1.2818), (0.9445, 1.2439), (1.4120, 1.2305), (1.1668, 1.2259), (1.3067, 1.2172),
+    (1.3288, 1.2102), (1.2764, 1.1935), (0.9334, 1.1642), (1.1625, 1.1331), (0.9305, 1.1317),
+    (1.2386, 1.1070), (0.9013, 1.1027), (1.1977, 1.0870), (0.6207, 1.0598), (0.8048, 1.0585),
+    (0.5270, 1.0492), (0.7927, 1.0298), (0.6631, 1.0206), (1.1212, 1.0081), (0.8908, 0.9898),
+    (0.9834, 0.9782), (0.7718, 0.9582), (0.9336, 0.9581), (0.6722, 0.9501), (0.5559, 0.9322),
+    (1.1580, 0.9290), (0.6251, 0.9227), (0.7643, 0.9119), (0.5796, 0.9005), (0.7048, 0.8914),
+    (0.3228, 0.8896), (0.8416, 0.8592), (0.7494, 0.8553), (0.4337, 0.8454), (0.5745, 0.8444),
+    (0.7232, 0.8433), (0.6343, 0.8372), (0.3972, 0.8321), (0.4023, 0.7999), (0.3831, 0.7784),
+    (0.6278, 0.7670), (0.6333, 0.7638), (0.8755, 0.7558), (0.7074, 0.7535), (0.7409, 0.7532),
+    (0.3035, 0.7416), (0.8041, 0.7368), (0.5921, 0.7357), (1.1087, 0.7330), (0.5587, 0.7310),
+])
+
+# Vector-extracted from Cowie+2023 f3.eps (95 sources: Dec_deg, offset_arcsec)
+C23_F3_TGSS_OFFSETS = np.array([
+    (86.3155, 9.157), (85.8233, 2.568), (89.4816, 4.650), (86.4791, 5.667), (87.3306, 2.209),
+    (87.6408, 6.246), (85.2466, 3.107), (86.8346, 3.032), (85.9012, 6.096), (85.0321, 32.120),
+    (85.0276, 17.870), (87.5286, 3.604), (85.7403, 1.053), (85.7208, 2.773), (86.1447, 2.109),
+    (88.1314, 11.070), (86.9648, 3.052), (87.1958, 7.838), (87.2377, 0.799), (88.2496, 7.405),
+    (85.7125, 2.876), (89.4924, 3.651), (87.1029, 3.906), (86.5907, 4.478), (85.4941, 1.885),
+    (86.1609, 2.760), (87.4819, 2.879), (86.0888, 14.513), (86.2074, 8.006), (86.5317, 1.546),
+    (86.1700, 9.314), (87.9918, 5.580), (85.8075, 2.805), (86.5732, 1.586), (87.9185, 2.059),
+    (85.4358, 0.460), (85.5744, 2.262), (87.7850, 2.572), (85.6068, 8.437), (88.0858, 0.319),
+    (86.2482, 14.068), (85.6656, 7.564), (85.7552, 12.662), (85.7446, 4.339), (86.1261, 1.570),
+    (86.3849, 2.675), (87.6357, 4.735), (86.9725, 3.842), (87.9333, 9.188), (85.9776, 6.850),
+    (85.6664, 1.593), (87.5207, 3.091), (85.6503, 6.207), (88.2740, 4.981), (88.8103, 6.864),
+    (85.3927, 6.572), (85.7058, 3.806), (87.0948, 1.534), (88.7752, 4.696), (86.5681, 2.487),
+    (87.6633, 3.918), (89.1512, 6.363), (86.1747, 5.495), (86.3451, 1.847), (86.4187, 4.926),
+    (88.2090, 9.746), (88.1978, 3.809), (85.3109, 1.350), (85.0359, 7.495), (88.1828, 0.758),
+    (87.4670, 2.544), (88.0994, 0.998), (85.6423, 4.644), (85.0846, 2.197), (86.3363, 4.573),
+    (86.4076, 9.429), (86.5323, 1.235), (85.2459, 4.052), (89.3178, 2.229), (86.8661, 4.656),
+    (86.0367, 2.310), (85.5325, 5.253), (89.1407, 5.760), (86.5606, 12.441), (86.3523, 1.798),
+    (87.1982, 3.902), (85.4544, 2.515), (87.7732, 1.489), (86.7987, 2.367), (85.5033, 5.212),
+    (87.9364, 11.068), (85.1967, 5.955), (85.6758, 4.240), (87.6175, 1.679), (85.3000, 2.089),
+])
+
+# Vector-extracted from Cowie+2023 f10.eps (6 concentric mosaic cutouts, 850<=ell<=4500)
+C23_F10_FOV_CUTOUTS = {
+    '2.2x2.2': np.array([
+        (880.44, 113.37), (931.06, 129.58), (985.82, 101.04), (1042.49, 133.21), (1103.80, 117.63),
+        (1167.27, 120.37), (1234.38, 142.74), (1306.97, 211.15), (1382.12, 201.64), (1463.40, 379.00),
+        (1547.54, 584.38), (1636.51, 449.43), (1732.76, 356.98), (1832.38, 506.61), (1940.14, 447.37),
+        (2051.69, 470.62), (2169.65, 423.31), (2297.25, 655.70), (2429.33, 930.56), (2572.20, 848.66),
+        (2720.09, 670.98), (2876.48, 864.44), (3045.65, 1481.81), (3220.76, 1551.66), (3410.17, 1481.81),
+        (3606.24, 1891.56), (3813.58, 1917.88), (4037.85, 2026.87), (4270.01, 2337.99),
+    ]),
+    '3.3x3.3': np.array([
+        (897.00, 113.90), (953.30, 156.51), (1013.13, 153.65), (1076.72, 90.47), (1142.87, 134.44),
+        (1214.60, 128.39), (1290.84, 183.05), (1370.15, 163.89), (1456.15, 373.80), (1547.54, 468.45),
+        (1642.62, 384.28), (1745.72, 321.09), (1855.29, 516.03), (1969.28, 490.54), (2092.88, 457.79),
+        (2224.24, 468.45), (2363.84, 696.16), (2509.08, 844.76), (2666.56, 709.11), (2833.92, 829.33),
+        (3008.04, 1155.49), (3196.84, 1428.20), (3397.48, 1302.50), (3606.24, 1891.56), (3832.58, 2151.96),
+        (4073.12, 1926.73), (4323.39, 2253.40),
+    ]),
+    '4.4x4.4': np.array([
+        (900.35, 157.23), (959.24, 152.25), (1021.98, 127.21), (1088.82, 114.42), (1160.04, 128.98),
+        (1235.91, 161.64), (1316.75, 197.96), (1402.88, 198.87), (1494.63, 334.68), (1592.39, 379.00),
+        (1696.55, 310.90), (1807.51, 382.51), (1925.74, 513.66), (2051.69, 431.18), (2185.89, 506.61),
+        (2328.86, 571.07), (2481.18, 781.13), (2643.47, 670.98), (2816.37, 759.84), (3000.58, 1139.63),
+        (3196.84, 1238.15), (3405.93, 1302.50), (3628.71, 1831.54), (3866.05, 2093.29), (4118.92, 1839.99),
+        (4388.32, 2348.78),
+    ]),
+    '6.8x6.8': np.array([
+        (908.21, 161.64), (971.23, 186.45), (1039.91, 118.17), (1112.06, 148.10), (1190.70, 181.37),
+        (1273.32, 228.34), (1361.67, 189.92), (1457.96, 283.54), (1559.12, 340.90), (1669.37, 331.61),
+        (1785.20, 324.06), (1909.06, 457.79), (2044.06, 421.36), (2185.89, 542.85), (2340.46, 571.07),
+        (2502.85, 709.11), (2676.51, 631.98), (2865.78, 909.37), (3064.62, 1103.47), (3281.34, 1048.95),
+        (3509.01, 1573.26), (3752.48, 1839.99), (4017.84, 1944.56), (4296.62, 2045.63),
+    ]),
+    '8x8': np.array([
+        (884.82, 134.44), (947.39, 192.56), (1015.65, 130.18), (1088.82, 157.96), (1165.82, 190.80),
+        (1249.81, 226.25), (1339.85, 208.25), (1436.38, 257.40), (1537.95, 336.23), (1648.76, 375.53),
+        (1767.54, 318.15), (1894.89, 447.37), (2028.88, 411.77), (2175.05, 537.88), (2331.75, 584.38),
+        (2499.75, 699.38), (2676.51, 661.77), (2869.34, 926.28), (3076.07, 1088.33), (3297.68, 1093.35),
+        (3530.88, 1595.15), (3785.26, 1891.56), (4057.97, 1962.56), (4344.92, 2212.26),
+    ]),
+    '10x10': np.array([
+        (898.11, 149.47), (965.21, 174.81), (1036.04, 136.94), (1113.44, 186.45), (1195.15, 231.52),
+        (1284.44, 252.70), (1378.69, 214.08), (1481.69, 336.23), (1590.42, 373.80), (1709.24, 352.08),
+        (1834.66, 421.36), (1971.73, 425.26), (2116.41, 513.66), (2274.53, 592.51), (2441.43, 667.89),
+        (2623.84, 696.16), (2819.87, 901.03), (3026.79, 1134.39), (3252.93, 1123.99), (3491.62, 1516.34),
+        (3752.48, 1882.86), (4027.83, 2064.57), (4328.76, 2243.04),
+    ]),
+}
+
+
 # ==============================================================================
 # HELPER FUNCTIONS
 # ==============================================================================
@@ -446,11 +545,124 @@ def Cl_mandal_mosaic_pb(nu_MHz, S_app_mJy, beam_as, ell_arr, A_flat, w_flat, wsu
     return np.array([float(np.sum(S_wt * np.exp(-(ell ** 2) * sig_rad2)) * c2k) for ell in ell_arr])
 
 
+
+def exp_disk_peak_ratio(kappa):
+    """Peak/total flux ratio of 2D exponential disk I(r) ~ exp(-r/r_d) convolved with Gaussian beam sigma_b (kappa = r_d/sigma_b)."""
+    k = np.asarray(kappa, dtype=float)
+    out = np.empty_like(k)
+    small = k < 1e-3
+    ks = k[small]
+    out[small] = 1.0 - 3.0 * (ks ** 2) + 15.0 * (ks ** 4) - 105.0 * (ks ** 6)
+    kl = k[~small]
+    z = 1.0 / (kl * math.sqrt(2.0))
+    out[~small] = (1.0 / (kl ** 2)) * (1.0 - math.sqrt(math.pi / 2.0) / kl * special.erfcx(z))
+    return out
+
+
+def v15_direct_sensitivity_mK(eg_arr, W_arr, alpha=-0.70, q=0.80, cut_uJy=150.0,
+                              atlas_beam_as=10.0, profile="gaussian",
+                              atlas_res_frac=0.05, S_res_max_Jy=0.060):
+    """
+    Fast Fubini-interchanged direct 1.75 GHz Mandal+21 model of Vernstrom+2015:
+    pre-integrates int (ell d ell / 2pi) W(ell) |I_tilde(ell; Theta)|^2 over ell on a 1D Theta grid,
+    supporting Gaussian and exponential-disk profiles (identical to direct loop to <1e-4 mK).
+    """
+    S = np.geomspace(1e-7, 1.0, 450)
+    dlnS = np.gradient(np.log(S))
+    nS = mandal_dNdS(S, 1750.0, alpha=alpha)
+    tmed = theta_med_arcsec(S, 1750.0, alpha=alpha)
+    y = np.concatenate([np.geomspace(1e-6, 1.0, 110), np.linspace(1.01, 40.0, 180)])
+    wt_y = np.exp(-y) * np.gradient(y)
+    wt_y /= np.sum(wt_y)
+    Theta_as = tmed[:, None] * ((y / math.log(2.0)) ** (1.0 / q))[None, :]
+    sig_b = atlas_beam_as / math.sqrt(8.0 * math.log(2.0))
+    th_1d = np.geomspace(1e-4, 1e4, 450)
+    if profile == "gaussian":
+        pk_ratio = 1.0 / (1.0 + (Theta_as / atlas_beam_as) ** 2)
+        sr2_1d = ((th_1d * ARCSEC_TO_RAD) ** 2) / (8.0 * math.log(2.0))
+        K_1d = np.trapezoid((eg_arr[:, None] / (2.0 * math.pi)) * W_arr[:, None] * np.exp(-(eg_arr[:, None] ** 2) * sr2_1d[None, :]), eg_arr, axis=0)
+    elif profile == "exp_r50":
+        r_d_as = Theta_as / 3.35669398  # half-flux diameter 2 r_{1/2} = Theta
+        pk_ratio = exp_disk_peak_ratio(r_d_as / sig_b)
+        rd2_1d = ((th_1d / 3.35669398) * ARCSEC_TO_RAD) ** 2
+        K_1d = np.trapezoid((eg_arr[:, None] / (2.0 * math.pi)) * W_arr[:, None] / ((1.0 + (eg_arr[:, None] ** 2) * rd2_1d[None, :]) ** 3), eg_arr, axis=0)
+    elif profile == "exp_fwhm":
+        r_d_as = Theta_as / (2.0 * math.log(2.0))  # intensity FWHM = Theta
+        pk_ratio = exp_disk_peak_ratio(r_d_as / sig_b)
+        rd2_1d = ((th_1d / (2.0 * math.log(2.0))) * ARCSEC_TO_RAD) ** 2
+        K_1d = np.trapezoid((eg_arr[:, None] / (2.0 * math.pi)) * W_arr[:, None] / ((1.0 + (eg_arr[:, None] ** 2) * rd2_1d[None, :]) ** 3), eg_arr, axis=0)
+    else:
+        raise ValueError(f"Unknown profile: {profile}")
+    K_mat = np.interp(np.log10(np.clip(Theta_as, 1e-4, 1e4)), np.log10(th_1d), K_1d)
+    Speak = S[:, None] * pk_ratio
+    cut = cut_uJy * 1e-6
+    c2k = jy2_to_K2(1750.0)
+    S_wt = (S ** 3 * nS * dlnS)[:, None] * wt_y[None, :] * K_mat * c2k
+    sf = math.sqrt(float(np.sum(S_wt * (S[:, None] < cut)))) * 1e3
+    sr = math.sqrt(float(np.sum(S_wt * ((S[:, None] >= cut) & (Speak < cut))))) * 1e3
+    ss = math.sqrt(float(np.sum(S_wt * ((Speak >= cut) & (S[:, None] <= S_res_max_Jy)) * (atlas_res_frac ** 2)))) * 1e3
+    return sf, ss, math.hypot(sf, ss), sr, math.sqrt(sf ** 2 + sr ** 2 + ss ** 2 + 2.3 ** 2)
+
+
+def Cl_mandal_atlas_filter(nu_MHz, S_thr_mJy, beam_as, ell_arr,
+                           alpha=-0.7, q=0.80, k_scale=1.0,
+                           atlas_cut_uJy=None, atlas_beam_as=10.0,
+                           atlas_alpha=-0.7, cut_mode="peak_10as",
+                           atlas_res_frac=0.0, S_max_Jy=10.0, S_res_max_Jy=0.060):
+    """
+    Mandal+2021 + angular-size distribution C_ell(nu_MHz) for sources remaining after
+    LOFAR peak-flux cleaning (S_peak(beam_as) < S_thr_mJy) and optionally after
+    Vernstrom et al. (2015) 1.75 GHz ATLAS 10" subtraction at atlas_cut_uJy.
+    """
+    S_thr = S_thr_mJy * 1e-3
+    S = np.geomspace(1e-7, S_max_Jy, 450)
+    dlnS = np.gradient(np.log(S))
+    nS = mandal_dNdS(S, nu_MHz, alpha=alpha)
+    tmed = theta_med_arcsec(S, nu_MHz, alpha=alpha, k_scale=k_scale)
+    y = np.concatenate([np.geomspace(1e-6, 1.0, 110), np.linspace(1.01, 40.0, 180)])
+    wt_y = np.exp(-y) * np.gradient(y)
+    wt_y /= np.sum(wt_y)
+    Theta_as = tmed[:, None] * ((y / math.log(2.0)) ** (1.0 / q))[None, :]
+    Speak_lofar = S[:, None] / (1.0 + (Theta_as / beam_as) ** 2)
+    keep_lofar = (Speak_lofar < S_thr).astype(float)
+
+    if atlas_cut_uJy is not None:
+        S_175 = S[:, None] * ((1750.0 / nu_MHz) ** atlas_alpha)
+        cut_Jy = atlas_cut_uJy * 1e-6
+        if cut_mode == "total_flux":
+            keep_v15 = (S_175 < cut_Jy).astype(float)
+        elif cut_mode == "peak_10as":
+            Speak_10 = S_175 / (1.0 + (Theta_as / atlas_beam_as) ** 2)
+            keep_v15 = np.where(
+                Speak_10 < cut_Jy,
+                1.0,
+                np.where(S_175 <= S_res_max_Jy, atlas_res_frac ** 2, 0.0),
+            )
+        elif cut_mode == "faint_only":
+            keep_v15 = (S_175 < cut_Jy).astype(float)
+        elif cut_mode == "resolved_only":
+            Speak_10 = S_175 / (1.0 + (Theta_as / atlas_beam_as) ** 2)
+            keep_v15 = ((S_175 >= cut_Jy) & (Speak_10 < cut_Jy)).astype(float)
+        elif cut_mode == "sub_resid_only":
+            Speak_10 = S_175 / (1.0 + (Theta_as / atlas_beam_as) ** 2)
+            keep_v15 = ((Speak_10 >= cut_Jy) & (S_175 <= S_res_max_Jy)).astype(float) * (atlas_res_frac ** 2)
+        else:
+            raise ValueError(f"Unknown cut_mode: {cut_mode}")
+        keep = keep_lofar * keep_v15
+    else:
+        keep = keep_lofar
+
+    sig_rad2 = ((Theta_as * ARCSEC_TO_RAD) ** 2) / (8.0 * math.log(2.0))
+    c2k = jy2_to_K2(nu_MHz)
+    S_wt = (S ** 3 * nS * dlnS)[:, None] * wt_y[None, :] * keep
+    return np.array([float(np.sum(S_wt * np.exp(-(ell ** 2) * sig_rad2)) * c2k) for ell in ell_arr])
+
+
 # ==============================================================================
-# PART 1: PARSEVAL, WINDOW-FUNCTION W_ell, CAUCHY-SCHWARZ & P(D) DECOUPLING
+# PART 1: PARSEVAL, VERNSTROM+15 150 uJy/BEAM SUBTRACTION & UNSUBTRACTED BOUNDS
 # ==============================================================================
 print("=" * 78)
-print("PART 1: MULTI-FREQUENCY PARSEVAL, W_ell & P(D) DECOUPLING")
+print("PART 1: PARSEVAL, VERNSTROM+15 SUBTRACTION MODEL & UNSUBTRACTED BOUNDS")
 print("=" * 78)
 
 ct_v15 = jy_beam_to_K(1750.0, 150.0, 60.0)
@@ -481,20 +693,109 @@ print(f"Cowie+23 f9 excess (n={len(ell_f)}): DT^2 ~ ell^{slope_exc:.3f}, scatter
       f"Gaussian source FWHM < {th_95:.1f}\" (95% CL), < {th_99:.1f}\" (99% CL)")
 assert 1.80 < slope_exc < 2.00 and 70.0 < th_95 < 82.0 and 78.0 < th_99 < 90.0
 
-# 1B. Model-independent band-limited Parseval lower bounds (ell in [1122.3, 4000] ONLY)
+# 1B. Reviewer Test & Explicit Vernstrom+2015 ATLAS 150 uJy/beam Subtraction Model
+eg_v15_bl = np.geomspace(ell_min_v15, 4000.0, 200)
+W_v15_bl = beam_avg_B2(eg_v15_bl, 150.0, 60.0)
+eg_v15_full = np.geomspace(ell_min_v15, 30000.0, 220)
+W_v15_full = beam_avg_B2(eg_v15_full, 150.0, 60.0)
+
+def rms_from_cl_mK(eg, cl_arr, W_arr, nu_from=None, nu_to=None, beta=0.0):
+    scale = 1.0 if nu_from is None else ((nu_to / nu_from) ** (2.0 * beta))
+    return math.sqrt(float(np.trapezoid((eg / (2.0 * math.pi)) * cl_arr * scale * W_arr, eg))) * 1e3
+
+# (i) Known-source Offringa+2022 model (5 mJy @ 140 MHz) scaled to 1.75 GHz WITHOUT vs WITH ATLAS 150 uJy/beam subtraction
+cl_o22_known_bl = Cl_mandal_atlas_filter(140.0, 5.0, 20.0, eg_v15_bl, alpha=-0.7, q=0.80)
+rms_o22_nosub_260 = rms_from_cl_mK(eg_v15_bl, cl_o22_known_bl, W_v15_bl, 140.0, 1750.0, -2.60)
+rms_o22_nosub_266 = rms_from_cl_mK(eg_v15_bl, cl_o22_known_bl, W_v15_bl, 140.0, 1750.0, -2.66)
+rms_o22_nosub_270 = rms_from_cl_mK(eg_v15_bl, cl_o22_known_bl, W_v15_bl, 140.0, 1750.0, -2.70)
+
+# Total-flux cut at 150 uJy at 1.75 GHz:
+cl_o22_totcut_a6_bl = Cl_mandal_atlas_filter(140.0, 5.0, 20.0, eg_v15_bl, alpha=-0.7, q=0.80,
+                                             atlas_cut_uJy=150.0, atlas_alpha=-0.6, cut_mode="total_flux")
+cl_o22_totcut_a7_bl = Cl_mandal_atlas_filter(140.0, 5.0, 20.0, eg_v15_bl, alpha=-0.7, q=0.80,
+                                             atlas_cut_uJy=150.0, atlas_alpha=-0.7, cut_mode="total_flux")
+rms_o22_totcut_260 = rms_from_cl_mK(eg_v15_bl, cl_o22_totcut_a6_bl, W_v15_bl, 140.0, 1750.0, -2.60)
+rms_o22_totcut_270 = rms_from_cl_mK(eg_v15_bl, cl_o22_totcut_a7_bl, W_v15_bl, 140.0, 1750.0, -2.70)
+# Cross-check: S_140 < 0.878 mJy (= 150 uJy at alpha=-0.7) scaled with beta=-2.60:
+rms_o22_totcut_rev = rms_from_cl_mK(eg_v15_bl, cl_o22_totcut_a7_bl, W_v15_bl, 140.0, 1750.0, -2.60)
+
+# Realistic 10" ATLAS peak-flux cut (S_peak(10", 1.75 GHz) < 150 uJy/beam):
+cl_o22_pk10_a6_bl = Cl_mandal_atlas_filter(140.0, 5.0, 20.0, eg_v15_bl, alpha=-0.7, q=0.80,
+                                           atlas_cut_uJy=150.0, atlas_beam_as=10.0, atlas_alpha=-0.6, cut_mode="peak_10as")
+cl_o22_pk10_a7_bl = Cl_mandal_atlas_filter(140.0, 5.0, 20.0, eg_v15_bl, alpha=-0.7, q=0.80,
+                                           atlas_cut_uJy=150.0, atlas_beam_as=10.0, atlas_alpha=-0.7, cut_mode="peak_10as")
+cl_o22_pk10_a6_fl = Cl_mandal_atlas_filter(140.0, 5.0, 20.0, eg_v15_full, alpha=-0.7, q=0.80,
+                                           atlas_cut_uJy=150.0, atlas_beam_as=10.0, atlas_alpha=-0.6, cut_mode="peak_10as")
+cl_o22_pk10_a7_fl = Cl_mandal_atlas_filter(140.0, 5.0, 20.0, eg_v15_full, alpha=-0.7, q=0.80,
+                                           atlas_cut_uJy=150.0, atlas_beam_as=10.0, atlas_alpha=-0.7, cut_mode="peak_10as")
+rms_o22_pk10_260_bl = rms_from_cl_mK(eg_v15_bl, cl_o22_pk10_a6_bl, W_v15_bl, 140.0, 1750.0, -2.60)
+rms_o22_pk10_270_bl = rms_from_cl_mK(eg_v15_bl, cl_o22_pk10_a7_bl, W_v15_bl, 140.0, 1750.0, -2.70)
+rms_o22_pk10_260_fl = rms_from_cl_mK(eg_v15_full, cl_o22_pk10_a6_fl, W_v15_full, 140.0, 1750.0, -2.60)
+rms_o22_pk10_270_fl = rms_from_cl_mK(eg_v15_full, cl_o22_pk10_a7_fl, W_v15_full, 140.0, 1750.0, -2.70)
+
+print("\nKnown-source Offringa+22 model (Mandal+21, 5 mJy @ 140 MHz) scaled to Vernstrom+15 (1.75 GHz):")
+print(f"  Flux conversions: 5 mJy @ 140 MHz -> {5.0*(1750/140)**(-0.7):.2f}-{5.0*(1750/140)**(-0.6):.2f} mJy @ 1.75 GHz (a=-0.7..-0.6); 150 uJy @ 1.75 GHz -> {0.15*(140/1750)**(-0.6):.2f}-{0.15*(140/1750)**(-0.7):.2f} mJy @ 140 MHz")
+print(f"  WITHOUT ATLAS 150 uJy/beam subtraction [1122,4000]: beta=-2.60 -> {rms_o22_nosub_260:.2f} mK | -2.66 -> {rms_o22_nosub_266:.2f} mK | -2.70 -> {rms_o22_nosub_270:.2f} mK")
+print(f"  WITH total-flux cut S_1.75 < 150 uJy   [1122,4000]: beta=-2.60 -> {rms_o22_totcut_260:.2f} mK | -2.70 -> {rms_o22_totcut_270:.2f} mK | (S140<0.88mJy, b=-2.60 -> {rms_o22_totcut_rev:.2f} mK)")
+print(f"  WITH 10\" ATLAS peak cut < 150 uJy/bm:  [1122,4000]: beta=-2.60 -> {rms_o22_pk10_260_bl:.2f} mK | -2.70 -> {rms_o22_pk10_270_bl:.2f} mK | full [1122,30k]: {rms_o22_pk10_260_fl:.2f} / {rms_o22_pk10_270_fl:.2f} mK")
+assert 6.5 < rms_o22_nosub_260 < 7.5 and 5.0 < rms_o22_nosub_270 < 5.8 and 2.5 < rms_o22_totcut_rev < 3.1
+
+# (ii) Direct 1.75 GHz Mandal+2021 model of Vernstrom+2015 (faint <150 uJy + resolved escaping 10" ATLAS + 5% bright residual <= 60 mJy)
+print("\nDirect 1.75 GHz Mandal+21 model of Vernstrom+15 (obs: sigma_c=5.5+-0.44, sigma_ext=3.4+-1.0, sigma_n=2.3, tot=6.9+-0.22 mK):")
+v15_direct_res = {}
+for qv in (0.80, 1.00, 0.62):
+    for al in (-0.70, -0.60):
+        cl_f = Cl_mandal_atlas_filter(1750.0, 1e6, 10.0, eg_v15_full, alpha=al, q=qv,
+                                      atlas_cut_uJy=150.0, atlas_beam_as=10.0, atlas_alpha=al, cut_mode="faint_only", S_max_Jy=1.0)
+        cl_r = Cl_mandal_atlas_filter(1750.0, 1e6, 10.0, eg_v15_full, alpha=al, q=qv,
+                                      atlas_cut_uJy=150.0, atlas_beam_as=10.0, atlas_alpha=al, cut_mode="resolved_only", S_max_Jy=1.0)
+        cl_s = Cl_mandal_atlas_filter(1750.0, 1e6, 10.0, eg_v15_full, alpha=al, q=qv,
+                                      atlas_cut_uJy=150.0, atlas_beam_as=10.0, atlas_alpha=al, cut_mode="sub_resid_only",
+                                      atlas_res_frac=0.05, S_max_Jy=1.0, S_res_max_Jy=0.060)
+        sf = rms_from_cl_mK(eg_v15_full, cl_f, W_v15_full)
+        sr = rms_from_cl_mK(eg_v15_full, cl_r, W_v15_full)
+        ss = rms_from_cl_mK(eg_v15_full, cl_s, W_v15_full)
+        s_disc = math.hypot(sf, ss)
+        s_sky = math.sqrt(sf**2 + sr**2 + ss**2)
+        s_tot = math.hypot(s_sky, 2.3)
+        v15_direct_res[(qv, al)] = (sf, sr, ss, s_disc, s_sky, s_tot)
+        print(f"  q={qv:.2f}, alpha={al:.2f}: faint={sf:.2f}, 5%sub={ss:.2f} (disc={s_disc:.2f}), resolved={sr:.2f} mK | sky={s_sky:.2f}, +noise={s_tot:.2f} mK")
+assert 2.5 < v15_direct_res[(0.80, -0.70)][1] < 3.5 and 6.0 < v15_direct_res[(0.80, -0.70)][5] < 7.2
+assert v15_direct_res[(0.62, -0.70)][1] > 6.0  # q=0.62 extreme tail overshoots Vernstrom+15!
+
+# (iii) ATLAS subtraction sensitivity to source profile (Gaussian vs exponential disk), threshold fuzziness (120-180 uJy/bm), and ATLAS beam (8"-12")
+sf_chk, ss_chk, _, sr_chk, st_chk = v15_direct_sensitivity_mK(eg_v15_full, W_v15_full, -0.70, 0.80, 150.0, 10.0, "gaussian")
+assert abs(sr_chk - v15_direct_res[(0.80, -0.70)][1]) < 1e-3 and abs(st_chk - v15_direct_res[(0.80, -0.70)][5]) < 1e-3
+print("ATLAS 10\" subtraction sensitivity (q=0.80, direct 1.75 GHz model):")
+for lab, al, cut, bm, prof in [
+    ("Exp disk (2*r_1/2=Theta), a=-0.70", -0.70, 150.0, 10.0, "exp_r50"),
+    ("Exp disk (2*r_1/2=Theta), a=-0.60", -0.60, 150.0, 10.0, "exp_r50"),
+    ("Exp disk (FWHM=Theta),    a=-0.70", -0.70, 150.0, 10.0, "exp_fwhm"),
+    ("Exp disk (FWHM=Theta),    a=-0.60", -0.60, 150.0, 10.0, "exp_fwhm"),
+    ("Threshold 120 uJy/bm,     a=-0.70", -0.70, 120.0, 10.0, "gaussian"),
+    ("Threshold 120 uJy/bm,     a=-0.60", -0.60, 120.0, 10.0, "gaussian"),
+    ("Threshold 180 uJy/bm,     a=-0.70", -0.70, 180.0, 10.0, "gaussian"),
+    ("Threshold 180 uJy/bm,     a=-0.60", -0.60, 180.0, 10.0, "gaussian"),
+    ("ATLAS beam 8\"/12\" (8\"),  a=-0.70", -0.70, 150.0,  8.0, "gaussian"),
+    ("ATLAS beam 8\"/12\" (12\"), a=-0.70", -0.70, 150.0, 12.0, "gaussian"),
+]:
+    sf_s, ss_s, sd_s, sr_s, st_s = v15_direct_sensitivity_mK(eg_v15_full, W_v15_full, al, 0.80, cut, bm, prof)
+    print(f"  {lab:34s}: faint={sf_s:.2f}, disc={sd_s:.2f}, resolved={sr_s:.2f}, +noise={st_s:.2f} mK")
+
+# 1C. Strictly Restricted Parseval Bounds (FOR EMISSION REMAINING UNSUBTRACTED IN VERNSTROM+15: S_peak(10", 1.75 GHz) < 150 uJy/beam)
 eg_bl = np.geomspace(ell_min_v15, 4000.0, 2000)
 cl_c23_bl = get_Cl_excess(C23_F9_MOSAIC, C23_F9_FRANZEN_FULL, eg_bl)
 integ_bl = (eg_bl / (2.0 * math.pi)) * cl_c23_bl * ((1750.0 / 120.6) ** (-5.20)) * beam_avg_B2(eg_bl, 150.0, 60.0)
 cdf_bl = np.cumsum(integ_bl * np.gradient(eg_bl))
 cdf_bl /= cdf_bl[-1]
 l25, l50, l75 = [float(np.interp(p, cdf_bl, eg_bl)) for p in (0.25, 0.50, 0.75)]
-print(f"Vernstrom+15 band-limited [1122.3, 4000] integrand quartiles: l25={l25:.0f}, l50={l50:.0f}, l75={l75:.0f}")
+print(f"\nVernstrom+15 band-limited [1122.3, 4000] integrand quartiles: l25={l25:.0f}, l50={l50:.0f}, l75={l75:.0f}")
 
 C0_c23 = float(np.median(get_Cl_excess(C23_F9_MOSAIC, C23_F9_FRANZEN_FULL, np.geomspace(1000.0, 4000.0, 500))))
 C0_qA  = float(np.median(get_Cl_excess(C23_F4_FIELDS["A"], C23_F9_FRANZEN_FULL, np.geomspace(1000.0, 4000.0, 500))))
 C0_o22 = float(np.median(get_Cl_excess(C23_F14_O22_FIELDA, C23_F14_FRANZEN_FULL, np.geomspace(1000.0, 4000.0, 500))))
-
-print(f"Median C_ell^exc (1000<=ell<=4000): Cowie+23 Mosaic={C0_c23:.3e}, Quiet Field A={C0_qA:.3e}, Offringa+22 Field A={C0_o22:.3e} K^2 sr")
+print(f"Median C_ell^exc (1000<=ell<=4000): Cowie+23 Mosaic={C0_c23:.3e} ({C0_c23*K_to_jy_sr(120.6)**2:.1f} Jy^2 sr^-1), "
+      f"Quiet Field A={C0_qA:.3e}, Offringa+22 Field A={C0_o22:.3e} K^2 sr ({C0_o22*K_to_jy_sr(140.0)**2:.1f} Jy^2 sr^-1)")
 
 v15_bl_c23_260 = parseval_band_limited_K(C23_F9_MOSAIC, C23_F9_FRANZEN_FULL, 120.6, 1750.0, -2.60, 150.0, 60.0, ell_min_v15) * 1e3
 v15_bl_c23_258 = parseval_band_limited_K(C23_F9_MOSAIC, C23_F9_FRANZEN_FULL, 120.6, 1750.0, -2.58, 150.0, 60.0, ell_min_v15) * 1e3
@@ -506,21 +807,28 @@ v15_bl_o22_260 = parseval_band_limited_K(C23_F14_O22_FIELDA, C23_F14_FRANZEN_FUL
 v15_bl_o22_266 = parseval_band_limited_K(C23_F14_O22_FIELDA, C23_F14_FRANZEN_FULL, 140.0, 1750.0, -2.66, 150.0, 60.0, ell_min_v15) * 1e3
 v15_bl_c23_l2k = parseval_band_limited_K(C23_F9_MOSAIC, C23_F9_FRANZEN_FULL, 120.6, 1750.0, -2.60, 150.0, 60.0, 2000.0) * 1e3
 
-print(f"Band-limited [1122.3, 4000] Vernstrom+15 (obs exc 3.4+-1.0 mK, tot 6.9+-0.22 mK):")
-print(f"  Cowie+23 Mosaic: beta=-2.66: {v15_bl_c23_266:.2f} mK ({v15_bl_c23_266/3.4:.1f}x) | "
-      f"-2.60: {v15_bl_c23_260:.2f} mK ({v15_bl_c23_260/3.4:.1f}x) | "
-      f"-2.58: {v15_bl_c23_258:.2f} mK ({v15_bl_c23_258/3.4:.1f}x) | "
-      f"-2.44: {v15_bl_c23_244:.2f} mK ({v15_bl_c23_244/3.4:.1f}x)")
-print(f"  Cowie+23 Mosaic [2000, 4000] (-2.60): {v15_bl_c23_l2k:.2f} mK ({v15_bl_c23_l2k/3.4:.1f}x)")
-print(f"  Cowie+23 Quiet A: -2.66: {v15_bl_qA_266:.2f} mK | -2.60: {v15_bl_qA_260:.2f} mK")
-print(f"  Offringa+22 Field A: -2.66: {v15_bl_o22_266:.2f} mK | -2.60: {v15_bl_o22_260:.2f} mK")
+f88_bl_c23_260 = parseval_band_limited_K(C23_F9_MOSAIC, C23_F9_FRANZEN_FULL, 120.6, 4860.0, -2.60, 60.0, 60.0, 3564.0) * 1e6
+f88_bl_c23_266 = parseval_band_limited_K(C23_F9_MOSAIC, C23_F9_FRANZEN_FULL, 120.6, 4860.0, -2.66, 60.0, 60.0, 3564.0) * 1e6
+f88_bl_o22_260 = parseval_band_limited_K(C23_F14_O22_FIELDA, C23_F14_FRANZEN_FULL, 140.0, 4860.0, -2.60, 60.0, 60.0, 3564.0) * 1e6
+f88_bl_o22_266 = parseval_band_limited_K(C23_F14_O22_FIELDA, C23_F14_FRANZEN_FULL, 140.0, 4860.0, -2.66, 60.0, 60.0, 3564.0) * 1e6
+
+print("Band-limited Parseval lower bounds (RESTRICTED TO UNSUBTRACTED EMISSION, S_peak(10\",1.75G) < 150 uJy/bm):")
+print(f"  [1122.3, 4000] V15 (obs exc 3.4+-1.0 mK, 2sig<5.4 mK, tot 6.9+-0.22 mK):")
+print(f"    Cowie+23 Mosaic (conditional refutation): b=-2.66: {v15_bl_c23_266:.2f} mK ({v15_bl_c23_266/3.4:.1f}x) | "
+      f"-2.60: {v15_bl_c23_260:.2f} mK ({v15_bl_c23_260/3.4:.1f}x) | -2.58: {v15_bl_c23_258:.2f} mK ({v15_bl_c23_258/3.4:.1f}x) | -2.44: {v15_bl_c23_244:.2f} mK ({v15_bl_c23_244/3.4:.1f}x)")
+print(f"    Cowie+23 Mosaic [2000, 4000] (-2.60): {v15_bl_c23_l2k:.2f} mK ({v15_bl_c23_l2k/3.4:.1f}x) | Quiet A: {v15_bl_qA_266:.2f}-{v15_bl_qA_260:.2f} mK")
+print(f"    Offringa+22 Field A (if 100% unsub new pop): b=-2.66: {v15_bl_o22_266:.2f} mK ({v15_bl_o22_266/3.4:.2f}x, {(v15_bl_o22_266-3.4):.1f}sig) | "
+      f"-2.60: {v15_bl_o22_260:.2f} mK ({v15_bl_o22_260/3.4:.2f}x, {(v15_bl_o22_260-3.4):.1f}sig)")
+print(f"  [3564, 4000] Fomalont+88 4.86 GHz (95% UL <163.5 uK):")
+print(f"    Cowie+23 Mosaic: {f88_bl_c23_266:.1f}-{f88_bl_c23_260:.1f} uK ({f88_bl_c23_266/163.5:.2f}-{f88_bl_c23_260/163.5:.2f}x) | "
+      f"Offringa+22 A: {f88_bl_o22_266:.1f}-{f88_bl_o22_260:.1f} uK ({f88_bl_o22_266/163.5:.2f}-{f88_bl_o22_260/163.5:.2f}x)")
 assert v15_bl_c23_266 > 18.0 and v15_bl_c23_260 > 21.0 and v15_bl_qA_260 > 20.0
 
-# 1C. Full interferometer-filtered W_ell predictions across all 5 GHz experiments
+# 1D. Full interferometer-filtered W_ell across all 5 GHz benchmarks (unsubtracted emission, beta=-2.60 and -2.66)
 ct_v14 = jy_beam_to_K(3020.0, 8.0, 8.0)
 sig_c_v14_K = 1.20e-6 * ct_v14
 print(f"\nVernstrom+14/Condon+12 (3.02 GHz, 8\" beam): C_T = {ct_v14:.1f} K/(Jy/beam), total confusion sigma_c = {sig_c_v14_K*1e3:.2f} mK")
-print("Interferometer-filtered W_ell = Theta(l-l_min)*<|B(l)|^2> (beta=-2.60, theta_s in [0\", 60\"]):")
+print("Interferometer-filtered W_ell (RESTRICTED TO UNSUBTRACTED EMISSION, theta_s in [0\", 60\"]):")
 ghz_exps = [
     ("Vernstrom+15 (1.75 GHz, 150\"x60\", b>=30.6m)", 1750.0, 150.0, 60.0, 1122.3, 3.4e-3),
     ("Condon+12/V14(3.02 GHz, 8\", b>=35m)",         3020.0,   8.0,  8.0, 2215.0, sig_c_v14_K),
@@ -529,12 +837,41 @@ ghz_exps = [
     ("Subrahm.+00  (8.70 GHz, 120\", b>=30.6m)",     8700.0, 120.0,120.0, 5578.0,  38.15e-6),
     ("Subrahm.+00  (8.70 GHz, 120\", proj>=20m)",    8700.0, 120.0,120.0, 3646.0,  38.15e-6),
 ]
-for ename, nu_o, fx, fy, lmin, lim in ghz_exps:
-    c_vals = [parseval_filtered_full_K(C0_c23, 120.6, nu_o, -2.60, fx, fy, t, lmin) for t in (0.0, 30.0, 60.0)]
-    o_vals = [parseval_filtered_full_K(C0_o22, 140.0, nu_o, -2.60, fx, fy, t, lmin) for t in (0.0, 30.0, 60.0)]
-    unit, mult = ("mK", 1e3) if lim >= 1e-3 else ("uK", 1e6)
-    print(f"  {ename:44s}: C23={c_vals[2]*mult:6.1f}..{c_vals[0]*mult:6.1f} {unit} ({c_vals[2]/lim:4.1f}..{c_vals[0]/lim:4.1f}x) | "
-          f"O22={o_vals[2]*mult:5.1f}..{o_vals[0]*mult:5.1f} {unit} ({o_vals[2]/lim:3.1f}..{o_vals[0]/lim:3.1f}x)")
+for beta in (-2.60, -2.66):
+    print(f"  --- beta = {beta:.2f} ---")
+    for ename, nu_o, fx, fy, lmin, lim in ghz_exps:
+        c_vals = [parseval_filtered_full_K(C0_c23, 120.6, nu_o, beta, fx, fy, t, lmin) for t in (0.0, 30.0, 60.0)]
+        o_vals = [parseval_filtered_full_K(C0_o22, 140.0, nu_o, beta, fx, fy, t, lmin) for t in (0.0, 30.0, 60.0)]
+        unit, mult = ("mK", 1e3) if lim >= 1e-3 else ("uK", 1e6)
+        print(f"    {ename:44s}: C23={c_vals[2]*mult:6.1f}..{c_vals[0]*mult:6.1f} {unit} ({c_vals[2]/lim:4.1f}..{c_vals[0]/lim:4.1f}x) | "
+              f"O22={o_vals[2]*mult:5.1f}..{o_vals[0]*mult:5.1f} {unit} ({o_vals[2]/lim:3.1f}..{o_vals[0]/lim:3.1f}x)")
+
+# Upper limits on unsubtracted common-origin power fraction f_new
+fnew_c23_v15_bl_260 = (5.4 / v15_bl_c23_260) ** 2 * 100.0
+fnew_c23_v15_bl_266 = (5.4 / v15_bl_c23_266) ** 2 * 100.0
+fnew_o22_v15_bl_260 = (5.4 / v15_bl_o22_260) ** 2 * 100.0
+fnew_o22_v15_bl_266 = (5.4 / v15_bl_o22_266) ** 2 * 100.0
+s_c23_v15_60_260 = parseval_filtered_full_K(C0_c23, 120.6, 1750.0, -2.60, 150.0, 60.0, 60.0, ell_min_v15) * 1e3
+s_o22_v15_60_260 = parseval_filtered_full_K(C0_o22, 140.0, 1750.0, -2.60, 150.0, 60.0, 60.0, ell_min_v15) * 1e3
+s_o22_v15_60_266 = parseval_filtered_full_K(C0_o22, 140.0, 1750.0, -2.66, 150.0, 60.0, 60.0, ell_min_v15) * 1e3
+s_c23_f88_60_260 = parseval_filtered_full_K(C0_c23, 120.6, 4860.0, -2.60,  60.0, 60.0, 60.0, 3564.0) * 1e6
+s_o22_f88_60_260 = parseval_filtered_full_K(C0_o22, 140.0, 4860.0, -2.60,  60.0, 60.0, 60.0, 3564.0) * 1e6
+s_o22_f88_60_266 = parseval_filtered_full_K(C0_o22, 140.0, 4860.0, -2.66,  60.0, 60.0, 60.0, 3564.0) * 1e6
+print("\nUpper bounds on unsubtracted ARCADE 2 power fraction f_new (conservative full 2-sigma V15 limit <5.4 mK):")
+print(f"  V15 band-lim (<5.4 mK):  C23 <= {fnew_c23_v15_bl_260:.1f}% (-2.60) / {fnew_c23_v15_bl_266:.1f}% (-2.66) | "
+      f"O22 <= {fnew_o22_v15_bl_260:.1f}% (-2.60) / {fnew_o22_v15_bl_266:.1f}% (-2.66)")
+print(f"  V15 th=60\" (<5.4 mK):   C23 <= {(5.4/s_c23_v15_60_260)**2*100:.1f}% (-2.60) | "
+      f"O22 <= {(5.4/s_o22_v15_60_260)**2*100:.1f}% (-2.60) / {(5.4/s_o22_v15_60_266)**2*100:.1f}% (-2.66)")
+print(f"  F88 th=60\" (<163.5 uK): C23 <= {(163.5/s_c23_f88_60_260)**2*100:.2f}% (-2.60) | "
+      f"O22 <= {(163.5/s_o22_f88_60_260)**2*100:.1f}% (-2.60) / {(163.5/s_o22_f88_60_266)**2*100:.1f}% (-2.66)")
+# Quadrature-subtraction consistency check (Sec. 1A resolved sources q in [0.80, 1.00]: sigma_res = 1.12-3.18 mK)
+s_res_lo = v15_direct_res[(1.00, -0.70)][1]
+s_res_hi = v15_direct_res[(0.80, -0.60)][1]
+s_new_max_hi = math.sqrt(5.4 ** 2 - s_res_lo ** 2)
+s_new_max_lo = math.sqrt(5.4 ** 2 - s_res_hi ** 2)
+print(f"  Quadrature check subtracting Sec. 1A known resolved sources ({s_res_lo:.2f}-{s_res_hi:.2f} mK for q in [0.80,1.00]) from 5.4 mK -> headroom {s_new_max_lo:.2f}-{s_new_max_hi:.2f} mK:")
+print(f"    V15 band-lim f_new: C23 <= {(s_new_max_lo/v15_bl_c23_260)**2*100:.1f}-{(s_new_max_hi/v15_bl_c23_266)**2*100:.1f}% | "
+      f"O22 <= {(s_new_max_lo/v15_bl_o22_260)**2*100:.1f}-{(s_new_max_hi/v15_bl_o22_266)**2*100:.1f}% (th=60\": {(s_new_max_lo/s_o22_v15_60_260)**2*100:.1f}-{(s_new_max_hi/s_o22_v15_60_266)**2*100:.1f}%)")
 
 def solve_beta_bl(obs_c, sim_c, nu_L, nu_o, fx, fy, lmin, target_K):
     s0 = parseval_band_limited_K(obs_c, sim_c, nu_L, nu_o, 0.0, fx, fy, lmin, 4000.0)
@@ -548,18 +885,19 @@ b_c23_v15_bl  = solve_beta_bl(C23_F9_MOSAIC, C23_F9_FRANZEN_FULL, 120.6, 1750.0,
 b_c23_v15_tot = solve_beta_bl(C23_F9_MOSAIC, C23_F9_FRANZEN_FULL, 120.6, 1750.0, 150.0, 60.0, ell_min_v15, 7.34e-3)
 b_c23_v15_60  = solve_beta_full(C0_c23, 120.6, 1750.0, 150.0, 60.0, 60.0, ell_min_v15, 5.4e-3)
 b_c23_f88_60  = solve_beta_full(C0_c23, 120.6, 4860.0,  60.0, 60.0, 60.0, 3564.0, 163.5e-6)
+b_o22_v15_bl  = solve_beta_bl(C23_F14_O22_FIELDA, C23_F14_FRANZEN_FULL, 140.0, 1750.0, 150.0, 60.0, ell_min_v15, 5.4e-3)
 b_o22_v15_60  = solve_beta_full(C0_o22, 140.0, 1750.0, 150.0, 60.0, 60.0, ell_min_v15, 5.4e-3)
 b_o22_f88_60  = solve_beta_full(C0_o22, 140.0, 4860.0,  60.0, 60.0, 60.0, 3564.0, 163.5e-6)
-print(f"\nRequired spectral index beta_anis to evade GHz limits:")
-print(f"  Cowie+23 Mosaic: V15 band-limited 2sig(<5.4mK): beta<={b_c23_v15_bl:.2f} | TOT(<7.34mK): beta<={b_c23_v15_tot:.2f} | "
-      f"V15(th=60\"): beta<={b_c23_v15_60:.2f} | F88(th=60\",b>=35m): beta<={b_c23_f88_60:.2f}")
-print(f"  Offringa+22 A:   V15(th=60\",<5.4mK): beta<={b_o22_v15_60:.2f} | F88(th=60\",b>=35m): beta<={b_o22_f88_60:.2f}")
+print("\nRequired spectral index beta_anis to evade GHz limits (unsubtracted emission):")
+print(f"  Cowie+23 Mosaic: V15 band-lim(<5.4mK): beta<={b_c23_v15_bl:.2f} | TOT(<7.34mK): beta<={b_c23_v15_tot:.2f} | "
+      f"V15(th=60\"): beta<={b_c23_v15_60:.2f} | F88(th=60\"): beta<={b_c23_f88_60:.2f}")
+print(f"  Offringa+22 A:   V15 band-lim(<5.4mK): beta<={b_o22_v15_bl:.2f} | V15(th=60\"): beta<={b_o22_v15_60:.2f} | F88(th=60\"): beta<={b_o22_f88_60:.2f}")
 sig_tension_fix = abs(b_c23_v15_bl - (-2.60)) / 0.04
 sig_tension_lwa = abs(b_c23_v15_bl - (-2.66)) / 0.04
-print(f"  Band-limited V15 tension with Fixsen+11 (-2.60+-0.04): {sig_tension_fix:.1f} sigma; with Dowell+18 LWA1 (-2.66+-0.04): {sig_tension_lwa:.1f} sigma")
+print(f"  Conditional Cowie+23 band-limited V15 tension: {sig_tension_fix:.1f} sigma (Fixsen+11) / {sig_tension_lwa:.1f} sigma (Dowell+18 LWA1)")
 assert b_c23_v15_bl < -3.10 and b_c23_v15_tot < -2.99 and b_c23_f88_60 < -3.30 and sig_tension_fix > 12.0
 
-# 1D. Cauchy-Schwarz effective flux & P(D) 68% half-width verification (right-skewed, wide-span)
+# 1E. Cauchy-Schwarz verification (why diffuse/clustered ARCADE 2 hypotheses remain unsubtracted) & P(D) FFT
 omega_v15_sr = (math.pi / (4.0 * math.log(2.0))) * (150.0 * ARCSEC_TO_RAD) * (60.0 * ARCSEC_TO_RAD)
 for lab, C0_L, nu_L in [("Cowie+23 Mosaic", C0_c23, 120.6), ("Offringa+22 Field A", C0_o22, 140.0)]:
     C0_jy2 = C0_L * (K_to_jy_sr(nu_L) ** 2)
@@ -567,11 +905,13 @@ for lab, C0_L, nu_L in [("Cowie+23 Mosaic", C0_c23, 120.6), ("Offringa+22 Field 
     I_exc = T_exc_fix * K_to_jy_sr(nu_L)
     S_eff_L = C0_jy2 / I_exc
     S_eff_175 = S_eff_L * ((1750.0 / nu_L) ** (-0.60))
+    S_eff_486 = S_eff_L * ((4860.0 / nu_L) ** (-0.60))
     N_beam = (I_exc ** 2 / C0_jy2) * omega_v15_sr
     pk30 = S_eff_175 / (1.0 + (30.0 / 10.0) ** 2)
     pk60 = S_eff_175 / (1.0 + (60.0 / 10.0) ** 2)
     print(f"  Cauchy-Schwarz {lab:20s}: T_exc={T_exc_fix:5.1f} K, S_eff({nu_L:.0f}M)={S_eff_L*1e3:.3f} mJy, "
-          f"S_eff(1.75G)={S_eff_175*1e6:.1f} uJy (10\" peak @30\"/60\": {pk30*1e6:.1f}/{pk60*1e6:.1f} uJy), N_beam>={N_beam:.1f}")
+          f"S_eff(1.75G)={S_eff_175*1e6:.1f} uJy (10\" peak @30\"/60\": {pk30*1e6:.1f}/{pk60*1e6:.1f} uJy), "
+          f"S_eff(4.86G)={S_eff_486*1e6:.1f} uJy, N_beam>={N_beam:.1f}")
 
 r_pd_16_mono, v_m, sk_m = PD_ratio_68_to_rms(15.5, 0.0)
 r_pd_16_p1,   v_1, sk_1 = PD_ratio_68_to_rms(15.5, 1.0)
@@ -586,10 +926,10 @@ assert r_pd_16_mono > 0.99 and r_pd_16_p2 > 0.72 and v_2 > 0.97 and sk_m > 0.0 a
 assert v15_bl_c23_260 * r_pd_16_p2 > 15.5
 
 # ==============================================================================
-# PART 2: INTERNAL LOFAR THRESHOLD-SCALING, CROSS-FIELD & BRIGHT-SOURCE MC
+# PART 2: INTERNAL LOFAR THRESHOLD-SCALING, CROSS-FIELD, 3C 61.1 & FOV TESTS
 # ==============================================================================
 print("\n" + "=" * 78)
-print("PART 2: INTERNAL LOFAR THRESHOLD-SCALING & CROSS-FIELD DIAGNOSTIC")
+print("PART 2: INTERNAL LOFAR THRESHOLD-SCALING, FIELD B (3C 61.1) & FOV CUTOUTS")
 print("=" * 78)
 
 cl_mos = med_Cl(C23_F9_MOSAIC)
@@ -603,11 +943,31 @@ cl_quiet = [med_Cl(C23_F4_FIELDS[k]) for k in ("A", "C", "D", "E", "F", "G")]
 cl_B = med_Cl(C23_F4_FIELDS["B"])
 b_ratio = cl_B / float(np.median(cl_quiet))
 
+# Direct measurement of 3C 61.1 unsubtracted RMS residual flux from Field B vs quiet Fields A, C-G
+omega_A = (3.8 * DEG_TO_RAD) ** 2
+c2k_120 = jy2_to_K2(120.6)
+dCl_B = cl_B - float(np.median(cl_quiet))
+S_res_3C611 = math.sqrt(dCl_B / c2k_120 * omega_A)
+eg_b = np.geomspace(1000.0, 4000.0, 200)
+cl_B_arr = interp_DT2(C23_F4_FIELDS["B"], eg_b) * 2.0 * math.pi / (eg_b * (eg_b + 1.0))
+cl_q_arr = np.median([interp_DT2(C23_F4_FIELDS[k], eg_b) * 2.0 * math.pi / (eg_b * (eg_b + 1.0)) for k in ("A", "C", "D", "E", "F", "G")], axis=0)
+S_res_3C611_arr = np.sqrt(np.maximum(cl_B_arr - cl_q_arr, 0.0) / c2k_120 * omega_A)
+eps_3C611_med = S_res_3C611 / 40.0 * 100.0
+eps_3C611_p25 = float(np.percentile(S_res_3C611_arr, 25)) / 40.0 * 100.0
+eps_3C611_p75 = float(np.percentile(S_res_3C611_arr, 75)) / 40.0 * 100.0
+
 freq_260 = (140.0 / 120.6) ** (2.0 * 2.60)
 freq_266 = (140.0 / 120.6) ** (2.0 * 2.66)
 exc_jump = cl_c23_e / cl_o22_e
+exc_jump_quiet = (float(np.median(cl_quiet)) - cl_fsim) / cl_o22_e
 nonfreq_266 = exc_jump / freq_266
 nonfreq_260 = exc_jump / freq_260
+
+# Spherical separation of 3C 61.1 (02h22m, +86d19') from Field B center (02h00m, +86d00') and NCP (+90d00')
+ra_b, dec_b = math.radians(30.0), math.radians(86.0)
+ra_3c, dec_3c = math.radians(35.5), math.radians(86.0 + 19.0 / 60.0)
+sep_3c_B_deg = math.degrees(math.acos(math.sin(dec_b) * math.sin(dec_3c) + math.cos(dec_b) * math.cos(dec_3c) * math.cos(ra_b - ra_3c)))
+pb_3c_B = math.exp(-0.5 * (sep_3c_B_deg / (5.6 / math.sqrt(8.0 * math.log(2.0)))) ** 2)
 
 cl_A6 = med_Cl(C23_F13_A_6MJY)
 cl_A170 = med_Cl(C23_F13_A_170MJY)
@@ -616,70 +976,104 @@ exc_6 = cl_A6 - cl_fsim
 exc_170 = cl_A170 - cl_F170
 jump_170 = exc_170 / exc_6
 
-print(f"Field B (3C 61.1) / quiet-fields median = {b_ratio:.2f}x ({cl_B:.3e} vs {np.median(cl_quiet):.3e} K^2 sr)")
-print(f"Offringa+22 -> Cowie+23 excess jump = {exc_jump:.2f}x vs frequency scaling {freq_260:.2f}-{freq_266:.2f}x "
+print(f"Field B (3C 61.1, sep={sep_3c_B_deg:.2f} deg, PB={pb_3c_B:.2f}) / quiet-fields median = {b_ratio:.2f}x ({cl_B:.3e} vs {np.median(cl_quiet):.3e} K^2 sr; dCl_B={dCl_B:.3e}; quiet std/mean={np.std(cl_quiet)/np.mean(cl_quiet)*100:.1f}%)")
+print(f"Direct measurement of 3C 61.1 residual in Field B (3.8x3.8 deg, Omega={omega_A:.3e} sr): S_res = {S_res_3C611:.2f} Jy "
+      f"(IQR {np.percentile(S_res_3C611_arr,25):.2f}-{np.percentile(S_res_3C611_arr,75):.2f} Jy) = {eps_3C611_med:.2f}% (IQR {eps_3C611_p25:.2f}-{eps_3C611_p75:.2f}%) of 40 Jy")
+print(f"Offringa+22 -> Cowie+23 excess jump = {exc_jump:.2f}x ({cl_c23_e:.3e} / {cl_o22_e:.3e} K^2 sr; quiet A,C-G: {exc_jump_quiet:.2f}x) vs frequency scaling {freq_260:.2f}-{freq_266:.2f}x "
       f"=> {nonfreq_266:.2f}-{nonfreq_260:.2f}x non-frequency jump")
 print(f"Same-field Field A (6 -> 170 mJy) additive excess jump = {jump_170:.2f}x ({exc_6:.3e} -> {exc_170:.3e} K^2 sr)")
 
+# Cowie+2023 Fig. 10 concentric mosaic cutouts (2.2x2.2 up to 10x10 deg)
+print("Cowie+23 Fig. 10 concentric mosaic cutouts (3C 61.1 at 3.68 deg is outside 2.2-4.4 deg boxes):")
+f10_dt2_2k = []
+for lbl in ("2.2x2.2", "3.3x3.3", "4.4x4.4", "6.8x6.8", "8x8", "10x10"):
+    arr = C23_F10_FOV_CUTOUTS[lbl]
+    d2k = float(interp_DT2(arr, 2000.0))
+    cm = med_Cl(arr)
+    f10_dt2_2k.append(d2k)
+    print(f"  {lbl:8s} deg: DT^2(2000) = {d2k:5.1f} K^2 | med C_ell[1k-4k] = {cm:.3e} K^2 sr")
+
 # Seeded 5000-trial MC bright-source sample variance in 3.8x3.8 deg Field A (S <= 170 mJy)
-omega_A = (3.8 * DEG_TO_RAD) ** 2
 Sgrid = np.geomspace(2e-4, 0.170, 1500)
 Smid = np.sqrt(Sgrid[:-1] * Sgrid[1:])
 lam = mandal_dNdS(Smid, 120.6, -0.7) * np.diff(Sgrid) * omega_A
 rng = np.random.default_rng(42)
-c2k_120 = jy2_to_K2(120.6)
 counts_mc = rng.poisson(lam[:, None], size=(len(Smid), 5000))
 cl_mc = (Smid ** 2) @ counts_mc / omega_A * c2k_120
 mc_mean, mc_std, mc_p99 = float(np.mean(cl_mc)), float(np.std(cl_mc)), float(np.percentile(cl_mc, 99))
 print(f"Field A (3.8x3.8 deg) 170 mJy point-source MC (5000 trials): mean={mc_mean:.3e}, "
       f"std/mean={mc_std/mc_mean*100:.1f}%, p99={mc_p99:.3e} << obs {cl_A170:.3e} K^2 sr")
-assert b_ratio > 3.0 and nonfreq_266 > 10.0 and jump_170 > 16.0 and mc_p99 < 0.2 * cl_A170
+assert b_ratio > 3.0 and 2.5 < eps_3C611_med < 3.4 and nonfreq_266 > 10.0 and jump_170 > 16.0 and mc_p99 < 0.2 * cl_A170
+assert min(f10_dt2_2k) > 400.0 and max(f10_dt2_2k) < 500.0
 
 # ==============================================================================
-# PART 3: LoTSS (MANDAL+2021) RE-EVALUATION, MOSAIC PB VARIANCE & SENSITIVITY
+# PART 3: PLAUSIBILITY BUDGET FOR LOFAR APS, CALIBRATION DIAGNOSTICS & SENSITIVITY
 # ==============================================================================
 print("\n" + "=" * 78)
-print("PART 3: MANDAL+2021 LoTSS COUNTS, RESOLUTION BIAS & SENSITIVITY ANALYSIS")
+print("PART 3: LOFAR APS PLAUSIBILITY BUDGET, CALIBRATION DIAGNOSTICS & SENSITIVITY")
 print("=" * 78)
 
-# 3A. Verify Franzen+2016 Model A analytic integral matches Cowie+2023 f9 5 mJy cutoff
-# (Cowie+23 Sec. 2 draws S_154 in [0.1, 5] mJy at 154 MHz, then scales by (120.6/154)^alpha, alpha~N(-0.6, 0.1^2))
+# 3A. Verify Franzen+2016 Model A analytic integral & empirical WSClean pipeline amplification
 cl_f5_obs = med_Cl(C23_F9_FRANZEN_5MJY)
 lnR_120 = math.log(120.6 / 154.0)
 cl_f5_ana = (6998.0 * ((5e-3) ** (3 - 1.54) - (1e-4) ** (3 - 1.54)) / (3 - 1.54)) * math.exp(
     2 * (-0.6) * lnR_120 + 0.5 * (2 * 0.1 * lnR_120) ** 2
 ) * c2k_120
-print(f"Calibration check (Franzen 5 mJy cutoff at 154 MHz -> 120.6 MHz): analytic={cl_f5_ana:.3e} vs Cowie+23 f9={cl_f5_obs:.3e} (ratio={cl_f5_obs/cl_f5_ana:.3f})")
+print(f"Calibration check (Franzen 5 mJy cutoff at 154 -> 120.6 MHz): analytic={cl_f5_ana:.3e} vs Cowie+23 f9={cl_f5_obs:.3e} (ratio={cl_f5_obs/cl_f5_ana:.3f})")
 assert abs(cl_f5_obs / cl_f5_ana - 1.0) < 0.05
 
+# Empirical WSClean full-pipeline amplification in Cowie+23's own error-free Franzen simulations (f14, f9, f13)
+c2k_140 = jy2_to_K2(140.0)
+lnR_140 = math.log(140.0 / 154.0)
+cl_f17_140_ana = (6998.0 * ((1.7e-3) ** 1.46 - (1e-4) ** 1.46) / 1.46) * math.exp((-0.6) * 0.54 * lnR_140 + 0.5 * (0.54 * 0.1 * lnR_140) ** 2) * c2k_140
+cl_f55_120_ana = (6998.0 * ((5.5e-3) ** 1.46 - (1e-4) ** 1.46) / 1.46) * math.exp((-0.6) * 0.54 * lnR_120 + 0.5 * (0.54 * 0.1 * lnR_120) ** 2) * c2k_120
+cl_f170_120_ana = (6998.0 * ((0.170) ** 1.46 - (1e-4) ** 1.46) / 1.46) * math.exp((-0.6) * 0.54 * lnR_120 + 0.5 * (0.54 * 0.1 * lnR_120) ** 2) * c2k_120
+wsclean_amp_140 = cl_o22_fs / cl_f17_140_ana
+wsclean_amp_f9_med = cl_fsim / cl_f55_120_ana
+wsclean_amp_f9_2k = float(interp_DT2(C23_F9_FRANZEN_FULL, 2000.0) / interp_DT2(C23_F9_FRANZEN_5MJY, 2000.0))
+wsclean_amp_f13 = cl_F170 / cl_f170_120_ana
+print(f"Error-free WSClean pipeline amplification in Cowie+23 sims: f14(1.7 mJy)={wsclean_amp_140:.2f}x | "
+      f"f9(5.5 mJy)={wsclean_amp_f9_med:.2f}x med ({wsclean_amp_f9_2k:.2f}x vs 5 mJy @ l=2000) | f13(170 mJy)={wsclean_amp_f13:.2f}x")
+
+# 3B. Direct empirical calibration diagnostics extracted from Cowie+2023 Fig. 2 (f2.eps) & Fig. 3 (f3.eps)
+f2_ratio = C23_F2_TGSS_FLUX[:, 1] / C23_F2_TGSS_FLUX[:, 0]
+f2_med = float(np.median(f2_ratio))
+f2_std = float(np.std(f2_ratio))
+f2_mad = float(1.4826 * np.median(np.abs(f2_ratio - f2_med)))
+f2_in10 = float(np.mean(np.abs(f2_ratio - 1.0) <= 0.10) * 100.0)
+mb_f2 = C23_F2_TGSS_FLUX[:, 0] >= 1.5
+f2_b_med = float(np.median(f2_ratio[mb_f2]))
+f2_b_mad = float(1.4826 * np.median(np.abs(f2_ratio[mb_f2] - f2_b_med)))
+f2_b_rms = float(np.sqrt(np.mean((f2_ratio[mb_f2] - 1.0) ** 2)) * 100.0)
+
+f3_off = C23_F3_TGSS_OFFSETS[:, 1]
+f3_med, f3_mean = float(np.median(f3_off)), float(np.mean(f3_off))
+f3_rms, f3_p90, f3_max = float(np.sqrt(np.mean(f3_off ** 2))), float(np.percentile(f3_off, 90)), float(np.max(f3_off))
+print(f"Cowie+23 Fig. 2 flux calibration vs TGSS-ADR1 (n={len(f2_ratio)}): S_Cowie/S_TGSS med={f2_med:.3f}, std={f2_std:.3f}, MAD-sig={f2_mad:.3f}, within +-10%={f2_in10:.1f}%")
+print(f"  Bright subset (S_TGSS>=1.5 Jy, n={int(np.sum(mb_f2))}): med={f2_b_med:.3f}, MAD-sig={f2_b_mad*100:.1f}%, RMS frac diff={f2_b_rms:.1f}%")
+print(f"Cowie+23 Fig. 3 astrometric offsets vs TGSS-ADR1 (n={len(f3_off)}): med={f3_med:.2f}\", mean={f3_mean:.2f}\", RMS={f3_rms:.2f}\", p90={f3_p90:.2f}\", max={f3_max:.2f}\"")
+assert 1.15 < f2_med < 1.25 and 18.0 < f2_b_mad * 100.0 < 21.0 and 3.5 < f3_med < 4.3 and 6.2 < f3_rms < 7.1
+
+# 3C. Offringa+2022 Field A (140 MHz) & Cowie+2023 170 mJy Field A
 ells_4 = np.array([1000.0, 2000.0, 3000.0, 4000.0])
 dt2_fac_4 = ells_4 * (ells_4 + 1.0) / (2.0 * math.pi)
 obs_o22_4 = interp_DT2(C23_F14_O22_FIELDA, ells_4)
 
-# 3B. Offringa+2022 Field A (140 MHz, 5.0 mJy & 1.7 mJy)
 _, _, ct_o22_5 = Cl_mandal_resbias(140.0, 5.0, 20.0, ells_4, "mandal_fid", 0.80)
 pred_o22_5 = ct_o22_5 * dt2_fac_4
 frac_o22_5 = pred_o22_5 / obs_o22_4 * 100.0
 
 _, _, ct_o22_17 = Cl_mandal_resbias(140.0, 1.7, 20.0, ells_4, "mandal_fid", 0.80)
 pred_o22_17 = ct_o22_17 * dt2_fac_4
-# Image-plane cleaning cutoff at 140 MHz -> exponent (gamma - 1) = 0.54
-c2k_140 = jy2_to_K2(140.0)
-lnR_140 = math.log(140.0 / 154.0)
-cl_f17_140_ana = (6998.0 * ((1.7e-3) ** (3 - 1.54) - (1e-4) ** (3 - 1.54)) / (3 - 1.54)) * math.exp(
-    (-0.6) * 0.54 * lnR_140 + 0.5 * (0.54 * 0.1 * lnR_140) ** 2
-) * c2k_140
-wsclean_amp_140 = cl_o22_fs / cl_f17_140_ana
 pred_o22_17_amp = pred_o22_17 * wsclean_amp_140
 
-print(f"Offringa+22 Field A (140 MHz) at ell=[1000, 2000, 3000, 4000]:")
+print(f"\nOffringa+22 Field A (140 MHz) at ell=[1000, 2000, 3000, 4000]:")
 print(f"  Observed:                          {np.round(obs_o22_4, 2)} K^2")
-print(f"  Mandal+21 fid (5.0 mJy, 20\" beam): {np.round(pred_o22_5, 2)} K^2 ({np.round(frac_o22_5, 1)}% of obs — zero free params)")
+print(f"  Mandal+21 fid (5.0 mJy, 20\" beam): {np.round(pred_o22_5, 2)} K^2 ({np.round(frac_o22_5, 1)}% of obs — fiducial size model)")
 print(f"  Mandal+21 fid (1.7 mJy, raw):      {np.round(pred_o22_17, 2)} K^2 ({np.round(pred_o22_17/obs_o22_4*100, 1)}%)")
 print(f"  Mandal+21 fid (1.7 mJy x {wsclean_amp_140:.2f}x WSClean): {np.round(pred_o22_17_amp, 2)} K^2 ({np.round(pred_o22_17_amp/obs_o22_4*100, 1)}%)")
 assert np.all((frac_o22_5 > 84.0) & (frac_o22_5 < 105.0))
 
-# 3C. Cowie+2023 170 mJy Field A (f13.eps) vs Mandal+2021 + resolution bias
 obs_170_2k = float(interp_DT2(C23_F13_A_170MJY, 2000.0))
 _, _, ct_170_fid = Cl_mandal_resbias(120.6, 170.0, 20.0, np.array([2000.0]), "mandal_fid", 0.80)
 _, _, ct_170_w90 = Cl_mandal_resbias(120.6, 170.0, 20.0, np.array([2000.0]), "windhorst90", 0.62)
@@ -688,7 +1082,7 @@ dt2_170_w90 = float(ct_170_w90[0] * dt2_fac_4[1])
 print(f"Cowie+23 Field A 170 mJy (l=2000): obs={obs_170_2k:.0f} K^2 | Mandal+res fid={dt2_170_fid:.0f} K^2 ({dt2_170_fid/obs_170_2k*100:.1f}%), W90={dt2_170_w90:.0f} K^2 ({dt2_170_w90/obs_170_2k*100:.1f}%)")
 assert 0.60 < dt2_170_fid / obs_170_2k < 0.72 and 0.75 < dt2_170_w90 / obs_170_2k < 0.88
 
-# 3D. Cowie+2023 5.5 mJy NCP Mosaic budget: spatially-averaged PB variance vs mean-S_thr + DI residuals
+# 3D. Cowie+2023 5.5 mJy NCP Mosaic plausibility budget (PB variance, size-tail sweep, bright-source residuals)
 sigma_pb = 5.6 / math.sqrt(8.0 * math.log(2.0))
 centers = [(0.0, 0.0)] + [(4.0 * math.cos(k * math.pi / 3.0), 4.0 * math.sin(k * math.pi / 3.0)) for k in range(6)]
 gx = np.linspace(-4.0, 4.0, 41)
@@ -698,6 +1092,7 @@ w_pb = A_stack ** 2
 w_sum = np.sum(w_pb, axis=0)
 S_thr_mean_mos = float(np.mean(5.5 * np.sum(w_pb / np.maximum(A_stack, 0.05), axis=0) / w_sum))
 
+obs_mos_2k = float(interp_DT2(C23_F9_MOSAIC, 2000.0))
 _, _, ct_c23_55 = Cl_mandal_resbias(120.6, 5.5, 20.0, ells_4, "mandal_fid", 0.80)
 _, _, ct_c23_pb_mean = Cl_mandal_resbias(120.6, S_thr_mean_mos, 20.0, ells_4, "mandal_fid", 0.80)
 ct_c23_pb_exact = Cl_mandal_mosaic_pb(
@@ -709,21 +1104,55 @@ dt2_c23_pb_mean_2k = float(ct_c23_pb_mean[1] * dt2_fac_4[1])
 
 cl_bright_10, _ = integrate.quad(lambda s: (s ** 2) * mandal_dNdS(s, 120.6, -0.7), 5.5e-3, 10.0, limit=200)
 cl_bright_40, _ = integrate.quad(lambda s: (s ** 2) * mandal_dNdS(s, 120.6, -0.7), 5.5e-3, 40.0, limit=200)
-dt2_di_5pct_10 = (0.05 ** 2) * cl_bright_10 * c2k_120 * dt2_fac_4[1]
-dt2_di_8pct_10 = (0.08 ** 2) * cl_bright_10 * c2k_120 * dt2_fac_4[1]
-dt2_di_5pct_40 = (0.05 ** 2) * cl_bright_40 * c2k_120 * dt2_fac_4[1]
-dt2_3c611_2pct = (0.02 ** 2) * ((40.0 ** 2) / ((8.0 * DEG_TO_RAD) ** 2)) * c2k_120 * dt2_fac_4[1]
+dt2_bright_10_2k = cl_bright_10 * c2k_120 * dt2_fac_4[1]
+dt2_bright_40_2k = cl_bright_40 * c2k_120 * dt2_fac_4[1]
 
-print(f"Cowie+23 NCP Mosaic (l=2000, obs=418.7 K^2):")
-print(f"  Mandal+res (5.5 mJy flat)={dt2_c23_55_2k:.1f} K^2 | Spatially-averaged 7-pointing PB mosaic={dt2_c23_pb_exact_2k:.1f} K^2 "
-      f"(mean-S_thr {S_thr_mean_mos:.2f} mJy approx={dt2_c23_pb_mean_2k:.1f} K^2)")
-print(f"  DI amplitude residuals (5.5 mJy-10 Jy): 5%->{dt2_di_5pct_10:.1f} K^2, 8%->{dt2_di_8pct_10:.1f} K^2; "
-      f"(to 40 Jy): 5%->{dt2_di_5pct_40:.1f} K^2; 3C 61.1 alone (2% in 8x8 deg)->{dt2_3c611_2pct:.1f} K^2")
-assert 70.0 < dt2_c23_pb_exact_2k < 85.0 and 100.0 < dt2_c23_pb_mean_2k < 125.0 and dt2_di_5pct_10 > 180.0
+dt2_di_292_10 = ((eps_3C611_med / 100.0) ** 2) * dt2_bright_10_2k
+dt2_di_292_40 = ((eps_3C611_med / 100.0) ** 2) * dt2_bright_40_2k
+dt2_di_5pct_10 = (0.05 ** 2) * dt2_bright_10_2k
+dt2_di_8pct_10 = (0.08 ** 2) * dt2_bright_10_2k
+dt2_di_5pct_40 = (0.05 ** 2) * dt2_bright_40_2k
+eps_req_10 = math.sqrt((obs_mos_2k - dt2_c23_pb_exact_2k) / dt2_bright_10_2k) * 100.0
+eps_req_40 = math.sqrt((obs_mos_2k - dt2_c23_pb_exact_2k) / dt2_bright_40_2k) * 100.0
 
-# 3E. Sensitivity analysis: source-size distribution (q, k_scale), alpha, DI floor & astrometric dipoles
+# Decompose 7-pt PB Mandal+21 baseline (76.5 K^2) into compact+PB vs resolution bias & quantify WSClean amplification interaction
+ct_c23_pb_pt = Cl_mandal_mosaic_pb(
+    120.6, 5.5, 1e6, np.array([2000.0]), A_stack.reshape(7, -1), w_pb.reshape(7, -1), w_sum.reshape(-1)
+)
+dt2_c23_pb_pt_2k = float(ct_c23_pb_pt[0] * dt2_fac_4[1])
+dt2_c23_pb_res_2k = dt2_c23_pb_exact_2k - dt2_c23_pb_pt_2k
+# Equivalent error-free WSClean bright-source residual in Cowie+23 Franzen sims (f9, f14)
+cl_f55_463 = (6998.0 * ((0.400 * (120.6 / 154.0) ** (-0.6)) ** 1.46 - (5.5e-3) ** 1.46) / 1.46) * math.exp((-0.6) * 0.54 * lnR_120 + 0.5 * (0.54 * 0.1 * lnR_120) ** 2) * c2k_120
+cl_f17_423 = (6998.0 * ((0.400 * (140.0 / 154.0) ** (-0.6)) ** 1.46 - (1.7e-3) ** 1.46) / 1.46) * math.exp((-0.6) * 0.54 * lnR_140 + 0.5 * (0.54 * 0.1 * lnR_140) ** 2) * c2k_140
+eps_wsc_f9 = math.sqrt(max(wsclean_amp_f9_med - 1.0, 0.0) * cl_f55_120_ana / cl_f55_463) * 100.0
+eps_wsc_f14 = math.sqrt(max(wsclean_amp_140 - 1.0, 0.0) * cl_f17_140_ana / cl_f17_423) * 100.0
+
+# Mertens+2020 post-DD NCP C_ell comparison (150-200 mK^2 sr at 140 MHz scaled to 120.6 MHz)
+mertens_120_lo = 150e-6 * ((140.0 / 120.6) ** (2.0 * 2.60))
+mertens_120_hi = 200e-6 * ((140.0 / 120.6) ** (2.0 * 2.60))
+
+print(f"\nCowie+23 NCP Mosaic Plausibility Budget (l=2000, obs={obs_mos_2k:.1f} K^2):")
+print(f"  Mandal+res (5.5 mJy flat)={dt2_c23_55_2k:.1f} K^2 | 7-pointing PB mosaic={dt2_c23_pb_exact_2k:.1f} K^2 ({dt2_c23_pb_exact_2k/obs_mos_2k*100:.1f}% = {dt2_c23_pb_pt_2k:.1f} compact+PB + {dt2_c23_pb_res_2k:.1f} res-bias; mean-S_thr {S_thr_mean_mos:.2f} mJy approx={dt2_c23_pb_mean_2k:.1f} K^2)")
+print(f"  Empirical Field B 3C 61.1 benchmark ({eps_3C611_med:.2f}%) applied uniformly: {dt2_di_292_10:.1f} K^2 (to 10 Jy) / {dt2_di_292_40:.1f} K^2 (to 40 Jy)")
+print(f"  Required combined (WSClean+DI) RMS residual to close remaining {obs_mos_2k - dt2_c23_pb_exact_2k:.1f} K^2 gap: eps_eff = {eps_req_10:.2f}% (5.5 mJy-10 Jy) / {eps_req_40:.2f}% (to 40 Jy)")
+print(f"  Error-free WSClean interaction (no double-counting; f9/f14 equiv bright resid = {eps_wsc_f9:.1f}% / {eps_wsc_f14:.1f}%):")
+for wlab, base_w in [
+    ("Compact+PB x 3.02x (f13), res 1.0x", wsclean_amp_f13 * dt2_c23_pb_pt_2k + dt2_c23_pb_res_2k),
+    ("Compact+PB x 5.01x (f9),  res 1.0x", wsclean_amp_f9_med * dt2_c23_pb_pt_2k + dt2_c23_pb_res_2k),
+    ("Full 76.5 K^2 x 3.02x (f13)",        wsclean_amp_f13 * dt2_c23_pb_exact_2k),
+    ("Full 76.5 K^2 x 5.01x (f9)",         wsclean_amp_f9_med * dt2_c23_pb_exact_2k),
+]:
+    rem_w = max(obs_mos_2k - base_w, 0.0)
+    e10_w = math.sqrt(rem_w / dt2_bright_10_2k) * 100.0
+    e40_w = math.sqrt(rem_w / dt2_bright_40_2k) * 100.0
+    print(f"    {wlab:36s}: base={base_w:5.1f} K^2 ({base_w/obs_mos_2k*100:4.1f}%) -> addl eps_DI = {e10_w:.2f}% (10 Jy) / {e40_w:.2f}% (40 Jy)")
+print(f"  Illustrative DI residuals (5.5 mJy-10 Jy): 5%->{dt2_di_5pct_10:.1f} K^2, 8%->{dt2_di_8pct_10:.1f} K^2; (to 40 Jy): 5%->{dt2_di_5pct_40:.1f} K^2")
+print(f"  Mertens+2020 post-DD NCP C_ell (150-200 mK^2 sr @ 140 MHz) scaled to 120.6 MHz: {mertens_120_lo:.2e}-{mertens_120_hi:.2e} K^2 sr (vs Cowie quiet A-G {np.median(cl_quiet):.2e} K^2 sr)")
+assert 70.0 < dt2_c23_pb_exact_2k < 85.0 and 6.0 < eps_req_10 < 7.5 and 4.0 < eps_req_40 < 5.5
+
+# 3E. Full sensitivity analysis: source-size distribution (q, k_scale), alpha, mosaic PB budget, DI floor & astrometric dipoles
 print("\nLOFAR Anisotropy Sensitivity Analysis:")
-print("  (a) Source-size distribution & spectral-index sweep:")
+print("  (a) Source-size distribution & spectral-index sweep (O22 5 mJy, C23 170 mJy, C23 5.5 mJy 7-pt PB mosaic):")
 for lab, smod, qv, ks, av in [
     ("Mandal fid (q=0.80, k=1.0, a=-0.7)", "mandal_fid", 0.80, 1.00, -0.7),
     ("Steeper tail (q=1.00, k=1.0)",       "mandal_fid", 1.00, 1.00, -0.7),
@@ -738,19 +1167,25 @@ for lab, smod, qv, ks, av in [
     _, _, c_1 = Cl_mandal_resbias(120.6, 170.0, 20.0, np.array([2000.0]), smod, qv, alpha=av, k_scale=ks)
     fo = c_o * dt2_fac_4 / obs_o22_4 * 100.0
     f1 = float(c_1[0] * dt2_fac_4[1] / obs_170_2k * 100.0)
-    print(f"    {lab:36s}: O22(l=1k..4k)={np.round(fo,1)}% | C23_170(l=2k)={f1:5.1f}%")
+    if ks == 1.0 and av == -0.7:
+        c_m = Cl_mandal_mosaic_pb(120.6, 5.5, 20.0, np.array([2000.0]), A_stack.reshape(7, -1), w_pb.reshape(7, -1), w_sum.reshape(-1), smod, qv)[0] * dt2_fac_4[1]
+        gap_m = max(obs_mos_2k - c_m, 0.0)
+        ep10 = math.sqrt(gap_m / dt2_bright_10_2k) * 100.0
+        ep40 = math.sqrt(gap_m / dt2_bright_40_2k) * 100.0
+        print(f"    {lab:36s}: O22={np.round(fo,1)}% | C23_170={f1:5.1f}% | C23_mos={c_m:5.1f} K^2 ({c_m/obs_mos_2k*100:4.1f}%, gap={gap_m:5.1f}, req eps={ep10:.2f}%/10Jy, {ep40:.2f}%/40Jy)")
+    else:
+        print(f"    {lab:36s}: O22={np.round(fo,1)}% | C23_170={f1:5.1f}%")
 
 print("  (b) DI amplitude floor vs astrometric-offset dipole residuals (5.5 mJy-10 Jy):")
-for eps in (0.02, 0.05, 0.08, 0.10):
+for eps in (eps_3C611_med / 100.0, 0.05, eps_req_10 / 100.0, 0.08):
     dt2_amp = (eps ** 2) * cl_bright_10 * c2k_120 * dt2_fac_4
-    print(f"    Amplitude floor eps={eps*100:4.1f}%: DT^2(1k..4k)={np.round(dt2_amp, 1)} K^2 (slope ell^2.00)")
-for dth_as in (1.0, 3.0, 5.0, 10.0):
+    print(f"    Amplitude floor eps={eps*100:5.2f}%: DT^2(1k..4k)={np.round(dt2_amp, 1)} K^2 (slope ell^2.00)")
+for dth_as in (1.0, 3.0, 5.0, 6.65):
     dth_rad = dth_as * ARCSEC_TO_RAD
-    # 2D Gaussian astrometric error with rms dth_as: <|1 - exp(-i ell.dx)|^2> = 2*(1 - exp(-0.25*(ell*dth)^2))
     dip_fac = 2.0 * (1.0 - np.exp(-0.25 * ((ells_4 * dth_rad) ** 2)))
     dt2_ast = dip_fac * cl_bright_10 * c2k_120 * dt2_fac_4
     sl_ast = float(np.polyfit(np.log10(ells_4), np.log10(dt2_ast), 1)[0])
-    print(f"    Astrometric RMS {dth_as:4.1f}\":   DT^2(1k..4k)={np.round(dt2_ast, 1)} K^2 (slope ell^{sl_ast:.2f})")
+    print(f"    Astrometric RMS {dth_as:4.2f}\":   DT^2(1k..4k)={np.round(dt2_ast, 1)} K^2 (slope ell^{sl_ast:.2f})")
 assert 3.9 < sl_ast < 4.05
 
 # ==============================================================================
@@ -771,7 +1206,7 @@ T_tod_140 = 30.4 * ((140.0 / 310.0) ** (-2.66))
 print(f"150 MHz: Tompkins+23 total=55.1 K, Mandal >5 mJy={T_gt5_150:.1f} K => sub-5 mJy={T_sub5_150:.1f} K")
 print(f"140 MHz sub-5 mJy known sources = {T_sub5_140:.1f} K ({T_sub5_140/12.0:.2f}x Todarello+24's 12 K estimate)")
 print(f"  Fraction of Todarello+24 normalized excess (T_bts=150 K): {T_sub5_140/T_bts_tod*100:.1f}% (EXCEEDS >=20% = 30 K floor!)")
-print(f"  Fraction of total 140 MHz RSB: Fixsen+11={T_sub5_140/T_fix_140*100:.1f}%, Dowell+18={T_sub5_140/T_dow_140*100:.1f}%, Todarello Eq.1={T_sub5_140/T_tod_140*100:.1f}%")
+print(f"  Fraction of total 140 MHz RSB ({T_fix_140:.1f}-{T_tod_140:.1f} K): Fixsen+11={T_sub5_140/T_fix_140*100:.1f}%, Dowell+18={T_sub5_140/T_dow_140*100:.1f}%, Todarello Eq.1={T_sub5_140/T_tod_140*100:.1f}%")
 assert 34.0 < T_sub5_140 < 38.5 and T_sub5_140 / T_bts_tod > 0.22 and T_sub5_140 / 12.0 > 2.8
 
 # Planck 2018 LCDM + Eisenstein-Hu (1998) linear 2-halo Limber clustering (fine z-grid)
@@ -946,11 +1381,11 @@ x_da, e_da, _, cr_da, c2_da, dof_da = fit_lsq_cov(lambda p: res_dowell(p, False)
 x_dl, e_dl, _, cr_dl, c2_dl, dof_dl = fit_lsq_cov(lambda p: res_dowell(p, True),  [2.732, 28.5, -2.66])
 x_gp, e_gp, _, cr_gp, c2_gp, dof_gp = fit_lsq_cov(lambda p: res_galprop_arcade(p, True), [2.725, 1.15, -2.50])
 
-print("Multi-frequency monopole fits (exact Hessian 1-sigma errors & TR-beta correlation):")
+print("Multi-frequency monopole fits (Hessian 1-sigma errors & TR-beta correlation):")
 print(f"  Fixsen+11 (+FIRAS, csc|b|): T0={x_ff[0]:.4f}+-{e_ff[0]:.4f} K, TR(1G)={x_ff[1]:.3f}+-{e_ff[1]:.3f} K, beta={x_ff[2]:.3f}+-{e_ff[2]:.3f}, rho={cr_ff[1,2]:+.3f}, chi2={c2_ff:.2f}/{dof_ff} (p={stats.chi2.sf(c2_ff,dof_ff):.3f})")
-print(f"  Fixsen+11 (no FIRAS):       T0={x_fn[0]:.4f}+-{e_fn[0]:.4f} K, TR(1G)={x_fn[1]:.3f}+-{e_fn[1]:.3f} K, beta={x_fn[2]:.3f}+-{e_fn[2]:.3f}, rho={cr_fn[1,2]:+.3f}, chi2={c2_fn:.2f}/{dof_fn}")
-print(f"  Dowell+18 (All, csc|b|):    T0={x_da[0]:.4f}+-{e_da[0]:.4f} K, TR(310M)={x_da[1]:.2f}+-{e_da[1]:.2f} K, beta={x_da[2]:.3f}+-{e_da[2]:.3f}, rho={cr_da[1,2]:+.3f}, chi2={c2_da:.2f}/{dof_da}")
-print(f"  Dowell+18 (LWA1 <100 MHz):  T0={x_dl[0]:.4f}+-{e_dl[0]:.4f} K, TR(310M)={x_dl[1]:.2f}+-{e_dl[1]:.2f} K, beta={x_dl[2]:.3f}+-{e_dl[2]:.3f}, rho={cr_dl[1,2]:+.3f}, chi2={c2_dl:.2f}/{dof_dl}")
+print(f"  Fixsen+11 (no FIRAS):       T0={x_fn[0]:.4f}+-{e_fn[0]:.4f} K, TR(1G)={x_fn[1]:.3f}+-{e_fn[1]:.3f} K, beta={x_fn[2]:.3f}+-{e_fn[2]:.3f}, rho={cr_fn[1,2]:+.3f}, chi2={c2_fn:.2f}/{dof_fn} (p={stats.chi2.sf(c2_fn,dof_fn):.3f})")
+print(f"  Dowell+18 (All, csc|b|):    T0={x_da[0]:.4f}+-{e_da[0]:.4f} K, TR(310M)={x_da[1]:.2f}+-{e_da[1]:.2f} K, beta={x_da[2]:.3f}+-{e_da[2]:.3f}, rho={cr_da[1,2]:+.3f}, chi2={c2_da:.2f}/{dof_da} (p={stats.chi2.sf(c2_da,dof_da):.3f})")
+print(f"  Dowell+18 (LWA1 <100 MHz):  T0={x_dl[0]:.4f}+-{e_dl[0]:.4f} K, TR(310M)={x_dl[1]:.2f}+-{e_dl[1]:.2f} K, beta={x_dl[2]:.3f}+-{e_dl[2]:.3f}, rho={cr_dl[1,2]:+.3f}, chi2={c2_dl:.2f}/{dof_dl} (p={stats.chi2.sf(c2_dl,dof_dl):.3f})")
 print(f"  GALPROP+ARCADE (+FIRAS,zl): T0={x_gp[0]:.4f}+-{e_gp[0]:.4f} K, TR(1G)={x_gp[1]:.3f}+-{e_gp[1]:.3f} K, beta={x_gp[2]:.3f}+-{e_gp[2]:.3f}, rho={cr_gp[1,2]:+.3f}, chi2={c2_gp:.2f}/{dof_gp} (p={stats.chi2.sf(c2_gp,dof_gp):.3f})")
 assert abs(x_ff[1] - 1.291) < 0.02 and abs(x_ff[2] - (-2.592)) < 0.01 and abs(x_da[1] - 30.34) < 0.2
 
@@ -983,8 +1418,9 @@ T_halo_320_sh = 0.30 * ((3.20 / 1.42) ** (-2.55)) * L_pole_sc * 1e3
 T_tomp_320 = 16.4 * ((3.20 / 3.00) ** (-2.70))
 T_arc_320_above_cmb = (2.792 - 2.725) * 1e3
 rem_320 = T_arc_320_above_cmb - T_tomp_320 - T_halo_320
-print(f"SC13 halo fit: {A_sc:.3f}*(nu/GHz)^{beta_sc:.3f} K -> at 3.20 GHz pole: {T_halo_320:.1f} mK (beta=-2.55: {T_halo_320_sh:.1f} mK) "
-      f"vs ARCADE 2 above CMB+discrete ({T_arc_320_above_cmb - T_tomp_320:.1f}+-10 mK) -> leaves {rem_320:.1f} mK")
+rem_320_sh = T_arc_320_above_cmb - T_tomp_320 - T_halo_320_sh
+print(f"SC13 halo fit: {A_sc:.3f}*(nu/GHz)^{beta_sc:.3f} K (pole factor {L_pole_sc:.3f}) -> at 3.20 GHz pole: {T_halo_320:.1f} mK (beta=-2.55: {T_halo_320_sh:.1f} mK) "
+      f"vs ARCADE 2 above CMB+discrete ({T_arc_320_above_cmb - T_tomp_320:.1f}+-10 mK, Tompkins={T_tomp_320:.1f} mK) -> leaves {rem_320:.1f} mK ({rem_320_sh:.1f} mK flattened)")
 assert abs(beta_sc - (-2.690)) < 0.01 and 24.0 < rem_320 < 27.0
 
 # Joint likelihood marginalization over spherical halo + Tompkins+23 EBL on Fixsen+11 + FIRAS

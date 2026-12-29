@@ -1,35 +1,41 @@
-==============================================================================
-PC-001037 VERIFICATION SUITE: 3+1D SU(3) QCD REAL-TIME STRING BREAKING
-==============================================================================
-[Test 1] Exact SU(3) Lie algebra, Casimir-shell Lemma 1, & Biedenharn-Louck CGs
+====================================================================================
+PC-001037 VERIFICATION SUITE (REVISED): 3+1D SU(3) QCD REAL-TIME STRING BREAKING
+====================================================================================
+[Test 1] SU(3) Lie algebra, Lemma 1, 3D shell-drift norm, & Biedenharn-Louck CGs
   PASS: Tr/C2 err <= 2.22e-16; Lemma 1 exact (s=0..50);
-        Exact SU(3) CG unitarity across 378 GT states (s<=5): max_err=4.44e-16
+        Exact 3D Peter-Weyl norm ||P_R' M_Tr(U) P_R|| = 1.000000 (3->6), 1.000000 (6->10);
+        Parity identity err=0.00e+00, phase identity err=0.00e+00 => chi* = 8/(a g^2) + 3 Nf/(4a);
+        SU(3) CG unitarity across 378 GT states (s<=5): max_err=4.44e-16;
         Kan-Nam Table 7 I_11 typo (missing Om3p+6) unitarity violation: 0.9762
 
-[Test 2] Gauge-invariant smeared Wilson line (Stout, APE, Gaussian tube LCU)
+[Test 2] Smeared Wilson line, FPAA vacuum-reflection proof, & integer Casimir accumulator
   PASS: 3-step Stout unitarity=1.50e-15, det=1.35e-15, cov=1.47e-15;
         3-step Linear APE cov=4.73e-16; <r_perp^2> = alpha*n_sm*a^2 exact (<1e-13);
         Color-ancilla dilation ||W_stout|Phi_sing>||=1 (err 4.44e-16), Gauss inv err=1.33e-15;
-        Gaussian tube LCU lambda_tube / (2 sqrt(pi) w_sm/a) = [1.0, 0.99999, 0.99999]
+        Gaussian tube LCU lambda_tube / (2 sqrt(pi) w_sm/a) = [1.0, 0.99999, 0.99999];
+        YLC FPAA (2K+1=13, delta=0.01, non-unit dev=1.281):
+          With vacuum reflection: fid=1.000000 >= 0.999900 (PASS)
+          Oblivious (no vac refl): fid=0.653937 (FAILS as expected -> vac reflection required);
+        Exact-integer Casimir accumulator phase identity err=2.90e-13
 
-[Test 3] Exact SU(3) single-plaquette truncation theorems (Thm 1A & Thm 1B)
-  g=1.5 (E_gs=2.59590, ||H^(+1)||=0.87984 <= 0.88889):
-    s_max=1: dyn_err=2.137e-02 <= Thm1A=1.008e+00 | gs_err=6.476e-03 (Thm1B_fac=2.344e-02)
-    s_max=3: dyn_err=2.590e-05 <= Thm1A=1.886e-02 | gs_err=5.015e-06 (Thm1B_fac=2.583e-05)
-    s_max=5: dyn_err=6.537e-09 <= Thm1A=8.566e-05 | gs_err=1.029e-09 (Thm1B_fac=6.414e-09)
-    s_max=7: dyn_err=5.136e-13 <= Thm1A=1.710e-07 | gs_err=7.936e-14 (Thm1B_fac=5.606e-13)
-  g=1.0 (E_gs=5.03971, ||H^(+1)||=1.97964 <= 2.00000):
-    s_max=1: dyn_err=2.517e-01 <= Thm1A=3.000e+00 | gs_err=1.933e-01 (Thm1B_fac=2.062e+00)
-    s_max=3: dyn_err=1.108e-02 <= Thm1A=4.953e-01 | gs_err=3.915e-03 (Thm1B_fac=1.350e-01)
-    s_max=5: dyn_err=1.318e-04 <= Thm1A=1.116e-02 | gs_err=2.124e-05 (Thm1B_fac=1.214e-03)
-    s_max=7: dyn_err=5.157e-07 <= Thm1A=1.125e-04 | gs_err=4.311e-08 (Thm1B_fac=3.310e-06)
-  g=0.6 (E_gs=6.96621, ||H^(+1)||=5.49901 <= 5.55556):
-    s_max=1: dyn_err=1.205e+00 <= Thm1A=8.333e+00 | gs_err=1.031e+00 (Thm1B_fac=1.000e+00)
-    s_max=3: dyn_err=6.153e-01 <= Thm1A=8.333e+00 | gs_err=4.205e-01 (Thm1B_fac=1.000e+00)
-    s_max=5: dyn_err=1.454e-01 <= Thm1A=8.333e+00 | gs_err=7.273e-02 (Thm1B_fac=6.957e+00)
-    s_max=7: dyn_err=1.729e-02 <= Thm1A=4.607e-01 | gs_err=5.237e-03 (Thm1B_fac=2.959e+00)
-  PASS: Theorem 1A holds strictly for all g in {1.5, 1.0, 0.6} and s_max=1..7;
-        Theorem 1B reproduces factorial Casimir-shell decay down to ~1e-13.
+[Test 3] Corrected Theorem 1A (4 chi t sqrt(x^2-1)) & Prop 1B perturbative estimate
+  g=1.5 (E_gs=2.59590, chi_eff=0.82507 <= 0.88889):
+    s_max=1: dyn_err=2.137e-02 <= Thm1A_corr=1.312e+00 | gs_err=6.476e-03 (Prop1B_LO_est=2.344e-02)
+    s_max=3: dyn_err=2.590e-05 <= Thm1A_corr=6.975e-02 | gs_err=5.015e-06 (Prop1B_LO_est=2.583e-05)
+    s_max=5: dyn_err=6.537e-09 <= Thm1A_corr=7.755e-04 | gs_err=1.029e-09 (Prop1B_LO_est=6.414e-09)
+    s_max=7: dyn_err=5.136e-13 <= Thm1A_corr=3.737e-06 | gs_err=7.936e-14 (Prop1B_LO_est=5.606e-13)
+  g=1.0 (E_gs=5.03971, chi_eff=1.85640 <= 2.00000):
+    s_max=1: dyn_err=2.517e-01 <= Thm1A_corr=3.182e+00 | gs_err=1.933e-01 (Prop1B_LO_est=2.062e+00)
+    s_max=3: dyn_err=1.108e-02 <= Thm1A_corr=1.398e+00 | gs_err=3.915e-03 (Prop1B_LO_est=1.350e-01)
+    s_max=5: dyn_err=1.318e-04 <= Thm1A_corr=8.737e-02 | gs_err=2.124e-05 (Prop1B_LO_est=1.214e-03)
+    s_max=7: dyn_err=5.157e-07 <= Thm1A_corr=2.221e-03 | gs_err=4.311e-08 (Prop1B_LO_est=3.310e-06)
+  g=0.6 (E_gs=6.96621, chi_eff=5.15666 <= 5.55556):
+    s_max=1: dyn_err=1.205e+00 <= Thm1A_corr=8.839e+00 | gs_err=1.031e+00 (Prop1B_LO_est=1.000e+00)
+    s_max=3: dyn_err=6.153e-01 <= Thm1A_corr=8.839e+00 | gs_err=4.205e-01 (Prop1B_LO_est=1.000e+00)
+    s_max=5: dyn_err=1.454e-01 <= Thm1A_corr=8.839e+00 | gs_err=7.273e-02 (Prop1B_LO_est=6.957e+00)
+    s_max=7: dyn_err=1.729e-02 <= Thm1A_corr=3.182e+00 | gs_err=5.237e-03 (Prop1B_LO_est=2.959e+00)
+  PASS: Corrected Thm 1A optimization exact (max_err=2.13e-13), holds strictly for all g, s_max=1..7;
+        Prop 1B leading-order perturbative estimate reproduces single-plaquette eigenstate decay.
 
 [Test 4] Exact 4-site 3-link SU(3) dynamical-quark real-time string breaking
   PASS: Exact Gauss-law singlets: 50 (vac), 114 (Q-Qbar), max ||Q_tot^a B_str||=2.36e-14;
@@ -41,26 +47,59 @@ PC-001037 VERIFICATION SUITE: 3+1D SU(3) QCD REAL-TIME STRING BREAKING
 [Test 5] Exact hopping norm, interaction-picture commutator, & 3+1D SU(3) v_LR
   PASS: Exact ||chi_x^dag U chi_y + h.c.|| = 3 (max_err=8.88e-16);
         Interior commutator ||[A_I(0), A_I(0.3)]|| = 1.155499 > 0 (H_B cannot be omitted from v_LR);
-        g=1.5, Nf=2: v_LR_centered=53.484 c (mu*=2.2326) vs uncentered=60.416 c
-        g=1.0, Nf=2: v_LR_centered=89.903 c (mu*=2.2133) vs uncentered=116.897 c
-        g=0.8, Nf=2: v_LR_centered=135.778 c (mu*=2.1729) vs uncentered=179.039 c
+        g=1.50, Nf=2: v_LR_centered=53.484 c (mu*=2.2326) vs uncentered=60.416 c
+        g=1.00, Nf=2: v_LR_centered=89.903 c (mu*=2.2133) vs uncentered=116.897 c
+        g=0.85, Nf=2: v_LR_centered=121.064 c (mu*=2.1813) vs uncentered=159.241 c
+        g=0.80, Nf=2: v_LR_centered=135.778 c (mu*=2.1729) vs uncentered=179.039 c
 
 [Test 6] 3D chromoelectric energy-density variance: Bare (a^-5) vs Field-Flowed (a^0)
   PASS: Bare d(log Var)/d(log a) = -5.001 (theory -5.000);
-        Field-flowed (r_s=0.25 fm) slope = -0.058 (theory 0.000, UV-finite!);
+        Field-flowed (r_s=0.25 fm) slope = -0.058 (theory 0.000, UV-finite);
         At a=0.05 fm: Var_bare=7.681e+06 fm^-8 vs Var_flow=75.29 fm^-8 (1.02e+05x variance reduction -> 319.4x QME speedup)
 
-[Test 7] End-to-end fault-tolerant resource tables & baseline comparisons
-  7a. Volume scaling (g=1.0, Nf=2, Q=4, t=1.0 fm, a=0.1 fm, eps=1e-3):
-    L=  10: Global=2.44e+15 | HHKL-FE=2.44e+15 (x1.00e+00, l_B=10) | HHKL-Irrep(B<=6)=8.11e+12 (x3.01e+02)
-    L=  50: Global=4.41e+19 | HHKL-FE=5.35e+19 (x8.24e-01, l_B=26) | HHKL-Irrep(B<=6)=1.67e+17 (x2.65e+02)
-    L= 100: Global=2.99e+21 | HHKL-FE=5.63e+20 (x5.31e+00, l_B=28) | HHKL-Irrep(B<=6)=1.80e+18 (x1.66e+03)
-    L= 300: Global=2.37e+24 | HHKL-FE=2.45e+22 (x9.67e+01, l_B=32) | HHKL-Irrep(B<=6)=8.16e+19 (x2.90e+04)
-    L=1000: Global=3.53e+27 | HHKL-FE=1.18e+24 (x3.01e+03, l_B=34) | HHKL-Irrep(B<=6)=4.11e+21 (x8.59e+05)
-  7b. Physical 3+1D QCD string-breaking benchmark (R=1.5 fm > r_b=1.25 fm, w_sm=r_s=0.25 fm, t=2.0 fm):
-    a=0.10 fm (L= 50, g=1.00, Q=4, v_LR=89.9c): Qubits_FE=1.32e+07, Qubits_Irrep=2.75e+06 | T_str_prep=5.78e+10, T_ev_FE=1.06e+20, T_ev_Irrep(B<=9)=4.12e+17 | QME_calls: flowed=139 vs bare=7839 (56.4x reduction)
-    a=0.05 fm (L=100, g=0.85, Q=5, v_LR=121.1c): Qubits_FE=1.30e+08, Qubits_Irrep=2.20e+07 | T_str_prep=3.69e+11, T_ev_FE=3.91e+21, T_ev_Irrep(B<=9)=1.34e+19 | QME_calls: flowed=139 vs bare=44341 (319.0x reduction)
-  PASS: Global volume slope = 6.07 (~L^6) vs HHKL slope = 3.21 (~L^3 polylog); Q-exponent = 0.60 (Q=4..8) -> 1.988 (asymptotic Q^2 = (log_2 Lambda)^2).
-==============================================================================
-ALL 7 VERIFICATION MODULES PASSED (elapsed: 8.39 s)
-==============================================================================
+[Test 7] Proven-cutoff, like-for-like, & vacuum-reflection resource tables
+  7a. Theorem 1A proven cutoffs (Nf=2, Lam_0=1):
+    Vol-scale L=100, t=1fm        : chi*= 95.0/fm | Proven(arccosh) Lam= 246(Q= 8) | Closed-form(e^2) Lam= 703(Q=10) | Prev loose Lam=1553(Q=11)
+    Vol-scale L=1000, t=1fm       : chi*= 95.0/fm | Proven(arccosh) Lam= 255(Q= 8) | Closed-form(e^2) Lam= 703(Q=10) | Prev loose Lam=1553(Q=11)
+    Phys a=0.10 fm, L=50, t=2fm   : chi*= 95.0/fm | Proven(arccosh) Lam= 446(Q= 9) | Closed-form(e^2) Lam=1405(Q=11) | Prev loose Lam=3105(Q=12)
+    Phys a=0.05 fm, L=100, t=2fm  : chi*=251.5/fm | Proven(arccosh) Lam=1103(Q=11) | Closed-form(e^2) Lam=3718(Q=12) | Prev loose Lam=8252(Q=14)
+
+  7b. Strictly like-for-like volume scaling (g=1.0, Nf=2, t=1.0 fm/c, a=0.10 fm, eps=1e-3):
+    [HAM-T mode: accumulator]
+      Crossovers L* (HHKL < Global, same oracle): FE(Q=8)=54, Irrep(B<=6)=52, Irrep(B<=9)=54
+      L=  10 (l_B=10): FE(Q=8,prov) G=3.80e+15 H=3.80e+15 (   1.00x) | FE(Q=4,heur) H=2.46e+15 (   1.00x) | Irrep(B<=6) G=1.82e+13 H=1.82e+13 (   1.00x, FE4/I6=135.0x) | Irrep(B<=9) G=2.05e+14 H=2.05e+14 (   1.00x, FE4/I9= 12.0x)
+      L=  50 (l_B=26): FE(Q=8,prov) G=6.78e+19 H=8.23e+19 (   0.82x) | FE(Q=4,heur) H=5.38e+19 (   0.82x) | Irrep(B<=6) G=3.63e+17 H=4.05e+17 (   0.90x, FE4/I6=132.8x) | Irrep(B<=9) G=1.95e+18 H=2.29e+18 (   0.85x, FE4/I9= 23.5x)
+      L= 100 (l_B=28): FE(Q=8,prov) G=4.59e+21 H=8.66e+20 (   5.31x) | FE(Q=4,heur) H=5.67e+20 (   5.31x) | Irrep(B<=6) G=2.70e+19 H=4.36e+18 (   6.20x, FE4/I6=130.1x) | Irrep(B<=9) G=1.44e+20 H=2.42e+19 (   5.94x, FE4/I9= 23.4x)
+      L= 300 (l_B=32): FE(Q=8,prov) G=3.64e+24 H=3.77e+22 (  96.68x) | FE(Q=4,heur) H=2.47e+22 (  96.78x) | Irrep(B<=6) G=2.46e+22 H=1.89e+20 ( 130.14x, FE4/I6=130.5x) | Irrep(B<=9) G=1.30e+23 H=1.03e+21 ( 126.42x, FE4/I9= 23.9x)
+      L=1000 (l_B=34): FE(Q=8,prov) G=5.42e+27 H=1.81e+24 (3005.27x) | FE(Q=4,heur) H=1.18e+24 (3008.75x) | Irrep(B<=6) G=4.13e+25 H=9.14e+21 (4520.67x, FE4/I6=129.2x) | Irrep(B<=9) G=2.18e+26 H=4.95e+22 (4413.32x, FE4/I9= 23.9x)
+      Volume slopes (L=300..1000, FE Q=8): Global=6.07 (~L^6) vs HHKL=3.21 (~L^3 polylog)
+    [HAM-T mode: rhodes_eq38]
+      Crossovers L* (HHKL < Global, same oracle): FE(Q=8)=56, Irrep(B<=6)=66, Irrep(B<=9)=60
+      L=  10 (l_B=10): FE(Q=8,prov) G=6.38e+15 H=6.38e+15 (   1.00x) | FE(Q=4,heur) H=3.20e+15 (   1.00x) | Irrep(B<=6) G=5.34e+14 H=5.34e+14 (   1.00x, FE4/I6=  6.0x) | Irrep(B<=9) G=3.61e+15 H=3.61e+15 (   1.00x, FE4/I9=  0.9x)
+      L=  50 (l_B=26): FE(Q=8,prov) G=1.24e+20 H=1.73e+20 (   0.72x) | FE(Q=4,heur) H=8.40e+19 (   0.74x) | Irrep(B<=6) G=1.33e+19 H=2.38e+19 (   0.56x, FE4/I6=  3.5x) | Irrep(B<=9) G=8.46e+19 H=1.47e+20 (   0.57x, FE4/I9=  0.6x)
+      L= 100 (l_B=28): FE(Q=8,prov) G=8.68e+21 H=1.88e+21 (   4.63x) | FE(Q=4,heur) H=9.10e+20 (   4.74x) | Irrep(B<=6) G=1.02e+21 H=2.77e+20 (   3.69x, FE4/I6=  3.3x) | Irrep(B<=9) G=6.41e+21 H=1.70e+21 (   3.77x, FE4/I9=  0.5x)
+      L= 300 (l_B=32): FE(Q=8,prov) G=7.19e+24 H=8.50e+22 (  84.56x) | FE(Q=4,heur) H=4.16e+22 (  86.36x) | Irrep(B<=6) G=9.81e+23 H=1.41e+22 (  69.38x, FE4/I6=  2.9x) | Irrep(B<=9) G=6.04e+24 H=8.54e+22 (  70.64x, FE4/I9=  0.5x)
+      L=1000 (l_B=34): FE(Q=8,prov) G=1.14e+28 H=4.32e+24 (2635.19x) | FE(Q=4,heur) H=2.10e+24 (2674.74x) | Irrep(B<=6) G=1.74e+27 H=7.85e+23 (2213.57x, FE4/I6=  2.7x) | Irrep(B<=9) G=1.05e+28 H=4.75e+24 (2219.89x, FE4/I9=  0.4x)
+      Volume slopes (L=300..1000, FE Q=8): Global=6.12 (~L^6) vs HHKL=3.26 (~L^3 polylog)
+    Asymptotic Q-exponent (accumulator): 1.994 (theory Q^2 = (log_2 Lambda)^2)
+    Asymptotic Q-exponent (rhodes_eq38): 2.999 (theory Q^3 = (log_2 Lambda)^3)
+
+  7c. Physical 3+1D QCD string-breaking resource budget (t=2.0 fm/c, R=1.5 fm, w_sm=r_s=0.25 fm, eps_each=2.5e-3):
+    --- a=0.10 fm (L=50, g=1.00, v_LR=89.9c) ---
+      Proven Thm1A: Lam=446 (Q=9) | Qubits: FE_prov=2.82e+07, FE_loose(Q=12)=3.72e+07, FE_heur(Q=4)=1.32e+07, Irrep(B<=6/9)=2.50e+06/2.75e+06
+      FPAA String Prep (lam_tube=8.86, K=32, 2K+1=65):
+        T_prep = 65 * T_vac + 1.76e+11 T (proven Q=9; loose Q=12: 3.16e+11 T; heur Q=4: 3.33e+10 T; R_0 refl=3.62e+09 T)
+      QME Readout: flowed=139 vs bare=7839 (56.4x); total U_vac calls=18,348 (or 556 U_vac + 8,896 R_Omega)
+      [accumulator] FE-Proven(Q= 9): Glob=1.47e+20, HHKL=1.78e+20 (G/H=0.82x, best=1.47e+20, l_B=26) | FE-Loose(Q=12): best=1.83e+20 | FE-Heur(Q=4): best=8.82e+19 (Prov/Heur=1.66x) | Irrep(B<=6,unprov): best=7.22e+17 | Irrep(B<=9,unprov): best=3.88e+18 (G/H=0.85x)
+      [rhodes_eq38] FE-Proven(Q= 9): Glob=2.83e+20, HHKL=4.01e+20 (G/H=0.71x, best=2.83e+20, l_B=26) | FE-Loose(Q=12): best=4.40e+20 | FE-Heur(Q=4): best=1.22e+20 (Prov/Heur=2.32x) | Irrep(B<=6,unprov): best=2.54e+19 | Irrep(B<=9,unprov): best=1.64e+20 (G/H=0.56x)
+    --- a=0.05 fm (L=100, g=0.85, v_LR=121.1c) ---
+      Proven Thm1A: Lam=1103 (Q=11) | Qubits: FE_prov=2.74e+08, FE_loose(Q=14)=3.46e+08, FE_heur(Q=5)=1.30e+08, Irrep(B<=6/9)=2.00e+07/2.20e+07
+      FPAA String Prep (lam_tube=17.72, K=63, 2K+1=127):
+        T_prep = 127 * T_vac + 1.09e+12 T (proven Q=11; loose Q=14: 1.76e+12 T; heur Q=5: 2.30e+11 T; R_0 refl=6.90e+10 T)
+      QME Readout: flowed=139 vs bare=44341 (319.0x); total U_vac calls=35,584 (or 556 U_vac + 17,514 R_Omega)
+      [accumulator] FE-Proven(Q=11): Glob=2.92e+22, HHKL=6.76e+21 (G/H=4.32x, best=6.76e+21, l_B=30) | FE-Loose(Q=14): best=8.24e+21 | FE-Heur(Q=5): best=3.94e+21 (Prov/Heur=1.72x) | Irrep(B<=6,unprov): best=2.80e+19 | Irrep(B<=9,unprov): best=1.64e+20 (G/H=4.88x)
+      [rhodes_eq38] FE-Proven(Q=11): Glob=6.83e+22, HHKL=1.87e+22 (G/H=3.66x, best=1.87e+22, l_B=30) | FE-Loose(Q=14): best=2.82e+22 | FE-Heur(Q=5): best=6.84e+21 (Prov/Heur=2.73x) | Irrep(B<=6,unprov): best=1.87e+21 | Irrep(B<=9,unprov): best=1.25e+22 (G/H=2.89x)
+  PASS: All proven-cutoff, like-for-like, FPAA vacuum-reflection, and asymptotic scaling checks passed.
+====================================================================================
+ALL 7 VERIFICATION MODULES PASSED (elapsed: 8.20 s)
+====================================================================================

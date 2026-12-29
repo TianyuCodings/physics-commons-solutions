@@ -1,76 +1,141 @@
 ==============================================================================
-PART 1: MULTI-FREQUENCY PARSEVAL, W_ell & P(D) DECOUPLING
+PART 1: PARSEVAL, VERNSTROM+15 SUBTRACTION MODEL & UNSUBTRACTED BOUNDS
 ==============================================================================
 Vernstrom+2015 C_T = 44.34 K/(Jy/beam) [published: 44.54], ATCA EW352 ell_min = 1122.3
 Cowie+23 f9 excess (n=20): DT^2 ~ ell^1.895, scatter=0.0516 dex; Gaussian source FWHM < 76.4" (95% CL), < 83.3" (99% CL)
+
+Known-source Offringa+22 model (Mandal+21, 5 mJy @ 140 MHz) scaled to Vernstrom+15 (1.75 GHz):
+  Flux conversions: 5 mJy @ 140 MHz -> 0.85-1.10 mJy @ 1.75 GHz (a=-0.7..-0.6); 150 uJy @ 1.75 GHz -> 0.68-0.88 mJy @ 140 MHz
+  WITHOUT ATLAS 150 uJy/beam subtraction [1122,4000]: beta=-2.60 -> 6.96 mK | -2.66 -> 5.98 mK | -2.70 -> 5.41 mK
+  WITH total-flux cut S_1.75 < 150 uJy   [1122,4000]: beta=-2.60 -> 2.56 mK | -2.70 -> 2.20 mK | (S140<0.88mJy, b=-2.60 -> 2.83 mK)
+  WITH 10" ATLAS peak cut < 150 uJy/bm:  [1122,4000]: beta=-2.60 -> 3.37 mK | -2.70 -> 3.18 mK | full [1122,30k]: 4.96 / 4.55 mK
+
+Direct 1.75 GHz Mandal+21 model of Vernstrom+15 (obs: sigma_c=5.5+-0.44, sigma_ext=3.4+-1.0, sigma_n=2.3, tot=6.9+-0.22 mK):
+  q=0.80, alpha=-0.70: faint=3.51, 5%sub=3.69 (disc=5.09), resolved=2.89 mK | sky=5.86, +noise=6.29 mK
+  q=0.80, alpha=-0.60: faint=4.06, 5%sub=4.02 (disc=5.71), resolved=3.18 mK | sky=6.54, +noise=6.93 mK
+  q=1.00, alpha=-0.70: faint=3.51, 5%sub=3.74 (disc=5.13), resolved=1.12 mK | sky=5.25, +noise=5.73 mK
+  q=1.00, alpha=-0.60: faint=4.06, 5%sub=4.07 (disc=5.75), resolved=1.29 mK | sky=5.89, +noise=6.32 mK
+  q=0.62, alpha=-0.70: faint=3.51, 5%sub=3.60 (disc=5.02), resolved=6.48 mK | sky=8.20, +noise=8.52 mK
+  q=0.62, alpha=-0.60: faint=4.05, 5%sub=3.92 (disc=5.64), resolved=7.08 mK | sky=9.05, +noise=9.34 mK
+ATLAS 10" subtraction sensitivity (q=0.80, direct 1.75 GHz model):
+  Exp disk (2*r_1/2=Theta), a=-0.70 : faint=3.51, disc=5.07, resolved=1.82, +noise=5.86 mK
+  Exp disk (2*r_1/2=Theta), a=-0.60 : faint=4.05, disc=5.69, resolved=2.06, +noise=6.47 mK
+  Exp disk (FWHM=Theta),    a=-0.70 : faint=3.50, disc=4.86, resolved=5.64, +noise=7.79 mK
+  Exp disk (FWHM=Theta),    a=-0.60 : faint=4.04, disc=5.46, resolved=6.21, +noise=8.58 mK
+  Threshold 120 uJy/bm,     a=-0.70 : faint=3.21, disc=4.89, resolved=2.24, +noise=5.85 mK
+  Threshold 120 uJy/bm,     a=-0.60 : faint=3.67, disc=5.45, resolved=2.47, +noise=6.41 mK
+  Threshold 180 uJy/bm,     a=-0.70 : faint=3.76, disc=5.26, resolved=3.56, +noise=6.76 mK
+  Threshold 180 uJy/bm,     a=-0.60 : faint=4.37, disc=5.94, resolved=3.89, +noise=7.46 mK
+  ATLAS beam 8"/12" (8"),  a=-0.70  : faint=3.51, disc=5.09, resolved=4.68, +noise=7.29 mK
+  ATLAS beam 8"/12" (12"), a=-0.70  : faint=3.51, disc=5.09, resolved=1.94, +noise=5.92 mK
+
 Vernstrom+15 band-limited [1122.3, 4000] integrand quartiles: l25=1960, l50=2725, l75=3412
-Median C_ell^exc (1000<=ell<=4000): Cowie+23 Mosaic=6.738e-04, Quiet Field A=5.348e-04, Offringa+22 Field A=2.726e-05 K^2 sr
-Band-limited [1122.3, 4000] Vernstrom+15 (obs exc 3.4+-1.0 mK, tot 6.9+-0.22 mK):
-  Cowie+23 Mosaic: beta=-2.66: 18.39 mK (5.4x) | -2.60: 21.59 mK (6.4x) | -2.58: 22.78 mK (6.7x) | -2.44: 33.13 mK (9.7x)
-  Cowie+23 Mosaic [2000, 4000] (-2.60): 18.55 mK (5.5x)
-  Cowie+23 Quiet A: -2.66: 17.41 mK | -2.60: 20.45 mK
-  Offringa+22 Field A: -2.66: 5.52 mK | -2.60: 6.42 mK
+Median C_ell^exc (1000<=ell<=4000): Cowie+23 Mosaic=6.738e-04 (134.6 Jy^2 sr^-1), Quiet Field A=5.348e-04, Offringa+22 Field A=2.726e-05 K^2 sr (9.9 Jy^2 sr^-1)
+Band-limited Parseval lower bounds (RESTRICTED TO UNSUBTRACTED EMISSION, S_peak(10",1.75G) < 150 uJy/bm):
+  [1122.3, 4000] V15 (obs exc 3.4+-1.0 mK, 2sig<5.4 mK, tot 6.9+-0.22 mK):
+    Cowie+23 Mosaic (conditional refutation): b=-2.66: 18.39 mK (5.4x) | -2.60: 21.59 mK (6.4x) | -2.58: 22.78 mK (6.7x) | -2.44: 33.13 mK (9.7x)
+    Cowie+23 Mosaic [2000, 4000] (-2.60): 18.55 mK (5.5x) | Quiet A: 17.41-20.45 mK
+    Offringa+22 Field A (if 100% unsub new pop): b=-2.66: 5.52 mK (1.62x, 2.1sig) | -2.60: 6.42 mK (1.89x, 3.0sig)
+  [3564, 4000] Fomalont+88 4.86 GHz (95% UL <163.5 uK):
+    Cowie+23 Mosaic: 672.0-838.8 uK (4.11-5.13x) | Offringa+22 A: 188.2-232.8 uK (1.15-1.42x)
 
 Vernstrom+14/Condon+12 (3.02 GHz, 8" beam): C_T = 2093.7 K/(Jy/beam), total confusion sigma_c = 2.51 mK
-Interferometer-filtered W_ell = Theta(l-l_min)*<|B(l)|^2> (beta=-2.60, theta_s in [0", 60"]):
-  Vernstrom+15 (1.75 GHz, 150"x60", b>=30.6m) : C23=  28.0..  34.9 mK ( 8.2..10.3x) | O22=  8.3.. 10.4 mK (2.4..3.0x)
-  Condon+12/V14(3.02 GHz, 8", b>=35m)         : C23=  13.1.. 102.6 mK ( 5.2..40.8x) | O22=  3.9.. 30.4 mK (1.5..12.1x)
-  Fomalont+88  (4.86 GHz, 60", b>=35m)        : C23=2314.5..3606.3 uK (14.2..22.1x) | O22=686.1..1069.0 uK (4.2..6.5x)
-  Partridge+97 (8.40 GHz, 60", b>=35m)        : C23= 379.6.. 717.0 uK ( 7.0..13.2x) | O22=112.5..212.6 uK (2.1..3.9x)
-  Subrahm.+00  (8.70 GHz, 120", b>=30.6m)     : C23= 119.3.. 169.1 uK ( 3.1.. 4.4x) | O22= 35.4.. 50.1 uK (0.9..1.3x)
-  Subrahm.+00  (8.70 GHz, 120", proj>=20m)    : C23= 235.5.. 291.4 uK ( 6.2.. 7.6x) | O22= 69.8.. 86.4 uK (1.8..2.3x)
+Interferometer-filtered W_ell (RESTRICTED TO UNSUBTRACTED EMISSION, theta_s in [0", 60"]):
+  --- beta = -2.60 ---
+    Vernstrom+15 (1.75 GHz, 150"x60", b>=30.6m) : C23=  28.0..  34.9 mK ( 8.2..10.3x) | O22=  8.3.. 10.4 mK (2.4..3.0x)
+    Condon+12/V14(3.02 GHz, 8", b>=35m)         : C23=  13.1.. 102.6 mK ( 5.2..40.8x) | O22=  3.9.. 30.4 mK (1.5..12.1x)
+    Fomalont+88  (4.86 GHz, 60", b>=35m)        : C23=2314.5..3606.3 uK (14.2..22.1x) | O22=686.1..1069.0 uK (4.2..6.5x)
+    Partridge+97 (8.40 GHz, 60", b>=35m)        : C23= 379.6.. 717.0 uK ( 7.0..13.2x) | O22=112.5..212.6 uK (2.1..3.9x)
+    Subrahm.+00  (8.70 GHz, 120", b>=30.6m)     : C23= 119.3.. 169.1 uK ( 3.1.. 4.4x) | O22= 35.4.. 50.1 uK (0.9..1.3x)
+    Subrahm.+00  (8.70 GHz, 120", proj>=20m)    : C23= 235.5.. 291.4 uK ( 6.2.. 7.6x) | O22= 69.8.. 86.4 uK (1.8..2.3x)
+  --- beta = -2.66 ---
+    Vernstrom+15 (1.75 GHz, 150"x60", b>=30.6m) : C23=  23.8..  29.8 mK ( 7.0.. 8.8x) | O22=  7.1..  8.9 mK (2.1..2.6x)
+    Condon+12/V14(3.02 GHz, 8", b>=35m)         : C23=  10.8..  84.6 mK ( 4.3..33.7x) | O22=  3.2.. 25.3 mK (1.3..10.1x)
+    Fomalont+88  (4.86 GHz, 60", b>=35m)        : C23=1854.1..2889.0 uK (11.3..17.7x) | O22=554.6..864.1 uK (3.4..5.3x)
+    Partridge+97 (8.40 GHz, 60", b>=35m)        : C23= 294.3.. 555.9 uK ( 5.4..10.2x) | O22= 88.0..166.3 uK (1.6..3.1x)
+    Subrahm.+00  (8.70 GHz, 120", b>=30.6m)     : C23=  92.3.. 130.8 uK ( 2.4.. 3.4x) | O22= 27.6.. 39.1 uK (0.7..1.0x)
+    Subrahm.+00  (8.70 GHz, 120", proj>=20m)    : C23= 182.2.. 225.4 uK ( 4.8.. 5.9x) | O22= 54.5.. 67.4 uK (1.4..1.8x)
 
-Required spectral index beta_anis to evade GHz limits:
-  Cowie+23 Mosaic: V15 band-limited 2sig(<5.4mK): beta<=-3.12 | TOT(<7.34mK): beta<=-3.00 | V15(th=60"): beta<=-3.21 | F88(th=60",b>=35m): beta<=-3.32
-  Offringa+22 A:   V15(th=60",<5.4mK): beta<=-2.77 | F88(th=60",b>=35m): beta<=-3.00
-  Band-limited V15 tension with Fixsen+11 (-2.60+-0.04): 13.0 sigma; with Dowell+18 LWA1 (-2.66+-0.04): 11.5 sigma
-  Cauchy-Schwarz Cowie+23 Mosaic     : T_exc=208.9 K, S_eff(121M)=1.441 mJy, S_eff(1.75G)=289.5 uJy (10" peak @30"/60": 29.0/7.8 uJy), N_beam>=15.5
-  Cauchy-Schwarz Offringa+22 Field A : T_exc=142.8 K, S_eff(140M)=0.115 mJy, S_eff(1.75G)=25.3 uJy (10" peak @30"/60": 2.5/0.7 uJy), N_beam>=179.2
+Upper bounds on unsubtracted ARCADE 2 power fraction f_new (conservative full 2-sigma V15 limit <5.4 mK):
+  V15 band-lim (<5.4 mK):  C23 <= 6.3% (-2.60) / 8.6% (-2.66) | O22 <= 70.7% (-2.60) / 95.8% (-2.66)
+  V15 th=60" (<5.4 mK):   C23 <= 3.7% (-2.60) | O22 <= 42.5% (-2.60) / 57.5% (-2.66)
+  F88 th=60" (<163.5 uK): C23 <= 0.50% (-2.60) | O22 <= 5.7% (-2.60) / 8.7% (-2.66)
+  Quadrature check subtracting Sec. 1A known resolved sources (1.12-3.18 mK for q in [0.80,1.00]) from 5.4 mK -> headroom 4.37-5.28 mK:
+    V15 band-lim f_new: C23 <= 4.1-8.3% | O22 <= 46.2-91.7% (th=60": 27.8-55.1%)
+
+Required spectral index beta_anis to evade GHz limits (unsubtracted emission):
+  Cowie+23 Mosaic: V15 band-lim(<5.4mK): beta<=-3.12 | TOT(<7.34mK): beta<=-3.00 | V15(th=60"): beta<=-3.21 | F88(th=60"): beta<=-3.32
+  Offringa+22 A:   V15 band-lim(<5.4mK): beta<=-2.67 | V15(th=60"): beta<=-2.77 | F88(th=60"): beta<=-3.00
+  Conditional Cowie+23 band-limited V15 tension: 13.0 sigma (Fixsen+11) / 11.5 sigma (Dowell+18 LWA1)
+  Cauchy-Schwarz Cowie+23 Mosaic     : T_exc=208.9 K, S_eff(121M)=1.441 mJy, S_eff(1.75G)=289.5 uJy (10" peak @30"/60": 29.0/7.8 uJy), S_eff(4.86G)=156.9 uJy, N_beam>=15.5
+  Cauchy-Schwarz Offringa+22 Field A : T_exc=142.8 K, S_eff(140M)=0.115 mJy, S_eff(1.75G)=25.3 uJy (10" peak @30"/60": 2.5/0.7 uJy), S_eff(4.86G)=13.7 uJy, N_beam>=179.2
   FFT P(D) sigma_68/sigma_RMS (wide D_span=120, right-skewed):
     N=15.5:  mono=0.9939 (var=1.0000, skew=+0.24) | phi=1dex=0.9639 (var=1.0000, skew=+0.62) | phi=2dex=0.7415 (var=0.9741, skew=+4.74)
     N=179.2: phi=2dex=0.8762 (var=0.9947, skew=+2.14)
 
 ==============================================================================
-PART 2: INTERNAL LOFAR THRESHOLD-SCALING & CROSS-FIELD DIAGNOSTIC
+PART 2: INTERNAL LOFAR THRESHOLD-SCALING, FIELD B (3C 61.1) & FOV CUTOUTS
 ==============================================================================
-Field B (3C 61.1) / quiet-fields median = 3.18x (2.259e-03 vs 7.095e-04 K^2 sr)
-Offringa+22 -> Cowie+23 excess jump = 25.14x vs frequency scaling 2.17-2.21x => 11.37-11.58x non-frequency jump
+Field B (3C 61.1, sep=0.49 deg, PB=0.98) / quiet-fields median = 3.18x (2.259e-03 vs 7.095e-04 K^2 sr; dCl_B=1.549e-03; quiet std/mean=13.0%)
+Direct measurement of 3C 61.1 residual in Field B (3.8x3.8 deg, Omega=4.399e-03 sr): S_res = 1.17 Jy (IQR 1.09-1.28 Jy) = 2.92% (IQR 2.74-3.20%) of 40 Jy
+Offringa+22 -> Cowie+23 excess jump = 25.14x (6.784e-04 / 2.698e-05 K^2 sr; quiet A,C-G: 23.88x) vs frequency scaling 2.17-2.21x => 11.37-11.58x non-frequency jump
 Same-field Field A (6 -> 170 mJy) additive excess jump = 17.93x (5.284e-04 -> 9.475e-03 K^2 sr)
+Cowie+23 Fig. 10 concentric mosaic cutouts (3C 61.1 at 3.68 deg is outside 2.2-4.4 deg boxes):
+  2.2x2.2  deg: DT^2(2000) = 459.9 K^2 | med C_ell[1k-4k] = 7.905e-04 K^2 sr
+  3.3x3.3  deg: DT^2(2000) = 482.0 K^2 | med C_ell[1k-4k] = 7.552e-04 K^2 sr
+  4.4x4.4  deg: DT^2(2000) = 462.7 K^2 | med C_ell[1k-4k] = 7.151e-04 K^2 sr
+  6.8x6.8  deg: DT^2(2000) = 432.7 K^2 | med C_ell[1k-4k] = 7.194e-04 K^2 sr
+  8x8      deg: DT^2(2000) = 419.0 K^2 | med C_ell[1k-4k] = 7.439e-04 K^2 sr
+  10x10    deg: DT^2(2000) = 441.7 K^2 | med C_ell[1k-4k] = 7.703e-04 K^2 sr
 Field A (3.8x3.8 deg) 170 mJy point-source MC (5000 trials): mean=1.843e-03, std/mean=8.3%, p99=2.210e-03 << obs 1.538e-02 K^2 sr
 
 ==============================================================================
-PART 3: MANDAL+2021 LoTSS COUNTS, RESOLUTION BIAS & SENSITIVITY ANALYSIS
+PART 3: LOFAR APS PLAUSIBILITY BUDGET, CALIBRATION DIAGNOSTICS & SENSITIVITY
 ==============================================================================
-Calibration check (Franzen 5 mJy cutoff at 154 MHz -> 120.6 MHz): analytic=1.404e-05 vs Cowie+23 f9=1.427e-05 (ratio=1.016)
+Calibration check (Franzen 5 mJy cutoff at 154 -> 120.6 MHz): analytic=1.404e-05 vs Cowie+23 f9=1.427e-05 (ratio=1.016)
+Error-free WSClean pipeline amplification in Cowie+23 sims: f14(1.7 mJy)=3.45x | f9(5.5 mJy)=5.01x med (5.33x vs 5 mJy @ l=2000) | f13(170 mJy)=3.02x
+Cowie+23 Fig. 2 flux calibration vs TGSS-ADR1 (n=95): S_Cowie/S_TGSS med=1.193, std=0.460, MAD-sig=0.307, within +-10%=28.4%
+  Bright subset (S_TGSS>=1.5 Jy, n=33): med=1.092, MAD-sig=19.1%, RMS frac diff=28.7%
+Cowie+23 Fig. 3 astrometric offsets vs TGSS-ADR1 (n=95): med=3.90", mean=4.99", RMS=6.65", p90=9.38", max=32.12"
+
 Offringa+22 Field A (140 MHz) at ell=[1000, 2000, 3000, 4000]:
   Observed:                          [ 6.13 22.25 47.84 79.05] K^2
-  Mandal+21 fid (5.0 mJy, 20" beam): [ 6.31 21.95 43.01 68.32] K^2 ([102.9  98.7  89.9  86.4]% of obs — zero free params)
+  Mandal+21 fid (5.0 mJy, 20" beam): [ 6.31 21.95 43.01 68.32] K^2 ([102.9  98.7  89.9  86.4]% of obs — fiducial size model)
   Mandal+21 fid (1.7 mJy, raw):      [ 1.59  6.13 13.34 23.18] K^2 ([26.  27.5 27.9 29.3]%)
   Mandal+21 fid (1.7 mJy x 3.45x WSClean): [ 5.5  21.14 46.05 80.01] K^2 ([ 89.8  95.   96.3 101.2]%)
 Cowie+23 Field A 170 mJy (l=2000): obs=9404 K^2 | Mandal+res fid=6185 K^2 (65.8%), W90=7655 K^2 (81.4%)
-Cowie+23 NCP Mosaic (l=2000, obs=418.7 K^2):
-  Mandal+res (5.5 mJy flat)=48.6 K^2 | Spatially-averaged 7-pointing PB mosaic=76.5 K^2 (mean-S_thr 9.42 mJy approx=110.9 K^2)
-  DI amplitude residuals (5.5 mJy-10 Jy): 5%->189.5 K^2, 8%->485.2 K^2; (to 40 Jy): 5%->394.3 K^2; 3C 61.1 alone (2% in 8x8 deg)->104.7 K^2
+
+Cowie+23 NCP Mosaic Plausibility Budget (l=2000, obs=418.7 K^2):
+  Mandal+res (5.5 mJy flat)=48.6 K^2 | 7-pointing PB mosaic=76.5 K^2 (18.3% = 29.7 compact+PB + 46.8 res-bias; mean-S_thr 9.42 mJy approx=110.9 K^2)
+  Empirical Field B 3C 61.1 benchmark (2.92%) applied uniformly: 64.5 K^2 (to 10 Jy) / 134.2 K^2 (to 40 Jy)
+  Required combined (WSClean+DI) RMS residual to close remaining 342.2 K^2 gap: eps_eff = 6.72% (5.5 mJy-10 Jy) / 4.66% (to 40 Jy)
+  Error-free WSClean interaction (no double-counting; f9/f14 equiv bright resid = 7.9% / 2.8%):
+    Compact+PB x 3.02x (f13), res 1.0x  : base=136.5 K^2 (32.6%) -> addl eps_DI = 6.10% (10 Jy) / 4.23% (40 Jy)
+    Compact+PB x 5.01x (f9),  res 1.0x  : base=195.5 K^2 (46.7%) -> addl eps_DI = 5.43% (10 Jy) / 3.76% (40 Jy)
+    Full 76.5 K^2 x 3.02x (f13)         : base=231.0 K^2 (55.2%) -> addl eps_DI = 4.98% (10 Jy) / 3.45% (40 Jy)
+    Full 76.5 K^2 x 5.01x (f9)          : base=383.0 K^2 (91.5%) -> addl eps_DI = 2.17% (10 Jy) / 1.50% (40 Jy)
+  Illustrative DI residuals (5.5 mJy-10 Jy): 5%->189.5 K^2, 8%->485.2 K^2; (to 40 Jy): 5%->394.3 K^2
+  Mertens+2020 post-DD NCP C_ell (150-200 mK^2 sr @ 140 MHz) scaled to 120.6 MHz: 3.26e-04-4.34e-04 K^2 sr (vs Cowie quiet A-G 7.09e-04 K^2 sr)
 
 LOFAR Anisotropy Sensitivity Analysis:
-  (a) Source-size distribution & spectral-index sweep:
-    Mandal fid (q=0.80, k=1.0, a=-0.7)  : O22(l=1k..4k)=[102.9  98.7  89.9  86.4]% | C23_170(l=2k)= 65.8%
-    Steeper tail (q=1.00, k=1.0)        : O22(l=1k..4k)=[50.7 55.5 57.6 61.4]% | C23_170(l=2k)= 43.0%
-    Flatter tail (q=0.62, k=1.0)        : O22(l=1k..4k)=[494.4 300.5 196.7 150.3]% | C23_170(l=2k)= 91.3%
-    Compact sizes (q=0.80, k=0.75)      : O22(l=1k..4k)=[62.4 65.7 65.6 67.7]% | C23_170(l=2k)= 45.1%
-    Extended sizes (q=0.80, k=1.25)     : O22(l=1k..4k)=[177.7 152.9 126.1 112.1]% | C23_170(l=2k)= 86.0%
-    Windhorst90 (k=2", q=0.62)          : O22(l=1k..4k)=[231.4 146.6 109.2  95.2]% | C23_170(l=2k)= 81.4%
-    Spectral index a=-0.6 (fid size)    : O22(l=1k..4k)=[115.  108.8  97.7  92.5]% | C23_170(l=2k)= 68.1%
-    Spectral index a=-0.8 (fid size)    : O22(l=1k..4k)=[92.  89.5 82.9 80.9]% | C23_170(l=2k)= 64.1%
+  (a) Source-size distribution & spectral-index sweep (O22 5 mJy, C23 170 mJy, C23 5.5 mJy 7-pt PB mosaic):
+    Mandal fid (q=0.80, k=1.0, a=-0.7)  : O22=[102.9  98.7  89.9  86.4]% | C23_170= 65.8% | C23_mos= 76.5 K^2 (18.3%, gap=342.2, req eps=6.72%/10Jy, 4.66%/40Jy)
+    Steeper tail (q=1.00, k=1.0)        : O22=[50.7 55.5 57.6 61.4]% | C23_170= 43.0% | C23_mos= 38.1 K^2 ( 9.1%, gap=380.6, req eps=7.09%/10Jy, 4.91%/40Jy)
+    Flatter tail (q=0.62, k=1.0)        : O22=[494.4 300.5 196.7 150.3]% | C23_170= 91.3% | C23_mos=225.7 K^2 (53.9%, gap=193.0, req eps=5.05%/10Jy, 3.50%/40Jy)
+    Compact sizes (q=0.80, k=0.75)      : O22=[62.4 65.7 65.6 67.7]% | C23_170= 45.1%
+    Extended sizes (q=0.80, k=1.25)     : O22=[177.7 152.9 126.1 112.1]% | C23_170= 86.0%
+    Windhorst90 (k=2", q=0.62)          : O22=[231.4 146.6 109.2  95.2]% | C23_170= 81.4% | C23_mos=116.0 K^2 (27.7%, gap=302.7, req eps=6.32%/10Jy, 4.38%/40Jy)
+    Spectral index a=-0.6 (fid size)    : O22=[115.  108.8  97.7  92.5]% | C23_170= 68.1%
+    Spectral index a=-0.8 (fid size)    : O22=[92.  89.5 82.9 80.9]% | C23_170= 64.1%
   (b) DI amplitude floor vs astrometric-offset dipole residuals (5.5 mJy-10 Jy):
-    Amplitude floor eps= 2.0%: DT^2(1k..4k)=[  7.6  30.3  68.2 121.3] K^2 (slope ell^2.00)
-    Amplitude floor eps= 5.0%: DT^2(1k..4k)=[ 47.4 189.5 426.3 757.9] K^2 (slope ell^2.00)
-    Amplitude floor eps= 8.0%: DT^2(1k..4k)=[ 121.3  485.2 1091.4 1940.1] K^2 (slope ell^2.00)
-    Amplitude floor eps=10.0%: DT^2(1k..4k)=[ 189.6  758.1 1705.3 3031.5] K^2 (slope ell^2.00)
-    Astrometric RMS  1.0":   DT^2(1k..4k)=[ 0.2  3.6 18.  57. ] K^2 (slope ell^4.00)
-    Astrometric RMS  3.0":   DT^2(1k..4k)=[  2.   32.1 162.3 512.8] K^2 (slope ell^4.00)
-    Astrometric RMS  5.0":   DT^2(1k..4k)=[   5.6   89.1  450.6 1423.4] K^2 (slope ell^4.00)
-    Astrometric RMS 10.0":   DT^2(1k..4k)=[  22.3  355.9 1799.  5673.5] K^2 (slope ell^4.00)
+    Amplitude floor eps= 2.92%: DT^2(1k..4k)=[ 16.1  64.5 145.  257.8] K^2 (slope ell^2.00)
+    Amplitude floor eps= 5.00%: DT^2(1k..4k)=[ 47.4 189.5 426.3 757.9] K^2 (slope ell^2.00)
+    Amplitude floor eps= 6.72%: DT^2(1k..4k)=[  85.6  342.2  769.8 1368.4] K^2 (slope ell^2.00)
+    Amplitude floor eps= 8.00%: DT^2(1k..4k)=[ 121.3  485.2 1091.4 1940.1] K^2 (slope ell^2.00)
+    Astrometric RMS 1.00":   DT^2(1k..4k)=[ 0.2  3.6 18.  57. ] K^2 (slope ell^4.00)
+    Astrometric RMS 3.00":   DT^2(1k..4k)=[  2.   32.1 162.3 512.8] K^2 (slope ell^4.00)
+    Astrometric RMS 5.00":   DT^2(1k..4k)=[   5.6   89.1  450.6 1423.4] K^2 (slope ell^4.00)
+    Astrometric RMS 6.65":   DT^2(1k..4k)=[   9.9  157.5  796.7 2515.5] K^2 (slope ell^4.00)
 
 ==============================================================================
 PART 4: TODARELLO+2024 RE-EVALUATION & 2-HALO CLUSTERING SENSITIVITY
@@ -78,7 +143,7 @@ PART 4: TODARELLO+2024 RE-EVALUATION & 2-HALO CLUSTERING SENSITIVITY
 150 MHz: Tompkins+23 total=55.1 K, Mandal >5 mJy=25.1 K => sub-5 mJy=30.0 K
 140 MHz sub-5 mJy known sources = 36.2 K (3.01x Todarello+24's 12 K estimate)
   Fraction of Todarello+24 normalized excess (T_bts=150 K): 24.1% (EXCEEDS >=20% = 30 K floor!)
-  Fraction of total 140 MHz RSB: Fixsen+11=17.3%, Dowell+18=15.3%, Todarello Eq.1=14.4%
+  Fraction of total 140 MHz RSB (209.1-251.9 K): Fixsen+11=17.3%, Dowell+18=15.3%, Todarello Eq.1=14.4%
 2-halo linear fractional RMS sensitivity (Holder 2014 95% UL: <0.99% at 120" / <0.90% at 60"):
   Gaussian df/dz (z0=1,s=0.5)  | b=0.5 (dwarf min) : 120"=1.64% (1.66x) | 60"=1.40% (1.56x)
   Gaussian df/dz (z0=1,s=0.5)  | b=1.0 (fiducial)  : 120"=3.28% (3.32x) | 60"=2.81% (3.12x)
@@ -96,16 +161,16 @@ PART 4: TODARELLO+2024 RE-EVALUATION & 2-HALO CLUSTERING SENSITIVITY
 PART 5: MONOPOLE JOINT FIT, GALACTIC MARGINALIZATION & 2025-26 CONSTRAINTS
 ==============================================================================
 Tompkins+23 Table 6B weighted EBL fit: T_EBL = (0.3061+-0.0015) * (nu/GHz)^(-2.6826+-0.0050) K
-Multi-frequency monopole fits (exact Hessian 1-sigma errors & TR-beta correlation):
+Multi-frequency monopole fits (Hessian 1-sigma errors & TR-beta correlation):
   Fixsen+11 (+FIRAS, csc|b|): T0=2.7253+-0.0010 K, TR(1G)=1.291+-0.111 K, beta=-2.592+-0.035, rho=+0.472, chi2=15.76/11 (p=0.150)
-  Fixsen+11 (no FIRAS):       T0=2.7295+-0.0041 K, TR(1G)=1.215+-0.134 K, beta=-2.612+-0.041, rho=+0.648, chi2=14.60/10
-  Dowell+18 (All, csc|b|):    T0=2.7217+-0.0241 K, TR(310M)=30.34+-2.87 K, beta=-2.577+-0.055, rho=+0.836, chi2=9.80/12
-  Dowell+18 (LWA1 <100 MHz):  T0=2.7314+-0.0240 K, TR(310M)=28.85+-3.09 K, beta=-2.657+-0.069, rho=+0.853, chi2=3.16/10
+  Fixsen+11 (no FIRAS):       T0=2.7295+-0.0041 K, TR(1G)=1.215+-0.134 K, beta=-2.612+-0.041, rho=+0.648, chi2=14.60/10 (p=0.147)
+  Dowell+18 (All, csc|b|):    T0=2.7217+-0.0241 K, TR(310M)=30.34+-2.87 K, beta=-2.577+-0.055, rho=+0.836, chi2=9.80/12 (p=0.633)
+  Dowell+18 (LWA1 <100 MHz):  T0=2.7314+-0.0240 K, TR(310M)=28.85+-3.09 K, beta=-2.657+-0.069, rho=+0.853, chi2=3.16/10 (p=0.977)
   GALPROP+ARCADE (+FIRAS,zl): T0=2.7252+-0.0010 K, TR(1G)=1.151+-0.102 K, beta=-2.489+-0.050, rho=-0.019, chi2=16.64/13 (p=0.216)
 Spherical halo R_h/R_sun=1.8: csc|b| intercept a0=0.8304 T_GC (93.3% of halo monopole leaks into 'extragalactic' intercept)
 Spherical halo R_h/R_sun=2.1: csc|b| intercept a0=0.8782 T_GC (95.4% of halo monopole leaks into 'extragalactic' intercept)
 Spherical halo R_h/R_sun=2.4: csc|b| intercept a0=0.9081 T_GC (96.6% of halo monopole leaks into 'extragalactic' intercept)
-SC13 halo fit: 0.720*(nu/GHz)^-2.690 K -> at 3.20 GHz pole: 27.7 mK (beta=-2.55: 33.2 mK) vs ARCADE 2 above CMB+discrete (53.2+-10 mK) -> leaves 25.5 mK
+SC13 halo fit: 0.720*(nu/GHz)^-2.690 K (pole factor 0.879) -> at 3.20 GHz pole: 27.7 mK (beta=-2.55: 33.2 mK) vs ARCADE 2 above CMB+discrete (53.2+-10 mK, Tompkins=13.8 mK) -> leaves 25.5 mK (20.0 mK flattened)
 
 Joint Monopole + Tompkins+23 EBL + Galactic Halo Marginalization (Fixsen+11 + FIRAS):
   H_null (CMB + EBL only):                T0=2.7264 K, chi2=109.80/13
@@ -123,4 +188,4 @@ McKay+2025 (60-350 MHz GINAN): 150 MHz excess revised +17% -> 201+-24 K (3.65x T
 HERA z=8 21-cm limit (A_r < 31 at 78 MHz, 68% CL): T_exc(78 MHz) < 84.5 K (13.3% of Fixsen+11 / 11.3% of Dowell+18)
 Dhandha+2025 multi-wavelength 95% CI: T_rad(z=15) <= 47 K vs T_CMB(15)=43.6 K => excess <= 3.4 K (7.8% of CMB at z=15; subject to Dhandha+2026 SPH caveat)
 
-ALL VERIFICATION ASSERTIONS PASSED in 1.41 s.
+ALL VERIFICATION ASSERTIONS PASSED in 6.92 s.

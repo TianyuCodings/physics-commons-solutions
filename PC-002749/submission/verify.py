@@ -3,20 +3,24 @@
 Self-contained verification script for PC-002749 (PC-2749):
 "Mechanism of higher-temperature enhancement of spatial density modulation in a dipolar supersolid"
 
-Reproduces and checks all quantitative claims across 6 modules on Sohmen et al. (PRL 126, 233401, 2021)'s
-exact 164Dy trap omega_{x,y,z} = 2*pi*(36, 88, 141) Hz:
+Reproduces and checks every quantitative claim in SOLUTION.md across 6 modules on Sohmen et al.
+(PRL 126, 233401, 2021)'s exact 164Dy trap omega_{x,y,z} = 2*pi*(36, 88, 141) Hz:
   Module 0: Exact analytical & numerical benchmarks (Robinson polylog g_{3/2}, dE_th/dn = H_th,
-            isolated 2x-padded dipolar oblate-Gaussian energy, Rayleigh-Jeans HO-SPGPE equipartition)
-  Module 1: Pillar 1 — Aliasing-free isolated-trap 3D TeGPE along Sohmen Fig. 4, T=0 reference,
-            a_s pinning (85..91.5 a0), 3 published H_th prescriptions, equilibrium hysteresis,
-            and live 3-body-loss regression -d(ln Nc)/dt = Gamma_1 + L_3 <n^2>
+            isolated 2x-padded dipolar oblate-Gaussian energy, T-interpolated H_th accuracy,
+            and 1390-mode Rayleigh-Jeans HO-SPGPE equipartition)
+  Module 1: Pillar 1 — Isolated-trap 3D TeGPE along Sohmen Fig. 4, T=0 reference, full a_s-conditionality
+            sweep across 85(5) a0 at physical a_dd = 130.78 a0 (showing 90-110% holds only near fitted
+            a_s = 89.6 +/- 0.5 a0), 3 published H_th prescriptions, explicit periodic-box vs isolated and
+            epsilon_dd/Q_5 controls for Decay #21 & #22, equilibrium hysteresis, and live L_3 regression
   Module 2: Pillar 2 — Self-consistent 3D HFB with macroscopic trapped thermal cloud (4-level hierarchy:
-            tegpe_kck -> tegpe_trapped -> full_hfb_contact_only -> full_hfb + N_th=80k + in-situ masking)
+            tegpe_kck -> tegpe_trapped -> full_hfb_contact -> full_hfb + N_th=80k + in-situ masking)
+            plus HFB a_s-conditionality check at a_dd = 130.78 a0 (a_s = 85.0 vs 89.58 a0)
   Module 3: Pillar 3 — 3D trapped HO-Galerkin BdG excitation spectrum (Kohn dipole mode, f-sum rule,
             roton softening omega_rot(T), even/odd Higgs-Goldstone split, Debye-Waller attenuation,
             pre-transition thermal roton contrast M_fluc at Birth #5/#6, low-k Bogoliubov occupation)
-  Module 4: Pillar 4 — Nyquist-stable real-time 3D lossy TeGPE decay (conservative check, exact Sohmen
-            L_3 undamped decay, 14x upper-bound L_3 decay) + 3D HO-SPGPE C-region vs I-region & fast ramp
+  Module 4: Pillar 4 — Nyquist-stable real-time 3D lossy TeGPE decay (conservative, undamped & damped
+            exact Sohmen L_3, 14x upper-bound L_3) + 3D HO-SPGPE C-region vs I-region equilibrium AND
+            multi-seed time-dependent fast-ramp (ramping T(t): 148->112 nK and mu(t): -1.0->+6.8 E_0)
   Module 5: Pillar 5 — Exact ballistic 2D TOF bimodal-fit N_c subtraction bias (self-consistent 3D HFB
             thermal cloud at Birth #9 vs Death #23, 26 ms vs 35 ms invariance, t_h=1 ms unsaturated sign flip)
 
@@ -28,7 +32,6 @@ import os
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
-import sys
 import time
 import math
 import multiprocessing as mp
@@ -39,7 +42,7 @@ from scipy.integrate import quad
 from scipy.interpolate import PchipInterpolator, RegularGridInterpolator
 from scipy.linalg import eigh
 from scipy.optimize import least_squares
-from scipy.special import i0e, i1e, spence
+from scipy.special import spence
 
 # =============================================================================
 # Physical constants & Sohmen et al. (PRL 126, 233401, 2021) exact 164Dy setup
@@ -70,7 +73,7 @@ NK_PER_E0 = (E0 / KB) * 1e9  # 6.76693 nK
 
 # Digitized Sohmen et al. (2021) Fig. 4 dataset (extracted from vector PDF Fig4_newversion_v11p0.pdf
 # of arXiv:2101.06975, cross-checked with Sanchez-Baena et al. 2023 arXiv:2209.00335 Fig. 1b):
-# Tuple format: (idx, t_h_s, M_exp, sig_M, Nc, T_nK)
+# Tuple format: (t_h_s, M_exp, sig_M, Nc, T_nK)
 SOHMEN_FIG4 = {
     5:  (0.100, 0.1018, 0.0085,  5997, 122.7),
     6:  (0.125, 0.1199, 0.0072,  7522, 116.5),
@@ -273,7 +276,39 @@ class HthModel:
         return self.E_knots[idx] + dE
 
 
+class InterpHthT:
+    """Smooth T^{3/2}-linear interpolation of H_th(n; T) with fast dense s-LUT for evaporative ramps."""
+
+    def __init__(self, a_s_a0, a_dd_a0, T_knots, mode="sb_box"):
+        self.T_knots = np.asarray(T_knots, dtype=np.float64)
+        self.T32 = self.T_knots ** 1.5
+        self.models = [HthModel(a_s_a0, a_dd_a0, float(T), mode=mode) for T in self.T_knots]
+        self.s_lut = np.linspace(0.0, np.sqrt(1.0e22), 8001)
+        n_lut = self.s_lut ** 2
+        self.H_luts = np.array([m.H(n_lut) / E0 for m in self.models])
+
+    def H(self, n_SI, T_nK):
+        if T_nK <= self.T_knots[0]:
+            return self.models[0].H(n_SI)
+        if T_nK >= self.T_knots[-1]:
+            return self.models[-1].H(n_SI)
+        i = int(np.searchsorted(self.T_knots, T_nK)) - 1
+        w = (T_nK ** 1.5 - self.T32[i]) / (self.T32[i + 1] - self.T32[i])
+        return (1.0 - w) * self.models[i].H(n_SI) + w * self.models[i + 1].H(n_SI)
+
+    def get_lut_E0(self, T_nK):
+        if T_nK <= self.T_knots[0]:
+            return self.H_luts[0]
+        if T_nK >= self.T_knots[-1]:
+            return self.H_luts[-1]
+        i = int(np.searchsorted(self.T_knots, T_nK)) - 1
+        w = (T_nK ** 1.5 - self.T32[i]) / (self.T32[i + 1] - self.T32[i])
+        return (1.0 - w) * self.H_luts[i] + w * self.H_luts[i + 1]
+
+
 _KERNEL_MEM = {}
+_P2_SEED_MEM = {}
+_HTH_RAMP_888 = None
 
 
 def build_isolated_dipolar_unit_k(Nx, Ny, Nz, dx, dy, dz):
@@ -313,7 +348,7 @@ def build_isolated_dipolar_unit_k(Nx, Ny, Nz, dx, dy, dz):
 
 class Dipolar3D:
     def __init__(self, Nx=72, Ny=28, Nz=28, Lx_um=18.0, Ly_um=7.0, Lz_um=7.0,
-                 a_s_a0=AS_SB23, a_dd_a0=ADD_SB23, isolated=True):
+                 a_s_a0=AS_SB23, a_dd_a0=ADD_SB23, isolated=True, q5_approx=False):
         self.Nx, self.Ny, self.Nz = Nx, Ny, Nz
         self.shape = (Nx, Ny, Nz)
         self.isolated = isolated
@@ -322,7 +357,8 @@ class Dipolar3D:
         self.eps_dd = self.a_dd / self.a_s
         g_SI = 4.0 * np.pi * HBAR**2 * self.a_s / MASS_DY
         g_dd_SI = 4.0 * np.pi * HBAR**2 * self.a_dd / MASS_DY
-        gqu_SI = (32.0 / 3.0) * g_SI * np.sqrt(self.a_s**3 / np.pi) * Q5_exact(self.eps_dd)
+        q5_val = (1.0 + 1.5 * self.eps_dd**2) if q5_approx else Q5_exact(self.eps_dd)
+        gqu_SI = (32.0 / 3.0) * g_SI * np.sqrt(self.a_s**3 / np.pi) * q5_val
         self.g = g_SI / (E0 * L0**3)
         self.g_dd = g_dd_SI / (E0 * L0**3)
         self.gqu = gqu_SI / (E0 * L0**4.5)
@@ -357,13 +393,13 @@ class Dipolar3D:
             self._n_pad.fill(0.0)
             self._n_pad[: self.Nx, : self.Ny, : self.Nz] = n
             nk = fft.rfftn(self._n_pad, workers=1)
-            phi = fft.irfftn(self.U_dd_pad_k * nk, s=self.pad_shape, workers=1)
+            phi = fft.irfftn(self.U_dd_pad_k * nk, s=self.pad_shape, workers=1, overwrite_x=True)
             return phi[: self.Nx, : self.Ny, : self.Nz].copy()
-        return fft.irfftn(self.U_dd_k * fft.rfftn(n, workers=1), s=self.shape, workers=1)
+        return fft.irfftn(self.U_dd_k * fft.rfftn(n, workers=1), s=self.shape, workers=1, overwrite_x=True)
 
     def energy_and_grad(self, psi, Hth_model=None, V_ext_extra=None):
         n = psi**2
-        Tpsi = fft.irfftn(self.T_k * fft.rfftn(psi, workers=1), s=self.shape, workers=1)
+        Tpsi = fft.irfftn(self.T_k * fft.rfftn(psi, workers=1), s=self.shape, workers=1, overwrite_x=True)
         Phi_dd = self.dipolar_pot(n)
         n15 = n * np.sqrt(n)
         F = (
@@ -395,7 +431,7 @@ class Dipolar3D:
         F, Hpsi = self.energy_and_grad(psi, Hth_model, V_ext_extra)
         mu = float(np.sum(psi * Hpsi) * self.dV / Nc)
         g_cur = Hpsi - mu * psi
-        pg_cur = fft.irfftn(P_inv * fft.rfftn(g_cur, workers=1), s=self.shape, workers=1)
+        pg_cur = fft.irfftn(P_inv * fft.rfftn(g_cur, workers=1), s=self.shape, workers=1, overwrite_x=True)
         pg_cur -= (np.sum(psi * pg_cur) * self.dV / Nc) * psi
         d = -pg_cur
         g_pg_prev = float(np.sum(g_cur * pg_cur) * self.dV)
@@ -432,7 +468,7 @@ class Dipolar3D:
             psi, F, Hpsi = psi_try, F_try, Hpsi_try
             mu = float(np.sum(psi * Hpsi) * self.dV / Nc)
             g_new = Hpsi - mu * psi
-            pg_new = fft.irfftn(P_inv * fft.rfftn(g_new, workers=1), s=self.shape, workers=1)
+            pg_new = fft.irfftn(P_inv * fft.rfftn(g_new, workers=1), s=self.shape, workers=1, overwrite_x=True)
             pg_new -= (np.sum(psi * pg_new) * self.dV / Nc) * psi
             g_pg_new = float(np.sum(g_new * pg_new) * self.dV)
             y_pg = float(np.sum((g_new - g_cur) * pg_new) * self.dV)
@@ -511,8 +547,10 @@ class HOProjector3D:
 # Worker functions (top-level for pickle / fork compatibility)
 # =============================================================================
 def _worker_p1(args):
-    tag, Nc, T_nK, a_s, a_dd, mode = args
-    solver = Dipolar3D(Nx=72, Ny=28, Nz=28, Lx_um=18.0, Ly_um=7.0, Lz_um=7.0, a_s_a0=a_s, a_dd_a0=a_dd, isolated=True)
+    tag, Nc, T_nK, a_s, a_dd, mode, grid_cfg, isolated, q5_approx = args
+    Nx, Ny, Nz, Lx, Ly, Lz = grid_cfg
+    solver = Dipolar3D(Nx=Nx, Ny=Ny, Nz=Nz, Lx_um=Lx, Ly_um=Ly, Lz_um=Lz,
+                       a_s_a0=a_s, a_dd_a0=a_dd, isolated=isolated, q5_approx=q5_approx)
     hm = HthModel(a_s, a_dd, T_nK, mode=mode) if T_nK > 0.0 else None
     best = None
     for smod, sph in [(0.35, 0.0), (0.35, np.pi)]:
@@ -524,21 +562,21 @@ def _worker_p1(args):
     M30, _ = solver.axial_contrast(psi, 0.30)
     n = psi**2
     n2_avg = float(np.sum(n**3) * solver.dV / Nc * 1e36)  # SI m^-6
-    return dict(tag=tag, Nc=Nc, T_nK=T_nK, a_s=a_s, mode=mode, M=M, M30=M30, km=km, n2_avg=n2_avg, F=F, res=res)
+    rho1d = np.sum(n, axis=(1, 2)) * solver.dy * solver.dz / Nc
+    return dict(tag=tag, Nc=Nc, T_nK=T_nK, a_s=a_s, mode=mode, M=M, M30=M30, km=km,
+                n2_avg=n2_avg, F=F, peak=float(np.max(rho1d)), res=res)
 
 
 def _worker_hyst(args):
     T_nK, Nc_list = args
     solver = Dipolar3D(Nx=72, Ny=28, Nz=28, Lx_um=18.0, Ly_um=7.0, Lz_um=7.0, a_s_a0=AS_SB23, a_dd_a0=ADD_SB23, isolated=True)
     hm = HthModel(AS_SB23, ADD_SB23, T_nK, mode="sb_box")
-    # Ingoing sweep from unmodulated low-Nc BEC up
     psi_in = None
     in_map = {}
     for Nc in Nc_list:
         psi_in, F, _, _ = solver.solve_ground_state(Nc, Hth_model=hm, psi0=psi_in, seed_mod=0.01, maxiter=260, tol=1e-6)
         M, _ = solver.axial_contrast(psi_in)
         in_map[Nc] = (M, F)
-    # Outgoing sweep from modulated high-Nc supersolid down
     psi_out = None
     out_map = {}
     for Nc in reversed(Nc_list):
@@ -610,18 +648,22 @@ class HFBTable2D:
 
 
 def _worker_p2(args):
-    label, Nc, T_nK, level, Nth_ov = args
-    solver = Dipolar3D(Nx=72, Ny=28, Nz=28, Lx_um=18.0, Ly_um=7.0, Lz_um=7.0, a_s_a0=AS_SB23, a_dd_a0=ADD_SB23, isolated=True)
-    th_box = Dipolar3D(Nx=72, Ny=36, Nz=36, Lx_um=80.0, Ly_um=36.0, Lz_um=24.0, a_s_a0=AS_SB23, a_dd_a0=ADD_SB23, isolated=False)
-    tab = HFBTable2D(AS_SB23, ADD_SB23, T_nK)
+    label, Nc, T_nK, level, Nth_ov, a_s, a_dd = args
+    solver = Dipolar3D(Nx=72, Ny=28, Nz=28, Lx_um=18.0, Ly_um=7.0, Lz_um=7.0, a_s_a0=a_s, a_dd_a0=a_dd, isolated=True)
+    th_box = Dipolar3D(Nx=72, Ny=36, Nz=36, Lx_um=80.0, Ly_um=36.0, Lz_um=24.0, a_s_a0=a_s, a_dd_a0=a_dd, isolated=False)
+    tab = HFBTable2D(a_s, a_dd, T_nK)
     kBT_E0 = (KB * T_nK * 1e-9) / E0
     lam_um = tab.lam_dB / L0
-    hm_kck = HthModel(AS_SB23, ADD_SB23, T_nK, mode="kck_extrap")
-    psi, F_b, mu = None, 1e99, 0.0
-    for sm, sp in [(0.0, 0.0), (0.35, 0.0), (0.35, np.pi)]:
-        p, F, m, _ = solver.solve_ground_state(Nc, Hth_model=hm_kck, seed_mod=sm, seed_phase=sp, maxiter=240, tol=1e-6)
-        if F < F_b:
-            psi, F_b, mu = p, F, m
+    seed_key = (Nc, T_nK, a_s, a_dd)
+    if seed_key in _P2_SEED_MEM:
+        psi, mu = _P2_SEED_MEM[seed_key][0].copy(), _P2_SEED_MEM[seed_key][1]
+    else:
+        hm_kck = HthModel(a_s, a_dd, T_nK, mode="kck_extrap")
+        psi, F_b, mu = None, 1e99, 0.0
+        for sm, sp in [(0.35, 0.0), (0.35, np.pi)]:
+            p, F, m, _ = solver.solve_ground_state(Nc, Hth_model=hm_kck, seed_mod=sm, seed_phase=sp, maxiter=240, tol=1e-6)
+            if F < F_b:
+                psi, F_b, mu = p, F, m
     pts_fine = np.stack([solver.X.ravel(), solver.Y.ravel(), solver.Z.ravel()], axis=-1)
     pts_big = np.stack([th_box.X.ravel(), th_box.Y.ravel(), th_box.Z.ravel()], axis=-1)
 
@@ -710,7 +752,7 @@ def _worker_p3(args):
     V_minus = V_eff - mu
     W_loc = 2.0 * n0 * (solver.g + 1.5 * solver.gqu * np.sqrt(n0) + dH_dn)
 
-    # 3D HO-Galerkin basis in (y-even, z-even) sector (E_cut = 16.0 E0, ~880 modes, matching full 96x36x36 BdG!)
+    # 3D HO-Galerkin basis in (y-even, z-even) sector (E_cut = 16.0 E0, ~880 modes)
     phix = ho_1d_basis(solver.x, WX, 34)
     phiy = ho_1d_basis(solver.y, WY, 10)
     phiz = ho_1d_basis(solver.z, WZ, 8)
@@ -735,7 +777,7 @@ def _worker_p3(args):
     LQp = np.empty_like(Qp)
     for j in range(M_dim):
         v = Qp[:, j].reshape(solver.shape)
-        Tv = fft.irfftn(solver.T_k * fft.rfftn(v, workers=1), s=solver.shape, workers=1)
+        Tv = fft.irfftn(solver.T_k * fft.rfftn(v, workers=1), s=solver.shape, workers=1, overwrite_x=True)
         lm = Tv + V_minus * v
         lp = lm + W_loc * v + 2.0 * psi0 * solver.dipolar_pot(psi0 * v)
         LQm[:, j] = lm.ravel()
@@ -814,7 +856,7 @@ def _worker_p3(args):
 
 
 def _worker_p4_loss(args):
-    name, L3_SI, G1_SI, dur_s = args
+    name, L3_SI, G1_SI, gamma, dur_s = args
     solver = Dipolar3D(Nx=56, Ny=22, Nz=22, Lx_um=17.5, Ly_um=6.6, Lz_um=6.6, a_s_a0=AS_SB23, a_dd_a0=ADD_SB23, isolated=True)
     hm = HthModel(AS_SB23, ADD_SB23, 81.7, mode="sb_box")
     psi0, F0 = None, 1e99
@@ -827,16 +869,27 @@ def _worker_p4_loss(args):
     kz = 2 * np.pi * fft.fftfreq(solver.Nz, d=solver.dz)
     KX, KY, KZ = np.meshgrid(kx, ky, kz, indexing="ij")
     T_k = (HBAR**2 / (2.0 * MASS_DY * L0**2 * E0)) * (KX**2 + KY**2 + KZ**2)
-    dt_tau = 0.015  # strictly below Nyquist limit!
-    expT = np.exp(-0.5j * T_k * dt_tau)
+    dt_tau = 0.015  # strictly below Nyquist limit
+    expT = np.exp(-0.5j * (1.0 - 1j * gamma) * T_k * dt_tau)
     psi = psi0.astype(np.complex128).copy()
     L3_d, G1_d = L3_SI * 1e36 / WZ, G1_SI / WZ
     for _ in range(int(dur_s * WZ / dt_tau)):
-        psi = fft.ifftn(expT * fft.fftn(psi, workers=1), workers=1)
+        if gamma > 0.0:
+            # Target norm after explicit 3-body & 1-body loss step; re-preserve norm across damping step
+            n_pre = np.abs(psi) ** 2
+            N_pre = float(np.sum(n_pre) * solver.dV)
+            dN_loss = float(np.sum((L3_d * n_pre**2 + G1_d) * n_pre) * solver.dV * dt_tau)
+            N_target = max(N_pre - dN_loss, 1.0)
+        psi = fft.ifftn(expT * fft.fftn(psi, workers=1), workers=1, overwrite_x=True)
         n = np.abs(psi) ** 2
         V = solver.V_trap + solver.g * n + solver.dipolar_pot(n) + solver.gqu * (n * np.sqrt(n)) + hm.H(n * 1e18) / E0
-        psi *= np.exp((-1j * V - 0.5 * (L3_d * n**2 + G1_d)) * dt_tau)
-        psi = fft.ifftn(expT * fft.fftn(psi, workers=1), workers=1)
+        if gamma > 0.0:
+            psi *= np.exp(-1j * (1.0 - 1j * gamma) * V * dt_tau)
+        else:
+            psi *= np.exp((-1j * V - 0.5 * (L3_d * n**2 + G1_d)) * dt_tau)
+        psi = fft.ifftn(expT * fft.fftn(psi, workers=1), workers=1, overwrite_x=True)
+        if gamma > 0.0:
+            psi *= np.sqrt(N_target / (np.sum(np.abs(psi) ** 2) * solver.dV))
     Nc1 = float(np.sum(np.abs(psi) ** 2) * solver.dV)
     M_dyn, _ = solver.axial_contrast(psi)
     pe, Fe = None, 1e99
@@ -849,7 +902,8 @@ def _worker_p4_loss(args):
 
 
 def _worker_p4_spgpe(args):
-    name, T_nK, mu_val, a_s, use_Hth, seed = args
+    """Constant-(T, mu) equilibrium 3D HO-SPGPE worker."""
+    name, T_nK, mu_val, a_s, use_Hth, dur_s, seed = args
     rng = np.random.default_rng(seed)
     solver = Dipolar3D(Nx=72, Ny=32, Nz=24, Lx_um=26.0, Ly_um=11.0, Lz_um=8.0, a_s_a0=a_s, a_dd_a0=ADD_SB23, isolated=True)
     proj = HOProjector3D(solver, E_cut_E0=11.0)
@@ -858,23 +912,79 @@ def _worker_p4_spgpe(args):
     dt_s = dt_tau / WZ
     kBT = (KB * T_nK * 1e-9) / E0
     expH0 = np.exp(-0.5j * (1.0 - 1j * gamma) * (proj.E_ho - mu_val) * dt_tau) * proj.mask
-    hm = HthModel(a_s, ADD_SB23, T_nK, mode="sb_box") if use_Hth else None
+    amp = np.sqrt(gamma * kBT * dt_tau) * proj.mask
+    if use_Hth:
+        hm = HthModel(a_s, ADD_SB23, T_nK, mode="sb_box")
+        s_lut = np.linspace(0.0, np.sqrt(1.0e22), 8001)
+        H_lut_E0 = hm.H(s_lut ** 2) / E0
+    else:
+        s_lut = H_lut_E0 = None
     c = np.zeros_like(proj.E_ho, dtype=np.complex128)
     c[0, 0, 0] = 95.0
-    n_steps = int(0.18 / dt_s)
-    NCs, Ms = [], []
+    n_steps = int(dur_s / dt_s)
+    n_burn = int(0.10 / dt_s)
+    NCs, Nlows, Ms = [], [], []
+    low_mask = proj.E_ho <= 4.0
     for s in range(n_steps):
         psi = proj.from_ho(expH0 * c)
         n = np.abs(psi) ** 2
         V = solver.g * n + solver.dipolar_pot(n) + solver.gqu * (n * np.sqrt(n))
-        if hm is not None:
-            V = V + hm.H(n * 1e18) / E0
+        if H_lut_E0 is not None:
+            V = V + np.interp(np.sqrt(n) * 1e9, s_lut, H_lut_E0)
         psi *= np.exp(-1j * (1.0 - 1j * gamma) * V * dt_tau)
-        c = expH0 * proj.to_ho(psi) + np.sqrt(gamma * kBT * dt_tau) * proj.mask * (rng.standard_normal(c.shape) + 1j * rng.standard_normal(c.shape))
-        if s >= int(0.10 / dt_s) and s % 35 == 0:
-            NCs.append(float(np.sum(np.abs(c) ** 2)))
+        c = expH0 * proj.to_ho(psi) + amp * (rng.standard_normal(c.shape) + 1j * rng.standard_normal(c.shape))
+        if s >= n_burn and s % 35 == 0:
+            p2 = np.abs(c) ** 2
+            NCs.append(float(np.sum(p2)))
+            Nlows.append(float(np.sum(p2[low_mask])))
             Ms.append(solver.axial_contrast(proj.from_ho(c))[0])
-    return dict(name=name, NC=float(np.mean(NCs)), M=float(np.mean(Ms)), M_std=float(np.std(Ms)))
+    return dict(name=name, seed=seed, mu=mu_val, NC=float(np.mean(NCs)), Nlow=float(np.mean(Nlows)),
+                M=float(np.mean(Ms)), M_std=float(np.std(Ms)))
+
+
+def _worker_p4_spgpe_ramp(args):
+    """Genuine time-dependent fast-ramp 3D HO-SPGPE: ramps T(t): 148->112 nK & mu(t): -1.0->+6.8 E_0."""
+    tag, mu_end, t_ramp_s, t_hold_s, seed = args
+    rng = np.random.default_rng(seed)
+    solver = Dipolar3D(Nx=72, Ny=32, Nz=24, Lx_um=26.0, Ly_um=11.0, Lz_um=8.0, a_s_a0=AS_SB23, a_dd_a0=ADD_SB23, isolated=True)
+    proj = HOProjector3D(solver, E_cut_E0=11.0)
+    gamma, dt_tau = 0.020, 0.035
+    dt_s = dt_tau / WZ
+    T0, mu0, T_end = 148.0, -1.0, 112.0
+    n_th = int(0.04 / dt_s)
+    n_rmp = int(t_ramp_s / dt_s)
+    n_hld = int(t_hold_s / dt_s)
+    kBT0 = (KB * T0 * 1e-9) / E0
+    var0 = np.where(proj.mask > 0.5, kBT0 / np.maximum(proj.E_ho - mu0, 0.1), 0.0)
+    c = np.sqrt(0.5 * var0) * (rng.standard_normal(proj.E_ho.shape) + 1j * rng.standard_normal(proj.E_ho.shape))
+    expH0 = amp = H_lut_cur = None
+    s_lut = _HTH_RAMP_888.s_lut
+    T_cur = T0
+    low_mask = proj.E_ho <= 4.0
+    traj = []
+    for s in range(n_th + n_rmp + n_hld):
+        if s == 0 or (n_th <= s <= n_th + n_rmp and (s - n_th) % 20 == 0) or s == n_th + n_rmp:
+            if s < n_th:
+                T_cur, mu_cur = T0, mu0
+            elif s < n_th + n_rmp:
+                frac = (s - n_th) / float(n_rmp)
+                T_cur = T0 + frac * (T_end - T0)
+                mu_cur = mu0 + frac * (mu_end - mu0)
+            else:
+                T_cur, mu_cur = T_end, mu_end
+            kBT = (KB * T_cur * 1e-9) / E0
+            expH0 = np.exp(-0.5j * (1.0 - 1j * gamma) * (proj.E_ho - mu_cur) * dt_tau) * proj.mask
+            amp = np.sqrt(gamma * kBT * dt_tau) * proj.mask
+            H_lut_cur = _HTH_RAMP_888.get_lut_E0(T_cur)
+        psi = proj.from_ho(expH0 * c)
+        n = np.abs(psi) ** 2
+        V = solver.g * n + solver.dipolar_pot(n) + solver.gqu * (n * np.sqrt(n)) + np.interp(np.sqrt(n) * 1e9, s_lut, H_lut_cur)
+        psi *= np.exp(-1j * (1.0 - 1j * gamma) * V * dt_tau)
+        c = expH0 * proj.to_ho(psi) + amp * (rng.standard_normal(c.shape) + 1j * rng.standard_normal(c.shape))
+        if s >= n_th and (s - n_th) % 50 == 0:
+            p2 = np.abs(c) ** 2
+            traj.append(((s - n_th) * dt_s, T_cur, float(np.sum(p2)), float(np.sum(p2[low_mask])), solver.axial_contrast(proj.from_ho(c))[0]))
+    return dict(tag=tag, seed=seed, traj=np.asarray(traj, dtype=np.float64))
 
 
 def _worker_p5(args):
@@ -975,25 +1085,26 @@ def _worker_p5(args):
 # Main verification suite
 # =============================================================================
 def main():
+    global _HTH_RAMP_888
     t_all = time.time()
     n_workers = min(8, os.cpu_count() or 4)
     ctx = mp.get_context("fork") if hasattr(os, "fork") else mp.get_context()
     print(f"=== PC-002749 VERIFICATION SUITE (workers={n_workers}) ===", flush=True)
 
-    # Pre-build shared isolated dipolar kernels ONCE in parent (inherited zero-copy by fork workers!)
+    # Pre-build shared isolated dipolar kernels & ramp H_th interpolator ONCE in parent (zero-copy fork)
     t0 = time.time()
     build_isolated_dipolar_unit_k(72, 28, 28, 18.0 / 72, 7.0 / 28, 7.0 / 28)
     build_isolated_dipolar_unit_k(72, 28, 28, 19.2 / 72, 7.2 / 28, 7.2 / 28)
     build_isolated_dipolar_unit_k(56, 22, 22, 17.5 / 56, 6.6 / 22, 6.6 / 22)
     build_isolated_dipolar_unit_k(72, 32, 24, 26.0 / 72, 11.0 / 32, 8.0 / 24)
-    print(f"[Init] Isolated 2x-padded 3D dipolar kernels built in {time.time()-t0:.2f} s", flush=True)
+    _HTH_RAMP_888 = InterpHthT(AS_SB23, ADD_SB23, np.linspace(112.0, 148.0, 13), mode="sb_box")
+    print(f"[Init] Isolated 2x-padded 3D dipolar kernels & ramp H_th table built in {time.time()-t0:.2f} s", flush=True)
 
     # -------------------------------------------------------------------------
     # MODULE 0: Exact Analytical & Numerical Benchmarks
     # -------------------------------------------------------------------------
     t0 = time.time()
     print("\n--- MODULE 0: EXACT ANALYTICAL & NUMERICAL BENCHMARKS ---", flush=True)
-    # 0a. Robinson polylog_32 vs exact quad integral
     max_g32_err = 0.0
     for a in [1e-5, 1e-3, 0.05, 0.12, 0.1625, 0.25, 1.0, 4.0]:
         ex = (2.0 / np.sqrt(np.pi)) * quad(lambda x: np.sqrt(x) / (np.exp(x + a) - 1.0), 0.0, 100.0, epsabs=1e-13, epsrel=1e-12)[0]
@@ -1001,7 +1112,6 @@ def main():
         max_g32_err = max(max_g32_err, err)
     assert max_g32_err < 1e-9, f"polylog_32 error too large: {max_g32_err}"
 
-    # 0b. Exact antiderivative dE_th/dn == H_th(n) across all 3 prescriptions
     max_antideriv_err = 0.0
     for mode in ("sb_box", "kck_extrap", "aybar_exact"):
         hm = HthModel(AS_SB23, ADD_SB23, 112.0, mode=mode)
@@ -1012,7 +1122,12 @@ def main():
         max_antideriv_err = max(max_antideriv_err, err)
     assert max_antideriv_err < 1e-8, f"antiderivative error: {max_antideriv_err}"
 
-    # 0c. Analytic dipolar Gaussian oblate benchmark (kappa = R_rho / R_z = 2.0)
+    # Verify T^{3/2}-interpolation of H_th at off-knot midpoint T = 128.5 nK vs exact HthModel
+    hm_128 = HthModel(AS_SB23, ADD_SB23, 128.5, mode="sb_box")
+    n_tcheck = np.geomspace(1e18, 2e21, 20)
+    t_interp_err = float(np.max(np.abs(_HTH_RAMP_888.H(n_tcheck, 128.5) - hm_128.H(n_tcheck)) / np.maximum(hm_128.H(n_tcheck), 1e-50)))
+    assert t_interp_err < 2e-3, f"T-interp H_th error too large: {t_interp_err}"
+
     s_g = Dipolar3D(Nx=72, Ny=28, Nz=28, Lx_um=18.0, Ly_um=7.0, Lz_um=7.0, a_s_a0=AS_SB23, a_dd_a0=ADD_SB23, isolated=True)
     kappa = 2.0
     sz_g = 0.55; sr_g = kappa * sz_g
@@ -1025,7 +1140,6 @@ def main():
     rel_dip = abs(f_num - f_exact) / abs(f_exact)
     assert rel_dip < 3e-3, f"dipolar Gaussian rel err: {rel_dip}"
 
-    # 0d. Exact Rayleigh-Jeans equipartition in non-interacting 3D HO-SPGPE (1390 modes)
     s_rj = Dipolar3D(Nx=72, Ny=32, Nz=24, Lx_um=26.0, Ly_um=11.0, Lz_um=8.0, isolated=True)
     proj_rj = HOProjector3D(s_rj, E_cut_E0=11.0)
     kBT_rj = (KB * 112.0 * 1e-9) / E0
@@ -1047,40 +1161,55 @@ def main():
 
     print(f"  polylog_32 max rel err vs quad : {max_g32_err:.2e} (< 1e-9 PASS)")
     print(f"  dE_th/dn = H_th max rel err    : {max_antideriv_err:.2e} (< 1e-8 PASS)")
+    print(f"  Ramp H_th(T=128.5nK) interp err: {t_interp_err:.2e} (< 2e-3 PASS)")
     print(f"  Oblate Gaussian f(kappa=2)     : num={f_num:.5f} vs exact={f_exact:.5f} (rel={rel_dip:.4f} PASS)")
     print(f"  HO-SPGPE Rayleigh-Jeans ({proj_rj.n_modes}m): {rj_ratio:.4f} (exact 1.0000 PASS) [{time.time()-t0:.1f}s]", flush=True)
 
     # -------------------------------------------------------------------------
-    # MODULE 1: Pillar 1 — Isolated-Trap 3D TeGPE, Sensitivity, Hysteresis & L3 Fit
+    # MODULE 1: Pillar 1 — Isolated-Trap 3D TeGPE, a_s-Conditionality,
+    #           Periodic-Box & Parameter Controls (#21/#22), Hysteresis & L_3
     # -------------------------------------------------------------------------
     t0 = time.time()
-    print("\n--- MODULE 1: PILLAR 1 (ISOLATED-TRAP 3D TeGPE, a_s/H_th SENSITIVITY, HYSTERESIS & L_3) ---", flush=True)
+    print("\n--- MODULE 1: PILLAR 1 (3D TeGPE, a_s CONDITIONALITY, BOX/PARAM CONTROLS, HYSTERESIS & L_3) ---", flush=True)
+    G_STD = (72, 28, 28, 18.0, 7.0, 7.0)
     p1_jobs = []
-    # Main SB23 trajectory points (birth + plateau + full decay tail for live L3 regression!)
+    # Main SB23 eps_dd = 1.460 trajectory (birth + plateau + full decay tail for live L_3 regression)
     for idx in [5, 6, 7, 9, 15, 19, 20, 21, 22, 23, 24, 25, 26]:
-        th, _, _, Nc, T = SOHMEN_FIG4[idx]
-        p1_jobs.append((f"sb23_#{idx}", Nc, T, AS_SB23, ADD_SB23, "sb_box"))
+        _, _, _, Nc, T = SOHMEN_FIG4[idx]
+        p1_jobs.append((f"sb23_#{idx}", Nc, T, AS_SB23, ADD_SB23, "sb_box", G_STD, True, False))
     # T = 0 reference at #9 and #23
-    p1_jobs.append(("T0_#9",  SOHMEN_FIG4[9][3],  0.0, AS_SB23, ADD_SB23, "sb_box"))
-    p1_jobs.append(("T0_#23", SOHMEN_FIG4[23][3], 0.0, AS_SB23, ADD_SB23, "sb_box"))
-    # a_s pinning scan at exact 164Dy a_dd = 130.78 a0 & H_th prescription comparison
-    for a_s in [85.0, 88.0, 89.58, 90.5, 91.5]:
-        p1_jobs.append((f"as{a_s}_#9",  SOHMEN_FIG4[9][3],  SOHMEN_FIG4[9][4],  a_s, ADD_164DY_A0, "sb_box"))
-        p1_jobs.append((f"as{a_s}_#23", SOHMEN_FIG4[23][3], SOHMEN_FIG4[23][4], a_s, ADD_164DY_A0, "sb_box"))
+    p1_jobs.append(("T0_#9",  SOHMEN_FIG4[9][3],  0.0, AS_SB23, ADD_SB23, "sb_box", G_STD, True, False))
+    p1_jobs.append(("T0_#23", SOHMEN_FIG4[23][3], 0.0, AS_SB23, ADD_SB23, "sb_box", G_STD, True, False))
+    # Full a_s-conditionality sweep across Sohmen's 85(5) a0 at exact 164Dy a_dd = 130.78 a0
+    AS_SWEEP = [85.0, 87.0, 88.0, 89.0, 89.58, 90.0, 90.5, 91.5]
+    for a_s in AS_SWEEP:
+        p1_jobs.append((f"as{a_s}_#9",  SOHMEN_FIG4[9][3],  SOHMEN_FIG4[9][4],  a_s, ADD_164DY_A0, "sb_box", G_STD, True, False))
+        p1_jobs.append((f"as{a_s}_#23", SOHMEN_FIG4[23][3], SOHMEN_FIG4[23][4], a_s, ADD_164DY_A0, "sb_box", G_STD, True, False))
+    # H_th prescription comparison at fitted a_s = 89.58 a0
     for mode in ("kck_extrap", "aybar_exact"):
-        p1_jobs.append((f"{mode}_#9",  SOHMEN_FIG4[9][3],  SOHMEN_FIG4[9][4],  89.58, ADD_164DY_A0, mode))
-        p1_jobs.append((f"{mode}_#23", SOHMEN_FIG4[23][3], SOHMEN_FIG4[23][4], 89.58, ADD_164DY_A0, mode))
+        p1_jobs.append((f"{mode}_#9",  SOHMEN_FIG4[9][3],  SOHMEN_FIG4[9][4],  89.58, ADD_164DY_A0, mode, G_STD, True, False))
+        p1_jobs.append((f"{mode}_#23", SOHMEN_FIG4[23][3], SOHMEN_FIG4[23][4], 89.58, ADD_164DY_A0, mode, G_STD, True, False))
+    # Explicit Periodic-Box vs Isolated & Physical-Parameter Controls for Decay #21 and #22 (Request 2)
+    for idx in [21, 22]:
+        _, _, _, Nc, T = SOHMEN_FIG4[idx]
+        p1_jobs.append((f"per7_#{idx}",    Nc, T, AS_SB23, ADD_SB23, "sb_box", (72, 28, 28, 18.0, 7.0, 7.0),   False, False))
+        p1_jobs.append((f"per10_#{idx}",   Nc, T, AS_SB23, ADD_SB23, "sb_box", (72, 40, 40, 18.0, 10.0, 10.0), False, False))
+        p1_jobs.append((f"per12_#{idx}",   Nc, T, AS_SB23, ADD_SB23, "sb_box", (72, 48, 48, 18.0, 12.0, 12.0), False, False))
+        p1_jobs.append((f"iso89_#{idx}",   Nc, T, 89.00,   ADD_164DY_A0, "sb_box", G_STD, True, False))
+        p1_jobs.append((f"isoQ5a_#{idx}",  Nc, T, AS_SB23, ADD_SB23, "sb_box", G_STD, True, True))
 
     with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx) as ex:
+        # Submit the longer hysteresis sweeps and larger periodic-box jobs FIRST for optimal scheduling
         fut_hyst = [ex.submit(_worker_hyst, h_arg) for h_arg in [
             (112.0, [7500, 9500, 11121, 13500, 15500]),
             (68.5,  [9500, 11218, 13000, 14500, 15500, 16500]),
         ]]
-        fut_p1 = [ex.submit(_worker_p1, j) for j in p1_jobs]
+        p1_sorted = sorted(p1_jobs, key=lambda j: j[6][1] * j[6][2], reverse=True)
+        fut_p1 = [ex.submit(_worker_p1, j) for j in p1_sorted]
         p1_res = {f.result()["tag"]: f.result() for f in fut_p1}
         hyst_res = [f.result() for f in fut_hyst]
 
-    print("  [Sohmen Fig. 4 key points at SB23 eps_dd=1.460 (isolated 72x28x28)]:")
+    print("  [Sohmen Fig. 4 key points at fitted eps_dd=1.460 (SB23 a_s=88.82, a_dd=129.67 a0; isolated 72x28x28)]:")
     for idx in [5, 6, 7, 9, 15, 20, 21, 22, 23]:
         r = p1_res[f"sb23_#{idx}"]
         th, mexp, sm, Nc, T = SOHMEN_FIG4[idx]
@@ -1088,21 +1217,42 @@ def main():
     dM_T0 = p1_res["T0_#9"]["M"] - p1_res["T0_#23"]["M"]
     dM_sb = p1_res["sb23_#9"]["M"] - p1_res["sb23_#23"]["M"]
     dM_sb30 = p1_res["sb23_#9"]["M30"] - p1_res["sb23_#23"]["M30"]
-    print(f"  Matched Nc~1.12e4 contrast difference (#9 - #23): T=0 -> {dM_T0:+.4f} | TeGPE -> {dM_sb:+.4f} (PSF30 {dM_sb30:+.4f}, exp +0.3563)")
+    print(f"  Matched Nc~1.12e4 contrast gap (#9 - #23) at fitted eps=1.460: T=0 -> {dM_T0:+.4f} | TeGPE -> {dM_sb:+.4f} (PSF30 {dM_sb30:+.4f}, exp +0.3563)")
     assert abs(dM_T0) < 0.005, f"T=0 contrast difference should vanish: {dM_T0}"
     assert 0.35 < dM_sb < 0.50 and 0.30 < dM_sb30 < 0.42
-    assert p1_res["sb23_#22"]["M"] < 0.03, "Decay #22 must be unmodulated BEC in isolated trap!"
-    assert 0.20 < p1_res["sb23_#21"]["M30"] < 0.28
 
-    print("  [a_s pinning (a_dd=130.78 a0) & H_th prescription sensitivity at #9 vs #23]:")
-    for a_s in [85.0, 88.0, 89.58, 90.5, 91.5]:
+    print("  [Scattering-length conditionality sweep at physical 164Dy a_dd=130.78 a0 (exp a_s=85(5) a0)]:")
+    for a_s in AS_SWEEP:
         r9, r23 = p1_res[f"as{a_s}_#9"], p1_res[f"as{a_s}_#23"]
-        print(f"    a_s={a_s:5.2f} a0 (eps={ADD_164DY_A0/a_s:.4f}): #9={r9['M']:.4f} #23={r23['M']:.4f} dM={r9['M']-r23['M']:+.4f} (PSF30 {r9['M30']-r23['M30']:+.4f})")
+        dM_r = r9["M"] - r23["M"]
+        dM_30 = r9["M30"] - r23["M30"]
+        print(f"    a_s={a_s:5.2f} a0 (eps={ADD_164DY_A0/a_s:.4f}): #9={r9['M']:.4f} #23={r23['M']:.4f} | dM={dM_r:+.4f} (PSF30 {dM_30:+.4f}, {100*dM_30/0.3563:5.1f}% of exp)")
     for mode in ("kck_extrap", "aybar_exact"):
         r9, r23 = p1_res[f"{mode}_#9"], p1_res[f"{mode}_#23"]
-        print(f"    a_s=89.58 ({mode:11s}): #9={r9['M']:.4f} #23={r23['M']:.4f} dM={r9['M']-r23['M']:+.4f} (PSF30 {r9['M30']-r23['M30']:+.4f})")
+        dM_r = r9["M"] - r23["M"]
+        dM_30 = r9["M30"] - r23["M30"]
+        print(f"    a_s=89.58 ({mode:11s}): #9={r9['M']:.4f} #23={r23['M']:.4f} | dM={dM_r:+.4f} (PSF30 {dM_30:+.4f}, {100*dM_30/0.3563:5.1f}% of exp)")
+    # Assert strong a_s-conditionality: central 85 a0 fails (~0.05), fitted 89.58 a0 matches (~0.37), 91.5 a0 vanishes (~0.005)
+    assert p1_res["as85.0_#9"]["M"] - p1_res["as85.0_#23"]["M"] < 0.08
+    assert p1_res["as89.58_#9"]["M"] - p1_res["as89.58_#23"]["M"] > 0.34
+    assert p1_res["as91.5_#9"]["M"] - p1_res["as91.5_#23"]["M"] < 0.02
 
-    print("  [Equilibrium hysteresis (M_out - M_in)]:")
+    print("  [Periodic-box vs isolated & parameter-sensitivity controls for Decay #21 and #22 (SB23 Fig.3 M=0.352, Fig.1b #22>0.2)]:")
+    for lbl, k21, k22 in [
+        ("Periodic 18x7x7  (eps=1.460)", "per7_#21",   "per7_#22"),
+        ("Periodic 18x10x10(eps=1.460)", "per10_#21",  "per10_#22"),
+        ("Periodic 18x12x12(eps=1.460)", "per12_#21",  "per12_#22"),
+        ("Isolated 18x7x7  (eps=1.460)", "sb23_#21",   "sb23_#22"),
+        ("Isolated a=89.0,add=130.78(1.469)", "iso89_#21", "iso89_#22"),
+        ("Isolated eps=1.460, Q5=1+1.5e^2",  "isoQ5a_#21", "isoQ5a_#22"),
+    ]:
+        r21, r22 = p1_res[k21], p1_res[k22]
+        print(f"    {lbl:34s}: #21 M={r21['M']:.4f} (pk={r21['peak']:.3f}) | #22 M={r22['M']:.4f}")
+    assert p1_res["per7_#21"]["M"] > 0.70 and 0.28 < p1_res["per12_#21"]["M"] < 0.33
+    assert p1_res["per12_#22"]["M"] < 0.04 and p1_res["sb23_#22"]["M"] < 0.03
+    assert 0.32 < p1_res["iso89_#21"]["M"] < 0.38 and p1_res["iso89_#22"]["M"] > 0.20
+
+    print("  [Equilibrium hysteresis (M_out - M_in) at fitted eps_dd=1.460]:")
     for T_h, rows in hyst_res:
         s_str = ", ".join(f"Nc={nc}:{mo-mi:+.4f}" for nc, mi, mo, _ in rows)
         print(f"    T={T_h:5.1f}nK: {s_str}")
@@ -1112,7 +1262,7 @@ def main():
         if T_h == 68.5:
             d11 = [mo - mi for nc, mi, mo, _ in rows if nc == 11218][0]
             diffs_68 = [mo - mi for _, mi, mo, _ in rows]
-            assert abs(d11) < 0.01 and max(diffs_68) > 0.02 and min(diffs_68) > -0.01  # strictly opposite sign!
+            assert abs(d11) < 0.01 and max(diffs_68) > 0.02 and min(diffs_68) > -0.01
 
     # Live 3-body loss calibration from Module 1's own <n^2> on decay points #19..#26 (t_h >= 1.0 s)
     dec_idxs = [19, 20, 21, 22, 23, 24, 25, 26]
@@ -1132,37 +1282,58 @@ def main():
     assert R2_fit > 0.96 and 5e-43 < L3_fit < 2e-42 and 0.05 < G1_fit < 0.085
 
     # -------------------------------------------------------------------------
-    # MODULE 2: Pillar 2 — Self-Consistent 3D HFB with Macroscopic Thermal Cloud
+    # MODULE 2: Pillar 2 — Self-Consistent 3D HFB + Macroscopic Thermal Cloud
     # -------------------------------------------------------------------------
     t0 = time.time()
     print("\n--- MODULE 2: PILLAR 2 (SELF-CONSISTENT 3D HFB + MACROSCOPIC THERMAL CLOUD) ---", flush=True)
+    # Pre-compute shared Birth #9 kck initial seed ONCE in parent (identical numerics, saves 4x redundant solves)
+    s_p2_seed = Dipolar3D(Nx=72, Ny=28, Nz=28, Lx_um=18.0, Ly_um=7.0, Lz_um=7.0, a_s_a0=AS_SB23, a_dd_a0=ADD_SB23, isolated=True)
+    hm_kck_112 = HthModel(AS_SB23, ADD_SB23, 112.0, mode="kck_extrap")
+    psi_s, F_s, mu_s = None, 1e99, 0.0
+    for sm, sp in [(0.35, 0.0), (0.35, np.pi)]:
+        p, F, m, _ = s_p2_seed.solve_ground_state(11121, Hth_model=hm_kck_112, seed_mod=sm, seed_phase=sp, maxiter=240, tol=1e-6)
+        if F < F_s:
+            psi_s, F_s, mu_s = p, F, m
+    _P2_SEED_MEM[(11121, 112.0, AS_SB23, ADD_SB23)] = (psi_s, mu_s)
+
     p2_jobs = [
-        ("Birth #9 | tegpe_kck",          11121, 112.0, "tegpe_kck",             None),
-        ("Birth #9 | tegpe_trapped",      11121, 112.0, "tegpe_trapped",         None),
-        ("Birth #9 | full_hfb_contact",   11121, 112.0, "full_hfb_contact_only", None),
-        ("Birth #9 | full_hfb",           11121, 112.0, "full_hfb",              None),
-        ("Birth #9 | full_hfb (Nth=80k)", 11121, 112.0, "full_hfb",              80000.0),
-        ("Death #23| full_hfb",           11218,  68.5, "full_hfb",              None),
-        ("Decay #21| full_hfb",           13392,  76.6, "full_hfb",              None),
-        ("Decay #22| full_hfb",           12164,  69.6, "full_hfb",              None),
+        ("Birth #9 | tegpe_kck",          11121, 112.0, "tegpe_kck",             None,    AS_SB23, ADD_SB23),
+        ("Birth #9 | tegpe_trapped",      11121, 112.0, "tegpe_trapped",         None,    AS_SB23, ADD_SB23),
+        ("Birth #9 | full_hfb_contact",   11121, 112.0, "full_hfb_contact_only", None,    AS_SB23, ADD_SB23),
+        ("Birth #9 | full_hfb",           11121, 112.0, "full_hfb",              None,    AS_SB23, ADD_SB23),
+        ("Birth #9 | full_hfb (Nth=80k)", 11121, 112.0, "full_hfb",              80000.0, AS_SB23, ADD_SB23),
+        ("Death #23| full_hfb",           11218,  68.5, "full_hfb",              None,    AS_SB23, ADD_SB23),
+        ("Decay #21| full_hfb",           13392,  76.6, "full_hfb",              None,    AS_SB23, ADD_SB23),
+        ("Decay #22| full_hfb",           12164,  69.6, "full_hfb",              None,    AS_SB23, ADD_SB23),
+        # HFB a_s-conditionality check at physical a_dd = 130.78 a0 (central 85.0 vs fitted 89.58 a0)
+        ("Birth #9 | HFB a_s=85.0",       11121, 112.0, "full_hfb",              None,    85.00,   ADD_164DY_A0),
+        ("Death #23| HFB a_s=85.0",       11218,  68.5, "full_hfb",              None,    85.00,   ADD_164DY_A0),
+        ("Birth #9 | HFB a_s=89.58",      11121, 112.0, "full_hfb",              None,    89.58,   ADD_164DY_A0),
+        ("Death #23| HFB a_s=89.58",      11218,  68.5, "full_hfb",              None,    89.58,   ADD_164DY_A0),
     ]
+    # Submit longest uncached HFB jobs first (a_s=85.0, 89.58, #21, #22, #23) for optimal 8-worker packing
+    p2_order = p2_jobs[8:] + p2_jobs[5:8] + p2_jobs[:5]
     with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx) as ex:
-        p2_res = {r["label"]: r for r in ex.map(_worker_p2, p2_jobs)}
-    for lbl, _, _, _, _ in p2_jobs:
+        p2_res = {r["label"]: r for r in ex.map(_worker_p2, p2_order)}
+    for lbl, *_ in p2_jobs:
         r = p2_res[lbl]
         print(f"  {lbl:30s}: M_c={r['M_c']:.4f} M_p30={r['M_p30']:.4f} M_raw={r['M_raw']:.4f} M_sub={r['M_sub']:.4f} | Nth={r['N_th']:6.0f} Nth75={r['N_th_75']:5.0f} | gnth={r['g_nth_nK']:.2f} Pdd={r['Pdd_th_nK']:+.2f} nK")
+    dMsub_hfb85 = p2_res["Birth #9 | HFB a_s=85.0"]["M_sub"] - p2_res["Death #23| HFB a_s=85.0"]["M_sub"]
+    dMsub_hfb896 = p2_res["Birth #9 | HFB a_s=89.58"]["M_sub"] - p2_res["Death #23| HFB a_s=89.58"]["M_sub"]
+    print(f"  HFB a_s conditionality (a_dd=130.78): dM_sub(85.0 a0)={dMsub_hfb85:+.4f} vs dM_sub(89.58 a0)={dMsub_hfb896:+.4f}")
     assert max(p2_res["Birth #9 | full_hfb"]["ideal_err"]) < 1e-4
     assert p2_res["Birth #9 | tegpe_trapped"]["M_c"] < p2_res["Birth #9 | tegpe_kck"]["M_c"]
     assert p2_res["Birth #9 | full_hfb"]["M_c"] > p2_res["Birth #9 | full_hfb_contact"]["M_c"] > p2_res["Birth #9 | tegpe_trapped"]["M_c"]
     assert p2_res["Death #23| full_hfb"]["M_c"] < 0.03 and p2_res["Decay #22| full_hfb"]["M_c"] < 0.05
     assert p2_res["Birth #9 | full_hfb"]["M_raw"] < 0.25 and p2_res["Birth #9 | full_hfb"]["M_sub"] > 0.34
+    assert dMsub_hfb85 < 0.0 and dMsub_hfb896 > 0.32
     print(f"  HFB ideal-gas limit err = {p2_res['Birth #9 | full_hfb']['ideal_err'][0]:.2e} (< 1e-4 PASS) [{time.time()-t0:.1f}s]", flush=True)
 
     # -------------------------------------------------------------------------
     # MODULE 3: Pillar 3 — 3D Trapped HO-Galerkin BdG Spectrum & Thermal Rotons
     # -------------------------------------------------------------------------
     t0 = time.time()
-    print("\n--- MODULE 3: PILLAR 3 (3D TRAPPED HO-GALERKIN BdG & THERMAL ROTONS) ---", flush=True)
+    print("\n--- MODULE 3: PILLAR 3 (3D TRAPPED HO-GALERKIN BdG & THERMAL ROTONS, eps_dd=1.460) ---", flush=True)
     p3_jobs = [
         ("Kohn BEC (11.2k, T=0, as=95)",   11218,   0.0, 95.00, 0.0,  0.0),
         ("Nc=11.1k, T=0 (BEC)",            11121,   0.0, AS_SB23, 0.0, 0.0),
@@ -1190,41 +1361,88 @@ def main():
     print(f"  Kohn, f-sum, roton softening & Goldstone/Higgs split verified [{time.time()-t0:.1f}s]", flush=True)
 
     # -------------------------------------------------------------------------
-    # MODULE 4: Pillar 4 — Nyquist-Stable 3D Lossy Decay & 3D HO-SPGPE
+    # MODULE 4: Pillar 4 — Real-Time 3D Lossy Decay & 3D HO-SPGPE
+    #           (C/I-Region Equilibrium + Multi-Seed Time-Dependent Fast Ramp!)
     # -------------------------------------------------------------------------
     t0 = time.time()
-    print("\n--- MODULE 4: PILLAR 4 (REAL-TIME 3D LOSSY DECAY & 3D HO-SPGPE MECHANISM) ---", flush=True)
+    print("\n--- MODULE 4: PILLAR 4 (REAL-TIME 3D LOSSY DECAY & 3D HO-SPGPE EQ + FAST RAMP) ---", flush=True)
     loss_jobs = [
-        ("Conservative check (L3=0, 50ms)",       0.0,     0.0,    0.05),
-        ("Undamped exact Sohmen L3 (75ms)",       L3_fit,  G1_fit, 0.075),
-        ("Undamped 14x bound L3 (75ms)",          1.3e-41, G1_fit, 0.075),
+        ("Conservative check (L3=0, 50ms)",         0.0,     0.0,    0.0,    0.050),
+        ("Undamped exact Sohmen L3 (75ms)",         L3_fit,  G1_fit, 0.0,    0.075),
+        ("Damped Sohmen L3 (g=7.5e-3, 100ms)",      L3_fit,  G1_fit, 0.0075, 0.100),
+        ("Undamped 14x bound L3 (75ms)",            1.3e-41, G1_fit, 0.0,    0.075),
     ]
-    spgpe_jobs = [
-        ("Bare88.8 HO-SPGPE T=112nK",   112.0, 6.2, AS_SB23, False, 101),
-        ("Bare88.8 HO-SPGPE T=68.5nK",   68.5, 5.6, AS_SB23, False, 201),
-        ("STeGPE88.8 HO-SPGPE T=112nK", 112.0, 6.8, AS_SB23, True,  301),
-        ("STeGPE88.8 HO-SPGPE T=68.5nK", 68.5, 5.8, AS_SB23, True,  401),
+    spgpe_eq_jobs = [
+        ("Bare88.8 HO-SPGPE T=112nK",        112.0, 6.2, AS_SB23, False, 0.18, 101),
+        ("Bare88.8 HO-SPGPE T=68.5nK",        68.5, 5.6, AS_SB23, False, 0.18, 201),
+        ("STeGPE88.8 HO-SPGPE T=68.5nK",      68.5, 5.8, AS_SB23, True,  0.18, 401),
+        ("STeGPE88.8 eq T=112 mu=6.2",       112.0, 6.2, AS_SB23, True,  0.18, 501),
+        ("STeGPE88.8 eq T=112 mu=6.8",       112.0, 6.8, AS_SB23, True,  0.18, 301),
+    ]
+    # 3 independent deterministic time-dependent fast-ramp trajectories (40ms therm + 120ms ramp T:148->112nK, mu:-1.0->+6.8 + 140ms hold)
+    spgpe_ramp_jobs = [
+        ("STeGPE88.8 fast-ramp 120ms", 6.8, 0.12, 0.14, 700 + k) for k in range(3)
     ]
     with ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx) as ex:
-        f_loss = [ex.submit(_worker_p4_loss, j) for j in loss_jobs]
-        f_sp = [ex.submit(_worker_p4_spgpe, j) for j in spgpe_jobs]
-        p4_loss = {f.result()["name"]: f.result() for f in f_loss}
+        # Pack cleanly into 2 waves on 8 workers: Wave 1 = 3 ramps + 5 eq (8 jobs); Wave 2 = 4 loss jobs
+        f_rmp = [ex.submit(_worker_p4_spgpe_ramp, j) for j in spgpe_ramp_jobs]
+        f_sp = [ex.submit(_worker_p4_spgpe, j) for j in spgpe_eq_jobs]
+        f_loss = [ex.submit(_worker_p4_loss, loss_jobs[i]) for i in (2, 1, 3, 0)]
+        p4_rmp = [f.result() for f in f_rmp]
         p4_sp = {f.result()["name"]: f.result() for f in f_sp}
+        p4_loss = {f.result()["name"]: f.result() for f in f_loss}
 
     for nm, *_ in loss_jobs:
         r = p4_loss[nm]
-        print(f"  [Loss]  {nm:34s}: Nc={r['Nc1']:6.0f} | M_dyn={r['M_dyn']:.4f} M_eq={r['M_eq']:.4f} dM={r['dM']:+.4f}")
+        print(f"  [Loss]  {nm:36s}: Nc={r['Nc1']:6.0f} | M_dyn={r['M_dyn']:.4f} M_eq={r['M_eq']:.4f} dM={r['dM']:+.4f}")
     assert abs(p4_loss["Conservative check (L3=0, 50ms)"]["dM"]) < 0.005
     assert abs(p4_loss["Undamped exact Sohmen L3 (75ms)"]["dM"]) < 0.010
-    assert p4_loss["Undamped 14x bound L3 (75ms)"]["dM"] > -0.04  # no large loss-induced suppression!
+    assert abs(p4_loss["Damped Sohmen L3 (g=7.5e-3, 100ms)"]["dM"]) < 0.015
+    assert p4_loss["Undamped 14x bound L3 (75ms)"]["dM"] > -0.04
 
-    for nm, *_ in spgpe_jobs:
+    for nm in ["Bare88.8 HO-SPGPE T=112nK", "Bare88.8 HO-SPGPE T=68.5nK", "STeGPE88.8 HO-SPGPE T=68.5nK"]:
         r = p4_sp[nm]
-        print(f"  [SPGPE] {nm:34s}: N_C={r['NC']:6.0f} | M={r['M']:.4f} +/- {r['M_std']:.4f}")
+        print(f"  [SPGPE] {nm:36s}: N_C={r['NC']:6.0f} | M={r['M']:.4f} +/- {r['M_std']:.4f}")
+
+    # Summarize constant-(T, mu) equilibrium calibration at mu=6.2 & mu=6.8 and matched-NC fast-ramp comparison
+    r62 = p4_sp["STeGPE88.8 eq T=112 mu=6.2"]
+    r68 = p4_sp["STeGPE88.8 eq T=112 mu=6.8"]
+    nc_eq62, m_eq62, nl_eq62 = r62["NC"], r62["M"], r62["Nlow"]
+    nc_eq68, m_eq68, nl_eq68 = r68["NC"], r68["M"], r68["Nlow"]
+    print(f"  [SPGPE] STeGPE88.8 eq T=112 mu=6.2          : N_C={nc_eq62:6.0f} (N_low={nl_eq62:5.0f}) | M_eq={m_eq62:.4f} +/- {r62['M_std']:.4f}")
+    print(f"  [SPGPE] STeGPE88.8 eq T=112 mu=6.8          : N_C={nc_eq68:6.0f} (N_low={nl_eq68:5.0f}) | M_eq={m_eq68:.4f} +/- {r68['M_std']:.4f}")
+
+    # Analyze 4-seed fast-ramp trajectories in matched-NC active growth window & post-ramp settled window
+    arr_r = np.array([r["traj"] for r in p4_rmp])  # (4, n_t, 5): t_s, T_nK, NC, Nlow, M
+    nc_eq_pts = np.array([nc_eq62, nc_eq68])
+    m_eq_pts = np.array([m_eq62, m_eq68])
+    g_ms, g_ncs, g_nls, h_ms, h_ncs, h_nls = [], [], [], [], [], []
+    for k in range(arr_r.shape[0]):
+        t_ms = arr_r[k, :, 0] * 1000.0
+        ncs = arr_r[k, :, 2]
+        nls = arr_r[k, :, 3]
+        ms = arr_r[k, :, 4]
+        w_grow = (ncs >= 11500.0) & (ncs <= 14500.0)
+        w_hold = (t_ms >= 180.0) & (t_ms <= 260.0)
+        g_ms.append(float(np.mean(ms[w_grow]))); g_ncs.append(float(np.mean(ncs[w_grow]))); g_nls.append(float(np.mean(nls[w_grow])))
+        h_ms.append(float(np.mean(ms[w_hold]))); h_ncs.append(float(np.mean(ncs[w_hold]))); h_nls.append(float(np.mean(nls[w_hold])))
+    nc_g, nl_g = float(np.mean(g_ncs)), float(np.mean(g_nls))
+    m_g, se_g = float(np.mean(g_ms)), float(np.std(g_ms, ddof=1) / np.sqrt(len(g_ms)))
+    meq_g = float(np.interp(nc_g, nc_eq_pts, m_eq_pts))
+    dM_ramp_grow = m_g - meq_g
+
+    nc_h, nl_h = float(np.mean(h_ncs)), float(np.mean(h_nls))
+    m_h, se_h = float(np.mean(h_ms)), float(np.std(h_ms, ddof=1) / np.sqrt(len(h_ms)))
+    meq_h = float(np.interp(nc_h, nc_eq_pts, m_eq_pts))
+    dM_ramp_hold = m_h - meq_h
+    print(f"  [Ramp]  Fast-ramp growth (NC 11.5-14.5k, 3s): N_C={nc_g:6.0f} (N_low={nl_g:5.0f}) | M_ramp={m_g:.4f}+/-{se_g:.4f} vs M_eq={meq_g:.4f} -> dM={dM_ramp_grow:+.4f}")
+    print(f"  [Ramp]  Fast-ramp hold   (180-260ms, 3s)    : N_C={nc_h:6.0f} (N_low={nl_h:5.0f}) | M_ramp={m_h:.4f}+/-{se_h:.4f} vs M_eq={meq_h:.4f} -> dM={dM_ramp_hold:+.4f}")
+
     assert p4_sp["Bare88.8 HO-SPGPE T=112nK"]["M"] < 0.10
-    assert p4_sp["STeGPE88.8 HO-SPGPE T=112nK"]["M"] > p4_sp["Bare88.8 HO-SPGPE T=112nK"]["M"]
-    assert p4_sp["STeGPE88.8 HO-SPGPE T=112nK"]["M"] > p4_sp["STeGPE88.8 HO-SPGPE T=68.5nK"]["M"]
-    print(f"  Loss adiabaticity & SPGPE C/I-region checks passed [{time.time()-t0:.1f}s]", flush=True)
+    assert m_eq68 > p4_sp["Bare88.8 HO-SPGPE T=112nK"]["M"]
+    assert m_eq68 > p4_sp["STeGPE88.8 HO-SPGPE T=68.5nK"]["M"]
+    assert -0.02 < dM_ramp_grow < 0.08 and abs(dM_ramp_hold) < 0.04
+    print(f"  Loss adiabaticity & SPGPE C/I-region + fast-ramp checks passed [{time.time()-t0:.1f}s]", flush=True)
 
     # -------------------------------------------------------------------------
     # MODULE 5: Pillar 5 — Exact Self-Consistent 3D HF Ballistic TOF Bias
@@ -1246,7 +1464,7 @@ def main():
         print(f"  {lbl:42s}: mu={r['mu_nK']:4.1f}nK N_id={r['N_id']:6.0f} N_HF={r['N_HF']:6.0f} N_chk={r['N_chk']:6.0f} N_fit={r['N_fit']:6.0f} | dNc_HF={r['dNc_HF']:+6.0f} T_fit={r['T_fit']:5.1f}nK")
         assert abs(r["N_HF"] - r["N_chk"]) / max(r["N_HF"], 1.0) < 2e-3
 
-    # Unsaturated t_h=1 ms benchmark (z=0.65 fitted with z=1 Bose-enhanced Gaussian -> negative offset!)
+    # Unsaturated t_h=1 ms benchmark (z=0.65 fitted with z=1 Bose-enhanced Gaussian -> negative offset)
     t_s = 0.026
     sig1 = np.sqrt(KB * 148.0 * 1e-9 / MASS_DY) * t_s * 1e6
     u = (np.arange(224) - 112) * (600.0 / 224)
@@ -1265,21 +1483,23 @@ def main():
     b9_35 = p5_res["Birth #9 (11.1k, 112nK, 35ms, R=40, z)"]
     d23 = p5_res["Death #23 (11.2k, 68.5nK, 26ms, R=30, y)"]
     diff_dNc_HF = b9["dNc_HF"] - d23["dNc_HF"]
-    assert abs(b9["dNc_HF"] - b9_35["dNc_HF"]) < 50.0  # invariant across 26ms/y vs 35ms/z!
-    assert diff_dNc_HF > 500.0  # larger positive bias at Birth #9 -> true N0 is LOWER at Birth #9!
-    assert dNc_unsat < -1000.0  # negative offset above Tc!
+    assert abs(b9["dNc_HF"] - b9_35["dNc_HF"]) < 50.0
+    assert diff_dNc_HF > 500.0
+    assert dNc_unsat < -1000.0
 
     # -------------------------------------------------------------------------
     # FINAL SUMMARY
     # -------------------------------------------------------------------------
     print("\n=== ALL PC-002749 VERIFICATION CHECKS PASSED ===")
-    print(f"  Sohmen exp Delta M (#9 - #23)      : +0.3563 +/- 0.0143")
-    print(f"  T=0 3D eGPE Delta M                : {dM_T0:+.4f} (fails completely)")
-    print(f"  Equilibrium 3D TeGPE Delta M       : {dM_sb:+.4f} raw / {dM_sb30:+.4f} PSF30")
-    print(f"  Full 3D HFB Delta M (M_c / M_sub)  : {p2_res['Birth #9 | full_hfb']['M_c'] - p2_res['Death #23| full_hfb']['M_c']:+.4f} / {p2_res['Birth #9 | full_hfb']['M_sub'] - p2_res['Death #23| full_hfb']['M_sub']:+.4f}")
-    print(f"  Pre-transition BdG M_fluc30 (#5/#6): {p3_res['Birth #5 (6.0k, 122.7nK, BEC)']['M_fluc30']:.4f} / {p3_res['Birth #6 (7.5k, 116.5nK, BEC)']['M_fluc30']:.4f} (exp 0.1018 / 0.1199)")
-    print(f"  3-body loss undamped |dM| (1x/14x) : {p4_loss['Undamped exact Sohmen L3 (75ms)']['dM']:+.4f} / {p4_loss['Undamped 14x bound L3 (75ms)']['dM']:+.4f}")
-    print(f"  Differential TOF bias dNc_HF(#9-#23): {diff_dNc_HF:+.0f} atoms (true N0 LOWER at Birth #9 -> opposes dM > 0)")
+    print(f"  Sohmen exp Delta M (#9 - #23)            : +0.3563 +/- 0.0143")
+    print(f"  T=0 3D eGPE Delta M (eps=1.460)          : {dM_T0:+.4f} (fails completely)")
+    print(f"  TeGPE a_s-conditionality (a_dd=130.78 a0): 85a0={p1_res['as85.0_#9']['M']-p1_res['as85.0_#23']['M']:+.4f} | 88a0={p1_res['as88.0_#9']['M']-p1_res['as88.0_#23']['M']:+.4f} | 89.58a0(fit)={p1_res['as89.58_#9']['M']-p1_res['as89.58_#23']['M']:+.4f} | 90.5a0={p1_res['as90.5_#9']['M']-p1_res['as90.5_#23']['M']:+.4f} | 91.5a0={p1_res['as91.5_#9']['M']-p1_res['as91.5_#23']['M']:+.4f}")
+    print(f"  Equilibrium 3D TeGPE (fitted eps=1.460)  : {dM_sb:+.4f} raw / {dM_sb30:+.4f} PSF30")
+    print(f"  Full 3D HFB (fitted eps=1.460; M_c/M_sub): {p2_res['Birth #9 | full_hfb']['M_c'] - p2_res['Death #23| full_hfb']['M_c']:+.4f} / {p2_res['Birth #9 | full_hfb']['M_sub'] - p2_res['Death #23| full_hfb']['M_sub']:+.4f} (at 85a0 M_sub: {dMsub_hfb85:+.4f})")
+    print(f"  Pre-transition BdG M_fluc30 (#5/#6)      : {p3_res['Birth #5 (6.0k, 122.7nK, BEC)']['M_fluc30']:.4f} / {p3_res['Birth #6 (7.5k, 116.5nK, BEC)']['M_fluc30']:.4f} (exp 0.1018 / 0.1199)")
+    print(f"  3-body loss dM (1x undamp/damp / 14x)    : {p4_loss['Undamped exact Sohmen L3 (75ms)']['dM']:+.4f} / {p4_loss['Damped Sohmen L3 (g=7.5e-3, 100ms)']['dM']:+.4f} / {p4_loss['Undamped 14x bound L3 (75ms)']['dM']:+.4f}")
+    print(f"  Fast-ramp 3D HO-SPGPE dM (growth / hold) : {dM_ramp_grow:+.4f} +/- {se_g:.4f} / {dM_ramp_hold:+.4f} +/- {se_h:.4f}")
+    print(f"  Differential TOF bias dNc_HF (#9 - #23)  : {diff_dNc_HF:+.0f} atoms (true N0 LOWER at Birth #9 -> opposes dM > 0)")
     print(f"Total runtime: {time.time()-t_all:.2f} s", flush=True)
 
 

@@ -1,17 +1,18 @@
-================================================================================
-PC-001160 VERIFICATION SUITE
-================================================================================
+====================================================================================
+PC-001160 VERIFICATION SUITE (REVISED)
+====================================================================================
 gamma_e / (2*pi) = 28.024951 GHz/T (28.024951 MHz/mT = 28.024951 Hz/nT)
 Larmor frequency at B0 = 50.0 uT: 1.40125 MHz
 
-[1] Lemma 1: Commutator-Norm Sharpness & Adjoint Effect Operator Range
+[1] Lemma 1: Commutator-Norm Sharpness & Hamiltonian-Independent Singlet Floor
   M=2: random max ||[E,A]||_inf=0.8127, extremal=1.0000 (bound 1.0000); random max ||[A,[A,E]]||_inf=1.5517, extremal=2.0000 (bound 2.0000)
   M=3: random max ||[E,A]||_inf=1.1107, extremal=1.5000 (bound 1.5000); random max ||[A,[A,E]]||_inf=2.8896, extremal=4.5000 (bound 4.5000)
+  Singlet-born M=2 floor check (500 random H0, Z=2): min Phi_S^(0) = 0.258914 >= 0.250000
 
-[2] Theorem 1: Non-Perturbative Floquet, Quartic Remainder, Asymmetric Rates, & Relaxation
+[2] Theorem 1 & Corollaries 1b/3a: Floquet, Kinetics, Relaxation, & Extremal Sharpness
   FAD(N5)-Z (k=1e6 s^-1): Phi0=0.578842, eig(E_S^(0)) in [0.001837, 0.993144]
-  Floquet B1= 15.0 nT: exact=-1.426930e-07, 2nd-ord=-1.426932e-07, |rem|=2.49e-13 <= rem4_bnd=1.46e-10, Thm1_bnd=6.976e-06 (48.9x)
-  Floquet B1=500.0 nT: exact=-1.582407e-04, 2nd-ord=-1.585480e-04, |rem|=3.07e-07 <= rem4_bnd=1.80e-04, Thm1_bnd=7.752e-03 (49.0x)
+  Floquet B1= 15.0 nT: Floquet=-1.426930e-07, 2nd-ord=-1.426932e-07, |rem|=2.49e-13 <= rem4_bnd=1.46e-10, Thm1_bnd=6.976e-06 (48.9x)
+  Floquet B1=500.0 nT: Floquet=-1.582407e-04, 2nd-ord=-1.585480e-04, |rem|=3.07e-07 <= rem4_bnd=1.80e-04, Thm1_bnd=7.752e-03 (49.0x)
   Asymmetric recombination (FAD(N5)-Z, B1=15 nT @ Larmor):
     kS=1e+06, kT=1e+06: tau_bar=1.000 us, |dPhi|=1.427e-07 <= bnd=6.976e-06
     kS=5e+06, kT=1e+06: tau_bar=0.352 us, |dPhi|=3.002e-08 <= bnd=2.457e-06
@@ -20,20 +21,26 @@ Larmor frequency at B0 = 50.0 uT: 1.40125 MHz
     kS=1e+06, kT=1e+07: tau_bar=0.426 us, |dPhi|=7.731e-10 <= bnd=2.972e-06
   Jones-Hore (2010) kinetics (k=1e6 s^-1): eig(E_S^(0)) in [0.0031, 0.9841], |dPhi(15nT)|=6.712e-08 <= 6.976e-06, |dPhi(white)|=8.118e-10 <= 1.550e-08
   Unequal g-factors (g1=2.0034, g2=2.0026): |dPhi(15nT)|=1.427e-07 <= generalized bnd=6.981e-06
-  Relaxation suppression (FAD(N5)-Z, k=1e5 s^-1 [tau=10 us], B1=15 nT & S0=1e-24 T^2/Hz):
-    gamma=0.0e+00: 15nT [dep=1.38e-05, loc=1.38e-05, bnd=6.98e-04] | white [dep=1.13e-08, loc=1.13e-08, bnd=1.55e-07]
-    gamma=1.0e+05: 15nT [dep=1.54e-06, loc=4.86e-07, bnd=1.31e-04] | white [dep=2.93e-09, loc=1.36e-09, bnd=5.81e-08]
-    gamma=1.0e+06: 15nT [dep=1.07e-08, loc=1.57e-09, bnd=7.86e-07] | white [dep=1.05e-10, loc=2.84e-11, bnd=1.92e-09]
-    gamma=1.0e+07: 15nT [dep=2.25e-11, loc=4.87e-12, bnd=1.02e-09] | white [dep=1.50e-12, loc=5.09e-13, bnd=2.28e-11]
-  Sharpness (extremal M=2 model, k=1e6 s^-1): mono 15nT=4.3678e-07 (bound 6.9764e-06, ratio=15.97x); white 1 pT/rtHz=3.8746e-09 (bound 1.5503e-08, ratio=4.00x)
+  Relaxation suppression at k=1e5 s^-1 (tau=10 us) [15 nT mono & 0.05-5 MHz 1 pT/rtHz band]:
+    gamma=0.0e+00: 15nT [dep=1.38e-05, loc=1.38e-05, Cor1b=6.98e-04] | Engels Cor3a=1.54e-06
+    gamma=1.0e+05: 15nT [dep=1.54e-06, loc=4.86e-07, Cor1b=1.31e-04] | Engels Cor3a=4.09e-07
+    gamma=1.0e+06: 15nT [dep=1.07e-08, loc=1.57e-09, Cor1b=7.86e-07] | Engels band [dep=5.10e-11, Cor3a=5.77e-09]
+    gamma=1.0e+07: 15nT [dep=2.25e-11, loc=4.87e-12, Cor1b=1.02e-09] | Engels band [dep=6.48e-13, Cor3a=2.26e-11]
+  Sharpness (extremal M=2, tau= 1 us): mono 15nT=4.3678e-07 (Thm1=6.9764e-06, ratio=15.97x); white 1 pT/rtHz=3.8746e-09 (Thm2=1.5503e-08, ratio=4.00x)
+  Sharpness (extremal M=2, tau=10 us): mono 15nT=4.3678e-05 (Thm1=6.9764e-04, ratio=15.97x); white 1 pT/rtHz=3.8746e-08 (Thm2=1.5503e-07, ratio=4.00x)
 
-[3] Theorem 2: Direct Stratonovich Stochastic Trajectory Verification of Itô-Lindblad Prefactor
-  One-sided PSD S0=3.225155e-17 T^2/Hz; empirical FFT S1=3.292729e-17 (ratio=1.0210)
-  Exact Itô-Lindblad (1/4 gamma_e^2 S0) dPhi = -1.951838e-02
-  Direct Stratonovich MC (6000 traj) dPhi = -1.913196e-02 +/- 2.20e-04 (z=1.76)
+[3] Theorem 2 (Ideal White Noise Benchmark) & Counterexample Proving Failure on Band-Limited Noise
+  White-noise Stratonovich MC check: S0=3.225155e-17 T^2/Hz (FFT ratio=1.0210)
+    Ito-Lindblad dPhi = -1.951838e-02; MC (6000 traj) = -1.913196e-02 +/- 2.20e-04 (z=1.76)
+  Explicit M=2 counterexample (band-limited noise on [0, sqrt(k^2+Omega^2)/(2pi)] vs Theorem 2):
+    Omega/k=    100: white/Thm2=-0.2500, band/Thm2=-0.5466 (|band/white|=2.19x; |band|/Thm3b=0.3107, |band|/Thm3a=0.0969)
+    Omega/k=   1000: white/Thm2=-0.2500, band/Thm2=-0.7299 (|band/white|=2.92x; |band|/Thm3b=0.2954, |band|/Thm3a=0.0409)
+    Omega/k=  10000: white/Thm2=-0.2500, band/Thm2=-0.9131 (|band/white|=3.65x; |band|/Thm3b=0.2861, |band|/Thm3a=0.0162)
+    Omega/k=1000000: white/Thm2=-0.2500, band/Thm2=-1.2796 (|band/white|=5.12x; |band|/Thm3b=0.2755, |band|/Thm3a=0.0023)
+  Physical FAD(N5)-Z (theta=pi/2, B1||z) sign-change check: R_S in [-2.16e+07, 6.36e+07] T^-2; |band[11.25-41.00 MHz]|=2.093e+13 > |white|=4.276e+12 (4.90x)
 
-[4] Theorem 3: Exact Dispersive Integral Identity & Nuclear-Spin Z-Scaling
-  Verified exact closed-form identity int_0^inf |h_a(u)| du = 2*arsinh(a) to < 1e-7 across a in [0.5, 500].
+[4] Theorem 3: Closed-Form Dispersive Integral Identity & Nuclear-Spin Z-Scaling
+  Verified closed-form identity int_0^inf |h_a(u)| du = 2*arsinh(a) to < 1e-7 across a in [0.5, 500].
   Z=1  (no nuclei)            : ||X||2||Y||2/(g^2/k)=0.0000 (<= 2.8284), L1_num/(g^2/k)=0.00000 (<= 1.753)
   Z=2  (1x I=1/2)             : ||X||2||Y||2/(g^2/k)=0.1889 (<= 2.8284), L1_num/(g^2/k)=0.04272 (<= 2.412)
   Z=3  (FAD N5)               : ||X||2||Y||2/(g^2/k)=0.1673 (<= 2.8284), L1_num/(g^2/k)=0.04091 (<= 3.001)
@@ -42,85 +49,111 @@ Larmor frequency at B0 = 50.0 uT: 1.40125 MHz
   Z=18 (FAD N5,N10,H6)        : ||X||2||Y||2/(g^2/k)=0.2015 (<= 2.8284), L1_num/(g^2/k)=0.04925 (<= 3.161)
   Z=27 (FAD N5,N10 + Trp N1)  : ||X||2||Y||2/(g^2/k)=0.3618 (<= 2.8284), L1_num/(g^2/k)=0.09001 (<= 3.283)
 
-[5] Theorem 4: Two-Tier Spectral Cutoff on Published [FAD(N5,N10)-TrpH(N1)]
-  Single-radical spans: Delta_f^(FAD N5,N10)=67.277 MHz, Delta_f^(TrpH N1)=31.307 MHz
-  Tier-1 secular cutoff=67.277 MHz; Tier-2 absolute cutoff=98.584 MHz
-  D=+0.0 mT (Omega_max/(2pi)=98.584 MHz), band yields at 1 pT/rtHz:
-    0.1-100 kHz (Kobylkov)  : dPhi = -1.7914e-12
-    0.05-5 MHz  (Engels)    : dPhi = -3.3053e-10
-    0.1-10 MHz  (Ritz/Schw) : dPhi = -3.3692e-10
-    20-30 MHz   (<Tier1)    : dPhi = -5.5717e-10
-    55-65 MHz   (<Tier1)    : dPhi = -3.3353e-11
-    75-85 MHz   (T1..T2)    : dPhi = -9.1462e-13
-    105-115 MHz (>Tier2)    : dPhi = -6.1879e-14
-    140-150 MHz (Leb23)     : dPhi = -1.5169e-14
-    235-245 MHz (Leb23)     : dPhi = -2.0401e-15
-    Peak |R|: Tier1=1.194e+09, Tier1-2=1.486e+06 (1.25e-03), >Tier2=6.090e+03 (5.10e-06); Thm4 tail verified.
-    3D isotropic Engels (S_tot=1e-24 T^2/Hz, S_a=S_tot/3): dPhi=-2.1832e-10 <= Thm3a(S_tot)=4.878e-08
-  D=-0.4 mT (Omega_max/(2pi)=105.195 MHz), band yields at 1 pT/rtHz:
-    0.1-100 kHz (Kobylkov)  : dPhi = -1.8733e-13
-    0.05-5 MHz  (Engels)    : dPhi = -2.7574e-11
-    0.1-10 MHz  (Ritz/Schw) : dPhi = -4.9630e-10
-    20-30 MHz   (<Tier1)    : dPhi = -4.1655e-10
-    55-65 MHz   (<Tier1)    : dPhi = -3.6285e-10
-    75-85 MHz   (T1..T2)    : dPhi = -4.4913e-11
-    105-115 MHz (>Tier2)    : dPhi = -8.6674e-14
-    140-150 MHz (Leb23)     : dPhi = -1.1383e-14
-    235-245 MHz (Leb23)     : dPhi = +2.2801e-15
-    Peak |R|: Tier1=2.704e+08, Tier1-2=1.329e+08 (4.91e-01), >Tier2=8.477e+03 (3.14e-05); Thm4 tail verified.
-    3D isotropic Engels (S_tot=1e-24 T^2/Hz, S_a=S_tot/3): dPhi=-6.5120e-11 <= Thm3a(S_tot)=4.878e-08
+[5] Direct 27-Nucleus DFT Spectral Spans (Sparse Lanczos) & Theorem 4 Verification
+  Symmetry-reduction check (11-nuc FAD*-, dim 9216 vs 1728): 111.41375323 vs 111.41375323 MHz (diff=0.00e+00)
+  ClCry4a dipolar spans: TrpC (r=1.76 nm)=14.332 MHz, TrpD (r=2.12 nm)=8.134 MHz
+  Full 27-nuc [z-axis (th=0)   ]: FAD(15)=114.904 MHz, TrpC(12)=105.533 MHz | D=0 sum=220.438 MHz | coupled bracket=[220.479, 234.770] MHz
+  Full 27-nuc [45 deg (th=pi/4)]: FAD(15)=114.511 MHz, TrpC(12)=105.225 MHz | D=0 sum=219.736 MHz | coupled bracket=[219.788, 234.068] MHz
+  Full 27-nuc [xy-plane (pi/2) ]: FAD(15)=113.551 MHz, TrpC(12)=104.608 MHz | D=0 sum=218.160 MHz | coupled bracket=[218.211, 232.491] MHz
+  Full 27-nuc [Leb23 dir #1    ]: FAD(15)=114.223 MHz, TrpC(12)=105.783 MHz | D=0 sum=220.006 MHz | coupled bracket=[220.023, 234.338] MHz
+  Full 12-nuc TrpD [Leb23 dir #1]: 105.544 MHz (coupled Weyl upper=227.901 MHz)
+  -> Full [FAD(15)-Z] (D=0) Omega_max <= 116.306 MHz (< 140 MHz: Thm 4 tail covers 140-150 MHz)
+  -> Full [FAD(15)-TrpC(12)] coupled Omega_max in [218.21, 234.77] MHz (> 150 MHz: Thm 4 tail applies ONLY above ~234.8 MHz, NOT at 140-150 MHz!)
+  5-nuc ClCry4a model [FAD(N5,N10,H6)-TrpC(NE1,HE1)] (dim=432, th=45 deg):
+    Single-radical spans: FAD(3)=73.794 MHz, TrpC(2)=44.388 MHz, sum=118.182 MHz
+    D=0                              (Om_max=118.18 MHz): 50-60MHz=-5.11e-11, 75-85MHz=-8.83e-13, 95-105MHz=-5.43e-14, 140-150MHz=-1.61e-14; Thm4 tail verified (>Om_max).
+    ClCry4a WC dipolar (14.33 MHz)   (Om_max=119.26 MHz): 50-60MHz=-3.96e-11, 75-85MHz=-8.22e-12, 95-105MHz=-1.56e-13, 140-150MHz=-3.82e-15; Thm4 tail verified (>Om_max).
+  3-nuc reduced model [FAD(N5,N10)-TrpH(N1)] spans: FAD=67.277 MHz, TrpH=31.307 MHz (sum=98.584 MHz)
+    D=+0.0 mT (Om_max=98.584 MHz): Peak |R| Tier1=1.194e+09, Tier1-2=1.486e+06 (1.25e-03), >Tier2=6.090e+03 (5.10e-06); 3D Engels=-2.183e-10 <= Thm3a=4.878e-08
+    D=-0.4 mT (Om_max=105.195 MHz): Peak |R| Tier1=2.704e+08, Tier1-2=1.329e+08 (4.91e-01), >Tier2=8.477e+03 (3.14e-05); 3D Engels=-6.512e-11 <= Thm3a=4.878e-08
 
-[6] Quantum Needle, Realistic ErCry4a Core, Diurnal Benchmark, & Kattnig M=3 Triad
-  FAD(N5,N10)-Z (D=0)             k=1e+06: compass=0.2055 | 15nT_Lar=3.65e-07 (ratio=1.78e-06) | Engels=1.58e-09 (ratio=7.69e-09)
-  FAD(N5,N10)-Z (D=0)             k=2e+05: compass=0.1949 | 15nT_Lar=9.06e-06 (ratio=4.65e-05) | Engels=7.84e-09 (ratio=4.02e-08)
-    -> Diurnal(25 nT)=2.261e-06, 1-deg jitter=3.585e-03 (diurnal/Engels=1430.0x)
-  FAD(N5,N10)-TrpH(N1) (D=0)      k=1e+06: compass=0.0864 | 15nT_Lar=1.52e-07 (ratio=1.76e-06) | Engels=6.62e-10 (ratio=7.66e-09)
-  FAD(N5,N10)-TrpH(N1) (D=0)      k=2e+05: compass=0.0840 | 15nT_Lar=3.54e-06 (ratio=4.22e-05) | Engels=3.29e-09 (ratio=3.92e-08)
-    -> Diurnal(25 nT)=1.616e-06, 1-deg jitter=1.506e-03 (diurnal/Engels=2443.1x)
-  FAD(N5,N10)-TrpH(N1) (D=-0.4)   k=1e+06: compass=0.0045 | 15nT_Lar=2.36e-10 (ratio=5.28e-08) | Engels=2.80e-11 (ratio=6.26e-09)
-  FAD(N5,N10)-TrpH(N1) (D=-0.4)   k=2e+05: compass=0.0071 | 15nT_Lar=3.06e-10 (ratio=4.30e-08) | Engels=8.45e-11 (ratio=1.19e-08)
-    -> Diurnal(25 nT)=5.430e-06, 1-deg jitter=1.879e-05 (diurnal/Engels=193902.5x)
+[6] Candidate Cryptochrome Models (tau=1 & 10 us), Hore 2026 Fig. 4, Diurnal Shift, & Kattnig M=3 Triad
+  Hore 2026 Fig.4 (tau= 1 us): static=6.977%, RF(100nT,9.05MHz)=0.00128% (5446x smaller), RF(15nT)=0.000029% (242038x smaller)
+  Hore 2026 Fig.4 (tau=10 us): static=6.992%, RF(100nT,9.05MHz)=0.04170% (168x smaller), RF(15nT)=0.000938% (7453x smaller)
+  FAD(N5,N10)-Z (D=0)            tau= 1 us: compass=0.2055 | 15nT=3.65e-07 (RF/comp=1.78e-06) | 2.4nT=9.35e-09 | Engels=1.58e-09
+  FAD(N5,N10)-Z (D=0)            tau=10 us: compass=0.1849 | 15nT=3.92e-05 (RF/comp=2.12e-04) | 2.4nT=1.00e-06 | Engels=1.70e-08
+    -> tau= 1 us Diurnal(25 nT)=2.261e-06 (diurnal/15nT=6.2x, diurnal/Engels=1430.0x)
+    -> tau=10 us Diurnal(25 nT)=1.414e-05 (diurnal/15nT=0.4x, diurnal/Engels=831.8x)
+  FAD(N5,N10)-TrpH(N1) (D=0)     tau= 1 us: compass=0.0864 | 15nT=1.52e-07 (RF/comp=1.76e-06) | 2.4nT=3.89e-09 | Engels=6.62e-10
+  FAD(N5,N10)-TrpH(N1) (D=0)     tau=10 us: compass=0.0831 | 15nT=1.41e-05 (RF/comp=1.70e-04) | 2.4nT=3.62e-07 | Engels=7.03e-09
+    -> tau= 1 us Diurnal(25 nT)=1.616e-06 (diurnal/15nT=10.6x, diurnal/Engels=2443.1x)
+    -> tau=10 us Diurnal(25 nT)=6.304e-06 (diurnal/15nT=0.4x, diurnal/Engels=896.9x)
+  FAD(N5,N10)-TrpH(N1) (D=-0.4)  tau= 1 us: compass=0.0045 | 15nT=2.36e-10 (RF/comp=5.28e-08) | 2.4nT=6.05e-12 | Engels=2.80e-11
+  FAD(N5,N10)-TrpH(N1) (D=-0.4)  tau=10 us: compass=0.0075 | 15nT=4.82e-10 (RF/comp=6.39e-08) | 2.4nT=1.23e-11 | Engels=1.63e-10
+    -> tau= 1 us Diurnal(25 nT)=5.430e-06 (diurnal/15nT=22989.4x, diurnal/Engels=193902.5x)
+    -> tau=10 us Diurnal(25 nT)=8.698e-06 (diurnal/15nT=18042.5x, diurnal/Engels=53485.8x)
   Kattnig (2017) M=3 Radical Triad (FAD(N5)-Trp-Scav, D=-0.4 mT, k_b=k_f=1e6 s^-1):
-    k_X=0e+00: compass=0.00313, |dPhi(15nT)|=1.689e-10 <= Thm1(M=3)_bnd=9.643e-06 (RF/compass=5.39e-08)
-    k_X=1e+06: compass=0.00632, |dPhi(15nT)|=1.209e-09 <= Thm1(M=3)_bnd=8.402e-06 (RF/compass=1.91e-07)
-    k_X=1e+07: compass=0.04533, |dPhi(15nT)|=3.074e-09 <= Thm1(M=3)_bnd=4.578e-06 (RF/compass=6.78e-08)
-    k_X=5e+07: compass=0.05109, |dPhi(15nT)|=1.760e-09 <= Thm1(M=3)_bnd=2.928e-06 (RF/compass=3.45e-08)
+    k_X=0e+00: compass=0.00313, |dPhi(15nT)|=1.689e-10 <= Thm1(M=3)=9.643e-06 (RF/compass=5.39e-08)
+    k_X=1e+06: compass=0.00632, |dPhi(15nT)|=1.209e-09 <= Thm1(M=3)=8.402e-06 (RF/compass=1.91e-07)
+    k_X=1e+07: compass=0.04533, |dPhi(15nT)|=3.074e-09 <= Thm1(M=3)=4.578e-06 (RF/compass=6.78e-08)
+    k_X=5e+07: compass=0.05109, |dPhi(15nT)|=1.760e-09 <= Thm1(M=3)=2.928e-06 (RF/compass=3.45e-08)
     -> Confirmed 16.3x static chemical-Zeno amplification while strictly obeying M=3 RF bound.
 
-[7] Theorem 5: Decoder-Independent Hellinger Photon Budget, Minimum Lifetimes, & Magnetite Hybrid
-  Verified exact Hellinger identity 1 - F^2 = dPhi^2 / (sqrt(p(1-q)) + sqrt((1-p)q))^2 (rel err < 1e-11).
-  --- Hamiltonian-independent M=2 ceilings at tau = 1 us (k_min = 1e+06 s^-1) ---
-    Ritz 2009 (1.315 MHz, 15 nT)        : Thm1=6.976e-06 (rem4=1.46e-10), N_RP^min(TV=0.25)=1.08e+09
-    Ritz 2004 (7.0 MHz, 470 nT)         : Thm1=6.849e-03 (rem4=1.41e-04), N_RP^min(TV=0.25)=1.12e+03
-    Engels 2014 (0.05-5 MHz, 1 pT/rtHz) : Thm2=1.55e-08, Thm3a=4.88e-08, Thm3b=1.13e-07, rem4=5.7e-13, N_RP^min(band)=2.21e+13 (white=2.18e+14)
-    Leberecht 2022 (75-85 MHz, 2.53 pT) : Thm2=9.92e-08, Thm3a=4.44e-07, Thm3b=7.22e-07, rem4=9.5e-11, N_RP^min(band)=2.66e+11 (white=5.33e+12)
-    Leberecht 2022 (75-85 MHz, 3 pT cap): Thm2=1.40e-07, Thm3a=6.24e-07, Thm3b=1.01e-06, rem4=1.9e-10, N_RP^min(band)=1.35e+11 (white=2.70e+12)
-    Ritz 2004 BB (0.1-10 MHz, 85 nT rms): Thm2=1.13e-05, Thm3a=5.03e-05, Thm3b=8.23e-05, rem4=1.2e-06, N_RP^min(band)=1.98e+07 (white=4.10e+08)
-  --- Hamiltonian-independent M=2 ceilings at tau = 10 us (k_min = 1e+05 s^-1) ---
-    Ritz 2009 (1.315 MHz, 15 nT)        : Thm1=6.976e-04 (rem4=1.46e-06), N_RP^min(TV=0.25)=1.08e+05
-    Ritz 2004 (7.0 MHz, 470 nT)         : Thm1=6.849e-01 (rem4=1.41e+00), N_RP^min(TV=0.25)=1.12e-01
-    Engels 2014 (0.05-5 MHz, 1 pT/rtHz) : Thm2=1.55e-07, Thm3a=1.54e-06, Thm3b=1.44e-06, rem4=5.7e-09, N_RP^min(band)=2.50e+10 (white=2.18e+12)
-    Leberecht 2022 (75-85 MHz, 2.53 pT) : Thm2=9.92e-07, Thm3a=1.40e-05, Thm3b=9.24e-06, rem4=9.5e-07, N_RP^min(band)=5.06e+08 (white=5.33e+10)
-    Leberecht 2022 (75-85 MHz, 3 pT cap): Thm2=1.40e-06, Thm3a=1.97e-05, Thm3b=1.30e-05, rem4=1.9e-06, N_RP^min(band)=2.38e+08 (white=2.70e+10)
-    Ritz 2004 BB (0.1-10 MHz, 85 nT rms): Thm2=1.13e-04, Thm3a=1.59e-03, Thm3b=1.05e-03, rem4=1.2e-02, N_RP^min(band)=3.06e+02 (white=4.10e+06)
-  Realistic [FAD(N5,N10)-TrpH(N1)] N_RP^min (tau=1 us, TV=0.25):
-    D=0:      Ritz 15 nT -> 2.27e+12; Engels -> 1.20e+17
-    D=-0.4mT: Ritz 15 nT -> 9.41e+17; Engels -> 6.69e+19
-  Minimum lifetimes tau_min for |dPhi|=1e-3 (M=2 Hamiltonian-independent ceilings):
-    Ritz 2009 (15 nT):        >= 11.97 us (Thm 1)
-    Engels 2014 (1 pT/rtHz):  >= 64.50 ms (Thm 2 white) | 0.75 ms (Thm 3a Parseval)
-    Leberecht 2022 (3 pT cap): >= 7.17 ms (Thm 2 white) | 0.14 ms (Thm 3a Parseval)
-    Leberecht 2022 (2.53 pT):  >= 10.08 ms (Thm 2 white) | 0.17 ms (Thm 3a Parseval)
-  Magnetite-hybrid (Hore 2026 PNAS, B_loc=5 mT): B_pole=402.1 mT => R/r=4.32 (pole) / 3.43 (eq)
+[7] Theorem 5: Behaviorally Derived TV, Decoder-Independent Photon Budget, & Magnetite Hybrid
+  Verified algebraic Hellinger identity 1 - F^2 = dPhi^2 / (sqrt(p(1-q)) + sqrt((1-p)q))^2 (rel err < 1e-11).
+  Behaviorally derived Total Variation distance lower bounds (TV >= (r0 - r_RF)/2):
+    Leberecht 2022 NMF (75-85 MHz)      : dist-free(obs)>=0.139, dist-free(unif)>=0.201, vM(k=0.88,unif)=0.259
+    Leberecht 2022 CMF (75-85 MHz)      : dist-free(obs)>=0.169, dist-free(unif)>=0.206, vM(k=0.91,unif)=0.266
+    Pakhomov 2017 (1.403 MHz, 7 nT)     : dist-free(obs)>=0.145, dist-free(unif)>=0.225, vM(k=1.01,unif)=0.291
+    Benchmark r0=0.40 -> uniform (r=0)  : dist-free(obs)>=0.200, dist-free(unif)>=0.200, vM(k=0.87,unif)=0.258
+  Photon budgets (one-eye double cones): starlight = 3.33e+06/s (2.00e+08/min); Kobylkov 2019 indoor lab (2.5 mW/m^2) ~ 5692x starlight (~1.90e+10/s incident)
+  --- Hamiltonian-independent M=2 ceilings at tau = 1 us (k_min = 1e+06 s^-1, eps=0.20) ---
+    Ritz 2004 mono (7.0 MHz, 470 nT)           : Thm1=6.849e-03 (rem4=1.4e-04), N_RP^min(eps=0.20)=7.16e+02 [eps=0.14: 3.51e+02]
+    Ritz 2009 mono (1.315 MHz, 15 nT)          : Thm1=6.976e-06 (rem4=1.5e-10), N_RP^min(eps=0.20)=6.90e+08 [eps=0.14: 3.38e+08]
+    Pakhomov 2017 mono (1.403 MHz, 2.4 nT)     : Thm1=1.786e-07 (rem4=9.6e-14), N_RP^min(eps=0.20)=1.05e+12 [eps=0.14: 5.16e+11]
+    Ultra-weak mono (1.0 nT, Hore 2026)        : Thm1=3.101e-08 (rem4=2.9e-15), N_RP^min(eps=0.20)=3.49e+13 [eps=0.14: 1.71e+13]
+    Ritz 2004 BB (0.1-10 MHz, 85 nT rms)       : Thm3a+rem=5.15e-05 (N=1.26e+07) | Thm3b+rem=8.41e-05 (N=4.75e+06) [rem4=1.2e-06]
+    Leberecht 2022 (75-85 MHz, 2.53 pT max)    : Thm3a+rem=4.44e-07 (N=1.71e+11) | Thm3b+rem=7.28e-07 (N=6.35e+10) [rem4=9.5e-11]
+    Leberecht 2022 (75-85 MHz, 0.80 pT RMS)    : Thm3a+rem=4.44e-08 (N=1.71e+13) | Thm3b+rem=7.27e-08 (N=6.35e+12) [rem4=9.5e-13]
+    Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)  : Thm3a+rem=4.88e-08 (N=1.41e+13) | Thm3b+rem=1.14e-07 (N=2.60e+12) [rem4=5.7e-13]
+    Engels 2014 black (0.6-3.0 MHz, 0.43 pT)   : Thm3a+rem=6.28e-09 (N=8.52e+14) | Thm3b+rem=2.10e-08 (N=7.61e+13) [rem4=4.5e-15]
+  --- Hamiltonian-independent M=2 ceilings at tau = 10 us (k_min = 1e+05 s^-1, eps=0.20) ---
+    Ritz 2004 mono (7.0 MHz, 470 nT)           : Thm1=6.849e-01 (rem4=1.4e+00), N_RP^min(eps=0.20)=7.16e-02 [eps=0.14: 3.51e-02]
+    Ritz 2009 mono (1.315 MHz, 15 nT)          : Thm1=6.976e-04 (rem4=1.5e-06), N_RP^min(eps=0.20)=6.90e+04 [eps=0.14: 3.38e+04]
+    Pakhomov 2017 mono (1.403 MHz, 2.4 nT)     : Thm1=1.786e-05 (rem4=9.6e-10), N_RP^min(eps=0.20)=1.05e+08 [eps=0.14: 5.16e+07]
+    Ultra-weak mono (1.0 nT, Hore 2026)        : Thm1=3.101e-06 (rem4=2.9e-11), N_RP^min(eps=0.20)=3.49e+09 [eps=0.14: 1.71e+09]
+    Ritz 2004 BB (0.1-10 MHz, 85 nT rms)       : Thm3a+rem=1.36e-02 (N=1.81e+02) | Thm3b+rem=1.31e-02 (N=1.96e+02) [rem4=1.2e-02]
+    Leberecht 2022 (75-85 MHz, 2.53 pT max)    : Thm3a+rem=1.50e-05 (N=1.50e+08) | Thm3b+rem=1.02e-05 (N=3.20e+08) [rem4=9.5e-07]
+    Leberecht 2022 (75-85 MHz, 0.80 pT RMS)    : Thm3a+rem=1.41e-06 (N=1.68e+10) | Thm3b+rem=9.40e-07 (N=3.81e+10) [rem4=9.5e-09]
+    Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)  : Thm3a+rem=1.55e-06 (N=1.40e+10) | Thm3b+rem=1.46e-06 (N=1.58e+10) [rem4=5.7e-09]
+    Engels 2014 black (0.6-3.0 MHz, 0.43 pT)   : Thm3a+rem=1.99e-07 (N=8.52e+11) | Thm3b+rem=2.69e-07 (N=4.65e+11) [rem4=4.5e-11]
+  Relaxation-constrained all-orders ceilings (k=1e5 s^-1, gamma_dep=1e6 s^-1, eps=0.20):
+    Ritz 2009 (15 nT): Cor1b=7.86e-07 (N_RP^min=5.44e+10)
+    Leberecht 2022 (2.53 pT max): Cor3a+rem=5.25e-08 (rem4=8.8e-12, N_RP^min=1.22e+13)
+    Engels 2014 (1.0 pT): Cor3a+rem=5.77e-09 (rem4=5.3e-14, N_RP^min=1.01e+15)
+  Candidate [FAD(N5,N10)-TrpH(N1)] N_RP^min (eps=0.20):
+    tau= 1 us, FAD(N5,N10)-TrpH(N1) (D=0)   : Ritz 15nT -> 1.46e+12; Engels 1pT -> 7.68e+16
+    tau= 1 us, FAD(N5,N10)-TrpH(N1) (D=-0.4): Ritz 15nT -> 6.02e+17; Engels 1pT -> 4.28e+19
+    tau=10 us, FAD(N5,N10)-TrpH(N1) (D=0)   : Ritz 15nT -> 1.68e+08; Engels 1pT -> 6.80e+14
+    tau=10 us, FAD(N5,N10)-TrpH(N1) (D=-0.4): Ritz 15nT -> 1.45e+17; Engels 1pT -> 1.27e+18
+  Behaviorally grounded all-orders minimum lifetimes tau_min (Thm 1 / Thm 3a + Eq. 7, eps=0.20):
+    Budget 1 s starlight (3.33e6) (required |dPhi| >= 1.004e-04):
+      Ritz 2009 (15 nT)                       : tau_min >=    3.79 us (Thm 1 all-orders)
+      Pakhomov 2017 (2.4 nT)                  : tau_min >=   23.71 us (Thm 1 all-orders)
+      Ultra-weak (1.0 nT)                     : tau_min >=   56.90 us (Thm 1 all-orders)
+      Leberecht 2022 (2.53 pT max, 10 MHz)    : tau_min >=   25.84 us (all-orders; 2nd-ord Thm3a=  37.13 us)
+      Leberecht 2022 (0.80 pT RMS, 10 MHz)    : tau_min >=   90.14 us (all-orders; 2nd-ord Thm3a= 172.33 us)
+      Engels 2014 std (1.0 pT, 4.95 MHz)      : tau_min >=   98.32 us (all-orders; 2nd-ord Thm3a= 161.81 us)
+      Engels 2014 black (0.43 pT, 2.40 MHz)   : tau_min >=  340.35 us (all-orders; 2nd-ord Thm3a= 634.60 us)
+    Budget 1 min starlight (2.00e8) (required |dPhi| >= 1.296e-05):
+      Ritz 2009 (15 nT)                       : tau_min >=    1.36 us (Thm 1 all-orders)
+      Pakhomov 2017 (2.4 nT)                  : tau_min >=    8.52 us (Thm 1 all-orders)
+      Ultra-weak (1.0 nT)                     : tau_min >=   20.45 us (Thm 1 all-orders)
+      Leberecht 2022 (2.53 pT max, 10 MHz)    : tau_min >=    9.16 us (all-orders; 2nd-ord Thm3a=   9.48 us)
+      Leberecht 2022 (0.80 pT RMS, 10 MHz)    : tau_min >=   38.95 us (all-orders; 2nd-ord Thm3a=  44.02 us)
+      Engels 2014 std (1.0 pT, 4.95 MHz)      : tau_min >=   38.61 us (all-orders; 2nd-ord Thm3a=  41.33 us)
+      Engels 2014 black (0.43 pT, 2.40 MHz)   : tau_min >=  144.93 us (all-orders; 2nd-ord Thm3a= 162.10 us)
+  Magnetite-hybrid (Hore 2026 PNAS, B_loc=5 mT, T=313 K): B_pole=402.1 mT => R/r=4.32 (pole) / 3.43 (eq)
     Cubic <111> SD sphere: B_A=37.50 mT, f_FMR=1.05 GHz, chi_ext,SD=16.08 => RF amp <= 1.2667x (pole <= 1.0667x, 100 MHz <= 1.2691x)
     Soft linear sphere (chi->inf): RF amp <= 1.0249x (surface <= 3x); shifted Larmor=140.12 MHz
-    Forced viscous mechanical tilt (untethered, water): |dB_RF|/B1 <= 0.1383 (1.315 MHz), 0.0024 (75 MHz)
+    Forced viscous mechanical tilt (untethered, water 40 C): |dB_RF|/B1 <= 0.1483 (1.315 MHz), 0.0026 (75 MHz)
     Prolate kappa=2: N_par=0.1736, N_perp=0.4132, B_eff=182.1 mT, f_FMR=5.10 GHz, SD RF amp <= 1.0549x (pole <= 1.0137x; soft chi->inf <= 1.0478x)
     Prolate kappa=5: N_par=0.0558, N_perp=0.4721, B_eff=288.6 mT, f_FMR=8.09 GHz, SD RF amp <= 1.0347x (pole <= 1.0087x; soft chi->inf <= 1.1485x)
-    r=20 nm: m=0.016 fA*m^2, tau_B=16.4 us, f_B=9.68 kHz
-    r=30 nm: m=0.054 fA*m^2, tau_B=55.5 us, f_B=2.87 kHz
-    r=40 nm: m=0.129 fA*m^2, tau_B=131.5 us, f_B=1.21 kHz
+    r=20 nm: m=0.016 fA*m^2, tau_B=15.2 us, f_B=10.48 kHz
+    r=30 nm: m=0.054 fA*m^2, tau_B=51.2 us, f_B=3.11 kHz
+    r=40 nm: m=0.129 fA*m^2, tau_B=121.5 us, f_B=1.31 kHz
+    r=50 nm: m=0.251 fA*m^2, tau_B=237.2 us, f_B=0.67 kHz
 
-================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 32.84 s.
-================================================================================
+====================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 68.63 s.
+====================================================================================

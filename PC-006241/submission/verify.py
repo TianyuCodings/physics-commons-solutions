@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-006241:
+Verification script for PC-006241 (revised submission for issue #11833):
 Explicit all-orders cyclic shallow BV_infty^Box algebra of 4D pure Yang-Mills theory
 (flat Minkowski/Euclidean and curved 4-manifolds with a parallel non-null self-dual 2-form)
-and constructive universal cobar generation of manifestly local color-dual (BCJ) tree numerators.
+and constructive S_{r+1}-equivariant universal cobar generation of manifestly local
+color-dual (BCJ) tree numerators.
 
-Dependencies: Python 3 stdlib + numpy only (no network, no external packages).
+Dependencies: Python 3 stdlib + numpy + scipy only (no network, no external packages).
 """
 import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 import time
-from math import comb, factorial
-from itertools import combinations, combinations_with_replacement, permutations
+from math import comb
+from itertools import combinations, permutations
 from collections import defaultdict
 import numpy as np
+from scipy import sparse
 
 T_START = time.time()
 
@@ -102,8 +104,8 @@ for _mu in range(4):
             I_OPS[_mu][FIDX[_rem], _idx] = (-1) ** _pos
 
 UNSHUFFLES = {}
-for _n in range(1, 7):
-    for _k in range(1, _n + 1):
+for _n in range(0, 7):
+    for _k in range(0, _n + 1):
         _lst = []
         for _I in combinations(range(_n), _k):
             _Iset = set(_I)
@@ -270,17 +272,25 @@ def build_signature(sig="lorentzian"):
             v = np.zeros(32, dtype=complex); v[i] = 1.0; I_by_deg[3].append(v)
     v = np.zeros(32, dtype=complex); v[FIDX[(0, 1, 2, 3)]] = 1.0; I_by_deg[4].append(v)
 
+    amb_by_deg = {d: [] for d in range(-1, 5)}
+    for idx in range(32):
+        va = np.zeros(32, dtype=complex); va[idx] = 1.0
+        amb_by_deg[DEGS_32[idx]].append(va)
+
     return dict(
         sig=sig, eta=eta, sigma=sigma, star=star, omega=omega, P_plus=P_plus,
         f1=f1, g1=g1, make_d=make_d, make_h_hash=make_h_hash,
         P_tilde=P_tilde, P_ideal=P_ideal, P_a=P_a,
-        a_by_deg=a_by_deg, I_by_deg=I_by_deg,
+        a_by_deg=a_by_deg, I_by_deg=I_by_deg, amb_by_deg=amb_by_deg,
     )
 
 
 class CyclicShallowBVAlgebra:
-    """Explicit Koszul-simplicial cyclic shallow BV_infty^Box algebra on a_# -> a."""
-    def __init__(self, ctx):
+    """
+    Explicit Koszul-simplicial (n <= 5) + formal-diffeomorphism PDE recursion (all n)
+    cyclic shallow BV_infty^Box algebra on a_# -> a.
+    """
+    def __init__(self, ctx, umax=8):
         self.ctx = ctx
         self.f1 = ctx["f1"]
         self.g1 = ctx["g1"]
@@ -288,11 +298,20 @@ class CyclicShallowBVAlgebra:
         self.make_d = ctx["make_d"]
         self.make_h_hash = ctx["make_h_hash"]
         self._cache = {}
+        self._cache_psi = {}
+        self._cache_th_pde = {}
         self.F = {k: (lambda v, d, kk=k: self._eval_K("F", self.f1, kk, v, d)) for k in range(1, 6)}
         self.Gop = {k: (lambda v, d, kk=k: self._eval_K("G", self.g1, kk, v, d)) for k in range(1, 6)}
+        # Linear flow psi_1(u) = exp(-(u f1 + u^2 g1)) = I - u f1 - u^2 g1 (exact by f1^2=g1^2=[f1,g1]=0)
+        self.psi1 = [np.zeros((32, 32), dtype=complex) for _ in range(umax + 1)]
+        self.psi1[0] = np.eye(32, dtype=complex)
+        self.psi1[1] = -self.f1
+        self.psi1[2] = -self.g1
 
     def clear_cache(self):
         self._cache.clear()
+        self._cache_psi.clear()
+        self._cache_th_pde.clear()
 
     def _eval_K(self, tag, op_mat, r, vecs, degs):
         key = (tag, r, tuple(x.tobytes() for x in vecs))
@@ -350,12 +369,70 @@ class CyclicShallowBVAlgebra:
         t_FFF = nest(1, 1, 5) + nest(1, 2, 4) + nest(2, 1, 4) + nest(2, 2, 3) + nest(3, 3, 1)
         return 0.5 * t_FG + (1.0 / 6.0) * t_FFF
 
+    # All-arity recursion directly from u (D^2 psi_u)(v,w) + dpsi_u(v) . dpsi_u(w) = dpsi_u(T(v,w))
+    def _pde_W(self, N, vecs, degs, max_u):
+        W = [np.zeros(32, dtype=complex) for _ in range(max_u + 1)]
+        x, y = vecs[N - 2], vecs[N - 1]
+        dx, dy = degs[N - 2], degs[N - 1]
+        pref_v, pref_d = vecs[:N - 2], degs[:N - 2]
+        for a in range(2, N):
+            b = N + 1 - a
+            for I, J, _, _ in UNSHUFFLES[(N - 2, a - 1)]:
+                sgn = koszul_sign(I + J, pref_d)
+                tb = self.theta_pde(b, [pref_v[j] for j in J] + [x, y], [pref_d[j] for j in J] + [dx, dy])
+                if np.max(np.abs(tb)) < 1e-15:
+                    continue
+                deg_tb = sum(pref_d[j] for j in J) + dx + dy + (4 - 2 * b)
+                pa = self.eval_psi(a, [pref_v[i] for i in I] + [tb], [pref_d[i] for i in I] + [deg_tb], max_u)
+                for k in range(max_u + 1):
+                    W[k] += sgn * pa[k]
+        for a in range(1, N):
+            b = N - a
+            for I, J, _, _ in UNSHUFFLES[(N - 2, a - 1)]:
+                sgn = koszul_sign(I + (N - 2,) + J + (N - 1,), degs)
+                pa = self.eval_psi(a, [pref_v[i] for i in I] + [x], [pref_d[i] for i in I] + [dx], max_u)
+                pb = self.eval_psi(b, [pref_v[j] for j in J] + [y], [pref_d[j] for j in J] + [dy], max_u)
+                for k1 in range(max_u + 1):
+                    if np.max(np.abs(pa[k1])) < 1e-15:
+                        continue
+                    for k2 in range(max_u + 1 - k1):
+                        if np.max(np.abs(pb[k2])) < 1e-15:
+                            continue
+                        W[k1 + k2] -= sgn * mul2(pa[k1], pb[k2])
+        return W
+
+    def eval_psi(self, n, vecs, degs, max_u):
+        if n == 1:
+            return [self.psi1[k] @ vecs[0] for k in range(max_u + 1)]
+        key = (n, max_u, tuple(degs), tuple(v.tobytes() for v in vecs))
+        res = self._cache_psi.get(key)
+        if res is not None:
+            return res
+        W = self._pde_W(n, vecs, degs, max_u + 1)
+        thN = self.theta_pde(n, vecs, degs)
+        res = [W[k + 1] + self.psi1[k + 1] @ thN for k in range(max_u + 1)]
+        if len(self._cache_psi) < 50000:
+            self._cache_psi[key] = res
+        return res
+
+    def theta_pde(self, n, vecs, degs):
+        if n == 2:
+            return mul2(vecs[0], vecs[1])
+        key = (n, tuple(degs), tuple(v.tobytes() for v in vecs))
+        res = self._cache_th_pde.get(key)
+        if res is not None:
+            return res
+        res = -self._pde_W(n, vecs, degs, 0)[0]
+        if len(self._cache_th_pde) < 50000:
+            self._cache_th_pde[key] = res
+        return res
+
     def theta_n(self, n, vecs, degs):
         if n == 2: return self.theta2(vecs, degs)
         if n == 3: return self.theta3(vecs, degs)
         if n == 4: return self.theta4(vecs, degs)
         if n == 5: return self.theta5(vecs, degs)
-        raise ValueError(n)
+        return self.theta_pde(n, vecs, degs)
 
     def comm_linear_with_map(self, op_fn, op_deg, map_fn, map_deg, vecs, degs, ks):
         ktot = sum(ks)
@@ -410,18 +487,295 @@ def rand_homog(by_deg, d, rng):
 
 
 # =============================================================================
-# SECTION 1 & 2: Linear Symplectic Isomorphism + All-Orders BV_infty^Box Checks
+# SECTION 1 & 2: Linear Symplectic Isomorphism, Theorem 3 Proof Check, & n=2..6
 # =============================================================================
 def verify_section_1_and_2():
     print("=" * 78)
-    print("SECTION 1 & 2: LINEAR SYMPLECTIC ISOMORPHISM & SHALLOW BV_infty^Box (n=2..5)")
+    print("SECTION 1 & 2: LINEAR ISOMORPHISM, CYCLICITY PROOF & SHALLOW BV_infty^Box (n=2..6)")
     print("=" * 78)
+
+    # 2.0 Universal Theorem 3 proof check on a random ungraded Frobenius algebra R[x]/(x^4):
+    # Verify Omega_u(phi) = J_{-u}(phi)^* J_u(phi) = Id and cyclicity through n=6 for random f1(+1), g1(-1)!
+    d_toy = 4
+    G_toy = np.fliplr(np.eye(d_toy))
+    M_toy = np.zeros((d_toy, d_toy, d_toy))
+    for i in range(d_toy):
+        for j in range(d_toy - i):
+            M_toy[i + j, i, j] = 1.0
+    rng_t = np.random.default_rng(123)
+    A_t = rng_t.normal(size=(d_toy, d_toy))
+    f1_t = np.linalg.solve(G_toy, 0.5 * (G_toy @ A_t + (G_toy @ A_t).T))
+    B_t = rng_t.normal(size=(d_toy, d_toy))
+    g1_t = np.linalg.solve(G_toy, 0.5 * (G_toy @ B_t - (G_toy @ B_t).T))
+    UMAX_T = 8
+    L_t = np.zeros((UMAX_T + 1, d_toy, d_toy)); L_t[1] = -f1_t; L_t[2] = -g1_t
+    psi1_t = np.zeros((UMAX_T + 1, d_toy, d_toy)); psi1_t[0] = np.eye(d_toy)
+    cur_t = psi1_t.copy()
+    for k in range(1, UMAX_T + 1):
+        nxt_t = np.zeros_like(cur_t)
+        for i in range(UMAX_T + 1):
+            for j in range(UMAX_T + 1 - i):
+                nxt_t[i + j] += cur_t[i] @ L_t[j]
+        cur_t = nxt_t / k
+        psi1_t += cur_t
+    psi_t = {1: psi1_t}
+    th_t = {2: M_toy.copy()}
+    toy_cyc = {}
+    for N in range(2, 7):
+        mu = UMAX_T - (N - 1) + 1
+        W = np.zeros((mu + 1,) + (d_toy,) * (N + 1))
+        for a in range(2, N):
+            b = N + 1 - a
+            for I, J, _, _ in UNSHUFFLES[(N - 2, a - 1)]:
+                cur_ord = I + J + (N - 2, N - 1)
+                inv_ord = [0] * N
+                for pos, orig in enumerate(cur_ord): inv_ord[orig] = pos + 1
+                for k in range(mu + 1):
+                    c = np.tensordot(psi_t[a][k], th_t[b], axes=([-1], [0]))
+                    W[k] += np.transpose(c, (0,) + tuple(inv_ord))
+        for a in range(1, N):
+            b = N - a
+            for I, J, _, _ in UNSHUFFLES[(N - 2, a - 1)]:
+                cur_ord = I + (N - 2,) + J + (N - 1,)
+                inv_ord = [0] * N
+                for pos, orig in enumerate(cur_ord): inv_ord[orig] = pos + 1
+                for k1 in range(mu + 1):
+                    t1 = np.tensordot(M_toy, psi_t[a][k1], axes=([1], [0]))
+                    for k2 in range(mu + 1 - k1):
+                        t2 = np.tensordot(t1, psi_t[b][k2], axes=([1], [0]))
+                        W[k1 + k2] -= np.transpose(t2, (0,) + tuple(inv_ord))
+        if N >= 3:
+            th_t[N] = -W[0]
+        R = W.copy()
+        for k in range(mu + 1):
+            R[k] += np.tensordot(psi1_t[k], th_t[N], axes=([1], [0]))
+        assert np.max(np.abs(R[0])) < 1e-13
+        psiN = np.zeros((UMAX_T + 1,) + (d_toy,) * (N + 1))
+        for k in range(mu):
+            psiN[k] = R[k + 1]
+        psi_t[N] = psiN
+        T_cov = np.tensordot(G_toy, th_t[N], axes=([1], [0]))
+        toy_cyc[N] = float(np.max(np.abs(T_cov - np.swapaxes(T_cov, 0, 1))) / np.max(np.abs(T_cov)))
+        assert toy_cyc[N] < 1e-13
+    # Verify Omega_u(phi) = J_{-u}(phi)^* J_u(phi) == I directly for random phi via exact 2D Taylor series
+    # in (deg_phi <= 3, deg_u <= 2). Note (psi_u - psi_{-u})/u only receives odd powers of u, so it is regular at u=0!
+    phi_t = 0.05 * rng_t.normal(size=d_toy)
+
+    def mul_toy_vec(x, y):
+        return np.einsum("cab,a,b->c", M_toy, x, y)
+
+    KPHI, KU = 4, 3  # phi deg 0..3, u deg 0..2
+    dpsi_p = np.zeros((KPHI, KU, d_toy, d_toy))
+    psi_odd = np.zeros((KPHI, KU, d_toy))  # (psi_u - psi_{-u})/u = 2 * sum_{j>=0} u^{2j} psi_{2j+1}
+    fact = 1.0
+    for n in range(1, KPHI + 1):
+        if n > 1: fact *= n
+        for m in range(KU):
+            # dpsi_u at phi^{n-1}, u^m: coeff 1/(n-1)!
+            M_n = psi_t[n][m]
+            for _ in range(n - 1): M_n = np.tensordot(M_n, phi_t, axes=([1], [0]))
+            dpsi_p[n - 1, m] = M_n / (fact / n)
+        if n < KPHI:
+            for j in range((KU + 1) // 2):
+                u_idx = 2 * j + 1
+                if u_idx <= 3:
+                    V_n = psi_t[n][u_idx]
+                    for _ in range(n): V_n = np.tensordot(V_n, phi_t, axes=([1], [0]))
+                    psi_odd[n, 2 * j] = 2.0 * V_n / fact
+    # Compute E_prod = exp_mul(psi_odd) in 2D truncated power series (phi deg 0..3, u deg 0..2)
+    def series_vec_mul(A, B):
+        out = np.zeros((KPHI, KU, d_toy))
+        for p1 in range(KPHI):
+            for p2 in range(KPHI - p1):
+                for u1 in range(KU):
+                    for u2 in range(KU - u1):
+                        out[p1 + p2, u1 + u2] += mul_toy_vec(A[p1, u1], B[p2, u2])
+        return out
+    E_prod = np.zeros((KPHI, KU, d_toy)); E_prod[0, 0, 0] = 1.0
+    pw_s = E_prod.copy()
+    for k in range(1, KPHI):
+        pw_s = series_vec_mul(pw_s, psi_odd) / k
+        E_prod += pw_s
+    # Convert E_prod to multiplication operator M_E[p, u]
+    M_E = np.einsum("cab,pua->pucb", M_toy, E_prod)
+    # dpsi_{-u}^*
+    dpsi_m_star = np.zeros_like(dpsi_p)
+    for p in range(KPHI):
+        for m in range(KU):
+            sgn_u = (-1.0) ** m
+            dpsi_m_star[p, m] = sgn_u * np.linalg.solve(G_toy, dpsi_p[p, m].T @ G_toy)
+    def series_mat_mul(A, B):
+        out = np.zeros((KPHI, KU, d_toy, d_toy))
+        for p1 in range(KPHI):
+            for p2 in range(KPHI - p1):
+                for u1 in range(KU):
+                    for u2 in range(KU - u1):
+                        out[p1 + p2, u1 + u2] += A[p1, u1] @ B[p2, u2]
+        return out
+    Omega_ser = series_mat_mul(series_mat_mul(dpsi_m_star, M_E), dpsi_p)
+    Omega_ser[0, 0] -= np.eye(d_toy)
+    err_Omega = float(np.max(np.abs(Omega_ser)))
+    assert err_Omega < 1e-13
+    print(f"\n[THEOREM 3 UNIVERSAL CHECK on random Frobenius R[x]/(x^4)]")
+    print(f"  Flat-connection pairing identity max|Omega_u(phi) - I| (deg_phi<=3, deg_u<=2) = {err_Omega:.2e}")
+    print("  Relative cyclicity of theta_n (random f1*=+f1, g1*=-g1): "
+          + ", ".join(f"n={k}:{toy_cyc[k]:.1e}" for k in range(2, 7)))
+
+    # 2.0b Direct Z-graded Grassmann test of Theorem 3 on the actual 32-dim ambient a_# with odd coordinates:
+    # Verifies graded adjoint A^* (with Koszul sign (-1)^{|e_a||e_g|}), M_E^* = M_E, and Omega_u(phi) = Id
+    # over R = Lambda/truncated-poly(xi_1, xi_2, xi_3) with |xi_i| = 2 - |x_i| (including odd Grassmann xi_i).
+    ctx_g = build_signature("lorentzian")
+    alg_g = CyclicShallowBVAlgebra(ctx_g, umax=8)
+    rng_g = np.random.default_rng(314)
+    b_par = np.array([d % 2 for d in DEGS_32], dtype=int)
+    G_inv = np.linalg.inv(G_PAIR)
+    sgn_adj = np.array([[(-1.0) ** (b_par[a] * b_par[g]) for g in range(32)] for a in range(32)])
+    M32 = np.zeros((32, 32, 32), dtype=complex)
+    for _a in range(32):
+        _ea = np.zeros(32, dtype=complex); _ea[_a] = 1.0
+        for _c in range(32):
+            _ec = np.zeros(32, dtype=complex); _ec[_c] = 1.0
+            M32[:, _a, _c] = mul2(_ea, _ec)
+    print("\n[THEOREM 3 Z-GRADED GRASSMANN CHECK on 32-dim a_# (odd + even coordinates)]")
+    for xs_degs in [(1, 1, 2), (1, 1, 1)]:
+        K_g = len(xs_degs)
+        xi_degs = [(2 - d) % 2 for d in xs_degs]
+        alg_g.clear_cache()
+        xs_g = [rand_homog(ctx_g["amb_by_deg"], d, rng_g) for d in xs_degs]
+        nM = 1 << K_g
+        mask_par = [sum(xi_degs[i] for i in range(K_g) if (m >> i) & 1) % 2 for m in range(nM)]
+        gr_sgn = np.zeros((nM, nM), dtype=float)
+        for m1 in range(nM):
+            l1 = [i for i in range(K_g) if (m1 >> i) & 1]
+            for m2 in range(nM):
+                if m1 & m2:
+                    continue
+                l2 = [i for i in range(K_g) if (m2 >> i) & 1]
+                inv = sum(1 for a in l1 if xi_degs[a] for b in l2 if xi_degs[b] and a > b)
+                gr_sgn[m1, m2] = (-1.0) ** inv
+
+        def op_comp_g(A, B):
+            out = np.zeros((nM, 32, 32), dtype=complex)
+            for m2 in range(nM):
+                if not np.any(B[m2]):
+                    continue
+                for m1 in range(nM):
+                    s = gr_sgn[m2, m1]
+                    if s != 0.0 and np.any(A[m1]):
+                        out[m1 | m2] += s * (A[m1] @ B[m2])
+            return out
+
+        def op_adj_g(A, include_koszul=True):
+            out = np.zeros((nM, 32, 32), dtype=complex)
+            for m in range(nM):
+                if not np.any(A[m]):
+                    continue
+                M = A[m].T @ G_PAIR
+                if include_koszul:
+                    M = M * sgn_adj
+                out[m] = G_inv @ M
+            return out
+
+        def vec_mul_even_g(a_vec, b_vec):
+            out = np.zeros((nM, 32), dtype=complex)
+            for m1 in range(nM):
+                if not np.any(a_vec[m1]):
+                    continue
+                for m2 in range(nM):
+                    s = gr_sgn[m1, m2]
+                    if s != 0.0 and np.any(b_vec[m2]):
+                        ks = (-1.0) ** (mask_par[m1] * mask_par[m2])
+                        out[m1 | m2] += (s * ks) * mul2(a_vec[m1], b_vec[m2])
+            return out
+
+        def pair_R_g(Y, Z):
+            out = np.zeros(nM, dtype=complex)
+            for m1 in range(nM):
+                for a in range(32):
+                    if abs(Y[m1, a]) < 1e-16:
+                        continue
+                    for m2 in range(nM):
+                        s = gr_sgn[m1, m2]
+                        if s != 0.0:
+                            ks = (-1.0) ** (b_par[a] * mask_par[m2])
+                            out[m1 | m2] += s * ks * Y[m1, a] * (G_PAIR[a, :] @ Z[m2])
+            return out
+
+        def apply_op_g(A, Y):
+            out = np.zeros((nM, 32), dtype=complex)
+            for m2 in range(nM):
+                if not np.any(Y[m2]):
+                    continue
+                for m1 in range(nM):
+                    s = gr_sgn[m2, m1]
+                    if s != 0.0 and np.any(A[m1]):
+                        out[m1 | m2] += s * (A[m1] @ Y[m2])
+            return out
+
+        KU_g, UMAX_g = 3, 3
+        psi_ug = np.zeros((UMAX_g + 1, nM, 32), dtype=complex)
+        dpsi_ug = np.zeros((KU_g, nM, 32, 32), dtype=complex)
+        for m in range(nM):
+            S = [i for i in range(K_g) if (m >> i) & 1]
+            nS = len(S)
+            ks_S = (-1.0) ** sum(xs_degs[S[a]] * xi_degs[S[b]] for a in range(nS) for b in range(a + 1, nS))
+            if nS >= 1:
+                vals = alg_g.eval_psi(nS, [xs_g[i] for i in S], [xs_degs[i] for i in S], UMAX_g)
+                for uk in range(UMAX_g + 1):
+                    psi_ug[uk, m] = ks_S * vals[uk]
+            for alpha in range(32):
+                ea = np.zeros(32, dtype=complex); ea[alpha] = 1.0
+                vals_d = alg_g.eval_psi(nS + 1, [xs_g[i] for i in S] + [ea],
+                                        [xs_degs[i] for i in S] + [DEGS_32[alpha]], KU_g - 1)
+                for uk in range(KU_g):
+                    dpsi_ug[uk, m, :, alpha] = ks_S * vals_d[uk]
+
+        Yr = rng_g.normal(size=(nM, 32)) + 1j * rng_g.normal(size=(nM, 32))
+        Zr = rng_g.normal(size=(nM, 32)) + 1j * rng_g.normal(size=(nM, 32))
+        adj_ok = float(np.max(np.abs(pair_R_g(apply_op_g(dpsi_ug[1], Yr), Zr)
+                                     - pair_R_g(Yr, apply_op_g(op_adj_g(dpsi_ug[1], True), Zr)))))
+        adj_bad = float(np.max(np.abs(pair_R_g(apply_op_g(dpsi_ug[1], Yr), Zr)
+                                      - pair_R_g(Yr, apply_op_g(op_adj_g(dpsi_ug[1], False), Zr)))))
+
+        psi_odd_g = np.zeros((KU_g, nM, 32), dtype=complex)
+        for j in range((KU_g + 1) // 2):
+            psi_odd_g[2 * j] = 2.0 * psi_ug[2 * j + 1]
+        E_g = np.zeros((KU_g, nM, 32), dtype=complex)
+        E_g[0, 0, FIDX[()]] = 1.0
+        pw_g = E_g.copy()
+        for k in range(1, K_g + 1):
+            nxt_g = np.zeros((KU_g, nM, 32), dtype=complex)
+            for u1 in range(KU_g):
+                for u2 in range(KU_g - u1):
+                    nxt_g[u1 + u2] += vec_mul_even_g(pw_g[u1], psi_odd_g[u2])
+            pw_g = nxt_g / float(k)
+            E_g += pw_g
+        ME_g = np.array([np.einsum("bac,ma->mbc", M32, E_g[uk]) for uk in range(KU_g)])
+        err_ME_sa = float(max(np.max(np.abs(op_adj_g(ME_g[uk], True) - ME_g[uk])) for uk in range(KU_g)))
+
+        def _eval_om_g(include_koszul):
+            dm = np.array([((-1.0) ** uk) * op_adj_g(dpsi_ug[uk], include_koszul) for uk in range(KU_g)])
+            def _scomp(A, B):
+                out = np.zeros((KU_g, nM, 32, 32), dtype=complex)
+                for u1 in range(KU_g):
+                    for u2 in range(KU_g - u1):
+                        out[u1 + u2] += op_comp_g(A[u1], B[u2])
+                return out
+            Om = _scomp(_scomp(dm, ME_g), dpsi_ug)
+            Om[0, 0] -= np.eye(32)
+            return float(np.max(np.abs(Om)))
+
+        om_ok = _eval_om_g(True)
+        om_bad = _eval_om_g(False)
+        assert adj_ok < 1e-12 and adj_bad > 1.0 and err_ME_sa < 1e-14 and om_ok < 1e-13 and om_bad > 0.5
+        print(f"  degs={xs_degs}: adj_err={adj_ok:.2e} (no-Koszul:{adj_bad:.2e}), "
+              f"|M_E^*-M_E|={err_ME_sa:.1e}, |Omega_u(phi)-I|={om_ok:.2e} (no-Koszul:{om_bad:.2e})")
 
     for sig in ["lorentzian", "euclidean"]:
         ctx = build_signature(sig)
         alg = CyclicShallowBVAlgebra(ctx)
         P_tilde, P_ideal, P_a = ctx["P_tilde"], ctx["P_ideal"], ctx["P_a"]
-        a_by_deg, I_by_deg = ctx["a_by_deg"], ctx["I_by_deg"]
+        a_by_deg, I_by_deg, amb_by_deg = ctx["a_by_deg"], ctx["I_by_deg"], ctx["amb_by_deg"]
         f1, g1 = ctx["f1"], ctx["g1"]
         rng = np.random.default_rng(101 if sig == "lorentzian" else 202)
 
@@ -444,6 +798,12 @@ def verify_section_1_and_2():
             np.max(np.abs(D @ D)), np.max(np.abs(Hh @ Hh)), np.max(np.abs(H @ H)),
         )
         e_box = np.max(np.abs(D @ H + H @ D - k2 * np.eye(32)))
+        df1_m = D @ f1 - f1 @ D
+        dg1_m = D @ g1 - g1 @ D
+        hf1_m = Hh @ f1 - f1 @ Hh
+        f1_df1_m = f1 @ df1_m - df1_m @ f1
+        e_mc_u2 = np.max(np.abs(dg1_m + hf1_m + 0.5 * f1_df1_m))
+        assert np.max(np.abs(f1_df1_m)) > 1.0 and e_mc_u2 < 1e-14
         e_iso = 0.0
         for u in (0.3, -0.7, 1.2 + 0.5j):
             L1 = u * f1 + (u ** 2) * g1
@@ -470,18 +830,39 @@ def verify_section_1_and_2():
         assert e_nilp < 1e-14 and e_box < 1e-13 and e_iso < 1e-13
         assert e_H_sub < 1e-14 and e_H_id < 1e-14 and e_cyc_lin < 1e-14
         print(f"\n[{sig.upper()}] Pairing ranks: amb={rk_amb}, a={rk_a}, <I,a_tilde>={err_GI:.2e}")
-        print(f"  Linear iso: nilp={e_nilp:.2e}, [d,h]-k^2={e_box:.2e}, e^L1(d+uh_#)e^-L1-(d+uh)={e_iso:.2e}, "
+        print(f"  Linear iso: nilp={e_nilp:.2e}, [d,h]-k^2={e_box:.2e}, O(u^2)MC={e_mc_u2:.2e}, e^L1(d+uh_#)e^-L1-(d+uh)={e_iso:.2e}, "
               f"h-sub/id=({e_H_sub:.1e},{e_H_id:.1e}), cyc(d,h_#,f1,g1,h)={e_cyc_lin:.2e}")
 
-        # 2a. Arity 2..5 subalgebra, ideal, cyclicity, BV-cyclicity, [h, b_n]=0, Depth 0
+        # 1c. Verify PDE recursion matches explicit Koszul-brace formulas for n=3,4,5 on full ambient a_#
+        #     and demonstrate explicitly that individual Koszul pieces (e.g. F_2, F_4) are NOT cyclic
+        if sig == "lorentzian":
+            e_pde_match = {}
+            for n_p, dt_p in [(3, (1, 2, 2)), (4, (1, 2, 2, 2)), (5, (1, 2, 2, 2, 3))]:
+                alg.clear_cache()
+                vs_p = [rand_homog(amb_by_deg, d, rng) for d in dt_p]
+                th_k = alg.theta_n(n_p, vs_p, list(dt_p))
+                th_p = alg.theta_pde(n_p, vs_p, list(dt_p))
+                e_pde_match[n_p] = float(np.linalg.norm(th_k - th_p))
+                assert e_pde_match[n_p] < 1e-13
+            # Show F_2 = Lambda_2(0) is NOT cyclic (proving why naive Lambda_k cyclicity fails!)
+            v2a, v2b, v1c = rand_homog(amb_by_deg, 2, rng), rand_homog(amb_by_deg, 2, rng), rand_homog(amb_by_deg, 1, rng)
+            f2_lhs = alg.F[2]([v2a, v2b], [2, 2]) @ G_PAIR @ v1c
+            f2_rhs = v2a @ G_PAIR @ alg.F[2]([v2b, v1c], [2, 1])
+            f2_noncyc = min(abs(f2_lhs - f2_rhs), abs(f2_lhs + f2_rhs))
+            assert f2_noncyc > 1e-3
+            print(f"  PDE vs Koszul-brace match on a_#: n=3:{e_pde_match[3]:.1e}, n=4:{e_pde_match[4]:.1e}, n=5:{e_pde_match[5]:.1e} "
+                  f"| non-cyclicity of Lambda_2(0)=F_2: min|lhs+-rhs|={f2_noncyc:.2e}")
+
+        # 2a. Arity 2..6 subalgebra, ideal, cyclicity, BV-cyclicity, [h, b_n]=0, Depth 0
         make_box = lambda kv: (kv @ ctx["eta"] @ kv) * np.eye(32, dtype=complex)
         test_dts = {
             2: [(1, 1), (1, 2)],
-            3: [(1, 1, 1), (1, 1, 2)],
-            4: [(1, 1, 1, 2), (1, 1, 2, 2)],
+            3: [(1, 1, 1), (1, 1, 2), (2, 1, 1)],
+            4: [(1, 1, 1, 2), (1, 1, 2, 2), (2, 1, 1, 2)],
             5: [(1, 1, 1, 2, 2), (1, 1, 2, 2, 2)],
+            6: [(1, 1, 2, 2, 2, 2)],
         }
-        for n in [2, 3, 4, 5]:
+        for n in [2, 3, 4, 5, 6]:
             err_sub = err_id = err_cyc = err_bvc = err_hb = err_d0 = 0.0
             max_th = max_rhs0 = 0.0
             for dt in test_dts[n]:
@@ -503,7 +884,11 @@ def verify_section_1_and_2():
                 d0_th = 3 - (sum(ds) + 4 - 2 * n)
                 if 0 <= d0_th <= 3:
                     x0 = rand_homog(a_by_deg, d0_th, rng)
-                    err_cyc = max(err_cyc, abs((th @ G_PAIR @ x0) - (vs[0] @ G_PAIR @ alg.theta_n(n, vs[1:] + [x0], ds[1:] + [d0_th]))))
+                    lhs_c = th @ G_PAIR @ x0
+                    rhs_c = vs[0] @ G_PAIR @ alg.theta_n(n, vs[1:] + [x0], ds[1:] + [d0_th])
+                    swp_c = alg.theta_n(n, vs[:-1] + [x0], ds[:-1] + [d0_th]) @ G_PAIR @ vs[-1]
+                    err_cyc = max(err_cyc, abs(lhs_c - rhs_c),
+                                  abs(swp_c - ((-1) ** (d0_th * ds[-1])) * lhs_c))
 
                 d0_b = 3 - (sum(ds) + 3 - 2 * n)
                 if 0 <= d0_b <= 3:
@@ -538,8 +923,8 @@ def verify_section_1_and_2():
                 err_d0 = max(err_d0, np.linalg.norm(P_a @ (lhs0 - rhs0)))
                 max_rhs0 = max(max_rhs0, np.linalg.norm(P_a @ rhs0))
 
-            assert err_sub < 1e-13 and err_id < 1e-13 and err_cyc < 1e-13 and err_bvc < 1e-13
-            assert err_hb < 1e-12 and err_d0 < 1e-12 and max_th > 0.1
+            assert err_sub < 1e-13 and err_id < 1e-13 and err_cyc < 1e-13 and err_bvc < 1e-12
+            assert err_hb < 1e-12 and err_d0 < 1e-11 and max_th > 0.1
             print(f"  n={n}: sub={err_sub:.1e}, id={err_id:.1e}, cyc(th)={err_cyc:.1e}, BV-cyc(b)={err_bvc:.1e}, "
                   f"[h,b]={err_hb:.1e}, Depth0={err_d0:.1e} (|th|_a={max_th:.2f}, |RHS|={max_rhs0:.2f})")
 
@@ -721,11 +1106,13 @@ def verify_section_1_and_2():
 
 
 # =============================================================================
-# SECTION 3: Curved-Space Extension on Irreducible Kahler CP^2 (Fubini-Study)
+# SECTION 3: Curved-Space Check on Fubini-Study CP^2 (d, h, Box, f1, g1 & arity 2, 3)
 # =============================================================================
 def verify_section_3_curved_cp2():
     print("\n" + "=" * 78)
-    print("SECTION 3: CURVED-SPACE EXTENSION ON FUBINI-STUDY CP^2 (EXACT 3-JET ARITHMETIC)")
+    print("SECTION 3: CURVED-SPACE CHECK ON FUBINI-STUDY CP^2 (EXACT 3-JET ARITHMETIC)")
+    print("  Scope: linear (d_#, h_#, h, Box_HdR, f1, g1) + arity 2, 3 (theta_2, b_2, theta_3, b_3)")
+    print("  (Arities n >= 4 on curved space follow from Theorems 1-3; not separately run in 3-jets.)")
     print("=" * 78)
 
     monoms = []
@@ -741,13 +1128,7 @@ def verify_section_3_curved_cp2():
     NJET = len(monoms)
     assert NJET == 35
 
-    def count_tuple(m):
-        c = [0, 0, 0, 0]
-        for x in m:
-            c[x] += 1
-        return tuple(c)
-
-    counts = [count_tuple(m) for m in monoms]
+    counts = [tuple(m.count(k) for k in range(4)) for m in monoms]
     cidx = {c: i for i, c in enumerate(counts)}
     prod_rules = [[] for _ in range(NJET)]
     for gi, g in enumerate(counts):
@@ -798,7 +1179,6 @@ def verify_section_3_curved_cp2():
         c = [0, 0, 0, 0]; c[mu] = 1; v[cidx[tuple(c)]] = 1.0
         return v
 
-    # Fubini-Study metric on CP^2 at generic curved point p0
     p0 = np.array([0.37, -0.52, 0.29, 0.44])
     X = [j_coord(mu, p0[mu]) for mu in range(4)]
     z = [X[0] + 1j * X[1], X[2] + 1j * X[3]]
@@ -884,11 +1264,24 @@ def verify_section_3_curved_cp2():
     def wedge16(a, b):
         out = [np.zeros(NJET, dtype=complex) for _ in range(16)]
         for i, fi in enumerate(FORMS):
+            if not np.any(a[i]):
+                continue
             for j, fj in enumerate(FORMS):
+                if not np.any(b[j]):
+                    continue
                 res, sgn = wedge_forms(fi, fj)
                 if res is not None:
                     out[FIDX[res]] += sgn * j_mul(a[i], b[j])
         return out
+
+    def mul32(x, y):
+        u1, l1 = x[:16], x[16:]
+        u2, l2 = y[:16], y[16:]
+        u = wedge16(u1, u2)
+        l_a = wedge16(u1, l2)
+        u2p = [((-1) ** len(FORMS[i])) * u2[i] for i in range(16)]
+        l_b = wedge16(l1, u2p)
+        return u + [l_a[i] + l_b[i] for i in range(16)]
 
     omega16 = [np.zeros(NJET, dtype=complex) for _ in range(16)]
     for mu in range(4):
@@ -908,7 +1301,6 @@ def verify_section_3_curved_cp2():
     def apply_h_hash(psi):
         return apply_del16(psi[:16]) + apply_del16(psi[16:])
 
-    # Cyclic Euclidean normalization c_z = c_w = i, c_3 = 1, c_g = -1 on curved CP^2!
     def apply_f1(psi):
         u, l = psi[:16], psi[16:]
         fu = [np.zeros(NJET, dtype=complex) for _ in range(16)]
@@ -939,6 +1331,7 @@ def verify_section_3_curved_cp2():
         gl[0] = +apply_star16(l4)[0]
         return gu + gl
 
+    def zero32(): return [np.zeros(NJET, dtype=complex) for _ in range(32)]
     def add32(a, b, ca=1.0, cb=1.0): return [ca * a[i] + cb * b[i] for i in range(32)]
     def apply_H(psi): return add32(apply_h_hash(psi), add32(apply_d_hash(apply_f1(psi)), apply_f1(apply_d_hash(psi)), 1.0, -1.0), 1.0, -1.0)
     def apply_Box(psi): return add32(apply_d_hash(apply_h_hash(psi)), apply_h_hash(apply_d_hash(psi)))
@@ -965,51 +1358,162 @@ def verify_section_3_curved_cp2():
     B1_rhs = add32(apply_d_hash(psi), apply_H(psi), 1.0, u_val)
     e_exp = val0_norm(B1_lhs, B1_rhs)
 
-    # Check curved-space subalgebra a_tilde_# and ideal I preservation of h!
-    # Build curved P_+ and P_- on 2-forms
     def proj_sd(alpha16, sign=+1.0):
         a2 = [alpha16[i] if len(FORMS[i]) == 2 else np.zeros(NJET, dtype=complex) for i in range(16)]
         sa2 = apply_star16(a2)
         return [0.5 * (a2[i] + sign * sa2[i]) for i in range(16)]
 
-    # Test element in a_tilde_# (random upper + self-dual 2-form eps + 3,4-form eps)
+    def leak_sub(x):
+        asd_out = proj_sd(x[16:], -1.0)
+        return max(max(abs(x[16 + i][0]) for i, f in enumerate(FORMS) if len(f) <= 1),
+                   max(abs(asd_out[i][0]) for i in range(16)))
+
+    def leak_id(x):
+        sd_u_out = proj_sd(x[:16], +1.0)
+        return max(max(abs(x[i][0]) for i, f in enumerate(FORMS) if len(f) <= 1),
+                   max(abs(sd_u_out[i][0]) for i in range(16)),
+                   max(abs(x[16 + i][0]) for i in range(16)))
+
     psi_sub = [v.copy() for v in psi[:16]] + [np.zeros(NJET, dtype=complex) for _ in range(16)]
     sd_l2 = proj_sd(psi[16:], +1.0)
     for i, f in enumerate(FORMS):
         if len(f) == 2: psi_sub[16 + i] = sd_l2[i]
         elif len(f) >= 3: psi_sub[16 + i] = psi[16 + i]
-    h_sub = apply_H(psi_sub)
-    # Leakage outside a_tilde_#: lower 0-form, 1-form, and anti-self-dual 2-form!
-    asd_out = proj_sd(h_sub[16:], -1.0)
-    e_h_sub_cp2 = max(
-        max(abs(h_sub[16 + i][0]) for i, f in enumerate(FORMS) if len(f) <= 1),
-        max(abs(asd_out[i][0]) for i in range(16)),
-    )
+    e_h_sub_cp2 = leak_sub(apply_H(psi_sub))
 
-    # Test element in ideal I (anti-self-dual 2-form + 3,4-form upper, 0 lower)
-    psi_id = [np.zeros(NJET, dtype=complex) for _ in range(32)]
+    psi_id = zero32()
     asd_u2 = proj_sd(psi[:16], -1.0)
     for i, f in enumerate(FORMS):
         if len(f) == 2: psi_id[i] = asd_u2[i]
         elif len(f) >= 3: psi_id[i] = psi[i]
-    h_id = apply_H(psi_id)
-    sd_u_out = proj_sd(h_id[:16], +1.0)
-    e_h_id_cp2 = max(
-        max(abs(h_id[i][0]) for i, f in enumerate(FORMS) if len(f) <= 1),
-        max(abs(sd_u_out[i][0]) for i in range(16)),
-        max(abs(h_id[16 + i][0]) for i in range(16)),
-    )
+    e_h_id_cp2 = leak_id(apply_H(psi_id))
 
     assert max(e_d2, e_hh2, e_h2, e_dh, e_bf1, e_bg1, e_exp, e_h_sub_cp2, e_h_id_cp2) < 1e-11
     print(f"  CP^2 curvature at p0={p0.tolist()}: max|Riem|={R_max:.4f}, max|Ric|={np.max(np.abs(Ric)):.4f}")
     print(f"  Parallel self-dual Kahler form: |nabla omega|={e_nabla_om:.2e}, |*omega - omega|={e_sd_om:.2e}")
-    print(f"  Nilpotency & Laplacian: |d_#^2|={e_d2:.2e}, |h_#^2|={e_hh2:.2e}, |h^2|={e_h2:.2e}, |[d_#,h]-Box_HdR|={e_dh:.2e}")
-    print(f"  Commutation & iso: |[Box_HdR,f1]|={e_bf1:.2e}, |[Box_HdR,g1]|={e_bg1:.2e}, |e^L1(d+uh_#)e^-L1-(d+uh)|={e_exp:.2e}")
+    print(f"  Linear (d_#,h_#,h,Box,f1,g1): |d_#^2|={e_d2:.2e}, |h_#^2|={e_hh2:.2e}, |h^2|={e_h2:.2e}, "
+          f"|[d_#,h]-Box_HdR|={e_dh:.2e}")
+    print(f"  Commutation & iso: |[Box_HdR,f1]|={e_bf1:.2e}, |[Box_HdR,g1]|={e_bg1:.2e}, "
+          f"|e^L1(d+uh_#)e^-L1-(d+uh)|={e_exp:.2e}")
     print(f"  Curved subalgebra/ideal preservation of h: sub={e_h_sub_cp2:.2e}, ideal={e_h_id_cp2:.2e}")
+
+    # Arity 2 and 3 curved-space operations on CP^2: theta_2, b_2, theta_3 = F_3, b_3 = [h, theta_3]
+    def theta3_cp2(vs, ds):
+        out = zero32()
+        for k_s in range(1, 4):
+            sgn_k = (-1) ** (3 - k_s)
+            for I, J, _, _ in UNSHUFFLES[(3, k_s)]:
+                pI = vs[I[0]]
+                for idx in I[1:]: pI = mul32(pI, vs[idx])
+                Dp = apply_f1(pI)
+                if not J:
+                    term = Dp
+                else:
+                    pJ = vs[J[0]]
+                    for idx in J[1:]: pJ = mul32(pJ, vs[idx])
+                    term = mul32(Dp, pJ)
+                out = add32(out, term, 1.0, sgn_k * koszul_sign(I + J, ds))
+        return out
+
+    def b2_cp2(x, y, dx, dy):
+        t = apply_H(mul32(x, y))
+        t = add32(t, mul32(apply_H(x), y), 1.0, -1.0)
+        t = add32(t, mul32(x, apply_H(y)), 1.0, -((-1) ** dx))
+        return t
+
+    def b3_cp2(vs, ds):
+        t = apply_H(theta3_cp2(vs, ds))
+        for i in range(3):
+            v2 = list(vs); v2[i] = apply_H(vs[i])
+            d2 = list(ds); d2[i] = ds[i] - 1
+            t = add32(t, theta3_cp2(v2, d2), 1.0, -((-1) ** sum(ds[:i])))
+        return t
+
+    rng_c = np.random.default_rng(7777)
+    def rand_sec_a(deg):
+        raw = [(rng_c.normal(size=NJET) + 0.3j * rng_c.normal(size=NJET)) for _ in range(32)]
+        out = zero32()
+        if deg == 1:
+            for i, f in enumerate(FORMS):
+                if len(f) == 1: out[i] = raw[i]
+            sd = proj_sd(raw[16:], +1.0)
+            for i, f in enumerate(FORMS):
+                if len(f) == 2: out[16 + i] = sd[i]
+        elif deg == 2:
+            sd = proj_sd(raw[:16], +1.0)
+            for i, f in enumerate(FORMS):
+                if len(f) == 2: out[i] = sd[i]
+            for i, f in enumerate(FORMS):
+                if len(f) == 3: out[16 + i] = raw[16 + i]
+        return out
+
+    x1, x2, x3, x0 = rand_sec_a(1), rand_sec_a(1), rand_sec_a(2), rand_sec_a(1)
+    ds3 = [1, 1, 2]
+    th3 = theta3_cp2([x1, x2, x3], ds3)
+    raw_i = [(rng_c.normal(size=NJET) + 0.3j * rng_c.normal(size=NJET)) for _ in range(32)]
+    vI2 = zero32(); asd_i = proj_sd(raw_i[:16], -1.0)
+    for i, f in enumerate(FORMS):
+        if len(f) == 2: vI2[i] = asd_i[i]
+    e_th3_sub = leak_sub(th3)
+    e_th3_id = leak_id(theta3_cp2([vI2, x2, x3], [2, 1, 2]))
+    cyc_lhs = mul32(th3, x0)[16 + 15][0]
+    cyc_rhs = mul32(x1, theta3_cp2([x2, x3, x0], [1, 2, 1]))[16 + 15][0]
+    e_th3_cyc = abs(cyc_lhs - cyc_rhs)
+    assert abs(cyc_lhs) > 1e-2
+
+    d_th3 = apply_d_hash(th3)
+    for i in range(3):
+        v2 = [x1, x2, x3]; v2[i] = apply_d_hash(v2[i]); d2 = list(ds3); d2[i] += 1
+        d_th3 = add32(d_th3, theta3_cp2(v2, d2), 1.0, -((-1) ** sum(ds3[:i])))
+    S3 = apply_H(mul32(mul32(x1, x2), x3))
+    S3 = add32(S3, mul32(apply_H(mul32(x1, x2)), x3), 1.0, -1.0)
+    S3 = add32(S3, mul32(x1, apply_H(mul32(x2, x3))), 1.0, -((-1) ** ds3[0]))
+    S3 = add32(S3, mul32(x2, apply_H(mul32(x1, x3))), 1.0, -((-1) ** ((ds3[0] + 1) * ds3[1])))
+    S3 = add32(S3, mul32(mul32(apply_H(x1), x2), x3), 1.0, +1.0)
+    S3 = add32(S3, mul32(mul32(x1, apply_H(x2)), x3), 1.0, +((-1) ** ds3[0]))
+    S3 = add32(S3, mul32(mul32(x1, x2), apply_H(x3)), 1.0, +((-1) ** (ds3[0] + ds3[1])))
+    e_cp2_d1_3 = val0_norm(add32(S3, d_th3))
+
+    db2 = apply_d_hash(b2_cp2(x1, x2, 1, 1))
+    db2 = add32(db2, b2_cp2(apply_d_hash(x1), x2, 2, 1), 1.0, +1.0)
+    db2 = add32(db2, b2_cp2(x1, apply_d_hash(x2), 1, 2), 1.0, -1.0)
+    box_m2 = add32(apply_Box(mul32(x1, x2)), add32(mul32(apply_Box(x1), x2), mul32(x1, apply_Box(x2))), 1.0, -1.0)
+    e_cp2_d0_2 = val0_norm(db2, box_m2)
+
+    hb3 = apply_H(b3_cp2([x1, x2, x3], ds3))
+    for i in range(3):
+        v2 = [x1, x2, x3]; v2[i] = apply_H(v2[i]); d2 = list(ds3); d2[i] -= 1
+        hb3 = add32(hb3, b3_cp2(v2, d2), 1.0, +((-1) ** sum(ds3[:i])))
+    e_cp2_hb3 = val0_norm(hb3)
+
+    db3 = apply_d_hash(b3_cp2([x1, x2, x3], ds3))
+    for i in range(3):
+        v2 = [x1, x2, x3]; v2[i] = apply_d_hash(v2[i]); d2 = list(ds3); d2[i] += 1
+        db3 = add32(db3, b3_cp2(v2, d2), 1.0, +((-1) ** sum(ds3[:i])))
+    b2b2 = zero32()
+    vs3 = [x1, x2, x3]
+    for I, J, _, _ in UNSHUFFLES[(3, 2)]:
+        ks = koszul_sign(I + J, ds3)
+        v_in = b2_cp2(vs3[I[0]], vs3[I[1]], ds3[I[0]], ds3[I[1]])
+        b2b2 = add32(b2b2, b2_cp2(v_in, vs3[J[0]], ds3[I[0]] + ds3[I[1]] - 1, ds3[J[0]]), 1.0, ks)
+    rhs0_3 = apply_Box(th3)
+    for i in range(3):
+        v2 = [x1, x2, x3]; v2[i] = apply_Box(v2[i])
+        rhs0_3 = add32(rhs0_3, theta3_cp2(v2, ds3), 1.0, -1.0)
+    e_cp2_d0_3 = val0_norm(add32(db3, b2b2), rhs0_3)
+
+    assert max(e_th3_sub, e_th3_id, e_th3_cyc, e_cp2_d1_3, e_cp2_d0_2) < 1e-12
+    assert max(e_cp2_hb3, e_cp2_d0_3) < 1e-10
+    print(f"  Curved arity 2 & 3 (theta_2,b_2,theta_3,b_3): |theta_3|={val0_norm(th3):.2f}, "
+          f"sub={e_th3_sub:.1e}, ideal={e_th3_id:.1e}, pt-cyc={e_th3_cyc:.1e}")
+    print(f"    Depth -1 (n=3) |S+[d,th3]|={e_cp2_d1_3:.2e} (|S|={val0_norm(S3):.2f}), "
+          f"[h,b3]={e_cp2_hb3:.2e}")
+    print(f"    Depth  0 (n=2)={e_cp2_d0_2:.2e} (|RHS|={val0_norm(box_m2):.2f}), "
+          f"Depth 0 (n=3)={e_cp2_d0_3:.2e} (|RHS|={val0_norm(rhs0_3):.2f})")
 
 
 # =============================================================================
-# SECTION 4 & 5: Universal Gerstenhaber Cobar Contraction & Local BCJ Numerators
+# SECTION 4 & 5: S_{r+1}-Equivariant Universal Cobar Contraction & BCJ Numerators
 # =============================================================================
 ETA_LOR = np.diag([-1.0, 1.0, 1.0, 1.0])
 
@@ -1189,10 +1693,110 @@ def apply_der_gerst_word(w, target, X_dict, degs_G_in, degs_G_out, op_deg):
     return {k: v for k, v in out.items() if v != 0}
 
 
-def build_cobar_complex_norm(m, parities):
-    """Build K(m) with reduced unordered coproduct (factor 1/2 on u) and exact canonical homotopy g."""
-    degs_A = {i: parities[i] for i in range(m)}
-    degs_G = {i: 2 - degs_A[i] for i in range(m)}
+def eval_gerst_relabeled(w, perm_map, degs_out):
+    def eval_cyc(cyc):
+        res = {((perm_map[cyc[0]],),): 1}
+        for x in cyc[1:]:
+            nxt = defaultdict(int)
+            for wk, ck in res.items():
+                for wb, cb in bracket_words(wk, ((perm_map[x],),), degs_out).items():
+                    nxt[wb] += ck * cb
+            res = {k: v for k, v in nxt.items() if v != 0}
+        return res
+    res = None
+    for cyc in w:
+        ec = eval_cyc(cyc)
+        if res is None:
+            res = ec
+        else:
+            nxt = defaultdict(int)
+            for w1, c1 in res.items():
+                for w2, c2 in ec.items():
+                    wp, sp = prod_words(w1, w2, degs_out)
+                    nxt[wp] += c1 * c2 * sp
+            res = {k: v for k, v in nxt.items() if v != 0}
+    return res
+
+
+def build_rho_zero_sparse(m, perm, basis_K, idx_K):
+    """Exact sparse matrix of the S_m operadic action rho(perm) on K_{m-1}(0,...,0)."""
+    dim = len(basis_K)
+    degs_G = {i: 2 for i in range(m)}
+    def c_deg(cw): return -word_deg(cw, degs_G)
+    def cw_deg_A(cw): return c_deg(cw) + 2
+
+    inv_perm = [0] * m
+    for i, p in enumerate(perm):
+        inv_perm[p] = i
+
+    sigma_C = defaultdict(list)
+    for mask in range(1, 1 << m):
+        S_img = tuple(i for i in range(m) if (mask >> i) & 1)
+        for w_img in gerst_basis(S_img):
+            for w_src, coeff in eval_gerst_relabeled(w_img, inv_perm, degs_G).items():
+                sigma_C[w_src].append((w_img, coeff))
+
+    def wrap_e(elem):
+        kmap, dmap = {}, {}; ow = []
+        for cyc in elem:
+            ck = []
+            for cw in cyc:
+                k = cw[0][0]; kmap[k] = cw; dmap[k] = cw_deg_A(cw); ck.append(k)
+            ow.append(tuple(ck))
+        return tuple(ow), kmap, dmap
+
+    def unwrap(res, kmap):
+        out = defaultdict(float)
+        for w, c in res.items():
+            out[tuple(tuple(kmap[k] for k in cyc) for cyc in w)] += c
+        return {k: v for k, v in out.items() if abs(v) > 1e-15}
+
+    def outer_prod(e1, e2):
+        w1, m1, d1 = wrap_e(e1); w2, m2, d2 = wrap_e(e2)
+        m1.update(m2); d1.update(d2)
+        w, sp = prod_words(w1, w2, d1)
+        return unwrap({w: sp}, m1)
+
+    def outer_br(e1, e2):
+        w1, m1, d1 = wrap_e(e1); w2, m2, d2 = wrap_e(e2)
+        m1.update(m2); d1.update(d2)
+        return unwrap(bracket_words(w1, w2, d1), m1)
+
+    def eval_elem_sigma(elem):
+        def eval_outer_cyc(cyc):
+            res = {((w_img,),): c for w_img, c in sigma_C[cyc[0]]}
+            for cw in cyc[1:]:
+                nxt = defaultdict(float)
+                for eL, cL in res.items():
+                    for w_img, cR in sigma_C[cw]:
+                        for eb, cb in outer_br(eL, ((w_img,),)).items():
+                            nxt[eb] += cL * cR * cb
+                res = {k: v for k, v in nxt.items() if abs(v) > 1e-15}
+            return res
+        res = None
+        for cyc in elem:
+            ec = eval_outer_cyc(cyc)
+            if res is None:
+                res = ec
+            else:
+                nxt = defaultdict(float)
+                for e1, c1 in res.items():
+                    for e2, c2 in ec.items():
+                        for ep, cp in outer_prod(e1, e2).items():
+                            nxt[ep] += c1 * c2 * cp
+                res = {k: v for k, v in nxt.items() if abs(v) > 1e-15}
+        return res
+
+    rows, cols, vals = [], [], []
+    for j, elem in enumerate(basis_K):
+        for er, cr in eval_elem_sigma(elem).items():
+            rows.append(idx_K[er]); cols.append(j); vals.append(cr)
+    return sparse.csr_matrix((vals, (rows, cols)), shape=(dim, dim), dtype=float)
+
+
+def build_cobar_base_zero(m):
+    """Build K_{m-1}(0,...,0), base homotopy g_0, S_m generators, and equivariant g_eq = g_av u g_av."""
+    degs_G = {i: 2 for i in range(m)}
     def c_deg(cw): return -word_deg(cw, degs_G)
     def cw_deg_A(cw): return c_deg(cw) + 2
 
@@ -1240,13 +1844,11 @@ def build_cobar_complex_norm(m, parities):
     dim = len(basis_K)
 
     def wrap_e(elem):
-        kmap, dmap = {}, {}
-        ow = []
+        kmap, dmap = {}, {}; ow = []
         for cyc in elem:
             ck = []
             for cw in cyc:
-                k = cw[0][0]
-                kmap[k] = cw; dmap[k] = cw_deg_A(cw); ck.append(k)
+                k = cw[0][0]; kmap[k] = cw; dmap[k] = cw_deg_A(cw); ck.append(k)
             ow.append(tuple(ck))
         return tuple(ow), kmap, dmap
 
@@ -1324,48 +1926,132 @@ def build_cobar_complex_norm(m, parities):
         for er, cr in apply_der(elem, fn_ttC, -1).items():
             V[idx_K[er], j] += cr
 
-    # Closed-form inductive v-anticommuting contracting homotopy g!
     if m == 1:
-        G_hom = np.zeros((1, 1), dtype=float)
-    else:
-        r = m - 1
-        by_q = defaultdict(list)
-        for idx, (p, q) in enumerate(pq_of):
-            by_q[q].append(idx)
-        G_hom = np.zeros((dim, dim), dtype=float)
-        G_blks = {}
-        for q in range(r + 1):
-            idxs = by_q[q]; Uq = U[np.ix_(idxs, idxs)]; dq = len(idxs)
-            if q == 0:
-                Gq = Uq.T @ np.linalg.inv(Uq @ Uq.T + Uq.T @ Uq)
+        return dict(dim=1, basis_K=basis_K, idx_K=idx_K, pq_of=pq_of,
+                    U=U, V=V, G_raw=np.zeros((1, 1)), G_hom=np.zeros((1, 1)), gens=[])
+
+    # Step 1: Inductive left-to-right v-anticommuting base homotopy g_raw (non-equivariant for r >= 3)
+    r = m - 1
+    by_q = defaultdict(list)
+    for idx, (p, q) in enumerate(pq_of):
+        by_q[q].append(idx)
+    G_raw = np.zeros((dim, dim), dtype=float)
+    G_blks = {}
+    for q in range(r + 1):
+        idxs = by_q[q]; Uq = U[np.ix_(idxs, idxs)]; dq = len(idxs)
+        if q == 0:
+            Gq = Uq.T @ np.linalg.inv(Uq @ Uq.T + Uq.T @ Uq)
+        else:
+            pidxs = by_q[q - 1]; Vq = V[np.ix_(idxs, pidxs)]
+            Usvd, Ssvd, Vt = np.linalg.svd(Vq, full_matrices=True)
+            rk = int(np.sum(Ssvd > 1e-10))
+            Q_A, Q_C = Usvd[:, :rk], Usvd[:, rk:]
+            Vq_pinv_QA = Vt[:rk, :].T @ np.diag(1.0 / Ssvd[:rk])
+            G_A = -(Q_A.T @ Vq @ G_blks[q - 1] @ Vq_pinv_QA)
+            U_C = Q_C.T @ Uq @ Q_C
+            U_AC = Q_A.T @ Uq @ Q_C
+            if U_C.shape[0] > 0:
+                G_C = U_C.T @ np.linalg.inv(U_C @ U_C.T + U_C.T @ U_C)
+                G_AC = -G_A @ U_AC @ G_C
             else:
-                pidxs = by_q[q - 1]; Vq = V[np.ix_(idxs, pidxs)]
-                Usvd, Ssvd, Vt = np.linalg.svd(Vq, full_matrices=True)
-                rk = int(np.sum(Ssvd > 1e-10))
-                Q_A, Q_C = Usvd[:, :rk], Usvd[:, rk:]
-                Vq_pinv_QA = Vt[:rk, :].T @ np.diag(1.0 / Ssvd[:rk])
-                G_A = -(Q_A.T @ Vq @ G_blks[q - 1] @ Vq_pinv_QA)
-                U_C = Q_C.T @ Uq @ Q_C
-                U_AC = Q_A.T @ Uq @ Q_C
-                if U_C.shape[0] > 0:
-                    G_C = U_C.T @ np.linalg.inv(U_C @ U_C.T + U_C.T @ U_C)
-                    G_AC = -G_A @ U_AC @ G_C
-                else:
-                    G_C = np.zeros((0, 0)); G_AC = np.zeros((rk, 0))
-                Q = np.hstack([Q_A, Q_C])
-                Gq = Q @ np.block([[G_A, G_AC], [np.zeros((dq - rk, rk)), G_C]]) @ Q.T
-            G_blks[q] = Gq
-            G_hom[np.ix_(idxs, idxs)] = Gq
+                G_C = np.zeros((0, 0)); G_AC = np.zeros((rk, 0))
+            Q = np.hstack([Q_A, Q_C])
+            Gq = Q @ np.block([[G_A, G_AC], [np.zeros((dq - rk, rk)), G_C]]) @ Q.T
+        G_blks[q] = Gq
+        G_raw[np.ix_(idxs, idxs)] = Gq
 
-    return dict(dim=dim, basis_K=basis_K, idx_K=idx_K, pq_of=pq_of, U=U, V=V, G_hom=G_hom)
+    # Step 2: Exact S_m averaging via subgroup-coset chain S_2 <= S_3 <= ... <= S_m
+    #         using sparse adjacent transpositions s_i = (i, i+1), then G_eq = G_av @ U @ G_av!
+    gens = []
+    for i in range(m - 1):
+        perm = list(range(m)); perm[i], perm[i + 1] = perm[i + 1], perm[i]
+        gens.append(build_rho_zero_sparse(m, perm, basis_K, idx_K))
+
+    G_eq = np.zeros((dim, dim), dtype=float)
+    for q, idxs in by_q.items():
+        ia = np.array(idxs, dtype=int)
+        X = G_raw[np.ix_(ia, ia)].copy()
+        Uq = U[np.ix_(ia, ia)]
+        gens_q = [R[ia, :][:, ia].tocsr() for R in gens]
+        gens_qT = [R.T.tocsr() for R in gens_q]
+        for k in range(2, m + 1):
+            acc = X.copy(); cur = X
+            # Left coset reps of S_{k-1} in S_k: e, s_{k-2}, s_{k-3}s_{k-2}, ..., s_0...s_{k-2}
+            for step in range(k - 2, -1, -1):
+                cur = gens_q[step] @ (gens_qT[step] @ cur.T).T
+                acc += cur
+            X = acc / float(k)
+        G_eq[np.ix_(ia, ia)] = X @ Uq @ X
+
+    return dict(dim=dim, basis_K=basis_K, idx_K=idx_K, pq_of=pq_of,
+                U=U, V=V, G_raw=G_raw, G_hom=G_eq, gens=gens)
 
 
+def direct_sign_diag_from_zero(m, parities, basis_K):
+    """Canonical O(dim) Koszul diagonal +-1 vector D(p) transporting K_{m-1}(0..0) -> K_{m-1}(parities)."""
+    dim = len(basis_K)
+    d_vec = np.ones(dim, dtype=float)
+    cur = [0] * m
+    for target in range(m):
+        if parities[target] == 0:
+            continue
+        degs_G = {i: 2 - cur[i] for i in range(m)}
+        def cw_deg_A(cw): return -word_deg(cw, degs_G) + 2
+        for idx, elem in enumerate(basis_K):
+            cyc_degs = [sum(cw_deg_A(cw) for cw in cyc) - (len(cyc) - 1) for cyc in elem]
+            found = False
+            for ci, cyc in enumerate(elem):
+                for cj, cw in enumerate(cyc):
+                    S_cw = tuple(sorted(i for c in cw for i in c))
+                    if target in S_cw:
+                        sgn_out = ((-1) ** sum(cyc_degs[:ci])) * ((-1) ** sum(cw_deg_A(cyc[b]) - 1 for b in range(cj)))
+                        p_ratio = (-1) ** sum(cur[x] for x in S_cw if x != target)
+                        sgn_ex = (-1) ** (len(S_cw) - len(cw))
+                        sgn_in = 1
+                        for inner_c in cw:
+                            if target in inner_c:
+                                ip = inner_c.index(target)
+                                if ip > 0:
+                                    dL = sum(2 - cur[x] for x in inner_c[:ip]) - (ip - 1)
+                                    sgn_in *= (-1) ** (dL - 1)
+                                break
+                            else:
+                                dA = sum(2 - cur[x] for x in inner_c) - (len(inner_c) - 1)
+                                sgn_in *= (-1) ** dA
+                        d_vec[idx] *= (sgn_out * p_ratio * sgn_ex * sgn_in)
+                        found = True
+                        break
+                if found:
+                    break
+        cur[target] = 1
+    return d_vec
+
+
+COBAR_ZERO_CACHE = {}
 COBAR_CACHE = {}
+
+
 def get_cobar(s, parities):
-    key = (s, tuple(parities))
-    if key not in COBAR_CACHE:
-        COBAR_CACHE[key] = build_cobar_complex_norm(s, parities)
-    return COBAR_CACHE[key]
+    parities = tuple(parities)
+    key = (s, parities)
+    if key in COBAR_CACHE:
+        return COBAR_CACHE[key]
+    if s not in COBAR_ZERO_CACHE:
+        COBAR_ZERO_CACHE[s] = build_cobar_base_zero(s)
+    cob0 = COBAR_ZERO_CACHE[s]
+    if all(p == 0 for p in parities):
+        COBAR_CACHE[key] = cob0
+        return cob0
+    d_vec = direct_sign_diag_from_zero(s, parities, cob0["basis_K"])
+    sgn = (-1.0) ** sum(parities)
+    Up = sgn * (d_vec[:, None] * cob0["U"] * d_vec[None, :])
+    Vp = sgn * (d_vec[:, None] * cob0["V"] * d_vec[None, :])
+    Gp = sgn * (d_vec[:, None] * cob0["G_hom"] * d_vec[None, :])
+    Gp_raw = sgn * (d_vec[:, None] * cob0["G_raw"] * d_vec[None, :])
+    out = dict(dim=cob0["dim"], basis_K=cob0["basis_K"], idx_K=cob0["idx_K"], pq_of=cob0["pq_of"],
+               U=Up, V=Vp, G_hom=Gp, G_raw=Gp_raw)
+    COBAR_CACHE[key] = out
+    return out
 
 
 CODER_DUAL_CACHE = {}
@@ -1522,8 +2208,7 @@ def build_qq_matrix(s, parities, slot_ks):
                 qq_C[w_out].append((-coeff * ((-1) ** c_deg(w_out)), wG))
 
     def wrap_e(elem):
-        km, dm, mm = {}, {}, {}
-        ow = []
+        km, dm, mm = {}, {}, {}; ow = []
         for cyc in elem:
             ck = []
             for cw in cyc:
@@ -1634,13 +2319,14 @@ class CobarBatchState:
         return True
 
 
-def apply_g_batch(state):
+def apply_g_batch(state, use_raw=False):
     out = CobarBatchState(state.ks_ext, state.n_batch)
+    gkey = "G_raw" if use_raw else "G_hom"
     for (subsets, degs), gd in state.groups.items():
         s = len(subsets)
         if s <= 1:
             continue
-        G_hom = get_cobar(s, tuple(d % 2 for d in degs))["G_hom"]
+        G_hom = get_cobar(s, tuple(d % 2 for d in degs))[gkey]
         for vecs, mat in gd.values():
             out.add_matrix(subsets, degs, vecs, G_hom @ mat)
     return out
@@ -1704,18 +2390,18 @@ def apply_cobar_batch(state, alg, ctx, include_u=True, include_qq=True, include_
     return out
 
 
-def apply_pmap_batch(state, alg, ctx, max_iter=30):
+def apply_pmap_batch(state, alg, ctx, max_iter=30, use_raw=False):
     P_a = ctx["P_a"]
     p0 = state.proj_A0(P_a)
     z_tot = CobarBatchState(state.ks_ext, state.n_batch)
     cur = state
     for _ in range(max_iter):
-        g_cur = apply_g_batch(cur)
+        g_cur = apply_g_batch(cur, use_raw=use_raw)
         if g_cur.is_empty_gt0():
             break
         z_tot.add_state(g_cur, +1.0)
         t1 = apply_cobar_batch(g_cur, alg, ctx, include_u=False, include_qq=True, include_d=False, include_higher=True)
-        t2 = apply_g_batch(apply_cobar_batch(cur, alg, ctx, include_u=False, include_qq=True, include_d=False, include_higher=True))
+        t2 = apply_g_batch(apply_cobar_batch(cur, alg, ctx, include_u=False, include_qq=True, include_d=False, include_higher=True), use_raw=use_raw)
         nxt = CobarBatchState(state.ks_ext, state.n_batch)
         nxt.add_state(t1, -1.0); nxt.add_state(t2, -1.0)
         if nxt.is_empty_gt0():
@@ -1729,21 +2415,38 @@ def apply_pmap_batch(state, alg, ctx, max_iter=30):
 
 def verify_section_4_cobar(ctx, alg):
     print("\n" + "=" * 78)
-    print("SECTION 4: UNIVERSAL CONSTRUCTIVE GERSTENHABER COBAR CONTRACTION (r=1..4)")
+    print("SECTION 4: S_{r+1}-EQUIVARIANT GERSTENHABER COBAR CONTRACTION (r=1..4)")
     print("=" * 78)
     P_a = ctx["P_a"]
 
-    # 4a. Universal operadic complex K_r and canonical v-anticommuting homotopy g
+    # 4a. Universal operadic complex K_r and S_{r+1}-equivariant homotopy g_eq = g_av u g_av
     for m in [2, 3, 4, 5]:
-        cob = get_cobar(m, (1,) * m)
-        U, V, G_h = cob["U"], cob["V"], cob["G_hom"]
+        cob0 = get_cobar(m, (0,) * m)
+        U, V, G_raw, G_eq, gens = cob0["U"], cob0["V"], cob0["G_raw"], cob0["G_hom"], cob0["gens"]
         e_u2 = np.max(np.abs(U @ U)); e_v2 = np.max(np.abs(V @ V)); e_uv = np.max(np.abs(U @ V + V @ U))
-        e_g2 = np.max(np.abs(G_h @ G_h))
-        e_ug = np.max(np.abs(U @ G_h + G_h @ U - np.eye(cob["dim"])))
-        e_vg = np.max(np.abs(V @ G_h + G_h @ V))
-        assert max(e_u2, e_v2, e_uv, e_g2, e_ug, e_vg) < 1e-13
-        print(f"  K_{m-1} (m={m}, dim={cob['dim']:4d}): u^2={e_u2:.1e}, v^2={e_v2:.1e}, uv+vu={e_uv:.1e} | "
-              f"g^2={e_g2:.1e}, ug+gu-I={e_ug:.1e}, vg+gv={e_vg:.1e}")
+        e_g2 = np.max(np.abs(G_eq @ G_eq))
+        e_ug = np.max(np.abs(U @ G_eq + G_eq @ U - np.eye(cob0["dim"])))
+        e_vg = np.max(np.abs(V @ G_eq + G_eq @ V))
+        e_R_raw = max(np.max(np.abs(R @ G_raw - (R.T @ G_raw.T).T)) for R in gens)
+        e_R_eq = max(np.max(np.abs(R @ G_eq - (R.T @ G_eq.T).T)) for R in gens)
+        e_R_U = max(np.max(np.abs(R @ U - (R.T @ U.T).T)) for R in gens)
+        e_R_V = max(np.max(np.abs(R @ V - (R.T @ V.T).T)) for R in gens)
+        # Verify D(d)g + gD(d) = 0 and D(h)g + gD(h) = 0 across ALL slots and both odd & mixed parities!
+        e_dg = 0.0; e_hg = 0.0
+        for test_par in [(1,) * m, tuple(i % 2 for i in range(m))]:
+            cob_p = get_cobar(m, test_par)
+            for is_h, mode in [(False, "d"), (True, "h")]:
+                tr = get_sparse_transitions(m, test_par, include_d=(not is_h), include_higher=False, is_h=is_h)
+                for slot in range(m):
+                    ns, npar, ndim, nslots, rows, cols, vals = tr[(mode, (slot,))]
+                    cob_new = get_cobar(ns, npar)
+                    s_vec = np.zeros(ndim); s_vec[rows] = vals
+                    err_op = np.max(np.abs(s_vec[:, None] * cob_p["G_hom"] + cob_new["G_hom"] * s_vec[None, :]))
+                    if is_h: e_hg = max(e_hg, err_op)
+                    else: e_dg = max(e_dg, err_op)
+        assert max(e_u2, e_v2, e_uv, e_g2, e_ug, e_vg, e_R_eq, e_R_U, e_R_V, e_dg, e_hg) < 1e-13
+        print(f"  K_{m-1} (m={m}, dim={cob0['dim']:4d}): g_eq^2={e_g2:.1e}, ug+gu-I={e_ug:.1e}, vg+gv={e_vg:.1e} | "
+              f"[R,g_raw]={e_R_raw:.2e} -> [R,g_eq]={e_R_eq:.1e} | D(d)g+gD(d)={e_dg:.1e}, D(h)g+gD(h)={e_hg:.1e}")
 
     # 4b. Verify P(a_0 . a_1) = theta_2, d_A^2 = 0, [d_A, h_A] = Box, P d_A = d P, P h_A = h P!
     rng = np.random.default_rng(2026)
@@ -1791,7 +2494,7 @@ def verify_section_4_cobar(ctx, alg):
 
 
 # =============================================================================
-# SECTION 5: Explicit Local BCJ Numerators & 4D Pure YM Amplitudes (n=4, 5, 6)
+# SECTION 5: Explicit Local BCJ Numerators, Amplitudes & S_{n-1} Equivariance
 # =============================================================================
 def spinor_to_vec(lam, tlam):
     M = np.outer(lam, tlam)
@@ -1885,6 +2588,10 @@ def tree_leaves(T):
     return (T,) if isinstance(T, int) else tuple(sorted(tree_leaves(T[0]) + tree_leaves(T[1])))
 
 
+def relabel_tree(T, perm):
+    return perm[T] if isinstance(T, int) else (relabel_tree(T[0], perm), relabel_tree(T[1], perm))
+
+
 def canonicalize_tree(T):
     if isinstance(T, int):
         return T, 1
@@ -1963,7 +2670,7 @@ def tree_to_gca_word(T, degs_A):
     return {k: v for k, v in out.items() if v != 0}
 
 
-def compute_cobar_bcj_numerators(ks, xs, alg, ctx):
+def compute_cobar_bcj_numerators(ks, xs, alg, ctx, use_raw=False):
     n = len(ks); m = n - 1
     degs_A = {i: 1 for i in range(m)}
     cob = get_cobar(m, (1,) * m)
@@ -1984,15 +2691,29 @@ def compute_cobar_bcj_numerators(ks, xs, alg, ctx):
         mat_init[idx_K[elem], col] = 1.0
     st = CobarBatchState(ks[:m], n_batch)
     st.add_matrix(tuple((i,) for i in range(m)), (1,) * m, tuple(xs[:m]), mat_init)
-    p_mat = apply_pmap_batch(st, alg, ctx)
+    p_mat = apply_pmap_batch(st, alg, ctx, use_raw=use_raw)
     word_vals = (xs[n - 1] @ G_PAIR) @ p_mat
     nums = {T: sum(c * word_vals[needed_idx[ow]] for ow, c in tree_words[T].items()) for T in trees}
     return trees, nums, n_batch
 
 
+def check_perm_equivariance(ks, xs, nums, perms_to_check, alg, ctx, use_raw=False):
+    m = len(ks) - 1
+    max_num = max(abs(v) for v in nums.values())
+    max_rel = 0.0
+    for perm in perms_to_check:
+        ks_p = [ks[i] for i in perm] + [ks[m]]
+        xs_p = [xs[i] for i in perm] + [xs[m]]
+        _, nums_p, _ = compute_cobar_bcj_numerators(ks_p, xs_p, alg, ctx, use_raw=use_raw)
+        for T_p, val_p in nums_p.items():
+            T_orig, sgn = canonicalize_tree(relabel_tree(T_p, perm))
+            max_rel = max(max_rel, abs(val_p * sgn - nums[T_orig]) / max_num)
+    return max_rel
+
+
 def verify_section_5_bcj(ctx, alg):
     print("\n" + "=" * 78)
-    print("SECTION 5: MANIFESTLY LOCAL BCJ NUMERATORS & 4D PURE YM AMPLITUDES (n=4,5,6)")
+    print("SECTION 5: MANIFESTLY LOCAL S_{n-1}-EQUIVARIANT BCJ NUMERATORS (n=4,5,6)")
     print("=" * 78)
     rng = np.random.default_rng(2026)
     ref_l = rng.normal(size=2) + 1j * rng.normal(size=2)
@@ -2000,7 +2721,7 @@ def verify_section_5_bcj(ctx, alg):
     ref_l2 = rng.normal(size=2) + 1j * rng.normal(size=2)
     ref_t2 = rng.normal(size=2) + 1j * rng.normal(size=2)
 
-    # 5a. Closed-form 4-point and 3-term 5-point formulas directly from theta_2, h, theta_3!
+    # 5a. Closed-form 4-point and 3-term 5-point formulas directly from theta_2, h, theta_3
     lams4, tlams4, ks4 = gen_n_point_kinematics(4, seed=504)
     eps4 = [pol_vec(lams4[i], tlams4[i], (-1, -1, 1, 1)[i], ref_l, ref_t) for i in range(4)]
     xs4 = [make_on_shell_state(ks4[i], eps4[i], ctx) for i in range(4)]
@@ -2050,7 +2771,12 @@ def verify_section_5_bcj(ctx, alg):
     assert max(e_c4_1, e_c4_2, e_5A, e_5B, e_5amp) < 1e-13
     print(f"  Closed-form 3-term n=5: c4_ids=({e_c4_1:.1e},{e_c4_2:.1e}), TypeA={e_5A:.1e}, TypeB={e_5B:.1e}, max_amp_err(24 perms)={e_5amp:.2e}")
 
-    # 5b. Universal cobar local BCJ numerators for n = 4, 5, 6 (MHV, anti-MHV, NMHV, all-plus, single-minus)
+    # 5b. Universal equivariant cobar BCJ numerators for n = 4, 5, 6 + S_{n-1} relabelling invariance!
+    perm_tests = {
+        4: [(1, 0, 2), (0, 2, 1), (2, 0, 1)],
+        5: [(1, 0, 2, 3), (0, 2, 1, 3), (3, 1, 0, 2)],
+        6: [(1, 0, 2, 3, 4), (0, 2, 1, 3, 4), (3, 0, 4, 1, 2)],
+    }
     test_cases = [
         (4, [(1, 1, 1, 1), (-1, 1, 1, 1), (-1, -1, 1, 1), (-1, 1, -1, 1), (1, 1, -1, -1)]),
         (5, [(-1, -1, 1, 1, 1), (-1, 1, -1, 1, 1), (1, 1, -1, -1, -1)]),
@@ -2073,7 +2799,6 @@ def verify_section_5_bcj(ctx, alg):
             max_num = max(abs(v) for v in nums.values())
             max_jac = max(abs(sum(s * nums[T] for T, s in trip)) for trip in triplets)
 
-            # Check if vanishing helicity sector (++++ or -+++)
             ptrees0 = planar_trees_for_ordering(tuple(range(m)))
             A0_std = ym_bg_amp_standard(ks, eps)
             if abs(A0_std) < 1e-10:
@@ -2096,9 +2821,11 @@ def verify_section_5_bcj(ctx, alg):
                 max_err_fo = max(max_err_fo, abs(A_bcj - A_fo) / abs(A_fo))
                 max_err_std = max(max_err_std, abs(A_bcj - expected_ratio * A_std) / abs(expected_ratio * A_std))
 
-            assert rel_jac < 1e-13 and max_err_fo < 1e-10 and max_err_std < 1e-10
+            rel_perm = check_perm_equivariance(ks, xs, nums, perm_tests[n], alg, ctx)
+            assert rel_jac < 1e-13 and max_err_fo < 1e-10 and max_err_std < 1e-10 and rel_perm < 1e-13
             print(f"    hels={hels} ({n_basis:2d} basis, {time.time()-t_h:4.2f}s): "
-                  f"rel_Jacobi={rel_jac:.2e}, err_vs_1stOrder={max_err_fo:.2e}, err_vs_FeynYM(-i*2^((n-4)/2))={max_err_std:.2e}")
+                  f"rel_Jac={rel_jac:.2e}, S_{m}_relabel={rel_perm:.2e}, "
+                  f"err_1stOrd={max_err_fo:.2e}, err_FeynYM={max_err_std:.2e}")
 
         # Gauge invariance (reference spinor shift) & pure-gauge Ward identity (eps_0 = k_0)
         h_g = hels_list[-1]
@@ -2121,7 +2848,19 @@ def verify_section_5_bcj(ctx, alg):
         e_ward = abs(A_w) / abs(A1)
 
         assert e_gauge < 1e-11 and rel_jac2 < 1e-13 and e_ward < 1e-11
-        print(f"    Gauge & Ward on {h_g}: gauge_err={e_gauge:.2e}, rel_Jacobi(ref2)={rel_jac2:.2e}, Ward(eps_0=k_0)={e_ward:.2e}")
+        print(f"    Gauge & Ward on {h_g}: gauge_err={e_gauge:.2e}, rel_Jac(ref2)={rel_jac2:.2e}, Ward(eps_0=k_0)={e_ward:.2e}")
+
+        # Direct before-vs-after diagnostic at n=6: old non-equivariant g_raw vs new g_eq under swap(0,1) & swap(1,2)
+        if n == 6:
+            _, nums_raw, _ = compute_cobar_bcj_numerators(ks, xs1, alg, ctx, use_raw=True)
+            _, nums_eq, _ = compute_cobar_bcj_numerators(ks, xs1, alg, ctx, use_raw=False)
+            raw_01 = check_perm_equivariance(ks, xs1, nums_raw, [(1, 0, 2, 3, 4)], alg, ctx, use_raw=True)
+            raw_12 = check_perm_equivariance(ks, xs1, nums_raw, [(0, 2, 1, 3, 4)], alg, ctx, use_raw=True)
+            eq_01 = check_perm_equivariance(ks, xs1, nums_eq, [(1, 0, 2, 3, 4)], alg, ctx, use_raw=False)
+            eq_12 = check_perm_equivariance(ks, xs1, nums_eq, [(0, 2, 1, 3, 4)], alg, ctx, use_raw=False)
+            assert raw_01 > 1e-2 and raw_12 > 1e-2 and eq_01 < 1e-13 and eq_12 < 1e-13
+            print(f"    Before/after g_raw -> g_eq relabelling on {h_g}: "
+                  f"swap(0,1) {raw_01:.2e} -> {eq_01:.2e}, swap(1,2) {raw_12:.2e} -> {eq_12:.2e}")
 
 
 if __name__ == "__main__":

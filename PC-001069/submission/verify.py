@@ -3,9 +3,9 @@
 Independent numerical verification for Physics Commons PC-001069 (PC-1069):
 "Relational evolution beyond a single internal clock in canonical quantum gravity."
 
-Verifies every theorem, analytical constant, asymptotic scaling law, spectral zero,
-reflection phase shift, algebraic obstruction, and exact unitary overlap probability
-identity stated in SOLUTION.md.
+Verifies every theorem, counterexample, analytical constant, asymptotic scaling
+law, spectral zero, reflection phase shift, algebraic/regulator/covariance check,
+and unitary overlap probability identity stated in SOLUTION.md and CHANGES.md.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access.
 """
@@ -16,6 +16,12 @@ import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import brentq
 from scipy.special import digamma, eval_hermite, factorial, jv, loggamma, sici
+
+
+def ho_psi(n: int, T: float) -> float:
+    """Normalized eigenfunction of H_C = -d^2/dT^2 + T^2 (hbar = 1, E_n = 2n + 1)."""
+    log_norm = 0.25 * math.log(math.pi) + 0.5 * n * math.log(2.0) + 0.5 * math.lgamma(n + 1)
+    return float(eval_hermite(n, T)) * math.exp(-0.5 * T * T - log_norm)
 
 
 def K_inu_integral(nu: float, z: float) -> float:
@@ -29,7 +35,7 @@ def K_inu_integral(nu: float, z: float) -> float:
 
 
 def K_inu_series(nu_arr: np.ndarray, z: float, terms: int = 12) -> np.ndarray:
-    """Exact small-z power series for K_{i*nu}(z) = -pi * Im(I_{i*nu}(z)) / sinh(pi*nu)."""
+    """Small-z power series for K_{i*nu}(z) = -pi * Im(I_{i*nu}(z)) / sinh(pi*nu)."""
     z2 = 0.5 * z
     term = np.exp(1j * nu_arr * np.log(z2) - loggamma(1.0 + 1j * nu_arr))
     I_pos = term.copy()
@@ -41,11 +47,57 @@ def K_inu_series(nu_arr: np.ndarray, z: float, terms: int = 12) -> np.ndarray:
 
 def verify_theorem_1() -> None:
     print("=" * 78)
-    print("THEOREM 1: Turning-Point Nodal-Zero Obstruction & Exact Dirac Audit of 2309.07825")
+    print("THEOREM 1: Spectral Turning-Point Obstruction & Exact Dirac Audit of 2309.07825")
     print("=" * 78)
 
-    # 1a. Validate K_{i*nu}(z) evaluator (series vs integral at z=0.05; asymptotic at z=1e-4)
-    print("\n[1a] Macdonald eigenfunction K_{i*nu}(z) cross-checks:")
+    # 1a-rev. Sharp spectral dichotomy on H_phys vs H_kin & reviewer counterexample
+    print("\n[1a-i] Case A finite-spectrum counterexample (H_C = -d^2/dT^2 + T^2, H_S = diag(1, 3)):")
+    for n in [0, 1, 2, 5]:
+        norm2, _ = quad(lambda t: ho_psi(n, t) ** 2, -12.0, 12.0)
+        assert abs(norm2 - 1.0) < 1e-13
+    s_grid = np.linspace(0.0, math.pi, 400, endpoint=False)
+    ds = math.pi / 400.0
+    for T0 in [0.0, 0.5, 1.0, 2.0]:
+        psis = [ho_psi(0, T0), ho_psi(1, T0)]
+        M = np.zeros((2, 2), dtype=complex)
+        for n in range(2):
+            for m in range(2):
+                M[n, m] = (1.0 / math.pi) * np.sum(np.exp(-1j * s_grid * 2 * (n - m))) * ds * psis[n] * psis[m]
+        exact_diag = np.diag([
+            math.exp(-T0 * T0) / math.sqrt(math.pi),
+            2.0 * T0 * T0 * math.exp(-T0 * T0) / math.sqrt(math.pi),
+        ])
+        err = float(np.linalg.norm(M - exact_diag))
+        assert err < 1e-14
+        evals = np.linalg.eigvalsh(M.real)
+        if T0 == 0.0:
+            assert abs(evals[0]) < 1e-15 and evals[1] > 0.5
+            print(
+                f"  T0={T0:.1f}: G|_{{H_phys}} = diag({psis[0]**2:.10f}, {psis[1]**2:.2e}), "
+                f"twirl_err={err:.2e} -> SINGULAR (1D kernel = span|E_1>|1>)"
+            )
+        else:
+            inv_norm = 1.0 / float(evals.min())
+            print(
+                f"  T0={T0:.1f}: G|_{{H_phys}} = diag({psis[0]**2:.10f}, {psis[1]**2:.10f}), "
+                f"||Delta_C||_{{H_phys}}={inv_norm:.6f} (BOUNDEDLY INVERTIBLE!)"
+            )
+            assert inv_norm < 1e3
+
+    print("\n[1a-ii] Prufer-Gronwall decay |psi_n(T0)|^2 -> 0 on H_kin and infinite I_phys:")
+    for n in [0, 2, 10, 50, 100]:
+        val0 = ho_psi(n, 0.0) ** 2
+        val1 = ho_psi(n, 1.0) ** 2
+        wkb0 = 2.0 / (math.pi * math.sqrt(2 * n + 1))
+        print(
+            f"  n={n:3d} (E={2*n+1:3d}): |psi_n(0)|^2={val0:.8e} (WKB={wkb0:.8e}), "
+            f"|psi_n(1)|^2={val1:.8e}"
+        )
+    assert abs(ho_psi(100, 0.0) ** 2 - 2.0 / (math.pi * math.sqrt(201))) < 1e-6
+    assert ho_psi(100, 1.0) ** 2 < 1e-4
+
+    # 1a-iii. Validate K_{i*nu}(z) evaluator (series vs integral at z=0.05; asymptotic at z=1e-4)
+    print("\n[1a-iii] Macdonald eigenfunction K_{i*nu}(z) cross-checks:")
     for nu in [0.625, 2.5, 5.0]:
         val_s = float(K_inu_series(np.array([nu]), 0.05)[0])
         val_i = K_inu_integral(nu, 0.05)
@@ -67,7 +119,12 @@ def verify_theorem_1() -> None:
     hbar = 1.0
     alpha0 = 0.0
     z0 = (2.0 / (gamma * hbar)) * math.exp(gamma * alpha0 / 2.0)  # z0 = 0.5
-    print(f"\n[1b] Nodal zeros of K_{{i*nu}}(z0={z0}) at alpha0={alpha0} (classically allowed E > 1, nu > {z0}):")
+
+    def M0_flrw(E: float) -> float:
+        nu = 2.0 * math.sqrt(E) / (gamma * hbar)
+        return (4.0 * math.sinh(math.pi * nu) / (math.pi * gamma * hbar)) * (K_inu_integral(nu, z0) ** 2)
+
+    print(f"\n[1b] Case B closed FLRW (gamma=4, hbar=1, alpha0=0, z0={z0}): nodal zeros & bounded-band escape:")
     nus = np.linspace(0.5, 11.0, 1000)
     vals = np.array([K_inu_integral(float(v), z0) for v in nus])
     zeros = []
@@ -87,21 +144,39 @@ def verify_theorem_1() -> None:
         )
         assert resid < 1e-12
         assert abs(S_val / math.pi - (idx - 0.25)) < 0.02
+
+    # Case B bounded-band counterexample: Sigma_phys = [2, 10] < E_1(0) = 17.66092418
+    E_band = np.linspace(2.0, 10.0, 201)
+    M_band = np.array([M0_flrw(float(E)) for E in E_band])
+    min_M_band = float(M_band.min())
+    max_M_band = float(M_band.max())
+    print(
+        f"  Case B bounded-band escape (Sigma_phys=[2,10] < E_1={zeros[0]**2*4:.6f}): "
+        f"min M_0={min_M_band:.10f}, max M_0={max_M_band:.10f}, ||Delta_C||={1.0/min_M_band:.6f} (BOUNDEDLY INVERTIBLE!)"
+    )
+    assert min_M_band > 0.4
+    # Prufer-Gronwall large-E decay envelope M_0(E) <= 2*sqrt(E)/(E - 1):
+    for E_chk in [2.0, 10.0, 30.0, 100.0]:
+        m_val = M0_flrw(E_chk)
+        m_bnd = 2.0 * math.sqrt(E_chk) / (E_chk - 1.0)
+        assert m_val <= m_bnd + 1e-12
+    print(f"  Case B Prufer-Gronwall envelope verified: M_0(100)={M0_flrw(100.0):.8f} <= 2*sqrt(100)/99={20.0/99.0:.8f} -> 0")
+
     # Non-tautological Sturm-Liouville monotonicity dE_1/d(alpha0) > 0 & 1/eps blow-up of <Psi|Delta_C|Psi>:
     z0_shift = (2.0 / (gamma * hbar)) * math.exp(gamma * 0.1 / 2.0)
     nu1_shift = float(brentq(lambda v: K_inu_integral(v, z0_shift), zeros[0], zeros[1], xtol=1e-12))
-    assert nu1_shift > zeros[0]  # d(alpha_1)/dE > 0 => shifting alpha0 up increases first nodal energy E_1!
+    assert nu1_shift > zeros[0]
     nu1 = zeros[0]
     blow = []
     for eps_cut in [1e-2, 1e-3, 1e-4]:
-        # Integrate |K_{i*nu}(z0)|^{-2} across [nu1 - 0.1, nu1 - eps_cut] U [nu1 + eps_cut, nu1 + 0.1]
         i_l, _ = quad(lambda v: 1.0 / (K_inu_integral(v, z0) ** 2), nu1 - 0.1, nu1 - eps_cut, limit=200)
         i_r, _ = quad(lambda v: 1.0 / (K_inu_integral(v, z0) ** 2), nu1 + eps_cut, nu1 + 0.1, limit=200)
         blow.append((eps_cut, i_l + i_r))
-    # Quadratic zero => integral blows up as ~ 2 / (|K'|^2 * eps_cut), so eps_cut * I_eps -> const!
     r_blow = (blow[2][0] * blow[2][1]) / (blow[1][0] * blow[1][1])
-    print(f"  Sturm-Liouville dE_1/dalpha_0 > 0 verified (nu1@0.1={nu1_shift:.6f} > {nu1:.6f}); "
-          f"Delta_C(alpha_0) 1/eps blow-up ratio eps*I(1e-4)/eps*I(1e-3) = {r_blow:.6f} (-> 1)")
+    print(
+        f"  Sturm-Liouville dE_1/dalpha_0 > 0 verified (nu1@0.1={nu1_shift:.6f} > {nu1:.6f}); "
+        f"Delta_C(alpha_0) 1/eps blow-up ratio eps*I(1e-4)/eps*I(1e-3) = {r_blow:.6f} (-> 1)"
+    )
     assert abs(r_blow - 1.0) < 1e-2
 
     # 1c. Exact integral representation & strict positivity of Re psi(1 + i*nu) - ln(nu)
@@ -141,7 +216,6 @@ def verify_theorem_1() -> None:
             f"Dirac-MBW={dphi_dirac - dphi_mbw:.8f}"
         )
         assert delta_dirac > 0.0
-    # Verify Stirling asymptotic accuracy at p=50
     nu50 = 2.0 * 50.0 / (gamma * hbar)
     d50 = (4.0 / gamma) * (float(np.real(digamma(1.0 + 1j * nu50))) - math.log(nu50))
     a50 = gamma * hbar ** 2 / (12.0 * 50.0 ** 2) + (gamma ** 3) * (hbar ** 4) / (480.0 * 50.0 ** 4)
@@ -206,7 +280,6 @@ def verify_theorem_2() -> None:
         l1, l2, l3 = l_vec
         om_l = math.sqrt(l1 * l1 + l2 * l2 + l3 * l3 + m * m)
         rmax = int(eps * om_l + 60)
-        # alpha: k1 = l1 - r, k2 = l2, k3 = l3
         ra = np.arange(-rmax, rmax + 1)
         k1a = l1 - ra
         om_ka = np.sqrt(k1a * k1a + l2 * l2 + l3 * l3 + m * m)
@@ -215,7 +288,6 @@ def verify_theorem_2() -> None:
             2.0 * om_l * np.sqrt(om_ka[ma] * om_l)
         )
         sum_a2 = float(np.sum((pref_a * jv(ra[ma], eps * om_l)) ** 2))
-        # beta: k1 = r - l1, k2 = -l2, k3 = -l3
         rb = np.arange(-rmax, rmax + 1)
         k1b = rb - l1
         om_kb = np.sqrt(k1b * k1b + l2 * l2 + l3 * l3 + m * m)
@@ -327,7 +399,7 @@ def verify_theorem_2() -> None:
     assert abs(vals_m[0] - ray_pred3) / ray_pred3 < 0.015
     assert abs(vals_m[1] - ray_pred3) / ray_pred3 < 0.015
 
-    # 2d. Full 3D lattice sums (both l-cutoff and k-cutoff) using symmetry multiplicity (l2, l3) -> (|l2|, |l3|)
+    # 2d. Full 3D lattice sums (both l-cutoff and k-cutoff)
     print("\n[2d] Full 3D lattice sums (1/Lambda^3) Tr(P_Lambda beta^dag beta) and Tr(P_Lambda beta beta^dag):")
     for eps in [0.5, 0.8]:
         pred_l = (math.pi / 60.0) * (eps ** 4)
@@ -336,13 +408,11 @@ def verify_theorem_2() -> None:
         for Lam in [15, 25]:
             sum_l = 0.0
             sum_k = 0.0
-            # Exploit exact (l2, l3) sign & swap symmetry: sum over 0 <= l2 <= l3 with multiplicity!
             for l2 in range(0, Lam + 1):
                 for l3 in range(l2, Lam + 1):
                     lperp2 = l2 * l2 + l3 * l3
                     if lperp2 > Lam * Lam:
                         continue
-                    # Multiplicity of (l2, l3) in Z^2:
                     if l2 == 0 and l3 == 0:
                         mult = 1
                     elif l2 == 0 or l2 == l3:
@@ -417,9 +487,7 @@ def verify_theorem_2() -> None:
         Z_norm, _ = quad(lambda e: math.exp(-0.5 * (e / sig) ** 2), -1.0, 1.0)
         E_eps4, _ = quad(lambda e: (e ** 4) * math.exp(-0.5 * (e / sig) ** 2), -1.0, 1.0)
         E_eps4 /= Z_norm
-        # Factor of 2 for both TT polarizations (+, x): 2 * (pi/60) * E[eps^4] = (pi/30) * E[eps^4]
         grav_l_coeff = (math.pi / 30.0) * E_eps4
-        # Also k-cutoff average (both polarizations):
         def C3k_1d(e: float) -> float:
             val, _ = quad(lambda x: I3_k_closed(abs(e * math.sin(x))), 0.0, 2.0 * math.pi)
             return val / (2.0 * math.pi)
@@ -434,18 +502,20 @@ def verify_theorem_2() -> None:
 
 def verify_theorem_3() -> None:
     print("\n" + "=" * 78)
-    print("THEOREM 3: ADM Structure-Function & Non-Unimodular Group-Averaging Obstruction")
+    print("THEOREM 3: Structure-Function Algebra, ADM Regulator Audit & Non-Unimodular GA")
     print("=" * 78)
 
-    # 3a. Finite-dimensional Hermitian operator verification of [C_K, f_{IJ}^K] != 0
-    print("\n[3a] Hermitian operator verification of right-ordered vs Weyl-ordered structure-function defect:")
+    # 3a. Regularization-independent finite-dimensional Hermitian operator identity (symmetric & non-symmetric g)
+    print("\n[3a] Abstract algebraic obstruction (N=15 Fourier space; symmetric f and non-symmetric g):")
     N = 15
     x = np.linspace(0.0, 2.0 * math.pi, N, endpoint=False)
     ks = np.fft.fftfreq(N, d=1.0 / N)
     F_mat = np.exp(-1j * np.outer(ks, x)) / math.sqrt(N)
-    D_mat = F_mat.conj().T @ np.diag(ks) @ F_mat  # Exact Hermitian -i d/dx on trigonometric polynomials |k| <= 7
-    f_mat = np.diag(2.0 + np.cos(x))              # Exact positive Hermitian structure function
-    psi0 = np.ones(N, dtype=complex) / math.sqrt(N)  # Exact zero mode D|psi0> = 0 (k=0, zero aliasing!)
+    D_mat = F_mat.conj().T @ np.diag(ks) @ F_mat  # Exact Hermitian -i d/dx on |k| <= 7
+    f_mat = np.diag(2.0 + np.cos(x))
+    h_mat = np.diag(0.5 * np.sin(2.0 * x))
+    g_mat = f_mat + 1j * h_mat  # Non-symmetric structure-function operator
+    psi0 = np.ones(N, dtype=complex) / math.sqrt(N)
 
     assert np.linalg.norm(D_mat - D_mat.conj().T) < 1e-14
     assert np.linalg.norm(f_mat - f_mat.conj().T) < 1e-14
@@ -459,32 +529,242 @@ def verify_theorem_3() -> None:
     right_skew_on_psi0 = float(np.linalg.norm((R_right + R_right.conj().T) @ psi0))
     sym_skew_err = float(np.linalg.norm(R_sym + R_sym.conj().T))
     spurious_norm = float(np.linalg.norm(R_sym @ psi0))
-    exact_spurious = 1.0 / (2.0 * math.sqrt(2.0))  # (1/2) * sqrt((1/N) sum sin^2(x)) = 1/(2*sqrt(2))
+    exact_spurious = 1.0 / (2.0 * math.sqrt(2.0))
+
+    # Non-symmetric g: [D, g^dag]|psi0> = (i sin(x) - cos(2x))|psi0>, norm = 1.0
+    sec_ns = (D_mat @ g_mat.conj().T - g_mat.conj().T @ D_mat) @ psi0
+    expected_ns = (1j * np.sin(x) - np.cos(2.0 * x)) * psi0
+    ns_err = float(np.linalg.norm(sec_ns - expected_ns))
+    ns_norm = float(np.linalg.norm(sec_ns))
 
     print(f"  ||([D, f] - i*sin(x))|psi0>|| = {comm_err:.2e}")
     print(f"  Right-ordered skew-symmetry defect ||(R_right + R_right^dag)|psi0>|| = {right_skew_on_psi0:.10f} (= 1/sqrt(2) = {1/math.sqrt(2):.10f})")
     print(f"  Weyl-ordered skew-symmetry error ||R_sym + R_sym^dag|| = {sym_skew_err:.2e}")
-    print(f"  Spurious secondary constraint ||R_sym|psi0>|| = {spurious_norm:.10f} (= 1/(2*sqrt(2)) = {exact_spurious:.10f} != 0)")
-    assert comm_err < 1e-14
+    print(f"  Weyl-ordered spurious secondary constraint ||R_sym|psi0>|| = {spurious_norm:.10f} (= 1/(2*sqrt(2)) = {exact_spurious:.10f})")
+    print(f"  Non-symmetric g = (2+cos x) + i*(0.5*sin 2x): ||([D, g^dag] - exact)|psi0>|| = {ns_err:.2e}, ||[D, g^dag]|psi0>|| = {ns_norm:.10f} (= 1.0)")
+    assert comm_err < 1e-14 and ns_err < 1e-14
     assert abs(right_skew_on_psi0 - 1.0 / math.sqrt(2.0)) < 1e-14
     assert sym_skew_err < 1e-14
     assert abs(spurious_norm - exact_spurious) < 1e-14
+    assert abs(ns_norm - 1.0) < 1e-14
 
-    # 3b. Exact non-unimodular Aff(R) left-Haar group-averaging breakdown on L^2(Aff(R), dmu_L)
-    print("\n[3b] Non-unimodular Aff(R) group-averaging breakdown on L^2(Aff(R), dmu_L):")
-    # phi(a,b) = exp(-(ln a)^2 - b^2), psi(a,b) = (c0 + ln a) exp(-(ln a)^2 - b^2), c0 = 0.30
+    # 3b. Continuum 3+1D ADM regulator dependence (K_eps(0)=0 kernel), non-covariance, and covariant cancellation
+    print("\n[3b] Continuum 3+1D ADM point-splitting audit (K_eps(0)=0 kernel, non-covariance, covariant cancellation):")
+    eps = 0.25
+    def G_rad(r: float, e: float) -> float:
+        return ((2.0 * math.pi * e * e) ** (-1.5)) * math.exp(-r * r / (2.0 * e * e))
+    def K2_rad(r: float, e: float) -> float:
+        return (r * r / (3.0 * e * e)) * G_rad(r, e)
+
+    int_G, _ = quad(lambda r: 4.0 * math.pi * r * r * G_rad(r, eps), 0.0, 20.0 * eps)
+    int_K2, _ = quad(lambda r: 4.0 * math.pi * r * r * K2_rad(r, eps), 0.0, 20.0 * eps)
+    G0 = G_rad(0.0, eps)
+    K2_0 = K2_rad(0.0, eps)
+    weak_02, _ = quad(lambda r: 4.0 * math.pi * r * r * K2_rad(r, 0.2) * math.cos(r), 0.0, 4.0)
+    weak_005, _ = quad(lambda r: 4.0 * math.pi * r * r * K2_rad(r, 0.05) * math.cos(r), 0.0, 1.0)
+    print(f"  Gaussian G_eps (eps={eps}): int={int_G:.12f}, G_eps(0)={G0:.8f} != 0")
+    print(
+        f"  Reviewer kernel K_eps^(2)=(|z|^2/3eps^2)G_eps (eps={eps}): int={int_K2:.12f}, "
+        f"K2(0)={K2_0:.2e}, |int K2*cos|z| - 1|: {abs(weak_02-1.0):.6f} (eps=0.2) -> {abs(weak_005-1.0):.6f} (eps=0.05)"
+    )
+    assert abs(int_G - 1.0) < 1e-13 and abs(int_K2 - 1.0) < 1e-13 and K2_0 == 0.0
+    assert abs(weak_005 - 1.0) < abs(weak_02 - 1.0) < 0.1
+
+    # Explicit curved non-diagonal 3-metric q_{ab}(y) and lapses N1, N2 on T^3 (32^3 spectral grid)
+    Ng = 32
+    g1 = np.linspace(0.0, 2.0 * math.pi, Ng, endpoint=False)
+    Y1, Y2, Y3 = np.meshgrid(g1, g1, g1, indexing="ij")
+    dy = 2.0 * math.pi / Ng
+
+    def eval_q_and_dq(y1: np.ndarray, y2: np.ndarray, y3: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Exact analytical metric q_{ab}(y) and partial derivatives d_m q_{ab}(y) at any point(s)."""
+        shp = np.broadcast_shapes(np.shape(y1), np.shape(y2), np.shape(y3))
+        y1 = np.broadcast_to(np.asarray(y1, dtype=float), shp)
+        y2 = np.broadcast_to(np.asarray(y2, dtype=float), shp)
+        y3 = np.broadcast_to(np.asarray(y3, dtype=float), shp)
+        q_m = np.zeros(shp + (3, 3))
+        q_m[..., 0, 0] = 2.0 + 0.4 * np.cos(y1) + 0.2 * np.sin(y2)
+        q_m[..., 1, 1] = 2.2 + 0.3 * np.cos(y2 + y3)
+        q_m[..., 2, 2] = 1.8 + 0.35 * np.sin(y3 - y1)
+        q_m[..., 0, 1] = q_m[..., 1, 0] = 0.25 * np.sin(y1 - y2) + 0.1 * np.cos(y3)
+        q_m[..., 0, 2] = q_m[..., 2, 0] = 0.20 * np.cos(y1 + y3)
+        q_m[..., 1, 2] = q_m[..., 2, 1] = 0.15 * np.sin(y2 + y3)
+
+        dq_m = np.zeros(shp + (3, 3, 3))  # (..., m, a, b)
+        # m = 0 (d/dy1)
+        dq_m[..., 0, 0, 0] = -0.4 * np.sin(y1)
+        dq_m[..., 0, 2, 2] = -0.35 * np.cos(y3 - y1)
+        dq_m[..., 0, 0, 1] = dq_m[..., 0, 1, 0] = 0.25 * np.cos(y1 - y2)
+        dq_m[..., 0, 0, 2] = dq_m[..., 0, 2, 0] = -0.20 * np.sin(y1 + y3)
+        # m = 1 (d/dy2)
+        dq_m[..., 1, 0, 0] = 0.2 * np.cos(y2)
+        dq_m[..., 1, 1, 1] = -0.3 * np.sin(y2 + y3)
+        dq_m[..., 1, 0, 1] = dq_m[..., 1, 1, 0] = -0.25 * np.cos(y1 - y2)
+        dq_m[..., 1, 1, 2] = dq_m[..., 1, 2, 1] = 0.15 * np.cos(y2 + y3)
+        # m = 2 (d/dy3)
+        dq_m[..., 2, 1, 1] = -0.3 * np.sin(y2 + y3)
+        dq_m[..., 2, 2, 2] = 0.35 * np.cos(y3 - y1)
+        dq_m[..., 2, 0, 1] = dq_m[..., 2, 1, 0] = -0.1 * np.sin(y3)
+        dq_m[..., 2, 0, 2] = dq_m[..., 2, 2, 0] = -0.20 * np.sin(y1 + y3)
+        dq_m[..., 2, 1, 2] = dq_m[..., 2, 2, 1] = 0.15 * np.cos(y2 + y3)
+        return q_m, dq_m
+
+    q, dq = eval_q_and_dq(Y1, Y2, Y3)
+    assert float(np.min(np.linalg.eigvalsh(q))) > 0.5
+    q_inv = np.linalg.inv(q)
+    sqrt_q = np.sqrt(np.linalg.det(q))
+
+    N1 = 1.5 + 0.5 * np.sin(Y1) + 0.3 * np.cos(Y2)
+    N2 = 1.2 + 0.4 * np.cos(Y1 + Y3) + 0.25 * np.sin(Y2 - Y3)
+    k1 = np.fft.fftfreq(Ng, d=1.0 / Ng)
+    K1, K2, K3 = np.meshgrid(k1, k1, k1, indexing="ij")
+    Ks = [K1, K2, K3]
+
+    def d_spec(arr: np.ndarray, axis: int) -> np.ndarray:
+        extra = arr.shape[3:]
+        k_axis = Ks[axis].reshape((Ng, Ng, Ng) + (1,) * len(extra))
+        return np.fft.ifftn(1j * k_axis * np.fft.fftn(arr, axes=(0, 1, 2)), axes=(0, 1, 2)).real
+
+    v = np.stack([N1 * d_spec(N2, c) - N2 * d_spec(N1, c) for c in range(3)], axis=-1)
+    dq_inv = np.stack([d_spec(q_inv, m) for m in range(3)], axis=-3)
+    da_qac = np.einsum("...aac->...c", dq_inv)
+    I_flat_y = float(np.sum(np.einsum("...c,...c->...", v, da_qac)) * (dy ** 3))
+
+    Gamma = 0.5 * (
+        np.einsum("...il,...jkl->...ijk", q_inv, dq)
+        + np.einsum("...il,...kjl->...ijk", q_inv, dq)
+        - np.einsum("...il,...ljk->...ijk", q_inv, dq)
+    )
+    nabla_qac = (
+        da_qac
+        + np.einsum("...aab,...bc->...c", Gamma, q_inv)
+        + np.einsum("...cab,...ab->...c", Gamma, q_inv)
+    )
+    max_nabla_y = float(np.max(np.abs(nabla_qac)))
+    I_cov_y = float(np.sum(sqrt_q * np.einsum("...c,...c->...", v, nabla_qac)) * (dy ** 3))
+
+    # Global orientation-preserving diffeomorphism of T^3:
+    # yt^0 = y^0 + 0.25 sin(y^0 + y^1), yt^1 = y^1 + 0.20 sin(y^1 - y^2), yt^2 = y^2 + 0.15 sin(y^2 + y^0)
+    J = np.zeros((Ng, Ng, Ng, 3, 3))
+    J[..., 0, 0] = 1.0 + 0.25 * np.cos(Y1 + Y2)
+    J[..., 0, 1] = 0.25 * np.cos(Y1 + Y2)
+    J[..., 1, 1] = 1.0 + 0.20 * np.cos(Y2 - Y3)
+    J[..., 1, 2] = -0.20 * np.cos(Y2 - Y3)
+    J[..., 2, 2] = 1.0 + 0.15 * np.cos(Y3 + Y1)
+    J[..., 2, 0] = 0.15 * np.cos(Y3 + Y1)
+    detJ = np.linalg.det(J)
+    assert float(np.min(detJ)) > 0.3
+    Jinv = np.linalg.inv(J)
+
+    q_inv_t = np.einsum("...ar,...cs,...rs->...ac", J, J, q_inv)
+    q_t = np.linalg.inv(q_inv_t)
+    v_t = np.einsum("...rc,...r->...c", Jinv, v)
+    dq_inv_t_y = np.stack([d_spec(q_inv_t, m) for m in range(3)], axis=-3)
+    da_qac_t = np.einsum("...ma,...mac->...c", Jinv, dq_inv_t_y)
+    I_flat_yt = float(np.sum(detJ * np.einsum("...c,...c->...", v_t, da_qac_t)) * (dy ** 3))
+
+    dq_t_y = np.stack([d_spec(q_t, m) for m in range(3)], axis=-3)
+    dq_t_yt = np.einsum("...mj,...mab->...jab", Jinv, dq_t_y)
+    Gamma_t = 0.5 * (
+        np.einsum("...il,...jkl->...ijk", q_inv_t, dq_t_yt)
+        + np.einsum("...il,...kjl->...ijk", q_inv_t, dq_t_yt)
+        - np.einsum("...il,...ljk->...ijk", q_inv_t, dq_t_yt)
+    )
+    nabla_qac_t = (
+        da_qac_t
+        + np.einsum("...aab,...bc->...c", Gamma_t, q_inv_t)
+        + np.einsum("...cab,...ab->...c", Gamma_t, q_inv_t)
+    )
+    max_nabla_yt = float(np.max(np.abs(nabla_qac_t)))
+    I_cov_yt = float(np.sum(detJ * np.sqrt(np.linalg.det(q_t)) * np.einsum("...c,...c->...", v_t, nabla_qac_t)) * (dy ** 3))
+
+    # Control: genuinely coordinate-invariant scalar integral int sqrt(q) q^{ac} v_a v_c d^3y
+    inv_y = float(np.sum(sqrt_q * np.einsum("...ac,...a,...c->...", q_inv, v, v)) * (dy ** 3))
+    inv_yt = float(np.sum(detJ * np.sqrt(np.linalg.det(q_t)) * np.einsum("...ac,...a,...c->...", q_inv_t, v_t, v_t)) * (dy ** 3))
+
+    # Direct numerical parallel-transport ODE verification of d_b^y g^r_s(y, x)|_{y=x} = -Gamma^r_{bs}(x)
+    y_star = np.array([1.1, 2.3, 0.7])
+    def gamma_at(pt: np.ndarray) -> np.ndarray:
+        qp, dqp = eval_q_and_dq(pt[0], pt[1], pt[2])
+        qinv_p = np.linalg.inv(qp)
+        return 0.5 * (
+            np.einsum("il,jkl->ijk", qinv_p, dqp)
+            + np.einsum("il,kjl->ijk", qinv_p, dqp)
+            - np.einsum("il,ljk->ijk", qinv_p, dqp)
+        )
+    Gamma_star = gamma_at(y_star)
+    # Compute g^r_s(y_star + delta*e_b, y_star) by RK4 parallel transport along the segment y(t) = y_star + t*e_b
+    delta_pt = 1e-3
+    dg_num = np.zeros((3, 3, 3))  # (b, r, s) = d_b^y g^r_s(y, y_star)|_{y=y_star}
+    for b in range(3):
+        eb = np.zeros(3)
+        eb[b] = 1.0
+        def pt_step(h_step: float) -> np.ndarray:
+            # Solve dG/dt = -Gamma(y_star + t*eb)[:, b, :] @ G, G(0) = I, from t=0 to h_step (4 RK4 substeps)
+            G_mat = np.eye(3)
+            n_sub = 4
+            dt = h_step / n_sub
+            for step in range(n_sub):
+                t0 = step * dt
+                A1 = -gamma_at(y_star + t0 * eb)[:, b, :]
+                k1 = A1 @ G_mat
+                A2 = -gamma_at(y_star + (t0 + 0.5 * dt) * eb)[:, b, :]
+                k2 = A2 @ (G_mat + 0.5 * dt * k1)
+                k3 = A2 @ (G_mat + 0.5 * dt * k2)
+                A4 = -gamma_at(y_star + (t0 + dt) * eb)[:, b, :]
+                k4 = A4 @ (G_mat + dt * k3)
+                G_mat = G_mat + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+            return G_mat
+        # 4th-order central finite difference:
+        dg_num[b] = (
+            -pt_step(2.0 * delta_pt) + 8.0 * pt_step(delta_pt)
+            - 8.0 * pt_step(-delta_pt) + pt_step(-2.0 * delta_pt)
+        ) / (12.0 * delta_pt)
+    pt_err = float(np.max(np.abs(dg_num + np.transpose(Gamma_star, (1, 0, 2)))))
+    # Check direct cancellation at y_star using numerical parallel propagator derivative dg_num:
+    q_star, dq_star = eval_q_and_dq(y_star[0], y_star[1], y_star[2])
+    qinv_star = np.linalg.inv(q_star)
+    dqinv_star = -np.einsum("ai,mij,jc->mac", qinv_star, dq_star, qinv_star)
+    # {q^{ac}, H_a}_cov / (f_eps(0) sqrt(q)) = d_a q^{ac} - q^{bc} d_b g^a_a - q^{ab} d_b g^c_a
+    cov_trace_pt = (
+        np.einsum("aac->c", dqinv_star)
+        - np.einsum("bc,baa->c", qinv_star, dg_num)
+        - np.einsum("ab,bca->c", qinv_star, dg_num)
+    )
+    cov_trace_pt_err = float(np.linalg.norm(cov_trace_pt))
+
+    A_flat_G_y = -G0 * I_flat_y
+    A_flat_G_yt = -G0 * I_flat_yt
+    A_flat_K2_y = abs(-K2_0 * I_flat_y)
+    A_flat_K2_yt = abs(-K2_0 * I_flat_yt)
+
+    print(f"  Flat non-covariant integral: y-chart={I_flat_y:+.10f}, yt-chart={I_flat_yt:+.10f} (CHANGES SIGN => NOT coordinate-invariant!)")
+    print(f"  Flat point-split defect A_flat[G_eps]:  y={A_flat_G_y:+.8f}, yt={A_flat_G_yt:+.8f}")
+    print(f"  Flat point-split defect A_flat[K2_eps]: y={A_flat_K2_y:.2e}, yt={A_flat_K2_yt:.2e} (IDENTICALLY ZERO!)")
+    print(f"  Control covariant scalar int sqrt(q) q^{{ac}} v_a v_c: y={inv_y:.10f}, yt={inv_yt:.10f}, diff={abs(inv_y-inv_yt):.2e}")
+    print(
+        f"  Covariant geodesic point splitting: parallel-transport ODE err max|d_b g^r_s + Gamma^r_{{bs}}|={pt_err:.2e}, "
+        f"pointwise ||trace_cov||={cov_trace_pt_err:.2e}"
+    )
+    print(
+        f"  Global T^3 covariant trace: max|nabla_a q^{{ac}}|={max_nabla_y:.2e} (y), {max_nabla_yt:.2e} (yt); "
+        f"|I_cov(y)|={abs(I_cov_y):.2e}, |I_cov(yt)|={abs(I_cov_yt):.2e}"
+    )
+    assert abs(I_flat_y - I_flat_yt) > 25.0
+    assert A_flat_K2_y == 0.0 and A_flat_K2_yt == 0.0
+    assert abs(inv_y - inv_yt) < 1e-12
+    assert pt_err < 1e-11 and cov_trace_pt_err < 1e-11
+    assert max_nabla_y < 1e-10 and max_nabla_yt < 1e-9
+
+    # 3c. Exact non-unimodular Aff(R) left-Haar group-averaging breakdown on L^2(Aff(R), dmu_L)
+    print("\n[3c] Non-unimodular Aff(R) group-averaging breakdown on L^2(Aff(R), dmu_L):")
     c0 = 0.30
-    # Analytical values (using u = ln a, int exp(-b^2) db = sqrt(pi)):
-    # I_L(f) = sqrt(pi) * int (c0 + c1*u) exp(-u^2 - u) du = pi * exp(1/4) * (c0 - 0.5*c1)
-    # I_R(f) = sqrt(pi) * int (c0 + c1*u) exp(-u^2) du     = pi * c0
-    # I_M(f) = sqrt(pi) * int (c0 + c1*u) exp(-u^2 - u/2) du = pi * exp(1/16) * (c0 - 0.25*c1)
     IL_phi_num = math.sqrt(math.pi) * quad(lambda u: math.exp(-u * u - u), -10.0, 10.0)[0]
     IR_phi_num = math.sqrt(math.pi) * quad(lambda u: math.exp(-u * u), -10.0, 10.0)[0]
     IL_psi_num = math.sqrt(math.pi) * quad(lambda u: (c0 + u) * math.exp(-u * u - u), -10.0, 10.0)[0]
     IR_psi_num = math.sqrt(math.pi) * quad(lambda u: (c0 + u) * math.exp(-u * u), -10.0, 10.0)[0]
     IM_psi_num = math.sqrt(math.pi) * quad(lambda u: (c0 + u) * math.exp(-u * u - 0.5 * u), -10.0, 10.0)[0]
 
-    # Exact closed forms:
     phi_etaL_psi_exact = (math.pi ** 2) * math.exp(0.25) * c0
     etaL_phi_psi_exact = (math.pi ** 2) * math.exp(0.25) * (c0 - 0.5)
     psi_etaL_psi_exact = (math.pi ** 2) * math.exp(0.25) * c0 * (c0 - 0.5)
@@ -514,7 +794,6 @@ def verify_theorem_4() -> None:
     # 4a. Closed-S^3 conformally coupled scalar + closed FLRW exact unitary multi-clock switching
     print("\n[4a] Closed-S^3 FLRW + inhomogeneous conformally coupled scalar field (E_max=15):")
     Emax = 15
-    # Part (i): Multi-mode inhomogeneous sector (two n=2 modes + one n=3 mode)
     inhom_states = []
     for n2a in range(Emax // 2 + 1):
         for n2b in range((Emax - 2 * n2a) // 2 + 1):
@@ -546,8 +825,7 @@ def verify_theorem_4() -> None:
     err_Lam = float(np.linalg.norm(Lam.conj().T @ Lam - np.eye(dim_phys)))
     print(f"  Unitarity errors: Ra={err_Ra:.2e}, Rchi={err_Rchi:.2e}, Lambda_{{a->chi0}}={err_Lam:.2e}")
     assert max(err_Ra, err_Rchi, err_Lam) < 1e-14
-    # Non-tautological check of reduced Schrodinger generators i d_{th_a} psi_a = (H_chi0 + H_inhom - 1/2) psi_a
-    # and i d_{th_chi} psi_chi = (H_a - H_inhom - 1/2) psi_chi via central finite differences:
+
     dth = 1e-6
     psi_a_p = np.array([c_phys[i] * np.exp(-1j * (2 * k + 1) * (th_a + dth)) for i, (k, _, _) in enumerate(phys_basis)])
     psi_a_m = np.array([c_phys[i] * np.exp(-1j * (2 * k + 1) * (th_a - dth)) for i, (k, _, _) in enumerate(phys_basis)])
@@ -560,7 +838,6 @@ def verify_theorem_4() -> None:
     print(f"  Reduced Schrodinger generator errors: clock a = {sch_a_err:.2e}, clock chi0 = {sch_c_err:.2e}")
     assert sch_a_err < 1e-8 and sch_c_err < 1e-8
 
-    # Inhomogeneous field quadrature X_{2a} = (a_{2a} + a_{2a}^dag)/2 preserving m + E(N) odd
     idx_map_a = {(m, idx_N): i for i, (_, m, idx_N) in enumerate(phys_basis)}
     inhom_idx = {(n2a, n2b, n3): i for i, (n2a, n2b, n3, _) in enumerate(inhom_states)}
     X2a_a = np.zeros((dim_phys, dim_phys), dtype=complex)
@@ -604,8 +881,7 @@ def verify_theorem_4() -> None:
     print(f"  Max spectral probability discrepancy across all {len(uniq)} distinct eigenvalues: {max_pdiff:.2e}")
     assert max_pdiff < 1e-14
 
-    # Part (ii): Exact SO(4) momentum constraint invariance on full 4-mode n=2 shell (E <= 12)
-    # Build all Fock states (n1,n2,n3,n4) with 2*(n1+n2+n3+n4) <= 12 (total quanta N_tot <= 6)
+    # Exact SO(4) momentum constraint invariance on full 4-mode n=2 shell (E <= 12)
     shell2 = []
     for n1 in range(7):
         for n2 in range(7 - n1):
@@ -614,7 +890,6 @@ def verify_theorem_4() -> None:
                     shell2.append((n1, n2, n3, n4))
     sh_idx = {st: i for i, st in enumerate(shell2)}
     d_sh = len(shell2)
-    # SO(4) generators J_{ij} = -i(a_i^dag a_j - a_j^dag a_i), 0 <= i < j <= 3
     J_ops = []
     for i in range(4):
         for j in range(i + 1, 4):
@@ -631,7 +906,6 @@ def verify_theorem_4() -> None:
                     st2[i] -= 1
                     J[sh_idx[tuple(st2)], col] += +1j * math.sqrt((st[j] + 1) * st[i])
             J_ops.append(J)
-    # SO(4)-invariant pair operator S_2 + S_2^dag where S_2^dag = (1/2) sum_{i=0}^3 (a_i^dag)^2 (projected to N_tot <= 6)
     S_pair = np.zeros((d_sh, d_sh), dtype=complex)
     for col, st in enumerate(shell2):
         ntot = sum(st)
@@ -644,24 +918,20 @@ def verify_theorem_4() -> None:
                 st2 = list(st)
                 st2[i] -= 2
                 S_pair[sh_idx[tuple(st2)], col] += 0.5 * math.sqrt(st[i] * (st[i] - 1))
-    # Verify [J_{ij}, S_pair] = 0 EXACTLY on the full truncated shell (since S_pair preserves N_tot<=6 subspaces cleanly)!
     max_so4_comm = max(float(np.linalg.norm(J @ S_pair - S_pair @ J)) for J in J_ops)
-    # Find simultaneous SO(4) singlets (ker sum J_{ij}^2):
     Casimir = sum(J @ J for J in J_ops)
     cevals, cevecs = np.linalg.eigh(Casimir)
     sing_mask = np.abs(cevals) < 1e-10
     n_singlets = int(np.sum(sing_mask))
-    V_sing = cevecs[:, sing_mask]  # (d_sh, 4) orthonormal basis of exact SO(4) singlets (N=0,2,4,6 => E=0,4,8,12)
-    # Sort singlets by inhomogeneous energy E = 2*(n1+n2+n3+n4)
+    V_sing = cevecs[:, sing_mask]
     E_sh = np.diag([2.0 * sum(st) for st in shell2])
     E_sing_mat = V_sing.conj().T @ E_sh @ V_sing
     sevals, sevecs = np.linalg.eigh(E_sing_mat)
     V_sing = V_sing @ sevecs
     sing_energies = [int(round(float(e))) for e in sevals]
     assert sing_energies == [0, 4, 8, 12]
-    S_sing = V_sing.conj().T @ S_pair @ V_sing  # 4x4 Hermitian SO(4)-invariant observable on singlets
+    S_sing = V_sing.conj().T @ S_pair @ V_sing
 
-    # Build SO(4)-invariant physical Hilbert space H_phys^{SO(4)} (Emax = 15 => 2k+1 in {1,3,...,15})
     so4_phys = [(k, (2 * k + 1) - sing_energies[s], s) for s in range(4) for k in range(8) if (2 * k + 1) >= sing_energies[s]]
     d_so4 = len(so4_phys)
     c_so4 = rng.normal(size=d_so4) + 1j * rng.normal(size=d_so4)
@@ -701,9 +971,7 @@ def verify_theorem_4() -> None:
     )
     assert n_singlets == 4 and max_so4_comm < 1e-13 and max_so4_pdiff < 1e-14
 
-    # Part (iii): Independent Bayes overlap consistency from reduced states psi_a(th_a) and psi_chi(th_chi)
     def P_chi_given_a(t_chi: float, t_a: float) -> float:
-        # Compute directly from reduced state psi_a(t_a) = R_a(t_a) |Psi> via <t_chi|_{chi_0}
         psi_a_t = np.array([c_phys[i] * np.exp(-1j * (2 * k + 1) * t_a) for i, (k, _, _) in enumerate(phys_basis)])
         acc: dict[int, complex] = {}
         for i, (_, m, idx_N) in enumerate(phys_basis):
@@ -711,7 +979,6 @@ def verify_theorem_4() -> None:
         return float(sum(abs(v) ** 2 for v in acc.values()) / (2.0 * math.pi))
 
     def P_a_given_chi(t_a: float, t_chi: float) -> float:
-        # Compute independently from reduced state psi_chi(t_chi) = R_chi(t_chi) |Psi> via <t_a|_a
         psi_c_t = np.array([c_phys[i] * np.exp(-1j * m * t_chi) for i, (_, m, _) in enumerate(phys_basis)])
         acc: dict[int, complex] = {}
         for i, (k, _, idx_N) in enumerate(phys_basis):
@@ -730,7 +997,7 @@ def verify_theorem_4() -> None:
     )
     assert bayes_diff < 1e-14 and abs(norm_chi - 1.0) < 1e-12 and abs(norm_a - 1.0) < 1e-12
 
-    # Part (iv): Direct contrast with failing sharp configuration conditioning |a0><a0| (Hermite zeros)
+    # Direct contrast with failing sharp configuration conditioning |a0><a0| (infinite I_phys = Z_{>=0})
     def psi_odd_half(k: int, a: float) -> float:
         n = 2 * k + 1
         return (
@@ -741,12 +1008,12 @@ def verify_theorem_4() -> None:
             * math.exp(-0.5 * a * a)
         )
 
-    a0_root = math.sqrt(1.5)  # exact root of H_3(a) = 8a^3 - 12a = 0
+    a0_root = math.sqrt(1.5)
     eig_k1 = psi_odd_half(1, a0_root) ** 2
     cond10 = max(psi_odd_half(k, 1.0) ** 2 for k in range(10)) / min(psi_odd_half(k, 1.0) ** 2 for k in range(10))
     cond50 = max(psi_odd_half(k, 1.0) ** 2 for k in range(50)) / min(psi_odd_half(k, 1.0) ** 2 for k in range(50))
     print(
-        f"  Sharp |a0><a0| contrast: at a0=sqrt(3/2), |psi_3(a0)|^2={eig_k1:.2e} (exact kernel!); "
+        f"  Sharp |a0><a0| contrast (I_phys=Z_>=0 infinite): at a0=sqrt(3/2), |psi_3(a0)|^2={eig_k1:.2e} (exact kernel!); "
         f"at non-root a0=1.0, cond(K=10)={cond10:.4e}, cond(K=50)={cond50:.4e} (diverges as K->inf)"
     )
     assert eig_k1 < 1e-30 and cond50 > cond10
@@ -801,7 +1068,6 @@ def verify_theorem_4() -> None:
     normT_sq = float(np.sum(np.abs(b1_p) ** 2) + np.sum(np.abs(b1_m) ** 2))
     w0_orig = math.exp(-0.5 * norm0_sq)
     w0_trans = math.exp(-0.5 * normT_sq)
-    # Pulled-back state omega_f(W(T_f phi1)) = omega_0(W(T_f^{-1} T_f phi1)):
     norm_rec_sq = float(np.sum(np.abs(a1_rec_p) ** 2) + np.sum(np.abs(a1_rec_m) ** 2))
     wf_trans = math.exp(-0.5 * norm_rec_sq)
     weyl_err = abs(wf_trans - w0_orig)

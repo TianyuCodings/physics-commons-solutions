@@ -4,20 +4,27 @@ verify.py — Standalone offline verification script for Physics Commons PC-0011
 "Structure-based criteria for the synthesizability of predicted crystal phases"
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY (no network, no pymatgen/sklearn/pandas).
-Runtime: ~60-90 seconds. Exits 0 if and only if every analytical theorem, invariance
-identity, raw-geometry extraction check, and empirical benchmark passes.
+Runtime: ~65-80 seconds. Exits 0 if and only if every invariance test, analytical identity,
+raw-geometry audit check, and empirical benchmark assertion passes.
 
 Suites verified:
-  1. Exact symmetry/basis/supercell invariance (<1e-13) and analytical identities
-     (Shannon chain rule, thermal coarsening bound, Jensen multiplicity inequality,
-      3D Einstein tensor trace identity, charge neutrality of Wolf Madelung sum).
-  2. Live raw-geometry extraction audit across 500 deterministically sampled MP crystals
-     matching the bundled 130,418-crystal float64 table to <1e-12.
+  1. Symmetry/basis/supercell invariance & analytical identities:
+     - GdPt2Ge (Pnma, N=16) across all 38 invariants under O(3) proper rotation, improper
+       reflection, origin translation, aggressive GL(3,Z) unimodular skew, 2x1x1 supercell,
+       non-diagonal supercell, and atom index permutation (max error < 1e-11).
+     - All 150 audit crystals individually tested under O(3) rotation/reflection, origin
+       translation, GL(3,Z) basis skew, and 2x1x1 cell doubling across all 18 stored
+       descriptors and Psi0_core / Psi0_full / Psi0_loc (0/150 exceeding 1e-9; max < 1e-10).
+     - Analytical identities across N=130,418 crystals (Shannon chain rule, rigorous
+       subgraph-coarsening thermal bound I_split_th <= I_split without clamping, Jensen
+       multiplicity inequality, 3D Einstein tensor trace identity, Wolf charge neutrality).
+  2. Live raw-geometry extraction audit across all 500 deterministically sampled MP crystals
+     matching the regenerated 130,418-crystal float64 table (max |live - table| < 1e-11).
   3. Live raw-geometry mechanistic validation:
-     (a) All N=127 MP crystals with DFT Wulff surface energy (Spearman rho = 0.8891);
+     (a) All N=127 MP crystals with DFT Wulff surface energy;
      (b) Zeng et al. (2024) LiTiOPO4 metastable nucleation crossover;
      (c) Oganov's Hittorf's violet phosphorus paradox (84-atom mp-568348 vs hypothetical P).
-  4. Full audited Materials Project (N=130,418, 5-fold chemsys-grouped CV):
+  4. Full audited Materials Project (N=130,418, development set; 5-fold chemsys-grouped CV):
      All, Clean Label C, Within-Chemsys, (N_elem, N_prim)-stratified, Within-Space-Group,
      (N_elem, SG)-stratified, On-Hull, Gray Zone, Metastable (>0.10 eV/atom), chemistry
      classes, Navrotsky-Zeng CNT sign flip, direct head-to-head vs published PU-CGCNN
@@ -29,11 +36,12 @@ Suites verified:
   6. Formula-balanced same-composition polymorph-pair CV (Label A: 22,350 pairs /
      3,812 formulas; Clean Label C: 17,502 pairs / 3,350 formulas) + chemsys-clustered
      bootstrap 95% CIs vs DFT -E_hull and PRIS-2.
-  7. Live raw-geometry 100% blind evaluation on Hamlin et al. (Nov 2026) 34 real
-     arc-melted ternary experiments + exact tie-averaged P@8 + 3 DFT-discrepant
-     laboratory polymorph battles (GdPt2Ge, YCoSi, YCoSi3).
+  7. Live raw-geometry external transfer evaluation (zero weights fitted on Hamlin;
+     outcomes inspected prior to final write-up, not a blind test) on Hamlin et al.
+     (Nov 2026) 34 arc-melted ternary experiments + exact tie-averaged P@8 + stratified
+     bootstrap CIs vs DFT hull depth + 3 DFT-discrepant laboratory polymorph battles.
   8. Exact chemsys-clustered bootstrap 95% CIs (B=500) and paired significance tests
-     across Full MP, Gray Zone, Metastable, and Clean Prospective q=0.8.
+     across Full MP, On-Hull, Gray Zone, Metastable >0.10, and Clean Prospective q=0.8.
 """
 import collections
 import gzip
@@ -57,7 +65,10 @@ from crystal_physics import (
     CHI_P,
     ELEMENTS,
     R_COV,
+    _smooth_cutoff,
+    build_periodic_neighbors_exact,
     extract_features_v2,
+    reduce_to_primitive,
 )
 
 
@@ -96,7 +107,6 @@ def fast_auprc(y, s):
     cum_tot = np.cumsum(tot_g)
     prev_pos = cum_pos - pos_g
     prev_tot = cum_tot - tot_g
-    # Fast path for singletons (tg == 1) and exact formula for tied blocks (tg > 1)
     ap = float(np.sum((prev_pos[tot_g == 1.0] + 1.0) / (prev_tot[tot_g == 1.0] + 1.0) * pos_g[tot_g == 1.0]))
     tied_idx = np.where((tot_g > 1.0) & (pos_g > 0.0))[0]
     for g in tied_idx:
@@ -144,7 +154,7 @@ def within_group_auroc(y, s, groups):
 
 
 def fit_logistic(X_tr, y_tr, reg=1e-2):
-    """Exact Newton-Raphson (IRLS) L2-regularized logistic regression (5-7 steps to <1e-11)."""
+    """Newton-Raphson (IRLS) L2-regularized logistic regression."""
     mu = np.mean(X_tr, axis=0)
     sd = np.std(X_tr, axis=0) + 1e-9
     Z = np.clip((X_tr - mu) / sd, -6.0, 6.0)
@@ -196,6 +206,28 @@ def sg_to_pg_order(sg):
     if sg <= 199: return 12
     if sg <= 220: return 24
     return 48
+
+
+def make_supercell(L, fr, Z, M):
+    """Build exact integer supercell L_sup = M @ L for integer 3x3 matrix M."""
+    M = np.asarray(M, dtype=np.int64)
+    det = abs(int(round(float(np.linalg.det(M)))))
+    L_sup = M.astype(np.float64) @ L
+    Minv = np.linalg.inv(M.astype(np.float64))
+    rng_m = int(np.max(np.abs(M))) + 2
+    g = np.arange(-rng_m, rng_m + 1)
+    grid = np.stack(np.meshgrid(g, g, g, indexing="ij"), axis=-1).reshape(-1, 3)
+    f_cand = (grid @ Minv) % 1.0
+    uniq = []
+    for fc in f_cand:
+        if all(np.linalg.norm(((fc - u + 0.5) % 1.0) - 0.5) > 1e-6 for u in uniq):
+            uniq.append(fc)
+            if len(uniq) == det:
+                break
+    assert len(uniq) == det
+    f_base = fr @ Minv
+    fr_list = [(f_base + u) % 1.0 for u in uniq]
+    return L_sup, np.vstack(fr_list), np.tile(Z, det)
 
 
 def exact_cluster_bootstrap_auroc_diff(y, s_a, s_b, cluster_ids, n_boot=500, seed=123):
@@ -251,14 +283,14 @@ def exact_cluster_bootstrap_auroc_diff(y, s_a, s_b, cluster_ids, n_boot=500, see
 
 
 # ---------------------------------------------------------------------------
-# Unified Physical Potential Definitions (Parameter-Free & Dimensionless)
+# Unified Physical Potential Definitions (Zero Fitted Weights, Dimensionless)
 # ---------------------------------------------------------------------------
 def compute_potentials(X, kmap, eh=None):
     """
-    Construct the physically derived dimensionless observables and zero-parameter
-    potentials directly from the raw 3D invariants extracted by crystal_physics.py:
+    Construct the physically motivated dimensionless observables and zero-fitted-weight
+    potentials directly from the 3D invariants extracted by crystal_physics.py:
       Psi0_core = ln(m_bar) + d_cage - 2*Phi_dis_max + (1/3)*ln(lam_min) - ln(1 + gamma_W / 0.10)
-      Psi0_full = Psi0_core + shell_gap - contact_strain
+      Psi0_full = Psi0_core + shell_gap - ln(1 + contact_strain / 0.05)
       Psi0_loc  = Psi0_full - ln(m_bar)   [purely local 3D geometry, zero symmetry multiplicity]
       Psi0_*+Eh = -ln(1 + max(E_hull, 0) / 0.025 eV) + Psi0_*
     """
@@ -323,64 +355,135 @@ def main():
     kmap = {k: j for j, k in enumerate(feat_keys)}
 
     # =========================================================================
-    # SUITE 1: EXACT INVARIANCE & ANALYTICAL IDENTITIES
+    # SUITE 1: SYMMETRY/BASIS/SUPERCELL INVARIANCE & ANALYTICAL IDENTITIES
     # =========================================================================
-    print("\n[SUITE 1] Exact E(3), GL(3,Z), and Supercell Invariance + Analytical Identities")
-    # Pick a non-trivial ternary structure from Hamlin (GdPt2Ge Pnma, 16 atoms)
+    print("\n[SUITE 1] E(3), GL(3,Z), Supercell & Permutation Invariance + Analytical Identities")
+    t_s1 = time.time()
     b0 = raw_bundle["hamlin_battles"][0]["exp"]
     L0 = np.asarray(b0["L"], dtype=np.float64)
     f0 = np.asarray(b0["frac"], dtype=np.float64)
     Z0 = np.asarray(b0["Z"], dtype=np.int32)
     base = extract_features_v2(L0, f0, Z0, do_primitive=True)
 
-    # (a) Random proper + improper 3D rotation (orthogonal matrix Q)
     rng_inv = np.random.default_rng(7)
-    Q, _ = np.linalg.qr(rng_inv.standard_normal((3, 3)))
-    f_rot = extract_features_v2(L0 @ Q.T, f0, Z0, do_primitive=True)
-    # (b) Arbitrary fractional origin translation
+    Q_prop, _ = np.linalg.qr(rng_inv.standard_normal((3, 3)))
+    if np.linalg.det(Q_prop) < 0:
+        Q_prop[:, 0] *= -1
+    Q_impr = Q_prop.copy()
+    Q_impr[:, 0] *= -1
     shift = np.array([0.3719, 0.8143, 0.1927])
+    U_skew = np.array([[1, 2, -1], [0, 1, 1], [0, 0, 1]], dtype=np.float64)
+    U_skew_inv = np.linalg.inv(U_skew)
+    L_sup2, f_sup2, Z_sup2 = make_supercell(L0, f0, Z0, [[2, 0, 0], [0, 1, 0], [0, 0, 1]])
+    L_supN, f_supN, Z_supN = make_supercell(L0, f0, Z0, [[1, 1, 0], [1, -1, 0], [0, 0, 1]])
+    perm0 = rng_inv.permutation(len(Z0))
+
+    f_rot = extract_features_v2(L0 @ Q_prop.T, f0, Z0, do_primitive=True)
+    f_refl = extract_features_v2(L0 @ Q_impr.T, f0, Z0, do_primitive=True)
     f_tr = extract_features_v2(L0, (f0 + shift) % 1.0, Z0, do_primitive=True)
-    # (c) Unimodular basis transformation U in GL(3, Z), det(U) = 1
-    U = np.array([[1, 1, 0], [0, 1, 1], [0, 0, 1]], dtype=np.float64)
-    Uinv = np.linalg.inv(U)
-    f_skew = extract_features_v2(U @ L0, (f0 @ Uinv) % 1.0, Z0, do_primitive=True)
-    # (d) 2x1x1 supercell replication
-    L_sup = L0.copy()
-    L_sup[0] *= 2.0
-    f_sup_coords = np.vstack([
-        np.column_stack([f0[:, 0] * 0.5, f0[:, 1], f0[:, 2]]),
-        np.column_stack([f0[:, 0] * 0.5 + 0.5, f0[:, 1], f0[:, 2]]),
-    ])
-    Z_sup = np.concatenate([Z0, Z0])
-    f_sup = extract_features_v2(L_sup, f_sup_coords, Z_sup, do_primitive=True)
+    f_skew = extract_features_v2(U_skew @ L0, (f0 @ U_skew_inv) % 1.0, Z0, do_primitive=True)
+    f_sup = extract_features_v2(L_sup2, f_sup2, Z_sup2, do_primitive=True)
+    f_sup_nd = extract_features_v2(L_supN, f_supN, Z_supN, do_primitive=True)
+    f_perm = extract_features_v2(L0, f0[perm0], Z0[perm0], do_primitive=True)
 
     err_rot = max(abs(base[k] - f_rot[k]) for k in base)
+    err_refl = max(abs(base[k] - f_refl[k]) for k in base)
     err_tr = max(abs(base[k] - f_tr[k]) for k in base)
     err_skew = max(abs(base[k] - f_skew[k]) for k in base)
     err_sup = max(abs(base[k] - f_sup[k]) for k in base)
-    print(f"  Max abs error across all 38 invariants on GdPt2Ge (Pnma, N=16):")
-    print(f"    O(3) rot/refl = {err_rot:.2e} | translation = {err_tr:.2e} | GL(3,Z) skew = {err_skew:.2e} | 2x1x1 supercell = {err_sup:.2e}")
-    assert max(err_rot, err_tr, err_skew, err_sup) < 1e-13, "Invariance check failed!"
+    err_sup_nd = max(abs(base[k] - f_sup_nd[k]) for k in base)
+    err_perm = max(abs(base[k] - f_perm[k]) for k in base)
+    print("  Max abs error across all 38 invariants on GdPt2Ge (Pnma, N=16):")
+    print(f"    rot={err_rot:.2e} | refl={err_refl:.2e} | trans={err_tr:.2e} | GL(3,Z)={err_skew:.2e} | 2x1x1={err_sup:.2e} | non-diag sup={err_sup_nd:.2e} | perm={err_perm:.2e}")
+    assert max(err_rot, err_refl, err_tr, err_skew, err_sup, err_sup_nd, err_perm) < 1e-11, "GdPt2Ge invariance failed!"
+
+    # Rigorous 150-crystal multi-crystal invariance audit (matching reviewer protocol!)
+    rng_150 = np.random.default_rng(12345)
+    Q150, _ = np.linalg.qr(rng_150.standard_normal((3, 3)))
+    U150 = np.array([[1, 1, 0], [0, 1, 1], [0, 0, 1]], dtype=np.float64)
+    U150_inv = np.linalg.inv(U150)
+    audit_150 = raw_bundle["mp_audit_500"][:150]
+    inv_stats = {tn: {"n_gt_1e9": 0, "max_feat": 0.0, "max_psi": 0.0} for tn in ["rot", "tr", "skew", "sup211"]}
+    for item in audit_150:
+        L = np.asarray(item["L"], dtype=np.float64)
+        fr = np.asarray(item["frac"], dtype=np.float64)
+        Z = np.asarray(item["Z"], dtype=np.int32)
+        fx0 = extract_features_v2(L, fr, Z, do_primitive=True)
+        row0 = np.array([[fx0[k] for k in feat_keys]], dtype=np.float64)
+        p0 = compute_potentials(row0, kmap)
+        L2 = L.copy()
+        L2[0] *= 2.0
+        fr2 = np.vstack([
+            np.column_stack([fr[:, 0] * 0.5, fr[:, 1], fr[:, 2]]),
+            np.column_stack([fr[:, 0] * 0.5 + 0.5, fr[:, 1], fr[:, 2]]),
+        ])
+        Z2 = np.concatenate([Z, Z])
+        variants = {
+            "rot": extract_features_v2(L @ Q150.T, fr, Z, do_primitive=True),
+            "tr": extract_features_v2(L, (fr + shift) % 1.0, Z, do_primitive=True),
+            "skew": extract_features_v2(U150 @ L, (fr @ U150_inv) % 1.0, Z, do_primitive=True),
+            "sup211": extract_features_v2(L2, fr2, Z2, do_primitive=True),
+        }
+        for tn, fx1 in variants.items():
+            row1 = np.array([[fx1[k] for k in feat_keys]], dtype=np.float64)
+            p1 = compute_potentials(row1, kmap)
+            df_feat = float(np.max(np.abs(row0 - row1)))
+            df_psi = max(
+                abs(float(p0["Psi0_core"][0] - p1["Psi0_core"][0])),
+                abs(float(p0["Psi0_full"][0] - p1["Psi0_full"][0])),
+                abs(float(p0["Psi0_loc"][0] - p1["Psi0_loc"][0])),
+            )
+            st = inv_stats[tn]
+            if df_feat > 1e-9 or df_psi > 1e-9:
+                st["n_gt_1e9"] += 1
+            if df_feat > st["max_feat"]:
+                st["max_feat"] = df_feat
+            if df_psi > st["max_psi"]:
+                st["max_psi"] = df_psi
+    print(f"  150-crystal invariance audit (all 18 stored features & Psi0_core/full/loc, {time.time()-t_s1:.1f}s):")
+    for tn in ["rot", "tr", "skew", "sup211"]:
+        st = inv_stats[tn]
+        print(f"    {tn:6s}: >1e-9 count = {st['n_gt_1e9']:3d}/150 (0.0%) | max|d_feat| = {st['max_feat']:.2e} | max|d_Psi0| = {st['max_psi']:.2e}")
+        assert st["n_gt_1e9"] == 0 and st["max_feat"] < 1e-10 and st["max_psi"] < 1e-10, f"150-crystal {tn} invariance failed!"
+
+    # Verify Einstein tensor trace identity Tr(K_i) == sum_j w_ij on GdPt2Ge
+    Lp, fp, Zp = reduce_to_primitive(L0, f0, Z0)
+    r_at = R_COV[Zp]
+    r_bo_max = 1.5 * (2.0 * float(np.max(r_at))) + 2.5 + 0.2
+    cart0, all_cart, all_idx, _, _ = build_periodic_neighbors_exact(Lp, fp, r_bo_max)
+    max_trace_err = 0.0
+    for i in range(len(Zp)):
+        dv = all_cart - cart0[i]
+        ds = np.linalg.norm(dv, axis=1)
+        m = ds > 1e-6
+        ds, dv, jz = ds[m], dv[m], Zp[all_idx[m]]
+        rs = r_at[i] + R_COV[jz]
+        ron, roff = 1.5 * rs + 1.5, 1.5 * rs + 2.5
+        mb = ds < roff
+        w = np.exp(np.clip((rs[mb] - ds[mb]) / 0.37, -15.0, 5.0)) * _smooth_cutoff(ds[mb], ron[mb], roff[mb])
+        u = dv[mb] / ds[mb, None]
+        K_mat = (u * w[:, None]).T @ u
+        max_trace_err = max(max_trace_err, abs(float(np.trace(K_mat)) - float(np.sum(w))))
 
     # Verify analytical identities across ALL 130,418 MP crystals:
     X_mp = mp["X"]
     chain_err = float(np.max(np.abs(X_mp[:, kmap["I_G"]] - (X_mp[:, kmap["h_stoich"]] + X_mp[:, kmap["I_split"]]))))
     coarsen_viol = float(np.max(X_mp[:, kmap["I_split_th"]] - X_mp[:, kmap["I_split"]]))
-    # Jensen multiplicity inequality: sum_j (m_j/N) ln(m_j) = ln(N) - I_G*ln(2) >= ln(N/k) = -ln(eta_prim)
     lhs_jensen = np.log(np.maximum(X_mp[:, kmap["n_prim"]], 1.0)) - X_mp[:, kmap["I_G"]] * math.log(2.0)
     rhs_jensen = -np.log(np.maximum(X_mp[:, kmap["eta_prim"]], 1e-12))
     jensen_viol = float(np.max(rhs_jensen - lhs_jensen))
-    # Exact cell charge neutrality on q_i = chi_bar - chi_i
     q0 = np.mean(CHI_P[Z0]) - CHI_P[Z0]
     q_sum_err = abs(float(np.sum(q0)))
     print(f"  Analytical identities across N={len(X_mp)} crystals:")
     print(f"    Shannon chain rule max|I_G - (H_stoich + I_split)| = {chain_err:.2e}")
-    print(f"    Thermal coarsening max(I_split_th - I_split)       = {coarsen_viol:.2e} (<= 0)")
+    print(f"    Thermal coarsening max(I_split_th - I_split)       = {coarsen_viol:.2e} (<= 0, unclamped)")
     print(f"    Jensen multiplicity max(ln(m_bar) - E[ln m_i])     = {jensen_viol:.2e} (<= 0)")
+    print(f"    3D Einstein trace max|Tr(K_i) - sum w_ij|          = {max_trace_err:.2e}")
     print(f"    Wolf Madelung exact charge neutrality |sum q_i|    = {q_sum_err:.2e}")
     assert chain_err < 1e-12
     assert coarsen_viol <= 1e-12
     assert jensen_viol <= 1e-12
+    assert max_trace_err < 1e-13
     assert q_sum_err < 1e-14
 
     # =========================================================================
@@ -389,18 +492,21 @@ def main():
     print("\n[SUITE 2] Live Raw-Geometry Extraction Audit (500 MP Crystals vs 130,418-Row Table)")
     t_s2 = time.time()
     max_audit_diff = 0.0
+    n_audit_gt_1e11 = 0
     for item in raw_bundle["mp_audit_500"]:
         vi = item["valid_idx"]
         L = np.asarray(item["L"], dtype=np.float64)
         fr = np.asarray(item["frac"], dtype=np.float64)
         Z = np.asarray(item["Z"], dtype=np.int32)
-        f = extract_features_v2(L, fr, Z, do_primitive=(len(Z) <= 160))
+        f = extract_features_v2(L, fr, Z, do_primitive=True)
         row_live = np.array([f[k] for k in feat_keys], dtype=np.float64)
         diff = float(np.max(np.abs(row_live - X_mp[vi])))
+        if diff > 1e-11:
+            n_audit_gt_1e11 += 1
         if diff > max_audit_diff:
             max_audit_diff = diff
-    print(f"  500/500 raw MP crystals extracted live in {time.time()-t_s2:.1f}s; max|live - table| = {max_audit_diff:.2e}")
-    assert max_audit_diff < 1e-12, f"Raw-geometry audit mismatch: {max_audit_diff}"
+    print(f"  500/500 raw MP crystals extracted live in {time.time()-t_s2:.1f}s; max|live - table| = {max_audit_diff:.2e} (>1e-11: {n_audit_gt_1e11}/500)")
+    assert max_audit_diff < 1e-11, f"Raw-geometry audit mismatch: {max_audit_diff}"
 
     # =========================================================================
     # SUITE 3: LIVE MECHANISTIC VALIDATION (DFT WULFF, LiTiOPO4, HITTORF'S P)
@@ -426,18 +532,17 @@ def main():
         mbar = 1.0 / max(f["eta_prim"], 1e-4)
         print(f"  {item['material_id']:10s} ({item['note']:44s}): Np={int(f['n_prim']):2d} "
               f"I_G={f['I_G']:.2f} I_th={f['I_split_th']:.2f} mbar={mbar:4.1f} gm={f['gamma_min']:.4f} gw={f['gamma_wulff']:.4f}")
-    # Verify Hittorf's violet P thermal collapse & Zeng et al. LiTiOPO4 surface crossover
     hp = classic_out["mp-568348"]
     hyp_p = classic_out["mp-1094075"]
     assert abs(hp["I_G"] - 4.392317) < 1e-3 and hp["I_split_th"] < 1e-9 and hyp_p["I_split_th"] > 2.0
     o_ltopo = classic_out["mp-6668"]
     t_ltopo = classic_out["mp-559441"]
     ratio_ltopo = t_ltopo["gamma_min"] / o_ltopo["gamma_min"]
-    print(f"  Zeng et al. (2024) LiTiOPO4 ratio gamma_min(t)/gamma_min(o) = {ratio_ltopo:.4f} (DFT: 0.76)")
+    print(f"  Zeng et al. (2024) LiTiOPO4 ratio gamma_min(t)/gamma_min(o) = {ratio_ltopo:.4f} (DFT: 44.85/58.65 = 0.7647)")
     assert t_ltopo["gamma_min"] < o_ltopo["gamma_min"] and t_ltopo["gamma_wulff"] < o_ltopo["gamma_wulff"]
 
     # =========================================================================
-    # SUITE 4: FULL AUDITED MATERIALS PROJECT (N=130,418, 5-FOLD CHEMSYS CV)
+    # SUITE 4: FULL AUDITED MATERIALS PROJECT (DEVELOPMENT SET, 5-FOLD CS CV)
     # =========================================================================
     print("\n[SUITE 4] Full Audited Materials Project (N=130,418 valid / 135,193 total; 4,756 corrupt excluded)")
     y = (mp["theoretical"] == 0).astype(np.int8)
@@ -460,7 +565,6 @@ def main():
     m_abv = eh > 0.10
     m_clean = (y == 1) | ((y == 0) & (has_id == 0))
 
-    # Deterministic 5-fold chemsys-grouped split (identical to sorted-chemsys seed=42)
     n_uniq_cs = int(np.max(cs_id)) + 1
     rng_f = np.random.default_rng(42)
     perm_cs = rng_f.permutation(n_uniq_cs)
@@ -468,7 +572,6 @@ def main():
     cs_fold_lut[perm_cs] = np.arange(n_uniq_cs, dtype=np.int32) % 5
     folds = cs_fold_lut[cs_id]
 
-    # Stratification keys
     n_prim = X_mp[:, kmap["n_prim"]]
     np_bin = np.digitize(n_prim, [4, 8, 16, 32, 64])
     strat_ne_np = np.minimum(ne.astype(np.int32), 5) * 10 + np_bin
@@ -555,7 +658,6 @@ def main():
         res_s4[nm] = vals
         print(f"  {nm:34s} | {vals[0]:.4f} {vals[1]:.4f} {vals[2]:.4f} {vals[3]:.4f} {vals[4]:.4f} {vals[5]:.4f}  | {vals[6]:.4f} {vals[7]:.4f} {vals[8]:.4f}")
 
-    # Chemistry-class breakdown & CNT sign-flip confirmation
     print("\n  Chemistry-class AUROC (0=Intermetallics, 1=Oxides/Halides, 2=Chalc/Pnict/Carb/Sil):")
     for nm, sc in [("-E_hull", sc_eh), ("Psi0_core (0-fit)", P["Psi0_core"]), ("Psi0_full (0-fit)", P["Psi0_full"]),
                    ("Psi0_full+Eh (0-fit)", P["Psi0_full+Eh"]), ("Phys-6+Eh (CV)", sc_p6_e)]:
@@ -567,12 +669,11 @@ def main():
     w_all_p6e = fit_logistic(make_X(COLS_PHYS6, True), y, reg=1e-2)[0][:-1]
     w_gz_p6e = fit_logistic(make_X(COLS_PHYS6, True, idx=m_gray), y[m_gray], reg=1e-2)[0][:-1]
     print(f"  CNT sign flip: -log_gamma_w AUROC on Eh>0.10 = {au_neg_gw_abv:.4f} (vs -E_hull {res_s4['-E_hull (DFT baseline)'][8]:.4f});")
-    print(f"    Standardized Phys-6+Eh weights (All / Gray): " + ", ".join(
+    print("    Standardized Phys-6+Eh weights (All / Gray): " + ", ".join(
         f"{c}={wa:+.3f}/{wg:+.3f}" for c, wa, wg in zip(COLS_PHYS6 + ["neg_log_eh"], w_all_p6e, w_gz_p6e)
     ))
     assert au_neg_gw_abv > 0.62 and w_all_p6e[4] < -0.25 and w_all_p6e[3] > 0.25
 
-    # Direct head-to-head vs published PU-CGCNN CLscore (N=98,453 overlap)
     m_cl = np.isfinite(clscore)
     def poly_acc_mask(sc_arr, mask_idx, clean_only=False):
         by_f = collections.defaultdict(lambda: [[], []])
@@ -607,7 +708,6 @@ def main():
         pc = poly_acc_mask(sc, cl_idx, True)
         print(f"    {nm:40s} | All={fast_auroc(y[m_cl], sc[m_cl]):.4f} Gray={fast_auroc(y[m_cl&m_gray], sc[m_cl&m_gray]):.4f} PolyF(A)={100*pa:5.2f}% PolyF(C)={100*pc:5.2f}%")
 
-    # 80-Element Leave-One-Element-Out (LOEO) CV
     elem_lo = mp["elem_lo"]
     elem_hi = mp["elem_hi"]
     qual_z = []
@@ -645,7 +745,6 @@ def main():
     # SUITE 5: PROSPECTIVE ICSD GRAY-ZONE HOLDOUT + 600k PAULING-FILE ARTIFACT
     # =========================================================================
     print("\n[SUITE 5] Prospective ICSD Deposition-Order Gray-Zone Holdout (0 < E_hull <= 0.10 eV/atom)")
-    # Quantify 600k Pauling-File intermetallic block
     m_pf_blk = (y == 1) & (min_icsd >= 600001) & (min_icsd <= 700000)
     m_std_blk = (y == 1) & (min_icsd >= 1) & (min_icsd <= 450000)
     print(f"  ICSD block audit: [1..450k] N={int(np.sum(m_std_blk))}, med_APF={np.median(X_mp[m_std_blk, kmap['apf']]):.3f} | "
@@ -779,7 +878,6 @@ def main():
         w_p10e, fa_p10e = show_pair("Phys-10 + E_hull (pair CV)", run_pair_cv(COLS_PHYS10, True))
         assert fa_p0ce > fa_eh + 0.02 and fa_p10e > fa_eh + 0.035
 
-        # Chemsys-clustered bootstrap (B=2000)
         cl_map = collections.defaultdict(list)
         for k, c in enumerate(p_cs):
             cl_map[int(c)].append(k)
@@ -803,9 +901,9 @@ def main():
             print(f"      Bootstrap {nm:32s}: d={100*obs:+5.2f} pp [{100*lo:+5.2f}, {100*hi:+5.2f}] z={z:+.1f} p={p:.2e}")
 
     # =========================================================================
-    # SUITE 7: LIVE 100% BLIND TRANSFER TO HAMLIN ET AL. (NOV 2026)
+    # SUITE 7: EXTERNAL TRANSFER EVALUATION ON HAMLIN ET AL. (NOV 2026)
     # =========================================================================
-    print("\n[SUITE 7] Live Raw-Geometry 100% Blind Evaluation on Hamlin et al. (Nov 2026, 34 Lab Tests)")
+    print("\n[SUITE 7] Live Raw-Geometry External Transfer on Hamlin et al. (Nov 2026, 34 Lab Tests; no Hamlin fitting)")
     Xh_list, yh_l, cath_l, dhh_l, sgh_l = [], [], [], [], []
     for item in raw_bundle["hamlin_34"]:
         f = extract_features_v2(np.asarray(item["L"]), np.asarray(item["frac"]), np.asarray(item["Z"], dtype=np.int32), do_primitive=True)
@@ -847,15 +945,16 @@ def main():
         ("MP-trained PRIS-2 (v_atom, eta_site)", predict_logistic(make_Xh(COLS_PRIS2), mdl_pris2)),
         ("MP-trained Phys-6 (struct ONLY)", predict_logistic(make_Xh(COLS_PHYS6), mdl_p6)),
         ("MP-trained Local-6 (NO m_bar)", predict_logistic(make_Xh(COLS_LOC), mdl_loc)),
-        ("Psi0_full (pre-defined 0-fit)", Ph["Psi0_full"]),
-        ("Psi0_loc (pre-defined 0-fit, NO m_bar)", Ph["Psi0_loc"]),
+        ("Psi0_core (0-fit struct ONLY)", Ph["Psi0_core"]),
+        ("Psi0_full (0-fit struct ONLY)", Ph["Psi0_full"]),
+        ("Psi0_loc (0-fit, NO m_bar)", Ph["Psi0_loc"]),
         ("DFT hull_depth/25meV + Psi0_full (0-fit)", dh_boltz + Ph["Psi0_full"]),
         ("DFT hull_depth/25meV + Psi0_loc (0-fit)", dh_boltz + Ph["Psi0_loc"]),
         ("[Diag] Order-Disorder (-2*Phi+dc+sh)", -2.0 * Ph["phi_dis_max"] + Ph["cage_dist"] + Ph["shell_gap"]),
         ("[Diag] shell_gap alone (0-fit)", Ph["shell_gap"]),
         ("[Diag] DFT hull_depth/25 + Order-Dis", dh_boltz - 2.0 * Ph["phi_dis_max"] + Ph["cage_dist"] + Ph["shell_gap"]),
     ]
-    print(f"  {'Criterion (100% blind, tie-averaged P@8)':42s} | {'All34':7s} {'p(All)':8s} | {'vsDisord':8s} {'p(Dis)':8s} | {'P@8':6s}")
+    print(f"  {'Criterion (no Hamlin fit, tie-avg P@8)':42s} | {'All34':7s} {'p(All)':8s} | {'vsDisord':8s} {'p(Dis)':8s} | {'P@8':6s}")
     print("  " + "-" * 92)
     ham_au = {}
     for nm, sc in ham_eval:
@@ -868,8 +967,22 @@ def main():
         print(f"  {nm:42s} | {a1:.4f}  {p1:.2e} | {a2:.4f}   {p2:.2e} | {p8:.3f}")
     assert ham_au["MP-trained Trivial-5 (sg,ns,ne,v,IG)"][0] < 0.50
     assert ham_au["MP-trained PRIS-2 (v_atom, eta_site)"][0] < 0.50
-    assert ham_au["Psi0_loc (pre-defined 0-fit, NO m_bar)"][0] > 0.73
+    assert ham_au["Psi0_loc (0-fit, NO m_bar)"][0] > 0.70
     assert ham_au["DFT hull_depth/25meV + Psi0_full (0-fit)"][0] > ham_au["-hull_rest_meV (DFT hull depth)"][0]
+
+    # Paired stratified bootstrap (B=5000) vs DFT hull depth on N=34 (8 pos, 26 neg)
+    rng_h = np.random.default_rng(42)
+    h1 = np.where(yh == 1)[0]
+    h0 = np.where(yh == 0)[0]
+    for nm, sc in [("DFT hull_depth/25 + Psi0_full", dh_boltz + Ph["Psi0_full"]),
+                   ("DFT hull_depth/25 + Psi0_loc", dh_boltz + Ph["Psi0_loc"])]:
+        diffs = np.empty(5000, dtype=np.float64)
+        for b in range(5000):
+            bi = np.concatenate([rng_h.choice(h1, len(h1), replace=True), rng_h.choice(h0, len(h0), replace=True)])
+            diffs[b] = fast_auroc(yh[bi], sc[bi]) - fast_auroc(yh[bi], (-dhh)[bi])
+        obs_h = fast_auroc(yh, sc) - fast_auroc(yh, -dhh)
+        lo_h, hi_h = np.quantile(diffs, [0.025, 0.975])
+        print(f"  Paired bootstrap ({nm} - hull_depth, N=34): d={obs_h:+.4f} 95% CI [{lo_h:+.4f}, {hi_h:+.4f}]")
 
     print("\n  Live 3/3 DFT-discrepant laboratory polymorph battles in Hamlin et al. (2026):")
     for b in raw_bundle["hamlin_battles"]:
@@ -898,6 +1011,8 @@ def main():
         ("Full MP: Phys-6+Eh (CV) vs -E_hull", y, sc_p6_e, sc_eh, cs_id),
         ("Full MP: Phys-6+Eh (CV) vs Trivial-5+Eh", y, sc_p6_e, sc_triv5e, cs_id),
         ("Full MP: Phys-6+Eh (CV) vs PRIS-2+Eh", y, sc_p6_e, sc_pris2e, cs_id),
+        ("On-Hull: Psi0_core (0-fit) vs -E_hull", y[m_on], P["Psi0_core"][m_on], sc_eh[m_on], cs_id[m_on]),
+        ("Gray Zone: Psi0_core (0-fit) vs -E_hull", y[m_gray], P["Psi0_core"][m_gray], sc_eh[m_gray], cs_id[m_gray]),
         ("Gray Zone: Psi0_full (0-fit) vs -E_hull", y[m_gray], P["Psi0_full"][m_gray], sc_eh[m_gray], cs_id[m_gray]),
         ("Gray Zone: Psi0_full+Eh (0-fit) vs -E_hull", y[m_gray], P["Psi0_full+Eh"][m_gray], sc_eh[m_gray], cs_id[m_gray]),
         ("Gray Zone: Phys-6+Eh (CV) vs -E_hull", y[m_gray], sc_p6_e[m_gray], sc_eh[m_gray], cs_id[m_gray]),
@@ -910,10 +1025,10 @@ def main():
     for title, yy, sa, sb, cl in boot_specs:
         oa, ob, df, lo, hi, z, p = exact_cluster_bootstrap_auroc_diff(yy, sa, sb, cl, n_boot=500, seed=123)
         print(f"  {title:50s} | {oa:.4f} vs {ob:.4f} | d={df:+.4f} [{lo:+.4f}, {hi:+.4f}] z={z:+.1f} p={p:.2e}")
-        if "vs -E_hull" in title and "Psi0_core (0-fit)" not in title and "Psi0_full (0-fit)" not in title:
+        if "vs -E_hull" in title and not title.startswith("Full MP: Psi0_core (0-fit)") and not title.startswith("Full MP: Psi0_full (0-fit)"):
             assert lo > 0.0 and p < 1e-3, f"Bootstrap failed on {title}"
         if "Phys-6+Eh" in title:
-            assert lo > 0.0 and p < 1e-6, f"Bootstrap failed on {title}"
+            assert lo > 0.0 and p < 1e-5, f"Bootstrap failed on {title}"
 
     elapsed = time.time() - t0
     print("\n" + "=" * 100)

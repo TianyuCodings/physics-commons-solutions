@@ -1,14 +1,48 @@
-==============================================================================
-PC-001164 VERIFICATION SUITE
-==============================================================================
+================================================================================
+PC-001164 VERIFICATION SUITE (REVISED)
+================================================================================
 
-[Theorem 1] Baseline-Matched Control (F0 fixed) vs. Supercritical Continuation
-  V1 (dt=4ms, n=2, rmax=125Hz, r0=5Hz)           | F0=0.0200 m_max=1.03096 | D(m_rev)=22.047 D(1)=22.566 D(m_max)=23.534 | gain(m_rev->1)=+0.519 dB (UB=0.548 dB)
-  V1 (dt=4ms, n=2, rmax=125Hz, r0=10Hz)          | F0=0.0400 m_max=1.06399 | D(m_rev)=20.763 D(1)=21.109 D(m_max)=22.490 | gain(m_rev->1)=+0.346 dB (UB=0.373 dB)
-  V1 (dt=1ms, n=5, rmax=200Hz, r0=5Hz)           | F0=0.0050 m_max=1.02302 | D(m_rev)=24.197 D(1)=24.723 D(m_max)=25.427 | gain(m_rev->1)=+0.526 dB (UB=0.544 dB)
-  V1 (dt=1ms, n=5, rmax=200Hz, r0=5Hz, m=0.995)  | F0=0.0050 m_max=1.02302 | D(m_rev)=24.585 D(1)=24.723 D(m_max)=25.427 | gain(m_rev->1)=+0.138 dB (UB=0.143 dB)
+[Theorems 1 & 3] Model Illustrations Across Physiologically Plausible m in [0.72, 0.995]
+  (Benchmarking m=0.72 at dt=4ms / m=0.92 at dt=1ms [awake mouse V1 L4 tau~12ms]
+   through m=0.98 at dt=4ms / m=0.995 at dt=1ms [anesthetized cat V1 tau~188ms])
 
-[Theorem 2] Taylor Proof of Refractory Subcritical Peak & Trichotomy
+  Model Illustration: n=2, dt=4ms, rmax=125Hz, r0=5Hz (F0=0.0200, m_max=1.03096, D(1|F0)=22.566 dB, D(m_max|F0)=23.534 dB)
+    m=0.720 (h0=6.22e-03) | Fix-F0: D=18.358, gain->1=+4.208 (UB=4.597) | Fix-h0: gain->1=+1.642 (r0@1= 15.3Hz) | (dr0/dm)_c= 99.2 | dr0_crit=21.80Hz
+    m=0.850 (h0=3.62e-03) | Fix-F0: D=19.751, gain->1=+2.815 (UB=3.028) | Fix-h0: gain->1=+0.941 (r0@1= 11.8Hz) | (dr0/dm)_c= 88.4 | dr0_crit=11.74Hz
+    m=0.900 (h0=2.62e-03) | Fix-F0: D=20.476, gain->1=+2.090 (UB=2.233) | Fix-h0: gain->1=+0.606 (r0@1= 10.1Hz) | (dr0/dm)_c= 84.9 | dr0_crit= 7.84Hz
+    m=0.920 (h0=2.22e-03) | Fix-F0: D=20.812, gain->1=+1.754 (UB=1.869) | Fix-h0: gain->1=+0.463 (r0@1=  9.3Hz) | (dr0/dm)_c= 83.5 | dr0_crit= 6.27Hz
+    m=0.950 (h0=1.62e-03) | Fix-F0: D=21.380, gain->1=+1.186 (UB=1.258) | Fix-h0: gain->1=+0.247 (r0@1=  8.0Hz) | (dr0/dm)_c= 81.6 | dr0_crit= 3.92Hz
+    m=0.980 (h0=1.02e-03) | Fix-F0: D=22.047, gain->1=+0.519 (UB=0.548) | Fix-h0: gain->1=+0.058 (r0@1=  6.4Hz) | (dr0/dm)_c= 79.8 | dr0_crit= 1.57Hz
+    m=0.995 (h0=7.19e-04) | Fix-F0: D=22.430, gain->1=+0.136 (UB=0.144) | Fix-h0: gain->1=+0.004 (r0@1=  5.4Hz) | (dr0/dm)_c= 78.9 | dr0_crit= 0.39Hz
+
+  Model Illustration: n=2, dt=4ms, rmax=125Hz, r0=10Hz (F0=0.0400, m_max=1.06399, D(1|F0)=21.109 dB, D(m_max|F0)=22.490 dB)
+    m=0.720 (h0=1.38e-02) | Fix-F0: D=17.941, gain->1=+3.168 (UB=3.533) | Fix-h0: gain->1=+0.985 (r0@1= 22.2Hz) | (dr0/dm)_c= 93.9 | dr0_crit=20.68Hz
+    m=0.850 (h0=8.56e-03) | Fix-F0: D=19.074, gain->1=+2.035 (UB=2.234) | Fix-h0: gain->1=+0.501 (r0@1= 17.8Hz) | (dr0/dm)_c= 83.8 | dr0_crit=11.14Hz
+    m=0.900 (h0=6.56e-03) | Fix-F0: D=19.634, gain->1=+1.475 (UB=1.609) | Fix-h0: gain->1=+0.296 (r0@1= 15.7Hz) | (dr0/dm)_c= 80.5 | dr0_crit= 7.44Hz
+    m=0.920 (h0=5.76e-03) | Fix-F0: D=19.885, gain->1=+1.224 (UB=1.331) | Fix-h0: gain->1=+0.216 (r0@1= 14.8Hz) | (dr0/dm)_c= 79.3 | dr0_crit= 5.96Hz
+    m=0.950 (h0=4.56e-03) | Fix-F0: D=20.298, gain->1=+0.811 (UB=0.879) | Fix-h0: gain->1=+0.104 (r0@1= 13.2Hz) | (dr0/dm)_c= 77.5 | dr0_crit= 3.73Hz
+    m=0.980 (h0=3.36e-03) | Fix-F0: D=20.763, gain->1=+0.346 (UB=0.373) | Fix-h0: gain->1=+0.020 (r0@1= 11.4Hz) | (dr0/dm)_c= 75.7 | dr0_crit= 1.49Hz
+    m=0.995 (h0=2.76e-03) | Fix-F0: D=21.020, gain->1=+0.090 (UB=0.096) | Fix-h0: gain->1=+0.001 (r0@1= 10.4Hz) | (dr0/dm)_c= 74.9 | dr0_crit= 0.37Hz
+
+  Model Illustration: n=5, dt=1ms, rmax=200Hz, r0=5Hz (F0=0.0050, m_max=1.02302, D(1|F0)=24.723 dB, D(m_max|F0)=25.427 dB)
+    m=0.720 (h0=1.52e-03) | Fix-F0: D=20.387, gain->1=+4.337 (UB=4.576) | Fix-h0: gain->1=+1.907 (r0@1= 17.6Hz) | (dr0/dm)_c=135.2 | dr0_crit=29.78Hz
+    m=0.850 (h0=8.65e-04) | Fix-F0: D=21.841, gain->1=+2.882 (UB=3.012) | Fix-h0: gain->1=+1.103 (r0@1= 13.4Hz) | (dr0/dm)_c=119.8 | dr0_crit=15.94Hz
+    m=0.900 (h0=6.15e-04) | Fix-F0: D=22.590, gain->1=+2.133 (UB=2.220) | Fix-h0: gain->1=+0.719 (r0@1= 11.4Hz) | (dr0/dm)_c=114.8 | dr0_crit=10.61Hz
+    m=0.920 (h0=5.15e-04) | Fix-F0: D=22.936, gain->1=+1.788 (UB=1.858) | Fix-h0: gain->1=+0.554 (r0@1= 10.4Hz) | (dr0/dm)_c=112.9 | dr0_crit= 8.49Hz
+    m=0.950 (h0=3.65e-04) | Fix-F0: D=23.517, gain->1=+1.207 (UB=1.250) | Fix-h0: gain->1=+0.301 (r0@1=  8.8Hz) | (dr0/dm)_c=110.2 | dr0_crit= 5.30Hz
+    m=0.980 (h0=2.15e-04) | Fix-F0: D=24.197, gain->1=+0.526 (UB=0.544) | Fix-h0: gain->1=+0.073 (r0@1=  6.8Hz) | (dr0/dm)_c=107.6 | dr0_crit= 2.12Hz
+    m=0.995 (h0=1.40e-04) | Fix-F0: D=24.585, gain->1=+0.138 (UB=0.143) | Fix-h0: gain->1=+0.005 (r0@1=  5.5Hz) | (dr0/dm)_c=106.3 | dr0_crit= 0.53Hz
+
+  Model Illustration: n=5, dt=1ms, rmax=200Hz, r0=10Hz (F0=0.0100, m_max=1.04713, D(1|F0)=23.577 dB, D(m_max|F0)=24.675 dB)
+    m=0.720 (h0=3.27e-03) | Fix-F0: D=20.059, gain->1=+3.518 (UB=3.747) | Fix-h0: gain->1=+1.253 (r0@1= 25.4Hz) | (dr0/dm)_c=130.1 | dr0_crit=28.71Hz
+    m=0.850 (h0=1.97e-03) | Fix-F0: D=21.311, gain->1=+2.266 (UB=2.390) | Fix-h0: gain->1=+0.657 (r0@1= 20.0Hz) | (dr0/dm)_c=115.5 | dr0_crit=15.38Hz
+    m=0.900 (h0=1.47e-03) | Fix-F0: D=21.930, gain->1=+1.646 (UB=1.729) | Fix-h0: gain->1=+0.398 (r0@1= 17.4Hz) | (dr0/dm)_c=110.8 | dr0_crit=10.25Hz
+    m=0.920 (h0=1.27e-03) | Fix-F0: D=22.209, gain->1=+1.368 (UB=1.434) | Fix-h0: gain->1=+0.294 (r0@1= 16.2Hz) | (dr0/dm)_c=109.0 | dr0_crit= 8.20Hz
+    m=0.950 (h0=9.71e-04) | Fix-F0: D=22.668, gain->1=+0.908 (UB=0.950) | Fix-h0: gain->1=+0.147 (r0@1= 14.2Hz) | (dr0/dm)_c=106.4 | dr0_crit= 5.12Hz
+    m=0.980 (h0=6.71e-04) | Fix-F0: D=23.188, gain->1=+0.389 (UB=0.405) | Fix-h0: gain->1=+0.030 (r0@1= 11.9Hz) | (dr0/dm)_c=103.9 | dr0_crit= 2.05Hz
+    m=0.995 (h0=5.21e-04) | Fix-F0: D=23.476, gain->1=+0.101 (UB=0.105) | Fix-h0: gain->1=+0.001 (r0@1= 10.5Hz) | (dr0/dm)_c=102.7 | dr0_crit= 0.51Hz
+
+[Theorem 2] Positive-Coefficient Taylor Proof, Finite-Field Collapse & Trichotomy
   KC n= 2 (beta=0.5000): q(0.1)=0.21567 > q(0.9)=0.09781 => A_n=-0.5119 dB < 0
   KC n= 3 (beta=0.6667): q(0.1)=0.31387 > q(0.9)=0.16570 => A_n=-0.6435 dB < 0
   KC n= 5 (beta=0.8000): q(0.1)=0.39059 > q(0.9)=0.24213 => A_n=-0.6448 dB < 0
@@ -17,79 +51,81 @@ PC-001164 VERIFICATION SUITE
 
   KC n=5: Delta_c(0)=26.3280 dB, S_-=42.9723, |S_+|=44.2618, u*=0.014785, C_n=0.062725
     h0=1e-08 | m*=0.99999373 | (1-m*)/sqrt(h0)=0.06267 (C_n=0.06273) | collapse err=0.547%
-    h0=1e-06 | F0(1)/Fmax=0.0024 | m*=0.999938 | D(0.98)=25.5310 D(1)=26.1472 D(m*)=26.1472 | D(1)-D(0.98)=+0.6161 dB
-    h0=1e-04 | F0(1)/Fmax=0.0233 | m*=0.999424 | D(0.98)=24.6902 D(1)=24.8136 D(m*)=24.8137 | D(1)-D(0.98)=+0.1234 dB
-    h0=1e-03 | F0(1)/Fmax=0.0721 | m*=0.998371 | D(0.98)=22.7605 D(1)=22.7817 D(m*)=22.7819 | D(1)-D(0.98)=+0.0212 dB
+    h0=1e-06 | F0(1)/Fmax=0.0024 | m*=0.999938 | D(0.72)=20.7462 D(0.92)=23.8252 D(0.98)=25.5310 D(1)=26.1472 D(m*)=26.1472 | D(1)-D(0.72)=+5.4010, D(1)-D(0.98)=+0.6161 dB
+    h0=1e-04 | F0(1)/Fmax=0.0233 | m*=0.999424 | D(0.72)=20.7197 D(0.92)=23.5998 D(0.98)=24.6902 D(1)=24.8136 D(m*)=24.8137 | D(1)-D(0.72)=+4.0939, D(1)-D(0.98)=+0.1234 dB
+    h0=1e-03 | F0(1)/Fmax=0.0721 | m*=0.998371 | D(0.72)=20.4991 D(0.92)=22.4288 D(0.98)=22.7605 D(1)=22.7817 D(m*)=22.7819 | D(1)-D(0.72)=+2.2826, D(1)-D(0.98)=+0.0212 dB
 
   KC n=2: Delta_c(0)=24.8926 dB, S_-=51.8320, |S_+|=52.8558, u*=0.009780, C_n=0.023955
     h0=1e-08 | m*=0.99999760 | (1-m*)/sqrt(h0)=0.02397 (C_n=0.02395) | collapse err=0.374%
-    h0=1e-06 | F0(1)/Fmax=0.0016 | m*=0.999976 | D(0.98)=23.9628 D(1)=24.7664 D(m*)=24.7664 | D(1)-D(0.98)=+0.8036 dB
-    h0=1e-04 | F0(1)/Fmax=0.0162 | m*=0.999749 | D(0.98)=23.5180 D(1)=23.7836 D(m*)=23.7836 | D(1)-D(0.98)=+0.2656 dB
-    h0=1e-03 | F0(1)/Fmax=0.0506 | m*=0.999115 | D(0.98)=22.0651 D(1)=22.1236 D(m*)=22.1237 | D(1)-D(0.98)=+0.0585 dB
+    h0=1e-06 | F0(1)/Fmax=0.0016 | m*=0.999976 | D(0.72)=18.8321 D(0.92)=22.0403 D(0.98)=23.9628 D(1)=24.7664 D(m*)=24.7664 | D(1)-D(0.72)=+5.9343, D(1)-D(0.98)=+0.8036 dB
+    h0=1e-04 | F0(1)/Fmax=0.0162 | m*=0.999749 | D(0.72)=18.8232 D(0.92)=21.9538 D(0.98)=23.5180 D(1)=23.7836 D(m*)=23.7836 | D(1)-D(0.72)=+4.9604, D(1)-D(0.98)=+0.2656 dB
+    h0=1e-03 | F0(1)/Fmax=0.0506 | m*=0.999115 | D(0.72)=18.7445 D(0.92)=21.3519 D(0.98)=22.0651 D(1)=22.1236 D(m*)=22.1237 | D(1)-D(0.72)=+3.3791, D(1)-D(0.98)=+0.0585 dB
   Finite-K KC sweep (n=5, h0=1e-3, all < 1): K=5:0.998549, K=10:0.998460, K=20:0.998415, K=50:0.998389
   Trichotomy verified to 1e-11: Exponential m*(h0)=1.0; Hyperbolic m*(h0)=1+h0/Fmax.
 
-[Theorem 3] Arousal Sign-Reversal Thresholds in Awake V1 Regimes
-  V1 (dt=4ms, n=2, rmax=125Hz, r0=5Hz)           | dD/dm|_F0=+24.29 dD/dm|_h0=+5.93 | (dr0/dm)_crit= 79.8 Hz/m => delta_r0 > 1.60 Hz reverses sign
-  V1 (dt=4ms, n=2, rmax=125Hz, r0=10Hz)          | dD/dm|_F0=+16.52 dD/dm|_h0=+2.19 | (dr0/dm)_crit= 75.7 Hz/m => delta_r0 > 1.51 Hz reverses sign
-  V1 (dt=1ms, n=5, rmax=200Hz, r0=5Hz)           | dD/dm|_F0=+24.69 dD/dm|_h0=+7.45 | (dr0/dm)_crit=107.6 Hz/m => delta_r0 > 2.15 Hz reverses sign
-  V1 (dt=1ms, n=5, rmax=200Hz, r0=5Hz, m=0.995)  | dD/dm|_F0=+27.16 dD/dm|_h0=+2.39 | (dr0/dm)_crit=106.3 Hz/m => delta_r0 > 0.53 Hz reverses sign
+[Theorem 4] Fixed-Window Readout: Discrete-Synchronous Artifact Audit & Continuous-Time Restatement
+  Closed-form chi_T(m) (discrete & continuous-time) and dchi_T/dm|_{m=1} verified to <1e-10.
+  [Audit of withdrawn discrete-synchronous claims]
+    Counterexample 1 (sync n=2, h0=1.019e-03): T=10:1.00133(SUPER), T=11:0.99939(SUB), T=12:1.00076(SUPER), T=13:0.99949(SUB)
+    Counterexample 2 (sync n=5 flash, h0=1e-4): (20/100) m*=1.01298 (SUPER) vs (21/101) m*=0.98960 (SUB)
+    Counterexample 3 (pure sync n=5, m=0.98, h0=1e-4): T=50:23.130dB(Fm=0.20000), T=51:25.125dB(Fm=0.21545), T=55:23.264dB(Fm=0.20000)
+  [Restated Continuous-Time Asynchronous KC: unrestricted T > 0]
+    CT n=2 (h0=1.019e-3) consecutive T=10..16 tau_a: 10:1.00050, 11:1.00035, 12:1.00022, 13:1.00011, 14:1.00002, 15:0.99994, 16:0.99987
+    CT n=2, tau_a=4ms, h0=1.019e-3 (r0=5Hz @ m=0.98): T_cross = 14.220 tau_a (56.88 ms)
+    CT n=2, tau_a=4ms, h0=6.219e-3 (r0=5Hz @ m=0.72): T_cross = 8.884 tau_a (35.54 ms)
+    CT n=5, tau_a=1ms, h0=1.000e-3: T_cross = 108.956 tau_a (108.96 ms)
+    CT n=5, tau_a=1ms, h0=5.151e-4 (r0=5Hz @ m=0.92): T_cross = 110.758 tau_a (110.76 ms)
+    CT n=5, tau_a=1ms, h0=1.000e-4: T_cross = 111.906 tau_a (111.91 ms)
+    CT n=5 (tau_a=1ms, h0=1e-3) step m*(T): T=10ms:1.03028, T=50ms:1.00219, T=51ms:1.00211, T=55ms:1.00180, T=100ms:1.00016, T=150ms:0.99953, T=300ms:0.99894
+    CT n=5 brief flash (h0=1e-4): (20/100ms) m*=0.99984 (SUB, D*=25.734dB); (21/101ms) m*=0.99980 (SUB, D*=25.699dB) [withdrawing sync 1.01298 shift]
 
-[Theorem 4] Fixed-Window Linearized Susceptibility & Crossover m*(h0, T)
-  Closed-form chi_T(m) and dchi_T/dm|_{m=1} = (T^2-1)/6 verified to 1e-12.
-  KC n=5 (dt=1ms), h0=1e-3 step stimulus (multiples of n=5 bins):
-    T= 10ms | m*=1.05058 (SUPER) | D*=18.1920 dB | D(1)-D(0.98)=+0.0513 dB
-    T= 50ms | m*=1.00172 (SUPER) | D*=21.5542 dB | D(1)-D(0.98)=+0.0259 dB
-    T=100ms | m*=1.00003 (SUPER) | D*=22.1274 dB | D(1)-D(0.98)=+0.0237 dB
-    T=105ms | m*=0.99994 (SUB  ) | D*=22.1573 dB | D(1)-D(0.98)=+0.0235 dB
-    T=150ms | m*=0.99953 (SUB  ) | D*=22.3386 dB | D(1)-D(0.98)=+0.0230 dB
-    T=300ms | m*=0.99894 (SUB  ) | D*=22.5557 dB | D(1)-D(0.98)=+0.0221 dB
-    Integer-cycle crossover T_cross(n=5, dt=1ms): 101.7 ms (bracketed [100, 105] ms)
-  Awake V1 (dt=4ms, n=2, r0=5Hz => h0=1.02e-3 at m=0.98) step stimulus (multiples of n=2 bins):
-    T= 40ms ( 10 bins) | m*=1.00133 (SUPER) | D*=18.8281 dB | D(1)-D(0.98)=+0.0249 dB
-    T= 64ms ( 16 bins) | m*=1.00016 (SUPER) | D*=19.9115 dB | D(1)-D(0.98)=+0.0328 dB
-    T= 72ms ( 18 bins) | m*=0.99999 (SUB  ) | D*=20.1349 dB | D(1)-D(0.98)=+0.0348 dB
-    T= 80ms ( 20 bins) | m*=0.99986 (SUB  ) | D*=20.3183 dB | D(1)-D(0.98)=+0.0366 dB
-    T=200ms ( 50 bins) | m*=0.99932 (SUB  ) | D*=21.3666 dB | D(1)-D(0.98)=+0.0481 dB
-    T=400ms (100 bins) | m*=0.99920 (SUB  ) | D*=21.7324 dB | D(1)-D(0.98)=+0.0527 dB
-    Integer-cycle crossover T_cross(n=2, dt=4ms): 71.4 ms (bracketed [64, 72] ms)
-  Brief flash (20ms/100ms, n=5): h0=0 => m*=1.00000, D*=27.280 dB (D(1)-D(0.98)=+2.153 dB); h0=1e-4 => m*=1.01298, D*=23.989 dB (D(1)-D(0.98)=+0.400 dB)
-
-[Theorem 5] Subsampled MR Confound, Subsample-Scaling Failure & Annihilation Filter
+[Theorem 5] Subsampled MR Confound & Annihilation Filter (m_true=0.72, lam_c=0.985)
   D_k annihilation identity verified (incl. lam_c=m & two-mode colored input) to 1e-10.
-  Subsample Fano scaling (alpha=0.01,0.05,0.25): Class I=[1.34, 2.65, 9.29], Class II=[1.08, 1.4, 3.02]
-  Subsampled perturbation NLS (alpha=0.01): m_pert_hat=0.7064 (true 0.7000), amp=1.5001 (true 1.5000)
-    alpha=0.01 | r1=0.0792 (ana 0.0791), r10=0.0582 (ana 0.0602) | naive MR=0.9853 | lam_c=0.9855 | f_ext=0.762 (true 0.786, ratio=3.21)
-    alpha=0.05 | r1=0.3020 (ana 0.3038), r10=0.2286 (ana 0.2310) | naive MR=0.9851 | lam_c=0.9852 | f_ext=0.776 (true 0.786, ratio=3.46)
-    alpha=0.25 | r1=0.7014 (ana 0.7034), r10=0.5324 (ana 0.5349) | naive MR=0.9850 | lam_c=0.9851 | f_ext=0.782 (true 0.786, ratio=3.59)
-  m-estimation error sensitivity (lags 5..35): dm=-0.02: lam_c=0.98495, f_ext=0.7860 | dm=+0.02: lam_c=0.98506, f_ext=0.7852
+  Subsample Fano scaling (alpha=0.01,0.05,0.25): Class I=[1.33, 2.66, 9.28], Class II=[1.09, 1.46, 3.31]
+  Subsampled perturbation NLS (alpha=0.01): m_pert_hat=0.7299 (true 0.7200), amp=1.5004 (true 1.5000)
+    alpha=0.01 | r1=0.0902 (ana 0.0889), r10=0.0683 (ana 0.0684) | naive MR=0.9849 | lam_c=0.9852 | f_ext=0.785 (true 0.799, ratio=3.65)
+    alpha=0.05 | r1=0.3296 (ana 0.3313), r10=0.2540 (ana 0.2552) | naive MR=0.9846 | lam_c=0.9849 | f_ext=0.798 (true 0.799, ratio=3.94)
+    alpha=0.25 | r1=0.7279 (ana 0.7295), r10=0.5593 (ana 0.5619) | naive MR=0.9847 | lam_c=0.9850 | f_ext=0.794 (true 0.799, ratio=3.86)
+  m-estimation error sensitivity (lags 5..35): dm=-0.02: lam_c=0.98494, f_ext=0.7998 | dm=+0.02: lam_c=0.98507, f_ext=0.7967
 
-[Theorem 6] MILRO Slow-Resource Biphasic Undershoot & Window-Duration Inversion
-  2x2 MILRO Overdamped        : t*=20.7492, G(t*)=+1.03e-14, G(t*+1)=-0.00289 < 0
-  2x2 MILRO Critically damped : t*=10.0000, G(t*)=+2.22e-16, G(t*+1)=-0.02982 < 0
-  2x2 MILRO Underdamped       : t*= 7.6234, G(t*)=+1.11e-16, G(t*+1)=-0.06052 < 0
-  2x2 Positive-feedback contrast (facilitation, bd<0): min G_FF(t)=+1.0996e-03 > 0 (no undershoot)
-  Discrete 5x5 MILRO Jacobian (m0=1.2, gamma=20, tau_x=200ms): F0=0.00840, meff=1.0274, t*=36ms, min=-0.12597 at 65ms, sum(G)=4.986773==chi_ss
-  MILRO tau_x sweep: tau_x=50ms: t*=23ms (min=-0.2073@39ms) | tau_x=100ms: t*=29ms (min=-0.1709@51ms) | tau_x=200ms: t*=36ms (min=-0.1260@65ms) | tau_x=500ms: t*=47ms (min=-0.0728@88ms) | tau_x=1000ms: t*=57ms (min=-0.0439@107ms)
-  Mean-field window-duration curve Delta(T) (n=5, h0=1e-4):
-    T=  10ms | Pure KC (m=0.98): 18.653 dB | MILRO (m0=1.10, gamma=30, tau_x=200ms): 18.804 dB
-    T=  20ms | Pure KC (m=0.98): 20.996 dB | MILRO (m0=1.10, gamma=30, tau_x=200ms): 20.938 dB
-    T=  50ms | Pure KC (m=0.98): 23.130 dB | MILRO (m0=1.10, gamma=30, tau_x=200ms): 22.144 dB
-    T= 100ms | Pure KC (m=0.98): 23.862 dB | MILRO (m0=1.10, gamma=30, tau_x=200ms): 21.845 dB
-    T= 200ms | Pure KC (m=0.98): 24.266 dB | MILRO (m0=1.10, gamma=30, tau_x=200ms): 21.135 dB
-    T= 500ms | Pure KC (m=0.98): 24.518 dB | MILRO (m0=1.10, gamma=30, tau_x=200ms): 20.328 dB
-    T=1000ms | Pure KC (m=0.98): 24.603 dB | MILRO (m0=1.10, gamma=30, tau_x=200ms): 20.010 dB
-    T=2000ms | Pure KC (m=0.98): 24.647 dB | MILRO (m0=1.10, gamma=30, tau_x=200ms): 19.849 dB
+[Theorem 6] MILRO Impulse-Response Damping Regimes & CT Window-Duration Inversion
+  2x2 MILRO Overdamped        : unique t0=20.7492, G(t0)=+1.03e-14, min(t>t0)=-0.01331, max(t>t0)=-1.86e-05 < 0 (permanent)
+  2x2 MILRO Critically damped : unique t0=10.0000, G(t0)=+2.22e-16, min(t>t0)=-0.11086, max(t>t0)=-6.37e-23 < 0 (permanent)
+  2x2 MILRO Underdamped       : omega=0.116082, pi/omega=27.0636, zeros=[7.6234, 34.687, 61.7506, 88.8142]
+                                alternating half-cycle values: (7.62,34.69): -1.4016e-01, (34.69,61.75): +8.1753e-03, (61.75,88.81): -4.7685e-04, (88.81,115.88): +2.7813e-05
+  2x2 Facilitation (bd<0)     : min G_FF(t)=+1.0996e-03 > 0 (no zero crossing)
+  CT 3x3 MILRO Jacobian (n=5, m0=1.2, gamma=20, h0=1e-4; F0=0.00840, meff=1.0274, chi_ss=4.986773):
+    tau_x=  50ms (UNDERDAMPED) | zeros(ms)=[22.8, 76.52, 130.24, 183.96] | min=-0.19610@39.5ms
+    tau_x= 100ms (UNDERDAMPED) | zeros(ms)=[28.57, 113.85, 199.14, 284.42] | min=-0.16571@51.0ms
+    tau_x= 200ms (UNDERDAMPED) | zeros(ms)=[35.6, 217.43, 399.26, 581.08] | min=-0.12391@65.5ms
+    tau_x= 500ms (OVERDAMPED ) | zeros(ms)=[46.76] | min=-0.07228@87.5ms
+    tau_x=1000ms (OVERDAMPED ) | zeros(ms)=[56.42] | min=-0.04377@107.0ms
+  CT asynchronous window-duration curve Delta(T) (n=5, h0=1e-4, unrestricted T):
+    T=   5ms | Pure(0.72):17.811 | Pure(0.92):18.730 | Pure(0.98):18.987 | Erlang3(0.98):19.143 | MILRO:19.037 dB
+    T=  10ms | Pure(0.72):19.314 | Pure(0.92):20.905 | Pure(0.98):21.380 | Erlang3(0.98):21.488 | MILRO:21.391 dB
+    T=  20ms | Pure(0.72):20.039 | Pure(0.92):22.201 | Pure(0.98):22.908 | Erlang3(0.98):22.925 | MILRO:22.685 dB
+    T=  50ms | Pure(0.72):20.450 | Pure(0.92):23.018 | Pure(0.98):23.928 | Erlang3(0.98):23.940 | MILRO:22.858 dB
+    T=  51ms | Pure(0.72):20.455 | Pure(0.92):23.029 | Pure(0.98):23.942 | Erlang3(0.98):23.954 | MILRO:22.847 dB
+    T=  55ms | Pure(0.72):20.475 | Pure(0.92):23.070 | Pure(0.98):23.994 | Erlang3(0.98):24.006 | MILRO:22.801 dB
+    T= 100ms | Pure(0.72):20.585 | Pure(0.92):23.305 | Pure(0.98):24.300 | Erlang3(0.98):24.308 | MILRO:22.220 dB
+    T= 150ms | Pure(0.72):20.630 | Pure(0.92):23.403 | Pure(0.98):24.428 | Erlang3(0.98):24.434 | MILRO:21.702 dB
+    T= 200ms | Pure(0.72):20.653 | Pure(0.92):23.452 | Pure(0.98):24.493 | Erlang3(0.98):24.497 | MILRO:21.330 dB
+    T= 500ms | Pure(0.72):20.693 | Pure(0.92):23.540 | Pure(0.98):24.611 | Erlang3(0.98):24.613 | MILRO:20.408 dB
+    T=1000ms | Pure(0.72):20.706 | Pure(0.92):23.570 | Pure(0.98):24.650 | Erlang3(0.98):24.651 | MILRO:20.050 dB
+    T=2000ms | Pure(0.72):20.713 | Pure(0.92):23.585 | Pure(0.98):24.670 | Erlang3(0.98):24.671 | MILRO:19.869 dB
 
-[Stochastic Validation] Direct Finite-N Product-Probability KC & MILRO Networks (N=20000, K=10, n=5)
-  [S1 Fixed-F0] m=0.85 (h0=1.50e-03) | F0=0.00814 | Delta=21.23 dB
-  [S1 Fixed-F0] m=0.98 (h0=4.56e-04) | F0=0.00847 | Delta=22.96 dB
-  [S1 Fixed-F0] m=1.00 (h0=2.96e-04) | F0=0.00776 | Delta=23.65 dB
-  [S1 Fixed-F0] m=1.03 (h0=5.54e-05) | F0=0.00744 | Delta=24.47 dB
-  [S2 Arousal Sign-Reversal] (m=0.98, F0=0.00487): 23.82 dB -> (m=1.00, F0=0.01195): 22.81 dB (change=-1.01 dB)
-  [S3 MILRO Window Inversion] T=50ms: 22.43 dB -> T=400ms: 20.63 dB (change=-1.81 dB)
-  [S4 MILRO Stochastic Impulse] Full N: G[0]=0.934, mean(45..100ms)=-0.0710 | Sub 5%: G[0]=0.914, mean(45..100ms)=-0.0692
+[Stochastic Validation] Direct Finite-N Asynchronous Networks (N=20000, K=10, n=5, dt=0.5ms)
+  [S1 Async Fixed-F0] m=0.72 (h0=2.54e-03) | F0=0.00804 | Delta=20.38 dB
+  [S1 Async Fixed-F0] m=0.92 (h0=9.36e-04) | F0=0.00805 | Delta=22.51 dB
+  [S1 Async Fixed-F0] m=0.98 (h0=4.56e-04) | F0=0.00861 | Delta=23.48 dB
+  [S1 Async Fixed-F0] m=1.00 (h0=2.96e-04) | F0=0.00840 | Delta=24.09 dB
+  [S1 Async Fixed-F0] m=1.03 (h0=5.54e-05) | F0=0.00759 | Delta=25.08 dB
+  [S2 Async Arousal Contrast] m=0.72 (F0=0.00506): 20.58 dB -> m=1.00 (F0=0.01230): 23.21 dB (+2.62 dB)
+                              m=0.98 (F0=0.00539): 24.15 dB -> m=1.00 (F0=0.01230): 23.21 dB (-0.94 dB)
+  [S3 Async Window Scaling] Pure KC (m=0.98): T=50ms:24.42dB, T=51ms:24.45dB, T=55ms:24.51dB, T=400ms:25.07dB
+                            Async MILRO:      T=50ms:23.22dB, T=55ms:23.16dB, T=400ms:21.20dB (change 50->400ms=-2.03 dB)
+  [S4 Async MILRO Impulse] Full N: peak=0.950, mean(45..100ms)=-0.0382 | Sub 5%: peak=0.954, mean(45..100ms)=-0.0406
 
-==============================================================================
-ALL ASSERTIONS PASSED (exit 0). Total runtime: 46.61 s
-==============================================================================
+================================================================================
+ALL ASSERTIONS PASSED (exit 0). Total runtime: 149.87 s
+================================================================================

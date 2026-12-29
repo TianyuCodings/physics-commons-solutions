@@ -1,5 +1,5 @@
 ========================================================================================
-PC-001116 SELF-CONTAINED VERIFICATION SUITE (HCN-NTT)
+PC-001116 SELF-CONTAINED VERIFICATION SUITE (HCN-NTT, REVISION 1)
 ========================================================================================
 
 ========================================================================================
@@ -19,7 +19,7 @@ BLOCK 1: EXACT ANALYTICAL THEOREMS, LVE MAXWELL/TROUTON LIMIT & TENSOR INVARIANT
   [Block 1 completed in 6.0 s]
 
 ========================================================================================
-BLOCK 2: STRICT NUMERICAL CONVERGENCE & CRITICAL Wi_b = 0.5 STEADY-STATE CERTIFICATION
+BLOCK 2: NUMERICAL CONVERGENCE, Wi_b=0.5 CERTIFICATION & O(M) SOLVER CROSS-CHECK
 ========================================================================================
   [2A] Critical Wi_b=0.5 steady state (homotopy max_res=4.14e-15, tr_err=1.2e-15):
        Wi_b=0.49: homotopy=  1.60905, ODE(200*tb)=  1.60905, rel_diff=2.76e-16, ODE|rhs|=2.53e-17
@@ -31,10 +31,15 @@ BLOCK 2: STRICT NUMERICAL CONVERGENCE & CRITICAL Wi_b = 0.5 STEADY-STATE CERTIFI
        100k-2x12-40k dbl-pk    : err(1e-5 vs 1e-9)=1.51e-05 | err(1e-7 vs 1e-9)=7.76e-07 | tr_err=2.2e-16 | min_eig=0.00019
        280k-2x22-22k pp uext   : err(1e-5 vs 1e-9)=2.85e-05 | err(1e-7 vs 1e-9)=1.25e-06 | tr_err=9.8e-15 | min_eig=0.00005
        PS290k-14-44k comb uext : err(1e-5 vs 1e-9)=2.95e-05 | err(1e-7 vs 1e-9)=1.82e-07 | tr_err=8.9e-16 | min_eig=0.00039
-  [2C] Mode-discretization convergence (modes_per_decade = 1.5, 2.0, 3.0):
+  [2C] Transient extensional mode-discretization convergence (mpd = 1.5, 2.0, 3.0):
        280k-2x22-22k (uext 1/s)  : M=[16, 20, 29] | d_eta0=1.68e-16 | sig(3.5)=['4.990e+06', '4.985e+06', '4.986e+06'] (d=2.03e-04)
-       PS290k-14-44k (uext 1/s)  : M=[13, 18, 29] | d_eta0=0.00e+00 | sig(3.5)=['6.474e+05', '6.530e+05', '6.520e+05'] (d=1.47e-03)
-  [Block 2 completed in 23.3 s]
+       PS290k-3-44k  (uext 1/s)  : M=[14, 16, 24] | d_eta0=1.42e-16 | sig(3.5)=['4.531e+05', '4.526e+05', '4.508e+05'] (d=3.93e-03)
+  [2D] Exact O(M) decoupled steady-shear solver vs full coupled root() cross-check:
+       Linear PS500k      (M=13): max_rel_diff=1.33e-11 | fp_res=4.3e-13 | cb_res=0.0e+00 | tr_err=2.2e-16
+       H-poly 280k-2x2    (M=15): max_rel_diff=6.35e-11 | fp_res=3.8e-14 | cb_res=0.0e+00 | tr_err=2.2e-16
+       Comb 290k-3-44k    (M=14): max_rel_diff=4.20e-11 | fp_res=1.1e-14 | cb_res=8.9e-13 | tr_err=2.2e-16
+       Comb 290k-30-44k   (M=12): max_rel_diff=4.72e-11 | fp_res=4.1e-15 | cb_res=9.4e-13 | tr_err=2.2e-16
+  [Block 2 completed in 27.6 s]
 
 ========================================================================================
 BLOCK 3: 42-POLYMER GLOBAL FIXED-(alpha, p^2) LVE AUDIT & DEGENERACY RIDGE (PS 28 + PI 14)
@@ -49,7 +54,7 @@ BLOCK 3: 42-POLYMER GLOBAL FIXED-(alpha, p^2) LVE AUDIT & DEGENERACY RIDGE (PS 2
    1.333  0.0833 |  0.653 0.134 0.015 0.377 0.896 |  0.260 0.115 0.299 0.438   0.088
    1.333  0.2500 |  0.870 0.134 0.015 0.625 1.150 |  0.406 0.115 0.299 0.802   0.088
 
-  [3B] Unentangled-Backbone Pom-Pom Plateau Crossover (resolving Schussmann 2024 / Wagner 2023):
+  [3B] Unentangled-Backbone Pom-Pom Plateau Crossover (G_Ns = 5/4 G0 phi_b / Z_b vs naive G0 phi_b^2):
        100k-2x22-25k (unent): Z_bb_eff=0.57 | exp G_Ns=4.2e+03 Pa | HCN crossover=3.0e+03 Pa | naive G0*phi^2=1.4e+03 Pa
        100k-2x12-40k (unent): Z_bb_eff=0.65 | exp G_Ns=4.4e+03 Pa | HCN crossover=3.4e+03 Pa | naive G0*phi^2=1.8e+03 Pa
        280k-2x22-22k (ent)  : Z_bb_eff=4.33 | exp G_Ns=1.0e+04 Pa | HCN crossover=1.0e+04 Pa | naive G0*phi^2=1.0e+04 Pa
@@ -65,9 +70,11 @@ BLOCK 3: 42-POLYMER GLOBAL FIXED-(alpha, p^2) LVE AUDIT & DEGENERACY RIDGE (PS 2
   [Block 3 completed in 6.2 s]
 
 ========================================================================================
-BLOCK 4: EXACT REPRODUCIBLE PROOF OF BoB 2.5 `output_nlin.cpp` L91/100 WEIGHT-SWAP BUG
-  Source: RepTate modified_bob2.5/code/src/calc/nlin/output_nlin.cpp L36-39, L91, L100
-          + bob_calc/pompom/calc_pompom.cpp L76, L88 (no re-normalization!)
+BLOCK 4: UPSTREAM BoB 2.5 `output_nlin.cpp` L91/100 WEIGHT-SWAP BUG PROOF
+  Source verified in RepTate modified_bob2.5/code/src/calc/nlin/output_nlin.cpp L36-39, L91, L100
+  + calc/time_step.cpp L146-150 + bob_calc/pompom/calc_pompom.cpp L75-88 (no re-normalization).
+  NOTE: Block 4B quantitative impact estimates come from our Python re-implementation of
+        output_nlin.cpp L91/100 + CE-A pom-pom on our hierarchical spectrum (not compiled BoB C++).
 ========================================================================================
   [4A] Exact single-bin analytical proof:
        Regime                                   | w_split |  corr(rel,hld,sum) |   bug(rel,hld,sum)
@@ -77,7 +84,7 @@ BLOCK 4: EXACT REPRODUCIBLE PROOF OF BoB 2.5 `output_nlin.cpp` L91/100 WEIGHT-SW
        Mixed CR-Rouse (dphi/dphi_ST=0.05, a=1)  |  0.0476 | (0.048,0.952,1.000) | (0.952,0.048,1.000)
        Terminal reptation (dphi>0, no held)     |  1.0000 | (1.000,0.000,1.000) | (0.000,0.000,0.000)
 
-  [4B] Full architectural impact (LVE eta0 conservation & nonlinear extensional viscosity):
+  [4B] Python re-implementation impact estimate (our hierarchical spectrum + CE-A Py):
        Architecture                | pureCR | eta0_bug/cor |  etaE_corr etaE_buggy | etaE_err
        Linear PS185k (alpha=1.0)   |      0 |       1.0000 |   3.61e+05   3.61e+05 |    +0.0%
        280k-2x22-22k (alpha=1.0)   |      0 |       1.0000 |   1.04e+06   1.99e+06 |   +92.4%
@@ -88,88 +95,133 @@ BLOCK 4: EXACT REPRODUCIBLE PROOF OF BoB 2.5 `output_nlin.cpp` L91/100 WEIGHT-SW
   [Block 4 completed in 1.0 s]
 
 ========================================================================================
-BLOCK 5: NONLINEAR EXPERIMENTAL BENCHMARKS ACROSS COMMON CHEMISTRIES (ZERO PER-ARCH FITTING)
+BLOCK 5: HONESTLY SCOPED NONLINEAR BENCHMARKS & MECHANISM CHECKS
+  5A: Linear PI90k (11 raw startup shear curves) -- ONLY true zero-fitting curve benchmark.
+  5B: Industrial LDPE DOW 150R (13 raw curves) -- FIXED-SPECTRUM comparison on published
+      Hawke et al. (2015) Tables II & III (fitted q_i, tau_s0i; NOT architecture prediction).
+  5C: Branched model architectures (stars, pom-poms, combs) -- QUALITATIVE / SCALING checks
+      and scalar tau_seg,0 check ONLY (NO measured transient/steady branched curves compared).
+  NOTE: All 'CE-A(Py)' values are from our Python re-implementation of BoB 2.5 CE-A equations.
 ========================================================================================
-  [5A] PI90k Raw Startup Shear (11 rates, -35 C; RepTate Auhl et al. 2008):
-        gdot[s-1]  Wi_d  Wi_R |    pk_exp    HCN_pk    BoB_pk |    ss_exp    HCN_ss    BoB_ss |   HCN   BoB
-       7.6200e-05   0.0  0.00 |  8.20e+03  6.57e+03  6.57e+03 |  8.09e+03  6.57e+03  6.57e+03 | 0.075 0.075
-       2.2860e-04   0.1  0.01 |  2.44e+04  1.95e+04  1.96e+04 |  2.36e+04  1.95e+04  1.96e+04 | 0.068 0.066
-       4.5720e-04   0.2  0.02 |  4.49e+04  3.76e+04  3.86e+04 |  4.23e+04  3.76e+04  3.86e+04 | 0.053 0.047
-       7.6200e-04   0.4  0.03 |  6.83e+04  5.82e+04  6.18e+04 |  6.55e+04  5.81e+04  6.18e+04 | 0.049 0.038
-       2.2860e-03   1.1  0.09 |  1.24e+05  1.16e+05  1.30e+05 |  9.27e+04  1.10e+05  1.26e+05 | 0.054 0.081
-       4.5720e-03   2.2  0.18 |  1.68e+05  1.54e+05  1.64e+05 |  1.07e+05  1.32e+05  1.29e+05 | 0.063 0.056
-       7.6200e-03   3.7  0.30 |  2.03e+05  1.88e+05  1.84e+05 |  1.13e+05  1.42e+05  1.11e+05 | 0.084 0.056
-       2.2860e-02  11.2  0.91 |  2.89e+05  2.94e+05  2.20e+05 |  1.48e+05  1.59e+05  8.53e+04 | 0.071 0.143
-       6.7700e-02  33.3  2.70 |  3.68e+05  4.81e+05  2.51e+05 |  1.79e+05  1.91e+05  6.57e+04 | 0.097 0.242
-       1.3540e-01  66.5  5.41 |  4.68e+05  7.08e+05  2.68e+05 |  1.82e+05  2.29e+05  6.27e+04 | 0.174 0.282
-       3.3850e-01 166.3 13.52 |  6.19e+05  1.28e+06  2.91e+05 |  1.78e+05  3.24e+05  6.18e+04 | 0.304 0.341
-       --> PI90k MEAN (11 rates): Transient RMS HCN=0.099 vs BoB=0.130 dec | Steady-State HCN=0.088 vs BoB=0.187 dec
+  [5A] Linear PI90k Raw Startup Shear (11 rates, -35 C; RepTate / Auhl et al. 2008, ZERO fitting):
+        gdot[s-1]  Wi_d  Wi_R |    pk_exp    HCN_pk pkRat |    ss_exp    HCN_ss ssRat |   HCN CEA_Py
+       7.6200e-05   0.0  0.00 |  8.20e+03  6.57e+03  0.80 |  8.09e+03  6.57e+03  0.81 | 0.075  0.075
+       2.2860e-04   0.1  0.01 |  2.44e+04  1.95e+04  0.80 |  2.36e+04  1.95e+04  0.83 | 0.068  0.066
+       4.5720e-04   0.2  0.02 |  4.49e+04  3.76e+04  0.84 |  4.23e+04  3.76e+04  0.89 | 0.053  0.047
+       7.6200e-04   0.4  0.03 |  6.83e+04  5.82e+04  0.85 |  6.55e+04  5.81e+04  0.89 | 0.049  0.038
+       2.2860e-03   1.1  0.09 |  1.24e+05  1.16e+05  0.94 |  9.27e+04  1.10e+05  1.19 | 0.054  0.081
+       4.5720e-03   2.2  0.18 |  1.68e+05  1.54e+05  0.92 |  1.07e+05  1.32e+05  1.24 | 0.063  0.056
+       7.6200e-03   3.7  0.30 |  2.03e+05  1.88e+05  0.92 |  1.13e+05  1.42e+05  1.26 | 0.084  0.056
+       2.2860e-02  11.2  0.91 |  2.89e+05  2.94e+05  1.02 |  1.48e+05  1.59e+05  1.08 | 0.071  0.143
+       6.7700e-02  33.3  2.70 |  3.68e+05  4.81e+05  1.31 |  1.79e+05  1.91e+05  1.07 | 0.097  0.242
+       1.3540e-01  66.5  5.41 |  4.68e+05  7.08e+05  1.51 |  1.82e+05  2.29e+05  1.26 | 0.174  0.282
+       3.3850e-01 166.3 13.52 |  6.19e+05  1.28e+06  2.07 |  1.78e+05  3.24e+05  1.82 | 0.304  0.341
+       --> PI90k MEAN (11 rates, mpd=2.0): Transient RMS HCN=0.0992 vs CE-A(Py)=0.1297 dec | Steady HCN=0.0877 vs CE-A(Py)=0.1867 dec
+       --> PI90k mpd=5.0 check (M=31): Wi_R=2.70: ssRat=1.093x (RMS=0.100), Wi_R=5.41: ssRat=1.286x (RMS=0.177), Wi_R=13.52: ssRat=1.860x (RMS=0.308)
+       --> HONEST LIMITATION: Steady shear agrees within 0.81x-1.26x through Wi_R=5.41, but overpredicts by 1.82x (pk 2.07x, RMS 0.304 dec) at Wi_R=13.52.
 
-  [5B] PS Linear + Stars Extensional Collapse at 130 C (Huang 2016 / Masubuchi 2021):
-       Lin180 (linear)   : HCN=[1.41e+08,9.09e+07,6.04e+07] (sl=-0.37, z_min=0.128) | noSORF sl=+0.08 | BoB sl=-0.89
-       Star90 (3x90k)    : HCN=[1.83e+08,1.22e+08,8.07e+07] (sl=-0.36, z_min=0.130) | noSORF sl=+0.08 | BoB sl=-0.88
-       Star20 (90-90-20) : HCN=[2.11e+08,1.47e+08,1.03e+08] (sl=-0.31, z_min=0.173) | noSORF sl=+0.09 | BoB sl=-0.86
+  [5B] DOW 150R LDPE Fixed-Spectrum Comparison (7 shear + 6 uext, 160 C; Hawke 2015 Tables II & III):
+       NOTE: Published G_0i, tau_d0i, tau_s0i, q_i, Psi_wi, H_i were FITTED to DOW 150R data (NOT predicted from architecture).
+       Hawke 2015 Table II  (Full) (eta0=401.2 kPa s):
+         HCN-NTT literal (q=1 stretches): Shear=0.0983 | Uext=0.1403 dec | eps=7 ovs=1.79x
+         HCN-NTT (q=1 non-stretch, p1014): Shear=0.0631 | Uext=0.1183 dec | eps=7 ovs=2.11x
+         CE-A(Py) baseline (q=1 frozen)  : Shear=0.0727 | Uext=0.1623 dec | eps=7 ovs=1.00x
+         Hawke 2015 mode-fitted (CE-B+ES): Shear=0.0594 | Uext=0.0898 dec | eps=7 ovs=1.91x
+       Hawke 2015 Table III (Minimal) (eta0=401.2 kPa s):
+         HCN-NTT literal (q=1 stretches): Shear=0.0641 | Uext=0.0952 dec | eps=7 ovs=2.00x
+         HCN-NTT (q=1 non-stretch, p1014): Shear=0.0640 | Uext=0.0938 dec | eps=7 ovs=2.01x
+         CE-A(Py) baseline (q=1 frozen)  : Shear=0.0763 | Uext=0.1370 dec | eps=7 ovs=1.00x
+         Hawke 2015 mode-fitted (CE-B+ES): Shear=0.0722 | Uext=0.1208 dec | eps=7 ovs=1.73x
 
-  [5C] PS Pom-Poms Extension at 160 C (Wagner 2023 / Schussmann 2024, ZERO fitting):
-       Pom-Pom                |   eta0_pr   eta0_ex | SHF_max  fc(q) | sig_frac[Pa] | zeta_min
+  [5C-1] Qualitative Mechanism Check: PS Linear & Star Extensional Thinning at 130 C (Masubuchi 2021 Table I M_w):
+       Lin187 (187k)           : HCN=[1.49e+08,9.57e+07,6.39e+07] (sl=-0.37, zmin=0.124) | noSORF sl=+0.07 | CE-A(Py) sl=-0.89
+       Star92 (3x92.4k)        : HCN=[1.88e+08,1.25e+08,8.25e+07] (sl=-0.36, zmin=0.125) | noSORF sl=+0.08 | CE-A(Py) sl=-0.88
+       Star20 (92.4-92.4-20.5) : HCN=[2.18e+08,1.51e+08,1.05e+08] (sl=-0.32, zmin=0.166) | noSORF sl=+0.08 | CE-A(Py) sl=-0.86
+       --> NOTE (qualitative only, no measured curves compared): Star20/Lin187 ratio = 1.46x-1.64x (incomplete quantitative collapse).
+
+  [5C-2] Qualitative Mechanism Check: PS Pom-Poms Extension at 160 C (Schussmann 2024 architectures, no raw curves):
+       Pom-Pom                |   eta0_pr   eta0_ex | SHF_LVE  fc(q) | sig_frac[Pa] | zeta_min
        100k-2x12-24k (unent)  |  6.53e+04  2.60e+04 |    23.1   47.5 |     1.14e+06 |    0.996
        100k-2x12-40k (unent)  |  1.68e+05  5.60e+04 |    16.4   47.5 |     8.93e+05 |    0.996
        220k-2x9-25k  (ent)    |  2.06e+06  1.50e+06 |    18.0   29.5 |      no frac |    0.761
        280k-2x22-22k (ent)    |  1.38e+06  8.30e+05 |    30.5  133.0 |     1.59e+06 |    0.962
        400k-2x9-23k  (ent)    |  2.53e+07  1.90e+07 |    19.9   29.5 |      no frac |    0.363
        400k-2x13-40k (ent)    |  2.53e+07  3.50e+07 |    30.1   54.3 |     3.52e+06 |    0.725
+       --> HONEST LIMITATION: Single-mode backbone FENE fracture gives 0.9-3.5 MPa (6-20x below Schussmann 2024 ~20 MPa ceiling),
+           and same-time LVE SHF_LVE differs in definition from Schussmann's arm-relaxed SHF_max ~ f_c(q).
 
-  [5D] Double Shear Overshoot Phase Map at 180 C (strict valley prominence >= 1% of max):
+  [5C-3] Qualitative Regime Map: Double Shear Overshoots at 180 C (UNIFORM mpd=1.5; PS642 fixed to na=29):
        Architecture           | phi_b    td/ta |  Wi_a=1  Wi_a=6 Wi_a=15 | Double-peak (gam1, gam2, sig2/sig1)
        Linear PS185k          |  1.00  3.2e+11 |     1pk     1pk     1pk | 
        Star 3x90k             |  0.00  3.7e-01 |     1pk     1pk     1pk | 
-       100k-2x12-24k (pp)     |  0.15  7.0e+01 |     1pk     1pk  DOUBLE | Wi_a=15: gam1=3.24, gam2=14.81 (sig2/sig1=1.37)
+       100k-2x12-24k (pp)     |  0.15  7.0e+01 |     1pk     1pk  DOUBLE | Wi_a=15: gam1=3.38, gam2=14.81 (sig2/sig1=1.37)
        100k-2x12-40k (pp)     |  0.09  3.9e+01 |     1pk     1pk  DOUBLE | Wi_a=15: gam1=2.19, gam2=14.81 (sig2/sig1=1.19)
        280k-2x22-22k (pp)     |  0.22  1.1e+03 |     1pk     1pk     1pk | 
-       PS642 comb (Snijkers)  |  0.17  2.0e+02 |     1pk     1pk  DOUBLE | Wi_a=15: gam1=2.19, gam2=13.58 (sig2/sig1=1.39)
-       PS742 comb             |  0.36  7.3e+03 |     1pk     1pk     1pk | 
-       --> Exact Masubuchi (2025) 30 s^-1 test: 100k-2x12-40k = DOUBLE (gam1=2.20, gam2=14.58) vs 100k-2x12-24k = 1pk (gam=15.21)
+       PS642 comb (na=29)     |  0.16  2.2e+02 |     1pk     1pk  DOUBLE | Wi_a=15: gam1=2.19, gam2=14.18 (sig2/sig1=1.36)
+       PS742 comb (na=29)     |  0.36  7.3e+03 |     1pk     1pk     1pk | 
+       --> 30 s^-1 qualitative check: 100k-2x12-40k = DOUBLE (gam1=2.20, gam2=14.58) vs 100k-2x12-24k = 1pk (gam=15.21)
 
-  [5E] 9 Model PS & PI Combs — Parameter-Free tau_seg,0 (Lentzakis 2014 Table I):
+  [5C-4] Scalar Parameter Check: Lentzakis (2014) Table I tau_seg,0 on 9 Combs (PS642 fixed to na=29; NOT curve validation):
        Comb   | tseg_fit Eq13(SAOS) HCN(0-in)  ratio
        PI211  |    0.250      0.220     1.281   5.12
        PI254  |   20.000     28.000    31.586   1.58
        PI472  |    0.450      0.300     1.240   2.76
        PS622  |    0.040      0.090     0.018   0.44
-       PS642  |    1.000      4.600     2.050   2.05
+       PS642  |    1.000      4.600     1.901   1.90
        PS712  |    0.025      0.070     0.020   0.78
        PS722  |    0.120      0.120     0.109   0.91
        PS732  |    0.900      1.400     1.385   1.54
        PS742  |   20.000     14.300     7.970   0.40
-       --> Mean |log10 err|: HCN-NTT (0 SAOS input)=0.306 dec vs Lentzakis Eq.13 (needs SAOS tau_a)=0.242 dec
-
-  [5F] DOW 150R LDPE (7 raw .shear + 6 raw .uext, 160 C; Hawke 2015 Table II):
-       DOW 150R Shear (7 rates) RMS: HCN=0.105 vs BoB=0.111 dec
-       DOW 150R Uext  (6 rates) RMS: HCN=0.127 vs BoB=0.136 dec | eps=7 overshoot: HCN up to 1.90x vs BoB 1.00x
-  [Block 5 completed in 52.0 s]
+       --> Mean |log10 err|: HCN-NTT (0 SAOS input)=0.302 dec vs Lentzakis Eq.13 (needs SAOS tau_a)=0.242 dec
+  [Block 5 completed in 67.5 s]
 
 ========================================================================================
-BLOCK 6: ARCHITECTURE-RESOLVED STEADY SHEAR-BANDING STABILITY PHASE DIAGRAM (PS, 160 C)
-  Fixed PS params (alpha=1, p^2=1/12, beta_CCR=0.30). Homotopy steady-state solver.
+BLOCK 6: MODE-CONVERGED STEADY SHEAR-BANDING STABILITY PHASE DIAGRAM (PS, 160 C)
+  Fixed PS params (alpha=1, p^2=1/12, beta_CCR=0.30). Exact O(M) decoupled steady-shear solver.
+  Uniform shear-rate grid (40 wide rates across 6A & 6C; focused 40 [28 pts/dec] & 200 rates in 6B) and zero architecture-dependent binning.
 ========================================================================================
-  Architecture               | phi_b  td/ts | noSORF minSl | w/SORF minSl   regime |  tr_err
-  Linear PS90k (Z=6.2)       |  1.00   2.64 |      +0.3510 |      +0.3182   STABLE | 2.2e-16
-  Linear PS185k (Z=12.8)     |  1.00   7.04 |      +0.1819 |      +0.1819   STABLE | 1.6e-14
-  Linear PS290k (Z=20.0)     |  1.00  12.91 |      +0.0914 |      +0.0914   STABLE | 1.8e-13
-  Linear PS500k (Z=34.5)     |  1.00  27.01 |      -0.0097 |      -0.0097  BANDING | 1.5e-13
-  Linear PS1000k (Z=69.0)    |  1.00  70.50 |      -0.0969 |      -0.0969  BANDING | 4.5e-13
-  Star 3x90k (Z_a=6.2)       |  0.00  43.88 |      +0.1595 |      +0.1595   STABLE | 4.4e-14
-  Star 3x130k (Z_a=9.0)      |  0.00 157.13 |      +0.1041 |      +0.1041   STABLE | 3.8e-14
-  H-poly 280k-2x2-25k        |  0.74   6.53 |      -0.1561 |      -0.1555  BANDING | 2.4e-13
-  PomPom 280k-2x5-25k        |  0.53   4.39 |      -0.0036 |      -0.0036  BANDING | 5.9e-13
-  PomPom 280k-2x22-22k       |  0.22   1.72 |      +0.1970 |      +0.1954   STABLE | 1.6e-11
-  PomPom 400k-2x9-23k        |  0.49   5.81 |      +0.0739 |      +0.0629   STABLE | 7.5e-12
-  PomPom 100k-2x12-40k (un)  |  0.09   0.50 |      +0.2894 |      +0.2891   STABLE | 1.5e-13
-  Comb 290k-3-44k            |  0.34   1.28 |      +0.0321 |      +0.0321   STABLE | 2.9e-12
-  Comb 290k-14-44k           |  0.28   2.65 |      +0.2127 |      +0.2121   STABLE | 5.0e-11
-  Comb 290k-30-44k           |  0.17   1.52 |      +0.2488 |      +0.2487   STABLE | 1.3e-12
-  [Block 6 completed in 43.4 s]
+  [6A] Mode-discretization convergence across near-zero & representative architectures (w/SORF, 40 rates):
+       NOTE: Previous coarse PS500k (mpd=1.5, n_rates=28) gave minSl = -0.0097 (false BANDING artifact).
+       Architecture             |  mpd=1.5 |  mpd=2.0 |  mpd=3.0 |  mpd=5.0 |   mpd=10 |    UNBIN | M_max
+       Linear PS500k (Z=34.5)   |  -0.0121 |  -0.0044 |  +0.0006 |  +0.0031 |  +0.0039 |  +0.0042 |   503
+       Linear PS550k (Z=37.9)   |  -0.0275 |  -0.0199 |  -0.0145 |  -0.0117 |  -0.0112 |  -0.0110 |   520
+       H-poly 280k-2x2-25k      |  -0.1586 |  -0.1567 |  -0.1555 |  -0.1547 |  -0.1543 |  -0.1541 |   814
+       PomPom 280k-2x5-25k      |  -0.0061 |  -0.0077 |  -0.0082 |  -0.0084 |  -0.0084 |  -0.0084 |   818
+       PomPom 280k-2x6-25k      |  +0.0242 |  +0.0214 |  +0.0202 |  +0.0197 |  +0.0195 |  +0.0194 |   815
+       PomPom 400k-2x9-23k      |  +0.0619 |  +0.0576 |  +0.0550 |  +0.0533 |  +0.0526 |  +0.0524 |   901
+       Comb 290k-3-44k          |  +0.0309 |       -- |  +0.0314 |       -- |       -- |  +0.0319 |   675
+       Comb 290k-14-44k         |  +0.2043 |       -- |  +0.2122 |       -- |       -- |  +0.2134 |   758
+       Comb 290k-30-44k         |  +0.2260 |       -- |  +0.2237 |       -- |  +0.2227 |       -- |    88
+       (Old mpd=1.1 check: Comb 290k-3-44k = +0.0167, Comb 290k-30-44k = +0.2284; both converge cleanly to STABLE.)
+
+  [6B] Converged Linear PS Banding Threshold Z_c vs dt_mult (UNBINNED modes, focused 40 rates [1.5,40]/tau_d = 28 pts/dec):
+       dt_mult=1.025 (M_500k= 503): PS500k w/SORF=+0.00266, noSORF=+0.00266 | M_c=508.69 +/- 0.06 (Z_c=35.08; noSORF matches within +/-0.02)
+       dt_mult=1.010 (M_500k=1196): PS500k w/SORF=+0.00209, noSORF=+0.00208 | M_c=506.86 +/- 0.05 (Z_c=34.96; noSORF matches within +/-0.02)
+       dt_mult=1.005 (M_500k=2352): PS500k w/SORF=+0.00195, noSORF=+0.00195 | M_c=505.94 +/- 0.06 (Z_c=34.89; noSORF matches within +/-0.02)
+       --> Ultra-fine continuum check (dt_mult=1.005, M=2352, n_rates=200 over [0.2,200]/tau_d): PS500k minSl = +0.001794 (STRICTLY STABLE; true Z_c = 34.89-35.08).
+
+  [6C] Complete 17-Architecture Converged Shear-Banding Phase Diagram (UNBINNED, uniform 40 rates):
+       Architecture               |    M phi_b  td/ts |    noSORF    w/SORF |   dt1.01 |  regime
+       Linear PS90k (Z=6.2)       |  242  1.00   2.64 |   +0.3632   +0.3245 |       -- |  STABLE
+       Linear PS185k (Z=12.8)     |  347  1.00   7.04 |   +0.2139   +0.1989 |       -- |  STABLE
+       Linear PS290k (Z=20.0)     |  415  1.00  12.91 |   +0.1062   +0.1062 |       -- |  STABLE
+       Linear PS500k (Z=34.5)     |  503  1.00  27.01 |   +0.0042   +0.0042 |  +0.0036 |  STABLE
+       Linear PS550k (Z=37.9)     |  520  1.00  30.77 |   -0.0110   -0.0110 |  -0.0115 | BANDING
+       Linear PS1000k (Z=69.0)    |  633  1.00  70.50 |   -0.0880   -0.0880 |       -- | BANDING
+       Star 3x90k (Z_a=6.2)       |  452  0.00  43.88 |   +0.1793   +0.1797 |       -- |  STABLE
+       Star 3x130k (Z_a=9.0)      |  539  0.00 157.13 |   +0.1169   +0.1171 |       -- |  STABLE
+       H-poly 280k-2x2-25k        |  814  0.74   6.53 |   -0.1549   -0.1541 |  -0.1528 | BANDING
+       PomPom 280k-2x5-25k        |  818  0.53   4.39 |   -0.0086   -0.0084 |  -0.0071 | BANDING
+       PomPom 280k-2x6-25k        |  815  0.48   3.97 |   +0.0201   +0.0194 |  +0.0208 |  STABLE
+       PomPom 280k-2x22-22k       |  795  0.22   1.72 |   +0.1848   +0.1823 |       -- |  STABLE
+       PomPom 400k-2x9-23k        |  901  0.49   5.81 |   +0.0622   +0.0524 |       -- |  STABLE
+       PomPom 100k-2x12-40k (un)  |  385  0.09   0.50 |   +0.3123   +0.3126 |       -- |  STABLE
+       Comb 290k-3-44k            |  675  0.34   1.28 |   +0.0318   +0.0319 |  +0.0301 |  STABLE
+       Comb 290k-14-44k           |  758  0.28   2.65 |   +0.2136   +0.2134 |       -- |  STABLE
+       Comb 290k-30-44k           |   88  0.17   1.52 |   +0.2228   +0.2227 |       -- |  STABLE
+       (Note: 16/17 w/SORF rows & linear noSORF/dt1.01 are UNBINNED [M=242-901]; Comb 290k-30-44k & branched noSORF/dt1.01 use mpd=10.0 [<=0.0002 from UNBIN].)
+  [Block 6 completed in 94.8 s]
 
 ========================================================================================
-ALL 6 VERIFICATION BLOCKS & ALL ASSERTIONS PASSED CLEANLY IN 131.8 s!
+ALL 6 VERIFICATION BLOCKS & ALL ASSERTIONS PASSED CLEANLY IN 203.0 s!
 ========================================================================================
