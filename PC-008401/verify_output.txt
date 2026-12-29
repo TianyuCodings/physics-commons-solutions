@@ -1,0 +1,89 @@
+==============================================================================
+PART 1: Sector A (pi^0, non-radiative / recoil / 1-gamma annihilation)
+==============================================================================
+  [PASS] Dirac limit (m_2 -> inf): c61 = 0, c82 = 0 (both 0 for S=0,1)
+  [PASS] Dirac linear-perturbation RG slope = 1 (exact +1, i.e. A_61 = A_40/2 * ln(Za)^(-2))
+  [PASS] Arbitrary mass (x1=1/3, x2=2/3, no ann): SI c61=0 (0), HFS c61=64/243 (16/3 eta^2)
+  [PASS] Arbitrary mass (x1=1/5, x2=4/5, no ann): SI c61=0 (0), HFS c61=256/1875 (16/3 eta^2)
+  [PASS] Arbitrary mass (x1=1/2, x2=1/2, no ann): SI c61=0 (0), HFS c61=1/3 (16/3 eta^2)
+  [PASS] Positronium E^(6,1)(n^3S_1) = 1/12 / n^3 m_e alpha^6 L (exact +1/12)
+  [PASS] Positronium E^(6,1)(n^1S_0) = -1/8 / n^3 m_e alpha^6 L (exact -1/8)
+  [PASS] Positronium E^(6,1)_HFS = 5/24 / n^3 m_e alpha^6 L (exact +5/24)
+  [PASS] Positronium |psi(0)|^2 O(alpha^2 L) slopes: ^3S_1 = -1/3 (-1/3), ^1S_0 = 2 (+2) [Kniehl-Penin Eq. wfcorp]
+  [PASS] Sector A E^(8,2)(n^3S_1) = -1/72 / n^3 m_e alpha^8 L^2 (exact -1/72)
+  [PASS] Sector A E^(8,2)(n^1S_0) = -1/8 / n^3 m_e alpha^8 L^2 (exact -1/8)
+  [PASS] Sector A E^(8,2)(2^3S_1 - 1^3S_1) = 7/576 m_e alpha^8 L^2 (exact +7/576)
+
+==============================================================================
+PART 2: Positronium O(m_e alpha^5) matching C_0^Ps(S) across PS98 / Hill00 / CMY99
+==============================================================================
+  [PASS] C_0^Ps(^3S_1) = -74/15 + (0)*ln 2 (exact -74/15, ZERO ln 2!)
+  [PASS] C_0^Ps(^1S_0) = 98/45 + (4)*ln 2 (exact 98/45 + 4 ln 2)
+  [PASS] C_0^Ps(^3S_1) matches Kniehl-Penin / Pineda-Soto DR matching identically
+  [PASS] C_0^Ps(^1S_0) matches Kniehl-Penin / Pineda-Soto DR matching identically
+
+==============================================================================
+PART 3: T4 (us-soft) — Closed-form I_u, exact z_1(r), and radial-ODE checks
+==============================================================================
+  [PASS] I_u (Green's function) = -1.618157392437 vs exact 2*gamma_E - 4*ln 2 = -1.618157392437 (err=1.31e-13)
+  [PASS] Kernel integral -4*int K(t)^2/t dt = -0.772588722240 vs exact 2 - 4*ln 2 = -0.772588722240 (err=8.88e-16)
+  [PASS] <phi_2 | G'_1 O_3^(0) | phi_1> = -0.521822869112 vs exact -0.521822869113 (rel err=1.35e-12)
+  [PASS] M_delta(1.6384e6) = -29.71250 vs Pachucki -29.77734 (O(ln w / sqrt w) diff = +0.0648)
+  [PASS] n=1 T4 remainder slope d/d(ln w): -0.6374 (w=2.56e4) -> -0.1165 (w=1.64e6) [vanishing as O(ln w/sqrt w)]
+  [PASS] n=2 vs n=1 T4 diff: +1.52450 -> +1.62240 (steps +0.05572 -> +0.01401, ratio=0.251 ~ 1/4 = O(1/sqrt w))
+
+==============================================================================
+PART 4: T5, T6, Kato cusp, and exact Kniehl-Penin / Melnikov-Yelkhovsky checks
+==============================================================================
+  [PASS] C_0^sharp(n=1) = -0.306852819440 vs exact ln 2 - 1 = -0.306852819440 (err=1.31e-14)
+  [PASS] C_0^sharp(n=2) = +0.500000000000 vs exact +1/2 = +0.500000000000 (err=3.89e-15)
+  [PASS] Kato-cusp T6 integral (Lambda_UV/Lambda_0 = 0.5): 21.0191158292 vs exact 21.0191158292 (zero ln c * ln L0!)
+  [PASS] Kato-cusp T6 integral (Lambda_UV/Lambda_0 = 1.0): 21.0955823013 vs exact 21.0955823013 (zero ln c * ln L0!)
+  [PASS] Kato-cusp T6 integral (Lambda_UV/Lambda_0 = 3.0): 20.9034904081 vs exact 20.9034904081 (zero ln c * ln L0!)
+  [PASS] Decay-width cutoff le cancels identically (-8/3 + 8/3 = 0)
+  [PASS] Positronium decay-width L^2 coeff = -3/2 (exact -3/2, Karshenboim 1993)
+  [PASS] o-Ps (^3S_1) decay-width L^1 coeff = 229/30 + (-8)*ln 2 (EXACT match to KP/MY 229/30 - 8 ln 2!)
+  [PASS] p-Ps (^1S_0) decay-width L^1 coeff = 367/90 + (-10)*ln 2 (EXACT match to KP/MY 367/90 - 10 ln 2!)
+  [PASS] Positronium HFS O(m_e alpha^7 L^2) from T2+T5 = -7/8/pi m_e alpha^7 L^2 (exact -7/(8 pi)!)
+
+==============================================================================
+PART 5: Unified arbitrary-(m_1, m_2) formula, hydrogen limit, and final c_82
+==============================================================================
+  [PASS] Cutoff le cancels identically between T4 (+7/9) and T5 (-7/9): sum = 0
+  [PASS] Total positronium L^3 coeff (per 1/(pi^2 n^3)) = -3/8 (exact -3/8, Manohar-Stewart 2000)
+  [PASS] Universal g(n) identity: coeff(L^2 g(n)) = 9/8 = -3 * coeff(L^3)
+  [PASS] Total C_0^Ps coeff (T2 + T5) = -3/16 (exact -3/16)
+  [PASS] Total Sector C template: L2=-19/48, ln2=-3, g(n)=9/8, (1-1/n^2)=49/288, C0=-3/16
+  [PASS] Hydrogen limit B_63 = -8/27 (exact -8/27)
+  [PASS] Hydrogen limit B_62^SESE(n) = 16/27 + (-16/9) ln 2 + (16/9) g(n) [exact Pachucki 2001!]
+  [PASS] Hydrogen limit B_62^SEVP = 8/45 (exact +8/45)
+  [PASS] Hydrogen limit B_62(1S) rational = 104/135 (exact 104/135)
+  [PASS] Manohar-Stewart arbitrary-mass L^3 at (x1=1, x2=0): -64/27
+  [PASS] Manohar-Stewart arbitrary-mass L^3 at (x1=1/2, x2=1/2): -3/4
+  [PASS] Manohar-Stewart arbitrary-mass L^3 at (x1=1/3, x2=2/3): -1936/2187
+  [PASS] Manohar-Stewart arbitrary-mass L^3 at (x1=1/10, x2=9/10): -113569/67500
+  [PASS] Unified arbitrary-(m_1, m_2) formula at eta = 1/4 reproduces ALL 6 Positronium Sector C coefficients identically!
+  [PASS] 1^3S_1 Sector C = (127/240 + (-3) ln 2) / pi^2
+  [PASS] 2^3S_1 Sector C = (4/15 + (-33/64) ln 2) / pi^2
+  [PASS] 1^1S_0 Sector C = (-193/240 + (-15/4) ln 2) / pi^2
+  [PASS] E(2^3S_1) - E(1^3S_1) L^3 = 21/64/pi^2 (exact 21/(64 pi^2)!)
+  [PASS] E(2^3S_1) - E(1^3S_1) Sector C L^2 = (-21/80 + (159/64) ln 2) / pi^2
+
+==============================================================================
+FINAL SUMMARY — E(2^3S_1) - E(1^3S_1) AT ORDER m_e * alpha^8
+==============================================================================
+  CODATA 2022: alpha = 7.2973525643e-03, L = ln(1/alpha) = 4.9202436590
+  Natural units: m_e alpha^8 L^3 = 118.346887 kHz,  m_e alpha^8 L^2 = 24.053054 kHz
+  Leading L^3 term: c_83 = 21/(64 pi^2) = +0.0332460134  -->  +3.9346 kHz
+  Sector A (pi^0):  c_82^[0] = 7/576    = +0.0121527778  -->  +0.2923 kHz
+  Sector B (1/pi):  c_82^[1] = 0
+  Sector C (1/pi^2): (-21/80 + 159/64 ln 2)/pi^2 = +0.1478820698  -->  +3.5570 kHz
+  Sector D (1/pi^3): c_82^[3] = 0
+  Sector E (1/pi^4): c_82^[4] = 0
+  TOTAL c_82 = 7/576 + (-21/80 + 159/64 ln 2)/pi^2 = +0.1600348476
+  Frequency shift Delta nu^(8,2)(2^3S_1 - 1^3S_1) = +3.8493 kHz
+  Sum L^3 + L^2 = +7.7839 kHz
+  [PASS] L^3 frequency shift matches ~4 kHz (3.9346 kHz)
+  [PASS] Unit m_e alpha^8 L^2 matches ~24 kHz (24.0531 kHz)
+
+ALL VERIFICATION CHECKS PASSED.

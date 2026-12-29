@@ -1,0 +1,44 @@
+====================================================================================
+SUITE 1: EXACT MAXWELL-CALLADINE, 2D-vs-3D HINGE-BRIDGE & RECIPROCITY THEOREMS
+====================================================================================
+[PASS 1A] Exact contact-scaled rigid-body invariance (lambda=8, finite overlap): 2D err=1.55e-15, 3D err=1.38e-15
+[PASS 1B] 2D z_i=2 sticking small disk (delta=6): N_ss=1 (+1 redundant!), N_floppy=3 (3 global only), locked cluster={0, 1, 2, 3} == PG {0, 1, 2, 3}
+[PASS 1C] 3D Hinge-Bridge Theorem (delta=6): N=11, N_h=3, N_ss=0, N_floppy=9 (=6+N_h), merged |S|=8:
+          Full z>=2 backbone Z_bb = 3.4545 == 4 - (2/3)*(N_h+6)/N = 3.4545 (< 4!)
+          Locked cluster S   Z_S  = 3.2500 == 4 - (2/3)*(N_h+6)/|S| = 3.2500 (< 4!)
+[PASS 1D] 3D 2-sphere z_i=2 hinge chain: N_floppy=9 (= 6 global + 3 internal = 1.5/hinge -> slope steeper than -2/3!)
+[PASS 1E] Unequal-sphere Jeffrey-Onishi lubrication rigid-rotation & reciprocity (lambda=6): max err=4.44e-16
+
+====================================================================================
+SUITE 2: LIVE PURE-NUMPY/SCIPY 2D BACKWARD-EULER LF-DEM VERIFICATION (mu = 0.5)
+====================================================================================
+  [LIVE 2D]     bidi_1.4 phi=0.806 N=120 arr=0 gam=0.07 | Zc2=3.228 Ci2=2.983 fl2=0.017 Zcr=3.228 sp2=1.00 | fmSS=0.11 fmLL=0.35 | f2=0.964 v2=0.973
+  [LIVE 2D]  bidi_4_fs15 phi=0.838 N=130 arr=0 gam=0.02 | Zc2=3.343 Ci2=2.949 fl2=0.051 Zcr=3.382 sp2=1.00 | fmSS=0.11 fmLL=0.07 | f2=0.703 v2=0.940
+  [LIVE 2D] pl_lam6_a0.5 phi=0.836 N=130 arr=0 gam=0.04 | Zc2=3.242 Ci2=2.964 fl2=0.036 Zcr=3.251 sp2=1.00 | fmSS=0.11 fmLL=0.27 | f2=0.856 v2=0.945
+  [LIVE 2D SAUTER]  bidi_4_fs15: f_obs=0.703 vs f_pred=0.795 | v_obs=0.940 vs v_pred=0.954
+  [LIVE 2D SAUTER] pl_lam6_a0.5: f_obs=0.856 vs f_pred=0.886 | v_obs=0.945 vs v_pred=0.954
+[PASS SUITE 2] Live 2D LF-DEM + PG + SVD + Sauter checks passed in 4.2s!
+
+====================================================================================
+SUITE 3: LIVE PURE-NUMPY/SCIPY 3D BACKWARD-EULER LF-DEM VERIFICATION (mu=100 & 0.5)
+====================================================================================
+  [LIVE 3D] mu=100.0    bidi_1.4 phi=0.562 N=90 arr=0 gam=0.08 | Zc1=4.104 Zc1+h=4.212 CiC=3.817 Ci+h=3.925 fh2=0.162 br=0.103 | f2=0.908 v2=0.934
+  [LIVE 3D] mu=100.0 bidi_3_fs25 phi=0.605 N=120 arr=0 gam=0.04 | Zc1=3.743 Zc1+h=4.029 CiC=3.527 Ci+h=3.813 fh2=0.429 br=0.593 | f2=0.527 v2=0.869
+  [LIVE 3D] mu=  0.5    bidi_1.4 phi=0.594 N=90 arr=0 gam=0.10 | Zc1=4.092 Zc1+h=4.128 CiC=3.889 Ci+h=3.925 fh2=0.053 br=0.018 | f2=0.883 v2=0.914
+  [LIVE 3D] mu=  0.5 bidi_3_fs25 phi=0.678 N=120 arr=0 gam=0.04 | Zc1=3.888 Zc1+h=4.035 CiC=3.650 Ci+h=3.797 fh2=0.220 br=0.095 | f2=0.690 v2=0.914
+  [LIVE 3D SAUTER] bidi_3_fs25 (mu=0.5): f_obs=0.690 vs f_pred=0.527 | v_obs=0.914 vs v_pred=0.867
+[PASS SUITE 3] Live 3D LF-DEM + rank(Q_eq)==rank(R_cc) + Hinge-Bridge breakdown passed in 15.2s!
+
+====================================================================================
+SUITE 4: UNIFIED d-DIMENSIONAL SAUTER LAW, 2D LU-TORQUATO SPT & 3D HINGE SCALING
+====================================================================================
+[PASS 4A] 2D Zero-Fit Out-of-Sample (11 dists, lambda=1.4..8, mu=0.5):
+          Sauter Surface Law (c2=2.853): MAE(f_bb)=0.0385, MAE(phi_bb/phi)=0.0086
+          Lu-Torquato 2D SPT (alpha=0.2076): MAE(f_bb)=0.0485, MAE(phi_bb/phi)=0.0122
+[PASS 4B] 3D Zero-Fit Out-of-Sample (9 dists, lambda=1.4..6, mu=0.5):
+          Sauter Surface Law (c3=3.171): MAE(f_bb)=0.0412, MAE(phi_bb/phi)=0.0155
+[PASS 4C] 3D Arrested Hinge Scaling (16 states, mu in {0.2, 0.5, 100}): C_ind/3 = 3.9929 + (-0.8871)*f_hinge, R^2 = 0.9305 (exact isolated-hinge slope = -0.6667)
+
+====================================================================================
+ALL 4 VERIFICATION SUITES PASSED SUCCESSFULLY in 19.5s (exit code 0).
+====================================================================================

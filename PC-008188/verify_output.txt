@@ -1,0 +1,203 @@
+================================================================================================
+SECTION 1: EXACT MASS-WEIGHTED KINEMATICS & INERTIA DECOMPOSITION (DANCE 2026a SI)
+================================================================================================
+
+[P1_47_1/2] V1=26.0, dE=-15.0 kcal/mol | Core N=26 (Full N=490)
+  MW arc (core): s1=6.719, s2=4.713, s1+s2=11.433, chord=9.250 amu^(1/2)*A [Full model: s1=7.247, s2=7.285]
+  H vs Heavy (core): sH(R->TS)=0.770, sH(TS->P)=0.823, sQ(R->TS)=6.675, sQ(R->P)=9.136 | sQ/sH(R->TS)=8.67 | t_Q=0.64 | ang_H=49.4 deg
+  R->TS inertia (% of s1^2): H366= 1.31%, allH= 1.49%, N= 65.2%, Fe= 14.4%, S= 18.7% | m_eff^(H)=76.8 amu
+  TS tangent (% of t_hat^2): H366= 2.91%, allH= 5.16%, N= 39.4%, Fe= 31.4%, S= 22.7% | m_eff_tan=34.6 amu | kappa_path=0.316
+  Bonds: Fe144-H366=1.502->1.789->2.774 A | N422-H366=2.796->1.308->1.033 A | D-A=3.938->2.891->3.217 A | ang(D-H-A)=130.3->137.4->106.1 deg | dr_H_gated=0.525 A
+  P1 secondary: S2B-H368=1.366->1.369->2.202 A (untransferred at TS!) | Na-Nb=1.112->1.181->1.326 A
+
+[P1_35_3/2] V1=28.0, dE=-14.0 kcal/mol | Core N=25 (Full N=490)
+  MW arc (core): s1=5.015, s2=4.684, s1+s2=9.700, chord=8.209 amu^(1/2)*A [Full model: s1=5.271, s2=6.867]
+  H vs Heavy (core): sH(R->TS)=0.688, sH(TS->P)=0.773, sQ(R->TS)=4.968, sQ(R->P)=8.087 | sQ/sH(R->TS)=7.23 | t_Q=0.53 | ang_H=30.4 deg
+  R->TS inertia (% of s1^2): H366= 1.88%, allH= 1.93%, N= 80.4%, Fe=  9.2%, S=  8.1% | m_eff^(H)=53.6 amu
+  TS tangent (% of t_hat^2): H366= 2.99%, allH= 4.46%, N= 53.8%, Fe= 24.7%, S= 16.0% | m_eff_tan=33.7 amu | kappa_path=0.307
+  Bonds: Fe144-H366=1.473->1.812->2.790 A | N422-H366=2.542->1.332->1.029 A | D-A=3.802->2.987->3.231 A | ang(D-H-A)=141.0->143.1->106.1 deg | dr_H_gated=0.610 A
+  P1 secondary: S2B-H368=1.364->1.377->2.339 A (untransferred at TS!) | Na-Nb=1.114->1.165->1.329 A
+
+[P1_47_3/2] V1=29.0, dE=-14.0 kcal/mol | Core N=24 (Full N=490)
+  MW arc (core): s1=6.080, s2=4.289, s1+s2=10.369, chord=9.005 amu^(1/2)*A [Full model: s1=6.480, s2=7.324]
+  H vs Heavy (core): sH(R->TS)=0.634, sH(TS->P)=0.784, sQ(R->TS)=6.047, sQ(R->P)=8.907 | sQ/sH(R->TS)=9.54 | t_Q=0.62 | ang_H=41.1 deg
+  R->TS inertia (% of s1^2): H366= 1.09%, allH= 1.11%, N= 66.9%, Fe= 15.0%, S= 16.6% | m_eff^(H)=92.7 amu
+  TS tangent (% of t_hat^2): H366= 2.69%, allH= 4.84%, N= 45.7%, Fe= 28.4%, S= 20.1% | m_eff_tan=37.4 amu | kappa_path=0.256
+  Bonds: Fe144-H366=1.486->1.774->2.744 A | N422-H366=2.480->1.332->1.030 A | D-A=3.777->2.931->3.207 A | ang(D-H-A)=143.3->140.9->107.5 deg | dr_H_gated=0.556 A
+  P1 secondary: S2B-H368=1.364->1.364->2.272 A (untransferred at TS!) | Na-Nb=1.113->1.177->1.327 A
+
+[P2_35_1/2] V1=34.0, dE=-30.0 kcal/mol | Core N=25 (Full N=491)
+  MW arc (core): s1=2.275, s2=4.368, s1+s2=6.643, chord=5.538 amu^(1/2)*A [Full model: s1=2.566, s2=4.826]
+  H vs Heavy (core): sH(R->TS)=0.799, sH(TS->P)=1.101, sQ(R->TS)=2.130, sQ(R->P)=5.384 | sQ/sH(R->TS)=2.67 | t_Q=0.27 | ang_H=95.5 deg
+  R->TS inertia (% of s1^2): H365=12.33%, allH=12.74%, N= 26.1%, Fe= 54.8%, S=  5.6% | m_eff^(H)=8.2 amu
+  TS tangent (% of t_hat^2): H365= 8.20%, allH= 9.66%, N= 53.4%, Fe= 33.1%, S=  3.3% | m_eff_tan=12.3 amu | kappa_path=0.492
+  Bonds: Fe145-H365=1.508->1.754->2.792 A | N373-H365=2.153->1.143->1.023 A | D-A=1.898->1.939->2.100 A | ang(D-H-A)=59.4->81.1->39.1 deg | dr_H_gated=0.256 A
+  P2 heavy-bond rupture: Na-Nb=1.382->1.698->2.679 A | Cc-Fe6=2.181->1.983->2.003 A
+
+[P2_35_3/2] V1=32.0, dE=-37.0 kcal/mol | Core N=25 (Full N=491)
+  MW arc (core): s1=2.822, s2=4.992, s1+s2=7.814, chord=5.955 amu^(1/2)*A [Full model: s1=3.162, s2=5.509]
+  H vs Heavy (core): sH(R->TS)=0.830, sH(TS->P)=1.058, sQ(R->TS)=2.698, sQ(R->P)=5.854 | sQ/sH(R->TS)=3.25 | t_Q=0.26 | ang_H=110.5 deg
+  R->TS inertia (% of s1^2): H365= 8.64%, allH= 8.93%, N= 23.7%, Fe= 60.8%, S=  5.5% | m_eff^(H)=11.7 amu
+  TS tangent (% of t_hat^2): H365= 5.35%, allH= 7.34%, N= 57.8%, Fe= 31.6%, S=  2.7% | m_eff_tan=18.8 amu | kappa_path=0.576
+  Bonds: Fe145-H365=1.515->1.804->2.648 A | N373-H365=2.228->1.130->1.025 A | D-A=1.903->1.988->2.074 A | ang(D-H-A)=57.4->81.8->46.1 deg | dr_H_gated=0.293 A
+  P2 heavy-bond rupture: Na-Nb=1.363->1.716->2.748 A | Cc-Fe6=2.231->1.953->2.079 A
+
+[P2_47_3/2] V1=32.0, dE=-37.0 kcal/mol | Core N=25 (Full N=491)
+  MW arc (core): s1=2.923, s2=5.024, s1+s2=7.947, chord=5.959 amu^(1/2)*A [Full model: s1=3.149, s2=5.391]
+  H vs Heavy (core): sH(R->TS)=0.848, sH(TS->P)=1.100, sQ(R->TS)=2.797, sQ(R->P)=5.826 | sQ/sH(R->TS)=3.30 | t_Q=0.26 | ang_H=101.0 deg
+  R->TS inertia (% of s1^2): H365= 8.42%, allH= 9.40%, N= 26.5%, Fe= 55.5%, S=  7.5% | m_eff^(H)=12.0 amu
+  TS tangent (% of t_hat^2): H365= 6.13%, allH= 8.50%, N= 58.7%, Fe= 29.5%, S=  2.3% | m_eff_tan=16.4 amu | kappa_path=0.596
+  Bonds: Fe145-H365=1.530->1.811->2.752 A | N373-H365=2.240->1.101->1.024 A | D-A=1.890->2.004->2.058 A | ang(D-H-A)=56.5->83.2->38.9 deg | dr_H_gated=0.282 A
+  P2 heavy-bond rupture: Na-Nb=1.375->1.703->2.721 A | Cc-Fe6=2.224->1.943->2.070 A
+
+[CTRL_47_1] V1=21.0, dE=-26.0 kcal/mol | Core N=23 (Full N=486)
+  MW arc (core): s1=1.935, s2=5.747, s1+s2=7.681, chord=6.227 amu^(1/2)*A [Full model: s1=2.667, s2=6.885]
+  H vs Heavy (core): sH(R->TS)=1.275, sH(TS->P)=1.200, sQ(R->TS)=1.455, sQ(R->P)=5.763 | sQ/sH(R->TS)=1.14 | t_Q=0.06 | ang_H=35.3 deg
+  R->TS inertia (% of s1^2): H367=43.43%, allH=45.71%, N=  5.2%, Fe= 23.5%, S= 25.4% | m_eff^(H)=2.3 amu
+  TS tangent (% of t_hat^2): H367=43.85%, allH=45.72%, N=  4.7%, Fe= 30.9%, S= 18.5% | m_eff_tan=2.3 amu | kappa_path=0.487
+  Bonds: Fe145-H367=1.502->1.530->2.626 A | N370-H367=2.556->1.549->1.022 A | D-A=1.984->2.025->2.090 A | ang(D-H-A)=50.8->82.2->48.3 deg | dr_H_gated=0.524 A
+
+================================================================================================
+SECTION 2: EXACT 1D QUANTUM TUNNELING (SCHRODINGER VALIDATION & COUPLED MEP VS PURE-H)
+================================================================================================
+  1D Schrodinger vs Analytic Eckart (P = 5e-18 to 0.99): max_rel_err = 6.09e-05 [PASS]
+
+  1D Coupled Active-Core MEP vs Frozen-Heavy Pure-H Limit at T = 298.15 K:
+  State       nu_Hrm  Tc(K)  SchHrm  EckHrm   Eck5%   Eck2x  KIEMEP | nuHarc     k_Harc   Suppress
+  P1_47_1/2      270   61.8   1.057   1.076   1.117   1.603   1.003 |   2384   4.34e+05   3.88e+05
+  P1_35_3/2      321   73.6   1.105   1.109   1.178   2.055   1.005 |   2669   1.47e+07   1.25e+07
+  P1_47_3/2      310   70.9   1.083   1.101   1.159   1.898   1.004 |   2790   7.35e+07   6.34e+07
+  P2_35_1/2      576  132.0   1.414   1.414   1.640  21.817   1.042 |   2375   1.35e+07   8.25e+06
+  P2_35_3/2      486  111.2   1.281   1.273   1.414   6.077   1.019 |   2385   7.34e+06   5.19e+06
+  P2_47_3/2      476  109.0   1.268   1.260   1.397   5.578   1.021 |   2312   3.03e+06   2.17e+06
+  CTRL_47_1      447  102.4   1.182   1.226   1.264   2.934   1.076 |   1485   3.57e+01   2.82e+01
+
+================================================================================================
+SECTION 3: MULTIDIMENSIONAL 2D CORNER-CUTTING (ZCT, LCT, 2D INSTANTON, DIRECT 2D RPI, EVB)
+================================================================================================
+  3A. Exact 2D RPI Validation on Asymmetric Eckart (V1=26, V2=41, nu=1800, T=298.15 K):
+      S_RPI/hbar=39.9432, ev_zero=1.72e-11, nneg=1 | kappa_RPI=916.08 vs Exact Eckart=963.06 (ratio=0.951) [PASS]
+
+  3B. Coupled 2D Tunneling Hierarchy at Fixed Saddle Curvature nu_2D# = 1800 cm^-1 (T = 298.15 K):
+
+  [P1_47_1/2] V1=26, dE=-15 kcal/mol, dQ_core=9.136 amu^(1/2)*A:
+  f_iso E_gate      ZCT      LCT   2Dinst ddG_2D      RPI   S_RPI   S_leg  KIE_2D    Q_in->out
+   0.00   0.00   874.85   874.85   874.85   4.01   916.08  39.943  39.983   88.07  0.00-> 0.00
+   0.30   7.80   119.88   140.98   143.23   2.94   129.03  41.522  41.557   18.23  3.83-> 3.89
+   0.50  13.00    54.12    63.39    63.93   2.46    56.42  42.149  42.216    9.18  3.88-> 3.97
+   0.65  16.90    29.27    33.61    34.24   2.09    29.49  42.612  42.617    5.54  3.91-> 4.02
+   0.80  20.80    15.17    16.98    17.33   1.69    14.60  43.070  43.066    3.25  3.94-> 4.06
+
+  [P2_35_3/2] V1=32, dE=-37 kcal/mol, dQ_core=5.854 amu^(1/2)*A:
+  f_iso E_gate      ZCT      LCT   2Dinst ddG_2D      RPI   S_RPI   S_leg  KIE_2D    Q_in->out
+   0.00   0.00  2991.28  2991.28  2991.28   4.74  3150.50  48.933  48.952  267.24  0.00-> 0.00
+   0.30   9.60   223.68   323.26   330.47   3.44   286.96  50.980  51.019   34.06  2.13-> 2.28
+   0.50  16.00   116.13   159.08   163.67   3.02   133.82  51.602  51.581   17.65  2.15-> 2.35
+   0.65  20.80    73.93    95.54    98.77   2.72    77.19  52.043  52.086   10.52  2.16-> 2.40
+   0.80  25.60    49.27    58.96    61.15   2.44    46.46  52.458  52.438    6.14  2.17-> 2.45
+
+  [P2_35_1/2] V1=34, dE=-30 kcal/mol, dQ_core=5.384 amu^(1/2)*A:
+  f_iso E_gate      ZCT      LCT   2Dinst ddG_2D      RPI   S_RPI   S_leg  KIE_2D    Q_in->out
+   0.00   0.00  3910.57  3910.57  3910.57   4.90  4125.36  52.073  52.102  343.31 -0.00->-0.00
+   0.30  10.20   310.63   414.52   408.20   3.56   369.57  54.140  54.266   40.96  2.05-> 2.21
+   0.50  17.00   152.57   197.70   203.13   3.15   166.23  54.798  54.770   20.98  2.06-> 2.28
+   0.65  22.10    94.70   117.48   120.48   2.84    94.54  55.258  55.311   12.12  2.07-> 2.32
+   0.80  27.20    61.88    72.75    74.67   2.56    57.04  55.681  55.679    7.01  2.07-> 2.37
+
+  3C. Geometry-Anchored 2D Instanton (Fixed Physical H-Jump Width L_H, T = 298.15 K):
+
+  P1_47_1/2 gated L_H=0.15:
+    f_iso=0.00 (Eg= 0.00, nu2D#= 2906 cm^-1): kappa_2D=   2.94e+07 (ddG=10.19 kcal/mol) | KIE_2D= 2177.54
+    f_iso=0.30 (Eg= 7.80, nu2D#= 2191 cm^-1): kappa_2D=   1.79e+03 (ddG= 4.44 kcal/mol) | KIE_2D=   57.29
+    f_iso=0.50 (Eg=13.00, nu2D#= 1851 cm^-1): kappa_2D=   8.09e+01 (ddG= 2.60 kcal/mol) | KIE_2D=   10.20
+    f_iso=0.65 (Eg=16.90, nu2D#= 1560 cm^-1): kappa_2D=   1.51e+01 (ddG= 1.61 kcal/mol) | KIE_2D=    3.93
+    f_iso=0.80 (Eg=20.80, nu2D#= 1223 cm^-1): kappa_2D=   4.43e+00 (ddG= 0.88 kcal/mol) | KIE_2D=    1.95
+
+  P1_47_1/2 H-arc L_H=0.20:
+    f_iso=0.00 (Eg= 0.00, nu2D#= 2180 cm^-1): kappa_2D=   4.89e+04 (ddG= 6.40 kcal/mol) | KIE_2D=  722.82
+    f_iso=0.30 (Eg= 7.80, nu2D#= 1645 cm^-1): kappa_2D=   5.43e+01 (ddG= 2.37 kcal/mol) | KIE_2D=   10.37
+    f_iso=0.50 (Eg=13.00, nu2D#= 1393 cm^-1): kappa_2D=   1.06e+01 (ddG= 1.40 kcal/mol) | KIE_2D=    3.60
+    f_iso=0.65 (Eg=16.90, nu2D#= 1181 cm^-1): kappa_2D=   4.57e+00 (ddG= 0.90 kcal/mol) | KIE_2D=    2.13
+    f_iso=0.80 (Eg=20.80, nu2D#=  946 cm^-1): kappa_2D=   2.46e+00 (ddG= 0.53 kcal/mol) | KIE_2D=    1.49
+
+  P2_35_3/2 gated L_H=0.15:
+    f_iso=0.00 (Eg= 0.00, nu2D#= 3445 cm^-1): kappa_2D=   1.09e+11 (ddG=15.06 kcal/mol) | KIE_2D= 9565.94
+    f_iso=0.30 (Eg= 9.60, nu2D#= 2437 cm^-1): kappa_2D=   6.05e+04 (ddG= 6.52 kcal/mol) | KIE_2D=  313.88
+    f_iso=0.50 (Eg=16.00, nu2D#= 2069 cm^-1): kappa_2D=   9.54e+02 (ddG= 4.06 kcal/mol) | KIE_2D=   39.39
+    f_iso=0.65 (Eg=20.80, nu2D#= 1774 cm^-1): kappa_2D=   8.63e+01 (ddG= 2.64 kcal/mol) | KIE_2D=    9.93
+    f_iso=0.80 (Eg=25.60, nu2D#= 1466 cm^-1): kappa_2D=   1.55e+01 (ddG= 1.63 kcal/mol) | KIE_2D=    3.55
+
+  P2_35_3/2 H-arc L_H=0.20:
+    f_iso=0.00 (Eg= 0.00, nu2D#= 2584 cm^-1): kappa_2D=   5.84e+07 (ddG=10.60 kcal/mol) | KIE_2D=13372.78
+    f_iso=0.30 (Eg= 9.60, nu2D#= 1836 cm^-1): kappa_2D=   4.49e+02 (ddG= 3.62 kcal/mol) | KIE_2D=   41.44
+    f_iso=0.50 (Eg=16.00, nu2D#= 1571 cm^-1): kappa_2D=   3.90e+01 (ddG= 2.17 kcal/mol) | KIE_2D=    7.92
+    f_iso=0.65 (Eg=20.80, nu2D#= 1368 cm^-1): kappa_2D=   1.16e+01 (ddG= 1.45 kcal/mol) | KIE_2D=    3.51
+    f_iso=0.80 (Eg=25.60, nu2D#= 1168 cm^-1): kappa_2D=   5.15e+00 (ddG= 0.97 kcal/mol) | KIE_2D=    2.08
+
+  CTRL_47_1 H-arc L_H=0.27:
+    f_iso=0.00 (Eg= 0.00, nu2D#= 1562 cm^-1): kappa_2D=   5.91e+01 (ddG= 2.42 kcal/mol) | KIE_2D=   13.07
+    f_iso=0.30 (Eg= 6.30, nu2D#= 1111 cm^-1): kappa_2D=   4.19e+00 (ddG= 0.85 kcal/mol) | KIE_2D=    2.12
+    f_iso=0.50 (Eg=10.50, nu2D#=  966 cm^-1): kappa_2D=   2.76e+00 (ddG= 0.60 kcal/mol) | KIE_2D=    1.64
+    f_iso=0.65 (Eg=13.65, nu2D#=  861 cm^-1): kappa_2D=   2.19e+00 (ddG= 0.46 kcal/mol) | KIE_2D=    1.42
+    f_iso=0.80 (Eg=16.80, nu2D#=  764 cm^-1): kappa_2D=   1.84e+00 (ddG= 0.36 kcal/mol) | KIE_2D=    1.28
+
+  3D. Independent 2D PES Cross-Check (Two-State EVB using Dance's Full H Arc sH1+sH2, T = 298.15 K):
+  [P1_47_1/2] dq_arc=1.593, dQ=9.136, V1=26, dE=-15:
+    f_gate=0.40 (nu2D#= 1751 cm^-1): kappa_EVB_RPI=  373.78 (ddG=3.51 kcal/mol, S=40.65, Q:4.03->4.10)
+    f_gate=0.55 (nu2D#= 1568 cm^-1): kappa_EVB_RPI=   53.98 (ddG=2.36 kcal/mol, S=42.68, Q:4.13->4.21)
+    f_gate=0.70 (nu2D#= 1369 cm^-1, near/above Tc): kappa_Eck=  8.37 (ddG=1.26 kcal/mol)
+    f_gate=0.85 (nu2D#= 1135 cm^-1, near/above Tc): kappa_Eck=  3.37 (ddG=0.72 kcal/mol)
+  [P2_35_1/2] dq_arc=1.900, dQ=5.384, V1=34, dE=-30:
+    f_gate=0.40 (nu2D#= 1774 cm^-1): kappa_EVB_RPI= 2499.01 (ddG=4.64 kcal/mol, S=52.40, Q:2.20->2.36)
+    f_gate=0.55 (nu2D#= 1606 cm^-1): kappa_EVB_RPI=  185.88 (ddG=3.10 kcal/mol, S=55.11, Q:2.26->2.45)
+    f_gate=0.70 (nu2D#= 1435 cm^-1, near/above Tc): kappa_Eck= 12.71 (ddG=1.51 kcal/mol)
+    f_gate=0.85 (nu2D#= 1256 cm^-1, near/above Tc): kappa_Eck=  4.67 (ddG=0.91 kcal/mol)
+
+  3E. Enzyme-Turnover Temperature Dependence (293.15 - 310.15 K, f_iso = 0.55, nu_2D# = 1400 & 1800 cm^-1):
+  [P1_47_1/2] nu_2D#=1400 cm^-1 (Tc=320.6 K):
+    T=293.15 K: kappa_2D(H)=  11.33 (ddG=1.41 kcal/mol) | kappa_2D(D)=  3.12 | KIE_2D= 3.63
+    T=298.15 K: kappa_2D(H)=  10.19 (ddG=1.38 kcal/mol) | kappa_2D(D)=  2.98 | KIE_2D= 3.41
+    T=303.15 K: kappa_2D(H)=   9.23 (ddG=1.34 kcal/mol) | kappa_2D(D)=  2.86 | KIE_2D= 3.23
+    T=310.15 K: kappa_2D(H)=   8.12 (ddG=1.29 kcal/mol) | kappa_2D(D)=  2.71 | KIE_2D= 3.00
+  [P1_47_1/2] nu_2D#=1800 cm^-1 (Tc=412.2 K):
+    T=293.15 K: kappa_2D(H)=  62.17 (ddG=2.41 kcal/mol) | kappa_2D(D)=  7.38 | KIE_2D= 8.42
+    T=298.15 K: kappa_2D(H)=  52.10 (ddG=2.34 kcal/mol) | kappa_2D(D)=  6.78 | KIE_2D= 7.69
+    T=303.15 K: kappa_2D(H)=  44.13 (ddG=2.28 kcal/mol) | kappa_2D(D)=  6.26 | KIE_2D= 7.05
+    T=310.15 K: kappa_2D(H)=  35.55 (ddG=2.20 kcal/mol) | kappa_2D(D)=  5.64 | KIE_2D= 6.30
+  [P2_35_3/2] nu_2D#=1400 cm^-1 (Tc=320.6 K):
+    T=293.15 K: kappa_2D(H)=  16.73 (ddG=1.64 kcal/mol) | kappa_2D(D)=  3.62 | KIE_2D= 4.62
+    T=298.15 K: kappa_2D(H)=  14.54 (ddG=1.59 kcal/mol) | kappa_2D(D)=  3.42 | KIE_2D= 4.25
+    T=303.15 K: kappa_2D(H)=  12.77 (ddG=1.53 kcal/mol) | kappa_2D(D)=  3.25 | KIE_2D= 3.93
+    T=310.15 K: kappa_2D(H)=  10.82 (ddG=1.47 kcal/mol) | kappa_2D(D)=  3.04 | KIE_2D= 3.56
+  [P2_35_3/2] nu_2D#=1800 cm^-1 (Tc=412.2 K):
+    T=293.15 K: kappa_2D(H)= 181.86 (ddG=3.03 kcal/mol) | kappa_2D(D)= 10.43 | KIE_2D=17.43
+    T=298.15 K: kappa_2D(H)= 140.33 (ddG=2.93 kcal/mol) | kappa_2D(D)=  9.31 | KIE_2D=15.07
+    T=303.15 K: kappa_2D(H)= 110.19 (ddG=2.83 kcal/mol) | kappa_2D(D)=  8.38 | KIE_2D=13.15
+    T=310.15 K: kappa_2D(H)=  80.70 (ddG=2.71 kcal/mol) | kappa_2D(D)=  7.33 | KIE_2D=11.01
+
+================================================================================================
+SECTION 4: HEAVY-ATOM-GATING UPPER BOUND, MORSE ESTIMATES, KIE FALSIFICATION & TURNOVER
+================================================================================================
+  4A. Chemical heavy-atom stretch benchmarks:
+      P1 N===N stretch (+0.069 A): k=3304 kcal/(mol*A^2), E_Morse = 6.55 kcal/mol (25.2% of V#=26); Marcus lam_min = 132.3 kcal/mol
+      P2 N-N   stretch (+0.340 A): k=655 kcal/(mol*A^2), E_Morse = 18.52 kcal/mol (57.9% of V#=32); Marcus lam_min = 195.0 kcal/mol
+
+  4B. Turnover Comparison at T = 298.15 K (k_B*T/h = 6.212e+12 s^-1, k_exp = 1.0 s^-1 -> dG#_exp = 17.45 kcal/mol):
+  Pathway / State   V#  k_TST(s^-1)      k_req  k_2D(1800)  k_quant(s^-1)   k_q+ZPE(2)  Gap(dec)
+  P1_47_1/2        26    5.434e-07   1.84e+06        52.1      2.831e-05    8.279e-04      4.55
+  P1_35_3/2        28    1.858e-08   5.38e+07        66.3      1.233e-06    3.604e-05      5.91
+  P1_47_3/2        29    3.436e-09   2.91e+08        66.4      2.281e-07    6.670e-06      6.64
+  P2_35_3/2        32    2.173e-11   4.60e+10       140.3      3.050e-09    8.918e-08      8.52
+  P2_47_3/2        32    2.173e-11   4.60e+10       138.3      3.007e-09    8.792e-08      8.52
+  P2_35_1/2        34    7.432e-13   1.35e+12       173.2      1.287e-10    3.764e-09      9.89
+  CTRL_47_1        21    2.513e-03   3.98e+02       133.1      3.344e-01    9.778e+00      0.48
+
+  4C. KIE Falsification Bound (Pure-H Zero-Gating Limit Required to Reach k_quant = 1.0 s^-1 at 298.15 K):
+      P1 47(1/2) [V#=26, dE=-15]: requires pure-H nu# >=   2540 cm^-1 (Tc=  582 K) -> forces KIE_tun =   1.98e+03
+      P1 47(3/2) [V#=29, dE=-14]: requires pure-H nu# >=   2950 cm^-1 (Tc=  675 K) -> forces KIE_tun =   6.25e+03
+      P2 35(3/2) [V#=32, dE=-37]: requires pure-H nu# >=   3280 cm^-1 (Tc=  751 K) -> forces KIE_tun =   1.38e+04
+      P2 35(1/2) [V#=34, dE=-30]: requires pure-H nu# >=   3541 cm^-1 (Tc=  811 K) -> forces KIE_tun =   1.98e+04
+
+================================================================================================
+ALL VERIFICATION CHECKS PASSED (elapsed: 97.48 s)
+================================================================================================

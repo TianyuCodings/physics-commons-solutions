@@ -1,0 +1,91 @@
+========================================================================
+THEOREM 1: Clifford Anticommutation, Exact Product Formula & Factorizations
+========================================================================
+Anisotropic weights (a, b, c) = (1, 1, 1):
+  2x2x2: P(-1)=9 (Clifford rel_err=1.97e-16, anticom=0.0e+00)
+  3x3x2: P(-1)=225 (Clifford rel_err=8.84e-16, anticom=0.0e+00)
+  3x2x4: P(-1)=1805 (Clifford rel_err=2.52e-16, anticom=0.0e+00)
+  4x3x2: P(-1)=1805 (Clifford rel_err=2.52e-16, anticom=0.0e+00)
+Anisotropic weights (a, b, c) = (2, 3, 5):
+  2x2x2: P(-1)=1444 (Clifford rel_err=1.57e-16, anticom=0.0e+00)
+  3x3x2: P(-1)=18454095 (Clifford rel_err=8.07e-16, anticom=0.0e+00)
+  3x2x4: P(-1)=6617366701 (Clifford rel_err=2.88e-16, anticom=0.0e+00)
+  4x3x2: P(-1)=5334680501 (Clifford rel_err=8.94e-16, anticom=0.0e+00)
+  Class I  (4x4x4): Q(1,1,1)=61731, Q(2,3,5)=25875773081136, P=Q^2 verified
+  Class II (3x2x4, a=2,b=3,c=5): P=6617366701 = T_24(1381) * R(2189)^2 verified
+  Class III (3x5x2, a=2,b=3,c=5): P=1852538688000 = c(5) * T~_32(33) * T~_52(1768) * R(2520)^2 verified
+  Closed-form 3D sine-transform K_KS^(-1) on 4x4x4: ||K*Kinv - I||_max = 1.11e-15
+
+========================================================================
+THEOREM 2: Exact CRT M_2^{(-)}, Transfer Matrix Cross-Check, M_4^{(-)} & Scaling
+========================================================================
+Exact integer CRT results for P_{L,M,N}(-1) and M_2^{(-)}(L,M,N):
+  3x3x2 ( 4 primes, 0.00s): P(-1)=225, M2(-)=-2, M2/P=-0.0088888889
+  3x2x4 ( 4 primes, 0.00s): P(-1)=1805, M2(-)=-20, M2/P=-0.0110803324
+  4x4x2 ( 5 primes, 0.00s): P(-1)=30976 = 176^2, M2(-)=-496, M2/P=-0.0160123967
+  4x4x4 ( 7 primes, 0.03s): P(-1)=3810716361 = 61731^2, M2(-)=-549003024, M2/P=-0.1440681940
+  4x4x6 ( 9 primes, 0.12s): P(-1)=538011782596561 = 23195081^2, M2(-)=-151770852613176, M2/P=-0.2820957784
+  4x4x8 (12 primes, 0.48s): P(-1)=77535717520568217856 = 8805436816^2, M2(-)=-32362558449834648176, M2/P=-0.4173890368
+  6x6x6 (18 primes, 3.61s): P(-1)=48469276850296186307812238525390625 = 220157391087140625^2, M2(-)=-55264056235478684492420966990625000, M2/P=-1.1401873481
+  Brute-force cross-check on 3x3x2 and 3x2x4: EXACT MATCH
+
+Exact weighted transfer matrix for 4x4xN (N = 2, 4, 6, 8):
+  4x4x2: P(1)=32000, deg=2, P(-1)=30976, M2(-)=-496, M4(-)=-448 [CRT==TM EXACT]
+  4x4x4: P(1)=5051532105, deg=4, P(-1)=3810716361, M2(-)=-549003024, M4(-)=-336235392 [CRT==TM EXACT]
+  4x4x6: P(1)=932814464901633, deg=6, P(-1)=538011782596561, M2(-)=-151770852613176, M4(-)=-29418820570392 [CRT==TM EXACT]
+  4x4x8: P(1)=175220727982196365632, deg=10, P(-1)=77535717520568217856, M2(-)=-32362558449834648176, M4(-)=7280445233562366112 [CRT==TM EXACT]
+  Transfer matrix runtime: 1.76s (4x4x4 matches Saldanha 2007.09500; 4x4x8 P(1) matches 2507.22625)
+  New exact twist polynomial P_{4,4,6}(q) (t >= 0; Z_{-t}=Z_t):
+    {0: 723379468019829, 1: 98541105941824, 2: 6014779501562, 3: 159556431236, 4: 2048324014, 5: 8203208, 6: 39058}
+  New exact twist polynomial P_{4,4,8}(q) (t >= 0; Z_{-t}=Z_t):
+    {0: 121817608970781595564, 1: 24306062890787668200, 2: 2276869405291081594, 3: 115127111752195716, 4: 3436695516295322, 5: 62605387849228, 6: 789433905408, 7: 7479240824, 8: 59065698, 9: 82976, 10: 68}
+
+General Wick/Jacobi M_4^{(-)} (r=2) verification against exact P(q):
+  3x3x2: exact M4(-)=-2, Wick=-2.000000, diff=1.33e-15
+  4x3x2: exact M4(-)=-20, Wick=-20.000000, diff=8.88e-14
+  4x4x2: exact M4(-)=-448, Wick=-448.000000, diff=8.53e-13
+
+Spectral 3D sine-transform M_2^{(-)} / P(-1) for cubic boxes LxLxL:
+   2x 2x 2 (V=   8, 0.00s): M2(-)/P(-1) =    0.00000000, ratio/L^3 = 0.00000000
+   4x 4x 4 (V=  64, 0.00s): M2(-)/P(-1) =   -0.14406819, ratio/L^3 = -0.00225107
+   6x 6x 6 (V= 216, 0.19s): M2(-)/P(-1) =   -1.14018735, ratio/L^3 = -0.00527865
+   8x 8x 8 (V= 512, 0.42s): M2(-)/P(-1) =   -4.00807440, ratio/L^3 = -0.00782827
+  10x10x10 (V=1000, 2.17s): M2(-)/P(-1) =   -9.91099556, ratio/L^3 = -0.00991100
+
+========================================================================
+THEOREM 3: Complete Height-4 BoxSubgraphTwist(q) Dichotomy
+========================================================================
+Construction 1 (Gadget 1A, height N=4): exact shift-0 Laurent polynomial & q=-1 check:
+  K_2 in 8x8x4: EXACT shift-0 match, P_H(q)={-2: 2, 0: 12, 2: 2}, P_H(-1)=16==eps_B*det(K_H)
+  P_3 in 12x14x4: EXACT shift-0 match, P_H(q)={-4: 2, -2: 24, 0: 76, 2: 24, 4: 2}, P_H(-1)=128==eps_B*det(K_H)
+  K_3 in 12x20x4: EXACT shift-0 match, P_H(q)={-4: 24, -2: 96, 0: 272, 2: 96, 4: 24}, P_H(-1)=512==eps_B*det(K_H)
+
+Construction 1 (Gadgets 1B & 1C at exceptional roots y_A = +-i and y_A = -1):
+  Gadget 1B (y_A=i -> y_B=1/2), K_2 in 16x14x4 [exhaustive 256 tilings]: P_H(q)=-0.00-192.00j, rel_err=2.22e-16
+  Gadget 1B (y_A=i -> y_B=1/2), K_3 in 36x38x4 [30/30 random full-box twist checks]: P_H(q)=-0.00+851968.00j, rel_err=2.78e-17
+  Gadget 1C (y_A=-1 -> y_C=1/2), K_2 in 16x26x4 [30/30 random full-box twist checks]: P_H(q)=-6144.00+0.00j, rel_err=2.96e-16
+  Gadget 1C (y_A=-1 -> y_C=1/2), K_3 in 36x74x4 [30/30 random full-box twist checks]: P_H(q)=-27917287424.00+0.00j, rel_err=5.47e-16
+
+Vandermonde interpolation recovery test on K_3 (m=3):
+  y=1/2: recovered N_j(K_3)=[0, 6, 0, 2] (exact), Z_Ising(K_3; y=2)=28
+  root-of-unity y=e^(2pi i/3) -> 2-stretch y'=-1/2: recovered N_j(K_3)=[0, 6, 0, 2] (exact), Z_Ising(K_3; y=2)=28
+
+Construction 2 (q = +-i, height N=4): 3-state Theta-Rail + Theta-Bridge -> Z_Potts(G; 3, y=9):
+  Local band twist law (81/81 states including intermediate rail a1=0,1,2 -> 0): EXACT MATCH
+  K_2 in 16x12x4 [exhaustive 81 tilings]: P(i)=33, P(-i)=33, Z_Potts(3,9)=33 [EXACT]
+  P_3 in 24x22x4 [exhaustive 2187 tilings]: P(i)=363, P(-i)=363, Z_Potts(3,9)=363 [EXACT]
+  K_3 in 24x32x4 [30/30 random full-box twist checks]: P(+-i)=Z_Potts(3,9)=2355, Vandermonde #3-COL(K_3)=6 [EXACT]
+
+Construction 3 (q = +1, height N=4): General cubic-bipartite embedding on K_{3,3}:
+  K_{3,3} in 54x42x4: |PM|=P_H(+1)=6 (exact), twists=[0, -1, 0, 0, 0, 0], P_H(-1)=4==eps_B*det(K_H)=4.0
+
+========================================================================
+THEOREM 4: Uniform-Box Domain Sparsity Check (FP/poly Barrier)
+========================================================================
+  V =   100: even-volume boxes (L,M,N) with LMN <= V:    1139 (count / (V log^2 V) = 0.5371)
+  V =  1000: even-volume boxes (L,M,N) with LMN <= V:   23681 (count / (V log^2 V) = 0.4963)
+  V = 10000: even-volume boxes (L,M,N) with LMN <= V:  407824 (count / (V log^2 V) = 0.4808)
+
+========================================================================
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 11.22s
+========================================================================

@@ -1,0 +1,112 @@
+============================================================================================================
+PC-008661 VERIFICATION SUITE: INITIAL FATIGUE-CRACK SIZE FOR HOT-SECTION NI-BASE SUPERALLOYS
+============================================================================================================
+
+[1] EXACT BLOCKED-BCS & SPILLOVER THEOREM IDENTITIES
+    Cauchy PV equilibrium residual  : 1.85e-12 MPa  (< 1e-8 PASS)
+    Closed-form phi(a;c) rel. err   : 3.60e-16      (< 1e-10 PASS)
+    Barrier K_GB Richardson rel. err: 1.07e-07      (< 1e-5 PASS)
+    Spillover asymp. limit rel. err : 1.91e-05      (< 1e-4 PASS)
+    Li et al. (2018) IN718 Walker gamma_W = 0.494 (SWT value 0.500 PASS)
+
+[2] CHAN (2003) SURFACE-ENERGY DISCREPANCY AUDIT (lambda=0.005, gamma_s=2.0 J/m^2, h=0.02*d)
+    Alloy (T)              | G(GPa) | gs/G(nm) | c_Chan(nm) | a_law(um) | a_law/c_Ch | W_fit(kJ/m2)
+    ----------------------------------------------------------------------------------------------
+    GH4169-HT1 650C        |   70.0 |   0.0286 |      0.357 |      66.6 |    1.9e+05 |        373.0
+    GH4169-HT2 650C        |   70.0 |   0.0286 |      0.357 |     164.7 |    4.6e+05 |        922.3
+    GH4169-HT3 650C        |   70.0 |   0.0286 |      0.357 |     281.5 |    7.9e+05 |       1576.2
+    FGH96-G2 500C 700      |   73.8 |   0.0271 |      0.339 |      97.6 |    2.9e+05 |        576.8
+    FGH4099-A2 500C        |   76.2 |   0.0263 |      0.328 |     158.0 |    4.8e+05 |        962.6
+    FGH4099-B2 700C        |   61.9 |   0.0323 |      0.404 |     153.0 |    3.8e+05 |        758.0
+    Wasp538 Conv           |   69.0 |   0.0290 |      0.362 |     168.2 |    4.6e+05 |        928.7
+
+[3] DISLOCATION-MECHANICS SLIP-CHARACTER INDEX (D_Or = 2*G*b^2 / gamma_APB)
+    Microstructure                       | D_p(nm) | D_Or(nm) | Pi_sh | w_SF/b |  f_T | S_eff
+    ----------------------------------------------------------------------------------------
+    Waspaloy CG planar (Lerch 500C)      |     6.5 |    164.8 |  1.00 |   20.9 | 0.99 |  1.00
+    Waspaloy FG wavy (Lerch 500C)        |   200.0 |    164.8 |  0.40 |   20.9 | 0.99 |  0.49
+    Waspaloy Conv (Brogdon 538C)         |    30.0 |    159.0 |  0.97 |   20.2 | 0.98 |  0.95
+    GH4169 g'' disc D_eq (650C)          |    16.4 |     36.1 |  0.83 |   22.9 | 0.88 |  0.77
+    FGH96 tert g' (500C)                 |    20.0 |     52.9 |  0.88 |   24.2 | 0.99 |  0.91
+    FGH4099 tert g' (500C)               |    20.0 |     54.6 |  0.88 |   28.3 | 0.99 |  0.94
+    FGH4099 tert g' (700C)               |    20.0 |     44.4 |  0.83 |   23.0 | 0.75 |  0.66
+    Rene 88DT tert g' (593C)             |    15.0 |     48.5 |  0.91 |   22.2 | 0.95 |  0.90
+    IN100 tert g' (538C)                 |    30.0 |     51.0 |  0.74 |   23.3 | 0.98 |  0.79
+    Wavy high-SFE FCC ref (500C)         |   500.0 |     89.3 |  0.03 |    7.1 | 0.99 |  0.13
+
+[4] GROUP A: 11 HOT-SECTION MSC -> CONTINUUM BENCHMARKS (ZERO FITTED PARAMETERS, lam_3D=1.366)
+    Benchmark          |    d S_ef  d_ef |  a_PZ a_br a_th | a_law    obs_a | 2c_law   obs_2c |   p/o | [1.0, 1.73]
+    ----------------------------------------------------------------------------------------------------------
+    GH4169-HT1 650C    | 12.0 0.77   9.4 |  53.2  0.6  2.8 |  66.6    50-60 |    133  100-120 |  1.22 |      78-207
+    GH4169-HT2 650C    | 48.0 0.77  37.0 | 150.3  0.2  2.9 | 164.7  240-250 |    329  480-500 |  0.67 |     177-543
+    GH4169-HT3 650C    | 83.0 0.77  63.9 | 258.9  0.2  3.0 | 281.5  400-430 |    563  800-860 |  0.68 |     295-953
+    FGH96-G2 500C 700  | 21.0 0.91  19.2 |  87.1  0.2  1.8 |  97.6    60-85 |    195  120-170 |  1.37 |     107-319
+    FGH96-G3 500C 600  | 21.0 0.91  19.2 | 120.3  0.2  2.4 | 134.2    75-90 |    268  150-180 |  1.63 |     144-446
+    FGH96-B1 500C 700  | 21.0 0.91  19.2 | 112.0  0.2  2.4 | 124.1    65-90 |    248  130-180 |  1.62 |     137-399
+    FGH96-B5 500C 500  | 21.0 0.91  19.3 | 225.1  0.4  4.5 | 248.1   75-100 |    496  150-200 |  2.86 |     267-815
+    FGH4099-A2 500C    | 25.0 0.94  23.5 | 141.1  0.2  2.3 | 158.0  115-140 |    316  230-280 |  1.25 |     164-545
+    FGH4099-B2 700C    | 25.0 0.66  16.8 | 139.6  0.2  2.1 | 153.0  175-225 |    306  350-450 |  0.77 |     157-532
+    FGH4099-B4 700C    | 25.0 0.66  16.8 | 115.2  0.1  1.8 | 126.6  100-140 |    253  200-280 |  1.07 |     131-434
+    Wasp538 Conv       | 17.8 0.95  17.1 | 146.8  0.6  6.3 | 168.2   50-110 |    336  100-220 |  2.27 |     191-524
+    SUMMARY: GMFE = 1.53x | max factor = 2.86x | within 2x: 9/11 | within 1.5x: 7/11 | closed-form vs trig mean diff = 17.4%
+
+[5] GROUP B: 6 STAGE I / SLIP-CHARACTER / STRAIN-RANGE BENCHMARKS (lam_c = 1.0)
+    Benchmark          |     d S_ef  d_ef |  deps_p |   a_I a_law |   obs_a | a_I/obs
+    ----------------------------------------------------------------------------------
+    R88DT 593C CNA     |  26.0 0.90  23.4 |   0.00% |  21.5 194.5 |   25-50 |    0.61
+    IN100 538C facet   |  30.0 0.79  23.8 |   0.01% |  20.7 127.1 |   50-75 |    0.34
+    Wasp-RT Boabaid    |  59.0 1.00  59.0 |   0.00% |  53.3 453.7 |  47-100 |    0.78
+    Wasp-CG 500C lo    | 125.0 1.00 124.8 |   0.34% |  79.9 206.8 |  80-150 |    0.73
+    Wasp-CG 500C hi    | 125.0 1.00 124.8 |   4.31% |  20.8  24.1 |    5-25 |    1.86
+    Wasp-FG wavy 500C  |  16.0 0.49   8.3 |   0.36% |   5.6  15.3 |    1-10 |    1.78
+    Cross-check Tanaka & Akiniwa (2024) RT ferritic steel (d=4 um, obs a_1=22 um): a_spill=33.0 um (8.2d), a_th=35.5 um
+
+[6] DIRECT da/dN(a) CONVERGENCE ON GH4169 650 C (ZHU ET AL. 2019 CT LAW + BLOCKED-BCS DIP)
+    [GH4169-HT1 650C] pred 2c_law=133 um (obs 100-120 um) | grain-1 arrest chi_arr = 0.259 | front grains pi*a_law/d_eff = 22.3
+      2c=    30 um (MSC (<2c_law)): cont= 1.72e-08 | exp= 1.70e-08 | ratio= 1.01 [MSC]
+      2c=    77 um (MSC (<2c_law)): cont= 6.01e-08 | exp= 1.00e-10 | ratio=601.48 [GB arrest]
+      2c=   110 um (MSC (<2c_law)): cont= 9.60e-08 | exp= 5.20e-08 | ratio= 1.85 [~10d trans]
+      2c=   200 um (CONTINUUM    ): cont= 2.08e-07 | exp= 3.80e-07 | ratio= 0.55 [continuum]
+      2c=   730 um (CONTINUUM    ): cont= 1.01e-06 | exp= 9.00e-07 | ratio= 1.13 [continuum]
+      2c=  1300 um (CONTINUUM    ): cont= 1.93e-06 | exp= 2.50e-06 | ratio= 0.77 [continuum]
+    [GH4169-HT2 650C] pred 2c_law=329 um (obs 480-500 um) | grain-1 arrest chi_arr = 0.070 | front grains pi*a_law/d_eff = 14.0
+      2c=    77 um (MSC (<2c_law)): cont= 5.76e-08 | exp= 2.80e-09 | ratio=20.58 [GB dip F16b]
+      2c=   150 um (MSC (<2c_law)): cont= 1.38e-07 | exp= 1.00e-07 | ratio= 1.38 [MSC plateau]
+      2c=   250 um (MSC (<2c_law)): cont= 2.65e-07 | exp= 4.00e-08 | ratio= 6.62 [GB dip]
+      2c=   480 um (CONTINUUM    ): cont= 5.94e-07 | exp= 2.50e-07 | ratio= 2.38 [~10d trans]
+      2c=   700 um (CONTINUUM    ): cont= 9.31e-07 | exp= 1.00e-06 | ratio= 0.93 [continuum]
+      2c=  1200 um (CONTINUUM    ): cont= 1.72e-06 | exp= 3.50e-06 | ratio= 0.49 [continuum]
+    [GH4169-HT3 650C] pred 2c_law=563 um (obs 800-860 um) | grain-1 arrest chi_arr = 0.054 | front grains pi*a_law/d_eff = 13.8
+      2c=   120 um (MSC (<2c_law)): cont= 1.02e-07 | exp= 1.50e-08 | ratio= 6.82 [GB dip]
+      2c=   350 um (MSC (<2c_law)): cont= 4.01e-07 | exp= 1.50e-08 | ratio=26.72 [GB dip]
+      2c=   550 um (MSC (<2c_law)): cont= 6.95e-07 | exp= 1.50e-07 | ratio= 4.64 [MSC]
+      2c=   830 um (CONTINUUM    ): cont= 1.13e-06 | exp= 1.50e-06 | ratio= 0.75 [~10d trans]
+      2c=  1200 um (CONTINUUM    ): cont= 1.71e-06 | exp= 3.50e-06 | ratio= 0.49 [continuum]
+    Continuum regime (2c >= 2c_law) direct da/dN GMFE = 1.57x (ZERO fitted parameters!)
+
+[7] SYSTEMATIC ABLATION & SENSITIVITY STUDY (GROUP A, 11 HOT-SECTION BENCHMARKS)
+    Full model (3D constraint lam_3D=1.366)      | GMFE=1.53x | max=2.86x | <=2x: 9/11 | <=1.5x: 7/11
+    Surface plane-stress limit (lam_c=1.000)     | GMFE=1.66x | max=2.81x | <=2x: 8/11 | <=1.5x: 5/11
+    Plane-strain upper bound (lam_c=1.732)       | GMFE=2.09x | max=4.71x | <=2x: 5/11 | <=1.5x: 3/11
+    Neuber notch rule (vs Glinka ESED)           | GMFE=1.53x | max=2.85x | <=2x: 9/11 | <=1.5x: 5/11
+    Ablation: no Hall-Petch barrier (k_y=0)      | GMFE=1.45x | max=2.60x | <=2x:10/11 | <=1.5x: 7/11
+    Ablation: no slip character (S_eff=1)        | GMFE=1.63x | max=3.16x | <=2x: 9/11 | <=1.5x: 4/11
+    Ablation: no cyclic plasticity (Z_D,pl=0)    | GMFE=1.53x | max=2.90x | <=2x: 9/11 | <=1.5x: 6/11
+    Ablation: no mean-stress coupling (M_R=1)    | GMFE=1.80x | max=3.02x | <=2x: 7/11 | <=1.5x: 5/11
+    Ablation: no notch gradient decay (k=Kt)     | GMFE=1.52x | max=2.64x | <=2x: 9/11 | <=1.5x: 5/11
+
+    FGH4099 unreported-grain-size sensitivity (ASTM 7-8 -> d in [20, 32] um):
+      FGH4099-A2 500C   : 2c_law = 246 (d=20), 316 (d=25), 421 (d=32) um | obs = 230-280 um
+      FGH4099-B2 700C   : 2c_law = 239 (d=20), 306 (d=25), 407 (d=32) um | obs = 350-450 um
+      FGH4099-B4 700C   : 2c_law = 199 (d=20), 253 (d=25), 334 (d=32) um | obs = 200-280 um
+
+    Parametric scaling check (smooth GH4169-like alloy, d=50 um, R=0.05):
+      Grain size (d=20 -> 80 um)        : a_law = 207.9 -> 778.2 um
+      Stress/strain (650 -> 950 MPa)    : a_law = 756.7 -> 343.2 um
+      Slip character (planar -> Orowan) : a_law = 494.6 -> 123.3 um
+      Temperature (500 -> 750 C)        : a_law = 654.1 -> 245.5 um
+
+    High-T cycle-dependent vs oxidation/dwell regime check (Ghonem 1991; Telesman 2017):
+      All 11 Group A benchmarks satisfy f > f_c(650 C) = 0.1 Hz and high-f cycle-dominated regime (PASS).
+
+ALL VERIFICATION CHECKS PASSED (EXIT 0).

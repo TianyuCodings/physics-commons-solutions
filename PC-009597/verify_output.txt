@@ -1,0 +1,125 @@
+====================================================================================================
+PC-009597 VERIFICATION SUITE: JOINT H0 FROM STRONGLY LENSED SUPERNOVA TIME DELAYS
+====================================================================================================
+
+[1] Flat-LCDM Time-Delay Distance Rescaling d_dt(om)/d_dt(0.30):
+  MACS J1149 / SN Refsdal     : r(0.335)=0.99835 (-0.165%), r(0.298)=1.00008 (+0.008%), r([0.40,0.20])=[0.9943,1.0015], d(ln d_dt)/d(om)=-0.0408
+  PLCK G165 / SN H0pe         : r(0.335)=0.99887 (-0.113%), r(0.298)=1.00005 (+0.005%), r([0.40,0.20])=[0.9960,1.0008], d(ln d_dt)/d(om)=-0.0273
+  MACS J0138 / SN Encore+Req  : r(0.335)=0.99880 (-0.120%), r(0.298)=1.00006 (+0.006%), r([0.40,0.20])=[0.9958,1.0011], d(ln d_dt)/d(om)=-0.0294
+  PS1J0716 / SN Winny         : r(0.335)=0.99856 (-0.144%), r(0.298)=1.00007 (+0.007%), r([0.40,0.20])=[0.9951,1.0016], d(ln d_dt)/d(om)=-0.0360
+  Winny M(<1.59") at H0=70, om=0.30: 4.613 x 10^11 M_sun (published: 4.62 +0.08 -0.07)
+  Cluster family-ratio slopes d(ln Xi)/d(om): MACS1149=-0.0675, MACS0138=-0.0506
+
+[2] Verification of Published Multi-Model Deflector Posteriors:
+  Kelly+23 8-mod quantiles : [56.3 60.5 64.8 69.2 73.7] (pub: [56.5, 60.5, 64.8, 69.2, 73.6])
+  Kelly+23 2-mod quantiles : [59.89 63.3  66.9  70.7  74.71] (pub: [59.8, 63.3, 66.9, 70.7, 74.8])
+  Liu+25 Refsdal (4 models)   : 66.17 +4.27 -4.27 (pub: 66.0 +4.3 -4.3)
+  Pascale+25 H0pe phot+spec   : 75.76 +8.27 -5.51 (pub: 75.7 +8.1 -5.5)
+  Pascale+25 H0pe TD-only     : 71.86 +9.23 -8.12 (pub: 71.8 +9.2 -8.1)
+  Bazzanini+26 M0138 BMA      : 69.21 +9.57 -8.01 (pub: 69.2 +9.6 -8.0)
+  Mortsell+26 Winny iso       : 66.67 +7.46 -6.13 (pub: 66.7 +7.6 -6.3)
+  Mortsell+26 Winny free      : 70.76 +8.16 -6.06 (pub: 70.8 +8.2 -6.1)
+
+[3] Fiducial Hierarchical Inference & Cosmology Harmonization:
+  DES-Dovekie (om=0.335+-0.016) [FIDUCIAL]  : H0 = 69.15 +4.39 -4.15 (mean 69.29 +- 4.28, rel=6.17%)
+  DESI-DR2 BAO (om=0.298+-0.009)            : H0 = 69.25 +4.39 -4.16 (mean 69.40 +- 4.28, rel=6.17%)
+  Uniform om in [0.05, 0.50] (D_dt only)    : H0 = 69.03 +4.39 -4.15 (mean 69.17 +- 4.28, rel=6.18%)
+  Uniform om in [0.05, 0.50] (+clu om-cpl)  : H0 = 68.79 +4.50 -4.27 (mean 68.94 +- 4.39, rel=6.38%)
+  Fixed om = 0.30                           : H0 = 69.25 +4.39 -4.16 (mean 69.39 +- 4.28, rel=6.17%)
+
+[4] Naive Uncorrected Combinations (No Unmodeled MSD/LOS Systematics, om=0.30):
+  Naive [Liu+25 Refsdal]          : H0 = 69.06 +2.63 -2.76 (3.90%) | vs TDC26(DESI): 0.75s (sigSN/Q=1.11x) | vs H0DN: 1.62s
+  Naive [Kelly+23 8-mod]          : H0 = 68.45 +2.83 -2.73 (4.06%) | vs TDC26(DESI): 0.88s (sigSN/Q=1.16x) | vs H0DN: 1.68s
+  Naive [Schuldt+26 fixed-mass]   : H0 = 66.85 +1.35 -1.46 (2.10%) | vs TDC26(DESI): 1.86s (sigSN/Q=0.58x) | vs H0DN: 4.57s
+
+[5] Sequential Variance Decomposition (DES-Dovekie, Fiducial Deflectors):
+  Step 0: Published posteriors only (om=0.30)       : 69.06 +2.63 -2.76 (sd=2.67, rel=3.90%, dVar=+7.12)
+  Step 1: + Cosmology harmonization (DES-Dovekie)   : 68.96 +2.63 -2.76 (sd=2.66, rel=3.90%, dVar=-0.03)
+  Step 2: + Galaxy MST & env sys on Winny (12.4%)   : 69.33 +2.66 -2.85 (sd=2.74, rel=3.97%, dVar=+0.40)
+  Step 3: + Indep cluster LOS & MST (5.8,5.8,7.1%)  : 69.23 +3.79 -3.64 (sd=3.72, rel=5.36%, dVar=+6.31)
+  Step 4: + Shared cluster bias (3.5%, FIDUCIAL)    : 69.15 +4.39 -4.15 (sd=4.28, rel=6.17%, dVar=+4.47)
+  Step 5: + Shared all-deflector sys (1.0%)         : 69.16 +4.45 -4.20 (sd=4.33, rel=6.25%, dVar=+0.49)
+
+[6] Likelihood-Kernel Invariance & Independent 6D Monte Carlo Verification:
+  Kernel=sln: H0 = 69.152 +4.385 -4.150 (rel=6.17%)
+  Kernel=tpn: H0 = 69.161 +4.401 -4.168 (rel=6.20%)
+  Kernel=sn : H0 = 69.160 +4.390 -4.158 (rel=6.18%)
+  Exact Quad: H0 = 69.152 +4.385 -4.150, lnZ = -15.0535
+  6D MC     : H0 = 69.164 +4.338 -4.135, lnZ = -15.0611 (PASS)
+
+[7] Internal Consistency, Analytical GLS Weights & Leave-One-Out Jackknife:
+  Internal Bayes factor (raw)     : lnB_int = +3.841 (B = 46.6)
+  Internal Bayes factor (fiducial): lnB_int = +3.369 (B = 29.0)
+  Log-H0 chi2 (Raw (no unmodeled sys)): chi2 = 1.535 (3 dof, PTE = 0.674)
+  Log-H0 chi2 (With indep sys        ): chi2 = 1.084 (3 dof, PTE = 0.781)
+  Pairwise Refsdal vs H0pe: raw = 1.41s (P=0.921), with indep sys = 1.08s (P=0.860)
+  GLS (sig_sh= 0.0%): H0=69.34 +4.20 -3.96 (rel=5.89%) | weights [Ref,H0pe,Enc,Win]=[0.475 0.226 0.166 0.133] (SM-verified)
+  GLS (sig_sh= 3.5%): H0=69.28 +4.72 -4.42 (rel=6.60%) | weights [Ref,H0pe,Enc,Win]=[0.456 0.217 0.16  0.167] (SM-verified)
+  GLS (sig_sh= 5.0%): H0=69.22 +5.18 -4.82 (rel=7.21%) | weights [Ref,H0pe,Enc,Win]=[0.438 0.209 0.153 0.2  ] (SM-verified)
+  GLS (sig_sh= 7.0%): H0=69.13 +5.86 -5.41 (rel=8.14%) | weights [Ref,H0pe,Enc,Win]=[0.408 0.194 0.143 0.255] (SM-verified)
+  LOO drop MACS J1149 / SN Refsdal       : H0 = 71.45 +5.66 -5.18 (shift +2.30, rel=7.58%)
+  LOO drop PLCK G165 / SN H0pe           : H0 = 66.57 +5.01 -4.69 (shift -2.58, rel=7.29%)
+  LOO drop MACS J0138 / SN Encore+Requiem: H0 = 69.37 +4.63 -4.39 (shift +0.21, rel=6.50%)
+  LOO drop PS1J0716 / SN Winny           : H0 = 69.73 +4.78 -4.52 (shift +0.57, rel=6.67%)
+
+[8] Hyperprior Marginalization over Unknown Shared Cluster Bias Scale:
+  Uniform sigma_sh in [0, 7%]       : H0 = 69.15 +4.44 -4.21 (rel=6.26%, E[sig_sh|D]=3.46%)
+  HalfNormal(scale=4%) [mean 3.2%]  : H0 = 69.16 +4.34 -4.14 (rel=6.13%, E[sig_sh|D]=3.11%)
+  HalfNormal(scale=5%) [mean 4.0%]  : H0 = 69.13 +4.53 -4.32 (rel=6.40%, E[sig_sh|D]=3.84%)
+
+[9] Discrete Published-Reduction & Systematic Branch Sensitivity (DES-Dovekie):
+  Fiducial (Liu+25, Pascale+25, Bazz+26, Winny iso) | 69.15 +4.39 -4.15 (6.17%) | vs TDC26: 0.39s (lnB=+2.01, sigSN/Q=1.82x)
+  Shared cluster sys sigma_sh = 0.0% (indep only)   | 69.23 +3.79 -3.64 (5.36%) | vs TDC26: 0.42s (lnB=+2.11, sigSN/Q=1.58x)
+  Shared cluster sys sigma_sh = 2.0%                | 69.20 +4.00 -3.82 (5.65%) | vs TDC26: 0.41s (lnB=+2.07, sigSN/Q=1.66x)
+  Shared cluster sys sigma_sh = 5.0%                | 69.09 +4.89 -4.58 (6.86%) | vs TDC26: 0.37s (lnB=+1.93, sigSN/Q=2.02x)
+  Shared cluster sys sigma_sh = 7.0%                | 68.98 +5.65 -5.22 (7.88%) | vs TDC26: 0.35s (lnB=+1.83, sigSN/Q=2.32x)
+  Alt Refsdal: Kelly+23 8-model blind               | 68.68 +4.41 -4.15 (6.24%) | vs TDC26: 0.48s (lnB=+1.96, sigSN/Q=1.83x)
+  Alt Refsdal: Kelly+23 2-model preferred           | 69.30 +4.35 -4.09 (6.09%) | vs TDC26: 0.36s (lnB=+2.03, sigSN/Q=1.80x)
+  Alt Refsdal: Grillo+24 (explicit k0,gamma)        | 68.83 +4.24 -3.98 (5.97%) | vs TDC26: 0.47s (lnB=+2.00, sigSN/Q=1.75x)
+  Alt Refsdal: Schuldt+26 (+5% halo +5% LOS)        | 68.76 +4.22 -3.98 (5.96%) | vs TDC26: 0.48s (lnB=+2.00, sigSN/Q=1.75x)
+  Alt H0pe: Pascale+25 v1 (75.4 +8.1 -5.5)          | 69.08 +4.34 -4.05 (6.07%) | vs TDC26: 0.41s (lnB=+2.01, sigSN/Q=1.79x)
+  Alt H0pe: Pascale+25 TD-only (no SN Ia mag)       | 67.52 +4.58 -4.37 (6.63%) | vs TDC26: 0.70s (lnB=+1.80, sigSN/Q=1.90x)
+  Alt H0pe: Grayling+25 BayeSN-TD phot+spec         | 65.96 +4.47 -4.05 (6.46%) | vs TDC26: 1.01s (lnB=+1.52, sigSN/Q=1.82x)
+  Alt H0pe: Grayling+25 BayeSN-TD phot-only         | 66.54 +4.63 -4.29 (6.70%) | vs TDC26: 0.88s (lnB=+1.64, sigSN/Q=1.90x)
+  Alt M0138: Suyu+26 7-model blind Encore-only      | 68.75 +4.41 -4.16 (6.24%) | vs TDC26: 0.47s (lnB=+1.97, sigSN/Q=1.83x)
+  Alt M0138: Bazz+26 + Meena+26 ShaDes (17.5%)      | 69.29 +4.52 -4.28 (6.36%) | vs TDC26: 0.35s (lnB=+2.00, sigSN/Q=1.88x)
+  Alt Winny: Mortsell+26 free-slope eta (70.8)      | 69.76 +4.40 -4.16 (6.13%) | vs TDC26: 0.27s (lnB=+2.06, sigSN/Q=1.82x)
+  Alt Winny: overdense cluster <k_ext>=+0.05        | 68.64 +4.36 -4.13 (6.19%) | vs TDC26: 0.50s (lnB=+1.97, sigSN/Q=1.81x)
+  Cluster-only 3 deflectors (excluding Winny)       | 69.73 +4.78 -4.52 (6.67%) | vs TDC26: 0.26s (lnB=+1.99, sigSN/Q=1.98x)
+  Shared cluster LOS sel bias <k_clu>=+0.03         | 67.38 +4.27 -4.04 (6.16%) | vs TDC26: 0.76s (lnB=+1.80, sigSN/Q=1.77x)
+
+[10] Consistency & Joint Time-Delay Cosmography vs TDCOSMO-2026 & External Probes:
+  vs TDCOSMO-2026 baseline (DES-Dovekie)      | dH0=+1.86+-4.88 | 0.39s (P>=0.652) | lnB100=+2.01 (B100=7.48, B40=2.99) | sigSN/E=1.82x | Joint=70.58+2.09-2.01 (2.91%)
+  vs TDCOSMO-2026+SLACS+SL2S (DES-Dovekie)    | dH0=+2.06+-4.79 | 0.44s (P>=0.670) | lnB100=+2.01 (B100=7.45, B40=2.98) | sigSN/E=1.99x | Joint=70.81+1.95-1.87 (2.70%)
+  vs TDCOSMO-2026 (DESI-DR2 BAO)              | dH0=+2.40+-4.91 | 0.50s (P>=0.690) | lnB100=+1.96 (B100=7.09, B40=2.83) | sigSN/E=1.78x | Joint=71.05+2.12-1.99 (2.89%)
+  vs TDCOSMO-2026+SLACS+SL2S (DESI BAO)       | dH0=+2.80+-4.81 | 0.59s (P>=0.723) | lnB100=+1.92 (B100=6.79, B40=2.72) | sigSN/E=1.95x | Joint=71.54+1.98-1.97 (2.76%)
+  vs TDCOSMO-2026 ULambdaCDM1 (Unif om)       | dH0=+1.83+-5.60 | 0.31s (P>=0.623) | lnB100=+1.94 (B100=6.96, B40=2.78) | sigSN/E=1.18x | Joint=69.76+2.74-2.41 (3.69%)
+  vs TDCOSMO-2026 ULambdaCDM1 (w/ clu om-cpl) | dH0=+2.07+-5.68 | 0.35s (P>=0.637) | lnB100=+1.91 (B100=6.75, B40=2.70) | sigSN/E=1.22x | Joint=69.71+2.76-2.43 (3.72%)
+  vs TDCOSMO-2026+SLACS+SL2S ULambdaCDM4      | dH0=+3.28+-5.74 | 0.56s (P>=0.714) | lnB100=+1.80 (B100=6.07, B40=2.43) | sigSN/E=1.12x | Joint=70.65+2.80-2.53 (3.77%)
+  vs TDCOSMO-1 Power-Law (lambda_int=1)       | dH0=+5.03+-4.57 | 1.09s (P>=0.863) | lnB100=+1.52 (B100=4.55, B40=1.82) | sigSN/E=2.67x | Joint=73.56+1.51-1.51 (2.06%)
+  vs Planck 2018 CMB                          | dH0=-1.89+-4.30 | 0.42s (P>=0.336) | lnB100=+2.16 (B100=8.70, B40=3.48) | sigSN/E=8.55x | Joint=67.40+0.50-0.50 (0.74%)
+  vs SH0ES (Riess+22)                         | dH0=+3.75+-4.40 | 0.85s (P>=0.803) | lnB100=+1.79 (B100=6.01, B40=2.41) | sigSN/E=4.11x | Joint=72.80+1.01-1.01 (1.39%)
+  vs H0DN 2026 (Distance Network)             | dH0=+4.21+-4.35 | 0.96s (P>=0.833) | lnB100=+1.70 (B100=5.46, B40=2.18) | sigSN/E=5.28x | Joint=73.33+0.80-0.80 (1.09%)
+  Joint TDC (TDC26 baseline + 4 SN defl, DES-Dovekie) vs Planck18: 1.57s | vs H0DN26: 1.28s
+  Strictly SLACS-free 3-cluster SN vs TDC26+SLACS+SL2S: DES-Dovekie 0.30s (lnB100=+1.99, Joint=70.96+1.98-1.90); DESI-BAO 0.44s (lnB100=+1.93, Joint=71.72+2.01-2.00)
+  Shared-Omega_m H0 coupling check: mean d(ln d_dt)/d(om)=-0.0334 -> SD_om(H0_SN)=0.037 km/s/Mpc (DES-Dovekie, 0.0075% of SN var); 0.300 km/s/Mpc (U_LCDM D_dt only)
+
+[11] Precision-Parity Analysis & Analytical Irreducible Systematic Floor:
+  Per-deflector fractional TD errors: Ref=1.48%, H0pe=5.60%, Enc=9.05%, Win=5.33%
+  Pure SN time-delay statistical floor: 4 deflectors = 1.36%, 3 non-Refsdal = 3.55%
+  Post-Requiem-2d (uncal LOS/MSD, sig_sh=0.0%): clu-only=4.20%, all-4=4.06%
+  Post-Requiem-2d (uncal LOS/MSD, sig_sh=2.0%): clu-only=4.65%, all-4=4.47%
+  Post-Requiem-2d (uncal LOS/MSD, sig_sh=3.5%): clu-only=5.46%, all-4=5.18%
+  Post-Requiem-2d (uncal LOS/MSD, sig_sh=5.0%): clu-only=6.53%, all-4=6.06%
+  Post-Requiem-2d (calibrated LOS/kin, sig_sh=1.0%): clu-only=3.29%, all-4=3.01%
+  Post-Requiem-2d (calibrated LOS/kin, sig_sh=2.0%): clu-only=3.72%, all-4=3.32%
+  Required N_clu for 3.3% (per-cluster=6%): 0.0%:4, 1.5%:5, 2.0%:6, 2.5%:8, 3.0%:20, 3.3%:inf
+  Required N_clu for 3.3% (per-cluster=8%): 0.0%:6, 1.5%:8, 2.0%:10, 2.5%:14, 3.0%:34, 3.3%:inf
+
+[12] 2D Sensitivity Grid over Cluster Indep vs Shared Systematics (DES-Dovekie):
+  sig_ind= 0.0% | sh=0.0%(rho=0.00): 68.96+2.63-2.76 [3.90%, 0.61s, 1.13x] ; sh=2.0%(rho=1.00): 69.28+2.99-3.08 [4.38%, 0.48s, 1.29x] ; sh=3.5%(rho=1.00): 69.19+3.55-3.52 [5.11%, 0.44s, 1.50x] ; sh=5.0%(rho=1.00): 69.10+4.23-4.06 [6.00%, 0.41s, 1.76x] ; sh=7.0%(rho=1.00): 68.97+5.16-4.84 [7.25%, 0.38s, 2.13x]
+  sig_ind= 3.0% | sh=0.0%(rho=0.00): 69.28+3.06-3.09 [4.44%, 0.47s, 1.30x] ; sh=2.0%(rho=0.31): 69.25+3.34-3.31 [4.80%, 0.45s, 1.41x] ; sh=3.5%(rho=0.58): 69.18+3.83-3.71 [5.45%, 0.42s, 1.60x] ; sh=5.0%(rho=0.74): 69.10+4.44-4.22 [6.27%, 0.40s, 1.84x] ; sh=7.0%(rho=0.84): 68.98+5.31-4.96 [7.44%, 0.37s, 2.19x]
+  sig_ind= 5.8% | sh=0.0%(rho=0.00): 69.20+3.76-3.61 [5.32%, 0.42s, 1.57x] ; sh=2.0%(rho=0.11): 69.18+3.97-3.79 [5.61%, 0.41s, 1.65x] ; sh=3.5%(rho=0.27): 69.13+4.36-4.13 [6.14%, 0.40s, 1.81x] ; sh=5.0%(rho=0.43): 69.07+4.87-4.57 [6.83%, 0.38s, 2.01x] ; sh=7.0%(rho=0.59): 68.96+5.63-5.21 [7.86%, 0.35s, 2.31x]
+  sig_ind= 8.0% | sh=0.0%(rho=0.00): 69.14+4.35-4.10 [6.11%, 0.39s, 1.80x] ; sh=2.0%(rho=0.06): 69.12+4.52-4.25 [6.34%, 0.39s, 1.87x] ; sh=3.5%(rho=0.16): 69.08+4.84-4.53 [6.78%, 0.37s, 2.00x] ; sh=5.0%(rho=0.28): 69.02+5.27-4.90 [7.37%, 0.36s, 2.17x] ; sh=7.0%(rho=0.43): 68.93+5.94-5.46 [8.27%, 0.34s, 2.43x]
+
+ALL VERIFICATION CHECKS PASSED in 12.68 s.

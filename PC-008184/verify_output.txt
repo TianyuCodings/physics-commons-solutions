@@ -1,0 +1,89 @@
+========================================================================================
+PC-008184 (PC-8184) VERIFICATION SUITE: Dark-Exciton Trapping in Collective 1:1 PMET
+========================================================================================
+
+[CHECK 1] Bath Spectral Density Normalizations & Koessler Chem. Sci. 2025 Fig. 1 Benchmark
+  Bath GOA: (1/pi) int J(w)/w dw = 19.99941 meV (target 20.000, rel_err=2.9477e-05)
+  Bath BO : (1/pi) int J(w)/w dw = 19.99980 meV (target 20.000, rel_err=1.0200e-05)
+  Bath DL : (1/pi) int J(w)/w dw = 19.87909 meV (target 20.000, rel_err=6.0456e-03)
+  Fig.1 L-MFE N= 400 (g_col= 80.0 meV): k_Marcus=0.2333, k_LMFE=0.2259 ps^-1 (ratio=0.968, k_bare=0.1353)
+  Fig.1 L-MFE N=2500 (g_col=200.0 meV): k_Marcus=0.4682, k_LMFE=0.4449 ps^-1 (ratio=0.950, k_bare=0.1353)
+
+[CHECK 2] Theorem 1: 4-Channel Decomposition & Iso-Gap Monotonicity at Fixed E_+ = 300 meV
+  Sample: 1:1 uphill (dG-lamD=300, lamA=100, lamD=20, VDA=10, Q=100, tau_ex=1000 ps, N=1000)
+
+  Bath: GOA solvent (Chem. Sci. 2025)
+    Pos-det (g=150, dc=+225.0) | |X+|^2=0.20 | k+A=0.4027 k+D=5.0274e-03 k+-=2.093e-06 Gcav=39.197 | A/D=8.0092e+01 A/cav=0.01027 | Phi_A=0.01017
+    Resonant(g=300, dc=   0.0) | |X+|^2=0.50 | k+A=1.0066 k+D=1.2568e-02 k+-=8.117e-07 Gcav=22.789 | A/D=8.0092e+01 A/cav=0.04417 | Phi_A=0.04228
+    Neg-det (g=400, dc=-233.3) | |X+|^2=0.64 | k+A=1.2885 k+D=1.6088e-02 k+-=2.807e-07 Gcav=15.132 | A/D=8.0092e+01 A/cav=0.08515 | Phi_A=0.07839
+    Verified: A/D invariance = 1.000000; Phi_A(Neg)/Phi_A(Res)=1.854x, Phi_A(Pos)/Phi_A(Res)=0.240x
+
+  Bath: High-freq BO (Lai JCP 2024)
+    Pos-det (g=150, dc=+225.0) | |X+|^2=0.20 | k+A=0.4027 k+D=7.4309e+00 k+-=2.946e-03 Gcav=39.197 | A/D=5.4186e-02 A/cav=0.01027 | Phi_A=0.00856
+    Resonant(g=300, dc=   0.0) | |X+|^2=0.50 | k+A=1.0066 k+D=1.8577e+01 k+-=1.035e-03 Gcav=22.789 | A/D=5.4186e-02 A/cav=0.04417 | Phi_A=0.02378
+    Neg-det (g=400, dc=-233.3) | |X+|^2=0.64 | k+A=1.2885 k+D=2.3779e+01 k+-=3.445e-04 Gcav=15.132 | A/D=5.4186e-02 A/cav=0.08515 | Phi_A=0.03223
+    Verified: A/D invariance = 1.000000; Phi_A(Neg)/Phi_A(Res)=1.355x, Phi_A(Pos)/Phi_A(Res)=0.360x
+
+  Bath: Debye-Drude (ARPC 2026)
+    Pos-det (g=150, dc=+225.0) | |X+|^2=0.20 | k+A=0.4027 k+D=3.9380e+00 k+-=2.548e-03 Gcav=39.197 | A/D=1.0225e-01 A/cav=0.01027 | Phi_A=0.00925
+    Resonant(g=300, dc=   0.0) | |X+|^2=0.50 | k+A=1.0066 k+D=9.8449e+00 k+-=2.515e-03 Gcav=22.789 | A/D=1.0225e-01 A/cav=0.04417 | Phi_A=0.02995
+    Neg-det (g=400, dc=-233.3) | |X+|^2=0.64 | k+A=1.2885 k+D=1.2602e+01 k+-=1.674e-03 Gcav=15.132 | A/D=1.0225e-01 A/cav=0.08515 | Phi_A=0.04448
+    Verified: A/D invariance = 1.000000; Phi_A(Neg)/Phi_A(Res)=1.485x, Phi_A(Pos)/Phi_A(Res)=0.309x
+
+[CHECK 3] Exact Non-Secular Bloch-Redfield + Lindblad (N=8) & Collective NE-FGR
+  BR(N=8) GOA g=300.0 dc=  0.0: k+D=1.1008e-02 (rat=1.000000), k+-=1.0147e-04 (rat=1.000000), Gcav=22.789
+  BR(N=8) GOA g=150.0 dc=225.0: k+D=4.4034e-03 (rat=1.000000), k+-=2.6159e-04 (rat=1.000000), Gcav=39.197
+  BR(N=8) BO  g=300.0 dc=  0.0: k+D=1.1390e+01 (rat=1.000000), k+-=9.0595e-02 (rat=1.000000), Gcav=6.227
+  BR(N=8) DL  g=300.0 dc=  0.0: k+D=8.6229e+00 (rat=1.000000), k+-=3.1433e-01 (rat=1.000000), Gcav=6.227
+  NE-FGR (BO, E+=300): k(200fs)=13.0039 vs E-FGR=13.0040 ps^-1; finite-t ratio det/res = 0.400000 (exact 2|X+|^2 = 0.400000)
+
+[CHECK 4] Static Disorder: Exact Faddeeva Resolvent & Detuning-Invariant Dark Photonic Sum Rule
+  Faddeeva pole (E+=300, sig=75=E+/4): Res E_ren=310.91 meV, G_pole=0.3880 (vs FGR 0.7665) | Det E_ren=304.64 meV, G_pole=0.2275 (vs FGR 0.3066)
+  Non-perturbative level-repulsion ratio (A/D_stat)_det / (A/D_stat)_res = 0.6822 (< 1: extra 32% penalty on detuning!)
+  Arrowhead N=2000 (g=300.0, dc=   0.0, sig=5.0): exact_dark_ph=2.771559e-04 vs PT=2.776389e-04 (ratio=0.99826)
+  Arrowhead N=2000 (g=150.0, dc=   0.0, sig=5.0): exact_dark_ph=1.111402e-03 vs PT=1.110556e-03 (ratio=1.00076)
+  Arrowhead N=2000 (g=150.0, dc= 225.0, sig=5.0): exact_dark_ph=1.120327e-03 vs PT=1.110556e-03 (ratio=1.00880)
+  Arrowhead N=2000 (g=150.0, dc=-100.0, sig=5.0): exact_dark_ph=1.112927e-03 vs PT=1.110556e-03 (ratio=1.00214)
+  LP dissolution test (g=150, dc=225, E-=75, sig=20): exact_dark_ph=0.2018 vs PT=0.0178 (11.4x jump!)
+
+[CHECK 5] Live Non-Perturbative L-MFE Verification (Pure NumPy, NMol=200)
+  5A. Two-regime UP->D scattering (VDA=0, Q=inf, N=200, NTraj=16):
+    N=200 g=150.0 dc= 0.0 lamD= 5.0 | k_LMFE=4.0993e-03 | k_cl=3.8331e-03 | k_QM=2.2316e-02 (QM/cl=5.82x) | P_D=0.0144 P_LP=0.00002
+    N=400 g=150.0 dc= 0.0 lamD=50.0 | k_LMFE=2.4943e+00 | k_cl=3.8427e-02 | k_QM=2.2373e-01 (QM/cl=5.82x) | P_D=0.7625 P_LP=0.00117
+    N=200 g=300.0 dc= 0.0 lamD=20.0 | k_LMFE=8.2274e-04 | k_cl=1.0783e-03 | k_QM=1.2518e-02 (QM/cl=11.61x) | P_D=0.0125 P_LP=0.00002
+  5B. Lindblad-Voigt Quantum Zeno & Lorentzian-Wing Verification (lamD=0, N=200, NTraj=8):
+    Barrierless g=400, Q=10 (Zeno)  | Phi_LMFE=0.006105 | Phi_Voigt=0.005910 (err=3.31%) | Phi_Marcus=0.011489 (V/M=0.512)
+    Barrierless g=400, Q=30 (Zeno)  | Phi_LMFE=0.026274 | Phi_Voigt=0.026258 (err=0.06%) | Phi_Marcus=0.033692 (V/M=0.773)
+    Uphill      g=150, Q=10 (Wing)  | Phi_LMFE=0.000944 | Phi_Voigt=0.000938 (err=0.65%) | Phi_Marcus=0.000028 (V/M=34.121)
+  5C. Exact Non-Condon Transition-State Factor F_NC (g=300, dc=0, lamD=20, Q=inf, N=200, NTraj=16):
+    Same-sign: kp/k0 = 0.7611 vs exact F_NC = 0.7574 | Opp-sign: km/k0 = 1.3477 vs exact F_NC = 1.3811
+  5D. Equal-Gap Detuning Penalty & CW-Pulsed Yield Equivalence in L-MFE (Q=100, N=200, NTraj=8):
+    Resonant (g=300,dc=0):   Phi_pulsed=0.03178, Phi_CW=0.03049 (PA=0.1043, Nabs=3.42, rel_diff=4.0%)
+    Detuned  (g=150,dc=225): Phi_pulsed=0.00778, Phi_CW=0.00752 (PA=0.0349, Nabs=4.65, rel_diff=3.3%)
+    Equal-gap Det/Res yield ratio in L-MFE: pulsed=0.2449, CW=0.2467 (analytic ~0.2405)
+
+[CHECK 6] Rate-vs-Yield Decoupling, CW Recycling Paradox, Bath Comparison, Phase Maps & SR
+  6A. CW Gray-State Recycling Paradox (g=150, dc=0, lamD=20, Set II, VL=10 meV, k+D=2.0 ps^-1):
+    Q=   10.0 | k_CW=3.006e-05 ps^-1, PA(10ns)=0.2601 | Phi_CW=Phi_pulsed=2.7677e-05 (N_abs/A=3.6e+04)
+    Q=   50.0 | k_CW=1.419e-05 ps^-1, PA(10ns)=0.1349 | Phi_CW=Phi_pulsed=1.4155e-04 (N_abs/A=7.1e+03)
+    Q=  100.0 | k_CW=7.829e-06 ps^-1, PA(10ns)=0.0782 | Phi_CW=Phi_pulsed=2.8966e-04 (N_abs/A=3.5e+03)
+    Q= 1000.0 | k_CW=1.970e-06 ps^-1, PA(10ns)=0.0226 | Phi_CW=Phi_pulsed=2.9721e-03 (N_abs/A=3.4e+02)
+    Q=    inf | k_CW=1.316e-06 ps^-1, PA(10ns)=0.0162 | Phi_CW=Phi_pulsed=1.3032e-02 (N_abs/A=7.7e+01)
+  6B. Dark->LP Drain at Q=inf (dG=150, BO W=200, tau_ex=65.8 ps, Phi_bare=0.4692):
+    N=10^3: k+A/kb=131.1x, k_D->-=0.0179 ps^-1 -> Phi_A=0.3541 (< Phi_bare!)
+    N=10^6: k+A/kb=131.1x, k_D->-=1.79e-05 ps^-1 -> Phi_A=0.5162 (> Phi_bare!)
+  6C. Bath Comparison (E+=100->150->400 meV, Q=366 BSW):
+    BO(185,100): k+D = 43.01 -> 60.26 (PEAK +40.1%!) -> 7.48 ps^-1 | Phi(400)=0.1620
+    GOA solvent: k+D(400) = 0.00540 ps^-1 (1385x lower than BO!) | Phi(400)=0.2982
+    DL(50 meV):  k+D(400) = 7.47 ps^-1 | Phi(400)=0.1620
+  6D. Thermoneutral Fig.1 (g=200, lamD=0, tau_ex=1000 ps): k+A/kb=3.462x, Q_crit=7.70e+05, Phi(Q=100)=0.0201 vs Phi(Q=1e6)=0.9941 vs Phi_bare=0.9927
+  6E. 1:1 (N_SR=1) vs Super-Reaction (N_SR=32): Q_crit drops 6.32e+05 -> 1.74e+04 (36.3x); detuning A/cav penalty unchanged = 0.2381
+  6F. 3D Orientational Disorder (BO, g=300, Q=366): Aligned Phi=0.03903 -> 3D-iso (E+=173.2) Phi=0.00029 (133.6x drop!)
+  6G. 2D Phase Map Thermoneutral (dG=0,   lamA=200, VDA=5) [BO, Q=366]: RegI=  0.0%, RegII(decoupled)= 37.2%, RegIII= 62.8%
+  6G. 2D Phase Map Mod. uphill   (dG=150, lamA=100, VDA=10) [BO, Q=366]: RegI=  0.0%, RegII(decoupled)= 65.3%, RegIII= 34.7%
+  6G. 2D Phase Map Strong uphill (dG=320, lamA=100, VDA=10) [BO, Q=366]: RegI= 74.4%, RegII(decoupled)= 25.6%, RegIII=  0.0%
+  6H. Fei et al. (2026) Table 1 check: UP rate=1.45x, yield=0.424 < 0.503 (Region II); LP rate=2.06x, yield=0.680 > 0.503 (Region I)
+
+========================================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 22.11 s!
+========================================================================================

@@ -1,0 +1,191 @@
+====================================================================================
+VERIFICATION SUITE FOR PHYSICS COMMONS PC-007393
+====================================================================================
+
+[SUITE 0] Embedded Official Data Integrity: ALL 6 SHA-256 CHECKSUMS VERIFIED.
+  Samana joint shape=(25, 25), fr shape=(25, 25), JSU=(15, 15, 15), K24=(20, 20, 20)
+
+[SUITE 1] EXACT OFFICIAL 28-LENS LIKELIHOOD ANATOMY (Gilman+25/26)
+
+  JOINT (with lensed arcs):
+    Uninformative U(-2.2, 0.2): 10:1=8.57 (lam<17.4 kpc, m1/2>3.1 keV, m3/2>2.6 keV), 20:1=8.93, 95%=7.90(tri)/8.05(cont) | BF(9,8,7.5)=(23,4,4)
+    Galacticus    N(-0.824,0.2): 10:1=7.35 (lam<6.8 kpc, m1/2>6.7 keV, m3/2>5.6 keV), 20:1=7.69, 95%=6.83(tri)/6.99(cont) | BF(9,8,7.5)=(858,39,14)
+    Symphony      N(-1.000,0.2): 10:1=7.19 (lam<6.0 kpc, m1/2>7.5 keV, m3/2>6.2 keV), 20:1=7.52, 95%=6.69(tri)/6.84(cont) | BF(9,8,7.5)=(2211,66,19)
+    Combined      N(-0.903,0.3): 10:1=7.48 (lam<7.5 kpc, m1/2>6.2 keV, m3/2>5.2 keV), 20:1=7.91, 95%=6.97(tri)/7.12(cont) | BF(9,8,7.5)=(321,24,10)
+    CDM Sigma_sub: peak=-0.52 (0.30 kpc^-2), median=-0.57 (+0.40/-0.52, 95% CI)
+    Fixed-Sigma_sub conditional slices (Pure-LOS ceiling -> covariance ridge):
+      log10_Sig=-2.15: 10:1=7.11, 20:1=7.54, 95%=6.64 | dlog10L=-2.75
+      log10_Sig=-1.77: 10:1=7.43, 20:1=7.69, 95%=6.88 | dlog10L=-2.66
+      log10_Sig=-1.38: 10:1=7.07, 20:1=7.42, 95%=6.62 | dlog10L=-1.76
+      log10_Sig=-1.00: 10:1=7.06, 20:1=7.42, 95%=6.53 | dlog10L=-0.84
+      log10_Sig=-0.81: 10:1=7.07, 20:1=7.38, 95%=6.61 | dlog10L=-0.29
+      log10_Sig=-0.62: 10:1=7.38, 20:1=7.69, 95%=6.85 | dlog10L=-0.01
+      log10_Sig=-0.52: 10:1=7.64, 20:1=7.97, 95%=7.02 | dlog10L=+0.00
+      log10_Sig=-0.42: 10:1=8.05, 20:1=8.35, 95%=7.31 | dlog10L=-0.09
+      log10_Sig=-0.33: 10:1=8.45, 20:1=8.70, 95%=7.72 | dlog10L=-0.25
+      log10_Sig=-0.23: 10:1=8.88, 20:1=9.12, 95%=8.15 | dlog10L=-0.50
+      log10_Sig=-0.04: 10:1=9.37, 20:1=9.67, 95%=8.82 | dlog10L=-0.67
+      log10_Sig=+0.15: 10:1=9.84, 20:1=9.88, 95%=9.26 | dlog10L=-0.78
+
+  FR-ONLY (no arcs):
+    Uninformative U(-2.2, 0.2): 10:1=9.22 (lam<28.6 kpc, m1/2>2.0 keV, m3/2>1.7 keV), 20:1=9.70, 95%=8.46(tri)/8.59(cont) | BF(9,8,7.5)=(8,4,4)
+    Galacticus    N(-0.824,0.2): 10:1=7.77 (lam<9.4 kpc, m1/2>5.1 keV, m3/2>4.3 keV), 20:1=8.27, 95%=7.28(tri)/7.44(cont) | BF(9,8,7.5)=(88,14,7)
+    Symphony      N(-1.000,0.2): 10:1=7.53 (lam<7.8 kpc, m1/2>6.0 keV, m3/2>5.0 keV), 20:1=7.95, 95%=7.04(tri)/7.20(cont) | BF(9,8,7.5)=(183,22,10)
+    Combined      N(-0.903,0.3): 10:1=7.90 (lam<10.4 kpc, m1/2>4.7 keV, m3/2>3.9 keV), 20:1=8.43, 95%=7.40(tri)/7.56(cont) | BF(9,8,7.5)=(57,11,6)
+    CDM Sigma_sub: peak=-0.71 (0.19 kpc^-2), median=-0.76 (+0.46/-0.92, 95% CI)
+    Fixed-Sigma_sub conditional slices (Pure-LOS ceiling -> covariance ridge):
+      log10_Sig=-2.15: 10:1=7.47, 20:1=7.80, 95%=6.91 | dlog10L=-1.49
+      log10_Sig=-1.77: 10:1=7.46, 20:1=7.80, 95%=6.91 | dlog10L=-1.37
+      log10_Sig=-1.38: 10:1=7.29, 20:1=7.68, 95%=6.82 | dlog10L=-0.86
+      log10_Sig=-1.00: 10:1=7.36, 20:1=7.75, 95%=6.87 | dlog10L=-0.31
+      log10_Sig=-0.81: 10:1=7.48, 20:1=7.90, 95%=7.01 | dlog10L=-0.06
+      log10_Sig=-0.62: 10:1=8.05, 20:1=8.49, 95%=7.46 | dlog10L=-0.03
+      log10_Sig=-0.52: 10:1=8.55, 20:1=8.88, 95%=7.83 | dlog10L=-0.15
+      log10_Sig=-0.42: 10:1=9.03, 20:1=9.31, 95%=8.21 | dlog10L=-0.36
+      log10_Sig=-0.33: 10:1=9.40, 20:1=9.67, 95%=8.59 | dlog10L=-0.55
+      log10_Sig=-0.23: 10:1=9.72, 20:1=9.88, 95%=8.94 | dlog10L=-0.68
+      log10_Sig=-0.04: 10:1=9.88, 20:1=9.88, 95%=9.50 | dlog10L=-0.82
+      log10_Sig=+0.15: 10:1=9.88, 20:1=9.88, 95%=9.71 | dlog10L=-0.81
+  -> PASS: Exact Gilman+26 baseline bounds & Pure-LOS ceiling assertions verified!
+
+[SUITE 2] PHYSICS BENCHMARKS & MULTI-PLANE PERTURBATION BUDGET
+  BMO09 TNFW vs 3D Abel quadrature: max rel err kappa=9.61e-11, M_2D=5.33e-09 (PASS)
+  DJ19+Bose16 M=10^9, z=2: rs_CDM=1.63 kpc (Fig7: 1.6), rs_WDM(8.5)=2.71 kpc (Fig7: 2.7)
+  t_inf=2.0 Gyr: d(log10 f)/d(log10 c) Du+25=0.37 vs Keeley+24=0.30 (ratio=0.79)
+  t_inf=4.0 Gyr: d(log10 f)/d(log10 c) Du+25=0.75 vs Keeley+24=0.62 (ratio=0.83)
+  t_inf=6.0 Gyr: d(log10 f)/d(log10 c) Du+25=2.19 vs Keeley+24=1.17 (ratio=0.53)
+
+  Redshift-stratum subhalo fraction (CDM, Galacticus Sigma_sub=0.15):
+    C0 (N= 4, zd=0.35, zs=0.83, Rs= 5.5pc): f_sub(var)=80.8%, f_sub(>5%)=72.2%
+    C1 (N= 7, zd=0.46, zs=1.54, Rs= 5.5pc): f_sub(var)=66.3%, f_sub(>5%)=57.6%
+    C2 (N= 5, zd=0.74, zs=1.82, Rs= 5.5pc): f_sub(var)=75.6%, f_sub(>5%)=63.1%
+    C3 (N= 7, zd=0.56, zs=2.52, Rs= 5.5pc): f_sub(var)=62.6%, f_sub(>5%)=51.7%
+    C4 (N= 3, zd=0.96, zs=2.77, Rs= 5.5pc): f_sub(var)=76.1%, f_sub(>5%)=61.2%
+    C5 (N= 2, zd=0.56, zs=3.19, Rs=50.0pc): f_sub(var)=57.3%, f_sub(>5%)=44.7%
+  28-lens mean Symphony (0.10)   : f_sub(var)=61.1%, f_sub(>5%)=47.8%, f_sub(>10%)=51.2%
+  28-lens mean Galacticus (0.15) : f_sub(var)=70.2%, f_sub(>5%)=57.9%, f_sub(>10%)=61.2%
+  28-lens mean Data peak (0.30)  : f_sub(var)=82.5%, f_sub(>5%)=73.3%, f_sub(>10%)=75.9%
+  28-lens mean Pure LOS (0.007)  : f_sub(var)=10.0%, f_sub(>5%)= 6.1%, f_sub(>10%)= 6.9%
+
+  WDM (m_hm=10^8, Galacticus 0.15) 3-channel suppression shares:
+    Ch1: Free-streaming HMF turnover        : var=43.0%, R(>5%)=73.4%, R(>10%)=60.6%
+    Ch2: WDM c(M) suppression (eta=0)       : var=41.0%, R(>5%)=15.2%, R(>10%)=23.3%
+    Ch3: WDM extra tidal stripping (eta=1)  : var=16.0%, R(>5%)=11.4%, R(>10%)=16.1%
+
+[SUITE 3] ZERO-FREE-PARAMETER BLIND VALIDATION ON NIERENBERG+26 (arXiv:2604.05237)
+  Nierenberg+26 Uninf: pred 10:1=8.72 (pub 8.6, diff=+0.12), 95%=8.47(tri)/8.55(cont) (pub 8.4) | med 84*DKL=0.0219
+  Nierenberg+26 Gal  : pred 10:1=8.40 (pub 8.3, diff=+0.10), 95%=8.11(tri)/8.19(cont) (pub 8.1) | med 84*DKL=0.0219
+  Nierenberg+26 Sym  : pred 10:1=8.29 (pub 8.2, diff=+0.09), 95%=8.03(tri)/8.11(cont) (pub 7.9) | med 84*DKL=0.0219
+  -> PASS: All 6 published bounds of arXiv:2604.05237 reproduced blindly within <=0.20 dex!
+
+[SUITE 4] NAMED LITERATURE MODELS & 1D SYSTEMATIC SCANS (10:1 BF on log10 M_hm)
+  Model                  | nb8  | DKL   | Inf:Gal Inf:Sym Inf:Uni | Evo:Gal Evo:Sym | dlnZ_Gal
+  ----------------------------------------------------------------------------------------------
+  M0_Du25_baseline       | 1.00 | 0.000 |    7.37    7.21    8.64 |    7.34    7.19 |    +0.00
+  M1_Strong_depl_-0.5    | 0.30 | 0.003 |    7.29    7.25    8.22 |    7.71    7.47 |    -1.89
+  M2a_LowM_only_g+1.0    | 1.00 | 0.000 |    7.57    7.39    8.76 |    7.53    7.37 |    -0.27
+  M2b_HardCut_sub<1e8    | 1.00 | 0.000 |    7.68    7.48    8.87 |    7.64    7.46 |    -0.53
+  M2c_HardCut_sub<1e8.5  | 0.86 | 0.001 |    7.91    7.68    9.01 |    7.98    7.72 |    -1.10
+  M2d_HardCut_sub<1e9    | 0.52 | 0.006 |    8.12    7.89    9.25 |    8.47    8.22 |    -1.78
+  M3_Gannon25_baryons    | 0.66 | 0.004 |    7.47    7.32    8.57 |    7.72    7.44 |    -0.64
+  M4_c_indep_Han16       | 1.09 | 0.004 |    7.70    7.48    9.02 |    7.61    7.42 |    +0.06
+  M5_Ono25_weakWDM       | 1.07 | 0.002 |    7.55    7.36    8.84 |    7.48    7.32 |    +0.04
+  M6_Keeley24_pyHalo     | 2.76 | 0.120 |    8.52    8.05    8.83 |    7.44    7.18 |    +0.17
+  M6b_Keeley24_du24trk   | 2.76 | 0.045 |    8.34    7.77    8.76 |    7.25    7.10 |    +0.43
+  M7_Symfind_+0.25       | 1.63 | 0.005 |    7.59    7.29    8.44 |    7.23    7.11 |    +0.39
+  M8_DynFric_PromptCsp   | 0.63 | 0.007 |    7.26    7.01    8.71 |    7.58    7.25 |    -0.14
+  M9_WorstCase_Conspir   | 1.49 | 0.012 |    7.84    7.52    9.39 |    7.50    7.25 |    +0.62
+
+  1D Scan delta0 (overall log10 f_bound shift):
+    d0=-0.80 (nb8=0.15x): Inf[Gal=7.42, Sym=7.46] | Evo[Gal=7.93, Sym=7.65] | dlnZ=-3.84
+    d0=-0.45 (nb8=0.35x): Inf[Gal=7.29, Sym=7.23] | Evo[Gal=7.66, Sym=7.43] | dlnZ=-1.64
+    d0=-0.30 (nb8=0.50x): Inf[Gal=7.28, Sym=7.23] | Evo[Gal=7.54, Sym=7.34] | dlnZ=-0.92
+    d0=-0.15 (nb8=0.66x): Inf[Gal=7.31, Sym=7.21] | Evo[Gal=7.47, Sym=7.28] | dlnZ=-0.40
+    d0=+0.00 (nb8=1.00x): Inf[Gal=7.37, Sym=7.21] | Evo[Gal=7.34, Sym=7.19] | dlnZ=+0.00
+    d0=+0.15 (nb8=1.33x): Inf[Gal=7.47, Sym=7.23] | Evo[Gal=7.27, Sym=7.13] | dlnZ=+0.29
+    d0=+0.30 (nb8=1.92x): Inf[Gal=7.65, Sym=7.32] | Evo[Gal=7.19, Sym=7.09] | dlnZ=+0.43
+    d0=+0.45 (nb8=2.48x): Inf[Gal=7.87, Sym=7.44] | Evo[Gal=7.15, Sym=7.06] | dlnZ=+0.47
+
+  1D Scan one-sided gamma_low (M < 10^8 only) vs global gamma_m (all M):
+    gamma_low=+0.00 (M<1e8): Gal=7.37, Sym=7.21, Uni=8.64
+    gamma_low=+0.25 (M<1e8): Gal=7.53, Sym=7.32, Uni=8.77
+    gamma_low=+0.50 (M<1e8): Gal=7.55, Sym=7.36, Uni=8.77
+    gamma_low=+1.00 (M<1e8): Gal=7.57, Sym=7.39, Uni=8.76
+    gamma_low=+2.00 (M<1e8): Gal=7.61, Sym=7.42, Uni=8.80
+    gamma_all=-0.30 (all M, nb8=0.54x): Inf[Gal=7.04, Sym=6.83] | Evo[Gal=7.46, Sym=7.12]
+    gamma_all=-0.15 (all M, nb8=0.75x): Inf[Gal=7.30, Sym=7.07] | Evo[Gal=7.44, Sym=7.18]
+    gamma_all=+0.15 (all M, nb8=1.24x): Inf[Gal=7.71, Sym=7.42] | Evo[Gal=7.52, Sym=7.30]
+    gamma_all=+0.35 (all M, nb8=1.54x): Inf[Gal=8.29, Sym=7.92] | Evo[Gal=7.89, Sym=7.63]
+
+  1D Scan eta_c (concentration dependence), tidal track & scatter:
+    eta_c=0.00: Inf[Gal=7.70, Sym=7.48] | Evo[Gal=7.61, Sym=7.42]
+    eta_c=0.35: Inf[Gal=7.56, Sym=7.38] | Evo[Gal=7.50, Sym=7.33]
+    eta_c=0.70: Inf[Gal=7.45, Sym=7.28] | Evo[Gal=7.41, Sym=7.25]
+    eta_c=1.00: Inf[Gal=7.37, Sym=7.21] | Evo[Gal=7.34, Sym=7.19]
+    eta_c=1.50: Inf[Gal=7.26, Sym=7.11] | Evo[Gal=7.24, Sym=7.09]
+    track=resilient : Inf[Gal=7.50, Sym=7.26] | Evo[Gal=7.47, Sym=7.24]
+    track=ft1       : Inf[Gal=7.56, Sym=7.29] | Evo[Gal=7.53, Sym=7.27]
+    scatter=0.7x    : Inf[Gal=7.32, Sym=7.19] | Evo[Gal=7.40, Sym=7.23]
+    scatter=1.3x    : Inf[Gal=7.47, Sym=7.24] | Evo[Gal=7.31, Sym=7.16]
+
+[SUITE 5] FULL 3D HIERARCHICAL BAYESIAN MARGINALIZATION (elapsed 61.9s)
+  5A Slope-Consistent 36-model grid done (med 84*DKL=0.0042, max=0.0094):
+    --- JOINT ---
+      [evolved] All (d0 in [-0.35,+0.3 | Gal:7.54(20:7.89,95:6.95) | Sym:7.35(20:7.68,95:6.79) | Comb:7.70(20:8.10,95:7.10) | Uninf:8.84(20:9.23,95:8.08)
+      [infall ] All (d0 in [-0.35,+0.3 | Gal:7.69(20:8.09,95:7.08) | Sym:7.44(20:7.82,95:6.89) | Comb:7.81(20:8.22,95:7.19) | Uninf:8.77(20:9.16,95:8.02)
+      [evolved] Stronger-only (d0 in [ | Gal:7.65(20:7.99,95:7.02) | Sym:7.44(20:7.77,95:6.86) | Comb:7.82(20:8.21,95:7.18) | Uninf:8.92(20:9.25,95:8.11)
+      [infall ] Stronger-only (d0 in [ | Gal:7.54(20:7.91,95:6.96) | Sym:7.38(20:7.72,95:6.82) | Comb:7.70(20:8.11,95:7.09) | Uninf:8.78(20:9.13,95:8.00)
+    --- FR ---
+      [evolved] All (d0 in [-0.35,+0.3 | Gal:8.03(20:8.49,95:7.42) | Sym:7.73(20:8.14,95:7.18) | Comb:8.15(20:8.64,95:7.54) | Uninf:9.70(20:10.00,95:8.72)
+      [infall ] All (d0 in [-0.35,+0.3 | Gal:8.26(20:8.73,95:7.61) | Sym:7.90(20:8.38,95:7.34) | Comb:8.31(20:8.81,95:7.67) | Uninf:9.62(20:10.00,95:8.66)
+      [evolved] Stronger-only (d0 in [ | Gal:8.14(20:8.58,95:7.49) | Sym:7.81(20:8.22,95:7.23) | Comb:8.26(20:8.73,95:7.61) | Uninf:9.57(20:10.00,95:8.64)
+      [infall ] Stronger-only (d0 in [ | Gal:7.98(20:8.45,95:7.39) | Sym:7.73(20:8.15,95:7.19) | Comb:8.08(20:8.58,95:7.49) | Uninf:9.41(20:9.94,95:8.53)
+
+  5B Global-Tilt 48-model grid done (med 84*DKL=0.0165, p90=0.0720, max=0.1065):
+    --- JOINT ---
+      [evolved] Stronger-only (d0<=0,gm>=0) | Gal:7.86(20:8.27,95:7.26) | Sym:7.61(20:8.01,95:7.06) | Comb:7.97(20:8.41,95:7.38) | Uninf:8.87(20:9.49,95:8.15)
+      [infall ] Stronger-only (d0<=0,gm>=0) | Gal:7.87(20:8.30,95:7.29) | Sym:7.67(20:8.07,95:7.12) | Comb:7.95(20:8.41,95:7.38) | Uninf:8.81(20:9.44,95:8.12)
+      [evolved] Calib Gaussian(0.25,0.20)   | Gal:7.57(20:7.91,95:6.98) | Sym:7.33(20:7.66,95:6.78) | Comb:7.75(20:8.11,95:7.14) | Uninf:8.89(20:9.24,95:8.09)
+      [infall ] Calib Gaussian(0.25,0.20)   | Gal:7.65(20:8.05,95:7.08) | Sym:7.43(20:7.82,95:6.90) | Comb:7.76(20:8.17,95:7.17) | Uninf:8.78(20:9.18,95:7.99)
+      [evolved] Calib Box (d0 in +-0.35)    | Gal:7.62(20:7.95,95:7.02) | Sym:7.35(20:7.68,95:6.80) | Comb:7.79(20:8.15,95:7.18) | Uninf:8.94(20:9.28,95:8.14)
+      [infall ] Calib Box (d0 in +-0.35)    | Gal:7.72(20:8.13,95:7.15) | Sym:7.51(20:7.92,95:6.98) | Comb:7.81(20:8.23,95:7.23) | Uninf:8.78(20:9.19,95:8.00)
+      [evolved] Extended Box (d0 in +-0.45) | Gal:7.65(20:7.98,95:7.04) | Sym:7.37(20:7.71,95:6.82) | Comb:7.82(20:8.18,95:7.20) | Uninf:8.98(20:9.30,95:8.17)
+      [infall ] Extended Box (d0 in +-0.45) | Gal:7.77(20:8.18,95:7.18) | Sym:7.54(20:7.94,95:6.99) | Comb:7.84(20:8.26,95:7.25) | Uninf:8.76(20:9.19,95:7.99)
+    --- FR ---
+      [evolved] Stronger-only (d0<=0,gm>=0) | Gal:8.72(20:9.12,95:7.97) | Sym:8.36(20:8.78,95:7.68) | Comb:8.79(20:9.22,95:8.05) | Uninf:10.00(20:10.00,95:8.98)
+      [infall ] Stronger-only (d0<=0,gm>=0) | Gal:8.70(20:9.11,95:7.96) | Sym:8.36(20:8.79,95:7.69) | Comb:8.75(20:9.20,95:8.03) | Uninf:10.00(20:10.00,95:8.95)
+      [evolved] Calib Gaussian(0.25,0.20)   | Gal:8.09(20:8.54,95:7.43) | Sym:7.76(20:8.19,95:7.17) | Comb:8.20(20:8.67,95:7.53) | Uninf:9.65(20:10.00,95:8.66)
+      [infall ] Calib Gaussian(0.25,0.20)   | Gal:8.25(20:8.75,95:7.59) | Sym:7.93(20:8.44,95:7.34) | Comb:8.30(20:8.83,95:7.65) | Uninf:9.59(20:10.00,95:8.60)
+      [evolved] Calib Box (d0 in +-0.35)    | Gal:8.16(20:8.59,95:7.47) | Sym:7.81(20:8.24,95:7.21) | Comb:8.27(20:8.71,95:7.58) | Uninf:9.71(20:10.00,95:8.69)
+      [infall ] Calib Box (d0 in +-0.35)    | Gal:8.39(20:8.89,95:7.70) | Sym:8.07(20:8.59,95:7.46) | Comb:8.43(20:8.96,95:7.75) | Uninf:9.64(20:10.00,95:8.62)
+      [evolved] Extended Box (d0 in +-0.45) | Gal:8.18(20:8.60,95:7.49) | Sym:7.83(20:8.26,95:7.22) | Comb:8.29(20:8.73,95:7.60) | Uninf:9.73(20:10.00,95:8.71)
+      [infall ] Extended Box (d0 in +-0.45) | Gal:8.45(20:8.94,95:7.74) | Sym:8.11(20:8.62,95:7.49) | Comb:8.47(20:9.00,95:7.78) | Uninf:9.64(20:10.00,95:8.62)
+
+  Thermal WDM (Vogel & Abazajian 2023 / arXiv:2606.05277 Eqs. 2-3) conversions for key JOINT 10:1 bounds:
+    5A Slope-Cons All (evolved)     | Gal:7.54 (lam<7.8 kpc, m1/2>6.0, m3/2>5.0 keV) | Sym:7.35 (lam<6.8 kpc, m1/2>6.7, m3/2>5.6 keV) | Comb:7.70 (lam<8.9 kpc, m1/2>5.4, m3/2>4.5 keV)
+    5A Slope-Cons All (infall)      | Gal:7.69 (lam<8.8 kpc, m1/2>5.4, m3/2>4.5 keV) | Sym:7.44 (lam<7.3 kpc, m1/2>6.3, m3/2>5.3 keV) | Comb:7.81 (lam<9.7 kpc, m1/2>5.0, m3/2>4.2 keV)
+    5A Slope-Cons Strong (evolved)  | Gal:7.65 (lam<8.6 kpc, m1/2>5.6, m3/2>4.6 keV) | Sym:7.44 (lam<7.3 kpc, m1/2>6.4, m3/2>5.3 keV) | Comb:7.82 (lam<9.7 kpc, m1/2>5.0, m3/2>4.2 keV)
+    5A Slope-Cons Strong (infall)   | Gal:7.54 (lam<7.9 kpc, m1/2>5.9, m3/2>4.9 keV) | Sym:7.38 (lam<7.0 kpc, m1/2>6.6, m3/2>5.5 keV) | Comb:7.70 (lam<8.9 kpc, m1/2>5.4, m3/2>4.5 keV)
+    5B Global-Tilt CalBox (evo)     | Gal:7.62 (lam<8.4 kpc, m1/2>5.7, m3/2>4.7 keV) | Sym:7.35 (lam<6.8 kpc, m1/2>6.7, m3/2>5.6 keV) | Comb:7.79 (lam<9.6 kpc, m1/2>5.1, m3/2>4.2 keV)
+    5B Global-Tilt CalBox (inf)     | Gal:7.72 (lam<9.1 kpc, m1/2>5.3, m3/2>4.4 keV) | Sym:7.51 (lam<7.7 kpc, m1/2>6.1, m3/2>5.0 keV) | Comb:7.81 (lam<9.7 kpc, m1/2>5.0, m3/2>4.2 keV)
+    5B Global-Tilt ExtBox (inf)     | Gal:7.77 (lam<9.4 kpc, m1/2>5.1, m3/2>4.3 keV) | Sym:7.54 (lam<7.9 kpc, m1/2>6.0, m3/2>5.0 keV) | Comb:7.84 (lam<9.9 kpc, m1/2>4.9, m3/2>4.1 keV)
+
+[SUITE 6] DIRECT SEPARABILITY: WDM vs CDM + STRONG SUBHALO DEPLETION (elapsed 185.4s)
+  True WDM m_hm=10^7.4: min 84*DKL=0.138 -> E[sig_28]=0.53sigma, N_3sig=  913 lenses [CDM cut<1e9 @ log10_Sig=-0.94]
+  True WDM m_hm=10^7.8: min 84*DKL=0.450 -> E[sig_28]=0.95sigma, N_3sig=  280 lenses [CDM cut<1e9 @ log10_Sig=-1.16]
+  True WDM m_hm=10^8.2: min 84*DKL=1.011 -> E[sig_28]=1.42sigma, N_3sig=  125 lenses [CDM cut<1e9 @ log10_Sig=-1.55]
+  True WDM m_hm=10^8.6: min 84*DKL=1.829 -> E[sig_28]=1.91sigma, N_3sig=   69 lenses [Pure CDM LOS @ log10_Sig=-4.00]
+  True WDM m_hm=10^9.0: min 84*DKL=3.104 -> E[sig_28]=2.49sigma, N_3sig=   41 lenses [Pure CDM LOS @ log10_Sig=-4.00]
+
+[SUITE 7] NUISANCE-PARAMETER & METRIC ROBUSTNESS AUDIT (elapsed 185.9s)
+  Baseline (mu=8, sig=0.05, R=0.25, KL, quad) | M4=7.70, M7=7.59, M6(Inf/Evo)=8.52/7.44, M2b(<1e8)=7.68
+  mu0=5.0                                     | M4=7.69, M7=7.61, M6(Inf/Evo)=8.65/7.40, M2b(<1e8)=7.68
+  mu0=12.0                                    | M4=7.70, M7=7.58, M6(Inf/Evo)=8.47/7.39, M2b(<1e8)=7.68
+  sigma_obs=0.03                              | M4=7.70, M7=7.58, M6(Inf/Evo)=8.47/7.41, M2b(<1e8)=7.69
+  sigma_obs=0.08                              | M4=7.70, M7=7.60, M6(Inf/Evo)=8.63/7.41, M2b(<1e8)=7.68
+  R_max=0.35 arcsec                           | M4=7.70, M7=7.63, M6(Inf/Evo)=8.60/7.43, M2b(<1e8)=7.68
+  Metric=JS                                   | M4=7.70, M7=7.59, M6(Inf/Evo)=8.51/7.43, M2b(<1e8)=7.68
+  Upper=zero_above                            | M4=7.70, M7=7.59, M6(Inf/Evo)=8.50/7.44, M2b(<1e8)=7.68
+  -> PASS: All nuisance/metric robustness assertions passed!
+
+ALL 8 VERIFICATION SUITES PASSED! Total runtime: 237.1s.

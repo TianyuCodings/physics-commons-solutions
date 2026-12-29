@@ -1,0 +1,59 @@
+==========================================================================
+PART 1: EXACT ANALYTICAL INTEGRALS & STOCHASTIC CORRELATION IDENTITIES
+==========================================================================
+[1a] Elliptic integral mu_eff(Lambda)/mu_p vs quadrature: max_err = 2.12e-15
+     mu_eff(1)/mu_p = 0.636620 (2/pi = 0.636620); mu_eff(10)/mu_p = 0.050063 vs 1/(2*10)=0.05 (rel diff 0.125%)
+[1b] Chiral 3D contact stress at |lam_z|=50:
+     sym(+-50)/sym(0) = 0.00179 (|sym(-50)-sym(+50)| = 5.55e-17)
+     anti_iso = +-0.392697 vs exact pi/8 = 0.392699 (err 2.23e-06)
+     anti_comp = +-0.441784 vs exact 9*pi/64 = 0.441786 (err 2.46e-06)
+[1c] Orientation autocorrelation integral time (tau_p = 1.0):
+     Fixed-interval RTP: tau_corr = 0.4998 (exact 0.5000)
+     Poisson RTP / ABP:  tau_corr = 0.9958 (exact 1.0000)
+     Ratio tau_corr(Poisson/ABP) / tau_corr(Fixed-RTP) = 1.9924 (exact 2.0000)
+
+==========================================================================
+PART 2: ACTIVE WYART-CATES BOUNDARIES, SURVIVAL THEOREM & ENSEMBLE B
+==========================================================================
+[2a] Exact spinodal identity check at s*=0.15: phi_sp=0.552857, numerical d(ln eta)/d(ln s*) = 0.9999999984 (exact 1.0)
+[2b] Ensemble A DST boundaries (passive: phi_DST=0.5526, phi_J=0.5660, s_DST*=0.1756):
+     RTP sa*=   400 | tp=1e-3: phi_DST=0.5543, phi_J=0.5675, s*=0.1352 | tp=1.0: phi_DST=0.5407, phi_J=0.5554, s*=0.0013
+     RTP sa*=  1500 | tp=1e-3: phi_DST=0.5793, phi_J=0.5893, s*=0.1028 | tp=1.0: phi_DST=0.5299, phi_J=0.5458, s*=0.0003
+     RTP sa*=  4000 | tp=1e-3: phi_DST=0.5935, phi_J=0.6015, s*=0.0778 | tp=1.0: phi_DST=0.5238, phi_J=0.5403, s*=0.0001
+     RTP sa*= 20000 | tp=1e-3: phi_DST=0.6056, phi_J=0.6119, s*=0.0353 | tp=1.0: phi_DST=0.5195, phi_J=0.5364, s*=0.0000
+[2c] Active torque rotational-locking boundary & Ensemble A survival:
+     Torque ta*=     300 (tp=1e-3): phi_DST=0.5613 < phi_J=0.5737 < phi0=0.6440 (gap phi0-phi_J = 0.0703)
+     Torque ta*=    1000 (tp=1e-3): phi_DST=0.5876 < phi_J=0.5965 < phi0=0.6440 (gap phi0-phi_J = 0.0475)
+     Torque ta*=    3000 (tp=1e-3): phi_DST=0.6038 < phi_J=0.6104 < phi0=0.6440 (gap phi0-phi_J = 0.0336)
+     Torque ta*=   10000 (tp=1e-3): phi_DST=0.6161 < phi_J=0.6208 < phi0=0.6440 (gap phi0-phi_J = 0.0232)
+     Torque ta*=  100000 (tp=1e-3): phi_DST=0.6299 < phi_J=0.6323 < phi0=0.6440 (gap phi0-phi_J = 0.0117)
+     Torque ta*= 1000000 (tp=1e-3): phi_DST=0.6368 < phi_J=0.6381 < phi0=0.6440 (gap phi0-phi_J = 0.0059)
+[2d] Ensemble B quiescent contact collapse (12 DEM curves): RMSE = 0.0295 contacts/particle
+     Exact DST disappearance boundary A_f^kill(T_p, phi) = X_B^kill(phi) * (1 + T_c / T_p):
+     phi=0.556: f_kill=0.025, X_B^kill=0.59 -> A_f^kill(T_p=inf)=0.59, A_f^kill(T_p=2)=0.97, A_f^kill(T_p=0.1)=8.1
+     phi=0.560: f_kill=0.347, X_B^kill=1.34 -> A_f^kill(T_p=inf)=1.34, A_f^kill(T_p=2)=2.19, A_f^kill(T_p=0.1)=18.5
+     phi=0.564: f_kill=0.789, X_B^kill=3.57 -> A_f^kill(T_p=inf)=3.57, A_f^kill(T_p=2)=5.86, A_f^kill(T_p=0.1)=49.4
+
+==========================================================================
+PART 3: LIVE 3D PARTICULATE HLGD DEM SIMULATIONS (PURE NUMPY, N=80)
+==========================================================================
+  passive_mu0      ( 7.1s): eta=   20.75 (sym=   20.75, anti=  +0.00) nfc=2.523 fsl=0.000 ov=0.0027
+  passive_mu1      (10.4s): eta=  326.49 (sym=  326.26, anti=  +0.23) nfc=3.301 fsl=0.157 ov=0.0630
+  rtp_opt_tp1e-3   (11.6s): eta=   43.34 (sym=   42.78, anti=  +0.56) nfc=1.505 fsl=0.564 ov=0.0200
+  rtp_med_tp2e-2   (11.1s): eta=  114.92 (sym=  115.87, anti=  -0.95) nfc=3.082 fsl=0.297 ov=0.0405
+  abp_med_tp1e-2   (11.9s): eta=  101.48 (sym=  100.60, anti=  +0.88) nfc=3.010 fsl=0.297 ov=0.0435
+  rtp_long_tp1.0   (11.0s): eta=  867.33 (sym=  866.92, anti=  +0.41) nfc=4.453 fsl=0.172 ov=0.1862
+  torq_iso_ta1000  (11.5s): eta=   27.09 (sym=   26.29, anti=  +0.81) nfc=1.343 fsl=0.974 ov=0.0179
+  chiral_co_p54    (10.2s): eta=  -25.91 (sym=   16.56, anti= -42.47) nfc=1.185 fsl=0.919 ov=0.0102
+  chiral_co_p605   (11.0s): eta= 3341.67 (sym= 3610.85, anti=-269.19) nfc=5.038 fsl=0.172 ov=0.3342
+  Live 3D DEM suite finished in 30.1s (4 workers).
+  [Checks] Frictional thickening ratio:  15.7x
+  [Checks] Optimal-tp dethickening:      0.13x passive
+  [Checks] Long-tp reverse thickening:   2.66x passive
+  [Checks] Matched-tau_corr ABP vs RTP:  rel diff = 11.7%
+  [Checks] Isotropic torque erasure:     eta/eta_fl = 1.31, f_slide = 0.974
+  [Checks] Chiral lock Cosserat balance: |eta_anti^c| = 269.2 vs exact bound 290.9
+
+==========================================================================
+ALL PC-007919 VERIFICATION CHECKS PASSED (total wall time: 30.2s)
+==========================================================================

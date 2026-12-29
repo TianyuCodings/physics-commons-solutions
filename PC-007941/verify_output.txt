@@ -1,0 +1,173 @@
+==============================================================================
+BLOCK 1: EXACT ASYMMETRIC HIROIKE-BLUM-HOYE MSA & ASYMPTOTIC THEOREM
+==============================================================================
+1A. Equal-diameter MSA (ALL valences z+:z-, Pn=0 identically):
+    Max |D(y) - Q(y)Q(-y)| = 1.42e-14
+    Exact Kirkwood invariant: x_K = kappa_D*d = 1.2287396614, y_K = a0_K*d = 2.3326795298, Gamma_K*d = 0.4297149190
+
+1B. Exact Equal-Diameter MSA Asymptotics & Convex Local Exponent p_loc(x):
+    x=    1.5 (gd= 0.500): a0*d= 2.145814, Q0*d= 1.2191, lam/lamD=      0.699, p_loc=  nan, x^2*a0*d/(8*pi^4)=0.00620
+    x=    2.0 (gd= 0.618): a0*d= 1.887035, Q0*d= 1.8876, lam/lamD=      1.060, p_loc=1.447, x^2*a0*d/(8*pi^4)=0.00969
+    x=    3.0 (gd= 0.823): a0*d= 1.545372, Q0*d= 2.5286, lam/lamD=      1.941, p_loc=1.493, x^2*a0*d/(8*pi^4)=0.01785
+    x=    5.0 (gd= 1.158): a0*d= 1.156988, Q0*d= 3.1426, lam/lamD=      4.322, p_loc=1.567, x^2*a0*d/(8*pi^4)=0.03712
+    x=   10.0 (gd= 1.791): a0*d= 0.714812, Q0*d= 3.8192, lam/lamD=     13.990, p_loc=1.695, x^2*a0*d/(8*pi^4)=0.09173
+    x=   50.0 (gd= 4.525): a0*d= 0.128111, Q0*d= 5.0294, lam/lamD=    390.287, p_loc=2.199, x^2*a0*d/(8*pi^4)=0.41099
+    x=  500.0 (gd=15.319): a0*d= 0.002546, Q0*d= 5.8897, lam/lamD= 196381.185, p_loc=2.784, x^2*a0*d/(8*pi^4)=0.81681
+    x= 2000.0 (gd=31.127): a0*d= 0.000177, Q0*d= 6.0864, lam/lamD=11305058.163, p_loc=2.924, x^2*a0*d/(8*pi^4)=0.90809
+    Exact g=1000 check: g^4*(a0*d)/(2*pi^4) = 0.995024 (expected 1 - 5/g = 0.995000)
+
+1C. Size- & Valence-Asymmetric Hiroike MSA Validation (SL2 & Blum Internal Energy):
+    1:1 asym (d=[0.60,0.30]) : Pn=+0.0839, SL2=0.999999996, U_Parseval=-0.92817, U_Blum=-0.92847 (rel_err=3.18e-04)
+    2:1 asym (d=[0.70,0.35]) : Pn=+0.0967, SL2=0.999999970, U_Parseval=-1.71891, U_Blum=-1.71880 (rel_err=6.31e-05)
+    3:1 asym (d=[0.80,0.36]) : Pn=+0.1197, SL2=1.000000082, U_Parseval=-2.69681, U_Blum=-2.69616 (rel_err=2.42e-04)
+
+1D. Size-Asymmetric Linear MSA Kirkwood Test (d=[0.75, 0.36] nm, ratio 2.08):
+    2:1 MSA (d=[0.75,0.36]): I_osc=0.45M, I_pk=0.45M (decoupling=1.00 -> CLASSIC KT), post-peak p_MSA=1.320
+    3:1 MSA (d=[0.75,0.36]): I_osc=0.35M, I_pk=0.35M (decoupling=1.00 -> CLASSIC KT), post-peak p_MSA=1.391
+
+==============================================================================
+BLOCK 2: EXACT 2-COMPONENT NONLINEAR OZ+HNC & DRESSED-ION THEORY
+==============================================================================
+
+2A. Equal-Diameter Control (d+ = d- = 0.425 nm, ZERO size asymmetry):
+
+  [1:1 Equal-d (RPM)] (d=[0.425, 0.425] nm, max DIT err=1.1e-15, min SL0=1.0000)
+    Q0 onset: c_osc=0.9500M (I=0.950M) | a0 peak: c_pk=0.950M (I=0.950M, a0_max=5.681 nm^-1, lam_min=0.176 nm)
+    Decoupling c_pk/c_osc =  1.00 | min f_z = 1.00 | Post-peak: p_HNC = 1.400, beta = 0.200, Q0 ~ c^0.608
+
+  [2:1 Equal-d] (d=[0.425, 0.425] nm, max DIT err=9.0e-16, min SL0=1.0000)
+    Q0 onset: c_osc=0.1000M (I=0.300M) | a0 peak: c_pk=0.750M (I=2.250M, a0_max=4.200 nm^-1, lam_min=0.238 nm)
+    Decoupling c_pk/c_osc =  7.50 | min f_z = 0.80 | Post-peak: p_HNC = 1.418, beta = 0.209, Q0 ~ c^0.382
+
+  [3:1 Equal-d] (d=[0.425, 0.425] nm, max DIT err=5.9e-15, min SL0=0.9999)
+    Q0 onset: c_osc=0.0150M (I=0.090M) | a0 peak: c_pk=0.650M (I=3.900M, a0_max=3.392 nm^-1, lam_min=0.295 nm)
+    Decoupling c_pk/c_osc = 43.33 | min f_z = 0.64 | Post-peak: p_HNC = 1.389, beta = 0.194, Q0 ~ c^0.373
+
+  [Grid convergence 3:1 c=0.65M] N=2048: a0=3.3916, Q0=4.3729 vs N=4096: a0=3.4132, Q0=4.3665 (rel diff=6.32e-03)
+  [3:1 Equal-d DIT Dressed Charges]:
+    c=0.005M (a0=0.635, Q0=0.000, lam/lD=0.897): |z+*/z+|=1.471 (Re=+1.471), |z-*/z-|=0.563 (Re=+0.563)
+    c=0.015M (a0=1.249, Q0=0.230, lam/lD=0.790): |z+*/z+|=2.201 (Re=+1.991), |z-*/z-|=0.506 (Re=+0.225)
+    c=0.060M (a0=2.051, Q0=0.944, lam/lD=0.962): |z+*/z+|=1.751 (Re=+0.821), |z-*/z-|=1.154 (Re=+0.946)
+    c=0.650M (a0=3.392, Q0=4.373, lam/lD=1.914): |z+*/z+|=0.755 (Re=-0.362), |z-*/z-|=0.902 (Re=+0.362)
+    c=2.400M (a0=2.745, Q0=7.334, lam/lD=4.545): |z+*/z+|=0.402 (Re=-0.319), |z-*/z-|=0.378 (Re=-0.233)
+
+2B. Realistic Hydrated Aqueous Salts (vs Dinpajooh et al. 2024 SAXS/mHNC):
+
+  [1:1 Hydrated NaCl (const eps)] (d=[0.42, 0.36] nm, max DIT err=3.1e-14, min SL0=1.0000)
+    Q0 onset: c_osc=1.1500M (I=1.150M) | a0 peak: c_pk=1.150M (I=1.150M, a0_max=6.297 nm^-1, lam_min=0.159 nm)
+    Decoupling c_pk/c_osc =  1.00 | min f_z = 0.99 | Post-peak: p_HNC = 1.391, beta = 0.195, Q0 ~ c^0.683
+
+  [2:1 Hydrated CaCl2/SrCl2 (const eps)] (d=[0.66, 0.36] nm, max DIT err=2.4e-15, min SL0=1.0000)
+    Q0 onset: c_osc=0.0800M (I=0.240M) | a0 peak: c_pk=0.380M (I=1.140M, a0_max=3.706 nm^-1, lam_min=0.270 nm)
+    Decoupling c_pk/c_osc =  4.75 | min f_z = 0.84 | Post-peak: p_HNC = 1.454, beta = 0.227, Q0 ~ c^0.410
+
+  [3:1 Hydrated ErCl3/LaCl3 (const eps)] (d=[0.8, 0.36] nm, max DIT err=1.1e-15, min SL0=0.9999)
+    Q0 onset: c_osc=0.0150M (I=0.090M) | a0 peak: c_pk=0.200M (I=1.200M, a0_max=2.578 nm^-1, lam_min=0.388 nm)
+    Decoupling c_pk/c_osc = 13.33 | min f_z = 0.75 | Post-peak: p_HNC = 1.492, beta = 0.246, Q0 ~ c^0.384
+
+  [3:1 Hydrated LaCl3 (eps=78.3-14.1c)] (d=[0.8, 0.36] nm, max DIT err=1.5e-15, min SL0=1.0000)
+    Q0 onset: c_osc=0.0150M (I=0.090M) | a0 peak: c_pk=0.285M (I=1.710M, a0_max=2.556 nm^-1, lam_min=0.391 nm)
+    Decoupling c_pk/c_osc = 19.00 | min f_z = 0.75 | Post-peak: p_HNC = 1.632, beta = 0.363, Q0 ~ c^0.341
+    -> 3:1 Hydrated + eps(c) over c=0.50..1.00M: lam~c^0.363, p[eps(c)]=1.632, apparent p[const eps]=1.727
+
+2C. Symmetric Multivalent 2:2 & 3:3 (Pre-Kirkwood Dilute Underscreening, NO Generalized KT):
+
+  [2:2 Symmetric MgSO4-like (d=0.42nm)] (d=[0.42, 0.42] nm, max DIT err=1.0e-15, min SL0=0.9981)
+    Q0 onset: c_osc=0.5000M (I=2.000M) | a0 peak: c_pk=0.500M (I=2.000M, a0_max=5.848 nm^-1, lam_min=0.171 nm)
+    Decoupling c_pk/c_osc =  1.00 | min f_z = 1.00 | Post-peak: p_HNC = 1.752, beta = 0.376, Q0 ~ c^0.148
+
+  [3:3 Symmetric LaFe(CN)6-like (d=0.85nm)] (d=[0.85, 0.85] nm, max DIT err=1.2e-15, min SL0=0.9990)
+    Q0 onset: c_osc=0.1000M (I=0.900M) | a0 peak: c_pk=0.050M (I=0.450M, a0_max=2.775 nm^-1, lam_min=0.360 nm)
+    Decoupling c_pk/c_osc =  0.50 | min f_z = 1.00 | Post-peak: p_HNC = 1.719, beta = 0.360, Q0 ~ c^0.171
+    2:2 at 20 mM: Q0=0, lam/lamD=1.183 (k/kD=0.845), z*/z=0.714 < 1 (dilute underscreening!)
+    3:3 at  3 mM: Q0=0, lam/lamD=1.156 (k/kD=0.865), z*/z=0.748 < 1 (dilute underscreening!)
+
+==============================================================================
+BLOCK 3: DIELECTRIC-DECREMENT IDENTITY & STEPWISE BJERRUM NO-GO BOUNDS
+==============================================================================
+3A. Exact Stoichiometric Stepwise Bounds on lam_eff / lam_D for z_+:1 Salts:
+    2:1 bound up to MX_1^(1+): I_free/I_0 >= 0.3333, lam_eff/lam_D <= 1.7321
+    3:1 bound up to MX_1^(2+): I_free/I_0 >= 0.5000, lam_eff/lam_D <= 1.4142
+    3:1 bound up to MX_2^(1+): I_free/I_0 >= 0.1667, lam_eff/lam_D <= 2.4495
+
+3B. Symmetric 2:2 & 3:3 Self-Consistent Bjerrum-DH Speciation (vs Smith 2019):
+    2:2 MgSO4/CuSO4 (a=0.42nm) [K_Bj=234.4 M^-1]: c=1mM -> k_eff/k_D=0.939 (lam/lamD=1.06); c=10mM -> k_eff/k_D=0.786 (lam/lamD=1.27); c=50mM -> k_eff/k_D=0.633 (lam/lamD=1.58)
+    3:3 LaFe(CN)6   (a=0.65nm) [K_Bj=8783.8 M^-1]: c=0.1mM -> k_eff/k_D=0.842 (lam/lamD=1.19); c=1mM -> k_eff/k_D=0.623 (lam/lamD=1.61); c=10mM -> k_eff/k_D=0.414 (lam/lamD=2.42)
+
+3C. Asymmetric 3:1 LaCl3 Stepwise Bjerrum Speciation vs Tilger Appendix C (I_free=0.017, 0.012, 0.003 M):
+    [Hydrated a=0.580 nm]
+      c=0.500M (I0=3.0M, eps=69.50, K0=[57.8, 7.7, 0.0]): I_free(DH)=1.280M (lam/lD=1.53) | I_free(ideal)=0.692M (lam/lD=2.08) vs Tilger=0.017M (ratio >= 41x!)
+      c=0.700M (I0=4.2M, eps=66.68, K0=[69.7, 9.7, 0.0]): I_free(DH)=1.522M (lam/lD=1.66) | I_free(ideal)=0.869M (lam/lD=2.20) vs Tilger=0.012M (ratio >= 72x!)
+      c=1.000M (I0=6.0M, eps=62.45, K0=[93.6, 13.9, 0.0]): I_free(DH)=1.776M (lam/lD=1.84) | I_free(ideal)=1.130M (lam/lD=2.30) vs Tilger=0.003M (ratio >= 377x!)
+    [Bare Shannon a=0.2842 nm (upper bound on pairing)]
+      c=0.500M (I0=3.0M, eps=69.50, K0=[231.3, 27.5, 1.0]): I_free(DH)=0.695M (lam/lD=2.08) | I_free(ideal)=0.428M (lam/lD=2.65) vs Tilger=0.017M (ratio >= 25x!)
+      c=0.700M (I0=4.2M, eps=66.68, K0=[300.9, 33.4, 1.3]): I_free(DH)=0.809M (lam/lD=2.28) | I_free(ideal)=0.500M (lam/lD=2.90) vs Tilger=0.012M (ratio >= 42x!)
+      c=1.000M (I0=6.0M, eps=62.45, K0=[469.0, 45.8, 1.8]): I_free(DH)=0.903M (lam/lD=2.58) | I_free(ideal)=0.557M (lam/lD=3.28) vs Tilger=0.003M (ratio >= 186x!)
+
+3D. Exact Dielectric-Decrement Crossover Shift c_cross[eps(c)] = c0 / (1 + (delta/eps0)*c0):
+    1:1 NaCl (bare a=0.294 nm)    : x=1 -> c0=1.0698M, c(eps)=0.9300M (-13.1%) | x_K=1.229 -> c(eps)=1.3164M
+    2:1 CaCl2 (bare a=0.281 nm)   : x=1 -> c0=0.3903M, c(eps)=0.3471M (-11.1%) | x_K=1.229 -> c(eps)=0.4960M
+    3:1 LaCl3 (bare a=0.2842 nm)  : x=1 -> c0=0.1865M, c(eps)=0.1803M (-3.3%) | x_K=1.229 -> c(eps)=0.2677M
+
+==============================================================================
+BLOCK 4: EXACT DLVO+vdW+NOISE DETECTABILITY & CHARGE-REVERSAL BOUNDS
+==============================================================================
+4A. Minimum Detectable |psi_eff| (mV) and |sigma_eff| (e/nm^2) vs Decay Length:
+    Kumar 2022 Silica AFM (R=252nm, H=4.0zJ, f=0.10mN/m):
+      lam=0.35nm:  99.3mV (0.910) | lam=1.5nm:  19.2mV (0.041) | lam=2.5nm:  17.6mV (0.023) | lam=5nm:  18.9mV (0.012)
+    Tilger 2026 Silica Small (R=2.1um, H=2.25zJ, f=0.04mN/m):
+      lam=0.35nm:  64.1mV (0.689) | lam=1.5nm:  12.0mV (0.030) | lam=2.5nm:  10.8mV (0.016) | lam=5nm:  11.3mV (0.009)
+    Tilger 2026 Silica Large (R=8.5um, H=2.25zJ, f=0.01mN/m):
+      lam=0.35nm:  54.5mV (0.585) | lam=1.5nm:   9.1mV (0.023) | lam=2.5nm:   7.9mV (0.012) | lam=5nm:   7.4mV (0.006)
+    Smith/Han Mica SFA (R=2cm, H=22zJ, f=0.02mN/m, 1 e-fold):
+      lam=0.35nm: 161.5mV (1.734) | lam=1.5nm:  25.9mV (0.065) | lam=2.5nm:  20.9mV (0.031) | lam=5nm:  16.9mV (0.013)
+    Smith/Han Mica SFA (R=2cm, H=22zJ, f=0.02mN/m, 1 decade):
+      lam=0.35nm: 261.0mV (2.802) | lam=1.5nm:  32.8mV (0.082) | lam=2.5nm:  24.9mV (0.037) | lam=5nm:  21.6mV (0.016)
+
+4B. Netz Electrostatic Coupling Xi = 2*pi*|sigma|*lB^2*z_+^3 / e & Gamma_2D = sqrt(Xi/2):
+    Silica (pH 5.5-6)  (|sigma|=0.08 e/nm^2): z=1+: Xi=  0.26 (G2D=0.36) | z=2+: Xi=  2.05 (G2D=1.01) | z=3+: Xi=  6.92 (G2D=1.86)
+    Silica (pH 6-7)    (|sigma|=0.15 e/nm^2): z=1+: Xi=  0.48 (G2D=0.49) | z=2+: Xi=  3.84 (G2D=1.39) | z=3+: Xi= 12.97 (G2D=2.55)
+    Mica (cleaved)     (|sigma|=2.08 e/nm^2): z=1+: Xi=  6.66 (G2D=1.83) | z=2+: Xi= 53.30 (G2D=5.16) | z=3+: Xi=179.89 (G2D=9.48)
+
+==============================================================================
+BLOCK 5: AUDITED CROSS-DATASET EXPERIMENTAL RE-ANALYSIS (EXACT PRIMARY DATA)
+==============================================================================
+  5A. Smith 2016 NaCl (1:1, Mica SFA, c=1.12-4.93 M, a=0.294 nm):
+    beta (lam~c^b) = 1.128, gamma_eps = 0.308
+    p[eps(c)] = 2.725 +/- 0.092 (A=1.608) | p[const eps] = 3.256 +/- 0.122
+    Delta_p_eps: observed = +0.532, identity (p_con-1)*g/(1+g) = +0.532
+
+  [Tilger 2026 Appendix C verification] computed I_free = [0.0165 0.0114 0.0027] M vs published [0.017 0.012 0.003] M (EXACT!)
+  5B(i). Tilger 2026 LaCl3 DLVO (3:1, Silica CP-AFM, c=0.5-1.0 M, a=0.2842 nm):
+    beta (lam~c^b) = 1.302, gamma_eps = 0.155
+    p[eps(c)] = 3.263 +/- 0.519 (A=1.500) | p[const eps] = 3.604 +/- 0.638
+    Delta_p_eps: observed = +0.341, identity (p_con-1)*g/(1+g) = +0.349
+  5B(ii). Tilger 2026 LaCl3 DLVO+struct (3:1, Silica CP-AFM, c=0.5-1.0 M):
+    beta (lam~c^b) = 1.234, gamma_eps = 0.155
+    p[eps(c)] = 3.147 +/- 0.682 (A=2.310) | p[const eps] = 3.467 +/- 0.825
+    Delta_p_eps: observed = +0.320, identity (p_con-1)*g/(1+g) = +0.330
+  [Tilger 2026 Charge Reversal & Probe-Size Detectability Audit]:
+    c=0.177M (a/lD=0.98): lam=0.295nm, psi=- 27.31mV (sig=-0.3782e/nm^2) | psi_min(8.5um)=82.96, psi_min(2.1um)=97.09, psi_min(Kumar)=138.59 mV
+    c=0.285M (a/lD=1.26): lam=0.288nm, psi=- 20.37mV (sig=-0.2834e/nm^2) | psi_min(8.5um)=90.54, psi_min(2.1um)=105.88, psi_min(Kumar)=151.10 mV
+    c=0.500M (a/lD=1.71): lam=1.520nm, psi=+ 13.58mV (sig=+0.0343e/nm^2) | psi_min(8.5um)= 8.96, psi_min(2.1um)=11.83, psi_min(Kumar)= 17.50 mV
+    c=0.700M (a/lD=2.06): lam=1.941nm, psi=+ 55.56mV (sig=+0.1055e/nm^2) | psi_min(8.5um)= 8.41, psi_min(2.1um)=11.31, psi_min(Kumar)= 16.88 mV
+    c=1.000M (a/lD=2.54): lam=3.734nm, psi=+140.82mV (sig=+0.1302e/nm^2) | psi_min(8.5um)= 7.77, psi_min(2.1um)=11.33, psi_min(Kumar)= 17.33 mV
+  5C(i). Han 2023 La(NO3)3 text vals (3:1, Mica SFA, 25mM-2M):
+    beta (lam~c^b) = 0.281, gamma_eps = 0.103
+    p[eps(c)] = 1.507 +/- 0.039 (A=18.831) | p[const eps] = 1.562 +/- 0.028
+    Delta_p_eps: observed = +0.055, identity (p_con-1)*g/(1+g) = +0.053
+  5C(ii). Han 2023 La(NO3)3 Fig.1A vals (3:1, Mica SFA, 25mM-2M):
+    beta (lam~c^b) = 0.273, gamma_eps = 0.103
+    p[eps(c)] = 1.494 +/- 0.031 (A=19.233) | p[const eps] = 1.546 +/- 0.029
+    Delta_p_eps: observed = +0.052, identity (p_con-1)*g/(1+g) = +0.051
+
+  5D. Berlinger 2024 LiTFSI:Zn(TFSI)2 WiSEs Audit (PMC11295052 Table 1):
+    10:0 (pure 1:1) : I=4.08M, eps=19.8, lamD_calc=0.0756nm (pub 0.076), lamF=15.73nm, (lamF/lamD)/(a/lamD)^3 = 0.343
+    10:1 (mixed)    : I=4.70M, eps=15.9, lamD_calc=0.0632nm (pub 0.064), lamF=17.92nm, (lamF/lamD)/(a/lamD)^3 = 0.300
+     7:2 (mixed)    : I=4.93M, eps=17.1, lamD_calc=0.0639nm (pub 0.064), lamF=22.78nm, (lamF/lamD)/(a/lamD)^3 = 0.422
+     0:3 (pure 2:1) : I=4.62M, eps=31.9, lamD_calc=0.0902nm (pub 0.090), lamF=12.96nm, (lamF/lamD)/(a/lamD)^3 = 0.456
+    -> Universal cubic prefactor across all 4 Li/Zn mixtures: 0.380 +/- 0.071
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED (exit 0) in 22.79 s
+==============================================================================

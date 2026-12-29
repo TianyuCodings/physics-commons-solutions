@@ -1,0 +1,86 @@
+==============================================================================
+PC-008667 VERIFICATION SUITE: WRINGING-FILM POST-EQUILIBRATION DRIFT
+==============================================================================
+
+[Group 1] 2D Rectangular Saint-Venant Factor & Bruggeman Flow Factors
+  [PASS] c_R(Square 1:1, lam=1.000): analytic=0.421731, 2D-PDE=0.421417, rel_err=7.46e-04
+  [PASS] c_R(Rect 2:1, lam=2.000): analytic=0.686045, 2D-PDE=0.685753, rel_err=4.25e-04
+  [PASS] c_R(ISO 9x30mm, lam=3.333): analytic=0.810936, 2D-PDE=0.810668, rel_err=3.30e-04
+  [PASS] c_R(ISO 9x35mm, lam=3.889): analytic=0.837938, 2D-PDE=0.837664, rel_err=3.27e-04
+  [PASS] Bruggeman phi_p(20)=0.996285 matches Tripp 1-1.5/x^2=0.996250
+  [PASS] Bruggeman phi_g(20)=0.997506 matches 1-1.0/x^2=0.997500
+  [PASS] Percolation cutoff: phi_p(0)=phi_g(0)=0 at A_c=0.50
+
+[Group 2] Yang-Persson Spectral Contact Law & Lambert-W_{-1} Equilibria
+  [PASS] Yang-Persson spectral integral vs exponential [0.01-25 MPa]: alpha=2.435, beta=3.4368e-03, max_rel_err=1.85e-03
+  [PASS] Fixed-f_w Lambert-W_-1: u_W=17.701736 nm vs root=17.701736 nm (err=1.7e-23 m)
+  [PASS] Fixed-volume Lambert-W_-1 (h_liq=5nm): u_W=17.974110 nm vs root=17.974110 nm
+  [PASS] Constant-V elastocapillary sensitivity d(u)/d(ln h_liq): num=-4.5032 nm, ana=-4.5032 nm
+  [PASS] NIST baseline (h_liq=5nm): u_eq=17.97 nm, f_w=0.28, F_adh=233.1 N, A_r=2.99e-04 cm^2
+
+[Group 3] Closed-Form Timescales at T = 293.15 K (ISO 9x30 mm Steel-Steel, h_rms=6 nm)
+  Fluid              | u_eq(nm) | tau_sq(h) | tau_imb(h) | tau_evap(d) |  Lam_evap
+  water              |     9.55 |     0.009 |      0.070 |       7.948 |  2.21e+04
+  [PASS] Algebraic block-width a^2 cancellation in Lambda_evap (water: 2.21e+04)
+  [PASS] Water Knudsen evaporation timescale in day range (7.95 d)
+  n_heptane          |    14.45 |     0.004 |      0.056 |       0.392 |  2.36e+03
+  [PASS] n-Heptane (petrol ether) evaporation timescale (0.39 d)
+  n_decane           |    13.83 |     0.008 |      0.112 |      15.400 |  4.42e+04
+  n_dodecane         |    13.59 |     0.013 |      0.175 |     173.861 |  3.12e+05
+  light_mineral_oil  |    13.21 |     0.219 |      2.764 |  291307.563 |  3.19e+07
+  heavy_oil_grease   |    12.94 |     4.317 |     52.952 | 45726328.060 |  2.54e+08
+  [PASS] Heavy oil/grease squeeze-out (4.32 h at f_w=1) & non-volatility
+
+[Group 4] All Five NIST Regimes, Lyapunov Decay & Analytic Turnaround Time
+  [PASS] Regime I-a (Oil/grease squeeze-out): monotonic shrink, dL(10d)=-3.21 nm
+  [PASS] Regime I-b (Humid Kelvin-bridge + creep): monotonic shrink, dL(10d)=-2.29 nm
+  [PASS] Regime II-a (Water+oil-trace drying): monotonic grow, dL(10d)=+5.19 nm
+  [PASS] Regime II-b (Edge-oil fillet imbibition): monotonic grow, dL(10d)=+8.50 nm
+  [PASS] Regime IIIa (C12 bevel+slit SHRINK->GROW): min=-7.83 nm @0.18d -> dL(30d)=-5.25 nm
+  [PASS] Regime IIIp (Pure C12 SHRINK->GROW): min=-7.63 nm -> dL(30d)=-4.23 nm
+  [PASS] Regime IV (Over-compressed oil + creep GROW->SHRINK): peak=+0.42 nm @3.46h -> dL(15d)=+0.14 nm
+  [PASS] Analytic Lambert-W_-1 t_rev=3.63 h vs ODE=3.46 h (ratio=1.049)
+  [PASS] Regime V (3-phase GROW->SHRINK->GROW): peak=+2.12nm @0.13d -> trough=-1.12nm @0.56d -> dL(30d)=+1.36nm
+  [PASS] Lyapunov dOmega/dt <= 0 [I-a ]: max(dOmega)=-5.472e-07 J/m^2
+  [PASS] Lyapunov dOmega/dt <= 0 [II-a]: max(dOmega)=-1.184e-06 J/m^2
+  [PASS] Lyapunov dOmega/dt <= 0 [II-b]: max(dOmega)=-7.482e-06 J/m^2
+  [PASS] Lyapunov dOmega/dt <= 0 [IIIa]: max(dOmega)=-5.918e-05 J/m^2
+  [PASS] Lyapunov dOmega/dt <= 0 [IIIp]: max(dOmega)=-6.550e-05 J/m^2
+  [PASS] Lyapunov dOmega/dt <= 0 [IV  ]: max(dOmega)=-5.961e-07 J/m^2
+  [PASS] Lyapunov dOmega/dt <= 0 [V   ]: max(dOmega)=-2.541e-04 J/m^2
+  [PASS] Variational identity -d(omega)/du == p_net (slit): rel_err=2.25e-11
+  [PASS] Variational identity A0*d(omega)/dV == (kT/v_m)ln(RH_K/RH_amb) (slit): rel_err=2.09e-11
+  [PASS] Variational identity -d(omega)/du == p_net (bevel): rel_err=3.82e-10
+  [PASS] Variational identity A0*d(omega)/dV == (kT/v_m)ln(RH_K/RH_amb) (bevel): rel_err=9.38e-11
+  [PASS] U-shaped valley u_eq(Phi) [nm]: Phi=0.2:20.82 > 0.5:16.81 > 1.0:13.36 < 2.0:21.72 < 4.0:24.15
+
+[Group 5] Time-Dependent 2D Rectangular Spatial PDE Validation (Regime IIIa, 10 d)
+  [PASS] 2D spatial PDE vs reduced ODE max |u_PDE - u_ODE| = 3.308e-04 nm (< 1e-3 nm)
+
+[Group 6] Thin-Block Winkler Elastocapillary Bending PDE (a=4.5 mm & b=15 mm)
+  [PASS] 0.5 mm ultra-thin block exponential screening at d/a=0.3: |w(0)|=2.79e-04 nm (l_el=0.41 mm)
+  [PASS] 25 mm block rigid across width (a/l_el=0.58): w(0)/w_rigid=0.9847
+  [PASS] 50 mm block rigid across width (a/l_el=0.35): w(0)/w_rigid=0.9981
+  [PASS] 5 mm block width Winkler lever sign reversal during monotonic drying: w(0)=-0.084 -> +1.788 nm
+  [PASS] 9 mm block length Winkler lever sign reversal during monotonic drying: w(0)=-0.199 -> +1.807 nm
+
+[Group 7] Cross-Material, Cross-Roughness, Regime Map & Experimental Benchmarks
+  Pair           | E*(GPa) | u_eq,oil | tau_sq(h) | Creep10d |  DryReb
+  Steel/Steel    |   114.5 |  17.22nm |      4.24 |  -0.15nm | +5.93nm
+  ZrO2/ZrO2      |   114.5 |  17.41nm |      4.13 |  -0.02nm | +5.90nm
+  Cr3C2/Cr3C2    |   185.1 |  19.13nm |      3.30 |  -0.02nm | +5.67nm
+  WC/WC          |   397.9 |  21.83nm |      2.42 |  -0.01nm | +5.44nm
+  Steel/Quartz   |    56.0 |  14.65nm |      6.29 |  -0.10nm | +5.51nm
+  [PASS] Stiffness ordering verified: u_eq(WC)=21.83 nm > u_eq(Steel)=17.22 nm
+  Roughness sweep (Steel/Steel, heavy oil f_w=0.30, lam0=5 um):
+    h_rms= 3.0 nm -> u_eq= 5.96 nm, tau_sq= 20.92 h, rebound(0.9->0.2) ~ +2.26 nm
+    h_rms= 6.0 nm -> u_eq=17.22 nm, tau_sq=  4.24 h, rebound(0.9->0.2) ~ +4.51 nm
+    h_rms=12.0 nm -> u_eq=44.26 nm, tau_sq=  1.18 h, rebound(0.9->0.2) ~ +9.02 nm
+  [PASS] Smoother faces squeeze slower: tau_sq(3nm)=20.92h > (6nm)=4.24h > (12nm)=1.18h
+  [PASS] Lipus et al. (2022) grease (+200nm, 1h->16h): predicted dL=-13.76 nm (obs -10 nm +/- 55 nm CMC)
+  [PASS] Alvarez et al. (2018) 5-yr creep-only bound: 1->5yr=-0.0091 nm/yr, 1h->5yr=-0.0481 nm/yr (<< |3| nm/yr obs)
+  [PASS] 2D Regime Map coexistence verified: ['G', 'G->S->G', 'S->G']
+
+==============================================================================
+ALL 48/48 CHECKS PASSED in 1.46 s.
+==============================================================================

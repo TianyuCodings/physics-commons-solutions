@@ -1,0 +1,77 @@
+========================================================================================
+VERIFICATION OF PC-007242 (PC-7242): 2D YUKAWA-SYK MAGNETIC CROSSOVER SCALES
+========================================================================================
+
+[MODULE 1] Exact loggamma analytic continuation & real-axis vs Matsubara dichotomy
+  Max |wt_sum - wt_loggamma| at T=1e-03, n=[0, 1, 5, 20]: 4.788e-16
+  Real-axis Gamma(0,T)/(2*pi*lam*T) vs ln(2*a0*T/Delta^2) and Z_mats0 vs m*/m:
+    T=  1e-02: g0=1.51547, L1=1.28323 (diff=+0.2322) | Z0=2.9920, m*/m=2.7819 (an=2.8758)
+    T=  1e-04: g0=1.81486, L1=1.65767 (diff=+0.1572) | Z0=4.2369, m*/m=3.9592 (an=4.0271)
+    T=  1e-06: g0=2.02046, L1=1.89481 (diff=+0.1256) | Z0=5.4474, m*/m=5.1238 (an=5.1784)
+    T=  1e-08: g0=2.17697, L1=2.07069 (diff=+0.1063) | Z0=6.6427, m*/m=6.2834 (an=6.3297)
+    T=  1e-10: g0=2.30415, L1=2.21126 (diff=+0.0929) | Z0=7.8291, m*/m=7.4404 (an=7.4810)
+
+[MODULE 2] Square-lattice C4 Chambers harmonics & Hofstadter Kubo-Bastin check
+  mu= -0.2t (n=0.4455): N0=0.22210, m_cyc=1.39552, c_rho=2.4156, sat_rho= 36.04%, c_H=-5.8484, sat_H=-48.85%
+  mu= -0.5t (n=0.3868): N0=0.17607, m_cyc=1.10627, c_rho=1.2710, sat_rho= 16.67%, c_H=-2.7874, sat_H=-27.30%
+  mu= -1.0t (n=0.3083): N0=0.14191, m_cyc=0.89165, c_rho=0.5774, sat_rho=  6.93%, c_H=-1.1948, sat_H=-12.65%
+  mu= -2.0t (n=0.1848): N0=0.10925, m_cyc=0.68644, c_rho=0.1374, sat_rho=  1.55%, c_H=-0.2761, sat_H= -3.04%
+  Microscopic Hofstadter Kubo-Bastin vs C4 Chambers (mu=-0.5t, q=60, wc=0.09466):
+    u=0.25: sxx_H/sxx_C=0.99722, |sxy_H/sxy_C|=0.98383 | dMR [C=+0.05283, H=+0.05681] | d(BcotH) [C=-0.10924, H=-0.09711]
+    u=0.50: sxx_H/sxx_C=0.99838, |sxy_H/sxy_C|=0.99791 | dMR [C=+0.10796, H=+0.10992] | d(BcotH) [C=-0.19970, H=-0.19932]
+
+[MODULE 3] Full self-consistent finite-B Matsubara 2D-YSYK thermodynamics
+  Euler-reflection LL check: max|G_err|=8.34e-16, max|det_err|=3.51e-15
+  Self-consistent QCP (gp=4.0, lam=0.20264, M=4096): ginv_c=0.22745968
+  Hellmann-Feynman stationarity: dOm/dwc=+3.18971877e-03, partial=+3.18974637e-03, rel_err=8.65e-06
+  Self-consistent dS vs explicit LK & boson-mass backreaction (M=4096):
+    C=+1, T=0.036 (X=6.52): D2(0)=9.1145e-02, D2(B)=9.2496e-02 (pred=9.2847e-02) | dS_full=-1.00985e-03, dS_LK=-9.96280e-04, ratio=1.0136
+    C=+1, T=0.022 (X=4.20): D2(0)=5.5656e-02, D2(B)=6.6340e-02 (pred=6.6243e-02) | dS_full=-5.91232e-03, dS_LK=-5.35818e-03, ratio=1.1034
+    C=-1, T=0.036 (X=6.68): D2(0)=9.1145e-02, D2(B)=8.9961e-02 (pred=8.9700e-02) | dS_full=+6.89449e-04, dS_LK=+6.99839e-04, ratio=0.9852
+    C=-1, T=0.022 (X=4.30): D2(0)=5.5656e-02, D2(B)=4.7923e-02 (pred=4.6124e-02) | dS_full=+4.15140e-03, dS_LK=+4.59224e-03, ratio=0.9040
+  Self-regulation check (C=-1, T=0.010): D2(0)=1.2824e-02 -> D2(B)=2.4664e-03, Z(0)=2.226 -> Z(B)=2.684
+  Smooth Landau/Pauli dI/dT at T=[0.02, 0.01, 0.005]: [-0.01172, -0.00962, -0.008415] (vanishes ~ -1/ln(1/T))
+
+[MODULE 4] Square-lattice QCP crossover scales (mu=-0.2t, lam=0.25, delta=0.05)
+  Thresholds (delta=0.05): u*_rho=0.158581, u*_H=0.096522, X*_S=5.270233, X*_CV=7.112285
+        wc |   T_tr,rho     T_tr,H     T_th,S    T_th,CV | T_thS/T_trR       pred     err | alpha_Pl
+   1.0e-02 | 2.5132e-02 4.2880e-02 7.1102e-04 9.8514e-04 |    0.028291   0.029431  -3.87% |  1.01483
+   1.0e-03 | 2.2423e-03 3.8027e-03 6.0532e-05 8.3469e-05 |    0.026995   0.027911  -3.28% |  0.90976
+   1.0e-04 | 2.0616e-04 3.4723e-04 5.2847e-06 7.2638e-06 |    0.025634   0.026413  -2.95% |  0.82818
+   1.0e-05 | 1.9361e-05 3.2469e-05 4.6974e-07 6.4415e-07 |    0.024262   0.024940  -2.72% |  0.75988
+   1.0e-06 | 1.8424e-06 3.0810e-06 4.2323e-08 5.7933e-08 |    0.022972   0.023570  -2.54% |  0.70228
+   1.0e-07 | 1.7686e-07 2.9518e-07 3.8540e-09 5.2681e-09 |    0.021792   0.022326  -2.39% |  0.65328
+   1.0e-08 | 1.7083e-08 2.8471e-08 3.5398e-10 4.8330e-10 |    0.020721   0.021203  -2.27% |  0.61117
+   1.0e-09 | 1.6578e-09 2.7597e-09 3.2743e-11 4.4663e-11 |    0.019752   0.020190  -2.17% |  0.57461
+  Local log-derivative criterion check (|Delta d ln rho_xx / d ln T| = 0.05 vs |Delta d ln S / d ln T| = 0.05):
+    wc=1e-03: T_tr(logd)=3.0436e-03, T_th(logd)=8.3469e-05, ratio=0.027425
+    wc=1e-06: T_tr(logd)=2.5228e-06, T_th(logd)=5.7933e-08, ratio=0.022963
+    wc=1e-09: T_tr(logd)=2.2760e-09, T_th(logd)=4.4663e-11, ratio=0.019624
+  Fraction-threshold discontinuity at mu=-0.5t (sat_rho=16.67%):
+    wc=1e-05: delta=0.05 -> T_tr=1.2704e-05 (k=0 Chambers); k=0 max MR at u>>1 is 18.81% < 25%; delta=0.25 -> T_tr~4.4023e-07 (k=1 SdH, 28.9x jump!)
+
+[MODULE 5] Fixed-ratio critical boson Delta^2 = 0.5*a0*T (strictly T-linear rho_xx, mu=-0.2t)
+  wc=  1e-03: T_tr,rho/wc=2.29101, T_th,S/wc=0.061685, T_th,S/T_tr,rho=0.026925
+  wc=  1e-05: T_tr,rho/wc=2.29479, T_th,S/wc=0.048187, T_th,S/T_tr,rho=0.020998
+  wc=  1e-07: T_tr,rho/wc=2.29483, T_th,S/wc=0.039609, T_th,S/T_tr,rho=0.017260
+  wc=  1e-09: T_tr,rho/wc=2.29483, T_th,S/wc=0.033658, T_th,S/T_tr,rho=0.014667
+
+[MODULE 6] Fine-tuned strictly isotropic parabolic band (v=0, QCP, Guo-2024 Eq. 2.49)
+  Exact MFL frequency moments: <ln cosh(x/2)>=0.30685282 (1-ln2=0.30685282), Var=0.17753297 (1-pi^2/12=0.17753297)
+  Parabolic k=0 MFL MR saturation at T=[1e-2..1e-10]: [3.02, 2.391, 2.096, 1.905, 1.767]% (all < 5%, -> 0 as T->0)
+  Cauchy residue check on SdH integral: num=7.992462e-02, 4*X'*exp(-X)=7.991946e-02, ratio=1.000065
+  Parabolic-band SdH vs dHvA (delta=0.05, asymptotic limit X*_S/X*_SdH=0.8490):
+    wc=1e-02: T_sdh=7.4075e-04 (X=5.413), T_thS=7.1102e-04 (X=5.211), T_thS/T_sdh=0.9599
+    wc=1e-03: T_sdh=6.3285e-05 (X=5.444), T_thS=6.0532e-05 (X=5.221), T_thS/T_sdh=0.9565
+    wc=1e-04: T_sdh=5.5414e-06 (X=5.469), T_thS=5.2847e-06 (X=5.228), T_thS/T_sdh=0.9537
+    wc=1e-05: T_sdh=4.9383e-07 (X=5.489), T_thS=4.6974e-07 (X=5.234), T_thS/T_sdh=0.9512
+    wc=1e-06: T_sdh=4.4596e-08 (X=5.507), T_thS=4.2323e-08 (X=5.238), T_thS/T_sdh=0.9490
+
+[MODULE 7] Finite potential disorder (Gamma_el=0.05, wc=1e-3, wc/Gamma_el=0.02)
+  T=1e-02: dMR=+4.0677e-04, d(BcotH)=-9.8803e-04, |dS_osc|/S0=0.0000e+00
+  T=1e-04: dMR=+9.4998e-04, d(BcotH)=-2.3004e-03, |dS_osc|/S0=1.4280e-71
+  T=1e-06: dMR=+9.6224e-04, d(BcotH)=-2.3301e-03, |dS_osc|/S0=1.3351e-66
+
+========================================================================================
+ALL ASSERTIONS PASSED in 3.20 s.
+========================================================================================
