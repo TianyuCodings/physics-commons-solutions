@@ -1,0 +1,46 @@
+==============================================================================
+PC-002721 INDEPENDENT VERIFICATION SUITE
+==============================================================================
+
+[Module 1] Pseudospectral Solver & Shielded-Vortex Energy-Enstrophy Identities
+  [PASS] Stochastic injection rate: 0.640000000000 (exact 0.640000000000)
+  [PASS] ETD-AB2 vs IFRK4: err(dt=5e-5)=1.12e-04, err(dt=2.5e-5)=2.81e-05, order=2.00, anti_herm=0.00e+00
+  [PASS] Gaussian-shielded vortex cubic-drag ratio D_beta,Om / P_beta = 888.888889 = 5/r0^2 (888.888889), beta-independent!
+  [PASS] Zero-hyperviscosity core radius limit r0(inf)/l1 = sqrt(5)/(k_inst*l1) = 0.3308 (published gamma=1: 0.3450)
+
+[Module 2] Live PDE Collective-Coordinate Projection & Green-Kubo Dephased-Orbit Identity
+  [PASS] Curl-centroid identity int x (curl A) dA = z_hat x int A dA verified to 6.94e-18
+  [PASS] Live PDE vortex-center projection (gamma=0.15): v_adv/v_tot = 1.0004, v_drag/v_adv = 0.00038 (Hall O(eps))
+  [PASS] Dephased-oscillator Green-Kubo identity: num=0.00022499, exact=0.00022499, asymp=0.00022500 (err 2.50e-05)
+
+[Module 3] Live PDE DNS Scaling Tests (6x6 = 36 vortices, 128x128 float32, 10 parallel runs)
+  BASE g=0.10 (r=4.88)    : r= 4.88, E=113.5, Gam= 44.4, gap=0.0287, Psi6=0.933, fdef=0.000, Dv=0.00003, Omr= 65.7 (14.0s)
+  2xNU4 g=0.20 (r=4.88)   : r= 4.88, E=206.3, Gam=204.9, gap=0.0335, Psi6=0.913, fdef=0.000, Dv=0.00204, Omr= 84.5 (18.7s)
+  2xBET g=0.10 (r=4.88)   : r= 4.88, E= 60.8, Gam= 23.1, gap=0.0380, Psi6=0.933, fdef=0.000, Dv=0.00120, Omr= 48.9 (10.1s)
+  0.5xNU4 g=0.125 (r=12.2): r=12.21, E=131.6, Gam= 68.4, gap=0.0791, Psi6=0.360, fdef=0.333, Dv=0.03477, Omr= 73.5 (18.8s)
+  beta=4.0e-4 s1 (r=12.2) : r=12.21, E= 52.2, Gam=  inf, gap=0.0879, Psi6=0.296, fdef=0.308, Dv=0.02713, Omr= 46.5 (25.8s)
+  beta=4.0e-4 s2 (r=12.2) : r=12.21, E= 52.4, Gam=  inf, gap=0.0867, Psi6=0.369, fdef=0.322, Dv=0.04089, Omr= 45.5 (26.7s)
+  beta=4.0e-4 s3 (r=12.2) : r=12.21, E= 52.5, Gam=  inf, gap=0.0911, Psi6=0.410, fdef=0.231, Dv=0.03896, Omr= 46.9 (27.4s)
+  beta=1.6e-3 s1 (r=12.2) : r=12.21, E= 12.6, Gam=  inf, gap=0.0813, Psi6=0.258, fdef=0.383, Dv=0.07416, Omr= 21.0 (13.4s)
+  beta=1.6e-3 s2 (r=12.2) : r=12.21, E= 12.6, Gam=  inf, gap=0.0827, Psi6=0.250, fdef=0.406, Dv=0.03299, Omr= 20.3 (13.8s)
+  beta=1.6e-3 s3 (r=12.2) : r=12.21, E= 12.8, Gam=  inf, gap=0.0835, Psi6=0.367, fdef=0.300, Dv=0.02604, Omr= 21.6 (14.1s)
+  [PASS] r-collapse & falsification of Gamma_c~90: at r=4.88, gap=(0.0287, 0.0335, 0.0380), Psi6=(0.933, 0.913, 0.933) with 2xNU4 crystal at Gamma=204.9>>90, whereas 0.5xNU4 (r=12.2) melts (gap=0.0791, fdef=0.333) at Gamma=68.4<90!
+  [PASS] Live 4x beta-scaling (r=12.21, eps=0, 3x36=108 tracks/beta): E ratio=4.13 (theory 4.00), Om_rot ratio=2.21 (theory 2.00), gap=(0.0886, 0.0825), Dv=(0.03566+/-0.00430 vs 0.04440+/-0.01502, ratio=0.80 vs beta^0=1.00, ruling out Euler 2.00)!
+
+[Module 4] Confrontation with Published 2308.08789 Data (Figs. 7b, 7c, 10b, 11b)
+  [PASS] Master law A*g*(g-gc): A=2.1501+/-0.1166, gc=0.1432+/-0.0015 (rc=6.99), chi2=3.22/6 dof (red=0.54), max|z|=1.44
+  [PASS] Respects trapped point gamma=0.1375 < gc=0.1432 < 0.1500 (whereas free quadratic gives gc=0.1225 < 0.125!)
+  [PASS] Free-exponent test A*g*(g-gc)^alpha: alpha = 1.0048 +/- 0.1243 (consistent with 1.000, chi2=3.22/5 dof)
+  [PASS] Outperforms published 4.75*(g-0.13)^2 (chi2=31.38) and free quadratic (chi2=9.95) across [0.15, 0.325]
+  [PASS] Zero-param Green-Kubo free-area prefactor: C0_pred=0.04995 vs C0_fit=0.04403 (ratio 1.134)
+  [PASS] Apparent shifted exponent vs (g - 0.130) on [0.15, 0.25]: alpha_app = 1.813 (explains Fig. 7b quadratic fit!)
+
+[Module 5] Direct Trajectory Verification of Dephased Chiral-Oscillator beta^0 Law
+  beta_factor= 1.0 (v0=1.500, Om=100.0): Dv_traj = 0.000369 (theory 0.000360, rel_err 2.55%)
+  beta_factor= 4.0 (v0=0.750, Om= 50.0): Dv_traj = 0.000353 (theory 0.000360, rel_err 1.87%)
+  beta_factor=16.0 (v0=0.375, Om= 25.0): Dv_traj = 0.000355 (theory 0.000360, rel_err 1.42%)
+  [PASS] All 3 beta factors (16x range) match dephased-oscillator law Dv = 2*(v0/Om)^2*Gd to < 5%!
+
+==============================================================================
+ALL 5 VERIFICATION MODULES PASSED! Total runtime: 47.36 s
+==============================================================================

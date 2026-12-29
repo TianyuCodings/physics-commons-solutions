@@ -1,0 +1,94 @@
+==============================================================================
+SUITE 1: Exact (1+s)-Replica S_s Symmetry, Decoupling & O(1/s) Cancellation
+==============================================================================
+  s=4 (dim=10, n_R= 2): max block/unnorm/cubic error = 3.55e-15
+  s=5 (dim=15, n_R= 5): max block/unnorm/cubic error = 2.25e-15
+  s=6 (dim=21, n_R= 9): max block/unnorm/cubic error = 7.11e-15
+  s=8 (dim=36, n_R=20): max block/unnorm/cubic error = 7.11e-15
+  Exact s->0 O(1/s) cancellation: lim_(s->0) (g^T M_A^-1 g - g^T M_L^-1 g)/s = -0.20102231
+  At criticality m1=0 (m2=-0.8<0): orthonormal det(M_A(0))=det(M_L(0)) = 2*r1*(-m2) + 2*c1^2 = 5.1250 > 0 (reference coupling c1 stabilizes mass gap)
+  [PASS] Suite 1 passed (max algebraic error 7.11e-15 < 1e-12)
+
+==============================================================================
+SUITE 2: 3D Binary (1:1.4) Amorphous Packing — Fields, O(3) Gap & Screening
+==============================================================================
+  Packing N=216, phi0=0.70, L=6.713: E0=1.64822e-01, max|F0|=5.43e-09, z=7.86
+  Pseudo-dipolar/isotropic ratio <B_ij>/<A_ij> = 65.29 (B=0.6913, A=0.01059)
+  On-site O(3) anisotropy <(l3-l1)/l_bar> = 0.721, soft-mode gap <(l2-l1)/l_bar> = 0.359
+  Compression phi0 -> phi at fixed R0 (quenched random field h_i = -grad_i H):
+    phi=0.70 (dphi=0.00): |<h_i>|=1.93e-19, h_rms=1.35122e-09
+    phi=0.71 (dphi=0.01): |<h_i>|=2.62e-19, h_rms=2.61559e-03
+    phi=0.72 (dphi=0.02): |<h_i>|=2.53e-19, h_rms=5.15762e-03
+    phi=0.74 (dphi=0.04): |<h_i>|=1.97e-19, h_rms=9.86588e-03
+    phi=0.76 (dphi=0.06): |<h_i>|=2.57e-19, h_rms=1.42990e-02
+  Unconstrained Hessian zero modes (3 Goldstone + 3 rattler): 6
+  Momentum-space elastic propagator G_el(k; kappa):
+    kappa=0.00: G(k1..k4)=[12.725, 4.041, 2.499, 2.05] | k^2*G(k)=[11.149, 14.163, 19.708, 28.732] | <u^2>_nonzero/T=2.7623
+    kappa=0.05: G(k1..k4)=[5.757, 2.376, 1.541, 1.322] | k^2*G(k)=[5.044, 8.327, 12.154, 18.53] | <u^2>_nonzero/T=1.7821
+    kappa=0.25: G(k1..k4)=[2.293, 1.246, 0.871, 0.767] | k^2*G(k)=[2.009, 4.368, 6.868, 10.747] | <u^2>_nonzero/T=0.9476
+    kappa=1.00: G(k1..k4)=[0.799, 0.568, 0.45, 0.412] | k^2*G(k)=[0.7, 1.991, 3.546, 5.78] | <u^2>_nonzero/T=0.4674
+  [PASS] Suite 2 passed in 6.0s
+
+==============================================================================
+SUITE 3: Exact 3D Migdal-Kadanoff Droplet SG (b=2, s=4, d_eff=3, NO dAT)
+==============================================================================
+  Exactness check (G=1, 2^6=64 states): max|dm|=2.0723e-03, max|dC|=2.4815e-03
+  3D MK (b=2, s=4): theta = 0.2516 +/- 0.0016, T_c(0) = 0.8825
+  Population RG at T=0.50 < T_c(0): crossover generation g* where sigma_H(g) > sigma_K(g):
+    h=0.05: g*=7 (xi_h ~ 2^g* = 128), at g=9 sigma_K/sigma_H = 0.4829 -> 0
+    h=0.10: g*=6 (xi_h ~ 2^g* =  64), at g=9 sigma_K/sigma_H = 0.3223 -> 0
+    h=0.20: g*=4 (xi_h ~ 2^g* =  16), at g=9 sigma_K/sigma_H = 0.2230 -> 0
+    h=0.40: g*=2 (xi_h ~ 2^g* =   4), at g=9 sigma_K/sigma_H = 0.0498 -> 0
+
+  Exact 3D MK Scaling Summary (N = 38 to 149,798):
+    h=0.00: chiW_max=[20.0, 98.5, 519.2, 2808.7] @ T_W=[0.85, 0.85, 0.85, 0.85]
+            chiR_max=[20.8, 141.1, 921.5, 7175.6] @ T_R=[0.45, 0.45, 0.45, 0.45]
+            G2..5 alpha_eff(chiW)=0.798 (R^2=0.9999), G4 chi_samp/chi_R=0.02
+    h=0.10: chiW_max=[15.5, 26.1, 52.3, 72.1] @ T_W=[1.0, 1.15, 1.15, 1.15]
+            chiR_max=[8.8, 17.9, 65.7, 84.7] @ T_R=[0.45, 0.65, 0.65, 0.65]
+            G2..5 alpha_eff(chiW)=0.256 (R^2=0.9822), G4 chi_samp/chi_R=0.92
+    h=0.20: chiW_max=[12.0, 13.9, 27.0, 34.8, 43.9] @ T_W=[1.0, 1.35, 1.15, 1.0, 0.85]
+            chiR_max=[5.5, 9.1, 26.8, 26.7, 43.8] @ T_R=[0.85, 0.45, 0.65, 0.45, 0.85]
+            G2..5 alpha_eff(chiW)=0.186 (R^2=0.9432), G4 chi_samp/chi_R=0.96 | G5->G6: alpha_W=+0.112, alpha_R=+0.238
+    h=0.40: chiW_max=[5.5, 6.8, 11.4, 12.7, 17.1] @ T_W=[1.35, 1.35, 1.15, 1.35, 0.85]
+            chiR_max=[3.1, 3.9, 7.6, 12.1, 12.1] @ T_R=[1.0, 0.85, 0.45, 0.65, 1.0]
+            G2..5 alpha_eff(chiW)=0.145 (R^2=0.9429), G4 chi_samp/chi_R=1.09 | G5->G6: alpha_W=+0.144, alpha_R=+0.001
+  Monotonic apparent exponent drop alpha_eff(0, 0.1, 0.2, 0.4) = [0.798, 0.256, 0.186, 0.145]
+  [PASS] Suite 3 passed in 37.9s
+
+==============================================================================
+SUITE 4: Quantitative Audit of arXiv:2601.19192v4 (Table I, Eq. B1, Crossover)
+==============================================================================
+  Gaussian peak-width constant: c* = exp(-1/8) = 0.882497
+  Table I published c (9 rows): 0.87 (2 rows), 0.88 (7 rows) -> 8*ln(1/0.88)=1.02267
+  3D SG h=0.1 propagated eta = 2 - 3*alpha = 0.44 +/- 0.15 (Table I prints 0.4 +/- 0.1)
+  3D SG h=0.2 propagated eta = 2 - 3*alpha = 0.830 +/- 0.012 (Table I prints 0.83 +/- 0.01)
+  Internal universality tension (h=0.1 vs h=0.2): 2.59 sigma (in alpha / propagated eta), 4.28 sigma (using Table I printed eta)
+  vs 3D HS Gardner (1511.04201 / 2007.13953) (eta=-0.3200): h=0.1 -> 5.1 sigma, h=0.2 -> 95.8 sigma
+  vs 4D EA in field (1202.5593) (eta=-0.3000): h=0.1 -> 4.8 sigma, h=0.2 -> 27.1 sigma
+  vs CY17 3-loop Borel d=3 (1607.04217) (eta=-0.1300): h=0.1 -> 3.8 sigma, h=0.2 -> 80.0 sigma
+  vs T=0 Bethe M-layer O(eps) d=3 (2502.21089) (eta=-0.3125): h=0.1 -> 5.0 sigma, h=0.2 -> 95.2 sigma
+  No-dAT crossover fit (1 param c_h=4.208, eta0=-0.37): chi2=1.145 (1 d.o.f., p=0.285)
+    h=0.1: xi_h=23.39 -> alpha_eff(L=10..20)=0.5734 (pub 0.520+/-0.050), R^2=0.99647
+    h=0.2: xi_h=13.96 -> alpha_eff(L=10..20)=0.3897 (pub 0.390+/-0.004), R^2=0.98806
+    Prediction L=32..64 (h=0.2): alpha_eff drops 0.390 -> 0.072
+  Eq. (B1) audit (free spin h=0.2, T=0.35): U_exact=-0.10328, U_B1=-0.08381 (rel err=18.9%)
+  Eq. (B1) audit (4-spin Gaussian ring, h=0.4, T=0.5, 20000 samples):
+    Uniform field:  U_direct=-0.86069, U_exact(m,ql)=-0.86086 (diff=0.00017), U_B1=-0.84000 (BIAS=-0.02068)
+    Gaussian field: U_direct=-0.85150, U_B1=-0.85115 (diff=0.00035 -> exact!)
+  [PASS] Suite 4 passed
+
+==============================================================================
+SUITE 5: Shuffled-Input Permutation-Invariant Classifier Audit (2007.13953)
+==============================================================================
+  Analytic finite-box variance scaling w(N) ~ sqrt(chi_box(L; xi_max)/N) (NO transition):
+    xi_max=0.00: N<=2000 -> nu_app=0.6667 (R^2=1.00000) | N=2000..8000 -> nu_app=0.6667
+    xi_max=0.85: N<=2000 -> nu_app=0.7795 (R^2=0.99744) | N=2000..8000 -> nu_app=0.6713
+    xi_max=1.00: N<=2000 -> nu_app=0.8313 (R^2=0.99627) | N=2000..8000 -> nu_app=0.6784
+    xi_max=3.00: N<=2000 -> nu_app=1.4920 (R^2=0.99300) | N=2000..8000 -> nu_app=0.9705
+  Direct 3D periodic FFT MC check (shuffled arrays, finite xi=1.0, L=4..12): nu_MC=0.668 (R^2=0.9979, exact CLT=2/3=0.667)
+  [PASS] Suite 5 passed
+
+==============================================================================
+ALL 5 VERIFICATION SUITES PASSED (total elapsed: 44.0s)
+==============================================================================

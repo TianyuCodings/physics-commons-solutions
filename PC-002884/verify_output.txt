@@ -1,0 +1,99 @@
+==============================================================================
+VERIFICATION SUITE FOR PC-002884
+==============================================================================
+
+[1] Stress-Testing Theorems 1 & 2 on 200 Random Multi-PT EOSs + Sharpness
+  PASS: All 200 multi-PT EOS monotonicity/Rayleigh-Ritz tests, 50 integrated-violation
+        tests (Branch A & B), and exact sharpness identity verified.
+
+[2] Complete Dec 16, 2026 4-Loop N3LO pQCD (2612.26762 & 2612.27161) & abc MHO
+  2612.26762 exact 4-loop hard coeff (Nc=Nf=3): p00h = -381.9739552632, c0 = -40.8543290748
+  2612.27161 Eq. (3) (Nc=3, Nf=2):              c0 = -59.7367 +/- 0.1640
+  Nf=3 massless X=1 muB=2.6 GeV: N2LO=0.67351 -> N3LO(26762)=0.54332, N3LO(27161)=0.54340
+  Nf=3 massless X=1 muB=3.0 GeV: N2LO=0.70722 -> N3LO(26762)=0.61059, N3LO(27161)=0.61065
+  Nf=3 massless X=1 muB=4.0 GeV: N2LO=0.75779 -> N3LO(26762)=0.70147, N3LO(27161)=0.70151
+  abc MHO Nf=3 N3LO muB=3.0 GeV: med=0.6718, 68%=[0.5845,0.7247], 95%=[0.4325,0.8444]
+  abc MHO Nf=3 N3LO muB=5.0 GeV: med=0.7604, 68%=[0.7184,0.7892], 95%=[0.6763,0.8527]
+
+[3] Zero-Strangeness N_c = 3 QCD (n_s = 0, mu_u = mu_d = mu_B/3, mu_s = 0)
+  [3a] Exact asymptotic-freedom ceiling: n_B/mu_B^3 <= 2.501758e-03, P_B/mu_B^4 <= 6.254394e-04
+    Hebeler 1303.4662 SNM (K=236) : n_crit(anchor)=1.83 n0, n_crit(RR)=2.31 n0, @2n0 ratio=1.0521, I_int>=0.0508
+    Empirical K0=220 Q0=-400      : n_crit(anchor)=1.77 n0, n_crit(RR)=2.14 n0, @2n0 ratio=1.0873, I_int>=0.0837
+    Empirical K0=240 Q0=-400      : n_crit(anchor)=1.80 n0, n_crit(RR)=2.22 n0, @2n0 ratio=1.0687, I_int>=0.0665
+    Empirical K0=240 Q0=-300      : n_crit(anchor)=1.82 n0, n_crit(RR)=2.29 n0, @2n0 ratio=1.0546, I_int>=0.0532
+    Empirical K0=240 Q0=-200      : n_crit(anchor)=1.85 n0, n_crit(RR)=2.38 n0, @2n0 ratio=1.0407, I_int>=0.0399
+    Empirical K0=240 Q0=+0        : n_crit(anchor)=1.93 n0, n_crit(RR)=2.85 n0, @2n0 ratio=1.0137, I_int>=0.0136
+    Empirical K0=260 Q0=-300      : n_crit(anchor)=1.87 n0, n_crit(RR)=2.41 n0, @2n0 ratio=1.0368, I_int>=0.0362
+  [3b] Continuum N_f = 2+1 Lattice QCD (2406.09273) + Exact Cohen Inequality
+    Emp Sat n0=0.164 (1.00 n0)        | Lat KK: med=0.3077 [5%=0.2899,16%=0.2961] P(>1/3)=0.045 | Phi=0.3077 (5%=0.2899) | GP=0.3204 (+2s=0.3184)
+    Drischler L=500 n=0.19 (1.19 n0)  | Lat KK: med=0.3165 [5%=0.2976,16%=0.3042] P(>1/3)=0.132 | Phi=0.3146 (5%=0.2959) | GP=0.3249 (+2s=0.3230)
+    Drischler L=500 n=0.21 (1.31 n0)  | Lat KK: med=0.3230 [5%=0.3032,16%=0.3100] P(>1/3)=0.243 | Phi=0.3192 (5%=0.2998) | GP=0.3282 (+2s=0.3262)
+    Emp SNM K0=240 n=0.28 (1.75 n0)   | Lat KK: med=0.3378 [5%=0.3157,16%=0.3233] P(>1/3)=0.605 | Phi=0.3302 (5%=0.3092) | GP=0.3354 (+2s=0.3332)
+    Emp SNM K0=240 n=0.32 (2.00 n0)   | Lat KK: med=0.3432 [5%=0.3199,16%=0.3279] P(>1/3)=0.728 | Phi=0.3348 (5%=0.3129) | GP=0.3383 (+2s=0.3356)
+    (Raw publish_data.h5 cross-check: EXACT match to embedded quantiles.)
+  [3c] Complete Dec 2026 N3LO N_f = 2 pQCD + Published Tabulated Drischler N3LO chiEFT (1.31 n0)
+    Nf=2 (FLAG) muH=3.0 X=1: N3LO KK=0.3566 (N2LO=0.3417), Phi=0.3499, I_int>=0.1809
+    Nf=2 (FLAG) muH=3.0 X=2: N3LO KK=0.3418 (N2LO=0.3324), Phi=0.3356, I_int>=0.0689
+    abc MHO Nf=2 N3LO muH=3.0: cs2_B=0.3481 (68%=[0.3397,0.3644]), P_KK(>1/3)=0.9330, P_Phi(>1/3)=0.8457
+    Nf=2 (FLAG) muH=4.0 X=1: N3LO KK=0.3408 (N2LO=0.3348), Phi=0.3361, I_int>=0.0796
+    Nf=2 (FLAG) muH=4.0 X=2: N3LO KK=0.3350 (N2LO=0.3302), Phi=0.3304, I_int>=0.0182
+    abc MHO Nf=2 N3LO muH=4.0: cs2_B=0.3386 (68%=[0.3344,0.3454]), P_KK(>1/3)=0.8883, P_Phi(>1/3)=0.5454
+    BUQEYE GP chiEFT UQ (2000 draws, muH=3.0 X=2): cs2_B=0.3417 [5%=0.3379], P(>1/3)=1.0000
+    2SC minimax (FLAG Nf=2 as=0.2710, X=1, sig=-0.23): min_D cs2=0.3422 @D=115 MeV
+    2SC minimax (FLAG Nf=2 as=0.2710, X=1, sig=+0.00): min_D cs2=0.3398 @D=125 MeV
+    2SC minimax (FLAG Nf=2 as=0.2710, X=1, sig=+0.45): min_D cs2=0.3336 @D=150 MeV
+    2SC minimax (Phys Nf=2+1 as=0.2994, X=1, sig=-0.23): min_D cs2=0.3489 @D=135 MeV
+    2SC minimax (Phys Nf=2+1 as=0.2994, X=1, sig=+0.00): min_D cs2=0.3457 @D=145 MeV
+    2SC minimax (Phys Nf=2+1 as=0.2994, X=1, sig=+0.45): min_D cs2=0.3358 @D=175 MeV
+    2SC minimax (Phys Nf=2+1 as=0.2994, X=2, sig=-0.23): min_D cs2=0.3396 @D=100 MeV
+    2SC minimax (Phys Nf=2+1 as=0.2994, X=2, sig=+0.00): min_D cs2=0.3384 @D=110 MeV
+    2SC minimax (Phys Nf=2+1 as=0.2994, X=2, sig=+0.45): min_D cs2=0.3342 @D=130 MeV
+    Vuorinen N2LO sea check (muB=3.0, X=1): FLAG Nf=2=0.73454 > Nf=2+1(mu_s=0)=0.70525
+    Vuorinen N2LO sea check (muB=3.0, X=2): FLAG Nf=2=0.79232 > Nf=2+1(mu_s=0)=0.77130
+
+[4] Full Three-Flavor mu_S = 0 QCD (Dec 2026 N3LO + m_s + NLO CFL Pairing)
+  [4a] High-Density CFL Trace-Anomaly Threshold Delta_crit^(A) vs Local Delta_crit^(loc):
+    muH=2.6 X=1 sig=-0.23: D_crit(0)= 70.4 MeV, D_crit(on)= 65.1 MeV, D_loc=104.1 MeV (ratio=0.676)
+    muH=2.6 X=1 sig=+0.00: D_crit(0)= 78.1 MeV, D_crit(on)= 72.0 MeV, D_loc=101.3 MeV (ratio=0.771)
+    muH=2.6 X=1 sig=+0.45: D_crit(0)=105.3 MeV, D_crit(on)= 96.0 MeV, D_loc=113.5 MeV (ratio=0.928)
+    muH=2.6 X=2 sig=-0.23: D_crit(0)= 58.7 MeV, D_crit(on)= 49.2 MeV, D_loc= 86.9 MeV (ratio=0.676)
+    muH=2.6 X=2 sig=+0.00: D_crit(0)= 65.1 MeV, D_crit(on)= 54.4 MeV, D_loc= 84.6 MeV (ratio=0.770)
+    muH=2.6 X=2 sig=+0.45: D_crit(0)= 87.9 MeV, D_crit(on)= 72.5 MeV, D_loc= 94.8 MeV (ratio=0.927)
+    muH=3.0 X=1 sig=-0.23: D_crit(0)= 74.4 MeV, D_crit(on)= 70.2 MeV, D_loc=110.8 MeV (ratio=0.672)
+    muH=3.0 X=1 sig=+0.00: D_crit(0)= 82.5 MeV, D_crit(on)= 77.7 MeV, D_loc=107.8 MeV (ratio=0.765)
+    muH=3.0 X=1 sig=+0.45: D_crit(0)=111.3 MeV, D_crit(on)=104.0 MeV, D_loc=120.8 MeV (ratio=0.922)
+    muH=3.0 X=2 sig=-0.23: D_crit(0)= 63.1 MeV, D_crit(on)= 56.1 MeV, D_loc= 94.2 MeV (ratio=0.670)
+    muH=3.0 X=2 sig=+0.00: D_crit(0)= 70.0 MeV, D_crit(on)= 62.1 MeV, D_loc= 91.7 MeV (ratio=0.763)
+    muH=3.0 X=2 sig=+0.45: D_crit(0)= 94.4 MeV, D_crit(on)= 83.2 MeV, D_loc=102.7 MeV (ratio=0.919)
+    muH=4.0 X=1 sig=+0.00: D_crit(0)= 94.4 MeV, D_crit(on)= 91.6 MeV, D_loc=124.9 MeV (ratio=0.756)
+    muH=4.0 X=2 sig=+0.00: D_crit(0)= 82.2 MeV, D_crit(on)= 78.1 MeV, D_loc=109.3 MeV (ratio=0.752)
+    Sub-conformal-local / super-conformal-global example (muH=2.6, X=1, sig=-0.23, D=100 MeV):
+      cs2_loc=0.3304 < 1/3, YET p/eps=0.3811 > 1/3 (Delta=-0.0478), I_int>=0.0987 (0.1147 w/ onset)
+  [4b] Updated Komoltsev-Kurkela (Unpaired) & Two-Sided CFL Gap Window [D_B, D_A]:
+    Hebeler 1.1n0 soft      muH=2.6 X=1 | D=0 N3LO=0.2957 (N2LO=0.3189) | sig=-0.23:[0.0,64.3]  sig=0:[0.0,71.0]  sig=+0.45:[0.0,94.4]
+    Hebeler 1.1n0 soft      muH=2.6 X=2 | D=0 N3LO=0.3160 (N2LO=0.3297) | sig=-0.23:[0.0,47.5]  sig=0:[0.0,52.5]  sig=+0.45:[0.0,69.7]
+    Hebeler 1.1n0 soft      muH=3.0 X=1 | D=0 N3LO=0.2995 (N2LO=0.3208) | sig=-0.23:[0.0,69.4]  sig=0:[0.0,76.9]  sig=+0.45:[0.0,102.8]
+    Hebeler 1.1n0 soft      muH=3.0 X=2 | D=0 N3LO=0.3179 (N2LO=0.3284) | sig=-0.23:[0.0,54.8]  sig=0:[0.0,60.7]  sig=+0.45:[0.0,81.2]
+    Drischler L=500 1.31n0  muH=2.6 X=1 | D=0 N3LO=0.3318 (N2LO=0.3180) | sig=-0.23:[0.0,65.0]  sig=0:[0.0,71.9]  sig=+0.45:[0.0,95.8]
+    Drischler L=500 1.31n0  muH=2.6 X=2 | D=0 N3LO=0.3151 (N2LO=0.3287) | sig=-0.23:[0.0,49.0]  sig=0:[0.0,54.2]  sig=+0.45:[0.0,72.1]
+    Drischler L=500 1.31n0  muH=3.0 X=1 | D=0 N3LO=0.3181 (N2LO=0.3203) | sig=-0.23:[0.0,70.1]  sig=0:[0.0,77.6]  sig=+0.45:[0.0,103.9]
+    Drischler L=500 1.31n0  muH=3.0 X=2 | D=0 N3LO=0.3174 (N2LO=0.3278) | sig=-0.23:[0.0,55.9]  sig=0:[0.0,61.9]  sig=+0.45:[0.0,82.9]
+    Emp SNM 2.0n0 (K=240)   muH=2.6 X=1 | D=0 N3LO=0.3733 (N2LO=0.3352) | sig=-0.23:CLOSED      sig=0:CLOSED      sig=+0.45:[77.7,95.3]
+    Emp SNM 2.0n0 (K=240)   muH=2.6 X=2 | D=0 N3LO=0.3336 (N2LO=0.3289) | sig=-0.23:[8.8,48.6]  sig=0:[8.8,53.7]  sig=+0.45:[8.8,71.3]
+    Emp SNM 2.0n0 (K=240)   muH=3.0 X=1 | D=0 N3LO=0.3482 (N2LO=0.3285) | sig=-0.23:[65.9,70.0] sig=0:[65.9,77.4] sig=+0.45:[65.9,103.5]
+    Emp SNM 2.0n0 (K=240)   muH=3.0 X=2 | D=0 N3LO=0.3279 (N2LO=0.3280) | sig=-0.23:[0.0,55.6]  sig=0:[0.0,61.5]  sig=+0.45:[0.0,82.2]
+    Verified closed-window minimax (2.0n0, muH=2.6, X=1, sig=-0.23): min_D cs2 = 0.3408 > 1/3
+    Verified closed-window minimax (2.0n0, muH=2.6, X=1, sig=+0.00): min_D cs2 = 0.3374 > 1/3
+
+[5] Astrophysical Neutron Stars: Conformal (cs^2 <= 1/3) TOV + GW170817 + N3LO/CFL
+  Hebeler 1.1n0 SOFT  (no pQCD)   : M_max=2.3964 M_sun (R=13.66 km), R_1.4=13.96 km, Lambda_1.4=1178.4
+  Hebeler 1.1n0 STIFF (no pQCD)   : M_max=2.4238 M_sun (R=13.86 km), R_1.4=14.30 km, Lambda_1.4=1273.4
+  Hebeler 2.0n0 SOFT  (no pQCD)   : M_max=1.7829 M_sun (R=10.34 km), R_1.4=11.05 km, Lambda_1.4= 243.6
+  Hebeler 2.0n0 INTER (no pQCD)   : M_max=1.9705 M_sun (R=11.45 km), R_1.4=12.28 km, Lambda_1.4= 467.6
+  Hebeler 1.1n0 STIFF + N3LO(2.6, X=2, D= 0 MeV): M_max(KK env)=2.4234 M_sun (Pc_tr=173.2 MeV/fm^3, mu_c=1.458 GeV)
+  Hebeler 1.1n0 STIFF + N3LO(2.6, X=2, D=50 MeV): M_max(KK env)=1.9342 M_sun (Pc_tr=15.6 MeV/fm^3, mu_c=1.040 GeV)
+  Hebeler 1.1n0 STIFF + N3LO(2.6, X=2, D=80 MeV): INFEASIBLE (cs2_min=0.3560 > 1/3)
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 16.9s (exit code 0).
+==============================================================================

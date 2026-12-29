@@ -1,0 +1,83 @@
+==============================================================================
+SUITE 1: Theorem 1 (Birkhoff Posets, 6-pt Loop Obstruction, 2->3 r=1)
+==============================================================================
+  [1A] 2->2 (min)    :  1 maximal cones, loop-rank histogram = {0: 1}
+  [1A] 2->3 (min)    :  3 maximal cones, loop-rank histogram = {0: 3}
+  [1A] 2->4 (min)    :  9 maximal cones, loop-rank histogram = {1: 6, 0: 3}
+  [1A] 2->5 (min)    : 40 maximal cones, loop-rank histogram = {2: 10, 0: 30}
+  [1A] 3->3 (min)    :  9 maximal cones, loop-rank histogram = {0: 9}
+  [1A] 3->3 (+1 mix) :  9 maximal cones, loop-rank histogram = {1: 1, 0: 8}
+  [1A] 3->3 (+9 mix) :  9 maximal cones, loop-rank histogram = {1: 9}
+  [1B] Exact 6-pt diamond witness gap = -37/26 = -1.423077 < 0 (all 4 channels in V^+)
+  [1B] Explicit D=4 massive on-shell realization (p_j . q_j = 0 for all j=1..6): PASS
+  [1B] D=2 exact equality of loop dual cone and channel-cut cone (200 random tests): PASS
+  [1C] Exact non-negative polynomial identity for D1*D2*D3*P(w) (500 random checks): PASS
+  [1C] Symmetric threshold w=3/2 (v=1/2) & collinear/D=2 identity P(w)=1: PASS
+  [1C] 2->3 primal feasibility vs P(w)<0 (28 r=1, 32 r=3): 0 mismatches
+
+==============================================================================
+SUITE 2: Theorem 2 (n-Point JLD Cut-Plane Domain & 2->2 Crossing Envelope)
+==============================================================================
+  [2A] 2->2 equal (t=-1)       : mu_exact=0.881966, mu_num=0.881966, xi0= -1.250 -> xi_JLD= -0.472
+  [2A] 2->2 pi-N (t=-5)        : mu_exact=0.907357, mu_num=0.907357, xi0= -2.250 -> xi_JLD= -1.427
+  [2A] 2->2 4-mass unequal     : mu_exact=1.422604, mu_num=1.422604, xi0= -3.247 -> xi_JLD= -1.223
+  [2A] 2->3 B3C4D5<-A1B2 (a)   : mu_exact=1.714717, mu_num=1.714717, xi0= -4.125 -> xi_JLD= -1.185
+  [2A] 2->3 B3C4D5<-A1B2 (b)   : mu_exact=0.445475, mu_num=0.445475, xi0= -4.500 -> xi_JLD= -4.302
+  [2A] 2->3 unequal m2!=m3     : mu_exact=1.697655, mu_num=1.697655, xi0= -5.038 -> xi_JLD= -2.156
+  [2A] 3->3 equal (sA=5,sD=6)  : mu_exact=1.086044, mu_num=1.086044, xi0= -1.250 -> xi_JLD= -0.071
+  [2B] Elastic 2->2 crossing bridge comparison (JLD vs retarded-tube xi_0):
+       equal (M=m=1)    t= -1.00: |xi_0|=1.2500, |xi_JLD|=0.4721, bridge shrink=0.6146x
+       equal (M=m=1)    t= -0.01: |xi_0|=1.0025, |xi_JLD|=0.0050, bridge shrink=0.0706x
+       pi-N (M=6.7,m=1) t= -1.00: |xi_0|=1.2500, |xi_JLD|=0.2869, bridge shrink=0.4791x
+       pi-N (M=6.7,m=1) t= -0.01: |xi_0|=1.0025, |xi_JLD|=0.0029, bridge shrink=0.0535x
+  [2B] Exact closed-form elastic JLD identity & O(|t|^{1/2}) forward bridge limit: PASS
+
+==============================================================================
+SUITE 3: Theorem 3 (Unequal-Mass MacDowell-Circle Boundary & Odd-D Z^N)
+==============================================================================
+  [3A] Phase I  (mu=1.5 < 2m1=2): t=0 exact max||s|-R|=2.66e-15, t=-1 shrinks 0.389->0.330 (n=40->80), angles=[0.02,3.05], real in [5.032,12.718]
+  [3A] Phase II (2m1 < mu=4 < 2m2): open arc |phi| in [1.318,3.058] (exact phi_*=1.318), t=0 max||s|-R|=1.78e-15, t=-1 max=0.205
+  [3A] Phase III (mu=7 > 2m2=6)  : 0 circle roots, clean negative real gap (-26.593, -2.407)
+  [3A] Equal-mass limit m2->m1=1 : max s=1.7500 == 4m^2-mu^2=1.7500: PASS
+  [3B] Odd D=3, N=4: Z^N group err=6.67e-16, S^(n) err=3.36e-16, Herm(off)=6.67e-16, Herm(cut)=1.43e-14, cont=1.47e-14
+  [3B] Odd D=5, N=4: Z^N group err=4.46e-16, S^(n) err=1.11e-16, Herm(off)=6.67e-16, Herm(cut)=3.22e-14, cont=3.25e-14
+  [3B] Zero-to-Pole-Tower theorem (D=3 CDL zero at s0=6.0):
+       n=  10: s_n=5.929698-0.674916i, pred=6.000000-0.653197i, |diff|*n^2=7.3580
+       n=  50: s_n=5.997347-0.131867i, pred=6.000000-0.130639i, |diff|*n^2=7.3071
+       n= 200: s_n=5.999837-0.032740i, pred=6.000000-0.032660i, |diff|*n^2=7.2869
+       n= -50: s_n=5.997347+0.131867i, pred=6.000000+0.130639i, |diff|*n^2=7.3071
+  [3B] Odd-D Fredholm large-ellipse semi-major axis: 3.500000 == 2*x0^2-1 = 3.500000: PASS
+
+==============================================================================
+SUITE 4: Theorem 4 (1PI Weighted Resistance <= W^2/12 & Crossing Bounds)
+==============================================================================
+  [4A] Exact ear-cancellation identity AB - sum w_r w_s (t_s-t_r)^2 == W_P sum w_r t_r(1-t_r): PASS
+  [4A] 1-loop cycle C_n exact saturation (n^2-1)/12 < n^2/12 (n=3..20): PASS
+  [4A] Figure-8 cactus (2x C4) : adversarial max Sigma/(W^2) = 0.067055 <= 1/12 = 0.083333
+  [4A] 3-cycle chain cactus    : adversarial max Sigma/(W^2) = 0.068587 <= 1/12 = 0.083333
+  [4A] Theta(3,3,3)            : adversarial max Sigma/(W^2) = 0.062765 <= 1/12 = 0.083333
+  [4A] Parallel digon+tail     : adversarial max Sigma/(W^2) = 0.070312 <= 1/12 = 0.083333
+  [4A] K_4                     : adversarial max Sigma/(W^2) = 0.031250 <= 1/12 = 0.083333
+  [4A] Subdivided K_4          : adversarial max Sigma/(W^2) = 0.062407 <= 1/12 = 0.083333
+  [4A] Triangular prism        : adversarial max Sigma/(W^2) = 0.030161 <= 1/12 = 0.083333
+  [4A] K_{3,3}                 : adversarial max Sigma/(W^2) = 0.028507 <= 1/12 = 0.083333
+  [4A] Petersen graph          : adversarial max Sigma/(W^2) = 0.028261 <= 1/12 = 0.083333
+  [4A] 1000 random 1PI multigraph evaluations (L=2..6, cacti+multiedges): max = 0.065350 <= 0.083333: PASS
+  [4B] Equal-mass all-loop crossing bounds m_e / M (Ours vs Mizera 2101.08266):
+       n= 4: Mizera=0.70711, Ours=0.66667 (ratio=0.9428)
+       n= 5: Mizera=0.79057, Ours=0.72169 (ratio=0.9129)
+       n= 6: Mizera=0.86603, Ours=0.77460 (ratio=0.8944)
+       n= 7: Mizera=0.93541, Ours=0.82496 (ratio=0.8819)
+       n= 8: Mizera=1.00000, Ours=0.87287 (ratio=0.8729) <-- NEW (m_e >= M proved!)
+       n= 9: Mizera=1.06066, Ours=0.91856 (ratio=0.8660) <-- NEW (m_e >= M proved!)
+       n=10: Mizera=1.11803, Ours=0.96225 (ratio=0.8607) <-- NEW (m_e >= M proved!)
+       n=11: Mizera=1.17260, Ours=1.00416 (ratio=0.8563) <-- 11-gon limit
+       Unequal M=[1.99, 1, 1, 1, 1]: Mizera=1.57323, Ours=0.99875 (Regime B (2-Star), ratio=0.6348)
+       Unequal M=[3.0, 1, 1, 1, 1]: Mizera=2.37171, Ours=1.50000 (Regime A, ratio=0.6325)
+       Unequal M=[2.5, 2.0, 1.5, 1.0, 1.0]: Mizera=1.97642, Ours=1.39058 (Regime B (2-Star), ratio=0.7036)
+  [4B] Exact 1-loop n-gon lower bound sqrt((n+1)/12)*M & bubble floor M_1/2 verified (n=10 is exact sharp limit for m_e>=M): PASS
+  [4B] 985 random unequal-mass spectra + PSD Gram checks: ALL beat Mizera (worst ratio=0.8393): PASS
+
+==============================================================================
+ALL 4 VERIFICATION SUITES PASSED CLEANLY IN 3.25 s
+==============================================================================

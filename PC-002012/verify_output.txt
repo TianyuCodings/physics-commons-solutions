@@ -1,0 +1,104 @@
+===============================================================================================
+SECTION A: EXACT 1-LOOP MIXING-SLOPE IDENTITY & CK-SYMMETRY VERIFICATION
+===============================================================================================
+1-loop mixing-slope identity check at (T=40.0, mu=320.0, M=180.0 MeV):
+  Finite-q slope d(Gamma_{M,mu~})/dq^2|_0 = -0.03891983
+  Identity (Om_MMmu~ - Om_Mmu~/M)/(12 M)    = -0.03891952  (rel err = 7.84e-06)
+
+===============================================================================================
+SECTION B: 2f NJL_V & PNJL_V (1809.10066 PV, m_pi=135 MeV) COUPLED-CHANNEL CEP STABILITY
+===============================================================================================
+B1. Pure 2f NJL_V (PV, m=10 MeV -> m_pi=135 MeV):
+  GV/GS |  T_CEP | muB_CEP |   M_CEP |  H_MM(0) |    Z_sig0 |     dZ_w0 |    Z_crit | Z_crit(dyn) |     q* |  minG_eff
+   0.00 |  35.67 |  957.50 | 183.440 |     +0.0 |  +0.00000 |  +0.00000 |  +0.00000 |    +0.00000 |    0.0 |     +0.00
+   0.05 |  26.39 |  984.98 | 192.470 |   -902.2 |  -0.00263 |  -0.00235 |  -0.00498 |    -0.00638 |  125.6 |    -39.55
+   0.10 |  11.85 | 1010.20 | 204.550 |  -1935.5 |  -0.00485 |  -0.00463 |  -0.00948 |    -0.01233 |  180.9 |   -157.78
+
+B2. 2f PNJL_V (PV + Ratti Polyakov potential, T0 = 210 & 270 MeV) — 4x4 CK-symmetric CEP stability:
+  CK-symmetry check ||C G^*(q=100) C - G(q=100)||_max = 0.00e+00  [C = diag(+1,+1,-1,-1)]
+  --- T0 = 210 MeV ---
+  GV/GS |  T_CEP | muB_CEP |  H_MM(0) |    Z_sig0 |    dZ_Pol |     dZ_w0 |    Z_crit
+   0.00 |  78.18 |  944.04 |   +525.3 |  +0.00541 |  +0.00010 |  +0.00000 |  +0.00551
+   0.02 |  71.16 |  959.19 |    +59.7 |  +0.00337 |  -0.00008 |  -0.00105 |  +0.00223
+   0.05 |  59.41 |  979.90 |   -652.4 |  +0.00037 |  -0.00023 |  -0.00250 |  -0.00237
+   0.08 |  44.53 |  998.47 |  -1389.5 |  -0.00255 |  -0.00022 |  -0.00382 |  -0.00659
+  Exact thresholds (T0=210): GV_crit/GS = 0.03427 (Za=0: 0.02993, Za=1: 0.04646, dyn: 0.02876) < GV_unmix/GS = 0.05375
+  --- T0 = 270 MeV ---
+  GV/GS |  T_CEP | muB_CEP |  H_MM(0) |    Z_sig0 |    dZ_Pol |     dZ_w0 |    Z_crit
+   0.00 |  88.21 |  946.23 |   +410.1 |  +0.00411 |  -0.00020 |  +0.00000 |  +0.00391
+   0.02 |  80.14 |  960.81 |    -31.5 |  +0.00227 |  -0.00027 |  -0.00101 |  +0.00099
+   0.05 |  66.61 |  980.82 |   -711.0 |  -0.00040 |  -0.00030 |  -0.00244 |  -0.00314
+   0.08 |  49.42 |  998.86 |  -1419.5 |  -0.00296 |  -0.00021 |  -0.00378 |  -0.00695
+  Exact thresholds (T0=270): GV_crit/GS = 0.02696 (Za=0: 0.02457, Za=1: 0.03476, dyn: 0.02233) < GV_unmix/GS = 0.04541
+  Window witness (T0=210, GV/GS=0.05): unmixed Z_sig0 = +0.00037 > 0, YET min_q Gamma_eff = -9.31 < 0 at q* = 88.5 MeV!
+
+===============================================================================================
+SECTION C: 2f PQM_V (2308.16244) & 2+1f PQM (2504.18874) BENCHMARKS
+===============================================================================================
+C1. 2f PQM_V (Haensch-Rennecke-von Smekal, 2308.16244) — 4x4 finite-q CEP decomposition:
+   h_w |  T_CEP | muB_CEP |   H_ss(0) |   Z_sig0 |   dZ_Pol |    dZ_w0 |   Z_crit
+   0.0 |  80.64 |  872.96 |   +4174.3 |  +0.9899 |  +0.0176 |  +0.0000 |  +1.0075
+   1.0 |  60.14 |  905.96 |   -9165.9 |  +0.9681 |  +0.0047 |  -0.0624 |  +0.9104
+       Reproduced 2308.16244 CEP = (60.14, 905.96) MeV, |e_crit|_1 = (0.811, 0.078, 0.003, 0.108) [published: (0.82, 0.07, 0.003, 0.11)]
+   1.5 |  24.06 |  936.94 |  -26429.0 |  +0.9649 |  -0.0006 |  -0.1348 |  +0.8294
+
+C2. 2+1f PQM (Cao, 2504.18874):
+  SU(3) unitarity audit at Cao (89, 635) MeV (T0(635)=53.63 MeV): unconstrained L = 1.1996 > 1!
+  2+1f (sig_l, sig_s) CEP (L=1): (65.14, 688.32) MeV, Z_l0 = +1.0916, dZ_s = +0.0413 > 0 (C-even strange stabilization!)
+
+===============================================================================================
+SECTION D: HIGH-GV SURVIVAL & SCALAR-TO-PION INSTABILITY INVERSION (PNJL_V, T0=210, m_pi=135)
+===============================================================================================
+  T=10.0 MeV, mu_eff=330 MeV (M=103.84 MeV): minG_pi = -282.69 at q_pi*=441.0 MeV (GV-independent!)
+    GV/GS=0.00: minG_sig=-1415.77 (q*=419.8);  GV/GS=0.20 (no hom. CEP): G_eff(0)=+3860.9 > 0, minG_sig=-482.60 < 0!
+    EXACT THRESHOLDS: GV_inv/GS = 0.25465 (pion overtakes scalar),  GV_quench/GS = 0.34157 (scalar fully quenched!)
+    Baym et al. (1707.04966) window: GV/GS=0.50 -> minG_sig=+427.63 > 0; GV/GS=1.00 -> minG_sig=+1322.31 > 0 (ONLY pion unstable!)
+  T=25.0 MeV, mu_eff=330 MeV (M=99.83 MeV): minG_pi = -101.51 at q_pi*=439.5 MeV (GV-independent!)
+    GV/GS=0.00: minG_sig=-1158.56 (q*=420.1);  GV/GS=0.20 (no hom. CEP): G_eff(0)=+4098.5 > 0, minG_sig=-287.75 < 0!
+    EXACT THRESHOLDS: GV_inv/GS = 0.25466 (pion overtakes scalar),  GV_quench/GS = 0.28674 (scalar fully quenched!)
+    Baym et al. (1707.04966) window: GV/GS=0.50 -> minG_sig=+559.17 > 0; GV/GS=1.00 -> minG_sig=+1388.71 > 0 (ONLY pion unstable!)
+
+===============================================================================================
+SECTION E: CRYSTAL COMBINATORICS & EXACT 3D BRAZOVSKII-HARTREE FLUCTUATION BOUNDS
+===============================================================================================
+E1. Exact single-shell crystal combinatorics (<chi^2>=A^2, <chi^3>=c3 A^3, <chi^4>=c4 A^4):
+  1D Stripe  (m=1): c3 = 0.000000, c4 = 1.5000, R_mf = 0.000000, Q^2/q*^2 weights = {0: 1.0, 4: 0.5}
+  2D Square  (m=2): c3 = 0.000000, c4 = 2.2500, R_mf = 0.000000, Q^2/q*^2 weights = {0: 1.0, 2: 1.0, 4: 0.25}
+  2D Hex     (m=3): c3 = 0.816497, c4 = 2.5000, R_mf = 0.088889, Q^2/q*^2 weights = {0: 1.0, 1: 0.6667, 3: 0.6667, 4: 0.1667}
+  3D Cubic   (m=3): c3 = 0.000000, c4 = 2.5000, R_mf = 0.000000, Q^2/q*^2 weights = {0: 1.0, 2: 1.3333, 4: 0.1667}
+  3D BCC     (m=6): c3 = 1.154701, c4 = 3.7500, R_mf = 0.118519, Q^2/q*^2 weights = {0: 1.0, 1: 1.3333, 2: 0.6667, 3: 0.6667, 4: 0.0833}
+
+E2. Exact closed-form 3D moat integrals (kap=1/600^2, q0=200, r=2500):
+  I3_exact = 2.025711711353e+02, I3_quad = 2.025711711353e+02 (rel err = 1.40e-16)
+  dF3/dr vs (1/2) I3_exact: rel err = 2.71e-09
+
+E3. Exact universal 3D Brazovskii-Hartree multicritical thresholds (alpha = r_bare/r_B, g = |g3|/sqrt(lam r_B)):
+  1D Stripe (g=0):     alpha_c   = -2.03080992   [classic Brazovskii 1975 benchmark]
+  2D Hex    (g=0):     alpha_c   = -3.43318446
+  2D Hex = 1D Stripe:  g_Hex/1D  = 0.56412484  (at alpha = -2.030810)
+  3D BCC = 1D Stripe:  g_BCC/1D  = 0.78130331  (at alpha = -2.030810)
+  3D BCC = 2D Hex:     g_BCC/Hex = 1.40893777  (at alpha = -1.129784)
+  3D BCC hits alpha=0: g_BCC(0)  = 2.61968778  (2D Hex: g_Hex(0) = 2.92194023)
+
+E4. Microscopic PNJL_V CEP (T0=210, GV/GS=0.08, T=44.53, muB=998.47 MeV):
+  q0 = 148.64 MeV, r_bare = -73.60 MeV^2, kappa = 1.543e-07 MeV^-2, lam_eff = 1.0073
+  r_B = 7698.1 MeV^2 => |r_bare|/r_B = 0.00956 << 2.0308 (fluctuations 212x stronger!), r0 = 15081.2 MeV^2 > 0
+
+E5. Published fRG-QCD moat parameters (2412.15949 / 2512.20510: T = 105 MeV, p_M = 200 MeV):
+    lam | M_moat | sqrt(r_B) | sqrt(|rc_1D|) | rc/rB(ex) | sqrt(r0)@0 | sqrt(r0)@O(4)pi
+   10.0 |    400 |     149.5 |         221.2 |   -2.1885 |      158.9 |           199.6
+   10.0 |    600 |     171.1 |         263.6 |   -2.3726 |      192.6 |           246.3
+   10.0 |    800 |     188.4 |         302.4 |   -2.5772 |      223.5 |           288.6
+   30.0 |    400 |     215.6 |         327.1 |   -2.3010 |      237.6 |           304.5
+   30.0 |    600 |     246.8 |         395.4 |   -2.5664 |      292.1 |           378.8
+   30.0 |    800 |     271.7 |         457.8 |   -2.8397 |      341.6 |           445.5
+   60.0 |    400 |     271.7 |         420.8 |   -2.3986 |      307.9 |           397.8
+   60.0 |    600 |     311.0 |         513.1 |   -2.7219 |      381.4 |           497.2
+   60.0 |    800 |     342.3 |         597.0 |   -3.0421 |      447.7 |           585.9
+  120.0 |    400 |     342.3 |         543.3 |   -2.5196 |      400.5 |           520.4
+  120.0 |    600 |     391.8 |         667.9 |   -2.9051 |      499.2 |           653.1
+  120.0 |    800 |     431.3 |         780.4 |   -3.2748 |      587.6 |           770.9
+
+===============================================================================================
+ALL PC-002012 VERIFICATION CHECKS PASSED SUCCESSFULLY in 9.06s!
+===============================================================================================

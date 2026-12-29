@@ -1,0 +1,72 @@
+==================================================================================
+  PC-002755 AB INITIO VERIFICATION SUITE (Li-like 229Th87+ 1s^2 2p_{1/2} NHM)
+==================================================================================
+
+[SUITE 1] One-Electron Dirac FNS & Bohr-Weisskopf Benchmarks
+  121Sb: delta=0.00169 (pub 0.00169), eps_sph=0.00054 (pub 0.00054), eps_WS=0.00049 (pub 0.00049)
+  207Pb: delta=0.03028 (pub 0.03028), eps_sph=0.00581 (pub 0.00581), eps(2p/1s)=0.2871 (Oreshkina08: 0.287)
+  209Bi: delta=0.03320 (pub 0.03320), eps_sph=0.00623 (pub 0.00623), eps(2p/1s)=0.2944 (Oreshkina08: 0.295)
+  -> PASS (Glazov 2019 Table I & Oreshkina 2008 BW ratios reproduced to 5 digits / 0.1%)
+
+[SUITE 2] Full-QED One-Photon Exchange & Gauge Invariance Benchmarks
+  207Pb79+ Li 2s: X0=2.3976198 (Kosheleva20: 2.3976065)
+                  X1_Feyn=-0.0859004, X1_Coul=-0.0859004 (Kosheleva20: -0.0858995, gauge diff=1.5e-13)
+                  X_DHF+RPA+QEDret=2.3124589 (Kosheleva20 full QED: 2.3124352, rel diff=+0.0010%)
+  209Bi78+ B 2p1/2: B_NS=-20.49857 (Oreshkina08: -20.49, gauge diff=4.9e-07)
+                    C/Z^2=+0.007847 (Glazov19 CI-DFS: +0.00850(189))
+
+[SUITE 3] Ab Initio 229Th (Z=90, rms=5.7557 fm) DHF+Breit+RPA+QED_OPE+RMBPT2+BW
+  Target Li 2p1/2 QED OPE gauge check: X1_Feyn=-0.2288003, X1_Coul=-0.2288003 (diff=9.3e-11)
+  Target Li 2p1/2 Breit & Neg-Cont check: X_DHF(C+B)=2.861263, X_RPA(C)=2.898131, X_RPA(C+B)=2.883501
+    Breit shift = -0.014630 (-0.507%), Neg-continuum shift = -0.003222 (-0.112%)
+  Benchmark Zheng (2026) Table S3: Li 2s T^(0)_RPA(C+B) = 81857.08 GHz/mu_N (pub 81845.91, diff +0.014%)
+  RMBPT2 (l_max=5): Li 2s dX_nonRPA=+0.000115 (+0.0040%), Li 2p dX_nonRPA=+0.000313 (+0.0109%)
+  RMBPT2 DCB 2p1/2-2s1/2 (229Th87+) = 310.061 eV => (232Th87+) ~ 309.867 eV (Yerokhin25 DCB: 309.663 eV)
+
+[SUITE 4] Ab Initio Bound-State QED Vacuum Polarization & Calibrated Self-Energy
+  238U91+ 1s VP energy shift: Ue=-93.60 eV, WK=+4.98 eV, sum=-88.62 eV (pub -88.6 eV)
+  Glazov19 Z=49 B 2p1/2 D_VP: Coul=0.1640 (pub 0.1639), KS=0.1368 (pub 0.1363)
+  Glazov19 Z=67 B 2p1/2 D_VP: Coul=0.6419 (pub 0.6410), KS=0.5599 (pub 0.5580)
+  Glazov19 Z=83 B 2p1/2 D_VP: Coul=2.2501 (pub 2.2426), KS=2.0045 (pub 1.9950)
+  Z=90 QED (2p1/2): 1s^2 screening share f_scr(VP)=0.8399
+    Li 2p1/2 (KS): D_VP=+3.6772, D_SE=-4.8940 => x_rad=-0.00286 +/- 0.00039
+    B  2p1/2 (KS): D_VP=+3.6103, D_SE=-4.7977 => x_rad=-0.00279 +/- 0.00041 (Shabaev22: -0.003)
+
+[SUITE 5] Full 229Th H-/Li-/B-like HFS Matrix Elements & 9 M1 NHM Lifetimes
+  H  1s1/2: V11/mu=-1.11041, V22/mu=+0.78242, V21/d=-0.498238(11642) eV
+  Li 2s1/2: V11/mu=-0.18368, V22/mu=+0.12927, V21/d=-0.082367(2100) eV
+  Li 2p1/2: V11/mu=-0.06349, V22/mu=+0.04514, V21/d=-0.028614(235) eV
+  B  2p1/2: V11/mu=-0.06197, V22/mu=+0.04406, V21/d=-0.027929(230) eV
+  M1 NHM Lifetime Benchmark vs Shabaev (2022) SM Table III (B(M1)=0.008 W.u., dE=8.28 eV):
+    H  1s1/2: 2u->2l=0.04826s (pub 0.0483s) | 2u->3l=0.1106s (pub 0.111s) | 1u->2l=0.06227s (pub 0.0623s)
+    Li 2s1/2: 2u->2l=1.37s (pub 1.37s) | 2u->3l=2.444s (pub 2.45s) | 1u->2l=2.248s (pub 2.25s)
+    B  2p1/2: 2u->2l=136.6s (pub 136.5s) | 2u->3l=167.2s (pub 167.1s) | 1u->2l=306.9s (pub 306.6s)
+  Ratios eta_21: Li2p/B2p=1.024525 (Nilsson 1.024577, diff=+0.0050%)
+                 Li2p/Li2s=0.347395, Li2p/H1s=0.057430
+
+[SUITE 6] Primary New Results: b_e(1s^2 2p1/2, F=2), E1 Amplitude, & 263-279 eV Rates
+  E1 (2p1/2->2s1/2): d_L(RPA)=5.327725 lc, E_229g=271.114 eV, isomer shift=-0.00605 eV
+                     Gamma_el=1.05384e-05 eV, T_2p1/2=62.458 ps
+  Off-diag 2p1/2<->2p3/2 mixing bound: M1 <= 3.63e-07, E2(Q_g) <= 1.29e-05, E2(g->m) <= 6.99e-06
+
+  Target b_e(1s^2 2p1/2, F=2) and b_g(1s^2 2s1/2, F=2) across nuclear parameter sets:
+    Tiedau24/Brandau26 [0.022(1) W.u.]  : b_g=-7.9926e-3 | b_e=-2.78289 +/- 0.0229(at) +/- 0.0637(nuc) e-3 | b_e/b_B=1.02500 | b_e/b_g=0.34818
+    Zhang24/Yu26 [0.02129(50) W.u.]     : b_g=-7.8626e-3 | b_e=-2.73761 +/- 0.0225(at) +/- 0.0329(nuc) e-3 | b_e/b_B=1.02500 | b_e/b_g=0.34818
+    Morgan25/Zheng26 [0.0235(62) W.u.]  : b_g=-8.2605e-3 | b_e=-2.87619 +/- 0.0236(at) +/- 0.3795(nuc) e-3 | b_e/b_B=1.02500 | b_e/b_g=0.34818
+    Jin23/Shabaev22 [0.008 W.u., 8.28]  : b_g=-4.8625e-3 | b_e=-1.69172 +/- 0.0139(at) +/- 0.0347(nuc) e-3 | b_e/b_B=1.02451 | b_e/b_g=0.34791
+  Parametric scaling: b_e = (-18.76222 +/- 0.1543)e-3 * sqrt(B_Wu) * (8.347 eV / dE_nuc)
+
+  Electro-Nuclear E1 Transitions (20-dim uncoupled S == analytical |d/d_el|^2 verified to < 1e-9):
+  Transition         |    E(eV) |  Jin23 pub |  0.008(ab) |  0.022(ab) | BR(0.022) |  20d-err
+  ------------------------------------------------------------------------------------------
+  5/2+,3 -> 3/2+,2   |  262.826 |   1.40e-10 |  1.262e-10 |  3.407e-10 | 3.233e-05 |  6.9e-14
+  5/2+,2 -> 3/2+,1   |  262.657 |   4.60e-11 |  1.372e-11 |  3.711e-11 | 3.521e-06 |  9.9e-12
+  5/2+,2 -> 3/2+,2   |  262.786 |   2.00e-10 |  1.169e-10 |  3.157e-10 | 2.996e-05 |  3.4e-12
+  3/2+,1 -> 5/2+,2   |  279.558 |   2.40e-10 |  2.275e-10 |  6.151e-10 | 5.836e-05 |  6.6e-14
+  3/2+,2 -> 5/2+,3   |  279.396 |   8.50e-11 |  2.566e-11 |  6.947e-11 | 6.593e-06 |  9.9e-12
+  3/2+,2 -> 5/2+,2   |  279.512 |   2.90e-10 |  2.070e-10 |  5.600e-10 | 5.314e-05 |  1.9e-12
+  Constructive/Destructive enhancement: 5/2+,2->3/2+,2 = 10.15x; 3/2+,2->5/2+,2 = 2.57x
+
+==================================================================================
+  ALL VERIFICATION CHECKS & ASSERTIONS PASSED! (Elapsed: 65.37 s)
+==================================================================================

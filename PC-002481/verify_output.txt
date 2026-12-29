@@ -1,0 +1,142 @@
+==============================================================================
+PC-2481 VERIFICATION SUITE: INTRA-ATOMIC CHAMELEON SCREENING IN ATOMIC CLOCKS
+==============================================================================
+
+[CHECK 1] Nonlinear Chameleon BVP (Uniform & Woods-Saxon) + Exponent Universality
+  87Sr WS: R_eq=5.4532 fm, c=4.8413 fm, a=0.5230 fm, rho0_tilde=1.28151
+       S_N |    Q_unif |  Q_WS_num |  Q_WS_ana |  rel_err |  <y-1>_WS
+   1.0e-03 |  0.000333 |  0.000333 |       --- |      --- | -0.000405
+   1.0e-01 |  0.033333 |  0.033333 |       --- |      --- | -0.040465
+   1.0e+00 |  0.333333 |  0.333333 |       --- |      --- | -0.404653
+   3.0e+00 |  0.807548 |  0.790948 |       --- |      --- | -0.909102
+   1.0e+01 |  0.948193 |  0.992405 |       --- |      --- | -0.982046
+   1.0e+02 |  0.994986 |  1.251159 |   1.25275 | +0.1268% | -0.998438
+   1.0e+04 |  0.999950 |  1.723236 |   1.72324 | -0.0000% | -0.999985
+   1.0e+06 |  1.000000 |  2.186728 |   2.18673 | -0.0001% | -1.000000
+   1.0e+08 |  1.000000 |  2.646006 |   2.64601 | +0.0000% | -1.000000
+   1.0e+10 |  1.000000 |  3.102436 |   3.10246 | +0.0008% | -1.000000
+  Exponent universality (S_N=1e6, WS 87Sr): n=1: 2.186728, n=2: 2.186728, n=4: 2.186647 [PASS]
+
+[CHECK 2] All-Electron Relativistic DKS: Exact LPI, Dirac Cancellation & K_A Decomposition
+  [2a] Exact Multi-Electron Optical LPI Check (uniform s = +/- eta, expect K_opt = +1.0000):
+       87Sr_clock : K_opt(LPI) = +0.999466 [PASS]
+       171Yb+_E2  : K_opt(LPI) = +0.999202 [PASS]
+       171Yb+_E3  : K_opt(LPI) = +0.999800 [PASS]
+  [2b] Optical Clock Sensitivity Coefficients (Uniform Nucleus, Regime II, m_bg*a0 << 1):
+       1H_1fm     1S-2S: R_N=1.0000 fm, dE/deta=+7.24233 eV, K_opt=+0.709726, kappa_el=+1.999966
+       1H         1S-2S: R_N=1.0862 fm, dE/deta=+7.86693 eV, K_opt=+0.770935, kappa_el=+1.999966
+       87Sr_clock : R_N=5.453 fm, dE/dZ_vec=+1.3614 eV, dE/deta=+2.6270 eV, K_el=+1.4799, K_fns=-8.044e-05, K_opt=+1.4799
+       171Yb+_E2  : R_N=6.830 fm, dE/dZ_vec=-1.3725 eV, dE/deta=-3.4172 eV, K_el=-1.2004, K_fns=-1.326e-03, K_opt=-1.2017
+       171Yb+_E3  : R_N=6.830 fm, dE/dZ_vec=+8.5124 eV, dE/deta=+21.1439 eV, K_el=+7.9620, K_fns=+3.146e-03, K_opt=+7.9652
+       NIST isoelectronic cross-check: Sr dE/dZ=+1.2333 eV (DKS +1.3614 eV); Yb+ E2 secant=-2.139 eV (DKS -1.372 eV) [PASS]
+       87Sr 3P0 2nd-order hyperfine-mixing fractional scale: 3.74e-11 (<< |K_Sr|=1.48) [PASS]
+  [2c] Hyperfine Clock Sensitivity Coefficients (Uniform Nucleus, Regime II, m_bg*a0 << 1):
+       1H_1fm    : nu0= 1.4212 GHz (exp  1.4204), LPI=+2.00100, K_step=+1.07e-05, K_fc=+1.0646 (neg=+0.0032), K_scf=+1.0646, BR+BW=-0.0000/-0.0000, K_hf=+2.0629
+       1H        : nu0= 1.4212 GHz (exp  1.4204), LPI=+2.00100, K_step=+1.27e-05, K_fc=+1.1564 (neg=+0.0035), K_scf=+1.1564, BR+BW=-0.0000/-0.0000, K_hf=+2.1547
+       87Rb      : nu0= 7.4611 GHz (exp  6.8347), LPI=+2.00100, K_step=+4.65e-04, K_fc=+3.1724 (neg=+0.0104), K_scf=+2.0774, BR+BW=-0.0113/-0.0129, K_hf=+3.0661, K_LSDA=+3.0326
+       133Cs     : nu0= 9.7913 GHz (exp  9.1926), LPI=+2.00101, K_step=+8.82e-04, K_fc=+3.3592 (neg=+0.0080), K_scf=+2.1849, BR+BW=-0.0273/-0.0308, K_hf=+3.1576, K_LSDA=+3.1249
+       171Yb+_6s : nu0=13.7876 GHz (exp 12.6428), LPI=+2.00123, K_step=+1.54e-03, K_fc=+1.8107 (neg=+0.0054), K_scf=+1.1170, BR+BW=-0.0548/-0.0607, K_hf=+2.0622, K_LSDA=+2.0559
+  [2d] Basis-Set Convergence Check (n_in=6,n_out=42,k=6 vs n_in=10,n_out=55,k=7):
+       87Sr K_el rel_diff = 3.05e-06, 171Yb+ K_fc rel_diff = 3.80e-06 [PASS]
+  [2e] Finite Yukawa-Mass Suppression f_A(m_bg * a0) (electronic term):
+        m_bg*a0 |  1H 1S-2S |  87Sr opt |    Yb+ E2 |    Yb+ E3 |  133Cs HF |    Yb+ HF
+        1.0e-04 |   1.00000 |   1.00000 |   1.00000 |   1.00000 |   1.00000 |   1.00000
+        1.0e-02 |   0.99971 |   0.99888 |   0.99952 |   0.99980 |   0.99891 |   0.99955
+        1.0e-01 |   0.97715 |   0.91935 |   0.95978 |   0.98254 |   0.92285 |   0.96357
+        3.0e-01 |   0.87049 |   0.61929 |   0.75247 |   0.88388 |   0.64681 |   0.79286
+        1.0e+00 |   0.53012 |   0.13085 |   0.10351 |   0.46071 |   0.21245 |   0.33987
+        3.0e+00 |   0.18861 |   0.04235 |  -0.12008 |  -0.02362 |   0.08602 |   0.12294
+        1.0e+01 |   0.03247 |   0.03966 |  -0.07132 |  -0.13087 |   0.04520 |   0.06405
+
+[CHECK 3] Core-Electron Self-Screening (Regime III) & Revision of 2410.17292 Fig. 4
+  87Sr  : S_nuc = 2.331e+17 eV^2, S_core = 3.750e+11 eV^2 (sum_core<beta/r> = 196.80 a0^-1)
+    M/Mpl=1e-10, Lam=2.5e-05: R_diff(no)=  9.32 fm, R_diff(+core)=     9.32 fm (ratio=  1.000), |1-th2(1A)|=1.388e-04, <th_val>(2)=0.9994
+    M/Mpl=1e-11, Lam=2.5e-05: R_diff(no)= 10.71 fm, R_diff(+core)=    10.72 fm (ratio=  1.001), |1-th2(1A)|=6.862e-04, <th_val>(2)=0.9976
+    M/Mpl=1e-12, Lam=2.5e-05: R_diff(no)= 12.40 fm, R_diff(+core)=    12.60 fm (ratio=  1.016), |1-th2(1A)|=1.609e-02, <th_val>(2)=0.9463
+    M/Mpl=1e-13, Lam=2.0e-05: R_diff(no)= 14.35 fm, R_diff(+core)= 25068.05 fm (ratio=1746.414), |1-th2(1A)|=4.298e-01, <th_val>(2)=0.0550
+  133Cs : S_nuc = 3.134e+17 eV^2, S_core = 6.251e+11 eV^2 (sum_core<beta/r> = 328.06 a0^-1)
+    M/Mpl=1e-10, Lam=2.5e-05: R_diff(no)= 10.18 fm, R_diff(+core)=    10.18 fm (ratio=  1.000), |1-th2(1A)|=1.679e-04, <th_val>(2)=0.9995
+    M/Mpl=1e-11, Lam=2.5e-05: R_diff(no)= 11.57 fm, R_diff(+core)=    11.58 fm (ratio=  1.001), |1-th2(1A)|=9.613e-04, <th_val>(2)=0.9977
+    M/Mpl=1e-12, Lam=2.5e-05: R_diff(no)= 13.25 fm, R_diff(+core)=    14.43 fm (ratio=  1.089), |1-th2(1A)|=2.346e-02, <th_val>(2)=0.9453
+    M/Mpl=1e-13, Lam=2.0e-05: R_diff(no)= 15.20 fm, R_diff(+core)= 32613.40 fm (ratio=2145.607), |1-th2(1A)|=5.203e-01, <th_val>(2)=0.1114
+  171Yb : S_nuc = 3.661e+17 eV^2, S_core = 8.795e+11 eV^2 (sum_core<beta/r> = 461.57 a0^-1)
+    M/Mpl=1e-10, Lam=2.5e-05: R_diff(no)= 10.86 fm, R_diff(+core)=    10.86 fm (ratio=  1.000), |1-th2(1A)|=1.923e-04, <th_val>(2)=0.9994
+    M/Mpl=1e-11, Lam=2.5e-05: R_diff(no)= 12.24 fm, R_diff(+core)=    12.26 fm (ratio=  1.002), |1-th2(1A)|=1.197e-03, <th_val>(2)=0.9967
+    M/Mpl=1e-12, Lam=2.5e-05: R_diff(no)= 13.92 fm, R_diff(+core)=    94.97 fm (ratio=  6.823), |1-th2(1A)|=2.981e-02, <th_val>(2)=0.9205
+    M/Mpl=1e-13, Lam=2.0e-05: R_diff(no)= 15.86 fm, R_diff(+core)= 33889.10 fm (ratio=2136.222), |1-th2(1A)|=5.075e-01, <th_val>(2)=0.0993
+
+[CHECK 4] Five Prescribed Benchmarks: Differential Clock Shifts Delta ln(nu_A / nu_B)
+
+  === B1a: Issue #11957 Params (Uniform Nucleus) ===
+  n=1, Lam=1.00e-07 eV, M/M_Pl=1.0e-06, phi_1=1.000e-08, phi_2=2.000e-08 eV, Delta_eta=4.106e-30
+    1H_HF(1fm)   - 1H_1S2S(1fm) : Delta =  +5.5552e-30  (K_diff =   +1.353)
+    133Cs_HF     - 87Sr_opt     : Delta =  +6.8892e-30  (K_diff =   +1.678)
+    87Rb_HF      - 87Sr_opt     : Delta =  +6.5132e-30  (K_diff =   +1.586)
+    171Yb+_HF    - 171Yb+_E2    : Delta =  +1.3402e-29  (K_diff =   +3.264)
+    171Yb+_HF    - 171Yb+_E3    : Delta =  -2.4238e-29  (K_diff =   -5.903)
+    171Yb+_E3    - 171Yb+_E2    : Delta =  +3.7640e-29  (K_diff =   +9.167)
+    171Yb+_E3    - 87Sr_opt     : Delta =  +2.6629e-29  (K_diff =   +6.485)
+
+  === B1b: Issue #11957 Params (Woods-Saxon Nucleus) ===
+  n=1, Lam=1.00e-07 eV, M/M_Pl=1.0e-06, phi_1=1.000e-08, phi_2=2.000e-08 eV, Delta_eta=4.106e-30
+    1H_HF(1fm)   - 1H_1S2S(1fm) : Delta =  +5.5552e-30  (K_diff =   +1.353)
+    133Cs_HF     - 87Sr_opt     : Delta =  +8.3049e-30  (K_diff =   +2.023)
+    87Rb_HF      - 87Sr_opt     : Delta =  +8.2494e-30  (K_diff =   +2.009)
+    171Yb+_HF    - 171Yb+_E2    : Delta =  +1.8869e-29  (K_diff =   +4.595)
+    171Yb+_HF    - 171Yb+_E3    : Delta =  -4.0383e-29  (K_diff =   -9.835)
+    171Yb+_E3    - 171Yb+_E2    : Delta =  +5.9252e-29  (K_diff =  +14.430)
+    171Yb+_E3    - 87Sr_opt     : Delta =  +4.1218e-29  (K_diff =  +10.038)
+
+  === B2a: Unexcluded Lab Foil Clean Regime II (Uniform) ===
+  n=1, Lam=2.50e-05 eV, M/M_Pl=1.0e-11, phi_1=2.027e-05, phi_2=2.053e-04 eV, Delta_eta=7.598e-21
+    1H_HF(1fm)   - 1H_1S2S(1fm) : Delta =  +1.0281e-20  (K_diff =   +1.353)
+    133Cs_HF     - 87Sr_opt     : Delta =  +1.2747e-20  (K_diff =   +1.678)
+    87Rb_HF      - 87Sr_opt     : Delta =  +1.2052e-20  (K_diff =   +1.586)
+    171Yb+_HF    - 171Yb+_E2    : Delta =  +2.4799e-20  (K_diff =   +3.264)
+    171Yb+_HF    - 171Yb+_E3    : Delta =  -4.4850e-20  (K_diff =   -5.903)
+    171Yb+_E3    - 171Yb+_E2    : Delta =  +6.9648e-20  (K_diff =   +9.167)
+    171Yb+_E3    - 87Sr_opt     : Delta =  +4.9274e-20  (K_diff =   +6.485)
+
+  === B2b: Unexcluded Lab Foil Clean Regime II (Woods-Saxon) ===
+  n=1, Lam=2.50e-05 eV, M/M_Pl=1.0e-11, phi_1=2.027e-05, phi_2=2.053e-04 eV, Delta_eta=7.598e-21
+    1H_HF(1fm)   - 1H_1S2S(1fm) : Delta =  +1.0281e-20  (K_diff =   +1.353)
+    133Cs_HF     - 87Sr_opt     : Delta =  +1.6270e-20  (K_diff =   +2.141)
+    87Rb_HF      - 87Sr_opt     : Delta =  +1.6535e-20  (K_diff =   +2.176)
+    171Yb+_HF    - 171Yb+_E2    : Delta =  +3.8741e-20  (K_diff =   +5.099)
+    171Yb+_HF    - 171Yb+_E3    : Delta =  -8.6028e-20  (K_diff =  -11.323)
+    171Yb+_E3    - 171Yb+_E2    : Delta =  +1.2477e-19  (K_diff =  +16.422)
+    171Yb+_E3    - 87Sr_opt     : Delta =  +8.6334e-20  (K_diff =  +11.363)
+
+  === B3: Unexcluded Lab Foil Regime II/III Edge (WS, probe-e) ===
+  n=1, Lam=2.50e-05 eV, M/M_Pl=1.0e-12, phi_1=1.996e-05, phi_2=7.428e-05 eV, Delta_eta=2.230e-20
+    1H_HF(1fm)   - 1H_1S2S(1fm) : Delta =  +3.0182e-20  (K_diff =   +1.353)
+    133Cs_HF     - 87Sr_opt     : Delta =  +5.0772e-20  (K_diff =   +2.276)
+    87Rb_HF      - 87Sr_opt     : Delta =  +5.2759e-20  (K_diff =   +2.365)
+    171Yb+_HF    - 171Yb+_E2    : Delta =  +1.2645e-19  (K_diff =   +5.669)
+    171Yb+_HF    - 171Yb+_E3    : Delta =  -2.9012e-19  (K_diff =  -13.007)
+    171Yb+_E3    - 171Yb+_E2    : Delta =  +4.1657e-19  (K_diff =  +18.676)
+    171Yb+_E3    - 87Sr_opt     : Delta =  +2.8692e-19  (K_diff =  +12.864)
+
+  === B4: Dark-Energy Space IPM Regime I (Unscreened, Deficit BVP) ===
+  n=1, Lam=2.40e-03 eV, M/M_Pl=1.0e-02, phi_1=1.916e-02, phi_2=2.121e+08 eV, Delta_eta=8.710e-18
+    1H_HF(1fm)   - 1H_1S2S(1fm) : Delta =  +2.5613e-47  (K_diff =   +0.000)
+    133Cs_HF     - 87Sr_opt     : Delta =  +5.4717e-45  (K_diff =   +0.000)
+    87Rb_HF      - 87Sr_opt     : Delta =  +2.5918e-45  (K_diff =   +0.000)
+    171Yb+_HF    - 171Yb+_E2    : Delta =  +1.0489e-44  (K_diff =   +0.000)
+    171Yb+_HF    - 171Yb+_E3    : Delta =  -1.8969e-44  (K_diff =   -0.000)
+    171Yb+_E3    - 171Yb+_E2    : Delta =  +2.9459e-44  (K_diff =   +0.000)
+    171Yb+_E3    - 87Sr_opt     : Delta =  +2.3179e-44  (K_diff =   +0.000)
+
+  === B5: Higher Exponent n=2 Lab Foil Regime II (Woods-Saxon) ===
+  n=2, Lam=2.00e-05 eV, M/M_Pl=1.0e-10, phi_1=1.932e-05, phi_2=1.292e-04 eV, Delta_eta=4.512e-22
+    1H_HF(1fm)   - 1H_1S2S(1fm) : Delta =  +6.1046e-22  (K_diff =   +1.353)
+    133Cs_HF     - 87Sr_opt     : Delta =  +9.2823e-22  (K_diff =   +2.057)
+    87Rb_HF      - 87Sr_opt     : Delta =  +9.2859e-22  (K_diff =   +2.058)
+    171Yb+_HF    - 171Yb+_E2    : Delta =  +2.1400e-21  (K_diff =   +4.743)
+    171Yb+_HF    - 171Yb+_E3    : Delta =  -4.6342e-21  (K_diff =  -10.271)
+    171Yb+_E3    - 171Yb+_E2    : Delta =  +6.7742e-21  (K_diff =  +15.014)
+    171Yb+_E3    - 87Sr_opt     : Delta =  +4.7043e-21  (K_diff =  +10.427)
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED (exit 0) in 66.99s!
+==============================================================================

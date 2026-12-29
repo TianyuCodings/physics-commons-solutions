@@ -1,0 +1,67 @@
+
+============================================================================
+PART 1: Exact 2D & 3D Eshelby Sum Rules & Inter-Layer Noise Spectrum
+============================================================================
+  2D L= 32: max|sum_x G + 1/L|=9.7e-17, alpha_eff=0.31213, 1-w(q1)=7.3219e-02, (1-w)/q1^2=1.8992
+  2D L= 64: max|sum_x G + 1/L|=4.9e-17, alpha_eff=0.30978, 1-w(q1)=2.2667e-02, (1-w)/q1^2=2.3518
+  2D L=128: max|sum_x G + 1/L|=3.3e-16, alpha_eff=0.30919, 1-w(q1)=6.7375e-03, (1-w)/q1^2=2.7961
+  2D L=256: max|sum_x G + 1/L|=1.7e-16, alpha_eff=0.30905, 1-w(q1)=1.9504e-03, (1-w)/q1^2=3.2378
+  2D logarithmic coefficient c_2 from successive doublings: [0.653  0.6411 0.6371]
+  3D L= 16: max|sum_xz G + 1/L|=1.4e-16, alpha_eff=0.09369, 1-w(q1)=1.3844e-01, ell_D=0.9475
+  3D L= 24: max|sum_xz G + 1/L|=2.8e-16, alpha_eff=0.09306, 1-w(q1)=6.4852e-02, ell_D=0.9727
+  3D L= 32: max|sum_xz G + 1/L|=2.5e-16, alpha_eff=0.09291, 1-w(q1)=3.7399e-02, ell_D=0.9849
+  3D L= 48: max|sum_xz G + 1/L|=5.2e-17, alpha_eff=0.09283, 1-w(q1)=1.7029e-02, ell_D=0.9969
+  [PASS] Exact 2D/3D Eshelby layer sum rules and inter-layer noise spectra verified.
+
+============================================================================
+PART 2: Exact Spatial HL Dispersion Theorem (Mechanical Noise alpha=0.45)
+============================================================================
+  eta->0+ check (R=0.45, gd=1e-5): lam(eta=1e-2)=1.944189e-03, lam(1e-4)=1.944311e-03, lam(0)=1.944313e-03 (rel diff=6.37e-07)
+
+  Smooth-overshoot state R=0.45 (> R_c^MF=0.305) at gamma=0.32, w_q=1.0:
+    gd=1e-04: S=0.6709, Yt=2.4196, barD=0.6905 | lam=7.00334e-03, closed=8.87949e-03 (ratio=0.7887), m11/th=0.8595, om=lam/gd=    70.0
+    gd=1e-05: S=0.5544, Yt=2.4409, barD=0.6368 | lam=1.94431e-03, closed=2.13067e-03 (ratio=0.9125), m11/th=0.9270, om=lam/gd=   194.4
+    gd=1e-06: S=0.5147, Yt=2.4439, barD=0.6198 | lam=5.82580e-04, closed=6.08397e-04 (ratio=0.9576), m11/th=0.9627, om=lam/gd=   582.6
+    gd=1e-07: S=0.5022, Yt=2.4450, barD=0.6144 | lam=1.77350e-04, closed=1.86038e-04 (ratio=0.9533), m11/th=0.9809, om=lam/gd=  1773.5
+    gd=1e-08: S=0.4983, Yt=2.4454, barD=0.6127 | lam=5.35471e-05, closed=5.82015e-05 (ratio=0.9200), m11/th=0.9904, om=lam/gd=  5354.7
+    Fitted exponent [1e-6..1e-8]: lam ~ gdot^0.5183 (exact theory = 0.5000)
+
+  Smooth-overshoot state R=0.60 (> R_c^MF=0.305) at gamma=0.27, w_q=1.0:
+    gd=1e-04: S=0.2086, Yt=1.9765, barD=0.6115 | lam=1.59881e-03, closed=2.70563e-03 (ratio=0.5909), m11/th=0.7030, om=lam/gd=    16.0
+    gd=1e-05: S=0.1634, Yt=2.0372, barD=0.5711 | lam=5.04184e-04, closed=6.16311e-04 (ratio=0.8181), m11/th=0.8490, om=lam/gd=    50.4
+    gd=1e-06: S=0.1484, Yt=2.0572, barD=0.5583 | lam=1.61662e-04, closed=1.72239e-04 (ratio=0.9386), m11/th=0.9204, om=lam/gd=   161.7
+    gd=1e-07: S=0.1438, Yt=2.0638, barD=0.5542 | lam=5.06092e-05, closed=5.22846e-05 (ratio=0.9680), m11/th=0.9571, om=lam/gd=   506.1
+    gd=1e-08: S=0.1423, Yt=2.0660, barD=0.5529 | lam=1.55601e-05, closed=1.63185e-05 (ratio=0.9535), m11/th=0.9770, om=lam/gd=  1556.0
+    Fitted exponent [1e-6..1e-8]: lam ~ gdot^0.5083 (exact theory = 0.5000)
+
+  Monotonic control R=1.20 (S=-0.0726 < 0): lam=0.00e+00 (strictly stable!)
+  Finite-q (R=0.45, w_q=0.99, gd=1e-8): lam_num=6.56371e-06, master_eq=6.53961e-06 (ratio=1.0037), om_num=656.4, om_AQS_BL=830.0
+  Finite-q (R=0.45, w_q=0.97, gd=1e-8): lam_num=7.85929e-07, master_eq=8.59387e-07 (ratio=0.9145), om_num=78.6, om_AQS_BL=88.5
+  Finite-q (R=0.45, w_q=0.90, gd=1e-8): lam_num=0.00000e+00, master_eq=6.84340e-08 (ratio=0.0000), om_num=0.0, om_AQS_BL=6.9
+  [PASS] Exact spatial HL dispersion theorem verified across q=0, q>0, small-box cutoff, and monotonic control.
+
+============================================================================
+PART 3: Live Samplewise 3D Rossi et al. (2022) EPM Series-Unloading Diagnostic
+============================================================================
+  3D Rossi L=16, R=0.30 (n=16): ov_ens=0.0908, <dS_pk>=0.0885, <dS_ss>=0.0516, pk/ss=1.72, <dn>=0.415, W/L=0.166, K_eff=0.20, S_ens=1.11, fb_err=7.7e-16
+  3D Rossi L=16, R=0.40 (n=16): ov_ens=0.0512, <dS_pk>=0.0606, <dS_ss>=0.0568, pk/ss=1.07, <dn>=0.260, W/L=0.358, K_eff=0.56, S_ens=0.67, fb_err=6.9e-16
+  3D Rossi L=16, R=0.50 (n=16): ov_ens=0.0313, <dS_pk>=0.0498, <dS_ss>=0.0551, pk/ss=0.90, <dn>=0.168, W/L=0.444, K_eff=0.80, S_ens=0.33, fb_err=6.9e-16
+  3D Rossi L=16, R=0.85 (n=16): ov_ens=0.0103, <dS_pk>=0.0391, <dS_ss>=0.0472, pk/ss=0.83, <dn>=0.112, W/L=0.643, K_eff=1.80, S_ens=0.16, fb_err=3.6e-16
+  [PASS] Live 3D Rossi EPM exact force-balance invariance & series-unloading ordering verified.
+
+============================================================================
+PART 4: Statistical Audit of Mutneja et al. (2026) Fig. 8b & Rossi et al. (2022) Fig. 5
+============================================================================
+  Mutneja et al. (Comm. Phys. 2026, Fig. 8b) extrapolation audit:
+    1/N linear fit (4 pts):            c_r*(inf) = +0.05024, RMS = 0.002948
+    1/N linear fit (3 largest N):      c_r*(inf) = +0.04510
+    Own Fig.7(g) FWHM exp b=0.46:      c_r*(inf) = +0.01738, RMS = 0.001283 (2.30x smaller RMS!)
+    CCFS bound d=3 (b=0.50):           c_r*(inf) = +0.02229, RMS = 0.001170
+    3D RFIM (b=0.243) / 3D EPM (0.15): c_r*(inf) = -0.03750 / -0.11017
+
+  Rossi et al. (PRL 2022, Fig. 5a,b) last-5-sizes extrapolation audit:
+    2D (L=256..4096, R_o=0.36): RMS(Rc=0.35)=0.002816 > RMS(Rc=Ro=0.36)=0.002566 > RMS(log N)=0.000722
+    3D (L=64..164,  R_o=0.80):  RMS(Rc=0.50)=0.003686 > RMS(Rc=Ro=0.80)=0.003179 > RMS(log N)=0.002951
+  [PASS] Published extrapolation audits verified: R_c^inf = R_o beats R_c^inf < R_o in both 2D & 3D.
+
+ALL VERIFICATION ASSERTIONS PASSED in 15.09s.

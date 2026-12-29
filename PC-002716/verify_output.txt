@@ -1,0 +1,29 @@
+=== CHECK 1: Exact Conservation Laws & Analytical Identities (fp64) ===
+  max|div u|            = 2.776e-17
+  inviscid 3D dE/dt     = 0.000e+00
+  inviscid 2D2C dE,dZ   = -3.990e-17, -2.220e-16
+  2D1C decoupling err   = 6.206e-17
+  2D<->3D recip err     = 3.816e-17
+  Parseval energy err   = 2.220e-16
+  [PASS] All exact Navier-Stokes identities verified to machine precision.
+
+=== CHECK 2: Live 3D Incompressible Navier-Stokes DNS Verification (p=1) ===
+  ReH1.6_kH16   | kH=16.0 ReH=1.48 Pi/eH2=0.0030 Dnu/eH2=0.1400 3D/eH2=0.0010 2Dlt/eH2=0.1371 keff=5.50 Tge/Tlt=+0.027 Tlow/Tlt=0.908 Ek1/E=0.0022 errE=0.008 errPi=0.018 (14.6s)
+  ReH2.6_kH16   | kH=16.0 ReH=2.55 Pi/eH2=0.0688 Dnu/eH2=0.1427 3D/eH2=0.0577 2Dlt/eH2=0.0778 keff=3.96 Tge/Tlt=-0.045 Tlow/Tlt=1.019 Ek1/E=0.0022 errE=0.002 errPi=0.064 (16.8s)
+  ReH4.0_kH16   | kH=16.0 ReH=4.20 Pi/eH2=0.1567 Dnu/eH2=0.2067 3D/eH2=0.1324 2Dlt/eH2=0.0504 keff=4.30 Tge/Tlt=-0.057 Tlow/Tlt=1.000 Ek1/E=0.0022 errE=0.006 errPi=0.013 (20.6s)
+  ReH4.0_kH10   | kH=10.0 ReH=3.95 Pi/eH2=0.0629 Dnu/eH2=0.0993 3D/eH2=0.0522 2Dlt/eH2=0.0394 keff=4.17 Tge/Tlt=-0.066 Tlow/Tlt=1.007 Ek1/E=0.0024 errE=0.013 errPi=0.053 (19.1s)
+  ReH4.0_kH24   | kH=24.0 ReH=4.25 Pi/eH2=0.2557 Dnu/eH2=0.3127 3D/eH2=0.2272 2Dlt/eH2=0.0594 keff=4.51 Tge/Tlt=-0.041 Tlow/Tlt=0.965 Ek1/E=0.0038 errE=0.005 errPi=0.024 (18.8s)
+  LinDrag_kH16  | kH=16.0 ReH=3.86 Pi/eH2=0.0009 Dnu/eH2=0.0136 3D/eH2=0.0010 2Dlt/eH2=0.0126 keff=4.01 Tge/Tlt=-0.020 Tlow/Tlt=1.012 Ek1/E=0.0032 errE=0.006 errPi=0.168 (7.0s)
+  2D viscous leakage scaling D_2Dlt/(eta H^2)*Re_H at k_H=16: [0.203, 0.198, 0.211]
+  Linear Ekman drag (alpha=1.2, Re_alpha~2.1): f_Z_alpha=0.930, Pi/eps=0.0023
+  [PASS] All live 3D DNS physical & budget checks passed.
+
+=== CHECK 3: Quantitative Regression Audit of Full Production 3D DNS Dataset ===
+  p1 ReH4 all [10..32]     | beta=1.005+-0.111 | const c=0.1408 (chi2=123.91) | log: -0.0912+0.1720*ln(lf/H) (chi2=3.10)
+  p1 ReH4 thin [16..32]    | beta=1.455+-0.190 | const c=0.2204 (chi2=12.60) | log: -0.0134+0.1308*ln(lf/H) (chi2=1.41)
+  p1 ReH4 vthin [20..32]   | beta=1.580+-0.217 | const c=0.2316 (chi2=4.24) | log: +0.0497+0.0984*ln(lf/H) (chi2=0.24)
+  p1 ReH6 all [12..24]     | beta=1.331+-0.139 | const c=0.1643 (chi2=21.47) | log: +0.0215+0.1100*ln(lf/H) (chi2=0.81)
+  Kraichnan 2D leakage collapse D_2Dlt/(eta H^2)*Re_H/[ln(lf/H)]^(2/3): mean=0.1637 +- 0.0132 (CV=8.1%)
+  [PASS] Production dataset regression & Kraichnan leakage collapse verified.
+
+ALL PC-002716 VERIFICATION CHECKS PASSED in 97.01 s.

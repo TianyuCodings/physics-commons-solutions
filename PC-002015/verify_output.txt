@@ -1,0 +1,91 @@
+==============================================================================
+PILLAR I: OSHIKAWA-LUTTINGER SPECTRAL-WEIGHT CONSTRAINTS & IDYLLIQ AUDIT
+==============================================================================
+[PASS] Exact SU(N_c) x U(1)_B / Z_{N_c} single-valued large gauge transformation verified for Nc=3,5,7.
+IdylliQ saturation onset (Nc=3, d=4, M=0.94 GeV, Lam=0.30 GeV):
+  x_sat = 0.300453, k_sat = 0.2704 GeV, n_sat = 0.1738 fm^-3 (1.086 n_0)
+ nB/n0 |  n_bu/nB V_out/nB  V_sh/nB | muB[GeV] E_sh[GeV] | chiB/chiId    cs^2
+  1.09 |   0.0000     1.00   1.0000 |   0.9782    0.9781 |     0.0112  2.2711
+  1.09 |   0.0000     1.00   1.0000 |   0.9786    0.9781 |     0.0516  0.4939
+  1.10 |   0.0000     1.00   1.0000 |   0.9803    0.9783 |     0.1560  0.1638
+  1.28 |   0.0012     1.03   0.9988 |   0.9962    0.9832 |     0.2803  0.0990
+  2.03 |   0.0114     1.30   0.9886 |   1.0545    1.0078 |     0.2328  0.1512
+  4.10 |   0.0453     2.18   0.9547 |   1.2151    1.0868 |     0.1861  0.2535
+  7.79 |   0.0975     3.53   0.9025 |   1.4659    1.2307 |     0.1782  0.3229
+ 15.07 |   0.1701     5.42   0.8299 |   1.8352    1.4787 |     0.1906  0.3522
+ 32.12 |   0.2693     8.00   0.7307 |   2.4014    1.9186 |     0.2170  0.3556
+[PASS] Exact IdylliQ non-analytic cusp verified: chi_B(n_sat^+) ~ (n_B - n_sat)^0.4978 -> 0^+ (chi(x_bu=1e-4)/chi(n_sat^-) = 0.00114).
+
+==============================================================================
+PILLAR II: COMPLETE N3LO pQCD ('t HOOFT vs VENEZIANO vs N_c=3), SCREENING & N_c^crit
+==============================================================================
+[PASS] Exact reproduction of arXiv:2612.27161 Table I and all 3 Veneziano benchmarks (0.0793, 0.0339, 0.0214).
+[PASS] Analytic N3LO baryon density n_B and susceptibility chi_B verified against finite differences.
+
+Table: Complete N3LO P/P_free & chi_B/chi_B^free (X=1) across large-N_c limits:
+3mu[GeV] |  P(3,3)   P_Ven    P_tH   dVen%    dtH% | chi(3,3)  chi_Ven   chi_tH dtH_chi%
+     2.4 |  0.4958  0.4487  0.1485  +9.50% +70.04% |   0.7489   0.7236   0.6303  +15.84%
+     2.6 |  0.5435  0.5003  0.2565  +7.93% +52.80% |   0.7619   0.7378   0.6650  +12.72%
+     3.0 |  0.6107  0.5733  0.3978  +6.12% +34.86% |   0.7816   0.7592   0.7058   +9.70%
+     4.0 |  0.7015  0.6721  0.5702  +4.20% +18.72% |   0.8122   0.7927   0.7567   +6.83%
+     5.0 |  0.7480  0.7226  0.6508  +3.39% +12.99% |   0.8307   0.8129   0.7846   +5.55%
+    10.0 |  0.8304  0.8126  0.7825  +2.14%  +5.77% |   0.8705   0.8565   0.8420   +3.27%
+[PASS] At mu_B=3.0 GeV (matched lambda), 't Hooft deviation (34.86%) is 5.70x larger than Veneziano (6.12%).
+Loop-by-loop screening cancellation at fixed lambda(2 GeV), X=1:
+  N2LO: physical=-0.1022, 't Hooft=-0.1767 (dynamical quark-loop cancellation: 42.2%)
+  N3LO: physical=-0.0965, 't Hooft=-0.2111 (dynamical quark-loop cancellation: 54.3%)
+
+Table: N_f = 2+1 massive-m_s Debye screening mass m_E(mu_q) at N_c = 3:
+  muB= 1.2 GeV (muq=0.400): m_s=135.2 MeV, alpha_s=0.6207, m_E=0.4312 GeV (m_E/sqrt(sig)=0.980, m_E/m_rho=0.556)
+  muB= 1.5 GeV (muq=0.500): m_s=118.9 MeV, alpha_s=0.4825, m_E=0.4777 GeV (m_E/sqrt(sig)=1.086, m_E/m_rho=0.616)
+  muB= 2.0 GeV (muq=0.667): m_s=105.6 MeV, alpha_s=0.3819, m_E=0.5682 GeV (m_E/sqrt(sig)=1.291, m_E/m_rho=0.733)
+  muB= 2.6 GeV (muq=0.867): m_s= 97.1 MeV, alpha_s=0.3236, m_E=0.6806 GeV (m_E/sqrt(sig)=1.547, m_E/m_rho=0.878)
+  muB= 3.0 GeV (muq=1.000): m_s= 93.4 MeV, alpha_s=0.2994, m_E=0.7556 GeV (m_E/sqrt(sig)=1.717, m_E/m_rho=0.975)
+  muB= 4.0 GeV (muq=1.333): m_s= 87.2 MeV, alpha_s=0.2610, m_E=0.9410 GeV (m_E/sqrt(sig)=2.139, m_E/m_rho=1.214)
+
+N_c = 3, N_f = 3 non-overlap verification:
+  mu_q^screen(sqrt(sig)) = 0.412 GeV, mu_q^screen(m_rho) = 1.034 GeV
+  mu_q^pQCD(P, 30%)      = 1.274 GeV, mu_q^pQCD(P, 20%)  = 1.476 GeV, mu_q^pQCD(chi, 30%) = 0.905 GeV
+Exact critical N_c^crit thresholds (all strictly > 3):
+  Fixed lambda(2 GeV), Nf=3: N_c^crit(sqrt(sig), 30%/20%) = 17.78 / 23.25; N_c^crit(m_rho, 30%/20%) = 4.68 / 6.24
+  Fixed Lambda_MSbar=0.3463 GeV, Nf=3: N_c^crit(sqrt(sig), 30%) = 9.59, N_c^crit(m_rho, 30%) = 3.71
+  Fixed lambda(2 GeV), Nf=2: N_c^crit(sqrt(sig), 30%) = 11.83
+[PASS] Zero overlap between controlled N3LO quark pressure and unscreened confinement at N_c=3 verified across all schemes.
+
+Complete-N3LO vs N2LO Komoltsev-Kurkela causal bounds (mu_L=0.978 GeV -> mu_H=2.6 GeV):
+  N2LO             X=1.0: pH= 3758.0 MeV/fm3, nH= 6.34/fm3, mu_c=1.975 GeV | p_max(1.5 GeV)=840.4, p_max(2.0 GeV)=1972.5 MeV/fm3 (1.01 p_free)
+  N2LO             X=2.0: pH= 4217.3 MeV/fm3, nH= 6.78/fm3, mu_c=1.928 GeV | p_max(1.5 GeV)=942.7, p_max(2.0 GeV)=2213.3 MeV/fm3 (1.13 p_free)
+  N3LO (complete)  X=1.0: pH= 3032.3 MeV/fm3, nH= 5.83/fm3, mu_c=2.081 GeV | p_max(1.5 GeV)=678.6, p_max(2.0 GeV)=1591.9 MeV/fm3 (0.81 p_free)
+  N3LO (complete)  X=2.0: pH= 3773.9 MeV/fm3, nH= 6.34/fm3, mu_c=1.970 GeV | p_max(1.5 GeV)=843.9, p_max(2.0 GeV)=1980.8 MeV/fm3 (1.01 p_free)
+[PASS] Complete N3LO lowers p_max(2.0 GeV, X=1) by 19.3% (from 1972.5 to 1591.9 MeV/fm^3).
+
+==============================================================================
+PILLAR III: CHIRAL MODULATION (QCS) & m_l -> 0 vs PHYSICAL m_l AT FIXED m_s
+==============================================================================
+QCS dimensional-reduction ratio R_DR = mu_q^screen(sqrt(sigma)) / sqrt(sigma) (requires R_DR >> 1):
+  N_c =   3: mu_q^screen(sqrt(sigma)) = 0.412 GeV, R_DR = 0.937
+  N_c =  10: mu_q^screen(sqrt(sigma)) = 1.091 GeV, R_DR = 2.479
+  N_c =  30: mu_q^screen(sqrt(sigma)) = 2.263 GeV, R_DR = 5.144
+  N_c = 100: mu_q^screen(sqrt(sigma)) = 4.703 GeV, R_DR = 10.689
+[PASS] At N_c = 3, R_DR = 0.937 < 1: the large-N_c QCS hierarchy Lambda_QCD << mu_q << mu_q^screen collapses completely.
+Exact GMOR |<u bar u>_0|^(1/3) = 286.28 MeV (m_l = 3.45 MeV)
+  Linear nuclear FH (sigma_piN=45 MeV): depletion at n0 = 34.2%, linear zero at 2.93 n0
+  Linear nuclear FH (sigma_piN=59 MeV): depletion at n0 = 44.8%, linear zero at 2.23 n0
+  Perturbative explicit-mass condensate at mu_q=0.500 GeV: light=0.0056 |<qq>_0|, strange=0.1361 |<qq>_0|
+  Perturbative explicit-mass condensate at mu_q=0.867 GeV: light=0.0168 |<qq>_0|, strange=0.4367 |<qq>_0|
+  Perturbative explicit-mass condensate at mu_q=1.000 GeV: light=0.0223 |<qq>_0|, strange=0.5862 |<qq>_0|
+
+Exact sine-Gordon / Pokrovsky-Talapov soliton lattice (Q0^crit = (4/pi)*m_pi = 175.71 MeV):
+Q0/m_pi  Q0[MeV] |    k_opt  Q_avg/Q0  <cos th> m_pi^2/(2Q0^2) | dE/dE_chiral
+   1.28    176.6 |  0.99893   0.55061   0.55322        0.30518 |      0.00523
+   1.40    193.2 |  0.97088   0.81324   0.32479        0.25510 |      0.12425
+   1.60    220.8 |  0.91610   0.90931   0.21919        0.19531 |      0.29931
+   2.00    276.0 |  0.80795   0.96673   0.13034        0.12500 |      0.53190
+   3.00    414.0 |  0.60150   0.99375   0.05599        0.05556 |      0.78397
+   4.50    621.0 |  0.42376   0.99878   0.02473        0.02469 |      0.90245
+   6.00    828.0 |  0.32438   0.99961   0.01390        0.01389 |      0.94483
+[PASS] Exact soliton-lattice stationarity, Pokrovsky-Talapov threshold, and asymptotic m_pi^2/(2 Q_0^2) verified.
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 4.69 s.
+==============================================================================

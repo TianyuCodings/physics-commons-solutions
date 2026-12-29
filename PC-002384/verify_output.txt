@@ -1,0 +1,42 @@
+[Test 1] Proposition 1: Bell-disentangling twisting, 4x4 PPT key state & full-rank reduction
+  PASS: twisting err=4.44e-16, tau0^PT==tau0 (diff=1.11e-16), 8x8 min PT eig=-6.40e-17, K_D(tau0)>=0.021340, full-rank tau min eig=1.8826e-02
+[Test 2] Theorem 1: Privacy-test bucketing identities, positive K_D witness & 1/sqrt(M) ceiling
+  PASS purification identity: H(X|E)_direct=1.204066 == S(Z)-S=1.204066 == D=1.204066
+  PASS (M=4, M1=2, M2=2, dS=2): q=0.6261, p_ag=0.8489, E[DW]=0.1017 >= E[D2-Fano]=-0.0213 >= Thm1_RHS=-0.1467
+  PASS (M=6, M1=2, M2=3, dS=2): q=0.8946, p_ag=0.9668, E[DW]=1.1497 >= E[D2-Fano]=1.0172 >= Thm1_RHS=0.9512
+  PASS (M=6, M1=3, M2=2, dS=2): q=0.8685, p_ag=0.9595, E[DW]=0.6666 >= E[D2-Fano]=0.5757 >= Thm1_RHS=0.4481
+  PASS r-copy witness (M=2, p_ag=0.8, q=0.65, gamma=1.056): K_D(xi^ox r)>0 at r=141
+  PASS r-copy witness (M=3, p_ag=0.7, q=0.5, gamma=1.071): K_D(xi^ox r)>0 at r=114
+  PASS r-copy witness (M=5, p_ag=0.5, q=0.33, gamma=1.089): K_D(xi^ox r)>0 at r=94
+  PASS r-copy witness (M=6, p_ag=0.9, q=0.4, gamma=1.067): K_D(xi^ox r)>0 at r=140
+[Test 3] Theorems 2 & 3: Winter continuity of E_Z, linear mixture bound & PC-2384 zero-key bound
+  PASS (2x2, ranks 4/4, delta=0.1030): D(rho||w0)=0.0159 <= Winter_UB=0.5966, D_mix=0.0029 <= lam*log d=0.0800
+  PASS (2x3, ranks 3/2, delta=0.1361): D(rho||w0)=0.0294 <= Winter_UB=0.7367, D_mix=0.0259 <= lam*log d=0.0800
+  PASS (3x3, ranks 4/3, delta=0.1098): D(rho||w0)=0.0566 <= Winter_UB=0.6908, D_mix=0.0549 <= lam*log d=0.1268
+  PASS (3x4, ranks 5/4, delta=0.1244): D(rho||w0)=0.0551 <= Winter_UB=0.7616, D_mix=0.0558 <= lam*log d=0.1268
+  Comparison of zero-key bounds on K_D(rho) when K_D(sigma)=0 (vs trace distance delta):
+    (d,  delta)     | Ours: 2*(d*log d+g(d)) | 2*Blakaj(N=d^2) | 2*kappa_SS | 8*sqrt(d)log d+8h2
+    ( 4,  0.0001)   |               0.003346 |        0.007474 |   0.757653 |           0.806345
+    ( 4,  0.0010)   |               0.026818 |        0.061448 |   2.059542 |           2.125691
+    ( 4,  0.0100)   |               0.201875 |        0.481600 |   5.457460 |           5.351965
+    ( 4,  0.0500)   |               0.780010 |        1.943677 |  10.759716 |           9.711300
+    (16,  0.0001)   |               0.003746 |        0.009091 |   0.884323 |           0.966345
+    (16,  0.0010)   |               0.030818 |        0.077623 |   2.467124 |           2.631656
+    (16,  0.0100)   |               0.241875 |        0.643350 |   6.820365 |           6.951965
+    (16,  0.0500)   |               0.980010 |        2.752423 |  14.139033 |          13.289009
+  Comparison for PC-2384 when K_D(A'':BB')=0 (vs CMI iota in bits, d=8):
+    iota     | delta(iota) | Ours B_zero(iota, 8) | 2*kappa_SS(delta(iota), 8)
+    0.000001 |    0.000589 |             0.017865 | 1.795244
+    0.000100 |    0.005887 |             0.139584 | 4.882860
+    0.010000 |    0.058871 |             1.009118 | 13.411103
+    0.100000 |    0.186165 |             2.604334 | N/A (delta>=1/16)
+[Test 4] Theorem 4: Pure-shield bound, CMI separation & irreducible Schmidt-twisted sharpening
+  PASS: 10 random pure-shield non-Schmidt twisted states satisfy Delta K_D <= min(S(a), I(a:BB'|A''))
+  PASS: Irreducible private-bit separation: I(a:BB'|A'')=-4.44e-16, I(a:BB'E|A'')=2.000000
+  Irreducible Schmidt-twisted comparison (d_A = 2):
+    iota= 0.0001 | 2107.10737 Prop.3: 0.344503 | Sharpened Uhlmann+Winter: 0.135918
+    iota= 0.0010 | 2107.10737 Prop.3: 0.912998 | Sharpened Uhlmann+Winter: 0.355643
+    iota= 0.0100 | 2107.10737 Prop.3: 2.317086 | Sharpened Uhlmann+Winter: 0.892955
+    iota= 0.0500 | 2107.10737 Prop.3: 4.236344 | Sharpened Uhlmann+Winter: 1.642575
+
+ALL VERIFICATION TESTS PASSED.

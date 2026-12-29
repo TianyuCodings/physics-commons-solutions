@@ -1,0 +1,46 @@
+==============================================================================
+PART 1: Exact Three-Way Pythagorean Decomposition of s_{s,rel}/n_s
+==============================================================================
+  [1a] Agyrotropic 3D Gaussian: s_Gauss=-0.903545 = s_aniso(-0.295983) + s_agyro(-0.607561), err=0.00e+00
+  [1b] 2-Beam (M=2.5): s_rel=-1.013074 = s_aniso(-0.698516) + s_HO(-0.314558), err=0.00e+00
+  [1c] 2-Temp Iso Mix: s_rel=s_HO=-0.254896 (s_Gauss=0; thermal-mix bound=0.544486)
+  [1d] Liang et al. (JPP 2020) Table 1 reproduced: Egedal=0.1517 (pub 0.151), Beam=0.3233 (pub 0.323), Bi-M=0.0700 (pub 0.0700)
+       Egedal (b=0.70, Phi=0.5): Tpar/Tperp= 1.82 | s_rel=-0.0906 = s_aniso(-0.0633) + s_HO(-0.0273) [HO=30.2%]
+       Egedal (b=0.50, Phi=1.5): Tpar/Tperp= 3.94 | s_rel=-0.4050 = s_aniso(-0.3388) + s_HO(-0.0662) [HO=16.4%]
+       Egedal (b=0.30, Phi=4.0): Tpar/Tperp=12.22 | s_rel=-1.1904 = s_aniso(-1.0825) + s_HO(-0.1079) [HO= 9.1%]
+       Egedal (b=0.15, Phi=8.0): Tpar/Tperp=42.38 | s_rel=-2.3011 = s_aniso(-2.1680) + s_HO(-0.1331) [HO= 5.8%]
+
+==============================================================================
+PART 2: Exact Collisionless Vlasov Gaussian-Rate Identity
+  n_s dE_{s,Gauss}/dt = -Pi-D_s + div(q_s) - (P_s/2) Tr[P_s^{-1} (div Q_s)]
+==============================================================================
+  LHS (n dE_Gauss/dt)  = +5.246821316299786e-02
+  RHS (-PiD + H_aniso) = +5.246821316299778e-02
+  |LHS - RHS|          = 7.633e-17  (PASSED < 1e-14)
+
+==============================================================================
+PART 3: Exact Asymmetric Liouville Scaling & Low/High-Beta Crossover
+==============================================================================
+  [3a] High-beta perturbative exponent: |s_rel| ~ beta^(-1.921) (exact -2.000; dE_rel/dt ~ T|s_rel| ~ beta^(-0.921))
+  [3b] Low-beta Liouville log law: max relative error vs exact integral = 0.17% (PASSED < 3%)
+  [3c] Asymmetric Liouville mixing terms (beta1=2.30, pressure balanced):
+       C0_sym      (B2=1.0, n2=1.00): mix_T=-0.0000, mix_n=-0.0000, total_mix=-0.0000
+       C3_asym_mp  (B2=1.6, n2=0.35): mix_T=+0.0008, mix_n=+0.0993, total_mix=+0.1000
+       C2_asym_B   (B2=1.6, n2=1.00): mix_T=+0.2008, mix_n=-0.0000, total_mix=+0.2008
+       C1_asym_n   (B2=1.0, n2=0.35): mix_T=+0.1813, mix_n=+0.1209, total_mix=+0.3022
+
+==============================================================================
+PART 4: Live Pure-NumPy 2D3V Electromagnetic PIC Parameter Verification
+==============================================================================
+  [V1_lowbeta ] 18.8s | dpsi=+0.323 | dU=+0.47% | divB=9.4e-14 g=4.4e-16 | eEDR=-0.066(an=-0.00,ag=-0.02,HO=-0.05) eExh=-0.023 | iEDR=-0.265(HO=-0.15) iExh=-0.159
+  [V2_highbeta] 20.8s | dpsi=+0.156 | dU=+0.28% | divB=1.1e-13 g=1.8e-15 | eEDR=-0.027(an=-0.00,ag=-0.01,HO=-0.02) eExh=-0.020 | iEDR=-0.035(HO=-0.00) iExh=-0.044
+  [V3_Bg15    ] 20.8s | dpsi=+0.365 | dU=+0.30% | divB=1.0e-13 g=8.9e-16 | eEDR=-0.072(an=-0.06,ag=-0.01,HO=-0.00) eExh=-0.073 | iEDR=-0.099(HO=-0.04) iExh=-0.063
+  [V4_asym_n  ] 11.8s | dpsi=+0.155 | dU=+0.13% | divB=9.1e-14 g=1.8e-15 | eEDR=-0.025(an=-0.00,ag=-0.01,HO=-0.01) eExh=-0.013 | iEDR=-0.124(HO=-0.07) iExh=-0.112
+  [PASS] Temporal growth (low-beta): s_e,EDR=-0.066 (t=0: -0.005), s_i,EDR=-0.265 (t=0: -0.011)
+  [PASS] Beta scaling: |s_e,EDR| low/high = 2.43x, |s_i,EDR| low/high = 7.55x, |s_i,Exh| low/high = 3.63x
+  [PASS] Guide-field transition (Bg=1.5): e_EDR aniso=79.8%, agyro drops 24.9% -> 14.4%, |s_e,Exh| boost = 3.11x
+  [PASS] Asymmetric mixing (n2/n1=0.35 vs sym): |s_i,EDR| boost = 3.54x, |s_i,Exh| boost = 2.56x, i_EDR HO=57.1%
+
+==============================================================================
+ALL VERIFICATIONS PASSED in 72.19 s.
+==============================================================================

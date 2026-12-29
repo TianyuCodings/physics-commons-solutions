@@ -1,0 +1,170 @@
+====================================================================================
+SECTION 1: MODEL-INDEPENDENT LOWER BOUNDS, GUI TENSION & EM DALITZ CROSS-CHECK
+====================================================================================
+Analytical sums (x 10^-4):
+  Sigma_4PPP (uncorr) = 8.78 +1.24 -1.56
+  Sigma_4PPP (corr)   = 8.78 +2.08 -2.74
+  Sigma_3PPP (uncorr) = 5.53 +0.97 -1.34  [dropping KKpi]
+  Sigma_3PPP (corr)   = 5.53 +1.34 -1.98  [dropping KKpi]
+  Experimental ratio P(KKpi)/P(KKetap) = 8.33 +/- 3.13
+
+Split-normal Monte Carlo lower bounds (x 10^-4, N=500,000):
+  Sigma_4PPP_uncorr : median=8.55 (68% CI [7.13, 9.90]), 90% CL > 6.71, 95% CL > 6.18
+  Sigma_4PPP_corr   : median=8.76 (68% CI [6.04, 10.87]), 90% CL > 5.27, 95% CL > 4.28
+  Sigma_3PPP_uncorr : median=5.32 (68% CI [4.12, 6.41]), 90% CL > 3.77, 95% CL > 3.30
+  Sigma_3PPP_corr   : median=5.52 (68% CI [3.55, 6.87]), 90% CL > 3.00, 95% CL > 2.27
+
+Pure quenched glueball benchmark rates (Gui et al. V_hat(0) = 0.0246(43)):
+  mG=2.359 GeV: Gamma=0.0247 keV, BR=(2.67 +/- 0.93) x 10^-4, M_G=0.00902 GeV^-1
+  mG=2.395 GeV: Gamma=0.0214 keV, BR=(2.31 +/- 0.81) x 10^-4 (Gui quoted: 2.31(80)e-4)
+  mG=2.560 GeV: Gamma=0.0099 keV, BR=(1.06 +/- 0.37) x 10^-4 (Gui quoted: 1.07(37)e-4)
+
+Direct model-independent tension (analytic lower-side z & MC 1-sided p-value):
+  vs 2.359 GeV (rescaled): 4PPP uncorr=3.37s (p=3.40e-04), corr=2.11s (p=1.71e-02) | 3PPP uncorr=1.75s (p=4.25e-02), corr=1.31s (p=9.51e-02)
+  vs 2.395 GeV (Gui 2019): 4PPP uncorr=3.70s (p=1.04e-04), corr=2.26s (p=1.18e-02) | 3PPP uncorr=2.06s (p=2.05e-02), corr=1.51s (p=6.58e-02)
+  vs 2.560 GeV (Gui 2019): 4PPP uncorr=4.82s (p=4.00e-06), corr=2.78s (p=2.63e-03) | 3PPP uncorr=3.21s (p=7.30e-04), corr=2.21s (p=1.33e-02)
+
+Kinematics-stripped effective coupling |M_P(0)| [GeV^-1] (alpha=1/134, Gamma_Jpsi=92.6 keV):
+  eta(548) [PDG]                : |M(0)| = 0.00520 GeV^-1  (ratio to M_G =   0.58x)
+  eta'(958) [PDG]               : |M(0)| = 0.01269 GeV^-1  (ratio to M_G =   1.41x)
+  eta(1405/1475) [PDG >4.8e-3]  : |M(0)| = 0.01501 GeV^-1  (ratio to M_G =   1.66x)
+  eta(2225) [PDG]               : |M(0)| = 0.00786 GeV^-1  (ratio to M_G =   0.87x)
+  Pure G_0-+ (2.359) [Gui]      : |M(0)| = 0.00902 GeV^-1  (ratio to M_G =   1.00x)
+  X(2370) lower bd 8.78e-4      : |M(0)| = 0.01636 GeV^-1  (ratio to M_G =   1.81x)
+  X(2370) at 2.0e-3             : |M(0)| = 0.02470 GeV^-1  (ratio to M_G =   2.74x)
+  X(2370) at 3.5e-3             : |M(0)| = 0.03267 GeV^-1  (ratio to M_G =   3.62x)
+  eta_c(1S) [HPQCD]             : |M(0)| = 1.22688 GeV^-1  (ratio to M_G = 136.05x)
+
+EM Dalitz QED Kroll-Wada cross-check (arXiv:2112.14369):
+  Calibration: R(eta, pt)=1.068e-2 [PDG 1.303(75)], R(eta', pt)=1.051e-2 [PDG 1.248(37)], R(X1835, Lam=1.75)=1.020e-2 [BESIII 1.19(17)]
+  X(2370): R_QED(2.3763, pt)=0.8939e-2, R_QED(2.359, pt/Jpsi/1.75/phi)=0.8976/0.9011/0.9094/0.9405 x 10^-2
+  Experimental ratio R_exp(X2370) = (0.835 +0.402 -0.195) x 10^-2
+  Implied P_pipietap: (1.81 +/- 0.29)e-4 [2.3763 pt], (1.78 +/- 0.28)e-4 [2.359 Lam=1.75], (1.72 +/- 0.27)e-4 [2.359 phi-VMD]
+
+====================================================================================
+SECTION 2: UNMEASURED-MODE CLOSURE BUDGETS & PHASE-SPACE-ADJUSTED eta_c ANALOGY
+====================================================================================
+PDG 2024 eta_c(1S) 4-channel 3P sum: f_4PPP(eta_c) = (13.23 +/- 0.90)%
+Phase-space ratios M_X(2.359)/M_etac(2.9841):
+  3-body: KKpi=0.593, pipieta=0.671, pipietap=0.533, KKetap=0.217, weighted=0.549
+  4-body: 4pi=0.435, KK2pi=0.254 | 2-body P-wave VV: rhorho=0.543, K*K*=0.425, phiphi=0.258
+  Higher-body massless ceilings: 5-body=0.309, 6-body=0.193 | f2f2 & SigmaSigmabar = 0.000 (closed)
+
+Conditional BR(J/psi -> gamma X(2370)) benchmarks:
+  (i)  3P-only saturation (f_4PPP=1.00):    >= 8.78e-4  (90% CL > 6.71e-4 uncorr / 5.27e-4 corr)
+  (ii) Naive unadjusted eta_c (f=13.23%):   6.64 x 10^-3
+  (iii) PS-adjusted eta_c (r_other=0.15): f_4PPP(X)=35.8% -> BR(4PPP)=2.45e-3, BR(3PPP, drop KKpi)=1.54e-3
+  (iii) PS-adjusted eta_c (r_other=0.25): f_4PPP(X)=25.1% -> BR(4PPP)=3.50e-3, BR(3PPP, drop KKpi)=2.20e-3
+  (iii) PS-adjusted eta_c (r_other=0.35): f_4PPP(X)=19.3% -> BR(4PPP)=4.55e-3, BR(3PPP, drop KKpi)=2.86e-3
+  (iv) 7PPP+SP/VV closure (f_3P=0.70):  BR(4PPP)=1.27e-3, BR(3PPP, drop KKpi)=0.80e-3
+  (iv) 7PPP+SP/VV closure (f_3P=0.50):  BR(4PPP)=1.77e-3, BR(3PPP, drop KKpi)=1.12e-3
+  (iv) 7PPP+SP/VV closure (f_3P=0.35):  BR(4PPP)=2.53e-3, BR(3PPP, drop KKpi)=1.60e-3
+  (iv) 7PPP+SP/VV closure (f_3P=0.25):  BR(4PPP)=3.55e-3, BR(3PPP, drop KKpi)=2.23e-3
+
+====================================================================================
+SECTION 3: PENG & LIU (2611.24372) RECONSTRUCTION & P-WAVE K*Kbar BARRIER TEST
+====================================================================================
+Table III (K_S K_S eta') reconstruction:
+  FFs: X1835=72.68%, X2500=41.88%, BKG=29.80%, X2370=15.62%, X2100=14.28%, etac=2.91%, eta2225=2.62%
+  Incoherent sum = 179.78% (net interference = -79.78%), N(X2370)/N(etac) = 5.371
+
+Table IV reconstructions (exact Lorentz-invariant dPhi_4/dM ~ p_gamma * M^2 * phi_3body_gamma):
+  pi0 pi0 eta: 0-+=47.40%, 1++=52.60%, incoh=275.4%, FF(X2370)=4.03%, FF(etac)=5.40%, N(X)/N(etac)=0.746 -> P_imp=4.10e-4 (etac ref=5.50e-4)
+  KS KS pi0  : 0-+=54.88%, 1++=45.12%, incoh=187.6%, FF(X2370)=16.77%, FF(etac)=9.50%, N(X)/N(etac)=1.765 -> P_imp=28.70e-4 (etac ref=16.26e-4)
+
+P-wave Blatt-Weisskopf kinematic ratio [Gamma_kin(X2370 -> K*Kbar)] / [Gamma_kin(eta* -> K*Kbar)]:
+  R=0.0 GeV^-1: NW X/1405= 291.0x, X/1475= 25.4x | FW(K* width) X/1405=131.4x, X/1475= 27.2x
+  R=1.5 GeV^-1: NW X/1405=  99.8x, X/1475=  9.6x | FW(K* width) X/1405= 47.1x, X/1475= 10.4x
+  R=3.0 GeV^-1: NW X/1405=  35.6x, X/1475=  4.2x | FW(K* width) X/1405= 18.4x, X/1475=  4.7x
+  R=5.0 GeV^-1: NW X/1405=  15.8x, X/1475=  2.6x | FW(K* width) X/1405=  9.6x, X/1475=  2.9x
+
+K*(892)Kbar isospin audit (from < 2.7e-6 in KS KS pi0):
+  Neutral K*0 K0b + c.c. (x6)  : < 1.62e-05 -> at BR=1e-3: BF < 1.62% (Gamma < 2.75 MeV)
+  All charge K*Kbar + c.c. (x12): < 3.24e-05 -> at BR=1e-3: BF < 3.24% (Gamma < 5.51 MeV)
+
+====================================================================================
+SECTION 4: 7-PPP DECAY TEMPLATES, kappa_KKpi SCAN & K Kbar eta ACCIDENTAL ZERO
+====================================================================================
+Exact K Kbar eta zero in Tr(A^3): phi_zero = -arctan(F/(sqrt(2)*f_pi)) = -44.4252 deg
+  At Giacosa phi=-44.6 deg: r_KKeta = 3.402e-06 (vs ordinary det 0.09075, ratio = 26675x!)
+  At FKS     phi=-39.3 deg: r_KKeta = 0.00292
+
+Model comparison: full 4-ch vs drop-KKpi (3-ch) vs kappa_KKpi scan (fixed rel. err | fixed abs. err):
+Model                   | chi2/3 (p)     | drop chi2/2 (p) | dChi2  | k=0.35(r/a) | k=2.50(r/a) | f_4/7  | P(KKeta)  | P(2e e')
+Frac-det n=1 (-44.6)    |  1.79/3 (0.617) |  1.55/2 (0.461) |   0.24 |  9.08/ 4.73 |  8.51/38.38 | 0.9936 |  0.0000e-4 |   4.94e-6
+Frac-det n=2 (-44.6)    |  1.79/3 (0.617) |  1.55/2 (0.461) |   0.24 |  9.08/ 4.73 |  8.51/38.38 | 0.9914 |  0.0000e-4 |   6.60e-6
+Frac-det n=3 (-44.6)    |  1.79/3 (0.617) |  1.55/2 (0.461) |   0.24 |  9.08/ 4.73 |  8.51/38.38 | 0.9872 |  0.0000e-4 |   9.89e-6
+Frac-det n=1 (-39.3)    |  3.55/3 (0.315) |  2.93/2 (0.231) |   0.62 |  8.87/ 5.22 | 10.51/39.90 | 0.9902 |  0.0079e-4 |   4.95e-6
+Ord-det (Giacosa frz)   | 13.23/3 (0.004) |  1.84/2 (0.399) |  11.39 | 21.98/20.09 |  2.86/ 3.49 | 0.9285 |  0.3725e-4 |   0.65e-6
+Ord-det (2609 eLSM)     | 14.37/3 (0.002) |  4.17/2 (0.124) |  10.20 | 22.43/20.80 |  4.53/ 5.00 | 0.9168 |  0.4347e-4 |   0.14e-6
+Trigluon 3g (2609)      |  6.27/3 (0.099) |  5.65/2 (0.059) |   0.62 | 10.75/ 7.74 | 13.19/40.25 | 0.9744 |  0.0369e-4 |   8.30e-6
+Singlet hybrid (2609)   |  2.00/3 (0.572) |  2.00/2 (0.367) |   0.00 | 11.03/ 6.38 |  7.51/25.10 | 0.9906 |  0.0087e-4 |   5.88e-6
+Compact 4q (2609)       | 19.29/3 (0.000) | 10.03/2 (0.007) |   9.26 | 11.19/10.23 | 23.73/92.46 | 0.8777 |  0.3107e-4 |   2.35e-6
+
+Giacosa fractional-phase phi scan (n=1):
+  phi=-46.000 deg: chi2/3= 1.69 (p=0.640), r_pipieta=1.276, r_pipietap=0.720, r_KKeta=0.00028, P(KKeta)=0.0008e-4
+  phi=-44.600 deg: chi2/3= 1.79 (p=0.617), r_pipieta=1.341, r_pipietap=0.686, r_KKeta=0.00000, P(KKeta)=0.0000e-4
+  phi=-44.425 deg: chi2/3= 1.82 (p=0.610), r_pipieta=1.349, r_pipietap=0.682, r_KKeta=0.00000, P(KKeta)=0.0000e-4
+  phi=-43.000 deg: chi2/3= 2.19 (p=0.534), r_pipieta=1.415, r_pipietap=0.647, r_KKeta=0.00023, P(KKeta)=0.0007e-4
+  phi=-41.000 deg: chi2/3= 2.87 (p=0.412), r_pipieta=1.507, r_pipietap=0.599, r_KKeta=0.00130, P(KKeta)=0.0036e-4
+  phi=-39.300 deg: chi2/3= 3.55 (p=0.315), r_pipieta=1.584, r_pipietap=0.558, r_KKeta=0.00292, P(KKeta)=0.0079e-4
+  phi=-38.000 deg: chi2/3= 4.11 (p=0.249), r_pipieta=1.642, r_pipietap=0.527, r_KKeta=0.00457, P(KKeta)=0.0122e-4
+
+====================================================================================
+SECTION 5: CHEN (2611.40963) OPERATOR & FLAVOR AUDIT + M1 RADIATIVE BOUNDS
+====================================================================================
+Chen Fit IV (2611.40963 Table II): h8/h1 = b/a = -1.2138 +/- 0.0102
+  SU(3): P_1 = 40.43%, P_8 = 59.57%
+  Quark flavor: P(n nbar) = 0.54%, P(s sbar) = 99.46%
+
+Chen pure-h1 chiral-breaking operator i*h1*V1*<chi_+><chi_-> ratios:
+  Chen:2014yta two-angle  : |M(etapKK)/M(etappipi)|^2= 83.4 (Gamma rat=21.67 vs exp 0.20), |M(etapipi)/M(etappipi)|^2=0.0001 (Gamma rat=0.0001 vs exp 1.65)
+  FKS98 two-angle         : |M(etapKK)/M(etappipi)|^2= 87.0 (Gamma rat=22.62 vs exp 0.20), |M(etapipi)/M(etappipi)|^2=0.0003 (Gamma rat=0.0007 vs exp 1.65)
+  One-angle (-15.4 deg)   : |M(etapKK)/M(etappipi)|^2= 96.6 (Gamma rat=25.10 vs exp 0.20), |M(etapipi)/M(etappipi)|^2=0.0156 (Gamma rat=0.0297 vs exp 1.65)
+
+M1 radiative decay suppression factors (product-BF ratio * k_V^3 scaling):
+  gamma phi vs X(1835)  : k^3 ratio=3.364 -> > 103.1x suppression
+  gamma phi vs eta(1405): k^3 ratio=23.362 -> > 758.2x suppression
+  gamma om  vs eta(1405): k^3 ratio=10.013 -> > 886.2x suppression
+Model-independent partial-width upper limits (Gamma_X = 170 MeV):
+  At 90% CL Sigma_4PPP (6.71e-4) : Gamma(gamma omega) <  10.1 keV, Gamma(gamma phi) <  27.9 keV
+  At Central Sigma_4PPP (8.78e-4): Gamma(gamma omega) <   7.7 keV, Gamma(gamma phi) <  21.3 keV
+  At Benchmark 2.0e-3            : Gamma(gamma omega) <   3.4 keV, Gamma(gamma phi) <   9.3 keV
+  At Benchmark 3.5e-3            : Gamma(gamma omega) <   1.9 keV, Gamma(gamma phi) <   5.3 keV
+
+====================================================================================
+SECTION 6: COUPLED G(0-+) - c cbar(0-) MIXING LIKELIHOOD & RECOIL/OFF-SHELL DAMPING
+====================================================================================
+Kinematic leverage (k_G/k_ec)^3: 2.359 GeV = 204.6, 2.395 GeV = 179.6, 2.560 GeV = 87.8
+Amplitude damping at M_X=2.359 GeV: HO(0.50/0.54/0.65) = 0.9025/0.9158/0.9411 | KEDR = 0.1831 (rate x 0.03353)
+
+Mixing angle intervals [constructive, destructive] (deg) & N_f=1 lattice predictions across m_G:
+  m_G = 2.359 GeV (N_f=1 lattice theta_lat = 3.18 +/- 0.39 deg):
+    const (eta=1.00) (eta=1.0000, zero=0.42d): 0.88e-3:[0.34,1.19], 2.00e-3:[0.73,1.57], 3.50e-3:[1.10,1.95] | lat: (19.42+/-0.89) / (11.39+/-0.66)e-3
+    HO b=0.54        (eta=0.9158, zero=0.46d): 0.88e-3:[0.37,1.29], 2.00e-3:[0.80,1.72], 3.50e-3:[1.21,2.13] | lat: (16.64+/-0.81) / (9.29+/-0.59)e-3
+    KEDR off-shell   (eta=0.1831, zero=2.30d): 0.88e-3:[1.88,6.47], 2.00e-3:[4.01,8.61], 3.50e-3:[6.06,10.66] | lat: (1.51+/-0.22) / (0.04+/-0.04)e-3
+  m_G = 2.395 GeV (N_f=1 lattice theta_lat = 3.37 +/- 0.41 deg):
+    const (eta=1.00) (eta=1.0000, zero=0.42d): 0.88e-3:[0.40,1.23], 2.00e-3:[0.81,1.65], 3.50e-3:[1.21,2.05] | lat: (18.90+/-0.83) / (11.48+/-0.62)e-3
+    HO b=0.54        (eta=0.9227, zero=0.45d): 0.88e-3:[0.43,1.34], 2.00e-3:[0.88,1.79], 3.50e-3:[1.31,2.22] | lat: (16.39+/-0.76) / (9.54+/-0.56)e-3
+    KEDR off-shell   (eta=0.1918, zero=2.18d): 0.88e-3:[2.07,6.43], 2.00e-3:[4.25,8.61], 3.50e-3:[6.34,10.70] | lat: (1.49+/-0.21) / (0.07+/-0.04)e-3
+  m_G = 2.560 GeV (N_f=1 lattice theta_lat = 4.68 +/- 0.57 deg):
+    const (eta=1.00) (eta=1.0000, zero=0.41d): 0.88e-3:[0.76,1.57], 2.00e-3:[1.35,2.17], 3.50e-3:[1.92,2.74] | lat: (16.66+/-0.58) / (11.77+/-0.47)e-3
+    HO b=0.54        (eta=0.9522, zero=0.43d): 0.88e-3:[0.80,1.65], 2.00e-3:[1.42,2.28], 3.50e-3:[2.02,2.87] | lat: (15.23+/-0.55) / (10.57+/-0.44)e-3
+    KEDR off-shell   (eta=0.2476, zero=1.64d): 0.88e-3:[3.07,6.35], 2.00e-3:[5.49,8.77], 3.50e-3:[7.80,11.09] | lat: (1.58+/-0.15) / (0.37+/-0.07)e-3
+
+Model-independent & semi-model-independent upper bounds on |theta| from 2026 eta_c data:
+  Direct cos^4(theta) EM product: O_exp=0.1555+/-0.0121 keV vs HPQCD 0.1629+/-0.0043 keV -> cos^4=0.9547+/-0.0782 -> |theta| < 18.9 deg (95% CL, P_cc < 10.5%)
+  Delta_HFS shift (+7.95+/-1.34 MeV): central=6.47 deg, 95% CL |theta| < 7.32 deg (all ann >= 0) | < 5.90 deg (after +3.7(5) MeV non-res)
+  Implied KEDR ceiling at |theta|=7.32 deg: BR(const) <= (4.63+/-0.40)e-3, BR(destr) <= (1.27+/-0.20)e-3
+
+Testable predictions across mixing angles (psi(2S) kinematic leverage = 5.04 vs 204.6 for J/psi):
+  Pure-G 12%-rule baseline: BR(psi(2S)->g G) ~ 3.55e-05 (direct) to 1.36e-04 (with k^3 scaling)
+  theta=0.80 deg (P_cc=0.019%): Gamma(X->gg)=  0.7/  1.0 eV (M^3/M^1), BR_cc(psi2S->g X)=3.54e-06, Gamma_cc(coh+/-)=28.0/31.5 MeV
+  theta=1.50 deg (P_cc=0.069%): Gamma(X->gg)=  2.3/  3.7 eV (M^3/M^1), BR_cc(psi2S->g X)=1.24e-05, Gamma_cc(coh+/-)=26.5/33.2 MeV
+  theta=3.18 deg (P_cc=0.308%): Gamma(X->gg)= 10.3/ 16.5 eV (M^3/M^1), BR_cc(psi2S->g X)=5.58e-05, Gamma_cc(coh+/-)=23.2/37.3 MeV
+  theta=5.00 deg (P_cc=0.760%): Gamma(X->gg)= 25.5/ 40.8 eV (M^3/M^1), BR_cc(psi2S->g X)=1.38e-04, Gamma_cc(coh+/-)=19.9/42.1 MeV
+  theta=7.32 deg (P_cc=1.623%): Gamma(X->gg)= 54.4/ 87.1 eV (M^3/M^1), BR_cc(psi2S->g X)=2.94e-04, Gamma_cc(coh+/-)=16.1/48.8 MeV
+
+====================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 1.53 s.
+====================================================================================

@@ -1,0 +1,38 @@
+=== MODULE 1: EXACT SOLVER CONSISTENCY & ANALYTICAL MONOTONICITY LEMMA ===
+  [1a] Cubic-drag monotonicity lemma: min(lhs/|b|^4) = 0.250192 >= 0.25; equality at a=-b/2: 0.250000000000
+  [1b] Lamb vs convective tangent RHS rel error = 3.822e-16
+  [1c] 3D DNS vs Linear3D growth rate: 0.17784111 vs 0.17784111 (rel diff = 3.156e-10)
+  [1d] 1D analytical Taylor shielded vortex: lam(q=60)=74.48 > 0, lam(q=95)=-10.48 < 0
+  [PASS] Module 1
+
+=== MODULE 2 & 3: LIVE 2D CRYSTAL/GAS EQUILIBRATION & PART A 3D LINEAR STABILITY ===
+  [2a] Live 2D crystal (g=0.05, N=128): E=83.4, Nv=16, Psi6=0.993, f6=1.000, sh=0.953, wm/w0=-0.131, sig_Ray=160.9, q_bnd=109.9
+  [2b] Live 2D gas     (g=0.50, N=128): E=441.9, Nv=16, sh=1.072, wm/w0=-0.129, sig_Ray=519.4, q_bnd=127.1
+  [3a] Crystal (g=0.05) Part A: lam(q=[50.0, 92.0, 98.0, 104.0])=[96.1, 36.7, -1.0, -62.4]
+       q_c(3D)=97.84 (H_c=0.0642=0.337*l1), q_c(1D)=98.11 (diff=-0.28%), q_c(drag2d)=96.98, q_bnd=110.15, f_sh@peak=0.95, f_core@peak=0.03
+  [3b] Gas     (g=0.50) Part A: lam(q=[68.0, 105.0, 112.0, 118.0])=[298.9, 127.2, 10.6, -141.5]
+       q_c(3D)=112.42 (H_c=0.0559=0.294*l1), q_c(1D)=113.50 (diff=-0.96%), q_bnd=127.32, f_sh@peak=0.97, f_core@peak=0.02
+  [3c] Empirical scaling exponent alpha_q = d ln(q_c)/d ln(gamma) = 0.0603 (theory 1/16 = 0.0625)
+  [3d] Laplacian n=1 generalization (nu1=0.0011, nu*=0.011): lam_max=310.5, q_c=575.0, H_c=0.0109 (0.057*l1)
+  [PASS] Modules 2 & 3
+
+=== MODULE 4: LIVE NONLINEAR 3D THIN-LAYER PSEUDOSPECTRAL DNS (128x128xNz, dx=2pi/512) ===
+  [4a] Crystal H=0.055 (<H_c):   E= 83.5, E3D/E=2.43e-18, sh=0.959, wm/w0=-0.130, Psi6=0.979, f6=1.000
+  [4b] Hysteresis H=0.058 (10%): E= 83.1, E3D/E=3.69e-18 (decayed from ~0.10 -> supercritical!)
+  [4c] Crystal H=0.085 (1.32Hc): E= 11.1, E3D/E=0.0094, D3_max=566.6, ELS/E=0.305, Nv=11, sh=0.607, wm/w0=-0.040, Psi6=0.146
+  [4d] Crystal H=0.160 (2.5Hc):  E= 1.31, E3D/E=0.3033, D3/Dt=0.75, skew=+0.09, kurt=3.6, Psi6=0.108
+  [4e] Gas H=0.050 (<H_c):       E=439.0, E3D/E=5.17e-18, sh=1.100, wm/w0=-0.125
+       Gas H=0.150 (2.6Hc):      E= 7.02, E3D/E=0.2192, D3/Dt=0.75, ELS/E=0.418, wm/w0=-0.014
+  [PASS] Module 4
+
+=== MODULE 5: ANALYTICAL SCALING LAWS & NEAR-THRESHOLD ENERGY BALANCE ===
+  [5a] 8-point Part A fit: q_c(gamma) = 115.19 * gamma^0.0607 (theory 1/16 = 0.0625)
+       H_c(gamma) = 0.0545 * gamma^-0.0607 = 0.286 * ell_1 * gamma^-0.0607
+       lam_max(gamma) = 368.5 * gamma^0.4784 (theory 0.50)
+       Max |q_c - q_c_1D|/q_c = 0.82%; q_bound/q_c = 1.130 ± 0.004
+  [5b] Marginal 3D energy-balance scaling:
+       Crystal (g=0.05, H=0.066): predicted E3D/E = 1.57e-04 vs DNS 2.0e-04
+       Gas     (g=0.50, H=0.060): predicted E3D/E = 2.47e-04 vs DNS 3.6e-04
+  [PASS] Module 5
+
+ALL 5 VERIFICATION MODULES PASSED! Total runtime: 73.16s

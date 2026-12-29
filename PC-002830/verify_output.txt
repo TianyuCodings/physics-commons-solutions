@@ -1,0 +1,67 @@
+====================================================================================
+PC-002830 VERIFICATION SUITE: 3D FINITE-TRENCH SYMMETRON FORCE & DATA BOUNDS
+====================================================================================
+
+[1] Units, Scaling Invariance & Linear Stability Eigenvalues
+  Unit check: 2.32e-7 kg/m^3 = 9.9995e+08 eV^4 (matches 2405.14638 1.00e9 eV^4)
+  1e-6 Torr air (295.25 K): rho_vac = 6.7814e+06 eV^4; 1e-9 Torr = 6.7814e+03 eV^4
+  Chamber stability threshold (40x45 cm): mu_ch = 2.6172e-06 eV
+  Open-top pocket thresholds: Bench(200x200x50um) >= 7.59 meV; Bimonte(79.3x150x50um) >= 10.80 meV
+
+[2] Ideal 1D Parallel-Plate Validation (Jacobi Elliptic vs Live 1D FD Newton)
+  muL=2.50: phi0_ex=0.000000 phi0_fd=0.000000 | P_ex=-2.500000e-01 P_fd=-2.500000e-01 rel=0.00e+00
+  muL=3.10: phi0_ex=0.000000 phi0_fd=0.000000 | P_ex=-2.500000e-01 P_fd=-2.500000e-01 rel=0.00e+00
+  muL=3.20: phi0_ex=0.219439 phi0_fd=0.219454 | P_ex=-2.265030e-01 P_fd=-2.264998e-01 rel=1.38e-05
+  muL=4.00: phi0_ex=0.705933 phi0_fd=0.705935 | P_ex=-6.291550e-02 P_fd=-6.291463e-02 rel=1.38e-05
+  muL=6.00: phi0_ex=0.940369 phi0_fd=0.940369 | P_ex=-3.346955e-03 P_fd=-3.347000e-03 rel=1.34e-05
+
+[3] 2D Axisymmetric Sphere-Plate Validation (Bispherical, SFA, PFA & 1912.10015)
+  Bispherical touching limit (D/R=1e-4): G/R^2 = 17.2010 vs Lebedev-Skal'skaya 17.1999
+  Bispherical D/R=0.10: 18.31306 (vs SFA 13.82301, ratio 1.3248)
+  Bispherical D/R=0.4333: 22.11999 => dG_inf/R^2 = -3.80692
+  2D Axi D/R=0.1, Rh=0.05: F=0.023222 vs Bispherical 0.022891 (rel=1.45%)
+  2D Axi D/R=0.1, Rh=20.0: F=53.7090 vs PFA 52.8364 (rel=1.65%)
+  Inf-plate zero-crossing bracket: Rh=1.0 dF=-0.1204 (<0), Rh=1.3 dF=+0.0733 (>0)
+
+[4 & 5] Live 3D Geometric-Multigrid Nonlinear & Laplace Solves (Parallel Pool)
+  Completed 19 live 3D PDE solves in 9.45s!
+  3D vs 2D flat-plate (D/R=0.1, Rh=1.0): F_3D=4.13472 vs F_2D=4.12986 (rel=0.12%)
+  Pillar A Laplace (200x200x50um): G_flat=18.473118, G_tr=18.472914, dG=+0.000204, psi_tr=1.08e-04 (18694x suppression!)
+  Pillar A Nonlinear pocket transition:
+    Rh= 3.2 (4.21meV): dF_3D= +0.0132, phi_tr=0.001 (sub-threshold)
+    Rh= 7.6 (10.0meV): dF_3D=+10.7736, phi_tr=0.461 (Dirichlet) -> Ms=100GeV Robin: dF=+16.7027, phi_tr=0.664 (+55.0%)
+    Rh=10.0 (13.2meV): dF_3D=+31.8721, phi_tr=0.768
+  Pillar B Alias-free Laplace (z=7.5um, X_cut=2P): G_ridge=17.901311, G_trench=17.899416, dG=+0.001895, psi_tr=1.16e-06
+  Pillar B Double Sign-Inversion (z=5.1um, X_cut=2P):
+    Rh= 3.5 ( 4.61meV): dF= +0.0963 (>0, sub-threshold)
+    Rh=11.0 (14.50meV): dF=-11.2864 (<0, overhang inversion! phi_tr=0.433)
+    Rh=20.0 (26.36meV): dF= +8.6177 (>0, re-inverted!      phi_tr=0.972)
+
+[6] Finite-Density Screening Transition (2D Variable-rho & 1D-Multilayer vs Exact 3D Yukawa)
+  2D Variable-rho (mu=15meV, z=7.5um) Ms=  10.0 GeV: F_hat=5.7046e+01, Yukawa=2.2351e+06 (ratio=0.000), w_sph=1.000, w_si=1.000
+  2D Variable-rho (mu=15meV, z=7.5um) Ms= 300.0 GeV: F_hat=3.5069e+00, Yukawa=2.7594e+00 (ratio=1.271), w_sph=0.604, w_si=0.286
+  2D Variable-rho (mu=15meV, z=7.5um) Ms=3000.0 GeV: F_hat=2.7020e-04, Yukawa=2.7594e-04 (ratio=0.979), w_sph=0.004, w_si=0.002
+
+[7] Bimonte et al. (2021) Fig. 16 Data Checks & Live 95% CL Exclusions
+  Verified all 79 Bimonte (2021) Fig. 16 points: Plasma consistent [0.2, 8.0] um; Drude excluded [0.2, 4.8] um, consistent [5.1, 8.0] um.
+  mu[eV]  Ms[GeV] |   lam_EFT | lam_MI(95%) lam_Pl(95%) | PFA/Yuk(0.3um)
+    0.10    0.001 |  5.00e-15 |   2.487e+02   5.780e+02 |     (screened)
+    0.10       10 |  5.00e-23 |   1.821e+02   5.013e+02 |     (screened)
+    0.10     31.6 |  5.00e-24 |   3.276e+01   1.329e+02 |     (screened)
+    0.10      100 |  5.00e-25 |   1.893e-01   9.459e-01 |         0.9997
+    0.10    1e+03 |  5.00e-27 |   1.768e-05   9.195e-05 |         0.9990
+    0.30    1e-05 |  1.11e-10 |   1.460e+02   9.510e+02 |     (screened)
+    0.30    0.001 |  4.50e-14 |   4.629e+00   3.549e+03 |     (screened)
+    0.30       10 |  4.50e-22 |   1.315e+00   2.286e+03 |     (screened)
+    0.30      100 |  4.50e-24 |   1.151e-04   2.945e-01 |         0.9964
+    1.00    0.001 |  5.00e-13 |   0.000e+00   1.896e+04 |     (screened)
+    1.00       10 |  5.00e-21 |   0.000e+00   2.098e+02 |     (screened)
+    1.00      100 |  5.00e-23 |   0.000e+00   1.798e-02 |         0.9988
+    1.00    1e+03 |  5.00e-25 |   0.000e+00   1.797e-06 |         0.9984
+    1.50    0.001 |  1.12e-12 |   0.000e+00   2.640e+04 |     (screened)
+    3.00    0.001 |  4.50e-12 |   0.000e+00   1.279e+04 |     (screened)
+  Live 3D Bimonte overhang-inversion bound at mu=14.50 meV (z=5.1um): lam_MI_max = 0.474 (log10=-0.32)
+
+====================================================================================
+ALL PC-002830 VERIFICATION CHECKS PASSED! Total runtime: 10.45s
+====================================================================================

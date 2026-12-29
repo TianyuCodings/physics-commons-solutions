@@ -1,0 +1,100 @@
+==============================================================================
+CHECK 1: Lambda-beta-CDM Matter-Era Threshold & Galactic-Warp Tension
+==============================================================================
+Planck LCDM         : r_s=144.18 Mpc, R_ang=13863.2 Mpc, 100th*=1.04003, age=13.79 Gyr
+PU BAO(z>1)+H0 fit  : r_s=144.16 Mpc, R_ang=13865.8 Mpc, 100th*=1.03969, age=13.50 Gyr, A_i-1=0.0643, dA=0.0622, max_f=0.0027, phi0=0.1253, alpha0=0.0314, dG/G(0)=9.848e-04
+PU Full BAO+H0 fit  : r_s=144.40 Mpc, R_ang=13887.4 Mpc, 100th*=1.03977, age=13.65 Gyr, dA=0.0299, max_f=0.0014, phi0=0.0400, alpha0=0.0128, dG/G(0)=1.634e-04
+
+True matter-era oscillation threshold: f_D = 0.8361 => beta_crit = 3/(8 f_D) = 0.4485
+  (2312.12408 Sec. III.C.2 misstated beta_crit ~ 0.02 by dropping Omega_D0 in denom and factor 1/4)
+  beta=0.0500 | phi_0=+0.36527 | alpha_0=+0.01820 | dG/G(0)=3.31e-04 | zero_crossings=0
+  beta=0.2509 | phi_0=+0.08627 | alpha_0=+0.02163 | dG/G(0)=4.68e-04 | zero_crossings=0
+  beta=0.3196 | phi_0=+0.04734 | alpha_0=+0.01513 | dG/G(0)=2.29e-04 | zero_crossings=0
+  beta=0.4480 | phi_0=+0.01116 | alpha_0=+0.00500 | dG/G(0)=2.50e-05 | zero_crossings=0
+  beta=0.6500 | phi_0=-0.00176 | alpha_0=-0.00114 | dG/G(0)=1.31e-06 | zero_crossings=1
+  beta=1.0000 | phi_0=+0.00066 | alpha_0=+0.00066 | dG/G(0)=4.41e-07 | zero_crossings=2
+
+==============================================================================
+CHECK 2: Mediator Mass Window (Quadratic V vs Z_N Periodic V_CW)
+==============================================================================
+Quadratic V(phi) = 1/2 m_phi^2 phi^2 on PU BAO(z>1) parameters (beta=0.2509, phi_i=0.7159):
+  m_phi/H0=  0.0 | dA=0.0622 | dG/G(0)=9.85e-04 | Om_phi0=4.81e-05 | f_phi0=0.0002 | max_f=0.0027
+  m_phi/H0=  0.5 | dA=0.0624 | dG/G(0)=9.06e-04 | Om_phi0=1.34e-03 | f_phi0=0.0051 | max_f=0.0027
+  m_phi/H0=  1.0 | dA=0.0628 | dG/G(0)=7.00e-04 | Om_phi0=4.34e-03 | f_phi0=0.0166 | max_f=0.0043
+  m_phi/H0=  3.0 | dA=0.0643 | dG/G(0)=4.09e-06 | Om_phi0=4.13e-03 | f_phi0=0.0158 | max_f=0.0153
+  m_phi/H0= 10.0 | dA=0.0643 | dG/G(0)=3.82e-06 | Om_phi0=4.37e-03 | f_phi0=0.0167 | max_f=0.0298
+  m_phi/H0= 30.0 | dA=0.0643 | dG/G(0)=1.51e-06 | Om_phi0=7.49e-03 | f_phi0=0.0286 | max_f=0.0441
+  m_phi/H0=100.0 | dA=0.0643 | dG/G(0)=2.04e-07 | Om_phi0=1.12e-02 | f_phi0=0.0428 | max_f=0.0653
+
+Z_N Periodic V_CW = (m_cw^2 f_eff^2 / N^2)(1 + cos(N theta)) [eps=0.055, f_eff=0.5 M_Pl, th_i=1.65, N=45, Om=0.2642]:
+  m_cw/H0=  0.0  | dA=0.0643 | dG/G(0)=5.05e-05 | Om_phi0=5.08e-06 | max_f=0.0035 | 100th*=1.03969
+  m_cw/H0=  0.5  | dA=0.0643 | dG/G(0)=5.15e-05 | Om_phi0=1.14e-05 | max_f=0.0035 | 100th*=1.03968
+  m_cw/H0=  1.0  | dA=0.0643 | dG/G(0)=5.47e-05 | Om_phi0=2.89e-05 | max_f=0.0035 | 100th*=1.03968
+  m_cw/H0=  3.0  | dA=0.0643 | dG/G(0)=9.16e-05 | Om_phi0=1.09e-04 | max_f=0.0035 | 100th*=1.03967
+  m_cw/H0= 10.0  | dA=0.0642 | dG/G(0)=1.30e-04 | Om_phi0=7.35e-05 | max_f=0.0035 | 100th*=1.03964
+  m_cw/H0= 20.0  | dA=0.0642 | dG/G(0)=1.57e-04 | Om_phi0=1.63e-04 | max_f=0.0035 | 100th*=1.03971
+
+==============================================================================
+CHECK 3: Single-Species Radiative-Stability Obstructions
+==============================================================================
+H0 (h=0.724) = 1.5444e-33 eV, H_eq = 2.217e-28 eV, rho_DM(z_eq) = (0.778 eV)^4
+1-loop CW mass limits (m_phi <= H0, beta=0.2509):
+  Single Dirac fermion : m_chi <= 8.17 meV (vs Tremaine-Gunn >= 100 eV => Delta m_phi^2/H0^2 >= 2.25e+16)
+  Single real scalar   : m_chi <= 11.55 meV
+  Periodic axion DM    : Lambda_d <= 2.74 meV (vs Ly-alpha m>=2e-20 eV => Lambda_d >= 416.7 eV => Delta m_phi^2/H0^2 >= 5.35e+20)
+  Free scalar (Lam>=chi_i): Delta m_phi^2/H0^2 >= 6.77e+18
+
+==============================================================================
+CHECK 4: 60-Digit Verification of Z_N Loop Identities & Clockwork Matrix
+==============================================================================
+  N= 4, eps=0.3   | err(V_CW)=7.90e-57 | err(dF_R)=4.43e-57 | err(dV/dM)=9.05e-56
+  N= 5, eps=0.1   | err(V_CW)=3.07e-53 | err(dF_R)=1.39e-53 | err(dV/dM)=9.04e-53
+  N= 8, eps=0.1   | err(V_CW)=4.31e-50 | err(dF_R)=1.01e-50 | err(dV/dM)=7.84e-50
+  N=12, eps=0.055 | err(V_CW)=4.33e-42 | err(dF_R)=2.63e-43 | err(dV/dM)=1.79e-42
+  N=16, eps=0.055 | err(V_CW)=6.24e-38 | err(dF_R)=1.38e-37 | err(dV/dM)=3.92e-38
+
+Clockwork K=5, q=3: zero-mode eigenvalue = -3.11e-18, f_eff/f_0 = 257.7402, max gear-eigenvalue err = 3.55e-15, max eigenvector err = 1.11e-16
+
+==============================================================================
+CHECK 5: Complete Z_N Benchmarks, Species Scale & S_k Reheating
+==============================================================================
+Benchmark 1 (BAO z>1 match): eps=0.055, f_eff=0.50 M_Pl, th_i=1.65, Om=0.2642, h=0.7240
+  beta_eff=0.493, dA=0.0643, A_rec-1=0.0391, 100th*=1.03969, max|dE/E|=0.0043, age=13.48 Gyr
+  dG/G(0)=5.05e-05 (15x below 7.7e-4 fiducial warp!), phip_0=-0.0039, max_f=0.0035
+Benchmark 2 (Full BAO match): eps=0.045, f_eff=0.50 M_Pl, th_i=1.22, Om=0.2845, h=0.7012
+  beta_eff=0.395, dA=0.0318, A_rec-1=0.0180, 100th*=1.03977, max|dE/E|=0.0022, age=13.63 Gyr
+  dG/G(0)=9.14e-05 (8.4x below 7.7e-4 fiducial warp!), phip_0=-0.0046, max_f=0.0016
+
+Single-site species-scale check: Delta A >= 3%, beta <= 0.6 => f_single >= 0.225 M_Pl > Lambda_sp(N>=20) <= 0.068 M_Pl
+
+Clockwork K=5, q=3 fundamental scales:
+  f_0 = 1.940e-03 M_Pl = 4.72e+15 GeV
+  Lambda_PQ = 4 pi f_0 = 0.0244 M_Pl, Lambda_Sigma = 0.0249 M_Pl
+  S_wh (c_wh=0.6..1.92) = 309..992 => exp(-S_wh) <= 4.76e-135
+
+Microscopic parameter points (Benchmark 1: eps=0.055, f_eff=0.50 M_Pl, K=5, q=3):
+  M=1.0e-05 GeV | N=22 | Lam_sp=0.0643 M_Pl | m_cw/H0=1.26e-01 | H_I=3.63e+11 | T_rh=5.08e+14 | T_NR=9.90e-01 | T_dec=5.32e-01 GeV | v_eq=2.5e-08 | f_GFI=8.7e-10 | f_GPP=4.0e-34 | B_HM=5.3e+07 | m_inf/H_I=5.2e-22 | m_osc/H=4.3e-14 | P_iso^1/2=2.6e-09
+  M=1.0e-03 GeV | N=28 | Lam_sp=0.0606 M_Pl | m_cw/H0=2.07e-01 | H_I=1.68e+10 | T_rh=1.10e+14 | T_NR=4.60e+01 | T_dec=1.68e+01 GeV | v_eq=7.9e-11 | f_GFI=1.1e-09 | f_GPP=5.1e-29 | B_HM=5.3e+07 | m_inf/H_I=3.6e-20 | m_osc/H=2.4e-13 | P_iso^1/2=1.2e-10
+  M=1.0e+00 GeV | N=39 | Lam_sp=0.0553 M_Pl | m_cw/H0=2.40e-02 | H_I=1.68e+08 | T_rh=1.10e+13 | T_NR=4.60e+05 | T_dec=5.32e+04 GeV | v_eq=2.5e-14 | f_GFI=1.6e-09 | f_GPP=2.3e-21 | B_HM=5.3e+07 | m_inf/H_I=1.1e-16 | m_osc/H=4.3e-13 | P_iso^1/2=1.2e-12
+  M=1.0e+02 GeV | N=45 | Lam_sp=0.0529 M_Pl | m_cw/H0=3.97e-02 | H_I=7.82e+06 | T_rh=2.36e+12 | T_NR=2.13e+08 | T_dec=5.32e+05 GeV | v_eq=2.5e-15 | f_GFI=1.8e-09 | f_GPP=2.6e-16 | B_HM=5.3e+07 | m_inf/H_I=2.4e-16 | m_osc/H=1.4e-13 | P_iso^1/2=5.5e-14
+
+==============================================================================
+CHECK 6: Induced Visible Couplings & Local/Astrophysical Gravity Bounds
+==============================================================================
+Experimental 95% bounds (Bench 1: alpha_0=0.0071, phip_0=-0.0039):
+  Cassini (|gamma-1|<2.3e-5)  : |alpha_SM| < 3.39e-03
+  MICROSCOPE (|eta|<6.88e-15) : |d_g| < 1.51e-06, |d_mhat| < 4.73e-06, |d_e| < 4.29e-05, |d_Higgs| < 3.01e-06
+  Atomic clocks (Yb+/Cs)      : |d_e| < 2.32e-06, |d_g-d_me-M_A d_mhat| < 2.72e-04
+  Eot-Wash (Galactic Center)  : |d_mhat - d_g| < 2.01e-01
+  Optional Higgs portal (Lam_H/c_H=50 TeV, M=100 GeV): sigma_SI = 1.46e-47 cm^2 (< LZ ~2e-47 cm^2), Boltzmann suppression at T_rh=4 GeV: exp(-2M/T_rh)=1.93e-22
+  SU(2)_L Landau pole check (N=45 doublets, M=100 GeV): b2=-26.83 => Lambda_LP=1.02e+05 GeV << f_0
+
+Induced visible couplings across M (Benchmark 1, alpha_0=0.0071):
+  M=1.0e-05 GeV (N=22) | a_SM(1L,R)=2.0e-77 | d_grav(2L)=9.7e-125 | d_H(ZN)=1.7e-53 [1-sp:9.2e-27] | a_fd_grav=3.7e-71 | d_H_fd=2.8e-54 | lam_halo=17.9 Mpc
+  M=1.0e-03 GeV (N=28) | a_SM(1L,R)=5.6e-81 | d_grav(2L)=3.4e-124 | d_H(ZN)=4.7e-55 [1-sp:9.2e-21] | a_fd_grav=3.7e-75 | d_H_fd=2.8e-56 | lam_halo=17.9 Mpc
+  M=1.0e+00 GeV (N=39) | a_SM(1L,R)=7.7e-89 | d_grav(2L)=6.7e-126 | d_H(ZN)=6.6e-60 [1-sp:9.2e-12] | a_fd_grav=3.7e-81 | d_H_fd=2.8e-59 | lam_halo=17.9 Mpc
+  M=1.0e+02 GeV (N=45) | a_SM(1L,R)=2.1e-92 | d_grav(2L)=2.1e-125 | d_H(ZN)=1.8e-61 [1-sp:9.2e-06] | a_fd_grav=3.7e-85 | d_H_fd=2.8e-61 | lam_halo=17.9 Mpc
+
+Single-species Higgs portal at M=100 GeV (Lam_H=50 TeV, alpha_0=0.0071): d_Higgs = 9.18e-06 > MICROSCOPE 3.01e-06 (factor 3.0x excluded!)
+
+ALL CHECKS PASSED SUCCESSFULLY (exit 0).

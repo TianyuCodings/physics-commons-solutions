@@ -1,0 +1,136 @@
+============================================================================
+MODULE 1 (THEOREM 1A): UNIVERSAL FERMION NO-GO & BOSON SIGN-SELECTION
+============================================================================
+Tested 2000 random complex fermion sectors (Dirac/VL, Type-I, ISS):
+  min(Delta m_H^2 / m_max^2) at Lam = m_max    : +5.225924e-05 (> 0)
+  min(Delta m_H^2 / m_max^2) at Lam = 10 m_max : +2.815270e-04 (> 0)
+  max rel diff (analytic matrix-pert vs eig FD): 1.225e-06
+Exact mu_match invariance across mu/M in [0.2, 5.0] (relative spread):
+  Fermion   : +1.29315471e+05 (rel_spread=2.25e-16) [>0: opposes EWSB]
+  Scalar    : -6.46577357e+11 (rel_spread=1.89e-16) [<0: triggers EWSB]
+  Trilinear : -6.46577357e+08 (rel_spread=1.84e-16) [<0: triggers EWSB]
+  Vector    : -1.81308059e+12 (rel_spread=1.35e-16) [<0: triggers EWSB]
+[PASS] Module 1 (Theorem 1A)
+
+============================================================================
+MODULE 2 (THEOREM 1B): CONFORMAL NEUTRINO-OPTION NO-GO & 4 SOURCE AUDITS
+============================================================================
+1807.11490v2 Table I Benchmark (Lam_GW=3e8, lSR=0.30, yM=0.14, ynu=5.3e-5, lHS=lHR=1e-12):
+  v_s = 6.3155e+08, m_N = 8.8417e+07, m_R = 4.8919e+08, m_S = 4.2508e+07 GeV
+  m_R/m_N = 5.5328, Lam_GW/m_N = 3.3930, Lam_GW/m_R = 0.6133
+  L_N = -3.44344733, L_R = -0.02204725 (exact identity diff < 1e-14)
+  In V = -(1/2) m^2 phi^2 (EWSB <=> m^2 > 0):
+    dm2_tree         = -3.9885e+05 GeV^2
+    1807.11490 Eq.15 : dm2_N = +4.1718e+05, dm2_R = -5.9427e+03, SUM = +1.2383e+04 GeV^2
+    EXACT scheme-ind : dm2_N = -2.8731e+06, dm2_R = +3.3412e+01, SUM = -3.2719e+06 GeV^2 [NO EWSB]
+    Ratio exact/Eq15 : N-term = -6.886895, R-term = -0.005622
+    Scheme-indep FD check over C in [0, 10]: max rel_err N=7.82e-09, R=2.17e-06
+
+Exact Light-Boson Multiplicity Bounds to Evade Conformal No-Go (B>0 & L_N>0):
+  2 Majorana RHNs (1809.03450)           (n_F=4): N_S >= 5 (witness L_N=+0.5889), N_V > 5.058 -> >= 6
+  3 Majorana RHNs (1807.11490)           (n_F=6): N_S >= 7 (witness L_N=+0.5603), N_V > 7.587 -> >= 8
+  2 pseudo-Dirac ISS pairs (2504.13243)  (n_F=8): N_S >= 9 (witness L_N=+0.5456), N_V > 10.116 -> >= 11
+
+Audit of 2504.13243 (PRD 112, 035026, Aug 2025):
+  Eqs.(70)-(71) real-scalar R prefactor ratio (printed/exact): dm2=2.000000, dlam=2.000000
+  Sec. III.B.4 / Fig. 1 (Lam_GW=1e5, M_N=1e3 GeV): 1 + ln(Lam_GW^2/M_N^2) = +10.2103 (> 0 -> opposes EWSB)
+[PASS] Module 2 (Theorem 1B)
+
+============================================================================
+MODULE 3 (THEOREM 1C): CONSTRUCTIVE 2-LOOP REPULSIVE-SCALAR RG TRIGGER
+============================================================================
+2-loop O(N_S) RGE O(4+N_S) enhanced-symmetry check: PASS (< 1e-14)
+Exact 1-loop on-shell identity Delta k_4 = (6-2r) Delta k_lam (mu-indep): rel_err k3=2.21e-07, k4=8.94e-06
+Pure-SM 2-loop baseline: Lam_I = 1.2944e+09 GeV, m_H^2(M_Pl) = -9676.54 GeV^2 (Z_m2 = 1.118326)
+
+Constructive 2-Loop Repulsive-Scalar RG Triggers (m_H^2(Lam) = 0 -> m_H^2(M_t) = -8652.7 GeV^2):
+N_S  Lam [GeV]    lHS  M_S[GeV]   m_S,ph      r   dk_lam     dk_4  dk4/3   dgHZZ%  lam_min    Pl  Del_L
+  1   1.00e+04   0.35    817.38   830.26  0.031  +0.0001  +0.0007  5.938  -0.0011  +0.0401 False  0.377
+  1   1.00e+04   0.80    490.06   537.27  0.168  +0.0035  +0.0199  5.664  -0.0143  +0.0964 False  0.340
+  1   1.00e+04   1.20    379.54   465.62  0.336  +0.0158  +0.0841  5.329  -0.0431  +0.1110 False  0.337
+  1   1.00e+06   0.35    477.93   499.64  0.085  +0.0003  +0.0020  5.830  -0.0032  +0.0428 False  0.159
+  1   1.00e+10   0.30    327.07   353.78  0.145  +0.0004  +0.0024  5.709  -0.0047  +0.0340 False  0.091
+  1   1.00e+16   0.26    231.16   263.06  0.228  +0.0005  +0.0028  5.544  -0.0065  +0.0259  True  0.077
+  1   1.22e+19   0.26    180.85   220.16  0.325  +0.0007  +0.0038  5.350  -0.0095  +0.0269  True  0.127
+  2   1.22e+19   0.20    162.40   196.21  0.315  +0.0008  +0.0044  5.370  -0.0145  +0.0308  True  0.076
+  4   1.22e+19   0.16    130.53   163.51  0.363  +0.0012  +0.0064  5.274  -0.0278  +0.0392  True  0.074
+  4   1.00e+04   0.60    256.59   319.71  0.356  +0.0167  +0.0885  5.288  -0.0930  +0.1182 False  0.292
+
+Exact Planck-Stable & Perturbative Windows at Lam = M_Pl (lS = 0.05, m_S^2(mu) > 0):
+  Perturbativity cap max(lam, lHS, lS) < pi (3.14):
+    N_S=1: lHS in [0.1612, 0.2637] | M_S in [176.91, 282.18] | m_S,ph in [217.45, 298.99] GeV | max dk_lam=+0.00077, dk4/dk3=5.324
+    N_S=2: lHS in [0.1164, 0.2417] | M_S in [133.08, 240.22] | m_S,ph in [179.90, 254.48] GeV | max dk_lam=+0.00173, dk4/dk3=5.095
+    N_S=4: lHS in [0.0820, 0.2063] | M_S in [104.23, 200.64] | m_S,ph in [152.88, 212.67] GeV | max dk_lam=+0.00298, dk4/dk3=4.930
+  Perturbativity cap max(lam, lHS, lS) < 4pi/3 (4.19):
+    N_S=1: lHS in [0.1612, 0.2695] | M_S in [170.63, 282.18] | m_S,ph in [213.20, 298.99] GeV | max dk_lam=+0.00085, dk4/dk3=5.281
+    N_S=2: lHS in [0.1164, 0.2465] | M_S in [129.47, 240.22] | m_S,ph in [178.05, 254.48] GeV | max dk_lam=+0.00187, dk4/dk3=5.057
+    N_S=4: lHS in [0.0820, 0.2103] | M_S in [102.01, 200.64] | m_S,ph in [152.16, 212.67] GeV | max dk_lam=+0.00318, dk4/dk3=4.899
+[PASS] Module 3 (Theorem 1C)
+
+============================================================================
+MODULE 4 (THEOREM 2A): NEAR-CONFORMAL LIGHT DILATON EFT & 2026 BOUNDS
+============================================================================
+Delta-eliminated invariant kappa_4 = 3 k_lam^2 - 4 k_lam k_V + 2 k_V^2: alg=8.88e-16, FD=4.72e-07
+  Lattice SU(3) N_f=8 (y=2.06+-0.05): k_lam/k_V = 1.0200+-0.0167, k_4/k_V^2 = 1.0412+-0.0353
+  Walking / CW limit (Delta->4)     : k_lam/k_V = 1.6667, k_4/k_V^2 = 3.6667
+SM 1-loop amplitudes: F_1/2(x_t)=1.376634 (c_g,SM=0.688317), F_1(x_W)=8.331509 (c_gam,SM=-6.495997)
+CFT-embedded QCD pure dilaton: |k_g/k_V| = 11.1383 (exact top: 11.1697), |k_gam/k_V| = 0.2908
+  ATLAS 2608.07332 Table 5 (k_Z + |k_g|): >= 15.73 sigma over |rho|<=0.95 (rho=0: 17.48 sigma)
+  ATLAS 2608.07332 Table 5 (all 4 eff., rho=0): chi2_min=1060.7 -> 32.6 sigma (best v/f=0.1270)
+Elementary-QCD dilaton (k_V = k_F = v/f <= 1):
+  ATLAS 2026 best fit: v/f = 0.99400 (chi2_min = 1.993)
+  1-sided 95% CL: v/f > 0.95226 <=> f_d < 258.56 GeV
+  2-sided 95% CL: v/f > 0.94426 <=> f_d < 260.76 GeV
+  ATLAS+CMS HH k_2V > 0.73 alone: v/f > 0.85440 <=> f_d < 288.18 GeV
+  Walking limit (Delta=4) forced k_lam >= 1.5871: HL-LHC 2.02 sig | LCF550(4ab^-1) 3.91 sig | LCF550(8ab^-1) 5.34 sig
+[PASS] Module 4 (Theorem 2A)
+
+============================================================================
+MODULE 5 (THEOREM 2B): HIDDEN-QCD CHIRAL-CONDENSATION PORTAL BOUNDS
+============================================================================
+Verified exact tree-level k_lam & k_4 across 48 points: max_e3=6.33e-14, max_e4=2.13e-12
+2026 ATLAS (k_V, k_F) bounds: |sin theta| < 0.3053 (1s 95% CL, sin^2<0.0932) / 0.3292 (2s)
+FCC-ee 240 (0.3% 1sig, 95% 1s): |sin theta| < 0.0992 (sin^2 theta < 0.00984)
+Allowed tree-level [k_lam^min, k_lam^max] at 2026 95% CL edge |sin theta|=0.3053:
+  m_S =  300.0 GeV: k_lam in [0.7824, 0.8907]  (strictly < cos theta = 0.9523 < 1)
+  m_S =  500.0 GeV: k_lam in [0.5709, 0.9152]  (strictly < cos theta = 0.9523 < 1)
+  m_S = 1000.0 GeV: k_lam in [0.2337, 0.9393]  (strictly < cos theta = 0.9523 < 1)
+  m_S = 2000.0 GeV: k_lam in [0.0685, 0.9487]  (strictly < cos theta = 0.9523 < 1)
+[PASS] Module 5 (Theorem 2B)
+
+============================================================================
+MODULE 6 (THEOREM 2C): 5D WARPED SO(5)xU(1)_X GHU (HOSOTANI) & 2026 BOUNDS
+============================================================================
+Exact 2-harmonic GHU manifolds verified: max err Model B=7.62e-10, Model A=1.22e-08
+  Zero-crossing of k_4: Model B at tH=0.7137 rad, Model A at tH=0.3569 rad
+2026 LHC Bounds on Aharonov-Bohm Phase theta_H (1s / 2s 95% CL):
+  ATLAS+CMS HH k_2V > 0.73 alone  : tH < 0.3762 rad (sin^2 tH < 0.1350)
+  GHU Model B (ATLAS single-H): tH < 0.2730 (1s) / 0.3015 (2s) rad | sin^2 tH < 0.0727 | m_KK^A > 3.79 TeV
+  GHU Model B (ATLAS + HH)    : tH < 0.2480 (1s) / 0.2734 (2s) rad | sin^2 tH < 0.0603 | m_KK^A > 4.08 TeV
+  GHU Model A (ATLAS single-H): tH < 0.3102 (1s) / 0.3355 (2s) rad | sin^2 tH < 0.0932 | m_KK^A > 3.43 TeV
+  GHU Model A (ATLAS + HH)    : tH < 0.2757 (1s) / 0.2988 (2s) rad | sin^2 tH < 0.0741 | m_KK^A > 3.76 TeV
+  LC / FCC-ee (dg_HZZ=0.3%, 95% 1s): tH < 0.0994 rad (sin^2 tH < 0.00984, m_KK^A > 8.32 TeV)
+
+GUT-inspired GHU (2111.05624 Table 2) m_KK formula & broad-resonance audit:
+  A1  : tH=0.10, kL=10.28, mKK= 8.063 vs ana= 8.107 TeV (+0.54%) | Gamma/M=0.036 [perturbative]
+  A2  : tH=0.09, kL= 9.74, mKK= 8.721 vs ana= 8.768 TeV (+0.54%) | Gamma/M=0.038 [perturbative]
+  A3  : tH=0.08, kL= 9.22, mKK= 9.544 vs ana= 9.594 TeV (+0.52%) | Gamma/M=0.045 [perturbative]
+  B^L : tH=0.10, kL=19.10, mKK=11.000 vs ana=11.054 TeV (+0.49%) | Gamma/M=0.680 [perturbative]
+  B   : tH=0.10, kL=26.68, mKK=13.000 vs ana=13.064 TeV (+0.49%) | Gamma/M=0.962 [BORDERLINE]
+  B^H : tH=0.10, kL=35.52, mKK=15.000 vs ana=15.073 TeV (+0.49%) | Gamma/M=1.270 [NON-PERTURBATIVE (Gamma > M)]
+  B^+ : tH=0.11, kL=32.26, mKK=13.000 vs ana=13.063 TeV (+0.48%) | Gamma/M=1.158 [NON-PERTURBATIVE (Gamma > M)]
+  B^- : tH=0.09, kL=21.63, mKK=13.000 vs ana=13.064 TeV (+0.49%) | Gamma/M=0.779 [BORDERLINE]
+  Model B (theta_H=0.10) perturbative ceiling Gamma_W(1)/m_W(1) = 1 at m_KK = 13.26 TeV
+[PASS] Module 6 (Theorem 2C)
+
+============================================================================
+MODULE 7: UNIFIED 4D (k_V, k_2V - k_V^2, k_lam/k_V - 1, dk_4/dk_lam) CHECK
+============================================================================
+  1. Repulsive-Scalar RG Trigger : k2V - kV^2 = 0,         k_lam/k_V > 1,  dk4/dk_lam in (4, 6)
+  2. Scale-Invariant CW/GW Limit : k2V - kV^2 = 0,         k_lam/k_V = 5/3, dk4/dk_lam = 4 (1-loop)
+  3. Light Dilaton EFT (2<D<4)   : k2V - kV^2 = 0,         k_lam/k_V > 1,  dk4/dk_lam = Delta in (2, 4) [at kV=1]
+  4. Hidden-QCD Portal           : k2V - kV^2 = 0,         k_lam/k_V < 1   (strictly suppressed)
+  5. 5D Warped SO(5)xU(1)_X GHU  : k2V - kV^2 = -sin^2<0,  k_lam/k_V <= 1  (Model B: =1; Model A: <1)
+[PASS] Module 7 (All 5 dynamical-EWSB classes strictly separated in 4D Higgs-coupling space)
+
+ALL 7 VERIFICATION MODULES PASSED in 19.86 s.

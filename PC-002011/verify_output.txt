@@ -1,0 +1,78 @@
+==============================================================================
+PART 1: VORTEX AHARONOV-BOHM PHASE & PHYSICAL-MASS SU(3) HOLONOMY
+==============================================================================
+[1A] Villain worldvolume dual (eps=0.2, kappa_c=0.05):
+     t = exp(-1/(2*eps)) = 0.08208500
+     Exact L_flip = 33.120033  (asymptotic sqrt(3)*pi/(2t) = 33.144900)
+     Verified exact trace identity to <1e-12; sign flip strictly between L=33 (+) and L=34 (-).
+[1B] Direct original-angle Villain quadrature vs 1D dual (kappa_+=kappa_-=0.10, eps=0.20):
+     L= 10: dual=+0.73227954, original_Villain=+0.73227954, |diff|=1.89e-12
+     L= 30: dual=+0.06220845, original_Villain=+0.06220845, |diff|=3.85e-11
+     L= 40: dual=-0.11200398, original_Villain=-0.11200398, |diff|=3.97e-11
+     L=100: dual=-0.53530644, original_Villain=-0.53530644, |diff|=3.04e-11
+     L=200: dual=-0.73831256, original_Villain=-0.73831256, |diff|=1.96e-11
+[1C] Broken Z_2^F (kp=0.101, km=0.099, dm=0.05001, t=0.08208):
+     L=400: arg(dual)/pi=+0.478321, arg(orig)/pi=+0.478321 (|diff|=1.19e-10)
+     L=2000: arg(dual)/pi=+0.479539, adiabatic_pred/pi=+0.479590
+[1D] Finite-beta (0.5) Perron-Frobenius check: T(0) > 0, [J, T(0)]=0, <Q_G>_M0 = -8.38e-15, U(2pi) = -I => Omega = -1.
+[1E] Exact SU(3) strong-coupling AB phase (Weyl vs BRT rel err = 1.28e-15; L=200):
+     x=1.0: k_ud=0.2 -> arg(W_ud)=+0.1801pi | k_ud=15.0 -> arg(W_s)=+0.6664pi (Higgs 0.6667pi), arg(W_ud)=+0.6664pi (Higgs 0.6667pi), |u_s/u_ud|^L=1.00e+00
+     x=0.5: k_ud=0.2 -> arg(W_ud)=+0.0486pi | k_ud=15.0 -> arg(W_s)=+0.8022pi (Higgs 0.8000pi), arg(W_ud)=+0.3936pi (Higgs 0.4000pi), |u_s/u_ud|^L=2.36e-02
+     x=0.2: k_ud=0.2 -> arg(W_ud)=+0.0080pi | k_ud=15.0 -> arg(W_s)=+0.9145pi (Higgs 0.9091pi), arg(W_ud)=+0.1665pi (Higgs 0.1818pi), |u_s/u_ud|^L=7.33e-09
+PART 1 PASSED ALL ASSERTIONS!
+
+==============================================================================
+PART 2: EXACT REFUTATION OF DUMITRESCU-HSIN (2312.16898) CFL SPT OBSTRUCTION
+==============================================================================
+[2A] Exact 16D Fock-space symmetry check:
+     O_{0^-} = Psi^T C Psi    = -(psi psi + bar_chi bar_chi) [2312.16898]: P_Dirac = -1 (0^-!), P_DH = +1, T = +1.
+     O_{0^+} = Psi^T C g5 Psi = +(psi psi - bar_chi bar_chi) [Actual CFL]: P_Dirac = +1 (0^+!), P_DH = -1, T = +1.
+     Positive-energy projection singular values: 0^+ = 1.000000 (s-wave ^1S_0), 0^- = 0.577350 = |k|/E_k (p-wave ^3P_0).
+     Exact instanton Wick coefficient <det_f(bar{q}_R q_L)> / (D_R^* D_L) = -8.0 => minimized by D_L D_R < 0 (0^+ scalar!).
+[2B] Equal mass (m=0.1, D=0.5)       : 0^+ dN_neg = 0 (min|E|=0.5099) | 0^- dN_neg = +1
+[2B] Physical mass CFL (D=0.2)       : 0^+ dN_neg = 0 (min|E|=0.1453) | 0^- dN_neg = +1
+[2B] Physical mass ACFL (D=0.05,0.2) : 0^+ dN_neg = 0 (min|E|=0.0210) | 0^- dN_neg = +0
+[2B] Physical mass 2SC (D=0,0,0.2)   : 0^+ dN_neg = 0 (min|E|=0.0055) | 0^- dN_neg = +0
+     Gap at k=0 (m=0.5, mu=0.3, D=0.4): E_min(0^+) = 0.447214 > 0, E_min(0^-) = 1.39e-17 (gap closes!).
+[2C] Direct 3D Class DIII winding number nu_DIII of 8x8 relativistic BdG Hamiltonian:
+     Vacuum-side (mu=0, D<m)  : nu_DIII(0^+) = +0.000000 (exact +0.0) | nu_DIII(0^-) = -0.000000 (exact +0.0)
+     Strong-pair (mu=0, D>m)  : nu_DIII(0^+) = -0.000000 (exact +0.0) | nu_DIII(0^-) = -1.000000 (exact -1.0)
+     Dense BCS   (mu=1.5 > m) : nu_DIII(0^+) = -0.000000 (exact +0.0) | nu_DIII(0^-) = -1.000000 (exact -1.0)
+[2D] 2+1d vacuum/SC interface (Nz=160, a=0.2, bulk gap=0.50):
+     min|E|(0^+ actual CFL) = 0.368787 (gapped, NO zero modes!)
+     min|E|(0^- DH model)   = 2.46e-04 (topological zero-energy Majorana surface mode!)
+PART 2 PASSED ALL ASSERTIONS!
+
+==============================================================================
+PART 3: 13-PARAMETER GL STABILITY THEOREM & NEUTRAL PHYSICAL-MASS NJL
+==============================================================================
+[3A] Exact weak-coupling trace identity: Tr(M^4) = 2(sum d_i^2)^2 + 2(sum d_i^4) => beta_1 = beta_2, r_B = B_8/B_1 = 1/4.
+     Exact 13-parameter octet Hessian verified (all couplings nonzero): max err = 1.25e-09
+     r_B=0.25: gamma_loc = 0.408248, gamma_glob = 0.297138 (ratio glob/loc = 0.72784)
+     r_B=0.50: gamma_loc = 0.707107, gamma_glob = 0.507110 (ratio glob/loc = 0.71716)
+     r_B=0.90: gamma_loc = 2.121320, gamma_glob = 1.502985 (ratio glob/loc = 0.70851)
+     Unified threshold r_B = B_8/B_1 = 1 verified: for r_B >= 1, HTYB Point A is locally & globally stable for all gamma > 0.
+[3B] Exact Hellmann-Feynman 72-pole NJL derivatives verified: max rel err = 5.73e-10
+[3C] Vacuum benchmarks: phys=(367.65, 549.48), equal=367.48, massless=355.10 MeV.
+     Powell-Baym T=0 benchmark (massless, mu=285, K'=4.2K): unneut 2SC beats CFL by -0.1691e-3 L^4; colneut (mu8=-43.0 MeV) raises 2SC above CFL by +0.1615e-3 L^4.
+     Massless (m_q=0) CFL low-T CEP (K'=4.2K): T=37.21, mu=287.15 MeV -> (Om_2SC_neut - Om_CFL)*1e3/L^4 = -0.3359 (mu8=-30.7 MeV) => 2SC STILL COVERS CEP!
+     Equal-mass (m_q=5.5) CFL low-T CEP (K'=4.2K): T=56.18, mu=292.05 MeV -> (Om_2SC_neut - Om_CFL)*1e3/L^4 = -0.1993 (mu8=-19.7 MeV) => 2SC STILL COVERS CEP!
+[3D] Physical-mass (m_ud=5.5, m_s=140.7) pure-chiral CEPs, T=0 K'_c/K & representative high-T CEPs:
+     Pure-chiral CEP (unneut  , s=0): T_CEP = 67.68 MeV, mu_CEP = 318.47 MeV
+     Pure-chiral CEP (fullneut, s=0): T_CEP = 56.64 MeV, mu_CEP = 335.66 MeV
+     fullneut: K'_c/K = 3.7143 at mu = 313.14 MeV (M_u=286.2, D_3=148.9, mu8=-55.4, muQ=-107.3), dOm_NG=-0.0309e-3 < 0
+     unneut  : K'_c/K = 4.1196 at mu = 288.24 MeV (M_u=209.1, D_3=221.7, mu8=+0.0, muQ=+0.0), dOm_NG=-0.4448e-3 < 0
+     colneut : K'_c/K = 6.1670 at mu = 234.22 MeV (M_u=285.3, D_3=212.7, mu8=-113.2, muQ=+0.0), dOm_NG=-0.0128e-3 < 0
+     High-T CEP (unneut  , K'/K=3.5): T_CEP = 39.29 MeV, mu_CEP = 292.31 MeV (slope T=0: +0.290 -> T=50: -0.083)
+     High-T CEP (fullneut, K'/K=3.0): T_CEP = 35.21 MeV, mu_CEP = 320.45 MeV (slope T=0: +0.245 -> T=45: -0.115)
+     High-T CEP (colneut , K'/K=4.2): T_CEP = 61.78 MeV, mu_CEP = 275.09 MeV (slope T=0: +0.821 -> T=72: -0.185)
+     Physical-mass T=0 2SC -> CFL first-order transition mu_c (confirming wide 2SC barrier widens with K'):
+       K'/K=0.0: unneut=465.96 (mu8=+0.0) | colneut=467.98 (mu8=-32.4) | fullneut=419.91 (mu8=-51.3)
+       K'/K=1.0: unneut=478.23 (mu8=+0.0) | colneut=480.20 (mu8=-32.1) | fullneut=429.92 (mu8=-52.4)
+       K'/K=2.5: unneut=498.40 (mu8=+0.0) | colneut=500.00 (mu8=-30.3) | fullneut=448.41 (mu8=-51.7)
+       K'/K=4.2: unneut=522.34 (mu8=+0.0) | colneut=522.71 (mu8=-27.3) | fullneut=472.72 (mu8=-48.2)
+PART 3 PASSED ALL ASSERTIONS!
+
+==============================================================================
+ALL PC-002011 VERIFICATIONS PASSED SUCCESSFULLY in 26.26s!
+==============================================================================

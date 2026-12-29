@@ -1,0 +1,107 @@
+==============================================================================
+PC-002021 VERIFICATION SUITE
+==============================================================================
+
+[1] NIST X-RAY CROSS SECTIONS AT E_X = 29.1899 keV
+    Th: mu/rho = 41.695, mu_en/rho = 32.277 cm^2/g, sigma_tot = 1.586e-20 cm^2 (15855 b)
+    Ca: mu/rho = 4.413, mu_en/rho = 3.975 cm^2/g
+    F : mu/rho = 0.478, mu_en/rho = 0.267 cm^2/g
+    Doped CaF2 (n_Th=4e18 cm^-3): l_tot = 1.249 mm, l_en = 1.439 mm (published l_X = 1.34 mm)
+    Energy absorption split: Ca = 93.3452%, F = 5.9485%, Th = 0.7063%
+
+[2] PROMPT CASCADE BOUNDS & BULK CARRIER BUDGET (W_eh = 30 eV [25..36 eV])
+    Max elastic knock-on transfer (25.15 keV e^- -> 19F): T_max = 2.98 eV (< E_d ~ 10-20 eV)
+    Hiraki 2024 Basso (f=18.6e10):
+      Phi_avg=2.747e+13 cm^-2 s^-1, P_abs=0.893 W/cm^3, G_eh(30eV)=1.858e+17 cm^-3 s^-1
+      W_q^obs = 1.6132e-02 s^-1 | G_eh/n_Th = 4.6448e-02 [3.8706e-02..5.5737e-02] s^-1
+      P1 (direct Th PI) <= 4.355e-07 (2.70e-05 of obs)
+      P2 (prompt hit)   <= 1.794e-05 (1.11e-03 of obs)
+      P3 (prompt V_F)   <= 3.030e-05 (1.88e-03 of obs)
+      eta_eff = W_q^obs/(G_eh/n_Th) = 0.347 [0.289..0.417]
+    Hiraki 2024 Basso (f=95e10):
+      Phi_avg=1.403e+14 cm^-2 s^-1, P_abs=4.561 W/cm^3, G_eh(30eV)=9.489e+17 cm^-3 s^-1
+      W_q^obs = 7.6758e-02 s^-1 | G_eh/n_Th = 2.3723e-01 [1.9769e-01..2.8468e-01] s^-1
+      P1 (direct Th PI) <= 2.224e-06 (2.90e-05 of obs)
+      P2 (prompt hit)   <= 9.163e-05 (1.19e-03 of obs)
+      P3 (prompt V_F)   <= 1.547e-04 (2.02e-03 of obs)
+      eta_eff = W_q^obs/(G_eh/n_Th) = 0.324 [0.270..0.388]
+    Guan 2026 X2 36C (Tab. III):
+      Phi_avg=1.118e+13 cm^-2 s^-1, P_abs=0.363 W/cm^3, G_eh(30eV)=7.561e+16 cm^-3 s^-1
+      W_q^obs = 1.6890e-02 s^-1 | G_eh/n_Th = 1.8902e-02 [1.5751e-02..2.2682e-02] s^-1
+      P1 (direct Th PI) <= 1.772e-07 (1.05e-05 of obs)
+      P2 (prompt hit)   <= 7.300e-06 (4.32e-04 of obs)
+      P3 (prompt V_F)   <= 1.233e-05 (7.30e-04 of obs)
+      eta_eff = W_q^obs/(G_eh/n_Th) = 0.894 [0.745..1.072]
+    Guan 2026 X2 36C (Fig. 2a):
+      Phi_avg=1.118e+13 cm^-2 s^-1, P_abs=0.363 W/cm^3, G_eh(30eV)=7.561e+16 cm^-3 s^-1
+      W_q^obs = 8.6440e-03 s^-1 | G_eh/n_Th = 1.8902e-02 [1.5751e-02..2.2682e-02] s^-1
+      P1 (direct Th PI) <= 1.772e-07 (2.05e-05 of obs)
+      P2 (prompt hit)   <= 7.300e-06 (8.45e-04 of obs)
+      P3 (prompt V_F)   <= 1.233e-05 (1.43e-03 of obs)
+      eta_eff = W_q^obs/(G_eh/n_Th) = 0.457 [0.381..0.549]
+    Guan 2026 X2 -164C (Tab. III):
+      Phi_avg=1.118e+13 cm^-2 s^-1, P_abs=0.363 W/cm^3, G_eh(30eV)=7.561e+16 cm^-3 s^-1
+      W_q^obs = 1.5836e-03 s^-1 | G_eh/n_Th = 1.8902e-02 [1.5751e-02..2.2682e-02] s^-1
+      P1 (direct Th PI) <= 1.772e-07 (1.12e-04 of obs)
+      P2 (prompt hit)   <= 7.300e-06 (4.61e-03 of obs)
+      P3 (prompt V_F)   <= 1.233e-05 (7.79e-03 of obs)
+      eta_eff = W_q^obs/(G_eh/n_Th) = 0.084 [0.070..0.101]
+    P4 (internal 280 nm STE photons): P_abs=0.357 mW, P_STE=20.4 uW, I_STE=0.650 mW/cm^2 vs Schaden 280 nm 10.2 W/cm^2 -> W_P4 = 2.07e-07 s^-1
+    P5 (transient STE at Th, tau_STE=1 us, Gamma_IC=1e3 s^-1): W_P5 <= 4.64e-05 s^-1
+
+[3] ELECTRONIC STATES, IC ENERGETICS, AND SITE-SELECTIVE CAPTURE
+    Mean Th-Th spacing (n_Th=4e18): d_Th-Th = 6.30 nm
+    Onsager radius (Z=1): r_O(309 K) = 7.94 nm (Z=+2 Site 1: 15.87 nm), r_O(109 K) = 22.48 nm
+    Double F-vac [ThF6Ca12]+22  : E_CT= 6.19 eV | VB->d IC open? True  | Th3+ E_b=[5.61,5.91] eV -> CB IC E_kin=[2.45,2.75] eV
+    Single F-vac [ThF7Ca12]+21  : E_CT= 8.07 eV | VB->d IC open? True  | Th3+ E_b=[3.73,4.03] eV -> CB IC E_kin=[4.33,4.63] eV
+    Ca-vac [ThF8Ca11]+18        : E_CT=10.02 eV | VB->d IC open? False | Th3+ E_b=[1.78,2.08] eV -> CB IC E_kin=[6.28,6.58] eV
+    Site 1 [ThF8Ca12]+20        : E_CT=10.39 eV | VB->d IC open? False | Th3+ E_b=[1.41,1.71] eV -> CB IC E_kin=[6.65,6.95] eV
+    Site 2 [ThF10Ca12]+18       : E_CT=11.35 eV | VB->d IC open? False | Th3+ E_b=[0.45,0.75] eV -> CB IC E_kin=[7.61,7.91] eV
+    IC rates: Bilous 5f(M1+E2) = 126-209 s^-1; Morgan M1(rho=0.1) = 1200 s^-1 (M1+E2 ~ 2040 s^-1)
+    Site-selective LIQ W_q ratio (Site 1 / Site 2) = 8.40x (supports +2e Site 1 vs 0e Site 2)
+
+[4] RANDALL-WILKINS TL TRAP KINETICS (Guan 2026b Table II, beta = 0.2 K/s)
+    P1  (Tm=128.4 K, E=0.115 eV): s=5.285e+02 s^-1 | tau(-80C)=1.89e+00 s, tau(-60C)=9.91e-01 s, tau(+25C)=1.66e-01 s, tau(+36C)=1.42e-01 s
+    P3  (Tm=159.1 K, E=0.125 eV): s=1.044e+02 s^-1 | tau(-80C)=1.75e+01 s, tau(-60C)=8.64e+00 s, tau(+25C)=1.24e+00 s, tau(+36C)=1.04e+00 s
+    P5  (Tm=217.6 K, E=0.372 eV): s=7.528e+06 s^-1 | tau(-80C)=6.76e+02 s, tau(-60C)=8.30e+01 s, tau(+25C)=2.58e-01 s, tau(+36C)=1.54e-01 s
+    P8  (Tm=297.0 K, E=0.503 eV): s=4.540e+06 s^-1 | tau(-80C)=2.93e+06 s, tau(-60C)=1.72e+05 s, tau(+25C)=7.00e+01 s, tau(+36C)=3.49e+01 s
+    P11 (Tm=369.7 K, E=0.535 eV): s=1.784e+05 s^-1 | tau(-80C)=5.11e+08 s, tau(-60C)=2.50e+07 s, tau(+25C)=6.19e+03 s, tau(+36C)=2.95e+03 s
+    Zero-param AG checks: tau_P5(-80 C) = 675.7 s (Fig. 6g: 600-715 s); tau_P8(+25 C) = 70.0 s (Fig. 6d: 66(1) s, 7% agreement!)
+
+[5] MONOTONICITY THEOREM & NON-PARAMETRIC LOWER BOUND ON PURE e^- TRAPS
+    Overlapping cryo eps*R (-60,-80,-100,-120 C): [0.31  0.318 0.306 0.338] -> mean = 0.318 +/- 0.013 cts/s
+    Theorem 1 steady-state monotonicity verified across 50 random 11-trap sets (0 violations).
+    Transient 900s pure e^- trap sweep: 0/100 models showed dip at -60 C vs -80 C.
+    Isotonic lower bound on Table I (11 pts): chi2_iso = 10.08
+    Table I (-50,-60 C) mean = 63.94+/-4.03 vs (-80,-90 C) mean = 45.09+/-4.52 -> 3.11 sigma non-monotonicity
+
+[6] TEMPERATURE KINETICS: CROSS-PLATFORM Ea & JOINT 20-POINT MODEL COMPARISON
+    Guan 2026 Table III Arrhenius refit: beta = 28.21 +/- 10.89, Ea = 0.0333 +/- 0.0065 eV
+    Schaden 2025 C10 148 nm LIQ refit:   beta = 5.43 +/- 2.34, Ea = 0.0337 +/- 0.0073 eV
+    M0: Monotonic Arrhenius (Guan Eq.3)             : chi2=35.81/17 (p=0.0049), AIC=41.81, BIC=44.80
+    M1: Steady-State SK (P5+STE fixed, A_Th=1)      : chi2= 9.07/16 (p=0.9106), AIC=17.07, BIC=21.05
+    M2: Steady-State SK (P5+TripSTE+LIQ Ea fixed)   : chi2= 7.31/15 (p=0.9483), AIC=17.31, BIC=22.29
+    M3: Steady-State SK (P5 fixed + free Ea, no STE): chi2= 8.94/15 (p=0.8807), AIC=18.94, BIC=23.92
+    M4: Transient Hole-Trap P5 + STE fixed          : chi2= 5.05/16 (p=0.9955), AIC=13.05, BIC=17.04
+    M5: Steady-State SK + QMP (CaF2 TO 32 meV)      : chi2= 3.44/15 (p=0.9991), AIC=13.44, BIC=18.42
+    M2 params (0 fitted Ea): g0=1.213e-03 s^-1, K2=3.817e-03 s^-1, A_Th=21.78, alpha_trip=2.65, epsR=0.430
+    M2 fixed epsR=0.318 check: chi2=13.20/16 (p=0.6578)
+    M5 params (CaF2 TO 32 meV): E_B=0.168 eV -> implied E_b = 0.5 + sqrt(2*E_B) = 1.08 eV below CBM
+    M2 Flux x0.1: T_dip =  -97.8 C, T_peak =  -48.9 C (peak/dip = 1.359)
+    M2 Flux x0.3: T_dip =  -92.5 C, T_peak =  -49.1 C (peak/dip = 1.430)
+    M2 Flux x1.0: T_dip =  -85.0 C, T_peak =  -49.8 C (peak/dip = 1.267)
+    M2 Flux x3.0: T_dip =  -74.2 C, T_peak =  -52.5 C (peak/dip = 1.051)
+
+[7] FLUX-SLOPE DISCREPANCY, SUBLINEAR RECOMBINATION & 4-SITE ENRICHMENT
+    Guan Eq.(2) b_yield = 1.50+/-0.40e-4 -> predicts tau_ir(16.7) = 246.0 s
+    Guan Table II buildup (36C): tau_ir = 47.7+/-11.3 s -> b = 11.62+/-2.98e-4 (7.75x, 3.37 sigma)
+    Guan Table III (36C avg):    tau_ir = 54.2+/-14.5 s -> b = 10.11+/-2.96e-4 (6.74x)
+    Guan Fig. 2a active quench:  tau_ir = 98.0+/-25.0 s -> b = 5.18+/-1.56e-4 (3.45x)
+    Hiraki 2024 Basso (f=18.6):  tau_ir = 56.6+/-11.0 s -> b = 8.67+/-1.84e-4 (5.78x, 3.81 sigma)
+    Joint 6-pt flux test (QF + N0): linear chi2 = 20.30 (N0 alone: 19.62/2 dof)
+                                    sublinear chi2 = 3.31 (alpha = 0.764, Delta chi2 = 16.98)
+    4-site X2 enrichment after 300s pump: Site-2 share rises from 58.6% -> 90.0%; tau_active/tau_buildup = 1.10
+
+==============================================================================
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED (EXIT 0).
+==============================================================================

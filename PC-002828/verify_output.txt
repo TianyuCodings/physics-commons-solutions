@@ -1,0 +1,63 @@
+==============================================================================
+PC-002828 VERIFICATION SUITE: CANONICAL RUNAWAY CHAMELEON IN RADIATION ERA
+==============================================================================
+
+[CHECK 1] Standard Model Kick Function, Surfing Thresholds & Initial State
+  Kick 1 (t,H,Z,W) : T_pk=54.16154 GeV, Sigma_max=0.03583, beta_surf(EBBH)=3.050, beta_surf(exact)=3.077
+  Kick 2 (b,tau,c) : T_pk= 0.97183 GeV, Sigma_max=0.04425, beta_surf(EBBH)=2.745, beta_surf(exact)=2.775
+  Kick 3 (pi,mu)   : T_pk= 0.04415 GeV, Sigma_max=0.08423, beta_surf(EBBH)=1.989, beta_surf(exact)=2.031
+  Kick 4 (e+-)     : T_pk= 0.00016 GeV, Sigma_max=0.10087, beta_surf(EBBH)=1.818, beta_surf(exact)=1.863
+  Gap minimum      : T=7.43 MeV, Sigma_min=0.000259 [EBBH ref: 7.4 MeV, 0.00026]
+  EBBH EW surfer (beta=3.07): T_s = 61.05 GeV [EBBH ref: 61 GeV]
+  SM thermalization bound (T=172 GeV): Gamma_th/H < 1 for beta < 2.34e+09 (at beta=10: 1.83e-17)
+  Lattice-QCD crossover (+0.25 at 200 MeV): beta_surf(QCD) drops to 1.21
+
+[CHECK 2] Exact Bernstein Complete-Monotonicity Theorems for V = M^4 exp[(M/phi)^n]
+  n= 0.5: min log[(V^(2k+1)/V')/(V'''/V')^k]=+9.12e-01, min log[(V4/V2)/(V3/V1)]=+5.18e-01, min log[V4*V/V2^2]=+1.33e+00
+  n= 1.0: min log[(V^(2k+1)/V')/(V'''/V')^k]=+2.99e-01, min log[(V4/V2)/(V3/V1)]=+1.57e-01, min log[V4*V/V2^2]=+3.36e-01
+  n= 2.0: min log[(V^(2k+1)/V')/(V'''/V')^k]=+1.48e-02, min log[(V4/V2)/(V3/V1)]=+7.42e-03, min log[V4*V/V2^2]=+1.49e-02
+  n= 4.0: min log[(V^(2k+1)/V')/(V'''/V')^k]=+3.12e-05, min log[(V4/V2)/(V3/V1)]=+1.56e-05, min log[V4*V/V2^2]=+3.12e-05
+  n=10.0: min log[(V^(2k+1)/V')/(V'''/V')^k]=+4.55e-13, min log[(V4/V2)/(V3/V1)]=+2.13e-13, min log[V4*V/V2^2]=+4.26e-13
+
+[CHECK 3] Field-Dependent EFT Cutoffs Lambda_V(phi), M_p/beta, M_p
+  n= 1.0: x_sc(8pi)=1.3649, x_sc(16pi^2)=1.0340, |phidot|_crit/M^2=1.8058 | log10(Lam_u/m)@10M= +3.7, @0.5M=   -3.5 | beta(k=M_p/b)=2.896, beta(k=M_p)=3.093
+  n= 2.0: x_sc(8pi)=1.5818, x_sc(16pi^2)=1.2735, |phidot|_crit/M^2=1.3059 | log10(Lam_u/m)@10M= +3.9, @0.5M=   -7.4 | beta(k=M_p/b)=3.107, beta(k=M_p)=3.563
+  n= 4.0: x_sc(8pi)=1.6619, x_sc(16pi^2)=1.3993, |phidot|_crit/M^2=0.7720 | log10(Lam_u/m)@10M= +4.7, @0.5M=  -19.9 | beta(k=M_p/b)=3.181, beta(k=M_p)=3.778
+  n=10.0: x_sc(8pi)=1.6002, x_sc(16pi^2)=1.4161, |phidot|_crit/M^2=0.2503 | log10(Lam_u/m)@10M= +7.3, @0.5M= -689.5 | beta(k=M_p/b)=3.102, beta(k=M_p)=3.552
+
+[CHECK 4] Coupled Bloch-Bogoliubov Solver: EBBH Benchmarks vs Fixed-mu Renormalization
+  EBBH (-100, kIR=1e15) : x_ta=0.14326, k_pk=2.298e+16, kappa=0.0211, f_end=0.792, R=0.456, dE/E=1.9e-12
+  EBBH (-100, kIR=1e14) : x_ta=0.14363, k_pk=2.435e+16, kappa=0.0357, f_end=0.480, R=0.721, dE/E=1.6e-12
+  EBBH (-2e4, kIR=1e17) : x_ta=0.13656, k_pk=5.489e+18, kappa=0.0264, f_end=0.643, R=0.598, dE/E=1.4e-10
+  Renorm (-100, kIR/m=1e-01): x_ta=0.145369, k_pk=2.985e+16, kappa=0.4125 (pred 0.4152), f_end=0.04209, R=0.97873, dE/E=8.8e-12, eps_BR=2.96e+31, eps_H=3.14e+31
+  Renorm (-100, kIR/m=1e-02): x_ta=0.145369, k_pk=2.488e+16, kappa=0.4126 (pred 0.4140), f_end=0.04208, R=0.97873, dE/E=8.8e-12, eps_BR=2.96e+31, eps_H=3.14e+31
+  Renorm (-100, kIR/m=1e-03): x_ta=0.145369, k_pk=2.877e+16, kappa=0.4126 (pred 0.4150), f_end=0.04208, R=0.97873, dE/E=8.8e-12, eps_BR=2.96e+31, eps_H=3.14e+31
+  Renorm (n=1, -100)  : x_ta=0.02221, k_pk=7.242e+16, kappa=0.4199 (pred 0.4208), f_end=0.04120, R=0.97918, eps_H=3.25e+32
+  Renorm (n=4, -100)  : x_ta=0.38023, k_pk=1.944e+16, kappa=0.4110 (pred 0.4125), f_end=0.04232, R=0.97861, eps_H=1.82e+31
+
+[CHECK 5] Soft-Impact Controlled Regime I -> Hard-Impact Breakdown (n=2, M=10^-3 eV)
+  |phidot|/M^2= 0.1: x_ta=14.1489, lam4/(16pi^2)=9.638e-08, eps_BR=2.735e-08, eps_H=4.565e-08, f_end=3.021e-10, R=1.000000
+  |phidot|/M^2= 0.5: x_ta= 2.9128, lam4/(16pi^2)=1.836e-03, eps_BR=2.974e-03, eps_H=5.102e-03, f_end=6.017e-06, R=0.999997
+  |phidot|/M^2= 1.0: x_ta= 1.6172, lam4/(16pi^2)=1.332e-01, eps_BR=3.151e-01, eps_H=5.517e-01, f_end=1.433e-03, R=0.999282
+  |phidot|/M^2= 2.0: x_ta= 1.2164, lam4/(16pi^2)=1.512e+00, eps_BR=4.402e+00, eps_H=7.657e+00, f_end=9.978e-02, R=0.948702
+  |phidot|/M^2= 5.0: x_ta= 1.0260, lam4/(16pi^2)=7.701e+00, eps_BR=2.789e+01, eps_H=4.774e+01, f_end=2.767e-01, R=0.850390
+
+[CHECK 6] Positive-Definite IR-Identical Multi-Mode UV Completion (O(1) R Spread)
+  g_UV=0.0: R=1.0000, f_UV=0.0000, R^2+f_UV=1.00000, dE/E=1.8e-08
+  g_UV=0.3: R=0.8597, f_UV=0.2606, R^2+f_UV=0.99967, dE/E=4.4e-10
+  g_UV=0.6: R=0.5708, f_UV=0.6734, R^2+f_UV=0.99914, dE/E=1.9e-09
+  g_UV=1.0: R=0.3003, f_UV=0.9086, R^2+f_UV=0.99884, dE/E=2.8e-09
+
+[CHECK 7] Full Post-Bounce Cosmological Evolution to BBN (Regime III-A vs III-B)
+  -- Regime III-A (Early-Impact / Hubble-Pinned, phi_i = 5.0 M_p) --
+  beta= 3.5: T1= 94.7 GeV | max_post b*vp(BBN)=0.00049 <= env 0.00053 (<<0.1) | max |vp'|=0.00676 | max dNeff=0.04023 | f_heavy_max=3.42e-06
+  beta= 5.0: T1=172.7 GeV | max_post b*vp(BBN)=0.00039 <= env 0.00039 (<<0.1) | max |vp'|=0.00442 | max dNeff=0.01953 | f_heavy_max=3.87e-06
+  beta=10.0: T1=397.8 GeV | max_post b*vp(BBN)=0.00003 <= env 0.00026 (<<0.1) | max |vp'|=0.00161 | max dNeff=0.00587 | f_heavy_max=6.77e-06
+  -- Regime III-B (Late-Impact / BBN-Exposed, first impact during e+- kick) --
+  beta=1.00, phi_i= 1.45: T1=0.093 MeV | b*vp_end in [0.0000, 0.1569] | dNeff in [0.0000, 0.0590]
+  beta=1.50, phi_i= 2.80: T1=0.096 MeV | b*vp_end in [0.0000, 0.3762] | dNeff in [0.0000, 0.1525]
+  beta=1.88, phi_i=10.00: T1=0.174 MeV | b*vp_end in [0.0000, 0.4097] | dNeff in [0.0000, 0.3434]
+
+==============================================================================
+ALL 7 VERIFICATION CHECKS PASSED! Total runtime: 25.92s
+==============================================================================

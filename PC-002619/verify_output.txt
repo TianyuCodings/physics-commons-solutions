@@ -1,0 +1,74 @@
+==============================================================================
+CHECK 1: FLUENCE RECONCILIATION & LARKIN (2018) Ta2NiSe5 PHONON SUM RULES
+==============================================================================
+  Fig. 3(d) inset/legend fluence ratios: [1.4342, 1.4346, 1.4283, 1.4250] (mean = 1.4305)
+  Larkin n(1.55 eV) = 3.09 + 2.56i => delta_opt = 24.86 nm, Rp(45-50 deg) = 0.344-0.311, 1/(1-Rp) = 1.525-1.451
+  Linear photodoping calibration (Rp=0.32, delta=24.86 nm): 0.193 e/f.u. per mJ/cm^2 (Golez Table I: 0.20)
+  Mor Fig. 3(c) fits: p=1 (a=89.5) RMSE=27.7 fs; A/(E-EF)^p => p=1.125 (RMSE=23.1 fs); E0=+0.0239 eV
+  Mor Fig. 3(d) inset fit: a(F) = 9.90 + 158.23 * F^0.643 fs*eV (R^2 = 0.9971)
+  Larkin (2018, Table II) Ta2NiSe5 11 Bu modes: 4.37-35.64 meV, RMS = 22.37 meV (used: 22.5 meV)
+  Larkin (2018) Frohlich sum rule a-axis: 0.00480 vs exact 0.00482 (err 0.46%)
+  Larkin (2018) Frohlich sum rule c-axis: 0.04621 vs exact 0.04644 (err 0.50%)
+
+==============================================================================
+CHECK 2 (PART A): SINGLE-PARTICLE G0W0 / RPA LIFETIME REFUTATION
+==============================================================================
+  [Model A1: Isotropic 2D Dirac RPA] E = [0.44, 0.84, 1.25] eV:
+    F=0.041 (Ef=0.078 eV): tau = [101.7, 88.3, 85.0] fs (EXP: [69.8, 36.6, 24.6])
+    F=1.122 (Ef=0.311 eV): tau = [172.6, 39.6, 29.4] fs (EXP: [408.9, 214.2, 143.9])
+    -> WRONG FLUENCE SIGN at 1.25 eV: 85.0 -> 29.4 fs (factor 0.35x vs EXP 5.86x!)
+  [Model A2: Anisotropic Quasi-1D/2D Ta2NiSe5 G0W0/RPA] E = [0.32, 0.44, 0.70, 1.00, 1.25] eV:
+    F=0.041: tau_bg_inter = [inf, 297.2, 9.6, 5.6, 5.6] fs | tau_eh_intra = [22.2, 516.4, 3695.9, 2756.4, 5631.6] fs
+    F=1.122: tau_bg_inter = [inf, 624.4, 13.0, 5.3, 4.3] fs | tau_eh_intra = [18.0, 60.2, 378.3, 257.9, 455.1] fs
+
+==============================================================================
+CHECK 3 (PART B): DOS, FGR NORMALIZATION, POLAR FROHLICH & 3D RPA SCREENING
+==============================================================================
+  DOS sum rules: int(rho_CB) = 4.0000 (exact 4.0), int(rho_VB) = 2.0000 (exact 2.0)
+  High-T metallic flat-DOS FGR normalization: P_num/P_exact = 0.99716 (exact = 1.000)
+  Zero-param Larkin (2018) polar Frohlich at Te=1100 K: P_unscr=4.88e-05, P_scr=1.21e-05 eV/fs/fu (RPA suppress 4.02x; a_pol=283 fs*eV)
+  Zero-param Larkin (2018) polar Frohlich at Te=3500 K: P_unscr=2.91e-04, P_scr=3.64e-05 eV/fs/fu (RPA suppress 8.00x; a_pol=3009 fs*eV)
+  3D BZ RPA screening (hw=22.5 meV) at Te= 150 K: S_def=1.000 (1/S=1.00x), S_pol=1.000 (1/S=1.00x)
+  3D BZ RPA screening (hw=22.5 meV) at Te=1100 K: S_def=0.581 (1/S=1.72x), S_pol=0.359 (1/S=2.79x)
+  3D BZ RPA screening (hw=22.5 meV) at Te=2300 K: S_def=0.436 (1/S=2.29x), S_pol=0.221 (1/S=4.53x)
+  3D BZ RPA screening (hw=22.5 meV) at Te=3500 K: S_def=0.417 (1/S=2.40x), S_pol=0.193 (1/S=5.18x)
+
+==============================================================================
+CHECK 4 (PART C): COUPLED HOT-CARRIER DYNAMICS, ABLATION, & FULL NON-THERMAL BKE
+==============================================================================
+  [1] Ablation study (Ta2NiSe5 hw_rms=22.5 meV, tau_ph=2.5 ps):
+    M1: Pure Te(F) only (Nsc=24, no RPA scr, no rec)   | ratio=1.73x | p_E=1.08 | Fig3c RMSE=72.2fs (chi2=2.11) | MAPE=37.0% | R^2=0.0344
+    M2: + q-shell hot-phonon bottleneck (Nsc=3, no scr) | ratio=3.85x | p_E=1.37 | Fig3c RMSE=45.8fs (chi2=0.86) | MAPE=14.5% | R^2=0.9522
+    M3: + Exact 3D BZ RPA e-ph screening (no rec)      | ratio=5.24x | p_E=1.07 | Fig3c RMSE=24.9fs (chi2=0.27) | MAPE=13.1% | R^2=0.9058
+    M4: Full Fiducial (+ Mor Fig. 7a beta_CB rec)      | ratio=5.43x | p_E=1.02 | Fig3c RMSE=32.8fs (chi2=0.43) | MAPE= 6.7% | R^2=0.9726
+
+  [2] Fiducial M4 (lam_bare*<w^2>=950 meV^2, lam_bare=1.88, lam_eff=0.99->0.68) vs Experiment:
+    F_inc [mJ/cm^2]:  0.041  0.086  0.172  0.344  0.514  0.627  0.762  1.122
+    Te(0+) [K]     :   1110   1416   1813   2356   2757   2985   3234   3825
+    a_M4  [fs*eV]  :   36.5   44.7   58.5   83.5  107.3  123.2  142.7  197.8
+    a_EXP [fs*eV]  :   30.7   43.1   59.4   87.8  113.1  133.2  139.2  179.9
+    Delta T_L [K]  :    4.5    9.2   17.5   32.2   45.2   53.2   62.3   85.3
+
+  [3] Parameter Sensitivity Envelope (around Fiducial M4):
+    lam*w^2=850 meV^2 (lower)  : a(0.041)= 40.2, a(0.344)= 91.7, a(1.122)=214.0 | ratio=5.32x | p_E=1.01 | MAPE=11.7% | R^2=0.9155
+    lam*w^2=1050 meV^2 (upper) : a(0.041)= 33.3, a(0.344)= 76.7, a(1.122)=185.6 | ratio=5.57x | p_E=1.04 | MAPE= 8.8% | R^2=0.9585
+    tau_ph=1.6 ps (Mor 4THz)   : a(0.041)= 36.3, a(0.344)= 80.8, a(1.122)=176.6 | ratio=4.86x | p_E=0.99 | MAPE= 7.9% | R^2=0.9684
+    fA=0.60 (stronger sat)     : a(0.041)= 38.3, a(0.344)= 85.4, a(1.122)=181.7 | ratio=4.74x | p_E=1.03 | MAPE= 7.0% | R^2=0.9856
+
+  [4] Full Non-Thermal Energy-Resolved BKE (hw=22.5 meV, lam*<w^2>=1050 meV^2, 40 fs pump, tau_ee=15 fs):
+    BKE total energy conservation check (closed e + hot-ph + bath, t=200..2200 fs): dE/E = 6.17e-04
+    F_inc=0.041: a_BKE=  40.1 vs a_EXP=  30.7 fs*eV | p_E=1.21 | t_pk(1.25->0.21)=+15->+85 fs
+    F_inc=0.086: a_BKE=  48.6 vs a_EXP=  43.1 fs*eV | p_E=1.18 | t_pk(1.25->0.21)=+15->+95 fs
+    F_inc=0.172: a_BKE=  62.9 vs a_EXP=  59.4 fs*eV | p_E=1.15 | t_pk(1.25->0.21)=+15->+100 fs
+    F_inc=0.344: a_BKE=  88.4 vs a_EXP=  87.8 fs*eV | p_E=1.12 | t_pk(1.25->0.21)=+20->+105 fs
+    F_inc=0.514: a_BKE= 112.1 vs a_EXP= 113.1 fs*eV | p_E=1.13 | t_pk(1.25->0.21)=+25->+110 fs
+    F_inc=0.627: a_BKE= 127.5 vs a_EXP= 133.2 fs*eV | p_E=1.14 | t_pk(1.25->0.21)=+30->+110 fs
+    F_inc=0.762: a_BKE= 145.8 vs a_EXP= 139.2 fs*eV | p_E=1.15 | t_pk(1.25->0.21)=+35->+110 fs
+    F_inc=1.122: a_BKE= 195.5 vs a_EXP= 179.9 fs*eV | p_E=1.19 | t_pk(1.25->0.21)=+50->+115 fs
+    BKE Global Summary: MAPE = 8.6%, R^2 = 0.9763, ratio = 4.87x (EXP 5.86x)
+    BKE Fig. 3(c) 20 pts: RMSE = 24.0 fs, chi2_red = 0.23
+    BKE Fig. 3(d) 4 curves [0.12, 0.24, 0.36, 0.44]: SIM = [62.9, 88.4, 112.1, 127.5] vs DASHED = [66.0, 88.5, 112.5, 127.5]
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 13.3 s!
+==============================================================================
