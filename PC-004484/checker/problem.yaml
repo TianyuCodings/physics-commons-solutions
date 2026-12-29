@@ -1,0 +1,11 @@
+id: PC-004484
+title: "Site percolation threshold upper bound p_c(G) < 1/2 on arbitrary locally finite planar graphs of minimal degree at least 7"
+verification:
+  type: V1
+  entrypoint: lean/Challenge.lean
+  timeout: 120
+  theorems: [sitePercolationThreshold_lt_half]
+  scope: "Affirmative proof of p_c(G) < 1/2 for the full stated class of graphs"
+submission:
+  files: [Solution.lean]
+  format: "Provide a Lean proof of sitePercolationThreshold_lt_half. Use the definitions and statement from Challenge.lean in Solution.lean with the target proof filled in. The comparator checks the statement and its definitions against the challenge."
