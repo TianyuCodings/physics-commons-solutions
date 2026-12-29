@@ -1,5 +1,5 @@
 ==============================================================================
-THEOREM 1: Canonical Quantization Surface-Cocycle & Orbit-Space Cohomology
+THEOREM 1: Canonical Quantization Surface-Cocycle, Cut Anomaly & Cohomology
 ==============================================================================
 [1a] Pure-gauge |B(s)| check on R^3: max |F_ij| = 7.35e-10 (< 1e-8 PASS)
 [1a] R^3 hedgehog homotopy W_{B_R}[A(s)] and boundary flux -(1/8pi^2) oint tr(A ^ d_s A):
@@ -18,62 +18,79 @@ THEOREM 1: Canonical Quantization Surface-Cocycle & Orbit-Space Cohomology
      s=0.25: W_F4=0.17234068, dW/ds=+1.75807635, bdry_flux=+1.75807635, |diff|=1.37e-09
      s=0.50: W_F4=0.63863583, dW/ds=+1.46537372, bdry_flux=+1.46537372, |diff|=1.37e-10
      s=0.75: W_F4=0.88480440, dW/ds=+0.62543758, bdry_flux=+0.62543760, |diff|=1.44e-08
-[1b] Non-zero B_0 background on F_4 at s=0.40:
-     dW/ds = +0.87960478, bulk (AGT Eq.33) = -0.40793807, bdry (dropped) = +1.28754270, bulk+bdry = +0.87960463, |err| = 1.48e-07 (PASS)
-[1c] Orbit-space 1-form alpha_1 along closed loop gamma(s)=s*A_1 on T^3:
-     alpha_1(d_s A) = 6.0000000000 * s(1-s), oint_gamma alpha_1 = 1.0000000000 (exact = 1, PASS)
-[1d] Hidden parity P_hat maps H_{theta_inv} -> H_{-theta_inv}: preserves domain iff theta_inv in {0, pi} (PASS)
+[1b] Non-zero B_0 background on F_4 under aperiodic g_s at s=0.40:
+     dW/ds = +0.87960478, bulk (Eq. 44) = -0.40793807, bdry (omitted) = +1.28754270, sum = +0.87960463, |err| = 1.48e-07 (PASS)
+[1c] Physical variation delta A_phys (delta t_f=0) crossing dF_4 at s=0.40:
+     dW/deps = +5.15541955, bulk = +4.71238898, cut_anomaly = +0.44303054, bulk+cut = +5.15541953, |err| = 2.45e-08 (PASS)
+[1d] Smooth closed loop gamma_tilde(s) in A_tilde: closure err(A)=3.80e-10, err(t_f)=4.72e-16
+     alpha_1(d_s gamma_tilde) = 6.0000000000 * s(1-s), oint alpha_1 = 1.0000000000 (exact = 1, PASS)
+[1d] Modified parity P_hat maps L_{theta_inv} -> L_{-theta_inv}: preserves sector iff theta_inv in {0, pi} (PASS)
 
 ==============================================================================
-THEOREM 2: Non-Existence of ACGT Iterated Limit & (N, Omega) Phase Boundary
+THEOREM 2: Iterated Limit Dichotomy & N_f=2 ChPT Phase Boundary (Beyond #1895)
 ==============================================================================
-[2a] Non-existence of lim_{N->inf} lim_{Omega->inf} on dense odd-denominator rationals:
-     DIGA thb=2pi*1/3: at D_N=0 -> Im = -3.46410162 (matched at N=1,4), at D_N!=0 -> 0.00000000 (PASS)
-     DIGA thb=2pi*1/5: at D_N=0 -> Im = -1.45308506 (matched at N=2,7), at D_N!=0 -> 0.00000000 (PASS)
-     DIGA thb=2pi*2/5: at D_N=0 -> Im = -6.15536707 (matched at N=2,7), at D_N!=0 -> 0.00000000 (PASS)
-     DIGA thb=2pi*1/7: at D_N=0 -> Im = -0.96314924 (matched at N=3,10), at D_N!=0 -> 0.00000000 (PASS)
-     DIGA thb=2pi*3/7: at D_N=0 -> Im = -8.76257254 (matched at N=3,10), at D_N!=0 -> 0.00000000 (PASS)
-[2a] Quantum rotor verified at D_N=0 (exact +2 chi_t tan(thb/2)) & asymmetric thb=pi (Im=-1.999999) (PASS)
+[2a] Irrational thb/(2pi): inner limit Omega->inf vanishes for EVERY N (no CP violation):
+     DIGA (x=1e7) thb = 1.0 rad           : max_{1<=N<=20} |Im R_odd| = 1.890e-05 -> 0 (PASS)
+     DIGA (x=1e7) thb = sqrt(2)           : max_{1<=N<=20} |Im R_odd| = 2.190e-05 -> 0 (PASS)
+     DIGA (x=1e7) thb = pi*(sqrt(5)-1)/2  : max_{1<=N<=20} |Im R_odd| = 1.197e-05 -> 0 (PASS)
+[2a] Odd-denominator rationals thb = 2pi*p/q: universal Dirichlet-zero jump 2 tan(thb/2) G'_odd(0):
+     DIGA thb=2pi*1/3: at D_N=0 -> Im = -3.46410162 (N=1,4), at D_N!=0 -> 0.00000000 (PASS)
+     DIGA thb=2pi*1/5: at D_N=0 -> Im = -1.45308506 (N=2,7), at D_N!=0 -> 0.00000000 (PASS)
+     DIGA thb=2pi*2/5: at D_N=0 -> Im = -6.15536707 (N=2,7), at D_N!=0 -> 0.00000000 (PASS)
+     DIGA thb=2pi*1/7: at D_N=0 -> Im = -0.96314924 (N=3,10), at D_N!=0 -> 0.00000000 (PASS)
+     DIGA thb=2pi*3/7: at D_N=0 -> Im = -8.76257254 (N=3,10), at D_N!=0 -> 0.00000000 (PASS)
+[2a] Quantum rotor verified at D_N=0 (+2 chi_t tan(thb/2)) & asymmetric [-N,N-1] at pi (Im=-1.999999) (PASS)
 [2a] Physical N_f=2 ChPT (z=0.48, chi_t*Omega=1e4) at thb=2pi/3, N=4: val=+3.463956, exact_pred=+3.464102 (PASS)
 
-[2b] Exact critical charge-density phase boundary rho_c(thb) / chi_t:
-          thb |        Rotor |    DIGA/Nf=1 |  ChPT (z=0.48)
-     ------------------------------------------------------
-         pi/6 |   0.52359878 |   0.52319721 |     0.52352312
-         pi/3 |   1.04719755 |   1.03672234 |     1.04494537
-         pi/2 |   1.57079633 |   1.50887956 |     1.55499352
-        2pi/3 |   2.09439510 |   1.89347943 |     2.03083481
-           pi |   3.14159265 |   2.23342306 |     2.58746053
+[2b] Universal 5th-order boundary scaling u_c(th) = th + (b4 - 2*b2^2)*th^5 + O(th^7):
+     DIGA:      b2=-0.08333333, b4=+0.00277778, c5=-0.0111111111, num(th=0.05)=-0.0111016542
+     N_f=2 ChPT: b2=-0.02854882, b4=-0.00035029, c5=-0.0019803587, num(th=0.05)=-0.0019797843 (PASS)
 
-[2b] Sharp phase transition in DIGA at thb=pi/3 (rho_c/chi_t = 1.036722, true Im = -0.866025):
+[2b] Critical charge density rho_c(thb)/chi_t and tilt slope t_* = I'(rho_c):
+        thb | Rotor u_c=t_* |    DIGA u_c    DIGA t_* |    ChPT u_c    ChPT t_*
+     --------------------------------------------------------------------------
+       pi/6 |    0.52359878 |  0.52319721  0.50186320 |  0.52352312  0.51572769
+       pi/3 |    1.04719755 |  1.03672234  0.90710329 |  1.04494537  0.99033898
+       pi/2 |    1.57079633 |  1.50887956  1.19967864 |  1.55499352  1.40182801
+      2pi/3 |    2.09439510 |  1.89347943  1.39495735 |  2.03083481  1.74017005
+         pi |    3.14159265 |  2.23342306  1.54340464 |  2.58746053  2.08801460
+
+[2b] Sharp transition in DIGA at thb=pi/3 (rho_c/chi_t = 1.036722, true Im = -0.866025):
      chi_t*Omega= 50.0: sub(0.95) |err|=4.97e-01 | sup(1.05) |err|=5.48e-03 (< 1.36e-01) | sup(1.15) |err|=1.51e-05
      chi_t*Omega=200.0: sub(0.95) |err|=4.16e-01 | sup(1.05) |err|=4.07e-07 (< 5.22e-05) | sup(1.15) |err|=4.55e-15
      chi_t*Omega=500.0: sub(0.95) |err|=9.52e+00 | sup(1.05) |err|=8.91e-13 (< 5.05e-11) | sup(1.15) |err|=0.00e+00
-[2b] Large-deviations phase boundary verified (PASS)
+[2b] Sharp transition in physical N_f=2 ChPT (z=0.48) at thb=pi/3 (rho_c/chi_t = 1.044945, true G = 0.980039):
+     chi_t*Omega= 20.0: sub(0.85) |err|=1.14e+00 | sup(1.15) |err|=2.22e-03 (bound ~3.78e-02) | sup(1.30) |err|=6.05e-05
+     chi_t*Omega= 50.0: sub(0.85) |err|=5.54e-01 | sup(1.15) |err|=2.61e-05 (bound ~2.78e-04) | sup(1.30) |err|=1.74e-07
+[2b] Large-deviations phase boundary in DIGA & physical N_f=2 ChPT verified (PASS)
 
 ==============================================================================
-THEOREM 3: OS Reflection-Positivity Violation & Exact Subvolume Duality
+THEOREM 3: Half-Space Reflection-Positivity Diagnostics & Subvolume Duality
 ==============================================================================
-[3a] Exact Wilbraham-Gibbs OS negativity limit at thb=0: x* = 4.4934094579, cos(x*) = -0.2172336282
-     N=  1, alpha=2.995606: DIGA(1e8)=-0.32624193, Rotor(1e8)=-0.32624193, Dirichlet=-0.32624194 (< 0 VIOLATION!) | True(x=50)=6.332e-44 (> 0)
-     N=  5, alpha=0.816984: DIGA(1e8)=-0.22339479, Rotor(1e8)=-0.22339479, Dirichlet=-0.22339481 (< 0 VIOLATION!) | True(x=50)=1.404e-07 (> 0)
-     N= 50, alpha=0.088978: DIGA(1e8)=-0.21730346, Rotor(1e8)=-0.21730346, Dirichlet=-0.21730531 (< 0 VIOLATION!) | True(x=50)=8.205e-01 (> 0)
-     N=500, alpha=0.008978: DIGA(1e8)=-0.21705296, Rotor(1e8)=-0.21705296, Dirichlet=-0.21723436 (< 0 VIOLATION!) | True(x=50)=9.980e-01 (> 0)
-[3a] Unboundedly negative OS norm at thb = 2pi/3 + 1e-4, N=4, alpha=-thb: -17321.01 (PASS)
+[3a] Global half-space F_alpha = exp(i alpha Q_+): Wilbraham-Gibbs limit at thb=0: x* = 4.4934094579, cos(x*) = -0.2172336282
+     N=  1, alpha=2.995606: DIGA=-0.32624193, Rotor=-0.32624193, Dirichlet=-0.32624194 (< 0) | Untruncated(x=50)=6.332e-44 (> 0)
+     N=  5, alpha=0.816984: DIGA=-0.22339479, Rotor=-0.22339479, Dirichlet=-0.22339481 (< 0) | Untruncated(x=50)=1.404e-07 (> 0)
+     N= 50, alpha=0.088978: DIGA=-0.21730346, Rotor=-0.21730346, Dirichlet=-0.21730531 (< 0) | Untruncated(x=50)=8.205e-01 (> 0)
+     N=500, alpha=0.008978: DIGA=-0.21705296, Rotor=-0.21705296, Dirichlet=-0.21723436 (< 0) | Untruncated(x=50)=9.980e-01 (> 0)
+[3a] Unbounded negative half-space norm at thb = 2pi/3 + 1e-4, N=4, alpha=-thb: -17321.01
+[3a] Contrast — fixed-support local F_{alpha,Lambda_+} (chi_t|Lambda_1|=2, alpha=1.8, Q=0):
+     chi_t*Omega=5000: <(Theta F)F>_{Q=0} = +0.08596808, lim = exp(-2(1-cos 1.8)) = +0.08591437 (> 0 PASS)
 
-[3b] Exact Graf addition theorem for DIGA subvolume (all Q, f, thb): max err = 1.194e-14 (PASS)
-[3b] Nonlinear subvolume effective angle thb_eff(f, thb) in DIGA & N_f=2 ChPT (thb = pi/2):
+[3b] Contrast — UNIFORM theta at fixed global Q=2 (2609.00620 Eq. 13.19, f=0.3, x=20.0):
+     Im(R_Q^uniform) = 0.00e+00 (exact 0; overall phase cancels) while <Q_1^2>_conn/(f*x) = 0.685950 (~ 1-f=0.70)
+[3b] Localized source thb*1_{Omega_1}: exact Graf addition theorem (all Q, f, thb): max err = 1.194e-14 (PASS)
+[3b] Nonlinear subvolume effective angle thb_eff(f, thb) for localized source (thb = pi/2):
      f=0.0: DIGA thb_eff=1.570796 | ChPT thb_eff=1.570796 (ep_fb=1.334254, ep_num=1.332435) | linear (1-f)*thb=1.570796
      f=0.2: DIGA thb_eff=1.325818 | ChPT thb_eff=1.280442 (ep_fb=1.155817, ep_num=1.154471) | linear (1-f)*thb=1.256637
      f=0.5: DIGA thb_eff=0.785398 | ChPT thb_eff=0.785398 (ep_fb=0.757388, ep_num=0.756597) | linear (1-f)*thb=0.785398
      f=0.8: DIGA thb_eff=0.244979 | ChPT thb_eff=0.290354 (ep_fb=0.288954, ep_num=0.288618) | linear (1-f)*thb=0.314159
      f=1.0: DIGA thb_eff=0.000000 | ChPT thb_eff=0.000000 (ep_fb=0.000000, ep_num=0.000000) | linear (1-f)*thb=0.000000
-[3b] Linear duality thb_eff(f)/thb = chi_sub(f)/chi_t = 1 - f verified to < 1e-10 (PASS)
+[3b] Localized-source linear duality d(thb_eff)/d(thb)|_0 = chi_sub(f)/chi_t = 1 - f verified to < 1e-10 (PASS)
 
 ==============================================================================
-THEOREM 4: All-Orders (1-f) Subvolume nEDM Theorem & 2026 Lattice Bounds
+THEOREM 4: All-Orders Fixed-Topology Subvolume & Single-Time-Slice nEDM Theorem
 ==============================================================================
-[4a] Verification of exact all-orders factorization S_Q(f,Omega)/(1-f) = <G'_odd>_Q in N_f=2 ChPT:
+[4a] Local CP-odd observable + subvolume window: S_Q(f,Omega)/(1-f) = <G'_odd>_Q in N_f=2 ChPT:
      Linear G(th)=th (c3=0)             Q= 0: <G'>_Q=1.00000000, NLO=1.00000000, IBP_err(all f)=2.55e-15
      Linear G(th)=th (c3=0)             Q= 5: <G'>_Q=1.00000000, NLO=1.00000000, IBP_err(all f)=4.77e-15
      Linear G(th)=th (c3=0)             Q=10: <G'>_Q=1.00000000, NLO=1.00000000, IBP_err(all f)=7.77e-15
@@ -84,13 +101,27 @@ THEOREM 4: All-Orders (1-f) Subvolume nEDM Theorem & 2026 Lattice Bounds
      ChPT-like G(th)=de'(th) (c3=12 b2) Q= 5: <G'>_Q=0.99829064, NLO=0.99828707, IBP_err(all f)=4.44e-15
      ChPT-like G(th)=de'(th) (c3=12 b2) Q=10: <G'>_Q=1.00346417, NLO=1.00342586, IBP_err(all f)=7.55e-15
 
-[4b] Physical QCD topological susceptibility: chi_t = (75.5 MeV)^4 = 0.021431 fm^-4
-[4b] Fixed-Q subvolume suppression 1-f and O(1/(chi_t Omega)) scale for benchmark lattices:
-     24^3 x 64 (a=0.1105 fm, 2607.10606) : Omega=  131.9 fm^4, chi_t*Omega=  2.83, 1-f_slice=0.9844, 1-f_half=0.5000
-     48^3 x 96 (a=0.1105 fm, phys pt)    : Omega= 1582.9 fm^4, chi_t*Omega= 33.92, 1-f_slice=0.9896, 1-f_half=0.5000
-     64^3 x 128 (a=0.06 fm, frozen-Q)    : Omega=  434.9 fm^4, chi_t*Omega=  9.32, 1-f_slice=0.9922, 1-f_half=0.5000
+[4b] Single-time-slice q_top(t) inside propagating nucleon C_N(t_f) on fixed-Q lattice (T=64):
+     Q=0, t_f= 8.0 (1-t_f/T=0.8750): Im(direct)=-0.0426048488, Im(pred)=-0.0426048488, |err|=7.58e-18
+     Q=0, t_f= 9.0 (1-t_f/T=0.8594): Im(direct)=-0.0418114363, Im(pred)=-0.0418114363, |err|=7.14e-18
+     Q=0, t_f=10.0 (1-t_f/T=0.8438): Im(direct)=-0.0410193442, Im(pred)=-0.0410193442, |err|=4.30e-18
+     Q=0, t_f=11.0 (1-t_f/T=0.8281): Im(direct)=-0.0402285607, Im(pred)=-0.0402285607, |err|=6.94e-18
+     Q=0, t_f=32.0 (1-t_f/T=0.5000): Im(direct)=-0.0239041888, Im(pred)=-0.0239041888, |err|=1.33e-17
+     Q=3, t_f= 8.0 (1-t_f/T=0.8750): Im(direct)=-0.0408351189, Im(pred)=-0.0408351189, |err|=1.40e-17
+     Q=3, t_f= 9.0 (1-t_f/T=0.8594): Im(direct)=-0.0400820680, Im(pred)=-0.0400820680, |err|=1.39e-17
+     Q=3, t_f=10.0 (1-t_f/T=0.8438): Im(direct)=-0.0393299202, Im(pred)=-0.0393299202, |err|=1.45e-17
+     Q=3, t_f=11.0 (1-t_f/T=0.8281): Im(direct)=-0.0385786662, Im(pred)=-0.0385786662, |err|=1.72e-17
+     Q=3, t_f=32.0 (1-t_f/T=0.5000): Im(direct)=-0.0229929042, Im(pred)=-0.0229929042, |err|=4.17e-17
 
-[4b] Unified 2026 |theta-bar| bounds from |d_n| < 1.8e-26 e cm (90% C.L.):
+[4c] Physical QCD topological susceptibility: chi_t = (75.5 MeV)^4 = 0.021431 fm^-4
+[4c] Fixed-Q suppression (1 - t_f/T) for single-time-slice nucleon forward matrix elements:
+     24^3 x 64 (a=0.1105 fm, 2607.10606, t_f=8a)  : Omega=  131.9 fm^4, chi_t*Omega=  2.83, 1-t_f/T=0.8750
+     24^3 x 64 (a=0.1105 fm, 2607.10606, t_f=10a) : Omega=  131.9 fm^4, chi_t*Omega=  2.83, 1-t_f/T=0.8438
+     24^3 x 64 (a=0.1105 fm, 2607.10606, t_f=11a) : Omega=  131.9 fm^4, chi_t*Omega=  2.83, 1-t_f/T=0.8281
+     48^3 x 96 (a=0.1105 fm, phys pt, t_f=10a)    : Omega= 1582.9 fm^4, chi_t*Omega= 33.92, 1-t_f/T=0.8958
+     64^3 x 128 (a=0.06 fm, frozen-Q, t_f=18a)    : Omega=  434.9 fm^4, chi_t*Omega=  9.32, 1-t_f/T=0.8594
+
+[4c] Unified 2026 |theta-bar| bounds (conventional theta-QCD) from |d_n| < 1.8e-26 e cm (90% C.L.):
      Determination                            |  d_n/thb [1e-3 e fm] | |thb| (central) | |thb| (1sig cons.)
      ------------------------------------------------------------------------------------------------------
      Covariant BChPT + lattice (Guo 2012)     |    -2.90 +/- 0.90    | <     6.21e-11 | <        9.00e-11
@@ -98,7 +129,7 @@ THEOREM 4: All-Orders (1-f) Subvolume nEDM Theorem & 2026 Lattice Bounds
      Lattice gradient flow (Dragos 2019)      |    -1.52 +/- 0.71    | <     1.18e-10 | <        2.22e-10
      Lattice overlap+CDER (Liang 2023)        |    -1.48 +/- 0.34    | <     1.22e-10 | <        1.58e-10
      Lattice bg E-field+local q(t) (Blum 2026) |    -5.00 +/- 0.89    | <     3.60e-11 | <        4.38e-11
-[4b] Fixed-topology nEDM theorem and 2026 bounds verified (PASS)
+[4c] Fixed-topology nEDM theorems and 2026 bounds verified (PASS)
 
 ==============================================================================
 ALL VERIFICATIONS PASSED SUCCESSFULLY (EXIT 0)

@@ -29,7 +29,7 @@ MODULE 2: FULL-PLANE CENSUS (SPARC vs MP26 vs NIHAO vs CRUZ+25) & 2D->3D SHIFTS
   NIHAO (90)               N= 90 | med(edm)=0.545 min=0.304 | Out= 6( 6.7%) Box= 4( 4.4%) R2= 1( 1.1%) >1=0 | FLo= 4( 4.4%) FHi=21
   Cruz+25 All (85)         N= 85 | med(edm)=0.619 min=0.281 | Out= 2( 2.4%) Box= 0( 0.0%) R2= 0( 0.0%) >1=0 | FLo=25(29.4%) FHi=11
 
-Exact 2D Energy Distance (1000 perms) & KS(eta_DM) tests:
+2D Energy Distance (1000 perms) & KS(eta_DM) tests:
   SPARC Q=1 (53) vs MP26 (41)       : E_2D=0.0519 (p=0.0160) | KS(edm)=0.431 (p=0.0002)
   SPARC Dwarfs (90) vs MP26 (41)    : E_2D=0.0296 (p=0.0699) | KS(edm)=0.347 (p=0.0016)
   SPARC Dwarfs (90) vs NIHAO (90)   : E_2D=0.0223 (p=0.0290) | KS(edm)=0.167 (p=0.1645)
@@ -40,8 +40,8 @@ Exact 2D Energy Distance (1000 perms) & KS(eta_DM) tests:
 ================================================================================
 MODULE 3: FORENSIC RESOLUTION OF UGCA 320 (= DDO 161) [2611.15528 vs 2603.25386]
 ================================================================================
-3D Hankel disk-gravity benchmark vs exact Freeman (1970) [R=1..10 kpc]: max rel err = 0.00016
-Exact thick-disk softening S(r_fid=1.88 kpc) on Yuan+26 Sigma_gas(R): z0=0.5 kpc -> 0.9106, z0=1.0 kpc -> 0.8310
+3D Hankel disk-gravity benchmark vs Freeman (1970) [R=1..10 kpc]: max rel err = 0.00016
+Thick-disk softening S(r_fid=1.88 kpc) on Yuan+26 Sigma_gas(R): z0=0.5 kpc -> 0.9106, z0=1.0 kpc -> 0.8310
 PV tangential-velocity subtraction bias (0.60-1.80 kpc): dV = +6.17 to +7.81 km/s (at r_fid=1.88: 24.64 vs pre-sub 29.92 km/s)
 RESWRI non-circular motions: A_tot(0.60)=4.17 km/s (49.0%), A_tot(1.88)=1.84 km/s (7.6%), max=8.87 km/s
 
@@ -64,12 +64,15 @@ Empirical 2D -> 3D shift vectors & slopes dlog(er)/dlog(eb) [pure inner-V error 
   UGCA 320 (Yuan post -> pre+thk+W)     : eb 0.869->0.327, er 0.374->0.457, edm 0.135->0.375 | slope=-0.203
 
 ================================================================================
-MODULE 4: EXACT GAS-FRACTION SN-ENERGETICS THEOREM & ALL 16 SPARC OUTLIERS
+MODULE 4: VARIATIONAL SN-ENERGETICS THEOREM & 16-OUTLIER UNCERTAINTY AUDIT
 ================================================================================
-Analytic constants: I_DM(1) = pi^2/12 = 0.8224670334 (err=4.22e-15)
-                    I_bDM(1,p=2) = (3/8)zeta(3) = 0.4507713387 (err=9.55e-15)
-                    I_DM'(0+) = pi^4/96 = 1.0146779758 (err=5.58e-08)
-Variational n=1 optimality thresholds: S_crit=0.972809, S_glob=0.972885, S_crit_b=0.965180
+Analytic constants: I_DM(1) = pi^2/12 = 0.8224670334 (err=6.44e-15)
+                    I_bDM(1,p=2) = (3/8)zeta(3) = 0.4507713387 (err=3.33e-15)
+                    I_DM'(0+) = pi^4/96 = 1.0146780316 (err=6.66e-15)
+Sharp variational n=1 iff thresholds (verified on n in [1e-3, 1-1e-7], d2lnPhi/dn2=+0.1299):
+  DM self-energy:  S_crit   = 0.972809 (max dlnPhi/dn on n<1 at S_crit = -1.299e-08)
+  Baryon-DM (p=2): S_crit_b = 0.965180 (max dlnPhib/dn on n<1 at S_crit_b = -1.897e-08)
+  Above S_crit check: S=0.972820 -> n*=0.999265 (dlnPhi=-3.514e-08); S=0.972885 -> n*=0.994957 (dlnPhi=-1.663e-06)
 
 Self-consistent 2-eq continuous frontier eps_SN(<Re) [Vmax=70 km/s, u_fid=1.5, n=1]:
   eb=0.40, er=0.45 (edm=0.349, rc/rfid= 3.65): fg=0.20->  3.1% (-2s:  0.6%) | fg=0.85-> 16.4% (-2s:  3.1%)
@@ -82,42 +85,76 @@ Self-consistent 2-eq continuous frontier eps_SN(<Re) [Vmax=70 km/s, u_fid=1.5, n
   eb=0.80, er=0.40 (edm=0.179, rc/rfid=15.97): fg=0.20-> 20.5% (-2s:  5.4%) | fg=0.85->109.2% (-2s: 28.7%)
   eb=0.80, er=0.35 (edm=0.157, rc/rfid=21.74): fg=0.20-> 41.7% (-2s: 11.0%) | fg=0.85->222.4% (-2s: 58.7%)
 
-Self-consistent 2-eq coreNFW(n=1) bound on all 16 resolved SPARC outliers:
-  CamB       Q=2 i=65 edm=0.000 fg=0.30 | med: rc=   inf (  infRe) eps=    inf% | -2s: rc=   inf (  infRe) eps=    inf%
-  UGC02455   Q=3 i=51 edm=0.000 fg=0.37 | med: rc=   inf (  infRe) eps=    inf% | -2s: rc=   inf (  infRe) eps=    inf%
-  UGC06818   Q=2 i=75 edm=0.189 fg=0.64 | med: rc=   inf (  infRe) eps=    inf% | -2s: rc=   inf (  infRe) eps=    inf%
-  UGC07577   Q=2 i=63 edm=0.212 fg=0.72 | med: rc=   inf (  infRe) eps=    inf% | -2s: rc=   inf (  infRe) eps=    inf%
-  IC2574     Q=2 i=75 edm=0.222 fg=0.73 | med: rc= 29.88 ( 9.40Re) eps=  89.51% | -2s: rc= 14.08 ( 4.43Re) eps=   9.21%
-  UGC05750   Q=1 i=64 edm=0.243 fg=0.47 | med: rc= 15.04 ( 1.71Re) eps=   2.27% | -2s: rc=  8.70 ( 0.99Re) eps=   0.57%
-  UGC08837   Q=2 i=80 edm=0.271 fg=0.63 | med: rc= 34.73 (15.44Re) eps=2204.58% | -2s: rc= 15.70 ( 6.98Re) eps= 115.14%
-  UGC05005   Q=1 i=41 edm=0.284 fg=0.67 | med: rc= 13.20 ( 2.63Re) eps=   3.48% | -2s: rc=  7.79 ( 1.55Re) eps=   0.80%
-  UGC07125   Q=1 i=90 edm=0.297 fg=0.82 | med: rc=  7.10 ( 1.81Re) eps=   0.35% | -2s: rc=  4.25 ( 1.08Re) eps=   0.09%
-  DDO161     Q=1 i=70 edm=0.299 fg=0.87 | med: rc=  9.31 ( 4.56Re) eps=   5.14% | -2s: rc=  5.52 ( 2.71Re) eps=   1.32%
-  D631-7     Q=1 i=59 edm=0.304 fg=0.80 | med: rc= 12.39 (10.16Re) eps=  45.55% | -2s: rc=  6.69 ( 5.49Re) eps=   7.48%
-  NGC0055    Q=2 i=77 edm=0.312 fg=0.47 | med: rc=  9.67 ( 2.63Re) eps=   1.37% | -2s: rc=  5.89 ( 1.60Re) eps=   0.36%
-  UGC00891   Q=2 i=60 edm=0.353 fg=0.75 | med: rc=  7.63 ( 4.34Re) eps=   6.99% | -2s: rc=  4.60 ( 2.62Re) eps=   1.65%
-  UGC07089   Q=2 i=80 edm=0.355 fg=0.47 | med: rc=  7.39 ( 1.90Re) eps=   0.96% | -2s: rc=  4.61 ( 1.18Re) eps=   0.25%
-  D564-8     Q=2 i=63 edm=0.359 fg=0.70 | med: rc=  3.96 ( 5.50Re) eps=   1.47% | -2s: rc=  2.19 ( 3.04Re) eps=   0.29%
-  KK98-251   Q=2 i=59 edm=0.360 fg=0.78 | med: rc=  5.03 ( 3.93Re) eps=   2.82% | -2s: rc=  2.78 ( 2.17Re) eps=   0.54%
-Summary: eps>10% at med c200 = 7/16, even at -2s c200 = 5/16 (Q=1: 0/5, Q=2,3: 5/11); rc>2.75Re at med = 11/16, -2s = 8/16
+Nominal SPARC 2-eq coreNFW(n=1) classification for all 16 resolved outliers (4 disjoint categories):
+  CamB       Q=2 i=65 eb=2.168 edm=0.000 | UNPHYS(eb>=1): no non-negative DM profile (no energy computed)
+  UGC02455   Q=3 i=51 eb=3.407 edm=0.000 | UNPHYS(eb>=1): no non-negative DM profile (no energy computed)
+  UGC06818   Q=2 i=75 eb=0.806 edm=0.189 | NOSOL(superSB): V_sb,max=56.29 < Vmax=74.40+-6.00 km/s (ratio=0.757)
+  UGC07577   Q=2 i=63 eb=0.681 edm=0.212 | NOSOL(superSB): V_sb,max=17.64 < Vmax=17.80+-3.17 km/s (ratio=0.991)
+  IC2574     Q=2 i=75 eb=0.414 edm=0.222 | FINITE (Vsb/Vmax=1.27) | med: lgM=11.51 rc=29.88( 9.40Re) eps=  89.51% | -2s: rc=14.08( 4.43Re) eps=  9.21%
+  UGC05750   Q=1 i=64 eb=0.407 edm=0.243 | FINITE (Vsb/Vmax=2.52) | med: lgM=10.81 rc=15.04( 1.71Re) eps=   2.27% | -2s: rc= 8.70( 0.99Re) eps=  0.57%
+  UGC08837   Q=2 i=80 eb=0.510 edm=0.271 | FINITE (Vsb/Vmax=1.03) | med: lgM=12.50 rc=34.73(15.44Re) eps=2204.58% | -2s: rc=15.70( 6.98Re) eps=115.14%
+  UGC05005   Q=1 i=41 eb=0.439 edm=0.284 | FINITE (Vsb/Vmax=2.87) | med: lgM=11.16 rc=13.20( 2.63Re) eps=   3.48% | -2s: rc= 7.79( 1.55Re) eps=  0.80%
+  UGC07125   Q=1 i=90 eb=0.609 edm=0.297 | FINITE (Vsb/Vmax=3.02) | med: lgM=10.30 rc= 7.10( 1.81Re) eps=   0.35% | -2s: rc= 4.25( 1.08Re) eps=  0.09%
+  DDO161     Q=1 i=70 eb=0.606 edm=0.299 | FINITE (Vsb/Vmax=2.12) | med: lgM=10.66 rc= 9.31( 4.56Re) eps=   5.14% | -2s: rc= 5.52( 2.71Re) eps=  1.32%
+  D631-7     Q=1 i=59 eb=0.637 edm=0.304 | FINITE (Vsb/Vmax=1.34) | med: lgM=11.07 rc=12.39(10.16Re) eps=  45.55% | -2s: rc= 6.69( 5.49Re) eps=  7.48%
+  NGC0055    Q=2 i=77 eb=0.609 edm=0.312 | FINITE (Vsb/Vmax=1.77) | med: lgM=10.95 rc= 9.67( 2.63Re) eps=   1.37% | -2s: rc= 5.89( 1.60Re) eps=  0.36%
+  UGC00891   Q=2 i=60 eb=0.386 edm=0.353 | FINITE (Vsb/Vmax=1.48) | med: lgM=10.84 rc= 7.63( 4.34Re) eps=   6.99% | -2s: rc= 4.60( 2.62Re) eps=  1.65%
+  UGC07089   Q=2 i=80 eb=0.522 edm=0.355 | FINITE (Vsb/Vmax=1.53) | med: lgM=10.91 rc= 7.39( 1.90Re) eps=   0.96% | -2s: rc= 4.61( 1.18Re) eps=  0.25%
+  D564-8     Q=2 i=63 eb=0.355 edm=0.359 | FINITE (Vsb/Vmax=1.58) | med: lgM= 9.57 rc= 3.96( 5.50Re) eps=   1.47% | -2s: rc= 2.19( 3.04Re) eps=  0.29%
+  KK98-251   Q=2 i=59 eb=0.420 edm=0.360 | FINITE (Vsb/Vmax=1.27) | med: lgM=10.05 rc= 5.03( 3.93Re) eps=   2.82% | -2s: rc= 2.78( 2.17Re) eps=  0.54%
+Nominal breakdown (16 outliers): unphys(eb>=1)=2/16, noSol(superSB)=2/16, finite=12/16
+  Finite solutions (12): med c200 -> >10%=3/12, <=10%=9/12 | -2s c200 -> >10%=1/12 (Q=1: 0/5), <=10%=11/12
+  Finite-rc/rs n=1 optimality verified across all 12 solvable outliers: True
+
+UGC08837 sensitivity (nominal Vmax=48.00+-3.00 km/s [6.25%], V_sb,max=49.42 km/s [1.030 Vmax]):
+  Vmax=48.00 (+0.00%): fixed-rfid med=2204.58%, -2s=115.14% (lgM=12.21, rc=15.70) | self-cons rfid -2s=115.14%
+  Vmax=45.60 (-5.00%): fixed-rfid med=  63.25%, -2s=  5.01% (lgM=11.11, rc= 8.70) | self-cons rfid -2s=  5.56%
+  Vmax=45.00 (-6.25%): fixed-rfid med=  34.63%, -2s=  3.04% (lgM=10.93, rc= 7.87) | self-cons rfid -2s=  3.45%
+
+Correlated observational MC across all 16 outliers (N_MC=500: D, i, Vmax, Vfid, Yd[0.11 dex]):
+  CamB       Q=2 | P(unp)=0.94 P(sb)=0.05 | med: >10%=0.00 <=10%=0.01 | -2s: >10%=0.00 <=10%=0.01 | eps_-2s|fin=  n/a (<5% finite)
+  UGC02455   Q=3 | P(unp)=0.92 P(sb)=0.08 | med: >10%=0.00 <=10%=0.01 | -2s: >10%=0.00 <=10%=0.01 | eps_-2s|fin=  n/a (<5% finite)
+  UGC06818   Q=2 | P(unp)=0.31 P(sb)=0.45 | med: >10%=0.16 <=10%=0.08 | -2s: >10%=0.08 <=10%=0.16 | eps_-2s|fin=  4.5% [ 0.5- 42.9]
+  UGC07577   Q=2 | P(unp)=0.40 P(sb)=0.25 | med: >10%=0.07 <=10%=0.29 | -2s: >10%=0.02 <=10%=0.35 | eps_-2s|fin=  0.0% [ 0.0-  1.5]
+  IC2574     Q=2 | P(unp)=0.00 P(sb)=0.06 | med: >10%=0.64 <=10%=0.30 | -2s: >10%=0.30 <=10%=0.64 | eps_-2s|fin=  4.0% [ 0.6- 49.4]
+  UGC05750   Q=1 | P(unp)=0.16 P(sb)=0.04 | med: >10%=0.15 <=10%=0.65 | -2s: >10%=0.07 <=10%=0.73 | eps_-2s|fin=  0.3% [ 0.0-  2.7]
+  UGC08837   Q=2 | P(unp)=0.03 P(sb)=0.45 | med: >10%=0.26 <=10%=0.25 | -2s: >10%=0.13 <=10%=0.38 | eps_-2s|fin=  1.5% [ 0.3- 36.9]
+  UGC05005   Q=1 | P(unp)=0.25 P(sb)=0.03 | med: >10%=0.12 <=10%=0.60 | -2s: >10%=0.06 <=10%=0.67 | eps_-2s|fin=  0.2% [ 0.0-  2.8]
+  UGC07125   Q=1 | P(unp)=0.14 P(sb)=0.01 | med: >10%=0.05 <=10%=0.80 | -2s: >10%=0.02 <=10%=0.83 | eps_-2s|fin=  0.1% [ 0.0-  0.3]
+  DDO161     Q=1 | P(unp)=0.08 P(sb)=0.01 | med: >10%=0.24 <=10%=0.67 | -2s: >10%=0.08 <=10%=0.83 | eps_-2s|fin=  1.1% [ 0.3-  4.4]
+  D631-7     Q=1 | P(unp)=0.04 P(sb)=0.15 | med: >10%=0.59 <=10%=0.22 | -2s: >10%=0.33 <=10%=0.48 | eps_-2s|fin=  7.1% [ 1.6- 87.8]
+  NGC0055    Q=2 | P(unp)=0.01 P(sb)=0.01 | med: >10%=0.05 <=10%=0.93 | -2s: >10%=0.01 <=10%=0.97 | eps_-2s|fin=  0.4% [ 0.2-  0.8]
+  UGC00891   Q=2 | P(unp)=0.01 P(sb)=0.05 | med: >10%=0.31 <=10%=0.63 | -2s: >10%=0.13 <=10%=0.81 | eps_-2s|fin=  1.1% [ 0.3-  8.6]
+  UGC07089   Q=2 | P(unp)=0.02 P(sb)=0.06 | med: >10%=0.12 <=10%=0.81 | -2s: >10%=0.05 <=10%=0.87 | eps_-2s|fin=  0.2% [ 0.0-  1.3]
+  D564-8     Q=2 | P(unp)=0.01 P(sb)=0.04 | med: >10%=0.18 <=10%=0.77 | -2s: >10%=0.08 <=10%=0.87 | eps_-2s|fin=  0.3% [ 0.1-  1.6]
+  KK98-251   Q=2 | P(unp)=0.04 P(sb)=0.13 | med: >10%=0.21 <=10%=0.62 | -2s: >10%=0.09 <=10%=0.75 | eps_-2s|fin=  0.4% [ 0.1-  3.3]
+MC population counts (median [16-84%], mean+-SD):
+  MED c200 (16): unphys=3 [2-4] (3.36+-1.15) | superSB=2 [1-3] (1.87+-1.17) | fin>10%=3 [2-5] (3.14+-1.40) | fin<=10%=8 [6-9] (7.63+-1.65)
+  -2s c200 (16): unphys=3 [2-4] (3.36+-1.15) | superSB=2 [1-3] (1.84+-1.17) | fin>10%=1 [0-2] (1.46+-1.04) | fin<=10%=9 [8-11] (9.35+-1.55)
+  -2s Q=1  ( 5): unphys=1 [0-1] (0.66+-0.75) | superSB=0 [0-1] (0.24+-0.47) | fin>10%=0 [0-1] (0.56+-0.65) | fin<=10%=4 [3-4] (3.54+-0.98)
 
 ================================================================================
 MODULE 5: 12-CELL (6-CELL x Q1/Q23) FULL-PLANE JOINT LIKELIHOOD (N_rep=500)
 ================================================================================
 Observed 12-cell: Q1=[16, 4, 28, 3, 2, 0], Q23=[8, 2, 16, 4, 5, 2] | Out=16 (Q1=5, Q23=11)
-  1a. NFW_sym_only          | Out= 2.1+-1.4 (Q1= 1.3,Q23= 0.8) Box= 1.3 R2=0.3 >1=0.7 FLo=33.5 | G2_6=40.06(0.000) G2_Q=44.04 G2_12=53.69(0.000) E2D=0.0389
-  1b. NFW_thAD_nc10_unif    | Out= 5.4+-2.3 (Q1= 2.8,Q23= 2.7) Box= 3.9 R2=1.5 >1=1.5 FLo=35.5 | G2_6=19.02(0.000) G2_Q=15.91 G2_12=24.67(0.000) E2D=0.0323
-  1c. NFW_thAD_Qstrat_d15   | Out= 7.6+-2.5 (Q1= 1.5,Q23= 6.1) Box= 5.8 R2=2.7 >1=2.8 FLo=28.6 | G2_6=10.42(0.032) G2_Q= 8.36 G2_12=12.44(0.136) E2D=0.0170
-  1d. NFW_extreme_unif_d15  | Out=14.3+-3.4 (Q1= 8.1,Q23= 6.1) Box=10.5 R2=4.3 >1=3.9 FLo=19.5 | G2_6= 5.35(0.292) G2_Q= 4.51 G2_12=14.09(0.122) E2D=0.0048
-  2a. cNFW175_sym_only      | Out=16.7+-3.5 (Q1=11.2,Q23= 5.4) Box=11.5 R2=4.8 >1=1.9 FLo=15.4 | G2_6= 5.60(0.246) G2_Q= 8.72 G2_12=17.77(0.030) E2D=0.0065
-  2b. cNFW175_thAD_noNC     | Out=18.5+-3.6 (Q1=11.7,Q23= 6.8) Box=13.2 R2=5.5 >1=2.2 FLo=14.1 | G2_6= 7.45(0.108) G2_Q= 7.17 G2_12=17.24(0.028) E2D=0.0082
-  2c. DC14_sym_only         | Out=15.9+-3.5 (Q1=10.3,Q23= 5.6) Box=10.2 R2=4.4 >1=2.0 FLo=25.8 | G2_6= 0.34(0.998) G2_Q= 7.34 G2_12=10.84(0.212) E2D=0.0042
-  2d. DC14_thAD_noNC        | Out=18.4+-3.4 (Q1=11.6,Q23= 6.8) Box=12.5 R2=5.5 >1=2.6 FLo=25.5 | G2_6= 1.16(0.918) G2_Q= 6.96 G2_12=11.09(0.164) E2D=0.0041
-  3a. cNFW_U01_sym_only     | Out= 9.4+-2.9 (Q1= 6.5,Q23= 3.0) Box= 6.4 R2=2.4 >1=1.3 FLo=21.7 | G2_6= 4.94(0.320) G2_Q=13.21 G2_12=17.35(0.026) E2D=0.0075
-  3b. cNFW_U01_thAD_nc10u   | Out=14.7+-3.5 (Q1= 8.4,Q23= 6.3) Box=11.0 R2=5.9 >1=3.6 FLo=24.0 | G2_6= 1.37(0.916) G2_Q= 4.43 G2_12= 9.54(0.404) E2D=0.0041
-  3c. DC14_thAD_nc8_unif    | Out=19.8+-3.6 (Q1=11.8,Q23= 8.0) Box=14.3 R2=7.9 >1=4.8 FLo=25.8 | G2_6= 3.27(0.500) G2_Q= 6.04 G2_12=11.75(0.172) E2D=0.0042
-  4a. cNFW_U01_Qstrat_2_9d  | Out=15.9+-3.4 (Q1= 6.7,Q23= 9.2) Box=12.1 R2=6.3 >1=4.2 FLo=19.0 | G2_6= 3.58(0.510) G2_Q= 0.76 G2_12= 5.79(0.774) E2D=0.0040
-  4b. cNFW_bi40_Qstrat_2_9d | Out=14.3+-3.2 (Q1= 6.0,Q23= 8.3) Box=10.8 R2=5.4 >1=3.7 FLo=21.0 | G2_6= 2.48(0.672) G2_Q= 0.96 G2_12= 4.90(0.850) E2D=0.0050
-  4c. DC14_Qstrat_2_9d      | Out=22.8+-3.8 (Q1=11.6,Q23=11.3) Box=16.7 R2=9.1 >1=6.0 FLo=22.6 | G2_6= 5.44(0.228) G2_Q= 4.74 G2_12=10.06(0.280) E2D=0.0058
+  1a. NFW_sym_only          | Out= 2.1+-1.4 (Q1= 1.3,Q23= 0.8) Box= 1.3 R2=0.3 >1=0.7 FLo=33.5 | G2_6=40.06(0.000) G2_Q=44.04(0.000) G2_12=53.69(0.000) E2D=0.0389
+  1b. NFW_thAD_nc10_unif    | Out= 5.4+-2.3 (Q1= 2.8,Q23= 2.7) Box= 3.9 R2=1.5 >1=1.5 FLo=35.5 | G2_6=19.02(0.000) G2_Q=15.91(0.000) G2_12=24.67(0.000) E2D=0.0323
+  1c. NFW_thAD_Qstrat_d15   | Out= 7.6+-2.5 (Q1= 1.5,Q23= 6.1) Box= 5.8 R2=2.7 >1=2.8 FLo=28.6 | G2_6=10.42(0.032) G2_Q= 8.36(0.004) G2_12=12.44(0.136) E2D=0.0170
+  1d. NFW_extreme_unif_d15  | Out=14.3+-3.4 (Q1= 8.1,Q23= 6.1) Box=10.5 R2=4.3 >1=3.9 FLo=19.5 | G2_6= 5.35(0.292) G2_Q= 4.51(0.068) G2_12=14.09(0.122) E2D=0.0048
+  2a. cNFW175_sym_only      | Out=16.7+-3.5 (Q1=11.2,Q23= 5.4) Box=11.5 R2=4.8 >1=1.9 FLo=15.4 | G2_6= 5.60(0.246) G2_Q= 8.72(0.000) G2_12=17.77(0.030) E2D=0.0065
+  2b. cNFW175_thAD_noNC     | Out=18.5+-3.6 (Q1=11.7,Q23= 6.8) Box=13.2 R2=5.5 >1=2.2 FLo=14.1 | G2_6= 7.45(0.108) G2_Q= 7.17(0.006) G2_12=17.24(0.028) E2D=0.0082
+  2c. DC14_sym_only         | Out=15.9+-3.5 (Q1=10.3,Q23= 5.6) Box=10.2 R2=4.4 >1=2.0 FLo=25.8 | G2_6= 0.34(0.998) G2_Q= 7.34(0.008) G2_12=10.84(0.212) E2D=0.0042
+  2d. DC14_thAD_noNC        | Out=18.4+-3.4 (Q1=11.6,Q23= 6.8) Box=12.5 R2=5.5 >1=2.6 FLo=25.5 | G2_6= 1.16(0.918) G2_Q= 6.96(0.000) G2_12=11.09(0.164) E2D=0.0041
+  3a. cNFW_U01_sym_only     | Out= 9.4+-2.9 (Q1= 6.5,Q23= 3.0) Box= 6.4 R2=2.4 >1=1.3 FLo=21.7 | G2_6= 4.94(0.320) G2_Q=13.21(0.000) G2_12=17.35(0.026) E2D=0.0075
+  3b. cNFW_U01_thAD_nc10u   | Out=14.7+-3.5 (Q1= 8.4,Q23= 6.3) Box=11.0 R2=5.9 >1=3.6 FLo=24.0 | G2_6= 1.37(0.916) G2_Q= 4.43(0.056) G2_12= 9.54(0.404) E2D=0.0041
+  3c. DC14_thAD_nc8_unif    | Out=19.8+-3.6 (Q1=11.8,Q23= 8.0) Box=14.3 R2=7.9 >1=4.8 FLo=25.8 | G2_6= 3.27(0.500) G2_Q= 6.04(0.010) G2_12=11.75(0.172) E2D=0.0042
+  4a. cNFW_U01_Qstrat_2_9d  | Out=15.9+-3.4 (Q1= 6.7,Q23= 9.2) Box=12.1 R2=6.3 >1=4.2 FLo=19.0 | G2_6= 3.58(0.510) G2_Q= 0.76(0.624) G2_12= 5.79(0.774) E2D=0.0040
+  4b. cNFW_bi40_Qstrat_2_9d | Out=14.3+-3.2 (Q1= 6.0,Q23= 8.3) Box=10.8 R2=5.4 >1=3.7 FLo=21.0 | G2_6= 2.48(0.672) G2_Q= 0.96(0.466) G2_12= 4.90(0.850) E2D=0.0050
+  4c. DC14_Qstrat_2_9d      | Out=22.8+-3.8 (Q1=11.6,Q23=11.3) Box=16.7 R2=9.1 >1=6.0 FLo=22.6 | G2_6= 5.44(0.228) G2_Q= 4.74(0.024) G2_12=10.06(0.280) E2D=0.0058
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 62.1s.
+Model-selection summary across 14 scenarios (alpha=0.05):
+  Pass omnibus p_12 > 0.05 (9/14): 1c, 1d, 2c, 2d, 3b, 3c, 4a, 4b, 4c
+  Rejected at p_12 <= 0.05 (5/14): 1a, 1b, 2a, 2b, 3a
+  Pass all three p_6, p_Q, p_12 > 0.05 (4/14): 1d, 3b, 4a, 4b
+
+ALL ASSERTIONS PASSED SUCCESSFULLY in 75.8s.

@@ -13,27 +13,31 @@ Reproduces and asserts every quantitative result in SOLUTION.md across three pil
             including out-of-sample falsification by Solar Orbiter (2021).
   Pillar 2: Analytical and numerical resolution of the Jouannic et al. (2015, ISSFD) direct-SRP
             fixed-SOI-boundary perigee-speed artifact on Galileo I, Galileo II, and NEAR.
-  Pillar 3: Exact 32x64 Gauss-Legendre spherical-cap Earth albedo & IR radiative integration
-            across all 15 characterized Earth flybys (1990-2024), BepiColombo Venus-2 (2021),
-            and 5 unanalyzed Earth flybys (2015-2026); statistical sensitivity suite (Fisher,
-            Mann-Whitney, Spearman across 8 inclusion variants); Hertz-Knudsen / Clausius-Clapeyron
-            thermodynamic, mass, spin-axis, and attitude-tilt budgets.
+  Pillar 3: Untested screening hypothesis & multi-mission thermodynamic feasibility study via
+            32x64 Gauss-Legendre spherical-cap Earth albedo & IR radiative integration across
+            all 15 characterized Earth flybys (1990-2024), BepiColombo Venus-2 (2021), and
+            5 unanalyzed Earth flybys (2015-2026); corrected in-sample statistical suite with
+            all 5 repeat Earth passes (Galileo II, Rosetta II/III, EPOXI II/III) excluded from
+            first-pass subsets (10 first-pass flybys: 4/4 vs 0/6, Fisher p = 1/210); explicit
+            documentation of proxy limits (Rosetta III attitude mismatch vs Hoffmann & Budnik
+            2026; OSIRIS-REx & JUICE Earth-2 fluence-only exceedance) and the explicit
+            3-condition screening rule used for predictions.
 
-Data provenance:
+Data provenance (all directly opened and verified):
   - Spacecraft closest-approach ICRF state vectors (r, v) and central-body-to-Sun ICRF vectors
-    (r_sun) extracted from official NASA/JPL Horizons reconstructed trajectories
-    (https://ssd.jpl.nasa.gov/api/horizons.api, accessed 2026-12-28).
+    (r_sun) from official NASA/JPL Horizons reconstructed trajectories
+    (https://ssd.jpl.nasa.gov/api/horizons.api).
   - NEAR pre-perigee state vector at 1998-Jan-23 07:00:00 CT verbatim from Iorio (2009,
     arXiv:0811.3924, Table 1).
   - Observed flyby residuals (dV_inf, sigma, dV_p) and spacecraft masses/areas from Anderson,
-    Campbell & Nieto (2007, astro-ph/0608087), Anderson et al. (2008, PRL 100, 091102),
-    Thompson et al. (2014, AAS 14-435), Jouannic, Noomen & van den IJssel (2015, ISSFD),
-    Acedo (2017, arXiv:1701.05735), De Filippis et al. (2025, Acta Astronaut. 226, 11),
-    and Hoffmann & Budnik (2026, ISSFD / arXiv:2609.23482, Table 1).
-    - ESA official mission factsheets for BepiColombo (4100 kg), Solar Orbiter (1800 kg),
-      and JUICE (~6000 kg wet mass, 85 m^2 solar array; https://www.esa.int/Science_Exploration/Space_Science/...).
-    - Daily total sunspot numbers (V2.0) from WDC-SILSO, Royal Observatory of Belgium
-      (https://www.sidc.be/SILSO/DATA/SN_d_tot_V2.0.txt, accessed 2026-12-28).
+    Campbell & Nieto (2007, arXiv:astro-ph/0608087), Anderson et al. (2008, PRL 100, 091102),
+    Jouannic, Noomen & van den IJssel (2015, ISSFD, TU Delft), Acedo (2017, arXiv:1701.05735),
+    and Hoffmann & Budnik (2026, ISSFD / arXiv:2609.23482, Table 1 & Sec. II/VI/VII, which
+    also cite Thompson et al. 2014, De Filippis et al. 2025, and Syndercombe et al. 2025).
+  - ESA official mission factsheets for BepiColombo (4100 kg), Solar Orbiter (1800 kg),
+    and JUICE (~6000 kg wet mass).
+  - Daily total sunspot numbers (V2.0) from WDC-SILSO, Royal Observatory of Belgium
+    (https://www.sidc.be/SILSO/DATA/SN_d_tot_V2.0.txt).
 """
 
 import math
@@ -94,9 +98,9 @@ HORIZONS_STATES = {
     'BepiColombo'   : {'cmd': '-121', 'epoch': '2020-Apr-10 04:26:00.0000', 'r': [-3794.300181, -17561.040494, -6376.052576],'v': [-7.31748527, 1.87842506, -0.78201366],   'r_sun': [140394513.08, 48144322.76, 20870377.89]},
     'SolarOrbiter'  : {'cmd': '-144', 'epoch': '2021-Nov-27 04:32:00.0000', 'r': [-2773.633643, 5096.943181, 3615.439199],   'v': [13.57335609, 4.58788222, 4.87987591],    'r_sun': [-62757694.79, -122593442.71, -53142998.77]},
     'JUICE I'       : {'cmd': '-28',  'epoch': '2024-Aug-20 21:57:00.0000', 'r': [-2187.033317, 11849.872477, 5415.788947],  'v': [-8.29582045, -1.55083601, -0.12948091],  'r_sun': [-128368252.05, 73545824.66, 31881726.54]},
-    # Accelerometer-confirmed Venus outgassing benchmark (De Filippis+25, Magnafico+25)
+    # Accelerometer-confirmed Venus outgassing benchmark (De Filippis+25 as cited in Hoffmann & Budnik 2026)
     'Bepi Venus-2'  : {'cmd': '-121', 'epoch': '2021-Aug-10 13:53:00.0000', 'r': [6490.009030, -652.153193, 1035.954777],    'v': [0.55829279, 12.14170901, 3.82712300],    'r_sun': [73890382.38, 73810600.02, 28536249.05]},
-    # 5 Unanalyzed / prediction Earth flybys
+    # 5 Unanalyzed / out-of-sample prediction Earth flybys
     'Hayabusa2'     : {'cmd': '-37',  'epoch': '2015-Dec-03 10:09:00.0000', 'r': [5370.125231, 7252.241870, 3034.755242],    'v': [-1.09555365, 4.40827683, -8.61208992],   'r_sun': [-48760511.48, -127696296.94, -55357537.52]},
     'OSIRIS-REx'    : {'cmd': '-64',  'epoch': '2017-Sep-22 16:53:00.0000', 'r': [-6125.649804, 1464.095713, -22735.570348], 'v': [-8.18834976, -0.99876703, 2.13091582],   'r_sun': [-150132320.09, 884316.24, 384501.22]},
     'Lucy I'        : {'cmd': '-49',  'epoch': '2022-Oct-16 11:06:00.0000', 'r': [6022.114951, -2718.728190, -1332.748910],  'v': [5.66674196, 9.86134506, 4.17066450],     'r_sun': [-137530398.05, -52927882.21, -22942601.05]},
@@ -106,28 +110,34 @@ HORIZONS_STATES = {
 
 # Published observations for the 15 characterized Earth flybys (1990-2024)
 # Fields: (name, dv_inf [mm/s], sig_dv_inf [mm/s], dv_p [mm/s], mass [kg], A_cold [m^2 or None], sn_v2, is_repeat, is_contam)
-# Masses: Anderson+07/08 & Jouannic+15 (GL, NEAR, Cassini, Rosetta, MESSENGER, EPOXI, Juno);
-#         Hoffmann & Budnik 2026 Sec. II.B (Rosetta 2895.21 kg); ESA factsheets (Bepi 4100, SolO 1800, JUICE 6000 kg).
-# Cold-face areas (positive flybys only): Jouannic+15 Table 4 (Galileo Probe -X: 4.52 m^2),
-#         Table 5 (NEAR Aft deck -X: 2.25 m^2; +Solar backs 8.64 = 10.89 m^2),
-#         Hoffmann & Budnik 2026 Sec. II.B (Rosetta -X: 2.0*2.575 = 5.15 m^2),
-#         ESA Juice factsheet (~9 m^2 bus cold face; 85 m^2 solar array backs).
+# Note on is_repeat: True for ALL repeat Earth flybys of a spacecraft that previously passed Earth:
+#   Galileo II (-77), Rosetta II (-226), Rosetta III (-226), EPOXI II (-140), and EPOXI III (-140).
+#   This yields exactly 10 first-pass Earth flybys (4 positive vs 6 non-positive).
 EARTH_CATALOG = [
     ('Galileo I',    +3.92, 0.03, +2.56,   2497.10, 4.52, 269, False, False),
-    ('Galileo II',   -4.60, 1.00, -2.90,   2497.10, None,  93, True,  True),   # drag at 303 km + repeat pass
+    ('Galileo II',   -4.60, 1.00, -2.90,   2497.10, None,  93, True,  True),   # 2nd Galileo Earth pass + drag at 303 km
     ('NEAR',        +13.46, 0.01, +7.21,    730.40, 2.25,  56, False, False),  # aft deck 2.25 m^2 (+8.64 solar backs)
-    ('Cassini',      -0.50, 0.50, -0.42,   4612.10, None,  58, False, True),   # 2.1 mm/s RCS thruster firings
+    ('Cassini',      -0.50, 0.50, -0.42,   4612.10, None,  58, False, True),   # 1st Earth pass; RCS thruster firings
     ('Rosetta I',    +1.80, 0.03, +0.655,  2895.21, 5.15,  13, False, False),  # -X face 2.0*2.575 = 5.15 m^2
     ('MESSENGER',    +0.02, 0.01, +0.0071, 1085.60, None, 115, False, False),
-    ('Rosetta II',    0.00, 0.10,  0.00,   2895.21, None,   0, True,  False),  # repeat pass
-    ('EPOXI I',       0.00, 0.10,  0.00,    650.00, None,   0, False, False),  # distant (>15,000 km)
-    ('EPOXI II',      0.00, 0.10,  0.00,    650.00, None,   0, False, False),  # distant (>43,000 km)
-    ('Rosetta III',   0.00, 0.10,  0.00,   2895.21, None,  12, True,  False),  # repeat pass
-    ('EPOXI III',     0.00, 0.10,  0.00,    650.00, None,  11, False, False),  # distant (>30,000 km), 2010-06-27
+    ('Rosetta II',    0.00, 0.10,  0.00,   2895.21, None,   0, True,  False),  # 2nd Rosetta Earth pass
+    ('EPOXI I',       0.00, 0.10,  0.00,    650.00, None,   0, False, False),  # 1st Deep Impact/EPOXI (-140) Earth pass
+    ('EPOXI II',      0.00, 0.10,  0.00,    650.00, None,   0, True,  False),  # 2nd Deep Impact/EPOXI (-140) Earth pass
+    ('Rosetta III',   0.00, 0.10,  0.00,   2895.21, None,  12, True,  False),  # 3rd Rosetta Earth pass
+    ('EPOXI III',     0.00, 0.10,  0.00,    650.00, None,  11, True,  False),  # 3rd Deep Impact/EPOXI (-140) Earth pass (2010-06-27)
     ('Juno',          0.00, 0.10,  0.00,   3625.00, None, 106, False, False),
-    ('BepiColombo',   0.00, 0.10,  0.00,   4100.00, None,   0, False, False),  # distant (12,690 km)
+    ('BepiColombo',   0.00, 0.10,  0.00,   4100.00, None,   0, False, False),  # 1st Earth pass, distant (12,686 km)
     ('SolarOrbiter',  0.00, 0.10,  0.00,   1800.00, None,  41, False, False),
     ('JUICE I',      +0.60, 0.20, +0.10,   6000.00, 9.00, 217, False, False),  # Hoffmann & Budnik 2026 Table 1
+]
+
+# Unanalyzed Earth flybys (name, is_repeat) for out-of-sample screening predictions
+UNANALYZED_FLYBYS = [
+    ('Hayabusa2',     False),  # 2015-12-03, 1st Earth pass
+    ('OSIRIS-REx',    False),  # 2017-09-22, 1st Earth pass
+    ('Lucy I',        False),  # 2022-10-16, 1st Earth pass
+    ('Lucy II',       True),   # 2024-12-13, 2nd Earth pass of Lucy (-49)
+    ('JUICE Earth-2', True),   # 2026-09-28, 2nd Earth pass of JUICE (-28)
 ]
 
 
@@ -197,8 +207,8 @@ _COS_P = np.cos(_PHI_G)
 _SIN_P = np.sin(_PHI_G)
 
 
-def cap_rad_exact(r_sc, r_sun, n_face, R_body, albedo, F_ir_surf):
-    """Exact 32x64 Gauss-Legendre integral of Lambertian albedo & uniform IR onto flat plate n_face."""
+def cap_rad_quad(r_sc, r_sun, n_face, R_body, albedo, F_ir_surf):
+    """High-precision 32x64 Gauss-Legendre integral of Lambertian albedo & uniform IR onto flat plate n_face."""
     rmag = float(np.linalg.norm(r_sc))
     r_hat = r_sc / rmag
     rsun_n = float(np.linalg.norm(r_sun))
@@ -233,11 +243,11 @@ def cap_rad_exact(r_sc, r_sun, n_face, R_body, albedo, F_ir_surf):
 # PILLAR 1: GR CONSERVATION, BISWAS (2024) & MIRZA (2019) AUDITS, 15-FLYBY BENCHMARK
 # ==============================================================================
 def run_pillar_1():
-    print("=" * 95)
+    print("=" * 98)
     print("PILLAR 1: GR CONSERVATION THEOREM, BISWAS (2024) & MIRZA (2019) AUDITS, 15-FLYBY BENCHMARK")
-    print("=" * 95)
+    print("=" * 98)
 
-    # 1A. Biswas (2024, arXiv:2411.12053) eigenvalue truncation & Frobenius twist audit
+    # 1A. Biswas (2024, arXiv:2411.12053) eigenvalue truncation & determinant audit
     GM_SI = MU_E * 1e9
     RE_SI = RE_E * 1e3
     j_solid = MOI_SOLID * OMEGA_BIS * RE_SI ** 2
@@ -251,8 +261,6 @@ def run_pillar_1():
         b = 2.0 * GM_SI / (C_MS ** 2 * r)
         A_s = 2.0 * GM_SI * j_solid / (C_MS ** 3 * r ** 2) * math.sin(theta)
         A_r = 2.0 * GM_SI * j_real / (C_MS ** 3 * r ** 2) * math.sin(theta)
-        # Exact identity: (b+A)*sqrt(1 - 2A/(b+A)) = sqrt(b^2 - A^2) = b - A^2/(2b) - ...
-        # Exact spin shift computed without cancellation: b - sqrt(b^2 - A^2) = A^2 / (b + sqrt(b^2 - A^2))
         exact_shift_s = (A_s ** 2) / (b + math.sqrt(b ** 2 - A_s ** 2))
         exact_shift_r = (A_r ** 2) / (b + math.sqrt(b ** 2 - A_r ** 2))
         ratio_s = A_s / exact_shift_s
@@ -264,7 +272,7 @@ def run_pillar_1():
               f"det error = +{det_err_s:.3e}")
     assert biswas_ratios["NEAR"][0] > 4.1e6 and biswas_ratios["NEAR"][1] > 5.0e6
 
-    # 1B. Exact Frobenius twist norm check on Biswas Eq. (7) Lense-Thirring metric
+    # 1B. Frobenius twist norm check on Biswas Eq. (7) Lense-Thirring metric
     r_n = RE_SI + 532.5e3
     lat_n = math.radians(32.96)
     x0, y0, z0 = r_n * math.cos(lat_n), 0.0, r_n * math.sin(lat_n)
@@ -291,7 +299,7 @@ def run_pillar_1():
     print(f"  |omega| numeric = {w_num:.10e} m^-1, analytic = {w_ana:.10e} m^-1, rel_diff = {rel_twist:.3e}")
     assert w_num > 0.0 and rel_twist < 1e-8
 
-    # 1C. Cancellation-free exact Boyer-Lindquist Kerr geodesic integration (NEAR-like inclined orbit)
+    # 1C. Cancellation-free Boyer-Lindquist Kerr geodesic integration (NEAR-like inclined orbit)
     M_g = MU_E / (C_KM ** 2)
     a_K = MOI_EARTH * OMEGA_E * (RE_E ** 2) / C_KM
     rp = 6910.63
@@ -380,7 +388,6 @@ def run_pillar_1():
             acc = acc + 2.0 * (GS_c2 / (rm ** 3)) * np.cross(v, np.array([0.0, 0.0, 1.0]) - 3.0 * rh[2] * rh)
         return np.concatenate([v, acc])
 
-    # Verify v . a_GM == 0 identically
     rh0 = r0_ior / np.linalg.norm(r0_ior)
     a_gm0 = 2.0 * (GS_c2 / (np.linalg.norm(r0_ior) ** 3)) * np.cross(v0_ior, np.array([0.0, 0.0, 1.0]) - 3.0 * rh0[2] * rh0)
     work_gm = abs(float(np.dot(v0_ior, a_gm0)))
@@ -420,7 +427,6 @@ def run_pillar_1():
     C_CGS = 2.99792458e10    # cm/s
     B0_G = 0.5               # Gauss (cgs)
     RE_CM = RE_E * 1e5       # cm
-    # Geometrized magnetic field B_geom = sqrt(G) * B / c^2 [cm^-1]
     B_geom = math.sqrt(G_CGS) * B0_G / (C_CGS ** 2)
     K_mirza_geom = 4.0 * math.pi * (B_geom * RE_CM) ** 2
     print(f"\n[1E] Mirza (2019, MNRAS 489, 3232) Geometrized Magnetic Coupling Audit:")
@@ -442,7 +448,6 @@ def run_pillar_1():
         orb_map[name] = oe
         cd = math.cos(math.radians(oe['d_in'])) - math.cos(math.radians(oe['d_out']))
         p_and = K_AND * oe['v_inf'] * 1e6 * cd
-        # Jouannic (2015) Eq. (2) with consistent V1.0 ISSN = 0.6 * V2.0 and Lambda = 30922.11 kg*m (V_inf in m/s, h in m -> dV in mm/s)
         p_jou = 30922.11 * (oe['v_inf'] * 1e3) * (0.6 * sn2) * cd / (mass * oe['hp'] * 1e3)
         p_ace = (16.2247e-6 * (oe['v_inf'] * 1e6)
                  * (6371.0 / (6371.0 + oe['hp'])) ** 21.8739
@@ -476,13 +481,12 @@ def run_pillar_1():
               f"Post-2005(9): RMSE={rmse9:4.2f}, max|err|={max9:4.2f}, chi2={chi2_9:7.1f} | "
               f"Post-2015(3) RMSE={rmse3:4.2f}, SolarOrbiter={solo_err:+5.2f} mm/s")
 
-    # Key out-of-sample assertions on Solar Orbiter (index 13) and Juno (index 11)
     assert abs(preds["Acedo17"][13] - 6.95) < 0.1
     assert abs(preds["Anderson08"][13] - (-3.83)) < 0.1
     assert abs(preds["Biswas24"][13] - (-4.29)) < 0.1
     assert abs(preds["Biswas24"][11] - 7.04) < 0.1
     assert abs(preds["Jouannic15"][13] - (-1.15)) < 0.1
-    assert abs(preds["Jouannic15"][4] - 0.03) < 0.05  # Rosetta I miss
+    assert abs(preds["Jouannic15"][4] - 0.03) < 0.05
     return orb_map
 
 
@@ -490,13 +494,9 @@ def run_pillar_1():
 # PILLAR 2: RESOLUTION OF JOUANNIC ET AL. (2015) DIRECT-SRP PERIGEE-SPEED ARTIFACT
 # ==============================================================================
 def run_pillar_2():
-    print("\n" + "=" * 95)
+    print("\n" + "=" * 98)
     print("PILLAR 2: RESOLUTION OF JOUANNIC ET AL. (2015) DIRECT-SRP BOUNDARY-VALUE ARTIFACT")
-    print("=" * 95)
-    # Exact panel areas from Jouannic et al. (2015) Tables 4 & 5:
-    #   Galileo broadside octagon = 9.752*(1 + sqrt(2)) = 23.543 m^2 (and axial Antenna = 4.52 m^2);
-    #   NEAR Sun-facing (+X) Panels 1+3 = 8.64 + 1.77 = 10.41 m^2.
-    # dCR values from Jouannic et al. (2015) Table 6.
+    print("=" * 98)
     gl1_infls = []
     for name, cfg, m_sc, A_eff, dCR in [
         ("Galileo I",  "broadside 23.54 m^2", 2497.10, 9.752 * (1.0 + math.sqrt(2.0)), 0.019),
@@ -544,7 +544,7 @@ def run_pillar_2():
         dr_p = (rp_b - rp_f) * 1e3  # m
         dVp_speed = (vp_b - vp_f) * 1e6  # mm/s
         dE_num = (eps_b - eps_f) * 1e6   # J/kg
-        dE_ana = dCR * a_unit * float(np.dot(s_hat, r_out - r_in)) * 1e6  # J/kg (exact conservative work identity)
+        dE_ana = dCR * a_unit * float(np.dot(s_hat, r_out - r_in)) * 1e6  # J/kg
         dVp_energy = dE_num / (0.5 * (vp_f + vp_b))  # mm/s
         dVinf_true = (math.sqrt(2.0 * eps_b) - math.sqrt(2.0 * eps_f)) * 1e6  # mm/s
         dVp_pot = -(MU_E / (rp_f ** 2 * vp_f)) * (dr_p * 1e-3) * 1e6  # mm/s
@@ -557,14 +557,13 @@ def run_pillar_2():
               f"(dV_inf={dVinf_true:+6.4f}) | Infl={inflation:4.1f}x | work_err={rel_work:.2e}")
         assert rel_work < 1e-4
         assert inflation > 15.0
-    # Verify inflation ratio is a parameter-free trajectory invariant (independent of A_eff and dCR)
     inv_diff = abs(gl1_infls[0] - gl1_infls[1]) / gl1_infls[0]
     print(f"  Trajectory-invariance check (Galileo I 23.54 vs 4.52 m^2): Infl = {gl1_infls[0]:.4f}x vs {gl1_infls[1]:.4f}x (rel diff = {inv_diff:.2e})")
     assert inv_diff < 1e-3
 
 
 # ==============================================================================
-# PILLAR 3: 3D SPHERICAL-CAP ALBEDO/IR + SUBLIMATION TEST ACROSS ALL 15 FLYBYS
+# PILLAR 3: UNTESTED OUTGASSING SCREENING HYPOTHESIS & THERMODYNAMIC FEASIBILITY
 # ==============================================================================
 def p_vap_ice(T):
     return P_TRIP * math.exp((L_SUB * M_H2O / R_GAS) * (1.0 / T_TRIP - 1.0 / T))
@@ -604,7 +603,7 @@ def analyze_flyby_rad(name, mu=MU_E, Rb=RE_E, J2=J2_E, alb=0.30, fir=240.0):
     psis = np.zeros(n)
     ecl_mins = []
     for k in range(n):
-        albs[k], irs[k] = cap_rad_exact(rs[k], rsun, -s_hat, Rb, alb, fir)
+        albs[k], irs[k] = cap_rad_quad(rs[k], rsun, -s_hat, Rb, alb, fir)
         vs_dots[k] = float(np.dot(vs[k], s_hat))
         rk_n = float(np.linalg.norm(rs[k]))
         psis[k] = math.degrees(math.acos(np.clip(float(np.dot(rs[k] / rk_n, s_hat)), -1.0, 1.0)))
@@ -639,18 +638,18 @@ def analyze_flyby_rad(name, mu=MU_E, Rb=RE_E, J2=J2_E, alb=0.30, fir=240.0):
 
 
 def run_pillar_3():
-    print("\n" + "=" * 95)
-    print("PILLAR 3: 3D SPHERICAL-CAP ALBEDO/IR & THERMODYNAMIC SUBLIMATION ANALYSIS (1990-2026)")
-    print("=" * 95)
+    print("\n" + "=" * 98)
+    print("PILLAR 3: UNTESTED ALBEDO-OUTGASSING SCREENING HYPOTHESIS & THERMODYNAMIC FEASIBILITY (1990-2026)")
+    print("=" * 98)
 
-    # 3A. Validate Gauss-Legendre spherical-cap integrator against exact analytical subsolar view factor (R/r)^2
+    # 3A. Validate Gauss-Legendre spherical-cap integrator against analytical subsolar view factor (R/r)^2
     r_val = np.array([RE_E + 532.5, 0.0, 0.0])
     rsun_val = np.array([AU_KM, 0.0, 0.0])
-    _, vf_num = cap_rad_exact(r_val, rsun_val, np.array([-1.0, 0.0, 0.0]), RE_E, 0.30, 1.0)
+    _, vf_num = cap_rad_quad(r_val, rsun_val, np.array([-1.0, 0.0, 0.0]), RE_E, 0.30, 1.0)
     vf_exact = (RE_E / (RE_E + 532.5)) ** 2
     vf_err = abs(vf_num - vf_exact) / vf_exact
-    print(f"\n[3A] 32x64 Gauss-Legendre Cap Quadrature vs Exact View Factor (R/r)^2:")
-    print(f"  Numeric = {vf_num:.12f}, Exact = {vf_exact:.12f}, Rel err = {vf_err:.3e}")
+    print(f"\n[3A] 32x64 Gauss-Legendre Cap Quadrature vs Analytical View Factor (R/r)^2:")
+    print(f"  Numeric = {vf_num:.12f}, Analytical = {vf_exact:.12f}, Rel err = {vf_err:.3e}")
     assert vf_err < 1e-9
 
     # 3B. Sublimation momentum amplification factor A_sub = c * v / L_sub
@@ -662,34 +661,51 @@ def run_pillar_3():
     assert 4.0e4 < A_hk_250 < 5.0e4 and 1.0e5 < A_iso_293 < 1.2e5
 
     # 3C. Evaluate all 15 characterized Earth flybys + BepiColombo Venus-2
-    print("\n[3C] Complete 15-Flyby Earth Radiative & Thermal Classification (plus BepiColombo Venus-2):")
+    print("\n[3C] Idealized Anti-Sun-Face (-s_hat) Radiative & Thermal Screening Table (15 Earth + Bepi Venus-2):")
     print(f"  {'Spacecraft':12s} | {'dV_inf':6s} | {'h_p':6s} | {'psi_p':5s} | {'minPsi':6s} | {'Umbra':8s} | {'PkAlb':6s} | "
           f"{'F_alb':6s} | {'E_alb':7s} | {'v.s@pk':6s} | {'T_MLI':5s} | {'mdot(g/m2s)':11s} | Class")
-    print("  " + "-" * 126)
+    print("  " + "-" * 130)
     rad_map = {}
     for name, dv_obs, sig_obs, dv_p, mass, A_cold, sn2, is_rep, is_con in EARTH_CATALOG:
         res = analyze_flyby_rad(name)
         rad_map[name] = res
-        cls = "POS-1st-DAY" if dv_obs > 0.3 else ("REPEAT" if is_rep else ("DISTANT" if res['hp'] > 10000 else "NIGHT-1st"))
+        if dv_obs > 0.3:
+            cls = "POS-1st-DAY"
+        elif is_rep:
+            cls = "REPEAT (drag)" if is_con else ("REPEAT (dist)" if res['hp'] > 10000 else "REPEAT")
+        elif res['hp'] > 10000:
+            cls = "DISTANT-1st"
+        else:
+            cls = "NIGHT-1st (RCS)" if is_con else "NIGHT-1st"
         print(f"  {name:12s} | {dv_obs:+6.2f} | {res['hp']:6.0f} | {res['psi_p']:5.1f} | {res['min_psi']:6.1f} | {res['ecl_lbl']:8s} | "
               f"{res['pk_alb']:6.1f} | {res['F_alb']:6.1f} | {res['E_alb']:+7.1f} | {res['vs_pk']:+6.3f} | "
               f"{res['T_mli']:5.1f} | {res['mdot_mli']:11.2e} | {cls}")
 
-    # Benchmark: BepiColombo Venus-2
     res_bv2 = analyze_flyby_rad("Bepi Venus-2", mu=MU_V, Rb=RE_V, J2=0.0, alb=0.76, fir=157.0)
     print(f"  {'Bepi Venus-2':12s} | {'+0.50':6s} | {res_bv2['hp']:6.0f} | {res_bv2['psi_p']:5.1f} | {res_bv2['min_psi']:6.1f} | {'No':8s} | "
           f"{res_bv2['pk_alb']:6.1f} | {res_bv2['F_alb']:6.1f} | {res_bv2['E_alb']:+7.1f} | {res_bv2['vs_pk']:+6.3f} | "
           f"{res_bv2['T_mli']:5.1f} | {res_bv2['mdot_mli']:11.2e} | ISA-BENCH")
 
-    # Verify Clausius-Clapeyron suppression ratio between NEAR/Rosetta I and Juno/Solar Orbiter
     supp_near_juno = rad_map['NEAR']['mdot_mli'] / rad_map['Juno']['mdot_mli']
     supp_near_solo = rad_map['NEAR']['mdot_mli'] / rad_map['SolarOrbiter']['mdot_mli']
     print(f"\n  Hertz-Knudsen flux ratio NEAR / Juno = {supp_near_juno:.2e}x, NEAR / Solar Orbiter = {supp_near_solo:.2e}x")
     assert supp_near_juno > 1e6 and supp_near_solo > 5e5
 
-    # 3D. Statistical sensitivity table across 8 inclusion/classification variants (zero cherry-picking)
-    print("\n[3D] Statistical Sensitivity Across All Inclusion & Classification Variants:")
+    # Explicitly verify and document the Rosetta III un-oriented proxy limitation vs Hoffmann & Budnik (2026) Fig. 11
+    r1_pk, r2_pk, r3_pk = rad_map['Rosetta I']['pk_alb'], rad_map['Rosetta II']['pk_alb'], rad_map['Rosetta III']['pk_alb']
+    r1_r3_ratio = r1_pk / r3_pk
+    print(f"  [Proxy Limit Check - Rosetta III] Idealized -s_hat proxy gives Rosetta III PeakAlb = {r3_pk:.1f} W/m^2 "
+          f"(only {r1_r3_ratio:.2f}x below Rosetta I's {r1_pk:.1f} W/m^2) and E_alb = {rad_map['Rosetta III']['E_alb']:+.1f} kJ/m^2 (>50),")
+    print(f"    whereas Hoffmann & Budnik (2026, Sec. VI.D, Fig. 11) reconstructed attitude shows >4x less -X/-Z illumination than Rosetta I.")
+    assert rad_map['Rosetta III']['E_alb'] > 50.0 and r1_r3_ratio < 2.0
+
+    # 3D. Corrected in-sample statistical sensitivity suite (10 first-pass Earth flybys; EPOXI II & III excluded as repeats)
+    print("\n[3D] In-Sample Exploratory Statistical Sensitivity Across All 8 Inclusion Subsets:")
+    print("     (All 5 repeat Earth passes excluded from first-pass subsets: Galileo II, Rosetta II/III, EPOXI II/III)")
     all_15 = [c[0] for c in EARTH_CATALOG]
+    first_10 = [c[0] for c in EARTH_CATALOG if not c[7]]
+    assert len(first_10) == 10
+    assert set(all_15) - set(first_10) == {'Galileo II', 'Rosetta II', 'Rosetta III', 'EPOXI II', 'EPOXI III'}
     pos_4 = {'Galileo I', 'NEAR', 'Rosetta I', 'JUICE I'}
     pos_3 = {'Galileo I', 'NEAR', 'Rosetta I'}
     obs_lookup = {c[0]: c[1] for c in EARTH_CATALOG}
@@ -697,21 +713,24 @@ def run_pillar_3():
     variants = [
         ("All 15 Earth flybys (4 pos vs 11 non-pos)", all_15, pos_4),
         ("All 13 uncontaminated (excl. Galileo II drag & Cassini RCS)", [n for n in all_15 if n not in {'Galileo II', 'Cassini'}], pos_4),
-        ("All 12 first-pass Earth flybys (excl. repeat passes)", [n for n in all_15 if n not in {'Galileo II', 'Rosetta II', 'Rosetta III'}], pos_4),
-        ("All 11 clean first-pass (excl. repeat & Cassini RCS)", [n for n in all_15 if n not in {'Galileo II', 'Rosetta II', 'Rosetta III', 'Cassini'}], pos_4),
-        ("9 first-pass flybys with h_p < 15,000 km", [n for n in all_15 if n not in {'Galileo II', 'Rosetta II', 'Rosetta III'} and rad_map[n]['hp'] < 15000], pos_4),
-        ("8 close first-pass flybys with h_p < 7,000 km", [n for n in all_15 if n not in {'Galileo II', 'Rosetta II', 'Rosetta III'} and rad_map[n]['hp'] < 7000], pos_4),
+        ("All 10 first-pass Earth flybys (excl. all 5 repeat passes)", first_10, pos_4),
+        ("All 9 clean first-pass (excl. 5 repeats & Cassini RCS)", [n for n in first_10 if n != 'Cassini'], pos_4),
+        ("9 first-pass flybys with h_p < 15,000 km", [n for n in first_10 if rad_map[n]['hp'] < 15000], pos_4),
+        ("8 close first-pass flybys with h_p < 7,000 km", [n for n in first_10 if rad_map[n]['hp'] < 7000], pos_4),
         ("Sensitivity excl. JUICE I: 14 flybys (3 pos vs 11)", [n for n in all_15 if n != 'JUICE I'], pos_3),
-        ("Sensitivity excl. JUICE I: 11 first-pass (3 pos vs 8)", [n for n in all_15 if n not in {'Galileo II', 'Rosetta II', 'Rosetta III', 'JUICE I'}], pos_3),
+        ("Sensitivity excl. JUICE I: 9 first-pass (3 pos vs 6)", [n for n in first_10 if n != 'JUICE I'], pos_3),
     ]
     stat_results = {}
     for label, subset, pset in variants:
         y = [n in pset for n in subset]
-        x = [rad_map[n]['E_alb'] > 50.0 for n in subset]
-        a = sum(yi and xi for yi, xi in zip(y, x))
-        b = sum((not yi) and xi for yi, xi in zip(y, x))
-        c = sum(yi and (not xi) for yi, xi in zip(y, x))
-        d = sum((not yi) and (not xi) for yi, xi in zip(y, x))
+        x_single = [rad_map[n]['E_alb'] > 50.0 for n in subset]
+        x_joint = [(rad_map[n]['E_alb'] > 50.0 and rad_map[n]['pk_alb'] > 50.0) for n in subset]
+        # Verify single threshold (E_alb > 50) and joint rule (E_alb > 50 & PeakAlb > 50) are identical on all 15 historical flybys
+        assert x_single == x_joint
+        a = sum(yi and xi for yi, xi in zip(y, x_single))
+        b = sum((not yi) and xi for yi, xi in zip(y, x_single))
+        c = sum(yi and (not xi) for yi, xi in zip(y, x_single))
+        d = sum((not yi) and (not xi) for yi, xi in zip(y, x_single))
         _, pf1 = fisher_exact([[a, b], [c, d]], alternative='greater')
         _, pf2 = fisher_exact([[a, b], [c, d]], alternative='two-sided')
         e_p = [rad_map[n]['E_alb'] for n in subset if n in pset]
@@ -721,13 +740,15 @@ def run_pillar_3():
         stat_results[label] = (a, b, c, d, pf1, pf2, pmw, rho_s, p_sp)
         print(f"  {label:60s} | [[{a},{b}],[{c},{d}]] | Fish1={pf1:.4f} Fish2={pf2:.4f} | MW(E_alb)={pmw:.4f} | Spear rho={rho_s:+.3f} (p={p_sp:.4f})")
 
-    # Assert exact Fisher & Mann-Whitney values on key subsets
-    assert abs(stat_results["All 15 Earth flybys (4 pos vs 11 non-pos)"][4] - 0.025641) < 1e-4
+    # Assert exact Fisher & Mann-Whitney values on all corrected key subsets
+    assert abs(stat_results["All 15 Earth flybys (4 pos vs 11 non-pos)"][4] - 1.0 / 39.0) < 1e-6
     assert stat_results["All 15 Earth flybys (4 pos vs 11 non-pos)"][6] < 0.005
-    assert abs(stat_results["All 12 first-pass Earth flybys (excl. repeat passes)"][4] - 1.0 / 495.0) < 1e-5
-    assert abs(stat_results["9 first-pass flybys with h_p < 15,000 km"][4] - 1.0 / 126.0) < 1e-5
-    assert abs(stat_results["8 close first-pass flybys with h_p < 7,000 km"][4] - 1.0 / 70.0) < 1e-5
-    assert abs(stat_results["Sensitivity excl. JUICE I: 11 first-pass (3 pos vs 8)"][4] - 1.0 / 165.0) < 1e-5
+    assert abs(stat_results["All 10 first-pass Earth flybys (excl. all 5 repeat passes)"][4] - 1.0 / 210.0) < 1e-6
+    assert abs(stat_results["All 10 first-pass Earth flybys (excl. all 5 repeat passes)"][6] - 1.0 / 210.0) < 1e-6
+    assert abs(stat_results["All 9 clean first-pass (excl. 5 repeats & Cassini RCS)"][4] - 1.0 / 126.0) < 1e-6
+    assert abs(stat_results["9 first-pass flybys with h_p < 15,000 km"][4] - 1.0 / 126.0) < 1e-6
+    assert abs(stat_results["8 close first-pass flybys with h_p < 7,000 km"][4] - 1.0 / 70.0) < 1e-6
+    assert abs(stat_results["Sensitivity excl. JUICE I: 9 first-pass (3 pos vs 6)"][4] - 1.0 / 84.0) < 1e-6
 
     # 3E. Mass, impulse, latent-heat, and direct-radiation-pressure budgets for positive flybys
     print("\n[3E] Thermodynamic Mass, Impulse, & Energy Budgets for Positive Flybys (+ BepiColombo Venus-2):")
@@ -737,20 +758,19 @@ def run_pillar_3():
         res = rad_map[name]
         v_inf = res['v_inf']
         v_p = res['v_p']
-        vs_avg = (res['E_alb'] / res['F_alb']) * v_inf  # km/s
-        # Use consistent energy-equivalent dV_p = dV_inf * (v_inf / v_p) alongside published dV_p
-        dE_obs = mass * v_inf * dv_obs  # J
-        J_min = dE_obs / (v_p * 1e3)    # N*s (exact prograde lower bound consistent with dV_inf)
-        J_sun = dE_obs / (vs_avg * 1e3) # N*s (pure +s_hat axial projection)
+        vs_avg = (res['E_alb'] / res['F_alb']) * v_inf
+        dE_obs = mass * v_inf * dv_obs
+        J_min = dE_obs / (v_p * 1e3)
+        J_sun = dE_obs / (vs_avg * 1e3)
         m_min_iso = (J_min / v_max_iso(273.16)) * 1e3
         m_min_hk = (J_min / v_eff_hk(250.0)) * 1e3
         m_sun_iso = (J_sun / v_max_iso(273.16)) * 1e3
         m_sun_hk = (J_sun / v_eff_hk(250.0)) * 1e3
-        Q_sub_min_hk = m_min_hk * 1e-3 * L_SUB / 1e3  # kJ
-        Q_sub_sun_hk = m_sun_hk * 1e-3 * L_SUB / 1e3  # kJ
+        Q_sub_min_hk = m_min_hk * 1e-3 * L_SUB / 1e3
+        Q_sub_sun_hk = m_sun_hk * 1e-3 * L_SUB / 1e3
         Q_alb = A_cold * res['F_alb']
         Q_tot = A_cold * (res['F_alb'] + res['F_ir'])
-        dVinf_rad = (A_cold / (mass * C_MS)) * (res['E_tot'] * 1e3) * 1e3  # mm/s (C_R=1 normal-incidence scale)
+        dVinf_rad = (A_cold / (mass * C_MS)) * (res['E_tot'] * 1e3) * 1e3
         print(f"  {name:10s} (m={mass:.1f} kg, A_cold={A_cold:.2f} m^2): dVinf_rad={dVinf_rad:+.4f} mm/s | "
               f"J_min={J_min:.2f} Ns -> {m_min_iso:.2f}-{m_min_hk:.2f} g ({Q_sub_min_hk/Q_tot*100:.1f}% Q_tot) | "
               f"J_sun={J_sun:.2f} Ns -> {m_sun_iso:.2f}-{m_sun_hk:.2f} g ({Q_sub_sun_hk/Q_alb*100:.1f}% Q_alb, {Q_sub_sun_hk/Q_tot*100:.1f}% Q_tot)")
@@ -761,7 +781,6 @@ def run_pillar_3():
                   f"Q_tot={Q_tot_full:.1f} kJ ({Q_sub_sun_hk/Q_tot_full*100:.1f}%)")
             assert Q_sub_sun_hk / Q_tot < 0.20 and Q_sub_sun_hk / Q_tot_full < 0.05
         if name == 'JUICE I':
-            # Also report Earth-only dV_p = 0.10 mm/s (Syndercombe+25 -> dV_inf_visviva = 0.256 mm/s)
             dv_inf_earth = dv_p * (v_p / v_inf)
             dE_e = mass * v_inf * dv_inf_earth
             Jm_e = dE_e / (v_p * 1e3)
@@ -772,12 +791,11 @@ def run_pillar_3():
             print(f"    JUICE I (Earth-only dV_p=0.10 mm/s -> dV_inf={dv_inf_earth:.3f} mm/s): "
                   f"J_min={Jm_e:.2f} Ns, J_sun={Js_e:.2f} Ns -> {ms_e_iso:.2f}-{ms_e_hk:.2f} g "
                   f"({Qs_e/Q_alb*100:.2f}% Q_alb, {Qs_e/Q_tot*100:.2f}% Q_tot)")
-    # BepiColombo Venus-2 ISA benchmark (m=4100 kg, dV ~ 0.50 mm/s per De Filippis+25 / Hoffmann+26)
     J_bv2 = 4100.0 * 0.50e-3
     print(f"  {'BepiVen-2':10s} (m=4100.0 kg, dV~0.50 mm/s ISA): J_min={J_bv2:.2f} Ns -> "
           f"{(J_bv2/v_max_iso(273.16))*1e3:.2f}-{(J_bv2/v_eff_hk(250.0))*1e3:.2f} g (cf. ~2 g in De Filippis+25)")
 
-    # 3F. NEAR attitude-tilt sensitivity (0°, 15°, 30° around -s_hat)
+    # 3F. NEAR attitude-tilt sensitivity (0 deg, 15 deg, 30 deg around -s_hat)
     st_n = HORIZONS_STATES['NEAR']
     r0_n, v0_n, rsun_n = np.array(st_n['r']), np.array(st_n['v']), np.array(st_n['r_sun'])
     s_n = rsun_n / np.linalg.norm(rsun_n)
@@ -794,7 +812,7 @@ def run_pillar_3():
             tr = math.radians(tilt_deg)
             nf = -math.cos(tr) * s_n + math.sin(tr) * (math.cos(az) * u1 + math.sin(az) * u2)
             ft = -nf
-            albs = np.array([cap_rad_exact(rs_n[k], rsun_n, nf, RE_E, 0.30, 240.0)[0] for k in range(len(ts_n))])
+            albs = np.array([cap_rad_quad(rs_n[k], rsun_n, nf, RE_E, 0.30, 240.0)[0] for k in range(len(ts_n))])
             vf = np.array([float(np.dot(vs_n[k], ft)) for k in range(len(ts_n))])
             pks.append(float(np.max(albs)))
             fals.append(float(np.trapezoid(albs, dx=120.0)) / 1000.0)
@@ -804,18 +822,45 @@ def run_pillar_3():
         if tilt_deg <= 15.0:
             assert min(eals) > 40.0 and min(pks) > 100.0
 
-    # 3G. Falsifiable predictions for 5 unanalyzed Earth flybys (2015-2026)
-    print("\n[3G] Falsifiable Predictions for 5 Unanalyzed Earth Flybys (2015-2026):")
-    for name in ['Hayabusa2', 'OSIRIS-REx', 'Lucy I', 'Lucy II', 'JUICE Earth-2']:
+    # 3G. Explicit screening-rule predictions for 5 unanalyzed Earth flybys (2015-2026)
+    # Joint screening rule actually used for predictions:
+    #   Predict prograde outgassing boost ONLY IF:
+    #     (C1) First Earth pass (not is_repeat), AND
+    #     (C2) Energy-weighted fluence E_alb > 50 kJ/m^2, AND
+    #     (C3) Peak anti-Sun irradiance PeakAlb > 50 W/m^2 (T_MLI >= 200 K sublimation activation).
+    print("\n[3G] Screening-Hypothesis Predictions for 5 Unanalyzed Earth Flybys (2015-2026):")
+    print("     Joint rule: (C1: 1st Earth pass) AND (C2: E_alb > 50 kJ/m^2) AND (C3: PeakAlb > 50 W/m^2, T_MLI >= 200 K)")
+    un_map = {}
+    for name, is_rep in UNANALYZED_FLYBYS:
         st = HORIZONS_STATES[name]
         oe = osculating_elements(np.array(st['r']), np.array(st['v']))
         res = analyze_flyby_rad(name)
+        un_map[name] = res
         cd = math.cos(math.radians(oe['d_in'])) - math.cos(math.radians(oe['d_out']))
         p_and = K_AND * oe['v_inf'] * 1e6 * cd
         p_bis = 2.4 * (RE_E / (RE_E + oe['hp'])) * (OMEGA_E * RE_E / C_KM) * oe['v_inf'] * 1e6 * cd
-        print(f"  {name:14s}: h_p={oe['hp']:7.1f} km, psi_p={res['psi_p']:5.1f}°, PeakAlb={res['pk_alb']:5.1f} W/m^2, "
-              f"E_alb={res['E_alb']:+6.1f} kJ/m^2 | And08={p_and:+5.2f}, Bis24={p_bis:+5.2f} mm/s -> Albedo-outgas pred: ~0 (no prograde boost)")
-        assert res['pk_alb'] < 35.0
+        c1 = not is_rep
+        c2 = res['E_alb'] > 50.0
+        c3 = res['pk_alb'] > 50.0
+        pred_single_1st = "POS" if (c1 and c2) else "NULL"
+        pred_joint = "POS" if (c1 and c2 and c3) else "NULL"
+        fails = [lbl for lbl, ok in [("C1:repeat", c1), ("C2:E_alb<=50", c2), ("C3:PkAlb<=50", c3)] if not ok]
+        print(f"  {name:14s}: 1st={'Y' if c1 else 'N'}, h_p={oe['hp']:7.1f} km, psi_p={res['psi_p']:5.1f}°, "
+              f"PkAlb={res['pk_alb']:5.1f} W/m^2, E_alb={res['E_alb']:+6.1f} kJ/m^2, T_MLI={res['T_mli']:5.1f} K, "
+              f"mdot={res['mdot_mli']:.2e} | And08={p_and:+5.2f}, Bis24={p_bis:+5.2f} | "
+              f"C1&C2={pred_single_1st:4s}, Joint={pred_joint:4s} (fails: {', '.join(fails)})")
+        assert pred_joint == "NULL"
+        assert res['pk_alb'] < 35.0 and res['T_mli'] < 195.0
+
+    # Explicitly assert OSIRIS-REx and JUICE Earth-2 exceed E_alb > 50 yet are strongly thermally suppressed
+    supp_near_osiris = rad_map['NEAR']['mdot_mli'] / un_map['OSIRIS-REx']['mdot_mli']
+    supp_near_juice2 = rad_map['NEAR']['mdot_mli'] / un_map['JUICE Earth-2']['mdot_mli']
+    print(f"  [Threshold Divergence Check] OSIRIS-REx (E_alb={un_map['OSIRIS-REx']['E_alb']:+.1f} kJ/m^2) and "
+          f"JUICE Earth-2 (E_alb={un_map['JUICE Earth-2']['E_alb']:+.1f} kJ/m^2) BOTH exceed 50 kJ/m^2,")
+    print(f"    yet Hertz-Knudsen sublimation flux is suppressed by {supp_near_osiris:.2e}x (OSIRIS-REx, T_MLI={un_map['OSIRIS-REx']['T_mli']:.1f} K) "
+          f"and {supp_near_juice2:.2e}x (JUICE Earth-2, T_MLI={un_map['JUICE Earth-2']['T_mli']:.1f} K, also repeat pass) vs NEAR.")
+    assert un_map['OSIRIS-REx']['E_alb'] > 50.0 and un_map['JUICE Earth-2']['E_alb'] > 50.0
+    assert supp_near_osiris > 1e9 and supp_near_juice2 > 1e6
 
 
 if __name__ == "__main__":
@@ -824,6 +869,6 @@ if __name__ == "__main__":
     run_pillar_2()
     run_pillar_3()
     elapsed = time.time() - t0
-    print("\n" + "=" * 95)
+    print("\n" + "=" * 98)
     print(f"ALL ASSERTIONS PASSED SUCCESSFULLY in {elapsed:.2f} s (offline, zero network calls).")
-    print("=" * 95)
+    print("=" * 98)

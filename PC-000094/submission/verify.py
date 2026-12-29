@@ -7,9 +7,9 @@ external file dependencies.
 
 Embedded primary-source data provenance:
 1. SMART_ARCHIVE: Line-by-line radiative transfer (SMART) tropopause net fluxes
-   (W m^-2) and exact GAM.atm surface thermodynamic/compositional states
-   extracted from the Supplementary Information archive of Byrne & Goldblatt
-   (2014, Clim. Past 10:1779-1801, doi:10.5194/cp-10-1779-2014, arXiv:1409.1880).
+   (W m^-2) and GAM.atm surface thermodynamic/compositional states extracted
+   from the Supplementary Information archive of Byrne & Goldblatt (2014,
+   Clim. Past 10:1779-1801, doi:10.5194/cp-10-1779-2014, arXiv:1409.1880).
    Columns:
      CO2 / CH4: [a, P_tot_bar, x_dry, p_gas_Dalton_bar, W_gas_bar,
                  lw_BG14, sw_BG14, lw_ISCCP, sw_ISCCP]
@@ -23,17 +23,24 @@ Embedded primary-source data provenance:
      - BG14 cloud weights use random-overlap ISCCP cloud fractions (0.25, 0.29,
        0.39) from Goldblatt & Zahnle (2011, Sec. 3.4), verified below to
        reproduce Byrne & Goldblatt's published 0.8 S0 balance points (0.32,
-       0.20, 0.11 bar) to <= 0.006 bar;
+       0.20, 0.11 bar) to <= 0.005 bar;
      - ISCCP_raw sensitivity weights use uncorrected ISCCP fractions (0.22,
        0.19, 0.27).
 2. Solar luminosity & uncertainty bounds: Basinger et al. (2024, arXiv:2409.03823).
-3. Cloud-resolving SW cloud feedback: Yan et al. (2022, GRL, arXiv:2209.02519).
+3. Cloud-permitting SW cloud feedback (sensitivity bracket only): Yan et al.
+   (2022, GRL 49:e2022GL100511, arXiv:2209.02519).
 4. Atmospheric XUV stability floor x_CO2_min(t): vector-extracted from
    Johnstone et al. (2021, EPSL 576:117197, arXiv:2109.01604, CO2contraints.pdf).
-5. 3D GCM benchmarks: Charnay et al. (2017, arXiv:1706.06842, Table 1),
-   Wolf & Toon (2014) vector-extracted from Charnay et al. (2020, SSR 216:90,
-   arXiv:2006.06265, figure_wolf-toon14.pdf), Olson et al. (2022, arXiv:2205.06785).
-6. 2026 space-weather N2O studies: Biasiotti et al. (2026, ApJ 996:43,
+5. 3D GCM benchmarks: Charnay et al. (2017, EPSL 474:97-109, arXiv:1706.06842,
+   Table 1 including SW & LW cloud radiative effects), Wolf & Toon (2014)
+   vector-extracted from Charnay et al. (2020, SSR 216:90, arXiv:2006.06265),
+   Olson et al. (2022, GRL 49:e2021GL095748, arXiv:2205.06785).
+6. Geochemical pN2 & paleotemperature benchmarks: Marty et al. (2013, Science
+   342:101-104), Avice et al. (2018, GCA 232:82-100), Blake et al. (2010,
+   Nature 464:1029-1032), Hren et al. (2009, Nature 462:205-208), Som et al.
+   (2012, Nature 484:359-362; 2016, Nat. Geosci. 9:448-451), Catling & Zahnle
+   (2020, Sci. Adv. 6:eaax1420), Krissansen-Totton et al. (2018, PNAS 115:4105).
+7. 2026 space-weather N2O studies: Biasiotti et al. (2026, ApJ 996:43,
    doi:10.3847/1538-4357/ae200a), Kobayashi et al. (2026, arXiv:2603.18206),
    and Panasenco (2026, arXiv:2610.08758).
 """
@@ -43,8 +50,13 @@ import numpy as np
 from scipy.optimize import brentq
 
 # ==============================================================================
-# EMBEDDED PRIMARY-SOURCE DATA
+# PHYSICAL CONSTANTS & EMBEDDED PRIMARY-SOURCE DATA
 # ==============================================================================
+
+MU_N2 = 28.0134
+MU_CO2 = 44.0095
+MU_H2O = 18.0153
+MU_AIR = 28.97
 
 SMART_ARCHIVE = {
     "CO2": {
@@ -381,14 +393,11 @@ SMART_ARCHIVE = {
     },
 }
 
-# SMART solar constant in Byrne & Goldblatt (2014) archive:
-# Top-of-atmosphere downward SW = 274.60 W m^-2 => S_SMART = 4 * 274.60 = 1098.4 W m^-2
 S0_MODERN = 1361.0
 S_SMART_FRAC = (4.0 * 274.60) / S0_MODERN  # 0.8070536...
 ASR0_MODERN = 240.0  # Modern absorbed solar radiation (W m^-2), Basinger+24 / BG14
 
 # Basinger et al. (2024, arXiv:2409.03823, luminosity.tex) standard solar track
-# Stellar age (Gyr from ZAMS; solar present age = 4.568 Gyr) -> L(t) / L_sun
 BASINGER24_AGE_GYR = np.array([
     0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2,
     2.4, 2.6, 2.8, 3.0, 3.2, 3.4, 3.6, 3.8, 4.0, 4.2, 4.4, 4.568,
@@ -398,8 +407,7 @@ BASINGER24_L_FRAC = np.array([
     0.844, 0.857, 0.869, 0.882, 0.896, 0.910, 0.924, 0.939, 0.954, 0.970, 0.986, 1.000,
 ])
 
-# Johnstone et al. (2021, arXiv:2109.01604, CO2contraints.pdf) vector-extracted
-# minimum CO2 dry mole fraction x_CO2_min(t) for N2 atmosphere survival
+# Johnstone et al. (2021, arXiv:2109.01604, CO2contraints.pdf) vector-extracted x_CO2_min(t)
 JOHNSTONE21_GA = np.array([
     2.5, 2.6, 2.7, 2.8, 2.9, 3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8,
 ])
@@ -410,21 +418,20 @@ JOHNSTONE21_SLOW = np.array([
 JOHNSTONE21_MED = np.array([
     0.01094, 0.01409, 0.02036, 0.03146, 0.04224, 0.07103, 0.11149,
     0.15359, 0.20344, 0.26247, 0.39333, 0.58768, 0.94191, np.nan,
-])  # Medium rotator reaches x_CO2_min = 1.0 at ~3.71 Ga; fast rotator at ~3.58 Ga.
+])
 
-# Charnay et al. (2017, arXiv:1706.06842, Table 1) 3D LMDG GCM at 3.8 Ga (1 bar N2)
-# Tuples: (pCO2_bar, pCH4_mbar, T_surf_C)
-CHARNAY17_TABLE1 = [
-    (0.01, 0.0, -11.8), (0.01, 2.0,  2.7),
-    (0.10, 0.0,   7.4), (0.10, 2.0, 21.3),
-    (0.30, 0.0,  22.1), (0.30, 2.0, 34.7),
-    (0.50, 0.0,  34.7), (0.50, 2.0, 49.9),
-    (1.00, 0.0,  59.5), (1.00, 2.0, 67.5),
+# Charnay et al. (2017, arXiv:1706.06842, Table 1) 3D LMDG GCM at 3.8 Ga (1 bar N2, pCH4=0)
+# Tuples: (pCO2_bar, T_surf_C, albedo, SW_CRE_Wm2, LW_CRE_Wm2)
+CHARNAY17_TABLE1_NOCH4 = [
+    (0.01, -11.8, 0.40, -38.3, 24.5),
+    (0.10,   7.4, 0.34, -47.1, 24.9),
+    (0.30,  22.1, 0.31, -42.4, 20.8),
+    (0.50,  34.7, 0.27, -30.4, 16.0),
+    (1.00,  59.5, 0.24, -19.4, 14.2),
 ]
 
 # Wolf & Toon (2014) exact vector-extracted 1-bar CAM4 curves from
 # Charnay et al. (2020, arXiv:2006.06265, figure_wolf-toon14.pdf)
-# Tuples: (age_Ga, pCO2_only_bar, pCO2_optimal_bar)
 WOLF_TOON14_VEC = [
     (3.800, 0.20809, 0.03150),
     (3.412, 0.11560, 0.01900),
@@ -435,7 +442,7 @@ WOLF_TOON14_VEC = [
 
 
 # ==============================================================================
-# HELPER FUNCTIONS (PURE RADIATIVE & THERMODYNAMIC EVALUATIONS)
+# HELPER FUNCTIONS (RADIATIVE, THERMODYNAMIC & HYDROSTATIC CONVERSIONS)
 # ==============================================================================
 
 def L_sun_basinger24(age_ga):
@@ -455,17 +462,45 @@ def solar_physics_cap(age_ga):
 
 
 def cloud_feedback_yan22(L_frac):
-    """Yan et al. (2022, arXiv:2209.02519) SAM cloud-permitting SW cloud feedback (W m^-2)."""
+    """Yan et al. (2022, arXiv:2209.02519) SAM SW cloud feedback (sensitivity bracket only)."""
     return float(np.interp(1.0 - L_frac, [0.0, 0.20, 0.30], [0.0, 6.1, 10.3]))
 
 
 def cloud_feedback_cam4(L_frac):
-    """Yan et al. (2022) corrected CAM4 SW cloud feedback (W m^-2)."""
+    """Yan et al. (2022) corrected CAM4 SW cloud feedback (sensitivity bracket only)."""
     return float(np.interp(1.0 - L_frac, [0.0, 0.20, 0.30], [0.0, 8.6, 10.7]))
 
 
 def _arr(gas, pdir):
     return np.array(SMART_ARCHIVE[gas][pdir], dtype=float)
+
+
+def dry_pN2_over_WN2(x_co2_dry):
+    """Exact hydrostatic-to-Dalton ratio p_N2^Dalton / W_N2 = mu_dry / mu_N2 (independent of g)."""
+    mu_dry = (1.0 - x_co2_dry) * MU_N2 + x_co2_dry * MU_CO2
+    return mu_dry / MU_N2
+
+
+def exact_dry_state(w_n2, x_co2_dry):
+    """Exact dry-air hydrostatic state (P_dry, pN2_Dalton, pCO2_Dalton, W_CO2) from (W_N2, x_CO2_dry)."""
+    fac = dry_pN2_over_WN2(x_co2_dry)
+    p_n2 = w_n2 * fac
+    p_co2 = p_n2 * (x_co2_dry / (1.0 - x_co2_dry))
+    p_dry = p_n2 + p_co2
+    w_co2 = w_n2 * (MU_CO2 / MU_N2) * (x_co2_dry / (1.0 - x_co2_dry))
+    return p_dry, p_n2, p_co2, w_co2
+
+
+def exact_moist_state(w_n2, x_co2_dry, p_h2o=0.0144):
+    """Hydrostatic surface state including fixed surface water vapor p_H2O (bar, SMART GAM.atm = 0.0144)."""
+    mu_dry = (1.0 - x_co2_dry) * MU_N2 + x_co2_dry * MU_CO2
+    A = (1.0 - x_co2_dry) * MU_N2
+    B = -(A * p_h2o + w_n2 * mu_dry)
+    C = -w_n2 * p_h2o * (MU_H2O - mu_dry)
+    p_tot = (-B + math.sqrt(B * B - 4.0 * A * C)) / (2.0 * A)
+    p_n2 = (1.0 - x_co2_dry) * (p_tot - p_h2o)
+    p_co2 = x_co2_dry * (p_tot - p_h2o)
+    return p_tot, p_n2, p_co2
 
 
 def co2_forcing_by_pD(pdir, pCO2_D_bar, L_frac, cld="BG14"):
@@ -483,7 +518,7 @@ def co2_forcing_by_pD(pdir, pCO2_D_bar, L_frac, cld="BG14"):
 
 
 def co2_forcing_by_xdry(pdir, x_dry, L_frac, cld="BG14"):
-    """CO2 net tropopause radiative forcing and exact GAM.atm state at dry mole fraction x_dry."""
+    """CO2 net tropopause radiative forcing at dry mole fraction x_dry."""
     ilw, isw = (5, 6) if cld == "BG14" else (7, 8)
     r1 = _arr("CO2", "N2_1bar")
     ref_lw = float(np.interp(np.log10(2.8e-4), np.log10(r1[:, 3]), r1[:, ilw]))
@@ -492,16 +527,13 @@ def co2_forcing_by_xdry(pdir, x_dry, L_frac, cld="BG14"):
     assert x_dry <= r[-1, 2], f"x_dry={x_dry} exceeds SMART grid max {r[-1,2]}"
     lw = float(np.interp(x_dry, r[:, 2], r[:, ilw]))
     sw = float(np.interp(x_dry, r[:, 2], r[:, isw]))
-    p_tot = float(np.interp(x_dry, r[:, 2], r[:, 1]))
-    p_co2_D = float(np.interp(x_dry, r[:, 2], r[:, 3]))
-    w_co2 = float(np.interp(x_dry, r[:, 2], r[:, 4]))
     dlw = lw - ref_lw
     dsw = (sw - ref_sw) * (L_frac / S_SMART_FRAC)
-    return dlw + dsw, p_tot, p_co2_D, w_co2, dlw, dsw
+    return dlw + dsw, dlw, dsw
 
 
 def co2_required_pD_mbar(pdir, req_df, L_frac, cld="BG14"):
-    """Invert SMART CO2 curve for exact Dalton partial pressure pCO2_D (mbar) giving req_df."""
+    """Invert SMART CO2 curve for Dalton partial pressure pCO2_D (mbar) giving req_df."""
     ilw, isw = (5, 6) if cld == "BG14" else (7, 8)
     r1 = _arr("CO2", "N2_1bar")
     ref_lw = float(np.interp(np.log10(2.8e-4), np.log10(r1[:, 3]), r1[:, ilw]))
@@ -516,7 +548,7 @@ def co2_required_pD_mbar(pdir, req_df, L_frac, cld="BG14"):
 
 
 def ch4_peak_forcing(pdir, L_frac, cld="BG14"):
-    """Maximum CH4 tropopause radiative forcing (W m^-2) and peak abundance a across SMART grid."""
+    """Maximum CH4 tropopause radiative forcing (W m^-2) and peak abundance across SMART grid."""
     ilw, isw = (5, 6) if cld == "BG14" else (7, 8)
     r = _arr("CH4", pdir)
     base_lw, base_sw = r[0, ilw], r[0, isw]
@@ -535,22 +567,56 @@ def n2o_raw_forcing(pdir, val, by="x_dry", cld="BG14"):
     return lw - r[0, ilw]
 
 
+def solve_N2_cap(ga, T_cap, lam, rotator="slow", include_yan22=False, cld="BG14"):
+    """Interior log2(W_N2) interpolation on unextrapolated SMART grid [0.5, 1.0 (, 2.0)] bar.
+
+    Returns dict with W_N2, pN2_dry, pN2_moist, pCO2_dry, P_dry, or status '<0.5' / '>max'.
+    """
+    L = L_sun_basinger24(ga)
+    df_def = solar_deficit(ga)
+    cld_term = cloud_feedback_yan22(L) if include_yan22 else 0.0
+    x_arr = JOHNSTONE21_SLOW if rotator == "slow" else JOHNSTONE21_MED
+    x_min = float(np.interp(ga, JOHNSTONE21_GA, x_arr))
+
+    ws, fs = [], []
+    for w, pdir in ((0.5, "N2_0.5bar"), (1.0, "N2_1bar"), (2.0, "N2_2bar")):
+        r = _arr("CO2", pdir)
+        if r[-1, 2] >= x_min:
+            f_val, _, _ = co2_forcing_by_xdry(pdir, x_min, L, cld)
+            ws.append(w)
+            fs.append(f_val)
+
+    f_cap = df_def - cld_term + (T_cap - 15.0) / lam
+    if f_cap < fs[0]:
+        return dict(status="<min", W_min=ws[0], x_min=x_min, f_cap=f_cap)
+    if f_cap > fs[-1]:
+        p_dry_max, p_n2_max, _, _ = exact_dry_state(ws[-1], x_min)
+        return dict(status=">max", W_max=ws[-1], pN2_max=p_n2_max, x_min=x_min, f_cap=f_cap)
+
+    log2_ws = [math.log2(w) for w in ws]
+    u = float(np.interp(f_cap, fs, log2_ws))
+    w_cap = 2.0 ** u
+    p_dry, p_n2_dry, p_co2_dry, w_co2 = exact_dry_state(w_cap, x_min)
+    p_tot_m, p_n2_m, p_co2_m = exact_moist_state(w_cap, x_min)
+    return dict(
+        status="ok", W_N2=w_cap, pN2_dry=p_n2_dry, pN2_moist=p_n2_m,
+        pCO2_dry=p_co2_dry, P_dry=p_dry, W_CO2=w_co2, x_min=x_min, f_cap=f_cap,
+    )
+
+
 # ==============================================================================
 # VERIFICATION SUITE
 # ==============================================================================
 
 def run_verification():
-    print("=" * 80)
-    print("PC-94 (PC-000094) SELF-CONTAINED NUMERICAL VERIFICATION")
-    print("=" * 80)
+    print("=" * 84)
+    print("PC-94 (PC-000094) SELF-CONTAINED NUMERICAL VERIFICATION (REVISED)")
+    print("=" * 84)
 
     # --------------------------------------------------------------------------
-    # TEST 0: SMART Archive Calibration & Structural Monotonicity Checks
+    # TEST 0: SMART Archive Calibration, Hydrostatic/Dalton Conversion & LMDG Test
     # --------------------------------------------------------------------------
-    print("\n[0] SMART ARCHIVE CALIBRATION & MONOTONICITY CHECKS")
-    # Reproduce Byrne & Goldblatt (2014) Abstract 0.8 S0 tropopause balance points:
-    # 0.32 bar (0.5 bar N2), 0.20 bar (1 bar N2), 0.11 bar (2 bar N2) in column weight W_CO2,
-    # where net tropopause flux net_LW + net_SW = 0 at S_SMART = 0.807 S0.
+    print("\n[0] SMART CALIBRATION, COLUMN-WEIGHT -> PARTIAL-PRESSURE CHECK & LMDG VALIDATION")
     bg14_targets = {"N2_0.5bar": 0.32, "N2_1bar": 0.20, "N2_2bar": 0.11}
     print(f"  BG14 tropopause balance (net_LW + net_SW = 0 at S_SMART = {S_SMART_FRAC:.5f} S0):")
     for pdir, target_W in bg14_targets.items():
@@ -559,9 +625,8 @@ def run_verification():
         w_bal = float(10.0 ** np.interp(0.0, net_s, np.log10(r[:, 4])))
         err = abs(w_bal - target_W)
         print(f"    {pdir:9s}: W_CO2 balance = {w_bal:.4f} bar (BG14 Abstract: {target_W:.2f} bar, |diff|={err:.4f} bar)")
-        assert err <= 0.005, f"BG14 calibration mismatch for {pdir}: {w_bal} vs {target_W}"
+        assert err <= 0.005
 
-    # Check BG14 Sec 3.1 PI N2 pressure-broadening forcings (-9 W m^-2 at 0.5 bar, +10 W m^-2 at 2 bar)
     r1 = _arr("CO2", "N2_1bar")
     ref_lw_a = float(np.interp(np.log10(2.8e-4), np.log10(r1[:, 0]), r1[:, 5]))
     ref_sw_a = float(np.interp(np.log10(2.8e-4), np.log10(r1[:, 0]), r1[:, 6]))
@@ -574,103 +639,179 @@ def run_verification():
     print(f"  BG14 Sec 3.1 PI N2 forcings: 0.5bar={pi_dfs['N2_0.5bar']:+.2f} (-9), 1bar={pi_dfs['N2_1bar']:+.2f} (0), 2bar={pi_dfs['N2_2bar']:+.2f} (+10) W m^-2")
     assert abs(pi_dfs["N2_0.5bar"] - (-9.0)) < 0.5 and abs(pi_dfs["N2_2bar"] - 10.0) < 0.8
 
-    # Verify strict pressure-broadening monotonicity: d(Delta F_CO2)/d(W_N2) > 0 at fixed pCO2_D
-    test_pDs = [0.001, 0.005, 0.015, 0.050, 0.150, 0.500]
+    # Verify strict pressure-broadening monotonicity: d(Delta F_CO2)/d(W_N2) > 0
     L274 = L_sun_basinger24(2.74)
     min_gain = 1e9
-    for pD in test_pDs:
+    for pD in (0.001, 0.005, 0.015, 0.050, 0.150, 0.500):
         f05, _, _ = co2_forcing_by_pD("N2_0.5bar", pD, L274)
         f10, _, _ = co2_forcing_by_pD("N2_1bar",   pD, L274)
         f20, _, _ = co2_forcing_by_pD("N2_2bar",   pD, L274)
-        assert f05 < f10 < f20, f"Monotonicity failed at pCO2_D={pD}"
+        assert f05 < f10 < f20
         min_gain = min(min_gain, f10 - f05, f20 - f10)
-    print(f"  Strict monotonicity d(dF_CO2)/d(W_N2) > 0 verified across 1-500 mbar (min gain per doubling = +{min_gain:.2f} W m^-2)")
+    print(f"  Strict monotonicity d(dF_CO2)/d(W_N2) > 0 verified across 1-500 mbar (min gain/doubling = +{min_gain:.2f} W m^-2)")
 
-    # Cross-validation against Charnay et al. (2017) 3D LMDG Table 1 (3.8 Ga, 1 bar N2, zero CH4)
+    # Verify exact hydrostatic-to-Dalton conversion directly against GAM.atm rows
+    max_moist_rel_err = 0.0
+    for pdir in ("N2_0.5bar", "N2_1bar", "N2_2bar"):
+        r = _arr("CO2", pdir)
+        for row in r[-6:]:
+            a, pt, xd, pD_co2, w_co2 = row[:5]
+            pD_n2 = pD_co2 * (1.0 - xd) / xd
+            pD_h2o = pt - pD_co2 - pD_n2
+            mu_m = (pD_n2 * MU_N2 + pD_co2 * MU_CO2 + pD_h2o * MU_H2O) / pt
+            w_n2 = pD_n2 * MU_N2 / mu_m
+            _, p_n2_pred, _ = exact_moist_state(w_n2, xd, pD_h2o)
+            max_moist_rel_err = max(max_moist_rel_err, abs(p_n2_pred - pD_n2) / pD_n2)
+    assert max_moist_rel_err < 1e-6
+    print(f"  GAM.atm hydrostatic-Dalton identity verified across high-CO2 grid (max rel err = {max_moist_rel_err:.2e})")
+    print(f"  Conversion factor pN2_Dalton / W_N2 = mu_dry / mu_N2 = 1 + 0.5710*x_CO2:")
+    print(f"    3.80 Ga (x=0.3991): dry={dry_pN2_over_WN2(0.39906):.4f} (0.601 bar W_N2 -> {0.601*dry_pN2_over_WN2(0.39906):.3f} bar pN2_D)")
+    print(f"    3.50 Ga (x=0.1501): dry={dry_pN2_over_WN2(0.15014):.4f} | 3.42 Ga (x=0.1203): dry={dry_pN2_over_WN2(0.12031):.4f} | 3.30 Ga (x=0.0887): dry={dry_pN2_over_WN2(0.08869):.4f}")
+
+    # Cross-validation vs Charnay et al. (2017) Table 1 (3.8 Ga, 1 bar N2, pCH4=0)
     print("\n  Cross-validation vs Charnay+17 3D LMDG Table 1 (3.8 Ga, 1 bar N2, pCH4=0):")
     L38 = L_sun_basinger24(3.8)
     def38 = solar_deficit(3.8)
     cld38 = cloud_feedback_yan22(L38)
-    max_resid_nocld_05 = 0.0
-    for pco2, pch4_mb, ts_gcm in CHARNAY17_TABLE1:
-        if pch4_mb > 0:
-            continue
+    res_nocld_05, res_yan_05 = [], []
+    for pco2, ts_gcm, alb, sw_cre, lw_cre in CHARNAY17_TABLE1_NOCH4:
         fc, _, _ = co2_forcing_by_pD("N2_1bar", pco2, L38)
         ts_nocld = 15.0 + 0.8 * (fc - def38)
         ts_yan = 15.0 + 0.8 * (fc + cld38 - def38)
-        diff0 = ts_nocld - ts_gcm
-        diffy = ts_yan - ts_gcm
+        d0, dy = ts_nocld - ts_gcm, ts_yan - ts_gcm
+        net_cre = sw_cre + lw_cre
         if pco2 <= 0.50:
-            max_resid_nocld_05 = max(max_resid_nocld_05, abs(diff0))
-        print(f"    pCO2={pco2:4.2f} bar | LMDG={ts_gcm:+5.1f} C | SMART(noCld,0.8)={ts_nocld:+5.1f} C ({diff0:+4.1f} K) | SMART+Yan(0.8)={ts_yan:+5.1f} C ({diffy:+4.1f} K)")
-    assert max_resid_nocld_05 < 4.0, f"Charnay+17 (0.01-0.50 bar) residual too large: {max_resid_nocld_05}"
-    print(f"  Zero-cloud SMART tracks LMDG across 0.01-0.50 bar within {max_resid_nocld_05:.1f} K; at 1.00 bar nonlinear H2O feedback warms LMDG (+59.5 C) above linear lam=0.8 (+55.5 C)")
+            res_nocld_05.append(d0)
+            res_yan_05.append(dy)
+        print(f"    pCO2={pco2:4.2f} bar | LMDG={ts_gcm:+5.1f} C (NetCRE={net_cre:+5.1f}) | "
+              f"noCld(0.8)={ts_nocld:+5.1f} C ({d0:+4.1f} K) | +Yan22(0.8)={ts_yan:+5.1f} C ({dy:+4.1f} K)")
+    rmse_nocld = math.sqrt(sum(e * e for e in res_nocld_05) / len(res_nocld_05))
+    rmse_yan = math.sqrt(sum(e * e for e in res_yan_05) / len(res_yan_05))
+    print(f"  0.01-0.50 bar summary: no-cloud RMSE={rmse_nocld:.2f} K (max |err|={max(abs(e) for e in res_nocld_05):.1f} K); "
+          f"+Yan22 RMSE={rmse_yan:.2f} K (systematically {min(res_yan_05):+.1f} to {max(res_yan_05):+.1f} K too warm)")
+    print("  LMDG NetCRE at temperate 0.10-0.30 bar is -22.2 to -21.6 W m^-2 (near modern ~-20); +9.2 W m^-2 weakening occurs only >35 C (0.5->1.0 bar)")
+    print("  -> DECISION: Drop Yan22 from headline bounds; use no-cloud SMART baseline (Yan22 reported only as model-dependent sensitivity).")
+    assert max(abs(e) for e in res_nocld_05) < 3.7 and rmse_nocld < 2.2
+    assert min(res_yan_05) > 6.0 and max(res_yan_05) > 9.5 and rmse_yan > 7.5
 
     # --------------------------------------------------------------------------
-    # PILLAR 1: EOARCHEAN (3.8-3.2 Ga) XUV-CLIMATE OVERHEATING VISE
+    # PILLAR 1: AGE-MATCHED EOARCHEAN-PALEOARCHEAN XUV-CLIMATE COUPLING
     # --------------------------------------------------------------------------
-    print("\n" + "-" * 80)
-    print("[1] PILLAR 1: EOARCHEAN (3.8-3.2 Ga) XUV-STABILITY vs TEMPERATE CLIMATE VISE")
-    print("-" * 80)
+    print("\n" + "-" * 84)
+    print("[1] PILLAR 1: AGE-MATCHED EOARCHEAN-PALEOARCHEAN (3.8-3.2 Ga) XUV-CLIMATE MAP")
+    print("-" * 84)
 
-    for ga in (3.8, 3.5, 3.2):
+    for ga in (3.80, 3.50, 3.42, 3.30, 3.20):
         L = L_sun_basinger24(ga)
         df_def = solar_deficit(ga)
         cld_y = cloud_feedback_yan22(L)
         x_min = float(np.interp(ga, JOHNSTONE21_GA, JOHNSTONE21_SLOW))
-        print(f"\n  Epoch {ga:.1f} Ga: L/L0={L:.4f}, Deficit={df_def:.2f} W m^-2, Yan22={cld_y:.2f} W m^-2, x_CO2_min(slow)={x_min:.4f}")
-        for pdir in ("N2_0.5bar", "N2_1bar", "N2_2bar"):
+        print(f"\n  Epoch {ga:.2f} Ga: L/L0={L:.4f}, Deficit={df_def:.2f} W m^-2, x_CO2_min(slow)={x_min:.4f}, pN2_D/W_N2(dry)={dry_pN2_over_WN2(x_min):.4f}")
+        for w, pdir in ((0.5, "N2_0.5bar"), (1.0, "N2_1bar"), (2.0, "N2_2bar")):
             r = _arr("CO2", pdir)
             if r[-1, 2] >= x_min:
-                f_bg, pt, pD, wc, _, _ = co2_forcing_by_xdry(pdir, x_min, L, "BG14")
-                f_is, _, _, _, _, _ = co2_forcing_by_xdry(pdir, x_min, L, "ISCCP")
+                f_bg, _, _ = co2_forcing_by_xdry(pdir, x_min, L, "BG14")
+                f_is, _, _ = co2_forcing_by_xdry(pdir, x_min, L, "ISCCP")
+                p_dry, p_n2_d, p_co2_d, w_co2 = exact_dry_state(w, x_min)
                 net0 = f_bg - df_def
                 nety = f_bg + cld_y - df_def
-                nety_is = f_is + cld_y - df_def
-                t05, t08, t10 = 15.0 + 0.5 * nety, 15.0 + 0.8 * nety, 15.0 + 1.0 * nety
-                print(f"    {pdir:9s}: Ptot={pt:.3f} bar, pCO2_D={pD:.3f} bar, W_CO2={wc:.3f} bar | "
-                      f"dF_CO2={f_bg:6.2f} (ISCCP:{f_is:6.2f}) | net(noCld)={net0:+6.2f} | "
-                      f"net(Yan22)={nety:+6.2f} (ISCCP:{nety_is:+6.2f}) -> T_s(0.5/0.8/1.0)={t05:4.1f}/{t08:4.1f}/{t10:4.1f} C")
+                t0_06, t0_08, t0_10 = 15.0 + 0.6 * net0, 15.0 + 0.8 * net0, 15.0 + 1.0 * net0
+                ty_08 = 15.0 + 0.8 * nety
+                print(f"    W_N2={w:.1f}b (pN2_D={p_n2_d:.3f}b, pCO2_D={p_co2_d:.3f}b, P_dry={p_dry:.3f}b): "
+                      f"dF_CO2={f_bg:6.2f} (ISCCP:{f_is:6.2f}) | net(noCld)={net0:+6.2f} -> T_s(0.6/0.8/1.0)={t0_06:4.1f}/{t0_08:4.1f}/{t0_10:4.1f} C "
+                      f"| [Yan22: {nety:+6.2f}, T0.8={ty_08:4.1f} C]")
             else:
-                f_max, pt_m, pD_m, wc_m, _, _ = co2_forcing_by_xdry(pdir, r[-1, 2], L, "BG14")
-                print(f"    {pdir:9s}: x_min={x_min:.4f} > archive max x={r[-1,2]:.4f} (at x={r[-1,2]:.4f}: dF_CO2={f_max:.2f}, net(Yan22)={f_max+cld_y-df_def:+.2f} W m^-2)")
+                f_max, _, _ = co2_forcing_by_xdry(pdir, r[-1, 2], L, "BG14")
+                print(f"    W_N2={w:.1f}b: x_min={x_min:.4f} > archive max {r[-1,2]:.4f} (at max: dF_CO2={f_max:.2f}, net(noCld)={f_max-df_def:+.2f} W m^-2)")
 
-    # Key Pillar 1 assertions at 3.8 Ga
-    f05_38, pt05_38, pD05_38, wc05_38, _, _ = co2_forcing_by_xdry("N2_0.5bar", 0.39906, L38, "BG14")
-    f10_38, pt10_38, pD10_38, wc10_38, _, _ = co2_forcing_by_xdry("N2_1bar",   0.39906, L38, "BG14")
-    f10_38_is, _, _, _, _, _ = co2_forcing_by_xdry("N2_1bar", 0.39906, L38, "ISCCP")
-    net10_noCld = f10_38 - def38
-    net10_yan = f10_38 + cld38 - def38
-    net05_yan = f05_38 + cld38 - def38
+    # Key 3.8 Ga no-cloud radiative surplus checks
+    f05_38, _, _ = co2_forcing_by_xdry("N2_0.5bar", 0.39906, L38, "BG14")
+    f10_38, _, _ = co2_forcing_by_xdry("N2_1bar",   0.39906, L38, "BG14")
+    net05_38_0 = f05_38 - def38
+    net10_38_0 = f10_38 - def38
     assert abs(def38 - 59.18) < 0.05
-    assert abs(cld38 - 8.06) < 0.05
-    assert abs(f10_38 - 96.41) < 0.15
-    assert abs(net10_noCld - 37.23) < 0.15
-    assert abs(net10_yan - 45.29) < 0.15
-    assert net10_noCld > 35.0 and net10_yan > 44.0
-    assert abs(f05_38 - 68.79) < 0.15
-    assert abs(net05_yan - 17.66) < 0.15
-    assert 15.0 + 0.8 * net10_yan > 50.0  # > 50 C at 1 bar N2 (exceeds Blake+10 35 C and Hren+09 40 C)
-    assert 26.0 <= 15.0 + 0.8 * net05_yan <= 35.0  # Inside Blake+10 26-35 C & Hren+09 < 40 C
-    assert pD10_38 > 0.80 and pD05_38 < 0.45  # 1 bar also breaches ~0.8 bar S-MIF UV ceiling; 0.5 bar clears it
+    assert abs(f05_38 - 68.79) < 0.15 and abs(net05_38_0 - 9.60) < 0.15
+    assert abs(f10_38 - 96.41) < 0.15 and abs(net10_38_0 - 37.23) < 0.15
+    assert 15.0 + 0.8 * net10_38_0 > 44.5  # +44.8 C linear no-cloud at W_N2=1 bar (pN2_D=1.228 bar)
 
-    # Interior interpolation for upper bound on Eoarchean (3.8 Ga) W_N2 [0.5 .. 1.0 bar]
-    print("\n  Independent Eoarchean (3.8 Ga) upper bound on W_N2 (exact interior [0.5, 1.0] bar, zero CH4, Yan22 clouds):")
-    w_caps = {}
-    for T_cap, label in [(35.0, "Blake+10 ceiling (35 C)"), (40.0, "Hren+09 ceiling (40 C)")]:
-        for lam in (0.6, 0.8, 1.0):
-            f_cap = def38 - cld38 + (T_cap - 15.0) / lam
-            u_cap = -1.0 + (f_cap - f05_38) / (f10_38 - f05_38)
-            w_cap = 2.0 ** u_cap
-            w_caps[(T_cap, lam)] = w_cap
-            print(f"    {label:26s}, lam={lam:.1f}: max dF_CO2={f_cap:5.2f} -> W_N2 <= {w_cap:.3f} bar (P_tot <= {w_cap * pt10_38:.3f} bar)")
-    assert 0.59 <= w_caps[(35.0, 0.8)] <= 0.62
-    assert 0.52 <= w_caps[(35.0, 1.0)] <= 0.55
-    assert 0.73 <= w_caps[(35.0, 0.6)] <= 0.77
-    assert 0.69 <= w_caps[(40.0, 0.8)] <= 0.72
+    # Age-matched N2 upper bounds table (Headline NO-CLOUD vs Yan22 sensitivity; Slow & Medium rotators)
+    print("\n  Age-matched N2 upper bounds (HEADLINE = no-cloud SMART, zero CH4; [Yan22] shown as sensitivity):")
+    specs = [
+        (3.80, 31.5, "slow", "3.80 Ga (Charnay+17 carbon-cycle max 31.5 C; conditional)"),
+        (3.80, 35.0, "slow", "3.80 Ga (conditional 35 C; no empirical 3.8 Ga proxy)"),
+        (3.80, 40.0, "slow", "3.80 Ga (conditional 40 C; no empirical 3.8 Ga proxy)"),
+        (3.80, 41.0, "slow", "3.80 Ga (Krissansen-Totton+18 95% CI max 41 C; cond.)"),
+        (3.50, 35.0, "slow", "3.50 Ga (Blake+10 3.2-3.5 Ga = 35 C; slow rotator)"),
+        (3.50, 40.0, "slow", "3.50 Ga (40 C sensitivity; slow rotator)"),
+        (3.50, 35.0, "med",  "3.50 Ga (Blake+10 35 C; MEDIUM rotator sensitivity)"),
+        (3.42, 40.0, "slow", "3.42 Ga (Hren+09 3.42 Ga chert < 40 C; slow rotator)"),
+        (3.42, 35.0, "slow", "3.42 Ga (Blake+10 35 C; slow rotator)"),
+        (3.42, 40.0, "med",  "3.42 Ga (Hren+09 40 C; MEDIUM rotator sensitivity)"),
+        (3.30, 35.0, "slow", "3.30 Ga (Avice+18 age + Blake+10 35 C; slow rotator)"),
+        (3.30, 35.0, "med",  "3.30 Ga (Avice+18 age + Blake+10 35 C; MEDIUM rotator)"),
+    ]
+    caps_store = {}
+    for ga, T_cap, rot, desc in specs:
+        r0_08 = solve_N2_cap(ga, T_cap, 0.8, rot, include_yan22=False)
+        r0_06 = solve_N2_cap(ga, T_cap, 0.6, rot, include_yan22=False)
+        r0_10 = solve_N2_cap(ga, T_cap, 1.0, rot, include_yan22=False)
+        ry_08 = solve_N2_cap(ga, T_cap, 0.8, rot, include_yan22=True)
+        caps_store[(ga, T_cap, rot)] = (r0_08, r0_06, r0_10, ry_08)
 
-    # Wolf & Toon (2014) 1-bar trajectory vs Johnstone+21 XUV stability floor
-    print("\n  Wolf & Toon (2014) 1-bar CAM4 curves (exact vector extraction) vs Johnstone+21 slow-rotator floor:")
+        def fmt(res):
+            if res["status"] == "ok":
+                return f"W<={res['W_N2']:.3f}b, pN2_D<={res['pN2_dry']:.3f}b (moist {res['pN2_moist']:.3f}b)"
+            if res["status"] == ">max":
+                return f"W>{res['W_max']:.1f}b (pN2_D>{res['pN2_max']:.2f}b)"
+            return f"W<{res['W_min']:.1f}b"
+
+        print(f"    {desc}")
+        print(f"      NO-CLOUD lam=0.8: {fmt(r0_08)} | lam=0.6..1.0: [{fmt(r0_06)} .. {fmt(r0_10)}]")
+        print(f"      [Yan22]  lam=0.8: {fmt(ry_08)}")
+
+    # Verify exact reviewer check values & headline numbers
+    # 1) Previous 3.8 Ga Yan22: 0.601 bar W_N2 -> 0.738 bar pN2_D; 0.703 bar W_N2 -> 0.863 bar pN2_D
+    assert abs(caps_store[(3.80, 35.0, "slow")][3]["W_N2"] - 0.601) < 0.005
+    assert abs(caps_store[(3.80, 35.0, "slow")][3]["pN2_dry"] - 0.738) < 0.005
+    assert abs(caps_store[(3.80, 40.0, "slow")][3]["W_N2"] - 0.703) < 0.005
+    # 2) Reviewer Point 2: 3.8 Ga NO-CLOUD lam=0.8 -> ~0.74 and ~0.86 bar W_N2 (0.903 & 1.057 bar pN2_D)
+    assert abs(caps_store[(3.80, 35.0, "slow")][0]["W_N2"] - 0.736) < 0.005
+    assert abs(caps_store[(3.80, 35.0, "slow")][0]["pN2_dry"] - 0.903) < 0.005
+    assert abs(caps_store[(3.80, 40.0, "slow")][0]["W_N2"] - 0.861) < 0.005
+    assert abs(caps_store[(3.80, 40.0, "slow")][0]["pN2_dry"] - 1.057) < 0.005
+    assert abs(caps_store[(3.80, 41.0, "slow")][0]["pN2_dry"] - 1.090) < 0.005
+    # 3) Reviewer Point 1: 3.5 Ga, 35 C, lam=0.8 -> ~1.35 bar W_N2 with Yan22 (1.463 bar pN2_D); 1.660 bar W_N2 (1.802 bar pN2_D) NO-CLOUD
+    assert abs(caps_store[(3.50, 35.0, "slow")][3]["W_N2"] - 1.347) < 0.008
+    assert abs(caps_store[(3.50, 35.0, "slow")][0]["W_N2"] - 1.660) < 0.008
+    assert abs(caps_store[(3.50, 35.0, "slow")][0]["pN2_dry"] - 1.802) < 0.010
+    # 4) 3.42 Ga Hren+09 (40 C) NO-CLOUD > 2.0 bar W_N2; Yan22 <= 1.845 bar W_N2
+    assert caps_store[(3.42, 40.0, "slow")][0]["status"] == ">max"
+    assert abs(caps_store[(3.42, 40.0, "slow")][3]["W_N2"] - 1.845) < 0.010
+    # 5) 3.50 Ga Medium rotator NO-CLOUD 35 C <= 0.685 bar W_N2 (0.838 bar pN2_D)
+    assert abs(caps_store[(3.50, 35.0, "med")][0]["pN2_dry"] - 0.838) < 0.008
+
+    # Temperature-independent 3.80 Ga S-MIF UV ceiling (pCO2 <= ~0.8 bar, Catling & Zahnle 2020 Table 1)
+    x38 = float(np.interp(3.80, JOHNSTONE21_GA, JOHNSTONE21_SLOW))
+    pN2_smif_38 = 0.80 * (1.0 - x38) / x38
+    wN2_smif_38 = pN2_smif_38 / dry_pN2_over_WN2(x38)
+    print(f"\n  3.80 Ga temperature-independent S-MIF UV ceiling (pCO2_D <= ~0.8 bar) + slow XUV floor:")
+    print(f"    pN2_Dalton <= {pN2_smif_38:.3f} bar (W_N2 <= {wN2_smif_38:.3f} bar)")
+    assert abs(pN2_smif_38 - 1.205) < 0.005
+
+    # Geochemical proxy check (Marty 2013 & Avice 2018 directly from N2/36Ar ratios)
+    pN2_modern = 0.7906  # Marty et al. (2013, p. 2)
+    asw_lo, asw_hi = 1.02e4, 1.31e4  # Modern ASW N2/36Ar (2-70 C, 0-16 wt% NaCl)
+    avice_1s_lo = (6.6e3 / asw_hi) * pN2_modern
+    avice_1s_hi = (6.6e3 / asw_lo) * pN2_modern
+    print(f"\n  Published geochemical pN2 limits (Dalton partial pressure) vs our age-matched bounds:")
+    print(f"    Marty+13 (3.0-3.5 Ga, Pilbara quartz)  : pN2 <= 1.1 bar (2s, possibly ~0.5 bar) | our 3.5 Ga no-cloud (35 C): <= 1.80 bar (WEAKER)")
+    print(f"    Avice+18 (3.30+/-0.05 Ga, Barberton)   : N2/36Ar<=6.6e3 (1s) -> pN2 <= {avice_1s_lo:.2f}-{avice_1s_hi:.2f} bar (1s), <1 bar (2s, CZ20) | our 3.3 Ga: >2.10 bar (WEAKER)")
+    print(f"    Som+12/16 (2.74 Ga, vesicles/raindrops): P_tot <= 0.46 bar (2s, 2.74 Ga)        | no XUV overheating bound at 2.74 Ga")
+    print(f"    Pre-3.5 Ga gap (3.80 Ga, no proxy)     : NO fluid-inclusion proxy               | our 3.8 Ga no-cloud: <=0.90-1.09 bar (cond. 35-41 C); <=1.20 bar (S-MIF)")
+    assert 0.39 < avice_1s_lo < 0.41 and 0.50 < avice_1s_hi < 0.52
+
+    # Wolf & Toon (2014) 1-bar trajectory vs Johnstone+21 XUV stability floor (cloud- & T-independent)
+    print("\n  Wolf & Toon (2014) 1-bar CAM4 curves (vector-extracted) vs Johnstone+21 slow-rotator floor:")
     wt_ratios = []
     for ga, p_only, p_opt in WOLF_TOON14_VEC:
         x_min_s = float(np.interp(ga, JOHNSTONE21_GA, JOHNSTONE21_SLOW))
@@ -679,14 +820,9 @@ def run_verification():
         wt_ratios.append((ga, ratio_opt, ratio_only))
         print(f"    {ga:5.3f} Ga: x_min_slow={x_min_s:.4f} | WT14 Opt={p_opt*1e3:5.2f} mbar (short by {ratio_opt:5.2f}x) | "
               f"WT14 CO2-only={p_only*1e3:6.2f} mbar (x_min/x_only={ratio_only:.2f}x)")
-    assert wt_ratios[0][1] > 12.0   # 3.8 Ga Optimal short by 12.7x
-    assert wt_ratios[1][1] > 5.5    # 3.412 Ga short by 6.1x
-    assert wt_ratios[2][1] > 3.5    # 3.129 Ga short by 3.7x
-    assert wt_ratios[3][1] > 1.8    # 2.856 Ga short by 2.0x
-    assert wt_ratios[4][1] < 0.6    # 2.508 Ga clears slow floor (~2x margin)
-    assert wt_ratios[0][2] > 1.9    # Even CO2-only at 3.8 Ga is 1.92x below slow floor
+    assert wt_ratios[0][1] > 12.0 and wt_ratios[1][1] > 5.5 and wt_ratios[2][1] > 3.5 and wt_ratios[3][1] > 1.8 and wt_ratios[4][1] < 0.6
+    assert wt_ratios[0][2] > 1.9
 
-    # 3.5 Ga Xe-escape + 3D haze cross-check (Zahnle+19 x_CH4 >= 0.005, Mak+23 x_CH4/x_CO2 < 0.15)
     x_co2_xe_haze = 0.005 / 0.15
     assert abs(x_co2_xe_haze - 0.03333) < 0.001
     print(f"  3.5 Ga Xe-escape (x_CH4>=0.5%) + 3D haze (CH4/CO2<0.15) -> x_CO2 > {x_co2_xe_haze:.4f} (consistent with J21 slow={np.interp(3.5, JOHNSTONE21_GA, JOHNSTONE21_SLOW):.4f})")
@@ -694,108 +830,108 @@ def run_verification():
     # --------------------------------------------------------------------------
     # PILLAR 2: NEOARCHEAN (2.74 Ga) LOW-PRESSURE RADIATIVE VISE
     # --------------------------------------------------------------------------
-    print("\n" + "-" * 80)
-    print("[2] PILLAR 2: NEOARCHEAN (2.74 Ga) LOW-PRESSURE RADIATIVE VISE")
-    print("-" * 80)
+    print("\n" + "-" * 84)
+    print("[2] PILLAR 2: NEOARCHEAN (2.74 Ga) LOW-PRESSURE RADIATIVE VISE (NO-CLOUD & CLOUD BRACKETS)")
+    print("-" * 84)
 
     def274 = solar_deficit(2.74)
     cld_y274 = cloud_feedback_yan22(L274)
     cld_c274 = cloud_feedback_cam4(L274)
     sun_e274 = solar_physics_cap(2.74)
-    print(f"  2.74 Ga: L/L0={L274:.4f}, Deficit={def274:.2f} W m^-2, Yan22={cld_y274:.2f}, CAM4={cld_c274:.2f}, SunCap<={sun_e274:.3f} W m^-2")
+    print(f"  2.74 Ga: L/L0={L274:.4f}, Deficit={def274:.2f} W m^-2, [Sensitivity: Yan22={cld_y274:.2f}, CAM4={cld_c274:.2f}], SunCap<={sun_e274:.3f} W m^-2")
 
-    # Evaluate strict unextrapolated upper bound at N2_0.5bar (P_tot=0.526 bar > Som+16 2-sigma 0.46 bar)
-    # and Driese+11 paleosol ceiling pCO2_D = 15 mbar (0.015 bar), for both BG14 and ISCCP_raw cloud weights
     gaps_bg = {}
     for cld in ("BG14", "ISCCP"):
         f15_05, _, _ = co2_forcing_by_pD("N2_0.5bar", 0.015, L274, cld)
         f15_10, _, _ = co2_forcing_by_pD("N2_1bar",   0.015, L274, cld)
-        pk_ch4_05, a_pk05, pD_pk05 = ch4_peak_forcing("N2_0.5bar", L274, cld)
-        gap_base = def274 - (f15_05 + pk_ch4_05 + cld_y274)
-        gap_opt  = def274 - (f15_05 + pk_ch4_05 + cld_y274 + 5.0 + sun_e274)
-        gap_cam4 = def274 - (f15_05 + pk_ch4_05 + cld_c274 + 5.0 + sun_e274)
-        print(f"\n  [{cld:5s}] pCO2_D=15 mbar at N2_0.5bar (strict upper bound for Som+16 P_tot<=0.46 bar):")
+        pk_ch4_05, _, pD_pk05 = ch4_peak_forcing("N2_0.5bar", L274, cld)
+        # Headline no-cloud shortfalls
+        gap0_base = def274 - (f15_05 + pk_ch4_05)
+        gap0_opt  = def274 - (f15_05 + pk_ch4_05 + 5.0 + sun_e274)
+        # Conservative upper-warming sensitivity with positive cloud feedbacks
+        gapy_base = def274 - (f15_05 + pk_ch4_05 + cld_y274)
+        gapy_opt  = def274 - (f15_05 + pk_ch4_05 + cld_y274 + 5.0 + sun_e274)
+        gapc_opt  = def274 - (f15_05 + pk_ch4_05 + cld_c274 + 5.0 + sun_e274)
+        print(f"\n  [{cld:5s}] pCO2_D=15 mbar at W_N2=0.5 bar (strict upper bound for Som+16 P_tot<=0.46 bar):")
         print(f"    dF_CO2(0.5b)={f15_05:.2f} vs 1b={f15_10:.2f} (penalty={f15_05-f15_10:+.2f} W m^-2); CH4_peak(0.5b)=+{pk_ch4_05:.2f} (at pCH4_D={pD_pk05*1e3:.2f} mbar)")
-        print(f"    288 K shortfall: Base(CO2+CH4pk+Yan22)={gap_base:+.2f} | +Land(5)+Sun({sun_e274:.2f})={gap_opt:+.2f} | w/CAM4={gap_cam4:+.2f} W m^-2")
-        for lbl, gap in [("Base(Yan22)", gap_base), ("Opt(Yan22+Land+Sun)", gap_opt)]:
+        print(f"    NO-CLOUD 288 K shortfall : Base(CO2+CH4pk)={gap0_base:+.2f} | +Land(5)+Sun({sun_e274:.2f})={gap0_opt:+.2f} W m^-2")
+        print(f"    [Cloud+] 288 K shortfall : +Yan22={gapy_base:+.2f} | +Yan22+Land+Sun={gapy_opt:+.2f} | +CAM4+Land+Sun={gapc_opt:+.2f} W m^-2")
+        for lbl, gap in [("NoCld Base", gap0_base), ("NoCld Opt", gap0_opt), ("Yan22 Base", gapy_base), ("Yan22 Opt", gapy_opt)]:
             ts = [288.0 - lam * gap for lam in (0.5, 0.8, 1.0, 1.2)]
-            g283_08, g283_10 = gap - 5.0 / 0.8, gap - 5.0 / 1.0
-            g278_08, g278_10 = gap - 10.0 / 0.8, gap - 10.0 / 1.0
-            print(f"    {lbl:20s}: T_s(lam=0.5/0.8/1.0/1.2) = {ts[0]:.1f}/{ts[1]:.1f}/{ts[2]:.1f}/{ts[3]:.1f} K "
-                  f"| gap@283K(0.8/1.0)={g283_08:+.2f}/{g283_10:+.2f} | gap@278K={g278_08:+.2f}/{g278_10:+.2f} W m^-2")
+            g283_08, g278_08 = gap - 5.0 / 0.8, gap - 10.0 / 0.8
+            print(f"    {lbl:12s}: T_s(lam=0.5/0.8/1.0/1.2) = {ts[0]:.1f}/{ts[1]:.1f}/{ts[2]:.1f}/{ts[3]:.1f} K | gap@283K(0.8)={g283_08:+.2f} | gap@278K(0.8)={g278_08:+.2f} W m^-2")
         if cld == "BG14":
             gaps_bg = dict(f15_05=f15_05, f15_10=f15_10, pk_ch4=pk_ch4_05,
-                           base=gap_base, opt=gap_opt, cam4=gap_cam4)
+                           base0=gap0_base, opt0=gap0_opt, basey=gapy_base, opty=gapy_opt, cam4=gapc_opt)
 
     assert abs(def274 - 45.47) < 0.05
-    assert abs(gaps_bg["f15_05"] - 17.52) < 0.10
-    assert abs(gaps_bg["f15_10"] - 28.85) < 0.10
-    assert abs((gaps_bg["f15_05"] - gaps_bg["f15_10"]) - (-11.33)) < 0.15
-    assert abs(gaps_bg["pk_ch4"] - 10.01) < 0.10
-    assert abs(gaps_bg["base"] - 12.16) < 0.15
-    assert abs(gaps_bg["opt"]  - 6.51)  < 0.15
-    assert abs(gaps_bg["cam4"] - 4.14)  < 0.15
-    assert gaps_bg["base"] - 5.0 / 0.8 > 5.5
+    assert abs(gaps_bg["f15_05"] - 17.52) < 0.10 and abs(gaps_bg["f15_10"] - 28.85) < 0.10
+    assert abs(gaps_bg["base0"] - 17.94) < 0.15 and abs(gaps_bg["opt0"] - 12.28) < 0.15
+    assert abs(gaps_bg["basey"] - 12.16) < 0.15 and abs(gaps_bg["opty"] - 6.51) < 0.15 and abs(gaps_bg["cam4"] - 4.14) < 0.15
 
-    # H2-N2 CIA upper bound under Kuramoto+13 (x_H2 <= 1% => pH2 <= 5 mbar at 0.5 bar) & Kadoya+19 (pH2 < 10 mbar)
+    # H2-N2 CIA upper bound
     print("\n  H2-N2 CIA upper bound at pN2 <= 0.5 bar (scaled from Wordsworth & Pierrehumbert 2013 +24 W m^-2):")
     cia_bounds = {}
     for pH2_mb, lbl in [(5.0, "Kuramoto+13 xH2<=1% @ 0.5 bar"), (10.0, "Kadoya & Tajika 2019 pH2<10 mbar")]:
         tau_ratio = (0.5 * pH2_mb * 1e-3) / (2.34 * 0.26)
-        lin_f = 24.0 * tau_ratio
-        sqrt_f = 24.0 * math.sqrt(tau_ratio)
+        lin_f, sqrt_f = 24.0 * tau_ratio, 24.0 * math.sqrt(tau_ratio)
         cia_bounds[pH2_mb] = (lin_f, sqrt_f)
         print(f"    {lbl:34s}: tau_ratio=1/{1.0/tau_ratio:5.1f} -> linear={lin_f:.2f}, conservative sqrt={sqrt_f:.2f} W m^-2")
     assert cia_bounds[5.0][1] < 1.60 and cia_bounds[10.0][1] < 2.25
-    assert gaps_bg["opt"] - cia_bounds[10.0][1] > 4.0
+    assert gaps_bg["opty"] - cia_bounds[10.0][1] > 4.0
 
-    # Multi-epoch minimum pCO2_D table across 3.8, 3.5, 3.2, 2.9, 2.74, 2.5 Ga
-    print("\n  Multi-epoch minimum pCO2_Dalton (mbar) for 288 K (BG14 SMART + Yan22) vs XUV slow-rotator floor:")
-    req_274 = {}
-    for ga in (3.8, 3.5, 3.2, 2.9, 2.74, 2.5):
-        L = L_sun_basinger24(ga)
-        df_d = solar_deficit(ga)
-        cy = cloud_feedback_yan22(L)
-        se = solar_physics_cap(ga)
-        xm = float(np.interp(ga, JOHNSTONE21_GA, JOHNSTONE21_SLOW))
-        print(f"  Epoch {ga:4.2f} Ga (def={df_d:.2f}, Yan22={cy:.2f}, x_min_slow={xm:.4f}):")
-        for pdir in ("N2_0.5bar", "N2_1bar", "N2_2bar"):
-            pk, _, _ = ch4_peak_forcing(pdir, L, "BG14")
-            pa = co2_required_pD_mbar(pdir, df_d - cy, L, "BG14")
-            pb = co2_required_pD_mbar(pdir, df_d - cy - pk, L, "BG14")
-            pc = co2_required_pD_mbar(pdir, df_d - cy - pk - 5.0 - se, L, "BG14")
-            pd = co2_required_pD_mbar(pdir, df_d - cy - pk - 10.0, L, "BG14")  # ~280 K at lam=0.8
-            r = _arr("CO2", pdir)
-            pxuv = float(np.interp(xm, r[:, 2], r[:, 3])) * 1e3 if r[-1, 2] >= xm else np.nan
-            print(f"    {pdir:9s}: CO2+Yan={pa:6.1f} | +CH4pk={pb:5.1f} | +Land+Sun={pc:5.1f} | 280K(+CH4+Yan)={pd:5.1f} | XUV_floor={pxuv:6.1f} mbar")
-            if abs(ga - 2.74) < 1e-6 and pdir == "N2_0.5bar":
-                req_274 = dict(a=pa, b=pb, c=pc, d=pd)
+    # Multi-epoch minimum pCO2_Dalton table (NO-CLOUD headline AND Yan22 sensitivity)
+    print("\n  Multi-epoch minimum pCO2_Dalton (mbar) for 288 K at W_N2=0.5 bar (1.0 bar in parentheses):")
+    req_274_0, req_274_y = {}, {}
+    for mode, use_yan in [("NO-CLOUD HEADLINE", False), ("YAN22 SENSITIVITY", True)]:
+        print(f"  [{mode}]")
+        for ga in (3.8, 3.5, 3.2, 2.9, 2.74, 2.5):
+            L = L_sun_basinger24(ga)
+            df_d = solar_deficit(ga)
+            cy = cloud_feedback_yan22(L) if use_yan else 0.0
+            se = solar_physics_cap(ga)
+            xm = float(np.interp(ga, JOHNSTONE21_GA, JOHNSTONE21_SLOW))
+            vals = {}
+            for pdir in ("N2_0.5bar", "N2_1bar"):
+                pk, _, _ = ch4_peak_forcing(pdir, L, "BG14")
+                pa = co2_required_pD_mbar(pdir, df_d - cy, L, "BG14")
+                pb = co2_required_pD_mbar(pdir, df_d - cy - pk, L, "BG14")
+                pc = co2_required_pD_mbar(pdir, df_d - cy - pk - 5.0 - se, L, "BG14")
+                pd = co2_required_pD_mbar(pdir, df_d - cy - pk - 10.0, L, "BG14")
+                w = 0.5 if pdir == "N2_0.5bar" else 1.0
+                _, _, pxuv_bar, _ = exact_dry_state(w, xm)
+                vals[pdir] = (pa, pb, pc, pd, pxuv_bar * 1e3)
+            v05, v10 = vals["N2_0.5bar"], vals["N2_1bar"]
+            print(f"    {ga:4.2f} Ga: CO2={v05[0]:5.1f} ({v10[0]:5.1f}) | +CH4={v05[1]:5.1f} ({v10[1]:4.1f}) | "
+                  f"+Land+Sun={v05[2]:5.1f} ({v10[2]:4.1f}) | 280K(+CH4)={v05[3]:4.1f} ({v10[3]:4.1f}) | XUV_floor={v05[4]:5.1f} ({v10[4]:5.1f}) mbar")
+            if abs(ga - 2.74) < 1e-6:
+                if not use_yan:
+                    req_274_0 = dict(a=v05[0], b=v05[1], c=v05[2], d=v05[3])
+                else:
+                    req_274_y = dict(a=v05[0], b=v05[1], c=v05[2], d=v05[3])
 
-    assert abs(req_274["a"] - 95.1) < 1.0
-    assert abs(req_274["b"] - 46.1) < 1.0
-    assert abs(req_274["c"] - 27.9) < 0.8  # Matches Olson+22 0.5-bar ROCKE-3D warm 100xPIL (~28 mbar)
-    assert 24.0 <= req_274["c"] <= 140.0 and 24.0 <= req_274["b"] <= 140.0 and 24.0 <= req_274["a"] <= 140.0
+    assert abs(req_274_0["a"] - 131.5) < 1.0 and abs(req_274_0["b"] - 73.3) < 1.0 and abs(req_274_0["c"] - 46.6) < 0.8
+    assert abs(req_274_y["a"] - 95.1) < 1.0 and abs(req_274_y["b"] - 46.1) < 1.0 and abs(req_274_y["c"] - 27.9) < 0.8
+    assert 24.0 <= req_274_0["c"] <= 140.0 and 24.0 <= req_274_0["a"] <= 140.0
 
-    # Lehmer et al. (2020) micrometeorite CO2 (x_CO2 > 0.70) at Som+16 2-sigma ceiling (P_tot=0.46 bar)
+    # Lehmer+20 (x_CO2 > 0.70) at Som+16 ceiling (P_tot=0.46 bar -> pCO2_D=322 mbar)
     f_322_05, _, _ = co2_forcing_by_pD("N2_0.5bar", 0.322, L274, "BG14")
-    f_322_10, _, _ = co2_forcing_by_pD("N2_1bar",   0.322, L274, "BG14")
-    est_lehmer_lo = f_322_05 - 11.5 + cld_y274
-    est_lehmer_hi = f_322_05 - 9.5 + cld_y274
+    est0_lo, est0_hi = f_322_05 - 11.5, f_322_05 - 9.5
+    esty_lo, esty_hi = est0_lo + cld_y274, est0_hi + cld_y274
     print(f"\n  Lehmer+20 (x_CO2=0.70) at Som+16 ceiling (P_tot=0.46 bar -> pCO2_D=322 mbar):")
-    print(f"    SMART N2_0.5bar dF_CO2(322 mbar)={f_322_05:.2f} W m^-2 (vs 1 bar={f_322_10:.2f}); "
-          f"pressure-adjusted + Yan22 = {est_lehmer_lo:.1f}-{est_lehmer_hi:.1f} vs deficit {def274:.2f} W m^-2 -> VIABLE")
-    assert est_lehmer_lo > def274 + 10.0
+    print(f"    SMART N2_0.5bar dF_CO2(322 mbar)={f_322_05:.2f} W m^-2 | pressure-adjusted NO-CLOUD={est0_lo:.1f}-{est0_hi:.1f} [+Yan22={esty_lo:.1f}-{esty_hi:.1f}] vs deficit {def274:.2f} -> VIABLE")
+    assert est0_lo > def274 + 5.0
 
     # --------------------------------------------------------------------------
     # PILLAR 3: 2026 SPACE-WEATHER N2O CONTROVERSY RESOLUTION
     # --------------------------------------------------------------------------
-    print("\n" + "-" * 80)
+    print("\n" + "-" * 84)
     print("[3] PILLAR 3: RESOLUTION OF THE 2026 SPACE-WEATHER N2O CONTROVERSY")
-    print("-" * 80)
+    print("-" * 84)
 
-    # 3A. Biasiotti et al. (2026, ApJ 996:43, Appendix Eq. A1-A2) Bethe-Bloch CSDA proton penetration
-    print("\n  (3A) Biasiotti et al. (2026, ApJ 996:43) Eq. (A1)-(A2) exact Bethe-Bloch CSDA penetration in N2:")
-    gamma_b, E0_b = 0.1, 60.0  # MeV
+    # 3A. Biasiotti et al. (2026, ApJ 996:43, Appendix Eq. A1-A2) Bethe-Bloch CSDA penetration
+    print("\n  (3A) Biasiotti et al. (2026, ApJ 996:43) Eq. (A1)-(A2) Bethe-Bloch CSDA penetration in N2:")
+    gamma_b, E0_b = 0.1, 60.0
     C_b = 2.21e5 / (10.0 ** gamma_b * math.exp(-10.0 / E0_b))
     K_bb, ZA, me_mev, mp_mev, I_N2 = 0.307075, 0.5, 0.51099895, 938.272088, 82.0e-6
 
@@ -806,8 +942,7 @@ def run_verification():
 
     E_grid = np.geomspace(0.1, 3000.0, 20000)
     inv_S = 1.0 / dEdX_N2(E_grid)
-    dE_seg = np.diff(E_grid)
-    R_grid = np.concatenate([[0.0], np.cumsum(0.5 * (inv_S[:-1] + inv_S[1:]) * dE_seg)])
+    R_grid = np.concatenate([[0.0], np.cumsum(0.5 * (inv_S[:-1] + inv_S[1:]) * np.diff(E_grid))])
     spec_grid = C_b * (E_grid ** gamma_b) * np.exp(-E_grid / E0_b)
     E_flux_tot = float(np.trapezoid(E_grid * spec_grid, E_grid))
 
@@ -822,32 +957,26 @@ def run_verification():
         frac_dep = float(np.trapezoid(E_rem * spec_grid, E_grid)) / E_flux_tot
         bias_fracs[p_hPa] = (Es, frac_carry, frac_dep)
         print(f"    p={p_hPa:5.1f} hPa (X={X_gcm2:6.2f} g cm^-2): E_s={Es:5.1f} MeV | "
-              f"E>E_s carries {100*frac_carry:5.2f}% | exact deposited below p = {100*frac_dep:5.2f}%")
+              f"E>E_s carries {100*frac_carry:5.2f}% | deposited below p = {100*frac_dep:5.2f}%")
 
-    assert abs(bias_fracs[1.0][0] - 30.4) < 0.5
-    assert abs(100.0 * bias_fracs[1.0][2] - 82.3) < 0.5
-    assert abs(100.0 * bias_fracs[10.0][2] - 31.9) < 0.5
-    assert abs(100.0 * bias_fracs[50.0][2] - 2.66) < 0.15
+    assert abs(bias_fracs[1.0][0] - 30.4) < 0.5 and abs(100.0 * bias_fracs[1.0][2] - 82.3) < 0.5
+    assert abs(100.0 * bias_fracs[10.0][2] - 31.9) < 0.5 and abs(100.0 * bias_fracs[50.0][2] - 2.66) < 0.15
     assert 100.0 * bias_fracs[100.0][2] < 0.30
 
     # 3B. Kobayashi et al. (2026, arXiv:2603.18206) quantitative audit
     print("\n  (3B) Kobayashi et al. (2026, arXiv:2603.18206) mass-balance, unit, power & age-scaling audit:")
-    Phi_kob = 0.02  # mol m^-2 yr^-1 (Sec 2.1, p. 6)
-    tau_lo, tau_hi = 20.0, 40.0  # yr (Sec 3, p. 10)
-    g0 = 9.80665
-    mu_90_10 = 0.90 * 0.0280134 + 0.10 * 0.0440095
+    Phi_kob, tau_lo, tau_hi, g0 = 0.02, 20.0, 40.0, 9.80665
+    mu_90_10 = 0.90 * (MU_N2 * 1e-3) + 0.10 * (MU_CO2 * 1e-3)
     N_col_1b = 1.0e5 / (mu_90_10 * g0)
     x_ss_lo_1b = (Phi_kob * tau_lo) / N_col_1b * 1e6
     x_ss_hi_1b = (Phi_kob * tau_hi) / N_col_1b * 1e6
-    mu_99_1 = 0.99 * 0.0280134 + 0.01 * 0.0440095
+    mu_99_1 = 0.99 * (MU_N2 * 1e-3) + 0.01 * (MU_CO2 * 1e-3)
     N_col_99_1 = 1.0e5 / (mu_99_1 * g0)
     x_ss_lo_99 = (Phi_kob * tau_lo) / N_col_99_1 * 1e6
     x_ss_hi_99 = (Phi_kob * tau_hi) / N_col_99_1 * 1e6
-    overest_min = 100.0 / x_ss_hi_1b
-    overest_max = 400.0 / x_ss_lo_1b
+    overest_min, overest_max = 100.0 / x_ss_hi_1b, 400.0 / x_ss_lo_1b
     print(f"    Column N_col (1 bar, 90%N2/10%CO2) = {N_col_1b:.4e} mol m^-2")
-    print(f"    Global steady-state N2O = Phi*tau/N_col = {x_ss_lo_1b:.2f}-{x_ss_hi_1b:.2f} ppmv "
-          f"(99%N2/1%CO2: {x_ss_lo_99:.2f}-{x_ss_hi_99:.2f} ppmv)")
+    print(f"    Global steady-state N2O = Phi*tau/N_col = {x_ss_lo_1b:.2f}-{x_ss_hi_1b:.2f} ppmv (99%N2/1%CO2: {x_ss_lo_99:.2f}-{x_ss_hi_99:.2f} ppmv)")
     print(f"    ROCKE-3D prescribed 100-400 ppmv exceeds steady state by {overest_min:.1f}x - {overest_max:.1f}x")
 
     f_kob_lo_raw = n2o_raw_forcing("N2_1bar", x_ss_lo_1b * 1e-6, by="x_dry", cld="BG14")
@@ -858,53 +987,43 @@ def run_verification():
           f"raw={f_kob_lo_raw:.2f}-{f_kob_hi_raw:.2f} | w/1% CO2 (-33%)={f_kob_lo_co2:.2f}-{f_kob_hi_co2:.2f} | "
           f"w/CO2+CH4 (-65%)={f_kob_lo_both:.2f}-{f_kob_hi_both:.2f} W m^-2")
 
-    eV_J = 1.602176634e-19
-    N_A = 6.02214076e23
-    yr_s = 3.15576e7
-    G_from_p6 = 0.4 / (100.0 * eV_J)
-    G_from_p12 = 8.0e12
+    eV_J, N_A, yr_s = 1.602176634e-19, 6.02214076e23, 3.15576e7
+    G_from_p6, G_from_p12 = 0.4 / (100.0 * eV_J), 8.0e12
     G_ratio = G_from_p6 / G_from_p12
-    print(f"    Internal G-value inconsistency: p.6 G=0.4/100eV = {G_from_p6:.4e} mol/J vs p.12 {G_from_p12:.1e} mol/J -> ratio = {G_ratio:.1f}x")
-
     P_dep_kob = (Phi_kob * N_A) / (G_from_p6 * yr_s)
     A_earth = 4.0 * math.pi * (6.371e6 ** 2)
     P_sep_pan = (1.6e16 * 100.0) / (A_earth * yr_s)
     power_ratio_imp = P_dep_kob / P_sep_pan
     power_ratio_conn = P_dep_kob / (3.0 * P_sep_pan)
     power_ratio_deep_30 = P_dep_kob / (0.15 * P_sep_pan)
-    print(f"    Required deposited SEP power: {P_dep_kob:.4e} W m^-2 vs Panasenco 3.9 Ga {P_sep_pan:.4e} W m^-2 -> "
-          f"{power_ratio_imp:.1f}x (impact), {power_ratio_conn:.1f}x (3x conn), {power_ratio_deep_30:.0f}x (deep Eb=30 MeV)")
-
     age_ratio = 768.0 / 125.0
     decay_25, decay_30, decay_35 = age_ratio ** 2.5, age_ratio ** 3.0, age_ratio ** 3.5
+    print(f"    Internal G-value inconsistency: p.6 G=0.4/100eV = {G_from_p6:.4e} mol/J vs p.12 {G_from_p12:.1e} mol/J -> ratio = {G_ratio:.1f}x")
+    print(f"    Required deposited SEP power: {P_dep_kob:.4e} W m^-2 vs Panasenco 3.9 Ga {P_sep_pan:.4e} W m^-2 -> "
+          f"{power_ratio_imp:.1f}x (impact), {power_ratio_conn:.1f}x (3x conn), {power_ratio_deep_30:.0f}x (deep Eb=30 MeV)")
     print(f"    Age-scaling omission (125 -> 768 Myr, t^(-3+/-0.5)): factor {decay_25:.1f}x - {decay_35:.1f}x (nominal t^-3: {decay_30:.1f}x)")
 
     assert abs(x_ss_lo_1b - 1.16) < 0.02 and abs(x_ss_hi_1b - 2.32) < 0.02
     assert 42.5 < overest_min < 43.5 and 343.0 < overest_max < 346.0
-    assert abs(G_ratio - 3120.8) < 2.0
-    assert abs(power_ratio_imp - 153.8) < 1.0
-    assert abs(decay_30 - 231.9) < 1.0
+    assert abs(G_ratio - 3120.8) < 2.0 and abs(power_ratio_imp - 153.8) < 1.0 and abs(decay_30 - 231.9) < 1.0
     assert f_kob_hi_co2 < 4.5
 
-    # 3C. Panasenco (2026, arXiv:2610.08758, Sec 7.3 & Table 1) fractal-haze N2O audit
-    print("\n  (3C) Panasenco (2026, Sec. 7.3 & Table 1) fractal-haze N2O audit vs exact SMART + BG14 Fig. 12 overlap:")
+    # 3C. Panasenco (2026, arXiv:2610.08758, Sec 7.3) fractal-haze N2O audit
+    print("\n  (3C) Panasenco (2026, Sec. 7.3) fractal-haze N2O audit vs SMART + BG14 Fig. 12 overlap:")
     M0_ppb, Mbg_ppb, cN_pan, kh_pan, R_frac = 4.0, 0.3, 0.3, 15.0, 15.0
 
     def eval_panasenco_point(pdir, f_tau, by="x_dry", cld="BG14"):
         M_ppb = M0_ppb * f_tau
         val = M_ppb * 1e-9 if by == "x_dry" else 4.0e-9 * f_tau
         df_raw = n2o_raw_forcing(pdir, val, by=by, cld=cld)
-        df_co2 = 0.67 * df_raw    # BG14 Fig. 12: -33% with 1% CO2
-        df_both = 0.35 * df_raw   # BG14 Fig. 12: -65% with 1% CO2 + 100 ppm CH4
+        df_co2, df_both = 0.67 * df_raw, 0.35 * df_raw
         tau_uv = math.log(f_tau)
         haze = -kh_pan * (1.0 - math.exp(-tau_uv / R_frac))
         pan = cN_pan * (math.sqrt(M_ppb) - math.sqrt(Mbg_ppb))
         Rc_co2 = -tau_uv / math.log(1.0 - df_co2 / kh_pan) if df_co2 < kh_pan else 0.0
         Rc_both = -tau_uv / math.log(1.0 - df_both / kh_pan) if df_both < kh_pan else 0.0
-        return dict(M_ppb=M_ppb, tau_uv=tau_uv, haze=haze, pan=pan,
-                    raw=df_raw, co2=df_co2, both=df_both,
-                    net_pan=pan + haze, net_raw=df_raw + haze,
-                    net_co2=df_co2 + haze, net_both=df_both + haze,
+        return dict(M_ppb=M_ppb, tau_uv=tau_uv, haze=haze, pan=pan, raw=df_raw, co2=df_co2, both=df_both,
+                    net_pan=pan + haze, net_raw=df_raw + haze, net_co2=df_co2 + haze, net_both=df_both + haze,
                     Rc_co2=Rc_co2, Rc_both=Rc_both)
 
     for cld in ("BG14", "ISCCP"):
@@ -918,18 +1037,16 @@ def run_verification():
 
     p1ppm_bg = eval_panasenco_point("N2_1bar", 250, by="x_dry", cld="BG14")
     p1ppm_is = eval_panasenco_point("N2_1bar", 250, by="x_dry", cld="ISCCP")
-    assert abs(p1ppm_bg["pan"] - 9.32) < 0.02
-    assert abs(p1ppm_bg["haze"] - (-4.62)) < 0.02
-    assert abs(p1ppm_bg["net_pan"] - 4.70) < 0.02
+    assert abs(p1ppm_bg["pan"] - 9.32) < 0.02 and abs(p1ppm_bg["haze"] - (-4.62)) < 0.02 and abs(p1ppm_bg["net_pan"] - 4.70) < 0.02
     assert p1ppm_bg["net_raw"] < 0.0 and p1ppm_is["net_raw"] < 0.0
-    assert abs(p1ppm_bg["net_co2"] - (-1.90)) < 0.05
-    assert abs(p1ppm_bg["net_both"] - (-3.20)) < 0.05
+    assert abs(p1ppm_bg["net_co2"] - (-1.88)) < 0.05 and abs(p1ppm_bg["net_both"] - (-3.19)) < 0.05
     assert p1ppm_bg["Rc_both"] > 50.0 and p1ppm_is["Rc_both"] > 50.0
 
     f_grid_1b = np.geomspace(2.0, 2430.0, 400)
     max_net_both_1b_bg = max(eval_panasenco_point("N2_1bar", f, "x_dry", "BG14")["net_both"] for f in f_grid_1b)
     max_net_both_1b_is = max(eval_panasenco_point("N2_1bar", f, "x_dry", "ISCCP")["net_both"] for f in f_grid_1b)
     min_Rc_both_1b_bg = min(eval_panasenco_point("N2_1bar", f, "x_dry", "BG14")["Rc_both"] for f in f_grid_1b)
+    min_Rc_both_1b_is = min(eval_panasenco_point("N2_1bar", f, "x_dry", "ISCCP")["Rc_both"] for f in f_grid_1b)
     f_crit_co2_1b = brentq(lambda f: eval_panasenco_point("N2_1bar", f, "x_dry", "BG14")["net_co2"], 10.0, 2400.0)
     M_crit_co2_1b = M0_ppb * f_crit_co2_1b
 
@@ -942,7 +1059,7 @@ def run_verification():
 
     print(f"\n    Dense grid sweep [f_tau in 2..2430 (8 ppb..9.72 ppm)] at 1 bar N2 (CO2+CH4 -65% overlap):")
     print(f"      max net forcing = {max_net_both_1b_bg:+.2f} W m^-2 (BG14), {max_net_both_1b_is:+.2f} W m^-2 (ISCCP) -> STRICTLY NEGATIVE EVERYWHERE")
-    print(f"      min R_crit across entire grid = {min_Rc_both_1b_bg:.1f} (> ideal fractal R=15)")
+    print(f"      min R_crit across entire grid = {min_Rc_both_1b_bg:.1f} (BG14), {min_Rc_both_1b_is:.1f} (ISCCP) (> ideal fractal R=15)")
     print(f"      CO2-only (-33%, zero CH4) break-even at 1 bar requires f_tau={f_crit_co2_1b:.0f} (M={M_crit_co2_1b/1e3:.2f} ppm, tau_UV={math.log(f_crit_co2_1b):.2f})")
     print(f"    0.5 bar N2 (CO2+CH4 -65% overlap, f_tau up to 2500):")
     print(f"      Case A (fixed M <= 10 ppm): max net = {max_net_both_05A:+.2f} W m^-2 (STRICTLY NEGATIVE)")
@@ -951,14 +1068,12 @@ def run_verification():
 
     assert max_net_both_1b_bg < -0.5 and max_net_both_1b_is < -0.5
     assert max(eval_panasenco_point("N2_1bar", f, "x_dry", "BG14")["net_both"] for f in np.geomspace(25.0, 2430.0, 200)) < -1.4
-    assert min_Rc_both_1b_bg > 20.0
-    assert M_crit_co2_1b > 3300.0
-    assert max_net_both_05A < -0.5 and max_net_both_05B < -0.5
-    assert min_Rc_both_05B > 30.0
+    assert min_Rc_both_1b_bg > 20.0 and M_crit_co2_1b > 3300.0
+    assert max_net_both_05A < -0.5 and max_net_both_05B < -0.5 and min_Rc_both_05B > 30.0
 
-    print("\n" + "=" * 80)
+    print("\n" + "=" * 84)
     print("ALL VERIFICATION ASSERTIONS PASSED (EXIT 0)")
-    print("=" * 80)
+    print("=" * 84)
 
 
 if __name__ == "__main__":

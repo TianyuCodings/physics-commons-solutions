@@ -10,7 +10,7 @@ Mott-Bethe Carbon: f_e(0)=2.493 A, sigma_el,C(300 keV)=4.017e-3 A^2, sigma_el,C(
 100 kDa protein (rho=1.35 g/cm^3): V_p=123003 A^3, D_p=6.17 nm, n_heavy=0.05717 /A^3 (17.49 A^3/heavy atom), IASA V0_prot=7.84 V, V0_ice=4.51 V
 
 ===============================================================================================
-PART 2: EXACT FINITE-DIMENSIONAL VERIFICATION OF THEOREMS 1, 2, 3, AND 3b
+PART 2: EXACT FINITE-DIMENSIONAL VERIFICATION OF THEOREMS 1, 2, 3, 3b & APERTURE RECURRENCE
 ===============================================================================================
 Theorem 1 (1-pass adaptive comb, K=3): min eig(D - F_Q) = 1.9693e+00 >= 0  [PASS]
 Theorem 1 (4-pass adaptive comb, K=3): min eig(D - F_Q) = 2.1788e+01 >= 0  [PASS]
@@ -21,6 +21,7 @@ Theorem 2 (Cauchy-Schwarz global-budget adaptivity inside 100 kDa sphere in 20 n
 Theorem 3 (M=8 lattice, k=2): H_ana ||beta||=1.98e-15, mean(alpha)=17.253212 == exact 17.253212 (nullspace L-BFGS-B: 17.253212, ||beta||=1.42e-15, diff=+3.55e-14)  [PASS]
 Theorem 3 (2-electron entangled probe on M=4 ring): exact F_Q = 15.0002 <= bound 243.9850  [PASS]
 Theorem 3b (phase-amplitude orthogonality): F(phase)=0.947368, F(amp)=5.555556, F(both)=6.502924, diff=1.66e-10  [PASS]
+Physical momentum-aperture recurrence (2D 6x6 brute-force SLD QFI, disk/3-win/passive): diff < 1e-7  [PASS]
 
 ===============================================================================================
 PART 3: CALIBRATED EXTENDED-DRUDE ELF & LENZ INELASTIC DECOHERENCE KERNEL
@@ -39,16 +40,31 @@ Harmonic-mean decoherence fraction f_H(k) = H_w(k)/gamma at 300 keV:
    1.0   6.283 |     0.0216     0.0280     0.0469     0.0201 |     35.74x
 
 ===============================================================================================
-PART 4: CONSTRUCTIVE PASSIVE & MOMENTUM-HERALDED MULTI-PASS RECORDED-INELASTIC PROTOCOLS
+PART 4: CONSTRUCTIVE PASSIVE MULTI-PASS & EXACT PHYSICAL INTRACAVITY APERTURE ANALYSIS
 ===============================================================================================
 Normal incidence (20 nm ice + 6.17 nm protein, 300 keV): tau=0.0872, eta=0.9165, 1-eta=0.0835
   Ideal ZPC M = 0.916 | Wildfeuer MP (m=18) M = 7.11 (0.648 of Koppell) | Koppell QL M = 10.97
 
-  d(A) | Koppell |    Pass-MP (m, gain) |     Herald-MP (m, q_c, gain) | Rec-UB(Ei) | Rec-UB(Er) | UB/Kopp
-   3.0 |   10.97 |  21.40 (m= 58, 1.95x) |  32.95 (m= 80, 0.70k, 3.00x) |      61.60 |      78.02 |   7.11x
-   2.5 |   10.97 |  25.77 (m= 70, 2.35x) |  38.60 (m= 96, 0.70k, 3.52x) |      73.61 |      97.79 |   8.91x
-   2.0 |   10.97 |  32.33 (m= 88, 2.95x) |  47.02 (m=116, 0.70k, 4.29x) |      93.85 |     133.92 |  12.21x
-   1.5 |   10.97 |  43.38 (m=118, 3.95x) |  61.66 (m=160, 0.70k, 5.62x) |     133.88 |     215.67 |  19.66x
+Constructive passive recorded-inelastic multi-pass protocol (wavevector-agnostic, no intracavity aperture):
+  d(A) | Koppell |   Pass-ZPC(m, gain) |   Pass-SLD (m, gain) | Rec-UB(Ei) | Rec-UB(Er) | UB/Kopp
+   3.0 |   10.97 | 11.55 (m=31, 1.05x) |  21.40 (m= 58, 1.95x) |      61.60 |      78.02 |   7.11x
+   2.5 |   10.97 | 13.58 (m=36, 1.24x) |  25.77 (m= 70, 2.35x) |      73.61 |      97.79 |   8.91x
+   2.0 |   10.97 | 16.68 (m=44, 1.52x) |  32.33 (m= 88, 2.95x) |      93.85 |     133.92 |  12.21x
+   1.5 |   10.97 | 22.18 (m=57, 2.02x) |  43.39 (m=116, 3.96x) |     133.88 |     215.67 |  19.66x
+
+Physical intracavity momentum-aperture audit (acting on TOTAL transverse momentum p after every pass):
+  d(A) | Passive | Disk |p|<=0.70k | Wide Disk 2.2k |   Disk+Ring (iso) |   3-Win 0,+-k (1k) |   QND p mod k (1k)
+   3.0 |   21.40 |          0.0573 |  21.04 (m= 54) |  18.79 (m=47, <Pass) |  21.92 (m=54, 0.45k) |  25.05 (m= 66, 2.28x)
+   2.5 |   25.77 |          0.0488 |  24.81 (m= 63) |  21.12 (m=53, <Pass) |  25.17 (m=62, 0.45k) |  29.91 (m= 80, 2.73x)
+   2.0 |   32.33 |          0.0581 |  30.67 (m= 78) |  25.06 (m=61, <Pass) |  30.04 (m=73, 0.45k) |  37.81 (m=102, 3.45x)
+   1.5 |   43.39 |          0.0781 |  41.16 (m=103) |  32.20 (m=76, <Pass) |  38.38 (m=91, 0.45k) |  53.03 (m=146, 4.83x)
+
+Wavevector-agnostic intracavity cumulative energy-loss slit (Delta E_tot <= E_cut, commutes with U_phi for all k;
+  same-grid passive ref: d=3.0A M=21.36, d=2.0A M=32.26):
+  E_cut =     5 eV: d=3.0A M= 7.11 (m=18), d=2.0A M= 7.11 (m=18)
+  E_cut =    80 eV: d=3.0A M=17.37 (m=38), d=2.0A M=19.71 (m=38)
+  E_cut =   200 eV: d=3.0A M=21.41 (m=56), d=2.0A M=28.86 (m=64)
+  E_cut =   300 eV: d=3.0A M=21.34 (m=60), d=2.0A M=31.04 (m=78)
 
 ===============================================================================================
 PART 5: SINGLE-COPY 3D ATOMIC-RESOLUTION BOUNDS (SNR_3D, FSC_1/2, 1-ATOM SNR, LOC QCRB, BITS)
@@ -203,4 +219,4 @@ Energy-optimum reversal (20 nm ice + 100 kDa protein, Peet et al. 100/300 ratios
   Koppell QL:            SNR(100 keV) / SNR(300 keV) = 0.794 (-20.6% -> 300 keV WINS by 1.26x!)
   Recorded-Inelastic QL: SNR(100 keV) / SNR(300 keV) = 0.772 (-22.8% -> 300 keV WINS by 1.29x!)
 
-ALL VERIFICATION CHECKS PASSED in 10.20s.
+ALL VERIFICATION CHECKS PASSED in 18.91s.

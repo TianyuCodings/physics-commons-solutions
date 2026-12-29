@@ -1,5 +1,5 @@
 ==============================================================================
-PART 1 (THEOREM 1): 100-DIGIT EXACT N=1 SUGRA KÄHLER VERIFICATION
+PART 1 (THEOREM 1): 100-DIGIT N=1 SUGRA FORMULA & TWO-TERM INTERFERENCE
 ==============================================================================
   [Z0=0] Holomorphic X^5 Y (cK=1)          : dV=+5.732177e+00 GeV^4, rel_err=3.29e-15
   [Z0=0] Holomorphic X^5 Y (cZ=1, |Z|^2)   : dV=-1.674788e+00 GeV^4, rel_err=2.25e-15
@@ -10,60 +10,79 @@ PART 1 (THEOREM 1): 100-DIGIT EXACT N=1 SUGRA KÄHLER VERIFICATION
   [Polonyi cK=1, cZ=0  ]: dV=+6.464304e+00 GeV^4, rel_err=4.26e-15, Z-backreact=3.67e-20
   [Polonyi cK=0, cZ=1  ]: dV=-4.991290e+00 GeV^4, rel_err=5.78e-15, Z-backreact=3.66e-20
   [Polonyi cK=1, cZ=0.5]: dV=+3.968659e+00 GeV^4, rel_err=3.31e-15, Z-backreact=3.69e-20
-  Linear-independence determinants (cK vs cZ): det(Z0=0)=6, det(Polonyi)=0.928203 != 0  [PASS]
+  UV-coupling determinants (cK vs cZ): det(Z0=0)=6, det(Polonyi)=0.928203 != 0  [PASS]
+  [1C] Exact complex-phase two-term interference & D_X W = D_Y W = 0 cancellation:
+       B_II X^5 Y (Thm 2)  : constructive/generic rel_err<1e-14, destructive |dV/dV1|<1e-27  [PASS]
+       B_II X^6   (Cor 3a) : constructive/generic rel_err<1e-14, destructive |dV/dV1|<1e-27  [PASS]
+       B_IV X^4 Y^2 (Thm 2): constructive/generic rel_err<1e-14, destructive |dV/dV1|<1e-27  [PASS]
+       B_IV X^6   (Cor 3a) : constructive/generic rel_err<1e-14, destructive |dV/dV1|<1e-27  [PASS]
+       Polonyi at D_X W=D_Y W=0: |dV(cK)/dV1|=3.34e-16, dV(cZ)=+2.7634e+00 GeV^4 (matches 3-2*sqrt(3) to <1e-14)  [PASS]
+  [1D] Superpotential two-term formula 2 Re[m32^*((p-3)-p*rho21*e^{i phi}) dW] verified for W0^2 X^2 & Y^12 (<1e-13)  [PASS]
 
 ==============================================================================
-PART 2 (THEOREM 2): UNIVERSAL SU(5) Z_M^R NO-GO, SHARP BOUNDS & 54-MODEL AUDIT
+PART 2 (THEOREM 2): SU(5) Z_M^R NO-GO, PHASE-CONDITIONED BOUNDS & 54-MODEL AUDIT
 ==============================================================================
   [2A] SU(5) identity A2 - A3 = R(Hu Hd) - 4r (mod M) verified for M = 3..200  [PASS]
   [2B-i] Exact X^3 Y Hessian det(H) = 48(9u^4+(1+3r^2)u^2-r^2) and V_stat = 2u(r^2-u^2)  [PASS]
   [2B-ii] Exact X^2 Y^2 Hessian det(H) = 16r^2(64u^4 r^2-(4u^2-1)^2) and V_stat = ur^2(1-4u^2)  [PASS]
-  [2B-iii] 2.2M-point adversarial stress test (incl. 200k near m_X=0): ZERO violations!
-           B_I   local  min F2/mY     = 5.86400 (> 2*sqrt(6)=4.89898)
-           B_I   global min F2/mY     = 9.81316 (>= 4*sqrt(6)=9.79796)
-           B_II  ALL    min F2/|mX|   = 0.57735 (>= 1/sqrt(3)=0.57735)
-           B_II  glob+  min F2/mX     = 2.61497 (>= 2*sqrt(15)/3=2.58199)
-           B_III global min F2/rhs    = 1.00040 (>= 1.00000)
-           B_IV  global min F2/mX     = 2.09174 (> 2.00000)
-  [2C] Z_24^R hyCCK/GSPQ benchmark (m32=10 TeV, Af=-35.5 TeV, lam=0.036):
-       vX=1.0068e+11, vY=5.8128e+10 GeV, mu=149.86 GeV, V_min=+3.244e+29 GeV^4 (>0 metastable)
-       O_K=X^5Y: dV1=10.2631, dV2=7.4000, dVZ=5.1315 GeV^4
-       Delta theta_1=2.106e+05, Delta theta_2=1.518e+05, combined=3.624e+05, Level-II W0^2X^2=1.232e+20
-       Floor B_I   (2 TeV, mu=100, lam=1): dt1=3.503e-01, dt2(loc)>2.022e-01, dt2(glob)>=3.503e-01, m32_max=33.79 MeV
-       Floor B_II  (2 TeV, mu=100, lam=1): dt1=1.168e-01, dt2(loc)>6.741e-02, dt2(glob)>=1.168e-01, m32_max=58.53 MeV
-       Floor B_III (2 TeV, mu=100, lam=1): dt1=1.051e+00, dt2(loc)>6.067e-01, dt2(glob)>=1.051e+00, m32_max=19.51 MeV
-       Floor B_IV  (2 TeV, mu=100, lam=1): dt1=2.022e-01, dt2(loc)>1.168e-01, dt2(glob)>=2.022e-01, m32_max=44.47 MeV
-       B_II general mX!=mY (|mX|=m32=2 TeV, mu=100, lam=1): dt2(ALL)>=1.946e-02, dt2(glob+)>=8.702e-02
+  [2B-iii] Universal equal-mass ratio rho_21, cancellation locus f|Af|=m0^2/|m32|+3|m32|, & m0>|m32| bound  [PASS]
+  [2B-iv] 2.2M-point adversarial F_2 stress test (full-sum bounds for cos(phi_rel)<=0, c_Z=0): ZERO violations!
+          B_I   local  min F2/mY   = 5.86400 (> 2*sqrt(6)=4.89898)
+          B_I   global min F2/mY   = 9.81316 (>= 4*sqrt(6)=9.79796)
+          B_II  ALL    min F2/|mX| = 0.57735 (>= 1/sqrt(3)=0.57735)
+          B_II  glob+  min F2/mX   = 2.61497 (>= 2*sqrt(15)/3=2.58199)
+          B_III global min F2/rhs  = 1.00040 (>= 1.00000)
+          B_IV  global min F2/mX   = 2.09174 (> 2.00000)
+  [2C] Z_24^R hyCCK/GSPQ benchmark (m32=m0=10 TeV, |Af|=35.5 TeV, lam=0.036):
+       vX=1.0068e+11, vY=5.8128e+10 GeV, mu=149.86 GeV, V_min=+3.244e+29 GeV^4 (>0 metastable), rho21=0.721035
+       O_K=X^5Y (c_Z=0): dV1=10.2631, dV2=7.4000 GeV^4 => full two-term range over all phi_rel:
+         [5.874e+04 (phi_rel=0), 3.624e+05 (phi_rel=pi)] |c_K sin delta_tot|
+       Level-II W0^2 X^2/MP^5 exact two-term range over all phi_rel:
+         [3.776e+19 (phi_rel=pi), 2.086e+20 (phi_rel=0)] |c_W2 sin delta_W|
+       Global-min boundary |Af|=40 TeV (u=1/sqrt(3), rho21=1): vX=1.1857e+11 GeV, dt1=5.617e+05 (2.668x GSPQ dt1)
+         Af=-40 TeV (phi_rel=pi): full dt_K=1.123e+06 (3.100x GSPQ constructive)
+         Af=+40 TeV (phi_rel=0) : dV1+dV2=0 (requires eps_cancel<1.78e-16), while M_Z gives 2.809e+05 (Z0=0) / 4.345e+04 (Pol) and W0^2X^2 gives 3.554e+20
+       Conditioned floors (|m32|=m0=2 TeV, |mu|=100 GeV, lam=1; cos(phi_rel)<=0, c_Z=0 or kappa_gen>=1):
+         B_I  : dt_full >= 0.3503 (loc>0.4044, glob>=0.4953, phi=pi glob>=0.7005), m32_max=33.79 MeV/sqrt(kappa), cancel tuning eps<2.86e-10
+         B_II : dt_full >= 0.1168 (loc>0.1348, glob>=0.1651, phi=pi glob>=0.2335), m32_max=58.53 MeV/sqrt(kappa), cancel tuning eps<8.57e-10
+         B_III: dt_full >= 1.0508 (loc>1.2133, glob>=1.4860, phi=pi glob>=2.1016), m32_max=19.51 MeV/sqrt(kappa), cancel tuning eps<9.52e-11
+         B_IV : dt_full >= 0.2022 (loc>0.2335, glob>=0.2860, phi=pi glob>=0.4044), m32_max=44.47 MeV/sqrt(kappa), cancel tuning eps<4.95e-10
+         B_II general mX!=mY (|mX|=|m32|=2 TeV, cos(phi_rel)<=0, c_Z=0): dt_full(ALL)>=1.946e-02, dt_full(glob+)>=8.702e-02
   [2D] Complete audit of Baer et al. (2505.09785 Table IV): 54 models {'B_I': 7, 'B_II': 10, 'B_III': 21, 'B_IV': 16}
-       ALL 54/54 satisfy pK_hol<=6, D_eff_I<=10, D_eff_II<=8; 33/54 allow deg<=3 PQ-violating W; only 4/54 had pW=10  [PASS]
+       ALL 54/54 satisfy pK_hol<=6, D_eff_I<=10, D_eff_II<=8; 33/54 allow deg<=3 PQ-violating W; 4/54 have pW=10  [PASS]
 
 ==============================================================================
 PART 3 (THEOREM 3): 't HOOFT INSTANTON KÄHLER NO-GO & LITERATURE AUDIT
 ==============================================================================
-  [3A] Pure-MSSM rho_GS=0 universal bound: Delta theta(1 TeV, 100 GeV, lam=1) = 0.1517, m32_max = 25.68 MeV  [PASS]
-  [3B] 2106.14964 Table 3.6 (32 rows): drop_I=31/32, drop_II=32/32, DI>=12=5/32, DII>=12=4/32, DII>=12+p-safe=3/32, DII>=14=0/32  [PASS]
+  [3A] Pure-MSSM rho_GS=0 (M_inst = O_mu^3, conditioned on cos(phi_rel)<=0, c_Z=0 or kappa_gen>=1):
+       Delta theta_1(1 TeV, 100 GeV, lam=1) = 0.1517, m32_max = 25.68 MeV/sqrt(kappa_gen)
+       At lam=4pi: Delta theta_1 = 7.643e-05; cancellation escape requires kappa_gen < 6.59e-10 (lam=1) or < 1.31e-06 (lam=4pi)  [PASS]
+  [3B] 2106.14964 Table 3.6 (32 rows, all branches): drop_I=31/32, drop_II=32/32, DI>=12=5/32, DII>=12=4/32, DII>=12+p-safe=3/32, DII>=14=0/32  [PASS]
   [3C] 2106.14964 Table 3.7 (22 rho_GS=0 rows): M_inst verified on all 22; DI>=12=5/22, DII>=12=5/22, DII>=14=0/22  [PASS]
   [3D] 2106.14964 Table 2.2 (all 27 N_DW=1 models, rho_GS=0): deg(M_inst)={1: 16, 3: 11} (all D_eff_I <= 7)  [PASS]
   [3E] MBGW Z_22 (hep-ph/0212339 Table 3): pW=pK=11 (Deff=13), but A1=14 != 5*A3=16 (mod 22 & mod 11)  [PASS]
 
 ==============================================================================
-PART 4 (THEOREM 4): ANOMALY REDUCTION & EXHAUSTIVE CLASSIFICATION (n <= 150)
+PART 4 (THEOREM 4): Z_36 KÄHLER/PROTON ANALYSIS & EXHAUSTIVE CLASSIFICATION
 ==============================================================================
-  [4A] Modular-torsion obstruction (gcd(6,n)=1 => D_eff_II<=12, and DI<=11 for B_I,B_IV) verified n<100  [PASS]
-  [4B] Exhaustive primitive GUT-normalized scan (non-R, 4 <= n <= 150):
-       B_I  : n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (None, None, None, None, None)
-       B_II : n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (None, None, None, None, None)
-       B_III: n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (36, 36, 36, 36, 36)
-       B_IV : n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (None, None, None, None, None)
-  [4B] Exhaustive primitive GUT-normalized scan (R, 4 <= n <= 150):
-       B_I  : n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (38, 44, 50, 75, 75)
-       B_II : n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (32, 40, 40, 76, 76)
-       B_III: n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (39, 44, 44, 76, 76)
-       B_IV : n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (44, 50, 50, 92, 92)
-  [4C] Detailed verification of Z_36 (B_III, flip=1) and minimal Z_n^R winners (incl. Higgs-coupled PQ-viol. W,K):
-       Z_36 B_III m=0 (Hu=26, Hd=16, L=28, Nc=18): W_RPV={'LH_u': 6, 'LLE': 4, 'LQD': 4, 'UDD': 6, 'QQQL': 8, 'UUDE': 4}, K(LHu)=6, K_PQV(HuHd)=10
-       Z_36 B_III m=1 (Hu= 2, Hd= 4, L=16, Nc=18): W_RPV={'LH_u': 6, 'LLE': 4, 'LQD': 4, 'UDD': 10, 'QQQL': 8, 'UUDE': 4}, K(LHu)=6, K_PQV(HuHd)=10
-       Z_36 B_III m=2 (Hu=14, Hd=28, L= 4, Nc=18): W_RPV={'LH_u': 6, 'LLE': 4, 'LQD': 4, 'UDD': 2, 'QQQL': 4, 'UUDE': 8}, K(LHu)=6, K_PQV(HuHd)=10
+  [4A] Modular-torsion obstruction (gcd(6,n)=1 => D_eff_II<=12, DI<=11 for B_I,B_IV) verified n<100  [PASS]
+  [4B-i] Bhattiprolu-Martin (2106.14964 Table 3.3) non-R Z_36 base models under Kähler+SUGRA:
+         B_III Z_36 (X=1, Y=33): pW=12, pK_nh=12, DI=14, DII=14 (W0-immune, survives!)
+         B_IV  Z_36 (X=3, Y=15): pW=8, pK_nh=6, DI=10, DII=10 (deg-6 K: X*^5 Y etc., fails D_eff>=12!)
+  [4B-ii] Exhaustive primitive GUT-normalized scan (non-R, 4 <= n <= 150):
+          B_I  : n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (None, None, None, None, None)
+          B_II : n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (None, None, None, None, None)
+          B_III: n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (36, 36, 36, 36, 36)
+          B_IV : n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (None, None, None, None, None)
+  [4B-ii] Exhaustive primitive GUT-normalized scan (R, 4 <= n <= 150):
+          B_I  : n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (38, 44, 50, 75, 75)
+          B_II : n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (32, 40, 40, 76, 76)
+          B_III: n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (39, 44, 44, 76, 76)
+          B_IV : n_min(DI>=12, DII>=12, DII>=12+p, DII>=14, DII>=14+p) = (44, 50, 50, 92, 92)
+  [4C] Proton/RPV & Higgs-Kähler verification for B_III Z_36 (m=0,1,2) & minimal Z_n^R winners:
+       Z_36 B_III m=0 (flip z_Nc=18: Hu=26, Hd=16, L=28): W_RPV={'LH_u': 6, 'LLE': 4, 'LQD': 4, 'UDD': 6, 'QQQL': 8, 'UUDE': 4}, K(LHu)=6, K(LHd*)=4, K_PQV(HuHd)=10
+       Z_36 B_III m=1 (flip z_Nc=18: Hu= 2, Hd= 4, L=16): W_RPV={'LH_u': 6, 'LLE': 4, 'LQD': 4, 'UDD': 10, 'QQQL': 8, 'UUDE': 4}, K(LHu)=6, K(LHd*)=4, K_PQV(HuHd)=10
+       Z_36 B_III m=2 (flip z_Nc=18: Hu=14, Hd=28, L= 4): W_RPV={'LH_u': 6, 'LLE': 4, 'LQD': 4, 'UDD': 2, 'QQQL': 4, 'UUDE': 8}, K(LHu)=6, K(LHd*)=4, K_PQV(HuHd)=10
        DII=12 B_I   Z_50^R (r=1, x=29, y=15, Hu=23, rho=32): pW=14, pK= 8, DI=12, DII=12, K_PQV(HuHd)= 6
        DII=14 B_I   Z_75^R (r=1, x=29, y=65, Hu=23, rho=57): pW=13, pK=11, DI=15, DII=14, K_PQV(HuHd)= 9
        DII=12 B_II  Z_40^R (r=1, x=17, y=31, Hu=33, rho=22): pW=10, pK= 8, DI=12, DII=12, K_PQV(HuHd)= 8
@@ -75,18 +94,19 @@ PART 4 (THEOREM 4): ANOMALY REDUCTION & EXHAUSTIVE CLASSIFICATION (n <= 150)
   [4D] Explicit N_DW = 1 solutions rescued by Green-Schwarz (rho_GS != 0):
        B_I + 10+10bar@Mint (Y QQbar+X UUbar+Y EEbar) Z_45^R (DII=12): rho_GS=28, N_DW=1, pW=13, pK=9, DI=13, DII=12, RPV={'LH_u': 7, 'LLE': 5, 'LQD': 5, 'UDD': 10, 'QQQL': 3, 'UUDE': 3}  [PASS]
        B_I + 10+10bar@Mint (Y QQbar+X UUbar+Y EEbar) Z_75^R (DII=14): rho_GS=48, N_DW=1, pW=13, pK=11, DI=15, DII=14, RPV={'LH_u': 8, 'LLE': 6, 'LQD': 6, 'UDD': 10, 'QQQL': 3, 'UUDE': 5}  [PASS]
-  [4E] Quantitative axion quality vs D_eff (m32=10 TeV, v=1e11 GeV) & Z_36 (B_III, m=1) benchmark:
-       D_eff=10 (K deg 6, Z_24^R)        : dtheta(1e11)=3.50e+05, v_max=2.57e+08 GeV
-       D_eff=12 (W deg 10, Z_40^R B_II)  : dtheta(1e11)=1.41e-09, v_max=7.67e+10 GeV
-       D_eff=12 (K deg 8,  Z_40^R B_II)  : dtheta(1e11)=3.15e-09, v_max=6.50e+10 GeV
-       D_eff=14 (W deg 12, Z_36 B_III)   : dtheta(1e11)=3.68e-24, v_max=1.32e+12 GeV
-       D_eff=16 (K deg 12, Z_36 B_III)   : dtheta(1e11)=2.02e-38, v_max=2.03e+13 GeV
-       D_eff=14 (K deg 10, Z_76^R B_II)  : dtheta(1e11)=8.30e-24, v_max=2.03e+12 GeV
-       Z_36 (B_III, m=1) global-min benchmark (m32=10 TeV, Af=-42 TeV):
+  [4E] Quantitative axion quality vs D_eff (single-term reference, m32=10 TeV, v=1e11 GeV) & Z_36 benchmark:
+       D_eff=10 (K deg 6, Z_24^R)        : dtheta_1(1e11)=3.50e+05, v_max=2.57e+08 GeV
+       D_eff=12 (W deg 10, Z_40^R B_II)  : dtheta_1(1e11)=1.41e-09, v_max=7.67e+10 GeV
+       D_eff=12 (K deg 8,  Z_40^R B_II)  : dtheta_1(1e11)=3.15e-09, v_max=6.50e+10 GeV
+       D_eff=14 (W deg 12, Z_36 B_III)   : dtheta_1(1e11)=3.68e-24, v_max=1.32e+12 GeV
+       D_eff=16 (K deg 12, Z_36 B_III)   : dtheta_1(1e11)=2.02e-38, v_max=2.03e+13 GeV
+       D_eff=14 (K deg 10, Z_76^R B_II)  : dtheta_1(1e11)=8.30e-24, v_max=2.03e+12 GeV
+       Z_36 (B_III, m=1, flip z_Nc=18) global-min benchmark (m32=m0=10 TeV, Af=-42 TeV, rho21=1.0958):
          vX=1.2412e+11, vY=7.1660e+10 GeV, V_min=-2.062e+29 GeV^4 (<0 global), lam_mu(mu=150)=0.0711
-         Delta theta(W: Y^12)=6.75e-26, Delta theta(K: Y^12)=3.70e-40, eps=vX/MP=5.10e-08
-         RPV/p-decay: mu_i(LH_u)~4.27e-26 GeV, lam'_LQD~6.75e-30, lam''_UDD~1.18e-73, kappa_QQQL~4.56e-59, kappa_UUDE~6.75e-30
+         Delta theta(W: Y^12): full(phi=pi)=1.66e-25 [full(phi=0)=3.11e-26, t1=6.75e-26]
+         Delta theta(K: Y^12): full(phi=pi)=7.75e-40 [full(phi=0)=3.54e-41, t1=3.70e-40]
+         RPV/p-decay (eps=vX/MP=5.10e-08): mu_i(LH_u)~4.27e-26 GeV, lam'_LQD~6.75e-30, lam''_UDD~1.18e-73, kappa_QQQL~4.56e-59, kappa_UUDE~6.75e-30
 
 ==============================================================================
-ALL ASSERTIONS PASSED IN 5.42 s  (EXIT CODE 0)
+ALL ASSERTIONS PASSED IN 5.34 s  (EXIT CODE 0)
 ==============================================================================

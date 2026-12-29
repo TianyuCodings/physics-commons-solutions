@@ -1,0 +1,66 @@
+# Revision Summary for PC-000163 (Issue #11857)
+
+This document summarizes every change made in response to the three reviewer requests on [issue #11857](https://github.com/OpenRSI-Foundation/physics-commons/issues/11857), plus additional self-audit corrections verified in [`verify.py`](file:///workspace/submission/PC-000163/verify.py).
+
+---
+
+## Response to Reviewer Request 1: Sumino Coleman–Weinberg "Counterterm-Independent Irreducible" Claim & $\varepsilon_{\Phi 2}^{\text{eff}}$ Shifts (`arXiv:0812.2103` Secs. 4–6)
+
+> **Reviewer request:** *"Please withdraw or redo the Coleman-Weinberg 'counterterm-independent irreducible' result and the eps_Phi2^eff shifts for Sumino's model, because arXiv:0812.2103 (Secs. 4 and 5) has a vacuum that is not real-diagonal and a potential that includes V_PhiX1, and at that vacuum both V_Phi3 and V_PhiX1 have nonzero gradient components along your u_perp direction, so these counterterms do not drop out."*
+
+**Resolution (Withdrawn & Redone at the True Non-Real-Diagonal Vacuum):**
+1. **Complete withdrawal of the "counterterm-independent irreducible" bound:** We removed the erroneous real-diagonal $u_\perp$ theorem (`+5.066e-7 / eps_K1` in $V_{K1}$ and `+2.026e-6 / lam_K` in $V_K$) and the real-diagonal `eps_Phi2^eff` decomposition (`+1.996e-4 / eps_K1` and `+7.986e-4 / lam_K`) from `SOLUTION.md` and `verify.py`.
+2. **Explicit verification of the reviewer's objection (`SOLUTION.md` Sec. 4.1, `verify.py` Module 4a):** We directly construct Sumino's true non-real-diagonal vacuum $\Phi_0 = v_0(T^0 + \sqrt{1-x_0^2}T^2 + x_0 T^8)$ ($8x_0^3 + 4x_0 - \sqrt{2} = 0 \implies x_0 = 0.2997098956$, $\Phi_0 = U_0\mathrm{diag}(v_1,v_2,v_3)U_0^\dagger$) and $X_0 = \mathrm{diag}(-1,+1,\dots,+1)$. Because $T^2$ is purely imaginary, $U_0^T U_0$ swaps $v_1 \leftrightarrow v_3$, giving $V_{\Phi 3}(\Phi(v)) = \varepsilon_{\Phi 3}(2v_1^2 v_3^2 + v_2^4) \neq \varepsilon_{\Phi 3}\sum v_i^4$ alongside $V_{\Phi X1}(\Phi(v), X_0) = -\varepsilon_{\Phi X1} v^2[\frac{5}{12}(\sum v_i)^2 + \frac{1}{9}\sum v_i^2]$. Both gradients have nonzero $u_\perp$ projections ($u_\perp\cdot\nabla_v V_{\Phi 3} = +0.062686$, $u_\perp\cdot\nabla_v V_{\Phi X1} = -0.936975$), so $\{v_0, \nabla_v V_{\Phi 2}, \nabla_v V_{\Phi 3}\}$ and $\{v_0, \nabla_v V_{\Phi 2}, \nabla_v V_{\Phi X1}\}$ each have full rank 3 and counterterm tuning can cancel any 1-loop $V_{\text{CW}}^{\text{gauge}}$ shift to $Q$.
+3. **Rigorous redo at the true vacuum $(\Phi_0, X_0)$ as a fine-tuning / naturalness obstruction (`SOLUTION.md` Secs. 4.2–4.3, `verify.py` Modules 4b–4c):**
+   - We verify the unitary-invariant 9-boson mass spectrum at $\Phi_0$, the exact algebraic identity $\mathrm{Tr}[M_F^4(\Phi)] = \frac{g_F^4}{4}(6\,\mathrm{tr}[(\Phi^\dagger\Phi)^2] + 2[\mathrm{tr}(\Phi^\dagger\Phi)]^2)$, and the 1-loop gauge beta function $\mu\,d\varepsilon_{\Phi 2}/d\mu = +\frac{9}{4}\alpha_F^2 = +1.962\times 10^{-3}$.
+   - We correct a sign typo in `0812.2103` Secs. 4 & 6: fitting the experimental lepton ratios along the Koide circle $\Phi(x)$ requires **positive** $\varepsilon_{\Phi 2}/\varepsilon_{\Phi 3} = +6.420\times 10^{-3}$ (not $-6\times 10^{-3}$).
+   - We evaluate $V_{\text{CW}}^{\text{gauge}}(\Phi; \mu)$ directly inside Sumino's full $(\Phi, X)$ potential and $\mathcal{O}_3^{(\ell)} \propto \bar\psi_L \Phi X_A^T \Phi X_A^T \Sigma_Y \varphi e_R$ (reproducing `0812.2103` Eqs. (4.26) and (6.13) via 4D Hessian minimization + matrix SVD to $< 10^{-5}$). Setting $\varepsilon_{\Phi 2}(\Lambda) = 0$ at $\mu = \Lambda = 17 M_3$ leaves large IR gauge logarithms generating $\varepsilon_{\Phi 2}^{\text{eff,CW}}(x_0; 17M_3) = -5.933\times 10^{-3}$ (opposite sign to $+6.420\times 10^{-3}$, displacing $\delta x = +2.620\times 10^{-3}/\varepsilon_{\Phi 3}$) and $\Delta_{\text{CW}}(\mathcal{O}_3^{(\ell)}; 17M_3) = -2.007\times 10^{-4}/\varepsilon_{K1} - 6.581\times 10^{-4}/\varepsilon_{X1}$ ($4.28\times$ larger than a $\Phi$-only estimate when $\varepsilon_{X1} = \varepsilon_{K1}$), quantitatively refuting `0812.2103` Sec. 5's claim that choosing $\mu = \Lambda$ eliminates EFT radiative corrections without fine-tuning, while explicitly acknowledging that UV matching counterterms and scalar loops can cancel these shifts via fine-tuning.
+
+---
+
+## Response to Reviewer Request 2: Earlier Accepted Submission `#11212` & `Q_MSbar(M_Z)` Discrepancy
+
+> **Reviewer request:** *"Please cite and compare with the earlier accepted Commons submission #11212, which already identifies the fixed-alpha(M_Z) linearisation effect, narrow the novelty claims to what goes beyond it (including an explanation of why its Q_MSbar(M_Z) = 0.66782023 differs from your 0.66782635 by much more than your stated uncertainty), and remove the statement that there are no earlier submissions."*
+
+**Resolution:**
+1. **Removed "None" claim and added full citation & credit to `#11212`:** Added Physics Commons Issue `#11212` (<https://github.com/OpenRSI-Foundation/physics-commons/issues/11212>) to `## Sources` (entry 5), `## Result`, `## Which open part`, and `## Comparison with known results`, giving full credit to `#11212` for already identifying the fixed-$\alpha(M_Z)$ linearized Arason bias in Koide (`1809.00425` Eq. (1.1)) and Xing–Zhang (`hep-ph/0602134` Eq. (9)) (`CALC-03`), as well as its PDG 2026 baseline, PDG 2026 Rivero $K^{-1}(d,s,b)$ update (`993.98 GeV`), Sumino $(3,\bar 3)$ cancellation and 9-channel anomaly audit, Haar/simplex/log-uniform LEE statistics, and scalar-potential no-go theorems.
+2. **Narrowed novelty claims strictly to what goes beyond `#11212`:** Explicitly scoped our new contributions to (i) the UV-finite 2-loop dispersive VP theorem & KNT19 optical-theorem positivity sandwich bounds resolving $Q_{\overline{\text{MS}}}(M_Z)$ vs. both `#11212` and `SMDR`/`AHS25`, (ii) Sumino sequential EFT running, Yang–Mills splitting theorem, and ATLAS Run 2 $ee$ recasting, (iii) the true-vacuum `0812.2103` CW naturalness obstruction & sign-typo correction, and (iv) the four SUSY Koide–Yamashita obstructions.
+3. **Exact 4-term quantitative dissection of the $+6.114\times 10^{-6}$ (`+1.203σ`) discrepancy between our dispersive $Q_{\overline{\text{MS}}}(M_Z) = 0.66782634 \pm 1.4\times 10^{-7}$ and `#11212`'s $0.66782023$ (`SOLUTION.md` Sec. 2.4, `verify.py` Module 2e):**
+   We reproduced `#11212`'s `prove_theorem_1.py` output (`0.6678202284`) to all 10 digits and decomposed $100\%$ of the $+6.1139\times 10^{-6}$ gap:
+   - **`+2.0907e-6` (`+0.411σ`):** Removing `#11212`'s spurious on-shell $-5/6$ subtraction inside $\overline{\text{MS}}$ $\alpha^{-1}(\mu < 1\text{ GeV})$ (`prove_theorem_1.py` line 218, which even shifted $\alpha^{-1}(m_e)$ to $137.213$ and $\alpha^{-1}(m_\mu)$ to $136.081$).
+   - **`+1.5262e-6` (`+0.300σ`):** Removing `#11212`'s wrong-sign net hadronic artifact (combining hadronic-shifted $\alpha^{-1}(m_\tau) = 133.447$ in 1-loop $-\alpha(m_\tau)/\pi$ with lepton-only `n_light["tau"] = 2` at 2-loop, while resetting $\alpha(\mu)$ at $0.30, 0.50\text{ GeV}$ to the lepton-only $<1\text{ GeV}$ branch with a jump $\Delta\alpha^{-1} = -1.275$ at $1\text{ GeV}$), restoring the pure-lepton baseline `0.66782385`.
+   - **`+1.0026e-7` (`+0.020σ`):** Adding 2-loop heavy-lepton decoupling (`89/288 + Delta_2`), Bekavac finite-mass functions, and 3-loop pure-lepton resummation (`0.66782395`).
+   - **`+2.3967e-6` (`+0.472σ`):** Adding the strictly positive certified dispersive HVP contribution (2-loop + 3-loop HVP-lepton VP-chain cross-term), reaching `0.6678263423`.
+
+---
+
+## Response to Reviewer Request 3: Citation & Blanket-Claim Audit (`arXiv:2610.10696` and Every Paper in That List)
+
+> **Reviewer request:** *"Please correct the arXiv:2610.10696 entry (its title is 'A Texture of Leptons for the Koide and Alikhanov relations') and drop the claim that it evaluated Q(M_Z) with the fixed-alpha(M_Z) formula, since it only quotes an approximately 0.2% figure from earlier work; please also check that the same blanket claim holds for each other paper in that list."*
+
+**Resolution:**
+1. **Corrected `arXiv:2610.10696` entry:** Updated title in `## Sources` (entry 10) from the erroneous *"Naturalness of Koide's relation"* to the verified title *"A Texture of Leptons for the Koide and Alikhanov relations"* (A. Strumia), and explicitly noted that Sec. 1 merely quotes *"a relative deviation of about $0.2\%$ at the electroweak scale"* citing Xing & Zhang (`hep-ph/0602134`) without evaluating $Q(M_Z)$ with the fixed-$\alpha(M_Z)$ formula.
+2. **Dropped the blanket claim and audited every single paper in that list directly from its LaTeX source (`SOLUTION.md` `## Comparison with known results`):**
+   - **Direct fixed-$\alpha(M_Z)$ Arason evaluations:** Xing & Zhang (`hep-ph/0602134`, Eqs. 5–6, $\alpha(M_Z)=1/128.89 \implies 0.66792$), Koide & Yamashita (`1203.2028`, Sec. 2, $\alpha(m_Z)=1/127.916 \implies \zeta = 1.752$), and Koide (`1809.00425`, Eq. 1.1 & Eq. 3.1, already flagged by `#11212`).
+   - **Inherited inputs / quoted figures / non-fixed-$\alpha(M_Z)$ papers:** Li & Ma (`hep-ph/0601031`, Table IV takes $m_\ell(M_Z)$ from Fusaoka & Koide 1998); Koide, Sumino & Yamanaka (`1007.4739`, quotes $K(m_Z) = \frac{2}{3}(1.00189\pm 0.00002)$ in Sec. 1); Koide & Yamashita (`1805.09533`) and Koide (`1701.01921`, write the 1-loop Arason form without printing a numerical $Q(M_Z)$); Sumino (`0812.2090`, `0812.2103`, does **not** use fixed $\alpha(M_Z)$—cites Li & Ma / Xing & Zhang for $\approx 0.1\%$ in $Q^{-1/2}$ and explicitly uses $\alpha(m_\tau)$ for $\alpha = \frac{1}{4}\alpha_F$); and Strumia (`2610.10696`, quotes $\sim 0.2\%$ from Xing & Zhang).
+
+---
+
+## Additional Self-Audit Improvements & Old-vs-New Number Comparison
+
+During full verification of the revised `verify.py`, we also caught and fixed three minor issues in the previous submission:
+1. **3-loop QED resummation double-count fix (`verify.py` Module 2d):** Fixed a minor double-counting of the muon self-loop `zm_FM(1.0) * A0^2 = -8.38e-7` inside `d3_resum_me` (`-3.362e-7` $\to$ `+5.299e-7`) and unified 3-loop pure-lepton EFT resummation on both $[M_e, M_\mu]$ and $[M_\mu, M_\tau]$ (`d3_resum_tm`: `+2.193e-6` $\to$ `+2.061e-6`), shifting $Q_{\overline{\text{MS}}}(M_Z)$ by only $-1.06\times 10^{-8}$ (`-0.002σ`, well inside the $\pm 1.4\times 10^{-7}$ error budget).
+2. **Itemized `1203.2028` Table 1 SUSY beta functions (`verify.py` Module 5a):** Replaced the unitemized `(+9.5, +15.5, +11.5)` benchmark (`+39.5σ`, which double-counted $\Phi,\bar\Phi$) with five explicitly itemized representation benchmarks from `1203.2028` Table 1, where adding light $\Phi,\bar\Phi$ ($6$ fundamentals $\to S = +3.0$) to quarks+leptons+minimal $\Psi,\bar\Psi$ gives $b = (+6.5, +12.5, +11.5)$ and shift $+2.494\times 10^{-4}$ (`+32.7σ`).
+3. **ATLAS `arXiv:1903.06248` $ee$-channel precision & unused source removal:** Cited the exact $ee$-channel observed 95% CL bounds from ATLAS Table 1 ($Z'_\psi > 4.1\text{ TeV}$, $Z'_\chi > 4.6\text{ TeV}$, $Z'_{\text{SSM}} > 4.9\text{ TeV}$) alongside the combined $\ell\ell$ limits ($4.5, 4.8, 5.1\text{ TeV}$), and removed unused `arXiv:1807.05406` from `## Sources`.
+
+| Quantity | Previous submission | Revised submission | Reason for change |
+| :--- | :---: | :---: | :--- |
+| $Q_{\overline{\text{MS}}}(M_Z)$ | `0.66782635` | `0.66782634 +/- 1.4e-7` | Fixed `-8.4e-7` `zm_FM(1)` double-count in `d3_resum_me` (`-1.06e-8` in $Q$) |
+| $\bar\alpha_{e\mu}^{-1}$, $\bar\alpha_{\mu\tau}^{-1}$, $(\bar\alpha_{\text{eff}}^{\text{QED}})^{-1}$ | `136.584`, `135.264`, `135.450` | `136.578`, `135.266`, `135.450` | Consistent 3L pure-lepton EFT resummation |
+| Gap `Ours - #11212` (`0.66782023`) | Not reported (`"None"` earlier submissions) | `+6.114e-6` (`+1.203σ`), 100% dissected | Reviewer Request 2 (4-term code-level breakdown in `verify.py`) |
+| Sumino CW "irreducible" $u_\perp$ shift | `+5.066e-7 / eps_K1`, `+2.026e-6 / lam_K` | **Withdrawn** ($u_\perp\cdot\nabla V_{\Phi 3} = +0.063$, $u_\perp\cdot\nabla V_{\Phi X1} = -0.937$) | Reviewer Request 1 (true non-real-diagonal $\Phi_0$ + $V_{\Phi X1}$) |
+| Sumino CW $\mu = 17M_3$ shift | `+1.996e-4 / eps_K1` ($\Phi$-only, real-diag) | $\Delta_{\text{CW}}(\mathcal{O}_3^{(\ell)}) = -2.007\times 10^{-4}/\varepsilon_{K1} - 6.581\times 10^{-4}/\varepsilon_{X1}$; $\varepsilon_{\Phi 2}^{\text{eff,CW}}(x_0) = -5.933\times 10^{-3}$ | Reviewer Request 1 (true $(\Phi_0, X_0)$ vacuum, full $(\Phi, X)$ potential, fine-tuning obstruction only) |
+| `0812.2103` $\varepsilon_{\Phi 2}/\varepsilon_{\Phi 3}$ fit | Quoted `-6e-3` from `0812.2103` | `+6.420e-3` (sign-typo correction!) | Exact minimization along Koide circle $\Phi(x)$ |
+| KY12 Table 1 full light-flavon shift | `+3.010e-4` (`+39.5σ`, `b=(9.5,15.5,11.5)`) | `+2.494e-4` (`+32.7σ`, `b=(6.5,12.5,11.5)`) | Exact itemized `1203.2028` Table 1 count ($\Phi,\bar\Phi \to S = +3.0$) |
+| `arXiv:2610.10696` title & attribution | Erroneous title; blanket fixed-$\alpha(M_Z)$ claim | *"A Texture of Leptons for the Koide and Alikhanov relations"*; paper-by-paper audit | Reviewer Request 3 |
+| ATLAS `1903.06248` $Z'$ limits | Quoted combined $\ell\ell$ (`4.5`, `5.1 TeV`) | Exact $ee$-channel (`4.1`, `4.6`, `4.9 TeV`) + combined $\ell\ell$ (`4.5`, `4.8`, `5.1 TeV`) | Direct Table 1 check (`A_1^1` decays to $e^+e^-$, not $\mu^+\mu^-$) |

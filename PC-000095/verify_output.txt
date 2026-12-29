@@ -1,6 +1,6 @@
-===============================================================================================
+==================================================================================================
 PILLAR 1: GR CONSERVATION THEOREM, BISWAS (2024) & MIRZA (2019) AUDITS, 15-FLYBY BENCHMARK
-===============================================================================================
+==================================================================================================
 
 [1A] Biswas (2024, arXiv:2411.12053) Eqs. (19)-(25) Eigenvalue Truncation & Eq. (30) Audit:
   NEAR      : b=1.2835e-09, A(solid)=6.1514e-16, exact A^2/(2b)=1.4740e-22 | Spurious O(A)/exact = 4.173e+06x (solid) / 5.034e+06x (real Earth MoI) | det error = +1.579e-24
@@ -48,57 +48,60 @@ PILLAR 1: GR CONSERVATION THEOREM, BISWAS (2024) & MIRZA (2019) AUDITS, 15-FLYBY
     Mirza19    : RMSE(15)=2.85, R2(15)=+0.411 | Post-2005(9): RMSE=3.67, max|err|=6.37, chi2=12129.0 | Post-2015(3) RMSE=2.24, SolarOrbiter=-3.82 mm/s
     Biswas24   : RMSE(15)=2.23, R2(15)=+0.640 | Post-2005(9): RMSE=2.82, max|err|=7.04, chi2= 7145.3 | Post-2015(3) RMSE=2.50, SolarOrbiter=-4.29 mm/s
 
-===============================================================================================
+==================================================================================================
 PILLAR 2: RESOLUTION OF JOUANNIC ET AL. (2015) DIRECT-SRP BOUNDARY-VALUE ARTIFACT
-===============================================================================================
+==================================================================================================
   Galileo I  [broadside 23.54 m^2] (T_SOI=28.7 h, dCR=0.019): dr_p= -3.172 m | dVp_speed=+1.8120 (pot=+1.7107) vs true dVp_energy=+0.1014 (dV_inf=+0.1556) | Infl=17.9x | work_err=4.20e-06
   Galileo I  [axial +X   4.52 m^2] (T_SOI=28.7 h, dCR=0.017): dr_p= -0.545 m | dVp_speed=+0.3113 (pot=+0.2939) vs true dVp_energy=+0.0174 (dV_inf=+0.0267) | Infl=17.9x | work_err=2.44e-05
   Galileo II [broadside 23.54 m^2] (T_SOI=28.9 h, dCR=0.030): dr_p= -3.016 m | dVp_speed=+2.0032 (pot=+1.9165) vs true dVp_energy=+0.0867 (dV_inf=+0.1375) | Infl=23.1x | work_err=6.09e-06
   NEAR       [Sun +X    10.41 m^2] (T_SOI=37.5 h, dCR=0.250): dr_p=-75.731 m | dVp_speed=+50.7335 (pot=+49.6174) vs true dVp_energy=+1.1156 (dV_inf=+2.0746) | Infl=45.5x | work_err=6.72e-07
   Trajectory-invariance check (Galileo I 23.54 vs 4.52 m^2): Infl = 17.8790x vs 17.8793x (rel diff = 1.84e-05)
 
-===============================================================================================
-PILLAR 3: 3D SPHERICAL-CAP ALBEDO/IR & THERMODYNAMIC SUBLIMATION ANALYSIS (1990-2026)
-===============================================================================================
+==================================================================================================
+PILLAR 3: UNTESTED ALBEDO-OUTGASSING SCREENING HYPOTHESIS & THERMODYNAMIC FEASIBILITY (1990-2026)
+==================================================================================================
 
-[3A] 32x64 Gauss-Legendre Cap Quadrature vs Exact View Factor (R/r)^2:
-  Numeric = 0.851827227052, Exact = 0.851827227311, Rel err = 3.038e-10
+[3A] 32x64 Gauss-Legendre Cap Quadrature vs Analytical View Factor (R/r)^2:
+  Numeric = 0.851827227052, Analytical = 0.851827227311, Rel err = 3.038e-10
 
 [3B] Sublimation Momentum Amplification Factor A_sub = c * v / L_sub:
   Hertz-Knudsen (250 K, v_eff=425.7 m/s): A_sub = 4.503e+04
   Isentropic max (293 K, v_max=1040.4 m/s): A_sub = 1.101e+05
 
-[3C] Complete 15-Flyby Earth Radiative & Thermal Classification (plus BepiColombo Venus-2):
+[3C] Idealized Anti-Sun-Face (-s_hat) Radiative & Thermal Screening Table (15 Earth + Bepi Venus-2):
   Spacecraft   | dV_inf | h_p    | psi_p | minPsi | Umbra    | PkAlb  | F_alb  | E_alb   | v.s@pk | T_MLI | mdot(g/m2s) | Class
-  ------------------------------------------------------------------------------------------------------------------------------
+  ----------------------------------------------------------------------------------------------------------------------------------
   Galileo I    |  +3.92 |    963 |  77.8 |    2.6 | Pre:82m  |  117.0 |  168.1 |  +198.4 | +0.927 | 248.1 |    7.47e+01 | POS-1st-DAY
-  Galileo II   |  -4.60 |    302 |  42.3 |   18.6 | No       |  284.9 |  236.9 |  +150.0 | +0.450 | 303.3 |    6.10e+03 | REPEAT
+  Galileo II   |  -4.60 |    302 |  42.3 |   18.6 | No       |  284.9 |  236.9 |  +150.0 | +0.450 | 303.3 |    6.10e+03 | REPEAT (drag)
   NEAR         | +13.46 |    532 |  57.5 |   40.1 | No       |  151.0 |  154.2 |  +105.5 | +0.459 | 267.8 |    4.41e+02 | POS-1st-DAY
-  Cassini      |  -0.50 |   1190 | 102.2 |   11.2 | Post:28m |   34.5 |   49.9 |   -53.0 | -0.988 | 193.0 |    7.16e-02 | NIGHT-1st
+  Cassini      |  -0.50 |   1190 | 102.2 |   11.2 | Post:28m |   34.5 |   49.9 |   -53.0 | -0.988 | 193.0 |    7.16e-02 | NIGHT-1st (RCS)
   Rosetta I    |  +1.80 |   1956 |  45.6 |    2.5 | No       |  182.7 |  262.1 |  +287.2 | +0.509 | 272.3 |    6.41e+02 | POS-1st-DAY
   MESSENGER    |  +0.02 |   2337 | 108.0 |   51.3 | No       |    8.9 |   32.1 |   -35.4 | -0.627 | 148.7 |    6.26e-06 | NIGHT-1st
   Rosetta II   |  +0.00 |   5304 |  67.9 |    1.3 | No       |   56.6 |  113.3 |  +114.0 | +0.850 | 207.2 |    6.15e-01 | REPEAT
-  EPOXI I      |  +0.00 |  15567 | 111.7 |   46.6 | No       |    2.5 |   16.8 |   +21.1 | +0.775 | 103.1 |    8.62e-14 | DISTANT
-  EPOXI II     |  +0.00 |  43450 |  26.5 |    3.3 | No       |    4.6 |   57.0 |   +32.6 | +0.374 | 110.7 |    5.13e-12 | DISTANT
+  EPOXI I      |  +0.00 |  15567 | 111.7 |   46.6 | No       |    2.5 |   16.8 |   +21.1 | +0.775 | 103.1 |    8.62e-14 | DISTANT-1st
+  EPOXI II     |  +0.00 |  43450 |  26.5 |    3.3 | No       |    4.6 |   57.0 |   +32.6 | +0.374 | 110.7 |    5.13e-12 | REPEAT (dist)
   Rosetta III  |  +0.00 |   2482 |  48.0 |   29.1 | No       |  117.6 |  138.1 |   +86.3 | +0.515 | 248.6 |    7.84e+01 | REPEAT
-  EPOXI III    |  +0.00 |  30481 | 138.5 |   82.1 | No       |    0.1 |    0.1 |    +0.1 | +0.712 |  53.0 |    4.64e-38 | DISTANT
+  EPOXI III    |  +0.00 |  30481 | 138.5 |   82.1 | No       |    0.1 |    0.1 |    +0.1 | +0.712 |  53.0 |    4.64e-38 | REPEAT (dist)
   Juno         |  +0.00 |    564 | 132.4 |   27.6 | C/A:20m  |   16.4 |   39.8 |   -41.8 | -0.913 | 165.3 |    3.78e-04 | NIGHT-1st
-  BepiColombo  |  +0.00 |  12686 | 121.9 |   28.1 | Post:32m |    4.2 |   28.0 |   -41.4 | -0.983 | 114.9 |    3.77e-11 | DISTANT
+  BepiColombo  |  +0.00 |  12686 | 121.9 |   28.1 | Post:32m |    4.2 |   28.0 |   -41.4 | -0.983 | 114.9 |    3.77e-11 | DISTANT-1st
   SolarOrbiter |  +0.00 |    459 | 129.6 |   28.9 | C/A:20m  |   17.3 |   40.5 |   -41.8 | -0.898 | 167.0 |    5.51e-04 | NIGHT-1st
   JUICE I      |  +0.60 |   6833 |  48.5 |    3.4 | No       |   61.1 |  173.9 |  +197.3 | +0.581 | 210.0 |    9.14e-01 | POS-1st-DAY
   Bepi Venus-2 | +0.50  |    553 |  49.9 |    5.2 | No       | 1154.3 | 1173.9 | +1025.5 | +0.666 | 391.1 |    5.05e+05 | ISA-BENCH
 
   Hertz-Knudsen flux ratio NEAR / Juno = 1.17e+06x, NEAR / Solar Orbiter = 8.02e+05x
+  [Proxy Limit Check - Rosetta III] Idealized -s_hat proxy gives Rosetta III PeakAlb = 117.6 W/m^2 (only 1.55x below Rosetta I's 182.7 W/m^2) and E_alb = +86.3 kJ/m^2 (>50),
+    whereas Hoffmann & Budnik (2026, Sec. VI.D, Fig. 11) reconstructed attitude shows >4x less -X/-Z illumination than Rosetta I.
 
-[3D] Statistical Sensitivity Across All Inclusion & Classification Variants:
+[3D] In-Sample Exploratory Statistical Sensitivity Across All 8 Inclusion Subsets:
+     (All 5 repeat Earth passes excluded from first-pass subsets: Galileo II, Rosetta II/III, EPOXI II/III)
   All 15 Earth flybys (4 pos vs 11 non-pos)                    | [[4,3],[0,8]] | Fish1=0.0256 Fish2=0.0256 | MW(E_alb)=0.0029 | Spear rho=+0.507 (p=0.0535)
   All 13 uncontaminated (excl. Galileo II drag & Cassini RCS)  | [[4,2],[0,7]] | Fish1=0.0210 Fish2=0.0210 | MW(E_alb)=0.0028 | Spear rho=+0.639 (p=0.0187)
-  All 12 first-pass Earth flybys (excl. repeat passes)         | [[4,0],[0,8]] | Fish1=0.0020 Fish2=0.0020 | MW(E_alb)=0.0020 | Spear rho=+0.806 (p=0.0015)
-  All 11 clean first-pass (excl. repeat & Cassini RCS)         | [[4,0],[0,7]] | Fish1=0.0030 Fish2=0.0030 | MW(E_alb)=0.0030 | Spear rho=+0.744 (p=0.0087)
+  All 10 first-pass Earth flybys (excl. all 5 repeat passes)   | [[4,0],[0,6]] | Fish1=0.0048 Fish2=0.0048 | MW(E_alb)=0.0048 | Spear rho=+0.850 (p=0.0018)
+  All 9 clean first-pass (excl. 5 repeats & Cassini RCS)       | [[4,0],[0,5]] | Fish1=0.0079 Fish2=0.0079 | MW(E_alb)=0.0079 | Spear rho=+0.792 (p=0.0109)
   9 first-pass flybys with h_p < 15,000 km                     | [[4,0],[0,5]] | Fish1=0.0079 Fish2=0.0079 | MW(E_alb)=0.0079 | Spear rho=+0.865 (p=0.0026)
   8 close first-pass flybys with h_p < 7,000 km                | [[4,0],[0,4]] | Fish1=0.0143 Fish2=0.0286 | MW(E_alb)=0.0143 | Spear rho=+0.826 (p=0.0114)
   Sensitivity excl. JUICE I: 14 flybys (3 pos vs 11)           | [[3,3],[0,8]] | Fish1=0.0549 Fish2=0.0549 | MW(E_alb)=0.0110 | Spear rho=+0.406 (p=0.1492)
-  Sensitivity excl. JUICE I: 11 first-pass (3 pos vs 8)        | [[3,0],[0,8]] | Fish1=0.0061 Fish2=0.0061 | MW(E_alb)=0.0061 | Spear rho=+0.773 (p=0.0052)
+  Sensitivity excl. JUICE I: 9 first-pass (3 pos vs 6)         | [[3,0],[0,6]] | Fish1=0.0119 Fish2=0.0119 | MW(E_alb)=0.0119 | Spear rho=+0.844 (p=0.0042)
 
 [3E] Thermodynamic Mass, Impulse, & Energy Budgets for Positive Flybys (+ BepiColombo Venus-2):
   Galileo I  (m=2497.1 kg, A_cold=4.52 m^2): dVinf_rad=+0.0023 mm/s | J_min=6.38 Ns -> 6.35-14.98 g (2.9% Q_tot) | J_sun=8.29 Ns -> 8.26-19.48 g (7.3% Q_alb, 3.8% Q_tot)
@@ -114,13 +117,16 @@ PILLAR 3: 3D SPHERICAL-CAP ALBEDO/IR & THERMODYNAMIC SUBLIMATION ANALYSIS (1990-
   Tilt 15.0°: PeakAlb in [114.8, 186.0] W/m^2 | F_alb in [116.3, 185.5] kJ/m^2 | E_alb in [ +44.2, +172.2] kJ/m^2
   Tilt 30.0°: PeakAlb in [ 80.8, 211.7] W/m^2 | F_alb in [ 78.8, 206.1] kJ/m^2 | E_alb in [  -7.3, +228.4] kJ/m^2
 
-[3G] Falsifiable Predictions for 5 Unanalyzed Earth Flybys (2015-2026):
-  Hayabusa2     : h_p= 3142.5 km, psi_p=165.0°, PeakAlb=  1.2 W/m^2, E_alb=  -1.3 kJ/m^2 | And08=+3.59, Bis24=+2.88 mm/s -> Albedo-outgas pred: ~0 (no prograde boost)
-  OSIRIS-REx    : h_p=17213.6 km, psi_p= 75.1°, PeakAlb= 10.0 W/m^2, E_alb= +63.8 kJ/m^2 | And08=+2.91, Bis24=+0.95 mm/s -> Albedo-outgas pred: ~0 (no prograde boost)
-  Lucy I        : h_p=  359.7 km, psi_p=130.6°, PeakAlb= 32.0 W/m^2, E_alb=-140.7 kJ/m^2 | And08=+1.24, Bis24=+1.40 mm/s -> Albedo-outgas pred: ~0 (no prograde boost)
-  Lucy II       : h_p=  356.4 km, psi_p=127.2°, PeakAlb= 20.8 W/m^2, E_alb= -50.2 kJ/m^2 | And08=-2.60, Bis24=-2.96 mm/s -> Albedo-outgas pred: ~0 (no prograde boost)
-  JUICE Earth-2 : h_p= 8639.2 km, psi_p= 82.2°, PeakAlb= 21.1 W/m^2, E_alb= +64.5 kJ/m^2 | And08=+0.14, Bis24=+0.07 mm/s -> Albedo-outgas pred: ~0 (no prograde boost)
+[3G] Screening-Hypothesis Predictions for 5 Unanalyzed Earth Flybys (2015-2026):
+     Joint rule: (C1: 1st Earth pass) AND (C2: E_alb > 50 kJ/m^2) AND (C3: PeakAlb > 50 W/m^2, T_MLI >= 200 K)
+  Hayabusa2     : 1st=Y, h_p= 3142.5 km, psi_p=165.0°, PkAlb=  1.2 W/m^2, E_alb=  -1.3 kJ/m^2, T_MLI= 89.5 K, mdot=1.08e-17 | And08=+3.59, Bis24=+2.88 | C1&C2=NULL, Joint=NULL (fails: C2:E_alb<=50, C3:PkAlb<=50)
+  OSIRIS-REx    : 1st=Y, h_p=17213.6 km, psi_p= 75.1°, PkAlb= 10.0 W/m^2, E_alb= +63.8 kJ/m^2, T_MLI=137.3 K, mdot=2.12e-07 | And08=+2.91, Bis24=+0.95 | C1&C2=POS , Joint=NULL (fails: C3:PkAlb<=50)
+  Lucy I        : 1st=Y, h_p=  359.7 km, psi_p=130.6°, PkAlb= 32.0 W/m^2, E_alb=-140.7 kJ/m^2, T_MLI=188.4 K, mdot=3.36e-02 | And08=+1.24, Bis24=+1.40 | C1&C2=NULL, Joint=NULL (fails: C2:E_alb<=50, C3:PkAlb<=50)
+  Lucy II       : 1st=N, h_p=  356.4 km, psi_p=127.2°, PkAlb= 20.8 W/m^2, E_alb= -50.2 kJ/m^2, T_MLI=173.5 K, mdot=2.13e-03 | And08=-2.60, Bis24=-2.96 | C1&C2=NULL, Joint=NULL (fails: C1:repeat, C2:E_alb<=50, C3:PkAlb<=50)
+  JUICE Earth-2 : 1st=N, h_p= 8639.2 km, psi_p= 82.2°, PkAlb= 21.1 W/m^2, E_alb= +64.5 kJ/m^2, T_MLI=165.9 K, mdot=4.26e-04 | And08=+0.14, Bis24=+0.07 | C1&C2=NULL, Joint=NULL (fails: C1:repeat, C3:PkAlb<=50)
+  [Threshold Divergence Check] OSIRIS-REx (E_alb=+63.8 kJ/m^2) and JUICE Earth-2 (E_alb=+64.5 kJ/m^2) BOTH exceed 50 kJ/m^2,
+    yet Hertz-Knudsen sublimation flux is suppressed by 2.08e+09x (OSIRIS-REx, T_MLI=137.3 K) and 1.04e+06x (JUICE Earth-2, T_MLI=165.9 K, also repeat pass) vs NEAR.
 
-===============================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 3.33 s (offline, zero network calls).
-===============================================================================================
+==================================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 3.16 s (offline, zero network calls).
+==================================================================================================

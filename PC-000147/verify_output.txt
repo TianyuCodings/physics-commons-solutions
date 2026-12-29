@@ -55,10 +55,22 @@ THEOREM I: NEAR-CUSP TROPICAL CLASSIFICATION, KAHLER INVARIANCE & BOUNDS
   Gamma_7/7' (PSL/SL2,7)     (N=7, #3D= 3): Lam7= 24.63, Lam9= 24.63, Im(tau)=3.30, exps=(2, 3, 2, 3, 1, 2, 3, 2, 3)
   Gamma'_8 (1D+2D+S'_4 3D)   (N=8, #3D=36): Lam7=  2.36, Lam9=  2.36, Im(tau)=2.61, exps=(3, 6, 2, 3, 1, 2, 3, 1, 4)
 
-  Valence-Formula Floors k_{det Y_f} * Im(tau) >= (6/pi) ln(y_3^2 / (y_1 y_2)):
-    Up quarks:       >= 34.25 (unnormalized: 38.36; k<=11 => Im(tau)>=3.11; Im(tau)=2.3 => k>=15)
-    Down quarks:     >= 21.07
-    Charged leptons: >= 21.05
+[I.4b] Conditional Near-Cusp Determinant Bound (k <= 11, Im(tau) >= 1.2) & Counterexamples:
+  Counterexample 1 (elliptic zero, k=4): E_4(omega) = 1.47e-15 at Im(tau)=0.8660 (4*Im(tau)=3.4641)
+  Counterexample 2 (elliptic zero, k=6): E_6(i)     = 6.66e-16 at Im(tau)=1.0000 (6*Im(tau)=6.0000)
+  Counterexample 3 (bulk zero, k=12):    |E_4^3 - 1.000915 E_6^2|(2.3i) = 0.00e+00 (12*Im(tau)=27.6)
+  PASS (y_0=1.2): m_4=0.8718 > |eta|^8<=0.08135; m_6=0.7274 > |eta|^12<=0.02320; m_eta=0.998937 (m_eta^11=0.98837)
+  PASS (y_0=1.5): m_4=0.9806 > |eta|^8<=0.04324; m_6=0.9592 > |eta|^12<=0.00899; m_eta=0.999839 (m_eta^11=0.99823)
+
+  Conditional near-cusp bounds for k_detYu = 11 (H1: k<=11, H2: Im(tau)>=1.2, H3: |C_u|>=C_min):
+    C_min = y_t^3 (0.1166)  : Holomorphic Im(tau) >=  3.11 | Minimal-Kahler Physical Im(tau) >=  5.38
+    C_min = 1e-2 * y_t^3    : Holomorphic Im(tau) >=  2.31 | Minimal-Kahler Physical Im(tau) >=  4.39
+    C_min = 1.0             : Holomorphic Im(tau) >=  3.49 | Minimal-Kahler Physical Im(tau) >=  5.83
+    C_min = 1e-2            : Holomorphic Im(tau) >=  2.69 | Minimal-Kahler Physical Im(tau) >=  4.86
+    C_min = 1e-4            : Holomorphic Im(tau) >=  1.89 | Minimal-Kahler Physical Im(tau) >=  3.83
+    Up quarks      : (6/pi)ln(y_3^2/(y_1 y_2)) = 34.25, (6/pi)ln(1/(y_1 y_2 y_3)) = 38.36
+    Down quarks    : (6/pi)ln(y_3^2/(y_1 y_2)) = 21.07, (6/pi)ln(1/(y_1 y_2 y_3)) = 50.82
+    Charged leptons: (6/pi)ln(y_3^2/(y_1 y_2)) = 21.05, (6/pi)ln(1/(y_1 y_2 y_3)) = 49.17
 
 [I.5] All 54 Finite-Image 2D Irreps of SL(2,Z) & Universal Weinberg No-Go Corollary:
   PASS: All 54 finite-image 2D irreps of SL(2,Z) satisfy 12*(r1+r2) in 2Z.
@@ -66,29 +78,33 @@ THEOREM I: NEAR-CUSP TROPICAL CLASSIFICATION, KAHLER INVARIANCE & BOUNDS
   PASS: Universal Weinberg-Operator Near-Cusp No-Go Corollary verified: 0 hits for all N=2..8.
 
 ==============================================================================
-THEOREM II: 4D N=1 SUGRA MODULAR-ANOMALY-DETERMINANT OBSTRUCTION
+THEOREM II: 4D N=1 SUGRA MODULAR-ANOMALY-DETERMINANT OBSTRUCTION (GENERAL N_g)
 ==============================================================================
-[II.1] PASS: Exact rational identities verified for all N_g=1..5 and arbitrary rational weights.
+[II.1] PASS: Exact general-N_g identities verified for N_g=1..5; b'_3 = -3h + N_g(k_Hu+k_Hd) - (k_detYu+k_detYd) admits b'_3=0 for any N_g >= 1 (does NOT select N_g=3).
   PASS: (b'_3, B') verified as complete 2D basis of U(1)_{Y,B,L}-shift-invariant anomalies.
 
 [II.2] Exact Mod-2 Modular Anomaly Obstruction (B'=0, k_1=5/3, k_2=k_3=1, odd h in {1,3}):
-  N= 2: #1D(Gamma'_N)= 2, p-step= 6 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
-  N= 3: #1D(Gamma'_N)= 3, p-step= 4 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
-  N= 4: #1D(Gamma'_N)= 4, p-step= 3 | B'=0 (odd h): ALLOWED (4|N)                       | 12*dv_q=-1: no
-  N= 5: #1D(Gamma'_N)= 1, p-step=12 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
-  N= 6: #1D(Gamma'_N)= 6, p-step= 2 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
-  N= 7: #1D(Gamma'_N)= 1, p-step=12 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
-  N= 8: #1D(Gamma'_N)= 4, p-step= 3 | B'=0 (odd h): ALLOWED (4|N)                       | 12*dv_q=-1: no
-  N= 9: #1D(Gamma'_N)= 3, p-step= 4 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
-  N=10: #1D(Gamma'_N)= 2, p-step= 6 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
-  N=11: #1D(Gamma'_N)= 1, p-step=12 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | 12*dv_q=-1: no
-  N=12: #1D(Gamma'_N)=12, p-step= 1 | B'=0 (odd h): ALLOWED (4|N)                       | 12*dv_q=-1: YES (12|N)
+  N= 2: #1D(Gamma'_N)= 2, p-step= 6 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | coprime 12*dv_q: no
+  N= 3: #1D(Gamma'_N)= 3, p-step= 4 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | coprime 12*dv_q: no
+  N= 4: #1D(Gamma'_N)= 4, p-step= 3 | B'=0 (odd h): ALLOWED (4|N)                       | coprime 12*dv_q: no
+  N= 5: #1D(Gamma'_N)= 1, p-step=12 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | coprime 12*dv_q: no
+  N= 6: #1D(Gamma'_N)= 6, p-step= 2 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | coprime 12*dv_q: no
+  N= 7: #1D(Gamma'_N)= 1, p-step=12 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | coprime 12*dv_q: no
+  N= 8: #1D(Gamma'_N)= 4, p-step= 3 | B'=0 (odd h): ALLOWED (4|N)                       | coprime 12*dv_q: no
+  N= 9: #1D(Gamma'_N)= 3, p-step= 4 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | coprime 12*dv_q: no
+  N=10: #1D(Gamma'_N)= 2, p-step= 6 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | coprime 12*dv_q: no
+  N=11: #1D(Gamma'_N)= 1, p-step=12 | B'=0 (odd h): EXCLUDED (all 1D VVMFs even weight) | coprime 12*dv_q: no
+  N=12: #1D(Gamma'_N)=12, p-step= 1 | B'=0 (odd h): ALLOWED (4|N)                       | coprime 12*dv_q: YES (12|N)
 
-[II.3] Determinant Ratio Comparison (2510.01312, PDG 2024):
-  Observed det(Y_e)/det(Y_d) [MSSM GUT 10 TeV, tb=10] = 2.37 +/- 0.06
-  Observed det(Y_e)/det(Y_d) [SM 10^16 GeV]           = 2.90
-  Pure-cusp prediction (Im tau = 2.2, w_mu = 0): h=1 -> 0.0316; h=3 -> 3.14e-05
-  Eisenstein-dressed (12*dv_q=-1): Im(tau)=1.6 -> 2.31, Im(tau)=2.0 -> 2.85, Im(tau)=2.2 -> 3.16
+[II.3] Determinant Ratio Comparison (2510.01312, PDG 2024) — Holomorphic & Minimal-Kahler Physical:
+  Observed det(Y_e)/det(Y_d) [MSSM GUT 10 TeV, tb=10, Table 8] = 2.37 +/- 0.06 (Eqs. ratio product: 2.34 +/- 0.06)
+  Observed det(Y_e)/det(Y_d) [SM 10^16 GeV]                    = 2.90
+  Pure-cusp h=1 (w_mu=0): PHYS global max=0.5889 (at y=3/pi=0.955); PHYS(y=2.0,2.2,2.7)=(0.3457, 0.2913, 0.1806); HOL(y=2.2)=3.1564e-02
+  Pure-cusp h=3 (w_mu=0): PHYS global max=0.2043 (at y=3/pi=0.955); PHYS(y=2.0,2.2,2.7)=(0.0413, 0.0247, 0.0059); HOL(y=2.2)=3.1445e-05
+  Eisenstein-dressed h=1 PHYS (12*dv_q=+1) : y=(1.6, 2.0, 2.2, 2.7) -> (2.48, 2.81, 2.92, 3.05) [gcd=1 => 12|N]
+  Eisenstein-dressed h=3 PHYS (12*dv_q=+5) : y=(1.6, 2.0, 2.2, 2.7) -> (2.84, 2.72, 2.48, 1.68) [gcd=1 => 12|N]
+  Eisenstein-dressed HOL (12*dv_q=-1)      : y=(1.6, 2.0, 2.2, 2.7) -> (2.31, 2.85, 3.16, 4.11) [gcd=1 => 12|N]
+  Exact match for h=3 PHYS (12*dv_q=+5) to 2.37 occurs at Im(tau) = 2.27.
 
 [II.4] String Moduli-Threshold Unification Tension (Ibanez-Lust hep-th/9202046 + PDG 2024 DRbar):
   M_SUSY = 3 TeV: M_12=6.90e+15, M_X3=1.37e+16, M_str(Kap)=3.60e+17 (ratio 26.3), M_str(IL92)=4.79e+17
@@ -101,10 +117,12 @@ THEOREM II: 4D N=1 SUGRA MODULAR-ANOMALY-DETERMINANT OBSTRUCTION
     Im(tau)=2.7 (Delta=-1.1410): B'_req(Kap)= -126.0 [|B'|/2= 63.0], B'_req(IL92)= -135.9 [|B'|/2= 68.0]
 
 ==============================================================================
-THEOREM III: POST-NUFIT-7.0 FALSIFICATION, RGE BOUNDS & SUM RULES
+THEOREM III: POST-NUFIT-7.0 AUDIT, BACKWARD-RGE BOUNDS & SUM RULES
 ==============================================================================
 
-[III.1] Complete Fonseca-Grimus (1405.3678) Finite-Group Residual-Symmetry Audit vs NuFIT 7.0:
+[III.1] Fonseca-Grimus (1405.3678) Audit vs NuFIT 7.0:
+  Note: Fonseca & Grimus (2014) already excluded all 17 sporadic cases at 3 sigma;
+  below updates their exclusion levels and tests the previously viable infinite series C_2.
   Sporadic C1 (=CD2) : NO_ATM_tbl chi2=   2710.8 ( 52.1 sig) | NO_ATM_IC23 chi2=   2863.2 ( 53.5 sig)
   Sporadic C3        : NO_ATM_tbl chi2=   1939.2 ( 44.0 sig) | NO_ATM_IC23 chi2=   1841.4 ( 42.9 sig)
   Sporadic C4        : NO_ATM_tbl chi2=  44331.5 (210.6 sig) | NO_ATM_IC23 chi2=  44197.7 (210.2 sig)
@@ -122,9 +140,9 @@ THEOREM III: POST-NUFIT-7.0 FALSIFICATION, RGE BOUNDS & SUM RULES
   Sporadic CD1       : NO_ATM_tbl chi2= 191710.7 (437.8 sig) | NO_ATM_IC23 chi2= 191610.3 (437.7 sig)
   Sporadic CD3       : NO_ATM_tbl chi2=  19892.4 (141.0 sig) | NO_ATM_IC23 chi2=  19792.6 (140.7 sig)
   Sporadic CD4       : NO_ATM_tbl chi2=  19892.4 (141.0 sig) | NO_ATM_IC23 chi2=  19792.6 (140.7 sig)
-  => ALL 17 sporadic cases excluded at >= 36.2 sigma (minimum: C5).
+  => Updated NuFIT 7.0 sporadic exclusions: >= 36.2 sigma (minimum: C5).
 
-  Infinite Series C_2 (continuous phase relaxation phi in [0, 2pi), all 36 permutations):
+  Previously 3sigma-viable Infinite Series C_2 (continuous phase phi in [0, 2pi), all 36 perms):
     NO_ATM_tbl  : chi2_min =  72.59 (8.52 sigma) | conservative chi2_min =  56.51 (7.52 sigma) [IO dchi2=+0.0]
     IO_ATM_tbl  : chi2_min =  66.75 (8.17 sigma) | conservative chi2_min =  62.51 (7.91 sigma) [IO dchi2=+14.2]
     NO_ATM_IC23 : chi2_min =  49.82 (7.06 sigma) | conservative chi2_min =  44.03 (6.64 sigma) [IO dchi2=+0.0]
@@ -149,14 +167,14 @@ THEOREM III: POST-NUFIT-7.0 FALSIFICATION, RGE BOUNDS & SUM RULES
   Exact Backward-RGE Rescue Bounds for C_2 / TM2 (|U_e2(Lambda)|^2 = 1/3, NuFIT 7.0 ATM-tables 3sigma):
   [NO] (low-scale max |U_e2|^2 = 0.31437 -> 1/3):
     SM Majorana : m_min >= 202.0 meV | sum_m >=  612.4 meV | m_beta >= 202.2 meV | m_ee = 202.2 meV
-    SM Dirac    : m_min >= 285.8 meV | sum_m >=  861.9 meV | m_beta >= 285.9 meV | m_ee = 285.9 meV
+    SM Dirac    : m_min >= 285.8 meV | sum_m >=  861.9 meV | m_beta >= 285.9 meV | m_ee =   N/A (Dirac)
     MSSM tb=5   : m_min >= 469.0 meV | sum_m >= 1409.7 meV | m_beta >= 469.1 meV | m_ee = 180.0 meV
     MSSM tb=10  : m_min >= 236.0 meV | sum_m >=  713.4 meV | m_beta >= 236.1 meV | m_ee =  90.6 meV
     MSSM tb=30  : m_min >=  75.6 meV | sum_m >=  242.3 meV | m_beta >=  76.1 meV | m_ee =  29.2 meV
     MSSM tb=50  : m_min >=  39.9 meV | sum_m >=  144.8 meV | m_beta >=  40.8 meV | m_ee =  15.6 meV
   [IO] (low-scale max |U_e2|^2 = 0.31411 -> 1/3):
     SM Majorana : m_min >= 197.7 meV | sum_m >=  605.4 meV | m_beta >= 203.7 meV | m_ee = 195.4 meV
-    SM Dirac    : m_min >= 285.0 meV | sum_m >=  863.6 meV | m_beta >= 289.2 meV | m_ee = 289.2 meV
+    SM Dirac    : m_min >= 285.0 meV | sum_m >=  863.6 meV | m_beta >= 289.2 meV | m_ee =   N/A (Dirac)
     MSSM tb=5   : m_min >= 481.6 meV | sum_m >= 1450.0 meV | m_beta >= 484.1 meV | m_ee = 174.9 meV
     MSSM tb=10  : m_min >= 238.8 meV | sum_m >=  726.5 meV | m_beta >= 243.7 meV | m_ee =  88.0 meV
     MSSM tb=30  : m_min >=  61.4 meV | sum_m >=  219.3 meV | m_beta >=  78.6 meV | m_ee =  28.1 meV
@@ -189,5 +207,5 @@ THEOREM III: POST-NUFIT-7.0 FALSIFICATION, RGE BOUNDS & SUM RULES
     HG  (s^2=1/4)           : cos(phi)_bf=-0.3831 | dCP(bf)=299.5 deg | 3sig(>180)=[289.0, 312.4] (<180=[47.6, 71.0] ) | chi2(ang)= 0.00, chi2(tot)= 1.13
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 62.07 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 59.71 s.
 ==============================================================================

@@ -11,9 +11,8 @@ Data: ./data/pc6557_bundle.json.gz (CC BY 4.0 extracts from Alexandria PBE 2025.
 import gzip
 import json
 import math
-import os
-import sys
 import time
+from pathlib import Path
 import numpy as np
 from scipy.integrate import quad, simpson
 from scipy.optimize import brentq, linprog
@@ -29,7 +28,7 @@ GPA_A3_TO_MEV = 6.241509074
 
 
 # ==============================================================================
-# Core Exact Solvers (Convex Hull LP, Vinet EOS, QE WS-8 Phonons, Matsubara ME)
+# Core Exact Solvers (Convex Hull LP, Vinet & BM3 EOS, QE WS-8 Phonons, ME)
 # ==============================================================================
 
 def solve_hull_lp(entries, target_comp, energy_key='e_raw_pa', exclude_ids=None, filter_fn=None):
@@ -75,9 +74,27 @@ def vinet_integral_meV_per_H(P_GPa, V0_A3_per_H, K0_GPa, Kp):
     def v_of_p(p):
         if p <= 1e-12:
             return V0_A3_per_H
-        return brentq(lambda v: p_of_v(v) - p, 0.5, V0_A3_per_H, xtol=1e-9)
+        return brentq(lambda v: p_of_v(v) - p, 0.3, V0_A3_per_H, xtol=1e-10)
 
-    val, _ = quad(v_of_p, 0.0, P_GPa, epsabs=1e-7, epsrel=1e-7)
+    val, _ = quad(v_of_p, 0.0, P_GPa, epsabs=1e-8, epsrel=1e-8)
+    return val * GPA_A3_TO_MEV, v_of_p(P_GPa)
+
+
+def bm3_integral_meV(P_GPa, V0_A3, B0_GPa, Bp=4.0):
+    """Exact int_0^P V(P') dP' for 3rd-order Birch-Murnaghan EOS (or incompressible B0=inf)."""
+    if math.isinf(B0_GPa):
+        return P_GPa * V0_A3 * GPA_A3_TO_MEV, V0_A3
+
+    def p_of_v(v):
+        eta = (V0_A3 / v) ** (1.0 / 3.0)
+        return 1.5 * B0_GPa * (eta ** 7 - eta ** 5) * (1.0 + 0.75 * (Bp - 4.0) * (eta ** 2 - 1.0))
+
+    def v_of_p(p):
+        if p <= 1e-12:
+            return V0_A3
+        return brentq(lambda v: p_of_v(v) - p, 0.3 * V0_A3, V0_A3, xtol=1e-10)
+
+    val, _ = quad(v_of_p, 0.0, P_GPa, epsabs=1e-8, epsrel=1e-8)
     return val * GPA_A3_TO_MEV, v_of_p(P_GPa)
 
 
@@ -284,19 +301,19 @@ def find_mu_crit(w_K, a2f, T_target=39.0, w_c_K=5802.25):
 
 def main():
     t0 = time.time()
-    here = os.path.dirname(os.path.abspath(__file__))
-    bundle_path = os.path.join(here, 'data', 'pc6557_bundle.json.gz')
+    bundle_path = Path(__file__).resolve().parent / 'data' / 'pc6557_bundle.json.gz'
     with gzip.open(bundle_path, 'rt') as f:
         B = json.load(f)
 
-    print("=" * 84)
+    print("=" * 88)
     print("PC-006557 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy only, zero network)")
-    print("=" * 84)
+    print("=" * 88)
 
     # --------------------------------------------------------------------------
-    # SUITE 1: Track 1 — All 8 Huang et al. (2025) Fluorite AXH8 Systems
+    # SUITE 1: Track 1 — Competing-Phase Confirmation (BaRhH8, AcRhH8) &
+    #          Extension Across All 8 Huang et al. (2025) AXH8 Systems + EOS Audit
     # --------------------------------------------------------------------------
-    print("\n[SUITE 1] Track 1: Reference-Set, Single-Phase Overturn, Cross-Functional & P*dV Audit of AXH8")
+    print("\n[SUITE 1] Track 1: Competing-Phase Decomposition, Cross-Functional & Full H(P) EOS Audit")
     axh8_comps = {
         'BaRhH8': {'Ba': 1, 'Rh': 1, 'H': 8},
         'AcRhH8': {'Ac': 1, 'Rh': 1, 'H': 8},
@@ -307,14 +324,27 @@ def main():
         'CeOsH8': {'Ce': 1, 'Os': 1, 'H': 8},
         'AcOsH8': {'Ac': 1, 'Os': 1, 'H': 8},
     }
+    expected_counts = {
+        'BaRhH8': (764, 181),
+        'AcRhH8': (522, 157),
+        'BaIrH8': (519, 123),
+        'AcIrH8': (355, 112),
+        'LaRhH8': (772, 177),
+        'LaOsH8': (533, 115),
+        'CeOsH8': (407, 115),
+        'AcOsH8': (296, 93),
+    }
+
     axh8_drops = {}
+    axh8_facets = {}
     for name, target in axh8_comps.items():
         rec = B['track1_axh8'][name]
+        assert (rec['n_alex_entries'], rec['n_alex_comps']) == expected_counts[name]
         ents = list(rec['lowest_per_comp'].values())
         mp_set = set(rec['mp_comps'])
         # Raw PBE
-        e_mp_r, f_mp_r = solve_hull_lp(ents, target, 'e_raw_pa', filter_fn=lambda x: x['formula'] in mp_set)
-        e_bin_r, _ = solve_hull_lp(ents, target, 'e_raw_pa', filter_fn=lambda x: x['nelem'] <= 2)
+        e_mp_r, _ = solve_hull_lp(ents, target, 'e_raw_pa', filter_fn=lambda x: x['formula'] in mp_set)
+        e_bin_r, f_bin_r = solve_hull_lp(ents, target, 'e_raw_pa', filter_fn=lambda x: x['nelem'] <= 2)
         e_full_r, f_full_r = solve_hull_lp(ents, target, 'e_raw_pa')
         # Corrected PBE
         e_mp_c, _ = solve_hull_lp(ents, target, 'e_corr_pa', filter_fn=lambda x: x['formula'] in mp_set)
@@ -328,14 +358,15 @@ def main():
 
         # Remove-all-facet ternaries robustness (measured against all-binary baseline)
         fac_tern_ids = [fid for _, ff, fid, _ in f_full_r if rec['lowest_per_comp'][ff]['nelem'] == 3]
-        e_no_fac, f_no_fac = solve_hull_lp(ents, target, 'e_raw_pa', exclude_ids=fac_tern_ids)
+        e_no_fac, _ = solve_hull_lp(ents, target, 'e_raw_pa', exclude_ids=fac_tern_ids)
         drop_no_fac = (e_bin_r - e_no_fac) * 1000.0
 
         axh8_drops[name] = (drop_r_mp, drop_c_mp, drop_r_bin, drop_c_bin, drop_no_fac, f_full_r)
+        axh8_facets[name] = (f_bin_r, f_full_r)
         fac_str = ' + '.join(f"{w:.3f} {ff}" for w, ff, _, _ in f_full_r)
-        print(f"  {name:7s}: raw(vs AllBin)={drop_r_bin:6.2f} | raw(vs MP)={drop_r_mp:6.2f} | corr(vs AllBin)={drop_c_bin:6.2f} | rm_facet={drop_no_fac:6.2f} meV/at | facet: {fac_str}")
+        print(f"  {name:7s} ({rec['n_alex_entries']:3d}/{rec['n_alex_comps']:3d}): raw(AllBin)={drop_r_bin:6.2f} | raw(MP)={drop_r_mp:6.2f} | corr(AllBin/MP)={drop_c_bin:6.2f}/{drop_c_mp:6.2f} | rm_facet={drop_no_fac:6.2f} meV/at | facet: {fac_str}")
 
-        # Single-phase add-one overturns for BaRhH8
+        # Single-phase add-one drops for BaRhH8 (mechanistic confirmation of Pires et al. 2026)
         if name == 'BaRhH8':
             add_one = []
             for e in ents:
@@ -343,13 +374,13 @@ def main():
                     e1, _ = solve_hull_lp(ents, target, 'e_raw_pa', filter_fn=lambda x, f=e['formula']: x['formula'] in mp_set or x['formula'] == f)
                     add_one.append(((e_mp_r - e1) * 1000.0, e['formula'], e['id'], e['gap']))
             add_one.sort(reverse=True)
-            print("    BaRhH8 top-6 single-phase add-one overturns (raw PBE vs MP):")
+            print("    BaRhH8 top-6 single-phase add-one hull drops (raw PBE vs MP):")
             for dr, ff, fid, gap in add_one[:6]:
                 print(f"      +{ff:10s} ({fid}, gap={gap:.2f} eV) -> {dr:6.2f} meV/at")
             assert abs(add_one[0][0] - 126.89) < 0.05 and add_one[0][1] == 'Ba3H12Rh2'
             assert sum(1 for x in add_one if x[0] > 79.0) >= 6
 
-    # Key assertions on Track 1 raw PBE drops
+    # Key assertions on Track 1 raw & corrected PBE drops
     assert abs(axh8_drops['BaRhH8'][0] - 133.02) < 0.05
     assert abs(axh8_drops['BaRhH8'][1] - 166.82) < 0.05
     assert abs(axh8_drops['BaRhH8'][4] - 103.14) < 0.05
@@ -383,7 +414,6 @@ def main():
             wH_ful = sum(w for w, ff, _, _ in ff2 if ff in ('H', 'H2'))
             print(f"    {fname:11s} {name:7s}: raw_db={d1:6.2f} | molH2={d2:6.2f} meV/at | dw_H={wH_bin - wH_ful:+.3f} | facet={[(round(w,3), ff) for w, ff, _, _ in ff2]}")
             if fname == 'scan_2023' and name == 'BaRhH8':
-                # Pure-H2-independent reaction (dw_H == 0 identically!)
                 assert abs(wH_bin - wH_ful) < 1e-6
                 assert abs(d2 - 122.80) < 0.05
             if fname == 'pbesol_2023' and name == 'BaRhH8':
@@ -391,20 +421,107 @@ def main():
             if fname == 'scan_2023' and name == 'BaIrH8':
                 assert abs(d2 - 202.74) < 0.05
 
-    # Exact P*dV bounds using Loubeyre (1996) and Silvera (1980) solid-H2 Vinet EOS
-    print("\n  Exact P*dV upper bounds (Loubeyre 1996 & Silvera 1980 solid-H2 Vinet EOS):")
+    # Exact Alexandria PBE volume audit directly from bundle (eliminating all transcription errors)
+    print("\n  Exact Alexandria PBE zero-pressure volumes audited from bundle (pbe_volumes):")
+    pv = B['pbe_volumes']
+    vol_by_id = {v['mat_id']: float(v['v_pa_A3']) for v in pv.values()}
+    expected_vols = {
+        'Ba3Rh2H12': 13.399214,
+        'BaRh2H6':   10.118908,
+        'Ba3Ir2H12': 13.470548,  # Corrected from prior transcription error 9.04!
+        'Ir':        14.539199,  # Corrected from prior transcription error 14.33!
+        'AcRhH6':     9.911692,  # Corrected from prior transcription error 9.96!
+        'AcIrH6':     9.965285,
+        'LaRhH6':     9.075888,
+        'LaOsH5':     9.685410,
+        'CeOsH5':     9.248374,
+        'AcOsH5':    11.080422,
+        'BaH2':      18.412975,
+        'Rh':        14.165494,
+        'AcH3':      12.040893,
+        'LaH3':      10.954574,
+        'CeH3':       9.886007,
+        'Os':        14.292971,
+        'H2_P1':     13.037007,
+    }
+    for k, v_exp in expected_vols.items():
+        v_got = float(pv[k]['v_pa_A3'])
+        assert abs(v_got - v_exp) < 1e-5, f"Volume mismatch for {k}: {v_got} vs {v_exp}"
+    print(f"    Verified all {len(expected_vols)} facet-phase volumes: Ba3Ir2H12={pv['Ba3Ir2H12']['v_pa_A3']:.4f}, Ir={pv['Ir']['v_pa_A3']:.4f}, AcRhH6={pv['AcRhH6']['v_pa_A3']:.4f}, AcIrH6={pv['AcIrH6']['v_pa_A3']:.4f} A^3/at")
+
+    # Full finite-pressure H(P) EOS audit (Vinet solid-H2 + 3rd-order Birch-Murnaghan solids)
+    print("\n  Full Finite-Pressure H(P) EOS Audit (Loubeyre 1996 / Silvera 1980 H2 + BM3 Solids):")
     int_L_3, _ = vinet_integral_meV_per_H(3.0, 25.433 / (2 * 0.602214076), 0.162, 6.813)
     int_L_10, _ = vinet_integral_meV_per_H(10.0, 25.433 / (2 * 0.602214076), 0.162, 6.813)
     int_S_3, _ = vinet_integral_meV_per_H(3.0, 23.140 / (2 * 0.602214076), 0.186, 7.000)
     int_S_10, _ = vinet_integral_meV_per_H(10.0, 23.140 / (2 * 0.602214076), 0.186, 7.000)
-    pv_BaIr_3 = 0.400 * int_L_3
-    pv_AcIr_3 = 0.200 * int_L_3
-    pv_AcRh_10 = 0.200 * int_L_10
-    print(f"    int_0^3GPa  V_H dP = {int_S_3:.1f}–{int_L_3:.1f} meV/H -> max H2 PV gain: BaIrH8(3GPa)={pv_BaIr_3:.1f} << 162.0; AcIrH8(3GPa)={pv_AcIr_3:.1f} << 201.4 meV/at")
-    print(f"    int_0^10GPa V_H dP = {int_S_10:.1f}–{int_L_10:.1f} meV/H -> max H2 PV gain: AcRhH8(10GPa)={pv_AcRh_10:.1f} << 148.9 (raw) / 206 (Pires) meV/at")
-    assert pv_BaIr_3 < 78.0 and pv_BaIr_3 < axh8_drops['BaIrH8'][2]
-    assert pv_AcIr_3 < 40.0 and pv_AcIr_3 < axh8_drops['AcIrH8'][2]
-    assert pv_AcRh_10 < 96.0 and pv_AcRh_10 < axh8_drops['AcRhH8'][2]
+    print(f"    H2 Vinet integral: int_0^3GPa V_H dP = {int_S_3:.2f}-{int_L_3:.2f} meV/H; int_0^10GPa V_H dP = {int_S_10:.2f}-{int_L_10:.2f} meV/H")
+
+    # (a) Exact binary-to-ternary hull depression Delta_hull(P) = H_bin(P) - H_full(P) [KNOWN PHASES ONLY]
+    print("    (a) Exact binary-to-ternary hull depression Delta_hull(P) = H_bin(P) - H_full(P) [known phases only]:")
+    for name, P, i_lo, i_hi in [('BaIrH8', 3.0, int_S_3, int_L_3), ('AcIrH8', 3.0, int_S_3, int_L_3), ('AcRhH8', 10.0, int_S_10, int_L_10)]:
+        fb, ff = axh8_facets[name]
+        drop0 = axh8_drops[name][2]
+        v_bs = sum(w * vol_by_id[fid] for w, frm, fid, _ in fb if frm != 'H')
+        v_fs = sum(w * vol_by_id[fid] for w, frm, fid, _ in ff if frm != 'H')
+        dw_H = sum(w for w, frm, _, _ in fb if frm == 'H') - sum(w for w, frm, _, _ in ff if frm == 'H')
+        d_st_lo = drop0 + P * (v_bs - v_fs) * GPA_A3_TO_MEV + dw_H * i_lo
+        d_st_hi = drop0 + P * (v_bs - v_fs) * GPA_A3_TO_MEV + dw_H * i_hi
+        env = []
+        for int_H in (i_lo, i_hi):
+            for Bb in (40.0, 80.0, 150.0, float('inf')):
+                for Bf in (40.0, 80.0, 150.0, float('inf')):
+                    ib = sum(w * bm3_integral_meV(P, vol_by_id[fid], Bb)[0] for w, frm, fid, _ in fb if frm != 'H')
+                    if_ = sum(w * bm3_integral_meV(P, vol_by_id[fid], Bf)[0] for w, frm, fid, _ in ff if frm != 'H')
+                    env.append(drop0 + (ib - if_) + dw_H * int_H)
+        print(f"        {name:6s} @ {P:4.1f} GPa: V_bin_sol={v_bs:.3f}, V_ful_sol={v_fs:.3f} A^3/at, dw_H={dw_H:+.2f} | Delta_hull(0)={drop0:6.2f} -> static=[{d_st_lo:6.2f}, {d_st_hi:6.2f}], B0 in [40,inf]=[{min(env):6.2f}, {max(env):6.2f}] meV/at")
+        assert min(env) > 140.0
+
+    # (b) Full candidate-vs-facet Delta H(P) including dropped solid integral & critical volume V_crit(P)
+    print("    (b) Candidate-vs-facet Delta H(P; V0_cand, B0) & critical volume V_crit(P) (demonstrating withdrawal of 3 & 10 GPa refutations):")
+    hp_cases = [
+        ('AcRhH8 (raw drop 148.93)',       'AcRhH8', 10.0, axh8_drops['AcRhH8'][2],        int_L_10),
+        ('AcRhH8 (raw+Huang +6 = 154.93)', 'AcRhH8', 10.0, axh8_drops['AcRhH8'][2] + 6.0,  int_L_10),
+        ('AcRhH8 (Pires 2026 = 206.00)',   'AcRhH8', 10.0, 206.0,                          int_L_10),
+        ('BaIrH8 (raw 161.99, cond d0=0)', 'BaIrH8',  3.0, axh8_drops['BaIrH8'][2],        int_L_3),
+        ('BaIrH8 (raw-29=132.99, d0=29)',  'BaIrH8',  3.0, axh8_drops['BaIrH8'][2] - 29.0, int_L_3),
+        ('AcIrH8 (raw 201.41, cond d0=0)', 'AcIrH8',  3.0, axh8_drops['AcIrH8'][2],        int_L_3),
+    ]
+    vcrit_out = {}
+    for lbl, name, P, dE0, int_H in hp_cases:
+        _, ff = axh8_facets[name]
+        v_fs = sum(w * vol_by_id[fid] for w, frm, fid, _ in ff if frm != 'H')
+        w_H = sum(w for w, frm, _, _ in ff if frm == 'H')
+        pv_H = w_H * int_H
+        rem = dE0 - pv_H
+        vc_stat = v_fs - rem / (P * GPA_A3_TO_MEV)
+
+        def vc_bm3(Bc, Bs):
+            int_sol = sum(w * bm3_integral_meV(P, vol_by_id[fid], Bs)[0] for w, frm, fid, _ in ff if frm != 'H')
+            rhs = int_sol + pv_H - dE0
+            unit_c, _ = bm3_integral_meV(P, 1.0, Bc)
+            return rhs / unit_c
+
+        vc_80 = vc_bm3(80.0, 80.0)
+        vc_w = vc_bm3(40.0, 150.0)
+        dH_st_6 = dE0 + P * (6.0 - v_fs) * GPA_A3_TO_MEV - pv_H
+        dH_st_7 = dE0 + P * (7.0 - v_fs) * GPA_A3_TO_MEV - pv_H
+        dH_st_8 = dE0 + P * (8.0 - v_fs) * GPA_A3_TO_MEV - pv_H
+        int_s150 = sum(w * bm3_integral_meV(P, vol_by_id[fid], 150.0)[0] for w, frm, fid, _ in ff if frm != 'H')
+        dH_w_7 = dE0 + 7.0 * bm3_integral_meV(P, 1.0, 40.0)[0] - int_s150 - pv_H
+        vcrit_out[lbl] = (v_fs, pv_H, rem, vc_stat, vc_80, vc_w, dH_st_6, dH_st_7, dH_st_8, dH_w_7)
+        print(f"        {lbl:32s}: V_sol={v_fs:.3f}, wH*intH={pv_H:5.2f}, rem={rem:6.2f} | V_crit(stat/80/40-150)={vc_stat:5.2f}/{vc_80:5.2f}/{vc_w:5.2f} A^3/at | dH_st(6,7,8)=({dH_st_6:+6.1f},{dH_st_7:+6.1f},{dH_st_8:+6.1f})")
+
+    # Verify exact AcRhH8 sign indeterminacy at 10 GPa (confirming Reviewer #2's critique!)
+    r_ac_raw = vcrit_out['AcRhH8 (raw drop 148.93)']
+    r_ac_h6 = vcrit_out['AcRhH8 (raw+Huang +6 = 154.93)']
+    r_ac_pir = vcrit_out['AcRhH8 (Pires 2026 = 206.00)']
+    r_bair = vcrit_out['BaIrH8 (raw 161.99, cond d0=0)']
+    assert abs(r_ac_raw[0] - 7.9294) < 0.002  # 0.8 * 9.9117 = 7.9294 A^3/at
+    assert abs(r_ac_raw[3] - 7.058) < 0.02 and r_ac_raw[7] < 0.0  # V_crit ~ 7.06 -> negative at V=7.0!
+    assert abs(r_ac_h6[3] - 6.962) < 0.02 and r_ac_h6[9] < 0.0    # V_crit ~ 6.96 static / 7.40 worst-case!
+    assert abs(r_ac_pir[3] - 6.144) < 0.02 and r_ac_pir[6] < 0.0  # Negative at V=6.0 even for Pires 206!
+    assert abs(r_bair[0] - 8.1180) < 0.002 and abs(r_bair[3] - 3.568) < 0.02
 
     # --------------------------------------------------------------------------
     # SUITE 2: Track 1B — Pure-H Vertex Defects, Corner-Lifting Theorem & 389 Pareto Audit
@@ -428,10 +545,8 @@ def main():
         eh_hull_raw, fac_raw = solve_hull_lp(sub, cr['comp'], 'e_raw_pa', exclude_ids=[cr['mat_id']])
         diff_raw = (cr['e_raw_pa'] - eh_hull_raw) * 1000.0
         raw_ehulls[lbl] = (diff_raw, fac_raw)
-        # Convexity theorem check: for every off-hull unshifted solid hydride, E_hull(raw) >= E_hull(corr)
         if cr['eh_db_corr_meV'] > 0.0:
             assert diff_raw >= cr['eh_db_corr_meV'] - 0.02, f"Convexity violated on {lbl}: {diff_raw} < {cr['eh_db_corr_meV']}"
-        # Verify Corner-Lifting exact derivative dE_hull / dE_H = -w_H (for infinitesimal shift eps = +1 meV/H)
         w_H = sum(w for w, ff, _, _ in fac_raw if ff in ('H', 'H2'))
         sub_eps = [{**e, 'e_raw_pa': e['e_raw_pa'] + 0.001} if set(e['comp'].keys()) == {'H'} else e for e in sub]
         eh_eps, _ = solve_hull_lp(sub_eps, cr['comp'], 'e_raw_pa', exclude_ids=[cr['mat_id']])
@@ -439,7 +554,6 @@ def main():
         deriv = (diff_eps - diff_raw) / 1.0
         assert abs(deriv - (-w_H)) < 1e-4, f"Corner-lifting derivative mismatch on {lbl}: {deriv} vs {-w_H}"
 
-        # 2023 PBEsol composition ablation for the 6 false positives + Li2PdH3
         abl_str = ""
         if cr['category'].startswith('fp_') or lbl == 'Li2PdH3_Immm':
             eh_23, _ = solve_hull_lp(sub, cr['comp'], 'e_raw_pa', exclude_ids=[cr['mat_id']], filter_fn=lambda x: x['in_pbesol2023'])
@@ -451,7 +565,7 @@ def main():
     assert abs(raw_ehulls['LiPtH3'][0] - (-1.96)) < 0.05
     assert abs(raw_ehulls['LaGa2H2'][0] - (-9.58)) < 0.05
     assert abs(raw_ehulls['Nb2OsH2'][0] - (-1.58)) < 0.05
-    assert abs(raw_ehulls['Rh3H8'][0] - (+11.59)) < 0.05  # Falsely on-hull ONLY due to +152 meV/H H2 shift!
+    assert abs(raw_ehulls['Rh3H8'][0] - (+11.59)) < 0.05
     assert abs(raw_ehulls['Mg2PtH6'][0] - 207.58) < 0.05
     assert abs(raw_ehulls['Mg2RhH6'][0] - 50.27) < 0.05
     assert abs(raw_ehulls['RbCdH3'][0] - 109.22) < 0.05
@@ -491,7 +605,6 @@ def main():
         print(f"  {lbl:14s} ({rec['mat_id']}): dfpt_err={zr['max_dfpt_err_cm1']:.4f} cm-1 | ZPE(comm={zr['zpe_comm_meV']:6.2f}, ws8={zr['zpe_ws8_meV']:6.2f}) meV/at | fmin_ws8={zr['fmin_ws8_cm1']:7.1f} cm-1{flag}")
 
     assert max_dfpt_err_global < 0.01, f"DFPT freq reproduction failed: {max_dfpt_err_global}"
-    # Verify all 3 hidden dense-BZ dynamical instabilities
     assert zpe_res['LaPt2H8']['fmin_ws8_cm1'] < -400.0
     assert zpe_res['PbPdPt2H7']['fmin_ws8_cm1'] < -220.0
     assert zpe_res['RbCdH3']['fmin_ws8_cm1'] < -140.0
@@ -538,7 +651,6 @@ def main():
             sm_str = f" | dos1..10={t_d1:.1f}..{t_d10:.1f} K"
         print(f"  {lbl:14s}: lam={lam:4.2f} wlog={wlog:5.0f} K | El(0.10)={tc10:5.2f} (db={str(db10):6s}, wc10={tc10_wc10:5.2f}) | El(0.16)={tc16:5.2f} | El(0.20)={tc20:5.2f} | mu*39={mc39:.4f}{sm_str}")
 
-    # Key Track 3 assertions
     assert abs(el_out['LiPtH3'][2] - 17.55) < 0.15 and el_out['LiPtH3'][2] < 20.0
     assert abs(el_out['LaGa2H2'][2] - 14.51) < 0.15
     assert abs(el_out['Nb2OsH2'][2] - 13.92) < 0.15
@@ -547,13 +659,12 @@ def main():
     assert abs(el_out['Li2PdH3_Immm'][2] - 45.38) < 0.10 and el_out['Li2PdH3_Immm'][3] < 39.0 and abs(el_out['Li2PdH3_Immm'][5] - 0.1408) < 0.002
     assert abs(el_out['Mg2RhH6'][2] - 53.74) < 0.15 and el_out['Mg2RhH6'][3] > 39.0 and abs(el_out['Mg2RhH6'][5] - 0.1691) < 0.002
     assert abs(el_out['Mg2IrH6'][2] - 60.65) < 0.15 and abs(el_out['Mg2IrH6'][5] - 0.2114) < 0.002
-    # Cutoff rescaling invariance check on Li2PdH3_Immm and LaGa2H2 (< 0.4 K)
     assert abs(el_out['Li2PdH3_Immm'][2] - el_out['Li2PdH3_Immm'][6]) < 0.35
     assert abs(el_out['LaGa2H2'][2] - el_out['LaGa2H2'][6]) < 0.10
 
     # Spectral-shape-independent BaRhH8 Coulomb fragility (lambda=0.80, Tc_El(0.10)=52 K / Tc_AD(0.10)=49.6 K)
     print("\n  BaRhH8 Independent Coulomb-Fragility Bounds (lambda=0.80, Huang Tc_El=52.0 K / Pires Tc_AD=49.6 K):")
-    for ratio in (1.0, 1.3):
+    for ratio in (1.0, 1.3, 1.4):
         wl_p = brentq(lambda x: tc_allen_dynes(0.80, x, ratio * x, 0.10) - 49.6, 200, 3000)
         mc_p = brentq(lambda m: tc_allen_dynes(0.80, wl_p, ratio * wl_p, m) - 39.0, 0.05, 0.30)
         wl_h = brentq(lambda x: tc_allen_dynes(0.80, x, ratio * x, 0.10) - 52.0, 200, 3000)
@@ -582,14 +693,16 @@ def main():
         assert mc < 0.160 and t16 < 39.0
 
     # Morel-Anderson narrow-band renormalization for gapped/narrow-band hydrides (w_c = 0.23 eV)
+    mu_ma_lo = 0.25 / (1.0 + 0.25 * math.log(2.0 / 0.23))
+    mu_ma_hi = 0.35 / (1.0 + 0.35 * math.log(1.0 / 0.23))
     mu_ma_2eV = 0.30 / (1.0 + 0.30 * math.log(2.0 / 0.23))
     mu_ma_1p5eV = 0.30 / (1.0 + 0.30 * math.log(1.5 / 0.23))
-    print(f"    Morel-Anderson (mu_bare=0.30, w_c=0.23 eV): E_eff=2.0 eV -> mu*={mu_ma_2eV:.3f}; E_eff=1.5 eV -> mu*={mu_ma_1p5eV:.3f} (> mu*_crit)")
-    assert mu_ma_2eV > 0.16 and mu_ma_1p5eV > 0.18
+    print(f"    Morel-Anderson (w_c=0.23 eV): range(mu_bare=0.25-0.35, E_eff=1.0-2.0 eV)={mu_ma_lo:.3f}-{mu_ma_hi:.3f}; (0.30, 2.0/1.5 eV)={mu_ma_2eV:.3f}/{mu_ma_1p5eV:.3f} (> mu*_crit)")
+    assert mu_ma_lo > 0.16 and mu_ma_2eV > 0.18 and mu_ma_1p5eV > 0.19
 
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print(f"ALL SUITES PASSED (0 assertion failures) in {time.time() - t0:.2f} s!")
-    print("=" * 84)
+    print("=" * 88)
 
 
 if __name__ == '__main__':

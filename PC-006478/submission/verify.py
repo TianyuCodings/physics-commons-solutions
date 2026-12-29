@@ -32,7 +32,7 @@ import time
 import zlib
 import numpy as np
 from scipy import stats
-from scipy.optimize import brentq, differential_evolution, minimize
+from scipy.optimize import brentq, differential_evolution, minimize, minimize_scalar
 from scipy.special import i0, i1, j0, j1, k0, k1, zeta
 
 t_start = time.time()
@@ -399,9 +399,9 @@ def M_nfw(r, M200, c200):
 def M_cnfw(r, M200, c200, rc, n):
     return M_nfw(r, M200, c200) * (np.tanh(r / rc)**n)
 
-def exact_E_core(M200, c200, rc, n, R_bar, V_bar):
+def exact_E_core(M200, c200, rc, n, R_bar, V_bar, nr=1000):
     R200, _, _ = nfw_params(M200, c200)
-    r = np.geomspace(1e-3, R200, 1000)
+    r = np.geomspace(1e-3, R200, nr)
     mn = M_nfw(r, M200, c200)
     mc = M_cnfw(r, M200, c200, rc, n)
     vb = np.interp(r, R_bar, V_bar, left=0.0, right=V_bar[-1])
@@ -424,10 +424,12 @@ for row in DATA["sparc_dwarfs_90"]:
      R, Vo, eV, Vg, Vd, Vb) = row
     R = np.array(R); Vo = np.array(Vo); eV = np.array(eV)
     Vg = np.array(Vg); Vd = np.array(Vd); Vb = np.array(Vb)
-    Vmax = float(np.max(Vo)); rfid = 2.0 * Vmax / 70.0
+    Vmax = float(np.max(Vo)); imax = int(np.argmax(Vo)); eVmax = float(eV[imax])
+    rfid = 2.0 * Vmax / 70.0
     Vbar2 = np.sign(Vg)*Vg**2 + 0.5*np.sign(Vd)*Vd**2 + 0.7*np.sign(Vb)*Vb**2
     Vbar = np.sign(Vbar2) * np.sqrt(np.abs(Vbar2))
-    Vfid = float(np.interp(rfid, R, Vo)); Vbfid = float(np.interp(rfid, R, Vbar))
+    Vfid = float(np.interp(rfid, R, Vo)); eVfid = float(np.interp(rfid, R, eV))
+    Vbfid = float(np.interp(rfid, R, Vbar))
     er = Vfid / Vmax; eb = float(np.sign(Vbfid) * (Vbfid / Vfid)**2)
     edm = er * np.sqrt(max(0.0, 1.0 - eb))
     Mstar = 0.5 * L36 * 1e9; Mgas = 1.33 * MHI * 1e9
@@ -436,8 +438,9 @@ for row in DATA["sparc_dwarfs_90"]:
     dwarfs.append(dict(g=g, D=D, eD=eD, fD=fD, Inc=Inc, eInc=eInc, L36=L36,
                        Reff=Reff, SBeff=SBeff, Rdisk=Rdisk, MHI=MHI, RHI=RHI,
                        Q=Q, has_ad=bool(has_ad), R=R, Vobs=Vo, eV=eV, Vgas=Vg,
-                       Vdisk=Vd, Vbul=Vb, Vmax=Vmax, rfid=rfid, er=er, eb=eb,
-                       edm=edm, Mstar=Mstar, Mgas=Mgas, fgas=fgas, Rg=Rg))
+                       Vdisk=Vd, Vbul=Vb, Vbar=np.maximum(0.0, Vbar),
+                       Vmax=Vmax, eVmax=eVmax, Vfid=Vfid, eVfid=eVfid, rfid=rfid,
+                       er=er, eb=eb, edm=edm, Mstar=Mstar, Mgas=Mgas, fgas=fgas, Rg=Rg))
 
 massive = DATA["sparc_massive_51"]
 excluded = DATA["sparc_excluded_5"]
@@ -454,8 +457,8 @@ assert len(out_dw) == 16 and len(box_dw) == 14 and len(reg2_dw) == 7 and len(unp
 
 n_fake_unres = sum(1 for x in excluded if x[4] > x[5] and x[3] < 150.0 and x[9] < 0.38 and x[7] < 0.65)
 assert n_fake_unres == 3
-print(f"Exact SS20-resolved SPARC sample: 141 total (90 dwarfs: 53 Q=1, 32 Q=2, 5 Q=3; 51 massive)")
-print(f"Resolved SPARC dwarf census: Out(edm<0.38,er<0.65)=16 (5 Q=1, 10 Q=2, 1 Q=3), Box=14, RegII=7, eb>1=2")
+print("Exact SS20-resolved SPARC sample: 141 total (90 dwarfs: 53 Q=1, 32 Q=2, 5 Q=3; 51 massive)")
+print("Resolved SPARC dwarf census: Out(edm<0.38,er<0.65)=16 (5 Q=1, 10 Q=2, 1 Q=3), Box=14, RegII=7, eb>1=2")
 print(f"Excluded by SS20 (erroneously included by #10402): 4 unresolved R0>rfid + UGC01281 -> {n_fake_unres} fabricated dwarf outliers:")
 for x in excluded:
     tag = "UNRESOLVED R0>rfid" if x[4] > x[5] else f"min(Vgas)={x[6]:.2f} km/s"
@@ -570,7 +573,7 @@ def energy_2d(eb1, er1, eb2, er2, n_perm=1000, seed=42):
     ks_d, ks_p = stats.ks_2samp(er1 * np.sqrt(np.maximum(0, 1 - eb1)), er2 * np.sqrt(np.maximum(0, 1 - eb2)))
     return float(obs), (ge + 1) / (n_perm + 1), float(ks_d), float(ks_p)
 
-print("\nExact 2D Energy Distance (1000 perms) & KS(eta_DM) tests:")
+print("\n2D Energy Distance (1000 perms) & KS(eta_DM) tests:")
 for lbl, a, b, c, d in [
     ("SPARC Q=1 (53) vs MP26 (41)", sp_q1_eb, sp_q1_er, mp_eb, mp_er),
     ("SPARC Dwarfs (90) vs MP26 (41)", dw_eb, dw_er, mp_eb, mp_er),
@@ -615,7 +618,7 @@ Vf_han = vcirc_disk_hankel(Rf_eval, Rf_prof, Sf_prof, 0.0, "thin")
 yf = Rf_eval / 4.0
 Vf_ex = np.sqrt(4.0 * np.pi * G_KPC * 1e8 * 2.0 * yf**2 * (i0(yf)*k0(yf) - i1(yf)*k1(yf)))
 max_freeman_err = float(np.max(np.abs(Vf_han / Vf_ex - 1.0)))
-print(f"3D Hankel disk-gravity benchmark vs exact Freeman (1970) [R=1..10 kpc]: max rel err = {max_freeman_err:.5f}")
+print(f"3D Hankel disk-gravity benchmark vs Freeman (1970) [R=1..10 kpc]: max rel err = {max_freeman_err:.5f}")
 assert max_freeman_err < 5e-4
 
 R_mod = np.array(U["R_mod"]); V_gas_y = np.array(U["V_gas_y"]); V_star_y = np.array(U["V_star_y"])
@@ -623,7 +626,7 @@ Rg_p = np.array(U["Rg_p"]); Sigg_p = np.array(U["Sigg_p"])
 Vg01 = vcirc_disk_hankel(R_mod, Rg_p, Sigg_p, 0.1, "sech2")
 soft_05 = vcirc_disk_hankel(R_mod, Rg_p, Sigg_p, 0.5, "sech2") / np.maximum(1e-6, Vg01)
 soft_10 = vcirc_disk_hankel(R_mod, Rg_p, Sigg_p, 1.0, "sech2") / np.maximum(1e-6, Vg01)
-print(f"Exact thick-disk softening S(r_fid=1.88 kpc) on Yuan+26 Sigma_gas(R): z0=0.5 kpc -> {np.interp(1.88, R_mod, soft_05):.4f}, z0=1.0 kpc -> {np.interp(1.88, R_mod, soft_10):.4f}")
+print(f"Thick-disk softening S(r_fid=1.88 kpc) on Yuan+26 Sigma_gas(R): z0=0.5 kpc -> {np.interp(1.88, R_mod, soft_05):.4f}, z0=1.0 kpc -> {np.interp(1.88, R_mod, soft_10):.4f}")
 
 R_ha, V_ha, eV_ha = map(np.array, U["Ha"])
 R_hi8, V_hi8, eV_hi8 = map(np.array, U["HI8"])
@@ -645,7 +648,6 @@ R_hi = np.concatenate([R_hi8, R_hi65, R_hi94]); eV_hi = np.concatenate([eV_hi8, 
 V_post = np.concatenate([V_hi8, V_hi65, V_hi94]); V_pre = np.concatenate([Vcirc_pre, V_hi65, V_hi94])
 R_53 = np.concatenate([R_ha, R_hi]); V_53 = np.concatenate([V_ha, V_post]); eV_53 = np.concatenate([eV_ha, eV_hi])
 A_hi = np.interp(R_hi, R_nc, A_tot, right=A_tot[-1]); eV_hi_nc = np.sqrt(eV_hi**2 + A_hi**2)
-A_53 = np.interp(R_53, R_nc, A_tot, left=A_tot[0], right=A_tot[-1]); eV_53_nc = np.sqrt(eV_53**2 + A_53**2)
 Re_u = 2.02; M_y = 10.0**8.31; M_w = 10.0**7.91
 
 def audit_ugca(label, Rd, Vd, eVd, Vgc, Vsc, Mst):
@@ -655,19 +657,16 @@ def audit_ugca(label, Rd, Vd, eVd, Vgc, Vsc, Mst):
     Vbfid = float(np.sqrt(np.interp(rfid, R_mod, Vgc)**2 + np.interp(rfid, R_mod, Vsc)**2))
     er = Vfid / Vmax; eb = (Vbfid / Vfid)**2; edm = er * np.sqrt(max(0.0, 1.0 - eb))
     max_eb = float(np.max((Vb / Vd)**2)); logMs = np.log10(Mst)
-    # ISO
     r_iso = minimize(lambda p: 1e12 if (p[0] < 10 or p[0] > 400 or p[1] < 0.1 or p[1] > 50)
                      else np.sum(((Vd - np.sqrt(Vb**2 + np.maximum(0.0, p[0]**2 * (1.0 - (p[1]/Rd)*np.arctan(Rd/p[1]))))) / eVd)**2),
                      [90.0, 4.0], method="Nelder-Mead")
     c2_iso = float(r_iso.fun / (len(Rd) - 2))
-    # Cosmological NFW
     def obj_nfw(p):
         M200 = 10**p[0]; c200 = 10**p[1]
         v2dm = G_KPC * M_nfw(Rd, M200, c200) / Rd
         return np.sum(((Vd - np.sqrt(Vb**2 + v2dm)) / eVd)**2) + ((p[1] - np.log10(dutton_maccio_c200(M200))) / 0.11)**2 + ((logMs - moster13_logMstar(M200)) / 0.25)**2
     r_nfw = differential_evolution(obj_nfw, [(9.5, 11.8), (0.5, 1.5)], seed=42, tol=1e-5, polish=True)
     c2_nfw = float(np.sum(((Vd - np.sqrt(Vb**2 + G_KPC * M_nfw(Rd, 10**r_nfw.x[0], 10**r_nfw.x[1]) / Rd)) / eVd)**2) / (len(Rd) - 2))
-    # Cosmological coreNFW (MP26 Read+16 fixed rc = 1.5 Re, free n)
     def obj_r16(p):
         M200 = 10**p[0]; c200 = 10**p[1]
         v2dm = G_KPC * M_cnfw(Rd, M200, c200, 1.5 * Re_u, p[2]) / Rd
@@ -677,7 +676,6 @@ def audit_ugca(label, Rd, Vd, eVd, Vgc, Vsc, Mst):
     c2_r16 = float(np.sum(((Vd - np.sqrt(Vb**2 + G_KPC * M_cnfw(Rd, 10**lm16, 10**lc16, 1.5 * Re_u, n16) / Rd)) / eVd)**2) / (len(Rd) - 3))
     _, Et16 = exact_E_core(10**lm16, 10**lc16, 1.5 * Re_u, n16, R_mod, np.sqrt(Vgc**2 + Vsc**2))
     eps16 = 100.0 * Et16 / (E_SN_PER_MSUN_RE * Mst)
-    # Cosmological coreNFW (n=1 fixed, free rc)
     def obj_n1(p):
         M200 = 10**p[0]; c200 = 10**p[1]
         v2dm = G_KPC * M_cnfw(Rd, M200, c200, p[2], 1.0) / Rd
@@ -706,7 +704,6 @@ assert res_B1["eps1"] > 22.0 and res_C1["max_eb"] < 0.65 and res_D1["c2_nfw"] < 
 assert res_D2["c2_r16"] < 0.85 and res_D2["eps16"] < 1.0
 assert res_E1["eb"] < 0.37 and res_E1["edm"] > 0.35 and res_E1["iso_rc"] / Re_u < 1.55 and res_E1["eps16"] < 1.0
 
-# 2D->3D shift slopes comparison
 print("\nEmpirical 2D -> 3D shift vectors & slopes dlog(er)/dlog(eb) [pure inner-V error = -0.500]:")
 shifts = [
     ("IC 2574 (SS20 -> MP26)",              (0.414, 0.289), (0.276, 0.382)),
@@ -723,32 +720,62 @@ for nm, (eb0, er0), (eb1, er1) in shifts:
     print(f"  {nm:38s}: eb {eb0:.3f}->{eb1:.3f}, er {er0:.3f}->{er1:.3f}, edm {edm0:.3f}->{edm1:.3f} | slope={slope:+.3f}")
 
 # ==============================================================================
-# MODULE 4: EXACT GAS-FRACTION SN-ENERGETICS FEASIBILITY THEOREM & 16-OUTLIER AUDIT
+# MODULE 4: VARIATIONAL SN-ENERGETICS THEOREM & 16-OUTLIER UNCERTAINTY AUDIT
 # ==============================================================================
 print("\n" + "=" * 80)
-print("MODULE 4: EXACT GAS-FRACTION SN-ENERGETICS THEOREM & ALL 16 SPARC OUTLIERS")
+print("MODULE 4: VARIATIONAL SN-ENERGETICS THEOREM & 16-OUTLIER UNCERTAINTY AUDIT")
 print("=" * 80)
 
-u_grid = np.linspace(1e-7, 35.0, 40000)
-def I_DM(n): return np.trapezoid(u_grid**2 * (1.0 - np.tanh(u_grid)**(2.0 * n)), u_grid)
-def dI_DM_dn(n):
-    th = np.tanh(u_grid)
-    return np.trapezoid(-2.0 * u_grid**2 * (th**(2.0 * n)) * np.log(np.maximum(th, 1e-300)), u_grid)
-def I_bDM(n, p=2.0): return np.trapezoid((u_grid**p) * (1.0 - np.tanh(u_grid)**n), u_grid)
-def dIb_dn(n):
-    th = np.tanh(u_grid)
-    return np.trapezoid(-u_grid**2 * (th**n) * np.log(np.maximum(th, 1e-300)), u_grid)
+# Multi-panel 64-pt Gauss-Legendre quadrature on u in [0, 50] (1e-14 accuracy, zero warnings)
+_gl_x, _gl_w = np.polynomial.legendre.leggauss(64)
+_edges = [0.0, 1e-4, 1e-2, 0.1, 0.5, 1.5, 4.0, 10.0, 25.0, 50.0]
+_u_pts = np.concatenate([0.5 * (b - a) * _gl_x + 0.5 * (b + a) for a, b in zip(_edges[:-1], _edges[1:])])
+_u_wts = np.concatenate([0.5 * (b - a) * _gl_w for a, b in zip(_edges[:-1], _edges[1:])])
+_th_pts = np.tanh(_u_pts)
+_ln_th_pts = np.log(_th_pts)
+_u2_wts = (_u_pts**2) * _u_wts
 
-I1 = I_DM(1.0); Ib1 = I_bDM(1.0, 2.0); dI0 = dI_DM_dn(1e-7); dI1 = dI_DM_dn(1.0); dIb1 = dIb_dn(1.0)
-S_crit = brentq(lambda S: (dI1 / I1) + (6.0 * S**2 * np.log(S)) / ((1.0 - S**4) * np.arctanh(S**2)), 0.80, 0.999)
-S_glob = brentq(lambda S: min(I_DM(n)/(np.arctanh(S**(2.0/n))**3) - I1/(np.arctanh(S**2)**3) for n in np.linspace(0.05, 0.99, 95)), 0.80, 0.995)
-S_crit_b = brentq(lambda S: (dIb1 / Ib1) + (6.0 * S**2 * np.log(S)) / ((1.0 - S**4) * np.arctanh(S**2)), 0.80, 0.999)
+def I_DM(n): return float(np.sum(_u2_wts * (1.0 - _th_pts**(2.0 * n))))
+def dI_DM_dn(n): return float(np.sum(-2.0 * _u2_wts * (_th_pts**(2.0 * n)) * _ln_th_pts))
+def I_bDM(n, p=2.0): return float(np.sum((_u_pts**p) * _u_wts * (1.0 - _th_pts**n)))
+def dIb_dn(n, p=2.0): return float(np.sum(-(_u_pts**p) * _u_wts * (_th_pts**n) * _ln_th_pts))
+def h_func(x): return -x * np.log(x) / ((1.0 - x**2) * np.arctanh(x))
+def logPhi_DM(n, S): return np.log(I_DM(n)) - 3.0 * np.log(np.arctanh(S**(2.0 / n)))
+def dlogPhi_DM(n, S): return (dI_DM_dn(n) / I_DM(n)) - (3.0 / n) * h_func(S**(2.0 / n))
+def dlogPhi_bDM(n, S, p=2.0): return (dIb_dn(n, p) / I_bDM(n, p)) - ((p + 1.0) / n) * h_func(S**(2.0 / n))
+
+I1 = I_DM(1.0); Ib1 = I_bDM(1.0, 2.0); dI0 = dI_DM_dn(0.0); dI1 = dI_DM_dn(1.0); dIb1 = dIb_dn(1.0, 2.0)
+S_crit = brentq(lambda S: dlogPhi_DM(1.0, S), 0.90, 0.999, xtol=1e-14)
+S_crit_b = brentq(lambda S: dlogPhi_bDM(1.0, S, 2.0), 0.90, 0.999, xtol=1e-14)
+d2_at_crit = (dlogPhi_DM(1.0, S_crit) - dlogPhi_DM(1.0 - 1e-6, S_crit)) / 1e-6
+
+# Verify strict monotonicity of Phi_DM and Phi_bDM on n in [1e-3, 1 - 1e-7] (including n in (0.99, 1.0)!)
+n_dense = np.sort(np.unique(np.concatenate([
+    np.geomspace(1e-3, 0.1, 40), np.linspace(0.1, 0.99, 100), 1.0 - np.geomspace(1e-7, 0.01, 50)
+])))
+max_d_dm = max(dlogPhi_DM(n, S_crit) for n in n_dense)
+max_d_bdm = max(dlogPhi_bDM(n, S_crit_b, 2.0) for n in n_dense)
+assert max_d_dm < 0.0 and max_d_bdm < 0.0 and d2_at_crit > 0.12
+
+# Verify h'(x) < 0 across (1e-12, 1-1e-12)
+xs_h = np.sort(np.unique(np.concatenate([np.geomspace(1e-12, 0.5, 400), 1.0 - np.geomspace(1e-12, 0.5, 400)])))
+assert np.all(np.diff(h_func(xs_h)) < 0.0)
+
+# Explicitly verify interior minimum n* < 1 for S > S_crit (including former S_glob = 0.972885)
+res_above1 = minimize_scalar(lambda n: logPhi_DM(n, 0.972820) - logPhi_DM(1.0, 0.972820), bounds=(0.98, 1.0), method="bounded", options={"xatol": 1e-10})
+res_above2 = minimize_scalar(lambda n: logPhi_DM(n, 0.972885) - logPhi_DM(1.0, 0.972885), bounds=(0.98, 1.0), method="bounded", options={"xatol": 1e-10})
+assert res_above1.fun < 0.0 and 0.99 < res_above1.x < 1.0
+assert res_above2.fun < 0.0 and 0.99 < res_above2.x < 1.0
+
 print(f"Analytic constants: I_DM(1) = pi^2/12 = {I1:.10f} (err={abs(I1-np.pi**2/12):.2e})")
 print(f"                    I_bDM(1,p=2) = (3/8)zeta(3) = {Ib1:.10f} (err={abs(Ib1-0.375*zeta(3)):.2e})")
 print(f"                    I_DM'(0+) = pi^4/96 = {dI0:.10f} (err={abs(dI0-np.pi**4/96):.2e})")
-print(f"Variational n=1 optimality thresholds: S_crit={S_crit:.6f}, S_glob={S_glob:.6f}, S_crit_b={S_crit_b:.6f}")
-assert abs(I1 - np.pi**2 / 12.0) < 1e-12 and abs(Ib1 - 0.375 * zeta(3)) < 1e-12
-assert abs(dI0 - np.pi**4 / 96.0) < 1e-6 and S_glob > 0.972
+print(f"Sharp variational n=1 iff thresholds (verified on n in [1e-3, 1-1e-7], d2lnPhi/dn2={d2_at_crit:+.4f}):")
+print(f"  DM self-energy:  S_crit   = {S_crit:.6f} (max dlnPhi/dn on n<1 at S_crit = {max_d_dm:.3e})")
+print(f"  Baryon-DM (p=2): S_crit_b = {S_crit_b:.6f} (max dlnPhib/dn on n<1 at S_crit_b = {max_d_bdm:.3e})")
+print(f"  Above S_crit check: S=0.972820 -> n*={res_above1.x:.6f} (dlnPhi={res_above1.fun:+.3e}); S=0.972885 -> n*={res_above2.x:.6f} (dlnPhi={res_above2.fun:+.3e})")
+assert abs(I1 - np.pi**2 / 12.0) < 1e-13 and abs(Ib1 - 0.375 * zeta(3)) < 1e-13 and abs(dI0 - np.pi**4 / 96.0) < 1e-13
+assert abs(S_crit - 0.972809) < 1e-6 and abs(S_crit_b - 0.965180) < 1e-6
 
 # Continuous self-consistent 2-eq frontier at Vmax=70 km/s
 def sc_frontier_eps(eb, er, Vmax=70.0, dlogc_sig=0.0, f_gas=0.5, u_fid=1.5):
@@ -794,42 +821,143 @@ for eb in [0.40, 0.60, 0.80]:
         if abs(eb - 0.80) < 1e-6 and abs(er - 0.35) < 1e-6:
             assert e85 > 220.0 and e85_2s > 58.0 and abs(e20_2s - 11.0) < 0.2
 
-# Evaluate exact self-consistent 2-eq bound on all 16 resolved SPARC outliers
-print("\nSelf-consistent 2-eq coreNFW(n=1) bound on all 16 resolved SPARC outliers:")
-n_10_m = n_10_2s = n_q1_2s = n_rc_m = n_rc_2s = 0
-for d in sorted(out_dw, key=lambda x: x["edm"]):
-    R, Vo, Vg, Vd, Vb = d["R"], d["Vobs"], d["Vgas"], d["Vdisk"], d["Vbul"]
-    Vbar = np.sqrt(np.maximum(0.0, np.sign(Vg)*Vg**2 + 0.5*Vd**2 + 0.7*Vb**2))
-    v_dm_fid = d["Vmax"] * d["edm"]; rfid = d["rfid"]; Re = d["Reff"]
-    def solve_gal(dlogc_sig):
-        if d["eb"] >= 1.0: return np.inf, np.inf
-        def resid(logM):
-            M200 = 10**logM; c200 = dutton_maccio_c200(M200) * 10**(0.11 * dlogc_sig)
-            s2 = (v_dm_fid**2) / (G_KPC * M_nfw(rfid, M200, c200) / rfid)
-            v2_dm = G_KPC * M_nfw(R, M200, c200) / R
-            if s2 < 1.0: v2_dm = v2_dm * np.tanh(R / (rfid / np.arctanh(s2)))
-            return np.max(np.sqrt(v2_dm + Vbar**2)) - d["Vmax"]
-        lgrid = np.linspace(8.5, 13.5, 101); vals = [resid(lm) for lm in lgrid]
-        idx = [i for i in range(len(vals) - 1) if vals[i] <= 0 and vals[i + 1] >= 0]
-        if not idx: return np.inf, np.inf
-        logM = brentq(resid, lgrid[idx[0]], lgrid[idx[0] + 1])
-        M200 = 10**logM; c200 = dutton_maccio_c200(M200) * 10**(0.11 * dlogc_sig)
+# Self-consistent 2-eq solver with explicit physical classification
+def solve_2eq_classified(R, Vbar, Vmax, Vfid, Mstar, dlogc_sig=0.0, n=1.0, nr=1000, rfid_override=None):
+    rfid = (2.0 * Vmax / 70.0) if rfid_override is None else rfid_override
+    if rfid > R[-1] or Vfid <= 0.0 or Vmax <= 0.0:
+        return "unphys", np.nan, np.nan, np.nan, np.nan
+    Vbfid = float(np.interp(rfid, R, Vbar))
+    if Vbfid >= Vfid or float(np.max(Vbar)) >= Vmax:
+        return "unphys", np.nan, np.nan, np.nan, np.nan
+    v_dm_fid = np.sqrt(Vfid**2 - Vbfid**2)
+    # Solid-body (constant-density core) ceiling for any monotonically non-increasing spherical DM halo
+    v_sb_max = float(np.max(np.sqrt((v_dm_fid * R / rfid)**2 + Vbar**2)))
+    if v_sb_max < Vmax:
+        return "super_sb", np.nan, np.nan, np.nan, v_sb_max
+    def resid(logM):
+        M200 = 10.0**logM; c200 = dutton_maccio_c200(M200) * 10.0**(0.11 * dlogc_sig)
         s2 = (v_dm_fid**2) / (G_KPC * M_nfw(rfid, M200, c200) / rfid)
-        if s2 >= 1.0: return 0.0, 0.0
-        rc = rfid / np.arctanh(s2)
-        _, Etot = exact_E_core(M200, c200, rc, 1.0, R, Vbar)
-        return rc, 100.0 * Etot / (E_SN_PER_MSUN_RE * d["Mstar"])
-    rc0, eps0 = solve_gal(0.0); rc2, eps2 = solve_gal(-2.0)
-    if eps0 > 10.0: n_10_m += 1
-    if eps2 > 10.0:
-        n_10_2s += 1
-        if d["Q"] == 1: n_q1_2s += 1
-    if rc0 / Re > 2.75: n_rc_m += 1
-    if rc2 / Re > 2.75: n_rc_2s += 1
-    fmt = lambda v, w: f"{v:{w}.2f}" if np.isfinite(v) else " "*(w-3)+"inf"
-    print(f"  {d['g']:10s} Q={d['Q']} i={d['Inc']:2.0f} edm={d['edm']:.3f} fg={d['fgas']:.2f} | med: rc={fmt(rc0,6)} ({fmt(rc0/Re,5)}Re) eps={fmt(eps0,7)}% | -2s: rc={fmt(rc2,6)} ({fmt(rc2/Re,5)}Re) eps={fmt(eps2,7)}%")
-print(f"Summary: eps>10% at med c200 = {n_10_m}/16, even at -2s c200 = {n_10_2s}/16 (Q=1: {n_q1_2s}/5, Q=2,3: {n_10_2s-n_q1_2s}/11); rc>2.75Re at med = {n_rc_m}/16, -2s = {n_rc_2s}/16")
-assert n_10_m == 7 and n_10_2s == 5 and n_q1_2s == 0 and n_rc_m == 11 and n_rc_2s == 8
+        v2_dm = G_KPC * M_nfw(R, M200, c200) / R
+        if s2 < 1.0:
+            v2_dm = v2_dm * (np.tanh(R / (rfid / np.arctanh(s2**(1.0 / n))))**n)
+        return float(np.max(np.sqrt(v2_dm + Vbar**2))) - Vmax
+    lgrid = np.linspace(8.0, 14.5, 66); vals = [resid(lm) for lm in lgrid]
+    idx = [i for i in range(len(vals) - 1) if vals[i] <= 0.0 and vals[i + 1] >= 0.0]
+    if not idx:
+        return "unsolved", np.nan, np.nan, np.nan, v_sb_max
+    logM = brentq(resid, lgrid[idx[0]], lgrid[idx[0] + 1], xtol=1e-6)
+    M200 = 10.0**logM; c200 = dutton_maccio_c200(M200) * 10.0**(0.11 * dlogc_sig)
+    s2 = (v_dm_fid**2) / (G_KPC * M_nfw(rfid, M200, c200) / rfid)
+    if s2 >= 1.0:
+        return "ok", 0.0, 0.0, logM, v_sb_max
+    rc = rfid / np.arctanh(s2**(1.0 / n))
+    _, Etot = exact_E_core(M200, c200, rc, n, R, Vbar, nr=nr)
+    return "ok", rc, 100.0 * Etot / (E_SN_PER_MSUN_RE * Mstar), logM, v_sb_max
+
+print("\nNominal SPARC 2-eq coreNFW(n=1) classification for all 16 resolved outliers (4 disjoint categories):")
+out_sorted = sorted(out_dw, key=lambda x: x["edm"])
+n_unp = n_sb = n_fin_gt10_m = n_fin_le10_m = n_fin_gt10_2 = n_fin_le10_2 = n_q1_gt10_2 = 0
+finite_n1_opt_all = True
+for d in out_sorted:
+    st0, rc0, eps0, lm0, vsb = solve_2eq_classified(d["R"], d["Vbar"], d["Vmax"], d["Vfid"], d["Mstar"], 0.0, nr=1000)
+    st2, rc2, eps2, lm2, _   = solve_2eq_classified(d["R"], d["Vbar"], d["Vmax"], d["Vfid"], d["Mstar"], -2.0, nr=1000)
+    if st0 == "unphys":
+        n_unp += 1
+        print(f"  {d['g']:10s} Q={d['Q']} i={d['Inc']:2.0f} eb={d['eb']:.3f} edm={d['edm']:.3f} | UNPHYS(eb>=1): no non-negative DM profile (no energy computed)")
+    elif st0 == "super_sb":
+        n_sb += 1
+        print(f"  {d['g']:10s} Q={d['Q']} i={d['Inc']:2.0f} eb={d['eb']:.3f} edm={d['edm']:.3f} | NOSOL(superSB): V_sb,max={vsb:5.2f} < Vmax={d['Vmax']:5.2f}+-{d['eVmax']:4.2f} km/s (ratio={vsb/d['Vmax']:.3f})")
+    else:
+        if eps0 > 10.0: n_fin_gt10_m += 1
+        else: n_fin_le10_m += 1
+        if eps2 > 10.0:
+            n_fin_gt10_2 += 1
+            if d["Q"] == 1: n_q1_gt10_2 += 1
+        else: n_fin_le10_2 += 1
+        # Verify finite-rc/rs optimality of n=1 over n in {0.6, 0.8, 0.95, 0.99}
+        for nt in (0.6, 0.8, 0.95, 0.99):
+            stn, _, epsn, _, _ = solve_2eq_classified(d["R"], d["Vbar"], d["Vmax"], d["Vfid"], d["Mstar"], 0.0, n=nt, nr=400)
+            if stn == "ok" and epsn < eps0 - 1e-6:
+                finite_n1_opt_all = False
+        Re = d["Reff"]
+        print(f"  {d['g']:10s} Q={d['Q']} i={d['Inc']:2.0f} eb={d['eb']:.3f} edm={d['edm']:.3f} | FINITE (Vsb/Vmax={vsb/d['Vmax']:.2f}) | med: lgM={lm0:5.2f} rc={rc0:5.2f}({rc0/Re:5.2f}Re) eps={eps0:7.2f}% | -2s: rc={rc2:5.2f}({rc2/Re:5.2f}Re) eps={eps2:6.2f}%")
+
+print(f"Nominal breakdown (16 outliers): unphys(eb>=1)={n_unp}/16, noSol(superSB)={n_sb}/16, finite=12/16")
+print(f"  Finite solutions (12): med c200 -> >10%={n_fin_gt10_m}/12, <=10%={n_fin_le10_m}/12 | -2s c200 -> >10%={n_fin_gt10_2}/12 (Q=1: {n_q1_gt10_2}/5), <=10%={n_fin_le10_2}/12")
+print(f"  Finite-rc/rs n=1 optimality verified across all 12 solvable outliers: {finite_n1_opt_all}")
+assert n_unp == 2 and n_sb == 2 and n_fin_gt10_m == 3 and n_fin_le10_m == 9 and n_fin_gt10_2 == 1 and n_fin_le10_2 == 11 and n_q1_gt10_2 == 0 and finite_n1_opt_all
+
+# Explicit UGC08837 Vmax-target sensitivity check (Vmax = 48.0 +- 3.0 km/s, 6.25% error)
+u88 = [d for d in out_sorted if d["g"] == "UGC08837"][0]
+print("\nUGC08837 sensitivity (nominal Vmax=48.00+-3.00 km/s [6.25%], V_sb,max=49.42 km/s [1.030 Vmax]):")
+for frac in (1.00, 0.95, 0.9375):
+    Vt = u88["Vmax"] * frac
+    _, rc_f0, e_f0, lm_f0, _ = solve_2eq_classified(u88["R"], u88["Vbar"], Vt, u88["Vfid"], u88["Mstar"], 0.0, nr=1000, rfid_override=u88["rfid"])
+    _, rc_f2, e_f2, lm_f2, _ = solve_2eq_classified(u88["R"], u88["Vbar"], Vt, u88["Vfid"], u88["Mstar"], -2.0, nr=1000, rfid_override=u88["rfid"])
+    _, rc_s2, e_s2, lm_s2, _ = solve_2eq_classified(u88["R"], u88["Vbar"], Vt, float(np.interp(2.0*Vt/70.0, u88["R"], u88["Vobs"])), u88["Mstar"], -2.0, nr=1000)
+    print(f"  Vmax={Vt:5.2f} ({100*(frac-1):+5.2f}%): fixed-rfid med={e_f0:7.2f}%, -2s={e_f2:6.2f}% (lgM={lm_f2:5.2f}, rc={rc_f2:5.2f}) | self-cons rfid -2s={e_s2:6.2f}%")
+    if abs(frac - 0.95) < 1e-6:
+        assert 4.5 < e_f2 < 5.5 and 5.0 < e_s2 < 6.0
+
+# Observational uncertainty propagation MC (N_MC=500) over (D, i, Vmax, Vfid, Y_d)
+N_MC = 500
+rng_mc = np.random.default_rng(2026)
+cnt_m = {k: np.zeros(N_MC, int) for k in ("unphys", "super_sb", "fin_gt10", "fin_le10")}
+cnt_2 = {k: np.zeros(N_MC, int) for k in ("unphys", "super_sb", "fin_gt10", "fin_le10")}
+cnt_2_q1 = {k: np.zeros(N_MC, int) for k in ("unphys", "super_sb", "fin_gt10", "fin_le10")}
+max_p_fin_gt10_2s = 0.0
+
+print(f"\nCorrelated observational MC across all 16 outliers (N_MC={N_MC}: D, i, Vmax, Vfid, Yd[0.11 dex]):")
+for d in out_sorted:
+    stm_l, epsm_l, st2_l, eps2_l = [], [], [], []
+    for k in range(N_MC):
+        fD = np.clip(rng_mc.normal(1.0, d["eD"] / d["D"]), 0.3, 2.5)
+        inc_d = np.clip(rng_mc.normal(d["Inc"], d["eInc"]), 20.0, 89.5)
+        sin_fac = np.sin(np.radians(d["Inc"])) / np.sin(np.radians(inc_d))
+        Yd = 0.5 * 10.0**(rng_mc.normal(0.0, 0.11))
+        Vmaxd = max(2.0, (d["Vmax"] + rng_mc.normal(0.0, d["eVmax"])) * sin_fac)
+        rfidd = 2.0 * Vmaxd / 70.0
+        Rd = d["R"] * fD
+        v_base = float(np.interp(rfidd, Rd, d["Vobs"]))
+        ev_base = float(np.interp(rfidd, Rd, d["eV"]))
+        Vfidd = max(0.5, (v_base + rng_mc.normal(0.0, ev_base)) * sin_fac)
+        Vb2 = (np.sign(d["Vgas"])*d["Vgas"]**2 + Yd*np.sign(d["Vdisk"])*d["Vdisk"]**2 + 0.7*np.sign(d["Vbul"])*d["Vbul"]**2) * fD
+        Vbard = np.sqrt(np.maximum(0.0, Vb2))
+        Mstard = d["Mstar"] * (fD**2) * (Yd / 0.5)
+        stm, _, epsm, _, _ = solve_2eq_classified(Rd, Vbard, Vmaxd, Vfidd, Mstard, 0.0, nr=400)
+        st2, _, eps2, _, _ = solve_2eq_classified(Rd, Vbard, Vmaxd, Vfidd, Mstard, -2.0, nr=400)
+        stm_l.append(stm); epsm_l.append(epsm); st2_l.append(st2); eps2_l.append(eps2)
+        for cnt, st, ep in ((cnt_m, stm, epsm), (cnt_2, st2, eps2)):
+            if st == "unphys": cnt["unphys"][k] += 1
+            elif st in ("super_sb", "unsolved"): cnt["super_sb"][k] += 1
+            elif ep > 10.0: cnt["fin_gt10"][k] += 1
+            else: cnt["fin_le10"][k] += 1
+        if d["Q"] == 1:
+            if st2 == "unphys": cnt_2_q1["unphys"][k] += 1
+            elif st2 in ("super_sb", "unsolved"): cnt_2_q1["super_sb"][k] += 1
+            elif eps2 > 10.0: cnt_2_q1["fin_gt10"][k] += 1
+            else: cnt_2_q1["fin_le10"][k] += 1
+    p_u = float(np.mean([s == "unphys" for s in stm_l]))
+    p_s = float(np.mean([s in ("super_sb", "unsolved") for s in stm_l]))
+    p_gm = float(np.mean([s == "ok" and e > 10.0 for s, e in zip(stm_l, epsm_l)]))
+    p_lm = float(np.mean([s == "ok" and e <= 10.0 for s, e in zip(stm_l, epsm_l)]))
+    p_g2 = float(np.mean([s == "ok" and e > 10.0 for s, e in zip(st2_l, eps2_l)]))
+    p_l2 = float(np.mean([s == "ok" and e <= 10.0 for s, e in zip(st2_l, eps2_l)]))
+    max_p_fin_gt10_2s = max(max_p_fin_gt10_2s, p_g2)
+    e2_fin = np.array([e for s, e in zip(st2_l, eps2_l) if s == "ok"])
+    if len(e2_fin) >= 25:
+        q_str = f"{np.median(e2_fin):5.1f}% [{np.percentile(e2_fin,16):4.1f}-{np.percentile(e2_fin,84):5.1f}]"
+    else:
+        q_str = "  n/a (<5% finite)"
+    print(f"  {d['g']:10s} Q={d['Q']} | P(unp)={p_u:.2f} P(sb)={p_s:.2f} | med: >10%={p_gm:.2f} <=10%={p_lm:.2f} | -2s: >10%={p_g2:.2f} <=10%={p_l2:.2f} | eps_-2s|fin={q_str}")
+
+def fmt_cnt(a):
+    return f"{np.median(a):.0f} [{np.percentile(a,16):.0f}-{np.percentile(a,84):.0f}] ({a.mean():.2f}+-{a.std():.2f})"
+print("MC population counts (median [16-84%], mean+-SD):")
+print(f"  MED c200 (16): unphys={fmt_cnt(cnt_m['unphys'])} | superSB={fmt_cnt(cnt_m['super_sb'])} | fin>10%={fmt_cnt(cnt_m['fin_gt10'])} | fin<=10%={fmt_cnt(cnt_m['fin_le10'])}")
+print(f"  -2s c200 (16): unphys={fmt_cnt(cnt_2['unphys'])} | superSB={fmt_cnt(cnt_2['super_sb'])} | fin>10%={fmt_cnt(cnt_2['fin_gt10'])} | fin<=10%={fmt_cnt(cnt_2['fin_le10'])}")
+print(f"  -2s Q=1  ( 5): unphys={fmt_cnt(cnt_2_q1['unphys'])} | superSB={fmt_cnt(cnt_2_q1['super_sb'])} | fin>10%={fmt_cnt(cnt_2_q1['fin_gt10'])} | fin<=10%={fmt_cnt(cnt_2_q1['fin_le10'])}")
+assert max_p_fin_gt10_2s < 0.50 and np.median(cnt_2["fin_gt10"]) <= 2.0
 
 # ==============================================================================
 # MODULE 5: 12-CELL (6-CELL x Q1/Q23) FULL-PLANE JOINT LIKELIHOOD (N_rep = 500)
@@ -951,15 +1079,16 @@ def run_scen(name, mode, n_dist="zero", rc_fac=1.50, thick=False, omit_ad=False,
         c6_a[rep] = c6; c12_a[rep] = c12; ot[rep] = io_.sum(); o1[rep] = np.sum(io_ & obs_q1); o2[rep] = np.sum(io_ & (~obs_q1))
         bx[rep] = ib_.sum(); r2[rep] = ir_.sum()
         if rep < 20: ebp.append(ebr); erp.append(err)
-    E6 = c6_a.mean(axis=0); E12 = c12_a.mean(axis=0)
+    E6 = c6_a.mean(axis=0); E12 = c12_a.mean(axis=0); Eq = np.array([o1.mean(), o2.mean()])
     g6 = pdev(obs_6, E6); g12 = pdev(obs_12, E12)
-    gq = pdev(np.array([obs_q1_out, obs_q23_out], float), np.array([o1.mean(), o2.mean()]))
+    gq = pdev(np.array([obs_q1_out, obs_q23_out], float), Eq)
     p6 = float(np.mean([pdev(c6_a[r], E6) >= g6 for r in range(n_rep)]))
+    pq = float(np.mean([pdev(np.array([o1[r], o2[r]]), Eq) >= gq for r in range(n_rep)]))
     p12 = float(np.mean([pdev(c12_a[r], E12) >= g12 for r in range(n_rep)]))
     Ms = feat_2d(np.concatenate(ebp), np.concatenate(erp))[:900]
     e2d = float(2.0 * np.sqrt(np.sum((OBS_F[:, None, :] - Ms[None, :, :])**2, axis=-1)).mean() - D_OO - np.sqrt(np.sum((Ms[:, None, :] - Ms[None, :, :])**2, axis=-1)).mean())
-    print(f"  {name:25s} | Out={ot.mean():4.1f}+-{ot.std():3.1f} (Q1={o1.mean():4.1f},Q23={o2.mean():4.1f}) Box={bx.mean():4.1f} R2={r2.mean():3.1f} >1={E6[5]:3.1f} FLo={E6[0]:4.1f} | G2_6={g6:5.2f}({p6:.3f}) G2_Q={gq:5.2f} G2_12={g12:5.2f}({p12:.3f}) E2D={e2d:.4f}")
-    return dict(g6=g6, p6=p6, gq=gq, g12=g12, p12=p12, e2d=e2d, q1=float(o1.mean()), q23=float(o2.mean()))
+    print(f"  {name:25s} | Out={ot.mean():4.1f}+-{ot.std():3.1f} (Q1={o1.mean():4.1f},Q23={o2.mean():4.1f}) Box={bx.mean():4.1f} R2={r2.mean():3.1f} >1={E6[5]:3.1f} FLo={E6[0]:4.1f} | G2_6={g6:5.2f}({p6:.3f}) G2_Q={gq:5.2f}({pq:.3f}) G2_12={g12:5.2f}({p12:.3f}) E2D={e2d:.4f}")
+    return dict(g6=g6, p6=p6, gq=gq, pq=pq, g12=g12, p12=p12, e2d=e2d, q1=float(o1.mean()), q23=float(o2.mean()))
 
 scens = [
     ("1a. NFW_sym_only",          dict(mode="NFW")),
@@ -979,10 +1108,21 @@ scens = [
 ]
 out_s = {nm: run_scen(nm, **kw) for nm, kw in scens}
 
-# Key statistical assertions across all 4 model classes
+pass_p12 = [nm for nm, r in out_s.items() if r["p12"] > 0.05]
+rej_p12  = [nm for nm, r in out_s.items() if r["p12"] <= 0.05]
+pass_all3 = [nm for nm, r in out_s.items() if r["p6"] > 0.05 and r["pq"] > 0.05 and r["p12"] > 0.05]
+print(f"\nModel-selection summary across 14 scenarios (alpha=0.05):")
+print(f"  Pass omnibus p_12 > 0.05 ({len(pass_p12)}/14): " + ", ".join(nm.split(".")[0] for nm in pass_p12))
+print(f"  Rejected at p_12 <= 0.05 ({len(rej_p12)}/14): " + ", ".join(nm.split(".")[0] for nm in rej_p12))
+print(f"  Pass all three p_6, p_Q, p_12 > 0.05 ({len(pass_all3)}/14): " + ", ".join(nm.split(".")[0] for nm in pass_all3))
+
+# Key statistical assertions across all 14 scenarios
+assert len(pass_p12) == 9 and len(rej_p12) == 5 and len(pass_all3) == 4
 assert out_s["1a. NFW_sym_only"]["p12"] < 0.005 and out_s["1b. NFW_thAD_nc10_unif"]["p12"] < 0.005
+assert out_s["1d. NFW_extreme_unif_d15"]["p6"] > 0.20 and out_s["1d. NFW_extreme_unif_d15"]["p12"] > 0.10
 assert out_s["2a. cNFW175_sym_only"]["p12"] < 0.05 and out_s["2b. cNFW175_thAD_noNC"]["p12"] < 0.05
-assert out_s["2c. DC14_sym_only"]["g6"] < 1.0 and out_s["2c. DC14_sym_only"]["gq"] > 6.5 and out_s["2c. DC14_sym_only"]["q1"] > out_s["2c. DC14_sym_only"]["q23"]
+assert out_s["2c. DC14_sym_only"]["g6"] < 1.0 and out_s["2c. DC14_sym_only"]["p12"] > 0.15 and out_s["2c. DC14_sym_only"]["pq"] < 0.02
+assert out_s["3a. cNFW_U01_sym_only"]["p12"] < 0.05 and out_s["3b. cNFW_U01_thAD_nc10u"]["p12"] > 0.35
 assert out_s["4b. cNFW_bi40_Qstrat_2_9d"]["g12"] < 6.0 and out_s["4b. cNFW_bi40_Qstrat_2_9d"]["p12"] > 0.70 and out_s["4b. cNFW_bi40_Qstrat_2_9d"]["gq"] < 1.5
 assert out_s["4a. cNFW_U01_Qstrat_2_9d"]["g12"] < 6.5 and out_s["4a. cNFW_U01_Qstrat_2_9d"]["p12"] > 0.65
 

@@ -1,9 +1,9 @@
 ==============================================================================
-PART 1: EXACT KUBO - f-SUM-RULE OBSTRUCTION ON BAD METALLICITY (2026)
+PART 1: EXACT KUBO - f-SUM-RULE CONSTRAINTS (2508.02221 & 2412.04322)
 ==============================================================================
 [PASS] Model-independent Kubo - f-sum-rule identity verified on Drude to <1e-12.
 
-Fratini PRL 2026 Eq. (6) f-sum-rule ratio R_f(x), x = hbar/(k_B T tau):
+Fratini PRL 2026 Eq. (6) (arXiv:2508.02221) f-sum-rule ratio R_f(x), x = hbar/(k_B T tau):
   x =    0.5: R_f(exact) = 0.44115577, R_f(num) = 0.44115577, asymp = -0.72258155
   x =    1.0: R_f(exact) = 0.79201871, R_f(num) = 0.79201871, asymp = 0.15996085
   x =    2.0: R_f(exact) = 1.32401296, R_f(num) = 1.32401296, asymp = 1.04250325
@@ -14,27 +14,32 @@ Fratini PRL 2026 Eq. (6) f-sum-rule ratio R_f(x), x = hbar/(k_B T tau):
   Critical threshold R_f(x_c)=1: x_c = 1.35113851 (k_B T_c = 0.74011657 hbar/tau)
   At Fratini PRL 2026 Fig. 1e (kT/t=0.02, hbar/tau=2t -> x=100): R_f(100) = 6.023655x violation!
 
-Michon 2023 LSCO p=0.24: A1_sq = 9.5382 Ohm/K, T_0 = 19.365 K, alpha_bare = 5.6849
-Exact breakdown temperatures T_min (at rho_0=0, c_min=1) for featureless S_sym vs one-sided C_+:
-  t-J J=0 (alpha_b=1, Om=2t, t=0.4eV)       : T_min^(sym) = 5510.15 K, T_min^(+) = 3508.72 K
-  t-J J=0.4 low-T (alpha_b=2, Om=2t)        : T_min^(sym) = 2200.87 K, T_min^(+) =  714.53 K
-  t-J J=0.4 low-T (alpha_b=2, Om=0.5t)      : T_min^(sym) =  550.22 K, T_min^(+) =  178.63 K
-  LSCO p=0.24 (alpha_b=5.685, Om=0.4eV)     : T_min^(sym) =   60.56 K, T_min^(+) =    1.09 K
-  LSCO p=0.24 (alpha_b=5.685, Om=1.0eV)     : T_min^(sym) =  151.39 K, T_min^(+) =    2.74 K
-  PCCO/LCCO e-doped (alpha_b=2.0, Om=0.4eV) : T_min^(sym) = 1100.43 K, T_min^(+) =  357.27 K
-  Fratini t-J J=0.4 at T=0.01t, Om=2t: T_0,min^(sym) = 0.0245 t, T_0,min^(+) = 0.0087 t
-  Fratini 2412.04322 published rho_0=0.15 bar_rho -> T_0=0.15t -> C(0,0.01t)/C(0,high-T) = 0.0625 (16x drop).
+Direct exact f-sum-rule spectral-width ceiling on J=0 t-J (arXiv:2412.04322, alpha=1.003, K<=2tp):
+  Exact integral ceiling: (pi/2)*alpha_bare <= 1.575509
+  Max flat-plateau span (phi >= 1)  : Omega_0^(sym) <= 1.6906 k_B T (0.1691 t at T=0.1t)
+                                      Omega_0^(+)   <= 2.6593 k_B T (0.2659 t at T=0.1t)
+  Max half-height span  (phi >= 1/2): Omega_1/2^(sym) <= 4.2387 k_B T (0.4239 t at T=0.1t)
+                                      Omega_1/2^(+)   <= 13.1156 k_B T (1.3116 t at T=0.1t)
+  Single-decade [k_B T, 10 k_B T] weight: I_sym(10)-I_sym(1) = 3.8827 > 1.5755; I_+(10)-I_+(1) = 2.0832 > 1.5755
+  [PASS] 10-site J=0 ED check (T=0.15t, eta=0.15t): <H^2>=4, <Jx^2>=2, K/p=1.8061t (<2t), phi_sym(0, 0.2t, 0.5t, 1.2t) = (1.00, 0.50, 0.07, 0.19).
+
+Conditional flat-correlator (phi_sym >= 1 on [0, Omega_0], T_0=0) ceilings for cuprates:
+  LSCO p=0.24 (Michon 2023): A1_sq = 9.5382 Ohm/K, T_0 = 19.365 K, alpha_bare = 5.6849
+    Max flat span at T=10 K (T_0=0): Omega_0^(sym) <= 66.05 meV (<< 400-1000 meV bandwidth)
+    Equivalent T_min^(sym): 60.56 K (Omega_0=0.4 eV), 151.39 K (Omega_0=1.0 eV)
+  Note on 2412.04322 J=0.4 (rho_0 ~ 0.15 bar_rho, T_0 ~ 0.15t): C_+(0,0.01t)/[1/A_1] = 1/16 = 0.0625 (16x drop).
 
 ==============================================================================
 PART 2: EXACT KRAMERS-KRONIG & EXTENDED-DRUDE CONTRADICTIONS
 ==============================================================================
 [PASS] Exact closed-form digamma sigma^(Q)(w) verified vs numerical KK to <1e-8.
   Exact zero-freq mass coefficient: 7*zeta(3)/pi^3 = 0.27137726 (< 1 at alpha_bare=1, T-independent!)
-  One-sided C_+(w)=C_0 (Nat. Phys. 2026 Eq. 3) logarithmic mass divergence:
+  One-sided C_+(w)=C_0 (2412.04322 Eq. 3) logarithmic mass divergence:
     w/T =  1e-01: (T/sigma_0) sigma_2(w)/w = 1.02768 | exact asymp = 1.02667
     w/T =  1e-02: (T/sigma_0) sigma_2(w)/w = 1.75962 | exact asymp = 1.75960
     w/T =  1e-03: (T/sigma_0) sigma_2(w)/w = 2.49254 | exact asymp = 2.49254
     w/T =  1e-04: (T/sigma_0) sigma_2(w)/w = 3.22547 | exact asymp = 3.22547
+  [PASS] 2412.04322 Methods fit C_0/(1+C_1|w|) (C_1*T=0.5): log-divergence slope = 0.63662 (exact (1+2*C_1*T)/pi = 0.63662).
 
 Head-to-head optical comparison at T=50 K (Lambda=Omega=0.4 eV, matched DC alpha_bare=3.3901):
     w/T |  G_M/w G_F(inf)/w G_F(0.4)/w | m*_M/m m*_F/m |  arg_M arg_F(inf) arg_F(0.4)
@@ -49,16 +54,36 @@ Head-to-head optical comparison at T=50 K (Lambda=Omega=0.4 eV, matched DC alpha
 [PASS] All 4 optical contradictions (Gamma/w collapse, m*(0)<1, no phase plateau, C_+ divergence) verified.
 
 ==============================================================================
-PART 3: EXACT EXCLUSION OF GUO-GU-SACHDEV (2020, arXiv:2004.05182)
+PART 3: LARGE-M TIME-REPARAMETERIZATION (2004.05182 & 2203.16548)
 ==============================================================================
-  Exact Luttinger positivity ceiling (all k >= 0): p_max^Lutt = 0.05262842 (corrects '0.526' typo in 2004.05182)
-  At p=0: k_max(Region A/B) = 0.712207; at k=0: p_max^(A) = 0.048519
-  At physical SU(2) k=1/2: p_max^(A)(1/2) = 0.04261430 (vs cuprate p* in [0.18, 0.40])
-  Universal ratio g(1/2, p) in [1.738395, 1.981082] across entire stable Region A.
-  LSCO p=0.24 (Michon 2023, gamma@10K=14.39 mJ/K^2 mol): R_GGS = 59.7 (30.1x above GGS max!)
-  Bi-2201 (Legros 2019, rho_0=10 uOhm cm): R_GGS = 149.7 (75.5x above GGS max!)
-  Bi-2201 (Martin 1990, rho_0=2 uOhm cm):  R_GGS = 748.3 (377.7x above GGS max!)
-[PASS] Guo-Gu-Sachdev (2020) large-M stability & universal-ratio exclusions verified.
+3A. Branch (i) Delta_f = Delta_b = 1/4 (arXiv:2004.05182):
+  Luttinger ceiling (all k>=0): p_max^Lutt = 0.05262842 (corrects '0.526' typo in Sec. 4.5)
+  Physical k=1/2 UV stability : p_max^(A)(1/2) = 0.04261430; g_I(1/2, p) in [1.738395, 1.981082]
+
+3B. Branch (iii) Critical Phase 1/4 < Delta_f < 1/2 (arXiv:2203.16548) — Exact Conformal Theory:
+  [PASS] Closed-form g_III matches 2004.05182 g(k,theta_f,theta_b) identically (<1e-12) on J->0 boundary (p=0 & p=0.04).
+  [PASS] Exact v_2^R, v_2^L, UV-source cancellation (<1e-12), closed-form k_G'(2) (<1e-7), and global UV/complex stability verified across p in (0,1).
+  Exact J^2 sublinear crossover (h_J = 8*Delta_f - 1 = 2): p_(3/8) = 0.30332588 (g_III = 0.628313)
+    det(1 - K_G(h_J)) changes sign across p_(3/8): -0.98357 (p=0.25) -> +0.56327 (p=0.35); dGc_S^(J)/(J^2 Cf^4) = -0.38314 at p=0.25 (T^0.91504 sublinear!).
+  Exact g_III(p) profile (k=1/2):
+    g_III(0+) = 108/(9*sqrt(3)*pi+4*pi^2) = 1.221015 | p=0.24: 0.739251 | p=1/3: 0.585802 | p=0.40: 0.510405
+    Global min: 0.377642 at p=0.7000; g_III <= 1.2210 for p <= 0.9794; <= 1.9811 for p <= 0.9905
+    p->1- asymptote: Delta_b * g_III -> 3/(4*pi^4) = 0.0076995 (at p=0.9999: 0.0077071); reaches 59.7 only at p=0.999945.
+
+3C. Independent Matsubara Schwinger-Dyson verification of g_III(p) & J-universality:
+  p=0.24, J=0.0: gamma(0)=3.3188, alpha_G(0)=0.30601 => g_num=0.73764 vs exact g_III=0.73925 (-0.22%)
+  p=0.50, J=0.0: gamma(0)=1.6478, alpha_G(0)=0.08875 => g_num=0.43090 vs exact g_III=0.43502 (-0.95%)
+  p=0.70, J=0.0: gamma(0)=1.1353, alpha_G(0)=0.05184 => g_num=0.36532 vs exact g_III=0.37764 (-3.26%)
+  p=0.70, J=0.5: gamma(0)=1.1658, alpha_G(0)=0.05414 => g_num=0.37151 vs exact g_III=0.37764 (-1.62%)
+  p=0.70, J=1.0: gamma(0)=1.2532, alpha_G(0)=0.06089 => g_num=0.38873 vs exact g_III=0.37764 (+2.94%)
+  [PASS] Below p_(3/8) (p=0.15, h_J=1.771<2): cooling beta 32->192 boosts gamma(T) by 2.16x at J=1 (1.336->2.892) vs 1.45x at J=0 (3.289->4.768).
+
+3D. Quantitative comparison of large-M g_I & g_III against directly verified cuprates:
+  LSCO    p=0.24 (2205.04030, gamma@10K=14.39): R_GGS =  59.7 | 30.1x > g_I_max |  80.7x > g_III(0.24)
+  Bi-2212 p=0.23 (1805.02512, rho0=22, gam=12) : R_GGS =  39.1 | 19.7x > g_I_max |  51.4x > g_III(0.23)
+  Nd-LSCO p=0.24 (1805.02512, rho0=22, gam=17) : R_GGS =  21.8 | 11.0x > g_I_max |  29.5x > g_III(0.24)
+  Bi-2201 p~0.40 (1805.02512 + 2107.07802 F.2) : R_GGS =  18.7 |  9.4x > g_I_max |  36.7x > g_III(0.40)
+[PASS] Large-M time-reparameterization analysis verified across both Delta_f=1/4 and 1/4<Delta_f<1/2.
 
 ==============================================================================
 PART 4: EXACT TIGHTENING OF CHOWDHURY (2512.09979) & UV-INDEPENDENT B_IR
@@ -84,7 +109,7 @@ PART 5: 2D-YSYK ON REALISTIC CUPRATE DISPERSIONS & ADMR SCALE SEPARATION
 ==============================================================================
 [PASS] Band benchmarks: G0 err=1.44e-05; LSCO p=0.24 K=211.6 meV (Michon 211), p_vHs=0.1433; Nd-LSCO p_vHs=0.2300.
 [PASS] Real-axis vs Matsubara Lehmann cross-check: max rel diff = 1.27e-03, n_check = 0.44821.
-[PASS] u=0 instability vs Eq.(A7e) stabilization (LSCO p=0.30, T=0.04t): u=0 mb^2=-0.0045<0 vs Eq.(A7e) mb=0.1657.
+[PASS] u=0 instability vs fixed-length stabilization (LSCO p=0.30, T=0.04t): u=0 mb^2=-0.0045<0 vs fixed-length mb=0.1657.
 
 LSCO doping scan across p_vHs=0.143 (t=0.30 eV, t'=-0.17t, g'=2.0 t^3/2, J=t, v=0):
   p=0.14: A1_sq=0.707 Ohm/K, rho0=+62.2 Ohm, R^2=0.99965, m*_qp/m=1.285, alpha_qp=0.356, mb(T0)=0.1851
@@ -108,13 +133,13 @@ Potential-disorder (v > 0) feedback in Nd-LSCO (g'=2.0, J=t):
 [PASS] Potential-disorder suppression of A_1 at p_vHs vs near-Matthiessen invariance away from p_vHs verified.
 
 Finite-range disorder anisotropy on Grissonnanche 2021 Nd-LSCO p=0.24 FS:
-  v_F(N)/v_F(AN) = 26.23x; Grissonnanche Table 2: alpha=1.200, R_el=8.294x
-  Exact Born match to R_el=8.294x: xi_v/a = 1.6982 (6.37 A)
-  Full-FS profile vs |cos(2phi)|^12: R^2 = 0.98116, best-fit power p_best = 11.61 (exp: 12)
+  v_F(N)/v_F(AN) = 26.23x; Grissonnanche Table 2: alpha=1.198, g0=8.735, g_an=63.729, R_el=8.296x
+  Exact Born match to R_el=8.296x: xi_v/a = 1.6985 (6.37 A)
+  Full-FS profile vs |cos(2phi)|^12: R^2 = 0.98117, best-fit power p_best = 11.62 (exp: 12)
   Inelastic isotropy bounds: xi_g'/a <= 0.6288 (<=25% aniso), <= 0.7152 (<=50% aniso)
   Required disorder scale separation: xi_v / xi_g' >= 2.70 (<=25%) or >= 2.37 (<=50%)
 [PASS] Finite-range disorder scale-separation theorem verified.
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 51.80 s.
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 57.84 s.
 ==============================================================================

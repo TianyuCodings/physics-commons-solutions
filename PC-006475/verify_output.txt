@@ -9,10 +9,12 @@ PC-006475 SELF-CONTAINED VERIFICATION (Pure Python + NumPy + SciPy, Zero Externa
   M_200=1e7: VLII Hern c_-2= 25.5 (rs=358.1 pc) | Ch26 EvoCDM Hern c_-2= 53.4 +/-1sig=[35.8, 79.7] (ratio vs VLII=2.10x, vs M17=1.44x)
   2D Impulse Peak Kick (M=1e7, r_50=0.4 kpc, w=250 km/s): Hern=0.727, TNFW=0.588, VLII=0.363 km/s | TNFW/Hern=0.809x, TNFW/VLII=1.620x
   Analytic 2D impulse variance fraction by decade [5-6, 6-7, 7-8, 8-9]: [0.29, 2.56, 18.56, 78.59] %
-  Prior-only M2 VLII Hernquist: 68% LL=[364, 110, 36], 95% LL=[67, 24, 12]
-  Prior-only M2 Ch26 EvoCDM   : 68% LL=[461, 176, 75], 95% LL=[85, 39, 26]
+  Prior-only M2 VLII Hernquist: 1-sided [32%,5%]=[364, 110, 36]/[67, 24, 12] | 2-sided [16%,8%,2.5%]=[154, 50, 17]/[87, 30, 12]/[50, 18, 12]
+  Prior-only M2 Ch26 EvoCDM   : 1-sided [32%,5%]=[461, 176, 75]/[85, 39, 26] | 2-sided [16%,8%,2.5%]=[196, 81, 37]/[111, 50, 26]/[64, 31, 26]
+  Nibauer+26 Fig. 12 1D marginals: a1=-0.577 [-0.865,-0.137], a2=7.579 [5.980,8.593], al1=0.482, al2=0.160
+  Fig. 12 Eq.(7) clipping at 1e5 Msun (indep marginals): f_clip(Ar=0.1)=69.9% (>68%!) -> 1-sided q32=589.5 (boundary!), q5=116.4, 2-sided q16=295.1
 
-[MODULE 2] Observational Data Audit (Nibauer+26 Fig. 10 & DESI DR2 545 Stars) [0.2s]
+[MODULE 2] Observational Data Audit (Nibauer+26 Fig. 10 & DESI DR2 545 Stars) [0.4s]
   Nibauer+26 Fig. 10 verified: areas=1.0000, Bin 1 strict zero floor = 1.6045 km/s
   DESI DR2 Bin 1 (|dphi2|<0.75, P_GD1>=0.75): 15.3/81 (18.9%) projected cocoon stars (100% velocity-blind Gaia 3D astrometry)
   D2 ThinSky (sb=0.5)       : 2.83(-0.35/+0.38)[N=126], 4.85(-0.52/+0.59)[N=81], 3.65(-0.31/+0.34)[N=177]
@@ -21,20 +23,33 @@ PC-006475 SELF-CONTAINED VERIFICATION (Pure Python + NumPy + SciPy, Zero Externa
   D4 P_THIN>=0.75 (sb=0.5)  : 2.26(-0.31/+0.34)[N=117], 3.22(-0.49/+0.56)[N=62], 1.68(-0.27/+0.30)[N=145]
   D4b P_THIN>=0.75 (sb=2.6) : 0.54(-0.40/+0.57)[N=117], 1.73(-0.99/+0.89)[N=62], 0.38(-0.28/+0.44)[N=145]
 
-[MODULE 3] Secular Cartesian Linearization Breakdown (Single-Orbit + Paired 8 Gyr NL vs CartLin) [0.3s]
-  Adjoint 4 Gyr exactness check (dt=1 Myr): rel_err = 3.15e-06
-  Kick 1.0 km/s at -4 Gyr: |dE/E|=0.0044, dphi1_NL=+24.4 deg, dv_NL=+2.56, dv_CL=+1.82 km/s, dp2_CL=+0.64 deg (slope=0.35 deg/(km/s))
-  Kick 2.0 km/s at -4 Gyr: |dE/E|=0.0088, dphi1_NL=+41.0 deg, dv_NL=+5.94, dv_CL=+3.50 km/s, dp2_CL=+1.82 deg (slope=0.52 deg/(km/s))
-  Kick 3.0 km/s at -4 Gyr: |dE/E|=0.0132, dphi1_NL=+53.2 deg, dv_NL=+8.74, dv_CL=+5.58 km/s, dp2_CL=+2.82 deg (slope=0.51 deg/(km/s))
-  Single 3e8 Msun impact at -3.88 Gyr: NL mid=(sv=0.76 km/s, sw=0.29 deg) | CartLin mid=(sv=1.79 km/s, sw=0.82 deg, infl=2.34x, off-seg chord-jumpers |dv|>10: 1)
-  Paired 8Gyr_CDM_fixed     (<N>= 81.5): NL sv=0.91/1.00/1.43 (sw95=0.55) | CartLin sv=0.89/0.94/1.85 (sw95=1.05, infl=1.30x, slope=0.57)
-  Paired 8Gyr_Ar03_SHR_LALL (<N>=198.5): NL sv=1.98/2.52/4.11 (sw95=2.32) | CartLin sv=2.71/3.75/5.82 (sw95=3.22, infl=1.42x, slope=0.55)
+[MODULE 3] Perturbation-Method Validation (Direct 6D NL vs TrackAdj vs CartLin) [0.6s]
+  Analytic Hessian rel_err=2.76e-06 | Adjoint 4 Gyr exactness (dt=1 Myr) rel_err=3.03e-06
+  3A Kick 0.2 km/s (-4Gyr, |dE/E|=0.0009): NL(dp1= +5.7, dv=+0.37, dp2=-0.03) | TrackAdj(dv=+0.32, dp2=-0.05) | CartLin(dv=+0.35, dp2=+0.00, slope=0.00)
+  3A Kick 1.0 km/s (-4Gyr, |dE/E|=0.0044): NL(dp1=+24.4, dv=+2.56, dp2=+0.04) | TrackAdj(dv=+1.57, dp2=-0.24) | CartLin(dv=+1.82, dp2=+0.64, slope=0.35)
+  3A Kick 2.0 km/s (-4Gyr, |dE/E|=0.0088): NL(dp1=+41.0, dv=+5.94, dp2=+0.44) | TrackAdj(dv=+3.14, dp2=-0.47) | CartLin(dv=+3.50, dp2=+1.82, slope=0.52)
+  3A Kick 3.0 km/s (-4Gyr, |dE/E|=0.0132): NL(dp1=+53.2, dv=+8.74, dp2=+1.03) | TrackAdj(dv=+4.71, dp2=-0.71) | CartLin(dv=+5.58, dp2=+2.82, slope=0.51)
+  3B 3e8 Msun (Off-seg(-95), t=-3840Myr): NL sv=[1.04 0.7  1.09] sw=[0.39 0.29 0.34] | TrackAdj sv=[0.82 0.8  0.81] sw=[0.4  0.62 0.97] | CartLin sv=[1.1  2.72 6.84] sw=[0.45 0.87 1.81]
+  3B 3e8 Msun (In-seg(-30) , t=-3840Myr): NL sv=[0.98 1.02 0.99] sw=[0.87 0.69 0.53] | TrackAdj sv=[1.01 3.   3.19] sw=[0.76 2.13 2.46] | CartLin sv=[5.52 5.81 4.57] sw=[2.52 2.42 1.59]
+  3C Paired 8Gyr_CDM_fixed     (<N>= 81.5): NL sv=0.91/1.00/1.43 (sw95=0.55) | CartLin sv=0.89/0.94/1.86 (sw95=1.05, infl=1.30x, slope=0.57)
+  3C Paired 8Gyr_Ar03_SHR_LALL (<N>=198.5): NL sv=1.98/2.52/4.11 (sw95=2.32) | CartLin sv=2.71/3.75/5.82 (sw95=3.22, infl=1.42x, slope=0.55)
+  3D Paired 6-Model Same-Encounter Validation: Direct 6D NL vs Module 6 TrackAdj (6 streams x B=30 = 180 runs/regime, dt_snap=0):
+    VLII_Ar1.0: NL b1=1.08/1.34/1.52 (sw95=0.62, fp=0.94) | Adj b1=1.11/1.32/1.54 (sw95=0.62, fp=0.97) | med(Adj/NL)=1.004 [0.90-1.10], d=+0.004, r=0.70, q95_rat=1.01x
+    VLII_Ar0.3: NL b1=1.27/1.41/2.05 (sw95=0.89, fp=0.83) | Adj b1=1.22/1.40/1.88 (sw95=0.93, fp=0.82) | med(Adj/NL)=0.980 [0.83-1.13], d=-0.022, r=0.50, q95_rat=0.92x
+    VLII_Ar0.1: NL b1=1.33/1.45/2.48 (sw95=1.58, fp=0.74) | Adj b1=1.34/1.50/3.12 (sw95=1.86, fp=0.76) | med(Adj/NL)=0.970 [0.79-1.16], d=-0.035, r=0.47, q95_rat=1.25x
+    Evo_Ar1.0 : NL b1=1.18/1.38/2.28 (sw95=0.97, fp=0.86) | Adj b1=1.17/1.41/2.83 (sw95=1.11, fp=0.85) | med(Adj/NL)=1.001 [0.87-1.12], d=+0.001, r=0.52, q95_rat=1.24x
+    Evo_Ar0.3 : NL b1=1.33/1.46/2.70 (sw95=1.16, fp=0.75) | Adj b1=1.33/1.48/3.54 (sw95=1.38, fp=0.78) | med(Adj/NL)=0.967 [0.78-1.20], d=-0.045, r=0.41, q95_rat=1.31x
+    Paired 6-model BF(0.3/1.0) [Direct 6D NL vs TrackAdj on identical encounters]:
+      D1_Nib26_Fig10        : Static VLII NL=  2.36 vs Adj= 2.73 | EvoCDM NL= 0.93 vs Adj= 2.27
+      D3_DESI_AstroVB_sb05  : Static VLII NL=  4.43 vs Adj= 4.68 | EvoCDM NL= 0.54 vs Adj= 0.58
+      D3b_DESI_AstroVB_sb10 : Static VLII NL=  2.06 vs Adj= 2.84 | EvoCDM NL= 1.33 vs Adj= 1.11
+      D4_DESI_Pthin75_sb05  : Static VLII NL= 17.19 vs Adj= 4.16 | EvoCDM NL= 0.77 vs Adj= 3.68
 
-[MODULE 4] Direct 6D NL Mass-Decade Heating Decomposition (8 Gyr, 2e4 Msun, B=30/decade) [25.9s]
+[MODULE 4] Direct 6D NL Mass-Decade Heating Decomposition (8 Gyr, 2e4 Msun, B=30/decade) [97.2s]
   A_r=1.0: mid_sv q95 [5-6,6-7,7-8,8-9]=[0.831, 0.85, 0.927, 1.155] (base=0.819) | var_frac% = [2.2, 7.15, 29.35, 61.3] (M>=1e7: 90.7%)
   A_r=0.1: mid_sv q95 [5-6,6-7,7-8,8-9]=[0.838, 0.902, 1.592, 2.333] (base=0.819) | var_frac% = [0.54, 4.0, 25.02, 70.44] (M>=1e7: 95.5%)
 
-[MODULE 5] Direct 6D NL Evolved-CDM, Growing MW (8-12 Gyr), Rare Encounters & 10-12 Gyr BFs [43.1s]
+[MODULE 5] Direct 6D NL Evolved-CDM, Growing MW (8-12 Gyr), Rare Encounters & 10-12 Gyr BFs [112.2s]
   S_8Gyr_2e4_VLII_CDM        (<N>= 81.5): sv_all=0.94/0.99/1.37 | sv_thin(|dp2|<.75)=0.92/0.97/1.25 | sw=0.35/0.58 | f(sw<.75)=0.97
   S_8Gyr_2e4_VLII_Ar0.3      (<N>= 81.5): sv_all=1.00/1.15/2.03 | sv_thin(|dp2|<.75)=0.99/1.02/1.38 | sw=0.41/0.72 | f(sw<.75)=0.95
   S_8Gyr_2e4_VLII_Ar0.1      (<N>= 81.5): sv_all=1.12/1.34/2.14 | sv_thin(|dp2|<.75)=1.01/1.08/1.82 | sw=0.43/0.98 | f(sw<.75)=0.88
@@ -48,38 +63,52 @@ PC-006475 SELF-CONTAINED VERIFICATION (Pure Python + NumPy + SciPy, Zero Externa
   Rare old 3e8 Msun (EvoCDM TNFW -1sig ): max_bin_sv=1.14/1.58/2.79 km/s, sw=0.44/1.01 deg
   Rare old 3e8 Msun (SIDM Hern Ar=0.1  ): max_bin_sv=1.11/1.25/2.92 km/s, sw=0.42/1.26 deg
   Direct 6D NL 10-12 Gyr Growing-MW EvoCDM Bayes Factors (90 trials per A_r_evo, ZERO linearization):
-    D1_Nib26_Fig10        : L(0.15/0.30/1.00/1.50)=0.0005/0.0004/0.0003/0.0003 | BF(0.3/1.0)=1.15, BF(0.15/1.0)=1.55
-    D3_DESI_AstroVB_sb05  : L(0.15/0.30/1.00/1.50)=0.0026/0.0016/0.0013/0.0014 | BF(0.3/1.0)=1.24, BF(0.15/1.0)=1.97
-    D3b_DESI_AstroVB_sb10 : L(0.15/0.30/1.00/1.50)=0.0034/0.0029/0.0031/0.0018 | BF(0.3/1.0)=0.94, BF(0.15/1.0)=1.11
-    D4_DESI_Pthin75_sb05  : L(0.15/0.30/1.00/1.50)=0.0030/0.0071/0.0036/0.0026 | BF(0.3/1.0)=1.99, BF(0.15/1.0)=0.83
-    D4b_DESI_Pthin75_sb26 : L(0.15/0.30/1.00/1.50)=0.0063/0.0075/0.0083/0.0111 | BF(0.3/1.0)=0.90, BF(0.15/1.0)=0.76
+    D1_Nib26_Fig10        : L(0.15/0.30/1.00)=0.0005/0.0004/0.0003 | BF(0.3/1.0)=1.15, BF(0.15/1.0)=1.55
+    D3_DESI_AstroVB_sb05  : L(0.15/0.30/1.00)=0.0026/0.0016/0.0013 | BF(0.3/1.0)=1.24, BF(0.15/1.0)=1.97
+    D3b_DESI_AstroVB_sb10 : L(0.15/0.30/1.00)=0.0034/0.0029/0.0031 | BF(0.3/1.0)=0.94, BF(0.15/1.0)=1.11
+    D4_DESI_Pthin75_sb05  : L(0.15/0.30/1.00)=0.0030/0.0071/0.0036 | BF(0.3/1.0)=1.99, BF(0.15/1.0)=0.83
+    D4b_DESI_Pthin75_sb26 : L(0.15/0.30/1.00)=0.0063/0.0075/0.0083 | BF(0.3/1.0)=0.90, BF(0.15/1.0)=0.76
 
-[MODULE 6] Pure-NumPy/SciPy-Sparse Bayesian Refits (Static Control + #10566 Audit + Evolved CDM) [144.6s]
-  [#10566 Diagnosis: P20 + SplitNorm] BF1=0.92, M2 68% LL=[372, 112, 37] (near prior [364, 110, 36]!)
+[MODULE 6] Track-Projected Adjoint Linear-Superposition Bayesian Refits (3.5-8 Gyr) [180.5s]
+  [#10566 Diagnosis: P20 + SplitNorm] BF1=1.22, M2 1-sided 68% LL=[384, 121, 40] (near prior [364, 110, 36]!)
 
-  --- M0: STATIC VLII (3.5-8 Gyr, Hernquist, VLII prior) ---
-  Dataset                | M1@CDM 50(16-84)<95   | M1<95 | BF1    | M2 68% LL [5,6,7]  | M2 95% LL [5,6,7]  | M2-Free BF [5-6,6-7,7-8,8-9]
-  D1_Nib26_Fig10         | 0.23 (0.12-0.56)<0.88 | <0.95 |   4.45 | [589, 288, 123]    | [169, 80, 36]      | [1.04, 0.97, 1.26, 2.68]    
-  D2_DESI_ThinSky_sb05   | 0.23 (0.12-0.23)<0.23 | <0.52 | 628472532711.69 | [589, 401, 176]    | [200, 135, 91]     | [0.97, 0.4, 7.07, 184.74]   
-  D3_DESI_AstroVB_sb05   | 0.25 (0.14-0.48)<0.87 | <0.82 |   5.78 | [589, 332, 137]    | [193, 95, 43]      | [0.93, 1.11, 1.1, 3.84]     
-  D3b_DESI_AstroVB_sb10  | 0.26 (0.14-0.48)<0.87 | <1.00 |   5.34 | [589, 315, 130]    | [181, 83, 34]      | [1.04, 1.11, 1.09, 2.88]    
-  D4_DESI_Pthin75_sb05   | 0.27 (0.15-0.50)<0.69 | <0.68 |  56.57 | [589, 397, 173]    | [240, 130, 68]     | [1.03, 0.97, 1.45, 3.52]    
-  D4b_DESI_Pthin75_sb26  | 0.60 (0.20-1.35)<1.79 | <1.76 |   0.63 | [316, 92, 30]      | [62, 22, 12]       | [0.98, 0.98, 0.89, 0.88]    
+  [Static Baseline Audit: M0 on D1 vs Nibauer+26 Fig. 12 & Fig. 9 (NOT claimed as exact Model II reproduction)]
+    M0 D1 Model II params (ESS=1582): a1=-0.635 [-0.885,-0.272] (Fig12: -0.578 [-0.865,-0.136]), a2=7.685 [6.076,8.648] (Fig12: 7.581 [5.985,8.593])
+    al1=0.441 [0.118,0.815] (Fig12: 0.482 [0.141,0.820]), al2=0.126 [0.027,0.400] (Fig12: 0.160 [0.040,0.465]), norm=1.426, f_clip(1e5,Ar=0.1)=72.6%
+    M0 D1 c_-2 1-sided [32%,5%]      : [589, 288, 123] / [169, 80, 36] (32% saturates at 589 boundary)
+    M0 D1 c_-2 2-sided [16%,8%,2.5%] : [367, 161, 74] / [228, 107, 48] / [121, 60, 27]
+    Nibauer+26 Fig. 9 [68%,84%,95%]  : [422, 190, 90] / [236, 112, 57] / [115, 57, 27]
 
-  --- M1: EVOLVED CDM (3.5-8 Gyr, TNFW + scatter + gamma=0.259 + disk 0.70 + 40% host, EvoCDM prior) ---
-  Dataset                | M1@CDM 50(16-84)<95   | M1<95 | BF1    | M2 68% LL [5,6,7]  | M2 95% LL [5,6,7]  | M2-Free BF [5-6,6-7,7-8,8-9]
-  D1_Nib26_Fig10         | 0.33 (0.13-0.85)<1.42 | <1.44 |   1.53 | [746, 377, 177]    | [137, 69, 36]      | [0.96, 0.96, 1.44, 1.43]    
-  D2_DESI_ThinSky_sb05   | 0.19 (0.10-0.46)<0.59 | <1.37 | 136410.94 | [746, 479, 249]    | [198, 81, 50]      | [1.25, 0.99, 0.94, 4.6]     
-  D3_DESI_AstroVB_sb05   | 0.29 (0.13-0.58)<0.92 | <1.08 |   3.54 | [746, 438, 214]    | [185, 99, 54]      | [0.89, 0.98, 1.58, 1.52]    
-  D3b_DESI_AstroVB_sb10  | 0.29 (0.14-0.65)<1.04 | <1.13 |   2.93 | [746, 415, 195]    | [164, 86, 49]      | [0.9, 0.99, 1.47, 1.25]     
-  D4_DESI_Pthin75_sb05   | 0.30 (0.13-0.65)<0.96 | <1.12 |   3.37 | [746, 423, 200]    | [167, 77, 47]      | [0.99, 0.93, 1.68, 1.26]    
-  D4b_DESI_Pthin75_sb26  | 0.55 (0.17-1.42)<1.77 | <1.75 |   0.79 | [411, 152, 65]     | [80, 37, 26]       | [0.99, 0.97, 0.92, 0.96]    
+  --- M0: APPROXIMATE STATIC VLII BASELINE (3.5-8 Gyr, TrackAdj, Hernquist, VLII prior) ---
+  Dataset                | M1@CDM 50(16-84)<95   | M1<95 | BF1    | M2 1s [32%/5%]               | M2 2s [16%/2.5%]             | M2-Free BF [5-6..8-9]   
+  D1_Nib26_Fig10         | 0.23 (0.12-0.56)<0.88 | <0.95 |   4.45 | [589, 288, 123]/[169, 80, 36] | [367, 161, 74]/[121, 60, 27] | [1.04, 0.97, 1.26, 2.68]
+  D2_DESI_ThinSky_sb05   | 0.23 (0.12-0.23)<0.23 | <0.52 | 628472743341.09 | [589, 401, 176]/[200, 135, 91] | [589, 358, 135]/[200, 135, 91] | [0.97, 0.4, 7.07, 184.74]
+  D3_DESI_AstroVB_sb05   | 0.25 (0.14-0.48)<0.87 | <0.82 |   5.78 | [589, 332, 137]/[193, 95, 43] | [377, 168, 87]/[126, 68, 29] | [0.93, 1.11, 1.1, 3.84] 
+  D3b_DESI_AstroVB_sb10  | 0.26 (0.14-0.48)<0.87 | <1.00 |   5.34 | [589, 315, 130]/[181, 83, 34] | [372, 171, 79]/[122, 60, 25] | [1.04, 1.11, 1.09, 2.88]
+  D4_DESI_Pthin75_sb05   | 0.27 (0.15-0.50)<0.69 | <0.68 |  56.57 | [589, 397, 173]/[240, 130, 68] | [462, 208, 101]/[193, 105, 57] | [1.03, 0.97, 1.45, 3.52]
+  D4b_DESI_Pthin75_sb26  | 0.60 (0.20-1.35)<1.79 | <1.76 |   0.63 | [316, 92, 30]/[62, 22, 12]   | [136, 44, 15]/[48, 18, 12]   | [0.98, 0.98, 0.89, 0.88]
 
-  --- M1-EvoHern-SamePrior: EVOLVED RATES+SCATTER (Hernquist on IDENTICAL VLII physical prior) ---
-  Dataset                | M1@CDM 50(16-84)<95   | M1<95 | BF1    | M2 68% LL [5,6,7]  | M2 95% LL [5,6,7]  | M2-Free BF [5-6,6-7,7-8,8-9]
-  D1_Nib26_Fig10         | 0.25 (0.12-0.61)<1.15 | <1.10 |   3.09 | [589, 283, 113]    | [124, 46, 20]      | [0.97, 1.08, 1.59, 2.1]     
-  D3_DESI_AstroVB_sb05   | 0.25 (0.12-0.76)<1.17 | <1.17 |   1.70 | [589, 364, 149]    | [146, 58, 28]      | [0.79, 1.42, 1.88, 2.27]    
-  D3b_DESI_AstroVB_sb10  | 0.22 (0.12-0.59)<1.17 | <1.15 |   2.86 | [589, 336, 142]    | [147, 61, 27]      | [0.87, 1.18, 1.95, 2.35]    
-  D4_DESI_Pthin75_sb05   | 0.22 (0.13-0.76)<1.09 | <1.06 |   2.05 | [589, 360, 149]    | [163, 61, 30]      | [0.86, 1.18, 1.89, 1.87]    
+  --- M1: EVOLVED CDM (3.5-8 Gyr, TrackAdj, TNFW + scatter + gamma=0.259 + disk 0.70 + 40% host, EvoCDM prior) ---
+  Dataset                | M1@CDM 50(16-84)<95   | M1<95 | BF1    | M2 1s [32%/5%]               | M2 2s [16%/2.5%]             | M2-Free BF [5-6..8-9]   
+  D1_Nib26_Fig10         | 0.33 (0.13-0.85)<1.42 | <1.44 |   1.53 | [746, 377, 177]/[137, 69, 36] | [353, 170, 91]/[93, 50, 26]  | [0.96, 0.96, 1.44, 1.43]
+  D2_DESI_ThinSky_sb05   | 0.19 (0.10-0.46)<0.59 | <1.37 | 136410.08 | [746, 479, 249]/[198, 81, 50] | [426, 292, 143]/[198, 79, 50] | [1.25, 0.99, 0.94, 4.6] 
+  D3_DESI_AstroVB_sb05   | 0.29 (0.13-0.58)<0.92 | <1.08 |   3.54 | [746, 438, 214]/[185, 99, 54] | [449, 246, 126]/[105, 64, 35] | [0.89, 0.98, 1.58, 1.52]
+  D3b_DESI_AstroVB_sb10  | 0.29 (0.14-0.65)<1.04 | <1.13 |   2.93 | [746, 415, 195]/[164, 86, 49] | [393, 207, 114]/[98, 61, 31] | [0.9, 0.99, 1.47, 1.25] 
+  D4_DESI_Pthin75_sb05   | 0.30 (0.13-0.65)<0.96 | <1.12 |   3.37 | [746, 423, 200]/[167, 77, 47] | [447, 229, 116]/[100, 58, 28] | [0.99, 0.93, 1.68, 1.26]
+  D4b_DESI_Pthin75_sb26  | 0.55 (0.17-1.42)<1.77 | <1.75 |   0.79 | [411, 152, 65]/[80, 37, 26]  | [177, 73, 33]/[62, 30, 26]   | [0.99, 0.97, 0.92, 0.96]
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 225.8s!
+  --- M1-EvoHern-SamePrior: EVOLVED RATES+SCATTER (3.5-8 Gyr, TrackAdj, Hernquist on IDENTICAL VLII prior) ---
+  Dataset                | M1@CDM 50(16-84)<95   | M1<95 | BF1    | M2 1s [32%/5%]               | M2 2s [16%/2.5%]             | M2-Free BF [5-6..8-9]   
+  D1_Nib26_Fig10         | 0.25 (0.12-0.61)<1.15 | <1.10 |   3.09 | [589, 283, 113]/[124, 46, 20] | [340, 136, 56]/[83, 29, 12]  | [0.97, 1.08, 1.59, 2.1] 
+  D3_DESI_AstroVB_sb05   | 0.25 (0.12-0.76)<1.17 | <1.17 |   1.70 | [589, 364, 149]/[146, 58, 28] | [434, 196, 94]/[91, 45, 22]  | [0.79, 1.42, 1.88, 2.27]
+  D3b_DESI_AstroVB_sb10  | 0.22 (0.12-0.59)<1.17 | <1.15 |   2.86 | [589, 336, 142]/[147, 61, 27] | [407, 185, 80]/[95, 42, 19]  | [0.87, 1.18, 1.95, 2.35]
+  D4_DESI_Pthin75_sb05   | 0.22 (0.13-0.76)<1.09 | <1.06 |   2.05 | [589, 360, 149]/[163, 61, 30] | [413, 188, 84]/[88, 46, 21]  | [0.86, 1.18, 1.89, 1.87]
+
+  [Mass-by-Mass Residual Discrepancy: M1 Evolved CDM Model II vs Evolved-CDM Benchmarks [73.2, 62.5, 53.4]]
+  Prior-only EvoCDM M2: 1-sided q5%=[85, 39, 26], 2-sided q2.5%=[64, 31, 26] | EvoCDM +/-1sig=[49.1-109.2, 41.9-93.3, 35.8-79.7]
+    D1_Nib26_Fig10        : 1s q5%=[137, 69, 36] (ratio/EvoCDM=[1.88, 1.1, 0.68]) | 2s q2.5%=[93, 50, 26] (ratio/EvoCDM=[1.27, 0.8, 0.49]) | M1<95=1.44
+    D3_DESI_AstroVB_sb05  : 1s q5%=[185, 99, 54] (ratio/EvoCDM=[2.53, 1.59, 1.0]) | 2s q2.5%=[105, 64, 35] (ratio/EvoCDM=[1.44, 1.02, 0.65]) | M1<95=1.08
+    D3b_DESI_AstroVB_sb10 : 1s q5%=[164, 86, 49] (ratio/EvoCDM=[2.25, 1.37, 0.92]) | 2s q2.5%=[98, 61, 31] (ratio/EvoCDM=[1.34, 0.98, 0.58]) | M1<95=1.13
+    D4_DESI_Pthin75_sb05  : 1s q5%=[167, 77, 47] (ratio/EvoCDM=[2.28, 1.23, 0.88]) | 2s q2.5%=[100, 58, 28] (ratio/EvoCDM=[1.37, 0.93, 0.53]) | M1<95=1.12
+
+ALL ASSERTIONS PASSED SUCCESSFULLY in 245.7s (cpu=245.8s)!

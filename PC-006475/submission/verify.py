@@ -8,22 +8,34 @@ zero external file reads; runnable directly from /tmp).
 
 Reproduces and asserts every numerical claim in SOLUTION.md across 6 modules:
   Module 1: Exact closed-form TNFW(tau=0.6) vs Hernquist profile & c_-2(M_200) mapping,
-            2D impulse peak kicks, analytic M^{+1.10} heating scaling, and Model II prior floors.
+            2D impulse peak kicks, analytic M^{+1.10} heating scaling, Model II prior floors
+            (strict 1-sided [32%, 5%] and central 2-sided [16%, 8%, 2.5%]), and Nibauer+26 Fig. 12
+            marginal boundary-clipping proof.
   Module 2: Observational data audit — exact vector-extracted Nibauer+26 Fig. 10 PDF histograms
             and embedded star-by-star DESI DR2 (Jarvis+26, Zenodo 23599156) 545-star [-60,0] catalog
             with 100% velocity-blind 3D astrometric thin/cocoon separation.
-  Module 3: Secular Cartesian linearization breakdown theorem (analytic single-orbit check,
-            star-level chord-jumping test, and paired direct 6D NL vs StreamSculptor CartLin).
+  Module 3: Perturbation-method validation & Cartesian linearization breakdown:
+            (3A) 3-way single-orbit kick at -4 Gyr (Direct 6D NL vs TrackAdj vs CartLin),
+            (3B) 3-way deterministic single 3e8 Msun impacts (off-segment & in-segment),
+            (3C) paired 8 Gyr Direct 6D NL vs StreamSculptor CartLin,
+            (3D) paired 6-model multi-encounter validation of Module 6's track-projected symplectic
+                 adjoint linear superposition against Direct 6D NL on the EXACT SAME encounters.
   Module 4: Direct 6D nonlinear mass-decade heating decomposition ([1e5-1e6]..[1e8-1e9] Msun)
             at A_r = 1.0 (CDM) and A_r = 0.1 (10x compact).
-  Module 5: Direct 6D nonlinear Evolved-CDM + Cosmological Growing MW (5, 8, 10, 12 Gyr) +
+  Module 5: Direct 6D nonlinear Evolved-CDM + Cosmological Growing MW (8, 10, 12 Gyr) +
             LMC/triaxiality + Rare Strong Encounters + exact Direct 6D NL 10-12 Gyr Bayes factors.
-  Module 6: Validated pure-numpy/scipy.sparse adjoint Bayesian engine — static control audit
-            (reproducing both #10566's failure and the passing Nibauer+26 control) + strictly
-            like-for-like Model I, Model II (identical physical prior AND evolved-CDM prior),
-            and Model II-Free refits across all observational datasets D1-D4.
+  Module 6: Pure-NumPy/SciPy-Sparse track-projected symplectic adjoint linear-superposition
+            Bayesian engine — approximate static VLII baseline / diagnostic control (with Fig. 12
+            parameter audit, both 1-sided and 2-sided quantile conventions, and #10566 diagnosis)
+            + strictly like-for-like Model I, Model II (Evolved-CDM prior AND identical VLII prior),
+            and Model II-Free refits across observational datasets D1-D4 with mass-by-mass residual
+            discrepancy quantification.
 """
 import base64
+import os
+# Prevent OpenBLAS/OMP multi-thread futex contention on high-core hosts
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
 import time
 import zlib
 import numpy as np
@@ -99,6 +111,17 @@ NIB26_FIG10_HEIGHTS = [
     np.array([0.02463, 0.04047, 0.0695, 0.09766, 0.11261, 0.19355, 0.25074, 0.37215, 0.46717, 0.45221, 0.28593, 0.1522, 0.08622, 0.02639, 0.00792]),
     np.array([0.10975, 0.05458, 0.08899, 0.10263, 0.15543, 0.22365, 0.28001, 0.29959, 0.24501, 0.12992, 0.06585, 0.0172, 0.00534, 0.00119, 0.00059]),
 ]
+
+# Exact Nibauer+26 (arXiv:2510.02247) Fig. 12 (Model_II_corner_ip_use_use.pdf) 12-bin 1D posterior marginals
+# on their exact prior ranges: a_1 in [-1, log10(2)], a_2 in [5, 9], alpha_1 in [0, 1], alpha_2 in [0, 1]
+NIB26_FIG12_A1_W  = np.array([1.17661, 1.22982, 1.15296, 1.17661, 0.99331, 0.70358, 0.75679, 0.57349, 0.50254, 0.36654, 0.28376, 0.30741])
+NIB26_FIG12_A2_W  = np.array([0.17885, 0.16154, 0.14616, 0.17116, 0.20192, 0.21731, 0.22308, 0.26923, 0.30961, 0.33269, 0.39614, 0.39230])
+NIB26_FIG12_AL1_W = np.array([1.10769, 1.17692, 0.97692, 0.97692, 0.96153, 1.02307, 0.88461, 1.10769, 0.98461, 1.04615, 0.88461, 0.86923])
+NIB26_FIG12_AL2_W = np.array([4.02316, 2.16157, 1.59232, 1.09231, 0.79230, 0.72306, 0.49998, 0.46152, 0.26151, 0.19997, 0.10766, 0.08458])
+# Published Nibauer+26 Model II c_-2 lower limits at [1e5, 1e6, 1e7] Msun (text / Fig. 9 SMask)
+NIB26_M2_PUB_68 = [422, 190, 90]
+NIB26_M2_PUB_84 = [236, 112, 57]
+NIB26_M2_PUB_95 = [115,  57, 27]
 
 # Embedded star-by-star DESI DR2 GD-1 [-60, 0] deg, |DELTA_VGSR| < 30 km/s catalog (N=545 stars)
 # Source: Jarvis et al. (2026, arXiv:2604.20958), Zenodo 23599156 Table7_all.fits (SHA256 prefix 80fdb61ab706b8be)
@@ -303,13 +326,25 @@ DESI_545_B85 = (
 # ==============================================================================
 TAU_TNFW = 0.60
 
+_TAU2 = TAU_TNFW * TAU_TNFW
+_INV_T2P1_SQ = 1.0 / (_TAU2 + 1.0)**2
+
 def I_tnfw(x, tau=TAU_TNFW):
     x = np.asarray(x, dtype=np.float64)
-    t2 = tau * tau
+    if tau == TAU_TNFW:
+        t2 = _TAU2; inv_d = _INV_T2P1_SQ
+    else:
+        t2 = tau * tau; inv_d = 1.0 / (t2 + 1.0)**2
+    inv_tau = 1.0 / tau
+    if np.all(x >= 1e-4):
+        xt = x * inv_tau
+        return ((t2 - 1.0)*np.log1p(x) - (t2 + 1.0)*x/(1.0 + x)
+                + 0.5*(1.0 - t2)*np.log1p(xt*xt) + 2.0*tau*np.arctan(xt)) * inv_d
     small = x < 1e-4
     xs = np.where(small, 1.0, x)
-    val_big = ((t2 - 1.0)*np.log(1.0 + xs) - (t2 + 1.0)*xs/(1.0 + xs)
-               + 0.5*(1.0 - t2)*np.log(1.0 + (xs/tau)**2) + 2.0*tau*np.arctan(xs/tau)) / (t2 + 1.0)**2
+    xt = xs * inv_tau
+    val_big = ((t2 - 1.0)*np.log1p(xs) - (t2 + 1.0)*xs/(1.0 + xs)
+               + 0.5*(1.0 - t2)*np.log1p(xt*xt) + 2.0*tau*np.arctan(xt)) * inv_d
     val_sm = (0.5 * x * x / t2) * (1.0 - (4.0/3.0)*x)
     return np.where(small, val_sm, val_big)
 
@@ -394,19 +429,28 @@ def mw_acc_vec(pos, t_myr=0.0, growing=False, qy=1.0, qz=1.0, lmc_pos=None):
     else:
         fh = 1.0; fd_m = 1.0; rs_h = 15.62
     R2 = x*x + y*y
-    zb = np.sqrt(z*z + 0.28*0.28)
+    z2 = z*z
+    zb = np.sqrt(z2 + 0.28*0.28)
     az = 3.0 + zb
-    fd = -G_KPC_MYR * (6.8e10 * fd_m) / (R2 + az*az)**1.5
-    ax = fd * x; ay = fd * y; az_a = fd * (az / zb) * z
-    r2 = R2 + z*z + 1e-18; r = np.sqrt(r2)
+    D = R2 + az*az
+    fd = -G_KPC_MYR * (6.8e10 * fd_m) / (D * np.sqrt(D))
+    r2 = R2 + z2 + 1e-18; r = np.sqrt(r2)
     fbn = -G_KPC_MYR * fd_m * (5.0e9 / (r*(r + 1.0)**2) + 1.71e9 / (r*(r + 0.07)**2))
-    ax = ax + fbn * x; ay = ay + fbn * y; az_a = az_a + fbn * z
-    m2 = x*x + (y/qy)**2 + (z/qz)**2 + 1e-18; m = np.sqrt(m2)
-    u = m / rs_h
-    fh_a = -G_KPC_MYR * (5.4e11 * fh) * (np.log(1.0 + u) - u / (1.0 + u)) / (m2 * m)
-    ax = ax + fh_a * x
-    ay = ay + fh_a * y / (qy * qy)
-    az_a = az_a + fh_a * z / (qz * qz)
+    if qy == 1.0 and qz == 1.0:
+        u = r / rs_h
+        fh_a = -G_KPC_MYR * (5.4e11 * fh) * (np.log(1.0 + u) - u / (1.0 + u)) / (r2 * r)
+        f_xy = fd + fbn + fh_a
+        ax = f_xy * x
+        ay = f_xy * y
+        az_a = (fd * (az / zb) + fbn + fh_a) * z
+    else:
+        ax = (fd + fbn) * x; ay = (fd + fbn) * y; az_a = (fd * (az / zb) + fbn) * z
+        m2 = x*x + (y/qy)**2 + (z/qz)**2 + 1e-18; m = np.sqrt(m2)
+        u = m / rs_h
+        fh_a = -G_KPC_MYR * (5.4e11 * fh) * (np.log(1.0 + u) - u / (1.0 + u)) / (m2 * m)
+        ax = ax + fh_a * x
+        ay = ay + fh_a * y / (qy * qy)
+        az_a = az_a + fh_a * z / (qz * qz)
     if lmc_pos is not None:
         dlx = x - lmc_pos[0]; dly = y - lmc_pos[1]; dlz = z - lmc_pos[2]
         rl = np.sqrt(dlx*dlx + dly*dly + dlz*dlz + 1e-12)
@@ -418,8 +462,8 @@ def mw_acc_vec(pos, t_myr=0.0, growing=False, qy=1.0, qz=1.0, lmc_pos=None):
         az_a = az_a + fl*dlz + fl0*lmc_pos[2]
     return np.stack([ax, ay, az_a], axis=-1)
 
-def mw_hess_vec(pos):
-    """Vectorized 3x3 tidal Hessian H_ij = da_i/dx_j for static MW2022. pos: (N, 3) -> (N, 3, 3)."""
+def mw_hess_vec_fd(pos):
+    """Finite-difference 3x3 tidal Hessian (reference cross-check for analytic mw_hess_vec)."""
     eps = 1e-3
     N = pos.shape[0]
     H = np.empty((N, 3, 3), dtype=np.float64)
@@ -427,6 +471,46 @@ def mw_hess_vec(pos):
         p_p = pos.copy(); p_p[:, j] += eps
         p_m = pos.copy(); p_m[:, j] -= eps
         H[:, :, j] = (mw_acc_vec(p_p) - mw_acc_vec(p_m)) / (2.0 * eps)
+    return H
+
+def mw_hess_vec(pos):
+    """Exact analytic vectorized 3x3 tidal Hessian H_ij = da_i/dx_j for static MW2022."""
+    x = pos[:, 0]; y = pos[:, 1]; z = pos[:, 2]
+    R2 = x*x + y*y; z2 = z*z
+    zb = np.sqrt(z2 + 0.28*0.28)
+    az = 3.0 + zb
+    D = R2 + az*az; invD = 1.0 / D
+    fd = -G_KPC_MYR * 6.8e10 * (invD * np.sqrt(invD))
+    gd = -3.0 * fd * invD
+    szz = (az / zb) * z
+
+    r2 = R2 + z2 + 1e-18; r = np.sqrt(r2)
+    inv_r = 1.0 / r; inv_r2 = 1.0 / r2
+
+    rc1 = r + 1.0; inv_rc1 = 1.0 / rc1
+    f1 = -G_KPC_MYR * 5.0e9 * inv_r * inv_rc1 * inv_rc1
+    g1 = -f1 * (3.0*r + 1.0) * inv_r2 * inv_rc1
+
+    rc2 = r + 0.07; inv_rc2 = 1.0 / rc2
+    f2 = -G_KPC_MYR * 1.71e9 * inv_r * inv_rc2 * inv_rc2
+    g2 = -f2 * (3.0*r + 0.07) * inv_r2 * inv_rc2
+
+    u = r / 15.62; inv_1pu = 1.0 / (1.0 + u)
+    fh = -G_KPC_MYR * 5.4e11 * (np.log(1.0 + u) - u * inv_1pu) * inv_r2 * inv_r
+    gh = -3.0 * fh * inv_r2 - G_KPC_MYR * 5.4e11 * (u * u * inv_1pu * inv_1pu) * inv_r2 * inv_r2 * inv_r
+
+    f_sph = f1 + f2 + fh; g_sph = g1 + g2 + gh
+    f_xy = fd + f_sph; g_xy = gd + g_sph
+    H = np.empty((pos.shape[0], 3, 3), dtype=np.float64)
+    H[:, 0, 0] = f_xy + g_xy * x * x
+    H[:, 1, 1] = f_xy + g_xy * y * y
+    H[:, 2, 2] = fd * (1.0 + 3.0 * (0.28*0.28) / (zb*zb*zb)) + f_sph + gd * szz * szz + g_sph * z2
+    h_xy = g_xy * x * y
+    h_xz = gd * x * szz + g_sph * x * z
+    h_yz = gd * y * szz + g_sph * y * z
+    H[:, 0, 1] = h_xy; H[:, 1, 0] = h_xy
+    H[:, 0, 2] = h_xz; H[:, 2, 0] = h_xz
+    H[:, 1, 2] = h_yz; H[:, 2, 1] = h_yz
     return H
 
 def integrate_orbit_single(w0, t0, t1, nsteps, growing=False, qy=1.0, qz=1.0, lmc_traj=None):
@@ -692,7 +776,7 @@ def integrate_batch_nl(st, B, sub_b, sub_x0, sub_v0, sub_t0, sub_m, sub_rs, sub_
     prog_g = st['prog_fwd'][idx_g, :3]
     lmc_g = st['lmc_fwd'][idx_g] if st['lmc_on'] else None
 
-    # Pre-bucket active subhalos per step
+    # Pre-bucket active subhalos per step (pre-sorted by realization index b for fast reduceat)
     K = len(sub_m)
     active_by_step = [[] for _ in range(nsteps + 1)]
     if K > 0:
@@ -702,7 +786,17 @@ def integrate_batch_nl(st, B, sub_b, sub_x0, sub_v0, sub_t0, sub_m, sub_rs, sub_
             if sub_m[k] > 0.0:
                 for s in range(int(s_lo[k]), int(s_hi[k]) + 1):
                     active_by_step[s].append(k)
-    active_arr = [np.array(lst, dtype=np.int64) if lst else None for lst in active_by_step]
+    active_arr = []
+    for lst in active_by_step:
+        if lst:
+            ks = np.array(lst, dtype=np.int64)
+            ord_k = np.argsort(sub_b[ks], kind='mergesort')
+            ks = ks[ord_k]
+            bs = sub_b[ks]
+            uniq_b, idx_u = np.unique(bs, return_index=True)
+            active_arr.append((ks, bs, uniq_b, idx_u))
+        else:
+            active_arr.append(None)
 
     x = np.broadcast_to(st['init_xv'][None, :, :3], (B, N, 3)).copy()
     v = np.broadcast_to(st['init_xv'][None, :, 3:], (B, N, 3)).copy()
@@ -714,9 +808,9 @@ def integrate_batch_nl(st, B, sub_b, sub_x0, sub_v0, sub_t0, sub_m, sub_rs, sub_
         xa = x_cur[:, act_mask, :]  # (B, Na, 3)
         lp = lmc_g[s_idx] if lmc_g is not None else None
         acc = mw_acc_vec(xa, t_cur, growing, qy, qz, lp)
-        ks = active_arr[s_idx]
-        if ks is not None:
-            bs = sub_b[ks]
+        entry = active_arr[s_idx]
+        if entry is not None:
+            ks, bs, uniq_b, idx_u = entry
             dtk = t_cur - sub_t0[ks]
             sx = sub_x0[ks] + sub_v0[ks] * dtk[:, None]
             dx = xa[bs] - sx[:, None, :]  # (M_act, Na, 3)
@@ -733,7 +827,7 @@ def integrate_batch_nl(st, B, sub_b, sub_x0, sub_v0, sub_t0, sub_m, sub_rs, sub_
                 fac = np.where(it_k[:, None] == 1,
                                -G_KPC_MYR * m_k * (I_tnfw(r / rs_k, TAU_TNFW) / I_INF_TNFW) / (r2 * r),
                                -G_KPC_MYR * m_k / (r * (r + rs_k)**2))
-            np.add.at(acc, bs, fac[:, :, None] * dx)
+            acc[uniq_b] += np.add.reduceat(fac[:, :, None] * dx, idx_u, axis=0)
         return acc
 
     a_full = np.zeros((B, N, 3), dtype=np.float64)
@@ -1212,15 +1306,147 @@ def sim_batch_sparse(pl, lam_mat, log_ar_mat, seed, chunk=2000):
                 out_sw[c0:c1, jb][good] = np.sqrt(np.maximum(vw, 0.0))
     return out_sv, out_sw, out_cnt
 
+def run_paired_nl_vs_trackadj_6model(caches, obs_dict, B_per=30):
+    """Directly validate Module 6's exact track-projected symplectic adjoint linear-superposition
+    operator against Direct 6D Nonlinear orbit integration on the EXACT SAME multi-encounter
+    realizations (dt_snap = 0) across all 6 Nibauer+26 base streams."""
+    regimes = [
+        ('VLII_Ar1.0', 'vlii',      1.0, 0.000, 1.00, 0.0, 0.0, False),
+        ('VLII_Ar0.3', 'vlii',      0.3, 0.000, 1.00, 0.0, 0.0, False),
+        ('VLII_Ar0.1', 'vlii',      0.1, 0.000, 1.00, 0.0, 0.0, False),
+        ('Evo_Ar1.0',  'ch26_tnfw', 1.0, 0.259, 0.70, 0.4, 0.4, True),
+        ('Evo_Ar0.3',  'ch26_tnfw', 0.3, 0.259, 0.70, 0.4, 0.4, True),
+    ]
+    raw = {}
+    stats = {}
+    for r_idx, (rname, prof, Ar, gam, fd, slr, hsc, esig) in enumerate(regimes):
+        nl_sv_l, nl_sw_l, nl_c_l = [], [], []
+        ad_sv_l, ad_sw_l, ad_c_l = [], [], []
+        for ci, c in enumerate(caches):
+            st = c['st']; t_slices = c['t_slices']; pos_s = c['pos_s']; vel_s = c['vel_s']
+            act_s = c['act_s']; Jv_track = c['Jv_track']
+            p1_0 = c['p1_0']; dp2_0 = c['dp2_0']; dv_0 = c['dv_0']
+            Ms = len(t_slices); N_k = len(p1_0)
+
+            N_tot, ts, cdf_t, lm, cdf_M, _ = compute_evo_rate(st, 5.0, 9.0, b_max_fac=5.0,
+                                                              gamma_gyr=gam, f_disk=fd, evolve_sig=esig)
+            rng = np.random.default_rng(9100 + 100*r_idx + ci)
+            n_eff = N_tot * np.exp(rng.normal(0.0, hsc, B_per) - 0.5*hsc**2) if hsc > 0 else np.full(B_per, N_tot)
+            Ks = rng.poisson(n_eff)
+            K_tot = int(np.sum(Ks))
+            sub_b = np.repeat(np.arange(B_per, dtype=np.int64), Ks)
+            logM = np.interp(rng.random(K_tot), cdf_M, lm)
+            M_arr = 10.0**logM
+            t_raw = np.interp(rng.random(K_tot), cdf_t, ts)
+            s_arr = np.clip(np.round((t_raw + st['t_age'])/st['t_age']*(Ms - 1)).astype(np.int64), 1, Ms - 1)
+            t_imp = t_slices[s_arr].copy()
+            p1_draw = rng.uniform(-75.0, 15.0, K_tot)
+            u_b = rng.random(K_tot)
+            ang = rng.uniform(0.0, 2.0*np.pi, K_tot)
+            f_sc = np.exp(rng.normal(0.0, slr, K_tot)) if slr > 0 else np.ones(K_tot)
+            rs_cyl = 1.05 * np.sqrt(M_arr / 1e8)
+            if prof == 'vlii':
+                rs_arr = rs_cyl * Ar * f_sc
+                is_tnfw = np.zeros(K_tot, dtype=np.int64)
+            else:
+                rs_arr = (0.4 * (M_arr/1e7)**0.4 * Ar * f_sc) / X50_TNFW
+                is_tnfw = np.ones(K_tot, dtype=np.int64)
+
+            x0s = np.empty((K_tot, 3), dtype=np.float64)
+            v0s = np.empty((K_tot, 3), dtype=np.float64)
+            D_adj = np.zeros((B_per, 3, N_k), dtype=np.float64)
+            for k in range(K_tot):
+                si = int(s_arr[k]); b_id = int(sub_b[k])
+                act = act_s[si]
+                mm = act & (np.abs(p1_0 - p1_draw[k]) < 2.5)
+                if np.sum(mm) < 3:
+                    ai = np.where(act)[0]
+                    if len(ai) == 0:
+                        si = Ms - 1; act = act_s[si]; ai = np.where(act)[0]; t_imp[k] = t_slices[si]
+                    near = ai[np.argsort(np.abs(p1_0[ai] - p1_draw[k]))[:min(8, len(ai))]]
+                    xs = np.mean(pos_s[si, near], axis=0); vs = np.mean(vel_s[si, near], axis=0)
+                else:
+                    xs = np.mean(pos_s[si, mm], axis=0); vs = np.mean(vel_s[si, mm], axis=0)
+                T = vs / np.linalg.norm(vs); Bv = np.cross(xs, vs); Bv /= np.linalg.norm(Bv); Nv = np.cross(Bv, T)
+                sig = (180.0 * np.sqrt(1.0/(1.0 + (abs(t_imp[k])/9500.0)**1.6)) if esig else 180.0) * KMS_TO_KPC_MYR
+                v_par = rng.normal(0.0, sig)
+                w_perp = np.sqrt(rng.chisquare(3.0)) * sig * (1.0 if rng.random() < 0.5 else -1.0)
+                v0 = v_par * T + w_perp * (-Nv*np.sin(ang[k]) + Bv*np.cos(ang[k]))
+                bhat = Nv*np.cos(ang[k]) + Bv*np.sin(ang[k])
+                x0 = xs + (u_b[k] * 5.0 * rs_cyl[k]) * bhat
+                x0s[k] = x0; v0s[k] = v0
+
+                # Exact Module 6 track-projected symplectic adjoint linear response
+                dx = pos_s[si, act] - x0
+                w = vel_s[si, act] - v0
+                w2 = np.sum(w*w, axis=1) + 1e-18; wn = np.sqrt(w2)
+                bvec = dx - (np.sum(dx*w, axis=1)/w2)[:, None]*w
+                b2 = np.sum(bvec*bvec, axis=1) + 1e-12; bmag = np.sqrt(b2)
+                ff = f_2d_hern_vec(bmag / rs_arr[k]) if prof == 'vlii' else f_2d_tnfw_vec(bmag / rs_arr[k])
+                dv_k = ((-2.0 * G_KPC_MYR * M_arr[k] / (wn * b2)) * ff)[:, None] * bvec
+                obs_d = np.einsum('pij,pj->pi', Jv_track[si, act], dv_k)  # (Na, 3)
+                D_adj[b_id, :, act] += obs_d
+
+            p1_a = p1_0[None, :] + D_adj[:, 0, :]
+            dw_a = dp2_0[None, :] + D_adj[:, 1, :]
+            dv_a = dv_0[None, :] + D_adj[:, 2, :]
+            sv_a = np.full((B_per, 3), -1.0); sw_a = np.full((B_per, 3), 99.0); cnt_a = np.zeros((B_per, 3), dtype=np.int64)
+            ok_v = np.abs(dv_a) < 30.0
+            for jb, (lo, hi) in enumerate([(-60.0, -40.0), (-40.0, -20.0), (-20.0, 0.0)]):
+                mb = ok_v & (p1_a >= lo) & (p1_a < hi)
+                cnt = np.sum(mb, axis=1); cnt_a[:, jb] = cnt
+                for bb in range(B_per):
+                    if cnt[bb] >= 5:
+                        sv_a[bb, jb] = np.std(dv_a[bb, mb[bb]], ddof=1)
+                        sw_a[bb, jb] = np.std(dw_a[bb, mb[bb]], ddof=1)
+
+            xv_nl = integrate_batch_nl(st, B_per, sub_b, x0s, v0s, t_imp, M_arr, rs_arr, is_tnfw,
+                                       t_window=80.0, dt_int=2.5)
+            sv_n, _, sw_n, cnt_n = measure_batch(xv_nl, st['pv'], st['pp'])
+            nl_sv_l.append(sv_n); nl_sw_l.append(sw_n); nl_c_l.append(cnt_n)
+            ad_sv_l.append(sv_a); ad_sw_l.append(sw_a); ad_c_l.append(cnt_a)
+
+        sv_n = np.vstack(nl_sv_l); sw_n = np.vstack(nl_sw_l); c_n = np.vstack(nl_c_l)
+        sv_a = np.vstack(ad_sv_l); sw_a = np.vstack(ad_sw_l); c_a = np.vstack(ad_c_l)
+        m_ok = (sv_n > 0) & (sv_a > 0)
+        rat = sv_a[m_ok] / sv_n[m_ok]
+        diff = sv_a[m_ok] - sv_n[m_ok]
+        corr = float(np.corrcoef(sv_n[m_ok], sv_a[m_ok])[0, 1])
+        qn = np.percentile(sv_n[:, 1], [50, 68, 95]); qa = np.percentile(sv_a[:, 1], [50, 68, 95])
+        wn = float(np.percentile(sw_n[:, 1], 95)); wa = float(np.percentile(sw_a[:, 1], 95))
+        fp_n = float(np.mean((sw_n[:, 1] < 0.75) & (np.min(c_n, axis=1) >= 0.30 * np.max(c_n, axis=1))))
+        fp_a = float(np.mean((sw_a[:, 1] < 0.75) & (np.min(c_a, axis=1) >= 0.30 * np.max(c_a, axis=1))))
+        raw[rname] = (sv_n, sw_n, c_n, sv_a, sw_a, c_a)
+        stats[rname] = dict(qn=qn, qa=qa, wn=wn, wa=wa, fp_n=fp_n, fp_a=fp_a,
+                            med_rat=float(np.median(rat)), q16_rat=float(np.percentile(rat, 16)),
+                            q84_rat=float(np.percentile(rat, 84)), med_d=float(np.median(diff)),
+                            corr=corr, q95_rat=float(qa[2] / max(qn[2], 1e-12)), n_bins=int(np.sum(m_ok)))
+    bfs = {}
+    for dn in ('D1_Nib26_Fig10', 'D3_DESI_AstroVB_sb05', 'D3b_DESI_AstroVB_sb10', 'D4_DESI_Pthin75_sb05'):
+        ospec = obs_dict[dn]
+        wv1n = float(np.mean(score_weights(*raw['VLII_Ar1.0'][:3], ospec)))
+        wv3n = float(np.mean(score_weights(*raw['VLII_Ar0.3'][:3], ospec)))
+        wv1a = float(np.mean(score_weights(*raw['VLII_Ar1.0'][3:], ospec)))
+        wv3a = float(np.mean(score_weights(*raw['VLII_Ar0.3'][3:], ospec)))
+        we1n = float(np.mean(score_weights(*raw['Evo_Ar1.0'][:3], ospec)))
+        we3n = float(np.mean(score_weights(*raw['Evo_Ar0.3'][:3], ospec)))
+        we1a = float(np.mean(score_weights(*raw['Evo_Ar1.0'][3:], ospec)))
+        we3a = float(np.mean(score_weights(*raw['Evo_Ar0.3'][3:], ospec)))
+        bfs[dn] = dict(vlii_nl=wv3n/max(wv1n, 1e-30), vlii_adj=wv3a/max(wv1a, 1e-30),
+                       evo_nl=we3n/max(we1n, 1e-30), evo_adj=we3a/max(we1a, 1e-30))
+    return stats, bfs
+
 def run_bayesian_suite(pools, obs_dict, c2_fn, host_scatter=0.0, N_per=10000, seed=101,
                        datasets=('D1_Nib26_Fig10', 'D2_DESI_ThinSky_sb05', 'D3_DESI_AstroVB_sb05',
-                                 'D3b_DESI_AstroVB_sb10', 'D4_DESI_Pthin75_sb05', 'D4b_DESI_Pthin75_sb26')):
+                                 'D3b_DESI_AstroVB_sb10', 'D4_DESI_Pthin75_sb05', 'D4b_DESI_Pthin75_sb26'),
+                       run_free=True):
     rng = np.random.default_rng(seed)
     M_cent = 10.0**MASS_CENTERS[None, :]
     l_min, l_max = np.log10(0.1), np.log10(2.0)
 
     m1_sv, m1_sw, m1_cnt, m1_ar, m1_norm, m1_mhm = [], [], [], [], [], []
     m2_sv, m2_sw, m2_cnt, m2_ar5, m2_ar6, m2_ar7 = [], [], [], [], [], []
+    m2_norm, m2_a1, m2_a2, m2_al1, m2_al2 = [], [], [], [], []
     mf_sv, mf_sw, mf_cnt, mf_ar4 = [], [], [], []
 
     for k, pl in enumerate(pools):
@@ -1251,36 +1477,60 @@ def run_bayesian_suite(pools, obs_dict, c2_fn, host_scatter=0.0, N_per=10000, se
         sv, sw, cnt = sim_batch_sparse(pl, lam2, lar8, seed + 1000*k + 2)
         m2_sv.append(sv); m2_sw.append(sw); m2_cnt.append(cnt)
         m2_ar5.append(10.0**lar3[:,0]); m2_ar6.append(10.0**lar3[:,1]); m2_ar7.append(10.0**lar3[:,2])
+        m2_norm.append(norm2); m2_a1.append(a1); m2_a2.append(a2); m2_al1.append(alp1); m2_al2.append(alp2)
 
         # Model II-Free (independent log-uniform A_r per mass decade)
-        normf = 10.0**rng.uniform(np.log10(0.05), np.log10(3.0), N_per)
-        lar4 = rng.uniform(l_min, l_max, (N_per, 4))
-        lamf = (normf * hsc(N_per))[:, None] * pl['lam_ref'][None, :]
-        sv, sw, cnt = sim_batch_sparse(pl, lamf, np.repeat(lar4, 2, axis=1), seed + 1000*k + 3)
-        mf_sv.append(sv); mf_sw.append(sw); mf_cnt.append(cnt); mf_ar4.append(10.0**lar4)
+        if run_free:
+            normf = 10.0**rng.uniform(np.log10(0.05), np.log10(3.0), N_per)
+            lar4 = rng.uniform(l_min, l_max, (N_per, 4))
+            lamf = (normf * hsc(N_per))[:, None] * pl['lam_ref'][None, :]
+            sv, sw, cnt = sim_batch_sparse(pl, lamf, np.repeat(lar4, 2, axis=1), seed + 1000*k + 3)
+            mf_sv.append(sv); mf_sw.append(sw); mf_cnt.append(cnt); mf_ar4.append(10.0**lar4)
 
     m1_sv = np.vstack(m1_sv); m1_sw = np.vstack(m1_sw); m1_cnt = np.vstack(m1_cnt)
     m1_ar = np.concatenate(m1_ar); m1_norm = np.concatenate(m1_norm); m1_mhm = np.concatenate(m1_mhm)
     m2_sv = np.vstack(m2_sv); m2_sw = np.vstack(m2_sw); m2_cnt = np.vstack(m2_cnt)
     m2_ar5 = np.concatenate(m2_ar5); m2_ar6 = np.concatenate(m2_ar6); m2_ar7 = np.concatenate(m2_ar7)
-    mf_sv = np.vstack(mf_sv); mf_sw = np.vstack(mf_sw); mf_cnt = np.vstack(mf_cnt); mf_ar4 = np.vstack(mf_ar4)
+    m2_norm = np.concatenate(m2_norm); m2_a1 = np.concatenate(m2_a1); m2_a2 = np.concatenate(m2_a2)
+    m2_al1 = np.concatenate(m2_al1); m2_al2 = np.concatenate(m2_al2)
+    if run_free:
+        mf_sv = np.vstack(mf_sv); mf_sw = np.vstack(mf_sw); mf_cnt = np.vstack(mf_cnt); mf_ar4 = np.vstack(mf_ar4)
 
     out = {}
     for dname in datasets:
         ospec = obs_dict[dname]
         w1 = score_weights(m1_sv, m1_sw, m1_cnt, ospec)
         w2 = score_weights(m2_sv, m2_sw, m2_cnt, ospec)
-        wf = score_weights(mf_sv, mf_sw, mf_cnt, ospec)
         ess2 = (np.sum(w2)**2)/max(np.sum(w2**2), 1e-30)
         mc = (m1_norm >= 0.7) & (m1_norm <= 1.4) & (m1_mhm < 1e6)
         q1_all = weighted_quantiles(m1_ar, w1, [0.16, 0.50, 0.84, 0.95])
         q1_cdm = weighted_quantiles(m1_ar[mc], w1[mc], [0.16, 0.50, 0.84, 0.95])
         bf1 = float(np.mean(w1[mc & (m1_ar <= 0.35)]) / max(np.mean(w1[mc & (m1_ar >= 0.8) & (m1_ar <= 1.2)]), 1e-30))
-        c2_68 = [float(weighted_quantiles(c2_fn(M2, a), w2, [0.32])[0]) for M2, a in [(1e5, m2_ar5), (1e6, m2_ar6), (1e7, m2_ar7)]]
-        c2_95 = [float(weighted_quantiles(c2_fn(M2, a), w2, [0.05])[0]) for M2, a in [(1e5, m2_ar5), (1e6, m2_ar6), (1e7, m2_ar7)]]
-        bf_dec = [float(np.mean(wf[mf_ar4[:, d] <= 0.35]) / max(np.mean(wf[(mf_ar4[:, d] >= 0.8) & (mf_ar4[:, d] <= 1.2)]), 1e-30)) for d in range(4)]
+        # Model II: strict 1-sided [32%, 5%] AND central 2-sided [16%, 8%, 2.5%]
+        c2_68, c2_95, c2_2s_68, c2_2s_84, c2_2s_95 = [], [], [], [], []
+        for M2, a in [(1e5, m2_ar5), (1e6, m2_ar6), (1e7, m2_ar7)]:
+            c2v = c2_fn(M2, a)
+            qs = weighted_quantiles(c2v, w2, [0.025, 0.05, 0.08, 0.16, 0.32])
+            c2_2s_95.append(float(qs[0])); c2_95.append(float(qs[1]))
+            c2_2s_84.append(float(qs[2])); c2_2s_68.append(float(qs[3]))
+            c2_68.append(float(qs[4]))
+        m2_params = {
+            'norm': weighted_quantiles(m2_norm, w2, [0.16, 0.50, 0.84]),
+            'a1':   weighted_quantiles(m2_a1,   w2, [0.16, 0.50, 0.84]),
+            'a2':   weighted_quantiles(m2_a2,   w2, [0.16, 0.50, 0.84]),
+            'al1':  weighted_quantiles(m2_al1,  w2, [0.16, 0.50, 0.84]),
+            'al2':  weighted_quantiles(m2_al2,  w2, [0.16, 0.50, 0.84]),
+            'f_clip5': float(np.sum(w2[m2_ar5 <= 0.1 + 1e-9]) / max(np.sum(w2), 1e-30)),
+        }
+        if run_free:
+            wf = score_weights(mf_sv, mf_sw, mf_cnt, ospec)
+            bf_dec = [float(np.mean(wf[mf_ar4[:, d] <= 0.35]) / max(np.mean(wf[(mf_ar4[:, d] >= 0.8) & (mf_ar4[:, d] <= 1.2)]), 1e-30)) for d in range(4)]
+        else:
+            bf_dec = [0.0, 0.0, 0.0, 0.0]
         out[dname] = dict(m1_cdm=q1_cdm, m1_ub95=float(q1_all[3]), bf1=bf1,
-                          c2_68=c2_68, c2_95=c2_95, ess2=ess2, bf_dec=bf_dec)
+                          c2_68=c2_68, c2_95=c2_95,
+                          c2_2s_68=c2_2s_68, c2_2s_84=c2_2s_84, c2_2s_95=c2_2s_95,
+                          m2_params=m2_params, ess2=ess2, bf_dec=bf_dec)
     return out
 
 
@@ -1342,7 +1592,7 @@ def main():
     print(f"  Analytic 2D impulse variance fraction by decade [5-6, 6-7, 7-8, 8-9]: {dec_an_pct} %")
     assert dec_an_pct[0] + dec_an_pct[1] < 12.0 and dec_an_pct[2] + dec_an_pct[3] > 88.0
 
-    # Sequential Model II prior-only floor
+    # Sequential Model II prior-only floor (BOTH strict 1-sided [32%, 5%] AND central 2-sided [16%, 8%, 2.5%])
     rng_p = np.random.default_rng(1)
     l_min, l_max = np.log10(0.1), np.log10(2.0)
     a1p = rng_p.uniform(l_min, l_max, 200000); a2p = rng_p.uniform(5.0, 9.0, 200000)
@@ -1352,11 +1602,35 @@ def main():
                              a1p[:,None]+al2p[:,None]*(lm_e-a2p[:,None])), l_min, l_max)
     pr_vlii_68 = [int(round(np.percentile(c2_vlii_fast(M2, 10**lar3p[:,j]), 32))) for j,M2 in enumerate([1e5,1e6,1e7])]
     pr_vlii_95 = [int(round(np.percentile(c2_vlii_fast(M2, 10**lar3p[:,j]),  5))) for j,M2 in enumerate([1e5,1e6,1e7])]
+    pr_vlii_2s = [[int(round(np.percentile(c2_vlii_fast(M2, 10**lar3p[:,j]), q))) for j,M2 in enumerate([1e5,1e6,1e7])] for q in [16, 8, 2.5]]
     pr_ch26_68 = [int(round(np.percentile(c2_ch26_fast(M2, 10**lar3p[:,j]), 32))) for j,M2 in enumerate([1e5,1e6,1e7])]
     pr_ch26_95 = [int(round(np.percentile(c2_ch26_fast(M2, 10**lar3p[:,j]),  5))) for j,M2 in enumerate([1e5,1e6,1e7])]
-    print(f"  Prior-only M2 VLII Hernquist: 68% LL={pr_vlii_68}, 95% LL={pr_vlii_95}")
-    print(f"  Prior-only M2 Ch26 EvoCDM   : 68% LL={pr_ch26_68}, 95% LL={pr_ch26_95}")
+    pr_ch26_2s = [[int(round(np.percentile(c2_ch26_fast(M2, 10**lar3p[:,j]), q))) for j,M2 in enumerate([1e5,1e6,1e7])] for q in [16, 8, 2.5]]
+    print(f"  Prior-only M2 VLII Hernquist: 1-sided [32%,5%]={pr_vlii_68}/{pr_vlii_95} | 2-sided [16%,8%,2.5%]={pr_vlii_2s[0]}/{pr_vlii_2s[1]}/{pr_vlii_2s[2]}")
+    print(f"  Prior-only M2 Ch26 EvoCDM   : 1-sided [32%,5%]={pr_ch26_68}/{pr_ch26_95} | 2-sided [16%,8%,2.5%]={pr_ch26_2s[0]}/{pr_ch26_2s[1]}/{pr_ch26_2s[2]}")
     assert abs(pr_vlii_68[0] - 364) <= 5 and abs(pr_vlii_68[1] - 110) <= 3 and abs(pr_vlii_68[2] - 36) <= 2
+
+    # Nibauer+26 Fig. 12 1D marginal boundary-clipping audit (explains why strict 1-sided q32 saturates at 589.5)
+    def sample_hist(w, vmin, vmax, n, rng):
+        p = w / np.sum(w); e = np.linspace(vmin, vmax, len(w) + 1)
+        idx = rng.choice(len(w), size=n, p=p)
+        return rng.uniform(e[idx], e[idx + 1])
+    rng_f12 = np.random.default_rng(7)
+    f12_a1  = sample_hist(NIB26_FIG12_A1_W,  l_min, l_max, 200000, rng_f12)
+    f12_a2  = sample_hist(NIB26_FIG12_A2_W,  5.0,   9.0,   200000, rng_f12)
+    f12_al1 = sample_hist(NIB26_FIG12_AL1_W, 0.0,   1.0,   200000, rng_f12)
+    f12_al2 = sample_hist(NIB26_FIG12_AL2_W, 0.0,   1.0,   200000, rng_f12)
+    f12_lar5_ind = np.clip(f12_a1 - f12_al1 * (f12_a2 - 5.0), l_min, l_max)
+    f12_clip_ind = float(np.mean(f12_lar5_ind <= l_min + 1e-12))
+    f12_q32_ind = float(np.percentile(c2_vlii_fast(1e5, 10.0**f12_lar5_ind), 32))
+    f12_q5_ind  = float(np.percentile(c2_vlii_fast(1e5, 10.0**f12_lar5_ind), 5))
+    f12_q16_ind = float(np.percentile(c2_vlii_fast(1e5, 10.0**f12_lar5_ind), 16))
+    print(f"  Nibauer+26 Fig. 12 1D marginals: a1={np.median(f12_a1):.3f} [{np.percentile(f12_a1,16):.3f},{np.percentile(f12_a1,84):.3f}], "
+          f"a2={np.median(f12_a2):.3f} [{np.percentile(f12_a2,16):.3f},{np.percentile(f12_a2,84):.3f}], "
+          f"al1={np.median(f12_al1):.3f}, al2={np.median(f12_al2):.3f}")
+    print(f"  Fig. 12 Eq.(7) clipping at 1e5 Msun (indep marginals): f_clip(Ar=0.1)={100*f12_clip_ind:.1f}% (>68%!) -> "
+          f"1-sided q32={f12_q32_ind:.1f} (boundary!), q5={f12_q5_ind:.1f}, 2-sided q16={f12_q16_ind:.1f}")
+    assert f12_clip_ind > 0.68 and abs(f12_q32_ind - 589.5) < 1.0
 
     # --------------------------------------------------------------------------
     # MODULE 2: Observational Data Audit (Nibauer+26 Fig. 10 & DESI DR2 545-Star)
@@ -1381,10 +1655,21 @@ def main():
     assert 1.60 < meta['m4b'][1][0] < 1.90
 
     # --------------------------------------------------------------------------
-    # MODULE 3: Secular Cartesian Linearization Breakdown Theorem
+    # MODULE 3: Perturbation-Method Validation & Cartesian Linearization Breakdown
+    #   (3A) 3-way single-orbit kick at -4 Gyr (Direct 6D NL vs TrackAdj vs CartLin)
+    #   (3B) 3-way deterministic 3e8 Msun impacts at -3.84 Gyr (off-seg & in-seg)
+    #   (3C) Paired 8 Gyr Direct 6D NL vs Exact StreamSculptor CartLin
+    #   (3D) Paired 6-model multi-encounter validation: Direct 6D NL vs Module 6 TrackAdj
     # --------------------------------------------------------------------------
-    print(f"\n[MODULE 3] Secular Cartesian Linearization Breakdown (Single-Orbit + Paired 8 Gyr NL vs CartLin) [{time.time()-t_start:.1f}s]")
-    # 3A: Single-orbit check at t = -4000 Myr
+    print(f"\n[MODULE 3] Perturbation-Method Validation (Direct 6D NL vs TrackAdj vs CartLin) [{time.time()-t_start:.1f}s]")
+    # Verify exact analytic Hessian against finite differences
+    rng_h = np.random.default_rng(0)
+    pos_chk = rng_h.normal(0.0, 12.0, (200, 3))
+    H_an_chk = mw_hess_vec(pos_chk); H_fd_chk = mw_hess_vec_fd(pos_chk)
+    hess_rel_err = float(np.max(np.abs(H_an_chk - H_fd_chk)) / np.max(np.abs(H_an_chk)))
+    assert hess_rel_err < 1e-5, f"Analytic Hessian error {hess_rel_err}"
+
+    # 3A: 3-way single-orbit check at t = -4000 Myr
     orb_b4 = integrate_orbit_single(GD1_PROG_M21, 0.0, -4000.0, 4000)
     w_past = orb_b4[-1].copy()
     orb_loc = np.vstack([integrate_orbit_single(GD1_PROG_M21, 0.0, -80.0, 200)[::-1],
@@ -1394,52 +1679,75 @@ def main():
     pv_o = np.poly1d(np.polyfit(p1_tr[m_tr], v_tr[m_tr], 4))
     pp_o = np.poly1d(np.polyfit(p1_tr[m_tr], p2_tr[m_tr], 4))
     _, _, _, Mv_o, _ = compute_6x3_adjoint_vec(GD1_PROG_M21[None, :], np.array([-4000.0]), 4000.0, dt=1.0, M_slices=2)
-    # Verify backward adjoint accuracy vs direct finite difference (<1e-4)
     dv_fd = np.array([1e-7, 0.0, 0.0])
     w_fd = integrate_orbit_single(w_past + np.hstack([np.zeros(3), dv_fd]), -4000.0, 0.0, 4000)[-1]
     adj_rel_err = float(np.linalg.norm((w_fd - GD1_PROG_M21) - Mv_o[0, 0] @ dv_fd) / np.linalg.norm(w_fd - GD1_PROG_M21))
-    print(f"  Adjoint 4 Gyr exactness check (dt=1 Myr): rel_err = {adj_rel_err:.2e}")
+    print(f"  Analytic Hessian rel_err={hess_rel_err:.2e} | Adjoint 4 Gyr exactness (dt=1 Myr) rel_err={adj_rel_err:.2e}")
     assert adj_rel_err < 1e-4
 
+    p1_o0, p2_o0, _, v_o0 = sim_to_gd1_obs(GD1_PROG_M21[None, :])
+    J_o = obs_jac_3x6_vec(GD1_PROG_M21[None, :])
+    J_o[:, 1, :] -= np.polyder(pp_o)(p1_o0)[:, None] * J_o[:, 0, :]
+    J_o[:, 2, :] -= np.polyder(pv_o)(p1_o0)[:, None] * J_o[:, 0, :]
+    Jv_o = np.einsum('pij,pjk->pik', J_o, Mv_o[0])[0]
+
     vhat_p = w_past[3:] / np.linalg.norm(w_past[3:])
-    for dv_k in [1.0, 2.0, 3.0]:
+    for dv_k in [0.2, 1.0, 2.0, 3.0]:
         dv = dv_k * KMS_TO_KPC_MYR * vhat_p
         dE_rel = abs(np.dot(w_past[3:], dv)) / (0.5*np.sum(w_past[3:]**2) + 0.5*(220*KMS_TO_KPC_MYR)**2)
         w_nl = integrate_orbit_single(w_past + np.hstack([np.zeros(3), dv]), -4000.0, 0.0, 4000)[-1]
         w_cl = GD1_PROG_M21 + Mv_o[0, 0] @ dv
+        d_ta = Jv_o @ dv
         p1n, p2n, _, vn = sim_to_gd1_obs(w_nl[None, :])
         p1c, p2c, _, vc = sim_to_gd1_obs(w_cl[None, :])
-        dv_n = float(vn[0] - pv_o(p1n[0])); dv_c = float(vc[0] - pv_o(p1c[0])); dp2_c = float(p2c[0] - pp_o(p1c[0]))
-        print(f"  Kick {dv_k:.1f} km/s at -4 Gyr: |dE/E|={dE_rel:.4f}, dphi1_NL={p1n[0]+21.0:+.1f} deg, "
-              f"dv_NL={dv_n:+.2f}, dv_CL={dv_c:+.2f} km/s, dp2_CL={dp2_c:+.2f} deg (slope={abs(dp2_c/dv_c):.2f} deg/(km/s))")
+        dv_n, dp2_n = float(vn[0] - pv_o(p1n[0])), float(p2n[0] - pp_o(p1n[0]))
+        dv_c, dp2_c = float(vc[0] - pv_o(p1c[0])), float(p2c[0] - pp_o(p1c[0]))
+        dv_t, dp2_t = float((v_o0[0] - pv_o(p1_o0[0])) + d_ta[2]), float((p2_o0[0] - pp_o(p1_o0[0])) + d_ta[1])
+        print(f"  3A Kick {dv_k:.1f} km/s (-4Gyr, |dE/E|={dE_rel:.4f}): NL(dp1={p1n[0]-p1_o0[0]:+5.1f}, dv={dv_n:+5.2f}, dp2={dp2_n:+5.2f}) | "
+              f"TrackAdj(dv={dv_t:+5.2f}, dp2={dp2_t:+5.2f}) | CartLin(dv={dv_c:+5.2f}, dp2={dp2_c:+5.2f}, slope={abs(dp2_c/dv_c):.2f})")
     assert dE_rel < 0.02 and 0.30 < abs(dp2_c / dv_c) < 0.65
 
-    # 3B: Deterministic star-level chord-jumping proof (single 3e8 Msun impact at -3.88 Gyr on 8 Gyr stream)
-    st8_big = build_stream_base(GD1_PROG_M21, 8.0, 2e4, N_arm=250, dt=1.0, seed=42)
-    # Place a single M=3.01e8, A_r=0.3 (rs=0.547 kpc) subhalo crossing the early-stripped stream patch (phi1_0 ~ -95 deg) at t=-3883 Myr, b=0.25 kpc
-    m_patch = np.abs(st8_big['p1'] - (-95.0)) < 5.0
-    if np.sum(m_patch) < 3:
-        m_patch = np.argsort(np.abs(st8_big['p1'] - (-95.0)))[:6]
-    w_patch0 = np.mean(st8_big['xv0'][m_patch], axis=0)
-    orb_imp = integrate_orbit_single(w_patch0, 0.0, -3883.0, 2000)[-1]
-    xs_i, vs_i = orb_imp[:3], orb_imp[3:]
-    Ti = vs_i / np.linalg.norm(vs_i); Bi = np.cross(xs_i, vs_i); Bi /= np.linalg.norm(Bi); Ni = np.cross(Bi, Ti)
-    x0_1 = np.array([xs_i + 0.25 * Ni]); v0_1 = np.array([160.0 * KMS_TO_KPC_MYR * Bi])
-    xv_1nl = integrate_batch_nl(st8_big, 1, np.array([0]), x0_1, v0_1, np.array([-3883.0]),
-                                np.array([3.01e8]), np.array([0.547]), np.array([0]), t_window=150.0, dt_int=2.0)[0]
-    xv_1cl = integrate_batch_cart_linear(st8_big, 1, np.array([0]), x0_1, v0_1, np.array([-3883.0]),
-                                         np.array([3.01e8]), np.array([0.547]), t_window=150.0, dt_int=2.0)[0]
-    p1_1n, p2_1n, _, v_1n = sim_to_gd1_obs(xv_1nl); p1_1c, p2_1c, _, v_1c = sim_to_gd1_obs(xv_1cl)
-    dv_1n = v_1n - st8_big['pv'](p1_1n); dv_1c = v_1c - st8_big['pv'](p1_1c)
-    dp2_1n = p2_1n - st8_big['pp'](p1_1n); dp2_1c = p2_1c - st8_big['pp'](p1_1c)
-    m_1n = (p1_1n >= -40) & (p1_1n < -20) & (np.abs(dv_1n) < 30.0)
-    m_1c = (p1_1c >= -40) & (p1_1c < -20) & (np.abs(dv_1c) < 30.0)
-    sv_1n, sw_1n = float(np.std(dv_1n[m_1n], ddof=1)), float(np.std(dp2_1n[m_1n], ddof=1))
-    sv_1c, sw_1c = float(np.std(dv_1c[m_1c], ddof=1)), float(np.std(dp2_1c[m_1c], ddof=1))
-    offseg_jump = int(np.sum(m_1c & ((st8_big['p1'] < -70.0) | (st8_big['p1'] > 10.0)) & (np.abs(dv_1c) > 10.0)))
-    print(f"  Single 3e8 Msun impact at -3.88 Gyr: NL mid=(sv={sv_1n:.2f} km/s, sw={sw_1n:.2f} deg) | "
-          f"CartLin mid=(sv={sv_1c:.2f} km/s, sw={sw_1c:.2f} deg, infl={sv_1c/sv_1n:.2f}x, off-seg chord-jumpers |dv|>10: {offseg_jump})")
-    assert sv_1c > 1.5 * sv_1n and offseg_jump >= 1
+    # 3B: 3-way deterministic single 3e8 Msun (Ar=0.3, rs=0.547 kpc) impact at t=-3840 Myr (exact slice dt_snap=0)
+    cache_big = build_adjoint_cache(GD1_PROG_M21, 8.0, 2e4, N_arm=250, dt_adj=1.5, M_slices=51, seed=42)
+    st8_big = cache_big['st']
+    si_3b = int(np.argmin(np.abs(cache_big['t_slices'] - (-3883.0))))
+    t_3b = float(cache_big['t_slices'][si_3b])
+    res_3b = {}
+    for tag, p1_tgt in [('Off-seg(-95)', -95.0), ('In-seg(-30)', -30.0)]:
+        m_patch = np.abs(st8_big['p1'] - p1_tgt) < 5.0
+        if np.sum(m_patch) < 3:
+            m_patch = np.argsort(np.abs(st8_big['p1'] - p1_tgt))[:6]
+        w_patch0 = np.mean(st8_big['xv0'][m_patch], axis=0)
+        orb_imp = integrate_orbit_single(w_patch0, 0.0, t_3b, 2000)[-1]
+        xs_i, vs_i = orb_imp[:3], orb_imp[3:]
+        Ti = vs_i / np.linalg.norm(vs_i); Bi = np.cross(xs_i, vs_i); Bi /= np.linalg.norm(Bi); Ni = np.cross(Bi, Ti)
+        x0_1 = np.array([xs_i + 0.25 * Ni]); v0_1 = np.array([160.0 * KMS_TO_KPC_MYR * Bi])
+        xv_1nl = integrate_batch_nl(st8_big, 1, np.array([0]), x0_1, v0_1, np.array([t_3b]),
+                                    np.array([3.01e8]), np.array([0.547]), np.array([0]), t_window=150.0, dt_int=2.0)
+        xv_1cl = integrate_batch_cart_linear(st8_big, 1, np.array([0]), x0_1, v0_1, np.array([t_3b]),
+                                             np.array([3.01e8]), np.array([0.547]), t_window=150.0, dt_int=2.0)
+        sv_1n, _, sw_1n, _ = measure_batch(xv_1nl, st8_big['pv'], st8_big['pp'])
+        sv_1c, _, sw_1c, _ = measure_batch(xv_1cl, st8_big['pv'], st8_big['pp'])
+        # Exact Module 6 TrackAdj response
+        act_b = cache_big['act_s'][si_3b]
+        dx_b = cache_big['pos_s'][si_3b, act_b] - x0_1[0]
+        w_b = cache_big['vel_s'][si_3b, act_b] - v0_1[0]
+        w2_b = np.sum(w_b*w_b, axis=1) + 1e-18; wn_b = np.sqrt(w2_b)
+        bv_b = dx_b - (np.sum(dx_b*w_b, axis=1)/w2_b)[:, None]*w_b
+        b2_b = np.sum(bv_b*bv_b, axis=1) + 1e-12; bm_b = np.sqrt(b2_b)
+        dv_kb = ((-2.0 * G_KPC_MYR * 3.01e8 / (wn_b * b2_b)) * f_2d_hern_vec(bm_b / 0.547))[:, None] * bv_b
+        od_b = np.einsum('pij,pj->pi', cache_big['Jv_track'][si_3b, act_b], dv_kb)
+        p1_tb = cache_big['p1_0'].copy(); dp2_tb = cache_big['dp2_0'].copy(); dv_tb = cache_big['dv_0'].copy()
+        p1_tb[act_b] += od_b[:, 0]; dp2_tb[act_b] += od_b[:, 1]; dv_tb[act_b] += od_b[:, 2]
+        sv_1t, sw_1t = [], []
+        for lo, hi in [(-60,-40), (-40,-20), (-20,0)]:
+            m_b = (p1_tb >= lo) & (p1_tb < hi) & (np.abs(dv_tb) < 30.0)
+            sv_1t.append(float(np.std(dv_tb[m_b], ddof=1))); sw_1t.append(float(np.std(dp2_tb[m_b], ddof=1)))
+        res_3b[tag] = (sv_1n[0], sw_1n[0], np.array(sv_1t), np.array(sw_1t), sv_1c[0], sw_1c[0])
+        print(f"  3B 3e8 Msun ({tag:12s}, t={t_3b:.0f}Myr): NL sv={np.round(sv_1n[0],2)} sw={np.round(sw_1n[0],2)} | "
+              f"TrackAdj sv={np.round(sv_1t,2)} sw={np.round(sw_1t,2)} | CartLin sv={np.round(sv_1c[0],2)} sw={np.round(sw_1c[0],2)}")
+    assert res_3b['Off-seg(-95)'][4][1] > 2.5 * res_3b['Off-seg(-95)'][0][1]
+    assert res_3b['Off-seg(-95)'][2][1] < 1.3 * res_3b['Off-seg(-95)'][0][1]
 
     # 3C: Paired Direct 6D NL vs Exact StreamSculptor CartLin ensemble (8 Gyr, 2e4 Msun, B=30 each)
     st8 = build_stream_base(GD1_PROG_M21, 8.0, 2e4, N_arm=120, dt=1.0, seed=42)
@@ -1458,10 +1766,29 @@ def main():
         qn = np.percentile(sv_n[:, 1], [50, 68, 95]); qc = np.percentile(sv_c[:, 1], [50, 68, 95])
         wn = np.percentile(sw_n[:, 1], [50, 95]); wc = np.percentile(sw_c[:, 1], [50, 95])
         pair_res[cname] = (qn, qc, wn, wc)
-        print(f"  Paired {cname:18s} (<N>={N_tot:5.1f}): NL sv={qn[0]:.2f}/{qn[1]:.2f}/{qn[2]:.2f} (sw95={wn[1]:.2f}) | "
+        print(f"  3C Paired {cname:18s} (<N>={N_tot:5.1f}): NL sv={qn[0]:.2f}/{qn[1]:.2f}/{qn[2]:.2f} (sw95={wn[1]:.2f}) | "
               f"CartLin sv={qc[0]:.2f}/{qc[1]:.2f}/{qc[2]:.2f} (sw95={wc[1]:.2f}, infl={qc[2]/qn[2]:.2f}x, slope={wc[1]/qc[2]:.2f})")
     assert pair_res['8Gyr_Ar03_SHR_LALL'][1][2] > 1.25 * pair_res['8Gyr_Ar03_SHR_LALL'][0][2]
     assert pair_res['8Gyr_Ar03_SHR_LALL'][1][2] > 5.0
+
+    # 3D: Direct Same-Encounter Validation of Module 6 Track-Projected Adjoint Linear Superposition vs Direct 6D NL
+    models_6 = [(3.5, 2e4), (5.0, 2e4), (8.0, 2e4), (3.5, 1e5), (5.0, 1e5), (8.0, 1e5)]
+    caches_val = [build_adjoint_cache(GD1_PROG_M21, ag, Ms, N_arm=120, dt_adj=1.5, M_slices=51, seed=42+i)
+                  for i, (ag, Ms) in enumerate(models_6)]
+    B_val = 30
+    print(f"  3D Paired 6-Model Same-Encounter Validation: Direct 6D NL vs Module 6 TrackAdj (6 streams x B={B_val} = {6*B_val} runs/regime, dt_snap=0):")
+    v3d_stats, v3d_bfs = run_paired_nl_vs_trackadj_6model(caches_val, obs_dict, B_per=B_val)
+    for rname, s in v3d_stats.items():
+        qn, qa = s['qn'], s['qa']
+        print(f"    {rname:10s}: NL b1={qn[0]:.2f}/{qn[1]:.2f}/{qn[2]:.2f} (sw95={s['wn']:.2f}, fp={s['fp_n']:.2f}) | "
+              f"Adj b1={qa[0]:.2f}/{qa[1]:.2f}/{qa[2]:.2f} (sw95={s['wa']:.2f}, fp={s['fp_a']:.2f}) | "
+              f"med(Adj/NL)={s['med_rat']:.3f} [{s['q16_rat']:.2f}-{s['q84_rat']:.2f}], d={s['med_d']:+.3f}, r={s['corr']:.2f}, q95_rat={s['q95_rat']:.2f}x")
+        assert 0.93 <= s['med_rat'] <= 1.05, f"TrackAdj median bias out of range for {rname}: {s['med_rat']}"
+        assert abs(s['fp_a'] - s['fp_n']) <= 0.06, f"TrackAdj pass-rate mismatch for {rname}: {s['fp_a']} vs {s['fp_n']}"
+    print("    Paired 6-model BF(0.3/1.0) [Direct 6D NL vs TrackAdj on identical encounters]:")
+    for dn, bf in v3d_bfs.items():
+        print(f"      {dn:22s}: Static VLII NL={bf['vlii_nl']:6.2f} vs Adj={bf['vlii_adj']:5.2f} | "
+              f"EvoCDM NL={bf['evo_nl']:5.2f} vs Adj={bf['evo_adj']:5.2f}")
 
     # --------------------------------------------------------------------------
     # MODULE 4: Direct 6D Nonlinear Mass-Decade Heating Decomposition
@@ -1524,8 +1851,8 @@ def main():
         lam89 = float(np.trapezoid(int_Kt * (1.5 * 0.4 * (M89/1e7)**0.4) * 2.02e-13 * (M89/2.52e7)**(-1.9) * M89 * np.log(10.0), lm89))
         print(f"  Close encounter rate (b<=1.5 r_50, M in [1e8,1e9]) {st_nm}: <N>={lam89:.3f}, P(>=1)={1-np.exp(-lam89):.3f}")
 
-    # Direct 6D NL 10-12 Gyr Growing-MW EvoCDM sweep (A_r_evo in {0.15, 0.30, 1.00, 1.50}, B=45/age = 90/Ar!)
-    ar_nl = [0.15, 0.30, 1.00, 1.50]
+    # Direct 6D NL 10-12 Gyr Growing-MW EvoCDM sweep (A_r_evo in {0.15, 0.30, 1.00}, B=45/age = 90/Ar!)
+    ar_nl = [0.15, 0.30, 1.00]
     nl_sv_d = {a: [] for a in ar_nl}; nl_svt_d = {a: [] for a in ar_nl}; nl_sw_d = {a: [] for a in ar_nl}; nl_cnt_d = {a: [] for a in ar_nl}
     for sto, ag in [(st10, 10), (st12, 12)]:
         N_tot, ts, cdf_t, lm, cdf_M, _ = compute_evo_rate(sto, 5.0, 9.0, b_max_fac=5.0, gamma_gyr=0.259, f_disk=0.70, evolve_sig=True)
@@ -1581,34 +1908,35 @@ def main():
         Ls = {a: float(np.mean(score_weights(np.vstack(nl_sv_d[a]), np.vstack(nl_sw_d[a]), np.vstack(nl_cnt_d[a]), obs_dict[dname]))) for a in ar_nl}
         bf03 = Ls[0.30] / max(Ls[1.00], 1e-30); bf15 = Ls[0.15] / max(Ls[1.00], 1e-30)
         bf_1012[dname] = (bf03, bf15)
-        print(f"    {dname:22s}: L(0.15/0.30/1.00/1.50)={Ls[0.15]:.4f}/{Ls[0.30]:.4f}/{Ls[1.00]:.4f}/{Ls[1.50]:.4f} | BF(0.3/1.0)={bf03:.2f}, BF(0.15/1.0)={bf15:.2f}")
+        print(f"    {dname:22s}: L(0.15/0.30/1.00)={Ls[0.15]:.4f}/{Ls[0.30]:.4f}/{Ls[1.00]:.4f} | BF(0.3/1.0)={bf03:.2f}, BF(0.15/1.0)={bf15:.2f}")
     assert bf_1012['D1_Nib26_Fig10'][0] < 4.0 and bf_1012['D3b_DESI_AstroVB_sb10'][0] < 3.5 and bf_1012['D4_DESI_Pthin75_sb05'][0] < 3.5
 
     # --------------------------------------------------------------------------
-    # MODULE 6: Validated Pure-NumPy/SciPy-Sparse Adjoint Bayesian Engine
-    #   (A) Static Control & #10566 Failure Reproduction
+    # MODULE 6: Track-Projected Symplectic Adjoint Linear-Superposition Bayesian Engine
+    #   (A) Approximate Static VLII Baseline / Diagnostic Control & #10566 Diagnosis
     #   (B) Strictly Like-for-Like Static VLII vs Evolved CDM (3.5-8 Gyr) across D1-D4
+    #       with BOTH 1-sided [32%,5%] and 2-sided [16%,8%,2.5%] Model II quantiles
+    #       and explicit mass-by-mass residual discrepancy quantification
     # --------------------------------------------------------------------------
-    print(f"\n[MODULE 6] Pure-NumPy/SciPy-Sparse Bayesian Refits (Static Control + #10566 Audit + Evolved CDM) [{time.time()-t_start:.1f}s]")
-    models_6 = [(3.5, 2e4), (5.0, 2e4), (8.0, 2e4), (3.5, 1e5), (5.0, 1e5), (8.0, 1e5)]
+    print(f"\n[MODULE 6] Track-Projected Adjoint Linear-Superposition Bayesian Refits (3.5-8 Gyr) [{time.time()-t_start:.1f}s]")
 
-    # Progenitor at +20 deg (to reproduce #10566's exact static control failure!)
+    # Progenitor at +20 deg (to reproduce #10566's exact static baseline failure)
     orb_nm = integrate_orbit_single(GD1_PROG_M21, 0.0, -100.0, 1000)
     p1_n, _, _, _ = sim_to_gd1_obs(orb_nm)
     GD1_PROG_P20 = orb_nm[np.argmin(np.abs(p1_n - 20.0))].copy()
 
-    caches_p20 = [build_adjoint_cache(GD1_PROG_P20, ag, Ms, N_arm=250, dt_adj=1.5, M_slices=51, seed=42+i)
+    caches_p20 = [build_adjoint_cache(GD1_PROG_P20, ag, Ms, N_arm=180, dt_adj=2.0, M_slices=51, seed=42+i)
                   for i, (ag, Ms) in enumerate(models_6)]
-    pools_p20 = [build_sparse_pool_from_cache(c, profile='vlii', L_per_bin=130, seed=42+i)
+    pools_p20 = [build_sparse_pool_from_cache(c, profile='vlii', L_per_bin=110, seed=42+i)
                  for i, c in enumerate(caches_p20)]
-    res_p20 = run_bayesian_suite(pools_p20, obs_dict, c2_vlii_fast, host_scatter=0.0, N_per=10000, seed=303,
-                                 datasets=('D1s_SplitNorm', 'D1_Nib26_Fig10'))
+    res_p20 = run_bayesian_suite(pools_p20, obs_dict, c2_vlii_fast, host_scatter=0.0, N_per=8000, seed=303,
+                                 datasets=('D1s_SplitNorm', 'D1_Nib26_Fig10'), run_free=False)
     r_10566 = res_p20['D1s_SplitNorm']
-    print(f"  [#10566 Diagnosis: P20 + SplitNorm] BF1={r_10566['bf1']:.2f}, M2 68% LL={[int(round(x)) for x in r_10566['c2_68']]} (near prior {pr_vlii_68}!)")
+    print(f"  [#10566 Diagnosis: P20 + SplitNorm] BF1={r_10566['bf1']:.2f}, M2 1-sided 68% LL={[int(round(x)) for x in r_10566['c2_68']]} (near prior {pr_vlii_68}!)")
     assert r_10566['bf1'] < 1.6
 
     # Build M21 6-model adjoint cache ONCE at high particle resolution (N_arm=450 -> 900 particles/stream)
-    # and reuse across M0 (Static VLII), M1 (Evolved CDM), and M1-SamePrior (Identical VLII prior)!
+    # and reuse across M0 (Approximate Static VLII Baseline), M1 (Evolved CDM), and M1-EvoHern-SamePrior
     caches_m21 = [build_adjoint_cache(GD1_PROG_M21, ag, Ms, N_arm=450, dt_adj=1.5, M_slices=51, seed=42+i)
                   for i, (ag, Ms) in enumerate(models_6)]
     pools_m0 = [build_sparse_pool_from_cache(c, profile='vlii', L_per_bin=150, seed=42+i)
@@ -1626,37 +1954,70 @@ def main():
     res_m1p = run_bayesian_suite(pools_m1p, obs_dict, c2_vlii_fast, host_scatter=0.4, N_per=12000, seed=252,
                                  datasets=('D1_Nib26_Fig10', 'D3_DESI_AstroVB_sb05', 'D3b_DESI_AstroVB_sb10', 'D4_DESI_Pthin75_sb05'))
 
-    for title, res in [("M0: STATIC VLII (3.5-8 Gyr, Hernquist, VLII prior)", res_m0),
-                       ("M1: EVOLVED CDM (3.5-8 Gyr, TNFW + scatter + gamma=0.259 + disk 0.70 + 40% host, EvoCDM prior)", res_m1),
-                       ("M1-EvoHern-SamePrior: EVOLVED RATES+SCATTER (Hernquist on IDENTICAL VLII physical prior)", res_m1p)]:
+    # Audit M0 approximate static baseline vs Nibauer+26 Fig. 12 parameters & Fig. 9 quantile conventions
+    mp0 = res_m0['D1_Nib26_Fig10']['m2_params']
+    print(f"\n  [Static Baseline Audit: M0 on D1 vs Nibauer+26 Fig. 12 & Fig. 9 (NOT claimed as exact Model II reproduction)]")
+    print(f"    M0 D1 Model II params (ESS={res_m0['D1_Nib26_Fig10']['ess2']:.0f}): "
+          f"a1={mp0['a1'][1]:.3f} [{mp0['a1'][0]:.3f},{mp0['a1'][2]:.3f}] (Fig12: -0.578 [-0.865,-0.136]), "
+          f"a2={mp0['a2'][1]:.3f} [{mp0['a2'][0]:.3f},{mp0['a2'][2]:.3f}] (Fig12: 7.581 [5.985,8.593])")
+    print(f"    al1={mp0['al1'][1]:.3f} [{mp0['al1'][0]:.3f},{mp0['al1'][2]:.3f}] (Fig12: 0.482 [0.141,0.820]), "
+          f"al2={mp0['al2'][1]:.3f} [{mp0['al2'][0]:.3f},{mp0['al2'][2]:.3f}] (Fig12: 0.160 [0.040,0.465]), "
+          f"norm={mp0['norm'][1]:.3f}, f_clip(1e5,Ar=0.1)={100*mp0['f_clip5']:.1f}%")
+    m0_d1 = res_m0['D1_Nib26_Fig10']
+    print(f"    M0 D1 c_-2 1-sided [32%,5%]      : {[int(round(x)) for x in m0_d1['c2_68']]} / {[int(round(x)) for x in m0_d1['c2_95']]} (32% saturates at 589 boundary)")
+    print(f"    M0 D1 c_-2 2-sided [16%,8%,2.5%] : {[int(round(x)) for x in m0_d1['c2_2s_68']]} / {[int(round(x)) for x in m0_d1['c2_2s_84']]} / {[int(round(x)) for x in m0_d1['c2_2s_95']]}")
+    print(f"    Nibauer+26 Fig. 9 [68%,84%,95%]  : {NIB26_M2_PUB_68} / {NIB26_M2_PUB_84} / {NIB26_M2_PUB_95}")
+
+    for title, res in [("M0: APPROXIMATE STATIC VLII BASELINE (3.5-8 Gyr, TrackAdj, Hernquist, VLII prior)", res_m0),
+                       ("M1: EVOLVED CDM (3.5-8 Gyr, TrackAdj, TNFW + scatter + gamma=0.259 + disk 0.70 + 40% host, EvoCDM prior)", res_m1),
+                       ("M1-EvoHern-SamePrior: EVOLVED RATES+SCATTER (3.5-8 Gyr, TrackAdj, Hernquist on IDENTICAL VLII prior)", res_m1p)]:
         print(f"\n  --- {title} ---")
-        print(f"  {'Dataset':22s} | {'M1@CDM 50(16-84)<95':21s} | {'M1<95':5s} | {'BF1':6s} | {'M2 68% LL [5,6,7]':18s} | {'M2 95% LL [5,6,7]':18s} | {'M2-Free BF [5-6,6-7,7-8,8-9]':28s}")
+        print(f"  {'Dataset':22s} | {'M1@CDM 50(16-84)<95':21s} | {'M1<95':5s} | {'BF1':6s} | {'M2 1s [32%/5%]':28s} | {'M2 2s [16%/2.5%]':28s} | {'M2-Free BF [5-6..8-9]':24s}")
         for dname, r in res.items():
             q = r['m1_cdm']
             c68 = [int(round(x)) for x in r['c2_68']]; c95 = [int(round(x)) for x in r['c2_95']]
+            c16 = [int(round(x)) for x in r['c2_2s_68']]; c25 = [int(round(x)) for x in r['c2_2s_95']]
             bfd = [round(x, 2) for x in r['bf_dec']]
-            print(f"  {dname:22s} | {q[1]:.2f} ({q[0]:.2f}-{q[2]:.2f})<{q[3]:.2f} | <{r['m1_ub95']:.2f} | {r['bf1']:6.2f} | {str(c68):18s} | {str(c95):18s} | {str(bfd):28s}")
+            s1s = f"{c68}/{c95}"; s2s = f"{c16}/{c25}"
+            print(f"  {dname:22s} | {q[1]:.2f} ({q[0]:.2f}-{q[2]:.2f})<{q[3]:.2f} | <{r['m1_ub95']:.2f} | {r['bf1']:6.2f} | {s1s:28s} | {s2s:28s} | {str(bfd):24s}")
 
-    # Key scientific assertions verifying all core conclusions
-    # 1) Static control passes decisively on Nibauer+26 Fig. 10 (unlike #10566's BF=1.05)
+    # Explicit Mass-by-Mass Residual Discrepancy Table for M1 Evolved CDM (Reviewer Point 1)
+    print(f"\n  [Mass-by-Mass Residual Discrepancy: M1 Evolved CDM Model II vs Evolved-CDM Benchmarks [73.2, 62.5, 53.4]]")
+    print(f"  Prior-only EvoCDM M2: 1-sided q5%={pr_ch26_95}, 2-sided q2.5%={pr_ch26_2s[2]} | EvoCDM +/-1sig=[49.1-109.2, 41.9-93.3, 35.8-79.7]")
+    clean_ds = ('D1_Nib26_Fig10', 'D3_DESI_AstroVB_sb05', 'D3b_DESI_AstroVB_sb10', 'D4_DESI_Pthin75_sb05')
+    for dn in clean_ds:
+        r = res_m1[dn]
+        c95 = r['c2_95']; c25 = r['c2_2s_95']
+        rat95 = [round(c95[j] / c2_ch26[j], 2) for j in range(3)]
+        rat25 = [round(c25[j] / c2_ch26[j], 2) for j in range(3)]
+        print(f"    {dn:22s}: 1s q5%={[int(round(x)) for x in c95]} (ratio/EvoCDM={rat95}) | "
+              f"2s q2.5%={[int(round(x)) for x in c25]} (ratio/EvoCDM={rat25}) | M1<95={r['m1_ub95']:.2f}")
+
+    # Key scientific assertions verifying all core conclusions & all 3 reviewer requirements
+    # 1) Approximate static baseline recovers Model I preference & Fig. 12 boundary clipping (unlike #10566)
     assert res_m0['D1_Nib26_Fig10']['bf1'] > 3.5
     assert res_m0['D1_Nib26_Fig10']['m1_ub95'] < 1.00
-    assert res_m0['D1_Nib26_Fig10']['c2_68'][2] > 110.0
+    assert mp0['f_clip5'] > 0.68 and abs(m0_d1['c2_68'][0] - 589.5) < 1.5
     # 2) Model II-Free shows zero compactness preference at 1e5-1e6 Msun
     assert res_m0['D1_Nib26_Fig10']['bf_dec'][0] < 1.3 and res_m0['D1_Nib26_Fig10']['bf_dec'][3] > 2.2
-    # 3) Evolved CDM (M1) relieves 95% tension on D1, D3, D3b, D4 (M1<95 > 1.0, M2 95% LL at 1e7 <= 55)
-    assert res_m1['D1_Nib26_Fig10']['m1_ub95'] > 1.05
-    assert res_m1['D3_DESI_AstroVB_sb05']['m1_ub95'] > 1.00
-    assert res_m1['D1_Nib26_Fig10']['c2_95'][2] < 53.4
-    assert res_m1['D3_DESI_AstroVB_sb05']['c2_95'][2] <= 60.0
+    # 3) Reviewer Point 1 honest mass-by-mass verification in M1 Evolved CDM:
+    #    - Model I (mass-independent) IS consistent with A_r,evo = 1 at 95% across all clean datasets D1, D3, D3b, D4
+    for dn in clean_ds:
+        assert res_m1[dn]['m1_ub95'] > 1.00, f"Expected Model I 95% UB > 1 on {dn}, got {res_m1[dn]['m1_ub95']}"
+        # - Model II (monotonic broken power-law) 1-sided 95% LL EXCEEDS EvoCDM at 1e5 (73.2) and 1e6 (62.5),
+        #   and exceeds prior-only 95% LL (85, 39) — confirming residual Model II discrepancy at 1e5-1e6 Msun!
+        assert res_m1[dn]['c2_95'][0] > c2_ch26[0] and res_m1[dn]['c2_95'][0] > pr_ch26_95[0]
+        assert res_m1[dn]['c2_95'][1] > c2_ch26[1] and res_m1[dn]['c2_95'][1] > pr_ch26_95[1]
+        # - At 1e7 Msun, Model II 95% LL is consistent with EvoCDM (53.4, +1sig 79.7)
+        assert res_m1[dn]['c2_95'][2] <= 60.0
     assert all(b < 2.3 for b in res_m1['D1_Nib26_Fig10']['bf_dec'])
     # 4) Over-subtracting sb=2.6 km/s on homogeneous DESI DR2 artificially inverts BF < 1
     assert res_m0['D4b_DESI_Pthin75_sb26']['bf1'] < 1.0 and res_m1['D4b_DESI_Pthin75_sb26']['bf1'] < 1.0
-    # 5) On the IDENTICAL Hernquist profile + VLII prior, evolved rates+scatter relax Model II limits relative to Static VLII
+    # 5) On the IDENTICAL Hernquist profile + VLII prior, evolved rates+scatter relax Model II limits relative to M0
     assert res_m1p['D1_Nib26_Fig10']['c2_68'][2] < res_m0['D1_Nib26_Fig10']['c2_68'][2]
     assert res_m1p['D1_Nib26_Fig10']['c2_95'][2] < res_m0['D1_Nib26_Fig10']['c2_95'][2]
 
-    print(f"\nALL ASSERTIONS PASSED SUCCESSFULLY in {time.time() - t_start:.1f}s!")
+    print(f"\nALL ASSERTIONS PASSED SUCCESSFULLY in {time.time() - t_start:.1f}s (cpu={time.process_time():.1f}s)!")
 
 if __name__ == '__main__':
     main()

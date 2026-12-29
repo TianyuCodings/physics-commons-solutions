@@ -2,16 +2,22 @@
 r"""
 Independent verification script for Physics Commons PC-000147 (PC-147):
 "Origin of the three fermion families and their flavor patterns"
+(Revised submission addressing issue #11855 reviewer requests 1-3.)
 
 Reproduces every algebraic identity, tropical proof, SVD cross-check,
-Kahler-invariance check, minimax level-threshold bound, modular anomaly
-obstruction, string-threshold bound, NuFIT 7.0 residual-symmetry falsification,
-exact backward-RGE rescue bound (with ODE cross-check), and charged-lepton
-sum-rule prediction reported in SOLUTION.md.
+Kahler-invariance check, minimax level-threshold bound, explicit elliptic/bulk-zero
+counterexamples and conditional near-cusp valence-formula bounds (holomorphic and
+canonically normalized minimal Kahler), general-N_g 4D N=1 SUGRA modular anomaly
+identities and mod-2 obstruction, physical & holomorphic det(Y_e)/det(Y_d) bounds,
+string-threshold tension, NuFIT 7.0 residual-symmetry audit (updating the 17
+Fonseca-Grimus sporadic exclusions and excluding the surviving infinite series C_2),
+exact backward-RGE rescue bounds (with matrix ODE cross-check), and charged-lepton
+sum-rule predictions reported in SOLUTION.md and CHANGES.md.
 
-Dependencies: Python 3 stdlib + numpy + scipy ONLY. Zero network access.
+Dependencies: Python 3 stdlib + numpy + scipy ONLY. Zero network or file I/O.
 """
 import math
+import cmath
 import time
 import itertools
 from fractions import Fraction
@@ -79,6 +85,47 @@ YUKAWA_DATASETS = {
     ),
 }
 L_MAIN = YUKAWA_DATASETS["MSSM_10TeV_tb10_PDG24"]
+
+
+# =============================================================================
+# MODULAR FORM HELPERS (Dedekind eta, Eisenstein E4, E6)
+# =============================================================================
+def sigma_k(n, k):
+    return sum(d ** k for d in range(1, n + 1) if n % d == 0)
+
+
+SIGMA3 = [0] + [sigma_k(n, 3) for n in range(1, 45)]
+SIGMA5 = [0] + [sigma_k(n, 5) for n in range(1, 45)]
+
+
+def dedekind_eta(tau, n_terms=60):
+    q = cmath.exp(2j * math.pi * tau)
+    prod = 1.0 + 0j
+    qn = q
+    for _ in range(1, n_terms):
+        prod *= (1.0 - qn)
+        qn *= q
+    return cmath.exp(1j * math.pi * tau / 12.0) * prod
+
+
+def eisenstein_E4(tau, n_terms=35):
+    q = cmath.exp(2j * math.pi * tau)
+    s = 0.0 + 0j
+    qn = q
+    for n in range(1, n_terms):
+        s += SIGMA3[n] * qn
+        qn *= q
+    return 1.0 + 240.0 * s
+
+
+def eisenstein_E6(tau, n_terms=35):
+    q = cmath.exp(2j * math.pi * tau)
+    s = 0.0 + 0j
+    qn = q
+    for n in range(1, n_terms):
+        s += SIGMA5[n] * qn
+        qn *= q
+    return 1.0 - 504.0 * s
 
 
 # =============================================================================
@@ -458,14 +505,78 @@ for gname, N, irreps in CONCRETE_GROUPS:
     imtau = best_c[1] * N / (2.0 * math.pi)
     print(f"  {gname:26s} (N={N}, #3D={len(reps3):2d}): Lam7={best7:6.2f}, Lam9={best9:6.2f}, Im(tau)={imtau:.2f}, exps={best_c[0]}")
 
-val_floor_norm_u = (6.0 / math.pi) * (L_MAIN[0] + L_MAIN[1])
-val_floor_abs_u = (6.0 / math.pi) * (-math.log(2.77e-6 * 1.40e-3 * 0.4885))
-val_floor_norm_d = (6.0 / math.pi) * (L_MAIN[2] + L_MAIN[3])
-val_floor_norm_e = (6.0 / math.pi) * (L_MAIN[7] + L_MAIN[8])
-print(f"\n  Valence-Formula Floors k_{{det Y_f}} * Im(tau) >= (6/pi) ln(y_3^2 / (y_1 y_2)):")
-print(f"    Up quarks:       >= {val_floor_norm_u:.2f} (unnormalized: {val_floor_abs_u:.2f}; k<=11 => Im(tau)>={val_floor_norm_u/11:.2f}; Im(tau)=2.3 => k>={math.ceil(val_floor_norm_u/2.3)})")
-print(f"    Down quarks:     >= {val_floor_norm_d:.2f}")
-print(f"    Charged leptons: >= {val_floor_norm_e:.2f}")
+
+# --- I.4b: Point 1 Resolution — Counterexamples & Conditional Near-Cusp Determinant Bounds ---
+print("\n[I.4b] Conditional Near-Cusp Determinant Bound (k <= 11, Im(tau) >= 1.2) & Counterexamples:")
+omega = cmath.exp(2j * math.pi / 3.0)
+e4_omega = abs(eisenstein_E4(omega))
+e6_i = abs(eisenstein_E6(1j))
+assert e4_omega < 1e-13 and e6_i < 1e-13
+print(f"  Counterexample 1 (elliptic zero, k=4): E_4(omega) = {e4_omega:.2e} at Im(tau)={omega.imag:.4f} (4*Im(tau)={4*omega.imag:.4f})")
+print(f"  Counterexample 2 (elliptic zero, k=6): E_6(i)     = {e6_i:.2e} at Im(tau)=1.0000 (6*Im(tau)=6.0000)")
+tau_bulk = 2.3j
+alpha_12 = (eisenstein_E4(tau_bulk) ** 3) / (eisenstein_E6(tau_bulk) ** 2)
+f12_bulk = abs(eisenstein_E4(tau_bulk) ** 3 - alpha_12 * (eisenstein_E6(tau_bulk) ** 2))
+assert f12_bulk < 1e-13
+print(f"  Counterexample 3 (bulk zero, k=12):    |E_4^3 - {alpha_12.real:.6f} E_6^2|(2.3i) = {f12_bulk:.2e} (12*Im(tau)=27.6)")
+
+# Rigorous analytic bounds on Im(tau) >= y_0 = 1.2 (and 1.5)
+for y0 in [1.2, 1.5]:
+    q0 = math.exp(-2.0 * math.pi * y0)
+    N_cut = 20
+    tail4 = 240.0 * (N_cut ** 4) * (q0 ** N_cut) / (1.0 - q0 * ((1.0 + 1.0 / N_cut) ** 4))
+    tail6 = 504.0 * (N_cut ** 6) * (q0 ** N_cut) / (1.0 - q0 * ((1.0 + 1.0 / N_cut) ** 6))
+    m4 = 1.0 - 240.0 * sum(SIGMA3[n] * (q0 ** n) for n in range(1, N_cut)) - tail4
+    m6 = 1.0 - 504.0 * sum(SIGMA5[n] * (q0 ** n) for n in range(1, N_cut)) - tail6
+    m_eta_lo = (1.0 - q0 / (1.0 - q0)) ** 2
+    m_eta_hi = math.exp(2.0 * q0 / (1.0 - q0))
+    eta8_ub = (m_eta_hi ** 4) * math.exp(-4.0 * math.pi * y0 / 6.0)
+    eta12_ub = (m_eta_hi ** 6) * math.exp(-6.0 * math.pi * y0 / 6.0)
+    assert m4 > eta8_ub and m6 > eta12_ub
+    # Cross-check numerically across Re(tau) in [-0.5, 0.5] and all k<=11 monomials
+    xs = np.linspace(-0.5, 0.5, 101)
+    for x in xs:
+        tau = x + 1j * y0
+        assert abs(eisenstein_E4(tau)) >= m4 - 1e-12
+        assert abs(eisenstein_E6(tau)) >= m6 - 1e-12
+        eta2_abs = abs(dedekind_eta(tau)) ** 2
+        assert eta2_abs >= m_eta_lo * math.exp(-math.pi * y0 / 6.0) - 1e-12
+        for k in range(1, 12):
+            for a in range(k // 4 + 1):
+                for b in range((k - 4 * a) // 6 + 1):
+                    c = k - 4 * a - 6 * b
+                    mon = (eta2_abs ** c) * (abs(eisenstein_E4(tau)) ** a) * (abs(eisenstein_E6(tau)) ** b)
+                    assert mon >= (eta2_abs ** k) - 1e-14
+    print(f"  PASS (y_0={y0:.1f}): m_4={m4:.4f} > |eta|^8<={eta8_ub:.5f}; m_6={m6:.4f} > |eta|^12<={eta12_ub:.5f}; m_eta={m_eta_lo:.6f} (m_eta^11={m_eta_lo**11:.5f})")
+
+# Conditional lower bounds on Im(tau) for k_detYu <= 11 on Im(tau) >= 1.2:
+q12 = math.exp(-2.4 * math.pi)
+m_eta_12 = (1.0 - q12 / (1.0 - q12)) ** 2
+yu_g, yc_g, yt_g = 2.77e-6, 1.40e-3, 0.4885
+yd_g, ys_g, yb_g = 0.50e-5, 1.00e-4, 0.556e-2
+ye_g, ymu_g, ytau_g = 2.0573e-6, 4.3341e-4, 0.7395e-2
+det_u = yu_g * yc_g * yt_g
+det_d = yd_g * ys_g * yb_g
+det_e = ye_g * ymu_g * ytau_g
+
+print("\n  Conditional near-cusp bounds for k_detYu = 11 (H1: k<=11, H2: Im(tau)>=1.2, H3: |C_u|>=C_min):")
+for lbl, cmin in [("y_t^3 (0.1166)", yt_g ** 3), ("1e-2 * y_t^3", 1e-2 * (yt_g ** 3)), ("1.0", 1.0), ("1e-2", 1e-2), ("1e-4", 1e-4)]:
+    rhs = math.log(cmin / det_u) + 11.0 * math.log(m_eta_12)
+    y_hol = (6.0 / (math.pi * 11.0)) * rhs
+    lo, hi = 1.2, 50.0
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        if (math.pi * 11.0 / 6.0) * mid - 5.5 * math.log(2.0 * mid) < rhs:
+            lo = mid
+        else:
+            hi = mid
+    print(f"    C_min = {lbl:16s}: Holomorphic Im(tau) >= {y_hol:5.2f} | Minimal-Kahler Physical Im(tau) >= {hi:5.2f}")
+
+# Sector summary for C_min = y_3^3 (holomorphic) and C_min = 1 (holomorphic)
+for sname, detv, y3v in [("Up quarks", det_u, yt_g), ("Down quarks", det_d, yb_g), ("Charged leptons", det_e, ytau_g)]:
+    k_imt_norm = (6.0 / math.pi) * math.log((y3v ** 3) / detv)
+    k_imt_abs = (6.0 / math.pi) * math.log(1.0 / detv)
+    print(f"    {sname:15s}: (6/pi)ln(y_3^2/(y_1 y_2)) = {k_imt_norm:5.2f}, (6/pi)ln(1/(y_1 y_2 y_3)) = {k_imt_abs:5.2f}")
 
 
 # --- I.5: All 54 Finite-Image 2D Irreps, 648 (2+1) Reps, & Weinberg No-Go ---
@@ -554,7 +665,7 @@ print("  PASS: Universal Weinberg-Operator Near-Cusp No-Go Corollary verified: 0
 # =============================================================================
 # THEOREM II: 4D N=1 SUGRA MODULAR-ANOMALY-DETERMINANT OBSTRUCTION & THRESHOLDS
 # =============================================================================
-section("THEOREM II: 4D N=1 SUGRA MODULAR-ANOMALY-DETERMINANT OBSTRUCTION")
+section("THEOREM II: 4D N=1 SUGRA MODULAR-ANOMALY-DETERMINANT OBSTRUCTION (GENERAL N_g)")
 
 rng_q = np.random.default_rng(42)
 for Ng in [1, 2, 3, 4, 5]:
@@ -570,9 +681,18 @@ for Ng in [1, 2, 3, 4, 5]:
             k_detYd = sum(kQ) + sum(kD) + Ng * (kHd - h)
             k_detYe = sum(kL) + sum(kE) + Ng * (kHd - h)
             w_mu = kHu + kHd - h
+            # Verify both equivalent general-N_g forms (Point 3 resolution):
+            assert b3p == -3 * h + Ng * (kHu + kHd) - (k_detYu + k_detYd)
             assert b3p == (Ng - 3) * h + Ng * w_mu - (k_detYu + k_detYd)
             assert b1p + b2p - Fraction(8, 3) * b3p == 2 * (3 * h - w_mu) - 2 * (k_detYe - k_detYd)
-print("[II.1] PASS: Exact rational identities verified for all N_g=1..5 and arbitrary rational weights.")
+            assert b1p + b2p - Fraction(8, 3) * b3p == 8 * h - 2 * (kHu + kHd) - 2 * (k_detYe - k_detYd)
+# Explicitly confirm b'_3 = 0 has valid non-negative determinant-weight solutions for ANY N_g >= 1:
+for Ng in [1, 2, 3, 4, 5]:
+    h_ex = Fraction(1)
+    kHu_ex, kHd_ex = Fraction(2), Fraction(2)  # kHu + kHd = 4, w_mu = 3
+    k_det_sum = Ng * (kHu_ex + kHd_ex) - 3 * h_ex
+    assert k_det_sum >= 0
+print("[II.1] PASS: Exact general-N_g identities verified for N_g=1..5; b'_3 = -3h + N_g(k_Hu+k_Hd) - (k_detYu+k_detYd) admits b'_3=0 for any N_g >= 1 (does NOT select N_g=3).")
 
 shift_mat = np.array([[0.0, 0.0, 0.0], [0.0, -3.0, +3.0], [0.0, -3.0, +3.0]])
 assert np.linalg.matrix_rank(shift_mat) == 1
@@ -587,36 +707,48 @@ for N in range(2, 13):
     odd_1d = (step % 2 == 1)
     assert odd_1d == (N % 4 == 0)
     status = "ALLOWED (4|N)" if odd_1d else "EXCLUDED (all 1D VVMFs even weight)"
-    cusp_neg1 = "YES (12|N)" if (N % 12 == 0) else "no"
-    print(f"  N={N:2d}: #1D(Gamma'_N)={g:2d}, p-step={step:2d} | B'=0 (odd h): {status:35s} | 12*dv_q=-1: {cusp_neg1}")
+    coprime12 = "YES (12|N)" if (N % 12 == 0) else "no"
+    print(f"  N={N:2d}: #1D(Gamma'_N)={g:2d}, p-step={step:2d} | B'=0 (odd h): {status:35s} | coprime 12*dv_q: {coprime12}")
 
-det_Ye = 2.0573e-6 * 4.3341e-4 * 0.7395e-2
-det_Yd = 0.50e-5 * 1.00e-4 * 0.556e-2
-ratio_det_mssm = det_Ye / det_Yd
+ratio_det_mssm = det_e / det_d
 rel_err_det = math.sqrt((0.01 / 0.50) ** 2 + (0.01 / 1.00) ** 2 + (0.006 / 0.556) ** 2)
 det_Ye_sm = 2.6935e-6 * 5.6745e-4 * 0.9639e-2
 det_Yd_sm = 0.65e-5 * 1.29e-4 * 0.606e-2
 ratio_det_sm = det_Ye_sm / det_Yd_sm
-print(f"\n[II.3] Determinant Ratio Comparison (2510.01312, PDG 2024):")
-print(f"  Observed det(Y_e)/det(Y_d) [MSSM GUT 10 TeV, tb=10] = {ratio_det_mssm:.2f} +/- {ratio_det_mssm * rel_err_det:.2f}")
-print(f"  Observed det(Y_e)/det(Y_d) [SM 10^16 GeV]           = {ratio_det_sm:.2f}")
-print(f"  Pure-cusp prediction (Im tau = 2.2, w_mu = 0): h=1 -> {math.exp(-math.pi/6*3*2.2):.4f}; h=3 -> {math.exp(-math.pi/6*9*2.2):.2e}")
-print(f"  Eisenstein-dressed (12*dv_q=-1): Im(tau)=1.6 -> {math.exp(math.pi/6*1.6):.2f}, Im(tau)=2.0 -> {math.exp(math.pi/6*2.0):.2f}, Im(tau)=2.2 -> {math.exp(math.pi/6*2.2):.2f}")
+# Unrounded product from 2510.01312 Eqs. (thr1)/(thr4) at 10 TeV, tb=10, PDG 2024:
+prod_unr = 0.408 * 4.31 * 1.330
+err_unr = prod_unr * math.sqrt((0.007 / 0.408) ** 2 + (0.06 / 4.31) ** 2 + (0.013 / 1.330) ** 2)
+print(f"\n[II.3] Determinant Ratio Comparison (2510.01312, PDG 2024) — Holomorphic & Minimal-Kahler Physical:")
+print(f"  Observed det(Y_e)/det(Y_d) [MSSM GUT 10 TeV, tb=10, Table 8] = {ratio_det_mssm:.2f} +/- {ratio_det_mssm * rel_err_det:.2f} (Eqs. ratio product: {prod_unr:.2f} +/- {err_unr:.2f})")
+print(f"  Observed det(Y_e)/det(Y_d) [SM 10^16 GeV]                    = {ratio_det_sm:.2f}")
+for h_val in [1, 3]:
+    y_max = 3.0 / math.pi
+    g_max = (((2.0 * y_max) ** 3) * math.exp(-math.pi * y_max)) ** (0.5 * h_val)
+    p20 = ((2.0 * 2.0) ** (1.5 * h_val)) * math.exp(-math.pi * h_val * 2.0 / 2.0)
+    p22 = ((2.0 * 2.2) ** (1.5 * h_val)) * math.exp(-math.pi * h_val * 2.2 / 2.0)
+    p27 = ((2.0 * 2.7) ** (1.5 * h_val)) * math.exp(-math.pi * h_val * 2.7 / 2.0)
+    h22 = math.exp(-math.pi * h_val * 2.2 / 2.0)
+    assert g_max < 0.60
+    print(f"  Pure-cusp h={h_val} (w_mu=0): PHYS global max={g_max:.4f} (at y=3/pi={y_max:.3f}); PHYS(y=2.0,2.2,2.7)=({p20:.4f}, {p22:.4f}, {p27:.4f}); HOL(y=2.2)={h22:.4e}")
+# Eisenstein-dressed minimal solutions (all coprime to 12 => 12|N, Gamma'_12):
+for lbl, h_val, dv12 in [("h=1 PHYS (12*dv_q=+1)", 1, +1), ("h=3 PHYS (12*dv_q=+5)", 3, +5), ("HOL (12*dv_q=-1)", 0, -1)]:
+    assert math.gcd(abs(dv12), 12) == 1
+    vals = [((2.0 * y) ** (1.5 * h_val)) * math.exp(-math.pi * dv12 * y / 6.0) for y in [1.6, 2.0, 2.2, 2.7]]
+    print(f"  Eisenstein-dressed {lbl:22s}: y=(1.6, 2.0, 2.2, 2.7) -> ({vals[0]:.2f}, {vals[1]:.2f}, {vals[2]:.2f}, {vals[3]:.2f}) [gcd={math.gcd(abs(dv12),12)} => 12|N]")
+lo, hi = 2.0, 2.5
+for _ in range(60):
+    mid = 0.5 * (lo + hi)
+    if ((2.0 * mid) ** 4.5) * math.exp(-5.0 * math.pi * mid / 6.0) > ratio_det_mssm:
+        lo = mid
+    else:
+        hi = mid
+print(f"  Exact match for h=3 PHYS (12*dv_q=+5) to 2.37 occurs at Im(tau) = {mid:.2f}.")
 
 print("\n[II.4] String Moduli-Threshold Unification Tension (Ibanez-Lust hep-th/9202046 + PDG 2024 DRbar):")
 
 
-def dedekind_eta_abs(im_tau, re_tau=0.0):
-    tau = re_tau + 1j * im_tau
-    q = np.exp(2j * np.pi * tau)
-    prod = 1.0 + 0j
-    for n in range(1, 60):
-        prod *= 1.0 - q ** n
-    return abs(np.exp(1j * np.pi * tau / 12.0) * prod)
-
-
 def delta_tau_fn(im_tau):
-    return math.log(2.0 * im_tau * (dedekind_eta_abs(im_tau) ** 4))
+    return math.log(2.0 * im_tau * (abs(dedekind_eta(1j * im_tau)) ** 4))
 
 
 A_MSSM, B_MSSM = 28.0 / 5.0, 20.0
@@ -643,7 +775,7 @@ for msusy, g1, g2, g3 in [(3e3, 0.470536, 0.63273, 1.0047), (10e3, 0.474318, 0.6
 # =============================================================================
 # THEOREM III: POST-NUFIT-7.0 FALSIFICATION, BACKWARD-RGE BOUNDS & SUM RULES
 # =============================================================================
-section("THEOREM III: POST-NUFIT-7.0 FALSIFICATION, RGE BOUNDS & SUM RULES")
+section("THEOREM III: POST-NUFIT-7.0 AUDIT, BACKWARD-RGE BOUNDS & SUM RULES")
 
 NUFIT7 = {
     "NO_ATM_tbl": {
@@ -723,10 +855,11 @@ def bistochastic(rows):
     return M
 
 
-# --- III.1: All 17 Fonseca-Grimus (1405.3678) Sporadic Matrices + Infinite Series C_2 ---
-print("\n[III.1] Complete Fonseca-Grimus (1405.3678) Finite-Group Residual-Symmetry Audit vs NuFIT 7.0:")
+# --- III.1: Fonseca-Grimus (1405.3678) 17 Sporadic Cases (Data Update) + Surviving Series C_2 (New Exclusion) ---
+print("\n[III.1] Fonseca-Grimus (1405.3678) Audit vs NuFIT 7.0:")
+print("  Note: Fonseca & Grimus (2014) already excluded all 17 sporadic cases at 3 sigma;")
+print("  below updates their exclusion levels and tests the previously viable infinite series C_2.")
 s3, s5, s7, s15, s21 = math.sqrt(3.0), math.sqrt(5.0), math.sqrt(7.0), math.sqrt(15.0), math.sqrt(21.0)
-# Cubic roots for C4: 56 x^3 - 56 x^2 + 14 x - 1 = 0
 r_c4 = sorted(np.roots([56.0, -56.0, 14.0, -1.0]).real, reverse=True)
 a6p = (3.0 + 1.0 / s5 + math.sqrt(6.0 + 6.0 / s5)) / 8.0
 a6m = (3.0 + 1.0 / s5 - math.sqrt(6.0 + 6.0 / s5)) / 8.0
@@ -763,7 +896,7 @@ for name, M in FG_SPORADIC.items():
         min_spor_chi2, min_spor_name = c_no, name
     print(f"  Sporadic {name:10s}: NO_ATM_tbl chi2={c_no:9.1f} ({math.sqrt(c_no):5.1f} sig) | NO_ATM_IC23 chi2={c_ic:9.1f} ({math.sqrt(c_ic):5.1f} sig)")
 assert math.sqrt(min_spor_chi2) > 36.0
-print(f"  => ALL 17 sporadic cases excluded at >= {math.sqrt(min_spor_chi2):.1f} sigma (minimum: {min_spor_name}).")
+print(f"  => Updated NuFIT 7.0 sporadic exclusions: >= {math.sqrt(min_spor_chi2):.1f} sigma (minimum: {min_spor_name}).")
 
 
 def C2_matrix(phi):
@@ -776,17 +909,17 @@ def C2_matrix(phi):
     ])
 
 
-print("\n  Infinite Series C_2 (continuous phase relaxation phi in [0, 2pi), all 36 permutations):")
+print("\n  Previously 3sigma-viable Infinite Series C_2 (continuous phase phi in [0, 2pi), all 36 perms):")
 phis = np.linspace(0.0, 2.0 * math.pi, 3600, endpoint=False)
 for ds_name in ["NO_ATM_tbl", "IO_ATM_tbl", "NO_ATM_IC23", "IO_ATM_IC23"]:
     ds = NUFIT7[ds_name]
-    best_a = min(chi2_from_U2(C2_matrix(p), ds, use_cons=False) for p in phis)
-    best_c = min(chi2_from_U2(C2_matrix(p), ds, use_cons=True) for p in phis)
-    # Refine around best phi:
-    best_p = min(phis, key=lambda p: chi2_from_U2(C2_matrix(p), ds, use_cons=False))
-    res_a = minimize(lambda x: chi2_from_U2(C2_matrix(x[0]), ds, use_cons=False), [best_p], method="Nelder-Mead")
-    res_c = minimize(lambda x: chi2_from_U2(C2_matrix(x[0]), ds, use_cons=True), [best_p], method="Nelder-Mead")
-    ca, cc = min(best_a, res_a.fun), min(best_c, res_c.fun)
+    vals_a = [chi2_from_U2(C2_matrix(p), ds, use_cons=False) for p in phis]
+    vals_c = [chi2_from_U2(C2_matrix(p), ds, use_cons=True) for p in phis]
+    idx_a = int(np.argmin(vals_a))
+    idx_c = int(np.argmin(vals_c))
+    res_a = minimize(lambda x: chi2_from_U2(C2_matrix(x[0]), ds, use_cons=False), [phis[idx_a]], method="Nelder-Mead")
+    res_c = minimize(lambda x: chi2_from_U2(C2_matrix(x[0]), ds, use_cons=True), [phis[idx_c]], method="Nelder-Mead")
+    ca, cc = min(vals_a[idx_a], res_a.fun), min(vals_c[idx_c], res_c.fun)
     assert math.sqrt(cc) > 6.5
     print(f"    {ds_name:12s}: chi2_min = {ca:6.2f} ({math.sqrt(ca):4.2f} sigma) | conservative chi2_min = {cc:6.2f} ({math.sqrt(cc):4.2f} sigma) [IO dchi2=+{ds['io_dchi2']:.1f}]")
 
@@ -796,16 +929,16 @@ print("\n[III.2] Single-Column Semi-Direct Residual-Symmetry Patterns vs NuFIT 7
 phi_g = (1.0 + math.sqrt(5.0)) / 2.0
 ds_no = NUFIT7["NO_ATM_tbl"]
 patterns_1col = [
-    ("TM1  (|Ue1|^2 = 2/3)",          lambda s13: 1.0 - (2.0 / 3.0) / (1.0 - s13)),
-    ("GR1-2 (|Ue2|^2 = 1/(1+phi^2))", lambda s13: (1.0 / (1.0 + phi_g ** 2)) / (1.0 - s13)),
-    ("GR2-1 (|Ue1|^2 = phi^2/4)",     lambda s13: 1.0 - (phi_g ** 2 / 4.0) / (1.0 - s13)),
-    ("TM2  (|Ue2|^2 = 1/3)",          lambda s13: (1.0 / 3.0) / (1.0 - s13)),
+    ("TM1  (|Ue1|^2 = 2/3)",              lambda s13: 1.0 - (2.0 / 3.0) / (1.0 - s13)),
+    ("GR1-2 (|Ue2|^2 = 1/(1+phi^2))",     lambda s13: (1.0 / (1.0 + phi_g ** 2)) / (1.0 - s13)),
+    ("GR2-1 (|Ue1|^2 = phi^2/4)",         lambda s13: 1.0 - (phi_g ** 2 / 4.0) / (1.0 - s13)),
+    ("TM2  (|Ue2|^2 = 1/3)",              lambda s13: (1.0 / 3.0) / (1.0 - s13)),
     ("GR1-1 (|Ue1|^2 = phi^2/(1+phi^2))", lambda s13: 1.0 - (phi_g ** 2 / (1.0 + phi_g ** 2)) / (1.0 - s13)),
-    ("HG-2 (|Ue2|^2 = 1/4)",          lambda s13: 0.25 / (1.0 - s13)),
-    ("GR2-2 (|Ue2|^2 = (5-sqrt5)/8)", lambda s13: ((5.0 - math.sqrt(5.0)) / 8.0) / (1.0 - s13)),
-    ("HG-1 (|Ue1|^2 = 3/4)",          lambda s13: 1.0 - 0.75 / (1.0 - s13)),
-    ("BM-1 (|Ue1|^2 = 1/2)",          lambda s13: 1.0 - 0.5 / (1.0 - s13)),
-    ("BM-2 (|Ue2|^2 = 1/2)",          lambda s13: 0.5 / (1.0 - s13)),
+    ("HG-2 (|Ue2|^2 = 1/4)",              lambda s13: 0.25 / (1.0 - s13)),
+    ("GR2-2 (|Ue2|^2 = (5-sqrt5)/8)",     lambda s13: ((5.0 - math.sqrt(5.0)) / 8.0) / (1.0 - s13)),
+    ("HG-1 (|Ue1|^2 = 3/4)",              lambda s13: 1.0 - 0.75 / (1.0 - s13)),
+    ("BM-1 (|Ue1|^2 = 1/2)",              lambda s13: 1.0 - 0.5 / (1.0 - s13)),
+    ("BM-2 (|Ue2|^2 = 1/2)",              lambda s13: 0.5 / (1.0 - s13)),
 ]
 for name, fn in patterns_1col:
     res = minimize(lambda x: asym_chi2(fn(x[0]), ds_no["s12sq"]) + asym_chi2(x[0], ds_no["s13sq"]), [ds_no["s13sq"][0]], bounds=[(0.005, 0.1)])
@@ -910,9 +1043,11 @@ def extremize_Ue2_at_Lambda(m_light, I_tau, ordering, mode, s12_edge, s23_lo, s2
                     _, ue2, _ = run_up_majorana(U0, m1, m2, m3, a1, a2, I_tau, ordering)
                     if sgn * ue2 > best_val:
                         best_val, best_cfg = sgn * ue2, (s23, a1, a2, dcp)
+
     def obj(x):
         s23v = float(np.clip(x[0], s23_lo, s23_hi))
         return -sgn * run_up_majorana(pmns(s12_edge, s23v, s13_edge, x[3]), m1, m2, m3, x[1], x[2], I_tau, ordering)[1]
+
     res = minimize(obj, list(best_cfg), method="Nelder-Mead", options={"xatol": 1e-4, "fatol": 1e-7})
     if -res.fun > best_val:
         best_val = -res.fun
@@ -975,7 +1110,8 @@ for ordering, s12h, s23l, s23h, s13l, dm21, dm3l in [
     ]:
         m_min, cfg = solve_rge_threshold(1.0 / 3.0, True, itau, ordering, mode, s12h, s23l, s23h, s13l, dm21, dm3l)
         sm, mb, mee = mass_observables(m_min, ordering, s12h, s13l, cfg[1], cfg[2], cfg[3], dm21, dm3l)
-        print(f"    {lbl:12s}: m_min >= {m_min*1e3:5.1f} meV | sum_m >= {sm*1e3:6.1f} meV | m_beta >= {mb*1e3:5.1f} meV | m_ee = {mee*1e3:5.1f} meV")
+        mee_str = "  N/A (Dirac)" if mode == "dirac" else f"{mee*1e3:5.1f} meV"
+        print(f"    {lbl:12s}: m_min >= {m_min*1e3:5.1f} meV | sum_m >= {sm*1e3:6.1f} meV | m_beta >= {mb*1e3:5.1f} meV | m_ee = {mee_str}")
 
 print("\n  Contrast — Exact Backward-RGE Rescue Bounds for GR1-2 (|U_e2(Lambda)|^2 = (5-sqrt5)/10 = 0.27639):")
 gr12_target = (5.0 - math.sqrt(5.0)) / 10.0

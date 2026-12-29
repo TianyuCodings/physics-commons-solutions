@@ -1,23 +1,23 @@
-====================================================================================
+========================================================================================
 PC-006557 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy only, zero network)
-====================================================================================
+========================================================================================
 
-[SUITE 1] Track 1: Reference-Set, Single-Phase Overturn, Cross-Functional & P*dV Audit of AXH8
-  BaRhH8 : raw(vs AllBin)=133.02 | raw(vs MP)=133.02 | corr(vs AllBin)=134.73 | rm_facet=103.14 meV/at | facet: 0.350 H + 0.225 BaH6Rh2 + 0.425 Ba3H12Rh2
-    BaRhH8 top-6 single-phase add-one overturns (raw PBE vs MP):
+[SUITE 1] Track 1: Competing-Phase Decomposition, Cross-Functional & Full H(P) EOS Audit
+  BaRhH8  (764/181): raw(AllBin)=133.02 | raw(MP)=133.02 | corr(AllBin/MP)=134.73/166.82 | rm_facet=103.14 meV/at | facet: 0.350 H + 0.225 BaH6Rh2 + 0.425 Ba3H12Rh2
+    BaRhH8 top-6 single-phase add-one hull drops (raw PBE vs MP):
       +Ba3H12Rh2  (agm006249720, gap=2.79 eV) -> 126.89 meV/at
       +BaH5Rh     (agm006652476, gap=1.24 eV) -> 103.14 meV/at
       +BaH4Rh     (agm002280315, gap=0.00 eV) ->  99.55 meV/at
       +Ba2H6Rh    (agm002153670, gap=0.00 eV) ->  90.08 meV/at
       +Ba4H12Rh3  (agm006359157, gap=0.00 eV) ->  85.06 meV/at
       +Ba2H7Rh    (agm006206275, gap=2.51 eV) ->  79.72 meV/at
-  AcRhH8 : raw(vs AllBin)=148.93 | raw(vs MP)=148.93 | corr(vs AllBin)=156.72 | rm_facet=116.84 meV/at | facet: 0.200 H + 0.800 AcH6Rh
-  BaIrH8 : raw(vs AllBin)=161.99 | raw(vs MP)=  0.00 | corr(vs AllBin)=192.46 | rm_facet=106.24 meV/at | facet: 0.033 Ir + 0.400 H + 0.567 Ba3H12Ir2
-  AcIrH8 : raw(vs AllBin)=201.41 | raw(vs MP)=201.41 | corr(vs AllBin)=244.49 | rm_facet=133.14 meV/at | facet: 0.200 H + 0.800 AcH6Ir
-  LaRhH8 : raw(vs AllBin)=118.69 | raw(vs MP)=118.69 | corr(vs AllBin)=128.02 | rm_facet=111.54 meV/at | facet: 0.200 H + 0.800 H6LaRh
-  LaOsH8 : raw(vs AllBin)= 68.89 | raw(vs MP)= 68.89 | corr(vs AllBin)= 99.36 | rm_facet=  0.00 meV/at | facet: 0.300 H + 0.700 H5LaOs
-  CeOsH8 : raw(vs AllBin)= 50.92 | raw(vs MP)= 50.92 | corr(vs AllBin)= 81.39 | rm_facet= 12.57 meV/at | facet: 0.300 H + 0.700 CeH5Os
-  AcOsH8 : raw(vs AllBin)= 45.42 | raw(vs MP)= 45.42 | corr(vs AllBin)= 73.26 | rm_facet=  0.00 meV/at | facet: 0.300 H + 0.700 AcH5Os
+  AcRhH8  (522/157): raw(AllBin)=148.93 | raw(MP)=148.93 | corr(AllBin/MP)=156.72/190.35 | rm_facet=116.84 meV/at | facet: 0.200 H + 0.800 AcH6Rh
+  BaIrH8  (519/123): raw(AllBin)=161.99 | raw(MP)=  0.00 | corr(AllBin/MP)=192.46/  0.00 | rm_facet=106.24 meV/at | facet: 0.033 Ir + 0.400 H + 0.567 Ba3H12Ir2
+  AcIrH8  (355/112): raw(AllBin)=201.41 | raw(MP)=201.41 | corr(AllBin/MP)=244.49/247.12 | rm_facet=133.14 meV/at | facet: 0.200 H + 0.800 AcH6Ir
+  LaRhH8  (772/177): raw(AllBin)=118.69 | raw(MP)=118.69 | corr(AllBin/MP)=128.02/160.11 | rm_facet=111.54 meV/at | facet: 0.200 H + 0.800 H6LaRh
+  LaOsH8  (533/115): raw(AllBin)= 68.89 | raw(MP)= 68.89 | corr(AllBin/MP)= 99.36/ 99.36 | rm_facet=  0.00 meV/at | facet: 0.300 H + 0.700 H5LaOs
+  CeOsH8  (407/115): raw(AllBin)= 50.92 | raw(MP)= 50.92 | corr(AllBin/MP)= 81.39/ 81.39 | rm_facet= 12.57 meV/at | facet: 0.300 H + 0.700 CeH5Os
+  AcOsH8  (296/ 93): raw(AllBin)= 45.42 | raw(MP)= 45.42 | corr(AllBin/MP)= 73.26/ 75.89 | rm_facet=  0.00 meV/at | facet: 0.300 H + 0.700 AcH5Os
 
   Cross-functional PBEsol 2023 & SCAN 2023 AXH8 drops (raw_db vs restored mol-H2 -0.80 eV/H):
     pbesol_2023 BaRhH8 : raw_db= 88.77 | molH2= 91.03 meV/at | dw_H=+0.100 | facet=[(0.45, 'Ba2H6Rh'), (0.05, 'Rh'), (0.5, 'H2')]
@@ -27,9 +27,22 @@ PC-006557 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy only, zero network)
     scan_2023   BaIrH8 : raw_db=279.52 | molH2=202.74 meV/at | dw_H=+0.200 | facet=[(0.567, 'Ba3(H6Ir)2'), (0.4, 'H2'), (0.033, 'Ir')]
     scan_2023   LaRhH8 : raw_db=  0.13 | molH2= 96.98 meV/at | dw_H=-0.100 | facet=[(0.6, 'LaH4Rh'), (0.4, 'H2')]
 
-  Exact P*dV upper bounds (Loubeyre 1996 & Silvera 1980 solid-H2 Vinet EOS):
-    int_0^3GPa  V_H dP = 182.6–192.0 meV/H -> max H2 PV gain: BaIrH8(3GPa)=76.8 << 162.0; AcIrH8(3GPa)=38.4 << 201.4 meV/at
-    int_0^10GPa V_H dP = 455.8–472.8 meV/H -> max H2 PV gain: AcRhH8(10GPa)=94.6 << 148.9 (raw) / 206 (Pires) meV/at
+  Exact Alexandria PBE zero-pressure volumes audited from bundle (pbe_volumes):
+    Verified all 17 facet-phase volumes: Ba3Ir2H12=13.4705, Ir=14.5392, AcRhH6=9.9117, AcIrH6=9.9653 A^3/at
+
+  Full Finite-Pressure H(P) EOS Audit (Loubeyre 1996 / Silvera 1980 H2 + BM3 Solids):
+    H2 Vinet integral: int_0^3GPa V_H dP = 182.59-191.97 meV/H; int_0^10GPa V_H dP = 455.83-472.80 meV/H
+    (a) Exact binary-to-ternary hull depression Delta_hull(P) = H_bin(P) - H_full(P) [known phases only]:
+        BaIrH8 @  3.0 GPa: V_bin_sol=6.978, V_ful_sol=8.118 A^3/at, dw_H=+0.20 | Delta_hull(0)=161.99 -> static=[177.16, 179.03], B0 in [40,inf]=[172.78, 184.13] meV/at
+        AcIrH8 @  3.0 GPa: V_bin_sol=6.270, V_ful_sol=7.972 A^3/at, dw_H=+0.30 | Delta_hull(0)=201.41 -> static=[224.32, 227.14], B0 in [40,inf]=[220.39, 232.14] meV/at
+        AcRhH8 @ 10.0 GPa: V_bin_sol=6.233, V_ful_sol=7.929 A^3/at, dw_H=+0.30 | Delta_hull(0)=148.93 -> static=[179.79, 184.88], B0 in [40,inf]=[144.14, 230.23] meV/at
+    (b) Candidate-vs-facet Delta H(P; V0_cand, B0) & critical volume V_crit(P) (demonstrating withdrawal of 3 & 10 GPa refutations):
+        AcRhH8 (raw drop 148.93)        : V_sol=7.929, wH*intH=94.56, rem= 54.37 | V_crit(stat/80/40-150)= 7.06/ 7.01/ 7.51 A^3/at | dH_st(6,7,8)=( -66.1,  -3.6, +58.8)
+        AcRhH8 (raw+Huang +6 = 154.93)  : V_sol=7.929, wH*intH=94.56, rem= 60.37 | V_crit(stat/80/40-150)= 6.96/ 6.91/ 7.40 A^3/at | dH_st(6,7,8)=( -60.1,  +2.4, +64.8)
+        AcRhH8 (Pires 2026 = 206.00)    : V_sol=7.929, wH*intH=94.56, rem=111.44 | V_crit(stat/80/40-150)= 6.14/ 6.05/ 6.50 A^3/at | dH_st(6,7,8)=(  -9.0, +53.4,+115.8)
+        BaIrH8 (raw 161.99, cond d0=0)  : V_sol=8.118, wH*intH=76.79, rem= 85.20 | V_crit(stat/80/40-150)= 3.57/ 3.49/ 3.61 A^3/at | dH_st(6,7,8)=( +45.5, +64.3, +83.0)
+        BaIrH8 (raw-29=132.99, d0=29)   : V_sol=8.118, wH*intH=76.79, rem= 56.20 | V_crit(stat/80/40-150)= 5.12/ 5.06/ 5.21 A^3/at | dH_st(6,7,8)=( +16.5, +35.3, +54.0)
+        AcIrH8 (raw 201.41, cond d0=0)  : V_sol=7.972, wH*intH=38.39, rem=163.02 | V_crit(stat/80/40-150)=-0.73/-0.89/-0.84 A^3/at | dH_st(6,7,8)=(+126.1,+144.8,+163.5)
 
 [SUITE 2] Track 1B: Pure-H Vertex Defects, Corner-Lifting Theorem & 389-Hydride Pareto Audit
   Defect 1 (PBEsol/SCAN 2023): sole H entry is metallic Fd-3m agm003279035 (d_HH=1.2756 A), +798.95 meV/H above molecular H2!
@@ -138,11 +151,12 @@ PC-006557 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy only, zero network)
   BaRhH8 Independent Coulomb-Fragility Bounds (lambda=0.80, Huang Tc_El=52.0 K / Pires Tc_AD=49.6 K):
     Allen-Dynes (w2/wlog=1.0): mu*_crit(Pires 49.6K)=0.1330 | mu*_crit(Huang 52.0K)=0.1389
     Allen-Dynes (w2/wlog=1.3): mu*_crit(Pires 49.6K)=0.1327 | mu*_crit(Huang 52.0K)=0.1385
+    Allen-Dynes (w2/wlog=1.4): mu*_crit(Pires 49.6K)=0.1326 | mu*_crit(Huang 52.0K)=0.1385
     Matsubara ME [Extremal single Einstein]: mu*_crit(39K)=0.1587 | Tc(0.16)=38.73 K | Tc(0.20)=31.76 K
     Matsubara ME [Huang Fig.5e 3-band     ]: mu*_crit(39K)=0.1498 | Tc(0.16)=36.69 K | Tc(0.20)=29.03 K
     Matsubara ME [Broad flat 300-1900cm-1 ]: mu*_crit(39K)=0.1520 | Tc(0.16)=37.30 K | Tc(0.20)=29.72 K
-    Morel-Anderson (mu_bare=0.30, w_c=0.23 eV): E_eff=2.0 eV -> mu*=0.182; E_eff=1.5 eV -> mu*=0.192 (> mu*_crit)
+    Morel-Anderson (w_c=0.23 eV): range(mu_bare=0.25-0.35, E_eff=1.0-2.0 eV)=0.162-0.231; (0.30, 2.0/1.5 eV)=0.182/0.192 (> mu*_crit)
 
-====================================================================================
-ALL SUITES PASSED (0 assertion failures) in 23.99 s!
-====================================================================================
+========================================================================================
+ALL SUITES PASSED (0 assertion failures) in 24.27 s!
+========================================================================================
