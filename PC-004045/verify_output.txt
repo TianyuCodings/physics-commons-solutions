@@ -1,14 +1,27 @@
 ================================================================================
 SECTION 1: PILLAR 1 — INTRINSIC DWARF TDE RATE DECOMPOSITION
 ================================================================================
-Hannah 2025 multivariate OLS (logM_BH<7, N=38):
+Hannah 2025 multivariate OLS (logM_BH<7, N=38, median -gamma=2.42):
   logNdot = (-10.58+/-0.66) + (1.30+/-0.17)*log(rho_5pc) + (0.95+/-0.13)*(-gamma) + (-0.29+/-0.15)*log(M_BH/1e6)
-  R^2 = 0.853, RMS = 1.206 -> 0.463 dex | Non-BW (N=8): R^2 = 0.995, RMS = 0.064 dex
+  R^2 = 0.853, RMS = 1.206 -> 0.463 dex
+Hannah 2025 Non-BW pure power-law subset (N=8, mean p=1.46, range [1.23, 1.65]):
+  logNdot = (-10.39+/-0.46) + (1.30+/-0.13)*log(rho_5pc) + (0.79+/-0.22)*(-gamma) + (-0.13+/-0.11)*log(M_BH/1e6)
+  R^2 = 0.995, RMS = 0.064 dex
+
+Two-Variable Critical-Radius Loss-Cone Scaling & Pfister (2020) Audit:
+  p=1.50: Naive Pfister 1-var -> rho5^+1.30 M^-0.65 | Analytic 2-var r_crit -> rho_inf^+0.70 M^+0.60 <=> rho5^+1.40 M^-0.10
+  p=2.00: Naive Pfister 1-var -> rho5^+1.95 M^-1.30 | Analytic 2-var r_crit -> rho_inf^+0.58 M^+0.25 <=> rho5^+1.75 M^-0.92
+  p=1.75 (BW cusp): Analytic 2-var -> rho5^+1.56 M^-0.46
+  p=1.46 (Non-BW mean): Analytic 2-var -> rho_inf^+0.71 M^+0.62 <=> rho5^+1.38 M^-0.04
+  Hannah Non-BW (N=8) direct (rho_inf, M_BH) OLS: int=-7.72+/-0.26, b_rhoinf=+0.78+/-0.08, b_M6=+0.46+/-0.05, RMS=0.083 dex
+  Pfister 2020 Table 1 (N=44) 1-var OLS: (-7.45+/-0.18) + (0.57+/-0.05)*log(rho_inf), RMS=0.506 dex
+  Pfister 2020 Table 1 (N=44) 2-var OLS: (-8.17+/-0.09) + (0.67+/-0.02)*log(rho_inf) + (+0.63+/-0.04)*log(M6), R^2=0.959, RMS=0.203 dex (2.49x RMS drop)
+Pfister 2020 resolved NSC/bulge boost (N=6): min=5.8x (Circinus), max=4677x (NGC 205), median=53x
+
 Hannah 2025 dwarfs (logM_gal<9.5, N=26): 26/26 (100%) nucleated, 22/26 (85%) extrapolated M_BH; Ndot ~ M_gal^(+0.75+/-0.20)
 Hannah 2025 [5,6) (N=13): std=1.01 dex, med=-5.37, GM=-5.12, log(AM)=-3.74 (AM/GM=23.7x; [6,7) log(AM)=-3.71)
   Drop NGC 4592 & NGC 4605: [5,6) log(AM) -3.74 -> -5.32 (37.4x drop)
   Rate-error correlation [4.5,6.9) (N=25): Pearson r=+0.54; IV-weighted mean=-5.03 vs log(AM)=-3.85 (bias -1.18 dex)
-Pfister 2020 resolved NSC/bulge boost (N=6): min=5.8x (Circinus), max=4677x (NGC 205), median=53x
 Hills capture g_EH(M_BH) [Hannah N=17 galaxies >7.2: RMS vs 2rg=0.031 vs 4rg=0.393]:
   logM_BH=7.0: g_EH(4rg)=0.7341 | g_EH(2rg)=1.0000
   logM_BH=7.2: g_EH(4rg)=0.4359 | g_EH(2rg)=1.0000
@@ -25,7 +38,7 @@ SECTION 2: PILLAR 2 — DEDUPLICATED OPTICAL L_g(M_BH) MLE & X-RAY HARDENING
 OLS-Inversion Trap Check:
   ZTF (N=33):     forward OLS(Lg|M)=+0.392+/-0.092 (logM<7.5: +0.096+/-0.132) | inverse OLS(M|Lg)=+0.948 -> naive 1/beta_inv = 1.055
   ASAS-SN (N=21): forward OLS(Lg|M)=+0.300+/-0.095 | inverse OLS(M|Lg)=+1.148 -> naive 1/beta_inv = 0.871
-Malmquist-Debiased Optical L_g(M_BH) MLE Results (5 overlapping events deduplicated!):
+Malmquist-Debiased Optical L_g(M_BH) MLE Results (5 overlapping events deduplicated):
   ZTF Cond MLE (N=33):                   L0=42.64+/-0.18, alpha_L=+0.415+/-0.096, sig_L=0.416+/-0.063 (Malmquist +0.60 dex)
   ZTF Cond MLE (<7.5, N=28):             L0=42.69+/-0.17, alpha_L=+0.099+/-0.131, sig_L=0.402+/-0.057
   ASAS-SN Cond MLE (N=21):               L0=42.68+/-0.17, alpha_L=+0.351+/-0.105, sig_L=0.346+/-0.074 (Malmquist +0.41 dex)
@@ -64,7 +77,7 @@ SECTION 3A: ISOLATED MULTI-BAND SELECTION BIAS B_s(M_BH) [WITH X-RAY K-CORRECTIO
   eROSITA-RU K-corr (single BB, NH=3e20, at=0.50)     0.0002  0.0016  0.0112  0.0653  0.2966  1.0000  2.2813  2.1271  [V6.5=2.12e+09]
   eROSITA-DE K-corr (Gam>3, NH=3e20, at=0.50)         0.0000  0.0000  0.0000  0.0851  0.3372  1.0000  2.0536  1.7116  [V6.5=6.69e+08]
   eROSITA-DE K-corr (Gam>3, NHh=1e21, at=0.50)        0.0000  0.0000  0.0000  0.0000  0.0000  1.0000  1.8108  1.3512  [V6.5=1.21e+08]
-X-ray K-correction impact: V_k/V_0 = 0.919 at 10^5 vs 0.618 at 10^6.5 => raises B_RU(10^5) by 1.49x!
+X-ray K-correction impact: V_k/V_0 = 0.919 at 10^5 vs 0.618 at 10^6.5 => raises B_RU(10^5) by 1.49x
 
 ================================================================================
 SECTION 3B: EXPLICIT FINITE-CADENCE & DUST/PHOTOELECTRIC OBSCURATION SENSITIVITY
@@ -93,7 +106,7 @@ SECTION 3B: EXPLICIT FINITE-CADENCE & DUST/PHOTOELECTRIC OBSCURATION SENSITIVITY
 SECTION 4: PILLAR 3B — YAO (2023) 1/Vmax AUDIT, ESTIMATOR SYSTEMATICS & 89-HOST CENSUS
 ================================================================================
 Yao 2023 reproduction: R_tot=3.11e-07 Mpc^-3 yr^-1 (pub 3.1e-7), raw peak=6.58 (pub 6.6)
-  Top-2 leverage: AT2020wey (25.4%) + AT2020vdq (18.9%) = 44.2% of total rate!
+  Top-2 leverage: AT2020wey (25.4%) + AT2020vdq (18.9%) = 44.2% of total rate
   KDE slope [5.3,7.3]: full=-0.217 (pub -0.25) -> drop AT2020wey: -0.059
   KDE slope [5.3,6.3]: full=-0.277 -> drop AT2020wey: +0.026
   Double-Gaussian smoothing: RMS err=0.390 dex => sqrt(2)*RMS=0.552 dex (3.38x larger variance than 0.30 dex)
@@ -110,47 +123,87 @@ Unique Host-Mass Census (N=89, removing 5 ZTF/ASAS-SN overlaps):
   COMBINED UNIQUE (N=89): <9.5: 6/89 (6.7%), <9.0 (surviving mass, 2023clx=10^8.8): 1/89 (1.1%; 95% Poisson UL < 5.3%) [Bagpipes formed mass: 0/89]
 
 ================================================================================
-SECTION 5A: UNIFIED ZERO-FREE-PARAMETER 4-SURVEY FORWARD TEST (DEDUPLICATED N=49)
+SECTION 5A: DEDUPLICATED FOUR-SURVEY FORWARD TEST (N=49; BASELINE vs ASSUMED/FITTED PARAMETERS)
 ================================================================================
-  1Pop SM16 + f_occ=1 (4rg+15%Kerr)          | int=-0.69 R=1.4e-05 | ZTF M=5.59 f<6=0.61 KS_M=0.000 Mg=9.05 KS_Mg=0.000 | ASA KS=0.003 | LL49=-112.10 | KDE=-0.68 P=94.9%
-  2Pop H25 + f_NSC + Zou25 (2rg Hannah)      | int=-0.11 R=7.2e-07 | ZTF M=6.94 f<6=0.14 KS_M=0.008 Mg=10.17 KS_Mg=0.137 | ASA KS=0.010 | LL49= -97.18 | KDE=-0.04 P=25.1%
-  2Pop H25 + f_NSC + Zou25 (4rg Schw)        | int=-0.23 R=6.7e-07 | ZTF M=6.59 f<6=0.23 KS_M=0.403 Mg=10.09 KS_Mg=0.581 | ASA KS=0.139 | LL49= -97.26 | KDE=-0.15 P=37.5%
-  2Pop H25 + f_NSC + Zou25 (4rg+15%Kerr)     | int=-0.21 R=6.8e-07 | ZTF M=6.70 f<6=0.20 KS_M=0.194 Mg=10.12 KS_Mg=0.374 | ASA KS=0.071 | LL49= -92.38 | KDE=-0.13 P=35.6%
-  2Pop H25 + f_NSC + f_occ=1 (4rg+Kerr)      | int=-0.25 R=1.0e-06 | ZTF M=6.65 f<6=0.23 KS_M=0.371 Mg=10.05 KS_Mg=0.918 | ASA KS=0.141 | LL49= -92.13 | KDE=-0.18 P=43.5%
-  2Pop H25 + Zou25 (vs ZTF on G20_sig)       | int=-0.21 R=6.8e-07 | ZTF M=6.70 f<6=0.20 KS_M=0.004 Mg=10.12 KS_Mg=0.374 | ASA KS=0.071 | LL49= -97.60 | KDE=-0.15 P=37.6%
-  2Pop H25 + Zou25 (Mummery aL=0.98!)        | int=-0.21 R=6.8e-07 | ZTF M=7.15 f<6=0.04 KS_M=0.000 Mg=10.25 KS_Mg=0.017 | ASA KS=0.000 | LL49=-127.62 | KDE=+0.26 P=18.0%
+Parameter provenance: external literature scalings + k_lum=3 optical MLE (L0, aL, sigL) from N=49;
+  high-spin tail f_Kerr and green-valley boost B_GV are explicitly marked as assumed/fitted.
+
+--- Baselines WITHOUT f_Kerr (f_Kerr=0, B_GV=1) ---
+  1Pop SM16 + f_occ=1 (pure 4rg, fK=0)         | int=-0.72 R=1.4e-05 | ZTF M=5.52 f<6=0.63 KS_M=0.000 KS_Mg=0.000 | ASA=0.002 | LL49=-119.98 (<7.5:-81.10, >=7.5:-38.88) |             
+  1Pop SM16 + f_occ=1 (pure 2rg, fK=0)         | int=-0.60 R=1.4e-05 | ZTF M=5.79 f<6=0.55 KS_M=0.000 KS_Mg=0.000 | ASA=0.009 | LL49=-107.47 (<7.5:-81.66, >=7.5:-25.81) |             
+  2Pop H25 + Zou25 (pure 2rg Hannah, fK=0)     | int=-0.11 R=7.2e-07 | ZTF M=6.94 f<6=0.14 KS_M=0.008 KS_Mg=0.137 | ASA=0.010 | LL49= -97.18 (<7.5:-79.38, >=7.5:-17.80) | KDE=-0.03 P=24.3%
+  2Pop H25 + f_occ=1 (pure 2rg, fK=0)          | int=-0.16 R=1.1e-06 | ZTF M=6.89 f<6=0.17 KS_M=0.019 KS_Mg=0.533 | ASA=0.023 | LL49= -96.06 (<7.5:-77.80, >=7.5:-18.26) |             
+  2Pop H25 + Zou25 (pure 4rg Schw., fK=0)      | int=-0.23 R=6.7e-07 | ZTF M=6.59 f<6=0.23 KS_M=0.403 KS_Mg=0.581 | ASA=0.139 | LL49= -97.26 (<7.5:-67.50, >=7.5:-29.76) | KDE=-0.17 P=39.9%
+  2Pop H25 + f_occ=1 (pure 4rg Schw., fK=0)    | int=-0.28 R=1.0e-06 | ZTF M=6.54 f<6=0.25 KS_M=0.481 KS_Mg=0.809 | ASA=0.255 | LL49= -97.35 (<7.5:-67.04, >=7.5:-30.31) |             
+  2Pop H25 + Zou25 (pure 4rg vs G20 M-sig)     | int=-0.23 R=6.7e-07 | ZTF M=6.59 f<6=0.23 KS_M=0.031 KS_Mg=0.581 | ASA=0.139 | LL49= -99.74 (<7.5:-74.35, >=7.5:-25.39) |             
+  2Pop H25 + Zou25 (pure 4rg, aL=0.98 test)    | int=-0.23 R=6.7e-07 | ZTF M=6.94 f<6=0.05 KS_M=0.000 KS_Mg=0.057 | ASA=0.001 | LL49=-121.57 (<7.5:-100.60, >=7.5:-20.97) |             
+  2Pop H25 + Zou25 (pure 2rg, aL=0.98 test)    | int=-0.11 R=7.2e-07 | ZTF M=7.31 f<6=0.02 KS_M=0.000 KS_Mg=0.007 | ASA=0.000 | LL49=-144.53 (<7.5:-130.56, >=7.5:-13.97) |             
+
+--- Models WITH Assumed/Fitted High-Spin Kerr Tail (B_GV=1) ---
+  1Pop SM16 + f_occ=1 (4rg+15%Kerr assumed)    | int=-0.69 R=1.4e-05 | ZTF M=5.59 f<6=0.61 KS_M=0.000 KS_Mg=0.000 | ASA=0.003 | LL49=-112.10 (<7.5:-81.24, >=7.5:-30.86) | KDE=-0.69 P=95.9%
+  2Pop H25 + Zou25 (2rg+15%Kerr, worsens)      | int=-0.11 R=7.2e-07 | ZTF M=6.96 f<6=0.14 KS_M=0.005 KS_Mg=0.120 | ASA=0.009 | LL49= -97.40 (<7.5:-80.42, >=7.5:-16.97) |             
+  2Pop H25 + Zou25 (4rg+15%Kerr assumed)       | int=-0.21 R=6.8e-07 | ZTF M=6.70 f<6=0.20 KS_M=0.194 KS_Mg=0.374 | ASA=0.071 | LL49= -92.38 (<7.5:-70.97, >=7.5:-21.41) | KDE=-0.13 P=35.6%
+  2Pop H25 + Zou25 (4rg+MLE fK=0.183)          | int=-0.20 R=6.8e-07 | ZTF M=6.72 f<6=0.19 KS_M=0.166 KS_Mg=0.341 | ASA=0.061 | LL49= -92.32 (<7.5:-71.69, >=7.5:-20.63) |             
+  2Pop H25 + f_occ=1 (4rg+15%Kerr assumed)     | int=-0.25 R=1.0e-06 | ZTF M=6.65 f<6=0.23 KS_M=0.371 KS_Mg=0.918 | ASA=0.141 | LL49= -92.13 (<7.5:-70.12, >=7.5:-22.01) | KDE=-0.18 P=43.5%
+  2Pop H25 + Zou25 (4rg+15%Kerr vs G20 M-sig)  | int=-0.21 R=6.8e-07 | ZTF M=6.70 f<6=0.20 KS_M=0.004 KS_Mg=0.374 | ASA=0.071 | LL49= -97.60 (<7.5:-78.22, >=7.5:-19.38) | KDE=-0.15 P=37.6%
+  2Pop H25 + Zou25 (4rg+15%Kerr, aL=0.98)      | int=-0.21 R=6.8e-07 | ZTF M=7.15 f<6=0.04 KS_M=0.000 KS_Mg=0.017 | ASA=0.000 | LL49=-127.62 (<7.5:-111.74, >=7.5:-15.89) | KDE=+0.26 P=18.0%
+
+4 r_g vs 2 r_g & f_Kerr Diagnostic (Reviewer Request 1):
+  Pure 4 r_g vs pure 2 r_g (f_Kerr=0): total dLL = -0.08 [bulk M<7.5 (N=42): +11.88; tail M>=7.5 (N=7): -11.96]
+  Profile MLE f_Kerr (4 r_g, B_GV=1): 0.183 (1-sig [0.097, 0.305]), LL49=-92.32
+    vs pure 4 r_g (dk=1): dLL=+4.94, 2*dLL=+9.88, dAIC=-7.88, dBIC=-5.99
+    vs pure 2 r_g (dk=1): dLL=+4.86, 2*dLL=+9.73, dAIC=-7.73, dBIC=-5.84
 
 ================================================================================
-SECTION 5B: GREEN-VALLEY / PSB YOUNG-NSC ENHANCEMENT AUDIT (RECONCILING KH13 & G20)
+SECTION 5B: PHENOMENOLOGICAL GREEN-VALLEY / LATE-TYPE BOOST SCAN (B_GV FITTED TO TDE DATA)
 ================================================================================
-  B_GV=1.0 [KH13 ZTF + 16 non-ZTF ASA]       | int=-0.21 R=6.8e-07 | ZTF M=6.70 f<6=0.20 KS_M=0.194 Mg=10.12 KS_Mg=0.374 | ASA KS=0.071 | LL49= -92.38 |             
-  B_GV=1.0 [G20  ZTF + 16 non-ZTF ASA]       | int=-0.21 R=6.8e-07 | ZTF M=6.70 f<6=0.20 KS_M=0.004 Mg=10.12 KS_Mg=0.374 | ASA KS=0.071 | LL49= -97.60 |             
-  B_GV=2.0 [KH13 ZTF + 16 non-ZTF ASA]       | int=-0.31 R=1.1e-06 | ZTF M=6.60 f<6=0.25 KS_M=0.566 Mg=10.09 KS_Mg=0.642 | ASA KS=0.228 | LL49= -91.58 |             
-  B_GV=2.0 [G20  ZTF + 16 non-ZTF ASA]       | int=-0.31 R=1.1e-06 | ZTF M=6.60 f<6=0.25 KS_M=0.031 Mg=10.09 KS_Mg=0.642 | ASA KS=0.228 | LL49= -95.40 |             
-  B_GV=3.0 [KH13 ZTF + 16 non-ZTF ASA]       | int=-0.38 R=1.5e-06 | ZTF M=6.53 f<6=0.28 KS_M=0.645 Mg=10.06 KS_Mg=0.835 | ASA KS=0.433 | LL49= -91.53 |             
-  B_GV=3.0 [G20  ZTF + 16 non-ZTF ASA]       | int=-0.38 R=1.5e-06 | ZTF M=6.53 f<6=0.28 KS_M=0.097 Mg=10.06 KS_Mg=0.835 | ASA KS=0.433 | LL49= -94.47 |             
-  B_GV=4.0 [KH13 ZTF + 16 non-ZTF ASA]       | int=-0.42 R=1.9e-06 | ZTF M=6.47 f<6=0.31 KS_M=0.617 Mg=10.04 KS_Mg=0.900 | ASA KS=0.628 | LL49= -91.73 |             
-  B_GV=4.0 [G20  ZTF + 16 non-ZTF ASA]       | int=-0.42 R=1.9e-06 | ZTF M=6.47 f<6=0.31 KS_M=0.199 Mg=10.04 KS_Mg=0.900 | ASA KS=0.628 | LL49= -94.05 |             
-  B_GV=5.0 [KH13 ZTF + 16 non-ZTF ASA]       | int=-0.46 R=2.2e-06 | ZTF M=6.43 f<6=0.32 KS_M=0.597 Mg=10.03 KS_Mg=0.796 | ASA KS=0.780 | LL49= -92.02 |             
-  B_GV=5.0 [G20  ZTF + 16 non-ZTF ASA]       | int=-0.46 R=2.2e-06 | ZTF M=6.43 f<6=0.32 KS_M=0.322 Mg=10.03 KS_Mg=0.796 | ASA KS=0.780 | LL49= -93.88 |             
-  B_GV=7.0 [KH13 ZTF + 16 non-ZTF ASA]       | int=-0.51 R=3.0e-06 | ZTF M=6.36 f<6=0.35 KS_M=0.512 Mg=10.01 KS_Mg=0.615 | ASA KS=0.944 | LL49= -92.65 |             
-  B_GV=7.0 [G20  ZTF + 16 non-ZTF ASA]       | int=-0.51 R=3.0e-06 | ZTF M=6.36 f<6=0.35 KS_M=0.569 Mg=10.01 KS_Mg=0.615 | ASA KS=0.944 | LL49= -93.86 |             
+--- Scan with 4 r_g + 15% Kerr (assumed) ---
+  B_GV=1.0 [4rg+15%K, KH13 ZTF+16 ASA]         | int=-0.21 R=6.8e-07 | ZTF M=6.70 f<6=0.20 KS_M=0.194 KS_Mg=0.374 | ASA=0.071 | LL49= -92.38 (<7.5:-70.97, >=7.5:-21.41) |             
+  B_GV=1.0 [4rg+15%K, G20  ZTF+16 ASA]         | int=-0.21 R=6.8e-07 | ZTF M=6.70 f<6=0.20 KS_M=0.004 KS_Mg=0.374 | ASA=0.071 | LL49= -97.60 (<7.5:-78.22, >=7.5:-19.38) |             
+  B_GV=2.0 [4rg+15%K, KH13 ZTF+16 ASA]         | int=-0.31 R=1.1e-06 | ZTF M=6.60 f<6=0.25 KS_M=0.566 KS_Mg=0.642 | ASA=0.228 | LL49= -91.58 (<7.5:-69.05, >=7.5:-22.53) |             
+  B_GV=2.0 [4rg+15%K, G20  ZTF+16 ASA]         | int=-0.31 R=1.1e-06 | ZTF M=6.60 f<6=0.25 KS_M=0.031 KS_Mg=0.642 | ASA=0.228 | LL49= -95.40 (<7.5:-74.94, >=7.5:-20.46) |             
+  B_GV=3.0 [4rg+15%K, KH13 ZTF+16 ASA]         | int=-0.38 R=1.5e-06 | ZTF M=6.53 f<6=0.28 KS_M=0.645 KS_Mg=0.835 | ASA=0.433 | LL49= -91.53 (<7.5:-68.11, >=7.5:-23.42) |             
+  B_GV=3.0 [4rg+15%K, G20  ZTF+16 ASA]         | int=-0.38 R=1.5e-06 | ZTF M=6.53 f<6=0.28 KS_M=0.097 KS_Mg=0.835 | ASA=0.433 | LL49= -94.47 (<7.5:-73.16, >=7.5:-21.31) |             
+  B_GV=4.0 [4rg+15%K, KH13 ZTF+16 ASA]         | int=-0.42 R=1.9e-06 | ZTF M=6.47 f<6=0.31 KS_M=0.617 KS_Mg=0.900 | ASA=0.628 | LL49= -91.73 (<7.5:-67.58, >=7.5:-24.15) |             
+  B_GV=4.0 [4rg+15%K, G20  ZTF+16 ASA]         | int=-0.42 R=1.9e-06 | ZTF M=6.47 f<6=0.31 KS_M=0.199 KS_Mg=0.900 | ASA=0.628 | LL49= -94.05 (<7.5:-72.04, >=7.5:-22.01) |             
+  B_GV=5.0 [4rg+15%K, KH13 ZTF+16 ASA]         | int=-0.46 R=2.2e-06 | ZTF M=6.43 f<6=0.32 KS_M=0.597 KS_Mg=0.796 | ASA=0.780 | LL49= -92.02 (<7.5:-67.25, >=7.5:-24.77) |             
+  B_GV=5.0 [4rg+15%K, G20  ZTF+16 ASA]         | int=-0.46 R=2.2e-06 | ZTF M=6.43 f<6=0.32 KS_M=0.322 KS_Mg=0.796 | ASA=0.780 | LL49= -93.88 (<7.5:-71.29, >=7.5:-22.60) |             
+  B_GV=7.0 [4rg+15%K, KH13 ZTF+16 ASA]         | int=-0.51 R=3.0e-06 | ZTF M=6.36 f<6=0.35 KS_M=0.512 KS_Mg=0.615 | ASA=0.944 | LL49= -92.65 (<7.5:-66.90, >=7.5:-25.75) |             
+  B_GV=7.0 [4rg+15%K, G20  ZTF+16 ASA]         | int=-0.51 R=3.0e-06 | ZTF M=6.36 f<6=0.35 KS_M=0.569 KS_Mg=0.615 | ASA=0.944 | LL49= -93.86 (<7.5:-70.34, >=7.5:-23.53) |             
+--- Scan with pure 4 r_g Schwarzschild (f_Kerr=0) ---
+  B_GV=1.0 [pure 4rg, KH13 ZTF+16 ASA]         | int=-0.23 R=6.7e-07 | ZTF M=6.59 f<6=0.23 KS_M=0.403 KS_Mg=0.581 | ASA=0.139 | LL49= -97.26 (<7.5:-67.50, >=7.5:-29.76) |             
+  B_GV=1.0 [pure 4rg, G20  ZTF+16 ASA]         | int=-0.23 R=6.7e-07 | ZTF M=6.59 f<6=0.23 KS_M=0.031 KS_Mg=0.581 | ASA=0.139 | LL49= -99.74 (<7.5:-74.35, >=7.5:-25.39) |             
+  B_GV=2.0 [pure 4rg, KH13 ZTF+16 ASA]         | int=-0.34 R=1.1e-06 | ZTF M=6.50 f<6=0.28 KS_M=0.474 KS_Mg=0.857 | ASA=0.384 | LL49= -97.13 (<7.5:-66.28, >=7.5:-30.85) |             
+  B_GV=2.0 [pure 4rg, G20  ZTF+16 ASA]         | int=-0.34 R=1.1e-06 | ZTF M=6.50 f<6=0.28 KS_M=0.136 KS_Mg=0.857 | ASA=0.384 | LL49= -98.24 (<7.5:-71.77, >=7.5:-26.46) |             
+  B_GV=3.0 [pure 4rg, KH13 ZTF+16 ASA]         | int=-0.40 R=1.5e-06 | ZTF M=6.43 f<6=0.31 KS_M=0.465 KS_Mg=0.842 | ASA=0.639 | LL49= -97.49 (<7.5:-65.80, >=7.5:-31.69) |             
+  B_GV=3.0 [pure 4rg, G20  ZTF+16 ASA]         | int=-0.40 R=1.5e-06 | ZTF M=6.43 f<6=0.31 KS_M=0.290 KS_Mg=0.842 | ASA=0.639 | LL49= -97.75 (<7.5:-70.47, >=7.5:-27.28) |             
+  B_GV=4.0 [pure 4rg, KH13 ZTF+16 ASA]         | int=-0.45 R=1.8e-06 | ZTF M=6.38 f<6=0.33 KS_M=0.458 KS_Mg=0.691 | ASA=0.826 | LL49= -97.95 (<7.5:-65.59, >=7.5:-32.36) |             
+  B_GV=4.0 [pure 4rg, G20  ZTF+16 ASA]         | int=-0.45 R=1.8e-06 | ZTF M=6.38 f<6=0.33 KS_M=0.460 KS_Mg=0.691 | ASA=0.826 | LL49= -97.63 (<7.5:-69.69, >=7.5:-27.93) |             
+B_GV AIC/BIC check (dk=1 for amplitude; dk=3 if counting cutoff M=10.1 & width=0.25):
+  KH13 (4rg+15%K, B_GV=1->3): dLL=+0.85 => dAIC(dk=1)=+0.30, dBIC(dk=1)=+2.19 (NOT required on KH13)
+  G20  (4rg+15%K, B_GV=1->4): dLL=+3.55 => dAIC(dk=1)=-5.10, dBIC(dk=1)=-3.20 [dk=3: dAIC=-1.10, dBIC=+4.58]
+  G20  (pure 4rg, B_GV=1->4): dLL=+2.12 => dAIC(dk=1)=-2.23, dBIC(dk=1)=-0.34
 
-Soft X-Ray K-Corrected 2-Pop Forward Check (eROSITA-DE Gamma>3 & eROSITA-RU no cut):
-  eROSITA-DE (Gamma>3, K-corr)  : pred medM_BH=6.82, f(<6)=0.050, f_quiescent/early=86.2%
-  eROSITA-RU (no cut, K-corr)   : pred medM_BH=6.80, f(<6)=0.077, f_quiescent/early=83.3%
+Soft X-Ray K-Corrected 2-Pop Forward Check (Pure 4rg, Pure 2rg, and 4rg+15%Kerr):
+  Pure 4rg (fK=0, B=1)   eROSITA-DE: pred medM_BH=6.77, f(<6)=0.055, f_early=85.4%
+  Pure 4rg (fK=0, B=1)   eROSITA-RU: pred medM_BH=6.75, f(<6)=0.085, f_early=82.3%
+  Pure 2rg (fK=0, B=1)   eROSITA-DE: pred medM_BH=6.99, f(<6)=0.036, f_early=88.2%
+  Pure 2rg (fK=0, B=1)   eROSITA-RU: pred medM_BH=6.97, f(<6)=0.057, f_early=86.0%
+  4rg+15%K (B=1)         eROSITA-DE: pred medM_BH=6.82, f(<6)=0.050, f_early=86.2%
+  4rg+15%K (B=1)         eROSITA-RU: pred medM_BH=6.80, f(<6)=0.077, f_early=83.3%
 
 ================================================================================
 SECTION 6: SAMPLE-SIZE FORECAST TO SEPARATE ZOU (2025) f_occ FROM f_occ = 1 (3-SIGMA)
 ================================================================================
-  [ZTF  ] Zou25: f(Mg<9.0)=1.49%, f(Mg<9.5)=9.17%, f(MBH<5.5)=7.21% | f_occ=1: 3.18%, 14.07%, 9.41%
-    ZTF 3-sigma sample size via Mg<9.0 : N_TDE >= 608
-    ZTF 3-sigma sample size via Mg<9.5 : N_TDE >= 358
-    ZTF 3-sigma sample size via MBH<5.5: N_TDE >= 1361
-  [Rubin] Zou25: f(Mg<9.0)=3.12%, f(Mg<9.5)=14.88%, f(MBH<5.5)=17.09% | f_occ=1: 6.45%, 22.39%, 21.66%
-    Rubin 3-sigma sample size via Mg<9.0 : N_TDE >= 320
-    Rubin 3-sigma sample size via Mg<9.5 : N_TDE >= 227
-    Rubin 3-sigma sample size via MBH<5.5: N_TDE >= 650
+  Baseline: Pure 4rg (fK=0, B=1)
+    [ZTF  ] Mg<9.0: 1.68% vs 3.56% (N>=555) | Mg<9.5: 10.21% vs 15.52% (N>=333) | MBH<5.5: 8.19% vs 10.56% (N>=1296)
+    [Rubin] Mg<9.0: 3.29% vs 6.75% (N>=310) | Mg<9.5: 15.60% vs 23.33% (N>=222) | MBH<5.5: 18.02% vs 22.69% (N>=648)
+  Baseline: Pure 2rg (fK=0, B=1)
+    [ZTF  ] Mg<9.0: 1.09% vs 2.38% (N>=782) | Mg<9.5: 7.17% vs 11.14% (N>=439) | MBH<5.5: 5.20% vs 6.93% (N>=1644)
+    [Rubin] Mg<9.0: 2.63% vs 5.54% (N>=358) | Mg<9.5: 12.84% vs 19.62% (N>=249) | MBH<5.5: 14.35% vs 18.53% (N>=679)
+  Baseline: 4rg+15%K (B=1)
+    [ZTF  ] Mg<9.0: 1.49% vs 3.18% (N>=608) | Mg<9.5: 9.17% vs 14.07% (N>=358) | MBH<5.5: 7.21% vs 9.41% (N>=1361)
+    [Rubin] Mg<9.0: 3.12% vs 6.45% (N>=320) | Mg<9.5: 14.88% vs 22.39% (N>=227) | MBH<5.5: 17.09% vs 21.66% (N>=650)
 
 ================================================================================
 ALL VERIFICATION ASSERTIONS PASSED (exit 0)

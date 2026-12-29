@@ -2,7 +2,7 @@
 PC-004629 VERIFICATION SUITE: C_bar_q(t) = -C_bar_g(t) IN N_f=3 MS-bar AT mu=2 GeV
 ========================================================================================
 [PASS] 4x4 Dirac checks (40 off-forward configs): param_equiv=1.83e-15, all-t_trace=1.42e-14, BF_norm=4.44e-16
-[PASS] 4-loop N=2 singlet gamma_qq, gamma_qg (vs 2111.15561 & 2607.20337) & xyMSbarResult.m (max_rel=5.57e-15) & c_Theta, c_sigma (vs 2208.01441 Eq. 4.3)
+[PASS] 4-loop N=2 singlet gamma_qq, gamma_qg (2111.15561, 2607.20337) & 1-4L trace coeffs (1810.05116, 1811.07879, 2208.01441; max_rel=5.57e-15)
        N_f=3 c_Theta(a_s) = -0.22222222 -0.03864256*a +0.06220812*a^2 +0.09455235*a^3
        N_f=3 c_sigma(a_s) = +1.22222222 +0.32158468*a +0.12490251*a^2 +0.00921612*a^3
 [PASS] All 18 NNLO coeffs match Tanaka (2212.09417 Eq. 73); N3LO ODE weak-coupling residual <= 0.0035*a_s^4
@@ -43,7 +43,7 @@ At mu=2 GeV: c_Theta/4 = -0.056448 (terms: -0.055556, -0.002845, +0.001349, +0.0
   --> Tension shift RS_iso vs FLAG24(2+1) = +0.00484; isoQCD shift (59.0->55.9 MeV) = -0.00110
   --> Direct N_f=4 cross-check (ETMC26 + FLAG 2+1+1 + sig_c=80(20)): C_bar_q^(4)(0,2 GeV) = -0.16836 +/- 0.01548
 
---- TABLE 3: EXACT SCHEME CONVERSION AT t=0, mu=2 GeV (CT18 4L + RS_isoQCD) ---
+--- TABLE 3: SCHEME CONVERSION AT t=0, mu=2 GeV (CT18 4L + RS_isoQCD) ---
   MS-bar (4-loop N3LO, mu=2 GeV)  : cT=-0.22579, cS=+1.32799 -> C_bar_q(0) = -0.16403 (shift = +0.00000)
   RGItr (2208.01441, k=11/9)      : cT=-0.22222, cS=+1.22222 -> C_bar_q(0) = -0.16597 (shift = -0.00195)
   D2 / Ji (2109.11785, k=1)       : cT=+0.00000, cS=+1.00000 -> C_bar_q(0) = -0.11638 (shift = +0.04764)
@@ -96,7 +96,7 @@ At mu=2 GeV: c_Theta/4 = -0.056448 (terms: -0.055556, -0.002845, +0.001349, +0.0
     r_tot^mass = 0.709(0.046) fm (strictly C_bar-invariant)
     W_q = -M*C_bar_q(0) = +0.1639 GeV | W_g = -0.1639 GeV | Virial 3M*C_bar_q(0) = -0.4916 GeV
 
-[PASS] Exact 3D FT (rel_err=1.14e-11), Clausius virial (-0.463510 GeV), and local equilibrium div(T_q)==f_{g->q} (rel_err=1.69e-11)
+[PASS] 3D FT (rel_err=1.14e-11), Clausius virial (-0.463510 GeV), and local equilibrium div(T_q)==f_{g->q} (rel_err=1.69e-11)
 
 --- TABLE 8: BREIT-FRAME PRESSURES [GeV/fm^3] & CONFINING FORCE 4pi r^2 f^r [GeV/fm^2] (CT18 dipole fit) ---
   C_bar_q(t) dipole: C0=-0.16467, Lambda=0.8684 GeV | r_peak(4pi r^2 f^r) = 0.454 fm

@@ -1,34 +1,49 @@
-==============================================================================
-PC-004789 OFFLINE VERIFICATION SUITE (numpy + scipy only)
-==============================================================================
+================================================================================
+PC-004789 OFFLINE VERIFICATION SUITE (numpy + scipy only | workers=64)
+================================================================================
 
 [MODULE 1] Vlasov-Poisson Quasilinear Energy Conservation & Factor-of-4 Proof
-  Continuous single-wave (Quasi-parallel (LLD peak)): Exact(C=4)=1.000000 | Legacy(C=1,kp=1)=0.250002 | C=1(exact kp)=0.250000
-  Continuous single-wave (Oblique (non-LLD peak)   ): Exact(C=4)=1.000000 | Legacy(C=1,kp=1)=0.261006 | C=1(exact kp)=0.250000
+  Continuous single-wave (Quasi-parallel (LLD peak)): Corrected(C=4)=1.000000 | Legacy(C=1,kp=1)=0.250002 | C=1(full kp)=0.250000
+  Continuous single-wave (Oblique (non-LLD peak)   ): Corrected(C=4)=1.000000 | Legacy(C=1,kp=1)=0.261006 | C=1(full kp)=0.250000
   Discrete 2D solver conservation: C=4 -> 1.000000000000 | C=1 -> 0.250000000000
   Vafin+2018 / 2402.03127 linear benchmark: omega_i,max = 6.908e-08 s^-1 (published: 6.7e-8 s^-1)
 
-[MODULE 2] Full 2D Quasilinear Fokker-Planck + MeV-CR LLD + IGMF Extinction
-  R=20 Mpc (1ES 0229+200, z=0.144, B=0):
-    Legacy 1D (C=1): eta_W=11.642% | g*dth(1e6)=196.9 | cons=0.2500
-    Exact  1D (C=4): eta_W= 2.910% | g*dth(1e6)=197.7 | cons=1.0000 | C1/C4 ratio=4.000
-    Exact  2D (C=4): eta_W= 3.593% | cons=1.000000 | eta_QL(1e5..1e7)=[256.28, 46.7, 7.12, 2.2, 0.48]%
-  R=50 Mpc (Exact 2D, C=4, B=0):
-    eta_W= 1.985% | eta_QL(1e5..1e7)=[149.11, 22.34, 3.34, 1.03, 0.22]%
-  Kinetic IGMF Quenching & Extinction Boundary (R=20 Mpc, Exact 2D+LLD):
-    lam_B= 1.00 Mpc, B=3.0e-19 G: eta_W= 1.936% | eta_QL(1e6)= 3.730%
+[MODULE 2] 2D Quasilinear Fokker-Planck + MeV-CR LLD + IGMF Extinction + True z=2.0 EBL
+  [2A] 1ES 0229+200 reference (z=0.144, B=0, F08 EBL):
+    R=20 Mpc Legacy 1D (C=1):   eta_W=11.670% | g*dth(1e6)=196.8 | cons=0.2500
+    R=20 Mpc Corrected 1D (C=4): eta_W= 2.919% | g*dth(1e6)=197.6 | cons=1.0000 | C1/C4=3.998
+    R=20 Mpc Corrected 2D (C=4): eta_W= 3.607% | cons=1.000000 | eta_QL(1e5..1e7)=[258.47, 46.81, 7.14, 2.21, 0.48]%
+    R=50 Mpc Corrected 2D (C=4): eta_W= 1.992% | eta_QL(1e5..1e7)=[149.75, 22.39, 3.35, 1.04, 0.23]%
+  [2B] Kinetic IGMF Quenching & Extinction Boundary (R=20 Mpc, 2D QL+LLD):
+    lam_B= 1.00 Mpc, B=3.0e-19 G: eta_W= 1.938% | eta_QL(1e6)= 3.727%
     lam_B= 1.00 Mpc, B=1.0e-18 G: eta_W= 0.329% | eta_QL(1e6)= 0.109%
     lam_B= 1.00 Mpc, B=3.0e-18 G: eta_W= 0.000% | eta_QL(1e6)= 0.000%
     lam_B= 0.01 Mpc, B=1.0e-17 G: eta_W= 0.000% | eta_QL(1e6)= 0.000%
-  High-z Collapse (z=2.0, L=10x, R=20 Mpc, B=0): eta_W=0.788% | eta_QL(1e6)=0.574%  [Module 2: 32.5s]
+  [2C] High-z Plasma Kinetics at z=2.0 with True z=2.0 EBL (Request 3 Fixed):
+    MFP lambda_gg [Mpc] (F08 , z=0.144) at [0.1,0.3,1,3,10] TeV: [22490.6, 1541.7, 319.9, 195.0, 72.5]
+    MFP lambda_gg [Mpc] (F08 , z=1.000) at [0.1,0.3,1,3,10] TeV: [3258.9, 473.7, 134.9, 71.3, 13.9]
+    MFP lambda_gg [Mpc] (F08 , z=2.000) at [0.1,0.3,1,3,10] TeV: [1354.6, 361.6, 147.6, 63.1, 10.0]
+    MFP lambda_gg [Mpc] (FR17, z=0.144) at [0.1,0.3,1,3,10] TeV: [22802.4, 1570.6, 335.4, 231.2, 77.0]
+    MFP lambda_gg [Mpc] (FR17, z=1.000) at [0.1,0.3,1,3,10] TeV: [3318.7, 483.0, 145.7, 78.4, 14.1]
+    MFP lambda_gg [Mpc] (FR17, z=2.000) at [0.1,0.3,1,3,10] TeV: [1376.2, 372.7, 164.3, 67.5, 10.1]
+    Legacy bug (F08 z_ebl=1.0, eps<=0.9, R=20, L=10x)    | eta_W=0.788% | eta(1e5..1e7)=[6.35, 2.21, 0.57, 0.16, 0.04]% | cons=1.000000
+    Fixed F08 (z_ebl=2.0, full Table 2, R=20, L=10x)     | eta_W=0.775% | eta(1e5..1e7)=[5.26, 2.1, 0.53, 0.15, 0.03]% | cons=1.000000
+    Fixed F08 (z_ebl=2.0, <=13.6 eV,    R=20, L=10x)     | eta_W=0.769% | eta(1e5..1e7)=[5.13, 2.13, 0.53, 0.15, 0.03]% | cons=1.000000
+    Cross-check FR17 (z_ebl=2.0,        R=20, L=10x)     | eta_W=0.744% | eta(1e5..1e7)=[5.03, 2.07, 0.51, 0.15, 0.03]% | cons=1.000000
+    Fixed F08 (z_ebl=2.0, R=5 Mpc,      L=10x,  B=0)     | eta_W=1.175% | eta(1e5..1e7)=[9.29, 5.33, 1.42, 0.41, 0.12]% | cons=1.000000
+    Fixed F08 (z_ebl=2.0, R=20 Mpc,     L=100x, B=0)     | eta_W=1.746% | eta(1e5..1e7)=[12.33, 4.68, 1.22, 0.36, 0.09]% | cons=1.000000
+    Fixed F08 (z_ebl=2.0, R=20, L=10x,  LLD zfac=2.0)    | eta_W=0.594% | eta(1e5..1e7)=[4.1, 1.59, 0.4, 0.11, 0.03]% | cons=1.000000
+    Fixed F08 (z_ebl=2.0, R=20, L=10x,  LLD zfac=1.0)    | eta_W=0.522% | eta(1e5..1e7)=[3.62, 1.38, 0.35, 0.1, 0.02]% | cons=1.000000
+    Fixed F08 (z_ebl=2.0, R=20, L=100x, LLD zfac=2.0)    | eta_W=1.291% | eta(1e5..1e7)=[8.88, 3.53, 0.88, 0.26, 0.07]% | cons=1.000000
+  [Module 2 completed in 9.7s]
 
-[MODULE 3] Benchmarked Cascade Engine, 7-EHBL Profile Likelihood, Viewing-Angle Theorem,
-           Mrk 501 PSF/Dipole, & Blanco+2023 Diffuse IGRB Budget
+[MODULE 3] Benchmarked Cascade Engine, Direct 2D QL+LLD 7-EHBL Fit, Viewing-Angle Theorem,
+           Mrk 501 PSF/Dipole, Diffuse IGRB Budget, & 3D Joint Compatibility Fit
     Klein-Nishina CMB IC kernel energy-conservation max error (1-70 TeV): 7.66e-04
 
   [3A] Benchmarks:
     Bolometric B=0 cascade energy conservation: E_casc/E_abs = 1.0040
-    2506.22285 Fig. A.1 CRpropa (20-500 GeV) ratios: [0.89, 0.89, 0.93, 0.97, 1.01, 1.06, 1.16, 1.23] (median=0.99)
+    2506.22285 Fig. A.1 CRPropa (20-500 GeV) ratios: [0.89, 0.89, 0.93, 0.97, 1.01, 1.06, 1.16, 1.23] (median=0.99)
     Snapshot / Time-Average ratio (10 yr): median=1.35
     2604.19916v3 21-HBL template (z=0.095, alpha=1.84, E_c=5 TeV, B=0.28 fG, D11 EBL, ROI=0.4d):
       t_act=    100 yr | f_LE=0.049 | f_HE=0.045
@@ -38,19 +53,36 @@ PC-004789 OFFLINE VERIFICATION SUITE (numpy + scipy only)
       t_act=10000000 yr | f_LE=0.150 | f_HE=0.075
       (Published 2604.19916 Table 1 mean: f_LE=0.143, f_HE=0.070; saturation at 1e4 yr: 88.3%)
 
-  [3B] Pop I: 7 Constraining EHBLs (2506.22285) Profile-Likelihood Delta_chi^2:
-    Source         | dchi2(B=0) | dchi2(QL2D) | dchi2(Dey26) | Pub dchi2
-    1ES 0502+675   |       70.1 |        68.5 |         30.1 |      67.6
-    1ES 0229+200   |       45.5 |        43.6 |          2.9 |      36.2
-    1ES 1101-232   |       31.1 |        29.6 |          1.8 |      33.9
-    1ES 0347-121   |        4.9 |         4.4 |         -1.1 |       8.0
-    H 1426+428     |       13.2 |        12.0 |         -1.3 |       4.8
-    1ES 1727+502   |        3.4 |         3.0 |         -0.1 |       2.8
-    H 2356-309     |        8.8 |         8.2 |         -0.2 |       5.7
-    COMBINED (7)   |      176.9 |       169.2 |         32.1 |     159.0
-    => Exact 2D QL+LLD drop: 4.3% (13.0 sigma B=0 rejection remains) vs Dey+2026: 81.8%
+  [3B] Pop I: 7 Constraining EHBLs — Direct Per-Source 2D QL+LLD Fit & Legacy Error Audit (Request 2 Fixed):
+    Legacy eta_ql_2d_lld error on reference 1ES 0229+200 (R=20 Mpc, z=0.144):
+      gamma=1e+05: 2D solver=258.47% | legacy extrap=187.14% | rel err= -27.6%
+      gamma=3e+05: 2D solver= 46.81% | legacy extrap= 38.05% | rel err= -18.7%
+      gamma=1e+06: 2D solver=  7.14% | legacy extrap=  6.64% | rel err=  -7.0%
+      gamma=3e+06: 2D solver=  2.21% | legacy extrap=  1.88% | rel err= -15.0%
+      gamma=1e+07: 2D solver=  0.48% | legacy extrap=  0.47% | rel err=  -1.7%
+    Per-source 2D QL+LLD solver vs legacy eta_ql_2d_lld at R=20 Mpc, z=z_src (B=inf intrinsic SED):
+      Source         | z     | L_1TeV/L0229 | 2D(1e5)  Leg(1e5) Err    | 2D(1e6) Leg(1e6) Err   
+      1ES 0502+675   | 0.314 |       83.81x |   566.2%   280.8%   -50% |  15.23%    9.96%   -35%
+      1ES 0229+200   | 0.140 |        1.00x |   247.9%   189.6%   -24% |   6.66%    6.73%    +1%
+      1ES 1101-232   | 0.186 |        3.54x |   215.0%   225.8%    +5% |   7.85%    8.01%    +2%
+      1ES 0347-121   | 0.188 |        3.01x |   228.8%   187.4%   -18% |   7.70%    6.65%   -14%
+      H 1426+428     | 0.129 |        0.89x |   250.0%   210.0%   -16% |   6.73%    7.45%   +11%
+      1ES 1727+502   | 0.055 |        0.24x |   226.9%   164.5%   -27% |   5.15%    5.84%   +13%
+      H 2356-309     | 0.165 |        2.27x |   215.0%   186.4%   -13% |   6.84%    6.61%    -3%
 
-  [3C] Exact Bessel Jet-Profile Viewing-Angle Sign-Reversal Theorem (Zero MC Noise):
+    7-EHBL Profile-Likelihood Delta_chi^2 (Direct per-source 2D QL+LLD vs Legacy extrap vs Dey+2026):
+    Source         | B=0     | Direct(Binf) | Direct(B0) | LegacyExtrap | Dey+2026 | Pub2506
+    1ES 0502+675   |    70.1 |         68.1 |       68.7 |         68.5 |     30.1 |    67.6
+    1ES 0229+200   |    45.5 |         43.9 |       44.1 |         43.6 |      2.9 |    36.2
+    1ES 1101-232   |    31.1 |         29.9 |       30.0 |         29.6 |      1.8 |    33.9
+    1ES 0347-121   |     4.9 |          4.5 |        4.5 |          4.4 |     -1.1 |     8.0
+    H 1426+428     |    13.2 |         12.2 |       12.2 |         12.0 |     -1.3 |     4.8
+    1ES 1727+502   |     3.4 |          3.1 |        3.1 |          3.0 |     -0.1 |     2.8
+    H 2356-309     |     8.8 |          8.3 |        8.3 |          8.2 |     -0.2 |     5.7
+    COMBINED (7)   |   176.9 |        170.0 |      170.9 |        169.2 |     32.1 |   159.0
+    => Direct 2D QL+LLD drop: 3.89% (Binf spec, 13.0 sigma) / 3.40% (B0 spec, 13.1 sigma) | Legacy extrap: 4.32% | Dey+2026: 81.8%  [65.3s]
+
+  [3C] Bessel Jet-Profile Viewing-Angle Sign-Reversal Theorem (Zero MC Noise):
     Pointwise check at alpha=0.8d, th_v=0.5d:
       Gaussian (FWHM=1d): f_off/f_on = 2.6640 = I_0(a*th_v/sig^2) > 1 (err=1.7e-16)
       Top-Hat  (th_j=1d): f_off/f_on = 0.5439 < 1 (near-edge boundary clipping)
@@ -85,6 +117,97 @@ PC-004789 OFFLINE VERIFICATION SUITE (numpy + scipy only)
      30.00 |      1e+07 |                  3.4% |                   12.3% |                   40.1%
      30.00 |      1e+09 |                 27.0% |                   46.5% |                   42.7%
 
-==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED! (Module 3: 16.3s | Total: 49.1s)
-==============================================================================
+  [3F] 3D Joint Compatibility Fit over (B_0, lam_B, t_act) Across All 5 Populations (Request 1 Fixed):
+    Reconciliation of 1ES 0502+675 disfavored points (TopHat th_j=1d, threshold dchi2=2.71):
+      (0.20 fG, 1.00 Mpc, 1e4 yr): dchi2 = 10.52 (disfavored)
+      (0.20 fG, 1.00 Mpc, 1e6 yr): dchi2 = 42.14 (strongly excluded)
+      (0.40 fG, 0.01 Mpc, 1e6 yr): dchi2 = 55.23 (strongly excluded)
+    Pop IIa (2604.19916v3, E_c=5 TeV) coherent-to-diffusive equivalence:
+      lam_B=0.01 Mpc: B_eff/B_0=0.464 -> best=0.60 fG, 95% CI=[0.26,1.44] fG, 99% CI=[0.19,1.92] fG
+      lam_B=0.10 Mpc: B_eff/B_0=0.890 -> best=0.31 fG, 95% CI=[0.13,0.75] fG, 99% CI=[0.10,1.00] fG
+      lam_B=1.00 Mpc: B_eff/B_0=1.000 -> best=0.28 fG, 95% CI=[0.12,0.67] fG, 99% CI=[0.09,0.89] fG
+
+    Pop I Lower Bound B_min [fG] (dchi2=2.71 for 1ES 0502+675 / other-6 max) vs Pop IIa 99% Upper Bound:
+
+    --- TopHat 1d (no PSF) ---
+      lam_B=0.01 Mpc (IIa 99%<=1.92 fG) | T=1e+04: 0502>=0.71 (6ehbl>=0.31) | T=5e+04: 0502>=1.36 (6ehbl>=0.63) | T=1e+05: 0502>=1.73 (6ehbl>=0.80) | T=1e+06: 0502>=2.80 (6ehbl>=1.34)
+      lam_B=0.10 Mpc (IIa 99%<=1.00 fG) | T=1e+04: 0502>=0.35 (6ehbl>=0.14) | T=5e+04: 0502>=0.66 (6ehbl>=0.25) | T=1e+05: 0502>=0.83 (6ehbl>=0.32) | T=1e+06: 0502>=1.26 (6ehbl>=0.51)
+      lam_B=1.00 Mpc (IIa 99%<=0.89 fG) | T=1e+04: 0502>=0.30 (6ehbl>=0.10) | T=5e+04: 0502>=0.57 (6ehbl>=0.18) | T=1e+05: 0502>=0.71 (6ehbl>=0.23) | T=1e+06: 0502>=1.09 (6ehbl>=0.36)
+      [Branch A (Mrk501 PSF-disputed)] compatible grid pts=18 (at T=1e6 yr: 0) | best: B=0.40 fG, lB=0.10 Mpc, T=1e+04 yr (chi2_pos=3.12, 0502=-0.2, IIa=0.59, IIb=0.00)
+        Surviving span: B in [0.30, 1.50] fG (correlated with lam_B, T), max T_act=1e+05 yr
+          B=0.40 fG, lB=0.10 Mpc, T=1e+04 yr | sum+=3.12 | 0502= -0.2 | IIa=0.59 (s=0.85) | IIb=0.00
+          B=0.85 fG, lB=0.01 Mpc, T=1e+04 yr | sum+=3.29 | 0502= -1.1 | IIa=0.93 (s=0.85) | IIb=0.00
+          B=0.40 fG, lB=1.00 Mpc, T=1e+04 yr | sum+=4.00 | 0502= -2.6 | IIa=1.04 (s=0.83) | IIb=0.00
+          B=1.00 fG, lB=0.01 Mpc, T=1e+04 yr | sum+=4.53 | 0502= -3.8 | IIa=1.79 (s=0.81) | IIb=0.00
+          B=0.50 fG, lB=0.10 Mpc, T=1e+04 yr | sum+=4.67 | 0502= -3.7 | IIa=1.55 (s=0.82) | IIb=0.00
+      [Branch B (+Mrk501 nominal IRF)] compatible grid pts= 4 (at T=1e6 yr: 0) | best: B=1.50 fG, lB=0.01 Mpc, T=5e+04 yr (chi2_pos=6.87, 0502=+0.2, IIa=4.28, IIb=0.00)
+        Surviving span: B in [0.70, 1.50] fG (correlated with lam_B, T), max T_act=1e+05 yr
+          B=1.50 fG, lB=0.01 Mpc, T=5e+04 yr | sum+=6.87 | 0502= +0.2 | IIa=4.28 (s=0.92) | IIb=0.00
+          B=0.70 fG, lB=0.10 Mpc, T=5e+04 yr | sum+=8.41 | 0502= +1.4 | IIa=3.30 (s=0.93) | IIb=1.25
+          B=0.85 fG, lB=0.10 Mpc, T=5e+04 yr | sum+=9.42 | 0502= -2.1 | IIa=5.09 (s=0.92) | IIb=1.37
+          B=0.85 fG, lB=0.10 Mpc, T=1e+05 yr | sum+=11.03 | 0502= +2.2 | IIa=5.02 (s=0.96) | IIb=1.37
+
+    --- TopHat 1d (r68 PSF) ---
+      lam_B=0.01 Mpc (IIa 99%<=1.92 fG) | T=1e+04: 0502>=0.71 (6ehbl>=0.30) | T=5e+04: 0502>=1.37 (6ehbl>=0.60) | T=1e+05: 0502>=1.78 (6ehbl>=0.72) | T=1e+06: 0502>=2.89 (6ehbl>=0.93)
+      lam_B=0.10 Mpc (IIa 99%<=1.00 fG) | T=1e+04: 0502>=0.35 (6ehbl>=0.14) | T=5e+04: 0502>=0.67 (6ehbl>=0.24) | T=1e+05: 0502>=0.86 (6ehbl>=0.28) | T=1e+06: 0502>=1.25 (6ehbl>=0.36)
+      lam_B=1.00 Mpc (IIa 99%<=0.89 fG) | T=1e+04: 0502>=0.30 (6ehbl>=0.10) | T=5e+04: 0502>=0.58 (6ehbl>=0.17) | T=1e+05: 0502>=0.73 (6ehbl>=0.20) | T=1e+06: 0502>=1.08 (6ehbl>=0.26)
+      [Branch A (Mrk501 PSF-disputed)] compatible grid pts=17 (at T=1e6 yr: 0) | best: B=0.40 fG, lB=0.10 Mpc, T=1e+04 yr (chi2_pos=2.99, 0502=-0.2, IIa=0.59, IIb=0.00)
+        Surviving span: B in [0.30, 1.50] fG (correlated with lam_B, T), max T_act=1e+05 yr
+          B=0.40 fG, lB=0.10 Mpc, T=1e+04 yr | sum+=2.99 | 0502= -0.2 | IIa=0.59 (s=0.85) | IIb=0.00
+          B=0.85 fG, lB=0.01 Mpc, T=1e+04 yr | sum+=3.16 | 0502= -1.1 | IIa=0.93 (s=0.85) | IIb=0.00
+          B=0.40 fG, lB=1.00 Mpc, T=1e+04 yr | sum+=3.81 | 0502= -2.6 | IIa=1.04 (s=0.83) | IIb=0.00
+          B=1.00 fG, lB=0.01 Mpc, T=1e+04 yr | sum+=4.40 | 0502= -3.8 | IIa=1.79 (s=0.81) | IIb=0.00
+          B=0.50 fG, lB=0.10 Mpc, T=1e+04 yr | sum+=4.47 | 0502= -3.7 | IIa=1.55 (s=0.82) | IIb=0.00
+      [Branch B (+Mrk501 nominal IRF)] compatible grid pts= 3 (at T=1e6 yr: 0) | best: B=1.50 fG, lB=0.01 Mpc, T=5e+04 yr (chi2_pos=6.37, 0502=+0.5, IIa=4.28, IIb=0.00)
+        Surviving span: B in [0.70, 1.50] fG (correlated with lam_B, T), max T_act=5e+04 yr
+          B=1.50 fG, lB=0.01 Mpc, T=5e+04 yr | sum+=6.37 | 0502= +0.5 | IIa=4.28 (s=0.92) | IIb=0.00
+          B=0.70 fG, lB=0.10 Mpc, T=5e+04 yr | sum+=7.97 | 0502= +1.6 | IIa=3.30 (s=0.93) | IIb=1.25
+          B=0.85 fG, lB=0.10 Mpc, T=5e+04 yr | sum+=8.70 | 0502= -1.8 | IIa=5.09 (s=0.92) | IIb=1.37
+
+    --- TopHat 5d (r68 PSF) ---
+      lam_B=0.01 Mpc (IIa 99%<=1.92 fG) | T=1e+04: 0502>=0.75 (6ehbl>=0.31) | T=5e+04: 0502>=1.72 (6ehbl>=0.66) | T=1e+05: 0502>=2.42 (6ehbl>=0.90) | T=1e+06: 0502>=5.00 (6ehbl>=2.12)
+      lam_B=0.10 Mpc (IIa 99%<=1.00 fG) | T=1e+04: 0502>=0.36 (6ehbl>=0.14) | T=5e+04: 0502>=0.82 (6ehbl>=0.26) | T=1e+05: 0502>=1.19 (6ehbl>=0.35) | T=1e+06: 0502>=3.77 (6ehbl>=0.76)
+      lam_B=1.00 Mpc (IIa 99%<=0.89 fG) | T=1e+04: 0502>=0.31 (6ehbl>=0.10) | T=5e+04: 0502>=0.70 (6ehbl>=0.19) | T=1e+05: 0502>=1.01 (6ehbl>=0.25) | T=1e+06: 0502>=3.23 (6ehbl>=0.51)
+      [Branch A (Mrk501 PSF-disputed)] compatible grid pts=13 (at T=1e6 yr: 0) | best: B=0.85 fG, lB=0.01 Mpc, T=1e+04 yr (chi2_pos=2.87, 0502=-0.1, IIa=0.93, IIb=0.00)
+        Surviving span: B in [0.40, 1.50] fG (correlated with lam_B, T), max T_act=5e+04 yr
+          B=0.85 fG, lB=0.01 Mpc, T=1e+04 yr | sum+=2.87 | 0502= -0.1 | IIa=0.93 (s=0.85) | IIb=0.00
+          B=0.40 fG, lB=0.10 Mpc, T=1e+04 yr | sum+=3.45 | 0502= +0.7 | IIa=0.59 (s=0.85) | IIb=0.00
+          B=0.40 fG, lB=1.00 Mpc, T=1e+04 yr | sum+=3.55 | 0502= -1.9 | IIa=1.04 (s=0.83) | IIb=0.00
+          B=1.00 fG, lB=0.01 Mpc, T=1e+04 yr | sum+=4.11 | 0502= -3.1 | IIa=1.79 (s=0.81) | IIb=0.00
+          B=0.50 fG, lB=0.10 Mpc, T=1e+04 yr | sum+=4.14 | 0502= -3.0 | IIa=1.55 (s=0.82) | IIb=0.00
+      [Branch B (+Mrk501 nominal IRF)] compatible grid pts= 1 (at T=1e6 yr: 0) | best: B=0.85 fG, lB=0.10 Mpc, T=5e+04 yr (chi2_pos=9.88, 0502=+1.9, IIa=5.09, IIb=1.37)
+        Surviving span: B in [0.85, 0.85] fG (correlated with lam_B, T), max T_act=5e+04 yr
+          B=0.85 fG, lB=0.10 Mpc, T=5e+04 yr | sum+=9.88 | 0502= +1.9 | IIa=5.09 (s=0.92) | IIb=1.37
+
+    --- Gauss FWHM=1d (on) ---
+      lam_B=0.01 Mpc (IIa 99%<=1.92 fG) | T=1e+04: 0502>=0.59 (6ehbl>=0.27) | T=5e+04: 0502>=0.97 (6ehbl>=0.45) | T=1e+05: 0502>=1.15 (6ehbl>=0.54) | T=1e+06: 0502>=1.52 (6ehbl>=0.70)
+      lam_B=0.10 Mpc (IIa 99%<=1.00 fG) | T=1e+04: 0502>=0.29 (6ehbl>=0.11) | T=5e+04: 0502>=0.46 (6ehbl>=0.18) | T=1e+05: 0502>=0.54 (6ehbl>=0.21) | T=1e+06: 0502>=0.68 (6ehbl>=0.27)
+      lam_B=1.00 Mpc (IIa 99%<=0.89 fG) | T=1e+04: 0502>=0.25 (6ehbl>=0.10) | T=5e+04: 0502>=0.39 (6ehbl>=0.15) | T=1e+05: 0502>=0.45 (6ehbl>=0.16) | T=1e+06: 0502>=0.57 (6ehbl>=0.19)
+      [Branch A (Mrk501 PSF-disputed)] compatible grid pts=32 (at T=1e6 yr: 4) | best: B=0.70 fG, lB=0.01 Mpc, T=1e+04 yr (chi2_pos=2.69, 0502=-1.1, IIa=0.32, IIb=0.00)
+        Surviving span: B in [0.30, 1.50] fG (correlated with lam_B, T), max T_act=1e+06 yr
+          B=0.70 fG, lB=0.01 Mpc, T=1e+04 yr | sum+=2.69 | 0502= -1.1 | IIa=0.32 (s=0.88) | IIb=0.00
+          B=0.30 fG, lB=1.00 Mpc, T=1e+04 yr | sum+=2.99 | 0502= -1.2 | IIa=0.25 (s=0.87) | IIb=0.00
+          B=0.40 fG, lB=0.10 Mpc, T=1e+04 yr | sum+=3.59 | 0502= -3.5 | IIa=0.59 (s=0.85) | IIb=0.00
+          B=0.85 fG, lB=0.01 Mpc, T=1e+04 yr | sum+=3.77 | 0502= -4.3 | IIa=0.93 (s=0.85) | IIb=0.00
+          B=0.30 fG, lB=0.10 Mpc, T=1e+04 yr | sum+=4.10 | 0502= +1.6 | IIa=0.16 (s=0.90) | IIb=0.00
+      [Branch B (+Mrk501 nominal IRF)] compatible grid pts=13 (at T=1e6 yr: 2) | best: B=1.00 fG, lB=0.01 Mpc, T=5e+04 yr (chi2_pos=5.46, 0502=+2.0, IIa=1.32, IIb=0.32)
+        Surviving span: B in [0.40, 1.50] fG (correlated with lam_B, T), max T_act=1e+06 yr
+          B=1.00 fG, lB=0.01 Mpc, T=5e+04 yr | sum+=5.46 | 0502= +2.0 | IIa=1.32 (s=0.95) | IIb=0.32
+          B=0.50 fG, lB=0.10 Mpc, T=5e+04 yr | sum+=5.82 | 0502= +1.1 | IIa=1.12 (s=0.95) | IIb=1.36
+          B=1.50 fG, lB=0.01 Mpc, T=1e+05 yr | sum+=6.61 | 0502= -3.4 | IIa=4.21 (s=0.96) | IIb=0.00
+          B=0.70 fG, lB=0.10 Mpc, T=1e+05 yr | sum+=7.15 | 0502= -2.7 | IIa=3.25 (s=0.97) | IIb=1.25
+          B=1.50 fG, lB=0.01 Mpc, T=5e+04 yr | sum+=7.21 | 0502= -5.1 | IIa=4.28 (s=0.92) | IIb=0.00
+
+    Source-dependent activity-age check (TopHat 1d r68: T_EHBL=1e4 yr, T_HBL/Mrk501=1e5 yr):
+      Compatible (B_0, lam_B) points = 10 (vs 3 for universal T_act)
+        B=0.85 fG, lB=0.01 Mpc | sum+=3.44 | 0502= -1.1 | IIa=0.60 | IIb=0.62
+        B=1.00 fG, lB=0.01 Mpc | sum+=4.23 | 0502= -3.8 | IIa=1.30 | IIb=0.32
+        B=0.40 fG, lB=0.10 Mpc | sum+=4.36 | 0502= -0.2 | IIa=0.30 | IIb=1.67
+        B=0.50 fG, lB=0.10 Mpc | sum+=5.37 | 0502= -3.7 | IIa=1.09 | IIb=1.36
+        B=0.40 fG, lB=1.00 Mpc | sum+=8.61 | 0502= -2.6 | IIa=0.65 | IIb=5.18
+        B=1.50 fG, lB=0.01 Mpc | sum+=8.63 | 0502= -3.3 | IIa=4.21 | IIb=0.00
+  [3F joint 3D fit completed in 41.6s]
+
+================================================================================
+ALL VERIFICATION ASSERTIONS PASSED! (Module 3: 123.0s | Total: 133.0s)
+================================================================================

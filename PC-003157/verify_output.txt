@@ -11,34 +11,66 @@ Max perpendicular Ampere residual of optimal state   = 4.44e-16
 Min_k chi_min(tau=1): beta=1.0 -> 1.00008, beta=1.5 -> 0.98284, beta=2.0 -> 0.94075, beta=5.0 -> 0.72519
 
 ==============================================================================
-SECTION 2: Theorem 2 — Chandran+2026 Eq.(3.21) Identity & Exact ERMHD Damping
+SECTION 2: Linear Conversion Lemma (Chandran+26 Eq. 3.21) & Howes+06 Eqs. (62)-(63)
 ==============================================================================
 Eq.(3.21) check (beta=0.5, k=1.0, tau=1.0): dH_321=-5.169408e-03, -2g*H=-5.169408e-03, rel_err=1.34e-15
 Eq.(3.21) check (beta=1.0, k=1.0, tau=1.0): dH_321=-1.878212e-02, -2g*H=-1.878212e-02, rel_err=7.39e-16
 Eq.(3.21) check (beta=2.0, k=1.2, tau=1.0): dH_321=-8.306113e-02, -2g*H=-8.306113e-02, rel_err=1.67e-16
 Eq.(3.21) check (beta=1.0, k=0.7, tau=2.0): dH_321=-5.332197e-03, -2g*H=-5.332197e-03, rel_err=1.30e-15
 Eq.(3.21) check (beta=5.0, k=1.5, tau=0.5): dH_321=-1.990081e-01, -2g*H=-1.990081e-01, rel_err=1.39e-16
+Howes et al. (2006) |Eq.(63)/Eq.(62)| vs kappa_e*k*rho_i (Z=1) max rel diff = 1.04e-15
 Benchmarks passed: Boldyrev+15 (beta=10, k=10: g/w=0.00241 vs 0.00250), KREHM eLD (beta=0.01, k=0.1: -w_i=1.035296e-03 vs 1.034095e-03)
-Exact arbitrary-beta ERMHD electron Landau+TTD rate at k_perp*rho_i = 8:
-  beta_i=0.20, tau=1.0: GK_exact=0.19763, ERMHD_closed=0.20827, ratio=0.9489
-  beta_i=0.50, tau=1.0: GK_exact=0.15588, ERMHD_closed=0.15921, ratio=0.9791
-  beta_i=1.00, tau=1.0: GK_exact=0.14505, ERMHD_closed=0.14624, ratio=0.9918
-  beta_i=2.00, tau=1.0: GK_exact=0.14656, ERMHD_closed=0.14635, ratio=1.0014
-  beta_i=5.00, tau=1.0: GK_exact=0.15654, ERMHD_closed=0.15356, ratio=1.0195
-  beta_i=1.00, tau=2.0: GK_exact=0.10399, ERMHD_closed=0.10577, ratio=0.9832
-  beta_i=1.00, tau=0.5: GK_exact=0.20567, ERMHD_closed=0.20541, ratio=1.0013
+Known Howes+06 Eqs.(62)-(63) ERMHD electron damping rate vs exact 2-species GK at k_perp*rho_i = 8:
+  beta_i=0.20, tau=1.0: GK_exact=0.19763, Howes06=0.20827, ratio=0.9489
+  beta_i=0.50, tau=1.0: GK_exact=0.15588, Howes06=0.15921, ratio=0.9791
+  beta_i=1.00, tau=1.0: GK_exact=0.14505, Howes06=0.14624, ratio=0.9918
+  beta_i=2.00, tau=1.0: GK_exact=0.14656, Howes06=0.14635, ratio=1.0014
+  beta_i=5.00, tau=1.0: GK_exact=0.15654, Howes06=0.15356, ratio=1.0195
+  beta_i=1.00, tau=2.0: GK_exact=0.10399, Howes06=0.10577, ratio=0.9832
+  beta_i=1.00, tau=0.5: GK_exact=0.20567, Howes06=0.20541, ratio=1.0013
 
 ==============================================================================
-SECTION 3: Theorem 3 — Exact Coupled (Pi_E, Pi_H) Transport & 3-Phase Diagram
+SECTION 3: Theorem 2 — Coupled Transport, Finite-A_e vs Asymptotics & Adkins+25
 ==============================================================================
 Exact cubic root u_opt = beta_tot^opt = 1.10277505, h(u_opt) = 1.66394419
   => beta_i^opt(tau=1) = 0.55139, (tau=2) = 0.73518, (tau=0.5) = 0.36759
-Exact kinetic lower-beta shift (tau=Z=1): beta_e^low,exist / beta_e^iso = 17.301 * c^2
-Exact pile-up / existence beta ratio    : beta_e^low,pile / beta_e^low,exist = 1.6045
-Exact min critical imbalance coeffs     : sig_min,exist = 0.3230*c*Z/sqrt(tau+Z), sig_min,pile = 0.4092*c*Z/sqrt(tau+Z)
+Leading large-A_e (sig_eps->0) asymptotic shift (tau=Z=1): beta_e^low,exist / beta_e^iso -> 17.301 * c^2
+Leading large-A_e (sig_eps->0) pile-up/exist ratio       : beta_e^low,pile / beta_e^low,exist -> 1.6045
+Leading large-A_e min-imbalance coeffs                   : sig_min,exist ~ 0.3230*c*Z/sqrt(tau+Z), sig_min,pile ~ 0.4092*c*Z/sqrt(tau+Z)
+Equal-tau_nl invariance check (Pi_E damped to 4.8294e-02): max |sig/chi - sig_eps| = 1.39e-16
 Exact Bernoulli closed-form vs RK4 ODE max error (Phase I): 1.70e-05
 Phase II check (sig=0.38, d_chi/(8c g/w)=0.782 < 1): E^+_near / E^+_mid = 0.002 (< 1, absorbed!)
 Phase III check (sig=0.70, d_chi/(8c g/w)=1.765 > 1): E^+_near / E^+_mid = 2.164 (> 1, pile-up!)
+
+Low-beta_e Threshold Comparison [beta_e * (m_i/m_e), tau=Z=1]:
+  Columns: Leading large-A_e asym | Exact 2-stage transcendental | Exact KREHM | Exact 2-species GK
+  c  sig   iso |     Asym ex/pu (r) |   2st-ex ex/pu (r) |    KREHM ex/pu (r) |       GK ex/pu (r) | GK/iso
+1.0  0.8  1.56 |   27.0/ 43.4(1.60) |   13.3/ 26.4(1.98) |   17.5/ 32.4(1.85) |   18.0/ 34.5(1.91) |  11.54
+1.0  0.6  2.78 |   48.1/ 77.1(1.60) |   31.7/ 56.5(1.78) |   38.0/ 61.7(1.62) |   40.3/ 68.4(1.70) |  14.51
+1.5  0.8  1.56 |   60.8/ 97.6(1.60) |   29.9/ 59.4(1.98) |   35.7/ 70.1(1.96) |   38.0/ 80.4(2.12) |  24.32
+1.5  0.6  2.78 |  108.1/173.5(1.60) |   71.2/127.2(1.78) |   77.9/131.6(1.69) |   88.5/168.3(1.90) |  31.86
+2.0  0.8  1.56 |  108.1/173.5(1.60) |   53.2/105.6(1.98) |   60.9/121.4(1.99) |   68.3/163.8(2.40) |  43.69
+2.0  0.6  2.78 |  192.2/308.5(1.60) |  126.7/226.1(1.78) |  133.2/231.7(1.74) |  170.5/423.0(2.48) |  61.37
+Convergence of exact 2-stage transcendental root to leading large-A_e limit (c=1.0, tau=Z=1):
+  sig_eps=0.80: A_e^ex=   4.12, beta_ex/beta_iso= 8.514 (asym 17.301), beta_pu/beta_ex=1.9837 (asym 1.6045)
+  sig_eps=0.60: A_e^ex=   6.35, beta_ex/beta_iso=11.400 (asym 17.301), beta_pu/beta_ex=1.7848 (asym 1.6045)
+  sig_eps=0.30: A_e^ex=  14.44, beta_ex/beta_iso=14.746 (asym 17.301), beta_pu/beta_ex=1.6634 (asym 1.6045)
+  sig_eps=0.10: A_e^ex=  45.87, beta_ex/beta_iso=16.527 (asym 17.301), beta_pu/beta_ex=1.6204 (asym 1.6045)
+  sig_eps=0.03: A_e^ex= 155.43, beta_ex/beta_iso=17.077 (asym 17.301), beta_pu/beta_ex=1.6090 (asym 1.6045)
+
+Direct comparison with Adkins, Meyrand & Squire (2025, arXiv:2504.16177, Sec. III.3, Figs. 10-11):
+  Paper places sig_eps=0.8 intermediate regime at 1.0 <= beta_e*(m_i/m_e) <= 16.5 (barrier-like fluxes above 16.5).
+  Visual Fig. 11 high-beta_e plateau of H/W is approached near 16.5-33.3 (sig=0.8) and 67.2-135.5 (sig=0.6).
+  Pure LGS07 model disagrees: calibrated c=2.0 onset is 60.9 (KREHM) / 68.3 (GK) for sig=0.8 (~3.7-4.1x above 16.5);
+  even uncalibrated c=1.0 onset is 17.5 (KREHM) / 18.0 (GK), leaving all of [1.0, 16.5] in unblocked Phase I.
+
+Co-propagating KAW closure diagnostic at calibrated c=2.0 (tau=1, exact KREHM & GK):
+  alpha_co=0.0: KREHM onset beta_e*(m_i/m_e) = 60.85 (sig=0.8), 133.30 (sig=0.6) | high-beta_i sig_min=0.445, beta_i^up(sig=0.8)=1.70
+  alpha_co=0.1: KREHM onset beta_e*(m_i/m_e) = 14.31 (sig=0.8),  31.80 (sig=0.6) | high-beta_i sig_min=0.210, beta_i^up(sig=0.8)=3.71
+  alpha_co=0.3: KREHM onset beta_e*(m_i/m_e) =  5.68 (sig=0.8),  11.65 (sig=0.6) | high-beta_i sig_min=0.084, beta_i^up(sig=0.8)=>8.0
+  alpha_co=0.5: KREHM onset beta_e*(m_i/m_e) =  3.23 (sig=0.8),   6.10 (sig=0.6) | high-beta_i sig_min=0.043, beta_i^up(sig=0.8)=>8.0
+  alpha_co=1.0: KREHM onset beta_e*(m_i/m_e) =  1.43 (sig=0.8),   2.32 (sig=0.6) | high-beta_i sig_min=0.033, beta_i^up(sig=0.8)=>8.0
+  [Check] alpha_co=1.0 with isothermal v_ph(k): onset = 2.58 (sig=0.8, iso=1.56), 4.36 (sig=0.6, iso=2.78)
 
 Exact 2-Species GK Phase Boundaries (tau=1.0) & 2-Stage Analytical Master Formula (c=1.5):
 beta_i |   c=1.0 ex/pu |   c=1.5 ex/pu |   c=2.0 ex/pu | F_full  F_2st F_eOnl F_iOnl  I_ion
@@ -60,51 +92,53 @@ beta_i |   c=1.0 ex/pu |   c=1.5 ex/pu |   c=2.0 ex/pu | F_full  F_2st F_eOnl F_
 2-stage master formula max relative error across beta_i in [0.02, 3.0]: 8.29%
 Synergy verified at beta_i=3.0 (c=1.5): F_full=1.0000 (NO HB), while F_eOnly=2.06, F_iOnly=19.46!
 
-Direct comparison with Adkins et al. (2025, arXiv:2504.16177) Fig. 11 beta_scan (tau=1, c=1.0):
-  sig_eps=0.8: Adkins+24 iso=1.56 | Ours Phase I->II=18.0, Phase II->III=34.6 (shift=11.5x-22.2x) | Adkins+25 Fig.11 plateau~16.5-33.3
-  sig_eps=0.6: Adkins+24 iso=2.78 | Ours Phase I->II=40.3, Phase II->III=68.1 (shift=14.5x-24.5x) | Adkins+25 Fig.11 plateau~67.2-135.5
-
 Temperature-ratio tau dependence of closed HB domain (exact 2-species GK):
-  c=1.0, tau=0.5: sig_min=0.268 (ana=0.264, sig_c^LGS=0.501) at beta_i=0.35 | sig=0.8 ex:[0.0087,3.27] pu:[0.0167, 2.37]
-  c=1.0, tau=1.0: sig_min=0.232 (ana=0.228, sig_c^LGS=0.440) at beta_i=0.55 | sig=0.8 ex:[0.0098,4.39] pu:[0.0188, 3.30]
-  c=1.0, tau=2.0: sig_min=0.194 (ana=0.187, sig_c^LGS=0.373) at beta_i=0.68 | sig=0.8 ex:[0.0086,5.82] pu:[0.0163, 4.59]
-  c=1.0, tau=3.0: sig_min=0.172 (ana=0.162, sig_c^LGS=0.334) at beta_i=0.86 | sig=0.8 ex:[0.0071,6.50] pu:[0.0135, 5.19]
-  c=1.5, tau=0.5: sig_min=0.393 (ana=0.396, sig_c^LGS=0.681) at beta_i=0.28 | sig=0.8 ex:[0.0187,1.79] pu:[0.0410, 1.08]
-  c=1.5, tau=1.0: sig_min=0.340 (ana=0.343, sig_c^LGS=0.609) at beta_i=0.44 | sig=0.8 ex:[0.0207,2.51] pu:[0.0440, 1.90]
-  c=1.5, tau=2.0: sig_min=0.280 (ana=0.280, sig_c^LGS=0.520) at beta_i=0.68 | sig=0.8 ex:[0.0179,3.27] pu:[0.0368, 2.62]
-  c=1.5, tau=3.0: sig_min=0.247 (ana=0.242, sig_c^LGS=0.465) at beta_i=0.68 | sig=0.8 ex:[0.0148,3.73] pu:[0.0298, 3.05]
-  c=2.0, tau=0.5: sig_min=0.515 (ana=0.528, sig_c^LGS=0.814) at beta_i=0.22 | sig=0.8 ex:[0.0346,1.09] pu:[0.0941, 0.50]
-  c=2.0, tau=1.0: sig_min=0.445 (ana=0.457, sig_c^LGS=0.743) at beta_i=0.44 | sig=0.8 ex:[0.0372,1.68] pu:[0.0888, 1.19]
-  c=2.0, tau=2.0: sig_min=0.365 (ana=0.373, sig_c^LGS=0.644) at beta_i=0.55 | sig=0.8 ex:[0.0314,2.12] pu:[0.0695, 1.75]
-  c=2.0, tau=3.0: sig_min=0.322 (ana=0.323, sig_c^LGS=0.584) at beta_i=0.68 | sig=0.8 ex:[0.0257,2.58] pu:[0.0548, 2.09]
+  c=1.0, tau=0.5: sig_min=0.268 (2st=0.248, asym=0.264, sig_c^LGS=0.501) at beta_i=0.35 | sig=0.8 ex:[0.0087,3.27] pu:[0.0167, 2.37]
+  c=1.0, tau=1.0: sig_min=0.232 (2st=0.216, asym=0.228, sig_c^LGS=0.440) at beta_i=0.55 | sig=0.8 ex:[0.0098,4.39] pu:[0.0188, 3.30]
+  c=1.0, tau=2.0: sig_min=0.194 (2st=0.179, asym=0.187, sig_c^LGS=0.373) at beta_i=0.68 | sig=0.8 ex:[0.0086,5.82] pu:[0.0163, 4.59]
+  c=1.0, tau=3.0: sig_min=0.172 (2st=0.156, asym=0.162, sig_c^LGS=0.334) at beta_i=0.86 | sig=0.8 ex:[0.0071,6.50] pu:[0.0135, 5.19]
+  c=1.5, tau=0.5: sig_min=0.393 (2st=0.358, asym=0.396, sig_c^LGS=0.681) at beta_i=0.28 | sig=0.8 ex:[0.0187,1.79] pu:[0.0410, 1.08]
+  c=1.5, tau=1.0: sig_min=0.340 (2st=0.315, asym=0.343, sig_c^LGS=0.609) at beta_i=0.44 | sig=0.8 ex:[0.0207,2.51] pu:[0.0440, 1.90]
+  c=1.5, tau=2.0: sig_min=0.280 (2st=0.261, asym=0.280, sig_c^LGS=0.520) at beta_i=0.68 | sig=0.8 ex:[0.0179,3.27] pu:[0.0368, 2.62]
+  c=1.5, tau=3.0: sig_min=0.247 (2st=0.229, asym=0.242, sig_c^LGS=0.465) at beta_i=0.68 | sig=0.8 ex:[0.0148,3.73] pu:[0.0298, 3.05]
+  c=2.0, tau=0.5: sig_min=0.515 (2st=0.459, asym=0.528, sig_c^LGS=0.814) at beta_i=0.22 | sig=0.8 ex:[0.0346,1.09] pu:[0.0941, 0.50]
+  c=2.0, tau=1.0: sig_min=0.445 (2st=0.406, asym=0.457, sig_c^LGS=0.743) at beta_i=0.44 | sig=0.8 ex:[0.0372,1.68] pu:[0.0888, 1.19]
+  c=2.0, tau=2.0: sig_min=0.365 (2st=0.340, asym=0.373, sig_c^LGS=0.644) at beta_i=0.55 | sig=0.8 ex:[0.0314,2.12] pu:[0.0695, 1.75]
+  c=2.0, tau=3.0: sig_min=0.322 (2st=0.298, asym=0.323, sig_c^LGS=0.584) at beta_i=0.68 | sig=0.8 ex:[0.0257,2.58] pu:[0.0548, 2.09]
 
 ==============================================================================
-SECTION 4: Proposition 4 — Transition-Range Energy Drop E_TK & High-Freq Break k_perp,2
+SECTION 4: Proposition 3 — Transition-Range Energy Drop R_TK & High-Freq Break k_perp,2
 ==============================================================================
-  |sigma_c|=0.70: E_TK = 0.30, k2/k1(aT=3.50->4.03) = 2.58 -> 2.08 (drop = 19.1%), net |sig_c| exp(aT=4.03) = -0.173
-  |sigma_c|=0.75: E_TK = 0.25, k2/k1(aT=3.50->4.03) = 2.89 -> 2.28 (drop = 21.2%), net |sig_c| exp(aT=4.03) = -0.173
-  |sigma_c|=0.80: E_TK = 0.20, k2/k1(aT=3.50->4.03) = 3.32 -> 2.53 (drop = 23.6%), net |sig_c| exp(aT=4.03) = -0.173
-  |sigma_c|=0.85: E_TK = 0.15, k2/k1(aT=3.50->4.03) = 3.94 -> 2.90 (drop = 26.5%), net |sig_c| exp(aT=4.03) = -0.173
-  |sigma_c|=0.90: E_TK = 0.10, k2/k1(aT=3.50->4.03) = 4.98 -> 3.48 (drop = 30.2%), net |sig_c| exp(aT=4.03) = -0.173
+  [alpha_- = 5/3] (using McIntyre+2025 Fig. 6a visually digitized alpha_T: 3.50 -> 4.03):
+    |sigma_c|=0.70: R_TK = 0.30, k2/k1 = 2.58 -> 2.08 (drop = 19.1%), net |sig_c| exp(aT=4.03) = -0.173
+    |sigma_c|=0.75: R_TK = 0.25, k2/k1 = 2.89 -> 2.28 (drop = 21.2%), net |sig_c| exp(aT=4.03) = -0.173
+    |sigma_c|=0.80: R_TK = 0.20, k2/k1 = 3.32 -> 2.53 (drop = 23.6%), net |sig_c| exp(aT=4.03) = -0.173
+    |sigma_c|=0.85: R_TK = 0.15, k2/k1 = 3.94 -> 2.90 (drop = 26.5%), net |sig_c| exp(aT=4.03) = -0.173
+    |sigma_c|=0.90: R_TK = 0.10, k2/k1 = 4.98 -> 3.48 (drop = 30.2%), net |sig_c| exp(aT=4.03) = -0.173
+  [alpha_- = 3/2] (using McIntyre+2025 Fig. 6a visually digitized alpha_T: 3.50 -> 4.03):
+    |sigma_c|=0.70: R_TK = 0.30, k2/k1 = 2.38 -> 1.98 (drop = 16.6%), net |sig_c| exp(aT=4.03) = -0.145
+    |sigma_c|=0.75: R_TK = 0.25, k2/k1 = 2.65 -> 2.16 (drop = 18.4%), net |sig_c| exp(aT=4.03) = -0.145
+    |sigma_c|=0.80: R_TK = 0.20, k2/k1 = 3.00 -> 2.38 (drop = 20.6%), net |sig_c| exp(aT=4.03) = -0.145
+    |sigma_c|=0.85: R_TK = 0.15, k2/k1 = 3.51 -> 2.70 (drop = 23.1%), net |sig_c| exp(aT=4.03) = -0.145
+    |sigma_c|=0.90: R_TK = 0.10, k2/k1 = 4.36 -> 3.20 (drop = 26.5%), net |sig_c| exp(aT=4.03) = -0.145
 
 ==============================================================================
-SECTION 5: Proposition 5 — Shear-Suppressed Tearing & Multi-Spacecraft Benchmarks
+SECTION 5: Proposition 4 — Shear-Suppressed Tearing Bounds & Spacecraft Checks
 ==============================================================================
-Shear-suppressed reconnection ceiling beta_e^rec(|sigma_c|, tau) / beta_e^rec,0:
-  |sigma_c|=0.00 -> tau=0.5: S=1.000, beta_ratio=1.0000 | tau=1.0: S=1.000, beta_ratio=1.0000 | tau=2.0: S=1.000, beta_ratio=1.0000
-  |sigma_c|=0.40 -> tau=0.5: S=0.936, beta_ratio=0.8762 | tau=1.0: S=0.917, beta_ratio=0.8400 | tau=2.0: S=0.880, beta_ratio=0.7740
-  |sigma_c|=0.70 -> tau=0.5: S=0.769, beta_ratio=0.5915 | tau=1.0: S=0.714, beta_ratio=0.5100 | tau=2.0: S=0.625, beta_ratio=0.3904
-  |sigma_c|=0.85 -> tau=0.5: S=0.597, beta_ratio=0.3570 | tau=1.0: S=0.527, beta_ratio=0.2775 | tau=2.0: S=0.426, beta_ratio=0.1815
-  |sigma_c|=0.95 -> tau=0.5: S=0.377, beta_ratio=0.1422 | tau=1.0: S=0.312, beta_ratio=0.0975 | tau=2.0: S=0.232, beta_ratio=0.0540
+Shear-suppressed reconnection ceilings beta_e^rec(|sigma_c|, tau) / beta_e^rec(0, tau):
+  Case A: fixed/subdominant lifetime tau_sheet ~ tau_nl^- -> [S_shear^max]^2
+  Case B: imbalanced dominant lifetime tau_sheet ~ tau_nl^+ ~ tau_nl^-/(1-r_A) -> [1 + r_A^min * tau]^(-2)
+  |sigma_c|=0.00 (r_A^min=0.000) -> tau=0.5: A=1.0000, B=1.0000 | tau=1.0: A=1.0000, B=1.0000 | tau=2.0: A=1.0000, B=1.0000
+  |sigma_c|=0.40 (r_A^min=0.044) -> tau=0.5: A=0.8762, B=0.9578 | tau=1.0: A=0.8400, B=0.9183 | tau=2.0: A=0.7740, B=0.8461
+  |sigma_c|=0.70 (r_A^min=0.167) -> tau=0.5: A=0.5915, B=0.8520 | tau=1.0: A=0.5100, B=0.7346 | tau=2.0: A=0.3904, B=0.5623
+  |sigma_c|=0.85 (r_A^min=0.310) -> tau=0.5: A=0.3570, B=0.7496 | tau=1.0: A=0.2775, B=0.5828 | tau=2.0: A=0.1815, B=0.3811
+  |sigma_c|=0.95 (r_A^min=0.524) -> tau=0.5: A=0.1422, B=0.6278 | tau=1.0: A=0.0975, B=0.4305 | tau=2.0: A=0.0540, B=0.2384
 
-Vech et al. (2018, arXiv:1803.00065) Table 1 covariance check (T_e/T_p ~ beta_i^{-0.317}):
-  Bare tearing lam_D0/d_i ~ beta_i^+0.152; shear-modified (r_A=0.5) lam_D/d_i ~ beta_i^+0.110
-  Predicted f_b/f_L slopes vs Vech+18 Table 1:
-    f_b/f_rho_i : pred=+0.390 (obs +0.377)
-    f_b/f_d_i   : pred=-0.110 (obs -0.107)
-    f_b/f_rho_s : pred=+0.231 (obs +0.219)
-    f_b/f_lam_D0: pred=+0.042 (obs +0.046; low-r_A steep subset: -0.0002)
-    f_b/f_c     : pred=+0.104 (obs +0.099)
+Vech et al. (2018, arXiv:1803.00065) Table 1 covariance check retaining Mallet+2025 sqrt(1+tau) prefactor:
+  Vech+18 tau-stripped lam_D_vech/d_i ~ beta_i^+0.152 (obs f_b/f_lamD full=+0.046, steep subset=-0.0002)
+    r_A=0.00: lam_D(r_A,tau)/d_i ~ beta_i^+0.184 => predicted f_b/f_lamD_vech slope = -0.032
+    r_A=0.50: lam_D(r_A,tau)/d_i ~ beta_i^+0.142 => predicted f_b/f_lamD_vech slope = +0.010
+    r_A=0.95: lam_D(r_A,tau)/d_i ~ beta_i^+0.122 => predicted f_b/f_lamD_vech slope = +0.030
 
 Bruno & Trenchi (2014, arXiv:1404.2191) Table 1 (8 fast-wind intervals, 0.42-5.3 au):
   beta_p range = [0.63, 1.29] (all inside HB beta_i window!)
@@ -113,5 +147,5 @@ Bruno & Trenchi (2014, arXiv:1404.2191) Table 1 (8 fast-wind intervals, 0.42-5.3
   Dissipation-range slope DR: inner/1au (0.56-1.4 au, high |sig_c|): -3.17 to -3.72 -> outer (3.2-5.3 au, decayed |sig_c|): -2.59
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 47.44 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 66.05 s.
 ==============================================================================

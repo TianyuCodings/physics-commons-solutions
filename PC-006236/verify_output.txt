@@ -2,7 +2,7 @@
 PART A: WEAK-FIELD KERR BLACK HOLE NLO O(G^7) ENERGY ABSORPTION
 ==============================================================================
 
-[A.1] Leading-Order O(G^6) Kerr Absorption Benchmark (2611.31377 Eq. (38))
+[A.1] Leading-Order O(G^6) Kerr Absorption Benchmark (2611.31377 Eq. (88))
   gamma=1.5, chi=0.70, s=(+0.00,+0.00,+1.00): WEFT=-9.6706505374, ref=-9.6706505374, rel=7.53e-15
   gamma=2.2, chi=0.85, s=(+0.41,-0.57,+0.71): WEFT=-49.5798079616, ref=-49.5798079616, rel=7.17e-15
   -> PASS (max rel_err < 1e-13)
@@ -13,24 +13,32 @@ PART A: WEAK-FIELD KERR BLACK HOLE NLO O(G^7) ENERGY ABSORPTION
   [Marck] g=2.2, chi=0.85, s=(+0.50,+0.50,+0.71): num=-525.8686070092, ana=-525.8686070163, rel=1.35e-11
   [Isotropic g=1.5, chi=0.7] traj=-170.264737, spin=+1.617079, curv+boost=+39.874719
     SUM=-128.7729389405, FULL=-128.7729471838, analytic=-128.7729299331 (rel=1.34e-07)
-  -> PASS (Marck rel_err < 1e-9, isotropic gauge-invariance & 3-way split rel_err < 1e-6)
+  -> PASS (Marck rel_err < 1e-8, isotropic gauge-invariance & 3-way split rel_err < 1e-6)
 
-[A.3] Exact LO Transverse Absorptive Impulse Delta p_{1,abs}^{(6)} . b_hat
+[A.3] LO Transverse Absorptive Impulse Delta p_{1,abs}^{(6)} . b_hat
   g=1.5, chi=0.70: dp.b_hat num=-0.2635161872, ana=-0.2635161872 (rel=8.43e-15) | u2.dp=+0.00e+00, dp.L=+2.25e+01
   g=2.2, chi=0.85: dp.b_hat num=+0.7081529268, ana=+0.7081529268 (rel=3.61e-15) | u2.dp=-4.26e-14, dp.L=-9.83e+01
   -> PASS (transverse impulse & u_2.Delta p_abs = 0 verified to < 1e-12)
 
-[A.4] Spin-Even F_{6,2}^{(even)} & Parity-Violating Artifact in 2411.03382 Eq. (84)
-  Schwarzschild chi->0 (g=1.5): WEFT=83.2138736984, exact=83.2138698120, rel=4.67e-08
-  Aligned (g=1.5, chi=0.50): WEFT=187.9848326891, 2411.03382=187.9848326891, rel=7.71e-15
-  Aligned (g=2.5, chi=0.85): WEFT=5235.6413755030, 2411.03382=5235.6413755030, rel=7.12e-15
-  Parity check (g=1.5, chi=0.7): F(+nv)=359.6938320540, F(-nv)=359.6938320540, |diff|=0.00e+00
-  (2411.03382 spurious tail-contact couplings c_51=+11.49, c_53=-5.70 break nv -> -nv parity!)
-  -> PASS (F_{6,2}^{(even)} verified to < 1e-13; parity artifact diagnosed)
+[A.4] Spin-Even F_{6,2}^{(even)} & Generic-Spin Comparison with arXiv:2411.03382v2 Eq. (86)
+  Exact identities verified (< 1e-14): odd_m(beta^{(6)}) = pi*beta^{(5)},
+    c_{5,1} = (2pi/chi)*c_{4,2}, c_{5,3} = (2pi/chi)*(c_{4,1}+c_{4,2}), (w.a)^2 + xi*z = (a*om)^2.
+  gamma    chi          (nb, nv, nL) |          WEFT     Eq86(0,0)  rel(0,0) |   Eq86(paper)   paper-WEFT  rel_diff
+   1.50 0.0001   (+0.00,+0.00,+1.00) |    +83.213874    +83.213874  7.51e-15 |    +83.213874    +0.000000 7.514e-15
+   1.50 0.5000   (+0.00,+0.00,+1.00) |   +187.984833   +187.984833  7.56e-15 |   +187.984833    +0.000000 7.560e-15
+   1.50 0.7000   (+0.41,-0.57,+0.71) |   +359.693832   +359.693832  7.43e-15 |   +552.518420  +192.824588 5.361e-01
+   1.50 0.7000   (-0.41,+0.57,+0.71) |   +359.693832   +359.693832  7.43e-15 |   +166.869244  -192.824588 5.361e-01
+   2.20 0.8500   (+0.50,+0.50,+0.71) |  +4134.862553  +4134.862553  7.92e-15 |  +1733.061813 -2401.800740 5.809e-01
+   1.20 0.3500   (+0.20,+0.90,-0.39) |    +31.543561    +31.543561  8.11e-15 |    +16.003672   -15.539889 4.926e-01
+   2.50 0.9200   (-0.60,+0.30,+0.74) |  +6709.574739  +6709.574739  6.78e-15 |  +3593.464480 -3116.110259 4.644e-01
+  At chi=0.70 (Eq. (28)): c_{5,1} = +45.964456 i, c_{5,3} = +74.831809 i
+  Spatial-parity pair (g=1.5, chi=0.7): |WEFT(P)-WEFT|=0.00e+00,
+    Eq86(paper) flips by +385.649176 (i.e. +/-53.61% P-violation!).
+  -> PASS (Eq. (86) with c_{5,1}=c_{5,3}=0 reproduces WEFT to < 1e-13 at all generic spins)
 
-[A.5] Spin-Odd F_{6,2}^{(odd)} via Exact 1PM Schwarzschild Teukolsky Perturbation Theory
-  R_1^up(x) ODE residual=2.09e-15 | tail cancel (2 Re[R1/R0]-2/x+2pi at x=1e-4)=+2.00e-04
-  0PM generic-spin match rel_err=1.90e-12 | contour-tilt invariance (eta=0.35 vs 0.45): max rel_diff=2.67e-09
+[A.5] Spin-Odd F_{6,2}^{(odd)} via 1PM Schwarzschild Teukolsky Perturbation Theory
+  R_1^up(x) ODE residual=1.35e-15 | tail cancel (2 Re[R1/R0]-2/x+2pi at x=1e-4)=+2.00e-04
+  0PM generic-spin match rel_err=1.89e-12 | contour-tilt invariance (eta=0.35 vs 0.45): max rel_diff=5.92e-09
   Newtonian/1PN check (all 5 spin structures: D1, D30, D3L, D3b, D3bv):
     1PN extracted: ['-43.88569', '-206.01882', '+118.24741', '+181.63785', '-53.01467']
     1PN exact    : ['-43.88571', '-206.01905', '+118.24762', '+181.63810', '-53.01438'] (max rel_err=5.62e-06)
@@ -39,8 +47,8 @@ PART A: WEAK-FIELD KERR BLACK HOLE NLO O(G^7) ENERGY ABSORPTION
    1.05 |   -151.4380   -490.4705    +89.3029   +480.7664   -147.5053 |   -401.1676   -144.5605   -382.3535
    1.20 |   -104.6906   -463.8772   +243.4323   +411.3200   -110.3819 |   -220.4449    -83.7889   -172.9576
    1.50 |   -196.1748  -1051.3575   +721.8975   +884.1279   -182.4268 |   -329.4600   -113.7128   -183.8811
-   2.00 |   -586.8205  -3493.3017  +2661.3632  +2880.6881   -374.1397 |   -831.9384   -233.0819   -318.9029
-   2.50 |  -1412.7629  -8806.0124  +6954.5407  +7272.8567   -576.4158 |  -1851.4716   -433.9810   -552.2286
+   2.00 |   -586.8205  -3493.3017  +2661.3632  +2880.6881   -374.1396 |   -831.9384   -233.0819   -318.9029
+   2.50 |  -1412.7629  -8806.0124  +6954.5419  +7272.8536   -576.4145 |  -1851.4705   -433.9810   -552.2286
   -> PASS (All Part A checks passed!)
 
 ==============================================================================
@@ -66,42 +74,66 @@ PART B: VISCOUS NEUTRON STAR NEAR-f-MODE MATCHING & HYPERBOLIC ENERGY
   MPA1         1.624 s   1.66e+12 s    3.797e+04        0.9431       0.9473    0.8351
   -> PASS (All 4 EOSs matched to 4PM EFT within 0.25%; critical coupling 1-|S|^2=1 verified)
 
-[B.4] Relativistic Hyperbolic Scattering Energy Deposition (Delta E_heat & Delta E_{GW,f})
+[B.4] Relativistic Hyperbolic Scattering Energy Deposition & Straight-Line Validity Analysis
+  1PM two-body spectrum error check (Newtonian g=1.005, u=5): alpha_m2=+1529.71, alpha_m1=+1528.19 (ratio=0.9990)
+  SLy4 1.4 Msun self-field Sommerfeld floor at f-mode: 2*pi*G*m1*om_f = +0.5268 (4PM Im[Sigma_R]-1 = +0.7606)
 
-  SLy4 Cold Shear (T_inf = 1.0e5 K) [T_inf = 1.000e+05 K]:
-    b/R   gam | dE_heat(Msun)  dE_low(Msun)  heat/low | dE_GW_f(Msun)  res/heat  BR_heat
-    100  1.05 |   1.52335e-19   1.52217e-19    1.0008 |   1.72350e-25   0.00000  0.13202
-     20  1.05 |   1.21288e-14   1.18920e-14    1.0199 |   9.60829e-18   0.00000  0.13202
-     10  1.05 |   1.65727e-12   1.52217e-12    1.0888 |   3.50268e-14   0.00070  0.13202
-      5  1.05 |   7.09611e-09   1.94838e-10   36.4205 |   4.47248e-08   0.95680  0.13202
-     10  1.20 |   2.29962e-10   5.35008e-12   42.9829 |   1.45853e-09   0.96328  0.13202
-     10  1.50 |   1.47982e-08   2.33370e-11  634.1097 |   9.70011e-08   0.99798  0.13202
-      5  1.50 |   3.36507e-06   2.98714e-09 1126.5176 |   2.21459e-05   1.00045  0.13202
+  [B.4a] VALIDATED Weak-Deflection Straight-Line Tables (SLy4, 1.4+1.4 Msun; chi_1PM <= 0.11 rad; d1_orb <= 23% shear, <= 29% bulk):
 
-  SLy4 Critical Shear (T_inf = T_crit) [T_inf = 3.900e+04 K]:
-    b/R   gam | dE_heat(Msun)  dE_low(Msun)  heat/low | dE_GW_f(Msun)  res/heat  BR_heat
-    100  1.05 |   1.00156e-18   1.00078e-18    1.0008 |   1.72350e-25   0.00000  0.50000
-     20  1.05 |   7.97429e-14   7.81862e-14    1.0199 |   9.60829e-18   0.00000  0.50000
-     10  1.05 |   1.08928e-11   1.00078e-11    1.0884 |   3.18124e-14   0.00040  0.50000
-      5  1.05 |   2.77277e-08   1.28100e-09   21.6453 |   2.57980e-08   0.92739  0.50000
-     10  1.20 |   8.94409e-10   3.51751e-11   25.4273 |   8.41020e-10   0.93801  0.50000
-     10  1.50 |   5.61250e-08   1.53434e-10  365.7926 |   5.58322e-08   0.99658  0.50000
-      5  1.50 |   1.27395e-05   1.96395e-08  648.6648 |   1.27611e-05   1.00086  0.50000
+  SLy4 Cold Shear (T_inf = 1.0e5 K) [T_inf = 1.000e+05 K, BR_heat = 0.13202]:
+    b/R  gam chi1PM    u_f | dE_heat(Msun)  dE_low(Msun) heat/low | dE_GW_f(Msun) res/heat |  d1_orb  d1_tot
+    500 1.05 0.0168 741.44 |   1.94844e-24   1.94838e-24    1.000 |   3.47262e-33  0.00000 |  +0.065  +0.065
+    200 1.05 0.0420 296.58 |   1.18943e-21   1.18920e-21    1.000 |   8.32699e-29  0.00000 |  +0.162  +0.162
+     50 1.20 0.0633  35.79 |   6.93538e-17   6.84810e-17    1.013 |   2.29019e-20  0.00000 |  +0.226  +0.226
+     50 1.50 0.0442  21.23 |   3.09156e-16   2.98714e-16    1.035 |   8.21890e-19  0.00000 |  +0.153  +0.153
+     50 2.00 0.0404  13.70 |   1.73908e-15   1.59570e-15    1.090 |   5.88643e-17  0.00240 |  +0.147  +0.148
+     50 3.00 0.0425   8.39 |   1.04116e-13   1.42821e-14    7.290 |   5.64638e-13  0.81963 |  +0.091  +0.522
+     30 2.00 0.0673   8.22 |   5.36231e-13   5.70022e-14    9.407 |   3.03736e-12  0.85697 |  +0.167  +0.618
+     30 3.00 0.0708   5.04 |   1.49623e-10   5.10192e-13  293.268 |   9.77389e-10  0.99433 |  +0.090  +0.614
+     20 2.00 0.1009   5.48 |   1.96812e-10   9.73936e-13  202.079 |   1.28234e-09  0.99154 |  +0.165  +0.687
+     20 3.00 0.1061   3.36 |   8.46937e-09   8.71710e-12  971.581 |   5.56059e-08  0.99943 |  +0.102  +0.628
 
-  SLy4 Hot Mod-Urca Bulk (T_inf = 1e10K) [T_inf = 1.000e+10 K]:
-    b/R   gam | dE_heat(Msun)  dE_low(Msun)  heat/low | dE_GW_f(Msun)  res/heat  BR_heat
-    100  1.05 |   1.11648e-28   0.00000e+00       nan |   1.72350e-25   0.00000 2.88e-07
-     20  1.05 |   2.26376e-22   0.00000e+00       nan |   9.60829e-18   0.00000 2.88e-07
-     10  1.05 |   1.34973e-19   0.00000e+00       nan |   3.61799e-14   0.01864 2.88e-07
-      5  1.05 |   1.49353e-14   0.00000e+00       nan |   5.15151e-08   0.99176 2.88e-07
-     10  1.20 |   4.86644e-16   0.00000e+00       nan |   1.68007e-09   0.99306 2.88e-07
-     10  1.50 |   3.22120e-14   0.00000e+00       nan |   1.11771e-07   1.00021 2.88e-07
-      5  1.50 |   7.34046e-12   0.00000e+00       nan |   2.55129e-05   1.00056 2.88e-07
+  SLy4 Critical Shear (T_inf = T_crit) [T_inf = 3.900e+04 K, BR_heat = 0.50000]:
+    b/R  gam chi1PM    u_f | dE_heat(Msun)  dE_low(Msun) heat/low | dE_GW_f(Msun) res/heat |  d1_orb  d1_tot
+    500 1.05 0.0168 741.44 |   1.28104e-23   1.28100e-23    1.000 |   3.47262e-33  0.00000 |  +0.065  +0.065
+    200 1.05 0.0420 296.58 |   7.82013e-21   7.81862e-21    1.000 |   8.32699e-29  0.00000 |  +0.162  +0.162
+     50 1.20 0.0633  35.79 |   4.55980e-16   4.50242e-16    1.013 |   2.29019e-20  0.00000 |  +0.226  +0.226
+     50 1.50 0.0442  21.23 |   2.03261e-15   1.96395e-15    1.035 |   8.21881e-19  0.00000 |  +0.153  +0.153
+     50 2.00 0.0404  13.70 |   1.14223e-14   1.04912e-14    1.089 |   4.72301e-17  0.00138 |  +0.147  +0.148
+     50 3.00 0.0425   8.39 |   4.46640e-13   9.39005e-14    4.757 |   3.26749e-13  0.72362 |  +0.102  +0.483
+     30 2.00 0.0673   8.22 |   2.24451e-12   3.74772e-13    5.989 |   1.75634e-12  0.77541 |  +0.174  +0.583
+     30 3.00 0.0708   5.04 |   5.68994e-10   3.35435e-12  169.629 |   5.62662e-10  0.99027 |  +0.091  +0.612
+     20 2.00 0.1009   5.48 |   7.49979e-10   6.40333e-12  117.123 |   7.38342e-10  0.98548 |  +0.166  +0.685
+     20 3.00 0.1061   3.36 |   3.20875e-08   5.73123e-11  559.871 |   3.20098e-08  0.99909 |  +0.102  +0.628
 
-  4-EOS comparison at b/R = 10, gamma = 1.20, cold shear T_inf = 1e5 K (m1=m2=1.4 Msun):
-    Poly_n1: dE_heat=1.70960e-10 Msun (heat/low= 61.61x), dE_GW_f=1.35532e-09 Msun, BR_heat=0.1095
-    SLy4   : dE_heat=2.29962e-10 Msun (heat/low= 42.98x), dE_GW_f=1.45853e-09 Msun, BR_heat=0.1320
-    APR4   : dE_heat=2.38732e-10 Msun (heat/low= 40.32x), dE_GW_f=1.44508e-09 Msun, BR_heat=0.1372
-    MPA1   : dE_heat=3.60740e-10 Msun (heat/low= 66.72x), dE_GW_f=2.44281e-09 Msun, BR_heat=0.1260
+  SLy4 Hot Mod-Urca Bulk (T_inf = 1e10K) [T_inf = 1.000e+10 K, BR_heat = 2.88e-07]:
+    b/R  gam chi1PM    u_f | dE_heat(Msun)  dE_low(Msun) heat/low | dE_GW_f(Msun) res/heat |  d1_orb  d1_tot
+    500 1.05 0.0168 741.44 |   5.70805e-35   0.00000e+00      nan |   3.47262e-33  0.00000 |  +0.088  +0.088
+    200 1.05 0.0420 296.58 |   2.17814e-31   0.00000e+00      nan |   8.32699e-29  0.00000 |  +0.221  +0.221
+     50 1.20 0.0633  35.79 |   8.31681e-25   0.00000e+00      nan |   2.29019e-20  0.00000 |  +0.289  +0.289
+     50 1.50 0.0442  21.23 |   1.00675e-23   0.00000e+00      nan |   8.21894e-19  0.00000 |  +0.191  +0.191
+     50 2.00 0.0404  13.70 |   1.47284e-22   0.00000e+00      nan |   6.30381e-17  0.06182 |  +0.190  +0.222
+     50 3.00 0.0425   8.39 |   1.91092e-19   0.00000e+00      nan |   6.49984e-13  0.97425 |  +0.074  +0.587
+     30 2.00 0.0673   8.22 |   1.02416e-18   0.00000e+00      nan |   3.49694e-12  0.97887 |  +0.157  +0.673
+     30 3.00 0.0708   5.04 |   3.24806e-16   0.00000e+00      nan |   1.12618e-09  0.99926 |  +0.089  +0.615
+     20 2.00 0.1009   5.48 |   4.26338e-16   0.00000e+00      nan |   1.47751e-09  0.99858 |  +0.164  +0.690
+     20 3.00 0.1061   3.36 |   1.84556e-14   0.00000e+00      nan |   6.40713e-08  1.00058 |  +0.102  +0.629
 
-ALL VERIFICATION CHECKS PASSED (elapsed: 25.5s)
+  [B.4b] QUARANTINED Strong-Deflection / Marginal Diagnostic (SLy4, 1.4 + 1.4 Msun, Cold Shear T_inf = 1e5 K):
+    b/R  gam  chi1PM    u_f |  heat/low res/heat |   d1_orb   d1_tot   nl_ratio | Validity verdict
+    100 1.05  0.0841 148.29 |    1.0008  0.00000 |   +0.324   +0.324      1.385x | MARGINAL (low-om +32% 1PM)
+     20 1.05  0.4204  29.66 |    1.0199  0.00000 |   +1.621   +1.621      5.401x | INVALID (outside straight-line)
+     10 1.05  0.8408  14.83 |    1.0888  0.00070 |   +3.250   +3.251     35.341x | INVALID (outside straight-line)
+      5 1.05  1.6816   7.41 |   36.4205  0.95680 |  +15.738  +16.242  4.24e+05x | INVALID (outside straight-line)
+     10 1.20  0.3166   7.16 |   42.9829  0.96328 |   +1.871   +2.379      10.99x | INVALID (outside straight-line)
+     10 1.50  0.2211   4.25 |  634.1097  0.99798 |   +0.523   +1.048       2.60x | INVALID (outside straight-line)
+      5 1.50  0.4423   2.12 | 1126.5176  1.00045 |   +0.857   +1.384       4.63x | INVALID (outside straight-line)
+
+  4-EOS comparison in validated weak-deflection resonant regime (b/R = 30, gamma = 3.00, T_inf = 1e5 K, 1.4+1.4 Msun):
+  EOS     chi1PM   u_f  d1_orb  2piMw | dE_heat(Msun) heat/low dE_GW_f(Msun) BR_heat
+  Poly_n1 0.0585  4.97  +0.073 +0.430 |   1.06420e-10  402.16x   8.61147e-10  0.1095
+  SLy4    0.0708  5.04  +0.090 +0.527 |   1.49623e-10  293.27x   9.77389e-10  0.1320
+  APR4    0.0732  5.05  +0.093 +0.547 |   1.56937e-10  277.96x   9.80332e-10  0.1372
+  MPA1    0.0666  4.83  +0.082 +0.475 |   2.01972e-10  391.70x   1.39395e-09  0.1260
+
+ALL VERIFICATION CHECKS PASSED (elapsed: 48.1s)

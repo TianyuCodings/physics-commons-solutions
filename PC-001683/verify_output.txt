@@ -2,23 +2,26 @@
 PC-001683 VERIFICATION SUITE: Kerr-AdS4 Superradiant Instability & Cascade
 ==============================================================================
 
-[1] EXACT THERMODYNAMIC, NO-FRAGMENTATION, AND HESSIAN THEOREMS
-  1a. Algebraic identity 4*tau^2 - s(s+1) = [...]*(rp^2-|a|)^2:
-      50,000 random BHs (both Om<1 & Om>1): max rel err = 1.28e-12, max s_BH/s_GG = 0.999999999056
-  1b. Global multi-BH no-fragmentation (10,000 trials, k=2..4 + exterior hair):
-      max (sum s_BH) / s_GG(tau_tot) = 0.9955377865 < 1 (0 violations)
+[1] THERMODYNAMICS: KIM ET AL. REFORMULATION & ANALYTIC THEOREMS 1-2
+  1a. Closed-form algebraic reformulation of Kim et al. (2305.08922, Sec. 3.2):
+      50,000 random BHs (26979 with |Om|>1, 23021 with |Om|<1): max rel err = 1.28e-12, max s_BH/s_GG = 0.999999999056
+      Physical GG domain check (Delta eps_gas > 0 iff |Om_H| > 1): 0 violations
+  1b. Theorem 1 (Analytic multi-BH no-fragmentation & non-interacting hair dominance):
+      10,000 multi-BH trials (k=2..4 + hair): max (sum s_BH)/s_GG = 0.9955377865 < 1 (0 violations)
+      5,000 single-BH + strict hair trials (3084 in sub-extremal wedge): max s_BH/s_GG = 0.9981662347 < 1
   1c. Audit of 2305.08922 Eq. (6.11):
       Large-BH regime (Om12=0.1506<1): 2*s_BH/s_BH(2e,2j) = 1.257795 > 1 (violated, approaches 2^(1/3)=1.2599)
-      Superradiant regime (Om12>=1, 6581 legal pairs): max (s1+s2)/s12 = 0.99957154 < 1 (0 violations)
-  1d. Exact Hessian across Omega_H L = 1: max rel err vs finite-diff = 7.00e-09
+      Superradiant regime (Om12>=1, 6567 legal pairs): max (s1+s2)/s12 = 0.99957154 < 1 (0 violations)
+  1d. Theorem 2 (Exact microcanonical Hessian jump across Omega_H L = 1): max rel err = 7.00e-09
       C_J^BH sign-flip point on Omega_H=1: a_c = 0.087378025384, R_+c = 0.3094251799
 
 [2] EXACT s=-2 KERR-AdS4 TEUKOLSKY SOLVER: ODE RESIDUALS & BENCHMARKS
   2a. Direct raw Chambers-Moss ODE check (rp=0.445, a=0.589, l=m=2 scalar):
       omega = 2.08558334+0.02025981i | ang_err = 4.90e-13 | rad_err = 5.38e-16
   2b. Small-BH AdS4 limit (rp=0.05, l=2): scalar = 2.949411 (AdS: 3), vector = 3.928812 (AdS: 4)
-      Schw-AdS4 (rp=1, l=2 vector): 3.03311419-2.40423430i (Dias-Santos 1302.1580: 3.0331-2.4042i)
-  2c. Cardoso et al. (1312.5323) peaks (boundary omega vs rotating-frame tilde_omega):
+      Schw-AdS4 (rp=1, l=2 scalar): 2.15571516-0.28549650i (Michalogiorgakis-Pufu 0612065 Table 1: 2.156-0.285i)
+      Schw-AdS4 (rp=1, l=2 vector): 3.03311419-2.40423430i (Cardoso-Lemos 0105103 Table 3: 3.033-2.404i)
+  2c. Cardoso et al. (1312.5323, Eqs. 4.7 & 4.10) peaks (boundary omega vs rotating tilde_omega):
       Scalar (0.445,0.589): omega=2.08558+0.02026i | tilde_omega=1.38970+0.03102i (pub ~1.397+0.032i)
       Vector (0.325,0.386): omega=3.04176+0.04945i | tilde_omega=2.66716+0.05811i (pub ~2.667+0.058i)
   2d. Chesler-Lowe (1801.09711) Table I (rp=0.276216, a=0.228171):
@@ -30,7 +33,7 @@ PC-001683 VERIFICATION SUITE: Kerr-AdS4 Superradiant Instability & Cascade
       F244: calc = 5.642974+0.0000702i | pub = 5.64+0.0000710i | res=2.4e-13
       Chesler (2109.06901) F222: calc = 3.413541+0.020255i | pub = 3.41+0.020i | res=2.6e-13
 
-[3] EXACT LARGE-m EIKONAL/WKB THEORY & GREY GALAXY EXPONENT C_GG
+[3] EXACT LARGE-m EIKONAL/WKB THEORY, CHIRAL GAS DISTRIBUTION & HEURISTIC ESTIMATES
   3a. Equatorial spheroidal eigenvalue lam - [(m-a*om)^2 + (2k+1)m*sqrt(Xi(1-a^2 w^2))] (a=0.6, w=1.15):
       m=16: k=0 res= -8.96742 (res/m=-0.5605) | k=1 res= -3.63752 | (lam1-lam0)/(2m)=0.74561 (asy 0.57905)
       m=32: k=0 res= -9.85544 (res/m=-0.3080) | k=1 res= -4.99235 | (lam1-lam0)/(2m)=0.65503 (asy 0.57905)
@@ -40,13 +43,18 @@ PC-001683 VERIFICATION SUITE: Kerr-AdS4 Superradiant Instability & Cascade
       a=1e-6: b_core=16.58493446 vs ln(16/a)=16.58809928 (diff=-3.16e-03)
       a=1-1e-4: b_core/(1-a)=1.78458057 vs C1=1.78449134 (rel err=5.00e-05)
   3c. Closed-form extremal b_ext(r_+) vs numerical NHEK limit (T_h->0+):
-      max rel err across r_+ in [0.001, 0.57] = 4.07e-09
+      intermediate alpha identity max err = 1.98e-14, b_ext max rel err = 4.07e-09
       b_ext(0+) = pi(2-sqrt(3)) = 0.8417872145, b_ext(0.3) = 0.5282045187
-  3d. Pure-gravity Grey Galaxy equilibration exponent C_GG(eps, j):
+  3d. Exact pure-gravity chiral gas distribution F_beta(alpha) & heuristic WKB exponents:
       C1 = 1.784491338744, |C_grav(2*pi)| = 1.875309568449e-03
-      Universal upper bound C_GG^max = 15.9340519308 (max gas fraction = 0.230200)
-      Chesler (2109.06901) BH: a_GG=0.127614, b_core=3.520277, C_GG=4.147434
-      Extremal curve (a_ext=0.99999): gas_frac=0.230198, C_GG=15.9340519297
+      Gas energy fraction at l <= l_* (alpha=1): F_(2pi)(1) = 0.264395 (pure k=1: 0.264241),
+        F_Chesler(1) = 0.265738 (beta_SR=3.981054), F_(beta->0)(1) = 0.294079; <l>/l_* = 1.999535 at 2pi
+      Quantile multipliers at beta=2*pi: alpha_50=1.677830, alpha_90=3.889157, alpha_95=4.743310, alpha_99=6.637818
+      Unit-scale (alpha=1, ~26.4% gas) heuristic exponent: Chesler=4.147434, Kerr-AdS4 sup=15.9340519308 (max gas frac=0.230200)
+      50%-energy quantile heuristic exponent: Chesler=6.939969, Kerr-AdS4 sup=26.734627
+      90%-energy quantile heuristic exponent: Chesler=16.109630, Kerr-AdS4 sup=61.970023
+      99%-energy quantile heuristic exponent: Chesler=27.510585, Kerr-AdS4 sup=105.767335
+      Extremal curve strict-monotonicity check (98 pts up to a_ext=0.9999): C_scale=15.9340518193 < sup
 
 [4] RADIAL-OVERTONE EXPONENTIAL DOMINANCE AT rp=0.45, a=0.55 (Omega_H=1.309653)
   Exact WKB exponents: b(w=1) = 1.094657, b(w=Om_H) = 0.390826 (ratio 2.801x)
@@ -62,37 +70,49 @@ PC-001683 VERIFICATION SUITE: Kerr-AdS4 Superradiant Instability & Cascade
     m=20, p=0: Nz=60:+1.347480e-10 | Nz=80:+1.347650e-10 | Nz=100:+1.348700e-10 | rel_diff(80,100)=7.78e-04
     m=20, p=5: Nz=60:+4.366806e-06 | Nz=80:+4.366806e-06 | Nz=100:+4.366807e-06 | rel_diff(80,100)=1.64e-07
 
-[5] QUANTITATIVE DIAGNOSIS OF CHESLER (2109.06901) EFFECTIVE CORES
+[5] EFFECTIVE-CORE MODEL OF CHESLER (2109.06901) & UNCERTAINTY PROPAGATION
   Initial BH: rp0=0.264980, a0=0.217700, Om0=1.981038, s0=0.123459
-  Stage-1/2 core (Om_222=1.68): rp=0.294504, a=0.189732, dA/A0=+3.12%
-    Predicted secondary (1,2,2): omega = 2.562937+2.254996e-03i (Om=1.2815; Chesler NR: Im~0.0022)
-  Stage-2/3 core (Om_122=1.29): rp=0.331052, a=0.155540, dA/A0=+11.05% (Chesler NR at v=3000: +11%)
+  Stage-1/2 core (Om_222=1.68+/-0.005): rp=0.294504, a=0.189732, dA/A0=+3.12%
+    Linear (1,2,2): omega = 2.562937+2.254996e-03i (band [2.236e-03, 2.274e-03]; Chesler NR ~2.2e-3)
+  Stage-2/3 core (Om_122=1.29+/-0.005): rp=0.331052, a=0.155540, dA/A0=+11.05% (band [+10.94%, +11.17%]; Chesler NR +11%)
     (sca, m=2): omega = 2.570084+4.974449e-05i | Re/m=1.28504 | UNSTABLE | res=1.5e-12
     (vec, m=2): omega = 3.299340-7.286428e-02i | Re/m=1.64967 | DAMPED   | res=5.1e-13
     (sca, m=3): omega = 3.770722+1.062499e-05i | Re/m=1.25691 | UNSTABLE | res=3.5e-12
-      => Stage-3 timescale tau_133 = 9.41e+04 L (~30.8x Chesler v_max=3060)
-      => Nonlinear shift (Om_133: 1.2569->1.27) scales rate to 6.42e-06 (Chesler NR: ~7e-6)
     (vec, m=3): omega = 4.536925-2.634395e-03i | Re/m=1.51231 | DAMPED   | res=6.3e-13
     (sca, m=4): omega = 4.848875+6.092083e-07i | Re/m=1.21222 | UNSTABLE | res=3.2e-13
     (vec, m=4): omega = 5.650185-3.716822e-05i | Re/m=1.41255 | DAMPED   | res=5.4e-13
     (vec, m=5): omega = 6.713275-3.703590e-07i | Re/m=1.34265 | DAMPED   | res=3.2e-13
     (vec, m=6): omega = 7.754224-4.055335e-10i | Re/m=1.29237 | DAMPED   | res=3.8e-13
     (vec, m=7): omega = 8.783118+1.598726e-10i | Re/m=1.25473 | UNSTABLE | res=8.1e-14
+  Stage-3 scalar (1,3,3) uncertainty propagation (plausible qualitative explanation only):
+    Linear Kerr-AdS4 core rate (Om_122=1.29+/-0.005): 1.062e-05 (band [9.163e-06, 1.204e-05])
+    Linear e-folding time tau_133 = 9.41e+04 L (band [8.30e+04, 1.09e+05] L = 27.1-35.7x v_max)
+    Heuristic rescaling by Om_133=1.27+/-0.005 (fixed Om_122=1.29): 6.42e-06 (band [4.82e-06, 8.03e-06])
+    Joint two-digit rounding band (Om_122=1.29+/-0.005, Om_133=1.27+/-0.005): [3.26e-06, 9.48e-06]
 
-[6] LARGE-BH SCALAR SPECTRAL INSTABILITY GAP m_gap(R_+) & R+^-6 SCALING
-  6a. Direct exact spectrum at R+=1.00, Omega_H=1.050 (rp=0.669888, a=0.525000):
-      m= 2: omega= 2.093295+5.3977e-04i | Re/m=1.046647 | UNSTABLE | res=6.4e-13
-      m= 3: omega= 3.231539-6.4158e-03i | Re/m=1.077180 | DAMPED   | res=2.9e-13
-      m= 5: omega= 5.486509-6.0692e-03i | Re/m=1.097302 | DAMPED   | res=3.4e-13
-      m=10: omega=10.778484-2.8578e-05i | Re/m=1.077848 | DAMPED   | res=2.0e-12
-      m=15: omega=15.864709-1.6182e-08i | Re/m=1.057647 | DAMPED   | res=1.8e-13
-      m=17: omega=17.882573-3.2551e-10i | Re/m=1.051916 | DAMPED   | res=7.7e-13
-      m=18: omega=18.889717+2.7610e-11i | Re/m=1.049429 | UNSTABLE | res=3.2e-12
-      m=19: omega=19.895959+3.9131e-11i | Re/m=1.047156 | UNSTABLE | res=1.1e-12
-      m=20: omega=20.901455+1.9395e-11i | Re/m=1.045073 | UNSTABLE | res=5.1e-13
-      m=22: omega=22.910678+2.8210e-12i | Re/m=1.041394 | UNSTABLE | res=9.9e-13
-      Confirmed completely damped gap: m = 3..17 (15 consecutive modes), resumes at m=18!
-  6b. Exact m=2 scalar onset curve Omega_h^OC(R_+, 2) & large-R+ (1-a)^3 scaling:
+[6] LARGE-BH SPECTRAL INSTABILITY GAP m_gap(R_+) (BOTH SECTORS) & R+^-6 SCALING
+  6a. Exact scalar m=2 / m=3 onset crossing: R_+ = 0.456051, Omega_H = 1.231951
+  6b. Direct exact spectrum at R+=1.00, Omega_H=1.050 (rp=0.669888, a=0.525000):
+      sca m= 2: omega= 2.093295+5.3977e-04i | Re/m=1.046647 | UNSTABLE | res=6.4e-13
+      sca m= 3: omega= 3.231539-6.4158e-03i | Re/m=1.077180 | DAMPED   | res=2.9e-13
+      sca m= 5: omega= 5.486509-6.0692e-03i | Re/m=1.097302 | DAMPED   | res=3.4e-13
+      sca m=10: omega=10.778484-2.8578e-05i | Re/m=1.077848 | DAMPED   | res=2.0e-12
+      sca m=15: omega=15.864709-1.6182e-08i | Re/m=1.057647 | DAMPED   | res=1.8e-13
+      sca m=17: omega=17.882573-3.2551e-10i | Re/m=1.051916 | DAMPED   | res=7.7e-13
+      sca m=18: omega=18.889717+2.7610e-11i | Re/m=1.049429 | UNSTABLE | res=3.2e-12
+      sca m=19: omega=19.895959+3.9131e-11i | Re/m=1.047156 | UNSTABLE | res=1.1e-12
+      sca m=20: omega=20.901455+1.9395e-11i | Re/m=1.045073 | UNSTABLE | res=5.1e-13
+      sca m=22: omega=22.910678+2.8210e-12i | Re/m=1.041394 | UNSTABLE | res=9.9e-13
+      Confirmed scalar damped gap: m = 3..17 (15 consecutive modes), resumes at m=18!
+      vec m= 2: omega= 2.639510-6.6152e-01i | Re/m=1.319755 | DAMPED   | res=9.2e-13
+      vec m= 3: omega= 3.713770-5.0033e-01i | Re/m=1.237923 | DAMPED   | res=8.5e-13
+      vec m= 5: omega= 5.940668-2.2062e-01i | Re/m=1.188134 | DAMPED   | res=5.2e-13
+      vec m=10: omega=11.403121-9.8610e-03i | Re/m=1.140312 | DAMPED   | res=6.6e-13
+      vec m=17: omega=18.640343-2.5457e-06i | Re/m=1.096491 | DAMPED   | res=8.5e-13
+      vec m=20: omega=21.686796-4.5319e-08i | Re/m=1.084340 | DAMPED   | res=2.4e-12
+      vec m=36: omega=37.801114-5.6633e-14i | Re/m=1.050031 | DAMPED   | res=1.0e-11
+      vec m=37: omega=38.804981-4.9096e-14i | Re/m=1.048783 | SUPER-ONSET (Re/m<Om_H) | res=2.8e-13
+  6c. Converged exact m=2 scalar onset curve Omega_h^OC(R_+, 2) & large-R+ (1-a)^3 scaling:
       R+=0.6: Om_OC(2)-1=1.563618e-01 | d/(1-a)^3=0.46798 | m_gap~     6.4 | m_gap*b_core~   14.9
       R+=0.8: Om_OC(2)-1=8.611302e-02 | d/(1-a)^3=0.45026 | m_gap~    11.6 | m_gap*b_core~   19.3
       R+=1.0: Om_OC(2)-1=4.683203e-02 | d/(1-a)^3=0.43264 | m_gap~    21.4 | m_gap*b_core~   26.3
@@ -100,13 +120,13 @@ PC-001683 VERIFICATION SUITE: Kerr-AdS4 Superradiant Instability & Cascade
       R+=1.5: Om_OC(2)-1=1.092410e-02 | d/(1-a)^3=0.40407 | m_gap~    91.5 | m_gap*b_core~   60.0
       R+=2.0: Om_OC(2)-1=3.015369e-03 | d/(1-a)^3=0.39090 | m_gap~   331.6 | m_gap*b_core~  132.0
       R+=3.0: Om_OC(2)-1=3.773959e-04 | d/(1-a)^3=0.38127 | m_gap~  2649.7 | m_gap*b_core~  498.1
-      R+=4.0: Om_OC(2)-1=7.670044e-05 | d/(1-a)^3=0.37822 | m_gap~ 13037.7 | m_gap*b_core~ 1410.4
-      R+=5.0: Om_OC(2)-1=2.142440e-05 | d/(1-a)^3=0.37716 | m_gap~ 46675.7 | m_gap*b_core~ 3266.7
-  6c. Exact integer gap edge m_gap(R_+) right at Omega_H = Omega_h^OC(R_+, 2):
+      R+=4.0: Om_OC(2)-1=7.670011e-05 | d/(1-a)^3=0.37822 | m_gap~ 13037.8 | m_gap*b_core~ 1410.4
+      R+=5.0: Om_OC(2)-1=2.141211e-05 | d/(1-a)^3=0.37694 | m_gap~ 46702.6 | m_gap*b_core~ 3268.6
+  6d. Exact integer gap edge m_gap(R_+) right at Omega_H = Omega_h^OC(R_+, 2):
       R+=0.6 (Om_OC=1.156362): m= 4 Re/m=1.174128 (DAMPED) -> m_gap= 5 Re/m=1.155068 (UNSTABLE), m_gap*b_core=11.64
       R+=0.8 (Om_OC=1.086113): m= 9 Re/m=1.092301 (DAMPED) -> m_gap=10 Re/m=1.085110 (UNSTABLE), m_gap*b_core=16.63
       R+=1.0 (Om_OC=1.046832): m=19 Re/m=1.047157 (DAMPED) -> m_gap=20 Re/m=1.045073 (UNSTABLE), m_gap*b_core=24.61
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 4.9s
+ALL VERIFICATION ASSERTIONS PASSED in 5.3s
 ==============================================================================

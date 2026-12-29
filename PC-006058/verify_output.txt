@@ -1,8 +1,8 @@
 PC-006058 Verification Suite (workers=10)
-================================================================================================
+======================================================================================================
 
-[PART 1] EXACT ANALYTICAL THEOREMS
-------------------------------------------------------------------------------------------------
+[PART 1] PROVED ANALYTICAL SUB-RESULTS (THEOREMS 1-3)
+------------------------------------------------------------------------------------------------------
 Theorem 3 — Relativistic Rankine-Hugoniot head-on radiation-shell collision eta_ret(v):
        v    p2/p1  |p2-p2_lab|  S_out/S_in   eta_ret
     0.01   1.0234     0.00e+00    1.000000   0.99615
@@ -20,23 +20,23 @@ Theorem 2 — Palm-Slivnyak shock-overlap statistics (3D MC, N=100,000, vw=0.24,
   Exact E[N_sh] = q_3^-1 - 1 = 12.954 | MC sim = 12.933 | MC exp = 12.941 [PASS]
   Thermal nucleation shutoff Volterra constant: C_Volterra = 1.131017, R*_eff/R*_0 = 0.95979 * (xi_sh/xi_w) [PASS]
 
-[PART 2] ZERO-FREE-PARAMETER MODEL VS PUBLISHED 3D BENCHMARKS
-------------------------------------------------------------------------------------------------
+[PART 2] HEURISTIC CLOSURE MODEL BENCHMARKED AGAINST PUBLISHED 3D DATA
+------------------------------------------------------------------------------------------------------
 Theorem 1 — Autonomous 1st-order wall ODE vs Cutting (2020) Table I eta/Tc (all 23 runs): median rel. diff = 0.76%, max = 13.73% [PASS]
-  Reheating parameter chi = (T_0/T_c)^4: Cut(0.24,0.34) Tn/Tc=0.2765, T0/Tc=0.2979, chi=7.8803e-03; SM-like chi(a=0.05)=0.447, chi(a=0.34)=0.0838
-  Thin-wall thickness l_w(T_c): Cutting=5.22 (R*=960 -> R*/l_w=184.0), SM-like=2.87 (R*=480 -> R*/l_w=167.0) [PASS]
+  Reheating parameter chi = (T_0/T_c)^4: Cut(0.24,0.34) Tn/Tc=0.2765, T0/Tc=0.2979, chi=7.8803e-03; SM-fixed-lw chi(a=0.05)=0.444, chi(a=0.34)=0.0833
+  Thin-wall thickness l_w(T_c) & da/a0: Cutting (5.9627e-03, l_w=5.217), SM-fixed-lw (5.9627e-02, l_w=5.217), Bhusal SM-like (5.9978e-02, l_w=2.873) [PASS]
 
 Comparison with Cutting, Vilhonen, Weir (2022) Table IV (vw=0.24, 1D droplets vs 3D multi-bubble):
-  alpha | |xi_d| th  1D sim  3D sim |   SK th K_3D/K_ref K_1D/K_ref |  v_+/vw |xid|/vw
-  0.050 |    0.2016   0.200   0.220 |   0.800       0.91       1.30 |   0.840    0.840
-  0.073 |    0.1864   0.190   0.200 |   0.717       0.81       1.20 |   0.773    0.777
-  0.110 |    0.1636   0.160   0.180 |   0.595       0.63       1.10 |   0.671    0.681
-  0.160 |    0.1349   0.140   0.150 |   0.449       0.46       1.00 |   0.545    0.562
-  0.230 |    0.0972   0.099   0.110 |   0.282       0.26       0.91 |   0.382    0.405
-  0.340 |    0.0409   0.045   0.051 |   0.110       0.11       0.76 |   0.154    0.170
+  alpha | |xi_d| ODE  1D sim  3D sim |  SK cl. K_3D/K_ref K_1D/K_ref |  v_+/vw |xid|/vw
+  0.050 |     0.2016   0.200   0.220 |   0.800       0.91       1.30 |   0.840    0.840
+  0.073 |     0.1864   0.190   0.200 |   0.717       0.81       1.20 |   0.773    0.777
+  0.110 |     0.1636   0.160   0.180 |   0.595       0.63       1.10 |   0.671    0.681
+  0.160 |     0.1349   0.140   0.150 |   0.449       0.46       1.00 |   0.545    0.562
+  0.230 |     0.0972   0.099   0.110 |   0.282       0.26       0.91 |   0.382    0.405
+  0.340 |     0.0409   0.045   0.051 |   0.110       0.11       0.76 |   0.154    0.170
 
-All 23 Cutting, Hindmarsh, Weir (2020) Table I Deflagrations (zero free parameters):
-    vw     al |    q3 eta_r    xid    SK fp_th fp_3D |    Sig3D Sig_z10/7 Sig_z.86 r(10/7)
+All 23 Cutting, Hindmarsh, Weir (2020) Table I Deflagrations (heuristic closure, zero fitted params):
+    vw     al |    q3 eta_r    xid    SK fp_cl fp_3D |    Sig3D Sig_z10/7 Sig_z.86 r(10/7)
   0.24 0.0500 | 0.072 0.984 0.2016 0.800 0.003 0.049 |  0.38333   0.44382  0.50919    1.16
   0.24 0.0730 | 0.072 0.978 0.1864 0.717 0.008 0.065 |  0.28000   0.31902  0.38005    1.14
   0.24 0.1100 | 0.072 0.968 0.1636 0.595 0.021 0.090 |  0.17083   0.19003  0.23582    1.11
@@ -64,13 +64,13 @@ All 23 Cutting, Hindmarsh, Weir (2020) Table I Deflagrations (zero free paramete
 Summary across all 23 Cutting (2020) deflagrations (2.64 decades, 435x dynamic range):
   Isolated-bubble baseline (Sigma=1)              : RMS=0.898 dex (x7.91), med=2.61, max=x521.74
   Empirical 3D (U_max/U_exp)^4 [uses 3D input]    : RMS=0.282 dex (x1.92), med=1.67, max=x4.23
-  Zero-param SK^2 * S_par^2 (no decay)            : RMS=0.226 dex (x1.68), med=1.33, max=x3.82
-  Zero-param full (t_on=R_cell/xi_sh, zeta=10/7)  : RMS=0.170 dex (x1.48), med=0.81, max=x2.09
-  Zero-param full (t_on=R_cell/vw,    zeta=10/7)  : RMS=0.167 dex (x1.47), med=0.84, max=x2.18
-  Zero-param full (t_on=R_cell/xi_sh, zeta=0.86)  : RMS=0.140 dex (x1.38), med=0.90, max=x2.52
-  Pure algebraic small-chi approx (zeta=10/7)     : RMS=0.281 dex (x1.91), med=0.56, max=x2.99
+  Closure SK^2 * S_par^2 (no decay)               : RMS=0.226 dex (x1.68), med=1.33, max=x3.82
+  Closure full (t_on=R_cell/xi_sh, zeta=10/7)     : RMS=0.170 dex (x1.48), med=0.81, max=x2.09
+  Closure full (t_on=R_cell/vw,    zeta=10/7)     : RMS=0.167 dex (x1.47), med=0.84, max=x2.18
+  Closure full (t_on=R_cell/xi_sh, zeta=0.86)     : RMS=0.140 dex (x1.38), med=0.90, max=x2.52
+  Algebraic small-chi closure (zeta=10/7)         : RMS=0.281 dex (x1.91), med=0.56, max=x2.99
 
-Sensitivity of 23-run RMS to baroclinic geometric factor c_3 (fiducial c_3 = 1/3):
+Sensitivity of 23-run RMS to baroclinic closure factor c_3 (fiducial c_3 = 1/3):
   zeta=10/7, c_3=0 (no vort): RMS=0.207 dex (x1.61), med=0.86, max=x3.38, f_perp(0.24,0.34)=0.000
   zeta=10/7, c_3=1/6 (-50%) : RMS=0.170 dex (x1.48), med=0.86, max=x2.33, f_perp(0.24,0.34)=0.420
   zeta=10/7, c_3=1/3 (fid)  : RMS=0.170 dex (x1.48), med=0.81, max=x2.09, f_perp(0.24,0.34)=0.591
@@ -82,51 +82,96 @@ Sensitivity of 23-run RMS to baroclinic geometric factor c_3 (fiducial c_3 = 1/3
 
 Control check on all 17 Cutting (2020) detonations (q_3=1, no precursor shock/droplets):
   Cutting Eq.(12) check Omg_exp / [3*0.01*(4/3)^2*U_exp^4]: range [0.919, 1.125] [PASS]
-  vw=0.92 alpha=0.005 -> 0.67: Sig_3D = 0.556 -> 0.205 (2.7x drop, max f_perp=0.0142), RH+decay Sig_th = 0.967 -> 0.182 (ratio at al=0.67: 0.89)
+  vw=0.92 alpha=0.005 -> 0.67: Sig_3D = 0.556 -> 0.205 (2.7x drop, max f_perp=0.0142), RH+decay Sig_cl = 0.967 -> 0.182 (ratio at al=0.67: 0.89)
 
 Correia et al. (2025) 4096^3 Strong Deflagration Benchmark (vw=0.44, alpha=0.50, R*=1024):
-  Predicted U_par = 0.1993 (pub: 0.21) | U_perp = 0.0984 (pub: 0.09) | f_perp = 0.196 (Correia: 0.155, Cutting: 0.200)
-  Predicted |xi_d| = 0.0632 (pub: 0.068) | t_sh/R* = 5.02 (pub: 4958/1024 = 4.84) | SK = 0.352 (Fig.8: ~0.31)
-  Asymptotic shock-limited suppression: Sigma_inf = (K_par^2/U_par)/(K_exp^2/U_exp) = 0.1619 [approx (SK*S_par)^(3/2) = 0.1506]
-  Eq.(76) normalization check (Gamma = (4/3)/(1+al_n)): Deton=4.86e-08 (pub 4.8e-8), Deflag=1.33e-08 (pub 1.3e-8)
-  Zero-param predicted Omega_gw,0/(H_n R_*)^2 = 1.11e-08 vs pub (1.3 +/- 0.2)e-8 [WITHIN 1 SIGMA - PASS]
+  Closure U_par = 0.1993 (pub: 0.21) | U_perp = 0.0984 (pub: 0.09) | f_perp = 0.196 (Correia: 0.155, Cutting: 0.200)
+  ODE |xi_d| = 0.0632 (pub: 0.068) | t_sh/R* = 5.02 (pub: 4958/1024 = 4.84) | SK = 0.352 (Fig.8: ~0.31)
+  Asymptotic shock-limited suppression: Sigma_inf = 0.1619 [approx (SK*S_par)^(3/2) = 0.1506]
+  Eq.(76) check: Deton=4.86e-08 (pub 4.8e-8), Deflag=1.33e-08 (pub 1.3e-8)
+  Closure Omega_gw,0/(H_n R_*)^2 = 1.11e-08 vs pub (1.3 +/- 0.2)e-8 [WITHIN 1 SIGMA - PASS]
 
-[PART 3] CONSERVATIVE 1D SPHERICAL WIGNER-SEITZ COUPLED FIELD-FLUID PDEs
-------------------------------------------------------------------------------------------------
-  Case                 eta | |xid|_th  vw_WS |   U_WS   U_3D | K_WS/K  SK_an |    fb    dE/E
-  Cut  0.24 a=0.05   1.211 |   0.2016 0.2025 | 0.0258  0.036 |  0.393  0.800 | 1.000 7.5e-06
-  Cut  0.24 a=0.16   1.793 |   0.1349 0.1424 | 0.0464  0.074 |  0.153  0.449 | 1.000 1.8e-05
-  Cut  0.24 a=0.34   5.800 |   0.0409 0.0474 | 0.0499  0.066 |  0.040  0.110 | 1.000 2.3e-05
-  Cut  0.44 a=0.05   0.651 |   0.3514 0.3706 | 0.0699  0.066 |  1.000  0.908 | 1.000 9.0e-06
-  Cut  0.44 a=0.16   0.948 |   0.2448 0.2536 | 0.1535  0.150 |  0.744  0.714 | 1.000 2.0e-05
-  Cut  0.44 a=0.34   1.698 |   0.1372 0.1179 | 0.1813  0.180 |  0.342  0.478 | 1.000 2.8e-05
-  Cut  0.44 a=0.50   3.681 |   0.0632 0.0801 | 0.2149  0.190 |  0.325  0.352 | 1.000 3.0e-05
-  Cut  0.56 a=0.67   2.938 |   0.0780 0.0818 | 0.3451  0.300 |  0.420  0.494 | 1.000 8.2e-05
-  R*960 0.24 a=0.05  1.211 |   0.2016 0.2054 | 0.0259  0.036 |  0.397  0.800 | 1.000 8.6e-06
-  R*960 0.24 a=0.34  5.800 |   0.0409 0.0510 | 0.0702  0.066 |  0.087  0.110 | 1.000 2.3e-05
-  R*960 0.44 a=0.50  3.681 |   0.0632 0.0765 | 0.2411  0.210 |  0.405  0.352 | 1.000 2.7e-05
-  SM   0.24 a=0.05   1.241 |   0.1847 0.1873 | 0.0224     -- |  0.296  0.700 | 1.000 1.5e-05
-  SM   0.24 a=0.34   8.859 |   0.0390 0.0504 | 0.0700     -- |  0.083  0.107 | 1.000 3.6e-05
-  SM   0.44 a=0.50   5.613 |   0.0613 0.0743 | 0.2379     -- |  0.395  0.350 | 1.000 6.0e-05
-  phi2 0.24 a=0.34   7.322 |   0.0431 0.0493 | 0.0395     -- |  0.032  0.115 | 1.000 2.4e-05
-  phi2 0.44 a=0.50   4.663 |   0.0655 0.0771 | 0.1782     -- |  0.213  0.355 | 1.000 4.0e-05
-  Matched-R*/l_w EOS shift at strong alpha: 0.24/0.34 -> -4.7%, 0.44/0.50 -> -2.5%; at moderate 0.24/0.05 -> -25.6% [PASS]
-  1D Wigner-Seitz PDE suite: all 16 runs dE/E < 3e-4, fb=1.000 [PASS]
+[PART 3] CONSERVATIVE 1D SPHERICAL WIGNER-SEITZ PDEs (CONVERGENCE, MATCHED-R*, EOS, FRICTION)
+------------------------------------------------------------------------------------------------------
+3A. Grid-spacing and time-step convergence at (vw=0.24, alpha_N=0.34):
+  Run                R*   dr    dt | Kall/Ke t/R*    fb |  Ktr/Ke Kpost/Ke |  vw_lt    dE/E
+  G480 dr=1.00      480 1.00 0.140 |  0.0403 2.06 0.125 |  0.0403   0.0209 | 0.0475 2.3e-05
+  G480 dr=0.50      480 0.50 0.070 |  0.0507 8.24 1.000 |  0.0365   0.0278 | 0.0452 6.4e-06
+  G480 dr=0.25      480 0.25 0.035 |  0.0495 8.29 1.000 |  0.0358   0.0284 | 0.0447 1.7e-06
+  G960 dr=1.50      960 1.50 0.200 |  0.0873 5.57 0.877 |  0.0873       -- | 0.0510 2.3e-05
+  G960 dr=1.00      960 1.00 0.140 |  0.0735 5.66 0.821 |  0.0735       -- | 0.0489 8.4e-06
+  G960 dr=0.50      960 0.50 0.070 |  0.0653 1.91 0.141 |  0.0653       -- | 0.0468 2.7e-06
+  Grid convergence at R*=480 (dr=0.50 vs 0.25): Kall 2.6%, Ktr 1.8%, Kpost 2.2%, vw_lt 1.1%, O(dr^2) dE/E [PASS]
 
-[PART 4] INDEPENDENT 2D PERIODIC MULTI-BUBBLE RELATIVISTIC PDEs (d=2, Nb=4)
-------------------------------------------------------------------------------------------------
-  Run                  N |  vw2D  xid2D  vw_lt |  K_exp2  K_sim2  K/Kex  SK_2D | fp_2D fp_th |    dE/E
-  vw=0.24 a=0.05 sim  96 | 0.242 0.2033  0.244 | 0.00255 0.00280  1.099  0.854 | 0.023 0.002 | 4.0e-05
-  vw=0.24 a=0.16 sim  96 | 0.235 0.1342  0.166 | 0.02021 0.01163  0.576  0.564 | 0.088 0.028 | 1.0e-04
-  vw=0.24 a=0.34 sim  96 | 0.229 0.0465  0.069 | 0.06654 0.00925  0.139  0.225 | 0.570 0.281 | 1.6e-04
-  vw=0.44 a=0.23 sim  96 | 0.420 0.1936  0.289 | 0.06533 0.04671  0.715  0.692 | 0.013 0.020 | 1.5e-04
-  vw=0.44 a=0.50 sim  96 | 0.413 0.0663  0.103 | 0.17105 0.03577  0.209  0.425 | 0.182 0.106 | 2.8e-04
-  vw=0.24 a=0.34 exp  96 | 0.229 0.0465  0.069 | 0.06654 0.00973  0.146  0.225 | 0.546 0.281 | 1.6e-04
-  vw=0.44 a=0.50 exp  96 | 0.413 0.0663  0.117 | 0.17105 0.03636  0.213  0.425 | 0.242 0.106 | 2.8e-04
-  conv128 0.24 a=.16 128 | 0.235 0.1342  0.165 | 0.02021 0.01167  0.577  0.564 | 0.108 0.028 | 5.8e-05
-  Nucleation-history invariance (sim vs exp K_max): 5.1% (vw=0.24, a=0.34), 1.7% (vw=0.44, a=0.50) [PASS]
-  2D convergence check (96^2 vs 128^2 at vw=0.24, a=0.16): K_max diff = 0.33% [PASS]
-  Combined 1D+2D PDE suite (24 runs) finished in 81.2s (all dE/E < 5e-4, all fb=1.000) [PASS]
+3B. Isolated 1D expanding bubble finite-radius diagnostic (dr=0.50, dt=0.10):
+  Model              l_w |   Rb=105 vw / Kb/Ke |   Rb=160 vw / Kb/Ke |   Rb=240 vw / Kb/Ke
+  Cut 0.24 a=0.05   5.22 | 0.2181 / 0.6934     | 0.2255 / 0.7850     | 0.2300 / 0.8461
+  Cut 0.24 a=0.16   5.22 | 0.2044 / 0.6448     | 0.2151 / 0.7394     | 0.2226 / 0.8112
+  Cut 0.24 a=0.34   5.22 | 0.1621 / 0.4776     | 0.1840 / 0.6016     | 0.2000 / 0.7009
+  SMb 0.24 a=0.34   2.87 | 0.1968 / 0.6708     | 0.2116 / 0.7643     | 0.2225 / 0.8407
 
-================================================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 86.2s.
+3C. Cell-size (R*) convergence & matched-R*=480 comparison vs 3D Cutting et al. (2020/2022):
+  Run                R* R*/lw   dr |   vw_e  vw_lt | Kall/Ke  Ktr/Ke Kpost/Ke |   U_WS   U_3D    dE/E
+  R480  24/.05 d.5  480    92 0.50 | 0.2180 0.2026 |  0.3935  0.3119       -- | 0.0258  0.036 1.9e-06
+  R1920 24/.05 d1  1920   368 1.00 | 0.2345 0.2072 |  0.4062  0.3815       -- | 0.0262  0.036 2.1e-06
+  R480  24/.16 d.5  480    92 0.50 | 0.2036 0.1418 |  0.1542  0.1016       -- | 0.0466  0.074 4.5e-06
+  R960  24/.16 d.5  960   184 0.50 | 0.2202 0.1441 |  0.1296  0.1004       -- | 0.0427  0.074 2.2e-06
+  R1920 24/.16 d1  1920   368 1.00 | 0.2312 0.1462 |  0.1190  0.1190       -- | 0.0423  0.074 3.1e-06
+  G480 dr=0.25      480    92 0.25 | 0.1594 0.0447 |  0.0495  0.0358   0.0284 | 0.0487  0.066 1.7e-06
+  G960 dr=0.50      960   184 0.50 | 0.1938 0.0468 |  0.0653  0.0653       -- | 0.0634  0.066 2.7e-06
+  R1920 24/.34 d1  1920   368 1.00 | 0.2204 0.0493 |  0.1082  0.1082       -- | 0.0768  0.066 8.8e-06
+  R1920 24/.34 d.5 1920   368 0.50 | 0.2162 0.0483 |  0.1002  0.1002       -- | 0.0747  0.066 3.3e-06
+  R3840 24/.34 d1  3840   736 1.00 | 0.2376 0.0502 |  0.1418  0.1418       -- | 0.0859  0.066 2.5e-05
+  R480  44/.05 d.5  480    92 0.50 | 0.3902 0.3719 |  1.0201  0.5757       -- | 0.0706  0.066 2.4e-06
+  R480  44/.16 d.5  480    92 0.50 | 0.3651 0.2542 |  0.7483  0.5722       -- | 0.1540  0.150 5.2e-06
+  R480  44/.34 d.5  480    92 0.50 | 0.3431 0.1177 |  0.3387  0.3387   0.1628 | 0.1805  0.180 7.0e-06
+  R480  44/.50 d.5  480    92 0.50 | 0.3402 0.0793 |  0.2992  0.2978       -- | 0.2070  0.190 6.7e-06
+  R960  44/.50 d.5  960   184 0.50 | 0.3865 0.0765 |  0.4003  0.3791       -- | 0.2397  0.210 2.9e-06
+  R480  56/.67 d.5  480    92 0.50 | 0.4580 0.0837 |  0.4191  0.4191       -- | 0.3453  0.300 2.3e-05
+  Matched-R*=480 (vw=0.24, al=0.05/0.16/0.34): K_WS/K_exp(inf) = 0.3935, 0.1542, 0.0495; K_WS/K_b(R*/2) = 0.465, 0.190, 0.071 vs 3D 0.91, 0.46, 0.11 [CONFIRMS 1D WS != 3D - PASS]
+
+3D. EOS sensitivity (10x da/a0) at EQUAL R*, EQUAL l_w=5.22 (sm_fixed_lw) vs Bhusal sm_like (l_w=2.87):
+  Pair                       | Cut Kall  SM Kall   shift | Cut Ktr  SM Ktr   shift | Cut vw  SM vw
+  24/.34 R=480  eq-lw d=.50  |   0.0507   0.0502   -1.0% |  0.0365  0.0380   +4.2% | 0.0452 0.0435
+  24/.34 R=960  eq-lw d=.50  |   0.0653   0.0669   +2.5% |  0.0653  0.0669   +2.5% | 0.0468 0.0451
+  24/.34 R=1920 eq-lw d=1.0  |   0.1082   0.1043   -3.6% |  0.1082  0.1043   -3.6% | 0.0493 0.0475
+  44/.50 R=480  eq-lw d=.50  |   0.2992   0.2937   -1.8% |  0.2978  0.2937   -1.4% | 0.0793 0.0778
+  44/.50 R=960  eq-lw d=.50  |   0.4003   0.3824   -4.5% |  0.3791  0.3823   +0.8% | 0.0765 0.0726
+  24/.05 R=480  eq-lw d=.50  |   0.3935   0.3282  -16.6% |  0.3119  0.2252  -27.8% | 0.2026 0.1847
+  24/.05 R=1920 eq-lw d=1.0  |   0.4062   0.3039  -25.2% |  0.3815  0.2791  -26.8% | 0.2072 0.1906
+  24/.34 R=480  Bhusal d=1   |   0.0403   0.0833 +106.5% |  0.0403  0.0833 +106.5% | 0.0475 0.0505
+  24/.34 R=480  Bhusal d.50  |   0.0507   0.0647  +27.5% |  0.0365  0.0647  +77.5% | 0.0452 0.0463
+  24/.34 match-R*/lw Bhusal  |   0.0653   0.0647   -0.9% |  0.0653  0.0647   -0.9% | 0.0468 0.0463
+  Clean equal-R*, equal-l_w EOS shift: max |dK/K| = 4.5% at strong alpha (chi<<1); -16.6% (R*=480) to -25.2% (R*=1920) at alpha=0.05 (chi=0.444) [PASS]
+
+3E. Field-dependent friction eta_loc = tilde_eta * phi^2 / T (R*=480, grid/dt convergence & small-T stiffness):
+  Run                dr    dt | |xid|_OD  vw_lt | Kall/Ke  Ktr/Ke Kpost/Ke |  T_min eta_max    dE/E
+  phi2 24/.16 d1    1.00 0.060 |   0.1398 0.1474 |  0.1173  0.0879       -- | 0.2773    34.9 2.1e-06
+  phi2 24/.16 d.5   0.50 0.035 |   0.1398 0.1479 |  0.1155  0.0829       -- | 0.2697    35.9 4.7e-07
+  phi2 24/.34 d1    1.00 0.120 |   0.0431 0.0494 |  0.0324  0.0236   0.0156 | 0.1321   222.6 2.4e-05
+  phi2 24/.34 dt.03 1.00 0.030 |   0.0431 0.0460 |  0.0126  0.0126       -- | 0.1007   290.8 1.2e-06
+  phi2 44/.50 d1    1.00 0.120 |   0.0655 0.0772 |  0.2126  0.2126       -- | 0.0237   780.9 4.0e-05
+  phi2 44/.50 d.5   0.50 0.060 |   0.0655 0.0725 |  0.2304  0.2304       -- | 0.0145  1268.5 9.0e-06
+  phi^2/T friction: converged <2% at a=0.16; severe slowdown persists at a=0.34; T_min->0.015 stiffness confirmed at a=0.50 [PASS]
+
+[PART 4] CONSERVATIVE 2D PERIODIC MULTI-BUBBLE PDEs (d=2, Nb=4, L=240) — DIAGNOSTIC COMPARISON
+------------------------------------------------------------------------------------------------------
+  Run                  N  s |  vw2D  xid2D  vw_lt |  K/Kex  SK_2D   rat | fp_2D fp_cl   rat |    dE/E
+  vw=0.24 a=0.05 sim  96 42 | 0.242 0.2033  0.244 |  1.099  0.854  1.29 | 0.023 0.002 12.96 | 4.0e-05
+  vw=0.24 a=0.16 sim  96 42 | 0.235 0.1342  0.166 |  0.576  0.564  1.02 | 0.088 0.028  3.17 | 1.0e-04
+  vw=0.24 a=0.34 sim  96 42 | 0.229 0.0465  0.069 |  0.139  0.225  0.62 | 0.570 0.281  2.03 | 1.6e-04
+  vw=0.44 a=0.23 sim  96 42 | 0.420 0.1936  0.289 |  0.715  0.692  1.03 | 0.013 0.020  0.65 | 1.5e-04
+  vw=0.44 a=0.50 sim  96 42 | 0.413 0.0663  0.103 |  0.209  0.425  0.49 | 0.182 0.106  1.71 | 2.8e-04
+  vw=0.24 a=0.34 exp  96 42 | 0.229 0.0465  0.069 |  0.146  0.225  0.65 | 0.546 0.281  1.94 | 1.6e-04
+  vw=0.44 a=0.50 exp  96 42 | 0.413 0.0663  0.117 |  0.213  0.425  0.50 | 0.242 0.106  2.28 | 2.8e-04
+  128 0.24 a=0.16    128 42 | 0.235 0.1342  0.165 |  0.577  0.564  1.02 | 0.108 0.028  3.91 | 5.8e-05
+  128 0.24 a=0.34    128 42 | 0.229 0.0465  0.074 |  0.147  0.225  0.66 | 0.616 0.281  2.19 | 8.6e-05
+  128 0.44 a=0.50    128 42 | 0.413 0.0663  0.108 |  0.193  0.425  0.45 | 0.217 0.106  2.04 | 1.5e-04
+  s43 0.24 a=0.34     96 43 | 0.229 0.0465  0.064 |  0.150  0.225  0.67 | 0.337 0.281  1.20 | 1.4e-04
+  s43 0.44 a=0.50     96 43 | 0.413 0.0663  0.122 |  0.174  0.425  0.41 | 0.178 0.106  1.67 | 2.8e-04
+  Qualitative checks: strong suppression & majority-vortical flow at (0.24,0.34); sim vs exp K_max diff = 5.1% / 1.7% [PASS]
+  Quantitative closure discrepancies confirmed at both 96^2 and 128^2 (1.6x-4x in K/K_exp and f_perp; 2D runs do NOT verify d=2 closure) [PASS]
+  Combined PDE suite (35 1D WS + 4 1D iso + 12 2D runs) finished in 63.7s [PASS]
+
+======================================================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 68.5s.

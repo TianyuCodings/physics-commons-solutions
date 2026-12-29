@@ -1,87 +1,143 @@
 ========================================================================================
-PC-1151 VERIFICATION SUITE: TURBULENT ELECTRON HEAT FLUX IN TOKAMAK CORES
+PC-001151 REVISED VERIFICATION SUITE (ADDRESSING REVIEWER REQUESTS 1, 2, AND 3)
 ========================================================================================
 
-[1] EXACT MATHEMATICAL & NUMERICAL IDENTITIES
-  1a. Grad-Shafranov Miller identity max|c_n*|grad r| - 1| = 5.55e-16
+[1] EXACT ALGEBRAIC, GEOMETRIC, AND KINETIC IDENTITIES
+  1a. Miller c_n*|grad r|-1: S50=5.55e-16, strong_shaping=6.66e-16
   1b. Circular s-alpha limit (s=1.5, alpha=0.8): s_loc(0)=0.6674, s_loc(pi)=2.3372, max|err vs CHT|=0.0172
-  1c. Pole-subtracted Faddeeva quadrature max err (gamma in [1e-6, 0.1]) = 6.07e-13
-  1d. High-frequency Maxwellian moments: R00=1.000000000000, R01=0.999999999990, R11=1.999999999760
-  1e. Adiabatic perp-pressure cancellation sum(Z_i n_i/n_e)-1 = +0.0002, exact S50 tau_eff = 1.1154
+  1c. Pole-subtracted Faddeeva quadrature max err (gamma in [1e-6, 0.1]) = 5.79e-13
+  1d. BLAS fast evaluator vs reference max abs diff = 1.52e-14
+  1e. High-frequency Maxwellian err = 1.26e-09; S50 quasineutrality sum(Z_i n_i/n_e)-1 = +0.0002, tau_eff = 1.1154
+  1f. Exact 3x3 Schur identity rel err (S50 test) = 5.45e-16
 
-[2] THEOREM 1: EXACT DUAL-SIGN dB_par SCHUR COMPLEMENT VERIFICATION
-  MAST-U H#48657 t=0.53s S50 (gb>0, marginal) : 3F= 1.81, 2F= 2.42 | Re(dtau)=+0.2851, |arg(R01)|= 33.2 deg | STABILIZING (3F < 2F) (schur_err=2.6e-16)
-  MAST-U H#48657 t=0.80s psi=0.6 (gb>0)       : 3F= 2.23, 2F= 2.98 | Re(dtau)=+0.2616, |arg(R01)|= 21.0 deg | STABILIZING (3F < 2F) (schur_err=7.8e-17)
-  MAST-U H#48657 t=0.80s psi=0.7 (gb~0, rev)  : 3F= 6.19, 2F= 0.00 | Re(dtau)=-0.3373, |arg(R01)|= 70.9 deg | DESTABILIZING (3F > 2F) (schur_err=1.0e-16)
-  MAST-U L#48640 psi=0.75 be=0.027 cons-bp    : 3F= 4.11, 2F= 0.72 | Re(dtau)=-0.4795, |arg(R01)|=121.1 deg | DESTABILIZING (3F > 2F) (schur_err=8.9e-17)
+[2] REVIEWER REQUEST 1: ALL 21 MAST-U SURFACES (Tables A1, A3, A4) AT ky = 20, 30, 40
+  2a. Previous solver (reproducing reviewer): u3=38, Re(Delta tau) hits = 16/38
+      Counterexample H-mode t=0.53s psi=0.30 ky=30: Re(Delta tau)=-0.63, 2F=2.58 -> 3F=1.54 (dgam=-1.04)
+      Phase diagnosis: arg(dD2/dom)=-30.7 deg (far from -90 deg), dD_Bpar=-0.147+0.633i -> exact 1st-ord pert = -0.77 c_s/a
+  2b. Fixed signed-wr0 cross-seeded solver: u3=42 (jointly 2F+3F unstable=41, same-w_th=40)
+      Max exact Schur rel err across all 42 unstable modes = 5.71e-16
+      Withdrawn Re(Delta tau) hits:        16/42
+      Theorem 1B exact 1st-ord at 2F root: 40/40 same-w_th (40/41 all jointly unstable)
+      Theorem 1B bare (no Apar) at 2F:     40/41 (max Apar dressing at ky>=20: 6.8%)
+      Theorem 1B backward 1st-ord at 3F:   38/42
+      Sole width-switch miss: H-mode #48657 t=0.80s psi=0.70 ky=20: 2F=0.38(w=0.35)->3F=2.16(w=0.65), pert2=-0.27, pert3=+3.75
+      2F-stable->3F-unstable: H-mode #48657 t=0.53s psi=0.70 ky=30: 2F=0.00->3F=0.68(w=1.00), backward pert3=+1.41
+      Peak A_par dressing across 21 surfaces: 6.8% at H-mode #48657 t=0.80s psi=0.30 ky=20
+  2c. Non-monotonic homotopy caveat (H-mode t=0.53s psi=0.75 ky=40, w_th=1.00 branch): lam=0.0:0.613, lam=0.2:0.514, lam=0.4:0.478, lam=0.6:0.498, lam=0.8:0.560, lam=1.0:0.650
 
-[3] THEOREM 2: ZERO-PARAMETER VARIATIONAL 3F MILLER VS PATEL (2026) CGYRO & JENKO (2001)
-  3a. MAST-U L-mode #48640 t=0.3s radial scan (Patel 2026 Fig. 3):
-    psi=0.30: 3F_gam= 0.70 (ky=12) | CGYRO~ 0.40
-    psi=0.40: 3F_gam= 2.23 (ky=12) | CGYRO~ 3.10
-    psi=0.50: 3F_gam= 6.27 (ky=20) | CGYRO~ 8.10
-    psi=0.60: 3F_gam=13.25 (ky=30) | CGYRO~15.00
-    psi=0.70: 3F_gam=16.23 (ky=30) | CGYRO~18.50
-    psi=0.75: 3F_gam=12.54 (ky=30) | CGYRO~16.00
-    psi=0.80: 3F_gam=10.84 (ky=30) | CGYRO~12.20
-    -> Pearson r = 0.9940, peak at psi_N = 0.70 (CGYRO peak at 0.70)
-  3b. Finite-beta' q-scan turnover (#48640 t=0.3s psi=0.75, ky=38; Patel 2026 Fig. 7b):
-    q=1.0: full_3F= 0.00 | beta'=0:  0.00
-    q=1.5: full_3F= 3.88 | beta'=0:  3.71
-    q=2.0: full_3F=10.42 | beta'=0: 11.10
-    q=3.0: full_3F=14.55 | beta'=0: 15.73
-    q=4.0: full_3F=16.12 | beta'=0: 17.67
-    q=5.0: full_3F=15.49 | beta'=0: 18.64
-  3c. MAST-U H-mode #48657 10-surface stability map (Patel 2026 Fig. 20):
-    H-mode #48657 t=0.53s psi=0.40: CGYRO=S | J01=S(crit=1.61) | 3F=S(gam= 0.00)
-    H-mode #48657 t=0.53s psi=0.50: CGYRO=U | J01=S(crit=1.48) | 3F=U(gam= 1.78)
-    H-mode #48657 t=0.53s psi=0.60: CGYRO=S | J01=U(crit=2.13) | 3F=S(gam= 0.00)
-    H-mode #48657 t=0.53s psi=0.70: CGYRO=S | J01=U(crit=1.40) | 3F=S(gam= 0.00)
-    H-mode #48657 t=0.53s psi=0.80: CGYRO=S | J01=U(crit=1.09) | 3F=U(gam= 0.47)
-    H-mode #48657 t=0.80s psi=0.40: CGYRO=S | J01=S(crit=2.34) | 3F=S(gam= 0.00)
-    H-mode #48657 t=0.80s psi=0.50: CGYRO=S | J01=S(crit=2.38) | 3F=S(gam= 0.00)
-    H-mode #48657 t=0.80s psi=0.60: CGYRO=U | J01=U(crit=1.98) | 3F=U(gam= 2.25)
-    H-mode #48657 t=0.80s psi=0.70: CGYRO=U | J01=U(crit=2.19) | 3F=U(gam= 6.14)
-    H-mode #48657 t=0.80s psi=0.80: CGYRO=U | J01=U(crit=0.94) | 3F=U(gam= 9.23)
-    -> H-mode Fig. 20 accuracy: Jenko (2001) = 6/10, Our 3F Miller = 9/10
+[3] REVIEWER REQUEST 3: COMPARISON WITH PATEL ET AL. (2026), arXiv:2609.13451
+  3a. H-mode #48657 t=0.53s psi_N=0.50 (Patel 2026 Fig. 24):
+      Local model at ky=20:     2F=1.96, 3F=1.53 (ratio=1.28, dgam=-0.42)
+      Local model spectral pk:  2F=2.38, 3F=1.78 (ratio=1.34, dgam=-0.60)
+      Local (rounded shaping):  2F=2.42, 3F=1.81 (ratio=1.34, dgam=-0.62)
+      CGYRO (Fig. 24, ky=20):   2F~1.41, 3F~0.75-0.81 (ratio~1.74-1.88 'nearly a factor of two', dgam~-0.60 to -0.66)
+      -> NOT quantitative agreement: absolute shift is similar (~-0.60), but baseline 3F is ~2.2x too high.
+  3b. L-mode #48640 t=0.3s psi_N=0.75 consistent-beta' scan (Patel 2026 Fig. 8):
+      be=0.005 bp=-0.118: prev(2F=12.74->3F=12.51) | fixed_pk(2F=12.74->3F=12.51, 0.98x) | fixed_ky20(2F=11.08->3F=10.84, 0.98x)
+      be=0.015 bp=-0.354: prev(2F= 8.97->3F= 9.14) | fixed_pk(2F= 9.72->3F= 9.78, 1.01x) | fixed_ky20(2F= 8.97->3F= 9.02, 1.01x)
+      be=0.027 bp=-0.637: prev(2F= 0.72->3F= 4.11) | fixed_pk(2F= 1.72->3F= 4.11, 2.38x) | fixed_ky20(2F= 1.33->3F= 4.11, 3.08x)
+      CGYRO (Fig. 8 right): be=0.005~15.3, be=0.016~10.3, be=0.027~4.8 c_s/a with only a 'slight increase' from B_par.
+      -> NOT quantitative agreement: local model severely over-stabilizes 2F at strong |beta'| and exaggerates B_par jump.
+  3c. L-mode #48640 t=0.3s radial scan (Fig. 4 + Fig. 6/8 for psi=0.75):
+      psi=0.30: 3F_gam= 0.70 (ky=12) | CGYRO~ 0.40 (ratio=1.74)
+      psi=0.40: 3F_gam= 2.23 (ky=12) | CGYRO~ 3.10 (ratio=0.72)
+      psi=0.50: 3F_gam= 6.27 (ky=20) | CGYRO~ 8.20 (ratio=0.76)
+      psi=0.60: 3F_gam=13.25 (ky=30) | CGYRO~14.50 (ratio=0.91)
+      psi=0.70: 3F_gam=16.23 (ky=30) | CGYRO~18.50 (ratio=0.88)
+      psi=0.75: 3F_gam=12.54 (ky=30) | CGYRO~15.30 (ratio=0.82)
+      psi=0.80: 3F_gam=10.84 (ky=30) | CGYRO~12.20 (ratio=0.89)
+      -> Qualitative shape correlation r = 0.9951, peak at psi_N = 0.70 (CGYRO peak 0.70; ~15-35% absolute offset)
+  3d. Finite-beta' q-scan turnover (#48640 t=0.3s psi=0.75 ky=38; Patel 2026 Fig. 9b):
+      full_3F: q=1.0:0.00, q=1.5:3.88, q=2.0:10.42, q=3.0:14.55, q=4.0:16.12, q=5.0:15.49
+      beta'=0: q=1.0:0.00, q=1.5:3.71, q=2.0:11.10, q=3.0:15.73, q=4.0:17.67, q=5.0:18.64
+  3e. H-mode #48657 10-surface stability map (Patel 2026 Fig. 23):
+      H-mode #48657 t=0.53s psi=0.40: CGYRO=S | J01=S(1.61) | prev_3F= 0.00(S) | fixed_3F= 0.00(S)
+      H-mode #48657 t=0.53s psi=0.50: CGYRO=U | J01=S(1.48) | prev_3F= 1.78(U) | fixed_3F= 1.78(U)
+      H-mode #48657 t=0.53s psi=0.60: CGYRO=S | J01=U(2.13) | prev_3F= 0.00(S) | fixed_3F= 0.00(S)
+      H-mode #48657 t=0.53s psi=0.70: CGYRO=S | J01=U(1.40) | prev_3F= 0.00(S) | fixed_3F= 2.15(U)
+      H-mode #48657 t=0.53s psi=0.80: CGYRO=S | J01=U(1.09) | prev_3F= 0.47(U) | fixed_3F= 0.47(U)
+      H-mode #48657 t=0.80s psi=0.40: CGYRO=S | J01=S(2.34) | prev_3F= 0.00(S) | fixed_3F= 0.00(S)
+      H-mode #48657 t=0.80s psi=0.50: CGYRO=S | J01=S(2.38) | prev_3F= 0.00(S) | fixed_3F= 0.00(S)
+      H-mode #48657 t=0.80s psi=0.60: CGYRO=U | J01=U(1.98) | prev_3F= 2.25(U) | fixed_3F= 2.25(U)
+      H-mode #48657 t=0.80s psi=0.70: CGYRO=U | J01=U(2.19) | prev_3F= 6.14(U) | fixed_3F= 6.14(U)
+      H-mode #48657 t=0.80s psi=0.80: CGYRO=U | J01=U(0.94) | prev_3F= 9.23(U) | fixed_3F= 9.23(U)
+      -> Fig. 23 accuracy: Jenko01=6/10, prev_buggy_solver=9/10, fixed_solver=8/10
+         (Previous 9/10 relied on missing the unstable root gamma=2.15 at t=0.53s psi=0.70!)
 
-[4] THEOREM 3: PARAMETER-FREE CROSS-SCALE & EM REGIME MAP (14 PUBLISHED CASES)
-  JET #94875 hybrid H-mode       | H16:Y | S17:Y | S=  1.38(N) | Z_ZF= 0.00 | Truth=N
-  NSTX #132588 (a/LTe=17.3)      | H16:Y | S17:N | S=  0.00(Y) | Z_ZF= 0.00 | Truth=Y
-  NSTX #132588 (a/LTe=12.5)      | H16:N | S17:N | S=  0.00(Y) | Z_ZF= 0.00 | Truth=Y
-  DIII-D IBS (rho=0.65)          | H16:Y | S17:Y | S=  0.75(Y) | Z_ZF= 9.60 | Truth=Y
-  C-Mod ELM-y H-mode base        | H16:N | S17:N | S=  1.29(N) | Z_ZF= 0.75 | Truth=N
-  C-Mod ELM-y H-mode +20% a/LTe  | H16:Y | S17:Y | S=  0.71(Y) | Z_ZF= 4.72 | Truth=Y
-  C-Mod L-mode marginal (1.75)   | H16:Y | S17:Y | S=  0.84(Y) | Z_ZF= 1.41 | Truth=Y
-  C-Mod L-mode strong (2.26)     | H16:N | S17:N | S=  1.21(N) | Z_ZF= 0.00 | Truth=N
-  CBC Electrostatic (Run #1/#2)  | H16:N | S17:N | S=  9.51(N) | Z_ZF= 0.00 | Truth=N
-  CBC EM + gamE (Run #3/#4)      | H16:N | S17:N | S=  0.53(Y) | Z_ZF=26.66 | Truth=Y
-  MAST #22769 (r/a=0.5, s=0.34)  | H16:N | S17:N | S=  0.00(Y) | Z_ZF= 0.00 | Truth=Y
-  MAST #22769 (r/a=0.6, s=1.10)  | H16:N | S17:N | S=  0.00(Y) | Z_ZF= 0.00 | Truth=Y
-  MAST-U L#48640 psi=0.75        | H16:Y | S17:Y | S=  0.03(Y) | Z_ZF= 0.00 | Truth=Y
-  MAST-U H#48657 S60 (q2be=.28)  | H16:N | S17:N | S=   inf(N) | Z_ZF= 0.00 | Truth=N
-  -> Direct high-k ETG (>15% of Qe) accuracy (strict unity threshold S<1): Howard16=9/14, Staebler17/Creely19=8/14, Theorem 3A=14/14
-  -> Reverse ZF damping C-Mod H-mode base (obs 50% surviving ETG): Z_ES->ZF = 1.41 (>1 => +65% low-k Qi)
-  -> NSTX #132588 MTM-ETG radial overlap: K_rad = 0.82 (~O(1) => radial non-separability)
-  -> MAST #22769 rational spacing ratio Delta_r(0.5)/Delta_r(0.6) = 3.73x (island overlap onset)
+[4] REVIEWER REQUEST 2A: RETROSPECTIVE CROSS-SCALE COMPARISON & COMPONENT ABLATION
+  -- 4a. Prior 14-case compilation (exact ablation) (N=14) --
+    JET #94875 hybrid H-mode           | S_lin= 0.37(Y) | S_nl= 1.38(N) | max=N | Truth=N
+    NSTX #132588 (a/LTe=17.3)          | S_lin= 0.00(Y) | S_nl= 0.00(Y) | max=Y | Truth=Y
+    NSTX #132588 (a/LTe=12.5)          | S_lin= 0.00(Y) | S_nl= 0.00(Y) | max=Y | Truth=Y
+    DIII-D IBS (rho=0.65)              | S_lin= 0.13(Y) | S_nl= 0.75(Y) | max=Y | Truth=Y
+    C-Mod ELM-y H-mode base            | S_lin= 0.64(Y) | S_nl= 1.29(N) | max=N | Truth=N
+    C-Mod ELM-y H-mode +20% a/LTe      | S_lin= 0.35(Y) | S_nl= 0.71(Y) | max=Y | Truth=Y
+    C-Mod L-mode marginal (1.75)       | S_lin= 0.84(Y) | S_nl= 0.27(Y) | max=Y | Truth=Y
+    C-Mod L-mode strong (2.26)         | S_lin= 1.21(N) | S_nl= 1.05(N) | max=N | Truth=N
+    CBC Electrostatic (Run #1/#2)      | S_lin= 2.27(N) | S_nl= 9.51(N) | max=N | Truth=N
+    CBC EM + gamE (Run #3/#4)          | S_lin= 0.53(Y) | S_nl= 0.49(Y) | max=Y | Truth=Y
+    MAST #22769 (r/a=0.5, s=0.34)      | S_lin= 0.00(Y) | S_nl= 0.00(Y) | max=Y | Truth=Y
+    MAST #22769 (r/a=0.6, s=1.10)      | S_lin= 0.00(Y) | S_nl= 0.00(Y) | max=Y | Truth=Y
+    MAST-U L#48640 psi=0.75            | S_lin= 0.00(Y) | S_nl= 0.03(Y) | max=Y | Truth=Y
+    MAST-U H#48657 S60 (q2be=.28)      | S_lin=  inf(N) | S_nl=  inf(N) | max=N | Truth=N
+    SCORES: H16=9/14, S17=8/14, S_lin_only=12/14, S_nl_only=14/14, max(S_lin,S_nl)=14/14
+  -- 4b. Strictly audited 8 TRUE MULTISCALE cases (N=8) --
+    JET #94875 hybrid (Citrin 2022)    | S_lin= 0.37(Y) | S_nl= 1.38(N) | max=N | Truth=N
+    NSTX #132588 ped a/LTe=17.3 (B25)  | S_lin= 0.00(Y) | S_nl= 0.00(Y) | max=Y | Truth=Y
+    NSTX #132588 ped a/LTe=12.5 (B25)  | S_lin= 0.00(Y) | S_nl= 0.00(Y) | max=Y | Truth=Y
+    DIII-D IBS rho=0.65 (Holland 17)   | S_lin= 0.65(Y) | S_nl= 0.57(Y) | max=Y | Truth=Y
+    C-Mod H-mode base (Howard 2018)    | S_lin= 0.63(Y) | S_nl= 0.75(Y) | max=Y | Truth=N
+    C-Mod H-mode +20% a/LTe (H18)      | S_lin= 0.37(Y) | S_nl= 0.44(Y) | max=Y | Truth=Y
+    C-Mod L-mode a/LTi=1.75 (S17/H16)  | S_lin= 0.84(Y) | S_nl= 0.42(Y) | max=Y | Truth=Y
+    C-Mod L-mode a/LTi=2.26 (S17/H16)  | S_lin= 1.21(N) | S_nl= 1.14(N) | max=N | Truth=N
+    SCORES: H16=5/8, S17=4/8, S_lin_only=6/8, S_nl_only=7/8, max(S_lin,S_nl)=7/8
+  -- 4c. Combined 13 paper-verified cases (8 MS + 5 SS) (N=13) --
+    JET #94875 hybrid (Citrin 2022)    | S_lin= 0.37(Y) | S_nl= 1.38(N) | max=N | Truth=N
+    NSTX #132588 ped a/LTe=17.3 (B25)  | S_lin= 0.00(Y) | S_nl= 0.00(Y) | max=Y | Truth=Y
+    NSTX #132588 ped a/LTe=12.5 (B25)  | S_lin= 0.00(Y) | S_nl= 0.00(Y) | max=Y | Truth=Y
+    DIII-D IBS rho=0.65 (Holland 17)   | S_lin= 0.65(Y) | S_nl= 0.57(Y) | max=Y | Truth=Y
+    C-Mod H-mode base (Howard 2018)    | S_lin= 0.63(Y) | S_nl= 0.75(Y) | max=Y | Truth=N
+    C-Mod H-mode +20% a/LTe (H18)      | S_lin= 0.37(Y) | S_nl= 0.44(Y) | max=Y | Truth=Y
+    C-Mod L-mode a/LTi=1.75 (S17/H16)  | S_lin= 0.84(Y) | S_nl= 0.42(Y) | max=Y | Truth=Y
+    C-Mod L-mode a/LTi=2.26 (S17/H16)  | S_lin= 1.21(N) | S_nl= 1.14(N) | max=N | Truth=N
+    CBC ES Run #1/#2 (Tirkas 2025)     | S_lin= 1.91(N) | S_nl= 7.35(N) | max=N | Truth=N
+    CBC EM+gE Run #3/#4 (Tirkas 25)    | S_lin= 0.47(Y) | S_nl= 0.40(Y) | max=Y | Truth=Y
+    MAST #22769 r/a=0.5 (Giacomin 23)  | S_lin= 0.00(Y) | S_nl= 0.00(Y) | max=Y | Truth=Y
+    MAST #22769 r/a=0.6 (Giacomin 23)  | S_lin= 0.00(Y) | S_nl= 0.00(Y) | max=Y | Truth=Y
+    MAST-U H#48657 S60 (Kennedy 26)    | S_lin=  inf(N) | S_nl=  inf(N) | max=N | Truth=N
+    SCORES: H16=9/13, S17=8/13, S_lin_only=11/13, S_nl_only=12/13, max(S_lin,S_nl)=12/13
+  Diagnostics: C-Mod base Z_ES->ZF=1.44, NSTX K_rad=0.82, MAST dr_ratio=3.73x
 
-[5] THEOREM 4: SINGLE-CONSTANT COUPLED ETG FLUX PREDICTOR (5 TOKAMAKS + CBC)
-  Universal constant C_ETG = 10.537 (single constant, zero per-machine tuning)
-  10 active cases: Log10-RMSE = 0.280 dex (1.91x), LOMO-CV = 0.319 dex (2.08x), r_log = 0.9402
-    MAST-U L#48640 t=0.3s psi=0.75 | V_3F=0.557 | NL=30.0000 | Pred=23.9463 | ratio=  0.80
-    MAST-U L#48640 t=0.3s psi=0.50 | V_3F=0.427 | NL= 0.7600 | Pred= 1.2748 | ratio=  1.68
-    MAST-U H#48657 t=0.8s psi=0.80 | V_3F=0.419 | NL= 5.2000 | Pred= 8.6119 | ratio=  1.66
-    MAST-U H#48657 t=0.53s S50     | V_3F=0.095 | NL= 0.0000 | Pred= 0.0035 | ratio= 87.51
-    MAST #22769 r/a=0.50 (GS2)     | V_3F=0.025 | NL= 0.0500 | Pred= 0.0196 | ratio=  0.39
-    MAST #22769 r/a=0.60 (GS2)     | V_3F=0.100 | NL= 0.2000 | Pred= 0.3380 | ratio=  1.69
-    C-Mod ELM-y H-mode base (GYRO) | V_3F=0.090 | NL= 0.3700 | Pred= 0.5192 | ratio=  1.40
-    C-Mod ELM-y H-mode +20% (GYRO) | V_3F=0.164 | NL= 0.9200 | Pred= 2.6573 | ratio=  2.89
-    DIII-D IBS rho=0.65 (GYRO)     | V_3F=0.067 | NL= 0.7000 | Pred= 0.2917 | ratio=  0.42
-    CBC ES (GENE, Tirkas 2025)     | V_3F=0.203 | NL= 3.9900 | Pred= 2.7740 | ratio=  0.70
-    CBC EM+gamE ES (Tirkas 2025)   | V_3F=0.203 | NL= 3.7800 | Pred= 2.1886 | ratio=  0.58
-  L_ref invariance check |(Q/QgB,R)/((R/a)^2 Q/QgB,a) - 1| = 0.00e+00
-  MAST-U L#48640 psi=0.75 (+15% a/L_Te within exp uncertainty): Pred Qe = 41.82 Q_gB (TRANSP exp = 39.5-48.3 Q_gB)
+[5] REVIEWER REQUEST 2B: RECONCILED RETROSPECTIVE SINGLE-SCALE ETG FLUX SCALING
+  5a. Reproducing Reviewer Request 2 (why raw subtraction max(0, V_ETG - V_{E,IS}^{eff}) fails):
+      C-Mod base  : V_3F=0.089, V_IS_eff=0.116 -> subtracted flux = 0.000 (vs NL=0.374; prev table 0.37)
+      DIII-D IBS  : V_3F=0.064, V_IS_eff=0.090 -> subtracted flux = 0.000 (vs NL=0.600; prev table 0.70)
+      CBC ES      : V_3F=0.258, V_IS_eff=1.930 -> subtracted flux = 0.000 (vs NL=3.988; prev table 3.99)
+
+  5b. Reconciled Single-Scale Retrospective Fit (N_fit=9 pure single-scale; C_ETG fitted in-sample):
+      Fitted C_ETG = 8.053 (per-case implied C_i range: [3.76, 24.91])
+      In-sample Log10-RMSE = 0.216 dex (1.64x), 4-machine LOMO-CV = 0.236 dex (1.72x), r_log = 0.9694
+      [FIT(SS)] MAST-U L#48640 t=0.3s psi=0.75   | V3F=0.557 | NL=26.0000 | Pred=18.2995 | ratio=  0.70 | C_i= 11.44
+      [FIT(SS)] MAST-U L#48640 t=0.3s psi=0.50   | V3F=0.427 | NL= 0.7600 | Pred= 0.9742 | ratio=  1.28 | C_i=  6.28
+      [FIT(SS)] MAST-U H#48657 t=0.8s psi=0.80   | V3F=0.419 | NL= 5.2000 | Pred= 6.5811 | ratio=  1.27 | C_i=  6.36
+      [QUENCH ] MAST-U H#48657 t=0.53s S50       | V3F=0.095 | NL= 0.0000 | Pred= 0.0027 | ratio= 66.87 | C_i=  0.12
+      [FIT(SS)] MAST #22769 r/a=0.50 (GS2)       | V3F=0.026 | NL= 0.0500 | Pred= 0.0162 | ratio=  0.32 | C_i= 24.91
+      [FIT(SS)] MAST #22769 r/a=0.60 (GS2)       | V3F=0.104 | NL= 0.2000 | Pred= 0.2777 | ratio=  1.39 | C_i=  5.80
+      [FIT(SS)] C-Mod ELM-y H-mode base (GYRO)   | V3F=0.089 | NL= 0.3740 | Pred= 0.3901 | ratio=  1.04 | C_i=  7.72
+      [FIT(SS)] C-Mod ELM-y H-mode +20% (GYRO)   | V3F=0.163 | NL= 0.9350 | Pred= 2.0044 | ratio=  2.14 | C_i=  3.76
+      [OOS(MS)] DIII-D IBS rho=0.65 (MS high-k)  | V3F=0.064 | NL= 0.6000 | Pred= 0.2015 | ratio=  0.34 | C_i= 23.98
+      [FIT(SS)] CBC ES Run #1 (GENE, Tirkas25)   | V3F=0.258 | NL= 3.9880 | Pred= 3.7259 | ratio=  0.93 | C_i=  8.62
+      [FIT(SS)] CBC EM+gE Run #3 (Tirkas 2025)   | V3F=0.269 | NL= 3.7820 | Pred= 3.5331 | ratio=  0.93 | C_i=  8.62
+      (If DIII-D MS is included in N=10 fit: C_ETG=8.981, in-sample=0.249 dex, LOMO-CV=0.274 dex)
+  5c. Exact L_ref invariance |(Q/QgB,R)/((R/a)^2 Q/QgB,a) - 1| = 2.22e-16
+  5d. MAST-U L#48640 t=0.3s psi=0.75 gradient sensitivity (TRANSP=39.5-48.3, CGYRO base~26, +20%~72):
+      +0%  (a/LTe=5.273): V3F=0.557 -> Pred Q_e = 18.30 Q_gB
+      +10% (a/LTe=5.800): V3F=0.632 -> Pred Q_e = 26.90 Q_gB
+      +20% (a/LTe=6.328): V3F=0.707 -> Pred Q_e = 37.54 Q_gB
+  5e. Exploratory smooth multiscale attenuation Q_MS = Q_SS / (1 + S_nl^4):
+      C-Mod base MS (obs 0.187 Q_gB): Q_SS=0.390 -> 0.092 (3F S_nl=1.34), 0.297 (GYRO S_nl=0.75)
+      DIII-D IBS MS (obs 0.600 Q_gB): Q_SS=0.201 -> 0.182 (GYRO S_nl=0.57)
 
 ========================================================================================
-ALL ASSERTIONS PASSED CLEANLY IN 37.6s (ZERO WARNINGS).
+ALL ASSERTIONS PASSED CLEANLY IN 44.3s (ZERO WARNINGS).
 ========================================================================================

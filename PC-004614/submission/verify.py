@@ -1,21 +1,33 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-004614 (PC-4614):
+Verification suite for PC-004614 (PC-4614), revised for issue #11785:
 Physical dissipative Euler limits and the origin of singularities in wall-bounded turbulence.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (strictly offline).
-Verifies every analytical constant, variational bound, spectral convergence check,
-sharpness construction, exact harmonic-potential asymptotic law, Kumar-Eyink Dirichlet
-discontinuity comparison, steady 2D Navier-Stokes asymmetric ratchet channel identities,
-fore-aft symmetry cancellation, leeward separation drag sign, and divergence-free
-rough-wall boundary corrector V_delta reported in SOLUTION.md.
+Verifies:
+  1. Theorem 2(B) smooth-channel wall-dissipation lower-bound constants, exact comparison
+     with Ramos, Rosa & Temam (arXiv:math-ph/0612043), exact DtN half-line identity,
+     global (k, theta) dominance of streamwise rolls, spectral convergence, explicit 3D
+     solenoidal attainment of inequality (2.9) for p = 1_{[0,1]} on [0, 1], and laminar /
+     Reichardt benchmarks.
+  2. Theorem 1 & Theorem 2(A): sinusoidal small-roughness asymptotics, Kumar-Eyink Dirichlet
+     seam jump on asymmetric zero-end-slope ratchets, Stokes (Re=0) and steady 2D NS
+     (Re = 1, 20, 100, 250) on BOTH an asymmetric ratchet channel (plus mirrored Stokes sign
+     reversal) AND a fore-aft symmetric sinusoidal channel, including tangential wall shear
+     min(tau_w) on both walls and the COMPLETE three-term nonlinear transfer decomposition
+     T_nl = T_xx + T_yy + T_xy (demonstrating T_nl > 0 in unseparated attached flow and
+     substantial T_yy, T_xy contributions), plus the delta-independent Leray-Hopf wall-transfer
+     identity (2.1).
+  3. Theorem 4(4) & Lemma 2.1: isotropic/traceless stress cancellation, fore-aft symmetry
+     cancellation retaining all components, opposing signs of T_xx vs T_yy on a leeward
+     flank, and the smooth divergence-free flux-preserving rough-wall corrector V_delta.
 """
 
 import time
 import numpy as np
 from scipy.linalg import eigh, solve
 from scipy.integrate import quad
-from scipy.optimize import minimize_scalar, minimize, brentq
+from scipy.optimize import minimize_scalar, brentq
 
 
 # =============================================================================
@@ -72,7 +84,7 @@ def fourier_diff(Nx, Lx):
 
 
 # =============================================================================
-# 1. Theorem 2(B): Sharp Wall-Dissipation Lower Bounds for Smooth Channels
+# 1. Theorem 2(B): Smooth-Channel Wall-Dissipation Bounds & RRT Comparison
 # =============================================================================
 
 def build_wall_layer_ops(N, M_domain=1.0, use_dtn=False):
@@ -216,13 +228,18 @@ def mu_3d_inf_angle(k, theta, p_vals, ops):
 
 def verify_theorem2_wall_bounds():
     print("=" * 78)
-    print("VERIFICATION 1: Theorem 2(B) Sharp Smooth-Channel Wall-Dissipation Bounds")
+    print("VERIFICATION 1: Theorem 2(B) Smooth-Channel Wall-Dissipation Bounds & RRT")
     print("=" * 78)
 
-    # 1a. Closed-form analytical bounds (elementary 3D Wirtinger & cantilever beam)
+    # 1a. Closed-form analytical bounds & exact algebraic match to Ramos-Rosa-Temam (math-ph/0612043)
     mu_elem_3d = np.sqrt(2.0) / (np.pi**2)
     C_wall_elem_3d = (2.0 / 3.0)**1.5 / np.sqrt(mu_elem_3d)
-    assert abs(C_wall_elem_3d - (2.0**1.25 * np.pi / 3.0**1.5)) < 1e-14
+    Cf_up_elem_3d = (27.0 / 8.0) * mu_elem_3d
+    rrt_mean_vel_const = (2.0**1.25) * np.pi / (3.0**1.5)
+    rrt_Cf_const = 27.0 * np.sqrt(2.0) / (8.0 * np.pi**2)
+    assert abs(C_wall_elem_3d - rrt_mean_vel_const) < 1e-14
+    assert abs(Cf_up_elem_3d - rrt_Cf_const) < 1e-14
+    yp_elem_3d = 0.5 * np.sqrt(3.0 / mu_elem_3d)
 
     beta1 = brentq(lambda b: np.cos(b) * np.cosh(b) + 1.0, 1.5, 2.5, xtol=1e-15)
     assert abs(beta1 - 1.875104068711961) < 1e-12
@@ -230,8 +247,12 @@ def verify_theorem2_wall_bounds():
     b_cant = 1.0 / (2.0 * np.sqrt(2.0) * beta1**2)
     mu_cant = a_cant / np.sqrt(1.0 - (b_cant**2) / (4.0 * a_cant**2))
     C_wall_cant = (2.0 / 3.0)**1.5 / np.sqrt(mu_cant)
-    print(f"[Analytical 3D Wirtinger] mu <= {mu_elem_3d:.10f}, C_wall = {C_wall_elem_3d:.8f}")
-    print(f"[Analytical Cantilever  ] beta1 = {beta1:.10f}, mu <= {mu_cant:.10f}, C_wall = {C_wall_cant:.8f}")
+    Cf_up_cant = (27.0 / 8.0) * mu_cant
+    yp_cant = 0.5 * np.sqrt(3.0 / mu_cant)
+    print(f"[Analytical 3D Wirtinger] mu <= {mu_elem_3d:.10f}, C_wall = {C_wall_elem_3d:.8f} (= RRT 2^(5/4)pi/3^(3/2)), "
+          f"y+_* = {yp_elem_3d:.4f}, C_f^* <= {Cf_up_elem_3d:.6f} (= RRT 27*sqrt(2)/(8*pi^2))")
+    print(f"[Analytical Cantilever  ] beta1 = {beta1:.10f}, mu <= {mu_cant:.10f}, C_wall = {C_wall_cant:.8f}, "
+          f"y+_* = {yp_cant:.4f}, C_f^* <= {Cf_up_cant:.6f}")
     assert abs(mu_elem_3d - 0.1432897921) < 1e-9
     assert abs(C_wall_elem_3d - 1.43798874) < 1e-7
     assert abs(mu_cant - 0.1098662679) < 1e-9
@@ -249,9 +270,9 @@ def verify_theorem2_wall_bounds():
         )
         exact_int = 2.0 * k_test * g1**2 + 2.0 * g1 * gp1 + (2.0 / k_test) * gp1**2
         assert abs(num_int - exact_int) < 1e-12
-    print("[DtN Half-Line Identity ] Verified exact tail energy 2k g1^2 + 2 g1 g1' + (2/k) g1'^2 to <1e-12.")
+    print("[DtN Half-Line Identity ] Verified tail energy 2k g1^2 + 2 g1 g1' + (2/k) g1'^2 to <1e-12.")
 
-    # 1c. Exact 3D solenoidal eigenvalue for linear profile p = 1_{[0,1]} on [0, 1] and [0, inf)
+    # 1c. Spectral 3D solenoidal eigenvalue for linear profile p = 1_{[0,1]} on [0, 1] and [0, inf)
     vals_01 = []
     vals_inf = []
     for N in [16, 20, 24]:
@@ -272,6 +293,7 @@ def verify_theorem2_wall_bounds():
     C_wall_hl = (2.0 / 3.0)**1.5 / np.sqrt(mu_hl)
     yp_01 = 0.5 * np.sqrt(3.0 / mu_01)
     yp_hl = 0.5 * np.sqrt(3.0 / mu_hl)
+    Cf_up_01 = (27.0 / 8.0) * mu_01
     Cf_up_hl = (27.0 / 8.0) * mu_hl
 
     # Global k-scan on [1e-3, 30] confirming unimodality & global maximum over all (k, theta)
@@ -287,47 +309,34 @@ def verify_theorem2_wall_bounds():
     assert all(mu_theta_vals[i] <= mu_theta_vals[i + 1] + 1e-10 for i in range(len(mu_theta_vals) - 1))
     assert abs(mu_theta_vals[-1] - mu_hl) < 1e-10
 
-    print(f"[3D Finite Strip [0,1]  ] mu_3D^[0,1][1] = {mu_01:.10f} (k={k_01:.6f}), C_wall = {C_wall_01:.8f}, y+_* = {yp_01:.4f}")
+    print(f"[3D Finite Strip [0,1]  ] mu_3D^[0,1][1] = {mu_01:.10f} (k={k_01:.6f}), C_wall = {C_wall_01:.8f}, y+_* = {yp_01:.4f}, C_f^* <= {Cf_up_01:.6f}")
     print(f"[3D Half-Line   [0,inf) ] mu_3D^inf[1]   = {mu_hl:.10f} (k={k_hl:.6f}), C_wall = {C_wall_hl:.8f}, y+_* = {yp_hl:.4f}, C_f^* <= {Cf_up_hl:.6f}")
     print(f"                          (Verified global k-max & monotonic theta -> 90 deg; 2D mu={mu_theta_vals[0]:.6f})")
     assert abs(mu_01 - 0.0570404066) < 1e-8
     assert abs(C_wall_01 - 2.27914421) < 1e-6
     assert abs(mu_hl - 0.0346704907) < 1e-8
-    assert abs(C_wall_hl - 2.92336549) < 1e-6
-
+    assert abs(C_wall_hl - 2.92336550) < 1e-6
     assert mu_01 > mu_hl and mu_hl < mu_cant < mu_elem_3d
 
-    # 1d. Sharpness certificate on [0, 1]: explicit 3D solenoidal composite field attains equality!
+    # 1d. Attainment certificate specifically for inequality (2.9) with p = 1_{[0,1]} on [0, 1]
     ops_sh = build_wall_layer_ops(24, use_dtn=False)
     xi_s, D_s, w_s = ops_sh[0], ops_sh[1], ops_sh[2]
     p1_s = np.ones_like(xi_s)
     mu_s, f_mode, g_mode = mu_roll_eval(k_01, p1_s, ops_sh, return_modes=True)
-    # Normalize mode to have unit 1D energy E_perp(f) + E_y(g) = 1:
     df_s = D_s @ f_mode
     dg_s = D_s @ g_mode
     d2g_s = D_s @ dg_s
     E_mode = np.sum(w_s * (df_s**2 + k_01**2 * f_mode**2 + (d2g_s**2) / k_01**2 + 2.0 * dg_s**2 + k_01**2 * g_mode**2))
     num_mode = np.sum(w_s * f_mode * g_mode)
-    # Sign flip so f*g > 0
     if num_mode < 0:
         f_mode = -f_mode
         num_mode = -num_mode
-    ratio_mode = num_mode / E_mode
-    assert abs(ratio_mode - mu_s) < 1e-8
-    # Construct explicit 3D solenoidal composite field u(y, z) = (u_bar(y) + u_x_roll, u_y_roll, u_z_roll)
-    # on [0, 1] x [0, 2*pi/k_01] achieving equality in the finite-strip bound!
+    assert abs(num_mode / E_mode - mu_s) < 1e-8
     Cf_test = 0.01
     X_opt = np.sqrt(C_wall_01 * (Cf_test**1.5))
     c_opt = 1.0 / ((mu_s**2 * X_opt**2)**(1.0 / 3.0))
-    # Mean component u_bar'(xi) = sqrt(0.5 * c_opt) * X_opt * U_b (constant shear on [0, 1]) -> bar_D = 0.5 * X_opt^2
-    # Wait: bar_D = (2 / c_opt) * int_0^1 (u_bar' / U_b)^2 dxi  => u_bar'/U_b = sqrt(c_opt / 4) * X_opt
     ubar_p = np.sqrt(0.25 * c_opt) * X_opt * np.ones_like(xi_s)
     bar_D_num = (2.0 / c_opt) * float(np.sum(w_s * ubar_p**2))
-    # 3D roll mode on z in [0, Lz], Lz = 2*pi/k_01:
-    # u_x_t = A * sqrt(2) * f_mode(xi) * cos(k z), u_y_t = -A * sqrt(2) * g_mode(xi) * cos(k z),
-    # u_z_t = (A * sqrt(2) / k) * g_mode'(xi) * sin(k z)  (satisfies d_y u_y_t + d_z u_z_t == 0 identically!)
-    # Normalized so tilde_D = (2 / c_opt) * <int_0^1 |grad u_t|^2 dxi>_z = 0.5 * X_opt^2:
-    # Since <cos^2> = <sin^2> = 1/2, <int |grad u_t|^2 dxi>_z = A^2 * E_mode, so A = sqrt(0.25 * c_opt / E_mode) * X_opt.
     A_roll = np.sqrt(0.25 * c_opt / E_mode) * X_opt
     Nz_sh = 16
     z_sh = np.linspace(0.0, 2.0 * np.pi / k_01, Nz_sh, endpoint=False)
@@ -342,23 +351,20 @@ def verify_theorem2_wall_bounds():
     duy_dz = A_roll * np.sqrt(2.0) * k_01 * np.outer(g_mode, sin_kz)
     duz_dy = (A_roll * np.sqrt(2.0) / k_01) * np.outer(d2g_s, sin_kz)
     duz_dz = A_roll * np.sqrt(2.0) * np.outer(dg_s, cos_kz)
-    assert np.max(np.abs(duy_dy + duz_dz)) < 1e-13  # exact 3D incompressibility
+    assert np.max(np.abs(duy_dy + duz_dz)) < 1e-13
     assert np.max(np.abs(ux_t[0, :])) < 1e-15 and np.max(np.abs(uy_t[0, :])) < 1e-15 and np.max(np.abs(uz_t[0, :])) < 1e-15
     grad_t2_zavg = np.mean(dux_dy**2 + dux_dz**2 + duy_dy**2 + duy_dz**2 + duz_dy**2 + duz_dz**2, axis=1)
     tilde_D_num = (2.0 / c_opt) * float(np.sum(w_s * grad_t2_zavg))
-    # Direct evaluation of both terms on the RHS of Theorem 2(B) (for p = 1_{[0,1]}):
-    # Reynolds term: 2 * int_0^1 <-u_x_t u_y_t>_z dxi,  viscous mean term: (2 / c_opt) * int_0^1 u_bar'(xi) dxi
     reynolds_term = 2.0 * float(np.sum(w_s * np.mean(-ux_t * uy_t, axis=1)))
     visc_mean_term = (2.0 / c_opt) * float(np.sum(w_s * ubar_p))
     Cf_achieved = reynolds_term + visc_mean_term
     assert abs(bar_D_num + tilde_D_num - X_opt**2) / (X_opt**2) < 1e-10
     assert abs(Cf_achieved / Cf_test - 1.0) < 1e-8
-    print(f"[Exact Sharpness Check  ] Explicit 3D solenoidal mean+roll field (div=0, no-slip): "
-          f"D_tot={bar_D_num+tilde_D_num:.6e} (= C_wall Cf^1.5), Cf_achieved/Cf = {Cf_achieved/Cf_test:.10f}")
+    print(f"[Inequality (2.9) Check ] Attainment for p=1_[0,1] on [0,1] (3D div-free mean+roll): "
+          f"D_tot={bar_D_num+tilde_D_num:.6e}, Cf_achieved/Cf = {Cf_achieved/Cf_test:.10f}")
 
     # 1e. Smooth exponential & globally-verified Laguerre profiles on [0, inf)
     def global_max_mu_inf(p_vals, ops_eval, ks_grid):
-        """Global scan over k in ks_grid plus bounded refinement of every local peak."""
         vals = [mu_roll_inf(k, p_vals, ops_eval) for k in ks_grid]
         peak_idxs = [i for i in range(1, len(vals) - 1) if vals[i] >= vals[i - 1] and vals[i] >= vals[i + 1]]
         if not peak_idxs:
@@ -387,17 +393,15 @@ def verify_theorem2_wall_bounds():
     prod_exp = mu_exp * I2_exp
     C_wall_exp = (2.0 / 3.0)**1.5 / np.sqrt(prod_exp)
     Cf_up_exp = (27.0 / 8.0) * prod_exp
-    # Cross-check convergence with different (N=36, L=2.5)
     mu_exp_c, _, _ = global_max_mu_inf(np.exp(-ops_inf_c[0]), ops_inf_c, ks_scan)
     assert abs(mu_exp - mu_exp_c) < 1e-10
-    # Verify theta = 90 deg is global max across all (k, theta) for exp(-xi)
     for th in [0.0, 0.25 * np.pi]:
         assert max(mu_3d_inf_angle(k, th, p_exp, ops_inf) for k in ks_scan[::2]) < mu_exp
-    print(f"[Smooth Exp p=e^(-xi)   ] mu*I2 = {prod_exp:.10f} (k={k_exp:.6f}), C_wall = {C_wall_exp:.8f}, C_f^* <= {Cf_up_exp:.6f} (f_D^* <= {4*Cf_up_exp:.6f})")
+    print(f"[Smooth Exp p=e^(-xi)   ] mu*I2 = {prod_exp:.10f} (k={k_exp:.6f}), C_wall = {C_wall_exp:.8f}, "
+          f"C_f^* <= {Cf_up_exp:.6f} (f_D^* <= {4*Cf_up_exp:.6f})")
     assert abs(prod_exp - 0.025762464) < 1e-8
-    assert abs(C_wall_exp - 3.39132504) < 1e-6
+    assert abs(C_wall_exp - 3.39132501) < 1e-6
 
-    # Explicit fixed smooth strictly-positive dual-peak Laguerre profile on [0, inf):
     c_lag = np.array([0.05432824, -0.31065200, 0.06470367])
     xi_fine = np.linspace(0.0, 30.0, 20000)
     assert np.min((1.0 + c_lag[0] * xi_fine + c_lag[1] * xi_fine**2 + c_lag[2] * xi_fine**3) * np.exp(-xi_fine)) > 0.0
@@ -405,12 +409,10 @@ def verify_theorem2_wall_bounds():
     p_lag = p_lag_raw / np.sum(wxi_i * p_lag_raw)
     I2_lag = float(np.sum(wxi_i * p_lag**2))
     mu_lag, k_lag, peaks_lag = global_max_mu_inf(p_lag, ops_inf, ks_scan)
-    # Cross-check with different (N=36, L=2.5)
     p_lag_c = (1.0 + c_lag[0] * ops_inf_c[0] + c_lag[1] * ops_inf_c[0]**2 + c_lag[2] * ops_inf_c[0]**3) * np.exp(-ops_inf_c[0])
     p_lag_c /= np.sum(ops_inf_c[1] * p_lag_c)
     mu_lag_c, _, _ = global_max_mu_inf(p_lag_c, ops_inf_c, ks_scan)
     assert abs(mu_lag - mu_lag_c) < 1e-9
-    # Verify theta = 90 deg dominates across ALL angles and full k-grid (including both dual peaks!)
     for th in np.linspace(0.0, 0.5 * np.pi, 7):
         max_th = max(mu_3d_inf_angle(k, th, p_lag, ops_inf) for k in ks_scan[::2])
         assert max_th <= mu_lag + 1e-9
@@ -419,6 +421,8 @@ def verify_theorem2_wall_bounds():
     Cf_up_lag = (27.0 / 8.0) * prod_lag
     print(f"[Smooth Laguerre p_opt  ] mu*I2 = {prod_lag:.10f} (I2={I2_lag:.6f}, dual peaks k={[round(pk[0],4) for pk in peaks_lag]}), "
           f"C_wall = {C_wall_lag:.8f}, C_f^* <= {Cf_up_lag:.6f} (f_D^* <= {4*Cf_up_lag:.6f})")
+    print(f"[Improvement vs RRT 06  ] C_wall ratio = {C_wall_lag / rrt_mean_vel_const:.4f}x | "
+          f"C_f^* ceiling reduction = {rrt_Cf_const / Cf_up_lag:.4f}x (0.483603 -> {Cf_up_lag:.6f})")
     assert abs(prod_lag - 0.022066600) < 1e-7
     assert abs(C_wall_lag - 3.66433696) < 1e-5
 
@@ -432,7 +436,7 @@ def verify_theorem2_wall_bounds():
         assert D_exact >= D_lb
         if Re == 100000.0:
             assert abs(D_exact / D_lb - 1.0) < 1e-8
-            print(f"[Laminar Poiseuille     ] Re=1e5, c=5: D_exact/D_lb = {D_exact/D_lb:.10f} (2nd-order exact)")
+            print(f"[Laminar Poiseuille     ] Re=1e5, c=5: D_exact/D_lb = {D_exact/D_lb:.10f} (2nd-order asymptotic)")
 
     kap = 0.41
     U_plus = lambda y: (1.0 / kap) * np.log(1.0 + kap * y) + 7.8 * (1.0 - np.exp(-y / 11.0) - (y / 11.0) * np.exp(-0.33 * y))
@@ -495,9 +499,13 @@ class RoughChannel2D:
         self.ds_bot = np.sqrt(1.0 + self.hmp**2) * self.wx
         self.nx_bot = -self.hmp / np.sqrt(1.0 + self.hmp**2)
         self.ny_bot = 1.0 / np.sqrt(1.0 + self.hmp**2)
+        self.tx_bot = self.ny_bot
+        self.ty_bot = -self.nx_bot
         self.ds_top = np.sqrt(1.0 + self.hpp**2) * self.wx
         self.nx_top = self.hpp / np.sqrt(1.0 + self.hpp**2)
         self.ny_top = -1.0 / np.sqrt(1.0 + self.hpp**2)
+        self.tx_top = -self.ny_top
+        self.ty_top = self.nx_top
 
         # P_N - P_{N-2} pressure interpolation matrix (eliminates T_Ny spurious pressure mode)
         n_int = Ny - 1
@@ -565,6 +573,35 @@ class RoughChannel2D:
             'div_err': div_err, 'un_err': un_err, 'flux_err': flux_err, 'F_p_phi': F_p_phi
         }
 
+    def solve_stokes(self, Q, nu=1.0):
+        """Solve exact linear Stokes flow (Re = 0) at fixed bulk flow rate Q."""
+        M, Mp = self.M, self.Mp
+        Ntot = 2 * M + Mp + 2
+        J = np.zeros((Ntot, Ntot))
+        Ju_u = -nu * self.Lap
+        Ju_p = self.Dx_p.copy()
+        Ju_g = -np.ones(M)
+        Jv_v = -nu * self.Lap
+        Jv_p = self.Dy_p.copy()
+        for idx in self.wall_idx:
+            Ju_u[idx, :] = 0.0; Ju_u[idx, idx] = 1.0; Ju_p[idx, :] = 0.0; Ju_g[idx] = 0.0
+            Jv_v[idx, :] = 0.0; Jv_v[idx, idx] = 1.0; Jv_p[idx, :] = 0.0
+        J[0:M, 0:M] = Ju_u; J[0:M, 2*M:2*M+Mp] = Ju_p; J[0:M, 2*M+Mp] = Ju_g
+        J[M:2*M, M:2*M] = Jv_v; J[M:2*M, 2*M:2*M+Mp] = Jv_p
+        J[2*M:2*M+Mp, 0:M] = self.Dx[self.int_idx, :]
+        J[2*M:2*M+Mp, M:2*M] = self.Dy[self.int_idx, :]
+        J[2*M:2*M+Mp, 2*M+Mp+1] = 1.0
+        J[2*M+Mp, 0:M] = self.w_flat
+        J[2*M+Mp+1, 2*M:2*M+Mp] = self.w_p / self.vol
+        rhs = np.zeros(Ntot)
+        rhs[2*M+Mp] = self.Lx * Q
+        st = solve(J, rhs)
+        u = st[0:M]
+        v = st[M:2*M]
+        p = self.P2V @ st[2*M:2*M+Mp]
+        gam = float(st[2*M+Mp])
+        return u, v, p, gam
+
     def solve_steady_NS_continuation(self, Re_list, H, Q):
         """
         Solve steady 2D incompressible NS in primitive variables (P_N - P_{N-2} + pressure-mean
@@ -573,7 +610,6 @@ class RoughChannel2D:
         M, Mp = self.M, self.Mp
         Div_u = self.Dx[self.int_idx, :]
         Div_v = self.Dy[self.int_idx, :]
-        # Unknowns: [u (M), v (M), p_int (Mp), gamma (1), mu_p (1)]
         Ntot = 2 * M + Mp + 2
         Ub = self.Lx * Q / self.vol
         state = np.zeros(Ntot)
@@ -650,10 +686,69 @@ class RoughChannel2D:
             results.append((Re, nu, u.copy(), v.copy(), p.copy(), gam, res_norm, abs(mu_p), it))
         return results
 
+    def evaluate_diagnostics(self, pot, nu, u, v, p, gam):
+        """Compute full Theorem 1 force/power identities, T_nl = T_xx + T_yy + T_xy, and wall shear."""
+        w_flat = self.w_flat
+        Ub = pot['Ub']
+        u_phi, v_phi = pot['u_phi'], pot['v_phi']
+        ux, uy = self.Dx @ u, self.Dy @ u
+        vx, vy = self.Dx @ v, self.Dy @ v
+        omega = vx - uy
+        Sxx_u, Syy_u, Sxy_u = ux, vy, 0.5 * (uy + vx)
+        twx_bot = 2.0 * nu * (Sxx_u[self.bot_idx] * self.nx_bot + Sxy_u[self.bot_idx] * self.ny_bot)
+        twy_bot = 2.0 * nu * (Sxy_u[self.bot_idx] * self.nx_bot + Syy_u[self.bot_idx] * self.ny_bot)
+        twx_top = 2.0 * nu * (Sxx_u[self.top_idx] * self.nx_top + Sxy_u[self.top_idx] * self.ny_top)
+        twy_top = 2.0 * nu * (Sxy_u[self.top_idx] * self.nx_top + Syy_u[self.top_idx] * self.ny_top)
+        tau_s_bot = twx_bot * self.tx_bot + twy_bot * self.ty_bot
+        tau_s_top = twx_top * self.tx_top + twy_top * self.ty_top
+        tau_id_err = float(np.max(np.abs(twx_bot - (-nu * omega[self.bot_idx] * self.ny_bot))))
 
-def verify_theorem1_and_asymmetric_NS():
+        F_tot = self.vol * gam
+        F_p = -(float(np.sum(self.ds_bot * p[self.bot_idx] * self.nx_bot))
+                + float(np.sum(self.ds_top * p[self.top_idx] * self.nx_top)))
+        F_tau = float(np.sum(self.ds_bot * twx_bot) + np.sum(self.ds_top * twx_top))
+
+        uw, vw = u - u_phi, v - v_phi
+        ortho = float(np.sum(w_flat * (u_phi * uw + v_phi * vw)))
+        E_tot = 0.5 * float(np.sum(w_flat * (u**2 + v**2)))
+        E_phi = 0.5 * float(np.sum(w_flat * (u_phi**2 + v_phi**2)))
+        E_om = 0.5 * float(np.sum(w_flat * (uw**2 + vw**2)))
+
+        W_pow = self.vol * Ub * gam
+        eps_grad = nu * float(np.sum(w_flat * (ux**2 + uy**2 + vx**2 + vy**2)))
+        eps_vort = nu * float(np.sum(w_flat * omega**2))
+        T_vort_nl = -float(np.sum(w_flat * (u_phi * (v * omega) + v_phi * (-u * omega))))
+        T_vort_visc = nu * float(np.sum(w_flat * (u_phi * (self.Dy @ omega) - v_phi * (self.Dx @ omega))))
+        T_xx = -float(np.sum(w_flat * (pot['Sxx'] * uw**2)))
+        T_yy = -float(np.sum(w_flat * (pot['Syy'] * vw**2)))
+        T_xy = -float(np.sum(w_flat * ((pot['Sxy'] + pot['Syx']) * uw * vw)))
+        T_nl = T_xx + T_yy + T_xy
+        T_visc = float(
+            np.sum(self.ds_bot * (u_phi[self.bot_idx] * twx_bot + v_phi[self.bot_idx] * twy_bot))
+            + np.sum(self.ds_top * (u_phi[self.top_idx] * twx_top + v_phi[self.top_idx] * twy_top))
+        )
+        extra_tau = float(
+            np.sum(self.ds_bot * ((u_phi[self.bot_idx] - Ub) * twx_bot + v_phi[self.bot_idx] * twy_bot))
+            + np.sum(self.ds_top * ((u_phi[self.top_idx] - Ub) * twx_top + v_phi[self.top_idx] * twy_top))
+        )
+        visc_harm_ortho = nu * float(np.sum(w_flat * (ux * pot['Sxx'] + uy * pot['Sxy'] + vx * pot['Syx'] + vy * pot['Syy'])))
+
+        return {
+            'F_tot': F_tot, 'F_p': F_p, 'F_tau': F_tau,
+            'W_pow': W_pow, 'eps_grad': eps_grad, 'eps_vort': eps_vort,
+            'T_nl': T_nl, 'T_xx': T_xx, 'T_yy': T_yy, 'T_xy': T_xy,
+            'T_visc': T_visc, 'T_vort_nl': T_vort_nl, 'T_vort_visc': T_vort_visc,
+            'extra_tau': extra_tau, 'visc_harm_ortho': visc_harm_ortho,
+            'ortho': ortho, 'E_tot': E_tot, 'E_phi': E_phi, 'E_om': E_om,
+            'tau_id_err': tau_id_err, 'min_tau_bot': float(np.min(tau_s_bot)),
+            'min_tau_top': float(np.min(tau_s_top)), 'min_u': float(np.min(u)),
+            'uw': uw, 'vw': vw, 'ux': ux, 'uy': uy, 'vx': vx, 'vy': vy,
+        }
+
+
+def verify_theorem1_and_rough_NS():
     print("\n" + "=" * 78)
-    print("VERIFICATION 2: Theorem 1 Periodic Harmonic Potential & Asymmetric Ratchet NS")
+    print("VERIFICATION 2: Theorem 1 Potential, Ratchet & Symmetric Rough-Channel NS")
     print("=" * 78)
 
     # 2a. Symmetric sinusoidal channel small-roughness asymptotics
@@ -677,14 +772,7 @@ def verify_theorem1_and_asymmetric_NS():
         print(f"  k={k_amp:5.3f}: 1-K_Om={1-pot['K_om']:.6e} (asym={1-K_asym:.6e}, rel={rel_K:+.2e}) | "
               f"Lam_phi={pot['Lambda_phi']:.6f} (asym={Lam_asym:.6f}) | G_Om={pot['G_om']:.6f}")
 
-    # 2b. Comparison on ASYMMETRIC ratchet channel (with h_-'(0)=h_-'(Lx)=0 so n_w . n_in = 0 holds,
-    #     yet reflection symmetry FAILS -> Kumar-Eyink Dirichlet potential STILL fails periodicity!)
-    # h_-(x) = -1 + 0.18 cos(x) + 0.09 (sin(2x) - 2 sin(x))? Notice amplitude of sin(2x)-2sin(x) is ~0.23,
-    # let's use our clean ratchet h_-(x) = -1 + 0.18 cos(x) + 0.09 sin(2x) AND also test the zero-end-slope ratchet!
-    hm_ratchet = lambda x: -H + 0.18 * np.cos(x) + 0.09 * np.sin(2.0 * x)
-    hp_flat = lambda x: np.full_like(x, H)
-
-    # Check Kumar-Eyink Dirichlet potential on a zero-end-slope asymmetric ratchet (satisfies n_w . n_in = 0!)
+    # 2b. Kumar-Eyink Dirichlet potential jump on asymmetric zero-end-slope ratchet (n_w . n_in = 0 holds)
     hm_zero_slope = lambda x: -H + 0.12 * np.cos(x) + 0.06 * (np.sin(2.0 * x) - 2.0 * np.sin(x))
     eta_x, Dx_c, _ = cheb_diff_m11(26)
     eta_y, De_c, _ = cheb_diff_m11(22)
@@ -692,8 +780,7 @@ def verify_theorem1_and_asymmetric_NS():
     Dx_c_phys = (2.0 / Lx) * Dx_c
     hm_c = hm_zero_slope(x_c)
     hmp_c = Dx_c_phys @ hm_c
-    assert abs(hmp_c[0]) < 1e-12 and abs(hmp_c[-1]) < 1e-12  # n_w . n_in = 0 IS satisfied!
-    m_c = 0.5 * (H + hm_c)
+    assert abs(hmp_c[0]) < 1e-12 and abs(hmp_c[-1]) < 1e-12
     d_c = 0.5 * (H - hm_c)
     mp_c = 0.5 * hmp_c
     dp_c = -0.5 * hmp_c
@@ -716,212 +803,186 @@ def verify_theorem1_and_asymmetric_NS():
     for j in range(Ny_c):
         i0 = j
         i1 = (Nx_c - 1) * Ny_c + j
-        A_ke[i0, :] = 0.0
-        A_ke[i0, i0] = 1.0
-        rhs_ke[i0] = 0.0
-        A_ke[i1, :] = 0.0
-        A_ke[i1, i1] = 1.0
-        rhs_ke[i1] = 0.0
+        A_ke[i0, :] = 0.0; A_ke[i0, i0] = 1.0; rhs_ke[i0] = 0.0
+        A_ke[i1, :] = 0.0; A_ke[i1, i1] = 1.0; rhs_ke[i1] = 0.0
     phi_d = solve(A_ke, rhs_ke)
     u_ke_0 = 1.0 + (Dx_c2 @ phi_d)[0:Ny_c]
     u_ke_L = 1.0 + (Dx_c2 @ phi_d)[(Nx_c - 1) * Ny_c:Nx_c * Ny_c]
     ke_jump = float(np.max(np.abs(u_ke_L - u_ke_0)))
     assert ke_jump > 0.05
-    print(f"[Kumar-Eyink vs Ours    ] On asymmetric zero-end-slope ratchet (n_w.n_in=0 satisfied, no x-reflection):")
-    print(f"  Kumar-Eyink Dirichlet jump max|u_phi(Lx,y)-u_phi(0,y)| = {ke_jump:.6f} (NONZERO -> singular at seam!)")
+    print(f"[Kumar-Eyink vs Ours    ] Asymmetric zero-end-slope ratchet (n_w.n_in=0, no x-reflection):")
+    print(f"  Kumar-Eyink Dirichlet jump max|u_phi(Lx,y)-u_phi(0,y)| = {ke_jump:.6f} (singular at seam!)")
 
-    # Now solve periodic Neumann potential + full steady 2D NS on asymmetric ratchet!
+    # 2c. Asymmetric ratchet channel: Stokes (forward & mirrored) + steady 2D NS (Re = 1, 20, 100, 250)
+    hm_ratchet = lambda x: -H + 0.18 * np.cos(x) + 0.09 * np.sin(2.0 * x)
+    hm_ratchet_rev = lambda x: -H + 0.18 * np.cos(x) - 0.09 * np.sin(2.0 * x)
+    hp_flat = lambda x: np.full_like(x, H)
+
     ch = RoughChannel2D(31, 24, Lx, hm_ratchet, hp_flat)
     pot = ch.solve_harmonic_potential(Q)
     assert pot['div_err'] < 1e-10 and pot['un_err'] < 1e-12 and pot['flux_err'] < 1e-13 and abs(pot['F_p_phi']) < 1e-13
     print(f"[Periodic Harmonic Pot. ] Asymmetric ratchet: K_Om={pot['K_om']:.8f}, Lam_phi={pot['Lambda_phi']:.6f}, "
           f"G_Om={pot['G_om']:.6f}, d'Alembert F_p_phi={pot['F_p_phi']:.2e}")
 
-    print("[Asymmetric Ratchet NS  ] Solving exact steady 2D NS (P_N-P_{N-2}, Re=1, 20, 100, 250):")
+    # Stokes (Re = 0) on forward and mirrored asymmetric ratchets
+    u_st, v_st, p_st, gam_st = ch.solve_stokes(Q, nu=1.0)
+    d_st = ch.evaluate_diagnostics(pot, 1.0, u_st, v_st, p_st, gam_st)
+    ch_rev = RoughChannel2D(31, 24, Lx, hm_ratchet_rev, hp_flat)
+    pot_rev = ch_rev.solve_harmonic_potential(Q)
+    u_sr, v_sr, p_sr, gam_sr = ch_rev.solve_stokes(Q, nu=1.0)
+    d_sr = ch_rev.evaluate_diagnostics(pot_rev, 1.0, u_sr, v_sr, p_sr, gam_sr)
+    assert d_st['T_nl'] > 0.0 and d_sr['T_nl'] < 0.0
+    assert abs(d_st['T_nl'] + d_sr['T_nl']) < 1e-12
+    assert d_st['T_xx'] < 0.0 and d_st['T_yy'] < 0.0 and d_st['T_xy'] > 0.0
+    print(f"[Ratchet Stokes (Re=0)  ] Forward:  T_nl={d_st['T_nl']:+.6e} (T_xx={d_st['T_xx']:+.6e}, "
+          f"T_yy={d_st['T_yy']:+.6e}, T_xy={d_st['T_xy']:+.6e})")
+    print(f"                          Mirrored: T_nl={d_sr['T_nl']:+.6e} (sign reversal |sum|={abs(d_st['T_nl']+d_sr['T_nl']):.2e})")
+
+    print("[Asymmetric Ratchet NS  ] Steady 2D NS (P_N-P_{N-2}, Re=1, 20, 100, 250) with full T_nl split & wall shear:")
     ns_runs = ch.solve_steady_NS_continuation([1.0, 20.0, 100.0, 250.0], H, Q)
-    w_flat = ch.w_flat
     Ub = pot['Ub']
-    u_phi, v_phi = pot['u_phi'], pot['v_phi']
+    u_phi = pot['u_phi']
+    w_flat = ch.w_flat
 
     for Re, nu, u, v, p, gam, res_norm, mu_p_err, n_it in ns_runs:
-        ux, uy = ch.Dx @ u, ch.Dy @ u
-        vx, vy = ch.Dx @ v, ch.Dy @ v
-        omega = vx - uy
-        Sxx_u, Syy_u, Sxy_u = ux, vy, 0.5 * (uy + vx)
-        twx_bot = 2.0 * nu * (Sxx_u[ch.bot_idx] * ch.nx_bot + Sxy_u[ch.bot_idx] * ch.ny_bot)
-        twy_bot = 2.0 * nu * (Sxy_u[ch.bot_idx] * ch.nx_bot + Syy_u[ch.bot_idx] * ch.ny_bot)
-        twx_top = 2.0 * nu * (Sxx_u[ch.top_idx] * ch.nx_top + Sxy_u[ch.top_idx] * ch.ny_top)
-        twy_top = 2.0 * nu * (Sxy_u[ch.top_idx] * ch.nx_top + Syy_u[ch.top_idx] * ch.ny_top)
-        # Verify 2 nu S n == nu (omega x n) on curved walls
-        tau_id_err = float(np.max(np.abs(twx_bot - (-nu * omega[ch.bot_idx] * ch.ny_bot))))
-
-        F_tot = ch.vol * gam
-        F_p = -(float(np.sum(ch.ds_bot * p[ch.bot_idx] * ch.nx_bot))
-                + float(np.sum(ch.ds_top * p[ch.top_idx] * ch.nx_top)))
-        F_tau = float(np.sum(ch.ds_bot * twx_bot) + np.sum(ch.ds_top * twx_top))
-
-        uw, vw = u - u_phi, v - v_phi
-        ortho = float(np.sum(w_flat * (u_phi * uw + v_phi * vw)))
-        E_tot = 0.5 * float(np.sum(w_flat * (u**2 + v**2)))
-        E_phi = 0.5 * float(np.sum(w_flat * (u_phi**2 + v_phi**2)))
-        E_om = 0.5 * float(np.sum(w_flat * (uw**2 + vw**2)))
-
-        W_pow = ch.vol * Ub * gam
-        eps_grad = nu * float(np.sum(w_flat * (ux**2 + uy**2 + vx**2 + vy**2)))
-        eps_vort = nu * float(np.sum(w_flat * omega**2))
-        T_vort_nl = -float(np.sum(w_flat * (u_phi * (v * omega) + v_phi * (-u * omega))))
-        T_vort_visc = nu * float(np.sum(w_flat * (u_phi * (ch.Dy @ omega) - v_phi * (ch.Dx @ omega))))
-        T_nl = -float(np.sum(w_flat * (pot['Sxx'] * uw**2 + (pot['Sxy'] + pot['Syx']) * uw * vw + pot['Syy'] * vw**2)))
-        T_visc = float(
-            np.sum(ch.ds_bot * (u_phi[ch.bot_idx] * twx_bot + v_phi[ch.bot_idx] * twy_bot))
-            + np.sum(ch.ds_top * (u_phi[ch.top_idx] * twx_top + v_phi[ch.top_idx] * twy_top))
-        )
-        extra_tau = float(
-            np.sum(ch.ds_bot * ((u_phi[ch.bot_idx] - Ub) * twx_bot + v_phi[ch.bot_idx] * twy_bot))
-            + np.sum(ch.ds_top * ((u_phi[ch.top_idx] - Ub) * twx_top + v_phi[ch.top_idx] * twy_top))
-        )
-
-        # Exact harmonic bulk-viscous orthogonality: nu int grad u : grad u_phi dV == 0!
-        visc_harm_ortho = nu * float(np.sum(w_flat * (ux * pot['Sxx'] + uy * pot['Sxy'] + vx * pot['Syx'] + vy * pot['Syy'])))
-
-        # Assertions on all Theorem 1 exact identities & inequalities
+        d = ch.evaluate_diagnostics(pot, nu, u, v, p, gam)
+        W_pow = d['W_pow']
+        F_tot = d['F_tot']
         assert res_norm < 1e-11 and mu_p_err < 1e-6
-        assert tau_id_err / F_tot < 1e-3
-        assert abs(ortho) < 1e-6
-        assert abs(E_tot - (E_phi + E_om)) < 1e-6
-        assert abs(visc_harm_ortho) / W_pow < 1e-5
-        assert abs(F_tot - (F_p + F_tau)) / F_tot < 1e-4
-        assert abs(W_pow - eps_grad) / W_pow < 1e-4
-        assert abs(W_pow - eps_vort) / W_pow < 1e-4
-        assert abs(W_pow - (T_nl + T_visc)) / W_pow < 1e-4
-        assert abs(T_vort_nl - T_nl) / W_pow < 1e-4
-        assert abs(T_vort_visc - T_visc) / W_pow < 1e-4
-        assert abs(Ub * F_p - (T_nl + extra_tau)) / W_pow < 1e-4
-        assert T_nl <= 2.0 * pot['Lambda_phi'] * E_om + 1e-12
-        assert T_nl <= pot['G_om'] * Lx * Ub * float(np.max(uw**2 + vw**2)) + 1e-12
+        assert d['tau_id_err'] / F_tot < 1e-3
+        assert abs(d['ortho']) < 1e-6
+        assert abs(d['E_tot'] - (d['E_phi'] + d['E_om'])) < 1e-6
+        assert abs(d['visc_harm_ortho']) / W_pow < 1e-5
+        assert abs(F_tot - (d['F_p'] + d['F_tau'])) / F_tot < 1e-4
+        assert abs(W_pow - d['eps_grad']) / W_pow < 1e-4
+        assert abs(W_pow - d['eps_vort']) / W_pow < 1e-4
+        assert abs(W_pow - (d['T_nl'] + d['T_visc'])) / W_pow < 1e-4
+        assert abs(d['T_vort_nl'] - d['T_nl']) / W_pow < 1e-4
+        assert abs(d['T_vort_visc'] - d['T_visc']) / W_pow < 1e-4
+        assert abs(Ub * d['F_p'] - (d['T_nl'] + d['extra_tau'])) / W_pow < 1e-4
+        assert d['T_nl'] <= 2.0 * pot['Lambda_phi'] * d['E_om'] + 1e-12
+        assert d['T_nl'] <= pot['G_om'] * Lx * Ub * float(np.max(d['uw']**2 + d['vw']**2)) + 1e-12
 
-        print(f"  Re={Re:5.1f} (it={n_it}, res={res_norm:.1e}, mu_p={mu_p_err:.1e}): F_p/F={F_p/F_tot:.4f}, T_nl/W={T_nl/W_pow:.5f}, "
-              f"T_nl/(Ub*F_p)={T_nl/(Ub*F_p):.4f}, min_u={np.min(u):+.5f} | "
-              f"tau_err/F={tau_id_err/F_tot:.2e}, max rel err={max(abs(F_tot-F_p-F_tau), abs(W_pow-T_nl-T_visc), abs(Ub*F_p-T_nl-extra_tau), abs(visc_harm_ortho))/W_pow:.2e}")
+        max_rel_err = max(abs(F_tot - d['F_p'] - d['F_tau']),
+                          abs(W_pow - d['T_nl'] - d['T_visc']),
+                          abs(Ub * d['F_p'] - d['T_nl'] - d['extra_tau']),
+                          abs(d['visc_harm_ortho'])) / W_pow
+        print(f"  Re={Re:5.1f} (it={n_it}, res={res_norm:.1e}): F_p/F={d['F_p']/F_tot:.4f}, T_nl/(Ub*F_p)={d['T_nl']/(Ub*d['F_p']):.4f}, "
+              f"T_nl/W={d['T_nl']/W_pow:+.6f} [xx={d['T_xx']/W_pow:+.6f}, yy={d['T_yy']/W_pow:+.6f}, xy={d['T_xy']/W_pow:+.6f}], "
+              f"min_tau=(b:{d['min_tau_bot']:+.5f}, t:{d['min_tau_top']:+.5f}), min_u={d['min_u']:+.5f}, err={max_rel_err:.2e}")
+
+        if Re in (1.0, 20.0, 100.0):
+            # Confirm NO separation (strictly positive wall shear on BOTH walls) yet T_nl > 0!
+            assert d['min_tau_bot'] > 0.0 and d['min_tau_top'] > 0.0 and d['T_nl'] > 0.0
         if Re == 250.0:
-            assert np.min(u) < -0.01  # confirms leeward flow separation / recirculation bubble!
+            # Confirm leeward separation at Re = 250 AND substantial T_yy (negative) and T_xy (positive)
+            assert d['min_tau_bot'] < 0.0 and d['min_u'] < -0.01
+            assert d['T_yy'] < -0.1 * d['T_nl'] and d['T_xy'] > 0.4 * d['T_nl']
 
-            # Verify Theorem 2(A) exact delta-independent Leray-Hopf wall-transfer identity on Re=250 ratchet NS:
-            # T_visc == int grad W_delta : (u x u) dV - nu int grad u : grad W_delta dV for all delta!
+            # Verify Theorem 2(A) delta-independent Leray-Hopf wall-transfer identity (2.1)
             I_ch_r = np.linalg.inv(ch.De_1d[1:, 1:])
             Psi_r = np.zeros((ch.Nx, ch.Ny + 1))
             u_phi_r2d = u_phi.reshape(ch.Nx, ch.Ny + 1)
             for i in range(ch.Nx):
                 Psi_r[i, 1:] = I_ch_r @ (ch.d[i] * u_phi_r2d[i, 1:])
-            print("[Thm 2(A) Exact Identity] Testing T_visc == int grad W_d:(u x u) - nu int grad u:grad W_d on Re=250 ratchet:")
+            print("[Thm 2(A) Weak Identity ] Testing T_visc == int grad W_d:(u x u) - nu int grad u:grad W_d on Re=250 ratchet:")
             for d_e in [0.16, 0.12, 0.08]:
                 chi_b = 1.0 - ((1.0 - ch.ETA) / 2.0)**2 * np.exp(-(1.0 + ch.ETA) / d_e)
                 chi_t = 1.0 - ((1.0 + ch.ETA) / 2.0)**2 * np.exp(-(1.0 - ch.ETA) / d_e)
-                # W_delta = u_phi - V_delta = curl((1-chi_b)*Psi_r + (1-chi_t)*(Psi_r - Q))
                 B_d = ((1.0 - chi_b) * Psi_r + (1.0 - chi_t) * (Psi_r - Q)).ravel()
                 Wx = ch.Dy @ B_d
                 Wy = -ch.Dx @ B_d
                 Wxx, Wxy = ch.Dx @ Wx, ch.Dy @ Wx
                 Wyx, Wyy = ch.Dx @ Wy, ch.Dy @ Wy
                 T_visc_weak = (float(np.sum(w_flat * (Wxx * u**2 + (Wxy + Wyx) * u * v + Wyy * v**2)))
-                               - nu * float(np.sum(w_flat * (ux * Wxx + uy * Wxy + vx * Wyx + vy * Wyy))))
-                rel_w = abs(T_visc_weak - T_visc) / W_pow
+                               - nu * float(np.sum(w_flat * (d['ux'] * Wxx + d['uy'] * Wxy + d['vx'] * Wyx + d['vy'] * Wyy))))
+                rel_w = abs(T_visc_weak - d['T_visc']) / W_pow
                 assert rel_w < 1e-5
-                print(f"  delta_eta={d_e:4.2f}: T_visc_wall={T_visc:.8f}, T_visc_weak(W_delta)={T_visc_weak:.8f}, rel_err={rel_w:.2e}")
+                print(f"  delta_eta={d_e:4.2f}: T_visc_wall={d['T_visc']:.8f}, T_visc_weak(W_delta)={T_visc_weak:.8f}, rel_err={rel_w:.2e}")
+
+    # 2d. Fore-aft SYMMETRIC sinusoidal channel (h_pm = +-(1 + 0.18 cos x)):
+    #     Stokes (Re=0) has exact T_nl = 0 by reversibility, while attached laminar NS at Re = 1, 20, 100, 250
+    #     has strictly positive wall shear (NO separation) yet strictly positive T_nl/W via inertial advection!
+    ch_sym = RoughChannel2D(31, 24, Lx,
+                            lambda x: -H - 0.18 * np.cos(x),
+                            lambda x: H + 0.18 * np.cos(x))
+    pot_sym = ch_sym.solve_harmonic_potential(Q)
+    u_ss, v_ss, p_ss, gam_ss = ch_sym.solve_stokes(Q, nu=1.0)
+    d_ss = ch_sym.evaluate_diagnostics(pot_sym, 1.0, u_ss, v_ss, p_ss, gam_ss)
+    assert abs(d_ss['T_nl']) < 1e-12 and abs(d_ss['T_xx']) < 1e-12 and abs(d_ss['T_yy']) < 1e-12 and abs(d_ss['T_xy']) < 1e-12
+    print(f"[Symmetric Sinusoidal NS] h_pm = +-(1+0.18 cos x), K_Om={pot_sym['K_om']:.8f}:")
+    print(f"  Stokes (Re=0): T_nl={d_ss['T_nl']:+.2e} (T_xx={d_ss['T_xx']:+.2e}, T_yy={d_ss['T_yy']:+.2e}, T_xy={d_ss['T_xy']:+.2e})")
+    sym_runs = ch_sym.solve_steady_NS_continuation([1.0, 20.0, 100.0, 250.0], H, Q)
+    for Re, nu, u, v, p, gam, res_norm, mu_p_err, n_it in sym_runs:
+        d = ch_sym.evaluate_diagnostics(pot_sym, nu, u, v, p, gam)
+        W_pow = d['W_pow']
+        F_tot = d['F_tot']
+        assert res_norm < 1e-11 and mu_p_err < 1e-6
+        assert abs(W_pow - (d['T_nl'] + d['T_visc'])) / W_pow < 1e-4
+        # Strictly positive wall shear (attached flow, ZERO separation!) yet T_nl > 0!
+        assert d['min_tau_bot'] > 0.0 and d['min_tau_top'] > 0.0 and d['T_nl'] > 0.0
+        print(f"  Re={Re:5.1f} (attached, NO sep): F_p/F={d['F_p']/F_tot:.4f}, T_nl/(Ub*F_p)={d['T_nl']/(Ub*d['F_p']):.4f}, "
+              f"T_nl/W={d['T_nl']/W_pow:+.6f} [xx={d['T_xx']/W_pow:+.6f}, yy={d['T_yy']/W_pow:+.6f}, xy={d['T_xy']/W_pow:+.6f}], "
+              f"min_tau={d['min_tau_bot']:+.5f}, min_u={d['min_u']:+.5f}")
 
 
 # =============================================================================
-# 3. Theorem 2(A) & Theorem 4: Fore-Aft Symmetry, Separation Sign, & Corrector V_delta
+# 3. Theorem 4(4) Algebraic Structure & Lemma 2.1 Rough-Wall Corrector V_delta
 # =============================================================================
 
-def verify_symmetry_separation_and_corrector():
+def verify_symmetry_tensor_and_corrector():
     print("\n" + "=" * 78)
-    print("VERIFICATION 3: Theorem 4 Symmetry/Separation Laws & Theorem 2(A) Corrector V_delta")
+    print("VERIFICATION 3: Theorem 4(4) Stress Tensor Laws & Lemma 2.1 Corrector V_delta")
     print("=" * 78)
 
     H, Lx, Q = 1.0, 2.0 * np.pi, 2.0
-    # Symmetric sinusoidal bump centered at x = pi: h_-(x) = -1 - 0.15 cos(x) (crest at x=pi, trough at x=0)
-    # Wait: -cos(x) has crest at x=pi (+0.15 above -1), windward side is x in (0, pi), leeward side is x in (pi, 2pi)!
     ch = RoughChannel2D(35, 32, Lx,
                         lambda x: -H - 0.15 * np.cos(x),
                         lambda x: H + 0.15 * np.cos(x))
     pot = ch.solve_harmonic_potential(Q)
-    X, ETA, Y = ch.X, ch.ETA, ch.Y
+    X, ETA = ch.X, ch.ETA
     w_flat = ch.w_flat
     Sxx, Sxy, Syx, Syy = pot['Sxx'], pot['Sxy'], pot['Syx'], pot['Syy']
 
-    # 3a. Isotropic Reynolds stress tensor u_w x u_w = sigma^2(x, y) I -> T_nl == 0 identically!
+    # 3a. Isotropic stress tensor sigma^2(x, y) I -> T_nl == 0 identically (traceless grad u_phi)
     sigma2 = (1.0 + 0.5 * np.sin(X) + 0.3 * np.cos(2.0 * X)) * (1.0 - ETA**2)
     T_iso = -float(np.sum(w_flat * (Sxx * sigma2.ravel() + Syy * sigma2.ravel())))
     assert abs(T_iso) < 1e-11
     print(f"[Traceless / Isotropic  ] T_nl for arbitrary isotropic stress sigma^2(x,y) I = {T_iso:.2e}")
 
-    # 3b. Fore-aft symmetric field about crest x = pi: u_w even in (x-pi), v_w odd in (x-pi) -> T_nl == 0!
+    # 3b. Fore-aft symmetric field about crest x = pi: ALL three terms T_xx, T_yy, T_xy vanish individually!
     uw_sym = (np.cos(X - np.pi) + 0.4 * np.cos(2.0 * (X - np.pi))) * (1.0 - ETA**2)
     vw_sym = (np.sin(X - np.pi) - 0.3 * np.sin(2.0 * (X - np.pi))) * (1.0 - ETA**2)
-    T_sym = -float(np.sum(w_flat * (Sxx * uw_sym.ravel()**2 + (Sxy + Syx) * uw_sym.ravel() * vw_sym.ravel() + Syy * vw_sym.ravel()**2)))
-    assert abs(T_sym) < 1e-11
-    print(f"[Fore-Aft Symmetry Law  ] T_nl for fore-aft symmetric wake about bump crest = {T_sym:.2e}")
+    T_sym_xx = -float(np.sum(w_flat * Sxx * uw_sym.ravel()**2))
+    T_sym_yy = -float(np.sum(w_flat * Syy * vw_sym.ravel()**2))
+    T_sym_xy = -float(np.sum(w_flat * (Sxy + Syx) * uw_sym.ravel() * vw_sym.ravel()))
+    T_sym = T_sym_xx + T_sym_yy + T_sym_xy
+    assert max(abs(T_sym_xx), abs(T_sym_yy), abs(T_sym_xy), abs(T_sym)) < 1e-11
+    print(f"[Fore-Aft Symmetry Law  ] T_nl = {T_sym:.2e} (T_xx={T_sym_xx:.2e}, T_yy={T_sym_yy:.2e}, T_xy={T_sym_xy:.2e})")
 
-    # 3c. Windward vs leeward localized wake (u_w != 0, v_w = 0): proves exact sign reversal!
-    # Crest at x = pi: windward x_w = pi - 0.8 (channel narrows, d_x u_phi > 0 -> T_nl < 0 anti-drag),
-    #                  leeward  x_l = pi + 0.8 (channel widens,  d_x u_phi < 0 -> T_nl > 0 positive form drag)!
-    def wake_transfer(x_center):
-        dx = np.angle(np.exp(1j * (X - x_center)))
-        uw_loc = -np.exp(-(dx / 0.35)**2 - ((ETA + 0.75) / 0.18)**2).ravel()
-        T_val = -float(np.sum(w_flat * (Sxx * uw_loc**2)))
-        E_val = 0.5 * float(np.sum(w_flat * uw_loc**2))
-        return T_val, E_val, float(np.max(uw_loc**2))
+    # 3c. Opposing normal-stress signs on the SAME leeward flank (demonstrating why u_x^2 alone does not settle sign!)
+    dx_lee = np.angle(np.exp(1j * (X - (np.pi + 0.8))))
+    amp_lee = np.exp(-(dx_lee / 0.35)**2 - ((ETA + 0.75) / 0.18)**2).ravel()
+    T_lee_ux_only = -float(np.sum(w_flat * (Sxx * amp_lee**2)))
+    T_lee_uy_only = -float(np.sum(w_flat * (Syy * amp_lee**2)))
+    assert T_lee_ux_only > 0.01 and abs(T_lee_ux_only + T_lee_uy_only) < 1e-12
+    print(f"[Opposing Normal Terms  ] Same leeward localization (x=pi+0.8): "
+          f"T_xx(u_x only)={T_lee_ux_only:+.6f} vs T_yy(u_y only)={T_lee_uy_only:+.6f} (|sum|={abs(T_lee_ux_only+T_lee_uy_only):.2e})")
 
-    T_wind, E_wind, max_w = wake_transfer(np.pi - 0.8)
-    T_lee, E_lee, max_l = wake_transfer(np.pi + 0.8)
-    assert T_wind < -0.01 and T_lee > 0.01 and abs(T_wind + T_lee) < 1e-12
-    assert T_lee <= 2.0 * pot['Lambda_phi'] * E_lee
-    assert T_lee <= pot['G_om'] * Lx * pot['Ub'] * max_l
-    print(f"[Separation Sign Law    ] Windward wake T_nl = {T_wind:+.6f} (anti-drag) vs Leeward wake T_nl = {T_lee:+.6f} (form drag)")
-    print(f"                          Exact reflection antisymmetry |T_wind + T_lee| = {abs(T_wind + T_lee):.2e}")
-
-    # 3d. Explicit C^inf divergence-free rough-wall corrector V_delta = curl(eta_cut * A_phi)
-    # In 2D, u_phi = (d_y Psi_phi, -d_x Psi_phi) where Psi_phi is the exact streamfunction of u_phi!
-    # Psi_phi = 0 on S_-, Psi_phi = Q on S_+, so near S_-: A_phi = Psi_phi; near S_+: A_phi = Psi_phi - Q!
-    # Define global smooth cutoff chi_d(eta) = 0 at eta=+-1, = 1 in bulk |eta| <= 1 - delta_eta:
-    # V_delta = (d_y(chi_d * Psi_phi_loc), -d_x(chi_d * Psi_phi_loc))!
-    # Wait: even simpler, on the entire channel write Psi_phi(x, eta) = int_{-1}^eta d(x) u_phi(x, s) ds!
-    # Integrate along eta using spectral antiderivative:
-    I_cheb = np.linalg.inv(ch.De_1d[1:, 1:])  # maps f on 1..Ny to F with F(0)=0
+    # 3d. Smooth divergence-free flux-preserving rough-wall corrector V_delta (Lemma 2.1)
+    I_cheb = np.linalg.inv(ch.De_1d[1:, 1:])
     Psi_phi = np.zeros((ch.Nx, ch.Ny + 1))
     u_phi_2d = pot['u_phi'].reshape(ch.Nx, ch.Ny + 1)
     for i in range(ch.Nx):
-        integrand = ch.d[i] * u_phi_2d[i, :]
-        # Exact integration via Chebyshev spectral integration:
-        # F'(eta) = integrand, F(-1) = 0 -> solve De_1d[1:, 1:] F[1:] = integrand[1:]!
-        Psi_phi[i, 1:] = I_cheb @ integrand[1:]
+        Psi_phi[i, 1:] = I_cheb @ (ch.d[i] * u_phi_2d[i, 1:])
     Psi_flat = Psi_phi.ravel()
-    # Verify (d_y Psi_phi, -d_x Psi_phi) == (u_phi, v_phi) to machine precision!
     assert np.max(np.abs(ch.Dy @ Psi_flat - pot['u_phi'])) < 1e-11
     assert np.max(np.abs(-ch.Dx @ Psi_flat - pot['v_phi'])) < 1e-11
     assert np.max(np.abs(Psi_phi[:, 0])) < 1e-13
     assert np.max(np.abs(Psi_phi[:, -1] - Q)) < 1e-11
 
-    # Construct smooth cutoff corrector V_delta in boundary layers of width delta_eta (scaled by local d(x)):
-    # Use smooth C^inf transition on [0, 1]: theta(s) = 1 - exp(-s^2 / (1-s)^2) -> or polynomial 10 s^3 - 15 s^4 + 6 s^5
-    # For spectral accuracy in Chebyshev, test smooth tanh/erf layer chi_d(eta) = tanh((1+eta)/d_e) * tanh((1-eta)/d_e)
-    # Wait: near bottom (1+eta << 1), Psi_phi = O(1+eta), near top (1-eta << 1), Psi_phi - Q = O(1-eta)!
-    # Write Psi_delta = Psi_phi * chi_bot(eta) + (Psi_phi - Q) * (chi_top(eta) - 1) ...
-    # Even cleaner: Psi_delta = Q * s_top + (Psi_phi - Q * s_top) * chi_bot? No:
-    # Let phi_cut(s) = 1 - exp(-s / d_e) -> vanishes at s=0, = 1 away from wall!
-    # Split Psi_phi = Psi_bot + Psi_top using smooth partition of unity, OR simply:
-    # Psi_corr = Psi_phi - (1 - chi_bot) * Psi_phi - (1 - chi_top) * (Psi_phi - Q)
-    # Check! At eta=-1: chi_bot=0, chi_top~1 -> Psi_corr = 0 and d_eta Psi_corr = 0 (since Psi_phi=0 AND chi_bot=0 => product O((1+eta)^2)!!)!
-    # At eta=+1: chi_top=0, chi_bot~1 -> Psi_corr = Q and d_eta Psi_corr = 0 (since (Psi_phi-Q)=0 AND chi_top=0 => O((1-eta)^2)!!)!
-    # In the bulk: chi_bot=chi_top=1 -> Psi_corr = Psi_phi -> V_delta = u_phi!
-    print("[Rough Corrector V_delta] Verifying div V_delta = 0, V_delta|_Sw = 0, and ||grad V_delta||_2^2 ~ 1/delta:")
-    prev_scaled = None
+    print("[Rough Corrector V_delta] Verifying div V_delta = 0, V_delta|_Sw = 0, flux = Q, ||grad V_delta||_2^2 ~ 1/delta:")
     for d_e in [0.16, 0.12, 0.08]:
-        chi_b = 1.0 - np.exp(-(1.0 + ETA) / d_e)
-        chi_t = 1.0 - np.exp(-(1.0 - ETA) / d_e)
-        # Note chi_b(eta=+1) = 1 - e^{-2/d_e} ~ 1 (tiny exp error ~ 1e-11 at d_e=0.08);
-        # to make BC EXACT to 1e-15 at both walls, use compactly supported-like factor (1+eta)/2:
         chi_b = 1.0 - ((1.0 - ETA) / 2.0)**2 * np.exp(-(1.0 + ETA) / d_e)
         chi_t = 1.0 - ((1.0 + ETA) / 2.0)**2 * np.exp(-(1.0 - ETA) / d_e)
         Psi_d = (Psi_phi - (1.0 - chi_b) * Psi_phi - (1.0 - chi_t) * (Psi_phi - Q)).ravel()
@@ -935,14 +996,13 @@ def verify_symmetry_separation_and_corrector():
         assert div_V < 1e-9 and wall_V < 1e-9 and abs(flux_V - Q) < 1e-11
         print(f"  delta_eta={d_e:4.2f}: div_V={div_V:.2e}, |V|_Sw={wall_V:.2e}, flux_err={abs(flux_V-Q):.2e}, "
               f"delta*||grad V_delta||_2^2 = {scaled:.4f}")
-        prev_scaled = scaled
 
 
 def main():
     t0 = time.perf_counter()
     verify_theorem2_wall_bounds()
-    verify_theorem1_and_asymmetric_NS()
-    verify_symmetry_separation_and_corrector()
+    verify_theorem1_and_rough_NS()
+    verify_symmetry_tensor_and_corrector()
     dt = time.perf_counter() - t0
     print("\n" + "=" * 78)
     print(f"ALL VERIFICATIONS PASSED WITH ZERO WARNINGS in {dt:.2f} s.")

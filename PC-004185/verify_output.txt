@@ -4,9 +4,8 @@ SECTION 1: Conventions, 1-Loop/2-Loop phi^4, and Cusp B Threshold Model
 ==============================================================================
 F(s) analytic vs P.V. dispersion max diff = 7.021e-11
 1-loop phi^4: kappa_1 = 0.010560593908 (quad diff 1.44e-16)
-1-loop phi^4 at A: c01/c00^2 = 0.006660260797, c20/c00^2 = 0.000274242172
 1-loop ratios at A: g3 = 0.6306710451, g4 = 0.0259684421
-Cusp B threshold model: c10 = 27*sqrt(3/2)/512 = 0.0645861553, g3 = 15/16 = 0.9374999973, g4 = 105/2048 = 0.0512695311
+Cusp B threshold model: c10 = 27*sqrt(3/2)/512 = 0.0645861553, g3 = 0.9374999973, g4 = 0.0512695311
 2-loop phi^4: kappa_2 = -0.001172673772 (< 0: bends down on AB, up on AC)
 Tree-level 2->4 threshold amplitude in phi^4: M(16m^2) / (lambda^2/m^2) = +1 (!= 0)
 
@@ -15,7 +14,7 @@ SECTION 2: Theorem 1 — Certified Fixed-t Dual Bounds & Inelasticity Deficits
 ==============================================================================
 Integrated Roy identity check on T_ok(M^2=15): diff = 9.216e-19
 Crossing kernel F_l^(3,1)(10): l=0 -> 0, l=2 -> -8.149718e-05, l=4 -> +3.179396e-03, l=6 -> +5.796074e-02
-Exact analytic large-v limit R_inf = 152/9 = 16.8888888889
+Analytic large-v limit R_inf = 152/9 = 16.8888888889
 All-spin kernel ratio bounds (l in [2..100], v in [4+1e-6, 1e4]): min = 5.315008 > 0, max = 16.880500 <= 152/9
 Analytic l-independent upper bound on v >= 16/3 for all l >= 2: 16.888273 < 17
 Certified B-direction bound:    c_{0,0} <= 3.708680 - Delta_inel^B      (GL80 diff 1.67e-11)
@@ -26,113 +25,100 @@ Aks large-spin strip verified: for s > 64/3, t_cr(s) = 4s/(s-16) < 16 < 16s/(s-4
 ==============================================================================
 SECTION 3: Theorem 2 — Universal Froissart-Gribov Virtual-State Asymptotics
 ==============================================================================
-Exact Class II constant: W_0(8) = 1.605811996320, [W_0(8)]^2 = 2.578632167526
-
-Class I (regular threshold, 1-loop phi^4 at c00 = 0.25): m_{V,l}^2 vs 4 a_0^4 / (l+1/2)^6
-  l= 2: exact=6.283639e-05, asymp=6.400000e-05, ratio=0.981819
-  l= 4: exact=1.863470e-06, asymp=1.881676e-06, ratio=0.990325
-  l= 6: exact=2.060885e-07, asymp=2.071762e-07, ratio=0.994750
-  l= 8: exact=4.129566e-08, asymp=4.142919e-08, ratio=0.996777
-  l=10: exact=1.163438e-08, asymp=1.165962e-08, ratio=0.997836
-  l=12: exact=4.089621e-09, asymp=4.096000e-09, ratio=0.998443
-  l=14: exact=1.679032e-09, asymp=1.681171e-09, ratio=0.998727
-  l=20: exact=2.104914e-10, asymp=2.105217e-10, ratio=0.999856
+Class II constant: W_0(8) = 1.605811996320, [W_0(8)]^2 = 2.578632167526
+  Class I (c00=0.25) l= 2: root=6.283639e-05, asymp=6.400000e-05, ratio=0.981819
+  Class I (c00=0.25) l= 4: root=1.863470e-06, asymp=1.881676e-06, ratio=0.990325
+  Class I (c00=0.25) l=10: root=1.163438e-08, asymp=1.165962e-08, ratio=0.997836
+  Class I (c00=0.25) l=20: root=2.104914e-10, asymp=2.105217e-10, ratio=0.999856
 Cusp C (a0 ~ -1.75) Class I prediction at l=4: m_{V,4}^2 = 4.5179e-03 (2605.06613: ~4.5e-3)
-
-Class II (threshold bound state chi_0, Cusp B): m_{V,l}^2 vs [W_0(8)]^2 / (l+1/2)^2
-  l= 2: exact=4.113026e-01, asymp=4.125811e-01, ratio=0.996901
-  l= 4: exact=1.272407e-01, asymp=1.273399e-01, ratio=0.999221
-  l= 6: exact=6.101072e-02, asymp=6.103271e-02, ratio=0.999640
-  l= 8: exact=3.568298e-02, asymp=3.569041e-02, ratio=0.999792
-  l=10: exact=2.338578e-02, asymp=2.338895e-02, ratio=0.999864
-  l=12: exact=1.650167e-02, asymp=1.650325e-02, ratio=0.999904
-  l=14: exact=1.226373e-02, asymp=1.226460e-02, ratio=0.999929
-  l=20: exact=6.135731e-03, asymp=6.135948e-03, ratio=0.999965
-  l=30: exact=2.771933e-03, asymp=2.771978e-03, ratio=0.999984
-
-Universal crossover alpha(xi) where m_{V,l}^2 ~ alpha(xi)^2 / (l+1/2)^2:
-  xi= 0.0: alpha = 1.60581200, alpha^2 = 2.57863217
-  xi= 0.5: alpha = 1.33614736, alpha^2 = 1.78528976
-  xi= 1.0: alpha = 1.10117693, alpha^2 = 1.21259064
-  xi= 2.0: alpha = 0.73614504, alpha^2 = 0.54190951
-  xi= 5.0: alpha = 0.24538255, alpha^2 = 0.06021259
-  xi=10.0: alpha = 0.07387179, alpha^2 = 0.00545704
-  xi=20.0: alpha = 0.01957147, alpha^2 = 0.00038304
+  Class II (Cusp B)  l= 2: root=4.113026e-01, asymp=4.125811e-01, ratio=0.996901
+  Class II (Cusp B)  l= 4: root=1.272407e-01, asymp=1.273399e-01, ratio=0.999221
+  Class II (Cusp B)  l=10: root=2.338578e-02, asymp=2.338895e-02, ratio=0.999864
+  Class II (Cusp B)  l=30: root=2.771933e-03, asymp=2.771978e-03, ratio=0.999984
+  Crossover xi= 0.0: alpha = 1.60581200, alpha^2 = 2.57863217
+  Crossover xi= 1.0: alpha = 1.10117693, alpha^2 = 1.21259064
+  Crossover xi= 5.0: alpha = 0.24538255, alpha^2 = 0.06021259
+  Crossover xi=20.0: alpha = 0.01957147, alpha^2 = 0.00038304
 
 ==============================================================================
 SECTION 4: Theorem 3 — Stable Two-Scalar Portal L_2S & UV-Complete TAF Embedding
 ==============================================================================
-Global stability threshold check (MS=5, lp=4, lps=4, lS=1): g_max = 8.60672283 <= upper 8.82855316
+Global stability check (MS=5, lp=4, lps=4, lS=1): g_max = 8.60672283 <= upper 8.82855316
   min V(u>0) at 0.999*g_max = +1.930580e-02 (>0), at 1.005*g_max = -9.465828e-02 (<0)
-Perturbative obstruction at Cusp B (c00=2.66, MS>2, lp=lps=lam, lS=0): lam >= 41.63 (>> 16 pi/3 = 16.76)
-
-Two-Scalar Portal L_2S benchmarks (lp=4.0, lps=4.0, lS=1.0, MS = 0.9*MS_max):
-  c00=0.005: MS_max=40.469, MS=36.422, Gam/M=0.0149, mV0^2=3.9997e-04 (AB 3.9996e-04, r=1.0000), mV2^2=1.023e-11 (1L 1.024e-11), c10_1L=2.640e-07, c10_tree=8.501e-09 (r=0.032), c10_inel_SS=1.122e-11
-  c00=0.010: MS_max=20.957, MS=18.861, Gam/M=0.0164, mV0^2=1.5996e-03 (AB 1.5994e-03, r=1.0001), mV2^2=1.758e-10 (1L 1.638e-10), c10_1L=1.056e-06, c10_tree=1.321e-07 (r=0.125), c10_inel_SS=1.686e-10
-  c00=0.020: MS_max=11.179, MS=10.062, Gam/M=0.0193, mV0^2=6.3966e-03 (AB 6.3898e-03, r=1.0011), mV2^2=3.533e-09 (1L 2.621e-09), c10_1L=4.224e-06, c10_tree=1.997e-06 (r=0.473), c10_inel_SS=2.398e-09
-  c00=0.050: MS_max= 5.268, MS= 4.742, Gam/M=0.0255, mV0^2=4.0165e-02 (AB 3.9604e-02, r=1.0142), mV2^2=4.020e-07 (1L 1.024e-07), c10_1L=2.640e-05, c10_tree=6.691e-05 (r=2.534), c10_inel_SS=6.814e-08
-  c00=0.100: MS_max= 3.262, MS= 2.935, Gam/M=0.0288, mV0^2=1.6767e-01 (AB 1.5385e-01, r=1.0898), mV2^2=4.477e-05 (1L 1.638e-06), c10_1L=1.056e-04, c10_tree=8.785e-04 (r=8.318), c10_inel_SS=6.730e-07
-Theorem 1 exact inelasticity deficits on L_2S (c00=0.05, phi phi -> S S):
-  Delta_inel^(0) = 6.835857e-08, Delta_inel^B = 1.165539e-06, Delta_inel^(AC,20) = 2.016053e-07
-
-UV-Complete TAF Two-Scalar Portal L_{TAF,2S} (SU(3), Nf=10, g(M_psi)=1.8):
-  Fixed ray: ky* = 0.059140, kl* = 0.213657; at mu=M_psi: lp=lS=0.69225, lps=0.23075
-  At mu = e^50 M_psi: g=0.572340, y=0.139185, lam=0.069988 > 0 (ZERO Landau poles)
-  c00=+0.002: MS_max=11.066, MS=9.959, mV0^2=6.4105e-05 (AB 6.3999e-05, ratio=1.0017)
-  c00=+0.005: MS_max=5.194, MS=4.675, mV0^2=4.0835e-04 (AB 3.9996e-04, ratio=1.0210)
-  c00=+0.010: MS_max=3.216, MS=2.894, mV0^2=1.8355e-03 (AB 1.5994e-03, ratio=1.1477)
+Perturbative obstruction at Cusp B (c00=2.66, MS>2, lp=lps=lam, lS=0): lam >= 41.63
+  L_2S c00=0.005: MS=36.422, Gam/M=0.0149, mV0^2=3.9997e-04 (AB 3.9996e-04, r=1.0000), mV2^2=1.023e-11 (1L 1.024e-11), c10_tree/c10_1L=0.032, c10_inel_SS=1.122e-11
+  L_2S c00=0.050: MS= 4.742, Gam/M=0.0255, mV0^2=4.0165e-02 (AB 3.9604e-02, r=1.0142), mV2^2=4.020e-07 (1L 1.024e-07), c10_tree/c10_1L=2.534, c10_inel_SS=6.814e-08
+  L_2S (c00=0.05) Theorem 1 deficits: D0=6.835857e-08, DB=1.165539e-06, DAC20=2.016053e-07
+L_{TAF,2S} (SU(3), Nf=10): ky*=0.059140, kl*=0.213657; mu=e^50 M_psi: lam=0.069988 > 0; c00=+0.002 -> MS=9.959, mV0^2=6.4105e-05
 
 ==============================================================================
-SECTION 5: Theorem 4 — Phase AC TAF Confining Gauge-Yukawa L_TAF & Diagnostics
+SECTION 5: Theorem 4 — Heavy-Fermion Glueball Audit & Resonant-Fermion TAF (M2)
 ==============================================================================
-TAF 1-loop fixed rays for SU(N_c) + N_f Dirac fermions + real pseudoscalar phi:
-  SU(2), Nf= 6: b0= 3.333, 6*C2F= 4.500, ky*=0.043210, kl*=0.096840
-  SU(3), Nf= 5: b0= 7.667, 6*C2F= 8.000, ky*=0.010101, kl*=0.004436
-  SU(3), Nf= 6: b0= 7.000, 6*C2F= 8.000, ky*=0.025641, kl*=0.031934
-  SU(3), Nf= 8: b0= 5.667, 6*C2F= 8.000, ky*=0.045752, kl*=0.117795
-  SU(3), Nf=10: b0= 4.333, 6*C2F= 8.000, ky*=0.058201, kl*=0.209672
-  SU(4), Nf= 8: b0= 9.333, 6*C2F=11.250, ky*=0.028607, kl*=0.048098
+5a. Pauli-Villars 1-loop box matching phi phi -> g g (M_psi = 1, M_PV = 1e4):
+  ++ (J=0, c_G) E=0.01, th=1.571: M_PV/s = +0.3333244415 (exact +1/3 = +0.3333333333)
+  ++ (J=0, c_G) E=0.05, th=1.571: M_PV/s = +0.3331113755 (exact +1/3 = +0.3333333333)
+  ++ (J=0, c_G) E=0.05, th=0.785: M_PV/s = +0.3331114794 (exact +1/3 = +0.3333333333)
+  +- (J=2, c_T) E=0.01, th=1.571: 4*M_PV/(s^2 sin^2 th) = +0.0833322302 (exact +1/12 = +0.0833333333)
+  +- (J=2, c_T) E=0.05, th=1.571: 4*M_PV/(s^2 sin^2 th) = +0.0833056399 (exact +1/12 = +0.0833333333)
+  +- (J=2, c_T) E=0.05, th=0.785: 4*M_PV/(s^2 sin^2 th) = +0.0833056622 (exact +1/12 = +0.0833333333)
 
-Benchmark SU(3), Nf=6 RG integration (g(M_psi)=1.8 -> e^50 M_psi):
-  At mu = M_psi:      g=1.800000, y=0.288231, lp=0.103466
-  At mu = e^50 M_psi: g=0.459245, y=0.073538, lp=0.006735 > 0 (exact fixed-ray ratio preserved)
-  g(M_psi)=1.6, M_psi= 50.0 m: Lambda_QCD=  3.03 m, M_0++~3.5*LQ=  10.6 m, M_2++~5.2*LQ=  15.7 m, c00=-8.08284e-04
-  g(M_psi)=1.8, M_psi=100.0 m: Lambda_QCD= 10.91 m, M_0++~3.5*LQ=  38.2 m, M_2++~5.2*LQ=  56.7 m, c00=-1.01997e-03
-  g(M_psi)=2.0, M_psi=200.0 m: Lambda_QCD= 33.24 m, M_0++~3.5*LQ= 116.4 m, M_2++~5.2*LQ= 172.9 m, c00=-1.25449e-03
+5b. Meyer (0808.3151) continuum SU(3) glueball matrix elements:
+  f_0^(theta) = 0.18708, f_2 = 0.04944, M_T/M_S = 1.4851 (< 2 => G_2++ pure-glue stable)
+  Previous Theorem 4 (SU(3), Nf=6, ky*=1/39) heavy-fermion glueball partial widths:
+    g=1.8, M_2/M_psi=0.5: Gamma_0/M_0 = 4.082e-09, Gamma_2/M_2 = 9.199e-15 (<< AC ~0.15)
+    g=1.8, M_2/M_psi=0.2: Gamma_0/M_0 = 1.045e-10, Gamma_2/M_2 = 6.028e-18 (<< AC ~0.15)
+    g=1.8, M_2/M_psi=0.1: Gamma_0/M_0 = 6.532e-12, Gamma_2/M_2 = 2.355e-20 (<< AC ~0.15)
+    g=1.4, M_2/M_psi=0.1: Gamma_0/M_0 = 2.390e-12, Gamma_2/M_2 = 3.154e-21 (<< AC ~0.15)
 
-Pseudoscalar Yukawa 1-loop box exact asymptotic: M^4 c10(t=0)/(Nc Nf y^4) = 1.049854644925e-06
-  Exact analytic 1/(30720 pi^3) = 1.049854636497e-06 (ratio = 1.000000008)
-  At M_psi = 10 m: c10_box(t=0)/(Nc Nf y^4) = 1.05386371e-10 (M^4*c10 = 1.0538637137e-06)
-  SU(3), Nf=6 (g=1.8, y=0.2882, M_psi=10m): c10_box(t=0) = 1.309235e-11 > 0
+5c. Pseudoscalar 1-loop box limit: M^4 c10(t=0)/(N_D y^4) = 1.049854644925e-06 vs 1/(30720 pi^3) = 1.049854636497e-06
 
-Dispersive spin-2 resonance bound (B_2 = 1, Gamma_2/M_2 = 0.15):
-  M_2= 3.4 m: c10^(R2) (narrow-width) = 2.25019e-02, asymp 5 B2 (Gam/M)/M^4 = 5.61236e-03
-  M_2= 5.0 m: c10^(R2) (narrow-width) = 2.16855e-03, asymp 5 B2 (Gam/M)/M^4 = 1.20000e-03
-  M_2=10.0 m: c10^(R2) (narrow-width) = 8.64251e-05, asymp 5 B2 (Gam/M)/M^4 = 7.50000e-05
-  M_2=20.0 m: c10^(R2) (narrow-width) = 4.85500e-06, asymp 5 B2 (Gam/M)/M^4 = 4.68750e-06
+5d. Resonant-fermion TAF models (M_psi = r*Lambda) — UV fixed rays & constituent B_2:
+  SU(3), Nf=6 fund (3) : b0= 7.00, b1=26.00, ky*=0.025641, kl*=0.031934, g(e^50)=0.45925, G(pp)/G(gg)=0.00025, B_2=0.00025
+  SU(2), Nf=1 adj  (3) : b0= 4.67, b1= 2.67, ky*=0.814815, kl*=2.604805, g(e^50)=0.55352, G(pp)/G(gg)=0.04150, B_2=0.03984
+  SU(3), Nf=1 sym  (6) : b0= 7.67, b1=18.67, ky*=0.822222, kl*=3.045276, g(e^50)=0.43440, G(pp)/G(gg)=0.04056, B_2=0.03898
 
-==============================================================================
-SECTION 6: Theorem 5 — Phase BC & Cusp C Spin-2 Threshold Obstructions
-==============================================================================
-Exact Yukawa threshold couplings g_Y = m*alpha/M_S (DOP853 shooting, R=40 vs R=50):
-  1s (l=0): g_crit = 1.6798077734  (R=50 diff 0.00e+00)
-  2s (l=0): g_crit = 6.4472603221  (R=50 diff 0.00e+00)
-  2p (l=1): g_crit = 9.0819589604  (R=50 diff 0.00e+00)
-  3s (l=0): g_crit = 14.3420278417  (R=50 diff 0.00e+00)
-  3p (l=1): g_crit = 17.7445759633  (R=50 diff 3.55e-15)
-  3d (l=2): g_crit = 21.8949844623  (R=50 diff 0.00e+00)
-  4s (l=0): g_crit = 25.3716598440  (R=50 diff 0.00e+00)
-Verified strict BGM ordering: 1s < 2s < 2p < 3s < 3p < 3d < 4s => 3 S-wave bound states at 3d threshold!
-By Krein rank-1 interlacing, ANY pointlike contact repulsion leaves >= 2 strictly below-threshold S-wave bound states.
-
-Hard-core repulsion check (at g_3d(r_core) where 3d hits threshold):
-  r_core*M_S = 0.1: g_3d(r_core) = 21.9154, E_1s = -23.5195 < 0 (deeply bound!)
-  r_core*M_S = 0.5: g_3d(r_core) = 25.6033, E_1s = -4.0362 < 0 (deeply bound!)
-  r_core*M_S = 1.0: g_3d(r_core) = 38.8332, E_1s = -1.4839 < 0 (deeply bound!)
-
-Confining Yang-Mills mass ordering (2106.00364 SU(inf): 4.599/3.072 = 1.4971): M_0++ >= 2m => M_2++ >= 2.994 m (> 2m)
-  Single spin-2 pole g3: at threshold M_2=2m -> -1.875000 (-15/8); at M_2=2.994m -> -0.827361 (Cusp C: -1.946)
+5e. Dispersive spin-2 bound at prevertex D (M_2=3.4, Gam/M=0.15, B_2=1): c10^(R2) = 0.02250 (< c10^D = 0.034)
+    1-loop RG ceiling exp(pi/(6|c00|)): at |c00|=0.25 -> 8.12 m; at |c00|=0.10 -> 187.9 m; at |c00|=0.05 -> 3.5e+04 m
 
 ==============================================================================
-ALL VERIFICATIONS PASSED SUCCESSFULLY in 3.42 s.
+SECTION 6: Theorem 5 — Revised L_BC^(Yuk) All-Spin Decays & Spin-2 Obstructions
+==============================================================================
+6a. BGK ^3P_J -> gamma gamma cross-check: P0=9.00000000 (9), P2=2.40000000 (12/5), ratio=0.26666667 (4/15)
+6b. Exact Dirac-spinor 3D projection vs closed-form all-even-J formula for ^3(J-1)_J -> phi phi:
+  J=0 (^3P_0), r=0.0: num=3.16628699e-03, analytic=3.16628699e-03, ratio=1.000000000
+  J=0 (^3P_0), r=0.3: num=3.00704738e-03, analytic=3.00704738e-03, ratio=1.000000000
+  J=0 (^3P_0), r=0.6: num=2.29479979e-03, analytic=2.29479979e-03, ratio=1.000000000
+  J=2 (L=1),   r=0.0: num=1.26651479e-03, analytic=1.26651480e-03, ratio=0.999999995
+  J=2 (L=1),   r=0.3: num=1.20281895e-03, analytic=1.20281895e-03, ratio=0.999999995
+  J=2 (L=1),   r=0.6: num=9.17919924e-04, analytic=9.17919917e-04, ratio=1.000000008
+  J=4 (L=3),   r=0.0: num=3.51809655e-04, analytic=3.51809665e-04, ratio=0.999999970
+  J=4 (L=3),   r=0.3: num=3.31155555e-04, analytic=3.31155564e-04, ratio=0.999999973
+  J=4 (L=3),   r=0.6: num=2.08200814e-04, analytic=2.08200809e-04, ratio=1.000000024
+  J=6 (L=5),   r=0.0: num=3.65336656e-04, analytic=3.65340806e-04, ratio=0.999988640
+  J=6 (L=5),   r=0.3: num=3.42363161e-04, analytic=3.42366901e-04, ratio=0.999989077
+  J=6 (L=5),   r=0.6: num=1.95874421e-04, analytic=1.95874260e-04, ratio=1.000000826
+
+6c. Large-N_c benchmark for L_BC^(Yuk) (M_psi=4.0m, lam_t=3.0, y_tilde=1.5):
+  N_c=  10: M_2=7.9965m, G(P2->pp)=7.4360e-11, G(P2->gg)=4.0634e-10, BR(P2->pp)=0.154690, N_c*Dc10=1.4218e-13, N_c*G(F4->pp)=1.0493e-19
+  N_c=  30: M_2=7.9964m, G(P2->pp)=2.5920e-11, G(P2->gg)=1.4291e-10, BR(P2->pp)=0.153525, N_c*Dc10=1.4868e-13, N_c*G(F4->pp)=1.1372e-19
+  N_c= 100: M_2=7.9964m, G(P2->pp)=7.8153e-12, G(P2->gg)=4.3134e-11, BR(P2->pp)=0.153394, N_c*Dc10=1.4944e-13, N_c*G(F4->pp)=1.1476e-19
+  N_c=1000: M_2=7.9964m, G(P2->pp)=7.8192e-13, G(P2->gg)=4.3160e-12, BR(P2->pp)=0.153381, N_c*Dc10=1.4951e-13, N_c*G(F4->pp)=1.1486e-19
+  N_c->inf limit: BR(P2->pp) = 0.153381 (O(1) in (0,1)!), phi-eta_1 mixing theta_1 = 0.00886 (Z_phi = 0.999921)
+
+6d. Yukawa critical couplings (BGM ordering, DOP853 shooting R=40 vs R=50):
+  1s (l=0): g_crit = 1.6798077734 (R=50 diff 0.00e+00)
+  2s (l=0): g_crit = 6.4472603221 (R=50 diff 0.00e+00)
+  2p (l=1): g_crit = 9.0819589604 (R=50 diff 0.00e+00)
+  3s (l=0): g_crit = 14.3420278417 (R=50 diff 0.00e+00)
+  3p (l=1): g_crit = 17.7445759633 (R=50 diff 3.55e-15)
+  3d (l=2): g_crit = 21.8949844623 (R=50 diff 0.00e+00)
+  4s (l=0): g_crit = 25.3716598440 (R=50 diff 0.00e+00)
+  Hard-core r_core*M_S = 0.1: g_3d = 21.9154, E_1s = -23.5195 < 0
+  Hard-core r_core*M_S = 0.5: g_3d = 25.6033, E_1s = -4.0362 < 0
+  Hard-core r_core*M_S = 1.0: g_3d = 38.8332, E_1s = -1.4839 < 0
+Confining YM mass ordering (2106.00364 SU(inf): 4.599/3.072 = 1.4971): M_0++ >= 2m => M_2++ >= 2.994 m
+  Single spin-2 pole g3: M_2=2m -> -1.875000 (-15/8); M_2=2.994m -> -0.827361 (Cusp C: -1.946)
+
+==============================================================================
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 6.43 s.
 ==============================================================================

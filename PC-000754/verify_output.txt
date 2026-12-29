@@ -1,6 +1,6 @@
-====================================================================================
-PC-000754 VERIFICATION SUITE: FAST SOLAR WIND ENERGY & MOMENTUM ACCELERATION
-====================================================================================
+========================================================================================
+PC-000754 VERIFICATION SUITE (REVISION 1): FAST SOLAR WIND ENERGY & MOMENTUM BUDGET
+========================================================================================
 
 ================ PART 1A: MODEL PCH (Polar Coronal Hole Fast Wind) ================
   Convergence: max_res=8.55e-11, rel_HA=3.62e-06, dP_rel=3.836e-03
@@ -28,6 +28,7 @@ PC-000754 VERIFICATION SUITE: FAST SOLAR WIND ENERGY & MOMENTUM ACCELERATION
   TOTAL   [r_b, 215]     3035   1982   5017 |   1469   1195    858   1531 |  0.70    0.66 |  29.1  23.7  17.0  30.3
   Residual-energy (sigma_R=-0.10) perturbative check: pw_boost=+153, tension=-233, net=-80 eV/p (-1.6% of total work)
   Rivera+2024 interval [13.3->127.7 Rs]: U=597.8->751.1 km/s | Wave H/(H+W)=38.9%, W/(H+W)=61.1%
+  PCH electron conduction at 2.0 Rs: eps_q(2.0 Rs)=185.0 eV/p, Te(r_m=1.46)=1.242 MK -> Te(2.0)=1.182 MK
 
   [Grid Convergence N=260 -> N=520]: U(1AU)=770.62 -> 762.47 km/s (diff=1.07%), r_c=2.384 -> 2.401 Rs, dP_rel=6.69e-03 -> 3.84e-03
 
@@ -58,15 +59,63 @@ PC-000754 VERIFICATION SUITE: FAST SOLAR WIND ENERGY & MOMENTUM ACCELERATION
   Residual-energy (sigma_R=-0.10) perturbative check: pw_boost=+85, tension=-122, net=-36 eV/p (-1.1% of total work)
   Rivera+2024 interval [13.3->127.7 Rs]: U=386.3->534.7 km/s | Wave H/(H+W)=47.5%, W/(H+W)=52.5%
 
-================ PART 2: THEOREM 2 — THERMAL+AMBIPOLAR CEILING (UVCS TABLE 2) ================
-  GM/R_sun=1991.48 eV/p | E_K(763)=3038.8, E_K(512)=1368.4 eV/p
-  r(Rs)    e_K  h_ani  Phi_G |   E_q0  Umax_q0  Umax_amb  Umax_H4 | Ew_min(763) fw%(763) fw%(512)
-    1.5     37    533   1328 |   -757      0.0       0.0      0.0 |        3796    86.2%    77.7%
-    2.0    107    605    996 |   -284      0.0       0.0    283.4 |        3323    75.4%    60.4%
-    2.5    221    628    797 |     52    100.1     224.9    352.0 |        2987    67.8%    48.1%
-    3.0    291    714    664 |    340    255.4     327.4    427.9 |        2698    61.3%    37.6%
-    3.5    397    707    569 |    535    320.1     383.8    477.8 |        2504    56.8%    30.5%
-    4.0    516    648    498 |    666    357.1     412.6    497.4 |        2373    53.9%    25.7%
+================ PART 1C: CLOSURE SENSITIVITY & UNIFIED-CLOSURE SPREADS (POINT 1) ================
+  [1C-i] PCH N=520 retuned c_d (holding U(1AU)=762.5 km/s) across c2 in [0.17, 0.34]:
+    c2=0.17, c_d=0.773: U1AU=762.5, rc=2.26, rA=11.81, rhw=11.04 | chiH=72.0%, chiW=28.9% | amb=26.0%, par=25.3%, mir=20.2%, pnd=28.6%
+    c2=0.22, c_d=0.720: U1AU=762.5, rc=2.40, rA=12.03, rhw=10.12 | chiH=70.5%, chiW=30.4% | amb=29.1%, par=23.7%, mir=17.0%, pnd=30.3%
+    c2=0.34, c_d=0.599: U1AU=762.5, rc=2.65, rA=12.41, rhw=8.22 | chiH=66.5%, chiW=34.2% | amb=32.9%, par=20.6%, mir=12.0%, pnd=34.4%
+
+  [1C-ii] Full PCH N=300 closure sensitivity ensemble (retuned to U(1AU)=768.4 km/s):
+  Case                                         c_d   U1AU  r_hw | chiH% chiW% |  amb%  par%  mir%  pnd%  n1AU
+  c2=0.15 (Chandran 2010b O5+)               0.732  768.4 10.49 |  72.0  29.6 |  23.7  25.7  21.7  28.9  3.28
+  c2=0.17 (Chandran+2011 T1)                 0.769  768.3 11.07 |  72.5  29.1 |  25.8  25.2  20.3  28.7  3.26
+  c2=0.22 (PCH fiducial)                     0.720  768.4 10.20 |  71.1  30.5 |  29.0  23.5  17.1  30.4  3.23
+  c2=0.28 (mid)                              0.654  768.1  9.12 |  69.0  32.5 |  31.3  21.9  14.2  32.5  3.21
+  c2=0.34 (Chandran 2010a random-phase)      0.601  769.1  8.31 |  67.1  34.3 |  32.8  20.5  12.1  34.5  3.19
+  c2=0.17, alpha_H=0.75 (Chandran+11 T1)     0.768  768.4 11.04 |  72.5  29.2 |  25.9  25.2  20.3  28.7  3.26
+  alpha_H=0.50 (unretuned c_d=0.72)          0.720  764.8 10.17 |  71.1  30.5 |  29.4  23.5  17.0  30.2  3.28
+  alpha_H=1.05 (unretuned c_d=0.72)          0.720  770.3 10.21 |  71.0  30.6 |  28.8  23.5  17.2  30.5  3.20
+  sigma_lnr=0.20 (retuned c_d)               0.786  768.9 10.85 |  72.1  29.6 |  28.3  24.0  17.5  30.2  3.15
+  sigma_lnr=0.50 (retuned c_d)               0.710  768.5 10.81 |  71.5  30.0 |  30.2  23.2  17.0  29.6  3.25
+  cap_zminus=False (retuned c_d)             0.702  768.7 10.06 |  70.9  30.7 |  28.8  23.5  17.1  30.5  3.22
+  use_cyclotron=False / mirror R_m (retuned) 0.723  768.8 10.17 |  71.0  30.6 |  29.1  15.5  25.0  30.4  3.24
+  [Unretuned near-local sigma_lnr=0.10]: U1AU=1055.8 km/s, n1AU=1.42 cm^-3 (demonstrates v_A-peak heating dip when |dln(v_A)/dr|->0 locally)
+
+  [1C-iii] ECH closure sensitivity & unified-closure test (Rivera+2024 interval [13.3, 127.7] Rs):
+  Case                                                U13->128     rvH/W% |    chiH/W% |       amb/par/mir/pnd%
+  ECH original (c_d=1.00, c2=0.25, aH=0.85, N=520) 386.3->534.7 47.5/52.5% | 67.5/33.3% | 32.8/30.1/12.3/24.7%
+  ECH w/ PCH closure (c_d=0.72, c2=0.22, N=520)    398.7->573.4 40.4/59.6% | 61.0/39.5% | 26.8/29.8/14.0/29.4%
+  ECH w/ Chandran+11 T1 (c_d=0.75, c2=0.17, aH=0.75, N=520) 388.2->543.9 41.4/58.6% | 63.8/36.8% | 26.6/31.4/15.0/27.0%
+  ECH unified PCH closure + stream retune (nb=5e8, dv=13.5, N=520) 342.4->515.6 40.6/59.4% | 61.8/38.6% | 28.7/31.6/12.2/27.5%
+  ECH unified C11 T1 + stream retune (dv=14.23, N=300) 362.4->535.0 42.6/57.4% | 64.4/36.9% | 28.3/31.3/14.6/25.8%
+  ECH mid closure (c_d=0.85, c2=0.22, dv=11.02, N=300) 320.7->525.0 47.0/53.0% | 64.4/36.7% | 32.9/30.6/12.8/23.7%
+  Rivera+2024 observed H/(H+W) = 48.4% +- 5.4% (1-sigma: 42.9-53.8%)
+
+================ PART 2: THEOREM 2 — CONDITIONAL NECESSARY BOUNDS (UVCS TABLE 2, POINT 2) ================
+  GM/R_sun=1991.48 eV/p | E_K(763)=3038.8, E_K(512)=1368.4, E_req(763)=4405.5, E_req(512)=2735.0 eV/p
+  r(Rs)  Pct    e_K  h_ani  Phi_G |    E_q0  Umax_q0  Umax_amb  Umax_H4 | fw%(763) fw%(512) fw_amb763
+    1.5  16%   19.8  437.3 1327.7 |  -870.6      0.0       0.0      0.0 |    88.7%    81.9%     84.3%
+    1.5  50%   37.4  533.4 1327.7 |  -756.9      0.0       0.0      0.0 |    86.2%    77.7%     81.1%
+    1.5  84%   57.5  644.6 1327.7 |  -625.6      0.0       0.0    118.7 |    83.2%    72.9%     77.5%
+    2.0  16%   79.2  448.8  995.7 |  -467.8      0.0       0.0    129.9 |    79.6%    67.1%     75.1%
+    2.0  50%  106.9  604.7  995.7 |  -284.1      0.0       0.0    283.5 |    75.4%    60.4%     69.7%
+    2.0  84%  200.1  913.7  995.7 |  +118.0    150.3     271.5    407.6 |    66.3%    45.7%     60.2%
+    2.5  50%  221.1  627.9  796.6 |   +52.5    100.3     225.0    352.2 |    67.8%    48.1%     63.0%
+    3.0  50%  290.8  714.3  663.8 |  +341.3    255.7     327.9    428.6 |    61.2%    37.6%     56.2%
+    3.5  50%  397.3  705.6  569.0 |  +533.9    319.8     383.5    477.5 |    56.9%    30.5%     51.6%
+    4.0  16%  359.2  363.5  497.9 |  +224.8    207.5     269.0    354.1 |    63.9%    41.8%     60.4%
+    4.0  50%  515.5  648.1  497.9 |  +665.7    357.1     412.5    497.2 |    53.9%    25.7%     48.8%
+    4.0  84%  871.3 1110.6  497.9 | +1484.0    533.2     584.8    668.0 |    35.3%    -4.2%     28.5%
+
+  [Independent Split-Normal Monte Carlo across Cranmer (2020) Table 2 (N=200,000, q_e=0)]:
+    r=1.5 Rs: E_q0 p16/p50/p84 = -815.4 / -753.1 / -682.5 eV/p (P[unbound]=0.0%) | fw(763)=86.1% [84.5-87.5%] | fw(512)=77.6% [75.0-79.8%]
+    r=2.0 Rs: E_q0 p16/p50/p84 = -359.8 / -221.2 / -21.7 eV/p (P[unbound]=13.8%) | fw(763)=74.0% [69.5-77.1%] | fw(512)=58.1% [50.8-63.2%]
+
+  [Conductive-Flux Sensitivity at r=2.0 Rs (UVCS medians)]:
+    q_e = 0 assumption               : eps_q =   0.0 eV/p -> fw_min(763) = 75.4%
+    Cranmer+2020 fit Te=1.31*x^-0.05 : eps_q = +90.9 eV/p -> fw_min(763) = 73.4%
+    Model PCH self-consistent q_e(2) : eps_q = +185.0 eV/p -> fw_min(763) = 71.2%
+    Halekas+2023 ambipolar 4.64 kBTe : de_e  = +250.6 eV/p -> fw_min(763) = 69.7% (joint 16-84%: 60.2-75.1%)
 
   [Zero-wave purely thermal + Spitzer-Hollweg two-fluid transonic wind (dv_b = 0.01 km/s, c_d = 0)]:
     T_b=1.23 MK: U(1AU)=231.6 km/s, Ub=0.278 km/s, r_c=14.60 Rs, n(1AU)=0.84 cm^-3, P_q(rb)=19.6 W/m^2, max_res=8.7e-11
@@ -83,7 +132,7 @@ PC-000754 VERIFICATION SUITE: FAST SOLAR WIND ENERGY & MOMENTUM ACCELERATION
   Raouafi+2023 jetlet KE (V_J=150 km/s) = 117.4 eV/p -> 2.67% of PCH(763), 4.29% of ECH(512)
   Global power for 6e35 p/s at 763 km/s = 4.24e+27 erg/s vs Raouafi+2023 1.0e26 erg/s (2.36%)
 
-  [Hybrid Reconnection-Wave Transonic Scan: fixed P_base = 703 W/m^2 split into f_wave (AW) + (1-f_wave) (local heat in 1.0-1.15 Rs)]:
+  [Hybrid Reconnection-Wave Transonic Scan (demonstrating non-sufficiency: f_wave=0.85 -> 704.8 km/s < 763)]:
   f_wave   dv_b   P_AW  P_rec |  U(1AU)  U(10) n(1AU) Te_max    P_q0   r_c   r_A
     1.00   37.1  706.1    0.0 |   767.4    553   3.25   1.25   -28.4  2.39 12.04
     0.85   34.2  600.2  105.5 |   704.8    496   3.55   1.25   -80.0  2.61 12.59
@@ -106,19 +155,31 @@ PC-000754 VERIFICATION SUITE: FAST SOLAR WIND ENERGY & MOMENTUM ACCELERATION
    40.00 |      0.003   0.870  0.114  0.987 |     0.002   0.394 |   0.090   0.533  0.000 |    -0.001   0.997
   100.00 |      0.000   0.411  0.578  0.989 |     0.000   0.316 |   0.001   0.248  0.000 |    -0.000   0.999
 
-================ PART 5: 2024–2026 MULTI-SPACECRAFT ENERGY BUDGET AUDIT ================
+================ PART 5: 2024-2026 MULTI-SPACECRAFT ENERGY BUDGET AUDIT (POINT 3) ================
   [5A] Badman+2026 (2609.00318) PCH-L (10 -> 215 Rs):
        dE_K=1896 + dE_G=190 = 2085 eV/p | Thermal+Ambipolar (alpha_e=0.58) = 478+255 = 733 eV/p (35.2%)
-       Required wave energy = 1352 eV/p (64.8%)
        Uncorrected (45% E_K10) = 514 eV/p -> U_pred=649.4 km/s (covers 59.8% of mechanical gain)
-       Exact MHD   (90% E_K10) = 1029 eV/p -> U_pred=721.3 km/s (covers 84.5% of mechanical gain!)
-  [5B] Rivera+2026 (2610.04669) Sun (1.05) -> PSP (11.60) -> SolO (72.06 Rs):
-       Phi_B (G Rs^2): Sun(f=0.10)=0.474, PSP(|B_R|)=1.249, SolO(|B_R|)=0.962
-       Magnetic flux ratio PSP/Sun = 2.63x (f=0.10), 3.76x (f=0.07)
-       Corrected F_AW(1.05 Rs) = 33.7 W/m^2 -> Total AW-only: 28.4 -> 49.3 vs PSP 66.1 W/m^2
-       SolO magnetic-only F_AW = 0.407 W/m^2 (Table 3: 0.41) vs Full MHD (KE+ME) = 0.815 W/m^2
-       Undamped WKB ratio P_AW^WKB(PSP)/P_AW(Sun) = 0.6975 (max WKB work = 30.3%) vs Table 3: 0.1335
+       Exact MHD   (90% E_K10) = 1029 eV/p -> U_pred=721.3 km/s (covers 84.5% of mechanical gain)
 
-====================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY | TOTAL RUNTIME: 14.84 s
-====================================================================================
+  [5B] Rivera+2026 (2610.04669) Sun (1.05 Rs) -> PSP (11.60 Rs) -> SolO (72.06 Rs):
+       Phi_B (G Rs^2): Sun(f=1)=4.741, Sun(f=0.10)=0.474, Sun(f=0.07)=0.332, PSP(|B_R|)=1.249, SolO(|B_R|)=0.962
+       Expansion factor: f_mass=0.0686 (p+4%He; 0.0648 p-only; pub 0.07+-0.04; f_MAS=0.10) vs f_mag=0.2634 (|B_R|; 0.2785 |B|)
+       Area-free invariant mismatch (rho*v/|B_R|)_Sun/(rho*v/|B_R|)_PSP = 3.84x (p+He), 4.06x (p); 2.63x vs f_MAS=0.10
+       Table 2/3 internal check: V_A0(calc from n0,B0,p+He)=575.5 km/s vs Table 2 387.9 km/s; T3 F_fast/F_slow=3.273 vs V_A0_calc/C_s=3.275; T3 F_H/F_G=5.106 vs exact 5.107
+       SolO magnetic-only F_AW=0.407 W/m^2 (Table 3: 0.41) vs Full MHD (KE+ME)=0.815 W/m^2
+       Undamped WKB ratio P_AW^WKB(PSP)/P_AW(Sun)=0.6975 (using V_A0_calc: 0.6951; max WKB work=30.3%) vs Table 3: 0.1335
+
+  [Multi-Term Joint Mass + Magnetic Flux Consistency Pathways at 1.05 Rs (W/m^2, vs PSP 66.20 +- 9.10)]:
+    (0) Direct Appendix A.9 Eq. (3) at Table 2 means (f=0.10, p+4%He): F_AW=16.37, F_fast=29.96, F_slow=9.15 (vs T3 MC: 12.81, 25.50, 7.79)
+    (A) Fix f_Sun=0.10, raise |B_0|-> 11.33 G (+4.95s), V_A0->1516 km/s (+7.6s):
+        F_H=13.02, F_G=2.55, F_slow=7.79 (unchanged) | BOTH F_AW->33.7 AND F_fast->67.2 (2.63x) -> AW-only=49.3, +Fast=116.5 (overshoots PSP!)
+    (B) Joint chi^2 fit (free f_Sun): chi2=2.80 (1.67s), f_Sun=0.229, n0=1.94e8 (-0.49s), v0=2.96 (-1.53s), B0=4.86G (+0.39s), VA0=706 km/s:
+        Direct Eq.(3): F_K=0.0012, F_H=13.08, F_G=2.56, F_AW=39.1, F_slow=17.8, F_fast=71.5 -> AW-only=54.7, +Slow=72.5, +Fast=126.2
+        Scale factors vs Eq.(3)@0.10: AW/Fast x2.39, Slow x1.94 -> T3-scaled: F_AW=30.6, F_slow=15.1, F_fast=60.8 (AW-only=46.1, +Slow=61.3, +Fast=107.0)
+    (C) Joint chi^2 fit (prior f_MAS=0.10+-0.02): chi2=9.96 (3.16s), f_Sun=0.130, n0=1.95e8 (-0.49s), v0=5.21 (-0.86s), B0=7.35G (+2.15s), BR1=784nT (-1.43s):
+        Direct Eq.(3): F_K=0.0038, F_H=13.08, F_G=2.56, F_AW=33.6, F_slow=10.1, F_fast=61.5 -> AW-only=49.2, +Slow=59.3, +Fast=110.7
+        Scale factors vs Eq.(3)@0.10: AW/Fast x2.05, Slow x1.11 -> T3-scaled: F_AW=26.3, F_slow=8.6, F_fast=52.3 (AW-only=41.8, +Slow=50.5, +Fast=94.2)
+
+========================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY | TOTAL RUNTIME: 23.52 s
+========================================================================================

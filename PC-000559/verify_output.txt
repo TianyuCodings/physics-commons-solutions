@@ -1,58 +1,80 @@
-==============================================================================
-THEOREM 1: CURVATURE-EXTRAPOLATION BIAS & VECTOR-DATA AUDIT (KYOTO 2010-2022)
-==============================================================================
+====================================================================================
+THEOREM 1: CURVATURE-EXTRAPOLATION BIAS & EXPONENT-VS-INTERCEPT BIC AUDIT
+====================================================================================
   Bias theorem check (r=3.368, c=0.728, p=1): exact=+0.448156, num=+0.448155, diff=1.38e-06
   Bias theorem check (r=2.190, c=1.398, p=2): exact=+0.553276, num=+0.553275, diff=9.68e-07
   Bias theorem check (r=1.817, c=1.348, p=2): exact=+0.503894, num=+0.503894, diff=5.28e-07
   Bias theorem check (r=2.500, c=2.500, p=2): exact=-0.964575, num=-0.964573, diff=1.69e-06
 
-  Model comparison across all 8 Kyoto EPS datasets (units: W K^-2 m^-1; x10 = mW K^-2 cm^-1):
-  Dataset             n   T_range (K)    a_pub   a_bias   c_M3  dBIC(M3)  dBIC_rel  dBIC_Mat         a_M4 +- se  c_M4
-  2019_A             30 [0.100,0.239] +0.19185 +0.19193  0.911     -32.6     -30.7     -37.5 +0.22590+-0.01041  2.55
-  2019_B             50 [0.139,0.243] +0.09921 +0.09902  1.115     -11.0     -11.3     -15.8 +0.10919+-0.01658  2.18
-  2019_C             68 [0.111,0.244] +0.04479 +0.04491  1.398     +46.3     +27.9     +44.6 -0.01552+-0.01160  1.27
-  2019_D             20 [0.134,0.244] +0.05017 +0.05026  1.348      +6.0      +2.0      +3.8 -0.02859+-0.05571  1.14
-  2019_Et2Me2Sb      25 [0.145,0.243] -0.00268 -0.00240  2.093      -1.4      -1.2     -14.9 -0.01651+-0.01104  1.60
-  2020_Crystal1      97 [0.201,0.677] +0.02127 +0.02123  0.728     +56.8     +46.5     +46.4 +0.00618+-0.00203  0.79
-  2020_Crystal2      85 [0.165,0.694] +0.01298 +0.01304  0.344    -100.1     -84.9    -108.0 +0.01414+-0.00028  1.21
-  2020_Crystal3      85 [0.196,0.691] -0.00006 -0.00006  1.015      +0.2      -0.1      -4.7 +0.00002+-0.00018  1.02
+  [UNW LIKELIHOOD] Units: W K^-2 m^-1 (x10 = mW K^-2 cm^-1); dBIC(A->B)>0 favors B:
+  Dataset           n    a_pub   a_bias   c_M3         a_M4 +- SE  c_M4 dBIC(p->4) dBIC(4->3) dBIC(p->3)  p_F(a=0)   95% Prof CI for a
+  2019_A           30 +0.19185 +0.19193  0.911 +0.22590+-0.01041  2.55      +4.41     -36.98     -32.57 2.243e-09 [+0.2016,+0.2449]
+  2019_B           50 +0.09921 +0.09902  1.115 +0.10919+-0.01658  2.18      -3.57      -7.46     -11.03  0.001144 [+0.0634,+0.1353]
+  2019_C           68 +0.04479 +0.04491  1.398 -0.01552+-0.01160  1.27     +44.32      +1.97     +46.28    0.1437 [-0.0422,+0.0048]
+  2019_D           20 +0.05017 +0.05026  1.348 -0.02859+-0.05571  1.14      +3.49      +2.54      +6.03    0.5384 [-0.3153,+0.0421]
+  2019_Et2Me2Sb    25 -0.00268 -0.00240  2.093 -0.01651+-0.01104  1.60      -0.50      -0.85      -1.35   0.06122 [-0.0502,+0.0006]
+  2020_Crystal1    97 +0.02127 +0.02123  0.728 +0.00618+-0.00203  0.79     +60.01      -3.24     +56.77  0.006046 [+0.0019,+0.0100]
+  2020_Crystal2    85 +0.01298 +0.01304  0.344 +0.01414+-0.00028  1.21      +7.71    -107.79    -100.07  1.11e-16 [+0.0135,+0.0147]
+  2020_Crystal3    85 -0.00006 -0.00006  1.015 +0.00002+-0.00018  1.02      -4.25      +4.43      +0.18    0.9155 [-0.0004,+0.0003]
 
-  Crystal #1 sub-range T <= 0.40 K (n=55): free M4 a = -0.00136 +- 0.01226 W/(K^2 m), c = 0.6929
-  [PASS] Theorem 1 verified: 3/6 Kyoto positive claims (C, D, #1) require zero kappa_0/T;
-         Crystal #2 inverts the cooling-rate ordering vs Crystal #1 under free M4 fit (2.29x larger a_M4).
+  [REL LIKELIHOOD] Units: W K^-2 m^-1 (x10 = mW K^-2 cm^-1); dBIC(A->B)>0 favors B:
+  Dataset           n    a_pub   a_bias   c_M3         a_M4 +- SE  c_M4 dBIC(p->4) dBIC(4->3) dBIC(p->3)  p_F(a=0)   95% Prof CI for a
+  2019_A           30 +0.19519 +0.20489  0.838 +0.22468+-0.00981  2.54      +3.07     -33.72     -30.65 9.902e-09 [+0.2009,+0.2425]
+  2019_B           50 +0.09914 +0.10117  1.094 +0.11287+-0.01581  2.26      -3.25      -8.09     -11.34  0.000832 [+0.0691,+0.1373]
+  2019_C           68 +0.04063 +0.04382  1.412 -0.00807+-0.01286  1.34     +24.17      +3.75     +27.92    0.5041 [-0.0388,+0.0136]
+  2019_D           20 +0.04811 +0.04966  1.354 +0.01557+-0.03164  1.51      -0.75      +2.75      +2.00    0.6495 [-0.1033,+0.0592]
+  2019_Et2Me2Sb    25 -0.00338 -0.00344  2.133 -0.01050+-0.00964  1.76      -2.39      +1.24      -1.15    0.1919 [-0.0403,+0.0043]
+  2020_Crystal1    97 +0.02037 +0.02145  0.725 +0.00568+-0.00232  0.78     +47.07      -0.57     +46.49    0.0259 [+0.0007,+0.0100]
+  2020_Crystal2    85 +0.01302 +0.01328  0.331 +0.01408+-0.00031  1.20      +4.07     -88.92     -84.86  1.11e-16 [+0.0134,+0.0146]
+  2020_Crystal3    85 -0.00008 -0.00009  1.023 -0.00007+-0.00026  1.00      -4.44      +4.36      -0.09     0.772 [-0.0007,+0.0004]
 
-==============================================================================
-THEOREM 2: THIN-PLATE CASIMIR + CHRISTOFFEL CEILING & SOFFER SPECULARITY
-==============================================================================
+  Crystal #1 sub-range sensitivity scan (M4: a + b*T^c vs M3: b*T^c):
+    T<=0.35 K (n=45): unw a4=-0.01559+-0.03220 (c=0.563, dBIC4->3=+3.41, CI=[-0.4324,+0.0194]) | rel a4=-0.00955+-0.02874 (dBIC4->3=+3.65)
+    T<=0.40 K (n=55): unw a4=-0.00136+-0.01226 (c=0.693, dBIC4->3=+3.99, CI=[-0.0413,+0.0166]) | rel a4=-0.00266+-0.01371 (dBIC4->3=+3.96)
+    T<=0.50 K (n=73): unw a4=+0.00608+-0.00431 (c=0.789, dBIC4->3=+2.58, CI=[-0.0038,+0.0137]) | rel a4=+0.00559+-0.00482 (dBIC4->3=+3.12)
+    T<=0.60 K (n=86): unw a4=+0.00491+-0.00287 (c=0.774, dBIC4->3=+1.85, CI=[-0.0013,+0.0102]) | rel a4=+0.00475+-0.00323 (dBIC4->3=+2.53)
+    T<=0.68 K (n=97): unw a4=+0.00618+-0.00203 (c=0.789, dBIC4->3=-3.24, CI=[+0.0019,+0.0100]) | rel a4=+0.00568+-0.00232 (dBIC4->3=-0.57)
+  [PASS] Theorem 1 verified: Freeing exponent c drives the large BIC gains over fixed-p fits;
+         C & D only marginally favor a=0 vs M4 (2-4 BIC units; D underconstrained);
+         full-range Crystal #1 favors small a=+0.0062+-0.0020 (3.4x below linear, 2.29x below #2).
+
+====================================================================================
+THEOREM 2: CORRECTED INFINITE-ROD CHRISTOFFEL CASIMIR & MONOTONE SPECULARITY
+====================================================================================
   5 K molar volume V_m = 501.04 cm^3/mol (d = 18.370 A, A_dim = 45.29 A^2)
   Debye (beta_C=22.8): b_vol = 45.51 J/K^4m^3, v_D = 1390.4 m/s, (1/3)b_vol*v_D = 21089.9 W/K^4m^2
-  Debye (beta_C=24.1): b_vol = 48.10 J/K^4m^3, v_D = 1364.9 m/s, (1/3)b_vol*v_D = 21884.1 W/K^4m^2
-  Exact infinite-rod Casimir: square l_C/w = 1.114954 (closed form 1.114954); w/t=20: l_C/sqrt(wt) = 0.7053
-  Finite-box (20x20x1) diffuse Casimir ceilings (beta_C=22.8):
-    Isotropic:        v_inf/v_D = 0.4704 -> max beta_k/R_eff =    9920 W/(K^4 m^2)
-    Physical layered: v_inf/v_D = 0.6772 -> max beta_k/R_eff =   14283 W/(K^4 m^2)
-    Extreme Born:     v_inf/v_D = 1.4505 -> max beta_k/R_eff =   30591 W/(K^4 m^2)
-  Comparison with Yamashita 2019 Fig. 2(b) (large-kappa group A-D):
-    Sample A: beta_k/R_eff =   40569 W/(K^4 m^2) (2.84x phys ceil, 1-sigma lower edge =  25527 = 1.79x phys ceil)
-    Sample B: beta_k/R_eff =   29078 W/(K^4 m^2) (2.04x phys ceil, 1-sigma lower edge =  18292 = 1.28x phys ceil)
-    Sample C: beta_k/R_eff =   30219 W/(K^4 m^2) (2.12x phys ceil, 1-sigma lower edge =  19000 = 1.33x phys ceil)
-    Sample D: beta_k/R_eff =   31324 W/(K^4 m^2) (2.19x phys ceil, 1-sigma lower edge =  19701 = 1.38x phys ceil)
-    Published linear slope (Fig. 2b): 33615 W/(K^4 m^2) = 2.35x phys ceil
+  Debye (beta_C=24.0): b_vol = 47.90 J/K^4m^3, v_D = 1366.8 m/s, (1/3)b_vol*v_D = 21823.5 W/K^4m^2
+  Exact Casimir check: square l_C/w = 1.11495360 (Christoffel 1.11495360); w/t=20 l_C/sqrt(wt) = 0.7053
+  Isotropic (nu=0.25, w/t=20): infinite-rod L=inf -> 14258.76 (exact 14258.76) vs old L=20t box -> 9946.5 W/(K^4 m^2)
 
-  Soffer (1967) specular reflection on basal (00l) planes (w=600, t=33, L=1000 um, R_eff=140.7 um):
-    eta=1000.0 nm (544.4 layers): c=1.988 | forced T^2: fake_a=+0.0003 W/K^2m, beta_k=1.40 W/K^4m (beta/R_eff=9927)
-    eta=  15.0 nm (  8.2 layers): c=1.519 | forced T^2: fake_a=+0.0273 W/K^2m, beta_k=2.92 W/K^4m (beta/R_eff=20776)
-    eta=  10.0 nm (  5.4 layers): c=1.535 | forced T^2: fake_a=+0.0318 W/K^2m, beta_k=3.58 W/K^4m (beta/R_eff=25469)
-    eta=   5.0 nm (  2.7 layers): c=1.619 | forced T^2: fake_a=+0.0348 W/K^2m, beta_k=5.08 W/K^4m (beta/R_eff=36121)
-    eta=   2.0 nm (  1.1 layers): c=1.778 | forced T^2: fake_a=+0.0265 W/K^2m, beta_k=7.36 W/K^4m (beta/R_eff=52339)
-    eta=   0.5 nm (  0.3 layers): c=1.954 | forced T^2: fake_a=+0.0063 W/K^2m, beta_k=9.57 W/K^4m (beta/R_eff=67985)
-  [PASS] Theorem 2 verified: All A-D exceed physical diffuse thin-plate ceiling by 2.0-2.8x;
-         Soffer specularity (eta=5-10 nm) quantitatively reproduces C & D (beta_k=3.6-5.1, c=1.5-1.6,
-         fake_a=0.032-0.035), yet caps fake_a <= 0.0348 W/(K^2 m) (5.4x below Sample A).
+  Corrected Infinite-Rod (L=inf, 4-probe, w/t=20) Diffuse Casimir Benchmarks (beta_C=22.8):
+    Isotropic (nu=0.25):                       14259 W/(K^4 m^2)  [L=40t:  11392, old L=20t:   9946]
+    Typical layered (2.0,0.25,0.30,0.25):      18681 W/(K^4 m^2)
+    Max layered v_ab/v_c>=1.5 (2.0, 0.1, 0.4, 0.1):   23664 W/(K^4 m^2)  [L=40t:  17077, old L=20t:  14030]
+    Max full elastic box (1.0, 0.5, 0.4, 0.25):        28170 W/(K^4 m^2)  [L=40t:  18374, old L=20t:  14301]
 
-==============================================================================
+  Honest comparison with Yamashita 2019 Fig. 2(b) (large-kappa group A-D, ~30% geometric error):
+    Sample A:  40569 W/(K^4 m^2) (1-sigma low  25527) = 2.85x iso | 1.71x layered(23664) | 1.44x focus(28170)
+    Sample B:  29078 W/(K^4 m^2) (1-sigma low  18292) = 2.04x iso | 1.23x layered(23664) | 1.03x focus(28170)
+    Sample C:  30219 W/(K^4 m^2) (1-sigma low  19000) = 2.12x iso | 1.28x layered(23664) | 1.07x focus(28170)
+    Sample D:  31324 W/(K^4 m^2) (1-sigma low  19701) = 2.20x iso | 1.32x layered(23664) | 1.11x focus(28170)
+    Fig. 2(b) linear slope: 33615 = 2.36x iso | 1.42x layered | 1.19x focus
+
+  Exact discrete-bounce Soffer (1967) specular reflection (w=600, t=33 um, R_eff=140.7 um):
+    [L=1.0 mm supremum] max fake_a = +0.0352 W/(K^2 m) at eta=5.0 nm (c=1.629, beta/R_eff=37700)
+    L=1.5 mm, eta=15.0 nm ( 8.2 layers): c=1.503 (max dlog=1.522), forced-T^2 fake_a=+0.0348, beta/R_eff= 25486
+    L=1.5 mm, eta=10.0 nm ( 5.4 layers): c=1.521 (max dlog=1.568), forced-T^2 fake_a=+0.0408, beta/R_eff= 31466
+    L=1.5 mm, eta= 5.0 nm ( 2.7 layers): c=1.606 (max dlog=1.683), forced-T^2 fake_a=+0.0454, beta/R_eff= 45096
+    [L=1.5 mm supremum] max fake_a = +0.0454 W/(K^2 m) at eta=5.0 nm (c=1.606, beta/R_eff=45096)
+    [L=2.0 mm supremum] max fake_a = +0.0530 W/(K^2 m) at eta=5.0 nm (c=1.591, beta/R_eff=50358)
+    [L=3.0 mm supremum] max fake_a = +0.0640 W/(K^2 m) at eta=5.0 nm (c=1.574, beta/R_eff=57588)
+  [PASS] Theorem 2 verified: Infinite-rod Casimir raises diffuse ceiling to 14259 (iso),
+         23664 (layered v_ab/v_c>=1.5), and 28170 W/(K^4 m^2) (focus max); B-D overlap within 30% error.
+         Monotone Specularity Lemma strictly enforces c < 2 (forbidding A's c=2.55 and B's c=2.18).
+
+====================================================================================
 THEOREM 3: 4-PROBE SPINON-PHONON DECOUPLING NO-GO & SPECTRAL DETAILED BALANCE
-==============================================================================
+====================================================================================
   Part A: Universal intrinsic g_sp(T) cross-sample no-go test (requiring Y-A kappa_eff/T(0.10K) >= 0.22):
     [4-probe realistic ] g_min(0.10K)=2.509e+05 W/(K m^3) (l_phs <= 0.252 mm):
       BH-C1 (0.10 K): pred=0.1714 vs meas=0.0075 W/(K^2 m) -> 22.9x excess!
@@ -63,53 +85,91 @@ THEOREM 3: 4-PROBE SPINON-PHONON DECOUPLING NO-GO & SPECTRAL DETAILED BALANCE
 
   Part B: Exact spectral detailed-balance ceiling on Sample A (<=20% phonon bending at 0.24 K, f_s=0):
    m L_end(mm)  l_B(mm)  g_max(0.10K)  max k/T(ks=0.192)  max k/T(ks=inf)  obs(0.10K)
+   0      0.25    0.099     1.598e+05             0.1911           0.5928      0.2470
    0      0.00    0.141     1.122e+05             0.0952           0.1154      0.2470
    0      0.25    0.141     1.122e+05             0.1723           0.3933      0.2470
    0      0.50    0.141     1.122e+05             0.2171           1.3481      0.2470
    0      0.25    0.274     5.773e+04             0.1344           0.2045      0.2470
+   1      0.25    0.099     6.968e+04             0.1502           0.2450      0.2470
    1      0.00    0.141     4.892e+04             0.0813           0.0877      0.2470
    1      0.25    0.141     4.892e+04             0.1309           0.1820      0.2470
    1      0.50    0.141     4.892e+04             0.1786           0.3883      0.2470
    1      0.25    0.274     2.518e+04             0.1004           0.1158      0.2470
+   2      0.25    0.099     3.294e+04             0.1143           0.1393      0.2470
    2      0.00    0.141     2.313e+04             0.0712           0.0730      0.2470
    2      0.25    0.141     2.313e+04             0.1000           0.1130      0.2470
    2      0.50    0.141     2.313e+04             0.1343           0.1834      0.2470
    2      0.25    0.274     1.190e+04             0.0805           0.0842      0.2470
   [PASS] Theorem 3 verified: No universal g_sp(T) decouples BH/Ni while coupling Yamashita A;
-         for m>=1 (2D spinon FS / Dirac) and L_end<=0.25 mm, even ks->inf stays strictly below observed 0.247 W/K^2m.
+         for m>=1 and L_end<=0.25 mm (even down to l_B=0.099 mm), ks->inf stays strictly below 0.2470 W/K^2m.
 
-==============================================================================
-THEOREM 4: QUASI-1D OBLIQUE-CHAIN 2D BVP & OSHIMA PRL 2024 LF-muSR AUDIT
-==============================================================================
-  Part A: Fraction of 1D chain conductivity kappa_|| transmitted along crystallographic axes:
-  Model (chain angle from a)   Sample     L/w  AB-bulk  FEM(1e-2)  FEM(1e-4)  Exact eps->0
-  Oshima2024 t_r (32.5 deg)    C1(a) 0.571   0.7113     0.5176     0.4960        0.4524
-  Oshima2024 t_r (32.5 deg)    D2(a) 0.550   0.7113     0.5254     0.5048        0.4621
-  Oshima2024 t_r (32.5 deg)    G1(a) 0.939   0.7113     0.3840     0.3452        0.2857
-  Oshima2024 t_r (32.5 deg)    C2(b) 0.462   0.2887     0.1327     0.1071        0.0795
-  C2/c t_B (23.76 deg)         C1(a) 0.571   0.8376     0.6877     0.6685        0.6269
-  C2/c t_B (23.76 deg)         D2(a) 0.550   0.8376     0.6938     0.6755        0.6348
-  C2/c t_B (23.76 deg)         G1(a) 0.939   0.8376     0.5834     0.5469        0.4912
-  C2/c t_B (23.76 deg)         C2(b) 0.462   0.1624     0.0458     0.0143        0.0000
-  ESR t_B (15.0 deg)           C1(a) 0.571   0.9330     0.8426     0.8253        0.7902
-  ESR t_B (15.0 deg)           D2(a) 0.550   0.9330     0.8463     0.8299        0.7955
-  ESR t_B (15.0 deg)           G1(a) 0.939   0.9330     0.7790     0.7448        0.6982
-  ESR t_B (15.0 deg)           C2(b) 0.462   0.0670     0.0182     0.0005        0.0000
-  AB-layer equilibration length for kappa_||/kappa_c = 1e+02: lambda_z = 0.018 um (<< L = 400 um)
-  AB-layer equilibration length for kappa_||/kappa_c = 1e+04: lambda_z = 0.184 um (<< L = 400 um)
-  AB-layer equilibration length for kappa_||/kappa_c = 1e+06: lambda_z = 1.837 um (<< L = 400 um)
+====================================================================================
+THEOREM 4: TWO-TEMPERATURE 2D OBLIQUE-CHAIN AUDIT (KENNY ET AL.) & LF-muSR
+====================================================================================
+  1. Graded 2D two-temperature FEM verification vs exact 1D Sanders-Walton (theta=0, f_s=0):
+     g=1.00e+03: 2-probe err=2.50e-07 | 4-probe err=3.87e-06
+     g=1.00e+05: 2-probe err=4.02e-04 | 4-probe err=3.45e-03
+     g=2.51e+05: 2-probe err=6.68e-04 | 4-probe err=3.49e-03
+     g=1.00e+07: 2-probe err=1.41e-03 | 4-probe err=5.71e-11
+
+  2. Explicit 4-field (TpA, TpB, TsA, TsB) interlayer phonon check across d = 1.837 nm (BH-C1, 32.5 deg):
+     kappa_pc/kappa_p = 1e+00 (G_pc=2.21e+14 W/Km^3): 3-field=0.07830, 4-field=0.07830, rel_diff=3.81e-09
+     kappa_pc/kappa_p = 1e-02 (G_pc=2.21e+12 W/Km^3): 3-field=0.07830, 4-field=0.07830, rel_diff=2.56e-08
+     kappa_pc/kappa_p = 1e-04 (G_pc=2.21e+10 W/Km^3): 3-field=0.07830, 4-field=0.07830, rel_diff=2.54e-06
+     kappa_pc/kappa_p = 1e-06 (G_pc=2.21e+08 W/Km^3): 3-field=0.07830, 4-field=0.07828, rel_diff=2.52e-04
+
+  3. Two-temperature oblique-chain transport (f_s=0, J_z=0, chain-aligned Sample A kpar/T=0.192):
+     [4-probe, L_end=0.20 mm, g_min=2.509e+05 W/(K m^3)]
+     Chain Model            Sample     meas |   AB avg  AB edge   1L avg |  AB/meas  1L/meas
+     C2/c t_B (23.76 deg)   C1(a)    0.0075 |   0.1051   0.0867   0.0626 |    14.1x     8.4x
+     C2/c t_B (23.76 deg)   D2(a)    0.0039 |   0.1209   0.0915   0.0600 |    31.2x    15.5x
+     C2/c t_B (23.76 deg)   G1(a)    0.0042 |   0.1005   0.0877   0.0376 |    24.0x     9.0x
+     C2/c t_B (23.76 deg)   C2(b)    0.0087 |   0.0244   0.0248   0.0115 |     2.8x     1.3x
+     Oshima t_r (32.5 deg)  C1(a)    0.0075 |   0.0826   0.0740   0.0391 |    11.1x     5.2x
+     Oshima t_r (32.5 deg)  D2(a)    0.0039 |   0.0958   0.0785   0.0358 |    24.7x     9.2x
+     Oshima t_r (32.5 deg)  G1(a)    0.0042 |   0.0741   0.0724   0.0197 |    17.7x     4.7x
+     Oshima t_r (32.5 deg)  C2(b)    0.0087 |   0.0384   0.0389   0.0156 |     4.4x     1.8x
+
+     [2-probe worst case, L_end=0, g_min=1.078e+07 W/(K m^3)]
+     Chain Model            Sample     meas |    AB 2p    1L 2p |  AB/meas  1L/meas
+     C2/c t_B (23.76 deg)   C1(a)    0.0075 |   0.0874   0.0761 |    11.7x    10.2x
+     C2/c t_B (23.76 deg)   D2(a)    0.0039 |   0.0856   0.0725 |    22.1x    18.7x
+     C2/c t_B (23.76 deg)   G1(a)    0.0042 |   0.0852   0.0629 |    20.3x    15.0x
+     C2/c t_B (23.76 deg)   C2(b)    0.0087 |   0.0335   0.0188 |     3.9x     2.2x
+     Oshima t_r (32.5 deg)  C1(a)    0.0075 |   0.0796   0.0634 |    10.7x     8.5x
+     Oshima t_r (32.5 deg)  D2(a)    0.0039 |   0.0779   0.0595 |    20.1x    15.3x
+     Oshima t_r (32.5 deg)  G1(a)    0.0042 |   0.0771   0.0457 |    18.4x    10.9x
+     Oshima t_r (32.5 deg)  C2(b)    0.0087 |   0.0492   0.0306 |     5.7x     3.5x
+
+  4. Exact parameter regimes where Kenny et al. series-resistance suppression operates:
+     (a) 4-probe BH-C1 ratio k_eff(a-axis)/k_eff(chain) vs g_sp (exhibiting intermediate-g dip):
+         g=1.00e+03: chain=0.00821 | AB(t_B)/ch=0.981 | AB(t_r)/ch=0.968
+         g=1.00e+04: chain=0.01528 | AB(t_B)/ch=0.866 | AB(t_r)/ch=0.803
+         g=1.00e+05: chain=0.09916 | AB(t_B)/ch=0.631 | AB(t_r)/ch=0.509
+         g=2.51e+05: chain=0.17218 | AB(t_B)/ch=0.611 | AB(t_r)/ch=0.481
+         g=1.00e+06: chain=0.19917 | AB(t_B)/ch=0.708 | AB(t_r)/ch=0.574
+         g=1.00e+07: chain=0.19947 | AB(t_B)/ch=0.803 | AB(t_r)/ch=0.676
+         g=1.00e+09: chain=0.19947 | AB(t_B)/ch=0.841 | AB(t_r)/ch=0.719
+         Unbroken AB BH-C1 <= 2.0x kp requires g_sp <= 1.55e+04 (16.1x below g_min); <= 1.2x kp requires g_sp <= 3.13e+03 (80.3x below g_min)
+     (b) Periodic broken chains (segment length l_seg) on BH-C1 at g_min=2.51e+05 (lambda_eq=53.53 um):
+         l_seg= 10.0 um: k_eff/T = 0.00749 W/(K^2 m) (1.00x kp/T)
+         l_seg= 50.0 um: k_eff/T = 0.00798 W/(K^2 m) (1.07x kp/T)
+         l_seg=100.0 um: k_eff/T = 0.00943 W/(K^2 m) (1.26x kp/T)
+         l_seg=200.0 um: k_eff/T = 0.01413 W/(K^2 m) (1.89x kp/T)
+         l_seg=500.0 um: k_eff/T = 0.03067 W/(K^2 m) (4.11x kp/T)
+     (c) Long bar (L/w=4.0, 32.5 deg, g=1e9): 1-layer=0.0309 (exact series limit 0.0237) vs AB-layer=0.1417 (bulk cos^2 limit 0.1440) W/(K^2 m)
 
   Part B: 1D Bethe-Ansatz Thermodynamics, Universal c=1 CFT Transport & Oshima 2024 LF-muSR:
     1D Heisenberg J_gamma = 278.5 K, J_chi = 194.2 K; Wilson ratio R_W = 2.869 (Ni gamma: 3.831; exact 1D = 2.000)
     Universal 1D c=1 (kappa_||/T)/l_E = 1.7826 W/(K^2 m um) (2D spinon FS: 1.9189 W/(K^2 m um))
-    Yamashita A (0.192 W/K^2m): requires l_E = 0.151 um (193 dimers) along t_r, 0.129 um along t_B
-    BH C1 upper bound (<0.002 W/K^2m): bounds l_E < 1.58 nm (2.0 dimers, AB-coupled) or < 2.48 nm (uncoupled)
-    Oshima PRL 2024 (D_|| = 0.95 THz): D_spin = 5.832e-07 m^2/s, v_s(250K) = 4.028e+04 m/s, l_s = 0.145 A (0.0185 dimers)
+    Yamashita A (0.192): l_E = 0.108 um (137 dimers, chain-aligned) | 0.151 um (193 dimers, a-axis t_r) | 0.129 um (t_B)
+    BH C1 upper bound (<0.002): l_E < 1.58 nm (2.0 dimers, AB-coupled t_r)
+    Oshima PRL 2024 (D_||=0.95 THz): D_spin=5.832e-07 m^2/s, v_s(250K)=4.028e+04 m/s, l_s=0.145 A (0.0185 dimers)
     Einstein diffusive kappa_s/T = (c_s/T)*D_spin = 2.316e-05 W/(K^2 m) (2.316e-04 mW/K^2cm)
-    Required spin-energy decoupling ratio if Yamashita A + Oshima 2024 coexist: l_E/l_s = 10459x (kappa_A/kappa_diff = 8289x)
-  [PASS] Theorem 4 verified: Oblique-chain misalignment refuted on C1/D2/G1 (29-93% transmission);
-         Oshima 2024 LF-muSR diffusivity is 8300x below Yamashita A and consistent with BH/Ni upper bounds.
+    Required spin-energy decoupling if Yamashita A + Oshima coexist: l_E/l_s = 7439x (chain-aligned) to 10459x (a-axis); kappa_A/kappa_diff = 8289x
+  [PASS] Theorem 4 verified: Full two-temperature / 4-field PDE quantifies both the unbroken
+         universal-g_sp excess (11-31x on C1/D2/G1) and the three regimes where Kenny series suppression works.
 
-==============================================================================
-ALL PC-000559 VERIFICATIONS PASSED (exit 0) in 1.18 s.
-==============================================================================
+====================================================================================
+ALL PC-000559 VERIFICATIONS PASSED (exit 0) in 8.59 s.
+====================================================================================

@@ -1,30 +1,34 @@
-========================================================================
+==========================================================================
 THEOREM 1: STATIONARY POISSON IDENTITIES & CATALOG 2 FALSIFICATION
-========================================================================
-[1A] Verified exact Poisson flow & time-warping invariance on 3 mixtures (<1e-7).
+==========================================================================
+[1A] Verified exact Poisson flow & time-warping invariance in tau on 3 mixtures (<1e-7).
      Catalog 2 (Yamasaki+26): N_r=77, N_2=25, N_34=21, N_>=5=31, B_r77=870
-     p2_obs = 0.3247, beta_r^Pois(T) = 2*p2 = 0.6494
+     p2_obs = 0.3247, beta_r^Pois(tau_max) = 2*p2 = 0.6494
      dln(f_rep)/dln(N_tot)|_T = -0.3336 (critical p2 = 0.4872)
      Exact binomial P(N_2 <= 25 | N_r=77, p=0.4872) = 0.00284
-     Binomial-thinning LP bounds on E[N_r(alpha*T)] and chord slope beta_bar(alpha, 1):
+     Binomial-thinning LP bounds on E[N_r(alpha*tau_max)] and exposure chord slope:
        alpha=0.5: E[Nr] in [42.166, 51.687], chord slope in [0.5750, 0.8688]
        alpha=0.7: E[Nr] in [58.797, 62.492], chord slope in [0.5853, 0.7562]
        alpha=0.9: E[Nr] in [71.648, 72.172], chord slope in [0.6145, 0.6837]
 [1B] Verified Chebyshev same-transit lemma on 12,000 adversarial cases (max ratio=1.000000 <= 1).
-     Catalog 2 operational days: D_op = 0.76 * 1837 = 1396.12
-       D_cal=1837, B=870, N_same=6                       : mu<=0.2368, p_Bin<=1.664e-07, p_Poi<=2.000e-07 (Z>=5.10s)
-       D_op=1396.12, B=870, N_same=6 (baseline)          : mu<=0.3116, p_Bin<=8.138e-07, p_Poi<=9.737e-07 (Z>=4.79s)
-       D_op=1396.12, B=874, N_same=6 (all 81 rep bursts) : mu<=0.3130, p_Bin<=8.356e-07, p_Poi<=9.996e-07 (Z>=4.79s)
-       D_eff=698.06 (2x swing), B=870, N_same=6          : mu<=0.6232, p_Bin<=4.074e-05, p_Poi<=4.782e-05 (Z>=3.94s)
-       D_eff=465.37 (3x swing), B=870, N_same=6          : mu<=0.9347, p_Bin<=3.632e-04, p_Poi<=4.187e-04 (Z>=3.38s)
-       D_op=1396.12, B=870, N_same=5 (robustness)        : mu<=0.3116, p_Bin<=1.682e-05, p_Poi<=1.889e-05 (Z>=4.15s)
-       D_op=1396.12, B=870, N_same=4 (robustness)        : mu<=0.3116, p_Bin<=2.867e-04, p_Poi<=3.065e-04 (Z>=3.44s)
-[1C] 101-day median test (B_lim=870, u=0.05498): mu_max=29.826, p_PB=0.00595 (Z=2.51s), Hoeffding p<=0.02225 (Z>=2.01s)
-[1C] 101-day median test (B_lim=874, u=0.05498): mu_max=29.886, p_PB=0.00620 (Z=2.50s), Hoeffding p<=0.02302 (Z>=2.00s)
+     Concentrated-exposure counterexample (4 equal transits, w_max=0.25): P_same(m=2) = 0.2500 (fails uniform bound).
+     Catalog 2 operational days: D_op = 0.76 * 1837 = 1396.12 (w_max = kappa / D_op)
+       D_cal=1837 (uniform cal), B=870, N_same=6     : mu<=0.2368, p_Bin<=1.664e-07, p_Poi<=2.000e-07 (Z>=5.10s)
+       D_op=1396.12 (kappa=1.0), B=870, N_same=6     : mu<=0.3116, p_Bin<=8.138e-07, p_Poi<=9.737e-07 (Z>=4.79s)
+       D_op=1396.12 (kappa=1.0), B=874, N_same=6     : mu<=0.3130, p_Bin<=8.356e-07, p_Poi<=9.996e-07 (Z>=4.79s)
+       D_eff=698.06 (kappa=2.0), B=870, N_same=6     : mu<=0.6232, p_Bin<=4.074e-05, p_Poi<=4.782e-05 (Z>=3.94s)
+       D_eff=465.37 (kappa=3.0), B=870, N_same=6     : mu<=0.9347, p_Bin<=3.632e-04, p_Poi<=4.187e-04 (Z>=3.38s)
+       D_op=1396.12 (kappa=1.0), B=870, N_same=5     : mu<=0.3116, p_Bin<=1.682e-05, p_Poi<=1.889e-05 (Z>=4.15s)
+       D_op=1396.12 (kappa=1.0), B=870, N_same=4     : mu<=0.3116, p_Bin<=2.867e-04, p_Poi<=3.065e-04 (Z>=3.44s)
+     Peak-transit concentration tolerance kappa = D_op * w_max: p<=0.001 for kappa<=3.65, p<=0.01 for kappa<=5.85, p<=0.05 for kappa<=8.52
+[1C] Verified Beta(1, m) uniform law and generalized P(dt12<=dt|m) <= 1-(1-u_max)^m on 5 non-uniform tau(t) profiles.
+     Uniform-exposure 101-d test (B_lim=870, u=0.05498): mu_max=29.826, p_PB=0.00595 (Z=2.51s), Hoeffding p<=0.02225 (Z>=2.01s)
+     Uniform-exposure 101-d test (B_lim=874, u=0.05498): mu_max=29.886, p_PB=0.00620 (Z=2.50s), Hoeffding p<=0.02302 (Z>=2.00s)
+     101-d window concentration tolerance eta = u_max/(101/1837) for p=0.05: Hoeffding eta<=1.091x, exact PB eta<=1.189x
 
-========================================================================
-THEOREM 2: LAPLACE-MELLIN RENEWAL THEORY (GAMMA, WEIBULL, EPISODIC)
-========================================================================
+==========================================================================
+THEOREM 2: LAPLACE-MELLIN RENEWAL THEORY (GAMMA, WEIBULL, HYPEREXPONENTIAL)
+==========================================================================
 [2A] Closed-form Gamma(a) renewal at alpha=2 (verified against Laplace quadrature):
      Gamma(a=  0.10): p2=0.65207, p34=0.23149, p>=5=0.11644 | G2= 48.93, p=2.37e-11
      Gamma(a=  0.25): p2=0.61234, p34=0.23317, p>=5=0.15449 | G2= 34.24, p=3.67e-08
@@ -33,6 +37,10 @@ THEOREM 2: LAPLACE-MELLIN RENEWAL THEORY (GAMMA, WEIBULL, EPISODIC)
      Gamma(a=  2.00): p2=0.46000, p34=0.25667, p>=5=0.28333 | G2=  6.91, p=3.16e-02
      Gamma(a= 10.00): p2=0.42414, p34=0.26191, p>=5=0.31396 | G2=  3.76, p=1.53e-01
      Gamma(a=100.00): p2=0.41595, p34=0.26293, p>=5=0.32113 | G2=  3.17, p=2.05e-01
+     Regular Gamma(a>1) passes 95% GoF (G2<=5.99) for ALL a >= 2.545 (single timescale; periodic limit a->inf: p2=0.41504, G2=3.11, p=0.212).
+     Anti-clustering check Gamma(a= 2.545): P_gam(N(w)>=2) < P_Pois for 0<r*w<1.325; at r=1.5/hr (rw=0.0792), ratio=3.26e-02
+     Anti-clustering check Gamma(a=10.000): P_gam(N(w)>=2) < P_Pois for 0<r*w<1.393; at r=1.5/hr (rw=0.0792), ratio=3.36e-08
+     Anti-clustering check Gamma(a=100.000): P_gam(N(w)>=2) < P_Pois for 0<r*w<1.412; at r=1.5/hr (rw=0.0792), ratio=8.99e-73
 [2B] Scale-free stationary Weibull(k) renewal at alpha=2.00 (beta_r=1, constant f_rep):
      Weibull(k=1.00): p2=0.5000, p34=0.2500, p>=5=0.2500 | G2= 11.61, p=3.017e-03
      Weibull(k=0.80): p2=0.5183, p34=0.2484, p>=5=0.2332 | G2= 14.37, p=7.571e-04
@@ -43,48 +51,79 @@ THEOREM 2: LAPLACE-MELLIN RENEWAL THEORY (GAMMA, WEIBULL, EPISODIC)
      Weibull(k=0.30): p2=0.5709, p34=0.2468, p>=5=0.1823 | G2= 25.10, p=3.545e-06
      Weibull(k=0.20): p2=0.5786, p34=0.2468, p>=5=0.1746 | G2= 27.10, p=1.303e-06
      Weibull(k=0.15): p2=0.5818, p34=0.2466, p>=5=0.1716 | G2= 27.94, p=8.584e-07
-[2C] Two-state episodic (hyperexponential) renewal at alpha=2.00:
+     Weibull(k=2.00, regular): p2=0.4495, p34=0.2569, p>=5=0.2936 | G2=  5.82, p=5.453e-02
+     Weibull(k=5.00, regular): p2=0.4215, p34=0.2620, p>=5=0.3166 | G2=  3.55, p=1.695e-01
+[2C] Within the two-state hyperexponential (episodic, CV>1) family at alpha=2.00:
      R=     1.0: eps=0.508 (M_ep=1.97), (p2,p34,p>=5)=(0.5000,0.2500,0.2500), G2=11.61
      R=    10.0: eps=0.163 (M_ep=6.14), (p2,p34,p>=5)=(0.4859,0.2552,0.2589), G2=10.00
      R=   100.0: eps=0.150 (M_ep=6.65), (p2,p34,p>=5)=(0.4393,0.2576,0.3031), G2=4.88
      R=  1000.0: eps=0.148 (M_ep=6.77), (p2,p34,p>=5)=(0.3920,0.2547,0.3533), G2=1.55
      R= 10000.0: eps=0.161 (M_ep=6.20), (p2,p34,p>=5)=(0.3559,0.2575,0.3867), G2=0.33
      R=100000.0: eps=0.182 (M_ep=5.49), (p2,p34,p>=5)=(0.3332,0.2669,0.3998), G2=0.03
-     Minimum contrast bounds at alpha=2: R >= 59.7 (95% GoF), R >= 171.6 (95% profile), R >= 354.1 (90% profile)
+     Family-specific contrast bounds (two-state hyperexponential only): R >= 59.7 (95% GoF), R >= 171.6 (95% profile), R >= 354.1 (90% profile)
 
-========================================================================
-THEOREM 3: SOURCE-LEVEL MORPHOLOGICAL DECONVOLUTION (SUN+2026)
-========================================================================
-p1 = 1518/3373 = 0.4500 (95% Clopper-Pearson upper = 0.4670)
-  [Hard min (49/83)            ] pR=0.5904, pi_C>=0.2377 (95%B:0.0983, Bonf:0.0208) | OR= 1.76 (95%B:1.22) | f_rep:2.97%/1.71% (1.74x) | MI=0.00127b | Fisher p=1.37e-02
-  [Jensen min (6.0% atyp)      ] pR=0.6811, pi_C>=0.3392 (95%B:0.2394, Bonf:0.1802) | OR= 2.61 (95%B:1.78) | f_rep:3.41%/1.33% (2.56x) | MI=0.00349b | Fisher p=5.07e-05
-  [Jensen min (6.5% rounding)  ] pR=0.6742, pi_C>=0.3325 (95%B:0.2290, Bonf:0.1697) | OR= 2.53 (95%B:1.72) | f_rep:3.38%/1.36% (2.48x) | MI=0.00328b | Fisher p=1.31e-04
-  [Source upper (72/83)        ] pR=0.8675, pi_C>=0.4812 (95%B:0.4324, Bonf:0.3976) | OR= 8.00 (95%B:4.78) | f_rep:4.30%/0.56% (7.70x) | MI=0.01226b | Fisher p=1.09e-14
-  [Burst-level recall (0.94)   ] pR=0.9400, pi_C>=0.5212 (point only) | OR=19.14 | f_rep:4.65%/0.25% (18.30x)
+==========================================================================
+THEOREM 3: SOURCE-LEVEL MORPHOLOGICAL DECONVOLUTION (arXiv:2601.16048)
+==========================================================================
+Appendix A source-level repeaters: kR=60/83 = 0.7229 (95% CP: [0.6138, 0.8155])
+Appendix A Fig. 9 non-repeaters:   k1 in [1315, 1319]/3190 (p1 in [0.4122, 0.4135], 95% CP upper=0.4308)
+  [App. A source (k1=1319, conserv.)   ] pR=0.7229, p1=0.4135 | pi_C>=0.4280 (95%B:0.3482, Bonf:0.2981) | OR= 3.70 (95%B>=2.48, 95%CI:[2.24,6.30]) | f_rep:4.35%/1.21% (3.58x) | MI=0.00699b | Fisher p=2.55e-08
+  [App. A source (k1=1315, lower end)  ] pR=0.7229, p1=0.4122 | pi_C>=0.4298 (95%B:0.3502, Bonf:0.3001) | OR= 3.72 (95%B>=2.49, 95%CI:[2.25,6.34]) | f_rep:4.36%/1.21% (3.60x) | MI=0.00705b | Fisher p=2.45e-08
+  [App. A source (Cat 2 f_rep=2.28%)   ] pR=0.7229, p1=0.4135 | pi_C>=0.4280 (95%B:0.3482, Bonf:0.2981) | OR= 3.70 (95%B>=2.48, 95%CI:[2.24,6.30]) | f_rep:3.92%/1.09% (3.59x) | MI=0.00630b | Fisher p=2.55e-08
+  [Text-only algebraic upper (1518/3190)] pR=0.7229, p1=0.4759 | pi_C>=0.3417 (95%B:0.2506, Bonf:0.1961) | OR= 2.87 (95%B>=1.93, 95%CI:[1.74,4.89]) | f_rep:3.80%/1.36% (2.80x) | MI=0.00448b | Fisher p=9.97e-06
+  --- Sub-burst-level main-text reference (NOT source-level; bursts within sources are correlated) ---
+  [Sub-burst main text (1090/1154)     ] pR=0.9445, p1=0.4500 | pi_C>=0.5235 (sub-burst pt only) | OR=20.81 | f_rep:4.67%/0.23% (19.89x) | MI=0.01847b
+  [Sub-burst Jensen avg (64 atyp)      ] pR=0.6884, p1=0.4500 | pi_C>=0.3463 (sub-burst pt only) | OR= 2.70 | f_rep:3.45%/1.30% (2.64x) | MI=0.00372b
+  Flux-cut coverage: 3190/3558 = 89.66%; adversarial all-Cat-2 pi_C >= 0.3838 (pt), >= 0.3122 (95% LB)
 
-========================================================================
-THEOREM 4: VOLUMETRIC RATE, BEAMING SQUEEZE & arXiv:2610.18710 DIAGNOSIS
-========================================================================
-V(z<2) = 627.9 Gpc^3; V_max(1e39 erg, 5 Jy ms) = 0.779 Gpc^3 (z=0.1326); V_eff,obs = 4.10 Gpc^3
-Sirota-Lorimer R_oo = 19*365.25/V(z<2) = 11.05 Gpc^-3 yr^-1 vs Shin+23 = 7.3e+04 Gpc^-3 yr^-1
-Exact decomposition: 6605x = 43.16x (all-sky/strip) * 153.0x (V(z<2)/V_eff,obs)
+==========================================================================
+THEOREM 4: VOLUMETRIC RATE, BEAMING SQUEEZE & arXiv:2610.18710v2
+==========================================================================
+[4A] CHIME sky (delta > -11 deg): f_sky = 0.5954 (24562 deg^2)
+     Sirota & Lorimer v2 (13 Dec 2026) LPO: Delta ln BF = 9.20 vs LWO, RF = 92.1%, N <= 65,000
+     LPO r_oo = 175.0 day^-1 (95% CI: [169.8, 182.0]) -> all-sky = 293.9 day^-1 (95% CI: [285.2, 305.6])
+     Ratio to CHIME Cat 1 erratum all-sky rate (525/sky/day): 0.560 (95% CI: [0.543, 0.582])
+     LPO Table 4 (N_anr=105+/-22 among ~3,398 apparent one-offs): ~96.9% of single-detection sources are truly one-off
 
-Schechter volumetric rate R_FRB(>E) with Shin+23 uncertainties:
-  E > 10^39.0 erg: med=7.30e+04, MC-med=7.38e+04, 90%-LB=2.46e+04, 95%-LB=1.82e+04 Gpc^-3 yr^-1
-  E > 10^39.5 erg: med=4.48e+04, MC-med=4.39e+04, 90%-LB=1.33e+04, 95%-LB=9.42e+03 Gpc^-3 yr^-1
-  E > 10^40.0 erg: med=2.52e+04, MC-med=2.43e+04, 90%-LB=5.44e+03, 95%-LB=3.39e+03 Gpc^-3 yr^-1
-  E > 10^40.5 erg: med=1.20e+04, MC-med=1.12e+04, 90%-LB=1.45e+03, 95%-LB=7.64e+02 Gpc^-3 yr^-1
-  E > 10^41.0 erg: med=4.03e+03, MC-med=3.52e+03, 90%-LB=1.69e+02, 95%-LB=5.42e+01 Gpc^-3 yr^-1
-  E > 10^41.5 erg: med=6.03e+02, MC-med=4.72e+02, 90%-LB=1.46e+00, 95%-LB=5.66e-02 Gpc^-3 yr^-1
+[4B] Schechter volumetric rate R_FRB(>E) with Shin+23 uncertainties (100k MC; exact split-lognormal at 10^39):
+     Exact analytic split-lognormal at E > 10^39.0 erg: 90%-LB=2.43e+04, 95%-LB=1.78e+04 Gpc^-3 yr^-1
+     E > 10^39.0 erg: med=7.30e+04, MC-med=7.28e+04, 90%-LB=2.41e+04, 95%-LB=1.77e+04 Gpc^-3 yr^-1
+     E > 10^39.5 erg: med=4.48e+04, MC-med=4.34e+04, 90%-LB=1.30e+04, 95%-LB=9.21e+03 Gpc^-3 yr^-1
+     E > 10^40.0 erg: med=2.52e+04, MC-med=2.41e+04, 90%-LB=5.18e+03, 95%-LB=3.35e+03 Gpc^-3 yr^-1
+     E > 10^40.5 erg: med=1.20e+04, MC-med=1.12e+04, 90%-LB=1.40e+03, 95%-LB=7.54e+02 Gpc^-3 yr^-1
+     E > 10^41.0 erg: med=4.03e+03, MC-med=3.46e+03, 90%-LB=1.63e+02, 95%-LB=5.28e+01 Gpc^-3 yr^-1
+     E > 10^41.5 erg: med=6.03e+02, MC-med=4.54e+02, 90%-LB=1.41e+00, 95%-LB=5.93e-02 Gpc^-3 yr^-1
 
-Catalog 2 one-off burst share = 0.7839; Branch-1 f_cat_burst >= 0.2659 (pt), >= 0.1876 (95% LB)
-Progenitor                           | max_fcat(1e39,iso) | min_fb(pt) | min_fb(95%LB,90%R) | E_split(iso,pt) | E_split(fb=0.1,pt)
-  CCSNe (Frohmaier+21, med)            |       1.0000       |    0.213   |        0.051       |    <10^39.00    |       10^39.75
-  CCSNe (Frohmaier+21, +1sig)          |       1.0000       |    0.182   |        0.043       |    <10^39.00    |       10^39.60
-  Magnetars (Beniamini+19, 0.4*CCSN)   |       0.4986       |    0.533   |        0.127       |    <10^39.00    |       10^40.42
-  Type Ia SNe (Frohmaier+19, med)      |       0.3329       |    0.799   |        0.190       |    <10^39.00    |       10^40.65
-  BNS mergers (GWTC-3 90% upper)       |       0.0233       |   11.419   |        2.714       |     10^40.82    |       10^41.49
-  NSBH mergers (GWTC-3 90% upper)      |       0.0019       |   138.658   |       32.961       |     10^41.53    |       10^41.85
-  BBH mergers (GWTC-3 90% upper)       |       0.0006       |   441.186   |       104.877       |     10^41.71    |       10^41.96
+Source-level Branch 1 (representative 3558/4539) (f_cat_burst >= 0.3355 pt, >= 0.2730 conservative):
+Progenitor                           | max_fcat(1e39,iso) | min_fb(pt) | min_fb(cons,90%R) | E_split(iso,pt) | E_split(fb=0.1,pt)
+  CCSNe (Frohmaier+21, med, h70=1)     |       1.0000       |    0.269   |        0.073      |    <10^39.00    |       10^39.94
+  CCSNe (Frohmaier+21, +1sig, h70=1)   |       1.0000       |    0.230   |        0.062      |    <10^39.00    |       10^39.81
+  Magnetars (Beniamini+19, 0.4*CCSN)   |       0.4986       |    0.673   |        0.182      |    <10^39.00    |       10^40.56
+  Type Ia SNe (Frohmaier+19, med)      |       0.3329       |    1.008   |        0.273      |     10^39.01    |       10^40.76
+  BNS mergers (GWTC-3 90% upper)       |       0.0233       |   14.407   |        3.903      |     10^40.91    |       10^41.53
+  NSBH mergers (GWTC-3 90% upper)      |       0.0019       |  174.946   |       47.398      |     10^41.57    |       10^41.87
+  BBH mergers (GWTC-3 z=0.2 90% up)    |       0.0006       |  556.647   |      150.812      |     10^41.74    |       10^41.98
+
+Source-level Branch 1 (adversarial flux-cut 3190/4539) (f_cat_burst >= 0.3008 pt, >= 0.2447 conservative):
+Progenitor                           | max_fcat(1e39,iso) | min_fb(pt) | min_fb(cons,90%R) | E_split(iso,pt) | E_split(fb=0.1,pt)
+  CCSNe (Frohmaier+21, med, h70=1)     |       1.0000       |    0.241   |        0.065      |    <10^39.00    |       10^39.85
+  CCSNe (Frohmaier+21, +1sig, h70=1)   |       1.0000       |    0.206   |        0.056      |    <10^39.00    |       10^39.72
+  Magnetars (Beniamini+19, 0.4*CCSN)   |       0.4986       |    0.603   |        0.163      |    <10^39.00    |       10^40.49
+  Type Ia SNe (Frohmaier+19, med)      |       0.3329       |    0.904   |        0.245      |    <10^39.00    |       10^40.71
+  BNS mergers (GWTC-3 90% upper)       |       0.0233       |   12.917   |        3.500      |     10^40.87    |       10^41.51
+  NSBH mergers (GWTC-3 90% upper)      |       0.0019       |  156.852   |       42.496      |     10^41.55    |       10^41.86
+  BBH mergers (GWTC-3 z=0.2 90% up)    |       0.0006       |  499.074   |      135.213      |     10^41.73    |       10^41.97
+
+Sirota & Lorimer v2 LPO all-sky one-off share (294/525) (f_cat_burst >= 0.5598 pt, >= 0.5433 conservative):
+Progenitor                           | max_fcat(1e39,iso) | min_fb(pt) | min_fb(cons,90%R) | E_split(iso,pt) | E_split(fb=0.1,pt)
+  CCSNe (Frohmaier+21, med, h70=1)     |       1.0000       |    0.449   |        0.145      |    <10^39.00    |       10^40.31
+  CCSNe (Frohmaier+21, +1sig, h70=1)   |       1.0000       |    0.383   |        0.124      |    <10^39.00    |       10^40.21
+  Magnetars (Beniamini+19, 0.4*CCSN)   |       0.4986       |    1.123   |        0.363      |     10^39.12    |       10^40.81
+  Type Ia SNe (Frohmaier+19, med)      |       0.3329       |    1.682   |        0.544      |     10^39.53    |       10^40.97
+  BNS mergers (GWTC-3 90% upper)       |       0.0233       |   24.040   |        7.769      |     10^41.10    |       10^41.62
+  NSBH mergers (GWTC-3 90% upper)      |       0.0019       |  291.918   |       94.337      |     10^41.65    |       10^41.92
+  BBH mergers (GWTC-3 z=0.2 90% up)    |       0.0006       |  928.831   |      300.162      |     10^41.80    |       10^42.02
+
+Note: Rescaling Frohmaier+19/21 SN rates from h70=1 to Planck18 (H0=67.4, h70^3=0.8927) tightens SN min_fb by 12.0%.
 
 ALL ASSERTIONS PASSED SUCCESSFULLY.

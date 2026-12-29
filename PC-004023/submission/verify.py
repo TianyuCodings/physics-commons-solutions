@@ -2,7 +2,7 @@
 """
 Verification script for Physics Commons problem PC-004023 (PC-4023):
 Physical nature of the compact persistent radio counterpart and extreme Faraday
-medium of FRB 20121102A.
+medium of FRB 20121102A (Revision 1).
 
 Uses only Python 3 stdlib, numpy, and scipy; no network access.
 Reproduces every numerical result in SOLUTION.md and asserts all key claims.
@@ -10,10 +10,10 @@ Reproduces every numerical result in SOLUTION.md and asserts all key claims.
 
 import math
 import numpy as np
-from scipy import optimize, special
+from scipy import integrate, interpolate, optimize, special
 
 # =============================================================================
-# 1. PHYSICAL CONSTANTS (CGS) & PUBLISHED OBSERVABLES FOR FRB 20121102A
+# 1. PHYSICAL CONSTANTS (CGS) & VERIFIED OBSERVABLES FOR FRB 20121102A
 # =============================================================================
 C_LIGHT = 2.99792458e10         # cm s^-1
 E_ESU = 4.8032047e-10           # statC
@@ -23,6 +23,7 @@ K_B = 1.380649e-16              # erg K^-1
 G_NEWTON = 6.67430e-8           # cm^3 g^-1 s^-2
 SIGMA_T = 6.6524587e-25         # cm^2
 M_SUN = 1.98847e33              # g
+L_SUN = 3.828e33                # erg s^-1
 PC_CM = 3.08567758e18           # cm
 MPC_CM = 1.0e6 * PC_CM          # cm
 YR_S = 3.15576e7                # s
@@ -32,56 +33,68 @@ UJY_CGS = 1.0e-29               # erg s^-1 cm^-2 Hz^-1
 Z_HOST = 0.19273
 D_L = 972.0 * MPC_CM
 D_A = D_L / (1.0 + Z_HOST) ** 2
-M_STAR_LO = 4.0e7               # M_sun
-M_STAR_HI = 7.0e7               # M_sun
-SFR_HOST = 0.4                  # M_sun yr^-1 (H-alpha, Tendulkar+17)
-DM_HOST_SRC_MAX = 324.0         # pc cm^-3 (rest-frame upper bound, Tendulkar+17)
+M_STAR_LO = 4.0e7               # M_sun (Tendulkar+17)
+M_STAR_HI = 7.0e7               # M_sun (Tendulkar+17; Bassa+17: 1.3e8 M_sun)
+L_HALPHA_HOST = 2.9e40          # erg s^-1 (extinction-corrected, Tendulkar+17 Sec. 4.2)
+DM_HOST_OBS_MAX = 225.0         # pc cm^-3 (empirical host+local upper bound, Tendulkar+17)
+DM_HOST_SRC_MAX = DM_HOST_OBS_MAX * (1.0 + Z_HOST)  # 268.36 pc cm^-3 (rest frame)
+DM_HOST_SRC_CONS = 324.0        # pc cm^-3 (conservative sensitivity ceiling)
 
 # PRS continuum & 7-year L-band stability (Bhardwaj+25 arXiv:2506.23861;
-# Marcote+17 arXiv:1701.01099; Chen+23 arXiv:2201.00999; Snelders+25 arXiv:2510.11352)
-S_14_MEAN = 213.0               # uJy (inverse-variance weighted mean at 1.4 GHz)
+# Marcote+17 arXiv:1701.01099; Resmi+21 arXiv:2010.14334; Chen+23 arXiv:2201.00999;
+# Snelders+25 arXiv:2510.11352)
+S_14_MEAN = 213.0               # uJy (inverse-variance weighted mean at 1.4 GHz, +/- 4 uJy)
 DS_DT_OBS = 5.28                # uJy yr^-1 (linear regression slope, 2016-2023)
 DS_DT_STAT = 2.80               # uJy yr^-1 (statistical uncertainty)
 DS_DT_TOT = 3.30                # uJy yr^-1 (including RISS uncertainty ~1.7 uJy yr^-1)
-ALPHA_RAD = -0.15               # S_nu ~ nu^alpha (745 MHz - 1.4 GHz)
+ALPHA_RAD = -0.15               # S_nu ~ nu^alpha (745 MHz - 1.4 GHz, Bhardwaj+25)
 ALPHA_RAD_ERR = 0.08
-L_R_5GHZ = 7.0e38               # erg s^-1 (5 GHz nu L_nu, Bhardwaj+25 Sec. III.1.4)
-L_X_UL = 3.0e41                 # erg s^-1 (Chandra 5-sigma persistent limit, Scholz+17 arXiv:1705.07824)
+P_OBS = 1.0 - 2.0 * ALPHA_RAD   # 1.30
+L_R_5GHZ = 7.0e38               # erg s^-1 (5 GHz nu L_nu, Marcote+17; Bhardwaj+25 Sec. III.1.4)
+L_X_UL_05_10 = 3.0e41           # erg s^-1 (Chandra 5-sigma 0.5-10 keV, Scholz+17 arXiv:1705.07824)
+L_X_UL_C17 = 5.0e41             # erg s^-1 (earlier XMM/Chandra limit used by Marcote+17)
+F_BAND_G2 = np.log(10.0 / 2.0) / np.log(10.0 / 0.5)  # 0.53724 (Gamma=2, 2-10 / 0.5-10 keV)
+L_X_UL_2_10 = L_X_UL_05_10 * F_BAND_G2               # 1.61e41 erg s^-1
+L_BOL_PROSP_UL = 1.5e41         # erg s^-1 (Bhardwaj+25 Sec. III.1.4 Prospector text upper limit)
+L_BOL_PROSP_MED = (10.0 ** 7.01) * L_SUN             # 3.92e40 erg s^-1 (Table 3 50th pct)
+L_BOL_PROSP_84 = (10.0 ** 7.27) * L_SUN              # 7.13e40 erg s^-1 (Table 3 84th pct)
 R_VLBI_MAX = 0.35               # pc (projected size < 0.7 pc diameter, Marcote+17)
 R_SCINT_MIN = 1.0e17 / PC_CM    # pc (~0.0324 pc, Chen+23)
 OFFSET_EVN_MAX = 12.0           # pc (Snelders+25)
 
-# Multi-epoch RM evolution (Michilli+18 arXiv:1801.03965; Hilmarsson+21 arXiv:2009.12135;
-# Wang+25 arXiv:2507.15790)
-RM_SRC_2016 = 1.46e5            # rad m^-2 (Dec 2016, MJD ~57747)
+# Multi-epoch RM evolution (Plavin+22 arXiv:2202.10519; Michilli+18 arXiv:1801.03965;
+# Hilmarsson+21 arXiv:2009.12135; Wang+25 arXiv:2507.15790)
+RM_OBS_2016_SEP = 126750.0      # rad m^-2 (2016 Sep 20, 1.7 GHz, Plavin+22; +/- 800)
+RM_SRC_2016 = 1.46e5            # rad m^-2 (Dec 2016, MJD ~57747, Michilli+18)
 RM_OBS_2016 = RM_SRC_2016 / (1.0 + Z_HOST) ** 2
-RM_SRC_2017 = 1.33e5            # rad m^-2 (Aug 2017, MJD ~57991)
-RM_SRC_2019 = 9.70e4            # rad m^-2 (Aug 2019)
-RM_OBS_2023 = 30755.0           # rad m^-2 (Mar 3, 2023, MJD 60006, +/- 16)
+RM_OBS_2017 = 93573.0           # rad m^-2 (Aug 2017, MJD 57991, Michilli+18/Hilmarsson+21)
+RM_OBS_2018 = 70841.0           # rad m^-2 (Apr 2018, MJD 58215, Hilmarsson+21 burst 7)
+RM_OBS_2019_JUL = 69400.0       # rad m^-2 (Jul 2019, MJD 58684, Hilmarsson+21 bursts 16-18)
+RM_OBS_2019_AUG = 66949.0       # rad m^-2 (Aug 2019, MJD 58712, Hilmarsson+21 burst 19)
+RM_SRC_2019 = 9.70e4            # rad m^-2 (late-2019 fiducial, ~68,184 obs)
+RM_OBS_2023 = 30755.0           # rad m^-2 (Mar 3, 2023, MJD 60006, +/- 16, Wang+25)
 RM_SRC_2023 = RM_OBS_2023 * (1.0 + Z_HOST) ** 2
 DT_RM_1 = 2.64                  # yr (Dec 2016 -> Aug 2019, observer frame)
 DT_RM_2 = 6.18                  # yr (Dec 2016 -> Mar 3, 2023, observer frame)
+DT_RM_2_SRC = DT_RM_2 / (1.0 + Z_HOST)
+DT_RM_PLAVIN = 6.45             # yr (Sep 20, 2016 -> Mar 3, 2023, observer frame)
 F_RM = RM_SRC_2023 / RM_SRC_2016
 
 # Multi-epoch DM evolution (Snelders+25 arXiv:2510.11352; Wang+25 arXiv:2507.15790)
 DDM_OBS_5YR = 25.0              # pc cm^-3 drop (late 2019 ~566 -> Aug 2025 ~541)
-DDM_SRC_5YR = DDM_OBS_5YR * (1.0 + Z_HOST)
-DDM_OBS_19_23 = 14.0            # pc cm^-3 (~566 -> ~552 in 2023; sensitivity range 10-18)
+DDM_SRC_5YR = DDM_OBS_5YR * (1.0 + Z_HOST)  # 29.82 pc cm^-3
+DDM_OBS_19_23 = 14.0            # pc cm^-3 (~566 -> ~552 in 2023; sensitivity 10-18)
 
-# Exact rest-frame specific luminosity at 1.4 GHz (obs -> 1.670 GHz rest)
+# Rest-frame specific luminosity at 1.4 GHz (obs -> 1.670 GHz rest)
 L_NU_14 = 4.0 * np.pi * D_L ** 2 * (S_14_MEAN * UJY_CGS) / (1.0 + Z_HOST) ** (1.0 + ALPHA_RAD)
 
-# Rest-frame integrated radio luminosity (0.4-22 GHz observer frame, using Bhardwaj+25 flat
-# alpha=-0.15 from 0.4-10 GHz and Chen+23 high-frequency points 166/103/66 uJy at 10/15/22 GHz):
-# Conservative lower-band (0.4-10 GHz obs) exact integral:
-# int_{nu1}^{nu2} S_nu dnu_obs * 4 pi D_L^2 = L_rad (exact, since dnu_src = (1+z) dnu_obs and L_nu = 4pi D_L^2 S_nu / (1+z)):
+
 def integrated_radio_lum():
-    # Segment 1: 0.4 - 10 GHz obs with S(nu) = 213 uJy * (nu / 1.4 GHz)^(-0.15)
+    """Rest-frame integrated radio luminosities (0.4-10 GHz and 0.4-22 GHz observer frame)."""
     nu1, nu2 = 0.4e9, 10.0e9
     int1_flux = S_14_MEAN * UJY_CGS * (1.4e9 ** (-ALPHA_RAD)) * (
         nu2 ** (1.0 + ALPHA_RAD) - nu1 ** (1.0 + ALPHA_RAD)
     ) / (1.0 + ALPHA_RAD)
-    # Segment 2: 10 - 15 - 22 GHz obs piecewise power-law (Chen+23: 166, 103, 66 uJy)
     pts_nu = np.array([10.0e9, 15.0e9, 22.0e9])
     pts_S = np.array([166.0, 103.0, 66.0]) * UJY_CGS
     int2_flux = 0.0
@@ -90,9 +103,7 @@ def integrated_radio_lum():
         int2_flux += pts_S[i] * (pts_nu[i] ** (-a_seg)) * (
             pts_nu[i + 1] ** (1.0 + a_seg) - pts_nu[i] ** (1.0 + a_seg)
         ) / (1.0 + a_seg)
-    L_04_10 = 4.0 * np.pi * D_L ** 2 * int1_flux
-    L_04_22 = 4.0 * np.pi * D_L ** 2 * (int1_flux + int2_flux)
-    return L_04_10, L_04_22
+    return 4.0 * np.pi * D_L ** 2 * int1_flux, 4.0 * np.pi * D_L ** 2 * (int1_flux + int2_flux)
 
 
 L_RAD_04_10, L_RAD_04_22 = integrated_radio_lum()
@@ -108,11 +119,11 @@ def flux_slope_and_z(f_F, dt=DT_RM_2):
     return slope, z_score
 
 
-def exact_ssa_freq_obs(R_cm, B_G, p=1.30, nu_ref_obs=0.745e9):
+def ssa_freq_obs(R_cm, B_G, p=P_OBS, nu_ref_obs=0.745e9):
     """
-    Solve exact spherical synchrotron self-absorption optical depth
-    tau_eff = (4/3) R alpha_nu = 1 using Rybicki & Lightman (1979) Eqs. 6.36 & 6.53
-    with isotropic pitch-angle averaging. Returns observer-frame nu_a in Hz.
+    Solve spherical synchrotron self-absorption optical depth tau_eff = (4/3) R alpha_nu = 1
+    using Rybicki & Lightman (1979) Eqs. 6.36 & 6.53 with isotropic pitch-angle averaging.
+    Returns observer-frame nu_a in Hz.
     """
     S_ref = S_14_MEAN * (nu_ref_obs / 1.4e9) ** ALPHA_RAD
     nu_ref_src = nu_ref_obs * (1.0 + Z_HOST)
@@ -136,7 +147,7 @@ def exact_ssa_freq_obs(R_cm, B_G, p=1.30, nu_ref_obs=0.745e9):
 
 
 def equipartition_B(R_cm, L_rad=L_RAD_04_22, k_ion=0.0, nu_eff_obs=5.0e9):
-    """Minimum-energy (equipartition) magnetic field (G) for sphere of radius R_cm."""
+    """Minimum-energy (equipartition) magnetic field (G) and U_B (erg) for sphere of radius R_cm."""
     V = (4.0 / 3.0) * np.pi * R_cm ** 3
     nu_eff_src = nu_eff_obs * (1.0 + Z_HOST)
     C_syn = (6.0 * np.pi * M_E * C_LIGHT / SIGMA_T) * np.sqrt(
@@ -148,7 +159,7 @@ def equipartition_B(R_cm, L_rad=L_RAD_04_22, k_ion=0.0, nu_eff_obs=5.0e9):
 
 
 def synch_cool_yr(B_G, nu_obs=10.0e9):
-    """Rest-frame synchrotron cooling time (yr) at observer-frame frequency nu_obs."""
+    """Rest-frame synchrotron cooling timescale (yr) at observer-frame frequency nu_obs."""
     nu_src = nu_obs * (1.0 + Z_HOST)
     gamma_c = np.sqrt(4.0 * np.pi * M_E * C_LIGHT * nu_src / (3.0 * E_ESU * B_G))
     t_s = 6.0 * np.pi * M_E * C_LIGHT / (SIGMA_T * B_G ** 2 * gamma_c)
@@ -156,7 +167,7 @@ def synch_cool_yr(B_G, nu_obs=10.0e9):
 
 
 def xie_yuan_eta(mdot, delta_e=0.5):
-    """Exact Table 1 piecewise radiative efficiency epsilon = L_bol/(Mdot c^2) (Xie & Yuan 2012, arXiv:1207.3113)."""
+    """Table 1 piecewise radiative efficiency epsilon = L_bol/(Mdot c^2) (Xie & Yuan 2012, arXiv:1207.3113)."""
     x = mdot / 1.0e-2
     if delta_e == 0.5:
         if mdot <= 2.9e-5:
@@ -177,54 +188,81 @@ def xie_yuan_eta(mdot, delta_e=0.5):
     raise ValueError("Unsupported delta_e")
 
 
+def build_synch_F_interpolator():
+    """Precompute standard synchrotron function F(x) = x int_x^inf K_{5/3}(t) dt."""
+    x_grid = np.geomspace(1.0e-5, 40.0, 260)
+    F_vals = np.array([x * integrate.quad(lambda t: special.kv(5.0 / 3.0, t), x, np.inf, limit=80)[0] for x in x_grid])
+
+    def synch_F(x):
+        return np.where(x < 1.0e-5, 2.149528 * (x ** (1.0 / 3.0)), np.interp(x, x_grid, F_vals, right=0.0))
+
+    return synch_F
+
+
 def main():
     print("============================================================================")
-    print("PC-004023 VERIFICATION SUITE")
+    print("PC-004023 VERIFICATION SUITE (REVISION 1)")
     print("============================================================================")
     print(f"L_nu(1.4 GHz, rest) = {L_NU_14:.3e} erg s^-1 Hz^-1")
     print(f"L_rad(0.4-10 GHz)   = {L_RAD_04_10:.3e} erg s^-1")
     print(f"L_rad(0.4-22 GHz)   = {L_RAD_04_22:.3e} erg s^-1")
     print(f"RM_obs(Dec 2016)    = {RM_OBS_2016:.0f} rad m^-2  (RM_src = {RM_SRC_2016:.3e})")
     print(f"RM_obs(Mar 2023)    = {RM_OBS_2023:.0f} rad m^-2  (RM_src = {RM_SRC_2023:.3e})")
-    print(f"f_RM (2016 -> 2023) = {F_RM:.4f} (fractional drop = {(1.0 - F_RM)*100:.2f}%)")
+    print(f"f_RM (2016 -> 2023) = {F_RM:.4f} (fractional drop = {(1.0 - F_RM) * 100:.2f}%)")
+    print(f"DM_host,src max     = {DM_HOST_SRC_MAX:.1f} pc cm^-3 (Tendulkar+17: 225*(1+z)); DDM_5yr,src = {DDM_SRC_5YR:.2f} pc cm^-3")
     print(f"K_RM (CGS->prac)    = {K_RM_PRAC:.6f} rad m^-2 / (pc cm^-3 uG)")
     assert abs(F_RM - 0.2997) < 0.001
     assert abs(K_RM_PRAC - 0.8119) < 0.001
 
-    # Verify Xie & Yuan (2012) Table 1 piecewise continuity:
+    # Verify Xie & Yuan (2012) Table 1 piecewise continuity & pitch-angle Gamma identity:
     assert abs(xie_yuan_eta(2.9e-5, 0.5) - 0.055 * (2.9e-3) ** 0.076) / 0.035 < 0.01
     assert abs(xie_yuan_eta(3.3e-3, 0.5) - 0.17 * (0.33) ** 1.12) / 0.05 < 0.04
     assert abs(xie_yuan_eta(9.4e-5, 0.1) - 0.026 * (9.4e-3) ** 0.27) / 0.0075 < 0.04
     assert abs(xie_yuan_eta(5.0e-3, 0.1) - 0.50 * (0.50) ** 4.53) / 0.0216 < 0.01
-
-    # Verify pitch-angle average Gamma identity numerically:
     th = np.linspace(0.0, np.pi, 10000)
     for p_chk in [1.30, 2.50]:
         num_j = 0.5 * np.trapezoid(np.sin(th) ** ((p_chk + 3.0) / 2.0), th)
         ana_j = 0.5 * np.sqrt(np.pi) * special.gamma((p_chk + 5.0) / 4.0) / special.gamma((p_chk + 7.0) / 4.0)
         assert math.isclose(num_j, ana_j, rel_tol=1e-5)
 
-    # -------------------------------------------------------------------------
-    # THEOREM 1: SINGLE-ZONE EXPANDING MAGNETIZED SYNCHROTRON NEBULA EXCLUSION
-    # -------------------------------------------------------------------------
-    print("\n--- THEOREM 1: SINGLE-ZONE EXPANDING SYNCHROTRON NEBULA EXCLUSION ---")
+    # =========================================================================
+    # SECTION 1: THREE-TIER SINGLE-ZONE SYNCHROTRON NEBULA ANALYSIS
+    # =========================================================================
+    print("\n--- SECTION 1: THREE-TIER SINGLE-ZONE SYNCHROTRON NEBULA ANALYSIS ---")
 
-    # Algebraic identity: generalized (alpha, delta) reduces to Margalit & Metzger (2018) at delta=1
-    for a_test in [1.0, 1.3, 1.8, 2.0]:
-        a_rad_eq = -(a_test - 1.0) / 2.0
-        bRM_gen = 0.5 * (7.0 - 2.0 * a_rad_eq) * 1.0
-        bF_gen = 0.5 * (3.0 - 9.0 * a_rad_eq + 2.0 * a_rad_eq ** 2) * 1.0
-        assert math.isclose(bRM_gen, (6.0 + a_test) / 2.0, rel_tol=1e-12)
-        assert math.isclose(bF_gen, (a_test ** 2 + 7.0 * a_test - 2.0) / 4.0, rel_tol=1e-12)
-
-    slope_3sig = DS_DT_OBS - 3.0 * DS_DT_TOT
+    # Reproducing Bhardwaj+25 Sec. III.1.1 baseline (Hilmarsson+21 alpha=1.1-1.6, t_age=15-17 yr):
+    slope_2sig = DS_DT_OBS - 2.0 * DS_DT_TOT  # -1.32 uJy/yr
+    slope_3sig = DS_DT_OBS - 3.0 * DS_DT_TOT  # -4.62 uJy/yr
     S0_3sig = S_14_MEAN - slope_3sig * 3.5
     f_F_3sig_lb = (S0_3sig + slope_3sig * DT_RM_2) / S0_3sig
-    print(f"Bhardwaj+25 3-sigma lower bound: slope >= {slope_3sig:.2f} uJy/yr -> f_F(6.18 yr) >= {f_F_3sig_lb:.4f}")
-    assert abs(slope_3sig - (-4.62)) < 0.01
-    assert f_F_3sig_lb > 0.87
+    S0_bf = S_14_MEAN - DS_DT_OBS * 3.5
+    f_F_bf_obs = (S0_bf + DS_DT_OBS * DT_RM_2) / S0_bf
+    p_b25_lo = (1.1 ** 2 + 7.0 * 1.1 - 2.0) / 4.0  # 1.7275 (Bhardwaj+25 quotes ~1.5-2.9)
+    p_b25_hi = (1.6 ** 2 + 7.0 * 1.6 - 2.0) / 4.0  # 2.94
+    drop_b25_lo = 1.0 - (1.0 + 7.0 / 17.0) ** (-1.5)
+    drop_b25_hi = 1.0 - (1.0 + 7.0 / 15.0) ** (-2.9)
+    print(f"[Ref] Bhardwaj+25 Sec III.1.1 baseline: slope >= {slope_2sig:.2f} (2sig) / {slope_3sig:.2f} (3sig) uJy/yr -> f_F(6.18 yr) >= {f_F_3sig_lb:.4f} (3sig)")
+    print(f"      MM18 decay indices for alpha=1.1..1.6: beta_F={p_b25_lo:.2f}..{p_b25_hi:.2f} (7-yr drops ~{drop_b25_lo*100:.0f}-{drop_b25_hi*100:.0f}%)")
+    assert abs(slope_3sig - (-4.62)) < 0.01 and f_F_3sig_lb > 0.87
 
-    # [1a] Driven adiabatic MWN (age- and expansion-independent):
+    # --- TIER 1: UNCONDITIONAL RELIC ADIABATIC EXCLUSION (ARBITRARY R(t)) ---
+    r_relic_bf = (1.0 - 2.0 * ALPHA_RAD) / 2.0
+    f_F_relic_bf = F_RM ** r_relic_bf
+    sl_relic_bf, z_relic_bf = flux_slope_and_z(f_F_relic_bf)
+    f_RM_plavin = RM_OBS_2023 / RM_OBS_2016_SEP
+    f_F_relic_pl = f_RM_plavin ** r_relic_bf
+    _, z_relic_pl = flux_slope_and_z(f_F_relic_pl, dt=DT_RM_PLAVIN)
+    print(f"[Tier 1 - Unconditional on R(t)] Relic adiabatic (Shklovskii 1960, Edot=0, fixed eta_B, N_cold):")
+    print(f"      dlnF/dlnRM = p/2 = {r_relic_bf:.4f} -> f_F = {f_F_relic_bf:.4f} (drop {(1-f_F_relic_bf)*100:.1f}%), slope = {sl_relic_bf:.2f} uJy/yr, Z = {z_relic_bf:.2f}sigma")
+    print(f"      Sensitivity (anchored to Plavin+22 Sep 2016 RM_obs=126750): f_RM = {f_RM_plavin:.4f}, f_F = {f_F_relic_pl:.4f}, Z = {z_relic_pl:.2f}sigma")
+    assert z_relic_bf > 9.3 and z_relic_pl > 10.0
+
+    # --- TIER 2: CONDITIONAL POWER-LAW DRIVEN EXCLUSIONS ---
+    for a_test in [1.0, 1.3, 1.8, 2.0]:
+        a_rad_eq = -(a_test - 1.0) / 2.0
+        assert math.isclose(0.5 * (7.0 - 2.0 * a_rad_eq), (6.0 + a_test) / 2.0, rel_tol=1e-12)
+        assert math.isclose(0.5 * (3.0 - 9.0 * a_rad_eq + 2.0 * a_rad_eq ** 2), (a_test ** 2 + 7.0 * a_test - 2.0) / 4.0, rel_tol=1e-12)
+
     r_driven_bf = (3.0 - 9.0 * ALPHA_RAD + 2.0 * ALPHA_RAD ** 2) / (7.0 - 2.0 * ALPHA_RAD)
     f_F_driven_bf = F_RM ** r_driven_bf
     sl_driven_bf, z_driven_bf = flux_slope_and_z(f_F_driven_bf)
@@ -243,14 +281,6 @@ def main():
     ols_slope_13 = np.cov(tau7, F_curve, bias=True)[0, 1] / np.var(tau7)
     z_ols_13 = (DS_DT_OBS - ols_slope_13) / DS_DT_TOT
 
-    print(f"[1a] Driven adiabatic MWN (alpha_rad=-0.15): beta_F/beta_RM = {r_driven_bf:.4f}, "
-          f"f_F = {f_F_driven_bf:.4f} (drop {(1-f_F_driven_bf)*100:.1f}%), slope = {sl_driven_bf:.2f} uJy/yr, Z = {z_driven_bf:.2f}sigma")
-    print(f"     7-yr OLS at alpha=1.3 (t0={t0_13:.1f} yr): slope = {ols_slope_13:.2f} uJy/yr, Z = {z_ols_13:.2f}sigma")
-    print(f"     At +3sigma alpha_rad=+0.09: beta_F/beta_RM = {r_driven_p3:.4f}, "
-          f"f_F = {f_F_driven_p3:.4f} (drop {(1-f_F_driven_p3)*100:.1f}%), slope = {sl_driven_p3:.2f} uJy/yr, Z = {z_driven_p3:.2f}sigma")
-    assert z_driven_bf > 8.8 and z_driven_p3 > 5.6
-
-    # Joint minimum chi^2 over ALL alpha >= 0 in Margalit & Metzger (2018, delta=1):
     def chi2_mm18(alpha_inj):
         bRM = (6.0 + alpha_inj) / 2.0 if alpha_inj >= 1.0 else (4.0 + 3.0 * alpha_inj) / 2.0
         bF = (alpha_inj ** 2 + 7.0 * alpha_inj - 2.0) / 4.0
@@ -261,27 +291,15 @@ def main():
 
     res_mm = optimize.minimize_scalar(chi2_mm18, bounds=(0.0, 3.0), method="bounded")
     z_mm_min = np.sqrt(res_mm.fun)
-    print(f"     MM18 (delta=1) global min joint tension over all alpha>=0: {z_mm_min:.2f}sigma at alpha*={res_mm.x:.3f}")
-    assert z_mm_min > 6.1
 
-    # [1b] Relic adiabatic (Shklovskii 1960, arbitrary R(t)):
-    r_relic_bf = (1.0 - 2.0 * ALPHA_RAD) / 2.0
-    f_F_relic_bf = F_RM ** r_relic_bf
-    sl_relic_bf, z_relic_bf = flux_slope_and_z(f_F_relic_bf)
-    print(f"[1b] Relic adiabatic (Shklovskii 1960): beta_F/beta_RM = {r_relic_bf:.4f}, "
-          f"f_F = {f_F_relic_bf:.4f} (drop {(1-f_F_relic_bf)*100:.1f}%), slope = {sl_relic_bf:.2f} uJy/yr, Z = {z_relic_bf:.2f}sigma")
-    assert z_relic_bf > 9.3
-
-    # [1c] Continuous fixed-p decaying injection (alpha >= 1, arbitrary delta > 0) + 2D grid check:
-    p_obs = 1.0 - 2.0 * ALPHA_RAD
     r_dec_min = 3.0 * (1.0 - ALPHA_RAD) / 7.0
     r_grid_min = 1.0e9
     for a_g in np.linspace(1.0, 4.0, 121):
         for d_g in np.linspace(0.05, 2.0, 80):
             mu = min(a_g - 1.0, d_g)
-            kappa = min(a_g - 1.0, d_g * (p_obs - 1.0))
+            kappa = min(a_g - 1.0, d_g * (P_OBS - 1.0))
             bRM_g = 0.5 * (7.0 * d_g + mu)
-            bF_g = kappa + 0.25 * (p_obs + 1.0) * (mu + 3.0 * d_g)
+            bF_g = kappa + 0.25 * (P_OBS + 1.0) * (mu + 3.0 * d_g)
             r_grid_min = min(r_grid_min, bF_g / bRM_g)
     assert math.isclose(r_grid_min, r_dec_min, rel_tol=1e-9)
 
@@ -290,201 +308,422 @@ def main():
     r_dec_p3 = 3.0 * (1.0 - a_rad_p3) / 7.0
     _, z_dec_p3 = flux_slope_and_z(F_RM ** r_dec_p3)
 
-    bRM_c0 = 2.0
-    bF_c0 = (3.0 * (p_obs + 1.0) - (p_obs + 5.0)) / 4.0
+    bRM_c0, bF_c0 = 2.0, (3.0 * (P_OBS + 1.0) - (P_OBS + 5.0)) / 4.0
     f_F_c0 = F_RM ** (bF_c0 / bRM_c0)
     _, z_c0 = flux_slope_and_z(f_F_c0)
     t0_c0 = DT_RM_2 / (F_RM ** (-1.0 / bRM_c0) - 1.0)
-    print(f"[1c] Continuous fixed-p decaying injection (alpha>=1, any delta>0): min beta_F/beta_RM = {r_dec_min:.4f}, "
-          f"max f_F = {f_F_dec_max:.4f} (drop >={(1-f_F_dec_max)*100:.1f}%), Z >= {z_dec_min:.2f}sigma (+3sig alpha_rad: Z >= {z_dec_p3:.2f}sigma)")
-    print(f"     Constant-power corner (alpha=0, delta=1): b_RM={bRM_c0:.2f}, b_F={bF_c0:.2f}, f_F={f_F_c0:.3f} (Z={z_c0:.2f}sigma), t0(2016)={t0_c0:.2f} yr")
-    assert z_dec_min > 7.6 and z_dec_p3 > 6.4
+
+    print(f"[Tier 2 - Conditional on single power laws R~t^delta, Edot~t^-alpha]:")
+    print(f"  [2a] Generalized MM18 driven adiabatic: beta_F/beta_RM = {r_driven_bf:.4f}, f_F = {f_F_driven_bf:.4f} (drop {(1-f_F_driven_bf)*100:.1f}%), slope = {sl_driven_bf:.2f} uJy/yr, Z = {z_driven_bf:.2f}sigma")
+    print(f"       7-yr OLS at alpha=1.3 (t0={t0_13:.1f} yr): slope = {ols_slope_13:.2f} uJy/yr, Z = {z_ols_13:.2f}sigma")
+    print(f"       At +3sig alpha_rad=+0.09: beta_F/beta_RM = {r_driven_p3:.4f}, f_F = {f_F_driven_p3:.4f}, Z = {z_driven_p3:.2f}sigma")
+    print(f"       MM18 (delta=1) global min joint tension over all alpha>=0: {z_mm_min:.2f}sigma at alpha*={res_mm.x:.3f}")
+    print(f"  [2b] Decaying fixed-p injection (alpha>=1, any delta>0): min beta_F/beta_RM = {r_dec_min:.4f}, max f_F = {f_F_dec_max:.4f} (drop >={(1-f_F_dec_max)*100:.1f}%), Z >= {z_dec_min:.2f}sigma (+3sig alpha_rad: Z >= {z_dec_p3:.2f}sigma)")
+    print(f"       Constant-power corner (alpha=0, delta=1): b_RM={bRM_c0:.2f}, b_F={bF_c0:.2f}, f_F={f_F_c0:.3f} (Z={z_c0:.2f}sigma), t0(2016)={t0_c0:.2f} yr")
+    assert z_driven_bf > 8.8 and z_driven_p3 > 5.6 and z_mm_min > 6.1 and z_dec_min > 7.6
 
     # 200,000-draw Monte Carlo joint uncertainty propagation (sigma_slope & sigma_alpha_rad):
     rng = np.random.default_rng(42)
     n_mc = 200000
     a_mc = rng.normal(ALPHA_RAD, ALPHA_RAD_ERR, n_mc)
     sl_mc = rng.normal(DS_DT_OBS, DS_DT_TOT, n_mc)
-
     for label, rb_mc in [
-        ("Driven adiabatic MWN", (3.0 - 9.0 * a_mc + 2.0 * a_mc ** 2) / (7.0 - 2.0 * a_mc)),
-        ("Relic adiabatic (Shklovskii)", (1.0 - 2.0 * a_mc) / 2.0),
-        ("Decaying fixed-p (alpha>=1)", 3.0 * (1.0 - a_mc) / 7.0),
+        ("Tier 1 Relic adiabatic (any R(t))", (1.0 - 2.0 * a_mc) / 2.0),
+        ("Tier 2 Driven adiabatic MWN (PL)", (3.0 - 9.0 * a_mc + 2.0 * a_mc ** 2) / (7.0 - 2.0 * a_mc)),
+        ("Tier 2 Decaying fixed-p (PL, alpha>=1)", 3.0 * (1.0 - a_mc) / 7.0),
     ]:
         f_mc = F_RM ** rb_mc
         sl_p_mc = (2.0 * S_14_MEAN / (1.0 + f_mc)) * (f_mc - 1.0) / DT_RM_2
         diff = sl_mc - sl_p_mc
         z_mc = np.mean(diff) / np.std(diff)
         p_mc = np.mean(diff <= 0.0)
-        print(f"     200k MC [{label}]: Z_MC = {z_mc:.2f}sigma, P(consistent) = {p_mc:.2e}")
+        print(f"       200k MC [{label}]: Z_MC = {z_mc:.2f}sigma, P(consistent) = {p_mc:.2e}")
         assert z_mc > 6.1 and p_mc == 0.0
 
-    # [1d] Spectral regime exclusions:
+    # Spectral regime exclusions & Multi-epoch RM power-law concavity theorem:
     z_fast = abs(-0.50 - ALPHA_RAD) / ALPHA_RAD_ERR
     z_subm = abs(1.0 / 3.0 - ALPHA_RAD) / ALPHA_RAD_ERR
     z_ssa = abs(2.00 - ALPHA_RAD) / ALPHA_RAD_ERR
-    print(f"[1d] Spectral regime exclusions: fast-cooling {z_fast:.2f}sigma, nu<nu_m {z_subm:.2f}sigma, SSA {z_ssa:.1f}sigma")
-    assert z_fast > 4.3 and z_subm > 6.0 and z_ssa > 26.0
-
-    # [1e] Multi-epoch RM power-law concavity theorem:
     ln_r1 = np.log(RM_SRC_2016 / RM_SRC_2019)
     ln_r2 = np.log(RM_SRC_2016 / RM_SRC_2023)
     obs_ln_ratio = ln_r2 / ln_r1
     concavity_bound = DT_RM_2 / DT_RM_1
     rm19_exp = RM_SRC_2016 * (F_RM ** (DT_RM_1 / DT_RM_2))
     rm19_t75 = RM_SRC_2016 * (F_RM ** (np.log(1.0 + DT_RM_1 / 7.48) / np.log(1.0 + DT_RM_2 / 7.48)))
-    print(f"[1e] RM Concavity Theorem: ln(RM16/RM23)/ln(RM16/RM19) = {obs_ln_ratio:.3f} > dt2/dt1 = {concavity_bound:.3f}")
-    print(f"     Fractional decay rate accelerated from {ln_r1/DT_RM_1:.3f} yr^-1 (2016-19) to {(ln_r2-ln_r1)/(DT_RM_2-DT_RM_1):.3f} yr^-1 (2019-23)")
-    print(f"     Power-law Aug 2019 RM_src prediction: <= {rm19_exp:.3e} (exp) to {rm19_t75:.3e} (t0=7.5 yr), vs obs {RM_SRC_2019:.3e} (+{(1-rm19_exp/RM_SRC_2019)*100:.1f}% to +{(1-rm19_t75/RM_SRC_2019)*100:.1f}%)")
-    assert obs_ln_ratio > concavity_bound
+    print(f"  [2c] Spectral regime exclusions: fast-cooling {z_fast:.2f}sigma, nu<nu_m {z_subm:.2f}sigma, SSA {z_ssa:.1f}sigma")
+    print(f"  [2d] RM Concavity Theorem (why Tier 2 is conditional): ln(RM16/RM23)/ln(RM16/RM19) = {obs_ln_ratio:.3f} > dt2/dt1 = {concavity_bound:.3f}")
+    print(f"       Fractional decay rate accelerated from {ln_r1/DT_RM_1:.3f} yr^-1 (2016-19) to {(ln_r2-ln_r1)/(DT_RM_2-DT_RM_1):.3f} yr^-1 (2019-23)")
+    print(f"       Power-law Aug 2019 RM_src prediction: <= {rm19_exp:.3e} (exp) to {rm19_t75:.3e} (t0=7.5 yr), vs obs {RM_SRC_2019:.3e} (+{(1-rm19_exp/RM_SRC_2019)*100:.1f}% to +{(1-rm19_t75/RM_SRC_2019)*100:.1f}%)")
+    assert obs_ln_ratio > concavity_bound and z_fast > 4.3 and z_subm > 6.0 and z_ssa > 26.0
 
-    # -------------------------------------------------------------------------
-    # THEOREM 2: CO-SPATIALITY JUMP, EXACT SSA RADIUS, SCREEN PHYSICS & 2-ZONE
-    # -------------------------------------------------------------------------
-    print("\n--- THEOREM 2: MODEL-INDEPENDENT CO-SPATIALITY, SSA RADIUS & SCREEN PHYSICS ---")
+    # --- TIER 3: GENERAL NON-POWER-LAW HISTORIES (ARBITRARY R(t), INTERMITTENT Edot(t), LOCAL x_eta) ---
+    print(f"[Tier 3 - General non-power-law single-zone histories (arbitrary R(t), Edot(t), eta_B(t))]:")
+    # 3a. Direct numerical ODE verification of exact conservation identity:
+    #     f_F = (phi_K * phi_B^(1/4) / (x_eta * x_N)^(p/2)) * f_RM^(p/2)
+    ts_test = np.linspace(0.0, DT_RM_2, 5000)
+    Rs_t = 1.0 + 0.02 * ts_test + 0.012 * ts_test ** 2 + 0.05 * np.sin(1.7 * ts_test) ** 2
+    EBdot_t = 0.3 * np.exp(-((ts_test - 4.5) / 0.6) ** 2) + 0.05 * (ts_test > 2.0)
+    Kdot_t = 0.5 * np.exp(-((ts_test - 4.5) / 0.6) ** 2) + 0.08 * (ts_test > 3.5)
+    Ndot_t = 0.1 * np.exp(-((ts_test - 4.5) / 0.6) ** 2)
+    eta_t = 1.0 - 0.04 * ts_test
+    I_EB_t = 1.0 + integrate.cumulative_trapezoid(Rs_t * EBdot_t, ts_test, initial=0.0)
+    I_K_t = 1.0 + integrate.cumulative_trapezoid((Rs_t ** (P_OBS - 1.0)) * Kdot_t, ts_test, initial=0.0)
+    N_t = 1.0 + integrate.cumulative_trapezoid(Ndot_t, ts_test, initial=0.0)
+    EB_t = I_EB_t / Rs_t
+    K_t = I_K_t / (Rs_t ** (P_OBS - 1.0))
+    B_t = np.sqrt(EB_t / Rs_t ** 3)
+    RM_t = eta_t * N_t * B_t / (Rs_t ** 2)
+    F_t = K_t * (B_t ** ((P_OBS + 1.0) / 2.0))
+    f_F_ode = F_t[-1] / F_t[0]
+    f_F_identity = (I_K_t[-1] * (I_EB_t[-1] ** 0.25) / ((eta_t[-1] / eta_t[0]) * N_t[-1]) ** (P_OBS / 2.0)) * ((RM_t[-1] / RM_t[0]) ** (P_OBS / 2.0))
+    rel_err_id = abs(f_F_ode - f_F_identity) / f_F_ode
+    print(f"  [3a] Exact adiabatic-invariant identity verified vs non-PL ODE integration: rel_err = {rel_err_id:.2e}")
+    assert rel_err_id < 1e-12
 
-    # [2a] Exact Rybicki & Lightman co-spatial L_nu / |RM_src| ratio:
-    g_j_p = 0.5 * np.sqrt(np.pi) * special.gamma((p_obs + 5.0) / 4.0) / special.gamma((p_obs + 7.0) / 4.0)
-    C_p = ((p_obs - 1.0) / (p_obs + 1.0)) * special.gamma(p_obs / 4.0 + 19.0 / 12.0) * special.gamma(p_obs / 4.0 - 1.0 / 12.0) * g_j_p * (0.5 ** (-(p_obs - 1.0) / 2.0))
+    # 3b. Required injection boost & expansion from identity (fixed eta_B):
+    M_req_3s = f_F_3sig_lb / f_F_relic_bf
+    M_req_const = 1.0 / f_F_relic_bf
+    M_req_bf = f_F_bf_obs / f_F_relic_bf
+    xR_pair = (1.0 / F_RM) ** 0.25
+    phi_eq_3s = M_req_3s ** 0.8
+    phi_eq_const = M_req_const ** 0.8
+    xR_eq_3s = (phi_eq_3s ** 0.5 / F_RM) ** 0.25
+    xR_eq_const = (phi_eq_const ** 0.5 / F_RM) ** 0.25
+    print(f"  [3b] Required multiplier phi_K*phi_B^(1/4)/(x_eta*x_N)^0.65: >= {M_req_3s:.3f} (3sig), {M_req_const:.3f} (flat), {M_req_bf:.3f} (best-fit)")
+    print(f"       Pure pair flare (phi_B=1, x_N=1): phi_K >= {M_req_3s:.3f} (3sig) / {M_req_const:.3f} (flat), x_R = {xR_pair:.3f}")
+    print(f"       Fixed-sigma flare (phi_K=phi_B, x_N>=1): phi >= {phi_eq_3s:.3f} (3sig) / {phi_eq_const:.3f} (flat), x_R >= {xR_eq_3s:.3f} / {xR_eq_const:.3f}")
+    assert M_req_3s > 1.91 and xR_pair > 1.35 and xR_eq_const > 1.46
+
+    # 3c. Extremal step-R upper bound for ANY non-increasing injection (u(t) <= u(t1), fixed partition, fixed eta_B):
+    print("  [3c] Non-increasing injection ceiling (u(t) <= u(t_1), extremal step-R UB over all increasing R(t)):")
+    z_noninc_10 = None
+    for delta_pre in [0.5, 1.0, 1.5]:
+        res_line = []
+        for t1_yr in [7.48, 10.0, 15.0, 20.0]:
+            x_N = 1.0 + DT_RM_2 / t1_yr
+            c_B = (1.0 + delta_pre) / t1_yr
+            c_K = (1.0 + delta_pre * (P_OBS - 1.0)) / t1_yr
+            xR_st = optimize.brentq(lambda x: x_N * (1.0 + c_B * x * DT_RM_2) ** 0.5 * x ** (-4.0) - F_RM, 1.01, 10.0)
+            pB_st = 1.0 + c_B * xR_st * DT_RM_2
+            pK_st = 1.0 + c_K * (xR_st ** (P_OBS - 1.0)) * DT_RM_2
+            fF_st = (pK_st * pB_st ** 0.25 / (x_N ** (P_OBS / 2.0))) * f_F_relic_bf
+            _, z_st = flux_slope_and_z(fF_st)
+            res_line.append(f"t1={t1_yr:.1f}yr: f_F<={fF_st:.3f} (Z>={z_st:.2f}sig, xR={xR_st:.2f})")
+            if delta_pre == 1.0 and t1_yr == 10.0:
+                z_noninc_10 = z_st
+            if delta_pre == 1.5 and t1_yr == 15.0:
+                assert z_st > 3.9
+        print(f"       delta_pre={delta_pre:.1f}: " + " | ".join(res_line))
+    assert z_noninc_10 > 3.0
+
+    # 3d. Direct ODE inversion along observed 2016-2017-2018-2019-2023 RM curve (constant F_nu, fixed eta_B, x_N=1):
+    t_rm_pts = np.array([0.0, 0.67, 1.28, 2.55, 2.64, DT_RM_2])
+    r_rm_pts = np.array([1.0, RM_OBS_2017 / RM_OBS_2016, RM_OBS_2018 / RM_OBS_2016,
+                         RM_OBS_2019_JUL / RM_OBS_2016, RM_OBS_2019_AUG / RM_OBS_2016, F_RM])
+    r_spline = interpolate.PchipInterpolator(t_rm_pts, r_rm_pts)
+    tg = np.linspace(0.0, DT_RM_2, 6181)
+    phi_B_inv, phi_K_inv = 1.0, 1.0
+    u_arr, xR_arr, pB_arr, pK_arr = [], [], [], []
+    for i, t in enumerate(tg):
+        r_val = float(r_spline(t))
+        drdt = float(r_spline(t, 1))
+        xR_val = (phi_B_inv ** 0.125) * (r_val ** (-0.25))
+        denom = (xR_val ** (P_OBS - 1.0)) / phi_K_inv + 0.25 * xR_val / phi_B_inv
+        u_val = max(0.0, -(P_OBS / 2.0) * (drdt / r_val) / denom)
+        u_arr.append(u_val)
+        xR_arr.append(xR_val)
+        pB_arr.append(phi_B_inv)
+        pK_arr.append(phi_K_inv)
+        if i + 1 < len(tg):
+            dt_step = tg[i + 1] - t
+            phi_B_inv += xR_val * u_val * dt_step
+            phi_K_inv += (xR_val ** (P_OBS - 1.0)) * u_val * dt_step
+    u_arr, xR_arr, pB_arr, pK_arr = map(np.array, (u_arr, xR_arr, pB_arr, pK_arr))
+    F_inv_chk = pK_arr * (pB_arr ** 0.25) * (r_spline(tg) ** (P_OBS / 2.0))
+    E_inj_tot = np.trapezoid(u_arr, tg)
+    u_17_18 = np.mean(u_arr[(tg >= 0.7) & (tg <= 1.25)])
+    u_plat = np.mean(u_arr[(tg >= 1.4) & (tg <= 2.4)])
+    u_19_23 = np.mean(u_arr[(tg >= 2.7) & (tg <= DT_RM_2)])
+    surge_ratio = u_19_23 / u_plat
+    print(f"  [3d] Exact ODE inversion for flat F_nu(t) along 2016-2023 RM curve (max |F/F0-1|={np.max(np.abs(F_inv_chk-1)):.2e}):")
+    print(f"       Final phi_B={pB_arr[-1]:.3f}, phi_K={pK_arr[-1]:.3f}, x_R={xR_arr[-1]:.3f}, int u dt (Delta E_B/E_B1)={E_inj_tot:.3f}")
+    print(f"       Synchronized injection rate u(t): 2017-18={u_17_18:.3f}, 2018-19 plateau={u_plat:.4f}, 2019-23={u_19_23:.3f} yr^-1 (surge={surge_ratio:.1f}x)")
+    assert np.max(np.abs(F_inv_chk - 1.0)) < 1e-3 and surge_ratio > 20.0
+
+    # =========================================================================
+    # SECTION 2: CO-SPATIAL RATIO, SSA RADIUS / COOLING SENSITIVITY & TWO-ZONE MODEL
+    # =========================================================================
+    print("\n--- SECTION 2: CO-SPATIALITY, SSA/COOLING AUDIT & QUANTITATIVE TWO-ZONE MODEL ---")
+
+    # [2a] Rybicki & Lightman co-spatial ratio (generalizing Yang, Li & Zhang 2020):
+    g_j_p = 0.5 * np.sqrt(np.pi) * special.gamma((P_OBS + 5.0) / 4.0) / special.gamma((P_OBS + 7.0) / 4.0)
+    C_p = ((P_OBS - 1.0) / (P_OBS + 1.0)) * special.gamma(P_OBS / 4.0 + 19.0 / 12.0) * special.gamma(P_OBS / 4.0 - 1.0 / 12.0) * g_j_p * (0.5 ** (-(P_OBS - 1.0) / 2.0))
     K_YLZ_pc2 = ((8.0 * np.pi ** 2 / np.sqrt(3.0)) * M_E * C_LIGHT ** 2 * C_p / 1.0e4) * PC_CM ** 2
     jump_3sig = f_F_3sig_lb / F_RM
     jump_const = 1.0 / F_RM
-    S0_bf = S_14_MEAN - DS_DT_OBS * 3.5
-    f_F_bf_obs = (S0_bf + DS_DT_OBS * DT_RM_2) / S0_bf
     jump_bf = f_F_bf_obs / F_RM
-    print(f"[2a] Rybicki & Lightman co-spatial ratio (p={p_obs:.2f}, C(p)={C_p:.4f}):")
-    print(f"     L_nu/|RM_src| = {K_YLZ_pc2:.3e} * (zeta_e/eta_B) * (R/pc)^2 * (nu/nu_m)^(-0.15)")
-    print(f"     Required 2016->2023 jump in (zeta_e/eta_B)*R^2*(nu/nu_m)^(-0.15): >= {jump_3sig:.2f}x (3sigma), {jump_const:.2f}x (const flux), {jump_bf:.2f}x (best-fit)")
+    print(f"[2a] Co-spatial L_nu/|RM_src| (p={P_OBS:.2f}, C(p)={C_p:.4f}): prefactor = {K_YLZ_pc2:.3e} erg s^-1 Hz^-1 (rad m^-2)^-1 pc^-2")
+    print(f"     Required 2016->2023 jump in (zeta_e/eta_B)*R^2*(nu/nu_m)^(-0.15): >= {jump_3sig:.2f}x (3sig), {jump_const:.2f}x (flat), {jump_bf:.2f}x (best-fit)")
     assert jump_3sig > 2.9
 
-    # [2b] Exact spherical SSA radius lower bounds & equipartition cooling ages (using L_RAD_04_22):
+    # [2b] Spherical SSA radius bounds & B/B_eq sensitivity of t_syn (correcting cooling-age error!):
     def solve_R_min(nu_lim_Hz, B_mult=1.0):
         def f_root(log_R_pc):
             R_cm = (10.0 ** log_R_pc) * PC_CM
             B_eq, _ = equipartition_B(R_cm, L_rad=L_RAD_04_22, k_ion=0.0)
-            return exact_ssa_freq_obs(R_cm, B_mult * B_eq, p=p_obs) - nu_lim_Hz
+            return ssa_freq_obs(R_cm, B_mult * B_eq, p=P_OBS) - nu_lim_Hz
         return 10.0 ** optimize.brentq(f_root, -3.0, 1.0)
 
+    print(f"[2b] Spherical SSA radius bounds & B/B_eq sensitivity (R_min ~ (B/B_eq)^(7/34), t_syn ~ (B/B_eq)^(-3/2)):")
     R_min_745_eq = solve_R_min(0.745e9, 1.0)
-    R_min_745_01 = solve_R_min(0.745e9, 0.1)
     R_min_400_eq = solve_R_min(0.400e9, 1.0)
-    R_min_400_01 = solve_R_min(0.400e9, 0.1)
-    print(f"[2b] Spherical SSA radius lower bounds (p={p_obs:.2f}, L_rad(0.4-22 GHz)={L_RAD_04_22:.3e} erg/s):")
-    print(f"     nu_a,obs < 745 MHz -> R_PRS >= {R_min_745_eq:.4f} pc (B=B_eq), >= {R_min_745_01:.4f} pc (B=0.1 B_eq)")
-    print(f"     nu_a,obs < 400 MHz -> R_PRS >= {R_min_400_eq:.4f} pc (B=B_eq), >= {R_min_400_01:.4f} pc (B=0.1 B_eq)")
-    assert 0.09 < R_min_745_eq < 0.11
-    assert 0.18 < R_min_400_eq < 0.21
+    for eta_eq in [0.1, 0.3, 1.0, 3.0]:
+        R745 = solve_R_min(0.745e9, eta_eq)
+        R400 = solve_R_min(0.400e9, eta_eq)
+        # Verify scaling law R_min(eta) = R_min(1) * eta^(7/34):
+        assert math.isclose(R745, R_min_745_eq * (eta_eq ** (7.0 / 34.0)), rel_tol=1e-3)
+        B_eq_20, UB_eq_20 = equipartition_B(0.20 * PC_CM, L_rad=L_RAD_04_22, k_ion=0.0)
+        B_20 = eta_eq * B_eq_20
+        Etot_20 = UB_eq_20 * (eta_eq ** 2 + (4.0 / 3.0) * eta_eq ** (-1.5))
+        u_rad_20 = L_RAD_04_22 / (4.0 * np.pi * (0.20 * PC_CM) ** 2 * C_LIGHT)
+        L_ssc_20 = (u_rad_20 / (B_20 ** 2 / (8.0 * np.pi))) * L_RAD_04_22
+        t6, t10, t22 = synch_cool_yr(B_20, 6e9), synch_cool_yr(B_20, 10e9), synch_cool_yr(B_20, 22e9)
+        print(f"     B/B_eq={eta_eq:3.1f}: R_min(745/400MHz)={R745:.4f}/{R400:.4f} pc | R=0.20pc: B={B_20*1e3:5.2f} mG, "
+              f"E_tot={Etot_20:.2e} erg, t_syn(6/10/22GHz)={t6:6.1f}/{t10:6.1f}/{t22:6.1f} yr, L_SSC={L_ssc_20:.2e} erg/s")
+    assert 0.095 < R_min_745_eq < 0.097 and 0.188 < R_min_400_eq < 0.190
+    # Implied expansion speeds for Tier-3 intermittent single-zone at R_min(745/400 MHz, B_eq):
+    v_pair_745 = (xR_pair - 1.0) * R_min_745_eq * PC_CM / (DT_RM_2_SRC * YR_S) / 1.0e5
+    v_pair_400 = (xR_pair - 1.0) * R_min_400_eq * PC_CM / (DT_RM_2_SRC * YR_S) / 1.0e5
+    v_eq_745 = (xR_eq_const - 1.0) * R_min_745_eq * PC_CM / (DT_RM_2_SRC * YR_S) / 1.0e5
+    v_eq_400 = (xR_eq_const - 1.0) * R_min_400_eq * PC_CM / (DT_RM_2_SRC * YR_S) / 1.0e5
+    print(f"     Tier-3 implied expansion speeds (R1=0.0959/0.1890 pc): pure-pair {v_pair_745:.0f}/{v_pair_400:.0f} km/s; fixed-sigma {v_eq_745:.0f}/{v_eq_400:.0f} km/s")
 
-    for R_pc in [R_min_745_eq, R_min_400_eq, R_VLBI_MAX]:
-        B0, E0 = equipartition_B(R_pc * PC_CM, L_rad=L_RAD_04_22, k_ion=0.0)
-        B10, E10 = equipartition_B(R_pc * PC_CM, L_rad=L_RAD_04_22, k_ion=10.0)
-        tc0 = synch_cool_yr(B0, nu_obs=10.0e9)
-        tc10 = synch_cool_yr(B10, nu_obs=10.0e9)
-        print(f"     R={R_pc:.4f} pc: B_eq(k=0)={B0*1e3:.2f} mG (E_B={E0:.2e} erg, t_cool,10G={tc0:.1f} yr); "
-              f"B_eq(k=10)={B10*1e3:.2f} mG (E_B={E10:.2e} erg, t_cool,10G={tc10:.1f} yr)")
+    # [2c] Quantitative Two-Zone Model: Zone-1 3D Feasibility Scan + Broadband SED Fits:
+    print("[2c] Quantitative Two-Zone Model — Zone-1 (PRS) 3D Parameter-Space Scan:")
+    R_grid = np.geomspace(R_SCINT_MIN, R_VLBI_MAX, 40)
+    eta_grid = np.geomspace(0.1, 3.0, 35)
+    t_grid = np.geomspace(10.0, 1000.0, 41)
+    for b_label, beta_F in [("Relic adiabatic (beta_F=2.60)", 2.60),
+                            ("Slowly decaying driven (beta_F=1.00)", 1.00),
+                            ("Near-steady wind (beta_F=0.50)", 0.50)]:
+        n_3s = n_2s = n_slow22 = 0
+        vR, vB, vt, vE, vv = [], [], [], [], []
+        for R_pc in R_grid:
+            B_eq, UB_eq = equipartition_B(R_pc * PC_CM, L_rad=L_RAD_04_22, k_ion=0.0)
+            for eta in eta_grid:
+                B1 = eta * B_eq
+                if ssa_freq_obs(R_pc * PC_CM, B1, p=P_OBS) > 0.400e9:
+                    continue
+                Etot = UB_eq * (eta ** 2 + (4.0 / 3.0) * eta ** (-1.5))
+                if Etot > 1.0e51:
+                    continue
+                u_rad = L_RAD_04_22 / (4.0 * np.pi * (R_pc * PC_CM) ** 2 * C_LIGHT)
+                if (u_rad / (B1 ** 2 / (8.0 * np.pi))) * L_RAD_04_22 > L_X_UL_05_10:
+                    continue
+                t_syn_22 = synch_cool_yr(B1, 22.0e9)
+                for t1 in t_grid:
+                    v_kms = (R_pc * PC_CM / (t1 * YR_S)) / 1.0e5
+                    if v_kms > 3.0e4:
+                        continue
+                    fF = (1.0 + DT_RM_2 / t1) ** (-beta_F)
+                    _, z_fl = flux_slope_and_z(fF)
+                    if z_fl <= 3.0:
+                        n_3s += 1
+                        vR.append(R_pc); vB.append(B1 * 1e3); vt.append(t1); vE.append(Etot); vv.append(v_kms)
+                        if z_fl <= 2.0:
+                            n_2s += 1
+                        if t1 <= t_syn_22:
+                            n_slow22 += 1
+        print(f"     {b_label}: pass(3sig)={n_3s} (2sig={n_2s}, slow-cool<=22GHz={n_slow22}) | "
+              f"R=[{min(vR):.3f},{max(vR):.3f}] pc, B=[{min(vB):.2f},{max(vB):.2f}] mG, "
+              f"t1=[{min(vt):.0f},{max(vt):.0f}] yr, E_tot=[{min(vE):.2e},{max(vE):.2e}] erg, v=[{min(vv):.0f},{max(vv):.0f}] km/s")
+        assert n_3s > 5000 and n_slow22 > 3000
 
-    # [2c] Variable Faraday/DM screen differential B-field, free-free & plasma beta, and 2025 RM prediction:
+    # Broadband SED test (0.4-22 GHz): exact Bessel F(x) truncated PL (intrinsic gamma_max) vs continuous cooling break vs unbroken PL:
+    synch_F = build_synch_F_interpolator()
+    freqs_sed = np.array([0.40, 0.745, 1.40, 3.00, 6.00, 10.0, 15.0, 22.0])
+    S_sed_obs = np.array([203.5, 246.0, 213.0, 206.0, 203.0, 166.0, 89.4, 61.3])
+    err_stat = np.array([33.6, 16.0, 4.0, 17.0, 7.0, 9.0, 3.4, 5.0])
+    err_riss = np.array([0.15, 0.10, 0.10, 0.15, 0.15, 0.15, 0.10, 0.10]) * S_sed_obs
+    err_tot = np.hypot(err_stat, err_riss)
+
+    res_unb = optimize.minimize(lambda th: np.sum(((th[0] * (freqs_sed / 1.4) ** th[1] - S_sed_obs) / err_tot) ** 2), [200.0, -0.3])
+
+    R_b1, B_b1 = 0.25, 8.6e-3  # Benchmark Zone-1: R=0.25 pc, B=8.6 mG (~0.5 B_eq)
+    nu_a_b1_ghz = ssa_freq_obs(R_b1 * PC_CM, B_b1, p=P_OBS) / 1.0e9
+
+    def trunc_pl_sed(nu_obs, S0, p, nu_max_obs, nu_a_ghz):
+        u = np.geomspace(1.0e-3, 1.0, 250)
+        X = (nu_obs[:, None] / nu_max_obs) / (u[None, :] ** 2)
+        j = np.trapezoid((u[None, :] ** (-p)) * synch_F(X), u, axis=1)
+        X14 = (1.4 / nu_max_obs) / (u ** 2)
+        j14 = np.trapezoid((u ** (-p)) * synch_F(X14), u)
+        S_thin = S0 * (j / j14)
+        tau_d = 1.5 * (nu_obs / nu_a_ghz) ** (-(p + 4.0) / 2.0)
+        esc = np.where(tau_d > 1e-3, 1.0 - (2.0 / tau_d ** 2) * (1.0 - (1.0 + tau_d) * np.exp(-tau_d)),
+                       (2.0 / 3.0) * tau_d - 0.25 * tau_d ** 2)
+        return S_thin * (esc / ((2.0 / 3.0) * tau_d))
+
+    res_tr_fix = optimize.minimize(
+        lambda th: np.sum(((trunc_pl_sed(freqs_sed, th[0], P_OBS, th[1], nu_a_b1_ghz) - S_sed_obs) / err_tot) ** 2),
+        [220.0, 50.0], bounds=[(100.0, 400.0), (5.0, 200.0)]
+    )
+    res_tr_free = optimize.minimize(
+        lambda th: np.sum(((trunc_pl_sed(freqs_sed, th[0], th[1], th[2], nu_a_b1_ghz) - S_sed_obs) / err_tot) ** 2),
+        [220.0, 1.15, 45.0], bounds=[(100.0, 400.0), (1.01, 2.0), (5.0, 200.0)]
+    )
+    # Continuous-injection cooling break (Delta alpha = -0.5) at R=0.25 pc, B=B_eq=17.2 mG:
+    B_eq_25, _ = equipartition_B(R_b1 * PC_CM, L_rad=L_RAD_04_22, k_ion=0.0)
+    nu_a_25eq_ghz = ssa_freq_obs(R_b1 * PC_CM, B_eq_25, p=P_OBS) / 1.0e9
+
+    def cool_break_sed(nu_obs, S0, nu_c_ghz):
+        S_thin = S0 * ((nu_obs / 1.4) ** ALPHA_RAD) * ((1.0 + (nu_obs / nu_c_ghz) ** 2) ** (-0.25))
+        tau_d = 1.5 * (nu_obs / nu_a_25eq_ghz) ** (-(P_OBS + 4.0) / 2.0)
+        esc = np.where(tau_d > 1e-3, 1.0 - (2.0 / tau_d ** 2) * (1.0 - (1.0 + tau_d) * np.exp(-tau_d)),
+                       (2.0 / 3.0) * tau_d - 0.25 * tau_d ** 2)
+        return S_thin * (esc / ((2.0 / 3.0) * tau_d))
+
+    res_cb = optimize.minimize(
+        lambda th: np.sum(((cool_break_sed(freqs_sed, th[0], th[1]) - S_sed_obs) / err_tot) ** 2),
+        [220.0, 6.0], bounds=[(100.0, 400.0), (1.0, 30.0)]
+    )
+    gamma_max_b1 = np.sqrt(4.0 * np.pi * M_E * C_LIGHT * (res_tr_fix.x[1] * 1e9 * (1.0 + Z_HOST)) / (3.0 * E_ESU * B_b1))
+    print(f"[2d] Broadband 0.4-22 GHz SED model comparison (8 bands, incl. empirical RISS floor):")
+    print(f"     Unbroken single PL:                alpha={res_unb.x[1]:.3f}, chi2={res_unb.fun:.2f}/6 dof")
+    print(f"     Slow-cool gamma_max cutoff (p=1.30, R=0.25pc, B=8.6mG, nu_a={nu_a_b1_ghz:.2f}GHz): nu_max={res_tr_fix.x[1]:.1f} GHz (gamma_max={gamma_max_b1:.0f}), chi2={res_tr_fix.fun:.2f}/6 dof, t_syn(22GHz)={synch_cool_yr(B_b1,22e9):.0f} yr")
+    print(f"     Slow-cool gamma_max cutoff (p free): p={res_tr_free.x[1]:.3f}, nu_max={res_tr_free.x[2]:.1f} GHz, chi2={res_tr_free.fun:.2f}/5 dof")
+    print(f"     Cont-inj cooling break (Delta a=-0.5, R=0.25pc, B_eq={B_eq_25*1e3:.1f}mG): nu_c={res_cb.x[1]:.1f} GHz, chi2={res_cb.fun:.2f}/6 dof")
+    assert res_tr_fix.fun < 12.0 and res_cb.fun < 12.0 and res_unb.fun > 20.0
+
+    # [2e] Quantitative Zone-2 (Compact Dynamic Faraday + DM Screen) Verification:
     dRM_src_19_23 = RM_SRC_2019 - RM_SRC_2023
     B_diff_fid = (dRM_src_19_23 / (K_RM_PRAC * DDM_OBS_19_23 * (1.0 + Z_HOST))) * 1.0e-3
     B_diff_lo = (dRM_src_19_23 / (K_RM_PRAC * 18.0 * (1.0 + Z_HOST))) * 1.0e-3
     B_diff_hi = (dRM_src_19_23 / (K_RM_PRAC * 10.0 * (1.0 + Z_HOST))) * 1.0e-3
     B_abs_min_2016 = (RM_SRC_2016 / (K_RM_PRAC * DM_HOST_SRC_MAX)) * 1.0e-3
 
-    nu_745_src_GHz = 0.745 * (1.0 + Z_HOST)
-    L_ff_min_30 = 0.08235 * (1.0e4 ** (-1.35)) * (nu_745_src_GHz ** (-2.1)) * (DDM_SRC_5YR ** 2)
-    L_ff_min_100 = 0.08235 * (1.0e4 ** (-1.35)) * (nu_745_src_GHz ** (-2.1)) * (100.0 ** 2)
-    P_B_scr = (B_diff_fid * 1.0e-3) ** 2 / (8.0 * np.pi)
-    beta_scr_30 = (2.0 * (DDM_SRC_5YR / L_ff_min_30) * K_B * 1.0e4) / P_B_scr
-    beta_scr_100 = (2.0 * (100.0 / L_ff_min_100) * K_B * 1.0e4) / P_B_scr
-
     DM_scr_19_obs = DDM_OBS_19_23 / (1.0 - np.sqrt(RM_SRC_2023 / RM_SRC_2019))
+    DM_scr_19_src = DM_scr_19_obs * (1.0 + Z_HOST)
     RM_obs_2025_pred = (RM_SRC_2019 / (1.0 + Z_HOST) ** 2) * ((DM_scr_19_obs - DDM_OBS_5YR) / DM_scr_19_obs) ** 2
     RM_src_2025_pred = RM_obs_2025_pred * (1.0 + Z_HOST) ** 2
 
-    print(f"[2c] Screen diagnostics: <B_par>_Delta = {B_diff_fid:.2f} mG (range {B_diff_lo:.2f}-{B_diff_hi:.2f} mG); abs min 2016 = {B_abs_min_2016:.3f} mG")
-    print(f"     Free-free (745 MHz, T_e=1e4 K): L_min(DM=29.8) = {L_ff_min_30:.3e} pc (beta_max={beta_scr_30:.3f}); "
-          f"L_min(DM=100) = {L_ff_min_100:.3e} pc (beta_max={beta_scr_100:.3f})")
-    print(f"     Flux-conserving screen (RM ~ DM^2): DM_screen,obs(2019) = {DM_scr_19_obs:.1f} pc cm^-3 -> "
-          f"predicts RM_obs(Aug 2025) = {RM_obs_2025_pred:.0f} rad m^-2 (RM_src = {RM_src_2025_pred:.0f} rad m^-2)")
-    assert beta_scr_30 < 0.40 and beta_scr_100 < 0.15
+    nu_600_src = 0.600 * (1.0 + Z_HOST)
+    nu_745_src = 0.745 * (1.0 + Z_HOST)
+    L_ff_600_30 = 0.08235 * (1.0e4 ** (-1.35)) * (nu_600_src ** (-2.1)) * (DDM_SRC_5YR ** 2)
+    L_ff_600_51 = 0.08235 * (1.0e4 ** (-1.35)) * (nu_600_src ** (-2.1)) * (DM_scr_19_src ** 2)
+    L_ff_745_30 = 0.08235 * (1.0e4 ** (-1.35)) * (nu_745_src ** (-2.1)) * (DDM_SRC_5YR ** 2)
+    L_ff_745_100 = 0.08235 * (1.0e4 ** (-1.35)) * (nu_745_src ** (-2.1)) * (100.0 ** 2)
 
-    # -------------------------------------------------------------------------
-    # THEOREM 3: IMBH / LLAGN FUNDAMENTAL PLANE & ADAF/RIAF JOINT CONSTRAINTS
-    # -------------------------------------------------------------------------
-    print("\n--- THEOREM 3: IMBH / LLAGN FUNDAMENTAL PLANE & ADAF/RIAF CONSTRAINTS ---")
+    P_B_scr = (B_diff_fid * 1.0e-3) ** 2 / (8.0 * np.pi)
+    beta_600_51 = (2.0 * (DM_scr_19_src / L_ff_600_51) * K_B * 1.0e4) / P_B_scr
+    beta_745_30 = (2.0 * (DDM_SRC_5YR / L_ff_745_30) * K_B * 1.0e4) / P_B_scr
+    beta_745_100 = (2.0 * (100.0 / L_ff_745_100) * K_B * 1.0e4) / P_B_scr
 
+    # Zone-2 benchmark at L_2 = 0.005 pc (~1030 AU), DM_scr_19_src = 50.8 pc cm^-3, B_2 = 3.93 mG:
+    L2_bench = 0.005
+    n_e2_bench = DM_scr_19_src / L2_bench
+    v_dyn2_bench = (L2_bench * PC_CM / (DT_RM_2_SRC * YR_S)) / 1.0e5
+    nu_p2 = 8.98e3 * np.sqrt(n_e2_bench)  # Hz
+    nu_B2 = 2.8e6 * (B_diff_fid * 1.0e-3) # Hz
+    dphi_cm_14 = np.pi * (nu_p2 ** 2 * nu_B2 ** 2 / (C_LIGHT * (1.4e9 * (1.0 + Z_HOST)) ** 3)) * (L2_bench * PC_CM)
+    dphi_cm_45 = np.pi * (nu_p2 ** 2 * nu_B2 ** 2 / (C_LIGHT * (4.5e9 * (1.0 + Z_HOST)) ** 3)) * (L2_bench * PC_CM)
+    zeta_e2_max_10pct = (0.10 * L_NU_14) / (K_YLZ_pc2 * RM_SRC_2016 * (L2_bench ** 2))
+    tau_ff_600_bench = 0.08235 * (1.0e4 ** (-1.35)) * (nu_600_src ** (-2.1)) * (DM_scr_19_src ** 2) / L2_bench
+
+    print(f"[2e] Quantitative Zone-2 (Compact Dynamic Faraday + DM Screen) Verification:")
+    print(f"     <B_par>_Delta = {B_diff_fid:.2f} mG (range {B_diff_lo:.2f}-{B_diff_hi:.2f} mG); abs min 2016 (DM_host<=268.4) = {B_abs_min_2016:.3f} mG")
+    print(f"     Free-free 600 MHz (Josephy+19, T_e=1e4 K): L_min(DM=29.8) = {L_ff_600_30:.3e} pc, L_min(DM=50.8) = {L_ff_600_51:.3e} pc (beta<{beta_600_51:.3f})")
+    print(f"     Free-free 745 MHz (Bhardwaj+25, T_e=1e4 K): L_min(DM=29.8) = {L_ff_745_30:.3e} pc (beta<{beta_745_30:.3f}), L_min(DM=100) = {L_ff_745_100:.3e} pc (beta<{beta_745_100:.3f})")
+    print(f"     Benchmark Zone-2 (L2={L2_bench} pc, DM=50.8, B=3.93 mG): n_e={n_e2_bench:.2e} cm^-3, v_dyn={v_dyn2_bench:.0f} km/s, "
+          f"tau_ff(600MHz,1e4K)={tau_ff_600_bench:.3f}, CM_phase(1.4/4.5GHz)={dphi_cm_14:.3f}/{dphi_cm_45:.2e} rad, zeta_e,2_max(10% PRS)={zeta_e2_max_10pct:.2f}")
+    print(f"     Flux-conserving screen (RM ~ DM^2): DM_screen,obs(2019) = {DM_scr_19_obs:.1f} pc cm^-3 -> predicts RM_obs(Aug 2025) = {RM_obs_2025_pred:.0f} rad m^-2 (RM_src = {RM_src_2025_pred:.0f})")
+    assert beta_600_51 < 0.15 and tau_ff_600_bench < 0.4 and dphi_cm_14 < 0.05
+
+    # =========================================================================
+    # SECTION 3: REFINED FUNDAMENTAL PLANE AUDIT & 5D RIAF ACCRETION-FLOW SCAN
+    # =========================================================================
+    print("\n--- SECTION 3: REFINED FUNDAMENTAL PLANE AUDIT & 5D RIAF SCAN ---")
     log_LR = np.log10(L_R_5GHZ)
-    log_LX_ul = np.log10(L_X_UL)
-    R_X_lb = log_LR - log_LX_ul
+    sig_g19 = np.exp(-0.04)
+
+    # Reproducing Marcote+17 baseline (Chatterjee+17 L_X < 5e41 erg/s):
+    logM_p12_c17 = (1.45 * log_LR - np.log10(L_X_UL_C17) - 6.07) / 0.88
+    logM_m03_c17 = (log_LR - 0.60 * np.log10(L_X_UL_C17) - 7.33) / 0.78
+    print(f"[Ref] Marcote+17 baseline (L_X < 5e41): M_BH >= {10**logM_m03_c17:.2e} (M03) to {10**logM_p12_c17:.2e} M_sun (P12; Marcote+17 quotes >= ~2e9 M_sun)")
 
     M_BH_rv_lo = 10.0 ** (7.45 + 1.05 * np.log10(M_STAR_LO / 1.0e11))
     M_BH_rv_hi = 10.0 ** (7.45 + 1.05 * np.log10(M_STAR_HI / 1.0e11))
-    L_Halpha_host = SFR_HOST / 7.9e-42
-    print(f"[3a] R_X = log(L_R/L_X) >= {R_X_lb:.3f}; host L_Halpha (Kennicutt 98) = {L_Halpha_host:.2e} erg s^-1")
-    print(f"     Reines & Volonteri (2015): M_BH = {M_BH_rv_lo:.2e} - {M_BH_rv_hi:.2e} M_sun (+2sig <= {M_BH_rv_hi*10:.2e} M_sun)")
+    print(f"[3a] Updated Chandra X-ray limit: L_X(0.5-10 keV) <= {L_X_UL_05_10:.1e} -> R_X >= {log_LR - np.log10(L_X_UL_05_10):.3f}; "
+          f"L_X(2-10 keV, Gamma=2) <= {L_X_UL_2_10:.2e} -> R_X >= {log_LR - np.log10(L_X_UL_2_10):.3f}")
+    print(f"     Reines & Volonteri (2015, rms=0.55 dex): M_BH = {M_BH_rv_lo:.2e} - {M_BH_rv_hi:.2e} M_sun (+2sig <= {M_BH_rv_hi*10**1.1:.2e} M_sun)")
+    print(f"     Host L_Halpha (Tendulkar+17, ext-corr) = {L_HALPHA_HOST:.2e} erg s^-1; Prospector L_bol,AGN = {L_BOL_PROSP_MED:.2e} (50th), {L_BOL_PROSP_84:.2e} (84th), <= {L_BOL_PROSP_UL:.2e} erg s^-1")
 
-    # Five Fundamental Plane calibrations:
-    logM_m03 = (log_LR - 0.60 * log_LX_ul - 7.33) / 0.78
-    z_m03_40 = (log_LR - (0.60 * log_LX_ul + 0.78 * 4.0 + 7.33)) / 0.88
-    z_m03_45 = (log_LR - (0.60 * log_LX_ul + 0.78 * 4.5 + 7.33)) / 0.88
-    z_m03_50 = (log_LR - (0.60 * log_LX_ul + 0.78 * 5.0 + 7.33)) / 0.88
-    M_m03_3sig = 10.0 ** ((log_LR - 3.0 * 0.88 - 0.60 * log_LX_ul - 7.33) / 0.78)
-
-    sig_g19 = np.exp(-0.04)
-    logM_g19 = 8.0 + 0.55 + 1.09 * (log_LR - 38.0) - 0.59 * (log_LX_ul - 40.0)
-    z_g19_40 = (logM_g19 - 4.0) / sig_g19
-    z_g19_45 = (logM_g19 - 4.5) / sig_g19
-    z_g19_50 = (logM_g19 - 5.0) / sig_g19
-    M_g19_3sig = 10.0 ** (logM_g19 - 3.0 * sig_g19)
-
-    logM_p12 = (1.45 * log_LR - log_LX_ul - 6.07) / 0.88
-    logLX_p12_45 = 1.45 * log_LR - 0.88 * 4.5 - 6.07
+    for tag, LX_ul in [("0.5-10 keV (3.0e41, conservative)", L_X_UL_05_10), ("2-10 keV Gamma=2 (1.61e41)", L_X_UL_2_10)]:
+        logLX = np.log10(LX_ul)
+        logM_m03 = (log_LR - 0.60 * logLX - 7.33) / 0.78
+        M_m03_3s = 10.0 ** ((log_LR - 3.0 * 0.88 - 0.60 * logLX - 7.33) / 0.78)
+        zm = [(log_LR - (0.60 * logLX + 0.78 * lm + 7.33)) / 0.88 for lm in [4.0, 4.5, 5.0]]
+        logM_g19 = 8.55 + 1.09 * (log_LR - 38.0) - 0.59 * (logLX - 40.0)
+        M_g19_3s = 10.0 ** (logM_g19 - 3.0 * sig_g19)
+        zg = [(logM_g19 - lm) / sig_g19 for lm in [4.0, 4.5, 5.0]]
+        logM_p12 = (1.45 * log_LR - logLX - 6.07) / 0.88
+        dex_p12 = (1.45 * log_LR - 0.88 * 4.5 - 6.07) - logLX
+        print(f"     Standard RIAF FPs [{tag}]:")
+        print(f"       Merloni+03:  M_mean>={10**logM_m03:.2e}, 3sig>={M_m03_3s:.2e} M_sun; z(4/4.5/5)={zm[0]:.2f}/{zm[1]:.2f}/{zm[2]:.2f}sigma")
+        print(f"       Gultekin+19: M_mean>={10**logM_g19:.2e}, 3sig>={M_g19_3s:.2e} M_sun; z(4/4.5/5)={zg[0]:.2f}/{zg[1]:.2f}/{zg[2]:.2f}sigma")
+        print(f"       Plotkin+12:  M_mean>={10**logM_p12:.2e} M_sun; pred L_X(10^4.5) = +{dex_p12:.2f} dex above Chandra")
+        if LX_ul == L_X_UL_05_10:
+            assert zm[1] > 3.5 and zm[2] > 3.0 and zg[1] > 4.2 and zg[2] > 3.7
 
     L_X_b22_45 = 10.0 ** ((log_LR + 0.20 * 4.5 + 5.64) / 1.12)
     lam_b22_45 = 10.0 * L_X_b22_45 / (1.26e38 * 10.0 ** 4.5)
+    print(f"     Bariuan+22 (RLQ): at 10^4.5 M_sun -> L_X={L_X_b22_45:.2e} erg/s, lam_Edd(k=10..20)={lam_b22_45:.3f}..{2*lam_b22_45:.3f}")
 
-    print(f"     Merloni+03:  M_min(mean)={10**logM_m03:.2e}, 3sig>={M_m03_3sig:.2e} M_sun; tension at 10^4/10^4.5/10^5 = {z_m03_40:.2f}/{z_m03_45:.2f}/{z_m03_50:.2f}sigma")
-    print(f"     Gultekin+19: M_min(mean)={10**logM_g19:.2e}, 3sig>={M_g19_3sig:.2e} M_sun; tension at 10^4/10^4.5/10^5 = {z_g19_40:.2f}/{z_g19_45:.2f}/{z_g19_50:.2f}sigma")
-    print(f"     Plotkin+12:  M_min(mean)={10**logM_p12:.2e} M_sun; pred logL_X(10^4.5)={logLX_p12_45:.2f} (+{logLX_p12_45-log_LX_ul:.2f} dex above Chandra)")
-    print(f"     Bariuan+22 (RLQ): at 10^4.5 M_sun -> L_X={L_X_b22_45:.2e} erg/s, lam_Edd(k=10)={lam_b22_45:.3f}")
-    assert z_m03_45 > 3.5 and z_m03_50 > 3.0
-    assert z_g19_45 > 4.2 and z_g19_50 > 3.7
-
-    print("     Wang+24 (Bhardwaj+25) radio-loud plane Eddington audit:")
-    for logM in [4.0, 4.5, 5.0]:
-        L_X_w24 = 10.0 ** ((log_LR - 0.07 * logM - 5.24) / 0.82)
-        L_Edd = 1.26e38 * (10.0 ** logM)
-        lam10 = 10.0 * L_X_w24 / L_Edd
-        lam20 = 20.0 * L_X_w24 / L_Edd
-        z_riaf_w24 = (np.log10(L_X_w24) - np.log10(1.0e-3 * L_Edd)) / (0.37 / 0.82)
-        print(f"       logM={logM:.1f}: L_X(W24)={L_X_w24:.2e} erg/s, lam_Edd(k=10..20)={lam10:.3f}..{lam20:.3f}, RIAF ceiling tension={z_riaf_w24:.2f}sigma")
-    M_w24_riaf_mean = 10.0 ** ((log_LR - 0.82 * np.log10(1.0e-3 * 1.26e38) - 5.24) / 0.89)
-    M_w24_riaf_2sig = 10.0 ** ((log_LR - 2.0 * 0.37 - 0.82 * np.log10(1.0e-3 * 1.26e38) - 5.24) / 0.89)
-    print(f"     Wang+24 + RIAF (lam_Edd<=0.01, k=10): M_BH >= {M_w24_riaf_mean:.2e} (mean), >= {M_w24_riaf_2sig:.2e} M_sun (2sigma)")
-    assert M_w24_riaf_mean > 2.5e5
+    print("[3b] Wang et al. (2024, arXiv:2402.17991, 0<z<4) Radio-Loud Plane Audit (v1 vs Published A&A 689 A327 vs Low-Edd):")
+    for w_label, xiX, xiM, b, sigR in [
+        ("Wang+24 v1 (Bhardwaj+25 quoted)", 0.82, 0.07, 5.24, 0.34),
+        ("Wang+24 A&A 689 A327 (All RL, N=67)", 0.74, 0.09, 8.35, 0.37),
+        ("Wang+24 A&A 689 A327 (RL lam<=10^-2.5, N=40)", 0.44, 0.34, 18.60, 0.36),
+    ]:
+        print(f"     --- {w_label}: {xiX} logL_X + {xiM} logM + {b} (sig_R={sigR}) ---")
+        for logM in [4.0, 4.5, 5.0]:
+            L_Edd = 1.26e38 * (10.0 ** logM)
+            LX_req = 10.0 ** ((log_LR - xiM * logM - b) / xiX)
+            lam10, lam20 = 10.0 * LX_req / L_Edd, 20.0 * LX_req / L_Edd
+            z_riaf10 = (log_LR - (xiX * np.log10(0.01 * L_Edd / 10.0) + xiM * logM + b)) / sigR
+            z_riaf20 = (log_LR - (xiX * np.log10(0.01 * L_Edd / 20.0) + xiM * logM + b)) / sigR
+            z_pr_ul20 = (log_LR - (xiX * np.log10(L_BOL_PROSP_UL / 20.0) + xiM * logM + b)) / sigR
+            z_pr_med20 = (log_LR - (xiX * np.log10(L_BOL_PROSP_MED / 20.0) + xiM * logM + b)) / sigR
+            z_lowedd = (log_LR - (xiX * np.log10((10.0 ** (-2.5)) * L_Edd / 20.0) + xiM * logM + b)) / sigR
+            print(f"       logM={logM:.1f}: L_X_req={LX_req:.2e}, lam(k=10..20)={lam10:.3f}..{lam20:.3f}, "
+                  f"L_bol(k20)/L_Ha={20*LX_req/L_HALPHA_HOST:.1f}x, z_RIAF(k10/20)={z_riaf10:.2f}/{z_riaf20:.2f}, "
+                  f"z_Prosp(UL/med,k20)={z_pr_ul20:.2f}/{z_pr_med20:.2f}, z(lam<=1e-2.5)={z_lowedd:.2f}")
+            if "lam<=10^-2.5" in w_label and logM == 4.5:
+                assert z_lowedd > 4.5 and z_riaf10 > 3.5 and z_pr_ul20 > 3.2
+        c10 = np.log10(0.01 * 1.26e38 / 10.0)
+        c20 = np.log10(0.01 * 1.26e38 / 20.0)
+        M_r10 = 10.0 ** ((log_LR - xiX * c10 - b) / (xiX + xiM))
+        M_r20 = 10.0 ** ((log_LR - xiX * c20 - b) / (xiX + xiM))
+        M_r10_2s = 10.0 ** ((log_LR - 2.0 * sigR - xiX * c10 - b) / (xiX + xiM))
+        print(f"       RIAF ceiling (lam<=0.01): M_mean>={M_r10:.2e} (k=10) / {M_r20:.2e} (k=20); 2sig(k=10)>={M_r10_2s:.2e} M_sun")
 
     nu_14_src = 1.4e9 * (1.0 + Z_HOST)
     R_bk_12 = np.sqrt(C_LIGHT ** 2 * L_NU_14 / (8.0 * np.pi ** 2 * K_B * nu_14_src ** 2 * 1.0e12)) / PC_CM
     R_bk_11 = np.sqrt(C_LIGHT ** 2 * L_NU_14 / (8.0 * np.pi ** 2 * K_B * nu_14_src ** 2 * 1.0e11)) / PC_CM
     print(f"     Blandford-Konigl core radius (T_b=10^11..10^12 K): {R_bk_12:.4f} - {R_bk_11:.4f} pc")
 
-    # [3b] Exhaustive 5D ADAF/RIAF Power-vs-Variability Pincer Scan (using conservative L_RAD_04_10):
-    print(f"\n[3b] Exhaustive 5D RIAF Accretion-Flow Screen Scan (M_BH <= 10^5 M_sun, L_rad={L_RAD_04_10:.3e} erg/s):")
+    # [3c] 5D RIAF Accretion-Flow Faraday/DM Screen Scan (DM_host,src <= 268.4 pc cm^-3; conservative kappa_X=10):
+    print(f"\n[3c] 5D RIAF Accretion-Flow Screen Scan (M_BH <= 10^5 M_sun, DM_src in [{DDM_SRC_5YR:.1f}, {DM_HOST_SRC_MAX:.1f}], L_rad={L_RAD_04_10:.3e}):")
     mu_e = 1.18
     r_in_rs = 3.0
     summary_riaf = {}
     for s_val in [0.5, 0.4, 0.3, 0.0]:
         for t_max in [6.18, 12.36]:
-            n_dm = 0
-            n_pow = 0
-            n_w3 = 0
+            n_dm = n_pow = 0
             max_pr = 0.0
-            min_zw = 1.0e9
-            min_zm = 1.0e9
-            min_zg = 1.0e9
+            min_zw_pub = min_zw_v1 = min_zw_low = min_zm = min_zg = 1.0e9
             for logM in np.linspace(3.5, 5.0, 31):
-                M_msun = 10.0 ** logM
-                M = M_msun * M_SUN
+                M = (10.0 ** logM) * M_SUN
                 r_s = 2.0 * G_NEWTON * M / C_LIGHT ** 2
                 L_Edd = 4.0 * np.pi * G_NEWTON * M * M_P * C_LIGHT / SIGMA_T
                 Mdot_Edd = L_Edd / (0.1 * C_LIGHT ** 2)
@@ -520,24 +759,68 @@ def main():
                             if P_acc >= L_RAD_04_10:
                                 n_pow += 1
                             L_X_10 = eta_05 * P_acc / 10.0
-                            zw = (log_LR - (0.82 * np.log10(L_X_10) + 0.07 * logM + 5.24)) / 0.37
+                            zw_pub = (log_LR - (0.74 * np.log10(L_X_10) + 0.09 * logM + 8.35)) / 0.37
+                            zw_v1 = (log_LR - (0.82 * np.log10(L_X_10) + 0.07 * logM + 5.24)) / 0.34
+                            zw_low = (log_LR - (0.44 * np.log10(L_X_10) + 0.34 * logM + 18.60)) / 0.36
                             zm = (log_LR - (0.60 * np.log10(L_X_10) + 0.78 * logM + 7.33)) / 0.88
-                            zg = (8.0 + 0.55 + 1.09 * (log_LR - 38.0) - 0.59 * (np.log10(L_X_10) - 40.0) - logM) / sig_g19
-                            min_zw = min(min_zw, zw)
+                            zg = (8.55 + 1.09 * (log_LR - 38.0) - 0.59 * (np.log10(L_X_10) - 40.0) - logM) / sig_g19
+                            min_zw_pub = min(min_zw_pub, zw_pub)
+                            min_zw_v1 = min(min_zw_v1, zw_v1)
+                            min_zw_low = min(min_zw_low, zw_low)
                             min_zm = min(min_zm, zm)
                             min_zg = min(min_zg, zg)
-                            if zw <= 3.0:
-                                n_w3 += 1
-            summary_riaf[(s_val, t_max)] = (n_dm, n_pow, max_pr, n_w3, min_zw, min_zm, min_zg)
+            summary_riaf[(s_val, t_max)] = (n_dm, n_pow, max_pr, min_zw_pub, min_zw_v1, min_zw_low, min_zm, min_zg)
             print(f"     s={s_val:.1f}, t_cross<={t_max:5.2f} yr: valid_DM={n_dm:4d}, P_acc>=L_rad: {n_pow:4d} (max={max_pr:6.2f}), "
-                  f"W24<=3sig: {n_w3:3d}, min_z(W24/M03/G19)={min_zw:5.2f}/{min_zm:5.2f}/{min_zg:5.2f}")
+                  f"min_z(W24pub/v1/low/M03/G19)={min_zw_pub:4.2f}/{min_zw_v1:4.2f}/{min_zw_low:4.2f}/{min_zm:4.2f}/{min_zg:4.2f}")
 
-    assert summary_riaf[(0.5, 6.18)][1] == 0
-    assert summary_riaf[(0.5, 6.18)][4] > 8.8
-    assert summary_riaf[(0.3, 6.18)][4] > 5.0
-    assert summary_riaf[(0.3, 12.36)][4] > 5.0
-    assert summary_riaf[(0.0, 6.18)][5] > 4.2
-    assert summary_riaf[(0.0, 6.18)][6] > 4.8
+    assert summary_riaf[(0.5, 6.18)][1] == 0 and summary_riaf[(0.5, 12.36)][1] == 0
+    assert summary_riaf[(0.5, 6.18)][3] > 8.0 and summary_riaf[(0.3, 6.18)][3] > 5.0
+    assert summary_riaf[(0.3, 12.36)][3] > 5.0 and summary_riaf[(0.3, 6.18)][5] > 4.9
+    assert summary_riaf[(0.0, 6.18)][6] > 4.2 and summary_riaf[(0.0, 6.18)][7] > 4.8
+
+    # Sensitivity check relaxing DM_host,src ceiling to 324 pc cm^-3 (previous submission value)
+    min_z_cons = 1.0e9
+    for s_val in [0.5, 0.4, 0.3]:
+        for t_max in [6.18, 12.36]:
+            for logM in np.linspace(3.5, 5.0, 31):
+                M = (10.0 ** logM) * M_SUN
+                r_s = 2.0 * G_NEWTON * M / C_LIGHT ** 2
+                L_Edd = 4.0 * np.pi * G_NEWTON * M * M_P * C_LIGHT / SIGMA_T
+                Mdot_Edd = L_Edd / (0.1 * C_LIGHT ** 2)
+                r_FRB = (G_NEWTON * M * (t_max * YR_S) ** 2) ** (1.0 / 3.0)
+                r_B = 2.0 * G_NEWTON * M / (1.2e6) ** 2
+                r_out = max(min(r_B, 10.0 * PC_CM), 2.0 * r_FRB)
+                for alpha_v in [0.1, 0.2, 0.3, 0.5]:
+                    for beta_p in [1.0, 3.0, 10.0]:
+                        for eta_B in [0.1, 0.3, 1.0]:
+                            pref = K_RM_CGS * 1.0e4 * eta_B * (r_FRB / (r_in_rs * r_s)) ** (1.5 * s_val) / (
+                                4.0 * np.pi * mu_e * M_P * alpha_v ** 1.5 * beta_p ** 0.5
+                                * (2.0 * G_NEWTON * M) ** 0.25 * r_FRB ** 1.75 * (1.75 - 1.5 * s_val)
+                            )
+                            Mdot_in = (RM_SRC_2016 / pref) ** (2.0 / 3.0)
+                            eta_05 = xie_yuan_eta(Mdot_in / Mdot_Edd, delta_e=0.5)
+                            if eta_05 is None:
+                                continue
+                            if abs(s_val - 0.5) < 1e-6:
+                                dm_cm = (Mdot_in * (r_in_rs * r_s) ** (-0.5) / (
+                                    4.0 * np.pi * mu_e * M_P * alpha_v * np.sqrt(2.0 * G_NEWTON * M)
+                                )) * np.log(r_out / r_FRB)
+                            else:
+                                dm_cm = (Mdot_in * (r_in_rs * r_s) ** (-s_val) / (
+                                    4.0 * np.pi * mu_e * M_P * alpha_v * np.sqrt(2.0 * G_NEWTON * M)
+                                )) * (r_FRB ** (s_val - 0.5) - r_out ** (s_val - 0.5)) / (0.5 - s_val)
+                            DM_src = dm_cm / PC_CM
+                            if not (DDM_SRC_5YR <= DM_src <= DM_HOST_SRC_CONS):
+                                continue
+                            L_X_10 = eta_05 * (Mdot_in * C_LIGHT ** 2) / 10.0
+                            zw_pub = (log_LR - (0.74 * np.log10(L_X_10) + 0.09 * logM + 8.35)) / 0.37
+                            zw_v1 = (log_LR - (0.82 * np.log10(L_X_10) + 0.07 * logM + 5.24)) / 0.34
+                            zw_low = (log_LR - (0.44 * np.log10(L_X_10) + 0.34 * logM + 18.60)) / 0.36
+                            zm = (log_LR - (0.60 * np.log10(L_X_10) + 0.78 * logM + 7.33)) / 0.88
+                            zg = (8.55 + 1.09 * (log_LR - 38.0) - 0.59 * (np.log10(L_X_10) - 40.0) - logM) / sig_g19
+                            min_z_cons = min(min_z_cons, zw_pub, zw_v1, zw_low, zm, zg)
+    print(f"     Sensitivity check (DM_host,src <= {DM_HOST_SRC_CONS:.1f}, s>=0.3): global min_z across all 5 FPs = {min_z_cons:.2f}sigma")
+    assert min_z_cons > 4.6
 
     print("\nALL ASSERTIONS PASSED SUCCESSFULLY.")
 

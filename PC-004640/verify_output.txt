@@ -1,5 +1,5 @@
 ==============================================================================
-PC-4640 VERIFICATION SUITE: Superspace HS Self-Consistent Single-Particle FT
+PC-004640 VERIFICATION SUITE: Superspace HS Self-Consistent Single-Particle FT
 ==============================================================================
 
 [CHECK 1] Ideal-gas limit, short-time sum rules, equilibrium FDR & single-counting
@@ -11,7 +11,7 @@ PC-4640 VERIFICATION SUITE: Superspace HS Self-Consistent Single-Particle FT
   1c. Short-time sum rules (T=0.2, dt0=1e-5): dDelta/dt(0+)=1.999924 (exact 2.0, rel=3.80e-05), max rel err dg/dt(k,0+)=-D0*k^2: 4.68e-04
   1d. Independent response-Dyson vs FDT check (z=2, 5, 10): max relative discrepancy = 2.65e-05
 
-[CHECK 2] 3D GCM phase diagram & exact dynamical plateau == static m->1 replica overlap
+[CHECK 2] 3D GCM phase diagram & dynamical plateau == static m->1 replica overlap
     rho           T_d         A_c   r_cage    lambda        a        b    gamma sig2_slow   |ld-lr|
    0.01  1.629591e-02 8.99005e-02  0.73444  0.617138  0.35853  0.78178  2.03417    16.175  1.11e-16
    0.02  1.779734e-02 7.26669e-02  0.66030  0.591684  0.36718  0.82689  1.96641    17.338  1.11e-16
@@ -26,18 +26,25 @@ PC-4640 VERIFICATION SUITE: Superspace HS Self-Consistent Single-Particle FT
   Arrest match T/T_d=0.80: Delta_dyn=1.7610427111e-03 vs 2A_rep=1.7610427111e-03 (rel=6.96e-13), max|df_s|=2.41e-13, max|dg|=2.41e-13, f(k=2)=7.77e-05 << f_s(k=2)=0.9967
   Arrest match T/T_d=0.50: Delta_dyn=8.6128874019e-04 vs 2A_rep=8.6128874019e-04 (rel=4.47e-13), max|df_s|=1.08e-13, max|dg|=1.08e-13, f(k=2)=9.93e-05 << f_s(k=2)=0.9984
 
-[CHECK 3] Exact dynamic == static critical exponent parameter lambda (a, b, gamma)
+[CHECK 3] Dynamic == static critical exponent parameter lambda (a, b, gamma)
   3a. Replica matrix m=6: w1 rel_err=1.86e-05, w2(m) rel_err=9.39e-06
   3a. Replica matrix m=7: w1 rel_err=1.08e-05, w2(m) rel_err=3.81e-06
   3a. Replica matrix m=8: w1 rel_err=2.70e-06, w2(m) rel_err=2.85e-05
   3b. Real-time T=T_d decay (1e8->1e10): a_meas=0.372698 (exact 0.372768), lam_meas=0.574790 (exact 0.574572)
   3c. Critical divergence (eps=3e-5->1e-5): gamma(tau)=1.92459, gamma(D_eff)=1.92459 (exact 1.92418)
 
-[CHECK 4] Head-to-head comparison on 3D GCM (rho=2.0) with identical RPA S(k)
-  Published MD (1105.5776):       T_c = 2.68e-06, r_cage ~ 0.14
-  Gamma_SC-1p^Gauss (ours, RPA):  T_d = 1.3998e-06, r_cage = 0.1053, G_s(r,t) > 0 strictly
-  Standard MCT (identical RPA):   T_c = 1.0270e-10, fs(k_max)=4.25e-10, NEGATIVE tail min(G_s)/max(G_s) = -0.0270 at r=0.0836
-  Ad-hoc Gauss-Vineyard (RPA):    T_c = 4.5103e-02 (misses high-density reentrant drop)
+[CHECK 4] 3D GCM benchmark (rho=2.0): RPA S(k) vs HNC S(k) vs published simulated S(k)
+  4a. Static S(k) at rho=2.0, T=2.93e-6 (HNC oz_err=1.30e-11, hnc_err=5.82e-11):
+      HNC: S_max=4.4357 at k=8.128, S(8.4)=3.0205, g_max=2.0390, S(2.0)=7.107e-07
+      RPA: monotonic (no peak), S(8.4)=0.9331, S(2.0)=7.107e-07 (low-k agrees with HNC)
+      At T=2.68e-6: S_HNC_max=4.5496 at k=8.128, S_RPA(8.4)=0.9273, S_HNC(2.0)=6.500e-07 vs S_RPA(2.0)=6.500e-07
+  4b. Transition temperatures at rho=2.0 (explicitly separated by static S(k) input):
+      Published MD simulation (1105.5776):          T_c = 2.68e-06, r_cage ~ 0.14
+      Published MCT on simulated S(k) (1105.5776):  T_c = 3.17e-06 (closest to MD; weak non-Gauss shoulder)
+      Gamma_SC-1p^Gauss (ours, self-consist RPA):   T_d = 1.3998e-06, r_cage = 0.1053, G_s(r,t) > 0 strictly
+      Standard 3D MCT on HNC S(k) (dk=0.20):        T_c = 6.2315e-07 (dk=0.16 in (6.20e-7, 6.38e-7)), fs(80)=3.10e-08, NEG tail min/max=-0.0051 at r=0.2748
+      Standard 3D MCT on RPA S(k):                  T_c = 1.0270e-10, fs(160)=4.25e-10, NEG tail min/max=-0.0270 at r=0.0836
+      Ad-hoc Gauss-Vineyard (1003.5472 Eq. 6):      T_c(RPA) = 4.5103e-02, T_c(HNC) = 4.4702e-02
 
 [CHECK 5] Dimensional scaling of Gamma_SC-1p^Gauss (GCM, rho=2.0, d=2..100)
   d=  2: T_d=6.10976e-07, A_c=1.53485e-03, d*A_c=0.00307, lam=0.580387, sig2_slow=352.45
@@ -49,16 +56,49 @@ PC-4640 VERIFICATION SUITE: Superspace HS Self-Consistent Single-Particle FT
   d= 60: T_d=1.47348e-05, A_c=1.42197e-03, d*A_c=0.08532, lam=0.551350, sig2_slow=307.58
   d=100: T_d=7.65021e-06, A_c=9.84723e-04, d*A_c=0.09847, lam=0.550595, sig2_slow=488.39
 
-[CHECK 6] Finite-d rounding & transient plateau in full non-Gaussian Gamma_SC-1p
-  6a. 1D Exact Bloch-Floquet (rho=0.05, T=0.98*T_d, sig2_slow=10.711):
-      Bloch eigenvalue vs exact Lifson-Jackson D_LJ rel_err = 3.72e-05
-      Transient plateau at t=10 (k=3.04): F_s^NG=0.2139 (rep=0.2158), decays to 0.0102 at t=1e7
-      Collective Eq.(III) Laplace (k=3.04): phi(z=0.1)=0.1919 (rep=0.1836) -> phi(z=1e-7)=0.0104
-  6b. 3D Palm-measure Brownian dynamics (rho=0.01, T=0.98*T_d, sig2_slow=18.719):
-      Stationarity: <bU(0)>=-18.40, <bU(40)>=-18.54 (exact -18.72)
-      Transient plateau (t=0.40): MSD/3=0.1485 (2*A_rep=0.1357), Fs(k=3)=0.5438 (rep=0.5430), Fs(k=4)=0.3598 (rep=0.3377)
-      Hopping escape (t=40.0): MSD/3=0.5141 (3.8x cage), alpha_2=7.43, D_eff/D0=3.395e-03 >> KV bound 7.420e-09
+[CHECK 6] Finite-d rounding & non-Gaussian transient-plateau audit (full Gamma_SC-1p)
+  6a. 1D Fully Self-Consistent Time-Dependent Non-Gaussian GLE (rho=0.05, Markovian embedding + Eq. III):
+      [Deep cage T=0.50*T_d, sig2_slow=32.49]: <bU_end>=-36.37 (exact -36.05)
+        2*A_rep=0.05273, 2/K_Palm=0.04789, 2*A_Jensen=0.05220
+        MSD(t=1, 5, 10) = 0.05974, 0.06827, 0.05920 (flat plateau; ~10% anharmonic shift above 2A_rep)
+        k=1.375: Fs(1,5,10)=0.9453,0.9423,0.9481 (Gauss rep 0.9514) | phi(1,5,10)=0.8209,0.8125,0.8288 (Eq.III from Fs(5)=0.8126, Gauss rep 0.8385)
+        k=2.125: Fs(1,5,10)=0.8749,0.8723,0.8857 (Gauss rep 0.8878) | phi(1,5,10)=0.7416,0.7369,0.7608 (Eq.III from Fs(5)=0.7372, Gauss rep 0.7646)
+        k=3.125: Fs(1,5,10)=0.7513,0.7496,0.7785 (Gauss rep 0.7730) | phi(1,5,10)=0.6853,0.6836,0.7174 (Eq.III from Fs(5)=0.6835, Gauss rep 0.7107)
+      [Near-T_d crossover T=0.98*T_d, sig2_slow=10.71]: <bU_end>=-15.01 (exact -14.89)
+        2*A_rep=0.33124, 2/K_Palm=0.22539, 2*A_Jensen=0.29295
+        MSD(t=1, 5, 10) = 0.24367, 0.31564, 0.38993 (NO flat plateau: continuous growth)
+        k=1.375: Fs(1,5,10)=0.8042,0.7706,0.7424 (Gauss rep 0.7312) | phi(1,5,10)=0.6249,0.5797,0.5391 (Gauss rep 0.5300)
+        k=2.125: Fs(1,5,10)=0.6120,0.5752,0.5451 (Gauss rep 0.4734) | phi(1,5,10)=0.4712,0.4365,0.4071 (Gauss rep 0.3416)
+        k=3.125: Fs(1,5,10)=0.3767,0.3395,0.3123 (Gauss rep 0.1984) | phi(1,5,10)=0.3339,0.2990,0.2740 (Gauss rep 0.1713)
+  6b. 1D Exact Bloch-Floquet Spectral Check (finite-box L=32 ergodicity & Lifson-Jackson bound, NOT Palm plateau):
+      Bloch eigenvalue vs exact Lifson-Jackson D_LJ rel_err = 1.61e-05, mean D_LJ = 4.493e-03 > e^(-sig2)=2.233e-05
+      k=1.28: Fs(t=1, 10, 100, 1e7) = 0.6784, 0.5802, 0.5176 -> 0.0377 (ergodic decay)
+      k=2.06: Fs(t=1, 10, 100, 1e7) = 0.4331, 0.3957, 0.3602 -> 0.0264 (ergodic decay)
+      k=3.04: Fs(t=1, 10, 100, 1e7) = 0.2184, 0.2039, 0.1823 -> 0.0128 (ergodic decay)
+  6c. 3D Exact Palm-Measure Static-Bath Proxy (Gaussian-replica W_slow; full 3D SC bath remains open):
+      [Deep cage rho=2.0, T=0.95*T_d, sig2=135.42]: <bU(0)>=-134.58, <bU(end)>=-134.68 (exact -135.42)
+        2*A_rep=2.65674e-03, 2/K_Palm=2.54680e-03, 2*A_Jensen=2.65044e-03 (ratio A_J/A_rep=0.9976)
+        k_probes=[ 8.23 16.46 24.69 32.92], Gauss rep Fs=[0.9139 0.6977 0.4449 0.2369]
+        t= 0.005: MSD/3=2.65206e-03 (ratio 0.998), alpha2=-0.00, Fs=[0.9141 0.698  0.4455 0.2391]
+        t= 0.020: MSD/3=3.10661e-03 (ratio 1.169), alpha2=-0.00, Fs=[0.9001 0.6562 0.387  0.1839]
+        t= 0.050: MSD/3=2.88545e-03 (ratio 1.086), alpha2=+0.05, Fs=[0.9071 0.6792 0.4254 0.2303]
+        t= 0.100: MSD/3=2.75610e-03 (ratio 1.037), alpha2=+0.07, Fs=[0.9112 0.6923 0.4455 0.2513]
+      [Deep cage rho=0.01, T=0.50*T_d, sig2=64.35]: <bU(0)>=-63.77, <bU(end)>=-63.83 (exact -64.35)
+        2*A_rep=2.47079e-02, 2/K_Palm=2.28491e-02, 2*A_Jensen=2.45229e-02 (ratio A_J/A_rep=0.9925)
+        k_probes=[ 2.7  5.4  8.1 10.8], Gauss rep Fs=[0.9139 0.6977 0.4449 0.2369]
+        t= 0.100: MSD/3=2.88082e-02 (ratio 1.166), alpha2=+0.18, Fs=[0.9013 0.6674 0.4182 0.2296]
+        t= 0.500: MSD/3=2.83708e-02 (ratio 1.148), alpha2=+0.15, Fs=[0.9025 0.6677 0.4067 0.1983]
+        t= 1.000: MSD/3=2.95266e-02 (ratio 1.195), alpha2=+0.07, Fs=[0.8984 0.6546 0.3921 0.1958]
+        t= 2.000: MSD/3=3.03171e-02 (ratio 1.227), alpha2=+0.06, Fs=[0.8958 0.6476 0.3862 0.1996]
+      [Activated escape rho=0.01, T=0.98*T_d, sig2=18.72]: <bU(0)>=-18.40, <bU(end)>=-18.56 (exact -18.72)
+        2*A_rep=1.35704e-01, 2/K_Palm=9.59113e-02, 2*A_Jensen=1.20952e-01 (ratio A_J/A_rep=0.8913)
+        k_probes=[1.15 2.3  3.46 4.61], Gauss rep Fs=[0.9139 0.6977 0.4449 0.2369]
+        t= 0.400: MSD/3=1.55992e-01 (ratio 1.149), alpha2=+0.44, Fs=[0.9038 0.6836 0.454  0.2695]
+        t= 2.000: MSD/3=1.90302e-01 (ratio 1.402), alpha2=+1.32, Fs=[0.8896 0.6677 0.4437 0.2683]
+        t=10.000: MSD/3=3.51190e-01 (ratio 2.588), alpha2=+3.84, Fs=[0.8492 0.6272 0.4    0.2253]
+        t=40.000: MSD/3=4.92519e-01 (ratio 3.629), alpha2=+5.99, Fs=[0.8402 0.6333 0.4192 0.2434]
+      Activated escape check (rho=0.01, T=0.98*T_d): MSD/3 grows 0.1560 (t=0.4) -> 0.3512 (t=10) -> 0.4925 (t=40), D_eff/D0=2.355e-03 >> KV bound 7.419e-09
 
 ==============================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 27.34s!
+ALL CHECKS PASSED SUCCESSFULLY in 141.94s!
 ==============================================================================

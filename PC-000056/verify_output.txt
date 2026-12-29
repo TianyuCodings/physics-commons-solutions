@@ -1,155 +1,203 @@
-==============================================================================
-PC-000056 VERIFICATION SUITE
-==============================================================================
+================================================================================
+PC-000056 VERIFICATION SUITE (REVISED)
+================================================================================
 
-[MODULE 1] EXACT RITZ COMBINATION & OPEN-SHELL HUND'S CASE (a) INVERSION
-------------------------------------------------------------------------------
+[MODULE 1] RITZ COMBINATION, HUND'S CASE (a) INVERSION & He-HF+/HFHe+ AUDIT
+--------------------------------------------------------------------------------
 6196 Sigma->Sigma check: B''=2.067, B'=1.833 cm^-1, T*=5.95 K, T_rot(I+/I0=0.15)=2.30 K < T_CMB=2.7255 K
 
-Model-independent Ritz ground-state rotational splitting (ANY Delta_Omega=+1, ANY J0):
+Ritz ground-state rotational splitting (any Hund's case (a) Delta_Omega=+1):
   DIB 6196: |dQ| = 7.80 +/- 0.10 cm^-1  |  nu_rot = 233.84 +/- 3.00 GHz  |  dE/k_B = 11.222 +/- 0.144 K
   DIB 6623: |dQ| = 6.70 +/- 0.20 cm^-1  |  nu_rot = 200.86 +/- 6.00 GHz  |  dE/k_B = 9.640 +/- 0.288 K
   DIB 6440: |dQ| = 6.90 +/- 0.20 cm^-1  |  nu_rot = 206.86 +/- 6.00 GHz  |  dE/k_B = 9.928 +/- 0.288 K
 
-Exact Hund's case (a) Delta_Omega=+1 inversion for 6196 A (all J0):
-    J0         Transition       B" (cm^-1)       B' (cm^-1)  S_Q/S_R  S_R1/S_R0  T_rot (K)
-   0.0             1Sigma -> 1Pi   3.900+/-0.050   2.750+/-0.035   1.0000     1.5000      4.874
-   0.5     2Pi_1/2 -> 2Delta_3/2   2.600+/-0.033   2.200+/-0.028   0.6667     1.2000      5.397
-   1.0 1Pi -> 1Delta (EDIBLES X)   1.950+/-0.025   1.833+/-0.024   0.5000     1.1111      5.604
-   1.5     2Pi_3/2 -> 2Delta_5/2   1.560+/-0.020   1.571+/-0.020   0.4000     1.0714      5.708
-   2.0            1Delta -> 1Phi   1.300+/-0.017   1.375+/-0.018   0.3333     1.0500      5.767
-  Inf               High-J limit             -> 0             -> 0   0.0000     1.0000      5.916
+Hund's case (a) Delta_Omega=+1 rigid-rotor inversion for 6196 A:
+    J0                 Transition       B" (cm^-1)       B' (cm^-1)  S_Q/S_R  S_R1/S_R0  T_rot (K)
+   0.0              1Sigma -> 1Pi   3.900+/-0.050   2.750+/-0.035   1.0000     1.5000      4.874
+   0.5      2Pi_1/2 -> 2Delta_3/2   2.600+/-0.033   2.200+/-0.028   0.6667     1.2000      5.397
+   1.0  1Pi -> 1Delta (EDIBLES X)   1.950+/-0.025   1.833+/-0.024   0.5000     1.1111      5.604
+   1.5      2Pi_3/2 -> 2Delta_5/2   1.560+/-0.020   1.571+/-0.020   0.4000     1.0714      5.708
+   2.0             1Delta -> 1Phi   1.300+/-0.017   1.375+/-0.018   0.3333     1.0500      5.767
+  Inf                High-J limit             -> 0             -> 0   0.0000     1.0000      5.916
 
-Exact Hill-Van Vleck 2Pi audit of HFHe+ (B''_CCSD(T) = 1.94 cm^-1):
-  A = -293.00 cm^-1 (Y= -151.0): dE(5/2-3/2)=9.637 cm^-1 (offset 18.4 sigma from 7.8), SO gap=297.0 cm^-1 (427 K), B''_inv=1.5683 cm^-1
-  A = -270.00 cm^-1 (Y= -139.2): dE(5/2-3/2)=9.631 cm^-1 (offset 18.3 sigma from 7.8), SO gap=274.0 cm^-1 (394 K), B''_inv=1.5690 cm^-1
-  A =   -0.45 cm^-1 (Y=   -0.2): dE(5/2-3/2)=7.798 cm^-1 (offset 0.0 sigma from 7.8), SO gap=8.0 cm^-1 (12 K), B''_inv=1.9404 cm^-1
-  Boltzmann pop of 2Pi_1/2 (dE=293 cm^-1): 5.72e-32 at 5.86 K, 2.42e-03 at 70 K
+Published He-HF+ coupled-diabatic rovibronic benchmark (Dhont+ 2004, doi:10.1063/1.1629672):
+  Global minimum (linear He-H-F+): B_end(R_e)=1.0073, B_e(linear)=0.9527 cm^-1
+  Full rovibronic 2Pi_3/2(0,0): B_0=0.9057 cm^-1 (-4.94% vs B_e, -10.09% vs B_end)
+  Table III spacing E(5/2)-E(3/2)=4.5273 cm^-1 (far below 7.80 cm^-1); SO gap=265.55 cm^-1 (382.1 K)
+  Vibrational excitations: v_s=1 B=0.8328, v_s=2 B=0.7832 cm^-1 (-17.79% vs B_e)
+
+Hill-Van Vleck 2Pi audit of one candidate (HFHe+, EDIBLES X B''_CCSD(T) = 1.94 cm^-1):
+  A=-293.14 cm^-1 (Y= -151.1): dE(5/2-3/2)=9.637 cm^-1, B''_inv=1.5683 cm^-1, SO=297.1 cm^-1 (427 K)
+    Significance: 18.37 sigma (CONDITIONAL: rigid rotor, obs err only) | 3.76 sigma (5% B'' model unc.) | 1.91 sigma (10% B'' model unc.)
+  A=-270.00 cm^-1 (Y= -139.2): dE(5/2-3/2)=9.631 cm^-1, B''_inv=1.5690 cm^-1, SO=274.0 cm^-1 (394 K)
+    Significance: 18.31 sigma (CONDITIONAL: rigid rotor, obs err only) | 3.75 sigma (5% B'' model unc.) | 1.90 sigma (10% B'' model unc.)
+  A=  -0.45 cm^-1 (Y=   -0.2): dE(5/2-3/2)=7.798 cm^-1, B''_inv=1.9404 cm^-1, SO=8.0 cm^-1 (12 K)
+  Boltzmann pop of 2Pi_1/2 (dE=293.14 cm^-1): 5.53e-32 at 5.86 K, 2.42e-03 at 70 K
   DIB 6623 Sigma->Pi check: B''=3.350 (lit 3.36), B'=2.375 (lit 2.38)
   DIB 6440 Sigma->Pi check: B''=3.450 (lit 3.47), B'=2.575 (lit 2.57)
 
 [MODULE 2] MULTI-LEVEL RADIATIVE-COLLISIONAL-CHEMICAL EQUILIBRIUM (201-234 GHz)
-------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
 Benchmark Einstein A_10: CN=1.192e-05, CO=7.191e-08, HCN=2.407e-05, HCO+=4.187e-05, CS=1.749e-06 s^-1
-Scaled electron critical density n_c(e-) (independent of mu!):
-  233.8 GHz (6196): ion=81.1 cm^-3 (20 K), 151.7 cm^-3 (70 K); neutral (CN-scaled)=343.7 cm^-3 (70 K)
+Scaled electron critical density n_c(e-) (independent of mu):
+  233.8 GHz (6196): ion=81.1 cm^-3 (20 K), 151.7 cm^-3 (70 K); neutral=343.7 cm^-3 (70 K)
   200.9 GHz (6623): ion=96.2 cm^-3 (70 K)
 
-Direct shared-sightline confrontation: CN (Ritchey+ 2011 T9) vs 6196 (EDIBLES X T3):
-  HD 24398 (zeta Per)   : CN T01=2.723+/-0.031 K, CN T12(227 GHz)=2.931+/-0.411 K | 6196(234 GHz)=5.86+/-0.13 K (24.1 sig > CMB, 6.8 sig > CN T12)
-  HD 149757 (zeta Oph)  : CN T01=2.702+/-0.042 K                       | 6196(234 GHz)=5.27+/-0.23 K (11.1 sig > CMB)
-  HD 170740             : CN T01=2.672+/-0.011 K, CN T12(227 GHz)=2.989+/-0.123 K | 6196(234 GHz)=5.24+/-0.07 K (35.9 sig > CMB, 15.9 sig > CN T12)
+Shared-sightline comparison: CN (Ritchey+ 2011 T9) vs 6196 (EDIBLES X T3):
+  HD 24398 (zeta Per)   : CN T01=2.723+/-0.031 K, CN T12=2.931+/-0.411 K | 6196=5.86+/-0.13 K (24.1 sig > CMB, 6.8 sig > CN T12)
+  HD 149757 (zeta Oph)  : CN T01=2.702+/-0.042 K                       | 6196=5.27+/-0.23 K (11.1 sig > CMB)
+  HD 170740             : CN T01=2.672+/-0.011 K, CN T12=2.989+/-0.123 K | 6196=5.24+/-0.07 K (35.9 sig > CMB, 15.9 sig > CN T12)
 
-Solver validation on diffuse ISM diatomics:
-  CN (113.5 GHz, mu=1.45 D, n_H=100, n_e=0.02): predicted T_01 = 2.7301 K (obs ~2.70-2.75 K)
-  CO (115.3 GHz, mu=0.11 D, n_H=200, T=70 K):   predicted T_01 = 4.427 K (obs ~4 K in zeta Oph)
+Solver validation: CN T_01=2.7301 K (obs ~2.70-2.75 K), CO T_01=4.427 K (obs ~4 K)
 
-Exact collisional dipole window [mu_min(T<=7K), mu_max(T>=5.24K)] for 6196 A (233.8 GHz):
+Model-dependent collisional dipole windows [mu_min(T<=7K), mu_max(T>=5.24K)] for 6196 A:
   Standard diffuse neutral (n_H=100, n_e=0.02, T=70K, k=1e-10):
-    mu in [0.0363, 0.0511] D  |  at mu=1.5 D: T_rot = 2.7326 K
-  Dense diffuse ion (n_H=100, n_e=0.02, T=70K, k=3.5e-10 [HCO+]):
-    mu in [0.0679, 0.0956] D  |  at mu=1.5 D: T_rot = 2.7479 K
+    ALLOWED weakly polar window mu in [0.0363, 0.0511] D | T_rot(1.5 D)=2.7326 K
+  Diffuse ion (n_H=100, n_e=0.02, T=70K, k=3.5e-10 [HCO+]):
+    ALLOWED weakly polar window mu in [0.0679, 0.0956] D | T_rot(1.5 D)=2.7479 K
   Langevin ceiling ion (n_H=100, n_e=0.05, T=70K, k=1.5e-9):
-    mu in [0.1406, 0.1979] D  |  at mu=1.5 D: T_rot = 2.8114 K
-  CH+ hot gas (Bhatt+25/Godard+23: n_H=10, n_e=0.002, T=3000K, k=1.5e-9):
-    mu in [0.0513, 0.0715] D  |  at mu=1.5 D: T_rot = 2.7355 K
-  Extreme dense cloud (n_H=1000, n_e=0.1, T=70K, k=1.5e-9):
-    mu in [0.4447, 0.6267] D  |  at mu=1.5 D: T_rot = 3.3667 K
-  DIB 6623 A (200.9 GHz, Sigma->Pi, T_rot=6.09 K) Langevin ceiling ion (n_H=100): mu_max = 0.1785 D  |  at mu=1.5 D: T_rot = 2.8105 K
+    ALLOWED weakly polar window mu in [0.1406, 0.1979] D | T_rot(1.5 D)=2.8114 K
+  CH+ hot gas (n_H=10, n_e=0.002, T=3000K, k=1.5e-9):
+    ALLOWED weakly polar window mu in [0.0513, 0.0715] D | T_rot(1.5 D)=2.7355 K
+  Dense translucent cloud (n_H=1000, n_e=0.1, T=70K, k=1.5e-9):
+    ALLOWED weakly polar window mu in [0.4447, 0.6267] D | T_rot(1.5 D)=3.3667 K
+  DIB 6623 A (200.9 GHz, T_rot=6.09 K) Langevin ion (n_H=100): mu_max=0.1785 D | T(1.5D)=2.8105 K
 
-Optical ISRF pumping check at 6196 A (u_lambda=1e-16 erg cm^-3 A^-1):
-  R_opt(f=1)    = 3.178e-07 s^-1 vs A_21(1.5 D) = 1.005e-04 s^-1 (ratio = 3.16e-03) => T_rot(mu=1.5 D, f=1) = 2.7805 K
-  R_opt(f=0.01) = 3.178e-09 s^-1 (ratio = 3.16e-05)
+Optical ISRF pumping (6196 A): R_opt(f=1)=3.178e-07 s^-1, ratio/A_21(1.5D)=3.16e-03, T_rot=2.7805 K
 
-Exact Chemical Formation-Pumping Wall (6196 A, 233.8 GHz, T_rot = 5.50 K):
-  mu=0.5 D: A_21=1.12e-05 s^-1 | Gamma_min(ana)=1.77e-06 (num 100K=2.38e-06, 1000K=2.18e-06) | tau_max=157.2 hr | Ndot_min(f=0.1)=2.46e+06
-  mu=1.0 D: A_21=4.46e-05 s^-1 | Gamma_min(ana)=7.07e-06 (num 100K=9.58e-06, 1000K=8.76e-06) | tau_max=39.3 hr | Ndot_min(f=0.1)=9.86e+06
-  mu=1.5 D: A_21=1.00e-04 s^-1 | Gamma_min(ana)=1.59e-05 (num 100K=2.16e-05, 1000K=1.97e-05) | tau_max=17.5 hr | Ndot_min(f=0.1)=2.22e+07
-  mu=2.0 D: A_21=1.79e-04 s^-1 | Gamma_min(ana)=2.83e-05 (num 100K=3.84e-05, 1000K=3.51e-05) | tau_max=9.8 hr | Ndot_min(f=0.1)=3.94e+07
-  mu=3.0 D: A_21=4.02e-04 s^-1 | Gamma_min(ana)=6.36e-05 (num 100K=8.64e-05, 1000K=7.90e-05) | tau_max=4.4 hr | Ndot_min(f=0.1)=8.87e+07
-  HF + He+ -> HFHe+ max column formation rate = 2.91e-01 cm^-2 s^-1 mag^-1 vs required 2.22e+06 (f=1) => deficit = 7.61e+06x!
+Chemical formation-pumping bound (6196 A, 233.8 GHz, T_rot = 5.50 K):
+  mu=0.5 D: Gamma_min=1.77e-06 s^-1 (num 100K=2.38e-06, 1000K=2.18e-06) | tau_max=157.2 hr
+  mu=1.0 D: Gamma_min=7.07e-06 s^-1 (num 100K=9.58e-06, 1000K=8.76e-06) | tau_max=39.3 hr
+  mu=1.5 D: Gamma_min=1.59e-05 s^-1 (num 100K=2.16e-05, 1000K=1.97e-05) | tau_max=17.5 hr
+  mu=2.0 D: Gamma_min=2.83e-05 s^-1 (num 100K=3.84e-05, 1000K=3.51e-05) | tau_max=9.8 hr
+  mu=3.0 D: Gamma_min=6.36e-05 s^-1 (num 100K=8.64e-05, 1000K=7.90e-05) | tau_max=4.4 hr
+  HF + He+ -> HFHe+ max rate=2.91e-01 vs required 2.22e+06 f^-1 => deficit=7.61e+06 f^-1
 
-[MODULE 3] 12-SIGHTLINE CROSS-SURVEY FALSIFICATION & 6196 A ROTATIONAL-CONTOUR BOUND
-------------------------------------------------------------------------------
-Benchmark check (Bhatt+ 2025 Fig. 7): r(sigma_6614, b_CH+) = +0.680 (p=0.0149, lit +0.66)
-b_6196 = sqrt(2)*sigma_6196 range: [9.16, 13.94] km/s
-b_6196 / b(CH+) range: [2.01, 6.64], mean = 3.92
-sigma_6196 / sigma_6614 range: [1.54, 3.44], mean = 2.33
+[MODULE 3] CH+-DOPPLER TEST, KAZMIERCZAK+ (2009/2010) & CONDITIONAL 6196 SIZE ESTIMATES
+--------------------------------------------------------------------------------
+Benchmark (Bhatt+ 2025 Fig. 7): r(sigma_6614, b_CH+) = +0.680 (p=0.0149, lit +0.66)
+b_6196/b(CH+) = [2.01, 6.64] (mean 3.92); sigma_6196/sigma_6614 = [1.54, 3.44] (mean 2.33)
   Pure thermal T_kin for HFHe+ (24 amu) : [1.21, 2.81] x 10^5 K
-  Pure thermal T_kin for NO2+ (30 amu)  : [1.52, 3.51] x 10^5 K
+  Pure thermal T_kin for NO^2+ (30 amu) : [1.52, 3.51] x 10^5 K
   Pure thermal T_kin for CrH+ (53 amu)  : [2.68, 6.20] x 10^5 K
+Deconvolved 6196 A width: sigma_rot=[0.3169, 0.5201] cm^-1 (median 0.3767), FWHM_rot=[0.746, 1.225] cm^-1
+  Implied T_max/T_min = 2.69 (CH+ deconv) | 3.57 (6614 deconv)
 
-Deconvolved 6196 A rotational Gaussian width (removing CH+ b/sqrt(2) & R=100k):
-  sigma_rot = [5.89, 9.66] km/s = [0.3169, 0.5201] cm^-1 (FWHM_rot = [0.746, 1.225] cm^-1)
-  Implied T_max/T_min (6196) = 2.69 (CH+ deconv) | 3.57 (6614 deconv)
-
-Cross-survey correlation matrix (12 identical EDIBLES single-cloud sightlines):
-  sigma_6196 vs sigma_6614              : r=-0.631 (p=0.0277), rho=-0.673 (p=0.0166) | MC r=-0.603 [-0.710,-0.472], P(sign)=100.0%
-  sigma_6196 vs b(CH+)                  : r=-0.379 (p=0.2243), rho=-0.550 (p=0.0638) | MC r=-0.376 [-0.423,-0.328], P(sign)=100.0%
-  sigma_6196 vs T_rot(6614)             : r=+0.629 (p=0.0283), rho=+0.569 (p=0.0535) | MC r=+0.268 [-0.065,+0.543], P(sign)=79.1%
-  sigma_6196 vs dnu_PR(5797)            : r=+0.650 (p=0.0221), rho=+0.543 (p=0.0682) | MC r=+0.475 [+0.279,+0.645], P(sign)=98.9%
-  sigma_6196 vs dnu_PR(6379)            : r=+0.554 (p=0.0614), rho=+0.441 (p=0.1513) | MC r=+0.485 [+0.303,+0.638], P(sign)=99.4%
-  sigma_rot(6196) vs dnu_PR(5797)       : r=+0.737 (p=0.0063), rho=+0.750 (p=0.0050) | MC r=+0.538 [+0.348,+0.699], P(sign)=99.4%
-  sigma_rot(6196) vs T_rot(6614)        : r=+0.643 (p=0.0241), rho=+0.636 (p=0.0262) | MC r=+0.271 [-0.066,+0.546], P(sign)=79.0%
-  sigma_rot(6196) vs dnu_PR(6379)       : r=+0.518 (p=0.0848), rho=+0.402 (p=0.1950) | MC r=+0.452 [+0.265,+0.609], P(sign)=99.0%
-  sigma_rot(6196,-s6614) vs dnu_PR(5797): r=+0.673 (p=0.0164), rho=+0.662 (p=0.0190) | MC r=+0.489 [+0.300,+0.656], P(sign)=99.3%
-  sigma_rot(6196,-s6614) vs T_rot(6614) : r=+0.588 (p=0.0443), rho=+0.636 (p=0.0262) | MC r=+0.252 [-0.081,+0.529], P(sign)=77.6%
-  T_rot(6196,side) vs dnu_PR(6379)      : r=-0.585 (p=0.0457), rho=-0.555 (p=0.0612) | MC r=-0.489 [-0.637,-0.321], P(sign)=99.6%
-  T_rot(6196,side) vs dnu_PR(5797)      : r=-0.537 (p=0.0718), rho=-0.582 (p=0.0469) | MC r=-0.379 [-0.581,-0.150], P(sign)=94.6%
-  T_rot(6196,side) vs sigma_6196        : r=-0.564 (p=0.0561), rho=-0.553 (p=0.0620) | MC r=-0.542 [-0.631,-0.442], P(sign)=100.0%
+Cross-survey correlations on 12 identical EDIBLES sightlines (testing CH+-like Doppler broadening):
+  sigma_6196 vs sigma_6614              : r=-0.631 (p=0.0277), rho=-0.673 (p=0.0166) | MC -0.603 [-0.710,-0.472], P=100.0%
+  sigma_6196 vs b(CH+)                  : r=-0.379 (p=0.2243), rho=-0.550 (p=0.0638) | MC -0.376 [-0.423,-0.328], P=100.0%
+  sigma_6196 vs dnu_PR(5797)            : r=+0.650 (p=0.0221), rho=+0.543 (p=0.0682) | MC +0.475 [+0.281,+0.643], P=98.9%
+  sigma_6196 vs T_rot(6614)             : r=+0.629 (p=0.0283), rho=+0.569 (p=0.0535) | MC +0.268 [-0.069,+0.545], P=78.7%
+  sigma_rot(6196) vs dnu_PR(5797)       : r=+0.737 (p=0.0063), rho=+0.750 (p=0.0050) | MC +0.539 [+0.348,+0.701], P=99.5%
+  sigma_rot(6196,-s6614) vs dnu_PR(5797): r=+0.673 (p=0.0164), rho=+0.662 (p=0.0190) | MC +0.490 [+0.304,+0.656], P=99.2%
+  sigma_rot(6196) vs T_rot(6614)        : r=+0.643 (p=0.0241), rho=+0.636 (p=0.0262) | MC +0.271 [-0.066,+0.546], P=79.0%
+  T_rot(6196,side) vs dnu_PR(6379)      : r=-0.585 (p=0.0457), rho=-0.555 (p=0.0612) | MC -0.493 [-0.640,-0.321], P=99.6%
+  T_rot(6196,side) vs dnu_PR(5797)      : r=-0.537 (p=0.0718), rho=-0.582 (p=0.0469) | MC -0.379 [-0.576,-0.159], P=95.0%
+  T_rot(6196,side) vs sigma_6196        : r=-0.564 (p=0.0561), rho=-0.553 (p=0.0620) | MC -0.543 [-0.630,-0.443], P=100.0%
   Sensitivity (HD144470 b_CH+=2.9 Fig.6): r(s6196,bCH+)=-0.349, r(s_rot,5797)=+0.739 (p=0.0060)
 
-Exact synthetic rotational-contour calibration for 6196 A (median sigma_rot = 0.3767 cm^-1, range [0.3169, 0.5201] cm^-1):
-  linear_parallel   : c=1.6611 cm^-1/(cm^-1 K)^0.5 | B*T_med=0.0514 cm^-1 K | B(85K)=0.61e-3, B(20K)=2.57e-3, B_med(T_CMB)=0.0189, B_max(T_CMB)=0.0360 cm^-1
-  linear_perp       : c=1.1745 cm^-1/(cm^-1 K)^0.5 | B*T_med=0.1029 cm^-1 K | B(85K)=1.21e-3, B(20K)=5.14e-3, B_med(T_CMB)=0.0377, B_max(T_CMB)=0.0720 cm^-1
-  spherical_top_pqr : c=1.6549 cm^-1/(cm^-1 K)^0.5 | B*T_med=0.0518 cm^-1 K | B(85K)=0.61e-3, B(20K)=2.59e-3, B_med(T_CMB)=0.0190, B_max(T_CMB)=0.0362 cm^-1
-  oblate_top_perp   : c=0.9806 cm^-1/(cm^-1 K)^0.5 | B*T_med=0.1476 cm^-1 K | B(85K)=1.74e-3, B(20K)=7.38e-3, B_med(T_CMB)=0.0542, B_max(T_CMB)=0.1032 cm^-1
-  Implied 6196 A carrier size: planar PAH (85 K) ~ 61 C atoms (B=1.74e-3 cm^-1); fullerene cage (85 K) ~ 129 C atoms; linear C_n (20 K) ~ 15.9 C atoms
+Literature comparison — Kazmierczak et al. (2009 arXiv:1009.5192; 2010 arXiv:1009.5194):
+  2009 (N=11): FWHM(6196) vs T02(C2) r=+0.805 (p=0.0028), rho=+0.755 (p=0.0073); vs T04 r=+0.573 (p=0.0655)
+  2009 (N=11): FWHM(CH 4300) vs T02(C2) r=-0.185 raw (p=0.5870), -0.726 res-corr (p=0.0114)
+  2010 (N=18): FWHM(6196) vs T04(C2) r=+0.547 (p=0.0187, lit +0.55); T04 median=57.0 K (ratio 3.67)
+  2010 (N=13): FWHM(6196) vs Tkin    r=+0.589 (p=0.0340, lit +0.59); Tkin median=38.0 K (ratio 2.94)
+  2010 (N=18): FWHM(6196) vs FWHM(5797) r=+0.635 (p=0.0047), rho=+0.728 (p=0.0006)
 
-[MODULE 4] ELEMENTAL ABUNDANCE, DEPLETION & STABILITY AUDIT (EDIBLES X TABLES 5 & 8)
-------------------------------------------------------------------------------
-Required (N/N_H)*f: 6196 A = 2.404e-11, 6440 A = 4.007e-12, 6623 A = 2.736e-12
-Jenkins (2009) F_* across 8 EDIBLES X sightlines: [0.76, 1.05], median F_* = 0.86
-  Cr gas-phase abundance: depl = -2.07 dex (median) / -2.35 dex (zeta Oph) => Cr_gas/H = 3.53e-09 / 1.87e-09
-  CrH+ (6623 A): requires 7.8% of ALL gas-phase Cr at f=0.01 (14.6% in zeta Oph)!
-  SrH- (6623 A): solar Sr/H = 6.76e-10 (UNDEPLETED!) => requires 40.5% of ALL solar Sr at f=0.01 BEFORE dust depletion & anion photodetachment!
-  HFHe+ (6196 A): F_gas/H = 1.15e-08 (Snow+07 -0.34 dex) => requires 20.9% of ALL gas-phase F at f=0.01; even at f=1, steady-state [HFHe+]/[HF] <= k_L n(He+)/(alpha_DR n_e) ~ 2e-7 => deficit > 10^4x!
-  Anions (CaH-, KH-, SrH-): NIST EA(CaH)=0.930 eV (lam_th=1333 nm); UMIST RATE22 diatomic REA/PH at n_e=0.02, A_V=1 => [XH-]/[XH] ~ 2.56e-08
-  Deuterides (Table 8, e.g. SrD- for 6196 A): solar Sr*(D/H) = 1.35e-14 vs (N/N_H)*f = 2.40e-11 => deficit 1778x even at f=1, zero depletion!
+Conditional rotational-contour calibration for 6196 A (median sigma_rot=0.3767 cm^-1):
+  linear_parallel   : c=1.6611 | B*T_med=0.0514 cm^-1 K | B_med(T_CMB)=0.0189, B_max(T_CMB)=0.0360 cm^-1
+  linear_perp       : c=1.1745 | B*T_med=0.1029 cm^-1 K | B_med(T_CMB)=0.0377, B_max(T_CMB)=0.0720 cm^-1
+  spherical_top_pqr : c=1.6549 | B*T_med=0.0518 cm^-1 K | B_med(T_CMB)=0.0190, B_max(T_CMB)=0.0362 cm^-1
+  oblate_top_perp   : c=0.9806 | B*T_med=0.1476 cm^-1 K | B_med(T_CMB)=0.0542, B_max(T_CMB)=0.1032 cm^-1
+
+Conditional N_C estimates across geometries and rotational temperatures (NOT a model-independent bound):
+  T_rot (K)  Oblate B(1e-3)  PAH N_C   Sph B(1e-3)   Cage N_C  LinPar B(1e-3)  Lin C_n 
+    20 (cold C2 T02   )     7.380      29.4         2.591      62.4           2.572     15.9
+    38 (Kaz10 med Tkin)     3.884      40.6         1.364      86.0           1.354     19.7
+    57 (Kaz10 med T04 )     2.589      49.7         0.909     105.3           0.902     22.5
+    85 (Bhatt+25 6614 )     1.736      60.7         0.610     128.6           0.605     25.7
+  Full conditional span across assumed geometry & T_rot in [20, 85] K: N_C = 15.9 to 128.6 C atoms
+
+[MODULE 4] COMPLETE AUDIT OF ALL 32 EDIBLES X TABLE 5 & TABLE 8 CANDIDATES
+--------------------------------------------------------------------------------
+Required (N/N_H)*f: 6196 A=2.404e-11, 6440 A=4.007e-12, 6623 A=2.736e-12
+
+Tab Band Species  El Lit Depl   X_gas/H   Req/X(1)  Req/X(.01) Req/(X*DH,1) Req/(X*DH,.01)
+T5  6196 (NO^2+)  N  o    -0.11  5.26e-05  4.57e-07   4.57e-05          ---            ---
+T5  6196 (HFHe+)  F  .    -0.34  1.15e-08  2.09e-03   2.09e-01          ---            ---
+T5  6623 KH-      K  .     0.00  1.17e-07  2.33e-05   2.33e-03          ---            ---
+T5  6623 SrH-     Sr .     0.00  6.76e-10  4.05e-03   4.05e-01          ---            ---
+T5  6623 SrH      Sr f     0.00  6.76e-10  4.05e-03   4.05e-01          ---            ---
+T5  6623 (CrH+)   Cr o    -2.07  3.53e-09  7.75e-04   7.75e-02          ---            ---
+T5  6623 CaH-     Ca .     0.00  2.00e-06  1.37e-06   1.37e-04          ---            ---
+T8  6196 SrD-     Sr .     0.00  6.76e-10  3.56e-02   3.56e+00     1.78e+03       1.78e+05
+T8  6196 KD       K  .     0.00  1.17e-07  2.05e-04   2.05e-02     1.02e+01       1.02e+03
+T8  6196 SrD      Sr f     0.00  6.76e-10  3.56e-02   3.56e+00     1.78e+03       1.78e+05
+T8  6196 CaD-     Ca .     0.00  2.00e-06  1.20e-05   1.20e-03     6.02e-01       6.02e+01
+T8  6196 YD-      Y  .     0.00  1.62e-10  1.48e-01   1.48e+01     7.41e+03       7.41e+05
+T8  6196 CaD      Ca f     0.00  2.00e-06  1.20e-05   1.20e-03     6.02e-01       6.02e+01
+T8  6196 NaD-     Na .     0.00  1.66e-06  1.45e-05   1.45e-03     7.24e-01       7.24e+01
+T8  6196 ZrD-     Zr .     0.00  3.89e-10  6.18e-02   6.18e+00     3.09e+03       3.09e+05
+T8  6196 YD       Y  .     0.00  1.62e-10  1.48e-01   1.48e+01     7.41e+03       7.41e+05
+T8  6623 MoD      Mo .     0.00  7.59e-11  3.61e-02   3.61e+00     1.80e+03       1.80e+05
+T8  6623 TiD+     Ti .    -2.84  1.36e-10  2.02e-02   2.02e+00     1.01e+03       1.01e+05
+T8  6623 CrD-     Cr .    -2.07  3.53e-09  7.75e-04   7.75e-02     3.88e+01       3.88e+03
+T8  6623 MgD      Mg f    -1.13  2.64e-06  1.04e-06   1.04e-04     5.18e-02       5.18e+00
+T8  6623 GaD      Ga f     0.00  1.05e-09  2.61e-03   2.61e-01     1.31e+02       1.31e+04
+T8  6623 CrD      Cr f    -2.07  3.53e-09  7.75e-04   7.75e-02     3.88e+01       3.88e+03
+T8  6623 (RhD+)   Rh .     0.00  6.03e-12  4.54e-01   4.54e+01     2.27e+04       2.27e+06
+T8  6623 RuD      Ru .     0.00  5.62e-11  4.86e-02   4.86e+00     2.43e+03       2.43e+05
+T8  6623 RuD-     Ru .     0.00  5.62e-11  4.86e-02   4.86e+00     2.43e+03       2.43e+05
+T8  6623 ZnD      Zn f    -0.47  1.24e-08  2.20e-04   2.20e-02     1.10e+01       1.10e+03
+T8  6623 FeD+     Fe .    -2.06  2.53e-07  1.08e-05   1.08e-03     5.40e-01       5.40e+01
+T8  6623 (RuD+)   Ru .     0.00  5.62e-11  4.86e-02   4.86e+00     2.43e+03       2.43e+05
+T8  6623 CuD-     Cu .    -1.21  9.38e-10  2.92e-03   2.92e-01     1.46e+02       1.46e+04
+T8  6623 CoD+     Co .     0.00  8.71e-08  3.14e-05   3.14e-03     1.57e+00       1.57e+02
+T8  6623 PdD-     Pd .     0.00  3.72e-11  7.36e-02   7.36e+00     3.68e+03       3.68e+05
+T8  6623 PdD+     Pd .     0.00  3.72e-11  7.36e-02   7.36e+00     3.68e+03       3.68e+05
+
+Elemental & D/H counts across all 32 candidates:
+  Already spectroscopically ruled out ('f') in EDIBLES X: 7 (1 in T5, 6 in T8)
+  Hard elemental-budget violations (ignoring D/H & chemistry): 0/32 at f=1; 13/32 at f=0.01
+  Deuterides exceeding unfractionated cosmic D/H=2.0e-5: 20/25 at f=1; 25/25 at f=0.01
+  Table 8 6196 deuterides with pure Sigma ground terms (incompatible with Pi->Delta): 7/9
+
+1) NO^2+ (Table 5, 6196 A): NOT an elemental violation (req/N_gas=4.57e-07 at f=1).
+   IE(NO->NO2+)=38.476 eV (IE2=29.212 eV >> 13.6 eV H I limit) => zero UV photoionization.
+   Steady-state CR vs CT+DR: [NO2+]/[NO or NO+] <= 4.36e-10
+   Deficit: 1049x (f=1) / 1.05e+05x (f=0.01) even if 100% of N were NO;
+            5.52e+07x (f=1) / 5.52e+09x (f=0.01) for diffuse-cloud NO/H <= 1e-9.
+
+2) CrH+ (Table 5, 6623 A): NOT an elemental violation at f>=0.01!
+   Gas-phase Cr budget (depl -2.07 to -2.35 dex): needs 7.8-14.6% of gas-phase Cr at f=0.01 (6.2-11.6% with J09 ref Cr=5.72).
+   Thermochemistry (Elkind & Armentrout 1987): D0(CrH+)=1.37+/-0.09 eV => Cr+ + H2 endothermic by 3.11 eV (36067 K).
+   Model steady-state RA vs DR: [CrH+]/[Cr+] <= 1.61e-05 => model deficit 48-91x (f=1), 4.81e+03-9.07e+03x (f=0.01), before ^7Sigma+ (~1 eV) metastability.
+
+3) HFHe+ (Table 5, 6196 A): needs 20.9% of gas-phase F at f=0.01 (not elemental violation at f>=0.01);
+   Steady-state HF + He+ vs DR (UMIST #1674): [HFHe+]/[HF] <= 2.42e-07 => deficit 8.67e+03x (f=1), 8.67e+05x (f=0.01).
+
+4) Hydride anions (Table 5, 6623 A; NIST EAs < 1.0 eV, UMIST REA/PH [XH-]/[XH] ~ 2.56e-08):
+   KH-   (undepleted K/H=1.17e-07): bare req/X(f=0.01)=0.23% | with anion frac: deficit 9.10e+02x (f=1), 9.10e+04x (f=0.01)
+   SrH-  (undepleted Sr/H=6.76e-10): bare req/X(f=0.01)=40.46% | with anion frac: deficit 1.58e+05x (f=1), 1.58e+07x (f=0.01)
+   CaH-  (undepleted Ca/H=2.00e-06): bare req/X(f=0.01)=0.01% | with anion frac: deficit 5.36e+01x (f=1), 5.36e+03x (f=0.01)
+
+5) Model-dependent chemical limits for the 3 non-'f' deuterides below X_gas*(D/H) at f=1:
+   CaD-  (6196, REA/photodetachment): req/(X_gas*DH*frac) = 2.35e+07x (f=1), 2.35e+09x (f=0.01)
+   NaD-  (6196, REA/photodetachment): req/(X_gas*DH*frac) = 2.83e+07x (f=1), 2.83e+09x (f=0.01)
+   FeD+  (6623, RA vs DR (endothermic M++HD)): req/(X_gas*DH*frac) = 3.36e+04x (f=1), 3.36e+06x (f=0.01)
+
+6) Deuteride sensitivity across D/H = 1.5e-5 (gas) / 2.0e-5 (Prodanovic+10) / 2.31e-5 (Linsky+06):
+   D/H = 1.50e-05: 20/25 exceed X_gas*(D/H) at f=1; 25/25 exceed at f=0.01
+   D/H = 2.00e-05: 20/25 exceed X_gas*(D/H) at f=1; 25/25 exceed at f=0.01
+   D/H = 2.31e-05: 20/25 exceed X_gas*(D/H) at f=1; 25/25 exceed at f=0.01
 
 [MODULE 5] CYCLIC C4+ AUDIT (KRASNOKUTSKI ET AL. 2025, ApJ 982, 34)
-------------------------------------------------------------------------------
-Table A1 cyclic C4+ (D_2h, ground 2B3u) exact wavelength & selection-rule audit:
-   State  E(eV)  Exact nm  Printed nm  Next-row nm             Selection rule
-    4B1u   0.49    2530.3        1569       1569.4             spin-forbidden
-    2B2g   0.79    1569.4        1181       1180.8              allowed (B1u)
-     2Ag   1.05    1180.8         620        619.9              allowed (B3u)
-    2B1u   2.00     619.9         475        475.0  Laporte (u<->u) forbidden
-     4Au   2.61     475.0         437        436.6             spin-forbidden
-    2B1u   2.84     436.6         434        433.5  Laporte (u<->u) forbidden
-     2Au   2.86     433.5         380        380.3  Laporte (u<->u) forbidden
-    4B1u   3.26     380.3         377        376.9             spin-forbidden
-     2Ag   3.29     376.9         331        330.6              allowed (B3u)
-    2B3g   3.75     330.6         329        328.9         symmetry-forbidden
-    2B2u   3.77     328.9         325        325.4  Laporte (u<->u) forbidden
-    4B1g   3.81     325.4         320        319.5             spin-forbidden
-    2B1g   3.88     319.5         308        307.7              allowed (B2u)
-    4B1g   4.03     307.7         306          nan             spin-forbidden
-  Table A1 1-row upward shift verified on 13/13 adjacent rows (last row 4.03->308 vs 306 nm).
-  Electric-dipole allowed transitions in visible window [380, 750] nm for D_2h cyclic C4+: 0
+--------------------------------------------------------------------------------
+Table A1 cyclic C4+ upward 1-row shift verified on 13/13 adjacent rows; visible [380,750] nm allowed transitions = 0
+HD 183143: N(C4+)_req=1.690e+14, N(C3)<2.580e+12 cm^-2, tau_DR=2.55 yr
+  C3+C+ RA (#8567): N(C4+)<1.78e+06 (deficit 9.49e+07x)
+  C3H+C+ IN (#2109): N(C4+)/N_prec<=1/300 => <8.60e+09 (1x, deficit 19649x), <8.60e+10 (10x, deficit 1965x)
+  Photoionization: C3+/C3=0.0113 (A_V=0), 2.00e-04 (A_V=1); C4+ deficit 210x (A_V=0) to 4217x (A_V=1)
 
-HD 183143 required N(C4+) (W=0.38 A, f=0.01, lam=5039.6 A): 1.690e+14 cm^-2 (paper: 1.7e14)
-Oka+ (2003) HD 183143 3-sigma limit N(C3) < 2.580e+12 cm^-2 (paper: 2.6e12); HD 204827 = 1.04e+13 cm^-2
-
-UMIST RATE22 steady-state bounds for C4+ toward HD 183143 (k_H2=0 best case, T=70 K):
-  alpha_DR(C4+, 70 K) = 6.211e-07 cm^3 s^-1 (tau_DR = 2.55 yr at n_e=0.02)
-  1) C3 + C+ RA (#8567):    N(C4+)/N(C3) <= 6.90e-07 => N(C4+) < 1.78e+06 cm^-2 (deficit 9.49e+07x)
-  2) C3H + C+ IN (#2109):   N(C4+)/N_prec <= 0.00333 (EXACT, T- & n-independent!)
-     - N_prec = N(C3) < 2.6e12:    N(C4+) < 8.60e+09 cm^-2 (deficit 19649x)
-     - N_prec = 10*N(C3) < 2.6e13: N(C4+) < 8.60e+10 cm^-2 (deficit 1965x)
-  3) C3 photoionization (UMIST #8111, n_e=0.02): n(C3+)/n(C3) = 0.0113 (A_V=0), 2.00e-04 (A_V=1)
-  4) C4 photoionization ceiling (zeta_pi=1e-9 e^-3Av, N(C4)<1e13): N(C4+) < 8.05e+11 (A_V=0, deficit 210x), < 4.01e+10 (A_V=1, deficit 4217x)
-
-==============================================================================
-ALL ASSERTIONS PASSED IN 0.26 s.
-==============================================================================
+================================================================================
+ALL ASSERTIONS PASSED IN 0.20 s.
+================================================================================

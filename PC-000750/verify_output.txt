@@ -8,7 +8,11 @@ SECTION 1: Theorem 1 — Exact Relativistic Cross-Shock-Potential Mirroring & Re
   beta_HT=0.9500, R_B=5.0, dphi=1.50000 | gamma_min=3.4046148794 | bf_err=8.88e-16
   beta_HT=0.0226, R_B=4.0, dphi=0.00043 | gamma_min=1.0002061857 | bf_err=3.09e-14
   beta_HT=0.0200, R_B=4.0, dphi=0.01377 | gamma_min=1.0046834632 | bf_err=6.66e-16
-  Gupta+2025 Eq. (4) / Guo+2014 Eq. (22) limit (dphi=0): u_min=0.095318267008, diff=1.25e-15
+  Gupta+2025 Eq. (4) / Guo+2014a Eq. (22) limit (dphi=0): u_min=0.095318267008, diff=1.25e-15
+  Comparison with Park+2013 (non-rel HTF + Lorentz boost) hybrid approximation:
+    NR bow shock: beta_HT=0.0226, R_B=4.0, dphi=0.0004 | Exact K_min=0.000206 | Park+13 K_min=0.000206 (diff=0.01%)
+    Guo+14a ref : beta_HT=0.4400, R_B=4.0, dphi=0.5000 | Exact K_min=0.270863 | Park+13 K_min=0.296171 (diff=9.34%)
+    Trans-rel   : beta_HT=0.8500, R_B=3.5, dphi=0.2000 | Exact K_min=0.487137 | Park+13 K_min=0.558938 (diff=14.74%)
   Potential-dominance critical angle (m_R=1836.15, R_B=4, phi_tilde=0.12): theta_Bn^pot = 86.66 deg
   Potential-dominance critical angle (m_R=1836.15, R_B=4, phi_tilde=0.15): theta_Bn^pot = 87.01 deg
   Potential-dominance critical angle (m_R=1836.15, R_B=4, phi_tilde=0.20): theta_Bn^pot = 87.41 deg
@@ -34,8 +38,11 @@ SECTION 2: Theorem 2A — Relativistic Focused FP Liouville Conservation & Gamma
   [PASS] Section 2 verified.
 
 ===============================================================================================
-SECTION 3: Theorem 3 — Exact Closed-Form Diffusive SSDA-to-DSA Eigenvalues & Eigenfunctions
+SECTION 3: Theorem 3 — Drury-Axford-Summers (1982) 0-deg Limit & Exact 90-deg B^{-2} Solution
 ===============================================================================================
+  Exact equivalence with Drury-Axford-Summers (1982) / arXiv:1103.3049 Eq. (59) at theta=0 deg:
+    max |V_AH(x) - V_DAS(x + (Ls/2)ln r)| = 3.33e-16
+    max |q(Eq. 12) - qbar(1103.3049 Eq. 59)| = 8.88e-16
   r=2.0, th= 0.0, l/L=1.00 | q_ODE=  7.500000, q_exact=  7.500000 (err=2.9e-08) | max|g-g_ex|=1.1e-07
   r=2.0, th=90.0, l/L=1.00 | q_ODE=  9.000000, q_exact=  9.000000 (err=2.1e-07) | max|g-g_ex|=8.1e-08
   r=4.0, th= 0.0, l/L=0.30 | q_ODE=  5.666667, q_exact=  5.666667 (err=1.4e-08) | max|g-g_ex|=9.5e-08
@@ -47,14 +54,14 @@ SECTION 3: Theorem 3 — Exact Closed-Form Diffusive SSDA-to-DSA Eigenvalues & E
   r=6.0, th= 0.0, l/L=1.00 | q_ODE=  3.900000, q_exact=  3.900000 (err=3.9e-08) | max|g-g_ex|=7.3e-08
   r=6.0, th=90.0, l/L=1.00 | q_ODE=  5.400001, q_exact=  5.400000 (err=7.5e-07) | max|g-g_ex|=5.0e-08
 
-  Universal oblique formula q_diff(l_diff/Ls, theta_Bn, r=4) vs exact 1D ODE:
+  Oblique interpolation formula q_diff(l_diff/Ls, theta_Bn, r=4) vs exact 1D ODE:
     th= 0.0 (C=0.5000): 0.30: 5.667( 5.667) | 0.63: 4.794( 4.794) | 1.31: 4.382( 4.382) | 2.75: 4.182( 4.182) | 5.75: 4.087( 4.087) | 20.00: 4.025( 4.025)
     th=20.0 (C=0.6755): 0.30: 6.412( 6.252) | 0.63: 5.125( 5.072) | 1.31: 4.531( 4.516) | 2.75: 4.250( 4.246) | 5.75: 4.118( 4.117) | 20.00: 4.034( 4.034)
     th=40.0 (C=1.1198): 0.30: 8.005( 7.733) | 0.63: 5.875( 5.777) | 1.31: 4.886( 4.855) | 2.75: 4.416( 4.407) | 5.75: 4.197( 4.195) | 20.00: 4.056( 4.056)
     th=60.0 (C=1.6250): 0.30: 9.582( 9.417) | 0.63: 6.642( 6.579) | 1.31: 5.261( 5.240) | 2.75: 4.597( 4.591) | 5.75: 4.284( 4.283) | 20.00: 4.081( 4.081)
     th=80.0 (C=1.9548): 0.30:10.539(10.516) | 0.63: 7.112( 7.103) | 1.31: 5.495( 5.492) | 2.75: 4.712( 4.711) | 5.75: 4.340( 4.340) | 20.00: 4.098( 4.098)
     th=90.0 (C=2.0000): 0.30:10.667(10.667) | 0.63: 7.175( 7.175) | 1.31: 5.527( 5.527) | 2.75: 4.727( 4.727) | 5.75: 4.348( 4.348) | 20.00: 4.100( 4.100)
-  Max relative error of universal oblique formula for l/L >= 0.3: 3.40%
+  Max relative error of oblique interpolation formula for l/L >= 0.3: 3.40%
   [PASS] Section 3 verified.
 
 ===============================================================================================
@@ -111,6 +118,18 @@ SECTION 5: Theorem 4 — Full Anisotropic Focused FP (Chebyshev-Albedo) + Indepe
       V_HT/v=0.25: 0.01: 3.559 | 0.10: 3.791 | 0.50: 4.535 | 1.00: 5.342 | 2.00: 6.918 | 5.00:11.782 | tau_crit(q=4)=0.198
       V_HT/v=0.50: 0.01: 3.235 | 0.10: 3.581 | 0.50: 5.178 | 1.00: 7.151 | 2.00:11.348 | 5.00:17.899 | tau_crit(q=4)=0.204
 
+  5B2. Angle- & Speed-Dependent Critical Threshold tau_ramp^crit(theta_Bn, V_HT/v) for q <= 4 (r=4, v=0.5c):
+    theta_Bn | V_HT/v=0.02 | V_HT/v=0.10 | V_HT/v=0.25 | V_HT/v=0.50 | V_HT/v=0.70
+    ------------------------------------------------------------------------------
+      0.0 deg |   none (q>4.00) |   none (q>4.01) |   none (q>4.08) |   none (q>4.41) |   none (q>5.29)
+     15.0 deg |      0.049    |      0.034    |      0.013    |   none (q>4.14) |   none (q>4.78)
+     30.0 deg |      0.125    |      0.123    |      0.117    |      0.094    |   none (q>4.07)
+     45.0 deg |      0.150    |      0.157    |      0.168    |      0.165    |      0.115   
+     60.0 deg |      0.155    |      0.168    |      0.189    |      0.194    |      0.134   
+     75.0 deg |      0.154    |      0.170    |      0.197    |      0.203    |      0.130   
+     80.0 deg |      0.154    |      0.171    |      0.198    |      0.204    |      0.129   
+     85.0 deg |      0.154    |      0.171    |      0.199    |      0.204    |      0.128   
+
   5C. Upstream Scattering-Rate Invariance (th=60, V_HT/v=0.25, tau_STL=0.50 & 2.00):
     tau_STL=0.50: Du/Dstl=[0.05,0.2,1,5] -> q=[4.47, 4.471, 4.475, 4.487] (spread=0.37%)
     tau_STL=2.00: Du/Dstl=[0.05,0.2,1,5] -> q=[6.496, 6.498, 6.504, 6.52] (spread=0.36%)
@@ -133,7 +152,7 @@ SECTION 5: Theorem 4 — Full Anisotropic Focused FP (Chebyshev-Albedo) + Indepe
   [PASS] Section 5 verified.
 
 ===============================================================================================
-SECTION 6: Cold-Plasma Whistler Dispersion & Wave-Excitation Closure
+SECTION 6: Cold-Plasma Whistler Dispersion & Parametric K_ep Illustration
 ===============================================================================================
   w/wce=0.001 (f=  0.28 Hz at 10nT) | k*d_i= 1.091 | p/mc=0.3869 | E_res= 36.912 keV
   w/wce=0.010 (f=  2.80 Hz at 10nT) | k*d_i= 4.195 | p/mc=0.0997 | E_res=  2.535 keV
@@ -142,13 +161,22 @@ SECTION 6: Cold-Plasma Whistler Dispersion & Wave-Excitation Closure
   w/wce=0.200 (f= 56.00 Hz at 10nT) | k*d_i=21.402 | p/mc=0.0158 | E_res=  0.064 keV
   w/wce=0.400 (f=112.00 Hz at 10nT) | k*d_i=34.973 | p/mc=0.0073 | E_res=  0.013 keV
 
-  Unified K_ep estimates (m_R=1836.15, q_DSA=4, S_Phi(3)=0.2392):
-    Quasi-parallel pure DSA (Gupta+25 limit, eta_e=0.5%, eta_i=1%): K_ep = 1.1669e-02
-    Quasi-parallel with Phi_HT steepening from 3 eDeltaPhi:         K_ep = 2.7910e-03
-    Quasi-perp SSDA bridge (q_SSDA=6 over 5x p, eta_e=5%, eta_i=1%): K_ep = 1.1164e-03
+  Parametric K_ep illustration (m_R=1836.15, q_DSA=4, p_0e/p_inj,i = m_R^-1/2):
+    Scenario                                   | eta_e/eta_i | q_SSDA | p_tr/p_0e | E_st/Phi | S_Phi  | K_ep      
+    -----------------------------------------------------------------------------------------------------------
+    Q-par, no potential (Gupta+25 form)        |        0.50 |    4.0 |       1.0 |      inf | 1.0000 |  1.167e-02
+    Q-par + Phi_HT (E_start = 10 eDeltaPhi)    |        0.50 |    4.0 |       1.0 |     10.0 | 0.7213 |  8.417e-03
+    Q-par + Phi_HT (E_start = 3 eDeltaPhi)     |        0.50 |    4.0 |       1.0 |      3.0 | 0.2392 |  2.791e-03
+    Q-par + Phi_HT (E_start = 2.5 eDeltaPhi)   |        0.50 |    4.0 |       1.0 |      2.5 | 0.1460 |  1.703e-03
+    Q-par low eta_e/eta_i = 0.1 (E_st=3)       |        0.10 |    4.0 |       1.0 |      3.0 | 0.2392 |  5.582e-04
+    Q-perp SSDA bridge (q=6, span=3x)          |        5.00 |    6.0 |       3.0 |      3.0 | 0.2392 |  3.101e-03
+    Q-perp SSDA bridge (q=6, span=5x)          |        5.00 |    6.0 |       5.0 |      3.0 | 0.2392 |  1.116e-03
+    Q-perp steep SSDA (q=7, span=5x)           |        5.00 |    7.0 |       5.0 |      3.0 | 0.2392 |  2.233e-04
+    Q-perp wide SSDA (q=6, span=10x)           |        5.00 |    6.0 |      10.0 |      3.0 | 0.2392 |  2.791e-04
+  Sensitivity range across illustrative inputs: K_ep in [2.233e-04, 1.167e-02] (factor of 52.3x) -> illustrates parametric dependence, not a unique prediction.
 
 ===============================================================================================
-SECTION 7A: Exact Audit of Raptis et al. (2026, Nature) Scaling Extrapolation (Tables 2 & 3)
+SECTION 7A: OLS Audit of Raptis et al. (2026, Nature) Hillas Upper-Bound Scaling (Tables 2 & 3)
 ===============================================================================================
   Typical OLS fit: L_typ = 15.5041 * S^0.6113 km (R^2=0.9208)
   Extreme OLS fit: L_ext = 39.9401 * S^0.6690 km (R^2=0.9372, s_err=0.2510)
@@ -160,7 +188,7 @@ SECTION 7A: Exact Audit of Raptis et al. (2026, Nature) Scaling Extrapolation (T
     E_Hillas(L_fit)   = [202.816, 521.527] GeV | E_Hillas(95%PI) = [52.853, 135.909] TeV
 
 ===============================================================================================
-SECTION 7B: Unified 8-Regime Real-Shock Injection Table (Spacecraft, PIC & Astrophysical)
+SECTION 7B: Multi-Regime Real-Shock Energy-Scale Table (Note: E_Hillas is a geometric upper bound only)
 ===============================================================================================
   Environment                         | MA_HTF | MA_w  | Emin0  | EminP  | E2crit | Essda   | Emhd   | EHillas   | Pi_phi 
   ---------------------------------------------------------------------------------------------------------------------
@@ -179,5 +207,5 @@ SECTION 7B: Unified 8-Regime Real-Shock Injection Table (Spacecraft, PIC & Astro
   [PASS] Sections 6 & 7 verified.
 
 ===============================================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 55.54 s!
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 61.11 s!
 ===============================================================================================

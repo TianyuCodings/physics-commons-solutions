@@ -1,23 +1,29 @@
-========================================================================================
-PILLAR 1: EXACT KUMMER BOUNDARY-LAYER THEOREM & UNIVERSAL OTQ17 OBSERVABLE CEILINGS
-========================================================================================
-Exact Kummer constant c_*                  = 0.9943755592
-Exact asymptotic kinetic slope 1/c_*^3     = 1.0170649227
-Exact diffusion crossing s_d               = 2.15563631  =>  r_d/R = 1.391700 * m * G0
-Exact flux ratio at r_d (L_diff/L_obs)     = 0.824467
-Exact spherical weak-drag integral I_A     = 0.5092386963 (quad=0.5092386963, err=1.54e-12)
-Exact O(m) velocity-Eddington margin       = +0.0092386963 (> 0)
+==============================================================================================
+PILLAR 1: KUMMER BOUNDARY-LAYER THEORY, ALL-ORDERS IDENTITIES & NUMERICALLY SUPPORTED CEILINGS
+==============================================================================================
+Asymptotic Kummer constant c_*             = 0.9943755592
+Asymptotic kinetic slope 1/c_*^3           = 1.0170649227
+Boundary-layer diffusion crossing s_d      = 2.15563631  =>  r_d/R = 1.391700 * m * G0
+Flux ratio at r_d (L_diff/L_obs)           = 0.824467
+Weak-drag spherical integral I_A           = 0.5092386963 (quad=0.5092386963, err=1.54e-12)
+Weak-tiring O(m*G0^2) margin (I_A - 1/2)   = +0.0092386963 (> 0)
 
-OTQ17 fiducial check (G0=10, m=0.60): w1=0.373066, Gobs=1.7616, x_sr=0.3584 (OTQ17 text: 0.36), tau(0)/tau_*=2.4365 (OTQ17 text: 2.4)
+All-orders exact integral identity verification on nonlinear OTQ17 solutions:
+  (G0= 2.0, m=0.15): LHS=+9.991640e-03 | D-id=+1.001704e-02 (rel=2.54e-03) | K-id=+9.986382e-03 (rel=5.26e-04)
+  (G0= 5.0, m=0.40): LHS=+1.285906e-01 | D-id=+1.286178e-01 (rel=2.12e-04) | K-id=+1.285863e-01 (rel=3.31e-05)
+  (G0=10.0, m=0.60): LHS=+3.885374e-01 | D-id=+3.885644e-01 (rel=6.93e-05) | K-id=+3.885547e-01 (rel=4.45e-05)
+  (G0=30.0, m=0.45): LHS=+8.676161e-01 | D-id=+8.676526e-01 (rel=4.20e-05) | K-id=+8.677188e-01 (rel=1.18e-04)
+
+OTQ17 fiducial check (G0=10, m=0.60): w1=0.373066, Gobs=1.7616, x_sr=0.3584 (OTQ17 text: 0.36), tau(0)/tau_*=2.4395 (OTQ17 text: 2.4)
 
 Kummer outer diffusion-layer verification vs full nonlinear OTQ17 ODE (G0=1000, m=0.70):
-  s=0.1000: D_ode=0.989075 vs Kummer=0.989071 (rel=3.58e-06) | A_ode=0.044075 vs Kummer=0.044079 (rel=7.89e-05)
+  s=0.1000: D_ode=0.989075 vs Kummer=0.989071 (rel=3.59e-06) | A_ode=0.044075 vs Kummer=0.044079 (rel=7.89e-05)
   s=0.5000: D_ode=0.948815 vs Kummer=0.948738 (rel=8.19e-05) | A_ode=0.213469 vs Kummer=0.213542 (rel=3.43e-04)
   s=1.0000: D_ode=0.905151 vs Kummer=0.904882 (rel=2.97e-04) | A_ode=0.411538 vs Kummer=0.411774 (rel=5.74e-04)
   s=2.1556: D_ode=0.825388 vs Kummer=0.824467 (rel=1.12e-03) | A_ode=0.823801 vs Kummer=0.824467 (rel=8.07e-04)
   s=4.0000: D_ode=0.737254 vs Kummer=0.735142 (rel=2.87e-03) | A_ode=1.390404 vs Kummer=1.391329 (rel=6.65e-04)
 
-Convergence of exact OTQ17 ODE to Kummer c_* (m = 0.70):
+Convergence of OTQ17 ODE to Kummer c_* (m = 0.70):
   G0=    10: w1=0.198861, Gobs= 1.6080, c0=1.114907 (c0 - c_* = +1.205e-01), R=  0.866, G^2/c*^3 - 1 =   1.630
   G0=    30: w1=0.321589, Gobs= 2.2466, c0=1.080071 (c0 - c_* = +8.570e-02), R=  3.006, G^2/c*^3 - 1 =   4.134
   G0=   100: w1=0.382250, Gobs= 3.2425, c0=1.043538 (c0 - c_* = +4.916e-02), R=  8.252, G^2/c*^3 - 1 =   9.693
@@ -26,12 +32,15 @@ Convergence of exact OTQ17 ODE to Kummer c_* (m = 0.70):
   G0=  3000: w1=0.423966, Gobs= 9.6712, c0=1.001684 (c0 - c_* = +7.308e-03), R= 92.060, G^2/c*^3 - 1 =  94.127
   G0= 10000: w1=0.426515, Gobs=14.3920, c0=0.997889 (c0 - c_* = +3.513e-03), R=207.448, G^2/c*^3 - 1 = 209.666
 
-Global 2D exact OTQ17 verification (80 solutions, G0=1.15..2500, 10.70s):
-  max[ R - (Gobs^2/c_*^3 - 1) ] = -0.028955  (STRICTLY < 0 EVERYWHERE!)
-  max[ R / Gobs^2 ]             = 0.987235  (< 1/c_*^3 = 1.017065)
-  min[ Gobs - (1 + w1) ]        = +9.552878e-06  (STRICTLY > 0 EVERYWHERE!)
+Expanded 2D numerical support grid (192 OTQ17 solutions, G0=1.01..10000, m/m_max=0.001..0.99, 31.79s):
+  [All-orders analytic]   min[ Gobs - 1 ]                 = +9.996667e-05 (> 0)
+  [All-orders analytic]   min[ lobs - exp(-m*G0) ]        = +5.191014e-11 (> 0)
+  [Numerically supported] min[ c0 - c_* ]                 = +3.035346e-03 (> 0 across grid)
+  [Numerically supported] max[ R - (Gobs^2/c_*^3 - 1) ]   = -0.017268 (< 0 across grid)
+  [Numerically supported] max[ R / Gobs^2 ]               = 1.003680 (< 1/c_*^3 = 1.017065)
+  [Numerically supported] min[ Gobs - (1 + w1) ]          = +1.930075e-07 (> 0 across grid)
 
-Exact finite-G0 ceiling R_max(Gobs) vs asymptotic bound Gobs^2/c_*^3 - 1:
+Finite-G0 numerically supported ceiling R_max(Gobs) vs asymptotic limit Gobs^2/c_*^3 - 1:
   Gobs |     R_max | R_max/G^2 | G^2/c*^3-1 | Asym_frac
   1.10 |    0.0295 |   0.02436 |     0.2306 |    0.1278
   1.20 |    0.1156 |   0.08025 |     0.4646 |    0.2488
@@ -44,12 +53,12 @@ Exact finite-G0 ceiling R_max(Gobs) vs asymptotic bound Gobs^2/c_*^3 - 1:
   7.00 |   46.9092 |   0.95733 |    48.8362 |    0.9605
  10.00 |   98.6222 |   0.98622 |   100.7065 |    0.9793
  12.00 |  143.4118 |   0.99592 |   145.4573 |    0.9859
- 15.00 |  225.5790 |   1.00257 |   227.8396 |    0.9901
-  (Exact finite-G0 R_max curve computed in 2.99s)
+ 15.00 |  225.5791 |   1.00257 |   227.8396 |    0.9901
+  (Finite-G0 R_max curve computed in 3.41s)
 
-========================================================================================
+==============================================================================================
 PILLAR 2: AUDIT OF SCHILLEMANS ET AL. (2026, arXiv:2603.22168) & HYDROSTATIC CEILING
-========================================================================================
+==============================================================================================
 Model base (arXiv:2603.22168 Sec. 2.2): M = 57 Msun, Rc = 38.6 Rsun, kappa_e,c = 0.34 cm^2/g
   L_Edd = 2.1897e+06 Lsun, v_esc(Rc) = 750.60 km/s
 
@@ -63,43 +72,54 @@ Tc[kK] | Dim |  L*/LEdd |   L*[Lsun] | Mdot[Ms/yr] | Teff[K] | R*[Rsun] | L_SB/L
    450 |  1D |  21.8582 |  4.786e+07 |   7.621e-01 |  5128.4 |  13587.6 |   2.404
    460 |  1D |  33.4907 |  7.333e+07 |   1.388e+00 |  5150.0 |  14175.6 |   1.737
 
-Exact 1D Hotplate (Tc=440 kK) Audit:
+1D Hotplate (Tc=440 kK) Audit:
   L_kin = (1/2) Mdot v_inf^2 = 8.1690e+06 Lsun vs Fig. 5 = 8.1680e+06 Lsun (diff = 0.013%)
   L_grav(Rc)                 = 1.9524e+07 Lsun (8.92 L_Edd)
   L_o (Fig. 5 L_cmf=8e6)     = 3.5693e+07 Lsun (16.30 L_Edd), m = 0.5470
   L_o (Table 1 L*=4.03e7)    = 6.8015e+07 Lsun (31.06 L_Edd)
-  Table 1 / Fig. 5 L_cmf     = 5.04x internal discrepancy!
+  Table 1 / Fig. 5 L_cmf     = 5.04x internal discrepancy
   24-yr hotplate injection   = M_ej = 10.11 Msun, E_o = 1.035e+50 erg (Fig 5) to 1.972e+50 erg (Table 1)
   Fig. 2 MESA envelope (>Rc) : M_above = 4.9019e-03 Msun, |E_grav| = 2.527e+46 erg -> exhausted in 4.25 d (2062x mass deficit)
   Fig. 2 1D envelope (>Rc)   : M_above = 7.1458e-03 Msun, |E_grav| = 3.210e+46 erg -> exhausted in 6.20 d (1414x mass deficit)
   Zero-free-parameter OTQ17 match at (m=0.5470, G0=16.30):
     v_inf = 575.3 km/s (2603.22168 Fig. 5: 485.5 km/s)
     L_obs = 4.698e+06 Lsun, Gobs = 2.15 (Fig. 5 L_cmf = 4.44-11.1e6 Lsun, Gamma_peak = 2.9)
-    r_d   = 479.0 Rsun (Fig. 5 exact L_cmf = L_enth crossing: 641.1 Rsun)
+    r_d   = 479.0 Rsun (Fig. 5 L_cmf = L_enth crossing: 641.1 Rsun)
 
-General Hydrostatic Envelope Reservoir Ceiling (M_* = 60 Msun, 1 - beta_b = 0.75):
-Layer / T_b            | R_phot[Rs] | R_eff[Rs] | M_ab(R_eff) | M_max(R_ph) | |Eg|(R_ph)[erg]
-Fe bump (200 kK)       |       70.0 |      50.0 |     0.0006M |     0.0024M |       7.808e+45
-Fe bump (200 kK)       |      100.0 |      70.0 |     0.0024M |     0.0100M |       2.276e+46
-Fe bump (200 kK)       |      150.0 |     100.0 |     0.0100M |     0.0506M |       7.683e+46
-Fe bump (200 kK, b=0.5) |      150.0 |     100.0 |     0.0150M |     0.0760M |       1.152e+47
-Base 400 kK (57 Ms)    |       53.5 |      41.0 |     0.0047M |     0.0137M |       5.519e+46
+General Hydrostatic Envelope Reservoir Ceiling (M_* = 60 Msun unless noted):
+Layer / T_b              | R_phot[Rs] | R_eff[Rs] | M_ab(R_eff) | M_max(R_ph) | |Eg|(R_ph)[erg]
+Fe bump (200 kK)         |       70.0 |      50.0 |     0.0006M |     0.0024M |       7.808e+45
+Fe bump (200 kK)         |      100.0 |      70.0 |     0.0024M |     0.0100M |       2.276e+46
+Fe bump (200 kK)         |      150.0 |     100.0 |     0.0100M |     0.0506M |       7.683e+46
+Fe bump (200 kK, b=0.5)  |      150.0 |     100.0 |     0.0150M |     0.0760M |       1.152e+47
+Base 400 kK (57 Ms)      |       53.5 |      41.0 |     0.0047M |     0.0137M |       5.519e+46
 
-========================================================================================
-PILLAR 3: 14-EVENT PUBLISHED LBV CATALOG (11 ERUPTIVE + 3 RELIC NEBULAE) & INVERSE OTQ17
-========================================================================================
-Event                    | Gobs[lo,hi] |      R[lo,hi] |   Rmax | w_fast |    Lo/LEdd |      E_tot[erg] |  FastWind? | Regime
-Eta Car GE (1837-58)     | [ 4.3, 7.8] | [1.000, 5.00] |   32.8 |   76.4 | 13.0-112.8 | 1.5e+50-7.9e+50 | FAIL(9.9x) | IV: Merger+2-Stage
-Eta Car LE (1890s)       | [ 1.1, 2.2] | [0.006, 0.02] |    0.9 |    0.0 |  1.1-  2.9 | 4.5e+48-8.8e+48 |         OK | I: Subsurf/Env-OK
-Eta Car Ancient (1250)   | [ 2.2, 5.2] | [0.072, 1.40] |   10.3 |    0.1 |  2.7- 39.2 | 2.3e+49-9.1e+49 |         OK | IIIb/IV: Triple-Graze
-P Cygni (1600 AD)        | [ 0.8, 2.2] | [0.005, 0.01] |    0.2 |    0.1 |  0.2-  0.5 | 2.1e+48-3.4e+48 |         OK | I: Subsurf/Env-OK
-HD 5980 (1994, SMC)      | [ 2.7, 4.2] | [0.001, 0.01] |    9.0 |    0.2 |  1.2-  6.4 | 5.0e+47-1.1e+48 |         OK | I/III: Env+Binary
-NGC 2363-V1 (1994-)      | [ 0.9, 1.6] | [0.001, 0.01] |    0.1 |    0.2 |  0.4-  2.2 | 2.0e+48-4.1e+48 |         OK | I: Subsurf/Env-OK
-UGC 2773-OT (2009-)      | [ 5.9,15.6] | [0.080, 1.25] |   90.9 |    1.1 |  4.7- 37.9 | 1.0e+49-4.4e+49 |         OK | IV: Merger/Deep-Inj
-SN 2000ch (per spike)    | [ 3.5,19.5] | [0.067, 4.00] |   96.5 |    3.4 |  1.9-150.0 | 7.4e+46-5.6e+47 |         OK | III: Binary-Periastr
-AT 2016blu (per spike)   | [ 4.2, 9.5] | [0.025, 1.00] |   37.2 |    1.8 |  1.9- 34.2 | 3.5e+46-1.6e+47 |         OK | III: CO-Accretion
-SN 1954J / V12           | [ 1.3, 4.6] | [0.120, 5.00] |    3.6 |    1.3 |  1.3- 27.6 | 8.3e+46-6.4e+47 |         OK | I/III: Env/Binary
-SN 2009ip (2009-11)      | [11.4,31.2] | [0.140, 6.00] |  367.0 |   32.8 |  5.5-400.5 | 2.2e+47-1.9e+48 | FAIL(1.1x) | II: Pre-SN Wave/Shock
+==============================================================================================
+PILLAR 3: 14-EVENT CATALOG (ALGORITHMIC CLASSIFICATION; ZERO HARDCODED REGIMES)
+==============================================================================================
+Single-episode Fe-bump ceiling applied: M_ej,hi <= min(0.0760 Msun, M_Fe_star(150 Rs, b=0.5)) AND E_mech,lo <= 1.152e+47 erg
+
+Event                  |      Me[Ms] |   MfeC | Emech_lo |       Gobs |     R[lo,hi] |  Rmax |   wf |      Lo/LEdd |       E_tot[erg] |     FastW? | Derived Regime
+Eta Car GE (1837-58)   |     12->=45 | 0.0456 | 1.15e+50 | [ 4.3, 7.8] | [1.00, 5.00] |  32.8 | 76.4 | 13.0->=112.8 | 1.5e+50->=7.9e+50 | FAIL(9.9x) | IV: Merger/Deep-Inj + 2-Stage Wind (Shock Mandatory)
+  -> Eta Car GE @ Morris+17 lower limit (M_ej >= 45 Msun): E_grav >= 2.44e+50 erg, E_tot >= 3.24e+50 erg (up to >= 7.85e+50), L_o/L_Edd >= 29.1 (up to >= 112.8)
+Eta Car LE (1890s)     |     0.1-0.2 | 0.0480 | 4.90e+47 | [ 1.1, 2.2] | [0.01, 0.02] |   0.9 |  0.0 |    1.1-  2.9 |  4.5e+48-8.8e+48 |         OK | III/IV-int (>Fe-Bump): Super-Edd Binary/Post-Merger
+Eta Car Ancient (1250) |         2-4 | 0.0456 | 1.26e+49 | [ 2.2, 5.2] | [0.07, 1.40] |  10.3 |  0.1 |    2.7- 39.2 |  2.3e+49-9.1e+49 |         OK | III/IV: Deep Binary/Triple Encounter or Merger
+P Cygni (1600 AD)      |   0.08-0.12 | 0.0760 | 1.22e+47 | [ 0.8, 2.2] | [0.01, 0.01] |   0.2 |  0.1 |    0.2-  0.5 |  2.1e+48-3.4e+48 |         OK | Unresolved (>Fe-Bump): Sub-Edd Multi-Cycle/Deep-Env
+HD 5980 (1994, SMC)    | 0.0003-0.001 | 0.0760 | 2.79e+45 | [ 2.7, 4.2] | [0.00, 0.01] |   9.0 |  0.2 |    1.2-  6.4 |  5.0e+47-1.1e+48 |         OK | I/III: Fe-Bump Feasible (Confirmed Binary)
+NGC 2363-V1 (1994-)    |  0.004-0.01 | 0.0760 | 1.02e+46 | [ 0.9, 1.6] | [0.00, 0.01] |   0.1 |  0.2 |    0.4-  2.2 |  2.0e+48-4.1e+48 |         OK | I: Single-Episode Fe-Bump / Env-Mod Feasible
+UGC 2773-OT (2009-)    |         1-5 | 0.0760 | 2.39e+48 | [ 5.9,15.6] | [0.08, 1.25] |  90.9 |  1.1 |    4.7- 37.9 |  1.0e+49-4.4e+49 |         OK | IV: Deep-Injection / Merger-Scale Eruption
+SN 2000ch (per spike)  |  0.002-0.01 | 0.0760 | 2.38e+46 | [ 3.5,19.5] | [0.07, 4.00] |  96.5 |  3.4 |    1.9-150.0 |  7.4e+46-5.6e+47 |         OK | III: Periodic Binary (Periastron Interaction)
+AT 2016blu (per spike) | 0.001-0.005 | 0.0760 | 4.59e+45 | [ 4.2, 9.5] | [0.02, 1.00] |  37.2 |  1.8 |    1.9- 34.2 |  3.5e+46-1.6e+47 |         OK | III: Periodic Binary (Compact-Object Accretion)
+SN 1954J / V12         |  0.005-0.05 | 0.0760 | 2.27e+46 | [ 1.3, 4.6] | [0.12, 5.00] |   3.6 |  1.3 |    1.3- 27.6 |  8.3e+46-6.4e+47 |         OK | I: Single-Episode Fe-Bump / Env-Mod Feasible
+SN 2009ip (2009-11)    |    0.02-0.1 | 0.0760 | 1.24e+47 | [11.4,31.2] | [0.14, 6.00] | 367.0 | 32.8 |    5.5-400.5 |  2.2e+47-1.9e+48 | FAIL(1.1x) | II: Pre-SN Wave/Instability + Mandatory Shock
+
+Relic LBV Nebulae (Unobserved Ejection Duration) — Same Algorithmic Classifier:
+  AG Carinae (Vamvatira-Nakou+15)   : M=15.0-15.0 Ms (>0.076 Ms ceiling by 197.5-197x), v=70 km/s, E_mech(fid)=3.49e+49 erg
+    L/LEdd(20yr)=6.26, L/LEdd(11000yr)=0.0114  ==>  Relic-Degenerate (Secular Wind vs Deep Eruption)
+  WRAY 15-751 (Vamvatira-Nakou+13)  : M=4.0-4.0 Ms (>0.076 Ms ceiling by 52.7-53x), v=26 km/s, E_mech(fid)=6.85e+48 erg
+    L/LEdd(20yr)=1.64, L/LEdd(10000yr)=0.0033  ==>  Relic-Degenerate (Secular Wind vs Deep Eruption)
+  HR Carinae (Buemi+17; 0.3-2.1 Ms) : M=0.3-2.1 Ms (>0.076 Ms ceiling by 3.9-28x), v=75 km/s, E_mech(fid)=1.38e+48 erg
+    L/LEdd(20yr)=0.43, L/LEdd(5000yr)=0.0017  ==>  Relic-Degenerate (Secular Wind vs Deep/Binary Eruption)
 
 Inverse OTQ17 Scan for Eta Carinae Bulk Homunculus (Gobs = 5.9, v_ej = 600 km/s, M = 110 Msun):
        m |       G0 |      w1 |   R=K/L | R_launch[Rs] |  L_o[Lsun]
@@ -112,43 +132,50 @@ Inverse OTQ17 Scan for Eta Carinae Bulk Homunculus (Gobs = 5.9, v_ej = 600 km/s,
    0.750 |   792.38 |  0.3234 |   32.58 |         37.7 |   3.35e+09
    0.900 |  1980.95 |  0.1078 |   32.58 |         12.6 |   8.37e+09
 
-Relic LBV Nebulae (AG Car, WRAY 15-751, HR Car) — Extended vs Eruptive Power Test:
-  AG Carinae (Vamvatira-Nakou+15)    : M=15.0 Ms, v= 70 km/s, E_kin=7.31e+47, E_grav(100Rs)=3.41e+49 | L/LEdd(20yr)=6.26, L/LEdd(11000yr)=0.0114
-  WRAY 15-751 (Vamvatira-Nakou+13)   : M= 4.0 Ms, v= 26 km/s, E_kin=2.69e+46, E_grav(100Rs)=6.83e+48 | L/LEdd(20yr)=1.64, L/LEdd(10000yr)=0.0033
-  HR Carinae (Buemi+17; 1.0 Ms fid)  : M= 1.0 Ms, v= 75 km/s, E_kin=5.59e+46, E_grav(100Rs)=1.33e+48 | L/LEdd(20yr)=0.43, L/LEdd(5000yr)=0.0017
-
-========================================================================================
+==============================================================================================
 PILLAR 4: BINARY ACCRETION & ORBITAL PERIOD-CHANGE (dP/P) DIAGNOSTICS
-========================================================================================
+==============================================================================================
 SN 2000ch (arXiv:2212.00113): P = 194 d -> 200.7 +/- 2.0 d => dP/P = +0.0345 +/- 0.0103
   Isotropic Jeans mass loss dM_ej = (1/2)*(dP/P)*M_tot = 0.86-1.21 Msun (M_tot=50-70 Msun)
 AT 2016blu (arXiv:2608.20469): Chandra L_X = 4.37e+38 erg/s (2.12 L_Edd(1.4Ms NS), 0.59 L_Edd(5Ms BH))
   Per-spike opt energy E_spike = 4.96e+46 erg:
-    Compact accretor (eta=0.1) : dM_acc = 2.78e-07 Msun/orb -> |dP/P| < 1e-7/orb (consistent with stable 113 d period)
-    MS 10 Msun (5 Rs) accretor : dM_acc = 1.31e-02 Msun/orb -> conservative dP/P = -0.0028/orb (-7.57% over 27 cycles = -8.6 d!)
+    Compact accretor (eta=0.1) : dM_acc = 2.78e-07 Msun/orb -> |dP/P| < 1e-7/orb
+    MS 10 Msun (5 Rs) accretor : dM_acc = 1.31e-02 Msun/orb -> conservative dP/P = -0.0028/orb (-7.57% over 27 cycles = -8.6 d)
 Eta Carinae MS companion accretion test (M2=30 Msun, R2=8 Rsun): v_esc,2 = 1196 km/s, Mdot_Edd,2 = 0.0098 Msun/yr
   For E_tot = 2.0e50 erg: requires dM_acc = 28.1 Msun (disk 1/2 GM2/R2) or 14.1 Msun (100% GM2/R2)
-  Implied mean accretion rate over 15 yr = 0.94 Msun/yr = 96x Mdot_Edd,2 (strongly super-Eddington on M2)
+  Implied mean accretion rate over 15 yr = 0.94 Msun/yr = 96x Mdot_Edd,2
 
-========================================================================================
-PILLAR 5: COUPLED 2-STAGE TRIGGER-TO-OUTFLOW (OHPS19 f=0.5 -> OTQ17 + H-REC + CSM)
-========================================================================================
-Stage 1 (OHPS19 f=0.5, 100 Msun): dM_prompt=7.2 Msun, dK_prompt=9.30e+49 erg, E_bind,fin=-4.255e+50 erg
-  Retained excess energy: dE_rem = 2.395e+50 erg (vs 100 Ms eq.) or 1.916e+50 erg (linear-M scaled 92.8 Ms)
-Stage 2 (exact OTQ17 wind, M_rem=92.8 Msun, L_Edd=3.565e+06 Lsun, T_rec=5200 K):
-dE_50 | R_rem | t_yr |    G0 |    m |  dM_w | M_tot | Erad49 |  Kw49 | v_inf | Gobs |  R_ph |   r_d | T_d[K]
- 2.40 |  35.0 | 15.0 |  37.1 | 0.65 | 15.48 | 22.68 |   1.62 |  6.76 | 662.9 | 2.51 |  3685 |  1174 |  26641
- 2.40 |  50.0 | 15.0 |  37.1 | 0.55 | 18.71 | 25.91 |   1.77 |  9.01 | 696.0 | 2.73 |  3846 |  1419 |  24453
- 2.40 |  50.0 | 15.0 |  37.1 | 0.65 | 22.11 | 29.31 |   1.62 |  6.76 | 554.6 | 2.51 |  3685 |  1677 |  23305
- 2.40 |  70.0 | 15.0 |  37.1 | 0.55 | 26.19 | 33.39 |   1.77 |  9.01 | 588.3 | 2.73 |  3846 |  1987 |  21555
- 2.40 |  70.0 | 15.0 |  37.1 | 0.65 | 30.96 | 38.16 |   1.62 |  6.76 | 468.7 | 2.51 |  3685 |  2348 |  20543
- 2.40 |  70.0 | 20.0 |  27.8 | 0.65 | 30.96 | 38.16 |   1.98 |  6.40 | 456.1 | 2.30 |  3528 |  1761 |  23371
- 2.40 |  90.0 | 15.0 |  37.1 | 0.65 | 39.80 | 47.00 |   1.62 |  6.76 | 413.4 | 2.51 |  3685 |  3018 |  18695
- 1.92 |  50.0 | 15.0 |  29.7 | 0.65 | 17.69 | 24.89 |   1.52 |  5.19 | 543.3 | 2.35 |  3563 |  1342 |  25752
- 1.92 |  70.0 | 15.0 |  29.7 | 0.65 | 24.77 | 31.97 |   1.52 |  5.19 | 459.2 | 2.35 |  3563 |  1878 |  22699
-  CSM shock thermalization (fiducial R_rem=50 Rs, m=0.65, eps_CSM=0.15): E_rad=4.03e49 erg, K_fin=13.65e49 erg, <L_obs>=2.22e7 Lsun, R_app=3.39
-  CSM shock thermalization (fiducial R_rem=50 Rs, m=0.65, eps_CSM=0.20): E_rad=4.83e49 erg, K_fin=12.85e49 erg, <L_obs>=2.67e7 Lsun, R_app=2.66
+==============================================================================================
+PILLAR 5: COUPLED 2-STAGE MODEL (OHPS19 -> OTQ17) & MORRIS ET AL. (2017) >=45 Msun AUDIT
+==============================================================================================
+Stage 1 (OHPS19 f=0.5, M_init=100 Msun): dM_prompt=7.2 Msun, dK_prompt=9.30e+49 erg, E_bind,fin=-4.255e+50 erg
+  Retained excess: dE_rem = 2.395e+50 erg (vs 100 Ms eq.) or 1.916e+50 erg (linear-M scaled 92.8 Ms)
+Stage 2 (OTQ17 wind, M_rem=92.8 Msun, L_Edd=3.565e+06 Lsun, T_rec=5200 K):
+dE_50 | R_rem | t_yr |    G0 |    m |  dM_w | M_tot | M_fin | Erad49 |  Kw49 | v_inf | Gobs |  R_ph |   r_d | T_d[K]
+ 2.40 |  35.0 | 15.0 |  37.1 | 0.65 | 15.48 | 22.68 |  77.3 |   1.62 |  6.76 | 662.9 | 2.51 |  3685 |  1174 |  26641
+ 2.40 |  50.0 | 15.0 |  37.1 | 0.55 | 18.71 | 25.91 |  74.1 |   1.77 |  9.01 | 696.0 | 2.73 |  3846 |  1419 |  24453
+ 2.40 |  50.0 | 15.0 |  37.1 | 0.65 | 22.11 | 29.31 |  70.7 |   1.62 |  6.76 | 554.6 | 2.51 |  3685 |  1677 |  23305
+ 2.40 |  70.0 | 15.0 |  37.1 | 0.55 | 26.19 | 33.39 |  66.6 |   1.77 |  9.01 | 588.3 | 2.73 |  3846 |  1987 |  21555
+ 2.40 |  70.0 | 15.0 |  37.1 | 0.65 | 30.96 | 38.16 |  61.8 |   1.62 |  6.76 | 468.7 | 2.51 |  3685 |  2348 |  20543
+ 2.40 |  70.0 | 20.0 |  27.8 | 0.65 | 30.96 | 38.16 |  61.8 |   1.98 |  6.40 | 456.1 | 2.30 |  3528 |  1761 |  23371
+ 2.40 |  90.0 | 15.0 |  37.1 | 0.65 | 39.80 | 47.00 |  53.0 |   1.62 |  6.76 | 413.4 | 2.51 |  3685 |  3018 |  18695
+ 1.92 |  50.0 | 15.0 |  29.7 | 0.65 | 17.69 | 24.89 |  75.1 |   1.52 |  5.19 | 543.3 | 2.35 |  3563 |  1342 |  25752
+ 1.92 |  70.0 | 15.0 |  29.7 | 0.65 | 24.77 | 31.97 |  68.0 |   1.52 |  5.19 | 459.2 | 2.35 |  3563 |  1878 |  22699
+  CSM thermalization (100 Ms fiducial, eps_CSM=0.15): E_rad=4.03e49 erg, K_fin=13.65e49 erg, <L_obs>=2.22e7 Lsun, R_app=3.39
+  CSM thermalization (100 Ms fiducial, eps_CSM=0.20): E_rad=4.83e49 erg, K_fin=12.85e49 erg, <L_obs>=2.67e7 Lsun, R_app=2.66
 
-========================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 32.07 s
-========================================================================================
+Morris et al. (2017, M_tot >= 45 Msun lower limit) Reconciliation Audit:
+  100 Msun baseline (R_rem=50-70 Rs, m=0.55-0.65) yields M_tot = 24.9-38.2 Msun: falls 6.8-20.1 Msun (15-45%) BELOW Morris+17 (>=45 Msun).
+  Within M_init=100 Msun, reaching M_tot=45 Msun requires m*R_rem >= 55.56 Rsun:
+    - At m=0.65: R_rem >= 85.5 Rsun -> v_inf <= 424.2 km/s, AND M_final <= 55.0 Msun (< ~90-100 Msun primary!).
+    - At R_rem=70 Rsun: m >= 0.794 -> v_inf <= 307.7 km/s, AND M_final <= 55.0 Msun.
+
+  Virial-scaling estimate for M_init = 150 Msun merged progenitor (R_init = 43.7 Rsun, E_bind = -1.197e+51 erg, dM_prompt = 10.8 Msun):
+  dE_50 | R_rem | t_yr |    G0 |    m |  dM_w | M_tot | M_fin | Erad49 |  Kw49 | v_inf | Gobs |  R_ph |   r_d | T_d[K]
+ 3.45 |  62.5 | 15.0 |  35.6 | 0.65 | 26.54 | 37.34 | 112.7 |   2.40 |  9.67 | 605.4 | 2.48 |  4485 |  2013 |  22960
+ 4.31 |  62.5 | 15.0 |  44.5 | 0.65 | 33.17 | 43.97 | 106.0 |   2.57 | 12.52 | 616.2 | 2.65 |  4640 |  2516 |  20796
+ 4.31 |  87.5 | 15.0 |  44.5 | 0.65 | 46.44 | 57.24 |  92.8 |   2.57 | 12.52 | 520.7 | 2.65 |  4640 |  3522 |  18331
+
+==============================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 57.23 s
+==============================================================================================

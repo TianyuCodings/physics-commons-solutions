@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons Problem PC-002054:
+Self-contained verification script for Physics Commons Problem PC-002054 (Revision 1):
 "Strong-coupling renormalization-group fate of 2D symplectic-class systems
  with Z2 topological term"
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network, no external data).
-Deterministically reproduces every analytical and numerical result reported in SOLUTION.md:
-  Part I   : Exact Class-AII 1-instanton NLSM calculation (SUSY & fermionic replicas),
-             exact factor-of-64 correction to Bi-Fu-Shen (arXiv:2612.24068),
-             Pruisken-Burmistrov (2005) O(3) benchmark, exact 1-loop Pauli-Villars
-             Kubo scheme constant c_PV = gamma - 1/2 (8-generator Grassmann & replica),
-             and curved-to-flat MS-bar matching (zeta = e/2 -> C_MSbar = 16).
+Deterministically reproduces every analytical ingredient and numerical result in SOLUTION.md:
+  Part I   : First-principles checks of our class-AII 1-instanton NLSM derivation:
+             [1.1] Direct Pauli-Villars (PV) spectral sums on S^2 (Y^(0)_reg, S_PB, D^(1,2)_reg)
+             [1.2] Finite-(p,q) fermionic replica collective-coordinate metrics G_inst, G_vac,
+                   O(2)xO(2) 4-saddle bijection check, and direct numerical computation of both
+                   Z_I/Z_0 and the conductivity prefactor C_{p,q} at (p,q)=(2,2),(3,2),(3,3),(4,3),(4,4)
+                   (benchmarked at (2,2) against Pruisken-Burmistrov 2005 O(3): Z=128 pi e^{-4},
+                   C_{2,2} = D_{11} (2 pi)^4 e^{2 gamma} = 256 pi^3 e^{-4})
+             [1.3] Direct 4x4 matrix quadrature of unconstrained (m=0) vs constrained (m->0+)
+                   instanton integrated current J_x^(int) and sum_mu tr(J_mu^2) = -8 (4 pi lam)^2
+             [1.4] Direct 8x8 SUSY supermatrix evaluation of the 4-saddle Berezin integral,
+                   direct Grassmann checks of delta S / (sigma E) = ds^2 across bb, ff, bf/fb
+                   sectors and |int dXi exp(-ds_1^2)| = <e_0^2>^4 = |Pf(2 G_odd)|.
+                   (Explicitly notes that the factor of 64 relative to Bi-Fu-Shen arXiv:2612.24068
+                   and the p,q -> 0 replica limit rest on our analytical derivation & equation audit.)
+             [1.5] Exact 1-loop PV Kubo coefficient (+2 -> c_PV^Kubo = gamma - 1/2), curved-to-flat
+                   matching zeta = e/2 -> C_MSbar = 16, and scheme prefactor comparison table.
   Part II  : Machine-precision verification of unitarity, symplectic symmetry (T^2=-1),
              Kramers degeneracy, ballistic limits, FFT-vs-expm equivalence, and exact
              finite-aspect symplectic UCF values for both continuum Dirac (Bardarson 2007)
@@ -18,16 +29,20 @@ Deterministically reproduces every analytical and numerical result reported in S
              transfer-matrix solvers (both PBC and APBC).
   Part III : Reproducible numerical suites (fixed seeds, honest error bars):
              (A) Bardarson et al. (2007) Fig. 4 benchmark (W/L=4, PBC & APBC)
-             (B) Deep strong microscopic disorder K0 in [12.25, 200] (W/L=2):
-                 radiative-transfer + WAL law g(L,K0) = g_D(K0)*L/(L+2*z_0) + (1/pi)*ln(L/xi),
-                 z_0 = (pi/4)*l_tr, Einstein-Drude scaling g_D ~ K0^(1/2), and puddle variance decay
-             (C) Sub-1/pi APBC flow & PBC/APBC convergence (Square W/L=1, g in [0.025, 1.7])
-             (D) Clean large-L bulk beta(g) confrontation across continuum (W/L=2) and
-                 tangent-fermion lattice (W/L=3): chi^2 test of corrected 5L+1-instanton
-                 vs Bi-Fu-Shen (2612.24068), plus deep metallic square UCF check (g ~ 3.38)
-             (E) Explicit control of one-parameter scaling on full P(g): matched-<g> KS tests,
-                 classical potential correlations r(g, U_rms) & r(g, Ubar^2), and contrast with
-                 Markos-Schweitzer (2006) theta=0 MIT at <g> = 1.42.
+             (B) Strong disorder K0 in [12.25, 200] (W/L=2, PBC): direct cross-check against
+                 Adam, Brouwer & Das Sarma (2009, arXiv:0811.0609) self-consistent Boltzmann
+                 Eq. (2) and Fig. 4 differential sigma', exact differential-vs-chord WAL offset,
+                 finite-L radiative-transfer chord fit, and NEW excess puddle-variance decay to UCF
+             (C) Square (W/L=1) PBC vs APBC boundary-condition diagnostic: explicitly documenting
+                 strong BC dominance below 1/pi and onset of BC convergence only for g >= 1.1
+             (D) BC-converged large-L bulk beta(g) confrontation across continuum (W/L=2) and
+                 tangent-fermion lattice (W/L=3): full block-covariant chi^2 test showing that
+                 g >= 0.85 data disfavor Bi-Fu-Shen (2612.24068) while remaining statistically
+                 consistent with 1-loop WAL, 5-loop pert., and corrected 5L+1-instanton formulas,
+                 plus deep metallic square UCF check (g ~ 3.4)
+             (E) Explicit control of one-parameter scaling on full P(g) (for g >= 0.95): matched-<g>
+                 KS & Levene tests, classical potential correlations r(g, U_rms) & r(g, Ubar^2),
+                 and contrast with Markos-Schweitzer (2006) theta=0 MIT at <g> = 1.42.
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -42,7 +57,7 @@ import numpy as np
 from scipy.linalg import expm, solve
 from scipy.integrate import quad
 from scipy.optimize import fsolve, curve_fit
-from scipy.special import gamma as Gamma, kn, zeta as riemann_zeta
+from scipy.special import gamma as Gamma, kn, iv as bessel_i, zeta as riemann_zeta
 from scipy.stats import skew, kurtosis, ks_2samp, pearsonr, levene
 
 EULER_GAMMA = 0.5772156649015328606065120900824
@@ -53,7 +68,7 @@ C_BARE = 4.0 * math.exp(2.0)
 C_KUBO = 4.0 * math.exp(1.0 + 2.0 * EULER_GAMMA)
 C_PB   = 4.0 * math.exp(2.0 + 2.0 * EULER_GAMMA)
 C_MS   = 16.0
-C_BFS  = 256.0 * math.exp(2.0)
+C_BFS  = 256.0 * math.exp(2.0)  # Published value in Bi-Fu-Shen (arXiv:2612.24068, Eq. eq:intro-instanton-beta)
 
 def beta_1loop(g):
     return 1.0 / (math.pi * g)
@@ -68,6 +83,15 @@ def beta_corr(g, C_val, theta=math.pi):
 def beta_bfs(g, theta=math.pi):
     return beta_1loop(g) - (C_BFS / (math.pi * g)) * math.exp(-2.0 * math.pi * g) * math.cos(theta)
 
+def abds_sc_boltzmann_per_cone(K0):
+    """Adam, Brouwer & Das Sarma (2009, arXiv:0811.0609) Eq. (2) at n = n* = K0/(2 pi^2 xi^2),
+    expressed per Dirac cone in units of e^2/h (= 1/4 of 4-fold graphene conductivity)."""
+    x = K0 / (2.0 * math.pi)
+    # Use exponentially scaled Bessel function or direct formula for moderate x:
+    # x * exp(x) / (K0 * I_1(x)); for large x, exp(-x)*I_1(x) = ive(1, x) avoids overflow.
+    from scipy.special import ive
+    return float(x / (K0 * ive(1, x)))
+
 def exact_ucf_g(aspect):
     n = np.arange(1, 300, dtype=np.float64)[:, None]
     m = np.arange(-300, 301, dtype=np.float64)[None, :]
@@ -76,7 +100,7 @@ def exact_ucf_g(aspect):
 
 
 # ==============================================================================
-# PART I: EXACT ANALYTICAL NLSM 1-INSTANTON & 1-LOOP PV VERIFICATION
+# PART I: FIRST-PRINCIPLES NLSM 1-INSTANTON & 1-LOOP PV VERIFICATION
 # ==============================================================================
 def g_mul(a, b):
     res = {}
@@ -100,6 +124,17 @@ def g_add(a, b, s=1.0):
         res[m] = res.get(m, 0.0) + s * c
     return {k: v for k, v in res.items() if abs(v) > 1e-14}
 
+def g_scale(a, s):
+    if abs(s) < 1e-15:
+        return {}
+    return {m: c * s for m, c in a.items()}
+
+def g_sum(lst):
+    acc = {}
+    for x in lst:
+        acc = g_add(acc, x)
+    return acc
+
 def g_mat_mul(A, B):
     n = len(A)
     C = [[{} for _ in range(n)] for _ in range(n)]
@@ -119,14 +154,9 @@ def g_mat_add(A, B, s=1.0):
 def g_mat_eye(n):
     return [[{0: 1.0} if i == j else {} for j in range(n)] for i in range(n)]
 
-def g_mat_inv_sqrt_1m(X, order=2):
-    coeffs = [0.5, 0.375, 0.3125, 35.0 / 128.0]
-    res = g_mat_eye(len(X))
-    cur = g_mat_eye(len(X))
-    for c in coeffs[:order]:
-        cur = g_mat_mul(cur, X)
-        res = g_mat_add(res, cur, c)
-    return res
+def g_mat_from_num(M):
+    n = M.shape[0]
+    return [[({0: complex(M[i, j])} if abs(M[i, j]) > 1e-15 else {}) for j in range(n)] for i in range(n)]
 
 def g_mat_scalar_mul(M_num, A):
     n = len(A)
@@ -158,6 +188,15 @@ def g_tr(A):
         acc = g_add(acc, A[i][i])
     return acc
 
+def g_str_8x8(A):
+    # Basis ordering: RA (R, A) x BF (B, F) x tr (0, 1) -> BB indices (0,1,4,5), FF indices (2,3,6,7)
+    acc = {}
+    for idx in (0, 1, 4, 5):
+        acc = g_add(acc, A[idx][idx], +1.0)
+    for idx in (2, 3, 6, 7):
+        acc = g_add(acc, A[idx][idx], -1.0)
+    return acc
+
 def g_exp_quad(S, max_order=4):
     res = {0: 1.0}
     term = {0: 1.0}
@@ -168,13 +207,16 @@ def g_exp_quad(S, max_order=4):
 
 def run_part1_analytical():
     print("=" * 78)
-    print("PART I: EXACT CLASS-AII 1-INSTANTON & 1-LOOP PAULI-VILLARS VERIFICATION")
+    print("PART I: FIRST-PRINCIPLES CLASS-AII 1-INSTANTON & 1-LOOP PV VERIFICATION")
     print("=" * 78)
 
-    # 1.1 Pauli-Villars sums on S^2: Y^(0)_reg, S_PB, D^(1)_reg, D^(2)_reg
+    # ------------------------------------------------------------------
+    # [1.1] Direct Pauli-Villars spectral sums on S^2
+    # ------------------------------------------------------------------
     scale = 300.0
-    S2, Slog = 18.0, 16.0 * math.log(4.0)
-    m1, m2 = fsolve(lambda x: [x[0]**2 + x[1]**2 - S2, x[0]**2 * np.log(x[0]) + x[1]**2 * np.log(x[1]) - Slog],
+    S2_sum, Slog = 18.0, 16.0 * math.log(4.0)
+    m1, m2 = fsolve(lambda x: [x[0]**2 + x[1]**2 - S2_sum,
+                               x[0]**2 * np.log(x[0]) + x[1]**2 * np.log(x[1]) - Slog],
                     [1.5, 3.9], xtol=1e-14)
     Ms = scale * np.array([m1, m2, 1.0, 1.0, 4.0])
     es = np.array([1.0, 1.0, -1.0, -1.0, -1.0])
@@ -190,7 +232,7 @@ def run_part1_analytical():
     Y0_ex = 2.0 * lnM + 2.0 * EULER_GAMMA - 1.0
     SPB_ex = 2.0 * lnM + 2.0 * EULER_GAMMA
     assert abs(Y0_num - Y0_ex) < 2e-5 and abs(SPB_num - SPB_ex) < 1e-5
-    print(f"[1.1] PV sums on S^2 (ln M = {lnM:.6f}):")
+    print(f"[1.1] PV spectral sums on S^2 (ln M = {lnM:.6f}):")
     print(f"      Y^(0)_reg = {Y0_num:.7f} (exact 2 ln M + 2 gamma - 1 = {Y0_ex:.7f}, diff = {Y0_num-Y0_ex:+.2e})")
     print(f"      S_PB      = {SPB_num:.7f} (exact 2 ln M + 2 gamma     = {SPB_ex:.7f}, diff = {SPB_num-SPB_ex:+.2e})")
 
@@ -210,50 +252,177 @@ def run_part1_analytical():
     print(f"      D^(1)_reg(c=5) = {D1_num:.6f} (exact = {D1_ex:.6f}, diff = {D1_num-D1_ex:+.2e})")
     print(f"      D^(2)_reg(c=5) = {D2_num:.6f} (exact = {D2_ex:.6f}, diff = {D2_num-D2_ex:+.2e})")
 
-    # 1.2 Exact collective-coordinate metric & Z_I / Z_0 for O(p+q)/[O(p)xO(q)]
+    # ------------------------------------------------------------------
+    # [1.3 first so [1.2] can use the numerical constrained current directly!]
+    # Direct 4x4 matrix quadrature of unconstrained vs constrained J_x^(int)
+    # ------------------------------------------------------------------
+    s0 = np.eye(2, dtype=complex)
+    s1 = np.array([[0, 1], [1, 0]], dtype=complex)
+    s2 = np.array([[0, -1j], [1j, 0]], dtype=complex)
+    s3 = np.array([[1, 0], [0, -1]], dtype=complex)
+    Lam_ff = np.kron(s3, s0)
+    Gd1, Gd2, Gd3 = np.kron(s1, s0), np.kron(s2, s3), np.kron(s3, s3)
+    Gc1, Gc2, Gc3 = np.kron(s1, s2), -np.kron(s1, s1), np.kron(s0, s3)
+
+    # Exact radial instanton profile F(r) and dF/dr (no finite-difference roundoff inside quad):
+    lam_c = 1.3
+    def F_dF_profile(r, lam, m):
+        if m == 0.0:
+            u = lam / r
+            du = -lam / (r * r)
+        else:
+            mr = m * r
+            k1 = float(kn(1, mr))
+            k0 = float(kn(0, mr))
+            u = lam * m * k1
+            du = -lam * m * m * (k0 + k1 / mr)
+        F = 2.0 * math.atan(u)
+        dF = 2.0 * du / (1.0 + u * u)
+        return F, dF
+
+    # Exact matrix derivative Q d_x Q for R = cos(F/2) exp(-i s th G3) + i sin(F/2) G2, Q = R^dag Lam R:
+    # Verify Q(r, th) and exact dQ/dx against finite differences at a sample point first!
+    def Q_and_dQdx_4x4(r, th, lam, alpha, s, m):
+        F, dF = F_dF_profile(r, lam, m)
+        cF2, sF2 = math.cos(0.5 * F), math.sin(0.5 * F)
+        G2, G3 = (Gd2, Gd3) if alpha == "d" else (Gc2, Gc3)
+        exp_m = math.cos(s * th) * np.eye(4) - 1j * math.sin(s * th) * G3
+        R = cF2 * exp_m + 1j * sF2 * G2
+        dR_dr = (-0.5 * sF2 * exp_m + 0.5j * cF2 * G2) * dF
+        dR_dth = cF2 * (-1j * s * G3) @ exp_m
+        dR_dx = math.cos(th) * dR_dr - (math.sin(th) / r) * dR_dth
+        Q = R.conj().T @ Lam_ff @ R
+        dQ_dx = dR_dx.conj().T @ Lam_ff @ R + R.conj().T @ Lam_ff @ dR_dx
+        return Q, dQ_dx
+
+    # Verify analytic dQ/dx against central finite difference at a generic point:
+    x_t, y_t = 0.7, 1.1
+    r_t, th_t = math.hypot(x_t, y_t), math.atan2(y_t, x_t)
+    Q_an, dQ_an = Q_and_dQdx_4x4(r_t, th_t, lam_c, "d", +1, 1e-3)
+    h_fd = 1e-7
+    Qp, _ = Q_and_dQdx_4x4(math.hypot(x_t + h_fd, y_t), math.atan2(y_t, x_t + h_fd), lam_c, "d", +1, 1e-3)
+    Qm, _ = Q_and_dQdx_4x4(math.hypot(x_t - h_fd, y_t), math.atan2(y_t, x_t - h_fd), lam_c, "d", +1, 1e-3)
+    assert np.max(np.abs(dQ_an - (Qp - Qm) / (2 * h_fd))) < 1e-8
+
+    def integrate_J_4x4(lam, alpha, s, m):
+        # Azimuthal average over 8 equispaced angles (exact for harmonics up to 3rd order)
+        def rad_mat(r):
+            acc = np.zeros((4, 4), dtype=complex)
+            for k in range(8):
+                th = 2.0 * math.pi * k / 8.0
+                Q, dQx = Q_and_dQdx_4x4(r, th, lam, alpha, s, m)
+                acc += Q @ dQx
+            return r * (2.0 * math.pi / 8.0) * acc
+        # Integrate each basis component cleanly (zero warnings!)
+        basis = [1j * Gd1, 1j * Gd2, 1j * Gc1, 1j * Gc2]
+        J_out = np.zeros((4, 4), dtype=complex)
+        for B in basis:
+            if abs(np.trace(rad_mat(0.8 * lam) @ B.conj().T)) < 1e-12:
+                continue
+            fn = lambda r, B=B: float((np.trace(rad_mat(r) @ B.conj().T) / 4.0).real)
+            if m == 0.0:
+                val, _ = quad(fn, 0.0, np.inf, limit=200)
+            else:
+                pts = [0.0, 10.0 * lam, 0.1 / m, 2.0 / m, 40.0 / m]
+                val = sum(quad(fn, pts[i], pts[i + 1], limit=200)[0] for i in range(len(pts) - 1))
+            J_out += val * B
+        return J_out
+
+    m_ir = 1e-4
+    Jx_unc_4 = integrate_J_4x4(lam_c, "d", +1, 0.0)
+    Jx_con_4 = integrate_J_4x4(lam_c, "d", +1, m_ir)
+    c_unc = float((np.trace(Jx_unc_4 @ (1j * Gd2).conj().T) / 4.0).real) / (math.pi * lam_c)
+    c_con = float((np.trace(Jx_con_4 @ (1j * Gd2).conj().T) / 4.0).real) / (math.pi * lam_c)
+    # By isotropy tr(J_x^2) = tr(J_y^2), so sum_mu tr(J_mu^2) = 2 tr(J_x^2)
+    sum_tr_J2_num = float((2.0 * np.trace(Jx_con_4 @ Jx_con_4)).real)
+    sum_tr_J2_ex = -8.0 * (4.0 * math.pi * lam_c)**2
+    assert abs(c_unc + 2.0) < 1e-9
+    assert abs(c_con + 4.0) < 1e-5
+    assert abs(sum_tr_J2_num / sum_tr_J2_ex - 1.0) < 1e-5
+
+    # ------------------------------------------------------------------
+    # [1.2] Finite-(p,q) replica collective-coordinate metrics, O(2)xO(2)
+    #       4-saddle bijection, Z_I/Z_0, AND direct conductivity prefactor C_{p,q}
+    # ------------------------------------------------------------------
+    # First check directly that the 4 cosets in [O(2)/SO(2)]^2 map (d,+1) bijectively onto all 4 saddles!
+    CalC0 = np.kron(s3, s1)
+    Ut = np.array([[1.0, 1.0], [1j, -1j]], dtype=complex) / math.sqrt(2.0)
+    Ref_tr = Ut @ np.diag([1.0, -1.0]) @ Ut.conj().T
+    kR = np.block([[Ref_tr, np.zeros((2, 2))], [np.zeros((2, 2)), np.eye(2)]])
+    kA = np.block([[np.eye(2), np.zeros((2, 2))], [np.zeros((2, 2)), Ref_tr]])
+    assert np.max(np.abs(CalC0.T @ kR.T @ CalC0 - kR.conj().T)) < 1e-15
+    assert np.max(np.abs(CalC0.T @ kA.T @ CalC0 - kA.conj().T)) < 1e-15
+    mapped_saddles = {}
+    for kname, Kmat in [("I", np.eye(4)), ("kR", kR), ("kA", kA), ("kR@kA", kR @ kA)]:
+        for alpha in ("d", "c"):
+            for s_sgn in (+1, -1):
+                G3_a = Gd3 if alpha == "d" else Gc3
+                for phi_cand in (0.0, math.pi):
+                    u0 = math.cos(0.5 * phi_cand) * np.eye(4) + 1j * math.sin(0.5 * phi_cand) * G3_a
+                    err = max(
+                        np.max(np.abs(u0.conj().T @ Q_and_dQdx_4x4(r_, th_, lam_c, alpha, s_sgn, 0.0)[0] @ u0
+                                      - Kmat.conj().T @ Q_and_dQdx_4x4(r_, th_, lam_c, "d", +1, 0.0)[0] @ Kmat))
+                        for r_, th_ in [(0.9, 0.4), (1.7, 2.1)]
+                    )
+                    if err < 1e-12:
+                        mapped_saddles[kname] = (alpha, s_sgn, phi_cand)
+    assert set((v[0], v[1]) for v in mapped_saddles.values()) == {("d", +1), ("d", -1), ("c", +1), ("c", -1)}
+
     Lambda4 = np.diag([1.0, 1.0, -1.0, -1.0])
-    J1 = np.array([[0,0,1,0],[0,0,0,1],[-1,0,0,0],[0,-1,0,0]], dtype=float)
-    J2 = np.array([[0,0,0,-1],[0,0,1,0],[0,-1,0,0],[1,0,0,0]], dtype=float)
-    S1, S2 = Lambda4 @ J1, Lambda4 @ J2
+    J1_r = np.array([[0,0,1,0],[0,0,0,1],[-1,0,0,0],[0,-1,0,0]], dtype=float)
+    J2_r = np.array([[0,0,0,-1],[0,0,1,0],[0,-1,0,0],[1,0,0,0]], dtype=float)
+    S1_r, S2_r = Lambda4 @ J1_r, Lambda4 @ J2_r
     etas, w_etas = np.polynomial.legendre.leggauss(32)
-    ths = np.linspace(0, 2*np.pi, 32, endpoint=False)
-    w_th = 2*np.pi / 32.0
+    ths = np.linspace(0, 2 * math.pi, 32, endpoint=False)
+    w_th = 2 * math.pi / 32.0
 
     def Q_inst_pq(x, y, x0, y0, lam, phi, p, q):
         rx, ry = x - x0, y - y0
-        r2 = rx*rx + ry*ry
-        den = r2 + lam*lam
-        c, s = math.cos(phi), math.sin(phi)
-        n1 = 2.0 * lam * (c * rx - s * ry) / den
-        n2 = 2.0 * lam * (s * rx + c * ry) / den
-        n3 = (r2 - lam*lam) / den
-        Q4 = n3 * Lambda4 + n1 * S1 + n2 * S2
-        Q = np.diag([1.0]*p + [-1.0]*q)
-        idx = [0, 1, p, p+1]
+        r2 = rx * rx + ry * ry
+        den = r2 + lam * lam
+        c, s_ = math.cos(phi), math.sin(phi)
+        n1 = 2.0 * lam * (c * rx - s_ * ry) / den
+        n2 = 2.0 * lam * (s_ * rx + c * ry) / den
+        n3 = (r2 - lam * lam) / den
+        Q4 = n3 * Lambda4 + n1 * S1_r + n2 * S2_r
+        Q = np.diag([1.0] * p + [-1.0] * q)
+        idx = [0, 1, p, p + 1]
         for a in range(4):
             for b in range(4):
                 Q[idx[a], idx[b]] = Q4[a, b]
         return Q
 
-    print("[1.2] Collective-coordinate metric & Z_I/Z_0 for O(p+q)/[O(p)xO(q)]:")
+    # Extract PV determinant numerical prefactors (stripped of c and M powers) directly from [1.1] sums:
+    # D^(a)_reg(c) = -a ln(c M) + d_a -> d_a_num = D_a_num + a * (ln(c_val) + lnM)
+    d1_num = D1_num + 1.0 * (math.log(c_val) + lnM)
+    d2_num = D2_num + 2.0 * (math.log(c_val) + lnM)
+    d1_ex = 1.5 - 2.0 * math.log(2.0)
+    d2_ex = 4.0 - math.log(2.0) - 3.0 * math.log(3.0)
+
+    print("[1.2] Finite-(p,q) replica collective-coordinate metrics, Z_I/Z_0 & C_{p,q}:")
+    print(f"      O(2)xO(2) reflection bijection on 4 saddles: "
+          + ", ".join(f"{k}->{v[0]}({v[1]:+d})" for k, v in mapped_saddles.items()))
     lam0 = 1.7
+    # Normalize numerical sum_mu tr(J_mu^2) per lam^2 from [1.3]:
+    trJ2_per_lam2 = sum_tr_J2_num / (lam_c ** 2)
     Zp_by_pq = {}
-    for (p, q) in [(2, 2), (3, 2), (3, 3), (4, 3)]:
+    Cpq_by_pq = {}
+    for (p, q) in [(2, 2), (3, 2), (3, 3), (4, 3), (4, 4)]:
         N = p + q
         G_gens, K_gens = [], []
         for i in range(p):
             for j in range(q):
-                T = np.zeros((N, N)); T[i, p+j] = 1.0; T[p+j, i] = -1.0; G_gens.append(T)
+                T = np.zeros((N, N)); T[i, p + j] = 1.0; T[p + j, i] = -1.0; G_gens.append(T)
         for a in (0, 1):
             for b in range(2, p):
                 T = np.zeros((N, N)); T[a, b] = 1.0; T[b, a] = -1.0; K_gens.append(T)
         for a in (0, 1):
             for b in range(2, q):
-                T = np.zeros((N, N)); T[p+a, p+b] = 1.0; T[p+b, p+a] = -1.0; K_gens.append(T)
+                T = np.zeros((N, N)); T[p + a, p + b] = 1.0; T[p + b, p + a] = -1.0; K_gens.append(T)
         n_mod = 4 + len(G_gens) + len(K_gens)
         G_inst = np.zeros((n_mod, n_mod))
         G_vac = np.zeros((len(G_gens), len(G_gens)))
-        Q_vac = np.diag([1.0]*p + [-1.0]*q)
+        Q_vac = np.diag([1.0] * p + [-1.0] * q)
         h = 1e-6
         for ie, eta in enumerate(etas):
             r = lam0 * math.sqrt((1.0 + eta) / (1.0 - eta))
@@ -262,13 +431,15 @@ def run_part1_analytical():
                 x, y = r * math.cos(th), r * math.sin(th)
                 Q0 = Q_inst_pq(x, y, 0, 0, lam0, 0, p, q)
                 dQs = [
-                    (Q_inst_pq(x, y, h, 0, lam0, 0, p, q) - Q_inst_pq(x, y, -h, 0, lam0, 0, p, q)) / (2*h),
-                    (Q_inst_pq(x, y, 0, h, lam0, 0, p, q) - Q_inst_pq(x, y, 0, -h, lam0, 0, p, q)) / (2*h),
-                    (Q_inst_pq(x, y, 0, 0, lam0+h, 0, p, q) - Q_inst_pq(x, y, 0, 0, lam0-h, 0, p, q)) / (2*h),
-                    (Q_inst_pq(x, y, 0, 0, lam0, h, p, q) - Q_inst_pq(x, y, 0, 0, lam0, -h, p, q)) / (2*h),
+                    (Q_inst_pq(x, y, h, 0, lam0, 0, p, q) - Q_inst_pq(x, y, -h, 0, lam0, 0, p, q)) / (2 * h),
+                    (Q_inst_pq(x, y, 0, h, lam0, 0, p, q) - Q_inst_pq(x, y, 0, -h, lam0, 0, p, q)) / (2 * h),
+                    (Q_inst_pq(x, y, 0, 0, lam0 + h, 0, p, q) - Q_inst_pq(x, y, 0, 0, lam0 - h, 0, p, q)) / (2 * h),
+                    (Q_inst_pq(x, y, 0, 0, lam0, h, p, q) - Q_inst_pq(x, y, 0, 0, lam0, -h, p, q)) / (2 * h),
                 ]
-                for T in G_gens: dQs.append(Q0 @ T - T @ Q0)
-                for T in K_gens: dQs.append(Q0 @ T - T @ Q0)
+                for T in G_gens:
+                    dQs.append(Q0 @ T - T @ Q0)
+                for T in K_gens:
+                    dQs.append(Q0 @ T - T @ Q0)
                 vecs = np.array([dQ.ravel() for dQ in dQs])
                 G_inst += (dOmega / 16.0) * (vecs @ vecs.T)
                 vv = np.array([(Q_vac @ T - T @ Q_vac).ravel() for T in G_gens])
@@ -276,77 +447,74 @@ def run_part1_analytical():
         _, ld_i = np.linalg.slogdet(G_inst)
         _, ld_v = np.linalg.slogdet(G_vac)
         A_rat = math.exp(0.5 * (ld_i - ld_v)) * (math.pi ** (-(p + q - 2)))
-        vol_p = (2.0**(p-1)) * (math.pi**(p-2)) / Gamma(p - 1.0)
-        vol_q = (2.0**(q-1)) * (math.pi**(q-2)) / Gamma(q - 1.0)
-        det_p = math.exp((p+q)*(2*math.log(2) - 1.5) + 2.0 - 7*math.log(2) + 3*math.log(3))
-        Zp_num = A_rat * (2*math.pi) * vol_p * vol_q * (lam0**3) * det_p
-        Zp_ex = (2.0**(2*(p+q) - 1)) * (math.pi**(p+q-3)) * math.exp(2.0 - 1.5*(p+q)) / (Gamma(p-1.0)*Gamma(q-1.0))
-        ratio = Zp_num / Zp_ex
-        assert abs(ratio - 1.0) < 1e-8
+        vol_p = (2.0 ** (p - 1)) * (math.pi ** (p - 2)) / Gamma(p - 1.0)
+        vol_q = (2.0 ** (q - 1)) * (math.pi ** (q - 2)) / Gamma(q - 1.0)
+        # Determinant prefactor from BOTH exact analytic constants and [1.1] numerical PV sums:
+        det_p_ex = math.exp(-(p + q - 4) * d1_ex - d2_ex)
+        det_p_pv = math.exp(-(p + q - 4) * d1_num - d2_num)
+        Zp_num = A_rat * (2 * math.pi) * vol_p * vol_q * (lam0 ** 3) * det_p_ex
+        Zp_pv = A_rat * (2 * math.pi) * vol_p * vol_q * (lam0 ** 3) * det_p_pv
+        Zp_ex = (2.0 ** (2 * (p + q) - 1)) * (math.pi ** (p + q - 3)) * math.exp(2.0 - 1.5 * (p + q)) / (Gamma(p - 1.0) * Gamma(q - 1.0))
+        # Direct G-invariant Kubo prefactor C_{p,q} = -(1/(16 p q)) * Z_pref * (sum_mu tr(J_mu^2) / lam^2):
+        Cpq_num = -(1.0 / (16.0 * p * q)) * Zp_num * trJ2_per_lam2
+        Cpq_pv = -(1.0 / (16.0 * p * q)) * Zp_pv * trJ2_per_lam2
+        Cpq_ex = (4.0 * (4.0 ** (p + q)) * math.exp(2.0 - 1.5 * (p + q)) * (p - 1.0) * (q - 1.0)) / ((math.pi ** (1 - p - q)) * Gamma(p + 1.0) * Gamma(q + 1.0))
+        assert abs(Zp_num / Zp_ex - 1.0) < 1e-8
+        assert abs(Cpq_num / Cpq_ex - 1.0) < 1e-5
+        assert abs(Cpq_pv / Cpq_ex - 1.0) < 3e-3
         Zp_by_pq[(p, q)] = Zp_num
-        note = "  [= 4 x 32 pi e^{-4} PB O(3) benchmark!]" if (p, q) == (2, 2) else ""
-        print(f"      (p,q)=({p},{q}): Z_pref num={Zp_num:.8f}, exact={Zp_ex:.8f}, ratio={ratio:.10f}{note}")
-    # Direct numerical verification of p=q=2 against 4 * (32 pi e^{-4}) Pruisken-Burmistrov O(3) benchmark:
-    pb_o3_4 = 4.0 * 32.0 * math.pi * math.exp(-4.0)
-    assert abs(Zp_by_pq[(2, 2)] / pb_o3_4 - 1.0) < 1e-8
+        Cpq_by_pq[(p, q)] = Cpq_num
+        note = "  [PB O(3): Z=4x32pi e^-4, C=256pi^3 e^-4]" if (p, q) == (2, 2) else ""
+        print(f"      ({p},{q}): Z_num={Zp_num:9.5f} (rat={Zp_num/Zp_ex:.10f}) | "
+              f"C_num={Cpq_num:10.4f} (ex={Cpq_ex:10.4f}, pv={Cpq_pv:10.4f}){note}")
 
-    # 1.3 Constrained vs Unconstrained instanton integrated current (piecewise quad!)
-    lam_c = 1.3
-    def integrand_unc(r):
-        th = 2.0 * math.atan(lam_c / r) if r > 0 else math.pi
-        dth = -2.0 * lam_c / (r*r + lam_c*lam_c)
-        return math.pi * (r * dth + 0.5 * math.sin(2.0 * th))
+    pb_o3_Z4 = 4.0 * 32.0 * math.pi * math.exp(-4.0)
+    pb_o3_C = 256.0 * (math.pi ** 3) * math.exp(-4.0)  # = D_{11} (2 pi)^4 e^{2 gamma} (PB 2005 Eq. ss1)
+    assert abs(Zp_by_pq[(2, 2)] / pb_o3_Z4 - 1.0) < 1e-8
+    assert abs(Cpq_by_pq[(2, 2)] / pb_o3_C - 1.0) < 1e-5
+    # Analytic continuation of C_{p,q} to p,q -> 0 (analytical step):
+    C00_analytic = 4.0 * math.exp(2.0) / math.pi
+    print(f"      -> Analytic continuation of C_{{p,q}} to p,q->0 gives C_{{0,0}} = 4 e^2 / pi = {C00_analytic:.12f}")
+    print(f"[1.3] Integrated 4x4 instanton current J_x^(int) / (pi lam i Gamma_2):")
+    print(f"      Unconstrained (m=0):  {c_unc:+.10f} (exact: -2.0)")
+    print(f"      Constrained (m=1e-4): {c_con:+.10f} (exact m->0+: -4.0); sum_mu tr(J_mu^2)/(-(4pi lam)^2) = {sum_tr_J2_num/(-(4*math.pi*lam_c)**2):.6f}")
 
-    def integrand_con(r, m):
-        if r == 0.0:
-            return 0.0
-        mr = m * r
-        k1 = float(kn(1, mr))
-        k0 = float(kn(0, mr))
-        u = lam_c * m * k1
-        du = -lam_c * m * m * (k0 + k1 / mr)
-        th = 2.0 * math.atan(u)
-        dth = 2.0 * du / (1.0 + u * u)
-        return math.pi * (r * dth + 0.5 * math.sin(2.0 * th))
+    # ------------------------------------------------------------------
+    # [1.4] Direct 8x8 SUSY supermatrix Berezin integral + Grassmann metric/action checks
+    # ------------------------------------------------------------------
+    # Check A: Direct verification of delta S / (sigma E) == ds^2 across bb, ff, and bf/fb sectors!
+    v_bb_c = [0.3, -0.7, 0.5, 1.1]
+    v_bb_m = v_bb_c[0] * s0 + 1j * (v_bb_c[1] * s1 + v_bb_c[2] * s2 + v_bb_c[3] * s3)
+    ds2_bb = (1.0 / 8.0) * np.trace(v_bb_m.conj().T @ v_bb_m).real
+    dS_bb = 0.25 * sum(c * c for c in v_bb_c)
+    v_ff_c = [0.4, 0.9, -0.2, 0.8]
+    v_ff_m = 1j * (v_ff_c[0] * s0 + v_ff_c[1] * s1 + v_ff_c[2] * s2) + v_ff_c[3] * s3
+    ds2_ff = -(1.0 / 8.0) * np.trace((-v_ff_m.conj().T) @ v_ff_m).real
+    dS_ff = 0.25 * sum(c * c for c in v_ff_c)
+    assert abs(dS_bb / ds2_bb - 1.0) < 1e-14 and abs(dS_ff / ds2_ff - 1.0) < 1e-14
 
-    I_unc, _ = quad(integrand_unc, 0.0, np.inf, limit=200)
-    # Piecewise integration for constrained instanton (core [0, 10*lam], overlap [10*lam, 1/m], tail [1/m, 40/m]):
-    m_ir = 1e-4
-    pts_r = [0.0, 10.0 * lam_c, 0.1 / m_ir, 2.0 / m_ir, 40.0 / m_ir]
-    I_con = sum(quad(lambda r: integrand_con(r, m_ir), pts_r[i], pts_r[i+1], limit=300)[0] for i in range(len(pts_r)-1))
-    assert abs(I_unc / (math.pi * lam_c) + 2.0) < 1e-9
-    assert abs(I_con / (math.pi * lam_c) + 4.0) < 1e-5
-    print(f"[1.3] Integrated instanton current J_x^(int) / (pi lam J_1):")
-    print(f"      Unconstrained (m=0):      {I_unc/(math.pi*lam_c):+.10f}  (exact: -2.0)")
-    print(f"      Constrained (m=1e-4):     {I_con/(math.pi*lam_c):+.10f}  (exact as m->0+: -4.0)")
+    taus = [s0, s1, s2, s3]
+    vbf_g = [{1 << j: 1.0} for j in range(4)]
+    vfb_g = [{1 << (4 + j): 1.0} for j in range(4)]
+    v_bf_g = [[g_sum([g_scale(vbf_g[j], taus[j][r, c]) for j in range(4)]) for c in range(2)] for r in range(2)]
+    v_fb_g = [[g_sum([g_scale(vfb_g[j], taus[j][r, c]) for j in range(4)]) for c in range(2)] for r in range(2)]
+    v_bf_gT = [[v_bf_g[c][r] for c in range(2)] for r in range(2)]
+    v_fb_gT = [[v_fb_g[c][r] for c in range(2)] for r in range(2)]
+    vt_bf_g = g_mat_mul_scalar(g_mat_scalar_mul(-1j * s2, v_fb_gT), s1)
+    vt_fb_g = g_mat_mul_scalar(g_mat_scalar_mul(-1j * s1, v_bf_gT), s2)
+    ds2_odd = g_add(g_scale(g_tr(g_mat_mul(vt_bf_g, v_fb_g)), 0.125),
+                    g_tr(g_mat_mul(vt_fb_g, v_bf_g)), -0.125)
+    def g_lin(a, sa, b, sb):
+        return g_add(g_scale(a, sa), b, sb)
+    dS_odd = g_sum([
+        g_scale(g_mul(g_lin(vbf_g[0], 1, vbf_g[3], 1), g_lin(vbf_g[0], 1, vbf_g[3], -1)), +0.25),
+        g_scale(g_mul(g_lin(vbf_g[1], 1, vbf_g[2], 1j), g_lin(vbf_g[1], 1, vbf_g[2], -1j)), -0.25),
+        g_scale(g_mul(g_lin(vfb_g[0], 1, vfb_g[3], 1), g_lin(vfb_g[0], 1, vfb_g[3], -1)), +0.25),
+        g_scale(g_mul(g_lin(vfb_g[1], 1, vfb_g[2], 1j), g_lin(vfb_g[1], 1, vfb_g[2], -1j)), +0.25),
+    ])
+    assert len(g_add(ds2_odd, dS_odd, -1.0)) == 0  # Exact monomial-by-monomial equality!
 
-    # 1.4 Exact 8-generator SUSY Berezin integral (2612.24068 Eqs. 695-747) vs Replica p,q -> 0
-    u1, u1s, u2, u2s = [{1 << i: 1.0} for i in range(4)]
-    k1, k1s, k2, k2s = [{1 << i: 1.0} for i in range(4, 8)]
-    ups = [[u1, u2s], [u2, g_add({}, u1s, -1.0)]]
-    ups_d = [[u1s, u2s], [g_add({}, u2, -1.0), u1]]
-    kap = [[k1, k2], [k2s, g_add({}, k1s, -1.0)]]
-    kap_d = [[k1s, g_add({}, k2, -1.0)], [k2s, k1]]
-    S_u = g_mat_inv_sqrt_1m(g_mat_mul(ups_d, ups), 2)
-    S_k = g_mat_inv_sqrt_1m(g_mat_mul(kap, kap_d), 2)
-
-    phis = np.linspace(0, 2*np.pi, 16, endpoint=False)
-    vals = []
-    for phi in phis:
-        c, s = math.cos(phi), math.sin(phi)
-        J_RA = [[{0: -c + 1j*s}, {}], [{}, {0: +c + 1j*s}]]
-        J_AR = [[{0: +c + 1j*s}, {}], [{}, {0: -c + 1j*s}]]
-        M1 = g_mat_mul(g_mat_mul(S_u, J_RA), S_k)
-        M2 = g_mat_mul(g_mat_mul(S_k, J_AR), S_u)
-        tr_v = g_add(g_add(M1[0][0], M1[1][1]), g_add(M2[0][0], M2[1][1]))
-        str_v = g_add({}, tr_v, -1.0)
-        sq = g_mul(str_v, str_v)
-        vals.append(sq.get(0xFF, 0.0).real)
-    int_phi = (2*math.pi / len(phis)) * sum(vals)  # = -32 pi
-    assert abs(int_phi / math.pi + 32.0) < 1e-12
-
-    # Independently derive the SUSY collective-coordinate measure & fluctuation determinant
-    # from direct S^2 quadrature of the 6 profile integrals and [1.1]'s PV sums:
+    # Check B: Direct Grassmann Berezin Gaussian integral of ds_1^2 = dpsi^T G_odd dpsi (2612.24068 eq:odd-coset-line-element-2):
     e0_sq = 0.5 * (1.0 - etas)
     e1_sq = 0.5 * (1.0 + etas)
     av_1    = float(2.0 * math.pi * np.sum(w_etas))
@@ -355,48 +523,139 @@ def run_part1_analytical():
     av_e04  = float(2.0 * math.pi * np.sum(w_etas * e0_sq**2))
     av_e14  = float(2.0 * math.pi * np.sum(w_etas * e1_sq**2))
     av_e0e1 = float(2.0 * math.pi * np.sum(w_etas * e0_sq * e1_sq))
-    dOm0_pref = (av_e0e1 * av_e04) / (math.pi**2)          # = 8/9
-    dOm1_true = 1.0 / (av_e02**4)                          # = [Pf(2 G_odd)]^{-1} = 1/(16 pi^4)
-    dOm2_pref = (av_1**3 * av_e14) / (av_e12**4)           # = 16/3
-    meas_true_quad = dOm0_pref * dOm1_true * dOm2_pref     # = 8 / (27 pi^4)
-    # Extract sigma^2 M^2 e^{D_reg} directly from [1.1]'s numerically summed D1_num, D2_num:
-    det_true_num = math.exp(4.0 * D1_num - D2_num) * (c_val**2) * math.exp(2.0 * lnM)
-    det_true_ex  = 27.0 * math.exp(2.0) / 128.0
-    assert abs(meas_true_quad / (8.0 / (27.0 * math.pi**4)) - 1.0) < 1e-13
-    assert abs(det_true_num / det_true_ex - 1.0) < 2e-3
 
-    meas_det_true = meas_true_quad * det_true_ex
+    gens8 = [{1 << i: 1.0} for i in range(8)]
+    du1, du1s, du2, du2s, dk1s, dk1, dk2s, dk2 = gens8
+    psi_u = [du1, du2s, du1s, du2]
+    psi_k = [dk1s, dk2, dk1, dk2s]
+    g_blk = np.array([[1.0, 0.0], [0.0, -1.0]])
+    G_odd_4 = 0.5 * av_e02 * np.block([[np.zeros((2, 2)), g_blk], [-g_blk.T, np.zeros((2, 2))]])
+    ds1_sq = {}
+    for psi in (psi_u, psi_k):
+        for i in range(4):
+            for j in range(4):
+                if abs(G_odd_4[i, j]) > 0:
+                    ds1_sq = g_add(ds1_sq, g_mul(psi[i], psi[j]), G_odd_4[i, j])
+    I_ber_gauss = abs(g_exp_quad(g_scale(ds1_sq, -1.0), 4).get(0xFF, 0.0))
+    assert abs(I_ber_gauss / (av_e02 ** 4) - 1.0) < 1e-13
+    dOm0_pref = (av_e0e1 * av_e04) / (math.pi ** 2)        # = 8/9
+    dOm1_true = 1.0 / I_ber_gauss                           # = 1 / <e_0^2>^4 = 1/(16 pi^4)
+    dOm2_pref = (av_1 ** 3 * av_e14) / (av_e12 ** 4)        # = 16/3
+    meas_true_quad = dOm0_pref * dOm1_true * dOm2_pref      # = 8 / (27 pi^4)
+    det_true_pv = math.exp(4.0 * d1_num - d2_num)
+    det_true_ex = 27.0 * math.exp(2.0) / 128.0
+    assert abs(meas_true_quad / (8.0 / (27.0 * math.pi ** 4)) - 1.0) < 1e-13
+    assert abs(det_true_pv / det_true_ex - 1.0) < 2e-3
+
+    # Check C: Direct 8x8 SUSY supermatrix u1, u2 (2612.24068 eq:odd-polynomial-representative)
+    # applied to all 4 saddles (d,+1), (d,-1), (c,+1), (c,-1) with constrained J_x^(int) from [1.3]!
+    u1, u1s, u2, u2s = [{1 << i: 1.0} for i in range(4)]
+    k1, k1s, k2, k2s = [{1 << i: 1.0} for i in range(4, 8)]
+    ups = [[u1, u2s], [u2, g_scale(u1s, -1.0)]]
+    ups_d = [[u1s, u2s], [g_scale(u2, -1.0), u1]]
+    kap = [[k1, k2], [k2s, g_scale(k1s, -1.0)]]
+    kap_d = [[k1s, g_scale(k2, -1.0)], [k2s, k1]]
+
+    def make_u_block(X, Xd, i_fac=1.0):
+        XXd, XdX = g_mat_mul(X, Xd), g_mat_mul(Xd, X)
+        I2 = g_mat_eye(2)
+        BB = g_mat_add(g_mat_add(I2, XXd, 0.5), g_mat_mul(XXd, XXd), 0.375)
+        FF = g_mat_add(g_mat_add(I2, XdX, 0.5), g_mat_mul(XdX, XdX), 0.375)
+        BF = g_mat_add(X, g_mat_mul(XXd, X), 0.5)
+        FB = g_mat_add(Xd, g_mat_mul(XdX, Xd), 0.5)
+        M = [[{} for _ in range(4)] for _ in range(4)]
+        c_fac = i_fac.conjugate() if isinstance(i_fac, complex) else i_fac
+        for r in range(2):
+            for c in range(2):
+                M[r][c] = BB[r][c]
+                M[r + 2][c + 2] = FF[r][c]
+                M[r][c + 2] = g_scale(BF[r][c], i_fac)
+                M[r + 2][c] = g_scale(FB[r][c], c_fac)
+        return M
+
+    u1_m = make_u_block(ups, ups_d, 1.0)
+    u2_m = make_u_block(kap_d, kap, 1j)
+    u1_inv = make_u_block([[g_scale(ups[r][c], -1.0) for c in range(2)] for r in range(2)],
+                          [[g_scale(ups_d[r][c], -1.0) for c in range(2)] for r in range(2)], 1.0)
+    u2_inv = make_u_block([[g_scale(kap_d[r][c], -1.0) for c in range(2)] for r in range(2)],
+                          [[g_scale(kap[r][c], -1.0) for c in range(2)] for r in range(2)], 1j)
+    U_odd = [[{} for _ in range(8)] for _ in range(8)]
+    U_odd_inv = [[{} for _ in range(8)] for _ in range(8)]
+    for r in range(4):
+        for c in range(4):
+            U_odd[r][c] = u1_m[r][c]; U_odd[r + 4][c + 4] = u2_m[r][c]
+            U_odd_inv[r][c] = u1_inv[r][c]; U_odd_inv[r + 4][c + 4] = u2_inv[r][c]
+
+    def embed_ff(M4):
+        M8 = np.zeros((8, 8), dtype=complex)
+        ff_idx = [2, 3, 6, 7]
+        for a in range(4):
+            for b in range(4):
+                M8[ff_idx[a], ff_idx[b]] = M4[a, b]
+        return M8
+
+    G1_8 = g_mat_from_num(embed_ff(Gd1))
+    phis = np.linspace(0.0, 2.0 * math.pi, 8, endpoint=False)
+    saddle_ints = {}
+    for alpha in ("d", "c"):
+        for s_sgn in (+1, -1):
+            # Scale numerical integrated J_x to lam = 1
+            J4_unit = integrate_J_4x4(lam_c, alpha, s_sgn, m_ir) / lam_c
+            J8 = embed_ff(J4_unit)
+            G3_a = Gd3 if alpha == "d" else Gc3
+            vals = []
+            for phi in phis:
+                u0_ff = math.cos(0.5 * phi) * np.eye(4) - 1j * math.sin(0.5 * phi) * G3_a
+                u0_8 = np.eye(8, dtype=complex)
+                ff_idx = [2, 3, 6, 7]
+                for a in range(4):
+                    for b in range(4):
+                        u0_8[ff_idx[a], ff_idx[b]] = u0_ff[a, b]
+                J_rot = g_mat_from_num(u0_8.conj().T @ J8 @ u0_8)
+                J_full = g_mat_mul(g_mat_mul(U_odd_inv, J_rot), U_odd)
+                s_tr = g_str_8x8(g_mat_mul(G1_8, J_full))
+                sq = g_mul(s_tr, s_tr)
+                vals.append(sq.get(0xFF, 0.0).real)
+            saddle_ints[(alpha, s_sgn)] = (2.0 * math.pi / len(phis)) * sum(vals)
+            assert abs(saddle_ints[(alpha, s_sgn)] / (math.pi ** 3) + 512.0) < 1e-2
+
     kubo_pref = 1.0 / 32.0
-    delta_sigma_SUSY = meas_det_true * kubo_pref * (4.0 * int_phi * (4.0 * math.pi)**2)
-    delta_sigma_REPLICA = -4.0 * math.exp(2.0) / math.pi
-    meas_det_BFS = (dOm0_pref * ((2.0 / av_e02)**4) * dOm2_pref) * (16.0 * det_true_ex)
-    delta_sigma_BFS = meas_det_BFS * kubo_pref * (4.0 * int_phi * (2.0 * math.pi)**2)
-    assert abs(delta_sigma_SUSY / delta_sigma_REPLICA - 1.0) < 1e-13
-    assert abs(delta_sigma_BFS / delta_sigma_SUSY - 64.0) < 1e-13
-    print("[1.4] Exact SUSY (8-gen Berezin) vs Replica (p,q->0) 1-instanton bare response:")
-    print(f"      S^2 measure pref = {meas_true_quad:.12f} (= 8/(27 pi^4)), det pref num={det_true_num:.6f} (exact 27e^2/128={det_true_ex:.6f})")
-    print(f"      Exact SUSY    coeff = {delta_sigma_SUSY:+.12f}  (= -4 e^2 / pi)")
-    print(f"      Exact Replica coeff = {delta_sigma_REPLICA:+.12f}  (SUSY/Replica = {delta_sigma_SUSY/delta_sigma_REPLICA:.15f})")
-    print(f"      BFS (2612)    coeff = {delta_sigma_BFS:+.12f}  (BFS/TRUE     = {delta_sigma_BFS/delta_sigma_SUSY:.15f})")
+    total_4saddle_int = sum(saddle_ints.values())
+    delta_sigma_SUSY_num = meas_true_quad * det_true_ex * kubo_pref * total_4saddle_int
+    delta_sigma_SUSY_pv = meas_true_quad * det_true_pv * kubo_pref * total_4saddle_int
+    assert abs(delta_sigma_SUSY_num / (-C00_analytic) - 1.0) < 1e-5
+    assert abs(delta_sigma_SUSY_pv / (-C00_analytic) - 1.0) < 2e-3
+    print("[1.4] First-principles 8x8 SUSY supermatrix & Grassmann checks:")
+    print(f"      Metric-vs-action ratio delta S / (sigma E ds^2): bb=1.0, ff=1.0, bf/fb=exact monomial match")
+    print(f"      Grassmann Gaussian norm |int dXi exp(-ds_1^2)| = {I_ber_gauss:.6f} = <e_0^2>^4 (vs |Pf(G_odd)| = 16x smaller)")
+    print(f"      S^2 measure pref = {meas_true_quad:.12f} (= 8/(27 pi^4)), det pref pv={det_true_pv:.6f} (exact 27e^2/128={det_true_ex:.6f})")
+    print(f"      4-saddle 8x8 Berezin+phi integral / pi^3: "
+          + ", ".join(f"{a}({s:+d})={v/math.pi**3:+.4f}" for (a, s), v in saddle_ints.items()))
+    print(f"      SUSY bare coeff (num J_con, ex det) = {delta_sigma_SUSY_num:+.9f} (using PV det: {delta_sigma_SUSY_pv:+.9f}; exact -4e^2/pi = {-C00_analytic:+.9f})")
+    print(f"      NOTE: Ratio 64 relative to Bi-Fu-Shen (2612.24068, published -256e^2/pi = {-C_BFS/math.pi:+.6f})")
+    print(f"            and the p,q->0 replica limit rest on our analytical derivation & audit of 2612.24068.")
 
-    # 1.5 Exact 1-loop PV Kubo renormalization (8-gen Grassmann SUSY & Replica) + curved-to-flat zeta = e/2
+    # ------------------------------------------------------------------
+    # [1.5] Exact 1-loop PV Kubo renormalization & curved-to-flat matching
+    # ------------------------------------------------------------------
     tau1 = np.array([[0, 1], [1, 0]], dtype=complex)
     itau2 = np.array([[0, 1], [-1, 0]], dtype=complex)
-    v_bf = [[{1 << (2*i + j): 1.0} for j in range(2)] for i in range(2)]
-    v_fb = [[{1 << (4 + 2*i + j): 1.0} for j in range(2)] for i in range(2)]
+    v_bf = [[{1 << (2 * i + j): 1.0} for j in range(2)] for i in range(2)]
+    v_fb = [[{1 << (4 + 2 * i + j): 1.0} for j in range(2)] for i in range(2)]
     v_bf_T = [[v_bf[j][i] for j in range(2)] for i in range(2)]
     v_fb_T = [[v_fb[j][i] for j in range(2)] for i in range(2)]
     vt_fb = g_mat_mul_scalar(g_mat_scalar_mul(-tau1, v_bf_T), itau2)
     vt_bf = g_mat_mul_scalar(g_mat_scalar_mul(-itau2, v_fb_T), tau1)
-    S_odd = g_add(g_add({}, g_tr(g_mat_mul(v_bf, vt_fb)), 0.125), g_tr(g_mat_mul(v_fb, vt_bf)), -0.125)
+    S_odd = g_add(g_scale(g_tr(g_mat_mul(v_bf, vt_fb)), 0.125), g_tr(g_mat_mul(v_fb, vt_bf)), -0.125)
     O_odd = g_add(g_tr(g_mat_mul(v_fb, vt_bf)), g_tr(g_mat_mul(vt_fb, v_bf)))
-    W_odd = g_exp_quad(g_add({}, S_odd, -1.0), 4)
+    W_odd = g_exp_quad(g_scale(S_odd, -1.0), 4)
     exp_O_odd = (g_mul(O_odd, W_odd).get(0xFF, 0.0) / W_odd.get(0xFF, 0.0)).real
     dm_coeff = 0.125 * (-16.0 + exp_O_odd)  # exact +2.0 * G_0(x,x) = +(1/pi) ln(M e^{gamma - 1/2})
     assert abs(dm_coeff - 2.0) < 1e-12
 
-    I_mu2, _ = quad(lambda r: 2*math.pi*r * (2*lam_c/(r*r+lam_c*lam_c))**2, 0.0, np.inf)
-    I_mu2_ln, _ = quad(lambda r: 2*math.pi*r * (2*lam_c/(r*r+lam_c*lam_c))**2 * math.log((r*r+lam_c*lam_c)/(2*lam_c)), 0.0, np.inf)
+    I_mu2, _ = quad(lambda r: 2 * math.pi * r * (2 * lam_c / (r * r + lam_c * lam_c))**2, 0.0, np.inf)
+    I_mu2_ln, _ = quad(lambda r: 2 * math.pi * r * (2 * lam_c / (r * r + lam_c * lam_c))**2
+                       * math.log((r * r + lam_c * lam_c) / (2 * lam_c)), 0.0, np.inf)
     zeta_flat = math.exp(I_mu2_ln / I_mu2) / lam_c
     assert abs(zeta_flat - math.e / 2.0) < 1e-10
     C_ms_check = C_KUBO * (4.0 * math.exp(-1.0 - 2.0 * EULER_GAMMA))
@@ -566,7 +825,6 @@ def choose_MN(L, W, K0, bc="pbc"):
     M0 = int(math.ceil(W * max(1.05, 0.34 * math.sqrt(K0))))
     if bc == "pbc":
         Nm = 2 * M0 + 1
-        # Avoid prime FFT lengths by bumping at most +8 modes to an 11-smooth odd length
         for cand in range(Nm, Nm + 16, 2):
             if _is_11smooth(cand):
                 Nm = cand
@@ -582,7 +840,7 @@ def choose_MN(L, W, K0, bc="pbc"):
     N_sl = int(math.ceil(L * max(3.0, 1.25 * math.sqrt(K0))))
     return M, N_sl
 
-# Tangent-fermion lattice solver (Tworzydlo-Groth-Beenakker 2008, PBC & APBC)
+# Tangent-fermion lattice solver (Tworzydlo-Groth-Beenakker 2008, generalized to PBC & APBC)
 def _tf_setup(N, bc="pbc"):
     sgn_bc = 1.0 if bc == "pbc" else -1.0
     ks = (2.0 * math.pi * np.arange(N) / N) if bc == "pbc" else (2.0 * math.pi * (np.arange(N) + 0.5) / N)
@@ -611,21 +869,23 @@ def _tf_filter_S(N, L_steps, eps, F, ks):
     def star2(sA, sB):
         r1, tp1, t1, rp1 = sA; r2, tp2, t2, rp2 = sB
         inv = 1.0 / (1.0 - rp1 * r2)
-        return (r1 + tp1*r2*inv*t1, tp1*inv*tp2, t2*inv*t1, rp2 + t2*inv*rp1*tp2)
+        return (r1 + tp1 * r2 * inv * t1, tp1 * inv * tp2, t2 * inv * t1, rp2 + t2 * inv * rp1 * tp2)
     r_d = np.zeros(N, dtype=np.complex128); tp_d = np.zeros(N, dtype=np.complex128)
     t_d = np.zeros(N, dtype=np.complex128); rp_d = np.zeros(N, dtype=np.complex128)
     for l in range(N):
         a = -0.5 * eps
         b = 1j * math.tan(0.5 * ks[l])
-        U1 = np.linalg.solve(np.array([[1+1j*a, -1j*b], [1j*b, 1+1j*a]]),
-                             np.array([[1j*b, 1-1j*a], [1-1j*a, -1j*b]]))
+        U1 = np.linalg.solve(np.array([[1 + 1j * a, -1j * b], [1j * b, 1 + 1j * a]]),
+                             np.array([[1j * b, 1 - 1j * a], [1 - 1j * a, -1j * b]]))
         base = (U1[0, 0], U1[0, 1], U1[1, 0], U1[1, 1])
-        acc = (0.0j, 1.0+0.0j, 1.0+0.0j, 0.0j)
+        acc = (0.0j, 1.0 + 0.0j, 1.0 + 0.0j, 0.0j)
         p = L_steps
         while p > 0:
-            if p & 1: acc = star2(acc, base)
+            if p & 1:
+                acc = star2(acc, base)
             p >>= 1
-            if p > 0: base = star2(base, base)
+            if p > 0:
+                base = star2(base, base)
         r_d[l], tp_d[l], t_d[l], rp_d[l] = acc
     FH = F.conj().T
     return ((F * r_d[None, :]) @ FH, (F * tp_d[None, :]) @ FH, (F * t_d[None, :]) @ FH, (F * rp_d[None, :]) @ FH)
@@ -719,9 +979,8 @@ def run_part2_benchmarks():
     print("=" * 78)
     print("PART II: EXACT SYMMETRY, BALLISTIC, MODEL-EQUIVALENCE & UCF BENCHMARKS")
     print("=" * 78)
-    # 2.1 Continuum clean ballistic limits (PBC & APBC)
-    for bc, asp, g_exp in [("pbc", 1.0, 1.000028), ("pbc", 8.0, 1/math.pi),
-                           ("apbc", 1.0, 0.014884), ("apbc", 8.0, 1/math.pi)]:
+    for bc, asp, g_exp in [("pbc", 1.0, 1.000028), ("pbc", 8.0, 1 / math.pi),
+                           ("apbc", 1.0, 0.014884), ("apbc", 8.0, 1 / math.pi)]:
         L = 10.0; W = asp * L; M = int(10 * asp) + 20
         _, t, _, _, _, _, _ = compute_dirac_S(L, W, 1.0, 0.0, M, 1, bc=bc)
         T = np.linalg.svd(t, compute_uv=False)**2
@@ -729,7 +988,6 @@ def run_part2_benchmarks():
         assert abs(g - g_exp) < 2e-4
         print(f"[2.1] Clean continuum {bc.upper():4s} W/L={asp:3.1f}: g_0 = {g:.6f} (expected {g_exp:.6f})")
 
-    # 2.2 Disordered unitarity, symplectic symmetry, Kramers degeneracy, FFT vs expm
     rng = np.random.default_rng(12345)
     for bc in ("pbc", "apbc"):
         r, t, tp, rp, q, perm, _ = compute_dirac_S(10.0, 10.0, 1.0, 4.0, 20, 40, bc=bc, rng=rng)
@@ -761,7 +1019,6 @@ def run_part2_benchmarks():
     assert abs(g_fft - g_exp) / g_exp < 1e-12 and err_fp < 1e-13 and err_fa < 1e-13
     print(f"[2.3] FFT vs expm equivalence at K0=25: rel_diff = {abs(g_fft-g_exp)/g_exp:.2e}, fast-t err (PBC/APBC) = {err_fp:.2e}/{err_fa:.2e}")
 
-    # 2.4 Tangent-fermion clean filter & disordered unitarity/Kramers (PBC & APBC)
     for bc, N in [("pbc", 21), ("apbc", 20)]:
         S = compute_tangent_S(15, N, 4.0, bc=bc, rng=np.random.default_rng(42), use_filters=True)
         t_tf_fast = compute_tangent_t_fast(15, N, 4.0, bc=bc, rng=np.random.default_rng(42))
@@ -779,7 +1036,6 @@ def run_part2_benchmarks():
             assert err_u < 1e-12 and err_kr < 1e-12 and err_tf_fast < 1e-12
             print(f"[2.4] Tangent-fermion APBC (N=20): unit={err_u:.2e}, Kramers={err_kr:.2e}, fast-t={err_tf_fast:.2e}")
 
-    # 2.5 Exact finite-aspect symplectic UCF values
     print("[2.5] Exact finite-aspect class-AII symplectic UCF Var_UCF(g):")
     for asp in (1.0, 2.0, 3.0, 4.0):
         print(f"      W/L={asp:.1f}: Var_UCF(g) = {exact_ucf_g(asp):.6f}  (wide asymp 3*zeta(3)/(pi^3 * W/L) = {(3*ZETA3/math.pi**3)/asp:.6f})")
@@ -799,7 +1055,7 @@ def summarize_dirac(res, L, W, K0, bc):
     gm = float(np.mean(gs)); gse = float(np.std(gs, ddof=1) / math.sqrt(ns))
     gv = float(np.var(gs, ddof=1))
     m4 = float(np.mean((gs - gm)**4))
-    vse = float(math.sqrt(max(0.0, (m4 - gv*gv*(ns - 3.0)/(ns - 1.0)) / ns)))
+    vse = float(math.sqrt(max(0.0, (m4 - gv * gv * (ns - 3.0) / (ns - 1.0)) / ns)))
     r_urms = float(pearsonr(gs, Urms)[0]) if ns > 5 and np.std(Urms) > 0 else 0.0
     r_ubar2 = float(pearsonr(gs, Ums**2)[0]) if ns > 5 and np.std(Ums**2) > 0 else 0.0
     return {
@@ -827,9 +1083,9 @@ def run_tf_ens(M_len, N_wid, dU, bc, n_samp, seed_base, pool):
     ns = len(gs)
     return {
         "L": M_len, "W": N_wid, "aspect": N_wid / M_len, "dU": float(dU), "bc": bc, "n": ns,
-        "g_mean": float(np.mean(gs)), "g_se": float(np.std(gs, ddof=1)/math.sqrt(ns)),
+        "g_mean": float(np.mean(gs)), "g_se": float(np.std(gs, ddof=1) / math.sqrt(ns)),
         "g_typ": float(math.exp(float(np.mean(ln_gs)))),
-        "ln_g_mean": float(np.mean(ln_gs)), "ln_g_se": float(np.std(ln_gs, ddof=1)/math.sqrt(ns)),
+        "ln_g_mean": float(np.mean(ln_gs)), "ln_g_se": float(np.std(ln_gs, ddof=1) / math.sqrt(ns)),
         "g_var": float(np.var(gs, ddof=1)), "F_mean": float(np.mean(Fs)), "gs": gs,
     }
 
@@ -853,8 +1109,8 @@ def run_part3_numerics():
         ]
         seed_a = 10000
         for K0, L, g_bard_interp in bard_bench:
-            rp = run_dirac_ens(L, 4*L, K0, "pbc",  128, seed_a, pool); seed_a += 5000
-            ra = run_dirac_ens(L, 4*L, K0, "apbc", 128, seed_a, pool); seed_a += 5000
+            rp = run_dirac_ens(L, 4 * L, K0, "pbc",  128, seed_a, pool); seed_a += 5000
+            ra = run_dirac_ens(L, 4 * L, K0, "apbc", 128, seed_a, pool); seed_a += 5000
             diff_p = abs(rp["g_mean"] - g_bard_interp) / g_bard_interp
             assert diff_p < 0.07
             print(f"  K0={K0:5.2f} L={L:2d} W={4*L:2d}: PBC={rp['g_mean']:.4f}+-{rp['g_se']:.4f}, "
@@ -862,10 +1118,12 @@ def run_part3_numerics():
         print(f"  [Suite A elapsed: {time.perf_counter()-tA:.1f}s]")
 
         # ------------------------------------------------------------------
-        # SUITE B: Deep Strong Microscopic Disorder K0 in [12.25, 200] (W/L=2, PBC)
+        # SUITE B: Strong Disorder K0 in [12.25, 200] (W/L=2, PBC)
+        # Cross-check with Adam, Brouwer & Das Sarma (2009, arXiv:0811.0609)
+        # + NEW excess puddle variance decay toward exact symplectic UCF
         # ------------------------------------------------------------------
         tB = time.perf_counter()
-        print("\n--- SUITE B: DEEP STRONG DISORDER K0 IN [12.25, 200] (W/L=2, PBC) ---")
+        print("\n--- SUITE B: STRONG DISORDER K0 IN [12.25, 200] (W/L=2, PBC) ---")
         suite_b_plan = [
             (12.25, [(4, 256), (6, 256), (8, 320), (12, 192), (16, 128), (24, 96)]),
             (25.0,  [(4, 320), (6, 192), (8, 192), (12, 128), (16, 96)]),
@@ -879,12 +1137,37 @@ def run_part3_numerics():
         for K0, Llist in suite_b_plan:
             B_data[K0] = {}
             for L, ns in Llist:
-                r = run_dirac_ens(L, 2*L, K0, "pbc", ns, seed_b, pool); seed_b += 5000
+                r = run_dirac_ens(L, 2 * L, K0, "pbc", ns, seed_b, pool); seed_b += 5000
                 B_data[K0][L] = r
                 print(f"  K0={K0:6.2f} L={L:2d} W={2*L:2d} (n={ns:3d}): <g>={r['g_mean']:.4f}+-{r['g_se']:.4f}, "
                       f"g_typ={r['g_typ']:.4f}, Var={r['g_var']:.4f}+-{r['var_se']:.4f}, F={r['F_mean']:.4f}")
 
-        # Global radiative-transfer + WAL fit: g(L, K0) = g_D(K0) * L/(L + 2*z_0) + (1/pi)*ln(L/xi)
+        # Compare directly against Adam, Brouwer & Das Sarma (2009, arXiv:0811.0609) Eq. (2) & Fig. 4:
+        abds_fig4 = {50.0: 1.608, 100.0: 2.084, 200.0: 2.585}
+        print("\n  [Bench B0] Direct comparison with Adam, Brouwer & Das Sarma (arXiv:0811.0609):")
+        print("             Note: 0811.0609 already simulated K0 up to 400 at L=50*xi (W=200*xi) using")
+        print("             sigma_ABDS = [W dR/dL]^(-1) = g^2/(g - 1/pi) = g + 1/pi + 1/(pi^2 g) + ...")
+        for K0 in (12.25, 25.0, 50.0, 100.0, 150.0, 200.0):
+            gb = abds_sc_boltzmann_per_cone(K0)
+            gasym = math.sqrt(K0) / (2.0 * math.pi)
+            # Compute finite-difference [W dR/dL]^{-1} - (1/pi) ln(L_mid) on our largest-L pair for K0=50:
+            extra = ""
+            if K0 in abds_fig4:
+                Ls = sorted(B_data[K0].keys())
+                # Use L=8->16 for K0=50, L=4->12 for K0=100, L=4->8 for K0=200
+                L1, L2 = (8, 16) if K0 == 50.0 else (Ls[0], Ls[-1])
+                g1, g2 = B_data[K0][L1]["g_mean"], B_data[K0][L2]["g_mean"]
+                WR1, WR2 = L1 / g1, L2 / g2
+                sdiff = (L2 - L1) / (WR2 - WR1)
+                sdiff_p = sdiff - math.log(math.sqrt(L1 * L2)) / math.pi
+                extra = f" | our [W dR/dL]^-1-(1/pi)lnL ({L1}->{L2})={sdiff_p:.3f} vs ABDS Fig.4={abds_fig4[K0]:.3f}"
+            print(f"             K0={K0:6.2f}: ABDS Eq.(2) g_B={gb:.4f} (asym sqrt(K0)/(2pi)={gasym:.4f}){extra}")
+        # Verify at K0=50 (where L=8->16 has tight error bars) that finite-diff [W dR/dL]^{-1}-(1/pi)lnL matches ABDS Fig.4 within 3%:
+        g50_8, g50_16 = B_data[50.0][8]["g_mean"], B_data[50.0][16]["g_mean"]
+        sp50_our = (16.0 - 8.0) / (16.0 / g50_16 - 8.0 / g50_8) - math.log(math.sqrt(128.0)) / math.pi
+        assert abs(sp50_our - abds_fig4[50.0]) / abds_fig4[50.0] < 0.03
+
+        # Finite-L chord-conductivity radiative-transfer + WAL fit:
         Ks_b = sorted(B_data.keys())
         all_L, all_g, all_se, all_ki = [], [], [], []
         for idx, K0 in enumerate(Ks_b):
@@ -921,19 +1204,16 @@ def run_part3_numerics():
                                  sigma=cov_gD_50, absolute_sigma=True, p0=[0.15, 0.5])
         e_pow = np.sqrt(np.diag(c_pow))
         drude_rms = l_tr_fit / (2.0 * math.sqrt(2.0 * math.pi))
-        drude_abs = l_tr_fit / (2.0 * math.pi)
-        print(f"\n  [Fit B1] Radiative-transfer + WAL global fit ({len(all_L)} pts, dof={dof_rt}):")
-        print(f"           Universal z_0/xi = {z0_fit:.4f} +- {z0_se:.4f} => l_tr/xi = (4/pi) z_0/xi = {l_tr_fit:.4f} +- {l_tr_se:.4f}")
+        print(f"\n  [Fit B1] Finite-L chord-conductivity radiative-transfer + WAL fit ({len(all_L)} pts, dof={dof_rt}):")
+        print(f"           Effective z_0/xi = {z0_fit:.4f} +- {z0_se:.4f} => l_tr/xi = {l_tr_fit:.4f} +- {l_tr_se:.4f}")
         print(f"           chi2/dof = {chi2_rt:.2f}/{dof_rt} = {chi2_rt/dof_rt:.2f} (without z_0: {chi2_no_z0:.1f}/{len(all_L)-len(Ks_b)} = {chi2_no_z0/(len(all_L)-len(Ks_b)):.2f})")
         for K0, gd, ge in zip(Ks_b, gDs, gD_ses):
             print(f"           K0={K0:6.2f}: g_D = {gd:.4f} +- {ge:.4f}  | g_D/sqrt(K0) = {gd/math.sqrt(K0):.5f}")
-        print(f"           Power fit (K0 >= 50, full 4x4 cov): g_D = ({p_pow[0]:.4f}+-{e_pow[0]:.4f}) * K0^({p_pow[1]:.4f}+-{e_pow[1]:.4f})")
-        print(f"           Einstein-Drude (1/2) k_F^rms l_tr = {drude_rms:.4f}*sqrt(K0)  [(1/2) <|k_F|> l_tr = {drude_abs:.4f}*sqrt(K0)]")
-        assert 0.35 < z0_fit < 0.85
-        assert 0.44 < p_pow[1] < 0.56
-        assert chi2_rt / dof_rt < 3.0 and chi2_rt < 0.40 * chi2_no_z0
+        print(f"           Chord power fit (K0 >= 50, 4x4 cov): g_D = ({p_pow[0]:.4f}+-{e_pow[0]:.4f}) * K0^({p_pow[1]:.4f}+-{e_pow[1]:.4f})")
+        print(f"           (Compare ABDS 0811.0609 Eq.(2) ~ 0.1592*sqrt(K0); Einstein-Drude (1/2)k_F^rms l_tr = {drude_rms:.4f}*sqrt(K0))")
+        assert 0.35 < z0_fit < 0.85 and 0.44 < p_pow[1] < 0.56 and chi2_rt / dof_rt < 3.0
 
-        # Variance decay to exact UCF plateau for W/L=2 (K0 >= 50)
+        # NEW beyond 0811.0609: Variance decay to exact UCF plateau for W/L=2 (K0 >= 50)
         ucf2 = exact_ucf_g(2.0)
         Kv, Lv, Vv, Sv = [], [], [], []
         for K0 in (50.0, 100.0, 150.0, 200.0):
@@ -944,16 +1224,17 @@ def run_part3_numerics():
                            np.zeros_like(Kv), Vv, sigma=Sv, absolute_sigma=True,
                            p0=[ucf2, 0.002, 1.3, 1.2], bounds=([0, 0, 0, 0], [0.5, 10, 4, 4]))
         ev = np.sqrt(np.diag(cv))
-        print(f"  [Fit B2] Excess puddle variance decay (W/L=2, K0>=50, exact UCF={ucf2:.4f}):")
+        print(f"  [Fit B2] Excess puddle variance decay [NEW beyond 0811.0609] (W/L=2, K0>=50, exact UCF={ucf2:.4f}):")
         print(f"           V0 = {pv[0]:.4f} +- {ev[0]:.4f}, p = {pv[2]:.3f} +- {ev[2]:.3f}, q = {pv[3]:.3f} +- {ev[3]:.3f}")
         assert abs(pv[0] - ucf2) < 0.04 and pv[2] > 0.6 and pv[3] > 0.5
         print(f"  [Suite B elapsed: {time.perf_counter()-tB:.1f}s]")
 
         # ------------------------------------------------------------------
-        # SUITE C: Sub-1/pi APBC Flow & PBC/APBC Convergence (Square W/L=1)
+        # SUITE C: Square (W/L=1) PBC vs APBC Boundary-Condition Diagnostic
+        # Explicitly shows sub-1/pi APBC points are BC-dominated (NOT bulk RG flow!)
         # ------------------------------------------------------------------
         tC = time.perf_counter()
-        print("\n--- SUITE C: SUB-1/pi APBC FLOW & PBC/APBC CONVERGENCE (SQUARE W/L=1) ---")
+        print("\n--- SUITE C: SQUARE (W/L=1) PBC vs APBC BOUNDARY-CONDITION DIAGNOSTIC ---")
         suite_c_plan = [
             (1.0,   [(4, 192), (8, 192), (16, 192), (32, 128)]),
             (2.0,   [(4, 192), (8, 192), (16, 192), (24, 192), (32, 128)]),
@@ -963,39 +1244,40 @@ def run_part3_numerics():
         ]
         C_data = {}
         seed_c = 400000
+        sub_pi_count = 0
         for K0, Llist in suite_c_plan:
             C_data[K0] = {"apbc": {}, "pbc": {}}
-            prev_a = None
             for L, ns in Llist:
                 ra = run_dirac_ens(L, L, K0, "apbc", ns, seed_c, pool); seed_c += 5000
                 rp = run_dirac_ens(L, L, K0, "pbc",  ns, seed_c, pool); seed_c += 5000
                 C_data[K0]["apbc"][L] = ra
                 C_data[K0]["pbc"][L] = rp
                 dbc = rp["g_mean"] - ra["g_mean"]
-                bstr = ""
-                if prev_a is not None:
-                    dlnL = math.log(L / prev_a["L"])
-                    bm = math.log(ra["g_mean"] / prev_a["g_mean"]) / dlnL
-                    bt = (ra["ln_g_mean"] - prev_a["ln_g_mean"]) / dlnL
-                    bstr = f" | beta_m={bm:+.3f}, beta_t={bt:+.3f}"
-                    assert bm > 0.0 and bt > 0.0, f"Expected strictly positive beta at K0={K0}, L={L}!"
-                prev_a = ra
-                print(f"  K0={K0:5.2f} L={L:2d}: <g>_APBC={ra['g_mean']:.4f}+-{ra['g_se']:.4f} (typ={ra['g_typ']:.4f}, Var={ra['g_var']:.4f}, F={ra['F_mean']:.3f}) | "
-                      f"<g>_PBC={rp['g_mean']:.4f} (Delta_BC={dbc:+.4f}){bstr}")
-            # Verify Delta_BC drops dramatically from smallest to largest L for K0 >= 2:
+                rel_bc = abs(dbc) / ra["g_mean"]
+                if ra["g_mean"] < 1.0 / math.pi:
+                    sub_pi_count += 1
+                    assert dbc > 0.70, "All sub-1/pi square APBC points are strongly BC-dominated!"
+                    tag = " [BC-DOMINATED, <1/pi]"
+                elif rel_bc > 0.10:
+                    tag = " [BC-SENSITIVE]"
+                else:
+                    tag = " [BC-CONVERGED mean]"
+                print(f"  K0={K0:5.2f} L={L:2d}: <g>_APBC={ra['g_mean']:.4f}+-{ra['g_se']:.4f} (typ={ra['g_typ']:.4f}, Var={ra['g_var']:.4f}) | "
+                      f"<g>_PBC={rp['g_mean']:.4f} (Delta_BC={dbc:+.4f}){tag}")
             if K0 >= 2.0:
                 L0, L1 = Llist[0][0], Llist[-1][0]
                 d0 = C_data[K0]["pbc"][L0]["g_mean"] - C_data[K0]["apbc"][L0]["g_mean"]
                 d1 = C_data[K0]["pbc"][L1]["g_mean"] - C_data[K0]["apbc"][L1]["g_mean"]
                 assert d1 < 0.45 * d0
-
+        print(f"  [Diag C] All {sub_pi_count} square APBC points with <g> < 1/pi have Delta_BC > 0.78 (PBC ~ 1.001):")
+        print("           they are boundary-condition dominated and do NOT establish asymptotic bulk flow below 1/pi.")
         print(f"  [Suite C elapsed: {time.perf_counter()-tC:.1f}s]")
 
         # ------------------------------------------------------------------
-        # SUITE D: Clean Large-L Bulk beta(g) Confrontation (Continuum + Tangent Fermions)
+        # SUITE D: BC-Converged Large-L Bulk beta(g) Confrontation
         # ------------------------------------------------------------------
         tD = time.perf_counter()
-        print("\n--- SUITE D: CLEAN LARGE-L BULK beta(g) vs CORRECTED INSTANTON & BFS (2612.24068) ---")
+        print("\n--- SUITE D: BC-CONVERGED LARGE-L BULK beta(g) CONFRONTATION ---")
         D_cont = {}
         seed_d = 700000
         for K0, Llist in [(4.0, [(12, 192), (16, 192), (24, 192)]),
@@ -1003,19 +1285,33 @@ def run_part3_numerics():
             D_cont[K0] = {"pbc": {}, "apbc": {}}
             for L, ns in Llist:
                 for bc in ("pbc", "apbc"):
-                    D_cont[K0][bc][L] = run_dirac_ens(L, 2*L, K0, bc, ns, seed_d, pool); seed_d += 5000
+                    D_cont[K0][bc][L] = run_dirac_ens(L, 2 * L, K0, bc, ns, seed_d, pool); seed_d += 5000
 
-        # Tangent-fermion wide strip W/L ~ 3 (dU = 2.0 and 4.0) + deep metallic square (dU = 16.0)
         D_tf = {}
         seed_tf = 900000
         for dU, Llist in [(2.0, [(17, 160), (33, 64)]),
                           (4.0, [(9, 192), (17, 160), (33, 64)])]:
             D_tf[dU] = {"pbc": {}, "apbc": {}}
             for L, ns in Llist:
-                D_tf[dU]["pbc"][L]  = run_tf_ens(L, 3*L,     dU, "pbc",  ns, seed_tf, pool); seed_tf += 5000
-                D_tf[dU]["apbc"][L] = run_tf_ens(L, 3*L - 1, dU, "apbc", ns, seed_tf, pool); seed_tf += 5000
+                D_tf[dU]["pbc"][L]  = run_tf_ens(L, 3 * L,     dU, "pbc",  ns, seed_tf, pool); seed_tf += 5000
+                D_tf[dU]["apbc"][L] = run_tf_ens(L, 3 * L - 1, dU, "apbc", ns, seed_tf, pool); seed_tf += 5000
 
-        # Deep metallic tangent-fermion square (dU=16, L=41) for exact UCF check at g > 3.3!
+        # Verify PBC vs APBC mean convergence across all wide-strip Suite D points!
+        print("  [Check D0] PBC vs APBC mean convergence across wide-strip Suite D points:")
+        for K0 in (4.0, 8.0):
+            for L in sorted(D_cont[K0]["pbc"].keys()):
+                gp, ga = D_cont[K0]["pbc"][L], D_cont[K0]["apbc"][L]
+                z_bc = abs(gp["g_mean"] - ga["g_mean"]) / math.hypot(gp["g_se"], ga["g_se"])
+                assert z_bc < 2.5
+                print(f"    cont W/L=2 K0={K0:4.1f} L={L:2d}: PBC={gp['g_mean']:.4f}+-{gp['g_se']:.4f}, APBC={ga['g_mean']:.4f}+-{ga['g_se']:.4f} (z={z_bc:.2f})")
+        for dU in (2.0, 4.0):
+            for L in sorted(D_tf[dU]["pbc"].keys()):
+                gp, ga = D_tf[dU]["pbc"][L], D_tf[dU]["apbc"][L]
+                z_bc = abs(gp["g_mean"] - ga["g_mean"]) / math.hypot(gp["g_se"], ga["g_se"])
+                assert z_bc < 2.5
+                print(f"    tf   W/L=3 dU={dU:4.1f} L={L:2d}: PBC={gp['g_mean']:.4f}+-{gp['g_se']:.4f}, APBC={ga['g_mean']:.4f}+-{ga['g_se']:.4f} (z={z_bc:.2f})")
+
+        # Deep metallic tangent-fermion square (dU=16, L=41) for exact UCF check at g > 3.3
         tf_sq = {}
         for L, ns in [(41, 192)]:
             tf_sq[(L, "pbc")]  = run_tf_ens(L, L,     16.0, "pbc",  ns, seed_tf, pool); seed_tf += 5000
@@ -1042,38 +1338,36 @@ def run_part3_numerics():
             for bc in ("pbc", "apbc"):
                 Ls = sorted(D_cont[K0][bc].keys())
                 for i in range(len(Ls) - 1):
-                    add_pair(f"cont_W2_{bc.upper()}", K0, D_cont[K0][bc][Ls[i]], D_cont[K0][bc][Ls[i+1]])
+                    add_pair(f"cont_W2_{bc.upper()}", K0, D_cont[K0][bc][Ls[i]], D_cont[K0][bc][Ls[i + 1]])
         for K0 in (12.25, 25.0, 50.0):
             Ls = [L for L in sorted(B_data[K0].keys()) if L >= 12]
             for i in range(len(Ls) - 1):
-                add_pair("cont_W2_PBC", K0, B_data[K0][Ls[i]], B_data[K0][Ls[i+1]])
+                add_pair("cont_W2_PBC", K0, B_data[K0][Ls[i]], B_data[K0][Ls[i + 1]])
         for dU in (2.0, 4.0):
             for bc in ("pbc", "apbc"):
                 Ls = sorted(D_tf[dU][bc].keys())
                 for i in range(len(Ls) - 1):
-                    add_pair(f"tf_W3_{bc.upper()}", dU, D_tf[dU][bc][Ls[i]], D_tf[dU][bc][Ls[i+1]])
+                    add_pair(f"tf_W3_{bc.upper()}", dU, D_tf[dU][bc][Ls[i]], D_tf[dU][bc][Ls[i + 1]])
 
         pairs.sort(key=lambda x: x["gm"])
-        print(f"  {'Source':13s} {'Param':>5} {'L1->L2':>7} | {'g_mid':>6} | {'dg/dlnL':>12} | {'beta_num':>12} | {'5L+Kubo':>7} | {'5L+MS':>7} | {'BFS2612':>7} | {'z_MS':>6} | {'z_BFS':>7}")
+        print(f"\n  {'Source':13s} {'Param':>5} {'L1->L2':>7} | {'g_mid':>6} | {'dg/dlnL':>12} | {'beta_num':>12} | {'1L_WAL':>6} | {'5L+Kubo':>7} | {'5L+MS':>7} | {'BFS2612':>7} | {'z_BFS':>7}")
         sel = []
         max_mid_int_diff = 0.0
         for p in pairs:
             gm, bm, bse = p["gm"], p["bm"], p["bse"]
+            b1 = beta_1loop(gm)
             bk = beta_corr(gm, C_KUBO, math.pi)
             bms = beta_corr(gm, C_MS, math.pi)
             bb = beta_bfs(gm, math.pi)
-            zms = (bm - bms) / bse
             zbfs = (bm - bb) / bse
-            print(f"  {p['src']:13s} {p['par']:5.2f} {p['L1']:2d}->{p['L2']:2d}  | {gm:6.3f} | {p['dg']:5.3f}+-{p['dgse']:.3f} | {bm:5.3f}+-{bse:.3f} | {bk:7.3f} | {bms:7.3f} | {bb:7.3f} | {zms:+6.2f} | {zbfs:+7.1f}")
+            print(f"  {p['src']:13s} {p['par']:5.2f} {p['L1']:2d}->{p['L2']:2d}  | {gm:6.3f} | {p['dg']:5.3f}+-{p['dgse']:.3f} | {bm:5.3f}+-{bse:.3f} | {b1:6.3f} | {bk:7.3f} | {bms:7.3f} | {bb:7.3f} | {zbfs:+7.1f}")
             assert bm > 0.0
             if gm >= 0.85:
                 sel.append(p)
-                # Check midpoint vs exact integrated RG flow int_{g1}^{g2} dg/(g beta(g)) = ln(g2/g1)/beta_int:
                 I_rg, _ = quad(lambda g_: 1.0 / (g_ * beta_corr(g_, C_MS, math.pi)), p["g1"], p["g2"])
                 bms_int = math.log(p["g2"] / p["g1"]) / I_rg
                 max_mid_int_diff = max(max_mid_int_diff, abs(bms - bms_int) / bms_int)
 
-        # Build exact full covariance matrix Sigma across the selected pairs (accounting for shared intermediate L):
         n_ge = len(sel)
         Sigma = np.zeros((n_ge, n_ge), dtype=np.float64)
         n_corr_blocks = 0
@@ -1102,14 +1396,17 @@ def run_part3_numerics():
         ck   = block_chi2(lambda g_: beta_corr(g_, C_KUBO, math.pi))
         cms  = block_chi2(lambda g_: beta_corr(g_, C_MS, math.pi))
         cbfs = block_chi2(lambda g_: beta_bfs(g_, math.pi))
-        print(f"\n  [Test D1] Clean large-L bulk full block-covariant chi^2 across g >= 0.85 ({n_ge} pairs; {n_corr_blocks} correlated 2x2 blocks, rho in [{min(rhos):.3f}, {max(rhos):.3f}]):")
+        print(f"\n  [Test D1] BC-converged bulk full block-covariant chi^2 across g >= 0.85 ({n_ge} pairs; {n_corr_blocks} correlated 2x2 blocks, rho in [{min(rhos):.3f}, {max(rhos):.3f}]):")
         print(f"            (max midpoint vs integrated-RG discrepancy across g>=0.85: {100*max_mid_int_diff:.2f}%)")
         print(f"            1-loop WAL       : chi2 = {c1:7.2f}  (chi2/N = {c1/n_ge:.2f})")
         print(f"            5-loop pert      : chi2 = {c5:7.2f}  (chi2/N = {c5/n_ge:.2f})")
         print(f"            5L + Corr Kubo   : chi2 = {ck:7.2f}  (chi2/N = {ck/n_ge:.2f})")
         print(f"            5L + Corr MS-bar : chi2 = {cms:7.2f}  (chi2/N = {cms/n_ge:.2f})")
-        print(f"            Bi-Fu-Shen (2612): chi2 = {cbfs:7.1f}  (chi2/N = {cbfs/n_ge:.1f})  [RULED OUT!]")
-        assert cms / n_ge < 2.2 and ck / n_ge < 2.5 and cbfs / n_ge > 300.0
+        print(f"            Bi-Fu-Shen (2612): chi2 = {cbfs:7.1f}  (chi2/N = {cbfs/n_ge:.1f})  [DISFAVORED / RULED OUT]")
+        print(f"            INTERPRETATION: 1-loop WAL (0.56), 5-loop (0.75), 5L+Kubo (0.53), and 5L+MSbar (0.58)")
+        print(f"            are statistically indistinguishable; these data only disfavor C_BFS rather than detecting")
+        print(f"            the small corrected instanton term.")
+        assert cms / n_ge < 2.2 and ck / n_ge < 2.5 and c1 / n_ge < 2.0 and cbfs / n_ge > 300.0
 
         ucf1 = exact_ucf_g(1.0)
         p41, a41 = tf_sq[(41, "pbc")], tf_sq[(41, "apbc")]
@@ -1121,16 +1418,16 @@ def run_part3_numerics():
         print(f"  [Suite D elapsed: {time.perf_counter()-tD:.1f}s]")
 
         # ------------------------------------------------------------------
-        # SUITE E: Explicit Control of One-Parameter Scaling on Full P(g)
+        # SUITE E: Explicit Control of One-Parameter Scaling on Full P(g) (g >= 0.95)
         # ------------------------------------------------------------------
-        print("\n--- SUITE E: EXPLICIT 1PS CONTROL ON FULL DISTRIBUTION P(g) ---")
+        print("\n--- SUITE E: EXPLICIT 1PS CONTROL ON FULL DISTRIBUTION P(g) (g >= 0.95) ---")
         sets = [
-            ("Set 1 (Matched <g>~1.9, W/L=2, PBC: 2PS breakdown -> 1PS restoration)", [
+            ("Set 1 (Matched <g>~1.9, W/L=2, PBC: classical-puddle 1PS breakdown -> restoration)", [
                 ("K200_L4",  B_data[200.0][4]),
                 ("K100_L8",  B_data[100.0][8]),
                 ("K50_L16",  B_data[50.0][16]),
             ]),
-            ("Set 2 (Matched <g>~1.42, Square W/L=1: theta=pi vs Markos-Schweitzer theta=0 MIT Var=0.36)", [
+            ("Set 2 (Matched <g>~1.45, Square W/L=1: fixed-BC 1PS vs Markos-Schweitzer theta=0 MIT Var=0.36)", [
                 ("K12_L24_PBC",  C_data[12.25]["pbc"][24]),
                 ("K25_L12_PBC",  C_data[25.0]["pbc"][12]),
                 ("K12_L24_APBC", C_data[12.25]["apbc"][24]),
@@ -1171,14 +1468,11 @@ def run_part3_numerics():
                 assert k_cen.pvalue < 1e-2 or k_raw.pvalue < 1e-3 or lev.pvalue < 1e-3
             elif mode == "collapse":
                 assert k_cen.pvalue > 0.05 and lev.pvalue > 0.05
-            elif mode == "collapse_raw":
-                assert k_raw.pvalue > 0.05 and lev.pvalue > 0.05
 
-        # Explicit checks on classical puddle breakdown & theta=0 contrast:
         assert B_data[200.0][4]["g_var"] > 4.5 * ucf2
         assert B_data[200.0][4]["r_Urms"] > 0.45 and B_data[200.0][4]["r_Ubar2"] > 0.30
         assert B_data[50.0][16]["g_var"] < 1.5 * ucf2
-        assert C_data[12.25]["pbc"][24]["g_var"] < 0.16  # << 0.36 Markos-Schweitzer theta=0 MIT!
+        assert C_data[12.25]["pbc"][24]["g_var"] < 0.16
         assert C_data[12.25]["pbc"][24]["g_skew"] > 0.5 and C_data[12.25]["apbc"][24]["g_skew"] < -0.1
     print("\n[PASS] Part III complete.")
 

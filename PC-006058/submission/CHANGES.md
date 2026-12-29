@@ -1,0 +1,59 @@
+# Changes Addressing Review on Issue #11829 (PC-006058)
+
+All three reviewer requests from issue `#11829` have been addressed in full in `SOLUTION.md` and `verify.py`. Every revised number below is reproduced from scratch by `python3 -W error /workspace/submission/PC-006058/verify.py` (tested from `/tmp`, stdlib + `numpy` + `scipy` only, no network access, exit code `0` in `75.1 s` wall time, `10m36.3s` user across 10 workers).
+
+---
+
+## Request 1: Correct the 1D Wigner-Seitz vs 3D Claim and Cutting et al. (2022) Comparison
+
+> *Reviewer request:* "Please correct the claim that the 1D Wigner-Seitz runs accurately reproduce the 3D kinetic deficit and overturn Cutting et al. (2022): at the 3D simulations' own bubble separation ($R_* = 480/T_c$) your $K_{\rm WS}/K_{\rm exp}$ values at $v_w = 0.24$ are $0.393$, $0.153$ and $0.040$ against $0.91$, $0.46$ and $0.11$, and the closer value of $0.087$ uses twice that separation."
+
+### Changes Made
+1. **Withdrew the false claim everywhere** (`SOLUTION.md`: `## Result`, `## Which open part`, `## Verification` Sec. 3C, and `## Comparison with known results`): Removed all statements claiming that 1D spherical Wigner-Seitz (WS) runs reproduce the 3D kinetic deficit or overturn Cutting et al. (2022) Sec. V. Explicitly stated that 1D WS **confirms rather than overturns** Cutting et al. (2022)'s conclusion that 1D spherical models do not quantitatively reproduce 3D multi-bubble kinetic efficiency.
+2. **Added direct matched-$R_* = 480\,T_c^{-1}$ comparison with finite-radius normalization** (`verify.py` Parts 3B–3C, `SOLUTION.md` Tables 3B–3C):
+   - At the 3D simulations' own separation $R_* = 480\,T_c^{-1}$ ($v_w = 0.24$, $\alpha_N = 0.05, 0.16, 0.34$), grid-converged 1D WS gives $K_{\rm WS}/K_{\rm exp}(\infty) = 0.3935, 0.1542, 0.0495$ (and pre-completion peak $K_{\rm tr}/K_{\rm exp}(\infty) = 0.3119, 0.1016, 0.0358$), compared with 3D Cutting et al. (2022) Table IV values $0.91, 0.46, 0.11$.
+   - Even after normalizing by the finite-radius isolated-bubble kinetic energy $K_b(R_b = R_*/2 = 240\,T_c^{-1})$ (measured directly in our isolated 1D bubble solver: $K_b(240)/K_{\rm exp}(\infty) = 0.8461, 0.8112, 0.7009$, matching Cutting et al. 2020 Supplemental Material Fig. `Ubar_f_conv.pdf`), matched-$R_*$ 1D WS gives $K_{\rm WS}/K_b(R_*/2) = 0.465, 0.190, 0.071$—still **$1.6\text{--}2.4\times$ below** 3D (`0.91, 0.46, 0.11`).
+   - Showed that the previous closer value `0.087` (`0.0873`) at $(v_w=0.24, \alpha_N=0.34)$ was doubly invalid: it used twice the 3D separation ($R_* = 960\,T_c^{-1}$) **and** an unconverged coarse grid (`dr=1.50, dt=0.200`), dropping $25\%$ to `0.0653` at `dr=0.50, dt=0.070`, while at $\alpha_N = 0.05, 0.16$ increasing $R_* \to 1920$ leaves 1D WS at `0.4062` and `0.1190` ($2.2\text{--}3.9\times$ below 3D).
+3. **Explained the physical reason clearly:** Reflective 1D spherical WS cells impose $4\pi$-coherent simultaneous shock return that halts the entire bubble wall at $R_{\rm bounce} < R_{\rm cell}/2$ (plus curvature retardation at finite $l_w/R_*$), systematically bracketing the 3D kinetic deficit from **below**, opposite to Cutting et al. (2022)'s isolated droplets from rest which bracket it from **above** (`1.30, 1.00, 0.76`). Added an explicit assertion in `verify.py` Part 3C confirming 1D WS underpredicts 3D at matched $R_* = 480$.
+
+---
+
+## Request 2: Show Grid-Spacing, Time-Step, and Cell-Size ($R_*$) Convergence (Including Clean Equal-$R_*$ EOS Shift)
+
+> *Reviewer request:* "Please show grid and cell-size convergence before using the 1D runs as evidence, including for the small equation-of-state shift (at equal $R_* = 480$ your values are $0.040$ and $0.083$), since reruns of your solver at $v_w = 0.24, \alpha_N = 0.34$ give $0.040$ at $R_* = 480$, $0.051$ with grid spacing and time step halved, and $0.108$ at $R_* = 1920$."
+
+### Changes Made
+1. **Added systematic grid-spacing and time-step convergence tables and diagnosed the `0.040 -> 0.051` jump** (`verify.py` Part 3A, `SOLUTION.md` Table 3A):
+   - Reproduced the reviewer's exact numbers at $(v_w = 0.24, \alpha_N = 0.34, R_* = 480)$: `Kall/Kexp = 0.0403` at $(\Delta r, \Delta t) = (1.00, 0.140)$, rising to `0.0507` at $(0.50, 0.070)$, and converging to `0.0495` at $(0.25, 0.035)$ (`2.6%` change).
+   - Diagnosed the non-monotonic `0.0403 -> 0.0507` jump by tracking the **pre-completion peak** $K_{\rm tr}$ ($f_b < 0.99$), full-run peak $K_{\rm all}$, and **post-completion mean** $K_{\rm post}$ ($f_b > 0.999$) separately:
+     - $K_{\rm tr}/K_{\rm exp}$ (at first shock return, $t/R_* \approx 2.06, f_b \approx 0.125$) converges monotonically downward: `0.0403 -> 0.0365 -> 0.0358` (`1.8%` change from `dr=0.50` to `0.25`).
+     - At coarse `dr=1.00`, numerical dissipation damped the post-completion radial cavity-sloshing resonance ($t/R_* \approx 8.24\text{--}8.29, f_b = 1.000$) slightly below `0.0403`, so $\max_t K(t)$ picked the early peak. Halving $(\Delta r, \Delta t)$ reduced dissipation so the post-completion peak rose to `0.0507` and overtook $K_{\rm tr}$, then converged cleanly to `0.0495` at `dr=0.25` (with $K_{\rm post}/K_{\rm exp}: 0.0209 \to 0.0278 \to 0.0284$ [`2.2%`], $v_{w,\rm lt}: 0.0475 \to 0.0452 \to 0.0447$ [`1.1%`], and second-order $\mathcal{O}(\Delta r^2)$ energy conservation $\Delta E/E: 2.3\times 10^{-5} \to 6.4\times 10^{-6} \to 1.7\times 10^{-6}$).
+   - Also showed grid convergence at $R_* = 960$: `0.0873` (`dr=1.50`) $\to$ `0.0735` (`dr=1.00`) $\to$ `0.0653` (`dr=0.50`), and at $R_* = 1920$: `0.1082` (`dr=1.00`, reproducing the reviewer's `0.108`) $\to$ `0.1002` (`dr=0.50`).
+2. **Added cell-size ($R_*$) convergence study up to $R_* = 3840$ and isolated-bubble finite-$R_b$ diagnostics** (`verify.py` Parts 3B–3C, `SOLUTION.md` Tables 3B–3C):
+   - Showed that at weak/moderate $\alpha_N = 0.05, 0.16$, $K_{\rm all}/K_{\rm exp}$ stabilizes cleanly with $R_*$ (`0.3935 -> 0.4062` at $\alpha_N = 0.05$; `0.1542 -> 0.1296 -> 0.1190` at $\alpha_N = 0.16$).
+   - At near-critical $(v_w=0.24, \alpha_N=0.34)$, $K_{\rm all}/K_{\rm exp}$ grows steadily from `0.0495` ($R_* = 480$) $\to$ `0.0653` ($R_* = 960$) $\to$ `0.1002` ($R_* = 1920, \Delta r=0.50$; `0.1082` at $\Delta r=1.00$) $\to$ `0.1418` ($R_* = 3840, \Delta r=1.00$) as early pre-reflection wall speed rises `0.1594 -> 0.1938 -> 0.2162 -> 0.2376`. Verified directly with isolated expanding bubbles (Table 3B) that this is physical finite-$l_w/R_*$ surface-tension retardation near $\alpha_{\max}(0.24)$ (isolated bubble reaches only $v_w = 0.2000$ and $K_b/K_{\rm exp}(\infty) = 0.7009$ at $R_b = 240$), and stated honestly that $K_{\rm WS}/K_{\rm exp}$ at $(0.24, 0.34)$ is not yet $R_*$-converged at $R_* = 3840$.
+3. **Resolved the equal-$R_* = 480$ EOS discrepancy (`0.040` vs `0.083`) with a clean equal-$R_*$, equal-$l_w$ comparison** (`verify.py` Part 3D, `SOLUTION.md` Table 3D):
+   - Diagnosed why Bhusal et al.'s `sm_like` potential gave `0.0403` vs `0.0833` (`+106.5%` at `dr=1.00`, and still `+27.5%` in $K_{\rm all}$ / `+77.5%` in $K_{\rm tr}$ at `dr=0.50`) at equal $R_* = 480$: `sm_like` shrinks $l_w(T_c)$ from `5.217` to `2.873`, confounding $\delta a/a_0$ with a $1.82\times$ increase in $R_*/l_w$ (isolated bubble reaches $K_b(240)/K_{\rm exp} = 0.8407$ vs `0.7009`; matching $R_*/l_w$ against `G960 dr=0.50` collapses the shift to `-0.9%`: `0.0653` vs `0.0647`).
+   - Implemented Cutting et al. (2022) Appendix B's fixed-$(M^2, l_w)$ rescaling (`sm_fixed_lw`: $\mu \to \mu/\sqrt{10}, \lambda \to \lambda/10$ at fixed $M^2 = 0.0427$), giving an exact $10\times$ larger $\delta a/a_0 = 5.9627\times 10^{-2}$ at **identical** $l_w(T_c) = 5.217$ (to $< 10^{-12}$). Comparing `cutting` vs `sm_fixed_lw` at **equal $R_*$, equal $l_w$, and matched grid resolution** confirms:
+     - Strong supercooling ($\chi \ll 1$): shifts stay within $\pm 4.5\%$ at every tested $R_*$: at $(0.24, 0.34)$, `-1.0%` (`Ktr +4.2%`, $R_*=480, \Delta r=0.50$), `+2.5%` ($R_*=960, \Delta r=0.50$), and `-3.6%` ($R_*=1920, \Delta r=1.00$); at $(0.44, 0.50)$, `-1.8%` (`Ktr -1.4%`, $R_*=480, \Delta r=0.50$) and `-4.5%` (`Ktr +0.8%`, $R_*=960, \Delta r=0.50$).
+     - Moderate supercooling $(0.24, 0.05)$ where $\chi = 0.444 \sim \mathcal{O}(1)$: pure EOS shift is `-16.6%` (`Ktr -27.8%`) at $R_* = 480$ and `-25.2%` (`Ktr -26.8%`) at $R_* = 1920$.
+4. **Added grid/time-step convergence and stiffness checks for $\eta_{\rm loc} = \tilde\eta \phi^2/T$ friction** (`verify.py` Part 3E, `SOLUTION.md` Table 3E): Confirmed `< 2%` grid convergence at $(0.24, 0.16)$ (`0.1173 -> 0.1155`), diagnosed stiff splitting error in the previous `dt=0.120` run at $(0.24, 0.34)$ (`0.0324 -> 0.0126` at `dt=0.030`, while $v_{w,\rm lt} = 0.0460$ remains close to ODE `0.0431`), and transparently flagged small-$T$ stiffness ($T_{\min} = 0.0145\,T_c, \eta_{\max} = 1268.5$, `0.2126 -> 0.2304`) at $(0.44, 0.50)$.
+
+---
+
+## Request 3: Withdraw 2D Direct-Verification Claim and Reframe $\Sigma$ as a Heuristic Closure Model
+
+> *Reviewer request:* "Please withdraw the statement that the 2D runs directly verify the $d = 2$ theory and present $\Sigma$ as a heuristic closure model compared with published data rather than a derivation: for example, $K_{\rm sim}/K_{\rm exp}$ is $0.209$ against a predicted $0.425$ at $(v_w, \alpha_N) = (0.44, 0.50)$, and $f_\perp$ is $0.570$ against $0.281$ at $(0.24, 0.34)$ and $0.088$ against $0.028$ at $(0.24, 0.16)$."
+
+### Changes Made
+1. **Reframed $\Sigma$ explicitly as a heuristic closure model throughout** (`SOLUTION.md` title, `## Result`, `## Which open part`, `## Derivation` Sec. 5, `## Verification` Sec. 2, `## Comparison with known results`, and `verify.py` headers/labels):
+   - Strictly separated the **three proved analytical sub-results (Theorems 1–3)** from the **three unproved phenomenological closure ansätze** for $S_K$, $R_\perp / f_\perp$, and $S_{\rm dec} / \Sigma_\infty$.
+   - Replaced "derive a predictive model for $\Sigma$" and "$S_K$ (theory)" / "$f_\perp^{\rm th}$" with "heuristic closure model benchmarked against published 3D data" and "$S_K$ (closure)" / "$f_\perp^{\rm cl}$", explicitly listing the unproved approximations inside each closure ansatz.
+2. **Withdrew the claim that 2D runs directly verify the $d = 2$ theory and expanded the 2D diagnostic suite** (`verify.py` Part 4, `SOLUTION.md` Sec. 4):
+   - Expanded `verify.py` from 8 to 12 conservative 2D runs, adding $128^2$ grid refinements at all three discrepant parameter points (`(0.24, 0.16)`, `(0.24, 0.34)`, `(0.44, 0.50)`) plus alternate-seed realizations (`seed=43`) at `(0.24, 0.34)` and `(0.44, 0.50)`.
+   - Reported exact ratios `sim / closure` in the main table and explicitly confirmed that the $1.6\text{--}4\times$ discrepancies persist (and widen) under $96^2 \to 128^2$ refinement:
+     - $(0.44, 0.50)$: $K_{\rm sim}/K_{\rm exp}^{\rm 2D} = 0.209$ ($96^2$) $\to 0.193$ ($128^2$) and $0.174$ (`s43`) vs closure $S_K^{\rm 2D} = 0.425$ (ratios `0.41–0.49`); $f_\perp = 0.182 \to 0.217$ vs `0.106` (ratios `1.71–2.04`).
+     - $(0.24, 0.34)$: $K_{\rm sim}/K_{\rm exp}^{\rm 2D} = 0.139$ ($96^2$) $\to 0.147$ ($128^2$) vs `0.225` (ratios `0.62–0.66`); $f_\perp = 0.570 \to 0.616$ vs `0.281` (ratios `2.03–2.19`), with alternate seed `s43` giving `0.337` (demonstrating large $N_b = 4$ realization variance).
+     - $(0.24, 0.16)$: $f_\perp = 0.088$ ($96^2$) $\to 0.108$ ($128^2$) vs `0.028` (ratios `3.17–3.91`).
+   - Added explicit assertions in `verify.py` Part 4 confirming these quantitative discrepancies and restricted the 2D conclusions strictly to qualitative trends (strong suppression, majority-vortical late flow at $(0.24, 0.34)$, and approximate simultaneous-vs-exponential $K_{\max}$ insensitivity of `5.1%` / `1.7%`).
+3. **Updated `## Comparison with known results`** to reference issue `#11829` accurately as the single prior Physics Commons submission on PC-6058.

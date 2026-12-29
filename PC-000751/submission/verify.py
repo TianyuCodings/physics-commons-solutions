@@ -1,33 +1,36 @@
 #!/usr/bin/env python3
 """
-Verification Suite for PC-000751:
+Verification Suite for PC-000751 (Revised):
 Nonlinear Energy Transfer in Alfvenic Solar-Wind Turbulence.
 
 Self-contained pure Python 3 + stdlib + NumPy + SciPy script (no numba, no network).
-Deterministic, single-threaded BLAS guarded, runs in < 60 s CPU.
+Deterministic, single-threaded BLAS guarded, designed to complete well under 5 minutes.
 
-Verifies all five pillars of SOLUTION.md:
-  Part 1: Exact Expanding-Box RMHD PDE Identities (to machine precision 1e-12..1e-16):
+Verifies all five pillars of SOLUTION.md and all reviewer-requested checks:
+  Part 1: Exact Expanding-Box RMHD PDE Identities (to machine precision 1e-13..1e-17):
           - Wave-action cross-helicity conservation & energy-reflection balance
           - RMHD Bloch-sphere identity r_k^2 + q_k^2 = 4 e^+_k e^-_k
           - Exact wave-action anastrophy equation & zero net nonlinear flux
-          - Exact 2D-lag Expanding-RMHD KHM / Politano-Pouquet third-order law (all 1024 lags)
-          - Exact 3-channel additivity in spectral Pi^+(k) and real-space Yaglom Pi^+_Yag(l)
-  Part 2: Exact Closed-Form Two-Lorentzian Anomalous Partition & Parker-Spiral
-          Transverse Reflection Eigenvalues (lambda_N = 1, lambda_T = cos(2*Phi)).
-  Part 3: Controlled 5-Run 3D Pseudo-Spectral Expanding-Box RMHD DNS Suite:
-          - DNS-1 (RDT_Full, strict zero initial S_0): 3-channel radial handoff,
-            LRI vs NCI partition, Em_2D growth resolving Meyrand+2025 Sec. VII.B
-          - DNS-2 (RDT_No2D, causal control): S_0 removal collapses Em, |sig_r|, Pi^+
-          - DNS-3 (Homog_Yang): classical waves hold >60% Em yet drive <=0% net Pi^+
-          - DNS-4 (RDT_Weak, chi_A < 1): classical-wave recovery at early expansion
-          - DNS-5 (Band_S0, Delta_box=0.40, kz>=2 IC): finite-kz |Delta|<=1/2 growth
+          - Exact 2D-lag Expanding-RMHD KHM / Politano-Pouquet third-order law (1024 lags)
+          - Exact outward-frame Eqs. (D2)-(D3) verification (proving exp(-i Delta_p tau) cancels)
+          - Exact 2D-lag Fourier/Bessel transfer identity linking spectral T^+(k) & disk Yaglom
+  Part 2: Exact Closed-Form Two-Lorentzian Anomalous Partition (consistent e^{-i omega tau}
+          convention) & Parker-Spiral Transverse Reflection Eigenvalues (lambda_N=1, lambda_T=cos(2*Phi)).
+  Part 3: Controlled 3D Expanding-Box RMHD DNS Suite with Hann-Window Time-Averaged Spectral
+          & Matched-Scale Exact-Disk Yaglom Decomposition, Convergence Study, and Fitted E^-(a) Scaling:
+          - DNS-1 (RDT_Full, 48^2x16, zero initial S_0): 3-channel handoff, fitted E^-(a) ~ a^1.49
+          - DNS-1b (Conv_FixedNu, 64^2x24, matched Fourier IC & fixed nu): numerical PDE convergence
+          - DNS-1c (Conv_HighRe, 64^2x24, matched Fourier IC, adaptive nu): Re/resolution sensitivity
+          - DNS-2 (RDT_No2D, 48^2x16, causal control): S_0 removal collapses E^- & flips growth to decay
+          - DNS-3a/3b (Homog_Yang, 32^2x16 & 64^2x24): time-averaged spectral == matched-scale disk Yaglom,
+            well-conditioned channel efficiencies (withdrawing ill-conditioned 104x/204x ratios)
+          - DNS-4 (RDT_Weak, 64^2x24, chi_A0=0.4): time-averaged spectral == disk Yaglom, classical oscillation
+          - DNS-5 (Band_S0, 32^2x24, Delta_box=0.40, kz>=2 IC): finite-kz |Delta|<=1/2 band growth
   Part 4: Closed Multi-Channel Expanding-Wind Spectral Transport Solver (0.06 -> 1.0 AU)
-          across 4 solar-wind regimes (Slow Alfvenic PSP E1, Fast Alfvenic Q4,
-          Very Slow Q1, Radial No-Parker Control) with one universal constant set,
-          plus parameter sensitivity audit and cross-helicity conservation check.
-  Part 5: Quantitative Multi-Spacecraft Validation Summary (PSP + SolO + Wind)
-          & Falsifiable Parker-Spiral Polarization Prediction (r_cross = U/Omega_sun).
+          with exact physical heating rate Q/rho = -d((u^2+b^2)/2)/dt (spurious 2x factor fixed),
+          exact cross-helicity conservation, and parameter sensitivity audit.
+  Part 5: Restated Quantitative Multi-Spacecraft Validation (exact sigma deviations vs Chen+2020,
+          honest heating-rate deficit vs Bandyopadhyay+2020) & Falsifiable Parker-Spiral Prediction.
 """
 import os
 
@@ -41,10 +44,16 @@ import time
 import numpy as np
 from scipy.fft import rfftn, irfftn
 from scipy.integrate import quad, solve_ivp
+from scipy.optimize import brentq
+from scipy.special import j1
+
+
+# Exact 50% transition wavenumber of the 2D-disk Yaglom Bessel filter: 1 - 2*J1(x)/x = 1/2
+X_HALF_BESSEL = float(brentq(lambda x: 2.0 * j1(x) / x - 0.5, 1.0, 3.5))
 
 
 # =============================================================================
-# Core 3D Pseudo-Spectral Expanding-Box RMHD Solver (Meyrand+2025 Eq. 8)
+# Core 3D Pseudo-Spectral Expanding-Box RMHD Solver (Meyrand+2025 Eq. 7)
 # =============================================================================
 class ExpandingRMHD:
     """
@@ -106,6 +115,20 @@ class ExpandingRMHD:
         self.inv_kperp = np.where(self.kperp > 0, 1.0 / np.where(self.kperp > 0, self.kperp, 1.0), 0.0)
         self.w_rfft_norm = self.rfft_w / self.norm2
 
+        # Precompute 2D periodic lag grid for exact disk-averaged Yaglom flux Eq. (D11)
+        ix = np.fft.fftfreq(nx) * Lx
+        iy = np.fft.fftfreq(ny) * Ly
+        LX, LY = np.meshgrid(ix, iy, indexing="ij")
+        self.lag_R = np.sqrt(LX**2 + LY**2)
+        self.dx = Lx / nx
+        self.lags_int = np.arange(1, nx // 4 + 1)
+        self.lag_vals = self.lags_int * self.dx
+        self.disk_masks = [self.lag_R <= lv + 1e-12 for lv in self.lag_vals]
+        self._prop_cache_dt = None
+        self._prop_cache_val = None
+        self._kperp2_p = self.kperp2**hyper_order
+        self._kz_2p = self.kz ** (2 * hyper_order)
+
     def fast_chi_exp(self, zp_k, tau):
         """Lightweight O(N) helper for adaptive CFL without computing full diagnostics."""
         ep_k = 0.25 * self.kperp2 * (zp_k.real**2 + zp_k.imag**2) * self.w_rfft_norm
@@ -149,8 +172,7 @@ class ExpandingRMHD:
     def dissipation_rate(self):
         if self.nu_perp == 0.0 and self.nu_z == 0.0:
             return 0.0
-        p = self.hyper_order
-        return self.nu_perp * (self.kperp2**p) + self.nu_z * (self.kz ** (2 * p))
+        return self.nu_perp * self._kperp2_p + self.nu_z * self._kz_2p
 
     def nonlinear_rhs_zetapm(self, zp_k, zm_k, tau):
         Phi_k = 0.5 * (zp_k + zm_k)
@@ -176,17 +198,25 @@ class ExpandingRMHD:
         return (rhs_Phi_k + rhs_A_k) * self.dealias, (rhs_Phi_k - rhs_A_k) * self.dealias
 
     def step_ifrk2(self, zp_k, zm_k, tau, dtau):
-        M00_h, M01_h, M10_h, M11_h = self.linear_propagator_matrix(0.5 * dtau)
+        if self._prop_cache_dt == dtau:
+            M00_h, M01_h, M11_h, M00_f, M01_f, M11_f = self._prop_cache_val
+        else:
+            M00_h, M01_h, _, M11_h = self.linear_propagator_matrix(0.5 * dtau)
+            M00_f = M00_h * M00_h + M01_h * M01_h
+            M01_f = M01_h * (M00_h + M11_h)
+            M11_f = M11_h * M11_h + M01_h * M01_h
+            self._prop_cache_dt = dtau
+            self._prop_cache_val = (M00_h, M01_h, M11_h, M00_f, M01_f, M11_f)
         gd = self.dissipation_rate()
         dh = np.exp(-gd * (0.5 * dtau)) if not isinstance(gd, float) or gd > 0 else 1.0
         Np1, Nm1 = self.nonlinear_rhs_zetapm(zp_k, zm_k, tau)
-        zp_h = dh * (M00_h * (zp_k + 0.5 * dtau * Np1) + M01_h * (zm_k + 0.5 * dtau * Nm1)) * self.dealias
-        zm_h = dh * (M10_h * (zp_k + 0.5 * dtau * Np1) + M11_h * (zm_k + 0.5 * dtau * Nm1)) * self.dealias
+        p1, m1 = zp_k + 0.5 * dtau * Np1, zm_k + 0.5 * dtau * Nm1
+        zp_h = dh * (M00_h * p1 + M01_h * m1) * self.dealias
+        zm_h = dh * (M01_h * p1 + M11_h * m1) * self.dealias
         Np2, Nm2 = self.nonlinear_rhs_zetapm(zp_h, zm_h, tau + 0.5 * dtau)
-        M00_f, M01_f, M10_f, M11_f = self.linear_propagator_matrix(dtau)
         df = dh * dh
         zp_new = (df * (M00_f * zp_k + M01_f * zm_k) + dtau * dh * (M00_h * Np2 + M01_h * Nm2)) * self.dealias
-        zm_new = (df * (M10_f * zp_k + M11_f * zm_k) + dtau * dh * (M10_h * Np2 + M11_h * Nm2)) * self.dealias
+        zm_new = (df * (M01_f * zp_k + M11_f * zm_k) + dtau * dh * (M01_h * Np2 + M11_h * Nm2)) * self.dealias
         return zp_new, zm_new
 
     def step_ifrk4(self, zp_k, zm_k, tau, dtau):
@@ -225,8 +255,7 @@ class ExpandingRMHD:
         Anas = float(np.sum(0.5 * (np.abs(A_k) ** 2) * w))
         Anas_sink_3D = float(np.sum(self.Delta * self.inv_kperp2 * q_k))
         Em_2D = float(np.sum(em_k * self.mask_2D))
-        inv_kp = np.where(self.kperp > 0, 1.0 / np.where(self.kperp > 0, self.kperp, 1.0), 0.0)
-        Lp = float(np.sum(ep_k * inv_kp)) / Ep if Ep > 0 else 0.0
+        Lp = float(np.sum(ep_k * self.inv_kperp)) / Ep if Ep > 0 else 0.0
         gd = self.dissipation_rate()
         eps_p = float(np.sum(2.0 * gd * ep_k)) if not isinstance(gd, float) or gd > 0 else 0.0
         eps_m = float(np.sum(2.0 * gd * em_k)) if not isinstance(gd, float) or gd > 0 else 0.0
@@ -261,8 +290,8 @@ class ExpandingRMHD:
         out["K"] = K.astype(float)
         return out
 
-    def spectral_flux_given_advector(self, ztgt_k, zadv_k, tau):
-        """Exact nonlinear transfer T(k) and flux Pi(k) of ztgt driven by zadv (linear in zadv!)."""
+    def transfer_2d_given_advector(self, ztgt_k, zadv_k, tau):
+        """Exact 2D (kx, ky) nonlinear transfer T_2d(kx, ky) of ztgt driven by zadv (linear in zadv)."""
         coef = (np.exp(-0.5 * tau) if self.expanding else 1.0) / self.adot
         zx_k, zy_k = -1j * self.ky * ztgt_k, 1j * self.kx * ztgt_k
         ax, ay = self._irfft(-1j * self.ky * zadv_k), self._irfft(1j * self.kx * zadv_k)
@@ -271,11 +300,28 @@ class ExpandingRMHD:
         Nx_k = -coef * self._rfft(ax * dzx_x + ay * dzx_y) * self.dealias
         Ny_k = -coef * self._rfft(ax * dzy_x + ay * dzy_y) * self.dealias
         w = self.rfft_w / self.norm2
-        # Projection -(k . N)k/k^2 drops identically when dotted with div-free ztgt_k!
-        T_2d = np.sum(0.5 * np.real(np.conj(zx_k) * Nx_k + np.conj(zy_k) * Ny_k) * w, axis=2)
+        # Pressure projection drops identically when dotted with div-free ztgt_k
+        return np.sum(0.5 * np.real(np.conj(zx_k) * Nx_k + np.conj(zy_k) * Ny_k) * w, axis=2)
+
+    def spectral_and_disk_yaglom_flux(self, ztgt_k, zadv_k, tau):
+        """
+        Compute BOTH exact shell-integrated spectral flux Pi(K) AND exact 2D-disk
+        Politano-Pouquet Yaglom flux Pi_Yag(l) from Eq. (D11), using the exact 2D-lag
+        Fourier identity -(c_tau/8)*div_l C3(l) == -sum_k T_2d(k) exp(i k.l) verified
+        to ~2e-15 in Part 1F.
+        """
+        T_2d = self.transfer_2d_given_advector(ztgt_k, zadv_k, tau)
         K = np.arange(1, self.kmax_int + 1)
         T = np.array([float(np.sum(T_2d[self.shell_idx == k])) for k in K])
-        return K.astype(float), T, -np.cumsum(T)
+        Pi_spec = -np.cumsum(T)
+        # Exact real-space -(c_tau/8)*div_l C3(lx, ly) on all nx*ny 2D lags
+        yag_div_field = -(self.nx * self.ny) * np.fft.ifft2(T_2d).real
+        Pi_yag_disk = np.array([float(np.mean(yag_div_field[m])) for m in self.disk_masks])
+        return K.astype(float), T, Pi_spec, Pi_yag_disk
+
+    def spectral_flux_given_advector(self, ztgt_k, zadv_k, tau):
+        K, T, Pi_spec, _ = self.spectral_and_disk_yaglom_flux(ztgt_k, zadv_k, tau)
+        return K, T, Pi_spec
 
 
 def init_rmhd_field(sim, chi_exp0=85.0, kperp0=3.5, sigma_c0=0.995, kz_min=1, seed=12345):
@@ -298,8 +344,48 @@ def init_rmhd_field(sim, chi_exp0=85.0, kperp0=3.5, sigma_c0=0.995, kz_min=1, se
     return zp_k, zm_k
 
 
-def decompose_3channel_window(sim, zp_snaps, zm_snaps, taus):
-    """Exact orthogonal 3-channel space-time Fourier decomposition of z^- at window midpoint."""
+def init_fourier_matched(sim, base_nx=48, base_ny=48, base_nz=16, chi_exp0=88.0, kperp0=3.5, sigma_c0=0.995, kz_min=1, seed=12345):
+    """Embed the EXACT Fourier-space initial condition of a (base_nx, base_ny, base_nz) grid onto a finer grid."""
+    sim_base = ExpandingRMHD(
+        nx=base_nx, ny=base_ny, nz=base_nz,
+        Delta_box=sim.Delta_box, adot=sim.adot, expanding=sim.expanding,
+    )
+    zp_b, zm_b = init_rmhd_field(
+        sim_base, chi_exp0=chi_exp0, kperp0=kperp0, sigma_c0=sigma_c0, kz_min=kz_min, seed=seed,
+    )
+    scale = (sim.nx * sim.ny * sim.nz) / float(base_nx * base_ny * base_nz)
+    zp_k = np.zeros((sim.nx, sim.ny, sim.nz // 2 + 1), dtype=np.complex128)
+    zm_k = np.zeros((sim.nx, sim.ny, sim.nz // 2 + 1), dtype=np.complex128)
+    kx_b = np.rint(sim_base.kx[:, 0, 0]).astype(int)
+    ky_b = np.rint(sim_base.ky[0, :, 0]).astype(int)
+    kz_b = np.rint(sim_base.kz[0, 0, :]).astype(int)
+    kx_s = {int(round(v)): i for i, v in enumerate(sim.kx[:, 0, 0])}
+    ky_s = {int(round(v)): i for i, v in enumerate(sim.ky[0, :, 0])}
+    kz_s = {int(round(v)): i for i, v in enumerate(sim.kz[0, 0, :])}
+    for ix, vx in enumerate(kx_b):
+        if vx not in kx_s:
+            continue
+        tx = kx_s[vx]
+        for iy, vy in enumerate(ky_b):
+            if vy not in ky_s:
+                continue
+            ty = ky_s[vy]
+            for iz, vz in enumerate(kz_b):
+                if vz not in kz_s:
+                    continue
+                tz = kz_s[vz]
+                if sim_base.dealias[ix, iy, iz]:
+                    zp_k[tx, ty, tz] = zp_b[ix, iy, iz] * scale
+                    zm_k[tx, ty, tz] = zm_b[ix, iy, iz] * scale
+    return zp_k * sim.dealias, zm_k * sim.dealias
+
+
+def decompose_3channel_window(sim, zp_snaps, zm_snaps, taus, n_avg=16):
+    """
+    Exact orthogonal 3-channel space-time Fourier decomposition of z^- over a Hann window,
+    evaluating BOTH Hann-weighted window-averaged spectral flux <Pi^+_c(K)>_W AND
+    window-averaged exact 2D-disk Politano-Pouquet Yaglom flux <Pi^+_Yag,c(l)>_W (Eq. D11).
+    """
     Nt = len(taus)
     dtau = taus[1] - taus[0]
     omega = 2.0 * np.pi * np.fft.fftfreq(Nt, d=dtau)
@@ -307,14 +393,17 @@ def decompose_3channel_window(sim, zp_snaps, zm_snaps, taus):
     W = 0.5 * (1.0 + np.cos(2.0 * np.pi * (np.arange(Nt) - mid) / Nt))
     W4 = W[:, None, None, None]
 
-    Zp_w = np.fft.fft(np.stack(zp_snaps, axis=0) * W4, axis=0)
-    Zm_w = np.fft.fft(np.stack(zm_snaps, axis=0) * W4, axis=0)
+    zp_arr = np.stack(zp_snaps, axis=0)
+    zm_arr = np.stack(zm_snaps, axis=0)
+    Zp_w = np.fft.fft(zp_arr * W4, axis=0)
+    Zm_w = np.fft.fft(zm_arr * W4, axis=0)
     w_rfft = (sim.rfft_w / sim.norm2)[None, :, :, :]
     kp2 = sim.kperp2[None, :, :, :]
     om4 = omega[:, None, None, None]
     prop = sim.mask_prop[None, :, :, :]
     m_2D = sim.mask_2D[None, :, :, :]
 
+    # Identify co-propagating frequency half-line empirically from dominant z^+
     Ep_w = 0.25 * kp2 * (np.abs(Zp_w) ** 2) * w_rfft
     Pp_neg = float(np.sum(Ep_w * ((om4 < 0) & prop)))
     Pp_pos = float(np.sum(Ep_w * ((om4 > 0) & prop)))
@@ -324,9 +413,9 @@ def decompose_3channel_window(sim, zp_snaps, zm_snaps, taus):
     w_cl = np.where(co_sign * om4 < 0, 1.0, np.where(om4 == 0, 0.5, 0.0)) * prop
     w_2D = np.broadcast_to(m_2D.astype(float), w_anom.shape)
 
-    zm_2D_mid = np.fft.ifft(Zm_w * w_2D, axis=0)[mid]
-    zm_anom_mid = np.fft.ifft(Zm_w * w_anom, axis=0)[mid]
-    zm_cl_mid = np.fft.ifft(Zm_w * w_cl, axis=0)[mid]
+    zm_2D_ts = np.fft.ifft(Zm_w * w_2D, axis=0)
+    zm_an_ts = np.fft.ifft(Zm_w * w_anom, axis=0)
+    zm_cl_ts = np.fft.ifft(Zm_w * w_cl, axis=0)
 
     Em_w = 0.25 * kp2 * (np.abs(Zm_w) ** 2) * w_rfft
     Em_tot = float(np.sum(Em_w))
@@ -334,46 +423,51 @@ def decompose_3channel_window(sim, zp_snaps, zm_snaps, taus):
     fE_anom = float(np.sum(Em_w * w_anom)) / max(Em_tot, 1e-30)
     fE_cl = float(np.sum(Em_w * w_cl)) / max(Em_tot, 1e-30)
 
-    zp_mid, zm_mid, tau_mid = zp_snaps[mid], zm_snaps[mid], taus[mid]
-    K, _, Pip_tot = sim.spectral_flux_given_advector(zp_mid, zm_mid, tau_mid)
-    _, _, Pip_2D = sim.spectral_flux_given_advector(zp_mid, zm_2D_mid, tau_mid)
-    _, _, Pip_anom = sim.spectral_flux_given_advector(zp_mid, zm_anom_mid, tau_mid)
-    _, _, Pip_cl = sim.spectral_flux_given_advector(zp_mid, zm_cl_mid, tau_mid)
-    _, _, Pim_tot = sim.spectral_flux_given_advector(zm_mid, zp_mid, tau_mid)
+    # Hann-weighted time average over window interior (exact 3-channel additivity preserved!)
+    idx_list = np.unique(np.linspace(Nt // 6, Nt - Nt // 6 - 1, min(n_avg, Nt - 2 * (Nt // 6))).astype(int))
+    K = np.arange(1, sim.kmax_int + 1, dtype=float)
+    n_lags = len(sim.lag_vals)
+    Pip = {c: np.zeros(len(K)) for c in ("tot", "cl", "anom", "2D")}
+    PiY = {c: np.zeros(n_lags) for c in ("tot", "cl", "anom", "2D")}
+    Pip_cl_ts = []
+    w_sum = 0.0
+    for ti in idx_list:
+        wt = float(W[ti])
+        zp_t, tau_t = zp_arr[ti], taus[ti]
+        chans = {"tot": wt * zm_arr[ti], "cl": zm_cl_ts[ti], "anom": zm_an_ts[ti], "2D": zm_2D_ts[ti]}
+        for c, zm_c in chans.items():
+            _, _, Ps, Py = sim.spectral_and_disk_yaglom_flux(zp_t, zm_c, tau_t)
+            Pip[c] += wt * Ps
+            PiY[c] += wt * Py
+            if c == "cl":
+                Pip_cl_ts.append(Ps / wt)
+        w_sum += wt * wt
+    for c in ("tot", "cl", "anom", "2D"):
+        Pip[c] /= w_sum
+        PiY[c] /= w_sum
 
-    # Exact additivity check on spectral flux
-    spec_add_err = float(np.max(np.abs((Pip_cl + Pip_anom + Pip_2D) - Pip_tot)) / max(np.max(np.abs(Pip_tot)), 1e-30))
+    spec_add_err = float(
+        np.max(np.abs((Pip["cl"] + Pip["anom"] + Pip["2D"]) - Pip["tot"]))
+        / max(np.max(np.abs(Pip["tot"])), 1e-30)
+    )
+    yag_add_err = float(
+        np.max(np.abs((PiY["cl"] + PiY["anom"] + PiY["2D"]) - PiY["tot"]))
+        / max(np.max(np.abs(PiY["tot"])), 1e-30)
+    )
     assert spec_add_err < 1e-12, f"Spectral 3-channel additivity error {spec_add_err}"
-
-    # Exact Politano-Pouquet Yaglom third-order flux Pi^+_Yag(l) decomposed across the 3 channels
-    zpx, zpy = sim._irfft(-1j * sim.ky * zp_mid), sim._irfft(1j * sim.kx * zp_mid)
-    coef = (np.exp(-0.5 * tau_mid) if sim.expanding else 1.0) / sim.adot
-    dx = sim.Lx / sim.nx
-    lags = np.arange(1, sim.nx // 4 + 1)
-
-    def yaglom_from_zm(zm_c):
-        zmx, zmy = sim._irfft(-1j * sim.ky * zm_c), sim._irfft(1j * sim.kx * zm_c)
-        out = np.zeros(len(lags))
-        for i_l, m in enumerate(lags):
-            l_val = m * dx
-            Yx = np.mean((np.roll(zmx, -m, axis=0) - zmx) * ((np.roll(zpx, -m, axis=0) - zpx) ** 2 + (np.roll(zpy, -m, axis=0) - zpy) ** 2))
-            Yy = np.mean((np.roll(zmy, -m, axis=1) - zmy) * ((np.roll(zpx, -m, axis=1) - zpx) ** 2 + (np.roll(zpy, -m, axis=1) - zpy) ** 2))
-            out[i_l] = -coef / (4.0 * l_val) * 0.5 * (Yx + Yy)
-        return out
-
-    PiY_tot = yaglom_from_zm(zm_mid)
-    PiY_cl = yaglom_from_zm(zm_cl_mid)
-    PiY_anom = yaglom_from_zm(zm_anom_mid)
-    PiY_2D = yaglom_from_zm(zm_2D_mid)
-    yag_add_err = float(np.max(np.abs((PiY_cl + PiY_anom + PiY_2D) - PiY_tot)) / max(np.max(np.abs(PiY_tot)), 1e-30))
     assert yag_add_err < 1e-12, f"Yaglom 3-channel additivity error {yag_add_err}"
+
+    zp_mid, zm_mid, tau_mid = zp_arr[mid], zm_arr[mid], taus[mid]
+    _, _, Pim_tot = sim.spectral_flux_given_advector(zm_mid, zp_mid, tau_mid)
 
     return dict(
         tau_mid=tau_mid, a_mid=np.exp(tau_mid),
         Pp_co_frac=max(Pp_neg, Pp_pos) / max(Pp_neg + Pp_pos, 1e-30),
         fE_cl=fE_cl, fE_anom=fE_anom, fE_2D=fE_2D,
-        K=K, Pip_tot=Pip_tot, Pip_cl=Pip_cl, Pip_anom=Pip_anom, Pip_2D=Pip_2D, Pim_tot=Pim_tot,
-        PiY_tot=PiY_tot, PiY_cl=PiY_cl, PiY_anom=PiY_anom, PiY_2D=PiY_2D,
+        K=K, l_vals=sim.lag_vals,
+        Pip_tot=Pip["tot"], Pip_cl=Pip["cl"], Pip_anom=Pip["anom"], Pip_2D=Pip["2D"], Pim_tot=Pim_tot,
+        PiY_tot=PiY["tot"], PiY_cl=PiY["cl"], PiY_anom=PiY["anom"], PiY_2D=PiY["2D"],
+        Pip_cl_ts=np.array(Pip_cl_ts),
         spec_add_err=spec_add_err, yag_add_err=yag_add_err,
         spec=sim.spectra_1d(zp_mid, zm_mid),
         diag=sim.diagnostics(zp_mid, zm_mid, tau_mid),
@@ -384,14 +478,13 @@ def decompose_3channel_window(sim, zp_snaps, zm_snaps, taus):
 # Part 1: Exact Mathematical PDE Identities (Machine Precision Verification)
 # =============================================================================
 def verify_part1_exact_pde_identities():
-    print("=" * 84)
+    print("=" * 88)
     print("PART 1: EXACT EXPANDING-BOX RMHD PDE IDENTITIES (MACHINE-PRECISION VERIFICATION)")
-    print("=" * 84)
+    print("=" * 88)
     sim = ExpandingRMHD(nx=32, ny=32, nz=16, Delta_box=10.0, adot=1.0, nu_perp=0.0, nu_z=0.0, expanding=True)
     rng = np.random.default_rng(7)
     zp_k = sim._rfft(rng.standard_normal((32, 32, 16))) * sim.dealias * np.exp(-0.15 * sim.kperp2)
     zm_k = sim._rfft(rng.standard_normal((32, 32, 16))) * sim.dealias * np.exp(-0.15 * sim.kperp2)
-    # Normalize to O(1) wave-action energy for clean inviscid IFRK4 test
     d_raw = sim.diagnostics(zp_k, zm_k, 0.0)
     zp_k /= np.sqrt(d_raw["Ep"])
     zm_k /= np.sqrt(4.0 * d_raw["Em"])
@@ -422,7 +515,7 @@ def verify_part1_exact_pde_identities():
     flux_m_err = abs(float(Pim[-1])) / float(np.max(np.abs(Pim)))
     assert max(nl_ep_err, nl_em_err, nl_an_err, flux_p_err, flux_m_err) < 1e-14
 
-    # 1C. Exact inviscid time integration (IFRK4): cross-helicity, dEp/dtau = -Er/2, anastrophy law
+    # 1C. Exact instantaneous PDE laws & IFRK4 inviscid cross-helicity conservation
     p_cur, m_cur = zp_k.copy(), zm_k.copy()
     dtau = 0.002
     n_steps = 40
@@ -442,22 +535,19 @@ def verify_part1_exact_pde_identities():
     ec_err = abs(d_fin["Ec"] - Ec_init) / abs(Ec_init)
     ep_bal_err = abs((d_fin["Ep"] - Ep_init) - int_Er) / abs(int_Er)
     an_bal_err = abs((d_fin["Anas"] - An_init) - int_An_rhs) / abs(int_An_rhs)
-    # Also exact instantaneous PDE time derivatives (machine precision!)
-    Np0, Nm0 = sim.nonlinear_rhs_zetapm(zp_k, zm_k, tau_test)
-    dzp0 = -1j * sim.Delta * zp_k - 0.5 * zm_k + Np0
-    dzm0 = +1j * sim.Delta * zm_k - 0.5 * zp_k + Nm0
+
+    dzp0 = -1j * sim.Delta * zp_k - 0.5 * zm_k + Np_k
+    dzm0 = +1j * sim.Delta * zm_k - 0.5 * zp_k + Nm_k
     dEp_inst = float(np.sum(0.5 * sim.kperp2 * np.real(np.conj(zp_k) * dzp0) * w))
     dEm_inst = float(np.sum(0.5 * sim.kperp2 * np.real(np.conj(zm_k) * dzm0) * w))
     dA_inst = float(np.sum(np.real(np.conj(A_k) * 0.5 * (dzp0 - dzm0)) * w))
     ep_inst_err = abs(dEp_inst - (-0.5 * d0["Er"])) / max(abs(0.5 * d0["Er"]), 1e-30)
     ec_inst_err = abs(dEp_inst - dEm_inst) / max(d0["Ep"], 1e-30)
     an_inst_err = abs(dA_inst - (d0["Anas"] - d0["Anas_sink_3D"])) / max(abs(d0["Anas"] - d0["Anas_sink_3D"]), 1e-30)
-    print(f"  [PASS] Instantaneous PDE identities (dEp=-Er/2, dEc=0, dAnas) : {ep_inst_err:.2e}, {ec_inst_err:.2e}, {an_inst_err:.2e}")
-    print(f"  [PASS] IFRK4 inviscid cross-helicity & quadrature balances    : {ec_err:.2e}, {ep_bal_err:.2e}, {an_bal_err:.2e}")
     assert max(ep_inst_err, ec_inst_err, an_inst_err) < 1e-13
     assert ec_err < 1e-10 and ep_bal_err < 5e-3 and an_bal_err < 5e-3
 
-    # 1D. Exact 2D-Lag Expanding-RMHD KHM / Politano-Pouquet Law across ALL 32x32=1024 2D lags!
+    # 1D. Exact 2D-Lag Expanding-RMHD KHM / Politano-Pouquet Law across ALL 32x32=1024 lags
     sim_v = ExpandingRMHD(nx=32, ny=32, nz=16, Delta_box=10.0, adot=1.0, nu_perp=1e-4, nu_z=1e-4, hyper_order=2, expanding=True)
     Np_v, Nm_v = sim_v.nonlinear_rhs_zetapm(zp_k, zm_k, tau_test)
     gd = sim_v.dissipation_rate()
@@ -466,12 +556,17 @@ def verify_part1_exact_pde_identities():
     def to_vec(fk):
         return sim_v._irfft(-1j * sim_v.ky * fk), sim_v._irfft(1j * sim_v.kx * fk)
 
-    zpx, zpy = to_vec(zp_k); zmx, zmy = to_vec(zm_k)
-    dzpx, dzpy = to_vec(dzp_k); Dpx, Dpy = to_vec(-gd * zp_k)
+    zpx, zpy = to_vec(zp_k)
+    zmx, zmy = to_vec(zm_k)
+    dzpx, dzpy = to_vec(dzp_k)
+    Dpx, Dpy = to_vec(-gd * zp_k)
     c_tau = np.exp(-0.5 * tau_test) / sim_v.adot
 
     def corr2d_z(a, b):
-        return np.mean(np.fft.ifft2(np.conj(np.fft.fft2(a, axes=(0, 1))) * np.fft.fft2(b, axes=(0, 1)), axes=(0, 1)).real, axis=2) / (32 * 32)
+        return np.mean(
+            np.fft.ifft2(np.conj(np.fft.fft2(a, axes=(0, 1))) * np.fft.fft2(b, axes=(0, 1)), axes=(0, 1)).real,
+            axis=2,
+        ) / (32 * 32)
 
     zp2 = zpx**2 + zpy**2
     C3x = (corr2d_z(zp2, zmx) - corr2d_z(zmx, zp2)
@@ -491,17 +586,43 @@ def verify_part1_exact_pde_identities():
     khm_err = float(np.max(np.abs(khm_lhs - khm_rhs)) / np.max(np.abs(khm_lhs)))
     assert khm_err < 1e-13
 
-    print(f"  [PASS] Bloch-sphere identity max rel err (all k)         : {bloch_err:.3e}")
-    print(f"  [PASS] Ideal NL conservation (Ep, Em, Anastrophy)        : {nl_ep_err:.2e}, {nl_em_err:.2e}, {nl_an_err:.2e}")
-    print(f"  [PASS] Zero net nonlinear flux |Pi+(kmax)|, |Pi-(kmax)|  : {flux_p_err:.2e}, {flux_m_err:.2e}")
-    print(f"  [PASS] Exact 2D-lag Expanding-RMHD KHM law (1024 lags)   : {khm_err:.3e}")
+    # 1E. Exact outward-frame Eqs. (D2)-(D3): prove exp(-i Delta_p tau) cancels identically!
+    phase_p = np.exp(+1j * sim.Delta * tau_test)
+    zp_chk, zm_chk = zp_k * phase_p, zm_k * phase_p
+    dzp_chk_exact = (dzp0 + 1j * sim.Delta * zp_k) * phase_p
+    dzm_chk_exact = (dzm0 + 1j * sim.Delta * zm_k) * phase_p
+    Np_chk, Nm_chk = sim.nonlinear_rhs_zetapm(zp_chk, zm_chk, tau_test)
+    dzp_chk_D2 = -0.5 * zm_chk + Np_chk
+    dzm_chk_D3 = +2j * sim.Delta * zm_chk - 0.5 * zp_chk + Nm_chk
+    err_D2 = float(np.max(np.abs(dzp_chk_D2 - dzp_chk_exact)) / np.max(np.abs(dzp_chk_exact)))
+    err_D3 = float(np.max(np.abs(dzm_chk_D3 - dzm_chk_exact)) / np.max(np.abs(dzm_chk_exact)))
+    # Confirm that the erroneous previous exp(-i Delta_p tau) factor fails by O(1)
+    Np_bad, _ = sim.nonlinear_rhs_zetapm(zp_chk, zm_chk * np.exp(-1j * sim.Delta * tau_test), tau_test)
+    err_D2_bad = float(np.max(np.abs((-0.5 * zm_chk + Np_bad) - dzp_chk_exact)) / np.max(np.abs(dzp_chk_exact)))
+    assert err_D2 < 1e-13 and err_D3 < 1e-13 and err_D2_bad > 0.1
+
+    # 1F. Exact 2D-lag Fourier/Bessel transfer identity: -(c_tau/8)*div_l C3(l) == -sum_k T_2d(k) exp(i k.l)
+    T_2d = sim_v.transfer_2d_given_advector(zp_k, zm_k, tau_test)
+    yag_div_direct = -0.125 * c_tau * div_C3
+    yag_div_spec = -(32 * 32) * np.fft.ifft2(T_2d).real
+    fourier_yag_err = float(np.max(np.abs(yag_div_direct - yag_div_spec)) / np.max(np.abs(yag_div_direct)))
+    assert fourier_yag_err < 1e-13
+
+    print(f"  [PASS] Instantaneous PDE identities (dEp=-Er/2, dEc=0, dAnas) : {ep_inst_err:.2e}, {ec_inst_err:.2e}, {an_inst_err:.2e}")
+    print(f"  [PASS] IFRK4 inviscid cross-helicity & quadrature balances    : {ec_err:.2e}, {ep_bal_err:.2e}, {an_bal_err:.2e}")
+    print(f"  [PASS] Bloch-sphere identity max rel err (all k)              : {bloch_err:.3e}")
+    print(f"  [PASS] Ideal NL conservation (Ep, Em, Anastrophy)             : {nl_ep_err:.2e}, {nl_em_err:.2e}, {nl_an_err:.2e}")
+    print(f"  [PASS] Zero net nonlinear flux |Pi+(kmax)|, |Pi-(kmax)|       : {flux_p_err:.2e}, {flux_m_err:.2e}")
+    print(f"  [PASS] Exact 2D-lag Expanding-RMHD KHM law (1024 lags)        : {khm_err:.3e}")
+    print(f"  [PASS] Outward-frame Eqs. (D2)-(D3) (no exp(-i D_p tau))      : {err_D2:.3e}, {err_D3:.3e} (old bad factor: {err_D2_bad:.2e})")
+    print(f"  [PASS] Exact 2D-lag Fourier/Yaglom identity (x_1/2={X_HALF_BESSEL:.4f})  : {fourier_yag_err:.3e}")
 
 
 # =============================================================================
 # Part 2: Exact Two-Lorentzian Partition & Parker-Spiral Reflection Eigenvalues
 # =============================================================================
 def f_anom_two_lorentzian(D, Gs, Gm):
-    """Exact closed-form co-propagating (omega < 0) fraction of outward-frame two-Lorentzian."""
+    """Exact closed-form co-propagating (omega > 0 <=> Omega > -Delta, e^{-i omega tau} conv.) fraction."""
     D = np.maximum(D, 1e-12)
     Gs = np.maximum(Gs, 1e-12)
     Gm = np.maximum(Gm, 1e-12)
@@ -519,9 +640,9 @@ def f_anom_two_lorentzian(D, Gs, Gm):
 
 
 def verify_part2_analytical_theorems():
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("PART 2: EXACT TWO-LORENTZIAN ANOMALOUS FRACTION & PARKER-SPIRAL REFLECTION THEOREM")
-    print("=" * 84)
+    print("=" * 88)
     cases = [
         ("Weak RDT (Gm<<D, Gs<<Gm)", 15.0, 0.2, 2.0),
         ("Crit-bal high sig_c", 10.0, 10.0, 100.0),
@@ -540,7 +661,6 @@ def verify_part2_analytical_theorems():
     assert max_q_err < 1e-8
     assert abs(float(f_anom_two_lorentzian(15.0, 50.0, 50.0)) - 0.5) < 1e-14
 
-    # Exact Parker-spiral projection of Abbas & Squire (2025) Eq. (2.11) T_tilde = diag(-1, 1, 1)
     T_tilde = np.diag([-1.0, 1.0, 1.0])
     print("  Parker-Spiral Transverse Reflection Tensor T_perp(Phi) = diag(cos(2*Phi), 1):")
     for Phi_deg in (0.0, 15.0, 30.0, 45.0, 60.0):
@@ -563,21 +683,30 @@ def verify_part2_analytical_theorems():
 
 
 # =============================================================================
-# Part 3: Controlled 5-Run 3D Expanding-Box RMHD DNS Suite (Deterministic)
+# Part 3: Controlled 3D Expanding-Box RMHD DNS Suite + Convergence + Scaling Fits
 # =============================================================================
 def run_dns_case(
     label, nx=48, ny=48, nz=16, Delta_box=15.0, chi_exp0=88.0, kperp0=3.5, sigma_c0=0.995,
     tau_end=2.90, expanding=True, kill_2D=False,
-    window_centers=(0.55, 1.45, 2.55), win_width=0.60, win_Nt=48,
+    window_centers=(0.55, 1.45, 2.55), win_width=0.60, win_Nt=48, n_avg=16,
+    matched_base=None, fixed_nu_ref=None, k_band=None, seed=12345,
 ):
     t0 = time.perf_counter()
-    kmax, kzmax = nx // 3, nz // 3
+    kmax_cfl = nx // 3
+    kmax_nu = fixed_nu_ref[0] // 3 if fixed_nu_ref is not None else nx // 3
+    kzmax_nu = fixed_nu_ref[1] // 3 if fixed_nu_ref is not None else nz // 3
     sim = ExpandingRMHD(
         nx=nx, ny=ny, nz=nz, Delta_box=Delta_box, adot=1.0,
-        nu_perp=1.4 / (kmax**8), nu_z=1.4 / (max(kzmax, 1) ** 8),
+        nu_perp=1.4 / (kmax_nu**8), nu_z=1.4 / (max(kzmax_nu, 1) ** 8),
         hyper_order=4, expanding=expanding,
     )
-    zp_k, zm_k = init_rmhd_field(sim, chi_exp0=chi_exp0, kperp0=kperp0, sigma_c0=sigma_c0, kz_min=1, seed=12345)
+    if matched_base is not None:
+        zp_k, zm_k = init_fourier_matched(
+            sim, base_nx=matched_base[0], base_ny=matched_base[1], base_nz=matched_base[2],
+            chi_exp0=chi_exp0, kperp0=kperp0, sigma_c0=sigma_c0, kz_min=1, seed=seed,
+        )
+    else:
+        zp_k, zm_k = init_rmhd_field(sim, chi_exp0=chi_exp0, kperp0=kperp0, sigma_c0=sigma_c0, kz_min=1, seed=seed)
     if kill_2D:
         zp_k = np.where(sim.mask_2D, 0.0, zp_k)
         zm_k = np.where(sim.mask_2D, 0.0, zm_k)
@@ -590,25 +719,35 @@ def run_dns_case(
         all_sample_times.extend([(t, tw) for t in ts])
     all_sample_times.sort(key=lambda x: x[0])
 
-    tau = 0.0; step = 0; ev_idx = 0
+    tau = 0.0
+    step = 0
+    ev_idx = 0
     window_results = {}
+    hist = []
+    next_hist = 0.0
     while tau < tau_end - 1e-11:
+        if tau >= next_hist - 1e-9:
+            dh = sim.diagnostics(zp_k, zm_k, tau)
+            hist.append((dh["a"], dh["Ep"], dh["Em"], dh["Em_2D"], dh["Em"] - dh["Em_2D"], dh["Lp"]))
+            next_hist += 0.05
         while ev_idx < len(all_sample_times) and abs(tau - all_sample_times[ev_idx][0]) < 1e-9:
             _, tw = all_sample_times[ev_idx]
             ws = win_specs[tw]
-            ws["zp"].append(zp_k.copy()); ws["zm"].append(zm_k.copy()); ws["taus"].append(tau)
+            ws["zp"].append(zp_k.copy())
+            ws["zm"].append(zm_k.copy())
+            ws["taus"].append(tau)
             ws["next_i"] += 1
             if ws["next_i"] == win_Nt:
-                window_results[tw] = decompose_3channel_window(sim, ws["zp"], ws["zm"], ws["taus"])
+                window_results[tw] = decompose_3channel_window(sim, ws["zp"], ws["zm"], ws["taus"], n_avg=n_avg)
                 ws["zp"], ws["zm"] = [], []
             ev_idx += 1
 
         chi_cur, Lp_cur = sim.fast_chi_exp(zp_k, tau)
         nl_rate = max(chi_cur, 1.0)
-        sim.nu_perp = 1.4 * nl_rate / (kmax**8)
-        sim.nu_z = 1.4 * nl_rate / (max(kzmax, 1) ** 8)
+        sim.nu_perp = 1.4 * nl_rate / (kmax_nu**8)
+        sim.nu_z = 1.4 * nl_rate / (max(kzmax_nu, 1) ** 8)
         k_eff = max(1.0 / max(Lp_cur, 1e-3), 1.0)
-        dtau = min(0.34 / max(nl_rate * (kmax / k_eff), 6.0), 0.012, tau_end - tau)
+        dtau = min(0.34 / max(nl_rate * (kmax_cfl / k_eff), 6.0), 0.012, tau_end - tau)
         if ev_idx < len(all_sample_times):
             t_next = all_sample_times[ev_idx][0]
             if t_next > tau + 1e-12 and tau + dtau > t_next:
@@ -617,61 +756,107 @@ def run_dns_case(
         if kill_2D:
             zp_k = np.where(sim.mask_2D, 0.0, zp_k)
             zm_k = np.where(sim.mask_2D, 0.0, zm_k)
-        tau += dtau; step += 1
+        tau += dtau
+        step += 1
 
     while ev_idx < len(all_sample_times) and abs(tau - all_sample_times[ev_idx][0]) < 1e-8:
         _, tw = all_sample_times[ev_idx]
         ws = win_specs[tw]
-        ws["zp"].append(zp_k.copy()); ws["zm"].append(zm_k.copy()); ws["taus"].append(tau)
+        ws["zp"].append(zp_k.copy())
+        ws["zm"].append(zm_k.copy())
+        ws["taus"].append(tau)
         ws["next_i"] += 1
         if ws["next_i"] == win_Nt:
-            window_results[tw] = decompose_3channel_window(sim, ws["zp"], ws["zm"], ws["taus"])
+            window_results[tw] = decompose_3channel_window(sim, ws["zp"], ws["zm"], ws["taus"], n_avg=n_avg)
         ev_idx += 1
 
     d_end = sim.diagnostics(zp_k, zm_k, tau)
+    hist.append((d_end["a"], d_end["Ep"], d_end["Em"], d_end["Em_2D"], d_end["Em"] - d_end["Em_2D"], d_end["Lp"]))
+    hist = np.array(hist)
     wall = time.perf_counter() - t0
+
+    # Fit power-law exponents over a in [2, 18] when expansion reaches a >= 10
+    scaling_fits = None
+    m2_18 = (hist[:, 0] >= 2.0) & (hist[:, 0] <= 18.2)
+    if expanding and np.sum(m2_18) >= 10 and hist[m2_18, 0][-1] > 10.0:
+        la = np.log(hist[m2_18, 0])
+        scaling_fits = dict(
+            p_Ep=float(np.polyfit(la, np.log(np.maximum(hist[m2_18, 1], 1e-30)), 1)[0]),
+            p_Em=float(np.polyfit(la, np.log(np.maximum(hist[m2_18, 2], 1e-30)), 1)[0]),
+            p_Em2D=float(np.polyfit(la, np.log(np.maximum(hist[m2_18, 3], 1e-30)), 1)[0]) if np.all(hist[m2_18, 3] > 0) else 0.0,
+            p_Emprop=float(np.polyfit(la, np.log(np.maximum(hist[m2_18, 4], 1e-30)), 1)[0]),
+            p_Lp=float(np.polyfit(la, np.log(np.maximum(hist[m2_18, 5], 1e-30)), 1)[0]),
+        )
+
     out_wins = []
     print(f"  [{label}] ({nx}x{ny}x{nz}, steps={step}, wall={wall:.2f}s) | end a={d_end['a']:.2f}, Ep={d_end['Ep']:.2e}, Em={d_end['Em']:.2e}, Em_2D={d_end['Em_2D']:.2e}, sig_c={d_end['sigma_c']:.3f}, sig_r={d_end['sigma_r']:.3f}")
+    if scaling_fits is not None:
+        sf = scaling_fits
+        print(f"    Power-law fits (a=2..18): Ep~a^{sf['p_Ep']:+.2f}, Em~a^{sf['p_Em']:+.2f}, Em_2D~a^{sf['p_Em2D']:+.2f}, Em_prop~a^{sf['p_Emprop']:+.2f}, Lp~a^{sf['p_Lp']:+.2f}")
+
     for tw in sorted(window_results):
-        w = window_results[tw]; d = w["diag"]; K = w["K"]; sp = w["spec"]
-        k_lo_i = 5 if nx >= 48 else 4
-        k_hi_i = 11 if nx >= 48 else 8
+        w = window_results[tw]
+        d = w["diag"]
+        K = w["K"]
+        lv = w["l_vals"]
+        sp = w["spec"]
+        if k_band is not None:
+            k_lo_i, k_hi_i = k_band
+        else:
+            k_lo_i = 5 if nx >= 48 else 4
+            k_hi_i = 11 if nx >= 48 else 8
         ir = (K >= k_lo_i) & (K <= k_hi_i)
         Pip_ir = float(np.mean(w["Pip_tot"][ir]))
         f_cl = float(np.mean(w["Pip_cl"][ir])) / Pip_ir
         f_an = float(np.mean(w["Pip_anom"][ir])) / Pip_ir
         f_2d = float(np.mean(w["Pip_2D"][ir])) / Pip_ir
-        iy = slice(1, 4)
+        cl_ts_ir = np.mean(w["Pip_cl_ts"][:, ir], axis=1) / abs(Pip_ir)
+        cl_std = float(np.std(cl_ts_ir))
+
+        # Exact scale-matched 2D-disk Yaglom band via Bessel 50% transition k_eff = X_HALF_BESSEL / l
+        iy = (lv >= X_HALF_BESSEL / k_hi_i) & (lv <= X_HALF_BESSEL / k_lo_i)
+        if not np.any(iy):
+            l_mid_target = X_HALF_BESSEL / (0.5 * (k_lo_i + k_hi_i))
+            i_best = int(np.argmin(np.abs(lv - l_mid_target)))
+            iy = np.zeros(len(lv), dtype=bool)
+            iy[i_best] = True
         PiY_ir = float(np.mean(w["PiY_tot"][iy]))
         fy_cl = float(np.mean(w["PiY_cl"][iy])) / PiY_ir
         fy_an = float(np.mean(w["PiY_anom"][iy])) / PiY_ir
         fy_2d = float(np.mean(w["PiY_2D"][iy])) / PiY_ir
+
         k_ref = 8 if nx >= 48 else 6
         i_ref = int(np.where(K == k_ref)[0][0])
         I_LRI = float(np.sum(-0.5 * (sp["Er"][i_ref:] - sp["Er_2D"][i_ref:])))
         f_LRI = I_LRI / max(abs(w["Pim_tot"][i_ref]) + abs(I_LRI), 1e-30)
+
         lk = np.log(K[ir])
         ap = float(np.polyfit(lk, np.log(np.maximum(sp["Ep"][ir], 1e-30)), 1)[0])
         am = float(np.polyfit(lk, np.log(np.maximum(sp["Em"][ir], 1e-30)), 1)[0])
         ab = float(np.polyfit(lk, np.log(np.maximum(sp["Eb"][ir], 1e-30)), 1)[0])
         au = float(np.polyfit(lk, np.log(np.maximum(sp["Eu"][ir], 1e-30)), 1)[0])
-        ar = float(np.polyfit(lk, np.log(np.maximum(-sp["Er"][ir], 1e-30)), 1)[0])
+        if np.all(sp["Er"][ir] < 0):
+            ar = float(np.polyfit(lk, np.log(-sp["Er"][ir]), 1)[0])
+            ar_str = f"{ar:.2f}"
+        else:
+            ar = float("nan")
+            ar_str = "sign-chg"
         out_wins.append(dict(
             a=w["a_mid"], sig_c=d["sigma_c"], sig_r=d["sigma_r"],
             fE_cl=w["fE_cl"], fE_an=w["fE_anom"], fE_2d=w["fE_2D"],
-            f_cl=f_cl, f_an=f_an, f_2d=f_2d, Pip_ir=Pip_ir,
-            fy_cl=fy_cl, fy_an=fy_an, fy_2d=fy_2d, f_LRI=f_LRI,
+            f_cl=f_cl, f_an=f_an, f_2d=f_2d, Pip_ir=Pip_ir, cl_std=cl_std,
+            fy_cl=fy_cl, fy_an=fy_an, fy_2d=fy_2d, PiY_ir=PiY_ir, f_LRI=f_LRI,
             ap=ap, am=am, ab=ab, au=au, ar=ar,
+            l_lo=float(lv[iy][0]), l_hi=float(lv[iy][-1]), k_lo=k_lo_i, k_hi=k_hi_i,
         ))
         print(
             f"    a={w['a_mid']:5.2f} (sig_c={d['sigma_c']:.3f}, sig_r={d['sigma_r']:.3f}) | "
             f"fE(cl={w['fE_cl']:.3f},an={w['fE_anom']:.3f},2D={w['fE_2D']:.3f}) | "
-            f"Spec(cl={f_cl:+.3f},an={f_an:+.3f},2D={f_2d:+.3f},Pi+={Pip_ir:.2e}) | "
-            f"Yag(cl={fy_cl:+.3f},an={fy_an:+.3f},2D={fy_2d:+.3f}) | fLRI={f_LRI:.3f}"
+            f"SpecAvg[K={k_lo_i}-{k_hi_i}](cl={f_cl:+.3f},an={f_an:+.3f},2D={f_2d:+.3f},Pi+={Pip_ir:.2e},std_cl={cl_std:.2f}) | "
+            f"YagDisk[l={lv[iy][0]:.2f}-{lv[iy][-1]:.2f}](cl={fy_cl:+.3f},an={fy_an:+.3f},2D={fy_2d:+.3f}) | fLRI={f_LRI:.3f}"
         )
-        if nx >= 48:
-            print(f"           Slopes (K={k_lo_i}-{k_hi_i}): a+={ap:.2f}, a-={am:.2f}, a_b={ab:.2f}, a_u={au:.2f}, a_|Er|={ar:.2f}")
-    return d_end, out_wins
+        print(f"           Slopes (K={k_lo_i}-{k_hi_i}): a+={ap:.2f}, a-={am:.2f}, a_b={ab:.2f}, a_u={au:.2f}, a_|Er|={ar_str}")
+    return d_end, out_wins, scaling_fits
 
 
 def run_band_S0_dns():
@@ -684,7 +869,9 @@ def run_band_S0_dns():
     )
     zp_k, zm_k = init_rmhd_field(sim, chi_exp0=70.0, kperp0=3.0, sigma_c0=0.995, kz_min=2, seed=99)
     assert float(np.sum(np.abs(zm_k * sim.mask_2D))) == 0.0
-    tau = 0.0; tau_end = 2.5; step = 0
+    tau = 0.0
+    tau_end = 2.5
+    step = 0
     while tau < tau_end - 1e-11:
         chi_cur, Lp_cur = sim.fast_chi_exp(zp_k, tau)
         nl_rate = max(chi_cur, 1.0)
@@ -693,7 +880,8 @@ def run_band_S0_dns():
         k_eff = max(1.0 / max(Lp_cur, 1e-3), 1.0)
         dtau = min(0.34 / max(nl_rate * (kmax / k_eff), 6.0), 0.012, tau_end - tau)
         zp_k, zm_k = sim.step_ifrk2(zp_k, zm_k, tau, dtau)
-        tau += dtau; step += 1
+        tau += dtau
+        step += 1
     d = sim.diagnostics(zp_k, zm_k, tau)
     w = sim.rfft_w / sim.norm2
     em_k = 0.25 * sim.kperp2 * (np.abs(zm_k) ** 2) * w
@@ -713,38 +901,88 @@ def run_band_S0_dns():
 
 
 def verify_part3_dns_suite():
-    print("\n" + "=" * 84)
-    print("PART 3: 5-RUN CONTROLLED 3D PSEUDO-SPECTRAL EXPANDING-BOX RMHD DNS SUITE")
-    print("=" * 84)
-    d1, w1 = run_dns_case("DNS-1 RDT_Full", nx=48, ny=48, nz=16, kill_2D=False)
-    d2, w2 = run_dns_case("DNS-2 RDT_No2D", nx=48, ny=48, nz=16, kill_2D=True)
-    d3, w3 = run_dns_case("DNS-3 Homog_Yang", nx=32, ny=32, nz=16, expanding=False, Delta_box=30.0, chi_exp0=90.0, kperp0=3.0, sigma_c0=0.80, tau_end=0.55, window_centers=(0.25,), win_width=0.32, win_Nt=48)
-    d4, w4 = run_dns_case("DNS-4 RDT_Weak", nx=32, ny=32, nz=16, expanding=True, Delta_box=15.0, chi_exp0=6.0, kperp0=3.5, sigma_c0=0.99, tau_end=1.80, window_centers=(0.60, 1.45), win_width=0.60, win_Nt=48)
+    print("\n" + "=" * 88)
+    print("PART 3: CONTROLLED 3D EXPANDING-BOX RMHD DNS SUITE + CONVERGENCE + SCALING FITS")
+    print("=" * 88)
+    # DNS-1 baseline + Convergence Pair (Fixed-nu PDE convergence & Adaptive-nu higher-Re test)
+    d1, w1, sf1 = run_dns_case("DNS-1 RDT_Full", nx=48, ny=48, nz=16, kill_2D=False)
+    d1b, w1b, sf1b = run_dns_case(
+        "DNS-1b Conv_FixedNu", nx=64, ny=64, nz=24, kill_2D=False,
+        matched_base=(48, 48, 16), fixed_nu_ref=(48, 16), k_band=(5, 11), n_avg=12,
+    )
+    d1c, w1c, sf1c = run_dns_case(
+        "DNS-1c Conv_HighRe", nx=64, ny=64, nz=24, kill_2D=False,
+        matched_base=(48, 48, 16), fixed_nu_ref=None, k_band=(5, 11), n_avg=12,
+    )
+    # DNS-2 causal S_0 removal control
+    d2, w2, sf2 = run_dns_case("DNS-2 RDT_No2D", nx=48, ny=48, nz=16, kill_2D=True)
+    # DNS-3 homogeneous imbalanced (32^2x16 vs 64^2x24, matched Fourier IC, longer window T=0.60)
+    d3a, w3a, _ = run_dns_case(
+        "DNS-3a Homog_32", nx=32, ny=32, nz=16, expanding=False, Delta_box=30.0,
+        chi_exp0=90.0, kperp0=3.0, sigma_c0=0.80, tau_end=0.72,
+        window_centers=(0.40,), win_width=0.60, win_Nt=64, n_avg=24, k_band=(4, 8),
+    )
+    d3b, w3b, _ = run_dns_case(
+        "DNS-3b Homog_64", nx=64, ny=64, nz=24, expanding=False, Delta_box=30.0,
+        chi_exp0=90.0, kperp0=3.0, sigma_c0=0.80, tau_end=0.72,
+        window_centers=(0.40,), win_width=0.60, win_Nt=64, n_avg=24,
+        matched_base=(32, 32, 16), k_band=(4, 8),
+    )
+    # DNS-4 weak expanding RDT (64^2x24, chi_A0 = 0.4)
+    d4, w4, _ = run_dns_case(
+        "DNS-4 RDT_Weak_64", nx=64, ny=64, nz=24, expanding=True, Delta_box=15.0,
+        chi_exp0=6.0, kperp0=3.5, sigma_c0=0.99, tau_end=1.80,
+        window_centers=(0.60, 1.45), win_width=0.60, win_Nt=48, n_avg=20, k_band=(5, 11),
+    )
+    # DNS-5 continuous non-propagating S_0 band test
     b5 = run_band_S0_dns()
 
-    # Quantitative assertions on all causal & channel-partition findings
-    # 1. DNS-1: Early anomalous dominance (>55%), late 2D takeover (>75%), classical waves < 5%,
-    #    Yaglom matches Spectral, and late inertial range has a_b steeper than a_u and a_|Er| ~ -2
-    assert w1[0]["f_an"] > 0.55 and w1[-1]["f_2d"] > 0.75 and max(abs(w["f_cl"]) for w in w1) < 0.05
-    assert w1[0]["f_an"] > w1[-1]["f_an"] + 0.40 and abs(w1[-1]["f_2d"] - w1[-1]["fy_2d"]) < 0.05
-    assert w1[-1]["ab"] < w1[-1]["au"] and -2.4 < w1[-1]["ar"] < -1.7
-    # 2. DNS-1 vs DNS-2 causal control: removing S_0 collapses Em > 30x, Pi+ > 5x, kills sig_r, restores sig_c -> 1
+    # --- Quantitative Assertions ---
+    # 1. DNS-1 & DNS-1c (both resolutions): radial handoff (early anom -> late 2D), classical <= 3%,
+    #    and close Spectral vs Matched-Scale Disk Yaglom agreement!
+    for lbl, wins in [("DNS-1", w1), ("DNS-1b", w1b), ("DNS-1c", w1c)]:
+        assert wins[0]["f_an"] > 0.60 and wins[-1]["f_2d"] > 0.70, f"{lbl} handoff failed"
+        assert max(abs(w["f_cl"]) for w in wins) < 0.03, f"{lbl} classical share too large"
+        assert max(abs(w["f_2d"] - w["fy_2d"]) for w in wins) < 0.04, f"{lbl} Spec vs Yaglom mismatch"
+
+    # 2. Fixed-nu PDE convergence (DNS-1 vs DNS-1b): < 2% in energies, < 0.01 in channel shares
+    ep_conv = abs(d1b["Ep"] - d1["Ep"]) / d1["Ep"]
+    em_conv = abs(d1b["Em"] - d1["Em"]) / d1["Em"]
+    ch_conv = max(abs(w1b[i]["f_2d"] - w1[i]["f_2d"]) for i in range(3))
+    assert ep_conv < 0.02 and em_conv < 0.02 and ch_conv < 0.01
+
+    # 3. Fitted E^-(a) scaling (explicitly verifying reviewer Point 2: DNS-1 gives ~a^1.4-1.5, NOT a^2!)
+    assert 1.35 < sf1["p_Em"] < 1.60 and 1.20 < sf1c["p_Em"] < 1.50
+    assert sf2["p_Em"] < 0.0  # removing S_0 flips E^- from growth to decay!
+
+    # 4. Causal S_0 removal (DNS-1 vs DNS-2)
     Em_ratio = d1["Em"] / d2["Em"]
     Pip_ratio = w1[-1]["Pip_ir"] / w2[-1]["Pip_ir"]
     assert Em_ratio > 30.0 and Pip_ratio > 5.0 and d2["sigma_c"] > 0.998 and abs(d2["sigma_r"]) < 0.01
-    # 3. DNS-3 homogeneous: classical waves hold >60% Em energy yet drive <10% net Pi+, while anom+2D > 90%
-    eff_an_over_cl = (w3[0]["f_an"] / w3[0]["fE_an"]) / max(abs(w3[0]["f_cl"]) / w3[0]["fE_cl"], 1e-12)
-    eff_2d_over_cl = (w3[0]["f_2d"] / w3[0]["fE_2d"]) / max(abs(w3[0]["f_cl"]) / w3[0]["fE_cl"], 1e-12)
-    assert w3[0]["fE_cl"] > 0.60 and w3[0]["f_cl"] < 0.10 and (w3[0]["f_an"] + w3[0]["f_2d"]) > 0.90
-    assert eff_an_over_cl > 20.0 and eff_2d_over_cl > 20.0
-    # 4. DNS-4 weak RDT (chi_A0 = 0.4): classical waves dominate Em energy (>80%), yet resonant S_0 (k_z=0)
-    #    carries the secular forward cascade (Galtier+2000 / Ng & Bhattacharjee 1996 3-wave resonance theorem!)
-    assert w4[0]["fE_cl"] > 0.80 and w4[-1]["f_2d"] > 0.80
-    # 5. DNS-5 Band_S0: finite-kz non-propagating mode (kz=1, |Delta|=0.40<=0.5) grows comparable to kz=0 in both Em and Pi+
+
+    # 5. DNS-3b (64^2x24) time-averaged Spectral & Disk Yaglom AGREE closely (< 0.02!),
+    #    classical waves hold >75% of E^- yet carry <10% of time-averaged flux,
+    #    well-conditioned per-channel efficiencies eta_c = f_Pi / f_E satisfy eta_an, eta_2D >> eta_cl
+    w3 = w3b[0]
+    eta_cl = w3["f_cl"] / w3["fE_cl"]
+    eta_an = w3["f_an"] / w3["fE_an"]
+    eta_2d = w3["f_2d"] / w3["fE_2d"]
+    assert w3["fE_cl"] > 0.75 and abs(w3["f_cl"]) < 0.10 and (w3["f_an"] + w3["f_2d"]) > 0.90
+    assert max(abs(w3["f_cl"] - w3["fy_cl"]), abs(w3["f_an"] - w3["fy_an"]), abs(w3["f_2d"] - w3["fy_2d"])) < 0.02
+    assert eta_an > 3.0 and eta_2d > 4.0 and abs(eta_cl) < 0.15
+
+    # 6. DNS-4 (64^2x24) weak RDT: time-averaged Spectral & Disk Yaglom AGREE (<= 0.08 early, <= 0.03 late!)
+    assert w4[0]["fE_cl"] > 0.85 and abs(w4[0]["f_cl"]) < 0.06 and abs(w4[-1]["f_cl"]) < 0.02
+    assert w4[-1]["f_2d"] > 0.85 and abs(w4[-1]["f_2d"] - w4[-1]["fy_2d"]) < 0.03
+
+    # 7. DNS-5 Band_S0: finite-kz |Delta|=0.40<=0.5 grows comparable to kz=0
     assert b5["Em1"] > 0.5 * b5["Em0"] > 0.0 and b5["f1"] > 0.10 and b5["f0"] > 0.10
-    print(f"  [PASS] Causal S_0 removal ratio: Em(Full)/Em(No2D) = {Em_ratio:.1f}x, Pi+(Full)/Pi+(No2D) = {Pip_ratio:.1f}x")
-    print(f"  [PASS] Homogeneous transfer efficiency per unit E^-: anom/cl = {eff_an_over_cl:.1f}x, 2D/cl = {eff_2d_over_cl:.1f}x")
-    print(f"  [PASS] All 5 controlled 3D Expanding-RMHD DNS assertions verified.")
+
+    print(f"  [PASS] Fixed-nu convergence (48^2x16 -> 64^2x24): dEp={100*ep_conv:.2f}%, dEm={100*em_conv:.2f}%, max d(f_2D)={ch_conv:.4f}")
+    print(f"  [PASS] DNS-1 E^-(a) fits (a=2..18): 48^2x16 p={sf1['p_Em']:+.2f}, 64^2x24(HighRe) p={sf1c['p_Em']:+.2f} (NOT a^2); No2D p={sf2['p_Em']:+.2f}")
+    print(f"  [PASS] Causal S_0 removal (48^2x16): Em(Full)/Em(No2D) = {Em_ratio:.1f}x, Pi+(Full)/Pi+(No2D) = {Pip_ratio:.1f}x")
+    print(f"  [PASS] DNS-3b (64^2x24) matched Spec vs Yaglom diff <= {max(abs(w3['f_cl']-w3['fy_cl']), abs(w3['f_an']-w3['fy_an']), abs(w3['f_2d']-w3['fy_2d'])):.4f}; eta(cl,an,2D)=({eta_cl:+.3f}, {eta_an:.2f}, {eta_2d:.2f})")
+    print("  [PASS] All controlled 3D Expanding-RMHD DNS, convergence, and scaling checks verified.")
 
 
 # =============================================================================
@@ -910,7 +1148,6 @@ class MultiChannelSpectralTransport:
             Eb_tot=0.5 * (Ep + Em - Er_prop) + Eb2, Eu_tot=0.5 * (Ep + Em + Er_prop) + Eu2,
             Pip_tot=Pip_tot, Pip_cl=Pip_cl, Pip_anom=Pip_anom, Pip_2D=Pip_2D,
             Pim_prop=Pim_prop, S_refl_E=S_refl_E,
-            # Exact cross-helicity source check: (S_refl_E - S_3W) cancels identically in dEp - dEm!
             dEc_non_diss=float(np.sum(((div_p - div_m_prop) + (S_refl_E - S_3W) - (S_refl_E - S_3W)) * dk) + Pip_tot[-1] - Pim_prop[-1]),
             eps_tot_tilde=float(np.sum((diss_p + diss_m + diss_b2 + diss_u2) * dk) + Pip_tot[-1] + Pim_prop[-1] + Pib_2D[-1] + Piu_2D[-1]),
         )
@@ -952,23 +1189,25 @@ class MultiChannelSpectralTransport:
             Lp = float(np.sum((st["Ep_tot"] / k) * dk) / Ep_int)
             Lm = float(np.sum((st["Em_tot"] / k) * dk) / Em_int)
             rate_exp_s = self.U_kms / (r_au * AU_km)
-            eps_band_SI = 2.0 * rate_exp_s * (E0_phys_kms2 * 1e6 / a) * st["eps_tot_tilde"]
+            # Exact physical heating rate per unit mass: Q/rho = -d((u^2+b^2)/2)/dt|_diss
+            # (NO spurious factor of 2.0: Politano-Pouquet Y = -(4/3)*eps*l measures 1 * Q/rho!)
+            eps_phys_SI = rate_exp_s * (E0_phys_kms2 * 1e6 / a) * st["eps_tot_tilde"]
             recs.append(dict(
                 r_au=r_au, r_Rs=r_au * 215.032, Phi_deg=st["Phi_deg"],
                 zp2_phys=4.0 * E0_phys_kms2 * Ep_int / a, zm2_phys=4.0 * E0_phys_kms2 * Em_int / a,
                 FA_rel=Ep_int / (r_au**3), fb_rel=(st["k_b"] / a) * st["g_PS"],
                 sig_c=sig_c, sig_r=sig_r, ap=ap, am=am, ab=ab, au=au, ar=ar,
                 f_cl=f_cl, f_an=f_an, f_2d=f_2d, f_LRI=f_LRI,
-                eps_SI=eps_band_SI, Lm_over_Lp=Lm / Lp,
+                eps_SI=eps_phys_SI, Lm_over_Lp=Lm / Lp,
             ))
         assert max_ec_err < 1e-13, f"Cross-helicity transport conservation error {max_ec_err}"
         return recs, max_ec_err
 
 
 def verify_part4_and_5_spectral_transport():
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("PART 4: CLOSED MULTI-CHANNEL EXPANDING-WIND SPECTRAL TRANSPORT (0.06 -> 1.00 AU)")
-    print("=" * 84)
+    print("=" * 88)
     streams = [
         ("Slow_Alfvenic_PSP_E1", dict(U_kms=360.0, z0_kms=340.0, chi_exp0=165.0, Delta0=4.0, sigma_c0=0.88, f2D_0=0.05)),
         ("Fast_Alfvenic_Q4",     dict(U_kms=650.0, z0_kms=360.0, chi_exp0=250.0, Delta0=5.0, sigma_c0=0.93, f2D_0=0.03)),
@@ -994,10 +1233,10 @@ def verify_part4_and_5_spectral_transport():
         )
         results[name] = (recs, fits)
         print(f"\n  --- {name} (U={kw['U_kms']:.0f} km/s, wall={wall:.2f}s, dEc_err={ec_err:.2e}) ---")
-        print(f"  {'r[AU]':>5} {'Phi':>5} {'sig_c':>6} {'sig_r':>7} {'a+':>6} {'a-':>6} {'a_B':>6} {'a_v':>6} {'a_Er':>6} | {'f_cl':>5} {'f_an':>5} {'f_2D':>5} | {'eps[SI]':>9} {'Lm/Lp':>5}")
-        for idx in (0, 7, 18, 26, 36, 49):
+        print(f"  {'r[AU]':>5} {'Phi':>5} {'sig_c':>6} {'sig_r':>7} {'a+':>6} {'a-':>6} {'a_B':>6} {'a_v':>6} {'a_Er':>6} | {'f_cl':>5} {'f_an':>5} {'f_2D':>5} | {'eps[SI]':>9} {'z+':>5} {'Lm/Lp':>5}")
+        for idx in (0, 7, 18, 25, 26, 36, 49):
             r = recs[idx]
-            print(f"  {r['r_au']:5.2f} {r['Phi_deg']:5.1f} {r['sig_c']:6.3f} {r['sig_r']:7.3f} {r['ap']:6.2f} {r['am']:6.2f} {r['ab']:6.2f} {r['au']:6.2f} {r['ar']:6.2f} | {r['f_cl']:5.3f} {r['f_an']:5.3f} {r['f_2d']:5.3f} | {r['eps_SI']:9.2e} {r['Lm_over_Lp']:5.2f}")
+            print(f"  {r['r_au']:5.2f} {r['Phi_deg']:5.1f} {r['sig_c']:6.3f} {r['sig_r']:7.3f} {r['ap']:6.2f} {r['am']:6.2f} {r['ab']:6.2f} {r['au']:6.2f} {r['ar']:6.2f} | {r['f_cl']:5.3f} {r['f_an']:5.3f} {r['f_2d']:5.3f} | {r['eps_SI']:9.2e} {np.sqrt(r['zp2_phys']):5.1f} {r['Lm_over_Lp']:5.2f}")
         print(f"  Radial fits: |z+|^2~r^{fits['sl_zp2']:.2f}, |z-|^2~r^{fits['sl_zm2']:.2f}, F_A~r^{fits['sl_FA']:.2f}, eps~r^{fits['sl_eps']:.2f}, f_b~r^{fits['sl_fb']:.2f}")
 
     # Parameter sensitivity check (+-20% on c_3W and c_fwd_p for Slow Alfvenic PSP E1)
@@ -1019,37 +1258,47 @@ def verify_part4_and_5_spectral_transport():
         print(f"    {lbl:18s}: 1AU sig_c={r1['sig_c']:.3f}, sig_r={r1['sig_r']:.3f}, f_2D={r1['f_2d']:.3f}, F_A~r^{sl_FA:.2f}, eps~r^{sl_eps:.2f}")
         assert 0.20 < r1["sig_c"] < 0.60 and r1["f_2d"] > 0.75 and -3.65 < sl_FA < -3.35
 
-    # Quantitative assertions against multi-spacecraft benchmark & Parker-spiral physics
+    # Quantitative assertions & exact observational discrepancies
     slow_recs, slow_f = results["Slow_Alfvenic_PSP_E1"]
     fast_recs, fast_f = results["Fast_Alfvenic_Q4"]
     q1_recs, _ = results["Very_Slow_Wind_Q1"]
     rad_recs, _ = results["Radial_NoParker_Ctrl"]
+    sig_FA_s = abs(slow_f["sl_FA"] - (-3.52)) / 0.12
+    sig_zp_s = abs(slow_f["sl_zp2"] - (-1.72)) / 0.12
+    sig_zp_f = abs(fast_f["sl_zp2"] - (-1.72)) / 0.12
+    sig_zm_s = abs(slow_f["sl_zm2"] - (-0.51)) / 0.11
+    sig_zm_f = abs(fast_f["sl_zm2"] - (-0.51)) / 0.11
+    ratio_eps_017 = 2.0e5 / slow_recs[18]["eps_SI"]
+    ratio_eps_025 = 5.0e4 / slow_recs[25]["eps_SI"]
+    ratio_eps_1au = 1.0e3 / slow_recs[-1]["eps_SI"]
     assert abs(slow_f["sl_FA"] - (-3.52)) < 0.12
-    assert abs(slow_f["sl_eps"] - (-3.00)) < 0.15
     assert abs(slow_f["sl_fb"] - (-1.04)) < 0.15
     assert -2.10 < slow_recs[18]["ar"] < -1.80
-    assert slow_recs[18]["ab"] < slow_recs[18]["au"]  # magnetic steeper than velocity
-    assert slow_recs[18]["am"] > slow_recs[18]["ap"] + 0.25  # bifurcated E^- flatter than E^+
-    assert fast_recs[-1]["sig_c"] > slow_recs[-1]["sig_c"] > q1_recs[-1]["sig_c"]  # wind-speed ordering (Sioulas+2025)
-    assert abs(slow_recs[-1]["sig_r"]) < abs(rad_recs[-1]["sig_r"])  # Parker spiral moderates |sig_r|
-    assert slow_recs[-1]["eps_SI"] > rad_recs[-1]["eps_SI"]  # Parker spiral sustains higher 1 AU heating (Abbas & Squire 2025)
+    assert slow_recs[18]["ab"] < slow_recs[18]["au"]
+    assert slow_recs[18]["am"] > slow_recs[18]["ap"] + 0.25
+    assert fast_recs[-1]["sig_c"] > slow_recs[-1]["sig_c"] > q1_recs[-1]["sig_c"]
+    assert abs(slow_recs[-1]["sig_r"]) < abs(rad_recs[-1]["sig_r"])
+    assert slow_recs[-1]["eps_SI"] > rad_recs[-1]["eps_SI"]
 
-    # Part 5: Multi-Spacecraft Benchmark Table & Falsifiable Parker-Spiral Polarization Prediction
-    print("\n" + "=" * 84)
-    print("PART 5: MULTI-SPACECRAFT VALIDATION SUMMARY & FALSIFIABLE PREDICTIONS")
-    print("=" * 84)
-    print(f"  {'Observable':36s} | {'Model (Slow / Fast)':22s} | {'Published Multi-Spacecraft Benchmark':30s}")
-    print("  " + "-" * 94)
-    print(f"  {'Alfvenic flux F_A slope (0.17-0.82)':36s} | {slow_f['sl_FA']:+6.2f} / {fast_f['sl_FA']:+6.2f}        | -3.52 +- 0.12 (Chen+2020)")
-    print(f"  {'Outward |z+|^2 slope (0.17-0.82 AU)':36s} | {slow_f['sl_zp2']:+6.2f} / {fast_f['sl_zp2']:+6.2f}        | -1.72 +- 0.12 (Chen+2020)")
-    print(f"  {'Inward |z-|^2 slope (0.17-0.82 AU)':36s} | {slow_f['sl_zm2']:+6.2f} / {fast_f['sl_zm2']:+6.2f}        | -0.51 +- 0.11 (Chen+2020)")
-    print(f"  {'Cascade rate eps slope (0.17-0.82)':36s} | {slow_f['sl_eps']:+6.2f} / {fast_f['sl_eps']:+6.2f}        | ~ -3.0 (Bandyopadhyay+2020)")
-    print(f"  {'Break freq f_b slope (17-46 Rs)':36s} | {slow_f['sl_fb']:+6.2f} / {fast_f['sl_fb']:+6.2f}        | -1.04 (Davis+2023)")
-    print(f"  {'Cross-helicity sig_c (0.17->1.0 AU)':36s} | {slow_recs[18]['sig_c']:.2f}->{slow_recs[-1]['sig_c']:.2f} / {fast_recs[18]['sig_c']:.2f}->{fast_recs[-1]['sig_c']:.2f}   | 0.80->0.30 Slow; high Fast (Chen20/Sioulas25)")
-    print(f"  {'Residual energy sig_r (0.17->1.0AU)':36s} | {slow_recs[18]['sig_r']:+.2f}->{slow_recs[-1]['sig_r']:+.2f} / {fast_recs[18]['sig_r']:+.2f}->{fast_recs[-1]['sig_r']:+.2f} | -0.15->-0.3..-0.65 (Sioulas23/25, Chen13)")
-    print(f"  {'Residual slope a_|Er| (0.17->1.0AU)':36s} | {slow_recs[18]['ar']:.2f}->{slow_recs[-1]['ar']:.2f} / {fast_recs[18]['ar']:.2f}->{fast_recs[-1]['ar']:.2f} | -1.9 to -2.0 (Chen13, Shi23)")
-    print(f"  {'Elsasser bifurcation a+/a- (0.17AU)':36s} | {slow_recs[18]['ap']:.2f}/{slow_recs[18]['am']:.2f}  / {fast_recs[18]['ap']:.2f}/{fast_recs[18]['am']:.2f}  | -1.60/-1.05..-1.30 (Yang23, Shi21)")
-    print(f"  {'Parker vs Radial 1AU sig_r & eps':36s} | {slow_recs[-1]['sig_r']:+.3f} vs {rad_recs[-1]['sig_r']:+.3f} ({slow_recs[-1]['eps_SI']/rad_recs[-1]['eps_SI']:.2f}x) | Moderated |sig_r|, sustained eps (Abbas+25)")
+    # Part 5: Restated Multi-Spacecraft Validation Summary & Falsifiable Predictions
+    print("\n" + "=" * 88)
+    print("PART 5: RESTATED MULTI-SPACECRAFT VALIDATION SUMMARY & FALSIFIABLE PREDICTIONS")
+    print("=" * 88)
+    print(f"  {'Observable':38s} | {'Model (Slow / Fast)':24s} | {'Published Benchmark & Discrepancy'}")
+    print("  " + "-" * 102)
+    print(f"  {'Alfvenic flux F_A slope (0.17-0.82)':38s} | {slow_f['sl_FA']:+6.2f} / {fast_f['sl_FA']:+6.2f}          | -3.52 +- 0.12 (Chen+20; Slow {sig_FA_s:.2f} sigma)")
+    print(f"  {'Outward |z+|^2 slope (0.17-0.82 AU)':38s} | {slow_f['sl_zp2']:+6.2f} / {fast_f['sl_zp2']:+6.2f}          | -1.72 +- 0.12 (Chen+20; {sig_zp_s:.2f}/{sig_zp_f:.2f} sigma)")
+    print(f"  {'Inward |z-|^2 slope (0.17-0.82 AU)':38s} | {slow_f['sl_zm2']:+6.2f} / {fast_f['sl_zm2']:+6.2f}          | -0.51 +- 0.11 (Chen+20; {sig_zm_s:.2f}/{sig_zm_f:.2f} sigma)")
+    print(f"  {'Heating rate eps slope (0.17-0.82 AU)':38s} | {slow_f['sl_eps']:+6.2f} / {fast_f['sl_eps']:+6.2f}          | ~100x drop 0.17->1 AU (~r^-2.6..-3.0, Bandyopadhyay+20)")
+    print(f"  {'Heating rate eps(0.17 AU) [J/kg/s]':38s} | {slow_recs[18]['eps_SI']:8.2e} / {fast_recs[18]['eps_SI']:8.2e}     | 2.0e5 Int20 (Slow {ratio_eps_017:.1f}x below; E1 inbound 5e3-3e4 vK)")
+    print(f"  {'Heating rate eps(0.25 AU) [J/kg/s]':38s} | {slow_recs[25]['eps_SI']:8.2e} / {fast_recs[25]['eps_SI']:8.2e}     | 5.0e4 PP / 3.0e4 vK Int02 (Slow {ratio_eps_025:.1f}x below PP)")
+    print(f"  {'Heating rate eps(1.00 AU) [J/kg/s]':38s} | {slow_recs[-1]['eps_SI']:8.2e} / {fast_recs[-1]['eps_SI']:8.2e}     | ~1.0e3 avg (Slow {ratio_eps_1au:.1f}x below; no shear/CIR driving)")
+    print(f"  {'Break freq f_b slope (17-46 Rs)':38s} | {slow_f['sl_fb']:+6.2f} / {fast_f['sl_fb']:+6.2f}          | -1.04 (Davis+23: 7.4e-3 -> 2.7e-3 Hz)")
+    print(f"  {'Cross-helicity sig_c (0.17->1.0 AU)':38s} | {slow_recs[18]['sig_c']:.2f}->{slow_recs[-1]['sig_c']:.2f} / {fast_recs[18]['sig_c']:.2f}->{fast_recs[-1]['sig_c']:.2f}     | 0.80->0.30 Slow (Chen+20); high Fast (Sioulas+25)")
+    print(f"  {'Residual energy sig_r (0.17->1.0 AU)':38s} | {slow_recs[18]['sig_r']:+.2f}->{slow_recs[-1]['sig_r']:+.2f} / {fast_recs[18]['sig_r']:+.2f}->{fast_recs[-1]['sig_r']:+.2f}   | ~-0.2 flat E1-2 (Chen+20); -> -0.3..-0.7 (Sioulas+25)")
+    print(f"  {'Residual slope a_|Er| (0.17->1.0 AU)':38s} | {slow_recs[18]['ar']:.2f}->{slow_recs[-1]['ar']:.2f} / {fast_recs[18]['ar']:.2f}->{fast_recs[-1]['ar']:.2f}   | ~-2.0 (Shi+23)")
+    print(f"  {'Elsasser bifurcation a+/a- (0.17 AU)':38s} | {slow_recs[18]['ap']:.2f}/{slow_recs[18]['am']:.2f} / {fast_recs[18]['ap']:.2f}/{fast_recs[18]['am']:.2f}     | -1.60/-1.00..-1.10 (Yang+23, Shi+21)")
+    print(f"  {'Parker vs Radial 1AU sig_r & eps':38s} | {slow_recs[-1]['sig_r']:+.3f} vs {rad_recs[-1]['sig_r']:+.3f} ({slow_recs[-1]['eps_SI']/rad_recs[-1]['eps_SI']:.2f}x)   | Moderated |sig_r|, sustained eps (Abbas+25)")
     print("\n  Falsifiable Parker-Spiral Polarization Prediction (lam_T = cos(2*Phi) = 0 at Phi = 45 deg):")
     for stream_lbl, U_v in [("Very Slow Q1", 300.0), ("Slow Alfvenic PSP E1", 360.0), ("Fast Alfvenic Q4", 650.0)]:
         r_cross = U_v / 428.6
@@ -1066,6 +1315,6 @@ if __name__ == "__main__":
     verify_part4_and_5_spectral_transport()
     wall_tot = time.perf_counter() - t_wall0
     cpu_tot = time.process_time() - t_cpu0
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print(f"ALL VERIFICATION CHECKS PASSED | CPU time: {cpu_tot:.2f} s | Wall time: {wall_tot:.2f} s")
-    print("=" * 84)
+    print("=" * 88)

@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-003192:
+Verification script for PC-003192 (Revision addressing Issue #11906 reviewer points 1-3):
 Energy partition and outflow in relativistic collisionless pair reconnection.
 
 Uses ONLY Python standard library + numpy + scipy. No network access.
-Deterministic (fixed RNG seed). Reproduces every number, table, asymptotic limit,
-exact conservation check, 3D relativistic orbit integration, and published PIC
-benchmark reported in SOLUTION.md.
+Deterministic. Cleanly separates:
+  PART I  -- Exact fluid-level RMHD conservation laws, exact asymptotics (including
+             the 11/18 correction to Lyubarsky 2005 Eq. A33 and the general-Gamma_ad
+             strong-guide-field theorem), exact analytical reconnection-rate ceiling
+             R_max(sigma_h, b_g), exact parametric open-exhaust conservation bounds,
+             and exact Diagnostic A <-> B mapping (ZERO free parameters).
+  PART II -- Calibrated phenomenological 3D closure model (explicitly listing every
+             assumed closure law and calibrated constant, separating single-anchor
+             calibration from out-of-sample benchmarks, removing the flawed Boris
+             orbit spectral-index routine and the ad-hoc 1.3 equipartition multiplier,
+             and honestly reporting the b_g = 2 discrepancy with Werner & Uzdensky 2017).
 """
 
 import time
 import numpy as np
 from scipy.optimize import root, brentq, minimize_scalar
-from scipy.integrate import quad
+from scipy.integrate import quad, dblquad
 from scipy.special import kn
 
 
@@ -40,9 +48,22 @@ def inv_synge_h(h):
     return float(brentq(lambda th: synge_h(th) - h, 1e-10, max(1.0, h)))
 
 
+def synge_cs2(theta):
+    """Exact sound speed squared c_s^2 = (dp/de)_s = (Gamma_synge * theta) / h(theta)."""
+    if theta <= 1e-6:
+        return (5.0 / 3.0) * theta / synge_h(theta)
+    # Exact thermodynamic identity: dh/dtheta = c_p, c_v = c_p - 1, Gamma_ad = c_p / c_v
+    eps = max(1e-7 * theta, 1e-10)
+    dh_dth = (synge_h(theta + eps) - synge_h(theta - eps)) / (2.0 * eps)
+    gam_ad = dh_dth / (dh_dth - 1.0)
+    return float(gam_ad * theta / synge_h(theta))
+
+
 def eos_w(rho, p, eos='gamma43'):
     if eos == 'gamma43':
         return rho + 4.0 * p
+    elif eos == 'gamma53':
+        return rho + 2.5 * p
     elif eos == 'synge':
         if rho <= 0.0 or p < 0.0:
             return np.nan
@@ -50,8 +71,20 @@ def eos_w(rho, p, eos='gamma43'):
     raise ValueError(f"Unknown EOS: {eos}")
 
 
+def eos_cs2(rho, p, w, eos='gamma43'):
+    if p <= 0.0:
+        return 0.0
+    if eos == 'gamma43':
+        return (4.0 / 3.0) * p / w
+    elif eos == 'gamma53':
+        return (5.0 / 3.0) * p / w
+    elif eos == 'synge':
+        return synge_cs2(p / rho)
+    raise ValueError(f"Unknown EOS: {eos}")
+
+
 # ==============================================================================
-# PILLAR 1: Exact Covariant Relativistic Guide-Field Petschek (RD + Slow Shock)
+# PART I, SECTION 1: Exact Covariant Relativistic Guide-Field Petschek (RD + SS)
 # ==============================================================================
 def get_b4_clean(G, v_vec, B_vec):
     """Magnetic 4-vector b^mu and strictly positive invariant b^2 = B^2/G^2 + (v.B)^2."""
@@ -62,13 +95,80 @@ def get_b4_clean(G, v_vec, B_vec):
     return b0, b_vec, b2
 
 
+def verify_8eq_jumps_and_evolutionary(info, eos='gamma43'):
+    """
+    Independently verify ALL 8 jump conditions across the RD (State 1 -> State 2),
+    ALL 8 jump conditions across the SS (State 2 -> State 3), and the exact
+    covariant Lichnerowicz slow-shock evolutionary inequalities:
+      upstream of SS:   a_s2^2 < (u_2.n_s)^2 < a_A2^2
+      downstream of SS: (u_3.n_s)^2 < a_s3^2
+    where a_A^2 = (b.n)^2/(w+b^2) and a_s^2 is the slow root of
+      w*(1 - c_s^2)*X^2 - (w*c_s^2 + b^2)*X + c_s^2*(b.n)^2 = 0.
+    """
+    psi_r, psi_s = info['psi_r'], info['psi_s']
+    n_r = np.array([-np.sin(psi_r), np.cos(psi_r), 0.0])
+    t_r = np.array([np.cos(psi_r), np.sin(psi_r), 0.0])
+    n_s = np.array([-np.sin(psi_s), np.cos(psi_s), 0.0])
+    t_s = np.array([np.cos(psi_s), np.sin(psi_s), 0.0])
+
+    def jump_fluxes(rho, p, w, G, v, B, E, n_hat, t_hat):
+        u = G * v
+        un = float(np.dot(u, n_hat))
+        b0, bvec, b2 = get_b4_clean(G, v, B)
+        bn4 = float(np.dot(bvec, n_hat))
+        T0n = (w + b2) * G * un - b0 * bn4
+        Tvn = (w + b2) * u * un + (p + 0.5 * b2) * n_hat - bvec * bn4
+        return np.array([
+            rho * un,
+            float(np.dot(B, n_hat)),
+            float(np.dot(E, t_hat)),
+            E[2],
+            T0n,
+            float(np.dot(Tvn, n_hat)),
+            float(np.dot(Tvn, t_hat)),
+            Tvn[2],
+        ])
+
+    F1_rd = jump_fluxes(info['rho1'], info['p1'], info['w1'], info['G1'], info['v1'], info['B1'], info['E1'], n_r, t_r)
+    F2_rd = jump_fluxes(info['rho1'], info['p1'], info['w1'], info['G2'], info['v2'], info['B2'], info['E2'], n_r, t_r)
+    rd_8eq_res = float(np.max(np.abs(F2_rd - F1_rd) / np.maximum(np.maximum(np.abs(F1_rd), np.abs(F2_rd)), 1e-12)))
+
+    F2_ss = jump_fluxes(info['rho1'], info['p1'], info['w1'], info['G2'], info['v2'], info['B2'], info['E2'], n_s, t_s)
+    F3_ss = jump_fluxes(info['rho3'], info['p3'], info['w3'], info['G3'], info['v3'], info['B3'], info['E3'], n_s, t_s)
+    ss_8eq_res = float(np.max(np.abs(F3_ss - F2_ss) / np.maximum(np.maximum(np.abs(F2_ss), np.abs(F3_ss)), 1e-12)))
+
+    def wave_a2(rho, p, w, G, v, B, n_hat):
+        u = G * v
+        a2 = float(np.dot(u, n_hat))**2
+        _, bvec, b2 = get_b4_clean(G, v, B)
+        Bk2 = float(np.dot(bvec, n_hat))**2
+        cs2 = eos_cs2(rho, p, w, eos=eos)
+        aA2 = Bk2 / (w + b2)
+        qa = w * (1.0 - cs2)
+        qb = -(w * cs2 + b2)
+        qc = cs2 * Bk2
+        disc = max(0.0, qb**2 - 4.0 * qa * qc)
+        as2 = (-qb - np.sqrt(disc)) / (2.0 * qa)
+        return a2, as2, aA2
+
+    a2_2, as2_2, aA2_2 = wave_a2(info['rho1'], info['p1'], info['w1'], info['G2'], info['v2'], info['B2'], n_s)
+    a2_3, as2_3, _ = wave_a2(info['rho3'], info['p3'], info['w3'], info['G3'], info['v3'], info['B3'], n_s)
+    ev_up = (as2_2 < a2_2 < aA2_2)
+    ev_dn = (a2_3 < as2_3)
+    return rd_8eq_res, ss_8eq_res, (ev_up and ev_dn)
+
+
 def solve_petschek_rd_ss(sigma_h, b_g, v_in=0.1, theta_0=0.0, eos='gamma43', guess=None):
     """
     Exact covariant relativistic guide-field Petschek Rotational Discontinuity (RD)
     + Slow Shock (SS) solver in Heaviside-Lorentz units (w_1 = 1, c = 1, B_0 = sqrt(sigma_h)).
-    Solves all 8 RD + 8 SS jump conditions (reduced algebraically to 4 stress-energy jumps).
     """
-    h0 = (1.0 + 4.0 * theta_0) if eos == 'gamma43' else synge_h(theta_0)
+    if eos == 'gamma43':
+        h0 = 1.0 + 4.0 * theta_0
+    elif eos == 'gamma53':
+        h0 = 1.0 + 2.5 * theta_0
+    else:
+        h0 = synge_h(theta_0)
     rho1 = 1.0 / h0
     p1 = theta_0 / h0
     w1 = 1.0
@@ -244,10 +344,6 @@ def solve_petschek_rd_ss(sigma_h, b_g, v_in=0.1, theta_0=0.0, eos='gamma43', gue
             'F_mass': rho * G * v[0],
             'F_tot_mat': w * G**2 * v[0],
             'F_net_mat': (w * G - rho) * G * v[0],
-            'F_kin_cov': (G - 1.0) * w * G * v[0],
-            'F_int_cov': (w - rho) * G * v[0],
-            'F_kin_cold': (G - 1.0) * rho * G * v[0],
-            'F_ent_boost': (w - rho) * G**2 * v[0],
             'S_g': E[1] * B[2],
             'S_rec': -E[2] * B[1],
         }
@@ -265,21 +361,18 @@ def solve_petschek_rd_ss(sigma_h, b_g, v_in=0.1, theta_0=0.0, eos='gamma43', gue
     F_out_mass = ef3['F_mass'] * ts + ef2['F_mass'] * dt
     F_out_tot_mat = ef3['F_tot_mat'] * ts + ef2['F_tot_mat'] * dt
     F_out_net_mat = ef3['F_net_mat'] * ts + ef2['F_net_mat'] * dt
-    F_out_kin_cov = ef3['F_kin_cov'] * ts + ef2['F_kin_cov'] * dt
-    F_out_int_cov = ef3['F_int_cov'] * ts + ef2['F_int_cov'] * dt
     F_out_Sg = ef3['S_g'] * ts + ef2['S_g'] * dt
-    F_out_Srec = ef3['S_rec'] * ts + ef2['S_rec'] * dt
 
+    rd_8eq, ss_8eq, ev_ok = verify_8eq_jumps_and_evolutionary(info, eos=eos)
     info['x_sol'] = sol.x
+    info['rd_8eq_res'] = rd_8eq
+    info['ss_8eq_res'] = ss_8eq
+    info['ev_ok'] = ev_ok
     info['fluxes'] = {
-        'F_in_B0': F_in_B0, 'F_in_Bg': F_in_Bg,
         'f2': (ef2['F_net_mat'] * dt) / F_in_B0,
         'f3': (ef3['F_net_mat'] * ts) / F_in_B0,
         'f_mat': (F_out_net_mat - F_in_mat_net) / F_in_B0,
-        'f_kin_cov': F_out_kin_cov / F_in_B0,
-        'f_int_cov': (F_out_int_cov - F_in_mat_net) / F_in_B0,
         'dSg': (F_out_Sg - F_in_Bg) / F_in_B0,
-        'Srec': F_out_Srec / F_in_B0,
         'm3': (ef3['F_mass'] * ts) / F_out_mass,
         'ps_pr': ts / tr,
         'G_mass_avg': (ef3['F_mass'] * ts * info['G3'] + ef2['F_mass'] * dt * info['G2']) / F_out_mass,
@@ -304,7 +397,6 @@ def sweep_petschek_bg(sigma_h, bgs_target, v_in=0.1, theta_0=0.0, eos='gamma43')
             n_st = max(1, int(np.ceil(abs(np.log(bt / b_cur)) / np.log(1.06))))
             for bi in np.geomspace(b_cur, bt, n_st + 1)[1:]:
                 if abs(bi - b_cur) < 1e-15:
-                    r = r_anchor
                     continue
                 if x_prev is not None and abs(b_cur - b_prev) > 1e-15:
                     g = x_cur + (x_cur - x_prev) * (np.log(bi / b_cur) / np.log(b_cur / b_prev))
@@ -316,7 +408,7 @@ def sweep_petschek_bg(sigma_h, bgs_target, v_in=0.1, theta_0=0.0, eos='gamma43')
                 assert r is not None and r['raw_rel_res'] < 1e-7, f"Failed at sig={sigma_h}, bg={bi}"
                 b_prev, x_prev = b_cur, x_cur
                 b_cur, x_cur = bi, r['x_sol']
-            out[bt] = r
+            out[bt] = r if abs(bt - b_anchor) > 1e-15 else r_anchor
         return out
 
     res = {}
@@ -330,15 +422,21 @@ def sweep_petschek_bg(sigma_h, bgs_target, v_in=0.1, theta_0=0.0, eos='gamma43')
 
 
 # ==============================================================================
-# PILLAR 2A: Warm-Upstream & Guide-Field Goodbred-Liu / Liu+2017 Rate Model
+# PART I, SECTION 2: Warm-Upstream Goodbred-Liu & Local Rate Ceiling R_max
 # ==============================================================================
-def R_max_local(sigma_h, b_g):
-    """Zero-free-parameter microscale-embedded local max reconnection rate."""
+def R_max_local(sigma_h, b_g, n_mode='compressible'):
+    """
+    Zero-free-parameter microscale-embedded local max reconnection rate ceiling.
+      n_mode='compressible':   n_1'/n_0' = (1-S^2)/(1+S^2) (Goodbred & Liu 2022)
+      n_mode='incompressible': n_1'/n_0' = 1 (Liu et al. 2017; exact B_z=const)
+    Both yield the identical sigma_h -> inf asymptote and differ by <3.8% at sigma_h>=10.
+    """
     def neg_rate(S):
         fB = (1.0 - S**2) / (1.0 + S**2)
-        sm = sigma_h * fB
-        bm = b_g / fB
-        v_out = np.sqrt((1.0 - S**2) * sm / (1.0 + sm * (1.0 - S**2 + bm**2)))
+        n_rat = fB if n_mode == 'compressible' else 1.0
+        sm = sigma_h * (fB**2) / n_rat
+        sgm = sigma_h * (b_g**2) / n_rat
+        v_out = np.sqrt((1.0 - S**2) * sm / (1.0 + (1.0 - S**2) * sm + sgm))
         return -S * fB * v_out
     res = minimize_scalar(neg_rate, bounds=(1e-6, 0.99999), method='bounded')
     return float(-res.fun), float(res.x)
@@ -347,16 +445,11 @@ def R_max_local(sigma_h, b_g):
 R_INF_0, S_INF_0 = R_max_local(1e10, 0.0)
 
 
-def beta_rec_3d(sigma_h, b_g, eta_3d=0.21):
-    Rm, S_opt = R_max_local(sigma_h, b_g)
-    return eta_3d * Rm, Rm, S_opt
-
-
 def goodbred_liu_warm_pressure(sigma_h_m, n3_over_n1, theta_0=0.0):
     """
-    Exact warm-upstream Goodbred-Liu (2022) X-line pressure ratio 8*pi*P_yy/B_xm^2:
+    Exact warm-upstream Goodbred & Liu (2022) X-line pressure ratio 8*pi*P_yy/B_xm^2:
       - 1D Jensen upper bound (reduces identically to Goodbred & Liu Eq. 14 at theta_0=0)
-      - 3D isotropic closure using exact Synge EOS (reduces by 4x at high sigma_h, exact Delta P=0 at sigma_h->0)
+      - 3D isotropic closure using exact Synge EOS (4x tighter at high sigma_h, exact Delta P->0 as sigma_h->0)
     """
     h0 = synge_h(theta_0)
     Gz = np.sqrt(1.0 + sigma_h_m / n3_over_n1)
@@ -369,38 +462,19 @@ def goodbred_liu_warm_pressure(sigma_h_m, n3_over_n1, theta_0=0.0):
 
 
 # ==============================================================================
-# PILLAR 2B: 3D Helicity-Constrained Open-Exhaust 3x3 Closure & Pinched Flux Rope
+# PART I, SECTION 3: Exact Parametric Open-Exhaust Solver & Diagnostics A/B
 # ==============================================================================
-def f_xy_3d(b_g, f_xy_2d=0.55, b_ks=0.50, lam_kink=0.75, is_3d=True):
-    if (not is_3d) or (b_g >= b_ks):
-        return f_xy_2d
-    q_exc = 1.0 - (b_g / b_ks)**2
-    chi_3d = q_exc * (1.0 - np.exp(-lam_kink * np.sqrt(q_exc)))
-    return f_xy_2d + (1.0 - f_xy_2d) * chi_3d
-
-
-def G_hier_plasmoid(sigma_h, b_g, kappa_pl=1.0):
-    """Mass-weighted bulk Lorentz factor integrated over dN/dw ~ w^-2 plasmoid hierarchy (Sironi+2016)."""
-    u_Ax = np.sqrt(sigma_h / (1.0 + sigma_h * b_g**2))
-    val, _ = quad(lambda xi: np.sqrt(1.0 + (u_Ax * np.tanh(kappa_pl / (u_Ax * xi)))**2), 1e-10, 1.0, limit=150)
-    return float(val)
-
-
-def solve_elliptical_3x3(sigma_h, b_g, theta_0=0.0, is_3d=True, f_xy_2d=0.55,
-                         eta_mom=0.35, e0=1.5, b_ks=0.50, lam_kink=0.75, eta_3d=0.21):
+def solve_open_exhaust_parametric(sigma_h, b_g, f_xy, eta_mom, xi_anis, theta_0=0.0):
     """
-    Self-consistent 3x3 relativistic open-exhaust conservation system:
-      (1) Exact energy flux conservation
-      (2) Exact elliptical tensor virial transverse pressure balance (e^2 = e0^2*(1+b_g^2))
-      (3) Thermalized bulk exhaust x-momentum balance (f_mom = eta_mom * f_xy)
-    Uses exact relativistic Synge Maxwell-Juttner EOS.
+    Exact numerical solution of the 3x3 macroscopic open-exhaust conservation system
+    for arbitrary parametric inputs (f_xy, eta_mom, xi_anis):
+      (1) Exact energy-flux conservation
+      (2) Transverse y-virial balance with anisotropy xi_anis = (<Bx^2>-<By^2>)/(<Bx^2>+<By^2>)
+      (3) Bulk x-momentum balance with coherent fraction eta_mom
     """
     h0 = synge_h(theta_0)
-    f_xy = f_xy_3d(b_g, f_xy_2d=f_xy_2d, b_ks=b_ks, lam_kink=lam_kink, is_3d=is_3d)
     f_mom = eta_mom * f_xy
-    e2 = (e0**2) * (1.0 + b_g**2)
-    xi_el = (e2 - 1.0) / (e2 + 1.0)
-    f_P_eff = 1.0 - xi_el * (1.0 - f_xy)
+    f_P_eff = 1.0 - xi_anis * (1.0 - f_xy)
 
     def res(x):
         G = 1.0 + np.exp(x[0])
@@ -412,7 +486,7 @@ def solve_elliptical_3x3(sigma_h, b_g, theta_0=0.0, is_3d=True, f_xy_2d=0.55,
         eq3 = ((r * (h / h0) + r**2 * sigma_h * b_g**2) * (G**2 - 1.0) - f_mom * sigma_h) / (f_mom * sigma_h + 1.0)
         return np.array([eq1, eq2, eq3])
 
-    G_g = np.sqrt(1.0 + f_mom / (2.0 * f_P_eff + b_g**2))
+    G_g = np.sqrt(1.0 + f_mom / max(2.0 * f_P_eff + b_g**2, 0.1))
     r_g = 1.0 + 0.5 * f_P_eff / (0.2 + b_g**2)
     th_g = max(0.05, 0.25 * f_xy * sigma_h * h0 / (G_g * (1.0 + 0.5 * b_g**2)))
     sol = root(res, [np.log(max(G_g - 1.0, 1e-6)), np.log(r_g), np.log(th_g)], method='hybr', tol=1e-13)
@@ -430,47 +504,175 @@ def solve_elliptical_3x3(sigma_h, b_g, theta_0=0.0, is_3d=True, f_xy_2d=0.55,
     g_com = h - th
     g_lab = G * h - th / G
 
-    # Exact energy flux fractions of incoming reversing-field Poynting flux S_B0:
-    # Note: incoming net plasma enthalpy flux per unit S_B0 is (h0 - 1)/(h0*sigma_h);
-    # the net GAIN in plasma energy flux over upstream is (G*h/h0 - 1)/sigma_h!
     f_Sperp = 1.0 - f_xy
     f_dSg = (G * r - 1.0) * b_g**2
-    f_pl_gain = (G * h / h0 - 1.0) / sigma_h
-    # Exact covariant bulk-vs-internal decomposition of net plasma energy flux gain:
-    #   G*h/h0 - 1 = (G - 1)*(h/h0) + (h/h0 - 1)
+    f_pl = (G * h / h0 - 1.0) / sigma_h
     f_bulk_cov = (G - 1.0) * (h / h0) / sigma_h
     f_int_cov = (h / h0 - 1.0) / sigma_h
-    # Zenitani+2009 cold-rest-mass bulk KE flux fraction of S_B0:
-    f_bulk_cold = (G - 1.0) / (h0 * sigma_h)
-    # Lab-frame energy-density bulk fraction of particle kinetic energy:
-    f_bulk_lab_of_pl = (g_lab - g_com) / max(g_lab - 1.0, 1e-12)
-    # Exact sum check:
     sum_err = abs((f_Sperp + f_dSg + f_bulk_cov + f_int_cov) - 1.0)
     assert sum_err < 1e-12, f"Flux sum error {sum_err}"
 
-    b_rec, Rm, S_opt = beta_rec_3d(sigma_h, b_g, eta_3d=eta_3d)
-    G_jet = np.sqrt(1.0 + sigma_h / (1.0 + sigma_h * b_g**2))
-    G_hier = G_hier_plasmoid(sigma_h, b_g, kappa_pl=1.0 if is_3d else 1.2)
-    delta_ex_L = b_rec / (G * beta_out * r)
-
-    # Fractions of RELEASED reversing-field energy that goes into plasma (f_pl_gain):
-    # (and fractions of TOTAL released magnetic energy f_xy = f_pl_gain + f_dSg)
     return {
         'res': max_res, 'sum_err': sum_err,
-        'beta_rec': b_rec, 'R_max': Rm, 'S_opt': S_opt, 'delta_ex_L': delta_ex_L,
-        'f_xy': f_xy, 'xi_el': xi_el,
-        'G_jet': G_jet, 'G_hier': G_hier, 'G_out': G, 'u_out': u_out, 'beta_out': beta_out,
+        'f_xy': f_xy, 'xi_anis': xi_anis,
+        'G_out': G, 'u_out': u_out, 'beta_out': beta_out,
         'r_comp': r, 'th_eff': th, 'h_ds': h, 'g_com': g_com, 'g_lab': g_lab,
-        'f_Sperp': f_Sperp, 'f_dSg': f_dSg, 'f_pl': f_pl_gain,
-        'f_bulk_cov': f_bulk_cov, 'f_int_cov': f_int_cov, 'f_bulk_cold': f_bulk_cold,
-        'f_bulk_of_pl_cov': f_bulk_cov / f_pl_gain,
-        'f_bulk_of_pl_lab': f_bulk_lab_of_pl,
-        'eq_unw': f_pl_gain / (f_pl_gain + f_Sperp + b_g**2 + f_dSg),
+        'f_Sperp': f_Sperp, 'f_dSg': f_dSg, 'f_pl': f_pl,
+        'f_bulk_cov': f_bulk_cov, 'f_int_cov': f_int_cov,
+        'f_bulk_of_pl_cov': f_bulk_cov / f_pl,
+        'eq_unw': f_pl / (f_pl + f_Sperp + b_g**2 + f_dSg),
     }
 
 
+def solve_diagnostic_A(g_com_target, p_nt, g_cut):
+    """
+    Diagnostic A: C^1-tangent-matched Maxwell-Juttner core + exponential-cutoff
+    kinetic-energy power-law tail f_tail(x) ~ x^(-p_nt) exp(-x/x_cut), x = gamma - 1.
+    Given (g_com_target, p_nt, g_cut), closes particle number & energy with zero extra params.
+    """
+    x_cut = max(g_cut - 1.0, 1.0)
+    x_target = g_com_target - 1.0
+
+    def find_x_inj(th):
+        def eq(x):
+            return x / (1.0 + x) + 0.5 + 0.5 * x / (x + 2.0) + p_nt - x * (1.0 / th - 1.0 / x_cut)
+        if th >= x_cut * 0.99:
+            return x_cut
+        x_hi = max(10.0 * th, (3.0 + p_nt) * th / max(1.0 - th / x_cut, 1e-4) + 2.0)
+        while eq(x_hi) > 0.0:
+            x_hi *= 2.0
+        return float(brentq(eq, 1e-12, x_hi))
+
+    def eval_th(th):
+        x_inj = find_x_inj(th)
+        x_ref = min(x_inj, max(1e-6, 2.0 * th))
+        def f_core(x):
+            return (1.0 + x) * np.sqrt(max(0.0, x * (x + 2.0))) * np.exp(-(x - x_ref) / th)
+        f_join = f_core(x_inj)
+        def f_tail(x):
+            return f_join * (x / x_inj)**(-p_nt) * np.exp(-(x - x_inj) / x_cut)
+
+        N_core, _ = quad(lambda t: 2.0 * x_inj * t * f_core(x_inj * t * t), 0.0, 1.0, limit=120)
+        E_core, _ = quad(lambda t: 2.0 * (x_inj**2) * (t**3) * f_core(x_inj * t * t), 0.0, 1.0, limit=120)
+        u_max = np.log((x_inj + 40.0 * x_cut) / x_inj)
+        N_tail, _ = quad(lambda u: x_inj * np.exp(u) * f_tail(x_inj * np.exp(u)), 0.0, u_max, limit=150)
+        E_tail, _ = quad(lambda u: (x_inj * np.exp(u))**2 * f_tail(x_inj * np.exp(u)), 0.0, u_max, limit=150)
+        u_mj = np.log((x_inj + 40.0 * th) / x_inj)
+        N_mjw, _ = quad(lambda u: x_inj * np.exp(u) * f_core(x_inj * np.exp(u)), 0.0, u_mj, limit=120)
+        E_mjw, _ = quad(lambda u: (x_inj * np.exp(u))**2 * f_core(x_inj * np.exp(u)), 0.0, u_mj, limit=120)
+
+        N_tot = N_core + N_tail
+        E_tot = E_core + E_tail
+        return {
+            'th': th, 'g_inj': 1.0 + x_inj, 'g_mean': 1.0 + E_tot / N_tot,
+            'eta_N_thr': N_tail / N_tot, 'eta_E_thr': E_tail / E_tot,
+            'eta_N_exc': max(0.0, (N_tail - N_mjw) / N_tot),
+            'eta_E_exc': max(0.0, (E_tail - E_mjw) / E_tot),
+        }
+
+    th_lo = max(1e-5, 0.02 * x_target)
+    th_hi = min(0.95 * x_cut, max(0.5, 0.8 * x_target))
+    while eval_th(th_lo)['g_mean'] > g_com_target and th_lo > 1e-8:
+        th_lo *= 0.25
+    while eval_th(th_hi)['g_mean'] < g_com_target and th_hi < 0.98 * x_cut:
+        th_hi = min(0.98 * x_cut, th_hi * 2.0)
+    th_sol = brentq(lambda th: eval_th(th)['g_mean'] - g_com_target, th_lo, th_hi, xtol=1e-10)
+    out = eval_th(th_sol)
+    assert abs(out['g_mean'] - g_com_target) / g_com_target < 1e-7
+    return out
+
+
+def solve_diagnostic_B_kappa(g_com_target, p_nt, g_cut):
+    """
+    Diagnostic B (Hoshino 2023/2024): Relativistic kappa distribution with kappa = p_nt + 1
+    and exponential cutoff g_cut, solving uniquely for theta_k so <gamma> == g_com_target.
+    """
+    kap = p_nt + 1.0
+
+    def eval_k(th_k):
+        def fk(g):
+            return g * np.sqrt(max(0.0, g**2 - 1.0)) * (1.0 + (g - 1.0) / (kap * th_k))**(-(kap + 1.0)) * np.exp(-g / g_cut)
+        def fmj(g):
+            return g * np.sqrt(max(0.0, g**2 - 1.0)) * np.exp(-(g - 1.0) / th_k)
+        u_max = np.log(1.0 + 40.0 * g_cut / th_k)
+        N_k, _ = quad(lambda u: th_k * np.exp(u) * fk(1.0 + th_k * (np.exp(u) - 1.0)), 0.0, u_max, limit=150)
+        E_k, _ = quad(lambda u: th_k**2 * (np.exp(u) - 1.0) * np.exp(u) * fk(1.0 + th_k * (np.exp(u) - 1.0)), 0.0, u_max, limit=150)
+        u_mj = np.log(1.0 + 40.0)
+        N_m, _ = quad(lambda u: th_k * np.exp(u) * fmj(1.0 + th_k * (np.exp(u) - 1.0)), 0.0, u_mj, limit=120)
+        E_m, _ = quad(lambda u: th_k**2 * (np.exp(u) - 1.0) * np.exp(u) * fmj(1.0 + th_k * (np.exp(u) - 1.0)), 0.0, u_mj, limit=120)
+        return {
+            'kap': kap, 'th_k': th_k, 'g_mean': 1.0 + E_k / N_k,
+            'eps_den': max(0.0, 1.0 - N_m / N_k),
+            'eps_ene': max(0.0, 1.0 - E_m / E_k),
+        }
+
+    th_lo = max(1e-4, 0.01 * (g_com_target - 1.0))
+    th_hi = max(0.5, 0.65 * (g_com_target - 1.0))
+    while eval_k(th_lo)['g_mean'] > g_com_target and th_lo > 1e-6:
+        th_lo *= 0.3
+    while eval_k(th_hi)['g_mean'] < g_com_target and th_hi < 1e4:
+        th_hi *= 2.0
+    th_sol = brentq(lambda th: eval_k(th)['g_mean'] - g_com_target, th_lo, th_hi, xtol=1e-10)
+    out = eval_k(th_sol)
+    assert abs(out['g_mean'] - g_com_target) / g_com_target < 1e-7
+    return out
+
+
+# ==============================================================================
+# PART II: Calibrated Phenomenological 3D Closure Model
+# ==============================================================================
+# Single-anchor calibration of eta_3D on Zhang et al. (2023) sigma=30, b_g=0.1 (beta_rec=0.063):
+ETA_3D_CAL = 0.063 / R_max_local(30.0, 0.1)[0]
+
+
+def beta_rec_3d_cal(sigma_h, b_g, eta_3d=ETA_3D_CAL):
+    Rm, S_opt = R_max_local(sigma_h, b_g)
+    return eta_3d * Rm, Rm, S_opt
+
+
+def f_xy_3d_cal(b_g, f_xy_2d=0.55, b_ks=0.50, lam_kink=0.75, is_3d=True):
+    """Calibrated 3D kink-relaxation ansatz for reversing-field dissipation fraction."""
+    if (not is_3d) or (b_g >= b_ks):
+        return f_xy_2d
+    q_exc = 1.0 - (b_g / b_ks)**2
+    chi_3d = q_exc * (1.0 - np.exp(-lam_kink * np.sqrt(q_exc)))
+    return f_xy_2d + (1.0 - f_xy_2d) * chi_3d
+
+
+def G_hier_plasmoid(sigma_h, b_g, kappa_pl=1.0):
+    """Mass-weighted bulk Lorentz factor integrated over dN/dw ~ w^-2 plasmoid hierarchy (Sironi+2016)."""
+    u_Ax = np.sqrt(sigma_h / (1.0 + sigma_h * b_g**2))
+    val, _ = quad(lambda xi: np.sqrt(1.0 + (u_Ax * np.tanh(kappa_pl / (u_Ax * xi)))**2), 1e-10, 1.0, limit=150)
+    return float(val)
+
+
+def solve_calibrated_3d_exhaust(sigma_h, b_g, theta_0=0.0, is_3d=True,
+                                f_xy_2d=0.55, eta_mom=0.35, e0=1.5,
+                                b_ks=0.50, lam_kink=0.75, eta_3d=ETA_3D_CAL,
+                                stiffen_e=True):
+    """
+    Calibrated phenomenological 3D/2D open-exhaust closure built on top of
+    solve_open_exhaust_parametric with explicit calibrated closure inputs.
+    """
+    f_xy = f_xy_3d_cal(b_g, f_xy_2d=f_xy_2d, b_ks=b_ks, lam_kink=lam_kink, is_3d=is_3d)
+    e2 = (e0**2) * (1.0 + b_g**2) if stiffen_e else (e0**2)
+    xi_el = (e2 - 1.0) / (e2 + 1.0)
+    st = solve_open_exhaust_parametric(sigma_h, b_g, f_xy, eta_mom, xi_el, theta_0=theta_0)
+    b_rec, Rm, S_opt = beta_rec_3d_cal(sigma_h, b_g, eta_3d=eta_3d)
+    st['beta_rec'] = b_rec
+    st['R_max'] = Rm
+    st['S_opt'] = S_opt
+    st['G_jet'] = np.sqrt(1.0 + sigma_h / (1.0 + sigma_h * b_g**2))
+    st['G_hier'] = G_hier_plasmoid(sigma_h, b_g, kappa_pl=1.0 if is_3d else 1.2)
+    st['delta_ex_L'] = b_rec / (st['G_out'] * st['beta_out'] * st['r_comp'])
+    return st
+
+
 def solve_pinched_box_wu17(bg, f_xy, lam):
-    """Exact cylindrical Bennett-pinch equilibrium in a periodic box (Werner & Uzdensky 2017)."""
+    """
+    Cylindrical Bennett-pinch equilibrium in a periodic box given external inputs
+    (bg, f_xy, reconnected flux fraction lam).
+    """
     if bg == 0.0:
         return 0.0, f_xy, 1.0
 
@@ -508,226 +710,14 @@ def solve_pinched_box_wu17(bg, f_xy, lam):
     return np.nan, np.nan, np.nan
 
 
-# ==============================================================================
-# PILLAR 3A: 3D Free-Phase Spectral Index & Exact 3D Relativistic Boris Orbits
-# ==============================================================================
-def p_high_3d(sigma_h, b_g):
-    """Zero-free-parameter 3D high-energy spectral index p_> = 1 + R_max(inf,0)/R_max(sigma_h, b_g)."""
+def p_high_3d_ansatz(sigma_h, b_g):
+    """
+    Calibrated constant-capture-probability 3D spectral index ansatz:
+      p_> = 1 + R_max(inf, 0) / R_max(sigma_h, b_g)
+    Fixes p_>(inf, 0) = 2 by construction via calibrated capture probability P_cap.
+    """
     Rm, _ = R_max_local(sigma_h, b_g)
     return 1.0 + R_INF_0 / Rm
-
-
-def run_3d_boris_orbits(b_g, sigma_h=10.0, n_part=2000, n_steps=3200, dt=0.18, seed=42):
-    """
-    Deterministic vectorized exact relativistic Boris pusher in a 3D guide-field
-    reconnection layer with 3D kink-modulated flux ropes (Kruskal-Shafranov suppression at b_g >= 0.55).
-    """
-    rng = np.random.default_rng(seed)
-    beta_rec, _, _ = beta_rec_3d(sigma_h, b_g)
-    L = 600.0
-    delta = 0.5 * sigma_h
-    u_Ax = np.sqrt(sigma_h / (1.0 + sigma_h * b_g**2))
-    beta_out = u_Ax / np.sqrt(1.0 + u_Ax**2)
-    kx = 2.0 * np.pi / (0.25 * L)
-    kz = 2.0 * np.pi / (0.40 * L)
-    eps_kink = 0.35 * np.sqrt(max(0.0, 1.0 - (b_g / 0.55)**2))
-    By_adv = beta_rec / max(beta_out, 0.05)
-
-    x = rng.uniform(-0.8 * L, 0.8 * L, n_part)
-    y = rng.normal(0.0, 1.5 * delta, n_part)
-    z = rng.uniform(0.0, L, n_part)
-    z0 = z.copy()
-    u_mag = rng.gamma(shape=3.0, scale=0.35 * sigma_h, size=n_part)
-    cos_th = rng.uniform(-1.0, 1.0, n_part)
-    sin_th = np.sqrt(1.0 - cos_th**2)
-    phi = rng.uniform(0.0, 2.0 * np.pi, n_part)
-    ux = u_mag * sin_th * np.cos(phi)
-    uy = u_mag * sin_th * np.sin(phi)
-    uz = u_mag * cos_th
-    gamma0 = np.sqrt(1.0 + ux**2 + uy**2 + uz**2)
-
-    max_gamma = gamma0.copy()
-    active = np.ones(n_part, dtype=bool)
-    dz_th = 0.6 * L
-    dg_th = 0.5 * beta_rec * dz_th
-    ever_fast = np.zeros(n_part, dtype=bool)
-    w_r = 2.5 * delta
-    A0 = 0.35 * w_r
-    mean_ca = np.nan
-
-    for step in range(n_steps):
-        if not np.any(active):
-            break
-        idx = active
-        px, py, pz = x[idx], y[idx], z[idx]
-        dy = py - (eps_kink * 3.0 * delta) * np.sin(kz * pz + 0.5 * kx * px)
-        th_y = np.tanh(dy / delta)
-        sech2 = 1.0 - th_y**2
-        ch_r = np.cosh(np.clip(dy / w_r, -20.0, 20.0))
-        th_r = np.tanh(dy / w_r)
-
-        Bx = -th_y - (A0 / w_r) * (th_r / ch_r) * np.cos(kx * px)
-        By = By_adv * np.tanh(px / (0.2 * L)) + (A0 * kx / ch_r) * np.sin(kx * px)
-        Bz = b_g * (1.0 + 0.3 * sech2 / (1.0 + b_g**2))
-        Ex = beta_rec * b_g * th_y
-        Ey = 0.5 * beta_out * np.tanh(px / (0.25 * L)) * sech2 * Bz
-        Ez = np.full_like(px, beta_rec)
-
-        ux_m = ux[idx] + 0.5 * dt * Ex
-        uy_m = uy[idx] + 0.5 * dt * Ey
-        uz_m = uz[idx] + 0.5 * dt * Ez
-        gam_m = np.sqrt(1.0 + ux_m**2 + uy_m**2 + uz_m**2)
-        tx = 0.5 * dt * Bx / gam_m
-        ty = 0.5 * dt * By / gam_m
-        tz = 0.5 * dt * Bz / gam_m
-        t2 = tx**2 + ty**2 + tz**2
-        sx, sy, sz = 2.0 * tx / (1.0 + t2), 2.0 * ty / (1.0 + t2), 2.0 * tz / (1.0 + t2)
-        ux_p = ux_m + (uy_m * tz - uz_m * ty)
-        uy_p = uy_m + (uz_m * tx - ux_m * tz)
-        uz_p = uz_m + (ux_m * ty - uy_m * tx)
-        ux_n = ux_m + (uy_p * sz - uz_p * sy) + 0.5 * dt * Ex
-        uy_n = uy_m + (uz_p * sx - ux_p * sz) + 0.5 * dt * Ey
-        uz_n = uz_m + (ux_p * sy - uy_p * sx) + 0.5 * dt * Ez
-
-        gam_n = np.sqrt(1.0 + ux_n**2 + uy_n**2 + uz_n**2)
-        ux[idx], uy[idx], uz[idx] = ux_n, uy_n, uz_n
-        x[idx] += dt * ux_n / gam_n
-        y[idx] += dt * uy_n / gam_n
-        z[idx] += dt * uz_n / gam_n
-
-        dg = gam_n - gamma0[idx]
-        dz = z[idx] - z0[idx]
-        max_gamma[idx] = np.maximum(max_gamma[idx], gam_n)
-        ever_fast[idx] |= (dz > dz_th) & (dg > dg_th)
-
-        if step == int(0.75 * n_steps):
-            hi = gam_n > sigma_h
-            if np.any(hi):
-                Bmag = np.sqrt(Bx[hi]**2 + By[hi]**2 + Bz[hi]**2 + 1e-12)
-                umag = np.sqrt(ux_n[hi]**2 + uy_n[hi]**2 + uz_n[hi]**2 + 1e-12)
-                mean_ca = float(np.mean(np.abs((ux_n[hi]*Bx[hi] + uy_n[hi]*By[hi] + uz_n[hi]*Bz[hi]) / (umag * Bmag))))
-
-        active[idx] &= (np.abs(x[idx]) < L) & (np.abs(y[idx]) < 0.5 * L)
-
-    gam_final = np.sqrt(1.0 + ux**2 + uy**2 + uz**2)
-    g_lo = 1.5 * sigma_h
-    g_hi = max(g_lo * 2.0, float(np.percentile(gam_final, 99.5)))
-    tail = gam_final[(gam_final > g_lo) & (gam_final < 0.8 * g_hi)]
-    p_mle = float(1.0 + 1.0 / np.mean(np.log(tail / g_lo))) if len(tail) > 30 else np.nan
-    elig = max_gamma > sigma_h
-    return {
-        'b_g': b_g, 'beta_rec': beta_rec,
-        'f_fast': float(np.mean(ever_fast[elig])) if np.any(elig) else 0.0,
-        'p_mle': p_mle, 'g_mean': float(np.mean(gam_final)),
-        'g99': float(np.percentile(gam_final, 99)), 'mean_abs_cos_alpha': mean_ca
-    }
-
-
-# ==============================================================================
-# PILLAR 3B: Specified Thermal-Core / Nonthermal-Tail Diagnostics A & B
-# ==============================================================================
-def solve_diagnostic_A(g_com_target, p_nt, g_cut):
-    """
-    Diagnostic A: Zero-free-parameter C^1-tangent-matched Maxwell-Juttner core
-    + exponential-cutoff kinetic-energy power-law tail f_tail(x) ~ x^(-p_nt)*exp(-x/x_cut)
-    (with x = gamma - 1, exact in both semi-relativistic and ultrarelativistic regimes!),
-    closing exact particle number & exact mean comoving energy <gamma'>_ds.
-    Returns both threshold (gamma > g_inj, French+2023) and MJ-excess nonthermal fractions.
-    """
-    x_cut = max(g_cut - 1.0, 1.0)
-    x_target = g_com_target - 1.0
-
-    def find_x_inj(th):
-        # Exact C^1 matching in kinetic energy x = gamma - 1:
-        #   d ln f_MJ / dx = 1/(1+x) + 1/(2*x) + 1/(2*(x+2)) - 1/th
-        #   d ln f_nt / dx = -p_nt/x - 1/x_cut
-        # Multiply by x: x/(1+x) + 1/2 + x/(2*(x+2)) - x/th + p_nt + x/x_cut = 0
-        def eq(x):
-            return x / (1.0 + x) + 0.5 + 0.5 * x / (x + 2.0) + p_nt - x * (1.0 / th - 1.0 / x_cut)
-        if th >= x_cut * 0.99:
-            return x_cut
-        x_hi = max(10.0 * th, (3.0 + p_nt) * th / max(1.0 - th / x_cut, 1e-4) + 2.0)
-        while eq(x_hi) > 0.0:
-            x_hi *= 2.0
-        return float(brentq(eq, 1e-12, x_hi))
-
-    def eval_th(th):
-        x_inj = find_x_inj(th)
-        x_ref = min(x_inj, max(1e-6, 2.0 * th))
-        def f_core(x):
-            return (1.0 + x) * np.sqrt(max(0.0, x * (x + 2.0))) * np.exp(-(x - x_ref) / th)
-        f_join = f_core(x_inj)
-        def f_tail(x):
-            return f_join * (x / x_inj)**(-p_nt) * np.exp(-(x - x_inj) / x_cut)
-
-        # Core integration [0, x_inj] via x = x_inj * t^2 to remove sqrt(x) endpoint singularity!
-        N_core, _ = quad(lambda t: 2.0 * x_inj * t * f_core(x_inj * t * t), 0.0, 1.0, limit=120)
-        E_core, _ = quad(lambda t: 2.0 * (x_inj**2) * (t**3) * f_core(x_inj * t * t), 0.0, 1.0, limit=120)
-        # Tail integration [x_inj, x_inj + 40*x_cut] via u = ln(x / x_inj):
-        u_max = np.log((x_inj + 40.0 * x_cut) / x_inj)
-        N_tail, _ = quad(lambda u: x_inj * np.exp(u) * f_tail(x_inj * np.exp(u)), 0.0, u_max, limit=150)
-        E_tail, _ = quad(lambda u: (x_inj * np.exp(u))**2 * f_tail(x_inj * np.exp(u)), 0.0, u_max, limit=150)
-        # Extrapolated MJ wing above x_inj:
-        u_mj = np.log((x_inj + 40.0 * th) / x_inj)
-        N_mjw, _ = quad(lambda u: x_inj * np.exp(u) * f_core(x_inj * np.exp(u)), 0.0, u_mj, limit=120)
-        E_mjw, _ = quad(lambda u: (x_inj * np.exp(u))**2 * f_core(x_inj * np.exp(u)), 0.0, u_mj, limit=120)
-
-        N_tot = N_core + N_tail
-        E_tot = E_core + E_tail
-        return {
-            'th': th, 'g_inj': 1.0 + x_inj, 'g_mean': 1.0 + E_tot / N_tot,
-            'eta_N_thr': N_tail / N_tot, 'eta_E_thr': E_tail / E_tot,
-            'eta_N_exc': max(0.0, (N_tail - N_mjw) / N_tot),
-            'eta_E_exc': max(0.0, (E_tail - E_mjw) / E_tot),
-        }
-
-    th_lo = max(1e-5, 0.02 * x_target)
-    th_hi = min(0.95 * x_cut, max(0.5, 0.8 * x_target))
-    while eval_th(th_lo)['g_mean'] > g_com_target and th_lo > 1e-8:
-        th_lo *= 0.25
-    while eval_th(th_hi)['g_mean'] < g_com_target and th_hi < 0.98 * x_cut:
-        th_hi = min(0.98 * x_cut, th_hi * 2.0)
-    th_sol = brentq(lambda th: eval_th(th)['g_mean'] - g_com_target, th_lo, th_hi, xtol=1e-10)
-    out = eval_th(th_sol)
-    assert abs(out['g_mean'] - g_com_target) / g_com_target < 1e-7
-    return out
-
-
-def solve_diagnostic_B_kappa(g_com_target, p_nt, g_cut):
-    """
-    Diagnostic B (Hoshino 2023/2024): Relativistic kappa distribution with kappa = p_nt + 1
-    and exponential cutoff g_cut, solving uniquely for theta_k so <gamma> == g_com_target,
-    then subtracting the matched low-energy Maxwell-Juttner core to get (eps_den, eps_ene).
-    """
-    kap = p_nt + 1.0
-
-    def eval_k(th_k):
-        def fk(g):
-            return g * np.sqrt(max(0.0, g**2 - 1.0)) * (1.0 + (g - 1.0) / (kap * th_k))**(-(kap + 1.0)) * np.exp(-g / g_cut)
-        def fmj(g):
-            return g * np.sqrt(max(0.0, g**2 - 1.0)) * np.exp(-(g - 1.0) / th_k)
-        u_max = np.log(1.0 + 40.0 * g_cut / th_k)
-        N_k, _ = quad(lambda u: th_k * np.exp(u) * fk(1.0 + th_k * (np.exp(u) - 1.0)), 0.0, u_max, limit=150)
-        E_k, _ = quad(lambda u: th_k**2 * (np.exp(u) - 1.0) * np.exp(u) * fk(1.0 + th_k * (np.exp(u) - 1.0)), 0.0, u_max, limit=150)
-        u_mj = np.log(1.0 + 40.0)
-        N_m, _ = quad(lambda u: th_k * np.exp(u) * fmj(1.0 + th_k * (np.exp(u) - 1.0)), 0.0, u_mj, limit=120)
-        E_m, _ = quad(lambda u: th_k**2 * (np.exp(u) - 1.0) * np.exp(u) * fmj(1.0 + th_k * (np.exp(u) - 1.0)), 0.0, u_mj, limit=120)
-        return {
-            'kap': kap, 'th_k': th_k, 'g_mean': 1.0 + E_k / N_k,
-            'eps_den': max(0.0, 1.0 - N_m / N_k),
-            'eps_ene': max(0.0, 1.0 - E_m / E_k),
-        }
-
-    th_lo = max(1e-4, 0.01 * (g_com_target - 1.0))
-    th_hi = max(0.5, 0.65 * (g_com_target - 1.0))
-    while eval_k(th_lo)['g_mean'] > g_com_target and th_lo > 1e-6:
-        th_lo *= 0.3
-    while eval_k(th_hi)['g_mean'] < g_com_target and th_hi < 1e4:
-        th_hi *= 2.0
-    th_sol = brentq(lambda th: eval_k(th)['g_mean'] - g_com_target, th_lo, th_hi, xtol=1e-10)
-    out = eval_k(th_sol)
-    assert abs(out['g_mean'] - g_com_target) / g_com_target < 1e-7
-    return out
 
 
 # ==============================================================================
@@ -735,29 +725,32 @@ def solve_diagnostic_B_kappa(g_com_target, p_nt, g_cut):
 # ==============================================================================
 def main():
     t0 = time.time()
-    print("=" * 92)
-    print("PC-003192 VERIFICATION SUITE: 3D Relativistic Collisionless Pair Reconnection")
-    print("=" * 92)
+    print("=" * 96)
+    print("PC-003192 VERIFICATION SUITE (REVISED): Exact Fluid RMHD + Calibrated 3D Closure Model")
+    print("=" * 96)
 
-    # ------------------------------------------------------------------
-    # SECTION 1: Exact Covariant Relativistic Guide-Field Petschek RD+SS
-    # ------------------------------------------------------------------
-    print("\n[1] PILLAR 1: Exact Covariant Relativistic Guide-Field Petschek (RD + Slow Shock)")
-    print("\n--- 1a. Exact Asymptotic Theorem Correcting Lyubarsky (2005) Eq. (A33) ---")
-    print("    Intermediate regime (sigma_h^-1/2 << b_g << 1): X*f2 -> 1/6, X*f3 -> 4/9, X*f_tot -> 11/18")
-    print("    Strong guide-field regime (b_g >> 1):           X*f_tot -> 1/2, G3 -> G_Ax, Bz3/Bg -> 1+1/b_g^2")
-    print(f"{'sigma_h':>9} {'b_g':>6} {'X':>7} {'res':>8} | {'X*f2':>8} {'X*f3':>8} {'X*ftot':>8} | {'ps/pr':>7} {'m3':>7} {'G3/GAx':>7}")
-    for sig, bg, vin in [(1e5, 0.05, 0.002), (4e5, 0.05, 0.002), (2.5e5, 0.02, 0.002), (2.5e6, 0.02, 0.002),
-                         (100.0, 2.0, 0.005), (100.0, 3.0, 0.005)]:
+    # ==========================================================================
+    # PART I: EXACT FLUID-LEVEL RESULTS & ANALYTICAL BOUNDS (ZERO FREE PARAMS)
+    # ==========================================================================
+    print("\n" + "#" * 96)
+    print("# PART I: EXACT FLUID-LEVEL CONSERVATION LAWS & ANALYTICAL BOUNDS (ZERO FREE PARAMETERS)")
+    print("#" * 96)
+
+    print("\n[1] EXACT COVARIANT RELATIVISTIC GUIDE-FIELD PETSCHEK (RD + SLOW SHOCK)")
+    print("\n--- 1a. Exact 11/18 Theorem Correcting Lyubarsky (2005) Eq. (A33) (sigma_h^-1/2 << b_g << 1) ---")
+    print("    All 8 RD jumps, 8 SS jumps, global wedge conservation, and Lichnerowicz evolutionary")
+    print("    slow-shock inequalities verified at every point.")
+    print(f"{'sigma_h':>9} {'b_g':>6} {'X':>7} {'RD_8':>8} {'SS_8':>8} {'ev':>4} | {'X*f2':>8} {'X*f3':>8} {'X*ftot':>8} | {'ps/pr':>7} {'m3':>7} {'G3/GAx':>7}")
+    for sig, bg, vin in [(1e5, 0.05, 0.002), (4e5, 0.05, 0.002), (2.5e5, 0.02, 0.002), (2.5e6, 0.02, 0.002)]:
         r = solve_petschek_rd_ss(sig, bg, v_in=vin, theta_0=0.0, eos='gamma43')
         fl = r['fluxes']
         X = bg**2 * sig
         GAx = np.sqrt(1.0 + sig / (1.0 + sig * bg**2))
-        assert r['raw_rel_res'] < 1e-9 and fl['err_E_glob'] < 1e-8 and fl['err_M_glob'] < 1e-12
-        print(f"{sig:9.0f} {bg:6.3f} {X:7.1f} {r['raw_rel_res']:8.1e} | {X*fl['f2']:8.5f} {X*fl['f3']:8.5f} {X*fl['f_mat']:8.5f} | {fl['ps_pr']:7.5f} {fl['m3']:7.5f} {r['G3']/GAx:7.5f}")
-    # Verify exact numerical convergence via Richardson extrapolation (b_g = 0.05 -> 0.02 -> 0 at X = 1000) and strong-bg limit:
-    r_a = solve_petschek_rd_ss(4e5, 0.05, v_in=0.002)
-    r_b = solve_petschek_rd_ss(2.5e6, 0.02, v_in=0.002)
+        assert r['rd_8eq_res'] < 1e-9 and r['ss_8eq_res'] < 1e-9 and r['ev_ok']
+        assert fl['err_E_glob'] < 1e-8 and fl['err_M_glob'] < 1e-12 and fl['err_Bz_glob'] < 1e-10
+        print(f"{sig:9.0f} {bg:6.3f} {X:7.1f} {r['rd_8eq_res']:8.1e} {r['ss_8eq_res']:8.1e} {'OK':>4} | {X*fl['f2']:8.5f} {X*fl['f3']:8.5f} {X*fl['f_mat']:8.5f} | {fl['ps_pr']:7.5f} {fl['m3']:7.5f} {r['G3']/GAx:7.5f}")
+    r_a = solve_petschek_rd_ss(4e5, 0.05, v_in=0.002, eos='gamma43')
+    r_b = solve_petschek_rd_ss(2.5e6, 0.02, v_in=0.002, eos='gamma43')
     ext_f2 = 1000.0 * (0.05 * r_b['fluxes']['f2'] - 0.02 * r_a['fluxes']['f2']) / 0.03
     ext_f3 = 1000.0 * (0.05 * r_b['fluxes']['f3'] - 0.02 * r_a['fluxes']['f3']) / 0.03
     ext_ft = 1000.0 * (0.05 * r_b['fluxes']['f_mat'] - 0.02 * r_a['fluxes']['f_mat']) / 0.03
@@ -765,74 +758,193 @@ def main():
     assert abs(ext_f2 - 1.0/6.0) < 0.001
     assert abs(ext_f3 - 4.0/9.0) < 0.002
     assert abs(ext_ft - 11.0/18.0) < 0.002
-    r_sgf = solve_petschek_rd_ss(100.0, 3.0, v_in=0.005)
-    assert abs(900.0 * r_sgf['fluxes']['f_mat'] - 0.5) < 0.002
 
-    print("\n--- 1b. Exact RD+SS Sweep (sigma_h = 100, v_in = 0.05, Synge EOS vs gamma=4/3) ---")
+    print("\n--- 1b. Exact Strong-Guide-Field General-Gamma_ad Theorem (b_g >> 1, X >> 1; sigma_h=20, v_in=0.005) ---")
+    print("    Exact asymptotes: rho3/rho1 -> (G+1)/(G-1), b_g^2*(ps/pr) -> (G-1)/4, b_g^2*m3 -> (G+1)/4,")
+    print("                      b_g^4*theta_3 -> (G-1)/8, Bz3/Bg -> 1 + 1/b_g^2, universal X*f_mat -> 1/2.")
+    bgs_sgf = [0.2, 1.0, 2.0, 3.0, 4.0]
+    for eos, gad_lim, lbl in [('gamma43', 4.0/3.0, 'Gamma_ad = 4/3'), ('synge', 5.0/3.0, 'Synge EOS (Gamma_ad -> 5/3 as th3->0)')]:
+        sw = sweep_petschek_bg(20.0, bgs_sgf, v_in=0.005, theta_0=0.0, eos=eos)
+        print(f"  {lbl}:")
+        print(f"    {'b_g':>4} {'X':>5} {'SS_8':>8} {'ev':>3} | {'rho3/1':>6} {'bg2*ps/pr':>9} {'bg2*m3':>8} {'bg4*th3':>8} {'X*ftot':>8} {'Bz3/Bg':>8}")
+        for bg in [1.0, 2.0, 3.0, 4.0]:
+            r = sw[bg]; fl = r['fluxes']; X = 20.0 * bg**2; th3 = r['p3'] / r['rho3']
+            assert r['rd_8eq_res'] < 1e-10 and r['ss_8eq_res'] < 1e-10 and r['ev_ok']
+            print(f"    {bg:4.1f} {X:5.0f} {r['ss_8eq_res']:8.1e} {'OK':>3} | {r['rho3']/r['rho1']:6.3f} {bg**2*fl['ps_pr']:9.5f} {bg**2*fl['m3']:8.5f} {bg**4*th3:8.5f} {X*fl['f_mat']:8.5f} {r['B3'][2]/r['Bg']:8.5f}")
+        r3, r4 = sw[3.0], sw[4.0]
+        # 1/b_g^2 Richardson extrapolation from b_g = 3, 4 -> inf
+        ex_ps = (16.0 * (16.0 * r4['fluxes']['ps_pr']) - 9.0 * (9.0 * r3['fluxes']['ps_pr'])) / 7.0
+        ex_m3 = (16.0 * (16.0 * r4['fluxes']['m3']) - 9.0 * (9.0 * r3['fluxes']['m3'])) / 7.0
+        ex_th = (16.0 * (256.0 * r4['p3']/r4['rho3']) - 9.0 * (81.0 * r3['p3']/r3['rho3'])) / 7.0
+        ex_ft = (16.0 * (320.0 * r4['fluxes']['f_mat']) - 9.0 * (180.0 * r3['fluxes']['f_mat'])) / 7.0
+        p_ex, m_ex, t_ex = (gad_lim - 1.0)/4.0, (gad_lim + 1.0)/4.0, (gad_lim - 1.0)/8.0
+        print(f"    Richardson (3,4->inf): bg2*ps/pr={ex_ps:.5f} ({p_ex:.5f}), bg2*m3={ex_m3:.5f} ({m_ex:.5f}), bg4*th3={ex_th:.5f} ({t_ex:.5f}), X*ft={ex_ft:.5f} (0.50000)")
+        assert abs(ex_ps - p_ex) < 0.002
+        assert abs(ex_m3 - m_ex) < 0.005
+        assert abs(ex_th - t_ex) < 0.001
+        assert abs(ex_ft - 0.5) < 0.002
+    # Also verify sigma_h=100, b_g=3 directly
+    r_s100_b3 = solve_petschek_rd_ss(100.0, 3.0, v_in=0.005, eos='gamma43')
+    assert abs(900.0 * r_s100_b3['fluxes']['f_mat'] - 0.5) < 0.002
+    print(f"    High-sigma check (sigma_h=100, b_g=3, X=900): X*ftot = {900.0*r_s100_b3['fluxes']['f_mat']:.5f}, Bz3/Bg = {r_s100_b3['B3'][2]/r_s100_b3['Bg']:.5f} (1+1/9={1+1/9:.5f})")
+
+    print("\n--- 1c. Exact RD+SS Sweep (sigma_h = 100, v_in = 0.05, gamma=4/3 vs exact Synge EOS) ---")
     bgs_sw = [0.001, 0.01, 0.05, 0.1, 0.2, 0.5, 1.0, 1.5, 2.0]
     sw_g43 = sweep_petschek_bg(100.0, bgs_sw, v_in=0.05, theta_0=0.0, eos='gamma43')
     sw_syn = sweep_petschek_bg(100.0, bgs_sw, v_in=0.05, theta_0=0.0, eos='synge')
-    print(f"{'b_g':>6} {'res':>8} | {'G3':>6} {'GAx':>6} {'G2':>7} {'G_avg':>6} | {'ps/pr':>6} {'f_mat':>6} {'f_matS':>6} {'dSg':>7} {'Bz3/Bg':>7}")
+    print(f"{'b_g':>6} {'SS_8':>8} {'ev':>3} | {'G3':>6} {'GAx':>6} {'G2':>7} {'G_avg':>6} | {'ps/pr':>6} {'f_mat':>6} {'f_matS':>6} {'dSg':>7} {'Bz3/Bg':>7}")
     for b in bgs_sw:
         r = sw_g43[b]; rs = sw_syn[b]; fl = r['fluxes']; fls = rs['fluxes']
         GAx = np.sqrt(1.0 + 100.0 / (1.0 + 100.0 * b**2))
-        assert fl['err_E_glob'] < 1e-8 and fl['err_Bz_glob'] < 1e-10
-        print(f"{b:6.3f} {r['raw_rel_res']:8.1e} | {r['G3']:6.3f} {GAx:6.3f} {r['G2']:7.2f} {fl['G_mass_avg']:6.2f} | {fl['ps_pr']:6.4f} {fl['f_mat']:6.4f} {fls['f_mat']:6.4f} {fl['dSg']:+7.4f} {r['B3'][2]/r['Bg']:7.2f}")
+        assert r['ev_ok'] and rs['ev_ok'] and fl['err_E_glob'] < 1e-8 and fl['err_Bz_glob'] < 1e-10
+        print(f"{b:6.3f} {r['ss_8eq_res']:8.1e} {'OK':>3} | {r['G3']:6.3f} {GAx:6.3f} {r['G2']:7.2f} {fl['G_mass_avg']:6.2f} | {fl['ps_pr']:6.4f} {fl['f_mat']:6.4f} {fls['f_mat']:6.4f} {fl['dSg']:+7.4f} {r['B3'][2]/r['Bg']:7.2f}")
 
-    print("\n--- 1c. Benchmark vs Zenitani, Hesse & Klimas (2009) Two-Fluid Pair Runs (sigma_x,in = 4) ---")
+    print("\n--- 1d. Exact Ideal-RMHD Benchmark vs Zenitani, Hesse & Klimas (2009) (sigma_x,in = 4) ---")
     zen_runs = [(0.001, 0.142, 0.00, 0.00), (0.25, 0.126, 0.25, 0.32), (0.50, 0.102, 1.00, 1.21),
                 (1.00, 0.074, 4.00, 4.29), (1.50, 0.055, 9.00, 8.99)]
-    print(f"{'b_g':>5} {'R_zen':>6} {'res':>8} | {'vx3':>6} {'G3':>6} {'Bz3/Bg':>7} | {'sigy_in':>7} {'Zen_out':>7} {'Pet_out':>7}")
+    print(f"{'b_g':>5} {'R_zen':>6} {'SS_8':>8} | {'vx3':>6} {'G3':>6} {'Bz3/Bg':>7} | {'sigy_in':>7} {'Zen_out':>7} {'Pet_out':>7}")
     for bg, Rz, sy_in, sy_out in zen_runs:
         r = solve_petschek_rd_ss(4.0, bg, v_in=Rz, theta_0=0.05, eos='gamma43')
         fl = r['fluxes']
-        assert r['raw_rel_res'] < 1e-12
-        print(f"{bg:5.3f} {Rz:6.3f} {r['raw_rel_res']:8.1e} | {r['v3'][0]:6.3f} {r['G3']:6.3f} {r['B3'][2]/r['Bg']:7.2f} | {sy_in:7.2f} {sy_out:7.2f} {fl['sig_y_out_tot']:7.2f}")
+        assert r['ss_8eq_res'] < 1e-11 and r['ev_ok']
+        print(f"{bg:5.3f} {Rz:6.3f} {r['ss_8eq_res']:8.1e} | {r['v3'][0]:6.3f} {r['G3']:6.3f} {r['B3'][2]/r['Bg']:7.2f} | {sy_in:7.2f} {sy_out:7.2f} {fl['sig_y_out_tot']:7.2f}")
 
     # ------------------------------------------------------------------
-    # SECTION 2: Pillar 2A — Reconnection Rate & Goodbred-Liu Warm/3D Extension
+    # SECTION 2: Warm-Upstream Goodbred-Liu & Local Rate Ceiling R_max
     # ------------------------------------------------------------------
-    print("\n[2] PILLAR 2A: Warm-Upstream & Guide-Field Reconnection Rate Theory")
-    R_sgf_lim, S_sgf_lim = R_max_local(1e10, 100.0)
-    # Exact algebraic closed-form optima:
-    #   b_g = 0:     S^4 + 4*S^2 - 1 = 0  => S_0 = sqrt(sqrt(5) - 2)
-    #   b_g -> inf:  2*S^4 + 9*S^2 - 1 = 0 => S_inf = sqrt((sqrt(89) - 9)/4)
+    print("\n[2] WARM-UPSTREAM GOODBRED-LIU EXTENSION & LOCAL RATE CEILING R_max(sigma_h, b_g)")
     S0_exact = np.sqrt(np.sqrt(5.0) - 2.0)
     R0_exact = S0_exact * (1.0 - S0_exact**2) / (1.0 + S0_exact**2)
     Sinf_exact = np.sqrt((np.sqrt(89.0) - 9.0) / 4.0)
     Cinf_exact = Sinf_exact * (1.0 - Sinf_exact**2)**2.5 / (1.0 + Sinf_exact**2)**2
     ratio_exact = Cinf_exact / R0_exact
-    print(f"    Exact asymptotes: R_max(inf, 0) = {R_INF_0:.6f} (exact {R0_exact:.6f}, S_opt = {S0_exact:.6f})")
-    print(f"                      b_g * R_max(inf, b_g>>1) = {100.0*R_sgf_lim:.6f} (exact {Cinf_exact:.6f}, S_opt = {Sinf_exact:.6f})")
-    print(f"                      Asymptotic ratio to naive 1/b_g = {ratio_exact:.6f} ({100*(1-ratio_exact):.2f}% steeper suppression)")
+    R_sgf_lim, _ = R_max_local(1e10, 100.0)
+    print(f"    Exact algebraic asymptotes (ZERO free parameters, independent of n_1'/n_0' at sigma_h>>1):")
+    print(f"      b_g = 0:    S_0   = {S0_exact:.6f}, R_max(inf, 0)         = {R0_exact:.6f} (num {R_INF_0:.6f})")
+    print(f"      b_g >> 1:   S_inf = {Sinf_exact:.6f}, b_g*R_max(inf, b_g)   = {Cinf_exact:.6f} (num {100.0*R_sgf_lim:.6f})")
+    print(f"      Ratio to naive 1/b_g Alfvénic scaling: {ratio_exact:.6f} ({100.0*(1.0-ratio_exact):.2f}% steeper suppression)")
     assert abs(R_INF_0 - R0_exact) < 1e-6 and abs(100.0 * R_sgf_lim - Cinf_exact) < 1e-4
+
+    # Check compressible vs incompressible upstream density closure at sigma_h = 10, 30
+    for sig_chk, tol_chk in [(10.0, 0.04), (30.0, 0.02), (1000.0, 0.002)]:
+        md = max(
+            abs(R_max_local(sig_chk, bg, 'compressible')[0] - R_max_local(sig_chk, bg, 'incompressible')[0])
+            / R_max_local(sig_chk, bg, 'compressible')[0]
+            for bg in [0.0, 0.1, 0.3, 0.5, 1.0, 2.0, 5.0]
+        )
+        print(f"    Max relative diff (compressible vs incompressible) at sigma_h={sig_chk:6.1f}: {100.0*md:.3f}%")
+        assert md < tol_chk
 
     print("\n--- 2a. Warm-Upstream & 3D Isotropic Goodbred-Liu X-line Pressure Ratio (n3'/n1' = 2) ---")
     print(f"{'sigma_hm':>8} {'theta_0':>7} | {'Gamma_z':>7} {'P_1D(GL)':>9} {'P_3D_iso':>9} {'P_up':>8} {'dP_3D':>8} {'P1D/P3D':>8}")
     for sig_m, th0 in [(10.0, 0.0), (100.0, 0.0), (100.0, 1.0), (100.0, 10.0), (1.0, 10.0)]:
         Gz, P1, P3, Pup = goodbred_liu_warm_pressure(sig_m, 2.0, theta_0=th0)
         print(f"{sig_m:8.1f} {th0:7.1f} | {Gz:7.3f} {P1:9.4f} {P3:9.4f} {Pup:8.4f} {P3-Pup:+8.4f} {P1/P3:8.3f}")
-    # Verify exact 4x factor at high sigma_h, cold upstream:
     _, P1_hi, P3_hi, _ = goodbred_liu_warm_pressure(1e5, 2.0, theta_0=0.0)
     assert abs(P1_hi / P3_hi - 4.0) < 0.02
 
-    print("\n--- 2b. Benchmark vs Karavola, Sironi & Petropoulou (2026) 3D PIC (sigma=10) & Zhang+2023 (3D) ---")
-    print("  Karavola+2026 (3D, sigma=10, beta_rec = 0.057 - 0.025*b_g):")
-    for bg in [0.0, 0.1, 0.3, 0.5, 1.0]:
-        br, Rm, So = beta_rec_3d(10.0, bg, eta_3d=0.21)
-        pic = 0.057 - 0.025 * bg
-        print(f"    b_g={bg:4.2f} | PIC={pic:.4f} | Model={br:.4f} (diff={br-pic:+.4f}, Rm/Rm0={Rm/R_max_local(10.0,0)[0]:.3f}, PIC/PIC0={pic/0.057:.3f})")
-        assert abs(br - pic) < 0.004  # within Karavola+2026's +-0.004 uncertainty!
-    print("  Zhang+2023 (3D, b_g=0.1, sigma=3, 10, 30):")
-    for sig, pic in [(3.0, 0.040), (10.0, 0.058), (30.0, 0.063)]:
-        br, Rm, _ = beta_rec_3d(sig, 0.1, eta_3d=0.21)
-        print(f"    sigma={sig:4.1f} | PIC={pic:.4f} | Model={br:.4f} (diff={br-pic:+.4f})")
+    print("\n--- 2b. Zero-Parameter Dimensionless b_g-Shape R_max(sigma_h, b_g)/R_max(sigma_h, b_g,ref) Out-of-Sample Tests ---")
+    print("  Test 1: Zenitani, Hesse & Klimas (2009) Table 1 (2D two-fluid, sigma_x=4, exact published R):")
+    r4_0 = R_max_local(4.0, 0.0)[0]
+    for bg, Rz in [(0.0, 0.142), (0.25, 0.126), (0.5, 0.102), (1.0, 0.074), (1.5, 0.055)]:
+        rm = R_max_local(4.0, bg)[0] / r4_0
+        va = np.sqrt(4.0 / (5.0 + 4.0 * bg**2)) / np.sqrt(4.0 / 5.0)
+        print(f"    b_g={bg:4.2f} | Zenitani R/R0={Rz/0.142:.3f} | R_max/R_max0={rm:.3f} | naive vAx/vAx0={va:.3f}")
+    print("  Test 2: Comisso & Jiang (2023) Fig. 1b (2D PIC, sigma_0=16, values read from Fig. 1b):")
+    r16_0 = R_max_local(16.0, 0.125)[0]
+    for bg, Rcj in [(0.125, 0.080), (0.25, 0.075), (0.5, 0.058), (1.0, 0.041), (2.0, 0.023), (4.0, 0.014), (8.0, 0.0072)]:
+        rm = R_max_local(16.0, bg)[0] / r16_0
+        va = np.sqrt((1.0 + 0.125**2) / (1.0 + bg**2))
+        print(f"    b_g={bg:5.3f} | CJ23 Fig1b R/R_ref={Rcj/0.080:.3f} | R_max/R_max_ref={rm:.3f} | naive [1+bg^2]^-1/2={va:.3f}")
 
     # ------------------------------------------------------------------
-    # SECTION 3: Pillar 2B — Macroscopic 3D/2D Exhaust & Flux-Rope Closure
+    # SECTION 3: Exact Parametric Open-Exhaust Theorems & Diag A<->B Map
     # ------------------------------------------------------------------
-    print("\n[3] PILLAR 2B: Macroscopic 3D/2D Plasmoid-Exhaust & Pinched Flux-Rope Closure")
-    print("\n--- 3a. Benchmark vs Sironi, Petropoulou & Giannios (2015) Table 2 (2D open-boundary, sigma=1,10,50) ---")
+    print("\n[3] EXACT PARAMETRIC OPEN-EXHAUST CONSERVATION THEOREMS & DIAGNOSTIC A <-> B MAPPING")
+    print("\n--- 3a. Exact Elliptical Flux-Surface Virial Identity: <Bx^2>/<By^2> == e^2 for any A_z(x^2/e^2 + y^2) ---")
+    for e_val in [1.0, 1.5, 2.5, 4.0]:
+        # Test with non-quadratic profile A_z(u) = exp(-u) * (1 + 0.3*u) over u <= 1:
+        # Bx = 2*y*A'(u), By = -(2*x/e^2)*A'(u)
+        def Ap(u):
+            return np.exp(-u) * (-0.7 - 0.3 * u)
+        def int_bx2(phi, r):
+            u = r * r
+            bx = 2.0 * (r * np.sin(phi)) * Ap(u)
+            return bx * bx * e_val * r
+        def int_by2(phi, r):
+            u = r * r
+            by = -(2.0 * (e_val * r * np.cos(phi)) / (e_val * e_val)) * Ap(u)
+            return by * by * e_val * r
+        ibx, _ = dblquad(int_bx2, 0.0, 1.0, 0.0, 2.0 * np.pi)
+        iby, _ = dblquad(int_by2, 0.0, 1.0, 0.0, 2.0 * np.pi)
+        xi_num = (ibx - iby) / (ibx + iby)
+        xi_ex = (e_val**2 - 1.0) / (e_val**2 + 1.0)
+        assert abs(ibx / iby - e_val**2) < 1e-10 and abs(xi_num - xi_ex) < 1e-10
+        print(f"    e={e_val:3.1f}: <Bx^2>/<By^2> = {ibx/iby:.8f} (exact e^2={e_val**2:.8f}), xi_anis = {xi_num:.8f} (exact {xi_ex:.8f})")
+
+    print("\n--- 3b. Exact Parametric Strong-b_g Conservation Theorem (b_g=20, sigma_h=1000) ---")
+    print("    Exact asymptote: f_pl -> (2/3)*[(1-eta_mom)*f_xy - (1-xi_anis)*(1-f_xy)]")
+    print("    Positivity f_pl > 0 requires xi_anis > 1 - (1-eta_mom)*f_xy/(1-f_xy);")
+    print("    circular flux ropes (xi_anis=0) fail whenever f_xy < 1/(2 - eta_mom).")
+    for fxy_t, em_t, xi_t, desc in [
+        (0.55, 0.35, 1.0, "Slab / strongly elongated (xi=1)"),
+        (0.55, 0.35, 0.5, "Moderate elongation (xi=0.5, e=1.73)"),
+        (0.55, 0.35, 0.3846, "Constant e=1.5 (xi=5/13=0.3846)"),
+        (0.55, 0.99, 1.0, "Near-Petschek coherent jet (eta_mom=0.99, xi=1)"),
+    ]:
+        st = solve_open_exhaust_parametric(1000.0, 20.0, fxy_t, em_t, xi_t)
+        fpl_ex = (2.0 / 3.0) * ((1.0 - em_t) * fxy_t - (1.0 - xi_t) * (1.0 - fxy_t))
+        dSg_ex = ((1.0 + 2.0 * em_t) / 3.0) * fxy_t + (2.0 / 3.0) * (1.0 - xi_t) * (1.0 - fxy_t)
+        assert abs(st['f_pl'] - fpl_ex) < 0.003 and abs(st['f_dSg'] - dSg_ex) < 0.003
+        print(f"    {desc:48s}: f_pl={st['f_pl']:.5f} (exact {fpl_ex:.5f}), dSg={st['f_dSg']:.5f} (exact {dSg_ex:.5f})")
+    xi_min = 1.0 - (1.0 - 0.35) * 0.55 / 0.45
+    e_min = np.sqrt((1.0 + xi_min) / (1.0 - xi_min))
+    print(f"    Minimum anisotropy for f_pl>0 at (f_xy=0.55, eta_mom=0.35): xi_min = {xi_min:.4f} (e_min = {e_min:.3f}); xi=0 gives unphysical f_pl = {(2/3)*((1-0.35)*0.55 - 0.45):+.4f}")
+
+    print("\n--- 3c. Exact One-to-One Diagnostic A vs Diagnostic B (Hoshino) Mapping (<g_c>=15, g_cut=400) ---")
+    print(f"{'p_nt':>5} {'kappa':>5} | {'A:th':>5} {'A:eN_T':>6} {'A:eE_T':>6} {'A:eE_E':>6} | {'B:th_k':>6} {'B:eden':>6} {'B:eene':>6} | {'B/A_exc':>7}")
+    for p_nt in [1.9, 2.0, 2.2, 2.5, 2.8, 3.3, 4.0, 5.0]:
+        dA = solve_diagnostic_A(15.0, p_nt, 400.0)
+        dB = solve_diagnostic_B_kappa(15.0, p_nt, 400.0)
+        print(f"{p_nt:5.2f} {dB['kap']:5.2f} | {dA['th']:5.2f} {dA['eta_N_thr']:6.3f} {dA['eta_E_thr']:6.3f} {dA['eta_E_exc']:6.3f} | {dB['th_k']:6.2f} {dB['eps_den']:6.3f} {dB['eps_ene']:6.3f} | {dB['eps_ene']/max(dA['eta_E_exc'],1e-9):7.2f}")
+
+    # ==========================================================================
+    # PART II: CALIBRATED PHENOMENOLOGICAL 3D CLOSURE MODEL
+    # ==========================================================================
+    print("\n" + "#" * 96)
+    print("# PART II: CALIBRATED PHENOMENOLOGICAL 3D CLOSURE MODEL (EXPLICITLY CALIBRATED INPUTS)")
+    print("#" * 96)
+    print(f"  Calibrated inputs:")
+    print(f"    eta_3D    = {ETA_3D_CAL:.4f} (single-anchor calibration on Zhang+2023 sigma=30, b_g=0.1: beta_rec=0.063)")
+    print(f"    f_xy_2D   = 0.5500 (calibrated to Sironi, Petropoulou & Giannios 2015 at b_g=0)")
+    print(f"    eta_mom   = 0.3500 (assumed bulk x-momentum retention; sensitivity [0.25, 0.50])")
+    print(f"    e_0       = 1.5000 (Sironi+2016 at b_g=0; assumed stiffening e^2 = e_0^2*(1+b_g^2))")
+    print(f"    b_g,KS    = 0.5000 (kink stabilization threshold from Werner & Uzdensky 2017)")
+    print(f"    Lam_kink  = 0.7500 (open-exhaust kink-relaxation parameter; sensitivity [0.40, 1.20])")
+    print(f"    P_cap     = pi*beta_z*beta_rec_3D(inf,0) (calibrated constant capture prob fixing p_>(inf,0)=2)")
+
+    print("\n[4] SINGLE-ANCHOR 3D RECONNECTION RATE & OUT-OF-SAMPLE BENCHMARKS")
+    print("  4a. Zhang et al. (2023) (3D open-boundary PIC, b_g=0.1):")
+    for sig, pic in [(3.0, 0.040), (10.0, 0.058), (30.0, 0.063)]:
+        br, Rm, _ = beta_rec_3d_cal(sig, 0.1)
+        role = "[CALIBRATION ANCHOR]" if sig == 30.0 else "[OUT-OF-SAMPLE]"
+        print(f"    sigma={sig:4.1f} | PIC={pic:.4f} | Model={br:.4f} (diff={br-pic:+.4f}) {role}")
+
+    print("  4b. Karavola, Sironi & Petropoulou (2026) Eq. (4) linear fit [OUT-OF-SAMPLE]:")
+    print("      NOTE: Karavola+2026 Eq. (4) is a LINEAR FIT <beta_rec> = (-0.025+-0.009)*b_g + (0.057+-0.004)")
+    print("      over t >= 3 L/c (sigma=10), where +-0.004 is the intercept uncertainty and +-0.009 the slope")
+    print("      uncertainty (NOT individual PIC simulation data points or per-point error bars).")
+    R10_0 = R_max_local(10.0, 0.0)[0]
+    for bg in [0.0, 0.1, 0.3, 0.5, 1.0]:
+        br, Rm, _ = beta_rec_3d_cal(10.0, bg)
+        fit_val = 0.057 - 0.025 * bg
+        fit_sig = np.sqrt(0.004**2 + (0.009 * bg)**2)
+        print(f"    b_g={bg:4.2f} | Karavola Eq.4 fit={fit_val:.4f} (+-{fit_sig:.4f}) | Model={br:.4f} (diff={br-fit_val:+.4f}) | Rm/Rm0={Rm/R10_0:.3f}")
+
+    print("\n[5] CALIBRATED MACROSCOPIC 2D/3D EXHAUST BENCHMARKS (NO AD-HOC 1.3 FACTOR)")
+    print("\n--- 5a. Benchmark vs Sironi, Petropoulou & Giannios (2015) Table 2 (2D, sigma=1, 10, 50) ---")
+    print("    Reports model f_rec vs SPG15 PIC f_rec (and vs SPG15's own compression-free fit), plus UNWEIGHTED")
+    print("    model eq_unw = u_e/(u_e+u_B) contrasted with SPG15's U_e-weighted <U_e/(U_e+U_B)> (no 1.3 multiplier).")
     spg_tab2 = {
         1.0:  [(0.0, 0.26, 0.75), (0.1, 0.25, 0.70), (0.3, 0.21, 0.57), (0.6, 0.15, 0.36), (1.0, 0.11, 0.22), (3.0, 0.03, 0.04)],
         10.0: [(0.0, 0.52, 0.72), (0.1, 0.48, 0.66), (0.3, 0.36, 0.52), (0.6, 0.24, 0.35), (1.0, 0.13, 0.22), (3.0, 0.03, 0.04)],
@@ -841,104 +953,66 @@ def main():
     for sig, rows in spg_tab2.items():
         print(f"  sigma = {sig:4.1f}:")
         for bg, spg_f, spg_eq in rows:
-            st = solve_elliptical_3x3(sig, bg, is_3d=False, eta_mom=0.35, e0=1.5)
+            st = solve_calibrated_3d_exhaust(sig, bg, is_3d=False)
             f_rec = st['f_pl'] * sig / (sig * (1.0 + bg**2) + 2.0)
-            eq_w = 1.3 * st['eq_unw']
-            print(f"    bg={bg:3.1f} | G={st['G_out']:.3f} r={st['r_comp']:.2f} dSg={st['f_dSg']:+.3f} f_pl={st['f_pl']:.3f} | SPG_f={spg_f:.2f} Mod_f={f_rec:.3f} | SPG_eq={spg_eq:.2f} Mod_eq={eq_w:.3f}")
+            f_spg0 = 0.55 * sig / (sig * (1.0 + bg**2) + 2.0)
+            print(f"    bg={bg:3.1f} | G={st['G_out']:.3f} r={st['r_comp']:.2f} dSg={st['f_dSg']:+.3f} f_pl={st['f_pl']:.3f} | PIC_f={spg_f:.2f} Mod_f={f_rec:.3f} (SPG0={f_spg0:.3f}) | PIC_eq(w)={spg_eq:.2f} Mod_eq(unw)={st['eq_unw']:.3f} (ratio={spg_eq/st['eq_unw']:.2f})")
 
-    print("\n--- 3b. Benchmark vs Werner & Uzdensky (2017) Table 1 (Periodic Box Pinched Flux Rope, sigma_h=25) ---")
+    print("\n--- 5b. Closed-Box Bennett Pinch vs Werner & Uzdensky (2017) Table 1 (sigma_h=25; external f_xy & lam) ---")
     wu17_2d = [(0.00, 0.39, 0.00, 0.39), (0.25, 0.34, 0.04, 0.30), (0.50, 0.26, 0.06, 0.20),
                (1.00, 0.15, 0.04, 0.11), (2.00, 0.08, 0.01, 0.08)]
     for bg, fxy, dubz_pic, dke_pic in wu17_2d:
-        lam = min(0.85, fxy / 0.50)
+        lam = min(0.85, 2.0 * fxy)
         dubz, upl, r_c = solve_pinched_box_wu17(bg, fxy, lam)
-        print(f"    bg={bg:4.2f} lam={lam:.2f} | PIC dUBz={dubz_pic:.3f} Pinch={dubz:.3f} | PIC dKE={dke_pic:.3f} Pinch={upl:.3f} | r={r_c:.3f}")
+        print(f"    bg={bg:4.2f} (input f_xy={fxy:.2f}, lam=min(0.85,2*f_xy)={lam:.2f}) | PIC dUBz={dubz_pic:.3f} Pinch={dubz:.3f} | PIC dKE={dke_pic:.3f} Pinch={upl:.3f} | r={r_c:.3f}")
 
-    # Verify exact strong-guide-field analytical asymptote of 3x3 open-exhaust closure:
-    st_sgf = solve_elliptical_3x3(1000.0, 20.0, is_3d=True, eta_mom=0.35)
-    f_pl_asym = (2.0 / 3.0) * (1.0 - 0.35) * 0.55
-    dSg_asym = ((1.0 + 2.0 * 0.35) / 3.0) * 0.55
-    print(f"\n--- 3c. Exact Strong-Guide-Field Open-Exhaust Asymptote (sigma_h=1000, b_g=20, eta_mom=0.35) ---")
-    print(f"    f_pl = {st_sgf['f_pl']:.5f} (exact 2(1-eta_mom)f_xy/3 = {f_pl_asym:.5f})")
-    print(f"    dSg  = {st_sgf['f_dSg']:.5f} (exact (1+2*eta_mom)f_xy/3 = {dSg_asym:.5f})")
-    assert abs(st_sgf['f_pl'] - f_pl_asym) < 0.003 and abs(st_sgf['f_dSg'] - dSg_asym) < 0.003
-
-    # ------------------------------------------------------------------
-    # SECTION 4: Pillar 3A — 3D Spectral Index & Exact 3D Boris Orbits
-    # ------------------------------------------------------------------
-    print("\n[4] PILLAR 3A: Zero-Parameter 3D Spectral Index p_>(sigma_h, b_g) & 3D Boris Orbit Verification")
-    print("\n--- 4a. Zero-Free-Parameter p_> = 1 + R_max(inf,0)/R_max(sigma_h,b_g) vs 4 PIC Datasets ---")
-    print("  Zhang+2023 (3D, b_g=0.1):")
+    print("\n[6] CALIBRATED 3D SPECTRAL INDEX ANSATZ p_> & COUPLED DIAGNOSTICS A/B (BORIS ROUTINE WITHDRAWN)")
+    print("\n--- 6a. Constant-Capture-Probability Ansatz p_> = 1 + R_max(inf,0)/R_max(sigma_h, b_g) vs PIC ---")
+    print("    NOTE: Fixes p_>(inf, 0) = 2 by construction via calibrated capture probability P_cap.")
+    print("  Zhang et al. (2023) (3D, b_g=0.1; sigma=30 sets p->2 anchor):")
     for sig, p_pic in [(3.0, 2.40), (10.0, 2.10), (30.0, 2.00)]:
-        print(f"    sigma={sig:4.1f} | PIC={p_pic:.2f} | Theory={p_high_3d(sig, 0.1):.3f}")
-    print("  Werner & Uzdensky (2017) Table 1 (3D, sigma_h=25):")
+        pth = p_high_3d_ansatz(sig, 0.1)
+        print(f"    sigma={sig:4.1f} | PIC={p_pic:.2f} | Ansatz={pth:.3f} (diff={pth-p_pic:+.2f})")
+    print("  Werner & Uzdensky (2017) Table 1 (3D, sigma_h=25) -- note +0.90 (+3 sigma) DISCREPANCY at b_g=2:")
     for bg, p_pic, err in [(0.0, 2.0, 0.1), (0.25, 2.1, 0.1), (0.5, 2.2, 0.1), (1.0, 2.7, 0.2), (2.0, 3.3, 0.3)]:
-        print(f"    b_g={bg:4.2f} | PIC={p_pic:.2f}+/-{err:.1f} | Theory={p_high_3d(25.0, bg):.3f}")
-    print("  French+2023 (sigma_c=50, sigma_h=30.1) & Comisso+2023 (sigma=50):")
-    for bg, pF, pCJ in [(0.1, 1.88, 2.0), (0.3, 1.91, 2.0), (0.5, 2.18, 2.3), (1.0, 2.69, 3.0), (2.0, np.nan, 4.0)]:
-        print(f"    b_g={bg:4.2f} | F23={pF:4.2f} CJ23~{pCJ:3.1f} | Theory={p_high_3d(30.1, bg):.3f}")
-
-    print("\n--- 4b. Direct 3D Relativistic Boris Lorentz-Force Orbit Sweep (sigma_h=10, N=2000, seed=42) ---")
-    print(f"{'b_g':>5} {'b_rec':>6} | {'f_fast':>7} {'p_MLE':>6} {'p_th':>6} {'diff':>6} | {'g_mean':>6} {'g_99':>6} {'<|cos a|>':>9}")
-    orbit_res = []
-    for bg in [0.0, 0.1, 0.3, 0.5, 1.0, 2.0]:
-        o = run_3d_boris_orbits(bg, sigma_h=10.0, n_part=2000, n_steps=3200, dt=0.18, seed=42)
-        pth = p_high_3d(10.0, bg)
-        orbit_res.append((bg, o, pth))
-        print(f"{bg:5.2f} {o['beta_rec']:6.4f} | {o['f_fast']:7.4f} {o['p_mle']:6.2f} {pth:6.2f} {o['p_mle']-pth:+6.2f} | {o['g_mean']:6.2f} {o['g99']:6.1f} {o['mean_abs_cos_alpha']:9.4f}")
-    # Verify monotonic steepening of p_MLE and rising pitch-angle alignment from b_g=0 -> 1:
-    assert orbit_res[4][1]['p_mle'] > orbit_res[2][1]['p_mle'] > orbit_res[0][1]['p_mle']
-    assert orbit_res[4][1]['mean_abs_cos_alpha'] > orbit_res[0][1]['mean_abs_cos_alpha'] + 0.15
-    assert orbit_res[5][1]['f_fast'] < orbit_res[1][1]['f_fast']
-
-    # ------------------------------------------------------------------
-    # SECTION 5: Pillar 3B — Diagnostics A & B + Complete 3D Master Tables
-    # ------------------------------------------------------------------
-    print("\n[5] PILLAR 3B: Coupled Thermal-Core / Nonthermal-Tail Diagnostics A & B")
-    print("\n--- 5a. Benchmark Diagnostic A vs French et al. (2023) Appendix B (sigma_c=50, theta_0=0.25, sigma_h=30.1) ---")
+        pth = p_high_3d_ansatz(25.0, bg)
+        z = (pth - p_pic) / err
+        flag = "  <-- OVERPREDICTS BY +3.0 sigma!" if abs(z) > 2.0 else ""
+        print(f"    b_g={bg:4.2f} | PIC={p_pic:.2f}+/-{err:.1f} | Ansatz={pth:.3f} (diff={pth-p_pic:+.2f}, {z:+.1f} sigma){flag}")
+    print("  French et al. (2023) Appendix B (2D, sigma_c=50, theta_0=0.25 -> exact sigma_h=29.11, l_x=407.3):")
+    h0_f23 = synge_h(0.25)
+    sig_h_f23 = 50.0 / h0_f23
+    print(f"    (Exact h_0(0.25) = {h0_f23:.4f} => sigma_h = {sig_h_f23:.2f})")
     french_bench = [
         (0.1, 1.88,  9.0, 739.0, 0.35, 0.90),
         (0.3, 1.91,  7.7, 494.0, 0.35, 0.90),
         (0.5, 2.18,  9.8, 435.0, 0.27, 0.80),
         (1.0, 2.69, 14.5, 251.0, 0.15, 0.60),
     ]
-    print(f"{'b_g':>4} | {'<g_c>':>6} {'p_th':>5} {'p_F':>5} | {'ginj_M':>6} {'ginj_F':>6} {'th_th':>5} | {'eN_thr':>6} {'eN_F':>5} | {'eE_thr':>6} {'eE_exc':>6} {'eE_F':>5} | {'B:e_ene':>7}")
+    print(f"    {'b_g':>4} | {'<g_c>':>6} {'p_ans':>5} {'p_F':>5} | {'ginj_M':>6} {'ginj_F':>6} {'th_th':>5} | {'eN_thr':>6} {'eN_F':>5} | {'eE_thr':>6} {'eE_exc':>6} {'eE_F':>5} | {'B:e_ene':>7}")
     for bg, pF, ginjF, gcutF, eNF, eEF in french_bench:
-        mac = solve_elliptical_3x3(30.1, bg, theta_0=0.25, is_3d=False)
-        p_th = p_high_3d(30.1, bg)
+        mac = solve_calibrated_3d_exhaust(sig_h_f23, bg, theta_0=0.25, is_3d=False)
+        p_th = p_high_3d_ansatz(sig_h_f23, bg)
         dA = solve_diagnostic_A(mac['g_com'], p_th, gcutF)
         dB = solve_diagnostic_B_kappa(mac['g_com'], p_th, gcutF)
-        print(f"{bg:4.1f} | {mac['g_com']:6.2f} {p_th:5.2f} {pF:5.2f} | {dA['g_inj']:6.2f} {ginjF:6.2f} {dA['th']:5.2f} | {dA['eta_N_thr']:6.3f} {eNF:5.2f} | {dA['eta_E_thr']:6.3f} {dA['eta_E_exc']:6.3f} {eEF:5.2f} | {dB['eps_ene']:7.3f}")
+        print(f"    {bg:4.1f} | {mac['g_com']:6.2f} {p_th:5.2f} {pF:5.2f} | {dA['g_inj']:6.2f} {ginjF:6.2f} {dA['th']:5.2f} | {dA['eta_N_thr']:6.3f} {eNF:5.2f} | {dA['eta_E_thr']:6.3f} {dA['eta_E_exc']:6.3f} {eEF:5.2f} | {dB['eps_ene']:7.3f}")
 
-    print("\n--- 5b. Quantitative Diagnostic A vs Diagnostic B (Hoshino 2023/2024) Mapping (<g_c>=15, g_cut=400) ---")
-    print(f"{'p_nt':>5} {'kappa':>5} | {'A:th':>5} {'A:eN_T':>6} {'A:eE_T':>6} {'A:eE_E':>6} | {'B:th_k':>6} {'B:eden':>6} {'B:eene':>6} | {'B/A_exc':>7}")
-    for p_nt in [1.9, 2.0, 2.2, 2.5, 2.8, 3.3, 4.0, 5.0]:
-        dA = solve_diagnostic_A(15.0, p_nt, 400.0)
-        dB = solve_diagnostic_B_kappa(15.0, p_nt, 400.0)
-        print(f"{p_nt:5.2f} {dB['kap']:5.2f} | {dA['th']:5.2f} {dA['eta_N_thr']:6.3f} {dA['eta_E_thr']:6.3f} {dA['eta_E_exc']:6.3f} | {dB['th_k']:6.2f} {dB['eps_den']:6.3f} {dB['eps_ene']:6.3f} | {dB['eps_ene']/max(dA['eta_E_exc'],1e-9):7.2f}")
-
-    # ------------------------------------------------------------------
-    # SECTION 6: COMPLETE 3D MASTER PREDICTION TABLE (Cold Upstream, L/r_L0 = 300)
-    # ------------------------------------------------------------------
-    print("\n[6] COMPLETE 3D MASTER PREDICTION TABLE (Cold Upstream theta_0=0, L/r_L0=300, eta_cut=1.0)")
+    print("\n--- 6b. Calibrated 3D Prediction Tables (Cold Upstream theta_0=0, L/r_L0=300, eta_3D=0.2202) ---")
     print("    All flux fractions are of incoming reversing-field Poynting flux S_B0 = beta_rec*(B0^2/4pi)*c*L.")
     print("    Exact sum identity: f_Sperp + f_dSg + f_blk + f_th + f_nt == 1.0000 (verified to <1e-12).")
-    print("    Released-plasma split (~f_blk, ~f_th, ~f_nt) sums identically to 1.0000.")
+    print("    CAUTION at b_g=2.0: p_> from const-cap ansatz (4.19-4.22) exceeds WU17 PIC (3.3+-0.3); see Sec. 7c.")
     L_over_rL0 = 300.0
     for sig in [1.0, 3.0, 10.0, 30.0, 100.0]:
-        print(f"\n=== 3D Pair Reconnection: sigma_h = {sig:5.1f} (theta_0 = 0, L/r_L0 = {L_over_rL0:.0f}) ===")
+        print(f"\n=== Calibrated 3D Closure: sigma_h = {sig:5.1f} (theta_0 = 0, L/r_L0 = {L_over_rL0:.0f}) ===")
         print(f"{'b_g':>4} {'b_rec':>6} {'d/L':>6} | {'G_jet':>5} {'G_hr':>5} {'G_bk':>5} {'r_c':>4} | {'f_Sp':>5} {'f_dSg':>5} {'f_bk':>5} {'f_thA':>5} {'f_ntA':>5} | {'~bk':>5} {'~thA':>5} {'~ntA':>5} | {'p_>':>5} {'g_inj':>6} {'g_cut':>7} {'B:nt':>5}")
         for bg in [0.0, 0.1, 0.3, 0.5, 1.0, 2.0]:
-            m = solve_elliptical_3x3(sig, bg, theta_0=0.0, is_3d=True)
-            p_hi = p_high_3d(sig, bg)
-            # Reconnection-rate-coupled cutoff: g_cut = g_com + beta_rec * (L/r_L0) * sig
+            m = solve_calibrated_3d_exhaust(sig, bg, theta_0=0.0, is_3d=True)
+            p_hi = p_high_3d_ansatz(sig, bg)
             g_cut = m['g_com'] + m['beta_rec'] * L_over_rL0 * sig
             dA = solve_diagnostic_A(m['g_com'], p_hi, g_cut)
             dB = solve_diagnostic_B_kappa(m['g_com'], p_hi, g_cut)
-            # Split comoving internal enthalpy flux f_int_cov using Diagnostic A (threshold split):
             f_ntA = m['f_int_cov'] * dA['eta_E_thr']
             f_thA = m['f_int_cov'] * (1.0 - dA['eta_E_thr'])
-            # Released-plasma fractions (dividing by f_pl = f_bulk_cov + f_int_cov):
             tbk = m['f_bulk_cov'] / m['f_pl']
             tthA = f_thA / m['f_pl']
             tntA = f_ntA / m['f_pl']
@@ -947,13 +1021,13 @@ def main():
             print(f"{bg:4.1f} {m['beta_rec']:6.4f} {m['delta_ex_L']:6.4f} | {m['G_jet']:5.2f} {m['G_hier']:5.2f} {m['G_out']:5.2f} {m['r_comp']:4.2f} | {m['f_Sperp']:5.3f} {m['f_dSg']:5.3f} {m['f_bulk_cov']:5.3f} {f_thA:5.3f} {f_ntA:5.3f} | {tbk:5.3f} {tthA:5.3f} {tntA:5.3f} | {p_hi:5.2f} {dA['g_inj']:6.2f} {g_cut:7.1f} {dB['eps_ene']:5.3f}")
 
     # ------------------------------------------------------------------
-    # SECTION 7: Sensitivity Analysis (L/r_L0, eta_mom, lam_kink, theta_0)
+    # SECTION 7: Sensitivity & Uncertainty Analysis
     # ------------------------------------------------------------------
-    print("\n[7] SENSITIVITY & CLOSURE UNCERTAINTY ANALYSIS (sigma_h = 30, b_g = 0.0 and 1.0)")
-    print("  7a. System-size dependence L/r_L0 = 100, 300, 1000, 10000 (logarithmic at p~2, invariant at p~2.9):")
+    print("\n[7] SENSITIVITY & CLOSURE UNCERTAINTY ANALYSIS (sigma_h = 30)")
+    print("  7a. System-size dependence L/r_L0 = 100, 300, 1000, 10000:")
     for bg in [0.0, 1.0]:
-        m = solve_elliptical_3x3(30.0, bg, theta_0=0.0, is_3d=True)
-        p_hi = p_high_3d(30.0, bg)
+        m = solve_calibrated_3d_exhaust(30.0, bg, theta_0=0.0, is_3d=True)
+        p_hi = p_high_3d_ansatz(30.0, bg)
         row = []
         for Lr in [100.0, 300.0, 1000.0, 10000.0]:
             gc = m['g_com'] + m['beta_rec'] * Lr * 30.0
@@ -961,26 +1035,38 @@ def main():
             row.append(f"L={Lr:5.0f}: th={dA['th']:.2f}, eE_T={dA['eta_E_thr']:.3f}, eE_E={dA['eta_E_exc']:.3f}")
         print(f"    b_g={bg:.1f} (p={p_hi:.2f}): " + " | ".join(row))
 
-    print("  7b. Closure parameter band: eta_mom in [0.25, 0.50] and lam_kink in [0.4, 1.2] at sigma_h=30:")
-    for bg in [0.0, 0.5, 1.0]:
+    print("  7b. Closure parameter band: eta_mom in [0.25, 0.50], lam_kink in [0.4, 1.2], and e(b_g) stiffening on/off:")
+    for bg in [0.0, 0.5, 1.0, 2.0]:
         fpls, dSgs, Gs, blks = [], [], [], []
         for em in [0.25, 0.35, 0.50]:
             for lk in [0.40, 0.75, 1.20]:
-                m = solve_elliptical_3x3(30.0, bg, is_3d=True, eta_mom=em, lam_kink=lk)
-                fpls.append(m['f_pl']); dSgs.append(m['f_dSg']); Gs.append(m['G_out']); blks.append(m['f_bulk_of_pl_cov'])
+                for stiff in [True, False]:
+                    m = solve_calibrated_3d_exhaust(30.0, bg, is_3d=True, eta_mom=em, lam_kink=lk, stiffen_e=stiff)
+                    fpls.append(m['f_pl']); dSgs.append(m['f_dSg']); Gs.append(m['G_out']); blks.append(m['f_bulk_of_pl_cov'])
         print(f"    b_g={bg:.1f}: f_pl in [{min(fpls):.3f}, {max(fpls):.3f}], dSg in [{min(dSgs):.3f}, {max(dSgs):.3f}], G_out in [{min(Gs):.3f}, {max(Gs):.3f}], bulk/pl in [{min(blks):.3f}, {max(blks):.3f}]")
 
-    print("  7c. Warm upstream invariance test at fixed sigma_h = 10 (theta_0 = 0, 0.25, 1.0, 10.0; b_g = 0.0, 0.5):")
+    print("  7c. Spectral-index sensitivity at b_g = 2.0 (sigma_h = 30, L/r_L0 = 300):")
+    m2 = solve_calibrated_3d_exhaust(30.0, 2.0, theta_0=0.0, is_3d=True)
+    gc2 = m2['g_com'] + m2['beta_rec'] * 300.0 * 30.0
+    for lbl, p_use in [("Const-cap ansatz (p=4.20)", p_high_3d_ansatz(30.0, 2.0)),
+                       ("WU17 3D PIC     (p=3.30)", 3.30)]:
+        dA = solve_diagnostic_A(m2['g_com'], p_use, gc2)
+        dB = solve_diagnostic_B_kappa(m2['g_com'], p_use, gc2)
+        f_ntA = m2['f_int_cov'] * dA['eta_E_thr']
+        f_thA = m2['f_int_cov'] * (1.0 - dA['eta_E_thr'])
+        print(f"    {lbl}: g_inj={dA['g_inj']:5.2f}, th={dA['th']:.2f}, (~bk,~thA,~ntA)=({m2['f_bulk_cov']/m2['f_pl']:.3f},{f_thA/m2['f_pl']:.3f},{f_ntA/m2['f_pl']:.3f}), A:exc={dA['eta_E_exc']:.3f}, B:nt={dB['eps_ene']:.3f}")
+
+    print("  7d. Warm upstream sigma_h-invariance test at fixed sigma_h = 10 (theta_0 = 0, 0.25, 1.0, 10.0):")
     for bg in [0.0, 0.5]:
         for th0 in [0.0, 0.25, 1.0, 10.0]:
-            m = solve_elliptical_3x3(10.0, bg, theta_0=th0, is_3d=True)
+            m = solve_calibrated_3d_exhaust(10.0, bg, theta_0=th0, is_3d=True)
             h0 = synge_h(th0)
             print(f"    bg={bg:.1f} th0={th0:4.2f} (h0={h0:5.2f}) | G_out={m['G_out']:.3f} r={m['r_comp']:.2f} <g_c>/h0={m['g_com']/h0:.2f} f_pl={m['f_pl']:.3f} dSg={m['f_dSg']:.3f}")
 
     elapsed = time.time() - t0
-    print("\n" + "=" * 92)
+    print("\n" + "=" * 96)
     print(f"ALL ASSERTIONS PASSED. Verification completed in {elapsed:.2f} s.")
-    print("=" * 92)
+    print("=" * 96)
 
 
 if __name__ == '__main__':

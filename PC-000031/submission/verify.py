@@ -5,27 +5,39 @@ Self-contained verification script for PC-000031:
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network access).
 Verifies:
-  1. Theorem 1: Sharp no-bound-orbit / no-massive-atmosphere dichotomy (e*Q >= m*M)
-     across all subextremal and extremal Reissner-Nordstrom (RN) black holes.
-  2. Theorem 2: Exact universal self-similar charged-Vlasov horizon boundary layer,
-     exact Mobius profile & Liouville Raychaudhuri focusing integral int P(Z) dZ = (e+alpha)^2/4,
-     and all-order transverse Aretakis blowup (k=0,1,2) for both m=0 and m=0.5.
-  3. Theorem 3: Exact near-extremal charged photon sphere, universal Lyapunov exponent
-     lambda_Lyap/kappa -> 1, exact travel time, and closed-form transient peak profile.
-  4. Theorem 4: Local C^infinity codimension-1 threshold submanifold in the time-symmetric
-     bouncing-beam Banach space around Kehle-Unger's critical data (2402.10190 Eqs. 3.44-3.45),
-     exact adjoint Frechet derivative, and Implicit Function Theorem tangent slope.
-  5. Full nonlinear 1+1D spherically symmetric Einstein-Maxwell-charged Vlasov PDE solver:
-     (a) Exact ADM mass & charge conservation and 2nd-order convergence (m=0 and m=0.4);
-     (b) Nonlinear charged horizon hair, permanent Raychaudhuri metric jump b_{H+} < 1,
-         resolution convergence (m=0), and massive exterior dispersion with zero atmosphere (m=0.5);
-     (c) Nonlinear subextremal transient peak scaling max_v(4*pi*r*T_rr|_{H+}) ~ dQ^{-1/2};
-     (d) 100% regular-center multi-parameter extremal BH critical collapse (m=0 and m=0.5).
+  1. Theorem 1 (Linear test-particle dichotomy on fixed RN): Sharp no-bound-orbit
+     dichotomy (e*Q >= m*M) across all subextremal and extremal RN exteriors.
+  2. Theorem 2 (Linear test-field charged Vlasov on fixed extremal RN):
+     (a) Exact Mobius/Liouville Raychaudhuri integral int P(Z) dZ = (e+alpha)^2/4;
+     (b) All-order transverse Aretakis blowup (k=0,1,2) at H+ for m=0 and m=0.5;
+     (c) Corrected exact fixed-radius (r > M) exterior tails for N^v, T_rr, N^r,
+         T^{rr}, S — including the reviewer's benchmark (e=2, m=0, ell=1.5M, r=2M,
+         ratios 0.8276 and 1.9197 vs naive boundary-layer extrapolation), massive
+         cases, full ell-integrated check, and r -> M^+ overlap matching.
+  3. Theorem 3 (Linear test-field charged Vlasov on fixed subextremal RN):
+     Near-extremal charged photon sphere, universal lambda_Lyap/kappa -> 1, exact
+     travel-time identity, and direct characteristic verification of the closed-form
+     transient horizon profiles N^v|_{H+}(v) and T_rr|_{H+}(v).
+  4. Theorem 4 (Coupled nonlinear EMV in Kehle-Unger bouncing-beam Banach space):
+     Constraint ODEs (2402.10190 Eqs. 3.69-3.70), exact adjoint Frechet derivative,
+     and Implicit Function Theorem tangent slope for the local C^infty codimension-1
+     threshold submanifold.
+  5. Proposition 5 (Corrected formal autonomous self-similar boundary-layer reduction)
+     & Numerical nonlinear 1+1D spherically symmetric EMV PDE extension:
+     (pre) Verification of corrected transport PDE d_s g + {g, H_ss} = g and exact
+           integrating-factor equation d_X(B A_sc) = B[2(X - q)/M^2 - S], plus
+           vanishing O(eps) saddle-eigenvalue shift with exact null-horizon BC;
+     (a) Exact ADM mass & charge conservation and 2nd-order convergence (m=0, m=0.4);
+     (b) Numerical nonlinear horizon hair, Raychaudhuri jump b_{H+} < 1 (2-resolution
+         convergence for m=0), and massive exterior dispersion (m=0.5);
+     (c) Numerical nonlinear subextremal transient peak scaling max_v T_rr ~ dQ^{-1/2};
+     (d) Numerical 100% regular-center multi-parameter extremal BH critical collapse
+         (m=0 and m=0.5).
 """
 import time
 import numpy as np
 from scipy.integrate import quad, solve_ivp
-from scipy.optimize import brentq, minimize_scalar
+from scipy.optimize import brentq, minimize_scalar, root
 
 
 # =============================================================================
@@ -75,6 +87,19 @@ class SphericalEMVSolver:
 
         self.rf = self.r[:-1]
         self.dr = np.diff(self.rf)
+        self.inv_r_safe = np.zeros(Nr)
+        self.inv_r_safe[1:] = 1.0 / self.rf[1:]
+        self.dinv_r = np.zeros(Nr - 1)
+        self.dinv_r[1:] = 0.5 * (self.inv_r_safe[1:-1] - self.inv_r_safe[2:])
+        if self.cluster_r is not None and self.cluster_strength > 0.0:
+            rr = self.rf
+            u1_p = self.r_scale / (rr + self.r_scale)**2
+            arg = np.clip((rr - self.cluster_r) / self.cluster_width, -300.0, 300.0)
+            sech2 = 1.0 / np.cosh(arg)**2
+            u2_p = (0.5 * sech2 / self.cluster_width) / (1.0 - self._t0)
+            self.ds_dr = (1.0 - self.cluster_strength) * u1_p + self.cluster_strength * u2_p
+        else:
+            self.ds_dr = self.r_scale / (self.rf + self.r_scale)**2
 
     def map_r_to_s(self, r_arr):
         return self.s_of_r_vec(r_arr)
@@ -97,15 +122,10 @@ class SphericalEMVSolver:
         db_p = w_p * pr_p * inv_r_p
         dE_p = 0.5 * w_p * (pr_p + (m_p**2 + (ell_p * inv_r_p)**2) / pr_p)
 
-        Lq = np.zeros(Nr)
-        Lb = np.zeros(Nr)
-        LE = np.zeros(Nr)
-        np.add.at(Lq, i0, w0 * dq_p)
-        np.add.at(Lq, i0 + 1, w1 * dq_p)
-        np.add.at(Lb, i0, w0 * db_p)
-        np.add.at(Lb, i0 + 1, w1 * db_p)
-        np.add.at(LE, i0, w0 * dE_p)
-        np.add.at(LE, i0 + 1, w1 * dE_p)
+        i1 = i0 + 1
+        Lq = np.bincount(i0, weights=w0 * dq_p, minlength=Nr) + np.bincount(i1, weights=w1 * dq_p, minlength=Nr)
+        Lb = np.bincount(i0, weights=w0 * db_p, minlength=Nr) + np.bincount(i1, weights=w1 * db_p, minlength=Nr)
+        LE = np.bincount(i0, weights=w0 * dE_p, minlength=Nr) + np.bincount(i1, weights=w1 * dE_p, minlength=Nr)
 
         q = np.empty(Nr)
         if not integrate_from_inf:
@@ -122,13 +142,10 @@ class SphericalEMVSolver:
 
         # Exact ADM-preserving variable W = m*b + q^2/(2*r):
         # dW/dr = b*2*pi*r^2*(T_rr + S) + (q/r)*(4*pi*r^2*rho_q) + (b - 1)*q^2/(2*r^2)
-        inv_r_safe = np.zeros(Nr)
-        inv_r_safe[1:] = 1.0 / self.rf[1:]
+        inv_r_safe = self.inv_r_safe
         term1 = 0.5 * (b[:-1] * LE[:-1] + b[1:] * LE[1:])
         term2 = 0.5 * ((q[:-1] * inv_r_safe[:-1]) * Lq[:-1] + (q[1:] * inv_r_safe[1:]) * Lq[1:])
-        dinv_r = np.zeros(Nr - 1)
-        dinv_r[1:] = 0.5 * (inv_r_safe[1:-1] - inv_r_safe[2:])
-        term3 = dinv_r * 0.5 * ((b[:-1] - 1.0) * q[:-1]**2 + (b[1:] - 1.0) * q[1:]**2)
+        term3 = self.dinv_r * 0.5 * ((b[:-1] - 1.0) * q[:-1]**2 + (b[1:] - 1.0) * q[1:]**2)
         dW = term1 + term2 + term3
 
         W = np.empty(Nr)
@@ -146,16 +163,7 @@ class SphericalEMVSolver:
         a = np.ones(Nr)
         a[1:] = 1.0 - 2.0 * m[1:] * inv_r_safe[1:]
 
-        if self.cluster_r is not None and self.cluster_strength > 0.0:
-            rr = self.rf
-            u1_p = self.r_scale / (rr + self.r_scale)**2
-            arg = np.clip((rr - self.cluster_r) / self.cluster_width, -300.0, 300.0)
-            sech2 = 1.0 / np.cosh(arg)**2
-            u2_p = (0.5 * sech2 / self.cluster_width) / (1.0 - self._t0)
-            ds_dr = (1.0 - self.cluster_strength) * u1_p + self.cluster_strength * u2_p
-        else:
-            ds_dr = self.r_scale / (self.rf + self.r_scale)**2
-
+        ds_dr = self.ds_dr
         fourpi_r_Trr = (Lb / ds) * ds_dr
         db_dr = b * fourpi_r_Trr
         twopi_r2_TrrS = (LE / ds) * ds_dr
@@ -208,11 +216,11 @@ class SphericalEMVSolver:
 
 
 # =============================================================================
-# CHECK 1: THEOREM 1 (Sharp No-Bound-Orbit / No-Massive-Atmosphere Dichotomy)
+# CHECK 1: THEOREM 1 (Fixed-RN Test-Particle Sharp No-Bound-Orbit Dichotomy)
 # =============================================================================
 def check_theorem1():
     print("=" * 78)
-    print("CHECK 1: THEOREM 1 — SHARP NO-BOUND-ORBIT DICHOTOMY (e*Q >= m*M)")
+    print("CHECK 1: THEOREM 1 — FIXED-RN TEST-PARTICLE NO-BOUND-ORBIT DICHOTOMY")
     print("=" * 78)
     max_id_err = 0.0
     for rho in [0.5, 0.8, 0.95, 0.99, 1.0]:
@@ -245,16 +253,16 @@ def check_theorem1():
                 F_hi = D[m_hi]/L[m_hi] - 2.0*u[m_hi]*(1.0 - rho**2*u[m_hi])
                 assert np.all(F_hi < 0.0)
 
-        # Verify zero local minima for q0*rho >= 1 (except degenerate MP rho=1, q0=1, ell=0)
+        # Verify zero local minima for eQ/(mM) >= 1 (except degenerate MP rho=1, eQ=mM, ell=0)
         for q0_rho in [1.0, 1.01, 1.1, 2.0]:
             for ell_t in [0.0, 0.5, 1.0, 2.0, 8.0, 30.0]:
                 if rho == 1.0 and q0_rho == 1.0 and ell_t == 0.0:
                     continue
                 Vp = q0_rho * u + np.sqrt((1.0 - 2.0*u + (rho*u)**2) * (1.0 + (ell_t*u)**2))
                 mins = np.where((Vp[1:-1] < Vp[:-2]) & (Vp[1:-1] < Vp[2:]))[0]
-                assert len(mins) == 0, f"Unexpected local minimum at rho={rho}, q0*rho={q0_rho}, ell={ell_t}"
+                assert len(mins) == 0, f"Unexpected local minimum at rho={rho}, eQ/(mM)={q0_rho}, ell={ell_t}"
 
-        # Verify bound orbits DO exist for q0*rho = 0.95 < 1
+        # Verify bound orbits DO exist for eQ/(mM) = 0.95 < 1
         found_bound = False
         for ell_t in [2.0, 4.0, 8.0, 16.0]:
             Vp = 0.95 * u + np.sqrt((1.0 - 2.0*u + (rho*u)**2) * (1.0 + (ell_t*u)**2))
@@ -262,26 +270,159 @@ def check_theorem1():
             if len(mins) > 0:
                 found_bound = True
                 break
-        assert found_bound, f"Expected bound orbit at rho={rho}, q0*rho=0.95"
+        assert found_bound, f"Expected bound orbit at rho={rho}, eQ/(mM)=0.95"
 
     print(f"  Exact 3-term convexity identity max rel error vs FD: {max_id_err:.2e} (< 1e-6)")
     assert max_id_err < 1e-6
     print("  Verified F(u) < 0 on [1/(2*rho^2), u_+) and <= 1 sign change (+ -> -) of V_+''(u)")
-    print("  Verified ZERO bound orbits for all q0*rho >= 1 and EXISTENCE for q0*rho = 0.95 < 1")
+    print("  Verified ZERO test-particle bound orbits for eQ >= mM and EXISTENCE for eQ/(mM) = 0.95 < 1")
     print("  [PASS] Theorem 1 verified.")
 
 
 # =============================================================================
-# CHECK 2: THEOREM 2 (Universal Boundary Layer, Raychaudhuri Integral, k=0,1,2)
+# CHECK 2: THEOREM 2 (Linear Test-Field Extremal RN: Layer, Aretakis, Fixed-r Tails)
 # =============================================================================
+def _v_out_exact_ern(M, e_val, m_val, ell_val, r_eval, delta, r0):
+    """Exact advanced time v_out(r_eval; E = e_val - delta, r0) on extremal RN."""
+    def g_tp(x):
+        r = M + x
+        return x * (e_val - np.sqrt(m_val**2 + ell_val**2 / (r * r))) - delta * r
+    x_max = min(r0 - M, r_eval - M)
+    x_star = brentq(g_tp, 0.0, x_max, xtol=1e-15, rtol=1e-14)
+
+    def integ_in(t):
+        x = x_star + t * t
+        r = M + x
+        A = -delta + e_val * x / r
+        mu2 = m_val**2 + ell_val**2 / (r * r)
+        s_mu = np.sqrt(mu2)
+        f1 = (x * (e_val - s_mu) - delta * r) / r
+        f2 = A + (x / r) * s_mu
+        pr_abs = np.sqrt(max(f1 * f2, 0.0))
+        if pr_abs == 0.0:
+            return 0.0
+        pv_in = mu2 / (A + pr_abs)
+        return 2.0 * t * pv_in / pr_abs
+
+    def integ_out(t):
+        x = x_star + t * t
+        r = M + x
+        A = -delta + e_val * x / r
+        mu2 = m_val**2 + ell_val**2 / (r * r)
+        s_mu = np.sqrt(mu2)
+        f1 = (x * (e_val - s_mu) - delta * r) / r
+        f2 = A + (x / r) * s_mu
+        pr_abs = np.sqrt(max(f1 * f2, 0.0))
+        if pr_abs == 0.0:
+            return 0.0
+        pv_out = (A + pr_abs) * (r * r) / (x * x)
+        return 2.0 * t * pv_out / pr_abs
+
+    def integrate_split(fn, t_end):
+        pts = [0.0]
+        cur = np.sqrt(x_star)
+        while cur < t_end:
+            pts.append(cur)
+            cur *= 4.0
+        pts.append(t_end)
+        tot = 0.0
+        for a, b in zip(pts[:-1], pts[1:]):
+            val, _ = quad(fn, a, b, epsabs=1e-9, epsrel=1e-10, limit=200)
+            tot += val
+        return tot
+
+    t_in = np.sqrt(r0 - M - x_star)
+    t_out = np.sqrt(r_eval - M - x_star)
+    return integrate_split(integ_in, t_in) + integrate_split(integ_out, t_out)
+
+
+def _eval_fixed_r_slice(M, e_val, m_val, ell_val, r_eval, v, r_lo=2.5, r_hi=3.5):
+    """Exact phase-space moment evaluation at fixed (v, r_eval, ell_val) via exact characteristics."""
+    alpha = np.sqrt(e_val**2 - m_val**2 - (ell_val / M)**2)
+    a_r = np.sqrt(e_val**2 - m_val**2 - (ell_val / r_eval)**2)
+    E_lo, E_hi = e_val - 0.5, e_val + 0.5
+
+    r0_grid = np.linspace(r_lo, r_hi, 2001)
+    D0 = (1.0 - M / r0_grid)**2
+    A0 = e_val - e_val * M / r0_grid
+    mu0 = m_val**2 + ell_val**2 / r0_grid**2
+    sq0 = np.sqrt(A0**2 - D0 * mu0)
+    pr0_in = mu0 / (A0 + sq0)
+    F0 = float(np.trapezoid((np.sin(np.pi * (r0_grid - r_lo) / (r_hi - r_lo))**4) * (pr0_in / sq0), r0_grid))
+
+    delta_est = 2.0 * M * alpha / v
+    def solve_delta(r0):
+        d_lo = delta_est * 0.5
+        while _v_out_exact_ern(M, e_val, m_val, ell_val, r_eval, d_lo, r0) < v:
+            d_lo *= 0.5
+        d_hi = delta_est * 1.5
+        while _v_out_exact_ern(M, e_val, m_val, ell_val, r_eval, d_hi, r0) > v:
+            d_hi *= 1.5
+        return brentq(lambda d: _v_out_exact_ern(M, e_val, m_val, ell_val, r_eval, d, r0) - v,
+                      d_lo, d_hi, xtol=1e-15, rtol=1e-13)
+
+    d_a = solve_delta(r_lo)
+    d_b = solve_delta(r_hi)
+    D_ev = (1.0 - M / r_eval)**2
+    mu2_ev = m_val**2 + ell_val**2 / r_eval**2
+
+    def pr_of_d(d):
+        E = e_val - d
+        A = E - e_val * M / r_eval
+        return (A + np.sqrt(A * A - D_ev * mu2_ev)) / D_ev
+
+    pr_1, pr_2 = pr_of_d(max(d_a, d_b)), pr_of_d(min(d_a, d_b))
+    prs = np.linspace(pr_1, pr_2, 33)
+    f_vals = np.zeros_like(prs)
+    pr_abs_vals = np.zeros_like(prs)
+    for j, pr in enumerate(prs):
+        E = 0.5 * D_ev * pr + 0.5 * mu2_ev / pr + e_val * M / r_eval
+        A_ev = E - e_val * M / r_eval
+        pr_abs_vals[j] = np.sqrt(max(A_ev * A_ev - D_ev * mu2_ev, 0.0))
+        if j == 0 or j == len(prs) - 1:
+            continue
+        d = e_val - E
+        v_lo = _v_out_exact_ern(M, e_val, m_val, ell_val, r_eval, d, r_lo)
+        v_hi = _v_out_exact_ern(M, e_val, m_val, ell_val, r_eval, d, r_hi)
+        if (v_lo - v) * (v_hi - v) <= 0.0:
+            r0_j = brentq(lambda rr0: _v_out_exact_ern(M, e_val, m_val, ell_val, r_eval, d, rr0) - v,
+                          r_lo, r_hi, xtol=1e-13, rtol=1e-13)
+            f_vals[j] = (np.sin(np.pi * (r0_j - r_lo) / (r_hi - r_lo))**4) * (np.sin(np.pi * (E - E_lo) / (E_hi - E_lo))**4)
+
+    # Exact slice values (multiply by 2*pi*ell d(ell) to get full moments)
+    I_Nv = float(np.trapezoid(f_vals, prs) / r_eval**2)
+    I_Trr = float(np.trapezoid(prs * f_vals, prs) / r_eval**2)
+    I_Nr = float(np.trapezoid((pr_abs_vals / prs) * f_vals, prs) / r_eval**2)
+    I_Trrup = float(np.trapezoid((pr_abs_vals**2 / prs) * f_vals, prs) / r_eval**2)
+    I_S = float(np.trapezoid((mu2_ev / prs) * f_vals, prs) / r_eval**2)
+
+    # Corrected fixed-r asymptotic formulas (divided by 2*pi*ell)
+    P_Nv = 2.0 * M / ((r_eval - M)**2 * v**2) * (alpha * (e_val + a_r) / a_r) * F0
+    P_Trr = 2.0 * M * r_eval / ((r_eval - M)**3 * v**2) * (alpha * (e_val + a_r)**2 / a_r) * F0
+    P_Nr = 2.0 * M / (r_eval**2 * v**2) * alpha * F0
+    P_Trrup = 2.0 * M * (r_eval - M) / (r_eval**3 * v**2) * alpha * a_r * F0
+    P_S = 2.0 * M / (r_eval * (r_eval - M) * v**2) * (alpha * mu2_ev / a_r) * F0
+
+    # Previous (incorrect boundary-layer extrapolation) formulas
+    O_Nv = 2.0 * M / ((r_eval - M)**2 * v**2) * (e_val + alpha) * F0
+    O_Trr = 2.0 * M**2 / ((r_eval - M)**3 * v**2) * (e_val + alpha)**2 * F0
+
+    return {
+        'alpha': alpha, 'a_r': a_r, 'F0': F0,
+        'num': (I_Nv, I_Trr, I_Nr, I_Trrup, I_S),
+        'new': (P_Nv, P_Trr, P_Nr, P_Trrup, P_S),
+        'old': (O_Nv, O_Trr),
+    }
+
+
 def check_theorem2():
     print("\n" + "=" * 78)
-    print("CHECK 2: THEOREM 2 — SELF-SIMILAR BOUNDARY LAYER & ALL-ORDER ARETAKIS BLOWUP")
+    print("CHECK 2: THEOREM 2 — LINEAR EXTREMAL RN LAYER, ARETAKIS & FIXED-r TAILS")
     print("=" * 78)
     M = 1.0
 
-    # 2a. Verify exact Mobius/Liouville integral int_{-2M*alpha}^{M(e-alpha)} P(Z) dZ = (e+alpha)^2/4
-    max_int_err = 0.0
+    # 2a. Exact Mobius/Liouville integral int_{-2M*alpha}^{M(e-alpha)} P(Z) dZ = (e+alpha)^2/4
+    print("  [2a] Exact Mobius/Liouville focusing integral:")
     for (e_val, m_val, ell_val) in [(2.0, 0.0, 1.0), (2.0, 0.0, 0.5), (3.0, 0.0, 1.0), (2.0, 0.5, 1.0)]:
         alpha = np.sqrt(e_val**2 - m_val**2 - (ell_val / M)**2)
         mu_eff = np.sqrt(m_val**2 + (ell_val / M)**2)
@@ -314,11 +455,11 @@ def check_theorem2():
         tot = i_in + i_out
         exact = 0.25 * (e_val + alpha)**2
         err = abs(tot - exact) / exact
-        max_int_err = max(max_int_err, err)
-        print(f"  (e={e_val:.1f}, m={m_val:.1f}, ell={ell_val:.1f}): int P(Z)dZ = {tot:.8f} vs (e+alpha)^2/4 = {exact:.8f} (rel err {err:.2e})")
+        print(f"    (e={e_val:.1f}, m={m_val:.1f}, ell={ell_val:.1f}): int P(Z)dZ = {tot:.8f} vs (e+alpha)^2/4 = {exact:.8f} (rel err {err:.2e})")
         assert err < 1e-7
 
-    # 2b. Verify all-order transverse derivatives k=0, 1, 2 at H+ via exact characteristics (m=0 and m=0.5)
+    # 2b. All-order transverse derivatives k=0, 1, 2 at H+ via exact characteristics (m=0 and m=0.5)
+    print("  [2b] All-order transverse Aretakis blowup at H+ (v=1200):")
     e_val, ell_val = 2.0, 1.0
     for m_val in [0.0, 0.5]:
         alpha = np.sqrt(e_val**2 - m_val**2 - ell_val**2 / M**2)
@@ -396,18 +537,75 @@ def check_theorem2():
         r0_0, r0_1 = I0s[0] / A0_pred, (I1s[0] / v) / A1_pred
         r1_0, r1_1 = d1_I0 / (-2.0 * A0_pred * s), d1_I1 / (-3.0 * A1_pred * v * s)
         r2_0, r2_1 = d2_I0 / (6.0 * A0_pred * s**2), d2_I1 / (12.0 * A1_pred * v * s**2)
-        print(f"  Transverse Aretakis at v={v:.0f} (m={m_val}):")
-        print(f"    k=0 ratios: N^v={r0_0:.6f}, T_rr/v={r0_1:.6f}")
-        print(f"    k=1 ratios: d_r N^v={r1_0:.6f}, d_r T_rr={r1_1:.6f}")
-        print(f"    k=2 ratios: d_r^2 N^v={r2_0:.6f}, d_r^2 T_rr={r2_1:.6f}")
+        print(f"    m={m_val}: k=0 (N^v={r0_0:.6f}, T_rr/v={r0_1:.6f}), k=1 ({r1_0:.6f}, {r1_1:.6f}), k=2 ({r2_0:.6f}, {r2_1:.6f})")
         for rr in (r0_0, r0_1, r1_0, r1_1, r2_0, r2_1):
             assert abs(rr - 1.0) < 0.005
 
+    # 2c. Exact fixed-radius (r > M) exterior tails (Addresses Reviewer Request 1!)
+    print("  [2c] Corrected fixed-radius (r > M) exterior tails (N^v, T_rr, N^r, T^rr, S):")
+    # Reviewer benchmark: e=2, m=0, ell=1.5M, r=2M
+    bench_cases = [
+        (2.0, 0.0, 1.5, 2.0, [1000.0, 10000.0, 100000.0]),
+        (2.0, 0.0, 1.0, 2.0, [10000.0, 100000.0]),
+        (2.0, 0.5, 1.2, 1.5, [10000.0, 100000.0]),
+        (2.0, 0.5, 1.2, 4.0, [10000.0, 100000.0]),
+    ]
+    for (ev, mv, lv, rv, vs) in bench_cases:
+        alpha = np.sqrt(ev**2 - mv**2 - (lv / M)**2)
+        a_r = np.sqrt(ev**2 - mv**2 - (lv / rv)**2)
+        rN_th = (alpha * (ev + a_r) / a_r) / (ev + alpha)
+        rT_th = (rv / M) * (alpha * (ev + a_r)**2 / a_r) / ((ev + alpha)**2)
+        print(f"    Case (e={ev}, m={mv}, ell={lv}M, r={rv}M): alpha={alpha:.6f}, a(r)={a_r:.6f}, new/old: N^v={rN_th:.6f}, T_rr={rT_th:.6f}")
+        for vv in vs:
+            out = _eval_fixed_r_slice(M, ev, mv, lv, rv, vv)
+            I_Nv, I_Trr, I_Nr, I_Trrup, I_S = out['num']
+            P_Nv, P_Trr, P_Nr, P_Trrup, P_S = out['new']
+            O_Nv, O_Trr = out['old']
+            print(f"      v={vv:7.0f}: N^v/new={I_Nv/P_Nv:.6f} (vs old={I_Nv/O_Nv:.6f}), "
+                  f"T_rr/new={I_Trr/P_Trr:.6f} (vs old={I_Trr/O_Trr:.6f}), "
+                  f"N^r/new={I_Nr/P_Nr:.6f}, T^rr/new={I_Trrup/P_Trrup:.6f}, S/new={I_S/P_S:.6f}")
+            if vv >= 100000.0:
+                for num_v, pred_v in zip(out['num'], out['new']):
+                    assert abs(num_v / pred_v - 1.0) < 0.002
+
+    # Full ell-integrated check over ell in [0.2M, 1.8M] at e=2, m=0, r=2M, v=20000
+    ells = np.linspace(0.2, 1.8, 13)
+    w_ell = np.sin(np.pi * (ells - 0.2) / 1.6)**2
+    ev, mv, rv, vv = 2.0, 0.0, 2.0, 20000.0
+    num_Nv_arr, new_Nv_arr, old_Nv_arr = [], [], []
+    num_T_arr, new_T_arr, old_T_arr = [], [], []
+    for lv, wl in zip(ells, w_ell):
+        out = _eval_fixed_r_slice(M, ev, mv, lv, rv, vv)
+        fac = 2.0 * np.pi * lv * wl
+        num_Nv_arr.append(fac * out['num'][0]); new_Nv_arr.append(fac * out['new'][0]); old_Nv_arr.append(fac * out['old'][0])
+        num_T_arr.append(fac * out['num'][1]); new_T_arr.append(fac * out['new'][1]); old_T_arr.append(fac * out['old'][1])
+    Nv_num = float(np.trapezoid(num_Nv_arr, ells))
+    Nv_new = float(np.trapezoid(new_Nv_arr, ells))
+    Nv_old = float(np.trapezoid(old_Nv_arr, ells))
+    T_num = float(np.trapezoid(num_T_arr, ells))
+    T_new = float(np.trapezoid(new_T_arr, ells))
+    T_old = float(np.trapezoid(old_T_arr, ells))
+    print(f"    Full ell-integral [0.2M,1.8M] (e=2, m=0, r=2M, v=20000): "
+          f"N^v/new={Nv_num/Nv_new:.6f} (vs old={Nv_num/Nv_old:.6f}), "
+          f"T_rr/new={T_num/T_new:.6f} (vs old={T_num/T_old:.6f})")
+    assert abs(Nv_num / Nv_new - 1.0) < 0.005 and abs(T_num / T_new - 1.0) < 0.005
+
+    # Overlap matching as r -> M^+ (1/v << r - M << M)
+    ev, mv, lv = 2.0, 0.0, 1.5
+    alpha = np.sqrt(ev**2 - mv**2 - (lv / M)**2)
+    for dr_ov in [0.01, 0.001]:
+        r_ov = M + dr_ov
+        a_ov = np.sqrt(ev**2 - mv**2 - (lv / r_ov)**2)
+        rat_N = (alpha * (ev + a_ov) / a_ov) / (ev + alpha)
+        rat_T = (r_ov / M) * (alpha * (ev + a_ov)**2 / a_ov) / ((ev + alpha)**2)
+        print(f"    Overlap matching r-M={dr_ov:.3f}M: fixed-r / boundary-layer -> N^v={rat_N:.6f}, T_rr={rat_T:.6f}")
+        if dr_ov == 0.001:
+            assert abs(rat_N - 1.0) < 0.002 and abs(rat_T - 1.0) < 0.002
     print("  [PASS] Theorem 2 verified.")
 
 
 # =============================================================================
-# CHECK 3: THEOREM 3 (Near-Extremal Charged Photon Sphere, Lyap & Transient)
+# CHECK 3: THEOREM 3 (Fixed Subextremal RN Photon Sphere, Lyap & Transient)
 # =============================================================================
 def check_theorem3():
     print("\n" + "=" * 78)
@@ -445,14 +643,12 @@ def check_theorem3():
                 print(f"    dQ={dQ:.0e}: kappa={kappa:.6f}, (r_ph-r_+)/pred={r_ratio:.6f}, (E_ph-eQ/r_+)/pred={E_ratio:.6f}, lam/kappa={l_ratio:.6f}")
         assert abs(r_ratio - 1.0) < 0.01 and abs(E_ratio - 1.0) < 0.01 and abs(l_ratio - 1.0) < 0.01
 
-    # Verify exact near-horizon travel-time formula kappa*v_hit = ln(Delta E / (Delta E - kappa*M*(e-alpha)))
+    # Exact near-horizon travel-time formula kappa*v_hit = ln(s / (s - 1))
     m_val = 0.0
     alpha = np.sqrt(e_val**2 - (ell_val / M)**2)
     mu2 = ell_val**2 / M**2
     max_tt_err = 0.0
     for s_val in [1.2, 2.0, 5.0]:
-        # Dimensionless integral: I(s) = int_0^inf [mu^2 / ((s*(e-alpha) + e*y + R)*R)] dy,
-        # where R = sqrt((s*(e-alpha) + e*y)^2 - mu^2*(2*y + y^2)), exact = ln(s / (s - 1))!
         def integ(y):
             A = s_val * (e_val - alpha) + e_val * y
             R = np.sqrt(A**2 - mu2 * (2.0*y + y**2))
@@ -462,6 +658,84 @@ def check_theorem3():
         max_tt_err = max(max_tt_err, abs(val - exact))
     print(f"  Exact near-horizon travel-time identity max error: {max_tt_err:.2e} (< 1e-12)")
     assert max_tt_err < 1e-12
+
+    # Direct exact-characteristic verification of transient horizon profiles at dQ = 1e-5
+    dQ = 1e-5
+    Q = M * (1.0 - dQ)
+    rp = M + np.sqrt(M**2 - Q**2)
+    rm = M - np.sqrt(M**2 - Q**2)
+    kappa = (rp - rm) / (2.0 * rp**2)
+    E_hor = e_val * Q / rp
+    r_lo, r_hi = 2.0, 3.0
+    E_lo, E_hi = e_val - 0.5, e_val + 0.5
+    r0_grid = np.linspace(r_lo, r_hi, 2001)
+    D0 = (r0_grid - rp) * (r0_grid - rm) / r0_grid**2
+    A0 = E_hor - e_val * Q / r0_grid
+    mu0 = ell_val**2 / r0_grid**2
+    sq0 = np.sqrt(A0**2 - D0 * mu0)
+    pr0_in = mu0 / (A0 + sq0)
+    F0 = float(np.trapezoid((np.sin(np.pi * (r0_grid - r_lo))**4) * (pr0_in / sq0), r0_grid))
+    I0_inf = ((e_val + alpha) / (2.0 * M**3)) * F0
+    I1_c = ((e_val + alpha)**2 / (4.0 * M**4)) * F0
+
+    def v_hit_sub(dE, r0):
+        # Exact ingoing travel time from r0 to r_+ with E = E_hor + dE
+        E = E_hor + dE
+        def integ_x(x):
+            r = rp + x
+            D = x * (x + rp - rm) / (r * r)
+            A = dE + e_val * Q * x / (rp * r)
+            mu2_r = ell_val**2 / (r * r)
+            rad = np.sqrt(A * A - D * mu2_r)
+            return mu2_r / ((A + rad) * rad)
+        pts = [0.0]
+        cur = kappa * M**2
+        while cur < (r0 - rp):
+            pts.append(cur)
+            cur *= 4.0
+        pts.append(r0 - rp)
+        tot = 0.0
+        for a, b in zip(pts[:-1], pts[1:]):
+            val, _ = quad(integ_x, a, b, epsabs=1e-9, epsrel=1e-10, limit=200)
+            tot += val
+        return tot
+
+    print(f"  Direct exact-characteristic transient profiles at dQ={dQ:.0e} (kappa={kappa:.6f}):")
+    for kv_target in [0.4, np.log(2.0), 1.5]:
+        v_t = kv_target / kappa
+        dE_est = kappa * M * (e_val - alpha) / (1.0 - np.exp(-kv_target))
+        dE_min_ph = kappa * M * (e_val - alpha) * 1.0001
+        def solve_dE(r0):
+            # v_hit decreases with dE
+            hi = dE_est * 1.5
+            while v_hit_sub(hi, r0) > v_t:
+                hi *= 1.5
+            lo = max(dE_min_ph, dE_est * 0.6)
+            while v_hit_sub(lo, r0) < v_t:
+                lo = 0.5 * (lo + dE_min_ph)
+            return brentq(lambda dE: v_hit_sub(dE, r0) - v_t, lo, hi, xtol=1e-14, rtol=1e-13)
+        dE_a, dE_b = solve_dE(r_lo), solve_dE(r_hi)
+        mu2_rp = ell_val**2 / rp**2
+        pr_1, pr_2 = mu2_rp / (2.0 * max(dE_a, dE_b)), mu2_rp / (2.0 * min(dE_a, dE_b))
+        prs = np.linspace(pr_1, pr_2, 41)
+        fv = np.zeros_like(prs)
+        for j, pr in enumerate(prs):
+            if j == 0 or j == len(prs) - 1:
+                continue
+            dE = mu2_rp / (2.0 * pr)
+            E = E_hor + dE
+            v1 = v_hit_sub(dE, r_lo)
+            v2 = v_hit_sub(dE, r_hi)
+            if (v1 - v_t) * (v2 - v_t) <= 0.0:
+                r0_j = brentq(lambda rr0: v_hit_sub(dE, rr0) - v_t, r_lo, r_hi, xtol=1e-13, rtol=1e-13)
+                fv[j] = (np.sin(np.pi * (r0_j - r_lo))**4) * (np.sin(np.pi * (E - E_lo))**4)
+        I0_num = float(np.trapezoid(fv, prs) / rp**2)
+        I1_num = float(np.trapezoid(prs * fv, prs) / rp**2)
+        I0_pred = I0_inf * np.exp(-kv_target)
+        I1_pred = I1_c * np.exp(-kv_target) * (1.0 - np.exp(-kv_target)) / kappa
+        print(f"    kappa*v={kv_target:.4f}: N^v/pred={I0_num/I0_pred:.5f}, T_rr/pred={I1_num/I1_pred:.5f}")
+        assert abs(I0_num / I0_pred - 1.0) < 0.05 and abs(I1_num / I1_pred - 1.0) < 0.05
+
     print("  [PASS] Theorem 3 verified.")
 
 
@@ -470,7 +744,7 @@ def check_theorem3():
 # =============================================================================
 def check_theorem4():
     print("\n" + "=" * 78)
-    print("CHECK 4: THEOREM 4 — BANACH CODIMENSION-1 THRESHOLD (2402.10190 Eqs. 3.44-3.45)")
+    print("CHECK 4: THEOREM 4 — BANACH CODIMENSION-1 THRESHOLD (2402.10190 Eqs. 3.69-3.70)")
     print("=" * 78)
     e_charge, r1, r2, eta, eps = 2.0, 0.35, 0.65, 1e-3, 1e-3
 
@@ -502,7 +776,6 @@ def check_theorem4():
     xi_star = brentq(lambda xi: varpi_dust(xi, 1.0) - 1.0, -5.0, 5.0)
 
     rs_tab = np.linspace(0.0, r2, 3001)
-    # Precompute cumulative int_{r1}^r Q^2/r'^2 dr' via trapezoid on rs_tab for speed!
     q_dust = np.array([dust_profile(rr, 1.0, xi_star)[0] for rr in rs_tab])
     qp_dust = np.array([dust_profile(rr, 1.0, xi_star)[1] for rr in rs_tab])
     integrand_D = np.where(rs_tab > r1, q_dust**2 / np.maximum(rs_tab, 1e-12)**2, 0.0)
@@ -590,7 +863,83 @@ def check_theorem4():
 
 
 # =============================================================================
-# CHECK 5: FULL NONLINEAR 1+1D SPHERICAL EMV PDE VERIFICATION
+# CHECK 5-pre: PROPOSITION 5 (Corrected Formal Self-Similar Reduction)
+# =============================================================================
+def check_proposition5_formal():
+    print("\n" + "=" * 78)
+    print("CHECK 5-pre: PROPOSITION 5 — CORRECTED FORMAL SELF-SIMILAR REDUCTION")
+    print("=" * 78)
+    M = 1.0
+    max_lin_res = 0.0
+    for (e, m, ell) in [(2.0, 0.0, 1.0), (2.0, 0.0, 1.5), (2.0, 0.5, 1.0)]:
+        alpha = np.sqrt(e**2 - m**2 - ell**2 / M**2)
+        mu2 = m**2 + ell**2 / M**2
+        Xs = np.linspace(0.0, 8.0, 50)
+        P0 = M * (e + alpha) / (2*M**2 + Xs)
+        P0p = -M * (e + alpha) / (2*M**2 + Xs)**2
+        VX = Xs + 0.5 * (Xs**2 / M**2) - 0.5 * mu2 / P0**2
+        VP = -P0 - (Xs / M**2) * P0 + e / M
+        # Verify invariant manifold P0'(X)*VX = VP
+        res_im = np.max(np.abs(P0p * VX - VP))
+        # Verify stationary continuity eq d_X(VX * rho0) = rho0 for rho0 = (2 M^2 + X)^(-2)
+        rho0 = 1.0 / (2*M**2 + Xs)**2
+        # d_X(VX * rho0) = VX'*rho0 + VX*rho0'
+        # Exact VX(X) = (2M^2 + X)*(alpha*X - M^2*(e - alpha)) / (M^2*(e + alpha))
+        d_VXrho = ((2*M**2 + Xs) * alpha + (alpha*Xs - M**2*(e - alpha)) - 2.0*(alpha*Xs - M**2*(e - alpha))) / (M**2 * (e + alpha) * (2*M**2 + Xs)**2)
+        res_ct = np.max(np.abs(d_VXrho - rho0))
+        max_lin_res = max(max_lin_res, float(res_im), float(res_ct))
+
+        # Check O(eps) first-order backreaction onto H_ss with exact B*A_sc eq and null-horizon BC:
+        eps = 1e-6
+        S0 = eps * 4.0 * (e - alpha) / (e + alpha)
+        c_r = eps * 2.0 * M**2 * (e - alpha)**2 / (e + alpha)**2
+        c_q = eps * 4.0 * M**2 * e * (e - alpha) / (e + alpha)**2
+        assert abs((c_q - c_r) - 0.5 * M**2 * S0) < 1e-18
+
+        def T_fn(Y): return eps * 2.0 * (2*M**2)**2 / (2*M**2 + Y)**3
+        def Tp_fn(Y): return -3.0 * T_fn(Y) / (2*M**2 + Y)
+        def B_fn(Y): return np.exp(-eps * (2*M**2)**2 / (2*M**2 + Y)**2)
+        def Bp_fn(Y): return B_fn(Y) * T_fn(Y)
+        def Bpp_fn(Y): return B_fn(Y) * (T_fn(Y)**2 + Tp_fn(Y))
+        def Q_fn(Y): return eps * 2.0 * (2*M**2)**2 * e / ((e + alpha) * (2*M**2 + Y)**2)
+        def q_rel(Y): return eps * (4.0 * M**2 * e / (e + alpha)) * Y / (2*M**2 + Y)
+        def S_fn(Y): return eps * 2.0 * (2*M**2)**2 * (e - alpha) / (M**2 * (e + alpha) * (2*M**2 + Y))
+        def Sp_fn(Y): return -S_fn(Y) / (2*M**2 + Y)
+        def fp(Y): return B_fn(Y) * (2.0*(Y - q_rel(Y))/M**2 + S0 - S_fn(Y))
+        def fpp(Y):
+            g = 2.0*(Y - q_rel(Y))/M**2 + S0 - S_fn(Y)
+            gp = 2.0*(1.0 - Q_fn(Y))/M**2 - Sp_fn(Y)
+            return Bp_fn(Y)*g + B_fn(Y)*gp
+        def f_fn(Y):
+            val, _ = quad(fp, 0.0, Y, epsabs=1e-15, epsrel=1e-13)
+            return 2.0 * c_r + val
+
+        # Check exact rational O(eps) formula f(Y) - 2*c_r = (Y^2/M^2)*(1 - 4*eps*M^2/(2*M^2+Y)) + O(eps^2)
+        Y_test = 1.3
+        f_num = f_fn(Y_test) - 2.0 * c_r
+        f_rat = (Y_test**2 / M**2) * (1.0 - 4.0 * eps * M**2 / (2*M**2 + Y_test))
+        rat_err = abs(f_num - f_rat) / (eps**2)
+
+        def eqs(z):
+            Y, P = z
+            return [(Y - c_r) + 0.5*f_fn(Y) - 0.5*B_fn(Y)*mu2 / P**2,
+                    -P - 0.5*fp(Y)*P - 0.5*Bp_fn(Y)*mu2 / P + (e/M)*B_fn(Y)]
+        sol = root(eqs, [M**2*(e - alpha)/alpha, alpha/M], tol=1e-15)
+        Ys, Ps = sol.x
+        H_XP = 1.0 + 0.5*fp(Ys) - 0.5*Bp_fn(Ys)*mu2 / Ps**2
+        H_PP = B_fn(Ys)*mu2 / Ps**3
+        H_XX = 0.5*fpp(Ys)*Ps + 0.5*Bpp_fn(Ys)*mu2 / Ps - (e/M)*Bp_fn(Ys)
+        lam = np.sqrt(H_XP**2 - H_XX*H_PP)
+        print(f"  (e={e:.1f}, m={m:.1f}, ell={ell:.1f}): c_q-c_r=(M^2/2)S(0) exact, rational O(eps) err/eps^2={rat_err:.3f}, |lam-1|/eps={abs(lam-1)/eps:.2e}")
+        assert abs(lam - 1.0) / eps < 1e-4
+
+    print(f"  Linear filament exactness max residual (invariant manifold & continuity): {max_lin_res:.2e}")
+    assert max_lin_res < 1e-13
+    print("  [PASS] Proposition 5 formal reduction verified.")
+
+
+# =============================================================================
+# CHECK 5a-5d: NUMERICAL NONLINEAR 1+1D SPHERICAL EMV PDE EXTENSION
 # =============================================================================
 def build_cloud_stretched(Nr_p=35, Np_p=240, r_min=2.0, r_max=3.0,
                           e_val=2.0, m_val=0.0, ell_val=1.0,
@@ -661,7 +1010,7 @@ def check_nonlinear_conservation():
 
 def check_nonlinear_horizon_hair_and_massive():
     print("\n" + "=" * 78)
-    print("CHECK 5b: NONLINEAR HORIZON HAIR, RAYCHAUDHURI JUMP, CONVERGENCE & MASSIVE DISPERSION")
+    print("CHECK 5b: NUMERICAL NONLINEAR HAIR, RAYCHAUDHURI JUMP & MASSIVE DISPERSION")
     print("=" * 78)
 
     def run_ext(Q_core, N_tot, m_val=0.0, v_end=60.0, dt=0.05, Nr=600, Nr_p=30, Np_p=200,
@@ -723,7 +1072,6 @@ def check_nonlinear_horizon_hair_and_massive():
                 Qh = Qm
         return Ql, Qh
 
-    # 1. Massless m=0, N=0.02 at 2 resolutions (convergence of permanent Raychaudhuri jump & hair!)
     print("  [1] Nonlinear massless (m=0.0, N=0.02) 2-resolution convergence at v=60:")
     res_list = []
     for (Nr, Nr_p, Np_p, dt) in [(400, 25, 150, 0.08), (800, 35, 250, 0.05)]:
@@ -736,7 +1084,6 @@ def check_nonlinear_horizon_hair_and_massive():
     assert abs(res_list[0][1] - res_list[1][1]) < 0.015 and res_list[1][1] < 0.85
     assert abs(res_list[0][3] - res_list[1][3]) / res_list[1][3] < 0.05
 
-    # 2. Massive m=0.5 < e=2.0, N=0.02 (identical horizon layer + v^{-2} exterior dispersion, zero atmosphere!)
     print("  [2] Nonlinear massive (m=0.5 < e=2.0, N=0.02) horizon hair & exterior dispersion:")
     Ql_m, Qh_m = bisect_q(0.02, 0.5, 600, 30, 220, 0.06, v_end=60.0)
     res_m = run_ext(Qh_m, 0.02, m_val=0.5, v_end=90.0, dt=0.06, Nr=600, Nr_p=30, Np_p=220)
@@ -744,16 +1091,16 @@ def check_nonlinear_horizon_hair_and_massive():
         vv, am, rh, bh, ir, trr, rq, rat, nmid = row
         print(f"    v={vv:5.1f}: a_min={am:+.2e}, b_h={bh:.5f}, -ln(b_h)={ir:.5f}, 4pirTrr/v={trr/vv:.5f}, 4pir2rq={rq:.5f}, N_mid[1.3,5]={nmid:.3e}")
     s_early, s_late = res_m['snaps'][2], res_m['snaps'][-1]
-    assert s_late[3] < 0.87  # permanent Raychaudhuri metric jump b_h < 1
-    assert s_late[5] / s_late[0] > 0.10  # linear blowup T_rr ~ v
-    assert s_late[6] > 0.10  # permanent horizon charge hair
-    assert s_late[8] < 0.25 * s_early[8]  # exterior massive matter disperses cleanly (zero atmosphere!)
+    assert s_late[3] < 0.87
+    assert s_late[5] / s_late[0] > 0.10
+    assert s_late[6] > 0.10
+    assert s_late[8] < 0.25 * s_early[8]
     print("  [PASS] Check 5b verified.")
 
 
 def check_nonlinear_transient_scaling():
     print("\n" + "=" * 78)
-    print("CHECK 5c: NONLINEAR SUBEXTREMAL TRANSIENT PEAK SCALING (max_v T_rr ~ dQ^{-1/2})")
+    print("CHECK 5c: NUMERICAL NONLINEAR SUBEXTREMAL TRANSIENT PEAK SCALING")
     print("=" * 78)
     N_tot, e_val, m_val, ell_val = 0.01, 2.0, 0.0, 1.0
     Nr, Nr_p, Np_p, dt = 800, 35, 260, 0.05
@@ -836,7 +1183,7 @@ def check_nonlinear_transient_scaling():
 
 def check_regular_center_extremal_collapse():
     print("\n" + "=" * 78)
-    print("CHECK 5d: 100% REGULAR-CENTER EXTREMAL BH COLLAPSE WITH LATE-TIME HAIR (m=0, m=0.5)")
+    print("CHECK 5d: NUMERICAL 100% REGULAR-CENTER EXTREMAL BH COLLAPSE (m=0, m=0.5)")
     print("=" * 78)
 
     def build_rc(p1, N_out=0.0, ell_out=0.9, m_val=0.0, e_val=2.0, ell_in=None,
@@ -925,8 +1272,6 @@ def check_regular_center_extremal_collapse():
 
     for m_val in [0.0, 0.5]:
         print(f"  --- Regular-center threshold sweep: m = {m_val} (e = 2.0, zero excision) ---")
-        p_lo0 = 0.030 if m_val == 0.0 else 0.100
-        p_hi0 = 0.035 if m_val == 0.0 else 0.110
         p_stars = []
         for N_out in [0.0, 0.0075, 0.015]:
             pl, ph = (0.0322, 0.0327) if m_val == 0.0 else (0.1050, 0.1060)
@@ -942,12 +1287,10 @@ def check_regular_center_extremal_collapse():
             print(f"    N_out={N_out:.4f}: p1_*={pc:.7f}, Q_ADM/M_ADM={r0['Q_ADM']/r0['M_ADM']:.6f}")
             if N_out > 0.0:
                 assert r0['Q_ADM'] / r0['M_ADM'] > 1.0002
-        # Check smooth monotone codimension-1 threshold curve p1_*(N_out)
         dp_1 = p_stars[1] - p_stars[0]
         dp_2 = p_stars[2] - p_stars[1]
         assert dp_1 > 0 and dp_2 > 0 and abs(dp_2 - dp_1) / dp_1 < 0.25
 
-        # Full critical + dispersive + subextremal check at N_out = 0.015 (zero excision!)
         pc = p_stars[-1]
         if m_val == 0.0:
             res_c = evolve_rc(pc, N_out=0.015, m_val=0.0, v_end=45.0, stop_early=False)
@@ -993,6 +1336,7 @@ if __name__ == "__main__":
     check_theorem2()
     check_theorem3()
     check_theorem4()
+    check_proposition5_formal()
     check_nonlinear_conservation()
     check_nonlinear_horizon_hair_and_massive()
     check_nonlinear_transient_scaling()

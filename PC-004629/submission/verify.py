@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-004629:
-Determination of the proton non-conserved gravitational form factor C_bar_q(t) = -C_bar_g(t)
-in three-flavor (N_f = 3) MS-bar QCD at mu = 2 GeV and its Breit-frame density impact.
+Verification script for Physics Commons PC-004629 (revision of issue #11787):
+Four-loop (N^3LO) determination of the proton non-conserved gravitational form factor
+C_bar_q(t) = -C_bar_g(t) in three-flavor (N_f = 3) MS-bar QCD at mu = 2 GeV at t = 0
+and low spacelike t < 0, and its Breit-frame mechanical-density impact, derived as a
+direct matrix-element consequence of the known renormalized quark and gluon
+trace-anomaly operator identities of Hatta-Rajan-Tanaka (1810.05116), Tanaka
+(1811.07879), and Ahmed-Chen-Czakon (2208.01441).
 
 Dependencies: Python 3 standard library, numpy, scipy (no network access).
 Reproduces every analytical identity, perturbative coefficient, forward/off-forward value,
@@ -33,14 +37,17 @@ Nc = 3.0
 NA = Nc**2 - 1.0                                       # 8
 CA = Nc                                                # 3
 CF = (Nc**2 - 1.0) / (2.0 * Nc)                        # 4/3
-dRR_over_NA = (Nc**4 - 6*Nc**2 + 18) / (96.0 * Nc**2)  # 5/96
-dRA_over_NA = Nc * (Nc**2 + 6) / 48.0                  # 15/16
-dAA_over_NA = Nc**2 * (Nc**2 + 36) / 24.0              # 135/8
+C1 = (18.0 - 6.0*Nc**2 + Nc**4) / (96.0 * Nc**2)       # d_RR / N_A = 5/96
+C2 = (Nc * (6.0 + Nc**2)) / 48.0                       # d_RA / N_A = 15/16
+C3 = (Nc**2 * (36.0 + Nc**2)) / 24.0                   # d_AA / N_A = 135/8
+dRR_over_NA = C1
+dRA_over_NA = C2
+dAA_over_NA = C3
 dRR_over_Nc = dRR_over_NA * NA / Nc                    # 5/36
 dRA_over_Nc = dRA_over_NA * NA / Nc                    # 5/2
 
 # ==============================================================================
-# SECTION 1: EXACT 4x4 DIRAC MATRIX VERIFICATION OF ALL-t TRACE KINEMATICS
+# SECTION 1: 4x4 DIRAC MATRIX VERIFICATION OF OFF-FORWARD TRACE KINEMATICS
 # ==============================================================================
 def verify_dirac_all_t_trace():
     I2 = np.eye(2, dtype=complex)
@@ -91,12 +98,12 @@ def verify_dirac_all_t_trace():
                     for nu in range(4):
                         isig_nu_Del = sum(1j * sig[nu][rho] * Del_low[rho] for rho in range(4))
                         isig_mu_Del = sum(1j * sig[mu][rho] * Del_low[rho] for rho in range(4))
-                        # Parametrization 1 (Tanaka 2212.09417 / Lorce 1810.09837)
+                        # Parametrization 1 (Hatta-Rajan-Tanaka 1810.05116 Eq. 14 / Tanaka 2212.09417 Eq. 20 / Lorce 1810.09837 Eq. 8)
                         M1 = (A_t * 0.5 * (gam[mu]*P[nu] + gam[nu]*P[mu])
                               + B_t * (P[mu]*isig_nu_Del + P[nu]*isig_mu_Del) / (4.0*MP)
                               + D_t * (Del[mu]*Del[nu] - eta[mu, nu]*t) / (4.0*MP) * np.eye(4)
                               + Cb_t * MP * eta[mu, nu] * np.eye(4))
-                        # Parametrization 2 (Hackett et al. 2310.08484)
+                        # Parametrization 2 (Hackett et al. 2310.08484 Eq. 1)
                         M2 = (A_t * (P[mu]*P[nu]/MP) * np.eye(4)
                               + J_t * 0.5 * (P[mu]*isig_nu_Del + P[nu]*isig_mu_Del) / MP
                               + D_t * (Del[mu]*Del[nu] - eta[mu, nu]*t) / (4.0*MP) * np.eye(4)
@@ -126,7 +133,7 @@ def verify_dirac_all_t_trace():
 # SECTION 2: 4-LOOP QCD BETA, GAMMA_m, N=2 SINGLET GAMMA & TRACE PARTITION
 # ==============================================================================
 def beta_coeffs(nf):
-    """d(ln a_s)/d(ln mu^2) = -sum_{l=0}^3 b_l a_s^{l+1}, a_s = alpha_s/(4 pi) [RVL 1997]."""
+    """d(ln a_s)/d(ln mu^2) = -sum_{l=0}^3 b_l a_s^{l+1}, a_s = alpha_s/(4 pi) [hep-ph/9701390 Eq. 11]."""
     b0 = 11.0 - 2.0/3.0 * nf
     b1 = 102.0 - 38.0/3.0 * nf
     b2 = 2857.0/2.0 - 5033.0/18.0 * nf + 325.0/54.0 * nf**2
@@ -137,7 +144,7 @@ def beta_coeffs(nf):
     return [b0, b1, b2, b3]
 
 def gamma_m_ACC_coeffs(nf):
-    """d(ln m)/d(ln mu^2) = sum_{l=1}^4 gm[l-1] a_s^l [Chetyrkin hep-ph/9703278]."""
+    """d(ln m)/d(ln mu^2) = sum_{l=1}^4 gm[l-1] a_s^l [Chetyrkin hep-ph/9703278 Eqs. 6-8]."""
     g0 = 1.0
     g1 = (202.0/3.0 - 20.0/9.0 * nf) / 16.0
     g2 = (1249.0 + (-2216.0/27.0 - 160.0/3.0 * Z3) * nf - 140.0/81.0 * nf**2) / 64.0
@@ -148,7 +155,7 @@ def gamma_m_ACC_coeffs(nf):
     return [-4.0*g0, -16.0*g1, -64.0*g2, -256.0*g3]
 
 def singlet_N2_anom_dims(nf):
-    """4-loop N=2 twist-2 singlet anomalous dimensions [Moch et al. 1707.08315, 2111.15561]."""
+    """4-loop N=2 twist-2 singlet anomalous dimensions [Moch et al. 1707.08315 Eq. B.1; 2111.15561 Eqs. 5, 8]."""
     gqq0 = 8.0/3.0 * CF
     gqg0 = -2.0/3.0 * nf
     gqq1 = 376.0/27.0 * CF*CA - 112.0/27.0 * CF**2 - 104.0/27.0 * nf*CF
@@ -194,6 +201,89 @@ def singlet_N2_anom_dims(nf):
             + nf**3*CA * (3385.0/2187.0 - 176.0/81.0 * Z3))
     return [gqq0, gqq1, gqq2, gns3 + gps3], [gqg0, gqg1, gqg2, gqg3], gns3
 
+def xy_exact_published(nf):
+    """Exact analytic 1- to 4-loop MS-bar {x1, x3, y1, y3} coefficients in a_s^k:
+    - 1- and 2-loop: Hatta, Rajan, Tanaka (1810.05116 Eqs. 61-63, 90-93)
+    - 3-loop: Tanaka (1811.07879 Eqs. 87-88)
+    - 4-loop: Ahmed, Chen, Czakon (2208.01441/anc/xyMSbarResult.m)
+    """
+    x1 = [
+        -11.0*CA/6.0,
+        (-306.0*CA**2 + 56.0*CA*nf + 5.0*CF*nf) / 54.0,
+        (-77139.0*CA**3 + 81.0*CA**2*nf*(293.0 + 144.0*Z3)
+         + 4.0*CF*nf*(-361.0*nf + 16.0*CF*(-98.0 + 81.0*Z3))
+         + CA*nf*(655.0*nf - 18.0*CF*(-1123.0 + 936.0*Z3))) / 2916.0,
+        (CA**4*(-150653.0/972.0 + 22.0*Z3/9.0) - 8.0*C3*(-5.0 + 132.0*Z3)/9.0
+         - CA*nf*(20.0*CF*nf*(39775.0 + 1782.0*PI**4 - 73548.0*Z3)
+                  + 15.0*nf**2*(-4919.0 + 9504.0*Z3)
+                  + 2.0*CF**2*(-7358365.0 + 46008.0*PI**4 - 720900.0*Z3 - 7290000.0*Z5)) / 524880.0
+         + CA**3*nf*(2275213.0/23328.0 - 11.0*PI**4/60.0 + 6239.0*Z3/162.0 - 445.0*Z5/27.0)
+         + CA**2*nf*(9.0*nf*(-416075.0 + 1944.0*PI**4 - 444600.0*Z3 + 43200.0*Z5)
+                     + 2.0*CF*(83754.0*PI**4 + 5.0*(73613.0 - 2271564.0*Z3 + 29160.0*Z5))) / 524880.0
+         + nf*(30.0*CF*nf**2*(-6949.0 + 5184.0*Z3)
+               + CF**2*nf*(-1885015.0 + 9072.0*PI**4 + 1224720.0*Z3)
+               - 116640.0*C1*nf*(-59.0 + 212.0*Z3 - 80.0*Z5)
+               + 58320.0*C2*(1186.0*Z3 - 5.0*(21.0 + 32.0*Z5))
+               + 3.0*CF**3*(3456.0*PI**4 - 5.0*(151453.0 + 864.0*Z3 + 233280.0*Z5))) / 262440.0),
+    ]
+    x3 = [
+        nf/3.0,
+        (34.0*CA + 49.0*CF)*nf / 54.0,
+        -nf*(2788.0*CA*nf + 338.0*CF*nf + 216.0*CA**2*(-67.0 + 54.0*Z3)
+             - 9.0*CA*CF*(-401.0 + 1872.0*Z3) + 2.0*CF**2*(-2407.0 + 2592.0*Z3)) / 2916.0,
+        nf*(2.0*CA*(20.0*CF*nf*(-191777.0 + 1782.0*PI**4 - 236844.0*Z3)
+                    + 15.0*nf**2*(-8735.0 + 9504.0*Z3)
+                    + 2.0*CF**2*(2857355.0 + 46008.0*PI**4 - 3286980.0*Z3 - 7290000.0*Z5))
+            + 9.0*CA**3*(2715415.0 + 21384.0*PI**4 - 5814000.0*Z3 + 1922400.0*Z5)
+            - 4.0*(CF**2*nf*(-242335.0 + 9072.0*PI**4 - 1341360.0*Z3)
+                   + 30.0*CF*nf**2*(-4177.0 + 5184.0*Z3)
+                   + 3.0*CF**3*(248755.0 + 3456.0*PI**4 - 4320.0*Z3 - 1166400.0*Z5)
+                   - 116640.0*C1*nf*(29.0 + 20.0*Z3 - 80.0*Z5)
+                   - 58320.0*C2*(-23.0 + 62.0*Z3 + 160.0*Z5))
+            - 2.0*CA**2*(9.0*nf*(1944.0*PI**4 + 5.0*(59525.0 - 52632.0*Z3 + 8640.0*Z5))
+                         + 2.0*CF*(83754.0*PI**4 + 5.0*(455555.0 - 3228012.0*Z3 + 29160.0*Z5)))) / 1049760.0,
+    ]
+    y1 = [
+        14.0*CF/3.0,
+        CF*(812.0*CA + 85.0*CF - 22.0*nf) / 27.0,
+        -CF*(3324.0*nf**2 + 2.0*CF*nf*(25229.0 - 29808.0*Z3)
+             + CA*CF*(91753.0 - 15552.0*Z3) + 12.0*CA*nf*(1423.0 + 4968.0*Z3)
+             + CA**2*(-294929.0 + 5184.0*Z3) + 2.0*CF**2*(-95041.0 + 5184.0*Z3)) / 1458.0,
+        (4.0*C2*NA*(72.0*(-2.0 + 15.0*Z3)/Nc + (23.0 - 62.0*Z3 - 160.0*Z5)/Nc) / 9.0
+         - 8.0*C1*NA*nf*(72.0*Nc*(-2.0 + 15.0*Z3) + Nc*(29.0 + 20.0*Z3 - 80.0*Z5)) / (9.0*Nc**2)
+         - CF*(240.0*nf**3*(2687.0 - 3024.0*Z3)
+               + 8.0*CF*nf**2*(214465.0 - 14904.0*PI**4 + 1736640.0*Z3)
+               + 2.0*CA**2*(64152.0*CF*PI**4 - 331128.0*nf*PI**4
+                            + 5.0*nf*(7656091.0 + 21730356.0*Z3 - 9408960.0*Z5)
+                            + 270.0*CF*(885653.0 + 99252.0*Z3 - 397440.0*Z5))
+               - 3.0*CA**3*(163985185.0 + 14256.0*PI**4 + 23277240.0*Z3 - 72057600.0*Z5)
+               + 150.0*CF**3*(569663.0 + 1221696.0*Z3 - 93312.0*Z5)
+               + 30.0*CF**2*nf*(491639.0 + 864.0*PI**4 - 4655232.0*Z3 + 3732480.0*Z5)
+               + CA*(2.0*nf**2*(395275.0 + 59616.0*PI**4 - 7221960.0*Z3)
+                     - 216.0*CF**2*(3098785.0 + 396.0*PI**4 + 738840.0*Z3 - 64800.0*Z5)
+                     + CF*nf*(636336.0*PI**4 - 25.0*(-3448627.0 + 3386448.0*Z3 + 746496.0*Z5)))) / 262440.0),
+    ]
+    y3 = [
+        4.0*CF/3.0,
+        -CF*(-61.0*CA + 4.0*CF + 68.0*nf) / 27.0,
+        CF*(-228.0*nf**2 + 8.0*CF**2*(-125.0 + 648.0*Z3)
+            - 6.0*CA*nf*(1079.0 + 864.0*Z3) - 8.0*CA*CF*(143.0 + 972.0*Z3)
+            + CA**2*(6611.0 + 2592.0*Z3) + CF*nf*(-8305.0 + 5184.0*Z3)) / 729.0,
+        (8.0*CF**2*Nc*nf**2*(399145.0 + 2592.0*PI**4 - 887760.0*Z3)
+         + 480.0*CF*Nc*nf**3*(223.0 + 432.0*Z3)
+         + 30.0*CF**3*Nc*nf*(-324841.0 + 864.0*PI**4 + 173664.0*Z3 - 466560.0*Z5)
+         + 120.0*CF**4*Nc*(22627.0 + 57456.0*Z3 - 116640.0*Z5)
+         + 233280.0*C1*NA*nf*(29.0 + 20.0*Z3 - 80.0*Z5)
+         + 116640.0*C2*NA*(-23.0 + 62.0*Z3 + 160.0*Z5)
+         - 3.0*CA**3*CF*Nc*(-6248465.0 + 14256.0*PI**4 - 4288680.0*Z3 + 4924800.0*Z5)
+         + 2.0*CA**2*CF*Nc*(108.0*CF*(-83905.0 + 594.0*PI**4 - 121230.0*Z3 + 75600.0*Z5)
+                            + nf*(-14741335.0 + 53784.0*PI**4 - 8746380.0*Z3 + 5443200.0*Z5))
+         + CA*CF*Nc*(2.0*nf**2*(1482295.0 - 10368.0*PI**4 + 3275640.0*Z3)
+                     - 108.0*CF**2*(792.0*PI**4 - 5.0*(3755.0 + 11616.0*Z3 + 25920.0*Z5))
+                     + CF*nf*(-133488.0*PI**4 + 5.0*(98999.0 + 2383344.0*Z3 + 466560.0*Z5)))) / (262440.0*Nc),
+    ]
+    return {'x1': x1, 'x3': x3, 'y1': y1, 'y3': y3}
+
 def series_div(num, den):
     n = len(num)
     res = [0.0] * n
@@ -206,7 +296,8 @@ def series_mul(a, b):
     return [sum(a[j] * b[k - j] for j in range(k + 1)) for k in range(n)]
 
 def derive_trace_partition_4loop(nf):
-    """Derive 4-loop x3, y3 and c_Theta, c_sigma via MS-bar pole recursion."""
+    """Independently cross-check 1- to 4-loop x3, y3 and c_Theta, c_sigma via MS-bar pole recursion
+    (Tanaka 1811.07879; Ahmed-Chen-Czakon 2208.01441 Eqs. 2.26, 2.29-2.32, 3.7)."""
     b = beta_coeffs(nf)
     gm = gamma_m_ACC_coeffs(nf)
     gqq, gqg, _ = singlet_N2_anom_dims(nf)
@@ -325,7 +416,7 @@ def alphas_nf4(mu, alpha_MZ=0.1180, MZ=91.1880, mb_mb=4.183, nloop=4):
     return run_alphas_fixed_nf(a4_mb, mb_mb, mu, 4, nloop=nloop)
 
 def gamma_ns_N2(nf):
-    """4-loop N=2 non-singlet (+) anomalous dimension [Moch et al. 1707.08315 Eq. (B.1)]."""
+    """4-loop N=2 non-singlet (+) anomalous dimension [Moch et al. 1707.08315 Eq. B.1]."""
     g0 = 8.0/3.0 * CF
     g1 = -112.0/27.0 * CF**2 + 376.0/27.0 * CA*CF - 64.0/27.0 * nf*CF
     g2 = (CF**3 * (-560.0/243.0 + 128.0/3.0 * Z3)
@@ -424,7 +515,8 @@ print("=" * 88)
 # 1. Dirac kinematics
 verify_dirac_all_t_trace()
 
-# 2. Verify 4-loop anomalous dimensions & trace-anomaly partition
+# 2. Verify 4-loop anomalous dimensions & 1- to 4-loop trace-anomaly partition
+#    against Hatta-Rajan-Tanaka (1810.05116), Tanaka (1811.07879), and Ahmed-Chen-Czakon (2208.01441)
 for nf, bqq, bqg in [
     (3, [1.0, 0.7368284402, 0.5172553772, 0.7569718892], [1.0, 0.9004043539, 0.01221481505, -0.05596963721]),
     (4, [1.0, 0.6218832035, 0.1461332184, 0.3622009277], [1.0, 0.9004043539, -0.1028399755, -0.2367311852]),
@@ -442,36 +534,43 @@ for nf, bqq, bqg in [
 
 cT3, cS3, cT3_as, cS3_as, x3_nf3, y3_nf3 = derive_trace_partition_4loop(3)
 cT4, cS4, cT4_as, cS4_as, x3_nf4, y3_nf4 = derive_trace_partition_4loop(4)
-# Exact 16-digit check of x1, x3, y1, y3 against 2208.01441/anc/xyMSbarResult.m (nf=3, 4)
-XY_ACC_REF = {
-    3: {
-        'x1': [-5.5, -41.2962962962963, -364.78699501476666, -6386.199370965035],
-        'x3': [1.0, 9.296296296296296, 42.8703283481, 341.01030556317727],
-        'y1': [6.222222222222221, 122.63374485596708, 1717.4846913403237, 24305.167764324528],
-        'y3': [1.7777777777777777, -1.3004115226337452, -127.6984559069495, -1642.558629869],
-    },
-    4: {
-        'x1': [-5.5, -38.06172839506173, -248.2449142492271, -4175.845995548705],
-        'x3': [1.3333333333333333, 12.39506172839506, 45.06898832330115, 158.252785653644],
-        'y1': [6.222222222222221, 121.54732510288066, 1478.6097876080232, 16142.962235658624],
-        'y3': [1.7777777777777777, -4.65843621399177, -205.38863419068474, -2163.860214938711],
-    },
-}
+
 max_xy_rel = 0.0
 for nf_chk, x3_chk, y3_chk in [(3, x3_nf3, y3_nf3), (4, x3_nf4, y3_nf4)]:
     b_chk = beta_coeffs(nf_chk)
     gm_chk = gamma_m_ACC_coeffs(nf_chk)
     x1_chk = [-0.5*b_chk[k] - x3_chk[k] for k in range(4)]
     y1_chk = [-2.0*gm_chk[k] - y3_chk[k] for k in range(4)]
+    xy_ref = xy_exact_published(nf_chk)
     for key, arr in [('x1', x1_chk), ('x3', x3_chk), ('y1', y1_chk), ('y3', y3_chk)]:
         for k in range(4):
-            rel = abs(arr[k] - XY_ACC_REF[nf_chk][key][k]) / abs(XY_ACC_REF[nf_chk][key][k])
+            rel = abs(arr[k] - xy_ref[key][k]) / abs(xy_ref[key][k])
             max_xy_rel = max(max_xy_rel, rel)
 assert max_xy_rel < 1e-14
+
+# Explicit check against Hatta-Rajan-Tanaka (1810.05116 Eqs. 73, 102-103) NLO-trace forward coefficients
+b0_3, b1_3 = beta_coeffs(3)[:2]
+hrt_cT1_over4 = (3.0*(-34.0*CA/27.0 - 49.0*CF/27.0)/(4.0*b0_3) + b1_3*3.0/(6.0*b0_3**2)) / (4.0*PI)
+hrt_cS1_over4 = 0.25 * (3.0*(34.0*CA/27.0 + 157.0*CF/27.0)/b0_3 + 4.0*CF/3.0 - 2.0*b1_3*3.0/(3.0*b0_3**2)) / (4.0*PI)
+assert abs(hrt_cT1_over4 - cT3[1]/4.0) < 1e-15 and abs(hrt_cS1_over4 - cS3[1]/4.0) < 1e-15
+assert abs(hrt_cT1_over4 - (-0.00966064)) < 1e-7 and abs(hrt_cS1_over4 - 0.08039617) < 1e-7
+
+# Explicit check against Tanaka (1811.07879 Eqs. 102-103) 3-loop numerical trace coeffs (nf=3, in powers of alpha_s)
+xy3_ref = xy_exact_published(3)
+for arr, pub in [
+    ([xy3_ref['x1'][k]/(4*PI)**(k+1) for k in range(3)], [-0.437676, -0.261512, -0.183827]),
+    ([xy3_ref['y1'][k]/(4*PI)**(k+1) for k in range(3)], [+0.495149, +0.776587, +0.865492]),
+    ([xy3_ref['x3'][k]/(4*PI)**(k+1) for k in range(3)], [+0.0795775, +0.0588695, +0.0216037]),
+    ([xy3_ref['y3'][k]/(4*PI)**(k+1) for k in range(3)], [+0.141471, -0.00823495, -0.0643511]),
+]:
+    assert max(abs(a - p) for a, p in zip(arr, pub)) < 1e-6
+
+# Explicit check against Ahmed-Chen-Czakon (2208.01441 Eq. 4.3) 4-loop c_Theta, c_sigma
 for k, (rt, rs) in enumerate(zip([-2.0/9.0, -0.0386426, 0.0622081, 0.0945524],
                                  [11.0/9.0, 0.321585, 0.124903, 0.00921612])):
     assert abs(cT3[k] - rt) < 1e-6 and abs(cS3[k] - rs) < 1e-5
-print(f"[PASS] 4-loop N=2 singlet gamma_qq, gamma_qg (vs 2111.15561 & 2607.20337) & xyMSbarResult.m (max_rel={max_xy_rel:.2e}) & c_Theta, c_sigma (vs 2208.01441 Eq. 4.3)")
+print(f"[PASS] 4-loop N=2 singlet gamma_qq, gamma_qg (2111.15561, 2607.20337) & 1-4L trace coeffs "
+      f"(1810.05116, 1811.07879, 2208.01441; max_rel={max_xy_rel:.2e})")
 print(f"       N_f=3 c_Theta(a_s) = {cT3[0]:+.8f} {cT3[1]:+.8f}*a {cT3[2]:+.8f}*a^2 {cT3[3]:+.8f}*a^3")
 print(f"       N_f=3 c_sigma(a_s) = {cS3[0]:+.8f} {cS3[1]:+.8f}*a {cS3[2]:+.8f}*a^2 {cS3[3]:+.8f}*a^3")
 
@@ -657,7 +756,7 @@ e_nf4 = math.sqrt((0.25*e_Aq_nf4)**2 + (0.25*cS4_2*math.sqrt(0.0065**2+0.0088**2
 print(f"  --> Direct N_f=4 cross-check (ETMC26 + FLAG 2+1+1 + sig_c=80(20)): C_bar_q^(4)(0,2 GeV) = {cb_nf4:+.5f} +/- {e_nf4:.5f}")
 
 # Scheme conversion table
-print("\n--- TABLE 3: EXACT SCHEME CONVERSION AT t=0, mu=2 GeV (CT18 4L + RS_isoQCD) ---")
+print("\n--- TABLE 3: SCHEME CONVERSION AT t=0, mu=2 GeV (CT18 4L + RS_isoQCD) ---")
 Gsig_RS = (0.0559 + 0.0449) / MN_ISO
 dGsig_RS = math.hypot(0.0035, 0.0064) / MN_ISO
 Gsig_FL = (0.0422 + 0.0449) / MN_ISO
@@ -751,7 +850,6 @@ eTq_p_hyb = math.sqrt(eAqp_c**2 + (EBQ_ETMC/(4*MP**2))**2 + (3*eDq0_h/(4*MP**2))
 cbp_hyb = 0.25 * (cT_2*GTh_p_disp + cS_2*Gsig_p0 - Tq_p_hyb)
 ecbp_hyb = 0.25 * math.sqrt((cT_2*eGTh_p_disp)**2 + (cS_2*dGsig_p0)**2 + eTq_p_hyb**2)
 r_hyb = math.sqrt(6.0 * (cbp_hyb / cb_ct18_4L_rs) * HBARC**2)
-# Exact Jacobian for r_hyb accounting for shared Aq_ct18_4L in numerator and denominator:
 dr_hyb_Aq = 0.5 * r_hyb * ((-0.25*(2.0/LAq_h**2))/cbp_hyb - (-0.25)/cb_ct18_4L_rs) * 0.011
 ecbp_hyb_noAq = 0.25 * math.sqrt((cT_2*eGTh_p_disp)**2 + (cS_2*dGsig_p0)**2
                                  + (4*Aq_ct18_4L/LAq_h**3 * eLAq_h)**2
@@ -789,7 +887,7 @@ def eval_slope_unresc(label, M=MP):
     print(f"  {label:43s} | Cbar0={cb0:+.4f}({ecb0:.4f}) | Cbar'(0)={cbp:+.4f}({ecbp:.4f}) | r={r_rms:.3f}({er_rms:.3f}) fm")
 
 def eval_slope_anchored(label, Aq0, eAq0, Gs0, dGs0, eals_v, epert_v):
-    """Exact Poincare sum-rule anchoring: Ag0 = 1-Aq0, Bq0 = BQ_ETMC, Bg0 = -BQ_ETMC."""
+    """Poincare sum-rule anchoring: Ag0 = 1-Aq0, Bq0 = BQ_ETMC, Bg0 = -BQ_ETMC."""
     Ag0 = 1.0 - Aq0
     _, _, LAq, eLAq = HACKETT_DIP['Aq']
     _, _, LAg, eLAg = HACKETT_DIP['Ag']
@@ -827,7 +925,7 @@ cb0_z = 0.25 * ((cT_2 - 1.0)*eval_z('Aq', 0) + cT_2*eval_z('Ag', 0) + cS_2*Gsig_
 cbp_z = 0.25 * ((cT_2 - 1.0)*Tq_pz + cT_2*Tg_pz + cS_2*Gsig_p0)
 print(f"  {'Hackett24 z-expansion (unresc, central)':43s} | Cbar0={cb0_z:+.4f}         | Cbar'(0)={cbp_z:+.4f}         | r={math.sqrt(6*(cbp_z/cb0_z))*HBARC:.3f} fm")
 
-# 5. Full spacelike profile table (consistent forward errors & exact Poincare sum-rule anchoring!)
+# 5. Full spacelike profile table (consistent forward errors & Poincare sum-rule anchoring)
 print("\n--- TABLE 5: SPACELIKE PROFILE C_bar_q(t, mu=2 GeV) |_{N_f=3, MS-bar} (0 <= Q^2 <= 2.0 GeV^2) ---")
 Q2_grid = [0.0, 0.05, 0.10, 0.20, 0.30, 0.50, 0.75, 1.00, 1.50, 2.00]
 
@@ -852,7 +950,6 @@ def profile_unresc_MC(Q2_list, rho_mag=0.0, n_sig=2, Nmc=40000, seed=2026):
         Tg = vs['Ag'] - (t/(4*MP**2))*(vs['Ag'] - 2*vs['Jg'] + 3*vs['Dg'])
         Gsig = sGs0 / (1.0 - t / (n_sig * sGs0 / sGsp))**n_sig
         cb_s = 0.25 * ((cT_2 - 1.0)*Tq + cT_2*Tg + cS_2*Gsig)
-        # Exact t-dependent perturbative + alpha_s error using both G_Theta(t) and G_sigma(t):
         GTh_t0 = Tq0 + Tg0
         Gsig_t0 = eval_Gsig_npole(t, Gsig_RS, Gsig_p0, n_sig)
         eals_t = 0.5 * abs(0.25*((cT_2_hi - cT_2_lo)*GTh_t0 + (cS_2_hi - cS_2_lo)*Gsig_t0))
@@ -875,7 +972,6 @@ def profile_anchored_MC(Q2_list, Aq0, eAq0, Gs0, dGs0, eals_v, epert_v, rho_mag=
     sLAg = np.clip(rng.normal(HACKETT_DIP['Ag'][2], HACKETT_DIP['Ag'][3], Nmc), 0.3, None)
     sLJq = np.clip(rng.normal(HACKETT_DIP['Jq'][2], HACKETT_DIP['Jq'][3], Nmc), 0.3, None)
     sLJg = np.clip(rng.normal(HACKETT_DIP['Jg'][2], HACKETT_DIP['Jg'][3], Nmc), 0.3, None)
-    # Physical dipole correlation corr(|alpha|, Lambda) = -rho_mag for D_q, D_g:
     samp_D = {}
     for k in ('Dq', 'Dg'):
         al, eal, lam, elam = HACKETT_DIP[k]
@@ -939,7 +1035,6 @@ p_z_ct18 = profile_z_det(Q2_grid, Aq_ct18_4L, Gsig_RS)
 p_ct18_s1 = profile_anchored_MC(Q2_grid, Aq_ct18_4L, 0.011, Gsig_RS, dGsig_RS, eals_rs, epert_rs, 0.0, n_sig=1, Nmc=500)
 p_ct18_s3 = profile_anchored_MC(Q2_grid, Aq_ct18_4L, 0.011, Gsig_RS, dGsig_RS, eals_rs, epert_rs, 0.0, n_sig=3, Nmc=500)
 
-# Assert Table 5 at Q^2=0 matches Table 2 exact forward central value and error!
 assert abs(p_ct18_r0[0][1] - cb_ct18_4L_rs) < 1e-12
 assert abs(p_ct18_r0[0][2] - e_ct18_4L_rs) < 3e-4
 assert abs(p_etmc_r0[0][1] - cb_etmc_flag_c) < 1e-12
@@ -1096,7 +1191,7 @@ rq_mech_no = math.sqrt(6.0)*HBARC/LDq
 rg_mech_no = math.sqrt(6.0)*HBARC/LDg
 rtot_mech = math.sqrt(6.0*(Dq0 + Dg0)/(Dq0*LDq**2 + Dg0*LDg**2))*HBARC
 
-print(f"\n[PASS] Exact 3D FT (rel_err={abs(ft_num-ft_ana)/abs(ft_ana):.2e}), Clausius virial ({vir_num:+.6f} GeV), "
+print(f"\n[PASS] 3D FT (rel_err={abs(ft_num-ft_ana)/abs(ft_ana):.2e}), Clausius virial ({vir_num:+.6f} GeV), "
       f"and local equilibrium div(T_q)==f_{{g->q}} (rel_err={abs(div_T_q-f_g_to_q_r(r_chk))/abs(f_g_to_q_r(r_chk)):.2e})")
 print("\n--- TABLE 8: BREIT-FRAME PRESSURES [GeV/fm^3] & CONFINING FORCE 4pi r^2 f^r [GeV/fm^2] (CT18 dipole fit) ---")
 print(f"  C_bar_q(t) dipole: C0={cb0_fit:+.5f}, Lambda={lam_fit:.4f} GeV | r_peak(4pi r^2 f^r) = {2.0/Lcb_fm:.3f} fm")

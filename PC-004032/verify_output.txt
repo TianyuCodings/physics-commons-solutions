@@ -1,33 +1,44 @@
-=== PC-4032 (PC-004032) OFFLINE VERIFICATION SUITE ===
+=== PC-4032 (PC-004032) OFFLINE VERIFICATION SUITE (REVISED) ===
 
-[1] Velocity-Free Wave Pincer Theorem & Fremling+26 (2603.29043) Audit
-  HST phases (#8038): 270 / 952 / 1845 d -> R(v_sh=1e4 km/s) = 2.333e+16 / 8.225e+16 / 1.594e+17 cm
-  Pincer M_max at min/med/max R (NL 1e47 erg):
-    11 Msun (tau<=20 yr): 7.362e-02 / 5.922e-03 / 1.577e-03 Msun | med-R P_NL(0.013/0.193) = 2.20 / 32.59
-    18 Msun (tau<= 1 yr): 1.841e-04 / 1.481e-05 / 3.942e-06 Msun | med-R P_NL(0.013/0.193) = 878.1 / 13035.9
-    18 Msun (lin 1e48)  : 1.841e-03 / 1.481e-04 / 3.942e-05 Msun | med-R P_lin(0.013/0.193) = 87.8 / 1303.6
-    25 Msun (tau<=0.3yr): 1.657e-05 / 1.332e-06 / 3.548e-07 Msun | med-R P_NL(0.013/0.193) = 9756.3 / 144842.9
-  Box F26_100_500  (t_lb=[14.8,505.1] yr, med 86.4 yr): 11Msun caus=98.5%, jointNL(0.013/0.193)=98.5%/100.0%, pincerNL=54.8%/100.0% | 18Msun caus=100.0%, pincerLin(0.013)=100.0%
-  Box Wide_50_1500 (t_lb=[4.9,1010.3] yr, med 70.6 yr): 11Msun caus=84.9%, jointNL(0.013/0.193)=94.3%/100.0%, pincerNL=54.8%/100.0% | 18Msun caus=100.0%, pincerLin(0.013)=100.0%
+[1] Conditional Wave Pincer Theorem & Fremling+26 (2603.29043) Parameter-Box Audit
+  Assumed v_sh = 10000 km/s -> R_CSM = 2.333e+16 / 8.225e+16 / 1.594e+17 cm (min/med/max phase)
+    11 Msun NL  (tau<=20 yr, 1e47): M_max = 7.362e-02 / 5.922e-03 / 1.577e-03 Msun | med P(0.013/0.193) = 2.20 / 32.59
+    11 Msun Lin (tau<=20 yr, 1e48): M_max = 7.362e-01 / 5.922e-02 / 1.577e-02 Msun | med P(0.013/0.193) = 0.22 / 3.26
+    18 Msun NL  (tau<= 1 yr, 1e47): M_max = 1.841e-04 / 1.481e-05 / 3.942e-06 Msun | med P(0.013/0.193) = 878.1 / 13035.9
+    18 Msun Lin (tau<= 1 yr, 1e48): M_max = 1.841e-03 / 1.481e-04 / 3.942e-05 Msun | med P(0.013/0.193) = 87.8 / 1303.6
+    25 Msun NL  (tau<=0.3yr, 1e47): M_max = 1.657e-05 / 1.332e-06 / 3.548e-07 Msun | med P(0.013/0.193) = 9756.3 / 144842.9
+    Box F26_100_500  (t_lb=[14.8,505.1] yr, med 86.4 yr): 11M caus=98.5%, jointNL=98.5%/100.0%, pincerNL=54.8%/100.0%, pincerLin=0.0%/65.2% | 18M caus=100.0%, pincerLin(0.013)=100.0%
+    Box Wide_50_1500 (t_lb=[4.9,1010.3] yr, med 70.6 yr): 11M caus=84.9%, jointNL=94.3%/100.0%, pincerNL=54.8%/100.0%, pincerLin=0.0%/65.2% | 18M caus=100.0%, pincerLin(0.013)=100.0%
+  Assumed v_sh = 5000 km/s -> R_CSM = 1.166e+16 / 4.113e+16 / 7.970e+16 cm (min/med/max phase)
+    11 Msun NL  (tau<=20 yr, 1e47): M_max = 2.945e-01 / 2.369e-02 / 6.307e-03 Msun | med P(0.013/0.193) = 0.55 / 8.15
+    11 Msun Lin (tau<=20 yr, 1e48): M_max = 2.945e+00 / 2.369e-01 / 6.307e-02 Msun | med P(0.013/0.193) = 0.05 / 0.81
+    18 Msun NL  (tau<= 1 yr, 1e47): M_max = 7.362e-04 / 5.922e-05 / 1.577e-05 Msun | med P(0.013/0.193) = 219.5 / 3259.0
+    18 Msun Lin (tau<= 1 yr, 1e48): M_max = 7.362e-03 / 5.922e-04 / 1.577e-04 Msun | med P(0.013/0.193) = 22.0 / 325.9
+    25 Msun NL  (tau<=0.3yr, 1e47): M_max = 6.626e-05 / 5.330e-06 / 1.419e-06 Msun | med P(0.013/0.193) = 2439.1 / 36210.7
+    Box F26_100_500  (t_lb=[7.4,252.6] yr, med 43.2 yr): 11M caus=83.9%, jointNL=83.9%/99.6%, pincerNL=18.8%/88.8%, pincerLin=0.0%/29.2% | 18M caus=100.0%, pincerLin(0.013)=100.0%
 
 [2] Chevalier (1982) & Thin-Shell ODE Resolution of SN 2019yvr (2607.05500)
   Table 3 V_obs / (R_obs/t) = [0.925, 0.978, 1.037, 1.009] (mean = 0.987)
   WLS: m = 0.6485 +/- 0.0783, s = 1.4988 +/- 0.1293, n_ss = 5.77 (BW26 m=0.70,s=1.54 -> n_ss=6.41)
   Integrated radio M_CSM(0..6.1e16 cm, 419d)  = 2.127e-03 Msun (s=1.54: 2.144e-03 Msun)
   Integrated radio M_CSM(0..1.6e17 cm, 1722d) = 9.046e-03 Msun (s=1.54: 8.765e-03 Msun)
-  Naive bulk-deceleration M_CSM = 2.118 Msun -> 995.6x overestimate!
+  Naive bulk-deceleration M_CSM = 2.118 Msun -> 995.6x overestimate
   Best 2D ODE (delta=1): n=5.73, E_K=0.13 foe, chi2_R=0.67, chi2_Vmean=2.24, M_ej_sw(419d)=1.670e-03 Msun (0.08%), R(1722d)=1.65e+17 cm
   ODE n=6.4 (delta=1): E_K=0.308 foe, v_t=3570 km/s, chi2_R=1.08, M_ej_sw(419d)=2.466e-03 (0.12%), mu=0.960, R(1722d)=1.84e+17 cm
   ODE n=7.0 (delta=1): E_K=0.529 foe, v_t=5158 km/s, chi2_R=1.80, M_ej_sw(419d)=3.200e-03 (0.16%), mu=1.199, R(1722d)=1.98e+17 cm
   ODE n=8.0 (delta=1): E_K=0.967 foe, v_t=7638 km/s, chi2_R=3.18, M_ej_sw(419d)=4.455e-03 (0.22%), mu=1.599, R(1722d)=2.16e+17 cm
   ODE n=8.0 (delta=0): E_K=1.040 foe, v_t=7234 km/s, chi2_R=3.18, M_ej_sw(419d)=4.455e-03 (0.22%), mu=1.599, R(1722d)=2.16e+17 cm
 
-[3] 28-Event Composition-Stratified Mechanism-Attribution & Layer-Removal Audit
-  H-rich  (N=10): t_lb=74.09 [37.06,257.18] yr, v_w=100 [78,325] km/s, M_CSM=0.075 [0.021,0.237], f_lay=0.57% [0.21,2.03]% (>=10%: 2/10), waveNL=10/10, waveLin=10/10, PincerNL=10/10, wind(eta>10)=7/10
-  He-rich (N=12): t_lb=0.19 [0.05,0.81] yr, v_w=1000 [1000,1550] km/s, M_CSM=0.250 [0.079,0.455], f_lay=14.07% [5.51,23.17]% (>=10%: 8/12), waveNL=12/12, waveLin=8/12, PincerNL=3/12, wind(eta>10)=12/12
-  CO-rich (N= 6): t_lb=0.92 [0.01,2.17] yr, v_w=1700 [1500,2725] km/s, M_CSM=0.315 [0.190,2.570], f_lay=19.23% [15.52,30.45]% (>=10%: 5/6), waveNL=6/6, waveLin=6/6, PincerNL=3/6, wind(eta>10)=6/6
-  MWU (H vs He): t_lb p=1.146e-04, v_w p=4.731e-04, f_late p=0.0192, eta p=2.526e-04
-  KW  (3-group): t_lb p=1.638e-04, v_w p=1.281e-04, f_late p=0.0083
+[3] 28-Event Composition-Stratified Mechanism-Attribution Audit (PTF11qcj -> H-free_WR)
+  H-rich    (N= 9): t_lb=95.59 [44.54,287.82] yr, v_w=100 [70,100] km/s, M_CSM=0.090 [0.040,0.250], f_lay=0.57% [0.38,2.07]% (>=10%: 2/9), waveNL=9/9, waveLin=9/9, PincerNL=9/9, wind(eta>10)=6/9
+  He-rich   (N=12): t_lb=0.19 [0.05,0.81] yr, v_w=1000 [1000,1550] km/s, M_CSM=0.250 [0.079,0.455], f_lay=14.07% [5.51,23.17]% (>=10%: 8/12), waveNL=12/12, waveLin=8/12, PincerNL=3/12, wind(eta>10)=12/12
+  CO-rich   (N= 6): t_lb=0.92 [0.01,2.17] yr, v_w=1700 [1500,2725] km/s, M_CSM=0.315 [0.190,2.570], f_lay=19.23% [15.52,30.45]% (>=10%: 5/6), waveNL=6/6, waveLin=6/6, PincerNL=3/6, wind(eta>10)=6/6
+  H-free_WR (N= 1): t_lb=10.51 [10.51,10.51] yr, v_w=1000 [1000,1000] km/s, M_CSM=0.005 [0.005,0.005], f_lay=0.12% [0.12,0.12]% (>=10%: 0/1), waveNL=1/1, waveLin=1/1, PincerNL=1/1, wind(eta>10)=1/1
+  MWU (H-rich N=9 vs He-rich N=12):  t_lb p=1.907e-04, v_w p=2.334e-04, M_CSM p=0.570, f_late p=0.0360, eta p=4.351e-04
+  MWU (H-rich N=9 vs H-free  N=19):  t_lb p=5.490e-05, v_w p=3.881e-05, f_late p=0.0182
+  KW  (H=9, He=12, CO=6):            t_lb p=2.571e-04, v_w p=9.156e-05, f_late p=0.0161
+  Sensitivity (PTF11qcj -> CO-rich, N=7): med t_lb=1.83 yr, f_lay=16.67% | MWU(H vs He): t_lb p=1.907e-04, v_w p=2.334e-04, f_late p=0.0360 | KW f_late p=0.0540
+  Sensitivity (PTF11qcj -> He-rich, N=13): med t_lb=0.24 yr, f_lay=14.01% | MWU(H vs He): t_lb p=1.843e-04, v_w p=1.579e-04, f_late p=0.0825 | KW f_late p=0.0249
   Optimistic linear wave-heating allowed (4/28): ['SN 2023fyq', 'iPTF14gqr', 'SN 2019dge', 'LSQ13ddu']
 
 [4] Full-Mass Multi-Z Stripping, Two Desert Feedbacks & 121-SN Desert Occupancy
@@ -38,25 +49,91 @@
   Dessart+20 RT (f_w=1.6): Ib he4-he8 M_ej=1.49-3.31 (M_He=0.935-1.195), Ic he10-he12 M_ej=3.39-3.67 (M_He=0.220-0.327)
   Yoon+17 Z=0.02 IIb/(IIb+Ib): eta=1.0 -> 69.4%, eta=0.48 -> 81.8% (0 Type Ic in all 94 models)
   Observed Ic (N=61): med=2.60 Msun (HybridHydro 2.77), <1.8=34.4%, [1.8,3.14)=24.6%, [1.8,3.39)=27.9%, [1.8,5.32)=47.5% (HybridHydro 50.8%, TaddiaHydro 80.0%), <5.32=82.0%
+  Observed Ic selection split: untargeted Barbarino+21 (N=40) med=3.59 vs nearby/targeted (N=21) med=1.80 Msun (MWU p=0.0294)
   Observed Ib (N=25) vs Ic (N=61): med 2.90 vs 2.60, std 1.67 vs 4.38, KS p=0.357, MWU p=0.598 (HybridHydro MWU p=0.932)
   Local Ic/(Ib+Ic) across 4 surveys: mean=43.9% (range 33.0-51.7%)
   H-free CSM ceilings: ATLAS100 (Ibn+Icn)/(Ib+Ic+Ibn+Icn)=5.1%, Fremling+26 Ic WISE(0/32) 95% UL=8.7%, UV(1/33) 95% UL=13.2%
 
-[5] Joint Population Inversion (1500-pt Grid: Volumetric Rates + Subsolar-Z + Ertl+20 M_Ni Malmquist M_ej)
-  --- Engine W18 ---
-    H1  (WR nom only)        : Ic/Ibc=  6.6%, med(Ic/Ib)=6.40/2.59, KS(IcA/Ib)=1.59e-24 / 0.529
-    H2  (WR nom + Case BC/BB): Ic/Ibc= 15.3%, med(Ic/Ib)=6.00/2.64, KS(IcA/Ib)=4.78e-17 / 0.653
-    H3  (WR 1.5x + Case BC)  : Ic/Ibc= 30.4% (0.3Zsun: 8.7%), med(Ic/Ib)=3.86/2.06, KS(IcA/Ib)=1.43e-07 / 0.0048
-    H3b (f_WR=2.0 self-reg)  : Ic/Ibc= 33.4%, med(Ic/Ib)=1.99/1.60, KS(IcA/Ib)=2.46e-05 / 1.66e-06
-    H4a (Monotonic f_He<0.35): Ic/Ibc= 42.8%, med(Ic/Ib)=4.07/1.90, KS(IcA/Ib)=1.26e-07 / 1.46e-04
-    H4b (Stochastic p=0.35)  : Ic/Ibc= 44.9% (0.3Zsun: 40.7%) | b=1.0: med=2.90/2.49 KS(IcA/Ib)=0.249/0.337 | b=1.5: med=3.17/2.64 KS(IcA/IcH/Ib)=0.022/0.178/0.653
-  --- Engine S198 ---
-    H1  (WR nom only)        : Ic/Ibc=  6.6%, med(Ic/Ib)=6.45/2.69, KS(IcA/Ib)=3.94e-25 / 0.744
-    H2  (WR nom + Case BC/BB): Ic/Ibc= 15.3%, med(Ic/Ib)=6.25/2.73, KS(IcA/Ib)=9.80e-21 / 0.836
-    H3  (WR 1.5x + Case BC)  : Ic/Ibc= 30.4% (0.3Zsun: 8.7%), med(Ic/Ib)=4.03/2.07, KS(IcA/Ib)=4.33e-08 / 0.0048
-    H3b (f_WR=2.0 self-reg)  : Ic/Ibc= 33.4%, med(Ic/Ib)=2.09/1.62, KS(IcA/Ib)=2.27e-04 / 1.96e-06
-    H4a (Monotonic f_He<0.35): Ic/Ibc= 43.0%, med(Ic/Ib)=4.34/1.94, KS(IcA/Ib)=1.56e-08 / 2.11e-04
-    H4b (Stochastic p=0.35)  : Ic/Ibc= 44.9% (0.3Zsun: 40.7%) | b=1.0: med=3.21/2.57 KS(IcA/Ib)=0.061/0.478 | b=1.5: med=3.61/2.73 KS(IcA/IcH/Ib)=0.003/0.032/0.836
+[5] Unified Joint Population Inversion (All 6 Hypotheses at Matched Selection Exponents)
+  Ertl+20 Table 5 KEPLER W18: L_peak ~ M_Ni^0.347 (L_peak^1.5 ~ M_Ni^0.520); He5.0 vs He19.0 (M_Ni=0.11 vs 0.11): L_peak ratio=2.51x -> V_max ratio=3.98x
+  Ertl+20 Table 5 KEPLER S198: L_peak ~ M_Ni^0.261 (L_peak^1.5 ~ M_Ni^0.391); He5.0 vs He19.0 (M_Ni=0.13 vs 0.15): L_peak ratio=2.04x -> V_max ratio=2.92x
+
+  === Engine W18 (Arnett L_pk ~ M_Ni^0.557 => L_pk^1.5 ~ M_Ni^0.835) ===
+    -- beta=0.0 (unweighted) --
+      H1  (WR nom only)        : Ic/Ibc=  6.6% | med(Ic/Ib)=6.39/1.84 | KS(IcA/IcH/IbA)=1.66e-24 / 9.81e-23 / 4.79e-03
+      H2  (WR nom + Case BC/BB): Ic/Ibc= 15.3% | med(Ic/Ib)=0.63/2.00 | KS(IcA/IcH/IbA)=1.10e-12 / 1.71e-13 / 1.67e-02
+      H3  (WR 1.5x + Case BC)  : Ic/Ibc= 30.4% | med(Ic/Ib)=3.34/1.56 | KS(IcA/IcH/IbA)=1.64e-02 / 1.64e-02 / 1.94e-05
+      H3b (f_WR=2.0 self-reg)  : Ic/Ibc= 33.4% | med(Ic/Ib)=1.75/1.21 | KS(IcA/IcH/IbA)=2.81e-05 / 6.31e-07 / 5.28e-09
+      H4a (Monotonic f_He<0.35): Ic/Ibc= 42.8% | med(Ic/Ib)=3.60/1.50 | KS(IcA/IcH/IbA)=8.70e-03 / 3.98e-02 / 5.17e-07
+      H4b (Stochastic p=0.35)  : Ic/Ibc= 44.9% | med(Ic/Ib)=1.87/2.00 | KS(IcA/IcH/IbA)=9.73e-04 / 3.39e-04 / 1.67e-02
+    -- beta=1.0 (fiducial)   --
+      H1  (WR nom only)        : Ic/Ibc=  6.6% | med(Ic/Ib)=6.39/2.41 | KS(IcA/IcH/IbA)=1.64e-24 / 9.68e-23 / 2.21e-01
+      H2  (WR nom + Case BC/BB): Ic/Ibc= 15.3% | med(Ic/Ib)=5.56/2.49 | KS(IcA/IcH/IbA)=9.93e-12 / 7.11e-11 / 3.37e-01
+      H3  (WR 1.5x + Case BC)  : Ic/Ibc= 30.4% | med(Ic/Ib)=3.80/1.94 | KS(IcA/IcH/IbA)=2.94e-06 / 3.58e-05 / 1.49e-03
+      H3b (f_WR=2.0 self-reg)  : Ic/Ibc= 33.4% | med(Ic/Ib)=1.96/1.51 | KS(IcA/IcH/IbA)=2.65e-05 / 1.39e-06 / 5.30e-07
+      H4a (Monotonic f_He<0.35): Ic/Ibc= 42.8% | med(Ic/Ib)=4.02/1.78 | KS(IcA/IcH/IbA)=1.28e-06 / 1.46e-05 / 3.33e-05
+      H4b (Stochastic p=0.35)  : Ic/Ibc= 44.9% | med(Ic/Ib)=2.90/2.49 | KS(IcA/IcH/IbA)=2.49e-01 / 8.28e-01 / 3.37e-01
+    -- beta=1.5 (M_Ni^1.5)   --
+      H1  (WR nom only)        : Ic/Ibc=  6.6% | med(Ic/Ib)=6.40/2.59 | KS(IcA/IcH/IbA)=1.59e-24 / 9.31e-23 / 5.29e-01
+      H2  (WR nom + Case BC/BB): Ic/Ibc= 15.3% | med(Ic/Ib)=6.00/2.64 | KS(IcA/IcH/IbA)=4.78e-17 / 7.94e-16 / 6.53e-01
+      H3  (WR 1.5x + Case BC)  : Ic/Ibc= 30.4% | med(Ic/Ib)=3.86/2.06 | KS(IcA/IcH/IbA)=1.43e-07 / 3.50e-06 / 4.76e-03
+      H3b (f_WR=2.0 self-reg)  : Ic/Ibc= 33.4% | med(Ic/Ib)=1.99/1.60 | KS(IcA/IcH/IbA)=2.46e-05 / 1.54e-06 / 1.66e-06
+      H4a (Monotonic f_He<0.35): Ic/Ibc= 42.8% | med(Ic/Ib)=4.07/1.90 | KS(IcA/IcH/IbA)=1.26e-07 / 2.51e-06 / 1.46e-04
+      H4b (Stochastic p=0.35)  : Ic/Ibc= 44.9% | med(Ic/Ib)=3.17/2.64 | KS(IcA/IcH/IbA)=2.21e-02 / 1.78e-01 / 6.53e-01
+    -- Arnett L_pk^1.5       --
+      H1  (WR nom only)        : Ic/Ibc=  6.6% | med(Ic/Ib)=6.25/2.20 | KS(IcA/IcH/IbA)=1.16e-23 / 7.80e-22 / 4.43e-02
+      H2  (WR nom + Case BC/BB): Ic/Ibc= 15.3% | med(Ic/Ib)=0.88/2.27 | KS(IcA/IcH/IbA)=5.34e-10 / 1.02e-10 / 7.52e-02
+      H3  (WR 1.5x + Case BC)  : Ic/Ibc= 30.4% | med(Ic/Ib)=3.51/1.88 | KS(IcA/IcH/IbA)=1.38e-03 / 7.47e-03 / 4.14e-04
+      H3b (f_WR=2.0 self-reg)  : Ic/Ibc= 33.4% | med(Ic/Ib)=1.84/1.47 | KS(IcA/IcH/IbA)=6.89e-06 / 1.20e-07 / 1.51e-07
+      H4a (Monotonic f_He<0.35): Ic/Ibc= 42.8% | med(Ic/Ib)=3.58/1.81 | KS(IcA/IcH/IbA)=3.91e-04 / 4.60e-03 / 4.52e-05
+      H4b (Stochastic p=0.35)  : Ic/Ibc= 44.9% | med(Ic/Ib)=2.25/2.27 | KS(IcA/IcH/IbA)=2.96e-01 / 1.03e-01 / 7.52e-02
+    Subsolar 0.3 Zsun volumetric Ic/(Ib+Ic): H3=8.7%, H4b=40.7%
+    H4b beta-scan (all Ic N=61 | Barbarino+21 N=40 | Targeted/Lit N=21):
+      beta=0.00: med(Ic/Ib)=1.87/2.00 | p_IcA=0.001 | p_IcH=0.000 | p_IbA=0.017 | p_Barb40=0.010 | p_Targ21=0.072
+      beta=0.50: med(Ic/Ib)=2.48/2.28 | p_IcA=0.255 | p_IcH=0.147 | p_IbA=0.105 | p_Barb40=0.137 | p_Targ21=0.047
+      beta=0.75: med(Ic/Ib)=2.71/2.39 | p_IcA=0.711 | p_IcH=0.592 | p_IbA=0.203 | p_Barb40=0.289 | p_Targ21=0.017
+      beta=1.00: med(Ic/Ib)=2.90/2.49 | p_IcA=0.249 | p_IcH=0.828 | p_IbA=0.337 | p_Barb40=0.489 | p_Targ21=0.007
+      beta=1.25: med(Ic/Ib)=3.05/2.58 | p_IcA=0.074 | p_IcH=0.413 | p_IbA=0.494 | p_Barb40=0.691 | p_Targ21=0.003
+      beta=1.50: med(Ic/Ib)=3.17/2.64 | p_IcA=0.022 | p_IcH=0.178 | p_IbA=0.653 | p_Barb40=0.672 | p_Targ21=0.001
+
+  === Engine S198 (Arnett L_pk ~ M_Ni^0.555 => L_pk^1.5 ~ M_Ni^0.833) ===
+    -- beta=0.0 (unweighted) --
+      H1  (WR nom only)        : Ic/Ibc=  6.6% | med(Ic/Ib)=6.50/1.86 | KS(IcA/IcH/IbA)=2.02e-25 / 1.10e-23 / 5.98e-03
+      H2  (WR nom + Case BC/BB): Ic/Ibc= 15.3% | med(Ic/Ib)=0.64/2.03 | KS(IcA/IcH/IbA)=1.16e-12 / 1.84e-13 / 2.07e-02
+      H3  (WR 1.5x + Case BC)  : Ic/Ibc= 30.4% | med(Ic/Ib)=3.40/1.58 | KS(IcA/IcH/IbA)=1.69e-02 / 1.69e-02 / 2.79e-05
+      H3b (f_WR=2.0 self-reg)  : Ic/Ibc= 33.4% | med(Ic/Ib)=1.80/1.23 | KS(IcA/IcH/IbA)=4.60e-05 / 1.53e-06 / 1.18e-08
+      H4a (Monotonic f_He<0.35): Ic/Ibc= 43.0% | med(Ic/Ib)=3.63/1.51 | KS(IcA/IcH/IbA)=7.24e-03 / 3.48e-02 / 7.45e-07
+      H4b (Stochastic p=0.35)  : Ic/Ibc= 44.9% | med(Ic/Ib)=1.90/2.03 | KS(IcA/IcH/IbA)=1.21e-03 / 4.27e-04 / 2.07e-02
+    -- beta=1.0 (fiducial)   --
+      H1  (WR nom only)        : Ic/Ibc=  6.6% | med(Ic/Ib)=6.47/2.50 | KS(IcA/IcH/IbA)=3.08e-25 / 1.74e-23 / 3.47e-01
+      H2  (WR nom + Case BC/BB): Ic/Ibc= 15.3% | med(Ic/Ib)=5.93/2.57 | KS(IcA/IcH/IbA)=1.75e-15 / 2.04e-14 / 4.78e-01
+      H3  (WR 1.5x + Case BC)  : Ic/Ibc= 30.4% | med(Ic/Ib)=3.96/1.96 | KS(IcA/IcH/IbA)=5.63e-07 / 4.07e-06 / 1.87e-03
+      H3b (f_WR=2.0 self-reg)  : Ic/Ibc= 33.4% | med(Ic/Ib)=2.06/1.54 | KS(IcA/IcH/IbA)=1.79e-04 / 1.60e-05 / 7.35e-07
+      H4a (Monotonic f_He<0.35): Ic/Ibc= 43.0% | med(Ic/Ib)=4.22/1.83 | KS(IcA/IcH/IbA)=1.80e-07 / 2.07e-06 / 6.11e-05
+      H4b (Stochastic p=0.35)  : Ic/Ibc= 44.9% | med(Ic/Ib)=3.21/2.57 | KS(IcA/IcH/IbA)=6.14e-02 / 2.55e-01 / 4.78e-01
+    -- beta=1.5 (M_Ni^1.5)   --
+      H1  (WR nom only)        : Ic/Ibc=  6.6% | med(Ic/Ib)=6.45/2.69 | KS(IcA/IcH/IbA)=3.94e-25 / 2.25e-23 / 7.44e-01
+      H2  (WR nom + Case BC/BB): Ic/Ibc= 15.3% | med(Ic/Ib)=6.25/2.73 | KS(IcA/IcH/IbA)=9.80e-21 / 2.68e-19 / 8.36e-01
+      H3  (WR 1.5x + Case BC)  : Ic/Ibc= 30.4% | med(Ic/Ib)=4.03/2.07 | KS(IcA/IcH/IbA)=4.33e-08 / 4.31e-07 / 4.84e-03
+      H3b (f_WR=2.0 self-reg)  : Ic/Ibc= 33.4% | med(Ic/Ib)=2.09/1.62 | KS(IcA/IcH/IbA)=2.27e-04 / 2.10e-05 / 1.96e-06
+      H4a (Monotonic f_He<0.35): Ic/Ibc= 43.0% | med(Ic/Ib)=4.34/1.94 | KS(IcA/IcH/IbA)=1.56e-08 / 2.25e-07 / 2.11e-04
+      H4b (Stochastic p=0.35)  : Ic/Ibc= 44.9% | med(Ic/Ib)=3.61/2.73 | KS(IcA/IcH/IbA)=2.58e-03 / 3.23e-02 / 8.36e-01
+    -- Arnett L_pk^1.5       --
+      H1  (WR nom only)        : Ic/Ibc=  6.6% | med(Ic/Ib)=6.29/2.30 | KS(IcA/IcH/IbA)=3.05e-24 / 2.04e-22 / 9.75e-02
+      H2  (WR nom + Case BC/BB): Ic/Ibc= 15.3% | med(Ic/Ib)=4.90/2.35 | KS(IcA/IcH/IbA)=3.13e-07 / 1.17e-06 / 1.41e-01
+      H3  (WR 1.5x + Case BC)  : Ic/Ibc= 30.4% | med(Ic/Ib)=3.72/1.91 | KS(IcA/IcH/IbA)=4.77e-05 / 2.99e-04 / 5.05e-04
+      H3b (f_WR=2.0 self-reg)  : Ic/Ibc= 33.4% | med(Ic/Ib)=1.93/1.51 | KS(IcA/IcH/IbA)=2.68e-05 / 1.07e-06 / 2.04e-07
+      H4a (Monotonic f_He<0.35): Ic/Ibc= 43.0% | med(Ic/Ib)=3.87/1.88 | KS(IcA/IcH/IbA)=1.83e-05 / 1.82e-04 / 9.85e-05
+      H4b (Stochastic p=0.35)  : Ic/Ibc= 44.9% | med(Ic/Ib)=2.54/2.35 | KS(IcA/IcH/IbA)=6.83e-01 / 6.84e-01 / 1.41e-01
+    Subsolar 0.3 Zsun volumetric Ic/(Ib+Ic): H3=8.7%, H4b=40.7%
+    H4b beta-scan (all Ic N=61 | Barbarino+21 N=40 | Targeted/Lit N=21):
+      beta=0.00: med(Ic/Ib)=1.90/2.03 | p_IcA=0.001 | p_IcH=0.000 | p_IbA=0.021 | p_Barb40=0.012 | p_Targ21=0.078
+      beta=0.50: med(Ic/Ib)=2.65/2.34 | p_IcA=0.499 | p_IcH=0.319 | p_IbA=0.151 | p_Barb40=0.298 | p_Targ21=0.021
+      beta=0.75: med(Ic/Ib)=2.96/2.46 | p_IcA=0.308 | p_IcH=0.578 | p_IbA=0.293 | p_Barb40=0.667 | p_Targ21=0.005
+      beta=1.00: med(Ic/Ib)=3.21/2.57 | p_IcA=0.061 | p_IcH=0.255 | p_IbA=0.478 | p_Barb40=0.906 | p_Targ21=0.001
+      beta=1.25: med(Ic/Ib)=3.43/2.66 | p_IcA=0.012 | p_IcH=0.103 | p_IbA=0.673 | p_Barb40=0.564 | p_Targ21=0.000
+      beta=1.50: med(Ic/Ib)=3.61/2.73 | p_IcA=0.003 | p_IcH=0.032 | p_IbA=0.836 | p_Barb40=0.315 | p_Targ21=0.000
+
   [OK] IMF (-2.0..-2.7) x Period (flat/Sana) verified: WR=5.2-8.3%, Case BC/BB=7.7-13.1%, Desert=50.6-55.4%.
 
-ALL ASSERTIONS PASSED in 0.93 s.
+ALL ASSERTIONS PASSED in 1.65 s.

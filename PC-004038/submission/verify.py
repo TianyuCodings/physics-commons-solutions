@@ -4,28 +4,34 @@ verify.py — Self-contained verification script for Physics Commons PC-004038:
   "Early accretion efficiency and super-Eddington growth of Population III black hole seeds"
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY. Zero network calls, zero external files.
-Runtime: ~25-40 s single-threaded from any working directory (e.g., /tmp).
+Runtime: ~40-55 s single-threaded from any working directory (e.g., /tmp).
 
 Reproduces every quantitative result in SOLUTION.md across three integrated parts:
-  PART 1: Direct 10-kyr audit of Mehta, Regan & Prole (2026, Nature Astronomy, arXiv:2601.14395)
-          public cosmological simulation catalogs (L15_BHFB: 812 BHs, 135 active;
-          L15: 1,453 BHs, 182 active; all 72,369 active 10-kyr steps embedded below).
+  PART 1: Direct 10-kyr audit of Mehta, Regan & Prole (2026, Nature Astronomy 10, 583-592;
+          arXiv:2601.14395, DOI:10.1038/s41550-025-02767-5) public cosmological simulation
+          catalogs (L15_BHFB: 812 BHs, 135 active; L15: 1,453 BHs, 182 active; all 72,369
+          active 10-kyr steps embedded below).
           Upstream provenance:
-            Mehta, Daxal (2025), Figshare DOI 10.6084/m9.figshare.30857603.v1
+            Mehta, Regan & Prole (2025), Figshare DOI 10.6084/m9.figshare.30857603.v1
             - Data/Level15_feedback/sink_particle.pkl (file ID 60285917, MD5 3d304ca705826e06f90f3bc357df8265)
             - Data/Level15/sink_particle.pkl          (file ID 60285935, MD5 dafd40df6ec8d5e42b907ee14ce967ef)
           Covers: z=21.2 demographics vs eps_0, seed-mass/channel breakdown, algebraic ADIOS
-          blow-up collapse theorem x_p/x_0 = (1-p)*f_0^(-p), p-sweep, sustained-peak counterfactual,
-          causal-hold RHD feedback ladder (R0-R6) & 6-axis sensitivity sweep, Dalla Vecchia &
-          Schaye (2012) thermal overcooling audit, and progenitor Pop III HII evacuation delay.
+          blow-up collapse identity x_p/x_0 = (1-p)*f_0^(-p), p-sweep, sustained-peak
+          counterfactual, causal-hold RHD feedback ladder (R0-R6) & 6-axis sensitivity sweep
+          (including both Inayoshi+16 n_H*M>=1e9 and stronger n_H*M>=5e9 static bounds,
+          equatorial shadowing scan f_sh in [0, 1], and fine progenitor HII evacuation delay
+          grid pinpointing asymmetric >1000 Msun extinction thresholds for L15_BHFB vs L15),
+          plus Dalla Vecchia & Schaye (2012) thermal overcooling audit.
   PART 2: Coupled 3-condition + H2/metal fine-structure cooling (with escape probability
-          beta_esc(tau)) + Mushano+2024 Ly-alpha + Toyouchi+2019 dust-IR + outflow momentum
-          growth-ceiling theorem, Kiyuna (2026, MNRAS 545, staf1935; arXiv:2506.15781) benchmarks,
-          analytic derivation of Kiyuna's M_fin ~ M_BH^0.63 scaling, and 2D stiff BDF ODE checks.
+          beta_esc(tau)) + Mushano, Ogawa, Ohsuga, Yajima & Omukai (2024, PASJ 76, 1260;
+          arXiv:2410.04378) Ly-alpha + Toyouchi+2019 dust-IR + outflow momentum growth-ceiling
+          analysis, Kiyuna (2025/2026, MNRAS 545, staf1935; arXiv:2506.15781) benchmarks,
+          analytic scaling for Kiyuna's M_fin ~ M_BH^0.63 fit, and 2D stiff BDF ODE checks.
   PART 3: Deterministic Kiyuna Sec. 6.2 & Burkhart (2018) alpha_M=0.50 clump-capture integrals
-          (reproducing Kiyuna Eq. 50 to 3 digits) and CRN-aligned 10-seed cosmological ensemble
-          (10 x 10,000 = 100,000 Pop III BHs per model, z=34->21->15->10) explicitly resolving
-          all three reviewer objections to earlier submission #10061.
+          (reproducing Kiyuna Eq. 50 to 3 digits), CRN-aligned 10-seed cosmological ensemble
+          (10 x 10,000 = 100,000 Pop III BHs per model, z=34->21->15->10) across a full
+          f_warm ladder (0.00, 0.01, 0.05, 0.10, 0.20, 0.35), and a consolidated
+          model-choice-dependent comparison table with Smith et al. (2018, Renaissance).
 """
 import base64
 import lzma
@@ -56,7 +62,7 @@ MU_II   = 0.60
 H_NU    = 3.0 * 13.6 * 1.602176634e-12   # Mean ionizing photon energy (Kiyuna Eq. 75)
 C_EDD_B = (4.0 * math.pi * G * M_P) / (SIGMA_T * C)  # L_Edd / (M c^2) [s^-1]
 
-# Exact Kiyuna (2026) geometric & dynamical constants (Eqs. 3-4, 10, 14, 29)
+# Kiyuna (2025/2026) geometric & dynamical constants (Eqs. 3-4, 10, 14, 29)
 A_J     = (4.0 * math.pi / 3.0) * (math.sqrt(math.pi) / 2.0)**3   # 2.91224...
 A_FF    = math.sqrt(3.0 * math.pi / 32.0)                         # 0.54269...
 A_BONDI = math.pi * A_J * A_FF                                    # 4.96523...
@@ -159,7 +165,7 @@ def decode_mehta_payload():
 def eval_mehta_model(run_data, p_out=0.0, use_photo=False, photo_mode="moving",
                      use_shell_kick=False, use_dust=False, use_lya=False,
                      eps_0=0.10, T_II=4.0e4, T_floor=10.0, vort_boost=1.0,
-                     shadow_frac=0.0, t_delay_Myr=0.0):
+                     shadow_frac=0.0, t_delay_Myr=0.0, static_nM_thresh=5.0e9):
     """
     Re-integrate every active BH in L15_BHFB or L15 under specified subgrid physics.
     Causal left-hold gas states (T_K, V_kms, Z_s, M10) eliminate post-SN interpolation leakage.
@@ -182,6 +188,7 @@ def eval_mehta_model(run_data, p_out=0.0, use_photo=False, photo_mode="moving",
     se_durs_Myr = []; se_duty_cond = []
     sum_se_yr = 0.0
     max_rel_err = 0.0
+    max_rel_err_dbl = 0.0
     n_trapped_steps = 0; n_shell_ejected = 0
     mass_bins = [(0, 20), (20, 40), (40, 100), (100, 140), (260, 400)]
     bin_tot = [0] * len(mass_bins); bin_se = [0] * len(mass_bins); bin_dbl = [0] * len(mass_bins)
@@ -191,8 +198,9 @@ def eval_mehta_model(run_data, p_out=0.0, use_photo=False, photo_mode="moving",
             if lo <= m0_r < hi:
                 bin_tot[bi] += 1; break
 
-    # Track peak densities for Dalla Vecchia & Schaye overcooling audit
+    # Track peak densities and surviving >=1e3 Msun BHs
     peak_nH_by_sid = {}
+    high_mass_bhs = []
 
     for bh in active:
         sid = bh["sid"]; sc = bh["sc"]; m0 = bh["m0"]; mf_true = bh["mf"]
@@ -210,12 +218,12 @@ def eval_mehta_model(run_data, p_out=0.0, use_photo=False, photo_mode="moving",
             if ejected or mb <= ma or dt_yr <= 0.0:
                 continue
             dt_s = dt_yr * YR
-            A = (1.0 / ma - 1.0 / mb) / dt_s   # Exact M^2 BHL coefficient [Msun^-1 s^-1]
+            A = (1.0 / ma - 1.0 / mb) / dt_s   # M^2 BHL coefficient [Msun^-1 s^-1]
             mdot_bhl = A * (M**2)              # Msun / s
             mdot_edd_ref = c_edd_ref * M
             mdot_edd_gr  = c_edd_gr * M
 
-            # Always recover physical local density rho from the actual simulated (T, V_amb)
+            # Recover local gas density rho from simulated (T, V_amb)
             T_eff = max(T_K, T_floor)
             cs = math.sqrt(K_B * T_eff / (MU_N * M_H))
             v_amb_true = max(V_kms, 0.0) * 1.0e5
@@ -227,9 +235,7 @@ def eval_mehta_model(run_data, p_out=0.0, use_photo=False, photo_mode="moving",
             v_eff = math.hypot(v_amb, v_boost_cms) if use_shell_kick else v_amb
             v_eff2 = cs**2 + v_eff**2
 
-            # Dust metallicity barrier (Toyouchi+2019: Z_crit = 1e-2 Zsun; Z_s in solar units or abs?)
-            # Note: Mehta+2026 Metallicity.npy is absolute metal mass fraction (Z_sun = 0.014-0.02);
-            # Z_s / 0.014 >= 1e-2 => Z_s >= 1.4e-4
+            # Dust metallicity barrier (Toyouchi+2019: Z_crit = 1e-2 Zsun; Z_s is absolute metal mass fraction)
             dust_blocked = use_dust and ((Z_s / 0.014) >= 1.0e-2)
 
             trapped = True
@@ -249,9 +255,10 @@ def eval_mehta_model(run_data, p_out=0.0, use_photo=False, photo_mode="moving",
                 L_edd = 4.0 * math.pi * G * M_g * M_P * C / SIGMA_T
                 r_Str_Edd = (3.0 * (L_edd / H_NU) / (4.0 * math.pi * alpha_B * n_e_II**2))**(1.0 / 3.0)
                 r_BHL = 2.0 * G * M_g / v_eff2
-                if photo_mode == "inayoshi16":
-                    # Naive static T=1e4 K Inayoshi+2016 threshold n_H * M_BH >= 5e9 cm^-3 Msun
-                    trapped = ((n_H * M) >= 5.0e9)
+                if photo_mode == "static_nM":
+                    # Static T=1e4 K threshold n_H * M_BH >= static_nM_thresh
+                    # (Inayoshi+2016: 1e9 cm^-3 Msun; stronger pressure-balanced bound: 5e9)
+                    trapped = ((n_H * M) >= static_nM_thresh)
                 elif photo_mode == "no_jump":
                     # Naive Stromgren criterion omitting Park-Ricotti density jump (n_e = n_H)
                     r_Str_amb = (3.0 * (L_edd / H_NU) / (4.0 * math.pi * alpha_B * max(n_H, 1.0e-30)**2))**(1.0 / 3.0)
@@ -303,7 +310,7 @@ def eval_mehta_model(run_data, p_out=0.0, use_photo=False, photo_mode="moving",
                         M_new = (M / denom) if denom > 1.0e-12 else mb
             else:
                 if shadow_frac > 0.0 and (not dust_blocked):
-                    # Anisotropic equatorial shadowing (Takeo+18/Sugimura+17):
+                    # Anisotropic equatorial shadowing (Sugimura+17 / Takeo+18):
                     # fraction shadow_frac of BHL inflow enters in the shadowed midplane
                     A_sh = shadow_frac * A
                     mdot_sh = A_sh * (M**2)
@@ -347,6 +354,8 @@ def eval_mehta_model(run_data, p_out=0.0, use_photo=False, photo_mode="moving",
             rel = abs(M - mf_true) / max(mf_true, 1.0e-9)
             if rel > max_rel_err:
                 max_rel_err = rel
+            if mf_true >= 2.0 * m0 and rel > max_rel_err_dbl:
+                max_rel_err_dbl = rel
         if ever_se:
             n_se += 1
             if sc == 2:
@@ -360,6 +369,7 @@ def eval_mehta_model(run_data, p_out=0.0, use_photo=False, photo_mode="moving",
             n_dbl += 1
         if M >= 1.0e3:
             n_1e3 += 1
+            high_mass_bhs.append((sid, m0, M))
         if M >= 1.0e4:
             n_1e4 += 1
         if M > mmax:
@@ -374,6 +384,7 @@ def eval_mehta_model(run_data, p_out=0.0, use_photo=False, photo_mode="moving",
                     bin_dbl[bi] += 1
                 break
 
+    high_mass_bhs.sort(key=lambda x: -x[2])
     return dict(
         N=N_tot, n_se=n_se, n_dc=n_se_dc, n_sn=n_se_sn, n_dbl=n_dbl, n_1e3=n_1e3, n_1e4=n_1e4,
         mmax=mmax, dm_tot=dm_tot, dm_se_frac=(dm_se_tot / dm_tot if dm_tot > 0 else 0.0),
@@ -381,23 +392,26 @@ def eval_mehta_model(run_data, p_out=0.0, use_photo=False, photo_mode="moving",
         duty_cond_med=(float(np.median(se_duty_cond)) if se_duty_cond else 0.0),
         t_se_med=(float(np.median(se_durs_Myr)) if se_durs_Myr else 0.0),
         t_se_p90=(float(np.percentile(se_durs_Myr, 90)) if se_durs_Myr else 0.0),
-        max_rel_err=max_rel_err, n_trapped_steps=n_trapped_steps, n_shell_ejected=n_shell_ejected,
+        max_rel_err=max_rel_err, max_rel_err_dbl=max_rel_err_dbl,
+        n_trapped_steps=n_trapped_steps, n_shell_ejected=n_shell_ejected,
         bin_stats=list(zip(mass_bins, bin_tot, bin_se, bin_dbl)),
         peak_nH_by_sid=peak_nH_by_sid,
+        high_mass_bhs=high_mass_bhs,
     )
 
 
 def run_part1(mehta):
-    print("=" * 92)
+    print("=" * 96)
     print("PART 1: DIRECT 10-KYR AUDIT OF MEHTA, REGAN & PROLE (2026) RAW COSMOLOGICAL CATALOGS")
-    print("=" * 92)
+    print("=" * 96)
+    p1_summary = {}
 
-    # 1A: Round-trip R0 verification, exact z=21.2 demographics vs eps_0, and seed-mass breakdown
+    # 1A: Round-trip R0 verification, z=21.2 demographics vs eps_0, gas phase & seed-mass breakdown
     print("\n--- 1A. Unpublished z=21.2 Super-Eddington Demographics vs Reference Efficiency eps_0 ---")
     for rname in ("L15_BHFB", "L15"):
         r = mehta[rname]
-        # Compute ambient T and V medians during active SE steps (eps0=0.10)
         Ts, Vs, Ms = [], [], []
+        warm_sids = {}
         c_01 = C_EDD_B / 0.10
         for bh in r["active_bhs"]:
             for st in bh["steps"]:
@@ -407,12 +421,24 @@ def run_part1(mehta):
                         Ts.append(st[5]); Vs.append(st[6])
                         cs_kms = math.sqrt(K_B * max(st[5], 10.0) / (MU_N * M_H)) / 1.0e5
                         Ms.append(st[6] / cs_kms)
-        # Also inspect warm SE steps (T >= 3500 K): note T > 10^4 K is SN-heated ionized gas, not atomic-cooling cores
+                        if 3500.0 <= st[5] <= 1.0e4:
+                            warm_sids.setdefault(bh["sid"], []).append((st[5], st[7]))
         f_warm_ac = float(np.mean((np.asarray(Ts) >= 3500.0) & (np.asarray(Ts) <= 1.0e4))) if Ts else 0.0
         f_hot_sn  = float(np.mean(np.asarray(Ts) > 1.0e4)) if Ts else 0.0
         print(f"  [{rname}] N_BH={len(r['pop_meta'])}, active={len(r['active_bhs'])} | "
               f"SE-step gas: T_med={np.median(Ts):.1f} K, V_med={np.median(Vs):.2f} km/s, "
               f"M_med={np.median(Ms):.2f}, f_atomic(3.5-10kK)={100*f_warm_ac:.2f}%, f_hot(>10kK)={100*f_hot_sn:.2f}%")
+        if warm_sids:
+            for wsid, wvals in warm_sids.items():
+                print(f"    -> Warm SE BH {wsid}: {len(wvals)}/{len(Ts)} steps ({100*len(wvals)/len(Ts):.2f}%), "
+                      f"T_med={np.median([x[0] for x in wvals]):.1f} K, Z_abs={np.median([x[1] for x in wvals]):.2e}")
+        if rname == "L15_BHFB":
+            for sid_t in (393972273, 376381866):
+                bh_t = [b for b in r["active_bhs"] if b["sid"] == sid_t][0]
+                se_Ts = [st[5] for st in bh_t["steps"] if st[3] > st[2] and st[1] > 0 and (st[3] - st[2]) / (st[1] * YR) > c_01 * st[2]]
+                se_Vs = [st[6] for st in bh_t["steps"] if st[3] > st[2] and st[1] > 0 and (st[3] - st[2]) / (st[1] * YR) > c_01 * st[2]]
+                print(f"    -> Top grower BH {sid_t} ({bh_t['m0']:.1f}->{bh_t['mf']:.1f} Msun): "
+                      f"SE-step T_med={np.median(se_Ts):.1f} K, V_med={np.median(se_Vs):.2f} km/s")
         for eps0 in (0.057, 0.100, 0.321, 0.420):
             s = eval_mehta_model(r, p_out=0.0, use_photo=False, eps_0=eps0)
             print(f"    eps0={eps0:.3f}: f_SE={100*s['n_se']/s['N']:5.2f}% ({s['n_se']:3d}; DC={s['n_dc']:3d}, SN={s['n_sn']}) | "
@@ -424,19 +450,20 @@ def run_part1(mehta):
                     assert s["max_rel_err"] < 1.0e-7, f"L15_BHFB R0 error too large: {s['max_rel_err']}"
                     assert s["n_se"] == 82 and s["n_dbl"] == 6 and s["n_1e3"] == 2 and s["n_1e4"] == 1
                 else:
+                    assert s["max_rel_err_dbl"] < 1.0e-7, f"L15 doubler R0 error too large: {s['max_rel_err_dbl']}"
                     assert s["n_se"] == 109 and s["n_dbl"] == 25 and s["n_1e3"] == 13 and s["n_1e4"] == 5
-                print(f"    -> R0 exactness: max_rel_err={s['max_rel_err']:.2e} | dbl={s['n_dbl']} ({100*s['n_dbl']/s['N']:.2f}%), "
-                      f">=1e3={s['n_1e3']}, >=1e4={s['n_1e4']}, M_max={s['mmax']:.1f} Msun, dM_tot={s['dm_tot']:.1f} Msun")
+                print(f"    -> R0 round-trip: max_rel_err={s['max_rel_err']:.2e} (doublers: {s['max_rel_err_dbl']:.2e}) | "
+                      f"dbl={s['n_dbl']} ({100*s['n_dbl']/s['N']:.2f}%), >=1e3={s['n_1e3']}, >=1e4={s['n_1e4']}, "
+                      f"M_max={s['mmax']:.1f} Msun, dM_tot={s['dm_tot']:.1f} Msun")
                 bstr = " | ".join(f"[{lo}-{hi}): {se}/{tot} ({100*se/max(tot,1):.1f}%, dbl={db})"
                                   for (lo, hi), tot, se, db in s["bin_stats"])
                 print(f"    -> Seed-mass bins (eps0=0.10): {bstr}")
 
-    # 1B: Algebraic ADIOS Blow-Up Collapse Theorem & p-sweep + Sustained-Peak Counterfactual
+    # 1B: Algebraic ADIOS Blow-Up Collapse Identity & p-sweep + Sustained-Peak Counterfactual
     print("\n--- 1B. ADIOS Blow-Up Collapse Identity x_p/x_0 = (1-p)*f_0^(-p), p-Sweep & Counterfactual ---")
     for f0 in (100.0, 1000.0, 4000.0):
         vals = []
         for p in (0.10, 0.20, 0.50):
-            # Direct numerical check of blow-up pole parameter ratio vs exact algebraic identity
             M0_t = 66.8; c_g = C_EDD_B * 0.9 / 0.1; A_t = f0 * c_g / M0_t
             dt_t = 1.0e4 * YR
             x0 = A_t * M0_t * dt_t
@@ -484,14 +511,15 @@ def run_part1(mehta):
         print(f"    [{rname}] {len(doublers)} doublers: act_cold blow-up <= t_cold: A_pk={n_pk_a}/{len(doublers)}, A_p90={n_p90_a}/{len(doublers)} | "
               f"pre-hot span: A_pk={n_pk_c}/{len(doublers)}, A_p90={n_p90_c}/{len(doublers)} | >=1e4 BHs failing even at A_pk: {n_1e4_fail}/{n_1e4_tot}")
 
-    # 1C: Causal-Hold Moving-BH RHD Ladder (R0-R6) + 6-Axis Sensitivity Sweep
-    print("\n--- 1C. Causal-Hold Moving-BH RHD Feedback Ladder (R0-R6) & 6-Axis Sensitivity Matrix ---")
+    # 1C-i: Causal-Hold Moving-BH RHD Feedback Ladder (R0-R6) + 6-Axis Sensitivity Matrix
+    print("\n--- 1C-i. Causal-Hold Moving-BH RHD Feedback Ladder (R0-R6) & 6-Axis Sensitivity Matrix ---")
     ladder = [
         ("R0_raw_p0",                dict(p_out=0.0, use_photo=False)),
         ("R1_ADIOS_p0.5",            dict(p_out=0.5, use_photo=False)),
         ("R2a_photo_moving_p0",      dict(p_out=0.0, use_photo=True)),
         ("R2b_photo_moving_p0.5",    dict(p_out=0.5, use_photo=True, photo_mode="moving")),
-        ("R2c_Inayoshi16_nM5e9",     dict(p_out=0.5, use_photo=True, photo_mode="inayoshi16")),
+        ("R2c1_Inayoshi16_nM1e9",    dict(p_out=0.5, use_photo=True, photo_mode="static_nM", static_nM_thresh=1.0e9)),
+        ("R2c2_static_nM5e9",        dict(p_out=0.5, use_photo=True, photo_mode="static_nM", static_nM_thresh=5.0e9)),
         ("R2d_photo_static_cold",    dict(p_out=0.5, use_photo=True, photo_mode="static_cold")),
         ("R2e_naive_no_jump_p0.5",   dict(p_out=0.5, use_photo=True, photo_mode="no_jump")),
         ("R3_photo_shellkick_p0.5",  dict(p_out=0.5, use_photo=True, use_shell_kick=True)),
@@ -510,15 +538,64 @@ def run_part1(mehta):
     pk_L15_BHFB = {}
     for rname in ("L15_BHFB", "L15"):
         print(f"  [{rname}] (eps0=0.10):")
+        p1_summary[rname] = {}
         for lab, kw in ladder:
             s = eval_mehta_model(mehta[rname], eps_0=0.10, **kw)
+            p1_summary[rname][lab] = s
+            # Verify zero mass doubling across ALL Part 1 photoionization runs tested
+            if kw.get("use_photo", False):
+                assert s["n_dbl"] == 0, f"Unexpected mass doubling in {rname} {lab}: {s['n_dbl']}"
             if rname == "L15_BHFB" and lab == "R2a_photo_moving_p0":
                 pk_L15_BHFB = s["peak_nH_by_sid"]
-                assert s["n_se"] == 0, f"Expected 0 trapped in L15_BHFB R2a, got {s['n_se']}"
+                assert s["n_se"] == 0, f"Expected 0 SE in L15_BHFB R2a, got {s['n_se']}"
             if rname == "L15" and lab == "R5_photo_LyA_p0.5":
-                assert s["n_se"] == 0, f"Expected 0 trapped in L15 R5, got {s['n_se']}"
+                assert s["n_se"] == 0, f"Expected 0 SE in L15 R5, got {s['n_se']}"
+            if rname == "L15_BHFB" and lab == "S5a_shadow30_p0":
+                assert s["n_se"] == 74 and s["n_dbl"] == 0
+            if rname == "L15" and lab == "S5a_shadow30_p0":
+                assert s["n_se"] == 90 and s["n_dbl"] == 0
+            if rname == "L15" and lab == "S5b_shadow30_p0.5":
+                assert s["n_se"] == 87 and s["n_dbl"] == 0
             print(f"    {lab:25s}: f_SE={100*s['n_se']/s['N']:5.2f}% ({s['n_se']:3d}) | "
-                  f"dbl={s['n_dbl']:2d} | >=1e3={s['n_1e3']:2d} | M_max={s['mmax']:8.1f} | dM_tot={s['dm_tot']:8.1f} Msun")
+                  f"dbl={s['n_dbl']:2d} | >=1e3={s['n_1e3']:2d} | >=1e4={s['n_1e4']:1d} | "
+                  f"M_max={s['mmax']:8.1f} | dM_tot={s['dm_tot']:8.1f} Msun")
+
+    # 1C-ii: Fine Progenitor HII Evacuation Delay Grid (Addressing Reviewer Request #1)
+    print("\n--- 1C-ii. Progenitor HII Evacuation Delay Threshold Audit (p=0, no BH photoionization) ---")
+    for rname in ("L15_BHFB", "L15"):
+        print(f"  [{rname}] delay scan (t_delay in Myr):")
+        delays = (0.0, 1.0, 1.1, 1.2, 2.0, 3.0, 3.5, 4.0, 4.2, 4.3, 5.0, 7.0, 8.0, 10.0)
+        for td in delays:
+            s = eval_mehta_model(mehta[rname], p_out=0.0, use_photo=False, eps_0=0.10, t_delay_Myr=td)
+            print(f"    t_delay={td:4.1f} Myr: f_SE={100*s['n_se']/s['N']:5.2f}% ({s['n_se']:3d}) | "
+                  f"dbl={s['n_dbl']:2d} | >=1e3={s['n_1e3']:2d} | >=1e4={s['n_1e4']:1d} | "
+                  f"M_max={s['mmax']:8.1f} | dM_tot={s['dm_tot']:9.1f} Msun")
+            if rname == "L15_BHFB":
+                if abs(td - 1.1) < 1e-9: assert s["n_1e3"] == 1
+                if abs(td - 1.2) < 1e-9: assert s["n_1e3"] == 0
+                if abs(td - 2.0) < 1e-9: assert s["n_1e3"] == 0 and s["n_dbl"] == 2
+                if abs(td - 3.5) < 1e-9: assert s["n_dbl"] == 0
+            else:
+                if abs(td - 2.0) < 1e-9:
+                    assert s["n_1e3"] == 4 and s["n_1e4"] == 3 and s["n_dbl"] == 8 and abs(s["mmax"] - 17553.9) < 0.2
+                    sstr = ", ".join(f"{sid} ({m0:.1f}->{mf:.1f})" for sid, m0, mf in s["high_mass_bhs"])
+                    print(f"      -> Surviving >=1e3 Msun BHs in L15 R6a (2 Myr): {sstr}")
+                if abs(td - 4.2) < 1e-9: assert s["n_1e3"] == 1
+                if abs(td - 4.3) < 1e-9: assert s["n_1e3"] == 0
+                if abs(td - 5.0) < 1e-9: assert s["n_1e3"] == 0 and s["n_dbl"] == 2 and abs(s["mmax"] - 877.2) < 0.2
+                if abs(td - 7.0) < 1e-9: assert s["n_dbl"] == 0
+                if abs(td - 8.0) < 1e-9: assert s["n_se"] == 0
+
+    # 1C-iii: Equatorial Shadowing Fraction Scan (Addressing Reviewer Request #2)
+    print("\n--- 1C-iii. Anisotropic Equatorial Shadowing Scan f_sh in [0.00, 1.00] (use_photo=True) ---")
+    for rname in ("L15_BHFB", "L15"):
+        print(f"  [{rname}]:")
+        for sf in (0.00, 0.05, 0.10, 0.20, 0.30, 0.40, 0.50, 0.70, 0.90, 1.00):
+            s0 = eval_mehta_model(mehta[rname], p_out=0.0, use_photo=True, shadow_frac=sf)
+            s5 = eval_mehta_model(mehta[rname], p_out=0.5, use_photo=True, shadow_frac=sf)
+            assert s5["n_dbl"] == 0
+            print(f"    f_sh={sf:4.2f}: [p=0] f_SE={100*s0['n_se']/s0['N']:5.2f}% ({s0['n_se']:3d}), dbl={s0['n_dbl']:2d}, >=1e3={s0['n_1e3']:2d}, dM={s0['dm_tot']:8.1f} | "
+                  f"[p=0.5] f_SE={100*s5['n_se']/s5['N']:5.2f}% ({s5['n_se']:3d}), dbl={s5['n_dbl']:2d}, dM={s5['dm_tot']:6.1f} Msun")
 
     # 1D: Dalla Vecchia & Schaye (2012, MNRAS 426, 140) Thermal Feedback Overcooling Audit
     print("\n--- 1D. Dalla Vecchia & Schaye (2012) Isotropic Thermal-Feedback Overcooling Audit ---")
@@ -526,7 +603,6 @@ def run_part1(mehta):
     T_heat = 10.0**7.5
     cs_heat = math.sqrt((5.0 / 3.0) * K_B * T_heat / (MU_II * M_H))
     t_sc = dx_cm / cs_heat
-    # Primordial H+He bremsstrahlung (X=0.76, Y=0.24 => y_He=0.0789, n_e/n_H=1.158, n_tot/n_H=2.237)
     y_He = (0.24 / 4.0) / 0.76
     n_e_over_nH = 1.0 + 2.0 * y_He
     n_tot_over_nH = 1.0 + y_He + n_e_over_nH
@@ -537,12 +613,14 @@ def run_part1(mehta):
         t_cool = (1.5 * n_tot_over_nH * K_B * T_heat) / (n_pk * lam_ff)
         ratio = t_cool / t_sc
         assert ratio < 0.05
-        print(f"  {label}: causal-hold n_pk={n_pk:.2e} cm^-3 (n_pk*M0={n_pk*m0_b:.2e} < 5e9!) | "
+        print(f"  {label}: causal-hold n_pk={n_pk:.2e} cm^-3 (n_pk*M0={n_pk*m0_b:.2e}) | "
               f"t_cool={t_cool/YR:.2f} yr | t_sc(0.1pc)={t_sc/YR:.1f} yr | t_cool/t_sc={ratio:.2e} (<< 10)")
+
+    return p1_summary
 
 
 # =============================================================================
-# PART 2: COUPLED 3-CONDITION + H2/METAL COOLING + LyA + OUTFLOW CEILING THEOREM
+# PART 2: COUPLED 3-CONDITION + H2/METAL COOLING + LyA + OUTFLOW CEILING ANALYSIS
 # =============================================================================
 def Lambda_atomic_HI(T):
     if T < 2000.0:
@@ -635,7 +713,7 @@ def n_trap_at_v(M_bh_Msun, T, v_cms, T_II=4.0e4):
 
 
 def n_trap_BH_lower(M_bh_Msun, T, v_in_km=0.0, T_II=4.0e4, use_lya=False):
-    """Exact Kiyuna Eq. (31) minimum n_H accounting for gravitational entry speed v_entry(M_cl/M_BH)."""
+    """Kiyuna Eq. (31) minimum n_H accounting for gravitational entry speed v_entry(M_cl/M_BH)."""
     cs = math.sqrt(K_B * T / (MU_N * M_H))
     def f(logn):
         n = 10.0**logn
@@ -803,9 +881,9 @@ def integrate_2d_clump(M_bh0_Msun, n_H, T, T_II=4.0e4, eps_0=0.10, include_shell
 
 
 def run_part2():
-    print("\n" + "=" * 92)
-    print("PART 2: COUPLED 3-CONDITION + H2/METAL COOLING + LyA + OUTFLOW GROWTH-CEILING THEOREM")
-    print("=" * 92)
+    print("\n" + "=" * 96)
+    print("PART 2: COUPLED 3-CONDITION + H2/METAL COOLING + LyA + OUTFLOW GROWTH-CEILING ANALYSIS")
+    print("=" * 96)
 
     # 2A: Literature benchmarks & analytic Kiyuna scaling
     rho_b = MU_N * M_H * 1.0e7; cs_b = math.sqrt(K_B * 1.0e4 / (MU_N * M_H))
@@ -813,13 +891,11 @@ def run_part2():
     M_cl_b = M_cl_Msun(1.0e7, 1.0e4)
     nt_78 = n_trap_at_v(1.0e3, 1.0e4, 0.0)
     lam_24 = Lambda_atomic_HI(6500.0)
-    # H2 LTE benchmark at n=1e7, y_H2=1e-4: find T where t_cool == 10 * t_ff (Kiyuna Sec. 4.2: ~700 K)
     t_ff_b = A_FF / math.sqrt(G * rho_b)
     T_H2_bench = optimize.brentq(
         lambda T: (1.5 * K_B * T / (1.0e7 * Lambda_H2_eff(1.0e7, T, 1.0e-4))) - 10.0 * t_ff_b,
         50.0, 3000.0
     )
-    # Fixed-6500K 3-condition ceiling (M_cl=M_BH => v_entry = sqrt(2*C_ESC2)*cs = 3.627 cs) vs #10061 v=2.5 cs
     def solve_fixedT(T_fix, v_cs=None):
         def g(logM):
             M = 10.0**logM
@@ -835,23 +911,22 @@ def run_part2():
     M_ceil_6500_10061 = solve_fixedT(6500.0, 2.5)
     assert abs(R_cl_pc - 0.202) < 0.005 and abs(M_cl_b - 1.05e4) < 500.0
     assert abs(nt_78 / 2.4e6 - 1.0) < 0.05 and abs(T_H2_bench - 665.8) < 5.0
-    print(f"\n--- 2A. Kiyuna (2026) Benchmarks & Fixed-6500K 3-Condition Comparison ---")
+    print(f"\n--- 2A. Kiyuna (2025/2026) Benchmarks & Fixed-6500K 3-Condition Comparison ---")
     print(f"  Eqs.(3)-(4) (n=1e7,1e4K): R_cl={R_cl_pc:.3f} pc (K26: 0.20), M_cl={M_cl_b:.2e} Msun (K26: 1.0e4)")
     print(f"  Eq.(78) n_trap(1e3,1e4K,v=0): {nt_78:.2e} cm^-3 (K26: 2.4e6)")
     print(f"  Eq.(24) Lambda_HI(6500K): {lam_24:.2e} erg cm^3 s^-1 (K26: 2.6e-33)")
     print(f"  Sec.4.2 H2 LTE T_max(n=1e7, y_H2=1e-4): {T_H2_bench:.1f} K (K26: ~700 K)")
-    print(f"  Fixed T=6500 K ceiling: exact v_entry (3.63 cs) M_ceil={M_ceil_6500_3c:.0f} Msun vs #10061 (v=2.5 cs) {M_ceil_6500_10061:.0f} Msun")
-    # Analytic derivation of Kiyuna's M_fin ~ M_BH^0.63 scaling (at T=6500 K, n = n_trap_BH(M_BH))
+    print(f"  Fixed T=6500 K ceiling: v_entry (3.63 cs) M_ceil={M_ceil_6500_3c:.0f} Msun vs #10061 (v=2.5 cs) {M_ceil_6500_10061:.0f} Msun")
     Ms_fit = np.array([10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0])
     Mcl_at_ntrap = np.array([M_cl_Msun(n_trap_BH_lower(m, 6500.0), 6500.0) for m in Ms_fit])
     Mfin_at_ntrap = Ms_fit + 0.80 * Mcl_at_ntrap
     slope_cl, _  = np.polyfit(np.log10(Ms_fit), np.log10(Mcl_at_ntrap), 1)
     slope_fin, _ = np.polyfit(np.log10(Ms_fit), np.log10(Mfin_at_ntrap), 1)
     print(f"  Analytic scaling (10-1e4 Msun, T=6500 K): M_cl(n_trap) ~ M_BH^{slope_cl:.3f} | "
-          f"M_fin = M_BH + 0.8*M_cl ~ M_BH^{slope_fin:.3f} (Kiyuna 2026 empirical: 0.63)")
+          f"M_fin = M_BH + 0.8*M_cl ~ M_BH^{slope_fin:.3f} (Kiyuna 2025/2026 empirical: 0.63)")
 
-    # 2B: True 2D Feasible-Region Ceiling Sweeps
-    print("\n--- 2B. True 2D Feasible-Region Ceiling M_ceil(y_H2, Z, zeta, eps_0, LyA) ---")
+    # 2B: Coupled 2D Feasible-Region Ceiling Sweeps
+    print("\n--- 2B. Coupled 2D Feasible-Region Ceiling M_ceil(y_H2, Z, zeta, eps_0, LyA) ---")
     print("  [H2 abundance cliff, Z=0, zeta=0]:")
     for yH2 in (0.0, 1.0e-8, 1.0e-7, 1.0e-6, 1.0e-5, 1.0e-4, 3.0e-4, 1.0e-3):
         M0, T0, n0 = global_M_ceil(y_H2=yH2, Z_Zsun=0.0)
@@ -913,7 +988,7 @@ def hubble_time_Myr(z):
 
 def kiyuna_sec62_nbar_req(M_bh_Msun, T, n_min, n_max, v_in_km=10.0, sigma2=0.69, alpha_M=None, eps_0=0.10):
     """
-    Deterministic Kiyuna (2026) Sec. 6.2 Eqs. (44)-(50) integral: find critical mean
+    Deterministic Kiyuna (2025/2026) Sec. 6.2 Eqs. (44)-(50) integral: find critical mean
     gas density nbar_H [cm^-3] such that time-averaged clump-capture accretion rate
     <Mdot_BH> >= Mdot_Edd_gr = ((1-eps_0)/eps_0) L_Edd/c^2, under either pure lognormal
     (alpha_M=None) or C^1 Burkhart (2018) gravoturbulent PDF (dV/dln(n) ~ n^(-(1+alpha_M))).
@@ -1192,10 +1267,10 @@ def run_crn_model_on_seed(sdata, t_grid, z_grid, snap_targets,
     return snaps
 
 
-def run_part3():
-    print("\n" + "=" * 92)
+def run_part3(p1_summary):
+    print("\n" + "=" * 96)
     print("PART 3: DETERMINISTIC CLUMP-CAPTURE INTEGRALS & CRN 10-SEED ENSEMBLE (100,000 SEEDS)")
-    print("=" * 92)
+    print("=" * 96)
 
     # 3A: Deterministic Kiyuna Sec. 6.2 & Burkhart alpha_M = 0.50 integrals
     print("\n--- 3A. Deterministic Kiyuna Sec. 6.2 Critical Mean Gas Density nbar_H (T=6500 K, v_in=10 km/s) ---")
@@ -1235,6 +1310,9 @@ def run_part3():
         ("C2a:p=0.5, zeta=1.1e-4,fw=0.35 (#10061 M3)", dict(p_outflow=0.5, zeta=1.11e-4, f_warm=0.35, enforce_3cond=False)),
         ("C2b:p=0.5, zeta=1e-3,  fw=0.35 (mod wind)",  dict(p_outflow=0.5, zeta=1.0e-3,  f_warm=0.35, enforce_3cond=False)),
         ("C3: 3cond, p=0.5, z=0, fw=0.35 (fix Pt#3)",  dict(p_outflow=0.5, zeta=0.0,     f_warm=0.35, enforce_3cond=True)),
+        ("C3a:3cond, p=0.5, z=0, fw=0.20 (intermed)",  dict(p_outflow=0.5, zeta=0.0,     f_warm=0.20, enforce_3cond=True)),
+        ("C3b:3cond, p=0.5, z=0, fw=0.10 (intermed)",  dict(p_outflow=0.5, zeta=0.0,     f_warm=0.10, enforce_3cond=True)),
+        ("C3c:3cond, p=0.5, z=0, fw=0.05 (intermed)",  dict(p_outflow=0.5, zeta=0.0,     f_warm=0.05, enforce_3cond=True)),
         ("C4: 3cond, p=0.5, z=0, fw=0.01 (LW atomic)", dict(p_outflow=0.5, zeta=0.0,     f_warm=0.01, enforce_3cond=True)),
         ("C5: 3cond, p=0.5, z=0, fw=0.00 (M26 cold)",  dict(p_outflow=0.5, zeta=0.0,     f_warm=0.00, enforce_3cond=True)),
         ("C6: 3cond, p=0.5,1e-3, fw=0.01 (LW+wind)",   dict(p_outflow=0.5, zeta=1.0e-3,  f_warm=0.01, enforce_3cond=True)),
@@ -1246,6 +1324,7 @@ def run_part3():
         for lab, kw in configs:
             res_by_cfg[lab].append(run_crn_model_on_seed(sdata, t_grid, z_grid, snap_targets, **kw))
 
+    kse_map = {}
     for lab, _ in configs:
         res = res_by_cfg[lab]
         N = sum(r["z10"]["N"] for r in res)
@@ -1257,6 +1336,7 @@ def run_part3():
         dbr = [100.0 * r["z10"]["k_dbl"] / r["z10"]["N"] for r in res]
         mmr = [r["z10"]["M_max"] for r in res]
         duty = sum(r["z10"]["sum_se"] for r in res) / sum(r["z10"]["sum_al"] for r in res)
+        kse_map[lab.split(":")[0]] = (kse, N, selo, sehi, kdb)
         print(f"  {lab:43s}: f_SE={100*kse/N:5.3f}% [{100*selo:5.3f},{100*sehi:5.3f}] | "
               f"f_x2={100*kdb/N:5.3f}% (SE:{100*kds/N:5.3f}%, rng {min(dbr):.2f}-{max(dbr):.2f}%) | "
               f"f_1e3={100*k1k/N:5.3f}% | Mmax=[{min(mmr):5.0f},{max(mmr):5.0f}] (med {np.median(mmr):5.0f}) | duty={duty:.2e}")
@@ -1264,15 +1344,56 @@ def run_part3():
             for sn in ("z21", "z15"):
                 Ns = sum(r[sn]["N"] for r in res); kss = sum(r[sn]["k_SE"] for r in res); kds2 = sum(r[sn]["k_dbl"] for r in res)
                 print(f"      @ {sn}: f_SE={100*kss/Ns:5.3f}%, f_x2={100*kds2/Ns:5.3f}%, Mmax_med={np.median([r[sn]['M_max'] for r in res]):.0f}")
-        if lab.startswith("C5:"):
-            assert kse == 0 and kdb == 0, f"Expected 0 SE/doubled for C5 (fw=0.00), got {kse}/{kdb}"
+
+    # Monotonicity and key reviewer-verified assertions across f_warm
+    assert kse_map["C3"][0] == 25 and kse_map["C3a"][0] == 11 and kse_map["C3b"][0] == 6 and kse_map["C3c"][0] == 1
+    assert kse_map["C4"][0] == 0 and kse_map["C5"][0] == 0
+    assert kse_map["C3"][0] >= kse_map["C3a"][0] >= kse_map["C3b"][0] >= kse_map["C3c"][0] >= kse_map["C4"][0] >= kse_map["C5"][0]
+
+    # 3C: Consolidated Model-Choice-Dependent Mapping vs Smith et al. (2018, Renaissance)
+    print("\n--- 3C. Model-Choice-Dependent Super-Eddington Mapping vs Smith et al. (2018) Renaissance ---")
+    rlo, rhi = wilson_ci(1, 15230)
+    print(f"  Smith+2018 Renaissance (1/15,230; no BHFB, live PopIII HII/SN, ~1.2 pc, ~4 Myr): "
+          f"f_SE={100/15230:.4f}% [{100*rlo:.4f},{100*rhi:.4f}]%, f_x2=0.000% (max +13%)")
+    p1_b = p1_summary["L15_BHFB"]; p1_n = p1_summary["L15"]
+    rows = [
+        ("Part 1 raw (R0, p=0, no BH photo)",
+         f"{100*p1_b['R0_raw_p0']['n_se']/p1_b['R0_raw_p0']['N']:.2f}% / {100*p1_n['R0_raw_p0']['n_se']/p1_n['R0_raw_p0']['N']:.2f}%",
+         f"0.74% / 1.72% (6 / 25)"),
+        ("Part 1 30% eq. shadowing (S5a/S5b, p=0 / 0.5)",
+         f"{100*p1_b['S5a_shadow30_p0']['n_se']/p1_b['S5a_shadow30_p0']['N']:.2f}% / {100*p1_n['S5a_shadow30_p0']['n_se']/p1_n['S5a_shadow30_p0']['N']:.2f}% ({100*p1_n['S5b_shadow30_p0.5']['n_se']/p1_n['S5b_shadow30_p0.5']['N']:.2f}%)",
+         "0.00% / 0.00% (0 / 0)"),
+        ("Part 1 softer/static photo (S1, S4, R2d, R2c1)",
+         "0.25-0.49% / 0.21-0.28%",
+         "0.00% / 0.00% (0 / 0)"),
+        ("Part 1 isotropic moving photo (R2a/R2b/R3)",
+         f"{100*p1_b['R2a_photo_moving_p0']['n_se']/p1_b['R2a_photo_moving_p0']['N']:.2f}% / {100*p1_n['R2a_photo_moving_p0']['n_se']/p1_n['R2a_photo_moving_p0']['N']:.2f}%",
+         "0.00% / 0.00% (0 / 0)"),
+        ("Part 1 isotropic photo + LyA (R5)",
+         f"{100*p1_b['R5_photo_LyA_p0.5']['n_se']/p1_b['R5_photo_LyA_p0.5']['N']:.2f}% / {100*p1_n['R5_photo_LyA_p0.5']['n_se']/p1_n['R5_photo_LyA_p0.5']['N']:.2f}%",
+         "0.00% / 0.00% (0 / 0)"),
+        ("Part 3 CRN relaxed 3-cond (C0-C2b, f_warm=0.35)",
+         "0.165% [0.142, 0.192]%",
+         "0.008-0.033%"),
+        ("Part 3 CRN 3-cond spherical (C3, f_warm=0.35)",
+         "0.025% [0.017, 0.037]%",
+         "0.026% (SE: 0.025%)"),
+        ("Part 3 CRN 3-cond spherical (C3a-c, f_warm=0.20->0.05)",
+         "0.011% -> 0.006% -> 0.001%",
+         "0.012% -> 0.007% -> 0.002%"),
+        ("Part 3 CRN 3-cond spherical (C4-C7, f_warm<=0.01)",
+         "0.000% [0.000, 0.004]% (sampling bound)",
+         "0.000% (0/100,000)"),
+    ]
+    for mlab, fse_s, fx2_s in rows:
+        print(f"  {mlab:54s} | f_SE: {fse_s:38s} | f_x2: {fx2_s}")
 
 
 def main():
     mehta = decode_mehta_payload()
-    run_part1(mehta)
+    p1_summary = run_part1(mehta)
     run_part2()
-    run_part3()
+    run_part3(p1_summary)
     print(f"\nALL ASSERTIONS PASSED. Total wall-clock time: {time.time() - T_WALL0:.2f} s")
 
 

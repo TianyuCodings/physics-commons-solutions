@@ -21,15 +21,61 @@ BLOCK 2: THEOREM 2 (RANK-1 IMPOSSIBILITY & GLOBAL MONOTONICITY FLOOR)
   [PASS] Block 2 verified
 
 ==============================================================================
-BLOCK 3: THEOREM 3 (SUB-ADAPTIVE BOUND & EXACT QUADRATIC/CHORD IDENTITIES)
+BLOCK 7: 4-PARAM RECALIBRATION, PURE-KPR MIXTURE FAILURE & SELF m-LAW
 ==============================================================================
-  Part A: Scale-free sub-adaptive antagonism exponent eta_max = (sqrt(a)-sqrt(pg))/(sqrt(a)+sqrt(pg)):
-    alpha=2.0, pg=1.0: pf*=1.4142, Gamma*=0.5858, eta_max=0.17157 (asymp num=0.17157), FC_min(rho=1e4)=0.3857 (asymp=0.4058)
-    alpha=2.4, pg=1.0: pf*=1.5492, Gamma*=0.6077, eta_max=0.21544 (asymp num=0.21544), FC_min(rho=1e4)=0.2605 (asymp=0.2686)
-    alpha=4.0, pg=1.0: pf*=2.0000, Gamma*=0.6667, eta_max=0.33333 (asymp num=0.33333), FC_min(rho=1e4)=0.0869 (asymp=0.0877)
-    alpha=4.0, pg=2.0: pf*=2.8284, Gamma*=0.5858, eta_max=0.17157 (asymp num=0.17157), FC_min(rho=1e4)=0.3857 (asymp=0.4058)
-    alpha=6.0, pg=2.0: pf*=3.4641, Gamma*=0.6340, eta_max=0.26795 (asymp num=0.26795), FC_min(rho=1e4)=0.1606 (asymp=0.1635)
-    No-go check (alpha=2.0, pg=2.0, rho=1e6): min FC = 1.000000 >= 1.0
+  7A: Exact finite-Rtot Pure KPR baseline across N = 4..100 (decisive failure on mixture antagonism):
+    Pure KPR N=  4: phi=  16.41 s^-1, single-lig RMSE=0.6095 dec | exact finite-Rtot FC(L2=5e4): T4=1.6213, V4=1.0235, G4=1.0067
+    Pure KPR N=  6: phi=  37.54 s^-1, single-lig RMSE=0.4877 dec | exact finite-Rtot FC(L2=5e4): T4=1.7774, V4=1.0151, G4=1.0007
+    Pure KPR N= 10: phi=  85.76 s^-1, single-lig RMSE=0.3746 dec | exact finite-Rtot FC(L2=5e4): T4=2.0754, V4=1.0117, G4=0.9977
+    Pure KPR N= 20: phi= 216.65 s^-1, single-lig RMSE=0.2840 dec | exact finite-Rtot FC(L2=5e4): T4=2.5190, V4=1.0119, G4=0.9964
+    Pure KPR N=100: phi=1301.01 s^-1, single-lig RMSE=0.2148 dec | exact finite-Rtot FC(L2=5e4): T4=3.0932, V4=1.0141, G4=0.9958
+  7B: Joint 4-param Revised AKPR recalibration (fixed Kondo kappa=1e-4, Rtot) & self-background m-law:
+    N=2,m=0: RMSE=0.3499 dec | phi=25.80, Cm_th=1.82e+04, I_th=3.30e-03, R_inh=301.0
+             FC(5e4): T4=0.305, V4=0.161, G4=0.157, Catnb=0.199, E1=0.280
+             FC(5e2): Q4=1.087, T4=0.932, V4=0.923, G4=0.928, Catnb=0.956
+             Self(1e5 dist): FC=0.275, S/B(10 N4)=7.5, SNR=1.11 | T10_exact=0.052s -> 1.968s
+    N=3,m=1: RMSE=0.3778 dec | phi=76.99, Cm_th=3.99e+03, I_th=1.57e-03, R_inh=625.3
+             FC(5e4): T4=0.287, V4=0.155, G4=0.156, Catnb=0.263, E1=0.457
+             FC(5e2): Q4=1.066, T4=0.909, V4=0.918, G4=0.928, Catnb=0.970
+             Self(1e5 dist): FC=0.495, S/B(10 N4)=11.7, SNR=1.64 | T10_exact=0.037s -> 1.330s
+    N=4,m=2: RMSE=0.3874 dec | phi=135.40, Cm_th=2.11e+03, I_th=9.45e-04, R_inh=1025.0
+             FC(5e4): T4=0.285, V4=0.152, G4=0.156, Catnb=0.307, E1=0.587
+             FC(5e2): Q4=1.058, T4=0.899, V4=0.915, G4=0.928, Catnb=0.976
+             Self(1e5 dist): FC=0.621, S/B(10 N4)=13.1, SNR=1.89 | T10_exact=0.033s -> 1.225s
+             N=4,m=2 WT vs 6F-CD3zeta (Gaud 2023 prediction):
+               N4  : obs=      1.0  WT=      1.0  6F=    1.0  (6F boost=   1.0x)
+               A2  : obs=      3.1  WT=      2.0  6F=    1.9  (6F boost=   1.0x)
+               Q4  : obs=     14.1  WT=      4.9  6F=    3.9  (6F boost=   1.2x)
+               T4  : obs=     53.5  WT=     60.5  6F=   11.8  (6F boost=   5.1x)
+               V4  : obs=   6496.7  WT=  25145.1  6F=   58.7  (6F boost= 428.2x)
+               G4  : obs= 164593.8  WT=  67031.4  6F=   93.4  (6F boost= 717.8x)
+    N=5,m=3: RMSE=0.3918 dec | phi=195.67, Cm_th=1.43e+03, I_th=6.62e-04, R_inh=1441.8
+             FC(5e4): T4=0.285, V4=0.151, G4=0.156, Catnb=0.338, E1=0.676
+             FC(5e2): Q4=1.054, T4=0.894, V4=0.914, G4=0.928, Catnb=0.980
+             Self(1e5 dist): FC=0.692, S/B(10 N4)=13.6, SNR=2.02 | T10_exact=0.030s -> 1.185s
+  Self-background m-selection law verified: FC(1e5 dist-self) = [0.275, 0.495, 0.621, 0.692], SNR = [1.11, 1.64, 1.89, 2.02]
+  [PASS] Block 7 verified
+
+==============================================================================
+BLOCK 3: REVISED THEOREM 3 (SCALE-FREE BOUNDS, FINITE-TAU p_g(tau), CHORD ID)
+==============================================================================
+  Part A1: Scale-free power-law bounds (0 < p_g < p_f < alpha, Gamma in (0,1)):
+           Exact non-asymptotic: 1/(1 + C_ant^-1 rho^eta) <= FC_min(rho) < C_ant rho^-eta
+    alpha=2.0, pg=1.0 (a/pg=2.0): pf*=1.4142, G*=0.5858, eta_max=0.17157 (num=0.17157) | rho=1e4: LB=0.2887 <= FC_min=0.3857 < UB=0.4058
+    alpha=2.4, pg=1.0 (a/pg=2.4): pf*=1.5492, G*=0.6077, eta_max=0.21544 (num=0.21544) | rho=1e4: LB=0.2117 <= FC_min=0.2605 < UB=0.2686
+    alpha=4.0, pg=1.0 (a/pg=4.0): pf*=2.0000, G*=0.6667, eta_max=0.33333 (num=0.33333) | rho=1e4: LB=0.0806 <= FC_min=0.0869 < UB=0.0877
+    alpha=4.0, pg=2.0 (a/pg=2.0): pf*=2.8284, G*=0.5858, eta_max=0.17157 (num=0.17157) | rho=1e4: LB=0.2887 <= FC_min=0.3857 < UB=0.4058
+    alpha=6.0, pg=2.0 (a/pg=3.0): pf*=3.4641, G*=0.6340, eta_max=0.26795 (num=0.26795) | rho=1e4: LB=0.1405 <= FC_min=0.1606 < UB=0.1635
+    Antagonism with p_g=2 (p_g < alpha): pg=2, pf=3, Gamma=0.5 => alpha=4.0, eta=0.16667, FC_min(1e4)=0.3924 at x*=0.03548
+    Exact no-go iff p_g >= alpha (checked at alpha=2.0, pg=2.0, rho=1e6): min FC = 1.000000 >= 1.0
+  Part A2: Exact local p_g(tau) = 1/(1+kR*tau) + (m - phi*tau)/(1+phi*tau) at recalibrated N=4, m=2 (phi=135.40 s^-1):
+    N4        (tau=0.22322s, phi*tau= 30.22): p_g = -0.6350 (num=-0.6350)
+    T4        (tau=0.01979s, phi*tau=  2.68): p_g = +0.6211 (num=+0.6211)
+    G4        (tau=0.0081677s, phi*tau=  1.11): p_g = +1.3341 (num=+1.3341)
+    E1        (tau=0.002115s, phi*tau=  0.29): p_g = +2.3070 (num=+2.3070)
+    tau=1e-6s (tau=1e-06s, phi*tau=  0.00): p_g = +2.9996 (num=+2.9996)
+    Unsaturable non-monotonic escape (N=4,m=2,phi=135.4,Gamma=0.5): alpha(N4->G4)=2.56, FC_min(L2=5e4)=0.1889 (escapes small-tau bound!),
+      BUT 100x L2 drop shifts FC_min to 0.5765 (no constant floor -> breaks Thm 4 collapse), and alpha(tau->0)=7.0 (never flattens to alpha_KPR).
   Part B: Exact quadratic EC50 inversion rel_err = 1.32e-16
           Exact general chord identity (I1=1.26e-04, I2=0.992222): alpha_tot=3.878133, exact=3.878133 (|err|=0.00e+00)
           Regime I->III limit: alpha_KPR=3.55334 + delta_fb=0.32560 = 3.87894 (|err|=8.09e-04)
@@ -56,36 +102,6 @@ BLOCK 4: THEOREM 4 (UNIVERSAL COLLAPSE, BREAKDOWN & KONDO 2025 AUDIT)
   [PASS] Block 4 verified
 
 ==============================================================================
-BLOCK 7: 4-PARAM RECALIBRATION (EXACT KONDO kappa=1e-4, Rtot) & SELF m-LAW
-==============================================================================
-  Pure KPR baseline (exact Rb, kappa=1e-4): N=4, phi=16.41 s^-1, RMSE=0.6095 dec (FC=1.0 always)
-  N=2,m=0: RMSE=0.3499 dec | phi=25.80, Cm_th=1.82e+04, I_th=3.30e-03, R_inh=301.0
-           FC(5e4): T4=0.305, V4=0.161, G4=0.157, Catnb=0.199, E1=0.280
-           FC(5e2): Q4=1.087, T4=0.932, V4=0.923, G4=0.928, Catnb=0.956
-           Self(1e5 dist): FC=0.275, S/B(10 N4)=7.5, SNR=1.11 | T10_exact=0.052s -> 1.968s
-  N=3,m=1: RMSE=0.3778 dec | phi=76.99, Cm_th=3.99e+03, I_th=1.57e-03, R_inh=625.3
-           FC(5e4): T4=0.287, V4=0.155, G4=0.156, Catnb=0.263, E1=0.457
-           FC(5e2): Q4=1.066, T4=0.909, V4=0.918, G4=0.928, Catnb=0.970
-           Self(1e5 dist): FC=0.495, S/B(10 N4)=11.7, SNR=1.64 | T10_exact=0.037s -> 1.330s
-  N=4,m=2: RMSE=0.3874 dec | phi=135.40, Cm_th=2.11e+03, I_th=9.45e-04, R_inh=1025.0
-           FC(5e4): T4=0.285, V4=0.152, G4=0.156, Catnb=0.307, E1=0.587
-           FC(5e2): Q4=1.058, T4=0.899, V4=0.915, G4=0.928, Catnb=0.976
-           Self(1e5 dist): FC=0.621, S/B(10 N4)=13.1, SNR=1.89 | T10_exact=0.033s -> 1.225s
-           N=4,m=2 WT vs 6F-CD3zeta (Gaud 2023 prediction):
-             N4  : obs=      1.0  WT=      1.0  6F=    1.0  (6F boost=   1.0x)
-             A2  : obs=      3.1  WT=      2.0  6F=    1.9  (6F boost=   1.0x)
-             Q4  : obs=     14.1  WT=      4.9  6F=    3.9  (6F boost=   1.2x)
-             T4  : obs=     53.5  WT=     60.5  6F=   11.8  (6F boost=   5.1x)
-             V4  : obs=   6496.7  WT=  25145.1  6F=   58.7  (6F boost= 428.2x)
-             G4  : obs= 164593.8  WT=  67031.4  6F=   93.4  (6F boost= 717.8x)
-  N=5,m=3: RMSE=0.3918 dec | phi=195.67, Cm_th=1.43e+03, I_th=6.62e-04, R_inh=1441.8
-           FC(5e4): T4=0.285, V4=0.151, G4=0.156, Catnb=0.338, E1=0.676
-           FC(5e2): Q4=1.054, T4=0.894, V4=0.914, G4=0.928, Catnb=0.980
-           Self(1e5 dist): FC=0.692, S/B(10 N4)=13.6, SNR=2.02 | T10_exact=0.030s -> 1.185s
-  Self-background m-selection law verified: FC(1e5 dist-self) = [0.275, 0.495, 0.621, 0.692], SNR = [1.11, 1.64, 1.89, 2.02]
-  [PASS] Block 7 verified
-
-==============================================================================
 BLOCK 5: THEOREM 5 (EXACT HETEROGENEOUS-RATE MFPT & SPEED-PARADOX RESOLUTION)
 ==============================================================================
   Kondo 2025 (alone, tau=10s)         : P_pass=2.564e-02 | T1=3.8328e+02s (CTMC err=1.5e-15) | T10_exact=5.4556e+01s (T1/10=3.8328e+01s)
@@ -98,34 +114,40 @@ BLOCK 5: THEOREM 5 (EXACT HETEROGENEOUS-RATE MFPT & SPEED-PARADOX RESOLUTION)
   [PASS] Block 5 verified
 
 ==============================================================================
-BLOCK 6: EMPIRICAL S-CURVE ANALYSIS (OT-I 2026 & HUMAN 1G4 PETTMANN 2021)
+BLOCK 6: SINGLE-LIGAND MODEL COMPARISON (AICc, UNCONSTRAINED N, LOO-CV)
 ==============================================================================
   6A: OT-I OLS discrimination power alpha against Huhn et al. (2026) active KD:
     Daniels 2006   (n=7): alpha_OLS = 2.439, R^2 = 0.9655
     Zehn 2009      (n=5): alpha_OLS = 2.095, R^2 = 0.9609
     Achar 2020     (n=6): alpha_OLS = 2.898, R^2 = 0.9015
     Achar 2021     (n=7): alpha_OLS = 3.222, R^2 = 0.8902
-  6B: OT-I local slopes with 10,000-draw MC KD uncertainty propagation:
-    Achar 2021    : N4->T4=1.64 [1.54,1.76] | T4->G4=9.07 [7.54,11.48] | G4->E1=0.79 [0.61,1.12] | P(T4->G4 > G4->E1)=1.00000
-    Daniels 2006  : N4->T4=1.98 [1.85,2.13] | T4->G4=4.65 [3.87,5.89] | G4->E1=1.50 [1.15,2.13] | P(T4->G4 > G4->E1)=1.00000
-  6C: OT-I Achar 2021 IL-2 model selection (PowerLaw k=1 vs Pure KPR k=2 vs Sat AKPR k=3):
-    Achar 2021 (N4..G4, n_fit=5):
-      Pure KPR (k=2): N=10.00, phi=112.43 s^-1, RMSE=0.5214 dec
-      Sat AKPR (k=3): N=3,m=1, Rinf=2455.7, RMSE=0.0567 dec, dAIC=-20.18, dBIC=-20.57
-    Achar 2021 (N4..E1, n_fit=6):
-      Pure KPR (k=2): N=3.19, phi=20.14 s^-1, RMSE=0.7139 dec
-      Sat AKPR (k=3): N=2,m=0, Rinf=39693.7, RMSE=0.3776 dec, dAIC=-5.64, dBIC=-5.85
-  6D: Human 1G4 TCR (Pettmann 2021 raw APC CSVs, n=5 Naive+DC, n=5 Blasts+U87):
-    Per-experiment OLS alpha: Naive+DC = 1.964 +/- 0.244 (n=5), Blasts+U87 = 1.529 +/- 0.214 (n=5)
-    1G4 Naive+DC (n=5) (n_fit=7): PowerLaw RMSE=0.7503 | Pure KPR RMSE=0.5560 (N=2.72) | Sat AKPR (N=1,m=0) RMSE=0.3743, dAIC=-3.54, dBIC=-3.59
-    1G4 Blasts+U87 (n=5) (n_fit=6): PowerLaw RMSE=0.4314 | Pure KPR RMSE=0.2634 (N=3.37) | Sat AKPR (N=1,m=0) RMSE=0.2062, dAIC=-0.94, dBIC=-1.15
-    1G4 Pooled Naive+Blasts (n=10) (n_fit=7): PowerLaw RMSE=0.6193 | Pure KPR RMSE=0.4483 (N=2.34) | Sat AKPR (N=1,m=0) RMSE=0.2842, dAIC=-4.38, dBIC=-4.43
-    1G4 Pooled MC local slopes (10,000 draws, KD SE + P15 SE):
-      6T->4A: median=6.56 95% CI=[4.08, 11.19] (P > 4A->5F: 0.9995)
-      4D->4A: median=4.48 95% CI=[2.33, 7.43] (P > 4A->5F: 0.9808)
-      4A->5F: median=1.52 95% CI=[0.56, 2.66]
-  [PASS] Block 6 verified
+  6B: Human 1G4 per-experiment OLS alpha (Pettmann 2021 raw APC CSVs):
+    Naive+DC = 1.964 +/- 0.244 (n=5), Blasts+U87 = 1.529 +/- 0.214 (n=5)
+  6C: Single-ligand AICc audit (Sat AKPR k=3 minus Pure KPR k=2; POSITIVE favours Pure KPR):
+    OT-I Achar 2021 (N4..G4)   (n=5): PL=0.9334 | KPR(N<=10)=0.5214(N=10.0) | KPR(N<=100)=0.4067(N=100.0) | KPR(N->inf)=0.3931 | SatAKPR(N=3,m=1)=0.0567
+       Delta(Sat - KPR): [N<=10] dAIC=-20.18, dAICc(p=k)= -2.18 | [N<=100] dAIC=-17.70, dAICc(p=k)= +0.30, dAICc(p=k+1)=  +inf
+    OT-I Achar 2021 (N4..E1)   (n=6): PL=0.8553 | KPR(N<=10)=0.7139(N= 3.2) | KPR(N<=100)=0.7139(N=  3.2) | KPR(N->inf)=1.2936 | SatAKPR(N=2,m=0)=0.3765
+       Delta(Sat - KPR): [N<=10] dAIC= -5.68, dAICc(p=k)= +2.32 | [N<=100] dAIC= -5.68, dAICc(p=k)= +2.32, dAICc(p=k+1)=+22.32
+    OT-I Daniels 2006 (N4..E1) (n=6): PL=0.3015 | KPR(N<=10)=0.2690(N= 1.8) | KPR(N<=100)=0.2690(N=  1.8) | KPR(N->inf)=0.9716 | SatAKPR(N=2,m=0)=0.2757
+       Delta(Sat - KPR): [N<=10] dAIC= +2.30, dAICc(p=k)=+10.30 | [N<=100] dAIC= +2.30, dAICc(p=k)=+10.30, dAICc(p=k+1)=+30.30
+    OT-I Achar 2020 (N4..G4)   (n=5): PL=0.6099 | KPR(N<=10)=0.3242(N=10.0) | KPR(N<=100)=0.2947(N=100.0) | KPR(N->inf)=0.2921 | SatAKPR(N=2,m=0)=0.1659
+       Delta(Sat - KPR): [N<=10] dAIC= -4.70, dAICc(p=k)=+13.30 | [N<=100] dAIC= -3.74, dAICc(p=k)=+14.26, dAICc(p=k+1)=  +inf
+    1G4 Naive+DC (n=5)         (n=7): PL=0.7503 | KPR(N<=10)=0.5560(N= 2.7) | KPR(N<=100)=0.5560(N=  2.7) | KPR(N->inf)=0.6437 | SatAKPR(N=1,m=0)=0.3741
+       Delta(Sat - KPR): [N<=10] dAIC= -3.55, dAICc(p=k)= +1.45 | [N<=100] dAIC= -3.55, dAICc(p=k)= +1.45, dAICc(p=k+1)= +8.45
+    1G4 Blasts+U87 (n=5)       (n=6): PL=0.4314 | KPR(N<=10)=0.2634(N= 3.4) | KPR(N<=100)=0.2634(N=  3.4) | KPR(N->inf)=0.2724 | SatAKPR(N=1,m=0)=0.2060
+       Delta(Sat - KPR): [N<=10] dAIC= -0.95, dAICc(p=k)= +7.05 | [N<=100] dAIC= -0.95, dAICc(p=k)= +7.05, dAICc(p=k+1)=+27.05
+    1G4 Pooled (n=10)          (n=7): PL=0.6193 | KPR(N<=10)=0.4483(N= 2.3) | KPR(N<=100)=0.4483(N=  2.3) | KPR(N->inf)=0.5318 | SatAKPR(N=1,m=0)=0.2840
+       Delta(Sat - KPR): [N<=10] dAIC= -4.39, dAICc(p=k)= +0.61 | [N<=100] dAIC= -4.39, dAICc(p=k)= +0.61, dAICc(p=k+1)= +7.61
+  6D: Leave-One-Out CV RMSE (Pure KPR N<=100 vs Sat AKPR at selected topology):
+    OT-I Achar 2021 (N4..G4)  : LOO-CV PureKPR(N<=100)=0.6312 vs SatAKPR(N=3,m=1)=1.2191
+    OT-I Achar 2021 (N4..E1)  : LOO-CV PureKPR(N<=100)=3.3797 vs SatAKPR(N=2,m=0)=1.1948
+    1G4 Pooled (n=10)         : LOO-CV PureKPR(N<=100)=1.0613 vs SatAKPR(N=1,m=0)=0.4381
+  6E: Non-parametric MC local slopes (10,000 draws; qualitative check, subject to APC loading caveat):
+    OT-I Achar 2021  : N4->T4=1.64 [1.54,1.76] | T4->G4=9.07 [7.54,11.48] | G4->E1=0.79 [0.61,1.12] | P(T4->G4 > G4->E1)=1.00000
+    OT-I Daniels 2006: N4->T4=1.98 [1.85,2.13] | T4->G4=4.65 [3.87,5.89] | G4->E1=1.50 [1.15,2.13] | P(T4->G4 > G4->E1)=1.00000
+    1G4 Pooled (n=10): 6T->4A=6.56 [4.08,11.19] (P>4A->5F: 0.9995) | 4D->4A=4.48 [2.33,7.43] (P: 0.9808) | 4A->5F=1.52 [0.56,2.66]
+  [PASS] Block 6 verified (single-ligand parametric comparison honestly inconclusive/favors pure KPR under AICc)
 
 ==============================================================================
-ALL 7 VERIFICATION BLOCKS PASSED SUCCESSFULLY in 12.28 s
+ALL 7 VERIFICATION BLOCKS PASSED SUCCESSFULLY in 20.77 s
 ==============================================================================

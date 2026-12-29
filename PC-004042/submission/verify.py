@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-004042 (PC-4042):
+Verification script for PC-004042 (PC-4042), Revision 1 (addressing issue #11766):
 Role of AGN feedback from low-mass black holes in self-quenching dwarf galaxies.
 
 Self-contained Python 3 script using ONLY stdlib + numpy + scipy, with zero
 network calls and all published observational and simulation datasets embedded
-verbatim from the primary literature (with exact source citations).
-Reproduces every claimed analytical threshold, uncertainty band, statistical
-test, bootstrap confidence interval, Monte Carlo truncation test, and assertion
-reported in SOLUTION.md.
+directly from the primary literature (with source citations).
+Reproduces every analytical threshold, threshold-sensitivity scan, uncertainty
+band, statistical test, Fig. 6 re-analysis, Tobit MLE regression, bootstrap CI,
+Monte Carlo truncation simulation, and assertion reported in SOLUTION.md.
 """
 
 import math
+import os
 import time
+
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 import numpy as np
 from scipy import stats, optimize
 from scipy.special import gammainc, gammaincinv
@@ -41,7 +46,7 @@ RHO_CRIT_MSUN_KPC3 = (3.0 * H0_CGS**2 / (8.0 * np.pi * G)) / (MSUN / KPC**3)
 FB_COSMO = 0.048 / 0.307    # 0.15635 (Planck 2014 / AURIGA)
 
 # =============================================================================
-# EMBEDDED PUBLISHED DATASETS (VERBATIM FROM PRIMARY SOURCES)
+# EMBEDDED PUBLISHED DATASETS (FROM PRIMARY SOURCES)
 # =============================================================================
 
 # 1. Kado-Fong et al. (2025, arXiv:2509.20444) SAGAbg III Table t:shmr
@@ -168,23 +173,25 @@ DICKEY19_BPT = [
     (18953,  "Q",  9.46,  -0.08, 1.61, "Q",   None),
 ]
 
-# 8. Arjona-Galvez, Di Cintio & Grand (2024, A&A 690, A286; arXiv:2402.00929) Tables 1-2
-# 12 paired AURIGA cosmological dwarf halos (AGN vs noAGN)
+# 8. Arjona-Galvez, Di Cintio & Grand (2024, A&A 690, A286; arXiv:2402.00929)
+# Tables 1-2 + Fig. 6 (SFR_rvir_W350_order.pdf vector coordinates)
+# NOTE: no-AGN runs in Arjona-Galvez+ (2024, Sec. 2.2) contain NO black holes.
 # Columns: Halo, Run, M200_agn(1e10), R200_agn(kpc), Mstar_agn(1e9), Mbh(1e6),
-#          M200_no(1e10), R200_no(kpc), Mstar_no(1e9), Reff_agn, Reff_no
+#          M200_no(1e10), R200_no(kpc), Mstar_no(1e9), Reff_agn, Reff_no,
+#          R_SFR_fig6 (<SFR>_AGN/<SFR>_noAGN), Mbh_over_Mstar_fig6
 AURIGA24 = [
-    ("Au5",  "H0",  27.44, 136.97, 5.70, 13.34, 28.99, 139.51, 6.58, 2.83, 3.86),
-    ("Au3",  "H1",  21.50, 126.27, 4.21,  9.37, 22.53, 128.25, 5.89, 1.90, 1.13),
-    ("Au1",  "H2",  20.31, 123.91, 2.74,  4.18, 21.08, 125.45, 3.70, 1.34, 2.17),
-    ("Au4",  "H3",  28.62, 138.90, 2.89,  2.76, 29.30, 140.00, 3.65, 3.18, 3.55),
-    ("Au2",  "H4",  12.41, 105.13, 0.96,  1.97, 12.94, 106.60, 1.88, 1.36, 1.36),
-    ("Au0",  "H5",   9.37,  95.73, 0.69,  1.80,  9.63,  96.61, 1.05, 0.76, 0.61),
-    ("Au7",  "H6",  13.84, 109.03, 1.13,  1.67, 14.77, 111.41, 1.82, 2.89, 3.22),
-    ("Au11", "H7",   7.52,  88.96, 0.64,  1.14,  7.90,  90.43, 0.90, 1.42, 1.26),
-    ("Au6",  "H8",   7.78,  90.00, 0.78,  0.88,  7.93,  90.56, 0.86, 1.06, 1.03),
-    ("Au10", "H9",   6.54,  84.93, 0.41,  0.41,  6.71,  85.66, 0.50, 1.20, 1.08),
-    ("Au8",  "H10",  9.67,  96.74, 0.36,  0.41,  9.84,  97.31, 0.41, 2.02, 2.29),
-    ("Au9",  "H11",  8.85,  93.92, 0.24,  0.29,  8.92,  94.19, 0.25, 1.98, 1.91),
+    ("Au5",  "H0",  27.44, 136.97, 5.70, 13.34, 28.99, 139.51, 6.58, 2.83, 3.86, 0.70262, 0.002141),
+    ("Au3",  "H1",  21.50, 126.27, 4.21,  9.37, 22.53, 128.25, 5.89, 1.90, 1.13, 0.65977, 0.002157),
+    ("Au1",  "H2",  20.31, 123.91, 2.74,  4.18, 21.08, 125.45, 3.70, 1.34, 2.17, 0.76670, 0.001412),
+    ("Au4",  "H3",  28.62, 138.90, 2.89,  2.76, 29.30, 140.00, 3.65, 3.18, 3.55, 0.98675, 0.000796),
+    ("Au2",  "H4",  12.41, 105.13, 0.96,  1.97, 12.94, 106.60, 1.88, 1.36, 1.36, 0.64889, 0.001956),
+    ("Au0",  "H5",   9.37,  95.73, 0.69,  1.80,  9.63,  96.61, 1.05, 0.76, 0.61, 0.61035, 0.002560),
+    ("Au7",  "H6",  13.84, 109.03, 1.13,  1.67, 14.77, 111.41, 1.82, 2.89, 3.22, 0.75338, 0.001301),
+    ("Au11", "H7",   7.52,  88.96, 0.64,  1.14,  7.90,  90.43, 0.90, 1.42, 1.26, 0.76882, 0.001694),
+    ("Au6",  "H8",   7.78,  90.00, 0.78,  0.88,  7.93,  90.56, 0.86, 1.06, 1.03, 0.90445, 0.001093),
+    ("Au10", "H9",   6.54,  84.93, 0.41,  0.41,  6.71,  85.66, 0.50, 1.20, 1.08, 0.81379, 0.000935),
+    ("Au8",  "H10",  9.67,  96.74, 0.36,  0.41,  9.84,  97.31, 0.41, 2.02, 2.29, 0.79976, 0.000928),
+    ("Au9",  "H11",  8.85,  93.92, 0.24,  0.29,  8.92,  94.19, 0.25, 1.98, 1.91, 0.96688, 0.000671),
 ]
 
 # 9. Greene, Strader & Ho (2020, ARAA 58, 257; arXiv:1911.09678)
@@ -321,7 +328,6 @@ GSH20_KH2 = [
 ]
 
 # Greene+2020 Table tab:limnuclei (13 galactic upper limits used in GSH2020 Sec. 4) + M33 (Gebhardt+2001)
-# Columns: Name, sigma_kms, logM*, M_BH_lim_Msun, HubbleType
 GSH20_LIMS_GAL = [
     ("IC342",   33.0, None,            3.3e5, "S"),
     ("NGC300",  13.0, math.log10(2.0e9),  1.0e5, "S"),
@@ -348,7 +354,6 @@ GSH20_ALLNUCLEI_LOW = [
 FORNAX_LIM = ("Fornax", 10.0, math.log10(2.0e7), 1.0e5, "E")
 
 # 10. Baldassare et al. (2020, ApJ 898, L3; arXiv:2006.15150) Table 1 (11 intact active + 4 dynamical)
-# Columns: Name, Morph, logM*, logM_BH, sigma_kms, category
 BALDASSARE20 = [
     ("NSA 62996",  "S0",     9.45, 5.80, 66.0, "active"),
     ("NSA 10779",  "dE",     9.30, 5.44, 34.0, "active"),
@@ -368,7 +373,6 @@ BALDASSARE20 = [
 ]
 
 # 11. Xiao et al. (2011, ApJ 739, 28; arXiv:1106.6232) Table 1 (N=73 measured sigma_* & M_BH)
-# Columns: SDSS_name, z, sigma_kms, d_sigma_kms, logL_Ha, logM_BH
 XIAO11_TABLE1 = [
     ('SDSS J000111.15$-$100155.5', 0.0493, 76.0, 3.0, 40.11, 6.0),
     ('SDSS J002228.36$-$005830.6', 0.1059, 57.0, 4.0, 41.37, 5.69),
@@ -479,14 +483,14 @@ def shmr_logmh(log_ms, pct="50"):
 
 
 def bradford18_mgas(log_ms):
-    # Bradford et al. (2018) m_star_m_hi_fit.tex exact fit: log10(M_HI) = 9.2 arctan(logM* - 5.3) - 2.7
+    # Bradford et al. (2018) m_star_m_hi_fit.tex: log10(M_HI) = 9.2 arctan(logM* - 5.3) - 2.7
     # Total cold neutral gas including He: M_gas = 1.4 * M_HI
     log_mhi = 9.2 * np.arctan(log_ms - 5.3) - 2.7
     return 1.4 * (10.0**log_mhi)
 
 
 def tobit_mle(x, y, is_lim, n_boot=1000, seed=42):
-    """Exact left-censored Tobit MLE with analytic gradient, Fisher SE, and bootstrap SE."""
+    """Left-censored Tobit MLE with analytic gradient, observed Fisher SE, and bootstrap SE."""
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
     is_lim = np.asarray(is_lim, dtype=bool)
@@ -507,7 +511,6 @@ def tobit_mle(x, y, is_lim, n_boot=1000, seed=42):
             zl = (yl - (a + b * xl)) / e
             log_cdf = stats.norm.logcdf(zl)
             nll = float(np.sum(0.5 * zd**2 + log_e + 0.5 * np.log(2.0 * np.pi)) - np.sum(log_cdf))
-            # Exact inverse Mills ratio phi(z)/Phi(z) computed stably in log space
             mills = np.exp(stats.norm.logpdf(zl) - log_cdf)
             ga = -np.sum(zd) / e + np.sum(mills) / e
             gb = -np.sum(zd * xd) / e + np.sum(mills * xl) / e
@@ -520,7 +523,7 @@ def tobit_mle(x, y, is_lim, n_boot=1000, seed=42):
 
     th = fit_one(x, y, is_lim)
 
-    # Observed Fisher Information via exact central-difference Hessian of NLL(a, b, e)
+    # Observed Fisher Information via central-difference Hessian of NLL(a, b, e)
     def nll_plain(theta):
         a, b, e = theta
         mu = a + b * x
@@ -577,28 +580,34 @@ def partial_spearman(x, y, z):
 
 # =============================================================================
 # SECTION 1: GATE 1 — GRAVITATIONAL CONFINEMENT vs CGM VIRIALIZATION
+#            (WITH FULL THRESHOLD-SENSITIVITY AUDIT FOR REQUEST 1)
 # =============================================================================
 print("=" * 78)
-print("SECTION 1: GATE 1 — OVERCOMING SN-DRIVEN BH STARVATION")
+print("SECTION 1: GATE 1 — OVERCOMING SN-DRIVEN BH STARVATION & THRESHOLD AUDIT")
 print("=" * 78)
 
 pdot_mstar_fid = 6.0e-8  # cm s^-2 (Byrne+ 2023 Sec. 4.1.1; Grudic+ 2018, 2020)
 sigma_crit = (pdot_mstar_fid / (np.pi * G)) / (MSUN / KPC**2)
 sigma_crit_lo = (3.0e-8 / (np.pi * G)) / (MSUN / KPC**2)
 sigma_crit_hi = (1.2e-7 / (np.pi * G)) / (MSUN / KPC**2)
+log_sc_fid = float(np.log10(sigma_crit))
+log_sc_lo = float(np.log10(sigma_crit_lo))
+log_sc_hi = float(np.log10(sigma_crit_hi))
 vesc_1kpc_crit = np.sqrt(2.0 * np.pi * G * (sigma_crit * MSUN / KPC**2) * KPC) / 1e5
 vesc_1kpc_fire = np.sqrt(2.0 * np.pi * G * (10**9.5 * MSUN / KPC**2) * KPC) / 1e5
-print(f"Exact force-balance Sigma_crit = <pdot/m*>/(pi*G) = {sigma_crit:.3e} Msun/kpc^2 "
-      f"(log10 = {np.log10(sigma_crit):.3f}, +/-0.3 dex: [{np.log10(sigma_crit_lo):.2f}, {np.log10(sigma_crit_hi):.2f}])")
+max_sig_star_1kpc_dwarf = float(np.log10((10.0**9.5) / np.pi))
+
+print(f"Force-balance Sigma_crit = <pdot/m*>/(pi*G) = {sigma_crit:.3e} Msun/kpc^2 "
+      f"(log10 = {log_sc_fid:.3f}, +/-0.30 dex band: [{log_sc_lo:.3f}, {log_sc_hi:.3f}])")
 print(f"Characteristic v_esc(1 kpc) at Sigma_crit = {vesc_1kpc_crit:.1f} km/s "
       f"(at FIRE-2 empirical 10^9.5 Msun/kpc^2: {vesc_1kpc_fire:.1f} km/s)")
-assert abs(np.log10(sigma_crit) - 9.137) < 0.005
+print(f"Hard mathematical ceiling on log10(Sigma_*,1kpc) for logM* <= 9.5: "
+      f"log10(10^9.5/pi) = {max_sig_star_1kpc_dwarf:.3f} < {log_sc_fid:.3f}")
+assert abs(log_sc_fid - 9.137) < 0.005
+assert abs(log_sc_lo - 8.836) < 0.005
+assert max_sig_star_1kpc_dwarf < log_sc_fid
 
 # 1A. Inner CGM virialization check (Stern+ 2021 Eq. 14 / Byrne+ 2023 Sec. 2.4) at r = 0.1 R200
-# Exact closed-form Stern et al. (2021, ApJ 911, 88; arXiv:2006.13976) Eq. (e:tratio) for a=3/2, g(3/2)=1:
-#   t_cool^(s) / t_ff = 0.09 * v_100^3.4 * f_vc * Z_1^-1 * (1+z)^-1.4 * f_gas^-1 * (r / 0.05 R_vir)^0.5
-# Evaluated at r = 0.1 R200, z = 0, f_gas = 0.3 (and f_gas = 0.5) for Z = 0.3 Zsun and Z = 0.5 Zsun
-# (valid where T_c >= 10^5 K; at Z=0.3-0.5 Zsun, metal cooling dominates down to ~10^5 K).
 print("\n1A. Inner CGM virialization t_cool^(s)/t_ff at r = 0.1 R200 (Stern+ 2021 Eq. 14, z=0, f_gas=0.3):")
 tc_ratios_dwarf = []
 for lm, lmh_ov in [(7.5, None), (8.0, None), (8.5, None), (9.0, None), (9.5, None), (9.75, None), (10.5, 12.0)]:
@@ -614,7 +623,7 @@ for lm, lmh_ov in [(7.5, None), (8.0, None), (8.5, None), (9.0, None), (9.5, Non
         tc_ratios_dwarf.append(tc_05Z)
     elif lm >= 10.5:
         assert tc_03Z > 1.0 and tc_05Z > 1.0
-assert max(tc_ratios_dwarf) < 0.70  # Inner CGM fails to virialize across isolated dwarfs (M* <= 10^9.5)
+assert max(tc_ratios_dwarf) < 0.70
 
 # 1B. Shin+ (2026) MandelZoom III NSC local Gate-1 confinement
 m_nsc_shin = 3.16e6
@@ -624,9 +633,9 @@ print(f"\n1B. Shin+ (2026) MandelZoom III NSC: Sigma_NSC,eff = {sig_nsc_shin:.2e
       f"(log10={np.log10(sig_nsc_shin):.2f}) = {sig_nsc_shin/sigma_crit:.1f} x Sigma_crit")
 assert sig_nsc_shin / sigma_crit > 14.0
 
-# 1C. Empirical Gate-1 test on Bradford et al. (2018) isolated large-d_BPT dwarfs (N=24)
+# 1C. Empirical Gate-1 test & full threshold sensitivity scan on Bradford et al. (2018) (N=24)
 def compute_bradford_sigmas(rows):
-    s_star1, s_tot1, s_tot1_g, s_tot05, s_tot05_g, dbpt, lm_arr = [], [], [], [], [], [], []
+    res = {k: [] for k in ["s1", "t1", "t1g", "s05", "t05", "t05g", "db", "lm"]}
     for r in rows:
         lm, re_kpc, n_ser = r[4], r[6], r[7]
         bn = gammaincinv(2.0 * n_ser, 0.5)
@@ -638,56 +647,90 @@ def compute_bradford_sigmas(rows):
         rd_g = 2.0 * re_kpc  # extended exponential gas disk
         fg1 = 1.0 - (1.0 + 1.0 / rd_g) * np.exp(-1.0 / rd_g)
         fg05 = 1.0 - (1.0 + 0.5 / rd_g) * np.exp(-0.5 / rd_g)
-        s_star1.append(np.log10(ms1 / np.pi))
-        s_tot1.append(np.log10((ms1 + hd["Mdm1"]) / np.pi))
-        s_tot1_g.append(np.log10((ms1 + hd["Mdm1"] + mgas_pre * fg1) / np.pi))
-        s_tot05.append(np.log10((ms05 + hd["Mdm05"]) / (np.pi * 0.25)))
-        s_tot05_g.append(np.log10((ms05 + hd["Mdm05"] + mgas_pre * fg05) / (np.pi * 0.25)))
-        dbpt.append(r[2])
-        lm_arr.append(lm)
-    return tuple(map(np.array, (s_star1, s_tot1, s_tot1_g, s_tot05, s_tot05_g, dbpt, lm_arr)))
+        res["s1"].append(np.log10(ms1 / np.pi))
+        res["t1"].append(np.log10((ms1 + hd["Mdm1"]) / np.pi))
+        res["t1g"].append(np.log10((ms1 + hd["Mdm1"] + mgas_pre * fg1) / np.pi))
+        res["s05"].append(np.log10(ms05 / (np.pi * 0.25)))
+        res["t05"].append(np.log10((ms05 + hd["Mdm05"]) / (np.pi * 0.25)))
+        res["t05g"].append(np.log10((ms05 + hd["Mdm05"] + mgas_pre * fg05) / (np.pi * 0.25)))
+        res["db"].append(r[2])
+        res["lm"].append(lm)
+    return {k: np.array(v) for k, v in res.items()}
 
-d_s1, d_t1, d_t1g, d_t05, d_t05g, d_db, d_lm = compute_bradford_sigmas(BRADFORD18_DEP)
-n_s1, n_t1, n_t1g, n_t05, n_t05g, n_db, n_lm = compute_bradford_sigmas(BRADFORD18_NORM)
-
-u_s1, p_s1 = stats.mannwhitneyu(d_s1, n_s1, alternative="two-sided")
-u_s1_m, p_s1_m = stats.mannwhitneyu(d_s1, n_s1[n_lm >= 9.2], alternative="two-sided")
-u_t05, p_t05 = stats.mannwhitneyu(d_t05, n_t05, alternative="two-sided")
-u_t05g, p_t05g = stats.mannwhitneyu(d_t05g, n_t05g, alternative="two-sided")
-or_all, p_fish_all = stats.fisher_exact([
-    [int(np.sum(d_s1 >= 8.45)), int(np.sum(d_s1 < 8.45))],
-    [int(np.sum(n_s1 >= 8.45)), int(np.sum(n_s1 < 8.45))],
-])
-d_c_mask = d_db >= 0.22
-n_c_mask = n_db >= 0.22
-or_comp, p_fish_comp = stats.fisher_exact([
-    [int(np.sum(d_s1[d_c_mask] >= 8.45)), int(np.sum(d_s1[d_c_mask] < 8.45))],
-    [int(np.sum(n_s1[n_c_mask] >= 8.45)), int(np.sum(n_s1[n_c_mask] < 8.45))],
-])
-_, p_mw_comp = stats.mannwhitneyu(d_s1[d_c_mask], n_s1[n_c_mask], alternative="two-sided")
+b_dep = compute_bradford_sigmas(BRADFORD18_DEP)
+b_nrm = compute_bradford_sigmas(BRADFORD18_NORM)
+d_c_mask = b_dep["db"] >= 0.22
+n_c_mask = b_nrm["db"] >= 0.22
 
 print("\n1C. Bradford+ (2018) isolated large-d_BPT dwarfs (N=9 HI-depleted vs N=15 HI-normal):")
-print(f"  logSig_*1:         dep med={np.median(d_s1):.2f} [{d_s1.min():.2f},{d_s1.max():.2f}] "
-      f"vs norm med={np.median(n_s1):.2f} (MW U={u_s1:.1f}, p={p_s1:.5f}; M*>=9.2 p={p_s1_m:.5f})")
-print(f"  logSig_tot(0.5kpc): dep med={np.median(d_t05):.2f} (w/pre-gas: {np.median(d_t05g):.2f}) "
-      f"vs norm med={np.median(n_t05):.2f} (MW p={p_t05:.5f}, w/pre-gas p={p_t05g:.5f})")
-print(f"  Threshold logSig_*1 >= 8.45 (all N=24):       {np.sum(d_s1>=8.45)}/9 vs {np.sum(n_s1>=8.45)}/15, "
-      f"OR={or_all:.1f}, Fisher p={p_fish_all:.5f}")
-print(f"  Threshold logSig_*1 >= 8.45 (Comp/AGN N=15):  {np.sum(d_s1[d_c_mask]>=8.45)}/8 vs {np.sum(n_s1[n_c_mask]>=8.45)}/7, "
-      f"OR={or_comp}, Fisher p={p_fish_comp:.5f} (MW rank p={p_mw_comp:.5f}; 8/8 min={d_s1[d_c_mask].min():.3f})")
-assert p_s1 < 0.01 and p_fish_all < 0.003 and p_fish_comp < 0.03 and int(np.sum(d_s1[d_c_mask] >= 8.45)) == 8
+print("  Threshold-free rank tests (Mann-Whitney U, mass-matched logM*>=9.2, KS, ROC AUC):")
+for k, lbl in [
+    ("s1",   "logSig_*(<1 kpc)      "),
+    ("t1",   "logSig_tot(<1 kpc)    "),
+    ("t1g",  "logSig_tot+gas(<1 kpc)"),
+    ("s05",  "logSig_*(<0.5 kpc)    "),
+    ("t05",  "logSig_tot(<0.5 kpc)  "),
+    ("t05g", "logSig_tot+gas(<0.5kpc)"),
+]:
+    vd, vn = b_dep[k], b_nrm[k]
+    u, pmw = stats.mannwhitneyu(vd, vn, alternative="two-sided")
+    _, pmw_m = stats.mannwhitneyu(vd, vn[b_nrm["lm"] >= 9.2], alternative="two-sided")
+    ks, pks = stats.ks_2samp(vd, vn)
+    auc = u / (len(vd) * len(vn))
+    print(f"    {lbl}: dep med={np.median(vd):.2f} [{vd.min():.2f},{vd.max():.2f}] vs "
+          f"norm med={np.median(vn):.2f} [{vn.min():.2f},{vn.max():.2f}] | "
+          f"MW p={pmw:.5f} (M*>=9.2 p={pmw_m:.5f}), KS D={ks:.3f} (p={pks:.5f}), AUC={auc:.3f}")
 
-# 1D. Forbes et al. (2026) isolated quenched LSB dwarfs (DFUWS 68 & 258)
-print("\n1D. Forbes+ (2026) isolated quenched LSB dwarfs (Gate-1 failure -> SN/cluster branch):")
+print("\n  Explicit Gate-1 threshold tests & sensitivity scan (Fisher exact 2-sided p):")
+scan_cuts = [8.45, 8.60, 8.70, 8.84, 8.90, 9.00, 9.14, 9.44]
+for k, lbl in [
+    ("s1",   "logSig_*(<1 kpc)"),
+    ("t1",   "logSig_tot(<1 kpc)"),
+    ("t05",  "logSig_tot(<0.5 kpc)"),
+    ("t05g", "logSig_tot+gas(<0.5 kpc)"),
+]:
+    vd, vn = b_dep[k], b_nrm[k]
+    print(f"  [{lbl}]")
+    for cut in scan_cuts:
+        nd, nn = int(np.sum(vd >= cut)), int(np.sum(vn >= cut))
+        orr, pf = stats.fisher_exact([[nd, 9 - nd], [nn, 15 - nn]])
+        ndc, nnc = int(np.sum(vd[d_c_mask] >= cut)), int(np.sum(vn[n_c_mask] >= cut))
+        _, pfc = stats.fisher_exact([[ndc, 8 - ndc], [nnc, 7 - nnc]])
+        tag = ""
+        if abs(cut - 9.14) < 1e-6:
+            tag = " <-- fiducial log Sigma_crit (9.14)"
+        elif abs(cut - 8.84) < 1e-6:
+            tag = " <-- low end of +/-0.30 dex band (8.84)"
+        elif abs(cut - 9.44) < 1e-6:
+            tag = " <-- high end of +/-0.30 dex band (9.44)"
+        print(f"    cut={cut:4.2f}: All {nd}/9 vs {nn:2d}/15 (p={pf:.5f}, OR={orr:5.1f}) | "
+              f"Comp/AGN {ndc}/8 vs {nnc}/7 (p={pfc:.5f}){tag}")
+
+# Verify exact Reviewer Request 1 benchmark counts at 9.14 (and 9.137) and at 8.84 (and 8.836)
+assert int(np.sum(b_dep["s1"] >= 9.14)) == 0 and int(np.sum(b_nrm["s1"] >= 9.14)) == 0
+assert int(np.sum(b_dep["t05"] >= 9.14)) == 1 and int(np.sum(b_nrm["t05"] >= 9.14)) == 1
+assert int(np.sum(b_dep["t05g"] >= 9.14)) == 2 and int(np.sum(b_nrm["t05g"] >= 9.14)) == 3
+assert int(np.sum(b_dep["t05"] >= 8.84)) == 7 and int(np.sum(b_nrm["t05"] >= 8.84)) == 3
+assert int(np.sum(b_dep["t05g"] >= 8.84)) == 8 and int(np.sum(b_nrm["t05g"] >= 8.84)) == 3
+assert stats.fisher_exact([[7, 2], [3, 12]])[1] < 0.011
+assert stats.fisher_exact([[8, 1], [3, 12]])[1] < 0.0023
+assert stats.mannwhitneyu(b_dep["s1"], b_nrm["s1"], alternative="two-sided")[1] < 0.01
+assert stats.mannwhitneyu(b_dep["t05"], b_nrm["t05"], alternative="two-sided")[1] < 0.011
+
+# 1D. Forbes et al. (2026) quiescent LSB dwarfs in low-density environments (DFUWS 68 & 258)
+print("\n1D. Forbes+ (2026) quiescent LSB dwarfs in low-density environments (global Gate-1 failure):")
 for nm, lm, re_kpc, n_ser, age, tq in FORBES26_LSB:
     bn = gammaincinv(2.0 * n_ser, 0.5)
     f1 = gammainc(2.0 * n_ser, bn * (1.0 / re_kpc)**(1.0 / n_ser))
+    f05 = gammainc(2.0 * n_ser, bn * (0.5 / re_kpc)**(1.0 / n_ser))
     hd = nfw_halo(shmr_logmh(lm, "50"))
     ls_star1 = np.log10((10.0**lm) * f1 / np.pi)
     ls_tot1 = np.log10(((10.0**lm) * f1 + hd["Mdm1"]) / np.pi)
-    print(f"  {nm:10s}: logM*={lm:.2f}, Re={re_kpc:.2f} kpc -> logSig_*1={ls_star1:.2f}, "
-          f"logSig_tot1={ls_tot1:.2f} ({ls_tot1 - np.log10(sigma_crit):+.2f} dex below Sigma_crit)")
-    assert ls_tot1 < np.log10(sigma_crit) - 1.1
+    ls_tot05 = np.log10(((10.0**lm) * f05 + hd["Mdm05"]) / (np.pi * 0.25))
+    print(f"  {nm:10s}: logM*={lm:.2f}, Re={re_kpc:.2f} kpc -> "
+          f"logSig_*1={ls_star1:.2f}, logSig_tot1={ls_tot1:.2f} ({ls_tot1 - log_sc_fid:+.2f} dex vs 9.14), "
+          f"logSig_tot05={ls_tot05:.2f} ({ls_tot05 - log_sc_fid:+.2f} dex vs 9.14, {ls_tot05 - log_sc_lo:+.2f} vs 8.84)")
+    assert ls_tot1 < log_sc_fid - 1.1 and ls_tot05 < log_sc_lo - 0.75
 
 
 # =============================================================================
@@ -698,7 +741,7 @@ print("\n" + "=" * 78)
 print("SECTION 2: GATE 2 — ENERGETICS, MOMENTUM-ENERGY CROSSOVER & FEEDBACK VALLEY")
 print("=" * 78)
 
-# 2A. Exact Compton cooling radius R_C & momentum-vs-energy crossover sigma_cross
+# 2A. Compton cooling radius R_C & momentum-vs-energy crossover sigma_cross
 print("2A. Compton cooling radius R_C (King & Pounds 2015 Eq. rcool) vs R_inf:")
 for mbh, sig in [(1e8, 200.0), (1e6, 50.0), (1e5, 40.0), (1e5, 30.0)]:
     r_inf = (G * mbh * MSUN / (sig * 1e5)**2) / PC
@@ -730,7 +773,7 @@ for lm in [8.0, 8.5, 9.0, 9.5]:
           f"| E_ej(0)/E_heat={r0:.2f}x, E_ej(Re)/E_heat={rre:.2f}x")
     assert 8.9 < r0 < 9.7 and 8.1 < rre < 8.8
 
-# 2D. Cumulative quenching BH mass Delta M_BH,quench(M*) & full parameter uncertainty grid
+# 2D. Cumulative quenching BH mass Delta M_BH,quench(M*) & parameter uncertainty grid
 def delta_mbh_quench(lm, eps_eff, eta_rad=0.10, mode="ej0", shmr="50"):
     hd = nfw_halo(shmr_logmh(lm, shmr))
     mgas = bradford18_mgas(lm)
@@ -759,7 +802,7 @@ def find_upper_crossing(eps_eff, eta_rad=0.10, mode="ej0", shmr="50", rel="GSH_E
     grid = np.linspace(8.0, 11.4, 341)
     vals = [diff(x) for x in grid]
     if min(vals) > 0.0:
-        return None, None  # Already above threshold across entire [8.0, 11.4]
+        return None, None
     for i in range(len(grid) - 1):
         if vals[i] <= 0.0 < vals[i + 1]:
             r = float(optimize.brentq(diff, grid[i], grid[i + 1]))
@@ -797,13 +840,13 @@ assert r_l01 > 10.5 and r_l05 > 10.0
 
 # 2E. Generalized Dashyan+ (2018) Eq. (mbhcrit) at logM*=9.0 (logMh=10.95)
 lmh_9 = shmr_logmh(9.0, "50")
-d18_5pct = 2.8 + 1.1 * (lmh_9 - 9.0) + np.log10(0.10 / 0.1)  # eps_w=0.10, lam=0.1, eps_kin=5%
+d18_5pct = 2.8 + 1.1 * (lmh_9 - 9.0) + np.log10(0.10 / 0.1)
 d18_1pct = d18_5pct + np.log10(0.05 / 0.01)
 d18_01pct = d18_5pct + np.log10(0.05 / 0.001)
 print(f"\n2E. Dashyan+ (2018) M_BH,crit generalized at logM*=9.0 (eps_w=0.10, lam=0.1): "
       f"5% UFO -> {d18_5pct:.2f}, 1% FUV -> {d18_1pct:.2f}, 0.1% opt -> {d18_01pct:.2f}")
 
-# 2F. Feedback Valley (SN blowout vs AGN Gate-2 onset) & Geha+ (2012) isolated quenched fraction
+# 2F. Feedback Valley & Geha+ (2012) isolated quenched fraction
 print("\n2F. Feedback Valley (E_SN/E_ISM vs M_BH/Delta_M_BH_quench at eps_eff=1%):")
 valley_sn, valley_agn = [], []
 for lm in [7.0, 7.5, 8.0, 8.25, 8.5, 8.75, 9.0, 9.25, 9.5, 9.75]:
@@ -824,16 +867,14 @@ for lm in [7.0, 7.5, 8.0, 8.25, 8.5, 8.75, 9.0, 9.25, 9.5, 9.75]:
         valley_agn.append(r_ag_e)
 assert max(valley_sn) < 0.80 and max(valley_agn) < 0.85
 
-# Check Geha+ (2012) Table 1 isolated quenched fractions vs constant-f_G1 model (proving f_G1 must drop with M*)
 sig_tot_g2 = np.sqrt(0.65**2 + 0.33**2)
-print("\n2G. Geha+ (2012) Table 1 isolated f_q vs constant-f_G1=0.05 (proving Gate-1 collapse below 10^9 Msun):")
+print("\n2G. Geha+ (2012) Table 1 isolated f_q vs constant-f_G1=0.05:")
 for lm, nq, nt, fq, sfq in GEHA12_TABLE1[:8]:
     dm002 = delta_mbh_quench(lm, 0.002, 0.10, "ej0", "50")
     gsh_e = 7.89 + 1.33 * (lm - np.log10(3e10))
     p_const = 0.05 * stats.norm.sf((dm002 - gsh_e) / sig_tot_g2)
     print(f"  logM*={lm:4.1f}: Geha12={100*fq:5.2f}+/-{100*sfq:4.2f}% ({nq:3d}/{nt:4d}) "
           f"| const f_G1=0.05 (eps=0.2%)={100*p_const:5.2f}%")
-# Verify total Geha12 below 10^9 Msun is 0 / 2959 (1-sigma Gehrels limit < 0.062%)
 n_below_9 = sum(r[2] for r in GEHA12_TABLE1 if r[0] < 9.0)
 nq_below_9 = sum(r[1] for r in GEHA12_TABLE1 if r[0] < 9.0)
 gehrels_1sig = 1.841 / n_below_9
@@ -853,16 +894,12 @@ agn_lm = np.array([x[1] for x in LIU20_AGN])
 agn_lagn = np.array([10.0**x[4] for x in LIU20_AGN])
 agn_sfr = np.array([x[5] for x in LIU20_AGN])
 agn_v50 = np.array([x[6] for x in LIU20_AGN])
-agn_mdot = np.array([10.0**x[11] for x in LIU20_AGN])
 agn_edot = np.array([10.0**x[12] for x in LIU20_AGN])
-agn_cp = np.array([10.0**x[13] for x in LIU20_AGN])
 agn_fesc = np.array([x[15] for x in LIU20_AGN])
 
 sf_lm = np.array([x[1] for x in ARAVINDAN23_SF])
 sf_sfr = np.array([x[4] for x in ARAVINDAN23_SF])
 sf_v50 = np.array([x[5] for x in ARAVINDAN23_SF])
-sf_mdot_b = np.array([10.0**x[10] for x in ARAVINDAN23_SF])
-sf_mdot_rb = np.array([10.0**x[11] for x in ARAVINDAN23_SF])
 sf_edot_b = np.array([10.0**x[12] for x in ARAVINDAN23_SF])
 sf_edot_rb = np.array([10.0**x[13] for x in ARAVINDAN23_SF])
 sf_fesc = np.array([x[17] for x in ARAVINDAN23_SF])
@@ -872,7 +909,6 @@ agn_eps_sn_min = agn_edot / (L_SN_PER_SFR * agn_sfr)
 sf_eps_sn_b = sf_edot_b / (L_SN_PER_SFR * sf_sfr)
 sf_eps_sn_rb = sf_edot_rb / (L_SN_PER_SFR * sf_sfr)
 
-# Exact zero-overlap check and Mann-Whitney / exact permutation p-value
 u_lm, p_lm = stats.mannwhitneyu(agn_lm, sf_lm, alternative="two-sided")
 u_v50, p_v50 = stats.mannwhitneyu(agn_v50, sf_v50, alternative="two-sided")
 u_edot_b, p_edot_b = stats.mannwhitneyu(np.log10(agn_edot), np.log10(sf_edot_b), alternative="two-sided")
@@ -888,17 +924,15 @@ print(f"log(Edot_ion / L_SN): AGN lower-lim med={np.median(np.log10(agn_eps_sn_m
       f"vs SF Blue med={np.median(np.log10(sf_eps_sn_b)):.2f} [max={np.max(np.log10(sf_eps_sn_b)):.2f}]")
 print(f"  Gap = {np.median(np.log10(agn_eps_sn_min)) - np.median(np.log10(sf_eps_sn_b)):+.2f} dex "
       f"({10**(np.median(np.log10(agn_eps_sn_min)) - np.median(np.log10(sf_eps_sn_b))):.0f}x); "
-      f"ZERO OVERLAP (U={u_sn_b:.0f}/70, exact 1-sided perm p={p_perm_exact_1sided:.2e}, MW Blue p={p_sn_b:.5f}, R+B p={p_sn_rb:.5f})")
+      f"ZERO OVERLAP (U={u_sn_b:.0f}/70, 1-sided perm p={p_perm_exact_1sided:.2e}, MW Blue p={p_sn_b:.5f}, R+B p={p_sn_rb:.5f})")
 print(f"AGN optical warm-ionized eps_kin range: [{agn_eps_kin.min():.2e}, {agn_eps_kin.max():.2e}], med={np.median(agn_eps_kin):.2e}")
 print(f"Escape fraction f_esc: AGN med={np.median(agn_fesc):.1f}% vs SF med={np.median(sf_fesc):.1f}% (MW p={p_fesc:.4f})")
 
-# Optical clearing times against Bradford+18 expected gas mass
 t_clear_opt_gyr = np.array([bradford18_mgas(x[1]) / (10.0**x[11]) / 1e9 for x in LIU20_AGN])
 print(f"Optical-only ISM clearing times t_clear = M_gas/Mdot_ion: [{t_clear_opt_gyr.min():.1f}, {t_clear_opt_gyr.max():.0f}] Gyr "
       f"(med={np.median(t_clear_opt_gyr):.0f} Gyr)")
 assert u_sn_b == 70.0 and u_sn_rb == 70.0 and p_lm > 0.5 and p_fesc > 0.1
 
-# Multi-phase comparison for J0954+47 (Liu+ 2020 optical, Liu+ 2024 HST/COS FUV, Aravindan+ 2025/2026 JWST [Si VI])
 print("\nMulti-phase energetics in J0954+47 (logM*=9.12, logL_OIII_bol=43.9, logL_FUV_bol=42.8):")
 L_o3, L_fuv = 10.0**43.9, 10.0**42.8
 mgas_954 = bradford18_mgas(9.12)
@@ -959,11 +993,11 @@ assert p_d_all < 0.03 and p_dn_ha > 0.35 and abs(r_ha_dn) > 0.65 and p_ha_dn < 0
 
 
 # =============================================================================
-# SECTION 5: AURIGA PAIRED SIMULATIONS (ARJONA-GALVEZ+ 2024) — CAUSAL SHIFT
-#            AND ALGEBRAIC DENOMINATOR-BIAS PROOF
+# SECTION 5: AURIGA PAIRED SIMULATIONS (ARJONA-GALVEZ+ 2024) — REQUESTS 2 & 3
+#            HOST STELLAR SUPPRESSION (NO-BH CONTROL) & DIRECT FIG. 6 AUDIT
 # =============================================================================
 print("\n" + "=" * 78)
-print("SECTION 5: AURIGA PAIRED DWARFS (N=12) — CAUSAL SHIFT & DENOMINATOR-BIAS PROOF")
+print("SECTION 5: AURIGA PAIRED DWARFS (N=12) — HOST M* SUPPRESSION & FIG. 6 AUDIT")
 print("=" * 78)
 
 ms_a = np.array([x[4] * 1e9 for x in AURIGA24])
@@ -971,55 +1005,90 @@ mbh_a = np.array([x[5] * 1e6 for x in AURIGA24])
 m200_n = np.array([x[6] * 1e10 for x in AURIGA24])
 r200_n = np.array([x[7] for x in AURIGA24])
 ms_n = np.array([x[8] * 1e9 for x in AURIGA24])
+r_sfr = np.array([x[11] for x in AURIGA24])
+rat_fig6 = np.array([x[12] for x in AURIGA24])
+
 mseed_au = 1e5 / H_COSMO
 e_agn_au = 0.07 * 0.20 * (mbh_a - mseed_au) * MSUN * C_LIGHT**2
 e_bind_au = FB_COSMO * G * (m200_n * MSUN)**2 / (r200_n * KPC)
 psi_au = e_agn_au / e_bind_au
 
-S_au = 1.0 - ms_a / ms_n
+# 5A. Host stellar-mass suppression relative to BH-free control (Request 2)
 dlogms_au = np.log10(ms_a / ms_n)
-u0 = np.log10(mbh_a / ms_n)
-du = -np.log10(1.0 - S_au)
-u1 = u0 + du
+S_au = 1.0 - ms_a / ms_n
+fit_ag = stats.linregress(np.log10(ms_a / 1e9), np.log10(mbh_a))
+horiz_au_mean = -fit_ag.slope * float(np.mean(dlogms_au))
+horiz_au_max = -fit_ag.slope * float(np.min(dlogms_au))
+horiz_emp_mean = -1.51 * float(np.mean(dlogms_au))
+horiz_emp_max = -1.51 * float(np.min(dlogms_au))
+
+print("5A. Host stellar-mass suppression relative to BH-free controls (Request 2):")
+print(f"  dlogM* = log10(M*_AGN/M*_noAGN): mean={np.mean(dlogms_au):+.4f} dex (all N=12), "
+      f"Mbh>1e6 [N=8]: {np.mean(dlogms_au[mbh_a>1e6]):+.4f} dex, "
+      f"max={np.min(dlogms_au):+.4f} dex (H4, S={np.max(S_au):.3f}), "
+      f"Mbh<1e6 [N=4]: {np.mean(dlogms_au[mbh_a<1e6]):+.4f} dex")
+print(f"  AGN-run M_BH-M* OLS fit (pivot 1e9 Msun): a={fit_ag.intercept:.4f}, b={fit_ag.slope:.4f}")
+print("  NOTE: no-AGN runs have NO BHs, so M_BH is NOT held fixed; net M_BH-M* shift vs passive-BH control")
+print("        is Delta_logM_BH|_M* = Delta_logM_BH (<=0 self-reg) - beta * Delta_logM* (>0 SF supp).")
+print(f"  Conditional horizontal-only bound (-beta*dlogM*, IF Delta_logM_BH=0):")
+print(f"    along beta_AGN={fit_ag.slope:.2f}: mean={horiz_au_mean:+.3f} dex, max(H4)={horiz_au_max:+.3f} dex")
+print(f"    along beta_E  =1.51: mean={horiz_emp_mean:+.3f} dex, max(H4)={horiz_emp_max:+.3f} dex")
+
+# 5B. Direct audit of Arjona-Galvez+ (2024) Fig. 6 (Request 3)
+log_mbh_au = np.log10(mbh_a)
+log_rat_fig6 = np.log10(rat_fig6)
+u0 = np.log10(mbh_a / ms_n)       # pre-feedback M_BH / M*_noAGN (Table 1)
+du = -np.log10(ms_a / ms_n)       # > 0 post-feedback M* suppression
+u1 = u0 + du                      # post-feedback M_BH / M*_AGN (Table 1)
 assert np.allclose(u1, np.log10(mbh_a / ms_a))
 
-r_u0, p_u0 = stats.pearsonr(S_au, u0)
-r_u1, p_u1 = stats.pearsonr(S_au, u1)
-r_psi, p_psi = stats.pearsonr(np.log10(psi_au), S_au)
-rho_psi, prho_psi = stats.spearmanr(np.log10(psi_au), S_au)
+fl_f6 = stats.linregress(log_mbh_au, r_sfr)
+fr_f6 = stats.linregress(log_rat_fig6, r_sfr)
+r_rsfr_u1, p_rsfr_u1 = stats.pearsonr(r_sfr, u1)
+rho_rsfr_u1, prho_rsfr_u1 = stats.spearmanr(r_sfr, u1)
+r_rsfr_u0, p_rsfr_u0 = stats.pearsonr(r_sfr, u0)
+rho_rsfr_u0, prho_rsfr_u0 = stats.spearmanr(r_sfr, u0)
+r_rsfr_du, p_rsfr_du = stats.pearsonr(r_sfr, du)
+r_rsfr_psi, p_rsfr_psi = stats.pearsonr(r_sfr, np.log10(psi_au))
+rho_rsfr_psi, _ = stats.spearmanr(r_sfr, psi_au)
+r_rsfr_mh, p_rsfr_mh = stats.pearsonr(r_sfr, np.log10(mbh_a / m200_n))
+rho_rsfr_mh, _ = stats.spearmanr(r_sfr, mbh_a / m200_n)
+r_rsfr_msrat, p_rsfr_msrat = stats.pearsonr(r_sfr, ms_a / ms_n)
+
+# Exact covariance decomposition Cov(R_SFR, u1) = Cov(R_SFR, u0) + Cov(R_SFR, du)
+cov_u0 = float(np.cov(r_sfr, u0, ddof=0)[0, 1])
+cov_du = float(np.cov(r_sfr, du, ddof=0)[0, 1])
+cov_u1 = float(np.cov(r_sfr, u1, ddof=0)[0, 1])
+frac_pre = cov_u0 / cov_u1
+frac_post = cov_du / cov_u1
+assert abs((cov_u0 + cov_du) - cov_u1) < 1e-12
+
+print("\n5B. Direct Audit of Arjona-Galvez+ (2024) Fig. 6 (R_SFR = <SFR>_AGN / <SFR>_noAGN):")
+print(f"  Fig. 6 LEFT fit  (vs log10 M_BH):           y = {fl_f6.slope:.4f} x + {fl_f6.intercept:.4f} "
+      f"(published: -0.11 x + 1.5), r={fl_f6.rvalue:+.4f}, p={fl_f6.pvalue:.4f}")
+print(f"  Fig. 6 RIGHT fit (vs log10(M_BH/M*)_fig6):  y = {fr_f6.slope:.4f} x + {fr_f6.intercept:.4f} "
+      f"(published: -0.58 x - 0.9), r={fr_f6.rvalue:+.4f}, p={fr_f6.pvalue:.5f}")
+print(f"  R_SFR vs Table-1 post-feedback log(Mbh/M*_AGN):    r={r_rsfr_u1:+.4f} (p={p_rsfr_u1:.5f}), rho={rho_rsfr_u1:+.4f}")
+print(f"  R_SFR vs Table-1 pre-feedback  log(Mbh/M*_noAGN):  r={r_rsfr_u0:+.4f} (p={p_rsfr_u0:.4f}), rho={rho_rsfr_u0:+.4f} (p={prho_rsfr_u0:.4f})")
+print(f"  R_SFR vs post-feedback shift   du=-dlogM*:         r={r_rsfr_du:+.4f} (p={p_rsfr_du:.4f})")
+print(f"  Exact covariance decomposition of Cov(R_SFR, u1):  pre-feedback u0 = {100*frac_pre:.1f}%, post-feedback du = {100*frac_post:.1f}%")
+print(f"  R_SFR vs non-circular log10(Mbh/M200_noAGN):       r={r_rsfr_mh:+.4f} (p={p_rsfr_mh:.4f}), rho={rho_rsfr_mh:+.4f}")
+print(f"  R_SFR vs non-circular log10(Psi=E_AGN/E_bind):     r={r_rsfr_psi:+.4f} (p={p_rsfr_psi:.4f}), rho={rho_rsfr_psi:+.4f}")
+print(f"  Relationship between R_SFR and M*_AGN/M*_noAGN:    r={r_rsfr_msrat:+.4f} (p={p_rsfr_msrat:.4f})")
+
+# Separate diagnostic on integrated stellar-mass metric S = 1 - M*_AGN/M*_noAGN (NOT Fig. 6!)
+r_s_u0, p_s_u0 = stats.pearsonr(S_au, u0)
+r_s_u1, p_s_u1 = stats.pearsonr(S_au, u1)
 r_s_du = float(np.corrcoef(S_au, du)[0, 1])
-r_null_alg = r_s_du * float(np.std(du) / np.sqrt(np.std(u0)**2 + np.std(du)**2))
+r_s_null = r_s_du * float(np.std(du) / np.sqrt(np.std(u0)**2 + np.std(du)**2))
+print(f"  [Separate diagnostic, NOT Fig. 6] Integrated M* suppression S = 1 - M*_AGN/M*_noAGN:")
+print(f"    corr(S, u0) = {r_s_u0:+.4f} (p={p_s_u0:.4f}) vs corr(S, u1) = {r_s_u1:+.4f} (p={p_s_u1:.4f}); null={r_s_null:+.4f}")
 
-print(f"Stellar mass suppression dlogM*: mean={np.mean(dlogms_au):+.4f} dex "
-      f"(Mbh>1e6 [N=8]: {np.mean(dlogms_au[mbh_a>1e6]):+.4f}, max={np.min(dlogms_au):+.4f} in H4; "
-      f"Mbh<1e6 [N=4]: {np.mean(dlogms_au[mbh_a<1e6]):+.4f})")
-print(f"Denominator-bias proof:")
-print(f"  corr(S, log(Mbh/M*_noAGN)) [pre-feedback]  = {r_u0:+.4f} (p={p_u0:.4f})")
-print(f"  corr(S, log(Mbh/M*_AGN))   [post-feedback] = {r_u1:+.4f} (p={p_u1:.4f})")
-print(f"  Pure algebraic null correlation prediction = {r_null_alg:+.4f} (explaining {100*r_null_alg/r_u1:.1f}% of observed!)")
-print(f"  Non-circular energy ratio Psi=E_AGN/E_bind: Pearson r={r_psi:+.4f} (p={p_psi:.4f}), Spearman rho={rho_psi:+.4f}")
-
-x_no_au, x_ag_au, y_bh_au = np.log10(ms_n / 1e9), np.log10(ms_a / 1e9), np.log10(mbh_a)
-fit_no = stats.linregress(x_no_au, y_bh_au)
-fit_ag = stats.linregress(x_ag_au, y_bh_au)
-da_obs = fit_ag.intercept - fit_no.intercept
-db_obs = fit_ag.slope - fit_no.slope
-
-rng_au = np.random.default_rng(42)
-da_b, db_b = np.empty(10000), np.empty(10000)
-for k in range(10000):
-    idx = rng_au.integers(0, len(AURIGA24), len(AURIGA24))
-    r0_b = stats.linregress(x_no_au[idx], y_bh_au[idx])
-    r1_b = stats.linregress(x_ag_au[idx], y_bh_au[idx])
-    da_b[k] = r1_b.intercept - r0_b.intercept
-    db_b[k] = r1_b.slope - r0_b.slope
-
-print(f"Paired M_BH-M* shift (pivot 1e9 Msun):")
-print(f"  noAGN: a={fit_no.intercept:.4f}, b={fit_no.slope:.4f} | AGN: a={fit_ag.intercept:.4f}, b={fit_ag.slope:.4f}")
-print(f"  Delta alpha = {da_obs:+.4f} dex (10k boot 68% CI [{np.percentile(da_b,16):+.4f}, {np.percentile(da_b,84):+.4f}], "
-      f"95% CI [{np.percentile(da_b,2.5):+.4f}, {np.percentile(da_b,97.5):+.4f}])")
-print(f"  Delta beta  = {db_obs:+.4f}     (10k boot 95% CI [{np.percentile(db_b,2.5):+.4f}, {np.percentile(db_b,97.5):+.4f}])")
-assert abs(r_u0) < 0.05 and abs(r_u1 - r_null_alg) < 0.03 and 0.12 < da_obs < 0.15
+assert abs(fl_f6.slope - (-0.113)) < 0.005 and abs(fl_f6.intercept - 1.49) < 0.02
+assert abs(fr_f6.slope - (-0.583)) < 0.005 and abs(fr_f6.intercept - (-0.89)) < 0.02
+assert r_rsfr_u0 < -0.60 and p_rsfr_u0 < 0.035
+assert r_rsfr_psi < -0.72 and p_rsfr_psi < 0.01
+assert 0.58 < frac_pre < 0.63 and 0.37 < frac_post < 0.42
 
 
 # =============================================================================
@@ -1083,13 +1152,10 @@ for key, lbl, rows in [
           f" | M-M* (N={len(rm):3d},l={sum(lm_f):2d}): "
           f"a={tm[0]:.2f}+/-{sfm[0]:.2f}({sbm[0]:.2f}), b={tm[1]:.2f}+/-{sfm[1]:.2f}({sbm[1]:.2f}), e={tm[2]:.2f}")
 
-# Verify calibration against published GSH2020 Table tab:scaling (All+lim: M-sig a=7.87,b=4.55; M-M* a=7.43,b=1.61)
 assert abs(ablation["raw_all_lim"][0][0] - 7.87) < 0.03 and abs(ablation["raw_all_lim"][0][1] - 4.55) < 0.04
 assert abs(ablation["raw_all_lim"][3][0] - 7.43) < 0.07 and abs(ablation["raw_all_lim"][3][1] - 1.61) < 0.04
-# Verify tidal-stripping invariance of M-sigma vs steepening of M-M*
 assert abs(ablation["dedup_nostr"][0][1] - ablation["dedup_all_lim"][0][1]) < 0.01
 assert ablation["dedup_nostr"][3][1] - ablation["dedup_all_lim"][3][1] > 0.11
-# Verify Early vs Late offset after controlling for stripping + censoring (+M33)
 early_late_mstar_off = ablation["early_nostr"][3][0] - ablation["late_m33"][3][0]
 early_late_sig_off = ablation["early_nostr"][0][0] - ablation["late_m33"][0][0]
 print(f"  Early (no strip) vs Late (+lim+M33) zero-point offset: "
@@ -1123,8 +1189,8 @@ tm_alt2, _, _ = tobit_mle([r[2]-math.log10(3e10) for r in rm2], [r[3] for r in r
 print(f"  Sensitivity (tab:allnuclei + Fornax): M-sig b={ts_alt1[1]:.2f} -> {ts_alt2[1]:.2f} (no strip); "
       f"M-M* b={tm_alt1[1]:.2f} -> {tm_alt2[1]:.2f} (Delta b={tm_alt2[1]-tm_alt1[1]:+.2f})")
 
-# 6C. Analytical & 200k-draw Monte Carlo Double-Truncation Proof (Xiao+ 2011 + Baldassare+ 2020)
-print("\n6C. Double-Truncation Flattening Proof (Xiao+ 2011 N=73 + Baldassare+ 2020 N=11 active):")
+# 6C. Analytical & 200k-draw Monte Carlo Double-Truncation Test (Xiao+ 2011 + Baldassare+ 2020)
+print("\n6C. Double-Truncation Flattening Analysis (Xiao+ 2011 N=73 + Baldassare+ 2020 N=11 active):")
 xsig = np.array([r[2] for r in XIAO11_TABLE1])
 xlha = np.array([r[4] for r in XIAO11_TABLE1])
 xmbh = np.array([r[5] for r in XIAO11_TABLE1])
@@ -1141,7 +1207,7 @@ print(f"  Observed OLS: Xiao11 All (N={len(xsig)}): beta={r_x_all.slope:.2f}+/-{
       f"Xiao11(<100)+Bald20 (N={len(comb_sig)}): beta={r_comb.slope:.2f}+/-{r_comb.stderr:.2f}")
 print(f"  Observed Xiao11 logL_Ha min={xlha.min():.2f}, logM_BH 95th pct={np.percentile(xmbh, 95):.2f}")
 
-def exact_hard_trunc_slope(sig_arr, a_t, b_t, e_t, y_min, y_max):
+def analytic_hard_trunc_slope(sig_arr, a_t, b_t, e_t, y_min, y_max):
     x = np.log10(sig_arr / 160.0)
     mu = a_t + b_t * x
     za, zb = (y_min - mu) / e_t, (y_max - mu) / e_t
@@ -1156,8 +1222,8 @@ for lbl, a_t, b_t, e_t in [
     ("GSH2020 Late+lim (a=7.44, b=3.61, e=0.58)", 7.44, 3.61, 0.58),
     ("King & Pounds 15 (a=8.12, b=4.00, e=0.50)", 8.12, 4.00, 0.50),
 ]:
-    b_exact_x = exact_hard_trunc_slope(xsig[xsig < 100.0], a_t, b_t, e_t, 5.0, 6.35)
-    b_exact_c = exact_hard_trunc_slope(comb_sig, a_t, b_t, e_t, 4.9, 6.35)
+    b_an_x = analytic_hard_trunc_slope(xsig[xsig < 100.0], a_t, b_t, e_t, 5.0, 6.35)
+    b_an_c = analytic_hard_trunc_slope(comb_sig, a_t, b_t, e_t, 4.9, 6.35)
     s_mc = rng_mc.choice(comb_sig, size=N_MC, replace=True)
     x_mc = np.log10(s_mc / 160.0)
     mbh_true = a_t + b_t * x_mc + rng_mc.normal(0.0, e_t, N_MC)
@@ -1169,14 +1235,14 @@ for lbl, a_t, b_t, e_t in [
     sel_both = sel_flux & (mbh_gh07 < np.log10(2e6))
     b_flux = stats.linregress(np.log10(s_mc[sel_flux]), mbh_x11[sel_flux]).slope
     b_both = stats.linregress(np.log10(s_mc[sel_both]), mbh_x11[sel_both]).slope
-    print(f"  Unbroken {lbl}: exact hard-window Xiao={b_exact_x:.2f}, Comb={b_exact_c:.2f} | "
+    print(f"  Unbroken {lbl}: analytic hard-window Xiao={b_an_x:.2f}, Comb={b_an_c:.2f} | "
           f"MC flux-only={b_flux:.2f} | MC double-trunc={b_both:.2f} (kept {100*sel_both.mean():.1f}%)")
-    assert b_both < 2.65 and b_exact_x < 1.65 and b_exact_c < 1.80
+    assert b_both < 2.65 and b_an_x < 1.65 and b_an_c < 1.80
 
 # 6D. Active intact dwarfs & dynamical limits vs King & Pounds (2015) self-regulation tracks
 print("\n6D. Self-Regulation Envelope Check: Baldassare+ (2020) intact dwarfs & dynamical limits:")
 m_mom_200 = (0.16 * KAPPA_ES_HE / (np.pi * G**2)) * (200e5)**4 / MSUN
-print(f"  Exact King & Pounds M_sigma_mom(200 km/s, f_g=0.16, mu_e=1.14) = {m_mom_200:.2e} Msun")
+print(f"  King & Pounds M_sigma_mom(200 km/s, f_g=0.16, mu_e=1.14) = {m_mom_200:.2e} Msun")
 assert abs(m_mom_200 / 1e8 - 3.22) < 0.05
 
 def log_m_mom(sig_kms, fg=0.16, lam=1.0):

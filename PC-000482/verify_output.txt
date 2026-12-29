@@ -3,80 +3,79 @@ PART 0: PUBLISHED BASELINES & EXACT ELECTRODYNAMICS IDENTITIES
 ==============================================================================
   [0A] Kirchhoff err = 2.44e-17, Stokes err < 1e-13, BS vs Fourier rel_err = 0.0023
   [0B] Bounoua (2026) wire/point-dipole intensity ratio = 0.6429 (published ~0.64)
-  [0C] Lederer-Kivelson (2012) Hg1201 (sig=1mb, 45d): B(O2)=204.1/154.3 G [pub ~200/180], B(Ba)=129.5/245.2 G [pub ~170/240], B(Cu)=0, B_ab(100)=0
+  [0C] Lederer-Kivelson (2012) Hg1201 (sig=1mb, 45d): B(O2)=204.1/154.3 G [pub ~200/180], B(Ba)=129.5/245.2 G [pub ~170/240]
   [0D] Croft (2017) Table I L=0: (a)(110)=3.24[3.24], (b)(010)=2.55[2.55], (020)=1.27[1.27]; |FN(010)|^2=1.86[1.85]
   [0E] Zhu (2021) Table II baseline (B_nuc=9 G, 10 ns): 63Cu=8.3 [<<2000], 137Ba=3.49 [<<20], 89Y=0.71 s^-1
 
 ==============================================================================
-PART 1: THEOREM 1 — MAXWELL-PARSEVAL BOUND & FINITE-WIDTH AMPLIFICATION
+PART 1: THEOREM 1 (MAXWELL-PARSEVAL BOUND) & FINITE-WIDTH DIAGNOSIS
 ==============================================================================
-  Unit-cell scale mu_0*mu_B/V_c: Hg1201 = 820.82 G/mu_B, YBCO = 665.98 G/mu_B
-  Hg1201-UD71 Conv B (sig_SF=5.91 mb x4): B_rms_cell >= 468.0 G
-  Hg1201-UD71 Conv A (sig_SF=9.40 mb x4): B_rms_cell >= 590.5 G
-  Hg1201-OP95 4F1    (2.0x4 + 0.5x8 mb):  B_rms_cell >= 333.6 G
-  YBCO_6.6 conservative (1.0 mb x4):      B_rms_cell >= 156.3 G
-  YBCO_6.6 Fauque (1.5 mb x8):            B_rms_cell >= 270.7 G
-  YBCO_6.6 Mangin-Thro 2017 (22.0 mb):    B_rms_cell >= 366.5 G
-
-  Finite-width sigma_perp amplification (Hg1201 TLC, fixed sigma_SF(100)=5.91 mbarn):
-    sig=0.00 A (f(100)=1.000): |B(O2)|= 265.7 G, |B(Ba)|=  348.3 G
-    sig=0.25 A (f(100)=0.921): |B(O2)|= 288.7 G, |B(Ba)|=  378.5 G
-    sig=0.40 A (f(100)=0.810): |B(O2)|= 328.3 G, |B(Ba)|=  430.4 G
-    sig=0.60 A (f(100)=0.622): |B(O2)|= 427.3 G, |B(Ba)|=  560.9 G
-    sig=0.80 A (f(100)=0.430): |B(O2)|= 617.5 G, |B(Ba)|=  819.4 G
-    sig=1.00 A (f(100)=0.268): |B(O2)|= 982.3 G, |B(Ba)|= 1315.2 G
-  YBCO flat crisscross |B(Y)| vs sig=[0,0.25,0.4,0.6,0.8] A: [104.2, 114.2, 131.6, 174.1, 223.7] G (strictly increasing!)
+  [1A] Model- & width-independent Maxwell-Parseval unit-cell RMS bounds:
+       Hg1201-UD71 Conv B (>= 468.0 G), Conv A (>= 590.5 G), OP95 4F1 (>= 333.6 G)
+       YBCO_6.6 cons (>= 156.3 G), Fauque (>= 270.7 G), Mangin-Thro 2017 (>= 366.5 G)
+  [1B-i]  Isotropic near-field non-monotonicity (YBCO TLC mu_ap, d(mu_ap,O4)=1.088 A):
+          sig=0.0->0.40->0.60->1.00 A: |B(mu_ap)| = 226.6 -> 261.2 -> 239.1 -> 532.5 G
+          B_mu,rms = 148.3 -> 172.1 -> 164.3 -> 370.1 G (NON-MONOTONIC!)
+  [1B-ii] Anisotropic vertex cancellation (Hg1201 TLC, fixed sig_SF(100)=5.91 mb):
+          At (1.05, 0.20) A: |B(O2)| = 1.4 G [thin-wire 265.7 G], |B(Ba)| = 1475.1 G, sig(0,0,3) = 52.3 mb
+          Exact B(O2)=0 double root at sc=0.20 A: sab = 0.280 A (Ba=385.4 G, s003=3.52 mb) & 1.053 A (Ba=1487.5 G, s003=53.0 mb)
+          Zero locus closes below sc=0.30 A; along entire locus (sc>=0.15 A): |B(Ba)| >= 364.8 G, sig(0,0,3) >= 3.36 mb
 
 ==============================================================================
-PART 2: THEOREM 2 — Hg1201 TLC (0,0,L) THEOREM, TABLE 1 AUDIT & CuO6 MINIMAX
+PART 2: THEOREM 2 — Hg1201 TLC, TABLE 1 AUDIT & CuO6 THIN-WIRE + FINITE-WIDTH BOUNDS
 ==============================================================================
-  TLC exact tilt angle phi_TLC(1,0,0) = 63.54 deg (analytic == numeric)
-  L=1: |M_perp(0,0,1)|^2 / |M_b(1,0,0)|^2 = 1.3046 (analytic == wire == planar-admixed)
-  L=2: |M_perp(0,0,2)|^2 / |M_b(1,0,0)|^2 = 1.9053 (analytic == wire == planar-admixed)
-  L=3: |M_perp(0,0,3)|^2 / |M_b(1,0,0)|^2 = 0.8485 (analytic == wire == planar-admixed)
-  L=4: |M_perp(0,0,4)|^2 / |M_b(1,0,0)|^2 = 0.2905 (analytic == wire == planar-admixed)
-  D7 (0,0,3): theta=29.4d, alpha=102.2d -> fX=0.522, fY=0.978, fZ=0.500
-  |F_N(0,0,3)|^2 = 0.327 (Fechner), 0.441 (Balagurov UD), 0.472 (Huang) barn
-  TLC prediction at (0,0,3): sig_tot = 2.97-4.72 mbarn -> d(1/FR)_Y = 0.61%-1.41%, dI_SF^Y = 0.19-0.43 a.u. (Fig. S4 span=0.10 a.u.!)
-  TLC polarization difference (M_Y - M_X) at (0,0,3): >= 0.29% in 1/FR (>= 0.087 a.u.)
-  TLC prediction at (0,0,2): sig_tot = 6.66-10.60 mbarn (LARGER than (1,0,0)!)
-  Tang Table 1 audit: M1 atan(sqrt(0.58/0.20))=59.6+/-4.8d [atan(0.58/0.20)=71.0d vs pub 71+/-10d]
-                      M2 atan(sqrt(0.68/0.24))=59.3+/-5.6d [atan(0.68/0.24)=70.6d vs pub 69+/-10d]
-  Pure TLC static fields: |B(O2)| = 265.7-335.2 G (664-838x Mounce 0.4 G!), |B(Ba)| = 348.3-439.4 G
-  Pure TLC dynamic 17O(2) (Conv B): 1/T1(6.4T,10ns)=1453 s^-1, dnu_sec=1478 Hz; tau_max(1/T1<=10)=10.8-6.8 ps
-  18-bond CuO6 strictly (0,0,L)-free T*I subspace (dim 4): |B(O2)| >= 43.9 G (110x Mounce), |B(Ba)| >= 101.8 G
-  Full 9-mode CuO6 manifold (sig(0,0,3)<=0.3 mb): min max(|B(O2)|,|B(Ba)|) = 76.1 G, min sqrt(O2^2+Ba^2) = 106.0 G, |B(Ba)| at B(O2)=0 -> 138.5 G
+  [2A] Exact TLC tilt phi_TLC = 63.54 deg; admixture-invariant (0,0,L)/(1,0,0) = [1.3046, 1.9053, 0.8485, 0.2905]
+       D7 (0,0,3): sig_tot = 2.97-4.72 mb -> d(1/FR)_Y = 0.61%-1.41%, dI_SF^Y = 0.19-0.43 a.u. (Fig S4 span=0.10 a.u.)
+       D7 (0,0,2): sig_tot = 6.66-10.60 mb (stronger than (1,0,0)!)
+  [2B] Tang Table 1 audit: M1 = 59.6+/-4.8d [no-sqrt 71.0d vs 71+/-10d], M2 = 59.3+/-5.6d [no-sqrt 70.6d vs 69+/-10d]
+  [2C] Pure Hg1201 TLC thin-wire (sig=0): |B(O2)| = 265.7-335.2 G (664-838x Mounce), |B(Ba)| = 348.3-439.4 G
+       Pure TLC dynamic 17O(2) (Conv B): 1/T1(6.4T,10ns)=1453 s^-1, dnu_sec=1478 Hz; tau_max(1/T1<=10) = 10.8-6.8 ps
+       Pure TLC over ALL (sab,sc) in [0,1.20]^2 (Conv B, 530 pts; exact Cu=O1=Hg=0):
+         Joint (O2,Ba) minimax >= 348.3 G, |B(Ba)| >= 262.7 G everywhere
+         Joint (0,0,3)+17O(2): sig(0,0,3)<=0.30 mb -> |B(O2)| >= 671.0 G at (0.65,0.95) A (1678x Mounce, tau_max <= 1.69 ps)
+                               sig(0,0,3)<=1.00 mb -> |B(O2)| >= 558.1 G at (0.60,0.75) A (1395x Mounce, tau_max <= 2.44 ps)
+  [2D] 18-bond CuO6 thin-wire (sig=0): 4D (00L)-free |B(O2)|>=43.8 G (110x Mounce), |B(Ba)|>=101.8 G; 9D exact minimax=75.3 G (epigraph=75.4 G), Ba@O2=0=138.7 G
+       Isotropic [0, 1.2] A:    4D |B(O2)|>=43.8 G, |B(Ba)|>=101.8 G; 9D minimax=75.3 G (at sig=0)
+       Orbital [0.2, 1.0]^2 A:  4D |B(O2)|>=41.2 G (103x Mounce), |B(Ba)|>=107.4 G; 9D minimax=32.0 G at (0.40,0.20) [9D epigraph=32.0 G]
+       Extended [0.1, 1.2]^2 A: 4D |B(O2)|>=38.8 G (97x Mounce), |B(Ba)|>=92.0 G; 9D minimax=27.3 G at (0.25,0.15)
+       9D sensitivity to sig(0,0,3) cap on [0.1,1.2]^2: <=0.10mb -> 58.9 G, <=0.30mb -> 27.3 G, <=0.50mb -> 8.2 G, <=1.00mb -> 0.05 G
+       4D (00L)-free dynamic 17O(2) (1/T1<=10 s^-1): tau_max = 399 ps (thin-wire) to 511 ps (extended) [leaves >10 ps window!]
 
 ==============================================================================
-PART 3: THEOREM 3 — YBCO 2'22' PYROMAGNETISM, 89Y FIELD & DYNAMIC WINDOW CLOSURE
+PART 3: THEOREM 3 — YBCO BILAYERS: STATIC FINITE-WIDTH & DYNAMIC-WINDOW MAP
 ==============================================================================
-  Crisscross FLAT (I_ap=0)     : |m_FM|=0.0000 muB | Y=104.2 Cu=   8.8 O2=  7.9 O4= 43.9 Ba= 48.6 mu= 17.9 G | (002)=0.00 mb
-  Crisscross BUCKLED (I_ap=0)  : |m_FM|=0.0373 muB | Y=135.6 Cu= 145.3 O2= 98.2 O4= 58.0 Ba= 33.3 mu= 32.1 G | (002)=0.11 mb
-  Crisscross PYR (I_ap=+I_pl)  : |m_FM|=0.2850 muB | Y=  2.0 Cu= 805.9 O2=264.7 O4=245.8 Ba=139.7 mu=280.0 G | (002)=4.14 mb
-  Crisscross PYR (I_ap=-I_pl)  : |m_FM|=0.2539 muB | Y=157.0 Cu= 763.7 O2=307.0 O4=150.5 Ba=133.9 mu=243.1 G | (002)=3.03 mb
-  Parallel FLAT (I_ap=0)       : |m_FM|=0.0000 muB | Y=  0.1 Cu=  10.8 O2=  9.7 O4= 54.1 Ba= 60.0 mu= 21.9 G | (002)=0.00 mb
-  Parallel BUCKLED (I_ap=0)    : |m_FM|=0.0000 muB | Y=  0.1 Cu= 163.8 O2=109.6 O4= 40.7 Ba= 50.4 mu= 16.7 G | (002)=0.25 mb
-  Parallel PYR (I_ap=+I_pl)    : |m_FM|=0.0000 muB | Y=  0.1 Cu= 601.1 O2=228.7 O4=216.0 Ba=108.2 mu=107.4 G | (002)=0.84 mb
-  Antiparallel FLAT (T2=-T1)   : |m_FM|=0.0000 muB | Y=145.5 Cu=   8.8 O2=  7.9 O4= 43.7 Ba= 48.5 mu= 17.7 G | (002)=0.00 mb
-  YBCO TLC 2-face (Croft f)    : |m_FM|=0.0000 muB | Y=  0.3 Cu= 781.9 O2=320.4 O4=174.7 Ba=153.2 mu=148.3 G | (002)=1.83 mb
-
-  Exact Dynamic Fluctuation-Window Bounds (PND elastic floor: tau_c >= 10 ps):
-    Crisscross FLAT (I_ap=0)   [YBCO_6.6 (1.5 mb) ]: @10ns: 89Y=  95.3 [0.02], 63Cu=      8 [2000], 137Ba= 101.7 [20], 17O_T2=    4 [3142], mu=    8473 [1e4] -> tau_max =   1.06 ps
-    Crisscross FLAT (I_ap=0)   [YBCO_6.85 (0.4 mb)]: @10ns: 89Y=  25.4 [0.02], 63Cu=      2 [2000], 137Ba=  27.1 [20], 17O_T2=    1 [3142], mu=    2259 [1e4] -> tau_max =   3.99 ps
-    Parallel BUCKLED (I_ap=0)  [YBCO_6.6 (1.5 mb) ]: @10ns: 89Y=   0.0 [0.02], 63Cu=   2757 [2000], 137Ba= 109.4 [20], 17O_T2=  791 [3142], mu=    7517 [1e4] -> tau_max = 881.49 ps
-    YBCO TLC 2-face (Croft f)  [YBCO_6.6 (1.5 mb) ]: @10ns: 89Y=   0.0 [0.02], 63Cu=  55833 [2000], 137Ba= 989.0 [20], 17O_T2= 6756 [3142], mu=  890930 [1e4] -> tau_max =  72.85 ps
-  Apical mu+ distance to O(4) = 1.088 A; 3% patch scaling: 24.7/sqrt(0.03) = 142.7 G (Sonier 2009: 142 +/- 11 G!)
+  Crisscross FLAT (I_ap=0)   : |mFM|=0.0000 | Y=104.3 Cu=  8.8 O2=  7.9 O4= 43.8 Ba= 48.6 mu= 17.9 G | (002)=0.00 [min 0.00]
+     -> Wu2015 static exc >= 125.3x @(1.20,0.15) | tau_max(thin)=  1.06 ps (Y ) | MAX over [0,1.2]^2=  1.34 ps @(0.15,1.20,Y) | w/17O_T1:   1.34 ps
+  Crisscross BUCKLED (I_ap=0): |mFM|=0.0373 | Y=136.2 Cu=144.9 O2= 98.0 O4= 58.6 Ba= 33.2 mu= 32.6 G | (002)=0.11 [min 0.03]
+     -> Wu2015 static exc >= 195.2x @(0.00,0.00) | tau_max(thin)=  0.62 ps (Y ) | MAX over [0,1.2]^2=  1.71 ps @(0.15,1.20,Y) | w/17O_T1:   1.71 ps
+  Crisscross PYR (I_ap=+I_pl): |mFM|=0.2850 | Y=  2.8 Cu=803.2 O2=264.3 O4=245.0 Ba=142.3 mu=283.9 G | (002)=4.14 [min 1.28]
+     -> Wu2015 static exc >= 500.1x @(0.25,0.20) | tau_max(thin)= 20.54 ps (mu) | MAX over [0,1.2]^2= 20.54 ps @(0.00,0.00,mu) | w/17O_T1:  20.54 ps
+  Crisscross PYR (I_ap=-I_pl): |mFM|=0.2539 | Y=161.2 Cu=761.2 O2=306.2 O4=151.5 Ba=135.4 mu=246.7 G | (002)=3.03 [min 0.94]
+     -> Wu2015 static exc >= 466.9x @(0.30,0.25) | tau_max(thin)=  0.44 ps (Y ) | MAX over [0,1.2]^2=  2.62 ps @(0.15,1.20,Y) | w/17O_T1:   2.32 ps
+  Parallel FLAT (I_ap=0)     : |mFM|=0.0000 | Y=  0.1 Cu= 10.8 O2=  9.7 O4= 54.0 Ba= 60.0 mu= 21.9 G | (002)=0.00 [min 0.00]
+     -> Wu2015 static exc >= 154.4x @(1.20,0.15) | tau_max(thin)=624.00 ps (Ba) | MAX over [0,1.2]^2=624.00 ps @(0.00,0.00,Ba) | w/17O_T1: 624.00 ps
+  Parallel BUCKLED (I_ap=0)  : |mFM|=0.0000 | Y=  0.1 Cu=163.8 O2=109.6 O4= 40.6 Ba= 50.5 mu= 16.7 G | (002)=0.25 [min 0.08]
+     -> Wu2015 static exc >= 133.7x @(0.50,0.15) | tau_max(thin)=886.96 ps (Ba) | MAX over [0,1.2]^2=886.96 ps @(0.00,0.00,Ba) | w/17O_T1: 207.00 ps
+  Parallel PYR (I_ap=+I_pl)  : |mFM|=0.0000 | Y=  0.1 Cu=601.2 O2=228.8 O4=216.0 Ba=108.3 mu=107.4 G | (002)=0.84 [min 0.26]
+     -> Wu2015 static exc >=  71.1x @(0.20,0.15) | tau_max(thin)=109.56 ps (Cu) | MAX over [0,1.2]^2=175.62 ps @(0.15,0.25,Ba) | w/17O_T1:  43.57 ps
+  Antiparallel FLAT (T2=-T1) : |mFM|=0.0000 | Y=145.5 Cu=  8.8 O2=  7.9 O4= 43.7 Ba= 48.4 mu= 17.7 G | (002)=0.00 [min 0.00]
+     -> Wu2015 static exc >= 125.0x @(1.20,0.15) | tau_max(thin)=  0.55 ps (Y ) | MAX over [0,1.2]^2=  0.69 ps @(0.15,1.20,Y) | w/17O_T1:   0.69 ps
+  YBCO TLC 2-face (Croft f)  : |mFM|=0.0000 | Y=  0.2 Cu=781.9 O2=320.5 O4=174.9 Ba=153.3 mu=148.3 G | (002)=1.83 [min 0.56]
+     -> Wu2015 static exc >= 111.5x @(0.20,0.15) | tau_max(thin)= 72.85 ps (Cu) | MAX over [0,1.2]^2= 72.85 ps @(0.00,0.00,Cu) | w/17O_T1:  23.72 ps
+  [3B] @10 ns thin-wire rates: Crisscross flat 89Y=95.3 [0.02] (slow root 96.6 us), 137Ba=101.8 [20];
+       Parallel buckled 137Ba=109.6 [20], 63Cu=2758 [2000]; YBCO TLC 63Cu=55841, 137Ba=991, 17O_T2=6758 [3142] s^-1
+  [3C] Crisscross flat @ 0.4 mb (YBCO_6.85): tau_max = 3.99 ps (thin-wire), <= 5.04 ps over [0,1.2]^2 (< 10 ps!)
+       d(mu_ap, O4) = 1.088 A; 3% patch scaling = 24.7/sqrt(0.03) = 142.6 G (Sonier 2009: 142 +/- 11 G)
 
 ==============================================================================
 PART 4: THEOREM 4 — CROFT (2017) VS BOURGES (2018) QUANTITATIVE PND AUDIT
 ==============================================================================
-  [4A] Bilayer-z correction (d/c=0.2826): |M_perp(011)|/|m0| = 1.525 (Croft: 2.36), (012) = 0.432 (Croft: 1.91)
-       Crisscrossed planar |M_perp(011)|/|m0| = 1.876
-       Corrected 1-sigma |m0| bounds (inf xi_c): x=6.54 planar < 0.021 muB [Croft 0.013], crisscross < 0.017 muB; x=6.67 planar < 0.031 muB [Croft 0.020]
-  [4B] Jorgensen (1990) |F_N(011)|^2 vs x: x=0.48: 0.300 (twin 0.790), x=0.54: 0.271 (twin 0.796), x=0.67: 0.190 (twin 0.829), x=0.93: 0.077 (twin 0.948) barn
-  [4C] Exact IN20 (011) Voigt peak attenuation (FWHM_inst=0.57d): xi_c=130A -> 2.04x, xi_c=75A -> 2.92x, xi_c=50A -> 4.02x, xi_c=15A -> 12.33x
-       Combined (bilayer d/c + xi_c=75A) x=6.54 1-sigma bounds: sig < 0.39 mbarn (vs 1.5-2.0 mb), |m0|_planar < 0.035 muB, |m0|_crisscross < 0.029 muB
+  [4A] Bilayer-z (d/c=0.2826): |M_perp(011)|/|m0| = 1.525 [Croft 2.36], (012) = 0.432 [1.91], crisscross (011) = 1.876
+       Corrected inf-xi_c 1-sigma bounds: x=6.54 planar < 0.021 muB [0.013], cc < 0.017 muB; x=6.67 planar < 0.031 muB [0.020]
+  [4B] Jorgensen (1990) |F_N(011)|^2 vs x: x=0.48: 0.300 (twin 0.790), x=0.54: 0.271 (twin 0.796), x=0.67: 0.190 (twin 0.829), x=0.93: 0.077 (twin 0.948) barn; x=6.67 sigma -> +/-0.17 mb
+  [4C] IN20 (011) Voigt attenuation: xi_c=130A->2.04x, 75A->2.92x, 50A->4.02x, 15A->12.33x
+       Combined x=6.54 1-sigma bounds (d/c + xi_c=75A): sig < 0.39 mb, |m0|_planar < 0.035 muB, |m0|_cc < 0.029 muB
 
 ==============================================================================
-ALL ASSERTIONS PASSED WITH ZERO WARNINGS in 11.92 s!
+ALL ASSERTIONS PASSED WITH ZERO WARNINGS in 10.33 s!
 ==============================================================================

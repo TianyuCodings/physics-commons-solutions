@@ -1,54 +1,57 @@
-==================================================================================
+====================================================================================
 MODULE 1: SN 2009ip — SMITH+22 vs PESSI+23, SPITZER+HST DUST, HOT-CORE BOUNDS
-==================================================================================
+====================================================================================
 [Calib] WFC3 F657N=21.08 -> 6.76e-18 erg/s/cm^2/A (Smith+22: 6.9e-18, diff=2.0%)
 [1A] Smith+22 mu=31.548 (20.4 Mpc) vs Pessi+23 text mu~32.0 / Fig B.1 25.5 Mpc (mu=32.033)
-     Pessi+23 internal check: r-M_r=31.59, g-M_g=31.61, i-M_i=31.71 (matches mu=31.55+A_lam!)
+     Pessi+23 internal check: r-M_r=31.59, g-M_g=31.61, i-M_i=31.71 (matches mu=31.55+A_lam)
      L_Ha(Pessi+23)/L_Ha(Smith+22) = 2.37 (pub) / 2.14 (from 4pi D^2 F_Ha=3.735e+37)
      Accounted for by (25.5/20.4)^2=1.562 x (F606W/r offset)=1.355 = 2.117 (95d fade=1.084)
 [1B] HST (F555W-F814W): 2015=0.23+/-0.014, 2019=0.37+/-0.028, 2021=0.26+/-0.045
      Delta(V-I)=+0.030+/-0.047 during Delta(F555W)=+1.24 mag (Delta F606W vs 1999 = +1.17 mag)
      3sig limit Delta A_555 < 0.40 mag (R_V=3.1, excl at 10.7sig) | < 0.48 mag (R_V=5.0, excl at 8.7sig)
 [1C] Spitzer 2019 (+2336 d, Szalai+21): nuLnu(3.6um)<3.30e+04 Lsun, nuLnu(4.5um)<4.34e+04 Lsun
-     Distance-independent ratio L_prog/nuLnu(4.5um) > 16.3 (fiducial 7.08e5 Lsun) | > 10.4 (BC=0 floor 4.53e+05 Lsun)
-     Kinematics at +2336 d: R(550 km/s)=1.11e+16 cm, R(5000 km/s)=1.01e+17 cm; 2015->2021 R^2 dilution = 11.16x
-     fid_thick  | grey_bb: T_max=313.4 K, R_thin>=9.93e+15, R_thick>=1.99e+16 cm, M_d(a=1um)>=6.23e-04..2.49e-03 Msun (a=5um thick: 1.25e-02)
-     fid_thick  | carb   : T_max=266.8 K, R_thin>=1.37e+16, R_thick>=2.74e+16 cm, M_d(a=1um)>=1.19e-03..4.75e-03 Msun (a=5um thick: 2.37e-02)
-     fid_thick  | sil    : T_max=234.0 K, R_thin>=1.78e+16, R_thick>=3.56e+16 cm, M_d(a=1um)>=2.00e-03..8.02e-03 Msun (a=5um thick: 4.01e-02)
-     fid_mindim | grey_bb: T_max=336.5 K, R_thin>=8.61e+15, R_thick>=1.72e+16 cm, M_d(a=1um)>=1.68e-04..6.74e-04 Msun (a=5um thick: 3.37e-03)
-     fid_mindim | carb   : T_max=284.0 K, R_thin>=1.21e+16, R_thick>=2.42e+16 cm, M_d(a=1um)>=3.32e-04..1.33e-03 Msun (a=5um thick: 6.63e-03)
-     fid_mindim | sil    : T_max=247.7 K, R_thin>=1.59e+16, R_thick>=3.18e+16 cm, M_d(a=1um)>=5.73e-04..2.29e-03 Msun (a=5um thick: 1.15e-02)
-     bc0_mindim | grey_bb: T_max=367.1 K, R_thin>=5.79e+15, R_thick>=1.16e+16 cm, M_d(a=1um)>=7.60e-05..3.04e-04 Msun (a=5um thick: 1.52e-03)
-     bc0_mindim | carb   : T_max=306.5 K, R_thin>=8.30e+15, R_thick>=1.66e+16 cm, M_d(a=1um)>=1.56e-04..6.26e-04 Msun (a=5um thick: 3.13e-03)
-     bc0_mindim | sil    : T_max=265.4 K, R_thin>=1.11e+16, R_thick>=2.22e+16 cm, M_d(a=1um)>=2.79e-04..1.11e-03 Msun (a=5um thick: 5.57e-03)
+     Distance-independent L_prog/nuLnu(4.5um) > 16.3 (fiducial 7.08e5 Lsun) | > 10.4 (BC=0 floor 4.53e+05 Lsun)
+     Kinematics at +2336 d: R(550 km/s)=1.11e+16 cm; 2015->2021 R^2 dilution = 11.16x
+     fid_thick  | grey_bb: T_max=313.4 K, R_thin>=9.93e+15, R_thick>=1.99e+16 cm, M_d(1um)>=6.23e-04..2.49e-03 Msun (5um thick: 1.25e-02)
+     fid_thick  | carb   : T_max=266.8 K, R_thin>=1.37e+16, R_thick>=2.74e+16 cm, M_d(1um)>=1.19e-03..4.75e-03 Msun (5um thick: 2.37e-02)
+     fid_thick  | sil    : T_max=234.0 K, R_thin>=1.78e+16, R_thick>=3.56e+16 cm, M_d(1um)>=2.00e-03..8.02e-03 Msun (5um thick: 4.01e-02)
+     fid_mindim | grey_bb: T_max=336.5 K, R_thin>=8.61e+15, R_thick>=1.72e+16 cm, M_d(1um)>=1.68e-04..6.74e-04 Msun (5um thick: 3.37e-03)
+     fid_mindim | carb   : T_max=284.0 K, R_thin>=1.21e+16, R_thick>=2.42e+16 cm, M_d(1um)>=3.32e-04..1.33e-03 Msun (5um thick: 6.63e-03)
+     fid_mindim | sil    : T_max=247.7 K, R_thin>=1.59e+16, R_thick>=3.18e+16 cm, M_d(1um)>=5.73e-04..2.29e-03 Msun (5um thick: 1.15e-02)
+     bc0_mindim | grey_bb: T_max=367.1 K, R_thin>=5.79e+15, R_thick>=1.16e+16 cm, M_d(1um)>=7.60e-05..3.04e-04 Msun (5um thick: 1.52e-03)
+     bc0_mindim | carb   : T_max=306.5 K, R_thin>=8.30e+15, R_thick>=1.66e+16 cm, M_d(1um)>=1.56e-04..6.26e-04 Msun (5um thick: 3.13e-03)
+     bc0_mindim | sil    : T_max=265.4 K, R_thin>=1.11e+16, R_thick>=2.22e+16 cm, M_d(1um)>=2.79e-04..1.11e-03 Msun (5um thick: 5.57e-03)
      JWST/MIRI flux predictions (L_IR=7.08e5 Lsun, beta=0, D=20.4 Mpc):
        T=150.0 K (R_thick=8.67e+16 cm, M_d[1um]=4.75e-02 Msun): 4.5um=  0.0, 10um= 16.2, 15um=117.3, 21um=268.1 uJy
        T=200.0 K (R_thick=4.88e+16 cm, M_d[1um]=1.50e-02 Msun): 4.5um=  0.1, 10um= 56.3, 15um=184.8, 21um=271.8 uJy
        T=250.0 K (R_thick=3.12e+16 cm, M_d[1um]=6.15e-03 Msun): 4.5um=  0.9, 10um= 97.4, 15um=200.3, 21um=228.5 uJy
        T=313.4 K (R_thick=1.99e+16 cm, M_d[1um]=2.49e-03 Msun): 4.5um=  5.0, 10um=127.3, 15um=180.9, 21um=169.7 uJy
-[1D] Hot-star photometric exclusion cutoff at L_prog=10^5.85 Lsun: T_eff <= 27.94 kK ruled out by 2021 HST
-     T= 10 kK: log(L_max/Lsun)=5.19, m275(L_prog)=21.33, Q0=1.20e+46 s^-1 (L_Ha=1.64e+34), Q(He+)=4.67e+26 (L_4686=4.25e+14)
-     T= 20 kK: log(L_max/Lsun)=5.64, m275(L_prog)=21.38, Q0=4.53e+48 s^-1 (L_Ha=6.21e+36), Q(He+)=3.11e+39 (L_4686=2.83e+27)
-     T= 28 kK: log(L_max/Lsun)=5.85, m275(L_prog)=21.92, Q0=1.74e+49 s^-1 (L_Ha=2.38e+37), Q(He+)=9.62e+42 (L_4686=8.76e+30)
-     T= 30 kK: log(L_max/Lsun)=5.91, m275(L_prog)=22.06, Q0=2.11e+49 s^-1 (L_Ha=2.89e+37), Q(He+)=3.54e+43 (L_4686=3.22e+31)
-     T= 40 kK: log(L_max/Lsun)=6.16, m275(L_prog)=22.70, Q0=3.75e+49 s^-1 (L_Ha=5.14e+37), Q(He+)=2.97e+45 (L_4686=2.71e+33)
-     T= 50 kK: log(L_max/Lsun)=6.38, m275(L_prog)=23.25, Q0=4.78e+49 s^-1 (L_Ha=6.55e+37), Q(He+)=3.70e+46 (L_4686=3.36e+34)
-     T= 70 kK: log(L_max/Lsun)=6.75, m275(L_prog)=24.16, Q0=5.45e+49 s^-1 (L_Ha=7.47e+37), Q(He+)=5.29e+47 (L_4686=4.81e+35)
-     T=100 kK: log(L_max/Lsun)=7.16, m275(L_prog)=25.18, Q0=5.10e+49 s^-1 (L_Ha=6.99e+37), Q(He+)=2.98e+48 (L_4686=2.71e+36)
-     T=150 kK: log(L_max/Lsun)=7.64, m275(L_prog)=26.40, Q0=4.07e+49 s^-1 (L_Ha=5.58e+37), Q(He+)=8.47e+48 (L_4686=7.71e+36)
-     T=200 kK: log(L_max/Lsun)=8.00, m275(L_prog)=27.29, Q0=3.27e+49 s^-1 (L_Ha=4.49e+37), Q(He+)=1.19e+49 (L_4686=1.09e+37)
-     Observed 2015->2021 F657N flux drop = 7.66x (rules out steady stellar photoionization as dominant Halpha driver)
+[1D] Hot-star photometric cutoffs against 2021 HST (F275W=21.92, F555W=23.73, F814W=23.47):
+     L_prog=10^5.85 Lsun       -> T_eff <= 27.94 kK excluded
+     Dormant PPISN 10^40 erg/s -> T_eff <= 51.67 kK excluded (hotter 70-150 kK cores hide below F275W=21.92)
+     L_prog | T= 10 kK: log(L_max/Lsun)=5.19, m275=21.33, Q0=1.20e+46 (L_Ha=1.64e+34), Q(He+)=4.67e+26 (L_4686=4.25e+14)
+     L_prog | T= 20 kK: log(L_max/Lsun)=5.64, m275=21.38, Q0=4.53e+48 (L_Ha=6.21e+36), Q(He+)=3.11e+39 (L_4686=2.83e+27)
+     L_prog | T= 28 kK: log(L_max/Lsun)=5.85, m275=21.92, Q0=1.74e+49 (L_Ha=2.38e+37), Q(He+)=9.62e+42 (L_4686=8.76e+30)
+     L_prog | T= 40 kK: log(L_max/Lsun)=6.16, m275=22.70, Q0=3.75e+49 (L_Ha=5.14e+37), Q(He+)=2.97e+45 (L_4686=2.71e+33)
+     L_prog | T= 50 kK: log(L_max/Lsun)=6.38, m275=23.25, Q0=4.78e+49 (L_Ha=6.55e+37), Q(He+)=3.70e+46 (L_4686=3.36e+34)
+     L_prog | T=100 kK: log(L_max/Lsun)=7.16, m275=25.18, Q0=5.10e+49 (L_Ha=6.99e+37), Q(He+)=2.98e+48 (L_4686=2.71e+36)
+     L_prog | T=150 kK: log(L_max/Lsun)=7.64, m275=26.40, Q0=4.07e+49 (L_Ha=5.58e+37), Q(He+)=8.47e+48 (L_4686=7.71e+36)
+     L_prog | T=200 kK: log(L_max/Lsun)=8.00, m275=27.29, Q0=3.27e+49 (L_Ha=4.49e+37), Q(He+)=1.19e+49 (L_4686=1.09e+37)
+     Dormant 1e40 | T= 70 kK: m275=22.74, Q0=2.01e+50 (L_Ha=2.76e+38 -> f_cov<=0.14), Q(He+)=1.95e+48 (L_4686=1.78e+36)
+     Dormant 1e40 | T=100 kK: m275=23.77, Q0=1.88e+50 (L_Ha=2.58e+38 -> f_cov<=0.14), Q(He+)=1.10e+49 (L_4686=1.00e+37)
+     Dormant 1e40 | T=150 kK: m275=24.98, Q0=1.50e+50 (L_Ha=2.06e+38 -> f_cov<=0.18), Q(He+)=3.13e+49 (L_4686=2.84e+37)
+     Observed 2015->2021 F657N flux drop = 7.66x (disfavors steady stellar photoionization as dominant Halpha driver)
 
-==================================================================================
-MODULE 2: EXACT MOVING-WIND SNOWPLOW THEOREM & MORIYA (2015) AUDIT
-==================================================================================
+====================================================================================
+MODULE 2: CLOSED-FORM MOVING-WIND SNOWPLOW SOLUTION & MORIYA (2015) AUDIT
+====================================================================================
 [2A] Moriya Table 1 slip: sqrt(2 E_ex/M_ex)=13857 km/s vs sqrt(E_ex/M_ex)=9798 km/s (Table 1: 9800 km/s)
-[2B] Stationary-wind Moriya Eq.(4): v0=659.9 km/s, t_dec=351.6 d, stalls below v_w=550 km/s at t=154.5 d!
+[2B] Stationary-wind Moriya Eq.(4): v0=659.9 km/s, t_dec=351.6 d, stalls below v_w=550 km/s at t=154.5 d
      v_sh(Eq.4): t=200 d -> 526.8 km/s; t=750 d -> 372.8 km/s; t=3274 d -> 205.5 km/s (vs obs FWHM=930 km/s)
-[2C] Exact moving-wind theorem: u0=109.9 km/s -> luminosity suppressed by 216.7x at t=0, 14.72x asymptotically
-     t= 200 d: u=105.00 km/s (ODE exact to <1e-8), L_exact=1.99e+37 vs L_Moriya=2.51e+39 (suppression=126.3x)
-     t= 750 d: u= 94.37 km/s (ODE exact to <1e-8), L_exact=1.44e+37 vs L_Moriya=8.90e+38 (suppression=61.6x)
-     t=3274 d: u= 68.79 km/s (ODE exact to <1e-8), L_exact=5.59e+36 vs L_Moriya=1.49e+38 (suppression=26.7x)
+[2C] Moving-wind thin-shell solution: u0=109.9 km/s -> luminosity suppressed by 216.7x at t=0, 14.72x asymptotically
+     t= 200 d: u=105.00 km/s (ODE match <1e-8), L_mw=1.99e+37 vs L_Moriya=2.51e+39 (suppression=126.3x)
+     t= 750 d: u= 94.37 km/s (ODE match <1e-8), L_mw=1.44e+37 vs L_Moriya=8.90e+38 (suppression=61.6x)
+     t=3274 d: u= 68.79 km/s (ODE match <1e-8), L_mw=5.59e+36 vs L_Moriya=1.49e+38 (suppression=26.7x)
 [2D] Self-consistent moving-wind re-solution (P_rel = 2.671e+40 g cm/s):
      f_Om=1.00, eps_e=1.00, v_sh0=  0: M_ex_tot= 0.032 Msun, v_ex=  8449 km/s, E_ex_tot=2.29e+49 erg, v_sh(3274d)=739.7 km/s
      f_Om=1.00, eps_e=0.50, v_sh0=  0: M_ex_tot= 0.016 Msun, v_ex= 16347 km/s, E_ex_tot=4.29e+49 erg, v_sh(3274d)=741.2 km/s
@@ -60,9 +63,9 @@ MODULE 2: EXACT MOVING-WIND SNOWPLOW THEOREM & MORIYA (2015) AUDIT
      f_Om=0.10, eps_e=0.50, v_sh0=550: M_ex_tot= 0.044 Msun, v_ex= 31105 km/s, E_ex_tot=4.23e+50 erg, v_sh(3274d)=742.2 km/s
      Fixed v_w=550 swept wind at +3274 d: R=2.35e+16 cm, M_sw=0.46 Msun (ejected 4.6 yr before 2012b)
 
-==================================================================================
+====================================================================================
 MODULE 3: SN 2011fh — CLUSTER CONFOUNDING & INTEGRATED RADIATED ENERGY
-==================================================================================
+====================================================================================
 [3A] 2016 HST F814W: Pessi+22 Vega=19.374 + 0.424 = 19.798 AB (Reguitti+24 reports 19.8 +/- 0.1)
 [3B] 10 resolved DOLPHOT stars within 1": M_F814W=-10.63 (m=22.08), M_F336W=-11.81 (m=21.40)
 [3C] PROMPT 2021 (V=20.00+/-0.16) minus HST 2" cluster (V_cl=20.17+/-0.05):
@@ -76,30 +79,50 @@ MODULE 3: SN 2011fh — CLUSTER CONFOUNDING & INTEGRATED RADIATED ENERGY
 [3D] SN 2011fh radiated energy: Event A (BC=0)=9.55e+48 erg; +3..+1359 d BB=3.71e+49 erg (log-lin) / 4.23e+49 (lin)
      Well-sampled tail (+129..+1359 d)=2.07e+49 erg; DUSTY (+570..+1300 d)=9.38e+48 erg; Combined A+B >= 4.66e+49 erg
 
-==================================================================================
-MODULE 4: RENZO+20 (2002.05077) 200-PULSE PPISN AUDIT & VOLUMETRIC RATE
-==================================================================================
-[4A] Renzo+20 grid: 200 pulses across 112 models (M_He=41.25-80.00 Msun)
-     <v>: median=1920, p95=3697, max=3900 km/s
-     Multi-pulse ordering: v1 > v2 in 63/64 (98.4%) models
-     Consecutive colliding pairs (v_{i+1}>v_i): 20, max v_{i+1}=2550 km/s
-     Max E_coll: 3.16e+49 erg (all, dt_sep=5623 yr!) | 7.11e+48 erg (dt_sep < 10 yr)
-     Survival time after pulse: max(t_CC - t_last)=264.6 d (0/112 >= 1 yr); max(t_CC - t_coll)=8.0 d!
-[4B] Volumetric rate vs IMF (Salmaso+25 <50 Mpc lower limit: 7/327 = 2.14% of CCSNe):
-     Salpeter (-2.35) : N(70-140)/N(8-140)=3.32%, N(95-140)/N(8-140)=1.47% (< 2.14% even before Z cut!)
-     Kroupa (-2.30)   : N(70-140)/N(8-140)=3.63%, N(95-140)/N(8-140)=1.63% (< 2.14% even before Z cut!)
+====================================================================================
+MODULE 4: PPISN AUDIT (RENZO+20 FINAL vs NON-FINAL, WOOSLEY 2017, RATE & Z)
+====================================================================================
+[4A] Renzo+20 bare-He grid: 200 pulses across 112 models (M_He=41.25-80.00 Msun, Z=0.001)
+     FINAL pulse survival time: max(t_CC - t_last) = 264.6 d (0/112 >= 1 yr)
+     NON-FINAL pulse survival times (88 pulses across 64 multi-pulse models):
+       >= 1 yr    (log10>=0): 49 pulses in 46/112 models (41.1%)
+       >= 10 yr   (log10>=1): 42 pulses in 39/112 models
+       >= 100 yr  (log10>=2): 40 pulses in 37/112 models
+       >= 1000 yr (log10>=3): 37 pulses in 34/112 models (max = 9772 yr)
+     Bare-He mass-averaged <v_cm>: median=1920, p95=3697, max=3900 km/s (does NOT bound H-rich outer/line-wing velocities!)
+     Bare-He multi-pulse bulk ordering: v1 > v2 in 63/64 (98.4%) models
+     Bare-He colliding pairs (v_{i+1}>v_i): 20 (all 20 end in final pulse, t_CC<=7.99 d; max E_coll=7.11e+48 erg for dt<10 yr)
+[4B] Woosley (2017) like-for-like velocity & energy benchmarks:
+     Model He52 pulse 1: <v>~2500 km/s vs outer peak ~8000 km/s (ratio = 3.20x; 4.6 yr dormant survival)
+     H-rich B-series (B80-B120, Table 4): total M_ej=1.5-25.4 Msun, KE_tot=4.20e+48..1.18e+51 erg, bulk v_rms=531-2813 km/s
+     H-rich B110/B115/B120 dormant survival after initial double-peaked display: 1.2-2.4 yr (B110), 4.7-14.3 yr (B115), 20 yr (B120)
+[4C] Population-level like-for-like PPISN tests:
+     (i) Volumetric rate (Salmaso+26 <50 Mpc lower limit: 7/327 = 2.14% of CCSNe) vs IMF:
+         Salpeter (-2.35) : N(70-140)/N(8-140)=3.32%, N(95-140)/N(8-140)=1.47% (< 2.14% even before low-Z cut)
+         Kroupa (-2.30)   : N(70-140)/N(8-140)=3.63%, N(95-140)/N(8-140)=1.63% (< 2.14% even before low-Z cut)
+     (ii) Local gas-phase metallicity vs single-star PPI ceiling Z<=Zsun/3 (12+log(O/H)<=8.21):
+          SN 2009ip : 12+log(O/H)= 8.40 (0.51 Zsun) [> Zsun/3 ] | PP04 N2 gradient (0.4-0.9 Zsun) (1306.0038)
+          SN 2011fh : 12+log(O/H)= 8.39 (0.50 Zsun) [> Zsun/3 ] | D16 nearest H II (0.50 Zsun) (2110.09546)
+          LSQ13zm   : 12+log(O/H)= 8.07 (0.24 Zsun) [<= Zsun/3] | BCDG global (0.17-0.33 Zsun) (1604.00013)
+          SN 2015bh : 12+log(O/H)= 8.46 (0.59 Zsun) [> Zsun/3 ] | M13 N2 adjacent SF (0.59 Zsun) (1606.09025)
+          SN 2016cvk: 12+log(O/H)= 8.53 (0.69 Zsun) [> Zsun/3 ] | N2 within 0.3 kpc (0.69 Zsun) (2509.02125)
+          SN 2016jbu: 12+log(O/H)= 8.66 (0.93 Zsun) [> Zsun/3 ] | MUSE D16 median (0.93 Zsun) (2102.09576)
+          SN 2019zrk: 12+log(O/H)= 8.47 (0.60 Zsun) [> Zsun/3 ] | M13 O3N2 local (0.58-0.63 Zsun) (2206.06497)
+          SN 2021foa: 12+log(O/H)= 8.62 (0.86 Zsun) [> Zsun/3 ] | M13 N2 / D16 adj. H II (0.8-0.93 Zsun) (2206.00625)
+          SN 2023ldh: 12+log(O/H)= 8.48 (0.62 Zsun) [> Zsun/3 ] | M13 O3N2 adj. H II (0.62 Zsun) (2503.23123)
+          Summary: 8/9 quantitatively measured local sites lie above Zsun/3 (only LSQ13zm firmly below)
 
-==================================================================================
+====================================================================================
 MODULE 5: SN 2016cvk INTEGRATION, HST DISAPPEARANCES, & MERGER BOUNDS
-==================================================================================
+====================================================================================
 [5A] SN 2016cvk Table 5 (51 rows, 44 unique epochs, -8.6..+106.5 d):
      SB check at t=-1.6 d: 4pi R^2 sigma T^4=2.01e+43 vs L_BB=1.98e+43 erg/s (confirms header 'cm^-2' typo)
      E_rad,B = 4.129e+49 erg (+/- 2.62e+48 stat, +/- 9.95e+48 full-corr)
 [5B] Other HST disappearances:
      SN 2005gl : Delta V > +1.86 mag (24.04 -> >25.9)
-     SN 2015bh : Delta F814W = +3.75+/-0.20, Delta F555W = +3.21+/-0.15, Delta(V-I)=-0.24 mag (bluer!)
+     SN 2015bh : Delta F814W = +3.75+/-0.20, Delta F555W = +3.21+/-0.15, Delta(V-I)=-0.24 mag (bluer)
      SN 2016jbu: Delta F814W = +2.41+/-0.15, Delta F350LP=+2.06, Delta F160W=+3.02 mag
-     SN 2024hpj check: m_o=17.11, mu=34.36, A_o=0.06 -> M_o=-17.31 (Salmaso+25 text typo prints -16.32)
+     SN 2024hpj check: m_o=17.11, mu=34.36, A_o=0.06 -> M_o=-17.31 (Salmaso+26 text typo prints -16.32)
 [5C] Orbital energy E_orb = G M1 M2 / (2 a) and v_esc = sqrt(2 G (M1+M2) / a):
      Non-deg LBV+O (60+30 Msun, a=30 Rsun)   : E_orb=1.14e+50 erg, v_esc= 1070 km/s
      Non-deg LBV+O (60+30 Msun, a=10 Rsun)   : E_orb=3.41e+50 erg, v_esc= 1853 km/s
@@ -107,33 +130,38 @@ MODULE 5: SN 2016cvk INTEGRATION, HST DISAPPEARANCES, & MERGER BOUNDS
      NS + He-core (1.4+8 Msun, a=0.5 Rsun)   : E_orb=4.25e+49 erg, v_esc= 2678 km/s
      BH + He-core (5+10 Msun, a=0.5 Rsun)    : E_orb=1.90e+50 erg, v_esc= 3383 km/s
 
-==================================================================================
-MODULE 6: UNIFIED 19-EVENT CLASSIFICATION & INELASTIC COLLISION BOUNDS
-==================================================================================
-  Event         v_ej v_ej/3900    E_rad,B  E_min(sph,0.5)  E_min(disk,.25) | Survival           | Mechanism
-  SN 2009ip    13000      3.33   3.20e+49        6.98e+49         2.79e+50 | disappeared_HST    | H1_or_H2_H3_excluded
-  SN 2005gl     2000      0.51        ---             ---              --- | disappeared_HST    | H1_or_H2_H3_excluded
-  SN 2010mc    10000      2.56   3.00e+49        6.65e+49         2.66e+50 | unconstrained      | H1_or_H2_H3_excluded
-  SN 2011fh     6450      1.65   3.71e+49        7.90e+49         3.16e+50 | cluster_confounded | H1_H2_H3_open
-  LSQ13zm      22000      5.64        ---             ---              --- | unconstrained      | H1_or_H2_H3_excluded
-  SN 2013gc     3400      0.87        ---             ---              --- | faded_ground       | H1_H2_H3_open
-  SN 2015bh     6800      1.74   1.85e+49        5.09e+49         2.03e+50 | disappeared_HST    | H1_or_H2_H3_excluded
-  SN 2016bdu   13000      3.33        ---             ---              --- | unconstrained      | H1_or_H2_H3_excluded
-  SN 2016cvk   12500      3.21   4.13e+49        9.51e+49         3.80e+50 | unconstrained      | H1_favored_H2_allowed
-  SN 2016jbu   10000      2.56   1.81e+49        4.01e+49         1.60e+50 | disappeared_HST    | H1_favored_H2_allowed
-  SN 2018cnf    6600      1.69        ---             ---              --- | unconstrained      | H1_H2_H3_open
-  SN 2019zrk   16000      4.10   5.00e+49        1.07e+50         4.26e+50 | unconstrained      | H1_or_H2_H3_excluded
-  SN 2021foa    6000      1.54        ---             ---              --- | unconstrained      | H1_or_H2_H3_excluded
-  SN 2021qqp    8500      2.18   9.50e+49        2.14e+50         8.58e+50 | unconstrained      | H1_or_H2_H3_excluded
-  SN 2022mop    3400      0.87   8.90e+48        3.04e+49         1.22e+50 | unconstrained      | H2_favored
-  SN 2022pda   14000      3.59        ---             ---              --- | unconstrained      | H1_or_H2_H3_excluded
-  SN 2023ldh   10000      2.56        ---             ---              --- | unconstrained      | H1_or_H2_H3_excluded
-  SN 2023vbg    3140      0.81        ---             ---              --- | unconstrained      | H1_H2_H3_open
-  SN 2024hpj   15000      3.85        ---             ---              --- | unconstrained      | H1_or_H2_H3_excluded
+====================================================================================
+MODULE 6: UNIFIED 19-EVENT LIKE-FOR-LIKE CLASSIFICATION & INELASTIC BOUNDS
+====================================================================================
+  Event       v_obs v_type            E_rad,B      E_min(sph/dsk) Z_local        | Survival           | Tier
+  SN 2009ip   13000 PCyg_wing        3.20e+49   6.98e+49/2.79e+50 0.4-0.9 Zsun   | disappeared_HST    | Tier1_H3_excl_or_disfav
+  SN 2005gl    2000 early_base            ---                 --- ---            | disappeared_HST    | Tier1_H3_excl_or_disfav
+  SN 2010mc   10000 PCyg_broad       3.00e+49   6.65e+49/2.66e+50 dwarf/low-Z?   | unconstrained      | Tier3_H1_H2_H3_open
+  SN 2011fh    6430 PCyg_wing        3.71e+49   7.90e+49/3.16e+50 0.50 Zsun      | cluster_confounded | Tier3_H1_H2_H3_open
+  LSQ13zm     22000 PCyg10k/22k           ---                 --- 0.17-0.33 Zsun | unconstrained      | Tier2_H1H2_fav_H3_not_strictly_excl
+  SN 2013gc    3400 broad_em              ---                 --- ---            | faded_ground       | Tier3_H1_H2_H3_open
+  SN 2015bh    6800 PCyg_wing        1.85e+49   5.09e+49/2.03e+50 0.59 Zsun      | disappeared_HST    | Tier1_H3_excl_or_disfav
+  SN 2016bdu  13000 PCyg9.5k/13k          ---                 --- ---            | unconstrained      | Tier2_H1H2_fav_H3_not_strictly_excl
+  SN 2016cvk  12500 BVZI_6.5k/12.5k  4.13e+49   9.51e+49/3.80e+50 0.69 Zsun      | unconstrained      | Tier1_H3_excl_or_disfav
+  SN 2016jbu  10000 PCyg_wing        1.81e+49   4.01e+49/1.60e+50 0.93 Zsun      | disappeared_HST    | Tier1_H3_excl_or_disfav
+  SN 2018cnf   6600 broad_FWHM            ---                 --- ~solar (qual)  | unconstrained      | Tier3_H1_H2_H3_open
+  SN 2019zrk  16000 PCyg_edge        5.00e+49   1.07e+50/4.26e+50 0.58-0.63 Zsun | unconstrained      | Tier2_H1H2_fav_H3_not_strictly_excl
+  SN 2021foa   6000 broad_FWHM            ---                 --- 0.79-0.93 Zsun | unconstrained      | Tier2_H1H2_fav_H3_not_strictly_excl
+  SN 2021qqp   8500 PCyg_min         9.50e+49   2.14e+50/8.58e+50 0.51 Zsun(SED) | unconstrained      | Tier2_H1H2_fav_H3_not_strictly_excl
+  SN 2022mop   3400 nebular_em       8.90e+48   3.04e+49/1.22e+50 ---            | unconstrained      | Tier1_H3_excl_or_disfav
+  SN 2022pda  14000 wing_IbnIIn           ---                 --- ---            | unconstrained      | Tier3_H1_H2_H3_open
+  SN 2023ldh  10000 PCyg4k/10k            ---                 --- 0.62 Zsun      | unconstrained      | Tier2_H1H2_fav_H3_not_strictly_excl
+  SN 2023vbg   3140 interm_FWHM           ---                 --- ---            | unconstrained      | Tier3_H1_H2_H3_open
+  SN 2024hpj  15000 PCyg10k/15k           ---                 --- <1.32 Zsun     | unconstrained      | Tier2_H1H2_fav_H3_not_strictly_excl
 
-[6A] Population tallies across all 19 well-studied SN 2009ip-like transients:
-     Progenitor survival: disappeared_HST=4, faded_ground=1, cluster_confounded=1, unconstrained=13 (CONFIRMED SURVIVORS = 0/19!)
-     Velocity > 3900 km/s Renzo+20 PPISN ceiling: 15/19 events
-     Mechanism classes: H1_favored_H2_allowed=2, H2_favored=1, H1_or_H2_H3_excluded=12, H1_H2_H3_open=4
+[6A] Like-for-like population tallies across all 19 well-studied SN 2009ip-like transients:
+     Progenitor survival: disappeared_HST=4, faded_ground=1, cluster_confounded=1, unconstrained=13 (CONFIRMED SURVIVORS = 0/19)
+     Like-for-like mechanism tiers:
+       Tier 1 (H3 excluded or strongly disfavored via HST/mass/[OI]/SESN): 6/19
+         - H3 strictly excluded (2): SN 2016jbu (H1 favored), SN 2022mop (H2 favored)
+         - Surviving LBV/dusty H3 excluded by HST fade (3): SN 2009ip, SN 2005gl, SN 2015bh
+         - H3/PPISN strongly disfavored by [OI]+flash+Z (1): SN 2016cvk (H1 favored)
+       Tier 2 (H1/H2 favored on E_SN / bulk P-Cygni / Z>Zsun/3; H3 open pending HST): 7/19
+       Tier 3 (H1, H2, and H3/PPISN open on individual-event data): 6/19
 
-ALL PC-4028 QUANTITATIVE VERIFICATION CHECKS PASSED (EXIT 0).
+ALL PC-4028 REVISED QUANTITATIVE VERIFICATION CHECKS PASSED (EXIT 0).

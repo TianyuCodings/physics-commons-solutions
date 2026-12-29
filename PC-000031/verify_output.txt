@@ -1,26 +1,39 @@
 ==============================================================================
-CHECK 1: THEOREM 1 — SHARP NO-BOUND-ORBIT DICHOTOMY (e*Q >= m*M)
+CHECK 1: THEOREM 1 — FIXED-RN TEST-PARTICLE NO-BOUND-ORBIT DICHOTOMY
 ==============================================================================
   Exact 3-term convexity identity max rel error vs FD: 2.12e-08 (< 1e-6)
   Verified F(u) < 0 on [1/(2*rho^2), u_+) and <= 1 sign change (+ -> -) of V_+''(u)
-  Verified ZERO bound orbits for all q0*rho >= 1 and EXISTENCE for q0*rho = 0.95 < 1
+  Verified ZERO test-particle bound orbits for eQ >= mM and EXISTENCE for eQ/(mM) = 0.95 < 1
   [PASS] Theorem 1 verified.
 
 ==============================================================================
-CHECK 2: THEOREM 2 — SELF-SIMILAR BOUNDARY LAYER & ALL-ORDER ARETAKIS BLOWUP
+CHECK 2: THEOREM 2 — LINEAR EXTREMAL RN LAYER, ARETAKIS & FIXED-r TAILS
 ==============================================================================
-  (e=2.0, m=0.0, ell=1.0): int P(Z)dZ = 3.48205081 vs (e+alpha)^2/4 = 3.48205081 (rel err 2.26e-13)
-  (e=2.0, m=0.0, ell=0.5): int P(Z)dZ = 3.87399167 vs (e+alpha)^2/4 = 3.87399167 (rel err 2.64e-13)
-  (e=3.0, m=0.0, ell=1.0): int P(Z)dZ = 8.49264069 vs (e+alpha)^2/4 = 8.49264069 (rel err 2.02e-13)
-  (e=2.0, m=0.5, ell=1.0): int P(Z)dZ = 3.34581240 vs (e+alpha)^2/4 = 3.34581240 (rel err 8.73e-14)
-  Transverse Aretakis at v=1200 (m=0.0):
-    k=0 ratios: N^v=0.999673, T_rr/v=1.000269
-    k=1 ratios: d_r N^v=1.000432, d_r T_rr=1.001776
-    k=2 ratios: d_r^2 N^v=1.001538, d_r^2 T_rr=1.002378
-  Transverse Aretakis at v=1200 (m=0.5):
-    k=0 ratios: N^v=0.999500, T_rr/v=0.999736
-    k=1 ratios: d_r N^v=0.999805, d_r T_rr=1.000811
-    k=2 ratios: d_r^2 N^v=1.000445, d_r^2 T_rr=1.000984
+  [2a] Exact Mobius/Liouville focusing integral:
+    (e=2.0, m=0.0, ell=1.0): int P(Z)dZ = 3.48205081 vs (e+alpha)^2/4 = 3.48205081 (rel err 2.26e-13)
+    (e=2.0, m=0.0, ell=0.5): int P(Z)dZ = 3.87399167 vs (e+alpha)^2/4 = 3.87399167 (rel err 2.64e-13)
+    (e=3.0, m=0.0, ell=1.0): int P(Z)dZ = 8.49264069 vs (e+alpha)^2/4 = 8.49264069 (rel err 2.02e-13)
+    (e=2.0, m=0.5, ell=1.0): int P(Z)dZ = 3.34581240 vs (e+alpha)^2/4 = 3.34581240 (rel err 8.73e-14)
+  [2b] All-order transverse Aretakis blowup at H+ (v=1200):
+    m=0.0: k=0 (N^v=0.999673, T_rr/v=1.000269), k=1 (1.000432, 1.001776), k=2 (1.001538, 1.002378)
+    m=0.5: k=0 (N^v=0.999500, T_rr/v=0.999736), k=1 (0.999805, 1.000811), k=2 (1.000445, 1.000984)
+  [2c] Corrected fixed-radius (r > M) exterior tails (N^v, T_rr, N^r, T^rr, S):
+    Case (e=2.0, m=0.0, ell=1.5M, r=2.0M): alpha=1.322876, a(r)=1.854050, new/old: N^v=0.827563, T_rr=1.919703
+      v=   1000: N^v/new=1.040082 (vs old=0.860733), T_rr/new=1.037057 (vs old=1.990842), N^r/new=1.039842, T^rr/new=1.036581, S/new=1.043115
+      v=  10000: N^v/new=1.004877 (vs old=0.831599), T_rr/new=1.004590 (vs old=1.928514), N^r/new=1.004854, T^rr/new=1.004544, S/new=1.005165
+      v= 100000: N^v/new=1.000583 (vs old=0.828045), T_rr/new=1.000554 (vs old=1.920767), N^r/new=1.000581, T^rr/new=1.000550, S/new=1.000611
+    Case (e=2.0, m=0.0, ell=1.0M, r=2.0M): alpha=1.732051, a(r)=1.936492, new/old: N^v=0.943424, T_rr=1.990208
+      v=  10000: N^v/new=1.006478 (vs old=0.949535), T_rr/new=1.006117 (vs old=2.002382), N^r/new=1.006466, T^rr/new=1.006093, S/new=1.006839
+      v= 100000: N^v/new=1.000820 (vs old=0.944197), T_rr/new=1.000784 (vs old=1.991769), N^r/new=1.000819, T^rr/new=1.000782, S/new=1.000856
+    Case (e=2.0, m=0.5, ell=1.2M, r=1.5M): alpha=1.519868, a(r)=1.763519, new/old: N^v=0.921496, T_rr=1.477925
+      v=  10000: N^v/new=1.005180 (vs old=0.926269), T_rr/new=1.004659 (vs old=1.484811), N^r/new=1.005110, T^rr/new=1.004519, S/new=1.005701
+      v= 100000: N^v/new=1.000683 (vs old=0.922125), T_rr/new=1.000631 (vs old=1.478858), N^r/new=1.000676, T^rr/new=1.000617, S/new=1.000734
+    Case (e=2.0, m=0.5, ell=1.2M, r=4.0M): alpha=1.519868, a(r)=1.913113, new/old: N^v=0.883205, T_rr=3.927510
+      v=  10000: N^v/new=1.008374 (vs old=0.890601), T_rr/new=1.008160 (vs old=3.959558), N^r/new=1.008365, T^rr/new=1.008140, S/new=1.008589
+      v= 100000: N^v/new=1.000999 (vs old=0.884087), T_rr/new=1.000978 (vs old=3.931351), N^r/new=1.000998, T^rr/new=1.000976, S/new=1.001021
+    Full ell-integral [0.2M,1.8M] (e=2, m=0, r=2M, v=20000): N^v/new=1.003167 (vs old=0.899788), T_rr/new=1.003005 (vs old=1.970299)
+    Overlap matching r-M=0.010M: fixed-r / boundary-layer -> N^v=0.992518, T_rr=1.007467
+    Overlap matching r-M=0.001M: fixed-r / boundary-layer -> N^v=0.999229, T_rr=1.000739
   [PASS] Theorem 2 verified.
 
 ==============================================================================
@@ -33,10 +46,14 @@ CHECK 3: THEOREM 3 — NEAR-EXTREMAL PHOTON SPHERE, LYAPUNOV & TRANSIENT
     dQ=1e-03: kappa=0.040965, (r_ph-r_+)/pred=1.046365, (E_ph-eQ/r_+)/pred=0.997631, lam/kappa=0.999856
     dQ=1e-05: kappa=0.004432, (r_ph-r_+)/pred=1.003844, (E_ph-eQ/r_+)/pred=0.999462, lam/kappa=1.000102
   Exact near-horizon travel-time identity max error: 2.00e-15 (< 1e-12)
+  Direct exact-characteristic transient profiles at dQ=1e-05 (kappa=0.004432):
+    kappa*v=0.4000: N^v/pred=0.97636, T_rr/pred=0.97441
+    kappa*v=0.6931: N^v/pred=0.97762, T_rr/pred=0.97353
+    kappa*v=1.5000: N^v/pred=0.97822, T_rr/pred=0.97245
   [PASS] Theorem 3 verified.
 
 ==============================================================================
-CHECK 4: THEOREM 4 — BANACH CODIMENSION-1 THRESHOLD (2402.10190 Eqs. 3.44-3.45)
+CHECK 4: THEOREM 4 — BANACH CODIMENSION-1 THRESHOLD (2402.10190 Eqs. 3.69-3.70)
 ==============================================================================
   KU dust xi_* = -0.37124718, critical c0_* = -0.02731341, max(2m/r) = 0.7151 < 1
   Adjoint dP/dc0 = -1.68128067 vs FD = -1.68128046 (err 2.15e-07)
@@ -45,18 +62,27 @@ CHECK 4: THEOREM 4 — BANACH CODIMENSION-1 THRESHOLD (2402.10190 Eqs. 3.44-3.45
   [PASS] Theorem 4 verified.
 
 ==============================================================================
+CHECK 5-pre: PROPOSITION 5 — CORRECTED FORMAL SELF-SIMILAR REDUCTION
+==============================================================================
+  (e=2.0, m=0.0, ell=1.0): c_q-c_r=(M^2/2)S(0) exact, rational O(eps) err/eps^2=0.850, |lam-1|/eps=4.88e-08
+  (e=2.0, m=0.0, ell=1.5): c_q-c_r=(M^2/2)S(0) exact, rational O(eps) err/eps^2=0.850, |lam-1|/eps=2.25e-07
+  (e=2.0, m=0.5, ell=1.0): c_q-c_r=(M^2/2)S(0) exact, rational O(eps) err/eps^2=0.850, |lam-1|/eps=7.62e-08
+  Linear filament exactness max residual (invariant manifold & continuity): 6.66e-16
+  [PASS] Proposition 5 formal reduction verified.
+
+==============================================================================
 CHECK 5a: NONLINEAR EMV PDE — EXACT ADM CONSERVATION & 2ND-ORDER CONVERGENCE
 ==============================================================================
   m=0.0 (massless) | Nr= 400, Np= 3906, dt=0.020: max|dM|/M=3.39e-06, |dQ|/Q=2.47e-16
-  m=0.0 (massless) | Nr= 800, Np=15876, dt=0.010: max|dM|/M=8.21e-07, |dQ|/Q=6.17e-16
+  m=0.0 (massless) | Nr= 800, Np=15876, dt=0.010: max|dM|/M=8.21e-07, |dQ|/Q=2.47e-16
   --> 2nd-order convergence ratio (Nr=400 / Nr=800): 4.12x (expected ~4.0x)
-  m=0.4 (massive) | Nr= 400, Np= 3906, dt=0.020: max|dM|/M=2.86e-06, |dQ|/Q=1.23e-16
+  m=0.4 (massive) | Nr= 400, Np= 3906, dt=0.020: max|dM|/M=2.86e-06, |dQ|/Q=0.00e+00
   m=0.4 (massive) | Nr= 800, Np=15876, dt=0.010: max|dM|/M=6.86e-07, |dQ|/Q=1.23e-16
   --> 2nd-order convergence ratio (Nr=400 / Nr=800): 4.16x (expected ~4.0x)
   [PASS] Check 5a verified.
 
 ==============================================================================
-CHECK 5b: NONLINEAR HORIZON HAIR, RAYCHAUDHURI JUMP, CONVERGENCE & MASSIVE DISPERSION
+CHECK 5b: NUMERICAL NONLINEAR HAIR, RAYCHAUDHURI JUMP & MASSIVE DISPERSION
 ==============================================================================
   [1] Nonlinear massless (m=0.0, N=0.02) 2-resolution convergence at v=60:
     Nr= 400, Np=3750: Q_crit=1.00131714, b_h=0.81673, -ln(b_h)=0.20245 (c_lin=0.18571), 4pirTrr/v=0.14090, 4pir2rq=0.18456
@@ -70,7 +96,7 @@ CHECK 5b: NONLINEAR HORIZON HAIR, RAYCHAUDHURI JUMP, CONVERGENCE & MASSIVE DISPE
   [PASS] Check 5b verified.
 
 ==============================================================================
-CHECK 5c: NONLINEAR SUBEXTREMAL TRANSIENT PEAK SCALING (max_v T_rr ~ dQ^{-1/2})
+CHECK 5c: NUMERICAL NONLINEAR SUBEXTREMAL TRANSIENT PEAK SCALING
 ==============================================================================
   Bisected Q_crit (N=0.01) = 1.00060537
     dQ=8.0e-04: kappa_f=0.03497, peak_Trr= 0.7492 (Thm 3 pred  0.6638, ratio=1.129), v_peak= 68.0
@@ -82,7 +108,7 @@ CHECK 5c: NONLINEAR SUBEXTREMAL TRANSIENT PEAK SCALING (max_v T_rr ~ dQ^{-1/2})
   [PASS] Check 5c verified.
 
 ==============================================================================
-CHECK 5d: 100% REGULAR-CENTER EXTREMAL BH COLLAPSE WITH LATE-TIME HAIR (m=0, m=0.5)
+CHECK 5d: NUMERICAL 100% REGULAR-CENTER EXTREMAL BH COLLAPSE (m=0, m=0.5)
 ==============================================================================
   --- Regular-center threshold sweep: m = 0.0 (e = 2.0, zero excision) ---
     N_out=0.0000: p1_*=0.0324234, Q_ADM/M_ADM=1.000012
@@ -103,4 +129,4 @@ CHECK 5d: 100% REGULAR-CENTER EXTREMAL BH COLLAPSE WITH LATE-TIME HAIR (m=0, m=0
     Subextremal BH scaling (m=0.5): (1-q/w) ~ dp^+1.0567 (+1.00), (r_+-r_-)/(2w) ~ dp^+0.5267 (+0.50), kappa_f ~ dp^+0.4152
   [PASS] Check 5d verified.
 
-ALL CHECKS PASSED in 192.6s
+ALL CHECKS PASSED in 177.8s

@@ -1,37 +1,47 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-004791:
+Verification script for PC-004791 (Revision addressing issue #11797 review):
 Microphysical MHD turbulence modes governing high-energy Galactic cosmic-ray
 pitch-angle scattering (200 GV - 100 TV).
 
 Self-contained Python 3 script using ONLY stdlib, numpy, and scipy.
-Verifies and reproduces every analytical and numerical claim in SOLUTION.md:
-  Check 1: Collisionality audit of Yan, Zhao & Zhang (2026, arXiv:2605.24143)
-           WIM/LISM parameters + 2-species conserving-BGK drift-kinetic dispersion
-           (smooth Braginskii <-> Vlasov-Maxwell crossover) + Braginskii electron
-           thermal-conduction dominance over ion viscosity + finite e-i equilibration.
-  Check 2: Full 2D (k, theta) Yan & Lazarian (2008) NLT fast-mode scattering in the
-           WIM/LISM across the full (L, M_A) box under both YZZ26 additive damping
-           and self-consistent BGK damping, plus sensitivity checks (c_br, k0=2pi/L,
-           cascades s=3/2, 5/3, 2) and break-sign inversion theorem.
-  Check 3: Arbitrary-beta Vlasov-Maxwell kinetic damping, closed-form lower bound
-           on R_damp, and converged 2D NLT fast-mode transport in the Galactic Halo
-           and HIM (beta = 3.47-3.86, Kn >> 1), including grid-convergence verification.
-  Check 4: Two-fluid ion-neutral damping in the pristine IBEX LIC
-           (Zirnstein et al. 2016) comparing isotropic fast-mode destruction against
-           anisotropic Alfvénic field-line bend survival.
-  Check 5: Self-consistent streaming-instability equilibrium D_SI(R)
-           (Kulsrud & Pearce 1969 + NLLD + Farmer-Goldreich 2004 turbulent damping),
-           Goldreich-Sridhar anisotropic Alfvénic bound, and intermittent curvature
-           scattering (Lemoine 2023; Kempski et al. 2023, 2025) confronted with
-           AMS-02 / DAMPE / CALET B/C and Tibet ASgamma / HAWC+IceCube / LHAASO
-           anisotropy.
+Verifies and reproduces every analytical and numerical result in SOLUTION.md:
+  Check 1 : Collisionality audit of Yan, Zhao & Zhang (2026, arXiv:2605.24143)
+            WIM/LISM parameters + 2-species conserving-BGK drift-kinetic crossover
+            (Braginskii <-> Vlasov-Maxwell) + Braginskii parallel electron thermal-
+            conduction dominance over ion viscosity + finite e-i equilibration.
+  Check 2A: Direct numerical verification of the Corrected Asymptotic Break-Sign
+            Inversion Theorem across all 8 power-law damping regimes, including
+            N > 0 (delta_TTD = 0 via oblique-mode convergence despite q > 0),
+            N < 0 (delta_TTD = -N/q > 0), and boundary p = alpha (Delta_delta = 0).
+  Check 2B: Full 2D (k, theta) Yan & Lazarian (2008) NLT fast-mode scan in the
+            WIM/LISM across the 20-point (L, M_A) grid under both YZZ26 additive
+            damping and self-consistent BGK damping, plus 7 sensitivity checks.
+  Check 3 : Arbitrary-beta Vlasov-Maxwell kinetic damping, closed-form lower bound
+            on R_damp, grid convergence, perpendicular sliver impact, and 8
+            standalone Halo/HIM fast-mode cascade models.
+  Check 4 : Two-fluid ion-neutral damping in the pristine IBEX LIC
+            (Zirnstein et al. 2016) comparing (i) isotropic fast-mode cutoff,
+            (ii) typical GS95 shear Alfvenic eddies (k_par^GS95 << 1/r_g), and
+            (iii) sharp constant-B bends with local curvature k_par = 1/r_g.
+  Check 5A: Standalone self-confinement (streaming instability) equilibrium D_SI(R)
+            and Goldreich-Sridhar anisotropic Alfvenic lower bound.
+  Check 5B: Symmetric, apples-to-apples confrontation of hybrid models (Halo SI +
+            full-2D-NLT Halo fast modes, two-phase Halo SI + WIM-BGK fast modes,
+            Halo SI + Lemoine 2023 curvature scaling, and Halo SI + Kempski et al.
+            2025 curvature/FLRW scaling) against exact 13-bin DAMPE Table 1 B/C
+            and B/O data (10 GeV/n - 5.6 TeV/n, ~26 GV - 12 TV), AMS-02/Genolini
+            normalization and break rigidity (~200-270 GV), and HAWC+IceCube /
+            Tibet ASgamma dipole anisotropy across identical M_A^FG grids.
+  Check 5C: Conditional curvature-scattering sensitivity analysis across prefactor
+            C_kappa, coherence length l_c, curvature-PDF tail index alpha_kappa,
+            and Yuen & Lazarian (2020) sub-Alfvenic M_A^1.67 suppression.
 """
 
 import time
 import warnings
 import numpy as np
-from scipy import special
+from scipy import special, interpolate
 
 # Fail loudly on any numerical RuntimeWarning (NaN, divide-by-zero, overflow)
 warnings.simplefilter("error", RuntimeWarning)
@@ -50,6 +60,24 @@ EV_ERG = 1.602176634e-12      # erg
 GV_ERG = 1.0e9 * EV_ERG       # erg for Z=1 ultra-relativistic CR at 1 GV
 GAMMA_AD = 5.0 / 3.0
 
+# Exact DAMPE Table 1 B/C and B/O flux ratios (Alemanno et al. 2022, arXiv:2210.08833)
+# Columns: <E_k> (GeV/n), E_min, E_max, B/C, stat_BC, sys_BC, B/O, stat_BO, sys_BO
+DAMPE_TABLE1 = np.array([
+    [12.5,   10.0,   15.8,  0.1926, 0.0017, 0.0111, 0.1882, 0.0025, 0.0119],
+    [19.8,   15.8,   25.1,  0.1616, 0.0007, 0.0070, 0.1546, 0.0008, 0.0081],
+    [31.3,   25.1,   39.8,  0.1373, 0.0006, 0.0061, 0.1290, 0.0007, 0.0068],
+    [49.7,   39.8,   63.1,  0.1176, 0.0007, 0.0051, 0.1084, 0.0008, 0.0057],
+    [78.7,   63.1,  100.0,  0.1015, 0.0010, 0.0044, 0.0927, 0.0010, 0.0049],
+    [125.0, 100.0,  158.0,  0.0884, 0.0013, 0.0038, 0.0803, 0.0012, 0.0042],
+    [198.0, 158.0,  251.0,  0.0794, 0.0018, 0.0036, 0.0722, 0.0017, 0.0038],
+    [313.0, 251.0,  398.0,  0.0730, 0.0025, 0.0033, 0.0678, 0.0024, 0.0043],
+    [497.0, 398.0,  631.0,  0.0678, 0.0035, 0.0031, 0.0652, 0.0034, 0.0041],
+    [787.0, 631.0, 1000.0,  0.0624, 0.0048, 0.0034, 0.0588, 0.0045, 0.0041],
+    [1315.0, 1000.0, 1778.0, 0.0594, 0.0067, 0.0034, 0.0529, 0.0059, 0.0039],
+    [2339.0, 1778.0, 3162.0, 0.0532, 0.0088, 0.0036, 0.0499, 0.0083, 0.0041],
+    [4160.0, 3162.0, 5623.0, 0.0470, 0.0125, 0.0038, 0.0532, 0.0141, 0.0055],
+])
+
 
 def coulomb_log(n_e, T):
     """NRL Plasma Formulary ion-ion Coulomb logarithm (Z=1, T_i = T_e = T in K, n_e in cm^-3)."""
@@ -58,7 +86,7 @@ def coulomb_log(n_e, T):
 
 
 def plasma_params(name, T, n_i, B_uG=None, beta=None, L_pc=10.0, M_A=0.5, n_H=0.0):
-    """Compute exact CGS plasma parameters for an ISM phase."""
+    """Compute CGS plasma parameters for an ISM phase."""
     P_ion = 2.0 * n_i * K_B * T
     P_gas = (2.0 * n_i + n_H) * K_B * T
     if B_uG is None and beta is not None:
@@ -76,24 +104,20 @@ def plasma_params(name, T, n_i, B_uG=None, beta=None, L_pc=10.0, M_A=0.5, n_H=0.
     v_the = np.sqrt(2.0 * K_B * T / M_E)
 
     lnL = coulomb_log(n_i, T)
-    # Braginskii (1965) collision times (eqs. 2.5i, 2.5e):
     tau_i = (3.0 * np.sqrt(M_P) * (K_B * T) ** 1.5) / (4.0 * np.sqrt(np.pi) * n_i * (E_ESU ** 4) * lnL)
     tau_e = (3.0 * np.sqrt(M_E) * (K_B * T) ** 1.5) / (4.0 * np.sqrt(2.0 * np.pi) * n_i * (E_ESU ** 4) * lnL)
 
     l_mfpi = v_thi * tau_i
     l_mfpe = v_the * tau_e
 
-    # Braginskii (1965) parallel viscosity eta_0 and parallel electron thermal diffusivity chi_par_e
     eta_0 = 0.96 * n_i * K_B * T * tau_i
     nu_par = eta_0 / rho_i
     chi_par_e = (3.16 / 1.5) * (K_B * T / M_E) * tau_e
 
-    # Thermal proton gyrofrequency and gyroradius
     Omega_p0 = E_ESU * B / (M_P * C_LIGHT)
     r_cp = v_thi / Omega_p0
 
-    # H+ - H momentum-transfer rate coefficient <sigma v>_in ~ 2.0e-9 cm^3 s^-1 at T ~ 7500 K
-    sv_in = 2.0e-9
+    sv_in = 2.0e-9  # H+ - H momentum-transfer rate coefficient at T ~ 7500 K (cm^3 s^-1)
     nu_in = n_H * sv_in
     nu_ni = n_i * sv_in
 
@@ -112,7 +136,7 @@ def r_g_cm(R_GV, B_G):
 
 
 def fast_mode_mhd(theta, beta_ion):
-    """Exact ideal-MHD fast-mode phase speed v_f/v_A and unit velocity eigenvector (e_perp, e_par)."""
+    """Ideal-MHD fast-mode phase speed v_f/v_A and unit velocity eigenvector (e_perp, e_par)."""
     a = 0.5 * GAMMA_AD * beta_ion
     ct = np.cos(theta)
     st = np.sin(theta)
@@ -129,7 +153,7 @@ def fast_mode_mhd(theta, beta_ion):
 
 
 def gamma_braginskii_visc(k, theta, p):
-    """Exact arbitrary-beta Braginskii parallel ion viscous damping rate (s^-1)."""
+    """Arbitrary-beta Braginskii parallel ion viscous damping rate (s^-1)."""
     _, e_perp, e_par = fast_mode_mhd(theta, p["beta_ion"])
     S_over_k = (2.0 / 3.0) * np.cos(theta) * e_par - (1.0 / 3.0) * np.sin(theta) * e_perp
     return 1.5 * p["nu_par"] * (k ** 2) * (S_over_k ** 2)
@@ -137,7 +161,7 @@ def gamma_braginskii_visc(k, theta, p):
 
 def gamma_braginskii_cond_coupled(k, theta, p, nu_eq_scale=1.0):
     """
-    Exact two-fluid Braginskii parallel electron thermal conduction damping rate with
+    Two-fluid Braginskii parallel electron thermal conduction damping rate with
     finite electron-ion temperature equilibration nu_eq = 3 (m_e / m_p) / tau_e.
     """
     vf, e_perp, e_par = fast_mode_mhd(theta, p["beta_ion"])
@@ -158,7 +182,7 @@ def gamma_braginskii_cond_coupled(k, theta, p, nu_eq_scale=1.0):
 
 
 def Z_func(zeta):
-    """Exact plasma dispersion function Z(zeta) = i * sqrt(pi) * w(zeta)."""
+    """Plasma dispersion function Z(zeta) = i * sqrt(pi) * w(zeta)."""
     return 1j * np.sqrt(np.pi) * special.wofz(zeta)
 
 
@@ -185,7 +209,7 @@ def I_moments_stable(z):
 
 
 def bgk_species_moments(omega, k_par, v_th, nu):
-    """Exact 3x3 particle-, parallel-momentum-, and energy-conserving BGK drift-kinetic moments."""
+    """3x3 particle-, parallel-momentum-, and energy-conserving BGK drift-kinetic moments."""
     kv = k_par * v_th
     z = (omega + 1j * nu) / kv
     I0, I1, I2, I3, I4 = I_moments_stable(z)
@@ -231,7 +255,7 @@ def vlasov_disp(w, theta, beta_tot):
 
 
 def solve_vlasov_curve(thetas, beta_tot):
-    """Track the exact least-damped kinetic Vlasov-Maxwell fast-mode root w(theta)=omega/(k v_A)."""
+    """Track the least-damped kinetic Vlasov-Maxwell fast-mode root w(theta) = omega/(k v_A)."""
     ws = np.zeros(len(thetas), dtype=complex)
     for i, th in enumerate(thetas):
         vf_mhd, _, _ = fast_mode_mhd(th, beta_tot)
@@ -274,8 +298,8 @@ def solve_vlasov_curve(thetas, beta_tot):
     return ws
 
 
-def gamma_bgk_exact(k, theta, p, w_vlasov_hint):
-    """Exact 2-species conserving-BGK kinetic fast-mode damping rate (s^-1)."""
+def gamma_bgk_root(k, theta, p, w_vlasov_hint):
+    """Two-species conserving-BGK kinetic fast-mode damping rate (s^-1)."""
     beta_tot = p["beta_ion"]
     ct, st = np.cos(theta), np.sin(theta)
     if abs(ct) < 1.0e-6 or abs(st) < 1.0e-8:
@@ -320,10 +344,10 @@ def gamma_bgk_exact(k, theta, p, w_vlasov_hint):
     return max(0.0, -w.imag) * k * p["v_Ai"]
 
 
-def gamma_ion_neutral_fast(k, p):
-    """Exact two-fluid ion-neutral fast-mode dispersion damping rate (Kulsrud & Pearce 1969; Xu & Lazarian 2017)."""
+def two_fluid_in_root(k, p):
+    """Two-fluid ion-neutral cubic dispersion root (Kulsrud & Pearce 1969; Xu & Lazarian 2020)."""
     if p["n_H"] <= 0.0:
-        return 0.0
+        return complex(k * p["v_Ai"], 0.0)
     chi = p["n_H"] / p["n_i"]
     nu_ni = p["nu_ni"]
     kv = k * p["v_Ai"]
@@ -331,9 +355,12 @@ def gamma_ion_neutral_fast(k, p):
     roots = np.roots(coeffs)
     prop = [r for r in roots if r.real > 0.0]
     if not prop:
-        return max(0.0, -min(r.imag for r in roots))
-    r_best = max(prop, key=lambda r: r.real)
-    return max(0.0, -r_best.imag)
+        return complex(0.0, min(r.imag for r in roots))
+    return max(prop, key=lambda r: r.real)
+
+
+def gamma_ion_neutral_fast(k, p):
+    return max(0.0, -two_fluid_in_root(k, p).imag)
 
 
 def tau_cas_inv(k, p, cascade="weak"):
@@ -352,12 +379,10 @@ def cascade_slope(cascade):
 
 
 def make_theta_grid(n_log=60, n_lin=60):
-    """Log-clustered theta grid resolving narrow quasi-slab cones (theta ~ 0.01-15 deg) and oblique angles."""
-    th_split = 0.25  # ~14.3 deg
+    th_split = 0.25
     th1 = np.geomspace(1.0e-4, th_split, n_log, endpoint=False)
     th2 = np.linspace(th_split, 0.5 * np.pi - 1.0e-3, n_lin)
     thetas = np.concatenate([th1, th2])
-    # Trapezoidal integration weights
     w = np.zeros_like(thetas)
     w[0] = 0.5 * (thetas[1] - thetas[0])
     w[-1] = 0.5 * (thetas[-1] - thetas[-2])
@@ -366,26 +391,20 @@ def make_theta_grid(n_log=60, n_lin=60):
 
 
 def build_bgk_table(thetas, p, w_vl_arr, k_min_tab, k_max_tab, n_k_tab=140):
-    """
-    Precompute log10(Gamma_BGK(k, theta)) on a (n_theta, n_k_tab) grid for fixed
-    plasma parameters (T, n_i, B0), independent of outer scale L and M_A.
-    """
     logk_grid = np.linspace(np.log10(k_min_tab), np.log10(k_max_tab), n_k_tab)
     ks = 10.0 ** logk_grid
     tab = np.zeros((len(thetas), n_k_tab))
     for i, th in enumerate(thetas):
         for j, k in enumerate(ks):
-            tab[i, j] = gamma_bgk_exact(k, th, p, w_vl_arr[i])
+            tab[i, j] = gamma_bgk_root(k, th, p, w_vl_arr[i])
     return logk_grid, tab
 
 
 def compute_kc_grid(thetas, p, w_vl_arr, mode="bgk", cascade="weak", bgk_cache=None):
-    """Solve Gamma(k, theta) = tau_cas^-1(k) for cutoff wavenumber k_c(theta)."""
     k_min = 1.0 / p["L"]
     k_cap = 1.0 / p["r_cp"]
     k_c = np.zeros_like(thetas)
 
-    # Fast analytical shortcut for purely collisionless high-Kn regime (Halo/HIM):
     pure_vlasov = (mode == "bgk") and (k_min * p["l_mfpi"] > 10.0)
     if pure_vlasov and cascade in ("weak", "shock", "kolm"):
         for i, th in enumerate(thetas):
@@ -393,14 +412,11 @@ def compute_kc_grid(thetas, p, w_vl_arr, mode="bgk", cascade="weak", bgk_cache=N
             if gam_over_kvA <= 1.0e-30:
                 k_c[i] = k_cap
             elif cascade == "weak":
-                kc = ((p["M_A"] ** 4) / (gam_over_kvA ** 2)) / p["L"]
-                k_c[i] = np.clip(kc, k_min, k_cap)
+                k_c[i] = np.clip(((p["M_A"] ** 4) / (gam_over_kvA ** 2)) / p["L"], k_min, k_cap)
             elif cascade == "shock":
-                kc = ((p["M_A"] ** 2) / (gam_over_kvA ** 2)) / p["L"]
-                k_c[i] = np.clip(kc, k_min, k_cap)
+                k_c[i] = np.clip(((p["M_A"] ** 2) / (gam_over_kvA ** 2)) / p["L"], k_min, k_cap)
             elif cascade == "kolm":
-                kc = ((p["M_A"] / gam_over_kvA) ** 3) / p["L"]
-                k_c[i] = np.clip(kc, k_min, k_cap)
+                k_c[i] = np.clip(((p["M_A"] / gam_over_kvA) ** 3) / p["L"], k_min, k_cap)
         return k_c
 
     if mode == "bgk" and bgk_cache is not None:
@@ -419,7 +435,6 @@ def compute_kc_grid(thetas, p, w_vl_arr, mode="bgk", cascade="weak", bgk_cache=N
                 k_c[i] = k_min
             else:
                 j = idx[0]
-                # Linear interpolation in log10(k) of log(Gamma/tau_cas^-1) = 0
                 r0 = np.log(max(gam_tab[i, mask][j - 1], 1.0e-300) / tc_sub[j - 1])
                 r1 = np.log(max(gam_tab[i, mask][j], 1.0e-300) / tc_sub[j])
                 frac = -r0 / max(r1 - r0, 1.0e-30)
@@ -439,7 +454,7 @@ def compute_kc_grid(thetas, p, w_vl_arr, mode="bgk", cascade="weak", bgk_cache=N
                     gamma_braginskii_visc(k, th, p) if k * p["l_mfpi"] < 1.0 else 0.0
                 )
             elif mode == "bgk":
-                gam = gamma_bgk_exact(k, th, p, w_vl_arr[i])
+                gam = gamma_bgk_root(k, th, p, w_vl_arr[i])
             else:
                 raise ValueError(mode)
             diff = gam - tau_cas_inv(k, p, cascade=cascade)
@@ -457,7 +472,7 @@ def compute_kc_grid(thetas, p, w_vl_arr, mode="bgk", cascade="weak", bgk_cache=N
                             gamma_braginskii_visc(km, th, p) if km * p["l_mfpi"] < 1.0 else 0.0
                         )
                     else:
-                        gm = gamma_bgk_exact(km, th, p, w_vl_arr[i])
+                        gm = gamma_bgk_root(km, th, p, w_vl_arr[i])
                     if gm - tau_cas_inv(km, p, cascade=cascade) >= 0.0:
                         hi = mid
                     else:
@@ -473,10 +488,7 @@ def compute_kc_grid(thetas, p, w_vl_arr, mode="bgk", cascade="weak", bgk_cache=N
 
 def eval_fast_nlt(p, thetas, w_th, w_vl_arr, mode="bgk", cascade="weak",
                   R_grid=None, c_br=1.0, n_k=140, n_mu=36, bgk_cache=None, theta_max=None):
-    """
-    2D (k, theta) Yan & Lazarian (2008) NLT pitch-angle diffusion D_mumu(mu, R)
-    and parallel diffusion coefficient D_par(R) = (c^2/4) int_0^1 (1-mu^2)^2 / D_mumu dmu.
-    """
+    """2D (k, theta) Yan & Lazarian (2008) NLT pitch-angle & parallel diffusion coefficient."""
     if R_grid is None:
         R_grid = np.array([200.0, 600.0, 2000.0, 4000.0, 10000.0, 40000.0, 100000.0])
     mus = np.linspace(0.02, 0.98, n_mu)
@@ -489,7 +501,6 @@ def eval_fast_nlt(p, thetas, w_th, w_vl_arr, mode="bgk", cascade="weak",
     pref_I = ((s - 1.0) / (4.0 * np.pi)) * (M_A ** 2) * (k0 ** (s - 1.0))
     vf_arr = np.maximum(0.5, w_vl_arr.real)
 
-    # Precompute k-grid per angle
     active_angles = []
     for it, th in enumerate(thetas):
         if theta_max is not None and th > theta_max:
@@ -508,51 +519,42 @@ def eval_fast_nlt(p, thetas, w_th, w_vl_arr, mode="bgk", cascade="weak",
         active_angles.append((ks * ct, ks * st, ks * vf_arr[it] * p["v_Ai"], spec_w))
 
     Dpars = np.zeros(len(R_grid))
-    nu_4T = None
     shape_4T = np.nan
-
     sqrt_pi = np.sqrt(np.pi)
+    mu_col = mus[:, None]
+    smu_col = s_mus[:, None]
+    dv_col = c_br * C_LIGHT * smu_col * np.sqrt(M_A)
+
     for ir, R_GV in enumerate(R_grid):
         rg = r_g_cm(R_GV, p["B"])
         Omega = C_LIGHT / rg
         D_ttd = np.zeros(n_mu)
         D_gyro = np.zeros(n_mu)
 
-        # Vectorized over (mu, k) for each angle
-        mu_col = mus[:, None]
-        smu_col = s_mus[:, None]
-        dv_col = c_br * C_LIGHT * smu_col * np.sqrt(M_A)
-
         for k_par, k_perp, omega_w, spec_w in active_angles:
             w_arg = smu_col * (k_perp[None, :] * rg)
             J0p_sq = special.j1(w_arg) ** 2
             J1p_sq = (0.5 * (special.j0(w_arg) - special.jv(2, w_arg))) ** 2
             sigma = dv_col * k_par[None, :]
-
             kp_c_mu = (C_LIGHT * mu_col) * k_par[None, :]
-            # TTD (n=0)
+
             a0p = (kp_c_mu - omega_w[None, :]) / sigma
             a0m = (kp_c_mu + omega_w[None, :]) / sigma
-            # Clip exponent argument to avoid underflow RuntimeWarning
             res0 = (sqrt_pi / sigma) * (
                 np.exp(-np.minimum(a0p * a0p, 700.0)) +
                 np.exp(-np.minimum(a0m * a0m, 700.0))
             )
-            # Gyroresonance (n=+-1)
             agp = (kp_c_mu - Omega) / sigma
             agm = (kp_c_mu + Omega) / sigma
             resg = (2.0 * sqrt_pi / sigma) * (
                 np.exp(-np.minimum(agp * agp, 700.0)) +
                 np.exp(-np.minimum(agm * agm, 700.0))
             )
-
             D_ttd += (J0p_sq * res0) @ spec_w
             D_gyro += (J1p_sq * resg) @ spec_w
 
         pref_mu = (Omega ** 2) * (1.0 - mus ** 2)
-        D_ttd *= pref_mu
-        D_gyro *= pref_mu
-        Dtot = D_ttd + D_gyro
+        Dtot = (D_ttd + D_gyro) * pref_mu
         integrand = ((1.0 - mus ** 2) ** 2) / np.maximum(Dtot, 1.0e-300)
         Dpars[ir] = 0.25 * (C_LIGHT ** 2) * np.trapezoid(integrand, mus)
 
@@ -561,23 +563,144 @@ def eval_fast_nlt(p, thetas, w_th, w_vl_arr, mode="bgk", cascade="weak",
             i01 = int(np.argmin(np.abs(mus - 0.1)))
             i07 = int(np.argmin(np.abs(mus - 0.7)))
             shape_4T = nu_s[i01] / nu_s[i07]
-            nu_4T = (mus, nu_s, 2.0 * D_ttd / (1.0 - mus ** 2), 2.0 * D_gyro / (1.0 - mus ** 2))
 
-    d1 = np.log(Dpars[2] / Dpars[0]) / np.log(R_grid[2] / R_grid[0])    # 0.2 - 2 TV
-    d2 = np.log(Dpars[4] / Dpars[2]) / np.log(R_grid[4] / R_grid[2])    # 2 - 10 TV
-    d3 = np.log(Dpars[6] / Dpars[4]) / np.log(R_grid[6] / R_grid[4])    # 10 - 100 TV
+    if len(R_grid) == 7 and abs(R_grid[0] - 200.0) < 1.0 and abs(R_grid[6] - 1.0e5) < 1.0:
+        d1 = np.log(Dpars[2] / Dpars[0]) / np.log(R_grid[2] / R_grid[0])
+        d2 = np.log(Dpars[4] / Dpars[2]) / np.log(R_grid[4] / R_grid[2])
+        d3 = np.log(Dpars[6] / Dpars[4]) / np.log(R_grid[6] / R_grid[4])
+        D200, D4T, D100T = Dpars[0], Dpars[3], Dpars[6]
+    else:
+        d1 = d2 = d3 = np.nan
+        D200 = D4T = D100T = np.nan
     return dict(
-        R_grid=R_grid, Dpars=Dpars, D200=Dpars[0], D4T=Dpars[3], D100T=Dpars[6],
-        lam4T=3.0 * Dpars[3] / C_LIGHT / PC_CM,
-        d1=d1, d2=d2, d3=d3, shape_4T=shape_4T, nu_4T=nu_4T, kc_grid=kc_grid
+        R_grid=R_grid, Dpars=Dpars, D200=D200, D4T=D4T, D100T=D100T,
+        lam4T=(3.0 * D4T / C_LIGHT / PC_CM if np.isfinite(D4T) else np.nan),
+        d1=d1, d2=d2, d3=d3, shape_4T=shape_4T, kc_grid=kc_grid
     )
+
+
+def verify_asymptotic_break_theorem():
+    """
+    Check 2A: Direct numerical verification of the Corrected Asymptotic Break-Sign Theorem
+    on an idealized power-law damped cascade with well-separated scales (k0=1, k_d=1e4, k_cap=1e11).
+    """
+    k0, kd, k_cap, M_A = 1.0, 1.0e4, 1.0e11, 0.5
+    th1 = np.geomspace(1.0e-6, 0.2, 130, endpoint=False)
+    th2 = np.linspace(0.2, 0.5 * np.pi - 1.0e-4, 50)
+    thetas = np.concatenate([th1, th2])
+    w_th = np.zeros_like(thetas)
+    w_th[0] = 0.5 * (thetas[1] - thetas[0])
+    w_th[-1] = 0.5 * (thetas[-1] - thetas[-2])
+    w_th[1:-1] = 0.5 * (thetas[2:] - thetas[:-2])
+
+    mus = np.linspace(0.02, 0.98, 38)
+    s_mus = np.sqrt(1.0 - mus ** 2)
+    mu_col, smu_col = mus[:, None], s_mus[:, None]
+    dv_col = smu_col * np.sqrt(M_A)
+    i03 = int(np.argmin(np.abs(mus - 0.3)))
+    rgs = np.array([1.0e-7, 1.0e-6, 1.0e-3, 1.0e-2])  # damped: k_d*r_g = 1e-3..1e-2; undamped: 10..100
+    sqrt_pi = np.sqrt(np.pi)
+    n_k = 240
+
+    cases = [
+        ("weak coll-less (3/2,1/2,1)", 1.5, 0.5, 1.0),
+        ("kolm coll-less (5/3,2/3,1)", 5.0 / 3.0, 2.0 / 3.0, 1.0),
+        ("weak viscous   (3/2,1/2,2)", 1.5, 0.5, 2.0),
+        ("shock viscous  (2.0,1.0,2)", 2.0, 1.0, 2.0),
+        ("shock c-less   (2.0,0.5,1)", 2.0, 0.5, 1.0),
+        ("N<0 test       (3/2,0.9,1)", 1.5, 0.9, 1.0),
+        ("boundary p=a   (2.0,1.0,1)", 2.0, 1.0, 1.0),
+        ("boundary p=a   (3/2,1.0,1)", 1.5, 1.0, 1.0),
+    ]
+    print(f"  {'Cascade (s, alpha, p)':<26} {'N':>5} {'q':>5} {'d_TTD(num/th)':>15} {'d_G(num/th)':>15} {'d_lo':>7} {'d_hi':>7} {'hi-lo':>7}")
+    for name, s, alpha, p in cases:
+        if p > alpha:
+            kc_arr = np.minimum(k_cap, kd * (np.sin(thetas) ** (-2.0 / (p - alpha))))
+        else:
+            kc_arr = np.where(thetas <= 0.2, k_cap, k0)
+        active = []
+        for it, th in enumerate(thetas):
+            kc = kc_arr[it]
+            if kc <= k0 * 1.001:
+                continue
+            ct, st = np.cos(th), np.sin(th)
+            lnk = np.linspace(np.log(k0), np.log(kc), n_k)
+            ks = np.exp(lnk)
+            dlnk = lnk[1] - lnk[0]
+            wk = np.full(n_k, dlnk)
+            wk[0] *= 0.5
+            wk[-1] *= 0.5
+            spec_w = (ks ** (1.0 - s)) * wk * (st * (ct ** 2) * w_th[it])
+            active.append((ks * ct, ks * st, spec_w))
+
+        DT03, DG03, Dpar = [], [], []
+        for rg in rgs:
+            Om = 1.0 / rg
+            Dt = np.zeros_like(mus)
+            Dg = np.zeros_like(mus)
+            for kp, kperp, sw in active:
+                w = smu_col * (kperp[None, :] * rg)
+                J0p2 = special.j1(w) ** 2
+                J1p2 = (0.5 * (special.j0(w) - special.jv(2, w))) ** 2
+                sig = dv_col * kp[None, :]
+                a0 = (mu_col * kp[None, :]) / sig
+                res0 = (2.0 * sqrt_pi / sig) * np.exp(-np.minimum(a0 * a0, 700.0))
+                agp = (mu_col * kp[None, :] - Om) / sig
+                agm = (mu_col * kp[None, :] + Om) / sig
+                resg = (2.0 * sqrt_pi / sig) * (
+                    np.exp(-np.minimum(agp * agp, 700.0)) +
+                    np.exp(-np.minimum(agm * agm, 700.0))
+                )
+                Dt += (J0p2 * res0) @ sw
+                Dg += (J1p2 * resg) @ sw
+            pref = (Om ** 2) * (1.0 - mus ** 2)
+            Dt *= pref
+            Dg *= pref
+            DT03.append(Dt[i03])
+            DG03.append(Dg[i03])
+            Dpar.append(0.25 * np.trapezoid(((1.0 - mus ** 2) ** 2) / (Dt + Dg + 1.0e-300), mus))
+
+        sl = lambda a, i, j: np.log(a[j] / a[i]) / np.log(rgs[j] / rgs[i])
+        dT = -sl(DT03, 0, 1)
+        dG = -sl(DG03, 0, 1)
+        d_lo = sl(Dpar, 0, 1)
+        d_hi = sl(Dpar, 2, 3)
+        N = s - 2.0 + 2.0 * (p - alpha)
+        q = 1.0 - 0.5 * (p - alpha)
+        th_dT = 0.0 if (p > alpha and N > 0.0) else (2.0 - s if p == alpha else -N / q)
+        th_dG = 2.0 - s + alpha - p
+        print(f"  {name:<26} {N:+5.2f} {q:5.2f} {dT:+6.3f}/{th_dT:+6.3f}   {dG:+6.3f}/{th_dG:+6.3f}   {d_lo:+7.3f} {d_hi:+7.3f} {d_hi - d_lo:+7.3f}")
+        if p > alpha:
+            assert d_hi - d_lo > 0.08
+            if N > 0.0:
+                assert abs(dT) < 0.025
+            else:
+                assert abs(dT - th_dT) < 0.03
+        else:
+            assert abs(d_hi - d_lo) < 0.03
+
+
+def D_SI_model(R_GV, ma_fg=0.0, B_uG=2.0, n_i=0.002, T=1.0e6, L_pc=100.0, H_kpc=5.0):
+    """Self-consistent streaming-instability diffusion coefficient balancing CR growth against NLLD + FG04."""
+    p = plasma_params("SI", T=T, n_i=n_i, B_uG=B_uG, L_pc=L_pc, M_A=ma_fg)
+    H_CR = H_kpc * 1.0e3 * PC_CM
+    pref_si = (np.pi / 4.0) * (1.7 / 2.7)
+    rg = r_g_cm(R_GV, p["B"])
+    n_cr = 9.8e-14 * ((R_GV / 100.0) ** (-1.7))
+    a_cr = pref_si * p["Omega_p0"] * (n_cr / p["n_i"])
+    b_nl = (1.0 / (3.0 * np.sqrt(2.0 * np.pi))) * p["v_thi"] * C_LIGHT
+    c_fg = (p["v_Ai"] / np.sqrt(rg * p["L"])) * (ma_fg ** 2)
+    A_q = a_cr / (H_CR * p["v_Ai"])
+    B_q = -(a_cr + c_fg)
+    C_q = -b_nl
+    return (-B_q + np.sqrt(B_q ** 2 - 4.0 * A_q * C_q)) / (2.0 * A_q)
 
 
 def main():
     t0 = time.time()
-    print("=" * 100)
-    print("PC-004791 VERIFICATION SUITE")
-    print("=" * 100)
+    print("=" * 104)
+    print("PC-004791 VERIFICATION SUITE (REVISED)")
+    print("=" * 104)
 
     # ==================================================================================
     # CHECK 1: COLLISIONALITY AUDIT OF YZZ26 WIM/LISM + BGK + ELECTRON CONDUCTION
@@ -590,15 +713,12 @@ def main():
     kn_200 = p_wim10["l_mfpi"] / rg_200
     kn_4T = p_wim10["l_mfpi"] / rg_4T
     kn_100T = p_wim10["l_mfpi"] / rg_100T
-    # Dimensionless collisionality ratios at 4 TV, theta=45 deg
     th45 = 0.25 * np.pi
     k_4T = 1.0 / rg_4T
     om_4T = k_4T * fast_mode_mhd(th45, p_wim10["beta_ion"])[0] * p_wim10["v_Ai"]
     om_over_nuii = om_4T * p_wim10["tau_i"]
-    kpar_vthe_over_nuee = (k_4T * np.cos(th45)) * p_wim10["l_mfpe"]
-    # Temperature required for Kn_i(4 TV) = 1 at fixed n_i = 0.1, beta = 0.16:
-    T_kn1 = p_wim10["T"] * (kn_4T ** (-0.4))  # neglecting weak lnL change; check exact numerically!
-    # Exact check with lnL included:
+    kpar_l_mfpe = (k_4T * np.cos(th45)) * p_wim10["l_mfpe"]
+
     T_lo, T_hi = 7500.0, 1.0e6
     for _ in range(40):
         Tm = 0.5 * (T_lo + T_hi)
@@ -608,6 +728,8 @@ def main():
         else:
             T_hi = Tm
     T_kn1_exact = 0.5 * (T_lo + T_hi)
+    p_wim_half = plasma_params("WIM_half", T=7500.0, n_i=0.05, beta=0.16, L_pc=10.0, M_A=0.5)
+    kn_4T_half = p_wim_half["l_mfpi"] / r_g_cm(4000.0, p_wim_half["B"])
 
     print(f"  YZZ26 WIM: B0 = {p_wim10['B_uG']:.2f} uG, v_A = {p_wim10['v_Ai']/1e5:.2f} km/s, "
           f"v_thi = {p_wim10['v_thi']/1e5:.2f} km/s, lnL = {p_wim10['lnL']:.2f}")
@@ -616,21 +738,16 @@ def main():
     print(f"  r_g(200 GV) = {rg_200/AU_CM:.2f} AU (Kn={kn_200:.3e}), "
           f"r_g(4 TV) = {rg_4T/AU_CM:.1f} AU (Kn={kn_4T:.3e}), "
           f"r_g(100 TV) = {rg_100T/AU_CM:.1f} AU (Kn={kn_100T:.3e})")
-    print(f"  At 4 TV, 45 deg: omega/nu_ii = {om_over_nuii:.3e}, k_par*l_mfp_e = {kpar_vthe_over_nuee:.3e}")
-    print(f"  Self-consistent T for Kn_i(4 TV)=1 (at n_i=0.1, beta=0.16): T = {T_kn1_exact:.2e} K (power-law est {T_kn1:.2e} K)")
-
-    # Alternative n_i = 0.05 (if n_gas = n_i + n_e = 0.1) check:
-    p_wim_half = plasma_params("WIM_half", T=7500.0, n_i=0.05, beta=0.16, L_pc=10.0, M_A=0.5)
-    kn_4T_half = p_wim_half["l_mfpi"] / r_g_cm(4000.0, p_wim_half["B"])
+    print(f"  At 4 TV, 45 deg: omega/nu_ii = {om_over_nuii:.3e}, k_par*l_mfp_e = {kpar_l_mfpe:.3e}")
+    print(f"  Self-consistent T for Kn_i(4 TV)=1 (at n_i=0.1, beta=0.16): T = {T_kn1_exact:.2e} K")
     print(f"  Alt convention (n_i=0.05, n_i+n_e=0.1, beta=0.16): B0={p_wim_half['B_uG']:.2f} uG, Kn_i(4 TV)={kn_4T_half:.3e}")
 
-    # Exact BGK vs Braginskii vs Vlasov table at theta=45 deg
     w_vl_45 = solve_vlasov_curve(np.array([th45]), p_wim10["beta_ion"])[0]
     print(f"\n  {'R(GV)':>9} {'Kn_i':>10} {'Gamma_BGK':>12} {'Brag(v+c)':>12} {'cond/visc':>10} {'Gamma_Vlas':>12} {'BGK/Vlas':>10} {'BGK/cas':>10}")
     bgk_ratios = {}
     for R_GV in [1.0e5, 4000.0, 1000.0, 300.0, 100.0, 30.0, 10.0, 1.0, 0.1]:
         k = 1.0 / r_g_cm(R_GV, p_wim10["B"])
-        g_bgk = gamma_bgk_exact(k, th45, p_wim10, w_vl_45)
+        g_bgk = gamma_bgk_root(k, th45, p_wim10, w_vl_45)
         gv = gamma_braginskii_visc(k, th45, p_wim10)
         gc = gamma_braginskii_cond_coupled(k, th45, p_wim10)
         g_vl = max(0.0, -w_vl_45.imag) * k * p_wim10["v_Ai"]
@@ -638,79 +755,70 @@ def main():
         bgk_ratios[R_GV] = (g_bgk, gv, gc, g_vl, g_bgk / g_vl, g_bgk / (gv + gc))
         print(f"  {R_GV:9.1f} {k*p_wim10['l_mfpi']:10.2e} {g_bgk:12.4e} {gv+gc:12.4e} {gc/gv:10.2f} {g_vl:12.4e} {g_bgk/g_vl:10.4f} {g_bgk/tcas:10.3e}")
 
-    # Exact electron fraction of collisionless Vlasov damping at beta=0.16, 45 deg:
     inv_b = 2.0 / (0.16 * (np.cos(th45) ** 2))
     e_term = np.sqrt(M_E / M_P) * np.exp(-(M_E / M_P) * inv_b)
     i_term = 5.0 * np.exp(-inv_b)
     e_frac = e_term / (e_term + i_term)
     print(f"  Electron share of collisionless Vlasov damping at beta=0.16, 45 deg: {100*e_frac:.6f}%")
 
-    # Assert Check 1 key claims:
-    assert kn_4T < 3.0e-3 and kn_200 < 0.05 and kn_4T_half < 4.0e-3
-    assert T_kn1_exact > 7.0e4
-    assert e_frac > 0.999
-    assert abs(bgk_ratios[4000.0][5] - 1.0) < 0.03     # BGK matches Braginskii (visc+cond) to <3% at 4 TV
-    assert abs(bgk_ratios[1.0e5][5] - 1.0) < 0.03      # BGK matches Braginskii to <3% at 100 TV
-    assert bgk_ratios[4000.0][4] < 0.05                # >20x collisional suppression at 4 TV (actual ~22.2x)
-    assert bgk_ratios[1.0e5][4] < 0.002                # >500x collisional suppression at 100 TV (actual ~555x)
-    assert bgk_ratios[4000.0][2] / bgk_ratios[4000.0][1] > 3.5  # e-conduction exceeds ion viscosity by 3.75x
-    assert bgk_ratios[30.0][4] > 2.4                   # intermediate-Kn thermal-conduction overshoot peak
-    assert abs(bgk_ratios[0.1][4] - 1.0) < 0.01        # BGK converges to Vlasov to <1% at Kn >> 1
-
-    # Standard WIM e-conduction / ion viscosity check + exact low-beta asymptote check:
     p_std_wim = plasma_params("Std WIM", T=8000.0, n_i=0.1, B_uG=5.0, L_pc=100.0, M_A=0.5)
     k4_sw = 1.0 / r_g_cm(4000.0, p_std_wim["B"])
     ratio_sw = gamma_braginskii_cond_coupled(k4_sw, th45, p_std_wim) / gamma_braginskii_visc(k4_sw, th45, p_std_wim)
-    # Exact analytical low-beta asymptote: (3.16 / (0.96*sqrt(2))) * (1/3) * sqrt(m_p/m_e) * beta * cos^2(theta)
     asymp_coeff = (3.16 / (0.96 * np.sqrt(2.0))) * (1.0 / 3.0) * np.sqrt(M_P / M_E)
     p_lowb = plasma_params("LowB", T=7500.0, n_i=0.1, beta=0.01, L_pc=10.0, M_A=0.5)
     k_lowb = 1.0 / r_g_cm(1.0e5, p_lowb["B"])
     ratio_lowb_num = gamma_braginskii_cond_coupled(k_lowb, th45, p_lowb) / gamma_braginskii_visc(k_lowb, th45, p_lowb)
     ratio_lowb_ana = asymp_coeff * 0.01 * (np.cos(th45) ** 2)
-    print(f"  Standard WIM (T=8000 K, n=0.1, B=5 uG, beta={p_std_wim['beta']:.3f}): cond/visc at 4 TV, 45 deg = {ratio_sw:.2f}")
-    print(f"  Exact low-beta asymptote coeff = {asymp_coeff:.2f}; at beta=0.01, 45 deg: num={ratio_lowb_num:.4f} vs ana={ratio_lowb_ana:.4f} (err={100*abs(ratio_lowb_num-ratio_lowb_ana)/ratio_lowb_ana:.2f}%)")
-    # Finite e-i temperature equilibration check at 4 TV and 1 TV:
     k4_w = 1.0 / r_g_cm(4000.0, p_wim10["B"])
     k1_w = 1.0 / r_g_cm(1000.0, p_wim10["B"])
     eq_diff_4T = abs(gamma_braginskii_cond_coupled(k4_w, th45, p_wim10, 1.0) - gamma_braginskii_cond_coupled(k4_w, th45, p_wim10, 0.0)) / gamma_braginskii_cond_coupled(k4_w, th45, p_wim10, 1.0)
     eq_diff_1T = abs(gamma_braginskii_cond_coupled(k1_w, th45, p_wim10, 1.0) - gamma_braginskii_cond_coupled(k1_w, th45, p_wim10, 0.0)) / gamma_braginskii_cond_coupled(k1_w, th45, p_wim10, 1.0)
+    print(f"  Standard WIM (T=8000 K, n=0.1, B=5 uG, beta={p_std_wim['beta']:.3f}): cond/visc at 4 TV, 45 deg = {ratio_sw:.2f}")
+    print(f"  Low-beta asymptote coeff = {asymp_coeff:.2f}; at beta=0.01, 45 deg: num={ratio_lowb_num:.4f} vs ana={ratio_lowb_ana:.4f} (err={100*abs(ratio_lowb_num-ratio_lowb_ana)/ratio_lowb_ana:.2f}%)")
     print(f"  Finite e-i equilibration effect on cond damping (nu_eq vs 0): 4 TV={100*eq_diff_4T:.3f}%, 1 TV={100*eq_diff_1T:.3f}%")
-    assert ratio_sw > 5.0
+
+    assert kn_4T < 3.0e-3 and kn_200 < 0.05 and kn_4T_half < 4.0e-3
+    assert T_kn1_exact > 7.0e4 and e_frac > 0.999
+    assert abs(bgk_ratios[4000.0][5] - 1.0) < 0.03 and abs(bgk_ratios[1.0e5][5] - 1.0) < 0.03
+    assert bgk_ratios[4000.0][4] < 0.05 and bgk_ratios[1.0e5][4] < 0.002
+    assert bgk_ratios[4000.0][2] / bgk_ratios[4000.0][1] > 3.5 and bgk_ratios[30.0][4] > 2.4
+    assert abs(bgk_ratios[0.1][4] - 1.0) < 0.01 and ratio_sw > 5.0
     assert abs(ratio_lowb_num - ratio_lowb_ana) / ratio_lowb_ana < 0.03
     assert eq_diff_4T < 0.005 and eq_diff_1T < 0.005
 
     # ==================================================================================
-    # CHECK 2: FULL 2D NLT WIM/LISM PHASE-SPACE SCAN & BREAK-SIGN INVERSION THEOREM
+    # CHECK 2A: CORRECTED ASYMPTOTIC BREAK-SIGN INVERSION THEOREM
     # ==================================================================================
-    print("\n[CHECK 2] Full 2D NLT Fast-Mode Scan in YZZ26 WIM/LISM (T=7500 K, n=0.1, beta=0.16)")
+    print("\n[CHECK 2A] Corrected Asymptotic Break-Sign Inversion Theorem (1 < s <= 2, p > alpha vs p = alpha)")
+    verify_asymptotic_break_theorem()
+
+    # ==================================================================================
+    # CHECK 2B: FULL 2D NLT WIM/LISM PHASE-SPACE SCAN (20-POINT GRID + 7 SENSITIVITIES)
+    # ==================================================================================
+    print("\n[CHECK 2B] Full 2D NLT Fast-Mode Scan in YZZ26 WIM/LISM (T=7500 K, n=0.1, beta=0.16)")
     thetas, w_th = make_theta_grid(n_log=60, n_lin=60)
     w_vl_wim = solve_vlasov_curve(thetas, p_wim10["beta_ion"])
     i45 = int(np.argmin(np.abs(thetas - th45)))
 
-    # Precompute Gamma_BGK(k, theta) table for fixed WIM plasma (T=7500 K, n_i=0.1, beta=0.16)
     bgk_cache_wim = build_bgk_table(thetas, p_wim10, w_vl_wim, 1.0 / (100.0 * PC_CM), 1.0 / p_wim10["r_cp"], n_k_tab=140)
-    # Cross-check cached cutoff against direct bisection at L=10 pc, M_A=0.5:
     kc_direct = compute_kc_grid(thetas, p_wim10, w_vl_wim, mode="bgk", cascade="weak", bgk_cache=None)
     kc_cached = compute_kc_grid(thetas, p_wim10, w_vl_wim, mode="bgk", cascade="weak", bgk_cache=bgk_cache_wim)
     cache_rel = abs(kc_cached[i45] - kc_direct[i45]) / kc_direct[i45]
     print(f"  BGK cache check at 45 deg: direct kc={kc_direct[i45]:.4e} vs cached {kc_cached[i45]:.4e} (rel diff={100*cache_rel:.3f}%)")
     assert cache_rel < 0.005
 
-    # Undamped benchmark
     res_und = eval_fast_nlt(p_wim10, thetas, w_th, w_vl_wim, mode="undamped", cascade="weak")
     print(f"  Undamped benchmark (L=10pc, MA=0.5, s=3/2): D(200GV)={res_und['D200']:.3e}, D(4TV)={res_und['D4T']:.3e}, "
           f"d1={res_und['d1']:+.4f}, d2={res_und['d2']:+.4f}, d3={res_und['d3']:+.4f}, nu(0.1)/nu(0.7)={res_und['shape_4T']:.2f}")
     assert abs(res_und["d1"] - 0.5) < 0.01 and abs(res_und["d2"] - 0.5) < 0.01
 
-    # 20-point (L, M_A) grid for BOTH yzz26 and bgk damping
     L_list = [5.0, 10.0, 25.0, 50.0, 100.0]
     MA_list = [0.3, 0.5, 0.7, 0.9]
     for dmode in ("yzz26", "bgk"):
-        print(f"\n  --- Damping mode: {dmode} (20-point scan: L in [5,100] pc, M_A in [0.3,0.9]) ---")
-        print(f"  {'L(pc)':>5} {'M_A':>4} {'D(200GV)':>10} {'D(4TV)':>10} {'lam4T':>7} {'d[0.2-2T]':>9} {'d[2-10T]':>9} {'d2-d1':>8} {'nu.1/.7':>8} {'kc45/k4T':>9}")
-        n_joint_pass = 0
-        n_inverted = 0
+        n_joint_pass, n_inverted = 0, 0
         min_kc45_ratio = 1.0e99
+        br_min, br_max = 1.0e9, -1.0e9
+        d1_norm_vals = []
         for L_pc in L_list:
             for M_A in MA_list:
                 pw = plasma_params("WIM", T=7500.0, n_i=0.1, beta=0.16, L_pc=L_pc, M_A=M_A)
@@ -719,28 +827,27 @@ def main():
                 kc45_rat = res["kc_grid"][i45] / k_4T
                 min_kc45_ratio = min(min_kc45_ratio, kc45_rat)
                 br = res["d2"] - res["d1"]
+                br_min, br_max = min(br_min, br), max(br_max, br)
                 if br > 0.0:
                     n_inverted += 1
-                if (0.8e29 <= res["D200"] <= 4.0e29) and (res["d1"] >= 0.25):
-                    n_joint_pass += 1
-                print(f"  {L_pc:5.0f} {M_A:4.1f} {res['D200']:10.2e} {res['D4T']:10.2e} {res['lam4T']:7.2f} "
-                      f"{res['d1']:+9.3f} {res['d2']:+9.3f} {br:+8.3f} {res['shape_4T']:8.2f} {kc45_rat:9.2e}")
-                if dmode == "bgk" and res["D200"] >= 0.9e29:
-                    assert res["d1"] < -0.15
-        print(f"  Summary ({dmode}): inverted break (d2-d1>0) = {n_inverted}/20, joint B/C pass = {n_joint_pass}/20, min(kc45/k4T) = {min_kc45_ratio:.2f}")
-        assert n_inverted == 20
-        assert n_joint_pass == 0
+                if 0.8e29 <= res["D200"] <= 4.0e29:
+                    d1_norm_vals.append(res["d1"])
+                    if res["d1"] >= 0.25:
+                        n_joint_pass += 1
+        d1_rng = f"[{min(d1_norm_vals):+.3f}, {max(d1_norm_vals):+.3f}]" if d1_norm_vals else "none"
+        print(f"  Summary ({dmode:5s}, 20 pts): inverted (d2-d1>0)={n_inverted}/20 (range [{br_min:+.3f}, {br_max:+.3f}]), "
+              f"joint B/C pass={n_joint_pass}/20, d1@B/C-norm={d1_rng}, min(kc45/k4T)={min_kc45_ratio:.2f}")
+        assert n_inverted == 20 and n_joint_pass == 0
         if dmode == "bgk":
-            assert min_kc45_ratio > 1.5
+            assert min_kc45_ratio > 1.5 and max(d1_norm_vals) < -0.15
 
-    # Sensitivity checks in WIM (c_br, k0=2pi/L, shock s=2, kolm s=5/3)
-    print("\n  --- WIM sensitivity checks (L=10 pc, M_A=0.5 unless noted) ---")
+    print("  --- WIM sensitivity checks (L=10 pc, M_A=0.5 unless noted) ---")
     for label, pw, dmode, cas, c_br in [
         ("BGK c_br=0.5", p_wim10, "bgk", "weak", 0.5),
         ("BGK c_br=1.5", p_wim10, "bgk", "weak", 1.5),
-        ("BGK k0=2pi/L (L=10pc)", plasma_params("w2p", 7500.0, 0.1, beta=0.16, L_pc=10.0/(2*np.pi), M_A=0.5), "bgk", "weak", 1.0),
-        ("BGK k0=2pi/L (L=50pc)", plasma_params("w502p", 7500.0, 0.1, beta=0.16, L_pc=50.0/(2*np.pi), M_A=0.5), "bgk", "weak", 1.0),
-        ("yzz26 k0=2pi/L (L=50pc)", plasma_params("y502p", 7500.0, 0.1, beta=0.16, L_pc=50.0/(2*np.pi), M_A=0.5), "yzz26", "weak", 1.0),
+        ("BGK k0=2pi/L (L=10pc)", plasma_params("w2p", 7500.0, 0.1, beta=0.16, L_pc=10.0 / (2.0 * np.pi), M_A=0.5), "bgk", "weak", 1.0),
+        ("BGK k0=2pi/L (L=50pc)", plasma_params("w502p", 7500.0, 0.1, beta=0.16, L_pc=50.0 / (2.0 * np.pi), M_A=0.5), "bgk", "weak", 1.0),
+        ("yzz26 k0=2pi/L (L=50pc)", plasma_params("y502p", 7500.0, 0.1, beta=0.16, L_pc=50.0 / (2.0 * np.pi), M_A=0.5), "yzz26", "weak", 1.0),
         ("BGK shock-steepened s=2", p_wim10, "bgk", "shock", 1.0),
         ("BGK Kolmogorov s=5/3", p_wim10, "bgk", "kolm", 1.0),
     ]:
@@ -753,9 +860,10 @@ def main():
     # ==================================================================================
     # CHECK 3: GALACTIC HALO & HIM COLLISIONLESS EXCLUSION BOUND + CONVERGENCE CHECK
     # ==================================================================================
-    print("\n[CHECK 3] Galactic Halo & HIM Arbitrary-beta Vlasov-Maxwell Fast-Mode Exclusion Bound")
+    print("\n[CHECK 3] Galactic Halo & HIM Arbitrary-beta Vlasov-Maxwell Standalone Fast-Mode Bound")
     p_halo05 = plasma_params("Halo (MA=0.5)", T=1.0e6, n_i=0.002, B_uG=2.0, L_pc=100.0, M_A=0.5)
     p_halo10 = plasma_params("Halo (MA=1.0)", T=1.0e6, n_i=0.002, B_uG=2.0, L_pc=100.0, M_A=1.0)
+    p_halo50 = plasma_params("Halo (L=50,MA=1)", T=1.0e6, n_i=0.002, B_uG=2.0, L_pc=50.0, M_A=1.0)
     p_him05 = plasma_params("HIM/LB (MA=0.5)", T=1.0e6, n_i=0.005, B_uG=3.0, L_pc=100.0, M_A=0.5)
     p_him10 = plasma_params("HIM/LB (MA=1.0)", T=1.0e6, n_i=0.005, B_uG=3.0, L_pc=100.0, M_A=1.0)
     p_halolb = plasma_params("Halo low-b (b=0.69)", T=2.0e5, n_i=0.002, B_uG=2.0, L_pc=100.0, M_A=0.5)
@@ -764,8 +872,6 @@ def main():
     w_vl_him = solve_vlasov_curve(thetas, p_him05["beta_ion"])
     w_vl_hlb = solve_vlasov_curve(thetas, p_halolb["beta_ion"])
 
-    # Closed-form minimum oblique damping rate across the oblique band (20 deg <= theta <= 88.6 deg)
-    # Note: electron TTD peaks at theta ~ 87.4 deg (-wi = 0.172) and turns off exponentially only for theta > 88.6 deg.
     oblique_mask = (thetas >= np.deg2rad(20.0)) & (thetas <= np.deg2rad(88.6))
     wi_oblique = -w_vl_halo[oblique_mask].imag
     idx_min = int(np.argmin(wi_oblique))
@@ -783,7 +889,6 @@ def main():
     print(f"  Oblique (20-88.6 deg) Halo Vlasov damping minimum: gamma_min = {gamma_min_halo:.4f} at theta = {th_min_deg:.1f} deg")
     print(f"  Closed-form R_damp^halo >= {R_damp_MA1/1e3:.1f} TV (M_A=1.0), >= {R_damp_MA05/1e6:.2f} PV (M_A=0.5)")
 
-    # Grid convergence check + verify perpendicular sliver theta > 88 deg contributes < 0.5% of scattering
     thetas_fine, w_th_fine = make_theta_grid(n_log=120, n_lin=120)
     w_vl_halo_fine = solve_vlasov_curve(thetas_fine, p_halo05["beta_ion"])
     res_h05_std = eval_fast_nlt(p_halo05, thetas, w_th, w_vl_halo, mode="bgk", cascade="weak", n_k=140, n_mu=36)
@@ -793,19 +898,19 @@ def main():
     abs_err_d = abs(res_h05_std["d1"] - res_h05_fine["d1"])
     sliver_frac = abs(res_h05_no88["D4T"] - res_h05_std["D4T"]) / res_h05_std["D4T"]
     sliver_dd = abs(res_h05_no88["d1"] - res_h05_std["d1"])
+    k4_h = 1.0 / r_g_cm(4000.0, p_halo05["B"])
+    thc_h05_deg = np.rad2deg(thetas[(thetas < np.deg2rad(45.0)) & (res_h05_std["kc_grid"] >= k4_h)][-1])
     print(f"  Grid convergence (Halo MA=0.5): std D4T={res_h05_std['D4T']:.4e} vs fine {res_h05_fine['D4T']:.4e} "
           f"(rel diff={100*rel_err_D:.3f}%, |dd1|={abs_err_d:.5f})")
     print(f"  Perpendicular sliver (theta>88 deg) impact on Halo D4T: {100*sliver_frac:.4f}% (|dd1|={sliver_dd:.2e})")
+    print(f"  Halo surviving quasi-slab cone at 4 TV (MA=0.5): theta_c = {thc_h05_deg:.2f} deg")
     assert rel_err_D < 0.01 and abs_err_d < 0.005 and sliver_frac < 0.005 and sliver_dd < 1.0e-4
 
-    k4_h = 1.0 / r_g_cm(4000.0, p_halo05["B"])
-    thc_h05_deg = np.rad2deg(thetas[(thetas < np.deg2rad(45.0)) & (res_h05_std["kc_grid"] >= k4_h)][-1])
-    print(f"  Halo surviving quasi-slab cone at 4 TV (MA=0.5): theta_c = {thc_h05_deg:.2f} deg")
-
-    print(f"\n  {'Halo / HIM model':<32} {'D(200GV)':>10} {'D(4TV)':>10} {'lam4T(pc)':>9} {'d[0.2-2T]':>9} {'d[2-10T]':>9} {'d[10-100T]':>10}")
+    print(f"\n  {'Halo / HIM standalone fast model':<34} {'D(200GV)':>10} {'D(4TV)':>10} {'lam4T(pc)':>9} {'d[0.2-2T]':>9} {'d[2-10T]':>9} {'d[10-100T]':>10}")
     halo_models = [
         ("Halo b=3.47 L=100pc MA=0.5 weak", p_halo05, w_vl_halo, "weak"),
         ("Halo b=3.47 L=100pc MA=1.0 weak", p_halo10, w_vl_halo, "weak"),
+        ("Halo b=3.47 L=50pc  MA=1.0 weak", p_halo50, w_vl_halo, "weak"),
         ("Halo b=3.47 L=100pc MA=0.5 shock", p_halo05, w_vl_halo, "shock"),
         ("Halo b=3.47 L=100pc MA=0.5 kolm", p_halo05, w_vl_halo, "kolm"),
         ("Halo b=3.47 L=100pc MA=1.0 kolm", p_halo10, w_vl_halo, "kolm"),
@@ -813,29 +918,38 @@ def main():
         ("HIM/LB b=3.86 L=100pc MA=0.5 weak", p_him05, w_vl_him, "weak"),
         ("HIM/LB b=3.86 L=100pc MA=1.0 weak", p_him10, w_vl_him, "weak"),
     ]
-    halo_res_map = {}
     for label, pm, wvl, cas in halo_models:
         r = eval_fast_nlt(pm, thetas, w_th, wvl, mode="bgk", cascade=cas)
-        halo_res_map[label] = r
-        print(f"  {label:<32} {r['D200']:10.2e} {r['D4T']:10.2e} {r['lam4T']:9.1f} {r['d1']:+9.4f} {r['d2']:+9.4f} {r['d3']:+10.4f}")
+        print(f"  {label:<34} {r['D200']:10.2e} {r['D4T']:10.2e} {r['lam4T']:9.1f} {r['d1']:+9.4f} {r['d2']:+9.4f} {r['d3']:+10.4f}")
         assert r["d1"] < 0.05 and r["d2"] < 0.05
         if cas == "shock":
             assert r["d1"] < -0.25 and r["d2"] < -0.25
-    assert R_damp_MA1 > 7.5e4 and R_damp_MA05 > 1.2e6
-    assert damp_ratio_1deg > 300.0
+    assert R_damp_MA1 > 7.5e4 and R_damp_MA05 > 1.2e6 and damp_ratio_1deg > 300.0
 
     # ==================================================================================
-    # CHECK 4: IBEX PARTIALLY IONIZED LIC — ISOTROPIC FAST MODES vs ANISOTROPIC BENDS
+    # CHECK 4: IBEX LIC ION-NEUTRAL DAMPING — FAST vs TYPICAL GS95 vs SHARP BENDS
     # ==================================================================================
-    print("\n[CHECK 4] Pristine IBEX LIC (Zirnstein et al. 2016): Fast Modes vs Alfvénic Field-Line Bends")
-    print(f"  {'L(pc)':>5} {'M_A':>4} {'l_c_IN(AU)':>11} {'rg(4TV)':>9} {'G_IN/cas(fast)':>15} {'G_IN/cas(Alf 4TV)':>18} {'G_IN/cas(Alf 200GV)':>20}")
+    print("\n[CHECK 4] Pristine IBEX LIC (Zirnstein et al. 2016): Fast Modes vs Typical GS95 Eddies vs Sharp Bends")
+    p_lic_ref = plasma_params("LIC", T=7500.0, n_i=0.09, B_uG=2.93, L_pc=10.0, M_A=0.5, n_H=0.154)
+    l_dec_au = (p_lic_ref["v_Ai"] / p_lic_ref["nu_ni"]) / AU_CM
+    l_ion_au = (p_lic_ref["v_Ai"] / p_lic_ref["nu_in"]) / AU_CM
+    rg4_lic = r_g_cm(4000.0, p_lic_ref["B"])
+    rg200_lic = r_g_cm(200.0, p_lic_ref["B"])
+    r_bend_4T = two_fluid_in_root(1.0 / rg4_lic, p_lic_ref)
+    r_bend_200 = two_fluid_in_root(1.0 / rg200_lic, p_lic_ref)
+    g_bend_4T_omAtot = (-r_bend_4T.imag) / ((1.0 / rg4_lic) * p_lic_ref["v_Atot"])
+    g_bend_200_omAtot = (-r_bend_200.imag) / ((1.0 / rg200_lic) * p_lic_ref["v_Atot"])
+    print(f"  LIC decoupling scales: l_dec = v_Ai/nu_ni = {l_dec_au:.1f} AU, l_ion = v_Ai/nu_in = {l_ion_au:.1f} AU")
+    print(f"  Sharp constant-B bend (k_par = 1/r_g) in LIC:")
+    print(f"    4 TV  (r_g={rg4_lic/AU_CM:5.1f} AU): -w_i/w_r = {-r_bend_4T.imag/r_bend_4T.real:.3f}, Gamma_IN/(k_par*v_Atot) = {g_bend_4T_omAtot:.4f}")
+    print(f"    200 GV(r_g={rg200_lic/AU_CM:5.1f} AU): -w_i/w_r = {-r_bend_200.imag/r_bend_200.real:.3f}, Gamma_IN/(k_par*v_Atot) = {g_bend_200_omAtot:.4f}")
+    print(f"\n  {'L(pc)':>5} {'M_A':>4} {'l_c_IN(AU)':>11} {'rg(4TV)':>8} {'G_IN/cas(fast)':>15} {'GS95(k_par) 4TV':>16} {'GS95(k_par) 200GV':>18}")
     for L_pc, M_A in [(1.0, 0.5), (1.0, 1.0), (5.0, 0.5), (10.0, 0.5), (10.0, 1.0)]:
         p_lic = plasma_params("LIC", T=7500.0, n_i=0.09, B_uG=2.93, L_pc=L_pc, M_A=M_A, n_H=0.154)
         k_min = 1.0 / p_lic["L"]
         rg4 = r_g_cm(4000.0, p_lic["B"])
         rg200 = r_g_cm(200.0, p_lic["B"])
         k4 = 1.0 / rg4
-        # Find fast-mode ion-neutral cutoff scale l_c_IN
         ks = np.geomspace(k_min, k4 * 10.0, 500)
         kc_in = k_min
         for k in ks:
@@ -843,119 +957,199 @@ def main():
                 kc_in = k
                 break
         g_fast_rat = gamma_ion_neutral_fast(k4, p_lic) / (((k4 / p_lic["L"]) ** 0.5) * (M_A ** 2) * p_lic["v_Ai"])
-
-        # Anisotropic GS95 Alfvénic bend of perpendicular scale l_perp = r_g:
-        # k_par = L^(-1/3) * l_perp^(-2/3) * M_A^(4/3); cascade rate tau_cas^-1 = k_par * v_Atot
-        xi_n = p_lic["n_H"] / (p_lic["n_i"] + p_lic["n_H"])
         kpar_4 = (p_lic["L"] ** (-1.0 / 3.0)) * (rg4 ** (-2.0 / 3.0)) * (M_A ** (4.0 / 3.0))
         kpar_200 = (p_lic["L"] ** (-1.0 / 3.0)) * (rg200 ** (-2.0 / 3.0)) * (M_A ** (4.0 / 3.0))
-        # Exact 2-fluid ion-neutral damping of Alfven wave at k_par:
-        # (same cubic dispersion relation with k -> k_par!)
-        g_alf_4 = gamma_ion_neutral_fast(kpar_4, p_lic) / (kpar_4 * p_lic["v_Atot"])
-        g_alf_200 = gamma_ion_neutral_fast(kpar_200, p_lic) / (kpar_200 * p_lic["v_Atot"])
+        g_gs_4 = gamma_ion_neutral_fast(kpar_4, p_lic) / (kpar_4 * p_lic["v_Atot"])
+        g_gs_200 = gamma_ion_neutral_fast(kpar_200, p_lic) / (kpar_200 * p_lic["v_Atot"])
+        print(f"  {L_pc:5.1f} {M_A:4.1f} {1.0/kc_in/AU_CM:11.0f} {rg4/AU_CM:8.1f} {g_fast_rat:15.1f} {g_gs_4:16.4f} {g_gs_200:18.4f}")
+        assert (1.0 / kc_in) > 5.0 * rg4 and g_fast_rat > 5.0 and g_gs_4 < 0.25
 
-        print(f"  {L_pc:5.1f} {M_A:4.1f} {1.0/kc_in/AU_CM:11.0f} {rg4/AU_CM:9.1f} {g_fast_rat:15.1f} {g_alf_4:18.4f} {g_alf_200:20.4f}")
-        assert (1.0 / kc_in) > 5.0 * rg4    # Fast modes destroyed well above r_g(4 TV)
-        assert g_fast_rat > 5.0
-        assert g_alf_4 < 0.25               # Anisotropic Alfvénic bends survive at 4 TV!
-
-    # Also verify WIM perpendicular Braginskii viscosity suppression (Omega_p0 * tau_i)^2:
     mag_param_wim = p_wim10["Omega_p0"] * p_wim10["tau_i"]
     print(f"  WIM magnetization parameter Omega_p0 * tau_i = {mag_param_wim:.2e} => perp viscosity suppressed by {(mag_param_wim**2):.2e}x")
     print(f"  Halo thermal proton gyroscale r_cp = {p_halo05['r_cp']/AU_CM:.2e} AU << r_g(200 GV) = {r_g_cm(200.0, p_halo05['B'])/AU_CM:.1f} AU")
-    assert mag_param_wim > 1.0e5
+    assert mag_param_wim > 1.0e5 and g_bend_4T_omAtot > 0.35
 
     # ==================================================================================
-    # CHECK 5: STREAMING INSTABILITY, GS95 ALFVÉNIC BOUND & INTERMITTENT CURVATURE BENDS
+    # CHECK 5A: STANDALONE SELF-CONFINEMENT & GS95 ALFVENIC BOUND
     # ==================================================================================
-    print("\n[CHECK 5] Self-Confinement (Streaming Instability), GS95 Alfvénic Bound & Curvature Scattering")
-    H_CR = 5.0e3 * PC_CM  # Galactic halo height L_H = 5 kpc (Weinrich et al. 2020, arXiv:2004.00441)
-    pref_si = (np.pi / 4.0) * (1.7 / 2.7)  # Kulsrud & Pearce (1969) for dN/dE ~ E^-2.7
-
-    for label, p_si in [
-        ("Halo (L=100pc, MA=0.5, FG04+NLLD)", p_halo05),
-        ("Halo (pure NLLD, MA=0)", plasma_params("HaloN", 1.0e6, 0.002, B_uG=2.0, L_pc=100.0, M_A=0.0)),
-        ("WIM  (pure NLLD, MA=0)", plasma_params("WIMN", 7500.0, 0.1, beta=0.16, L_pc=10.0, M_A=0.0)),
+    print("\n[CHECK 5A] Standalone Self-Confinement (Streaming Instability) & GS95 Alfvenic Bound")
+    H_CR = 5.0e3 * PC_CM
+    D_obs_4T = 2.0e29 * ((4000.0 / 200.0) ** 0.4)
+    for label, B_uG, n_i, T, L_pc, ma_fg in [
+        ("Halo (L=100pc, MA_fg=0.5, FG04+NLLD)", 2.0, 0.002, 1.0e6, 100.0, 0.5),
+        ("Halo (pure NLLD, MA_fg=0)",            2.0, 0.002, 1.0e6, 100.0, 0.0),
+        ("WIM  (pure NLLD, MA_fg=0)",            p_wim10["B_uG"], 0.1, 7500.0, 10.0, 0.0),
     ]:
-        R_si = np.array([10.0, 50.0, 200.0, 300.0, 1000.0, 4000.0, 10000.0])
-        D_si = np.zeros_like(R_si)
-        for i, R_GV in enumerate(R_si):
-            rg = r_g_cm(R_GV, p_si["B"])
-            n_cr = 9.8e-14 * ((R_GV / 100.0) ** (-1.7))  # AMS-02 proton spectrum
-            a_cr = pref_si * p_si["Omega_p0"] * (n_cr / p_si["n_i"])
-            b_nl = (1.0 / (3.0 * np.sqrt(2.0 * np.pi))) * p_si["v_thi"] * C_LIGHT
-            c_fg = (p_si["v_Ai"] / np.sqrt(rg * p_si["L"])) * (p_si["M_A"] ** 2)
-            A_q = a_cr / (H_CR * p_si["v_Ai"])
-            B_q = -(a_cr + c_fg)
-            C_q = -b_nl
-            D_si[i] = (-B_q + np.sqrt(B_q ** 2 - 4.0 * A_q * C_q)) / (2.0 * A_q)
-        d_si = np.log(D_si[4] / D_si[2]) / np.log(R_si[4] / R_si[2])
-        D_obs_4T = 2.0e29 * ((4000.0 / 200.0) ** 0.4)
-        print(f"  {label:<35}: D_SI(200GV)={D_si[2]:.2e}, D_SI(4TV)={D_si[5]:.2e} "
-              f"({D_si[5]/D_obs_4T:.1f}x D_obs), delta_SI[0.2-1TV]={d_si:+.3f}")
-        assert d_si > 0.65              # Steep self-confinement slope (>0.65), incompatible with B/C above 300 GV
-        assert D_si[5] > 3.0 * D_obs_4T # Self-confinement fails at 4 TV even with zero turbulent damping!
+        R_si = np.array([200.0, 1000.0, 4000.0])
+        D_si = D_SI_model(R_si, ma_fg=ma_fg, B_uG=B_uG, n_i=n_i, T=T, L_pc=L_pc)
+        d_si = np.log(D_si[1] / D_si[0]) / np.log(R_si[1] / R_si[0])
+        print(f"  {label:<38}: D_SI(200GV)={D_si[0]:.2e}, D_SI(4TV)={D_si[2]:.2e} ({D_si[2]/D_obs_4T:.1f}x D_obs), delta[0.2-1T]={d_si:+.3f}")
+        assert d_si > 0.65 and D_si[2] > 3.0 * D_obs_4T
 
-    # Goldreich-Sridhar anisotropic Alfvénic cascade lower bound
     for label, B_uG, L_pc, M_A in [("Halo (2uG, 100pc, MA=0.5)", 2.0, 100.0, 0.5),
                                    ("WIM  (5.7uG, 10pc, MA=0.5)", 5.7, 10.0, 0.5)]:
         B = B_uG * 1.0e-6
         L = L_pc * PC_CM
         rg4 = r_g_cm(4000.0, B)
         D_alf_4T = (np.pi / 3.0) * C_LIGHT * L * (M_A ** (-28.0 / 3.0)) * ((L / rg4) ** 1.5)
-        print(f"  GS95 Alfvénic lower bound {label} at 4 TV: D_par >= {D_alf_4T:.2e} cm^2/s")
+        print(f"  GS95 Alfvenic lower bound {label} at 4 TV: D_par >= {D_alf_4T:.2e} cm^2/s")
         assert D_alf_4T > 1.0e38
 
-    # Intermittent sharp field-line curvature scattering (Lemoine 2023: P(kappa) ~ kappa^-2.5 => lambda = C_k r_g^0.3 l_c^0.7)
-    B_h = 2.0e-6
-    lc_h = 100.0 * PC_CM
-    Ck_fit = 3.5  # O(1) dimensionless coefficient
-    D_curv_200 = (C_LIGHT / 3.0) * Ck_fit * (r_g_cm(200.0, B_h) ** 0.3) * (lc_h ** 0.7)
-    D_curv_4T = (C_LIGHT / 3.0) * Ck_fit * (r_g_cm(4000.0, B_h) ** 0.3) * (lc_h ** 0.7)
-    D_curv_100T = (C_LIGHT / 3.0) * Ck_fit * (r_g_cm(1.0e5, B_h) ** 0.3) * (lc_h ** 0.7)
-    lam_curv_4T_loc = Ck_fit * (r_g_cm(4000.0, 3.0e-6) ** 0.3) * ((30.0 * PC_CM) ** 0.7) / PC_CM
-    # Diffusive dipole anisotropy estimate A_1 = (lambda_par / L_CR) * cos(psi_B), L_CR ~ 5 kpc
-    A1_4T_est = lam_curv_4T_loc / 5000.0
-    print(f"  Curvature scattering (Lemoine 2023, delta=0.30, Halo l_c=100pc, C_k={Ck_fit}):")
-    print(f"    D(200GV)={D_curv_200:.2e}, D(4TV)={D_curv_4T:.2e}, D(100TV)={D_curv_100T:.2e} cm^2/s")
-    print(f"    Local (B=3uG, l_c=30pc): lam(4TV)={lam_curv_4T_loc:.2f} pc => A_1(4TV, L_CR=5kpc) ~ {A1_4T_est:.2e}")
-    assert 1.0e29 <= D_curv_200 <= 3.0e29
-    assert 3.5e29 <= D_curv_4T <= 1.2e30
+    # ==================================================================================
+    # CHECK 5B: SYMMETRIC HYBRID CONFRONTATION AGAINST DAMPE B/C & B/O AND ANISOTROPY
+    # ==================================================================================
+    print("\n[CHECK 5B] Symmetric Apples-to-Apples Hybrid Confrontation vs DAMPE B/C & B/O (26 GV - 12 TV) & Anisotropy")
+    mp_gev = 0.938272
+    E_k = DAMPE_TABLE1[:, 0]
+    beta_nuc = np.sqrt(E_k ** 2 + 2.0 * mp_gev * E_k) / (E_k + mp_gev)
+    R_eff = np.sqrt(2.0 * (10.7 / 5.0)) * np.sqrt(E_k ** 2 + 2.0 * mp_gev * E_k)
+    bc_val = DAMPE_TABLE1[:, 3]
+    bc_err = np.hypot(DAMPE_TABLE1[:, 4], DAMPE_TABLE1[:, 5])
+    bo_val = DAMPE_TABLE1[:, 6]
+    bo_err = np.hypot(DAMPE_TABLE1[:, 7], DAMPE_TABLE1[:, 8])
+    MU_GAS = 2.4e-3  # g cm^-2 disk surface density
+    X_B = 9.9        # g cm^-2 inelastic destruction grammage of Boron
 
-    # Hybrid check: self-confinement + Halo fast modes vs + Curvature bends across 0.2-100 TV
-    R_hyb = np.array([200.0, 1000.0, 2000.0, 4000.0, 10000.0, 100000.0])
-    D_fast_h10 = halo_res_map["Halo b=3.47 L=100pc MA=1.0 weak"]["D4T"]  # ~1.25e30 (constant within 0.7%)
-    D_curv_hyb = (C_LIGHT / 3.0) * 5.0 * (r_g_cm(R_hyb, B_h) ** 0.3) * (lc_h ** 0.7)
-    for h_label, ma_fg in [("Halo NLLD (MA_fg=0)", 0.0), ("Halo NLLD+FG (MA_fg=0.1)", 0.1)]:
-        p_h = plasma_params("H", 1.0e6, 0.002, B_uG=2.0, L_pc=100.0, M_A=ma_fg)
-        D_si_hyb = np.zeros_like(R_hyb)
-        for i, R_GV in enumerate(R_hyb):
-            rg = r_g_cm(R_GV, p_h["B"])
-            n_cr = 9.8e-14 * ((R_GV / 100.0) ** (-1.7))
-            a_cr = pref_si * p_h["Omega_p0"] * (n_cr / p_h["n_i"])
-            b_nl = (1.0 / (3.0 * np.sqrt(2.0 * np.pi))) * p_h["v_thi"] * C_LIGHT
-            c_fg = (p_h["v_Ai"] / np.sqrt(rg * p_h["L"])) * (p_h["M_A"] ** 2)
-            A_q = a_cr / (H_CR * p_h["v_Ai"])
-            B_q = -(a_cr + c_fg)
-            C_q = -b_nl
-            D_si_hyb[i] = (-B_q + np.sqrt(B_q ** 2 - 4.0 * A_q * C_q)) / (2.0 * A_q)
-        D_hyb_fast = 1.0 / (1.0 / D_si_hyb + 1.0 / D_fast_h10)
-        D_hyb_curv = 1.0 / (1.0 / D_si_hyb + 1.0 / D_curv_hyb)
-        def sl(D_arr, i1, i2):
-            return np.log(D_arr[i2] / D_arr[i1]) / np.log(R_hyb[i2] / R_hyb[i1])
-        df_02_1, df_2_10, df_10_100 = sl(D_hyb_fast, 0, 1), sl(D_hyb_fast, 2, 4), sl(D_hyb_fast, 4, 5)
-        dc_02_1, dc_2_10, dc_10_100 = sl(D_hyb_curv, 0, 1), sl(D_hyb_curv, 2, 4), sl(D_hyb_curv, 4, 5)
-        print(f"  Hybrid {h_label} + Halo fast(MA=1): D(200GV)={D_hyb_fast[0]:.2e}, D(4TV)={D_hyb_fast[3]:.2e}, "
-              f"d[0.2-1T]={df_02_1:+.3f}, d[2-10T]={df_2_10:+.3f}, d[10-100T]={df_10_100:+.3f}")
-        print(f"  Hybrid {h_label} + Curv(C_k=5)    : D(200GV)={D_hyb_curv[0]:.2e}, D(4TV)={D_hyb_curv[3]:.2e}, "
-              f"d[0.2-1T]={dc_02_1:+.3f}, d[2-10T]={dc_2_10:+.3f}, d[10-100T]={dc_10_100:+.3f}")
-        assert df_10_100 < 0.10
-        assert 0.28 <= dc_10_100 <= 0.36 and dc_10_100 < dc_02_1
+    # Full 2D-NLT D_fast(R) curves across 20 GV - 100 TV for Halo & WIM-BGK
+    R_dense_nlt = np.geomspace(20.0, 1.0e5, 20)
+    D_h100_w_arr = eval_fast_nlt(p_halo10, thetas, w_th, w_vl_halo, mode="bgk", cascade="weak", R_grid=R_dense_nlt)["Dpars"]
+    D_h50_w_arr = eval_fast_nlt(p_halo50, thetas, w_th, w_vl_halo, mode="bgk", cascade="weak", R_grid=R_dense_nlt)["Dpars"]
+    D_h100_k_arr = eval_fast_nlt(p_halo10, thetas, w_th, w_vl_halo, mode="bgk", cascade="kolm", R_grid=R_dense_nlt)["Dpars"]
+    p_wim50 = plasma_params("WIM50", T=7500.0, n_i=0.1, beta=0.16, L_pc=50.0, M_A=0.5)
+    D_w10_bgk_arr = eval_fast_nlt(p_wim10, thetas, w_th, w_vl_wim, mode="bgk", cascade="weak", R_grid=R_dense_nlt, bgk_cache=bgk_cache_wim)["Dpars"]
+    D_w50_bgk_arr = eval_fast_nlt(p_wim50, thetas, w_th, w_vl_wim, mode="bgk", cascade="weak", R_grid=R_dense_nlt, bgk_cache=bgk_cache_wim)["Dpars"]
+
+    interp_log = lambda arr: (lambda R, cs=interpolate.CubicSpline(np.log(R_dense_nlt), np.log(arr)): np.exp(cs(np.log(R))))
+    D_h100_w_fn = interp_log(D_h100_w_arr)
+    D_h50_w_fn = interp_log(D_h50_w_arr)
+    D_h100_k_fn = interp_log(D_h100_k_arr)
+    D_w10_bgk_fn = interp_log(D_w10_bgk_arr)
+    D_w50_bgk_fn = interp_log(D_w50_bgk_arr)
+
+    def D_bpl(R, D200, Rb, d1, d2, sh):
+        f = ((R / 200.0) ** d1) * ((1.0 + (R / Rb) ** ((d1 - d2) / sh)) ** (-sh))
+        f0 = (1.0 + (200.0 / Rb) ** ((d1 - d2) / sh)) ** (-sh)
+        return D200 * f / f0
+
+    def eval_hybrid_row(label, D_fn, D_si_fn=None, D_ext_fn=None):
+        Dm = D_fn(R_eff)
+        Xm = MU_GAS * (beta_nuc * C_LIGHT) * H_CR / (2.0 * Dm)
+        f_raw = Xm / (1.0 + Xm / X_B)
+        A_bc = np.sum(bc_val * f_raw / (bc_err ** 2)) / np.sum((f_raw / bc_err) ** 2)
+        chi2_bc = np.sum(((bc_val - A_bc * f_raw) / bc_err) ** 2)
+        A_bo = np.sum(bo_val * f_raw / (bo_err ** 2)) / np.sum((f_raw / bo_err) ** 2)
+        chi2_bo = np.sum(((bo_val - A_bo * f_raw) / bo_err) ** 2)
+
+        R_pts = np.array([30.0, 200.0, 1000.0, 2000.0, 4000.0, 10000.0, 100000.0])
+        Dp = D_fn(R_pts)
+        sl = lambda i, j: np.log(Dp[j] / Dp[i]) / np.log(R_pts[j] / R_pts[i])
+
+        # Crossover rigidity R_x where D_SI(R_x) = D_ext(R_x), and max-curvature R_b in [30, 5000] GV
+        Rd = np.geomspace(25.0, 5000.0, 400)
+        d2 = np.gradient(np.gradient(np.log(D_fn(Rd)), np.log(Rd)), np.log(Rd))
+        Rb = Rd[int(np.argmin(d2))]
+        Rx_str = "   ---"
+        if D_si_fn is not None and D_ext_fn is not None:
+            R_scan = np.geomspace(10.0, 5.0e4, 600)
+            diff_x = np.log(D_si_fn(R_scan) / D_ext_fn(R_scan))
+            cross = np.where(np.diff(np.sign(diff_x)) != 0)[0]
+            if len(cross) > 0:
+                j = cross[0]
+                frac = -diff_x[j] / (diff_x[j + 1] - diff_x[j])
+                Rx = np.exp(np.log(R_scan[j]) + frac * np.log(R_scan[j + 1] / R_scan[j]))
+                Rx_str = f"{Rx:6.0f}"
+        A1_10 = 3.0 * Dp[5] / (C_LIGHT * H_CR)
+        A1_100 = 3.0 * Dp[6] / (C_LIGHT * H_CR)
+        print(f"  {label:<39} | {chi2_bc:5.1f} {chi2_bo:5.1f} {A_bc:.3f} | {Rx_str} {Rb:5.0f} | "
+              f"{sl(0,1):+5.2f} {sl(1,2):+5.2f} {sl(3,5):+5.2f} {sl(5,6):+5.2f} | {Dp[1]:.2e} {A1_10:.1e} {A1_100:.1e}")
+        return dict(chi2_bc=chi2_bc, chi2_bo=chi2_bo, A_bc=A_bc, Rb=Rb, D200=Dp[1],
+                    d_low=sl(0, 1), d_02_1=sl(1, 2), d_2_10=sl(3, 5), d_10_100=sl(5, 6),
+                    A1_10=A1_10, A1_100=A1_100)
+
+    print(f"  {'Model (13 DAMPE bins, 26 GV - 12 TV)':<39} | {'c2BC':>5} {'c2BO':>5} {'A_BC':>5} | {'Rx(GV)':>6} {'Rb':>5} | "
+          f"{'30-.2':>5} {'.2-1T':>5} {'2-10T':>5} {'10-100':>6} | {'D(200GV)':>8} {'A1(10T)':>7} {'A1(100)':>7}")
+    # Benchmarks & standalone
+    eval_hybrid_row("Bench: DAMPE GALPROP BPL (0.48->0.20)", lambda R: D_bpl(R, 1.9e29, 200.0, 0.477, 0.20, 0.05))
+    eval_hybrid_row("Bench: Genolini19 BIG BPL (0.48->0.30)", lambda R: D_bpl(R, 1.9e29, 247.0, 0.48, 0.30, 0.04))
+    eval_hybrid_row("Bench: Single PL Kolmogorov (d=0.333)", lambda R: 1.9e29 * ((R / 200.0) ** (1.0 / 3.0)))
+    r_p_si = eval_hybrid_row("Pure SI Halo (MA_fg=0)", lambda R: D_SI_model(R, 0.0))
+    r_p_hf = eval_hybrid_row("Pure Halo Fast (weak, L=100, MA=1)", D_h100_w_fn)
+    r_p_cv = eval_hybrid_row("Pure Curv-Lem (C=3.5, lc=100, d=0.30)", lambda R: (C_LIGHT / 3.0) * 3.5 * (r_g_cm(R, 2.0e-6) ** 0.3) * ((100.0 * PC_CM) ** 0.7))
+    assert r_p_si["chi2_bc"] > 150.0 and r_p_hf["chi2_bc"] > 300.0
+
+    # Symmetric hybrid grid over identical M_A^FG in {0.0, 0.10, 0.15, 0.20, 0.50}
+    hyb_res = {}
+    for ma in [0.0, 0.10, 0.15, 0.20, 0.50]:
+        dsi = lambda R, m=ma: D_SI_model(R, ma_fg=m)
+        dcurv_lem5 = lambda R: (C_LIGHT / 3.0) * 5.0 * (r_g_cm(R, 2.0e-6) ** 0.3) * ((100.0 * PC_CM) ** 0.7)
+        dcurv_lem10 = lambda R: (C_LIGHT / 3.0) * 10.0 * (r_g_cm(R, 2.0e-6) ** 0.3) * ((100.0 * PC_CM) ** 0.7)
+        dcurv_k25 = lambda R: np.full_like(R, 0.07 * C_LIGHT * 100.0 * PC_CM, dtype=float)
+        hyb_res[(ma, "fast100")] = eval_hybrid_row(f"SI(MA={ma:.2f}) + HaloFast(weak,L=100)", lambda R, f=dsi: 1.0 / (1.0 / f(R) + 1.0 / D_h100_w_fn(R)), dsi, D_h100_w_fn)
+        hyb_res[(ma, "fast50")] = eval_hybrid_row(f"SI(MA={ma:.2f}) + HaloFast(weak,L=50)", lambda R, f=dsi: 1.0 / (1.0 / f(R) + 1.0 / D_h50_w_fn(R)), dsi, D_h50_w_fn)
+        hyb_res[(ma, "fastK100")] = eval_hybrid_row(f"SI(MA={ma:.2f}) + HaloFast(kolm,L=100)", lambda R, f=dsi: 1.0 / (1.0 / f(R) + 1.0 / D_h100_k_fn(R)), dsi, D_h100_k_fn)
+        hyb_res[(ma, "wim50")] = eval_hybrid_row(f"2ph SI(MA={ma:.2f}) + WIM-BGK(L=50)", lambda R, f=dsi: 1.0 / (1.0 / f(R) + 0.1 / D_w50_bgk_fn(R)), dsi, lambda R: 10.0 * D_w50_bgk_fn(R))
+        hyb_res[(ma, "curvLem5")] = eval_hybrid_row(f"SI(MA={ma:.2f}) + Curv-Lem(C=5,d=0.3)", lambda R, f=dsi: 1.0 / (1.0 / f(R) + 1.0 / dcurv_lem5(R)), dsi, dcurv_lem5)
+        hyb_res[(ma, "curvLem10")] = eval_hybrid_row(f"SI(MA={ma:.2f}) + Curv-Lem(C=10,d=0.3)", lambda R, f=dsi: 1.0 / (1.0 / f(R) + 1.0 / dcurv_lem10(R)), dsi, dcurv_lem10)
+        hyb_res[(ma, "curvK25")] = eval_hybrid_row(f"SI(MA={ma:.2f}) + Curv-K25(0.07cL)", lambda R, f=dsi: 1.0 / (1.0 / f(R) + 1.0 / dcurv_k25(R)), dsi, dcurv_k25)
+    # Also check two-phase WIM-BGK L=10pc sensitivity at MA=0.10 to demonstrate fine-tuning
+    dsi01 = lambda R: D_SI_model(R, ma_fg=0.10)
+    r_w10_01 = eval_hybrid_row("2ph SI(MA=0.10) + WIM-BGK(L=10) [FT]", lambda R: 1.0 / (1.0 / dsi01(R) + 0.1 / D_w10_bgk_fn(R)), dsi01, lambda R: 10.0 * D_w10_bgk_fn(R))
+    # Alternative lower-v_A Halo with identical beta=3.47 (n_i=0.005, T=4e5 K, B=2 uG -> v_A=61.7 km/s; identical D_fast!)
+    dsi_alt = lambda R: D_SI_model(R, ma_fg=0.15, B_uG=2.0, n_i=0.005, T=4.0e5)
+    r_alt_f = eval_hybrid_row("Alt Halo(b=3.47,n=.005) SI+Fast(L=50)", lambda R: 1.0 / (1.0 / dsi_alt(R) + 1.0 / D_h50_w_fn(R)), dsi_alt, D_h50_w_fn)
+    r_alt_c = eval_hybrid_row("Alt Halo(b=3.47,n=.005) SI+Curv(C=5)", lambda R: 1.0 / (1.0 / dsi_alt(R) + 1.0 / ((C_LIGHT / 3.0) * 5.0 * (r_g_cm(R, 2.0e-6) ** 0.3) * ((100.0 * PC_CM) ** 0.7))), dsi_alt, lambda R: (C_LIGHT / 3.0) * 5.0 * (r_g_cm(R, 2.0e-6) ** 0.3) * ((100.0 * PC_CM) ** 0.7))
+
+    # Assert symmetric key findings (Request 1):
+    # 1. Streaming + Halo fast (L=50pc, MA_fg=0.15) fits DAMPE B/C & B/O BETTER than Streaming + Lemoine Curv at same MA_fg!
+    assert hyb_res[(0.15, "fast50")]["chi2_bc"] < 6.0 and hyb_res[(0.15, "fast50")]["chi2_bo"] < 6.0
+    assert hyb_res[(0.15, "fast50")]["chi2_bc"] < hyb_res[(0.15, "curvLem5")]["chi2_bc"]
+    assert hyb_res[(0.15, "fast50")]["chi2_bc"] < hyb_res[(0.15, "curvLem10")]["chi2_bc"]
+    assert hyb_res[(0.15, "curvK25")]["chi2_bc"] < 6.5
+    # 2. Both hybrids suffer the same FG04 collapse at MA_fg = 0.50 (R_b < 80 GV)
+    assert hyb_res[(0.50, "fast100")]["Rb"] < 80.0 and hyb_res[(0.50, "curvLem5")]["Rb"] < 80.0
+    # 3. Two-phase WIM-BGK shows extreme fine-tuning between L=50pc and L=10pc
+    assert hyb_res[(0.10, "wim50")]["chi2_bc"] < 10.0 and r_w10_01["chi2_bc"] > 150.0
+    assert r_alt_f["chi2_bc"] < 15.0 and r_alt_f["chi2_bc"] < r_alt_c["chi2_bc"]
+
+    # ==================================================================================
+    # CHECK 5C: CONDITIONAL CURVATURE-SCATTERING SENSITIVITY ANALYSIS
+    # ==================================================================================
+    print("\n[CHECK 5C] Conditional Curvature-Scattering Sensitivity Table (Request 2)")
+    print(f"  {'Case':<44} | {'D(200GV)':>9} {'D(4TV)':>9} {'lam4T(pc)':>9} {'A1(4T)':>8} {'A1(10T)':>8} {'delta':>6}")
+    curv_cases = [
+        ("Fiducial Halo (Ck=3.5, lc=100, B=2, MA=1)",  3.5, 100.0, 2.0, 2.05, 1.0, 1.0),
+        ("Low prefactor (Ck=1.0, lc=100, B=2, MA=1)",  1.0, 100.0, 2.0, 2.05, 1.0, 1.0),
+        ("High prefactor(Ck=10., lc=100, B=2, MA=1)", 10.0, 100.0, 2.0, 2.05, 1.0, 1.0),
+        ("Smaller lc    (Ck=3.5, lc=30,  B=2, MA=1)",  3.5,  30.0, 2.0, 2.05, 1.0, 1.0),
+        ("Local params  (Ck=3.5, lc=30,  B=3, MA=1)",  3.5,  30.0, 3.0, 2.05, 1.0, 1.0),
+        ("Sub-Alf Lem3  (Ck=3.5, lc=100, MA=0.5, g=1)",3.5, 100.0, 2.0, 2.05, 0.5, 1.0),
+        ("Sub-Alf YL20  (Ck=3.5, lc=100, MA=0.5,1.67)",3.5, 100.0, 2.0, 2.05, 0.5, 1.67),
+        ("Sub-Alf YL20  (Ck=3.5, lc=100, MA=0.3,1.67)",3.5, 100.0, 2.0, 2.05, 0.3, 1.67),
+        ("Steeper tail  (Ck=3.5, lc=100, ak=2.30)",    3.5, 100.0, 2.0, 2.30, 1.0, 1.0),
+        ("Flatter tail  (Ck=3.5, lc=100, ak=1.80)",    3.5, 100.0, 2.0, 1.80, 1.0, 1.0),
+        ("Kempski+25 0.07cL (L=100pc, delta=0)",       0.0, 100.0, 2.0, 0.00, 1.0, 1.0),
+    ]
+    D200_curv_list = []
+    for lbl, Ck, lc_pc, B_uG, ak, ma_eff, gamma_ma in curv_cases:
+        if ak == 0.0:
+            D200 = D4 = D10 = 0.07 * C_LIGHT * (lc_pc * PC_CM)
+            delta = 0.0
+        else:
+            delta = 1.0 + (2.0 / 3.0) * (1.0 - ak)
+            ma_fac = (ma_eff ** gamma_ma) ** (1.0 - ak)
+            D_c = lambda R: (C_LIGHT / 3.0) * Ck * ma_fac * (r_g_cm(R, B_uG * 1.0e-6) ** delta) * ((lc_pc * PC_CM) ** (1.0 - delta))
+            D200, D4, D10 = D_c(200.0), D_c(4000.0), D_c(10000.0)
+        D200_curv_list.append(D200)
+        lam4_pc = 3.0 * D4 / C_LIGHT / PC_CM
+        A1_4 = lam4_pc / 5000.0
+        A1_10 = (3.0 * D10 / C_LIGHT / PC_CM) / 5000.0
+        print(f"  {lbl:<44} | {D200:9.2e} {D4:9.2e} {lam4_pc:9.2f} {A1_4:8.2e} {A1_10:8.2e} {delta:+6.3f}")
+    assert max(D200_curv_list) / min(D200_curv_list) > 50.0  # >1.7 decades sensitivity to unconstrained parameters
 
     elapsed = time.time() - t0
-    print("\n" + "=" * 100)
+    print("\n" + "=" * 104)
     print(f"ALL ASSERTIONS PASSED WITH ZERO WARNINGS in {elapsed:.2f} s.")
-    print("=" * 100)
+    print("=" * 104)
 
 
 if __name__ == "__main__":

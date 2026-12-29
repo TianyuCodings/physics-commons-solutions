@@ -1,19 +1,22 @@
-============================================================================================
+================================================================================================
 PART 1: DIRECT 10-KYR AUDIT OF MEHTA, REGAN & PROLE (2026) RAW COSMOLOGICAL CATALOGS
-============================================================================================
+================================================================================================
 
 --- 1A. Unpublished z=21.2 Super-Eddington Demographics vs Reference Efficiency eps_0 ---
   [L15_BHFB] N_BH=812, active=135 | SE-step gas: T_med=159.5 K, V_med=5.74 km/s, M_med=5.87, f_atomic(3.5-10kK)=0.00%, f_hot(>10kK)=0.00%
+    -> Top grower BH 393972273 (66.8->13993.8 Msun): SE-step T_med=181.6 K, V_med=7.99 km/s
+    -> Top grower BH 376381866 (43.3->2628.5 Msun): SE-step T_med=206.3 K, V_med=7.94 km/s
     eps0=0.057: f_SE= 9.73% ( 79; DC= 79, SN=0) | t_SE med/p90=0.295/1.565 Myr | duty_pop=4.36e-04 (cond_med=1.46e-02) | f_SE_mass=99.18%
     eps0=0.100: f_SE=10.10% ( 82; DC= 82, SN=0) | t_SE med/p90=0.396/1.896 Myr | duty_pop=6.00e-04 (cond_med=1.98e-02) | f_SE_mass=99.48%
-    -> R0 exactness: max_rel_err=1.78e-08 | dbl=6 (0.74%), >=1e3=2, >=1e4=1, M_max=13993.8 Msun, dM_tot=17345.0 Msun
+    -> R0 round-trip: max_rel_err=1.78e-08 (doublers: 1.78e-08) | dbl=6 (0.74%), >=1e3=2, >=1e4=1, M_max=13993.8 Msun, dM_tot=17345.0 Msun
     -> Seed-mass bins (eps0=0.10): [0-20): 0/519 (0.0%, dbl=0) | [20-40): 0/0 (0.0%, dbl=0) | [40-100): 70/240 (29.2%, dbl=6) | [100-140): 11/50 (22.0%, dbl=0) | [260-400): 1/3 (33.3%, dbl=0)
     eps0=0.321: f_SE=12.44% (101; DC=101, SN=0) | t_SE med/p90=0.487/2.634 Myr | duty_pop=9.27e-04 (cond_med=1.93e-02) | f_SE_mass=99.83%
     eps0=0.420: f_SE=12.68% (103; DC=103, SN=0) | t_SE med/p90=0.507/2.951 Myr | duty_pop=9.99e-04 (cond_med=2.01e-02) | f_SE_mass=99.88%
   [L15] N_BH=1453, active=182 | SE-step gas: T_med=160.6 K, V_med=6.08 km/s, M_med=5.84, f_atomic(3.5-10kK)=1.62%, f_hot(>10kK)=0.00%
+    -> Warm SE BH 567958842: 137/8438 steps (1.62%), T_med=9895.7 K, Z_abs=8.02e-05
     eps0=0.057: f_SE= 7.09% (103; DC=102, SN=1) | t_SE med/p90=0.427/1.589 Myr | duty_pop=3.61e-04 (cond_med=1.42e-02) | f_SE_mass=99.40%
     eps0=0.100: f_SE= 7.50% (109; DC=108, SN=1) | t_SE med/p90=0.457/1.761 Myr | duty_pop=4.32e-04 (cond_med=1.53e-02) | f_SE_mass=99.57%
-    -> R0 exactness: max_rel_err=6.76e-02 | dbl=25 (1.72%), >=1e3=13, >=1e4=5, M_max=17553.9 Msun, dM_tot=109769.4 Msun
+    -> R0 round-trip: max_rel_err=6.76e-02 (doublers: 9.02e-09) | dbl=25 (1.72%), >=1e3=13, >=1e4=5, M_max=17553.9 Msun, dM_tot=109769.4 Msun
     -> Seed-mass bins (eps0=0.10): [0-20): 1/974 (0.1%, dbl=0) | [20-40): 0/0 (0.0%, dbl=0) | [40-100): 81/400 (20.2%, dbl=21) | [100-140): 26/73 (35.6%, dbl=4) | [260-400): 1/6 (16.7%, dbl=0)
     eps0=0.321: f_SE= 8.47% (123; DC=122, SN=1) | t_SE med/p90=0.539/2.010 Myr | duty_pop=5.72e-04 (cond_med=1.76e-02) | f_SE_mass=99.78%
     eps0=0.420: f_SE= 8.53% (124; DC=122, SN=2) | t_SE med/p90=0.585/2.093 Myr | duty_pop=6.09e-04 (cond_med=1.97e-02) | f_SE_mass=99.82%
@@ -42,65 +45,124 @@ PART 1: DIRECT 10-KYR AUDIT OF MEHTA, REGAN & PROLE (2026) RAW COSMOLOGICAL CATA
     [L15_BHFB] 6 doublers: act_cold blow-up <= t_cold: A_pk=4/6, A_p90=0/6 | pre-hot span: A_pk=5/6, A_p90=0/6 | >=1e4 BHs failing even at A_pk: 0/1
     [L15] 25 doublers: act_cold blow-up <= t_cold: A_pk=1/25, A_p90=0/25 | pre-hot span: A_pk=18/25, A_p90=15/25 | >=1e4 BHs failing even at A_pk: 3/5
 
---- 1C. Causal-Hold Moving-BH RHD Feedback Ladder (R0-R6) & 6-Axis Sensitivity Matrix ---
+--- 1C-i. Causal-Hold Moving-BH RHD Feedback Ladder (R0-R6) & 6-Axis Sensitivity Matrix ---
   [L15_BHFB] (eps0=0.10):
-    R0_raw_p0                : f_SE=10.10% ( 82) | dbl= 6 | >=1e3= 2 | M_max= 13993.8 | dM_tot= 17345.0 Msun
-    R1_ADIOS_p0.5            : f_SE=10.10% ( 82) | dbl= 0 | >=1e3= 0 | M_max=   292.2 | dM_tot=   236.1 Msun
-    R2a_photo_moving_p0      : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=     0.5 Msun
-    R2b_photo_moving_p0.5    : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=     0.5 Msun
-    R2c_Inayoshi16_nM5e9     : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=     0.5 Msun
-    R2d_photo_static_cold    : f_SE= 0.49% (  4) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=     4.7 Msun
-    R2e_naive_no_jump_p0.5   : f_SE= 0.37% (  3) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=     4.4 Msun
-    R3_photo_shellkick_p0.5  : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=     0.5 Msun
-    R4_dust_Zcrit_p0.5       : f_SE= 9.73% ( 79) | dbl= 0 | >=1e3= 0 | M_max=   292.2 | dM_tot=   228.2 Msun
-    R5_photo_LyA_p0.5        : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=     0.5 Msun
-    S1_TII_10kK_p0.5         : f_SE= 0.37% (  3) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    10.8 Msun
-    S2_Tfloor_300K_p0.5      : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=     0.5 Msun
-    S3_Tfloor_1000K_p0.5     : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=     0.6 Msun
-    S4_vort5x_p0.5           : f_SE= 0.25% (  2) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=     3.7 Msun
-    S5a_shadow30_p0          : f_SE= 9.11% ( 74) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=   215.7 Msun
-    S5b_shadow30_p0.5        : f_SE= 9.11% ( 74) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=   105.0 Msun
-    R6a_HII_delay_2Myr_p0    : f_SE= 5.54% ( 45) | dbl= 2 | >=1e3= 0 | M_max=   291.6 | dM_tot=   445.3 Msun
-    R6b_HII_delay_5Myr_p0    : f_SE= 2.71% ( 22) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=   242.7 Msun
-    R6c_HII_delay_10Myr_p0   : f_SE= 0.74% (  6) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    48.3 Msun
+    R0_raw_p0                : f_SE=10.10% ( 82) | dbl= 6 | >=1e3= 2 | >=1e4=1 | M_max= 13993.8 | dM_tot= 17345.0 Msun
+    R1_ADIOS_p0.5            : f_SE=10.10% ( 82) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   292.2 | dM_tot=   236.1 Msun
+    R2a_photo_moving_p0      : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.5 Msun
+    R2b_photo_moving_p0.5    : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.5 Msun
+    R2c1_Inayoshi16_nM1e9    : f_SE= 0.25% (  2) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     2.6 Msun
+    R2c2_static_nM5e9        : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.5 Msun
+    R2d_photo_static_cold    : f_SE= 0.49% (  4) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     4.7 Msun
+    R2e_naive_no_jump_p0.5   : f_SE= 0.37% (  3) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     4.4 Msun
+    R3_photo_shellkick_p0.5  : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.5 Msun
+    R4_dust_Zcrit_p0.5       : f_SE= 9.73% ( 79) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   292.2 | dM_tot=   228.2 Msun
+    R5_photo_LyA_p0.5        : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.5 Msun
+    S1_TII_10kK_p0.5         : f_SE= 0.37% (  3) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    10.8 Msun
+    S2_Tfloor_300K_p0.5      : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.5 Msun
+    S3_Tfloor_1000K_p0.5     : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.6 Msun
+    S4_vort5x_p0.5           : f_SE= 0.25% (  2) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     3.7 Msun
+    S5a_shadow30_p0          : f_SE= 9.11% ( 74) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   215.7 Msun
+    S5b_shadow30_p0.5        : f_SE= 9.11% ( 74) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   105.0 Msun
+    R6a_HII_delay_2Myr_p0    : f_SE= 5.54% ( 45) | dbl= 2 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   445.3 Msun
+    R6b_HII_delay_5Myr_p0    : f_SE= 2.71% ( 22) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   242.7 Msun
+    R6c_HII_delay_10Myr_p0   : f_SE= 0.74% (  6) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    48.3 Msun
   [L15] (eps0=0.10):
-    R0_raw_p0                : f_SE= 7.50% (109) | dbl=25 | >=1e3=13 | M_max= 17553.9 | dM_tot=109769.4 Msun
-    R1_ADIOS_p0.5            : f_SE= 7.36% (107) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=   480.0 Msun
-    R2a_photo_moving_p0      : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    28.9 Msun
-    R2b_photo_moving_p0.5    : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    23.3 Msun
-    R2c_Inayoshi16_nM5e9     : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    24.8 Msun
-    R2d_photo_static_cold    : f_SE= 0.28% (  4) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    31.9 Msun
-    R2e_naive_no_jump_p0.5   : f_SE= 0.76% ( 11) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    38.5 Msun
-    R3_photo_shellkick_p0.5  : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    23.8 Msun
-    R4_dust_Zcrit_p0.5       : f_SE= 7.23% (105) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=   456.9 Msun
-    R5_photo_LyA_p0.5        : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    23.1 Msun
-    S1_TII_10kK_p0.5         : f_SE= 0.21% (  3) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    46.8 Msun
-    S2_Tfloor_300K_p0.5      : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    23.3 Msun
-    S3_Tfloor_1000K_p0.5     : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    23.6 Msun
-    S4_vort5x_p0.5           : f_SE= 0.21% (  3) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    29.6 Msun
-    S5a_shadow30_p0          : f_SE= 6.19% ( 90) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=   849.8 Msun
-    S5b_shadow30_p0.5        : f_SE= 5.99% ( 87) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=   245.7 Msun
-    R6a_HII_delay_2Myr_p0    : f_SE= 3.79% ( 55) | dbl= 8 | >=1e3= 4 | M_max= 17553.9 | dM_tot= 48677.3 Msun
-    R6b_HII_delay_5Myr_p0    : f_SE= 0.89% ( 13) | dbl= 2 | >=1e3= 0 | M_max=   877.2 | dM_tot=  1162.3 Msun
-    R6c_HII_delay_10Myr_p0   : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | dM_tot=    21.4 Msun
+    R0_raw_p0                : f_SE= 7.50% (109) | dbl=25 | >=1e3=13 | >=1e4=5 | M_max= 17553.9 | dM_tot=109769.4 Msun
+    R1_ADIOS_p0.5            : f_SE= 7.36% (107) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   480.0 Msun
+    R2a_photo_moving_p0      : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    28.9 Msun
+    R2b_photo_moving_p0.5    : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    23.3 Msun
+    R2c1_Inayoshi16_nM1e9    : f_SE= 0.21% (  3) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    27.9 Msun
+    R2c2_static_nM5e9        : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    24.8 Msun
+    R2d_photo_static_cold    : f_SE= 0.28% (  4) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    31.9 Msun
+    R2e_naive_no_jump_p0.5   : f_SE= 0.76% ( 11) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    38.5 Msun
+    R3_photo_shellkick_p0.5  : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    23.8 Msun
+    R4_dust_Zcrit_p0.5       : f_SE= 7.23% (105) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   456.9 Msun
+    R5_photo_LyA_p0.5        : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    23.1 Msun
+    S1_TII_10kK_p0.5         : f_SE= 0.21% (  3) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    46.8 Msun
+    S2_Tfloor_300K_p0.5      : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    23.3 Msun
+    S3_Tfloor_1000K_p0.5     : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    23.6 Msun
+    S4_vort5x_p0.5           : f_SE= 0.21% (  3) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    29.6 Msun
+    S5a_shadow30_p0          : f_SE= 6.19% ( 90) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   849.8 Msun
+    S5b_shadow30_p0.5        : f_SE= 5.99% ( 87) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   245.7 Msun
+    R6a_HII_delay_2Myr_p0    : f_SE= 3.79% ( 55) | dbl= 8 | >=1e3= 4 | >=1e4=3 | M_max= 17553.9 | dM_tot= 48677.3 Msun
+    R6b_HII_delay_5Myr_p0    : f_SE= 0.89% ( 13) | dbl= 2 | >=1e3= 0 | >=1e4=0 | M_max=   877.2 | dM_tot=  1162.3 Msun
+    R6c_HII_delay_10Myr_p0   : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    21.4 Msun
+
+--- 1C-ii. Progenitor HII Evacuation Delay Threshold Audit (p=0, no BH photoionization) ---
+  [L15_BHFB] delay scan (t_delay in Myr):
+    t_delay= 0.0 Myr: f_SE=10.10% ( 82) | dbl= 6 | >=1e3= 2 | >=1e4=1 | M_max= 13993.8 | dM_tot=  17345.0 Msun
+    t_delay= 1.0 Myr: f_SE= 8.13% ( 66) | dbl= 4 | >=1e3= 1 | >=1e4=0 | M_max=  1947.4 | dM_tot=   2455.2 Msun
+    t_delay= 1.1 Myr: f_SE= 8.00% ( 65) | dbl= 3 | >=1e3= 1 | >=1e4=0 | M_max=  1535.0 | dM_tot=   2032.4 Msun
+    t_delay= 1.2 Myr: f_SE= 7.51% ( 61) | dbl= 2 | >=1e3= 0 | >=1e4=0 | M_max=   293.5 | dM_tot=    596.3 Msun
+    t_delay= 2.0 Myr: f_SE= 5.54% ( 45) | dbl= 2 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    445.3 Msun
+    t_delay= 3.0 Myr: f_SE= 4.06% ( 33) | dbl= 1 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    308.8 Msun
+    t_delay= 3.5 Myr: f_SE= 3.69% ( 30) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    285.1 Msun
+    t_delay= 4.0 Myr: f_SE= 3.20% ( 26) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    267.9 Msun
+    t_delay= 4.2 Myr: f_SE= 3.08% ( 25) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    259.6 Msun
+    t_delay= 4.3 Myr: f_SE= 3.08% ( 25) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    257.9 Msun
+    t_delay= 5.0 Myr: f_SE= 2.71% ( 22) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    242.7 Msun
+    t_delay= 7.0 Myr: f_SE= 1.48% ( 12) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    110.7 Msun
+    t_delay= 8.0 Myr: f_SE= 0.86% (  7) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     55.8 Msun
+    t_delay=10.0 Myr: f_SE= 0.74% (  6) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     48.3 Msun
+  [L15] delay scan (t_delay in Myr):
+    t_delay= 0.0 Myr: f_SE= 7.50% (109) | dbl=25 | >=1e3=13 | >=1e4=5 | M_max= 17553.9 | dM_tot= 109769.4 Msun
+    t_delay= 1.0 Myr: f_SE= 5.92% ( 86) | dbl=14 | >=1e3= 5 | >=1e4=3 | M_max= 17553.9 | dM_tot=  56510.9 Msun
+    t_delay= 1.1 Myr: f_SE= 5.92% ( 86) | dbl=14 | >=1e3= 5 | >=1e4=3 | M_max= 17553.9 | dM_tot=  55801.9 Msun
+    t_delay= 1.2 Myr: f_SE= 5.78% ( 84) | dbl=13 | >=1e3= 5 | >=1e4=3 | M_max= 17553.9 | dM_tot=  55434.3 Msun
+    t_delay= 2.0 Myr: f_SE= 3.79% ( 55) | dbl= 8 | >=1e3= 4 | >=1e4=3 | M_max= 17553.9 | dM_tot=  48677.3 Msun
+      -> Surviving >=1e3 Msun BHs in L15 R6a (2 Myr): 582687875 (43.3->17553.9), 617157526 (81.2->13343.2), 559567244 (54.4->10370.3), 281388095 (108.0->6350.5)
+    t_delay= 3.0 Myr: f_SE= 1.86% ( 27) | dbl= 4 | >=1e3= 3 | >=1e4=1 | M_max= 17553.9 | dM_tot=  24839.0 Msun
+    t_delay= 3.5 Myr: f_SE= 1.38% ( 20) | dbl= 4 | >=1e3= 3 | >=1e4=1 | M_max= 17553.6 | dM_tot=  21130.8 Msun
+    t_delay= 4.0 Myr: f_SE= 1.17% ( 17) | dbl= 4 | >=1e3= 2 | >=1e4=1 | M_max= 13382.5 | dM_tot=  15232.6 Msun
+    t_delay= 4.2 Myr: f_SE= 1.17% ( 17) | dbl= 3 | >=1e3= 1 | >=1e4=0 | M_max=  1037.1 | dM_tot=   1610.9 Msun
+    t_delay= 4.3 Myr: f_SE= 1.10% ( 16) | dbl= 3 | >=1e3= 0 | >=1e4=0 | M_max=   977.4 | dM_tot=   1510.2 Msun
+    t_delay= 5.0 Myr: f_SE= 0.89% ( 13) | dbl= 2 | >=1e3= 0 | >=1e4=0 | M_max=   877.2 | dM_tot=   1162.3 Msun
+    t_delay= 7.0 Myr: f_SE= 0.21% (  3) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     44.0 Msun
+    t_delay= 8.0 Myr: f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     21.5 Msun
+    t_delay=10.0 Myr: f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     21.4 Msun
+
+--- 1C-iii. Anisotropic Equatorial Shadowing Scan f_sh in [0.00, 1.00] (use_photo=True) ---
+  [L15_BHFB]:
+    f_sh=0.00: [p=0] f_SE= 0.00% (  0), dbl= 0, >=1e3= 0, dM=     0.5 | [p=0.5] f_SE= 0.00% (  0), dbl= 0, dM=   0.5 Msun
+    f_sh=0.05: [p=0] f_SE= 3.45% ( 28), dbl= 0, >=1e3= 0, dM=    31.8 | [p=0.5] f_SE= 3.20% ( 26), dbl= 0, dM=  24.6 Msun
+    f_sh=0.10: [p=0] f_SE= 6.53% ( 53), dbl= 0, >=1e3= 0, dM=    65.0 | [p=0.5] f_SE= 5.79% ( 47), dbl= 0, dM=  44.8 Msun
+    f_sh=0.20: [p=0] f_SE= 8.87% ( 72), dbl= 0, >=1e3= 0, dM=   136.3 | [p=0.5] f_SE= 8.74% ( 71), dbl= 0, dM=  77.8 Msun
+    f_sh=0.30: [p=0] f_SE= 9.11% ( 74), dbl= 0, >=1e3= 0, dM=   215.7 | [p=0.5] f_SE= 9.11% ( 74), dbl= 0, dM= 105.0 Msun
+    f_sh=0.40: [p=0] f_SE= 9.36% ( 76), dbl= 0, >=1e3= 0, dM=   306.1 | [p=0.5] f_SE= 9.36% ( 76), dbl= 0, dM= 128.6 Msun
+    f_sh=0.50: [p=0] f_SE= 9.48% ( 77), dbl= 0, >=1e3= 0, dM=   412.3 | [p=0.5] f_SE= 9.48% ( 77), dbl= 0, dM= 149.8 Msun
+    f_sh=0.70: [p=0] f_SE= 9.73% ( 79), dbl= 3, >=1e3= 0, dM=   717.2 | [p=0.5] f_SE= 9.73% ( 79), dbl= 0, dM= 187.4 Msun
+    f_sh=0.90: [p=0] f_SE=10.10% ( 82), dbl= 5, >=1e3= 0, dM=  1817.4 | [p=0.5] f_SE= 9.98% ( 81), dbl= 0, dM= 220.7 Msun
+    f_sh=1.00: [p=0] f_SE=10.10% ( 82), dbl= 6, >=1e3= 2, dM= 17345.0 | [p=0.5] f_SE=10.10% ( 82), dbl= 0, dM= 236.1 Msun
+  [L15]:
+    f_sh=0.00: [p=0] f_SE= 0.07% (  1), dbl= 0, >=1e3= 0, dM=    28.9 | [p=0.5] f_SE= 0.07% (  1), dbl= 0, dM=  23.3 Msun
+    f_sh=0.05: [p=0] f_SE= 4.13% ( 60), dbl= 0, >=1e3= 0, dM=   138.7 | [p=0.5] f_SE= 3.92% ( 57), dbl= 0, dM=  91.3 Msun
+    f_sh=0.10: [p=0] f_SE= 4.89% ( 71), dbl= 0, >=1e3= 0, dM=   258.6 | [p=0.5] f_SE= 4.82% ( 70), dbl= 0, dM= 133.7 Msun
+    f_sh=0.20: [p=0] f_SE= 5.78% ( 84), dbl= 0, >=1e3= 0, dM=   528.3 | [p=0.5] f_SE= 5.64% ( 82), dbl= 0, dM= 196.3 Msun
+    f_sh=0.30: [p=0] f_SE= 6.19% ( 90), dbl= 0, >=1e3= 0, dM=   849.8 | [p=0.5] f_SE= 5.99% ( 87), dbl= 0, dM= 245.7 Msun
+    f_sh=0.40: [p=0] f_SE= 6.68% ( 97), dbl= 0, >=1e3= 0, dM=  1244.4 | [p=0.5] f_SE= 6.47% ( 94), dbl= 0, dM= 288.1 Msun
+    f_sh=0.50: [p=0] f_SE= 6.88% (100), dbl= 2, >=1e3= 0, dM=  1801.8 | [p=0.5] f_SE= 6.81% ( 99), dbl= 0, dM= 326.1 Msun
+    f_sh=0.70: [p=0] f_SE= 7.36% (107), dbl=15, >=1e3= 0, dM=  3598.7 | [p=0.5] f_SE= 7.36% (107), dbl= 0, dM= 393.2 Msun
+    f_sh=0.90: [p=0] f_SE= 7.36% (107), dbl=22, >=1e3= 2, dM= 10594.7 | [p=0.5] f_SE= 7.36% (107), dbl= 0, dM= 452.5 Msun
+    f_sh=1.00: [p=0] f_SE= 7.50% (109), dbl=25, >=1e3=13, dM=109769.4 | [p=0.5] f_SE= 7.36% (107), dbl= 0, dM= 480.0 Msun
 
 --- 1D. Dalla Vecchia & Schaye (2012) Isotropic Thermal-Feedback Overcooling Audit ---
-  BH 393972273 (66.8->13,994 Msun): causal-hold n_pk=2.40e+07 cm^-3 (n_pk*M0=1.60e+09 < 5e9!) | t_cool=1.22 yr | t_sc(0.1pc)=114.9 yr | t_cool/t_sc=1.06e-02 (<< 10)
-  BH 376381866 (43.3->2,629 Msun): causal-hold n_pk=8.19e+07 cm^-3 (n_pk*M0=3.55e+09 < 5e9!) | t_cool=0.36 yr | t_sc(0.1pc)=114.9 yr | t_cool/t_sc=3.12e-03 (<< 10)
+  BH 393972273 (66.8->13,994 Msun): causal-hold n_pk=2.40e+07 cm^-3 (n_pk*M0=1.60e+09) | t_cool=1.22 yr | t_sc(0.1pc)=114.9 yr | t_cool/t_sc=1.06e-02 (<< 10)
+  BH 376381866 (43.3->2,629 Msun): causal-hold n_pk=8.19e+07 cm^-3 (n_pk*M0=3.55e+09) | t_cool=0.36 yr | t_sc(0.1pc)=114.9 yr | t_cool/t_sc=3.12e-03 (<< 10)
 
-============================================================================================
-PART 2: COUPLED 3-CONDITION + H2/METAL COOLING + LyA + OUTFLOW GROWTH-CEILING THEOREM
-============================================================================================
+================================================================================================
+PART 2: COUPLED 3-CONDITION + H2/METAL COOLING + LyA + OUTFLOW GROWTH-CEILING ANALYSIS
+================================================================================================
 
---- 2A. Kiyuna (2026) Benchmarks & Fixed-6500K 3-Condition Comparison ---
+--- 2A. Kiyuna (2025/2026) Benchmarks & Fixed-6500K 3-Condition Comparison ---
   Eqs.(3)-(4) (n=1e7,1e4K): R_cl=0.202 pc (K26: 0.20), M_cl=1.05e+04 Msun (K26: 1.0e4)
   Eq.(78) n_trap(1e3,1e4K,v=0): 2.38e+06 cm^-3 (K26: 2.4e6)
   Eq.(24) Lambda_HI(6500K): 2.17e-33 erg cm^3 s^-1 (K26: 2.6e-33)
   Sec.4.2 H2 LTE T_max(n=1e7, y_H2=1e-4): 665.8 K (K26: ~700 K)
-  Fixed T=6500 K ceiling: exact v_entry (3.63 cs) M_ceil=20825 Msun vs #10061 (v=2.5 cs) 29104 Msun
-  Analytic scaling (10-1e4 Msun, T=6500 K): M_cl(n_trap) ~ M_BH^0.485 | M_fin = M_BH + 0.8*M_cl ~ M_BH^0.564 (Kiyuna 2026 empirical: 0.63)
+  Fixed T=6500 K ceiling: v_entry (3.63 cs) M_ceil=20825 Msun vs #10061 (v=2.5 cs) 29104 Msun
+  Analytic scaling (10-1e4 Msun, T=6500 K): M_cl(n_trap) ~ M_BH^0.485 | M_fin = M_BH + 0.8*M_cl ~ M_BH^0.564 (Kiyuna 2025/2026 empirical: 0.63)
 
---- 2B. True 2D Feasible-Region Ceiling M_ceil(y_H2, Z, zeta, eps_0, LyA) ---
+--- 2B. Coupled 2D Feasible-Region Ceiling M_ceil(y_H2, Z, zeta, eps_0, LyA) ---
   [H2 abundance cliff, Z=0, zeta=0]:
     y_H2=0.0e+00: M_ceil= 24619.1 Msun (T*= 6950 K, n*=6.07e+05) | +LyA= 8233.9 Msun
     y_H2=1.0e-08: M_ceil= 24178.7 Msun (T*= 6900 K, n*=6.15e+05) | +LyA= 8233.9 Msun
@@ -142,9 +204,9 @@ PART 2: COUPLED 3-CONDITION + H2/METAL COOLING + LyA + OUTFLOW GROWTH-CEILING TH
   Light seed 100Msun cold H2 (n=5e7, 500K)    :  100->  148.7 Msun (Mcl=   52) | dbl=False esc=True  dis=False t=0.0623 Myr
   Light seed 30Msun cold H2  (n=2e7, 500K)    :   30->   30.0 Msun (Mcl=   83) | dbl=False esc=True  dis=False t=0.0206 Myr
 
-============================================================================================
+================================================================================================
 PART 3: DETERMINISTIC CLUMP-CAPTURE INTEGRALS & CRN 10-SEED ENSEMBLE (100,000 SEEDS)
-============================================================================================
+================================================================================================
 
 --- 3A. Deterministic Kiyuna Sec. 6.2 Critical Mean Gas Density nbar_H (T=6500 K, v_in=10 km/s) ---
   Kiyuna Eq.(50) benchmark (M=1e3, n_min=1.8e7, pure LN, sig^2=0.69): nbar_H = 8.90e+05 cm^-3 (K26: 8.9e5), R_core=0.55 pc
@@ -161,6 +223,9 @@ PART 3: DETERMINISTIC CLUMP-CAPTURE INTEGRALS & CRN 10-SEED ENSEMBLE (100,000 SE
   C3: 3cond, p=0.5, z=0, fw=0.35 (fix Pt#3)  : f_SE=0.025% [0.017,0.037] | f_x2=0.026% (SE:0.025%, rng 0.00-0.05%) | f_1e3=0.001% | Mmax=[  300, 1036] (med   530) | duty=1.37e-06
       @ z21: f_SE=0.004%, f_x2=0.004%, Mmax_med=300
       @ z15: f_SE=0.014%, f_x2=0.014%, Mmax_med=444
+  C3a:3cond, p=0.5, z=0, fw=0.20 (intermed)  : f_SE=0.011% [0.006,0.020] | f_x2=0.012% (SE:0.011%, rng 0.00-0.03%) | f_1e3=0.001% | Mmax=[  299, 1036] (med   312) | duty=5.24e-07
+  C3b:3cond, p=0.5, z=0, fw=0.10 (intermed)  : f_SE=0.006% [0.003,0.013] | f_x2=0.007% (SE:0.006%, rng 0.00-0.02%) | f_1e3=0.000% | Mmax=[  299,  562] (med   303) | duty=3.57e-07
+  C3c:3cond, p=0.5, z=0, fw=0.05 (intermed)  : f_SE=0.001% [0.000,0.006] | f_x2=0.002% (SE:0.001%, rng 0.00-0.01%) | f_1e3=0.000% | Mmax=[  298,  356] (med   300) | duty=8.84e-08
   C4: 3cond, p=0.5, z=0, fw=0.01 (LW atomic) : f_SE=0.000% [0.000,0.004] | f_x2=0.000% (SE:0.000%, rng 0.00-0.00%) | f_1e3=0.000% | Mmax=[  298,  300] (med   300) | duty=0.00e+00
       @ z21: f_SE=0.000%, f_x2=0.000%, Mmax_med=299
       @ z15: f_SE=0.000%, f_x2=0.000%, Mmax_med=299
@@ -170,4 +235,16 @@ PART 3: DETERMINISTIC CLUMP-CAPTURE INTEGRALS & CRN 10-SEED ENSEMBLE (100,000 SE
   C6: 3cond, p=0.5,1e-3, fw=0.01 (LW+wind)   : f_SE=0.000% [0.000,0.004] | f_x2=0.000% (SE:0.000%, rng 0.00-0.00%) | f_1e3=0.000% | Mmax=[  298,  300] (med   300) | duty=0.00e+00
   C7: 3cond, p=0.5, LyA, fw=0.01 (LW+LyA)    : f_SE=0.000% [0.000,0.004] | f_x2=0.000% (SE:0.000%, rng 0.00-0.00%) | f_1e3=0.000% | Mmax=[  298,  300] (med   300) | duty=0.00e+00
 
-ALL ASSERTIONS PASSED. Total wall-clock time: 37.62 s
+--- 3C. Model-Choice-Dependent Super-Eddington Mapping vs Smith et al. (2018) Renaissance ---
+  Smith+2018 Renaissance (1/15,230; no BHFB, live PopIII HII/SN, ~1.2 pc, ~4 Myr): f_SE=0.0066% [0.0012,0.0372]%, f_x2=0.000% (max +13%)
+  Part 1 raw (R0, p=0, no BH photo)                      | f_SE: 10.10% / 7.50%                         | f_x2: 0.74% / 1.72% (6 / 25)
+  Part 1 30% eq. shadowing (S5a/S5b, p=0 / 0.5)          | f_SE: 9.11% / 6.19% (5.99%)                  | f_x2: 0.00% / 0.00% (0 / 0)
+  Part 1 softer/static photo (S1, S4, R2d, R2c1)         | f_SE: 0.25-0.49% / 0.21-0.28%                | f_x2: 0.00% / 0.00% (0 / 0)
+  Part 1 isotropic moving photo (R2a/R2b/R3)             | f_SE: 0.00% / 0.07%                          | f_x2: 0.00% / 0.00% (0 / 0)
+  Part 1 isotropic photo + LyA (R5)                      | f_SE: 0.00% / 0.00%                          | f_x2: 0.00% / 0.00% (0 / 0)
+  Part 3 CRN relaxed 3-cond (C0-C2b, f_warm=0.35)        | f_SE: 0.165% [0.142, 0.192]%                 | f_x2: 0.008-0.033%
+  Part 3 CRN 3-cond spherical (C3, f_warm=0.35)          | f_SE: 0.025% [0.017, 0.037]%                 | f_x2: 0.026% (SE: 0.025%)
+  Part 3 CRN 3-cond spherical (C3a-c, f_warm=0.20->0.05) | f_SE: 0.011% -> 0.006% -> 0.001%             | f_x2: 0.012% -> 0.007% -> 0.002%
+  Part 3 CRN 3-cond spherical (C4-C7, f_warm<=0.01)      | f_SE: 0.000% [0.000, 0.004]% (sampling bound) | f_x2: 0.000% (0/100,000)
+
+ALL ASSERTIONS PASSED. Total wall-clock time: 50.42 s

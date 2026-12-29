@@ -15,6 +15,7 @@ PC-001745 (PC-1745) SELF-CONTAINED VERIFICATION REPORT
     lam1=0.08 AU (beeck    , Rm=100): P_loss=0.0000 | M+(0.64)=  9.32, M+(1AU)= 11.78 | A1(1AU)=0.067 | Bias_anti(1AU)= 17.26x
     lam1=0.08 AU (isotropic, Rm=  1): P_loss=0.0435 | M+(0.64)= 10.92, M+(1AU)= 13.81 | A1(1AU)=0.056 | Bias_anti(1AU)= 19.36x
     lam1=0.12 AU (isotropic, Rm=100): P_loss=0.0000 | M+(0.64)=  7.45, M+(1AU)=  9.39 | A1(1AU)=0.084 | Bias_anti(1AU)= 13.77x
+    lam1=0.12 AU (beeck    , Rm=100): P_loss=0.0000 | M+(0.64)=  6.39, M+(1AU)=  8.03 | A1(1AU)=0.100 | Bias_anti(1AU)= 11.77x
     lam1=0.20 AU (isotropic, Rm=100): P_loss=0.0000 | M+(0.64)=  4.69, M+(1AU)=  5.85 | A1(1AU)=0.141 | Bias_anti(1AU)=  8.58x
     lam1=0.20 AU (beeck    , Rm=100): P_loss=0.0000 | M+(0.64)=  4.05, M+(1AU)=  5.03 | A1(1AU)=0.166 | Bias_anti(1AU)=  7.38x
     lam1=0.20 AU (isotropic, Rm=  1): P_loss=0.0064 | M+(0.64)=  4.69, M+(1AU)=  5.85 | A1(1AU)=0.141 | Bias_anti(1AU)=  8.52x
@@ -22,16 +23,48 @@ PC-001745 (PC-1745) SELF-CONTAINED VERIFICATION REPORT
     lam1=0.30 AU (beeck    , Rm=100): P_loss=0.0000 | M+(0.64)=  2.89, M+(1AU)=  3.54 | A1(1AU)=0.248 | Bias_anti(1AU)=  5.19x
     lam1=0.30 AU (isotropic, Rm=  1): P_loss=0.0027 | M+(0.64)=  3.31, M+(1AU)=  4.08 | A1(1AU)=0.211 | Bias_anti(1AU)=  5.97x
     lam1=0.50 AU (isotropic, Rm=100): P_loss=0.0000 | M+(0.64)=  2.22, M+(1AU)=  2.68 | A1(1AU)=0.350 | Bias_anti(1AU)=  3.92x
+    lam1=0.50 AU (beeck    , Rm=100): P_loss=0.0000 | M+(0.64)=  1.98, M+(1AU)=  2.36 | A1(1AU)=0.409 | Bias_anti(1AU)=  3.46x
     lam1=1.00 AU (isotropic, Rm=100): P_loss=0.0000 | M+(0.64)=  1.43, M+(1AU)=  1.65 | A1(1AU)=0.692 | Bias_anti(1AU)=  2.41x
-  Finite-window MC (r_out=10 AU, N=3000): M+(r; T_int), Net(2.5h), Bias_anti(2.5h), A1_early(20m):
-    lam1=0.20, E= 50 keV: 1AU M+(2.5h)=1.03, M+(6h)=2.29, Net(2.5h)=0.53, Bias_anti(2.5h)=[2.34x@0.64, 1.51x@1AU] | A1_early=[0.85, 1.04, 1.46]
-    lam1=0.20, E=120 keV: 1AU M+(2.5h)=1.53, M+(6h)=2.77, Net(2.5h)=0.68, Bias_anti(2.5h)=[2.83x@0.64, 2.24x@1AU] | A1_early=[0.73, 0.89, 1.10]
-    lam1=0.30, E= 50 keV: 1AU M+(2.5h)=1.21, M+(6h)=2.10, Net(2.5h)=0.68, Bias_anti(2.5h)=[2.14x@0.64, 1.77x@1AU] | A1_early=[0.98, 1.05, 1.36]
-    lam1=0.30, E=120 keV: 1AU M+(2.5h)=1.58, M+(6h)=2.43, Net(2.5h)=0.79, Bias_anti(2.5h)=[2.45x@0.64, 2.31x@1AU] | A1_early=[0.90, 0.95, 1.20]
-    lam1=0.50, E= 50 keV: 1AU M+(2.5h)=1.25, M+(6h)=1.77, Net(2.5h)=0.83, Bias_anti(2.5h)=[1.82x@0.64, 1.83x@1AU] | A1_early=[1.39, 1.33, 1.42]
-    lam1=1.00, E= 50 keV: 1AU M+(2.5h)=1.16, M+(6h)=1.36, Net(2.5h)=0.93, Bias_anti(2.5h)=[1.42x@0.64, 1.70x@1AU] | A1_early=[2.08, 1.79, 1.76]
+    lam1=1.00 AU (beeck    , Rm=100): P_loss=0.0000 | M+(0.64)=  1.33, M+(1AU)=  1.50 | A1(1AU)=0.784 | Bias_anti(1AU)=  2.20x
+  Post-onset finite-duration MC (r_out=30 AU, tau_cut=70 AU, N=8000) Bias_anti(1 AU) [Net frac]:
+    lam1=0.12, E= 50 keV:  1.0h:0.19x(0.08) |  2.5h:1.29x(0.37) |  4.0h:2.45x(0.56) |  6.0h:3.69x(0.70) | 12.0h:5.98x(0.86) | inf:13.77x | 2.5h@0.64=2.51x
+    lam1=0.12, E= 62 keV:  1.0h:0.25x(0.10) |  2.5h:1.48x(0.40) |  4.0h:2.72x(0.58) |  6.0h:3.99x(0.72) | 12.0h:6.28x(0.88) | inf:13.77x | 2.5h@0.64=2.69x
+    lam1=0.12, E= 80 keV:  1.0h:0.32x(0.13) |  2.5h:1.71x(0.44) |  4.0h:3.03x(0.62) |  6.0h:4.33x(0.76) | 12.0h:6.61x(0.89) | inf:13.77x | 2.5h@0.64=2.91x
+    lam1=0.12, E=120 keV:  1.0h:0.45x(0.17) |  2.5h:2.11x(0.50) |  4.0h:3.52x(0.68) |  6.0h:4.85x(0.79) | 12.0h:7.08x(0.91) | inf:13.77x | 2.5h@0.64=3.24x
+    lam1=0.20, E= 50 keV:  1.0h:0.57x(0.25) |  2.5h:1.84x(0.60) |  4.0h:2.73x(0.75) |  6.0h:3.51x(0.83) | 12.0h:4.82x(0.93) | inf: 8.58x | 2.5h@0.64=2.44x
+    lam1=0.20, E= 62 keV:  1.0h:0.66x(0.29) |  2.5h:2.01x(0.62) |  4.0h:2.91x(0.77) |  6.0h:3.70x(0.85) | 12.0h:4.97x(0.94) | inf: 8.58x | 2.5h@0.64=2.55x
+    lam1=0.20, E= 80 keV:  1.0h:0.77x(0.33) |  2.5h:2.20x(0.66) |  4.0h:3.11x(0.80) |  6.0h:3.90x(0.87) | 12.0h:5.14x(0.95) | inf: 8.58x | 2.5h@0.64=2.68x
+    lam1=0.20, E=120 keV:  1.0h:0.96x(0.39) |  2.5h:2.50x(0.71) |  4.0h:3.40x(0.82) |  6.0h:4.19x(0.89) | 12.0h:5.40x(0.96) | inf: 8.58x | 2.5h@0.64=2.87x
+    lam1=0.30, E= 50 keV:  1.0h:0.93x(0.45) |  2.5h:2.01x(0.74) |  4.0h:2.65x(0.84) |  6.0h:3.15x(0.90) | 12.0h:3.94x(0.96) | inf: 5.98x | 2.5h@0.64=2.18x
+    lam1=0.30, E= 62 keV:  1.0h:1.02x(0.48) |  2.5h:2.13x(0.76) |  4.0h:2.76x(0.86) |  6.0h:3.26x(0.91) | 12.0h:4.03x(0.96) | inf: 5.98x | 2.5h@0.64=2.24x
+    lam1=0.30, E= 80 keV:  1.0h:1.14x(0.52) |  2.5h:2.27x(0.78) |  4.0h:2.90x(0.88) |  6.0h:3.39x(0.93) | 12.0h:4.14x(0.97) | inf: 5.98x | 2.5h@0.64=2.32x
+    lam1=0.30, E=120 keV:  1.0h:1.31x(0.57) |  2.5h:2.49x(0.82) |  4.0h:3.08x(0.90) |  6.0h:3.57x(0.94) | 12.0h:4.29x(0.97) | inf: 5.98x | 2.5h@0.64=2.43x
+    lam1=0.50, E= 50 keV:  1.0h:1.27x(0.67) |  2.5h:1.97x(0.86) |  4.0h:2.33x(0.92) |  6.0h:2.60x(0.95) | 12.0h:2.97x(0.98) | inf: 3.92x | 2.5h@0.64=1.83x
+    lam1=0.50, E= 62 keV:  1.0h:1.34x(0.70) |  2.5h:2.05x(0.87) |  4.0h:2.40x(0.93) |  6.0h:2.66x(0.96) | 12.0h:3.02x(0.99) | inf: 3.92x | 2.5h@0.64=1.87x
+    lam1=0.50, E= 80 keV:  1.0h:1.42x(0.73) |  2.5h:2.13x(0.89) |  4.0h:2.47x(0.94) |  6.0h:2.72x(0.97) | 12.0h:3.06x(0.99) | inf: 3.92x | 2.5h@0.64=1.91x
+    lam1=0.50, E=120 keV:  1.0h:1.54x(0.76) |  2.5h:2.25x(0.91) |  4.0h:2.56x(0.95) |  6.0h:2.80x(0.97) | 12.0h:3.12x(0.99) | inf: 3.92x | 2.5h@0.64=1.96x
+    lam1=1.00, E= 50 keV:  1.0h:1.46x(0.87) |  2.5h:1.75x(0.95) |  4.0h:1.89x(0.97) |  6.0h:1.98x(0.98) | 12.0h:2.12x(0.99) | inf: 2.41x | 2.5h@0.64=1.46x
+    lam1=1.00, E= 62 keV:  1.0h:1.48x(0.88) |  2.5h:1.78x(0.95) |  4.0h:1.91x(0.98) |  6.0h:2.00x(0.98) | 12.0h:2.14x(0.99) | inf: 2.41x | 2.5h@0.64=1.47x
+    lam1=1.00, E= 80 keV:  1.0h:1.52x(0.90) |  2.5h:1.81x(0.96) |  4.0h:1.93x(0.98) |  6.0h:2.03x(0.99) | 12.0h:2.15x(1.00) | inf: 2.41x | 2.5h@0.64=1.49x
+    lam1=1.00, E=120 keV:  1.0h:1.57x(0.91) |  2.5h:1.85x(0.97) |  4.0h:1.97x(0.98) |  6.0h:2.06x(0.99) | 12.0h:2.18x(0.99) | inf: 2.41x | 2.5h@0.64=1.51x
+  Early-phase anisotropy A1_early(r=[0.35, 0.637, 1.0] AU) — regime- & window-dependent:
+    lam1=0.12, E=44 keV: 20m=[0.75, 0.95, 2.17] | [t0,1.5*t0]=[1.72, 2.31, n/a ]
+    lam1=0.20, E=44 keV: 20m=[0.90, 1.09, 1.76] | [t0,1.5*t0]=[1.76, 1.58, 2.35]
+    lam1=0.20, E=50 keV: 20m=[0.88, 1.06, 1.60] | [t0,1.5*t0]=[1.76, 1.58, 2.35]
+    lam1=0.30, E=44 keV: 20m=[1.05, 1.18, 1.41] | [t0,1.5*t0]=[1.85, 1.57, 1.66]
+    lam1=0.50, E=44 keV: 20m=[1.40, 1.33, 1.59] | [t0,1.5*t0]=[2.00, 1.84, 1.89]
+    lam1=0.50, E=50 keV: 20m=[1.38, 1.30, 1.56] | [t0,1.5*t0]=[2.00, 1.84, 1.89]
+    lam1=1.00, E=44 keV: 20m=[2.09, 1.70, 1.75] | [t0,1.5*t0]=[2.31, 2.03, 1.96]
+    lam1=1.00, E=50 keV: 20m=[2.08, 1.68, 1.73] | [t0,1.5*t0]=[2.31, 2.03, 1.96]
   3D cross-field diffusion bound (k_perp/k_par=0.01, lam=0.20 AU at 1 AU): Delta_sigma ~ 2.1 deg
   3D cross-field diffusion bound (k_perp/k_par=0.05, lam=0.20 AU at 1 AU): Delta_sigma ~ 4.7 deg
+  Adiabatic cooling contrast (V_sw=400 km/s, 1 AU, lam1=0.20 AU -> lam_r=0.093 AU):
+    e-  30 keV: v/c=0.3284, V_sw/v=4.06e-03 | ballistic |dE/E|= 0.61% | diffusive(t_res=  6.80h) |dE/E|~  8.5%
+    e-  62 keV: v/c=0.4524, V_sw/v=2.95e-03 | ballistic |dE/E|= 0.43% | diffusive(t_res=  4.94h) |dE/E|~  6.0%
+    e- 120 keV: v/c=0.5867, V_sw/v=2.27e-03 | ballistic |dE/E|= 0.32% | diffusive(t_res=  3.81h) |dE/E|~  4.4%
+    p+ 0.1 MeV: v/c=0.0146, V_sw/v=9.14e-02 | ballistic |dE/E|=14.22% | diffusive(t_res=152.99h) |dE/E|~196.3%
+    p+ 1.0 MeV: v/c=0.0461, V_sw/v=2.89e-02 | ballistic |dE/E|= 4.50% | diffusive(t_res= 48.41h) |dE/E|~ 62.1%
+    p+  10 MeV: v/c=0.1448, V_sw/v=9.21e-03 | ballistic |dE/E|= 1.43% | diffusive(t_res= 15.42h) |dE/E|~ 19.7%
 
 [PILLAR 2] ESCAPE-FRACTION CATALOG AUDIT & ABOVE-BREAK HARMONIZATION
   Wang+21 (N=16) raw medians: >30=0.196%, >50=0.724%, >Eb=1.222%, >100=1.832% (jump >Eb/>30 = 6.23x)
@@ -40,8 +73,31 @@ PC-001745 (PC-1745) SELF-CONTAINED VERIFICATION REPORT
   Wang+21 scalings: N_HPE(>50)~F_G^(+0.854+/-0.100), N_SEE(>50)~F_G^(+0.552+/-0.197), N_SEE~N_HPE^(+0.672+/-0.194), Disk f(>Eb)~F_G^(-0.181+/-0.201, p=0.385)
   James+17 audit: Mar 16 <E>_esc=576.3 vs exact 96.8 keV (5.96x); Jun 26 dt_esc=21.5s (100x typo)
   2004 Feb 28 overlap: James+17 eta=6.36% vs Wang+21(>74 keV, 30 deg)=1.33% (total inflation=4.77x = 1.61x num x 2.98x denom)
-  Wang+26 (2602.24185) audit: N_HXR exact match max_err=0.023% | below-break jump (30->120)=12.12x | bare James+17 check=0.678e32 (text 0.68e32) | MW transit=0.062s vs tau_MW=21s (340x)
-  Harmonized Disk First-Crossing f_esc(>Eb, 2.5 Rsun) [cone=0.566, Bias_FTE=2.31x]: median=0.156%, geom_mean=0.205%, IQR=[0.091%, 0.621%]
+  Wang+26 (2602.24185) audit: N_HXR exact match max_err=0.023% | below-break jump (30->120)=12.12x | bare James+17 check: d^-2+Gauss(28deg)=0.97e32, d^-3+Gauss(40deg)=1.19e32 (Table 1: 1.0+/-0.3e32) | MW transit=0.062s vs tau_MW=21s (340x)
+  Wang+21 Disk (N=13) break energies: Eb in [46, 108] keV (med=62 keV), number-weighted median above Eb: E50 in [56.1, 148.0] keV (med=72.6 keV)
+  Wang+21-matched spectrum-weighted FTE Bias_anti(>Eb, 1 AU) & native 45-deg cap median N_first/N_HPE:
+    lam1=0.12:  1.0h:B= 0.34x->f45=2.041% |  2.5h:B= 1.74x->f45=0.377% |  4.0h:B= 3.04x->f45=0.213% |  6.0h:B= 4.33x->f45=0.149% | 12.0h:B= 6.60x->f45=0.097% |  inf:B=13.77x->f45=0.046%
+    lam1=0.20:  1.0h:B= 0.79x->f45=0.839% |  2.5h:B= 2.20x->f45=0.293% |  4.0h:B= 3.11x->f45=0.207% |  6.0h:B= 3.89x->f45=0.165% | 12.0h:B= 5.14x->f45=0.124% |  inf:B= 8.58x->f45=0.074%
+    lam1=0.30:  1.0h:B= 1.14x->f45=0.570% |  2.5h:B= 2.28x->f45=0.282% |  4.0h:B= 2.90x->f45=0.221% |  6.0h:B= 3.39x->f45=0.189% | 12.0h:B= 4.13x->f45=0.154% |  inf:B= 5.98x->f45=0.106%
+    lam1=0.50:  1.0h:B= 1.42x->f45=0.453% |  2.5h:B= 2.12x->f45=0.301% |  4.0h:B= 2.46x->f45=0.259% |  6.0h:B= 2.72x->f45=0.235% | 12.0h:B= 3.06x->f45=0.208% |  inf:B= 3.92x->f45=0.162%
+    lam1=1.00:  1.0h:B= 1.52x->f45=0.420% |  2.5h:B= 1.81x->f45=0.353% |  4.0h:B= 1.93x->f45=0.330% |  6.0h:B= 2.03x->f45=0.315% | 12.0h:B= 2.15x->f45=0.296% |  inf:B= 2.41x->f45=0.264%
+  Full Cone-Width x Wang+21-Matched Transport Matrix for Disk Median N_first(>Eb, 2.5 Rsun)/N_HPE(>Eb):
+    (Denominator = RHESSI relativistic thick-target HXR-inferred N_HPE, NOT directly measured N_acc)
+    cap 28 deg (Wang+26 d^-2 cap)        (Om=0.1866 sr, 0.390x): Core[2.5-6h,0.2-1AU]=0.064%-0.138% | Full[Net>=0.6,1h-inf]=0.018%-0.177%
+    cap 30 deg (Krucker+07/Dresing+21)   (Om=0.2141 sr, 0.448x): Core[2.5-6h,0.2-1AU]=0.074%-0.158% | Full[Net>=0.6,1h-inf]=0.021%-0.203%
+    Gauss 26x29 (Warmuth+25 CoSEE)       (Om=0.2567 sr, 0.537x): Core[2.5-6h,0.2-1AU]=0.088%-0.189% | Full[Net>=0.6,1h-inf]=0.025%-0.243%
+    Gauss 28 deg (Wang+26 d^-2)          (Om=0.2668 sr, 0.558x): Core[2.5-6h,0.2-1AU]=0.092%-0.197% | Full[Net>=0.6,1h-inf]=0.026%-0.252%
+    cap 40 deg (Wang+25/Wang+26 d^-3)    (Om=0.3789 sr, 0.792x): Core[2.5-6h,0.2-1AU]=0.130%-0.280% | Full[Net>=0.6,1h-inf]=0.037%-0.359%
+    cap 45 deg (Wang+21 native)          (Om=0.4783 sr, 1.000x): Core[2.5-6h,0.2-1AU]=0.165%-0.353% | Full[Net>=0.6,1h-inf]=0.046%-0.453%
+    Gauss 40 deg (Wang+26 d^-3)          (Om=0.5364 sr, 1.121x): Core[2.5-6h,0.2-1AU]=0.185%-0.396% | Full[Net>=0.6,1h-inf]=0.052%-0.508%
+    Gauss 45 deg (Wang+21/12 Gauss)      (Om=0.6736 sr, 1.408x): Core[2.5-6h,0.2-1AU]=0.232%-0.497% | Full[Net>=0.6,1h-inf]=0.065%-0.638%
+    cap 59.2 deg (CoSEE fit cap)         (Om=0.8189 sr, 1.712x): Core[2.5-6h,0.2-1AU]=0.282%-0.604% | Full[Net>=0.6,1h-inf]=0.079%-0.775%
+    Gauss 59.2 deg (CoSEE fit)           (Om=1.1335 sr, 2.370x): Core[2.5-6h,0.2-1AU]=0.390%-0.836% | Full[Net>=0.6,1h-inf]=0.110%-1.073%
+  Native 45-deg cap Disk N_first(>Eb)/N_HPE(>Eb): Core=0.165%-0.353% (ref lam=0.30,4h: med=0.221%, gm=0.286%, IQR=[0.116%, 0.923%]); Full=0.046%-0.453%
+  Code-computed systematic envelope across ALL cones (28 deg cap to 59.2 deg Gauss):
+    >Eb Core (2.5-6h, lam=0.2-1AU, Bias=1.81-3.89x): 0.064% - 0.836% (Gaussian cones only: 0.088% - 0.836%)
+    >Eb Full (Net>=0.6, 1h-inf, lam=0.12-1AU, Bias=1.42-13.77x): 0.018% - 1.073% (Gaussian cones only: 0.025% - 1.073%)
+    >50 keV Disk (Wang+21 tabulated band, raw med=0.394%): Core=0.041%-0.523% | Full=0.011%-0.690%
   Secondary 10 kV potential-drop gain G_sec(>100 keV, delta=3.5-5.0) = 1.30x - 1.52x (<< 100x)
 
 [PILLAR 3] CoSEE-Cat DR1 (303 EVENTS + 20,632 STIX FLARES) FLARE-CLASS & CONNECTIVITY
@@ -51,7 +107,7 @@ PC-001745 (PC-1745) SELF-CONTAINED VERIFICATION REPORT
     M: N_STIX~  272 | All= 30 (11.05%) | Imp= 19 ( 7.00%) | Grad=10 ( 3.68%) | Grad_share=33.3%
     X: N_STIX~   17 | All=  5 (29.12%) | Imp=  0 ( 0.00%) | Grad= 3 (17.47%) | Grad_share=60.0%
   Gradual vs Impulsive: M+X gradual share 37.1% vs B+C 15.5% (OR=3.23, Fisher p=0.0041); Type II 15.5% vs 3.9% (OR=4.53, p=0.0032); med|dlon|=46.5 vs 13.8 deg
-  Impulsive radial anisotropy invariance: Spearman(aniso, R)=-0.002 (p=0.9842, N=167) | VDA L/L_nom med=1.057 (N=100)
+  Impulsive 3-tier peak anisotropy vs R (empirical): Spearman=-0.002 (p=0.9842, N=167; <0.5AU:72.0% large(N=50), 0.5-0.75AU:43.8% large(N=48), >=0.75AU:62.3% large(N=69)) | VDA L/L_nom med=1.057 (N=100)
   Multivariate Impulsive (|dsep|<45, N=87): b_GOES=+0.352+/-0.128, b_R=-0.26+/-0.51, FWHM_2D=59.2 deg (t_sep=-2.82)
   Exact Left-Truncated LRT (H0 const p_geo vs H1_sat p_cone * p_open(F_GOES), alpha_F=1.9):
     Y_th=2.65 (N=153): H0 beta=1.894 -> H1_sat beta=0.478, sig=0.83 dex, p_cone=6.43%, p_open(B2,C2,M2)=(6.8%,40.3%,86.1%) | LRT=29.97 (p=3.10e-07)
@@ -69,5 +125,5 @@ PC-001745 (PC-1745) SELF-CONTAINED VERIFICATION REPORT
   Wang+24 (458 events) UDPL shock Type II test: 15/32 (46.9%) vs flare ER+DDPL<20 9/117 (7.7%) -> OR=10.6, Fisher p=1.57e-06
 
 ==============================================================================
-ALL ASSERTIONS PASSED IN 42.95 s
+ALL ASSERTIONS PASSED IN 45.83 s
 ==============================================================================

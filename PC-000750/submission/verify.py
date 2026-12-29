@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
 Verification suite for PC-000750 (PC-750):
-Unified Relativistic Kinetic Focused-Transport Theory of Electron Injection
-into Diffusive Acceleration at Collisionless Shocks.
+Relativistic Kinetic Focused-Transport Theory of Electron Injection
+into Diffusive Acceleration at Collisionless Shocks (Revised Submission).
 
 Uses ONLY Python 3 stdlib + numpy + scipy (no numba, no network).
-Deterministic, < 5 minutes runtime, verifies every analytical theorem,
-numerical PDE/SDE cross-check, conservation law, and real-shock benchmark in SOLUTION.md.
+Deterministic, < 60 s runtime, exits 0 under `-W error`, verifies every
+analytical result, literature equivalence, numerical PDE/SDE cross-check,
+angle/speed-dependent q=4 threshold map, K_ep sensitivity table, and
+multi-regime shock benchmark reported in SOLUTION.md and CHANGES.md.
 """
 
 import os
@@ -123,6 +125,7 @@ def shock_profile(x, theta_deg, r, Ls, Us, dphi_HT=0.0, c=1.0):
 def gamma_min_exact(beta_HT, R_B, dphi):
     """Exact closed-form relativistic minimum upstream Lorentz factor for mirroring
     with magnetic compression R_B > 1 and HTF cross-shock potential dphi = e*DeltaPhi_HT/(m_e c^2) >= 0.
+    Solves the relativistic HTF mirroring system of Guo et al. (2014a, Sec. 4.2.1, Eqs. 10-18).
     """
     G2 = 1.0 / (1.0 - beta_HT**2)
     G = np.sqrt(G2)
@@ -132,6 +135,21 @@ def gamma_min_exact(beta_HT, R_B, dphi):
 def u_min_exact(beta_HT, R_B, dphi):
     g = gamma_min_exact(beta_HT, R_B, dphi)
     return np.sqrt(1.0 - 1.0 / g**2)
+
+
+def gamma_min_park2013_hybrid(beta_HT, R_B, dphi):
+    """Hybrid non-relativistic-HTF / Lorentz-boosted approximation from Park et al. (2013, arXiv:1210.5654, Eq. 7):
+    beta_perp > gamma_s * tan(alpha_0) * sqrt((beta_par - beta_s)^2 + 2*dphi*(1 - beta_s*beta_par)^2),
+    minimized directly over beta_par in (-1, beta_HT) for comparison with our exact relativistic Eq. (1).
+    """
+    G = 1.0 / np.sqrt(1.0 - beta_HT**2)
+    tan2 = 1.0 / (R_B - 1.0)
+    def beta2(bp):
+        return bp**2 + (G**2) * tan2 * ((bp - beta_HT)**2 + 2.0 * dphi * (1.0 - beta_HT * bp)**2)
+    res = optimize.minimize_scalar(beta2, bounds=(-0.9999, beta_HT), method='bounded', options={'xatol': 1e-13})
+    if res.fun >= 1.0:
+        return np.inf
+    return 1.0 / np.sqrt(1.0 - res.fun)
 
 
 def eta_refl_flux_nr(M_HT, R_B, Pi_phi):
@@ -187,7 +205,20 @@ def run_section_1():
     u_gupta = bht_test / np.sqrt((1.0 - bht_test**2) * (4.0 - 1.0) + 1.0)
     u_thm1 = u_min_exact(bht_test, 4.0, 0.0)
     assert abs(u_gupta - u_thm1) < 1e-14
-    print(f"  Gupta+2025 Eq. (4) / Guo+2014 Eq. (22) limit (dphi=0): u_min={u_thm1:.12f}, diff={abs(u_gupta - u_thm1):.2e}")
+    print(f"  Gupta+2025 Eq. (4) / Guo+2014a Eq. (22) limit (dphi=0): u_min={u_thm1:.12f}, diff={abs(u_gupta - u_thm1):.2e}")
+
+    # Quantitative comparison with Park+2013 (arXiv:1210.5654) hybrid non-relativistic-HTF approximation
+    # Shows exact NR agreement and significant divergence at Guo+2014a relativistic parameters (dphi=0.5, R_B=4)
+    print("  Comparison with Park+2013 (non-rel HTF + Lorentz boost) hybrid approximation:")
+    for lbl, bHT, RB, dp in [
+        ("NR bow shock", 0.0226, 4.0, 0.12 * M_R * 0.5 * (590.0 / C_KMS)**2),
+        ("Guo+14a ref ", 0.44,   4.0, 0.50),
+        ("Trans-rel   ", 0.85,   3.5, 0.20),
+    ]:
+        g_ex = gamma_min_exact(bHT, RB, dp)
+        g_pk = gamma_min_park2013_hybrid(bHT, RB, dp)
+        rel_K = abs((g_pk - 1.0) - (g_ex - 1.0)) / (g_ex - 1.0) * 100.0
+        print(f"    {lbl}: beta_HT={bHT:.4f}, R_B={RB:.1f}, dphi={dp:.4f} | Exact K_min={g_ex-1:.6f} | Park+13 K_min={g_pk-1:.6f} (diff={rel_K:.2f}%)")
 
     # Critical potential-dominance obliquity theta_Bn^pot
     for phit in [0.12, 0.15, 0.20]:
@@ -247,7 +278,6 @@ def run_section_2():
         print(f"  V={V:.2f}c, p={p:.1f}, mu={mu:+.1f}, F_E={FE:.1f} -> phase-space div = {div:+.3e}")
         assert abs(div) < 1e-8
 
-    # Quantify impact of exact Gamma^{-1} vs Amano & Hoshino (2022) Eqs. (A5)-(A6) Gamma typo at trans-luminal beta_HT
     print("  Relativistic time-dilation ratio (Gamma_HT^2 = D_wrong / D_exact) for fast oblique shocks:")
     for bHT in [0.1, 0.5, 0.7, 0.85, 0.95]:
         G = 1.0 / np.sqrt(1.0 - bHT**2)
@@ -256,7 +286,7 @@ def run_section_2():
 
 
 # ==============================================================================
-# SECTION 3: Theorem 3 — Exact Closed-Form Diffusive SSDA-to-DSA Solution
+# SECTION 3: Theorem 3 — Diffusive SSDA-to-DSA & Equivalence with Drury+1982
 # ==============================================================================
 def solve_1d_dc_ode(th_deg, r, ldiff_Ls, Nx=90, X_half=8.0):
     x, Dx = cheb_diff(Nx, -X_half, +X_half)
@@ -290,10 +320,32 @@ def solve_1d_dc_ode(th_deg, r, ldiff_Ls, Nx=90, X_half=8.0):
 
 def run_section_3():
     print("\n" + "=" * 95)
-    print("SECTION 3: Theorem 3 — Exact Closed-Form Diffusive SSDA-to-DSA Eigenvalues & Eigenfunctions")
+    print("SECTION 3: Theorem 3 — Drury-Axford-Summers (1982) 0-deg Limit & Exact 90-deg B^{-2} Solution")
     print("=" * 95)
 
-    # 3A: Exact non-perturbative proof check at theta = 0 and theta = 90 across r = 2, 3, 4, 6
+    # 3A0: Exact equivalence of theta_Bn = 0 deg with Drury, Axford & Summers (1982) / Achterberg & Schure (2011) Eq. (59)
+    x_chk = np.linspace(-6.0, 6.0, 200)
+    max_shift_err = 0.0
+    max_das_q_err = 0.0
+    for r in [2.0, 3.0, 4.0, 6.0]:
+        s_x = 0.5 * (1.0 + np.tanh(x_chk))
+        Vx_AH = 1.0 / (1.0 + (r - 1.0) * s_x)
+        # Shifted tanh profile: x_shift = x + 0.5 * ln(r)
+        s_shift = 0.5 * (1.0 + np.tanh(x_chk + 0.5 * np.log(r)))
+        Vx_DAS_shifted = (r + 1.0) / (2.0 * r) - (r - 1.0) / (2.0 * r) * np.tanh(x_chk + 0.5 * np.log(r))
+        max_shift_err = max(max_shift_err, float(np.max(np.abs(Vx_AH - Vx_DAS_shifted))))
+        for lL in [0.3, 1.0, 5.0]:
+            q_eq12 = 3.0 * r / (r - 1.0) + 1.5 / ((r - 1.0) * lL)
+            # Achterberg & Schure (2011, arXiv:1103.3049) Eq. (59): qbar = qbar_0 * (1 + V2 * Ls / (2 * D1))
+            # with V2 = V1/r and D1/V1 = l_diff -> V2*Ls/(2*D1) = Ls / (2*r*l_diff)
+            q_DAS_59 = (3.0 * r / (r - 1.0)) * (1.0 + 1.0 / (2.0 * r * lL))
+            max_das_q_err = max(max_das_q_err, abs(q_eq12 - q_DAS_59))
+    print(f"  Exact equivalence with Drury-Axford-Summers (1982) / arXiv:1103.3049 Eq. (59) at theta=0 deg:")
+    print(f"    max |V_AH(x) - V_DAS(x + (Ls/2)ln r)| = {max_shift_err:.2e}")
+    print(f"    max |q(Eq. 12) - qbar(1103.3049 Eq. 59)| = {max_das_q_err:.2e}")
+    assert max_shift_err < 1e-14 and max_das_q_err < 1e-14
+
+    # 3A: Exact non-perturbative ODE check at theta = 0 (DAS 1982) and theta = 90 (new B^{-2} solution)
     max_q_err_exact = 0.0
     max_g_err_exact = 0.0
     for r in [2.0, 3.0, 4.0, 6.0]:
@@ -317,7 +369,7 @@ def run_section_3():
     assert max_g_err_exact < 2e-5, f"Exact eigenfunction error: {max_g_err_exact}"
 
     # 3B: Universal oblique formula accuracy across ALL theta_Bn in [0, 90] for l_diff/Ls >= 0.3 (r = 4)
-    print("\n  Universal oblique formula q_diff(l_diff/Ls, theta_Bn, r=4) vs exact 1D ODE:")
+    print("\n  Oblique interpolation formula q_diff(l_diff/Ls, theta_Bn, r=4) vs exact 1D ODE:")
     max_rel_err_obl = 0.0
     for th in [0.0, 20.0, 40.0, 60.0, 80.0, 90.0]:
         C = 2.0 * (np.sin(np.radians(th))**2 + 0.25 * np.cos(np.radians(th))**2)
@@ -329,7 +381,7 @@ def run_section_3():
             max_rel_err_obl = max(max_rel_err_obl, rel)
             row.append(f"{lL:4.2f}:{q_ode:6.3f}({q_u:6.3f})")
         print(f"    th={th:4.1f} (C={C:.4f}): " + " | ".join(row))
-    print(f"  Max relative error of universal oblique formula for l/L >= 0.3: {max_rel_err_obl:.2f}%")
+    print(f"  Max relative error of oblique interpolation formula for l/L >= 0.3: {max_rel_err_obl:.2f}%")
     assert max_rel_err_obl < 3.5
     print("  [PASS] Section 3 verified.")
 
@@ -384,6 +436,18 @@ def solve_canonical_dc_cn(theta_deg, r, ldiff_Ls, dphi_HT, E_can_min, E_can_max,
     return Ec_grid, E_kin_d, f_d, q_Ed
 
 
+def compute_S_Phi(E_start_ratio, r_val=4.0):
+    """Exact electrostatic DSA attenuation factor S_Phi(E_start / e*DeltaPhi_HT; r)."""
+    q0 = 3.0 * r_val / (r_val - 1.0)
+    def integrand(u):
+        if u < 1e-12:
+            return 1.5 * r_val * (r_val + 0.5) / ((r_val - 1.0) ** 2)
+        denom = r_val * (1.0 - u) - (1.0 - u) ** (-0.5)
+        return (3.0 * r_val / denom - q0) / (2.0 * u)
+    val, _ = integrate.quad(integrand, 0.0, 1.0 / E_start_ratio, epsabs=1e-13, epsrel=1e-13)
+    return float(np.exp(-val))
+
+
 def run_section_4():
     print("\n" + "=" * 95)
     print("SECTION 4: Theorem 2B/2C — Exact Electrostatic Cutoff & Steepening in Canonical Energy")
@@ -392,7 +456,6 @@ def run_section_4():
         E2_crit = r**(2.0 / 3.0) / (r**(2.0 / 3.0) - 1.0)
         print(f"  r={r:.1f} -> exact thin-shock electrostatic DSA threshold E_2,crit / (e*DeltaPhi_HT) = {E2_crit:.4f}")
 
-    # Verify CN PDE against exact Theorem 2C formula for r=4, l_diff/Ls = 40
     _, Ed, fd, q_num = solve_canonical_dc_cn(0.0, 4.0, 40.0, 1.0, 1.05, 500.0, Nx=40, N_E=500, X_half=7.0)
     assert np.all(fd > 0), "Non-positive solution in canonical-energy PDE!"
     max_rel = 0.0
@@ -405,24 +468,11 @@ def run_section_4():
         print(f"  E_2/eDeltaPhi={Er:5.1f} | Theorem 2C={q_2c:7.4f} | CN PDE (l/L=40)={qn:7.4f} | rel_diff={rel:+.2f}%")
     assert max_rel < 0.5
 
-    # Also compute exact finite-thickness + potential steepening for Earth bow shock regime (th=85, l/L=1.0)
     _, Ed85, fd85, q85 = solve_canonical_dc_cn(85.0, 4.0, 1.0, 1.0, 1.05, 400.0, Nx=42, N_E=450, X_half=6.5)
     pts85 = [2.5, 4.0, 8.0, 20.0, 100.0]
     q85_vals = [float(np.interp(E, Ed85, q85)) for E in pts85]
     print("  Combined SSDA + Phi_HT (th=85 deg, l/L=1.0, q0=5.989): "
           + ", ".join([f"E/Phi={E:4.1f}->q={qv:.3f}" for E, qv in zip(pts85, q85_vals)]))
-
-    # Compute exact electrostatic attenuation factor S_Phi(E_start / e*DeltaPhi_HT) for r=4
-    # via smooth finite-domain substitution u = e*DeltaPhi_HT / E in [0, 1/E_start] (zero warnings)
-    def compute_S_Phi(E_start_ratio, r_val=4.0):
-        q0 = 3.0 * r_val / (r_val - 1.0)
-        def integrand(u):
-            if u < 1e-12:
-                return 1.5 * r_val * (r_val + 0.5) / ((r_val - 1.0) ** 2)
-            denom = r_val * (1.0 - u) - (1.0 - u) ** (-0.5)
-            return (3.0 * r_val / denom - q0) / (2.0 * u)
-        val, _ = integrate.quad(integrand, 0.0, 1.0 / E_start_ratio, epsabs=1e-13, epsrel=1e-13)
-        return float(np.exp(-val))
 
     print("  Exact electrostatic DSA attenuation factor S_Phi(E_start / e*DeltaPhi_HT, r=4):")
     for E_st in [2.5, 3.0, 5.0, 10.0]:
@@ -562,6 +612,28 @@ def solve_anisotropic_q_cheb(theta_deg, r, v_over_c, Us_over_c, tau_ramp,
     return cands[0][0], cands[0][1] / cands[0][2][-1], cands[0][2] / cands[0][2][-1]
 
 
+def find_tau_crit_q4(theta_deg, V_v, r=4.0, v_over_c=0.5, Nx=34, Nmu=14, X_half=5.0):
+    """Exact critical ramp scattering optical depth tau_ramp^crit(theta_Bn, V_HT/v) where q = 4.0.
+    Returns 0.0 if q > 4 even at the thin-ramp limit tau_ramp = 0.005 (no q <= 4 regime exists).
+    """
+    Us = V_v * v_over_c * np.cos(np.radians(theta_deg))
+    q_low, _, _ = solve_anisotropic_q_cheb(theta_deg, r, v_over_c, Us, 0.005, Nx=Nx, Nmu=Nmu, X_half=X_half)
+    if q_low >= 4.0:
+        return 0.0, q_low
+    grid = [0.005, 0.03, 0.07, 0.12, 0.18, 0.25, 0.35, 0.50]
+    prev_t, prev_q = 0.005, q_low
+    for t in grid[1:]:
+        qt, _, _ = solve_anisotropic_q_cheb(theta_deg, r, v_over_c, Us, t, Nx=Nx, Nmu=Nmu, X_half=X_half)
+        if qt >= 4.0:
+            tc = optimize.brentq(
+                lambda tr_: solve_anisotropic_q_cheb(theta_deg, r, v_over_c, Us, tr_, Nx=Nx, Nmu=Nmu, X_half=X_half)[0] - 4.0,
+                prev_t, t, xtol=1e-3
+            )
+            return float(tc), q_low
+        prev_t, prev_q = t, qt
+    return np.nan, q_low
+
+
 def run_sde_q(theta_deg, r, v0, Us, tau_ramp, N_part=5000, seed=123):
     """Independent adaptive-step relativistic guiding-center Itô SDE tracker."""
     rng = np.random.default_rng(seed)
@@ -699,11 +771,10 @@ def run_section_5():
     print("SECTION 5: Theorem 4 — Full Anisotropic Focused FP (Chebyshev-Albedo) + Independent SDE")
     print("=" * 95)
 
-    # 5A0: Diffusion-limit benchmark against Theorem 3 & Amano & Hoshino (2022) Fig. 3 (V_HT/v = 0.01)
+    # 5A0: Diffusion-limit benchmark against Theorem 3 & Amano & Hoshino (2022) (V_HT/v = 0.01)
     print("  5A0. Diffusion-limit check of 2D Focused FP vs Theorem 3 / Amano & Hoshino (2022) (th=85 deg, V_HT/v=0.01):")
     Us_diff = 0.01 * 0.5 * np.cos(np.radians(85.0))
     for lL in [0.5, 1.0, 2.0, 5.0]:
-        # tau_ramp = 2 * D * Ls / (v * cos th) = (v * cos th) / (3 * Us * lL) = 1 / (3 * (V_HT/v) * lL)
         tr_diff = 1.0 / (3.0 * 0.01 * lL)
         q_2d, _, _ = solve_anisotropic_q_cheb(85.0, 4.0, 0.5, Us_diff, tr_diff, Nx=36, Nmu=14, X_half=5.0)
         q_1d, _, _, _ = solve_1d_dc_ode(85.0, 4.0, lL, Nx=90, X_half=8.0)
@@ -722,7 +793,7 @@ def run_section_5():
             vals.append(f"{V_v:.2f}->{q:5.3f}")
         print(f"    th={th:4.1f} deg: " + " | ".join(vals))
 
-    # 5B: Unified phase surface q(tau_ramp, V_HT/v) and exact q=4 separatrix tau_ramp^crit
+    # 5B: Unified phase surface q(tau_ramp, V_HT/v) at theta_Bn = 30, 60, 80 deg (r = 4)
     print("\n  5B. Unified Phase Map q(tau_ramp, V_HT/v) at theta_Bn = 30, 60, 80 deg (r = 4):")
     trs = [0.01, 0.10, 0.50, 1.00, 2.00, 5.00]
     for th in [30.0, 60.0, 80.0]:
@@ -733,7 +804,6 @@ def run_section_5():
             for tr in trs:
                 q, _, _ = solve_anisotropic_q_cheb(th, 4.0, 0.5, Us, tr, Nx=36, Nmu=16, X_half=5.0)
                 qs.append(q)
-            # Bracket q=4 crossing tightly between adjacent grid nodes
             bracket = None
             for idx_b in range(len(trs) - 1):
                 if qs[idx_b] < 4.0 <= qs[idx_b + 1]:
@@ -748,8 +818,28 @@ def run_section_5():
             else:
                 tc_str = "q>4 everywhere"
             print(f"      V_HT/v={V_v:.2f}: " + " | ".join([f"{tr:4.2f}:{q:6.3f}" for tr, q in zip(trs, qs)]) + f" | {tc_str}")
+            # Explicit verification of Reviewer Point 2 benchmark: (30 deg, V_HT/v=0.50, tau=0.10) -> q = 4.016 > 4, tau_crit = 0.094
+            if th == 30.0 and V_v == 0.50:
+                assert 4.010 < qs[1] < 4.022 and 0.090 < tau_c < 0.098
 
-    # 5C: Upstream Scattering-Rate Invariance Theorem (L_FEB = inf) & QLT Resonance Gap
+    # 5B2: Complete Angle- & Speed-Dependent Critical Threshold Surface tau_ramp^crit(theta_Bn, V_HT/v) for q <= 4 (Reviewer Point 2)
+    print("\n  5B2. Angle- & Speed-Dependent Critical Threshold tau_ramp^crit(theta_Bn, V_HT/v) for q <= 4 (r=4, v=0.5c):")
+    Vv_list = [0.02, 0.10, 0.25, 0.50, 0.70]
+    th_list = [0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 80.0, 85.0]
+    header = "    theta_Bn | " + " | ".join([f"V_HT/v={v:.2f}" for v in Vv_list])
+    print(header)
+    print("    " + "-" * (len(header) - 4))
+    for th in th_list:
+        cells = []
+        for V_v in Vv_list:
+            tc, q0 = find_tau_crit_q4(th, V_v, r=4.0, v_over_c=0.5, Nx=34, Nmu=14, X_half=5.0)
+            if tc == 0.0:
+                cells.append(f"  none (q>{q0:.2f})")
+            else:
+                cells.append(f"    {tc:6.3f}   ")
+        print(f"    {th:5.1f} deg | " + " | ".join(cells))
+
+    # 5C: Upstream Scattering-Rate Invariance Theorem (L_FEB = inf)
     print("\n  5C. Upstream Scattering-Rate Invariance (th=60, V_HT/v=0.25, tau_STL=0.50 & 2.00):")
     Us60 = 0.25 * 0.5 * np.cos(np.radians(60.0))
     for tau_stl in [0.50, 2.00]:
@@ -759,6 +849,7 @@ def run_section_5():
         print(f"    tau_STL={tau_stl:.2f}: Du/Dstl=[0.05,0.2,1,5] -> q={[round(float(x),3) for x in q_vals]} (spread={spread:.2f}%)")
         assert spread < 0.6
 
+    # 5D: Self-Adjoint Galerkin QLT Pitch-Angle Gap
     print("  5D. Self-Adjoint Galerkin QLT Pitch-Angle Gap D_mumu ~ (mu^2 + eps^2)^(1/3) (th=60, V_HT/v=0.25):")
     for eps_gap in [None, 0.30, 0.03]:
         if eps_gap is None:
@@ -773,7 +864,7 @@ def run_section_5():
                for tr in [0.05, 0.50, 2.00]]
         print(f"    {lbl:14s}: tau=[0.05, 0.50, 2.00] -> q={[round(float(x),3) for x in q_g]}")
 
-    # 5E: Independent Relativistic Guiding-Center SDE Cross-Check of Anisotropic Spectral Index q
+    # 5E: Independent Relativistic Guiding-Center SDE Cross-Check
     print("\n  5E. Independent Relativistic Guiding-Center Itô SDE Cross-Check of Spectral Index q:")
     sde_cases = [
         (30.0, 0.25, 1.00, 5000),
@@ -800,7 +891,6 @@ def run_section_5():
         eta_sde0, mE0 = run_thermal_sde_phi_check(th, r, Us, v_th, dphi, 0.0, mode='cospatial', N_part=6000, seed=42)
         print(f"    Pi_phi={Pi:3.1f} | Theorem 1 eta={eta_th1:.4f} | SDE(tau=0)={eta_sde0:.4f} (<E>/Eth={mE0:5.2f})")
         assert abs(eta_sde0 - eta_th1) < 0.015
-    # Non-adiabatic enhancement at Pi_phi = 5.0: co-spatial ramp vs extended foot
     dphi5 = 5.0 * (R_B - 1.0) * v_th**2
     eta_cosp, mEc = run_thermal_sde_phi_check(th, r, Us, v_th, dphi5, 5.0, mode='cospatial', N_part=6000, seed=77)
     eta_foot, mEf = run_thermal_sde_phi_check(th, r, Us, v_th, dphi5, 2.0, mode='foot', N_part=6000, seed=77)
@@ -811,7 +901,7 @@ def run_section_5():
 
 
 # ==============================================================================
-# SECTION 6 & 7: Multi-Scale Wave Dispersion, Unified K_ep & 7-Regime Real-Shock Benchmarks
+# SECTION 6 & 7: Whistler Dispersion, K_ep Parametric Illustration & Shock Benchmarks
 # ==============================================================================
 def whistler_k_di(w_over_wce, mr=M_R):
     x = w_over_wce
@@ -847,33 +937,41 @@ def E_max_SSDA_keV(Us_kms, th_deg, D_over_wce, eta=0.5, mr=M_R):
 
 def run_sections_6_7():
     print("\n" + "=" * 95)
-    print("SECTION 6: Cold-Plasma Whistler Dispersion & Wave-Excitation Closure")
+    print("SECTION 6: Cold-Plasma Whistler Dispersion & Parametric K_ep Illustration")
     print("=" * 95)
     vA_c_bow = 69.0 / C_KMS  # B=10 nT, n=10 cm^-3 (Katou & Amano 2019 Fig. 5)
     for w_wce in [0.001, 0.01, 0.05, 0.1, 0.2, 0.4]:
         kdi, p_res, E_keV = whistler_res_energy_keV(w_wce, vA_c_bow)
         print(f"  w/wce={w_wce:5.3f} (f={w_wce*280:6.2f} Hz at 10nT) | k*d_i={kdi:6.3f} | p/mc={p_res:.4f} | E_res={E_keV:7.3f} keV")
 
-    # Unified K_ep formula check (Gupta+2025 vs SSDA bridge + electrostatic steepening)
-    def _sphi(E_st, r_val=4.0):
-        q0 = 3.0 * r_val / (r_val - 1.0)
-        def _f(u):
-            if u < 1e-12:
-                return 1.5 * r_val * (r_val + 0.5) / ((r_val - 1.0) ** 2)
-            return (3.0 * r_val / (r_val * (1.0 - u) - (1.0 - u) ** (-0.5)) - q0) / (2.0 * u)
-        return float(np.exp(-integrate.quad(_f, 0.0, 1.0 / E_st, epsabs=1e-13, epsrel=1e-13)[0]))
-
-    S_phi_3 = _sphi(3.0, 4.0)
-    Kep_qpar = (0.005 / 0.01) * (M_R ** (-0.5))
-    Kep_qpar_phi = Kep_qpar * S_phi_3
-    Kep_qperp_bridge = (0.05 / 0.01) * (M_R ** (-0.5)) * (5.0 ** (-(6.0 - 4.0))) * S_phi_3
-    print(f"\n  Unified K_ep estimates (m_R={M_R:.2f}, q_DSA=4, S_Phi(3)={S_phi_3:.4f}):")
-    print(f"    Quasi-parallel pure DSA (Gupta+25 limit, eta_e=0.5%, eta_i=1%): K_ep = {Kep_qpar:.4e}")
-    print(f"    Quasi-parallel with Phi_HT steepening from 3 eDeltaPhi:         K_ep = {Kep_qpar_phi:.4e}")
-    print(f"    Quasi-perp SSDA bridge (q_SSDA=6 over 5x p, eta_e=5%, eta_i=1%): K_ep = {Kep_qperp_bridge:.4e}")
+    # Parametric K_ep illustration (Reviewer Point 3: explicitly conditional on chosen inputs!)
+    print(f"\n  Parametric K_ep illustration (m_R={M_R:.2f}, q_DSA=4, p_0e/p_inj,i = m_R^-1/2):")
+    print(f"    {'Scenario':42s} | {'eta_e/eta_i':11s} | {'q_SSDA':6s} | {'p_tr/p_0e':9s} | {'E_st/Phi':8s} | {'S_Phi':6s} | {'K_ep':10s}")
+    print("    " + "-" * 107)
+    kep_cases = [
+        ("Q-par, no potential (Gupta+25 form)",       0.5, 4.0,  1.0, np.inf),
+        ("Q-par + Phi_HT (E_start = 10 eDeltaPhi)",   0.5, 4.0,  1.0, 10.0),
+        ("Q-par + Phi_HT (E_start = 3 eDeltaPhi)",    0.5, 4.0,  1.0,  3.0),
+        ("Q-par + Phi_HT (E_start = 2.5 eDeltaPhi)",  0.5, 4.0,  1.0,  2.5),
+        ("Q-par low eta_e/eta_i = 0.1 (E_st=3)",      0.1, 4.0,  1.0,  3.0),
+        ("Q-perp SSDA bridge (q=6, span=3x)",         5.0, 6.0,  3.0,  3.0),
+        ("Q-perp SSDA bridge (q=6, span=5x)",         5.0, 6.0,  5.0,  3.0),
+        ("Q-perp steep SSDA (q=7, span=5x)",          5.0, 7.0,  5.0,  3.0),
+        ("Q-perp wide SSDA (q=6, span=10x)",          5.0, 6.0, 10.0,  3.0),
+    ]
+    kep_vals = []
+    for lbl, eratio, q_ssda, pspan, E_st in kep_cases:
+        sphi = 1.0 if np.isinf(E_st) else compute_S_Phi(E_st, r_val=4.0)
+        kep = eratio * (M_R ** (-0.5)) * (pspan ** (-(q_ssda - 4.0))) * sphi
+        kep_vals.append(kep)
+        est_str = "inf" if np.isinf(E_st) else f"{E_st:4.1f}"
+        print(f"    {lbl:42s} | {eratio:11.2f} | {q_ssda:6.1f} | {pspan:9.1f} | {est_str:>8s} | {sphi:6.4f} | {kep:10.3e}")
+    print(f"  Sensitivity range across illustrative inputs: K_ep in [{min(kep_vals):.3e}, {max(kep_vals):.3e}] "
+          f"(factor of {max(kep_vals)/min(kep_vals):.1f}x) -> illustrates parametric dependence, not a unique prediction.")
+    assert max(kep_vals) / min(kep_vals) > 40.0
 
     print("\n" + "=" * 95)
-    print("SECTION 7A: Exact Audit of Raptis et al. (2026, Nature) Scaling Extrapolation (Tables 2 & 3)")
+    print("SECTION 7A: OLS Audit of Raptis et al. (2026, Nature) Hillas Upper-Bound Scaling (Tables 2 & 3)")
     print("=" * 95)
     S_pl = np.array([5.0e3, 8.0e3, 1.0e4, 1.0e5, 1.5e6, 6.0e6])
     L_typ = np.array([1.5e3, 4.0e3, 1.0e4, 1.5e4, 6.0e4, 3.0e5])
@@ -907,13 +1005,11 @@ def run_sections_6_7():
         astro_extrap[obj] = (L_fit, L_hi, E_fit_lo, E_fit_hi, E_hi_lo, E_hi_hi)
         print(f"  {obj:8s} (S={So:.2e} km): L_fit={L_fit:.2e} km ({L_fit/So:.4f} S), L_95%PI={L_hi:.2e} km ({L_hi/So:.3f} S, {L_hi/L_fit:.0f}x fit)")
         print(f"    E_Hillas(L_fit)   = [{E_fit_lo/1e6:7.3f}, {E_fit_hi/1e6:7.3f}] GeV | E_Hillas(95%PI) = [{E_hi_lo/1e9:6.3f}, {E_hi_hi/1e9:6.3f}] TeV")
-    # Verify exact reproduction of Raptis+2026 SN 1006 ~100 TeV upper-95% PI prediction
     assert 50.0 < astro_extrap["SN 1006"][4] / 1e9 < 60.0 and 130.0 < astro_extrap["SN 1006"][5] / 1e9 < 145.0
 
     print("\n" + "=" * 95)
-    print("SECTION 7B: Unified 8-Regime Real-Shock Injection Table (Spacecraft, PIC & Astrophysical)")
+    print("SECTION 7B: Multi-Regime Real-Shock Energy-Scale Table (Note: E_Hillas is a geometric upper bound only)")
     print("=" * 95)
-    # (Name, Us_kms, th_deg, M_A, beta_e, T_e_eV, r, phi_tilde, D_STL_wce, eta_STL, B_nT, L_km, mr)
     envs = [
         ("1. Earth Q-Perp Bow (Amano+2020)",    590.0,  85.0,   8.9,  1.0,   15.0, 4.0, 0.12, 0.03, 0.4,  25.0,  2.0e4,  M_R),
         ("2. Earth Foreshock Tr. (Raptis+25)",  600.0,  35.0,   9.0,  1.0,   15.0, 4.0, 0.05, 0.10, 0.5,   5.0,  1.0e5,  M_R),
@@ -934,7 +1030,7 @@ def run_sections_6_7():
         ct = np.cos(np.radians(th))
         V_HT = Us / ct
         MA_HTF = MA / ct
-        MA_w_AH10 = 0.5 * np.sqrt(mr * be)       # Amano & Hoshino (2010) threshold in HTF
+        MA_w_AH10 = 0.5 * np.sqrt(mr * be)
         vA = Us / MA
         RB = np.sqrt(ct**2 + (r * np.sin(np.radians(th)))**2)
         bsh = Us / C_KMS; bHT = V_HT / C_KMS
@@ -949,20 +1045,16 @@ def run_sections_6_7():
         Pi_phi = (dphi * M_E_EV) / ((RB - 1.0) * Te_eV)
         print(f"  {name:35s} | {MA_HTF:6.1f} | {MA_w_AH10:5.1f} | {Emin0:6.3f} | {EminP:6.3f} | {E2crit:6.3f} | {Essda:7.2f} | {Emhd:6.1f} | {EH:9.2e} | {Pi_phi:7.2f}")
 
-    # Key physical benchmark assertions against published observations:
-    # 1) Earth Q-Perp Bow Shock (Amano+2020): E_max_SSDA in [15, 25] keV (< E_inj_MHD)
+    # Benchmark consistency assertions (note: Hillas check is strictly a geometric confinement upper bound, NOT an injection-efficiency proof)
     e_earth_ssda = E_max_SSDA_keV(590.0, 85.0, 0.03, eta=0.4)
     assert 15.0 < e_earth_ssda < 25.0
-    # 2) Earth Foreshock Transient (Raptis+2025): E_Hillas ~ 500-700 keV
     e_earth_ft = E_max_hillas_keV(5.0, 1.0e5, 600.0)
     assert 500.0 < e_earth_ft < 750.0
-    # 3) Jupiter Extreme Foreshock Transient (Raptis+2026 Nature): E_Hillas > 1 MeV (1000 keV)
     e_jup_ext = E_max_hillas_keV(2.0, 2.0e6, 600.0)
     assert e_jup_ext > 1500.0
-    # 4) SN 1006 median L_fit already exceeds E_inj_MHD by >10^5 (acting as guaranteed injector!)
     e_sn1006_fit = E_max_hillas_keV(0.15, astro_extrap["SN 1006"][0], 4000.0)
     e_sn1006_mhd = E_inj_MHD_keV(4000.0 / 80.0, kstar_di=1.0)
-    assert e_sn1006_fit > 1e5 * e_sn1006_mhd
+    assert e_sn1006_fit > 1e5 * e_sn1006_mhd  # geometric confinement necessary condition only
     print("  [PASS] Sections 6 & 7 verified.")
 
 

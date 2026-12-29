@@ -5,11 +5,11 @@ Verification Suite for Physics Commons Problem PC-006236 (PC-6236):
    black holes and neutron stars"
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network).
-Expected runtime: ~30-50 seconds. Exits 0 if and only if all assertions pass.
+Expected runtime: ~35-55 seconds. Exits 0 if and only if all assertions pass.
 
 Verifies:
-  PART A — Weak-field Kerr Black Hole NLO O(G^7) Energy Absorption:
-    A.1  Leading-order O(G^6) benchmark (2611.31377 Eqs. (38)-(39)).
+  PART A -- Weak-field Kerr Black Hole NLO O(G^7) Energy Absorption:
+    A.1  Leading-order O(G^6) benchmark (2611.31377 Eq. (88) & 2411.03382v2 Eq. (83)).
     A.2  Closed-form generic-3D-spin F_{5,3}(gamma, chi, n_L, n_b, n_v):
          - vs. Schwarzschild-Marck geodesic + parallel-transported tetrad,
          - vs. independent isotropic-coordinate 3-way physical decomposition
@@ -17,10 +17,16 @@ Verifies:
     A.3  LO transverse absorptive impulse Delta p_{1,abs}^{(6)} . b_hat and
          kinematic Born cross-term separating -u_{1,in} . Delta p_{1,abs}^{(7)}
          from invariant mass change Delta M_1^{(7)}.
-    A.4  Spin-even O(G^7 m_1^6 m_2^2 / |b|^7) coefficient F_{6,2}^{(even)}:
-         - agreement with 2411.03382 Eqs. (84) & (86) when c_{5,1} = c_{5,3} = 0,
-         - Schwarzschild chi -> 0 limit,
-         - explicit diagnosis of the parity-odd c_{5,1}, c_{5,3} artifact in 2411.03382.
+    A.4  Spin-even O(G^7 m_1^6 m_2^2 / |b|^7) coefficient F_{6,2}^{(even)} and
+         full generic-spin comparison with arXiv:2411.03382v2 Eq. (86) (v1 Eq. (82)):
+         - exact Eq. (28) (v1 Eq. (27)) values c_{5,1} = 64 i pi (3 chi^2+1)/(45 chi^4),
+           c_{5,3} = 8 i pi (33 chi^2+16)/(45 chi^4),
+         - exact algebraic proof that c_{5,1}, c_{5,3}, c_{5,5} encode (2 pi G m_1 omega)
+           times the LO O(G^5) spin-odd amplitude via (w.a)^2 + xi z = |a|^2 omega^2,
+         - generic-spin (non-aligned) numerical comparison of WEFT vs Eq. (86) with
+           paper's c_{5,1}, c_{5,3} and with c_{5,1} = c_{5,3} = 0 (showing Eq. (86) with
+           c_{5,1} = c_{5,3} = 0 reproduces WEFT to < 1e-13 across all generic spins),
+         - closed-form parity-violating artifact Delta F_{c51,c53} and spatial-parity check.
     A.5  Spin-odd O(G^7 m_1^6 m_2^2 / |b|^7) coefficient F_{6,2}^{(odd)} via
          1PM Schwarzschild Teukolsky perturbation theory:
          - closed-form 1PM radial wave function R_1^up(x) ODE check,
@@ -28,24 +34,32 @@ Verifies:
          - 0PM complex-contour match to 2602.05766 & 2611.31377,
          - contour-tilt invariance,
          - Newtonian Galilean invariance of all 5 generic-3D-spin structures,
-         - 1PN Kerr BHPT shift (-1536/35, -3072/35, -135*pi/8, etc.),
+         - 1PN Kerr BHPT shift (-1536/35, -21632/105, +12416/105, +19072/105, -135*pi/8),
          - relativistic table across gamma in [1.05, 2.5].
 
-  PART B — Viscous Nonrotating Neutron Star Near-f-Mode Matching & Hyperbolic Scattering:
+  PART B -- Viscous Nonrotating Neutron Star Near-f-Mode Matching & Hyperbolic Scattering:
     B.1  Analytical benchmarks: Newtonian uniform-density k_2^(1), M=0 spherical-Bessel
          proof of c_inc = 3/20, relativistic electric tidal spectrum Parseval check
          and Schwarzschild recovery.
     B.2  Four concrete 1.4 Msun relativistic neutron star EOSs (Poly_n1, SLy4, APR4, MPA1):
-         TOV + static k_2^(0) + Savić-Vernizzi stratified k_2^(1), full GR polar
+         TOV + static k_2^(0) + Savic-Vernizzi stratified k_2^(1), full GR polar
          Kruger-Ho-Andersson / Detweiler-Lindblom + Zerilli scattering phase,
-         exact complex f-mode QNM vs 4PM Dyson-resummed EFT matching of gamma_{f,GW}.
-    B.3  Exact GR optical-theorem shear (Cutler-Lindblom / Flowers-Itoh) and bulk
-         (Sawyer 1989 modified-Urca) f-mode damping rates, barotropic vs stratified
-         low-frequency shift k_{2,baro}^(1) / k_{2,strat}^(1), 4PM dissipative S-matrix
-         inelasticity 1 - |S_tid|^2, and critical coupling T_crit^sh.
+         complex f-mode QNM vs 4PM Dyson-resummed EFT matching of gamma_{f,GW}.
+    B.3  Optical-theorem GR shear (Cutler-Lindblom / Flowers-Itoh, 2611.30466 Eq. (76))
+         and bulk (Sawyer 1989 modified-Urca) f-mode damping rates, barotropic vs
+         stratified low-frequency shift k_{2,baro}^(1) / k_{2,strat}^(1), 4PM dissipative
+         S-matrix inelasticity 1 - |S_tid|^2, and critical coupling T_crit^sh.
     B.4  Hyperbolic scattering deposited thermal energy Delta E_heat(b, gamma) and
-         f-mode GW re-radiation Delta E_{GW,f}(b, gamma): exact low-omega PM recovery,
-         exact narrow-width resonant branching ratio, and resonant enhancement factors.
+         f-mode GW re-radiation Delta E_{GW,f}(b, gamma) WITH explicit straight-line
+         validity range and quantified 1PM two-body orbital-deflection & self-field
+         Sommerfeld error estimates:
+         - [B.4a] Validated weak-deflection straight-line tables (chi_1PM <= 0.11 rad,
+           1PM orbital error <= 23%) across cold shear, critical shear, and hot bulk
+           regimes plus 4-EOS comparison at b/R = 30, gamma = 3.00.
+         - [B.4b] Quarantined strong-deflection diagnostic table explaining why the
+           previous submission's b/R = 5-20, gamma = 1.05-1.50 rows (including
+           chi_1PM = 1.682 rad at b/R = 5, gamma = 1.05 and 0.841 rad at b/R = 10,
+           gamma = 1.05) and its 40x-1127x headline lie outside straight-line validity.
 """
 
 import math
@@ -53,7 +67,7 @@ import time
 import numpy as np
 from scipy.integrate import solve_ivp, quad
 from scipy.optimize import brentq, root
-from scipy.special import digamma, exp1, k0, k1, kn, zeta as riemann_zeta
+from scipy.special import digamma, exp1, k1, kn, zeta as riemann_zeta
 
 t_start_all = time.time()
 
@@ -179,14 +193,14 @@ def flat_tidal_tensors(tau_arr, gamma):
     return E, dotE, B, dotB, E3, dotE3, B3, dotB3, dR
 
 def LO_dM1_formula(gamma, chi, nb, nv, nL):
-    """Exact LO O(G^6 m_1^5 m_2^2 / b^6) formula (2611.31377 Eq. (38))."""
+    """LO O(G^6 m_1^5 m_2^2 / b^6) formula (2611.31377 Eq. (88); 2411.03382v2 Eq. (83))."""
     return (np.pi * chi * nL * gamma / 8.0) * (
         (3.0 - 7.0 * gamma**2)
         + (3.0 * chi**2 / 8.0) * (99.0 - 75.0 * nb**2 - 110.0 * nL**2 + 21.0 * (5.0 * nb**2 + 5.0 * nL**2 - 6.0) * gamma**2)
     )
 
 def F53_analytic(gamma, chi, nb, nv, nL):
-    """Exact closed-form generic-3D-spin F_{5,3}(gamma, chi, nb, nv, nL) at O(G^7 m_1^5 m_2^3 / b^7)."""
+    """Closed-form generic-3D-spin F_{5,3}(gamma, chi, nb, nv, nL) at O(G^7 m_1^5 m_2^3 / b^7)."""
     g2 = gamma**2
     g4 = g2**2
     p2 = g2 - 1.0
@@ -198,7 +212,7 @@ def F53_analytic(gamma, chi, nb, nv, nL):
     return chi * nL * C1 + (chi**3) * nL * (C30 + C3L * nL**2 + C3b * nb**2 + C3bv * nb * nv)
 
 # --- A.1: LO benchmark check ---
-print("\n[A.1] Leading-Order O(G^6) Kerr Absorption Benchmark (2611.31377 Eq. (38))")
+print("\n[A.1] Leading-Order O(G^6) Kerr Absorption Benchmark (2611.31377 Eq. (88))")
 _xi, _wi = np.polynomial.legendre.leggauss(140)
 _th = 0.5 * np.pi * _xi; _wth = 0.5 * np.pi * _wi
 max_err_lo = 0.0
@@ -219,83 +233,23 @@ for gamma, chi, raw in [(1.5, 0.7, [0, 0, 1]), (2.2, 0.85, [0.41, -0.57, 0.71])]
 assert max_err_lo < 1e-13
 print("  -> PASS (max rel_err < 1e-13)")
 
-# --- A.2: Exact Schwarzschild-Marck geodesic & Isotropic 3-way verification of F_{5,3} ---
+# --- A.2: Schwarzschild-Marck geodesic & Isotropic 3-way verification of F_{5,3} ---
 print("\n[A.2] Closed-Form Generic-3D-Spin F_{5,3} Verification (Marck + Isotropic Decomposition)")
 
 def schw_marck_dM1(gamma, chi, nb, nv, nL, eps2):
-    """Exact Schwarzschild geodesic + Marck (1983) parallel-transported tidal tetrad integration."""
+    """Schwarzschild geodesic + Marck (1983) parallel-transported tidal tetrad integration."""
     p = np.sqrt(gamma**2 - 1.0)
     L = p
-    # Exact turning point u_max = 1/r_min solving 2 eps2 u^3 - u^2 + (2 eps2 / L^2) u + 1 = 0
     u_max = brentq(lambda u: 2.0 * eps2 * u**3 - u**2 + (2.0 * eps2 / L**2) * u + 1.0, 0.5, 1.5, xtol=1e-15)
-    # Roots of 2 eps2 u^3 - u^2 + (2 eps2 / L^2) u + 1 = 0; factor out (u_max - u):
-    # Integrate over u in [0, u_max] via u = u_max * sin^2(alpha), alpha in [0, pi/2] (removes 1/sqrt(u_max-u) singularity!)
-    # Exact incoming-to-periapsis Marck angle Psi(0) = int_0^{u_max} [ L gamma / (L^2 u^2 + 1) ] * ... wait:
-    # Marck (1983) Proc. R. Soc. A 385, 431 Eq. (32) for Schwarzschild:
-    #   dPsi/dtau = (gamma L / (r^2 + L^2)) -> dPsi/du = (gamma / (1 + L^2 u^2)) / sqrt(P(u))
-    #   where P(u) = (1/L^2) (dr/dtau)^2 / u^4 = 1 - u^2 + 2 eps2 u / L^2 + 2 eps2 u^3!
-    #   Wait: dr/dtau = -L / u^2 * du/dtau => (du/dtau)^2 = u^4 * [ p^2(1 - u^2) + 2 eps2 u (1 + L^2 u^2) ]
-    #   = L^2 u^4 * [ 1 - u^2 + 2 eps2 u / L^2 + 2 eps2 u^3 ] = L^2 u^4 P(u)!
-    #   Let P(u) = (u_max - u) * Q(u), with Q(u) = (1 - u^2 + 2 eps2 u / L^2 + 2 eps2 u^3) / (u_max - u).
-    #   Check Q(u) via exact polynomial division:
-    #     P(u) = -2 eps2 (u_max - u) u^2 + (1 - 2 eps2 u_max)(u_max - u) u + ...
-    #     Let's expand explicitly: P(u) = (u_max - u) * [ 2 eps2 (-u^2 - u_max u - u_max^2) + (u + u_max) - 2 eps2 / L^2 ]?
-    #     Check: -(u_max - u)(2 eps2 u^2 + (2 eps2 u_max - 1) u + (2 eps2 u_max^2 - u_max + 2 eps2 / L^2))
-    #     Actually simpler: since P(u_max)=0, Q(u) = [ (u_max + u) - 2 eps2 (u^2 + u_max u + u_max^2) - 2 eps2 / L^2 ]!
-    #     Check sign at eps2=0, u_max=1: Q(u) = 1 + u > 0, (1-u)(1+u) = 1 - u^2 = P(u)! EXACT!!
     def Q_poly(u):
         return (u_max + u) - 2.0 * eps2 * (u**2 + u_max * u + u_max**2 + 1.0 / L**2)
 
-    # Exact incoming-to-periapsis angle Psi_in = int_0^{u_max} [gamma / (1 + L^2 u^2)] / (L sqrt(P(u))) * ...
-    # Wait: dPsi/dtau = gamma L / (r^2 + L^2) = gamma L u^2 / (1 + L^2 u^2),
-    # and |du/dtau| = L u^2 sqrt(P(u)), so dPsi/du = gamma / ((1 + L^2 u^2) sqrt(P(u)))!
-    # Substitute u = u_max sin^2(a) => du / sqrt(u_max - u) = 2 sqrt(u_max) sin(a) da!
     xi_q, wi_q = np.polynomial.legendre.leggauss(120)
     a_grid = 0.25 * np.pi * (xi_q + 1.0)
     w_a = 0.25 * np.pi * wi_q
     u_g = u_max * np.sin(a_grid)**2
     sqQ = np.sqrt(Q_poly(u_g))
-    # Psi(u) = int_u^{u_max} dPsi/du' du' = angle from periapsis (u=u_max) to u;
-    # incoming angle from u=0 to periapsis is Psi_0 = int_0^{u_max} dPsi/du du!
     Psi_0 = np.sum(w_a * (2.0 * np.sqrt(u_max) * np.sin(a_grid) * gamma) / ((1.0 + (L * u_g)**2) * sqQ))
-    # Wait: check Psi_0 at eps2 = 0: int_0^1 gamma / ((1 + L^2 u^2) sqrt(1-u^2)) du = (pi/2) * gamma / sqrt(1 + L^2) = pi/2!
-    # Wait: check Marck frame orientation at tau -> -inf!
-    # At tau -> -inf, Psi_marck = -Psi_0, and the incoming frame has Psi_in = -pi/2!
-    # So the incoming spin (nb, nv, nL) rotated into the periapsis-aligned Marck frame {e_1(0)=-r_hat, e_2(0)=+v_peri, e_3=+L_hat}
-    # is rotated by delta_Psi = Psi_0 - pi/2!
-    # Wait: check sign! At eps2 > 0: Psi_0 = pi/2 + (gamma / p^2) * eps2 + O(eps2^2)!
-    # Let's check Marck (1983) Eq. (33) tidal tensors directly in the Marck parallel-transported frame:
-    # In the parallel-transported Marck frame {e_1, e_2, e_3} (with constant spin components s_1, s_2, s_3!):
-    #   s_1 = -nb * cos(dPsi) - nv * sin(dPsi)  ? Wait: check sign of rotation!
-    #   At tau -> -inf: e_1 = -r_hat cos(Psi) + ... -> as u -> 0, r_hat = (-sin(phi_in), -cos(phi_in))!
-    #   Let's check directly: at tau = -inf, Psi(-inf) = -Psi_0; in flat space Psi(-inf) = -pi/2,
-    #   where Marck's e_1(-inf) = (-cos(-pi/2), -sin(-pi/2)) = (0, +1)? Let's use the exact angle Psi(tau)
-    #   measured FROM INCOMING tau = -inf: Psi_from_in(tau) = Psi(tau) - Psi(-inf) = Psi(tau) + Psi_0!
-    #   Actually let's compute Psi_cum(u) = int_0^u dPsi/du' du' directly on a Gauss-Legendre grid using exact cumulative
-    #   or even cleaner: exact Marck tidal tensors in the rotated basis!
-    # In Marck's frame (Psi(0) = 0 at periapsis, Psi(tau) odd in tau):
-    #   E_{11} = (M/r^3) [ 1 - 3(1 + L^2 u^2) cos^2(Psi) ]
-    #   E_{22} = (M/r^3) [ 1 - 3(1 + L^2 u^2) sin^2(Psi) ]
-    #   E_{12} = (M/r^3) [ -3(1 + L^2 u^2) sin(Psi) cos(Psi) ]
-    #   E_{33} = (M/r^3) [ 1 + 3 L^2 u^2 ]
-    #   B_{13} = (M/r^3) [ -3 L u sqrt(1 + L^2 u^2) cos(Psi) ]
-    #   B_{23} = (M/r^3) [ -3 L u sqrt(1 + L^2 u^2) sin(Psi) ]
-    #   Check at tau=0 (Psi=0, u=1, eps2=0): E_{11} = 1 - 3 gamma^2, E_{22} = 1, E_{33} = 3 gamma^2 - 2, B_{13} = -3 p gamma!
-    #   Compare with our flat_tidal_tensors at tau=0 (x=1, y=0):
-    #     e_x = +x_hat = -b_hat (radial!), e_y = +v_hat (transverse!), e_z = +L_hat!
-    #     So Marck's (e_1, e_2, e_3) at Psi=0 matches (e_x, e_y, e_z) = (-b_hat, +v_hat, +L_hat)!!
-    #   AND at tau -> -inf, Psi -> -Psi_0:
-    #     Since e_1(tau) rotates by +Psi(tau) relative to the radial vector, at tau -> -inf the incoming basis
-    #     (-b_hat, +v_hat) corresponds to Psi = -pi/2! Wait: at eps2 > 0, Psi(-inf) = -Psi_0 = -pi/2 - dPsi!
-    #     So in the Marck frame with Psi(0) = 0, the fixed incoming spin vector s_in = (-nb, +nv, nL) at Psi = -pi/2
-    #     has components rotated by +dPsi = +(Psi_0 - pi/2) in the (1, 2) plane:
-    #       s1 = -nb * cos(dPsi) + nv * sin(dPsi),  s2 = -nb * sin(dPsi) + nv * cos(dPsi)? Let's verify sign at eps2 -> 0:
-    #     Wait: dPsi = Psi_0 - pi/2 = +(gamma/p^2) * eps2 > 0!
-    #     Earlier we proved: in incoming frame, C3bv = -2 * Psi_1(0) * C3b_LO = -2 * (gamma/p^2) * C3b_LO!
-    #     And at Psi=0 frame, LO has +C3b_LO * s1^2 = C3b_LO * (-nb cos dPsi + nv sin dPsi)^2 = C3b_LO * (nb^2 - 2 nb nv dPsi)!
-    #     CHECK THAT SIGN: (-nb * cos(dPsi) + nv * sin(dPsi))^2 = nb^2 - 2 dPsi nb nv + O(dPsi^2)!!
-    #     EXACT!! Because rotating the frame by -dPsi rotates vector components by +dPsi:
-    #       (s1, s2) = (s1_0 cos(dPsi) + s2_0 sin(dPsi), -s1_0 sin(dPsi) + s2_0 cos(dPsi)) with s1_0 = -nb, s2_0 = +nv!
     dPsi = Psi_0 - 0.5 * np.pi
     s1 = -nb * np.cos(dPsi) + nv * np.sin(dPsi)
     s2 =  nb * np.sin(dPsi) + nv * np.cos(dPsi)
@@ -305,16 +259,10 @@ def schw_marck_dM1(gamma, chi, nb, nv, nL, eps2):
     f01 = (16.0 * chi / 45.0) * (1.0 + 3.0 * chi**2)
     f03 = -(4.0 * chi**3 / 3.0)
 
-    # Compute Psi(a) = int_a^{pi/2} dPsi/da' da' on a fine grid by exact Chebyshev/Clenshaw or solve_ivp!
-    # Solve dPsi/da = -(2 sqrt(u_max) sin(a) gamma) / ((1 + L^2 u^2) sqrt(Q(u))) from a = pi/2 (Psi=0) down to 0!
     def dPsi_da(a, y):
         u = u_max * np.sin(a)**2
         return [-(2.0 * np.sqrt(u_max) * np.sin(a) * gamma) / ((1.0 + (L * u)**2) * np.sqrt(Q_poly(u)))]
     sol_psi = solve_ivp(dPsi_da, [0.5 * np.pi, 0.0], [0.0], method='DOP853', rtol=1e-13, atol=1e-15, dense_output=True)
-    # Note: sol_psi.sol(a)[0] gives Psi(a) >= 0 on outgoing leg (tau >= 0); on incoming leg (tau <= 0), Psi = -Psi(a),
-    # du/dtau = +L u^2 sqrt(P(u)) on incoming leg and -L u^2 sqrt(P(u)) on outgoing leg!
-    # Exact dtau = du / (L u^2 sqrt(P(u))) = 2 sqrt(u_max) sin(a) da / (L u^2 sqrt(Q(u)))!
-    # Wait: u^3 in E, B cancels u^2 in dtau -> smooth at a = 0!
     total = 0.0
     for a, wa in zip(a_grid, w_a):
         u = u_max * np.sin(a)**2
@@ -327,14 +275,11 @@ def schw_marck_dM1(gamma, chi, nb, nv, nL, eps2):
         Psi_abs = sol_psi.sol(a)[0]
 
         for leg_sgn in (-1.0, +1.0):
-            # leg_sgn = -1 (incoming: tau < 0, Psi = -Psi_abs, du/dtau = +du_dtau_mag)
-            # leg_sgn = +1 (outgoing: tau > 0, Psi = +Psi_abs, du/dtau = -du_dtau_mag)
             Psi = leg_sgn * Psi_abs
             du_dt = -leg_sgn * du_dtau_mag
             cP, sP = np.cos(Psi), np.sin(Psi)
             k2 = 1.0 + (L * u)**2
             sk = np.sqrt(k2)
-            # Exact Marck E, B (stripped of M2=1, so u^3 = 1/r^3):
             u3 = u**3
             E = np.array([
                 [u3 * (1.0 - 3.0 * k2 * cP**2), -3.0 * u3 * k2 * sP * cP, 0.0],
@@ -346,7 +291,6 @@ def schw_marck_dM1(gamma, chi, nb, nv, nL, eps2):
                 [0.0, 0.0, -3.0 * L * (u**4) * sk * sP],
                 [-3.0 * L * (u**4) * sk * cP, -3.0 * L * (u**4) * sk * sP, 0.0]
             ])
-            # Exact analytic derivatives dE/dtau = (dE/du) du_dt + (dE/dPsi) dPsi_dtau!
             du3 = 3.0 * u**2
             dk2 = 2.0 * (L**2) * u
             d_u3k2 = du3 * k2 + u3 * dk2
@@ -368,7 +312,6 @@ def schw_marck_dM1(gamma, chi, nb, nv, nL, eps2):
     return total
 
 def extract_F53_marck(gamma, chi, nb, nv, nL):
-    """4th-order centered O(eps2^1) derivative of exact Marck-Schwarzschild absorption (~1e-10)."""
     h = 2e-4
     fp1 = schw_marck_dM1(gamma, chi, nb, nv, nL, +h)
     fm1 = schw_marck_dM1(gamma, chi, nb, nv, nL, -h)
@@ -390,7 +333,6 @@ for gamma, chi, raw in [
     print(f"  [Marck] g={gamma:.1f}, chi={chi:.2f}, s=({nb:+.2f},{nv:+.2f},{nL:+.2f}): num={v_num:+.10f}, ana={v_ana:+.10f}, rel={rel:.2e}")
 assert max_err_f53 < 1e-8
 
-# Independent isotropic-coordinate 3-way decomposition check (gauge invariance!)
 def iso_metric_riemann(pos, M):
     rho = np.linalg.norm(pos); n = pos / rho; m = M / (2.0 * rho)
     f = ((1.0 - m) / (1.0 + m))**2
@@ -492,10 +434,10 @@ print(f"  [Isotropic g=1.5, chi=0.7] traj={iso_res['traj']:+.6f}, spin={iso_res[
 print(f"    SUM={sum_iso:+.10f}, FULL={iso_res['full']:+.10f}, analytic={ana_iso:+.10f} (rel={abs(iso_res['full']-ana_iso)/abs(ana_iso):.2e})")
 assert abs(iso_res["full"] - ana_iso) / abs(ana_iso) < 1e-6
 assert abs(sum_iso - ana_iso) / abs(ana_iso) < 1e-6
-print("  -> PASS (Marck rel_err < 1e-9, isotropic gauge-invariance & 3-way split rel_err < 1e-6)")
+print("  -> PASS (Marck rel_err < 1e-8, isotropic gauge-invariance & 3-way split rel_err < 1e-6)")
 
 # --- A.3: LO Transverse Absorptive Impulse & Kinematic Born Cross-Term ---
-print("\n[A.3] Exact LO Transverse Absorptive Impulse Delta p_{1,abs}^{(6)} . b_hat")
+print("\n[A.3] LO Transverse Absorptive Impulse Delta p_{1,abs}^{(6)} . b_hat")
 max_err_imp = 0.0
 for gamma, chi, raw in [(1.5, 0.7, [0.41, -0.57, 0.71]), (2.2, 0.85, [0.5, 0.5, 1.0 / np.sqrt(2.0)])]:
     p = np.sqrt(gamma**2 - 1.0)
@@ -516,16 +458,18 @@ for gamma, chi, raw in [(1.5, 0.7, [0.41, -0.57, 0.71]), (2.2, 0.85, [0.5, 0.5, 
     dp = np.array([np.sum(dtau_w * ((+0.5 if A == 0 else -0.5) * (np.einsum('zij,zij->z', QE, dE[:, A]) + np.einsum('zij,zij->z', QB, dB[:, A])))) for A in range(4)])
     dp_b_num = -dp[1]  # e_x = -b_hat
     dp_b_ana = (15.0 * np.pi / 32.0) * ((2.0 * gamma**2 - 1.0) / p) * (chi**3) * nL * nb * nv
-    u2_dot_dp = -gamma * dp[0] - p * dp[2]  # u_2 in body-1 rest frame = (gamma, 0, -p, 0) => u2.dp = -gamma dp^0 - p dp^y
+    u2_dot_dp = -gamma * dp[0] - p * dp[2]
     rel_b = abs(dp_b_num - dp_b_ana) / abs(dp_b_ana)
     max_err_imp = max(max_err_imp, rel_b, abs(u2_dot_dp) / abs(dp[0]))
     print(f"  g={gamma:.1f}, chi={chi:.2f}: dp.b_hat num={dp_b_num:+.10f}, ana={dp_b_ana:+.10f} (rel={rel_b:.2e}) | u2.dp={u2_dot_dp:+.2e}, dp.L={dp[3]:+.2e}")
 assert max_err_imp < 1e-12
 print("  -> PASS (transverse impulse & u_2.Delta p_abs = 0 verified to < 1e-12)")
 
-# --- A.4: Exact F_{6,2}^{(even)} & Diagnosis of Parity Artifact in 2411.03382 Eq. (84) ---
-print("\n[A.4] Spin-Even F_{6,2}^{(even)} & Parity-Violating Artifact in 2411.03382 Eq. (84)")
+# --- A.4: Spin-Even F_{6,2}^{(even)} & Full Generic-Spin Comparison with 2411.03382v2 Eq. (86) ---
+print("\n[A.4] Spin-Even F_{6,2}^{(even)} & Generic-Spin Comparison with arXiv:2411.03382v2 Eq. (86)")
+
 def eval_F62_even_weft(gamma, chi, nb, nv, nL):
+    """Independent WEFT evaluation using local O(omega) operators of 2212.13095 & 2307.10391 Eq. (4.11)."""
     p = np.sqrt(gamma**2 - 1.0)
     tau = np.tan(_th) / p; dtau_w = _wth / (p * np.cos(_th)**2)
     E, dotE, B, dotB, E3, dotE3, B3, dotB3, _ = flat_tidal_tensors(tau, gamma)
@@ -546,53 +490,146 @@ def eval_F62_even_weft(gamma, chi, nb, nv, nL):
         return 0.5 * sgn * (2.0 / 3.0) * chi * (f01 * m1 + f03 * m3)
     return np.sum(dtau_w * (_rq(dotE) + _rq(dotB) + _rm(E, dotE, B3, dotB3, +1.0) + _rm(B, dotB, E3, dotE3, -1.0)))
 
-def F62_even_2411_aligned(gamma, chi):
+def coeffs_2411_eqs27_32(chi, zero_tail=False):
+    """Exact Compton coefficients c_{4,i}, c_{5,i} from arXiv:2411.03382v2 Eqs. (27)-(32) (v1 Eqs. (26)-(31))."""
     kap = np.sqrt(1.0 - chi**2)
     th = np.tanh(np.pi * chi / kap); ct = 1.0 / th
     c2th = 1.0 / np.tanh(2.0 * np.pi * chi / kap); csch2 = 1.0 / np.sinh(2.0 * np.pi * chi / kap)
-    c52 = (32.0 / (135 * chi**5)) * (3 * np.pi * (3 * chi**2 + 1) * chi * th * (ct**2 + 1) + 6 * chi**4 + 35 * chi**2 + 3)
-    c54 = (8.0 / (135 * chi**5)) * (9 * np.pi * (7 * chi**2 + 4) * chi * c2th + 3 * np.pi * (4 - 3 * chi**2) * chi * csch2 + 9 * chi**4 + 157 * chi**2 + 24)
-    c56 = (4.0 / (135 * chi**5)) * (3 * np.pi * chi * th * (5 * ct**2 + 3 * chi**2 + 1) + 34 * chi**2 + 24 + 9 * kap**5)
-    c57 = -(8.0 * (9 * chi**2 + 8)) / (135 * chi**3)
-    c58 = -(64.0 * (3 * chi**2 + 1)) / (135 * chi**3)
-    s = gamma
-    return (45.0 * np.pi * chi**5 * np.sqrt(s**2 - 1.0) / 1024.0) * (
-        (105 * s**4 - 154 * s**2 + 57) * c56 + (42 * s**2 - 46) * c54 + 40 * c52 + (-84 * s**2 + 28) * c57 - 16 * c58
+    c41 = 4j * (9.0 * chi**2 + 8.0) / (45.0 * chi**3)
+    c42 = 32j * (3.0 * chi**2 + 1.0) / (45.0 * chi**3)
+    if zero_tail:
+        c51 = 0.0j
+        c53 = 0.0j
+    else:
+        # Exact Eq. (28) of arXiv:2411.03382v2 (and Eq. (27) of v1):
+        c51 = 64j * np.pi * (3.0 * chi**2 + 1.0) / (45.0 * chi**4)
+        c53 = 8j * np.pi * (33.0 * chi**2 + 16.0) / (45.0 * chi**4)
+    c52 = (32j / (135.0 * chi**5)) * (3.0 * np.pi * (3.0 * chi**2 + 1.0) * chi * th * (ct**2 + 1.0) + 6.0 * chi**4 + 35.0 * chi**2 + 3.0)
+    c54 = (8j / (135.0 * chi**5)) * (9.0 * np.pi * (7.0 * chi**2 + 4.0) * chi * c2th + 3.0 * np.pi * (4.0 - 3.0 * chi**2) * chi * csch2 + 9.0 * chi**4 + 157.0 * chi**2 + 24.0)
+    c56 = (4j / (135.0 * chi**5)) * (3.0 * np.pi * chi * th * (5.0 * ct**2 + 3.0 * chi**2 + 1.0) + 34.0 * chi**2 + 24.0 + 9.0 * kap**5)
+    c57 = -8j * (9.0 * chi**2 + 8.0) / (135.0 * chi**3)
+    c58 = -64j * (3.0 * chi**2 + 1.0) / (135.0 * chi**3)
+    return dict(c41=c41, c42=c42, c51=c51, c52=c52, c53=c53, c54=c54, c56=c56, c57=c57, c58=c58)
+
+def F62_2411_eq86_generic(sigma, chi, nb, nv, nL, zero_tail=False):
+    """
+    Full generic-spin fifth-order mass change Eq. (86) of arXiv:2411.03382v2 (Eq. (82) of v1),
+    using Table II coefficients {}_{-2}A_{5,1..9} and Eqs. (28)-(32), in units of G^7 m_1^6 m_2^2 / |b|^7.
+    """
+    c = coeffs_2411_eqs27_32(chi, zero_tail=zero_tail)
+    c51, c52, c53, c54, c56, c57, c58 = c["c51"], c["c52"], c["c53"], c["c54"], c["c56"], c["c57"], c["c58"]
+    s = sigma; s2 = s**2; s4 = s**4
+    A = {}
+    A[1] = -np.pi * (s2 - 1.0) * (21.0 * s4 * c56 - 28.0 * s2 * c56 - 14.0 * s2 * c57 + (7.0 * s2 - 6.0) * c54 + 5.0 * c52 + 8.0 * c56 + 4.0 * c57 - 2.0 * c58) / 1024.0
+    A[2] =  7.0 * np.pi * s * (s2 - 1.0) * ((3.0 * s2 - 7.0) * c51 + (4.0 - 3.0 * s2) * c53) / 1024.0
+    A[3] =  np.pi * ((46.0 - 42.0 * s2) * c52 - 7.0 * (3.0 * s4 - 10.0 * s2 + 7.0) * c54 + 2.0 * ((9.0 - 21.0 * s4) * c57 + (21.0 * s4 - 49.0 * s2 + 26.0) * c56 - 8.0 * c58)) / 1024.0
+    A[4] = -7.0 * np.pi * s * (3.0 * s2 - 5.0) * (2.0 * c51 - c53) / 1024.0
+    A[5] = -7.0 * np.pi * (3.0 * s2 * c56 - 6.0 * s2 * c57 + 6.0 * s2 * c58 + (3.0 * s2 - 7.0) * c52 + (7.0 - 3.0 * s2) * c54 - 7.0 * c56 - 2.0 * c57 + 2.0 * c58) / 1024.0
+    A[6] =  np.pi * (s2 - 1.0) * ((7.0 * s2 - 11.0) * c54 - 2.0 * ((7.0 * s2 - 6.0) * c56 + (7.0 * s2 - 3.0) * c57 + 2.0 * c58) + 10.0 * c52) / 1024.0
+    A[7] =  21.0 * np.pi * s * (s2 - 1.0) * (2.0 * c51 - c53) / 1024.0
+    A[8] =  np.pi * (21.0 * s2 * c56 + (21.0 * s2 - 23.0) * c52 + (23.0 - 21.0 * s2) * c54 - 23.0 * c56 - 8.0 * c57 + 8.0 * c58) / 512.0
+    A[9] = -np.pi * (s2 - 1.0) * (5.0 * c52 - 5.0 * c54 + 5.0 * c56 + 2.0 * c57 - 2.0 * c58) / 1024.0
+
+    p = np.sqrt(s2 - 1.0)
+    S_mag = chi
+    E_pdotS = p * chi * nv
+    bdotSp = chi * nb
+    Sp2 = chi**2 * (nb**2 + nL**2)
+    S2 = chi**2
+    term1 = 7.0 * (bdotSp**2) * (A[8] * (E_pdotS**2) - S_mag * A[7] * E_pdotS - 2.0 * A[9] * Sp2 + S2 * A[6])
+    term2 = (
+        5.0 * A[5] * (E_pdotS**4)
+        + S_mag * (A[7] * E_pdotS * Sp2 - 5.0 * A[4] * (E_pdotS**3))
+        + S2 * (5.0 * A[3] * (E_pdotS**2) - A[6] * Sp2)
+        - A[8] * (E_pdotS**2) * Sp2
+        - 5.0 * (S_mag**3) * E_pdotS * A[2]
+        + A[9] * (Sp2**2)
+        + 5.0 * (S_mag**4) * A[1]
+    )
+    term3 = 21.0 * A[9] * (bdotSp**4)
+    val = -(45.0 * S_mag / (1j * p)) * (term1 + term2 + term3)
+    assert abs(val.imag) < 1e-12 * max(1.0, abs(val.real))
+    return val.real
+
+def delta_F_c51_c53_closed(sigma, chi, nb, nv, nL):
+    """Exact closed-form parity-violating discrepancy Eq.(86)[paper] - Eq.(86)[c51=c53=0]."""
+    s2 = sigma**2
+    return -(35.0 * np.pi**2 / 128.0) * sigma * (s2 - 1.0) * chi * nv * (
+        8.0 * (3.0 * s2 - 1.0)
+        + 3.0 * (chi**2) * (9.0 * s2 + 15.0 + (15.0 * s2 - 28.0) * (nv**2) - 21.0 * (nb**2))
     )
 
-# Check aligned against 2411.03382 Eq. (86) AND Schwarzschild chi -> 0 AND parity symmetry F(nb, +nv, nL) == F(nb, -nv, nL)
-for gamma, chi in [(1.5, 1e-4), (1.5, 0.5), (2.5, 0.85)]:
-    v_w = eval_F62_even_weft(gamma, chi, 0.0, 0.0, 1.0)
-    v_24 = F62_even_2411_aligned(gamma, chi)
-    rel = abs(v_w - v_24) / abs(v_24)
-    assert rel < 1e-13
+# Verify exact structural origin of c_{5,1}, c_{5,3}, c_{5,5} from Eq. (22) & Eqs. (25)-(28):
+for chi_t in [0.3, 0.7, 0.95]:
+    kap_t = np.sqrt(1.0 - chi_t**2)
+    for m_t in (-2, -1, 1, 2):
+        b5 = (m_t * chi_t / 900.0) * ((m_t**2 - 4) * chi_t**2 + 4.0) * ((m_t**2 - 1) * chi_t**2 + 1.0)
+        def _b6(mv):
+            return (1.0 / 8100.0) * (
+                45.0 * np.pi * kap_t**2 * mv**3 * chi_t**3 + 36.0 * kap_t**4 * (np.pi * mv * chi_t - 1.0)
+                - 9.0 * np.pi * mv * chi_t * (4.0 * kap_t**4 + mv**4 * chi_t**4 + 5.0 * kap_t**2 * mv**2 * chi_t**2) / np.tanh(np.pi * mv * chi_t / kap_t)
+                + (chi_t**2 * (9.0 * np.pi * mv**3 * chi_t - 20.0 * mv**2 + 5.0 * (mv**4 - 5.0 * mv**2 + 4.0) * chi_t**2 + 95.0) - 115.0) * mv**2 * chi_t**2
+            )
+        assert abs(0.5 * (_b6(m_t) - _b6(-m_t)) - np.pi * b5) < 1e-15
+    c_t = coeffs_2411_eqs27_32(chi_t, zero_tail=False)
+    assert abs(c_t["c51"] - (2.0 * np.pi / chi_t) * c_t["c42"]) < 1e-14 * abs(c_t["c51"])
+    assert abs(c_t["c53"] - (2.0 * np.pi / chi_t) * (c_t["c41"] + c_t["c42"])) < 1e-14 * abs(c_t["c53"])
+    assert abs((-c_t["c51"] + c_t["c53"]) - (2.0 * np.pi / chi_t) * c_t["c41"]) < 1e-14 * abs(c_t["c53"])
+# Verify kinematic identity (w.a)^2 + xi z = (a omega)^2 in wave-scattering kinematics (Eq. (34)):
+for g_ang, th_ang, ph_ang in [(0.4, 0.7, 0.5), (1.3, 1.9, 2.4)]:
+    xi_w = -1.0 / (np.sin(0.5 * th_ang)**2)
+    k2a = -np.cos(g_ang)
+    k3a = np.sin(g_ang) * np.sin(th_ang) * np.cos(ph_ang) - np.cos(g_ang) * np.cos(th_ang)
+    wa = -(np.cos(g_ang) - np.exp(1j * ph_ang) * np.sin(g_ang) * np.tan(0.5 * th_ang))
+    assert abs((wa**2 + xi_w * (k2a - wa) * (k3a - wa)) - 1.0) < 1e-14
+print("  Exact identities verified (< 1e-14): odd_m(beta^{(6)}) = pi*beta^{(5)},")
+print("    c_{5,1} = (2pi/chi)*c_{4,2}, c_{5,3} = (2pi/chi)*(c_{4,1}+c_{4,2}), (w.a)^2 + xi*z = (a*om)^2.")
+
+# Full generic-spin (aligned + non-aligned + Schwarzschild + spatial-parity pair) comparison table:
+print(f"  {'gamma':>5s} {'chi':>6s} {'(nb, nv, nL)':>21s} | {'WEFT':>13s} {'Eq86(0,0)':>13s} {'rel(0,0)':>9s} | {'Eq86(paper)':>13s} {'paper-WEFT':>12s} {'rel_diff':>9s}")
+gen_tests = [
+    (1.5, 1e-4, [0.0, 0.0, 1.0]),          # Schwarzschild chi -> 0
+    (1.5, 0.50, [0.0, 0.0, 1.0]),          # Aligned spin (c51, c53 vanish identically)
+    (1.5, 0.70, [0.41, -0.57, 0.71]),      # Generic 3D spin
+    (1.5, 0.70, [-0.41, +0.57, 0.71]),     # Spatial-parity partner P: (nb, nv, nL) -> (-nb, -nv, +nL)
+    (2.2, 0.85, [0.50, 0.50, 1.0 / np.sqrt(2.0)]),  # Generic 3D spin, fast
+    (1.2, 0.35, [0.20, 0.90, -np.sqrt(0.15)]),      # Generic 3D spin, large nv
+    (2.5, 0.92, [-0.60, 0.30, np.sqrt(0.55)]),      # Generic 3D spin, high chi & gamma
+]
+parity_vals = []
+for gamma, chi, raw in gen_tests:
+    nb, nv, nL = np.array(raw) / np.linalg.norm(raw)
+    v_w = eval_F62_even_weft(gamma, chi, nb, nv, nL)
+    v_zero = F62_2411_eq86_generic(gamma, chi, nb, nv, nL, zero_tail=True)
+    v_paper = F62_2411_eq86_generic(gamma, chi, nb, nv, nL, zero_tail=False)
+    v_tail_ana = delta_F_c51_c53_closed(gamma, chi, nb, nv, nL)
+    rel_z = abs(v_w - v_zero) / abs(v_w)
+    diff_p = v_paper - v_w
+    rel_p = abs(diff_p) / abs(v_w)
+    assert rel_z < 1e-13, f"Eq86(0,0) vs WEFT mismatch: {rel_z}"
+    assert abs((v_paper - v_zero) - v_tail_ana) < 1e-12 * max(1.0, abs(v_paper))
     if chi < 1e-3:
         v_schw = (5.0 * np.pi / 16.0) * np.sqrt(gamma**2 - 1.0) * (21.0 * gamma**4 - 14.0 * gamma**2 + 1.0)
         assert abs(v_w - v_schw) / v_schw < 1e-6
-        print(f"  Schwarzschild chi->0 (g={gamma:.1f}): WEFT={v_w:.10f}, exact={v_schw:.10f}, rel={abs(v_w-v_schw)/v_schw:.2e}")
-    else:
-        print(f"  Aligned (g={gamma:.1f}, chi={chi:.2f}): WEFT={v_w:.10f}, 2411.03382={v_24:.10f}, rel={rel:.2e}")
+    if gamma == 1.5 and chi == 0.70:
+        parity_vals.append((v_w, v_zero, v_paper))
+    s_str = f"({nb:+.2f},{nv:+.2f},{nL:+.2f})"
+    print(f"  {gamma:5.2f} {chi:6.4f} {s_str:>21s} | {v_w:+13.6f} {v_zero:+13.6f} {rel_z:9.2e} | {v_paper:+13.6f} {diff_p:+12.6f} {rel_p:9.3e}")
 
-# Verify exact parity symmetry s_in -> (nb, -nv, nL) on generic 3D spin (vs spurious c51/c53 parity violation!)
-v_p = eval_F62_even_weft(1.5, 0.7, _nb, +_nv, _nL)
-v_m = eval_F62_even_weft(1.5, 0.7, _nb, -_nv, _nL)
-assert abs(v_p - v_m) < 1e-13
-# Compute size of the spurious parity-odd c_{5,1}, c_{5,3} terms from 2411.03382 Eq. (84) at g=1.5, chi=0.7:
-# In 2411.03382 Eq. (80): c_{5,1} = 16*pi*(1+3 chi^2)/(45 chi^4), c_{5,3} = -8*pi/(9 chi^2),
-# entering Eq. (84) via (15 pi chi^5 / 128) * nv * [ ... c51, c53 ... ] -> nonzero under nv -> -nv!
-_c51_art = (16.0 * np.pi * (1.0 + 3.0 * 0.7**2)) / (45.0 * 0.7**4)
-_c53_art = -(8.0 * np.pi) / (9.0 * 0.7**2)
-print(f"  Parity check (g=1.5, chi=0.7): F(+nv)={v_p:.10f}, F(-nv)={v_m:.10f}, |diff|={abs(v_p-v_m):.2e}")
-print(f"  (2411.03382 spurious tail-contact couplings c_51={_c51_art:+.2f}, c_53={_c53_art:+.2f} break nv -> -nv parity!)")
-print("  -> PASS (F_{6,2}^{(even)} verified to < 1e-13; parity artifact diagnosed)")
+# Verify exact spatial-parity invariance P: (nb, nv, nL) -> (-nb, -nv, +nL) for WEFT and Eq86(0,0) vs violation for Eq86(paper):
+assert abs(parity_vals[0][0] - parity_vals[1][0]) < 1e-12
+assert abs(parity_vals[0][1] - parity_vals[1][1]) < 1e-12
+assert abs((parity_vals[0][2] - parity_vals[1][2]) - 2.0 * (parity_vals[0][2] - parity_vals[0][1])) < 1e-11
+c51_07 = coeffs_2411_eqs27_32(0.70, zero_tail=False)["c51"]
+c53_07 = coeffs_2411_eqs27_32(0.70, zero_tail=False)["c53"]
+print(f"  At chi=0.70 (Eq. (28)): c_{{5,1}} = {c51_07.imag:+.6f} i, c_{{5,3}} = {c53_07.imag:+.6f} i")
+print(f"  Spatial-parity pair (g=1.5, chi=0.7): |WEFT(P)-WEFT|={abs(parity_vals[0][0]-parity_vals[1][0]):.2e},")
+print(f"    Eq86(paper) flips by {parity_vals[0][2]-parity_vals[1][2]:+.6f} (i.e. +/-{abs(parity_vals[0][2]-parity_vals[0][0])/parity_vals[0][0]*100:.2f}% P-violation!).")
+print("  -> PASS (Eq. (86) with c_{5,1}=c_{5,3}=0 reproduces WEFT to < 1e-13 at all generic spins)")
 
-# --- A.5: Exact 1PM Teukolsky Computation of F_{6,2}^{(odd)} ---
-print("\n[A.5] Spin-Odd F_{6,2}^{(odd)} via Exact 1PM Schwarzschild Teukolsky Perturbation Theory")
+# --- A.5: 1PM Teukolsky Computation of F_{6,2}^{(odd)} ---
+print("\n[A.5] Spin-Odd F_{6,2}^{(odd)} via 1PM Schwarzschild Teukolsky Perturbation Theory")
 
-# Exact closed-form 1PM radial wave function R_1^up(x):
-#   R_0^up(x) = e^{ix} (x^3 + 2i x^2 - 3x - 3i + 3/(2x))
-#   R_1^up(x) = 2i ln(x) R_0^up(x) + e^{ix} (3i x/2 - 3/2 + 3/(2 x^2)) + 3i E_1(-2ix) e^{-ix}/x
-# Wait: verify F_POLY coefficients explicitly from variation of parameters!
 def _build_F_poly():
     P_d  = {3: 1.0, 2: 2.0j, 1: -3.0, 0: -3.0j, -1: 1.5}
     Q1_d = {4: -4.0, 3: -2.0j, 2: 14.0, 1: 18.0j, 0: -18.0, -1: -15.0j, -2: 9.0}
@@ -638,53 +675,54 @@ def exp1_scaled(z):
         out[mc] = 1.0 / (zc + 1.0 - val)
     return out
 
-def R0_up_all(x):
-    ex = np.exp(1j * x)
+def R0_up_stripped(x):
+    """e^{-ix} * (R_0^up, R_0^up', R_0^up'') — overflow-free for all complex x."""
     P   = x**3 + 2j * x**2 - 3.0 * x - 3j + 1.5 / x
     Pp  = 3.0 * x**2 + 4j * x - 3.0 - 1.5 / x**2
     Ppp = 6.0 * x + 4j + 3.0 / x**3
-    return ex * P, ex * (Pp + 1j * P), ex * (Ppp + 2j * Pp - P)
+    return P, Pp + 1j * P, Ppp + 2j * Pp - P
 
-def R1_up_all_safe(x):
-    R0, R0p, R0pp = R0_up_all(x)
-    ex = np.exp(1j * x)
+def R1_up_stripped(x):
+    """e^{-ix} * (R_1^up, R_1^up', R_1^up'') — overflow-free for all complex x."""
+    R0, R0p, R0pp = R0_up_stripped(x)
     L = 2j * np.log(x); Lp = 2j / x; Lpp = -2j / x**2
     T1 = L * R0; T1p = Lp * R0 + L * R0p; T1pp = Lpp * R0 + 2.0 * Lp * R0p + L * R0pp
     Fp_v  = sum(v * (x**k) for k, v in F_POLY.items())
     Fp_d1 = sum(v * k * (x**(k - 1)) for k, v in F_POLY.items() if k != 0)
     Fp_d2 = sum(v * k * (k - 1) * (x**(k - 2)) for k, v in F_POLY.items() if k not in (0, 1))
-    T2 = ex * Fp_v; T2p = ex * (Fp_d1 + 1j * Fp_v); T2pp = ex * (Fp_d2 + 2j * Fp_d1 - Fp_v)
+    T2 = Fp_v; T2p = Fp_d1 + 1j * Fp_v; T2pp = Fp_d2 + 2j * Fp_d1 - Fp_v
     E_sc = -exp1_scaled(-2j * x)
-    T3   = C_E1 * ex * (E_sc / x)
-    T3p  = C_E1 * ex * (1.0 / x**2 + E_sc * (-1.0 / x**2 - 1j / x))
-    T3pp = C_E1 * ex * (-3.0 / x**3 + E_sc * (2.0 / x**3 + 2j / x**2 - 1.0 / x))
+    T3   = C_E1 * (E_sc / x)
+    T3p  = C_E1 * (1.0 / x**2 + E_sc * (-1.0 / x**2 - 1j / x))
+    T3pp = C_E1 * (-3.0 / x**3 + E_sc * (2.0 / x**3 + 2j / x**2 - 1.0 / x))
     return T1 + T2 + T3, T1p + T2p + T3p, T1pp + T2pp + T3pp
 
-# Check Gate 5.1: exact inhomogeneous 1PM Teukolsky ODE residual & small-x tail cancellation!
-# Exact Schwarzschild s=-2, l=2 radial Teukolsky ODE:
-#   (x^3 - 4e x^2 + 4e^2 x) R'' + (-2 x^2 + 6e x - 4e^2) R' + (x^3 - 4i x^2 + (-4 + 12ie) x + 8e) R = 0
-# At O(e^1): (x^3 R1'' - 2 x^2 R1' + (x^3 - 4i x^2 - 4 x) R1) + (-4 x^2 R0'' + 6 x R0' + (12i x + 8) R0) = 0!
+def R0_up_all(x):
+    ex = np.exp(1j * x)
+    a, b, c = R0_up_stripped(x)
+    return ex * a, ex * b, ex * c
+
+def R1_up_all_safe(x):
+    ex = np.exp(1j * x)
+    a, b, c = R1_up_stripped(x)
+    return ex * a, ex * b, ex * c
+
 max_ode_res = 0.0
 for xt in [0.4 + 0.2j, 1.5 - 0.5j, 4.0 + 0.8j]:
     R0, R0p, R0pp = R0_up_all(np.array([xt]))
     R1, R1p, R1pp = R1_up_all_safe(np.array([xt]))
     lhs = xt**3 * R1pp[0] - 2.0 * xt**2 * R1p[0] + (xt**3 - 4j * xt**2 - 4.0 * xt) * R1[0]
     src = -4.0 * xt**2 * R0pp[0] + 6.0 * xt * R0p[0] + (12j * xt + 8.0) * R0[0]
-    res = abs(lhs + src) / abs(src)
-    max_ode_res = max(max_ode_res, res)
+    max_ode_res = max(max_ode_res, abs(lhs + src) / abs(src))
 assert max_ode_res < 1e-14
 
-# Check exact small-x tail cancellation: 2 Re[R1/R0] -> +2/x - 2*pi + O(x)!
-# So in |R^up|^2 * (1 + 2 pi eps), the -2 pi eps from |R^up|^2 cancels +2 pi eps from horizon flux!
 x_sm = 1e-4
 r0_s, _, _ = R0_up_all(np.array([x_sm]))
 r1_s, _, _ = R1_up_all_safe(np.array([x_sm]))
-tail_coeff = 2.0 * np.real(r1_s[0] / r0_s[0]) - 2.0 / x_sm  # should equal -2*pi + O(x)!
-tail_cancel = tail_coeff + 2.0 * np.pi
+tail_cancel = (2.0 * np.real(r1_s[0] / r0_s[0]) - 2.0 / x_sm) + 2.0 * np.pi
 print(f"  R_1^up(x) ODE residual={max_ode_res:.2e} | tail cancel (2 Re[R1/R0]-2/x+2pi at x=1e-4)={tail_cancel:+.2e}")
 assert abs(tail_cancel) < 1e-3
 
-# Build 5x5 SO(3) spin-2 operator & complex-contour 1PM Teukolsky evaluator
 M_VALS = np.array([-2, -1, 0, 1, 2])
 P_OP = np.zeros((5, 5), dtype=complex)
 for _i, _m in enumerate(M_VALS):
@@ -710,7 +748,7 @@ B_COEFFS = {int(m): (np.pi * np.sqrt(24.0) * sYlm_equator(0, 2, int(m)),
                      2.0 * np.pi * sYlm_equator(-2, 2, int(m))) for m in M_VALS}
 
 def compute_M0_M1_incoming(sig, eta=0.35, N_tau=220):
-    """Exact 0PM & 1PM 5x5 Teukolsky horizon-flux matrices in fixed incoming kinematics."""
+    """0PM & 1PM 5x5 Teukolsky horizon-flux matrices in fixed incoming kinematics."""
     p = np.sqrt(sig**2 - 1.0)
     eps_d = 1e-6 * min(p**2, 1.0)
     u_pts, u_wts = [], []
@@ -720,7 +758,7 @@ def compute_M0_M1_incoming(sig, eta=0.35, N_tau=220):
         u_wts.append(0.5 * (b - a) * wi)
     u_arr = np.concatenate(u_pts); w_arr = np.concatenate(u_wts)
     xi_t, wi_t = np.polynomial.legendre.leggauss(N_tau)
-    phi_shift_in = (2.0 * sig**2 - 1.0) / (p**2)  # makes phi_1(-inf) = 0!
+    phi_shift_in = (2.0 * sig**2 - 1.0) / (p**2)
 
     M0 = np.zeros((5, 5), dtype=complex)
     M1 = np.zeros((5, 5), dtype=complex)
@@ -746,9 +784,9 @@ def compute_M0_M1_incoming(sig, eta=0.35, N_tau=220):
             r = r0 + eps1 * r1; ur = r0_p + eps1 * r1_p; t = t0 + eps1 * t1
             f = 1.0 - 2.0 * eps1 / r; rdot = (f / sig) * ur
             x = om * r
-            R0, R0p, R0pp = R0_up_all(x)
+            R0, R0p, R0pp = R0_up_stripped(x)
             if eps1 != 0.0:
-                R1, R1p, R1pp = R1_up_all_safe(x)
+                R1, R1p, R1pp = R1_up_stripped(x)
                 R = (R0 + (eps1 * om) * R1) / (om**3)
                 dR = (R0p + (eps1 * om) * R1p) / (om**2)
                 d2R = (R0pp + (eps1 * om) * R1pp) / om
@@ -761,7 +799,7 @@ def compute_M0_M1_incoming(sig, eta=0.35, N_tau=220):
                 (1.0 / f**2) * (1j * om * eps1 + 0.5 * (om * r)**2 - 1j * om * r) * R
                 + (1.0 + 1j * om * r / f) * r * dR - 0.5 * (r**2) * d2R
             )
-            base_ph = np.exp(1j * om * t) * (sig / f) * dtau_w
+            base_ph = np.exp(1j * om * (t + r)) * (sig / f) * dtau_w
             v = np.empty(5, dtype=complex)
             for idx, m in enumerate(M_VALS):
                 b0, b1, b2 = B_COEFFS[int(m)]
@@ -797,7 +835,6 @@ def extract_5_D(M1):
     D3b = 2.0 * (a3_b - a3_v); D3L = 2.0 * (a3_al - a3_v); D30 = a3_al - D3L; D3bv = 2.0 * (a3_p - a3_m)
     return d1, D30, D3L, D3b, D3bv
 
-# Check 0PM generic-spin match + contour-tilt invariance at gamma = 1.5
 M0_a, M1_a = compute_M0_M1_incoming(1.5, eta=0.35)
 M0_b, M1_b = compute_M0_M1_incoming(1.5, eta=0.45)
 lo_teuk = np.real(np.trace(M0_a @ spin_weight_op(_nb, _nv, _nL, 0.73)))
@@ -808,13 +845,11 @@ tilt_diff = max(abs(x - y) / abs(x) for x, y in zip(D_a, D_b))
 print(f"  0PM generic-spin match rel_err={abs(lo_teuk-lo_ref)/abs(lo_ref):.2e} | contour-tilt invariance (eta=0.35 vs 0.45): max rel_diff={tilt_diff:.2e}")
 assert tilt_diff < 1e-6
 
-# Newtonian Galilean invariance & 1PN exact Kerr BHPT shift check (v = 0.02, 0.05)
 N_newt = (-256.0 / 25.0, -4416.0 / 175.0, -960.0 / 175.0, +4800.0 / 175.0, -45.0 * np.pi / 16.0)
 D_1pn_exact = (-1536.0 / 35.0, -21632.0 / 105.0, +12416.0 / 105.0, +19072.0 / 105.0, -135.0 * np.pi / 8.0)
 _, M1_v02 = compute_M0_M1_incoming(np.sqrt(1.0 + 0.02**2))
 _, M1_v05 = compute_M0_M1_incoming(np.sqrt(1.0 + 0.05**2))
 D02 = extract_5_D(M1_v02); D05 = extract_5_D(M1_v05)
-# Richardson extrapolate D_i - N_i / v^2 to v -> 0:
 rem02 = [d - n / 0.02**2 for d, n in zip(D02, N_newt)]
 rem05 = [d - n / 0.05**2 for d, n in zip(D05, N_newt)]
 D1pn_ext = [(25.0 * r2 - 4.0 * r5) / 21.0 for r2, r5 in zip(rem02, rem05)]
@@ -824,7 +859,6 @@ print("    1PN extracted:", [f"{x:+.5f}" for x in D1pn_ext])
 print("    1PN exact    :", [f"{x:+.5f}" for x in D_1pn_exact], f"(max rel_err={max_1pn_err:.2e})")
 assert max_1pn_err < 1e-4
 
-# Relativistic table of F_{6,2}^{(odd)} vs F_{5,3} across gamma = 1.05..2.5
 print("  Relativistic table of F_{6,2}^{(odd)} (D1, D30, D3L, D3b, D3bv) and aligned D3_al = D30+D3L:")
 print(f"  {'gamma':>5s} | {'D1':>11s} {'D30':>11s} {'D3L':>11s} {'D3b':>11s} {'D3bv':>11s} | {'D3_al':>11s} {'C1(F53)':>11s} {'C3_al(F53)':>11s}")
 for g in [1.05, 1.2, 1.5, 2.0, 2.5]:
@@ -844,19 +878,13 @@ print("\n" + "=" * 78)
 print("PART B: VISCOUS NEUTRON STAR NEAR-f-MODE MATCHING & HYPERBOLIC ENERGY")
 print("=" * 78)
 
-# --- B.1: Exact Analytical Benchmarks ---
+# --- B.1: Analytical Benchmarks ---
 print("\n[B.1] Analytical Benchmarks: Uniform-Density k_2^(1), c_inc = 3/20, Electric Spectrum Parseval")
-# 1) Uniform-density Newtonian check: (8 pi/15) * (1125/16) * (1/3) = 25 pi / 2
 _k2_unif_coeff = (8.0 / 15.0) * (1125.0 / 16.0) * (1.0 / 3.0)
 assert abs(_k2_unif_coeff - 12.5) < 1e-14
-# 2) M=0 spherical-Bessel proof of c_inc = 3/20 = 0.15
 C_INC_EXACT = (15.0 / 64.0) / (25.0 / 16.0)
 assert abs(C_INC_EXACT - 0.15) < 1e-15
-# 3) Parseval check of relativistic electric tidal spectrum S_E(u, gamma):
-#    int_0^inf du * u^2 * S_E(u, gamma) == (225 pi^2 / 4096) * (21 gamma^4 - 14 gamma^2 + 9)!
-#    Check prefactor: Delta E_heat^{low-om} = (R^5/(3 pi G)) * (8 G^2 m_2^2 / ((g^2-1) b^4)) * (R k_2^(1)) * ((g^2-1)^{3/2}/b^3) * I_E
-#      = (8 / (3 pi)) * (G m_2^2 R^6 k_2^(1) / b^7) * sqrt(g^2-1) * I_E
-#    And (8 / (3 pi)) * (225 pi^2 / 4096) = 75 pi / 512!!
+
 def S_E_norm(u, gamma):
     if u < 1e-12:
         return (2.0 * gamma**2 - 1.0)**2
@@ -868,17 +896,13 @@ def S_E_norm(u, gamma):
 for g_t in [1.05, 1.5, 2.5]:
     I_num, _ = quad(lambda u: (u**2) * S_E_norm(u, g_t), 0.0, 50.0, epsabs=1e-13, epsrel=1e-12, limit=200)
     I_ana = (225.0 * (np.pi**2) / 4096.0) * (21.0 * g_t**4 - 14.0 * g_t**2 + 9.0)
-    rel = abs(I_num - I_ana) / I_ana
-    assert rel < 1e-12
-# Check Schwarzschild recovery when adding magnetic dotB^2 (k_{2,E}^(1) = k_{2,B}^(1) = 1/60, R = 2 G m_1):
-#   Delta E_E + Delta E_B = (75 pi/512) * 64 * (1/60) * [(21g^4-14g^2+9) + (21g^4-14g^2-7)]
-#                         = (5 pi/32) * (42g^4 - 28g^2 + 2) = (5 pi/16) * (21g^4 - 14g^2 + 1)!
+    assert abs(I_num - I_ana) / I_ana < 1e-12
 _schw_coeff = (75.0 / 512.0) * 64.0 * (1.0 / 60.0) * 2.0
 assert abs(_schw_coeff - 5.0 / 16.0) < 1e-15
 print(f"  Uniform-density coeff={_k2_unif_coeff:.1f}*pi (exact 25*pi/2), c_inc={C_INC_EXACT:.6f} (exact 3/20),")
 print(f"  Electric spectrum Parseval & Schwarzschild recovery (coeff={_schw_coeff:.6f}*pi = 5*pi/16) -> PASS")
 
-# --- B.2: EOS definitions (Polytrope + Read et al. 2009 PRD 79, 124032 Table III) ---
+# --- B.2: EOS definitions (Polytrope + Read et al. 2009 PRD 79, 124032 Tables II-III) ---
 class PolytropeEOS:
     def __init__(self, K_km2, Gamma, name="Poly_n1"):
         self.K = K_km2; self.Gamma = Gamma; self.name = name
@@ -890,7 +914,7 @@ class PolytropeEOS:
         return (1.0 / (self.Gamma * self.K)) * (p / self.K)**(1.0 / self.Gamma - 1.0) + 1.0 / (self.Gamma - 1.0)
 
 class PiecewisePolytropeEOS:
-    """Read et al. (2009) PRD 79, 124032 Table II (SLy crust) & Table III (core)."""
+    """Read et al. (2009) arXiv:0812.2163 Table II (SLy crust) & Table III (core)."""
     CORE_PARAMS = {
         "SLy4": (34.384, 3.005, 2.988, 2.851),
         "APR4": (34.269, 2.830, 3.445, 3.348),
@@ -907,14 +931,11 @@ class PiecewisePolytropeEOS:
             (5.32697e1,   0.62223, 3.78358e11),
             (3.99874e-8,  1.35692, 2.62780e12),
         ]
-        # Convert Read et al. Table II K_i (c=1 units) -> CGS dyn/cm^2 / (g/cm^3)^Gamma: multiply by c^2!
         segs_raw = [(K * C_CGS**2, G, rmin) for K, G, rmin in crust]
-        # Stitch crust-core boundary rho_0 where K_crust_last * rho_0^G_last == K1 * rho_0^G1
         Kc_last, Gc_last, _ = segs_raw[-1]
         rho0 = (K1 / Kc_last)**(1.0 / (Gc_last - G1))
         segs_raw += [(K1, G1, rho0), (K2, G2, rho1), (K3, G3, rho2)]
         self.segs = []
-        a_prev = 0.0
         for idx, (Ki, Gi, rmin) in enumerate(segs_raw):
             if idx == 0:
                 a_i = 0.0; pmin_km2 = 0.0
@@ -977,7 +998,6 @@ def solve_tov_and_static_tide(eos, pc, r_min=1e-4):
         return [dH + 2.0 * (m + 4.0 * np.pi * r**3 * p) / (r * (r - 2.0 * m)) * H]
     sol_K = solve_ivp(rhs_K, [r_min, R], [r_min**2], method='DOP853', rtol=1e-11, atol=1e-14, dense_output=True)
 
-    # Locate exact piecewise-polytrope knots once per star
     r_start = max(1e-3 * R, 2.0 * r_min); r_end = R * (1.0 - 1e-5)
     r_knots = [r_start]
     if hasattr(eos, "segs"):
@@ -991,7 +1011,7 @@ def solve_tov_and_static_tide(eos, pc, r_min=1e-4):
                 pass
     r_knots.append(r_end)
 
-    # Savić-Vernizzi (2611.30466) stratified k_2^(1) at T_inf = 10^5 K (knot-aligned!)
+    # Savic-Vernizzi (2611.30466 Eqs. (70), (76)) stratified k_2^(1) at T_inf = 10^5 K
     def _V_sv(rv):
         mv, pv, _, Hv, dHv = sol.sol(rv); Kv = sol_K.sol(rv)[0]
         ev = eos.eps_of_p(pv); el = 1.0 / (1.0 - 2.0 * mv / rv); sel = np.sqrt(el)
@@ -1029,13 +1049,12 @@ def solve_tov_and_static_tide(eos, pc, r_min=1e-4):
         "pc": pc, "eos": eos, "r_knots": r_knots, "r_start": r_start, "r_end": r_end
     }
 
-# --- Interior Polar Perturbation Solver (Kruger-Ho-Andersson 2015 / Detweiler-Lindblom 1985) + Zerilli ---
 def V_zerilli(r, M):
-    n = 2.0; f = 1.0 - 2.0 * M / r
+    f = 1.0 - 2.0 * M / r
     return f * (24.0 * r**3 + 24.0 * M * r**2 + 36.0 * M**2 * r + 18.0 * M**3) / (r**3 * (2.0 * r + 3.0 * M)**2)
 
 def zerilli_from_HK(r, M, H1_dl, K_dl):
-    n = 2.0; nr3M = n * r + 3.0 * M
+    nr3M = 2.0 * r + 3.0 * M
     g = (6.0 * r**2 + 6.0 * M * r + 6.0 * M**2) / (r**2 * nr3M)
     k = (r**2) / (r - 2.0 * M)
     h = (2.0 * r**2 - 6.0 * M * r - 3.0 * M**2) / ((r - 2.0 * M) * nr3M)
@@ -1043,7 +1062,7 @@ def zerilli_from_HK(r, M, H1_dl, K_dl):
     return (k * K_dl - H1_dl) / det, (-h * K_dl + g * H1_dl) / det
 
 def solve_interior_polar(star, om):
-    eos = star["eos"]; sol_tov = star["sol_tov"]; R = star["R_km"]; M = star["M_km"]
+    eos = star["eos"]; sol_tov = star["sol_tov"]; M = star["M_km"]
     nu_shift = star["nu_shift"]; pc = star["pc"]; ec = eos.eps_of_p(pc)
     r_knots = star["r_knots"]; r_end = star["r_end"]
 
@@ -1145,7 +1164,6 @@ def exterior_zerilli_amplitudes(M, R, Z_R, dZ_drs_R, om):
     return (Ze * dZo - Zo * dZe_rs) / det, (Zi * dZe_rs - Ze * dZi) / det
 
 def bh_zerilli_phase(M, om):
-    """Exact Schwarzschild black hole Zerilli reflection ratio (A_out / A_in)_BH."""
     y0 = 2.0 * M * 1e-10
     c1 = (27.0 / (56.0 * M**3)) / (1.0 / (16.0 * M**2) - 1j * om / (2.0 * M))
     Z0 = 1.0 + c1 * y0
@@ -1163,7 +1181,7 @@ def bh_zerilli_phase(M, om):
     return Ao / Ai
 
 def Sigma_R_4PM(M, R, om, mu=None):
-    """Exact 4PM renormalized Raman self-energy Sigma_R(omega; mu) (2611.14077 Eqs. (36)-(39))."""
+    """4PM renormalized Raman self-energy Sigma_R(omega; mu) (2611.14077 Eqs. (29), (35), (37))."""
     if mu is None: mu = 1.0 / R
     bw = M * om
     L = 2.0 * np.log(2.0 * om / mu) + 2.0 * np.euler_gamma - 1j * np.pi
@@ -1221,7 +1239,6 @@ def driven_viscous_rates(star, om, T_sh_5=1.0, T_bk_9=1.0):
     P_inc = C_INC_EXACT * (om**2) * (abs(Ai)**2)
     return {"S_tid": S_tid, "inv_k2": inv_k2, "P_inc": P_inc, "P_sh": P_sh, "P_bk": P_bk, "E_fl": E_fl}
 
-# --- B.2 & B.3: Solve all 4 1.4 Msun models (using exact cached pc, verifying M == 1.400000 Msun!) ---
 print("\n[B.2-B.3] Four 1.4 Msun Neutron Stars: TOV, f-Mode QNM vs 4PM EFT, Shear/Bulk Damping & Barotropic Shift")
 CACHED_MODELS = [
     ("Poly_n1", PolytropeEOS(K_km2=100.0 * MSUN_KM**2, Gamma=2.0, name="Poly_n1"), 7.5087872320e-05),
@@ -1231,7 +1248,6 @@ CACHED_MODELS = [
 ]
 
 def polish_pc_for_mass(eos, pc_guess, target_M=1.4):
-    """Fast brentq polish around cached pc_guess so M == target_M to < 1e-10 Msun."""
     def _m_err(pc):
         r_min = 1e-4; ec = eos.eps_of_p(pc)
         m0 = (4.0 * np.pi / 3.0) * ec * r_min**3
@@ -1252,13 +1268,11 @@ print(f"  {'EOS':7s} {'R(km)':>7s} {'C':>7s} {'k2^(0)':>7s} {'1e5*k2s':>7s} | {'
 for name, eos, pc_guess in CACHED_MODELS:
     pc = polish_pc_for_mass(eos, pc_guess, 1.4)
     st = solve_tov_and_static_tide(eos, pc)
-    assert abs(st["M_msun"] - 1.4) < 1e-9, f"{name}: M={st['M_msun']}"
+    assert abs(st["M_msun"] - 1.4) < 1e-9
     M, R = st["M_km"], st["R_km"]
 
-    # Check static limit & unitarity at om = 0.008 km^-1
     S_lo, ik2_lo, _, _, _ = tidal_phase_and_invk2(st, 0.008)
     assert abs(abs(S_lo) - 1.0) < 1e-10
-    # Bracket & locate f-mode resonance inv_k2(om_f) = 0
     grid = np.linspace(0.028, 0.050, 6)
     vals = [tidal_phase_and_invk2(st, w)[1] for w in grid]
     br = next((grid[i], grid[i + 1]) for i in range(len(grid) - 1) if vals[i] > 0.0 and vals[i + 1] < 0.0)
@@ -1270,7 +1284,6 @@ for name, eos, pc_guess in CACHED_MODELS:
     gam_gw_4pm = (2.0 / 15.0) * k_f * (R**5) * (om_f_eft**6) * SR_f.imag
     gam_gw_0pm = (2.0 / 15.0) * k_f * (R**5) * (om_f_eft**6)
 
-    # Exact complex QNM pole A_in(om_c) = 0
     def _eq_qnm(x):
         oc = x[0] + 1j * x[1]
         si = solve_interior_polar(st, oc)
@@ -1283,15 +1296,12 @@ for name, eos, pc_guess in CACHED_MODELS:
     rel_0pm = (gam_gw_0pm - gam_gw) / gam_gw
     assert abs(rel_4pm) < 3e-3
 
-    # Exact optical-theorem shear & bulk damping at om_f_eft
-    # From P_visc/(4 P_inc) = gam_visc/gam_gw = (P_visc/(2 E_GR))/gam_gw => E_GR = 2 P_inc / gam_gw!
     dv_f = driven_viscous_rates(st, om_f_eft)
     gam_sh = gam_gw_4pm * (dv_f["P_sh"] / (4.0 * dv_f["P_inc"]))
     gam_bk = gam_gw_4pm * (dv_f["P_bk"] / (4.0 * dv_f["P_inc"]))
     gam_sh_cow = dv_f["P_sh"] / (2.0 * dv_f["E_fl"])
     E_GR_over_E_fl = (2.0 * dv_f["P_inc"] / gam_gw_4pm) / dv_f["E_fl"]
     assert 0.80 < E_GR_over_E_fl < 0.95
-    # Barotropic low-omega shear Love number extracted at om = 0.008 km^-1!
     dv_lo = driven_viscous_rates(st, 0.008)
     SR_lo = Sigma_R_4PM(M, R, 0.008, mu=1.0 / R)
     k2_lo = 1.0 / dv_lo["inv_k2"]
@@ -1300,8 +1310,6 @@ for name, eos, pc_guess in CACHED_MODELS:
     T_crit_sh = 1e5 * np.sqrt(gam_sh / gam_gw_4pm)
     T_crit_bk_raw = 1e9 * (gam_gw_4pm / gam_bk)**(1.0 / 6.0)
 
-    # Verify exact 4PM dissipative S-matrix critical coupling at T_inf = T_crit_sh
-    # evaluated at the 4PM Lamb-shifted peak frequency om_peak where A(om_peak) = 0:
     def _AB_crit(w):
         k2i = k2_bg + (k_f * om_f_eft**2) / ((om_f_eft**2 - w**2) - 2j * gam_gw_4pm * w)
         iF = 1.0 / ((4.0 / 3.0) * k2i)
@@ -1311,14 +1319,15 @@ for name, eos, pc_guess in CACHED_MODELS:
     om_peak = brentq(lambda w: _AB_crit(w)[0], om_f_eft * 0.995, om_f_eft * 1.005, xtol=1e-12)
     Ac, Bvc, Bgc = _AB_crit(om_peak)
     abs_crit = 4.0 * Bvc * Bgc / (Ac**2 + (Bvc + Bgc)**2)
-    assert abs(abs_crit - 1.0) < 1e-6, f"{name}: abs_crit={abs_crit}"
+    assert abs(abs_crit - 1.0) < 1e-6
 
     star_results[name] = {
         "st": st, "om_f": om_qnm, "om_f_eft": om_f_eft, "f_hz": om_qnm * KM1_TO_HZ,
         "gam_gw": gam_gw, "gam_gw_4pm": gam_gw_4pm, "tau_gw": 1.0 / (gam_gw * KM1_TO_RADS),
         "k_f": k_f, "k2_bg": k2_bg, "gam_sh": gam_sh, "gam_bk": gam_bk,
         "gam_sh_cow": gam_sh_cow, "E_ratio": E_GR_over_E_fl,
-        "k2_1_baro": k2_1_baro, "k2_1_f": k2_1_f, "T_crit_sh": T_crit_sh, "T_crit_bk_raw": T_crit_bk_raw
+        "k2_1_baro": k2_1_baro, "k2_1_f": k2_1_f, "T_crit_sh": T_crit_sh, "T_crit_bk_raw": T_crit_bk_raw,
+        "ImSig_f": SR_f.imag
     }
     print(f"  {name:7s} {R:7.4f} {st['C']:7.5f} {st['k2_0']:7.5f} {1e5*st['k2_1_strat']:7.4f} | {om_qnm*KM1_TO_HZ:7.2f} {1.0/(gam_gw*KM1_TO_RADS):8.4f} {k_f:7.5f} | {rel_4pm:+9.2e} {rel_0pm:+9.2e}")
 
@@ -1330,12 +1339,197 @@ for name in ["Poly_n1", "SLy4", "APR4", "MPA1"]:
     print(f"  {name:7s} {tau_sh:10.3f} s {tau_bk:10.2e} s {r['T_crit_sh']:12.3e} {r['k2_1_baro']/st['k2_1_strat']:13.4f} {r['k2_1_f']/r['k2_1_baro']:12.4f} {r['E_ratio']:9.4f}")
 print("  -> PASS (All 4 EOSs matched to 4PM EFT within 0.25%; critical coupling 1-|S|^2=1 verified)")
 
-# --- B.4: Relativistic Hyperbolic Scattering Deposited Energy ---
-print("\n[B.4] Relativistic Hyperbolic Scattering Energy Deposition (Delta E_heat & Delta E_{GW,f})")
-def hyperbolic_energies(res, b_over_R, gamma, T_inf_K, m2_msun=1.4, inc_shear=True, inc_bulk=False, use_baro=True):
+
+# --- B.4: Hyperbolic Scattering Energy Deposition WITH 1PM Validity & Error Analysis ---
+print("\n[B.4] Relativistic Hyperbolic Scattering Energy Deposition & Straight-Line Validity Analysis")
+
+def alpha_E_m2_1pm(gamma, u, eta=0.65):
+    """Exact 1PM companion-field (G m_2 / b) log-derivative d(ln |tilde E(om)|^2)/d(eps_2) via complex-tau contour."""
+    p = np.sqrt(gamma**2 - 1.0); om = p * u
+    ch_end = 1.0 + 42.0 / max(u * eta, 0.1)
+    s_end = max(np.sqrt(ch_end**2 - 1.0) / p, 20.0 / p)
+    s0 = 1.0 / p; x_max = np.arcsinh(s_end / s0)
+    xi, wi = np.polynomial.legendre.leggauss(240)
+    xg = x_max * xi; wg = x_max * wi
+    s = s0 * np.sinh(xg); ds = s0 * np.cosh(xg); sq = np.sqrt(1.0 + (p * s)**2)
+    tau = s + 1j * (eta / p) * sq; dtau_w = wg * ds * (1.0 + 1j * eta * p * s / sq)
+    ph = np.exp(1j * om * s - u * eta * (sq - 1.0)) * dtau_w
+    x = p * tau; r0 = np.sqrt(1.0 + x**2)
+    r1 = -(gamma**2 / p**2) + (tau / (p * r0)) * np.arcsinh(x)
+    Psi0 = np.arctan(x / gamma)
+    Psi1 = (gamma / p**2) * (x * r0 + np.arcsinh(x)) / (gamma**2 + x**2)
+    def _E_at(eps):
+        r = r0 + eps * r1; uv = 1.0 / r; Psi = Psi0 + eps * Psi1
+        u3 = uv**3; k2 = 1.0 + (p * uv)**2; cP = np.cos(Psi); sP = np.sin(Psi)
+        return np.array([u3 * (1.0 - 3.0 * k2 * cP**2), u3 * (1.0 - 3.0 * k2 * sP**2),
+                         u3 * (1.0 + 3.0 * (p * uv)**2), -3.0 * u3 * k2 * sP * cP])
+    de = 1e-6 * min(1.0, p**2)
+    E0 = _E_at(0.0); E1 = (_E_at(+de) - _E_at(-de)) / (2.0 * de)
+    tE0 = E0 @ ph; tE1 = E1 @ ph; wts = np.array([1.0, 1.0, 1.0, 2.0])
+    return 2.0 * np.sum(wts * np.real(np.conj(tE0) * tE1)) / np.sum(wts * (np.abs(tE0)**2))
+
+def alpha_E_m1_1pm(sig, u, eta=0.35, N_tau=220):
+    """
+    Exact 1PM self-field (G m_1 / b) log-derivative of electric-parity (m=-2,0,+2) tidal spectrum
+    using overflow-free stripped Teukolsky radial wave functions R_0^up, R_1^up.
+    Returns (alpha_full, alpha_bare) where alpha_full = alpha_bare + 2*pi*om separates the
+    wave-zone Sommerfeld focusing term (+2*pi*G*m_1*om) from orbital/propagation bending.
+    """
+    p = np.sqrt(sig**2 - 1.0); om = p * u
+    decay_rate = om * (sig - p) * eta
+    s_end = max(36.0 / max(decay_rate, 0.05), 24.0 / p)
+    s0 = 1.0 / p; x_max = np.arcsinh(s_end / s0)
+    xi_t, wi_t = np.polynomial.legendre.leggauss(N_tau)
+    x_grid = x_max * xi_t; w_grid = x_max * wi_t
+    s = s0 * np.sinh(x_grid); ds_dx = s0 * np.cosh(x_grid); sq_s = np.sqrt(1.0 + (p * s)**2)
+    tau = s + 1j * (eta / p) * sq_s; dtau_w = w_grid * ds_dx * (1.0 + 1j * (eta * p) * s / sq_s)
+    r0 = np.sqrt(1.0 + (p * tau)**2); r0_p = (p**2) * tau / r0
+    asinh_pt = np.arcsinh(p * tau); t0 = sig * tau; exp_m_iphi0 = (1.0 - 1j * p * tau) / r0
+    r1 = -(sig**2 / p**2) + (tau / (p * r0)) * asinh_pt
+    r1_p = (1.0 / (p * r0**3)) * asinh_pt + tau / (r0**2)
+    t1 = (2.0 * sig / p) * asinh_pt
+    phi1 = ((2.0 * sig**2 - 1.0) / p) * (tau / r0) + asinh_pt / (p**2 * r0**2) + (2.0 * sig**2 - 1.0) / (p**2)
+    eps_d = 1e-6 * min(p**2, 1.0)
+    # Overflow/underflow-safe constant phase shift:
+    re_max = np.max(np.real(1j * om * (t0 + r0)))
+
+    def _eval_even(eps1):
+        r = r0 + eps1 * r1; ur = r0_p + eps1 * r1_p; t = t0 + eps1 * t1
+        f = 1.0 - 2.0 * eps1 / r; rdot = (f / sig) * ur; x = om * r
+        R0, R0p, R0pp = R0_up_stripped(x)
+        if eps1 != 0.0:
+            R1, R1p, R1pp = R1_up_stripped(x)
+            R = (R0 + (eps1 * om) * R1) / (om**3); dR = (R0p + (eps1 * om) * R1p) / (om**2); d2R = (R0pp + (eps1 * om) * R1pp) / om
+        else:
+            R = R0 / (om**3); dR = R0p / (om**2); d2R = R0pp / om
+        one_p = 1.0 + rdot / f
+        L0 = (sig / (r**2 * f)) * (one_p**2) * R
+        L1 = (1j * p / r**3) * one_p * ((2.0 + 1j * om * r / f) * R - r * dR)
+        L2 = (p**2 * f / (sig * r**4)) * (
+            (1.0 / f**2) * (1j * om * eps1 + 0.5 * (om * r)**2 - 1j * om * r) * R
+            + (1.0 + 1j * om * r / f) * r * dR - 0.5 * (r**2) * d2R
+        )
+        base_ph = np.exp(1j * om * (t + r) - re_max) * (sig / f) * dtau_w
+        return np.array([np.sum(base_ph * (exp_m_iphi0**m) * np.exp(-1j * m * eps1 * phi1)
+                                * (B_COEFFS[m][0] * L0 + B_COEFFS[m][1] * L1 + B_COEFFS[m][2] * L2)) for m in (-2, 0, 2)])
+
+    v0 = _eval_even(0.0); dv = (_eval_even(+eps_d) - _eval_even(-eps_d)) / (2.0 * eps_d)
+    s0 = np.sum(np.abs(v0)**2); ds = 2.0 * np.sum(np.real(np.conj(v0) * dv))
+    a_bare = ds / s0
+    return a_bare + 2.0 * np.pi * om, a_bare
+
+def marck_low_omega_ratio(gamma, eps):
+    """Exact nonlinear Schwarzschild-Marck ratio I_low(eps)/I_low(0) for int dtau |dot E|^2."""
+    p = np.sqrt(gamma**2 - 1.0); L = p
+    I0 = (225.0 * np.pi / 512.0) * p * (21.0 * gamma**4 - 14.0 * gamma**2 + 9.0)
+    if eps == 0.0:
+        return 1.0
+    f_poly = lambda u: 2.0 * eps * u**3 - u**2 + (2.0 * eps / L**2) * u + 1.0
+    if eps > 0:
+        disc = 1.0 - 12.0 * eps**2 / (L**2)
+        if disc <= 0: return np.nan
+        u_min_loc = (1.0 + np.sqrt(disc)) / (6.0 * eps)
+        if f_poly(u_min_loc) >= 0.0: return np.nan
+        u_max = brentq(f_poly, 0.0, u_min_loc, xtol=1e-15)
+    else:
+        u_max = brentq(f_poly, 0.5, 1.5, xtol=1e-15)
+    def Q_poly(u):
+        return (u_max + u) - 2.0 * eps * (u**2 + u_max * u + u_max**2 + 1.0 / L**2)
+    xi_q, wi_q = np.polynomial.legendre.leggauss(100)
+    a_grid = 0.25 * np.pi * (xi_q + 1.0); w_a = 0.25 * np.pi * wi_q
+    def dPsi_da(a, y):
+        u = u_max * np.sin(a)**2
+        return [-(2.0 * np.sqrt(u_max) * np.sin(a) * gamma) / ((1.0 + (L * u)**2) * np.sqrt(Q_poly(u)))]
+    sol_psi = solve_ivp(dPsi_da, [0.5 * np.pi, 0.0], [0.0], method='DOP853', rtol=1e-12, atol=1e-14, dense_output=True)
+    tot = 0.0
+    for a, wa in zip(a_grid, w_a):
+        u = u_max * np.sin(a)**2
+        if u < 1e-15: continue
+        sqQ = np.sqrt(Q_poly(u))
+        dPsi_dt = gamma * L * u**2 / (1.0 + (L * u)**2)
+        du_dt = -L * u**2 * np.sqrt(u_max - u) * sqQ
+        dtau_da = 2.0 * np.sqrt(u_max) * np.sin(a) / (L * u**2 * sqQ)
+        Psi = sol_psi.sol(a)[0]; cP, sP = np.cos(Psi), np.sin(Psi)
+        u3 = u**3; k2 = 1.0 + (L * u)**2; du3 = 3.0 * u**2; d_u3k2 = du3 * k2 + u3 * 2.0 * L**2 * u
+        dE11 = (du3 - 3.0 * d_u3k2 * cP**2) * du_dt + (6.0 * u3 * k2 * sP * cP) * dPsi_dt
+        dE22 = (du3 - 3.0 * d_u3k2 * sP**2) * du_dt + (-6.0 * u3 * k2 * sP * cP) * dPsi_dt
+        dE12 = (-3.0 * d_u3k2 * sP * cP) * du_dt + (-3.0 * u3 * k2 * (cP**2 - sP**2)) * dPsi_dt
+        dE33 = (du3 * (1.0 + 3.0 * (L * u)**2) + 6.0 * u3 * L**2 * u) * du_dt
+        tot += 2.0 * wa * dtau_da * (dE11**2 + dE22**2 + dE33**2 + 2.0 * dE12**2)
+    return tot / I0
+
+def marck_curved_fmode_ratio(gamma, u_f, eps_orb):
+    """Nonlinear curved-orbit Marck ratio |tilde E(om_f; curved)|^2 / |tilde E(om_f; straight)|^2 for moderate u_f <= 12."""
+    p = np.sqrt(gamma**2 - 1.0); L = p
+    f_poly = lambda u: 2.0 * eps_orb * u**3 - u**2 + (2.0 * eps_orb / L**2) * u + 1.0
+    disc = 1.0 - 12.0 * eps_orb**2 / (L**2)
+    if disc <= 0: return np.nan
+    u_min_loc = (1.0 + np.sqrt(disc)) / (6.0 * eps_orb)
+    if f_poly(u_min_loc) >= 0.0: return np.nan
+    u_max = brentq(f_poly, 0.0, u_min_loc, xtol=1e-15)
+    r_p = 1.0 / u_max; tau_max = 50.0 / p
+    def rhs(tau, Y):
+        r, vr, Psi = Y
+        return [vr, -eps_orb / r**2 + L**2 / r**3 - 3.0 * eps_orb * L**2 / r**4, gamma * L / (r**2 + L**2)]
+    sol = solve_ivp(rhs, [0.0, tau_max], [r_p, 0.0, 0.0], method='DOP853', rtol=1e-12, atol=1e-14, dense_output=True)
+    N = 4000; t_grid = np.linspace(0.0, tau_max, N + 1); dt = t_grid[1] - t_grid[0]
+    r_g, _, Psi_g = sol.sol(t_grid); u_g = 1.0 / r_g
+    u3 = u_g**3; k2 = 1.0 + (L * u_g)**2; cP = np.cos(Psi_g); sP = np.sin(Psi_g)
+    w = np.full(N + 1, 2.0 * dt); w[0] = dt; w[-1] = dt
+    om = p * u_f; cw = w * np.cos(om * t_grid); sw = w * np.sin(om * t_grid)
+    t11 = np.dot(cw, u3 * (1.0 - 3.0 * k2 * cP**2))
+    t22 = np.dot(cw, u3 * (1.0 - 3.0 * k2 * sP**2))
+    t33 = np.dot(cw, u3 * (1.0 + 3.0 * (L * u_g)**2))
+    t12 = np.dot(sw, -3.0 * u3 * k2 * sP * cP)
+    S_curv = (p**2 / 8.0) * (t11**2 + t22**2 + t33**2 + 2.0 * t12**2)
+    return S_curv / S_E_norm(u_f, gamma)
+
+# Compute exact 1PM low-omega coefficients for shear (int u^2 S_E du, ~ b^-7) and bulk (int u^4 S_E du, ~ b^-9):
+ALPHA_LOW_CACHE = {}
+ALPHA_UF_CACHE = {}
+
+def get_alpha_uf(gamma, u_f):
+    key = (round(float(gamma), 8), round(float(u_f), 8))
+    if key not in ALPHA_UF_CACHE:
+        a2_r = alpha_E_m2_1pm(gamma, u_f)
+        a1_r_tot, a1_r_bare = alpha_E_m1_1pm(gamma, u_f)
+        ALPHA_UF_CACHE[key] = (a2_r, a1_r_tot, a1_r_bare)
+    return ALPHA_UF_CACHE[key]
+
+def get_alpha_low(gamma):
+    if gamma in ALPHA_LOW_CACHE:
+        return ALPHA_LOW_CACHE[gamma]
+    h = 1e-4 * (gamma**2 - 1.0)
+    a2_sh = (marck_low_omega_ratio(gamma, +h) - marck_low_omega_ratio(gamma, -h)) / (2.0 * h)
+    xi_u, wi_u = np.polynomial.legendre.leggauss(16)
+    num1_sh = 0.0; den_sh = 0.0
+    num1_bk = 0.0; num2_bk = 0.0; den_bk = 0.0
+    for a, b in [(0.0, 3.0), (3.0, 12.0)]:
+        ug = 0.5 * (b - a) * xi_u + 0.5 * (b + a); wg = 0.5 * (b - a) * wi_u
+        for u, w in zip(ug, wg):
+            se = S_E_norm(u, gamma)
+            af, _ = alpha_E_m1_1pm(gamma, u, N_tau=180)
+            a2_u = alpha_E_m2_1pm(gamma, u)
+            w2 = w * (u**2) * se; w4 = w * (u**4) * se
+            den_sh += w2; num1_sh += w2 * af
+            den_bk += w4; num1_bk += w4 * af; num2_bk += w4 * a2_u
+    ALPHA_LOW_CACHE[gamma] = (a2_sh, num1_sh / den_sh, num2_bk / den_bk, num1_bk / den_bk)
+    return ALPHA_LOW_CACHE[gamma]
+
+# Verify Newtonian Galilean invariance of alpha_E^(m1) vs alpha_E^(m2) at gamma = 1.005:
+_a2_n = alpha_E_m2_1pm(1.005, 5.0)
+_a1_n, _ = alpha_E_m1_1pm(1.005, 5.0)
+assert abs(_a1_n / _a2_n - 1.0) < 0.01
+print(f"  1PM two-body spectrum error check (Newtonian g=1.005, u=5): alpha_m2={_a2_n:+.2f}, alpha_m1={_a1_n:+.2f} (ratio={_a1_n/_a2_n:.4f})")
+
+def hyperbolic_energies_with_errors(res, b_over_R, gamma, T_inf_K, m2_msun=1.4, inc_shear=True, inc_bulk=False, use_baro=True):
     st = res["st"]; M, R = st["M_km"], st["R_km"]; m2 = m2_msun * MSUN_KM
     b = b_over_R * R; v_rel = np.sqrt(gamma**2 - 1.0)
     om_f = res["om_f_eft"]; k_f = res["k_f"]; k2_bg = res["k2_bg"]
+    E_tot = np.sqrt(M**2 + m2**2 + 2.0 * M * m2 * gamma)
+    chi_1pm = (2.0 * E_tot / b) * (2.0 * gamma**2 - 1.0) / (gamma**2 - 1.0)
+    u_f = om_f * b / v_rel
+
     T5 = T_inf_K / 1e5; T9 = T_inf_K / 1e9
     gam_sh = (res["gam_sh"] / (T5**2)) if inc_shear else 0.0
     gam_bk_f = (res["gam_bk"] * (T9**6)) if inc_bulk else 0.0
@@ -1344,7 +1538,6 @@ def hyperbolic_energies(res, b_over_R, gamma, T_inf_K, m2_msun=1.4, inc_shear=Tr
     k2_1_f = 2.0 * k_f * gam_sh / (R * (om_f**2))
     k2_1_bg = k2_1_tot - k2_1_f
 
-    # Exact low-frequency PM heating formula (Msun)
     dE_low_km = (75.0 * np.pi / 512.0) * (m2**2) * (R**6) * k2_1_tot / (b**7) * v_rel * (21.0 * gamma**4 - 14.0 * gamma**2 + 9.0)
 
     def _ints(om):
@@ -1359,7 +1552,7 @@ def hyperbolic_energies(res, b_over_R, gamma, T_inf_K, m2_msun=1.4, inc_shear=Tr
         x5 = ((R * om)**5) / 5.0
         A = inv_F.real - x5 * SR.real; Bv = -inv_F.imag; Bg = x5 * SR.imag
         den = A**2 + (Bv + Bg)**2
-        pref = (R**5) / (3.0 * np.pi)  # Exact factor R^5 / (3 pi G) for int_0^inf dom!
+        pref = (R**5) / (3.0 * np.pi)
         return pref * om * (0.75 * Bv / den) * E_sq, pref * om * (0.75 * Bg / den) * E_sq
 
     gam_tot = res["gam_gw_4pm"] + gam_sh + gam_bk_f
@@ -1368,41 +1561,95 @@ def hyperbolic_energies(res, b_over_R, gamma, T_inf_K, m2_msun=1.4, inc_shear=Tr
     dEh = sum(quad(lambda w: _ints(w)[0], a, c, epsabs=0.0, epsrel=1e-9, limit=100)[0] for a, c in zip(pts[:-1], pts[1:]))
     dEg = sum(quad(lambda w: _ints(w)[1], a, c, epsabs=0.0, epsrel=1e-9, limit=100)[0] for a, c in zip(pts[:-1], pts[1:]))
 
-    E_sq_f = (8.0 * (m2**2) / ((gamma**2 - 1.0) * (b**4))) * S_E_norm(om_f * b / v_rel, gamma)
+    E_sq_f = (8.0 * (m2**2) / ((gamma**2 - 1.0) * (b**4))) * S_E_norm(u_f, gamma)
     dE_res_tot = ((R**5) * k_f * (om_f**2) / 6.0) * E_sq_f
     gv_f = gam_sh + gam_bk_f
     br = gv_f / (gv_f + res["gam_gw_4pm"])
+    dE_res_heat = br * dE_res_tot / MSUN_KM
+    f_res = min(1.0, dE_res_heat / (dEh / MSUN_KM)) if dEh > 0 else 0.0
+
+    # Exact 1PM error estimates (orbital-bending vs total including wave-zone Sommerfeld +2*pi*G*m_1*om_f):
+    eps1 = M / b; eps2 = m2 / b
+    a2_sh, a1_sh, a2_bk, a1_bk = get_alpha_low(gamma)
+    d1_low = (eps2 * a2_sh + eps1 * a1_sh) if inc_shear else (eps2 * a2_bk + eps1 * a1_bk)
+    if u_f < 30.0:
+        a2_r, a1_r_tot, a1_r_bare = get_alpha_uf(gamma, u_f)
+        d1_res_orb = eps2 * a2_r + eps1 * a1_r_bare
+        d1_res_tot = eps2 * a2_r + eps1 * a1_r_tot
+    else:
+        d1_res_orb = 0.0; d1_res_tot = 0.0
+    d1_orb = (1.0 - f_res) * d1_low + f_res * d1_res_orb
+    d1_tot = (1.0 - f_res) * d1_low + f_res * d1_res_tot
     return {
         "dE_heat": dEh / MSUN_KM, "dE_gw": dEg / MSUN_KM, "dE_low": dE_low_km / MSUN_KM,
-        "dE_res_heat": br * dE_res_tot / MSUN_KM, "br": br
+        "dE_res_heat": dE_res_heat, "br": br, "chi_1pm": chi_1pm, "u_f": u_f,
+        "d1_low": d1_low, "d1_res_orb": d1_res_orb, "d1_res_tot": d1_res_tot,
+        "d1_orb": d1_orb, "d1_tot": d1_tot, "somm_1pm": 2.0 * np.pi * M * om_f,
     }
 
 r_sly = star_results["SLy4"]
+print(f"  SLy4 1.4 Msun self-field Sommerfeld floor at f-mode: 2*pi*G*m1*om_f = {2.0*np.pi*r_sly['st']['M_km']*r_sly['om_f_eft']:+.4f} (4PM Im[Sigma_R]-1 = {r_sly['ImSig_f']-1.0:+.4f})")
+
+# [B.4a] Validated weak-deflection straight-line rows (chi_1PM <= 0.11 rad, |d1_orb| <= 23%):
+VALID_ROWS = [
+    (500, 1.05), (200, 1.05), (50, 1.20), (50, 1.50), (50, 2.00),  # low-omega weak-deflection
+    (50, 3.00), (30, 2.00), (30, 3.00), (20, 2.00), (20, 3.00),    # relativistic weak-deflection resonant
+]
+print("\n  [B.4a] VALIDATED Weak-Deflection Straight-Line Tables (SLy4, 1.4+1.4 Msun; chi_1PM <= 0.11 rad; d1_orb <= 23% shear, <= 29% bulk):")
 for label, T_K, is_sh, is_bk in [
-    ("SLy4 Cold Shear (T_inf = 1.0e5 K)",     1e5,                True,  False),
-    ("SLy4 Critical Shear (T_inf = T_crit)",  r_sly["T_crit_sh"], True,  False),
-    ("SLy4 Hot Mod-Urca Bulk (T_inf = 1e10K)", 1e10,              False, True),
+    ("SLy4 Cold Shear (T_inf = 1.0e5 K)",      1e5,                True,  False),
+    ("SLy4 Critical Shear (T_inf = T_crit)",   r_sly["T_crit_sh"], True,  False),
+    ("SLy4 Hot Mod-Urca Bulk (T_inf = 1e10K)", 1e10,               False, True),
 ]:
-    print(f"\n  {label} [T_inf = {T_K:.3e} K]:")
-    print(f"  {'b/R':>5s} {'gam':>5s} | {'dE_heat(Msun)':>13s} {'dE_low(Msun)':>13s} {'heat/low':>9s} | {'dE_GW_f(Msun)':>13s} {'res/heat':>9s} {'BR_heat':>8s}")
-    for b_R, g in [(100, 1.05), (20, 1.05), (10, 1.05), (5, 1.05), (10, 1.20), (10, 1.50), (5, 1.50)]:
-        o = hyperbolic_energies(r_sly, b_R, g, T_K, inc_shear=is_sh, inc_bulk=is_bk)
+    _o0 = hyperbolic_energies_with_errors(r_sly, 500, 1.05, T_K, inc_shear=is_sh, inc_bulk=is_bk)
+    _br_s = f"{_o0['br']:.5f}" if _o0["br"] >= 1e-4 else f"{_o0['br']:.2e}"
+    print(f"\n  {label} [T_inf = {T_K:.3e} K, BR_heat = {_br_s}]:")
+    print(f"  {'b/R':>5s} {'gam':>4s} {'chi1PM':>6s} {'u_f':>6s} | {'dE_heat(Msun)':>13s} {'dE_low(Msun)':>13s} {'heat/low':>8s} | {'dE_GW_f(Msun)':>13s} {'res/heat':>8s} | {'d1_orb':>7s} {'d1_tot':>7s}")
+    for b_R, g in VALID_ROWS:
+        o = hyperbolic_energies_with_errors(r_sly, b_R, g, T_K, inc_shear=is_sh, inc_bulk=is_bk)
+        assert o["chi_1pm"] <= 0.11, f"Row ({b_R}, {g}) exceeds weak-deflection bound: chi={o['chi_1pm']}"
+        assert abs(o["d1_orb"]) <= (0.25 if is_sh else 0.35), f"Row ({b_R}, {g}) exceeds 1PM orbital bound: d1_orb={o['d1_orb']}"
         r_lo = o["dE_heat"] / o["dE_low"] if o["dE_low"] > 0 else np.nan
         r_rs = o["dE_res_heat"] / o["dE_heat"] if o["dE_heat"] > 0 else np.nan
-        br_str = f"{o['br']:8.5f}" if o["br"] >= 1e-4 else f"{o['br']:8.2e}"
-        print(f"  {b_R:5d} {g:5.2f} | {o['dE_heat']:13.5e} {o['dE_low']:13.5e} {r_lo:9.4f} | {o['dE_gw']:13.5e} {r_rs:9.5f} {br_str}")
-        # Strict assertions on exact low-omega limit and exact resonant branching ratio!
-        if is_sh and b_R == 100 and g == 1.05:
-            assert abs(r_lo - 1.0) < 2e-3, f"Low-omega recovery failed: {r_lo}"
-        if b_R == 5 and g == 1.50:
+        print(f"  {b_R:5d} {g:4.2f} {o['chi_1pm']:6.4f} {o['u_f']:6.2f} | {o['dE_heat']:13.5e} {o['dE_low']:13.5e} {r_lo:8.3f} | {o['dE_gw']:13.5e} {r_rs:8.5f} | {o['d1_orb']:+7.3f} {o['d1_tot']:+7.3f}")
+        if is_sh and b_R == 500 and g == 1.05:
+            assert abs(r_lo - 1.0) < 1e-4, f"Low-omega recovery failed: {r_lo}"
+        if b_R == 20 and g == 3.00:
             assert abs(r_rs - 1.0) < 3e-3, f"Resonant branching recovery failed: {r_rs}"
             if label.startswith("SLy4 Critical"):
                 assert abs(o["br"] - 0.5) < 1e-6
                 assert abs(o["dE_heat"] / o["dE_gw"] - 1.0) < 5e-3
 
-print("\n  4-EOS comparison at b/R = 10, gamma = 1.20, cold shear T_inf = 1e5 K (m1=m2=1.4 Msun):")
+# [B.4b] Quarantined strong-deflection diagnostic table (previous submission rows OUTSIDE straight-line validity):
+print("\n  [B.4b] QUARANTINED Strong-Deflection / Marginal Diagnostic (SLy4, 1.4 + 1.4 Msun, Cold Shear T_inf = 1e5 K):")
+print(f"  {'b/R':>5s} {'gam':>4s} {'chi1PM':>7s} {'u_f':>6s} | {'heat/low':>9s} {'res/heat':>8s} | {'d1_orb':>8s} {'d1_tot':>8s} {'nl_ratio':>10s} | {'Validity verdict'}")
+QUAR_ROWS = [(100, 1.05), (20, 1.05), (10, 1.05), (5, 1.05), (10, 1.20), (10, 1.50), (5, 1.50)]
+for b_R, g in QUAR_ROWS:
+    o = hyperbolic_energies_with_errors(r_sly, b_R, g, 1e5, inc_shear=True, inc_bulk=False)
+    st_s = r_sly["st"]; M = st_s["M_km"]; b = b_R * st_s["R_km"]
+    E_tot = M * np.sqrt(2.0 * (1.0 + g))
+    r_rs = o["dE_res_heat"] / o["dE_heat"]
+    if r_rs > 0.5 and o["u_f"] <= 10.0:
+        nl_rat = marck_curved_fmode_ratio(g, o["u_f"], E_tot / b)
+        nl_str = f"{nl_rat:10.2f}x" if nl_rat < 1e5 else f"{nl_rat:9.2e}x"
+    else:
+        nl_rat = marck_low_omega_ratio(g, E_tot / b)
+        nl_str = f"{nl_rat:10.3f}x"
+    verdict = "MARGINAL (low-om +32% 1PM)" if o["chi_1pm"] < 0.10 else "INVALID (outside straight-line)"
+    print(f"  {b_R:5d} {g:4.2f} {o['chi_1pm']:7.4f} {o['u_f']:6.2f} | {o['dE_heat']/o['dE_low']:9.4f} {r_rs:8.5f} | {o['d1_orb']:+8.3f} {o['d1_tot']:+8.3f} {nl_str:>10s} | {verdict}")
+
+# Assert reviewer's exact benchmark deflections at b/R=5,10, gamma=1.05:
+o_5 = hyperbolic_energies_with_errors(r_sly, 5, 1.05, 1e5)
+o_10 = hyperbolic_energies_with_errors(r_sly, 10, 1.05, 1e5)
+assert abs(o_5["chi_1pm"] - 1.6816) < 0.005
+assert abs(o_10["chi_1pm"] - 0.8408) < 0.005
+
+# Validated 4-EOS comparison at b/R = 30, gamma = 3.00 (weak deflection chi_1PM ~ 0.059-0.073 rad, d1_orb ~ +7-9%):
+print("\n  4-EOS comparison in validated weak-deflection resonant regime (b/R = 30, gamma = 3.00, T_inf = 1e5 K, 1.4+1.4 Msun):")
+print(f"  {'EOS':7s} {'chi1PM':>6s} {'u_f':>5s} {'d1_orb':>7s} {'2piMw':>6s} | {'dE_heat(Msun)':>13s} {'heat/low':>8s} {'dE_GW_f(Msun)':>13s} {'BR_heat':>7s}")
 for name in ["Poly_n1", "SLy4", "APR4", "MPA1"]:
-    o = hyperbolic_energies(star_results[name], 10, 1.20, 1e5, inc_shear=True, inc_bulk=False)
-    print(f"    {name:7s}: dE_heat={o['dE_heat']:.5e} Msun (heat/low={o['dE_heat']/o['dE_low']:6.2f}x), dE_GW_f={o['dE_gw']:.5e} Msun, BR_heat={o['br']:.4f}")
+    o = hyperbolic_energies_with_errors(star_results[name], 30, 3.00, 1e5, inc_shear=True, inc_bulk=False)
+    assert o["chi_1pm"] < 0.08 and abs(o["d1_orb"]) < 0.12
+    print(f"  {name:7s} {o['chi_1pm']:6.4f} {o['u_f']:5.2f} {o['d1_orb']:+7.3f} {o['somm_1pm']:+6.3f} | {o['dE_heat']:13.5e} {o['dE_heat']/o['dE_low']:7.2f}x {o['dE_gw']:13.5e} {o['br']:7.4f}")
 
 print(f"\nALL VERIFICATION CHECKS PASSED (elapsed: {time.time() - t_start_all:.1f}s)")

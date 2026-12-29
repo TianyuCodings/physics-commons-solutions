@@ -1,8 +1,9 @@
 ==============================================================================
-SECTION 1: GATE 1 — OVERCOMING SN-DRIVEN BH STARVATION
+SECTION 1: GATE 1 — OVERCOMING SN-DRIVEN BH STARVATION & THRESHOLD AUDIT
 ==============================================================================
-Exact force-balance Sigma_crit = <pdot/m*>/(pi*G) = 1.370e+09 Msun/kpc^2 (log10 = 9.137, +/-0.3 dex: [8.84, 9.44])
+Force-balance Sigma_crit = <pdot/m*>/(pi*G) = 1.370e+09 Msun/kpc^2 (log10 = 9.137, +/-0.30 dex band: [8.836, 9.438])
 Characteristic v_esc(1 kpc) at Sigma_crit = 192.4 km/s (at FIRE-2 empirical 10^9.5 Msun/kpc^2: 292.3 km/s)
+Hard mathematical ceiling on log10(Sigma_*,1kpc) for logM* <= 9.5: log10(10^9.5/pi) = 9.003 < 9.137
 
 1A. Inner CGM virialization t_cool^(s)/t_ff at r = 0.1 R200 (Stern+ 2021 Eq. 14, z=0, f_gas=0.3):
   logM*= 7.50 (logMh=10.34, V01= 49.0 km/s, f_vc=1.23): t_cool/t_ff(0.3Z)=0.154, (0.5Z)=0.092
@@ -16,14 +17,55 @@ Characteristic v_esc(1 kpc) at Sigma_crit = 192.4 km/s (at FIRE-2 empirical 10^9
 1B. Shin+ (2026) MandelZoom III NSC: Sigma_NSC,eff = 2.01e+10 Msun/kpc^2 (log10=10.30) = 14.7 x Sigma_crit
 
 1C. Bradford+ (2018) isolated large-d_BPT dwarfs (N=9 HI-depleted vs N=15 HI-normal):
-  logSig_*1:         dep med=8.50 [8.29,8.69] vs norm med=7.90 (MW U=112.0, p=0.00870; M*>=9.2 p=0.03019)
-  logSig_tot(0.5kpc): dep med=8.93 (w/pre-gas: 9.00) vs norm med=8.34 (MW p=0.01035, w/pre-gas p=0.01227)
-  Threshold logSig_*1 >= 8.45 (all N=24):       8/9 vs 3/15, OR=32.0, Fisher p=0.00223
-  Threshold logSig_*1 >= 8.45 (Comp/AGN N=15):  8/8 vs 3/7, OR=inf, Fisher p=0.02564 (MW rank p=0.33566; 8/8 min=8.477)
+  Threshold-free rank tests (Mann-Whitney U, mass-matched logM*>=9.2, KS, ROC AUC):
+    logSig_*(<1 kpc)      : dep med=8.50 [8.29,8.69] vs norm med=7.90 [7.47,8.80] | MW p=0.00870 (M*>=9.2 p=0.03019), KS D=0.733 (p=0.00199), AUC=0.830
+    logSig_tot(<1 kpc)    : dep med=8.63 [8.49,8.78] vs norm med=8.27 [8.12,8.87] | MW p=0.00870 (M*>=9.2 p=0.03019), KS D=0.733 (p=0.00199), AUC=0.830
+    logSig_tot+gas(<1 kpc): dep med=8.76 [8.53,9.13] vs norm med=8.32 [8.16,9.23] | MW p=0.01449 (M*>=9.2 p=0.05066), KS D=0.733 (p=0.00199), AUC=0.807
+    logSig_*(<0.5 kpc)    : dep med=8.86 [8.48,9.21] vs norm med=8.02 [7.54,9.32] | MW p=0.01035 (M*>=9.2 p=0.03604), KS D=0.800 (p=0.00050), AUC=0.822
+    logSig_tot(<0.5 kpc)  : dep med=8.93 [8.63,9.24] vs norm med=8.34 [8.18,9.35] | MW p=0.01035 (M*>=9.2 p=0.03604), KS D=0.800 (p=0.00050), AUC=0.822
+    logSig_tot+gas(<0.5kpc): dep med=9.00 [8.66,9.48] vs norm med=8.38 [8.20,9.59] | MW p=0.01227 (M*>=9.2 p=0.04283), KS D=0.800 (p=0.00050), AUC=0.815
 
-1D. Forbes+ (2026) isolated quenched LSB dwarfs (Gate-1 failure -> SN/cluster branch):
-  DFUWS 68  : logM*=8.05, Re=1.30 kpc -> logSig_*1=7.12, logSig_tot1=7.97 (-1.16 dex below Sigma_crit)
-  DFUWS 258 : logM*=7.64, Re=1.23 kpc -> logSig_*1=6.74, logSig_tot1=7.90 (-1.24 dex below Sigma_crit)
+  Explicit Gate-1 threshold tests & sensitivity scan (Fisher exact 2-sided p):
+  [logSig_*(<1 kpc)]
+    cut=8.45: All 8/9 vs  3/15 (p=0.00223, OR= 32.0) | Comp/AGN 8/8 vs 3/7 (p=0.02564)
+    cut=8.60: All 2/9 vs  1/15 (p=0.53310, OR=  4.0) | Comp/AGN 2/8 vs 1/7 (p=1.00000)
+    cut=8.70: All 0/9 vs  1/15 (p=1.00000, OR=  0.0) | Comp/AGN 0/8 vs 1/7 (p=0.46667)
+    cut=8.84: All 0/9 vs  0/15 (p=1.00000, OR=  nan) | Comp/AGN 0/8 vs 0/7 (p=1.00000) <-- low end of +/-0.30 dex band (8.84)
+    cut=8.90: All 0/9 vs  0/15 (p=1.00000, OR=  nan) | Comp/AGN 0/8 vs 0/7 (p=1.00000)
+    cut=9.00: All 0/9 vs  0/15 (p=1.00000, OR=  nan) | Comp/AGN 0/8 vs 0/7 (p=1.00000)
+    cut=9.14: All 0/9 vs  0/15 (p=1.00000, OR=  nan) | Comp/AGN 0/8 vs 0/7 (p=1.00000) <-- fiducial log Sigma_crit (9.14)
+    cut=9.44: All 0/9 vs  0/15 (p=1.00000, OR=  nan) | Comp/AGN 0/8 vs 0/7 (p=1.00000) <-- high end of +/-0.30 dex band (9.44)
+  [logSig_tot(<1 kpc)]
+    cut=8.45: All 9/9 vs  4/15 (p=0.00059, OR=  inf) | Comp/AGN 8/8 vs 3/7 (p=0.02564)
+    cut=8.60: All 8/9 vs  3/15 (p=0.00223, OR= 32.0) | Comp/AGN 8/8 vs 3/7 (p=0.02564)
+    cut=8.70: All 2/9 vs  1/15 (p=0.53310, OR=  4.0) | Comp/AGN 2/8 vs 1/7 (p=1.00000)
+    cut=8.84: All 0/9 vs  1/15 (p=1.00000, OR=  0.0) | Comp/AGN 0/8 vs 1/7 (p=0.46667) <-- low end of +/-0.30 dex band (8.84)
+    cut=8.90: All 0/9 vs  0/15 (p=1.00000, OR=  nan) | Comp/AGN 0/8 vs 0/7 (p=1.00000)
+    cut=9.00: All 0/9 vs  0/15 (p=1.00000, OR=  nan) | Comp/AGN 0/8 vs 0/7 (p=1.00000)
+    cut=9.14: All 0/9 vs  0/15 (p=1.00000, OR=  nan) | Comp/AGN 0/8 vs 0/7 (p=1.00000) <-- fiducial log Sigma_crit (9.14)
+    cut=9.44: All 0/9 vs  0/15 (p=1.00000, OR=  nan) | Comp/AGN 0/8 vs 0/7 (p=1.00000) <-- high end of +/-0.30 dex band (9.44)
+  [logSig_tot(<0.5 kpc)]
+    cut=8.45: All 9/9 vs  6/15 (p=0.00682, OR=  inf) | Comp/AGN 8/8 vs 3/7 (p=0.02564)
+    cut=8.60: All 9/9 vs  4/15 (p=0.00059, OR=  inf) | Comp/AGN 8/8 vs 3/7 (p=0.02564)
+    cut=8.70: All 8/9 vs  3/15 (p=0.00223, OR= 32.0) | Comp/AGN 8/8 vs 3/7 (p=0.02564)
+    cut=8.84: All 7/9 vs  3/15 (p=0.01037, OR= 14.0) | Comp/AGN 7/8 vs 3/7 (p=0.11888) <-- low end of +/-0.30 dex band (8.84)
+    cut=8.90: All 7/9 vs  3/15 (p=0.01037, OR= 14.0) | Comp/AGN 7/8 vs 3/7 (p=0.11888)
+    cut=9.00: All 2/9 vs  3/15 (p=1.00000, OR=  1.1) | Comp/AGN 2/8 vs 3/7 (p=0.60839)
+    cut=9.14: All 1/9 vs  1/15 (p=1.00000, OR=  1.8) | Comp/AGN 1/8 vs 1/7 (p=1.00000) <-- fiducial log Sigma_crit (9.14)
+    cut=9.44: All 0/9 vs  0/15 (p=1.00000, OR=  nan) | Comp/AGN 0/8 vs 0/7 (p=1.00000) <-- high end of +/-0.30 dex band (9.44)
+  [logSig_tot+gas(<0.5 kpc)]
+    cut=8.45: All 9/9 vs  6/15 (p=0.00682, OR=  inf) | Comp/AGN 8/8 vs 3/7 (p=0.02564)
+    cut=8.60: All 9/9 vs  5/15 (p=0.00202, OR=  inf) | Comp/AGN 8/8 vs 3/7 (p=0.02564)
+    cut=8.70: All 8/9 vs  3/15 (p=0.00223, OR= 32.0) | Comp/AGN 8/8 vs 3/7 (p=0.02564)
+    cut=8.84: All 8/9 vs  3/15 (p=0.00223, OR= 32.0) | Comp/AGN 8/8 vs 3/7 (p=0.02564) <-- low end of +/-0.30 dex band (8.84)
+    cut=8.90: All 7/9 vs  3/15 (p=0.01037, OR= 14.0) | Comp/AGN 7/8 vs 3/7 (p=0.11888)
+    cut=9.00: All 5/9 vs  3/15 (p=0.09944, OR=  5.0) | Comp/AGN 5/8 vs 3/7 (p=0.61927)
+    cut=9.14: All 2/9 vs  3/15 (p=1.00000, OR=  1.1) | Comp/AGN 2/8 vs 3/7 (p=0.60839) <-- fiducial log Sigma_crit (9.14)
+    cut=9.44: All 1/9 vs  1/15 (p=1.00000, OR=  1.8) | Comp/AGN 1/8 vs 1/7 (p=1.00000) <-- high end of +/-0.30 dex band (9.44)
+
+1D. Forbes+ (2026) quiescent LSB dwarfs in low-density environments (global Gate-1 failure):
+  DFUWS 68  : logM*=8.05, Re=1.30 kpc -> logSig_*1=7.12, logSig_tot1=7.97 (-1.16 dex vs 9.14), logSig_tot05=8.04 (-1.10 dex vs 9.14, -0.80 vs 8.84)
+  DFUWS 258 : logM*=7.64, Re=1.23 kpc -> logSig_*1=6.74, logSig_tot1=7.90 (-1.24 dex vs 9.14), logSig_tot05=7.96 (-1.18 dex vs 9.14, -0.88 vs 8.84)
 
 ==============================================================================
 SECTION 2: GATE 2 — ENERGETICS, MOMENTUM-ENERGY CROSSOVER & FEEDBACK VALLEY
@@ -80,7 +122,7 @@ SECTION 2: GATE 2 — ENERGETICS, MOMENTUM-ENERGY CROSSOVER & FEEDBACK VALLEY
   logM*=9.50 (V200=76.4, Vesc0=280.7): E_SN(10%)/E_ISM= 0.72 | Mbh_E/dMbh(1%)= 1.77 | Mbh_L/dMbh(1%)=0.061
   logM*=9.75 (V200=84.1, Vesc0=307.0): E_SN(10%)/E_ISM= 0.82 | Mbh_E/dMbh(1%)= 2.43 | Mbh_L/dMbh(1%)=0.098
 
-2G. Geha+ (2012) Table 1 isolated f_q vs constant-f_G1=0.05 (proving Gate-1 collapse below 10^9 Msun):
+2G. Geha+ (2012) Table 1 isolated f_q vs constant-f_G1=0.05:
   logM*= 9.9: Geha12= 8.40+/-0.52% (238/2843) | const f_G1=0.05 (eps=0.2%)= 1.89%
   logM*= 9.7: Geha12= 3.10+/-0.32% ( 71/2910) | const f_G1=0.05 (eps=0.2%)= 1.60%
   logM*= 9.5: Geha12= 1.70+/-0.23% ( 24/2620) | const f_G1=0.05 (eps=0.2%)= 1.34%
@@ -98,7 +140,7 @@ Mass match: AGN med logM*=9.34 vs SF med=9.36 (MW p=0.7396)
 Bulk velocity v_50: AGN med=-60 km/s vs SF med=1.5 km/s (MW p=0.00126)
 Warm-ionized Edot: AGN med log=39.60 vs SF Blue=36.95 (MW p=0.00395)
 log(Edot_ion / L_SN): AGN lower-lim med=-1.72 [min=-2.75] vs SF Blue med=-4.55 [max=-3.32]
-  Gap = +2.82 dex (666x); ZERO OVERLAP (U=70/70, exact 1-sided perm p=5.14e-05, MW Blue p=0.00075, R+B p=0.00010)
+  Gap = +2.82 dex (666x); ZERO OVERLAP (U=70/70, 1-sided perm p=5.14e-05, MW Blue p=0.00075, R+B p=0.00010)
 AGN optical warm-ionized eps_kin range: [1.26e-05, 2.00e-03], med=1.58e-04
 Escape fraction f_esc: AGN med=1.0% vs SF med=1.0% (MW p=0.2128)
 Optical-only ISM clearing times t_clear = M_gas/Mdot_ion: [17.1, 958] Gyr (med=143 Gyr)
@@ -121,18 +163,29 @@ Partial Spearman (N=25):  rho(Dn4000, d_BPT | logM*)        = +0.548 (p=0.00556)
 Within Q+qQ only (N=18):  rho(Dn4000, d_BPT)=+0.280 (p=0.2608), rho(Ha_EW, d_BPT)=-0.632 (p=0.0049), partial |Ha_EW=+0.348 (p=0.1706)
 
 ==============================================================================
-SECTION 5: AURIGA PAIRED DWARFS (N=12) — CAUSAL SHIFT & DENOMINATOR-BIAS PROOF
+SECTION 5: AURIGA PAIRED DWARFS (N=12) — HOST M* SUPPRESSION & FIG. 6 AUDIT
 ==============================================================================
-Stellar mass suppression dlogM*: mean=-0.1227 dex (Mbh>1e6 [N=8]: -0.1587, max=-0.2919 in H4; Mbh<1e6 [N=4]: -0.0507)
-Denominator-bias proof:
-  corr(S, log(Mbh/M*_noAGN)) [pre-feedback]  = +0.0257 (p=0.9367)
-  corr(S, log(Mbh/M*_AGN))   [post-feedback] = +0.5344 (p=0.0734)
-  Pure algebraic null correlation prediction = +0.5158 (explaining 96.5% of observed!)
-  Non-circular energy ratio Psi=E_AGN/E_bind: Pearson r=+0.4975 (p=0.0998), Spearman rho=+0.4965
-Paired M_BH-M* shift (pivot 1e9 Msun):
-  noAGN: a=6.0469, b=1.0991 | AGN: a=6.1804, b=1.1384
-  Delta alpha = +0.1335 dex (10k boot 68% CI [+0.1104, +0.1635], 95% CI [+0.0900, +0.2000])
-  Delta beta  = +0.0393     (10k boot 95% CI [-0.0809, +0.1519])
+5A. Host stellar-mass suppression relative to BH-free controls (Request 2):
+  dlogM* = log10(M*_AGN/M*_noAGN): mean=-0.1227 dex (all N=12), Mbh>1e6 [N=8]: -0.1587 dex, max=-0.2919 dex (H4, S=0.489), Mbh<1e6 [N=4]: -0.0507 dex
+  AGN-run M_BH-M* OLS fit (pivot 1e9 Msun): a=6.1804, b=1.1384
+  NOTE: no-AGN runs have NO BHs, so M_BH is NOT held fixed; net M_BH-M* shift vs passive-BH control
+        is Delta_logM_BH|_M* = Delta_logM_BH (<=0 self-reg) - beta * Delta_logM* (>0 SF supp).
+  Conditional horizontal-only bound (-beta*dlogM*, IF Delta_logM_BH=0):
+    along beta_AGN=1.14: mean=+0.140 dex, max(H4)=+0.332 dex
+    along beta_E  =1.51: mean=+0.185 dex, max(H4)=+0.441 dex
+
+5B. Direct Audit of Arjona-Galvez+ (2024) Fig. 6 (R_SFR = <SFR>_AGN / <SFR>_noAGN):
+  Fig. 6 LEFT fit  (vs log10 M_BH):           y = -0.1136 x + 1.4881 (published: -0.11 x + 1.5), r=-0.4899, p=0.1060
+  Fig. 6 RIGHT fit (vs log10(M_BH/M*)_fig6):  y = -0.5830 x + -0.8914 (published: -0.58 x - 0.9), r=-0.9162, p=0.00003
+  R_SFR vs Table-1 post-feedback log(Mbh/M*_AGN):    r=-0.8693 (p=0.00024), rho=-0.8951
+  R_SFR vs Table-1 pre-feedback  log(Mbh/M*_noAGN):  r=-0.6205 (p=0.0313), rho=-0.6014 (p=0.0386)
+  R_SFR vs post-feedback shift   du=-dlogM*:         r=-0.6639 (p=0.0186)
+  Exact covariance decomposition of Cov(R_SFR, u1):  pre-feedback u0 = 60.7%, post-feedback du = 39.3%
+  R_SFR vs non-circular log10(Mbh/M200_noAGN):       r=-0.6617 (p=0.0191), rho=-0.7692
+  R_SFR vs non-circular log10(Psi=E_AGN/E_bind):     r=-0.7369 (p=0.0063), rho=-0.7832
+  Relationship between R_SFR and M*_AGN/M*_noAGN:    r=+0.6779 (p=0.0154)
+  [Separate diagnostic, NOT Fig. 6] Integrated M* suppression S = 1 - M*_AGN/M*_noAGN:
+    corr(S, u0) = +0.0257 (p=0.9367) vs corr(S, u1) = +0.5344 (p=0.0734); null=+0.5158
 
 ==============================================================================
 SECTION 6: LOW-MASS M_BH-sigma_* AND M_BH-M_* DECOMPOSITION & DOUBLE TRUNCATION
@@ -153,19 +206,19 @@ SECTION 6: LOW-MASS M_BH-sigma_* AND M_BH-M_* DECOMPOSITION & DOUBLE TRUNCATION
   Early (no strip) vs Late (+lim+M33) zero-point offset: M_BH-M* = +1.21 dex (slopes 1.51 vs 1.52), M_BH-sigma = +0.57 dex
   Sensitivity (tab:allnuclei + Fornax): M-sig b=5.02 -> 5.03 (no strip); M-M* b=1.76 -> 1.95 (Delta b=+0.19)
 
-6C. Double-Truncation Flattening Proof (Xiao+ 2011 N=73 + Baldassare+ 2020 N=11 active):
+6C. Double-Truncation Flattening Analysis (Xiao+ 2011 N=73 + Baldassare+ 2020 N=11 active):
   Observed OLS: Xiao11 All (N=73): beta=0.98+/-0.36; Xiao11(<100, N=65): beta=0.34+/-0.40; Xiao11(<100)+Bald20 (N=76): beta=1.27+/-0.32
   Observed Xiao11 logL_Ha min=39.67, logM_BH 95th pct=6.66
-  Unbroken GSH2020 All+lim (a=7.87, b=4.55, e=0.55): exact hard-window Xiao=1.62, Comb=1.76 | MC flux-only=3.93 | MC double-trunc=2.56 (kept 56.6%)
-  Unbroken GSH2020 Late+lim (a=7.44, b=3.61, e=0.58): exact hard-window Xiao=1.25, Comb=1.38 | MC flux-only=3.06 | MC double-trunc=1.95 (kept 60.3%)
-  Unbroken King & Pounds 15 (a=8.12, b=4.00, e=0.50): exact hard-window Xiao=1.28, Comb=1.49 | MC flux-only=3.76 | MC double-trunc=2.20 (kept 41.1%)
+  Unbroken GSH2020 All+lim (a=7.87, b=4.55, e=0.55): analytic hard-window Xiao=1.62, Comb=1.76 | MC flux-only=3.93 | MC double-trunc=2.56 (kept 56.6%)
+  Unbroken GSH2020 Late+lim (a=7.44, b=3.61, e=0.58): analytic hard-window Xiao=1.25, Comb=1.38 | MC flux-only=3.06 | MC double-trunc=1.95 (kept 60.3%)
+  Unbroken King & Pounds 15 (a=8.12, b=4.00, e=0.50): analytic hard-window Xiao=1.28, Comb=1.49 | MC flux-only=3.76 | MC double-trunc=2.20 (kept 41.1%)
 
 6D. Self-Regulation Envelope Check: Baldassare+ (2020) intact dwarfs & dynamical limits:
-  Exact King & Pounds M_sigma_mom(200 km/s, f_g=0.16, mu_e=1.14) = 3.21e+08 Msun
+  King & Pounds M_sigma_mom(200 km/s, f_g=0.16, mu_e=1.14) = 3.21e+08 Msun
   Active intact dwarfs (N=11) vs M_mom(lam=1): med=-0.328 dex (ETG med=-0.213, LTG med=-0.391)
   Active intact dwarfs (N=11) vs M_E(eps=0.5%, lam=0.1): med=-1.106 dex
   Key dynamical upper limits vs M_mom(lam=1): NGC 404 < -0.53 dex, M33 < -1.42 dex
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 32.77 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 32.05 s.
 ==============================================================================

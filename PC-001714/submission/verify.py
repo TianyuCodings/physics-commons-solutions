@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 Self-contained verification script for PC-001714 (nu = 12/5 topological order and
-12/5 vs 13/5 particle-hole asymmetry under Landau-level mixing).
+12/5 vs 13/5 particle-hole asymmetry under Landau-level mixing; revised for Issue #11897).
 
 Dependencies: Python 3 standard library + numpy + scipy only (no network access).
 Reproduces and asserts every analytical theorem, published benchmark, new table,
-and spherical/torus exact diagonalization result reported in SOLUTION.md.
+and spherical/torus exact diagonalization result reported in SOLUTION.md and CHANGES.md.
 """
 
 import os
@@ -26,7 +26,7 @@ T_START = time.time()
 
 # ============================================================================
 # SECTION 1: FIRST-PRINCIPLES PERTURBATIVE 3-BODY PSEUDOPOTENTIALS V^{(3)}_M(N, d/l0)
-#            & EXACT RATIONAL 3-TO-2 PARTICLE-HOLE TRACE MATRIX T_{(k'l',kl); j}
+#            & EXACT RATIONAL 3-TO-2 PARTIAL-TRACE MATRIX T_{(k'l',kl); j}
 # ============================================================================
 
 # High-precision Gauss-Legendre quadrature grid on q in [0, 14]
@@ -140,7 +140,7 @@ def get_R(L, m, mp):
 
 
 def laughlin_basis_for_M(M):
-    """Orthonormal Laughlin S=3/2 3-fermion basis {(k, l): 2k + 3l = M, l >= 1}, sorted by l desc."""
+    """Orthonormal Sodemann-MacDonald / Laughlin S=3/2 basis {(k, l): 2k + 3l = M, l >= 1}, sorted by l desc."""
     res = []
     for l in range(1, M // 3 + 1):
         rem = M - 3 * l
@@ -151,7 +151,11 @@ def laughlin_basis_for_M(M):
 
 
 def laughlin_poly_ab(k, l):
-    """Exact integer Jacobi polynomial expansion of Laughlin |Psi_{k,l}> in z_a^{na} z_b^{nb}."""
+    """
+    Exact integer Jacobi polynomial expansion of Sodemann & MacDonald Eq. (13):
+      P_{k,l}(z_a, z_b) = (z_a^2 + z_b^2)^k * [(z_a + i z_b)^{3l} - (z_a - i z_b)^{3l}] / (2i)
+    in monomials z_a^{n_a} z_b^{n_b}. Fully antisymmetric under S_3 for ALL integer l >= 1.
+    """
     m = 2 * k + 3 * l
     coeffs = {}
     for p in range(k + 1):
@@ -164,31 +168,71 @@ def laughlin_poly_ab(k, l):
     return coeffs
 
 
+def poly_mul(p1, p2):
+    out = {}
+    for (a1, b1), c1 in p1.items():
+        for (a2, b2), c2 in p2.items():
+            key = (a1 + a2, b1 + b2)
+            out[key] = out.get(key, Fraction(0)) + c1 * c2
+    return {k: v for k, v in out.items() if v != 0}
+
+
+def poly_add(p1, p2, s1=Fraction(1), s2=Fraction(1)):
+    out = {}
+    for k in set(p1) | set(p2):
+        v = s1 * p1.get(k, Fraction(0)) + s2 * p2.get(k, Fraction(0))
+        if v != 0:
+            out[k] = v
+    return out
+
+
 def _norm_sq_ab(coeffs):
     return sum(c * c * (2 ** (na + nb)) * factorial(na) * factorial(nb) for (na, nb), c in coeffs.items())
+
+
+def T_poly_exact(poly1, poly2, exact_diag=False):
+    """Exact planar 3-to-2 partial-trace matrix element (9/2)<poly1|P_{12}(j)|poly2>."""
+    m = sum(next(iter(poly1)))
+    N1, N2 = _norm_sq_ab(poly1), _norm_sq_ab(poly2)
+    out = {}
+    for j in range(1, m + 1, 2):
+        na = m - j
+        a1 = poly1.get((na, j), Fraction(0))
+        a2 = poly2.get((na, j), Fraction(0))
+        num = Fraction(9, 2) * a1 * a2 * (2**m) * factorial(na) * factorial(j)
+        if exact_diag:
+            out[j] = num / N1
+        else:
+            out[j] = float(num) / sqrt(float(N1) * float(N2))
+    return out
 
 
 def T_planar_exact(k1, l1, k2, l2):
     """
     Exact planar 3-to-2 particle-hole trace matrix element:
       T_{(k1 l1, k2 l2); j} = (9/2) <Psi_{k1 l1} | P_{12}(j) | Psi_{k2 l2}>.
-    Returns dict {odd j: float} (and exact Fraction when (k1,l1)==(k2,l2)).
+    Returns dict {odd j: Fraction} when (k1,l1)==(k2,l2) and float otherwise.
     """
     m = 2 * k1 + 3 * l1
     assert m == 2 * k2 + 3 * l2
     c1, c2 = laughlin_poly_ab(k1, l1), laughlin_poly_ab(k2, l2)
-    N1, N2 = _norm_sq_ab(c1), _norm_sq_ab(c2)
-    out = {}
-    for j in range(1, m + 1, 2):
-        na = m - j
-        a1 = c1.get((na, j), Fraction(0))
-        a2 = c2.get((na, j), Fraction(0))
-        num = Fraction(9, 2) * a1 * a2 * (2**m) * factorial(na) * factorial(j)
-        if (k1, l1) == (k2, l2):
-            out[j] = num / N1
-        else:
-            out[j] = float(num) / sqrt(float(N1) * float(N2))
-    return out
+    return T_poly_exact(c1, c2, exact_diag=((k1, l1) == (k2, l2)))
+
+
+def planar_V1_rotation(M):
+    """Exact canonical 2x2 planar V1 eigenbasis U (col 0 = V1-null, col 1 = V1-non-null, det U = +1) in SM basis."""
+    basis = laughlin_basis_for_M(M)
+    A1 = np.array([
+        [(2.0 / 3.0) * float(T_planar_exact(k1, l1, k2, l2).get(1, 0.0)) for (k2, l2) in basis]
+        for (k1, l1) in basis
+    ])
+    ev, U = np.linalg.eigh(A1)
+    if U[0, 0] < 0:
+        U[:, 0] *= -1.0
+    if U[1, 1] < 0:
+        U[:, 1] *= -1.0
+    assert np.linalg.det(U) > 0.999999
+    return ev, U
 
 
 def _C_kl(k, l):
@@ -213,13 +257,92 @@ def _C_kl(k, l):
     return C
 
 
+def _C_boson_0l(l):
+    """Exact (j, j') expansion of symmetric bosonic state Phi_{0,l} = [(z_a+iz_b)^{3l}+(z_a-iz_b)^{3l}]/2."""
+    m = 3 * l
+    Z_no_pi = (2.0 ** (m + 1)) * sqrt(float(factorial(m)))
+    f_j = {}
+    for q in range(0, m + 1, 2):
+        sgn = 1 if (q // 2) % 2 == 0 else -1
+        f_j[q] = comb(m, q) * sgn
+    C = {}
+    for j, fj in f_j.items():
+        if fj == 0:
+            continue
+        for jp in range(m - j + 1):
+            C[(j, jp)] = (
+                (2.0**1.5) * fj / Z_no_pi * comb(m - j, jp) * ((-1) ** jp)
+                * sqrt((2.0 ** (m + jp)) / (3.0 ** (m - j))
+                       * factorial(m - j - jp) * factorial(j) * factorial(jp))
+            )
+    return C
+
+
+def compute_V3_0l_single(N_LL, d, l, n_max=35, bosonic=False):
+    """Single-state perturbative V^{(3)}_{(0,l),(0,l)} (fermionic or bosonic) for large-M tail tests."""
+    M = 3 * l
+    C = _C_boson_0l(l) if bosonic else _C_kl(0, l)
+    assert abs(sum(v * v for v in C.values()) - 1.0) < 1e-11
+    i_vals = sorted(set(j for (j, _) in C.keys()))
+    F_q = np.ones_like(Q_GRID) if d == 0 else subband_F0(Q_GRID * d)
+    sgn_stat = -1.0 if bosonic else 1.0  # Pi_{23}|Psi_F> = -|Psi_F> vs +|Psi_B>
+    val = 0.0
+    if N_LL == 0:
+        for n_x in range(1, n_max + 1):
+            v_i = {i: _v_rel(0, i, n_x, i + n_x, F_q) for i in i_vals}
+            wt = sgn_stat * 6.0 / ((2.0**n_x) * n_x)
+            acc = 0.0
+            for (i, ip), ca in C.items():
+                for (j, jp), cb in C.items():
+                    r1 = get_R(M + n_x - ip, i + n_x, jp)
+                    if r1 == 0.0:
+                        continue
+                    r2 = get_R(M + n_x - jp, j + n_x, ip)
+                    if r2 == 0.0:
+                        continue
+                    acc += ca * cb * v_i[i] * v_i[j] * r1 * r2
+            val += wt * acc
+    else:
+        assert not bosonic
+        for n in range(1, n_max + 1):
+            rA = get_R(n + 2, 1, n)
+            rB = get_R(n + 2, 1, n + 2)
+            v_i = {i: _v_rel(0, i, n, i + n, F_q) * rA - _v_rel(2, i, n + 2, i + n, F_q) * rB for i in i_vals}
+            wt = 6.0 / (2.0 * n)
+            acc = 0.0
+            for (i, ip), ca in C.items():
+                for (j, jp), cb in C.items():
+                    r1 = get_R(M + n - ip, i + n, jp)
+                    if r1 == 0.0:
+                        continue
+                    r2 = get_R(M + n - jp, j + n, ip)
+                    if r2 == 0.0:
+                        continue
+                    acc += ca * cb * v_i[i] * v_i[j] * r1 * r2
+            val += wt * acc
+        v0 = {i: (_v_rel(2, i, 1, i - 1, F_q) if i >= 1 else 0.0) for i in i_vals}
+        wt0 = -6.0 / 4.0
+        acc = 0.0
+        for (i, ip), ca in C.items():
+            for (j, jp), cb in C.items():
+                r1 = get_R(M - 1 - ip, i - 1, jp)
+                if r1 == 0.0:
+                    continue
+                r2 = get_R(M - 1 - jp, j - 1, ip)
+                if r2 == 0.0:
+                    continue
+                acc += ca * cb * v0[i] * v0[j] * r1 * r2
+        val += wt0 * acc
+    return val
+
+
 _V3_CACHE = {}
 
 
 def compute_V3_M(N_LL, d, M, n_max=40):
     """
     First-principles perturbative 3-body LL-mixing pseudopotential matrix V^{(3)}_M(N, d/l0)
-    in the orthonormal Laughlin basis (correcting the 1/(2^n n) -> 1/(2n) typo in SM13 Eq. A22).
+    in the orthonormal Sodemann-MacDonald / Laughlin basis (correcting 1/(2^n n) -> 1/(2n) in SM13 Eq. A22).
     """
     key = (N_LL, d, M, n_max)
     if key in _V3_CACHE:
@@ -298,7 +421,7 @@ def compute_V3_M(N_LL, d, M, n_max=40):
 
 
 # ============================================================================
-# SECTION 2: HALDANE SPHERE EXACT DIAGONALIZATION (WITH 500x FACTORED 3-BODY MATVEC)
+# SECTION 2: HALDANE SPHERE EXACT DIAGONALIZATION (WITH FACTORED 3-BODY MATVEC)
 #            & EXACT VANDERMONDE-CONJUGATED FERMIONIC JACK POLYNOMIAL conj(RR_3)
 # ============================================================================
 
@@ -358,8 +481,8 @@ def build_2body_sphere(twoQ, V2_dict):
     return mats
 
 
-def build_3body_projectors_sphere(twoQ, M_list=(3, 5, 6, 7, 8, 9, 10, 11, 12)):
-    """Exact SO(3)-invariant spherical 3-body projectors up to M=12, aligned to Laughlin basis."""
+def build_3body_projectors_sphere(twoQ, M_list=(3, 5, 6, 7, 8, 9, 10, 11, 12), return_v1_eigs=False):
+    """Exact SO(3)-invariant spherical 3-body projectors up to M=12, aligned to Sodemann-MacDonald basis."""
     Q = twoQ / 2.0
     N_orb = twoQ + 1
     triples_by_s, idx_by_s = {}, {}
@@ -414,6 +537,7 @@ def build_3body_projectors_sphere(twoQ, M_list=(3, 5, 6, 7, 8, 9, 10, 11, 12)):
         return vecs.T @ Hvecs
 
     ops = {}
+    v1_eigs = {}
     for M in M_list:
         L3 = 3 * Q - M
         if L3 < 0:
@@ -442,6 +566,8 @@ def build_3body_projectors_sphere(twoQ, M_list=(3, 5, 6, 7, 8, 9, 10, 11, 12)):
         n_steps = int(round(2 * L3)) + 1
 
         if dim_hw == 1:
+            if return_v1_eigs:
+                v1_eigs[M] = np.linalg.eigvalsh(apply_V2_on_3body(s_hw, U_hw, mats_V1))
             ops[(M, 0, 0)] = {}
             v = U_hw[:, 0].copy()
             v /= np.linalg.norm(v)
@@ -461,7 +587,7 @@ def build_3body_projectors_sphere(twoQ, M_list=(3, 5, 6, 7, 8, 9, 10, 11, 12)):
                         Aj[a, b] = (2.0 / 3.0) * float(T_planar_exact(k1, l1, k2, l2).get(j, 0.0))
                 A_plan[j] = Aj
             ev1_p, U1_p = np.linalg.eigh(A_plan[1])
-            assert ev1_p[1] - ev1_p[0] > 0.05
+            assert abs(ev1_p[0]) < 1e-12 and ev1_p[1] - ev1_p[0] > 0.05
             if U1_p[0, 0] < 0:
                 U1_p[:, 0] *= -1.0
             A3_eig_p = U1_p.T @ A_plan[3] @ U1_p
@@ -474,7 +600,10 @@ def build_3body_projectors_sphere(twoQ, M_list=(3, 5, 6, 7, 8, 9, 10, 11, 12)):
                 U1_p[:, 1] *= -1.0
 
             V1_hw = apply_V2_on_3body(s_hw, U_hw, mats_V1)
-            _, U1_s = np.linalg.eigh(V1_hw)
+            ev1_s, U1_s = np.linalg.eigh(V1_hw)
+            assert abs(ev1_s[0]) < 1e-11, f"Spherical V1-null eigenvalue nonzero at M={M}: {ev1_s}"
+            if return_v1_eigs:
+                v1_eigs[M] = ev1_s
             B_eig = U_hw @ U1_s
             if apply_V2_on_3body(s_hw, B_eig, mats_sign)[0, 1] < 0:
                 B_eig[:, 1] *= -1.0
@@ -495,6 +624,8 @@ def build_3body_projectors_sphere(twoQ, M_list=(3, 5, 6, 7, 8, 9, 10, 11, 12)):
                     v1 = apply_Lminus(s_cur, v1)
                     v1 /= np.linalg.norm(v1)
                     s_cur -= 1
+    if return_v1_eigs:
+        return triples_by_s, ops, v1_eigs
     return triples_by_s, ops
 
 
@@ -604,7 +735,6 @@ def build_sparse_H2_sphere(basis, mats_2b, cutoff=1e-13):
 
 
 def build_factored_2body_tables_sphere(basis, twoQ):
-    """Precompute gather/scatter index tables ONCE per (twoQ, N_e) for BLAS-accelerated H2 @ v."""
     N_orb = twoQ + 1
     pairs_by_s, idx_p_by_s = {}, {}
     for a in range(N_orb):
@@ -666,7 +796,6 @@ def make_H2_matvec(mats_2b, tables_2b, dim):
 
 
 def build_factored_3body_tables_sphere(basis, triples_by_s):
-    """Precompute gather/scatter index tables ONCE per (twoQ, N_e) for BLAS-accelerated H3 @ v."""
     idx_t_by_s = {s: {t: i for i, t in enumerate(tl)} for s, tl in triples_by_s.items()}
     by_s_lists, rem_id_by_s = {}, {}
     for col, mask_int in enumerate(basis):
@@ -839,7 +968,7 @@ def combine_H3_sphere(ops, N_LL, d, M_set):
 
 
 # ============================================================================
-# SECTION 3: SHIFT-FREE 2D-MOMENTUM HEXAGONAL TORUS ED (UP TO M = 15)
+# SECTION 3: SHIFT-FREE 2D-MOMENTUM HEXAGONAL TORUS ED (UP TO M = 18)
 # ============================================================================
 
 def _form_factor_1mode(n, np_i, qc):
@@ -915,10 +1044,6 @@ class TorusGeometry:
         return mats
 
     def build_3body_elements_batch(self, weights_dict_list, q_cut=7.5):
-        """
-        Compute antisymmetrized 3-body torus matrix elements for a BATCH of weights_dicts
-        simultaneously, sharing all 1-mode form-factor and S_3 permutation work!
-        """
         N = self.N_phi
         n_batch = len(weights_dict_list)
         all_kl_pairs = set()
@@ -948,7 +1073,6 @@ class TorusGeometry:
         B_list = [np.zeros((N, N, N, N), dtype=np.complex128) for _ in range(n_batch)]
         q_tot_cut2 = 2.0 * q_cut * q_cut
 
-        # Identify required (na, nap) and (nb, nbp) mode pairs across all_kl_pairs
         need_a, need_b = set(), set()
         for (k1, l1, k2, l2) in all_kl_pairs:
             for (na, nb) in amps_cache[(k2, l2)]:
@@ -1162,14 +1286,7 @@ def build_sparse_H2_torus_2D(reps, periods, mask_to_rep, mats_2b, cutoff=1e-13):
 
 
 def build_factored_3body_tables_torus_2D(N_phi, reps, periods, mask_to_rep, triples_by_K):
-    """
-    Precompute BLAS-accelerated 3-body gather/scatter tables directly in the FULL Ky orbit
-    projected onto the 2D-(Kx, Ky) subspace!
-    Since H3 commutes with U_q, <psi | H3 | phi> = <psi_full | H3 | phi_full> and
-    (H3 |v>)_i = sum_{m in orb(i)} conj(c_i(m)) * (H3 |v_full>)_m!
-    """
     idx_t_by_K = {K: {t: i for i, t in enumerate(tl)} for K, tl in triples_by_K.items()}
-    # Enumerate all full Ky masks with their (rep_idx, c_m)
     full_masks = list(mask_to_rep.keys())
     f_ridx = np.array([mask_to_rep[m][0] for m in full_masks], dtype=np.int32)
     f_cm = np.array([mask_to_rep[m][1] for m in full_masks], dtype=np.complex128)
@@ -1305,10 +1422,11 @@ def guiding_center_Sq(geo, mask_to_rep, vec_2D, N_e, s_max=5, t_max=5):
 
 
 # ============================================================================
-# MAIN VERIFICATION SUITE
+# PARALLEL WORKER HELPERS (SPHERE & TORUS)
 # ============================================================================
 
 _SPH_CTX = None
+_TOR_CTX = None
 
 
 def _solve_sphere_job(args):
@@ -1335,15 +1453,86 @@ def _solve_sphere_job(args):
     return g12, g13, dD, ov1213, o12, o13
 
 
+_SPH_MULTI_CTX = None
+
+
+def _solve_sphere_multi_job(job_idx):
+    kap, H_bare, H_dV2, mv3, P2, dim, ncv_use, psi_model, seed = _SPH_MULTI_CTX[job_idx]
+    H2k = H_bare + kap * H_dV2
+    H13_2 = H2k + kap * P2
+    rng = np.random.default_rng(seed)
+    v0 = rng.standard_normal(dim)
+    op12 = LinearOperator((dim, dim), matvec=lambda v: H2k @ v + kap * mv3(v), dtype=np.float64)
+    op13 = LinearOperator((dim, dim), matvec=lambda v: H13_2 @ v - kap * mv3(v), dtype=np.float64)
+    e12, v12 = eigsh(op12, k=3, which="SA", ncv=ncv_use, tol=1e-8, v0=v0)
+    i12 = np.argsort(e12)
+    e12, v12 = e12[i12], v12[:, i12]
+    e13, v13 = eigsh(op13, k=3, which="SA", ncv=ncv_use, tol=1e-8, v0=v0)
+    i13 = np.argsort(e13)
+    e13, v13 = e13[i13], v13[:, i13]
+    g12, g13 = float(e12[1] - e12[0]), float(e13[1] - e13[0])
+    ov1213 = abs(float(np.dot(v12[:, 0], v13[:, 0])))
+    dD = 100.0 * (g12 - g13) / g12 if g12 > 1e-8 else float("nan")
+    o12 = abs(float(np.dot(v12[:, 0], psi_model))) if psi_model is not None else None
+    o13 = abs(float(np.dot(v13[:, 0], psi_model))) if psi_model is not None else None
+    return g12, g13, dD, ov1213, o12, o13
+
+
+def _solve_torus_job(args):
+    c_idx, kap = args
+    dim00, dim22, Hb00, Hb22, Hd00, Hd22, v0_00, v0_22, cut_tor = _TOR_CTX
+    _, mv00, mv22, P00, P22 = cut_tor[c_idx]
+    H2_00, H2_22 = Hb00 + kap * Hd00, Hb22 + kap * Hd22
+    e00_12 = np.sort(np.real(eigsh(
+        LinearOperator((dim00, dim00), matvec=lambda v: H2_00 @ v + kap * mv00(v), dtype=np.complex128),
+        k=2, which="SA", ncv=28, tol=1e-6, v0=v0_00, return_eigenvectors=False)))
+    e22_12 = float(np.real(eigsh(
+        LinearOperator((dim22, dim22), matvec=lambda v: H2_22 @ v + kap * mv22(v), dtype=np.complex128),
+        k=1, which="SA", ncv=24, tol=1e-6, v0=v0_22, return_eigenvectors=False)[0]))
+    e00_13 = np.sort(np.real(eigsh(
+        LinearOperator((dim00, dim00), matvec=lambda v: (H2_00 + kap * P00) @ v - kap * mv00(v), dtype=np.complex128),
+        k=2, which="SA", ncv=28, tol=1e-6, v0=v0_00, return_eigenvectors=False)))
+    e22_13 = float(np.real(eigsh(
+        LinearOperator((dim22, dim22), matvec=lambda v: (H2_22 + kap * P22) @ v - kap * mv22(v), dtype=np.complex128),
+        k=1, which="SA", ncv=24, tol=1e-6, v0=v0_22, return_eigenvectors=False)[0]))
+    d12 = e22_12 - e00_12[0]
+    d13 = e22_13 - e00_13[0]
+    return d12, d13, float(e00_12[1] - e00_12[0]), float(e00_13[1] - e00_13[0])
+
+
+# ============================================================================
+# MAIN VERIFICATION SUITE
+# ============================================================================
+
 def main():
-    print("=" * 90)
+    print("=" * 92)
     print("VERIFICATION SUITE FOR PC-001714 (nu = 12/5 vs nu = 13/5 UNDER LANDAU-LEVEL MIXING)")
-    print("=" * 90)
+    print("=" * 92)
 
     # ------------------------------------------------------------------------
-    # CHECK 1: Exact 3-to-2 PH Trace Matrix T_{(k'l',kl); j} & Sum Rules
+    # CHECK 1: Exact Sodemann-MacDonald Basis, V1-Null States, & Exact Rational
+    #          3-to-2 Partial-Trace Matrix T_{(k'l',kl); j} (incl. SZJ17 match)
     # ------------------------------------------------------------------------
-    print("\n[CHECK 1] Exact Rational 3-to-2 Particle-Hole Trace Matrix T_{(k'l',kl); j}")
+    print("\n[CHECK 1] Sodemann-MacDonald Basis, Exact V1-Null States, & 3-to-2 Partial-Trace Matrix T")
+
+    # 1a. Verify S_3 antisymmetry of Sodemann-MacDonald Eq. (13) for ALL l=1..4 (incl. even l)
+    rng_sym = np.random.default_rng(7)
+    z1, z2, z3 = rng_sym.standard_normal(3) + 1j * rng_sym.standard_normal(3)
+
+    def eval_SM(k, l, a, b, c):
+        za = sqrt(2.0 / 3.0) * (0.5 * (a + b) - c)
+        zb = (a - b) / sqrt(2.0)
+        return ((za**2 + zb**2) ** k) * ((za + 1j * zb) ** (3 * l) - (za - 1j * zb) ** (3 * l)) / (2j)
+
+    for (k, l) in [(0, 1), (0, 2), (1, 2), (0, 3), (3, 1), (0, 4), (3, 2)]:
+        v123 = eval_SM(k, l, z1, z2, z3)
+        v213 = eval_SM(k, l, z2, z1, z3)
+        v231 = eval_SM(k, l, z2, z3, z1)
+        assert abs(v213 + v123) < 1e-10 * abs(v123), f"Pi_12 failed for ({k},{l})"
+        assert abs(v231 - v123) < 1e-10 * abs(v123), f"Cyclic failed for ({k},{l})"
+    print("  S_3 antisymmetry of Sodemann-MacDonald Eq. (13) verified for l=1,2,3,4 (incl. even l).")
+
+    # 1b. Exact rational trace matrix T_{(k'l',kl); j} through M=12 & SZJ17 (2017) App. A match
     expected_T_diag = {
         (0, 1): {1: Fraction(27, 8), 3: Fraction(9, 8)},
         (1, 1): {1: Fraction(81, 32), 3: Fraction(9, 16), 5: Fraction(45, 32)},
@@ -1352,21 +1541,60 @@ def main():
         (1, 2): {1: Fraction(81, 64), 3: Fraction(63, 64), 5: Fraction(63, 64), 7: Fraction(81, 64)},
         (0, 3): {1: Fraction(81, 512), 3: Fraction(189, 128), 5: Fraction(567, 256), 7: Fraction(81, 128), 9: Fraction(9, 512)},
         (3, 1): {1: Fraction(189, 128), 3: Fraction(9, 8), 5: Fraction(27, 64), 7: Fraction(0), 9: Fraction(189, 128)},
+        (2, 2): {1: Fraction(729, 512), 3: Fraction(27, 128), 5: Fraction(315, 256), 7: Fraction(27, 128), 9: Fraction(729, 512)},
+        (1, 3): {1: Fraction(729, 2048), 3: Fraction(3375, 2048), 5: Fraction(189, 1024), 7: Fraction(1215, 1024), 9: Fraction(2205, 2048), 11: Fraction(99, 2048)},
+        (4, 1): {1: Fraction(1215, 1024), 3: Fraction(1089, 1024), 5: Fraction(315, 512), 7: Fraction(81, 512), 9: Fraction(27, 1024), 11: Fraction(1485, 1024)},
+        (0, 4): {1: Fraction(27, 1024), 3: Fraction(495, 1024), 5: Fraction(891, 512), 7: Fraction(891, 512), 9: Fraction(495, 1024), 11: Fraction(27, 1024)},
+        (3, 2): {1: Fraction(1485, 1024), 3: Fraction(9, 1024), 5: Fraction(405, 512), 7: Fraction(405, 512), 9: Fraction(9, 1024), 11: Fraction(1485, 1024)},
     }
+    # Assert exact agreement with Sreejith, Zhang & Jain (PRB 96, 125149, 2017) App. A disk values
+    assert float(T_planar_exact(0, 1, 0, 1)[1]) == 3.375 and float(T_planar_exact(0, 1, 0, 1)[3]) == 1.125
+    assert float(T_planar_exact(1, 1, 1, 1)[1]) == 2.53125 and float(T_planar_exact(1, 1, 1, 1)[3]) == 0.5625 and float(T_planar_exact(1, 1, 1, 1)[5]) == 1.40625
+    print("  Matches Sreejith, Zhang & Jain (2017) App. A disk values for M=3 (3.375, 1.125) and M=5 (2.53125, 0.5625, 1.40625).")
+
     for (k, l), exp_dict in expected_T_diag.items():
         got = T_planar_exact(k, l, k, l)
         assert got == exp_dict, f"Mismatch for ({k},{l}): {got} != {exp_dict}"
         assert sum(got.values()) == Fraction(9, 2), f"Sum rule failed for ({k},{l})"
         print(f"  M={2*k+3*l:2d} ({k},{l}): " + ", ".join(f"j={j}:{v}" for j, v in sorted(got.items())) + " | sum = 9/2 [EXACT]")
-    t9_off = T_planar_exact(0, 3, 3, 1)
-    assert abs(sum(t9_off.values())) < 1e-14
-    print(f"  M= 9 (0,3)-(3,1) off-diag: " + ", ".join(f"j={j}:{v:+.6f}" for j, v in sorted(t9_off.items())) + f" | sum = {sum(t9_off.values()):.1e}")
+    for (k1, l1, k2, l2) in [(0, 3, 3, 1), (1, 3, 4, 1), (0, 4, 3, 2)]:
+        t_off = T_planar_exact(k1, l1, k2, l2)
+        assert abs(sum(t_off.values())) < 1e-13
+        print(f"  M={2*k1+3*l1:2d} ({k1},{l1})-({k2},{l2}) off: "
+              + ", ".join(f"j={j}:{v:+.6f}" for j, v in sorted(t_off.items()))
+              + f" | sum = {sum(t_off.values()):.1e}")
+
+    # 1c. Exact symbolic construction of the unique V1-null (Laughlin-1/3-divisible) states at M=9, 11, 12
+    P01 = laughlin_poly_ab(0, 1)
+    P01_3 = poly_mul(poly_mul(P01, P01), P01)
+    r2_poly = {(2, 0): Fraction(1), (0, 2): Fraction(1)}
+    Phi01 = {(3, 0): Fraction(1), (1, 2): Fraction(-3)}
+
+    null_specs = [
+        (9, (0, 3), (3, 1), Fraction(-3), P01_3, Fraction(1, 4), Fraction(28, 31), Fraction(3, 31)),
+        (11, (1, 3), (4, 1), Fraction(-3), poly_mul(r2_poly, P01_3), Fraction(1, 4), Fraction(10, 13), Fraction(3, 13)),
+        (12, (0, 4), (3, 2), Fraction(-2), poly_mul(Phi01, P01_3), Fraction(1, 8), Fraction(55, 56), Fraction(1, 56)),
+    ]
+    print("\n  Exact V1-null (Laughlin-1/3-divisible) states at M=9, 11, 12:")
+    for M, b0, b1, c_rel, lhs_poly, scale, w0_sq_exp, w1_sq_exp in null_specs:
+        P0, P1 = laughlin_poly_ab(*b0), laughlin_poly_ab(*b1)
+        P_null = poly_add(P0, P1, Fraction(1), c_rel)
+        assert poly_add(lhs_poly, P_null, Fraction(1), scale) == {}, f"V1-null identity failed at M={M}"
+        N0, N1, Nn = _norm_sq_ab(P0), _norm_sq_ab(P1), _norm_sq_ab(P_null)
+        w0_sq, w1_sq = Fraction(N0, Nn), Fraction((c_rel * c_rel) * N1, Nn)
+        assert w0_sq == w0_sq_exp and w1_sq == w1_sq_exp
+        t_null = T_poly_exact(P_null, P_null, exact_diag=True)
+        assert t_null[1] == 0 and sum(t_null.values()) == Fraction(9, 2)
+        print(f"    M={M:2d}: P_null = P_{b0} {int(c_rel):+d}*P_{b1} | norm weights^2 = ({w0_sq}, {w1_sq}) "
+              f"= ({float(w0_sq):.4f}, {float(w1_sq):.4f})")
+        print(f"          T_null: " + ", ".join(f"j={j}:{v}" for j, v in sorted(t_null.items())) + " | sum=9/2 [EXACT]")
 
     # ------------------------------------------------------------------------
     # CHECK 2: First-Principles V^{(3)}_M Benchmarks (50 PN13 + 16 SM13),
-    #          New Finite-Width V^{(3)}_9(N, d/l0) Table, and 1/M^2 Stark Tail
+    #          New Finite-Width V^{(3)}_9 Table, Cumulative Delta V^{(2,PH)}_j,
+    #          & Rigorous Chiral-Jacobi -3/(8 M^2) Tail Verification
     # ------------------------------------------------------------------------
-    print("\n[CHECK 2] First-Principles V^{(3)}_M Benchmarks (PN13 & SM13), New Finite-Width V^{(3)}_9, & 1/M^2 Tail")
+    print("\n[CHECK 2] V^{(3)}_M Benchmarks (PN13 & SM13), Finite-Width V^{(3)}_9, Delta V^{(2,PH)}_j, & Chiral-Jacobi Tail")
     max_pn_err = 0.0
     for (N_LL, d), ref in PN_V3_BENCH.items():
         for M, val_ref in ref.items():
@@ -1385,15 +1613,19 @@ def main():
     print(f"  Benchmark PASSED: all 50 PN13 Table II values max|err| = {max_pn_err:.6f} (< 1e-4);")
     print(f"                    all 16 SM13 Tables III&V entries (incl. 2x2 M=9) max|err| = {max_sm_err:.6f} (< 1e-4).")
 
-    print("\n  New Finite-Width 2x2 V^{(3)}_9(N, d/l0) Table (infinite square well, s_x=0 PN13 convention):")
+    _, U_v1_9 = planar_V1_rotation(9)
+    print("\n  Finite-Width 2x2 V^{(3)}_9(N, d/l0) Table in SM basis {(0,3),(3,1)} and V1-eigenbasis {null, perp}:")
     for N_LL in (1, 0):
         print(f"    N = {N_LL}:")
         for d in range(5):
             _, m9 = compute_V3_M(N_LL, d, 9, n_max=45)
             ev = np.linalg.eigvalsh(m9)
-            print(f"      d/l0={d}: V9(03,03)={m9[0,0]:+.6f}, V9(31,31)={m9[1,1]:+.6f}, V9(03,31)={m9[0,1]:+.6f} | eigs=({ev[0]:+.6f}, {ev[1]:+.6f})")
+            m9_v1 = U_v1_9.T @ m9 @ U_v1_9
+            print(f"      d/l0={d}: SM=({m9[0,0]:+.6f}, {m9[1,1]:+.6f}, off={m9[0,1]:+.6f}) | "
+                  f"eigs=({ev[0]:+.6f}, {ev[1]:+.6f}) | "
+                  f"V1eig=(null={m9_v1[0,0]:+.6f}, perp={m9_v1[1,1]:+.6f}, off={m9_v1[0,1]:+.6f})")
 
-    print("\n  Cumulative Effective 2-Body PH Shift Delta V^{(2,PH)}_j & Equilateral -3/(8 M^2) Stark Tail:")
+    print("\n  Cumulative Effective 2-Body PH Shift Delta V^{(2,PH)}_j (M_max = 8, 9, 12, 15, 18):")
     for N_LL, d in [(1, 0), (1, 3), (0, 0)]:
         bare = bare_V2_planar(N_LL, d, 5)
         cum = {1: 0.0, 3: 0.0, 5: 0.0}
@@ -1408,20 +1640,41 @@ def main():
             if M in (8, 9, 12, 15, 18):
                 r1 = 100.0 * cum[1] / bare[1]
                 r3 = 100.0 * cum[3] / bare[3]
-                v_eq = mat[0, 0] if M % 3 == 0 else float("nan")
-                eq_str = f"M^2*V(0,{M//3})={M*M*v_eq:+.4f}" if M % 3 == 0 else "            "
                 print(f"      M<={M:2d}: dV1={cum[1]:+.5f} ({r1:+5.1f}%), dV3={cum[3]:+.5f} ({r3:+5.1f}%), "
-                      f"dV5={cum[5]:+.5f} | d(V1-V3)={cum[1]-cum[3]:+.5f} | {eq_str}")
-        if N_LL == 0 and d == 0:
-            _, m21 = compute_V3_M(0, 0, 21, n_max=35)
-            m2v21 = 21 * 21 * m21[0, 0]
-            print(f"      M=21 (N=0, d=0): M^2*V(0,7) = {m2v21:+.4f} vs exact asymptotic -3/8 = -0.3750 (rel diff {abs(m2v21+0.375)/0.375*100:.2f}%)")
-            assert abs(m2v21 - (-0.375)) < 0.005
+                      f"dV5={cum[5]:+.5f} | d(V1-V3)={cum[1]-cum[3]:+.5f}")
+
+    # 2b. Rigorous chiral-Jacobi -3/(8 M^2) tail check: coordinate identity, cross-term decay, & M up to 36
+    za = sqrt(2.0 / 3.0) * (0.5 * (z1 + z2) - z3)
+    zb = (z1 - z2) / sqrt(2.0)
+    zp, zm = (za + 1j * zb) / sqrt(2.0), (za - 1j * zb) / sqrt(2.0)
+    om = np.exp(2j * pi / 3.0)
+    assert abs((z1 - z2) - (-1j * (zp - zm))) < 1e-13
+    assert abs((z2 - z3) - (-1j * (om * zp - (om**2) * zm))) < 1e-13
+    assert abs((z3 - z1) - (-1j * ((om**2) * zp - om * zm))) < 1e-13
+    print("\n  Chiral-Jacobi identity verified & exponential cross-term suppression <M,0|V3|0,M> (N=0, d=0):")
+    for l in range(1, 8):
+        M = 3 * l
+        vf = compute_V3_0l_single(0, 0, l, n_max=35, bosonic=False)
+        vb = compute_V3_0l_single(0, 0, l, n_max=35, bosonic=True)
+        diag, cross = 0.5 * (vb + vf), 0.5 * (vb - vf)
+        print(f"    M={M:2d}: V_F={vf:+.8f}, diag={diag:+.8f}, cross={cross:+.3e} | |cross/diag|={abs(cross/diag):.3e}")
+        if M == 21:
+            assert abs(cross / diag) < 2e-5
+    print("  Equilateral -3/(8 M^2) = -0.37500/M^2 convergence for SM states |Psi_{0,l}> up to M=36:")
+    for l in [3, 4, 5, 6, 7, 8, 9, 10, 12]:
+        M = 3 * l
+        v00 = compute_V3_0l_single(0, 0, l, n_max=35)
+        v10 = compute_V3_0l_single(1, 0, l, n_max=35)
+        v13 = compute_V3_0l_single(1, 3, l, n_max=35)
+        print(f"    M={M:2d} (0,{l:2d}): M^2*V -> N=0,d=0: {M*M*v00:+.5f} | N=1,d=0: {M*M*v10:+.5f} | N=1,d=3: {M*M*v13:+.5f}")
+        if M == 36:
+            assert abs(M * M * v00 - (-0.375)) / 0.375 < 0.002
 
     # ------------------------------------------------------------------------
-    # CHECK 3: Exact Sphere PH Identity (M<=12) & Exact Model Jack Cluster Weights
+    # CHECK 3: Exact Sphere PH Identity (M<=12), Spherical V1 Eigenvalues, &
+    #          Exact Model Jack Weights in BOTH SM and V1-Eigenbases
     # ------------------------------------------------------------------------
-    print("\n[CHECK 3] Exact Sphere Fock-Space PH Identity (M<=12) & Exact Model conj(RR_3) vs RR_3 Weights")
+    print("\n[CHECK 3] Exact Sphere PH Identity (M<=12), Spherical V1 Eigs, & Exact Jack Weights (SM & V1 Bases)")
     twoQ_t = 11
     t_t, ops_t = build_3body_projectors_sphere(twoQ_t)
     H3_t = combine_H3_sphere(ops_t, 1, 0, [3, 5, 6, 7, 8, 9, 10, 11, 12])
@@ -1438,38 +1691,60 @@ def main():
     print(f"  Sphere PH Identity (2Q=11, N_e=8 vs N_h=4, M<=12): MAX|E_dir - E_hole| = {ph_err_sph:.3e}")
     assert ph_err_sph < 1e-12
 
-    # Exact Jack polynomial conj(RR_3) for N_e = 6, 8 and 3-body cluster weights
     jack_cache = {}
     for N_e in (6, 8):
         twoQ, masks, psi_rr = exact_conj_RR3_sphere(N_e)
         L2 = build_L2_sphere(twoQ, masks)
         l2_err = float(psi_rr @ (L2 @ psi_rr))
         assert l2_err < 1e-12, f"Jack L^2 failed for N_e={N_e}: {l2_err}"
-        triples_s, ops_s = build_3body_projectors_sphere(twoQ)
+        triples_s, ops_s, v1_eigs_s = build_3body_projectors_sphere(twoQ, return_v1_eigs=True)
         tables2_s = build_factored_2body_tables_sphere(masks, twoQ)
         tables3_s = build_factored_3body_tables_sphere(masks, triples_s)
-        jack_cache[N_e] = (twoQ, masks, psi_rr, triples_s, ops_s, tables2_s, tables3_s)
+        jack_cache[N_e] = (twoQ, masks, psi_rr, triples_s, ops_s, tables2_s, tables3_s, L2)
         N_h = (twoQ + 1) - N_e
         print(f"\n  Exact Jack conj(RR_3) N_e={N_e} / N_h={N_h}, N_phi={twoQ}, dim={len(masks)}: <L^2> = {l2_err:.2e}")
         if N_e == 8:
-            print(f"    {'Chan':>6s} | {'<conj|P|conj>':>13s} {'per N_e':>9s} | {'<RR3|P|RR3>':>12s} {'per N_h':>9s} | {'Ratio 13/12':>11s}")
-            for key in [(3, 0, 0), (5, 0, 0), (6, 0, 0), (7, 0, 0), (8, 0, 0),
-                        (9, 0, 0), (9, 1, 1), (10, 0, 0), (11, 0, 0), (12, 0, 0)]:
-                H3_k = ops_s[key]
+            print("  Spherical V1 eigenvalues at 2Q=22 (M=9, 11, 12 confirm exact zero V1-null state):")
+            for M in (9, 11, 12):
+                print(f"    M={M:2d}: sphere V1 eigs = ({v1_eigs_s[M][0]:+.2e}, {v1_eigs_s[M][1]:.6f})")
+
+            def exp_12_13(H3_k):
                 c0_k, c1_k, v2p_k = exact_ph_2body_from_3body_sphere(twoQ, triples_s, H3_k)
                 w12 = float(psi_rr @ make_H3_matvec(H3_k, tables3_s, len(masks))(psi_rr))
                 w2p = float(psi_rr @ make_H2_matvec(v2p_k, tables2_s, len(masks))(psi_rr))
-                w13 = c0_k + c1_k * N_e + w2p - w12
-                lbl = f"{key[0]}_{key[1]}{key[2]}" if key[0] >= 9 else f"{key[0]}"
-                print(f"    {lbl:>6s} | {w12:+13.6f} {w12/N_e:+9.5f} | {w13:+12.6f} {w13/N_h:+9.5f} | {w13/w12:11.2f}")
+                return w12, c0_k + c1_k * N_e + w2p - w12
+
+            print(f"\n    1D subspaces & SM basis diagonal/off-diagonal weights at N_e=8, N_phi=22:")
+            print(f"    {'Chan':>11s} | {'<conj|P|conj>':>13s} {'per N_e':>9s} | {'<RR3|P|RR3>':>12s} {'per N_h':>9s} | {'Ratio 13/12':>11s}")
+            for M in (3, 5, 6, 7, 8, 10):
+                w12, w13 = exp_12_13(ops_s[(M, 0, 0)])
+                print(f"    {str(M):>11s} | {w12:+13.6f} {w12/N_e:+9.5f} | {w13:+12.6f} {w13/N_h:+9.5f} | {w13/w12:11.2f}")
+
+            for M in (9, 11, 12):
+                basis = laughlin_basis_for_M(M)
+                w12_00, w13_00 = exp_12_13(ops_s[(M, 0, 0)])
+                w12_11, w13_11 = exp_12_13(ops_s[(M, 1, 1)])
+                w12_s, w13_s = exp_12_13(ops_s[(M, 0, 1)])
+                W12 = np.array([[w12_00, 0.5 * w12_s], [0.5 * w12_s, w12_11]])
+                W13 = np.array([[w13_00, 0.5 * w13_s], [0.5 * w13_s, w13_11]])
+                _, U_v1 = planar_V1_rotation(M)
+                W12_v1 = U_v1.T @ W12 @ U_v1
+                W13_v1 = U_v1.T @ W13 @ U_v1
+                print(f"    {f'{M}_SM{basis[0]}':>11s} | {W12[0,0]:+13.6f} {W12[0,0]/N_e:+9.5f} | {W13[0,0]:+12.6f} {W13[0,0]/N_h:+9.5f} | {W13[0,0]/W12[0,0]:11.2f}")
+                print(f"    {f'{M}_SM{basis[1]}':>11s} | {W12[1,1]:+13.6f} {W12[1,1]/N_e:+9.5f} | {W13[1,1]:+12.6f} {W13[1,1]/N_h:+9.5f} | {W13[1,1]/W12[1,1]:11.2f}")
+                print(f"    {f'{M}_SM_off':>11s} | {W12[0,1]:+13.6f} {'':>9s} | {W13[0,1]:+12.6f} {'':>9s} | {'(off-diag)':>11s}")
+                print(f"    {f'{M}_V1null':>11s} | {W12_v1[0,0]:+13.6f} {W12_v1[0,0]/N_e:+9.5f} | {W13_v1[0,0]:+12.6f} {W13_v1[0,0]/N_h:+9.5f} | {W13_v1[0,0]/W12_v1[0,0]:11.2f}")
+                print(f"    {f'{M}_V1perp':>11s} | {W12_v1[1,1]:+13.6f} {W12_v1[1,1]/N_e:+9.5f} | {W13_v1[1,1]:+12.6f} {W13_v1[1,1]/N_h:+9.5f} | {W13_v1[1,1]/W12_v1[1,1]:11.2f}")
+                print(f"    {f'{M}_V1_off':>11s} | {W12_v1[0,1]:+13.6f} {'':>9s} | {W13_v1[0,1]:+12.6f} {'':>9s} | {'(off-diag)':>11s}")
 
     # ------------------------------------------------------------------------
-    # CHECK 4: Sphere ED Audit (Pakrouski 2016 Benchmark M<=8 vs M<=9 vs M<=12,
-    #          Exact Model Overlaps, BS Shift S=2, & 2x2 LLL/2LL Cross-Swap!)
+    # CHECK 4: Spherical ED Audit (N_e=8 & N_e=6 conj(RR_3), N_e=8 BS, &
+    #          Expanded Cross-Swap Diagnostics incl. Full (dV2+V3) & Gap-Rescaled)
     # ------------------------------------------------------------------------
-    print("\n[CHECK 4] Spherical ED Audit: conj(RR_3) N_e=8 (w=0,3), BS (S=2), & 2x2 LLL/2LL Cross-Swap")
+    print("\n[CHECK 4] Spherical ED Audit: conj(RR_3) N_e=8 & N_e=6, BS (S=2), & Expanded Cross-Swap Diagnostics")
 
-    def run_sphere_case(label, N_LL_2b, N_LL_3b, N_e, twoQ, d, kappas, M_configs, precomp=None, psi_model=None):
+    def run_sphere_case(label, N_LL_2b, N_LL_dV2, N_LL_3b, N_e, twoQ, d, kappas, M_configs,
+                        precomp=None, psi_model=None, bare_scale=1.0, dV2_scale=1.0, L2_op=None, decomp_M=()):
         if precomp is None:
             masks = gen_basis_Lz(twoQ + 1, N_e, N_e * twoQ // 2)
             triples_s, ops_s = build_3body_projectors_sphere(twoQ)
@@ -1478,8 +1753,8 @@ def main():
         else:
             masks, triples_s, ops_s, tables2_s, tables3_s = precomp
         dim = len(masks)
-        H_bare = build_sparse_H2_sphere(masks, build_2body_sphere(twoQ, bare_V2_planar(N_LL_2b, d, twoQ)))
-        H_dV2 = build_sparse_H2_sphere(masks, build_2body_sphere(twoQ, PN_DV2[(N_LL_2b, d)]))
+        H_bare = bare_scale * build_sparse_H2_sphere(masks, build_2body_sphere(twoQ, bare_V2_planar(N_LL_2b, d, twoQ)))
+        H_dV2 = dV2_scale * build_sparse_H2_sphere(masks, build_2body_sphere(twoQ, PN_DV2[(N_LL_dV2, d)]))
         rng = np.random.default_rng(42)
         ev0, vc0 = eigsh(H_bare, k=3, which="SA", tol=1e-10, v0=rng.standard_normal(dim))
         ii = np.argsort(ev0)
@@ -1490,8 +1765,13 @@ def main():
         if psi_model is not None:
             ov0 = abs(float(np.dot(psi_gs, psi_model)))
             print(f"    Bare model overlap |<psi_0 | conj(RR_3)>| = {ov0:.6f}")
+        if L2_op is not None:
+            l2_vals = [float(vc0[:, k] @ (L2_op @ vc0[:, k])) for k in range(3)]
+            L_vals = [0.5 * (-1.0 + sqrt(max(0.0, 1.0 + 4.0 * x))) for x in l2_vals]
+            print(f"    Bare lowest-3 angular momenta L = ({L_vals[0]:.3f}, {L_vals[1]:.3f}, {L_vals[2]:.3f}) "
+                  f"[<L^2> = ({l2_vals[0]:.2e}, {l2_vals[1]:.4f}, {l2_vals[2]:.4f})]")
+            assert abs(L_vals[0]) < 1e-6 and abs(L_vals[1] - 4.0) < 1e-4
 
-        # First-order per-channel M = 3..12 for conj(RR_3) N_e=8
         if M_configs == "full_M12":
             c12 = c13 = 0.0
             print(f"    First-order per channel M (at kappa=1):")
@@ -1507,8 +1787,22 @@ def main():
                 c12 += dg12
                 c13 += dg13
                 print(f"    {M:4d} | {dg12:+10.6f} {dg13:+10.6f} {dg12-dg13:+12.6f} | {c12:+10.6f} {c13:+10.6f} {c12-c13:+11.6f}")
+        for M in decomp_M:
+            basis = laughlin_basis_for_M(M)
+            _, V_sm = compute_V3_M(N_LL_3b, d, M, n_max=40)
+            D12 = np.zeros((2, 2))
+            for (a, b), fac in [((0, 0), 1.0), ((1, 1), 1.0), ((0, 1), 0.5)]:
+                H3k = ops_s[(M, a, b)]
+                mv3k = make_H3_matvec(H3k, tables3_s, dim)
+                val = fac * float(psi_ex @ mv3k(psi_ex) - psi_gs @ mv3k(psi_gs))
+                D12[a, b] = D12[b, a] = val
+            _, U = planar_V1_rotation(M)
+            V_v1 = U.T @ V_sm @ U
+            D12_v1 = U.T @ D12 @ U
+            print(f"    M={M:2d} dGap12 basis decomp: SM({basis[0]}={V_sm[0,0]*D12[0,0]:+.6f}, {basis[1]}={V_sm[1,1]*D12[1,1]:+.6f}, "
+                  f"2off={2*V_sm[0,1]*D12[0,1]:+.6f}) | V1(null={V_v1[0,0]*D12_v1[0,0]:+.6f}, perp={V_v1[1,1]*D12_v1[1,1]:+.6f}, "
+                  f"2off={2*V_v1[0,1]*D12_v1[0,1]:+.6f})")
 
-        # Precompute sparse 2-body P2 + factored 3-body matvec for requested cutoffs
         if M_configs == "full_M12":
             cut_sets = [("M<=8", [3, 5, 6, 7, 8]), ("M<=9", [3, 5, 6, 7, 8, 9]), ("M<=12", [3, 5, 6, 7, 8, 9, 10, 11, 12])]
         elif M_configs == "M9_only":
@@ -1528,7 +1822,7 @@ def main():
 
         global _SPH_CTX
         _SPH_CTX = (dim, ncv_use, H_bare, H_dV2, cut_ops, psi_model)
-        n_workers = min(len(jobs), 8, os.cpu_count() or 1)
+        n_workers = min(len(jobs), 16, os.cpu_count() or 1)
         if n_workers > 1 and dim >= 2000 and hasattr(os, "fork"):
             ctx = mp.get_context("fork")
             with ctx.Pool(n_workers) as pool:
@@ -1544,20 +1838,28 @@ def main():
             results[(kap, lbl)] = (g12, g13, dD, ov1213, o12, o13)
         return results
 
-    twoQ8, masks8, psi_rr8, triples8, ops8, tables2_8, tables3_8 = jack_cache[8]
+    twoQ6, masks6, psi_rr6, triples6, ops6, tables2_6, tables3_6, _ = jack_cache[6]
+    pre6 = (masks6, triples6, ops6, tables2_6, tables3_6)
+    twoQ8, masks8, psi_rr8, triples8, ops8, tables2_8, tables3_8, L2_8 = jack_cache[8]
     pre8 = (masks8, triples8, ops8, tables2_8, tables3_8)
 
-    # 4a. 2LL conj(RR_3) at w=0 and w=3 (benchmarking Pakrouski 2016 + M<=9, M<=12 + overlaps!)
-    r_rr_w0 = run_sphere_case("2LL conj(RR_3)", 1, 1, 8, 22, 0, [0.1, 0.2, 0.3, 0.4], "full_M12", pre8, psi_rr8)
-    r_rr_w3 = run_sphere_case("2LL conj(RR_3)", 1, 1, 8, 22, 3, [0.1, 0.2, 0.3, 0.4], "full_M12", pre8, psi_rr8)
-    # Also check high-kappa (kap=0.7, w=3, M<=9) where 12/5 collapses to L!=0 while 13/5 survives!
-    r_rr_w3_hi = run_sphere_case("2LL conj(RR_3) high-kap", 1, 1, 8, 22, 3, [0.7], "M9_only", pre8, psi_rr8)
-    # Assert key Pakrouski benchmark & M=9/M=12 swing
+    # 4a. 2LL conj(RR_3) at N_e=8 (w=0, 3) and N_e=6 (w=0, 3)
+    r_rr_w0 = run_sphere_case("2LL conj(RR_3)", 1, 1, 1, 8, 22, 0, [0.1, 0.2, 0.3, 0.4], "full_M12", pre8, psi_rr8,
+                              L2_op=L2_8, decomp_M=(9, 12))
+    r_rr_w3 = run_sphere_case("2LL conj(RR_3)", 1, 1, 1, 8, 22, 3, [0.1, 0.2, 0.3, 0.4], "full_M12", pre8, psi_rr8,
+                              L2_op=L2_8, decomp_M=(9, 12))
+    r_rr_w3_hi = run_sphere_case("2LL conj(RR_3) high-kap", 1, 1, 1, 8, 22, 3, [0.7], "M9_only", pre8, psi_rr8)
     assert abs(r_rr_w0[(0.1, "M<=8")][2] - 8.35) < 0.2
     assert abs(r_rr_w0[(0.1, "M<=9")][2]) < 0.25
     assert r_rr_w0[(0.1, "M<=12")][2] > 13.0
     assert r_rr_w3[(0.1, "M<=8")][2] > 8.4 and r_rr_w3[(0.1, "M<=9")][2] < -1.0 and r_rr_w3[(0.1, "M<=12")][2] > 9.0
-    assert r_rr_w3_hi[(0.7, "M<=9")][4] < 0.01 and r_rr_w3_hi[(0.7, "M<=9")][5] > 0.79  # 12/5 collapses while 13/5 survives!
+    assert r_rr_w3_hi[(0.7, "M<=9")][4] < 0.01 and r_rr_w3_hi[(0.7, "M<=9")][5] > 0.79
+
+    # Also check N_e=6 (N_phi=17) to expose finite-size sensitivity (incl. M<=9 overlap reversal!)
+    r_rr6_w0 = run_sphere_case("2LL conj(RR_3) N_e=6", 1, 1, 1, 6, 17, 0, [0.1, 0.2, 0.3, 0.4], "full_M12", pre6, psi_rr6)
+    r_rr6_w3 = run_sphere_case("2LL conj(RR_3) N_e=6", 1, 1, 1, 6, 17, 3, [0.1, 0.2, 0.3, 0.4], "full_M12", pre6, psi_rr6)
+    assert r_rr6_w0[(0.4, "M<=9")][4] < r_rr6_w0[(0.4, "M<=9")][5]
+    assert r_rr6_w3[(0.4, "M<=9")][4] < r_rr6_w3[(0.4, "M<=9")][5]
 
     # 4b. Bonderson-Slingerland shift S=2 (N_e=8, N_phi=18, w=0, 3)
     masks_bs = gen_basis_Lz(19, 8, 8 * 18 // 2)
@@ -1565,26 +1867,112 @@ def main():
     tables2_bs = build_factored_2body_tables_sphere(masks_bs, 18)
     tables3_bs = build_factored_3body_tables_sphere(masks_bs, triples_bs)
     pre_bs = (masks_bs, triples_bs, ops_bs, tables2_bs, tables3_bs)
-    run_sphere_case("2LL BS (S=2)", 1, 1, 8, 18, 0, [0.1, 0.2, 0.3, 0.4], "full_M12", pre_bs)
-    run_sphere_case("2LL BS (S=2)", 1, 1, 8, 18, 3, [0.1, 0.2, 0.3, 0.4], "full_M12", pre_bs)
+    run_sphere_case("2LL BS (S=2)", 1, 1, 1, 8, 18, 0, [0.1, 0.2, 0.3, 0.4], "full_M12", pre_bs)
+    run_sphere_case("2LL BS (S=2)", 1, 1, 1, 8, 18, 3, [0.1, 0.2, 0.3, 0.4], "full_M12", pre_bs)
 
-    # 4c. 2x2 LLL / 2LL Cross-Swap resolving Pakrouski et al. (2016) App. B open question!
+    # 4c. Expanded Cross-Swap Diagnostics at N_e=8 (w=0) & N_e=10 LLL CF check
     masks_cf = gen_basis_Lz(17, 8, 8 * 16 // 2)
     triples_cf, ops_cf = build_3body_projectors_sphere(16, M_list=(3, 5, 6, 7, 8, 9))
     tables2_cf = build_factored_2body_tables_sphere(masks_cf, 16)
     tables3_cf = build_factored_3body_tables_sphere(masks_cf, triples_cf)
     pre_cf = (masks_cf, triples_cf, ops_cf, tables2_cf, tables3_cf)
-    r_lll = run_sphere_case("LLL CF (S=4) + LLL V3", 0, 0, 8, 16, 0, [0.1, 0.5, 1.0], "M8_M9", pre_cf)
-    r_swA = run_sphere_case("Cross-Swap A: LLL CF (S=4) + 2LL V3", 0, 1, 8, 16, 0, [0.1, 0.5, 1.0], "M8_M9", pre_cf)
-    r_swB = run_sphere_case("Cross-Swap B: 2LL conj(RR_3) + LLL V3", 1, 0, 8, 22, 0, [0.1, 0.5], "M8_M9", pre8)
-    assert r_swA[(1.0, "M<=8")][3] > 0.99 and r_swA[(1.0, "M<=9")][3] > 0.99
-    assert r_swB[(0.1, "M<=8")][2] > 7.5 and r_swB[(0.1, "M<=9")][2] > 7.0 and r_swB[(0.5, "M<=8")][3] < 0.35
+    gap_ratio = 0.012109 / 0.068375
+
+    r_lll = run_sphere_case("LLL CF (S=4) + LLL (dV2+V3)", 0, 0, 0, 8, 16, 0, [0.1, 0.5, 1.0], "M8_M9", pre_cf)
+    r_swA3 = run_sphere_case("3-body Swap A: LLL CF + LLL dV2 + 2LL V3", 0, 0, 1, 8, 16, 0, [0.1, 0.5, 1.0], "M8_M9", pre_cf)
+    r_swAf = run_sphere_case("Full-LLM Swap A: LLL CF + 2LL (dV2+V3)", 0, 1, 1, 8, 16, 0, [0.1, 0.5, 1.0], "M8_M9", pre_cf)
+    r_res2 = run_sphere_case("Gap-Rescaled LLL CF (0.177*bare,dV2) + 2LL V3", 0, 0, 1, 8, 16, 0, [0.1, 0.5, 1.0], "M8_M9", pre_cf,
+                             bare_scale=gap_ratio, dV2_scale=gap_ratio)
+    r_res0 = run_sphere_case("Gap-Rescaled LLL CF (0.177*bare,dV2) + LLL V3", 0, 0, 0, 8, 16, 0, [0.1, 0.5, 1.0], "M8_M9", pre_cf,
+                             bare_scale=gap_ratio, dV2_scale=gap_ratio)
+
+    # Batch 3-body Swap B + Full-LLM Swap B (8 jobs on dim=12346) in ONE parallel Pool!
+    H_bare_2ll = build_sparse_H2_sphere(masks8, build_2body_sphere(22, bare_V2_planar(1, 0, 22)))
+    H_dV2_2ll = build_sparse_H2_sphere(masks8, build_2body_sphere(22, PN_DV2[(1, 0)]))
+    H_dV2_lll = build_sparse_H2_sphere(masks8, build_2body_sphere(22, PN_DV2[(0, 0)]))
+    swB_ops = []
+    for lbl, mlist in [("M<=8", [3, 5, 6, 7, 8]), ("M<=9", [3, 5, 6, 7, 8, 9])]:
+        H3_s = combine_H3_sphere(ops8, 0, 0, mlist)
+        _, _, v2p = exact_ph_2body_from_3body_sphere(22, triples8, H3_s)
+        swB_ops.append((lbl, make_H3_matvec(H3_s, tables3_8, len(masks8)), build_sparse_H2_sphere(masks8, v2p)))
+    global _SPH_MULTI_CTX
+    _SPH_MULTI_CTX = []
+    swB_meta = []
+    for s_lbl, H_d2 in [("3-body Swap B: 2LL conj(RR_3) + 2LL dV2 + LLL V3", H_dV2_2ll),
+                        ("Full-LLM Swap B: 2LL conj(RR_3) + LLL (dV2+V3)", H_dV2_lll)]:
+        for kap in (0.1, 0.5):
+            for c_idx, (c_lbl, mv3, P2) in enumerate(swB_ops):
+                _SPH_MULTI_CTX.append((kap, H_bare_2ll, H_d2, mv3, P2, len(masks8), 36, psi_rr8,
+                                       1000 + int(round(100 * kap)) * 10 + c_idx))
+                swB_meta.append((s_lbl, kap, c_lbl))
+    nw_b = min(len(_SPH_MULTI_CTX), 16, os.cpu_count() or 1)
+    if nw_b > 1 and hasattr(os, "fork"):
+        with mp.get_context("fork").Pool(nw_b) as pool:
+            swB_raw = pool.map(_solve_sphere_multi_job, range(len(_SPH_MULTI_CTX)))
+    else:
+        swB_raw = [_solve_sphere_multi_job(i) for i in range(len(_SPH_MULTI_CTX))]
+    r_swB3, r_swBf = {}, {}
+    cur_lbl = None
+    for (s_lbl, kap, c_lbl), (g12, g13, dD, ov1213, o12, o13) in zip(swB_meta, swB_raw):
+        if s_lbl != cur_lbl:
+            cur_lbl = s_lbl
+            print(f"\n  --- {s_lbl} (N_e=8, N_phi=22, w/l0=0, dim={len(masks8)}, Gap0=0.012109) ---")
+            print(f"    {'kap':>4s} | {'M_max':>5s} | {'Gap 12/5':>9s} {'Gap 13/5':>9s} | {'dGap%':>8s} | {'<12|13>':>7s} |  ov12    ov13  ")
+        print(f"    {kap:4.2f} | {c_lbl:>5s} | {g12:9.6f} {g13:9.6f} | {dD:+7.2f}% | {ov1213:7.4f} | {o12:7.4f} {o13:7.4f}")
+        (r_swB3 if "3-body" in s_lbl else r_swBf)[(kap, c_lbl)] = (g12, g13, dD, ov1213, o12, o13)
+
+    assert r_swA3[(1.0, "M<=8")][3] > 0.99 and r_swA3[(1.0, "M<=9")][3] > 0.99
+    assert r_swAf[(1.0, "M<=8")][3] > 0.99 and r_swAf[(1.0, "M<=9")][3] > 0.99
+    assert r_res2[(0.5, "M<=9")][3] > 0.97 and abs(r_res2[(0.1, "M<=9")][2]) > 6.0
+    assert r_swB3[(0.5, "M<=8")][3] < 0.35 and r_swBf[(0.5, "M<=8")][3] > 0.94
+
+    # Second CF size: N_e=10, N_phi=21 (S=4, M<=9), batched in ONE parallel Pool (6 jobs)!
+    masks_cf10 = gen_basis_Lz(22, 10, 10 * 21 // 2)
+    triples_cf10, ops_cf10 = build_3body_projectors_sphere(21, M_list=(3, 5, 6, 7, 8, 9))
+    tables3_cf10 = build_factored_3body_tables_sphere(masks_cf10, triples_cf10)
+    dim10 = len(masks_cf10)
+    Hb10 = build_sparse_H2_sphere(masks_cf10, build_2body_sphere(21, bare_V2_planar(0, 0, 21)))
+    Hd10_0 = build_sparse_H2_sphere(masks_cf10, build_2body_sphere(21, PN_DV2[(0, 0)]))
+    Hd10_1 = build_sparse_H2_sphere(masks_cf10, build_2body_sphere(21, PN_DV2[(1, 0)]))
+    ev10_0 = np.sort(eigsh(Hb10, k=2, which="SA", tol=1e-9, return_eigenvectors=False))
+    gap0_10 = float(ev10_0[1] - ev10_0[0])
+    H3_10_0 = combine_H3_sphere(ops_cf10, 0, 0, [3, 5, 6, 7, 8, 9])
+    _, _, v2p10_0 = exact_ph_2body_from_3body_sphere(21, triples_cf10, H3_10_0)
+    mv10_0, P2_10_0 = make_H3_matvec(H3_10_0, tables3_cf10, dim10), build_sparse_H2_sphere(masks_cf10, v2p10_0)
+    H3_10_1 = combine_H3_sphere(ops_cf10, 1, 0, [3, 5, 6, 7, 8, 9])
+    _, _, v2p10_1 = exact_ph_2body_from_3body_sphere(21, triples_cf10, H3_10_1)
+    mv10_1, P2_10_1 = make_H3_matvec(H3_10_1, tables3_cf10, dim10), build_sparse_H2_sphere(masks_cf10, v2p10_1)
+    _SPH_MULTI_CTX = []
+    cf10_meta = []
+    for c_lbl, Hd2, mv3, P2 in [
+        ("LLL CF N_e=10 + LLL (dV2+V3)", Hd10_0, mv10_0, P2_10_0),
+        ("LLL CF N_e=10 + LLL dV2 + 2LL V3", Hd10_0, mv10_1, P2_10_1),
+        ("LLL CF N_e=10 + 2LL (dV2+V3)", Hd10_1, mv10_1, P2_10_1),
+    ]:
+        for kap in (0.1, 1.0):
+            _SPH_MULTI_CTX.append((kap, Hb10, Hd2, mv3, P2, dim10, 36, None, 1000 + int(round(100 * kap)) * 10))
+            cf10_meta.append((c_lbl, kap))
+    nw_10 = min(len(_SPH_MULTI_CTX), 16, os.cpu_count() or 1)
+    if nw_10 > 1 and hasattr(os, "fork"):
+        with mp.get_context("fork").Pool(nw_10) as pool:
+            cf10_raw = pool.map(_solve_sphere_multi_job, range(len(_SPH_MULTI_CTX)))
+    else:
+        cf10_raw = [_solve_sphere_multi_job(i) for i in range(len(_SPH_MULTI_CTX))]
+    cur_lbl = None
+    for (c_lbl, kap), (g12, g13, dD, ov1213, _, _) in zip(cf10_meta, cf10_raw):
+        if c_lbl != cur_lbl:
+            cur_lbl = c_lbl
+            print(f"\n  --- {c_lbl} (N_e=10, N_phi=21, w/l0=0, dim={dim10}, Gap0={gap0_10:.6f}) ---")
+            print(f"    {'kap':>4s} | {'M_max':>5s} | {'Gap 12/5':>9s} {'Gap 13/5':>9s} | {'dGap%':>8s} | {'<12|13>':>7s}")
+        print(f"    {kap:4.2f} |  M<=9 | {g12:9.6f} {g13:9.6f} | {dD:+7.2f}% | {ov1213:7.4f}")
+        if kap == 1.0:
+            assert ov1213 > 0.98
 
     # ------------------------------------------------------------------------
     # CHECK 5: Shift-Free Hexagonal Torus 2D-K ED (N_phi=15 PH check + N_phi=20
-    #          Static Structure Factor S(q), M=3..15 Channel Breakdown & Full ED!)
+    #          Static Structure Factor, M=3..18 Channel Breakdown & Full ED M<=8..18)
     # ------------------------------------------------------------------------
-    print("\n[CHECK 5] Shift-Free Hexagonal Torus 2D-K ED: PH Identity, S_bar(q), & CDO-vs-RR_3 up to M=15")
+    print("\n[CHECK 5] Shift-Free Hexagonal Torus 2D-K ED: PH Identity, S_bar(q), & CDO-vs-RR_3 up to M=18")
 
     # 5a. Exact 2D-K Torus PH self-test on N_phi = 15 (N_e = 9 direct vs N_h = 6 hole, M<=9)
     geo15 = TorusGeometry(15, tau=np.exp(1j * pi / 3.0))
@@ -1610,12 +1998,11 @@ def main():
     print(f"  Hexagonal Torus 2D-K PH Identity (N_phi=15, N_e=9 vs N_h=6, M<=9): MAX|E_dir - E_hole| = {ph_err_tor:.3e}")
     assert ph_err_tor < 1e-11
 
-    # 5b. Hexagonal N_phi = 20 (N_e = 8): Static Structure Factor S_bar(q) + M=3..15 + Full ED (w=0, 3)!
+    # 5b. Hexagonal N_phi = 20 (N_e = 8): Static Structure Factor S_bar(q) + M=3..18 + Parallel Full ED!
     geo20 = TorusGeometry(20, tau=np.exp(1j * pi / 3.0))
     r00, p00, m2r00 = gen_torus_basis_2D(20, 8, 0, 0)
     r22, p22, m2r22 = gen_torus_basis_2D(20, 8, 2, 2)
-    M_all = [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
-    # Build batch of weights_dicts for BOTH d=0 and d=3 (24 dicts in ONE shared form-factor pass!)
+    M_all = [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
     wd_batch = []
     for d in (0, 3):
         for M in M_all:
@@ -1630,8 +2017,9 @@ def main():
     t20, H3_batch = geo20.build_3body_elements_batch(wd_batch, q_cut=7.5)
     tt00 = build_factored_3body_tables_torus_2D(20, r00, p00, m2r00, t20)
     tt22 = build_factored_3body_tables_torus_2D(20, r22, p22, m2r22, t20)
-    print(f"  Built all 24 torus N_phi=20 3-body channels (w=0,3; M=3..15) in {time.time()-t_b0:.1f}s (dim K=0,0: {len(r00)}, K=2,2: {len(r22)}).")
+    print(f"  Built all 30 torus N_phi=20 3-body channels (w=0,3; M=3..18) in {time.time()-t_b0:.1f}s (dim K=0,0: {len(r00)}, K=2,2: {len(r22)}).")
 
+    global _TOR_CTX
     for d_idx, d in enumerate((0, 3)):
         mb = geo20.build_2body_elements(make_Vq_bare(1, d), q_cut=11.0)
         md = geo20.build_2body_elements(make_Vq_dV2(PN_DV2[(1, d)]), q_cut=11.0)
@@ -1651,14 +2039,14 @@ def main():
         print(f"    Bare: E0(0,0)={e00[0]:.6f}, E1(0,0)={e00[1]:.6f} (split={e00[1]-e00[0]:.6f}), "
               f"E0(2,2)={e22[0]:.6f}, E(2,2)-E0(0,0)={e22[0]-e00[0]:+.6f}, dV2_sym={d2_sym:+.6f}")
         print(f"    S_bar(q) top 3 at |q|={sq00[0][0]:.3f} (lam={2*pi/sq00[0][0]:.2f} l_B): "
-              f"K=(0,0)={[round(x[3],3) for x in sq00[:3]]} | K=(2,2)={[round(x[3],3) for x in sq22[:3]]}")
+              f"K=(0,0)={[round(float(x[3]),3) for x in sq00[:3]]} | K=(2,2)={[round(float(x[3]),3) for x in sq22[:3]]}")
 
-        # First-order fixed-geometry E(2,2) - E0(0,0) per channel M = 3..15
-        print(f"    First-order fixed-geometry E(2,2) - E0(0,0) per channel M = 3..15:")
+        print(f"    First-order fixed-geometry E(2,2) - E0(0,0) per channel M = 3..18:")
         print(f"    {'M':>4s} | {'dE_12/5(M)':>11s} {'dE_13/5(M)':>11s} {'Asym(12-13)':>12s} | {'CUM 12/5':>10s} {'CUM 13/5':>10s} {'CUM(12-13)':>11s}")
         c12 = c13 = 0.0
         H3_by_M = {}
         P2_by_M = {}
+        step15_asym = cum15_asym = cum17_asym = None
         for m_i, M in enumerate(M_all):
             H3K = H3_batch[d_idx * len(M_all) + m_i]
             _, _, v2p = exact_ph_2body_from_3body_torus(20, t20, H3K)
@@ -1674,40 +2062,62 @@ def main():
             c12 += d12
             c13 += d13
             print(f"    {M:4d} | {d12:+11.6f} {d13:+11.6f} {d12-d13:+12.6f} | {c12:+10.6f} {c13:+10.6f} {c12-c13:+11.6f}")
-            if M >= 6:
-                assert (c12 - c13) > 0.0, f"Expected 12/5 favored in cumulative torus E(2,2)-E0(0,0) at M<={M}"
+            if M == 15:
+                step15_asym = d12 - d13
+                cum15_asym = c12 - c13
+            if M == 17:
+                cum17_asym = c12 - c13
+        # Assert that M=15 step alone is as large as or larger than the remaining asymmetry (non-convergence!)
+        assert abs(step15_asym) >= abs(cum15_asym), f"Expected |M=15 step| >= |CUM15| at w={d}"
+        if d == 3:
+            assert abs(cum17_asym) < 1e-4, f"Expected near-cancellation at M<=17, w=3: got {cum17_asym}"
 
-        # Full ED E(2,2) - E0(0,0) and 2-fold splitting E1(0,0) - E0(0,0) for M<=8, M<=9, M<=12!
-        print(f"    Full ED Hexagonal Torus N_phi=20 (w/l0={d}): E(2,2)-E0(0,0) & 2-fold RR_3 splitting E1-E0:")
-        print(f"    {'kap':>4s} | {'M_max':>5s} | {'12/5 E22-E0':>11s} {'13/5 E22-E0':>11s} {'Asym(12-13)':>11s} | {'12/5 spl':>9s} {'13/5 spl':>9s}")
-        for lbl, mset in [("M<=8", [3, 5, 6, 7, 8]), ("M<=9", [3, 5, 6, 7, 8, 9]), ("M<=12", [3, 5, 6, 7, 8, 9, 10, 11, 12])]:
+        # Parallel full ED for M<=8, M<=9, M<=12, M<=15, M<=18
+        tor_cuts = [
+            ("M<=8", [3, 5, 6, 7, 8]),
+            ("M<=9", [3, 5, 6, 7, 8, 9]),
+            ("M<=12", [3, 5, 6, 7, 8, 9, 10, 11, 12]),
+            ("M<=15", [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]),
+            ("M<=18", M_all),
+        ]
+        cut_tor = []
+        for lbl, mset in tor_cuts:
             H3_sum = {K: sum(H3_by_M[M][K] for M in mset) for K in t20}
             P2_sum = {K: (P2_by_M[3][K][0], sum(P2_by_M[M][K][1] for M in mset)) for K in P2_by_M[3]}
-            mv00 = make_H3_torus_2D_matvec(H3_sum, tt00)
-            mv22 = make_H3_torus_2D_matvec(H3_sum, tt22)
-            P00 = build_sparse_H2_torus_2D(r00, p00, m2r00, P2_sum)
-            P22 = build_sparse_H2_torus_2D(r22, p22, m2r22, P2_sum)
-            rng_t = np.random.default_rng(123)
-            rv00 = rng_t.standard_normal(len(r00)) + 1j * rng_t.standard_normal(len(r00))
-            rv00 /= np.linalg.norm(rv00)
-            rv22 = rng_t.standard_normal(len(r22)) + 1j * rng_t.standard_normal(len(r22))
-            rv22 /= np.linalg.norm(rv22)
-            v0_00 = v00[:, 0] + 0.5 * v00[:, 1] + 0.05 * rv00
-            v0_22 = v22[:, 0] + 0.05 * rv22
-            for kap in (0.1, 0.2, 0.3):
-                H2_00, H2_22 = Hb00 + kap * Hd00, Hb22 + kap * Hd22
-                e00_12 = np.sort(np.real(eigsh(LinearOperator((len(r00), len(r00)), matvec=lambda v: H2_00 @ v + kap * mv00(v), dtype=np.complex128), k=2, which="SA", ncv=28, tol=1e-6, v0=v0_00, return_eigenvectors=False)))
-                e22_12 = float(np.real(eigsh(LinearOperator((len(r22), len(r22)), matvec=lambda v: H2_22 @ v + kap * mv22(v), dtype=np.complex128), k=1, which="SA", ncv=24, tol=1e-6, v0=v0_22, return_eigenvectors=False)[0]))
-                e00_13 = np.sort(np.real(eigsh(LinearOperator((len(r00), len(r00)), matvec=lambda v: (H2_00 + kap * P00) @ v - kap * mv00(v), dtype=np.complex128), k=2, which="SA", ncv=28, tol=1e-6, v0=v0_00, return_eigenvectors=False)))
-                e22_13 = float(np.real(eigsh(LinearOperator((len(r22), len(r22)), matvec=lambda v: (H2_22 + kap * P22) @ v - kap * mv22(v), dtype=np.complex128), k=1, which="SA", ncv=24, tol=1e-6, v0=v0_22, return_eigenvectors=False)[0]))
-                d12 = e22_12 - e00_12[0]
-                d13 = e22_13 - e00_13[0]
-                assert d12 > d13, f"Expected 12/5 favored in full ED torus at w={d}, kap={kap}, {lbl}"
-                print(f"    {kap:4.2f} | {lbl:>5s} | {d12:+11.6f} {d13:+11.6f} {d12-d13:+11.6f} | {e00_12[1]-e00_12[0]:9.6f} {e00_13[1]-e00_13[0]:9.6f}")
+            cut_tor.append((
+                lbl,
+                make_H3_torus_2D_matvec(H3_sum, tt00),
+                make_H3_torus_2D_matvec(H3_sum, tt22),
+                build_sparse_H2_torus_2D(r00, p00, m2r00, P2_sum),
+                build_sparse_H2_torus_2D(r22, p22, m2r22, P2_sum),
+            ))
+        rng_t = np.random.default_rng(123)
+        rv00 = rng_t.standard_normal(len(r00)) + 1j * rng_t.standard_normal(len(r00))
+        rv00 /= np.linalg.norm(rv00)
+        rv22 = rng_t.standard_normal(len(r22)) + 1j * rng_t.standard_normal(len(r22))
+        rv22 /= np.linalg.norm(rv22)
+        v0_00 = v00[:, 0] + 0.5 * v00[:, 1] + 0.05 * rv00
+        v0_22 = v22[:, 0] + 0.05 * rv22
 
-    print("\n" + "=" * 90)
+        _TOR_CTX = (len(r00), len(r22), Hb00, Hb22, Hd00, Hd22, v0_00, v0_22, cut_tor)
+        t_jobs = [(c_idx, kap) for c_idx in range(len(cut_tor)) for kap in (0.1, 0.2, 0.3)]
+        n_w = min(len(t_jobs), 16, os.cpu_count() or 1)
+        if n_w > 1 and hasattr(os, "fork"):
+            ctx = mp.get_context("fork")
+            with ctx.Pool(n_w) as pool:
+                t_res = pool.map(_solve_torus_job, t_jobs)
+        else:
+            t_res = [_solve_torus_job(j) for j in t_jobs]
+
+        print(f"    Full ED Hexagonal Torus N_phi=20 (w/l0={d}): E(2,2)-E0(0,0) & 2-fold RR_3 splitting E1-E0:")
+        print(f"    {'kap':>4s} | {'M_max':>5s} | {'12/5 E22-E0':>11s} {'13/5 E22-E0':>11s} {'Asym(12-13)':>11s} | {'12/5 spl':>9s} {'13/5 spl':>9s}")
+        for (c_idx, kap), (d12, d13, sp12, sp13) in zip(t_jobs, t_res):
+            lbl = cut_tor[c_idx][0]
+            print(f"    {kap:4.2f} | {lbl:>5s} | {d12:+11.6f} {d13:+11.6f} {d12-d13:+11.6f} | {sp12:9.6f} {sp13:9.6f}")
+
+    print("\n" + "=" * 92)
     print(f"ALL CHECKS AND ASSERTIONS PASSED SUCCESSFULLY in {time.time() - T_START:.1f}s!")
-    print("=" * 90)
+    print("=" * 92)
 
 
 if __name__ == "__main__":

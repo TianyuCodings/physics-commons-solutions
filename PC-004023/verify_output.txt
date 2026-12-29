@@ -1,5 +1,5 @@
 ============================================================================
-PC-004023 VERIFICATION SUITE
+PC-004023 VERIFICATION SUITE (REVISION 1)
 ============================================================================
 L_nu(1.4 GHz, rest) = 2.073e+29 erg s^-1 Hz^-1
 L_rad(0.4-10 GHz)   = 1.972e+39 erg s^-1
@@ -7,61 +7,108 @@ L_rad(0.4-22 GHz)   = 3.355e+39 erg s^-1
 RM_obs(Dec 2016)    = 102629 rad m^-2  (RM_src = 1.460e+05)
 RM_obs(Mar 2023)    = 30755 rad m^-2  (RM_src = 4.375e+04)
 f_RM (2016 -> 2023) = 0.2997 (fractional drop = 70.03%)
+DM_host,src max     = 268.4 pc cm^-3 (Tendulkar+17: 225*(1+z)); DDM_5yr,src = 29.82 pc cm^-3
 K_RM (CGS->prac)    = 0.811901 rad m^-2 / (pc cm^-3 uG)
 
---- THEOREM 1: SINGLE-ZONE EXPANDING SYNCHROTRON NEBULA EXCLUSION ---
-Bhardwaj+25 3-sigma lower bound: slope >= -4.62 uJy/yr -> f_F(6.18 yr) >= 0.8754
-[1a] Driven adiabatic MWN (alpha_rad=-0.15): beta_F/beta_RM = 0.6021, f_F = 0.4841 (drop 51.6%), slope = -23.96 uJy/yr, Z = 8.86sigma
-     7-yr OLS at alpha=1.3 (t0=15.8 yr): slope = -24.39 uJy/yr, Z = 8.99sigma
-     At +3sigma alpha_rad=+0.09: beta_F/beta_RM = 0.3235, f_F = 0.6772 (drop 32.3%), slope = -13.27 uJy/yr, Z = 5.62sigma
-     MM18 (delta=1) global min joint tension over all alpha>=0: 6.15sigma at alpha*=0.533
-[1b] Relic adiabatic (Shklovskii 1960): beta_F/beta_RM = 0.6500, f_F = 0.4569 (drop 54.3%), slope = -25.70 uJy/yr, Z = 9.39sigma
-[1c] Continuous fixed-p decaying injection (alpha>=1, any delta>0): min beta_F/beta_RM = 0.4929, max f_F = 0.5522 (drop >=44.8%), Z >= 7.63sigma (+3sig alpha_rad: Z >= 6.42sigma)
-     Constant-power corner (alpha=0, delta=1): b_RM=2.00, b_F=0.15, f_F=0.914 (Z=2.54sigma), t0(2016)=7.48 yr
-     200k MC [Driven adiabatic MWN]: Z_MC = 6.18sigma, P(consistent) = 0.00e+00
-     200k MC [Relic adiabatic (Shklovskii)]: Z_MC = 7.07sigma, P(consistent) = 0.00e+00
-     200k MC [Decaying fixed-p (alpha>=1)]: Z_MC = 7.09sigma, P(consistent) = 0.00e+00
-[1d] Spectral regime exclusions: fast-cooling 4.38sigma, nu<nu_m 6.04sigma, SSA 26.9sigma
-[1e] RM Concavity Theorem: ln(RM16/RM23)/ln(RM16/RM19) = 2.947 > dt2/dt1 = 2.341
-     Fractional decay rate accelerated from 0.155 yr^-1 (2016-19) to 0.225 yr^-1 (2019-23)
-     Power-law Aug 2019 RM_src prediction: <= 8.725e+04 (exp) to 7.974e+04 (t0=7.5 yr), vs obs 9.700e+04 (+10.0% to +17.8%)
+--- SECTION 1: THREE-TIER SINGLE-ZONE SYNCHROTRON NEBULA ANALYSIS ---
+[Ref] Bhardwaj+25 Sec III.1.1 baseline: slope >= -1.32 (2sig) / -4.62 (3sig) uJy/yr -> f_F(6.18 yr) >= 0.8754 (3sig)
+      MM18 decay indices for alpha=1.1..1.6: beta_F=1.73..2.94 (7-yr drops ~40-67%)
+[Tier 1 - Unconditional on R(t)] Relic adiabatic (Shklovskii 1960, Edot=0, fixed eta_B, N_cold):
+      dlnF/dlnRM = p/2 = 0.6500 -> f_F = 0.4569 (drop 54.3%), slope = -25.70 uJy/yr, Z = 9.39sigma
+      Sensitivity (anchored to Plavin+22 Sep 2016 RM_obs=126750): f_RM = 0.2426, f_F = 0.3983, Z = 10.21sigma
+[Tier 2 - Conditional on single power laws R~t^delta, Edot~t^-alpha]:
+  [2a] Generalized MM18 driven adiabatic: beta_F/beta_RM = 0.6021, f_F = 0.4841 (drop 51.6%), slope = -23.96 uJy/yr, Z = 8.86sigma
+       7-yr OLS at alpha=1.3 (t0=15.8 yr): slope = -24.39 uJy/yr, Z = 8.99sigma
+       At +3sig alpha_rad=+0.09: beta_F/beta_RM = 0.3235, f_F = 0.6772, Z = 5.62sigma
+       MM18 (delta=1) global min joint tension over all alpha>=0: 6.15sigma at alpha*=0.533
+  [2b] Decaying fixed-p injection (alpha>=1, any delta>0): min beta_F/beta_RM = 0.4929, max f_F = 0.5522 (drop >=44.8%), Z >= 7.63sigma (+3sig alpha_rad: Z >= 6.42sigma)
+       Constant-power corner (alpha=0, delta=1): b_RM=2.00, b_F=0.15, f_F=0.914 (Z=2.54sigma), t0(2016)=7.48 yr
+       200k MC [Tier 1 Relic adiabatic (any R(t))]: Z_MC = 7.07sigma, P(consistent) = 0.00e+00
+       200k MC [Tier 2 Driven adiabatic MWN (PL)]: Z_MC = 6.18sigma, P(consistent) = 0.00e+00
+       200k MC [Tier 2 Decaying fixed-p (PL, alpha>=1)]: Z_MC = 7.09sigma, P(consistent) = 0.00e+00
+  [2c] Spectral regime exclusions: fast-cooling 4.38sigma, nu<nu_m 6.04sigma, SSA 26.9sigma
+  [2d] RM Concavity Theorem (why Tier 2 is conditional): ln(RM16/RM23)/ln(RM16/RM19) = 2.947 > dt2/dt1 = 2.341
+       Fractional decay rate accelerated from 0.155 yr^-1 (2016-19) to 0.225 yr^-1 (2019-23)
+       Power-law Aug 2019 RM_src prediction: <= 8.725e+04 (exp) to 7.974e+04 (t0=7.5 yr), vs obs 9.700e+04 (+10.0% to +17.8%)
+[Tier 3 - General non-power-law single-zone histories (arbitrary R(t), Edot(t), eta_B(t))]:
+  [3a] Exact adiabatic-invariant identity verified vs non-PL ODE integration: rel_err = 3.14e-16
+  [3b] Required multiplier phi_K*phi_B^(1/4)/(x_eta*x_N)^0.65: >= 1.916 (3sig), 2.189 (flat), 2.556 (best-fit)
+       Pure pair flare (phi_B=1, x_N=1): phi_K >= 1.916 (3sig) / 2.189 (flat), x_R = 1.352
+       Fixed-sigma flare (phi_K=phi_B, x_N>=1): phi >= 1.682 (3sig) / 1.871 (flat), x_R >= 1.442 / 1.462
+  [3c] Non-increasing injection ceiling (u(t) <= u(t_1), extremal step-R UB over all increasing R(t)):
+       delta_pre=0.5: t1=7.5yr: f_F<=0.887 (Z>=2.85sig, xR=1.82) | t1=10.0yr: f_F<=0.778 (Z>=4.20sig, xR=1.72) | t1=15.0yr: f_F<=0.671 (Z>=5.72sig, xR=1.61) | t1=20.0yr: f_F<=0.617 (Z>=6.55sig, xR=1.55)
+       delta_pre=1.0: t1=7.5yr: f_F<=1.009 (Z>=1.50sig, xR=1.87) | t1=10.0yr: f_F<=0.871 (Z>=3.04sig, xR=1.76) | t1=15.0yr: f_F<=0.733 (Z>=4.82sig, xR=1.64) | t1=20.0yr: f_F<=0.664 (Z>=5.82sig, xR=1.57)
+       delta_pre=1.5: t1=7.5yr: f_F<=1.133 (Z>=0.30sig, xR=1.92) | t1=10.0yr: f_F<=0.964 (Z>=1.98sig, xR=1.80) | t1=15.0yr: f_F<=0.796 (Z>=3.98sig, xR=1.67) | t1=20.0yr: f_F<=0.711 (Z>=5.13sig, xR=1.60)
+  [3d] Exact ODE inversion for flat F_nu(t) along 2016-2023 RM curve (max |F/F0-1|=2.15e-04):
+       Final phi_B=1.982, phi_K=1.845, x_R=1.472, int u dt (Delta E_B/E_B1)=0.793
+       Synchronized injection rate u(t): 2017-18=0.277, 2018-19 plateau=0.0071, 2019-23=0.156 yr^-1 (surge=22.0x)
 
---- THEOREM 2: MODEL-INDEPENDENT CO-SPATIALITY, SSA RADIUS & SCREEN PHYSICS ---
-[2a] Rybicki & Lightman co-spatial ratio (p=1.30, C(p)=0.4006):
-     L_nu/|RM_src| = 1.424e+28 * (zeta_e/eta_B) * (R/pc)^2 * (nu/nu_m)^(-0.15)
-     Required 2016->2023 jump in (zeta_e/eta_B)*R^2*(nu/nu_m)^(-0.15): >= 2.92x (3sigma), 3.34x (const flux), 3.90x (best-fit)
-[2b] Spherical SSA radius lower bounds (p=1.30, L_rad(0.4-22 GHz)=3.355e+39 erg/s):
-     nu_a,obs < 745 MHz -> R_PRS >= 0.0959 pc (B=B_eq), >= 0.0597 pc (B=0.1 B_eq)
-     nu_a,obs < 400 MHz -> R_PRS >= 0.1890 pc (B=B_eq), >= 0.1176 pc (B=0.1 B_eq)
-     R=0.0959 pc: B_eq(k=0)=39.24 mG (E_B=6.65e+48 erg, t_cool,10G=59.2 yr); B_eq(k=10)=77.86 mG (E_B=2.62e+49 erg, t_cool,10G=21.2 yr)
-     R=0.1890 pc: B_eq(k=0)=21.94 mG (E_B=1.59e+49 erg, t_cool,10G=141.6 yr); B_eq(k=10)=43.52 mG (E_B=6.26e+49 erg, t_cool,10G=50.7 yr)
-     R=0.3500 pc: B_eq(k=0)=12.93 mG (E_B=3.51e+49 erg, t_cool,10G=312.7 yr); B_eq(k=10)=25.66 mG (E_B=1.38e+50 erg, t_cool,10G=111.9 yr)
-[2c] Screen diagnostics: <B_par>_Delta = 3.93 mG (range 3.05-5.50 mG); abs min 2016 = 0.555 mG
-     Free-free (745 MHz, T_e=1e4 K): L_min(DM=29.8) = 3.736e-04 pc (beta_max=0.359); L_min(DM=100) = 4.201e-03 pc (beta_max=0.107)
-     Flux-conserving screen (RM ~ DM^2): DM_screen,obs(2019) = 42.6 pc cm^-3 -> predicts RM_obs(Aug 2025) = 11663 rad m^-2 (RM_src = 16592 rad m^-2)
+--- SECTION 2: CO-SPATIALITY, SSA/COOLING AUDIT & QUANTITATIVE TWO-ZONE MODEL ---
+[2a] Co-spatial L_nu/|RM_src| (p=1.30, C(p)=0.4006): prefactor = 1.424e+28 erg s^-1 Hz^-1 (rad m^-2)^-1 pc^-2
+     Required 2016->2023 jump in (zeta_e/eta_B)*R^2*(nu/nu_m)^(-0.15): >= 2.92x (3sig), 3.34x (flat), 3.90x (best-fit)
+[2b] Spherical SSA radius bounds & B/B_eq sensitivity (R_min ~ (B/B_eq)^(7/34), t_syn ~ (B/B_eq)^(-3/2)):
+     B/B_eq=0.1: R_min(745/400MHz)=0.0597/0.1176 pc | R=0.20pc: B= 2.09 mG, E_tot=7.21e+50 erg, t_syn(6/10/22GHz)=6217.9/4816.4/3247.2 yr, L_SSC=4.52e+38 erg/s
+     B/B_eq=0.3: R_min(745/400MHz)=0.0748/0.1475 pc | R=0.20pc: B= 6.27 mG, E_tot=1.40e+50 erg, t_syn(6/10/22GHz)=1196.6/ 926.9/ 624.9 yr, L_SSC=5.02e+37 erg/s
+     B/B_eq=1.0: R_min(745/400MHz)=0.0959/0.1890 pc | R=0.20pc: B=20.90 mG, E_tot=3.99e+49 erg, t_syn(6/10/22GHz)= 196.6/ 152.3/ 102.7 yr, L_SSC=4.52e+36 erg/s
+     B/B_eq=3.0: R_min(745/400MHz)=0.1202/0.2370 pc | R=0.20pc: B=62.69 mG, E_tot=1.58e+50 erg, t_syn(6/10/22GHz)=  37.8/  29.3/  19.8 yr, L_SSC=5.02e+35 erg/s
+     Tier-3 implied expansion speeds (R1=0.0959/0.1890 pc): pure-pair 6361/12538 km/s; fixed-sigma 8353/16466 km/s
+[2c] Quantitative Two-Zone Model — Zone-1 (PRS) 3D Parameter-Space Scan:
+     Relic adiabatic (beta_F=2.60): pass(3sig)=8189 (2sig=3448, slow-cool<=22GHz=4704) | R=[0.124,0.350] pc, B=[1.75,53.11] mG, t1=[126,1000] yr, E_tot=[3.74e+49,9.45e+50] erg, v=[121,2718] km/s
+     Slowly decaying driven (beta_F=1.00): pass(3sig)=12068 (2sig=7327, slow-cool<=22GHz=8121) | R=[0.124,0.350] pc, B=[1.75,53.11] mG, t1=[45,1000] yr, E_tot=[3.74e+49,9.45e+50] erg, v=[121,7662] km/s
+     Near-steady wind (beta_F=0.50): pass(3sig)=14654 (2sig=9913, slow-cool<=22GHz=10676) | R=[0.124,0.350] pc, B=[1.75,53.11] mG, t1=[22,1000] yr, E_tot=[3.74e+49,9.45e+50] erg, v=[121,15287] km/s
+[2d] Broadband 0.4-22 GHz SED model comparison (8 bands, incl. empirical RISS floor):
+     Unbroken single PL:                alpha=-0.336, chi2=24.69/6 dof
+     Slow-cool gamma_max cutoff (p=1.30, R=0.25pc, B=8.6mG, nu_a=0.27GHz): nu_max=64.4 GHz (gamma_max=1458), chi2=10.89/6 dof, t_syn(22GHz)=389 yr
+     Slow-cool gamma_max cutoff (p free): p=1.010, nu_max=41.0 GHz, chi2=7.62/5 dof
+     Cont-inj cooling break (Delta a=-0.5, R=0.25pc, B_eq=17.3mG): nu_c=4.8 GHz, chi2=9.12/6 dof
+[2e] Quantitative Zone-2 (Compact Dynamic Faraday + DM Screen) Verification:
+     <B_par>_Delta = 3.93 mG (range 3.05-5.50 mG); abs min 2016 (DM_host<=268.4) = 0.670 mG
+     Free-free 600 MHz (Josephy+19, T_e=1e4 K): L_min(DM=29.8) = 5.885e-04 pc, L_min(DM=50.8) = 1.711e-03 pc (beta<0.134)
+     Free-free 745 MHz (Bhardwaj+25, T_e=1e4 K): L_min(DM=29.8) = 3.736e-04 pc (beta<0.359), L_min(DM=100) = 4.201e-03 pc (beta<0.107)
+     Benchmark Zone-2 (L2=0.005 pc, DM=50.8, B=3.93 mG): n_e=1.02e+04 cm^-3, v_dyn=944 km/s, tau_ff(600MHz,1e4K)=0.342, CM_phase(1.4/4.5GHz)=0.034/1.04e-03 rad, zeta_e,2_max(10% PRS)=0.40
+     Flux-conserving screen (RM ~ DM^2): DM_screen,obs(2019) = 42.6 pc cm^-3 -> predicts RM_obs(Aug 2025) = 11663 rad m^-2 (RM_src = 16592)
 
---- THEOREM 3: IMBH / LLAGN FUNDAMENTAL PLANE & ADAF/RIAF CONSTRAINTS ---
-[3a] R_X = log(L_R/L_X) >= -2.632; host L_Halpha (Kennicutt 98) = 5.06e+40 erg s^-1
-     Reines & Volonteri (2015): M_BH = 7.62e+03 - 1.37e+04 M_sun (+2sig <= 1.37e+05 M_sun)
-     Merloni+03:  M_min(mean)=3.15e+08, 3sig>=1.30e+05 M_sun; tension at 10^4/10^4.5/10^5 = 3.99/3.54/3.10sigma
-     Gultekin+19: M_min(mean)=3.98e+08, 3sig>=5.22e+05 M_sun; tension at 10^4/10^4.5/10^5 = 4.79/4.27/3.75sigma
-     Plotkin+12:  M_min(mean)=9.45e+09 M_sun; pred logL_X(10^4.5)=46.30 (+4.82 dex above Chandra)
-     Bariuan+22 (RLQ): at 10^4.5 M_sun -> L_X=3.33e+40 erg/s, lam_Edd(k=10)=0.084
-     Wang+24 (Bhardwaj+25) radio-loud plane Eddington audit:
-       logM=4.0: L_X(W24)=4.37e+40 erg/s, lam_Edd(k=10..20)=0.347..0.693, RIAF ceiling tension=3.41sigma
-       logM=4.5: L_X(W24)=3.96e+40 erg/s, lam_Edd(k=10..20)=0.099..0.199, RIAF ceiling tension=2.21sigma
-       logM=5.0: L_X(W24)=3.59e+40 erg/s, lam_Edd(k=10..20)=0.028..0.057, RIAF ceiling tension=1.01sigma
-     Wang+24 + RIAF (lam_Edd<=0.01, k=10): M_BH >= 2.62e+05 (mean), >= 3.87e+04 M_sun (2sigma)
+--- SECTION 3: REFINED FUNDAMENTAL PLANE AUDIT & 5D RIAF SCAN ---
+[Ref] Marcote+17 baseline (L_X < 5e41): M_BH >= 2.13e+08 (M03) to 5.29e+09 M_sun (P12; Marcote+17 quotes >= ~2e9 M_sun)
+[3a] Updated Chandra X-ray limit: L_X(0.5-10 keV) <= 3.0e+41 -> R_X >= -2.632; L_X(2-10 keV, Gamma=2) <= 1.61e+41 -> R_X >= -2.362
+     Reines & Volonteri (2015, rms=0.55 dex): M_BH = 7.62e+03 - 1.37e+04 M_sun (+2sig <= 1.73e+05 M_sun)
+     Host L_Halpha (Tendulkar+17, ext-corr) = 2.90e+40 erg s^-1; Prospector L_bol,AGN = 3.92e+40 (50th), 7.13e+40 (84th), <= 1.50e+41 erg s^-1
+     Standard RIAF FPs [0.5-10 keV (3.0e41, conservative)]:
+       Merloni+03:  M_mean>=3.15e+08, 3sig>=1.30e+05 M_sun; z(4/4.5/5)=3.99/3.54/3.10sigma
+       Gultekin+19: M_mean>=3.98e+08, 3sig>=5.22e+05 M_sun; z(4/4.5/5)=4.79/4.27/3.75sigma
+       Plotkin+12:  M_mean>=9.45e+09 M_sun; pred L_X(10^4.5) = +4.82 dex above Chandra
+     Standard RIAF FPs [2-10 keV Gamma=2 (1.61e41)]:
+       Merloni+03:  M_mean>=5.08e+08, 3sig>=2.10e+05 M_sun; z(4/4.5/5)=4.17/3.73/3.28sigma
+       Gultekin+19: M_mean>=5.74e+08, 3sig>=7.52e+05 M_sun; z(4/4.5/5)=4.95/4.43/3.91sigma
+       Plotkin+12:  M_mean>=1.91e+10 M_sun; pred L_X(10^4.5) = +5.09 dex above Chandra
+     Bariuan+22 (RLQ): at 10^4.5 M_sun -> L_X=3.33e+40 erg/s, lam_Edd(k=10..20)=0.084..0.167
+[3b] Wang et al. (2024, arXiv:2402.17991, 0<z<4) Radio-Loud Plane Audit (v1 vs Published A&A 689 A327 vs Low-Edd):
+     --- Wang+24 v1 (Bhardwaj+25 quoted): 0.82 logL_X + 0.07 logM + 5.24 (sig_R=0.34) ---
+       logM=4.0: L_X_req=4.37e+40, lam(k=10..20)=0.347..0.693, L_bol(k20)/L_Ha=30.1x, z_RIAF(k10/20)=3.71/4.44, z_Prosp(UL/med,k20)=1.85/3.25, z(lam<=1e-2.5)=5.65
+       logM=4.5: L_X_req=3.96e+40, lam(k=10..20)=0.099..0.199, L_bol(k20)/L_Ha=27.3x, z_RIAF(k10/20)=2.41/3.13, z_Prosp(UL/med,k20)=1.74/3.15, z(lam<=1e-2.5)=4.34
+       logM=5.0: L_X_req=3.59e+40, lam(k=10..20)=0.028..0.057, L_bol(k20)/L_Ha=24.8x, z_RIAF(k10/20)=1.10/1.82, z_Prosp(UL/med,k20)=1.64/3.05, z(lam<=1e-2.5)=3.03
+       RIAF ceiling (lam<=0.01): M_mean>=2.62e+05 (k=10) / 4.97e+05 (k=20); 2sig(k=10)>=4.52e+04 M_sun
+     --- Wang+24 A&A 689 A327 (All RL, N=67): 0.74 logL_X + 0.09 logM + 8.35 (sig_R=0.37) ---
+       logM=4.0: L_X_req=5.29e+40, lam(k=10..20)=0.420..0.839, L_bol(k20)/L_Ha=36.5x, z_RIAF(k10/20)=3.25/3.85, z_Prosp(UL/med,k20)=1.70/2.86, z(lam<=1e-2.5)=4.85
+       logM=4.5: L_X_req=4.60e+40, lam(k=10..20)=0.115..0.231, L_bol(k20)/L_Ha=31.7x, z_RIAF(k10/20)=2.12/2.73, z_Prosp(UL/med,k20)=1.57/2.74, z(lam<=1e-2.5)=3.73
+       logM=5.0: L_X_req=3.99e+40, lam(k=10..20)=0.032..0.063, L_bol(k20)/L_Ha=27.5x, z_RIAF(k10/20)=1.00/1.60, z_Prosp(UL/med,k20)=1.45/2.62, z(lam<=1e-2.5)=2.60
+       RIAF ceiling (lam<=0.01): M_mean>=2.80e+05 (k=10) / 5.19e+05 (k=20); 2sig(k=10)>=3.59e+04 M_sun
+     --- Wang+24 A&A 689 A327 (RL lam<=10^-2.5, N=40): 0.44 logL_X + 0.34 logM + 18.6 (sig_R=0.36) ---
+       logM=4.0: L_X_req=8.33e+42, lam(k=10..20)=66.116..132.232, L_bol(k20)/L_Ha=5745.3x, z_RIAF(k10/20)=4.67/5.04, z_Prosp(UL/med,k20)=3.72/4.44, z(lam<=1e-2.5)=5.65
+       logM=4.5: L_X_req=3.42e+42, lam(k=10..20)=8.589..17.178, L_bol(k20)/L_Ha=2360.2x, z_RIAF(k10/20)=3.59/3.95, z_Prosp(UL/med,k20)=3.25/3.96, z(lam<=1e-2.5)=4.56
+       logM=5.0: L_X_req=1.41e+42, lam(k=10..20)=1.116..2.232, L_bol(k20)/L_Ha=969.6x, z_RIAF(k10/20)=2.50/2.87, z_Prosp(UL/med,k20)=2.78/3.49, z(lam<=1e-2.5)=3.48
+       RIAF ceiling (lam<=0.01): M_mean>=1.43e+06 (k=10) / 2.11e+06 (k=20); 2sig(k=10)>=1.71e+05 M_sun
      Blandford-Konigl core radius (T_b=10^11..10^12 K): 0.0254 - 0.0802 pc
 
-[3b] Exhaustive 5D RIAF Accretion-Flow Screen Scan (M_BH <= 10^5 M_sun, L_rad=1.972e+39 erg/s):
-     s=0.5, t_cross<= 6.18 yr: valid_DM= 620, P_acc>=L_rad:    0 (max=  0.86), W24<=3sig:   0, min_z(W24/M03/G19)= 8.84/ 6.45/ 6.76
-     s=0.5, t_cross<=12.36 yr: valid_DM= 540, P_acc>=L_rad:    2 (max=  1.17), W24<=3sig:   0, min_z(W24/M03/G19)= 8.35/ 6.30/ 6.63
-     s=0.4, t_cross<= 6.18 yr: valid_DM= 856, P_acc>=L_rad:  111 (max=  4.43), W24<=3sig:   0, min_z(W24/M03/G19)= 6.73/ 5.80/ 6.18
-     s=0.4, t_cross<=12.36 yr: valid_DM= 620, P_acc>=L_rad:   83 (max=  4.22), W24<=3sig:   0, min_z(W24/M03/G19)= 6.78/ 5.82/ 6.19
-     s=0.3, t_cross<= 6.18 yr: valid_DM= 884, P_acc>=L_rad:  444 (max= 20.93), W24<=3sig:   0, min_z(W24/M03/G19)= 5.12/ 5.31/ 5.73
-     s=0.3, t_cross<=12.36 yr: valid_DM= 728, P_acc>=L_rad:  441 (max= 22.44), W24<=3sig:   0, min_z(W24/M03/G19)= 5.05/ 5.28/ 5.71
-     s=0.0, t_cross<= 6.18 yr: valid_DM= 495, P_acc>=L_rad:  495 (max=336.79), W24<=3sig:  50, min_z(W24/M03/G19)= 1.80/ 4.28/ 4.81
-     s=0.0, t_cross<=12.36 yr: valid_DM= 306, P_acc>=L_rad:  306 (max=288.71), W24<=3sig:  46, min_z(W24/M03/G19)= 2.11/ 4.38/ 4.90
+[3c] 5D RIAF Accretion-Flow Screen Scan (M_BH <= 10^5 M_sun, DM_src in [29.8, 268.4], L_rad=1.972e+39):
+     s=0.5, t_cross<= 6.18 yr: valid_DM= 620, P_acc>=L_rad:    0 (max=  0.86), min_z(W24pub/v1/low/M03/G19)=8.07/9.62/6.82/6.45/6.76
+     s=0.5, t_cross<=12.36 yr: valid_DM= 496, P_acc>=L_rad:    0 (max=  0.81), min_z(W24pub/v1/low/M03/G19)=8.16/9.72/6.87/6.48/6.79
+     s=0.4, t_cross<= 6.18 yr: valid_DM= 620, P_acc>=L_rad:   45 (max=  2.96), min_z(W24pub/v1/low/M03/G19)=6.54/7.78/5.89/5.93/6.29
+     s=0.4, t_cross<=12.36 yr: valid_DM= 560, P_acc>=L_rad:   83 (max=  4.22), min_z(W24pub/v1/low/M03/G19)=6.21/7.38/5.69/5.82/6.19
+     s=0.3, t_cross<= 6.18 yr: valid_DM= 828, P_acc>=L_rad:  415 (max= 15.03), min_z(W24pub/v1/low/M03/G19)=5.03/5.95/4.96/5.41/5.83
+     s=0.3, t_cross<=12.36 yr: valid_DM= 620, P_acc>=L_rad:  333 (max= 15.02), min_z(W24pub/v1/low/M03/G19)=5.03/5.95/4.96/5.41/5.83
+     s=0.0, t_cross<= 6.18 yr: valid_DM= 487, P_acc>=L_rad:  487 (max=336.79), min_z(W24pub/v1/low/M03/G19)=1.72/1.96/2.94/4.28/4.81
+     s=0.0, t_cross<=12.36 yr: valid_DM= 305, P_acc>=L_rad:  305 (max=288.71), min_z(W24pub/v1/low/M03/G19)=2.00/2.30/3.11/4.38/4.90
+     Sensitivity check (DM_host,src <= 324.0, s>=0.3): global min_z across all 5 FPs = 4.65sigma
 
 ALL ASSERTIONS PASSED SUCCESSFULLY.

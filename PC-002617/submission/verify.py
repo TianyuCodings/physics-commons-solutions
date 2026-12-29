@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for PC-002617 (PC-2617):
+Self-contained verification script for PC-002617 (PC-2617, revision of issue #11903):
 Origin of the sub-18 mK upturn in Banerjee et al.'s nu = 5/2 two-terminal thermal conductance.
 
 Dependencies: Python 3 stdlib + numpy + scipy only. No network calls.
-Runtime target: < 60 seconds.
+Runtime target: < 120 seconds.
 """
 
 import time
@@ -13,8 +13,8 @@ from numpy.polynomial.legendre import leggauss
 from scipy.integrate import quad, solve_bvp, solve_ivp
 from scipy.linalg import eig
 from scipy.optimize import brentq, minimize, minimize_scalar
-from scipy.special import gamma as sp_gamma
 from scipy.stats import chi2
+from scipy.special import gamma as sp_gamma
 
 t_start = time.time()
 
@@ -26,6 +26,7 @@ T_REF = 15.0  # mK reference temperature for normalizing L / l_eq(T_REF)
 T_MAX = np.sqrt(1500.0)  # 38.729833 mK (upper end of Banerjee 2018 Fig. 2b: T_m^2 = 1.50e-3 K^2)
 
 # Banerjee et al. (Nature 559, 205, 2018; arXiv:1710.00492) nu = 2.50 data:
+# T_0 is the base electron temperature in the contacts (well above the fridge temperature).
 # 3-point explicitly printed subset from Fig. 2(b) text & legend (arXiv:1710.00492 p. 6, 9):
 T0_3 = np.array([12.0, 15.0, 18.0])
 K_3  = np.array([2.76, 2.64, 2.56])
@@ -42,9 +43,9 @@ E_6  = np.array([0.02, 0.02, 0.02, 0.03, 0.03, 0.03])
 # ==============================================================================
 # SECTION 1: EXACT FINITE-DELTA-T CFT HEAT-EXCHANGE KERNELS & RECTIFICATION
 # ==============================================================================
-print("=" * 84)
+print("=" * 88)
 print("SECTION 1: EXACT FINITE-DELTA-T CFT HEAT-EXCHANGE KERNELS & THERMAL RECTIFICATION")
-print("=" * 84)
+print("=" * 88)
 
 def G_tilde_cft(w, T, Delta):
     """Exact Fourier transform of chiral CFT thermal 2-point function (k_B = hbar = 1)."""
@@ -76,7 +77,7 @@ def J_Q_cft_num(Td, Tu, Dd, Du):
     val, _ = quad(integrand, 0.0, 50.0 * Tmax, epsabs=1e-12, epsrel=1e-12, limit=200)
     return val
 
-# Verify closed-form polynomials against Fourier quadrature to < 1e-12!
+# Verify closed-form polynomials against Fourier quadrature to < 1e-12:
 test_pairs = [(2.0, 1.0), (1.0, 2.0), (3.0, 1.0), (1.0, 3.0), (1.7, 2.9)]
 
 max_err_phpf = 0.0
@@ -86,9 +87,22 @@ for Td, Tu in test_pairs:
     max_err_phpf = max(max_err_phpf, abs(num - ana) / abs(ana))
 assert max_err_phpf < 1e-12, f"PH-Pf CFT kernel mismatch: {max_err_phpf}"
 
-# Verify linearized recovery of Hein & Spanslatt (2023) Eq. (A15):
-# Including CFT correlator normalizations nu = 1/2 (<d_x phi d_x phi>) and c/2 = 1/4 (<T_psi T_psi>):
-# factor = nu * (c/2) = 1/8 => (1/8) * (4*pi^7/945) * 2 * 72 = 8*pi^7/105!
+# Independent direct Parseval contour-integral check of Hein & Spanslatt Eq. (A10):
+Tp_c, Tu_c = 2.0, 1.0
+sh_c = 0.25 / max(Tp_c, Tu_c)
+val_contour, _ = quad(
+    lambda x: (
+        2j * (np.pi * Tp_c)**3 * np.cos(np.pi * Tp_c * (sh_c - 1j * x))
+        / np.sin(np.pi * Tp_c * (sh_c - 1j * x))**3
+        * (np.pi * Tu_c / np.sin(np.pi * Tu_c * (sh_c - 1j * x)))**4
+    ).imag,
+    -20.0, 20.0, epsabs=1e-12, epsrel=1e-12, limit=300
+)
+ana_c = (4.0 * np.pi**7 / 945.0) * (Tp_c**2 - Tu_c**2) * (10.0 * Tp_c**4 + 31.0 * Tp_c**2 * Tu_c**2 + 31.0 * Tu_c**4)
+err_contour = abs(-val_contour - ana_c) / ana_c
+assert err_contour < 1e-12
+
+# Verify linearized recovery of Hein & Spanslatt (2023) Eq. (A15) with nu*(c/2) = 1/8:
 hs_factor_exact = (1.0 / 8.0) * (4.0 * np.pi**7 / 945.0) * 2.0 * 72.0
 hs_A15_coeff = 8.0 * np.pi**7 / 105.0
 assert abs(hs_factor_exact - hs_A15_coeff) / hs_A15_coeff < 1e-15
@@ -117,12 +131,12 @@ for Td, Tu in test_pairs:
 assert max_err_22 < 1e-12
 
 print(f"PH-Pf (1,2) closed form vs Fourier quadrature max rel err : {max_err_phpf:.2e}")
+print(f"PH-Pf (1,2) direct time-contour integral rel err (2,1)    : {err_contour:.2e}")
 print(f"Generic (1,1) closed form vs Fourier quadrature max err   : {max_err_11:.2e}")
 print(f"Fermion (1/2,3/2) closed form vs quadrature max rel err   : {max_err_half32:.2e}")
 print(f"Stress (2,2) closed form vs Fourier quadrature max err    : {max_err_22:.2e}")
 print(f"Hein-Spanslatt Eq.(A15) recovery (nu*c/2=1/8): {hs_factor_exact:.12f} == {hs_A15_coeff:.12f}")
 
-# Check rectification ratios R = P(0,1)/P(1,0) and universal positivity P(1,0) > 0, P(0,1) > 0:
 cft_table = [
     ("Majorana-Majorana (1/2, 1/2)", 0.5, 0.5, 1.0,      1.0,      1.0),
     ("Generic boson-boson (1, 1)",   1.0, 1.0, 0.5,      0.5,      1.0),
@@ -145,12 +159,12 @@ for label, Dd, Du, p10_ex, p01_ex, R_ex in cft_table:
 
 
 # ==============================================================================
-# SECTION 2: EXACT 1D QUADRATURE SOLVER FOR NONLINEAR 2-MODE & 3-MODE BVPs
-#            UNDER BANERJEE'S ACTUAL T_m in [T_0, 38.73 mK] PROTOCOL
+# SECTION 2: COMPUTED 2-MODE & 3-MODE LOCAL EDGE MODELS + COMBINED PH-Pf+REFL
+#            UNDER BANERJEE'S T_m in [T_0, 38.73 mK] SWEEP
 # ==============================================================================
-print("\n" + "=" * 84)
-print("SECTION 2: NONLINEAR 1D CFT EDGE EQUILIBRATION UNDER BANERJEE T_m <= 38.73 mK SWEEP")
-print("=" * 84)
+print("\n" + "=" * 88)
+print("SECTION 2: COMPUTED LOCAL 1D EDGE MODELS (SINGLY & COMBINED WITH CONTACT REFLECTION)")
+print("=" * 88)
 
 def P_phpf(ud, uu): return (10.0*ud**2 + 31.0*ud*uu + 31.0*uu**2) / (72.0 * T_REF**4)
 def P_sym4(ud, uu): return (ud**2 + ud*uu + uu**2) / (3.0 * T_REF**4)
@@ -168,7 +182,7 @@ def solve_edge_1d(u_d0, u_u1, n_d, n_u, L_rat, P_func):
     if L_rat <= 0.0:
         return n_d * u_d0 - n_u * u_u1
     if n_d < n_u:
-        # Swap d <-> u (flip x -> 1 - x). Note: only called for symmetric P_a2 here.
+        # Swap d <-> u (flip x -> 1 - x). Only called for symmetric P_a2 here.
         return -solve_edge_1d(u_u1, u_d0, n_u, n_d, L_rat, P_func)
     if abs(n_d - n_u) < 1e-12:
         du = u_d0 - u_u1
@@ -205,7 +219,6 @@ def K_lin_2mode(T0, nd, nu, nint, lr, Pf):
     L_T0 = lr * Pf(T0**2, T0**2)
     return nint + (a - b) + (0.0 if L_T0 > 500 else 2.0 * b * (a - b) / (a * np.exp(L_T0) - b))
 
-# Benchmark 1D nonlinear solver in Tm -> T0 limit against exact analytical K_lin:
 for name, Pf in [("PH-Pf (1,2)", P_phpf), ("Generic (1,1)", P_a2), ("SR (a=1)", P_a1), ("Constant (a=0)", P_a0)]:
     T0_b, dT_b = 12.0, 1e-4
     u0_b, um_b = T0_b**2, (T0_b + dT_b)**2
@@ -214,15 +227,14 @@ for name, Pf in [("PH-Pf (1,2)", P_phpf), ("Generic (1,1)", P_a2), ("SR (a=1)", 
     assert abs(k_num - k_ana) < 1e-5, f"Lin benchmark failed for {name}: {k_num} vs {k_ana}"
 print("Linear-response benchmark (Tm -> T0) passed to < 1e-5 for all kernels.")
 
-# Also verify the deceptive linear-response chi^2_3 for Generic CFT (1,1) alpha=2 (T^-2):
 r_lin_a2 = minimize_scalar(
     lambda lg: np.sum(((np.array([K_lin_2mode(T0, 1.0, 0.5, 2.0, 10**lg, P_a2) for T0 in T0_3]) - K_3) / E_3)**2),
     bounds=(-2.0, 2.0), method='bounded'
 )
-print(f"Deceptive linearized chi^2_3 for Generic CFT (1,1) a=2: {r_lin_a2.fun:.2f} (vs nonlinear 46.26 below!)")
+print(f"Deceptive linearized chi^2_3 for Generic CFT (1,1) a=2: {r_lin_a2.fun:.2f} (vs nonlinear 46.26 below)")
 
 def eval_sweep(lr, nd, nu, nint, Pf, T0_arr=T0_6, Tmax=T_MAX, n_pts=41):
-    ko, k0, klo, khi, ic_l, maxr_l = [], [], [], [], [], []
+    ko, k0, klo, khi, ic_l, maxr_o, maxr_0 = [], [], [], [], [], [], []
     for T0 in T0_arr:
         u_grid = np.linspace(T0**2, Tmax**2, n_pts)
         lam = np.array([
@@ -236,8 +248,10 @@ def eval_sweep(lr, nd, nu, nint, Pf, T0_arr=T0_6, Tmax=T_MAX, n_pts=41):
         ko.append(s); k0.append(s0); ic_l.append(ic)
         klo.append(np.polyfit(x[:mid+1], lam[:mid+1], 1)[0])
         khi.append(np.polyfit(x[mid:],   lam[mid:],   1)[0])
-        maxr_l.append(np.max(np.abs(lam - (s*x + ic))))
-    return np.array(ko), np.array(k0), np.array(klo), np.array(khi), np.array(ic_l), np.array(maxr_l)
+        maxr_o.append(np.max(np.abs(lam - (s*x + ic))))
+        maxr_0.append(np.max(np.abs(lam - s0*x)))
+    return (np.array(ko), np.array(k0), np.array(klo), np.array(khi),
+            np.array(ic_l), np.array(maxr_o), np.array(maxr_0))
 
 models_2m = [
     ("PH-Pf CFT (1,2) [1,1/2]+2", 1.0, 0.5, 2.0, P_phpf),
@@ -247,11 +261,12 @@ models_2m = [
     ("Stress CFT (2,2) a=6",      1.0, 0.5, 2.0, P_22),
     ("Simon-Rosenow a=1 [1,1]",   1.0, 1.0, 2.5, P_a1),
     ("aPf dec-int a=2 [1,3/2]+2", 1.0, 1.5, 2.0, P_a2),
+    ("aPf [2,3/2]+1 a=2 (gs->inf)", 2.0, 1.5, 1.0, P_a2),
 ]
 
-print("\nGlobal optimization of 1D local CFT models over Banerjee T_m in [T0, 38.73 mK]:")
-print(f"{'Model':26s} | {'max dK_ols':>10s} {'max dK_0':>9s} | {'chi2_6(ols)':>11s} {'p(6,ols)':>9s} {'c3@best6':>9s} {'chi2_6(0)':>9s} | {'l15(um)':>7s} | {'12mK lo/hi/ic':>18s}")
-print("-" * 122)
+print("\nGlobal optimization of computed 2-mode local models over Banerjee T_m in [T0, 38.73 mK]:")
+print(f"{'Model':28s} | {'max dK_o':>8s} {'max dK_0':>8s} | {'c6(ols)':>7s} {'p(6,ols)':>9s} {'c3@b6':>6s} {'c6(0)':>6s} {'p(6,0)':>9s} | {'l15_o':>6s} {'l15_0':>6s} | {'12mK lo/hi/ic (ols)':>19s}")
+print("-" * 136)
 
 for name, nd, nu, nint, Pf in models_2m:
     r_dKo = minimize_scalar(
@@ -272,18 +287,25 @@ for name, nd, nu, nint, Pf in models_2m:
         lambda lg: np.sum(((eval_sweep(10**lg, nd, nu, nint, Pf, T0_6, T_MAX, 31)[1] - K_6) / E_6)**2),
         bounds=(-3.5, 2.5), method='bounded'
     )
-    ko, k0, klo, khi, ic, maxr = eval_sweep(10**r_c6o.x, nd, nu, nint, Pf, T0_6, T_MAX, 41)
+    ko, _, klo, khi, ic, _, _ = eval_sweep(10**r_c6o.x, nd, nu, nint, Pf, T0_6, T_MAX, 41)
+    _, k0, klo0, khi0, ic0, _, mr0 = eval_sweep(10**r_c60.x, nd, nu, nint, Pf, T0_6, T_MAX, 41)
     c6_ols = np.sum(((ko - K_6) / E_6)**2)
     c3_ols = np.sum(((ko[:3] - K_3) / E_3)**2)
+    c6_0   = np.sum(((k0 - K_6) / E_6)**2)
     p6_ols = chi2.sf(c6_ols, df=5)
-    l15 = 150.0 / (10**r_c6o.x)
-    # Also verify K_ols(12) = 2.76 exact match curvature for PH-Pf CFT (1,2)
-    print(f"{name:26s} | {-r_dKo.fun:10.4f} {-r_dK0.fun:9.4f} | {c6_ols:11.2f} {p6_ols:9.2e} {c3_ols:9.2f} {r_c60.fun:9.2f} | {l15:7.1f} | {klo[0]:.2f}/{khi[0]:.2f}/{ic[0]:+5.1f}")
-    assert -r_dKo.fun < 0.12, f"Unexpected large dK_ols for {name}"
+    p6_0   = chi2.sf(c6_0, df=5)
+    l15_o = 150.0 / (10**r_c6o.x)
+    l15_0 = 150.0 / (10**r_c60.x)
+    print(f"{name:28s} | {-r_dKo.fun:8.4f} {-r_dK0.fun:8.4f} | {c6_ols:7.2f} {p6_ols:9.2e} {c3_ols:6.2f} {c6_0:6.2f} {p6_0:9.2e} | {l15_o:6.1f} {l15_0:6.1f} | {klo[0]:.2f}/{khi[0]:.2f}/{ic[0]:+6.1f}")
+    if name == "PH-Pf CFT (1,2) [1,1/2]+2":
+        phpf_orig_diag = (l15_0, c6_0, klo0[0], khi0[0], ic0[0], mr0[0])
+    assert -r_dKo.fun < 0.12
 
-# Verify exact PH-Pf CFT (1,2) curve forced to match K_ols(12 mK) = 2.76:
+print(f"\nPH-Pf CFT (1,2) [1,1/2]+2 at origin-fit optimum: l_eq(15mK)={phpf_orig_diag[0]:.1f} um, chi2_6(0)={phpf_orig_diag[1]:.2f}, 12mK lo/hi/ic={phpf_orig_diag[2]:.2f}/{phpf_orig_diag[3]:.2f}/{phpf_orig_diag[4]:+.1f} mK^2, max|res0|={phpf_orig_diag[5]:.1f} mK^2")
+
+# PH-Pf CFT (1,2) forced to K_ols(12 mK) = 2.76 and origin-fit optimum diagnostics:
 lr_276 = brentq(lambda lr: eval_sweep(lr, 1.0, 0.5, 2.0, P_phpf, np.array([12.0]), T_MAX, 41)[0][0] - 2.76, 1e-4, 1e2)
-ko_276, k0_276, klo_276, khi_276, ic_276, maxr_276 = eval_sweep(lr_276, 1.0, 0.5, 2.0, P_phpf, T0_6, T_MAX, 41)
+ko_276, k0_276, klo_276, khi_276, ic_276, mro_276, mr0_276 = eval_sweep(lr_276, 1.0, 0.5, 2.0, P_phpf, T0_6, T_MAX, 41)
 print(f"\nPH-Pf CFT (1,2) forced to K_ols(12mK)=2.76: l_eq(15mK)={150/lr_276:.1f} um, K_lin(12mK)={K_lin_2mode(12.0,1.0,0.5,2.0,lr_276,P_phpf):.4f}")
 print(f"  K_ols(T0) = {np.round(ko_276, 4)}, 12mK lo={klo_276[0]:.3f}, hi={khi_276[0]:.3f}, ic={ic_276[0]:+.1f} mK^2")
 
@@ -300,14 +322,18 @@ for Tmax_t in [20.0, 22.0, 25.0, 30.0, 35.0, 38.73, 45.0]:
                      - eval_sweep(10**lg, 1.0, 0.5, 2.0, P_phpf, np.array([12.0, 18.0]), Tmax_t, 31)[1][1]),
         bounds=(-2.5, 1.5), method='bounded'
     )
-    r_c3 = minimize_scalar(
+    r_c3o = minimize_scalar(
         lambda lg: np.sum(((eval_sweep(10**lg, 1.0, 0.5, 2.0, P_phpf, T0_3, Tmax_t, 31)[0] - K_3) / E_3)**2),
         bounds=(-2.5, 1.5), method='bounded'
     )
-    print(f"  T_max={Tmax_t:5.2f} mK: max dK_ols(12->18)={-r_do.fun:.4f}, max dK_0={-r_d0.fun:.4f}, min chi2_3(ols)={r_c3.fun:6.2f}")
+    r_c30 = minimize_scalar(
+        lambda lg: np.sum(((eval_sweep(10**lg, 1.0, 0.5, 2.0, P_phpf, T0_3, Tmax_t, 31)[1] - K_3) / E_3)**2),
+        bounds=(-2.5, 1.5), method='bounded'
+    )
+    print(f"  T_max={Tmax_t:5.2f} mK: max dK_ols={-r_do.fun:.4f}, max dK_0={-r_d0.fun:.4f}, min chi2_3(ols)={r_c3o.fun:5.2f}, min chi2_3(0)={r_c30.fun:5.2f}")
 
-# 3-mode nonlinear BVP check: (a) 3-mode PH-Pf with finite inter-LL g12, (b) Ma-Feldman 3-mode aPf cancellation:
-theta_c = np.linspace(0, np.pi, 45)
+# 3-mode nonlinear BVP scans: (a) finite-g12 PH-Pfaffian, (b) Ma-Feldman 3-mode aPf:
+theta_c = np.linspace(0, np.pi, 41)
 S_CHEB = 0.5 * (1.0 - np.cos(theta_c))
 
 def solve_3mode_edge(u10, u20, uu1, n1, n2, nu, g12, g2u, kind12, kind2u):
@@ -323,7 +349,7 @@ def solve_3mode_edge(u10, u20, uu1, n1, n2, nu, g12, g2u, kind12, kind2u):
     def bc(ya, yb):
         return np.array([ya[0] - u10, ya[1] - u20, yb[2] - uu1])
     y_init = np.vstack([np.full_like(S_CHEB, u10), u20 + (uu1 - u20)*S_CHEB, u20 + (uu1 - u20)*S_CHEB])
-    sol = solve_bvp(fun, bc, S_CHEB, y_init, tol=1e-6, max_nodes=3000)
+    sol = solve_bvp(fun, bc, S_CHEB, y_init, tol=1e-5, max_nodes=2500)
     if not sol.success:
         sc_x, sc_y = S_CHEB, y_init
         for sc in [0.1, 0.4, 1.0]:
@@ -332,43 +358,161 @@ def solve_3mode_edge(u10, u20, uu1, n1, n2, nu, g12, g2u, kind12, kind2u):
                 j12 = (sc*g12) * (u1 - u2) * P(u1, u2, kind12)
                 j2u = (sc*g2u) * (u2 - uu) * P(u2, uu, kind2u)
                 return np.vstack([-j12 / n1, (j12 - j2u) / n2, -j2u / nu])
-            sol = solve_bvp(fun_s, bc, sc_x, sc_y, tol=1e-5, max_nodes=3000)
+            sol = solve_bvp(fun_s, bc, sc_x, sc_y, tol=1e-5, max_nodes=2500)
             sc_x, sc_y = sol.x, sol.y
     assert sol.success
     return n1*sol.y[0, 0] + n2*sol.y[1, 0] - nu*sol.y[2, 0]
 
-def eval_3mode(g12, g2u, n1, n2, nu, n_dec, k12, k2u, T0_arr=T0_6):
-    ko = []
+def eval_3mode(g12, g2u, n1, n2, nu, n_dec, k12, k2u, T0_arr=T0_6, n_pts=13):
+    ko, k0, klo, khi, ic_l = [], [], [], [], []
     for T0 in T0_arr:
-        ug = np.linspace(T0**2, T_MAX**2, 15)
+        ug = np.linspace(T0**2, T_MAX**2, n_pts)
         x = ug - T0**2
-        lam = [0.0] + [
+        lam = np.array([0.0] + [
             n_dec*(u - T0**2)
             + solve_3mode_edge(u, u, T0**2, n1, n2, nu, g12, g2u, k12, k2u)
             - solve_3mode_edge(T0**2, T0**2, u, n1, n2, nu, g12, g2u, k12, k2u)
             for u in ug[1:]
-        ]
-        ko.append(np.polyfit(x, lam, 1)[0])
-    return np.array(ko)
+        ])
+        s, ic = np.polyfit(x, lam, 1)
+        s0 = np.dot(x, lam) / np.dot(x, x)
+        mid = n_pts // 2
+        ko.append(s); k0.append(s0); ic_l.append(ic)
+        klo.append(np.polyfit(x[:mid+1], lam[:mid+1], 1)[0])
+        khi.append(np.polyfit(x[mid:],   lam[mid:],   1)[0])
+    return np.array(ko), np.array(k0), np.array(klo), np.array(khi), np.array(ic_l)
 
-# Verify representative intermediate-coupling 3-mode PH-Pf and refined Ma-Feldman 3-mode aPf:
-ko_3phpf_mid = eval_3mode(0.2, 0.1, 2.0, 1.0, 0.5, 0.0, 'a2', 'phpf', T0_3)
-ko_mf_best   = eval_3mode(6.938, 0.542, 1.0, 1.0, 1.5, 1.0, 'a2', 'a2', T0_6)
-c3_3phpf = np.sum(((ko_3phpf_mid - K_3) / E_3)**2)
-c3_mf    = np.sum(((ko_mf_best[:3] - K_3) / E_3)**2)
-c6_mf    = np.sum(((ko_mf_best - K_6) / E_6)**2)
-print(f"\n3-mode PH-Pf (g_inter=0.2, g_intra=0.1): K_3={np.round(ko_3phpf_mid,3)}, dK(12->18)={ko_3phpf_mid[0]-ko_3phpf_mid[2]:.4f}, chi2_3={c3_3phpf:.2f}")
-print(f"Ma-Feldman 3-mode aPf best (g_s=6.938, g_n=0.542): K_6={np.round(ko_mf_best,3)}, chi2_3={c3_mf:.2f}, chi2_6={c6_mf:.2f} (p={chi2.sf(c6_mf,4):.2e})")
+print("\n3-mode nonlinear BVP 2D parameter scans (T_m <= 38.73 mK):")
+best_3p_o = (1e9, None); best_3p_0 = (1e9, None); max_dk_3p_o = 0.0; max_dk_3p_0 = 0.0
+for g12 in [0.01, 0.05, 0.2, 1.0, 5.0]:
+    for g2u in [0.02, 0.05, 0.1, 0.2, 0.5]:
+        ko, k0, klo, khi, ic = eval_3mode(g12, g2u, 2.0, 1.0, 0.5, 0.0, 'a2', 'phpf', T0_6, n_pts=11)
+        co = np.sum(((ko - K_6) / E_6)**2); c0 = np.sum(((k0 - K_6) / E_6)**2)
+        if co < best_3p_o[0]: best_3p_o = (co, (g12, g2u, ko, klo[0], khi[0], ic[0]))
+        if c0 < best_3p_0[0]: best_3p_0 = (c0, (g12, g2u, k0, klo[0], khi[0], ic[0]))
+        max_dk_3p_o = max(max_dk_3p_o, ko[0] - ko[2])
+        max_dk_3p_0 = max(max_dk_3p_0, k0[0] - k0[2])
+print(f"  3-mode PH-Pf (25-pt grid g12 in [0.01,5], g2u in [0.02,0.5]):")
+print(f"    best OLS  chi2_6={best_3p_o[0]:.2f} at (g12,g2u)={best_3p_o[1][:2]}, max dK_ols={max_dk_3p_o:.4f}")
+print(f"    best Orig chi2_6={best_3p_0[0]:.2f} at (g12,g2u)={best_3p_0[1][:2]}, max dK_0  ={max_dk_3p_0:.4f}")
+assert best_3p_o[0] > 30.0 and best_3p_0[0] > 20.0
+
+ko_mf, k0_mf, klo_mf, khi_mf, ic_mf = eval_3mode(6.938, 0.542, 1.0, 1.0, 1.5, 1.0, 'a2', 'a2', T0_6, n_pts=15)
+c3_mf = np.sum(((ko_mf[:3] - K_3) / E_3)**2)
+c6_mf = np.sum(((ko_mf - K_6) / E_6)**2)
+print(f"  Ma-Feldman 3-mode aPf (g_s=6.938, g_n=0.542): K_ols={np.round(ko_mf,3)}, chi2_3={c3_mf:.2f}, chi2_6={c6_mf:.2f} (p={chi2.sf(c6_mf,4):.2e}), 12mK lo/hi/ic={klo_mf[0]:.2f}/{khi_mf[0]:.2f}/{ic_mf[0]:+.1f}")
 assert c6_mf > 20.0
 
+# Combined mechanism test (Reviewer Request 1): PH-Pfaffian Delta=3 + floating-contact reflection r in [0, 3%]
+def I_sq_lb_exact(dmu, Tm, T0):
+    """Piecewise Gauss-Legendre evaluation of int dE [f((E-dmu)/Tm) - f(E/T0)]^2 to machine precision."""
+    Tmax = max(Tm, T0)
+    pts = sorted(set([
+        min(0.0, dmu) - 30.0*Tmax, min(0.0, dmu) - 6.0*Tmax, min(0.0, dmu),
+        max(0.0, dmu), max(0.0, dmu) + 6.0*Tmax, max(0.0, dmu) + 30.0*Tmax
+    ]))
+    total = 0.0
+    for a, b in zip(pts[:-1], pts[1:]):
+        if b - a < 1e-12:
+            continue
+        mid = 0.5*(a + b); half = 0.5*(b - a)
+        E = mid + half * GL_X
+        fm = 1.0 / (np.exp(np.clip((E - dmu)/Tm, -500, 500)) + 1.0)
+        f0 = 1.0 / (np.exp(np.clip(E/T0, -500, 500)) + 1.0)
+        total += half * np.dot(GL_W, (fm - f0)**2)
+    return total
+
+# Benchmark piecewise GL against scipy.integrate.quad:
+q_ref, _ = quad(lambda E: (1/(np.exp(np.clip((E-50.0)/30.0,-500,500))+1) - 1/(np.exp(np.clip(E/12.0,-500,500))+1))**2, -900, 950, epsabs=1e-12, epsrel=1e-12, limit=300)
+assert abs(q_ref - I_sq_lb_exact(50.0, 30.0, 12.0)) / q_ref < 1e-12
+
+def eval_phpf_plus_refl(lr, r_arr, T0_arr=T0_6, nu=2.5, n_pts=41):
+    ko_l, k0_l, klo_l, khi_l, ic_l, maxr_o, maxr_0 = [], [], [], [], [], [], []
+    for idx, T0 in enumerate(T0_arr):
+        r = r_arr[idx] if np.ndim(r_arr) > 0 else float(r_arr)
+        t = 1.0 - r
+        u0 = T0**2
+        ug = np.linspace(u0, T_MAX**2, n_pts)
+        if r == 0.0:
+            lam_sub = np.array([
+                0.0 if i == 0 else
+                2.0*(u - u0) + solve_edge_1d(u, u0, 1.0, 0.5, lr, P_phpf) - solve_edge_1d(u0, u, 1.0, 0.5, lr, P_phpf)
+                for i, u in enumerate(ug)
+            ])
+        else:
+            u_true = np.linspace(u0, 1800.0, n_pts)
+            Tm_true = np.sqrt(u_true)
+            lam_arm = np.array([
+                0.0 if i == 0 else
+                2.0*(u - u0) + solve_edge_1d(u, u0, 1.0, 0.5, lr, P_phpf) - solve_edge_1d(u0, u, 1.0, 0.5, lr, P_phpf)
+                for i, u in enumerate(u_true)
+            ])
+            u_app = {}; P_nom = {}
+            for N in [4, 2]:
+                ua = [u0]; pn = [0.0]
+                for i in range(1, n_pts):
+                    Tm = Tm_true[i]; la = lam_arm[i]
+                    eVS = np.sqrt((N**2 / (N - 1.0)) * (la / nu) * (np.pi**2 / 3.0))
+                    eVm = eVS / N
+                    Ij = I_sq_lb_exact(eVm, Tm, T0)
+                    I1 = I_sq_lb_exact(-(N - 1.0)*eVm, Tm, T0)
+                    cj = (1.0 - 1.0/N - 1.0/N**2) / (1.0 - 1.0/N)
+                    c1 = (1.0/N**2) / (1.0 - 1.0/N)
+                    Tm_app = T0 + t*(Tm - T0) + t*r*(cj*Ij + c1*I1)
+                    ua.append(Tm_app**2)
+                    pn.append(N * la)
+                u_app[N] = np.array(ua); P_nom[N] = np.array(pn)
+            lam_sub = 0.5 * (np.interp(ug, u_app[4], P_nom[4]) - np.interp(ug, u_app[2], P_nom[2]))
+        x = ug - u0
+        s, ic = np.polyfit(x, lam_sub, 1)
+        s0 = np.dot(x, lam_sub) / np.dot(x, x)
+        mid = n_pts // 2
+        ko_l.append(s); k0_l.append(s0); ic_l.append(ic)
+        klo_l.append(np.polyfit(x[:mid+1], lam_sub[:mid+1], 1)[0])
+        khi_l.append(np.polyfit(x[mid:],   lam_sub[mid:],   1)[0])
+        maxr_o.append(np.max(np.abs(lam_sub - (s*x + ic))))
+        maxr_0.append(np.max(np.abs(lam_sub - s0*x)))
+    return (np.array(ko_l), np.array(k0_l), np.array(klo_l), np.array(khi_l),
+            np.array(ic_l), np.array(maxr_o), np.array(maxr_0))
+
+print("\nCombined PH-Pfaffian (Delta=3) + Floating-Contact Reflection r in [0, 3%]:")
+print("  (a) Constant r across all T0:")
+for r_fix in [0.0, 0.015, 0.03]:
+    ro = minimize_scalar(lambda lg: np.sum(((eval_phpf_plus_refl(10**lg, r_fix, T0_6, n_pts=25)[0] - K_6)/E_6)**2), bounds=(-3.0, 3.0), method='bounded')
+    r0 = minimize_scalar(lambda lg: np.sum(((eval_phpf_plus_refl(10**lg, r_fix, T0_6, n_pts=25)[1] - K_6)/E_6)**2), bounds=(-3.0, 3.0), method='bounded')
+    rmo = minimize_scalar(lambda lg: -(eval_phpf_plus_refl(10**lg, r_fix, np.array([12.,18.]), n_pts=25)[0][0] - eval_phpf_plus_refl(10**lg, r_fix, np.array([12.,18.]), n_pts=25)[0][1]), bounds=(-3.0, 3.0), method='bounded')
+    rm0 = minimize_scalar(lambda lg: -(eval_phpf_plus_refl(10**lg, r_fix, np.array([12.,18.]), n_pts=25)[1][0] - eval_phpf_plus_refl(10**lg, r_fix, np.array([12.,18.]), n_pts=25)[1][1]), bounds=(-3.0, 3.0), method='bounded')
+    ko, _, _, _, _, _, _ = eval_phpf_plus_refl(10**ro.x, r_fix, T0_6, n_pts=41)
+    _, k0, _, _, _, _, _ = eval_phpf_plus_refl(10**r0.x, r_fix, T0_6, n_pts=41)
+    dko_max = eval_phpf_plus_refl(10**rmo.x, r_fix, np.array([12.,18.]), n_pts=41)[0]
+    dk0_max = eval_phpf_plus_refl(10**rm0.x, r_fix, np.array([12.,18.]), n_pts=41)[1]
+    c6o = np.sum(((ko - K_6)/E_6)**2); c60 = np.sum(((k0 - K_6)/E_6)**2)
+    print(f"    r={r_fix*100:4.1f}% const: chi2_6(ols)={c6o:5.2f} (l15={150/10**ro.x:6.1f} um), chi2_6(0)={c60:5.2f} (l15={150/10**r0.x:6.1f} um) | max dK_ols={dko_max[0]-dko_max[1]:.4f}, max dK_0={dk0_max[0]-dk0_max[1]:.4f}")
+    assert c6o > 35.0 and c60 > 24.0
+
+print("  (b) Cool-down / T0-varying r(T0) in [0, 3%]:")
+for desc, r_vec in [
+    ("r=[3, 0, 0, 0, 0, 0]%",   [0.03, 0.00, 0.00, 0.00, 0.00, 0.00]),
+    ("r=[3, 1.5, 0, 0, 0, 0]%", [0.03, 0.015, 0.00, 0.00, 0.00, 0.00]),
+    ("r=[3, 3, 0, 0, 0, 0]%",   [0.03, 0.03, 0.00, 0.00, 0.00, 0.00]),
+]:
+    ro = minimize_scalar(lambda lg: np.sum(((eval_phpf_plus_refl(10**lg, r_vec, T0_6, n_pts=25)[0] - K_6)/E_6)**2), bounds=(-3.0, 3.0), method='bounded')
+    r0 = minimize_scalar(lambda lg: np.sum(((eval_phpf_plus_refl(10**lg, r_vec, T0_6, n_pts=25)[1] - K_6)/E_6)**2), bounds=(-3.0, 3.0), method='bounded')
+    ko, _, klo, khi, ic, mro, _ = eval_phpf_plus_refl(10**ro.x, r_vec, T0_6, n_pts=41)
+    _, k00, klo0, khi0, ic0, _, mr00 = eval_phpf_plus_refl(10**r0.x, r_vec, T0_6, n_pts=41)
+    c6o = np.sum(((ko - K_6)/E_6)**2); c60 = np.sum(((k00 - K_6)/E_6)**2)
+    print(f"    {desc:25s}:")
+    print(f"      OLS : l15={150/10**ro.x:6.1f} um, chi2_6={c6o:5.2f} (p={chi2.sf(c6o,5):.3f}), K={np.round(ko,3)}, 12mK lo/hi/ic={klo[0]:.2f}/{khi[0]:.2f}/{ic[0]:+.1f}, max|res|={mro[0]:.1f}")
+    print(f"      Orig: l15={150/10**r0.x:6.1f} um, chi2_6={c60:5.2f} (p={chi2.sf(c60,5):.3f}), K={np.round(k00,3)}, 12mK lo/hi/ic={klo0[0]:.2f}/{khi0[0]:.2f}/{ic0[0]:+.1f}, max|res0|={mr00[0]:.1f}")
+
 
 # ==============================================================================
-# SECTION 3: EXACT CHOQUET / KIRCHHOFF EXTREME-POINT NO-GO THEOREM FOR ALL
-#            ADDITIVE LOCAL TRANSPORT & LOCAL BULK kappa_xx(T)
+# SECTION 3: CONDITIONAL CHOQUET / KIRCHHOFF EXTREME-POINT BOUNDS FOR LOCAL BULK
+#            THERMAL CONDUCTIVITY kappa_xx(T)
 # ==============================================================================
-print("\n" + "=" * 84)
-print("SECTION 3: EXACT CHOQUET / KIRCHHOFF EXTREME-POINT BOUNDS FOR LOCAL BULK kappa_xx(T)")
-print("=" * 84)
+print("\n" + "=" * 88)
+print("SECTION 3: CONDITIONAL CHOQUET / KIRCHHOFF BOUNDS FOR LOCAL BULK kappa_xx(T)")
+print("=" * 88)
 
 def Phi_ols(r):
     r = np.clip(r, 0.0, 1.0)
@@ -378,7 +522,6 @@ def Phi_0(r):
     r = np.clip(r, 0.0, 1.0)
     return 0.5 * r * (3.0 - r**2)
 
-# Verify analytic formulas Phi_ols(r) and Phi_0(r) against numerical integration to 1e-13:
 for r_test in [0.1, 0.25, 0.5, 0.75]:
     cov_num, _ = quad(lambda t: (t - 0.5) * min(t, r_test), 0.0, 1.0, epsabs=1e-14, epsrel=1e-14)
     ols_num = cov_num / (1.0 / 12.0)
@@ -391,41 +534,57 @@ u1, u2, umax = 12.0**2, 18.0**2, 1500.0
 X1, X2 = umax - u1, umax - u2
 res_ch_ols = minimize_scalar(lambda us: -(Phi_ols((us-u1)/X1) - Phi_ols((us-u2)/X2)), bounds=(u1, umax), method='bounded')
 res_ch_0   = minimize_scalar(lambda us: -(Phi_0((us-u1)/X1)   - Phi_0((us-u2)/X2)),   bounds=(u1, umax), method='bounded')
-r2_cap = brentq(lambda r: Phi_ols(r) - 0.10, 0.0, 1.0)
-us_cap = u2 + r2_cap * X2
-dK_cap = Phi_ols((us_cap - u1)/X1) - Phi_ols((us_cap - u2)/X2)
-dK_18  = Phi_ols((u2 - u1)/X1)
+dK_18_ols  = Phi_ols((u2 - u1)/X1)
+dK_18_0    = Phi_0((u2 - u1)/X1)
+w_req_18_ols = 0.20 / dK_18_ols
+w_req_18_0   = 0.20 / dK_18_0
 
-# Global inf chi^2 over ALL monotone non-increasing g(u) in [0, 1] via SLSQP:
-u_knots = np.linspace(u1 + 1.0, umax, 150)
-M_ols = np.array([Phi_ols((u_knots - T0**2)/(umax - T0**2)) for T0 in T0_6])
-M_0   = np.array([Phi_0((u_knots - T0**2)/(umax - T0**2))   for T0 in T0_6])
-cons = {'type': 'ineq', 'fun': lambda w: 1.0 - np.sum(w)}
-bnds = [(0.0, 1.0)] * len(u_knots)
-w_init = np.full(len(u_knots), 0.1 / len(u_knots))
-r_ch3_ols = minimize(lambda w: np.sum(((2.5 + M_ols[:3]@w - K_3)/E_3)**2), w_init, method='SLSQP', bounds=bnds, constraints=cons, options={'ftol':1e-12,'maxiter':500})
-r_ch6_ols = minimize(lambda w: np.sum(((2.5 + M_ols@w     - K_6)/E_6)**2), w_init, method='SLSQP', bounds=bnds, constraints=cons, options={'ftol':1e-12,'maxiter':500})
-r_ch6_0   = minimize(lambda w: np.sum(((2.5 + M_0@w       - K_6)/E_6)**2), w_init, method='SLSQP', bounds=bnds, constraints=cons, options={'ftol':1e-12,'maxiter':500})
-
-w_req_18 = 0.20 / dK_18
-print(f"Exact Choquet supremum [K_ols(12)-K_ols(18)] / dK_max = {-res_ch_ols.fun:.6f} at T*={np.sqrt(res_ch_ols.x):.3f} mK")
-print(f"Exact Choquet supremum [K_0(12)  -K_0(18)]   / dK_max = {-res_ch_0.fun:.6f} at T*={np.sqrt(res_ch_0.x):.3f} mK")
-print(f"Step at T*=18 mK: Phi_ols={dK_18:.6f}; constrained K_ols(18)<=2.60 (dK_max=1): max dK_ols={dK_cap:.4f} (T*={np.sqrt(us_cap):.2f} mK)")
-print(f"Global inf chi^2 over ALL monotone g in [0,1]: OLS chi2_3={r_ch3_ols.fun:.2f}, chi2_6={r_ch6_ols.fun:.2f}; Origin chi2_6={r_ch6_0.fun:.2f}")
-print(f"Unbounded step at T*=18 mK to match dK_ols=0.20: requires g(T<18mK)={w_req_18:.2f} k0 -> slope(T<18)={2.5+w_req_18:.2f} k0, ic=+{w_req_18*180:.1f} mK^2")
+print(f"Conditional Choquet bound [K_ols(12)-K_ols(18)] <= {-res_ch_ols.fun:.6f} * dK_max (attained at T*={np.sqrt(res_ch_ols.x):.3f} mK)")
+print(f"Conditional Choquet bound [K_0(12)  -K_0(18)]   <= {-res_ch_0.fun:.6f} * dK_max (attained at T*={np.sqrt(res_ch_0.x):.3f} mK)")
+print(f"Single step at T*=18 mK to reach dK=0.20: OLS needs g={w_req_18_ols:.2f} k0 (ic=+{w_req_18_ols*180:.1f} mK^2); Orig needs g={w_req_18_0:.2f} k0 (ic=+{w_req_18_0*180:.1f} mK^2)")
 assert abs(-res_ch_ols.fun - 0.125958) < 1e-4 and abs(-res_ch_0.fun - 0.197946) < 1e-4
 
+u_knots = np.linspace(u1 + 1.0, umax, 200)
+M_ols = np.array([Phi_ols((u_knots - T0**2)/(umax - T0**2)) for T0 in T0_6])
+M_0   = np.array([Phi_0((u_knots - T0**2)/(umax - T0**2))   for T0 in T0_6])
+
+def bulk_curve_stats(w, T0=12.0):
+    ug = np.linspace(T0**2, umax, 101)
+    x = ug - T0**2
+    lam = 2.5 * x + np.sum(w[:, None] * np.maximum(0.0, np.minimum(ug[None, :], u_knots[:, None]) - T0**2), axis=0)
+    s, ic = np.polyfit(x, lam, 1)
+    s0 = np.dot(x, lam) / np.dot(x, x)
+    mid = len(x) // 2
+    klo = np.polyfit(x[:mid+1], lam[:mid+1], 1)[0]
+    khi = np.polyfit(x[mid:],   lam[mid:],   1)[0]
+    maxr_o = np.max(np.abs(lam - (s*x + ic)))
+    maxr_0 = np.max(np.abs(lam - s0*x))
+    return 2.5 + np.sum(w), klo, khi, ic, maxr_o, maxr_0, np.sum(w)
+
+print("\nDependence of inf chi^2_6 over monotone non-increasing g in [0, dK_max] on assumed cap dK_max:")
+print(f"{'dK_max':>6s} | {'OLS c6':>7s} {'sum(w)':>6s} {'12mK init/hi/ic/res':>24s} | {'Orig c6':>7s} {'sum(w)':>6s} {'12mK init/hi/ic/res0':>24s}")
+print("-" * 96)
+for cap in [0.05, 0.25, 0.50, 1.00, 2.00, 4.00]:
+    cons = {'type': 'ineq', 'fun': lambda w, c=cap: c - np.sum(w)}
+    bnds = [(0.0, cap)] * len(u_knots)
+    w_init = np.full(len(u_knots), 0.1 * cap / len(u_knots))
+    ro = minimize(lambda w: np.sum(((2.5 + M_ols@w - K_6)/E_6)**2), w_init, method='SLSQP', bounds=bnds, constraints=cons, options={'ftol':1e-12,'maxiter':500})
+    r0 = minimize(lambda w: np.sum(((2.5 + M_0@w   - K_6)/E_6)**2), w_init, method='SLSQP', bounds=bnds, constraints=cons, options={'ftol':1e-12,'maxiter':500})
+    so = bulk_curve_stats(ro.x)
+    s0 = bulk_curve_stats(r0.x)
+    print(f"{cap:6.2f} | {ro.fun:7.2f} {so[6]:6.2f} {so[0]:4.2f}/{so[2]:4.2f}/{so[3]:+5.1f}/{so[4]:5.1f} | {r0.fun:7.2f} {s0[6]:6.2f} {s0[0]:4.2f}/{s0[2]:4.2f}/{s0[3]:+5.1f}/{s0[5]:5.1f}")
+    if abs(cap - 1.0) < 1e-9:
+        assert abs(ro.fun - 12.63) < 0.05 and abs(r0.fun - 4.26) < 0.05
+
 
 # ==============================================================================
-# SECTION 4: EXACT NONLINEAR BULK DISSIPATION + CLOSED-ARM (30 um, Delta N=4-2)
+# SECTION 4: NONLINEAR EDGE-TO-BULK DISSIPATION + CLOSED-ARM (Delta N = 4 - 2)
+#            (SEPARATING PURE-DISSIPATION VS. MIXED PH-PFAFFIAN + BULK CASES)
 # ==============================================================================
-print("\n" + "=" * 84)
+print("\n" + "=" * 88)
 print("SECTION 4: NONLINEAR EDGE-TO-BULK DISSIPATION + CLOSED-ARM (Delta N = 4 - 2) SUBTRACTION")
-print("=" * 84)
+print("=" * 88)
 
-# Calibration on Banerjee 2018 nu = 7/3 control (purely chiral n_d=3, n_u=0):
-# K_sub(7/3) = 2.86 = 3 * exp(-2*L_gate / xi_d) => 2*L_gate / xi_d = -ln(2.86/3)
-# With L_gate = 30 um, L = 150 um (2*L_gate / L = 0.4):
 L_over_xid_73 = -np.log(2.86 / 3.0) / 0.4
 xid_73 = 150.0 / L_over_xid_73
 print(f"nu=7/3 control calibration (K_sub=2.86/3.00): L/xi_d = {L_over_xid_73:.4f}, xi_d = {xid_73:.1f} um")
@@ -462,7 +621,7 @@ def solve_diss_edge(u_d0, u_u1, u0, L_xie, L_xid, ae, ab):
     return sol.y[0, 0], sol.y[1, 0], sol.y[0, -1], sol.y[1, -1]
 
 def eval_diss_banerjee(L_xie, L_xid, ae, ab, int_diss=True):
-    ko_op, ko_sb = [], []
+    ko_op, ko_sb, k0_sb = [], [], []
     B_L = (2.0 / ab) * L_xid / (T_REF**(ab - 2.0))
     for T0 in [12.0, 15.0, 18.0]:
         u0 = T0**2
@@ -482,33 +641,41 @@ def eval_diss_banerjee(L_xie, L_xid, ae, ab, int_diss=True):
             Jop.append(jo); Jsb.append(jo - jc_f - jc_i)
         ko_op.append(np.polyfit(x, Jop, 1)[0])
         ko_sb.append(np.polyfit(x, Jsb, 1)[0])
-    return np.array(ko_op), np.array(ko_sb)
+        k0_sb.append(np.dot(x, Jsb) / np.dot(x, x))
+    return np.array(ko_op), np.array(ko_sb), np.array(k0_sb)
 
-diss_cases = [
+print("\n(a) Pure-dissipation cases (equilibrated edge, L/xi_e = 10.0, ae = 0) — all strictly < 2.50:")
+pure_diss_cases = [
     ("Melcer (ab=2, all modes)",  10.0, 0.12, 0, 2.0, True),
     ("Melcer (ab=2, all modes)",  10.0, 0.50, 0, 2.0, True),
     ("Melcer (ab=2, 2LL only)",   10.0, 0.50, 0, 2.0, False),
-    ("Melcer+PHPf (ab=2, ae=4)",   0.1, 0.12, 4, 2.0, True),
-    ("Melcer+PHPf (2LL only)",     0.1, 0.50, 4, 2.0, False),
     ("Boivin T^3 (ab=3, 2LL)",    10.0, 0.50, 0, 3.0, False),
     ("Phonon T^5 (ab=5, 2LL)",    10.0, 0.12, 0, 5.0, False),
+]
+for label, lxe, lxd, ae, ab, idiss in pure_diss_cases:
+    op, sb, sb0 = eval_diss_banerjee(lxe, lxd, ae, ab, idiss)
+    print(f"  {label:27s} L/xid={lxd:4.2f}: OPEN_ols={np.round(op,3)} | SUB_ols={np.round(sb,3)} (dK={sb[0]-sb[2]:+.4f}) | SUB_0={np.round(sb0,3)}")
+    assert np.all(sb < 2.50) and np.all(sb0 < 2.50)
+
+print("\n(b) Mixed PH-Pfaffian (ae = 4, L/xi_e = 0.1) + bulk dissipation — K_sub exceeds 2.50 (up to 2.68 OLS / 2.79 Orig),")
+print("    while the 12->18 mK drop remains bounded (dK_ols <= 0.084, dK_0 <= 0.116):")
+mixed_diss_cases = [
+    ("Melcer+PHPf (ab=2, all)",    0.1, 0.12, 4, 2.0, True),
+    ("Melcer+PHPf (ab=2, 2LL)",    0.1, 0.50, 4, 2.0, False),
     ("Phonon+PHPf (ab=5, 2LL)",    0.1, 0.12, 4, 5.0, False),
 ]
-for label, lxe, lxd, ae, ab, idiss in diss_cases:
-    op, sb = eval_diss_banerjee(lxe, lxd, ae, ab, idiss)
-    print(f"  {label:27s} L/xie={lxe:4.1f} L/xid={lxd:4.2f}: OPEN={np.round(op,3)} (dK={op[0]-op[2]:+.4f}) | SUB={np.round(sb,3)} (dK={sb[0]-sb[2]:+.4f})")
-    if ae == 0:
-        assert sb[0] < 2.50, "Bulk dissipation in closed-arm Delta N=4-2 must lower K_sub below 2.50!"
-    else:
-        assert (sb[0] - sb[2]) < 0.09
+for label, lxe, lxd, ae, ab, idiss in mixed_diss_cases:
+    op, sb, sb0 = eval_diss_banerjee(lxe, lxd, ae, ab, idiss)
+    print(f"  {label:27s} L/xid={lxd:4.2f}: OPEN_ols={np.round(op,3)} | SUB_ols={np.round(sb,3)} (dK={sb[0]-sb[2]:+.4f}) | SUB_0={np.round(sb0,3)} (dK={sb0[0]-sb0[2]:+.4f})")
+    assert sb[0] > 2.50 and (sb[0] - sb[2]) < 0.09 and (sb0[0] - sb0[2]) < 0.12
 
 
 # ==============================================================================
 # SECTION 5: LOTRIC ET AL. (2026) EDGE RECONSTRUCTION & CONTACT SYSTEMATICS
 # ==============================================================================
-print("\n" + "=" * 84)
+print("\n" + "=" * 88)
 print("SECTION 5: LOTRIC ET AL. (2026) MAJORANA EDGE RECONSTRUCTION & CONTACT SYSTEMATICS")
-print("=" * 84)
+print("=" * 88)
 
 def lotric_2LL(L, W, l_Edge, l_inner, bulk="Pf"):
     n = np.array([1.0, 0.5, 1.0])
@@ -537,7 +704,6 @@ def lotric_2LL(L, W, l_Edge, l_inner, bulk="Pf"):
     u_top0 = U0 @ sol[0:3]; u_botL = UL @ sol[3:6]
     return np.sum(chi * n * u_top0) - np.sum(chi * n * u_botL)
 
-# Benchmark vs Lotric et al. (2026) Fig. S7b (L=15 um, W=8 um):
 k_apf_bench = lotric_2LL(15.0, 8.0, 3.0, 100.0, "APf")
 k_pf_bench  = lotric_2LL(15.0, 8.0, 3.0, 100.0, "Pf")
 assert 0.45 <= k_apf_bench <= 0.55 and 0.45 <= k_pf_bench <= 0.55
@@ -550,16 +716,6 @@ for l_in in [100.0, 300.0, 1000.0, 1e5]:
     print(f"  l_inner={l_in:7.1f} um: K_2T(Pf) = {kp:.4f}, K_2T(APf) = {ka:.4f}")
     assert kp < 2.50 and ka < 2.50
 
-# Exact Landauer-Buttiker finite-V_S floating-contact reflection audit:
-def I_sq_lb(dmu, Tm, T0):
-    sc = max(Tm, T0, abs(dmu))
-    def f(E):
-        fm = 1.0 / (np.exp(np.clip((E - dmu)/Tm, -500, 500)) + 1.0)
-        f0 = 1.0 / (np.exp(np.clip(E/T0, -500, 500)) + 1.0)
-        return (fm - f0)**2
-    val, _ = quad(f, -20.0*sc, 20.0*sc + abs(dmu), epsabs=1e-10, epsrel=1e-10, limit=200)
-    return val
-
 def eval_reflection_lb(r, T0=12.0, K_true=2.5, nu=2.5):
     t = 1.0 - r
     Tm_g = np.linspace(T0 + 0.5, T_MAX, 21)
@@ -568,7 +724,7 @@ def eval_reflection_lb(r, T0=12.0, K_true=2.5, nu=2.5):
         for Tm in Tm_g:
             eVS = np.sqrt((N**2 / (N - 1.0)) * (K_true / nu) * (np.pi**2 / 3.0) * (Tm**2 - T0**2))
             eVm = eVS / N
-            Ij = I_sq_lb(eVm, Tm, T0); I1 = I_sq_lb(-(N - 1.0)*eVm, Tm, T0)
+            Ij = I_sq_lb_exact(eVm, Tm, T0); I1 = I_sq_lb_exact(-(N - 1.0)*eVm, Tm, T0)
             cj = (1.0 - 1.0/N - 1.0/N**2) / (1.0 - 1.0/N)
             c1 = (1.0/N**2) / (1.0 - 1.0/N)
             Tm_app = T0 + t*(Tm - T0) + t*r*(cj*Ij + c1*I1)
@@ -582,22 +738,24 @@ def eval_reflection_lb(r, T0=12.0, K_true=2.5, nu=2.5):
     k2 = np.polyfit(np.array(u_app[2]) - T0**2, np.array(P_nom[2])/2.0, 1)[0]
     return k_sub, k4, k2, ic
 
-print("\nExact Landauer-Buttiker finite-V_S floating-contact reflection (T0=12 mK):")
+print("\nExact Landauer-Buttiker finite-V_S floating-contact reflection (T0=12 mK, nu=5/2):")
 for r in [0.01, 0.03, 0.05]:
     ks, k4, k2, ic = eval_reflection_lb(r)
     print(f"  r={r*100:4.1f}%: K_sub={ks:.4f} (shift {ks-2.50:+.4f}), K(4)/4={k4:.4f}, K(2)/2={k2:.4f}, ic={ic:+.2f} mK^2")
+ks_73, _, _, _ = eval_reflection_lb(0.03, T0=11.5, K_true=3.0, nu=7.0/3.0)
+print(f"  r= 3.0% on nu=7/3 control (T0=11.5 mK, K_true=3.0): K_sub={ks_73:.4f} (shift {ks_73-3.0:+.4f})")
 
 
 # ==============================================================================
 # SECTION 6: INDEPENDENT FINITE-DELTA-T CURVATURE TESTS:
 #            PAUL ET AL. (2024) FIG. 3(b) & BANERJEE ET AL. (2017) nu = 2/3
 # ==============================================================================
-print("\n" + "=" * 84)
+print("\n" + "=" * 88)
 print("SECTION 6: INDEPENDENT CURVATURE TESTS — PAUL (2024) FIG. 3(b) & BANERJEE (2017) nu=2/3")
-print("=" * 84)
+print("=" * 88)
 
 T0_p = 9.0
-x_p = np.linspace(0.0, 1500.0, 41)  # T_R^2 - T0^2 in mK^2 (Paul 2024 Fig. 3b: 0..15e-4 K^2)
+x_p = np.linspace(0.0, 1500.0, 41)
 u_p = x_p + T0_p**2
 print("Paul et al. (2024) nu=5/2 (L=10 um, T0=9 mK, T_R up to 39.76 mK; obs ku_edge=0.26+-0.04, k_xy=2.50+-0.07):")
 for label, Pf in [("PH-Pf CFT (alpha=4)", P_phpf), ("Generic CFT (alpha=2)", P_a2), ("T_m-independent (alpha=0)", P_a0)]:
@@ -613,21 +771,18 @@ for label, Pf in [("PH-Pf CFT (alpha=4)", P_phpf), ("Generic CFT (alpha=2)", P_a
     ku_0 = np.dot(x_p, Ju)/np.dot(x_p, x_p); kd_0 = np.dot(x_p, Jd)/np.dot(x_p, x_p)
     print(f"  {label:26s}: l_eq(15mK)={10.0/lr_p:5.1f} um | ku_lo={ku_lo:.3f}, ku_hi={ku_hi:.3f}, top={ku_top:.3f} | k_xy(0)={kd_0-ku_0:.3f} (shift {kd_0-ku_0-2.5:+.3f}) | ic={ic_u:+.1f} mK^2")
 
-# Exact l_eq(9 mK) uncertainty bounds for T_m-independent Paul 2024:
 def leq_from_ku(ku_val, nd=1.0, nu=0.5, L=10.0):
-    # ku = nu*(nd - nu) / (nd*exp(L/l) - nu) => exp(L/l) = (nu*(nd-nu)/ku + nu)/nd
     ex = (nu*(nd - nu)/ku_val + nu) / nd
     return L / np.log(ex)
 
 l9_nom = leq_from_ku(0.26, 1.0, 0.5, 10.0)
-l9_hi  = leq_from_ku(0.30, 1.0, 0.5, 10.0)  # larger k_u => weaker equilibration => longer l_eq
-l9_lo  = leq_from_ku(0.22, 1.0, 0.5, 10.0)  # smaller k_u => stronger equilibration => shorter l_eq
+l9_hi  = leq_from_ku(0.30, 1.0, 0.5, 10.0)
+l9_lo  = leq_from_ku(0.22, 1.0, 0.5, 10.0)
 l9_3   = leq_from_ku(0.26, 3.0, 0.5, 10.0)
 ku_72_pred = (0.5*0.5) / (1.0*np.exp(30.0/l9_nom) - 0.5)
 print(f"  Paul (2024) alpha=0 extraction: l_eq(9mK) = {l9_nom:.1f} (+{l9_hi-l9_nom:.1f}/-{l9_nom-l9_lo:.1f}) um [(1,1/2)], or {l9_3:.1f} um [(3,1/2)]")
 print(f"  Extrapolation to Paul nu=7/2 (L=30 um): predicted ku_edge = {ku_72_pred:.3f} k0 (obs ku - kbulk = 0.52-0.60 = -0.08+-0.045)")
 
-# Banerjee 2017 nu = 2/3 control (L=150 um, T0=10 mK, Tm <= 31.62 mK, obs K(10mK)=0.328, K(30mK)~0.25):
 u_23 = np.linspace(100.0, 1000.0, 31); x_23 = u_23 - 100.0
 P_a2_10 = lambda ud, uu: (ud + uu) / (2.0 * 100.0)
 def f23(lr): return np.array([solve_edge_1d(u, 100.0, 1.0, 1.0, lr, P_a2_10) - solve_edge_1d(100.0, u, 1.0, 1.0, lr, P_a2_10) for u in u_23])
@@ -639,40 +794,47 @@ k23_hi = np.polyfit(x_23[mid23:],   lam_23[mid23:],   1)[0]
 u_30 = np.linspace(900.0, 2025.0, 21); x_30 = u_30 - 900.0
 lam_30 = np.array([solve_edge_1d(u, 900.0, 1.0, 1.0, lr_23, P_a2_10) - solve_edge_1d(900.0, u, 1.0, 1.0, lr_23, P_a2_10) for u in u_30])
 k23_30 = np.dot(x_30, lam_30)/np.dot(x_30, x_30)
-print(f"Banerjee (2017) nu=2/3 control (Delta=2, T^-2): lo={k23_lo:.3f}, hi={k23_hi:.3f}, K_0(30mK)={k23_30:.3f} (obs ~0.25 & linear!)")
+print(f"Banerjee (2017) nu=2/3 control (Delta=2, T^-2): lo={k23_lo:.3f}, hi={k23_hi:.3f}, K_0(30mK)={k23_30:.3f} (obs ~0.25 & linear)")
 
 
 # ==============================================================================
-# SECTION 7: BATH-T0-CONTROLLED (T_m-INSENSITIVE) EQUILIBRATION & CROSS-DEVICE SYNTHESIS
+# SECTION 7: EMPIRICAL T_0-PARAMETRIZED (T_m-INSENSITIVE) FITS & CROSS-DEVICE CHECK
+#            (ASSUMED PHENOMENOLOGICAL FORMS WITHOUT MICROSCOPIC DERIVATION)
 # ==============================================================================
-print("\n" + "=" * 84)
-print("SECTION 7: BATH-T0-CONTROLLED (EXACTLY LINEAR IN T_m^2) FITS & CROSS-DEVICE SYNTHESIS")
-print("=" * 84)
+print("\n" + "=" * 88)
+print("SECTION 7: EMPIRICAL T_0-PARAMETRIZED (T_m-INSENSITIVE) FITS & CROSS-DEVICE CHECK")
+print("=" * 88)
 
-def K_phpf_bath(L_over_leq):
+def K_phpf_emp(L_over_leq):
     return 2.5 + 0.5 / (np.exp(L_over_leq) - 0.5)
 
 for alpha in [1.0, 2.0, 3.0, 4.0]:
-    r = minimize_scalar(lambda lg: np.sum(((K_phpf_bath((10**lg)*(T0_6/15.0)**alpha) - K_6)/E_6)**2), bounds=(-2, 3), method='bounded')
-    lr = 10**r.x; pred = K_phpf_bath(lr*(T0_6/15.0)**alpha)
+    r = minimize_scalar(lambda lg: np.sum(((K_phpf_emp((10**lg)*(T0_6/15.0)**alpha) - K_6)/E_6)**2), bounds=(-2, 3), method='bounded')
+    lr = 10**r.x; pred = K_phpf_emp(lr*(T0_6/15.0)**alpha)
     c6 = r.fun; c3 = np.sum(((pred[:3] - K_3)/E_3)**2)
-    print(f"  Bath-T0 power-law alpha={alpha:3.1f}: l_eq(15mK)={150/lr:6.1f} um | chi2_6={c6:5.2f} (p={chi2.sf(c6,5):.2e}), chi2_3={c3:5.2f} (p={chi2.sf(c3,2):.2e}) | pred={np.round(pred,3)}")
+    print(f"  Empirical power-law alpha={alpha:3.1f} (1p): l_eq(15mK)={150/lr:6.1f} um | chi2_6={c6:5.2f} (p={chi2.sf(c6,5):.2e}), chi2_3={c3:5.2f} (p={chi2.sf(c3,2):.2e}) | pred={np.round(pred,3)}")
 
-r_fa = minimize(lambda p: np.sum(((K_phpf_bath((10**p[0])*(T0_6/15.0)**p[1]) - K_6)/E_6)**2), [0.15, 2.0], method='Nelder-Mead', options={'xatol':1e-8,'fatol':1e-10})
-pred_fa = K_phpf_bath((10**r_fa.x[0])*(T0_6/15.0)**r_fa.x[1])
-print(f"  Bath-T0 free power-law alpha={r_fa.x[1]:.2f}: l_eq(15mK)={150/10**r_fa.x[0]:6.1f} um | chi2_6={r_fa.fun:5.2f} (p={chi2.sf(r_fa.fun,4):.3f}) | pred={np.round(pred_fa,3)}")
+r_fa = minimize(lambda p: np.sum(((K_phpf_emp((10**p[0])*(T0_6/15.0)**p[1]) - K_6)/E_6)**2), [0.15, 2.0], method='Nelder-Mead', options={'xatol':1e-8,'fatol':1e-10})
+pred_fa = K_phpf_emp((10**r_fa.x[0])*(T0_6/15.0)**r_fa.x[1])
+print(f"  Empirical free power-law alpha={r_fa.x[1]:.2f} (2p): l_eq(15mK)={150/10**r_fa.x[0]:6.1f} um | chi2_6={r_fa.fun:5.2f} (p={chi2.sf(r_fa.fun,4):.3f}) | pred={np.round(pred_fa,3)}")
 
-r_act = minimize(lambda p: np.sum(((K_phpf_bath(np.exp(p[0] - p[1]/T0_6)) - K_6)/E_6)**2), [2.5, 31.0], method='Nelder-Mead', options={'xatol':1e-8,'fatol':1e-10})
+r_act = minimize(lambda p: np.sum(((K_phpf_emp(np.exp(p[0] - p[1]/T0_6)) - K_6)/E_6)**2), [2.5, 31.0], method='Nelder-Mead', options={'xatol':1e-8,'fatol':1e-10})
 A_act, Delta_act = np.exp(r_act.x[0]), r_act.x[1]
-pred_act = K_phpf_bath(A_act * np.exp(-Delta_act / T0_6))
-print(f"  Bath-T0 activated (Delta={Delta_act:.1f} mK, l_inf={150/A_act:.2f} um): chi2_6={r_act.fun:5.2f} (p={chi2.sf(r_act.fun,4):.3f}) | pred={np.round(pred_act,3)}")
+pred_act = K_phpf_emp(A_act * np.exp(-Delta_act / T0_6))
+print(f"  Empirical activated (Delta={Delta_act:.1f} mK, l_inf={150/A_act:.2f} um, 2p): chi2_6={r_act.fun:5.2f} (p={chi2.sf(r_act.fun,4):.3f}) | pred={np.round(pred_act,3)}")
 
-# Cross-device check for Dutta et al. (2022b, L=160 um, 5/2-3 flat at 0.53 across 11-21 mK)
-# using Hein-Spanslatt extracted l^Q(10 mK) in [3, 7] um from Dutta (2022a):
+r_exp = minimize(lambda p: np.sum(((K_phpf_emp(np.exp(p[0] + T0_6/p[1])) - K_6)/E_6)**2), [-1.5, 7.0], method='Nelder-Mead', options={'xatol':1e-8,'fatol':1e-10})
+pred_exp = K_phpf_emp(np.exp(r_exp.x[0] + T0_6/r_exp.x[1]))
+print(f"  Empirical exp(+T0/Ts) (Ts={r_exp.x[1]:.2f} mK, l0={150/np.exp(r_exp.x[0]):.1f} um, 2p): chi2_6={r_exp.fun:5.2f} (p={chi2.sf(r_exp.fun,4):.3f}) | pred={np.round(pred_exp,3)}")
+
+r_gau = minimize(lambda p: np.sum(((2.5 + p[0]*np.exp(-(T0_6/p[1])**2) - K_6)/E_6)**2), [1.0, 12.0], method='Nelder-Mead', options={'xatol':1e-8,'fatol':1e-10})
+pred_gau = 2.5 + r_gau.x[0]*np.exp(-(T0_6/r_gau.x[1])**2)
+print(f"  Empirical Gaussian excess (A={r_gau.x[0]:.2f}, Ts={r_gau.x[1]:.2f} mK, 2p): chi2_6={r_gau.fun:5.2f} (p={chi2.sf(r_gau.fun,4):.3f}) | pred={np.round(pred_gau,3)}")
+
 dK_dutta_max = 0.5 / (np.exp(160.0 / 7.0) - 0.5)
-print(f"\nDutta (2022b) cross-device check (L=160 um, l^Q(10mK)<=7 um): excess Delta K <= {dK_dutta_max:.2e} k0 (flat at 0.50!)")
+print(f"\nDutta (2022b) cross-device check (L=160 um, l^Q(10mK)<=7 um): excess Delta K <= {dK_dutta_max:.2e} k0 (flat at 0.50)")
 assert dK_dutta_max < 1e-9
 
-print("\n" + "=" * 84)
+print("\n" + "=" * 88)
 print(f"ALL VERIFICATIONS PASSED SUCCESSFULLY in {time.time() - t_start:.1f} s.")
-print("=" * 84)
+print("=" * 88)

@@ -1,75 +1,195 @@
-==============================================================================
-PILLAR A: BIVARIATE PRECURSOR RATES, BIMODALITY, MALMQUIST & HOST EXTINCTION
-==============================================================================
+====================================================================================
+PILLAR A: UNIFORM VETTING, BIVARIATE POISSON INFERENCE, CENSORING & HOST EXTINCTION
+====================================================================================
 [Self-Test 1] Prior-quantile Beta quadrature verified vs scipy.stats.beta (<2e-3).
 [Self-Test 2] Recovered 19/19 S21 Table 4 precursors (18 IIn + 1 Ibn) across 317 usable SNe.
-Spectroscopic purity audit: IIn 132 -> 125 (removed 6 broad-lined SLSNe-II + 1 normal SN II); IIb 10 -> 11 (Ho+23 SN 2018gjx).
-[Calibration vs #10300] H0 (132 orig IIn): alpha=0.307, gamma=0.813, f_365(M<=-14)=32.3% (68% [26.1%, 38.5%]) [#10300: 0.312, 0.835, 32.4%].
 
---- 3D Bivariate Model Comparison (84 Clean BTS SNe IIn, k=16 Confirmed Precursors) ---
+--- Request 1: Uniform Forensic Audit of All Non-Table-4 5-sigma Flags (S21 & B23) ---
+  SN2019njv  (S21, IIn        , z=0.0146) | W365 raw: det=True  SNR= 5.31 M=-11.82 t=-362.14d (r) | med-sub= 3.74 wm-sub= 4.06 | W730 raw: SNR= 5.31 M=-11.82 t=-362.14d
+  SN2019sae  (S21, IIn        , z=0.0480) | W365 raw: det=True  SNR= 5.29 M=-16.02 t= -16.99d (r) | med-sub= 4.96 wm-sub= 5.47 | W730 raw: SNR= 5.29 M=-16.02 t= -16.99d
+  SN2019yzx  (S21, Ia-CSM     , z=0.0570) | W365 raw: det=False SNR= 2.27 M=   nan t=    nand (-) | med-sub= 1.53 wm-sub= 1.19 | W730 raw: SNR= 5.88 M=-15.66 t=-657.29d
+  SN2020cxu  (S21, IIn        , z=0.0300) | W365 raw: det=True  SNR= 5.55 M=-15.03 t= -40.38d (r) | med-sub= 5.67 wm-sub= 5.64 | W730 raw: SNR= 5.55 M=-15.03 t= -40.38d
+  SN2019ewb  (B23, II_nonflash, z=0.0381) | W365 raw: det=True  SNR= 7.60 M=-14.49 t=-349.00d (r) | med-sub= 7.02 wm-sub= 6.62 | W730 raw: SNR= 7.60 M=-14.49 t=-349.00d
+  SN2020ykb  (B23, II_nonflash, z=0.0899) | W365 raw: det=True  SNR= 5.12 M=-16.55 t=  -6.08d (g) | med-sub= 4.89 wm-sub= 4.57 | W730 raw: SNR= 5.12 M=-16.55 t=  -6.08d
+  SN2020ult  (B23, II_nonflash, z=0.0207) | W365 raw: det=False SNR= 1.77 M=   nan t=    nand (-) | med-sub= 1.68 wm-sub= 1.67 | W730 raw: SNR= 5.06 M=-14.22 t=-725.49d
+  SN2019mge  (B23, II_flash   , z=0.0868) | W365 raw: det=True  SNR=12.03 M=-16.91 t= -10.61d (r) | med-sub=11.88 wm-sub=11.80 | W730 raw: SNR=12.03 M=-16.91 t= -10.61d
+  [Negative-Flux Mirror Test, W365] S21: SNR<=-5.0 count=5 (['SN2018iaw', 'SN2018leh', '-', 'SN2019npx', 'SN2020fhw']) | non-T4 SNR>=+5.0 count=3 (['SN2019njv', 'SN2019sae', 'SN2020cxu'])
+  [Negative-Flux Mirror Test, W365] B23: SNR<=-5.0 count=4 (['SN2020cvy', 'SN2020rid', 'SN2018cyh', 'SN2019pkh']) | non-T4 SNR>=+5.0 count=3 (['SN2019ewb', 'SN2020ykb', 'SN2019mge'])
+
+Spectroscopic purity audit: IIn 132 -> 125 (removed 6 broad-lined SLSNe-II + 1 normal SN II); IIb 10 -> 11 (Ho+23 SN 2018gjx).
+[Calibration vs #10300] H0 (132 orig IIn): alpha=0.307, gamma=0.813, f_365(M<=-14)=32.3% (68% [26.1%, 38.5%])
+[Self-Test 3] Analytic log-likelihood gradient matches finite difference (<1e-5).
+
+--- Request 2: 3D Bivariate Model Comparison (84 Clean BTS SNe IIn, k=16; Non-Nested via AIC/BIC Only) ---
   H0 (Power-law, #10300)       | p=3 | LL=-131.965 | AIC= 269.93 | BIC= 272.25
   H1 (Power-law + eta)         | p=4 | LL=-131.202 | AIC= 270.40 | BIC= 273.49
   H2_null (Gaussian, beta=0)   | p=4 | LL=-130.877 | AIC= 269.75 | BIC= 272.84
   H2 (Gaussian + beta)         | p=5 | LL=-129.642 | AIC= 269.28 | BIC= 273.15
+  H2_supp (Gauss + S@-19.2)    | p=5 | LL=-130.717 | AIC= 271.43 | BIC= 275.30
   H2b (Gauss + beta + eta)     | p=6 | LL=-127.182 | AIC= 266.36 | BIC= 271.00
   H3 (Bimodal M<=-19.0)        | p=6 | LL=-127.223 | AIC= 266.45 | BIC= 271.08
   H3 (Bimodal M<=-19.2)        | p=6 | LL=-126.069 | AIC= 264.14 | BIC= 268.77
   H3 (Bimodal M<=-19.5)        | p=6 | LL=-127.990 | AIC= 267.98 | BIC= 272.62
-  LRT H3(-19.2) vs H0: 2*dLL=11.79 (df=3, p=8.1250e-03); vs H2: 2*dLL=7.15 (df=1, p=7.5109e-03)
-  LRT H2b vs H0:       2*dLL=9.57 (df=3, p=2.2629e-02)
+  Strictly NESTED LRTs (all 84 clean BTS SNe IIn, k=16):
+    H1 vs H0 (eta in PL)                      : 2*dLL=  1.53 (df=1, asymp p=2.1653e-01)
+    H2 vs H2_null (beta, no split)            : 2*dLL=  2.47 (df=1, asymp p=1.1608e-01)
+    H2_supp vs H2_null (S@-19.2)              : 2*dLL=  0.32 (df=1, asymp p=5.7237e-01)
+    H2b vs H2_null (beta + eta, split-free)   : 2*dLL=  7.39 (df=2, asymp p=2.4854e-02)
+    H2b vs H2 (eta given beta)                : 2*dLL=  4.92 (df=1, asymp p=2.6547e-02)
+    H3(-19.2) vs H2_null (beta + S, pre-LEE)  : 2*dLL=  9.62 (df=2, asymp p=8.1643e-03)
+    H3(-19.2) vs H2 (S given beta, pre-LEE)   : 2*dLL=  7.15 (df=1, asymp p=7.5109e-03)
+    H3(-19.2) vs H2_supp (beta given S)       : 2*dLL=  9.30 (df=1, asymp p=2.2950e-03)
+  Leave-one-out dropping SN 2020iq (sole precursor host at M_SN<=-19.2; N=83, k=15):
+    Drop SN2020iq H2 vs H2_null         : 2*dLL=  0.85 (df=1, asymp p=3.5781e-01)
+    Drop SN2020iq H2b vs H2_null        : 2*dLL= 12.36 (df=2, asymp p=2.0696e-03)
+    Drop SN2020iq H3(-19.2) vs H2_null  : 2*dLL= 14.02 (df=2, asymp p=9.0386e-04)
+  Within normal branch alone (M_SN>-19.2, N=44, k=15): H2 vs H2_null 2*dLL=10.95 (df=1, p=9.3459e-04, beta=1.56)
+  [Parametric Bootstrap under H2_null, N=500 sims in 9.3s]:
+    H3(-19.2) fixed-split p_boot = 0.0279 (95th pct 2dLL=7.54)
+    H3 max of 3 splits (-19.0/-19.2/-19.5) p_boot,LEE = 0.0379 (95th pct 2dLL=8.52)
+    H2b (continuous, split-free) p_boot = 0.0539 (95th pct 2dLL=7.60)
 
-[H3(-19.2) MCMC] acc=0.473, max_split_z=0.142:
-  log10_R0   :  -2.334 (68% [ -2.560,  -1.971], 95% [ -2.746,  -1.612])
-  mu0(-18)   : -13.489 (68% [-14.145, -12.037], 95% [-14.503, -10.825])
-  sigma_M    :   1.213 (68% [  0.853,   1.814], 95% [  0.669,   2.399])
-  gamma      :   0.702 (68% [  0.526,   0.868], 95% [  0.358,   1.035])
-  beta_SN    :   1.260 (68% [  0.839,   1.705], 95% [  0.404,   2.205])
-  log10_supp :  -1.137 (68% [ -1.794,  -0.661], 95% [ -2.610,  -0.285])
-  P(beta_SN > 0) = 0.99697 | P(supp < 1) = 0.99533 | P(supp < 0.3) = 0.91295
-[Full 125-SN Latent-M_SN Validation] 2*dLL(H3 vs H0) = 10.19 (+0.5m faint shift: 9.17); beta=1.36, log10_supp=-0.90
+[H3(-19.2) MCMC] acc=0.470, max_split_z=0.050:
+  log10_R0   :  -2.330 (68% [ -2.572,  -1.980], 95% [ -2.760,  -1.608])
+  mu0(-18)   : -13.460 (68% [-14.141, -12.099], 95% [-14.508, -10.813])
+  sigma_M    :   1.207 (68% [  0.853,   1.796], 95% [  0.666,   2.406])
+  gamma      :   0.724 (68% [  0.549,   0.893], 95% [  0.369,   1.057])
+  beta_SN    :   1.276 (68% [  0.875,   1.700], 95% [  0.419,   2.198])
+  log10_supp :  -1.172 (68% [ -1.795,  -0.697], 95% [ -2.616,  -0.285])
+  P(beta_SN > 0) = 0.99641 | P(supp < 1) = 0.99493 | P(supp < 0.3) = 0.91847
+[H2b split-free MCMC] acc=0.438, max_split_z=0.103: beta_SN=1.91 [1.17,2.33] (P>0=0.9598), eta=0.46 [0.20,0.69] (P>0=0.9319)
+[Full 125-SN Latent-M_SN Nested Validation] 2*dLL(H3 vs H2_null) = 9.07 (+0.5m faint shift: 8.05); beta=1.36, log10_supp=-0.90
 
---- Independent Nonparametric Light-Curve Duration Bimodality (Hiramatsu+26 Link) ---
-  Exact-duration Mann-Whitney U (prec N=7 med=36.7d vs non-prec N=27 med=72.0d): U=14.0, p=8.0489e-05
-  [W365, M<=-15] Fast(<60d, N=18, k=5, Neff=10.76): 45.4% [30.2-62.5%] | Slow(>=60d, N=34, k=0, Neff=9.50): UL95<19.5% | lnBF=2.03, P(fast>slow)=0.99207
-  [W365, M<=-14] Fast(<60d, N=18, k=5, Neff=7.80): 59.0% [39.3-81.2%] | Slow(>=60d, N=34, k=0, Neff=5.92): UL95<31.8% | lnBF=1.75, P(fast>slow)=0.98446
+--- Request 2: Explicit Right-Censored Duration Analysis (All 84 Clean BTS SNe IIn, Zero Dropped) ---
+  Breakdown: exact<60d=18 (prec=7), slow>=60d=34 (exact 16 + >60d 18, prec=0), right-censored <60d=32 (prec=9).
+  Overall censoring rate: prec=9/16 (56.2%) vs non-prec=41/68 (60.3%).
+  Kaplan-Meier S(60d) & median: All=0.697 (87.6d) | Prec=0.167 (37.4d) | Non-prec=0.775 (97.8d)
+  Log-Rank (unstratified, all 84):       O1=7, E1=1.17, z=5.72, p=1.0904e-08 (Gehan z=5.36, p=8.1063e-08)
+  Log-Rank (stratified M_SN <=/> -19.2): O1=7, E1=2.17, z=3.73, p=1.9120e-04
+  Log-Rank (stratified M_SN quartiles):  O1=7, E1=2.14, z=3.80, p=1.4374e-04
+  Log-Rank (stratified z quartiles):     O1=7, E1=1.95, z=4.06, p=4.8888e-05
+  [Fast vs Slow Censoring Bounds, W365 M<=-15]:
+    Uncensored/known only (drop 32)      | Fast(18,k= 5): 45.4%[30.2-62.5]   | Slow(34,k= 0): UL95<19.5%         | lnBF=+2.03 P(f>s)=0.9921
+    All 32 censored -> Fast (<60d)       | Fast(50,k= 7): 30.9%[21.5-42.0]   | Slow(34,k= 0): UL95<19.5%         | lnBF=+1.08 P(f>s)=0.9786
+    All 32 censored -> Slow (>=60d)      | Fast(18,k= 5): 45.4%[30.2-62.5]   | Slow(66,k= 2): 10.1%[ 4.9-18.1]   | lnBF=+1.14 P(f>s)=0.9850
+    Adversarial (det->Slow, non->Fast)   | Fast(48,k= 5): 23.5%[15.1-34.1]   | Slow(36,k= 2): 20.9%[10.2-36.5]   | lnBF=-1.14 P(f>s)=0.5629
+    KM-imputed (pooled S(60)/S(c_i), 500) | Fast med=40.0% | Slow med=10.5% | med lnBF=+0.78 P(f>s)=0.9772
+  [Fast vs Slow Censoring Bounds, W365 M<=-14]:
+    Uncensored/known only (drop 32)      | Fast(18,k= 5): 59.0%[39.3-81.2]   | Slow(34,k= 0): UL95<31.8%         | lnBF=+1.75 P(f>s)=0.9845
+    All 32 censored -> Fast (<60d)       | Fast(50,k=11): 62.6%[48.2-77.9]   | Slow(34,k= 0): UL95<31.8%         | lnBF=+2.35 P(f>s)=0.9920
+    All 32 censored -> Slow (>=60d)      | Fast(18,k= 5): 59.0%[39.3-81.2]   | Slow(66,k= 6): 43.2%[29.2-59.9]   | lnBF=-0.70 P(f>s)=0.7269
+    Adversarial (det->Slow, non->Fast)   | Fast(44,k= 5): 35.7%[23.2-51.0]   | Slow(40,k= 6): 74.6%[52.2-94.5]   | lnBF=+0.18 P(f>s)=0.0728
+    KM-imputed (pooled S(60)/S(c_i), 500) | Fast med=61.4% | Slow med=38.3% | med lnBF=-0.46 P(f>s)=0.8220
 
---- Reconciliation of #10300's 11.6% Nearby vs 32.4-46.1% Full ZTF Gap ---
-  Nearby eps(-14)>=0.25 (N=17, mean M_SN=-17.64): M<=-14 -> 11.1% (1/17); M<=-13 -> 44.7% (3/17)
-  Volume-limited local IIn LFs: BTS z<=0.025 (N=45): -17.39+/-0.89 | BTS 1/Vmax (N=212): -17.56 | ATLAS100: -17.81+/-0.95 | Flux-lim S21: -18.91+/-1.06
+--- Volume-Limited Malmquist-Debiased SN IIn Occurrence Fractions (H3(-19.2) & Split-Free H2b MCMC) ---
+  Local vs Flux-Limited SN IIn LFs: BTS z<=0.025 (N=45): -17.39+/-0.89 | BTS 1/Vmax (N=212): -17.56 | ATLAS100: -17.81+/-0.95 | Flux-lim S21: -18.91+/-1.06
+  [W365, M<=-15] H3 Vol-BTS= 9.9% [ 7.4-13.8] | H2b Vol-BTS= 8.0% [ 5.9-10.9] | 1/Vmax= 9.8% | ATLAS100=14.8% | Fixed(-17.4/-19.0/-20.0)= 4.5/50.4/ 7.1%
+  [W365, M<=-14] H3 Vol-BTS=24.8% [19.3-31.0] | H2b Vol-BTS=23.2% [17.5-28.7] | 1/Vmax=25.3% | ATLAS100=31.8% | Fixed(-17.4/-19.0/-20.0)=20.9/69.9/ 9.4%
+  [W365, M<=-13] H3 Vol-BTS=44.0% [34.9-53.9] | H2b Vol-BTS=50.2% [37.3-58.5] | 1/Vmax=45.1% | ATLAS100=49.8% | Fixed(-17.4/-19.0/-20.0)=46.8/78.4/10.4%
+  [W90, M<=-15] H3 Vol-BTS= 6.2% [ 4.3- 8.9] | H2b Vol-BTS= 4.6% [ 3.1- 6.7] | 1/Vmax= 6.2% | ATLAS100= 9.4% | Fixed(-17.4/-19.0/-20.0)= 2.6/33.1/ 4.2%
+  [W90, M<=-14] H3 Vol-BTS=16.2% [11.8-21.1] | H2b Vol-BTS=14.1% [ 9.3-18.7] | 1/Vmax=16.3% | ATLAS100=21.2% | Fixed(-17.4/-19.0/-20.0)=12.6/50.2/ 5.4%
+  [W90, M<=-13] H3 Vol-BTS=30.7% [22.2-38.8] | H2b Vol-BTS=33.7% [21.9-41.9] | 1/Vmax=31.4% | ATLAS100=35.2% | Fixed(-17.4/-19.0/-20.0)=30.6/59.7/ 6.1%
 
---- Volume-Limited Malmquist-Debiased SN IIn Occurrence Fractions (H3(-19.2) MCMC) ---
-  [W365, M<=-15] Vol-BTS= 9.5% [ 7.0-12.2] | 1/Vmax= 9.6% | ATLAS100=14.5% | Fixed(-17.4/-19.0/-20.0)= 4.1/48.0/ 8.2%
-  [W365, M<=-14] Vol-BTS=25.8% [20.1-31.0] | 1/Vmax=26.4% | ATLAS100=32.6% | Fixed(-17.4/-19.0/-20.0)=22.1/69.4/11.2%
-  [W365, M<=-13] Vol-BTS=47.1% [38.9-55.0] | 1/Vmax=48.4% | ATLAS100=51.8% | Fixed(-17.4/-19.0/-20.0)=51.6/77.9/13.6%
-  [W90, M<=-15] Vol-BTS= 5.5% [ 4.1- 7.8] | 1/Vmax= 5.6% | ATLAS100= 8.7% | Fixed(-17.4/-19.0/-20.0)= 2.3/30.7/ 4.8%
-  [W90, M<=-14] Vol-BTS=16.3% [12.8-20.1] | 1/Vmax=16.6% | ATLAS100=21.0% | Fixed(-17.4/-19.0/-20.0)=13.3/48.0/ 6.4%
-  [W90, M<=-13] Vol-BTS=31.7% [26.2-38.2] | 1/Vmax=32.4% | ATLAS100=35.7% | Fixed(-17.4/-19.0/-20.0)=33.5/57.4/ 7.4%
+--- Request 2: Nearby Sample Comparison (#10300 Gap — Narrowed but NOT Closed) ---
+  Nearby eps(-14)>=0.25 (N=17, mean M_SN=-17.64): M<=-14 -> 11.1% (68% [4.0%, 23.2%], 95% [1.0%, 39.2%], k=1/17, Neff=10.75); M<=-13 -> 44.7% (k=3/17)
+  Poisson-binomial P(k<=1 | Flux-lim hier (46.9%)    ): E[k]=5.04, P(k<=1)=0.0195
+  Poisson-binomial P(k<=1 | H0 132-IIn (32.3%)       ): E[k]=3.47, P(k<=1)=0.1087
+  Poisson-binomial P(k<=1 | Vol-lim H3 BTS (24.8%)   ): E[k]=2.67, P(k<=1)=0.2274
+  Poisson-binomial P(k<=1 | Vol-lim H2b BTS (23.2%)  ): E[k]=2.49, P(k<=1)=0.2642
+  Per-SN H3(-19.2) MLE   : M<=-14 E[k]=2.90 (obs k=1), P(k<=1)=0.1769 | M<=-13 E[k]=4.83 (obs k=3)
+  Per-SN H2b MLE         : M<=-14 E[k]=2.67 (obs k=1), P(k<=1)=0.2186 | M<=-13 E[k]=5.01 (obs k=3)
 
---- Host-Galaxy Extinction Deconvolution (W365 & W90, M_int<=-14, tau=30d, R_V=3.1) ---
+--- Request 1: Host-Extinction Deconvolution Across All 7 Subtypes (M_int<=-14, tau=30d, R_V=3.1) ---
+  Mode 1 (Unvetted B23 candidates INCLUDED; excludes ONLY confirmed non-precursors 19sae & 20cxu):
+  Mode 2 (Baseline-aligned B23: 20ykb drops <5sigma; keeps 19ewb & 19mge):
+  Mode 3 (Strict vetted / all unvetted B23 flags excluded -> k=0 for Type II):
+
   Window W365:
     IIn         (N=125, k=13): tV=0.0:46.9% | tV=0.2:51.7% | tV=0.4:57.2% | tV=0.6:63.3%
     Ibn         (N= 12, k= 0): tV=0.0:<39.4%(b<91.8%) | tV=0.2:<42.7%(b<91.7%) | tV=0.4:<49.4%(b<95.5%) | tV=0.6:<54.3%(b<95.7%)
-    II_flash    (N= 32, k= 0): tV=0.0:<12.0%(b<17.9%) | tV=0.2:<13.0%(b<20.6%) | tV=0.4:<13.8%(b<23.0%) | tV=0.6:<14.8%(b<25.6%)
-    II_nonflash (N= 99, k= 0): tV=0.0:< 4.2%(b< 7.4%) | tV=0.2:< 4.6%(b< 8.9%) | tV=0.4:< 5.0%(b<10.7%) | tV=0.6:< 5.4%(b<12.3%)
+    II_flash    [raw-incl] (N= 32, k=1): tV=0.0: 7.4%<23.2% | tV=0.2: 8.0%<25.0% | tV=0.4: 8.6%<26.7% | tV=0.6: 9.1%<28.4%
+    II_flash    [base-sub] (N= 32, k=1): tV=0.0: 7.4%<23.2% | tV=0.2: 8.0%<25.0% | tV=0.4: 8.6%<26.7% | tV=0.6: 9.1%<28.4%
+    II_flash    [strict-0] (N= 32, k=0): tV=0.0:<12.0%(b<17.9%) | tV=0.2:<13.0%(b<20.6%) | tV=0.4:<13.8%(b<23.0%) | tV=0.6:<14.8%(b<25.6%)
+    II_nonflash [raw-incl] (N= 99, k=2): tV=0.0: 4.7%<11.8% | tV=0.2: 5.2%<12.8% | tV=0.4: 5.6%<13.9% | tV=0.6: 6.1%<15.1%
+    II_nonflash [base-sub] (N= 99, k=1): tV=0.0: 2.6%< 8.5% | tV=0.2: 2.8%< 9.2% | tV=0.4: 3.1%<10.0% | tV=0.6: 3.4%<10.8%
+    II_nonflash [strict-0] (N= 99, k=0): tV=0.0:< 4.2%(b< 7.4%) | tV=0.2:< 4.6%(b< 8.9%) | tV=0.4:< 5.0%(b<10.7%) | tV=0.6:< 5.4%(b<12.3%)
     IIb         (N= 11, k= 0): tV=0.0:<38.3%(b<52.5%) | tV=0.2:<41.4%(b<61.7%) | tV=0.4:<43.6%(b<73.6%) | tV=0.6:<48.5%(b<79.3%)
     SLSN-II     (N= 25, k= 0): tV=0.0:<99.3%(b<99.4%) | tV=0.2:<99.3%(b<99.4%) | tV=0.4:<99.4%(b<99.4%) | tV=0.6:<99.4%(b<99.4%)
     Ia-CSM      (N=  7, k= 0): tV=0.0:<97.2%(b<99.3%) | tV=0.2:<98.1%(b<99.3%) | tV=0.4:<98.4%(b<99.4%) | tV=0.6:<98.6%(b<99.4%)
+
   Window W90:
     IIn         (N=125, k=12): tV=0.0:35.9% | tV=0.2:38.8% | tV=0.4:42.5% | tV=0.6:46.3%
     Ibn         (N= 12, k= 0): tV=0.0:<41.4%(b<70.7%) | tV=0.2:<46.0%(b<80.1%) | tV=0.4:<51.3%(b<88.8%) | tV=0.6:<55.7%(b<91.4%)
-    II_flash    (N= 32, k= 0): tV=0.0:< 7.5%(b<10.4%) | tV=0.2:< 8.0%(b<11.6%) | tV=0.4:< 8.5%(b<13.0%) | tV=0.6:< 9.1%(b<14.5%)
-    II_nonflash (N= 99, k= 0): tV=0.0:< 3.1%(b< 5.3%) | tV=0.2:< 3.3%(b< 6.3%) | tV=0.4:< 3.6%(b< 7.3%) | tV=0.6:< 3.9%(b< 8.4%)
+    II_flash    [raw-incl] (N= 32, k=1): tV=0.0: 4.7%<14.7% | tV=0.2: 5.0%<15.6% | tV=0.4: 5.3%<16.5% | tV=0.6: 5.6%<17.7%
+    II_flash    [base-sub] (N= 32, k=1): tV=0.0: 4.7%<14.7% | tV=0.2: 5.0%<15.6% | tV=0.4: 5.3%<16.5% | tV=0.6: 5.6%<17.7%
+    II_flash    [strict-0] (N= 32, k=0): tV=0.0:< 7.5%(b<10.4%) | tV=0.2:< 8.0%(b<11.6%) | tV=0.4:< 8.5%(b<13.0%) | tV=0.6:< 9.1%(b<14.5%)
+    II_nonflash [raw-incl] (N= 99, k=1): tV=0.0: 1.9%< 6.1% | tV=0.2: 2.0%< 6.6% | tV=0.4: 2.2%< 7.1% | tV=0.6: 2.4%< 7.7%
+    II_nonflash [base-sub] (N= 99, k=0): tV=0.0:< 3.1%(b< 5.3%) | tV=0.2:< 3.3%(b< 6.3%) | tV=0.4:< 3.6%(b< 7.3%) | tV=0.6:< 3.9%(b< 8.4%)
+    II_nonflash [strict-0] (N= 99, k=0): tV=0.0:< 3.1%(b< 5.3%) | tV=0.2:< 3.3%(b< 6.3%) | tV=0.4:< 3.6%(b< 7.3%) | tV=0.6:< 3.9%(b< 8.4%)
     IIb         (N= 11, k= 0): tV=0.0:<19.6%(b<23.4%) | tV=0.2:<20.5%(b<26.0%) | tV=0.4:<21.6%(b<29.8%) | tV=0.6:<23.3%(b<34.1%)
     SLSN-II     (N= 25, k= 0): tV=0.0:<99.3%(b<99.4%) | tV=0.2:<99.3%(b<99.4%) | tV=0.4:<99.4%(b<99.4%) | tV=0.6:<99.4%(b<99.4%)
     Ia-CSM      (N=  7, k= 0): tV=0.0:<99.0%(b<99.4%) | tV=0.2:<99.1%(b<99.4%) | tV=0.4:<99.2%(b<99.4%) | tV=0.6:<99.2%(b<99.4%)
+
+  Type IIn Sensitivity to Non-Table-4 Flags (SN 2020cxu early SN light, SN 2019sae spurious):
+    W365 Vetted T4 (excl 19sae+20cxu)       (k=13/125): tV=0.0 46.9% [36.3-58.7] | tV=0.4 57.2% [44.4-71.4]
+    W365 Incl 20cxu (excl 19sae)            (k=14/125): tV=0.0 50.4% [39.5-62.4] | tV=0.4 61.3% [48.2-75.6]
+    W365 Raw all flags (incl 19sae+20cxu)   (k=15/125): tV=0.0 53.1% [42.0-65.0] | tV=0.4 64.5% [51.2-78.8]
+    W90 Vetted T4 (excl 19sae+20cxu)       (k=12/125): tV=0.0 35.9% [27.5-45.1] | tV=0.4 42.5% [32.8-53.1]
+    W90 Incl 20cxu (excl 19sae)            (k=13/125): tV=0.0 38.6% [30.1-48.0] | tV=0.4 45.6% [35.7-56.3]
+    W90 Raw all flags (incl 19sae+20cxu)   (k=14/125): tV=0.0 40.8% [32.1-50.1] | tV=0.4 47.9% [38.0-58.6]
   Type Ibn W365 M_int<=-12.5 (k=1/12, SN2019uo): tauV=0.0 -> 66.7% [27.7-95.7%]; tauV=0.4 -> 72.4% [32.1-96.9%]
   ATLAS100 volume-limited Ibn (2/7 raw, Jeffreys): 29.6% (68% [15.3%, 47.5%], 95% [6.5%, 64.8%])
   Dusty-CSM R_V=2.0 check (W365, tauV=0.4, IIn): 57.0% vs R_V=3.1 57.2% (diff <0.5 pp).
-[Pillar A runtime: 63.6s]
+[Pillar A runtime: 88.4s]
 
-==============================================================================
-PILLAR B: EXACT COUPLED ODE MECHANISM INVERSION (40 AUDITED PRECURSORS)
-==============================================================================
+====================================================================================
+PILLAR B: COUPLED ODE MECHANISM INVERSION & WAVE-HEATING CAP SENSITIVITY (40 EVENTS)
+====================================================================================
+
+--- Request 3: Published 1D Wave-Heating Outliers & Energy-Release Times (Leung+21 & Wu+21/22) ---
+  Group A: 20 Msun, Z=0.007 (Ne/C)   | E_esc=1.80e+47 erg | t_dep= 4.00 d | vs SN2025kzr (-55d, 2e47): E/(0.3*E_esc)=   3.7x, t_ratio= 13.8x
+  Group B: 38 Msun, Z=0.02  (C/O)    | E_esc=7.80e+46 erg | t_dep= 2.70 d | vs SN2025kzr (-55d, 2e47): E/(0.3*E_esc)=   8.5x, t_ratio= 20.4x
+  Group B: 43 Msun, Z=0.007 (C/O)    | E_esc=4.80e+46 erg | t_dep= 2.00 d | vs SN2025kzr (-55d, 2e47): E/(0.3*E_esc)=  13.9x, t_ratio= 27.5x
+  Group B: 38 Msun, Z=0.002 (C/O)    | E_esc=3.10e+46 erg | t_dep= 0.45 d | vs SN2025kzr (-55d, 2e47): E/(0.3*E_esc)=  21.5x, t_ratio=122.2x
+  Group B: 37 Msun, Z=0.007 (C/O)    | E_esc=2.40e+46 erg | t_dep= 1.70 d | vs SN2025kzr (-55d, 2e47): E/(0.3*E_esc)=  27.8x, t_ratio= 32.4x
+  Group B: 30 Msun, Z=0.002 (C/O)    | E_esc=2.00e+46 erg | t_dep= 8.80 d | vs SN2025kzr (-55d, 2e47): E/(0.3*E_esc)=  33.3x, t_ratio=  6.2x
+  Group B: 37 Msun, Z=0.02  (C/O)    | E_esc=1.70e+46 erg | t_dep= 7.30 d | vs SN2025kzr (-55d, 2e47): E/(0.3*E_esc)=  39.2x, t_ratio=  7.5x
+  Group B: 47 Msun, Z=0.02  (C/O)    | E_esc=1.60e+46 erg | t_dep= 1.80 d | vs SN2025kzr (-55d, 2e47): E/(0.3*E_esc)=  41.7x, t_ratio= 30.6x
+  Earliest H-poor (30 Msun, Z=0.02)  | E_esc=1.70e+45 erg | t_dep=73.00 d | vs SN2025kzr (-55d, 2e47): E/(0.3*E_esc)= 392.2x, t_ratio=  0.8x
+
+--- Request 3: Wave-Heating Count Sensitivity Matrix (N / 40) & SN 2025kzr Energy Ratio ---
+  [R1 (Timing-consistent bulk: H-rich 1e47 Wu+21 O/Ne; H-poor Leung+21 Fig.6 envelope)]
+    eps_rad=0.10:  0/40 pass | SN2025kzr E_rad/(eps*E_cap) = 200.00x | []
+    eps_rad=0.30:  0/40 pass | SN2025kzr E_rad/(eps*E_cap) =  66.67x | []
+    eps_rad=0.50:  0/40 pass | SN2025kzr E_rad/(eps*E_cap) =  40.00x | []
+    eps_rad=1.00:  3/40 pass | SN2025kzr E_rad/(eps*E_cap) =  20.00x | ['SN2019bxq', 'SN2021foa', 'SN2020tlf']
+  [R2a (Outlier energy caps, timing relaxed: H-rich 2.5e47 Wu+21 11M/32M; H-poor 1.0e47 Leung+21 38M text)]
+    eps_rad=0.10:  0/40 pass | SN2025kzr E_rad/(eps*E_cap) =  20.00x | []
+    eps_rad=0.30:  2/40 pass | SN2025kzr E_rad/(eps*E_cap) =   6.67x | ['SN2019bxq', 'SN2021foa']
+    eps_rad=0.50:  4/40 pass | SN2025kzr E_rad/(eps*E_cap) =   4.00x | ['SN2019bxq', 'SN2021foa', 'SN2006jc', 'SN2020tlf']
+    eps_rad=1.00:  6/40 pass | SN2025kzr E_rad/(eps*E_cap) =   2.00x | ['SN2018eru', 'SN2019bxq', 'SN2021foa', 'SN2006jc', 'SN2020tlf', 'SN2020pvb']
+  [R2a_exact (Same using exact digitized 7.8e46 erg for Leung+21 38M Z=0.02 model)]
+    eps_rad=0.10:  0/40 pass | SN2025kzr E_rad/(eps*E_cap) =  25.64x | []
+    eps_rad=0.30:  2/40 pass | SN2025kzr E_rad/(eps*E_cap) =   8.55x | ['SN2019bxq', 'SN2021foa']
+    eps_rad=0.50:  4/40 pass | SN2025kzr E_rad/(eps*E_cap) =   5.13x | ['SN2019bxq', 'SN2021foa', 'SN2006jc', 'SN2020tlf']
+    eps_rad=1.00:  6/40 pass | SN2025kzr E_rad/(eps*E_cap) =   2.56x | ['SN2018eru', 'SN2019bxq', 'SN2021foa', 'SN2006jc', 'SN2020tlf', 'SN2020pvb']
+  [R2b (Global H-poor outlier max, timing relaxed: H-rich 2.5e47; H-poor 1.8e47 Leung+21 20M Z=0.007)]
+    eps_rad=0.10:  0/40 pass | SN2025kzr E_rad/(eps*E_cap) =  11.11x | []
+    eps_rad=0.30:  3/40 pass | SN2025kzr E_rad/(eps*E_cap) =   3.70x | ['SN2019bxq', 'SN2021foa', 'SN2006jc']
+    eps_rad=0.50:  4/40 pass | SN2025kzr E_rad/(eps*E_cap) =   2.22x | ['SN2019bxq', 'SN2021foa', 'SN2006jc', 'SN2020tlf']
+    eps_rad=1.00:  7/40 pass | SN2025kzr E_rad/(eps*E_cap) =   1.11x | ['SN2018eru', 'SN2019bxq', 'SN2019uo', 'SN2021foa', 'SN2006jc', 'SN2020tlf', 'SN2020pvb']
+  [R3 (Unrestricted Wu+21 44M H-rich shell merger 7.2e47 @ 22d applied universally; ignores trapping/causality)]
+    eps_rad=0.10:  3/40 pass | SN2025kzr E_rad/(eps*E_cap) =   2.78x | ['SN2019bxq', 'SN2021foa', 'SN2006jc']
+    eps_rad=0.30:  7/40 pass | SN2025kzr E_rad/(eps*E_cap) =   0.93x | ['SN2019bxq', 'SN2019uo', 'SN2021foa', 'SN2006jc', 'SN2020tlf', 'SN2020pvb', 'SN2025kzr']
+    eps_rad=0.50: 11/40 pass | SN2025kzr E_rad/(eps*E_cap) =   0.56x | ['SN2018eru', 'SN2019bxq', 'SN2019cmy', 'SN2019uo', 'SN2013gc', 'SN2016aiy', 'SN2021foa', 'SN2006jc']...
+    eps_rad=1.00: 17/40 pass | SN2025kzr E_rad/(eps*E_cap) =   0.28x | ['SN2018eru', 'SN2018kag', 'SN2019bxq', 'SN2019cmy', 'SN2019iay', 'SN2019mom', 'SN2019uo', 'SN2020dfh']...
+  [R4 (Extreme Leung+21 45M H-rich shell merger 1.5e48 @ 1.8d applied universally; ignores trapping/causality)]
+    eps_rad=0.10:  4/40 pass | SN2025kzr E_rad/(eps*E_cap) =   1.33x | ['SN2019bxq', 'SN2021foa', 'SN2006jc', 'SN2020tlf']
+    eps_rad=0.30: 13/40 pass | SN2025kzr E_rad/(eps*E_cap) =   0.44x | ['SN2018eru', 'SN2019bxq', 'SN2019cmy', 'SN2019uo', 'SN2020dfh', 'SN2013gc', 'SN2016aiy', 'SN2021foa']...
+    eps_rad=0.50: 17/40 pass | SN2025kzr E_rad/(eps*E_cap) =   0.27x | ['SN2018eru', 'SN2018kag', 'SN2019bxq', 'SN2019cmy', 'SN2019iay', 'SN2019mom', 'SN2019uo', 'SN2020dfh']...
+    eps_rad=1.00: 25/40 pass | SN2025kzr E_rad/(eps*E_cap) =   0.13x | ['SN2018eru', 'SN2018kag', 'SN2019bxq', 'SN2019cmy', 'SN2019fmb', 'SN2019iay', 'SN2019mom', 'SN2019uo']...
+
+--- Coupled Tsuna+24 Detached Star + CO Accretion ODE Grids (800 integrations) ---
   RSG_BH    : 100/100 disk | L_prec=[1.68e+39, 7.20e+41] | t_d=[ 67.3, 522.3] | v_f=[ 128, 1210] km/s
   RSG_NS    : 100/100 disk | L_prec=[6.65e+37, 9.90e+40] | t_d=[ 69.2, 332.6] | v_f=[ 128,  320] km/s
   LBV_BH    : 100/100 disk | L_prec=[7.36e+39, 3.97e+41] | t_d=[ 16.4, 103.3] | v_f=[ 853, 1766] km/s
@@ -78,57 +198,60 @@ PILLAR B: EXACT COUPLED ODE MECHANISM INVERSION (40 AUDITED PRECURSORS)
   HeLow_NS  : 100/100 disk | L_prec=[1.17e+39, 2.45e+41] | t_d=[  7.9,  61.2] | v_f=[ 275, 1211] km/s
   HeHigh_BH : 100/100 disk | L_prec=[3.88e+40, 7.09e+41] | t_d=[  3.2,  28.2] | v_f=[1476, 5548] km/s
   HeHigh_NS :  90/100 disk | L_prec=[2.57e+39, 1.02e+41] | t_d=[  3.2,  21.4] | v_f=[1226, 1909] km/s
-[Self-Test 3] All 800 Tsuna+24 ODE integrations passed first-law energy conservation.
+[Self-Test 4] All 800 Tsuna+24 ODE integrations passed first-law energy conservation.
 
 --- Aggregate Mechanism Tallies (40 Audited Confirmed Precursors) ---
-  M1 Wave heating (eps<=0.30, causal + C-shell trap):  0/40 (even at eps=1.0:  3/40)
+  M1 Wave heating (eps<=0.30): R1 timing-consistent= 0/40 | R2a outlier-relaxed= 2/40 (see sensitivity matrix above)
   M1 Degenerate Si/O flash (Zha & Lin 2026):           1/40 (['SN2020tlf'])
   M2 Single-star partial eruption (eta<=2):            0/40 (eta_10M range: [4.2, 48.3])
-  M3 Exact Shock ODE (Inoue & Maeda 2026):            28/40 (H-rich 23/33, H-poor/trans 5/7)
-     -> Median trigger energy gap E_ej/E_wave_max:    17.3x (IQR [6.7x, 30.6x])
-  M4a Detached CO Accretion (Exact Tsuna+24 4D ODEs): 27/40 (NS-allowed: 15/40; BH-ONLY: 12/40)
+  M3 Coupled Shock ODE (Inoue & Maeda 2026):          28/40 (H-rich 23/33, H-poor/trans 5/7)
+     -> Median trigger gap E_ej/E_wave: R1=17.3x (IQR [6.7x, 30.6x]) | R2a(outlier-relaxed)=6.9x (IQR [2.7x, 9.7x])
+  M4a Detached CO Accretion (Tsuna+24 4D ODEs):       27/40 (NS-allowed: 15/40; BH-ONLY: 12/40)
      -> H-rich: RSG+NS=7/33, RSG+BH=22/33, LBV+NS=8/33, LBV+BH=13/33
   M4b Unstable RLOF / Inspiral (Tsuna+26):            17/40 (BH: 17, NS: 13)
   Combined Binary (M4a OR M4b):                       34/40
-  Unexplained by ANY model (M1-M4b):                  ['SN2019cmy', 'SN2020dcs', 'SN2020dfh', 'SN2020iq']
+  Unexplained by ANY model (M1-M4b under R1):         ['SN2019cmy', 'SN2020dcs', 'SN2020dfh', 'SN2020iq']
 
 --- Spotlight: Listed Sources (SN 2025kzr, SN 2023vbg) & Key Events ---
-  SN2019uo   (Ibn     ): M1w=False (def=   56.7x) | M1f=False | M3=True (gap=25.860013630630807) | M4a(NS/BH)=True/True [HeLow_NS(M=0.13,a=6.5R*,L=7.2e+40,t=25d,v=682)] | M4b=False (Mdot=0.011)
-  SN2021foa  (Ibn/IIn ): M1w=False (def=    2.4x) | M1f=False | M3=True (gap=2.5860013630630805) | M4a(NS/BH)=True/True [HeHigh_BH(M=0.36,a=30.0R*,L=1.3e+41,t=21d,v=1551)] | M4b=False (Mdot=0.027)
-  SN2006jc   (Ibn     ): M1w=False (def=   12.9x) | M1f=False | M3=True (gap=25.860013630630807) | M4a(NS/BH)=True/True [HeHigh_BH(M=0.08,a=10.8R*,L=1.2e+41,t=10d,v=2687)] | M4b=False (Mdot=0.030)
-  SN2020tlf  (II_flash): M1w=False (def=    3.3x) | M1f=True | M3=True (gap=1.0) | M4a(NS/BH)=True/True [RSG_NS(M=0.21,a=6.5R*,L=9.0e+39,t=119d,v=136)] | M4b=True (Mdot=0.002)
-  SN2023fyq  (Ibn     ): M1w=False (def= 1333.3x) | M1f=False | M3=False (gap=nan) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.044)
-  SN2023zkd  (IIn     ): M1w=False (def=  666.7x) | M1f=False | M3=False (gap=nan) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.069)
-  SN2023vbg  (IIn     ): M1w=False (def=  133.3x) | M1f=False | M3=False (gap=nan) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.044)
-  SN2022pda  (Ibn/IIn ): M1w=False (def=  130.8x) | M1f=False | M3=True (gap=115.64949675432325) | M4a(NS/BH)=False/True [HeLow_BH(M=1.00,a=6.5R*,L=1.1e+42,t=39d,v=2183)] | M4b=False (Mdot=0.435)
-  SN2025kzr  (Ibn     ): M1w=False (def=   66.7x) | M1f=False | M3=True (gap=25.860013630630807) | M4a(NS/BH)=True/True [HeLow_NS(M=0.22,a=3.0R*,L=1.3e+41,t=25d,v=1181)] | M4b=False (Mdot=0.018)
-  SN2026gzf  (Ic-bl   ): M1w=False (def= 4294.0x) | M1f=False | M3=False (gap=nan) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.023)
-  SN2022mop  (IIn     ): M1w=False (def=   28.3x) | M1f=False | M3=False (gap=nan) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.028)
-[Pillar B runtime: 12.6s]
+  SN2019uo   (Ibn     ): def_R1=   56.7x def_R2a=   5.7x | M3=True (gap_R1=25.9x, R2a=2.6x) | M4a(NS/BH)=True/True [HeLow_NS(M=0.13,a=6.5R*,L=7.2e+40,t=25d,v=682)] | M4b=False (Mdot=0.011)
+  SN2021foa  (Ibn/IIn ): def_R1=    2.4x def_R2a=   0.9x | M3=True (gap_R1=2.6x, R2a=1.0x) | M4a(NS/BH)=True/True [HeHigh_BH(M=0.36,a=30.0R*,L=1.3e+41,t=21d,v=1551)] | M4b=False (Mdot=0.027)
+  SN2006jc   (Ibn     ): def_R1=   12.9x def_R2a=   1.3x | M3=True (gap_R1=25.9x, R2a=2.6x) | M4a(NS/BH)=True/True [HeHigh_BH(M=0.08,a=10.8R*,L=1.2e+41,t=10d,v=2687)] | M4b=False (Mdot=0.030)
+  SN2020tlf  (II_flash): def_R1=    3.3x def_R2a=   1.3x | M3=True (gap_R1=1.0x, R2a=0.4x) | M4a(NS/BH)=True/True [RSG_NS(M=0.21,a=6.5R*,L=9.0e+39,t=119d,v=136)] | M4b=True (Mdot=0.002)
+  SN2023fyq  (Ibn     ): def_R1= 1333.3x def_R2a= 133.3x | M3=False (gap_R1=nanx, R2a=nanx) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.044)
+  SN2023zkd  (IIn     ): def_R1=  666.7x def_R2a= 266.7x | M3=False (gap_R1=nanx, R2a=nanx) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.069)
+  SN2023vbg  (IIn     ): def_R1=  133.3x def_R2a=  53.3x | M3=False (gap_R1=nanx, R2a=nanx) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.044)
+  SN2022pda  (Ibn/IIn ): def_R1=  130.8x def_R2a=  52.3x | M3=True (gap_R1=115.6x, R2a=46.3x) | M4a(NS/BH)=False/True [HeLow_BH(M=1.00,a=6.5R*,L=1.1e+42,t=39d,v=2183)] | M4b=False (Mdot=0.435)
+  SN2025kzr  (Ibn     ): def_R1=   66.7x def_R2a=   6.7x | M3=True (gap_R1=25.9x, R2a=2.6x) | M4a(NS/BH)=True/True [HeLow_NS(M=0.22,a=3.0R*,L=1.3e+41,t=25d,v=1181)] | M4b=False (Mdot=0.018)
+  SN2026gzf  (Ic-bl   ): def_R1= 4294.0x def_R2a= 429.4x | M3=False (gap_R1=nanx, R2a=nanx) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.023)
+  SN2022mop  (IIn     ): def_R1=   28.3x def_R2a=  11.3x | M3=False (gap_R1=nanx, R2a=nanx) | M4a(NS/BH)=False/False [NONE] | M4b=True (Mdot=0.028)
+[Pillar B runtime: 12.3s]
 
-==============================================================================
+====================================================================================
 PILLAR C: CHANNEL-RESOLVED VOLUMETRIC RATE & BPS CLOSURE (100,000 MC DRAWS)
-==============================================================================
+====================================================================================
 Extinction boost factor (W365 IIn, tauV=0.4 vs 0.0): 1.219x
-  IIn M<=-15 obs (BH-strict)    :  0.43% [ 0.31%,  0.58%] CCSNe |    298 [  209,   415] Gpc^-3 yr^-1
-  IIn M<=-15 int (tauV=0.4)     :  0.52% [ 0.37%,  0.70%] CCSNe |    363 [  255,   507] Gpc^-3 yr^-1
-  IIn M<=-14 obs (BH-dom)       :  1.15% [ 0.87%,  1.48%] CCSNe |    803 [  590,  1071] Gpc^-3 yr^-1
-  IIn M<=-14 int (tauV=0.4)     :  1.40% [ 1.06%,  1.80%] CCSNe |    979 [  719,  1306] Gpc^-3 yr^-1
-  IIn M<=-13 obs (total)        :  2.11% [ 1.66%,  2.64%] CCSNe |   1476 [ 1121,  1918] Gpc^-3 yr^-1
-  IIn M in [-14,-13] (NS-band)  :  0.95% [ 0.51%,  1.44%] CCSNe |    663 [  350,  1030] Gpc^-3 yr^-1
-  Ibn ATLAS100 raw (M<=-12.5)   :  0.22% [ 0.10%,  0.40%] CCSNe |    152 [   70,   284] Gpc^-3 yr^-1
+  IIn M<=-15 obs (H3, BH-strict)  :  0.45% [ 0.32%,  0.64%] CCSNe |    316 [  221,   463] Gpc^-3 yr^-1
+  IIn M<=-15 int (H3, tauV=0.4)   :  0.55% [ 0.39%,  0.79%] CCSNe |    385 [  269,   564] Gpc^-3 yr^-1
+  IIn M<=-14 obs (H3, BH-dom)     :  1.12% [ 0.84%,  1.47%] CCSNe |    781 [  568,  1061] Gpc^-3 yr^-1
+  IIn M<=-14 int (H3, tauV=0.4)   :  1.36% [ 1.02%,  1.79%] CCSNe |    952 [  693,  1294] Gpc^-3 yr^-1
+  IIn M<=-14 int (H2b, tauV=0.4)  :  1.26% [ 0.92%,  1.66%] CCSNe |    877 [  630,  1197] Gpc^-3 yr^-1
+  IIn M<=-13 obs (H3, total)      :  1.98% [ 1.51%,  2.56%] CCSNe |   1384 [ 1020,  1852] Gpc^-3 yr^-1
+  IIn M in [-14,-13] (NS-band)    :  0.85% [ 0.36%,  1.41%] CCSNe |    589 [  246,   999] Gpc^-3 yr^-1
+  Ibn ATLAS100 raw (M<=-12.5)     :  0.22% [ 0.10%,  0.40%] CCSNe |    152 [   71,   285] Gpc^-3 yr^-1
 
---- BPS Rate Ceilings vs Observed Volumetric Precursor Rates ---
-  RSG+BH (Tsuna+24/Shikauchi+23 MW) vs IIn M<=-15 int    | BPS=0.29% [0.13-0.65%] | Req f_trig=1.79 [0.75-4.22] | P(Obs>BPS)=74.0%
-  RSG+BH (Tsuna+24/Shikauchi+23 MW) vs IIn M<=-14 int    | BPS=0.29% [0.13-0.65%] | Req f_trig=4.82 [2.07-11.20] | P(Obs>BPS)=98.1%
-  RSG+BH (Renzo+19 top-down)        vs IIn M<=-15 int    | BPS=0.89% [0.67-1.17%] | Req f_trig=0.58 [0.38-0.88] | P(Obs>BPS)= 9.5%
-  RSG+BH (Renzo+19 top-down)        vs IIn M<=-14 int    | BPS=0.89% [0.67-1.17%] | Req f_trig=1.57 [1.07-2.29] | P(Obs>BPS)=87.8%
-  RSG+NS (Renzo+19)                 vs IIn [-14,-13]     | BPS=0.70% [0.21-1.47%] | Req f_trig=1.34 [0.50-4.67] | P(Obs>BPS)=61.5%
-  He+CO merger (Ko+25)              vs Ibn ATLAS100      | BPS=0.10% [0.07-0.14%] | Req f_trig=2.24 [1.01-4.48] | P(Obs>BPS)=84.3%
-  Close detached He+CO (Ko+25)      vs Ibn ATLAS100      | BPS=1.50% [1.10-1.97%] | Req f_trig=0.15 [0.07-0.28] | P(Obs>BPS)= 0.0%
-  Low-mass He+MS (Ko+25)            vs Ibn ATLAS100      | BPS=2.00% [1.32-2.68%] | Req f_trig=0.11 [0.05-0.22] | P(Obs>BPS)= 0.0%
-[Pillar C runtime: 0.09s]
+--- BPS Rate Ceilings vs Model-Conditioned Volumetric Precursor Rates ---
+  RSG+BH (Tsuna+24/Shikauchi+23 MW) vs IIn M<=-15 int     | BPS=0.29% [0.13-0.65%] | Req f_trig=1.93 [0.81-4.59] | P(Obs>BPS)=77.0%
+  RSG+BH (Tsuna+24/Shikauchi+23 MW) vs IIn M<=-14 int(H3) | BPS=0.29% [0.13-0.65%] | Req f_trig=4.69 [2.01-11.01] | P(Obs>BPS)=97.9%
+  RSG+BH (Tsuna+24/Shikauchi+23 MW) vs IIn M<=-14 int(2b) | BPS=0.29% [0.13-0.65%] | Req f_trig=4.30 [1.84-10.16] | P(Obs>BPS)=97.0%
+  RSG+BH (Renzo+19 top-down)        vs IIn M<=-15 int     | BPS=0.89% [0.67-1.17%] | Req f_trig=0.62 [0.41-0.97] | P(Obs>BPS)=14.5%
+  RSG+BH (Renzo+19 top-down)        vs IIn M<=-14 int(H3) | BPS=0.89% [0.67-1.17%] | Req f_trig=1.53 [1.03-2.26] | P(Obs>BPS)=86.1%
+  RSG+BH (Renzo+19 top-down)        vs IIn M<=-14 int(2b) | BPS=0.89% [0.67-1.17%] | Req f_trig=1.41 [0.94-2.09] | P(Obs>BPS)=80.1%
+  RSG+NS (Renzo+19)                 vs IIn [-14,-13]      | BPS=0.70% [0.20-1.47%] | Req f_trig=1.18 [0.36-4.27] | P(Obs>BPS)=55.8%
+  He+CO merger (Ko+25)              vs Ibn ATLAS100       | BPS=0.10% [0.07-0.14%] | Req f_trig=2.25 [1.00-4.48] | P(Obs>BPS)=84.2%
+  Close detached He+CO (Ko+25)      vs Ibn ATLAS100       | BPS=1.50% [1.10-1.96%] | Req f_trig=0.15 [0.07-0.29] | P(Obs>BPS)= 0.0%
+  Low-mass He+MS (Ko+25)            vs Ibn ATLAS100       | BPS=2.00% [1.31-2.69%] | Req f_trig=0.11 [0.05-0.22] | P(Obs>BPS)= 0.0%
+[Pillar C runtime: 0.11s]
 
-==============================================================================
-ALL VERIFICATION CHECKS PASSED! Total runtime: 76.4s
-==============================================================================
+====================================================================================
+ALL VERIFICATION CHECKS PASSED! Total runtime: 100.9s
+====================================================================================

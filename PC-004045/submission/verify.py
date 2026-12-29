@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for PC-004045:
+Self-contained verification script for PC-004045 (Revision 1):
   Intrinsic rates and mass-dependent selection of tidal disruption events in dwarf galaxies.
 
 Requirements: Python 3 stdlib + numpy + scipy ONLY. Zero network calls, zero external files.
 Embeds verbatim published catalog tables from:
   - Yao et al. (2023), ApJL 955, L6 (arXiv:2303.06523), Tables 2, 3, 4 (N=33 ZTF TDEs)
   - Hannah et al. (2024, 2025), ApJ (arXiv:2407.10911, 2412.19935), Table 1 (N=91 galaxies)
-  - Pfister et al. (2020), MNRAS 497, 2276 (arXiv:2003.08133), Table 1 (6 NSC+bulge pairs)
+  - Pfister et al. (2020), MNRAS 497, 2276 (arXiv:2003.08133), Table 1 (all N=44 numeric bulge+NSC components)
   - Desai, Hinkle & Shappee (Nov 2026) (arXiv:2611.21731), Tables 1 & 3 (N=21 ASAS-SN std TDEs)
-  - Grotova et al. (2025), A&A (arXiv:2504.08424), Tables 1, 3, 4 (N=31 eROSITA-DE TDEs)
+  - Grotova et al. (2025), A&A 697, A159 (arXiv:2504.08424), Tables 1, 3, 4 (N=31 eROSITA-DE TDEs)
   - Sazonov et al. (2021), MNRAS 508, 3820 (arXiv:2108.02449), Tables 1 & 3 (N=13 eROSITA-RU TDEs)
 
 Published analytical relations embedded verbatim:
@@ -19,7 +19,7 @@ Published analytical relations embedded verbatim:
   - Zou, Gallo, Seth et al. (Oct 2025) (arXiv:2510.05252): Chandra MBH occupation fraction f_occ(M_*)
   - Hannah et al. (2024) Table 2: Early/Late nucleated rho_5pc(M_gal) and gamma(M_gal)
   - Morrison & McCammon (1983), ApJ 270, 119, Table 2: ISM photoelectric cross-section sigma(E)
-  - Calzetti et al. (2000), ApJ 533, 682 (astro-ph/9911459): dust attenuation curve k(lambda)
+  - Calzetti et al. (2000), ApJ 533, 682 (astro-ph/9911459): dust attenuation curve k'(lambda)
 """
 
 import math
@@ -166,15 +166,54 @@ HANNAH_2025 = [
     ('[KK98] 096', 'Early', 7.07, True, -2.31, 1.1, 3.36, 5, -6.37, 0.22, -6.37, True),
 ]
 
-# Pfister et al. (2020) arXiv:2003.08133 Table 1 (6 resolved NSC+bulge galaxies):
-# (name, logM_BH, log_rho_inf_bulge, log_Gamma_bulge, log_rho_inf_nsc, log_Gamma_nsc)
-PFISTER_2020 = [
-    ('Milky Way', 6.6, 1.29, -6.84, 5.98, -4.04),
-    ('Circinus', 6.25, 3.43, -5.5, 4.6, -4.74),
-    ('M32', 6.4, 3.4, -5.45, 6.46, -4.16),
-    ('NGC 205', 4.4, 1.67, -8.45, 6.36, -4.78),
-    ('NGC 5102', 5.94, 3.33, -5.86, 5.67, -4.1),
-    ('NGC 5206', 5.67, 2.62, -6.55, 5.15, -4.86),
+# Pfister et al. (2020) arXiv:2003.08133 Table 1 (all N=44 numeric bulge & NSC components;
+# excludes the 9 massive bulges with M_BH >= 10^8 M_sun marked xmark in Table 1):
+# (name, component, logM_BH, log_rho_inf, log_Gamma)
+PFISTER_2020_TABLE1 = [
+    ('Milky Way', 'bulge', 6.6, 1.29, -6.84),
+    ('Milky Way', 'NSC', 6.6, 5.98, -4.04),
+    ('Circinus', 'bulge', 6.25, 3.43, -5.5),
+    ('Circinus', 'NSC', 6.25, 4.6, -4.74),
+    ('M32', 'bulge', 6.4, 3.4, -5.45),
+    ('M32', 'NSC', 6.4, 6.46, -4.16),
+    ('NGC 205', 'bulge', 4.4, 1.67, -8.45),
+    ('NGC 205', 'NSC', 4.4, 6.36, -4.78),
+    ('NGC 5102', 'bulge', 5.94, 3.33, -5.86),
+    ('NGC 5102', 'NSC', 5.94, 5.67, -4.21),
+    ('NGC 5102', 'NSC', 5.94, 5.34, -4.76),
+    ('NGC 5206', 'bulge', 5.67, 2.62, -6.55),
+    ('NGC 5206', 'NSC', 5.67, 4.16, -5.66),
+    ('NGC 5206', 'NSC', 5.67, 5.15, -4.94),
+    ('ESO 558-G009', 'bulge', 7.26, 2.53, -5.52),
+    ('IC 2560', 'bulge', 6.49, 0.4, -7.61),
+    ('J0437+2456', 'bulge', 6.51, 3.04, -5.6),
+    ('Mrk 1029', 'bulge', 6.33, 2.65, -6.04),
+    ('NGC 0253', 'bulge', 7.0, 2.68, -5.71),
+    ('NGC 1068', 'bulge', 6.75, 1.51, -6.76),
+    ('NGC 1320', 'bulge', 6.78, 4.65, -4.55),
+    ('NGC 2273', 'bulge', 6.97, 3.56, -5.07),
+    ('NGC 2960', 'bulge', 7.06, 3.84, -4.87),
+    ('NGC 3031', 'bulge', 7.83, 3.79, -4.87),
+    ('NGC 3079', 'bulge', 6.38, 0.85, -7.95),
+    ('NGC 3227', 'bulge', 7.88, 1.94, -5.93),
+    ('NGC 3368', 'bulge', 6.89, 2.45, -5.78),
+    ('NGC 3393', 'bulge', 7.49, 2.34, -5.52),
+    ('NGC 3627', 'bulge', 6.95, 4.05, -4.97),
+    ('NGC 4151', 'bulge', 7.68, 3.43, -4.95),
+    ('NGC 4258', 'bulge', 7.6, 2.97, -5.48),
+    ('NGC 4303', 'bulge', 6.58, 2.82, -5.73),
+    ('NGC 4388', 'bulge', 6.9, -0.07, -7.73),
+    ('NGC 4501', 'bulge', 7.13, 2.59, -5.65),
+    ('NGC 4736', 'bulge', 6.78, 2.66, -5.75),
+    ('NGC 4826', 'bulge', 6.07, 1.25, -7.52),
+    ('NGC 4945', 'bulge', 6.15, 4.4, -5.09),
+    ('NGC 5495', 'bulge', 7.04, 2.98, -5.43),
+    ('NGC 5765', 'bulge', 7.72, 1.84, -5.79),
+    ('NGC 6264', 'bulge', 7.51, 1.06, -6.38),
+    ('NGC 6323', 'bulge', 7.02, 2.42, -5.8),
+    ('NGC 7582', 'bulge', 7.67, 3.37, -4.99),
+    ('UGC 3789', 'bulge', 7.06, 4.2, -4.64),
+    ('UGC 6093', 'bulge', 7.41, 1.59, -6.09),
 ]
 
 # Desai, Hinkle & Shappee (Nov 2026) arXiv:2611.21731 Standard Sample (N=21):
@@ -272,7 +311,6 @@ SIG_SB = 5.670374419e-5    # erg cm^-2 s^-1 K^-4
 MPC_CM = 3.08567758149e24  # cm Mpc^-1
 NU_G = C_L / 4770e-8       # g-band effective frequency (Hz)
 NU_R = C_L / 6231e-8       # r-band effective frequency (Hz)
-# AB magnitude -> log10(nu_g * L_nu_g [erg/s]) zero-point at 10 pc:
 LOG_LG_ZP = math.log10(NU_G * 4.0 * math.pi * (10.0 * 3.08567758149e18)**2 * 10.0**(-19.44))
 
 Z_GRID = np.linspace(0.0, 2.0, 2001)
@@ -280,7 +318,7 @@ D_C_GRID = (299792.458 / 70.0) * np.concatenate(
     [[0.0], integrate.cumulative_trapezoid(1.0 / np.sqrt(0.3 * (1.0 + Z_GRID)**3 + 0.7), Z_GRID)]
 )
 D_L_GRID = D_C_GRID * (1.0 + Z_GRID)
-V_C_GRID = (4.0 * math.pi / 3.0) * (D_C_GRID**3)  # comoving volume (Mpc^3)
+V_C_GRID = (4.0 * math.pi / 3.0) * (D_C_GRID**3)
 
 # =============================================================================
 # PUBLISHED SCALING RELATIONS (VERBATIM)
@@ -343,7 +381,6 @@ E_GFIT = np.geomspace(0.3, 2.0, 90)
 SIG_X = sigma_mm83(E_X)
 SIG_G = sigma_mm83(E_GFIT)
 
-# Precomputed grids for fast cosmological X-ray K-correction (0.2(1+z)-2.3(1+z) keV)
 Z_XK = np.geomspace(1e-3, 1.2, 45)
 DL_XK = np.interp(Z_XK, Z_GRID, D_L_GRID) * MPC_CM
 E_REST_XK = E_X[None, :] * (1.0 + Z_XK[:, None])
@@ -387,9 +424,7 @@ def xray_disk_props(lmb, NH_cm2, f_col=2.0, edd_frac=0.5, single_bb=False):
     return kT_in, fx_unabs, fx_abs, gamma_eff
 
 def xray_kcorr_veff_single(lmb, NH_gal, NH_host, F_lim=2e-13, f_col=2.0, edd_frac=0.5, single_bb=False):
-    """Cosmologically K-corrected 0.2-2.3 keV effective volume and median-z Gamma_eff.
-    Applies Galactic absorption NH_gal at E_obs and host absorption NH_host at E_rest = E_obs*(1+z).
-    """
+    """Cosmologically K-corrected 0.2-2.3 keV effective volume and median-z Gamma_eff."""
     kT_in = 0.050 * f_col * (10.0**(-0.25 * (lmb - 6.0))) * (edd_frac**0.25)
     Lbol = edd_frac * 1.26e38 * (10.0**lmb)
     if single_bb:
@@ -405,7 +440,6 @@ def xray_kcorr_veff_single(lmb, NH_gal, NH_host, F_lim=2e-13, f_col=2.0, edd_fra
     fx_z = np.trapezoid(E_REST_XK * dNr * tx, E_REST_XK, axis=1) / bol
     flux_z = Lbol * fx_z / (4.0 * math.pi * DL_XK**2)
     if flux_z[0] <= F_lim:
-        # Check analytical Euclidean depth below z=1e-3
         z0 = math.sqrt(max(flux_z[0] / F_lim, 0.0)) * Z_XK[0]
         ve = float(np.interp(z0, Z_GRID, V_C_GRID)) / (1.0 + z0)
         iz = 0
@@ -446,27 +480,104 @@ def run_pillar1():
     s2 = np.sum(resid**2) / dof
     se = np.sqrt(np.diag(s2 * np.linalg.inv(X.T @ X)))
     r2 = 1.0 - np.sum(resid**2) / np.sum((y - y.mean())**2)
-    rms_raw = np.std(y)
-    rms_res = np.sqrt(np.mean(resid**2))
+    rms_raw = float(np.std(y))
+    rms_res = float(np.sqrt(np.mean(resid**2)))
 
     h_nobw = [g for g in h_low if not g[11]]
     yn = np.array([g[8] for g in h_nobw])
-    Xn = np.column_stack([np.ones(len(yn)), [g[5] for g in h_nobw], [-g[4] for g in h_nobw], [g[6] - 6.0 for g in h_nobw]])
+    rhon = np.array([g[5] for g in h_nobw])
+    pn = np.array([-g[4] for g in h_nobw])
+    mb6n = np.array([g[6] - 6.0 for g in h_nobw])
+    Xn = np.column_stack([np.ones(len(yn)), rhon, pn, mb6n])
     bn, _, _, _ = np.linalg.lstsq(Xn, yn, rcond=None)
     rn = yn - Xn @ bn
+    sen = np.sqrt(np.diag((np.sum(rn**2) / (len(yn) - 4)) * np.linalg.inv(Xn.T @ Xn)))
     r2_nobw = 1.0 - np.sum(rn**2) / np.sum((yn - yn.mean())**2)
-    rms_nobw = np.sqrt(np.mean(rn**2))
+    rms_nobw = float(np.sqrt(np.mean(rn**2)))
 
-    print(f"Hannah 2025 multivariate OLS (logM_BH<7, N={len(y)}):")
+    print(f"Hannah 2025 multivariate OLS (logM_BH<7, N={len(y)}, median -gamma={np.median(ngam):.2f}):")
     print(f"  logNdot = ({beta[0]:.2f}+/-{se[0]:.2f}) + ({beta[1]:.2f}+/-{se[1]:.2f})*log(rho_5pc) "
           f"+ ({beta[2]:.2f}+/-{se[2]:.2f})*(-gamma) + ({beta[3]:+.2f}+/-{se[3]:.2f})*log(M_BH/1e6)")
-    print(f"  R^2 = {r2:.3f}, RMS = {rms_raw:.3f} -> {rms_res:.3f} dex | Non-BW (N={len(yn)}): R^2 = {r2_nobw:.3f}, RMS = {rms_nobw:.3f} dex")
+    print(f"  R^2 = {r2:.3f}, RMS = {rms_raw:.3f} -> {rms_res:.3f} dex")
+    print(f"Hannah 2025 Non-BW pure power-law subset (N={len(yn)}, mean p={pn.mean():.2f}, range [{pn.min():.2f}, {pn.max():.2f}]):")
+    print(f"  logNdot = ({bn[0]:.2f}+/-{sen[0]:.2f}) + ({bn[1]:.2f}+/-{sen[1]:.2f})*log(rho_5pc) "
+          f"+ ({bn[2]:.2f}+/-{sen[2]:.2f})*(-gamma) + ({bn[3]:+.2f}+/-{sen[3]:.2f})*log(M_BH/1e6)")
+    print(f"  R^2 = {r2_nobw:.3f}, RMS = {rms_nobw:.3f} dex")
+
+    # 1.1b Correct two-variable critical-radius scaling & Pfister+20 full Table 1 audit (Reviewer Request 2)
+    print("\nTwo-Variable Critical-Radius Loss-Cone Scaling & Pfister (2020) Audit:")
+    # Verify algebraic mismatch of naive 1-var substitution into Gamma ~ rho_inf^0.65:
+    for p_chk in [1.5, 2.0]:
+        pf_r5 = 0.65 * 3.0 / (3.0 - p_chk)
+        pf_m = -0.65 * p_chk / (3.0 - p_chk)
+        an_ri = 7.0 * (3.0 - p_chk) / (6.0 * (4.0 - p_chk))
+        an_mi = (9.0 - 4.0 * p_chk) / (2.0 * (4.0 - p_chk))
+        an_r5 = 7.0 / (2.0 * (4.0 - p_chk))
+        an_m5 = (27.0 - 19.0 * p_chk) / (6.0 * (4.0 - p_chk))
+        assert abs(an_r5 - an_ri * 3.0 / (3.0 - p_chk)) < 1e-12
+        assert abs(an_m5 - (an_mi - an_ri * p_chk / (3.0 - p_chk))) < 1e-12
+        print(f"  p={p_chk:.2f}: Naive Pfister 1-var -> rho5^{pf_r5:+.2f} M^{pf_m:+.2f} | "
+              f"Analytic 2-var r_crit -> rho_inf^{an_ri:+.2f} M^{an_mi:+.2f} <=> rho5^{an_r5:+.2f} M^{an_m5:+.2f}")
+    p_bw_chk = 1.75
+    an_r5_bw = 7.0 / (2.0 * (4.0 - p_bw_chk))
+    an_m5_bw = (27.0 - 19.0 * p_bw_chk) / (6.0 * (4.0 - p_bw_chk))
+    p_nb_mean = float(pn.mean())
+    an_ri_nb = 7.0 * (3.0 - p_nb_mean) / (6.0 * (4.0 - p_nb_mean))
+    an_mi_nb = (9.0 - 4.0 * p_nb_mean) / (2.0 * (4.0 - p_nb_mean))
+    an_r5_nb = 7.0 / (2.0 * (4.0 - p_nb_mean))
+    an_m5_nb = (27.0 - 19.0 * p_nb_mean) / (6.0 * (4.0 - p_nb_mean))
+    print(f"  p=1.75 (BW cusp): Analytic 2-var -> rho5^{an_r5_bw:+.2f} M^{an_m5_bw:+.2f}")
+    print(f"  p={p_nb_mean:.2f} (Non-BW mean): Analytic 2-var -> rho_inf^{an_ri_nb:+.2f} M^{an_mi_nb:+.2f} <=> rho5^{an_r5_nb:+.2f} M^{an_m5_nb:+.2f}")
+
+    # Direct exact power-law rho_inf evaluation on Hannah+25 Non-BW (N=8)
+    lrho_inf_nb = []
+    for g in h_nobw:
+        p_i = -g[4]
+        rho5 = 10.0**g[5]
+        mbh = 10.0**g[6]
+        r_inf = ((3.0 - p_i) * mbh / (4.0 * math.pi * rho5 * (5.0**p_i)))**(1.0 / (3.0 - p_i))
+        lrho_inf_nb.append(math.log10(rho5 * (r_inf / 5.0)**(-p_i)))
+    lrho_inf_nb = np.array(lrho_inf_nb)
+    Xnb2 = np.column_stack([np.ones(len(yn)), lrho_inf_nb, mb6n])
+    bnb2, _, _, _ = np.linalg.lstsq(Xnb2, yn, rcond=None)
+    rnb2 = yn - Xnb2 @ bnb2
+    senb2 = np.sqrt(np.diag((np.sum(rnb2**2) / (len(yn) - 3)) * np.linalg.inv(Xnb2.T @ Xnb2)))
+    rms_nb2 = float(np.sqrt(np.mean(rnb2**2)))
+    print(f"  Hannah Non-BW (N=8) direct (rho_inf, M_BH) OLS: int={bnb2[0]:+.2f}+/-{senb2[0]:.2f}, "
+          f"b_rhoinf={bnb2[1]:+.2f}+/-{senb2[1]:.2f}, b_M6={bnb2[2]:+.2f}+/-{senb2[2]:.2f}, RMS={rms_nb2:.3f} dex")
+
+    # Pfister+20 FULL Table 1 (N=44 components): 1-var vs 2-var OLS
+    lri_p = np.array([r[3] for r in PFISTER_2020_TABLE1])
+    lmb_p = np.array([r[2] - 6.0 for r in PFISTER_2020_TABLE1])
+    lg_p = np.array([r[4] for r in PFISTER_2020_TABLE1])
+    rp1 = stats.linregress(lri_p, lg_p)
+    rms_p1 = float(np.sqrt(np.mean((lg_p - (rp1.intercept + rp1.slope * lri_p))**2)))
+    Xp2 = np.column_stack([np.ones(len(lg_p)), lri_p, lmb_p])
+    bp2, _, _, _ = np.linalg.lstsq(Xp2, lg_p, rcond=None)
+    rp2 = lg_p - Xp2 @ bp2
+    sep2 = np.sqrt(np.diag((np.sum(rp2**2) / (len(lg_p) - 3)) * np.linalg.inv(Xp2.T @ Xp2)))
+    r2_p2 = 1.0 - np.sum(rp2**2) / np.sum((lg_p - lg_p.mean())**2)
+    rms_p2 = float(np.sqrt(np.mean(rp2**2)))
+    print(f"  Pfister 2020 Table 1 (N={len(lg_p)}) 1-var OLS: ({rp1.intercept:+.2f}+/-{rp1.intercept_stderr:.2f}) + "
+          f"({rp1.slope:.2f}+/-{rp1.stderr:.2f})*log(rho_inf), RMS={rms_p1:.3f} dex")
+    print(f"  Pfister 2020 Table 1 (N={len(lg_p)}) 2-var OLS: ({bp2[0]:+.2f}+/-{sep2[0]:.2f}) + "
+          f"({bp2[1]:.2f}+/-{sep2[1]:.2f})*log(rho_inf) + ({bp2[2]:+.2f}+/-{sep2[2]:.2f})*log(M6), "
+          f"R^2={r2_p2:.3f}, RMS={rms_p2:.3f} dex ({rms_p1/rms_p2:.2f}x RMS drop)")
+
+    # 6 resolved NSC/bulge pairs from Pfister+20 Table 1 (summing double NSCs in NGC 5102 & NGC 5206)
+    pair_names = ['Milky Way', 'Circinus', 'M32', 'NGC 205', 'NGC 5102', 'NGC 5206']
+    boosts = []
+    for nm in pair_names:
+        g_bul = sum(10.0**r[4] for r in PFISTER_2020_TABLE1 if r[0] == nm and r[1] == 'bulge')
+        g_nsc = sum(10.0**r[4] for r in PFISTER_2020_TABLE1 if r[0] == nm and r[1] == 'NSC')
+        boosts.append(g_nsc / g_bul)
+    print(f"Pfister 2020 resolved NSC/bulge boost (N=6): min={min(boosts):.1f}x (Circinus), max={max(boosts):.0f}x (NGC 205), median={np.median(boosts):.0f}x")
 
     dwarfs = [g for g in HANNAH_2025 if g[2] < 9.5 and g[8] is not None]
     n_nuc = sum(1 for g in dwarfs if g[3] is True)
     n_extrap = sum(1 for g in dwarfs if g[7] == 5)
     r_dw_mg = stats.linregress([g[2] for g in dwarfs], [g[8] for g in dwarfs])
-    print(f"Hannah 2025 dwarfs (logM_gal<9.5, N={len(dwarfs)}): {n_nuc}/{len(dwarfs)} ({100*n_nuc/len(dwarfs):.0f}%) nucleated, "
+    print(f"\nHannah 2025 dwarfs (logM_gal<9.5, N={len(dwarfs)}): {n_nuc}/{len(dwarfs)} ({100*n_nuc/len(dwarfs):.0f}%) nucleated, "
           f"{n_extrap}/{len(dwarfs)} ({100*n_extrap/len(dwarfs):.0f}%) extrapolated M_BH; Ndot ~ M_gal^({r_dw_mg.slope:+.2f}+/-{r_dw_mg.stderr:.2f})")
 
     b56 = [g for g in HANNAH_2025 if g[8] is not None and 5.0 <= g[6] < 6.0]
@@ -494,10 +605,6 @@ def run_pillar1():
     print(f"  Drop NGC 4592 & NGC 4605: [5,6) log(AM) {am56:.2f} -> {am56_no2:.2f} ({drop_2out:.1f}x drop)")
     print(f"  Rate-error correlation [4.5,6.9) (N={len(b_low_iv)}): Pearson r={r_rate_err:+.2f}; IV-weighted mean={iv_mean:.2f} vs log(AM)={am_low:.2f} (bias {iv_bias:+.2f} dex)")
 
-    boosts = [10.0**(p[5] - p[3]) for p in PFISTER_2020]
-    print(f"Pfister 2020 resolved NSC/bulge boost (N=6): min={min(boosts):.1f}x (Circinus), max={max(boosts):.0f}x (NGC 205), median={np.median(boosts):.0f}x")
-
-    # Direct quantitative proof that Hannah (2025) EHS/raw tracks 2 r_g (not 4 r_g)
     lmb_chk = np.array([7.0, 7.2, 7.4, 7.6, 7.8, 8.0])
     g4 = kroupa_hills_suppression(lmb_chk, r_cap_rg=4.0)
     g2 = kroupa_hills_suppression(lmb_chk, r_cap_rg=2.0)
@@ -510,7 +617,6 @@ def run_pillar1():
     for lm, v4, v2 in zip(lmb_chk, g4, g2):
         print(f"  logM_BH={lm:.1f}: g_EH(4rg)={v4:.4f} | g_EH(2rg)={v2:.4f}")
 
-    # Newsome+2025 HST/STIS nuclear density benchmark for ASASSN-14li vs Hannah+24 quiescent scaling
     rho_14li_30pc = 5900.0
     rho_h24_quiesc_5pc = 10.0**(2.86 + 0.96 * (9.20 - 9.0))
     rate_boost_14li = (rho_14li_30pc / rho_h24_quiesc_5pc)**beta[1]
@@ -528,6 +634,10 @@ def run_pillar1():
     assert abs(r2 - 0.853) < 0.005
     assert abs(r2_nobw - 0.995) < 0.005
     assert abs(beta[1] - 1.30) < 0.02 and abs(beta[2] - 0.95) < 0.02 and abs(beta[3] + 0.29) < 0.02
+    assert abs(bn[1] - 1.30) < 0.02 and abs(bn[3] + 0.13) < 0.02
+    assert abs(bp2[1] - 0.67) < 0.02 and abs(bp2[2] - 0.63) < 0.02 and rms_p2 < 0.22 and rms_p1 > 0.48
+    assert abs(bnb2[1] - 0.78) < 0.02 and abs(bnb2[2] - 0.46) < 0.02 and rms_nb2 < 0.10
+    assert abs(min(boosts) - 5.8) < 0.2 and abs(max(boosts) - 4677) < 20
     assert n_nuc == 26 and len(dwarfs) == 26 and n_extrap == 22
     assert abs(am_gm_ratio - 23.7) < 0.5 and abs(drop_2out - 37.4) < 1.0
     assert r_rate_err > 0.30 and iv_bias < -1.1
@@ -595,7 +705,6 @@ def run_pillar2():
     em_d = np.full(len(mb_d), 0.40)
     lg_d = np.array([-0.4 * d[3] + LOG_LG_ZP for d in DESAI_2026])
 
-    # Deduplicated subsets (removing 5 overlapping events: 2019azh, 2019dsg, 2019qiz, 2020neh, 2020vwl)
     des_16 = [d for d in DESAI_2026 if d[0] not in yao_names]
     mb_d16 = np.array([d[5] for d in des_16])
     em_d16 = np.full(len(mb_d16), 0.40)
@@ -630,7 +739,7 @@ def run_pillar2():
     j49_ztf = fit_cond_malmquist_mle_multi([(mb_y, em_y, lg_y, Vz_lg), (mb_d16, em_d16, lg_d16, Va_lg)], lg_grid)
     j49_asa = fit_cond_malmquist_mle_multi([(mb_y28_no, em_y28_no, lg_y28_no, Vz_lg), (mb_d, em_d, lg_d, Va_lg)], lg_grid)
 
-    print("Malmquist-Debiased Optical L_g(M_BH) MLE Results (5 overlapping events deduplicated!):")
+    print("Malmquist-Debiased Optical L_g(M_BH) MLE Results (5 overlapping events deduplicated):")
     print(f"  ZTF Cond MLE (N=33):                   L0={z_all[0]:.2f}+/-{z_all[1]:.2f}, alpha_L={z_all[2]:+.3f}+/-{z_all[3]:.3f}, sig_L={z_all[4]:.3f}+/-{z_all[5]:.3f} (Malmquist +{3.454*z_all[4]**2:.2f} dex)")
     print(f"  ZTF Cond MLE (<7.5, N=28):             L0={z_28[0]:.2f}+/-{z_28[1]:.2f}, alpha_L={z_28[2]:+.3f}+/-{z_28[3]:.3f}, sig_L={z_28[4]:.3f}+/-{z_28[5]:.3f}")
     print(f"  ASAS-SN Cond MLE (N=21):               L0={a_all[0]:.2f}+/-{a_all[1]:.2f}, alpha_L={a_all[2]:+.3f}+/-{a_all[3]:.3f}, sig_L={a_all[4]:.3f}+/-{a_all[5]:.3f} (Malmquist +{3.454*a_all[4]**2:.2f} dex)")
@@ -750,7 +859,6 @@ def run_pillar3_bias_and_sensitivity(mle_49):
         vstr = f"  [V6.5={v65:.2e}]" if v65 is not None else ""
         print(f"  {nm:50s} " + " ".join(f"{v:7.4f}" if v < 10 else f"{v:7.2f}" for v in arr) + vstr)
 
-    # Quantify cosmological X-ray K-correction effect directly at 10^5 vs 10^6.5 M_sun
     _, _, fxa_5, _ = xray_disk_props(5.0, 3e20)
     _, _, fxa_65, _ = xray_disk_props(6.5, 3e20)
     z0_5 = float(np.interp(math.sqrt(0.5*1.26e38*1e5*fxa_5/(4*math.pi*2e-13))/MPC_CM, D_L_GRID, Z_GRID))
@@ -760,11 +868,8 @@ def run_pillar3_bias_and_sensitivity(mle_49):
     _, vk_5, _ = xray_kcorr_veff_single(5.0, 3e20, 0.0)
     _, vk_65, _ = xray_kcorr_veff_single(6.5, 3e20, 0.0)
     kcorr_boost_1e5 = (vk_5 / vk_65) / (v0_5 / v0_65)
-    print(f"X-ray K-correction impact: V_k/V_0 = {vk_5/v0_5:.3f} at 10^5 vs {vk_65/v0_65:.3f} at 10^6.5 => raises B_RU(10^5) by {kcorr_boost_1e5:.2f}x!")
+    print(f"X-ray K-correction impact: V_k/V_0 = {vk_5/v0_5:.3f} at 10^5 vs {vk_65/v0_65:.3f} at 10^6.5 => raises B_RU(10^5) by {kcorr_boost_1e5:.2f}x")
 
-    # =========================================================================
-    # SECTION 3B: EXPLICIT CADENCE + OPTICAL DUST + X-RAY OBSCURATION MATRIX
-    # =========================================================================
     print("\n" + "=" * 80)
     print("SECTION 3B: EXPLICIT FINITE-CADENCE & DUST/PHOTOELECTRIC OBSCURATION SENSITIVITY")
     print("=" * 80)
@@ -831,7 +936,6 @@ def run_pillar3_bias_and_sensitivity(mle_49):
     print(f"  {'  -> predicted P2 (rising) fraction':36s}: " + " ".join(f"{100*x:5.1f}%" for x in e4_p2))
     print(f"  {'eRASS1-4 (182.5d/4h eroday, R_X>10)':36s}: " + " ".join(f"{x:6.3f}" for x in e10_rel))
 
-    # 2) Optical Dust Attenuation A_V(M_*) + Calzetti g-r<0 + Two-Pop Morphology-Dust Coupling
     k_g = calzetti_k(0.477); k_r = calzetti_k(0.6231); R_V = 4.05
     T_med = 19953.0
     b_g = (2.0 * H_P * NU_G**3 / C_L**2) / math.expm1(H_P * NU_G / (K_B * T_med))
@@ -853,7 +957,6 @@ def run_pillar3_bias_and_sensitivity(mle_49):
         vf_dim, _ = dust_veff_factor(avm, 0.45, False)
         print(f"  Late SF host logM*={m_star:4.1f} (<A_V>={avm:.2f} mag): V_fac(dim)={vf_dim:.3f} | V_fac(dim+g-r<0)={vf_gr:.3f} | f_MIR_rej(g-r>0)={100*f_rej:4.1f}%")
 
-    # Compute Two-Population dust survival factor vs M_BH (shows non-monotonic dip at 10^5.5 M_sun!)
     lmg_d = np.linspace(7.0, 11.8, 121); lmb_d = np.array(masses)
     _, phi_ed, phi_ld = gsmf_baldry2012(lmg_d)
     fo_d = f_occ_zou2025(lmg_d)
@@ -873,7 +976,6 @@ def run_pillar3_bias_and_sensitivity(mle_49):
     print(f"  2-Pop morphology-coupled dust V_fac : " + " ".join(f"{x:6.3f}" for x in df_mb))
     print(f"  2-Pop dust relative bias (/10^6.5)  : " + " ".join(f"{x:6.3f}" for x in df_mb_rel))
 
-    # Assertions for Section 3A & 3B
     b_ztf = res["ZTF baseline (aL=0.42 MLE, T=const, at=0.16)"]
     b_wien = res["ZTF + disk Wien shift (aL=0.60, T~M^-0.25)"]
     b_rub = res["Rubin/LSST (m<24.0, aL=0.42, at=0.16)"]
@@ -887,11 +989,11 @@ def run_pillar3_bias_and_sensitivity(mle_49):
     assert b_rub[2] / b_ztf[2] > 2.2
     assert abs(kcorr_boost_1e5 - 1.48) < 0.05
     assert 0.050 < b_ru16[2] < 0.062 and 0.014 < b_ru50[2] < 0.020
-    assert b_ru22[2] > 1.0 and b_ru22[7] < 0.05  # Complete soft X-ray mass-bias inversion at N_H=1e22!
+    assert b_ru22[2] > 1.0 and b_ru22[7] < 0.05
     assert b_de3[2] == 0.0 and b_de1[4] == 0.0
     assert cad_res["Rubin WFD 1-band g   (10d,  N>=3)"][0] < 0.025
     assert 0.74 < e4_p2[4] < 0.85 and e4_p2[6] > 0.95
-    assert df_mb_rel[3] < df_mb_rel[0] and df_mb_rel[3] < df_mb_rel[7]  # Non-monotonic dip at 10^5.5!
+    assert df_mb_rel[3] < df_mb_rel[0] and df_mb_rel[3] < df_mb_rel[7]
 
 # =============================================================================
 # SECTION 4: PILLAR 3B — YAO 1/Vmax AUDIT, ESTIMATOR OFFSETS & 89-HOST CENSUS
@@ -934,7 +1036,7 @@ def run_pillar3_audit():
     dbl_width = math.sqrt(2.0) * rms_err
     var_ratio = (dbl_width / 0.30)**2
     print(f"Yao 2023 reproduction: R_tot={R_tot_yao:.2e} Mpc^-3 yr^-1 (pub 3.1e-7), raw peak={raw_peak:.2f} (pub 6.6)")
-    print(f"  Top-2 leverage: {YAO_2023[idx_sort[0]][0]} ({100*top1_f:.1f}%) + {YAO_2023[idx_sort[1]][0]} ({100*top2_f:.1f}%) = {100*(top1_f+top2_f):.1f}% of total rate!")
+    print(f"  Top-2 leverage: {YAO_2023[idx_sort[0]][0]} ({100*top1_f:.1f}%) + {YAO_2023[idx_sort[1]][0]} ({100*top2_f:.1f}%) = {100*(top1_f+top2_f):.1f}% of total rate")
     print(f"  KDE slope [5.3,7.3]: full={sl_full:+.3f} (pub -0.25) -> drop AT2020wey: {sl_nowey:+.3f}")
     print(f"  KDE slope [5.3,6.3]: full={sl_full_lo:+.3f} -> drop AT2020wey: {sl_nowey_lo:+.3f}")
     print(f"  Double-Gaussian smoothing: RMS err={rms_err:.3f} dex => sqrt(2)*RMS={dbl_width:.3f} dex ({var_ratio:.2f}x larger variance than 0.30 dex)")
@@ -973,7 +1075,6 @@ def run_pillar3_audit():
     print(f"  Offsets from Greene20 (Early / All / Late): ZTF M-sig = ({off_z_e:+.2f} / {off_z_a:+.2f} / {off_z_l:+.2f}) dex | "
           f"ASAS-SN = ({off_a_e:+.2f} / {off_a_a:+.2f} / {off_a_l:+.2f}) dex")
 
-    # Unique 89-host census: report BOTH surviving photometric mass (Desai text: 2023clx M_*=10^8.8) and Bagpipes formed mass!
     yao_names = {t[0].replace("AT", "") for t in YAO_2023}
     mg_d_uniq_formed, mg_d_uniq_surv = [], []
     n_overlap = 0
@@ -984,7 +1085,6 @@ def run_pillar3_audit():
         if d[7] is not None:
             mf = math.log10(10.0**d[7] + (10.0**d[8] if d[8] is not None else 0.0))
             mg_d_uniq_formed.append(mf)
-            # Desai et al. (2026) Sec. 4 text explicitly states surviving M_* = 10^8.8 M_sun for TDE 2023clx
             mg_d_uniq_surv.append(8.80 if d[0] == "2023clx" else mf)
     mg_g_all = np.array([g[5] for g in GROTOVA_2025 if g[5] is not None])
     mg_g_spec = np.array([g[5] for g in GROTOVA_2025 if g[5] is not None and g[2] == "spec"])
@@ -999,7 +1099,6 @@ def run_pillar3_audit():
     p_mw_ru = stats.mannwhitneyu(mg_y, mg_s).pvalue
     n_lt9_surv = int(np.sum(mg_all_surv < 9.0))
     n_lt9_form = int(np.sum(mg_all_formed < 9.0))
-    # 95% upper limit for k=1 Poisson event is 4.744 (chi2.ppf(0.95, 4)/2)
     ul95_k1 = 0.5 * stats.chi2.ppf(0.95, 2 * (n_lt9_surv + 1)) / len(mg_all_surv)
     print(f"\nUnique Host-Mass Census (N={len(mg_all_surv)}, removing {n_overlap} ZTF/ASAS-SN overlaps):")
     print(f"  ZTF (33): med={np.median(mg_y):.2f}, <9.5: {np.sum(mg_y<9.5)}/33 ({100*np.mean(mg_y<9.5):.1f}%), <9.0: {np.sum(mg_y<9.0)}/33")
@@ -1020,12 +1119,14 @@ def run_pillar3_audit():
     return mb_y_g20
 
 # =============================================================================
-# SECTION 5 & 6: UNIFIED 4-SURVEY FORWARD TEST, GV/PSB AUDIT & RUBIN FORECAST
+# SECTION 5 & 6: FOUR-SURVEY FORWARD TEST, PARAMETER/AIC/BIC AUDIT & RUBIN FORECAST
 # =============================================================================
 def run_unified_forward_and_forecast(mb_y_g20, mle_49):
     print("\n" + "=" * 80)
-    print("SECTION 5A: UNIFIED ZERO-FREE-PARAMETER 4-SURVEY FORWARD TEST (DEDUPLICATED N=49)")
+    print("SECTION 5A: DEDUPLICATED FOUR-SURVEY FORWARD TEST (N=49; BASELINE vs ASSUMED/FITTED PARAMETERS)")
     print("=" * 80)
+    print("Parameter provenance: external literature scalings + k_lum=3 optical MLE (L0, aL, sigL) from N=49;")
+    print("  high-spin tail f_Kerr and green-valley boost B_GV are explicitly marked as assumed/fitted.")
     rng = np.random.default_rng(20260405)
     L0_fit, _, aL_fit, _, sigL_fit, _ = mle_49
     lmg_g = np.linspace(7.0, 11.8, 241)
@@ -1042,7 +1143,9 @@ def run_unified_forward_and_forecast(mb_y_g20, mle_49):
 
     g_eh_4rg = kroupa_hills_suppression(lmb_g, r_cap_rg=4.0, spin_frac_fast=0.0)
     g_eh_2rg = kroupa_hills_suppression(lmb_g, r_cap_rg=2.0, spin_frac_fast=0.0)
-    g_eh_mix = kroupa_hills_suppression(lmb_g, r_cap_rg=4.0, spin_frac_fast=0.15)
+    g_eh_kerr1 = kroupa_hills_suppression(lmb_g, r_cap_rg=4.0, spin_frac_fast=1.0)
+    g_eh_mix15 = kroupa_hills_suppression(lmb_g, r_cap_rg=4.0, spin_frac_fast=0.15)
+    g_eh_2rg15 = kroupa_hills_suppression(lmb_g, r_cap_rg=2.0, spin_frac_fast=0.15)
 
     def gamma_struct(lmg, lmb, gtype):
         if gtype == "Early":
@@ -1060,7 +1163,7 @@ def run_unified_forward_and_forecast(mb_y_g20, mle_49):
         nuc = fnsc + (1.0 - fnsc) * bulge_rel
         return (10.0**log_nd) * am * nuc
 
-    def build_J(mode, g_eh, occ_mode="zou"):
+    def build_J(mode, g_eh, occ_mode="zou", B_gv=1.0):
         fo = fo_zou if occ_mode == "zou" else np.ones_like(lmg_g)
         MG = lmg_g[None, :]; MB = lmb_g[:, None]
         if mode == "1Pop_SM16":
@@ -1073,6 +1176,9 @@ def run_unified_forward_and_forecast(mb_y_g20, mle_49):
             Kl = stats.norm.pdf(MB - mu_l[None, :], 0.0, 0.65)
             Je = Ke * (phi_e * fo)[None, :] * gamma_struct(MG, MB, "Early") * g_eh[:, None]
             Jl = Kl * (phi_l * fo)[None, :] * gamma_struct(MG, MB, "Late") * g_eh[:, None]
+            if B_gv != 1.0:
+                w_psb = 1.0 / (1.0 + np.exp((lmg_g - 10.1) / 0.25))
+                Jl = Jl * (1.0 + (B_gv - 1.0) * w_psb)[None, :]
         return Je + Jl, Je, Jl
 
     def build_V2d(m_lim, z_cap=1.5):
@@ -1096,7 +1202,7 @@ def run_unified_forward_and_forecast(mb_y_g20, mle_49):
     mb_d16 = np.array([d[5] for d in des_16])
     lg_d16 = np.array([-0.4 * d[3] + LOG_LG_ZP for d in des_16])
 
-    def eval_opt(label, Jt, aL=aL_fit, L0=L0_fit, sigL=sigL_fit, use_g20=False, n_mc=1500):
+    def eval_opt(label, Jt, aL=aL_fit, L0=L0_fit, sigL=sigL_fit, use_g20=False, n_mc=1500, verbose=True):
         phi_mb = np.trapezoid(Jt, lmg_g, axis=1)
         m53_73 = (lmb_g >= 5.3) & (lmb_g <= 7.3)
         sl_int = stats.linregress(lmb_g[m53_73], np.log10(np.maximum(phi_mb[m53_73], 1e-30))).slope
@@ -1125,18 +1231,21 @@ def run_unified_forward_and_forecast(mb_y_g20, mle_49):
         cdfa = np.concatenate([[0.0], integrate.cumulative_trapezoid(pma_o, lmb_g)]); cdfa /= cdfa[-1]
 
         mz_obs = mb_y_g20 if use_g20 else mb_y
-        llz = 0.0
+        llz_arr = np.zeros(len(mz_obs))
         for i in range(len(mz_obs)):
             il = np.clip(np.searchsorted(lg_g, lg_y[i]), 1, len(lg_g) - 1)
             f = (lg_y[i] - lg_g[il - 1]) / (lg_g[il] - lg_g[il - 1])
             wm = (1.0 - f) * Wz[:, il - 1] + f * Wz[:, il]
-            llz += math.log(max(np.trapezoid(wm * stats.norm.pdf(mz_obs[i], lmb_g, em_y[i]), lmb_g), 1e-30))
-        lla16 = 0.0
+            llz_arr[i] = math.log(max(np.trapezoid(wm * stats.norm.pdf(mz_obs[i], lmb_g, em_y[i]), lmb_g), 1e-30))
+        lla_arr = np.zeros(len(mb_d16))
         for i in range(len(mb_d16)):
             il = np.clip(np.searchsorted(lg_g, lg_d16[i]), 1, len(lg_g) - 1)
             f = (lg_d16[i] - lg_g[il - 1]) / (lg_g[il] - lg_g[il - 1])
             wm = (1.0 - f) * Wa[:, il - 1] + f * Wa[:, il]
-            lla16 += math.log(max(np.trapezoid(wm * stats.norm.pdf(mb_d16[i], lmb_g, 0.40), lmb_g), 1e-30))
+            lla_arr[i] = math.log(max(np.trapezoid(wm * stats.norm.pdf(mb_d16[i], lmb_g, 0.40), lmb_g), 1e-30))
+
+        ll_lo = float(llz_arr[mb_y < 7.5].sum() + lla_arr[mb_d16 < 7.5].sum())
+        ll_hi = float(llz_arr[mb_y >= 7.5].sum() + lla_arr[mb_d16 >= 7.5].sum())
 
         ksm_z = stats.kstest(mz_obs, lambda x: np.interp(x, lmb_g, cdfz)).pvalue
         ksg_z = stats.kstest(mg_y, lambda x: np.interp(x, lmg_g, cdfgz)).pvalue
@@ -1161,40 +1270,106 @@ def run_unified_forward_and_forecast(mb_y_g20, mle_49):
         out = dict(sl_int=sl_int, R_tot=R_tot, medM_z=float(np.interp(0.5, cdfz, lmb_g)),
                    f6_z=float(np.interp(6.0, lmb_g, cdfz)), ksm_z=ksm_z,
                    medMg_z=float(np.interp(0.5, cdfgz, lmg_g)), ksg_z=ksg_z,
-                   ksm_a=ksm_a, LL49=llz + lla16, kde_med=kde_med, p_kde=p_kde)
-        kstr = f"KDE={kde_med:+.2f} P={p_kde:4.1f}%" if n_mc > 0 else "            "
-        print(f"  {label:42s} | int={sl_int:+.2f} R={R_tot:.1e} | ZTF M={out['medM_z']:.2f} f<6={out['f6_z']:.2f} "
-              f"KS_M={ksm_z:.3f} Mg={out['medMg_z']:.2f} KS_Mg={ksg_z:.3f} | ASA KS={ksm_a:.3f} | LL49={out['LL49']:7.2f} | {kstr}")
+                   ksm_a=ksm_a, LL49=float(llz_arr.sum() + lla_arr.sum()),
+                   LL_lo=ll_lo, LL_hi=ll_hi, kde_med=kde_med, p_kde=p_kde)
+        if verbose:
+            kstr = f"KDE={kde_med:+.2f} P={p_kde:4.1f}%" if n_mc > 0 else "            "
+            print(f"  {label:44s} | int={sl_int:+.2f} R={R_tot:.1e} | ZTF M={out['medM_z']:.2f} f<6={out['f6_z']:.2f} "
+                  f"KS_M={ksm_z:.3f} KS_Mg={ksg_z:.3f} | ASA={ksm_a:.3f} | LL49={out['LL49']:7.2f} (<7.5:{ll_lo:6.2f}, >=7.5:{ll_hi:6.2f}) | {kstr}")
         return out
 
+    # Profile MLE of f_Kerr (r_cap = 4 r_g, B_GV = 1, KH13)
+    def neg_ll_fk(fk):
+        g = (1.0 - fk) * g_eh_4rg + fk * g_eh_kerr1
+        J, _, _ = build_J("2Pop_H25", g, "zou", 1.0)
+        return -eval_opt("", J, n_mc=0, verbose=False)["LL49"]
+
+    opt_fk = optimize.minimize_scalar(neg_ll_fk, bounds=(0.0, 1.0), method="bounded")
+    fk_mle = float(opt_fk.x)
+    ll_fk_mle = float(-opt_fk.fun)
+    fk_lo = float(optimize.brentq(lambda x: (-neg_ll_fk(x)) - (ll_fk_mle - 0.5), 1e-4, fk_mle))
+    fk_hi = float(optimize.brentq(lambda x: (-neg_ll_fk(x)) - (ll_fk_mle - 0.5), fk_mle, 0.99))
+    g_eh_mle = (1.0 - fk_mle) * g_eh_4rg + fk_mle * g_eh_kerr1
+
     res = {}
-    J_sm, _, _ = build_J("1Pop_SM16", g_eh_mix, "full")
-    J_2p2, _, _ = build_J("2Pop_H25", g_eh_2rg, "zou")
-    J_2p4, _, _ = build_J("2Pop_H25", g_eh_4rg, "zou")
-    J_2pm, Je_2pm, Jl_2pm = build_J("2Pop_H25", g_eh_mix, "zou")
-    J_2pf, _, _ = build_J("2Pop_H25", g_eh_mix, "full")
+    # A. Baselines WITHOUT f_Kerr (f_Kerr=0) and WITHOUT B_GV (B_GV=1)
+    J_sm4, _, _ = build_J("1Pop_SM16", g_eh_4rg, "full")
+    J_sm2, _, _ = build_J("1Pop_SM16", g_eh_2rg, "full")
+    J_2p2, Je_2p2, Jl_2p2 = build_J("2Pop_H25", g_eh_2rg, "zou")
+    J_2p2f, _, _ = build_J("2Pop_H25", g_eh_2rg, "full")
+    J_2p4, Je_2p4, Jl_2p4 = build_J("2Pop_H25", g_eh_4rg, "zou")
+    J_2p4f, _, _ = build_J("2Pop_H25", g_eh_4rg, "full")
+    # B. Assumed / fitted high-spin Kerr tail (B_GV=1)
+    J_smm, _, _ = build_J("1Pop_SM16", g_eh_mix15, "full")
+    J_2pm, Je_2pm, Jl_2pm = build_J("2Pop_H25", g_eh_mix15, "zou")
+    J_2pmle, _, _ = build_J("2Pop_H25", g_eh_mle, "zou")
+    J_2pf, _, _ = build_J("2Pop_H25", g_eh_mix15, "full")
+    J_2p2k, _, _ = build_J("2Pop_H25", g_eh_2rg15, "zou")
 
-    res["sm16"] = eval_opt("1Pop SM16 + f_occ=1 (4rg+15%Kerr)",       J_sm)
-    res["2p_2rg"] = eval_opt("2Pop H25 + f_NSC + Zou25 (2rg Hannah)", J_2p2)
-    res["2p_4rg"] = eval_opt("2Pop H25 + f_NSC + Zou25 (4rg Schw)",   J_2p4)
-    res["2p_mix"] = eval_opt("2Pop H25 + f_NSC + Zou25 (4rg+15%Kerr)",J_2pm)
-    res["2p_full"] = eval_opt("2Pop H25 + f_NSC + f_occ=1 (4rg+Kerr)",J_2pf)
-    res["2p_g20"] = eval_opt("2Pop H25 + Zou25 (vs ZTF on G20_sig)",  J_2pm, use_g20=True)
-    res["2p_a98"] = eval_opt("2Pop H25 + Zou25 (Mummery aL=0.98!)",   J_2pm, aL=0.98, L0=42.55, sigL=0.40)
+    print("\n--- Baselines WITHOUT f_Kerr (f_Kerr=0, B_GV=1) ---")
+    res["sm16_4rg"] = eval_opt("1Pop SM16 + f_occ=1 (pure 4rg, fK=0)",       J_sm4, n_mc=0)
+    res["sm16_2rg"] = eval_opt("1Pop SM16 + f_occ=1 (pure 2rg, fK=0)",       J_sm2, n_mc=0)
+    res["2p_2rg"]   = eval_opt("2Pop H25 + Zou25 (pure 2rg Hannah, fK=0)",   J_2p2, n_mc=1500)
+    res["2p_2rg_f"] = eval_opt("2Pop H25 + f_occ=1 (pure 2rg, fK=0)",        J_2p2f, n_mc=0)
+    res["2p_4rg"]   = eval_opt("2Pop H25 + Zou25 (pure 4rg Schw., fK=0)",    J_2p4, n_mc=1500)
+    res["2p_4rg_f"] = eval_opt("2Pop H25 + f_occ=1 (pure 4rg Schw., fK=0)",  J_2p4f, n_mc=0)
+    res["2p_4rg_g20"] = eval_opt("2Pop H25 + Zou25 (pure 4rg vs G20 M-sig)", J_2p4, use_g20=True, n_mc=0)
+    res["2p_4rg_a98"] = eval_opt("2Pop H25 + Zou25 (pure 4rg, aL=0.98 test)",J_2p4, aL=0.98, L0=42.55, sigL=0.40, n_mc=0)
+    res["2p_2rg_a98"] = eval_opt("2Pop H25 + Zou25 (pure 2rg, aL=0.98 test)",J_2p2, aL=0.98, L0=42.55, sigL=0.40, n_mc=0)
 
-    # SECTION 5B: GREEN-VALLEY / POST-STARBURST YOUNG-NSC BOOST AUDIT (RESOLVING G20 ZERO-POINT)
+    print("\n--- Models WITH Assumed/Fitted High-Spin Kerr Tail (B_GV=1) ---")
+    res["sm16_mix"] = eval_opt("1Pop SM16 + f_occ=1 (4rg+15%Kerr assumed)",  J_smm, n_mc=1500)
+    res["2p_2rg15"] = eval_opt("2Pop H25 + Zou25 (2rg+15%Kerr, worsens)",    J_2p2k, n_mc=0)
+    res["2p_mix"]   = eval_opt("2Pop H25 + Zou25 (4rg+15%Kerr assumed)",     J_2pm, n_mc=1500)
+    res["2p_mle"]   = eval_opt(f"2Pop H25 + Zou25 (4rg+MLE fK={fk_mle:.3f})",J_2pmle, n_mc=0)
+    res["2p_full"]  = eval_opt("2Pop H25 + f_occ=1 (4rg+15%Kerr assumed)",   J_2pf, n_mc=1500)
+    res["2p_g20"]   = eval_opt("2Pop H25 + Zou25 (4rg+15%Kerr vs G20 M-sig)",J_2pm, use_g20=True, n_mc=1500)
+    res["2p_a98"]   = eval_opt("2Pop H25 + Zou25 (4rg+15%Kerr, aL=0.98)",    J_2pm, aL=0.98, L0=42.55, sigL=0.40, n_mc=1500)
+
+    dLL_4_vs_2 = res["2p_4rg"]["LL49"] - res["2p_2rg"]["LL49"]
+    dLL_lo_4_vs_2 = res["2p_4rg"]["LL_lo"] - res["2p_2rg"]["LL_lo"]
+    dLL_hi_4_vs_2 = res["2p_4rg"]["LL_hi"] - res["2p_2rg"]["LL_hi"]
+    dLL_mle_4 = res["2p_mle"]["LL49"] - res["2p_4rg"]["LL49"]
+    dAIC_mle_4 = -2.0 * dLL_mle_4 + 2.0
+    dBIC_mle_4 = -2.0 * dLL_mle_4 + math.log(49.0)
+    dLL_mle_2 = res["2p_mle"]["LL49"] - res["2p_2rg"]["LL49"]
+    dAIC_mle_2 = -2.0 * dLL_mle_2 + 2.0
+    dBIC_mle_2 = -2.0 * dLL_mle_2 + math.log(49.0)
+    print(f"\n4 r_g vs 2 r_g & f_Kerr Diagnostic (Reviewer Request 1):")
+    print(f"  Pure 4 r_g vs pure 2 r_g (f_Kerr=0): total dLL = {dLL_4_vs_2:+.2f} "
+          f"[bulk M<7.5 (N=42): {dLL_lo_4_vs_2:+.2f}; tail M>=7.5 (N=7): {dLL_hi_4_vs_2:+.2f}]")
+    print(f"  Profile MLE f_Kerr (4 r_g, B_GV=1): {fk_mle:.3f} (1-sig [{fk_lo:.3f}, {fk_hi:.3f}]), LL49={ll_fk_mle:.2f}")
+    print(f"    vs pure 4 r_g (dk=1): dLL={dLL_mle_4:+.2f}, 2*dLL={2*dLL_mle_4:+.2f}, dAIC={dAIC_mle_4:+.2f}, dBIC={dBIC_mle_4:+.2f}")
+    print(f"    vs pure 2 r_g (dk=1): dLL={dLL_mle_2:+.2f}, 2*dLL={2*dLL_mle_2:+.2f}, dAIC={dAIC_mle_2:+.2f}, dBIC={dBIC_mle_2:+.2f}")
+
+    # SECTION 5B: SCANNED / FITTED PHENOMENOLOGICAL B_GV ENHANCEMENT AUDIT
     print("\n" + "=" * 80)
-    print("SECTION 5B: GREEN-VALLEY / PSB YOUNG-NSC ENHANCEMENT AUDIT (RECONCILING KH13 & G20)")
+    print("SECTION 5B: PHENOMENOLOGICAL GREEN-VALLEY / LATE-TYPE BOOST SCAN (B_GV FITTED TO TDE DATA)")
     print("=" * 80)
     w_psb = 1.0 / (1.0 + np.exp((lmg_g - 10.1) / 0.25))
-    gv_out = {}
+    gv_mix, gv_4rg = {}, {}
+    print("--- Scan with 4 r_g + 15% Kerr (assumed) ---")
     for B_gv in [1.0, 2.0, 3.0, 4.0, 5.0, 7.0]:
         Jt_gv = Je_2pm + Jl_2pm * (1.0 + (B_gv - 1.0) * w_psb)[None, :]
-        okh = eval_opt(f"B_GV={B_gv:3.1f} [KH13 ZTF + 16 non-ZTF ASA]", Jt_gv, use_g20=False, n_mc=0)
-        og2 = eval_opt(f"B_GV={B_gv:3.1f} [G20  ZTF + 16 non-ZTF ASA]", Jt_gv, use_g20=True, n_mc=0)
-        gv_out[B_gv] = (okh, og2)
+        okh = eval_opt(f"B_GV={B_gv:3.1f} [4rg+15%K, KH13 ZTF+16 ASA]", Jt_gv, use_g20=False, n_mc=0)
+        og2 = eval_opt(f"B_GV={B_gv:3.1f} [4rg+15%K, G20  ZTF+16 ASA]", Jt_gv, use_g20=True, n_mc=0)
+        gv_mix[B_gv] = (okh, og2)
+    print("--- Scan with pure 4 r_g Schwarzschild (f_Kerr=0) ---")
+    for B_gv in [1.0, 2.0, 3.0, 4.0]:
+        Jt_gv4 = Je_2p4 + Jl_2p4 * (1.0 + (B_gv - 1.0) * w_psb)[None, :]
+        okh4 = eval_opt(f"B_GV={B_gv:3.1f} [pure 4rg, KH13 ZTF+16 ASA]", Jt_gv4, use_g20=False, n_mc=0)
+        og24 = eval_opt(f"B_GV={B_gv:3.1f} [pure 4rg, G20  ZTF+16 ASA]", Jt_gv4, use_g20=True, n_mc=0)
+        gv_4rg[B_gv] = (okh4, og24)
 
-    # Soft X-ray K-corrected 2-Pop forward check (Galactic 3e20 at E_obs + host N_H at E_rest)
+    dLL_gv_kh = gv_mix[3.0][0]["LL49"] - gv_mix[1.0][0]["LL49"]
+    dLL_gv_g2 = gv_mix[4.0][1]["LL49"] - gv_mix[1.0][1]["LL49"]
+    dLL_gv4_g2 = gv_4rg[4.0][1]["LL49"] - gv_4rg[1.0][1]["LL49"]
+    print(f"B_GV AIC/BIC check (dk=1 for amplitude; dk=3 if counting cutoff M=10.1 & width=0.25):")
+    print(f"  KH13 (4rg+15%K, B_GV=1->3): dLL={dLL_gv_kh:+.2f} => dAIC(dk=1)={-2*dLL_gv_kh+2:+.2f}, dBIC(dk=1)={-2*dLL_gv_kh+math.log(49):+.2f} (NOT required on KH13)")
+    print(f"  G20  (4rg+15%K, B_GV=1->4): dLL={dLL_gv_g2:+.2f} => dAIC(dk=1)={-2*dLL_gv_g2+2:+.2f}, dBIC(dk=1)={-2*dLL_gv_g2+math.log(49):+.2f} [dk=3: dAIC={-2*dLL_gv_g2+6:+.2f}, dBIC={-2*dLL_gv_g2+3*math.log(49):+.2f}]")
+    print(f"  G20  (pure 4rg, B_GV=1->4): dLL={dLL_gv4_g2:+.2f} => dAIC(dk=1)={-2*dLL_gv4_g2+2:+.2f}, dBIC(dk=1)={-2*dLL_gv4_g2+math.log(49):+.2f}")
+
+    # Soft X-ray K-corrected 2-Pop forward check across pure 4rg, pure 2rg, and 4rg+15%Kerr
     def xray_veff_kcorr_dist(NH_host_med, NH_host_sig, gamma_cut=None, NH_gal=3e20, alpha_t=0.35):
         nh_n = np.linspace(NH_host_med - 2.5 * NH_host_sig, NH_host_med + 2.5 * NH_host_sig, 11)
         nh_w = stats.norm.pdf(nh_n, NH_host_med, NH_host_sig); nh_w /= nh_w.sum()
@@ -1243,18 +1418,23 @@ def run_unified_forward_and_forecast(mb_y_g20, mle_49):
     Vx_DE_l = xray_veff_kcorr_dist(21.50, 0.60, gamma_cut=3.0)
     Vx_RU_e = xray_veff_kcorr_dist(20.30, 0.30, gamma_cut=None)
     Vx_RU_l = xray_veff_kcorr_dist(21.50, 0.60, gamma_cut=None)
-    print("\nSoft X-Ray K-Corrected 2-Pop Forward Check (eROSITA-DE Gamma>3 & eROSITA-RU no cut):")
-    f_q_list = []
-    for nm, ve, vl in [("eROSITA-DE (Gamma>3, K-corr)", Vx_DE_e, Vx_DE_l), ("eROSITA-RU (no cut, K-corr)", Vx_RU_e, Vx_RU_l)]:
-        Jx = Je_2pm * ve[:, None] + Jl_2pm * vl[:, None]
-        fq = float(np.trapezoid(np.trapezoid(Je_2pm * ve[:, None], lmg_g, axis=1), lmb_g) /
-                   np.trapezoid(np.trapezoid(Jx, lmg_g, axis=1), lmb_g))
-        pmb = np.trapezoid(Jx, lmg_g, axis=1); pmb /= np.trapezoid(pmb, lmb_g)
-        cdfm = np.concatenate([[0.0], integrate.cumulative_trapezoid(pmb, lmb_g)]); cdfm /= cdfm[-1]
-        f_q_list.append(fq)
-        print(f"  {nm:30s}: pred medM_BH={np.interp(0.5, cdfm, lmb_g):.2f}, f(<6)={np.interp(6.0, lmb_g, cdfm):.3f}, f_quiescent/early={100*fq:.1f}%")
+    print("\nSoft X-Ray K-Corrected 2-Pop Forward Check (Pure 4rg, Pure 2rg, and 4rg+15%Kerr):")
+    fq_map = {}
+    for blbl, Je_b, Jl_b in [
+        ("Pure 4rg (fK=0, B=1)", Je_2p4, Jl_2p4),
+        ("Pure 2rg (fK=0, B=1)", Je_2p2, Jl_2p2),
+        ("4rg+15%K (B=1)",       Je_2pm, Jl_2pm),
+    ]:
+        for sfx, ve, vl in [("DE", Vx_DE_e, Vx_DE_l), ("RU", Vx_RU_e, Vx_RU_l)]:
+            Jx = Je_b * ve[:, None] + Jl_b * vl[:, None]
+            fq = float(np.trapezoid(np.trapezoid(Je_b * ve[:, None], lmg_g, axis=1), lmb_g) /
+                       np.trapezoid(np.trapezoid(Jx, lmg_g, axis=1), lmb_g))
+            pmb = np.trapezoid(Jx, lmg_g, axis=1); pmb /= np.trapezoid(pmb, lmb_g)
+            cdfm = np.concatenate([[0.0], integrate.cumulative_trapezoid(pmb, lmb_g)]); cdfm /= cdfm[-1]
+            fq_map[(blbl, sfx)] = fq
+            print(f"  {blbl:22s} eROSITA-{sfx}: pred medM_BH={np.interp(0.5, cdfm, lmb_g):.2f}, f(<6)={np.interp(6.0, lmb_g, cdfm):.3f}, f_early={100*fq:.1f}%")
 
-    # SECTION 6: RUBIN/LSST vs ZTF 3-SIGMA SAMPLE-SIZE FORECAST FOR f_occ
+    # SECTION 6: RUBIN/LSST vs ZTF 3-SIGMA SAMPLE-SIZE FORECAST ACROSS ALL BASELINES
     print("\n" + "=" * 80)
     print("SECTION 6: SAMPLE-SIZE FORECAST TO SEPARATE ZOU (2025) f_occ FROM f_occ = 1 (3-SIGMA)")
     print("=" * 80)
@@ -1264,39 +1444,53 @@ def run_unified_forward_and_forecast(mb_y_g20, mle_49):
     Vz_1d = np.trapezoid(plm * V2d_ztf, lg_g, axis=1)
     Vr_1d = np.trapezoid(plm * V2d_rub, lg_g, axis=1)
     n3_out = {}
-    for sname, V1d in [("ZTF", Vz_1d), ("Rubin", Vr_1d)]:
-        fr = {}
-        for oname, J in [("Zou25", J_2pm), ("Full1", J_2pf)]:
-            Jd = J * V1d[:, None]
-            tot = np.trapezoid(np.trapezoid(Jd, lmg_g, axis=1), lmb_g)
-            fr[oname] = (
-                float(np.trapezoid(np.trapezoid(Jd[:, lmg_g < 9.0], lmg_g[lmg_g < 9.0], axis=1), lmb_g) / tot),
-                float(np.trapezoid(np.trapezoid(Jd[:, lmg_g < 9.5], lmg_g[lmg_g < 9.5], axis=1), lmb_g) / tot),
-                float(np.trapezoid(np.trapezoid(Jd[lmb_g < 5.5, :], lmg_g, axis=1), lmb_g[lmb_g < 5.5]) / tot),
-            )
-        print(f"  [{sname:5s}] Zou25: f(Mg<9.0)={100*fr['Zou25'][0]:.2f}%, f(Mg<9.5)={100*fr['Zou25'][1]:.2f}%, f(MBH<5.5)={100*fr['Zou25'][2]:.2f}% | "
-              f"f_occ=1: {100*fr['Full1'][0]:.2f}%, {100*fr['Full1'][1]:.2f}%, {100*fr['Full1'][2]:.2f}%")
-        for idx, k in [(0, "Mg<9.0"), (1, "Mg<9.5"), (2, "MBH<5.5")]:
-            p1, p2 = fr["Zou25"][idx], fr["Full1"][idx]
-            kl = p2 * math.log(p2 / p1) + (1.0 - p2) * math.log((1.0 - p2) / (1.0 - p1))
-            n3 = 9.0 / (2.0 * kl)
-            n3_out[(sname, k)] = n3
-            print(f"    {sname} 3-sigma sample size via {k:7s}: N_TDE >= {n3:.0f}")
+    for blbl, Jz_b, Jf_b in [
+        ("Pure 4rg (fK=0, B=1)", J_2p4, J_2p4f),
+        ("Pure 2rg (fK=0, B=1)", J_2p2, J_2p2f),
+        ("4rg+15%K (B=1)",       J_2pm, J_2pf),
+    ]:
+        print(f"  Baseline: {blbl}")
+        for sname, V1d in [("ZTF", Vz_1d), ("Rubin", Vr_1d)]:
+            fr = {}
+            for oname, J in [("Zou25", Jz_b), ("Full1", Jf_b)]:
+                Jd = J * V1d[:, None]
+                tot = np.trapezoid(np.trapezoid(Jd, lmg_g, axis=1), lmb_g)
+                fr[oname] = (
+                    float(np.trapezoid(np.trapezoid(Jd[:, lmg_g < 9.0], lmg_g[lmg_g < 9.0], axis=1), lmb_g) / tot),
+                    float(np.trapezoid(np.trapezoid(Jd[:, lmg_g < 9.5], lmg_g[lmg_g < 9.5], axis=1), lmb_g) / tot),
+                    float(np.trapezoid(np.trapezoid(Jd[lmb_g < 5.5, :], lmg_g, axis=1), lmb_g[lmb_g < 5.5]) / tot),
+                )
+            for idx, k in [(0, "Mg<9.0"), (1, "Mg<9.5"), (2, "MBH<5.5")]:
+                p1, p2 = fr["Zou25"][idx], fr["Full1"][idx]
+                kl = p2 * math.log(p2 / p1) + (1.0 - p2) * math.log((1.0 - p2) / (1.0 - p1))
+                n3_out[(blbl, sname, k)] = 9.0 / (2.0 * kl)
+            print(f"    [{sname:5s}] Mg<9.0: {100*fr['Zou25'][0]:.2f}% vs {100*fr['Full1'][0]:.2f}% (N>={n3_out[(blbl,sname,'Mg<9.0')]:.0f}) | "
+                  f"Mg<9.5: {100*fr['Zou25'][1]:.2f}% vs {100*fr['Full1'][1]:.2f}% (N>={n3_out[(blbl,sname,'Mg<9.5')]:.0f}) | "
+                  f"MBH<5.5: {100*fr['Zou25'][2]:.2f}% vs {100*fr['Full1'][2]:.2f}% (N>={n3_out[(blbl,sname,'MBH<5.5')]:.0f})")
 
-    # Strict assertions for Sections 5 & 6
-    assert res["2p_mix"]["LL49"] - res["sm16"]["LL49"] > 12.0     # SM16 decisively ruled out (deduplicated N=49)
-    assert res["2p_mix"]["LL49"] - res["2p_2rg"]["LL49"] > 4.5    # 2 r_g rejected vs 4 r_g + Kerr (2*dLL = 9.6)
-    assert abs(res["2p_full"]["LL49"] - res["2p_mix"]["LL49"]) < 1.5  # Zou25 vs f_occ=1 indistinguishable today
-    assert res["2p_4rg"]["ksm_z"] > 0.25 and res["2p_4rg"]["ksg_z"] > 0.45
-    assert res["2p_mix"]["p_kde"] > 30.0                          # Yao KDE slope consistent
-    assert res["2p_a98"]["ksm_z"] < 0.0005 and (res["2p_mix"]["LL49"] - res["2p_a98"]["LL49"]) > 30.0
-    assert res["2p_g20"]["ksm_z"] < 0.01                          # Quiescent NSC shows G20 tension
-    # B_GV = 4.0 reconciles BOTH KH13 & G20 ZTF AND ASAS-SN AND ZTF M_gal simultaneously!
-    assert gv_out[4.0][0]["ksm_z"] > 0.50 and gv_out[4.0][1]["ksm_z"] > 0.15
-    assert gv_out[4.0][0]["ksm_a"] > 0.50 and gv_out[4.0][0]["ksg_z"] > 0.80
-    assert gv_out[4.0][1]["LL49"] - gv_out[1.0][1]["LL49"] > 3.0
-    assert f_q_list[0] > 0.80 and f_q_list[1] > 0.80
-    assert n3_out[("Rubin", "Mg<9.5")] < 260 and n3_out[("Rubin", "MBH<5.5")] > 600
+    # Strict assertions verifying BOTH baseline survival (f_Kerr=0, B_GV=1) AND fitted-parameter diagnostics
+    # 1. Pure 4rg vs pure 2rg are indistinguishable in total LL49, but oppose in bulk vs tail:
+    assert abs(dLL_4_vs_2) < 0.25 and dLL_lo_4_vs_2 > 11.0 and dLL_hi_4_vs_2 < -11.0
+    # 2. Profile MLE f_Kerr (~0.183) drives the +4.9 gain (AIC/BIC favored vs both pure 4rg & pure 2rg); 2rg+Kerr worsens:
+    assert 0.15 < fk_mle < 0.22 and dLL_mle_4 > 4.5 and dAIC_mle_4 < -7.0 and dBIC_mle_4 < -5.5
+    assert res["2p_2rg15"]["LL49"] < res["2p_2rg"]["LL49"]
+    # 3. Conclusions surviving WITHOUT f_Kerr and WITHOUT B_GV (under BOTH pure 4rg & pure 2rg):
+    assert res["2p_4rg"]["LL49"] - res["sm16_4rg"]["LL49"] > 20.0
+    assert res["2p_2rg"]["LL49"] - res["sm16_2rg"]["LL49"] > 9.0
+    assert res["2p_4rg"]["LL49"] - res["2p_4rg_a98"]["LL49"] > 22.0
+    assert res["2p_2rg"]["LL49"] - res["2p_2rg_a98"]["LL49"] > 45.0
+    assert abs(res["2p_4rg_f"]["LL49"] - res["2p_4rg"]["LL49"]) < 0.5
+    assert abs(res["2p_2rg_f"]["LL49"] - res["2p_2rg"]["LL49"]) < 1.5
+    assert res["2p_4rg"]["ksm_z"] > 0.35 and res["2p_4rg"]["ksg_z"] > 0.50 and res["2p_4rg"]["p_kde"] > 30.0
+    assert fq_map[("Pure 4rg (fK=0, B=1)", "DE")] > 0.80 and fq_map[("Pure 4rg (fK=0, B=1)", "RU")] > 0.80
+    assert fq_map[("Pure 2rg (fK=0, B=1)", "DE")] > 0.85 and fq_map[("Pure 2rg (fK=0, B=1)", "RU")] > 0.85
+    assert n3_out[("Pure 4rg (fK=0, B=1)", "Rubin", "Mg<9.5")] < 235
+    assert n3_out[("Pure 2rg (fK=0, B=1)", "Rubin", "Mg<9.5")] < 260
+    assert n3_out[("4rg+15%K (B=1)", "Rubin", "Mg<9.5")] < 240 and n3_out[("4rg+15%K (B=1)", "Rubin", "MBH<5.5")] > 600
+    # 4. B_GV scan audit: NOT required by AIC/BIC on KH13; improves G20 zero-point:
+    assert (-2.0 * dLL_gv_kh + 2.0) > 0.0
+    assert gv_mix[4.0][1]["ksm_z"] > 0.15 and dLL_gv_g2 > 3.0
+    assert gv_4rg[4.0][1]["ksm_z"] > 0.40 and dLL_gv4_g2 > 2.0
 
 def main():
     run_pillar1()
