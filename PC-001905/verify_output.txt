@@ -1,52 +1,95 @@
-==============================================================================
-PC-001905 VERIFICATION SUITE (Pure stdlib + numpy + scipy, NO numba)
-==============================================================================
+==================================================================================
+PC-001905 VERIFICATION SUITE (Pure stdlib + numpy + scipy ONLY, NO numba/network)
+==================================================================================
 
-[Suite 1 PASS] (3.60s) Potential C^2<=1e-13 | N=400 Tp=0.065 e_IS=0.1810
-  Exact Hessian vs FD: mu=7.343972 vs 7.343953 (rel=2.59e-06) | K=27.06851 vs 27.06825 (rel=9.61e-06) | 1-S=0.3933
-  Compressible Galerkin Eshelby (M=6): sum(G)=-1.000000000000, G[0,0]=-0.3468, G[0,1]=+0.0322, G[1,1]=-0.0726
+[Suite 1 PASS] (5.14s) Potential C^2<=1e-12 | Audited ALL 176 configs from raw coords:
+  176-config audit: max|e_IS diff|=6.38e-16, max|F|=9.99e-12, 16/16 Cholesky PD (max|dmu/mu|=0.00e+00)
+  Equilibrated N=400 Tp=0.065 (seed=203001, e_IS=0.15904): mu=7.773132 vs FD 7.773138 (rel=8.29e-07) | K=25.20724 vs FD 25.20700 (rel=9.71e-06)
+  Equilibration summary (N=1024 vs N=400): Tp=0.500 e_IS=0.2292/0.2261, Tp=0.065 e_IS=0.1567/0.1599 (T/tau_a=18.2x/21.8x)
+  Live pure-NumPy Swap MC checks: Tp=0.065 stationarity e_th=0.22538->0.21811, e_IS=0.16039 | from-scratch Tp=0.500 e_IS=0.23596, mu=3.786, lam_min=0.0233
+  Compressible Galerkin Eshelby (M=6): sum(G)=-1.000000000000, G[0,0]=-0.3378, G[0,1]=+0.0305, G[1,1]=-0.0713
 
-[Suite 2] Exact PSD-SCHM Identities & Cauchy-Interlacing Certified (0.09s):
-  lambda_min(H_EE)=0.56996 > 0 | |grad(0)|_inf=2.99e-11 | |dU|=1.42e-14 | |ds|=2.08e-17 | |mu_SCHM-mu|/mu=5.65e-05
-  Live R=2.5: SCHM mu_I/mu=1.012, <tc1>=0.581 | FM mu_I/mu=1.275, <tc1>=0.909
-  Live R=3.0: SCHM mu_I/mu=1.006, <tc1>=0.535 | FM mu_I/mu=1.153, <tc1>=1.000
-  Live R=3.5: SCHM mu_I/mu=0.971, <tc1>=0.434 | FM mu_I/mu=1.130, <tc1>=0.629
-[Suite 2 PASS] (2.59s)
+[Suite 2] Exact SCHM vs PSD-SCHM Identities, Seed-7001 Fix & Live R-Scaling (3.92s):
+  Cauchy-interlacing lambda_min(H_EE)=0.49847 > 0 | |grad(0)|_inf=1.61e-12 | |dU|=0.00e+00
+  Exact unproj SCHM |mu_glob_raw-mu0|/mu0=1.14e-16 | PSD-SCHM (n_neg=0) |mu_glob_psd-mu0|/mu0=1.14e-16
+  Seed-7001 diagnosis (Request 2): legacy unconverged saddle fmax=4.17e-03, lam_min=-0.05357, mu=1.096
+  Seed-7001 certified fix        : fmax=9.91e-12, lam_min=+0.03410, mu=4.850, all 16 cavities mu_psd/mu in [0.76, 1.29], exact|mg_raw-mu|/mu<=2.38e-15
+  Live R=2.5 (equil Tp=0.065): SCHM raw/PSD mu_I/mu=1.035/1.035, <tc1>=0.446 | FM mu_I/mu=1.195, <tc1>=1.267
+  Live R=3.0 (equil Tp=0.065): SCHM raw/PSD mu_I/mu=0.989/0.989, <tc1>=0.502 | FM mu_I/mu=1.141, <tc1>=0.872
+  Live R=3.5 (equil Tp=0.065): SCHM raw/PSD mu_I/mu=0.992/0.994, <tc1>=0.496 | FM mu_I/mu=1.123, <tc1>=0.743
+[Suite 2 PASS] (3.92s)
 
-[Suite 3] Live From-Scratch Pure-NumPy End-to-End Test (N=400, 12 fresh glasses, 29.43s):
-  Live Tp=0.500 [SCHM]: mu_I/mu=1.290, Ap=29.4, tc1=0.272->tc2=0.216 (Corr=0.283) | AQS peak=0.209, EPM peak=0.123, RMSE=0.0583
-  Live Tp=0.500 [FM  ]: mu_I/mu=2.357, Ap=7.1, tc1=0.732 | EPM peak=0.467, RMSE=0.2000
-  Live Tp=0.065 [SCHM]: mu_I/mu=0.996, Ap=28.2, tc1=0.450->tc2=0.339 (Corr=0.640) | AQS peak=0.342, EPM peak=0.330, RMSE=0.1056
-  Live Tp=0.065 [FM  ]: mu_I/mu=1.238, Ap=8.0, tc1=0.805 | EPM peak=0.789, RMSE=0.3536
-[Suite 3 PASS] Live SCHM RMSE=0.0819 vs FM=0.2768 (3.38x improvement!)
+[Suite 3 PASS] (3.79s) Direct Pure-NumPy Traceability Spot-Checks on raw configs_n1024.npz:
+  4 N=1024 cavities (Tp=0.500 & 0.065) live vs saved: max|linear diff|=4.83e-06, max|dgc|=0.00e+00, max|dtc|=4.39e-07, max|core dMp|=4.97e-06 (6 core evs)
+  Held-out N=1024 Tp=0.065 AQS (20 live steps to g=0.020) vs saved: max|dsxy|=4.18e-06 (s(0.020)=0.12348 vs 0.12348)
 
-[Suite 4] Full 88-Glass N=1024 Strictly Out-of-Sample Benchmark (24 static + 64 held-out AQS):
-  Static-only PSD-SCHM vs FM microscopic extraction & k=1->2 Markov partial-memory law:
-    Tp=0.500: mu0=4.922 (SCHM=5.012, FM=8.211) | 1-S=0.429 | Ap=27.7 (ell=5.26) vs FM=6.7 | tc1=0.276->tc2=0.254 (b=0.304, tc_inf=0.242, r=0.291)
-    Tp=0.160: mu0=4.910 (SCHM=4.999, FM=7.856) | 1-S=0.426 | Ap=27.9 (ell=5.29) vs FM=6.8 | tc1=0.302->tc2=0.265 (b=0.390, tc_inf=0.237, r=0.407)
-    Tp=0.100: mu0=5.791 (SCHM=5.811, FM=7.952) | 1-S=0.410 | Ap=27.9 (ell=5.28) vs FM=6.6 | tc1=0.406->tc2=0.323 (b=0.347, tc_inf=0.274, r=0.374)
-    Tp=0.065: mu0=6.915 (SCHM=6.921, FM=8.302) | 1-S=0.395 | Ap=29.3 (ell=5.42) vs FM=6.5 | tc1=0.495->tc2=0.341 (b=0.381, tc_inf=0.245, r=0.369)
-  Universal static k=1->2 Markov law: ensemble rho_mem=0.418, tc_inf=0.243 | pooled site-level rho_mem=0.372, tc_inf=0.249, std(eta)=0.146
+[Suite 4] Full Equilibrated 80-Glass N=400 Benchmark & Finite-Size Reconciliation:
+  Static-only exact SCHM, PSD-SCHM vs FM microscopic extraction (N=400, L=20, M=4, ell=5.000):
+    Tp=0.500: mu0=4.408 [4.26,4.73] | raw=4.637 (+5.18%), PSD=4.779 (+8.41%), FM=8.528 (+93.5%)
+      exact|mg_raw-mu|/mu<=1.17e-07 | mean/max|mg_psd-mu|/mu=3.35%/33.7% | n_neg>0: 93.8% | cav mu_psd/mu in [0.17,2.52]
+      1-S=0.437 | Ap=29.9 (ell=5.47) vs FM=7.2 | tc1=0.254->tc2=0.227 (b=0.338, tc_inf=0.208, r12=0.346, r_dt=0.580)
+    Tp=0.160: mu0=3.942 [0.86,5.35] | raw=3.942 (-0.01%), PSD=4.393 (+11.43%), FM=7.771 (+97.1%)
+      exact|mg_raw-mu|/mu<=2.32e-07 | mean/max|mg_psd-mu|/mu=29.40%/292.9% | n_neg>0: 89.1% | cav mu_psd/mu in [-1.89,6.85]
+      1-S=0.440 | Ap=29.2 (ell=5.41) vs FM=5.8 | tc1=0.283->tc2=0.239 (b=0.359, tc_inf=0.202, r12=0.472, r_dt=0.730)
+    Tp=0.100: mu0=6.290 [5.76,6.85] | raw=6.299 (+0.15%), PSD=6.324 (+0.55%), FM=8.132 (+29.3%)
+      exact|mg_raw-mu|/mu<=8.68e-08 | mean/max|mg_psd-mu|/mu=0.33%/4.5% | n_neg>0: 51.6% | cav mu_psd/mu in [0.69,1.42]
+      1-S=0.403 | Ap=29.9 (ell=5.47) vs FM=6.0 | tc1=0.447->tc2=0.321 (b=0.327, tc_inf=0.259, r12=0.291, r_dt=0.191)
+    Tp=0.065: mu0=7.041 [6.53,7.77] | raw=7.004 (-0.52%), PSD=7.004 (-0.52%), FM=8.229 (+16.9%)
+      exact|mg_raw-mu|/mu<=5.15e-08 | mean/max|mg_psd-mu|/mu=0.01%/0.3% | n_neg>0: 14.1% | cav mu_psd/mu in [0.70,1.21]
+      1-S=0.391 | Ap=31.7 (ell=5.63) vs FM=6.9 | tc1=0.502->tc2=0.336 (b=0.356, tc_inf=0.243, r12=0.358, r_dt=0.450)
+  Static k=1->2 AR(1) law (N=400): ensemble rho_mem=0.456, tc_inf=0.205 | pooled site-level rho_mem=0.386, tc_inf=0.221, std(eta)=0.142 (n=216)
+  Zero-bulk-refit 2D Compressible Galerkin EPM vs 64 held-out AQS glasses (N=400, 4,480 live EPM runs):
+    OURS_pooled_AR1        | RMSE=0.0487 | peak= 17.9% | ss= 25.2% | ov=10.5% | drop=36.6%
+      Tp=0.500: AQS 0.167@0.318 ss=0.139 dr=0.0421 | EPM 0.127@0.316 ss=0.109 dr=0.0598 | RMSE=0.0375
+      Tp=0.160: AQS 0.204@0.316 ss=0.180 dr=0.0423 | EPM 0.125@0.314 ss=0.110 dr=0.0607 | RMSE=0.0640
+      Tp=0.100: AQS 0.270@0.088 ss=0.188 dr=0.0482 | EPM 0.260@0.052 ss=0.151 dr=0.0639 | RMSE=0.0488
+      Tp=0.065: AQS 0.394@0.066 ss=0.190 dr=0.0488 | EPM 0.374@0.072 ss=0.152 dr=0.0626 | RMSE=0.0445
+    OURS_singleTp_AR1      | RMSE=0.0459 | peak= 20.5% | ss= 23.4% | ov= 9.2% | drop=35.8%
+      Tp=0.500: AQS 0.167@0.318 ss=0.139 dr=0.0421 | EPM 0.116@0.288 ss=0.105 dr=0.0583 | RMSE=0.0396
+      Tp=0.160: AQS 0.204@0.316 ss=0.180 dr=0.0423 | EPM 0.106@0.312 ss=0.099 dr=0.0553 | RMSE=0.0722
+      Tp=0.100: AQS 0.270@0.088 ss=0.188 dr=0.0482 | EPM 0.270@0.054 ss=0.168 dr=0.0668 | RMSE=0.0338
+      Tp=0.065: AQS 0.394@0.066 ss=0.190 dr=0.0488 | EPM 0.381@0.074 ss=0.165 dr=0.0662 | RMSE=0.0382
+    ABL_A_instant_rejuv    | RMSE=0.0547 | peak= 18.6% | ss= 29.1% | ov=20.6% | drop=53.6%
+    ABL_D_uncorr_Mp        | RMSE=0.0474 | peak= 19.6% | ss= 23.8% | ov=11.1% | drop=37.0%
+    ABL_C_incompressible   | RMSE=0.0526 | peak= 21.4% | ss= 26.3% | ov=10.7% | drop=43.0%
+    ABL_B_linear_basin     | RMSE=0.0606 | peak= 34.0% | ss= 25.2% | ov=11.0% | drop=37.5%
+    ABL_E_FrozenMatrix     | RMSE=0.3041 | peak=171.4% | ss=145.5% | ov=17.5% | drop=42.6%
+[Suite 4 PASS] (4.27s) Equilibrated N=400 RMSE=0.0459 (singleTp) / 0.0487 (pooled) vs FM=0.3041 (6.62x improvement; Tp=0.065 RMSE=0.0382 vs legacy 0.1056)
 
-  Zero-bulk-refit 2D Compressible Galerkin EPM vs 64 held-out AQS glasses (4,480 live EPM runs):
-    OURS_pooled_AR1        | RMSE=0.0249 | peak=  8.6% | ss=  7.2% | ov= 3.4% | drop= 8.0%
-      Tp=0.500: AQS 0.175@0.288 ss=0.160 dr=0.0326 | EPM 0.152@0.268 ss=0.143 dr=0.0350 | RMSE=0.0175
-      Tp=0.160: AQS 0.189@0.114 ss=0.164 dr=0.0346 | EPM 0.157@0.272 ss=0.147 dr=0.0345 | RMSE=0.0279
-      Tp=0.100: AQS 0.248@0.066 ss=0.178 dr=0.0406 | EPM 0.238@0.062 ss=0.168 dr=0.0400 | RMSE=0.0271
-      Tp=0.065: AQS 0.355@0.060 ss=0.188 dr=0.0464 | EPM 0.352@0.070 ss=0.184 dr=0.0359 | RMSE=0.0272
-    OURS_singleTp_AR1      | RMSE=0.0242 | peak=  9.4% | ss=  7.8% | ov= 4.3% | drop= 8.8%
-      Tp=0.500: AQS 0.175@0.288 ss=0.160 dr=0.0326 | EPM 0.154@0.320 ss=0.143 dr=0.0360 | RMSE=0.0171
-      Tp=0.160: AQS 0.189@0.114 ss=0.164 dr=0.0346 | EPM 0.147@0.238 ss=0.139 dr=0.0344 | RMSE=0.0321
-      Tp=0.100: AQS 0.248@0.066 ss=0.178 dr=0.0406 | EPM 0.240@0.064 ss=0.177 dr=0.0400 | RMSE=0.0197
-      Tp=0.065: AQS 0.355@0.060 ss=0.188 dr=0.0464 | EPM 0.354@0.068 ss=0.179 dr=0.0361 | RMSE=0.0279
-    ABL_A_instant_rejuv    | RMSE=0.0255 | peak=  7.8% | ss=  9.6% | ov= 7.3% | drop=13.0%
-    ABL_D_uncorr_Mp        | RMSE=0.0283 | peak= 11.1% | ss= 11.3% | ov= 6.9% | drop= 7.3%
-    ABL_C_incompressible   | RMSE=0.0285 | peak= 12.7% | ss= 11.9% | ov= 5.6% | drop= 8.6%
-    ABL_B_linear_basin     | RMSE=0.0362 | peak= 24.1% | ss=  9.1% | ov=15.9% | drop= 9.5%
-    ABL_E_FrozenMatrix     | RMSE=0.2736 | peak=153.6% | ss=144.9% | ov=16.7% | drop= 7.7%
-  Ultrastable Tp=0.065 RMSE: OURS_pooled=0.0272 vs InstantRejuv=0.0357 (23.9% reduction) | Mean overshoot err: 3.4% vs 7.3%
+[Suite 5] Full Traceable 96-Glass N=1024 Strictly Out-of-Sample Benchmark (32 static + 64 held-out AQS):
+  Static-only exact SCHM, PSD-SCHM vs FM microscopic extraction (N=1024, L=32, M=6, ell=5.333):
+    Tp=0.500: mu0=4.947 [3.95,5.50] | raw=4.957 (+0.21%), PSD=5.023 (+1.55%), FM=8.234 (+66.5%)
+      exact|mg_raw-mu|/mu<=7.58e-08 | mean/max|mg_psd-mu|/mu=0.98%/19.1% | n_neg>0: 95.1% | cav mu_psd/mu in [-1.33,1.95]
+      1-S=0.429 | Ap=27.9 (ell=5.29) vs FM=6.5 | tc1=0.284->tc2=0.244 (b=0.318, tc_inf=0.223, r12=0.366, r_dt=0.535)
+    Tp=0.160: mu0=5.026 [4.45,5.64] | raw=5.076 (+1.00%), PSD=5.120 (+1.87%), FM=7.952 (+58.2%)
+      exact|mg_raw-mu|/mu<=9.59e-08 | mean/max|mg_psd-mu|/mu=0.49%/5.0% | n_neg>0: 85.8% | cav mu_psd/mu in [-0.20,1.78]
+      1-S=0.424 | Ap=27.7 (ell=5.27) vs FM=6.6 | tc1=0.304->tc2=0.295 (b=0.336, tc_inf=0.288, r12=0.362, r_dt=0.510)
+    Tp=0.100: mu0=6.239 [5.76,7.27] | raw=6.214 (-0.40%), PSD=6.224 (-0.24%), FM=8.159 (+30.8%)
+      exact|mg_raw-mu|/mu<=5.00e-08 | mean/max|mg_psd-mu|/mu=0.10%/3.6% | n_neg>0: 43.4% | cav mu_psd/mu in [0.46,1.49]
+      1-S=0.405 | Ap=29.2 (ell=5.41) vs FM=6.6 | tc1=0.439->tc2=0.337 (b=0.342, tc_inf=0.281, r12=0.331, r_dt=0.428)
+    Tp=0.065: mu0=6.820 [6.63,7.18] | raw=6.795 (-0.37%), PSD=6.795 (-0.37%), FM=8.039 (+17.9%)
+      exact|mg_raw-mu|/mu<=6.03e-08 | mean/max|mg_psd-mu|/mu=0.01%/0.8% | n_neg>0: 21.9% | cav mu_psd/mu in [0.47,1.33]
+      1-S=0.393 | Ap=29.8 (ell=5.46) vs FM=6.9 | tc1=0.499->tc2=0.360 (b=0.358, tc_inf=0.281, r12=0.309, r_dt=0.398)
+  Static k=1->2 AR(1) law (N=1024): ensemble rho_mem=0.458, tc_inf=0.247 | pooled site-level rho_mem=0.369, tc_inf=0.264, std(eta)=0.144 (n=1023)
+  Zero-bulk-refit 2D Compressible Galerkin EPM vs 64 held-out AQS glasses (N=1024, 4,480 live EPM runs):
+    OURS_pooled_AR1        | RMSE=0.0192 | peak=  9.5% | ss=  7.0% | ov= 7.2% | drop=17.4%
+      Tp=0.500: AQS 0.185@0.304 ss=0.157 dr=0.0316 | EPM 0.150@0.306 ss=0.142 dr=0.0374 | RMSE=0.0170
+      Tp=0.160: AQS 0.192@0.176 ss=0.169 dr=0.0276 | EPM 0.164@0.286 ss=0.152 dr=0.0365 | RMSE=0.0243
+      Tp=0.100: AQS 0.257@0.066 ss=0.184 dr=0.0341 | EPM 0.268@0.066 ss=0.173 dr=0.0401 | RMSE=0.0159
+      Tp=0.065: AQS 0.356@0.066 ss=0.182 dr=0.0368 | EPM 0.352@0.068 ss=0.187 dr=0.0364 | RMSE=0.0196
+    OURS_singleTp_AR1      | RMSE=0.0212 | peak= 11.2% | ss= 10.4% | ov= 7.9% | drop=17.6%
+      Tp=0.500: AQS 0.185@0.304 ss=0.157 dr=0.0316 | EPM 0.134@0.290 ss=0.124 dr=0.0370 | RMSE=0.0283
+      Tp=0.160: AQS 0.192@0.176 ss=0.169 dr=0.0276 | EPM 0.166@0.270 ss=0.157 dr=0.0365 | RMSE=0.0216
+      Tp=0.100: AQS 0.257@0.066 ss=0.184 dr=0.0341 | EPM 0.267@0.066 ss=0.176 dr=0.0410 | RMSE=0.0142
+      Tp=0.065: AQS 0.356@0.066 ss=0.182 dr=0.0368 | EPM 0.356@0.070 ss=0.199 dr=0.0365 | RMSE=0.0209
+    ABL_A_instant_rejuv    | RMSE=0.0197 | peak=  6.9% | ss=  5.5% | ov= 6.5% | drop=41.4%
+    ABL_D_uncorr_Mp        | RMSE=0.0244 | peak= 12.2% | ss=  9.9% | ov= 7.0% | drop=23.4%
+    ABL_C_incompressible   | RMSE=0.0247 | peak= 12.5% | ss= 10.5% | ov= 7.1% | drop=25.2%
+    ABL_B_linear_basin     | RMSE=0.0342 | peak= 23.6% | ss= 13.8% | ov=16.4% | drop=17.5%
+    ABL_E_FrozenMatrix     | RMSE=0.3108 | peak=187.3% | ss=137.7% | ov=24.9% | drop=29.5%
+  Ultrastable Tp=0.065 RMSE: OURS_pooled=0.0196 vs InstantRejuv=0.0266 (26.4% reduction) | Mean drop err: 17.4% vs 41.4%
 
-[Suite 4 PASS] (38.81s) All quantitative assertions verified!
-==============================================================================
-ALL 4 VERIFICATION SUITES PASSED IN 75.79s (exit code 0)
-==============================================================================
+[Suite 5 PASS] (7.43s) All traceable N=1024 quantitative assertions verified!
+==================================================================================
+ALL 5 VERIFICATION SUITES PASSED IN 24.57s (exit code 0)
+==================================================================================

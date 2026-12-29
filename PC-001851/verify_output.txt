@@ -1,35 +1,53 @@
-================================================================================
-VERIFICATION SUITE FOR PC-001851 (Microscopic MCT-to-Activated Crossover)
-================================================================================
+====================================================================================
+VERIFICATION SUITE FOR PC-001851 (Revision 1: Bounded-Model Dichotomy & HS Benchmark)
+====================================================================================
 
 [SECTION 1] 3D Hard-Sphere Structure Factors & Ideal MCT Critical Manifold (M=100, dk=0.4)
   PY c(k) verified to < 1e-12 against direct numerical quadrature.
   [PY] phi_c = 0.51591213, E0 = 1.0000000000, lam = 0.735202, a = 0.3116, b = 0.5825, gamma = 2.4631, C_sep = 1.5432, r_s = 0.07460
   [VW] phi_c = 0.52515463, E0 = 1.0000000000, lam = 0.761616, a = 0.2990, b = 0.5391, gamma = 2.5996, C_sep = 1.4435
 
-[SECTION 2] Bounded-Correlator Front-Pinning & Breakdown of Pure Fluctuation Crossover
-  F2 exact analytical coexistence (alpha=0.00): v_coex = 4.91081496 (+22.770%)
-  F2 exact analytical coexistence (alpha=0.25): v_coex = 4.54250224 (+13.563%)
-  F2 exact analytical coexistence (alpha=0.50): v_coex = 4.36733022 (+9.183%)
-  F2 exact analytical coexistence (alpha=0.75): v_coex = 4.26785067 (+6.696%)
-  F2 exact analytical coexistence (alpha=1.00): v_coex = 4.20511715 (+5.128%)
-  F2 exact Case 3 ODE (M = v (f + D f'')^2):          v_coex = 4.73089889 (+18.272%)
-  Time-dep spatial F2 (t=1.03e+09): v=4.30 < v_pin => phi(x=5)=0.00000 (MELTED); v=4.75 > v_pin => phi(x=1)=0.12654, phi(x=5)=0.69477, f+=0.69868 (PINNED)
-  Full M=100 Continuum Half-Space Pinning Certificates (LJS 2026 Delta_sigma = 0.06708):
+[SECTION 2] Postulated Bounded Spatially Coupled Monotone MCT (Quenched Disorder, t -> inf)
+  2A. F2 Gradient ODE (converges iff alpha > -0.5) vs Nonlocal Bivariate Gaussian K_alpha (pins iff p_++ > 0):
+    alpha=+1.00: p_++=0.5000, 4/p_++=  8.00, v_coex_ODE= 4.20512, v_pin_Gauss=4.20425 +/- 0.005 (f_hi=0.6114)
+    alpha=+0.50: p_++=0.3333, 4/p_++= 12.00, v_coex_ODE= 4.36733, v_pin_Gauss=4.36581 +/- 0.005 (f_hi=0.6456)
+    alpha=+0.00: p_++=0.2500, 4/p_++= 16.00, v_coex_ODE= 4.91081, v_pin_Gauss=4.72787 +/- 0.005 (f_hi=0.6967)
+    alpha=-0.25: p_++=0.2098, 4/p_++= 19.07, v_coex_ODE= 6.05099, v_pin_Gauss=5.09381 +/- 0.010 (f_hi=0.7325)
+    alpha=-0.50: p_++=0.1667, 4/p_++= 24.00, v_coex_ODE=diverges, v_pin_Gauss=5.78390 +/- 0.020 (f_hi=0.7788)
+    alpha=-0.75: p_++=0.1150, 4/p_++= 34.77, v_coex_ODE=diverges, v_pin_Gauss=7.52234 +/- 0.050 (f_hi=0.8434)
+    alpha=-0.90: p_++=0.0718, 4/p_++= 55.72, v_coex_ODE=diverges, v_pin_Gauss=11.24487 +/- 0.100 (f_hi=0.9023)
+    alpha=-0.45: exact ODE root v_coex_ODE = 14.82100 (diverges as 1/(2*alpha+1) -> inf at alpha -> -0.5+)
+    Case 3 ODE (M = v(f + D f'')^2): v_coex = 4.73089889 (+18.272%)
+  2B. Reviewer's alpha = -1 (v = -u, p_++ = 0) Total-Melting Counterexample:
+    1D lattice (M_i = v f_{i-1} f_{i+1}, f_0=0): exact total melting (f_i == 0) verified at v = 5, 20, 1000.
+    Gaussian alpha=-1 (v=-u, ell/dx=8): total melting verified for v = 4.3, 5, 10, 20, 50;
+    exact discrete-grid self-term threshold 4/k_0(dx) = 4*sqrt(2*pi)*ell/dx verified at ell/dx=4 (40.11), 8 (80.21), 16 (160.42) -> inf.
+  2C. Time-dep spatial F2 (t=1.03e+09): v=4.30 < v_pin => phi(x=5)=0.00000 (MELTED); v=4.75 > v_pin => phi(x=1)=0.12654, phi(x=5)=0.69477, f+=0.69868 (PINNED)
+  2D. Microscopic inhomogeneous HS MCT vertex (arXiv:2512.13092 Eq. 597) non-monotonicity witnesses:
+      Sign flip: k=(0,0,5), p=(0,0,5.5), q1=(0,0,2) => v+*v- = -36.5135 < 0
+      Bochner violation: k=(0,0,7), p=(0,0,6), q1=(0,0,3) => |W(q1,0)|/W(0,0) = 1.5301 > 1 (K not >= 0)
+  2E. Full M=100 Continuum Half-Space Pinning Certificates (LJS 2026 Delta_sigma = 0.06708):
     [PY] alpha=1 (K*M[f])  : phi_pin = 0.518688 +/- 0.0005 (Delta_phi=0.002776, +0.538%, sigma_pin=0.00830, sigma_pin/Delta_sigma=0.124)
     [PY] alpha=0.5 (blend) : phi_pin = 0.520944 +/- 0.0005 (Delta_phi=0.005032, +0.975%, sigma_pin=0.01505, sigma_pin/Delta_sigma=0.224)
     [PY] alpha=0 (M[K*f])  : phi_pin = 0.526630 +/- 0.0005 (Delta_phi=0.010718, +2.077%, sigma_pin=0.03206, sigma_pin/Delta_sigma=0.478)
     [VW] alpha=1 (K*M[f])  : phi_pin = 0.527878 +/- 0.0005 (Delta_phi=0.002723, +0.519%, sigma_pin=0.00749, sigma_pin/Delta_sigma=0.112)
     [VW] alpha=0.5 (blend) : phi_pin = 0.530139 +/- 0.0005 (Delta_phi=0.004984, +0.949%, sigma_pin=0.01370, sigma_pin/Delta_sigma=0.204)
     [VW] alpha=0 (M[K*f])  : phi_pin = 0.535908 +/- 0.0005 (Delta_phi=0.010753, +2.048%, sigma_pin=0.02956, sigma_pin/Delta_sigma=0.441)
-  3D Spherical Liquid Cavity Pinning Certificates (PY, M=80, dk=0.5, phi_c=0.516747, Case 3):
+    [PY] Bivariate Gaussian K_alpha Negative-alpha Certificates (M=100, dk=0.4, ell/dx=4, L=14):
+    [PY] biv alpha=+0.50 (p_++=0.3333): phi_pin = 0.521180 +/- 0.0010 (+ 1.02%, sigma_pin=0.01576, sigma_pin/Delta_sigma=0.235)
+    [PY] biv alpha=-0.25 (p_++=0.2098): phi_pin = 0.532555 +/- 0.0010 (+ 3.23%, sigma_pin=0.04978, sigma_pin/Delta_sigma=0.742)
+    [PY] biv alpha=-0.50 (p_++=0.1667): phi_pin = 0.543320 +/- 0.0010 (+ 5.31%, sigma_pin=0.08198, sigma_pin/Delta_sigma=1.222)
+    [PY] biv alpha=-0.75 (p_++=0.1150): phi_pin = 0.565867 +/- 0.0020 (+ 9.68%, sigma_pin=0.14943, sigma_pin/Delta_sigma=2.228)
+    [PY] biv alpha=-0.90 (p_++=0.0718): phi_pin = 0.595117 +/- 0.0030 (+15.35%, sigma_pin=0.23692, sigma_pin/Delta_sigma=3.532)
+    [PY] biv alpha=-1.00 (p_++=0.0000): TOTAL MELTING verified at phi = 0.55, 0.60, 0.65 (f_end < 1e-3).
+  2F. 3D Spherical Liquid Cavity Pinning Certificates (PY, M=80, dk=0.5, phi_c=0.516747, Case 3):
     R/ell =   1.0: phi_pin^(3D) = 0.516797 +/- 0.00004 (Delta_phi = 0.000050, R*(phi_1D - phi_3D) = 0.0102)
     R/ell =   2.0: phi_pin^(3D) = 0.517559 +/- 0.00040 (Delta_phi = 0.000812, R*(phi_1D - phi_3D) = 0.0188)
     R/ell =   4.0: phi_pin^(3D) = 0.519609 +/- 0.00040 (Delta_phi = 0.002862, R*(phi_1D - phi_3D) = 0.0294)
     R/ell =   8.0: phi_pin^(3D) = 0.522110 +/- 0.00040 (Delta_phi = 0.005363, R*(phi_1D - phi_3D) = 0.0387)
     R/ell =  16.0: phi_pin^(3D) = 0.524177 +/- 0.00040 (Delta_phi = 0.007430, R*(phi_1D - phi_3D) = 0.0444)
     R/ell =  64.0: phi_pin^(3D) = 0.526232 +/- 0.00040 (Delta_phi = 0.009485, R*(phi_1D - phi_3D) = 0.0460)
-  Direct Full-k 3D Quenched-Disorder Bounded PY HS (L=8, M=60, 30,720 modes, Gamma=0.0708, Delta_sigma^2=0.0045):
+  2G. Direct Full-k 3D Quenched-Disorder Bounded PY HS (L=8, M=60, Gamma=0.0708, Delta_sigma^2=0.0045, Case 3):
     seed=123, phi=0.5160 (phi_c=0.51884, p_loc_liq=0.535): <f(k*, inf)>=0.00000, frac_arrest=0.0000
     seed=123, phi=0.5200 (phi_c=0.51884, p_loc_liq=0.477): <f(k*, inf)>=0.00000, frac_arrest=0.0000
     seed=123, phi=0.5250 (phi_c=0.51884, p_loc_liq=0.406): <f(k*, inf)>=0.88163, frac_arrest=1.0000
@@ -37,10 +55,10 @@ VERIFICATION SUITE FOR PC-001851 (Microscopic MCT-to-Activated Crossover)
     seed=456, phi=0.5260 (p_loc_liq=0.361): <f(k*, inf)>=0.90011, frac_arrest=1.0000
     seed=789, phi=0.5260 (p_loc_liq=0.377): <f(k*, inf)>=0.88349, frac_arrest=1.0000
 
-[SECTION 3] Parameter-Free Conserved Collective MCT + ECNLE Crossover (Exact Fuchs-Götze)
-  Microscopic NLE barrier onset: phi_c^NLE(PY) = 0.43154, phi_c^NLE(VW) = 0.43825
+[SECTION 3] Phenomenological Conserved Collective MCT + ECNLE Closure, Benchmarks & Sensitivity
+  3A. Microscopic NLE barrier onset: phi_c^NLE(PY) = 0.43154, phi_c^NLE(VW) = 0.43825
 
-  [PY] Full Crossover Table (M=100, dk=0.4, k*=7.00, exact Fuchs-Götze decimation):
+  [PY] Baseline MCT+ECNLE Crossover Table (M=100, dk=0.4, k*=7.00, exact Fuchs-Götze):
        phi |    F_B   F_el     dr |   tau_MCT   tau_NLE  tau_full beta_K | chi_act  chi_el
    0.44000 |  0.052  0.001 0.0840 |  2.39e-01  2.16e-01  2.16e-01  0.915 |  0.0967  0.0000
    0.46000 |  0.351  0.009 0.1457 |  4.62e-01  3.52e-01  3.53e-01  0.927 |  0.2363  0.0018
@@ -55,22 +73,12 @@ VERIFICATION SUITE FOR PC-001851 (Microscopic MCT-to-Activated Crossover)
    0.56000 |  5.556  1.247 0.2793 |       inf  1.10e+02  3.82e+02  0.961 |  1.0000  0.7123
    0.57000 |  6.587  1.748 0.2949 |       inf  2.67e+02  1.54e+03  0.960 |  1.0000  0.8258
    0.58000 |  7.759  2.624 0.3117 |       inf  7.20e+02  9.92e+03  0.959 |  1.0000  0.9275
+   0.58500 |  8.402  3.199 0.3204 |       inf  1.24e+03  3.03e+04  0.960 |  1.0000  0.9592
    0.59000 |  9.088  3.895 0.3291 |       inf  2.20e+03  1.08e+05  0.961 |  1.0000  0.9797
+   0.59500 |  9.818  4.723 0.3378 |       inf  4.05e+03  4.55e+05  0.963 |  1.0000  0.9911
    0.60000 | 10.595  5.698 0.3464 |       inf  7.78e+03  2.32e+06  0.966 |  1.0000  0.9966
 
   Rectified apparent MCT extrapolation (gamma=2.4631, phi in [0.51, 0.57]): phi_c^app = 0.5695 (R^2 = 0.96215)
-
-  [PY] Wavenumber Dispersion at phi = 0.580 (Hydrodynamic Conservation + De Gennes Narrowing):
-    k =  0.60, S(k) = 0.0068: tau_alpha(k) =  1.459e+03, 1/(tau*k^2) =  1.904e-03, beta_K = 0.822
-    k =  1.00, S(k) = 0.0071: tau_alpha(k) =  9.353e+02, 1/(tau*k^2) =  1.069e-03, beta_K = 0.918
-    k =  2.20, S(k) = 0.0094: tau_alpha(k) =  3.315e+02, 1/(tau*k^2) =  6.232e-04, beta_K = 0.975
-    k =  4.20, S(k) = 0.0258: tau_alpha(k) =  2.745e+02, 1/(tau*k^2) =  2.065e-04, beta_K = 0.972
-    k =  5.80, S(k) = 0.1388: tau_alpha(k) =  7.914e+02, 1/(tau*k^2) =  3.756e-05, beta_K = 0.954
-    k =  7.00, S(k) = 2.3870: tau_alpha(k) =  9.923e+03, 1/(tau*k^2) =  2.057e-06, beta_K = 0.959
-    k =  7.40, S(k) = 5.3808: tau_alpha(k) =  2.087e+04, 1/(tau*k^2) =  8.751e-07, beta_K = 0.984
-    k =  9.00, S(k) = 0.4513: tau_alpha(k) =  1.344e+03, 1/(tau*k^2) =  9.188e-06, beta_K = 0.940
-    k = 12.20, S(k) = 1.1970: tau_alpha(k) =  2.516e+03, 1/(tau*k^2) =  2.670e-06, beta_K = 0.909
-    k = 18.20, S(k) = 1.1241: tau_alpha(k) =  1.647e+03, 1/(tau*k^2) =  1.833e-06, beta_K = 0.893
 
   [VW] Verlet-Weis Crossover Check (M=100, dk=0.4, k*=7.00):
        phi |    F_B   F_el |   tau_MCT   tau_NLE  tau_full beta_K | chi_act  chi_el
@@ -81,10 +89,53 @@ VERIFICATION SUITE FOR PC-001851 (Microscopic MCT-to-Activated Crossover)
    0.58000 |  7.138  2.313 |       inf  3.64e+02  3.68e+03  0.964 |  1.0000  0.9011
    0.60000 |  9.671  4.874 |       inf  3.16e+03  4.14e+05  0.969 |  1.0000  0.9924
 
-  [Newtonian vs Brownian Dynamics Equivalence] (PY, M=100, dk=0.4, k*=7.00):
+  3B. Quantitative Benchmark Against Published Hard-Sphere Data (Brambilla 2009, Weysser 2010, MS-ECNLE 2014):
+       phi | PY g(phi) VW g(phi)  MS_ECNLE | Bramb_Exp  Bramb_MC   Weysser | PY/Exp VW/Exp
+     0.500 |  1.00e+00  1.00e+00  1.00e+00 |  1.00e+00  1.00e+00  1.00e+00 |   1.00   1.00
+     0.510 |  1.87e+00  1.72e+00  1.17e+00 |  1.12e+00  1.41e+00  1.36e+00 |   1.67   1.54
+     0.525 |  5.74e+00  4.87e+00  1.64e+00 |  2.02e+00  2.45e+00  2.15e+00 |   2.84   2.41
+     0.540 |  2.17e+01  1.80e+01  3.07e+00 |  2.87e+00  4.32e+00  3.75e+00 |   7.55   6.26
+     0.550 |  6.09e+01  4.93e+01  6.53e+00 |  5.26e+00  9.51e+00  5.62e+00 |  11.58   9.38
+     0.560 |  2.08e+02  1.57e+02  2.08e+01 |  2.25e+01  2.09e+01  1.24e+01 |   9.21   6.95
+     0.570 |  8.34e+02  5.50e+02  9.28e+01 |  3.82e+01  5.89e+01  2.73e+01 |  21.84  14.40
+     0.580 |  5.39e+03  2.84e+03  7.37e+02 |  2.56e+02  3.45e+02  1.45e+02 |  21.03  11.06
+     0.585 |  1.65e+04  7.44e+03  2.55e+03 |  1.42e+03  1.30e+03  4.51e+02 |  11.56   5.23
+     0.590 |  5.86e+04  2.22e+04  1.04e+04 |  7.77e+03  8.58e+03       --- |   7.55   2.86
+     0.595 |  2.47e+05  7.71e+04  5.09e+04 |  1.45e+05  8.78e+04       --- |   1.71   0.53
+    Log10 RMS errors on phi in [0.50, 0.595] (unshifted vs optimal linear shift phi_model = phi_data - dphi):
+      PY MCT+ECNLE       : unshifted RMS vs Exp=0.878 dec, MC=0.775 dec | shifted vs Exp: dphi=+0.0215 (RMS=0.524), MC: dphi=+0.0190 (RMS=0.410)
+      VW MCT+ECNLE       : unshifted RMS vs Exp=0.740 dec, MC=0.625 dec | shifted vs Exp: dphi=+0.0160 (RMS=0.512), MC: dphi=+0.0140 (RMS=0.399)
+      Pure MS-ECNLE (PY) : unshifted RMS vs Exp=0.238 dec, MC=0.177 dec | shifted vs Exp: dphi=+0.0015 (RMS=0.218), MC: dphi=+0.0010 (RMS=0.169)
+    High-phi steepness tau(0.595)/tau(0.580): PY=45.9x, VW=27.2x, MS-ECNLE=69.0x vs Brambilla Exp=565x, MC=255x
+    Collective F(k_p=7.4, t/tau_1/e) vs Weysser (phi=0.585, beta_K=0.638) RMS on t/tau in [0.1, 3.0]:
+      Ideal PY MCT (0.512, beta_K=0.862): RMS=0.0220 | MCT+ECNLE (0.516, beta_K=0.909): RMS=0.0695 | MCT+ECNLE (0.585, beta_K=0.986): RMS=0.1151
+    Collective Wavenumber Dispersion at phi = 0.585 (PY MCT+ECNLE vs Weysser et al. 2010):
+      kd= 1.40: Model tau_q/tau_qp= 0.0252 (Weysser=6.2888) | Model beta_q=0.959 (Weysser=0.751)
+      kd= 2.60: Model tau_q/tau_qp= 0.0117 (Weysser=1.6848) | Model beta_q=0.979 (Weysser=0.723)
+      kd= 3.80: Model tau_q/tau_qp= 0.0105 (Weysser=0.4797) | Model beta_q=0.976 (Weysser=0.500)
+      kd= 5.00: Model tau_q/tau_qp= 0.0164 (Weysser=0.1075) | Model beta_q=0.964 (Weysser=0.422)
+      kd= 6.20: Model tau_q/tau_qp= 0.0573 (Weysser=0.2532) | Model beta_q=0.955 (Weysser=0.483)
+      kd= 7.40: Model tau_q/tau_qp= 1.0000 (Weysser=1.0000) | Model beta_q=0.986 (Weysser=0.627)
+      kd= 9.00: Model tau_q/tau_qp= 0.0599 (Weysser=0.2499) | Model beta_q=0.945 (Weysser=0.506)
+      kd=12.60: Model tau_q/tau_qp= 0.1503 (Weysser=0.2798) | Model beta_q=0.912 (Weysser=0.522)
+      kd=15.40: Model tau_q/tau_qp= 0.0553 (Weysser=0.0839) | Model beta_q=0.911 (Weysser=0.404)
+      kd=18.20: Model tau_q/tau_qp= 0.0816 (Weysser=0.1257) | Model beta_q=0.900 (Weysser=0.467)
+
+  3C. Sensitivity Analysis of Phenomenological delta_k Closure (PY, M=100, k*=7.00):
+    Ansatz               | phi_act50   tau(pc) phi_el50  pc_app |  g(0.58) | t74/t42 t06/t42 beta58
+    CE/dG  A=0.1         |    0.5029  3.56e+01   0.5454  0.5666 | 1.80e+04 |    76.0    5.31  0.959
+    CE/dG  A=0.3         |    0.4960  1.41e+01   0.5455  0.5680 | 9.35e+03 |    76.0    5.31  0.959
+    CE/dG  A=1.0 (base)  |    0.4836  5.22e+00   0.5456  0.5695 | 5.39e+03 |    76.0    5.31  0.959
+    CE/dG  A=3.0         |    0.4664  2.15e+00   0.5459  0.5710 | 3.55e+03 |    76.0    5.31  0.959
+    CE/dG  A=10.0        |    0.4478  8.46e-01   0.5464  0.5731 | 2.28e+03 |    76.0    5.32  0.959
+    Fick/dG A=1.0        |    0.4819  4.36e+00   0.5457  0.5705 | 4.01e+03 |    66.2    3.74  0.911
+    CE no-1/S(k) A=1.0   |    0.4771  3.15e+00   0.5455  0.5718 | 3.68e+03 |     1.5    0.91  0.998
+    Const delta_k A=1.0  |   <0.4400  1.40e+00   0.5456  0.5707 | 5.11e+03 |     1.9    0.79  0.999
+
+  3D. Newtonian vs Brownian Dynamics Equivalence (PY, M=100, dk=0.4, k*=7.00):
     phi=0.55: Brownian tau_a=1.12044e+02 (beta=0.9606) | Newtonian tau_a=1.12866e+02 (beta=0.9609) | ratio N/B = 1.007342
     phi=0.58: Brownian tau_a=9.92288e+03 (beta=0.9593) | Newtonian tau_a=9.92291e+03 (beta=0.9593) | ratio N/B = 1.000003
 
-================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 98.23s!
-================================================================================
+====================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 85.74s!
+====================================================================================

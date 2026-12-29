@@ -1,21 +1,28 @@
 PC-001849 Verification Script (pure stdlib + NumPy + SciPy, workers=8)
 
 ==============================================================================
-SUITE 1: Rigorous Analytical Theorems & Exact Combinatorial Enumerations
+SUITE 1: Rigorous Analytical Theorems 1-3 & Exact Small-Loop Enumerations
 ==============================================================================
   [Theorem 1] K_8 clique decomposition verified (sum w_e = 13.0, exact tiling on L=4,6).
               Pure AF (x=0): exact e_GS(p>=8) = 0, e_GS(p=7) = +0.250000 J.
               Bimodal (x=x_TH): K_8 lower bound e_GS >= -1.34517 +/- 0.00309 J (p=7 vs p>=8 penalty = +0.00326 J).
+              Finite-T upper bound on e_GS: e(0.12,L=6)=-0.6868 J, 1408.1495 e(0.321,L=14)=-0.7006 J
+              -> UPPER LIMIT on inter-cube frustration lift <= 0.645 J (L=14) / 0.658 J (L=6) [not a lower bound].
   [Theorem 2] Exact Potts tree-invariance verified: max|lam - 2.5| = 7.90e-14.
-              Bimodal K_3 loop shift: lam(1.20)=2.501383, lam(0.60)=2.504783, lam(0.421)=2.508165 > 2.5.
+              Small-loop motif dependence (bimodal x=x_TH):
+                K_3 (triangle): lam(0.421)=2.508165, lam(0.80)=2.502961, lam(1.20)=2.501383 (>2.5)
+                C_4 (4-cycle):  lam(0.421)=2.501153 (>2.5), lam(0.60)=2.499999, lam(0.80)=2.499750 (<2.5), lam(1.20)=2.499836 (<2.5)
+                Diamond (K4-e): lam(0.421)=2.512027, lam(1.20)=2.501928 (>2.5)
+                K_4 (tetra):    lam(0.421)=2.521031, lam(1.20)=2.503722 (>2.5)
               3D c=26 local topology: 132 triangles/site (C = 0.406154), 268 K_4/site, r_rms = 1.441153.
   [Theorem 3] Dobrushin uniqueness: unconstrained 12.9936 J -> discrete worst-case 8.7223 J (1.49x sharper; pure AF 6.3329 J).
               Read window surface: |dE(Lambda_W)| = 54W^2 - 36W + 8 (9x NN area; W=10 -> 5048 bonds).
-              Global S_7 symmetry tax ln(7!)/L^3: L=4->0.13321, L=6->0.03947, L=8->0.01665, L=10->0.00853.
-  Suite 1 PASSED in 0.24s.
+              Global S_7 symmetry tax ln(7!)/L^3 divided by Sigma_max^Bethe (0.000384 nats/spin):
+                L=4: 0.13321 (346.5x), L=6: 0.03947 (102.7x), L=8: 0.01665 (43.3x), L=10: 0.00853 (22.2x), L=12: 0.00493 (12.8x), L=14: 0.00311 (8.1x)
+  Suite 1 PASSED in 0.27s.
 
 ==============================================================================
-SUITE 2: Exact 12-Digit SK Potts 1RSB & Pure-NumPy Coupled-Cavity Bethe 1RSB
+SUITE 2: Exact SK Potts 1RSB + Pure-NumPy Bethe + Audit of bethe_50k.json
 ==============================================================================
   [SK Cross-Check] |Sigma_Frullani - Sigma_Maxwell| at p=7, T_d = 7.71e-11 (< 1e-10).
    p |  T_d/T_loc  |  T_K/T_loc  | (Td-TK)/TK |   q_d    |   q_K    | Sigma_max (nats)
@@ -28,7 +35,7 @@ SUITE 2: Exact 12-Digit SK Potts 1RSB & Pure-NumPy Coupled-Cavity Bethe 1RSB
   16 |  1.29954564 |  1.27785710 |   1.69726% | 0.423126 | 0.591949 | 2.195463e-02
   20 |  1.39265551 |  1.36456822 |   2.05833% | 0.459808 | 0.641438 | 3.466537e-02
   [Bethe RS] T_local(q=7,c=26) = 0.56563887 J; NN c=6 lim 5E[th^2]=0.85078<1; FM p=7:-0.4550, p=25:+1.0459.
-  [Bethe 1RSB + Gardner (pure NumPy coupled-cavity)]
+  [Bethe 1RSB + Gardner (fresh pure-NumPy N_pop=3000-4000)]
     T/J   |  q_cav  |  Sigma(m=1) +/- err  | Lambda_II | status
    0.5960 |  0.0006 | -0.00000 +/- 0.00000 |  -0.0907  | RS
    0.5875 |  0.1917 | +0.00018 +/- 0.00035 |  -0.0053  | 1RSB-STAB
@@ -36,50 +43,63 @@ SUITE 2: Exact 12-Digit SK Potts 1RSB & Pure-NumPy Coupled-Cavity Bethe 1RSB
    0.5656 |  0.4778 | -0.01353 +/- 0.00185 |  -0.1654  | 1RSB-STAB
    0.5000 |  0.7498 | -0.14540 +/- 0.00468 |  -0.5681  | 1RSB-STAB
    0.4210 |  0.9151 | -0.53662 +/- 0.00816 |  -1.1943  | 1RSB-STAB
-  Suite 2 PASSED in 4.39s.
+  [Audit data/bethe_50k.json] N_pop=50000, 18 T-points verified:
+    T_d = 0.58870 +/- 0.00020 (bracket [0.5886, 0.5888]), T_K = 0.58682 +/- 0.00020, (T_d-T_K)/T_K = 0.321%, Sigma_max(0.5886) = 0.000384 +/- 0.000062, all Lambda_II < 0.
+  Suite 2 PASSED in 4.49s.
 
 ==============================================================================
-SUITE 3: Block-Diagonal SciPy-CSR Exact Heat-Bath 3D PT Statics (L=4 & L=6)
+SUITE 3: Pure-SciPy CSR 3D Statics (L=4,6), Entropy, FP + Audit statics_3d.json
 ==============================================================================
-  [L=4, N=64, nT=14, nsamp=48, HB=900+900] done in 6.2s (min_acc=0.515)
-    T/J  |   e/J    |  C_v   |   g_4  | h1/h2 | lambda +/- err | G_SG(k=1,2..)
-   0.297 | -0.59057 |  0.305 |  -0.80 | 0.987 |  3.011 +/- 0.010 | 0.0773,0.0916
-   0.396 | -0.54489 |  0.602 |  -0.91 | 1.001 |  2.972 +/- 0.012 | 0.0627,0.0617
-   0.498 | -0.46513 |  0.926 |  -0.85 | 0.998 |  2.900 +/- 0.010 | 0.0497,0.0379
-   0.607 | -0.35104 |  1.146 |  -0.71 | 1.010 |  2.806 +/- 0.013 | 0.0386,0.0233
-   0.801 | -0.12060 |  1.158 |  -0.38 | 1.004 |  2.647 +/- 0.013 | 0.0250,0.0091
-   1.200 | +0.25784 |  0.736 |  -0.01 | 1.000 |  2.505 +/- 0.011 | 0.0116,0.0020
-  [L=6, N=216, nT=22, nsamp=16, HB=2200+2200] done in 24.6s (min_acc=0.446)
-    T/J  |   e/J    |  C_v   |   g_4  | h1/h2 | lambda +/- err | G_SG(k=1,2..)
-   0.297 | -0.67100 |  0.303 |  -3.79 | 0.934 |  3.330 +/- 0.063 | 0.0779,0.0398,0.0309
-   0.417 | -0.61252 |  0.742 |  -1.82 | 1.002 |  3.168 +/- 0.023 | 0.0706,0.0293,0.0218
-   0.479 | -0.55731 |  1.046 |  -1.50 | 1.005 |  3.103 +/- 0.019 | 0.0637,0.0236,0.0161
-   0.611 | -0.39042 |  1.337 |  -0.55 | 1.002 |  2.863 +/- 0.020 | 0.0467,0.0099,0.0046
-   0.813 | -0.12025 |  1.246 |  -0.14 | 0.998 |  2.614 +/- 0.017 | 0.0278,0.0032,0.0009
-   1.200 | +0.25979 |  0.744 |  -0.00 | 0.996 |  2.502 +/- 0.034 | 0.0124,0.0007,0.0002
-  [Static Checks] 1408.1495 match + lambda(T_c,L=6)=3.168 > lambda(T_c,L=4)=2.972 > 2.5 > 1 + 1RSB P(Q>=0.32)=0.044 VERIFIED.
-  [Entropy L=4] s(0.08) = 0.1655; s(0.08) - ln(7!)/64 = 0.0323 vs f_ratt*ln(2) = 0.0225.
-  Suite 3 PASSED in 33.64s.
+  [Fresh SciPy L=4, nsamp=48, nT=14, HB=900+900] in 6.2s (min_acc=0.515)
+    T=0.297 | e=-0.59057 | Cv=0.305 | g4= -0.80 | h1/h2=0.987 | lam=3.011+/-0.010
+    T=0.396 | e=-0.54489 | Cv=0.602 | g4= -0.91 | h1/h2=1.001 | lam=2.972+/-0.012
+    T=0.607 | e=-0.35104 | Cv=1.146 | g4= -0.71 | h1/h2=1.010 | lam=2.806+/-0.013
+    T=1.200 | e=+0.25784 | Cv=0.736 | g4= -0.01 | h1/h2=1.000 | lam=2.505+/-0.011
+  [Fresh SciPy L=6, nsamp=24, nT=23, HB=2400+2400] in 40.1s (min_acc=0.471)
+    T=0.297 | e=-0.67933 | Cv=0.277 | g4= -4.44 | h1/h2=0.907 | lam=3.275+/-0.048
+    T=0.410 | e=-0.62804 | Cv=0.691 | g4= -2.99 | h1/h2=0.961 | lam=3.172+/-0.023
+    T=0.591 | e=-0.42640 | Cv=1.381 | g4= -0.75 | h1/h2=1.004 | lam=2.896+/-0.017
+    T=1.200 | e=+0.25738 | Cv=0.746 | g4= -0.01 | h1/h2=0.993 | lam=2.536+/-0.017
+  [Fresh Entropy L=4] s(0.08)=0.1650; s-sym=0.0318 vs f_ratt*ln2=0.0221.
+  [Fresh FP L=6] T=0.597 hyst=0.0293 vs T=0.435 hyst=0.5433.
+  [Audit data/statics_3d.json] L=4,6,8 statics + L=4,6 entropy + L=6 FP verified:
+    lam(T~Tc): L=4->2.932, L=6->3.141; lam(T~0.507): L=6->3.028, L=8->3.066; L=6 P(Q>=0.32)=0.130.
+    Entropy L=6 (T=0.120): s=0.0574+/-0.0035, s-sym=0.0179 vs f_ratt*ln2=0.0197; s(Tc)=0.3180.
+  Suite 3 PASSED in 53.59s.
 
 ==============================================================================
-SUITE 4: Dual-Start Franz-Parisi (L=6) + 3D Dynamics, Facilitation & PTS (L=8)
+SUITE 4: Fresh Resolved-Decay L=10 Check + Full Audits (rattler + L=14 PTS)
 ==============================================================================
-  [Franz-Parisi L=6, nsamp=16] done in 4.5s:
-    T=0.597 (paramagnet): max|q_pl - q_rn| = 0.0293
-    T=0.435 (coexistence): max|q_pl - q_rn| = 0.5433 (strong first-order FP barrier!)
+  [Fresh Pure-SciPy L=10, nsamp=24, k=0..3 at T>=0.578] in 26.3s (min_PT_acc=0.389):
+    T=0.577 | e=-0.4509 | tau= 33.1 | C_bk(400)=+0.076 < pinRatt=+0.288 < pinRand=+0.569 | q_PTS=(0.798,0.627,0.318,0.213) | max|pl-rn|=0.0298 | k_1/e=2.20
+    T=0.627 | e=-0.3649 | tau= 12.7 | C_bk(400)=+0.003 < pinRatt=+0.264 < pinRand=+0.557 | q_PTS=(0.743,0.496,0.253,0.121) | max|pl-rn|=0.0221 | k_1/e=1.89
+    T=0.718 | e=-0.2419 | tau=  4.8 | C_bk(400)=+0.001 < pinRatt=+0.249 < pinRand=+0.516 | q_PTS=(0.660,0.418,0.129,0.035) | max|pl-rn|=0.0091 | k_1/e=1.46
+  [Fresh Resolved PTS Check] Strictly monotonic k_1/e within k<=3 VERIFIED.
 
-  [Dynamics + Facilitation + Moore-Ball PTS on L=8, nsamp=24, 3 centers] done in 26.4s (min_PT_acc=0.429):
-    T/J  | e_bulk  | f_ratt | tau_HB | C_bk(1.4k) | pinRatt | pinRand | q_PTS(k=0,1,2)     | max|pl-rn| | xi_hop
-   0.475 | -0.5866 | 0.1126 |  910.1 |   +0.376   |  +0.474 |  +0.713 | (0.879,0.778,0.684) |   0.0058   |  8.003
-   0.516 | -0.5291 | 0.1410 |  156.2 |   +0.114   |  +0.374 |  +0.652 | (0.843,0.804,0.671) |   0.0128   | 10.215
-   0.558 | -0.4810 | 0.1600 |   49.3 |   +0.033   |  +0.303 |  +0.571 | (0.816,0.699,0.451) |   0.0047   |  3.965
-   0.623 | -0.3780 | 0.2175 |   14.4 |   -0.003   |  +0.268 |  +0.556 | (0.746,0.474,0.231) |   0.0043   |  1.894
-   0.719 | -0.2454 | 0.2786 |    5.2 |   -0.011   |  +0.224 |  +0.529 | (0.660,0.359,0.153) |   0.0166   |  1.497
-   0.875 | -0.0429 | 0.3840 |    1.9 |   +0.003   |  +0.249 |  +0.490 | (0.520,0.219,0.079) |   0.0122   |  1.120
-  [No Two-Step Plateau] -dC_back/d(ln t) at lowest T across t=1..1400: [0.056, 0.076, 0.065, 0.109, 0.114, 0.035]
-  [RFOT Scaling Test on L=8 HB] free psi_eff = 0.062 (RMSE=0.3398) vs psi=1.5 (RMSE=1.1098) & VFT(T0=0.421) (RMSE=0.5393).
-  Suite 4 PASSED in 30.92s.
+  [Audit data/rattler_pinning.json] L=10, nsamp=32, min_acc=0.405:
+    T=0.480 | f_ratt=0.1146 | tau_bk=1050.1 (poor/rich=1.47x) | q_inf: pinRatt=0.397 < pinAny=0.668 < pinRand=0.687 | C_pinRatt(10k)=0.418
+    T=0.532 | f_ratt=0.1487 | tau_bk= 127.5 (poor/rich=1.35x) | q_inf: pinRatt=0.307 < pinAny=0.594 < pinRand=0.622 | C_pinRatt(10k)=0.306
+    T=0.613 | f_ratt=0.2076 | tau_bk=  22.8 (poor/rich=1.31x) | q_inf: pinRatt=0.270 < pinAny=0.523 < pinRand=0.553 | C_pinRatt(10k)=0.263
+    T=0.720 | f_ratt=0.2865 | tau_bk=   6.8 (poor/rich=1.12x) | q_inf: pinRatt=0.251 < pinAny=0.459 < pinRand=0.514 | C_pinRatt(10k)=0.257
+  [Rattler Decomposition Check] Monotonic conditional speedup (1.12x->1.47x) & static floor q_inf match VERIFIED.
+
+  [Audit data/pts_dyn_L14.json] Headline L=14 (N=2744, nsamp=32, k=0..5, min_acc=0.389):
+    T=0.488 | e=-0.5714 | tau=542.9 | k_1/e=4.43+/-0.33 (R_eff=6.11<7) | xi_comp=4.47(z=1.34) | xi_exp(k<=2)=6.48 | max_d=0.0067 | chi4=7.44
+    T=0.512 | e=-0.5389 | tau=192.5 | k_1/e=3.94+/-0.28 (R_eff=5.51<7) | xi_comp=3.94(z=1.27) | xi_exp(k<=2)=4.98 | max_d=0.0106 | chi4=6.12
+    T=0.536 | e=-0.5044 | tau= 87.8 | k_1/e=3.35+/-0.21 (R_eff=4.78<7) | xi_comp=3.35(z=1.48) | xi_exp(k<=2)=4.66 | max_d=0.0081 | chi4=4.33
+    T=0.578 | e=-0.4441 | tau= 30.4 | k_1/e=2.42+/-0.12 (R_eff=3.63<7) | xi_comp=2.42(z=1.40) | xi_exp(k<=2)=2.92 | max_d=0.0021 | chi4=2.68
+    T=0.620 | e=-0.3815 | tau= 14.8 | k_1/e=2.09+/-0.11 (R_eff=3.22<7) | xi_comp=1.95(z=1.19) | xi_exp(k<=2)=2.13 | max_d=0.0131 | chi4=2.04
+    T=0.685 | e=-0.2880 | tau=  6.5 | k_1/e=1.59+/-0.12 (R_eff=2.60<7) | xi_comp=1.62(z=1.45) | xi_exp(k<=2)=1.70 | max_d=0.0052 | chi4=1.47
+    T=0.806 | e=-0.1238 | tau=  2.7 | k_1/e=1.23+/-0.07 (R_eff=2.14<7) | xi_comp=1.26(z=1.43) | xi_exp(k<=2)=1.22 | max_d=0.0065 | chi4=0.99
+  [L=14 Decoupling at T=0.488] q_PTS(3)/G_SG(3) = 77x, q_PTS(4)/G_SG(4) = 139x; chi4_max = 7.44 vs cavity vol ~960 spins.
+  [L=14 No Two-Step Plateau] -dC_back/d(ln t) at T=0.488: [0.06, 0.072, 0.084, 0.099, 0.124, 0.118]
+  [L=14 RFOT Barrier Scaling] k_1/e (253/300 boot): psi_eff = 0.484 (68% CI [0.324, 0.584], 95% CI [0.204, 0.771], RMSE=0.0937; tau_back psi=0.528; R_eff psi=0.510, RMSE=0.0886)
+                              xi_comp (300/300 boot): psi_eff = 0.409 (68% CI [0.261, 0.463], 95% CI [0.201, 0.601], RMSE=0.0964)
+                              vs fixed psi=1.0 (RMSE=0.1972), psi=1.5 (RMSE=0.3194), algebraic (z=3.94, RMSE=0.2307), Arrhenius (RMSE=0.2995), VFT(T0=0.421) (RMSE=0.3387) vs free VFT (T0=0.3256, RMSE=0.0129).
+  [L=14 theta Caveat] fixed T_K=0.421 -> nu=0.727 (theta_eff=1.62, RMSE=0.157) vs free T_K=0.320 -> nu=1.305 (RMSE=0.106).
+  [Finite-Size Check L=10,12,14] L=10/12 cavity PT converged (max_d<=0.0084); at T~0.54: k_1/e(L=12)=3.45 vs k_1/e(L=14)=3.35.
+  Suite 4 PASSED in 30.18s.
 
 ==============================================================================
-ALL 4 VERIFICATION SUITES PASSED SUCCESSFULLY in 69.19s!
+ALL 4 VERIFICATION SUITES PASSED SUCCESSFULLY in 88.52s!
 ==============================================================================

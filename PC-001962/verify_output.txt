@@ -1,14 +1,15 @@
-==============================================================================
-SECTION 1: PUBLISHED BENCHMARK PARAMETERS & 1D APF REPRODUCTION
-==============================================================================
-  Chlouba 2023 (Nature 622)       : beta=0.3202->0.3770, Gam0=9.632 um^-1, E0= 45.4 MV/m, K0(Tf)/K0(T0)=0.573, Gq_mid=3.054 MT/m
-  Niedermayer 2021 (PRAppl 16)    : beta=0.3101->0.4232, Gam0=9.631 um^-1, E0=138.6 MV/m, K0(Tf)/K0(T0)=0.341, Gq_mid=7.782 MT/m
-  Broaddus 2024 DLA70 (PRL 132)   : beta=0.5397->0.5861, Gam0=4.950 um^-1, E0= 70.0 MV/m, K0(Tf)/K0(T0)=0.696, Gq_mid=1.375 MT/m
-  Broaddus 2024 DLA100 (PRL 132)  : beta=0.5397->0.5861, Gam0=4.950 um^-1, E0=100.0 MV/m, K0(Tf)/K0(T0)=0.696, Gq_mid=1.964 MT/m
+============================================================================================
+SECTION 1: PUBLISHED BENCHMARK KINEMATICS, DIMENSIONS & STATED ILLUMINATIONS
+============================================================================================
+  Niedermayer 2020 (PRL 125)     | wx=200nm h= 220nm | Dual-sided LATERAL       | beta=0.2499->0.4759, Gam0=12.170 um^-1, Gq=7.487 MT/m
+  Niedermayer 2021 (PRAppl 16)   | wx=200nm h= 220nm | Single-beam TOP (SOI)    | beta=0.3101->0.4232, Gam0=9.631 um^-1, Gq=7.782 MT/m
+  Chlouba 2023 (Nature 622)      | wx=225nm h=2000nm | Single-sided LATERAL+DBR | beta=0.3202->0.3770, Gam0=9.632 um^-1, Gq=3.054 MT/m
+  Broaddus 2024 DLA70 (PRL 132)  | wx=420nm h=2700nm | Dual-sided LATERAL       | beta=0.5397->0.5861, Gam0=4.950 um^-1, Gq=1.375 MT/m
+  Broaddus 2024 DLA100 (PRL 132) | wx=400nm h=2700nm | Dual-sided LATERAL       | beta=0.5397->0.5861, Gam0=4.950 um^-1, Gq=1.964 MT/m
 
-==============================================================================
+============================================================================================
 SECTION 2: THEOREM 1 — COMPLEX-HARMONIC ASYMMETRIC FLOQUET STABILITY
-==============================================================================
+============================================================================================
   fd=0.00: theta_max=1.875104 | small-th (1+3fd) check: ratio=0.99999998 (err=2.05e-08)
   fd=0.02: theta_max=1.838820 | small-th (1+3fd) check: ratio=0.99999998 (err=2.26e-08)
   fd=0.05: theta_max=1.788548 | small-th (1+3fd) check: ratio=0.99999997 (err=2.61e-08)
@@ -16,53 +17,62 @@ SECTION 2: THEOREM 1 — COMPLEX-HARMONIC ASYMMETRIC FLOQUET STABILITY
   fd=0.20: theta_max=1.591194 | small-th (1+3fd) check: ratio=0.99999995 (err=4.85e-08)
 
   Exact 3D asymmetric stability window chi in [chi_min-, chi_max+] (phi0=60 deg, fd=0):
-    1D planar (eta_x=1.000, eta_y=0): [-0.25647, +0.00000] (smooth [-0.26306, +0.00000]), asym=inf
-    FDFD 3-pair DBR (eta_y=-0.168)  : [-0.29970, +0.00632] (smooth [-0.30741, +0.00633]), asym=47.4x
-    Hyperbolic SOI (eta_y=-0.500)   : [-0.38320, +0.04354] (smooth [-0.39296, +0.04366]), asym=8.8x
-    Hyperbolic SOI (eta_y=-1.000)   : [-0.50825, +0.12943] (smooth [-0.52106, +0.13026]), asym=3.9x
-    Elliptic 4-wall (eta_x=0.500)   : [-0.06534, +0.06534] (smooth [-0.06576, +0.06576]), asym=1.0x
+    1D planar (eta_x=1.000, eta_y=0)      : [-0.25647, +0.00000], asym=inf
+    3D-FDTD 700nm straight (eta_y=-0.055) : [-0.26498, +0.00074], asym=359.1x
+    3D-FDTD 3-layer SOI (eta_y=-0.142)    : [-0.28705, +0.00455], asym=63.1x
+    3D-FDTD Top 3p-DBR (eta_y=-0.157)     : [-0.29446, +0.00556], asym=53.0x
+    Hyperbolic SOI (eta_y=-0.500)         : [-0.38320, +0.04354], asym=8.8x
+    Elliptic 4-wall (eta_x=0.500)         : [-0.06534, +0.06534], asym=1.0x
 
-==============================================================================
-SECTION 3: THEOREM 2 — CLOSED-ORBIT WALL-CRASH & MINIMUM REFLECTIVITY R_min
-==============================================================================
-  eta_y=-0.1678, th0=1.20, fd=0.00: |y_an-y_mat|=7.99e-15, F_co=1.0303 | R_min(wall)=94.29%, R_min(50%)=97.10%, |dI/I|_50%=2.90%
-  eta_y=-0.1678, th0=1.20, fd=0.05: |y_an-y_mat|=3.11e-15, F_co=1.0333 | R_min(wall)=93.48%, R_min(50%)=96.69%, |dI/I|_50%=3.31%
-  eta_y=-0.5000, th0=1.06, fd=0.00: |y_an-y_mat|=1.24e-14, F_co=1.0705 | R_min(wall)=79.67%, R_min(50%)=89.27%, |dI/I|_50%=10.73%
-  eta_y=-1.0000, th0=0.92, fd=0.00: |y_an-y_mat|=1.33e-15, F_co=1.1064 | R_min(wall)=62.50%, R_min(50%)=79.12%, |dI/I|_50%=20.88%
-  eta_y=-2.0000, th0=0.75, fd=0.10: |y_an-y_mat|=3.47e-17, F_co=1.1699 | R_min(wall)=32.99%, R_min(50%)=58.04%, |dI/I|_50%=41.96%
+============================================================================================
+SECTION 3: THEOREM 2 — CLOSED-ORBIT BOUND R_min (TOP-PUMPED & SINGLE-SIDED LATERAL DBR)
+============================================================================================
+  Top-pumped 600nm (y)          : |an-mat|=1.11e-14, F_co=1.0284 | R_min(wall)=94.79%, R_min(50%)=97.36%
+  Top-pumped 600nm (y, fd=0.05) : |an-mat|=5.77e-15, F_co=1.0312 | R_min(wall)=94.05%, R_min(50%)=96.98%
+  Top-pumped 220nm SOI (y)      : |an-mat|=8.88e-16, F_co=1.0652 | R_min(wall)=81.92%, R_min(50%)=90.51%
+  Hyperbolic ref (eta=-1.0)     : |an-mat|=1.33e-15, F_co=1.1064 | R_min(wall)=62.50%, R_min(50%)=79.12%
+  Single-sided lateral DBR (x)  : |an-mat|=5.55e-17, F_co=1.2137 | R_min(wall)=42.11%, R_min(50%)=65.22%
 
-  Exact Abeles 2x2 Multilayer Reflectivity at lambda = 2.00 um (n_Si=3.45, n_SiO2=1.44):
-    Bare Si substrate               : |r|=0.55056, R= 30.31%
-    SiO2 (lam/4) on Si              : |r|=0.24919, R=  6.21%
-    1-pair SOI Bragg (Si/SiO2/Si)   : |r|=0.90386, R= 81.70%
-    2-pair Si/SiO2 DBR on Si        : |r|=0.98256, R= 96.54%
-    3-pair Si/SiO2 DBR on Si        : |r|=0.99694, R= 99.39%
-    4-pair Si/SiO2 DBR on Si        : |r|=0.99947, R= 99.89%
+  Exact Abeles 2x2 Multilayer Reflectivity:
+    Vertical: Bare Si (2.00 um)             : |r|=0.55056, R= 30.31%
+    Vertical: 1-pair SOI Bragg (2.00 um)    : |r|=0.90386, R= 81.70%
+    Vertical: 2-pair Si/SiO2 DBR (2.00 um)  : |r|=0.98256, R= 96.54%
+    Vertical: 3-pair Si/SiO2 DBR (2.00 um)  : |r|=0.99694, R= 99.39%
+    Lateral:  1-pair Si/air DBR (1.93 um)   : |r|=0.84499, R= 71.40%
+    Lateral:  2-pair Si/air DBR (1.93 um)   : |r|=0.98598, R= 97.22%
+    Lateral:  3-pair Si/air DBR (1.93 um)   : |r|=0.99881, R= 99.76%
 
-==============================================================================
-SECTION 4: FULL-WAVE 2D TM FDFD -> 2D (x,y) HELMHOLTZ EM EXTRACTION
-==============================================================================
-  Bare Si (R=30.3%)     : y*=422.0nm, |e0|/E_inc=0.242 | eta_x=+1.1515, eta_y=-0.1517 | chi_x=+0.0349 | a_yI=+0.1740
-  1-pair SOI (R=81.7%)  : y*=319.8nm, |e0|/E_inc=0.322 | eta_x=+1.1669, eta_y=-0.1673 | chi_x=-0.0106 | a_yI=+0.0415
-  2-pair DBR (R=96.5%)  : y*=319.1nm, |e0|/E_inc=0.343 | eta_x=+1.1674, eta_y=-0.1677 | chi_x=-0.0076 | a_yI=+0.0099
-  3-pair DBR (R=99.4%)  : y*=318.6nm, |e0|/E_inc=0.348 | eta_x=+1.1675, eta_y=-0.1678 | chi_x=-0.0070 | a_yI=+0.0044
-  Dual-sided (180 deg)  : y*=306.0nm, |e0|/E_inc=0.405 | eta_x=+1.1178, eta_y=-0.1181 | chi_x=-0.0070 | a_yI=+0.0004
+============================================================================================
+SECTION 4: LIVE 3D VECTOR MAXWELL YEE FDTD (ALL 4 ILLUMINATION FAMILIES)
+============================================================================================
+  [4A Solver Validation] (parallel 19 workers, wall=43.9s):
+    Fresnel 220nm Si slab : |r|=0.69460 (exact 0.69488, err=2.73e-03), R+T=1.000039
+    PMC symmetry (full/half): max rel diff = 0.00e+00
+    3D Maxwell curl check : Faraday residual = 2.24e-05, Ampere_z residual = 2.05e-05
+    Niedermayer 2020 Fig 3: Im(kx)=11.12 um^-1, Re(ky)=5.66 um^-1 (published CST: ~11.1, ~5.6 um^-1)
 
-  Sub-pixel smooth C-bowed Si pillar on 3-pair DBR (2D TM FDFD, h=600nm, nz=48, dy=12nm):
-    C-bow dz=-6.0 nm @110nm: eta_y=-0.2086, chi_x=+0.0348, a_yI=-0.0039
-    C-bow dz=+0.0 nm @110nm: eta_y=-0.2027, chi_x=-0.0002, a_yI=+0.0013
-    C-bow dz=+6.0 nm @110nm: eta_y=-0.2087, chi_x=-0.0352, a_yI=+0.0065
-    C-bow dz=+8.0 nm @110nm: eta_y=-0.2084, chi_x=-0.0508, a_yI=+0.0080
+  [4B Live 3D Vector Maxwell Channel Harmonics & Exact Multipole Fits]:
+    Lateral Nied2020 Free 220nm            | |e0|/EL=0.2838 | eta_x=+1.3312, eta_y=-0.3447 | chi_x=-0.00059 | a_xI=+0.0000, a_yI=+0.0000 | mp_rms=1.4e-03
+    Lateral Nied2020 Full SOI 220nm        | |e0|/EL=0.3163 | eta_x=+1.2851, eta_y=-0.2983 | chi_x=-0.00281 | a_xI=+0.0000, a_yI=-0.0060 | mp_rms=1.4e-03
+    Lateral Buildable 3-Layer 440nm SOI    | |e0|/EL=0.3472 | eta_x=+1.1179, eta_y=-0.1292 | chi_x=-0.03977 | a_xI=+0.0000, a_yI=-0.0047 | mp_rms=1.4e-03
+    Lateral Buildable Straight 700nm       | |e0|/EL=0.2507 | eta_x=+1.0443, eta_y=-0.0554 | chi_x=-0.04481 | a_xI=+0.0000, a_yI=+0.0000 | mp_rms=1.4e-03
+    Lateral Broaddus Mesa DIVERGING (+zR)  | |e0|/EL=0.5596 | eta_x=+0.9487, eta_y=+0.0419 | chi_x=+0.03128 | a_xI=-0.0000, a_yI=-0.1097 | mp_rms=1.3e-03
+    Lateral Broaddus Mesa FLAT WAIST (0)   | |e0|/EL=0.5301 | eta_x=+0.9769, eta_y=+0.0132 | chi_x=+0.02574 | a_xI=-0.0000, a_yI=-0.0876 | mp_rms=1.3e-03
+    Lateral Broaddus Mesa CONVERGING (-zR) | |e0|/EL=0.5552 | eta_x=+0.9941, eta_y=-0.0042 | chi_x=-0.00630 | a_xI=-0.0000, a_yI=-0.0651 | mp_rms=1.4e-03
+    Lateral Broaddus Mesa CONV + 10deg     | |e0|/EL=0.5079 | eta_x=+1.0560, eta_y=-0.0669 | chi_x=+0.02910 | a_xI=+0.0000, a_yI=-0.0192 | mp_rms=1.5e-03
+    Lateral Chlouba Bulk-Si N_DBR=0        | |e0|/EL=0.1130 | eta_x=+0.9939, eta_y=-0.0099 | chi_x=+0.00549 | a_xI=-1.7923, a_yI=-0.1438 | mp_rms=1.6e-03
+    Lateral Chlouba Bulk-Si N_DBR=3        | |e0|/EL=0.2423 | eta_x=+0.9937, eta_y=-0.0097 | chi_x=-0.01503 | a_xI=-0.0005, a_yI=-0.1360 | mp_rms=1.7e-03
+    Top-Pumped 600nm Bare Si (R=30.3%)     | |e0|/EL=0.2574 | eta_x=+1.1470, eta_y=-0.1590 | chi_x=+0.02177 | a_xI=+0.0000, a_yI=+0.0909 | mp_rms=1.5e-03
+    Top-Pumped 600nm 1-pair SOI (81.7%)    | |e0|/EL=0.3532 | eta_x=+1.1448, eta_y=-0.1568 | chi_x=+0.00626 | a_xI=+0.0000, a_yI=-0.0048 | mp_rms=1.5e-03
+    Top-Pumped 600nm 3-pair DBR (99.4%)    | |e0|/EL=0.3769 | eta_x=+1.1453, eta_y=-0.1573 | chi_x=+0.00258 | a_xI=+0.0000, a_yI=-0.0224 | mp_rms=1.5e-03
+    Top-Pumped 600nm 3p-DBR+C-bow (+15nm)  | |e0|/EL=0.3764 | eta_x=+1.1447, eta_y=-0.1565 | chi_x=-0.03844 | a_xI=+0.0000, a_yI=+0.0004 | mp_rms=1.4e-03
+    Top-Pumped 600nm Dual-Vertical 180deg  | |e0|/EL=0.2143 | eta_x=+1.4715, eta_y=-0.4888 | chi_x=+0.00267 | a_xI=-0.0000, a_yI=-0.0018 | mp_rms=2.2e-03
+    Top-Pumped 220nm SOI (BOX 3/4 lam)     | |e0|/EL=0.1710 | eta_x=+1.4241, eta_y=-0.4399 | chi_x=+0.00803 | a_xI=+0.0000, a_yI=+0.0392 | mp_rms=1.6e-03
+    Top-Pumped 220nm 3-pair DBR            | |e0|/EL=0.1110 | eta_x=+1.7039, eta_y=-0.7334 | chi_x=-0.00087 | a_xI=+0.0000, a_yI=-0.0011 | mp_rms=3.1e-03
 
-  Tall Chlouba-2023 pillar (wx=225nm, hy=2000nm) sidewall phase bow (2D Helmholtz PDE):
-    Phase bow -1.5 deg @110nm: eta_x=+1.0017, eta_y=-0.0019, chi_x=+0.04649, chi_y=-0.04650
-    Phase bow +0.0 deg @110nm: eta_x=+0.9998, eta_y=-0.0000, chi_x=+0.00000, chi_y=+0.00000
-    Phase bow +1.5 deg @110nm: eta_x=+1.0017, eta_y=-0.0019, chi_x=-0.04649, chi_y=+0.04650
-    Phase bow +3.0 deg @110nm: eta_x=+1.0071, eta_y=-0.0073, chi_x=-0.09218, chi_y=+0.09222
-
-==============================================================================
+============================================================================================
 SECTION 5: THEOREM 3 — CUBIC-COUPLING PITCHFORK BIFURCATION & 6D ACCEPTANCE
-==============================================================================
+============================================================================================
   Saddle-ridge verification (theta0=0.65, phi0=70 deg, 60 APF cells):
     eta_y=-0.25, r=0.124: U_Y/U_S(th)=0.0426, 6D=0.0426 (rel_err=-0.03%)
     eta_y=-0.50, r=0.249: U_Y/U_S(th)=0.1553, 6D=0.1551 (rel_err=-0.12%)
@@ -73,60 +83,74 @@ SECTION 5: THEOREM 3 — CUBIC-COUPLING PITCHFORK BIFURCATION & 6D ACCEPTANCE
     eta_y=-2.00, r=1.014: U_Y/U_S(th)=1.0000, 6D=0.9953 (rel_err=-0.47%)
     eta_y=-2.50, r=1.281: U_Y/U_S(th)=1.0000, 6D=0.9953 (rel_err=-0.47%)
 
-  Matched 6D nonlinear acceptance volume comparison (phi0=60 deg, ax=ay=1.0, 40 cells, N=20000):
-    Elliptic 4-wall (eta_x=0.50)      : n=  89/20000 ( 0.45%), 6D_Vol=(  21.63 +/-  2.29)e-5
-    Hyperbolic SOI (eta_y=-0.25)      : n= 226/20000 ( 1.13%), 6D_Vol=(   8.94 +/-  0.59)e-5
-    Hyperbolic SOI (eta_y=-0.50)      : n= 113/20000 ( 0.56%), 6D_Vol=(   2.96 +/-  0.28)e-5
-    Hyperbolic SOI (eta_y=-1.00)      : n= 215/20000 ( 1.07%), 6D_Vol=(   1.45 +/-  0.10)e-5
-    Hyperbolic SOI (eta_y=-2.00)      : n= 660/20000 ( 3.30%), 6D_Vol=(   0.26 +/-  0.01)e-5
-    FDFD 2-pair DBR (chi=0 ref)       : n= 215/20000 ( 1.07%), 6D_Vol=(  11.41 +/-  0.78)e-5
-    FDFD 2-pair DBR (chi=-0.0076)     : n= 183/20000 ( 0.92%), 6D_Vol=(  22.36 +/-  1.65)e-5
-    Hybrid DBR+C-bow (chi=-0.045)     : n= 193/20000 ( 0.97%), 6D_Vol=(  71.76 +/-  5.17)e-5
-    Complex 1D (eta_y=0, chi=-0.030)  : n= 492/20000 ( 2.46%), 6D_Vol=( 665.99 +/- 30.03)e-5
-    Complex 1D (eta_y=0, chi=-0.060)  : n= 407/20000 ( 2.04%), 6D_Vol=( 604.95 +/- 29.99)e-5
-  => Complex 1D (chi=-0.03) / Hyp(-1.0) = 457.9x | / Elliptic(0.5) = 30.8x
+  [5A POSTULATED ANALYTICAL REFERENCE FIELDS — NOT REALIZABLE DEVICE CLAIMS]
+  (phi0=60 deg, ax=ay=1.0, 40 cells, N=20000):
+    Postulated Elliptic 4-wall (eta_x=0.50) : n=  89/20000 ( 0.45%), 6D_Vol=(  21.63 +/-  2.29)e-5
+    Postulated Hyperbolic (eta_y=-0.25)     : n= 226/20000 ( 1.13%), 6D_Vol=(   8.94 +/-  0.59)e-5
+    Postulated Hyperbolic (eta_y=-0.50)     : n= 113/20000 ( 0.56%), 6D_Vol=(   2.96 +/-  0.28)e-5
+    Postulated Hyperbolic (eta_y=-1.00)     : n= 215/20000 ( 1.07%), 6D_Vol=(   1.45 +/-  0.10)e-5
+    Postulated Hyperbolic (eta_y=-2.00)     : n= 660/20000 ( 3.30%), 6D_Vol=(   0.26 +/-  0.01)e-5
+    Postulated Complex 1D (eta_y=0,-0.030)  : n= 492/20000 ( 2.46%), 6D_Vol=( 665.99 +/- 30.03)e-5
+    Postulated Complex 1D (eta_y=0,-0.050)  : n= 411/20000 ( 2.05%), 6D_Vol=( 679.98 +/- 33.54)e-5
+    => Postulated Complex 1D (-0.030) upper bound: 457.9x Hyp(-1.0), 30.8x Ell(0.5)
 
-==============================================================================
-SECTION 6: SYMPLECTICITY CHECK & ACCELERATING 6D PUBLISHED BENCHMARKS
-==============================================================================
+  [5B LIVE 3D-MAXWELL BUILDABLE STRUCTURES — SEPARABLE-FDTD vs FULL-MULTIPOLE 3D-FDTD]
+    3D-FDTD Nied2020 Free 220nm (lateral)    | Sep=(  7.49+/-0.68)e-5 | Full3D=(  8.05+/-0.71)e-5 (  5.5x Hyp-1, 0.37x Ell)
+    3D-FDTD Nied2020 Full SOI 220nm (lat)    | Sep=(  0.35+/-0.16)e-5 | Full3D=(  0.71+/-0.22)e-5 (  0.5x Hyp-1, 0.03x Ell)
+    3D-FDTD Buildable 3-Layer 440nm SOI      | Sep=( 81.77+/-5.86)e-5 | Full3D=( 58.29+/-4.94)e-5 ( 40.1x Hyp-1, 2.70x Ell)
+    3D-FDTD Buildable Straight 700nm (lat)   | Sep=(371.80+/-19.10)e-5 | Full3D=(318.82+/-17.69)e-5 (219.2x Hyp-1, 14.74x Ell)
+    3D-FDTD Top-Pumped 3p-DBR 600nm Straight | Sep=(  0.00+/-0.08)e-5 | Full3D=(  0.00+/-0.08)e-5 (  0.0x Hyp-1, 0.00x Ell)
+    3D-FDTD Top-Pumped 3p-DBR + C-bow (+15nm) | Sep=( 86.38+/-6.02)e-5 | Full3D=( 43.19+/-4.26)e-5 ( 29.7x Hyp-1, 2.00x Ell)
+    3D-FDTD Top-Pumped Dual-Vertical 180 deg | Sep=(  2.21+/-0.29)e-5 | Full3D=(  7.01+/-0.52)e-5 (  4.8x Hyp-1, 0.32x Ell)
+
+============================================================================================
+SECTION 6: SYMPLECTICITY CHECK & ACCELERATING 6D BENCHMARKS (LIVE 3D-MAXWELL FIELDS)
+============================================================================================
   Exact 6D symplectic check (26.5->53.0 keV, 23 cells): |det(J)-1|=7.33e-15, max|J^T Om J - Om|=1.22e-12, FD-vs-var rel_err=2.10e-06
 
-  --- Chlouba 2023 (28.4->39.7 keV @ 22.7 MeV/m, 500 um, 225x225 nm) ---
-    Laser OFF (ballistic)              : acc=  4.0% | dE=-0.00 keV | sx=64.1nm, sy=64.4nm, <y>= -6.0nm | M11x=+1.00, M11y=+1.00
-    1D planar APF (baseline)           : acc=  9.4% | dE=11.35 keV | sx=14.6nm, sy=63.0nm, <y>= -4.8nm | M11x=+0.28, M11y=+1.00
-    Bare Si (live FDFD, R=30.3%)       : acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <y>= +nannm | M11x=+nan, M11y=+nan
-    1-pair SOI (live FDFD, 81.7%)      : acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <y>= +nannm | M11x=+nan, M11y=+nan
-    2-pair DBR (live FDFD, 96.5%)      : acc=  1.0% | dE=11.33 keV | sx=20.4nm, sy=29.0nm, <y>=-78.0nm | M11x=+nan, M11y=+nan
-    3-pair DBR (live FDFD, 99.4%)      : acc=  6.1% | dE=11.34 keV | sx=16.4nm, sy=33.6nm, <y>=-50.7nm | M11x=+nan, M11y=+nan
-    Dual-sided 180 deg (live FDFD)     : acc= 12.5% | dE=11.32 keV | sx=15.8nm, sy=44.1nm, <y>=-12.2nm | M11x=-0.06, M11y=-0.98
-    Hyperbolic ideal (eta_y=-0.5)      : acc=  4.3% | dE=11.34 keV | sx=16.8nm, sy=26.4nm, <y>= +1.7nm | M11x=-0.33, M11y=+0.54
-    Hybrid 3p-DBR + C-bow (chi=-0.04)  : acc= 15.8% | dE=11.34 keV | sx=17.9nm, sy=33.8nm, <y>=-19.8nm | M11x=+0.24, M11y=+0.83
-    Complex 1D (eta_y=0, chi=-0.04)    : acc= 34.2% | dE=11.34 keV | sx=15.6nm, sy=47.3nm, <y>= -0.9nm | M11x=+0.70, M11y=+0.63
+  --- BENCHMARK 1: Niedermayer 2020 (16.75->70.8 keV @ 73 MeV/m, 740 um, 200x220 nm, LATERAL) ---
+    Laser OFF (ballistic)                   : acc=  0.8% | dE=-0.00 keV | sx=55.7nm, sy=59.3nm, <x>=-14.3, <y>= +3.4nm | M11x=+nan, M11y=+nan
+    3D-FDTD Free 220nm Straight [Sep]       : acc=  6.4% | dE=54.01 keV | sx=12.0nm, sy=23.0nm, <x>= -1.6, <y>= -1.2nm | M11x=+0.22, M11y=-1.26
+    3D-FDTD Free 220nm Straight [Full3D]    : acc=  6.1% | dE=54.01 keV | sx=12.0nm, sy=18.4nm, <x>= -2.0, <y>= -1.3nm | M11x=+0.47, M11y=-1.30
+    3D-FDTD Full SOI 220nm Straight [Sep]   : acc=  0.1% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD Full SOI 220nm Straight [Full3D]: acc=  0.1% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD 3-Layer Offset 440nm SOI [Sep]  : acc= 24.3% | dE=54.01 keV | sx=14.7nm, sy=24.7nm, <x>= +0.8, <y>=+18.5nm | M11x=+0.22, M11y=+1.08
+    3D-FDTD 3-Layer Offset 440nm SOI [Full3D]: acc= 20.1% | dE=54.01 keV | sx=14.3nm, sy=24.0nm, <x>= +0.8, <y>=+20.5nm | M11x=+0.77, M11y=+1.20
+    3D-FDTD Straight Single-Etch 700nm [Sep]: acc= 43.7% | dE=54.01 keV | sx=17.1nm, sy=36.1nm, <x>= +0.3, <y>= +0.5nm | M11x=-2.16, M11y=+0.67
+    3D-FDTD Straight Single-Etch 700nm [Full3D]: acc= 43.6% | dE=54.02 keV | sx=17.2nm, sy=34.6nm, <x>= +0.0, <y>= +0.2nm | M11x=-0.20, M11y=+0.61
 
-  --- Niedermayer 2021 (26.5->53.0 keV @ 69.3 MeV/m, 382 um, 200x220 nm) ---
-    Laser OFF (ballistic)              : acc=  4.8% | dE=-0.00 keV | sx=57.5nm, sy=62.6nm, <y>= -7.6nm | M11x=+1.00, M11y=+1.00
-    1D planar APF (baseline)           : acc= 18.6% | dE=26.50 keV | sx=15.5nm, sy=61.5nm, <y>= -7.8nm | M11x=-0.86, M11y=+1.00
-    Bare Si (live FDFD, R=30.3%)       : acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <y>= +nannm | M11x=+nan, M11y=+nan
-    1-pair SOI (live FDFD, 81.7%)      : acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <y>= +nannm | M11x=+nan, M11y=+nan
-    2-pair DBR (live FDFD, 96.5%)      : acc=  0.1% | dE=  nan keV | sx= nannm, sy= nannm, <y>= +nannm | M11x=+nan, M11y=+nan
-    3-pair DBR (live FDFD, 99.4%)      : acc=  6.4% | dE=26.45 keV | sx=15.7nm, sy=37.7nm, <y>=-60.8nm | M11x=+nan, M11y=+nan
-    Dual-sided 180 deg (live FDFD)     : acc= 26.2% | dE=26.47 keV | sx=19.4nm, sy=39.7nm, <y>= -8.8nm | M11x=-0.43, M11y=-1.12
-    Hyperbolic ideal (eta_y=-0.5)      : acc= 11.4% | dE=26.49 keV | sx=16.9nm, sy=26.7nm, <y>= +2.7nm | M11x=+0.53, M11y=+1.06
-    Hybrid 3p-DBR + C-bow (chi=-0.04)  : acc= 30.4% | dE=26.46 keV | sx=12.9nm, sy=31.2nm, <y>=-19.5nm | M11x=-0.57, M11y=+1.03
-    Complex 1D (eta_y=0, chi=-0.04)    : acc= 58.1% | dE=26.52 keV | sx=17.4nm, sy=35.9nm, <y>= +1.1nm | M11x=-0.47, M11y=+1.09
+  --- BENCHMARK 2: Broaddus 2024 DLA70 (96->120.8 keV @ 35 MeV/m, 708 um, wx=420nm, LATERAL) ---
+    Laser OFF (ballistic, 420x420nm)        : acc= 18.2% | dE=-0.00 keV | sx=115.8nm, sy=115.3nm, <x>= +5.6, <y>=-13.2nm | M11x=+1.00, M11y=+1.00
+    1D planar APF (no y-focus, ref)         : acc= 29.6% | dE=24.77 keV | sx=22.0nm, sy=117.4nm, <x>= +0.0, <y>= -8.7nm | M11x=-0.69, M11y=+1.00
+    3D-FDTD Si-Mesa DIVERGING (+zR) [Full3D]: acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD Si-Mesa FLAT WAIST (0) [Full3D] : acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD Si-Mesa CONVERGING (-zR) [Full3D]: acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD Si-Mesa CONV + 10deg Tilt [Full3D]: acc=  6.1% | dE=24.69 keV | sx=23.4nm, sy=123.7nm, <x>= +1.0, <y>=-16.1nm | M11x=+nan, M11y=+nan
 
-  --- Broaddus 2024 DLA70 (96->120.8 keV @ 35 MeV/m, 708 um, 225x225 nm) ---
-    Laser OFF (ballistic)              : acc=  5.0% | dE=-0.00 keV | sx=62.4nm, sy=64.4nm, <y>=-13.3nm | M11x=+1.00, M11y=+1.00
-    1D planar APF (baseline)           : acc= 16.9% | dE=24.79 keV | sx=20.9nm, sy=66.4nm, <y>= -3.7nm | M11x=-0.69, M11y=+1.00
-    Bare Si (live FDFD, R=30.3%)       : acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <y>= +nannm | M11x=+nan, M11y=+nan
-    1-pair SOI (live FDFD, 81.7%)      : acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <y>= +nannm | M11x=+nan, M11y=+nan
-    2-pair DBR (live FDFD, 96.5%)      : acc=  5.6% | dE=24.79 keV | sx=28.5nm, sy=49.5nm, <y>=-60.1nm | M11x=+nan, M11y=+nan
-    3-pair DBR (live FDFD, 99.4%)      : acc= 26.4% | dE=24.75 keV | sx=28.9nm, sy=50.3nm, <y>=-43.0nm | M11x=-0.49, M11y=-0.35
-    Dual-sided 180 deg (live FDFD)     : acc= 38.0% | dE=24.74 keV | sx=30.6nm, sy=54.4nm, <y>= -4.0nm | M11x=-0.92, M11y=-0.30
-    Hyperbolic ideal (eta_y=-0.5)      : acc= 31.1% | dE=24.76 keV | sx=21.7nm, sy=36.9nm, <y>= +0.2nm | M11x=+0.36, M11y=-1.00
-    Hybrid 3p-DBR + C-bow (chi=-0.04)  : acc= 53.2% | dE=24.73 keV | sx=27.4nm, sy=39.8nm, <y>=-39.3nm | M11x=-0.90, M11y=-0.99
-    Complex 1D (eta_y=0, chi=-0.04)    : acc= 63.8% | dE=24.80 keV | sx=23.1nm, sy=41.4nm, <y>= -0.0nm | M11x=-0.45, M11y=-0.87
+  --- BENCHMARK 3: Chlouba 2023 (28.4->39.8 keV @ 22.7 MeV/m, 500 um, wx=225nm, LATERAL+DBR) ---
+    Laser OFF (ballistic, 225x1000nm)       : acc= 14.4% | dE=-0.00 keV | sx=65.4nm, sy=267.0nm, <x>= +1.0, <y>=+25.1nm | M11x=+1.00, M11y=+1.00
+    3D-FDTD Chlouba N_DBR=0 (no DBR) [Lat-only]: acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD Chlouba N_DBR=0 (no DBR) [Full3D]: acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD Chlouba N_DBR=3 (in-plane DBR) [Lat-only]: acc= 45.2% | dE=11.35 keV | sx=16.1nm, sy=37.7nm, <x>= +0.4, <y>= -1.3nm | M11x=+0.83, M11y=-1.03
+    3D-FDTD Chlouba N_DBR=3 (in-plane DBR) [Full3D]: acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
 
-==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED (runtime: 23.2 s)
-==============================================================================
+  --- BENCHMARK 4: Top-Illuminated 3D Dual Pillars / Niedermayer 2021 (26.5->53.0 keV, TOP) ---
+    Laser OFF (ballistic)                   : acc=  4.8% | dE=-0.00 keV | sx=57.5nm, sy=62.6nm, <x>= +0.2, <y>= -7.6nm | M11x=+1.00, M11y=+1.00
+    3D-FDTD Top 220nm SOI (BOX 3/4) [Sep]   : acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD Top 220nm SOI (BOX 3/4) [Full3D]: acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD Top 220nm 3-pair DBR [Sep]      : acc=  7.8% | dE=26.47 keV | sx=15.3nm, sy=22.4nm, <x>= +0.5, <y>= +2.9nm | M11x=-0.62, M11y=-0.35
+    3D-FDTD Top 220nm 3-pair DBR [Full3D]   : acc=  8.1% | dE=26.47 keV | sx=16.8nm, sy=18.7nm, <x>= +0.3, <y>=+16.6nm | M11x=-0.30, M11y=-0.90
+    3D-FDTD Top 600nm Bare Si (30.3%) [Sep] : acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD Top 600nm Bare Si (30.3%) [Full3D]: acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD Top 600nm 1-pair SOI (81.7%) [Sep]: acc=  3.1% | dE=26.41 keV | sx=15.6nm, sy=46.4nm, <x>= +1.6, <y>=+50.9nm | M11x=+nan, M11y=+nan
+    3D-FDTD Top 600nm 1-pair SOI (81.7%) [Full3D]: acc=  1.8% | dE=26.48 keV | sx=16.0nm, sy=51.2nm, <x>= -1.8, <y>=+55.0nm | M11x=+nan, M11y=+nan
+    3D-FDTD Top 600nm 3-pair DBR (99.4%) [Sep]: acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD Top 600nm 3-pair DBR (99.4%) [Full3D]: acc=  0.0% | dE=  nan keV | sx= nannm, sy= nannm, <x>= +nan, <y>= +nannm | M11x=+nan, M11y=+nan
+    3D-FDTD Top 600nm 3p-DBR+C-bow (+15nm) [Sep]: acc= 41.5% | dE=26.47 keV | sx=13.6nm, sy=30.7nm, <x>= +0.4, <y>= -1.3nm | M11x=-0.74, M11y=+1.09
+    3D-FDTD Top 600nm 3p-DBR+C-bow (+15nm) [Full3D]: acc= 31.3% | dE=26.44 keV | sx=13.7nm, sy=32.5nm, <x>= +0.1, <y>= +7.9nm | M11x=-0.65, M11y=+0.79
+    3D-FDTD Dual-Vertical 180 deg (600nm) [Sep]: acc=  9.8% | dE=26.48 keV | sx=16.3nm, sy=29.8nm, <x>= -1.1, <y>=+17.3nm | M11x=+0.76, M11y=-0.34
+    3D-FDTD Dual-Vertical 180 deg (600nm) [Full3D]: acc= 13.2% | dE=26.43 keV | sx=18.0nm, sy=26.2nm, <x>= +0.4, <y>=-50.5nm | M11x=+1.38, M11y=-0.64
+
+============================================================================================
+ALL VERIFICATION ASSERTIONS PASSED (runtime: 60.9 s)
+============================================================================================

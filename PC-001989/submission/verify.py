@@ -16,7 +16,8 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 import time
 import numpy as np
 from scipy.integrate import solve_ivp, quad
-from scipy.interpolate import interp1d
+from scipy.interpolate import interp1d, CubicSpline
+from scipy.linalg import cho_factor, cho_solve
 from scipy.optimize import minimize, minimize_scalar, brentq
 from scipy.stats import norm, chi2 as chi2_dist
 
@@ -78,7 +79,6 @@ CMS_EE_BINNED = [
      [70.741, 68.176, 65.704, 63.321, 61.025, 58.812, 56.679, 54.624, 52.643, 50.734, 48.895, 47.122, 45.413, 43.766, 42.179, 40.65, 39.176, 37.755, 36.386, 35.066, 33.795, 32.569, 31.388, 30.25, 29.153, 28.096, 27.077, 26.095, 25.149, 24.237, 23.358, 22.511, 21.695, 20.908, 20.15, 19.419, 18.715, 18.036, 17.382, 16.752],
      [3.8123e-07, 4.6444e-07, 5.5539e-07, 6.5312e-07, 7.6536e-07, 9.0856e-07, 1.1243e-06, 1.4949e-06, 2.1616e-06, 3.3149e-06, 5.1998e-06, 8.2303e-06, 1.3429e-05, 2.2108e-05, 3.1515e-05, 3.2545e-05, 2.2782e-05, 1.162e-05, 5.2075e-06, 2.4112e-06, 1.1708e-06, 5.7571e-07, 2.8592e-07, 1.4659e-07, 7.8374e-08, 4.4025e-08, 2.6125e-08, 1.5965e-08, 9.6758e-09, 6.2893e-09, 3.8703e-09, 2.419e-09, 1.4514e-09, 9.6758e-10, 4.8379e-10, 4.8379e-10, 4.8379e-10, -0.0, 4.8379e-10, -0.0]),
 ]
-
 
 # 1E. ATLAS Final Run 2 Single-Higgs Combination (arXiv:2608.07332, 13 TeV, 126-140 fb^-1,
 #     m_H = 125.09 GeV, |y_H| < 2.5): Fig. 37 (values, SM-norm-theory-FREE) & Fig. 39 (13x13 corr).
@@ -228,7 +228,7 @@ for q in ['u', 'd', 's', 'c']:
     m_cms = 2.787 * np.sqrt((BR_SM[q] / BR_SM['b']) / ew_fac)
     PDG26_KAPPA_SCALE[q] = m_cms / PDG26_M_MH[q]
 print("Mass-convention shift kappa_q(PDG26)/kappa_q(CMS25):",
-      {q: round(v, 4) for q, v in PDG26_KAPPA_SCALE.items()})
+      {q: round(float(v), 4) for q, v in PDG26_KAPPA_SCALE.items()})
 
 # Rapidity acceptance ratio f(|y_H|<2.5)(q qbar->H) / f(|y_H|<2.5)(gg->H) at 13 TeV
 _tau_h = (mH / 13000.0)**2
@@ -284,6 +284,23 @@ _f_off_at_e = interp1d(ATLAS_OFF_MU, ATLAS_OFF_EXP, kind="cubic", fill_value="ex
 _f_off_cm_o = interp1d(CMS_OFF_MU, CMS_OFF_OBS, kind="cubic", fill_value="extrapolate")
 _f_off_cm_e = interp1d(CMS_OFF_MU, CMS_OFF_EXP, kind="cubic", fill_value="extrapolate")
 
+def _make_fast_spline(grid, vals):
+    """Horner-evaluated CubicSpline on uniform [0, 3.2] grid (exact to <1e-13 vs interp1d)."""
+    cs = CubicSpline(grid, vals, extrapolate=True)
+    c = cs.c
+    h = float(grid[1] - grid[0])
+    inv_h = 1.0 / h
+    n_seg = len(grid) - 1
+    gmax = float(grid[-1])
+    def eval_fn(m):
+        if m <= 0.0: m = 0.0
+        elif m >= gmax: m = gmax
+        idx = int(m * inv_h)
+        if idx >= n_seg: idx = n_seg - 1
+        dx = m - h * idx
+        return ((c[0, idx]*dx + c[1, idx])*dx + c[2, idx])*dx + c[3, idx]
+    return eval_fn
+
 def build_offshell_table(off_th=0.12, observed=True):
     fa, fc = (_f_off_at_o, _f_off_cm_o) if observed else (_f_off_at_e, _f_off_cm_e)
     grid = np.linspace(0.0, 3.2, 321)
@@ -297,7 +314,7 @@ def build_offshell_table(off_th=0.12, observed=True):
                                 bounds=(-3.5, 3.5), method="bounded")
             vals[i] = r.fun
     vals -= vals.min()
-    return interp1d(grid, vals, kind="cubic", fill_value="extrapolate")
+    return _make_fast_spline(grid, vals)
 
 F_OFF_12 = build_offshell_table(0.12, True)
 F_OFF_00 = build_offshell_table(0.00, True)
@@ -340,6 +357,23 @@ EDN32 = np.concatenate([ATLAS_S0_EDN, CMS_S0_EDN, DIRECT_HCC_EDN, DIRECT_HEE_ERR
 CORR32 = np.eye(32)
 CORR32[:13, :13] = ATLAS_S0_CORR
 CORR32[13:26, 13:26] = CMS_S0_CORR
+
+# Exact Woodbury cache for symmetric experimental covariances (algebraically exact to ~1e-13)
+_SIG32_SYM = 0.5 * (EUP32 + EDN32)
+_COV_EXP_32_SYM = np.outer(_SIG32_SYM, _SIG32_SYM) * CORR32
+_INV_EXP_32_SYM = np.linalg.inv(_COV_EXP_32_SYM)
+_I15 = np.eye(15)
+_INV_SYM_CACHE = {}
+
+def _get_inv_sym(idx):
+    key = tuple(idx.tolist())
+    val = _INV_SYM_CACHE.get(key)
+    if val is None:
+        sub_sig = _SIG32_SYM[idx]
+        sub_cov = np.outer(sub_sig, sub_sig) * CORR32[np.ix_(idx, idx)]
+        val = (np.linalg.inv(sub_cov), J32[idx, :])
+        _INV_SYM_CACHE[key] = val
+    return val
 
 def pred32(ku=1.0, kd=1.0, ks=1.0, kc=1.0, ke=1.0,
            kW=1.0, kZ=1.0, kt=1.0, kb=1.0, ktau=1.0, kmu=1.0,
@@ -402,16 +436,43 @@ def pred32(ku=1.0, kd=1.0, ks=1.0, kc=1.0, ke=1.0,
 OBS32_SM = np.concatenate([np.ones(30), [BR_SM_EE*1e4, BR_SM_EE*1e4]])
 
 def chi2_eval(pred, mu_off, idx=None, use_off=True, f_off=F_OFF_12, asym_mode="sym", asimov=False):
-    if idx is None: idx = np.arange(32)
     ob_all = OBS32_SM if asimov else OBS32
-    pr, ob, eu, ed = pred[idx], ob_all[idx], EUP32[idx], EDN32[idx]
-    sig = 0.5*(eu + ed) if asym_mode == "sym" else np.where(pr >= ob, eu, ed)
-    cov = np.outer(sig, sig)*CORR32[np.ix_(idx, idx)] + (pr[:,None]*J32[idx,:]) @ (pr[:,None]*J32[idx,:]).T
-    d = pr - ob
-    c2 = float(d @ np.linalg.solve(cov, d))
+    if asym_mode == "sym":
+        if idx is None:
+            d = pred - ob_all
+            W = pred[:, None] * J32
+            Cinv_d = _INV_EXP_32_SYM @ d
+            Cinv_W = _INV_EXP_32_SYM @ W
+            Wt_Cinv_d = W.T @ Cinv_d
+            cf = cho_factor(_I15 + W.T @ Cinv_W, lower=True, check_finite=False)
+            c2 = float(d @ Cinv_d - Wt_Cinv_d @ cho_solve(cf, Wt_Cinv_d, check_finite=False))
+        else:
+            Cinv, Jsub = _get_inv_sym(idx)
+            pr = pred[idx]
+            d = pr - ob_all[idx]
+            W = pr[:, None] * Jsub
+            Cinv_d = Cinv @ d
+            Cinv_W = Cinv @ W
+            Wt_Cinv_d = W.T @ Cinv_d
+            cf = cho_factor(_I15 + W.T @ Cinv_W, lower=True, check_finite=False)
+            c2 = float(d @ Cinv_d - Wt_Cinv_d @ cho_solve(cf, Wt_Cinv_d, check_finite=False))
+    else:
+        if idx is None: idx = np.arange(32)
+        pr, ob, eu, ed = pred[idx], ob_all[idx], EUP32[idx], EDN32[idx]
+        sig = np.where(pr >= ob, eu, ed)
+        cov = np.outer(sig, sig)*CORR32[np.ix_(idx, idx)] + (pr[:,None]*J32[idx,:]) @ (pr[:,None]*J32[idx,:]).T
+        d = pr - ob
+        c2 = float(d @ np.linalg.solve(cov, d))
     if use_off:
-        c2 += float(f_off(np.clip(mu_off, 0.0, 3.2)))
+        c2 += float(f_off(mu_off if 0.0 <= mu_off <= 3.2 else (0.0 if mu_off < 0.0 else 3.2)))
     return c2
+
+# Verify Woodbury fast path matches direct solve to <1e-11
+_p_chk, _m_chk, _ = pred32(ku=1200.0, kc=2.1, kW=1.05, kZ=0.98)
+_d_chk = _p_chk - OBS32
+_W_chk = _p_chk[:, None] * J32
+_c2_direct = float(_d_chk @ np.linalg.solve(_COV_EXP_32_SYM + _W_chk @ _W_chk.T, _d_chk))
+assert abs(chi2_eval(_p_chk, _m_chk, idx=None, use_off=False, asym_mode="sym") - _c2_direct) < 1e-11
 
 # =============================================================================
 # SECTION 4: VALIDATION AGAINST PUBLISHED ATLAS & CMS BENCHMARKS
@@ -420,7 +481,7 @@ print("\n" + "=" * 78)
 print("2. VALIDATION AGAINST PUBLISHED ATLAS (2608.07332) & CMS (2602.18611) BENCHMARKS")
 print("=" * 78)
 
-# 2A. ATLAS resolved kappas, free |kc| (<4.1 pub), and B_u (<18% pub)
+# 2A. ATLAS resolved kappas, free |kc| (Table 5: <4.1), and B_u (Table 8 Scen 2: <18%)
 idx_at = np.arange(13)
 r_at = minimize(lambda x: chi2_eval(*pred32(kW=x[0],kZ=x[1],kt=x[2],kb=x[3],ktau=x[4],kmu=x[5],kc=x[2])[:2],
                                     idx=idx_at, use_off=False), np.ones(6), method="BFGS")
@@ -428,7 +489,7 @@ r_at_kc = minimize(lambda x: chi2_eval(*pred32(kW=x[0],kZ=x[1],kt=x[2],kb=x[3],k
                                        idx=idx_at, use_off=False), np.ones(7), method="BFGS")
 at_kc95 = brentq(lambda v: minimize(lambda q: chi2_eval(*pred32(kW=q[0],kZ=q[1],kt=q[2],kb=q[3],ktau=q[4],kmu=q[5],kc=v)[:2],
                                                         idx=idx_at, use_off=False) - r_at_kc.fun,
-                                    r_at_kc.x[:6], method="BFGS").fun - 3.84146, 1.0, 8.0)
+                                    r_at_kc.x[:6], method="BFGS").fun - 3.84146, 1.0, 8.0, xtol=1e-3)
 def _at_B(Bv):
     return minimize(lambda x: chi2_eval(*pred32(kW=x[0],kZ=x[0],kt=x[1],kb=x[2],ktau=x[3],kmu=x[4],
                                                 kg=x[5],kgam=x[6],kZgam=x[7],kc=x[8],B_bsm=Bv)[:2],
@@ -436,14 +497,14 @@ def _at_B(Bv):
                     [0.99,0.88,0.93,0.95,1.08,0.99,1.00,1.38,1.0], method="L-BFGS-B",
                     bounds=[(0.5,1.0),(0.4,1.6),(0.4,1.6),(0.4,1.6),(0.2,2.0),(0.4,1.6),(0.4,1.6),(0.2,2.5),(0.0,6.0)]).fun
 _atB0 = _at_B(0.0)
-at_B95_1s = brentq(lambda b: _at_B(b) - _atB0 - 2.70554, 0.0, 0.5)
-at_B95_2s = brentq(lambda b: _at_B(b) - _atB0 - 3.84146, 0.0, 0.5)
+at_B95_1s = brentq(lambda b: _at_B(b) - _atB0 - 2.70554, 0.0, 0.5, xtol=5e-4)
+at_B95_2s = brentq(lambda b: _at_B(b) - _atB0 - 3.84146, 0.0, 0.5, xtol=5e-4)
 print(f"ATLAS 2608.07332 resolved: kW={r_at.x[0]:.3f}, kZ={r_at.x[1]:.3f}, kt={r_at.x[2]:.3f}, "
       f"kb={r_at.x[3]:.3f}, ktau={r_at.x[4]:.3f}, kmu={r_at.x[5]:.3f}")
-print(f"  ATLAS free |kc| < {at_kc95:.2f} (pub: <4.1); B_u < {100*at_B95_1s:.1f}% [1s] / {100*at_B95_2s:.1f}% [2s] (pub: <18%)")
+print(f"  ATLAS free |kc| < {at_kc95:.2f} (Table 5 pub: <4.1); B_u < {100*at_B95_1s:.1f}% [1s] / {100*at_B95_2s:.1f}% [2s] (Table 8 pub: <18%)")
 assert 3.8 < at_kc95 < 4.3 and 0.17 < at_B95_1s < 0.21
 
-# 2B. CMS resolved kappas and B_undet (<20.6% pub)
+# 2B. CMS resolved kappas and B_undet (2602.18611 / HEPData 168509: <20.6% / 21%)
 idx_cm = np.arange(13, 26)
 r_cm = minimize(lambda x: chi2_eval(*pred32(kW=x[0],kZ=x[1],kt=x[2],kb=x[3],ktau=x[4],kmu=x[5],kc=x[2])[:2],
                                     idx=idx_cm, use_off=False), np.ones(6), method="BFGS")
@@ -454,11 +515,11 @@ def _cm_B(Bv):
                     [0.99,0.99,0.85,0.95,0.90,1.08,0.98,1.02,1.55], method="L-BFGS-B",
                     bounds=[(0.5,1.0),(0.5,1.0),(0.4,1.6),(0.4,1.6),(0.4,1.6),(0.2,2.0),(0.4,1.6),(0.4,1.6),(0.2,2.5)]).fun
 _cmB0 = _cm_B(0.0)
-cm_B95_1s = brentq(lambda b: _cm_B(b) - _cmB0 - 2.70554, 0.0, 0.5)
-cm_B95_2s = brentq(lambda b: _cm_B(b) - _cmB0 - 3.84146, 0.0, 0.5)
+cm_B95_1s = brentq(lambda b: _cm_B(b) - _cmB0 - 2.70554, 0.0, 0.5, xtol=5e-4)
+cm_B95_2s = brentq(lambda b: _cm_B(b) - _cmB0 - 3.84146, 0.0, 0.5, xtol=5e-4)
 print(f"CMS   2602.18611 resolved: kW={r_cm.x[0]:.3f}, kZ={r_cm.x[1]:.3f}, kt={r_cm.x[2]:.3f}, "
       f"kb={r_cm.x[3]:.3f}, ktau={r_cm.x[4]:.3f}, kmu={r_cm.x[5]:.3f}")
-print(f"  CMS   B_undet < {100*cm_B95_1s:.1f}% [1s] / {100*cm_B95_2s:.1f}% [2s] (pub: <20.6%)")
+print(f"  CMS   B_undet < {100*cm_B95_1s:.1f}% [1s] / {100*cm_B95_2s:.1f}% [2s] (pub: <20.6% / 21%)")
 assert 0.19 < cm_B95_1s < 0.24
 
 # 2C. Combined ATLAS+CMS Off-shell mu_off and Gamma_H
@@ -487,7 +548,7 @@ def _chi2_cms4l(ku=1.0, kd=1.0, ks=1.0, kc=1.0, kV=1.0, B_bsm=0.0):
     return ((mon - 1.00)/0.095)**2 + float(_f_off_cm_o(np.clip(moff, 0.0, 3.45)))
 _f0_4l = minimize(lambda x: _chi2_cms4l(kV=x[0], B_bsm=x[1]), [1.0, 0.0], bounds=[(0.5, 1.0), (0.0, 0.5)]).fun
 _v4l = {q: brentq(lambda v: minimize(lambda x: _chi2_cms4l(**{f'k{q}':v,'kV':x[0],'B_bsm':x[1]}), [1.0,0.0],
-                                     bounds=[(0.5,1.0),(0.0,0.5)]).fun - _f0_4l - 3.84146, 0.0, hm)
+                                     bounds=[(0.5,1.0),(0.0,0.5)]).fun - _f0_4l - 3.84146, 0.0, hm, xtol=hm*5e-4)
         for q, hm in [('u', 4500), ('d', 1500), ('s', 60), ('c', 6)]}
 print(f"CMS 2607.23352 4l-only inclusive benchmark (|kV|<=1, no off-shell qq->H*->4l):")
 print(f"  |ku|<{_v4l['u']:.0f}, |kd|<{_v4l['d']:.0f}, |ks|<{_v4l['s']:.1f}, |kc|<{_v4l['c']:.1f} "
@@ -579,7 +640,7 @@ def direct_cc_run(label, chs):
     k_start = 0.0 if mh <= 0 else np.sqrt(mh / (1.0 - BR_SM['c']*(mh - 1.0)))
     kc95_o = brentq(lambda k: nll(mu_of_kc(k), chs) - f_phys - 3.84146, k_start, 15.0)
     kc95_e = brentq(lambda k: nll(mu_of_kc(k), asim1) - 3.84146, 1.0, 15.0)
-    print(f"  {label:40s}: mu={mh:+.2f} +{su:.2f}/-{sd:.2f} | CLs mu95={mu95_o:.2f} ({mu95_e:.2f} exp) | |kc|<{kc95_o:.2f} ({kc95_e:.2f} exp)")
+    print(f"  {label:44s}: mu={mh:+.2f} +{su:.2f}/-{sd:.2f} | CLs mu95={mu95_o:.2f} ({mu95_e:.2f} exp) | |kc|<{kc95_o:.2f} ({kc95_e:.2f} exp)")
     return mh, su, sd, mu95_o, mu95_e, kc95_o, kc95_e
 
 ch_at_vh  = [(1.0, 5.4, 5.2)]
@@ -588,11 +649,12 @@ ch_cm_vh  = [(7.7, 3.8, 3.5)]
 ch_cm_tth = [(-1.6, 4.5, 4.5)]
 ch_cm_bst = [(9.4, 20.3, 19.9)]
 print("Direct H->c cbar validations & ATLAS+CMS combination:")
+direct_cc_run("Val: CMS ttH alone (pub 7.8/8.7, 3.0/3.3)", ch_cm_tth)
 direct_cc_run("Val: CMS VH+ttH (pub 9.32/5.64, 3.5/2.7)", ch_cm_vh + ch_cm_tth)
 direct_cc_run("Val: ATLAS VH+VBF (pub 13/10, 4.7/3.9)", ch_at_vh + ch_at_vbf)
-_, _, _, mu_cc5_o, _, kc_dir5_o, kc_dir5_e = direct_cc_run("ATLAS+CMS Direct (all 5 channels)", ch_at_vh + ch_at_vbf + ch_cm_vh + ch_cm_tth + ch_cm_bst)
-_, _, _, mu_cc4_o, _, kc_dir4_o, kc_dir4_e = direct_cc_run("ATLAS+CMS Direct (Run 2 only, 4 ch)", ch_at_vh + ch_cm_vh + ch_cm_tth + ch_cm_bst)
-assert kc_dir5_o < 3.45 and kc_dir4_o < 3.35
+_, _, _, mu_cc5_o, mu_cc5_e, kc_dir5_o, kc_dir5_e = direct_cc_run("ATLAS+CMS Direct (all 5 channels)", ch_at_vh + ch_at_vbf + ch_cm_vh + ch_cm_tth + ch_cm_bst)
+_, _, _, mu_cc4_o, mu_cc4_e, kc_dir4_o, kc_dir4_e = direct_cc_run("ATLAS+CMS Direct (Run 2 only, 4 ch)", ch_at_vh + ch_cm_vh + ch_cm_tth + ch_cm_bst)
+assert kc_dir5_o < 3.45 and kc_dir4_o < 3.35 and kc_dir5_e < 2.68
 
 # =============================================================================
 # SECTION 6: GLOBAL MULTI-CHANNEL COMBINATIONS (SCENARIOS 1, 2A, 2B, 3A, 3B)
@@ -609,6 +671,7 @@ print(f"SM Goodness-of-Fit: chi2(32 on-shell) = {c2_sm_on:.2f} (p = {1-chi2_dist
 
 # Scenario 1: Single-parameter (both Observed & Expected SM Asimov!)
 print("\n--- SCENARIO 1: Single-Parameter (all others = SM, B_BSM = 0) ---")
+res1_obs = {}
 for is_asim, tag in [(False, "Observed"), (True, "Expected")]:
     fo = F_OFF_EXP12 if is_asim else F_OFF_12
     print(f"  [{tag}]")
@@ -621,12 +684,14 @@ for is_asim, tag in [(False, "Observed"), (True, "Expected")]:
             f0, bx = (r1.fun, r1.x) if r1.fun < r2.fun else (r2.fun, r2.x)
             lo = brentq(lambda v: f1(v) - f0 - 3.84146, -hm, bx)
             hi = brentq(lambda v: f1(v) - f0 - 3.84146, bx, hm)
+            if not is_asim: res1_obs[q] = (lo, hi)
             print(f"    kappa_c: best={bx:+.2f} (dchi2_SM={f1(1)-f0:.2f}), 95% CL = [{lo:+.2f}, {hi:+.2f}] "
                   f"| bar_kc = [{lo*M_RATIO_CMS['c']:+.3f}, {hi*M_RATIO_CMS['c']:+.3f}]")
         else:
             f0 = f1(0.0)
             hi = brentq(lambda v: f1(v) - f0 - 3.84146, 0.0, hm)
             lo = -brentq(lambda v: f1(-v) - f0 - 3.84146, 0.0, hm)
+            if not is_asim: res1_obs[q] = (lo, hi)
             bs = f" | bar_k_{q} = [{lo*M_RATIO_CMS[q]:+.3f}, {hi*M_RATIO_CMS[q]:+.3f}]" if q in M_RATIO_CMS else ""
             print(f"    kappa_{q}: 95% CL = [{lo:+.2f}, {hi:+.2f}]{bs}")
 
@@ -636,7 +701,7 @@ def profile_point(fix_dict, float_sm=False, cap_kV=True, use_off=True, resolved=
                   float_Bbsm=True, f_off=F_OFF_12, eps_qq={'u':1.0,'d':1.0,'s':1.0,'c':1.0},
                   include_vh_yuk=False, use_r3_vbf=True, asym_mode="sym", asimov=False):
     free_l = [q for q in ['u', 'd', 's', 'c', 'e'] if f'k{q}' not in fix_dict]
-    idx_use = np.arange(32) if use_r3_vbf else np.array([i for i in range(32) if i != 29])
+    idx_use = None if use_r3_vbf else np.array([i for i in range(32) if i != 29])
     def unpack(x):
         kw = dict(fix_dict); kw['eps_qq'] = eps_qq; kw['include_vh_yuk'] = include_vh_yuk
         i = 0
@@ -701,7 +766,6 @@ def run_global_scenario(title, float_sm, cap_kV, use_off, resolved, asym_mode="s
                                  resolved=resolved, f_off=fo, asym_mode=asym_mode, asimov=asimov)
             return f - f0
         bv = kw0[f'k{q}']
-        # Self-consistency check: profile at global best-fit must never fall below global min!
         dc_check = dc(bv)
         assert dc_check > -0.02, f"Missed global min in {title} for {q}: dc({bv})={dc_check}"
         xlo, step = max(0.0, bv), hmax / 18.0
@@ -719,31 +783,31 @@ def run_global_scenario(title, float_sm, cap_kV, use_off, resolved, asym_mode="s
         print(f"  kappa_{q}: 95% CL = [{lo95:+.2f}, {hi95:+.2f}]{bs}")
     return f0, out
 
-_, res2A = run_global_scenario("SCENARIO 2A (Obs): |kV|<=1, kt=kb=1, all light kq + B_BSM>=0 (vs CMS 2607.23352)", False, True, True, True)
+_, res2A = run_global_scenario("SCENARIO 2A (Obs): |kV|<=1, kt=kb=1, all light kq + B_BSM>=0 (matched to CMS 2607.23352)", False, True, True, True)
 _, res2Ae = run_global_scenario("SCENARIO 2A (Exp SM Asimov): |kV|<=1, kt=kb=1", False, True, True, True, asimov=True)
 _, res2B = run_global_scenario("SCENARIO 2B (Obs): |kV|<=1, ALL SM couplings (Resolved) + all light kq + B_BSM>=0", True, True, True, True)
-_, res3A = run_global_scenario("SCENARIO 3A (Obs): Free kV, kt=kb=1 + off-shell (vs CMS 2607.23352 All free)", False, False, True, True)
+_, res3A = run_global_scenario("SCENARIO 3A (Obs): Free kV, kt=kb=1 + off-shell (matched to CMS 2607.23352 All free)", False, False, True, True)
 _, res3B = run_global_scenario("SCENARIO 3B (Obs): Free kV, ALL SM couplings (Resolved) + all light kq + B_BSM>=0 + off-shell", True, False, True, True)
 
-# Assert headline improvements over CMS 2607.23352 (|kV|<=1: 2100, 860, 38, 3.3; All free: 3000, 1600, 98, 8.6)
-assert res2A['u'][1] < 1300 and res2A['d'][1] < 560 and res2A['s'][1] < 26 and res2A['c'][1] < 2.5
-assert res3A['u'][1] < 1850 and res3A['d'][1] < 880 and res3A['s'][1] < 42 and res3A['c'][1] < 3.3
-assert res3B['u'][1] < 2900 and res3B['d'][1] < 1450 and res3B['s'][1] < 66 and res3B['c'][1] < 3.6
+# Assert genuine observed improvements on u, d, s over strongest published record (CMS 2607.23352:
+# |kV|<=1: 2100, 860, 38; All free: 3000, 1600, 98), and verify kappa_c consistency with ATLAS 2608.07332 Table 8.
+assert res1_obs['u'][1] < 1300 and res1_obs['d'][1] < 570 and res1_obs['s'][1] < 26
+assert res2A['u'][1] < 1300 and res2A['d'][1] < 560 and res2A['s'][1] < 26
+assert res2B['u'][1] < 1200 and res2B['d'][1] < 510 and res2B['s'][1] < 25
+assert res3A['u'][1] < 1850 and res3A['d'][1] < 880 and res3A['s'][1] < 42
+assert res3B['u'][1] < 2900 and res3B['d'][1] < 1450 and res3B['s'][1] < 66
+assert res3B['c'][1] > 3.3  # Explicitly confirms Scen 3B kappa_c is looser than ATLAS 2608.07332 Table 8 Scen 3 (<3.3)
 
 # =============================================================================
-# SECTION 7: ATLAS TABLE 6/7 APPLES-TO-APPLES & MODEL-INDEPENDENT RATIOS
+# SECTION 7: ATLAS 2608.07332 TABLES 5, 8, 9, 16, 19, 20 MATCHED kappa_c & RATIOS
 # =============================================================================
 print("\n" + "=" * 78)
-print("5. ATLAS TABLE 6/7 APPLES-TO-APPLES kappa_c & MODEL-INDEPENDENT COUPLING RATIOS")
+print("5. ATLAS 2608.07332 TABLES 5 & 8 MATCHED kappa_c (OBS & EXP) & MODEL-INDEP. RATIOS")
 print("=" * 78)
 
-for lbl, res_f, cust, cap, fB, off in [
-    ("Resolved B_BSM=0 (ATLAS pub <4.1)", True, False, False, False, False),
-    ("Effective B_BSM=0 (ATLAS pub <4.2)", False, False, False, False, False),
-    ("Eff kW=kZ<=1 B_BSM>=0 (ATLAS pub <2.4)", False, True, True, True, False),
-    ("Eff kW=kZ free B_BSM>=0+off (ATLAS pub <3.3)", False, True, False, True, True),
-]:
-    def _solve(fkc=None):
+def run_atlas_matched_kc(lbl, res_f, cust, cap, fB, off, idx_use=None, asimov=False, f_off_use=None):
+    fo = f_off_use if f_off_use is not None else (F_OFF_EXP12 if asimov else F_OFF_12)
+    def _solve(fkc=None, warm=None):
         kv_hi = 1.0 if cap else 1.8
         bnds = [(0.5,kv_hi)] + ([] if cust else [(0.5,kv_hi)]) + [(0.4,1.8)]*3 + [(0.2,2.0)]
         x0 = [0.99 if cap else 1.02] + ([] if cust else [0.99 if cap else 1.02]) + [0.93,0.95,0.93,1.08]
@@ -760,17 +824,58 @@ for lbl, res_f, cust, cap, fB, off in [
             if fB: kw['B_bsm'] = x[i]; i += 1
             kw['kc'] = fkc if fkc is not None else x[i]
             return kw
-        sts = [x0] + ([[*x0[:-1], -1.5]] if fkc is None else [])
-        best = (1e18, None)
+        sts = [x0, [*x0[:-1], -1.5], [*x0[:-1], 0.1]] if fkc is None else ([warm] if warm is not None else [x0])
+        best = (1e18, None, None)
         for s in sts:
-            r = minimize(lambda x: chi2_eval(*pred32(**unp(x))[:2], use_off=off, asym_mode="sym"),
-                         s, method="L-BFGS-B", bounds=bnds, options={"ftol": 1e-11})
-            if r.fun < best[0]: best = (r.fun, unp(r.x))
+            r = minimize(lambda x: chi2_eval(*pred32(**unp(x))[:2], idx=idx_use, use_off=off,
+                                             f_off=fo, asym_mode="sym", asimov=asimov),
+                         s, method="L-BFGS-B", bounds=bnds, options={"ftol": 1e-10})
+            if r.fun < best[0]: best = (r.fun, unp(r.x), r.x)
         return best
-    f0, kw0 = _solve(None); bc = kw0['kc']
-    hi = brentq(lambda v: _solve(v)[0] - f0 - 3.84146, abs(bc) if bc>=0 else 1.5, 8.0)
-    lo = brentq(lambda v: _solve(v)[0] - f0 - 3.84146, -8.0, -abs(bc) if bc<=0 else -1.5)
-    print(f"  {lbl:46s}: kc in [{lo:+.2f}, {hi:+.2f}] (best={bc:+.2f})")
+    f0, kw0, x0_opt = _solve(None); bc = kw0['kc']; w0 = x0_opt[:-1]
+    hi = brentq(lambda v: _solve(v, warm=w0)[0] - f0 - 3.84146, max(abs(bc), 0.1), 8.0, xtol=1e-3)
+    if not res_f:
+        # In effective-loop models pred32 depends on kc strictly via kc^2: exact kc -> -kc symmetry
+        assert abs(_solve(hi, warm=w0)[0] - _solve(-hi, warm=w0)[0]) < 1e-5
+        lo = -hi
+    else:
+        lo = brentq(lambda v: _solve(v, warm=w0)[0] - f0 - 3.84146, -8.0, -max(abs(bc), 0.1), xtol=1e-3)
+    print(f"  {lbl:54s}: kc in [{lo:+.2f}, {hi:+.2f}] (best={bc:+.2f})")
+    return lo, hi, bc
+
+# First verify ATLAS-only expected & observed reproduction of ATLAS 2608.07332 Tables 8 & 19:
+print("ATLAS-only benchmark reproduction of 2608.07332 Tables 8 & 19 (13 Stage-0 + ATLAS NSBI H*->ZZ):")
+run_atlas_matched_kc("AT-only Obs: Eff kW=kZ B=0 (T8 S1 <4.0)",         False, True,  False, False, False, idx_use=idx_at, asimov=False, f_off_use=_f_off_at_o)
+run_atlas_matched_kc("AT-only Exp: Eff kW=kZ B=0 (T19 S1 <3.99)",       False, True,  False, False, False, idx_use=idx_at, asimov=True,  f_off_use=_f_off_at_e)
+run_atlas_matched_kc("AT-only Obs: Eff kW=kZ<=1 B>=0 (T8 S2 <2.4)",     False, True,  True,  True,  False, idx_use=idx_at, asimov=False, f_off_use=_f_off_at_o)
+run_atlas_matched_kc("AT-only Exp: Eff kW=kZ<=1 B>=0 (T19 S2 <2.59)",   False, True,  True,  True,  False, idx_use=idx_at, asimov=True,  f_off_use=_f_off_at_e)
+run_atlas_matched_kc("AT-only Obs: Eff kW=kZ free B>=0+off (T8 S3 <3.3)",False, True, False, True,  True,  idx_use=idx_at, asimov=False, f_off_use=_f_off_at_o)
+run_atlas_matched_kc("AT-only Exp: Eff kW=kZ free B>=0+off (T19 <3.85)",False, True,  False, True,  True,  idx_use=idx_at, asimov=True,  f_off_use=_f_off_at_e)
+
+print("\nJoint ATLAS+CMS matched to ATLAS 2608.07332 Tables 5, 8, 16, 19, 20:")
+kc_res_b0_o  = run_atlas_matched_kc("Obs: Res  sep kW,kZ  B=0 (ATLAS T5 <4.1)",             True,  False, False, False, False, asimov=False)
+kc_res_b0_e  = run_atlas_matched_kc("Exp: Res  sep kW,kZ  B=0 (ATLAS T16 <4.2)",            True,  False, False, False, False, asimov=True)
+kc_eff_b0_o  = run_atlas_matched_kc("Obs: Eff  sep kW,kZ  B=0 (ATLAS T5 <4.2)",             False, False, False, False, False, asimov=False)
+kc_eff_b0_e  = run_atlas_matched_kc("Exp: Eff  sep kW,kZ  B=0 (ATLAS T16 <4.2)",            False, False, False, False, False, asimov=True)
+kc_t8s1_o    = run_atlas_matched_kc("Obs: Eff  kW=kZ      B=0 (ATLAS T8 S1 <4.0)",          False, True,  False, False, False, asimov=False)
+kc_t8s1_e    = run_atlas_matched_kc("Exp: Eff  kW=kZ      B=0 (ATLAS T19 S1 <3.99)",        False, True,  False, False, False, asimov=True)
+kc_t8s2_o    = run_atlas_matched_kc("Obs: Eff  kW=kZ<=1   B>=0 (ATLAS T8 S2 <2.4)",         False, True,  True,  True,  False, asimov=False)
+kc_t8s2_e    = run_atlas_matched_kc("Exp: Eff  kW=kZ<=1   B>=0 (ATLAS T19 S2 <2.59)",       False, True,  True,  True,  False, asimov=True)
+kc_t8s3_o    = run_atlas_matched_kc("Obs: Eff  kW=kZ free B>=0+off (T8 S3 <3.3 / T20 <3.49)",False, True, False, True,  True,  asimov=False)
+kc_t8s3_e    = run_atlas_matched_kc("Exp: Eff  kW=kZ free B>=0+off (T19 <3.85 / T20 <3.75)",False, True,  False, True,  True,  asimov=True)
+
+# Leave-one-out diagnostic showing CMS VH(cc) (+1.9 sigma excess) pulls Table 8 S2/S3 obs limits above ATLAS
+idx_no_cmvh = np.array([i for i in range(32) if i != 26])
+print("Leave-one-out diagnostic (excluding CMS VH(cc) +1.9 sigma excess):")
+run_atlas_matched_kc("Obs excl. CMS VH(cc): Eff kW=kZ<=1 B>=0",          False, True, True,  True, False, idx_use=idx_no_cmvh, asimov=False)
+run_atlas_matched_kc("Obs excl. CMS VH(cc): Eff kW=kZ free B>=0+off",    False, True, False, True, True,  idx_use=idx_no_cmvh, asimov=False)
+
+# Assert genuine observed improvements in B_BSM=0 fits, and honest reproduction of looser obs / tighter exp in T8 S2/S3
+assert max(abs(kc_res_b0_o[0]), abs(kc_res_b0_o[1])) < 3.50 < 4.1
+assert max(abs(kc_eff_b0_o[0]), abs(kc_eff_b0_o[1])) < 3.55 < 4.2
+assert max(abs(kc_t8s1_o[0]),   abs(kc_t8s1_o[1]))   < 3.55 < 4.0
+assert kc_t8s2_o[1] > 2.4 and kc_t8s2_e[1] < 2.25 < 2.59
+assert kc_t8s3_o[1] > 3.3 and kc_t8s3_e[1] < 2.65 < 3.75
 
 # Completely model-independent lambda ratios (exact cancellation of Gamma_H!)
 def pred_lam(p):
@@ -796,33 +901,39 @@ p0_l = np.array([1.0, 0.88, 1.0, 1.0, 1.02, 0.93, 0.96, 1.1, 1.45, 2.0, 0.0])
 bnds_l = [(0.5,1.5),(0.4,1.6),(0.5,1.6),(0.5,1.6),(0.5,1.6),(0.4,1.6),(0.4,1.6),(0.2,2.2),(0.2,2.6),(0.0,10.0),(0.0,5.0)]
 rl0 = minimize(lambda p: chi2_eval(pred_lam(p), 1.0, use_off=False, asym_mode="sym"), p0_l, method="L-BFGS-B", bounds=bnds_l)
 fl0 = rl0.fun
-def _plam(idx_fix, val, ratio_to=None):
+def _plam(idx_fix, val, ratio_to=None, asimov=False, r_ref=rl0):
     def f(q):
         v_ins = (val*q[ratio_to]/100.0) if ratio_to is not None else val
-        return chi2_eval(pred_lam(np.insert(q, idx_fix, v_ins)), 1.0, use_off=False, asym_mode="sym") - fl0
-    return minimize(f, np.delete(rl0.x, idx_fix), method="L-BFGS-B",
+        return chi2_eval(pred_lam(np.insert(q, idx_fix, v_ins)), 1.0, use_off=False, asym_mode="sym", asimov=asimov) - r_ref.fun
+    return minimize(f, np.delete(r_ref.x, idx_fix), method="L-BFGS-B",
                     bounds=[bnds_l[i] for i in range(11) if i != idx_fix]).fun
 
-lcb_95  = brentq(lambda v: _plam(9, v) - 3.84146, rl0.x[9], 6.0)
-leZ_95  = brentq(lambda v: _plam(10, v/100.0) - 3.84146, 0.0, 400.0)
-letau_95 = brentq(lambda v: _plam(10, v, ratio_to=5) - 3.84146, 0.0, 400.0)
-lemu_95  = brentq(lambda v: _plam(10, v, ratio_to=7) - 3.84146, 0.0, 600.0)
-print(f"Model-independent coupling ratios (zero Gamma_H / kV / off-shell assumptions; chi2_min={fl0:.2f}/21 dof):")
-print(f"  |kappa_c / kappa_b|   < {lcb_95:.2f} (best {rl0.x[9]:.2f}; vs ATLAS 2608.07332 <3.8, ATLAS 2410.19611 <3.6)")
-print(f"  |kappa_e / kappa_Z|   < {leZ_95:.1f}")
+lcb_95   = brentq(lambda v: _plam(9, v) - 3.84146, rl0.x[9], 6.0, xtol=1e-3)
+leZ_95   = brentq(lambda v: _plam(10, v/100.0) - 3.84146, 0.0, 400.0, xtol=0.05)
+letau_95 = brentq(lambda v: _plam(10, v, ratio_to=5) - 3.84146, 0.0, 400.0, xtol=0.05)
+lemu_95  = brentq(lambda v: _plam(10, v, ratio_to=7) - 3.84146, 0.0, 600.0, xtol=0.05)
+
+rl0e = minimize(lambda p: chi2_eval(pred_lam(p), 1.0, use_off=False, asym_mode="sym", asimov=True),
+                np.array([1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0]), method="L-BFGS-B", bounds=bnds_l)
+lcb_95_e = brentq(lambda v: _plam(9, v, asimov=True, r_ref=rl0e) - 3.84146, 1.0, 6.0, xtol=1e-3)
+leZ_95_e = brentq(lambda v: _plam(10, v/100.0, asimov=True, r_ref=rl0e) - 3.84146, 0.0, 400.0, xtol=0.05)
+
+print(f"\nModel-independent coupling ratios (zero Gamma_H / kV / off-shell assumptions; chi2_min={fl0:.2f}/21 dof):")
+print(f"  |kappa_c / kappa_b|   < {lcb_95:.2f} obs / {lcb_95_e:.2f} exp (best {rl0.x[9]:.2f}; vs ATLAS 2608.07332 T9 <3.8/3.5, ATLAS 2410.19611 <3.6/3.5)")
+print(f"  |kappa_e / kappa_Z|   < {leZ_95:.1f} obs / {leZ_95_e:.1f} exp")
 print(f"  |kappa_e / kappa_tau| < {letau_95:.1f}  (|y_e/y_tau| < {letau_95*0.511/1776.86:.4f})")
 print(f"  |kappa_e / kappa_mu|  < {lemu_95:.1f}  (|y_e/y_mu|  < {lemu_95*0.511/105.658:.3f})")
-assert lcb_95 < 3.4
+assert lcb_95 < 3.4 < 3.6 and lcb_95_e < 2.6 < 3.5
 
 # =============================================================================
-# SECTION 8: SYSTEMATIC & ROBUSTNESS SENSITIVITY AUDIT (ON SCENARIO 1 & 2A)
+# SECTION 8: SYSTEMATIC & ROBUSTNESS SENSITIVITY AUDIT (ON SCENARIO 1 & 3A)
 # =============================================================================
 print("\n" + "=" * 78)
 print("6. SYSTEMATIC & ROBUSTNESS SENSITIVITY AUDIT")
 print("=" * 78)
 
 def _rob_s1(lbl, eps_qq={'u':1.0,'d':1.0,'s':1.0,'c':1.0}, include_vh_yuk=False, use_r3_vbf=True, asym_mode="sym"):
-    idx_u = np.arange(32) if use_r3_vbf else np.array([i for i in range(32) if i != 29])
+    idx_u = None if use_r3_vbf else np.array([i for i in range(32) if i != 29])
     res = {}
     for q, hm in [('u',2000),('d',1000),('s',50),('c',5.0)]:
         def f1(v): return chi2_eval(*pred32(**{f'k{q}':v,'eps_qq':eps_qq,'include_vh_yuk':include_vh_yuk})[:2],
@@ -845,11 +956,16 @@ _rob_s1("Piecewise-asymmetric covariance", asym_mode="piecewise")
 
 # Check off-shell theory correlation sensitivity (0%, 12%, 20%) on Scenario 3A!
 for th_lbl, fo in [("0% uncorr", F_OFF_00), ("12% corr (baseline)", F_OFF_12), ("20% corr", F_OFF_20)]:
+    if fo is F_OFF_12:
+        print(f"  [Scen 3A] Off-shell theory {th_lbl:20s}: |ku|<{res3A['u'][1]:6.1f}, |kd|<{res3A['d'][1]:5.1f}, |ks|<{res3A['s'][1]:4.1f}")
+        continue
     f0, _ = profile_point({}, float_sm=False, cap_kV=False, use_off=True, resolved=True, f_off=fo, asym_mode="sym")
     def _hi(q, hm):
         dc = lambda v: profile_point({f'k{q}':v}, float_sm=False, cap_kV=False, use_off=True, resolved=True, f_off=fo, asym_mode="sym")[0] - f0
-        xlo, step = 0.0, hm/15.0; xhi = step
-        while dc(xhi) < 3.84146 and xhi < hm: xlo = xhi; xhi += step
+        ref = res3A[q][1]
+        xlo, xhi = 0.90*ref, 1.10*ref
+        while dc(xlo) >= 3.84146: xlo *= 0.85
+        while dc(xhi) <= 3.84146: xhi *= 1.15
         return brentq(lambda v: dc(v) - 3.84146, xlo, xhi, xtol=hm*5e-4)
     print(f"  [Scen 3A] Off-shell theory {th_lbl:20s}: |ku|<{_hi('u',2500):6.1f}, |kd|<{_hi('d',1200):5.1f}, |ks|<{_hi('s',60):4.1f}")
 
