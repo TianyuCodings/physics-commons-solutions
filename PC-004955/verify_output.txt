@@ -1,0 +1,129 @@
+==============================================================================
+SECTION 1: Benchmark Verification of 2011.06426 / 2306.14948
+==============================================================================
+  4 - 2*gamma_E         = 2.845568670197  (published ~ 2.85)
+  a2^(0) = 5-2gE-4ln2   = 1.072979947957
+  a4^(0) = -6+8/3(gE+ln2)= -2.612365745436
+  Max ODE residuals across x in [-50, -1e-4]: |res_G|=2.48e-09, |res_Om1|=1.17e-08
+  Past limits (x=-1e4): |G1|=5.00e-09 (->0), Re(Om1)=1.4999999475 (-> 1.5)
+
+  Finite-(-k chi) deviations from 4 - 2*gamma_E - 2*ln(-2 k chi):
+      -k chi | delta1_exact | delta1_asymp |        diff |    rel_err
+     0.50000 |   2.31773416 |   2.84556867 |  -5.278e-01 | -1.855e-01
+     0.20000 |   4.55830384 |   4.67815013 |  -1.198e-01 | -2.562e-02
+     0.10000 |   6.03177272 |   6.06444450 |  -3.267e-02 | -5.387e-03
+     0.05000 |   7.44226583 |   7.45073886 |  -8.473e-03 | -1.137e-03
+     0.01000 |  10.66926680 |  10.66961468 |  -3.479e-04 | -3.260e-05
+     0.00100 |  15.27478137 |  15.27478487 |  -3.498e-06 | -2.290e-07
+     0.00001 |  24.48512524 |  24.48512524 |  -3.500e-10 | -1.429e-11
+
+  Re(Gamma_q) becomes negative (non-normalizable quartic ansatz) for -k chi < 2.080864 (asymptotic approx: 1.331745)
+
+==============================================================================
+SECTION 2: Exact O(kappa^2) (NNLO) Unitary WDW & Rational Proof of LL/NLL
+==============================================================================
+  Operator check: ||M^dag M - FP_O(e0^2)||/e0^3 = 6.469e-05 (O(1)), ||H_e1-target|| = 3.04e-18, ||H_e2-target|| = 7.67e-18, ||H_e2-H_e2^dag|| = 1.40e-17
+  System I (exact rational proof):
+    Im(l2)[x^-3]  = (-7/36i)
+    Re(W2)[x^0]   = 0
+    Re(g2)[x^0]   = (-8/3)*N^2 + (16/3)*N*gE + (32/3)*N*ln2 + (-145/9)*N
+    Re(l2)[x^0]   = (16/3)*N^2 + (-32/3)*N*gE + (-32/3)*N*ln2 + (77/3)*N
+    delta2[N_2^2] = (20/3)  (= 6.6666666667)
+    delta2[N_2^1] = (-40/3)*gE + (-16/3)*ln2 + (311/12)  (= 14.5236728383)
+  System II (exact rational proof):
+    Im(l2)[x^-3]  = (-5/72i)
+    Re(W2)[x^0]   = 0
+    Re(g2)[x^0]   = (-8/3)*N^2 + (16/3)*N*gE + (32/3)*N*ln2 + (-100/9)*N
+    Re(l2)[x^0]   = (16/3)*N^2 + (-32/3)*N*gE + (-32/3)*N*ln2 + (68/3)*N
+    delta2[N_2^2] = (20/3)  (= 6.6666666667)
+    delta2[N_2^1] = (-40/3)*gE + (-16/3)*ln2 + (89/3)  (= 18.2736728383)
+
+  Independent numerical DOP853 integration cross-check (s in [5.5, 7.5]):
+    System I: C2_num = 6.6660468 (err=-6.20e-04), C1_num = 14.5316273 (err=+7.95e-03)
+    System II: C2_num = 6.6659727 (err=-6.94e-04), C1_num = 18.2825706 (err=+8.90e-03)
+
+==============================================================================
+SECTION 3: Exact All-Orders WDW Slow Manifold, Gribov Horizon & 2D PDE Check
+==============================================================================
+  System I  v(xi): 0.6666666667 xi^3 -0.2777777778 xi^5 +0.4197530864 xi^7  (2/3, -5/18, +34/81)
+  Exact WDW v(xi): 0.6666666667 xi^3 +0.2222222222 xi^5 +0.1975308642 xi^7  (2/3, +2/9, +16/81)
+  Universal WDW turning point / Gribov horizon (Delta_chi = A = 0):
+    xi_tp     = 1.476399235213  (|h_k| = 2*sqrt(3)*xi_tp = 5.114397)
+    p_tp      = 1.832896451925  (p_tp/xi_tp = 1.241463967339)
+    1+p^2-2x^2= +3.642e-14
+    C_WDW     = -0.691236590669
+    kappa_WDW = 0.159633400149
+    ln(4) + kappa_WDW - 2 = -0.454072238731
+  Post-turning-point check (dtau=+0.25): xi=2.331079 > xi_tp, A=-1.368105 < 0, dN=-0.124336 < 0
+
+  Exact 2D WDW PDE order-by-order verification at xi = 0.6 (eps = 0.01):
+    N= 2.0, Z= 4.034e+04: O(Z^2)=4.25e-14, O(Z^1)=2.00e-06, O(Z^0)=169.970, rel_PDE_res=1.044e-07 (Z^2*res=169.970)
+    N= 4.0, Z= 1.628e+07: O(Z^2)=4.25e-14, O(Z^1)=4.34e-07, O(Z^0)= 64.877, rel_PDE_res=2.500e-13 (Z^2*res=66.223)
+    N= 6.0, Z= 6.566e+09: O(Z^2)=4.25e-14, O(Z^1)=1.98e-07, O(Z^0)= 37.387, rel_PDE_res=4.247e-14 (Z^2*res=1830809.376)
+    N=10.0, Z= 1.069e+15: O(Z^2)=4.25e-14, O(Z^1)=9.64e-08, O(Z^0)= 20.463, rel_PDE_res=4.247e-14 (Z^2*res=48496520866303432.000)
+
+==============================================================================
+SECTION 4: System I (O(kappa) Heff) Deficiency Indices & Unitary Quantum PDE
+==============================================================================
+  Defect eigenfunction ||phi_-||^2_(0,inf) = 0.500000000000 (exact 1/2 = 0.5, n_- = 2, n_+ = 0)
+  Phase-removed exact unitary System I (eps=0.05):
+    lam=0.045: P/P0(Umax=6)=1.097345, P/P0(Umax=10)=1.097361 (norm=1.000000000000)
+    lam=0.500: P/P0(Umax=6)=2.07085 (|Psi(edge)|=0.0484), P/P0(Umax=10)=2.77944 (|Psi(edge)|=0.0253)
+
+==============================================================================
+SECTION 5: Exact Master Formula, Matched WDW Spectrum, Peaks & CMB Bounds
+==============================================================================
+  Universal asymptotic peak of expanding-branch spectrum (eps -> 0+):
+    a_*        = 1.142088801815
+    lam_*      = 0.574991622021  (= 3 / (4 a_*^2))
+    g(a_*)     = 0.510354832862  (R_peak ~ g(a_*) * ln(1/eps))
+    P_exp(a_*) = 0.893723402583
+
+  Closed-form Master Formula vs Exact Unmatched WDW (eps = 1e-10):
+    lam=  0.010 | P_exp=1.000000 | Exact=  1.020700 | Master=  1.020700 (rel=1.80e-12) | BorelPV=  1.02070 | Asymp=1347.49564
+    lam=  0.050 | P_exp=1.000000 | Exact=  1.122925 | Master=  1.122925 (rel=3.97e-11) | BorelPV=  1.12259 | Asymp= 293.64070
+    lam=  0.100 | P_exp=0.999892 | Exact=  1.573549 | Master=  1.573549 (rel=2.49e-09) | BorelPV=  1.33809 | Asymp= 152.01895
+    lam=  0.200 | P_exp=0.993830 | Exact=  5.494962 | Master=  5.494962 (rel=2.26e-09) | BorelPV=  1.64485 | Asymp=  78.60878
+    lam=  0.500 | P_exp=0.916735 | Exact= 11.751795 | Master= 11.751795 (rel=3.14e-10) | BorelPV=  0.68707 | Asymp=  32.81795
+    lam=  1.000 | P_exp=0.779329 | Exact= 10.287862 | Master= 10.287862 (rel=1.89e-11) | BorelPV= -0.09924 | Asymp=  16.92883
+    lam=  5.000 | P_exp=0.416118 | Exact=  3.292740 | Master=  3.292740 (rel=3.19e-10) | BorelPV= -0.21848 | Asymp=   3.62718
+    lam= 20.000 | P_exp=0.215809 | Exact=  0.935972 | Master=  0.935972 (rel=8.61e-10) | BorelPV= -0.06951 | Asymp=   0.95878
+    lam=100.000 | P_exp=0.097477 | Exact=  0.202847 | Master=  0.202847 (rel=3.02e-09) | BorelPV= -0.01478 | Asymp=   0.20383
+
+  Horizon-Crossing-Matched WDW vs Fixed-Order O(eps) & NNLO O(eps^2):
+  --- eps = 1e-04 ---
+    N2= 2.00e+00 (lam=2.0e-04) | R_cond=  1.00068519 | FO1=  1.00068456 (diff=+6.33e-07) | FO2=  1.00068519 (diff=+1.14e-09) | P_exp=1.000000
+    N2= 1.00e+01 (lam=1.0e-03) | R_cond=  1.00229310 | FO1=  1.00228456 (diff=+8.54e-06) | FO2=  1.00229305 (diff=+4.46e-08) | P_exp=1.000000
+    N2= 6.00e+01 (lam=6.0e-03) | R_cond=  1.01254298 | FO1=  1.01228456 (diff=+2.58e-04) | FO2=  1.01253552 (diff=+7.46e-06) | P_exp=1.000000
+    N2= 1.00e+02 (lam=1.0e-02) | R_cond=  1.02100403 | FO1=  1.02028456 (diff=+7.19e-04) | FO2=  1.02096950 (diff=+3.45e-05) | P_exp=1.000000
+    N2= 5.00e+02 (lam=5.0e-02) | R_cond=  1.12308813 | FO1=  1.10028456 (diff=+2.28e-02) | FO2=  1.11704259 (diff=+6.05e-03) | P_exp=1.000000
+    N2= 1.00e+03 (lam=1.0e-01) | R_cond=  1.39795032 | FO1=  1.20028456 (diff=+1.98e-01) | FO2=  1.26713396 (diff=+1.31e-01) | P_exp=0.999889
+    N2= 5.00e+03 (lam=5.0e-01) | R_cond=  4.78227763 | FO1=  2.00028456 (diff=+2.78e+00) | FO2=  3.66786491 (diff=+1.11e+00) | P_exp=0.916602
+    N2= 1.00e+04 (lam=1.0e+00) | R_cond=  4.15083999 | FO1=  3.00028456 (diff=+1.15e+00) | FO2=  9.66877859 (diff=-5.52e+00) | P_exp=0.779215
+    N2= 1.00e+05 (lam=1.0e+01) | R_cond=  0.79238574 | FO1= 21.00028456 (diff=-2.02e+01) | FO2=687.68522490 (diff=-6.87e+02) | P_exp=0.301445
+  --- eps = 1e-10 ---
+    N2= 2.00e+00 (lam=2.0e-10) | R_cond=  1.00000000 | FO1=  1.00000000 (diff=+4.44e-16) | FO2=  1.00000000 (diff=+4.44e-16) | P_exp=1.000000
+    N2= 1.00e+01 (lam=1.0e-09) | R_cond=  1.00000000 | FO1=  1.00000000 (diff=+4.44e-16) | FO2=  1.00000000 (diff=+4.44e-16) | P_exp=1.000000
+    N2= 6.00e+01 (lam=6.0e-09) | R_cond=  1.00000001 | FO1=  1.00000001 (diff=+4.44e-16) | FO2=  1.00000001 (diff=+2.22e-16) | P_exp=1.000000
+    N2= 1.00e+08 (lam=1.0e-02) | R_cond=  1.02069979 | FO1=  1.02000000 (diff=+7.00e-04) | FO2=  1.02066667 (diff=+3.31e-05) | P_exp=1.000000
+    N2= 5.00e+08 (lam=5.0e-02) | R_cond=  1.12292508 | FO1=  1.10000000 (diff=+2.29e-02) | FO2=  1.11666667 (diff=+6.26e-03) | P_exp=1.000000
+    N2= 1.00e+09 (lam=1.0e-01) | R_cond=  1.57354921 | FO1=  1.20000000 (diff=+3.74e-01) | FO2=  1.26666667 (diff=+3.07e-01) | P_exp=0.999892
+    N2= 5.00e+09 (lam=5.0e-01) | R_cond= 11.75179513 | FO1=  2.00000000 (diff=+9.75e+00) | FO2=  3.66666667 (diff=+8.09e+00) | P_exp=0.916735
+    N2= 1.00e+10 (lam=1.0e+00) | R_cond= 10.28786229 | FO1=  3.00000000 (diff=+7.29e+00) | FO2=  9.66666667 (diff=+6.21e-01) | P_exp=0.779329
+    N2= 1.00e+11 (lam=1.0e+01) | R_cond=  1.77777103 | FO1= 21.00000000 (diff=-1.92e+01) | FO2=687.66666669 (diff=-6.86e+02) | P_exp=0.301465
+
+  Global Peak of Matched Expanding-Branch Spectrum R_cond(eps, lam):
+    eps=1e-02: lam_peak=0.45903, N_peak=4.590e+01, R_peak=  2.5015, R_unnorm=  2.3007, P_exp=0.91973
+    eps=1e-04: lam_peak=0.53665, N_peak=5.367e+03, R_peak=  4.7932, R_unnorm=  4.3393, P_exp=0.90531
+    eps=1e-06: lam_peak=0.55134, N_peak=5.513e+05, R_peak=  7.1387, R_unnorm=  6.4315, P_exp=0.90094
+    eps=1e-08: lam_peak=0.55783, N_peak=5.578e+07, R_peak=  9.4872, R_unnorm=  8.5286, P_exp=0.89895
+    eps=1e-10: lam_peak=0.56153, N_peak=5.615e+09, R_peak= 11.8366, R_unnorm= 10.6272, P_exp=0.89783
+
+  CMB Inflation Benchmark (kappa H_0^2 = 1.7e-10, N_2 = 60):
+    At k = k_*: lam = 1.020e-08, R_cond - 1 = 2.088375e-08, FO1 - 1 = 2.088375e-08, |R_cond - FO1| = 1.11e-15
+    IR breakdown scale (lam = 0.1 at N_2=60): k/k_* = 4.6723e-03
+    IR peak scale      (lam = lam_* at N_2=60): k/k_* = 2.6080e-03
+
+==============================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 8.20 s.
+==============================================================================

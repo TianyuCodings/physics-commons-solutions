@@ -1,0 +1,84 @@
+========================================================================================
+VERIFICATION SUITE FOR PC-004630 (MSbar, mu = 2 GeV)
+========================================================================================
+
+[1] HACKETT 34-BIN COVARIANCE, D'AGOSTINI BIAS, 3-LOOP RG & ETMC 2026 CONTINUUM
+  Ag 34x34 corr lambda_1 = 17.87/34 (52.6%), sigma_Z = 5.34% (rank-1 captures 81.6% off-diag)
+  Naive 67x67 GLS (D'Agostini biased): Ag0=0.4322(0.0193), mA=1.2628(0.0208)  [bias vs 0.501 = -13.7%]
+  Unbiased mult-nuisance fit:          Ag0=0.4973(0.0277), mA=1.2613(0.0172), Dg0=-2.618(0.711), mD=0.5432(0.0546), chi2/63=0.999
+  ETMC 2026 cont (Nf=4 -> Nf=3): Ag0 = 0.372(0.035) -> 0.3778(0.0371) | vs Hackett: -2.92s (Nf=4), -2.58s (Nf=3)
+  NLO C_eff(2->mc): Nf=4 3-loop [-0.13799, +0.41403], Nf=3 2-loop [-0.15083, +0.42200]
+  O(as^3) scale swing mu_F in [mc/sqrt(2), 2 mc]: CT18 net amp 0.04484 -> 0.09055 -> 0.11898 (d_sigma/dt swing = 7.04x!)
+
+[2] SPIN-RESUMMED MB-hQCD (2607.25099) vs FIXED-j=2 hQCD (mz19, mz22, SW-j2) ON 145 PTS
+  MB contour invariance verified: dsdt(10.3, 0.80) = 1.02988253 nb/GeV^2 (|c=1.65 - c=1.78| rel = 4.11e-09)
+  2607.25099 Tab. S1 0-param pred: chi2_diff(raw)=1758.6/145, chi2_diff(nuis)=596.8/145 (4.12), chi2_tot=52.9/28
+  mz19 (fixed Ne=7.768, raw):  mA=1.699(0.031), Cg0=-0.386(0.029), mC=1.382(0.087) | chi2/142=0.982
+  mz19 (fixed Ne=7.768, nuis): mA=1.673(0.034), Cg0=-0.371(0.033), mC=1.381(0.089) | chi2/142=0.931
+  mz19 (free Ne, nuis):        mA=1.622(0.085), Cg0=-0.447(0.135), mC=1.267(0.182), Ne=8.43(1.09) | chi2/141=0.935
+  mz22 (free Ne, nuis, #10066):mA=1.821(0.094), Cg0=-0.419(0.091), mC=1.474(0.184), Ne=2.46(0.27) | chi2/141=0.941
+  MB-hQCD (lam=8.13, 145 pts): kN=0.5138(0.0153), mS=2.250(1.021), Dg0=-0.096(0.087) | chi2/142=357.4/142=2.517
+  MB-hQCD (low-|t|<=2, 97pt):  kN=0.4668(0.0193), mS=1.934(0.884) | chi2/94=236.6/94=2.517 (vs mz19 94.2/94=1.002)
+  MB-hQCD + R_kin (145 pts):   kN=0.4718(0.0120), mS=2.004(0.866), Dg0=-0.121 | chi2/142=299.2/142=2.107
+  Hackett 34-bin shape/Dg chi2/bin: mz19 Ag_sh=1.09, Dg=23.32 | mz22 Ag_sh=5.93, Dg=46.97 | MB Ag_sh=27.48
+
+[3] NLO GPD PHASE-SPACE AUDIT, AMPLIFICATION THEOREM & CLEAN DOUBLE-CUT JOINT FITS
+  Phase-space audit: xi>0.45 -> 34/56 (60.7%) have -t>2.5 GeV^2; xi>0.50 -> 31/38 (81.6%) have -t>2.5 GeV^2 (only 3 have -t<=2.0!)
+  Destructive amp A_int(-t=0,1,2) [CT18  ]: r=[0.47 0.59 0.65] -> A_int=[2.09 2.81 3.45]x
+  Destructive amp A_int(-t=0,1,2) [ETMC26]: r=[0.56 0.7  0.77] -> A_int=[2.59 4.   5.57]x
+  #10066 repro (48pt->25, flat30, real, cut)  : mA_phys=2.15 GeV | tension @ 1.262 = 5.51 sigma
+  3-exp (56pt, flat30, real, cut)             : mA_phys=1.95 GeV | tension @ 1.262 = 4.88 sigma
+  3-exp (56pt, cff40+det, Cx DD, phys)        : mA_phys=1.26 GeV | tension @ 1.262 = 0.00 sigma
+  3-exp (56pt, muF=M_Jpsi, cff40_nodet, Cx)   : mA_phys=2.15 GeV | tension @ 1.262 = 2.73 sigma
+  3-exp LOW-t<=2.5 (22pt, cff40_nodet, Cx)    : mA_phys=1.65 GeV | tension @ 1.262 = 2.25 sigma
+  3-exp LOW-t<=2.5 (22pt, muF=M_Jpsi, Cx)     : mA_phys=1.55 GeV | tension @ 1.262 = 2.18 sigma
+  3-exp LOW-t<=2.0 (12pt, cff40_nodet, Cx)    : mA_phys=1.65 GeV | tension @ 1.262 = 1.21 sigma
+  Joint CLEAN (xi>0.45,-t<=2.5, n=22): Ag0=0.500(0.013), mAg=1.269(0.017), Dg0=-1.930(0.398), mCg=0.833(0.059) | Dq0=-1.004(0.262) | chi2_exp=5.8/22
+  Joint CLEAN (+ETMC26, n=22):         Ag0=0.485(0.012), mAg=1.272(0.017), Dg0=-1.941(0.400), mCg=0.831(0.059) | Dq0=-0.997(0.261) | chi2_exp=6.8/22
+  Joint CLEAN (xi>0.40,-t<=2.0, n=53): Ag0=0.499(0.012), mAg=1.267(0.016), Dg0=-1.911(0.395), mCg=0.837(0.059) | Dq0=-1.022(0.265) | chi2_exp=4.9/53
+
+[4A] MODEL-INDEPENDENT 5-SLICE FIXED-t ENERGY SCALING (145 PTS, UPGRADING 2404.18776)
+  -t in [0.55,0.85] (n=26): alpha_eff = 3.73(0.60) | MB=1.03 (+4.5s), MB+Rkin=1.33, mz19=3.86
+  -t in [0.85,1.15] (n=34): alpha_eff = 4.04(0.44) | MB=1.14 (+6.6s), MB+Rkin=1.44, mz19=3.74
+  -t in [1.15,1.45] (n=18): alpha_eff = 3.42(0.35) | MB=1.18 (+6.4s), MB+Rkin=1.48, mz19=3.66
+  -t in [1.45,1.85] (n=12): alpha_eff = 2.56(0.55) | MB=1.19 (+2.5s), MB+Rkin=1.50, mz19=3.60
+  -t in [1.85,2.45] (n=16): alpha_eff = 4.00(0.46) | MB=1.20 (+6.1s), MB+Rkin=1.51, mz19=3.56
+  Weighted mean: alpha_eff = 3.58 +/- 0.20 | 5-slice chi2: MB=147.7, MB+Rkin=114.0, mz19=5.5
+
+[4B] RG-INVARIANT SCALAR TRACE / EOS CROSS-CHECK (CAO-GUO-LI 2411.13398: Dtot=-3.38(35), r_Theta=0.97(3) fm)
+  Hackett24_dipole        : Dtot(0)=-3.87(0.97) [-0.47s] | r_Theta=1.012(0.096) fm [+0.42s]
+  hQCD_mz19_fixedN        : Dtot(0)=-2.78(0.51) [+0.97s] | r_Theta=0.885(0.057) fm [-1.32s]
+  hQCD_mz19_freeN         : Dtot(0)=-3.09(0.73) [+0.36s] | r_Theta=0.922(0.079) fm [-0.57s]
+  MB_hQCD_2607_inverted   : Dtot(0)=-1.40(0.50) [+3.28s] | r_Theta=0.683(0.072) fm [-3.66s]
+  NLO_GPD_Joint_Clean22   : Dtot(0)=-2.93(0.48) [+0.76s] | r_Theta=0.912(0.052) fm [-0.96s]
+  NLO_GPD_Joint_Clean53   : Dtot(0)=-2.93(0.48) [+0.76s] | r_Theta=0.912(0.052) fm [-0.96s]
+
+[4C] SYAMTOMOV (2609.33908) GJ POLARIZATION FILTER PREDICTIONS AT W=4.30 GeV, -t=2.0 GeV^2
+  Hackett_lat (Bg=0)        : rho0_00 = 0.2689, (Re r1_10 - Im r2_10) = +0.3994, ctrl = -0.0387
+  Hackett_lat (ETMC Bg+1s)  : rho0_00 = 0.3276, (Re r1_10 - Im r2_10) = +0.4029, ctrl = -0.0405
+  hQCD_mz19_fixedN          : rho0_00 = 0.1948, (Re r1_10 - Im r2_10) = +0.3488, ctrl = -0.0281
+  NLO_GPD_Joint_Clean22     : rho0_00 = 0.2734, (Re r1_10 - Im r2_10) = +0.4019, ctrl = -0.0394
+  MB_hQCD_2607_inverted     : rho0_00 = 0.2821, (Re r1_10 - Im r2_10) = +0.4065, ctrl = -0.0407
+  Discriminant ratio |Delta_Dg / Delta_Bg(1s)|: rho0_00 = 1.26x vs (Re r1_10 - Im r2_10) = 14.3x cleaner!
+
+[5] MASTER 5-WAY UNCERTAINTY BUDGET OVER 0 <= -t <= 2 GeV^2 (MSbar, mu = 2 GeV)
+  --- A_g(t) Budget in MSbar(2 GeV) ---
+   -t   | Lat(dip) | mz19(fN) | GPD(J22) | MB(2607) | Exp   | React | Extrap| Scheme| LatSt | LatCont
+   0.00 |   0.497  |   0.414  |   0.500  |   0.414  | 0.000 | 0.035 | 0.019 | 0.013 | 0.054 | 0.120
+   0.25 |   0.371  |   0.315  |   0.374  |   0.353  | 0.009 | 0.024 | 0.001 | 0.010 | 0.019 | 0.089
+   0.50 |   0.288  |   0.246  |   0.291  |   0.303  | 0.012 | 0.019 | 0.002 | 0.008 | 0.021 | 0.069
+   1.00 |   0.188  |   0.157  |   0.190  |   0.228  | 0.014 | 0.015 | 0.001 | 0.005 | 0.015 | 0.045
+   1.50 |   0.132  |   0.107  |   0.134  |   0.176  | 0.012 | 0.014 | 0.001 | 0.004 | 0.013 | 0.032
+   2.00 |   0.098  |   0.076  |   0.099  |   0.138  | 0.010 | 0.012 | 0.004 | 0.003 | 0.017 | 0.023
+  --- D_g(t) Budget in MSbar(2 GeV) ---
+   -t   | Lat(dip) | mz19(fN) | GPD(J22) | MB(2607) | Exp   | React | Extrap| Scheme| LatSt
+   0.00 |  -2.618  |  -1.786  |  -1.930  |  -0.096  | 0.541 | 0.127 | 0.430 | 0.105 | 0.711
+   0.25 |  -0.767  |  -1.157  |  -0.767  |  -0.078  | 0.223 | 0.221 | 0.064 | 0.031 | 0.222
+   0.50 |  -0.361  |  -0.792  |  -0.379  |  -0.064  | 0.093 | 0.260 | 0.018 | 0.014 | 0.149
+   1.00 |  -0.136  |  -0.418  |  -0.133  |  -0.044  | 0.036 | 0.202 | 0.003 | 0.005 | 0.054
+   1.50 |  -0.071  |  -0.247  |  -0.061  |  -0.031  | 0.036 | 0.143 | 0.004 | 0.003 | 0.042
+   2.00 |  -0.043  |  -0.158  |  -0.033  |  -0.023  | 0.032 | 0.102 | 0.005 | 0.002 | 0.044
+
+========================================================================================
+ALL ASSERTIONS PASSED CLEANLY IN 39.0s.
+========================================================================================

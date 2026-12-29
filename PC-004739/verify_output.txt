@@ -1,0 +1,46 @@
+=== CHECK 1: Static BI self-mass & exact all-r boost identity ===
+  eta = 1.854074677301, M_BI = (2/3)*eta = 1.236049784868
+  All-r boost identity K(r)(v x E0) = v x D0 max rel err = 6.87e-16
+=== CHECK 2: Radial operators, SUSY factorization, zero-mode & coercivity ===
+  SUSY factorization, zero-mode, Darboux l=1 identity: VERIFIED
+  Closed-form coercivity bound: c1 >= 1/4 + (1/2)ln(5/2) = 0.7081453659
+  EXACT sharp coercivity const: c1* = 56/65 = 0.861538461538 (ODE shot: 0.861538461539, diff=6.15e-13)
+=== CHECK 3: TE l=1 instantaneous magnetic expulsion & light-cone front (B(0,0)!=0) ===
+  At tau=0.600: B_r(y=dy)/B0 = +0.000906 (expelled from 1.0 -> O(y), Br(4dy)/Br(2dy)=2.0005)
+  Remainder continuity across y=tau: |[d_tau Phi_rem]|=5.43e-03, |[d_y Phi_rem]|=9.30e-03
+  Exact light-cone jumps at y=tau: [D_phi/sin(th)]=+2.863708, [B_th/sin(th)]=-0.969994 (RH err < 1e-14)
+=== CHECK 4: Exact Weyl-Titchmarsh & Stieltjes identities for M_eff(s) ===
+  s=0.2     : WT=+1.0833958653-0.0000000000j, |WT-Int|=3.03e-12
+  s=1.0     : WT=+0.5776391250-0.0000000000j, |WT-Int|=1.39e-13
+  s=2.5     : WT=+0.2631820358-0.0000000000j, |WT-Int|=7.94e-14
+  s=(0.5+1j): WT=+0.4284321821-0.5593435852j, |WT-Int|=3.80e-10
+  Low-freq Larmor limit w^2|h_{iw}(0)|^2 (w=1e-3) = 0.9999977083 (exact 1)
+  High-freq limit |h_{iw}(0)|^2 (w=50)           = 1.0000001200 (exact 1)
+  Stieltjes integral s=0.0: 1.2360497863 vs exact 1.2360497849 (err=1.47e-09)
+  Stieltjes integral s=0.2: 1.0833958666 vs exact 1.0833958653 (err=1.38e-09)
+  Stieltjes integral s=1.0: 0.5776391258 vs exact 0.5776391250 (err=8.51e-10)
+  Stieltjes integral s=2.5: 0.2631820365 vs exact 0.2631820358 (err=6.69e-10)
+=== CHECK 5: Lee-Yi match, NEW -(8/15) s^5 ln(s) tail, large-s Riccati, & QNM pole ===
+  s=0.01: M_eff=1.229309042496, Lee-Yi O(s^4)=1.229309042355, diff=+1.413e-10
+  Logarithmic s^5 ln(s) coeff: w=0.005->0.01 gives -0.53254931, Richardson=-0.53393341 (exact -8/15 = -0.53333333)
+  Large-s Riccati coeff at s=50: s^5*(M_eff(s) - 2/(3s)) = -0.49999577 (exact -0.5)
+  Nearest QNM pole: s_QNM = -0.3941926290 +/- 0.8363882508i, |s_QNM| = 0.9246259432
+=== CHECK 6 & 7: Direct coupled PDE-ODE, Volterra kernel, energy conservation & bare-mass dichotomy ===
+  K_BI(0+)=2/3, small-tau coeff=-0.021232 (exact -1/48=-0.020833), K(1)=+0.646460, K(5)=-0.144724
+  Laplace(K_BI) == M_eff_WT at s=1.0, 2.5 to < 2e-4: VERIFIED
+  Price-type radiative tail: K(60)*60^6 = -61.16, K(65)*65^6 = -62.05 -> exact -64
+  (a) Energy conservation (m=+1, wave scattering): rel drift = 1.61e-03, max|a|=1.3058
+  (b) Constant field (m=+1): a(0)=1.000000 (1/m=1), a(14)=0.447089 (1/(m+M_BI)=0.447217); PDE==Volterra < 2e-4
+  (c) Unboosted v0=0.5 initial drag: a(0.10)=-0.311267 vs exact -(2/3)v0*exp(-2t/3)=-0.311836 (diff=+5.69e-04)
+  (d) Runaway dichotomy verified: s*(-0.5 M_BI)=0.90664372, PDE growth rate=0.906625
+      ALD limit (m=-0.99 M_BI): s*=0.01817963 vs (3/2)m_obs=0.01854075
+      Explosive limit (m=-0.01 M_BI): s*=53.93525534 vs 2/(3|m|)=53.93526012
+      Exact runaway eigenmode total linearized energy E_lin = -6.77e-07 (exact 0)
+=== CHECK 8 & 9: Exact nonlinear axisymmetric TM identities, ergoregion & core-sign-change ===
+  Exact nonlinear relativistic force & work-energy balance (|v|<=0.85): max err = 5.55e-17
+  Rest-frame force = 0.166667 < |Q|b = 1.0 (universal maximal acceleration bound)
+  Exact nonlinear metric det(G_var), det(G_pde), Schur>0, & ergoregion r < r_ergo=0.3666 (mu=0.4, G_tt>0): VERIFIED
+  Sign-changing core (alpha=1.5): finite energy E/M_BI=1.341186, d_t B_phi(th*) = -1.1180/r^3 VERIFIED
+  Nonlinear axisymmetric TM wave scattering (amp=0.05, T=1.6): E0=1.076297, E1=1.076297 (rel err=7.18e-07), min(A|_0)=0.5657
+
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 25.96s.

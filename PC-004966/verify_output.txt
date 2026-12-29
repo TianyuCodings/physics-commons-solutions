@@ -1,0 +1,92 @@
+
+============================================================================
+TEST 1: Exact 1-Loop Self-Energy Cancellation Sigma(q=0, omega) == 0 (ATRS)
+============================================================================
+  (E=1.7, eta0=0.4, v=0.3, k=2.1, om=0.15): |Sigma_CGL|=8.569e-02, |T1+T2|=2.37e-16, |T3+T5|=1.39e-17, |Sigma_ARRH|=2.24e-16
+  (E=0.5, eta0=1.3, v=0.7, k=0.9, om=1.25): |Sigma_CGL|=5.528e-01, |T1+T2|=1.24e-16, |T3+T5|=2.29e-16, |Sigma_ARRH|=3.24e-16
+  (E=3.2, eta0=0.2, v=1.1, k=4.5, om=0.01): |Sigma_CGL|=2.979e-03, |T1+T2|=4.58e-16, |T3+T5|=5.55e-17, |Sigma_ARRH|=4.04e-16
+  (E=2.4, eta0=0.8, v=0.5, k=1.8, om=3.70): |Sigma_CGL|=9.350e-01, |T1+T2|=2.24e-16, |T3+T5|=1.14e-16, |Sigma_ARRH|=2.24e-16
+  PASS: max |Sigma_ARRH(q=0, omega)| = 4.04e-16 (< 1e-13) for ALL omega.
+  [elapsed: 0.00s]
+
+============================================================================
+TEST 2: 1-Loop Arrhenius FRG Kernel I_ARRH[Delta, lam] & Exact RB->RF Flow
+============================================================================
+  FFT kernel vs CGL Eq.(3308) at lam=0.4: max diff = 2.774e-13
+  RB->RF lam=0.05: int dDelta_ARRH=1.421912e-02, ratio ARRH/CGL=0.2500000000, exact_err=9.52e-15
+  RB->RF lam=0.10: int dDelta_ARRH=5.332195e-02, ratio ARRH/CGL=0.2500000000, exact_err=2.15e-14
+  RB->RF lam=0.20: int dDelta_ARRH=1.695118e-01, ratio ARRH/CGL=0.2500000000, exact_err=2.95e-15
+  RB->RF lam=0.40: int dDelta_ARRH=3.492224e-01, ratio ARRH/CGL=0.2500000000, exact_err=1.59e-16
+  Outer RF fixed-point residual (|u| >= 15*lam, lam=0.02): max |beta(u)| = 1.242e-04 (vs chi^2=1.00e-02)
+  PASS: Exact 1-loop Arrhenius FRG kernel & RB->RF theorem verified.
+  [elapsed: 0.01s]
+
+============================================================================
+TEST 3: Exact Diagnosis of Chauve-Giamarchi-Le Doussal (2000) 1-Loop FRG
+============================================================================
+  CGL heating IBP identity (u_T/lam=0.020): direct=1.92505437, IBP=1.92505437, chi/lam=2.000000
+  Full 1-loop CGL PDE (with exact heating term):
+    T_s=3.0e-03: l_V - l_T = 1.9452, T_max/T_s = 1.00
+    T_s=1.0e-03: l_V - l_T = 2.0724, T_max/T_s = 1.00
+    T_s=3.0e-04: l_V - l_T = 2.2533, T_max/T_s = 2.13
+    Effective sigma (1e-3 -> 3e-4) = 0.1503 (<< nu_dep=0.5263, nu/beta=0.5455)
+  Truncated CGL PDE (heating dropped, T0=3e-4) at l=0.093: rho/lam = 0.963 (violates rho << lam!)
+  PASS: CGL 1-loop PDE runaway heating & boundary-layer violation confirmed.
+  [elapsed: 5.36s]
+
+============================================================================
+TEST 4: Exact Mean-Field (d >= 4) Gumbel Front & Frullani Crossover Integral
+============================================================================
+  Frullani X= 0.0: numeric=0.693147180560, ln(1+e^-X)=0.693147180560, err=3.33e-16
+  Frullani X= 0.5: numeric=0.474076984180, ln(1+e^-X)=0.474076984180, err=4.44e-16
+  Frullani X= 1.5: numeric=0.201413277983, ln(1+e^-X)=0.201413277983, err=5.27e-16
+  Frullani X= 4.0: numeric=0.018149927918, ln(1+e^-X)=0.018149927918, err=3.09e-16
+  Frullani X= 8.0: numeric=0.000335406373, ln(1+e^-X)=0.000335406373, err=3.21e-16
+  Mean-field KMC (N=1024, T=0.04): Gumbel front T_fit=0.0408 (exact 0.0400), x_c=0.5956
+  Spontaneous fraction at X=0: empirical=0.05869, Frullani P0*T*ln(2)=0.06262 (ratio=0.937)
+  PASS: Mean-field Gumbel front & exact Frullani crossover verified.
+  [elapsed: 0.32s]
+
+============================================================================
+TEST 5: 1D Deterministic Continuum Arrhenius PDE (Pure Vectorized NumPy)
+============================================================================
+  PDE eps_T=0.20: ell_av= 15.46, chi4_max= 1.79, T_ew=  1.759
+  PDE eps_T=0.10: ell_av= 28.23, chi4_max= 3.16, T_ew=  7.382
+  PDE eps_T=0.05: ell_av= 69.50, chi4_max= 8.06, T_ew= 28.627
+  PDE exponents: ell_av ~ eps_T^(-1.084), chi4_max ~ eps_T^(-1.086), T_ew ~ eps_T^(-2.012)
+  (Compare: nu_dep=4/3=1.333, T_ew~eps_T^(-2.000); CGL nu_dep/beta_dep ~ 5.5 is completely ruled out!)
+  PDE crossover fit Phi(X)=(1+X/c0)^(-4/3) at eps_T=0.05: c0=2.020, RMS rel err=8.10%
+  PASS: Purely deterministic continuum Arrhenius PDE reproduces creep avalanche scaling & crossover.
+  [elapsed: 31.24s]
+
+============================================================================
+TEST 6: 1D Stochastic KMC (alpha=1.0 vs alpha=1.5, Pure Vectorized NumPy)
+============================================================================
+  1D KMC (alpha=1.0, T=0.080): ell_av= 10.38, ell_av*T^(4/3)=0.3580, chi4_max= 1.26
+  1D KMC (alpha=1.0, T=0.040): ell_av= 22.15, ell_av*T^(4/3)=0.3030, chi4_max= 3.85
+  1D KMC (alpha=1.0, T=0.020): ell_av= 57.84, ell_av*T^(4/3)=0.3140, chi4_max= 8.47
+  -> alpha=1.0: sigma(ell_av)=1.239, sigma(chi4)=1.373 [exact 4/3=1.333], c0=1.781 (RMS 4.95%)
+  1D KMC (alpha=1.5, T=0.080): ell_av= 14.47, ell_av*T^(4/3)=0.4990, chi4_max= 1.47
+  1D KMC (alpha=1.5, T=0.040): ell_av= 34.68, ell_av*T^(4/3)=0.4744, chi4_max= 5.86
+  1D KMC (alpha=1.5, T=0.025): ell_av= 56.84, ell_av*T^(4/3)=0.4155, chi4_max= 6.05
+  -> alpha=1.5: sigma(ell_av)=1.182, sigma(chi4)=1.275 [exact 4/3=1.333], c0=1.741 (RMS 9.79%)
+  Amplitude ratio ell_av(alpha=1.5)/ell_av(alpha=1.0) at T=0.04: measured=1.566, RG prediction [E'(x_c)]^(4/3)=1.589
+  PASS: 1D KMC universality, nu_dep=4/3 scaling, barrier-curvature irrelevance, and amplitude ratio verified.
+  [elapsed: 14.78s]
+
+============================================================================
+TEST 7: Dimensional Moment-Ratio Theorem: <ell^2>/<ell> vs (<A^2>/<A>)^(1/d)
+============================================================================
+  d=1 (exact qEW): tau_ell=1.250 | xi_A ~ xi^1.0000 (exact 1.0000) | <l^2>/<l> ~ xi^1.0000 (exact 1.0000; eff T-exp = 1.333 vs nu=1.333)
+  d=2 (qEW)      : tau_ell=1.753 | xi_A ~ xi^1.0000 (exact 1.0000) | <l^2>/<l> ~ xi^0.9976 (exact 1.0000; eff T-exp = 0.802 vs nu=0.802)
+  d=3 (qEW)      : tau_ell=2.355 | xi_A ~ xi^1.0000 (exact 1.0000) | <l^2>/<l> ~ xi^0.6445 (exact 0.6450; eff T-exp = 0.392 vs nu=0.608)
+  d=3.5 (4-eps)  : tau_ell=2.667 | xi_A ~ xi^1.0000 (exact 1.0000) | <l^2>/<l> ~ xi^0.3340 (exact 0.3333; eff T-exp = 0.182 vs nu=0.545)
+  Direct 3D KMC (L=12, X=2.0): T=0.08 -> p=0.085, ell_c=1.195, xi_A=1.542
+  Direct 3D KMC (L=12, X=2.0): T=0.02 -> p=0.089, ell_c=1.544, xi_A=3.090
+  Direct 3D KMC split: sigma(xi_A)=0.501 vs sigma(ell_c)=0.185 (ratio=2.71x)
+  PASS: Dimensional split between <ell^2>/<ell> and (<A^2>/<A>)^(1/d) confirmed for d >= 3.
+  [elapsed: 1.82s]
+
+============================================================================
+ALL 7 VERIFICATION TESTS PASSED in 53.5s (exit code 0).
+============================================================================

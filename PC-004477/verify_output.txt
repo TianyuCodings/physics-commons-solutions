@@ -1,0 +1,57 @@
+[SUITE 1] Theorem 1 Exact Finite-N Binary 80:20 KA (N=5, NA=4, NB=1, T=1.2):
+  max |S_mob(k)-S_mob(k+1) - h_1B(k)|  = 3.109e-15
+  max |S_ex(k+1)-S_ex(k) - D_pos(k)|   = 6.439e-15
+  D_pos(k), k=0..4                     = [-0.0, 0.173504, 0.392932, 0.725792, 1.188175]
+  D_pos(k+1)-D_pos(k) > 0              = [0.173504, 0.219428, 0.33286, 0.462383]
+  |sum D_pos + S_ex(0)|                = 2.665e-15 (S_ex(0)=-2.480403)
+
+[SUITE 2] Theorem 3 Exact Cramer-Rao Bound, Species Fluctuations & Template Violation:
+  Bernoulli c=0.15: [Q12]=0.529625, d[Q]/dc=-0.17441, chi_dis=0.005841 >= c(1-c)^2(dQ/dc)^2=0.003297 (ratio=1.772), chi_con=0.159943
+  Bernoulli c=0.25: [Q12]=0.512665, d[Q]/dc=-0.16138, chi_dis=0.012671 >= c(1-c)^2(dQ/dc)^2=0.003662 (ratio=3.460), chi_con=0.181744
+  Bernoulli c=0.40: [Q12]=0.493152, d[Q]/dc=-0.08299, chi_dis=0.033538 >= c(1-c)^2(dQ/dc)^2=0.000992 (ratio=33.814), chi_con=0.207100
+  Bernoulli c=0.55: [Q12]=0.494551, d[Q]/dc=+0.13217, chi_dis=0.069872 >= c(1-c)^2(dQ/dc)^2=0.001946 (ratio=35.912), chi_con=0.205029
+  Fixed k=2 uniform : [Q12]=[Q10]=0.48301974, [U_pin]=U_bulk=27.66568807 (|dU|=3.55e-15)
+                      Var(kA/k)=0.06000000 (exact 0.06000000), chi_dis=0.002911 >= M*Var(E[Q|kA])=0.002028
+  Fixed k=2 template: [Q12]=0.47904704, [Q10]=0.48258847, Nishimori gap [Q10]-[Q12]=+0.00354144
+                      [U_pin]=27.68507366 vs U_bulk=27.66568807, energy bias=+0.01938559
+  Theorem 2B check  : min d2(psi)=2.185e-04 >= 0, beta*V_FP(q_eq)=3.19e-17 == 0, beta*V_FP(q_eq+0.25)=0.183987 > 0 (0.66s)
+
+[SUITE 3] Theorem 2A Explicit 3D Continuum KA FCC Divacancy Shell (1.12s):
+  N_shell=266, d_nn=1.06, u_shell/N=-5.2670, r_shell_min=0.9180 > R_cav=0.85
+  Wall thickness: R_wall - R_cav = 2.90 > R_cut=2.50 (R_wall=3.75)
+  Twin minima x*=±0.514705, |rL-rR|=1.029410, V=-13.375343, Hess eigs=[409.06 628.64 632.35]
+  Saddle at 0: V=7.736925, barrier dE=21.112267, |grad|=9.02e-15, Hess eigs=[-460.28 2058.22 4462.08]
+  Spherical barriers: min V_A(r=0.85)=+78.75, min V_A(r=1.25)=+727.25, min V_B(r=1.25)=+35.90
+  Open-set robustness (delta=0.015, 20 trials): min_eig=364.13, max|VL-VR|=0.4005, min_dE=18.7920
+  T=0.45 3D quadrature: h2=0.693147 (ln 2=0.693147), s_cav_tot-s_harm=+0.58117, s_anh_1well=-0.11198
+
+[SUITE 4] Full 3D 80:20 KA Binary Replicated HNC (rho=1.2, N=2048, dr=0.01):
+  Bulk HNC k->0 spinodal: beta_spin in (2.530, 2.535], T_spin in [0.39448, 0.39526]
+  det(k=0) at beta=2.50, 2.52, 2.525, 2.530 = 6.1796, 4.6308, 4.1458, 2.4790
+  T=0.45 bulk HNC: u_pot=-6.50278, s2_bulk=-5.22509, -2*s2_bulk=10.45017, gAA_max=4.197, gAB_max=5.512
+  T=0.45 c=0.000: s_ex=-6.677227, D_HNC=-0.000000, |D_ana-D_fd|=3.18e-14, Q=0.1426
+  T=0.45 c=0.001: s_ex=-6.683906, D_HNC=+0.010470, |D_ana-D_fd|=6.91e-08, Q=0.1433
+  T=0.45 c=0.050: s_ex=-7.013837, D_HNC=+0.587813, |D_ana-D_fd|=1.29e-07, Q=0.1932
+  T=0.45 c=0.100: s_ex=-7.350582, D_HNC=+1.336159, |D_ana-D_fd|=7.47e-08, Q=0.2753
+  T=0.45 c=0.150: s_ex=-7.683165, D_HNC=+2.029613, |D_ana-D_fd|=8.61e-08, Q=0.3436
+  T=0.45 c=0.200: s_ex=-8.018440, D_HNC=+2.593180, |D_ana-D_fd|=7.25e-10, Q=0.3855
+  T=0.45 c=0.250: s_ex=-8.363143, D_HNC=+3.096217, |D_ana-D_fd|=5.71e-08, Q=0.4140
+  T=0.45 c=0.300: s_ex=-8.722211, D_HNC=+3.573684, |D_ana-D_fd|=4.42e-08, Q=0.4349
+  D'(0+)=10.47029 vs exact -2*s2_bulk=10.45017 (rel err=1.93e-03); eps-anneal |gG-gL|(c=0.15)=3.55e-10 (6.92s)
+
+[SUITE 5] 3D 80:20 WCA-KA Binary Replicated-HNC Phase Diagram & Theorem 1 Kink-Jump (N=1024, dr=0.02):
+  T=0.1200: SINGLE BRANCH (above critical endpoint T_c^HNC ~ 0.112)
+  T=0.1000: c_d=0.0340, c_K=0.0345, c_s=0.0350 | bulk=L-only    | dD=+0.89690, kink dD/(1-cK)=+0.92894, dQ=+0.1161
+  T=0.0900: c_d=0.0270, c_K=0.0297, c_s=0.0320 | bulk=L-only    | dD=+1.28692, kink dD/(1-cK)=+1.32632, dQ=+0.1634
+  T=0.0800: c_d=0.0190, c_K=0.0242, c_s=0.0300 | bulk=L-only    | dD=+1.64126, kink dD/(1-cK)=+1.68196, dQ=+0.2038
+  T=0.0700: c_d=0.0080, c_K=0.0178, c_s=0.0270 | bulk=L-only    | dD=+1.99674, kink dD/(1-cK)=+2.03283, dQ=+0.2417
+  T=0.0620: c_d=0.0000, c_K=0.0117, c_s=0.0250 | s_c(0)=+0.02653 | dD=+2.29514, kink dD/(1-cK)=+2.32234, dQ=+0.2714
+  Suite 5 completed in 20.13s
+
+[SUITE 6] Direct Continuum 3D 80:20 KA Single-Process Benchmark (N=60, B=16, T=1.5, c=0.15, 19.85s):
+  Bulk u0=-5.1486±0.0721; single-cage c->1^-: sA=-4.7670±0.0611, sB=-3.8366±0.1180, s_cage=-4.5809±0.0542
+  Hot start Q20(0)=0.1581 (planted Q10(0)=1.0000)
+  Nishimori equilibrium: Q10=0.2888±0.0173, Q20=0.2775±0.0179 (d=+0.0114±0.0154), Q12=0.2790±0.0121
+  Energies: u0=-5.1486, u1=-5.2187, u2=-5.2054 | chi_tot=0.352, chi_con=0.264, chi_dis=0.088 | HMC acc=0.863, 0.870
+
+ALL 6 VERIFICATION SUITES PASSED in 48.69s.

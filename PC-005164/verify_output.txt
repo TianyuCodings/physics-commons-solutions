@@ -1,0 +1,37 @@
+=== [1/5] Exact d -> inf 1RSB Joint (rho, z) Structure Factor Matrix ===
+  1RSB threshold: alpha_th=0.3024337711, phi_hat_th=6.2581220653, g0_th=3.6048675422 (>2 => Gardner unstable), c_k2=0.25127503
+  Godfrey-Moore exact identity verified across 0 < alpha < alpha_th (max rel err = 2.82e-08)
+  Gardner-stable GCP (d=10^4, phi_hat~11.431): S_rr(0)=9.5870e-06 > 0 (NON-HU!), S_z'(0)==0 (exact HU alpha_z=2), S_zz(0)=4d^2 S_rr(0)=0.3835*d > 0
+  1RSB threshold exponent: alpha=1.99999265 (exact 2, NOT d-2!), sqrt-crossover ratio=0.999855 [PASS]
+
+=== [2/5] Exact OZ / Fourier-Bessel Duality & Decorrelation Bochner Theorem ===
+  h_d(r): d=3, alpha=1 -> r^-4, pref=-0.101321 (num=-0.101406, rel=8.34e-04)
+  h_d(r): d=5, alpha=3 -> r^-8, pref=+1.161055 (num=+1.164288, rel=2.78e-03)
+  h_d(r): d=4, alpha=1 -> r^-5, pref=-0.075991 (num=-0.076070, rel=1.04e-03)
+  c_d(r): alpha = d - 2 <=> c_d(r) ~ -B_d / r^2 (slower than d-D Coulomb r^{-(d-2)} for d >= 5) verified.
+  Decorrelation-Principle Bochner violation C_2 = -3/(2(d+2)) < 0 verified for d = 3..50 [PASS]
+
+=== [3/5] Maher et al. (2023) EPS Audit, Spreadability Cutoff Bias & Shoulder Illusion ===
+  Confirmed: ALL 4D (N=5k,10k) and 5D (N=10k,20k,50k) curves start at k_min = 2.39*k_0 (discarding k < 2*k_0)!
+  Maher OWN d=3 curve fitted in 3D/4D/5D windows -> alpha = 0.915 / 1.470 / 2.303!
+  Maher OWN 5D fig8b lowest-pair slope (N=10k -> 20k -> 50k): 3.30 -> 2.75 -> 1.89 (monotonically drops below 2!)
+  Spreadability cutoff bias at t=0.40 (true alpha=1): d=3 -> 1.024, d=4 -> 1.772, d=5 -> 2.900 (true alpha=0 in d=5 -> 2.431!)
+  Exact non-HU 3D PY fluid (phi=0.58, S(0)=0.0014): apparent alpha in 4D/5D Maher windows = 1.260 / 2.261 [PASS]
+
+=== [4/5] Weighted Model Comparison Across Our 52 Strictly Jammed Packings (d = 3, 4, 5, 6) ===
+  d3_N5000_strict  (d=3, N= 5000, n=10, R=1.88%): chi2(k^1)=  17.1/13 (p=1.9e-01) | alpha=0.963+-0.034 (+1.1sig) | S0=0.00280+-0.00013, c2=1.10e-03 (dBIC=-24.1)
+  d4_N5000_strict  (d=4, N= 5000, n=12, R=1.00%): chi2(k^2)= 286.4/15 (p=3.8e-52) | alpha=1.312+-0.038 (+18.0sig) | S0=0.00322+-0.00020, c2=1.06e-03 (dBIC=+258.1)
+  d4_N10000_strict (d=4, N=10000, n= 7, R=1.18%): chi2(k^2)= 291.8/16 (p=1.3e-52) | alpha=1.240+-0.039 (+19.7sig) | S0=0.00306+-0.00019, c2=1.06e-03 (dBIC=+269.0)
+  d4_N5000_ls_all  (d=4, N= 5000, n= 4, R=1.13%): chi2(k^2)=  94.6/14 (p=5.1e-14) | alpha=1.250+-0.070 (+10.7sig) | S0=0.00353+-0.00038, c2=1.08e-03 (dBIC=+85.0)
+  d5_N5000_strict  (d=5, N= 5000, n=10, R=0.63%): chi2(k^3)= 336.5/ 9 (p=4.7e-67) | alpha=1.594+-0.065 (+21.7sig) | S0=0.00198+-0.00034, c2=1.16e-03 (dBIC=+310.0)
+  d6_N2500_strict  (d=6, N= 2500, n= 4, R=0.40%): chi2(k^4)=  62.3/ 5 (p=4.1e-12) | alpha=1.539+-0.228 (+10.8sig) | S0=0.00370+-0.00167, c2=1.05e-03 (dBIC=+56.4)
+  d6_N2500_all     (d=6, N= 2500, n= 6, R=0.44%): chi2(k^4)= 101.0/ 5 (p=3.2e-20) | alpha=1.585+-0.176 (+13.7sig) | S0=0.00324+-0.00128, c2=1.11e-03 (dBIC=+95.8)
+  All d=3,4,5,6 model comparisons & rattler anti-correlation checks [PASS]
+
+=== [5/5] Live From-Scratch Pure-NumPy/SciPy Strictly Jammed Verification (d = 3, 4, 5) ===
+  Exact deformable-box analytical gradient vs central FD (d=4, nonzero strain): max_err = 3.41e-09 [PASS]
+  Live d=3 (N=220, 13.8s): phi=0.64264, P=1.8e-04, fm=3.8e-10, sm=2.3e-08, exc=+16, R=2.7%, id_err=3.5e-18, S_z'=1.28 < S_z=3.09 [PASS]
+  Live d=4 (N=220, 16.0s): phi=0.45975, P=3.5e-04, fm=1.1e-09, sm=2.9e-08, exc=+39, R=0.5%, id_err=1.6e-17, S_z'=2.85 < S_z=5.56 [PASS]
+  Live d=5 (N=280, 30.7s): phi=0.31162, P=2.0e-04, fm=1.3e-09, sm=9.5e-08, exc=+47, R=0.0%, id_err=0.0e+00, S_z'=3.77 < S_z=5.93 [PASS]
+
+ALL PC-5164 VERIFICATION CHECKS PASSED in 60.6s!

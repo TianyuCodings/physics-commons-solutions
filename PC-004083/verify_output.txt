@@ -1,0 +1,97 @@
+==============================================================================
+PC-004083 VERIFICATION SUITE  |  bundle=178.8 KB  |  arrays=338  |  raw_hashes=21
+==============================================================================
+
+[SECTION 1] Theorem 1: Pre-ceiling naturalistic scaling & phase diagram
+  Beta integral alpha=1.04: exact=26.063375, bits_pref=18.8008, rel_err=5.08e-09
+  Beta integral alpha=1.20: exact=6.283185, bits_pref=4.5324, rel_err=5.89e-10
+  Beta integral alpha=1.50: exact=3.627599, bits_pref=2.6168, rel_err=1.87e-09
+  Beta integral alpha=2.00: exact=3.141593, bits_pref=2.2662, rel_err=3.19e-14
+  Fiedler sandwich (200 O(30) rotations): LB=9.7849 <= [12.8129, 13.6033] <= UB=15.3342
+  Model-free extensive-trace Markov<=Fiedler<=Exact (N=200 non-power-law): 2.5670 <= 11.8238 <= 16.1013 bits
+  Phase II exact ratio (1+eps)^(1/a) - eps^(1/a) verified for alpha in {1.04,1.20,1.50}, eps in {0.05..1.00} (err < 1e-11)
+  5-phase quadrature (alpha2=1.20): CI exp=0.8333 | P1 rat=0.99992 | P2 rat=0.840752 (exact 0.840752) | P3b exp=0.6667 (pref rat=1.000000) | Crit dI/dlnN=7.21347 (exact 7.21348) | P3a I_inf=13.66254 (exact 13.66254)
+  No-saturation corollary: alpha2=1.20, beta_eta in [1.10,1.18] -> theta_min in [0.8182, 0.8305] > 2-alpha2=0.8000 (vs 1D gratings alpha=3.43 -> Phase IIIa)
+
+[SECTION 1A-AUDIT] Live synthetic finite-K Marchenko-Pastur & Hadamard bias audit
+  CI (N/K=0.29)               : true=(31.58/31.58, r=1.000) | naive_MP=56.25 (+78%) | diag_Hadamard=(30.88/35.82, r=0.862) | debiased=(32.33/31.88, r=1.014)
+  CI (N/K=0.45)               : true=(31.58/31.58, r=1.000) | naive_MP=75.64 (+140%) | diag_Hadamard=(33.48/37.68, r=0.888) | debiased=(33.57/32.84, r=1.022)
+  Phase-II eps=0.5 (N/K=0.45) : true=(25.86/29.76, r=0.869) | naive_MP=67.91 (+163%) | diag_Hadamard=(27.08/35.00, r=0.774) | debiased=(25.37/29.73, r=0.854)
+
+[SECTION 1B] Empirical natimg2800 (4 awake mouse V1 sessions, N=9,039-10,144, finite-K debiased)
+  Pospisil-Pillow broken power law (a1=0.5, kb=10, a2=1.20): PR_S=88.1, top10_frac=0.282
+  MP031 (K=2800, N=10075, med_v1/v2=1.23, SNR=0.1386, PR_S=159.9):
+    Debiased 1r (raw, N=20->800): I_G_int=1.74->61.34 (slope=0.885, PL R2=0.9990 > log 0.9719), I_G_CI=1.77->67.60 (slope=0.920), int/CI=0.978->0.907
+    Exact 2r Bartlett (raw, N=800): I_2r_int=106.80 vs I_2r_CI=117.38 (r2=0.910, max|null_2r|=0.16 bits) | Wishart Tr_int/Tr_ci(800)=0.855
+    log1p control (SNR=0.1126, N=800): I_G_int=45.67 vs CI=51.25 (r1=0.891, slope=0.850, PL R2=0.9994 > log 0.9778) | r2=0.913 (max|n2|=0.35) | Tr_r=0.796
+    Null & PP theory: lag0=0.1217, max|lag1..20|=0.0128 | I_CI_PP(800)=61.36, I_CI_PP(10k)=485.7 | 1-param eps=0.285, max_rat_err=0.0140, R_inf=0.881
+    K-way ID var MI: pre-ceil slope[40..1280]=0.723 | N_max: I_wh=6.084 (43.1%), I_iso=3.839 (34.7%), gain=+2.245 bits (+58.5%)
+  MP032 (K=2800, N= 9039, med_v1/v2=1.45, SNR=0.1090, PR_S=100.5):
+    Debiased 1r (raw, N=20->800): I_G_int=1.26->53.19 (slope=0.921, PL R2=0.9978 > log 0.9527), I_G_CI=1.27->57.04 (slope=0.945), int/CI=0.991->0.932
+    Exact 2r Bartlett (raw, N=800): I_2r_int=90.35 vs I_2r_CI=95.92 (r2=0.942, max|null_2r|=0.32 bits) | Wishart Tr_int/Tr_ci(800)=0.861
+    log1p control (SNR=0.0856, N=800): I_G_int=35.51 vs CI=39.29 (r1=0.904, slope=0.865, PL R2=0.9997 > log 0.9750) | r2=0.911 (max|n2|=0.21) | Tr_r=0.772
+    Null & PP theory: lag0=0.0983, max|lag1..20|=0.0077 | I_CI_PP(800)=49.88, I_CI_PP(10k)=401.6 | 1-param eps=0.243, max_rat_err=0.0059, R_inf=0.891
+    K-way ID var MI: pre-ceil slope[40..1280]=0.755 | N_max: I_wh=4.116 (29.3%), I_iso=1.815 (19.3%), gain=+2.301 bits (+126.8%)
+  MP033 (K=1779, N=10144, med_v1/v2=1.78, SNR=0.2393, PR_S=175.6):
+    Debiased 1r (raw, N=20->800): I_G_int=3.07->106.53 (slope=0.911, PL R2=0.9996 > log 0.9735), I_G_CI=3.09->113.68 (slope=0.933), int/CI=0.993->0.937
+    Exact 2r Bartlett (raw, N=800): I_2r_int=180.33 vs I_2r_CI=193.20 (r2=0.933, max|null_2r|=0.60 bits) | Wishart Tr_int/Tr_ci(800)=0.877
+    log1p control (SNR=0.1637, N=800): I_G_int=70.72 vs CI=72.91 (r1=0.970, slope=0.870, PL R2=0.9990 > log 0.9624) | r2=0.968 (max|n2|=0.39) | Tr_r=0.915
+    Null & PP theory: lag0=0.1931, max|lag1..20|=0.0108 | I_CI_PP(800)=97.53, I_CI_PP(10k)=745.3 | 1-param eps=0.114, max_rat_err=0.0100, R_inf=0.930
+    K-way ID var MI: pre-ceil slope[40..1280]=0.752 | N_max: I_wh=9.609 (83.2%), I_iso=8.810 (75.3%), gain=+0.799 bits (+9.1%)
+  MP034 (K=2800, N=10102, med_v1/v2=0.91, SNR=0.1801, PR_S=209.4):
+    Debiased 1r (raw, N=20->800): I_G_int=2.97->81.67 (slope=0.933, PL R2=0.9991 > log 0.9743), I_G_CI=2.99->86.10 (slope=0.950), int/CI=0.996->0.949
+    Exact 2r Bartlett (raw, N=800): I_2r_int=143.12 vs I_2r_CI=149.08 (r2=0.960, max|null_2r|=0.33 bits) | Wishart Tr_int/Tr_ci(800)=0.885
+    log1p control (SNR=0.1254, N=800): I_G_int=55.45 vs CI=59.55 (r1=0.931, slope=0.925, PL R2=0.9996 > log 0.9731) | r2=0.950 (max|n2|=0.33) | Tr_r=0.857
+    Null & PP theory: lag0=0.1526, max|lag1..20|=0.0075 | I_CI_PP(800)=76.73, I_CI_PP(10k)=596.7 | 1-param eps=0.132, max_rat_err=0.0049, R_inf=0.924
+    K-way ID var MI: pre-ceil slope[40..1280]=0.726 | N_max: I_wh=7.838 (60.5%), I_iso=5.692 (47.1%), gain=+2.146 bits (+37.7%)
+
+[SECTION 2] Theorem 2: Discrete naturalistic ensemble & shared variability
+  Correlated Gaussian sandwich (K=32 MC + exact binary) passed; -ln H_2(12)/12^2 = 0.1338 -> 0.1250
+  Multiplicative gain Gamma(nu=1.0): H(S|R_N,g) slope=-0.4849 (exact -nu/2=-0.5000; closed-form const err < 1e-10)
+  Multiplicative gain Gamma(nu=1.5): H(S|R_N,g) slope=-0.7203 (exact -nu/2=-0.7500; closed-form const err < 1e-10)
+  Multiplicative gain Gamma(nu=2.0): H(S|R_N,g) slope=-0.9524 (exact -nu/2=-1.0000; closed-form const err < 1e-10)
+
+[SECTION 2B] Empirical natimg32 (4 awake mouse V1 sessions, N=11,523-12,578)
+  Li et al. (2610.22206) CI MC replication on MP033: I(71)=2.510 bits, I(513)=4.990 bits, Bhatt lam_min=0.00795, lam_med=0.01520
+  MP033 full-population MI scaling (N=20..11,523, log2(32)=5.000 bits):
+    binary_2sd: I_int(Nmax)=4.945 (H=0.0554, acc=0.992) | I_shf(2560)=5.000 (H=0.0000) | I_diag(Nmax)=4.747 | H_int~N^-0.816 (log-R2=0.9701 vs exp 0.6695)
+      H_int[320..11523]=[1.111, 0.4242, 0.2282, 0.1357, 0.0843, 0.0554] | H_shf[320..2560]=[0.7464, 0.0795, 0.0189, 0.0]
+    zscore    : I_int(Nmax)=4.907 (H=0.0929, acc=0.985) | I_shf(2560)=5.000 (H=0.0000) | I_diag(Nmax)=4.523 | H_int~N^-0.706 (log-R2=0.9916 vs exp 0.7294)
+      H_int[320..11523]=[1.1022, 0.655, 0.3658, 0.2157, 0.1367, 0.0929] | H_shf[320..2560]=[0.646, 0.1437, 0.0471, 0.0]
+    log1p     : I_int(Nmax)=4.964 (H=0.0363, acc=0.996) | I_shf(2560)=5.000 (H=0.0000) | I_diag(Nmax)=4.766 | H_int~N^-0.791 (log-R2=0.9650 vs exp 0.6534)
+      H_int[320..11523]=[0.6397, 0.2776, 0.1402, 0.0752, 0.057, 0.0363] | H_shf[320..2560]=[0.2569, 0.0157, 0.0007, 0.0]
+    log1p_l2  : I_int(Nmax)=4.983 (H=0.0169, acc=0.999) | I_shf(2560)=5.000 (H=0.0000) | I_diag(Nmax)=4.976 | H_int~N^-1.016 (log-R2=0.9630 vs exp 0.6343)
+      H_int[320..11523]=[0.5915, 0.2196, 0.0894, 0.0415, 0.0225, 0.0169] | H_shf[320..2560]=[0.2562, 0.0221, 0.0018, 0.0]
+  All 4 natimg32 mice (Wishart D2 N=40..2000, geometry N=2000, binary_2sd N_max):
+    MP019 (T=2832, N=11652): D2_int(2000)=259.79 vs shf=387.94 (rat=0.670) | TILC D_inf=731.5 (R2=0.99948 > PL 0.99737, k=0.795) | ev1=222.5 (0.111N), med=1.95, top10%N=0.480, top10%S=0.796, top50S=0.583, b_n=0.693 | bin H_int(Nmax)=0.1023 vs H_shf=0.0000
+    MP031 (T=3200, N=11992): D2_int(2000)= 97.09 vs shf=327.34 (rat=0.297) | TILC D_inf=133.9 (R2=0.99916 > PL 0.97307, k=0.540) | ev1=332.3 (0.166N), med=1.53, top10%N=0.460, top10%S=0.878, top50S=0.723, b_n=0.727 | bin H_int(Nmax)=0.7765 vs H_shf=0.0000
+    MP032 (T=3648, N=12578): D2_int(2000)=135.63 vs shf=369.65 (rat=0.367) | TILC D_inf=231.4 (R2=0.99967 > PL 0.99231, k=0.645) | ev1=473.8 (0.237N), med=1.41, top10%N=0.550, top10%S=0.928, top50S=0.801, b_n=0.803 | bin H_int(Nmax)=0.8256 vs H_shf=0.0000
+    MP033 (T=3072, N=11523): D2_int(2000)=223.92 vs shf=549.07 (rat=0.408) | TILC D_inf=369.2 (R2=0.99894 > PL 0.99069, k=0.641) | ev1=312.2 (0.156N), med=2.15, top10%N=0.468, top10%S=0.821, top50S=0.590, b_n=0.690 | bin H_int(Nmax)=0.0554 vs H_shf=0.0000
+
+[SECTION 3] Theorem 3: Fine response timing & colored spatiotemporal noise
+  Analytical checks: Schur identity err=0.00e+00, diag ceiling lift D_inf=5.0->25.0 | Woodbury-Schur cross-freq D_inf=5.0->28.2095 (err=0.0e+00; static rank-1=4.9999)
+
+[SECTION 3B] Anesthetized macaque V1 (CRCNS pvc-8, 10 sessions, K=270, 1-ms spikes)
+  Lorentzian median rho_sh(f) [0..50 Hz]: rho0=0.0938, tau_noise=37.5 ms (fc=4.2 Hz), R2=0.9982
+  Median rho_sh: 0 Hz=0.0940 (Psum/Pind=11.38), 12.5 Hz=0.0126, 25 Hz=0.0029, 50 Hz=0.0012 (76.1x drop)
+  Per-DCT-mode median int/shf: m0(0Hz)=0.751, m2(6.25Hz)=0.733, m4(12.5Hz)=0.883, m5(15.6Hz)=0.910, m8(25Hz)=0.952, m11(34.4Hz)=0.991
+  Joint timing gain across 10 sessions: B=8 (20ms) med=1.643x (range 1.47-1.84x), B=16 (10ms) med=1.685x (range 1.07-1.99x; shf med=1.753x)
+    Large session s8 (N=134): D2_int(B1->B16)=65.07->129.44 (1.99x), int/shf=0.720->0.727
+    Large session s9 (N=150): D2_int(B1->B16)=69.61->138.21 (1.99x), int/shf=0.658->0.718
+    Large session s10 (N=153): D2_int(B1->B16)=71.35->133.89 (1.88x), int/shf=0.659->0.688
+
+[SECTION 3C] Awake macaque V1 (Festa 2021, N=202-203, K=60, sub-ms spikes)
+  p292 (N=202, K=60, R=50, log2 K=5.907):
+    Noise spectrum: rho_slow=0.0441, tau_noise=10.7 ms (fc=14.9 Hz), rho_fast_floor=0.0215 (Psum/Pind 0->100Hz: 14.32->5.22), R2=0.9626
+    Full-N D2 (B=1->12): int=37.41->63.03 (1.685x) > shf=118.58->178.38 (1.504x), int/shf=0.315->0.353 (+12.0% recovery)
+    TILC D_inf(B=1,2,4,8,12) = [56.3, 61.6, 86.1, 97.1, 107.8] (R2=0.9858..0.9976, lift=1.92x)
+    OOF CV-LDA MI (N=202): B=1 int=2.963 vs shf=3.780 (gap=-0.818 bits); gap shrinks to -0.568 (B=4), -0.528 (B=8)
+  p293 (N=203, K=60, R=48, log2 K=5.907):
+    Noise spectrum: rho_slow=0.0352, tau_noise=8.3 ms (fc=19.2 Hz), rho_fast_floor=0.0220 (Psum/Pind 0->100Hz: 13.04->5.54), R2=0.9574
+    Full-N D2 (B=1->12): int=28.73->51.27 (1.785x) > shf=90.42->121.75 (1.346x), int/shf=0.318->0.421 (+32.5% recovery)
+    TILC D_inf(B=1,2,4,8,12) = [43.8, 53.9, 60.7, 73.0, 105.7] (R2=0.9788..0.9971, lift=2.41x)
+    OOF CV-LDA MI (N=203): B=1 int=2.835 vs shf=3.747 (gap=-0.912 bits); gap shrinks to -0.746 (B=4), -0.777 (B=8)
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 1.57s (exit 0)
+==============================================================================

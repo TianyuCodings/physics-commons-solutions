@@ -1,0 +1,57 @@
+PC-004671 Verification Suite (stdlib + numpy + scipy only; exact Q arithmetic for all proof steps)
+
+=== SUITE 1: 4D Toric Kahler Master PDE & Corner Indicial Algebra ===
+  [PASS] EXACT rational 4D Riemannian vs 8th-order Abreu PDE on generic deg-8 jet: E_4D(0) == E_Abreu(0) == -353.649633 (exact difference = 0 over Q!)
+  [PASS] Direct exact linearization of 8th-order Abreu PDE matches E_{m,l}(k) on all 28 (k,m,l) tests over Q
+  [PASS] Exact rational factorizations of E_{2,1}, E_{3,1}, E_{4,3}, E_{3,2}, E_{10,9}, and E_{m,0}
+  [PASS] Top-degree resultant P_20(m): deg=20, P(0..6) mod 7 = (5, 1, 3, 1, 3, 3, 3) (no integer roots => deg p_m <= m-1)
+
+=== SUITE 2: General N-Rod Multi-Horizon Stokes Identities & Universal Q_T' ===
+  [PASS] CCLP equal-parameter fluxes (Q_R', L_R') and Fefferman-Graham BPS identity M' = 2Q' - 2L'
+  [PASS] Direct 2D Gauss-Legendre Stokes quadrature on 7 multi-rod/curved-arc polygons: |dQ|=9.8e-15, |dL|=2.7e-15
+  [PASS] Universal closed-form Q_T' identity verified exactly over Q on 1343 convex N-rod fans (N=3..9)
+
+=== SUITE 3: 5D Clifford-Algebra Fractional Spin-c & Scaled Spin Lichnerowicz ===
+  [PASS] (-1/3,-1/3,1)   : |err_fd|=4.6e-16, |err_M|=3.6e-15, |err_M*|=3.6e-15, min_eig=+4.94e-02, min_eig*=+4.94e-02
+  [PASS] (0,+1/2,sqrt3/2): |err_fd|=3.3e-16, |err_M|=1.8e-15, |err_M*|=1.8e-15, min_eig=+4.15e-01, min_eig*=+4.15e-01
+  [PASS] (0,-1/2,sqrt3/2): |err_fd|=6.2e-16, |err_M|=1.3e-15, |err_M*|=1.8e-15, min_eig=+5.20e-01, min_eig*=+5.20e-01
+  [PASS] (0,0,1)         : |err_fd|=2.2e-16, |err_M|=8.9e-16, |err_M*|=8.9e-16, min_eig=+1.34e-01, min_eig*=+1.34e-01
+  [PASS] (1,1,1)         : |err_fd|=8.9e-16, |err_M|=6.2e-15, |err_M*|=4.4e-15, min_eig=-7.24e-15, min_eig*=-5.88e-15
+
+=== SUITE 4: Exact Rational Sturm Sequence & Resonance Isolation over Q ===
+  [PASS] High-n positivity (n>=12, 0<k<=7/10): X/n >= 29/10, 3(X/n)^2 - 10V >= 123/100 > 0, 3k(X/n)^2 + V(2-3k) >= 829/50 > 0
+  [PASS] Sturm Odd in (0, 5/16]              : [(4, 3)]
+  [PASS] Sturm Odd in (0, 5/11]              : [(3, 1), (4, 3)]
+  [PASS] Sturm Odd in (25/38, 25/37]         : []
+  [PASS] Sturm Odd in (100/159, 1000/1473]   : [(10, 9)]
+  [PASS] Sturm All in (0, 1/7]               : []
+  [PASS] Sturm All in (0, 5/22]              : [(3, 2)]
+  [PASS] Sturm All in (0, 1/3]               : [(3, 1), (3, 2), (4, 3)]
+  [PASS] k_e = k_(3,2) : k in (0.14357387325391, 0.14357387325392), b in (5.965055530901, 5.965055530901)
+  [PASS] k_o = k_(4,3) : k in (0.28785422637645, 0.28785422637646), b in (2.473980606740, 2.473980606740)
+  [PASS] k_(3,1)       : k in (0.31306822878312, 0.31306822878313), b in (2.194191898319, 2.194191898319)
+  [PASS] k_(6,5)       : k in (0.47185800179786, 0.47185800179787), b in (1.119281640218, 1.119281640218)
+  [PASS] k_(10,9)      : k in (0.65346771482356, 0.65346771482357), b in (0.530297484199, 0.530297484199)
+
+=== SUITE 5: Theorem A — Complete Exact Rational Proof for All 3-Rod Double BHs ===
+  [PASS] All p+q >= 12: 18pq(pI1+qI2)_min = 2548 + 9067(s-11) + 1410(s-11)^2 + 56(s-11)^3 >= 2548 > 0
+  [PASS] All (1,q), q >= 5: 18q(3I1+(q-3)I2)_min = 1235 + 2730(q-5) + 624(q-5)^2 + 40(q-5)^3 >= 1235 > 0
+  [PASS] All 10 finite pairs 2<=p<q, p+q<=11, (p,q)!=(2,3) certified via exact concave/monotone spin-c weights
+  [PASS] (2,3) excluded (pure spin-c): Case 2a min = 19/162 > 0, Case 2b min = 46883/20736 > 0
+  [PASS] (1,4) excluded (uncharged spin): exact min on [0,5/2]^2 = 11/144 > 0
+  [PASS] (1,3) excluded (fractional spin-c v=u=-1/3, t=1 + Sturm): k2 in (25/38, 25/37) empty
+  [PASS] (1,2) pinned uniquely to (k_o, k_(10,9)); sharpness: L1'+L2'=-0.5467, scaled-spin margin=+0.5432
+  [PASS] (1,1) two-sphere: [0,6/5]^2 excluded ((I1+I2)/2 >= 124/131 > 0) => min(k1,k2) in {k_o, k_(3,1)}; equal-param => k1=k2 in {k_o, k_(3,1)}
+
+=== SUITE 6: Theorem B — Complete Exact Rational Classification of Spin Single-Horizon N-Rod Diagrams ===
+  [PASS] Exact identity -Q_T'*q - 8(q-1) = 2(D_L + D_R) verified on 4488 spin chains: min q=2, non-min >= 32 > 85/4, sym non-min q>=15, -Q_T'*q>=192 > 72
+  [PASS] Asymmetric minimal chains excluded: (0,1) via 90 F_(4/5)=(b-4)(4b^2+25b+46)<0; (2,0) via 81(Q'-L1') <= -1197/4 < 0 for all b>=0
+    v(1,1) [N= 4, q=3] at k_e    : Q'=+18.45741, L'= -9.79011, M'=+56.49504
+    v(1,1) [N= 4, q=3] at k_o    : Q'= +1.65482, L'= -0.97735, M'= +5.26435
+    v(1,1) [N= 4, q=3] at k_(3,1): Q'= +0.65988, L'= -0.90322, M'= +3.12619
+    v(2,2) [N= 6, q=5] at k_e    : Q'= +7.87444, L'= -1.56681, M'=+18.88251
+    v(3,3) [N= 8, q=7] at k_e    : Q'= +3.33889, L'= -0.38110, M'= +7.43998
+    v(4,4) [N=10, q=9] at k_e    : Q'= +0.81914, L'= -0.32867, M'= +2.29561
+  [PASS] Symmetric minimal chains v(m,m): m>=5 excluded (80>72); m=2,3,4 pinned to k_e; m=1 pinned to {k_e, k_o, k_(3,1)}; all 6 points certified Q'>0, L'<0 over Q
+
+ALL 6 VERIFICATION SUITES PASSED in 0.93s.

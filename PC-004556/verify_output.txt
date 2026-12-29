@@ -1,0 +1,118 @@
+==============================================================================
+PILLAR 1: IMAGINARY-TIME (TROTTER) BREAKDOWN & BARRIER-SKIPPING ARTIFACT
+==============================================================================
+[1A] 2-band harmonic primitive-Trotter fit to Supp. Fig. 7a (T=5 K, 9 points):
+     hw_lo = 60.62 meV (703.5 K), hw_hi = 209.75 meV (2434.1 K)
+     Mean hw = 135.19 meV, K_inf = 101.39 meV/atom, RMS = 0.040 meV
+     Implied P->inf harmonic u_1D_rms = 0.1050 A (3D = 0.1819 A)
+     ZPE recovery at P=256 and required beads for 95%/99% convergence:
+       T= 5.0 K: K_256= 78.92 meV ( 77.8%), sig_bead=0.137 A, P_95%=    654, P_99%=   1520
+       T= 1.0 K: K_256= 29.57 meV ( 29.2%), sig_bead=0.307 A, P_95%=   3270, P_99%=   7600
+       T= 0.8 K: K_256= 24.49 meV ( 24.2%), sig_bead=0.343 A, P_95%=   4088, P_99%=   9500
+       T= 0.6 K: K_256= 18.95 meV ( 18.7%), sig_bead=0.396 A, P_95%=   5451, P_99%=  12666
+       T= 0.5 K: K_256= 16.00 meV ( 15.8%), sig_bead=0.434 A, P_95%=   6541, P_99%=  15200
+       T= 0.4 K: K_256= 12.95 meV ( 12.8%), sig_bead=0.485 A, P_95%=   8176, P_99%=  19000
+       T= 0.2 K: K_256=  6.58 meV (  6.5%), sig_bead=0.686 A, P_95%=  16352, P_99%=  37999
+       T= 0.1 K: K_256=  3.30 meV (  3.3%), sig_bead=0.970 A, P_95%=  32704, P_99%=  75999
+     Supp. Fig. 11 E_tot(0.4 K, P=256) = -12.8566 eV/atom vs Supp. Fig. 7b P->inf intercept -12.7815 eV/atom:
+     Observed energy deficit = 75.1 meV/atom (871 K/atom); vs 2-band P->inf = 82.4 meV/atom (957 K/atom)
+
+[1B] 1D periodic discrete-Trotter vs continuum Bloch transfer matrix (a = r_NN = 0.9678 A):
+     Vb=445 meV continuum (P=inf): E0=66.900 meV, f_s = m_D/m* = 9.5778e-04
+     Vb=280 meV continuum (P=inf): E0=52.419 meV, f_s = m_D/m* = 9.2484e-03
+     False-plateau sweep at T=0.4 K (matching Supp. Fig. 8 P=48..256, then collapse at P>=512):
+       P=  48 (PT=  19.2 K): Vb=445 f_s=1.0000e+00 (x 1044.1) | Vb=280 f_s=1.0000e+00 (x 108.1)
+       P=  72 (PT=  28.8 K): Vb=445 f_s=1.0000e+00 (x 1044.1) | Vb=280 f_s=1.0000e+00 (x 108.1)
+       P=  96 (PT=  38.4 K): Vb=445 f_s=9.9991e-01 (x 1044.0) | Vb=280 f_s=9.9991e-01 (x 108.1)
+       P= 168 (PT=  67.2 K): Vb=445 f_s=9.8459e-01 (x 1028.0) | Vb=280 f_s=9.8483e-01 (x 106.5)
+       P= 256 (PT= 102.4 K): Vb=445 f_s=8.6770e-01 (x  906.0) | Vb=280 f_s=8.7080e-01 (x  94.2)
+       P= 512 (PT= 204.8 K): Vb=445 f_s=3.2031e-01 (x  334.4) | Vb=280 f_s=3.4176e-01 (x  37.0)
+       P=1024 (PT= 409.6 K): Vb=445 f_s=2.7940e-02 (x   29.2) | Vb=280 f_s=4.5778e-02 (x   4.9)
+       P=2048 (PT= 819.2 K): Vb=445 f_s=1.9989e-03 (x    2.1) | Vb=280 f_s=1.1884e-02 (x   1.3)
+       P=4096 (PT=1638.4 K): Vb=445 f_s=1.0685e-03 (x    1.1) | Vb=280 f_s=9.6556e-03 (x   1.0)
+       P=8192 (PT=3276.8 K): Vb=445 f_s=9.8169e-04 (x    1.0) | Vb=280 f_s=9.3405e-03 (x   1.0)
+     Exact P*T scaling verified: f_s(0.8 K, P=256) = 0.320305 == f_s(0.4 K, P=512) = 0.320305
+
+[1C] 2-particle pair-exchange ring model at T=0.4 K (deuterium, r_NN=0.9678 A):
+     V_exch=280 meV: cont J2=1.447e-06 K (WKB=1.449e-06 K, p2=1.809e-06) | P=256 J2=3.963e-02 K (p2=4.716e-02, x2.74e+04) | P=4096 x1.028
+     V_exch=445 meV: cont J2=5.893e-09 K (WKB=5.895e-09 K, p2=7.367e-09) | P=256 J2=3.218e-02 K (p2=3.865e-02, x5.46e+06) | P=4096 x1.062
+     V_exch=560 meV: cont J2=2.415e-10 K (WKB=2.227e-10 K, p2=3.019e-10) | P=256 J2=2.987e-02 K (p2=3.597e-02, x1.34e+08) | P=4096 x1.085
+     hcp 4He benchmark (5.5 MPa, T=0.1 K, P=64, r_NN~3.55 A): 1-link jump dS = 3.33, exp(-dS) = 3.588e-02 (cf. Supp. Fig. 13b p2 ~ 3e-2)
+
+==============================================================================
+PILLAR 2: 3D LEGGETT (1970, 1998) BOUNDS & NON-GAUSSIAN BLOCH MODEL
+==============================================================================
+[2A] Main Fig. 2(b) Bragg peak audit:
+     q_(200)=11.46 A^-1: S_MD=14.90, S_PIMD=4.63, S_PIMDB=4.62 (ratio=0.9978) -> sigma_1D = 0.0943 A (3D/r_NN = 0.169)
+     q_(101)=6.05 A^-1: S_MD=3.85, S_PIMD=2.50, S_PIMDB=2.51 (ratio=1.0040) -> sigma_1D = 0.1086 A
+     An 8.51% uniform background requires -16.3% Bragg peak drop; observed: -0.22%.
+
+[2B] 3D Leggett (1998) PDE & certified H^1_per Q1-trilinear upper bounds:
+     vdW-DF2, sig=0.0860 A (mean phonon)     : L70_z=1.459e-03 | PDE_iso=1.719e-05 | CERT_H1_iso<=3.040e-05 (x2799.4 < 0.0851)
+     vdW-DF2, sig=0.0943 A (S(200) DW)       : L70_z=7.564e-03 | PDE_iso=1.813e-04 | CERT_H1_iso<=2.659e-04 (x 320.1 < 0.0851)
+     vdW-DF2, sig=0.1050 A (2-band P->inf)   : L70_z=3.325e-02 | PDE_iso=1.660e-03 | CERT_H1_iso<=2.104e-03 (x  40.4 < 0.0851)
+     vdW-DF2, sig=0.1086 A (S(101) DW)       : L70_z=4.855e-02 | PDE_iso=2.992e-03 | CERT_H1_iso<=3.669e-03 (x  23.2 < 0.0851)
+     vdW-DF2, aniso sig_xy=0.0943, sig_z=0.14: L70_z=3.225e-01 | PDE_iso=1.204e-02 | CERT_H1_iso<=1.329e-02 (x   6.4 < 0.0851)
+     PBE 800 GPa (1106.5526), sig=0.0943 A   : L70_z=1.358e-02 | PDE_iso=2.914e-04 | CERT_H1_iso<=4.060e-04 (x 209.6 < 0.0851)
+
+[2C] 3D non-Gaussian I4_1/amd Bloch crystal (V_int=647 meV, w=0.28 A, nb=1325 PWs):
+     E0=187.23 meV, <T>=86.20 meV, DW(200)=0.3139 (Fig 2b: 0.3107)
+     f_s^(x) = 1.3713e-03, f_s^(z) = 4.7422e-03, f_s^iso = 2.4949e-03 (34.1x below 0.0851)
+
+==============================================================================
+PILLAR 3: CYCLE-LENGTH vs WINDING-NUMBER CONTRADICTION & MIC-PBC AUDIT
+==============================================================================
+[3A] Shortest winding cycle lengths in 4x4x2 supercell (N=128):
+     NN graph (z=4, r_NN=0.968 A): l_min_x = 8, l_min_z = 8
+     NN+2NN graph (z=8, r_2NN=1.097 A): l_min_x = 4, l_min_z = 8
+
+[3B] Main Fig. 3 (Algorithm 1 rho_s) vs exact unbiased-cycle upper bounds from Supp. Fig. 14:
+     T(K) lam_D(A) rho_s(F3) Req W_eff^2   xi_l  E[c>=4]  E[c>=8]  UB_NN(>=8) UB_2NN(>=4)
+      1.0    12.30    0.0000        0.00   1.12     0.39    0.027     0.00012     0.00098
+      0.8    13.75    0.0558       33.53   1.56     2.34    0.204     0.00072     0.00492
+      0.6    15.88    0.0904       72.44   1.13     4.05    0.024     0.00006     0.00514
+      0.4    19.45    0.0851      102.28   1.92     3.28    0.147     0.00043     0.00346
+      0.2    27.51     (n/a)       (n/a)   2.86     8.24    1.106     0.00121     0.00566
+      0.1    38.90     (n/a)       (n/a)   9.25     9.60    3.856     0.00450     0.01129
+
+[3C] MIC-PBC discarded winding weight 1 - Pr(w*) (arXiv:2501.17618, L_x = 4.386 A):
+     T=0.4 K, P= 48: dS_wrap(Lx/2)= 1.92, P_disc(dx=r_NN)=1.362e-02, P_disc(dx=1.5A)=8.143e-02
+     T=0.4 K, P= 72: dS_wrap(Lx/2)= 2.88, P_disc(dx=r_NN)=1.616e-03, P_disc(dx=1.5A)=2.572e-02
+     T=0.4 K, P=256: dS_wrap(Lx/2)=10.22, P_disc(dx=r_NN)=1.195e-10, P_disc(dx=1.5A)=2.441e-06
+     T=0.2 K, P=256: dS_wrap(Lx/2)= 5.11, P_disc(dx=r_NN)=1.093e-05, P_disc(dx=1.5A)=1.560e-03
+     T=0.1 K, P=256: dS_wrap(Lx/2)= 2.56, P_disc(dx=r_NN)=3.296e-03, P_disc(dx=1.5A)=3.802e-02
+
+[3D] fix_pimd.cpp audit: at T=0.4 K, beta = 29011.3 eV^-1 -> DBL_MAX/underflow threshold in line 4952 Emax mismatch is only 24.47 meV.
+
+==============================================================================
+PILLAR 4: EXACT NUCLEAR SPIN-1 (g_s=3) RECURSION, PERCOLATION & ZEEMAN
+==============================================================================
+[4A] Exact verification of spin-unpolarized (g_s=3) recursion vs N! permutation sum:
+     N=2, g_s=3: Z_exact=6.4418433201e-10, Z_rec=6.4418433201e-10, rel_err=1.61e-16
+     N=3, g_s=3: Z_exact=6.0336066781e-04, Z_rec=6.0336066781e-04, rel_err=3.59e-16
+     N=4, g_s=3: Z_exact=2.3715899305e-17, Z_rec=2.3715899305e-17, rel_err=1.43e-15
+     N=5, g_s=3: Z_exact=1.1358852066e-15, Z_rec=1.1358852066e-15, rel_err=8.68e-16
+     N=6, g_s=3: Z_exact=2.0535440186e-21, Z_rec=2.0535440186e-21, rel_err=1.28e-15
+
+[4B] Ideal Bose gas T_c(g_s=3)/T_c(g_s=1) = 3^(-2/3) = 0.4807 (51.9% drop)
+     Exact cycle-factor reweighting p_l^(unpol) ~ 3^{-(l-1)} p_l^(pol) on Supp. Fig. 14:
+       T=0.8 K: P_pol(l>=8)=0.0127 -> P_unpol(l>=8)=8.607e-06 (suppressed x1478)
+       T=0.6 K: P_pol(l>=8)=0.0017 -> P_unpol(l>=8)=4.045e-07 (suppressed x4188)
+       T=0.4 K: P_pol(l>=8)=0.0118 -> P_unpol(l>=8)=4.060e-06 (suppressed x2915)
+       T=0.2 K: P_pol(l>=8)=0.0885 -> P_unpol(l>=8)=3.057e-05 (suppressed x2894)
+       T=0.1 K: P_pol(l>=8)=0.4110 -> P_unpol(l>=8)=1.125e-04 (suppressed x3652)
+
+[4C] Exact I4_1/amd NN (diamond, z=4) SAW counts c_1..c_10 = [4, 12, 36, 108, 324, 948, 2796, 8196, 24060, 70188]
+     Ratio c_10/c_9 = 2.91721 < g_s = 3 (lambda <= 0.9724 * e^(-alpha) < 1 for all alpha >= 0!)
+     Quenched spin-1 site percolation (p=1/3, N=2000, 50 trials):
+       NN (z=4, diamond): P(wraps) = 0.000, E[max_cluster/N] = 0.0243 (strictly sub-percolating)
+       NN+2NN (z=8):      P(wraps) = 1.000, E[max_cluster/N] = 0.2974 (percolates)
+
+[4D] Physical nuclear-spin polarization scales for spin-1 deuterons:
+     mu_D / k_B = 0.3137 mK/T; nuclear dipole-dipole E_dip(r_NN) = 0.1499 uK
+     B(P_z=50%, T=0.5 K) = 1329.6 T; B(P_z=90%, T=0.5 K) = 3787.8 T; B(P_z=90%, T=0.1 K) = 757.6 T
+     In B=45 T at T=0.5 K: P_z = 1.88% (effectively unpolarized)
+
+==============================================================================
+ALL PC-004556 VERIFICATION CHECKS PASSED (elapsed: 40.53 s)
+==============================================================================

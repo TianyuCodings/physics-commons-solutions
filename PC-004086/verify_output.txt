@@ -1,0 +1,134 @@
+================================================================================
+SECTION 1: THEOREM 1 (UNIVERSAL FINITE-WINDOW SRM & LIF UPPER BOUNDS)
+================================================================================
+[Theorem 1B Lemma] 1000 random multi-input channels (5000 priors): 0 violations, max(eta_chi2/(1-minBC^2)) = 1.000000
+
+[Theorem 1B Tightness] Binary-input Poisson channel exact eta_KL vs 1-BC^2 vs Dobrushin TV:
+  [lmin= 0.0, lmax= 0.5]: exact eta_KL=0.3935 <= Thm1B(1-BC^2)=0.3935 (gap= 0.0%) << TV_bound=0.6273, coup=0.3935
+  [lmin= 0.5, lmax= 1.0]: exact eta_KL=0.0795 <= Thm1B(1-BC^2)=0.0822 (gap= 3.4%) << TV_bound=0.2867, coup=0.3935
+  [lmin= 1.0, lmax= 2.0]: exact eta_KL=0.1486 <= Thm1B(1-BC^2)=0.1577 (gap= 6.1%) << TV_bound=0.3971, coup=0.6321
+  [lmin= 5.0, lmax= 6.0]: exact eta_KL=0.0436 <= Thm1B(1-BC^2)=0.0445 (gap= 2.1%) << TV_bound=0.2110, coup=0.6321
+  [lmin=10.0, lmax=12.0]: exact eta_KL=0.0838 <= Thm1B(1-BC^2)=0.0871 (gap= 3.8%) << TV_bound=0.2951, coup=0.8647
+
+[Theorem 1B & 1C MC Check] Causal history-dependent refractory SRM exact trajectory MI:
+  M=1, T=0.20s, [ 2.0, 6.0]Hz, ref= 2ms, p=0.50: eta_exact=0.1365 <= SDPI=0.1929, CapRef=0.1521 (min=0.1521)
+  M=1, T=0.20s, [ 2.0,15.0]Hz, ref= 2ms, p=0.50: eta_exact=0.5208 <= SDPI=0.7015, CapRef=0.8251 (min=0.7015)
+  M=1, T=0.20s, [ 0.0, 5.0]Hz, ref= 5ms, p=0.05: eta_exact=0.5679 <= SDPI=0.6321, CapRef=0.7342 (min=0.6321)
+  M=2, T=0.20s, [ 2.0, 8.0]Hz, ref= 5ms, p=0.50: eta_exact=0.3949 <= SDPI=0.5507, CapRef=0.5626 (min=0.5507)
+  M=1, T=0.50s, [ 5.0,20.0]Hz, ref=10ms, p=0.50: eta_exact=0.7690 <= SDPI=0.9179, CapRef=1.6073 (min=0.9179)
+
+[Theorem 1D MC Check] Diffusive noisy LIF exact I(S; N_Y) <= I(S; V_[0,T]) <= Girsanov-SDPI & Duncan-Cap:
+  du=0.4, sigV=0.5, tau_m=20ms: I(S;N_Y)=0.3302 <= I(S;V)=0.3854 <= GirsSDPI=0.5507, DuncanCap=0.5771
+  du=0.8, sigV=0.5, tau_m=20ms: I(S;N_Y)=0.7927 <= I(S;V)=0.8410 <= GirsSDPI=0.9592, DuncanCap=2.3083
+  du=0.6, sigV=0.5, tau_m=10ms: I(S;N_Y)=0.8196 <= I(S;V)=0.8688 <= GirsSDPI=0.9727, DuncanCap=2.5969
+  du=0.6, sigV=0.5, tau_m=40ms: I(S;N_Y)=0.3646 <= I(S;V)=0.4273 <= GirsSDPI=0.5934, DuncanCap=0.6492
+
+================================================================================
+SECTION 2: THEOREM 2 (EXACT tau_m LAW, DUAL-FILTER DOMINANCE & BENCHMARKS)
+================================================================================
+[Theorem 2A] Closed-form vs quadrature across 48 grid points: max |err| = 2.273e-11
+[Theorem 2A] Unimodality verified across 225 (gamma_in, ktilde) pairs in [1e-3,1e4]x[1e-4,1e3]: 0 exceptions
+
+[Theorem 2B] Exact small-x (O(x)) and large-x (O(x^-1/2)) asymptotics:
+  gamma_in= 0.5, kt=0.2 | x=1e-4: exact=5.55790e-04, asym=5.56186e-04 (rel=7.12e-04) | x=1e5: exact=5.73669e-03, asym=5.77350e-03 (rel=6.38e-03)
+  gamma_in= 5.0, kt=0.1 | x=1e-4: exact=1.71985e-03, asym=1.72474e-03 (rel=2.84e-03) | x=1e5: exact=4.05403e-03, asym=4.08248e-03 (rel=6.97e-03)
+  gamma_in=20.0, kt=0.5 | x=1e-4: exact=5.56422e-04, asym=5.58258e-04 (rel=3.29e-03) | x=1e5: exact=9.73247e-04, asym=9.75900e-04 (rel=2.72e-03)
+
+[Theorem 2C] Dual-filter matched alpha (tau_s=tau_m=tau_eff/2) vs single-pole (gamma_in=5.0, kt=0.2):
+  tau_eff/tau_stim=0.1: single=0.31787, matched_alpha=0.32353 (gain=+1.78%)
+  tau_eff/tau_stim=0.3: single=0.39753, matched_alpha=0.40969 (gain=+3.06%)
+  tau_eff/tau_stim=0.5: single=0.40031, matched_alpha=0.41297 (gain=+3.16%)
+  tau_eff/tau_stim=1.0: single=0.37434, matched_alpha=0.38093 (gain=+1.76%)
+  tau_eff/tau_stim=2.0: single=0.32696, matched_alpha=0.31867 (gain=-2.54%)
+
+[Theorem 2D] Information-limiting colored correlations in linear spectral readout (gamma_in=10, kt=0.2, tau_c=tau_stim):
+  c_lim= 0.0: I_R=1.1583 nats/tau_s, opt x*=0.3006, peak eta*=0.3307
+  c_lim= 1.0: I_R=1.0249 nats/tau_s, opt x*=0.2624, peak eta*=0.3325
+  c_lim= 5.0: I_R=0.7753 nats/tau_s, opt x*=0.1926, peak eta*=0.3155
+  c_lim=20.0: I_R=0.4926 nats/tau_s, opt x*=0.1184, peak eta*=0.2582
+
+[Ibanez-Berganza 2025 Appendix K Resolution] Exact spiking NERM (Table X/Fig.18: N=20, w=0.1, tau_m=5ms, tau_c=100ms, mu_I=(50,60)):
+  aV=0.0, sigV=0.00000 | SNR_enc=4.245, SNR_LIF=0.208 | I(R_cnt)=0.9123, I(R_traj)=0.9950, I(Y_LIF)=0.0164b | eta_LIF=0.0165
+  aV=0.0, sigV=4.47213 | SNR_enc=3.213, SNR_LIF=0.250 | I(R_cnt)=0.9194, I(R_traj)=0.9609, I(Y_LIF)=0.0266b | eta_LIF=0.0277
+  aV=0.9, sigV=2.00000 | SNR_enc=2.383, SNR_LIF=0.327 | I(R_cnt)=0.8197, I(R_traj)=0.8397, I(Y_LIF)=0.0423b | eta_LIF=0.0504
+  aV=0.9, sigV=4.47213 | SNR_enc=1.205, SNR_LIF=0.463 | I(R_cnt)=0.3996, I(R_traj)=0.3954, I(Y_LIF)=0.0882b | eta_LIF=0.2230
+
+[Published Empirical Benchmark Calibrations (Sincich09, Zeldenrust24, Huang25)]:
+  Sincich et al. (2009) RGC->LGN (lbar=21.1Hz, tau_ref=2ms, lmax=200Hz): C_Pois_ref=67.2 bits/s (> RGC 31.9 bits/s => lossless relay feasible; obs mean=0.72, 3/9~1.00)
+  Zeldenrust et al. (2024) Excitatory (tau_in=250ms, gamma_in=3.13, kt=0.12): Thm2 tau_m*=102.0ms (x*=0.41), eta*=0.541 (obs=0.51, BN=0.58)
+  Zeldenrust et al. (2024) Inhibitory (tau_in= 50ms, gamma_in=3.13, kt=0.12): Thm2 tau_m*= 20.4ms (x*=0.41), eta*=0.541 (obs=0.65, BN=0.64)
+  Huang et al. (2025) S1 single-exc (T=20ms, lbar=34.1Hz, lmax=150Hz): CapRef=1.458b (eta_cap=0.805), SDPI=0.950 (obs single-exc=0.247, in-silico inh=0.648)
+
+================================================================================
+SECTION 3: THEOREM 3 & REAL MULTI-AREA VISUAL-CORTEX DATA (STEINMETZ 2019)
+================================================================================
+Bundled dataset raw OSF SHA-256 provenance:
+  steinmetz_part0.npz:dd888b66b18cf23f01d22f2715d68adc99019276bba5d4a85605c9c4509b7779
+  steinmetz_part1.npz:2bb8c0ef44beec8d50f6dab068c3b1fb54f4f7f814c54926c04f77d411a96a8f
+  steinmetz_part2.npz:2da149af3bc70d223c03c3ca4b25d4425472a3031bc42e98bbccbdc8b0c4d1bd
+
+[Theorem 3] Unbiased split-half cross-validated spatial-rank retention of whitened VISp signal:
+  Sess  2 VISp (N=114): M=1:0.711, M=2:0.903, M=4:0.963, M=8:0.978
+  Sess  7 VISp (N= 48): M=1:0.734, M=2:0.889, M=4:0.951, M=8:0.978
+  Sess 11 VISp (N= 66): M=1:0.788, M=2:0.953, M=4:0.988, M=8:0.997
+  Sess 19 VISp (N=122): M=1:0.829, M=2:0.950, M=4:0.975, M=8:1.007
+
+[Real Data A] Upstream (VISp) vs Downstream (VISam/VISa): full, size-matched, spike-matched, causal RRR & controls:
+  Sess  2 (Cori 2016-12-18): VISp(N=114,2.83Hz) -> VISam(N=114,5.00Hz, emp=[1.93,9.90]Hz) | K=228, H4=1.769b
+    4c: I_up_flat=1.054 (CM=1.034), I_up_sep=1.185 (ref=1.185, filt6=1.285) | I_dn=0.557 (CM=0.476) | eta_app(ref)=0.470 [0.37-0.58] (flat 0.529 [0.40-0.69])
+    Matched: size(N=114)=0.529 (0.557/1.054) | spk-budget=0.368 (0.388/1.054) | causal RRR(r=2,R2=0.067) I_med=0.879 (eta_med=0.742 [0.61-0.86], flat 0.834 [0.67-1.01])
+    Controls: 2c_app=0.623 (0.542/0.870) | [0-150ms] 0.561/0.983 (0.571) | low-wheel(n=190) 0.494/1.141 (0.433)
+  Sess  7 (Hench 2017-06-15): VISp(N=48,2.26Hz) -> VISa(N=63,1.62Hz, emp=[0.58,4.00]Hz) | K=250, H4=1.895b
+    4c: I_up_flat=0.583 (CM=0.450), I_up_sep=0.627 (ref=0.627, filt6=0.603) | I_dn=0.383 (CM=0.299) | eta_app(ref)=0.611 [0.42-0.82] (flat 0.657 [0.45-0.91])
+    Matched: size(N=48)=0.573 (0.334/0.583) | spk-budget=0.658 (0.383/0.582) | causal RRR(r=1,R2=0.080) I_med=0.664 (eta_med=1.059 [0.88-1.25], flat 1.139 [0.94-1.37])
+    Controls: 2c_app=0.729 (0.285/0.391) | [0-150ms] 0.344/0.476 (0.723) | low-wheel(n=215) 0.356/0.520 (0.684)
+  Sess 11 (Lederberg 2017-12-05): VISp(N=66,2.69Hz) -> VISam(N=79,3.62Hz, emp=[1.99,6.14]Hz) | K=340, H4=1.794b
+    4c: I_up_flat=0.986 (CM=0.986), I_up_sep=1.175 (ref=1.175, filt6=1.181) | I_dn=0.070 (CM=0.044) | eta_app(ref)=0.060 [0.02-0.10] (flat 0.071 [0.03-0.12])
+    Matched: size(N=66)=0.059 (0.058/0.986) | spk-budget=0.067 (0.066/0.986) | causal RRR(r=2,R2=0.018) I_med=0.416 (eta_med=0.354 [0.28-0.43], flat 0.422 [0.33-0.52])
+    Controls: 2c_app=0.091 (0.085/0.935) | [0-150ms] 0.044/0.932 (0.048) | low-wheel(n=226) 0.115/1.115 (0.103)
+  Sess 19 (Moniz 2017-05-16): VISp(N=122,1.81Hz) -> VISa(N=78,2.17Hz, emp=[0.95,4.24]Hz) | K=235, H4=1.927b
+    4c: I_up_flat=0.710 (CM=0.657), I_up_sep=0.800 (ref=0.800, filt6=0.807) | I_dn=0.099 (CM=0.096) | eta_app(ref)=0.124 [0.06-0.18] (flat 0.139 [0.07-0.21])
+    Matched: size(N=78)=0.140 (0.082/0.582) | spk-budget=0.152 (0.099/0.651) | causal RRR(r=1,R2=-0.008) I_med=0.145 (eta_med=0.182 [0.03-0.31], flat 0.205 [0.04-0.35])
+    Controls: 2c_app=-0.067 (-0.024/0.355) | [0-150ms] 0.057/0.630 (0.091) | low-wheel(n=216) 0.072/0.770 (0.093)
+  Passive Replay Control (Sess 2, K_pass=150): 4c VISp=0.676, VISam=0.114 (eta=0.168) | 2c VISp=0.527, VISam=0.101 (eta=0.191)
+
+[Zero-Leakage Null Check] Shuffled S on 2-stage stacked readout (M=20, tau=40ms): proj=-0.0168, PSP=-0.0059, LIF=-0.0173, SRM=+0.0092 bits
+
+[Real Data B1] Integration-time sweep on Sess 2 VISp (M=20, rate=5.00Hz, SRM=[1.93,9.90]Hz):
+  tau_m=  5ms | proj=0.953 | PSP=0.949 | LIF=0.684 (0.810b, 4.93Hz) | SRM=0.107 (0.127b, 4.99Hz)
+  tau_m= 10ms | proj=0.953 | PSP=0.978 | LIF=0.747 (0.885b, 4.66Hz) | SRM=0.194 (0.230b, 4.99Hz)
+  tau_m= 20ms | proj=0.953 | PSP=1.006 | LIF=0.801 (0.950b, 4.78Hz) | SRM=0.348 (0.413b, 4.98Hz)
+  tau_m= 40ms | proj=0.953 | PSP=0.960 | LIF=0.774 (0.917b, 4.84Hz) | SRM=0.462 (0.548b, 4.99Hz)
+  tau_m= 80ms | proj=0.953 | PSP=0.910 | LIF=0.762 (0.903b, 4.82Hz) | SRM=0.497 (0.589b, 4.96Hz)
+  tau_m=160ms | proj=0.953 | PSP=0.896 | LIF=0.768 (0.910b, 4.94Hz) | SRM=0.476 (0.564b, 4.96Hz)
+  tau_m=320ms | proj=0.953 | PSP=0.913 | LIF=0.691 (0.819b, 4.92Hz) | SRM=0.444 (0.526b, 4.99Hz)
+
+[Real Data B2] Dual-filter matched alpha (tau_s=tau_m=tau_eff/2) vs single-pole on Sess 2 VISp (M=20):
+  tau_eff=10ms | single LIF=0.885 (0.747) | alpha(ts=tm=5ms) LIF=0.973 (0.821, gain=+0.088b)
+  tau_eff=20ms | single LIF=0.950 (0.801) | alpha(ts=tm=10ms) LIF=1.010 (0.853, gain=+0.061b)
+  tau_eff=40ms | single LIF=0.917 (0.774) | alpha(ts=tm=20ms) LIF=1.016 (0.857, gain=+0.099b)
+  tau_eff=80ms | single LIF=0.903 (0.762) | alpha(ts=tm=40ms) LIF=0.888 (0.749, gain=-0.015b)
+
+[Real Data B3] Nested population scaling M=1..114, Dale's law (W>=0), & Theorem 1B/1C bounds (Sess 2, tau_m=40ms):
+  M=  1 | proj=0.898, PSP=0.716, LIF=0.637 (5.0Hz), Dale-LIF=0.608 | SRM=0.050 <= Thm1B(SDPI)=0.461, Thm1C(Cap)=0.354
+  M=  4 | proj=0.985, PSP=0.957, LIF=0.674 (4.9Hz), Dale-LIF=0.587 | SRM=0.179 <= Thm1B(SDPI)=0.916, Thm1C(Cap)=1.000
+  M= 20 | proj=0.953, PSP=0.960, LIF=0.774 (4.8Hz), Dale-LIF=0.754 | SRM=0.462 <= Thm1B(SDPI)=1.000, Thm1C(Cap)=1.000
+  M=114 | proj=0.980, PSP=1.039, LIF=0.932 (4.8Hz), Dale-LIF=0.800 | SRM=0.618 <= Thm1B(SDPI)=1.000, Thm1C(Cap)=1.000
+
+[Real Data B4] Cross-session comparison (tau_m=40ms, M=1 & matched M=M_down, empirical cortical rate bounds):
+  Sess  2 (VISp->VISam, M=114, 5.00Hz, [1.93,9.90]Hz): eta_app=0.470, eta_med=0.742 | M=1: LIF=0.637, SRM=0.050 <= Thm1(SDPI=0.461,Cap=0.354) | M=M_dn: PSP=1.039 [0.94-1.12] (vs filt6=0.958 [0.89-1.01]), LIF=0.932, SRM=0.618
+  Sess  7 (VISp->VISa, M= 63, 1.62Hz, [0.58,4.00]Hz): eta_app=0.611, eta_med=1.059 | M=1: LIF=0.286, SRM=0.017 <= Thm1(SDPI=0.264,Cap=0.328) | M=M_dn: PSP=0.866 [0.76-0.99] (vs filt6=0.900 [0.81-0.98]), LIF=0.629, SRM=0.209
+  Sess 11 (VISp->VISam, M= 79, 3.62Hz, [1.99,6.14]Hz): eta_app=0.060, eta_med=0.354 | M=1: LIF=0.633, SRM=0.018 <= Thm1(SDPI=0.204,Cap=0.136) | M=M_dn: PSP=0.985 [0.93-1.05] (vs filt6=0.980 [0.93-1.04]), LIF=0.949, SRM=0.460
+  Sess 19 (VISp->VISa, M= 78, 2.17Hz, [0.95,4.24]Hz): eta_app=0.124, eta_med=0.182 | M=1: LIF=0.628, SRM=-0.008 <= Thm1(SDPI=0.209,Cap=0.203) | M=M_dn: PSP=1.033 [0.90-1.17] (vs filt6=1.023 [0.90-1.16]), LIF=0.829, SRM=0.259
+
+[Real Data B5] Real Cortical Noise-Correlation Control (Within-class Trial Shuffle on Sess 2 & 11 VISp):
+  Sess  2 VISp: I_up(real corr)=1.185b vs I_up(shuf indep)=1.335b (delta=-0.150b, info-limiting)
+    tau_m=10ms LIF(M=20): real=0.885b (eta=0.747) vs shuf=1.049b (eta=0.786, deta=-0.039)
+    tau_m=40ms LIF(M=20): real=0.917b (eta=0.774) vs shuf=1.120b (eta=0.839, deta=-0.065)
+  Sess 11 VISp: I_up(real corr)=1.175b vs I_up(shuf indep)=1.409b (delta=-0.234b, info-limiting)
+    tau_m=10ms LIF(M=20): real=0.877b (eta=0.746) vs shuf=1.082b (eta=0.768, deta=-0.021)
+    tau_m=40ms LIF(M=20): real=0.924b (eta=0.787) vs shuf=1.308b (eta=0.928, deta=-0.141)
+
+================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 39.3 s
+================================================================================

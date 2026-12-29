@@ -1,0 +1,88 @@
+==============================================================================
+PILLAR 1: EXACT 4x4 DIRAC & ISOSPIN AUDIT OF KHODJAMIRIAN ET AL. (1108.2971)
+==============================================================================
+[1A] Exact coordinate-space 2-point correlator ratios relative to Lc_P:
+  Lc_P (udc)                 : pert=( 1.00, 1.00), <qq>^2=( 1.00, 1.00) [EXACT]
+  Lc_A (udc)                 : pert=( 4.00,-2.00), <qq>^2=(-2.00, 4.00) [EXACT]
+  Sc+_I (udc)                : pert=( 4.00, 2.00), <qq>^2=( 2.00, 4.00) [EXACT]
+  Sc++_I raw (uuc, App D.2)  : pert=( 8.00, 4.00), <qq>^2=( 4.00, 8.00) [EXACT]
+  Sc++_I norm (1/s2 uuc)     : pert=( 4.00, 2.00), <qq>^2=( 2.00, 4.00) [EXACT]
+  Sc+_T (udc)                : pert=(24.00, 0.00), <qq>^2=( 0.00,24.00) [EXACT]
+  Sc++_T raw (uuc, App D.2)  : pert=(48.00, 0.00), <qq>^2=( 0.00,48.00) [EXACT]
+  Sc++_T norm (1/s2 uuc)     : pert=(24.00, 0.00), <qq>^2=( 0.00,24.00) [EXACT]
+
+[1B] Light-cone I=1/2 identity residual = 2.25e-14; 3-point OPE isospin ratios:
+  Sc_I: amp(p->Sc++ D(*)-) / amp(p->Sc+ Dbar(*)0) = -sqrt(2) = -1.414213562373 [EXACT to <1e-13]
+  Sc_T: amp(p->Sc++ D(*)-) / amp(p->Sc+ Dbar(*)0) = -sqrt(2) = -1.414213562373 [EXACT to <1e-13]
+[1C] Direct 4x4 vs 1108.2971 App. B (D=0, all 4 currents): max diff = 5.68e-14 [EXACT]
+
+[1D] Reproduction of 1108.2971 Table 2 (unfixed App. D.2 vs published) + exact sqrt(2) fix:
+  Lc_A: lam*1e2=1.52(1.51) | G=0.388(0.390) f1=+0.459(+0.460) f2=-0.324(-0.320) | gD=+13.06(+13.80) gV=-7.35(-7.90) gT=+4.63(+4.70)
+  Lc_P: lam*1e2=1.20(1.19) | G=0.472(0.480) f1=+0.587(+0.590) f2=-0.436(-0.430) | gD=+10.26(+10.70) gV=-5.67(-5.80) gT=+3.60(+3.60)
+  Sc_I: lam*1e2=3.12(3.08) | G=0.065(0.066) f1=-0.222(-0.220) f2=-0.244(-0.240) | gD=+1.50(+1.30) gV=+0.94(+1.00) gT=+1.85(+2.10)
+       -> sqrt(2)-FIXED Sc+: lam*1e2=2.20 | gD=+2.13, gV=+1.33, gT=+2.62
+  Sc_T: lam*1e2=6.16(6.08) | G=0.055(0.061) f1=-0.227(-0.230) f2=-0.253(-0.250) | gD=+1.42(+1.30) gV=+0.65(+0.74) gT=+1.61(+1.80)
+       -> sqrt(2)-FIXED Sc+: lam*1e2=4.35 | gD=+2.01, gV=+0.93, gT=+2.28
+
+==============================================================================
+PILLAR 2: MODERNIZED LCSR (RQCD 2025 + CLQCD 2026 + FLAG/ETMC) & DUALITY AUDIT
+==============================================================================
+[2A] Scheme B (RQCD 2025 + CLQCD 2026 + FLAG/ETMC, mu=2.0 GeV) central & grouped errors:
+  Obs     |  Central |          DA |    DecConst |    SR/scale |        Total
+  gD_Lc   |    +9.59 | +0.76/-0.76 | +1.91/-1.37 | +3.26/-2.52 |  +3.85/-2.96
+  gV_Lc   |    -8.11 | +0.65/-0.65 | +1.18/-1.64 | +1.56/-1.45 |  +2.07/-2.28
+  gT_Lc   |    +5.44 | +0.55/-0.55 | +1.10/-0.80 | +4.03/-2.25 |  +4.22/-2.45
+  gD_Sc   |    +2.59 | +0.48/-0.48 | +0.49/-0.36 | +1.09/-0.74 |  +1.29/-0.96
+  gV_Sc   |    +2.11 | +0.33/-0.33 | +0.41/-0.30 | +2.00/-0.86 |  +2.07/-0.97
+  gT_Sc   |    +3.01 | +0.40/-0.40 | +0.58/-0.42 | +2.64/-1.18 |  +2.73/-1.32
+  RP      |   +0.270 | +0.055/-0.053 | +0.068/-0.058 | +0.022/-0.013 | +0.090/-0.080
+  RV      |   +0.260 | +0.045/-0.044 | +0.066/-0.056 | +0.174/-0.073 | +0.191/-0.102
+  RT      |   +0.553 | +0.098/-0.092 | +0.139/-0.119 | +0.098/-0.033 | +0.197/-0.154
+  G_Lc    |   +0.563 | +0.027/-0.027 | +0.112/-0.080 | +0.042/-0.023 | +0.123/-0.087
+  f1_Lc   |   +0.729 | +0.035/-0.035 | +0.145/-0.104 | +0.054/-0.052 | +0.159/-0.121
+  f2_Lc   |   -0.589 | +0.028/-0.028 | +0.084/-0.117 | +0.080/-0.075 | +0.120/-0.142
+  Meinel (1712.05783) benchmark: G(0)=0.602(31), f1(0)=0.672(39), f2(0)=-0.321(38) -> G & f1 agree within 1 sigma!
+
+[2B] Scheme & duality-region cross-checks:
+  Scheme B-hybrid (CLQCD lam + LO fD*): Lc=(+12.01, -6.63,+4.27) | Sc=(+3.24,+1.77,+2.45) | RP=0.270 RV=0.267 RT=0.574
+  Scheme A (all LO 2pt SR, mu=1.5):     Lc=(+16.24, -8.96,+5.77) | Sc=(+3.26,+1.78,+2.47) | RP=0.201 RV=0.199 RT=0.427
+  Meson dual strip D_M(6.5/8.0, SchB):  Lc=(+10.31, -7.02,+10.36) | Sc=(+4.00,+6.09,+7.25) | RP=0.388 RV=0.867 RT=0.700
+  Dual-strip infinity symmetry check: max rel diff = 1.29e-13 [EXACT]
+  Massive-target sharp-cut pathology (sp0=16.0 vs t2(10)=16.43): |I_rect[k=10,n=3]/I_strip[k=10,n=3]| = 13643x [PROVED]
+  HQSS checks (Scheme B): Lc -gV/gD = 0.846 (HQSS=1), gT/|gV| = 0.671; Sc (gD+3gV)/(2.154*gT) = 1.377 (HQSS=1)
+
+==============================================================================
+PILLAR 3: LATTICE QCD DISPERSIVE UNITARITY FOR g_{DN Lc} & RESONANCE POLES
+==============================================================================
+[3A] OPE chi_A^{J=0} verified vs BFW (1004.3249) to <1e-13.
+     Charm Q^2=-2.0 GeV^2: chi_OPE=1.096e-2, 1pt(D)=0.521e-2 (47.5%), B_strong=0.5249
+[3B] Outer function normalization rel_diff = 3.03e-12; Szego Verblunsky match 2205.06041 [EXACT]
+[3C] Pure-Lattice Meinel (2018) + Strong Unitarity Arc-Szego (Q^2=-2 GeV^2, alpha_arc=1.2085 rad):
+  N=2: bf=15.29 | 1sig=[11.60, 17.96] | 95%=[ 8.14, 19.59] | Bayes 68% = 13.87 (+2.34/-2.52)
+  N=3: bf=15.90 | 1sig=[10.74, 20.58] | 95%=[ 7.05, 23.34] | Bayes 68% = 15.06 (+3.17/-3.28)
+  N=4: bf=16.07 | 1sig=[ 9.75, 22.49] | 95%=[ 5.32, 26.83] | Bayes 68% = 15.97 (+4.30/-4.33)
+  DM (N=inf, no D*pi cut): chi2_min=0.132, 1sig=[11.26, 14.94]
+
+[3E] Complex resonance-pole continuation (Sigma_c+ -> Lc+ pi0 & D*+ -> D0 pi+):
+  Sigma_c+ -> Lc+ pi0 : Z_R=0.8405, KL_sum=0.9972 | tail shift=+9.28% | pole exp: |e|=0.9999998, arg=-0.0431 deg
+  D*+ -> D0 pi+       : Z_R=0.9197, KL_sum=0.9991 | tail shift=+4.34% | pole exp: |e|=1.0000000, arg=-0.0019 deg
+
+==============================================================================
+PILLAR 4: QUANTITATIVE TEST OF 2606.11808 SU(4) SIGMA_c SUPPRESSION
+==============================================================================
+[4A] Gordon identity verified to <1e-13. Individual ratios vs 2606.11808 SU(4):
+     R_P = 0.270 vs SU(4) 0.1925 (1.40x amp, 1.97x |g|^2)
+     R_V = 0.260 vs SU(4) 0.0642 (4.06x amp, 16.48x |g|^2)
+     R_T = 0.553 (SU(4) sets g^T = 0); g^T/g^V = -0.67 (Lc), +1.42 (Sc)
+[4B] On-shell D* helicity couplings (constructive Lc vs destructive Sc):
+     G_perp: Lc=-13.55, Sc=-0.90 => |G_perp(Sc)/G_perp(Lc)| = 0.066
+     G_long: Lc=-10.21, Sc=+1.06 => |G_long(Sc)/G_long(Lc)| = 0.104
+[4C] Exact gamma p -> Dbar0 Y (t-channel D* exchange) squared ratio Sc/Lc at W = 4.55 GeV:
+     cos(th)=+1.0: FULL=0.0058 | vec=0.0905 | SU(4)=0.00549 | FULL/SU(4)= 1.1x
+     cos(th)=+0.8: FULL=0.0225 | vec=0.0530 | SU(4)=0.00321 | FULL/SU(4)= 7.0x
+     cos(th)=+0.0: FULL=0.0251 | vec=0.0552 | SU(4)=0.00335 | FULL/SU(4)= 7.5x
+     cos(th)=-0.8: FULL=0.0095 | vec=0.0612 | SU(4)=0.00371 | FULL/SU(4)= 2.6x
+
+==============================================================================
+ALL ASSERTIONS PASSED. Runtime: 6.71 s
+==============================================================================

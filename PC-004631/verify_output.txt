@@ -1,0 +1,163 @@
+==============================================================================
+SECTION 1: ALGEBRAIC, DISPERSIVE, CHIRAL-LIMIT & RG INVARIANCE VERIFICATION
+==============================================================================
+[PASS] WBS <-> ADGP total-channel unification & Poincare sum rules verified (<1e-14).
+[PASS] Closed-form O(p^4) D(t) curvature matches 2104.13954 Eq.(17) quadrature (max diff = 4.44e-15).
+[PASS] O(p^4) total A, J, D match ADGP Eq.(23) chiral limit at m_pi=1e-4 GeV (diffs: A=1.8e-09, J=2.5e-07, D=3.9e-07).
+[PASS] Exact RG scale invariance mu_chi = m_N <-> 1.0 GeV verified for u-d and u+d (<1e-14).
+
+==============================================================================
+SECTION 2: DELTA-FULL SSE PERTURBATIVE DIAGNOSTIC (arXiv:2312.09675)
+==============================================================================
+Delta-loop wave-function correction delta Z_N^Delta(mu=m_N):
+  From dD(0)/dc8^Delta: loop/tree = -1.607742 (tree=+0.9383, loop=-1.5085, total=-0.6042)
+  From ds_A/dc9^Delta : loop/tree = -1.607742 (tree=-2.1316, loop=+3.4270, total=+1.2184)
+  Effective Z_N = 1 + delta Z_N^Delta + delta Z_N^(pi N) = -0.6439 < 0  [PERTURBATIVE BREAKDOWN!]
+Pure O(eps^3) Delta-loop contributions (M_pi=0.13957 GeV, delta=0.2937 GeV, g_piND=1.35):
+  D0_Delta^(3) = -0.9596,  sA_Delta^(3) = -1.1327 GeV^-2,  sJ_Delta^(3) = -0.1501 GeV^-2,  sD_Delta^(3) = -9.6406 GeV^-2
+[PASS] Delta-full SSE Z_N < 0 sign-flip theorem verified identically across c8^Delta and c9^Delta.
+
+==============================================================================
+SECTION 3: CHANNEL 1 -- TOTAL NUCLEON (q+g) O(p^4) EOMS BChPT (mu_chi = m_N)
+==============================================================================
+Benchmark pure-gA^2 O(p^3) DR match (expanded):
+  c8=-4.233(0.367) [2507.05375: -4.28(+37/-38)], c9=-0.697(0.052) [2507.05375: -0.68(+6/-5)]
+  dg4^(3)=-0.133, exact O(p^4) c9-loop shift -gA^2 c9/(32 pi^2 F^2) = +0.420 GeV^-3
+
+Total-channel O(p^4) fits (c8 [GeV^-1], c9 [GeV^-1], dg4^(4) [GeV^-3], y1 [GeV^-2], x2 [GeV^-4]):
+  Primary: Joint DR+HPS(dip, rho=-0.5, Siemens) : chi2/dof=1.24/3 (p=0.74) | c8=-4.560(0.346), c9=-0.716(0.049), dg4=+0.287(0.019), y1=+5.666(0.982), x2=-1.038(0.311)
+  Sens:    Joint DR+HPS(dip, rho= 0.0, Siemens) : chi2/dof=1.12/3 (p=0.77) | c8=-4.547(0.352), c9=-0.716(0.049), dg4=+0.287(0.019), y1=+5.520(0.943), x2=-1.047(0.306)
+  Sens:    Joint DR+HPS(z-exp,         Siemens) : chi2/dof=1.79/3 (p=0.62) | c8=-4.535(0.269), c9=-0.706(0.048), dg4=+0.287(0.019), y1=+6.272(0.639), x2=-1.421(0.347)
+  Sens:    Joint DR+HPS(dip, tJ=-.10,-.25+tr)   : chi2/dof=1.37/4 (p=0.85) | c8=-4.560(0.346), c9=-0.716(0.049), dg4=+0.286(0.019), y1=+5.666(0.982), x2=-1.038(0.311)
+  Sens:    Joint DR+HPS(dip, Roy-Steiner c123)  : chi2/dof=1.37/3 (p=0.71) | c8=-4.641(0.346), c9=-0.716(0.049), dg4=+0.287(0.019), y1=+7.502(0.982), x2=-1.039(0.311)
+  Sens:    Joint DR+HPS(dip, Yao16 c123)        : chi2/dof=1.44/3 (p=0.70) | c8=-4.692(0.346), c9=-0.716(0.049), dg4=+0.287(0.019), y1=+8.459(0.982), x2=-1.041(0.311)
+  Check:   Lattice-only HPS(dip, Siemens)       : chi2/dof=0.66/1 (p=0.42) | c8=-4.500(0.598), c9=-0.640(0.206), dg4=+0.132(0.171), y1=+6.051(0.809), x2=-1.516(1.296)
+  Check:   Lattice-only HPS(z-exp, Siemens)     : chi2/dof=0.29/1 (p=0.59) | c8=-4.413(0.168), c9=-0.527(0.178), dg4=+0.107(0.217), y1=+6.320(0.332), x2=-2.602(1.182)
+
+Full 7-parameter O(p^4) Fisher/SVD identifiability (Joint DR + HPS dip):
+  Data singular values: [1.1690e+02 5.2547e+01 5.8507e+00 3.1765e+00 1.8231e+00 1.9376e-02
+ 1.5598e-02]
+  Condition number kappa = 7494.7  (5 identified modes, 2 degenerate modes)
+  Degenerate v_6 (sv=0.0194): +0.000*c8, -0.009*c9, +0.000*dg4, +0.013*y1, -0.001*y2, -0.999*x1, -0.033*x2
+  Degenerate v_7 (sv=0.0156): +0.024*c8, +0.000*c9, -0.000*dg4, -0.027*y1, -0.999*y2, +0.001*x1, +0.000*x2
+  Naturalness-marginalized 7-param fit (sigma_y2 = 15 GeV^-2, sigma_x1 = 5 GeV^-4):
+    c8   =   -4.479 +/-  0.478
+    c9   =   -0.717 +/-  0.066
+    dg4  =   +0.287 +/-  0.019
+    y1   =   +6.186 +/-  0.624
+    y2   =   -0.121 +/- 14.605
+    x1   =   -0.182 +/-  4.977
+    x2   =   -1.044 +/-  0.351
+
+Total-channel physical-point values & 169 -> 138.04 MeV shifts (Q_phys=0.197, Lambda_chi=0.7 GeV):
+  D(0,phys) = -3.389 +/- 0.295(fit+y2) +/- 0.065(EKM) | shift = -0.196 +/- 0.146(fit+y2) +/- 0.047(EKM)
+  sA(phys)  = +1.144 +/- 0.109(fit+x1) +/- 0.021(EKM) | shift = +0.0718 +/- 0.0453(fit+x1) +/- 0.0173(EKM)
+  sJ(phys)  = +0.626 +/- 0.035(fit)    +/- 0.064(EKM) | shift = +0.0127 +/- 0.0000(fit)    +/- 0.0031(EKM)
+  sD(phys)  = -18.13 +/- 0.66(fit+y2) +/- 1.54(EKM) | shift = -3.83 +/- 0.00(fit)    +/- 0.92(EKM)
+  RG running of y1: y1(m_N)=+5.666 -> y1(1.0 GeV)=+6.271 GeV^-2 (beta_y1=+9.596, inv verified <1e-14)
+  Primary 5p off-diag correlations: rho(c8,y1)=+0.676, rho(c9,x2)=-0.984, rho(c9,dg4)=-0.092
+
+==============================================================================
+SECTION 4: CHANNEL 2 -- ISOVECTOR LIGHT-QUARK (u-d, MSbar 2 GeV, mu_chi = m_N)
+==============================================================================
+
+[Primary Tier-1 (mpi<=0.36, Q2<=0.30, 7p)] N=41, chi2/dof=44.26/34 (1.30, p=0.11)
+  LECs: Av0=+0.129(0.004), Av_m2=-0.552(0.097), Av_t=+0.078(0.006), Bv0=+0.116(0.039), Bv_m2=+3.318(2.225), Bv_t=+0.170(0.024), Cv0=+0.002(0.006)
+  Phys(138): A=0.1593(0.0032), B=0.1943(0.0104), J=0.1768(0.0055), D=+0.0093(0.0234)
+  Shift(169->138): dA=-0.0087(0.0006), dB=-0.0368(0.0178), dJ=-0.0228(0.0089)
+  SVD kappa=1890.2, sv_min=0.449
+
+[Tier-1 full 8p (free Av_m3)] N=41, chi2/dof=44.15/33 (1.34, p=0.09)
+  LECs: Av0=+0.131(0.009), Av_m2=-0.781(0.699), Av_m3=+0.581(1.753), Av_t=+0.078(0.006), Bv0=+0.116(0.039), Bv_m2=+3.323(2.226), Bv_t=+0.170(0.024), Cv0=+0.002(0.006)
+  Phys(138): A=0.1600(0.0038), B=0.1946(0.0104), J=0.1773(0.0056), D=+0.0089(0.0230)
+  Shift(169->138): dA=-0.0081(0.0020), dB=-0.0369(0.0185), dJ=-0.0225(0.0093)
+  SVD kappa=1890.4, sv_min=0.449
+
+[Tier-1 cut mpi<=0.30 (7p)] N=38, chi2/dof=41.44/31 (1.34, p=0.10)
+  LECs: Av0=+0.129(0.004), Av_m2=-0.570(0.116), Av_t=+0.078(0.006), Bv0=+0.116(0.039), Bv_m2=+3.298(2.226), Bv_t=+0.170(0.024), Cv0=+0.002(0.006)
+  Phys(138): A=0.1596(0.0034), B=0.1943(0.0104), J=0.1770(0.0055), D=+0.0093(0.0234)
+  Shift(169->138): dA=-0.0086(0.0007), dB=-0.0366(0.0178), dJ=-0.0226(0.0089)
+  SVD kappa=1825.5, sv_min=0.449
+
+[Tier-1 cut Q2<=0.20 (7p)] N=37, chi2/dof=37.87/30 (1.26, p=0.15)
+  LECs: Av0=+0.129(0.004), Av_m2=-0.566(0.099), Av_t=+0.080(0.006), Bv0=+0.150(0.043), Bv_m2=+1.635(2.391), Bv_t=+0.167(0.025), Cv0=+0.002(0.006)
+  Phys(138): A=0.1598(0.0032), B=0.2035(0.0114), J=0.1817(0.0060), D=+0.0093(0.0234)
+  Shift(169->138): dA=-0.0087(0.0006), dB=-0.0234(0.0190), dJ=-0.0160(0.0095)
+  SVD kappa=2008.8, sv_min=0.418
+
+[Tier-1 HPS24 z-exp (7p)] N=41, chi2/dof=43.70/34 (1.29, p=0.12)
+  LECs: Av0=+0.131(0.004), Av_m2=-0.609(0.102), Av_t=+0.103(0.012), Bv0=+0.101(0.039), Bv_m2=+4.323(2.283), Bv_t=+0.185(0.050), Cv0=-0.002(0.012)
+  Phys(138): A=0.1616(0.0034), B=0.1955(0.0111), J=0.1785(0.0058), D=-0.0048(0.0489)
+  Shift(169->138): dA=-0.0085(0.0006), dB=-0.0451(0.0183), dJ=-0.0268(0.0092)
+  SVD kappa=1893.7, sv_min=0.438
+
+[Tier-1+2 (sys5%, mpi<=0.38, Q2<=0.30, 7p)] N=88, chi2/dof=132.72/81 (1.64, p=0.00)
+  LECs: Av0=+0.128(0.003), Av_m2=-0.439(0.068), Av_t=+0.077(0.005), Bv0=+0.167(0.009), Bv_m2=+0.476(0.170), Bv_t=+0.159(0.019), Cv0=-0.002(0.005)
+  Phys(138): A=0.1602(0.0027), B=0.2036(0.0082), J=0.1819(0.0042), D=-0.0060(0.0202)
+  Shift(169->138): dA=-0.0097(0.0004), dB=-0.0138(0.0011), dJ=-0.0118(0.0006)
+  SVD kappa=162.3, sv_min=5.890
+
+[Tier-1+2 (sys5%, mpi<=0.38, Q2<=0.30, 8p)] N=88, chi2/dof=116.58/80 (1.46, p=0.00)
+  LECs: Av0=+0.153(0.007), Av_m2=-2.390(0.490), Av_m3=+4.528(1.127), Av_t=+0.081(0.005), Bv0=+0.168(0.009), Bv_m2=+0.521(0.170), Bv_t=+0.156(0.019), Cv0=-0.002(0.005)
+  Phys(138): A=0.1682(0.0034), B=0.2033(0.0084), J=0.1857(0.0044), D=-0.0063(0.0198)
+  Shift(169->138): dA=-0.0039(0.0015), dB=-0.0135(0.0012), dJ=-0.0087(0.0010)
+  SVD kappa=1173.8, sv_min=0.815
+
+[Tier-1+2 (sys5%, mpi<=0.50, Q2<=0.40, 8p)] N=117, chi2/dof=162.77/109 (1.49, p=0.00)
+  LECs: Av0=+0.136(0.004), Av_m2=-0.922(0.218), Av_m3=+0.977(0.395), Av_t=+0.078(0.005), Bv0=+0.172(0.007), Bv_m2=+0.347(0.109), Bv_t=+0.161(0.019), Cv0=-0.001(0.005)
+  Phys(138): A=0.1640(0.0030), B=0.2064(0.0078), J=0.1852(0.0041), D=-0.0035(0.0189)
+  Shift(169->138): dA=-0.0081(0.0008), dB=-0.0127(0.0007), dJ=-0.0104(0.0005)
+  SVD kappa=475.7, sv_min=2.221
+
+Isovector Tier-1 8-param weakest 2 SVD modes:
+  v_7 (sv=0.5306): -0.004*Av0, +0.368*Av_m2, -0.930*Av_m3, -0.000*Av_t, -0.001*Bv0, +0.017*Bv_m2, +0.000*Bv_t, -0.000*Cv0
+  v_8 (sv=0.4492): -0.000*Av0, -0.003*Av_m2, +0.017*Av_m3, -0.000*Av_t, -0.017*Bv0, +1.000*Bv_m2, +0.006*Bv_t, -0.000*Cv0
+  Primary Tier-1 7p key correlations: rho(Av0,Av_m2)=-0.937, rho(Bv0,Bv_m2)=-0.982, rho(Av_t,Bv_t)=-0.213
+
+RG shift mu_chi = m_N -> 1.0 GeV:
+  Tier-1  : Av_m2 -0.552 -> -0.623,  Bv_m2 +3.318 -> +3.291 GeV^-2
+  Tier-1+2: Av_m2 -0.439 -> -0.509,  Bv_m2 +0.476 -> +0.429 GeV^-2
+
+Isovector EKM ChPT truncation uncertainties at m_pi^phys (Q_phys=0.197):
+  EKM(A^v) = +/- 0.0060,  EKM(B^v) = +/- 0.0155,  EKM(J^v) = +/- 0.0083
+  Shift(169->138) EKM (Q_lat=0.241): dA +/- 0.0021, dB +/- 0.0089, dJ +/- 0.0055
+
+==============================================================================
+SECTION 5: CHANNEL 3 -- ISOSCALAR LIGHT-QUARK (u+d, MSbar 2 GeV, mu_chi = m_N)
+==============================================================================
+  Primary 6p (Dip rho=-0.5, Api=0.465, ens)   : chi2/dof=14.86/11 (p=0.19) | As0=+0.496(0.011), As_t=+0.785(0.019), Bs0=-0.066(0.012), Bs_t=-0.147(0.037), Cs0=-0.351(0.083), y1_s=+0.488(0.958)
+  Sens    6p (Dip rho= 0.0, Api=0.465, ens)   : chi2/dof=14.86/11 (p=0.19) | As0=+0.496(0.011), As_t=+0.777(0.017), Bs0=-0.066(0.012), Bs_t=-0.143(0.039), Cs0=-0.351(0.083), y1_s=+0.488(0.797)
+  Sens    6p (z-exp t=-.08,-.20, ens)         : chi2/dof=12.86/11 (p=0.30) | As0=+0.512(0.012), As_t=+0.919(0.038), Bs0=-0.065(0.012), Bs_t=-0.129(0.072), Cs0=-0.340(0.048), y1_s=+0.532(0.612)
+  Sens    6p (Api=0.500, +1 sigma)            : chi2/dof=14.93/11 (p=0.19) | As0=+0.496(0.011), As_t=+0.814(0.019), Bs0=-0.061(0.012), Bs_t=-0.154(0.037), Cs0=-0.356(0.083), y1_s=+0.692(0.958)
+  Sens    6p (Api=0.430, -1 sigma)            : chi2/dof=14.79/11 (p=0.19) | As0=+0.497(0.011), As_t=+0.757(0.019), Bs0=-0.071(0.012), Bs_t=-0.141(0.037), Cs0=-0.345(0.083), y1_s=+0.284(0.958)
+  Sens    6p (m0=0.883 GeV chiral mass)       : chi2/dof=14.91/11 (p=0.19) | As0=+0.496(0.011), As_t=+0.809(0.019), Bs0=-0.066(0.012), Bs_t=-0.147(0.037), Cs0=-0.347(0.083), y1_s=+0.326(0.958)
+  Sens    6p (ETMC26 a=0 continuum limit)     : chi2/dof= 5.49/ 5 (p=0.36) | As0=+0.479(0.013), As_t=+0.764(0.021), Bs0=-0.049(0.020), Bs_t=-0.126(0.045), Cs0=-0.351(0.083), y1_s=+0.488(0.958)
+  Primary 9p (+naturalness priors 1,1,10)     : chi2/dof=12.51/11 (p=0.33) | As0=+0.523(0.026), As_m2=-1.045(0.934), As_t=+0.781(0.019), Bs0=-0.072(0.020), Bs_m2=+0.044(0.970), Bs_t=-0.144(0.038), Cs0=-0.351(0.109), y1_s=+0.488(0.958), y2_s=+0.000(10.000)
+
+Full 9-parameter Isoscalar Fisher/SVD identifiability (Tier-1 full conn+disco+mixing):
+  Data singular values: [1.7144e+02 9.7364e+01 4.9361e+01 3.2219e+01 2.5993e+01 1.0406e+00
+ 3.8285e-01 2.4795e-01 2.6001e-17]
+  Weak mode  v_7 (sv=0.3829): +0.025*As0, -0.998*As_m2, -0.004*As_t, -0.004*Bs0, -0.060*Bs_m2, +0.002*Bs_t, +0.000*Cs0, +0.000*y1_s, +0.000*y2_s
+  Weak mode  v_8 (sv=0.2479): -0.001*As0, +0.060*As_m2, +0.001*As_t, +0.017*Bs0, -0.998*Bs_m2, -0.007*Bs_t, -0.000*Cs0, -0.000*y1_s, +0.000*y2_s
+  Exact null mode v_9 (sv=2.60e-17): -0.000*As0, -0.000*As_m2, -0.000*As_t, -0.000*Bs0, -0.000*Bs_m2, -0.000*Bs_t, +0.007*Cs0, +0.000*y1_s, -1.000*y2_s
+  Primary 6p key correlations: rho(As0,As_t)=+0.733, rho(Bs0,Bs_t)=+0.476, rho(Cs0,y1_s)=+0.926
+
+Isoscalar physical-point values & 169 -> 138.04 MeV shifts (9p naturalness-marginalized):
+  A(0,phys) = 0.5066 +/- 0.0129(fit+pr) +/- 0.0040(EKM) | shift = +0.0066 +/- 0.0087(fit+pr) +/- 0.0016(EKM)
+  B(0,phys) = -0.0321 +/- 0.0139(fit+pr) +/- 0.0079(EKM) | shift = -0.0204 +/- 0.0080(fit+pr) +/- 0.0049(EKM)
+  J(0,phys) = 0.2373 +/- 0.0088(fit+pr) +/- 0.0044(EKM) | shift = -0.0069 +/- 0.0052(fit+pr) +/- 0.0017(EKM)
+  D(0,phys) = -1.180 +/- 0.350(fit+pr) +/- 0.055(EKM) | shift = -0.050 +/- 0.096(fit+pr) +/- 0.012(EKM)
+  RG shift mu_chi = m_N -> 1.0 GeV (6p): Bs_m2 +0.000 -> +0.016,  Bs_t -0.147 -> -0.183 GeV^-2
+
+--- Cross-Check 1: Multi-m_pi Gluon A_g(0) & Momentum Sum-Rule Closure ---
+  Gluon fit (N=9, m_pi in [138,450] MeV): Ag0=0.4757(0.0193), Ag_m2=-0.224(0.225) GeV^-2, chi2/dof=11.67/7
+  Sum rule at phys point: A_(u+d)=0.507 + A_g=0.471 + A_(s+c)=0.050 = 1.028 +/- 0.029 (exact: 1.000)
+
+--- Cross-Check 2: Disconnected Fraction in u+d (Why Conn-Only Cannot Be Pooled!) ---
+  Disconnected fraction of A_(u+d)(0): ETMC20 = 23.7%,  chiQCD22 = 29.0%
+  Older 1-state conn-only A_{u+d}(0): ETMC13 0.580(19) [213 MeV] / 0.650(6) [373 MeV], LHPC08 0.510(24) [352 MeV] --
+  already exceed modern full CI+DI values (0.448-0.556) due to 1-state excited-state inflation, confirming Tier separation.
+
+==============================================================================
+ALL VERIFICATIONS AND ASSERTIONS PASSED (EXIT 0).
+==============================================================================

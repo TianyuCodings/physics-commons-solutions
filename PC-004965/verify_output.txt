@@ -1,0 +1,133 @@
+==============================================================================
+MODULE 1: AUDIT OF EQ. (22) AND POLY-IPL10 CALIBRATION (arXiv:2603.05209)
+==============================================================================
+MD points (N=9, T in [0.40, 0.70]): Ea/T - ln(tau/tau_vib) = 6.2146 +/- 0.00006
+  => constant t0/tau_vib = 0.002000 (S_a/k_B = 6.2146)
+SEER extrapolated points: T=0.35 (x=1.000) offset=5.8037 (t0/tv=0.00302); T=0.30 (x=1.230) offset=5.5681
+Eq. (22) fit RMS on poly-IPL10 (11 pts): 0.2690 (k_B T units), max abs err = 0.5190
+poly-IPL10 at T_g=0.35: m_V = 28.27 (above 29.25, below 27.29), lambda_g,V = 1.446
+Eq. (22) at x=1: Ea/(kB Tg) = 35.3, slope c1+2c2 = 43.1, c2/c1 = 0.572, m/lambda_g = 18.72
+Larini/Leporini: c1=3.73, c2=28.34, slope c1+2c2 = 60.42, c2/c1 = 7.59, m/lambda_g = 26.24
+Anchored divergence (Eq.22 - Larini) at x=0.5: +1.933 decades (factor 85.7)
+
+==============================================================================
+MODULE 2: EXACT CONSTANT-P VOLUME-JUMP CORRECTION & ISOCHORIC u^2 IDENTITY
+==============================================================================
+Test point: T=250.0 K, Ea^(V)/(kB T)=40.0, gamma_g*alpha_g*T = 0.28125
+  1st deriv d(ln tau)/d(1/T')|_P: num=12812.49999963, exact=12812.50000000, rel_err=2.92e-11
+  2nd deriv d2(ln tau)/d(1/T')^2: num=197753.912801, exact=197753.906250, rel_err=3.31e-08
+  Apparent ln(t0^(P)/t0^(V)):     exact=-11.250000, formula=-11.250000 (-4.89 decades)
+  With eta_0=1.0: d1 rel_err=4.54e-12, eta_0 term is only 0.156% of Ea^(V)/(kB T)
+  Finite jump dT=+ 2.0 K: exact d(ln tau)=-0.4066, lin=-0.4067, quad=+0.00010, resid=+7.22e-07
+  Finite jump dT=+ 5.0 K: exact d(ln tau)=-1.0043, lin=-1.0049, quad=+0.00061, resid=+1.10e-05
+  Finite jump dT=+10.0 K: exact d(ln tau)=-1.9687, lin=-1.9712, quad=+0.00234, resid=+8.45e-05
+
+Casalini & Roland (arXiv:1403.4551, Table 1) constant-P volume-jump factors:
+  Liquid     alpha_g(1e-4)  T_g(K)  gamma  gam*ag*Tg 1+gam*ag*Tg dlog10(t0)@35.3  (2/3)al*Tg
+  Sorbitol            1.72   272.0   0.16     0.0075      1.0075           -0.11      0.0809
+  Glycerol            2.40   183.0   1.30     0.0571      1.0571           -0.88      0.0586
+  OTP                 1.59   246.0   4.00     0.1565      1.1565           -2.40      0.1161
+  PDE                 2.92   298.0   4.50     0.3916      1.3916           -6.00      0.1208
+  OTP-OPP             2.90   233.7   6.20     0.4202      1.4202           -6.44      0.1324
+  DC704               1.10   212.0   6.20     0.1446      1.1446           -2.22      0.0650
+  PCB                 4.10   268.9   8.50     0.9371      1.9371          -14.37      0.1344
+
+Isomorph isobaric->isochoric identity verified: slope_P=44.043 -> slope_V=46.052 (steeper by 4.56%)
+
+==============================================================================
+MODULE 3: TEST 1 — FULL-x EQUILIBRIUM TEST (arXiv:0908.4350, 14 GLASS FORMERS)
+==============================================================================
+Total deduplicated experimental points: 194 across 14 glass formers
+  Material        Cat         m   N N<=1.15  RMS_Eq22  FreeRMS  MaxErr  RMS_Lep  Slope@1
+  SiO2            network    20   5       5     1.043    0.870   1.538    0.589     89.0
+  GeO2            network    20   5       5     1.229    0.628   1.800    0.528     93.2
+  B2O3            network    32  12      12     1.495    0.348   1.870    0.332     49.3
+  ZrTiCuNiBe      metallic   44   7       7     0.461    0.102   0.577    0.419     45.1
+  Glycerol        molecular  53  21      21     1.642    0.932   2.630    0.540     75.3
+  1,4-PI          polymer    62  12      12     1.377    0.994   2.089    0.589     78.1
+  TNB             molecular  66  27      27     1.481    0.916   2.585    0.617     82.8
+  Ferrocene+DBP   molecular  69  15      15     1.388    0.942   1.925    0.528     86.7
+  OTP             molecular  81  22      22     1.410    0.700   2.073    0.395     71.8
+  Selenium        molecular  87  15      12     1.502    0.660   1.679    0.438     56.6
+  1,4-PB          polymer    99  15      15     1.404    0.791   2.044    0.300     75.8
+  a-PP            polymer   137   9       9     1.598    1.337   2.240    0.916     92.5
+  PMMA            polymer   145  16      16     1.972    1.085   2.704    0.837    114.0
+  PVC             polymer   191  13      13     1.975    1.972   3.996    1.602    109.0
+
+Pooled all14 (N=191, x<=1.15):
+  Anchored Eq.(22): RMS = 1.526 dec, max = 3.996 dec, mean bias(pred-data) = +1.077 dec
+  Global-shift Eq.(22): RMS = 1.082 dec | Larini/Leporini RMS = 0.685 dec
+  Free quad (ln tau): c0=2.85, c1=-9.47, c2=38.68, slope@1=67.89
+  Anch quad (ln tau/tau_g): c1=-2.46, c2=32.49, slope@1=62.51
+
+Pooled mol5 (N=97, x<=1.15):
+  Anchored Eq.(22): RMS = 1.491 dec, max = 2.630 dec, mean bias(pred-data) = +1.219 dec
+  Global-shift Eq.(22): RMS = 0.858 dec | Larini/Leporini RMS = 0.521 dec
+  Free quad (ln tau): c0=1.75, c1=-5.59, c2=35.77, slope@1=65.96
+  Anch quad (ln tau/tau_g): c1=0.95, c2=30.11, slope@1=61.16
+
+Required activation-entropy shift (S_a(x=1) - S_a(x=0.5))/k_B to reconcile Eq.(22) with molecular liquids:
+  Glycerol       : Delta S_a / k_B = -7.82  => t0(T_g)/t0(x=0.5) = 2492.4x (+3.40 decades SLOWER on cooling!)
+  TNB            : Delta S_a / k_B = -5.74  => t0(T_g)/t0(x=0.5) = 310.3x (+2.49 decades SLOWER on cooling!)
+  Ferrocene+DBP  : Delta S_a / k_B = -2.58  => t0(T_g)/t0(x=0.5) = 13.3x (+1.12 decades SLOWER on cooling!)
+  OTP            : Delta S_a / k_B = -5.13  => t0(T_g)/t0(x=0.5) = 168.6x (+2.23 decades SLOWER on cooling!)
+  Selenium       : Delta S_a / k_B = -3.10  => t0(T_g)/t0(x=0.5) = 22.1x (+1.34 decades SLOWER on cooling!)
+
+==============================================================================
+MODULE 4: TEST 2 — TIMESCALE CONFOUNDER (PRB 2017 RAW RUC + NISS PRE 2010)
+==============================================================================
+Part 4A: Direct test on raw Hansen et al. (PRB 2017) MSD + Hecksher et al. (Nat. Phys. 2008) tau(T):
+  5-PPE (IN16, ~4 ns)     : Tg=245.16 K, m_P=79.5, lam_g=5.06, m_P*ln10/lam_g=36.2 (Eq.22: 43.1)
+    N=9 (x in [0.701,0.934]): RMS Eq.22=0.363, Shoving=0.289, Larini=1.430 dec
+  Cumene (IN16B, ~5 ns)   : Tg=128.11 K, m_P=78.7, lam_g=5.03, m_P*ln10/lam_g=36.1 (Eq.22: 43.1)
+    N=14 (x in [0.491,0.977]): RMS Eq.22=0.403, Shoving=0.291, Larini=1.769 dec
+  Cumene (IN10, ~4 ns)    : Tg=128.11 K, m_P=78.7, lam_g=4.19, m_P*ln10/lam_g=43.2 (Eq.22: 43.1)
+    N=14 (x in [0.502,0.984]): RMS Eq.22=0.672, Shoving=0.789, Larini=1.482 dec
+
+Part 4B: Niss et al. (PRE 2010, Table 1) — 4 ns (IN10/16) vs 0.4 ns (IN13):
+  Liquid           m_P  lam_4ns  slope_4ns ratio/43.1  lam_0.4ns  slope_0.4ns ratio/43.1
+  Glycerol        53.0      2.0       61.0       1.42x        1.0        122.0       2.83x
+  DBP             75.0      5.0       34.5       0.80x        1.6        107.9       2.50x
+  OTP             81.0      3.4       54.9       1.27x        ---          ---        ---
+  m-Toluidine     81.5      4.0       46.9       1.09x        ---          ---        ---
+  Cumene          90.0      4.1       50.5       1.17x        ---          ---        ---
+  TPP             92.0      6.0       35.3       0.82x        ---          ---        ---
+  Sorbitol       100.0      4.8       48.0       1.11x        ---          ---        ---
+  DHIQ           160.5      6.0       61.6       1.43x        2.2        168.0       3.90x
+
+  Isochoric conversion of Glycerol (0.4 ns): slope_P = 122.0 -> slope_V = 129.9 (3.01x Eq. 22!)
+
+==============================================================================
+MODULE 5: TEST 3 — DIRECT T-JUMP PROTOCOL & VOLUME-CORRECTED E_a^(V)/(k_B T)
+==============================================================================
+Part 5A: Literal PC-004965 Arrhenius regression ln(tau_d(T->T', t->0+)) vs 1/T'
+  DBP        (T=176.0 K, log10(tau)=2.65): Ea_app/kBT=167.0 | Arrh[8-45s]= 53.2 (rms=0.002), [8-80s]= 58.4, Hec10(1-e^-a)= 57.3
+  DEP        (T=183.0 K, log10(tau)=1.84): Ea_app/kBT=139.5 | Arrh[8-45s]= 53.2 (rms=0.014), [8-80s]= 59.5, Hec10(1-e^-a)= 51.5
+  2,3-Epoxy  (T=188.0 K, log10(tau)~2.5): Ea_app/kBT=155.3 | Arrh[8-45s]= 43.4 (rms=0.004), [8-80s]= 44.8, Hec10(1-e^-a)= 48.0
+  5-PPE      (T=242.0 K, log10(tau)=3.06): Ea_app/kBT=133.4 | Arrh[8-45s]= 32.0 (rms=0.016), [8-80s]= 33.6, Hec10(1-e^-a)= 39.4
+  TPP        (T=200.0 K, log10(tau)~2.5): Ea_app/kBT=190.2 | Arrh[8-45s]= 45.9 (rms=0.019), [8-80s]= 47.9, Hec10(1-e^-a)= 53.5
+  Glycerol   (T=176.1 K, log10(tau)=6.40): beta_eff=0.3934, Ea_app/kBT=181.1 | Arrh(sqrt t->0)= 44.1 (x=0.243, rms=0.035)
+
+Part 5B: Published SPA / TNM fast T-jump datasets (calibrated with NatPhys 2008 VFT & MYEGA)
+
+Liquid                       T(K) lgTau   Ea^(P)/kBT    gam*ag*T   Ea^(V)/kBT   Eq22    EaV@100s   gat_req    lg(t0^V)
+Glycerol (Henot24, Tg)      188.5  2.00  10.9- 32.8  0.045-0.072  10.2- 31.4    35.3  10.2- 31.4 -0.69/-0.07 -11.6/ -2.4
+Glycerol (Roed19, 176K)     176.1  6.40  44.1- 44.1  0.042-0.068  41.3- 42.3    45.4  31.2- 32.2 -0.03/-0.03 -12.0/-11.5
+5-PPE (Hec10, 242K)         242.0  3.06  32.0- 39.4  0.200-0.333  24.0- 32.8    37.7  21.6- 30.4 -0.15/+0.04 -11.2/ -7.4
+DBP (Hec10, 176K)           176.0  2.65  53.2- 57.3  0.078-0.129  47.1- 53.1    36.8  45.6- 51.7 +0.45/+0.56 -20.4/-17.8
+DEP (Hec10, 183K)           183.0  1.84  51.5- 59.5  0.082-0.160  44.4- 55.0    34.9  44.7- 55.4 +0.47/+0.70 -22.0/-17.4
+TEAC (Rykner26, Tg)         199.0  1.98  51.1- 51.1  0.100-0.250  40.9- 46.5    35.3  40.9- 46.5 +0.45/+0.45 -18.2/-15.8
+KDE (HN24, Tg)              314.5  2.00  67.0- 69.2  0.212-0.354  49.5- 57.1    35.3  49.5- 57.1 +0.90/+0.96 -22.8/-19.5
+OTP (HN24, Tg)              244.1  2.00  69.6- 78.2  0.155-0.208  57.6- 67.7    35.3  57.6- 67.7 +0.97/+1.22 -27.4/-23.0
+OTP (HN24, Ta=248.2K)       248.2  0.55  46.1- 50.1  0.158-0.211  38.1- 43.3    32.0  41.4- 46.6 +0.44/+0.57 -18.2/-16.0
+PDE (HN24, Tg)              294.1  2.00  99.7-102.8  0.386-0.386  71.9- 74.1    35.3  71.9- 74.1 +1.82/+1.91 -30.2/-29.2
+VEC (Riechers22, Avramov)   164.6  4.51  66.5- 66.5  0.100-0.250  53.2- 60.5    41.1  47.4- 54.7 +0.62/+0.62 -21.7/-18.6
+VEC (Riechers22, VFT)       164.6  4.76  80.3- 80.3  0.100-0.250  64.3- 73.0    41.7  57.9- 66.7 +0.93/+0.93 -26.9/-23.1
+
+Eq. (22) allowed band at tau=100 s for tau_g in [10 s, 1000 s]: [33.00, 37.60] (central 35.30)
+  => implied log10(t0^(V)/s) band: [-14.33, -12.33] (central -13.33)
+Observed laboratory spread at tau=100 s (excluding Henot24 large bar): 5-PPE=26.0 to PDE=73.0 (factor 2.81x!)
+
+==============================================================================
+ALL ASSERTIONS PASSED: PC-004965 NEGATIVE RESULT RIGOROUSLY VERIFIED.
+==============================================================================

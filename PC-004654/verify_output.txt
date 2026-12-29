@@ -1,0 +1,96 @@
+==============================================================================
+PC-004654 OFFLINE VERIFICATION SUITE (Pure Python + NumPy + SciPy)
+==============================================================================
+
+==============================================================================
+SUITE 1: Exact Analytical Theorem 1 -- Kinetic-Potential Split & Current Modes
+==============================================================================
+  [1a] <|R_kin|^2> / (N k^2 v_th^4) = 2.00241 (exact: 2.00000)
+       |<R_kin* R_pot>| (norm)      = 0.00249 (exact: 0)
+       |<R_kin* rho_q rho_k-q>|     = 0.00249 (exact: 0)
+  [1b] Sherman-Morrison current-current projection (N=64, M modes):
+       M=  16: exact (1/N) v^T G^-1 v = 0.67368 (-> 2.00000) | naive diag = 1.02 (diverges!)
+       M= 128: exact (1/N) v^T G^-1 v = 1.60502 (-> 2.00000) | naive diag = 8.13 (diverges!)
+       M=1024: exact (1/N) v^T G^-1 v = 1.94031 (-> 2.00000) | naive diag = 65.02 (diverges!)
+       M=8192: exact (1/N) v^T G^-1 v = 1.99234 (-> 2.00000) | naive diag = 520.13 (diverges!)
+  [PASS] Suite 1 verified!
+
+==============================================================================
+SUITE 2: Exact Analytical Theorem 2 -- Volterra, Plateau, Resonance & Interference
+==============================================================================
+  [2a] Ideal gas (Omega=2.5):
+       M^N(0)/Omega^2 = 2.000000 (exact: 2.000000), max|F_rec - F_ig| = 1.08e-03
+       int W^N dt = +4.17e-04 | int M_un dt = 3.13329 vs int M_ex dt = 3.13355 (exact: 3.13329)
+       Re M_hat_L(i*Omega) = -1.50e-17 (exact: 0)
+       Undamped resonance tail (t>=6): max|F_un|=0.50043 (exact: 0.50000), RMSE vs 0.5*cos(Omega*t) = 1.04e-03
+  [2b-BD] Supercooled two-step Brownian (f=0.75, tau_a/tau_s=1000):
+          GLE recovery max err = 1.96e-03
+          Zero-th moment: int K_un/int K_ex = 0.99549 (exact: 1.00000)
+          First-moment shift: dtau_M = 14.9097 (exact tau_F - 1/Gamma = 14.9209)
+          Plateau suppression (t=0.22): K_un/K_ex = 0.2581 (exact (1-f)exp(...)=0.2584, 1-f=0.2500)
+          Unprojected plateau height:  F_un(0.60) = 0.4213 (exact f/(1+f) = 0.4286)
+          Late-time crossover (t=13.87 > t_*=9.24): K_un/K_ex = 1.97 (> 1!)
+  [2b-MD] Supercooled two-step Newtonian (f=0.75, Omega=2.00, tau_a=40.0):
+          Volterra inversion rel err = 1.73e-03, GLE max err = 1.86e-03
+          Zero-th moment: int M_un/int M_ex = 0.99961 (exact: 1.00000)
+          First-moment shift: dtau_M = 30.8744 (exact tau_F = 30.9880)
+          Plateau suppression (t=2.00): M_un/M_ex = 0.2900 (exact (1-f)exp(...)=0.2905, 1-f=0.2500)
+          Supercooled Newtonian resonance amplitude at Omega: 0.4856 (exact: 0.5000)
+  [2c] 2x2 unequal-mobility binary matrix Volterra:
+       max|F_rec - F| = 6.40e-05 | matrix 0th-moment rel diff = 6.51e-04
+  [2d] Wiener-Khinchin destructive-interference identity at omega=Omega:
+       S_NN(Omega)=0.00e+00, S_pp(Omega)=0.070813, S_kk(Omega)=0.070813, -Re S_kp(Omega)=0.070813
+  [PASS] Suite 2 verified!
+
+==============================================================================
+SUITE 4: Live Matched-Structure MD vs BD Across 4 Models (Ultra-Fragile -> Strong)
+==============================================================================
+  Using 8 parallel CPU worker(s) (pure Python/NumPy/SciPy, no numba).
+
+  [GCM ] T=1.00e-03 (T_MD=1.01e-03), N=216, k=6.82 (elapsed 8.1s)
+    Matched structure : dE/std(PE)=0.0053, RMSE(g_MD-g_BD)=0.0435, max|dS|=0.1958
+    t=0 Sum Rule (00) : MD=32.52 (pot=30.41, kin=1.99, f_kin=6.1%) | BD=31.64 (2+BD=33.64)
+    t=0 Static/Cancel : off2_or=52.97, mct_c2=35.06 | R_stat=off/pot=1.74x | C0_BD=11.5x | c'/(-bu')=0.98
+    MD Recoil/Current : min(Mun)=-20.59, min(2Mkp)=-1.94, Moff(t_rec)=-3.20 | int(kk)=+1.633, int(2kp)=-1.841
+    Fact & c3 (struct): mct_d/gmct=0.9926 | unbiased c3 shift = -7.0%
+
+  [WCA ] T=1.00e+00 (T_MD=1.02e+00), N=128, k=7.02 (elapsed 6.4s)
+    Matched structure : dE/std(PE)=0.0036, RMSE(g_MD-g_BD)=0.0323, max|dS|=0.0009
+    t=0 Sum Rule (00) : MD=8.75 (pot=6.70, kin=2.07, f_kin=23.6%) | BD=6.57 (2+BD=8.57)
+    t=0 Static/Cancel : off2_or=15.80, mct_c2=8.94 | R_stat=off/pot=2.36x | C0_BD=6.8x | c'/(-bu')=1.69
+    MD Recoil/Current : min(Mun)=-2.53, min(2Mkp)=-2.18, Moff(t_rec)=-2.57 | int(kk)=+0.117, int(2kp)=-0.209
+    Fact & c3 (struct): mct_d/gmct=0.9850 | unbiased c3 shift = -1.5%
+    Live WCA GLE tail : std(F_un^MD)=0.508 (undamped!) vs std(F_pp^MD)=0.024 (damped!), std(F_un^BD)=0.049
+
+  [KALJ] T=1.20e+00 (T_MD=1.23e+00), N=180, k=7.67 (elapsed 5.8s)
+    Matched structure : dE/std(PE)=0.0062, RMSE(g_MD-g_BD)=0.0754, max|dS|=0.1085
+    t=0 Sum Rule (00) : MD=12.09 (pot=10.05, kin=2.04, f_kin=16.9%) | BD=9.84 (2+BD=11.84)
+    t=0 Static/Cancel : off2_or=31.87, mct_c2=16.31 | R_stat=off/pot=3.17x | C0_BD=5.8x
+    MD Recoil/Current : min(Mun)=-4.21, min(2Mkp)=-2.18, Moff(t_rec)=-8.42 | int(kk)=+0.086, int(2kp)=-0.148
+    Fact & c3 (struct): mct_d/gmct=0.9960 | unbiased c3 shift = -15.0%
+
+  [NTW ] T=7.00e-01 (T_MD=7.18e-01), N=162, k=5.03 (elapsed 6.1s)
+    Matched structure : dE/std(PE)=0.0034, RMSE(g_MD-g_BD)=0.0818, max|dS|=0.0063, Z12=3.13
+    t=0 Sum Rule (00) : MD=43.09 (pot=40.94, kin=2.11, f_kin=4.9%) | BD=42.64 (2+BD=44.64)
+    t=0 Static/Cancel : off2_or=307.99, mct_c2=53.58 | R_stat=off/pot=7.52x | C0_BD=47.5x
+    MD Recoil/Current : min(Mun)=-11.41, min(2Mkp)=-2.11, Moff(t_rec)=-84.97 | int(kk)=+0.103, int(2kp)=-0.175
+    Fact & c3 (struct): mct_d/gmct=1.0003 | unbiased c3 shift = -8.0%
+
+==============================================================================
+SUITE 3: Exact Analytical Theorem 3 -- Real-Space c^(2)'(r) Equivalence
+==============================================================================
+  Real-space c2'(r) mode vs explicit 3D q-space pair-density sum on 12 WCA configs:
+    q_max = 12: cosine similarity = 0.8895
+    q_max = 32: cosine similarity = 0.9760, amplitude ratio = 0.8799
+  [PASS] Suite 3 verified!
+
+==============================================================================
+CROSS-MODEL & CROSS-DYNAMICS ASSERTIONS
+==============================================================================
+  Fragility hierarchy of R_stat = M_off(0)/M_pot(0):
+    GCM (ultra-fragile): 1.74x  <  WCA: 2.36x  <  KALJ (fragile): 3.17x  <  NTW (strong): 7.52x
+  [PASS] All cross-model & cross-dynamics assertions verified!
+
+==============================================================================
+ALL VERIFICATION SUITES PASSED SUCCESSFULLY in 30.8s!
+==============================================================================

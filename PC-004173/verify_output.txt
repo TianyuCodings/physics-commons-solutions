@@ -1,0 +1,69 @@
+================================================================================
+SUITE 1 (PILLAR A): FIRST-PRINCIPLES QCD HEAVY-QUARK O(1/m_Q^2) OPE (N=2, N=3)
+================================================================================
+  [Heat-Kernel Exact Z[i]] Kin 1: I_3*pi^2 = -1/16 + (1/16)i (max_int=322560)
+  [Heat-Kernel Exact Z[i]] Kin 2: I_3*pi^2 = -71/960 + (-59/960)i (max_int=245760)
+  [Heat-Kernel Exact Z[i]] Kin 3: I_3*pi^2 = 25/192 + (-97/960)i (max_int=475520)
+  EXACT RATIONAL PROOF (N=3): c1*pi^2 = -1/120, c2*pi^2 = 1/320 (0+0i residual on all 3 kinematics!)
+  EXACT Ward Identity: 0+0i | EXACT C-parity (f^123): 0+0i
+  EXACT N=2 C-parity (d^146): 0+0i | Wick signs: Q1_M/Q1_E=-1.0, Q2_M/Q2_E=-1.0
+  [4D Feynman Check] N=1 vanish: |I_1|=2.97e-17 | N=2 HK-vs-FD err=5.75e-16 | N=3 HK-vs-FD err=2.37e-16, Ward=1.05e-16
+  Suite 1 PASSED in 21.9 s.
+
+================================================================================
+SUITE 2 (PILLAR B): EXACT NNLO & N^3LO 4F->5F MATCHING BASELINE & MHOU FLOOR
+================================================================================
+  2512.13508 A_{Qq}^{PS,s,(3)} exact moments (dabcdabc=40/3):
+    N=1: gam_hat=-1.00e-07, a3=-8.42e-08 (exact zero net bottom)
+    N=2: gam_hat=+14.695485339, a3=+7.415937014 (analytic continuation; zero-crossing mu_b*=1.6564*m_b)
+    N=3: gam_hat=+6.327160494 (1025/162), a3=+2.821614469 (zero-crossing mu_b*=1.5620*m_b)
+
+  Charge-even <x>_{b_pert^+} matching-scale MHOU (m_b^OS = 4.78 GeV, mu_b = 0.5 / 1 / 2 * m_b):
+    NLO  (O(a_s))  : at m_b=+0.0000e+00 | at 10 GeV=0.00799 | at M_Z=0.02409 / 0.02291 / 0.02162 (MHOU +/-1.29e-03)
+    NNLO (O(a_s^2)): at m_b=+8.3494e-04 | at 10 GeV=0.00885 | at M_Z=0.02351 / 0.02372 / 0.02328 (MHOU +/-4.39e-04)
+    N3LO (O(a_s^3)): at m_b=+1.6146e-03 | at 10 GeV=0.00955 | at M_Z=0.02434 / 0.02427 / 0.02387 (MHOU +/-4.01e-04)
+  N3LO OS vs MSbar: OS <x>(m_b)=+1.6146e-03 -> M_Z=0.02427 | MSbar <x>(m_bar)=+7.8489e-05 -> M_Z=0.02439 (diff=-1.24e-04)
+  Total N3LO perturbative floor at M_Z: +/-4.26e-04 (MHOU 2.37e-04, m_b 1.20e-04, sch 1.24e-04, a_s 2.97e-04, PDF 8.60e-05)
+    -> Equivalent threshold floor <x>_{B+}^floor(m_b) = 6.00e-04 (eta_2 = 0.7101)
+
+  Charge-odd N3LO perturbative asymmetry b_pert^- (exact 2512.13508 + 3-loop MVV):
+    N=2 (<x>_{b-}): at m_b=+1.2841e-05 -> 10 GeV=-1.2468e-06 -> M_Z=-1.4040e-05 (MHOU [-1.547e-05, +6.511e-06], Catani=-2.3608e-05)
+    N=3 (<x^2>_{b-}): at m_b=+1.2398e-06 -> 10 GeV=-2.7066e-07 -> M_Z=-1.4111e-06 (MHOU [-1.497e-06, +3.830e-07], Catani=-2.1983e-06)
+  Suite 2 PASSED in 0.2 s.
+
+================================================================================
+SUITE 3 (PILLAR C): PROTON DATA BOUNDS ON B_+, B_- & PILLAR A OPE PREDICTIONS
+================================================================================
+  1. HERA zero-IB NLO FFNS MSbar (m_b=4.183): chi2_quad/27 = 41.63 (matches 1804.01019 Table 3!)
+  2. CMS 8 TeV pert LO bg->Zb = 2.907 pb vs Gauld et al. NNLO+FONLL 3.490 pb (K_eff=1.201)
+
+  3. Profile-Likelihood & Fluctuation-Protected CL_s 95% CL Upper Bounds on <x>_{B+}(mu_b = 4.78 GeV):
+    BHPS        (K_IB=1.00): A_hat=-0.882%+/-0.590% | Dchi2=3.84: 0.573% | CL_s 95%: 0.717% | Exp: 1.157%
+    BHPS        (K_IB=1.21): A_hat=-0.692%+/-0.490% | Dchi2=3.84: 0.491% | CL_s 95%: 0.609%
+    MesonCloud  (K_IB=1.00): A_hat=-0.344%+/-0.454% | Dchi2=3.84: 0.609% | CL_s 95%: 0.692% | Exp: 0.889%
+    MesonCloud  (K_IB=1.21): A_hat=-0.277%+/-0.375% | Dchi2=3.84: 0.508% | CL_s 95%: 0.575%
+    SeaLike     (K_IB=1.00): A_hat=+0.013%+/-0.007% | Dchi2=3.84: 0.027% | CL_s 95%: 0.025% | Exp: 0.014%
+    SeaLike     (K_IB=1.21): A_hat=+0.013%+/-0.007% | Dchi2=3.84: 0.027% | CL_s 95%: 0.025%
+  4. Exact 63-subset KKT 6-basis [cor+mu]: Dchi2<=3.841 -> 0.636% | Dchi2<=2.706 -> 0.495% | Asimov exp -> 1.303%
+     Pointwise x*B_+^max(m_b): x=0.001:3.46e-03, x=0.01:4.93e-03, x=0.05:5.82e-03, x=0.1:8.32e-03, x=0.2:1.67e-02, x=0.4:1.86e-02, x=0.65:1.74e-02
+  4. Exact 63-subset KKT 6-basis [quad+mu]: Dchi2<=3.841 -> 0.704% | Dchi2<=2.706 -> 0.550% | Asimov exp -> 1.336%
+
+  5a. Direct HERA NC xF_3^{gamma Z} (10 pts, 100-rep NNPDF4.0 PDF cov, ZERO positivity; chi2_0=22.87):
+      BHPS-dipole : <x>_{B-}(m_b) = +0.0087+/-0.0202 (95%: [-0.0310, +0.0483]) | <x^2>_{B-}: +0.0057+/-0.0132
+      MC-dipole   : <x>_{B-}(m_b) = -0.0080+/-0.0106 (95%: [-0.0287, +0.0128]) | <x^2>_{B-}: -0.0073+/-0.0098
+  5b. Weak 5FNS Cross-Section Positivity Bound (|b_pert^-(x,Q)+B_-(x,Q)| <= b_pert^+(x,Q), exact Bathtub):
+      Q= 10.00 GeV: |<x>_{b-}(Q)| <= 0.00840 (at m_b: 0.00923) | |<x^2>_{b-}(Q)| <= 0.00043 (at m_b: 0.00050)
+      Q= 91.19 GeV: |<x>_{b-}(Q)| <= 0.02294 (at m_b: 0.03079) | |<x^2>_{b-}(Q)| <= 0.00088 (at m_b: 0.00139)
+  5c. Strong 4FNS Intrinsic Positivity Bound (Exact Bathtub Rearrangement Theorem on |B_-| <= B_+):
+      BHPS       : x_*=0.2681, rho_1=0.4014, rho_2=0.6768 | |<x>_{B-}| <= 0.00288, |<x^2>_{B-}| <= 0.00173
+      MesonCloud : x_*=0.4517, rho_1=0.2573, rho_2=0.4706 | |<x>_{B-}| <= 0.00178, |<x^2>_{B-}| <= 0.00163
+      SeaLike    : x_*=0.0001, rho_1=0.9949, rho_2=1.0000 | |<x>_{B-}| <= 0.00025, |<x^2>_{B-}| <= 0.00002
+
+  6. First-Principles QCD 1/m_Q^2 OPE Predictions (anchored to NNPDF4.0 IC [2208.08372, 2311.00743]):
+     <x>_{B+}^OPE(m_b)   = 4.67e-04 (range [1.35e-04, 1.17e-03])
+     <x^2>_{B-}^OPE(m_b) = 1.47e-05 (up to 6.49e-05; >10x larger than N3LO pert +1.24e-6 at m_b!)
+  Suite 3 PASSED in 5.4 s.
+
+================================================================================
+ALL VERIFICATION SUITES (PILLARS A, B, C) PASSED WITH EXIT CODE 0 in 27.5 s!
+================================================================================

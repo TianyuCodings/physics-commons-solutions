@@ -1,0 +1,84 @@
+==========================================================================
+PC-004015 STANDALONE VERIFICATION (PURE STDLIB + NUMPY + SCIPY)
+==========================================================================
+[CHECK 1] Jeans+VSP Quadrature Convergence (56x36 vs 140x100): sig_LOS=0.00059, vs1=0.00001, vs2=0.00117
+
+[CHECK 2] Live pure-NumPy/SciPy GravSphere MCMC on 8 real MW classical dSphs:
+  Carina     (Rh= 243 pc): live lgbar=-12.517, live lgobs=-10.939+/-0.070 vs Julio+25=-11.024 (diff=+0.084 dex)
+  Draco      (Rh= 189 pc): live lgbar=-12.437, live lgobs=-10.489+/-0.049 vs Julio+25=-10.550 (diff=+0.060 dex)
+  Fornax     (Rh= 674 pc): live lgbar=-11.346, live lgobs=-10.721+/-0.042 vs Julio+25=-10.873 (diff=+0.152 dex)
+  LeoI       (Rh= 290 pc): live lgbar=-11.477, live lgobs=-10.721+/-0.074 vs Julio+25=-10.689 (diff=-0.032 dex)
+  LeoII      (Rh= 181 pc): live lgbar=-11.980, live lgobs=-10.616+/-0.067 vs Julio+25=-10.638 (diff=+0.022 dex)
+  Sculptor   (Rh= 248 pc): live lgbar=-11.713, live lgobs=-10.599+/-0.047 vs Julio+25=-10.725 (diff=+0.126 dex)
+  Sextans    (Rh= 331 pc): live lgbar=-12.700, live lgobs=-10.890+/-0.083 vs Julio+25=-10.970 (diff=+0.080 dex)
+  UrsaMinor  (Rh= 298 pc): live lgbar=-12.805, live lgobs=-10.684+/-0.069 vs Julio+25=-10.786 (diff=+0.103 dex)
+  Live 8-dSph benchmark vs arXiv:2510.06905: mean=+0.074 dex, RMS=0.092 dex
+
+[CHECK 3] Exact z_peak + Errani+20 Tidal Track vs 3D FIRE-2 Satellites (n=11):
+  r=1.0 kpc: med log10(M_pred/M_true) = -0.011 +/- 0.044 dex
+  r=2.0 kpc: med log10(M_pred/M_true) = -0.019 +/- 0.050 dex
+
+[CHECK 4] Track 1 Direct FIRE-2 Hydro (7 MW hosts, 323 total MCMC runs; N_sat=107, N_wk=80 [HiRes=61], N_fld=112 [EDGE-mass=39], N_iso30=2):
+  GravSphere recovery Rhalf : bias=-0.015 dex, RMS=0.080 dex, med_CI68=0.066 dex, 68%cov=62.5%
+  GravSphere recovery prof  : bias=+0.018 dex, RMS=0.119 dex, 68%cov=52.8%
+  3-LOS triaxiality (32x3) : r50 med=0.059 (mean=0.064), prof med=0.056 dex
+  Isolated res30 m10q_res30: M*=5.07e+06, r50=0.901 kpc, lgbar_true(Rh)=-12.25, lgobs_true=-10.73, lgobs_GS=-10.58
+  Isolated res30 m10v_res30: M*=3.11e+05, r50=0.388 kpc, lgbar_true(Rh)=-11.99, lgobs_true=-10.82, lgobs_GS=-10.75
+  Physical Spearman correlations with Delta log g_obs (N=79):
+    M*/Mpk      : r = -0.827 (p = 5.96e-21)
+    r50         : r = -0.683 (p = 4.05e-12)
+    gammaDM     : r = -0.542 (p = 2.43e-07)
+    Mpeak       : r = -0.507 (p = 1.88e-06)
+    t90         : r = -0.507 (p = 1.88e-06)
+    Vmax/Vpk    : r = +0.363 (p = 1.02e-03)
+    Mbound/Mpk  : r = +0.147 (p = 1.97e-01)
+  Joint OLS R^2 = 0.832 (residual std = 0.143 vs total std = 0.348 dex)
+
+[CHECK 5] Radial-Profile RAR Scatter Comparison (sig68_tot in dex):
+   lgbar |  Obs12   Obs8 MW8_GS EDGE_m EDGE_t | T1_HiR  T1_Wk T1_FldE |  T2_R0  T2_R1  T2_R2  T2_R3  T2_R4 T2_R4L
+  -14.00 |  0.195  0.090    nan  0.181  0.105 |  0.320  0.326   0.163 |    nan    nan    nan    nan    nan    nan
+  -13.75 |  0.153  0.084  0.069  0.150  0.088 |  0.264  0.262   0.142 |    nan  0.078    nan    nan    nan    nan
+  -13.50 |  0.117  0.063  0.203  0.154  0.074 |  0.271  0.290   0.147 |    nan  0.064  0.118  0.162  0.147  0.159
+  -13.25 |  0.190  0.202  0.186  0.110  0.056 |  0.195  0.239   0.161 |  0.043  0.064  0.125  0.209  0.226  0.202
+  -13.00 |  0.197  0.198  0.221  0.091  0.039 |  0.185  0.207   0.162 |  0.061  0.066  0.131  0.197  0.193  0.196
+  -12.75 |  0.220  0.219  0.182  0.080  0.020 |  0.230  0.267   0.300 |  0.053  0.067  0.161  0.176  0.178  0.177
+  -12.50 |  0.244  0.263  0.219  0.081  0.028 |  0.317  0.324   0.247 |  0.051  0.080  0.174  0.186  0.193  0.189
+  -12.25 |  0.104  0.054  0.039  0.089  0.053 |  0.238  0.252   0.165 |  0.056  0.095  0.174  0.194  0.211  0.194
+  -12.00 |  0.123  0.112  0.245  0.074  0.069 |  0.089  0.209     nan |  0.047  0.088  0.198  0.228  0.257  0.236
+  -11.75 |  0.156  0.122  0.132  0.082  0.085 |  0.139  0.223     nan |  0.054  0.068  0.167  0.172  0.207  0.219
+  -11.50 |  0.167  0.172  0.092  0.051  0.090 |    nan  0.205     nan |  0.046  0.122  0.150  0.149  0.180  0.175
+
+[CHECK 5B] Regime-Averaged Variance Decomposition (GS_tot, 3D, outer, kin_quad, hook_quad, med, dVar):
+  Low  [-14.00..-13.50]: Obs12=0.155, Obs8=0.079, MW8_GS=0.136, EDGE_m=0.161 (excess dVar=-0.0021 dex^2)
+    R1_BroadMpeak         : GS=0.071 (3D=0.144, out=0.059, kin=0.000, hook=0.039) | med=-10.923 | dVar=    nan
+    R2_plus_c200_Quench   : GS=0.118 (3D=0.242, out=0.143, kin=0.000, hook=0.000) | med=-10.697 | dVar=+0.0088
+    R3_plus_Tides_Cuspy   : GS=0.162 (3D=0.244, out=0.159, kin=0.000, hook=0.031) | med=-10.811 | dVar=+0.0125
+    R4_Full_HybridCores   : GS=0.147 (3D=0.241, out=0.146, kin=0.000, hook=0.015) | med=-10.865 | dVar=-0.0047
+    R4L_Full_Lazar20Cores : GS=0.159 (3D=0.244, out=0.156, kin=0.000, hook=0.026) | med=-10.808 | dVar=-0.0011
+  Mid  [-13.25..-12.50]: Obs12=0.213, Obs8=0.221, MW8_GS=0.202, EDGE_m=0.090 (excess dVar=+0.0370 dex^2)
+    R0_EDGE6              : GS=0.052 (3D=0.024, out=0.052, kin=0.046, hook=0.000) | med=-10.716 | dVar=    nan
+    R1_BroadMpeak         : GS=0.069 (3D=0.081, out=0.050, kin=0.000, hook=0.048) | med=-10.751 | dVar=+0.0021
+    R2_plus_c200_Quench   : GS=0.148 (3D=0.159, out=0.129, kin=0.000, hook=0.072) | med=-10.565 | dVar=+0.0171
+    R3_plus_Tides_Cuspy   : GS=0.192 (3D=0.274, out=0.178, kin=0.000, hook=0.073) | med=-10.819 | dVar=+0.0150
+    R4_Full_HybridCores   : GS=0.198 (3D=0.229, out=0.177, kin=0.000, hook=0.089) | med=-10.851 | dVar=+0.0022
+    R4L_Full_Lazar20Cores : GS=0.191 (3D=0.239, out=0.178, kin=0.000, hook=0.070) | med=-10.823 | dVar=-0.0004
+  High [-12.00..-11.50]: Obs12=0.149, Obs8=0.135, MW8_GS=0.157, EDGE_m=0.069 (excess dVar=+0.0173 dex^2)
+    R0_EDGE6              : GS=0.049 (3D=0.022, out=0.047, kin=0.043, hook=0.012) | med=-10.561 | dVar=    nan
+    R1_BroadMpeak         : GS=0.093 (3D=0.047, out=0.052, kin=0.080, hook=0.077) | med=-10.523 | dVar=+0.0062
+    R2_plus_c200_Quench   : GS=0.172 (3D=0.196, out=0.155, kin=0.000, hook=0.073) | med=-10.346 | dVar=+0.0210
+    R3_plus_Tides_Cuspy   : GS=0.183 (3D=0.212, out=0.167, kin=0.000, hook=0.074) | med=-10.582 | dVar=+0.0039
+    R4_Full_HybridCores   : GS=0.215 (3D=0.181, out=0.197, kin=0.116, hook=0.085) | med=-10.659 | dVar=+0.0126
+    R4L_Full_Lazar20Cores : GS=0.210 (3D=0.162, out=0.184, kin=0.134, hook=0.101) | med=-10.656 | dVar=+0.0108
+
+[CHECK 6] 1500x Milky Way Sample-Variance Hypothesis Tests (N=8 draws vs Obs8 targets):
+  Obs8 targets: Mid sig68=0.221, med=-10.878 | High sig68=0.135, med=-10.843
+  T2_R0_EDGE6        | Mid sig=0.047 [0.040,0.054] (p2=0.000), med=-10.711 (p2=0.000) | Hi sig=0.046 [0.039,0.054] (p2=0.000), med=-10.562 (p2=0.000)
+  T2_R1_BroadMpeak   | Mid sig=0.072 [0.060,0.086] (p2=0.000), med=-10.746 (p2=0.000) | Hi sig=0.088 [0.068,0.113] (p2=0.162), med=-10.528 (p2=0.000)
+  T2_R2_c200+Quench  | Mid sig=0.129 [0.096,0.171] (p2=0.095), med=-10.554 (p2=0.000) | Hi sig=0.124 [0.088,0.164] (p2=0.754), med=-10.341 (p2=0.000)
+  T2_R3_Tides_Cuspy  | Mid sig=0.154 [0.114,0.191] (p2=0.095), med=-10.814 (p2=0.487) | Hi sig=0.135 [0.094,0.195] (p2=0.998), med=-10.592 (p2=0.037)
+  T2_R4_Full_Hybrid  | Mid sig=0.158 [0.121,0.205] (p2=0.206), med=-10.857 (p2=0.811) | Hi sig=0.150 [0.110,0.203] (p2=0.761), med=-10.676 (p2=0.208)
+  T2_R4L_Full_Laz20  | Mid sig=0.155 [0.118,0.195] (p2=0.113), med=-10.819 (p2=0.526) | Hi sig=0.141 [0.106,0.195] (p2=0.912), med=-10.649 (p2=0.107)
+  T1_FIRE2_HiRes     | Mid sig=0.191 [0.145,0.248] (p2=0.581), med=-10.955 (p2=0.494) | Hi sig=0.098 [0.082,0.131] (p2=0.242), med=-11.087 (p2=0.000)
+  T1_FIRE2_AllWk     | Mid sig=0.221 [0.160,0.303] (p2=1.000), med=-10.972 (p2=0.392) | Hi sig=0.104 [0.083,0.147] (p2=0.451), med=-11.087 (p2=0.086)
+
+ALL CHECKS PASSED SUCCESSFULLY in 23.8s!

@@ -1,0 +1,218 @@
+====================================================================================
+PC-4207 (PC-004207) COMPLETE VERIFICATION SUITE
+====================================================================================
+
+[SECTION 0] PUBLISHED BENCHMARK VERIFICATIONS
+------------------------------------------------------------------------------------
+Benchmark A: Lang et al. (2024, 2406.05765) Eq. 10 (Table 5 mean 1 AU 20/80 slab)
+  E=   1.0 MeV: Eq.10=0.4653 AU  ref=0.4650 AU  rel_err=0.0609%
+  E=  10.0 MeV: Eq.10=0.6654 AU  ref=0.6650 AU  rel_err=0.0577%
+  E= 100.0 MeV: Eq.10=0.9582 AU  ref=0.9580 AU  rel_err=0.0196%
+  E=1000.0 MeV: Eq.10=1.4592 AU  ref=1.4590 AU  rel_err=0.0122%
+
+Benchmark B: Exact 3D GS95 QLT (Chandran 2000; Lang+24 Table 5, |mu|>0.05)
+  E=   0.01 MeV (R=   4.3 MV): lam_GS95= 1.552e+16 AU | lam_slab20=0.228 AU | shortfall= 6.81e+16x
+  E=   0.10 MeV (R=  13.7 MV): lam_GS95= 7.383e+07 AU | lam_slab20=0.326 AU | shortfall= 2.27e+08x
+  E=   1.00 MeV (R=  43.3 MV): lam_GS95= 3.754e+04 AU | lam_slab20=0.465 AU | shortfall= 8.07e+04x
+  E=  10.00 MeV (R= 137.4 MV): lam_GS95= 2.977e+03 AU | lam_slab20=0.665 AU | shortfall= 4.47e+03x
+  E= 100.00 MeV (R= 444.6 MV): lam_GS95= 6.086e+02 AU | lam_slab20=0.958 AU | shortfall= 6.35e+02x
+  E=1000.00 MeV (R=1696.0 MV): lam_GS95= 1.163e+02 AU | lam_slab20=1.459 AU | shortfall= 7.97e+01x
+  E=5000.00 MeV (R=5863.7 MV): lam_GS95= 3.039e+01 AU | lam_slab20=2.237 AU | shortfall= 1.36e+01x
+
+Benchmark C: Bell et al. (2025, 2504.06140) Eq. 21 single-mirror VFP
+  M=2: D_m(VFP)=0.37458, D_m(Bell+25 Eq.21)=0.37340, rel_diff=+0.317%, j_cons=4.28e-16
+  M=4: D_m(VFP)=0.16345, D_m(Bell+25 Eq.21)=0.16321, rel_diff=+0.146%, j_cons=2.00e-16
+  M=8: D_m(VFP)=0.08559, D_m(Bell+25 Eq.21)=0.08552, rel_diff=+0.075%, j_cons=2.12e-15
+
+Benchmark D: Hou+25 (2508.03443) TTD peak & exact Vlasov vs low-beta & YL08 Eq. 398
+  Hou+25 peak TTD angle: mp/me=20 -> 58.01 deg; mp/me=1836 -> 85.79 deg
+  Vlasov / Hou+25 ratio: beta=0.1,25deg=0.9923 (low-beta match); beta=1.0,45deg=0.1218 (8.2x kinetic correction!)
+  Undamped fast-mode D_G(mu=0.5, 10MeV): exact Bessel=1.3666e-04 s^-1 vs small-W YL08=2.8831e-04 s^-1 (ratio=0.474)
+
+Diagnostic 0E: MHD Inertial-Range Validity Window (10 keV - 5 GeV at 1.0 AU & 0.075 AU)
+  --- Wind 1.00 AU (Lang+24 Table 5): d_i=93.4 km, L=2810 Mm, v_A=56.1 km/s, L/d_i=3.0e+04 ---
+    E=   0.01MeV (R=   4.3MV): r_g/d_i=    24.7, r_g/L=8.20e-04, mu_IR in [0.081, 1.000], w/Om(0.5)=0.081 [FULL-IR]
+    E=   0.10MeV (R=  13.7MV): r_g/d_i=    78.1, r_g/L=2.59e-03, mu_IR in [0.026, 1.000], w/Om(0.5)=0.026 [FULL-IR]
+    E=   1.00MeV (R=  43.3MV): r_g/d_i=   246.9, r_g/L=8.20e-03, mu_IR in [0.008, 1.000], w/Om(0.5)=0.008 [FULL-IR]
+    E=  10.00MeV (R= 137.4MV): r_g/d_i=   782.7, r_g/L=2.60e-02, mu_IR in [0.003, 1.000], w/Om(0.5)=0.003 [FULL-IR]
+    E= 100.00MeV (R= 444.6MV): r_g/d_i=  2533.6, r_g/L=8.42e-02, mu_IR in [0.001, 1.000], w/Om(0.5)=0.001 [FULL-IR]
+    E=1000.00MeV (R=1696.0MV): r_g/d_i=  9665.5, r_g/L=3.21e-01, mu_IR in [0.000, 1.000], w/Om(0.5)=0.000 [FULL-IR]
+    E=5000.00MeV (R=5863.7MV): r_g/d_i= 33416.2, r_g/L=1.11e+00, mu_IR in [0.000, 0.901], w/Om(0.5)=0.000 [PARTIAL-INJ]
+  --- PSP  0.075 AU (inner heliosphere): d_i=7.0 km, L=594 Mm, v_A=530.1 km/s, L/d_i=8.5e+04 ---
+    E=   0.01MeV (R=   4.3MV): r_g/d_i=     2.6, r_g/L=3.08e-05, mu_IR in [0.766, 1.000], w/Om(0.5)=0.766 [PARTIAL-KIN]
+    E=   0.10MeV (R=  13.7MV): r_g/d_i=     8.3, r_g/L=9.73e-05, mu_IR in [0.242, 1.000], w/Om(0.5)=0.242 [PARTIAL-KIN]
+    E=   1.00MeV (R=  43.3MV): r_g/d_i=    26.1, r_g/L=3.08e-04, mu_IR in [0.077, 1.000], w/Om(0.5)=0.077 [FULL-IR]
+    E=  10.00MeV (R= 137.4MV): r_g/d_i=    82.8, r_g/L=9.76e-04, mu_IR in [0.024, 1.000], w/Om(0.5)=0.024 [FULL-IR]
+    E= 100.00MeV (R= 444.6MV): r_g/d_i=   268.0, r_g/L=3.16e-03, mu_IR in [0.007, 1.000], w/Om(0.5)=0.008 [FULL-IR]
+    E=1000.00MeV (R=1696.0MV): r_g/d_i=  1022.3, r_g/L=1.20e-02, mu_IR in [0.002, 1.000], w/Om(0.5)=0.004 [FULL-IR]
+    E=5000.00MeV (R=5863.7MV): r_g/d_i=  3534.4, r_g/L=4.17e-02, mu_IR in [0.001, 1.000], w/Om(0.5)=0.004 [FULL-IR]
+
+[SECTION 1] PILLAR 1: EXACT VARIATIONAL BOUNDS, MIRROR FLOOR & SLAB INFLATION
+------------------------------------------------------------------------------------
+Theorem 1A (M=3, Slab q=5/3): D_BA=0.032678, D_harm=0.556731, D_loc=0.642857, harm/BA=17.0367x
+  nu0=  0.01: nu*D_eff=0.040668 (ratio/BA= 1.244x), Dp/D=0.0616, ferr=5.1e-14, eerr=5.6e-13
+  nu0=  0.05: nu*D_eff=0.053908 (ratio/BA= 1.650x), Dp/D=0.1212, ferr=2.0e-15, eerr=1.6e-14
+  nu0=  0.20: nu*D_eff=0.085019 (ratio/BA= 2.602x), Dp/D=0.2141, ferr=5.3e-15, eerr=6.5e-16
+  nu0=  1.00: nu*D_eff=0.216515 (ratio/BA= 6.626x), Dp/D=0.3585, ferr=1.9e-14, eerr=1.8e-15
+  nu0=  5.00: nu*D_eff=0.498605 (ratio/BA=15.258x), Dp/D=0.0995, ferr=5.5e-14, eerr=9.9e-15
+  nu0= 20.00: nu*D_eff=0.552377 (ratio/BA=16.903x), Dp/D=0.0075, ferr=3.2e-13, eerr=2.9e-14
+  nu0=100.00: nu*D_eff=0.556399 (ratio/BA=17.026x), Dp/D=0.0003, ferr=8.5e-12, eerr=1.1e-12
+  Separatrix boundary-layer exponent d(ln(nu*D - D_BA))/d(ln nu) [M=3 iso, nu=0.02..0.05]: 0.5429 (sublinear ~0.5+log corr, vs naive 1.0)
+  Pillar 1 VFP grid convergence (64x128 -> 128x256, M=3, q=5/3, nu0=1): D=0.216515 -> 0.216287 (rel_diff=0.1056%)
+
+Theorem 1B (Exact Mirror-Bottleneck Floor D_ceil = vL / (2*<B^-1>*TV(B)) for p >= 1):
+  Phase transition across p at M=3 sinusoid (exact D_ceil = sqrt(3)/8 = 0.216506, nu0=200):
+    p=0.667: D_VFP=0.002786  (rel vs D_ceil: -98.713%, ferr=3.4e-11)
+    p=0.900: D_VFP=0.010296  (rel vs D_ceil: -95.244%, ferr=1.1e-11)
+    p=1.000: D_VFP=0.216506  (rel vs D_ceil: +0.000%, ferr=2.1e-12)
+    p=1.500: D_VFP=0.216506  (rel vs D_ceil: +0.000%, ferr=1.5e-12)
+    p=2.000: D_VFP=0.216507  (rel vs D_ceil: +0.000%, ferr=1.3e-12)
+    p=3.500: D_VFP=0.216605  (rel vs D_ceil: +0.045%, ferr=1.1e-12)
+    p=5.500: D_VFP=0.219893  (rel vs D_ceil: +1.564%, ferr=7.7e-13)
+  Geometry-independence check (p=3.5, nu0=200, 4 distinct B(s) profiles):
+    Sinusoid M=3      : D_ceil_exact=0.216506, D_VFP=0.216644, rel_diff=+0.063%, lam_floor/L=0.6495
+    Gaussian peak M=5 : D_ceil_exact=0.083898, D_VFP=0.083671, rel_diff=-0.270%, lam_floor/L=0.2517
+    Asym double-peak  : D_ceil_exact=0.158577, D_VFP=0.158825, rel_diff=+0.157%, lam_floor/L=0.4757
+    Multi-mode SW     : D_ceil_exact=0.107797, D_VFP=0.108062, rel_diff=+0.247%, lam_floor/L=0.3234
+
+Theorem 1C (Finite-collisionality slab fraction inflation f_slab^VFP / f_slab^BA, q=5/3):
+  M=2 (max=10.48x, floor/L=1.061): lam/L=0.05->10.47x  lam/L=0.20->10.32x  lam/L=0.50-> 9.39x  lam/L=1.00-> 5.48x  lam/L=5.00-> 1.62x  lam/L=20.00-> 1.23x
+  M=3 (max=17.04x, floor/L=0.650): lam/L=0.05->16.99x  lam/L=0.20->16.27x  lam/L=0.50->11.33x  lam/L=1.00-> 3.22x  lam/L=5.00-> 1.46x  lam/L=20.00-> 1.17x
+  M=5 (max=27.84x, floor/L=0.419): lam/L=0.05->27.63x  lam/L=0.20->24.48x  lam/L=0.50-> 5.52x  lam/L=1.00-> 2.40x  lam/L=5.00-> 1.35x  lam/L=20.00-> 1.12x
+  M=8 (max=40.69x, floor/L=0.303): lam/L=0.05->40.09x  lam/L=0.20->29.89x  lam/L=0.50-> 3.46x  lam/L=1.00-> 2.03x  lam/L=5.00-> 1.28x  lam/L=20.00-> 1.08x
+
+  Physical PSP (r=0.13 AU, L_mir=0.03 AU, M=4) vs 1 AU (L_mir=0.02 AU, M=3) slab inflation:
+    PSP 0.13 AU: 0.1MeV(lam/L=0.19)->21.09x | 1MeV(lam/L=0.31)->18.02x | 10MeV(lam/L=0.51)->7.74x | 100MeV(lam/L=0.88)->3.00x
+    Wind 1.0 AU: 0.1MeV(lam/L=16.28)->1.21x | 1MeV(lam/L=23.26)->1.16x | 10MeV(lam/L=33.27)->1.12x | 100MeV(lam/L=47.91)->1.09x
+
+[SECTION 2] PILLAR 2: TTD-DAMPED QUASI-SLAB FAST MODES (10 keV - 5 GeV)
+------------------------------------------------------------------------------------
+2A. Lang+24 Table 5 mean 1 AU (B0=6.27nT, n=5.95, M_A=0.636, L=2.81e6km, f_fast=0.125):
+  --- Vlasov + Galtier(C=1.1) + FLW ---
+    beta=0.10: 0.01M:0.0614 0.1M:0.0941 1M:0.152 10M:0.256 100M:0.459 1000M:0.979 5000M:2.46 [AU] | dln(lam)/dln(P)[1-100MeV]=+0.48
+    beta=0.20: 0.01M:0.0762 0.1M:0.11 1M:0.169 10M:0.276 100M:0.484 1000M:1.01 5000M:2.52 [AU] | dln(lam)/dln(P)[1-100MeV]=+0.45
+    beta=0.35: 0.01M:0.166 0.1M:0.183 1M:0.232 10M:0.336 100M:0.545 1000M:1.09 5000M:2.63 [AU] | dln(lam)/dln(P)[1-100MeV]=+0.37
+    beta=0.50: 0.01M:0.423 0.1M:0.412 1M:0.419 10M:0.49 100M:0.683 1000M:1.23 5000M:2.83 [AU] | dln(lam)/dln(P)[1-100MeV]=+0.21
+    beta=1.00: 0.01M:1.17 0.1M:1.4 1M:1.65 10M:1.65 100M:1.73 1000M:2.22 5000M:4.11 [AU] | dln(lam)/dln(P)[1-100MeV]=+0.02
+    beta=2.00: 0.01M:2.38 0.1M:2.77 1M:3.99 10M:4.87 100M:4.84 1000M:5.12 5000M:7.74 [AU] | dln(lam)/dln(P)[1-100MeV]=+0.08
+  --- Vlasov + Isotropic YL08 + FLW ---
+    beta=0.10: 0.01M:0.114 0.1M:0.151 1M:0.215 10M:0.33 100M:0.549 1000M:1.1 5000M:2.68 [AU] | dln(lam)/dln(P)[1-100MeV]=+0.40
+    beta=0.20: 0.01M:0.183 0.1M:0.211 1M:0.276 10M:0.396 100M:0.628 1000M:1.21 5000M:2.87 [AU] | dln(lam)/dln(P)[1-100MeV]=+0.35
+    beta=0.35: 0.01M:1.17 0.1M:0.879 1M:0.714 10M:0.713 100M:0.896 1000M:1.49 5000M:3.26 [AU] | dln(lam)/dln(P)[1-100MeV]=+0.10
+    beta=0.50: 0.01M:3.36 0.1M:3.32 1M:2.68 10M:1.85 100M:1.67 1000M:2.12 5000M:4.03 [AU] | dln(lam)/dln(P)[1-100MeV]=-0.20
+    beta=1.00: 0.01M:7.89 0.1M:7.65 1M:23.3 10M:16.9 100M:9.06 1000M:7.05 5000M:9.44 [AU] | dln(lam)/dln(P)[1-100MeV]=-0.41
+    beta=2.00: 0.01M:16.5 0.1M:13.5 1M:36.2 10M:124 100M:67.4 1000M:30.5 5000M:28.9 [AU] | dln(lam)/dln(P)[1-100MeV]=+0.27
+
+2B. Sensitivity to f_fast (0.05, 0.125, 0.25) and k_max*d_i (0.3, 0.5, 1.0) at 10 MeV:
+  beta=0.15: f_fast[5%,12.5%,25%]=[0.910, 0.266, 0.116] AU | kmax*di[0.3,0.5,1.0]=[0.266, 0.266, 0.266] AU
+  beta=0.50: f_fast[5%,12.5%,25%]=[3.847, 0.490, 0.158] AU | kmax*di[0.3,0.5,1.0]=[0.490, 0.490, 0.490] AU
+  beta=1.00: f_fast[5%,12.5%,25%]=[24.576, 1.652, 0.341] AU | kmax*di[0.3,0.5,1.0]=[1.652, 1.652, 1.651] AU
+
+2C. Cluster 6 pristine solar-wind intervals (Zhao+25, 2510.25636 Table 1; L=1.5e6 km):
+  C1 2004-01-27 (beta=0.18, dB/B=0.13, fC=0.302): f_fast=fC -> [2.66, 4.49, 6.58] AU | f_fast=0.5fC -> [10.57, 15.82, 21.47] AU
+  C2 2003-12-31 (beta=0.34, dB/B=0.19, fC=0.233): f_fast=fC -> [5.14, 5.12, 5.46] AU | f_fast=0.5fC -> [23.18, 33.13, 29.55] AU
+  C3 2005-01-12 (beta=0.48, dB/B=0.23, fC=0.223): f_fast=fC -> [5.59, 7.25, 6.45] AU | f_fast=0.5fC -> [24.27, 51.98, 49.99] AU
+  C4 2006-03-19 (beta=0.31, dB/B=0.08, fC=0.246): f_fast=fC -> [159.72, 225.95, 238.88] AU | f_fast=0.5fC -> [815.16, 1143.75, 1523.96] AU
+  C5 2003-02-18 (beta=0.33, dB/B=0.28, fC=0.240): f_fast=fC -> [0.70, 0.80, 1.07] AU | f_fast=0.5fC -> [3.82, 3.66, 3.96] AU
+  C6 2004-02-29 (beta=0.54, dB/B=0.34, fC=0.265): f_fast=fC -> [0.83, 0.85, 1.00] AU | f_fast=0.5fC -> [4.46, 5.12, 4.67] AU
+
+2D. PSP radial profile (0.075-1.0 AU, f_fast=0.125) & Ulysses (2.14 AU, beta=1.6):
+  r=0.075 AU (B= 790.4 nT, beta=0.08): 0.1MeV=0.0063AU (Chen24=0.0030) | 10MeV=0.0125AU (Chen24=0.0080)
+  r=0.130 AU (B= 264.5 nT, beta=0.12): 0.1MeV=0.0119AU (Chen24=0.0057) | 10MeV=0.0249AU (Chen24=0.0152)
+  r=0.250 AU (B=  73.1 nT, beta=0.20): 0.1MeV=0.0274AU (Chen24=0.0123) | 10MeV=0.0576AU (Chen24=0.0326)
+  r=0.500 AU (B=  19.8 nT, beta=0.40): 0.1MeV=0.1410AU (Chen24=0.0276) | 10MeV=0.1865AU (Chen24=0.0733)
+  r=1.000 AU (B=   6.3 nT, beta=0.80): 0.1MeV=0.9441AU (Chen24=0.0622) | 10MeV=1.0105AU (Chen24=0.1649)
+  Ulysses 2.14 AU (Wicks+12, beta=1.6): Galtier+FLW=[4.41, 4.51, 4.84] AU | YL08+FLW=[63.6, 45.2, 24.7] AU
+
+2E. Coupling TTD-damped fast modes into Pillar 1 finite-collisionality VFP mirroring (M=3, L_mir=0.02 AU):
+  10 MeV, beta=0.20: fast-only=0.276 AU -> fast+VFP(M=3)=0.092 AU (suppression=3.01x, ferr=5.6e-16)
+  10 MeV, beta=0.50: fast-only=0.490 AU -> fast+VFP(M=3)=0.160 AU (suppression=3.06x, ferr=6.4e-16)
+  10 MeV, beta=1.00: fast-only=1.652 AU -> fast+VFP(M=3)=0.605 AU (suppression=2.73x, ferr=1.5e-15)
+
+[SECTION 3] PILLAR 3: CURVATURE PDF TRANSFORMATION (MHD vs PIC) & ALL KERNELS
+------------------------------------------------------------------------------------
+  s_kappa=2.000: alpha_MHD=1.6667 (delta_R=+0.556) | alpha_PIC=1.5714 (delta_R=+0.619) | shift=0.0952
+  s_kappa=2.500: alpha_MHD=2.0000 (delta_R=+0.333) | alpha_PIC=1.8571 (delta_R=+0.429) | shift=0.1429
+  s_kappa=3.250: alpha_MHD=2.5000 (delta_R=+0.000) | alpha_PIC=2.2857 (delta_R=+0.143) | shift=0.2143
+  s_kappa=3.625: alpha_MHD=2.7500 (delta_R=-0.167) | alpha_PIC=2.5000 (delta_R=+0.000) | shift=0.2500
+  s_kappa=4.000: alpha_MHD=3.0000 (delta_R=-0.333) | alpha_PIC=2.7143 (delta_R=-0.143) | shift=0.2857
+
+  Calibrated 1 AU solar-wind curvature envelopes (Lemoine Boris cal=4.17, YL20 M_A^1.67, L_c=1.10e6 km):
+  --- MHD strong (s=2.5, gB=0.50, M_A=0.64) ---
+    E=   0.1MeV: step= 0.0148 | b1.0= 0.0297 | b0.5= 0.0148 | Levy(b1.0)=0.00626 AU [b1/step=2.000 vs ana=2.000]
+    E=   1.0MeV: step= 0.0218 | b1.0= 0.0435 | b0.5= 0.0218 | Levy(b1.0)= 0.0092 AU [b1/step=2.000 vs ana=2.000]
+    E=  10.0MeV: step=  0.032 | b1.0=  0.064 | b0.5= 0.0321 | Levy(b1.0)= 0.0135 AU [b1/step=2.000 vs ana=2.000]
+    E= 100.0MeV: step= 0.0474 | b1.0= 0.0949 | b0.5= 0.0483 | Levy(b1.0)= 0.0201 AU [b1/step=2.004 vs ana=2.000]
+    E=1000.0MeV: step= 0.0752 | b1.0=  0.153 | b0.5= 0.0849 | Levy(b1.0)= 0.0323 AU [b1/step=2.036 vs ana=2.000]
+  --- PIC strong (s=2.5, gB=0.75, M_A=0.64) ---
+    E=   0.1MeV: step=0.00795 | b1.0= 0.0152 | b0.5=0.00839 | Levy(b1.0)=0.00321 AU [b1/step=1.911 vs ana=1.911]
+    E=   1.0MeV: step=  0.013 | b1.0= 0.0249 | b0.5= 0.0137 | Levy(b1.0)=0.00526 AU [b1/step=1.911 vs ana=1.911]
+    E=  10.0MeV: step= 0.0214 | b1.0= 0.0408 | b0.5= 0.0226 | Levy(b1.0)=0.00863 AU [b1/step=1.912 vs ana=1.911]
+    E= 100.0MeV: step= 0.0354 | b1.0= 0.0677 | b0.5=  0.038 | Levy(b1.0)= 0.0143 AU [b1/step=1.914 vs ana=1.911]
+    E=1000.0MeV: step= 0.0638 | b1.0=  0.123 | b0.5= 0.0741 | Levy(b1.0)= 0.0261 AU [b1/step=1.933 vs ana=1.911]
+  --- MHD flat   (s=3.25, gB=0.50, M_A=0.64) ---
+    E=   0.1MeV: step=  0.132 | b1.0=   0.28 | b0.5=  0.099 | Levy(b1.0)= 0.0591 AU [b1/step=2.128 vs ana=2.128]
+    E=   1.0MeV: step=  0.132 | b1.0=   0.28 | b0.5=  0.099 | Levy(b1.0)= 0.0591 AU [b1/step=2.128 vs ana=2.128]
+    E=  10.0MeV: step=  0.132 | b1.0=   0.28 | b0.5= 0.0993 | Levy(b1.0)= 0.0592 AU [b1/step=2.128 vs ana=2.128]
+    E= 100.0MeV: step=  0.132 | b1.0=  0.281 | b0.5=  0.103 | Levy(b1.0)= 0.0594 AU [b1/step=2.136 vs ana=2.128]
+    E=1000.0MeV: step=  0.133 | b1.0=  0.297 | b0.5=  0.127 | Levy(b1.0)= 0.0627 AU [b1/step=2.227 vs ana=2.128]
+  --- PIC flat   (s=3.625,gB=0.75, M_A=0.64) ---
+    E=   0.1MeV: step=  0.132 | b1.0=   0.28 | b0.5=  0.099 | Levy(b1.0)= 0.0591 AU [b1/step=2.128 vs ana=2.128]
+    E=   1.0MeV: step=  0.132 | b1.0=   0.28 | b0.5=  0.099 | Levy(b1.0)= 0.0591 AU [b1/step=2.128 vs ana=2.128]
+    E=  10.0MeV: step=  0.132 | b1.0=   0.28 | b0.5= 0.0993 | Levy(b1.0)= 0.0592 AU [b1/step=2.128 vs ana=2.128]
+    E= 100.0MeV: step=  0.132 | b1.0=  0.281 | b0.5=  0.103 | Levy(b1.0)= 0.0594 AU [b1/step=2.136 vs ana=2.128]
+    E=1000.0MeV: step=  0.133 | b1.0=  0.297 | b0.5=  0.127 | Levy(b1.0)= 0.0627 AU [b1/step=2.227 vs ana=2.128]
+  --- Quiet steep(s=3.5, gB=0.50, M_A=0.30) ---
+    E=   0.1MeV: step=    2.2 | b1.0=   4.65 | b0.5=   1.46 | Levy(b1.0)=  0.982 AU [b1/step=2.110 vs ana=2.110]
+    E=   1.0MeV: step=   1.94 | b1.0=   4.09 | b0.5=   1.29 | Levy(b1.0)=  0.864 AU [b1/step=2.110 vs ana=2.110]
+    E=  10.0MeV: step=   1.71 | b1.0=    3.6 | b0.5=   1.13 | Levy(b1.0)=   0.76 AU [b1/step=2.110 vs ana=2.110]
+    E= 100.0MeV: step=    1.5 | b1.0=   3.16 | b0.5=  0.996 | Levy(b1.0)=  0.667 AU [b1/step=2.110 vs ana=2.110]
+    E=1000.0MeV: step=   1.29 | b1.0=   2.73 | b0.5=   0.87 | Levy(b1.0)=  0.576 AU [b1/step=2.113 vs ana=2.110]
+  --- Truncated  (s=2.5, gB=0.50, x_max=0.8) ---
+    E=   0.1MeV: step=    inf | b1.0=  0.355 | b0.5= 0.0509 | Levy(b1.0)=  0.075 AU [b1/step=nan vs ana=2.000]
+    E=   1.0MeV: step=    inf | b1.0=  0.511 | b0.5= 0.0732 | Levy(b1.0)=  0.108 AU [b1/step=nan vs ana=2.000]
+    E=  10.0MeV: step=    inf | b1.0=  0.719 | b0.5=  0.104 | Levy(b1.0)=  0.152 AU [b1/step=nan vs ana=2.000]
+    E= 100.0MeV: step=    inf | b1.0=  0.982 | b0.5=  0.147 | Levy(b1.0)=  0.207 AU [b1/step=nan vs ana=2.000]
+    E=1000.0MeV: step=    inf | b1.0=   1.45 | b0.5=  0.252 | Levy(b1.0)=  0.307 AU [b1/step=nan vs ana=2.000]
+
+[SECTION 4] PILLAR 4: 1D PARKER-SPIRAL FTE RADIAL INVERSION (0.05 -> 1.0 AU)
+------------------------------------------------------------------------------------
+4A. Fixed 16-hr spacecraft window across E = 2, 20, 100 MeV:
+  --- E = 2 MeV (t_max = 16 hr) ---
+  Const 0.30 AU (control)       | I-only: 0.307AU(1.02x) ta=0.48h te=1.15h rms=0.001 | I+A: 0.307AU(1.02x) ta=0.48h te=1.15h
+  Chen+24 r^1.17 (lam1=0.30)    | I-only: 0.307AU(1.02x) ta=1.53h te=3.27h rms=0.013 | I+A: 0.357AU(1.19x) ta=1.64h te=4.37h
+  Chen+24 r^1.17 (lam1=0.60)    | I-only: 1.389AU(2.31x) ta=1.80h te=6.00h rms=0.007 | I+A: 0.759AU(1.26x) ta=1.37h te=2.98h
+  Subash+25 r^1.40 (lam1=0.60)  | I-only: 1.879AU(3.13x) ta=2.39h te=8.09h rms=0.010 | I+A: 0.883AU(1.47x) ta=1.74h te=4.00h
+  Inner 0.03(r<0.4)+Quiet 2.0   | I-only: 2.542AU(1.27x) ta=2.32h te=4.50h rms=0.026 | I+A: 1.879AU(0.94x) ta=2.15h te=3.58h
+  Inner 0.03(r<0.5)+Quiet 1.0   | I-only: 2.186AU(2.19x) ta=3.40h te=13.25h rms=0.021 | I+A: 1.027AU(1.03x) ta=2.59h te=7.06h
+  --- E = 20 MeV (t_max = 16 hr) ---
+  Const 0.30 AU (control)       | I-only: 0.307AU(1.02x) ta=0.50h te=1.07h rms=0.001 | I+A: 0.307AU(1.02x) ta=0.50h te=1.07h
+  Chen+24 r^1.17 (lam1=0.30)    | I-only: 0.883AU(2.94x) ta=2.01h te=2.86h rms=0.014 | I+A: 0.482AU(1.61x) ta=1.76h te=1.51h
+  Chen+24 r^1.17 (lam1=0.60)    | I-only: 1.616AU(2.69x) ta=1.43h te=2.14h rms=0.021 | I+A: 1.389AU(2.31x) ta=1.38h te=1.77h
+  Subash+25 r^1.40 (lam1=0.60)  | I-only: 2.186AU(3.64x) ta=1.72h te=2.60h rms=0.025 | I+A: 1.616AU(2.69x) ta=1.64h te=1.85h
+  Inner 0.03(r<0.4)+Quiet 2.0   | I-only: 2.186AU(1.09x) ta=1.56h te=1.61h rms=0.019 | I+A: 1.879AU(0.94x) ta=1.60h te=1.30h
+  Inner 0.03(r<0.5)+Quiet 1.0   | I-only: 1.027AU(1.03x) ta=1.89h te=1.97h rms=0.015 | I+A: 1.027AU(1.03x) ta=1.89h te=1.96h
+  --- E = 100 MeV (t_max = 16 hr) ---
+  Const 0.30 AU (control)       | I-only: 0.307AU(1.02x) ta=0.50h te=1.05h rms=0.002 | I+A: 0.307AU(1.02x) ta=0.50h te=1.05h
+  Chen+24 r^1.17 (lam1=0.30)    | I-only: 0.759AU(2.53x) ta=1.59h te=1.44h rms=0.017 | I+A: 0.652AU(2.17x) ta=1.60h te=1.12h
+  Chen+24 r^1.17 (lam1=0.60)    | I-only: 1.389AU(2.31x) ta=1.20h te=1.10h rms=0.020 | I+A: 1.389AU(2.31x) ta=1.16h te=1.12h
+  Subash+25 r^1.40 (lam1=0.60)  | I-only: 1.616AU(2.69x) ta=1.43h te=1.07h rms=0.026 | I+A: 1.616AU(2.69x) ta=1.39h te=1.09h
+  Inner 0.03(r<0.4)+Quiet 2.0   | I-only: 2.186AU(1.09x) ta=1.13h te=1.25h rms=0.027 | I+A: 1.879AU(0.94x) ta=1.27h te=0.87h
+  Inner 0.03(r<0.5)+Quiet 1.0   | I-only: 1.027AU(1.03x) ta=1.49h te=1.22h rms=0.009 | I+A: 1.027AU(1.03x) ta=1.49h te=1.21h
+
+4B. Velocity-scaled transit window check (v*t_max = const, Chen+24 r^1.17 lam1=0.30 AU):
+  Const 0.30 AU (control)       | I-only: 0.307AU(1.02x) ta=0.44h te=1.26h rms=0.002 | I+A: 0.307AU(1.02x) ta=0.44h te=1.26h
+  Chen+24 r^1.17 (lam1=0.30)    | I-only: 0.759AU(2.53x) ta=2.63h te=9.02h rms=0.016 | I+A: 0.561AU(1.87x) ta=2.24h te=6.11h
+  [Scaled summary E=  2MeV, t_max=49.9h]: I-only=2.53x, I+A=1.87x
+  [Scaled summary E= 20MeV, t_max=16.0h]: I-only=2.94x, I+A=1.61x
+  Const 0.30 AU (control)       | I-only: 0.307AU(1.02x) ta=0.51h te=1.03h rms=0.000 | I+A: 0.307AU(1.02x) ta=0.51h te=1.03h
+  Chen+24 r^1.17 (lam1=0.30)    | I-only: 0.883AU(2.94x) ta=1.70h te=1.50h rms=0.013 | I+A: 0.482AU(1.61x) ta=1.48h te=0.96h
+  [Scaled summary E=100MeV, t_max= 7.6h]: I-only=2.94x, I+A=1.61x
+
+4C. Pillar 4 FTE grid convergence check (E=20 MeV, Chen+24 r^1.17 lam1=0.30 AU):
+  Chen+24 r^1.17 (lam1=0.30)    | I-only: 0.883AU(2.94x) ta=2.43h te=2.78h rms=0.013 | I+A: 0.482AU(1.61x) ta=2.08h te=1.55h
+  FTE decay-phase RMS (120x24x280 vs 180x36x420) = 0.0382 dex; inverted lam_I = 0.883 vs 0.883 AU (diff=0.00%), lam_IA = 0.482 vs 0.482 AU (diff=0.00%)
+
+====================================================================================
+ALL BENCHMARKS, THEOREMS, CONVERGENCE CHECKS & ASSERTIONS PASSED in 59.9 s!
+====================================================================================

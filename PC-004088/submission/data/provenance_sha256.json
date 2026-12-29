@@ -1,0 +1,74 @@
+{
+  "crossreactivity_enFoldX_features.csv": {
+    "bytes": 35444297,
+    "sha256": "61f63258c896ad85bc36a8f35c84cd48f6958257e5c09c53ff14f5b089ee69b7"
+  },
+  "enFoldX_human_vFebSept_DecoyPerm.pkl": {
+    "bytes": 17832,
+    "sha256": "72d0fe7dd48e2dd84d695d00d27a1fb3a921dab969dd91deecfac5cedd412b8a"
+  },
+  "enFoldX_human_vFebSept_Decoy.pkl": {
+    "bytes": 17832,
+    "sha256": "c25bf50347a5bfbb835f5c8f1da6d47273fff8b238af999e25679f3bddae93e6"
+  },
+  "enfoldx_mel/all_structures_features.csv": {
+    "bytes": 1138224,
+    "sha256": "843d7b2063325e0a95adde9894f41fa019b756e8723aaebf6944816744fe585b"
+  },
+  "enfoldx_mel/enFoldX_predictions.csv": {
+    "bytes": 1615,
+    "sha256": "975ec556b619f619fce14ef0b568a3762d7106e2868eaca8631fbf9936b6f4b4"
+  },
+  "enfoldx_repo/M5K_pae_features.csv": {
+    "bytes": 109726,
+    "sha256": "eda27b3b4f45e5fe9a315616b179e07d123f09054c4437f062333d59454e508a"
+  },
+  "enfoldx_repo/tcr1_pae_examples.csv": {
+    "bytes": 323218,
+    "sha256": "5ca5d3803c5ed44433c15ac15d3752e948fc7a298343e580aca90e16722612eb"
+  },
+  "immrep2025_for_release.tsv": {
+    "bytes": 9671632,
+    "sha256": "d8fe2c70b015e4594e98d527079ea76c6ec4636c2e1f70428704f1fb8d5bfb2a"
+  },
+  "immrep25_scored_leaderboard.csv": {
+    "bytes": 48108,
+    "sha256": "cf956e029b22a5d97ac92cf6c6be30fadeb7eaf1c1c60728999ad45749fb3696"
+  },
+  "immrep23_solutions.csv": {
+    "bytes": 2601402,
+    "sha256": "b68b52d83d613dfdf8b1b711b6142dc99e99d4a25a6fb6c80daee7efd0b77ecb"
+  },
+  "taco_model.json": {
+    "bytes": 25312,
+    "sha256": "bb78ed85207bef9f1c4036b415a4dabf038eb0e9e8c815938c0d2f93b7a9bd1a"
+  },
+  "contacts_PDB.csv": {
+    "bytes": 757746,
+    "sha256": "f0f0b5828e788ebaf45c463838dc455bb48f45c54a55f83ecdfcea5346a46f1d"
+  },
+  "MJ1996_contact_energies.csv": {
+    "bytes": 7247,
+    "sha256": "425c70bb84a82cbccd51cf8658e37e4c8b917d66a254776343d62af6fe3815e1"
+  },
+  "BT1999_contact_energies.csv": {
+    "bytes": 6619,
+    "sha256": "87cfb9d7d855c82c326636dab4b31132053faf1b5734878c782c9c294b4e2c8f"
+  },
+  "TCRen_potential.csv": {
+    "bytes": 8627,
+    "sha256": "1aba9dce3cf67600d1216f3dd533290f33f355c0df9cc282b084d85e8047794b"
+  },
+  "TCRen2_potential.csv": {
+    "bytes": 9190,
+    "sha256": "3c218ed247f6355c7d0f16994a3315320be0fdbea0a385145201508bb0756896"
+  },
+  "vdjdb-airr-2026-11-06.zip": {
+    "bytes": 19173625,
+    "sha256": "70f7f84739c48d2458eaed58ed5b72b424344d9bd5099ab414dfae8c6eb29a8c"
+  },
+  "mutational_scan_datasets.csv": {
+    "bytes": 1040995,
+    "sha256": "a1213fdeba9a5bf624a18527420a9aaf97e52e102f91d857e7a3e03be01d1959"
+  }
+}

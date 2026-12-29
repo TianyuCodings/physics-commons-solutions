@@ -1,0 +1,101 @@
+==============================================================================
+PART 1: QUANTUM BALLISTIC & BCS THERMAL CONDUCTANCE ALONG 2307.13132 NECK
+==============================================================================
+Sommerfeld vs Landauer heat flux check (per fm^2): num=0.0002309, anal=0.0002309, rel_err=9.53e-14
+BCS-BTK suppression factors: Delta/T=1.0 -> 0.9019 (upper 0.9561), Delta/T=1.5 -> 0.7835 (upper 0.8744)
+Embedded 6 TDSLDA trajectories decay constants: tau_n=33.94+-2.61, tau_p=12.52+-0.35 fm/c
+Integrated open channels [-220,+100] fm/c: Weyl=784.3+-151.8, Density-matched WS=536.1+-135.3 fm/c
+  a=A/ 8 (a_red=7.37): Lambda_neck Weyl=0.141+-0.027, WS=0.097+-0.024, WS+BCS(1.0)=0.087, WS+BCS(1.5)=0.076 | Rupt[-100,+100]: Weyl=0.029, WS=0.007
+  a=A/10 (a_red=5.89): Lambda_neck Weyl=0.177+-0.034, WS=0.121+-0.030, WS+BCS(1.0)=0.109, WS+BCS(1.5)=0.095 | Rupt[-100,+100]: Weyl=0.037, WS=0.009
+  a=A/12 (a_red=4.91): Lambda_neck Weyl=0.212+-0.041, WS=0.145+-0.037, WS+BCS(1.0)=0.131, WS+BCS(1.5)=0.113 | Rupt[-100,+100]: Weyl=0.044, WS=0.011
+
+Freeze-out ratio tau_eq(Weyl, a=A/10) / tau_neck along 2307.13132 mean trajectory:
+  t-t_sci=-210 fm/c: R_eff_n=2.00 fm, Nch_Weyl=6.68, Nch_WS=6.02, tau_neck=245.5, tau_eq=  665.3, ratio=  2.71
+  t-t_sci=-180 fm/c: R_eff_n=1.87 fm, Nch_Weyl=5.83, Nch_WS=5.07, tau_neck=195.1, tau_eq=  762.2, ratio=  3.91
+  t-t_sci=-150 fm/c: R_eff_n=1.73 fm, Nch_Weyl=4.90, Nch_WS=3.80, tau_neck=149.8, tau_eq=  906.1, ratio=  6.05
+  t-t_sci=-120 fm/c: R_eff_n=1.55 fm, Nch_Weyl=3.91, Nch_WS=2.56, tau_neck=111.2, tau_eq= 1136.1, ratio= 10.22
+  t-t_sci=-100 fm/c: R_eff_n=1.41 fm, Nch_Weyl=3.21, Nch_WS=1.51, tau_neck= 86.7, tau_eq= 1382.1, ratio= 15.94
+  t-t_sci= -80 fm/c: R_eff_n=1.26 fm, Nch_Weyl=2.49, Nch_WS=0.77, tau_neck= 62.2, tau_eq= 1784.2, ratio= 28.69
+  t-t_sci= -60 fm/c: R_eff_n=1.08 fm, Nch_Weyl=1.74, Nch_WS=0.39, tau_neck= 40.4, tau_eq= 2547.9, ratio= 63.03
+  t-t_sci= -40 fm/c: R_eff_n=0.88 fm, Nch_Weyl=1.08, Nch_WS=0.11, tau_neck= 32.6, tau_eq= 4106.1, ratio=126.01
+  t-t_sci= -20 fm/c: R_eff_n=0.70 fm, Nch_Weyl=0.63, Nch_WS=0.02, tau_neck= 29.0, tau_eq= 7011.0, ratio=241.95
+  t-t_sci=  +0 fm/c: R_eff_n=0.53 fm, Nch_Weyl=0.33, Nch_WS=0.01, tau_neck= 32.8, tau_eq=13662.0, ratio=416.16
+
+Schmidt-Jurado heat-transfer cap (T_avg=0.80, |dT|=0.10 MeV): Weyl=0.166 MeV, WS+BCS=0.103 MeV (vs 10-20 MeV required)
+
+==============================================================================
+PART 2: DETAILED-BALANCE MASTER EQUATION & COUPLED SADDLE-TO-SCISSION FREEZE-OUT
+==============================================================================
+Master-Eq vs Analytical FG relaxation check (136:104, Weyl): ME=16.06%, Anal=16.18% (DB_err=3.8e-16)
+
+Neck-phase Master Equation results (2307.13132 mean neck: Weyl=784.3, WS+BCS=483.5 fm/c):
+  136:104       FG: Weyl rel=16.1%, VarRat=0.344, dTV=0.464 | WS+BCS rel=10.2%, VarRat=0.243, dTV=0.536
+  136:104 Ignatyuk: Weyl rel=14.8%, VarRat=0.319, dTV=0.382 | WS+BCS rel= 9.4%, VarRat=0.223, dTV=0.463
+  136:104       GC: Weyl rel=14.6%, VarRat=0.300, dTV=0.385 | WS+BCS rel= 9.3%, VarRat=0.209, dTV=0.467
+  130:110       FG: Weyl rel=15.7%, VarRat=0.331, dTV=0.332 | WS+BCS rel=10.0%, VarRat=0.240, dTV=0.410
+  130:110 Ignatyuk: Weyl rel=18.6%, VarRat=0.320, dTV=0.324 | WS+BCS rel=11.9%, VarRat=0.229, dTV=0.405
+  130:110       GC: Weyl rel=14.5%, VarRat=0.283, dTV=0.341 | WS+BCS rel= 9.2%, VarRat=0.200, dTV=0.423
+  152:88       FG: Weyl rel=17.1%, VarRat=0.419, dTV=0.650 | WS+BCS rel=10.9%, VarRat=0.293, dTV=0.714
+  152:88 Ignatyuk: Weyl rel=17.0%, VarRat=0.422, dTV=0.662 | WS+BCS rel=10.8%, VarRat=0.294, dTV=0.725
+  152:88       GC: Weyl rel=16.7%, VarRat=0.399, dTV=0.665 | WS+BCS rel=10.6%, VarRat=0.278, dTV=0.728
+
+Schmidt-Jurado constant-T sorting Master Equation (E_int=12 MeV, BCS D/T=1.0):
+  SJ 140:98 (T_L=0.82, T_H=0.68)     : WS+BCS sort= 4.9% (dTV=0.679), Weyl+BCS sort= 7.2% (dTV=0.633)
+  SJ 130:108 (T_L=0.77, T_H=0.83)    : WS+BCS sort= 5.3% (dTV=0.601), Weyl+BCS sort= 7.7% (dTV=0.543)
+  240Pu 136:104 (T_L=0.75, T_H=0.96) : WS+BCS sort= 7.3% (dTV=0.660), Weyl+BCS sort=10.5% (dTV=0.609)
+  240Pu 152:88 (T_L=0.93, T_H=0.61)  : WS+BCS sort= 7.2% (dTV=0.810), Weyl+BCS sort=10.4% (dTV=0.775)
+
+Coupled saddle-to-scission heating + neck contraction freeze-out (Weyl upper bound, A_H=136):
+  2209.02419 240Pu Traj 2  R0=2.5 (Lam=1.46): unif: lag=61.3%, varRat=0.611, R_fr=2.10fm (t=-360) | neck: lag=84.3%, varRat=0.354, R_fr=1.98fm (t=-220)
+  2209.02419 240Pu Traj 2  R0=3.0 (Lam=1.78): unif: lag=58.9%, varRat=0.623, R_fr=2.18fm (t=-345) | neck: lag=76.3%, varRat=0.428, R_fr=2.09fm (t=-285)
+  2209.02419 240Pu Traj 3  R0=2.5 (Lam=1.38): unif: lag=62.9%, varRat=0.546, R_fr=2.09fm (t=-350) | neck: lag=84.6%, varRat=0.277, R_fr=1.98fm (t=-220)
+  2209.02419 240Pu Traj 3  R0=3.0 (Lam=1.68): unif: lag=60.6%, varRat=0.559, R_fr=2.19fm (t=-340) | neck: lag=76.9%, varRat=0.355, R_fr=2.09fm (t=-285)
+  1806.00694 SeaLL1-2asy   R0=2.5 (Lam=2.67): unif: lag=43.0%, varRat=0.674, R_fr=2.05fm (t=-380) | neck: lag=80.4%, varRat=0.223, R_fr=1.90fm (t=-200)
+  1806.00694 SeaLL1-2asy   R0=3.0 (Lam=3.28): unif: lag=40.7%, varRat=0.683, R_fr=2.11fm (t=-370) | neck: lag=70.3%, varRat=0.318, R_fr=1.98fm (t=-220)
+  1806.00694 SeaLL1-1asy   R0=2.5 (Lam=4.39): unif: lag=29.3%, varRat=0.825, R_fr=2.03fm (t=-397) | neck: lag=77.5%, varRat=0.361, R_fr=1.88fm (t=-195)
+  1806.00694 SeaLL1-1asy   R0=3.0 (Lam=5.43): unif: lag=27.7%, varRat=0.829, R_fr=2.06fm (t=-387) | neck: lag=66.2%, varRat=0.453, R_fr=1.94fm (t=-210)
+
+==============================================================================
+PART 3: EQUILIBRIUM AUDIT OF PUBLISHED MICROSCOPIC DATASETS
+==============================================================================
+
+--- 2510.06701 SkM* (N=345 trajectories) ---
+      Bin    N  <TXE>  <EL-EH>  dEdef_Ign  s_res s_eq(Eint)  VarSup(Eint)
+[120,123)   54  72.50    -2.57      -1.96  0.749      6.890         84.6x
+[123,127)   28  71.31   -13.10     -10.81  0.893      6.782         57.6x
+[127,131)   11  59.38    -0.71      +2.95  1.555      5.693         13.4x
+[131,134)   31  51.32    +3.26      +6.23  0.552      4.917         79.4x
+[134,137)   78  45.82    +5.79      +8.42  0.786      4.361         30.8x
+[137,140)   57  47.86   +10.06     +14.18  0.583      4.553         61.1x
+[140,144)   16  50.71   +12.43     +18.38  0.736      4.810         42.7x
+[150,154)   66  56.20   +12.18     +24.82  0.772      5.212         45.6x
+  Median conditional variance suppression: 51.6x (at E_int=TXE-14), 74.6x (at full TXE)
+
+--- 2510.06701 SLy5 (N=245 trajectories) ---
+      Bin    N  <TXE>  <EL-EH>  dEdef_Ign  s_res s_eq(Eint)  VarSup(Eint)
+[127,131)   20  45.97    +2.65      +3.65  0.257      4.401        292.5x
+[131,134)   25  45.30    +3.95      +5.46  0.820      4.327         27.9x
+[134,137)  139  43.19    +6.08      +8.07  0.823      4.095         24.8x
+[137,140)   20  41.25    +7.24      +9.86  0.949      3.885         16.7x
+[140,144)    5  41.91    +6.45     +10.42  2.332      3.937          2.9x
+[144,150)   24  42.10    +6.10     +12.96  0.478      3.913         67.1x
+[150,154)   12  46.53    +4.61     +14.69  0.260      4.306        275.0x
+  Median conditional variance suppression: 27.9x (at E_int=TXE-14), 47.9x (at full TXE)
+
+Wahl charge-polarization sensitivity check (Ignatyuk microcanonical <EL*> at E_int=30 MeV):
+  (130:110): Z_H=50: 15.07(4.67), Z_H=51: 14.67(4.47), Z_H=52: 14.32(4.37)
+  (136:104): Z_H=52: 14.00(4.46), Z_H=53: 13.91(4.46), Z_H=54: 13.72(4.44)
+  (152:88): Z_H=59: 10.44(4.10), Z_H=60: 10.30(4.10), Z_H=61: 10.10(4.11)
+
+--- Bulgac et al. (arXiv:1806.00694 Table I) Heron conditional variance ---
+  SeaLL1-1asy : r(EL,EH)=-0.282, s(EL|TXE)=1.86, s_eq(Eint)=3.76 -> VarSup=4.10x (at TXE: 6.97x)
+  SeaLL1-2asy : r(EL,EH)=+0.551, s(EL|TXE)=1.18, s_eq(Eint)=3.34 -> VarSup=8.01x (at TXE: 14.69x)
+  SkM*-1asy   : r(EL,EH)=-0.032, s(EL|TXE)=1.88, s_eq(Eint)=3.12 -> VarSup=2.77x (at TXE: 5.32x)
+  SkM*-2asy   : r(EL,EH)=-0.541, s(EL|TXE)=2.89, s_eq(Eint)=2.64 -> VarSup=0.83x (at TXE: 1.82x)
+
+--- Chen et al. (arXiv:2610.28044 Fig. 2b) thermal DPNP at (136:104) ---
+  E*  0.0->11.0 MeV: dEL= -9.34, dEH= +6.49, dTXE= -2.85, dEL/dTXE=+327.7% (mass frac AL/A=43.3%)
+  E* 11.0->21.0 MeV: dEL= +4.98, dEH= +6.57, dTXE=+11.55, dEL/dTXE=+43.1% (mass frac AL/A=43.3%)
+  E* 21.0->30.0 MeV: dEL= +7.76, dEH= +7.78, dTXE=+15.54, dEL/dTXE=+49.9% (mass frac AL/A=43.3%)
+
+ALL ASSERTIONS PASSED in 0.58 s.

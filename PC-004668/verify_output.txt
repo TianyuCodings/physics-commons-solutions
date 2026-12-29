@@ -1,0 +1,187 @@
+==============================================================================
+PART (a): BACKGROUND FIELD, FLUCTUATION MASS & DISFORMAL RENORMALIZATION
+==============================================================================
+
+[a.1] Solar-core escape critical Lambda_crit(beta_m = 1) [eV]:
+  n=1: Lambda_crit(beta_m) = 4.8269e-07 * beta_m^(3/5) eV | at Lambda=2.4 meV: beta_m <= 1.448e+06
+  n=2: Lambda_crit(beta_m) = 4.9030e-08 * beta_m^(4/6) eV | at Lambda=2.4 meV: beta_m <= 1.083e+07
+  n=4: Lambda_crit(beta_m) = 3.4450e-09 * beta_m^(6/8) eV | at Lambda=2.4 meV: beta_m <= 6.176e+07
+
+[a.2] Universal Cavity Constants (1D planar verification + 2D cylindrical kappa_n^{cyl}):
+  n=1: kappa_1D=1.570796 (err 3.0e-14) | kappa_cyl=2.075213, u0=0.774405 | m_clamped(0): LHC= 17.43 ueV, LEP-II= 7.73 ueV, LEP-I= 5.25 ueV
+  n=2: kappa_1D=1.732051 (err 1.0e-14) | kappa_cyl=2.265252, u0=0.874424 | m_clamped(0): LHC= 19.02 ueV, LEP-II= 8.43 ueV, LEP-I= 5.73 ueV
+  n=3: kappa_1D=1.829363 (err 6.7e-15) | kappa_cyl=2.378684, u0=0.932991 | m_clamped(0): LHC= 19.97 ueV, LEP-II= 8.86 ueV, LEP-I= 6.02 ueV
+  n=4: kappa_1D=1.894426 (err 1.1e-14) | kappa_cyl=2.454071, u0=0.969466 | m_clamped(0): LHC= 20.61 ueV, LEP-II= 9.14 ueV, LEP-I= 6.21 ueV
+  n=6: kappa_1D=1.975938 (err 1.2e-14) | kappa_cyl=2.548054, u0=1.009451 | m_clamped(0): LHC= 21.40 ueV, LEP-II= 9.49 ueV, LEP-I= 6.45 ueV
+
+[a.3] Multi-Layer Cylindrical BVP Solutions Across ATLAS, CMS & LEP-II (L3):
+
+  --- ATLAS ---
+  Benchmark            | Screen layer    | phi(0) [eV] |  m(0) [eV] |  m_Be [eV] | m_ECAL [eV] | max|phi'| [eV^2]
+  DE n=1, b=1e-2       | Si/TRT tracker  |  2.104e-01 |  4.136e-06 |  3.644e-05 |  6.004e-05 |       1.105e-07
+  DE n=1, b=1          | Si/TRT tracker  |  8.141e-02 |  1.718e-05 |  1.152e-03 |  1.899e-03 |       3.589e-06
+  DE n=1, b=100        | Be beam pipe    |  8.067e-02 |  1.742e-05 |  3.644e-02 |  6.004e-02 |       1.257e-05
+  DE n=1, b=1e4        | Be beam pipe    |  8.065e-02 |  1.743e-05 |  1.152e+00 |  1.899e+00 |       4.014e-05
+  DE n=4, b=1e-2       | Si/TRT tracker  |  2.227e-02 |  1.343e-05 |  1.242e-04 |  1.852e-04 |       7.222e-08
+  DE n=4, b=100        | Be beam pipe    |  1.931e-02 |  2.060e-05 |  3.120e-02 |  4.652e-02 |       1.061e-05
+  X1T n=1, L=1u,b=100  | Be beam pipe    |  1.875e-07 |  1.743e-05 |  6.121e+02 |  1.009e+03 |       7.634e-10
+  SolLim n=1, b=100    | Be beam pipe    |  5.580e-06 |  1.743e-05 |  4.803e+01 |  7.914e+01 |       9.653e-09
+
+  --- CMS ---
+  Benchmark            | Screen layer    | phi(0) [eV] |  m(0) [eV] |  m_Be [eV] | m_ECAL [eV] | max|phi'| [eV^2]
+  DE n=1, b=1e-2       | PbWO4 ECAL      |  5.934e-01 |  8.731e-07 |  3.644e-05 |  1.123e-04 |       1.736e-06
+  DE n=1, b=1          | Si tracker      |  8.142e-02 |  1.718e-05 |  1.152e-03 |  3.552e-03 |       3.712e-06
+  DE n=1, b=100        | Be beam pipe    |  8.067e-02 |  1.742e-05 |  3.644e-02 |  1.123e-01 |       1.257e-05
+  DE n=1, b=1e4        | Be beam pipe    |  8.065e-02 |  1.743e-05 |  1.152e+00 |  3.552e+00 |       4.014e-05
+  DE n=4, b=1e-2       | Si tracker      |  2.407e-02 |  1.064e-05 |  1.242e-04 |  3.057e-04 |       8.750e-08
+  DE n=4, b=100        | Be beam pipe    |  1.931e-02 |  2.060e-05 |  3.120e-02 |  7.679e-02 |       1.061e-05
+  X1T n=1, L=1u,b=100  | Be beam pipe    |  1.875e-07 |  1.743e-05 |  6.121e+02 |  1.887e+03 |       7.634e-10
+  SolLim n=1, b=100    | Be beam pipe    |  5.580e-06 |  1.743e-05 |  4.803e+01 |  1.481e+02 |       9.653e-09
+
+  --- L3 ---
+  Benchmark            | Screen layer    | phi(0) [eV] |  m(0) [eV] |  m_Be [eV] | m_ECAL [eV] | max|phi'| [eV^2]
+  DE n=1, b=1e-2       | BGO ECAL        |  4.161e-01 |  1.487e-06 |  3.644e-05 |  1.002e-04 |       1.640e-06
+  DE n=1, b=1          | TEC/SMD tracker |  1.392e-01 |  7.684e-06 |  1.152e-03 |  3.170e-03 |       3.845e-06
+  DE n=1, b=100        | Be beam pipe    |  1.387e-01 |  7.725e-06 |  3.644e-02 |  1.002e-01 |       1.196e-05
+  DE n=1, b=1e4        | Be beam pipe    |  1.387e-01 |  7.726e-06 |  1.152e+00 |  3.170e+00 |       3.810e-05
+  DE n=4, b=1e-2       | TEC/SMD tracker |  2.742e-02 |  7.198e-06 |  1.242e-04 |  2.791e-04 |       9.724e-08
+  DE n=4, b=100        | Be beam pipe    |  2.533e-02 |  9.135e-06 |  3.120e-02 |  7.010e-02 |       1.061e-05
+  X1T n=1, L=1u,b=100  | Be beam pipe    |  3.224e-07 |  7.726e-06 |  6.121e+02 |  1.684e+03 |       7.250e-10
+  SolLim n=1, b=100    | Be beam pipe    |  9.596e-06 |  7.726e-06 |  4.803e+01 |  1.321e+02 |       9.148e-09
+
+[a.4] Disformal Kinetic Renormalization at M_e = 25 keV (epsilon = +1):
+  LEP UHV pipe  : rho_e^(1/4)= 0.000 keV, P_e^(1/4)=0.000 keV | 2rho_e/M^4=1.211e-20, 2P_e/M^4=2.148e-25, c_s=1.00000, m_phys/m_conf=1.00000
+  LHC UHV pipe  : rho_e^(1/4)= 0.001 keV, P_e^(1/4)=0.000 keV | 2rho_e/M^4=3.632e-19, 2P_e/M^4=6.444e-24, c_s=1.00000, m_phys/m_conf=1.00000
+  Be beam pipe  : rho_e^(1/4)= 6.639 keV, P_e^(1/4)=0.762 keV | 2rho_e/M^4=9.944e-03, 2P_e/M^4=1.723e-06, c_s=0.99506, m_phys/m_conf=0.99506
+  Si tracker    : rho_e^(1/4)= 7.245 keV, P_e^(1/4)=1.262 keV | 2rho_e/M^4=1.410e-02, 2P_e/M^4=1.299e-05, c_s=0.99302, m_phys/m_conf=0.99302
+  L3 BGO ECAL   : rho_e^(1/4)= 9.227 keV, P_e^(1/4)=2.611 keV | 2rho_e/M^4=3.712e-02, 2P_e/M^4=2.379e-04, c_s=0.98183, m_phys/m_conf=0.98194
+  CMS PbWO4     : rho_e^(1/4)= 9.528 keV, P_e^(1/4)=2.696 keV | 2rho_e/M^4=4.220e-02, 2P_e/M^4=2.705e-04, c_s=0.97941, m_phys/m_conf=0.97954
+  L3 U HCAL     : rho_e^(1/4)= 9.799 keV, P_e^(1/4)=3.197 keV | 2rho_e/M^4=4.721e-02, 2P_e/M^4=5.352e-04, c_s=0.97694, m_phys/m_conf=0.97720
+  Pb shielding  : rho_e^(1/4)=10.151 keV, P_e^(1/4)=3.188 keV | 2rho_e/M^4=5.436e-02, 2P_e/M^4=5.286e-04, c_s=0.97362, m_phys/m_conf=0.97388
+  Sun core      : rho_e^(1/4)=22.079 keV, P_e^(1/4)=4.959 keV | 2rho_e/M^4=1.217e+00, 2P_e/M^4=3.095e-03, c_s=0.67062, m_phys/m_conf=0.67166
+    -> Solar core ghost threshold (epsilon = -1, Z_t = 0): M_e = 26.26 keV!
+  Static BVP shift from disformal P_e in L3 (n=1, L=2.4 meV, b=100, M_e=25 keV): |dphi(0)/phi(0)| = 9.558e-11
+
+==============================================================================
+PART (b): SCREENING EFFECTS ON LEP & LHC MISSING-ENERGY COLLIDER LIMITS
+==============================================================================
+
+[b.1] Colliding Beam Bunch Stress-Energy Tensor:
+  LEP-II e+- (100 GeV)  : (T^00)^1/4=1.597 keV, trace rho=3.94e-17 g/cm^3, 2T^00/(25 keV)^4=3.33e-05
+  LHC p (6.5 TeV)       : (T^00)^1/4=2.483 keV, trace rho=1.84e-13 g/cm^3, 2T^00/(25 keV)^4=1.94e-04
+
+[b.2] Model-Independent Solar-Escape Bounds on Detector Mass, Reflection & Decay:
+  Max detector mass (all n>0): Be <= 144.29 eV, Pb <= 357.44 eV (n=1: 187.43 eV) << 2 m_e
+  Max kinematic shift (m(0)/sqrt(s))^2: LEP <= 1.10e-32, LHC <= 4.41e-34
+  Max wall mass-step reflection: LEP <= 6.38e-33, LHC <= 6.38e-37
+  Min phi -> gg decay length (beta_g=1e11, E=20 GeV): L_dec >= 2.88e+28 m
+  In-detector phi e mfp (E=50 GeV, M_e=147 GeV, BGO): l_mfp = 3.19e+24 m
+  1 m Pb trapping scale: M_e <= 0.133 GeV (LEP 50 GeV), 0.316 GeV (LHC 500 GeV)
+  Screening threshold for L_dec(phi->gg)=10 m (beta_g=1e11, E=100 GeV): m_det >= 3.92 GeV (m_core >= 14.24 GeV)
+
+==============================================================================
+PART (c): AMPLITUDES, PARTIAL-WAVE UNITARITY & LEP-II EFT-TRUNCATED RECAST
+==============================================================================
+
+[c.1] 2->2 Cross Sections & Partial-Wave Unitarity Ceilings (verified to < 1e-11):
+  sigma(e+e- -> phi phi) = s^3/(7680 pi M_e^8) * beta * (1 + 6 m_e^2/s) [VERIFIED]
+  sigma(phi e -> phi e)  = s^3/(768 pi M_e^8) * (1-r)^4 (17+17r+11r^2+3r^3) [VERIFIED]
+  Elastic phi e -> phi e (J=1/2): a^{1/2} = 5/(192 pi) s^2/M_e^4 => sqrt(s) <= 2.7868 M_e
+  Dim-8 NDA / spin-2 perturbativity (g_UV <= 4 pi): Lambda_UV <= sqrt(4 pi) M_e = 3.5449 M_e
+  Inelastic e+e- -> phi phi (J=2 eig): |a^2| = 1/(160 sqrt(6) pi) s^2/M_e^4 => sqrt(s) <= 4.9811 M_e
+
+[c.2] Exact e+e- -> gamma phi phi (M_e, M_gamma) Verification:
+  QED Ward identities max |P2 (q.M) P1| = 1.57e-16 (< 1e-13)
+  Exact integer polynomials (F_e, F_g, F_int, F_univ) max rel err = 8.10e-15 (< 1e-12)
+  Boundary limit x -> 1: F_e(1, s2) = 1+cos^2(th), F_g(1, s2) = 1+cos^2(th), F_int(1, s2) = -2(1+cos^2(th)), sum = 0
+
+[c.3] L3 LEP-II Untruncated Bounds & Forensic Cross-Check (hep-ex/0402002 vs hep-ex/0407017):
+  Exact Creminelli-Strumia map of L3 Table 6 (n=6 ADD: M_D95=650 GeV, M_exp=640 GeV):
+    Observed: M > 146.91 GeV (f > 123.53 GeV) | Expected: M > 144.65 GeV (f > 121.63 GeV)
+  Forensic check vs L3 hep-ex/0407017 Table 2 (f=150 GeV, 619.1 pb^-1):
+    High-pT: exact Eq.(1) raw N_S = 9.65 (w/ 80% eff: 7.72) vs L3 Table 2 N_S = 351.4 (ratio = 45.5x!)
+    Low-pT : exact Eq.(1) raw N_S = 4.16 vs L3 Table 2 N_S = 95.3 (raw ratio = 22.9x!)
+  35-cell Table 3 profile Universal (M_e=M_g) : M_obs > 135.71 GeV (f>114.12) | M_exp > 141.58 GeV (f>119.05)
+  35-cell Table 3 profile Pure M_e (M_g=inf)  : M_obs > 135.47 GeV (f>113.92) | M_exp > 141.38 GeV (f>118.89)
+  35-cell Table 3 profile Pure M_g (M_e=inf)  : M_obs >  78.35 GeV (f> 65.88) | M_exp >  79.01 GeV (f> 66.44)
+
+[c.4] EFT-Truncated L3 LEP-II 95% CL Exclusion Windows [M_min, M_max] (GeV):
+  --- Hard CM energy: sqrt(s) < g_* M_e ---
+  Pure M_e   (g_*_min: obs=1.529, exp=1.467):
+    g_* =  1.00: Obs NONE               | Exp NONE
+    g_* =  1.50: Obs NONE               | Exp [137.97, 140.97] GeV
+    g_* =  2.00: Obs [ 94.34, 135.46] GeV | Exp [ 94.34, 140.97] GeV
+    g_* =  2.79: Obs [ 67.76, 135.46] GeV | Exp [ 67.76, 140.97] GeV
+    g_* =  3.54: Obs [ 53.22, 135.46] GeV | Exp [ 53.22, 140.97] GeV
+    g_* =  4.98: Obs [ 38.18, 135.46] GeV | Exp [ 38.18, 140.97] GeV
+    g_* = 12.57: Obs [ 15.11, 135.46] GeV | Exp [ 15.11, 140.97] GeV
+  Universal  (g_*_min: obs=1.528, exp=1.466):
+    g_* =  1.00: Obs NONE               | Exp NONE
+    g_* =  1.50: Obs NONE               | Exp [137.97, 141.48] GeV
+    g_* =  2.00: Obs [ 94.34, 135.46] GeV | Exp [ 94.34, 141.48] GeV
+    g_* =  2.79: Obs [ 67.76, 135.46] GeV | Exp [ 67.76, 141.48] GeV
+    g_* =  3.54: Obs [ 53.22, 135.46] GeV | Exp [ 53.22, 141.48] GeV
+    g_* =  4.98: Obs [ 38.18, 135.46] GeV | Exp [ 38.18, 141.48] GeV
+    g_* = 12.57: Obs [ 15.11, 135.46] GeV | Exp [ 15.11, 141.48] GeV
+  --- All invariants: max(m_{phiphi}, sqrt(|t|), sqrt(|u|)) < g_* M_e (Table 3 x<0.5) ---
+  Pure M_e   (g_*_min: obs=1.419, exp=1.434):
+    g_* =  1.00: Obs NONE               | Exp NONE
+    g_* =  1.50: Obs [108.38, 134.96] GeV | Exp [110.89, 140.97] GeV
+    g_* =  2.00: Obs [ 69.27, 135.46] GeV | Exp [ 68.77, 140.97] GeV
+    g_* =  2.79: Obs [ 48.21, 135.46] GeV | Exp [ 48.21, 140.97] GeV
+    g_* =  3.54: Obs [ 37.68, 135.46] GeV | Exp [ 37.68, 140.97] GeV
+    g_* =  4.98: Obs [ 27.15, 135.46] GeV | Exp [ 27.15, 140.97] GeV
+    g_* = 12.57: Obs [ 11.10, 135.46] GeV | Exp [ 11.10, 140.97] GeV
+  Universal  (g_*_min: obs=1.413, exp=1.431):
+    g_* =  1.00: Obs NONE               | Exp NONE
+    g_* =  1.50: Obs [107.88, 135.46] GeV | Exp [108.88, 141.48] GeV
+    g_* =  2.00: Obs [ 69.27, 135.46] GeV | Exp [ 68.77, 141.48] GeV
+    g_* =  2.79: Obs [ 48.21, 135.46] GeV | Exp [ 48.21, 141.48] GeV
+    g_* =  3.54: Obs [ 37.68, 135.46] GeV | Exp [ 37.68, 141.48] GeV
+    g_* =  4.98: Obs [ 27.15, 135.46] GeV | Exp [ 27.15, 141.48] GeV
+    g_* = 12.57: Obs [ 11.10, 135.46] GeV | Exp [ 11.10, 141.48] GeV
+  ASSERTED: Truncated LEP-II signal N_S == 0.0 identically for all M_e in [25 keV, 10 MeV] up to g_* = 4 pi!
+
+[c.5] Exact Kinematic Theorem & Lower-Energy e+e- EFT-Valid Reach:
+  LEP-II min (188.6 GeV)   : zero EFT phase space for M_e <= sqrt(s/3)/g_* = 39.07 GeV (g*=2.79), 30.72 GeV (g*=3.54), 8.67 GeV (g*=4pi)
+  LEP-I Z-pole (91.19 GeV) : zero EFT phase space for M_e <= sqrt(s/3)/g_* = 18.89 GeV (g*=2.79), 14.85 GeV (g*=3.54), 4.19 GeV (g*=4pi)
+  BaBar (10.58 GeV) : M_max=15.121 GeV | EFT-valid [sqrt(s)/2.79, M_max] = [3.796, 15.121] GeV
+  BESIII (3.77 GeV) : M_max= 6.141 GeV | EFT-valid [sqrt(s)/2.79, M_max] = [1.353, 6.141] GeV
+  KLOE (1.02 GeV)   : M_max= 1.679 GeV | EFT-valid [sqrt(s)/2.79, M_max] = [0.366, 1.679] GeV
+  Spin-2 UV completion (M_e^4 = m_2^2 Lambda_2^2 / (c_e c_phi)):
+    M_e =  0.025 MeV: Lambda_2/sqrt(c_e c_phi) >= 209 GeV forces m_2 <= 2.9904e-06 keV (<< 1-7 keV XENON recoil)
+    M_e =  1.000 MeV: Lambda_2/sqrt(c_e c_phi) >= 209 GeV forces m_2 <= 4.7847e-03 keV (<< 1-7 keV XENON recoil)
+    M_e = 10.000 MeV: Lambda_2/sqrt(c_e c_phi) >= 209 GeV forces m_2 <= 4.7847e-01 keV (<< 1-7 keV XENON recoil)
+
+==============================================================================
+PART (d): LHC UNITARITY, 1-LOOP SM TWIST-2 RG MIXING & M_e <-> M_{q,g} RECAST
+==============================================================================
+
+[d.1] Exact LHC Partial-Wave Unitarity Ceilings (|Re a^J| <= 1/2):
+  Elastic q phi -> q phi (J=1/2)        : sqrt(s_hat)/M <= 2.7868
+  Elastic g phi -> g phi (J=1)          : sqrt(s_hat)/M <= 2.9467
+  Inelastic gg -> phi phi (8 col, J=2)  : sqrt(s_hat)/M <= 3.5222
+  Inelastic qq -> phi phi (5 flav, J=2) : sqrt(s_hat)/M <= 3.5507
+  Coupled QCD (8g + 5q, J=2)            : sqrt(s_hat)/M <= 3.2427
+  Coupled unbroken SM (J=2)             : sqrt(s_hat)/M <= 3.0825
+  ATLAS 2102.10874 cross-check: ADD n=6 M_D>5.9 TeV -> M_2>1333 GeV (vs dedicated DE M_2>1486 GeV)
+  ATLAS mono-jet kinematic lower floor (pT>250, MET>200 => sqrt(s_hat)>=450 GeV):
+    M_2^min >= 161.5 GeV (g*=2.79), 138.8 GeV (g*=3.24), 126.9 GeV (g*=3.54), 35.8 GeV (g*=4pi)
+
+[d.2] Exact 1-Loop SM Twist-2 RG Evolution (Lambda_UV -> mu_LHC = 1 TeV):
+  Vector-like e (C_eR = C_Le = 1):
+    Lam=     3.5 TeV: M_gam/M_e= 4.44, M_Q/M_e=13.93, M_uR/M_e=24.98, M_dR/M_e=35.23, M_g/M_e=35.43
+    Lam=    10.0 TeV: M_gam/M_e= 3.82, M_Q/M_e=10.39, M_uR/M_e=18.41, M_dR/M_e=25.81, M_g/M_e=22.94
+    Lam=   100.0 TeV: M_gam/M_e= 3.22, M_Q/M_e= 7.52, M_uR/M_e=12.95, M_dR/M_e=17.86, M_g/M_e=14.25
+    Lam=1000000.0 TeV: M_gam/M_e= 2.47, M_Q/M_e= 4.70, M_uR/M_e= 7.28, M_dR/M_e= 9.47, M_g/M_e= 7.19
+  Chiral e_R only (C_eR = 1):
+    Lam=     3.5 TeV: M_gam/M_e= 5.53, M_Q/M_e=55.39, M_uR/M_e=27.70, M_dR/M_e=39.16, M_g/M_e=78.44
+    Lam=    10.0 TeV: M_gam/M_e= 4.75, M_Q/M_e=40.86, M_uR/M_e=20.46, M_dR/M_e=28.91, M_g/M_e=50.27
+    Lam=   100.0 TeV: M_gam/M_e= 3.99, M_Q/M_e=28.79, M_uR/M_e=14.49, M_dR/M_e=20.45, M_g/M_e=30.56
+    Lam=1000000.0 TeV: M_gam/M_e= 3.01, M_Q/M_e=15.97, M_uR/M_e= 8.37, M_dR/M_e=11.69, M_g/M_e=14.23
+
+[d.3] Recast Condition on kappa = M_{q,g}/M_e for ATLAS M_2 > 1486 GeV:
+  Common UV cutoff Lambda_UV >= 2.0 TeV: requires M_e >= 718 GeV (unit.) / 564 GeV (NDA) => kappa <= 2.07 (unit.) / 2.63 (NDA)
+  Common UV cutoff Lambda_UV >= 2.5 TeV: requires M_e >= 897 GeV (unit.) / 705 GeV (NDA) => kappa <= 1.66 (unit.) / 2.11 (NDA)
+
+ALL ASSERTIONS PASSED in 16.88 s.

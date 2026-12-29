@@ -1,0 +1,154 @@
+
+==============================================================================
+SECTION 1: Multi-Basin Sign Reversal (Thm 1) & Unvisited-Basin Risk (Thm 2)
+==============================================================================
+Challenge #2920: ddG_AB=-0.0000, ddG_UA=-1.0616 < thresh=-0.0000 => p_A: 0.40->0.20
+Abl1 WT->M290L (A=I1,B=I2,U=G): ddG_I1,I2=+0.7422 kcal/mol (ratio 1.000->0.286), ddG_G,I1=+0.5811 > thresh=+0.1107 => p_I1 INCREASES 6%->10%
+Abl1 M290L->WT (A=I1,B=I2,U=G): ddG_I1,I2=-0.7422 kcal/mol (ratio 0.286->1.000), ddG_G,I1=-0.5811 < thresh=-0.2220 => p_I1 DECREASES 10%->6%
+Theorem 1 random simplex check: 5001 trials with ddG_AB<0 (854 reversals) & 4999 with ddG_AB>0 (806 increases, 3361 infeasible), 100.00% exact threshold match.
+Theorem 2 (PRO_to_GLY support |V|=423, |W|=1602): visited-support invariance, TV(pi_hat, p1^(m)) >= m (exact eq err=1.39e-17), & tight minimax risk |W|/(|W|+1)=0.999376 verified.
+
+==============================================================================
+SECTION 2: Exact Harmonic-Measure Identity & Sandwich Bounds (All 60 FELP Cases)
+==============================================================================
+All 60 FELP cases verified:
+  max |H_calc - expected_H|                 = 8.197e-17
+  max |sum(mu_W) - |W|| / |W|               = 1.359e-14
+  max |E_W - (E_up - sum Var(sqrt(q)))|     = 6.939e-17
+  Exact sandwich H_lo <= H <= H_up holds on = 60/60 cases
+PRO_to_GLY barrier-collar suppression: unvisited grid=79.11%, true unvisited GLY MD=58.263%, collar mass q(dV)=0.445%, H=4.538% in [4.120%, 6.323%] (12.84x underestimate)
+All 19 PRO->X cases: collar mass q(dV) in [0.36%, 1.19%], H in [3.13%, 8.35%]
+
+==============================================================================
+SECTION 3: FELP Pooling Theorems, 4-Pair & 54-Cycle Audit, & Benchmark (Thm 4)
+==============================================================================
+Theorem 4(a) exact Lagrange sinh^2 identity verified (200 trials, max err = 8.882e-16)
+GLY->ALA matched-ESS asymmetry (tau=50): FELP mean=1.545 kT, RMS=2.048 kT, max=6.454 kT | Geom max=0.00e+00, LogLap max=0.00e+00
+Theorem 4(b) Variational optimality (lambda=1.0): ||grad J||_inf=1.82e-12, J(LogLap)=40137.2 < J(Geom)=56413.1 < J(FELP)=71901.6 | QC-zero-ESS harmonic residual=4.12e-13
+
+Real FELP Table 1 reproduction (exact TV vs target MD on shared 45x45 grid):
+  GLY->ALA: TV_ref=62.27%, TV_FELP=35.65%
+  ALA->GLY: TV_ref=62.27%, TV_FELP=53.97%
+  PRO->GLY: TV_ref=70.85%, TV_FELP=71.13%
+  PRO->ALA: TV_ref=42.74%, TV_FELP=45.73%
+  GLY->PRO: TV_ref=70.85%, TV_FELP=34.92%
+  ALA->PRO: TV_ref=42.74%, TV_FELP=29.06%
+Direct forward-reverse cycle residuals of published FELP (in k_B T, common support):
+  GLY<->ALA (n=1137 cells): unweighted RMS=1.273 kT, prob-weighted RMS=0.842 kT (w-RMS vs MD: fwd=0.990, rev=1.286 kT)
+  GLY<->PRO (n= 405 cells): unweighted RMS=0.941 kT, prob-weighted RMS=0.510 kT (w-RMS vs MD: fwd=0.950, rev=1.159 kT)
+  ALA<->PRO (n= 412 cells): unweighted RMS=1.038 kT, prob-weighted RMS=0.535 kT (w-RMS vs MD: fwd=0.832, rev=1.022 kT)
+  chignolin_WT<->CLN025 (4th real reciprocal pair; distinct auto_microstates grids, registered offset dx0=-0.225 A, dy0=-0.193 A):
+    Table 1 TV check (reprojected): WT->CLN025 41.80%->19.46% (pub 41.9->19.7%), CLN025->WT 42.57%->22.04% (pub 42.3->21.4%)
+    On WT grid  (n=1991 cells): unweighted RMS=1.538 kT, prob-weighted RMS=1.089 kT (w-RMS vs MD: fwd=0.768, rev=0.616 kT)
+    On CLN grid (n=2060 cells): unweighted RMS=1.492 kT, prob-weighted RMS=1.081 kT (w-RMS vs MD: fwd=0.681, rev=0.772 kT)
+    Direct bin-index (n=1972 cells): unweighted RMS=1.515 kT, prob-weighted RMS=1.089 kT
+    Macrostate folded basin ([3-7]x[5-6.5] A box): WT->CLN025 p_fold 13.88%->54.68% (ddG=-1.240 kcal/mol), CLN025->WT 52.59%->25.70% (ddG=+0.718 kcal/mol) => cycle non-closure=-0.522 kcal/mol (-0.848 kT)
+Triangular thermodynamic cycles across published 57-dipeptide FELP outputs (total=54):
+  GLY-ALA-X: n=18, unweighted median RMS=0.644 kT [0.426, 0.995], prob-weighted median RMS=0.532 kT
+  GLY-PRO-X: n=18, unweighted median RMS=1.118 kT [0.963, 1.793], prob-weighted median RMS=0.552 kT
+  ALA-PRO-X: n=18, unweighted median RMS=1.040 kT [0.928, 1.595], prob-weighted median RMS=0.476 kT
+
+Controlled Real-MD-Grid Benchmark (6 real landscapes x 3 sigmas = 18 regimes, 25 reps/regime, RT=310 K):
+  [GLY_to_ALA] true ddG(aR vs beta) = -0.363 kcal/mol
+    sig=1.5 | TV(%): raw=12.39 felp=10.75 geom= 9.80 lap=14.37 | |ddG|(kcal): raw=0.025 felp=0.035 geom=0.023 lap=0.044 | Leak(%): felp=+0.53 geom=-0.09 lap=+0.01
+    sig=2.5 | TV(%): raw=33.00 felp=15.89 geom=14.50 lap=18.26 | |ddG|(kcal): raw=0.127 felp=0.093 geom=0.041 lap=0.036 | Leak(%): felp=+0.57 geom=-0.11 lap=+0.02
+    sig=3.5 | TV(%): raw=59.71 felp=28.57 geom=24.75 lap=21.27 | |ddG|(kcal): raw=0.343 felp=0.247 geom=0.091 lap=0.059 | Leak(%): felp=+0.80 geom=-0.18 lap=-0.02
+  [GLY_to_PRO] true ddG(aR vs beta) = +0.459 kcal/mol
+    sig=1.5 | TV(%): raw=10.38 felp=10.06 geom= 8.15 lap= 9.75 | |ddG|(kcal): raw=0.035 felp=0.065 geom=0.027 lap=0.022 | Leak(%): felp=+0.00 geom=+0.00 lap=+0.00
+    sig=2.5 | TV(%): raw=30.85 felp=14.25 geom=13.19 lap=13.18 | |ddG|(kcal): raw=0.121 felp=0.094 geom=0.060 lap=0.047 | Leak(%): felp=+0.00 geom=+0.00 lap=+0.00
+    sig=3.5 | TV(%): raw=50.27 felp=20.39 geom=19.75 lap=15.36 | |ddG|(kcal): raw=0.294 felp=0.156 geom=0.075 lap=0.067 | Leak(%): felp=+0.00 geom=+0.00 lap=+0.00
+  [ALA_to_PRO] true ddG(aR vs beta) = +0.822 kcal/mol
+    sig=1.5 | TV(%): raw=10.01 felp= 8.49 geom= 7.70 lap=10.60 | |ddG|(kcal): raw=0.025 felp=0.023 geom=0.026 lap=0.034 | Leak(%): felp=+0.00 geom=+0.00 lap=+0.00
+    sig=2.5 | TV(%): raw=29.68 felp=10.53 geom=15.43 lap=13.00 | |ddG|(kcal): raw=0.104 felp=0.051 geom=0.063 lap=0.023 | Leak(%): felp=+0.00 geom=+0.00 lap=+0.00
+    sig=3.5 | TV(%): raw=53.57 felp=21.19 geom=22.11 lap=13.51 | |ddG|(kcal): raw=0.232 felp=0.233 geom=0.081 lap=0.051 | Leak(%): felp=+0.00 geom=+0.00 lap=+0.00
+  [t4l_L99A_to_WT] true ddG(psi114 G vs E) = -2.405 kcal/mol
+    sig=1.5 | TV(%): raw= 9.06 felp= 4.92 geom= 5.09 lap= 7.26 | |ddG|(kcal): raw=0.064 felp=0.077 geom=0.061 lap=0.062 | Leak(%): felp=+0.07 geom=+0.01 lap=+0.00
+    sig=2.5 | TV(%): raw=25.98 felp=13.29 geom=12.24 lap=13.13 | |ddG|(kcal): raw=0.276 felp=0.195 geom=0.149 lap=0.146 | Leak(%): felp=+0.11 geom=+0.02 lap=+0.02
+    sig=3.5 | TV(%): raw=42.72 felp=24.76 geom=21.87 lap=19.01 | |ddG|(kcal): raw=0.405 felp=0.332 geom=0.286 lap=0.240 | Leak(%): felp=+0.28 geom=+0.10 lap=+0.07
+  [chignolin_WT_to_CLN025] true ddG(folded vs unfolded) = -1.240 kcal/mol (folded visited=77/2040=3.77%, unfolded=1963, mean_deg=44.2)
+    sig=1.5 | TV(%): raw=10.10 felp= 7.75 geom= 7.81 lap= 7.22 | |ddG|(kcal): raw=0.034 felp=0.048 geom=0.030 lap=0.104 | Leak(%): felp=+0.25 geom=-0.01 lap=+0.19
+    sig=2.5 | TV(%): raw=28.74 felp=10.26 geom=14.33 lap=11.11 | |ddG|(kcal): raw=0.107 felp=0.080 geom=0.059 lap=0.171 | Leak(%): felp=+0.40 geom=-0.09 lap=+0.15
+    sig=3.5 | TV(%): raw=56.40 felp=19.19 geom=20.47 lap=14.91 | |ddG|(kcal): raw=0.406 felp=0.214 geom=0.090 lap=0.256 | Leak(%): felp=+0.51 geom=-0.18 lap=+0.08
+  [chignolin_CLN025_to_WT] true ddG(folded vs unfolded) = +0.718 kcal/mol
+    sig=1.5 | TV(%): raw=10.92 felp= 8.42 geom= 8.28 lap= 6.00 | |ddG|(kcal): raw=0.039 felp=0.029 geom=0.028 lap=0.027 | Leak(%): felp=-0.02 geom=-0.23 lap=-0.16
+    sig=2.5 | TV(%): raw=29.91 felp=17.56 geom=14.68 lap= 9.86 | |ddG|(kcal): raw=0.118 felp=0.076 geom=0.067 lap=0.059 | Leak(%): felp=-0.01 geom=-0.66 lap=-0.56
+    sig=3.5 | TV(%): raw=56.90 felp=27.13 geom=21.55 lap=12.84 | |ddG|(kcal): raw=0.285 felp=0.207 geom=0.062 lap=0.054 | Leak(%): felp=+0.39 geom=-1.10 lap=-0.96
+Aggregate (18 regimes): mean TV(%): raw=31.14, FELP=15.19, Geom=14.54, LogLap=12.81 (at sig=3.5: raw=53.26, FELP=23.54, Geom=21.75, LogLap=16.15)
+Aggregate (18 regimes): mean |ddG| err (kcal/mol): raw=0.169, FELP=0.125, Geom=0.073 (-41.5%), LogLap=0.083 (-33.4%)
+Aggregate (sig=3.5 kT): mean |ddG| err (kcal/mol): raw=0.327, FELP=0.232, Geom=0.114 (-50.7%), LogLap=0.121 (-47.6%)
+Regime wins vs FELP (18): Geom-FELP 16/18 (|ddG|, 6/6 at sig=3.5) & 12/18 (TV); LogLap-FELP 13/18 (|ddG|, 5/6 at sig=3.5) & 12/18 (TV, 6/6 best of all at sig=3.5).
+
+==============================================================================
+SECTION 4: Subsampled AF2 Quantitative Audit (5,760 Rows) & MSA-Dilution Bound (Prop 5)
+==============================================================================
+I2 basin occupancy across all 4,320 Abl1 structures: 0/4320 < 6.0 A (min RMSD vs 6XRG = 6.189 A)
+Two-way ANOVA on Abl1 allelic series (9 variants x 5 AF2 checkpoints x 96 seeds = 4,320):
+  Ground <3.5A : Model=23.20% tot (89.41% sys), Mut=1.54% tot (5.95% sys), Int=1.20% tot, M/V=15.03x
+  Ground <6.0A : Model=19.67% tot (85.59% sys), Mut=1.90% tot (8.25% sys), Int=1.42% tot, M/V=10.38x
+  A-loop RMSD  : Model=23.97% tot (92.56% sys), Mut=0.95% tot (3.66% sys), Int=0.98% tot, M/V=25.30x
+WT Abl1 across 5 AF2 checkpoints (<3.5A): [93.75, 97.92, 44.79, 89.58, 90.62]% (spread = 53.12 pp = 2.41 kcal/mol)
+  Abl1                : p_G=83.33% (dp=+0.00 pp, Fisher p=1.0000, ddG_AF2=-0.000 kcal/mol)
+  Abl1 E255V          : p_G=87.08% (dp=+3.75 pp, Fisher p=0.1220, ddG_AF2=-0.177 kcal/mol)
+  Abl1 E255V + T315I  : p_G=84.79% (dp=+1.46 pp, Fisher p=0.5969, ddG_AF2=-0.065 kcal/mol)
+  Abl1 F382L          : p_G=85.83% (dp=+2.50 pp, Fisher p=0.3255, ddG_AF2=-0.114 kcal/mol)
+  Abl1 F382Y          : p_G=76.88% (dp=-6.46 pp, Fisher p=0.0152, ddG_AF2=+0.242 kcal/mol)
+  Abl1 L301I          : p_G=76.67% (dp=-6.67 pp, Fisher p=0.0122, ddG_AF2=+0.249 kcal/mol)
+  Abl1 M290L          : p_G=88.75% (dp=+5.42 pp, Fisher p=0.0196, ddG_AF2=-0.270 kcal/mol)
+  Abl1 M290L + L301I  : p_G=76.04% (dp=-7.29 pp, Fisher p=0.0063, ddG_AF2=+0.269 kcal/mol)
+  Abl1 T315I          : p_G=86.25% (dp=+2.92 pp, Fisher p=0.2426, ddG_AF2=-0.134 kcal/mol)
+Amplitude compression: AF2 full 8-variant span = [-0.270, +0.269] kcal/mol; M290L NMR=+1.062 vs AF2=-0.270 (wrong sign); M290L+L301I (p_I2~82% => p_G<=18%): NMR ddG(G,non-G)>=+2.079 (ddG(G,I2)>=+2.490) vs AF2=+0.269 (>=7.72x G/non-G, >=9.25x G/I2 compression)
+
+Evolutionary series (Abl1, Anc-AS, Src; 1,440 structures):
+  Abl1    : <3.5A=86.25%, <6.0A=89.17%
+  Anc-AS  : <3.5A=81.88%, <6.0A=93.54%
+  Src     : <3.5A=91.46%, <6.0A=97.50%
+  Evo <3.5A : Model=20.11% tot (81.60% sys), Kinase=1.32% tot, M/K=15.27x
+  Evo <6.0A : Model=14.66% tot (78.57% sys), Kinase=1.88% tot, M/K= 7.80x
+  Evo RMSD  : Model=24.56% tot (85.84% sys), Kinase=0.89% tot, M/K=27.55x
+Proposition 5 (M=256, L=287, k=1): total L1 single=0.007812 (=2k/M=0.007812, per-site=0.00272%), total L1 unordered-pair=2.2344 (per-pair=0.00544%, max single-site=0.7812%)
+Proposition 5 (M=256, L=287, k=2): total L1 single=0.015625 (=2k/M=0.015625, per-site=0.00544%), total L1 unordered-pair=4.4609 (per-pair=0.01087%, max single-site=0.7812%)
+
+==============================================================================
+SECTION 5: Zero-Parameter Dual-Basin NMR Regime Boundary (GA/GB, Abl1, T4L)
+==============================================================================
+
+GA/GB Fold-Switching Benchmark — Native-pair SC-centroid (6.5A):
+  ZHAC00     (5/5): GA98->GB98 (L45Y):-0.77 [OK] | GA95->GB95 (3mut):-3.57 [OK] | GA88->GB88 (7mut):-8.79 [OK] | GA95->GA98 (I30F):-1.06 [OK] | GB95->GB98 (A20L):+0.49 [OK]
+  MIYS960101 (4/5): GA98->GB98 (L45Y):-0.88 [OK] | GA95->GB95 (3mut):-4.97 [OK] | GA88->GB88 (7mut):-12.05 [OK] | GA95->GA98 (I30F):+0.08 [X] | GB95->GB98 (A20L):+1.66 [OK]
+  BETM990101 (5/5): GA98->GB98 (L45Y):-0.52 [OK] | GA95->GB95 (3mut):-1.56 [OK] | GA88->GB88 (7mut):-2.54 [OK] | GA95->GA98 (I30F):-0.02 [OK] | GB95->GB98 (A20L):+0.42 [OK]
+
+GA/GB Fold-Switching Benchmark — Native-pair CB/CA-only (6.5A):
+  ZHAC00     (5/5): GA98->GB98 (L45Y):-2.10 [OK] | GA95->GB95 (3mut):-3.29 [OK] | GA88->GB88 (7mut):-7.13 [OK] | GA95->GA98 (I30F):-0.48 [OK] | GB95->GB98 (A20L):+0.61 [OK]
+  MIYS960101 (5/5): GA98->GB98 (L45Y):-4.14 [OK] | GA95->GB95 (3mut):-8.00 [OK] | GA88->GB88 (7mut):-11.90 [OK] | GA95->GA98 (I30F):-0.32 [OK] | GB95->GB98 (A20L):+2.57 [OK]
+  BETM990101 (5/5): GA98->GB98 (L45Y):-0.29 [OK] | GA95->GB95 (3mut):-1.11 [OK] | GA88->GB88 (7mut):-0.39 [OK] | GA95->GA98 (I30F):-0.05 [OK] | GB95->GB98 (A20L):+0.61 [OK]
+
+GA/GB Fold-Switching Benchmark — Fixed 2LHC/2LHD CB/CA-only (6.5A):
+  ZHAC00     (5/5): GA98->GB98 (L45Y):-2.10 [OK] | GA95->GB95 (3mut):-4.25 [OK] | GA88->GB88 (7mut):-10.17 [OK] | GA95->GA98 (I30F):-1.04 [OK] | GB95->GB98 (A20L):+1.09 [OK]
+  MIYS960101 (5/5): GA98->GB98 (L45Y):-4.14 [OK] | GA95->GB95 (3mut):-7.72 [OK] | GA88->GB88 (7mut):-14.10 [OK] | GA95->GA98 (I30F):-0.38 [OK] | GB95->GB98 (A20L):+1.88 [OK]
+  BETM990101 (5/5): GA98->GB98 (L45Y):-0.29 [OK] | GA95->GB95 (3mut):-1.44 [OK] | GA88->GB88 (7mut):-0.90 [OK] | GA95->GA98 (I30F):-0.17 [OK] | GB95->GB98 (A20L):+0.97 [OK]
+
+Abl1 Preserved-Fold Kinase (6XR6 vs 6XRG, true Abl1b numbering) — SC-centroid (6.5A):
+  ZHAC00     (7/9): M290L:+0.22* L301I:+0.08* M290L+L301I:+0.28* F382Y:-0.89 F382V:+0.16* F382L:-0.21* T315I:+1.54 E255V:-1.41* E255V+T315I:-0.19*
+  MIYS960101 (4/9): M290L:-0.10 L301I:-0.10 M290L+L301I:-0.19 F382Y:+0.94* F382V:+1.15* F382L:+0.20 T315I:+1.51 E255V:-1.70* E255V+T315I:-0.79*
+  BETM990101 (5/9): M290L:+0.10* L301I:-0.02 M290L+L301I:+0.09* F382Y:+0.15* F382V:+0.52* F382L:+0.26 T315I:+0.43 E255V:-0.14* E255V+T315I:+0.21
+
+Abl1 Preserved-Fold Kinase (6XR6 vs 6XRG, true Abl1b numbering) — CB/CA-only (6.5A):
+  ZHAC00     (5/9): M290L:+0.12* L301I:+0.11* M290L+L301I:+0.21* F382Y:-1.17 F382V:+0.33* F382L:-0.24* T315I:+1.79 E255V:+1.34 E255V+T315I:+3.23
+  MIYS960101 (3/9): M290L:+0.37* L301I:-0.26 M290L+L301I:+0.13* F382Y:-0.10 F382V:+0.43* F382L:+0.25 T315I:+1.47 E255V:+2.69 E255V+T315I:+4.48
+  BETM990101 (3/9): M290L:+0.18* L301I:-0.07 M290L+L301I:+0.12* F382Y:-0.19 F382V:+0.42* F382L:+0.24 T315I:+0.35 E255V:+0.78 E255V+T315I:+1.17
+
+T4L Phe114-Ala99 heavy-atom cavity geometry: 3DMV (Ground) min_sc=10.10 A (CB-CZ=11.42 A), 2LCB (Excited) min_sc=4.19 A (range [3.51, 4.46] A)
+T4L Cavity/Excited-State (3DMV vs 2LCB) — SC-centroid (6.5A):
+  ZHAC00    : A99L (L99A->WT):-0.49 [X] | G113A:+0.66 [X] | G113A+R119P:+0.47 [X]
+  MIYS960101: A99L (L99A->WT):-1.88 [X] | G113A:-0.46 [OK] | G113A+R119P:-0.54 [OK]
+  BETM990101: A99L (L99A->WT):-0.28 [X] | G113A:+0.03 [X] | G113A+R119P:-0.05 [OK]
+T4L Cavity/Excited-State (3DMV vs 2LCB) — CB/CA-only (6.5A):
+  ZHAC00    : A99L (L99A->WT):+0.29 [OK] | G113A:+0.70 [X] | G113A+R119P:+0.43 [X]
+  MIYS960101: A99L (L99A->WT):+0.62 [OK] | G113A:-0.47 [OK] | G113A+R119P:-0.56 [OK]
+  BETM990101: A99L (L99A->WT):+0.17 [OK] | G113A:+0.07 [X] | G113A+R119P:-0.02 [OK]
+
+Verified ZHAC000102[H,W]=-49.00 AAindex sentinel hits across all protein benchmarks: 0
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY (elapsed: 26.57 s)
+==============================================================================

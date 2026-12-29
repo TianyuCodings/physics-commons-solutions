@@ -1,0 +1,151 @@
+==========================================================================
+CHECK 0: OFFLINE BUNDLE INTEGRITY & ZERO-LEAKAGE AUDIT
+==========================================================================
+  IMMREP25=10000, IMMREP23=3484, VDJdb-clean-s1=1884 (545 peps), BG-peps=1848
+  Zero-leakage verified: min Levenshtein(train/bg, test) = 4 >= 4, CDR3a/b overlap = 0/0
+
+==========================================================================
+CHECK 1: THEOREM 1 — HIERARCHICAL CONTAMINATED-SEED LOW-FPR ELASTICITY LAW
+==========================================================================
+  [Symmetric eps1=eps0=0.16, d=1.25, alpha=0.1, ln(1-e1)/ln(1-e0)=1.0000]
+    S=1: eta(u)=0.4511, d ln(TPR)/dS=-0.0957, TPR_mean=0.4435, p_evict(mean)=0.1600 vs p_evict(med)=0.1600
+    S=2: eta(u)=0.4348, d ln(TPR)/dS=-0.0986, TPR_mean=0.4025, p_evict(mean)=0.2944 vs p_evict(med)=0.2944
+    S=3: eta(u)=0.4170, d ln(TPR)/dS=-0.1016, TPR_mean=0.3641, p_evict(mean)=0.4073 vs p_evict(med)=0.0686
+    S=4: eta(u)=0.3977, d ln(TPR)/dS=-0.1050, TPR_mean=0.3284, p_evict(mean)=0.5021 vs p_evict(med)=0.1228
+    S=5: eta(u)=0.3764, d ln(TPR)/dS=-0.1087, TPR_mean=0.2951, p_evict(mean)=0.5818 vs p_evict(med)=0.0318
+  [Empirical-like eps1=0.16, eps0=0.14, d=1.25, alpha=0.1, ln(1-e1)/ln(1-e0)=1.1560]
+    S=1: eta(u)=0.4532, d ln(TPR)/dS=-0.1060, TPR_mean=0.4388, p_evict(mean)=0.1600 vs p_evict(med)=0.1600
+    S=2: eta(u)=0.4393, d ln(TPR)/dS=-0.1081, TPR_mean=0.3943, p_evict(mean)=0.2944 vs p_evict(med)=0.2944
+    S=3: eta(u)=0.4244, d ln(TPR)/dS=-0.1103, TPR_mean=0.3535, p_evict(mean)=0.4073 vs p_evict(med)=0.0686
+    S=4: eta(u)=0.4083, d ln(TPR)/dS=-0.1128, TPR_mean=0.3162, p_evict(mean)=0.5021 vs p_evict(med)=0.1228
+    S=5: eta(u)=0.3910, d ln(TPR)/dS=-0.1154, TPR_mean=0.2821, p_evict(mean)=0.5818 vs p_evict(med)=0.0318
+  [Counter-intuitive eps1=0.12 < eps0=0.16, d=1.25, alpha=0.1, ln(1-e1)/ln(1-e0)=0.7332]
+    S=1: eta(u)=0.4511, d ln(TPR)/dS=-0.0492, TPR_mean=0.4646, p_evict(mean)=0.1200 vs p_evict(med)=0.1200
+    S=2: eta(u)=0.4348, d ln(TPR)/dS=-0.0520, TPR_mean=0.4417, p_evict(mean)=0.2256 vs p_evict(med)=0.2256
+    S=3: eta(u)=0.4170, d ln(TPR)/dS=-0.0551, TPR_mean=0.4187, p_evict(mean)=0.3185 vs p_evict(med)=0.0397
+    S=4: eta(u)=0.3977, d ln(TPR)/dS=-0.0585, TPR_mean=0.3956, p_evict(mean)=0.4003 vs p_evict(med)=0.0732
+    S=5: eta(u)=0.3764, d ln(TPR)/dS=-0.0622, TPR_mean=0.3724, p_evict(mean)=0.4723 vs p_evict(med)=0.0143
+  Median even->odd jump verified (eps=0.16): S=2->3 drops 0.2944->0.0686 (-0.2258, 4.3x); S=4->5 drops 0.1228->0.0318 (Chernoff bound verified for eps up to 0.45)
+  Boltzmann bounded-influence verified (S=5, beta=1, Delta up to 1000A): 1-outlier shift <= ln(5/4)=0.2231A (+2*delta for dispersed clean seeds); 1-hallucination barrier = ln(5)=1.6094A (vs 0 for Best-1)
+  Two-sided hierarchical simulation (AUROC / AUC0.1):
+    S=1: Best1[0.6882/0.5886] | Mean[0.6882/0.5886] | Med[0.6882/0.5886] | Boltz[0.6882/0.5886]
+    S=2: Best1[0.7394/0.5834] | Mean[0.6600/0.6022] | Med[0.6600/0.6022] | Boltz[0.7420/0.5948]
+    S=3: Best1[0.7307/0.5771] | Mean[0.6692/0.5932] | Med[0.7590/0.6287] | Boltz[0.7423/0.5998]
+    S=4: Best1[0.7127/0.5721] | Mean[0.6811/0.5863] | Med[0.7410/0.6274] | Boltz[0.7352/0.6036]
+    S=5: Best1[0.6939/0.5683] | Mean[0.6897/0.5853] | Med[0.7844/0.6367] | Boltz[0.7277/0.6069]
+
+==========================================================================
+CHECK 2: AF3 ENSEMBLE AUDIT (30,100 CROSS-REACTIVITY + 1,100 10-SEED AUX)
+==========================================================================
+  Forensic check 1 (CSV bug, max|diff|=0.0): 4 duplicate columns verified: [('max_plddt_A', 'std_plddt_A'), ('max_plddt_B', 'std_plddt_B'), ('max_plddt_M', 'std_plddt_M'), ('max_plddt_P', 'std_plddt_P')]
+    DecoyPerm z-score distortion from bug: A=+85.8s, B=+87.0s, M=+91.1s, P=+27.6s
+  Forensic check 2 (Multicollinearity sign-flip in enFoldX DecoyPerm.pkl): coef(A_P)=-2.7467, coef(M_P)=-2.0498, coef(cdr3b_P)=+2.1634, coef(cdr3a_P)=+1.9960
+  Within-complex ANOVA between-seed variance share (5 seeds x 5 samples, N=1,204):
+    M_P     : between-seed variance =  65.4%
+    cdr3b_P : between-seed variance =  80.0%
+    cdr3a_P : between-seed variance =  83.4%
+    B_P     : between-seed variance =  82.7%
+    A_P     : between-seed variance =  84.2%
+  Asymmetric seed residuals (CDR3b_P): Pos P(r>+5A)=5.6% vs P(r<-5A)=1.2% (ratio=4.8x); Neg P(r<-5A)=3.1% (ratio vs Pos=2.7x; Q05=-3.20A vs Pos Q05=-1.26A)
+  Empirical tau_c/sigma_d (seed-median SD / pooled-MAD docked SD, CDR3b_P): tcr2=7.65, tcr6=7.30 (range across 7 TCRs: 2.59-7.80)
+
+  Cross-Reactivity Benchmark (Macro across 7 TCRs, N=1,204):
+    Pretrained DecoyPerm (raw)             | ALL=0.6595 (0.1=0.5296, t05=0.106) | FACE=0.6471 (0.1=0.5415, t05=0.142) | ANC=0.7016
+    Pretrained DecoyPerm (fixed)           | ALL=0.6910 (0.1=0.5551, t05=0.155) | FACE=0.6554 (0.1=0.5616, t05=0.182) | ANC=0.7709
+    Pretrained Decoy (raw)                 | ALL=0.4757 (0.1=0.4826, t05=0.015) | FACE=0.4723 (0.1=0.4850, t05=0.015) | ANC=0.5200
+    Pretrained Decoy (fixed)               | ALL=0.6057 (0.1=0.4997, t05=0.049) | FACE=0.5677 (0.1=0.5042, t05=0.052) | ANC=0.7365
+    LOTO enFoldX-194 Mean+Std (C=1)        | ALL=0.6813 (0.1=0.5334, t05=0.113) | FACE=0.6545 (0.1=0.5182, t05=0.083) | ANC=0.8334
+    LOTO enFoldX-194 Mean+Std (nested C)   | ALL=0.7048 (0.1=0.5441, t05=0.113) | FACE=0.7003 (0.1=0.5253, t05=0.094) | ANC=0.8006
+    LOTO Robust-194 Med+IQR (nested C)     | ALL=0.6963 (0.1=0.5615, t05=0.169) | FACE=0.6755 (0.1=0.5539, t05=0.154) | ANC=0.7524
+    LOTO Phys7-Med NonNeg (nested C)       | ALL=0.7265 (0.1=0.5744, t05=0.198) | FACE=0.7177 (0.1=0.5606, t05=0.150) | ANC=0.8348
+    ZS Best-1: -CDR3b_P                    | ALL=0.6853 (0.1=0.5651, t05=0.179) | FACE=0.6995 (0.1=0.5693, t05=0.191) | ANC=0.6742
+    ZS Mean-25: -CDR3b_P                   | ALL=0.6973 (0.1=0.5573, t05=0.135) | FACE=0.7213 (0.1=0.5553, t05=0.191) | ANC=0.7094
+    ZS Median-25: -CDR3b_P                 | ALL=0.7148 (0.1=0.5944, t05=0.242) | FACE=0.7361 (0.1=0.6115, t05=0.290) | ANC=0.7599
+    ZS Boltz(1.0): CDR3b_P                 | ALL=0.7022 (0.1=0.5910, t05=0.234) | FACE=0.7212 (0.1=0.6088, t05=0.272) | ANC=0.7668
+    ZS Mean-25: -(CDR3a_P+CDR3b_P)/2       | ALL=0.6966 (0.1=0.5562, t05=0.155) | FACE=0.7143 (0.1=0.5526, t05=0.174) | ANC=0.7023
+    ZS Median-25: -(CDR3a_P+CDR3b_P)/2     | ALL=0.7186 (0.1=0.5986, t05=0.256) | FACE=0.7318 (0.1=0.6139, t05=0.296) | ANC=0.7555
+    ZS Boltz(1.0): -(CDR3a_P+CDR3b_P)/2    | ALL=0.7040 (0.1=0.5912, t05=0.229) | FACE=0.7183 (0.1=0.6109, t05=0.277) | ANC=0.7697
+    ZS Mean-25: -(M_P+CDR3a+CDR3b)/3       | ALL=0.7024 (0.1=0.5503, t05=0.134) | FACE=0.7146 (0.1=0.5466, t05=0.151) | ANC=0.7267
+    ZS Median-25: -(M_P+CDR3a+CDR3b)/3     | ALL=0.7213 (0.1=0.5905, t05=0.241) | FACE=0.7345 (0.1=0.6071, t05=0.263) | ANC=0.7709
+    ZS Mean-25: +pLDDT_P                   | ALL=0.7202 (0.1=0.5612, t05=0.157) | FACE=0.7187 (0.1=0.5591, t05=0.169) | ANC=0.8211
+    ZS Median-25: +pLDDT_P                 | ALL=0.7278 (0.1=0.5816, t05=0.197) | FACE=0.7254 (0.1=0.5809, t05=0.219) | ANC=0.8284
+    Headline P4-P8 TPR@5% ratio (ZS Median -(3a+3b)/2 vs LOTO C=1): 3.59x
+  Sensitivity checks: Boltz(beta=0.5/1.0/2.0) CDR3b_P AUC0.1 = 0.5795/0.5910/0.5915 (all >> Mean 0.5573); AUC0.05 -(3a+3b)/2 Med=0.5739 vs Mean=0.5319; 6 HLA-A*02 TCRs AUC0.1 Med=0.6180 vs Mean=0.5676
+
+  Exact Seed-Scaling Curve across all C(5, S) subsets of 5 AF3 seeds:
+    [CDR3b_P]
+      S=1: Best1[0.6812/0.5679/0.5830] | Mean[0.6838/0.5678/0.5830] | Med[0.6837/0.5676/0.5829] | Boltz[0.6828/0.5675/0.5826]
+      S=2: Best1[0.6903/0.5730/0.5871] | Mean[0.6927/0.5685/0.5829] | Med[0.6949/0.5701/0.5836] | Boltz[0.6948/0.5729/0.5849]
+      S=3: Best1[0.6900/0.5727/0.5832] | Mean[0.6949/0.5646/0.5736] | Med[0.7035/0.5858/0.6028] | Boltz[0.6983/0.5801/0.5934]
+      S=4: Best1[0.6874/0.5700/0.5777] | Mean[0.6960/0.5605/0.5630] | Med[0.7046/0.5911/0.6061] | Boltz[0.7006/0.5860/0.6010]
+      S=5: Best1[0.6853/0.5651/0.5693] | Mean[0.6973/0.5573/0.5553] | Med[0.7148/0.5944/0.6115] | Boltz[0.7022/0.5910/0.6088]
+    [(CDR3a+CDR3b)/2]
+      S=1: Best1[0.6789/0.5731/0.5885] | Mean[0.6805/0.5735/0.5876] | Med[0.6799/0.5732/0.5865] | Boltz[0.6798/0.5735/0.5876]
+      S=2: Best1[0.6915/0.5830/0.5980] | Mean[0.6903/0.5726/0.5855] | Med[0.6913/0.5727/0.5851] | Boltz[0.6943/0.5776/0.5901]
+      S=3: Best1[0.6932/0.5869/0.6010] | Mean[0.6933/0.5669/0.5749] | Med[0.7019/0.5909/0.6047] | Boltz[0.6996/0.5840/0.5974]
+      S=4: Best1[0.6933/0.5885/0.6020] | Mean[0.6947/0.5611/0.5628] | Med[0.7026/0.5954/0.6094] | Boltz[0.7024/0.5893/0.6063]
+      S=5: Best1[0.6950/0.5878/0.6001] | Mean[0.6966/0.5562/0.5526] | Med[0.7155/0.5978/0.6108] | Boltz[0.7041/0.5919/0.6113]
+
+  Stratified Paired Bootstrap Tests (B=2000, two-sided, within each TCR x class):
+    ALL AUC0.1  | ZS Median-25: -CDR3b_P             (0.5944) vs ZS Mean-25: -CDR3b_P                 (0.5573) | diff=+0.0371 [+0.0172, +0.0579] p=0
+    FACE AUC0.1 | ZS Median-25: -CDR3b_P             (0.6115) vs ZS Mean-25: -CDR3b_P                 (0.5553) | diff=+0.0562 [+0.0239, +0.0775] p=0.003
+    ALL AUC0.1  | ZS Median-25: -(CDR3a_P+CDR3b_P)/2 (0.5986) vs ZS Mean-25: -(CDR3a_P+CDR3b_P)/2     (0.5562) | diff=+0.0425 [+0.0241, +0.0629] p=0
+    FACE AUC0.1 | ZS Median-25: -(CDR3a_P+CDR3b_P)/2 (0.6139) vs ZS Mean-25: -(CDR3a_P+CDR3b_P)/2     (0.5526) | diff=+0.0613 [+0.0311, +0.0814] p=0
+    ALL AUC0.1  | ZS Median-25: -(CDR3a_P+CDR3b_P)/2 (0.5986) vs LOTO enFoldX-194 Mean+Std (C=1)      (0.5334) | diff=+0.0652 [+0.0336, +0.0946] p=0.001
+    FACE AUROC  | ZS Median-25: -(CDR3a_P+CDR3b_P)/2 (0.7318) vs LOTO enFoldX-194 Mean+Std (C=1)      (0.6545) | diff=+0.0773 [+0.0290, +0.1224] p=0.002
+    FACE AUC0.1 | ZS Median-25: -(CDR3a_P+CDR3b_P)/2 (0.6139) vs LOTO enFoldX-194 Mean+Std (C=1)      (0.5182) | diff=+0.0957 [+0.0534, +0.1327] p=0
+    FACE AUROC  | ZS Median-25: -(CDR3a_P+CDR3b_P)/2 (0.7318) vs Pretrained DecoyPerm (fixed)         (0.6554) | diff=+0.0764 [+0.0329, +0.1187] p=0
+    FACE AUC0.1 | ZS Median-25: -(CDR3a_P+CDR3b_P)/2 (0.6139) vs Pretrained DecoyPerm (fixed)         (0.5616) | diff=+0.0523 [+0.0132, +0.0881] p=0.013
+    ALL AUC0.1  | ZS Median-25: -(M_P+CDR3a+CDR3b)/3 (0.5905) vs LOTO enFoldX-194 Mean+Std (nested C) (0.5441) | diff=+0.0464 [+0.0219, +0.0671] p=0
+    FACE AUC0.1 | ZS Median-25: -(M_P+CDR3a+CDR3b)/3 (0.6071) vs LOTO enFoldX-194 Mean+Std (nested C) (0.5253) | diff=+0.0819 [+0.0495, +0.1064] p=0
+    ALL AUC0.1  | LOTO Phys7-Med NonNeg (nested C)   (0.5744) vs LOTO enFoldX-194 Mean+Std (nested C) (0.5441) | diff=+0.0303 [+0.0073, +0.0495] p=0.01
+    ALL AUC0.1  | ZS Median-25: -(CDR3a_P+CDR3b_P)/2 (0.5986) vs Pretrained DecoyPerm (fixed)         (0.5551) | diff=+0.0435 [+0.0174, +0.0684] p=0.001
+  Per-TCR right-tail contamination & Median-vs-Mean AUC0.1 gain (CDR3b_P):
+    tcr1 (hla-a0201): range>5A(pos)= 5.7%, mean-med(pos/neg)=+0.13/+0.06A | AUROC 0.5761->0.5956 (+0.0195) | AUC0.1 0.4737->0.4737 (+0.0000)
+    tcr2 (hla-a0201): range>5A(pos)=51.7%, mean-med(pos/neg)=+0.85/+0.19A | AUROC 0.7308->0.7795 (+0.0487) | AUC0.1 0.6115->0.7068 (+0.0953)
+    tcr3 (hla-a0201): range>5A(pos)= 0.0%, mean-med(pos/neg)=+0.01/+0.02A | AUROC 0.7856->0.7788 (-0.0068) | AUC0.1 0.5791->0.5728 (-0.0063)
+    tcr4 (hla-a0201): range>5A(pos)=35.7%, mean-med(pos/neg)=+0.52/+0.33A | AUROC 0.5999->0.5938 (-0.0061) | AUC0.1 0.5156->0.5132 (-0.0024)
+    tcr5 (hla-a0201): range>5A(pos)= 0.0%, mean-med(pos/neg)=+0.03/+0.04A | AUROC 0.8638->0.8641 (+0.0003) | AUC0.1 0.6400->0.6447 (+0.0046)
+    tcr6 (hla-a0201): range>5A(pos)=91.4%, mean-med(pos/neg)=+1.49/+0.72A | AUROC 0.8317->0.8978 (+0.0661) | AUC0.1 0.5926->0.7644 (+0.1719)
+    tcr7 (hla-b2705): range>5A(pos)=78.4%, mean-med(pos/neg)=+0.66/+0.50A | AUROC 0.4931->0.4939 (+0.0008) | AUC0.1 0.4890->0.4853 (-0.0037)
+
+  Positional-Baseline Audit: all 6 HLA-A*02 TCRs positive r(M_P)=[+0.155, +0.876] (pLDDT_P=[+0.092, +0.933])
+  HLA-B*27:05 (tcr7) Simpson's Paradox verified: M_P within-pos AUROC=0.7935 (pLDDT_P=0.7525) vs pooled=0.5249 (0.5079); pos-rate r=-0.596 (pLDDT_P r=-0.626); unsupervised pos-centering lifts pooled to 0.6586 (0.6464)
+  10-seed MEL5/8 (18x50=900 structs): between-seed var(CDR3b_P/CDR3a_P)=74.5%/77.7% | AUC0.1 (AUROC): enFoldX=0.7807 (0.9583), Best-1=0.6637 (0.7917), ZS Med-50(-CDR3b_P)=0.8246 (0.8472), ZS Med-50(pLDDT_P)=0.8246 (0.9444)
+  10-seed M5K non-cognate (50 structs): between-seed var(CDR3b_P..A_M)=98.1%-99.0% | mean=20.25A vs median=26.29A (left-tail hallucination shift=+6.05A)
+  10-seed TCR1 examples (3x50=150 structs): between-seed var=60.0%-80.3% | median CDR3b_P: V3L(cog)=8.47A < V3(WT)=8.94A < V3E(non)=12.01A
+
+==========================================================================
+CHECK 3: TACO CROSS-ALLELE COLLAPSE, PDB-316 FALSIFICATION & VDJdb BOTTLENECK
+==========================================================================
+  PDB 316 crystals (11419 TCR-peptide contacts): CDR3a+b=67.89% per-PDB (55.64% pooled) | CDR2b=5.24% per-PDB (3.03% pooled, absent in 48.4%) | CDR2a=1.28% per-PDB (0.96% pooled, absent in 80.7%)
+  TACO 5-surface matrix audit:
+    cdr1a : sym=+0.199 | top3_var= 58.5% (24.9/20.7/12.9%) | r_dc(Coul=+0.079, MJ=+0.164)
+    cdr2a : sym=+0.162 | top3_var= 59.0% (29.4/17.2/12.5%) | r_dc(Coul=+0.072, MJ=+0.017)
+    cdr1b : sym=+0.090 | top3_var= 66.2% (44.1/11.5/10.7%) | r_dc(Coul=+0.206, MJ=+0.190)
+    cdr2b : sym=+0.230 | top3_var= 70.0% (41.7/16.4/11.9%) | r_dc(Coul=+0.286, MJ=+0.186)
+    cdr3  : sym=+0.448 | top3_var= 90.9% (53.7/25.5/11.6%) | r_dc(Coul=+0.666, MJ=+0.389)
+  IMMREP25 background control: 100% 9-mers, 500+500 disjoint TCRs (cross-allele overlap=0), P2=Glu in 10/10 B*40 vs 0/10 A*02; VDJdb-BG P2=52.3% L/M/V/I vs 1.2% E
+
+  IMMREP25 Cross-Allele Audit (10 HLA-A*02:01 vs 10 unseen HLA-B*40:01 viral 9-mers; all p-values two-sided):
+    TACO Full (5 surfaces, 2019p)      | ALL20=0.6006 (0.1=0.5318) | A*02=0.6782 (p=0.0020, 0.1=0.5504) | B*40=0.5230 (p=0.3750, 0.1=0.5131) | drop=-0.1551 (MW p=0.0028)
+    TACO CDR1+2 only (1600p)           | ALL20=0.5814 (0.1=0.5172) | A*02=0.6433 (p=0.0020, 0.1=0.5288) | B*40=0.5196 (p=0.6250, 0.1=0.5057) | drop=-0.1237 (MW p=0.0091)
+    TACO cdr2b only (400p)             | ALL20=0.5564 (0.1=0.5170) | A*02=0.6133 (p=0.0020, 0.1=0.5339) | B*40=0.4995 (p=0.8457, 0.1=0.5001) | drop=-0.1138 (MW p=0.0073)
+    TACO CDR3 only (400p)              | ALL20=0.5661 (0.1=0.5149) | A*02=0.6045 (p=0.0059, 0.1=0.5241) | B*40=0.5277 (p=0.1602, 0.1=0.5057) | drop=-0.0768 (MW p=0.1041)
+    TACO CDR3 Rank-1 SVD               | ALL20=0.5513 (0.1=0.5147) | A*02=0.5736 (p=0.1309, 0.1=0.5236) | B*40=0.5291 (p=0.5566, 0.1=0.5058) | drop=-0.0445 (MW p=0.4727)
+    ZS Coulomb (-q_i q_j) [raw, 0p]    | ALL20=0.5526 (0.1=0.5104) | A*02=0.5723 (p=0.0156, 0.1=0.5170) | B*40=0.5329 (p=0.3223, 0.1=0.5037) | drop=-0.0394 (MW p=0.6771)
+    ZS MJ1996 [raw, 0p]                | ALL20=0.5030 (0.1=0.5012) | A*02=0.5076 (p=0.9219, 0.1=0.5023) | B*40=0.4983 (p=0.9219, 0.1=0.5000) | drop=-0.0093 (MW p=0.9698)
+    ZS MJ1996 [indZ clean-VDJdb, 0p]   | ALL20=0.5071 (0.1=0.5055) | A*02=0.5474 (p=0.3223, 0.1=0.5128) | B*40=0.4669 (p=0.1934, 0.1=0.4982) | drop=-0.0804 (MW p=0.1620)
+    ZS BT1999 [raw, 0p]                | ALL20=0.5169 (0.1=0.5078) | A*02=0.5345 (p=0.4316, 0.1=0.5106) | B*40=0.4994 (p=0.6953, 0.1=0.5050) | drop=-0.0351 (MW p=0.7913)
+    ZS BT1999 [indZ clean-VDJdb, 0p]   | ALL20=0.5254 (0.1=0.5044) | A*02=0.5468 (p=0.1641, 0.1=0.5073) | B*40=0.5041 (p=0.8457, 0.1=0.5014) | drop=-0.0426 (MW p=0.1859)
+  IMMREP25 #1 AF3 (AF3TD_plddt_smallclust_final (Bradley), 18p=0.6015) symmetry: A*02(8p)=0.6013 vs B*40(10p)=0.6016 (diff=+0.0003, two-sided MW p=0.460)
+  Apples-to-apples TACO Full on same 18 private epitopes: A*02(8p)=0.6868 vs B*40(10p)=0.5230 (drop=-0.1637, two-sided MW p=0.0014)
+  IMMREP23 audit: 88.1% mismatched-HLA negatives; TACO CDR1+2 A*01 cross-HLA=0.6300; ZS Coulomb ALL20=0.5679
+  Clean VDJdb-2026 (s>=1, n=1,884) transfer to IMMREP25 (all p-values two-sided):
+    Phys9   | ALL20=0.4999 (0.1=0.4957) | A*02=0.5266 (p=0.4316, 0.1=0.5019) | B*40=0.4732 (p=0.3223, 0.1=0.4895) | drop=-0.0534 (MW p=0.1859)
+    Full400 | ALL20=0.5314 (0.1=0.5056) | A*02=0.5500 (p=0.0039, 0.1=0.5074) | B*40=0.5129 (p=0.0840, 0.1=0.5038) | drop=-0.0371 (MW p=0.3847)
+  8 Mutational Scan Datasets (n=9911): additive CDR3 macro-AUROC: TACO_CDR3=0.5381, MJ1996(dc)=0.4939, BT1999(dc)=0.4951, Coulomb=0.5021 (vs AF3 ensembles ~0.71-0.73)
+
+==========================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 34.9s.
+==========================================================================

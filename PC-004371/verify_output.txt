@@ -1,0 +1,78 @@
+=========================================================================
+PC-4371 (PC-004371) RIGOROUS VERIFICATION SUITE
+=========================================================================
+
+=== SUITE 1: 2-CURRENT JLD EXACT CRITERION & UNIVERSAL NO-GO ===
+  2->2 equal mass (Q^2=1)                 : g_min= 0.777864, mu_perp^2= 1.250000, g-mu^2=-0.472136 -> avoids=False
+  2->4 equal mass (MA=1, MD=3.5)          : g_min= 0.893240, mu_perp^2= 1.250000, g-mu^2=-0.356760 -> avoids=False
+  3->3 equal mass (MA=MD=2.5, MX=MY=3)    : g_min= 0.202941, mu_perp^2= 1.250000, g-mu^2=-1.047059 -> avoids=False
+  Unequal m2=1, m3=2, MA=1.5, MD=2.5      : g_min= 3.752256, mu_perp^2= 5.000000, g-mu^2=-1.247744 -> avoids=False
+  Unequal small Q^2=0.1                   : g_min=16.689018, mu_perp^2=25.025000, g-mu^2=-8.335982 -> avoids=False
+  Decoupled heavy gap (MX=MA+3,MY=MD+3)   : g_min= 8.705393, mu_perp^2= 1.250000, g-mu^2=+7.455393 -> avoids=True
+  Explicit large-|z| JLD singularity certificate (3->3): z=707.11i, |denom|=3.05e-12
+  Forward limit Q^2=0 (3->3, M_A=2.5, M_X=3.0): g_min=0.2500 < m^2=1.0000 (still fails JLD!)
+  [PASS] Suite 1 verified.
+
+=== SUITE 2: FIXED-CHANNEL OFF-SHELL RIGIDITY & 3->3 D=4 GAP ===
+  2 -> 2 (n=4): |D|=2, #3-subsets= 0, rank=0, free off-shell final-state dims=2
+  2 -> 3 (n=5): |D|=3, #3-subsets= 1, rank=1, free off-shell final-state dims=2
+  2 -> 4 (n=6): |D|=4, #3-subsets= 4, rank=4, free off-shell final-state dims=0
+  2 -> 5 (n=7): |D|=5, #3-subsets=10, rank=5, free off-shell final-state dims=0
+  2 -> 6 (n=8): |D|=6, #3-subsets=20, rank=6, free off-shell final-state dims=0
+  3 -> 3 (n=6): |A|=3 (rank 1 -> 2 free), |D|=3 (rank 1 -> 2 free) => 4 total free off-shell mass dims
+  3->3 D=4 at z= +100: 7 pure channels >= 14.2400 > 4m^2; all 18 mixed channels <= 1.2500 < 4m^2
+  3->3 D=4 at z= -100: 7 pure channels >= 14.2400 > 4m^2; all 18 mixed channels <= 1.2500 < 4m^2
+  [PASS] Suite 2 verified.
+
+=== SUITE 3: n=6 BEG ESSENTIAL SUPPORT, LOOP POSETS & r=1 CERTIFICATES ===
+  Benchmark n=5 (2->3): 3 maximal cones (all trees).
+  Exact n=6 (2->4, 11 open channels): 9 maximal cones = 3 trees + 6 diamond loops.
+  Exact n=6 (3->3,  7 open channels): 9 maximal cones = 9 four-level chains (0 loops).
+  D=4 diamond non-simpliciality counterexample: all 4 upper sets V^+ margin = +0.385786 > 0, min cone violation = +0.100000 > 0 (empty separator set!).
+  D=4 2->4 r=1 certificate (beta=0.9): max_mixed_s=-4.3842 < 0, min 11-upper-set margin=+0.580770, min 24-loop-edge margin=+0.290385 > 0.
+  D=4 3->3 r=1 certificate (beta=0.7): max_mixed_s=1.8750 < 4m^2, min 9-chain-cone margin=+0.280000 > 0.
+  [PASS] Suite 3 verified.
+
+=== SUITE 4: 3-VERTEX RESISTANCE THEOREM & FIXED-D=4 NON-PLANAR n=6 CROSSING ===
+  Coarea bound w^T L^+ w / (||w||_1^2/16): max=0.998362 <= 1.0 (0 violations across 1750 samples).
+  3-Vertex 1PI Resistance Theorem R_AB+R_BC+R_CA: max=0.666356 <= 2/3=0.666667 (0 violations).
+  Smoothness of octahedron p^(*) in M_{6,D=4}^C: constraint Jacobian rank = 10/10 (smooth!).
+  All 10 3->3 channels at K(eps=0.05): pairwise_ub=0.799917 (m_min>0.89438M), min_rank=4, min||p_i+p_j||=0.1414, max_affinity_err=1.79e-15.
+  2->4 octahedral path (eta: 0->2): rank=4, min||p_i+p_j||=2.8284, max_affinity_err=3.55e-15.
+  Symanzik check [1-loop hexagon               ]: max V_*=-0.356924 <= -0.25, min|V(w)|=0.030780 > 0.
+  Symanzik check [2-loop non-planar crossed box]: max V_*=-0.739185 <= -0.25, min|V(w)|=0.048466 > 0.
+  Symanzik check [4-loop non-planar K_{3,3}    ]: max V_*=-0.809871 <= -0.25, min|V(w)|=0.623252 > 0.
+  Trigonal-prism twist graph: 15/15 matchings connected, degree=8, diameter=2.
+  Trigonal-prism all-loop bounds: 5-line bound = 0.972222 (35/36, m>0.98601M), LP dual = 0.916667 (11/12, m>0.95743M), direct non-planar graphs <= 0.583333 < 1.
+  [PASS] Suite 4 verified.
+
+=== SUITE 5: HIGHER-n FIXED-D=4 BIPYRAMIDS, UNEQUAL MASSES & n/8 LOWER BOUND ===
+  n= 6 (2->4): rank=4, aff_err=1.8e-15, all-loop m_min>0.86603M, bubble_lb=0.86603M >= n/8=0.7500M
+  n= 7 (2->5): rank=4, aff_err=1.8e-15, all-loop m_min>1.12306M, bubble_lb=0.95106M >= n/8=0.8750M
+  n= 8 (2->6): rank=4, aff_err=4.0e-15, all-loop m_min>1.32288M, bubble_lb=1.11803M >= n/8=1.0000M
+  n= 9 (2->7): rank=4, aff_err=8.9e-15, all-loop m_min>1.48866M, bubble_lb=1.22973M >= n/8=1.1250M
+  n=10 (2->8): rank=4, aff_err=8.5e-15, all-loop m_min>1.63224M, bubble_lb=1.39897M >= n/8=1.2500M
+  Unequal-mass 2->4 (M_in=1.4, M_out=1.0): aff_err=1.8e-15, all-loop bound m_min > sqrt((M_in^2+2M_out^2)/4) = 0.994987 (< 1.0!).
+  Sharp n=8 D=4 Euclidean lower bound check (30 random closed 8-gons): min 1-loop bubble = 1.658114 > 1.0000!
+  [PASS] Suite 5 verified.
+
+=== SUITE 6: GAPLESS QED PART I — FINITE-MU TRIANGLE COLLAPSE & IR-FINITENESS ===
+  Equal mass (m1=m2=1, s1=5)          : max |s_*| formula err=4.55e-13, max pole-endpoint err=2.22e-16
+  Unequal mass (m1=1, m2=1.5, s1=6)   : max |s_*| formula err=1.42e-14, max pole-endpoint err=2.22e-16
+  Hard pinch photon energy at mu=0: ell0_* = 0.894427 (= 2/sqrt(5) > 0).
+  Cut_{s1} Tri(s=20; mu): mu=1e-4 -> -0.00000000+1.71238784j, mu=0 -> -0.00000000+1.71238791j (strictly IR-finite!).
+  Full Tri(s=-10; mu): mu=1e-4 -> +0.248342+0.796627j, mu=1e-6 -> +0.248263+0.796626j, mu=0 -> +0.248262+0.796626j (strictly IR-finite!).
+  UHP arc (mu=0.2, |s_*|=20) at R=40.0: crossings=0, Delta=-0.00000000-1.11e-16i (pred=+0.00000000)
+  UHP arc (mu=0.2, |s_*|=20) at R=15.0: crossings=1, Delta=+5.05469341+0.00e+00i (pred=+5.05469341)
+  [PASS] Suite 6 verified.
+
+=== SUITE 7: GAPLESS QED PART II — WEINBERG-LIPPSTREU & 3-FOLD SK OTOC ===
+  Weinberg-Lippstreu 2i f(w) at |w|=2.5: +2.5+i0 -> +1.709518-3.427759j, -2.5+/-i0 -> +1.709518-0.000000j (0 jump at pseudothreshold!).
+  6-pt QED OTOC [Neutral crossed (Q2=Q3=0) ]: [W_excl]_arc=-0.021121-7.138779j, W_otoc(X,Y)-arc=+0.000000+0.000000j (err=2.39e-15)
+  6-pt QED OTOC [Charged crossed (Q2=Q3=-1)]: [W_excl]_arc=-0.375624-25.228445j, W_otoc(X,Y)-arc=+0.000000-1.644463j (err=1.62e-15)
+  5-pt waveform classical limit: Re(W)=-1.38e-11 (O(hbar^2)->0), Im(W)=+1.42977372e-05 vs pred=+1.42977372e-05 (rel err=6.53e-11).
+  [PASS] Suite 7 verified.
+
+=========================================================================
+ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in 0.56s!
+=========================================================================

@@ -1,0 +1,49 @@
+==========================================================================
+MODULE 1: Exact Re-Audit of VLT/MUSE Catalog (arXiv:2001.03450, Table 1)
+==========================================================================
+HII (N=45): mean=+0.0020, Mass(>=11 - <11)=+0.0149 (KS p=0.0234), GD-F=+0.0148 (KS p=0.0274), B-U=+0.0046 (KS p=0.2752)
+Spaxel (N=33): mean=+0.0038, Mass=+0.0207 (KS p=0.0055), GD-F=+0.0189 (KS p=0.1514), B-U=+0.0141 (KS p=0.0327)
+Paired B-U decomposition (same 32 galaxies): total jump=+0.0095 = selection(+0.0026) + within-galaxy operator(+0.0069, t=2.104, p=0.0439)
+  Mean(sp - HII): Barred(N=18)=+0.0038, Unbarred(N=14)=-0.0031, GD(N=22)=+0.0025, F(N=10)=-0.0051
+Univariate mass OLS: HII=+0.0236+/-0.0061 (r=0.514, p=0.0004); Spaxel=+0.0288+/-0.0066 (r=0.620, p=0.0001)
+Multivariate OLS HII (N=41, R2=0.269): bM=+0.0196 (p=0.0070), bGD=+0.0051 (p=0.4658), bB=+0.0013 (p=0.8250)
+Multivariate OLS Sp  (N=31, R2=0.456): bM=+0.0233 (p=0.0022), bGD=+0.0016 (p=0.8114), bB=+0.0097 (p=0.0872)
+  [PASS] Module 1 assertions verified.
+
+==========================================================================
+MODULE 2: Empirical Scaling Relations & Analytical Transfer Functions
+==========================================================================
+  logM= 9.5: Vflat=101.4 km/s, Re=2.53 kpc, f_g=0.39, tp=26.8 deg, |g_Re|=0.065, D_turb= 540 pc km/s, Pe_sp= 19.8, M_perp=1.68
+  logM=10.4: Vflat=158.6 km/s, Re=3.99 kpc, f_g=0.13, tp=19.5 deg, |g_Re|=0.117, D_turb= 344 pc km/s, Pe_sp= 42.0, M_perp=1.67
+  logM=10.8: Vflat=198.1 km/s, Re=4.89 kpc, f_g=0.07, tp=16.2 deg, |g_Re|=0.127, D_turb= 234 pc km/s, Pe_sp= 66.3, M_perp=1.65
+  logM=11.4: Vflat=280.2 km/s, Re=6.63 kpc, f_g=0.03, tp=11.5 deg, |g_Re|=0.133, D_turb= 115 pc km/s, Pe_sp=131.8, M_perp=1.53
+  [PASS] Module 2 analytical identities & scaling laws verified.
+
+==========================================================================
+MODULE 3: LIVE Pure-NumPy 2D Polar Compressible Hydrodynamic Verification
+==========================================================================
+  [3a] Axisymmetric equilibrium (48x64, 364 steps): max|vR|=1.824e-02 km/s, max|dOH_adv|=1.957e-04 dex
+  [3b] Uniform-Z nonlinear shock constancy (Sig_max/Sig_min=33.21): max|dZ|/Z0=2.375e-15
+  [3c] Live QSDW inside CR (R_CR=2.0Re): sp=+0.0126, HII=+0.0116, 3.6um=+0.0107 (adv=+0.0067, enr=+0.0046)
+  [3c] Live QSDW outside CR(R_CR=1.2Re): sp=-0.0021, HII=-0.0035, 3.6um=-0.0023 (adv=-0.0053, enr=+0.0019)
+  [3c] Live Fast Bar-Locked(BD-lock)   : sp=-0.0030, HII=-0.0055, 3.6um=-0.0043 (adv=-0.0058, enr=+0.0004)
+  Live pure-NumPy hydro runtime: 30.56s
+  [PASS] Module 3 live pure-NumPy hydrodynamic tests verified.
+
+==========================================================================
+MODULE 4: Full 41-Simulation High-Resolution Campaign Audit (80x144 & 128x224)
+==========================================================================
+  QSDW-GD mass slope (sp): +0.0045 dex/dex (r=+0.89), range [+0.0072, +0.0178]
+  TD-F    mass slope (sp): +0.0021 dex/dex (r=+0.99), range [+0.0037, +0.0077], mean adv=+0.0001 dex
+  GD vs F at fixed mass (logM=10.4..11.1): mean(QSDW-GD - TD-F) = +0.0089 dex (sp), +0.0063 dex (HII)
+  Operator attenuation QSDW-GD: mean(3.6um / sp) = 0.551 (44.9% reduction)
+  Operator shift (sp - HII): QSDW-GD=+0.0025, BD-lock=+0.0018, TD-F=+0.0002
+  Corotation sweep (R_CR/Re): 1.2:sp=-0.0045(adv=-0.0078), 1.6:sp=+0.0022(adv=-0.0046), 2.0:sp=+0.0138(adv=+0.0102), 2.6:sp=+0.0203(adv=+0.0179)
+  Resolution convergence (80x144 -> 128x224): |d_sp(QSDW)|=0.0018, |d_sp(BD-res)|=0.0012, |d_sig(QSDW)|=0.0001 dex
+  Diffusion ablation (0.25x -> 4.0x D_turb): sp=+0.0141 -> +0.0123 dex; sigma(O/H)=0.0211 -> 0.0152 dex
+  PHANGS-MUSE population synthesis (logM~10.4, 79% barred, 3.6um mask): predicted Delta(O/H) = -0.0014 dex (obs ~0.00 dex!)
+  [PASS] Module 4 full 41-run campaign assertions verified.
+
+==========================================================================
+ALL ASSERTIONS PASSED in 30.57s wall time.
+==========================================================================

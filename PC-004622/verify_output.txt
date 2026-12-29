@@ -1,0 +1,70 @@
+=== [1] Quantum Parity-Projection Theorem (Exact Fock-Space Check) ===
+  T=0 neck-entanglement: Fock=0.234188219022, Formula=0.234188219022, err=0.00e+00
+  T=0.25 MeV sep-frag: Fock=0.998367713381, Formula=0.998367713381, err=5.55e-16
+  T=0.50 MeV sep-frag: Fock=0.821789488737, Formula=0.821789488737, err=1.11e-15
+  T=0.75 MeV sep-frag: Fock=0.427712745849, Formula=0.427712745849, err=2.22e-16
+  T=1.00 MeV sep-frag: Fock=0.198806141668, Formula=0.198806141668, err=1.39e-16
+  T=0.25 MeV general:  Fock=0.233764176554, Formula=0.233764176554, err=2.78e-17
+  T=0.50 MeV general:  Fock=0.191147174470, Formula=0.191147174470, err=3.05e-16
+  T=1.00 MeV general:  Fock=0.045639811583, Formula=0.045639811583, err=4.86e-17
+
+=== [2] Discrete-Gaussian Aliasing Theorem & Tracy Annihilation ===
+  mu=51.898, var=0.3151: exact=+39.962%, Poisson=+39.962%, leading=+40.090%, max|T_3[ln P_G]|=4.44e-16
+  mu=52.338, var=0.7167: exact= +2.836%, Poisson= +2.836%, leading= +2.836%, max|T_3[ln P_G]|=4.44e-16
+  mu=40.002, var=5.6010: exact= +0.000%, Poisson= +0.000%, leading= +0.000%, max|T_3[ln P_G]|=2.78e-17
+
+  Audit of Chen et al. (arXiv:2610.28044) Fig. 1(a) vs Fig. 1(d):
+  T [MeV] | SC Ye-Yo | SC Alias | SC Tracy(52.5) | FB Ye-Yo | FB Alias | FB Tracy(52.5)
+    0.00  |  +41.43% |   -0.07% |     +49.84%    |  +46.28% |  +39.94% |     +26.66%
+    0.25  |  +17.97% |   +0.11% |     +19.48%    |  +30.62% |  +21.80% |     +15.14%
+    0.50  |   +3.60% |   +2.84% |      +0.49%    |   +8.25% |   +4.04% |      +4.23%
+    0.75  |   -0.11% |   -0.42% |      +0.46%    |   +0.74% |   -0.09% |      +1.00%
+    1.00  |   -0.08% |   -0.15% |      +0.24%    |   -0.06% |   -0.15% |      +0.24%
+  At T=0.50 MeV (SC): aliasing fraction = 79.0% (+2.84% of +3.60%)
+
+=== [3] Benchmark Audit: Ramos 2026 (2605.27234) & Schmitt 1984 vs Theory ===
+
+  Ramos 2026 Ex=8.2 MeV: sum=200.02%, global delta_p=9.76%, light-peak var=5.601
+    Li 2025 g-TDGCM vs Ex=8.2 MeV (n=6): chi2/n (plotted err)=61.02, (5% floor)=14.75
+    Z=37.5: Exp=+12.51 +/- 1.38% | Li2025= -3.12%
+    Z=38.5: Exp=+11.61 +/- 1.27% | Li2025= +7.01%
+    Z=39.5: Exp= +8.30 +/- 1.29% | Li2025=+17.33%
+    Z=40.5: Exp= +7.10 +/- 1.21% | Li2025=+10.56%
+    Z=41.5: Exp= +9.19 +/- 1.34% | Li2025=+23.31%
+    Z=42.5: Exp= +6.25 +/- 1.54% | Li2025=+17.92%
+    Z=43.5: Exp=+17.62 +/- 3.46% | Li2025=  +nan%
+
+  Ramos 2026 Ex=10.0 MeV: sum=200.03%, global delta_p=5.78%, light-peak var=6.356
+    Li 2025 g-TDGCM vs Ex=10.0 MeV (n=6): chi2/n (plotted err)=99.35, (5% floor)=16.23
+    Z=37.5: Exp= +5.90 +/- 1.23% | Li2025= -3.12%
+    Z=38.5: Exp= +5.00 +/- 1.18% | Li2025= +7.01%
+    Z=39.5: Exp= +3.65 +/- 1.11% | Li2025=+17.33%
+    Z=40.5: Exp= +3.28 +/- 1.06% | Li2025=+10.56%
+    Z=41.5: Exp= +6.47 +/- 1.13% | Li2025=+23.31%
+    Z=42.5: Exp= +5.59 +/- 1.14% | Li2025=+17.92%
+    Z=43.5: Exp=+10.99 +/- 2.18% | Li2025=  +nan%
+
+  Ramos 2026 Ex=11.9 MeV: sum=200.02%, global delta_p=4.14%, light-peak var=6.640
+    Li 2025 g-TDGCM vs Ex=11.9 MeV (n=6): chi2/n (plotted err)=93.74, (5% floor)=20.89
+    Z=37.5: Exp= +4.40 +/- 1.33% | Li2025= -3.12%
+    Z=38.5: Exp= +3.18 +/- 1.35% | Li2025= +7.01%
+    Z=39.5: Exp= +0.93 +/- 1.34% | Li2025=+17.33%
+    Z=40.5: Exp= +0.45 +/- 1.32% | Li2025=+10.56%
+    Z=41.5: Exp= +4.34 +/- 1.25% | Li2025=+23.31%
+    Z=42.5: Exp= +4.61 +/- 1.45% | Li2025=+17.92%
+    Z=43.5: Exp= +6.87 +/- 1.94% | Li2025=  +nan%
+
+  Confirmed: Ramos 2026 at Ex=11.9 MeV retains >3 sigma Tracy staggering at Z+3/2 = 37.5, 41.5, 42.5, 43.5.
+  Li 2025 g-TDGCM: sum=199.46%, global delta_p=+17.64%, light-peak mean=40.776, var=3.893
+  Schmitt 1984 (Ex=6.5 MeV) Tracy: {36.5: '+13.12%', 37.5: '+13.93%', 38.5: '+13.97%', 39.5: '+11.77%', 40.5: '+11.56%'}
+
+=== [4] SCIM 1D (arXiv:2608.07137) Exact Channel-Mixture Lower Bound ===
+  SCIM flux partition: adiabatic=15.8%, neutron=61.8%, proton=22.4%
+  SCIM lower bound at c_#=495 (delta_p^adia=0.750): delta_p^SCIM >= 58.20%
+  Minimum proton pair-breaking flux w_p^min = 1 - delta_p^exp / delta_p^adia:
+    239Pu(n_th,f) Boucheneb 1991 (Ex=6.5 MeV)  : delta_p^exp=11.80% -> w_p^min(495)= 84.3% (post-sciss  88.2%), 3.76x SCIM
+    240Pu Ramos 2026 (Ex=8.2 MeV)              : delta_p^exp= 9.76% -> w_p^min(495)= 87.0% (post-sciss  90.2%), 3.88x SCIM
+    240Pu Ramos 2026 (Ex=10.0 MeV)             : delta_p^exp= 5.78% -> w_p^min(495)= 92.3% (post-sciss  94.2%), 4.12x SCIM
+    240Pu Ramos 2026 (Ex=11.9 MeV)             : delta_p^exp= 4.14% -> w_p^min(495)= 94.5% (post-sciss  95.9%), 4.22x SCIM
+
+ALL VERIFICATIONS PASSED.
